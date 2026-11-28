@@ -143,7 +143,7 @@
       speciesPool: ['senlin', 'xianluo', 'jinwu'],
       nextTicket: 'youling',     // dark — but ruins wants light; adjust: youling is dark (counters nothing in ruins). Actually ruins needs light. Fix: pin yunduo earlier via sakura. volcano's nextTicket not strictly required but xianluo is elec (useful downstream general).
       unlock: { after: 'creek', level: 9, counterElements: ['water'] },
-      desc: '灼热的火山口，传说之火焰猫金乌沉睡于此。',
+      desc: '灼热的火山口，传说之火焰猫焰焰沉睡于此。',
     },
     {
       id: 'ruins', name: '月影遗迹', sub: 'Moonshadow Ruins',
@@ -301,13 +301,18 @@
     var prev = regionById(r.unlock.after);
     var parts;
     if (r.unlock.level != null) {
-      var now=teamAvgLevel().toFixed(1), target=r.unlock.level;
-      parts = [compact
-        ?(en?'Avg Lv. '+now+'/'+target:'均级 '+now+'/'+target)
-        :(en?'Battle team avg Lv. ≥ '+target+' (now '+now+')':'出战队伍平均等级 ≥ '+target+'（当前 '+now+'）')];
+      var avg=teamAvgLevel(),now=avg.toFixed(1), target=r.unlock.level,mark=avg>=target?' ✓':' ✗';
+      parts = [compact?(en?'Avg Lv. ':'均级 ')+now+'/'+target+mark:(en?'Battle team avg Lv. ':'出战均级 ')+now+'/'+target+mark];
     } else {
       var pct=Math.round(r.unlock.explore*100)+'%';
       parts = [en?'Explore '+(prev?prev.sub:'')+' '+pct:'探索「'+(prev?prev.name:'')+'」至 '+pct];
+    }
+    if(r.unlock.counterElements?.length){
+      const names={water:['水','Water'],fire:['火','Fire'],grass:['草','Grass'],elec:['电','Electric'],dark:['暗','Dark'],light:['光','Light']};
+      const needed=r.unlock.counterElements.map(e=>names[e]?.[en?1:0]||e).join(en?' or ':'或');
+      const owned=ownsCounterElement(r.unlock.counterElements);
+      const sources=REGIONS.slice(0,REGIONS.indexOf(r)).filter(region=>region.speciesPool.some(id=>r.unlock.counterElements.includes(window.Skills?.elementOf(id)))).map(region=>en?region.sub:region.name);
+      parts.push(needed+(en?' cat ':'系猫咪 ')+(owned?'✓':'✗')+(!owned&&!compact&&sources.length?(en?' — find in ':' — 可前往 ')+sources.join(' / '):''));
     }
     if (r.unlock.own) {
       var sp = window.GameData.speciesById(r.unlock.own);
@@ -562,6 +567,8 @@
       }
     } catch(e) { /* floor is best-effort; never block region build */ }
 
+    // One encounter roll per visit, shared by map, preparation and combat.
+    for(const s of spawns){s.encounterRoll=Math.random();const species=window.GameData.speciesById(s.sp);s.level=window.Battle?.CaptureBattle?.previewWildLevel({...species,encounterRoll:s.encounterRoll},id,window.UI?.getPreferredBattleTeam?.()||roster.slice(0,5))||1;}
     // Place local finds at recognizable permanent spots; no boxes randomly
     // reshuffled between visits. A later visit keeps the same landmarks.
     var nativeFinds=REGION_FINDS[id]||REGION_FINDS.home;
@@ -626,15 +633,17 @@
   function setDestination(sx,sy){
     if(mode!=='region'||!world||!game)return false;
     world.panMode=false;
-    world.target={x:Math.max(60,Math.min(WORLD_W-60,world.cam.x+sx)),
-      y:Math.max(60,Math.min(WORLD_H-60,world.cam.y+sy))};
+    const x=world.cam.x+sx,y=world.cam.y+sy;
+    const target=world.spawns.filter(s=>s.cd<=0).map(s=>({s,d:Math.min(Math.hypot(s.x-x,s.y-y),Math.hypot(s.x-x,s.y-34-y))})).sort((a,b)=>a.d-b.d)[0];
+    world.selectedEncounter=target&&target.d<54?target.s:null;
+    world.target=world.selectedEncounter?{x:world.selectedEncounter.x,y:world.selectedEncounter.y}:{x:Math.max(60,Math.min(WORLD_W-60,x)),y:Math.max(60,Math.min(WORLD_H-60,y))};
     return true;
   }
 
   // Physically pan the 1800x1300 meadow; stop following the avatar until tapped.
   function panBy(dx,dy){
     if(mode!=='region'||!world||!game)return false;
-    world.panMode=true;world.target=null;world.pvx=0;world.pvy=0;world.moving=false;
+    world.panMode=true;world.selectedEncounter=null;world.target=null;world.pvx=0;world.pvy=0;world.moving=false;
     world.cam.x=Math.max(0,Math.min(Math.max(0,WORLD_W-game.W),world.cam.x-dx));
     world.cam.y=Math.max(0,Math.min(Math.max(0,WORLD_H-game.H),world.cam.y-dy));
     return true;
@@ -655,9 +664,10 @@
     var joy=game.joystick;
     if(joy&&joy.active&&joy.context==='region'){
       if(Math.hypot(joy.dx,joy.dy)>.12){ax+=joy.dx;ay+=joy.dy;}
-      w.target=null;
+      w.target=null;w.selectedEncounter=null;
     }
-    if(ax||ay)w.target=null;
+    if(ax||ay){w.target=null;w.selectedEncounter=null;}
+    if(w.selectedEncounter){if(w.selectedEncounter.cd>0)w.selectedEncounter=null;else w.target={x:w.selectedEncounter.x,y:w.selectedEncounter.y};}
     if(!ax&&!ay&&w.target){
       var dx=w.target.x-w.px,dy=w.target.y-w.py,dist=Math.hypot(dx,dy);
       if(dist>14){ax=dx/dist;ay=dy/dist;}else w.target=null;
@@ -705,7 +715,8 @@
         27*(Math.sin(phase*.67)-Math.sin(s.bob*.67))));
       if(Math.abs(s.x-prevX)>.03)s.face=s.x<prevX?-1:1;
       s.stride+=dt*(5+Math.max(.25,Math.abs(s.x-prevX)/Math.max(dt,.001))*.12);
-      if (Math.hypot(w.px - s.x, w.py - s.y) < 56) {
+      if ((!w.selectedEncounter||w.selectedEncounter===s)&&Math.hypot(w.px - s.x, w.py - s.y) < 56) {
+        w.selectedEncounter=null;w.target=null;
         s.cd = 9999;                 // consumed; handoff to battle
         triggerEncounter(s);
         return;                      // scene is about to change
@@ -716,7 +727,7 @@
     for (var j = 0; j < w.nodes.length; j++) {
       var n = w.nodes[j];
       if (n.taken) continue;
-      if (Math.hypot(w.px - n.x, w.py - n.y) < 48) {
+      if (!w.selectedEncounter&&Math.hypot(w.px - n.x, w.py - n.y) < 48) {
         if(n.kind==='duo'&&activeDuo()?.cats&&window.CatRelations?.memoryList?.(...activeDuo().cats)?.includes(n.memoryId||w.region.id))n.taken=true;
         else if(n.kind==='duo'&&!activeDuo()?.ready){
           if(toastCd<=0&&game?.toast){
@@ -755,7 +766,7 @@
     }
     // bias the roll a little by difficulty using the existing luck system,
     // but keep the species anchored to the one standing in the field.
-    if (cbEncounter) cbEncounter({...sp,encounterLevel:s.level||1}, world.region.id);
+    if (cbEncounter) cbEncounter({...sp,encounterLevel:s.level||1,encounterRoll:s.encounterRoll}, world.region.id);
   }
 
   function collectNode(n) {
@@ -1311,6 +1322,8 @@
     exitToYard: exitToYard,
     isUnlocked: isUnlocked,
     teamAvgLevel: teamAvgLevel,
+    unlockHint: unlockHint,
+    refreshUnlocks: refreshUnlocks,
     getRegionSpawnWeights: getRegionSpawnWeights,
     regionById: regionById,
     REGIONS: REGIONS,
