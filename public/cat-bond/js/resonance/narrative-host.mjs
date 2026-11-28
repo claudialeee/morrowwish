@@ -2,8 +2,8 @@ import "./adventure-play.mjs?v=regional-depth-20261127";
 import {companionTalents} from "./companion-talents.mjs";
 import {campaign} from "./campaign.mjs";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=work-closure-20261127-r3";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=lookout-stage-20261128";
-import {mountKeyExchange} from "./key-exchange.mjs";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=homecoming-20261128";
+import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
 import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=grounded-combat-20261128";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const portraitRoot=new URL("../../assets/npc/",import.meta.url);
@@ -46,6 +46,7 @@ function install(){
   if(v.current.id==="epilogue:E-03"&&v.cursor===v.current.lines.length&&v.objective.includes("npc:second-garden-key")){showKey(action);return true}
   // Bind each overlay to the slot and scene it opened in. Even a click in the
   // interval before the slot-change listener runs cannot write to another slot.
+  if(openedScene==="epilogue:E-03"){root.classList.add("res-homecoming");const scene=document.createElement("picture"),mobile=document.createElement("source"),image=document.createElement("img");scene.className="res-homecoming-art";mobile.media="(orientation:portrait)";mobile.srcset=new URL("../../assets/mobile-portrait/story-e03-garden.webp",import.meta.url).href;image.src=new URL("../../assets/core-art-remaster/story/e03-garden.webp",import.meta.url).href;image.alt="";scene.append(mobile,image);root.prepend(scene);}
   const boundEngine={view:()=>runtime.isCurrentAction(action)?runtime.view():{current:null},choose:id=>runtime.choose(id,action),nextLine:()=>runtime.nextLine(action)};
   dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,onRender:(view,k)=>{libraryReveal?.render(view,k);if(openedScene==="harbor:H-03"&&view.cursor===1&&!root.dataset.bellResponse){root.dataset.bellResponse="true";const cue=document.createElement("div");cue.setAttribute("aria-hidden","true");cue.style.cssText="position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);width:clamp(100px,24vw,200px);aspect-ratio:1;pointer-events:none;z-index:0;border:3px solid #f9d788;border-radius:50%;box-shadow:0 0 48px #f8d77caa";root.prepend(cue);const a=cue.animate?.([{opacity:0,transform:"translate(-50%,-50%) scale(.5)"},{opacity:.9,transform:"translate(-50%,-50%) scale(1)"},{opacity:0,transform:"translate(-50%,-50%) scale(1.8)"}],{duration:900});a?.finished.then(()=>cue.remove(),()=>cue.remove());setTimeout(()=>cue.remove(),1000);window.MorrowwishAudio?.note?.(392,.24,.14);const owner=root;setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.14)},260);}},onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
   return true;
@@ -66,6 +67,7 @@ function install(){
  function showKey(action){
   if(keyExchange||!root||!runtime.isCurrentAction(action))return;
   dialogue?.dispose();dialogue=null;
+  root.querySelector(".res-homecoming-art")?.remove();
   keyExchange=mountKeyExchange({root,language:lang,portrait:portrait("muling"),isCurrent:()=>window.__game?.scene==="yard"&&runtime.isCurrentAction(action),commit:()=>window.__game?.scene!=="yard"?{ok:false,reason:"wrong-location"}:runtime.completeNPCScene({sceneId:"epilogue:E-03",operation:"npc:second-garden-key",npcId:"muling",region:"garden",verified:true,token:action}),onComplete:()=>{close();scheduleFinish()},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value)});
  }
  function showEndingTitle(){

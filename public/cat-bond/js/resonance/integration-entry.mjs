@@ -1,4 +1,4 @@
-import "./narrative-host.mjs?v=grounded-combat-20261128";
+import "./narrative-host.mjs?v=homecoming-20261128";
 import "./npc-world.mjs?v=starfall-flow-20261128";
 import "./ambient-play.mjs";
 import "./world-runtime.mjs?v=finale-clarity-20261128";
