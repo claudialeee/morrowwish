@@ -227,7 +227,7 @@ const ids={back:"back",eyebrow:"eyebrow",subtitle:"subtitle",missionLabel:"missi
  if($("waitLabel"))$("waitLabel").textContent=lang==="zh"?"等待 · 巡逻一步":"Wait · patrol moves";
  if($("restart")){const tip=lang==="zh"?"重玩选项：重玩本关或从头重玩游戏":"Replay options: retry this room or restart the whole game";$("restart").setAttribute("aria-label",tip);$("restart").title=tip;}
  if($("resetGameQuick")){const tip=lang==="zh"?"重玩游戏：清空全部游戏进度并从第一关重新开始（需要确认）":"Restart entire game: erase all progress and begin at Room 1 (confirmation required)";$("resetGameQuick").setAttribute("aria-label",tip);$("resetGameQuick").title=tip;}
-$("howBody").textContent=tr("howBody");if($("visionTip"))$("visionTip").textContent=YARN_LEGEND[lang].vision;if($("yarnAimBanner"))$("yarnAimBanner").textContent=YARN_LEGEND[lang].aim;c.setAttribute("aria-label",lang==="zh"?"猫猫捣蛋游戏。点击地板移动，收集三条鱼，再从粉色猫门逃走。":"Cat stealth adventure. Tap a floor tile to move. Collect three fish and reach the pink cat flap.");if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistActive()&&s.got===1&&s.waitTurns>0&&s.yarnThrows===0&&s.yarn>0&&!s.yarnAnimating);$("tool").textContent=aimingYarn?(lang==="zh"?"取消投掷":"Cancel"):s.yarn>0?(lang==="zh"?"🧶 毛球 ":"🧶 Yarn ")+s.yarn:(lang==="zh"?"🧶 无毛球":"🧶 No yarn");$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("collectionHint"))$("collectionHint").textContent=lang==="zh"?"每个房间都藏着一件纪念品，成功逃脱才能收藏。":"Each room hides a souvenir. Escape to add it to your album.";
+$("howBody").textContent=tr("howBody");if($("visionTip"))$("visionTip").textContent=YARN_LEGEND[lang].vision;if($("yarnAimBanner"))$("yarnAimBanner").textContent=YARN_LEGEND[lang].aim;c.setAttribute("aria-label",lang==="zh"?"猫猫捣蛋游戏。点击地板移动，收集三条鱼，再从粉色猫门逃走。":"Cat stealth adventure. Tap a floor tile to move. Collect three fish and reach the pink cat flap.");if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistAction()==="Y"&&!aimingYarn&&!s.yarnAnimating);$("tool").textContent=aimingYarn?(lang==="zh"?"取消投掷":"Cancel"):s.yarn>0?(lang==="zh"?"🧶 毛球 ":"🧶 Yarn ")+s.yarn:(lang==="zh"?"🧶 无毛球":"🧶 No yarn");$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("collectionHint"))$("collectionHint").textContent=lang==="zh"?"每个房间都藏着一件纪念品，成功逃脱才能收藏。":"Each room hides a souvenir. Escape to add it to your album.";
  if($("starRuleHelp"))$("starRuleHelp").textContent=lang==="zh"?"★ 偷到 3 条鱼逃脱即通关  ·  ★★ 偷齐 4 条鱼或完成额外任务  ·  ★★★ 4 条鱼＋额外任务＋全程未被抓＋步数达标":"★ Escape with 3 fish  ·  ★★ Collect all 4 fish or complete the bonus quest  ·  ★★★ All 4 fish + bonus + no captures + efficient steps";if($("ability"))$("ability").textContent=et("ability")[save.cat];const total=allStars(),nextCat=fur.findIndex((f,i)=>i>0&&total<f[3]);if($("skinHint"))$("skinHint").textContent=nextCat<0?(lang==="zh"?"全部 5 只小猫已解锁！":"All 5 cats unlocked!"):(lang==="zh"?"累计 "+total+" 星 · 再得 "+(fur[nextCat][3]-total)+" 星解锁「"+TX.zh.skinNames[nextCat]+"」":total+" stars · "+(fur[nextCat][3]-total)+" more to unlock "+TX.en.skinNames[nextCat]);if($("tool"))$("tool").setAttribute("aria-label",aimingYarn?YARN_LEGEND[lang].cancel:YARN_LEGEND[lang].tool);$("sound").textContent=tr(window.MorrowwishAudio?.isEnabled?.()?"soundOn":"soundOff");
 if($("stageHome")){
  const homeText=lang==="zh"?"返回主页":"Home";
@@ -369,44 +369,44 @@ const STRATEGIES=[
  {en:"Midnight cover",zh:"午夜阴影",enText:"Move between two different moon shadows for the bonus. The owner can still see an adjacent cat.",zhText:"利用两处不同的月影掩护可完成额外任务；主人贴近时仍会发现你。"},
  {en:"The final chase",zh:"最后的大追逐",enText:"Three fish raise the alarm. Plan your exit before the third pickup.",zhText:"偷到第三条鱼就会触发警戒。先规划好撤离路线。"}];
 function updateRoomStrategy(){if(!s)return;const zh=lang==="zh",tip=STRATEGIES[s.index];if($("strategyTitle"))$("strategyTitle").textContent=(zh?"本关技巧 · ":"Room trick · ")+tip[lang];if($("strategyText"))$("strategyText").textContent=tip[zh?"zhText":"enText"];if($("strategyProgress"))$("strategyProgress").textContent=(zh?"目标：":"Goal: ")+s.got+"/"+NEED+(zh?" 条鱼 · ":" fish · ")+(s.got>=NEED?(zh?"猫门已开":"Exit open"):(zh?"猫门未开":"Exit locked"));}
-// First-time onboarding follows the already verified no-hit three-star route.
- // The player performs every move; deviation is allowed and gets a new local cue.
-const FIRST_HEIST_ROUTE="RRUUURRRRDDDDDLLLLDRRRLRRRR";
+// Verified through real game turns, including the full moving-owner yarn animation.
+const FIRST_HEIST_ROUTES=["RRUYDRRRRDDDLLLLRRRRRR","RURYDRRRRDDDLLLLRRRRRR"];
 const FIRST_HEIST_DELTA={R:[1,0],L:[-1,0],U:[0,-1],D:[0,1]};
+const FIRST_HEIST_YARN={x:9,y:0};
 function firstHeistActive(){return !!s&&!daily&&s.index===0&&!s.done&&(s.coachForced||!save.best["room-0"]?.stars);}
+function firstHeistAction(){
+ if(!firstHeistActive()||s.coachDeviated||s.caughtCount||s.everSpotted||s.waitTurns)return null;
+ return FIRST_HEIST_ROUTES[save.cat===0?0:1][s.steps]||null;
+}
 function firstHeistCue(){
  if(!firstHeistActive()||menuOpen||s.yarnAnimating)return null;
- if(aimingYarn){
-  // Pick a legal destination whose shortest guard path does not pass next to the cat.
-  const candidates=[...yarnTargets].map(k=>{const [x,y]=k.split(",").map(Number);return {x,y}})
-    .filter(p=>pathTo(s.human,p,true,true).every(q=>Math.abs(q.x-s.cat.x)+Math.abs(q.y-s.cat.y)>1))
-    .sort((a,b)=>Math.abs(b.x-s.cat.x)+Math.abs(b.y-s.cat.y)-Math.abs(a.x-s.cat.x)-Math.abs(a.y-s.cat.y));
-  return candidates[0]||null;
- }
- // Match both position and actual elapsed turns; never pretend a deviated
- // run has the same guard state as the known perfect route.
- let pos={...s.start};
- for(let i=0;i<s.steps&&i<FIRST_HEIST_ROUTE.length;i++){
-  const [dx,dy]=FIRST_HEIST_DELTA[FIRST_HEIST_ROUTE[i]];pos={x:pos.x+dx,y:pos.y+dy};
- }
- if(s.steps<FIRST_HEIST_ROUTE.length&&equal(pos,s.cat)&&!s.coachDeviated&&!s.caughtCount&&!s.waitTurns&&!s.yarnThrows){
-  const [dx,dy]=FIRST_HEIST_DELTA[FIRST_HEIST_ROUTE[s.steps]],next={x:pos.x+dx,y:pos.y+dy};
-  if(pass(next))return next;
- }
- if(s.exposure>0&&visible()){
-  const safe=neighbors(s.cat).filter(p=>pass(p)&&!visible(p));
-  return safe.find(p=>hidden(p))||safe.sort((a,b)=>ownerDistance(b)-ownerDistance(a))[0]||null;
- }
- // Recovery: replan from actual positions and current sight, without changing
- // rules or forcing an unsafe move. Three fish always unlock the exit.
- let goals=s.got>=NEED?[s.door]:s.fish.filter(f=>!s.taken.has(key(f)));
- if(s.got<NEED&&!s.broken.size)goals=[...goals,...s.vases.filter(v=>!s.broken.has(key(v)))];
- const choices=goals.filter(p=>pass(p)).map(p=>catPathTo(s.cat,p)).filter(p=>p.length&&pass(p[0])&&!visible(p[0]));
- choices.sort((a,b)=>a.length-b.length);
- return choices[0]?.[0]||neighbors(s.cat).filter(p=>pass(p)&&!visible(p)).sort((a,b)=>ownerDistance(b)-ownerDistance(a))[0]||null;
+ const action=firstHeistAction();
+ if(action==="Y")return aimingYarn&&yarnTarget(FIRST_HEIST_YARN)?{...FIRST_HEIST_YARN}:null;
+ if(!action||aimingYarn)return null;
+ const [dx,dy]=FIRST_HEIST_DELTA[action],p={x:s.cat.x+dx,y:s.cat.y+dy};
+ return pass(p)?p:null;
+}
+function guidedActionText(){
+ if(!firstHeistActive())return null;
+ const zh=lang==="zh",action=firstHeistAction(),cue=firstHeistCue();
+ if(s.yarnAnimating&&!s.coachDeviated)return zh?"教学：等主人走到毛球处，先不要移动。":"Tutorial: wait for the owner to reach the yarn before moving.";
+ if(!action)return null;
+ if(action==="Y")return aimingYarn
+  ?(zh?"点右上角光圈，把毛球扔到那里。":"Tap the glowing top-right tile to throw the yarn.")
+  :(zh?"点击发光的「毛球」按钮，引开主人。":"Tap the glowing Yarn button to distract the owner.");
+ if(aimingYarn)return zh?"先取消投掷，再跟随地面光圈。":"Cancel aiming, then follow the floor glow.";
+ if(s.got===0)return zh?"点发光的小鱼，偷够3条鱼，从猫门逃走！":"Tap the glowing fish. Steal 3 fish and escape through the cat flap!";
+ if(cue&&s.vases.some(v=>equal(v,cue))&&!s.broken.size)return zh?"碰发光的花瓶，完成三星额外任务。":"Topple the glowing vase to complete the three-star bonus.";
+ if(cue&&s.yarnBall&&equal(cue,s.yarnBall)&&!s.itemsTaken.has("yarn"))return zh?"点光圈拾取毛球，准备引开主人。":"Collect the glowing yarn ball to distract the owner.";
+ if(cue&&equal(cue,s.door))return zh?"四条鱼齐了！点发光猫门，三星逃脱。":"Four fish collected! Tap the glowing cat flap for a three-star escape.";
+ if(s.got>=NEED&&s.got<s.fish.length)return zh?"猫门已开，继续跟光圈偷第4条鱼拿三星。":"Exit open! Follow the glow for fish 4, then the green cat flap.";
+ if(s.got===s.fish.length)return zh?"四条鱼齐了，沿光圈安全撤离。":"All four fish! Follow the glow to escape safely.";
+ if(s.got===1&&s.steps===1)return zh?"到手1条！粉色是主人视野。只点光圈，别走进危险区。":"One fish! Avoid pink sight tiles. Tap only the glowing tile.";
+ return zh?"继续跟光圈偷鱼，保持与主人的距离。":"Follow the glow to steal fish and stay away from the owner.";
 }
 function contextualHint(){
  if(!s)return "";
+ const guided=guidedActionText();if(guided)return guided;
  if(s.exposure>0&&visible()&&!aimingYarn)return (s.routePause==="danger"?(lang==="zh"?"自动停步！":"Auto-walk paused! "):"")+exposureWarning();
  if(aimingYarn)return lang==="zh"?"点地图上的空地板，主人会走向毛球。":"Tap a floor tile. The owner will walk to your yarn.";
  if(s.yarnAnimating)return lang==="zh"?"主人正走向毛球，别靠近他！可以趁机偷鱼。":"Owner follows the yarn. Keep your distance and sneak for fish.";
@@ -417,9 +417,8 @@ function contextualHint(){
  if(s.distractionTurns>0)return lang==="zh"?"主人分心 "+s.distractionTurns+" 回合！别靠太近，趁机偷鱼。":"Owner distracted for "+s.distractionTurns+" turns. Keep your distance."
  if(firstHeistActive()){
   if(s.got===0)return lang==="zh"?"① 点发光的小鱼，猫会走过去。偷够3条鱼，从猫门逃走！":"① Tap the glowing fish to move. Steal 3 fish, then escape through the cat flap!";
-  const cue=firstHeistCue();
-  if(cue&&!s.broken.size&&s.vases.some(v=>equal(v,cue)))return lang==="zh"?"碰发光的花瓶，引开主人并完成额外任务。":"Topple the glowing vase to distract the owner and finish the bonus.";
-  if(cue&&hidden(cue))return lang==="zh"?"跟光圈钻进纸箱！主人看不见躲在里面的猫。":"Follow the glow into the box! The owner cannot see a cat hiding inside.";
+  // After leaving the verified sequence, never promise a perfect guided route.
+  if(s.coachDeviated||s.everSpotted)return lang==="zh"?"已离开三星教学路线。可继续自由玩，或在帮助中重玩教学。":"You left the perfect tutorial route. Play freely or replay the guide from Help.";
   if(s.got===1&&s.yarnThrows===0&&s.yarn>0)return lang==="zh"?(s.waitTurns?"② 主人走了一步！可点毛球引开他，或沿光圈继续。":"② 到手1条！粉色是主人视野。跟光圈走，也可等待或扔毛球。"):(s.waitTurns?"② The owner moved! Tap Yarn or follow the glow.":"② One fish! Avoid pink sight tiles. Follow the glow; Wait or Yarn is optional.");
   if(s.got<NEED)return lang==="zh"?"③ 跟光圈偷鱼；纸箱能藏身，碰花瓶会引开主人。":"③ Follow the glow. Boxes hide you; vases distract the owner.";
   return s.got<s.fish.length
@@ -447,7 +446,7 @@ function syncUI(){const hint=(firstHeistActive()?(lang==="zh"?"教学 · ":"TUTO
  if($("stage"))$("stage").classList.toggle("owner-following-yarn",!!s.yarnAnimating);
  if($("guardIntent"))$("guardIntent").textContent=guardLabel();
  if($("guardStatus"))$("guardStatus").setAttribute("data-mode",s?.guardMode||"patrol");
- renderCollections();updateDare();updateStealthHUD();const fishProgress=Math.min(NEED,s.got);$("fishCount").textContent=fishProgress+" / "+NEED+(s.got>NEED?(lang==="zh"?" · 额外鱼 ✓":" · bonus fish ✓"):"");$("meterFill").style.width=Math.min(100,100*s.got/NEED)+"%";if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistActive()&&s.got===1&&s.waitTurns>0&&s.yarnThrows===0&&s.yarn>0&&!s.yarnAnimating);$("tool").textContent=aimingYarn?(lang==="zh"?"取消投掷":"Cancel"):s.yarn>0?(lang==="zh"?"🧶 毛球 ":"🧶 Yarn ")+s.yarn:(lang==="zh"?"🧶 无毛球":"🧶 No yarn");$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("wait"))$("wait").disabled=!!s.done||aimingYarn||s.yarnAnimating;$("score").textContent=s.score;$("moves").textContent=s.steps;$("starTotal").textContent=allStars();$("hearts").setAttribute("aria-label",lang==="zh"?"剩余 "+s.lives+" 颗心":s.lives+" hearts left");$("hearts").innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i>=s.lives?"empty":"")+'">♥</span>').join("");if($("heistStatus"))$("heistStatus").textContent="🐟 "+Math.min(s.got,NEED)+"/"+NEED+(s.got>NEED?" ★":"")+" · "+"♥".repeat(s.lives)+"♡".repeat(3-s.lives);}
+ renderCollections();updateDare();updateStealthHUD();const fishProgress=Math.min(NEED,s.got);$("fishCount").textContent=fishProgress+" / "+NEED+(s.got>NEED?(lang==="zh"?" · 额外鱼 ✓":" · bonus fish ✓"):"");$("meterFill").style.width=Math.min(100,100*s.got/NEED)+"%";if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistAction()==="Y"&&!aimingYarn&&!s.yarnAnimating);$("tool").textContent=aimingYarn?(lang==="zh"?"取消投掷":"Cancel"):s.yarn>0?(lang==="zh"?"🧶 毛球 ":"🧶 Yarn ")+s.yarn:(lang==="zh"?"🧶 无毛球":"🧶 No yarn");$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("wait"))$("wait").disabled=!!s.done||aimingYarn||s.yarnAnimating;$("score").textContent=s.score;$("moves").textContent=s.steps;$("starTotal").textContent=allStars();$("hearts").setAttribute("aria-label",lang==="zh"?"剩余 "+s.lives+" 颗心":s.lives+" hearts left");$("hearts").innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i>=s.lives?"empty":"")+'">♥</span>').join("");if($("heistStatus"))$("heistStatus").textContent="🐟 "+Math.min(s.got,NEED)+"/"+NEED+(s.got>NEED?" ★":"")+" · "+"♥".repeat(s.lives)+"♡".repeat(3-s.lives);}
 const MENU_TEXT={
  en:{rooms:"Rooms",album:"Album",badges:"Badges",cats:"Cats",help:"Help",open:"Open game menu",close:"Close game menu",how:"How to play"},
  zh:{rooms:"关卡",album:"图鉴",badges:"成就",cats:"小猫",help:"帮助",open:"打开游戏菜单",close:"关闭菜单",how:"游戏玩法"}
@@ -457,7 +456,7 @@ function updateCoach(){
  const tile=firstHeistCue();
  s.coachTile=tile?{...tile}:null;
  el.classList.toggle("active",!!tile);
- if($("wait"))$("wait").classList.toggle("teach-wait",firstHeistActive()&&s.got===1&&!s.waitTurns&&!s.yarnThrows&&!s.yarnAnimating&&!aimingYarn);
+ if($("wait"))$("wait").classList.toggle("teach-wait",false);
  if(tile){el.style.left=((tile.x+.5)/W*100)+"%";el.style.top=((tile.y+.5)/H*100)+"%";}
 
 }
@@ -616,6 +615,7 @@ function throwYarnTo(p){
  if(!aimingYarn||!s||s.done||s.yarnAnimating||menuOpen)return false;
  if(!yarnTarget(p)){popup(YARN_LEGEND[lang].badTarget);return false}
  if(!s.started){s.started=true;s.startedAt=performance.now();metric("game_start",{level:daily?9:stage+1})}
+ if(firstHeistActive()&&(firstHeistAction()!=="Y"||!equal(p,FIRST_HEIST_YARN)))s.coachDeviated=true;
  s.routePause=null;s.blockedTarget=null;s.noise={...p};s.yarnDestination={...p};s.distractionTurns=0;s.yarnThrows++;s.throwTrail={from:{...s.cat},to:{...p},at:performance.now()};
  s.alert=Math.max(7,pathTo(s.human,p,true,true).length+3);s.lastSeen=null;s.yarn--;s.steps++;
  s.decoyAwareness=Math.max(0,(s.yarnThrows||1)-1);
@@ -766,10 +766,10 @@ function resolveDetection(){
  }
  if(before===0&&limit<99)popup("spotted");
 }
-function moveTo(p){if(s.done||!pass(p)||Math.abs(p.x-s.cat.x)+Math.abs(p.y-s.cat.y)!==1)return;
+function moveTo(p){if(s.done||(firstHeistActive()&&!s.coachDeviated&&s.yarnAnimating)||!pass(p)||Math.abs(p.x-s.cat.x)+Math.abs(p.y-s.cat.y)!==1)return;
 if(!s.started){s.started=true;s.startedAt=performance.now();metric("game_start",{level:daily?9:stage+1})}
 if(firstHeistActive()){
- const delta=FIRST_HEIST_DELTA[FIRST_HEIST_ROUTE[s.steps]];
+ const delta=FIRST_HEIST_DELTA[firstHeistAction()];
  if(!delta||p.x-s.cat.x!==delta[0]||p.y-s.cat.y!==delta[1])s.coachDeviated=true;
 }
 s.routePause=null;s.blockedTarget=null;s.catFrom={...s.cat};s.cat={...p};s.movedAt=performance.now();s.steps++;s.invincible=Math.max(0,s.invincible-1);
@@ -975,7 +975,10 @@ function command(x,y){
  if(equal(target,s.human)){stopWalking();s.routePause="blocked";s.routeStop={...s.cat};s.blockedTarget={...target};popup(s.fish.some(f=>equal(f,target)&&!s.taken.has(key(f)))?"guardedFish":"blocked");syncUI();return}
  if(s.vacuum&&equal(target,s.vacuum)){stopWalking();s.routePause="blocked";s.routeStop={...s.cat};s.blockedTarget={...target};popup(s.fish.some(f=>equal(f,target)&&!s.taken.has(key(f)))?"vacuumFish":"robot");syncUI();return}
  if(!pass(target)){stopWalking();s.routePause="blocked";s.routeStop={...s.cat};popup("blocked");syncUI();return}
+ if(firstHeistActive()&&!s.coachDeviated&&s.yarnAnimating)return;
  if(movingTimer&&equal(route[route.length-1],target))return;
+ // Adjacent input is an explicit single turn, never a risk-weighted detour.
+ if(Math.abs(target.x-s.cat.x)+Math.abs(target.y-s.cat.y)===1){stopWalking();moveTo(target);return}
  route=catPathTo(s.cat,target);
  if(!route.length){stopWalking();s.routePause="blocked";s.routeStop={...s.cat};popup("blocked");syncUI();return}
  if(movingTimer===null){advanceCatRoute();if(route.length)movingTimer=setInterval(advanceCatRoute,300)}
@@ -986,6 +989,7 @@ function waitTurn(){
  if(!s||s.done||menuOpen||aimingYarn||s.yarnAnimating)return;
  s.routePause=null;s.routeStop=null;s.routeTarget=null;stopWalking();
  if(!s.started){s.started=true;s.startedAt=performance.now();metric("game_start",{level:daily?9:stage+1})}
+ if(firstHeistActive())s.coachDeviated=true;
  s.waitTurns=(s.waitTurns||0)+1;s.steps++;s.invincible=Math.max(0,s.invincible-1);s.catFrom={...s.cat};s.movedAt=performance.now();
  if(s.index>=2&&s.steps>=s.room.goal&&!s.pressure){s.pressure=true;if(!s.finalAlert)popup("pressure");guardReaction("footsteps",2)}
  guardMove(true);s.lightTurns=Math.max(0,s.lightTurns-1);
@@ -1171,7 +1175,7 @@ const hu=s.human,ca=s.cat;
  if(!hidden(ca)){catDraw(catX,catY+9+Math.sin(time*.007)*2-hop,time)}
  else{catDraw(catX,catY+17-hop,time);round(ca.x*T+15,ca.y*T+45,54,27,5,"#e2b380");label("♡",(ca.x+.5)*T,ca.y*T+67,"19px system-ui","#c18395")}
 if(s.exposure>0&&!s.done){ctx.save();ctx.strokeStyle=s.exposure>=detectionLimit()?"#ed435e":"#f59b45";ctx.lineWidth=5;ctx.beginPath();ctx.arc((ca.x+.5)*T,(ca.y+.5)*T,34+Math.sin(time*.012)*4,0,Math.PI*2);ctx.stroke();ctx.restore()}
-if(firstHeistActive()&&!menuOpen&&!aimingYarn&&!s.yarnAnimating){if(!s.started){guideTag(s.cat,lang==="zh"?"你的小猫":"Your cat",38);guideTag(s.human,lang==="zh"?"主人":"Owner",36,"#9b415f");guideTag(s.door,lang==="zh"?"猫门 · 需3条鱼":"Exit · 3 fish",-69);}else if(s.got>=NEED&&s.exposure===0){guideTag(s.door,lang==="zh"?"从这里逃走！":"Escape here!",-69,"#376a48");}}
+if(firstHeistActive()&&!menuOpen&&!aimingYarn&&!s.yarnAnimating){if(!s.started){guideTag(s.cat,lang==="zh"?"你的小猫":"Your cat",38);guideTag(s.human,lang==="zh"?"主人":"Owner",36,"#9b415f");guideTag(s.door,lang==="zh"?"猫门 · 需3条鱼":"Exit · 3 fish",-69);}else if(s.got>=NEED&&s.exposure===0&&equal(s.coachTile,s.door)){guideTag(s.door,lang==="zh"?"从这里逃走！":"Escape here!",-69,"#376a48");}}
 if(!s.started&&!s.done&&!firstHeistActive()){const x=Math.min(610,Math.max(6,s.cat.x*T-20)),y=Math.max(65,s.cat.y*T-99);round(x,y,225,38,14,"#fffdf5ef");label(tr("startHint"),x+112,y+25,"bold 15px Nunito, system-ui","#8a5773");}
 for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=p.dx;p.y+=p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}requestAnimationFrame(draw)}
 function canvasTile(e){const rect=c.getBoundingClientRect();return {x:Math.floor((e.clientX-rect.left)/rect.width*W),y:Math.floor((e.clientY-rect.top)/rect.height*H)}}
