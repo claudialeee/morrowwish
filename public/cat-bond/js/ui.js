@@ -743,7 +743,7 @@ const UI = {
       if(JSON.stringify(fresh)!==JSON.stringify(plan)||State.S.fish<cost||!affordable){this.openMapTrainingPlan(region);return;}
       State.S.fish-=cost;
       for(const p of plan){const cat=State.S.cats.find(c=>c.uid===p.uid);const old=new Set(window.Skills?.learnableSkills(cat).map(sk=>sk.id)||[]);State.addXp(cat,p.gain);cat.hunger=Math.min(100,(cat.hunger||0)+20);this.announceSkillMilestone(cat,old);}
-      State.save();this.game.refreshHUD();WorldMap.refreshUnlocks();this.openMapChooser();
+      State.save();this.game.refreshHUD();WorldMap.refreshUnlocks();this.openMapTrainingPlan(region);
     };
   },
   // An actual choice, not a random reward notification.
@@ -3467,7 +3467,7 @@ const LOCALIZED_PANEL_ROUTES=[
   'openCatHub','openRoster','openBreedRoster','openCatDetail',
   'openWorkshop','openBuild','openDex','openDaily','openShop',
   'openFeed','openSkillEditor','openTrainer','openMapChooser',
-  'openMapSquad','openExploreMenu','openJourney','openCapturePrep',
+  'openMapSquad','openMapTrainingPlan','openExploreMenu','openJourney','openCapturePrep',
   'openBattleModePrompt','openCatPicker','openBondPanel','openTease','openGambitEditor',
   'openWelcomeBack','openBattleRecoveryResult','openMasteryChallengeResult',
   'openCatchResult','openRegionSecret','openYardSurprise','openDuoQuarrel'
@@ -3476,6 +3476,8 @@ for(const method of LOCALIZED_PANEL_ROUTES){
   const original=UI[method];
   if(typeof original!=='function')continue;
   UI[method]=function(...args){
+    const wi=method==='openBattleModePrompt'?1:method==='openCapturePrep'?0:-1;
+    if(wi>=0&&args[wi]&&!Number.isFinite(args[wi].encounterRoll))args[wi]={...args[wi],encounterRoll:Math.random()};
     this._localePanelDepth=(this._localePanelDepth||0)+1;
     try{
       const result=original.apply(this,args);
