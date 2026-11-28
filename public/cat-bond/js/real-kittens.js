@@ -12,65 +12,6 @@
   const jiafeiSprite=new Image();
   let loaded=false,breedLoaded=false,jiafeiLoaded=false;
   const jiafeiPortraits=new Map();
-  // Painted kittens derived from the approved duo artwork's visual motifs.
-  // Species IDs, rarity, elements, moves and saved progression are untouched.
-  const duoMatchedLooks=Object.freeze({
-  "tangyuan": "G",
-  "doudou": "L",
-  "xiaohui": "L",
-  "moqiu": "K",
-  "nainai": "W",
-  "nietu": "W",
-  "niuniu": "G",
-  "sanhua": "G",
-  "lixiao": "C",
-  "lanbao": "G",
-  "dundun": "N",
-  "yunduo": "N",
-  "zherdd": "O",
-  "qisi": "O",
-  "duanduan": "O",
-  "jinjc": "R",
-  "nuowei": "O",
-  "baomao": "B",
-  "xianluo": "A",
-  "yinghua": "O",
-  "senlin": "R",
-  "youling": "O",
-  "jinwu": "W",
-  "yuelian": "R",
-  "xingchen": "T",
-  "abi": "M",
-  "meidu": "W",
-  "xuewa": "W",
-  "mengmai": "W",
-  "fanmao": "O",
-  "bosi": "X",
-  "wumao": "W",
-  "jiafei": "X"
-});
-  const duoMatchedAssets=Object.freeze({
-  "A": "/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/ruddy-ticked.png",
-  "B": "/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/silver-rosetted.png",
-  "C": "/cat-bond/assets/duo-matched-kittens/calico.webp",
-  "G": "/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/dark-tabby-white.png",
-  "K": "/cat-bond/assets/duo-matched-kittens/black.webp",
-  "L": "/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/silver-tabby-longhair.png",
-  "M": "/cat-bond/assets/duo-matched-kittens/brown.webp",
-  "N": "/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/charcoal-longhair.png",
-  "O": "/cat-bond/assets/duo-matched-kittens/orange-white.webp",
-  "R": "/cat-bond/assets/duo-matched-kittens/ragdoll.webp",
-  "T": "/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/dark-torbie.png",
-  "W": "/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/white-blue-eye-longhair.png",
-  "X": "/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/charcoal-white-longhair.png"
-});
-  // All 33 game IDs use the Work-approved 13-look wardrobe. Legacy art is
-  // retained solely as a loading/error fallback; gameplay data is not changed.
-  const duoMatchedImages=new Map(),duoMatchedPortraits=new Map();
-  function duoMatchedFrame(id){
-    const rec=duoMatchedImages.get(duoMatchedLooks[id]);
-    return rec?.ready?{image:rec.frame,sx:0,sy:0,sw:rec.frame.width,sh:rec.frame.height}:null;
-  }
   // One illustrated frame per species, matching the order in data.js.
   const BREED_ORDER=[
     'tangyuan','doudou','xiaohui','moqiu','nainai',
@@ -272,8 +213,6 @@
   }
   function breedFrame(o){
     const species=o.species||{},id=species.id||'tangyuan';
-    const matched=duoMatchedFrame(id);
-    if(matched)return matched;
     if(!breedLoaded)return {image:source,sx:0,sy:0,sw:w,sh:h};
     if(breedCache[id])return {image:breedCache[id],sx:0,sy:0,sw:breedFrameSize.w,sh:breedFrameSize.h};
     const [base,tone,strength,kind]=BREED_LOOKS[id]||BREED_LOOKS.tangyuan;
@@ -376,13 +315,13 @@
     const o=options||{},t=o.t||0,pose=o.pose||'idle',mood=o.mood||'neutral';
     // Jiafei isn't in the fixed 8x4 breed atlas. Render its own original
     // transparent 2D watercolor asset for map, yard, battle, and portraits.
-    if(o.species?.id==='jiafei'&&!duoMatchedFrame('jiafei')){
+    if(o.species?.id==='jiafei'){
       if(!paintJiafei(ctx,x,y,o))fallbackDraw(ctx,x,y,o);
       return;
     }
     // An image draws as soon as its first frame has decoded. On older browsers
     // without AVIF decoding, preserve playability with the legacy renderer.
-    if(!loaded&&!breedLoaded&&!duoMatchedFrame(o.species?.id)){fallbackDraw(ctx,x,y,o);return;}
+    if(!loaded&&!breedLoaded){fallbackDraw(ctx,x,y,o);return;}
     const gr=o.growth||null;
     const scale=(o.scale||1)*(gr?.scale||1);
     const face=o.face===-1?-1:1;
@@ -427,7 +366,7 @@
     const art=breedFrame(o);
     // Mild breed silhouettes; retain the illustrated face, texture, and
     // foot anchoring so existing movement and collision remain unchanged.
-    const build=duoMatchedFrame(o.species?.id)?'':(BREED_LOOKS[o.species?.id]?.[3]||'');
+    const build=BREED_LOOKS[o.species?.id]?.[3]||'';
     const originalDest=build==='short-legged'?[-30,-46,60,79]:
       build==='seal-point'?[-27,-55,54,90]:
       build==='british-blue'?[-33,-53,66,86]:
@@ -439,7 +378,7 @@
     // Preserve its painted proportions instead of squeezing a whole cat into
     // the old, narrow half-cat rectangle. Keep feet planted at +35 and limit
     // the width so mobile garden/battle cats are still compact.
-    const dest=(breedLoaded||duoMatchedFrame(o.species?.id))?(()=>{
+    const dest=breedLoaded?(()=>{
       const width=Math.min(81,originalDest[2]*1.22);
       const height=width*(art.sh/art.sw);
       const feetY=originalDest[1]+originalDest[3];
@@ -483,9 +422,6 @@
     });
     if(species?.id==='jiafei'&&!jiafeiLoaded)jiafeiPortraits.set(canvas,species);
     if(!breedLoaded)pendingPortraits.set(canvas,species);
-    if(duoMatchedLooks[species?.id]&&!duoMatchedFrame(species.id)){
-      duoMatchedPortraits.set(canvas,species);
-    }
   }
   drawing.drawCat=render;
   drawing.renderCatThumb=thumbnail;
@@ -496,10 +432,6 @@
     get gaitLayersBuilt(){return gaitLayersBuilt;},
     get jiafeiLoaded(){return jiafeiLoaded;},
     breedCount:BREED_ORDER.length,
-    get duoMatchedArtLoaded(){return [...duoMatchedImages.values()].filter(r=>r.ready).length;},
-    duoMatchedSpecies:duoMatchedLooks,
-    duoMatchedAssets,
-    get duoMatchedArtFailed(){return [...duoMatchedImages.values()].filter(r=>r.failed).length;},
   };
   source.onload=()=>{
     loaded=source.naturalWidth===w*6&&source.naturalHeight===h;
@@ -529,42 +461,6 @@
   };
   breedSheet.onerror=()=>{pendingPortraits.clear();console.warn('Breed illustrations unavailable; original cat sprites retained')};
   breedSheet.src='/cat-bond/assets/watercolor-cats-v2.webp';
-  // Use separate, complete transparent paintings without retinting or marking
-  // them procedurally. Keep the prior watercolor art if a new asset fails.
-  for(const key of new Set(Object.values(duoMatchedLooks))){
-    const image=new Image(),rec={image,ready:false,failed:false,frame:null};
-    image.decoding='async';
-    duoMatchedImages.set(key,rec);
-    image.onload=()=>{
-      // Fit the whole transparent painting to the canonical foot anchor without
-      // stretching, clipping or recoloring. Work originals have variable dimensions.
-      if(image.naturalWidth<110||image.naturalHeight<130){rec.failed=true;return;}
-      const frame=document.createElement('canvas');frame.width=220;frame.height=260;
-      const ctx=frame.getContext('2d');if(!ctx){rec.failed=true;return;}
-      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-      const scale=Math.min(220/image.naturalWidth,260/image.naturalHeight);
-      const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
-      ctx.drawImage(image,(220-w)/2,260-h,w,h);
-      rec.frame=frame;rec.ready=true;
-      for(const k of Object.keys(animatedRigCache))delete animatedRigCache[k];
-      try{window.paintIntroCatGallery?.()}catch(_){}
-      for(const [canvas,species] of duoMatchedPortraits){
-        if(canvas.isConnected===false){duoMatchedPortraits.delete(canvas);continue;}
-        if(duoMatchedLooks[species.id]===key){
-          duoMatchedPortraits.delete(canvas);thumbnail(canvas,species);
-        }
-      }
-      window.dispatchEvent(new Event('cat-bond-illustrations-ready'));
-    };
-    image.onerror=()=>{
-      rec.failed=true;
-      for(const [canvas,species] of duoMatchedPortraits){
-        if(duoMatchedLooks[species.id]===key)duoMatchedPortraits.delete(canvas);
-      }
-      console.warn('Duo-matched watercolor unavailable; keeping original painted kitten',key);
-    };
-    image.src=duoMatchedAssets[key]+'?v=reverse-map-20261128';
-  }
   jiafeiSprite.onload=()=>{
     jiafeiLoaded=jiafeiSprite.naturalWidth===160&&jiafeiSprite.naturalHeight===180;
     if(!jiafeiLoaded)return;

@@ -56,9 +56,6 @@ try {
         preservesOriginalProportions:CatBondAdultArt.preservesOriginalProportions,
         matureArtIsSeparateImage:CatBondAdultArt.matureArtIsSeparateImage,
         adultUnique:new Set(thumbs.map(v=>v[1].toDataURL())).size,
-        wardrobeLooks:new Set(Object.values(window.CatBondArtworkStatus?.duoMatchedSpecies||{})).size,
-        wardrobeLoaded:window.CatBondArtworkStatus?.duoMatchedArtLoaded,
-        wardrobeSpecies:Object.keys(window.CatBondArtworkStatus?.duoMatchedSpecies||{}).length,
         allVisible:thumbs.every(v=>v.length===3)&&bounds.every(row=>row.every(c=>c.visible>100)),
         changed:thumbs.every(v=>v[0].toDataURL()!==v[1].toDataURL()),
         maxAspectChange};
@@ -71,13 +68,7 @@ try {
     assert.equal(check.preservesOriginalProportions,true);
     assert.equal(check.matureArtIsSeparateImage,false,
       'adult cannot replace painted cat with a narrow SVG model');
-    // The approved CB-08 wardrobe intentionally shares painted coats among
-    // species. Keep all 33 gameplay records and the visibility/proportion gates,
-    // but require the full new thirteen-look wardrobe rather than 33 unique pixels.
-    assert.equal(check.wardrobeLooks,13,'all approved painted coat families are registered');
-    assert.equal(check.wardrobeLoaded,check.wardrobeLooks,'every approved painting must decode');
-    assert.equal(check.wardrobeSpecies,33,'all mapped gameplay species retain their new painted wardrobe');
-    assert.ok(check.adultUnique>=check.wardrobeLooks,'all approved painted coat families must remain visible');
+    assert.equal(check.adultUnique,expectedBreeds,'all collectible breeds must retain unique coats');
     assert.ok(check.allVisible,'no blank illustration at any growth stage');
     assert.ok(check.changed,'growth must be visible');
     assert.ok(check.maxAspectChange<1.35,

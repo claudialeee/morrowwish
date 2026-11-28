@@ -25,7 +25,6 @@ jobs:
       - run: |
           python3 -m http.server 8765 --directory public >/tmp/cat-bond-server.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
-          node scripts/cat-bond-reverse-wardrobe-smoke.mjs
           node scripts/cat-bond-squad-smoke.mjs
           node scripts/cat-bond-work-playtest-smoke.mjs
           node scripts/cat-bond-autofight-smoke.mjs

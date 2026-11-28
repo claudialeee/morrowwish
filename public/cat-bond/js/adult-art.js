@@ -83,9 +83,7 @@
       // Otherwise a Jiafei kitten may still show the procedural fallback
       // while its adult thumbnail already uses the real watercolor image.
       const art=window.CatBondArtworkStatus;
-      const wardrobeCount=new Set(Object.values(art?.duoMatchedSpecies||{})).size;
-      const wardrobeReady=!wardrobeCount||art?.duoMatchedArtLoaded===wardrobeCount;
-      return art?.breedsLoaded&&(!ids.includes('jiafei')||art?.jiafeiLoaded)&&wardrobeReady
+      return art?.breedsLoaded&&(!ids.includes('jiafei')||art?.jiafeiLoaded)
         ?ids.length:0;
     },
     get failedCount(){
