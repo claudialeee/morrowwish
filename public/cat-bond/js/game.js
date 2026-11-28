@@ -627,7 +627,7 @@ class Game {
     return !p||!this.yardExploreEnabled()||Math.hypot((p.x-x)/this.W,(p.y-y)/this.H)<=radius;
   }
   worldDialogueOpen() {
-    return !!window.__CAT_BOND_CANONICAL_ACTIVE__ && !!document.querySelector('.cb-story-overlay.is-visible .res-dialogue, .cb-story-overlay.is-visible .res-key-exchange, .res-dialogue[aria-modal="true"]');
+    return !!window.__CAT_BOND_CANONICAL_ACTIVE__ && [...document.querySelectorAll('.res-host,.cb-story-overlay.is-visible,.res-dialogue[aria-modal="true"]')].some(el=>!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none');
   }
 
   loop(ts) {
