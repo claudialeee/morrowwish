@@ -28,3 +28,10 @@ jobs:
           node scripts/cat-bond-squad-smoke.mjs
           node scripts/cat-bond-work-playtest-smoke.mjs
           node scripts/cat-bond-autofight-smoke.mjs
+          node scripts/cat-bond-natural-journey-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-bond-natural-journey
+          path: /tmp/cat-bond-natural-*.png
+          if-no-files-found: ignore
