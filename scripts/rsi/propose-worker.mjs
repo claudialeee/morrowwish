@@ -142,6 +142,11 @@ function runCandidate(candidate) {
   };
 }
 
+// Signal to parent that the worker's imports are done and the message handler is live. Without
+// this, parent's child.send() could race ahead of our message handler registration and the
+// 'candidate' payload would be delivered to a pre-import state (observed as 'rawFn is not defined'
+// / 'Maximum call stack size exceeded' in bulk parallel spawns).
+if (process.send) process.send({ ready: true });
 process.on('message', (msg) => {
   try {
     const c = msg?.candidate;

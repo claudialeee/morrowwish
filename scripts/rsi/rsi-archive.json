@@ -6,59 +6,42 @@
   "_binningMode": "quantile",
   "_histObservations": 9,
   "best": {
-    "key": "1,1,2,1",
+    "key": "2,1,3,3",
     "descriptor": {
-      "engage": 0.6783333333333333,
-      "tempo": 0.9,
-      "durability": 0.39,
-      "efficiency": 0.75
+      "engage": 0.5833333333333333,
+      "tempo": 0.8,
+      "durability": 0.5,
+      "efficiency": 1
     },
-    "score": 0.2810276342545657,
+    "score": 0.27282905576010114,
     "candidate": {
-      "id": "agent:team-hp-aware-contact",
-      "label": "Team-HP aware contact: any ally<60%hp → tight 45-80 peel; else 85-125 balanced",
+      "id": "agent:mid-mid-mid",
+      "label": "Mid-mid-mid: band 100-150 rush=110 — pure mid baseline, no extremes",
       "kind": "agent",
-      "rationale": "Reads this.team. In team-2 scenarios, triggers peel when ally hurt. Non-team scenarios (team.length<=1) just defaults to balanced. Should produce different descriptor on team-2 scenarios specifically, feeding the pair-posterior."
+      "rationale": "Center 125 → engage mid; width 50 → durability mid; rush slightly past min → tempo mid. Single role mid efficiency. Explicitly mid on all 4 axes to see if judge rewards average over any extreme."
     },
-    "label": "agent:team-hp-aware-contact"
+    "label": "agent:mid-mid-mid"
   },
   "elites": [
     {
-      "cell": "1,1,2,1",
-      "score": 0.281,
-      "label": "agent:team-hp-aware-contact",
+      "cell": "2,1,3,3",
+      "score": 0.2728,
+      "label": "agent:mid-mid-mid",
       "descriptor": {
-        "engage": 0.68,
-        "tempo": 0.9,
-        "durability": 0.39,
-        "efficiency": 0.75
+        "engage": 0.58,
+        "tempo": 0.8,
+        "durability": 0.5,
+        "efficiency": 1
       },
       "candidate": {
-        "id": "agent:team-hp-aware-contact",
-        "label": "Team-HP aware contact: any ally<60%hp → tight 45-80 peel; else 85-125 balanced",
+        "id": "agent:mid-mid-mid",
+        "label": "Mid-mid-mid: band 100-150 rush=110 — pure mid baseline, no extremes",
         "kind": "agent",
-        "rationale": "Reads this.team. In team-2 scenarios, triggers peel when ally hurt. Non-team scenarios (team.length<=1) just defaults to balanced. Should produce different descriptor on team-2 scenarios specifically, feeding the pair-posterior."
+        "rationale": "Center 125 → engage mid; width 50 → durability mid; rush slightly past min → tempo mid. Single role mid efficiency. Explicitly mid on all 4 axes to see if judge rewards average over any extreme."
       }
     },
     {
-      "cell": "2,1,2,1",
-      "score": 0.2749,
-      "label": "agent:qready-eflex",
-      "descriptor": {
-        "engage": 0.74,
-        "tempo": 0.96,
-        "durability": 0.39,
-        "efficiency": 0.75
-      },
-      "candidate": {
-        "id": "agent:qready-eflex",
-        "label": "Q ready → 40-75 tight; E cooling >2s → wide 100-150; else mid 70-110",
-        "kind": "agent",
-        "rationale": "3-state CD read keyed on Q and E separately (not combined). Q-ready for burst; E-cooling as recover gauge. More granular than cd-reactive-double-pulse."
-      }
-    },
-    {
-      "cell": "0,0,3,2",
+      "cell": "1,1,3,1",
       "score": 0.2681,
       "label": "baseline",
       "descriptor": {
@@ -92,24 +75,41 @@
       }
     },
     {
-      "cell": "1,1,1,1",
-      "score": 0.2494,
-      "label": "agent:closing-and-execute",
+      "cell": "1,2,2,0",
+      "score": 0.268,
+      "label": "agent:closing-mid-engage",
       "descriptor": {
-        "engage": 0.68,
-        "tempo": 0.9,
-        "durability": 0.38,
+        "engage": 0.58,
+        "tempo": 0.92,
+        "durability": 0.47,
         "efficiency": 0.75
       },
       "candidate": {
-        "id": "agent:closing-and-execute",
-        "label": "Closing × execute compound: closing>0.2 AND enemy<40%hp → tight 25-55; else 90-130",
+        "id": "agent:closing-mid-engage",
+        "label": "Closing × engage phased: closing>0.3 → tight 55-90; else mid 115-165",
         "kind": "agent",
-        "rationale": "Two engine signals must BOTH fire to trigger execute window. More restrictive than closing-aggressive (single signal). Should land in rarer descriptor cell due to bimodal state distribution."
+        "rationale": "Reads _closing. Different threshold (0.3 vs closing-and-execute's 0.2) and different band values. 2 roles max → efficiency=3. Different descriptor than existing closing-based rules."
       }
     },
     {
-      "cell": "3,3,3,3",
+      "cell": "2,0,2,0",
+      "score": 0.2527,
+      "label": "agent:cd-tri-state",
+      "descriptor": {
+        "engage": 0.64,
+        "tempo": 0.6,
+        "durability": 0.45,
+        "efficiency": 0.75
+      },
+      "candidate": {
+        "id": "agent:cd-tri-state",
+        "label": "CD tri-state: Q ready → tight 50-85; E ready (Q cool) → mid 90-130; both cool → wide 140-200",
+        "kind": "agent",
+        "rationale": "3 distinct bands, up to 3 roles across HP states. Should land in efficiency=2 (3 roles → 1-(3-1)/4 = 0.5 → bin 2). Different compound-CD signature than existing cd-aware rules."
+      }
+    },
+    {
+      "cell": "3,3,1,3",
       "score": 0.2455,
       "label": "ready-aware-hitrun",
       "descriptor": {
@@ -126,24 +126,24 @@
       }
     },
     {
-      "cell": "2,3,1,1",
-      "score": 0.2114,
-      "label": "agent:linear-ramp-by-t",
+      "cell": "0,0,3,3",
+      "score": 0.1532,
+      "label": "agent:far-patient-tempo1",
       "descriptor": {
-        "engage": 0.72,
-        "tempo": 1,
-        "durability": 0.39,
-        "efficiency": 0.75
+        "engage": 0.28,
+        "tempo": 0.17,
+        "durability": 0.6,
+        "efficiency": 1
       },
       "candidate": {
-        "id": "agent:linear-ramp-by-t",
-        "label": "Linear ramp by t: start 30-60, drift to 110-160 by t=30s — smooth engagement decay",
+        "id": "agent:far-patient-tempo1",
+        "label": "Far-patient tempo=1: band 185-245 rush=235 — far with slight-wait rush",
         "kind": "agent",
-        "rationale": "Continuous time-decay (not step function). Different descriptor than early-rush-late-stable (that's binary step). Expected engage mid-high, tempo mid-high, durability mid."
+        "rationale": "Center 215 → engage low. Width 60 → durability mid-low. Rush near max → tempo very low. Fills 0,0,*,* with lower tempo than existing far cells."
       }
     },
     {
-      "cell": "0,3,3,3",
+      "cell": "0,3,1,3",
       "score": -0.0409,
       "label": "stand-at-max-range",
       "descriptor": {

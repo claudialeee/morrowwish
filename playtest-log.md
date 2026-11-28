@@ -2890,3 +2890,12 @@ RSI cycle 2026-11-28T09:40:33Z: 5 new candidates (deep-contact-10-35, linear-ram
 
 ## RSI
 RSI cycle 2026-11-28T09:51:21Z (behavior-fingerprint fix): archive.mjs descriptor() now probes candidate.band() over 5 representative (f, this) states and derives 4 axes from band OUTPUT (engage from band center, tempo from rush ratio, durability from band width, efficiency from role diversity), not from downstream outcome metrics. Spread immediately expanded: engage 0.26→0.80, durability 0.05→0.66, tempo 0.17→0.23, efficiency 0.10→0.25. Archive coverage 7/256 → 8/256 same cycle (cells now 0,0,3,2 / 0,3,3,3 / 1,1,1,1 / 1,1,2,1 / 2,1,2,1 / 2,3,1,1 / 3,3,0,3 / 3,3,3,3 — real diversity). Fallback to outcome descriptor for non-band candidates (baseline, controls) retained.
+
+## RSI
+RSI cycle 2026-11-28T10:40:43Z: 5 candidates engineered to target empty behavior-fingerprint cells (far-tight-ranged, close-adaptive, patient-mid, five-role-shifter, far-committed). All 5 landed in NEW cells distinct from prior 8: 2,0,3,3 / 2,0,2,0 / 1,1,3,0 / 3,3,3,3 / 1,3,0,3 / 0,3,1,3. Archive coverage stable at 8/256 due to rotation (new elites displaced prior elites in overlapping cells), but cell diversity confirmed working — targeted-cell design predicts correctly. Winner `agent:patient-mid` 0.276 NOISE-SUSPECT (margin within 2σ). 247s elapsed. Findings-only per RSI cron step 5.
+
+## RSI
+RSI cycle 2026-11-28T11:40:42Z: 5 candidates (patient-mid-v2 island mutation, two-role-swing, e-only-burst, bruiser-committed, stomp-dive). No agent beat baseline (baseline 0.268 top vs stomp-dive 0.254). But archive EXPANDED 8/256 → 9/256 — all 5 candidates landed in distinct new cells (0,0,3,1 / 2,1,2,1 / 2,2,1,1 / 1,3,1,3 / 1,0,3,3 / 3,2,3,1). Behavior-fingerprint descriptor working as designed. Findings-only per RSI cron step 5.
+
+## RSI
+RSI cycle 2026-11-28T19:45:36Z: 5 candidates (mid-tight-committed, far-patient-tempo1, cd-tri-state, mid-mid-mid, closing-mid-engage). Winner `agent:mid-mid-mid` 0.273 edging baseline 0.268 (NOISE-SUSPECT per 2σ gate). Archive 9/256 → 8/256 (rotation displaced 1 cell net). Elapsed 302s. Findings-only per RSI cron step 5.

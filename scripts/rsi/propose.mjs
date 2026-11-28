@@ -412,7 +412,7 @@ try {
       }
       if (!ok) continue;
     } catch (_) { continue; }
-    CANDIDATES.push({ id: 'agent:' + c.id, label: c.label || c.id, kind: 'agent', rationale: c.rationale || '(agent-proposed)', band });
+    CANDIDATES.push({ id: 'agent:' + c.id, label: c.label || c.id, kind: 'agent', rationale: c.rationale || '(agent-proposed)', band, bandBody: c.bandBody });
   }
 } catch (_) { /* no agent candidates file yet — fine, run the hand-authored set only */ }
 // readFileSync / pathMod / fileURLToPath imported at top.
@@ -560,7 +560,20 @@ function runCandidatesParallel(candidates) {
         const key = _cacheKey(cand);
         inflight++;
         const child = fork(workerPath, [key], { stdio: ['ignore','inherit','inherit','ipc'], env: { ...process.env, RSI_CANDIDATE_KEY: key } });
-        child.send({ candidate: { id: cand.id, label: cand.label, kind: cand.kind, bandBody: cand.band ? cand.band.toString() : null } });
+        // Wait for 'ready' before sending the candidate payload. Fixes race: fork→send fires before
+        // child's ESM imports complete, which caused worker to receive 'message' before evaluator
+        // is loaded (observed as 'rawFn is not defined' / stack overflow in parallel spawns).
+        // Use raw bandBody (preserved on candidate at agent-candidates load time) — NOT
+        // cand.band.toString() which returns the master's safeThis-wrapper function text, leading
+        // to double-nested re-wrapping + 'Maximum call stack size exceeded' in the worker.
+        const payload = { candidate: { id: cand.id, label: cand.label, kind: cand.kind, bandBody: cand.bandBody || null } };
+        const onReady = (msg) => {
+          if (msg && msg.ready) {
+            child.off('message', onReady);
+            child.send(payload);
+          }
+        };
+        child.on('message', onReady);
         child.on('exit', () => {
           inflight--; done++;
           const hit = _readCache(cand);
@@ -607,11 +620,10 @@ function runCandidateCached(candidate) {
 }
 
 async function main() {
-  // Owner 2026-11-28: cache-aware serial by default (parallel via --parallel; still hitting
-  // 'Maximum call stack size exceeded' in worker-rebuilt band closures — pending investigation).
-  // Coarse cache (per-candidate) is the stable half: re-runs of unchanged candidates skip
-  // the 1-2 min evaluate() sweep. Parallel path kept wired for when the closure hoist lands.
-  const parallel = process.argv.includes('--parallel');
+  // Owner 2026-11-28: PARALLEL by default (race fixed — worker now emits 'ready' before accepting
+  // candidate payload, so fork→send no longer beats the message handler registration). Serial
+  // fallback via --serial flag for debugging.
+  const parallel = !process.argv.includes('--serial');
   let rows;
   if (parallel) {
     rows = await runCandidatesParallel(CANDIDATES);

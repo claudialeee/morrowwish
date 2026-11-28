@@ -1,34 +1,34 @@
 {
   "candidates": [
     {
-      "id": "deep-contact-10-35",
-      "label": "Deepest contact 10-35: literal touch band (previous tightest was suicide-rush 20-50)",
-      "rationale": "Shrink min+max further to force true body-contact — tests if judge continues rewarding contact or if below some threshold the sim bugs out (basicAttackRange floor collision). Ground-truth descriptor expected engage very high, durability lowest observed.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:10,max:35,rush:10,role:'assassin',hp};}"
+      "id": "mid-tight-committed",
+      "label": "Mid-tight committed (engage=2, durability=0): band 75-105 rush=75 — committed mid-close narrow",
+      "rationale": "Center 90 → engage mid; width 30 → durability lowest. Rush=min → tempo high. Single role → efficiency high. Fills 2,*,0,* cell.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:75,max:105,rush:75,role:'bruiser',hp};}"
     },
     {
-      "id": "linear-ramp-by-t",
-      "label": "Linear ramp by t: start 30-60, drift to 110-160 by t=30s — smooth engagement decay",
-      "rationale": "Continuous time-decay (not step function). Different descriptor than early-rush-late-stable (that's binary step). Expected engage mid-high, tempo mid-high, durability mid.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const r=Math.max(0,Math.min(1,t/30));const min=30+80*r;const max=60+100*r;return {min,max,rush:min,role:r<0.4?'assassin':'bruiser',hp};}"
+      "id": "far-patient-tempo1",
+      "label": "Far-patient tempo=1: band 185-245 rush=235 — far with slight-wait rush",
+      "rationale": "Center 215 → engage low. Width 60 → durability mid-low. Rush near max → tempo very low. Fills 0,0,*,* with lower tempo than existing far cells.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:185,max:245,rush:235,role:'ranged',hp};}"
     },
     {
-      "id": "qready-eflex",
-      "label": "Q ready → 40-75 tight; E cooling >2s → wide 100-150; else mid 70-110",
-      "rationale": "3-state CD read keyed on Q and E separately (not combined). Q-ready for burst; E-cooling as recover gauge. More granular than cd-reactive-double-pulse.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q||0);const e=(f.cd&&f.cd.e||0);if(q<=0.15){const min=40,max=75;return {min,max,rush:min,role:'assassin',hp};}if(e>=2){const min=100,max=150;return {min,max,rush:min+10,role:'bruiser',hp};}const min=70,max=110;return {min,max,rush:min,role:'bruiser',hp};}"
+      "id": "cd-tri-state",
+      "label": "CD tri-state: Q ready → tight 50-85; E ready (Q cool) → mid 90-130; both cool → wide 140-200",
+      "rationale": "3 distinct bands, up to 3 roles across HP states. Should land in efficiency=2 (3 roles → 1-(3-1)/4 = 0.5 → bin 2). Different compound-CD signature than existing cd-aware rules.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q||0);const e=(f.cd&&f.cd.e||0);if(q<=0.15){const min=50,max=85;return {min,max,rush:min,role:'assassin',hp};}if(e<=0.15){const min=90,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}const min=140,max=200;return {min,max,rush:max,role:'ranged',hp};}"
     },
     {
-      "id": "closing-and-execute",
-      "label": "Closing × execute compound: closing>0.2 AND enemy<40%hp → tight 25-55; else 90-130",
-      "rationale": "Two engine signals must BOTH fire to trigger execute window. More restrictive than closing-aggressive (single signal). Should land in rarer descriptor cell due to bimodal state distribution.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const closing=this._closing||0;const weak=(this.enemies||[]).some(e=>e.alive&&e.maxhp&&(e.hp/e.maxhp)<0.4);if(closing>0.2&&weak){const min=25,max=55;return {min,max,rush:min,role:'assassin',hp};}const min=90,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}"
+      "id": "mid-mid-mid",
+      "label": "Mid-mid-mid: band 100-150 rush=110 — pure mid baseline, no extremes",
+      "rationale": "Center 125 → engage mid; width 50 → durability mid; rush slightly past min → tempo mid. Single role mid efficiency. Explicitly mid on all 4 axes to see if judge rewards average over any extreme.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:100,max:150,rush:110,role:'bruiser',hp};}"
     },
     {
-      "id": "team-hp-aware-contact",
-      "label": "Team-HP aware contact: any ally<60%hp → tight 45-80 peel; else 85-125 balanced",
-      "rationale": "Reads this.team. In team-2 scenarios, triggers peel when ally hurt. Non-team scenarios (team.length<=1) just defaults to balanced. Should produce different descriptor on team-2 scenarios specifically, feeding the pair-posterior.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const hurtAlly=(this.team||[]).some(m=>m!==f&&m.alive&&m.maxhp&&(m.hp/m.maxhp)<0.6);if(hurtAlly){const min=45,max=80;return {min,max,rush:min,role:'tank',hp};}const min=85,max=125;return {min,max,rush:min+5,role:'bruiser',hp};}"
+      "id": "closing-mid-engage",
+      "label": "Closing × engage phased: closing>0.3 → tight 55-90; else mid 115-165",
+      "rationale": "Reads _closing. Different threshold (0.3 vs closing-and-execute's 0.2) and different band values. 2 roles max → efficiency=3. Different descriptor than existing closing-based rules.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const closing=this._closing||0;if(closing>0.3){const min=55,max=90;return {min,max,rush:min,role:'assassin',hp};}const min=115,max=165;return {min,max,rush:min+5,role:'bruiser',hp};}"
     }
   ]
 }
