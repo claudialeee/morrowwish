@@ -22,6 +22,8 @@ const read=()=>page.evaluate(()=>({v:CatBondResonance.view(),s:CatBondResonance.
 const captured=new Set();
  const shot=async(name)=>{if(captured.has(name))return;await mkdir('artifacts/fresh-campaign',{recursive:true});await page.screenshot({path:'artifacts/fresh-campaign/'+lang+'-'+name+'.png'});captured.add(name);};
  const show=()=>shot('final');
+ // Observe the short restored-arena shot independently of action clicks, which can overlap its entire duration.
+ const restoredCapture=!fixture?page.locator('.res-chapter-cinematic[data-finale-stage="restored"]:visible > img').first().waitFor({state:'visible',timeout:16*60*1000}).then(async()=>{await page.waitForFunction(()=>{const r=document.querySelector('.res-chapter-cinematic[data-finale-stage="restored"]');const im=r?.querySelector('img');return im?.complete&&im.naturalWidth>0;},{},{timeout:1200});await shot('restored-bell');return true;}).catch(error=>{console.error('RESTORED ARENA CAPTURE',String(error));return false;}):Promise.resolve(true);
 try{
  await page.goto(url);await page.waitForFunction(()=>window.__CAT_BOND_READY__&&window.CatBondResonance);
  if(fixture){await press(page.locator('#intro-continue'));await press(page.locator('#intro-slot-list [data-slot="slot1"]'));await page.waitForFunction(id=>CatBondResonance.view().current?.id===id&&['map','yard'].includes(__game.scene),fixture.restoredScene,{timeout:25000});await page.evaluate(l=>MorrowwishI18n.set(l),lang);assert.equal(await page.evaluate(()=>window.__STARBELL_DEVELOPER__),false);console.log('SYNTHETIC CHAPTER RESTORED',scope,lang,fixture.restoredScene);}else{
@@ -67,7 +69,7 @@ try{
     const home=page.locator('.res-ending-title').getByRole('button',{name:lang==='zh'?'回到阳光花园':'Return to Sunlit Garden',exact:true});await press(home);
     await page.waitForFunction(()=>State.S.starbellEndingFilm?.phase==='acknowledged'&&!document.querySelector('.res-ending-title'));
     assert.equal(await page.evaluate(()=>CatBondResonance.view().ending),true);break;}
-   if(await page.locator('.res-chapter-cinematic[data-finale-stage="restored"]:visible').count())await shot('restored-bell');
+
    const ack=page.locator('[data-canon-acknowledgement]:visible button');if(await ack.count()&&await ack.isVisible()){if(!films.includes(id))films.push(id);if(id==='finale:B-04'||id==='starfall:F-02'||id==='starfall:F-05'){const painting=page.locator('.res-chapter-cinematic:visible > img').first();if(await painting.count())await painting.evaluate(img=>img.decode());await shot(id.replace(':','-')+'-film-'+v.cursor);}await press(ack);await page.waitForTimeout(60);continue;}
    const key=page.locator('.res-key-panel:visible button');if(await key.count()&&await key.isVisible()){await shot('garden-key');await press(key);await page.waitForTimeout(100);continue;}
    const finalResult=page.locator('#cb-finale-result:visible');if(await finalResult.count()){assert.equal(await finalResult.getAttribute('data-finale-outcome'),'saved');await press(finalResult.locator('[data-finale-return]'));continue;}
@@ -95,7 +97,7 @@ try{
  for(const id of battleScenes)assert.ok(won.includes(id),'Actual victory missing: '+id);
  for(const s of requiredScenes)for(const op of s.requires.filter(x=>x.startsWith('cinematic:')))assert.ok(final.s.evidence[s.id]?.includes(op),'Actual cinematic completion evidence required: '+s.id);
  if(!fixture||scope==='epilogue'){assert.equal(final.v.ending,true);assert.equal(await page.evaluate(()=>State.listSaveSlots().find(s=>s.id==='slot1').regionLabelEn),'Sunlit Garden');}
- if(!fixture)assert.ok(captured.has('sky-tea')&&captured.has('forest-companion-rescue')&&captured.has('garden-key')&&captured.has('ending-card')&&captured.has('restored-bell'),'Required visual checkpoints');
+ if(!fixture){await Promise.race([restoredCapture,page.waitForTimeout(1500)]);for(const name of ['sky-tea','forest-companion-rescue','garden-key','ending-card','restored-bell'])assert.ok(captured.has(name),'Missing actual visual checkpoint: '+name);}
  if(fixture){
   // Replay the save earned by this actual chapter, in the other language and orientation.
   const storageState=await context.storageState(),otherLang=lang==='zh'?'en':'zh',other=await browser.newContext({...device(!portrait),storageState});

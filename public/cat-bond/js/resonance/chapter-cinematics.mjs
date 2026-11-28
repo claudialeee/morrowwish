@@ -88,7 +88,7 @@ async function play(sceneId){
     const nextPainting=loadPainting(painting);
     if(sceneId==="finale:B-04"&&runtime.view().cursor===0){
       const restored=await loadPainting(portrait?"mobile-portrait/battle-finale-chorus.webp":"combat/star-bell-arena-chorus-wide.webp");if(!current())return;
-      if(display(restored,"restored")){window.MorrowwishAudio?.note?.(392,.6,.10);await new Promise(resolve=>setTimeout(resolve,window.matchMedia("(prefers-reduced-motion: reduce)").matches?250:1800));}
+      if(display(restored,"restored")){window.MorrowwishAudio?.note?.(392,.6,.10);await new Promise(resolve=>setTimeout(resolve,window.matchMedia("(prefers-reduced-motion: reduce)").matches?250:2600));}else{console.warn("Restored arena painting was not decoded; keep the restored live map until reunion art is ready.");}
     }
     const decoded=await nextPainting;if(!current())return;
     if(decoded)display(decoded,sceneId==="finale:B-04"?"reunion":"story");
