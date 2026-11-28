@@ -76,10 +76,26 @@ async function play(sceneId){
   root=document.createElement("div");root.className="res-chapter-cinematic cb-story-overlay is-visible";
   const portrait=window.matchMedia("(orientation:portrait) and (max-width:700px)").matches;
   const painting=sceneId==="starfall:F-02"?(portrait?"mobile-portrait/story-f02-history.webp":"core-art-remaster/story/f02-history.webp"):sceneId==="finale:B-04"?(portrait?"mobile-portrait/story-b04-reunion.webp":"core-art-remaster/story/b04-reunion.webp"):(portrait?"mobile-portrait/battle-finale-lock.webp":"resonance-world-v2/starfall.webp");
-  const background=document.createElement("img");background.alt="";background.src=new URL("../../assets/"+painting,import.meta.url).href;Object.assign(background.style,{position:"absolute",inset:"0",width:"100%",height:"100%",objectFit:"contain",background:"#322e3b"});root.append(background);background.addEventListener("load",()=>{if(root.isConnected&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)background.animate([{opacity:0},{opacity:1}],{duration:600,fill:"forwards"});},{once:true});
-  document.getElementById("stage").append(root);
+  const background=document.createElement("img");background.alt="";
+  Object.assign(background.style,{position:"absolute",inset:"0",width:"100%",height:"100%",objectFit:"contain",background:"#322e3b"});
+  // Wait on the very element that will be painted, not a separate preload image.
+  const ready=new Promise(resolve=>{
+   let done=false;const timeout=setTimeout(()=>settle(false),2500);
+   function settle(ok){if(done)return;done=true;clearTimeout(timeout);background.onload=null;background.onerror=null;resolve(ok);}
+   background.onerror=()=>settle(false);
+   background.onload=async()=>{try{if(background.decode)await background.decode();settle(background.naturalWidth>0);}catch{settle(false);}};
+   background.src=new URL("../../assets/"+painting,import.meta.url).href;
+  });
   (async()=>{
    try{
+    const loaded=await ready;if(!current())return;
+    if(loaded)root.append(background);
+    else{
+     // Keep the current physical scene visible if even the approved still fails.
+     root.className="cb-story-overlay is-visible";
+     Object.assign(root.style,{position:"absolute",inset:"0",zIndex:"2300",background:"transparent",opacity:"1",backdropFilter:"none"});
+    }
+    document.getElementById("stage").append(root);
     while(current()&&runtime.view().cursor<s.lines.length){
      const v=runtime.view(),line=s.lines[v.cursor],actor=campaign.cast[line.speaker];
      if(!v.lineReady)throw Error("dialogue-awaits-gameplay");
@@ -105,6 +121,7 @@ async function play(sceneId){
   if(!current()){close();return false;}
   root=document.createElement("div");
   root.className="res-chapter-cinematic cb-story-overlay is-visible";
+  root.hidden=true;
   document.getElementById("stage").append(root);
   player=mountResonanceCinematics({
    root, engine:runtime, campaign, manifest,
@@ -130,6 +147,7 @@ async function play(sceneId){
   const resume=valid?{slot,revision:saved.revision,snapshot:{...saved.snapshot,paused:true}}:null;
   if(saved&&!valid)writeCheckpoint(undefined);
   const result=await player.playCurrent(resume);
+  if(result.ok&&!fallbackActive&&current())root.hidden=false;
   // A changed shot list may invalidate an old checkpoint. Clear only that slot's checkpoint; never advance story.
   if(!result.ok&&resume&&window.State.S===slot&&window.State.activeSlot()===slotId)writeCheckpoint(undefined);
   if(!result.ok&&!fallbackActive&&current())error();
