@@ -15,8 +15,36 @@
   // Painted kittens derived from the approved duo artwork's visual motifs.
   // Species IDs, rarity, elements, moves and saved progression are untouched.
   const duoMatchedLooks=Object.freeze({
-    tangyuan:'orange-white',qisi:'orange-white',yinghua:'white-longhair'
+    tangyuan:'orange-white',
+    doudou:'brown',
+    xiaohui:'silver',
+    moqiu:'black',
+    nainai:'white-longhair',
+    nietu:'white-longhair',
+    sanhua:'calico',
+    lanbao:'blue',
+    dundun:'silver',
+    yunduo:'ragdoll',
+    qisi:'orange-white',
+    duanduan:'orange-white',
+    jinjc:'orange-white',
+    xianluo:'siamese',
+    yinghua:'white-longhair',
+    senlin:'brown',
+    youling:'blue',
+    nuowei:'brown',
+    jinwu:'orange-white',
+    yuelian:'ragdoll',
+    xingchen:'black',
+    abi:'orange-white',
+    meidu:'silver',
+    xuewa:'ragdoll',
+    mengmai:'black',
+    fanmao:'orange-white',
+    bosi:'white-longhair'
   });
+  // Keep the original watercolor renderer for the six special silhouettes
+  // whose coats/anatomy are not represented by these new paintings.
   const duoMatchedImages=new Map(),duoMatchedPortraits=new Map();
   function duoMatchedFrame(id){
     const rec=duoMatchedImages.get(duoMatchedLooks[id]);
@@ -503,7 +531,7 @@
       }
       console.warn('Duo-matched watercolor unavailable; keeping original painted kitten',key);
     };
-    image.src='/cat-bond/assets/duo-matched-kittens/'+key+'.webp?v=20261128-v1';
+    image.src='/cat-bond/assets/duo-matched-kittens/'+key+'.webp?v=20261128-v2';
   }
   jiafeiSprite.onload=()=>{
     jiafeiLoaded=jiafeiSprite.naturalWidth===160&&jiafeiSprite.naturalHeight===180;
