@@ -727,8 +727,14 @@ class CaptureBattle {
     // sponge — stacked on eliteFactor that's a 3.4× base pool, so a lv9 SR 露露 had ~595 HP vs a
     // player cat's ~267 (owner measured: "他的血有500多 → 打不动"). Halve the rarity slope to
     // (1 + rIdx*0.3): SR 2.8→1.9, SSR 2.8→1.9. Rare cats stay meaningfully beefier, not un-killable.
+    // Owner 2026-11-28 fix C (A+B+C): wild R/SR died before completing a full Q/E
+    // rotation in 1v1 combat log — bump R/SR HP +20% so wild survives long enough
+    // for its rotation (now 1.0s per-cast recovery from fix B) to cycle 2+ times.
+    // N (rIdx 0) and SSR (rIdx 3) unchanged — SSR already has eliteFactor 1.08 and
+    // N is the onboarding tier that should stay forgiving.
+    const rsrHpBoost = (rIdx === 1 || rIdx === 2) ? 1.20 : 1;
     const maxhp = Math.round((140 + wv.vit * 7) * (1 + rIdx * 0.3) * lvScale * eliteFactor
-                             * earlyDamp * (this.enemyHpScaleGap || 1));
+                             * earlyDamp * (this.enemyHpScaleGap || 1) * rsrHpBoost);
     // First two battles teach controls; later battles ask for dodging and team skill timing.
     const captures=State.S.catchCount||0;
     // Base challenge ramps with collection progress; flawless-win streak (_stomp,
