@@ -644,6 +644,8 @@ const UI = {
   openMapSquad(){
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     const selected=this.getPreferredBattleTeam().map(c=>c.uid);
+    const missing=(State.S.battlePrefs?.teamUids||[]).filter(uid=>!State.S.cats.some(c=>c.uid===uid));
+    if(missing.length)this.game.toast(en?'A saved cat is unavailable. Review your lineup.':'原阵容中有猫咪已不可用，请确认队伍。');
     if(!selected.length){this.game.toast(en?'Adopt a kitten first':'请先领养一只小猫');return;}
     this.panel('<span class="card-close">×</span><h2>'+(en?'🐾 Battle team':'🐾 出战队伍')+'</h2>'
       +'<p class="sub">'+(en?'Pick up to 5; 2 fight on the field, the rest are bench subs that tag in when a cat faints (a bond ult can also call one in). The first is your leader.':'最多挑 5 只：场上出战 2 只，其余在后备席，场上猫倒下时自动替补上场（羁绊必杀也能临时召唤一只）。第一只是领队。')+'</p>'
@@ -669,6 +671,8 @@ const UI = {
     if(!window.WorldMap)return;
     this.game?.completeFirstAdventureStep?.('map');
     const en=window.MorrowwishI18n?.get?.()!=='zh';
+    const trail=WorldMap.legendaryTrail();
+    const nextRegion=WorldMap.REGIONS.find(r=>r.unlock?.level&&!WorldMap.isUnlocked(r.id)&&WorldMap.teamAvgLevel()<r.unlock.level);
     const rows=WorldMap.REGIONS.map(r=>{
       const open=WorldMap.isUnlocked(r.id);
       const pct=Math.round(100*(State.S.worldmap?.regions?.[r.id]?.explored||0));
@@ -693,6 +697,8 @@ const UI = {
       <p>${en?'Each region has its own scenery, wild cats and treasures. Level up your battle team and befriend cats with the required counter elements to unlock regions.'
         :'每个地区都有独立场景、野猫与宝藏。提升出战队伍平均等级、收服具备所需克制属性的猫咪，逐步解锁新地图。'}</p>
       <div class="map-destination-list">${rows}</div>
+      ${WorldMap.isUnlocked('volcano')&&!trail.done?'<section class="legendary-trail"><strong>★ '+(en?'Track Ember · legendary hunt':'追踪焰焰 · 传说寻踪')+' · '+trail.clues.filter(Boolean).length+'/3</strong><p class="sub">'+(en?'Bring a water-element starter. Find the Creek relic, Volcano warm stone and one local treasure. Clues persist if you lose.':'推荐水系首发。找到溪谷秘密宝物、火山暖光石及一处火山普通发现，失败后线索保留。')+'</p><div class="legendary-clues">'+trail.clues.map((ok,i)=>(ok?'✓ ':'○ ')+(en?['Creek relic','Warm ember stone','Volcano treasure'][i]:['溪谷秘密宝物','火山暖光石','火山普通发现'][i])).join(' · ')+'</div><button id="map-track-ember" class="btn gold">'+(trail.active?(en?'Continue tracking':'继续追踪'):(en?'Start tracking':'开始追踪'))+'</button></section>':''}
+      ${nextRegion?'<button id="map-train-plan" class="btn ghost">'+(en?'Plan affordable team upgrades':'查看最划算的队伍升级')+' · '+(en?nextRegion.sub:nextRegion.name)+'</button>':''}
       <p class="map-instructions">${en
         ?'PC: click to walk or mouse-drag to pan; WASD also works. Phone: tap to walk, drag to look around. Approach cats and treasure.'
         :'电脑：点击草坪行走、按住鼠标拖拽查看四周，也支持 WASD；手机：轻点行走、拖动草坪平移视角。接近野猫和宝藏自动互动。'}</p>
@@ -709,11 +715,37 @@ const UI = {
         }
       };
     });
+    const track=document.getElementById('map-track-ember');if(track)track.onclick=()=>{WorldMap.trackEmber();const id=trail.clues[0]?'volcano':'creek';if(WorldMap.enterRegion(id)){this.closeAll();this.game.toast(en?'Follow the legendary clues; gold ★ marks Ember.':'寻找传说线索；金色 ★ 标记焰焰。');}};
+    const train=document.getElementById('map-train-plan');if(train)train.onclick=()=>this.openMapTrainingPlan(nextRegion);
     document.getElementById('map-pick-team').onclick=()=>this.navigateTo(()=>this.openMapSquad());
     document.getElementById('map-world-view').onclick=()=>{WorldMap.enterMap();this.closeAll();};
     document.getElementById('map-back-yard').onclick=()=>{this.closeAll();this.game.scene='yard';this.game.showYardChrome();};
   },
 
+  // Exact next-level fish cost, shared with the one-tap training rule.
+  mapTrainingPlan(target){
+    const cats=this.getPreferredBattleTeam();
+    const eligible=cats.filter(c=>c.level<target).map(c=>({cat:c,sets:Math.max(1,Math.ceil(Math.max(0,State.xpToNext(c.level)-(c.xp||0))/(20+c.level*12)))}))
+      .sort((a,b)=>a.sets-b.sets||a.cat.level-b.cat.level).slice(0,3);
+    return eligible.map(({cat,sets})=>({uid:cat.uid,level:cat.level,xp:cat.xp||0,fish:sets*3,gain:sets*(20+cat.level*12),name:State.catName(cat)}));
+  },
+  openMapTrainingPlan(region){
+    const en=this.isEnglish(),plan=this.mapTrainingPlan(region.unlock.level),cost=plan.reduce((sum,p)=>sum+p.fish,0),balance=State.S.fish||0;
+    const affordable=plan.length&&cost<=balance;
+    this.panel('<span class="card-close">×</span><h2>'+(en?'Team training plan':'队伍升级方案')+'</h2><p class="sub">'+(en?'Three cheapest next-level upgrades toward ':'朝下一地区提升，优先推荐最便宜的三只猫：')+(en?region.sub:region.name)+'</p>'+
+      plan.map(p=>'<p>'+this.battlePrepEsc(p.name)+' · Lv.'+p.level+' → '+(p.level+1)+' · '+p.fish+' 🐟</p>').join('')+
+      '<p><strong>'+(en?'Cost ':'合计 ')+cost+' 🐟 · '+(en?'Wallet ':'余额 ')+balance+' 🐟</strong></p>'+
+      (cost>balance?'<p class="sub">'+(en?'Shortfall: ':'还差 ')+(cost-balance)+' 🐟</p>':'')+
+      '<div class="btn-row"><button class="btn gold" id="map-train-confirm" '+(affordable?'':'disabled')+'>'+(en?'Confirm training':'确认升级')+'</button><button class="btn" id="map-train-back">'+(en?'Back to map':'返回地图')+'</button></div>');
+    document.getElementById('map-train-back').onclick=()=>this.openMapChooser();
+    document.getElementById('map-train-confirm').onclick=()=>{
+      const fresh=this.mapTrainingPlan(region.unlock.level);
+      if(JSON.stringify(fresh)!==JSON.stringify(plan)||State.S.fish<cost||!affordable){this.openMapTrainingPlan(region);return;}
+      State.S.fish-=cost;
+      for(const p of plan){const cat=State.S.cats.find(c=>c.uid===p.uid);const old=new Set(window.Skills?.learnableSkills(cat).map(sk=>sk.id)||[]);State.addXp(cat,p.gain);cat.hunger=Math.min(100,(cat.hunger||0)+20);this.announceSkillMilestone(cat,old);}
+      State.save();this.game.refreshHUD();WorldMap.refreshUnlocks();this.openMapChooser();
+    };
+  },
   // An actual choice, not a random reward notification.
   openYardSurprise(){
     const d=State.S.yardStory?.pending;if(!d)return;
@@ -2377,7 +2409,7 @@ const UI = {
     // 2-currency economy: treat packs now grant 🐠 fish (小鱼干 folded into fish).
     const items={
       medkit:{icon:'🧰',zh:'猫猫急救包',en:'Kitten First-Aid Kit',coins:30,fish:0,medkitsGain:1},
-      treat5:{icon:'🐠',zh:'小鱼 ×5',en:'Fish ×5',coins:30,fish:0,fishGain:5},
+      treat5:{icon:'🐠',zh:'小鱼 ×5',en:'Fish ×5',coins:25,fish:0,fishGain:5},
       treat15:{icon:'🐠',zh:'小鱼 ×15',en:'Fish ×15',coins:75,fish:0,fishGain:15},
       lure:{icon:'🍀',zh:'幸运诱饵',en:'Lucky lure',coins:0,fish:2,luckLure:1},
       fish:{icon:'🐠',zh:'小鱼',en:'Fish',coins:5,fish:0,fishGain:1},
@@ -2709,7 +2741,7 @@ const UI = {
       msg=(en?`No counter on your team — ${needStr} is strong vs ${elName[wildEl]}`
              :`队伍暂无克制 — ${needStr}克制 ${elName[wildEl]}系`);
     }
-    return `<p class="sub matchup-read ${cls}">${icon(wildEl)} ${msg}</p>`;
+    return `<p class="sub matchup-read ${cls}">${icon(wildEl)} ${this.battlePrepEsc(msg)}</p>${!haveCounter&&benchCounter?'<button class="btn ghost" type="button" data-promote-counter="'+this.battlePrepEsc(benchCounter.uid)+'">'+(en?'Move counter to starter':'将克制猫调为首发')+'</button>':''}`;
   },
   openBattleModePrompt(team,wildSp,opts={}){
     const en=window.MorrowwishI18n?.get?.()!=='zh';
@@ -2778,7 +2810,16 @@ const UI = {
       <div class="btn-row prebattle-actions"><button class="btn gold" id="bp-go">${en?'Start battle':'开始战斗'}</button>
       <button class="btn ghost" id="bp-cancel">${en?'Not now':'暂不出战'}</button></div>`);
     this.setupPrebattleDialog();
-    const refreshPreview=()=>{const cats=selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean);const lv=document.getElementById('bp-level');if(lv)lv.textContent='Lv.'+preview(cats);const matchup=document.getElementById('bp-matchup');if(matchup)matchup.innerHTML=this.matchupWarning(cats,wildSp,en);};
+    const refreshPreview=()=>{const cats=selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean);const lv=document.getElementById('bp-level');if(lv)lv.textContent='Lv.'+preview(cats);const matchup=document.getElementById('bp-matchup');if(matchup){matchup.innerHTML=this.matchupWarning(cats,wildSp,en);const promote=matchup.querySelector('[data-promote-counter]');if(promote)promote.onclick=()=>{
+      const uid=promote.dataset.promoteCounter;const before=selected.slice();const i=selected.indexOf(uid);
+      if(i>=0)selected.splice(i,1);else if(selected.length>=5)selected.pop();
+      selected.splice(Math.min(1,selected.length),0,uid);
+      const pair=window.CatRelations?.chosen?.()||[];
+      if(pair.length===2&&pair.every(c=>before.slice(0,2).includes(c.uid))&&!pair.every(c=>selected.slice(0,2).includes(c.uid))){
+        if(!window.confirm(en?'This will change your duo starters and may disable their combo. Continue?':'将更换双猫首发，可能使当前合击不可用。继续吗？')){selected.splice(0,selected.length,...before);return;}
+      }
+      this.bindSquadPicker(selected,refreshPreview);
+    };}};
     this.bindSquadPicker(selected,refreshPreview);
     this.refreshBattlePrepSkills(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),en);
     document.getElementById('bp-best-team').onclick=()=>{
@@ -3067,11 +3108,12 @@ const UI = {
       '<strong class="battle-recovery-title">'+heading+'</strong>'+
       '<p>'+detail+'</p>'+(rows?'<div class="battle-recovery-team">'+rows+'</div>':'')+'</section>';
   },
-  openBattleRecoveryResult(recovery){
+  openBattleRecoveryResult(recovery,battle){
     const en=this.isEnglish(),exploring=this.game?.scene==='map';
     this.panel('<span class="card-close">×</span><h2 class="center">'+
       (en?'The wild cat got away':'野生猫猫跑掉了')+'</h2>'+
       this.battleRecoveryMarkup(recovery)+
+      '<p class="sub retry-tip">'+this.battlePrepEsc(battle?.team?.some(f=>!f.alive)?(en?'A starter went down. Recover in the yard and put a strong counter in the first two slots.':'有首发猫咪倒下。先回庭院恢复，再将属性克制猫调到首发。'):battle? (en?'Try timing Q/E when its guard is weak, and bring a counter-element starter.':'在野猫韧性降低时使用 Q/E 破防，并让属性克制猫首发。'):'')+'</p>'+
       '<div class="btn-row" style="justify-content:center"><button type="button" class="btn gold" id="battle-recovery-ok">'+
       (en?(exploring?'Continue exploring':'Back to yard'):(exploring?'继续探索':'回庭院'))+
       '</button></div>');
@@ -3136,6 +3178,12 @@ const UI = {
         :'该品种首次达成 S 级！+1 幸运诱饵 · 新猫好感 +15')
       :'';
     const gradeLabel=english?'Battle grade':'战斗评级';
+    const criteria=performance?.sRankCriteria,missed=[];
+    if(grade!=='S'&&criteria){
+      if(performance.hpRatio<criteria.hp)missed.push(english?'HP '+Math.round(performance.hpRatio*100)+'% / '+Math.round(criteria.hp*100)+'%':'血量 '+Math.round(performance.hpRatio*100)+'% / '+Math.round(criteria.hp*100)+'%');
+      if(performance.ratedSeconds>criteria.seconds)missed.push(english?'Time '+performance.ratedSeconds+'s / '+criteria.seconds+'s':'耗时 '+performance.ratedSeconds+'秒 / '+criteria.seconds+'秒');
+      if(performance.combo<criteria.combo&&(performance.autoUsed||!performance.perfectDodges||performance.combo<criteria.dodgeCombo))missed.push(english?'Combo '+performance.combo+' / '+criteria.combo:'连击 '+performance.combo+' / '+criteria.combo);
+    }
     const battleResult=performance
       ?(english?'Bonus: +'+performance.bonusCoins+' coins'+(performance.bonusFish?' · +'+performance.bonusFish+' fish':'')
         :'战斗奖励：+'+performance.bonusCoins+' 金币'+(performance.bonusFish?' · +'+performance.bonusFish+' 小鱼':''))
@@ -3165,7 +3213,7 @@ const UI = {
       <p class="sub center">${totalText} · ${goalText}</p>
       ${(firstAdventure||wildSp.rarity==='SSR')?'<details class="prep-advanced first-capture-rewards"><summary><strong>'+(english?'Battle rewards & stats':'战斗奖励与详情')+'</strong><span>'+(english?'Expand':'展开')+'</span></summary>':''}
       ${performance?'<div class="battle-grade grade-'+grade+'"><b>'+grade+'</b><div><strong>'+gradeLabel+'</strong><small>'+battleResult+' · '+performance.combo+' '+(english?'best combo':'最高连击')+'</small>'
-         +(performance.autoUsed?'<small class="grade-explain">'+(performance.autoExceptional
+         +(missed.length?'<small class="grade-explain">'+(english?'For S: ':'距离S级：')+missed.slice(0,2).join(' · ')+'</small>':'')+(performance.autoUsed?'<small class="grade-explain">'+(performance.autoExceptional
            ?(english?'Exceptional automatic performance!':'自动战斗发挥出色！')
            :this.rankSHelp(wildSp.rarity,true))+'</small>':'')+'</div></div>':''}
       ${this.battleRecoveryMarkup()}
