@@ -2912,12 +2912,15 @@ class CaptureBattle {
     if(!sk.isBasic)window.CatTraits?.emit('onSkillCast',{battle:this,cat:f,skill:sk});
     if(sk.heavy)pow*=f._heavyBonus||1;
     pow*=sk._traitPower||1;
-    // 后遗症 (post-cast recovery): heavy skills leave the caster briefly sluggish.
-    // Owner 2026-11-28: player heavy casts fired every ~2s in live log (emberClaw cd 1.1s
-    // + castSlow 0 or short). Floor heavy cast _castSlow to 1.0s so Q/E heavy cadence
-    // actually feels heavy and gives wild rotation time to cycle.
+    // 后遗症 (post-cast recovery): skill casts leave the caster briefly sluggish.
+    // Owner 2026-11-28: live 1v1 log — player emberClaw (Q, cd 2.2s, no heavy flag,
+    // no authored castSlow) fired every ~2s and wild couldn't complete a rotation.
+    // Supervisor caught 62a18f7d's `sk.heavy`-only floor missed emberClaw entirely
+    // (heavy flag is only on the 8 big-commit skills). Correct scope: ANY non-basic
+    // offensive cast without an authored castSlow gets a 1.0s recovery floor.
+    // Authored castSlow (water jet 0.5, vineMire 0.8, meteor 0.9, etc.) wins.
     if (sk && sk.castSlow) f._castSlow = sk.castSlow;
-    else if (sk && sk.heavy) f._castSlow = Math.max(f._castSlow || 0, 1.0);
+    else if (sk && !sk.isBasic) f._castSlow = Math.max(f._castSlow || 0, 1.0);
     const kind = sk ? sk.kind : 'projectile';
     // Close-range claws have a single painted brush: do not add a second
     // rotating circular elemental cast badge over the kitten's head.
