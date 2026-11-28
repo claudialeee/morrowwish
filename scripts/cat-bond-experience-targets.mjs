@@ -25,7 +25,7 @@ try{
  const initial=await open();
  await initial.page.locator('#intro-start').click();await initial.page.locator('#intro-slot-list [data-slot="slot1"]').click();
  await initial.page.waitForFunction(()=>CatBondResonance.view().current?.id==='prologue:P-05');
- await initial.page.locator('#cb-player-first-intro').getByRole('button',{name:'开始探索',exact:true}).click();
+ const opening=initial.page.locator('#cb-player-first-intro');await opening.getByRole('button',{name:'敲一下铃',exact:true}).click();await opening.getByRole('button',{name:'去找那只猫',exact:true}).click();await initial.page.waitForFunction(()=>__game.scene==='yard'&&State.S.cats.length===1);
  const baseline=await initial.ctx.storageState();assert.deepEqual(initial.errors,[]);await initial.ctx.close();
  for(const file of files){
    const model=JSON.parse(await fs.readFile(root+'/model-scenes/'+file,'utf8'));

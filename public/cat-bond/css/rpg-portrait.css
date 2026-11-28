@@ -529,3 +529,16 @@
 @media(orientation:landscape) and (max-height:500px){#stage .rw-world>.rw-head>button[data-next-scene]{max-width:min(48vw,320px)!important;min-height:44px!important;font-size:14px!important}}
 
 #stage #cb-region-combat[data-phase=warning]{border-color:#b46f48!important}#stage #cb-region-combat[data-phase=warning]>span{color:#8b3e2b!important;font-weight:750!important}#stage #cb-region-combat[data-phase=opening]>span{color:#3d6a4e!important;font-weight:750!important}
+
+/* A dialogue portrait is a speaker illustration, not a cat standing on the world painting. */
+#stage:has(.res-host.is-visible:not([style*="display: none"]) .res-dialogue:not([hidden])) :is(.rw-head,.rw-fit-rail,.rw-floating-notice,.rw-region-toggle){visibility:hidden!important;pointer-events:none!important}
+@media(orientation:portrait) and (max-width:700px){
+ #stage .res-host:is([data-scene^="harbor:"],[data-scene^="forest:"],[data-scene^="forge:"],[data-scene^="sky:"],[data-scene^="library:"],[data-scene^="starfall:"]):not(.res-library-reveal):not(.res-emotional-art) .res-dialogue:has(.res-portrait:not([hidden])):not(:has(.sky-lookout-view)){display:grid!important;grid-template-columns:68px minmax(0,1fr)!important;align-items:center!important;gap:8px!important;padding:8px!important;background:#fff8ebf7;border:1px solid #cbb38a;border-radius:14px;box-shadow:0 4px 16px #49362226;overflow:visible!important}
+ #stage .res-host:is([data-scene^="harbor:"],[data-scene^="forest:"],[data-scene^="forge:"],[data-scene^="sky:"],[data-scene^="library:"],[data-scene^="starfall:"]):not(.res-library-reveal):not(.res-emotional-art) .res-dialogue:not(:has(.sky-lookout-view)) .res-portrait:not([hidden]){width:68px!important;height:78px!important;max-height:none!important;background:#f5e8d5;border:1px solid #d8bf97;border-radius:10px;box-sizing:border-box;filter:none!important;animation:none!important;object-fit:contain!important;object-position:bottom center;justify-self:center}
+ #stage .res-host:is([data-scene^="harbor:"],[data-scene^="forest:"],[data-scene^="forge:"],[data-scene^="sky:"],[data-scene^="library:"],[data-scene^="starfall:"]):not(.res-library-reveal):not(.res-emotional-art) .res-dialogue:has(.res-portrait:not([hidden])):not(:has(.sky-lookout-view)) .res-body{padding:5px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ #stage .res-host:not(.res-library-reveal):not(.res-emotional-art) .res-dialogue:has(.sky-lookout-view[data-pose="sit"]) {display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+}
+#stage .res-ending-film>img{object-fit:contain!important;object-position:center!important}
+#stage .res-ending-film>div:not([hidden]){min-width:min(88%,320px);box-shadow:0 6px 28px #49362226}
+#stage .res-ending-film>div:not([hidden])>h2{margin:8px 0 6px!important;color:#60452e!important;letter-spacing:.035em!important;line-height:1.12!important;font-size:clamp(23px,5vw,40px)!important}
+#stage .res-ending-film>div:not([hidden])>button{min-height:44px!important;padding:8px 18px!important;border:1px solid #9f8257!important;border-radius:10px!important;color:#4c3824!important;background:#f1dfb5!important;font:600 15px var(--cb-font-body,system-ui)!important;cursor:pointer}

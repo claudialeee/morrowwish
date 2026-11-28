@@ -52,6 +52,10 @@ try{for(const {name,...device} of profiles)for(const [region,scene] of cases){
  // Advance one real line by tapping the dialogue text, not a synthetic overlay.
  const line=dialog.locator('.res-line');if(device.hasTouch)await line.tap();else await line.click();
  if(await dialog.isVisible())check(await verify());
+ if(portrait&&await dialog.locator('.res-portrait:not([hidden])').count()){
+ const layout=await dialog.locator('.res-dialogue').evaluate(el=>{const a=el.querySelector('.res-portrait').getBoundingClientRect(),b=el.getBoundingClientRect(),s=getComputedStyle(el),h=document.querySelector('.rw-head');return {inside:a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1,background:s.backgroundColor,headHidden:h&&getComputedStyle(h).visibility==='hidden'};});
+ assert.ok(layout.inside&&layout.background!=='rgba(0, 0, 0, 0)'&&layout.headHidden,'Speaker art belongs to the dialogue card and the quest HUD is hidden');
+ }
  await page.screenshot({path:out+'/'+name+'-'+region+'-during.png'});
  const zoom=await page.evaluate(()=>JSON.parse(window.__dialogueCameraProof.camera)[0]);
  await page.evaluate(()=>CatBondResonance.close());
