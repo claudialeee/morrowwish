@@ -2846,6 +2846,16 @@ class CaptureBattle {
   // geometry: projectile=flying fan, melee=arc, aoe=slow placed lob, dash=lunge,
   // chain=jump. Support kinds (heal/buff) are handled by the callers before this.
   castOffensiveSkill(f, aim, sk, pow, col, _nowind) {
+    // Hard cast-cadence gate for close-range + heavy casts: refuse re-entry if
+    // less than 1.0s has passed since the last close-range cast. Prevents
+    // emberClaw (and friends) from chaining faster than the owner-asked 1.0s
+    // min even when f.cd.q path is bypassed (crit refund, basic-slot mirror,
+    // ally-AI re-entry). Basics and ranged are exempt.
+    if (sk && !sk.isBasic && !_nowind &&
+        (sk.heavy || ['melee','dash','pounce','leap'].includes(sk.kind))) {
+      const last = f._lastCloseCastT || -99;
+      if ((this.t - last) < 1.0) return;
+    }
     if (this._debug) {
       this._dbgFiringCat = f;   // debug-log: who is actually firing this skill
       this._dbgCasterBreakdown = {
@@ -2913,16 +2923,21 @@ class CaptureBattle {
     if(sk.heavy)pow*=f._heavyBonus||1;
     pow*=sk._traitPower||1;
     // 后遗症 (post-cast recovery): skill casts leave the caster briefly sluggish.
-    // Owner 2026-11-28: live 1v1 log — player emberClaw (Q melee, cd 2.2s, no heavy
-    // flag, no authored castSlow) fired every ~2s. First amendment used !isBasic
-    // blanket; supervisor caught that broke band-fitness (ranged kits pinned by the
-    // 50% movespeed after every projectile). Narrow scope: close-range kinds
-    // (melee/dash/pounce/leap) plus explicit heavy flag. Ranged (projectile/beam/
-    // aoe/chain) stay mobile. Covers emberClaw (melee) + all 8 heavy-flagged.
+    // 2026-11-28 owner caught: earlier fix A used `_castSlow` which is ONLY a
+    // movespeed slow (battle.js:3857 `m *= 0.5`). It did NOT gate the next cast.
+    // Live log showed emberClaw hitting at t=16.00 and t=17.07 — 1.07s apart —
+    // because f.cd.q (2.64s after SKILL_CD_MULT) was being bypassed somewhere.
+    // Add a REAL cast-cadence gate independent of f.cd.q: track _lastCloseCastT
+    // on heavy/melee/dash/pounce/leap casts and refuse the same category if less
+    // than 1.0s elapsed. This is a floor, not a cap — the slot's own cd still
+    // applies for longer-cd skills.
     if (sk && sk.castSlow) f._castSlow = sk.castSlow;
     else if (sk && !sk.isBasic &&
              (sk.heavy || ['melee','dash','pounce','leap'].includes(sk.kind)))
       f._castSlow = Math.max(f._castSlow || 0, 1.0);
+    if (sk && !sk.isBasic &&
+        (sk.heavy || ['melee','dash','pounce','leap'].includes(sk.kind)))
+      f._lastCloseCastT = this.t;
     const kind = sk ? sk.kind : 'projectile';
     // Close-range claws have a single painted brush: do not add a second
     // rotating circular elemental cast badge over the kitten's head.
