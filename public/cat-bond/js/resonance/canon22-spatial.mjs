@@ -31,6 +31,10 @@ export function spatialTravelPose(p,lag=0){
 }
 export function advanceBridgeWalk(p,dt){if(!p?.walk||!Number.isFinite(dt)||dt<=0)return false;const w=p.walk;w.elapsed=Math.min(w.duration,w.elapsed+Math.min(.1,dt));if(w.elapsed<w.duration)return false;if(p.kind==="stars")p.starLocks[w.action.i]=[...w.to];p.walk=null;spatialInput(p,w.action);return true;}
 const kittenPoint=[.70,.76];
+// Portrait plate has a much closer dry right bank; keep the rescue party on it.
+const portraitBridgeNodes=[[.15,.43],[.36,.43],[.62,.32],[.79,.58],[.87,.46]],portraitKitten=[.88,.59];
+export function spatialDisplayNodes(p,portrait=false){return portrait&&p.kind==="bridge"?portraitBridgeNodes:spatialNodes(p);}
+function bridgeDisplayPosition(p,portrait,lag=0){const nodes=spatialDisplayNodes(p,portrait);if(!p.walk)return nodes[p.node];const t=clamp((p.walk.elapsed-lag)/p.walk.duration,0,1),a=nodes[p.node],b=nodes[p.walk.action.i];return a.map((v,i)=>v+(b[i]-v)*t);}
 const hiddenShadows=[[.19,.48],[.51,.37],[.82,.60]];
 const shadowId=i=>"found-shadow-"+i;
 const shadowTargets=[.19,.51,.68,.82,.18];
@@ -126,7 +130,7 @@ export function validSpatialProof(op,proof){
  if(p.kind==="chase")while(p.frame<proof.frames&&!p.solved&&p.chaseActive)chaseStep(p);
  return p.solved&&p.frame===proof.frames&&p.route===proof.route&&JSON.stringify(p.discoveries)===JSON.stringify(proof.discoveries||[])&&(op!=="puzzle:lantern-show"||p.shape===proof.shape&&p.angle===proof.angle);
 }
-export function spatialTap(p,x,y){
+export function spatialTap(p,x,y,portrait=false){
  if(p.kind==="bellPattern"){const i=bellOptions.findIndex(([a,b])=>Math.abs(x-a)<.12&&Math.abs(y-b)<.12);return i<0?null:{type:"bell-tile",i};}
  if(p.kind==="chase"){
   if(p.chaseActive)return null;
@@ -134,10 +138,10 @@ export function spatialTap(p,x,y){
   return dist([q[0],chaseVisualY(q[1])],[x,y])<.15?{type:"target",x:q[0],y:q[1]}:null;
  }
  if(p.walk)return null;
- if(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")&&dist([x,y],kittenPoint)<.07)return {type:"rescue"};
+ if(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")&&dist([x,y],portrait?portraitKitten:kittenPoint)<.07)return {type:"rescue"};
  if(p.kind==="bridge"&&p.node===1&&dist([x,y],[.36,.25])<.11)return {type:"leaf"};
  if(p.kind==="light")return y>.79?null:{type:"aim",x:clamp(x,0,1)};
- const nodes=spatialNodes(p),i=nodes.findIndex(q=>dist(q,[x,y])<.095);return i<0?null:{type:"step",i};
+ const nodes=spatialDisplayNodes(p,portrait),i=nodes.findIndex(q=>dist(q,[x,y])<.095);return i<0?null:{type:"step",i};
 }
 // Optional assistance proposes only a legal next input; never sets solved or writes evidence.
 export function spatialHelp(p){
@@ -165,19 +169,19 @@ export function spatialControls(p){
  return [{label:["追上铃光","Chase the light"],action:{type:"target",x,y},available:!p.chaseActive},...(p.phase===1?[{label:["翻过低墙","Jump the low wall"],action:{type:"jump"},available:!p.chaseActive}]:[])];
 }
 export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackground=false){
- const tr=(a,b)=>lang==="zh"?a:b,pt=q=>[q[0]*W,q[1]*H],dot=(q,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(...pt(q),r,0,Math.PI*2);c.fill()},line=(a,b,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();c.moveTo(...pt(a));c.lineTo(...pt(b));c.stroke()},label=(s,q,size=18)=>{c.font="600 "+size+"px sans-serif";c.textAlign="center";c.fillStyle="#fff5db";if(nativeBackground){c.strokeStyle="#263c43";c.lineWidth=3;c.strokeText(s,...pt(q),W*.92);}c.fillText(s,...pt(q),W*.92)};
+ const tr=(a,b)=>lang==="zh"?a:b,pt=q=>[q[0]*W,q[1]*H],dot=(q,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(...pt(q),r,0,Math.PI*2);c.fill()},line=(a,b,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();c.moveTo(...pt(a));c.lineTo(...pt(b));c.stroke()},label=(s,q,size=18)=>{c.font="600 "+size+"px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif";c.textAlign="center";c.fillStyle="#fff5db";if(nativeBackground){c.strokeStyle="#263c43";c.lineWidth=3;c.strokeText(s,...pt(q),W*.92);}c.fillText(s,...pt(q),W*.92)};
  c.save();const painted=nativeBackground|| (p.kind==="bridge"?paintPlate(c,"forest-fork",W,H):p.kind==="light"?paintPlate(c,p.operation==="puzzle:lantern-show"?"lantern-theater":"lantern-vault",W,H):p.kind==="chase"?paintPlate(c,"windchime-chase",W,H):false);if(!nativeBackground){c.fillStyle=painted?"#182a3426":"#182a34b8";c.fillRect(0,0,W,H);}
  if(p.kind==="bellPattern"){
   const u=Math.min(W,H),round=Math.min(p.patternRound,2),pattern=bellPatterns[round],glyphSize=Math.max(23,u*.075);
   const panel=(x,y,w,h,r,fill,stroke)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=2;c.stroke();};
   panel(W*.07,H*.18,W*.86,H*.64,u*.035,"#fff2dbea","#b39059");
-  const tile=(x,y,g,active)=>{const size=Math.min(W*.17,H*.18),r=size*.15;panel(x*W-size/2,y*H-size/2,size,size,r,active?"#ffe2a2":"#fff9e9",active?"#a77531":"#cbb387");c.fillStyle="#75502c";c.font="700 "+glyphSize+"px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(g,x*W,y*H);};
-  c.fillStyle="#60482f";c.font="700 "+Math.max(18,u*.042)+"px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(tr("补全路标图案","Complete the pattern"),W*.5,H*.27);
+  const tile=(x,y,g,active)=>{const size=Math.min(W*.17,H*.18),r=size*.15;panel(x*W-size/2,y*H-size/2,size,size,r,active?"#ffe2a2":"#fff9e9",active?"#a77531":"#cbb387");c.fillStyle="#75502c";c.font="700 "+glyphSize+"px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(g,x*W,y*H);};
+  c.fillStyle="#60482f";c.font="700 "+Math.max(18,u*.042)+"px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(tr("补全路标图案","Complete the pattern"),W*.5,H*.27);
   pattern.slice(0,3).forEach((i,n)=>tile(.19+n*.205,.43,bellGlyphs[i],false));tile(.805,.43,"?",true);
   bellOptions.forEach(([x,y],i)=>tile(x,y,bellGlyphs[i],true));
-  c.font="600 "+Math.max(14,u*.032)+"px sans-serif";c.fillStyle="#75502c";c.fillText(tr("已修复 ","Restored ")+p.patternRound+"/3",W*.5,H*.77);
+  c.font="600 "+Math.max(14,u*.032)+"px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif";c.fillStyle="#75502c";c.fillText(tr("已修复 ","Restored ")+p.patternRound+"/3",W*.5,H*.77);
  }else if(p.kind==="bridge"){
-  const a=p.operation==="puzzle:moonleaf-loop"?1-p.branch:p.branch,nodes=bridgeNodes,unit=Math.min(W,H),height=unit*.13;
+  const a=p.operation==="puzzle:moonleaf-loop"?1-p.branch:p.branch,portrait=H>W,nodes=spatialDisplayNodes(p,portrait),kitten=portrait?portraitKitten:kittenPoint,unit=Math.min(W,H),height=unit*.13;
   // All traversable spans use the painted root-bridge asset, not diagram strokes.
   // No line-art fallback: wait for the actual artwork rather than show a green bar.
   const rootArt=canonArt("forest-root-bridge"),landingArt=canonArt("forest-landing"),leafArt=canonArt("forest-moonleaf-control");
@@ -193,16 +197,16 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
   label(p.operation==="puzzle:moonleaf-crossing"?tr("树冠观景台","Canopy overlook"):tr("树冠日光台","Sunlit canopy"),[.62,.23],16);
   label(tr("反光菌群","Glowing fungi"),[.62,.83],16);
   if(!rootArt||!landingArt||!leafArt)label(tr("正在载入森林原画…","Loading forest artwork…"),[.5,.94],15);
-  const pos=bridgeWalkPosition(p);
+  const pos=bridgeDisplayPosition(p,portrait);
   // Two actual environments react to the route and footsteps, rather than
   // a tiny schematic pretending to be a panoramic view.
-  if(p.node===2||p.walk?.to[1]===nodes[2][1]){
+  if(p.node===2||p.walk?.action.i===2){
    const bloom=p.walk?Math.min(1,p.walk.elapsed/p.walk.duration):1;
    c.save();c.globalAlpha=.35*bloom;const sun=c.createLinearGradient(W*.55,0,W*.78,H*.58);sun.addColorStop(0,"#fff3ba88");sun.addColorStop(1,"#fff3ba00");c.fillStyle=sun;c.beginPath();c.moveTo(W*.46,0);c.lineTo(W*.62,0);c.lineTo(W*.88,H*.59);c.lineTo(W*.67,H*.59);c.fill();c.restore();
    for(let j=0;j<7;j++){const a=time*.7+j*2.399,q=[.54+j*.035,.23+Math.sin(a)*.04];c.save();c.globalAlpha=.28+.24*Math.sin(a)**2;paintArt(c,"garden-moonleaf",q[0]*W,q[1]*H,unit*.042,unit*.042,.5,.5,a*.3);c.restore();}
    if(!p.walk)label(tr("从这里能看见花园山谷！","You can see the garden valley!"),[.62,.43],16);
   }
-  if(p.node===3||p.walk?.to[1]===nodes[3][1]||p.walk?.from[1]===nodes[3][1]){
+  if(p.node===3||p.walk?.action.i===3){
    // Each cluster lights only when a cat comes near, with fading ripples.
    for(let j=0;j<12;j++){const q=[.46+(j%6)*.063,.72+Math.floor(j/6)*.055+Math.sin(j*2)*.011],d=dist(q,pos),lit=Math.max(0,1-d/.18),[x,y]=pt(q),rad=unit*(.022+lit*.03);
     const g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,"rgba(171,250,211,"+(.10+lit*.58)+")");g.addColorStop(1,"rgba(171,250,211,0)");c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2);
@@ -210,8 +214,8 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
    }
    if(!p.walk)label(tr("脚边的蘑菇亮起来了！","The mushrooms light up by your paws!"),[.62,.89],15);
   }
-  const follower=spatialTravelPose(p,.16);const fp=follower.point;const steadying=p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.walk&&!p.discoveries.includes("rescued-kitten");if(steadying){drawNpc?.("muling",.655,.745,.66,false,1);}else drawNpc?.("muling",clamp(fp[0]-.065,.05,.95),clamp(fp[1]+.038,.06,.94),.66,!!p.walk,follower.face);
-  drawCat?.(pos[0],pos[1],!!p.walk);if(p.operation==="puzzle:moonleaf-crossing"){if(p.discoveries.includes("rescued-kitten")){drawCat?.(Math.max(.10,pos[0]-.056),Math.min(.91,pos[1]+.045),!!p.walk,"clover",.46);if(!p.walk&&p.node===3)label(tr("小猫跟上来啦！","The kitten is following!"),[.72,.60],16);}else if(p.node===3&&!p.walk){drawCat?.(...kittenPoint,false,"clover",.45);const sway=Math.sin(time*3)*.006;paintArt(c,"forest-root-bridge",.70*W,(.79+sway)*H,unit*.16,unit*.06,.5,.5,-.15);label(tr("暮铃稳住了根丛，快接住小猫","Luna is holding the roots. Reach the kitten."),[.70,.64],15);}}label(p.operation==="puzzle:moonleaf-crossing"?(p.node===2?tr("此处无法过河，返回岔路","No crossing here. Return to the fork"):p.node===3&&!p.discoveries.includes("rescued-kitten")?tr("先救出小猫，再一起过桥","Free the kitten before crossing"):tr("救出地下的小猫，再前往对岸","Rescue the kitten below, then cross")):tr("拨月叶改变桥的落点，再走过去","Turn the moonleaf, then cross"),[.5,.08],18);
+  const follower=spatialTravelPose(p,.16);const fp=bridgeDisplayPosition(p,portrait,.16);const steadying=p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.walk&&!p.discoveries.includes("rescued-kitten");if(steadying){drawNpc?.("muling",portrait?.72:.655,portrait?.58:.745,portrait?.94:.66,false,1);}else drawNpc?.("muling",clamp(fp[0]-.065,.05,.95),clamp(fp[1]+(portrait?.015:.038),.06,.94),portrait?.94:.66,!!p.walk,follower.face);
+  drawCat?.(pos[0],pos[1],!!p.walk,null,portrait?1.10:.8);if(p.operation==="puzzle:moonleaf-crossing"){if(p.discoveries.includes("rescued-kitten")){drawCat?.(Math.max(.10,pos[0]-.056),Math.min(.91,pos[1]+(portrait?.02:.045)),!!p.walk,"clover",portrait?.68:.46);if(!p.walk&&p.node===3)label(tr("小猫跟上来啦！","The kitten is following!"),[.72,.60],16);}else if(p.node===3&&!p.walk){if(portrait&&landingArt)paintArt(c,"forest-landing",kitten[0]*W,kitten[1]*H,unit*.20,unit*.10,.5,.20);drawCat?.(...kitten,false,"clover",portrait?.68:.45);const sway=Math.sin(time*3)*.006;paintArt(c,"forest-root-bridge",kitten[0]*W,(kitten[1]+.03+sway)*H,unit*.16,unit*.06,.5,.5,-.15);label(tr("暮铃稳住了根丛，快接住小猫","Luna is holding the roots. Reach the kitten."),portrait?[.70,.49]:[.70,.64],15);}}label(p.operation==="puzzle:moonleaf-crossing"?(p.node===2?tr("此处无法过河，返回岔路","No crossing here. Return to the fork"):p.node===3&&!p.discoveries.includes("rescued-kitten")?tr("先救出小猫，再一起过桥","Free the kitten before crossing"):tr("救出地下的小猫，再前往对岸","Rescue the kitten below, then cross")):tr("拨月叶改变桥的落点，再走过去","Turn the moonleaf, then cross"),[.5,.08],18);
  }else if(p.kind==="stars"){
   const pose=spatialTravelPose(p),unit=Math.min(W,H);
   // The trail remembers where the player actually jumped; two routes create

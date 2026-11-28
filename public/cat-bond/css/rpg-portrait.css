@@ -542,3 +542,12 @@
 #stage .res-ending-film>div:not([hidden]){min-width:min(88%,320px);box-shadow:0 6px 28px #49362226}
 #stage .res-ending-film>div:not([hidden])>h2{margin:8px 0 6px!important;color:#60452e!important;letter-spacing:.035em!important;line-height:1.12!important;font-size:clamp(23px,5vw,40px)!important}
 #stage .res-ending-film>div:not([hidden])>button{min-height:44px!important;padding:8px 18px!important;border:1px solid #9f8257!important;border-radius:10px!important;color:#4c3824!important;background:#f1dfb5!important;font:600 15px var(--cb-font-body,system-ui)!important;cursor:pointer}
+
+/* Keep authored revelation art legible, and use a single compact speaker portrait. */
+@media (orientation:portrait) and (max-width:700px){
+ #stage .res-library-reveal .library-reveal-painting{filter:none!important}
+ #stage .res-library-reveal .library-reveal-shade{background:linear-gradient(0deg,#182a3466 0%,transparent 25%)!important}
+ #stage .res-host.res-library-reveal .res-dialogue:has(.res-portrait:not([hidden])){display:grid!important;grid-template-columns:68px minmax(0,1fr)!important;align-items:center!important;gap:8px!important;background:#fff8ebf7;border:1px solid #cbb38a;border-radius:14px;padding:8px!important;box-shadow:0 4px 16px #49362226}
+ #stage .res-host.res-library-reveal .res-dialogue .res-portrait:not([hidden]){display:block!important;width:68px!important;height:78px!important;max-height:none!important;object-fit:contain!important;background:#f5e8d5;border:1px solid #d8bf97;border-radius:10px;filter:none!important;animation:none!important}
+ #stage .res-host.res-library-reveal .res-dialogue:has(.res-portrait:not([hidden])) .res-body{padding:5px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+}

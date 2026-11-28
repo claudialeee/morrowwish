@@ -24,7 +24,7 @@ export function paintForgeCeremony(ctx,img,t,l,actor){
  const peek=Math.min(1,Math.max(0,(t-1.0)/.55));if(peek>0){ctx.save();ctx.globalAlpha=peek;const y=(.45-.035*peek)*H;paintArt(ctx,"shadow-cat-listen",.50*W,y,128,106,.5,.5,.05*Math.sin(t*2));ctx.restore();}
  actor("jinpo",[.54,.48]);actor("xiaomao",[.64,.48]);
  const x=.59*W,y=.27*H;for(let i=0;i<3;i++){const a=Math.max(0,t-.5-i*.6)%2;ctx.strokeStyle="rgba(255,218,151,"+Math.max(0,.65-a*.3)+")";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,18+a*75,8+a*29,0,0,Math.PI*2);ctx.stroke();}
- ctx.restore();if(t>2.8){ctx.save();ctx.globalAlpha=Math.min(1,(t-2.8)*2.4);forgeRouteDiagram(ctx,l);ctx.restore();}const shade=ctx.createLinearGradient(0,H*.70,0,H);shade.addColorStop(0,"rgba(17,21,28,0)");shade.addColorStop(1,"rgba(17,21,28,.88)");ctx.fillStyle=shade;ctx.fillRect(0,H*.70,W,H*.30);ctx.textAlign="center";ctx.fillStyle="#ffe4b0";ctx.font="600 30px Georgia,serif";ctx.fillText(local(l,"承火调","The Song of Ember"),W/2,H*.86);ctx.font="500 16px system-ui";ctx.fillText(local(l,"千灯重新亮起 · 城市开始回应","The lanterns shine again · The city answers"),W/2,H*.93);
+ ctx.restore();if(t>2.8){ctx.save();ctx.globalAlpha=Math.min(1,(t-2.8)*2.4);forgeRouteDiagram(ctx,l);ctx.restore();}const shade=ctx.createLinearGradient(0,H*.70,0,H);shade.addColorStop(0,"rgba(17,21,28,0)");shade.addColorStop(1,"rgba(17,21,28,.88)");ctx.fillStyle=shade;ctx.fillRect(0,H*.70,W,H*.30);ctx.textAlign="center";ctx.fillStyle="#ffe4b0";ctx.font="600 30px Georgia, Cat Bond WenKai GB, serif";ctx.fillText(local(l,"承火调","The Song of Ember"),W/2,H*.86);ctx.font="500 16px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif";ctx.fillText(local(l,"千灯重新亮起 · 城市开始回应","The lanterns shine again · The city answers"),W/2,H*.93);
 }
 
 export function paintForgeMarkers(ctx,markers,symbol,width){
@@ -32,7 +32,7 @@ export function paintForgeMarkers(ctx,markers,symbol,width){
  const cells=markers.map(m=>({...m,X:m.x*W,Y:m.y*H}));
  const boxes=cells.map(m=>[m.X-r-2,m.Y-r-2,2*r+4,2*r+4]);
  const overlap=(a,b)=>Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
- ctx.save();ctx.font="600 "+fs+"px system-ui";
+ ctx.save();ctx.font="600 "+fs+"px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif";
  for(const m of cells){const {X,Y}=m;ctx.beginPath();ctx.arc(X,Y,r,0,Math.PI*2);ctx.fillStyle="#182a33e8";ctx.fill();ctx.strokeStyle=m.col;ctx.lineWidth=2;ctx.stroke();symbol(ctx,m.k,X,Y,small?.62:.54,m.col);}
  for(const m of cells){const {X,Y}=m,tw=Math.min(small?190:165,ctx.measureText(m.t).width+12);const candidates=[[X-tw/2,Y+r+5],[X+r+7,Y-h/2],[X-tw-r-7,Y-h/2],[X-tw/2,Y-r-h-5],[X-tw/2,Y+r+h+9],[X-tw/2,Y-r-2*h-10]].map(([x,y])=>[Math.max(3,Math.min(W-tw-3,x)),Math.max(3,Math.min(H-h-3,y)),tw,h]);let best=candidates[0],score=Infinity;for(const [i,q] of candidates.entries()){const n=boxes.reduce((s,b)=>s+overlap(q,b),0)*10+i*5;if(n<score){best=q;score=n;}}const [x,y]=best;boxes.push(best);ctx.strokeStyle=m.col+"a0";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(Math.max(x,Math.min(x+tw,X)),Math.max(y,Math.min(y+h,Y)));ctx.stroke();ctx.beginPath();ctx.roundRect(x,y,tw,h,5);ctx.fillStyle="#142630ed";ctx.fill();ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff0d3";ctx.fillText(m.t,x+tw/2,y+h/2,tw-5);}
  ctx.restore();
@@ -41,7 +41,7 @@ export function paintForgeMarkers(ctx,markers,symbol,width){
 function forgePlate(c,x,y,w,h,fill="#20313b",stroke="#b89562"){
  const g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,fill);g.addColorStop(1,"#18252d");c.beginPath();c.roundRect(x,y,w,h,11);c.fillStyle=g;c.fill();c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke();
 }
-function forgeText(c,s,x,y,size=16,color="#f3dfb8"){c.font="600 "+size+"px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillStyle=color;c.fillText(s,x,y);}
+function forgeText(c,s,x,y,size=16,color="#f3dfb8"){c.font="600 "+size+"px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillStyle=color;c.fillText(s,x,y);}
 function forgeLine(c,points,col,width=3){c.beginPath();for(const [i,p] of points.entries())i?c.lineTo(...p):c.moveTo(...p);c.strokeStyle=col;c.lineWidth=width;c.lineCap="round";c.lineJoin="round";c.stroke();}
 function forgeBolt(c,x,y){c.beginPath();c.arc(x,y,3.2,0,Math.PI*2);c.fillStyle="#b9a17b";c.fill();forgeLine(c,[[x-1.8,y],[x+1.8,y]],"#5d503d",.9);}
 function forgePart(c,n,x,y,scale=1,lit=true){c.save();c.translate(x,y);c.scale(scale,scale);c.globalAlpha=lit?1:.28;
