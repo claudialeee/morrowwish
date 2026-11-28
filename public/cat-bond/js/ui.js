@@ -1062,8 +1062,8 @@ const UI = {
         <div class="duo-meter"><span style="width:${p}%"></span></div>
         <div class="duo-move-evolution" aria-label="${en?'Duo move upgrades':'双猫合击升级'}">
           <div class="${p>=20?'unlocked':''}"><b>20 · ${p>=20?(en?'Twin Pounce':'联手飞扑'):'🔒 ???'}</b><span>${p>=20?(en?'Twin strike and elemental resonance (8.2 s)':'联手攻击与元素共鸣（8.2 秒）'):(en?'Unlock at Trust 20':'默契20解锁')}</span></div>
-          <div class="${p>=60?'unlocked':''}"><b>60 · ${p>=60?(en?'Cross Claws':'交叉爪击'):'🔒 ???'}</b><span>${p>=60?(en?'Additional cross attack':'追加交叉攻击'):(en?'Unlock at Trust 60':'默契60解锁')}</span></div>
-          <div class="${p>=90?'unlocked':''}"><b>90 · ${p>=90?(en?'Soulbound Finale':'终极连斩'):'🔒 ???'}</b><span>${p>=90?(en?'Additional finishing strike':'追加终结攻击'):(en?'Unlock at Trust 90':'默契90解锁')}</span></div>
+          <div class="${p>=60?'unlocked':''}"><b>60 · ${p>=60?(en?'Cross Claws':'交叉爪击'):'🔒 ???'}</b><span>${p>=60?(en?'Additional cross attack · 9.35 s resonance':'追加交叉攻击 · 共鸣9.35秒'):(en?'Unlock at Trust 60':'默契60解锁')}</span></div>
+          <div class="${p>=90?'unlocked':''}"><b>90 · ${p>=90?(en?'Soulbound Finale':'终极连斩'):'🔒 ???'}</b><span>${p>=90?(en?'Additional finishing strike · 10.5 s resonance':'追加终结攻击 · 共鸣10.5秒'):(en?'Unlock at Trust 90':'默契90解锁')}</span></div>
         </div>
         ${p>=60?'<p class="duo-secret-story">🌟 '+(en?'SECRET DUO STORY':'搭档秘密故事')+'<span>'
           +CatRelations.secretStory(a,b)+'</span></p>':''}
@@ -2879,7 +2879,7 @@ const UI = {
 
   // ---------- capture prep ----------
   openCapturePrep(wildSp) {
-    wildSp={...wildSp,encounterRoll:wildSp.encounterRoll??Math.random()};
+    wildSp={...wildSp,encounterRoll:wildSp.encounterRoll??Math.random(),encounterRegion:'yard'};
     const cats = State.S.cats;
     const rar = GameData.RARITY[wildSp.rarity];
     const firstCapture=(State.S.catchCount||0)===0;
