@@ -1314,11 +1314,24 @@
     // real moves (咳毛球/烈焰罩/彗星爪), not a generic barrage. Lead with an authored own-element
     // attack; add a second of a DIFFERENT kind (also authored-first) for variety.
     const authored = attacks.filter(sk => !sk.generic);
+    // Owner 2026-11-28 "wild 为什么不能用 Q/E / wild 应该跟我们一样":
+    // frontline roles (tank/fighter/assassin) should rotate with at least one melee-type
+    // heavy so wild cats actually press and threaten, not just plink from distance.
+    // Backline roles (dps/control/support) stay ranged-biased as before.
+    const isFrontline = role === 'tank' || role === 'fighter' || role === 'assassin';
+    const meleeKinds = ['melee','dash','pounce','leap'];
+    const isMelee = sk => meleeKinds.includes(sk.kind);
     const rotLead = (['control','dps'].includes(role)?authored.find(sk=>sk.element===own&&sk.allowRoles?.length===1&&sk.allowRoles[0]===role):null)
+      ||(isFrontline ? authored.find(sk => sk.element === own && isMelee(sk)) : null)
+      ||(isFrontline ? authored.find(sk => isMelee(sk)) : null)
       ||authored.find(sk => sk.element === own) || authored[0] || primary;
     const rotation = [];
     if (rotLead) rotation.push(rotLead);
-    const second = authored.find(sk => sk.id !== (rotLead && rotLead.id) && sk.kind !== (rotLead && rotLead.kind))
+    // Second slot: still different kind, but frontline also prefers a melee if the lead was ranged
+    const needMelee = isFrontline && rotLead && !isMelee(rotLead);
+    const second = (needMelee ? authored.find(sk => sk.id !== (rotLead && rotLead.id) && isMelee(sk)) : null)
+                || (needMelee ? attacks.find(sk => sk.id !== (rotLead && rotLead.id) && isMelee(sk)) : null)
+                || authored.find(sk => sk.id !== (rotLead && rotLead.id) && sk.kind !== (rotLead && rotLead.kind))
                 || attacks.find(sk => sk.id !== (rotLead && rotLead.id) && sk.kind !== (rotLead && rotLead.kind))
                 || attacks.find(sk => sk.id !== (rotLead && rotLead.id));
     if (second) rotation.push(second);

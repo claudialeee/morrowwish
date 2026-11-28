@@ -770,7 +770,10 @@ class CaptureBattle {
       // doesn't start with an instant skill dump. Fixes "敌人全程只发 projectile，没用我们的技能".
       rotation: (this.__lastKit && this.__lastKit.rotation) || [],
       skillCd: [0, 0],
-      rotReady: 1.2 + this.rng() * 1.1,    // quiet opener (1.2–2.3s) before the first real skill cast
+      // Owner 2026-11-28 live-log: wild died in ~7s before rotation could cycle, so player
+      // only ever saw toy basic. Shortened opener from 1.2-2.3s to 0.4-0.8s so wild Q/E
+      // casts land inside the fight window. Still staggers to avoid turn-1 volleys.
+      rotReady: 0.4 + this.rng() * 0.4,
       // CHARGED ULT (SR+ only): a signature ult the enemy charges over the fight and fires ONCE,
       // telegraphed + interruptible, at reduced power. Mirrors the player's ult meter so the
       // enemy's biggest move is an EARNED, readable event — not a free per-cast nuke (the old bug).
@@ -812,11 +815,18 @@ class CaptureBattle {
     // Also widened the glass/fighter gap. buildType override wins; breed fallback via
     // Skills.buildTypeForBreed (which authors jiafei=tank regardless of base stats).
     const _hpRole = cat.buildType || (window.Skills && Skills.buildTypeForBreed && Skills.buildTypeForBreed(cat));
+    // Owner 2026-11-28 screenshot v3: 圆宝 landed at 3390 HP with v2 (400+vit*14)×aff1.15
+    // because stats scale Lv50 vit 11→182, not 150 as I assumed. Formulas keyed on absolute
+    // vit must be lower slope. Recomputed to hit:
+    //   tank aff100 ~2400:  (500 + 182*9) * 1.15 ≈ 2460
+    //   tank aff50  ~2200:  (500 + 182*9) * 1.00 ≈ 2140
+    //   dps aff100 ~1324 (star at vit 153 confirmed): (80 + 153*7) * 1.15 = 1232 — close
+    //   fighter unchanged mid tier
     const _hpTier = (_hpRole === 'tank' || _hpRole === 'support')
-      ? { base: 400, vit: 14 }                                   // meat wall (~2500 @ vit 150, ~2800 @ vit 170)
+      ? { base: 500, vit:  9 }                                   // meat wall (~2140-2460 @ vit 182)
       : (_hpRole === 'dps' || _hpRole === 'control' || _hpRole === 'assassin')
-        ? { base:  80, vit:  7 }                                 // glass (~1030 @ vit 135, ~1200 @ vit 160)
-        : { base: 140, vit:  9 };                                // fighter / bruiser (~1400 @ vit 140)
+        ? { base:  80, vit:  7 }                                 // glass (~1070-1230 @ vit 153)
+        : { base: 140, vit:  8 };                                // fighter / bruiser mid
     const maxhp = Math.round((_hpTier.base + s.vit * _hpTier.vit) * affMult);
     // element + a learned loadout from the skill library (Q / E slots)
     const element = (window.Skills && Skills.elementOf) ? Skills.elementOf(cat.species) : null;
