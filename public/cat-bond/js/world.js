@@ -678,9 +678,12 @@ class YardScene {
     this.totalCats=roster.length;
     this.capacity=this.yardCapacity();
     const candidates=[...representatives.values()];
-    this.pageCount=Math.max(1,Math.ceil(candidates.length/this.capacity));
+    const finished=window.__CAT_BOND_CANONICAL_ACTIVE__&&window.CatBondResonance?.view?.()?.ending;
+    const pinned=finished?[roster[0],roster.find(c=>c.storyActor==='muling')].filter(Boolean):[];
+    const remaining=candidates.filter(c=>!pinned.some(p=>p.species===c.species));const pageSize=Math.max(1,this.capacity-pinned.length);
+    this.pageCount=Math.max(1,Math.ceil(remaining.length/pageSize));
     this.page=Math.min(this.page||0,this.pageCount-1);
-    const selection=candidates.slice(this.page*this.capacity,(this.page+1)*this.capacity);
+    const selection=[...pinned,...remaining.slice(this.page*pageSize,(this.page+1)*pageSize)];
     this.entities=selection.map(cat=>new CatEntity(cat,W,H));
     // Place resident visitors in two roomy rows (one on short landscape
     // screens) so first render never forms a pile of overlapping portraits.
@@ -797,7 +800,7 @@ class YardScene {
     if(duo.length===2){
       const a=this.entities.find(e=>e.cat.uid===duo[0].uid);
       const b=this.entities.find(e=>e.cat.uid===duo[1].uid);
-      if(a&&b&&!a._gardenTask&&!b._gardenTask&&!a._buildTarget&&!b._buildTarget&&!(a._playBuildT>0)&&!(b._playBuildT>0)){
+      if(a&&b&&!a._gardenCompanion&&!b._gardenCompanion&&!a._gardenTask&&!b._gardenTask&&!a._buildTarget&&!b._buildTarget&&!(a._playBuildT>0)&&!(b._playBuildT>0)){
         const sulky=CatRelations.mood(duo[0],duo[1])==='sulky';
         const dist=Math.hypot(a.x-b.x,a.y-b.y);
         if(this.game.t>(this._nextDuoEmote||0)){
