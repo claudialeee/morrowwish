@@ -1581,17 +1581,18 @@ class Game {
     const b = this.battle; if (!b) return;
     this.syncBattleModeUI();
     const named=(b.enemies||[]).find(e=>e.alive&&e.combatName)||(b.enemies||[]).find(e=>e.combatName),wildName=document.getElementById('wild-name');
-    if(named&&wildName&&(b.storyEncounter||b.libraryEncounter||b.resonanceFinale||b.forgeState)&&b.resonanceFinale?.id!=='finale:B-01'){const en=window.MorrowwishI18n?.get?.()!=='zh',label=named.combatName[en?1:0];if(wildName.textContent!==label)wildName.textContent=label;}
+    if(named&&wildName&&(b.storyEncounter||b.libraryEncounter||b.resonanceFinale||b.forgeState)&&!b.resonanceFinale){const en=window.MorrowwishI18n?.get?.()!=='zh',label=named.combatName[en?1:0];if(wildName.textContent!==label)wildName.textContent=label;}
     const debug=document.getElementById('btn-debug');if(debug&&!window.__STARBELL_DEVELOPER__)debug.hidden=true;
     // wild HP + player active HP shown on canvas; here we update the control bar
     // Always-visible, compact ENEMY health bar. Canvas world HP floats with
     // enemy position; on phones it can disappear behind the camera/controls.
     const hpbar=document.querySelector('.battle-enemy-track');
-    const objective=b.resonanceFinale?.id==='finale:B-01';if(hpbar)hpbar.hidden=objective;const poiseRow=document.querySelector('.battle-poise-row');if(poiseRow)poiseRow.hidden=objective;
+    const phase=b.resonanceFinale?.id,objective=phase==='finale:B-01'||phase==='finale:B-02',centralOnly=phase==='finale:B-03';if(hpbar)hpbar.hidden=objective;const poiseRow=document.querySelector('.battle-poise-row');if(poiseRow)poiseRow.hidden=!!phase;
     const fill=document.getElementById('battle-enemy-hp-fill');
     if(hpbar&&fill){
       let total=0,max=0;
       for(const enemy of b.enemies||[]){
+        if(centralOnly&&enemy.finaleActor!=='central')continue;
         max+=enemy.maxhp||0;
         total+=Math.max(0,enemy.hp||0);
       }
