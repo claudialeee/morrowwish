@@ -206,7 +206,7 @@ try{
    const tutorialURL=new URL(url);if(skin) tutorialURL.searchParams.set('tutorial','1');
    await tutorial.goto(tutorialURL.href,{waitUntil:'load'});
    await tutorial.evaluate(()=>window.MorrowwishI18n.set('en'));
-   let finished=false;
+   let finished=false,boardTaps=0;
    for(let i=0;i<40;i++){
     const state=await tutorial.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {done:s.done,steps:s.steps,cat:s.cat,cue:s.coachTile,animating:s.yarnAnimating,spotted:s.everSpotted,caught:s.caughtCount}});
     assert.equal(state.spotted,false,'Tutorial must never expose the cat: '+JSON.stringify({skin,mobile,state}));
@@ -223,9 +223,11 @@ try{
     assert.ok(await tutorial.locator('#coachSpot').evaluate(e=>e.classList.contains('active')),'Visible cue must be active');
     assert.ok(spot&&Math.abs(spot.x+spot.width/2-(rect.x+x))<5&&Math.abs(spot.y+spot.height/2-(rect.y+y))<5,'Actual glowing tile must match the intended click');
     if(mobile)await board.tap({position:{x,y}});else await board.click({position:{x,y}});
-    await tutorial.waitForFunction(step=>window.__PAWSIBLY_TEST__.getState().steps===step+1,state.steps);
+    boardTaps++;
+    await tutorial.waitForFunction(({cue,steps})=>{const s=window.__PAWSIBLY_TEST__.getState();return s.steps>steps&&(s.done||s.yarnAnimating||(s.cat.x===cue.x&&s.cat.y===cue.y));},{cue:state.cue,steps:state.steps});
    }
    assert.ok(finished,'Guided tutorial reaches results');
+   assert.ok(boardTaps<=9,'Tutorial should use destination taps instead of individual tiles: '+boardTaps);
    const result=await tutorial.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {steps:s.steps,fish:s.got,spotted:s.spottedCount,captures:s.caughtCount,stars:s.resultStars,yarn:s.yarnThrows}});
    assert.deepEqual(result,{steps:22,fish:4,spotted:0,captures:0,stars:3,yarn:1});
    assert.equal(await tutorial.locator('#stars').textContent(),'★★★');

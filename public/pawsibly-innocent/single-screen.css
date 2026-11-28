@@ -1513,3 +1513,8 @@ html .single-screen-game #stage.stage>.room-strategy{display:none!important}
  html .single-screen-game #stage.stage>#overlay .result-actions{padding:4px!important}
  html .single-screen-game #stage.stage>#overlay .result-body{padding:5px 9px!important}
 }
+
+/* Teaching action: keep the real toss button conspicuous without rapid flashes. */
+html .single-screen-game #stage #tool.teach-yarn{background:#ffe19a!important;color:#60304f!important;outline:3px solid #bc537e!important;outline-offset:2px;box-shadow:0 0 0 5px #ffe5aa,0 0 14px #b84c80!important;animation:paws-toss-pulse .8s ease-in-out infinite alternate!important}
+@keyframes paws-toss-pulse{from{outline-offset:1px;filter:brightness(1)}to{outline-offset:4px;filter:brightness(1.14)}}
+@media(prefers-reduced-motion:reduce){html .single-screen-game #stage #tool.teach-yarn{animation:none!important}}
