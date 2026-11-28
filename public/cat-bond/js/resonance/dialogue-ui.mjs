@@ -1,4 +1,4 @@
-import {mountSkyLookout} from "./sky-lookout.mjs";
+import {mountSkyLookout} from "./sky-lookout.mjs?v=lookout-stage-20261128";
 // Host-mounted dialogue controller; no save store and no fallback artwork.
 // The host must resolve approved art, own scene transitions, and call render after gameplay.
 export const hasDialogueChoice=v=>!!(v.current&&!v.choice&&v.current.choices.length&&(v.current.choiceTiming==="beforeAction"||v.cursor===(v.current.choiceAt??v.current.lines.length)));
@@ -25,7 +25,7 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  function next(){const v=engine.view();if(lookoutPending(v)||!v.current||!v.lineReady||v.cursor>=v.current.lines.length)return;const l=v.current.lines[v.cursor];if(persist(engine.nextLine())){sessionHistory.push(l);render()}}
  function skip(){const v=engine.view();if(!v.current||lookoutPending(v))return;while(engine.view().lineReady&&engine.view().cursor<v.current.lines.length){const l=v.current.lines[engine.view().cursor];if(!persist(engine.nextLine()))break;sessionHistory.push(l)}render()}
  function button(id,fn){const b=el("button");b.type="button";b.addEventListener("click",fn);tools.append(b);buttons[id]=b;return b}
- button("next",next).classList.add("res-legacy-control");button("auto",()=>{automatic=!automatic;render()}).classList.add("res-legacy-control");const skipButton=button("skip",skip);skipButton.classList.add("res-skip-top");root.append(skipButton);button("history",()=>{showHistory=!showHistory;render()}).classList.add("res-legacy-control");button("close",()=>{dispose();onClose?.()}).classList.add("res-legacy-control");
+ button("next",next).classList.add("res-visible-next");button("auto",()=>{automatic=!automatic;render()}).classList.add("res-legacy-control");const skipButton=button("skip",skip);skipButton.classList.add("res-skip-top");root.append(skipButton);button("history",()=>{showHistory=!showHistory;render()}).classList.add("res-legacy-control");button("close",()=>{dispose();onClose?.()}).classList.add("res-legacy-control");
  const speedSelect=el("select");for(const n of [.75,1,1.5,2]){const o=el("option");o.value=n;o.textContent=n+"×";speedSelect.append(o)}speedSelect.value=String(speed);speedSelect.addEventListener("change",()=>{speed=Number(speedSelect.value);render()});tools.append(speedSelect);speedSelect.classList.add("res-legacy-control");buttons.language?.classList.add("res-legacy-control");const preferences={get auto(){return automatic},get speed(){return speed},get history(){return showHistory},toggleAuto(){automatic=!automatic;window.__cbDialoguePrefs={auto:automatic,speed};render()},cycleSpeed(){speed=[.75,1,1.5,2][([.75,1,1.5,2].indexOf(speed)+1)%4];window.__cbDialoguePrefs={auto:automatic,speed};speedSelect.value=String(speed);render()},toggleHistory(){showHistory=!showHistory;render()}};window.CatBondDialogueSettings=preferences;const clickAdvance=ev=>{if(ev.target.closest("button,select,input,textarea,a,.res-history,.res-choices")||!root.isConnected)return;next()};root.addEventListener("click",clickAdvance);
  function render(){if(disposed)return;stop();const v=engine.view(),s=v.current,k=lang(),w=words[k];panel.setAttribute("aria-label",w.scene);for(const id of Object.keys(buttons))buttons[id].textContent=id==="language"?(k==="zh"?"EN":"中文"):id==="auto"&&automatic?w.stop:w[id];if(buttons.language)buttons.language.setAttribute("aria-label",k==="zh"?"切换到英文":"Switch to Chinese");speedSelect.setAttribute("aria-label",w.speed);choices.replaceChildren();history.replaceChildren();history.hidden=!showHistory;
  if(!s){dispose();onClose?.();return}if(lastScene!==s.id){lastScene=s.id;sessionHistory=[];}const l=v.lineReady?s.lines[v.cursor]:null;
@@ -45,7 +45,7 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  buttons.next.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.skip.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.auto.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.history.setAttribute("aria-pressed",String(showHistory));
  for(const h of sessionHistory){const p=el("p");p.textContent=(h.narration?s.title[k]:displayName(h.speaker,s,k))+" · "+h.text[k];history.append(p)}
  if(automatic&&l&&!choiceVisible&&!lookoutPending(v))timer=setTimeout(()=>{if(document.getElementById("cb-system-menu")?.hidden!==false)next();else render();},Math.max(850,Math.min(5500,(800+l.text[k].length*48)/speed)));
- if(s.id==="sky:S-04"&&lookout?.pose==="sit")setPortrait(null);
+ if(s.id==="sky:S-04")setPortrait(null);
  if(s.id==="library:M-03"&&v.cursor<4)setPortrait(null);
  onRender?.(v,k);
  if(!l&&!choiceVisible)onAwaitAction?.({reason:"gameplay-or-scene-transition",scene:s.id,objective:v.objective});

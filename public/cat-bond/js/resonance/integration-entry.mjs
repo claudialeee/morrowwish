@@ -1,4 +1,4 @@
-import "./narrative-host.mjs?v=player-visible-20261128";
+import "./narrative-host.mjs?v=lookout-stage-20261128";
 import "./npc-world.mjs?v=starfall-flow-20261128";
 import "./ambient-play.mjs";
 import "./world-runtime.mjs?v=shadow-direct-20261128";
