@@ -2913,14 +2913,16 @@ class CaptureBattle {
     if(sk.heavy)pow*=f._heavyBonus||1;
     pow*=sk._traitPower||1;
     // 后遗症 (post-cast recovery): skill casts leave the caster briefly sluggish.
-    // Owner 2026-11-28: live 1v1 log — player emberClaw (Q, cd 2.2s, no heavy flag,
-    // no authored castSlow) fired every ~2s and wild couldn't complete a rotation.
-    // Supervisor caught 62a18f7d's `sk.heavy`-only floor missed emberClaw entirely
-    // (heavy flag is only on the 8 big-commit skills). Correct scope: ANY non-basic
-    // offensive cast without an authored castSlow gets a 1.0s recovery floor.
-    // Authored castSlow (water jet 0.5, vineMire 0.8, meteor 0.9, etc.) wins.
+    // Owner 2026-11-28: live 1v1 log — player emberClaw (Q melee, cd 2.2s, no heavy
+    // flag, no authored castSlow) fired every ~2s. First amendment used !isBasic
+    // blanket; supervisor caught that broke band-fitness (ranged kits pinned by the
+    // 50% movespeed after every projectile). Narrow scope: close-range kinds
+    // (melee/dash/pounce/leap) plus explicit heavy flag. Ranged (projectile/beam/
+    // aoe/chain) stay mobile. Covers emberClaw (melee) + all 8 heavy-flagged.
     if (sk && sk.castSlow) f._castSlow = sk.castSlow;
-    else if (sk && !sk.isBasic) f._castSlow = Math.max(f._castSlow || 0, 1.0);
+    else if (sk && !sk.isBasic &&
+             (sk.heavy || ['melee','dash','pounce','leap'].includes(sk.kind)))
+      f._castSlow = Math.max(f._castSlow || 0, 1.0);
     const kind = sk ? sk.kind : 'projectile';
     // Close-range claws have a single painted brush: do not add a second
     // rotating circular elemental cast badge over the kitten's head.
