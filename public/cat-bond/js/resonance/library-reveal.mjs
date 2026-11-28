@@ -14,7 +14,7 @@ export function revealShot(id,c,choice=null){
  }
  if(c<3)return shot(atlas,"routes",["moye","baikan"],"六座古铃 · 共同压制回响","Six bells · Holding back the echoes");
  if(c<5)return shot(library,"present",["player","muling"],"不能替别人作出选择","No one can choose for everyone");
- return shot(starfall,"departure",["muling"],"暮铃离开书库，前往星坠原","Luna leaves the library for Starfall Expanse");
+ return shot(library,"present",["player","muling"],"一起前往第六座古铃","Together toward the sixth bell");
 }
 
 export function mountLibraryReveal(root,portrait,onSettled=()=>{}){
@@ -31,5 +31,5 @@ export function mountLibraryReveal(root,portrait,onSettled=()=>{}){
   for(const a of actors.children)a.classList.toggle("speaking",a.dataset.actor===s.lines[v.cursor]?.speaker);
  }
  function settleDeparture(){if(disposed||departureDone)return;departureDone=true;clearTimeout(departureTimer);onSettled();}
- return {render,departurePending(v){return v.current?.id==="library:M-05"&&v.cursor===v.current.lines.length&&v.objective.length===0&&!departureDone;},dispose(){disposed=true;clearTimeout(departureTimer);generation++;stage.remove();root.classList.remove("res-library-reveal")}};
+ return {render,departurePending(v){return false;},dispose(){disposed=true;clearTimeout(departureTimer);generation++;stage.remove();root.classList.remove("res-library-reveal")}};
 }
