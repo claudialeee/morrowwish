@@ -9,26 +9,29 @@ export function classifyPrologue(view){const id=view?.current?.id;if(introIds.ha
 export function finishCinematicScene(){return {ok:false,reason:"opening-animation-retired"};}
 let active=null;
 function openContext(owner){
- const stage=document.getElementById("stage");if(!stage)return;
- const root=document.createElement("section");root.id="cb-player-first-intro";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-labelledby","cb-prologue-heading");
- // A full-stage storybook page, not a floating card. Auto margins keep short
- // viewports scrollable without clipping the heading or the action buttons.
- Object.assign(root.style,{position:"absolute",inset:"0",zIndex:"60",display:"flex",flexDirection:"column",boxSizing:"border-box",overflow:"auto",overscrollBehavior:"contain",padding:"clamp(20px,5vmin,64px)",background:"radial-gradient(ellipse at 14% 8%, #fffdf5 0%, transparent 56%), radial-gradient(ellipse at 92% 100%, #e2ead8 0%, transparent 55%), linear-gradient(145deg, #fbf4e5, #f1e7d2)",color:"#443b2d"});
- const panel=document.createElement("div");Object.assign(panel.style,{maxWidth:"760px",width:"100%",margin:"auto",flexShrink:"0",boxSizing:"border-box",display:"flex",flexDirection:"column",alignItems:"center",textAlign:"center",gap:"clamp(8px,2vmin,18px)",background:"transparent"});
- const title=document.createElement("h2"),body=document.createElement("p"),personal=document.createElement("p"),row=document.createElement("div"),play=document.createElement("button"),skip=document.createElement("button");
- title.id="cb-prologue-heading";
- Object.assign(title.style,{margin:"0",fontFamily:"var(--cb-font-display, Georgia, serif)",fontSize:"clamp(30px,5vmin,56px)",fontWeight:"700",lineHeight:"1.18",color:"#4b3828",textShadow:"none"});
- Object.assign(body.style,{margin:"0",fontSize:"clamp(16px,2.7vmin,23px)",lineHeight:"1.85",color:"#514638",textShadow:"none",overflowWrap:"anywhere"});
- Object.assign(personal.style,{margin:"0",paddingTop:"clamp(12px,2vmin,20px)",borderTop:"1px solid #cdbb96",fontSize:"clamp(18px,3vmin,25px)",lineHeight:"1.65",fontWeight:"600",color:"#65502e",textShadow:"none",overflowWrap:"anywhere"});
- Object.assign(row.style,{display:"flex",flexWrap:"wrap",justifyContent:"center",alignItems:"center",gap:"12px",width:"100%",marginTop:"4px"});
- for(const b of [play,skip]){b.type="button";Object.assign(b.style,{padding:"12px 24px",minHeight:"44px",maxWidth:"100%",boxSizing:"border-box",fontFamily:"inherit",fontSize:"clamp(14px,2.2vmin,18px)",fontWeight:"600",lineHeight:"1.4",borderRadius:"10px",cursor:"pointer",textShadow:"none",whiteSpace:"normal"});}
- Object.assign(play.style,{color:"#fffdf5",background:"#536b4d",border:"1px solid #536b4d",boxShadow:"0 3px 8px #51463822"});
- Object.assign(skip.style,{color:"#65502e",background:"transparent",border:"1px solid #bba780",boxShadow:"none"});
- const letter=document.createElement("blockquote");letter.id="cb-opening-letter";Object.assign(letter.style,{margin:"0",width:"min(100%,440px)",boxSizing:"border-box",padding:"clamp(12px,2.8vmin,24px)",background:"#fff3d9",color:"#563d29",border:"1px solid #c9a974",borderRadius:"6px",boxShadow:"0 5px 18px #3e2c2033",fontSize:"clamp(16px,2.7vmin,23px)",lineHeight:"1.65",textAlign:"left",whiteSpace:"pre-line"});row.append(play,skip);panel.append(title,body,personal,row);root.append(panel);
- function render(){title.textContent=tr("陌生的花园","An unfamiliar garden");body.textContent=tr("你在一座陌生的花园醒来。远处传来铃声，你竟不由自主地跟着哼出了下一句。","You wake in an unfamiliar garden. A bell rings in the distance, and without thinking, you hum the next notes.");personal.textContent=tr("我连自己的名字都想不起来了，为什么却记得这首曲子？那只陌生猫会知道吗？","I cannot even remember my name. Why do I know that tune? Perhaps the stranger knows.");play.textContent=tr("开始探索","Start exploring");skip.textContent=tr("跳过介绍","Skip introduction");}
- function dispose(){root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);if(active?.dispose===dispose)active=null;}
- play.onclick=skip.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose();}};
- if(owner!==window.State.S)return;stage.append(root);active={dispose};window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();play.focus();
+ const stage=document.getElementById("stage");if(!stage||owner!==window.State.S)return;
+ const root=document.createElement("section");root.id="cb-player-first-intro";root.setAttribute("aria-label",tr("花园里的铃","The garden bell"));
+ // A small interactive prompt over the actual playable garden, not a prose-only fullscreen page.
+ Object.assign(root.style,{position:"absolute",left:"50%",bottom:"max(16px,env(safe-area-inset-bottom))",transform:"translateX(-50%)",zIndex:"60",width:"min(90%,460px)",boxSizing:"border-box",padding:"12px",border:"1px solid #cdbb96",borderRadius:"16px",background:"#fff8e9f5",color:"#443b2d",textAlign:"center",boxShadow:"0 6px 24px #473b3440"});
+ const title=document.createElement("h2"),body=document.createElement("p"),row=document.createElement("div"),play=document.createElement("button"),skip=document.createElement("button");
+ title.id="cb-prologue-heading";title.style.cssText="margin:0;font-size:clamp(18px,3vmin,25px)";body.style.cssText="margin:6px 0 10px;font-size:15px;line-height:1.4";
+ row.style.cssText="display:flex;justify-content:center;gap:8px;flex-wrap:wrap";
+ for(const b of [play,skip]){b.type="button";b.style.cssText="min-height:44px;padding:8px 14px;border:1px solid #bba780;border-radius:10px;font:inherit;color:#443b2d;background:#fff3dc";}
+ play.style.background="#536b4d";play.style.color="#fff";row.append(play,skip);root.append(title,body,row);
+ const bell=document.createElement("img");bell.src=new URL("../../assets/npc/props/bell-sunlit.webp",import.meta.url).href;bell.alt="";bell.style.cssText="width:54px;height:62px;object-fit:contain;vertical-align:middle;pointer-events:none";play.prepend(bell);
+ const label=document.createElement("span");play.append(label);
+ let answered=false,busy=false,disposed=false,timers=[];
+ const later=(fn,ms)=>timers.push(setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
+ function render(){title.textContent=answered?tr("熟悉的回应","A familiar reply"):tr("这是哪儿？","Where am I?");body.textContent=answered?tr("我怎么知道下一声该怎么敲？那只猫回应了我。","I knew the next note. Why? That cat answered me."):tr("身边的小铃似乎很熟悉。","The little bell beside you feels familiar.");label.textContent=answered?tr("去找那只猫","Find the other cat"):tr("敲一下铃","Tap the bell");skip.textContent=tr("跳过介绍","Skip introduction");bell.hidden=answered;}
+ function dispose(){if(disposed)return;disposed=true;timers.forEach(clearTimeout);root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);if(active?.dispose===dispose)active=null;}
+ function pulse(x,y,colour){const p=document.createElement("div");p.setAttribute("aria-hidden","true");p.style.cssText="position:absolute;left:"+x+"%;top:"+y+"%;width:40px;height:40px;border:3px solid "+colour+";border-radius:50%;pointer-events:none;z-index:59;transform:translate(-50%,-50%)";stage.append(p);const a=p.animate?.([{opacity:1,transform:"translate(-50%,-50%) scale(.5)"},{opacity:0,transform:"translate(-50%,-50%) scale(3)"}],{duration:650});if(a)a.finished.then(()=>p.remove(),()=>p.remove());else p.remove();later(()=>p.remove(),800);}
+ play.onclick=()=>{if(answered){dispose();return;}if(busy||disposed)return;busy=true;play.disabled=true;
+  window.MorrowwishAudio?.note?.(392,.24,.13);pulse(46,62,"#e9b96b");
+  later(()=>{window.MorrowwishAudio?.note?.(523.25,.24,.13);pulse(46,62,"#e9b96b");},260);
+  later(()=>{window.MorrowwishAudio?.note?.(523.25,.4,.12);pulse(70,48,"#a5d6d6");answered=true;busy=false;play.disabled=false;render();play.focus();},780);
+ };
+ skip.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose();}};
+ stage.append(root);active={dispose};window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();play.focus();
 }
 export async function startCanonicalOpening(game,{onWorld}={}){
  active?.dispose();window.CatBondOpeningCover?.show();const State=window.State,owner=State?.S,slot=State?.activeSlot?.();
