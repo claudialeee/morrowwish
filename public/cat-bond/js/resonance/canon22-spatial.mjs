@@ -138,7 +138,7 @@ export function spatialTap(p,x,y,portrait=false){
   return dist([q[0],chaseVisualY(q[1])],[x,y])<.15?{type:"target",x:q[0],y:q[1]}:null;
  }
  if(p.walk)return null;
- if(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")&&dist([x,y],portrait?portraitKitten:kittenPoint)<.07)return {type:"rescue"};
+ if(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")&&dist([x,y],portrait?portraitKitten:kittenPoint)<.095)return {type:"rescue"};
  if(p.kind==="bridge"&&p.node===1&&dist([x,y],[.36,.25])<.11)return {type:"leaf"};
  if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===3){if(p.discoveries.length===3)return y>=.72&&y<=.86&&Math.abs(x-.5)<.28?{type:"cross"}:null;const hit=hiddenShadows.findIndex(([a,b],i)=>!p.discoveries.includes(shadowId(i))&&Math.abs(a-x)<.13&&Math.abs(b-y)<.14);return hit<0?null:{type:"aim",x:hiddenShadows[hit][0]};}
  if(p.kind==="light")return y>.79?null:{type:"aim",x:clamp(x,0,1)};
