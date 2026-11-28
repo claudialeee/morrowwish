@@ -1,0 +1,35 @@
+{
+  "2:10": {
+    "scores": {
+      "agent:hp-triage-retreat": [
+        -0.2984963250645517
+      ],
+      "agent:stomp-dodge-wave": [
+        -0.2984963250645517
+      ],
+      "baseline": [
+        -0.2984963250645517
+      ],
+      "disciplined-hug": [
+        -0.2984963250645517
+      ],
+      "ready-aware-hitrun": [
+        -0.2984963250645517
+      ],
+      "agent:patience-mid-poke": [
+        -0.2984963250645517
+      ],
+      "agent:closing-reverse-split": [
+        -0.2984963250645517
+      ],
+      "agent:aggressive-execute-rush": [
+        -0.2984963250645517
+      ],
+      "stand-at-max-range": [
+        -0.2984963250645517
+      ]
+    },
+    "nObs": 1,
+    "learnedWeight": 0.875
+  }
+}

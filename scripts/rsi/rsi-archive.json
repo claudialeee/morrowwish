@@ -6,47 +6,47 @@
   "best": {
     "key": "1,3,3,3",
     "descriptor": {
-      "engage": 0.3244444444444444,
-      "tempo": 0.795658429629632,
-      "durability": 0.9863187580953691,
-      "efficiency": 0.962962962962963
+      "engage": 0.36611111111111116,
+      "tempo": 0.7682076444444479,
+      "durability": 0.9982002557884915,
+      "efficiency": 0.9236363636363636
     },
-    "score": 0.5201573633159637,
+    "score": 0.2874160605445732,
     "candidate": {
-      "id": "ready-aware-hitrun",
-      "label": "Ready-aware hit-and-run (hug when melee up, pull to mid on CD, retreat <40% HP)",
-      "kind": "rule",
-      "rationale": "A positioning RULE a numeric sweep cannot express: it BRANCHES on cooldown state. When the melee special is ready, commit to contact range (34–72px) for max burst; while it recharges, pull out to 58–104px so we are not eating free hits for nothing; below 40% HP push the whole band outward to disengage. Hypothesis: better survival + faster pack clears in multi than the flat default, without sacrificing single-target output."
+      "id": "agent:hp-triage-retreat",
+      "label": "HP-triage retreat: low HP → very wide 280-360 ranged kite (targets low-durability cell)",
+      "kind": "agent",
+      "rationale": "All 3 current elites sit in durability bin 3 (high HP preserved). This candidate intentionally targets durability bin 0-1 by retreating to extreme range when wounded, trading durability for survival-at-extreme-standoff. Should produce a descriptor in {engage:0, durability:0-1} that is currently empty."
     },
-    "label": "ready-aware-hitrun"
+    "label": "agent:hp-triage-retreat"
   },
   "elites": [
     {
       "cell": "1,3,3,3",
-      "score": 0.5202,
-      "label": "ready-aware-hitrun",
+      "score": 0.2874,
+      "label": "agent:hp-triage-retreat",
       "descriptor": {
-        "engage": 0.32,
-        "tempo": 0.8,
-        "durability": 0.99,
-        "efficiency": 0.96
+        "engage": 0.37,
+        "tempo": 0.77,
+        "durability": 1,
+        "efficiency": 0.92
       },
       "candidate": {
-        "id": "ready-aware-hitrun",
-        "label": "Ready-aware hit-and-run (hug when melee up, pull to mid on CD, retreat <40% HP)",
-        "kind": "rule",
-        "rationale": "A positioning RULE a numeric sweep cannot express: it BRANCHES on cooldown state. When the melee special is ready, commit to contact range (34–72px) for max burst; while it recharges, pull out to 58–104px so we are not eating free hits for nothing; below 40% HP push the whole band outward to disengage. Hypothesis: better survival + faster pack clears in multi than the flat default, without sacrificing single-target output."
+        "id": "agent:hp-triage-retreat",
+        "label": "HP-triage retreat: low HP → very wide 280-360 ranged kite (targets low-durability cell)",
+        "kind": "agent",
+        "rationale": "All 3 current elites sit in durability bin 3 (high HP preserved). This candidate intentionally targets durability bin 0-1 by retreating to extreme range when wounded, trading durability for survival-at-extreme-standoff. Should produce a descriptor in {engage:0, durability:0-1} that is currently empty."
       }
     },
     {
       "cell": "2,2,3,3",
-      "score": 0.5002,
+      "score": 0.2206,
       "label": "agent:closing-reverse-split",
       "descriptor": {
-        "engage": 0.68,
-        "tempo": 0.57,
+        "engage": 0.63,
+        "tempo": 0.6,
         "durability": 1,
-        "efficiency": 0.97
+        "efficiency": 0.96
       },
       "candidate": {
         "id": "agent:closing-reverse-split",

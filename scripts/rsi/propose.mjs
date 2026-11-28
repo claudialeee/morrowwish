@@ -102,7 +102,13 @@ const CAT = {
   build: 'fighter', stats: { pow: 90, agi: 80, vit: 130, cha: 60 },
   loadout: { q: { kind: 'melee', power: 1.4, cd: 1.1 }, e: { kind: 'projectile', power: 1.1, cd: 1.0 } },
 };
-const EVAL_OPTS = { seeds: [7, 42, 101], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi'] };
+// Owner 2026-11-28 pit A (self-reflect CRITICAL): 3 seeds gave winner margins of 0.012-0.020
+// smaller than cross-seed std (~0.017). Bumped to 5 seeds (compromise with wall-clock budget;
+// 9 seeds × 5 scenarios × 7 enemies × 4 personas blew the 15-min per-cycle budget) AND added a
+// 2σ paired-std winner gate at the announce step. 5 seeds cuts SE by ~1/√(5/3) = 1.3× over the
+// 3-seed baseline; still insufficient for TRUE statistical significance but the gate declares
+// NOISE-SUSPECT when margin < 2σ, blocking downstream auto-apply either way.
+const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi'] };
 
 // ============================================================================================
 // CANDIDATE (PROPOSAL) SCHEMA — the clean contract an LLM proposer (or a human) emits. Every
@@ -230,6 +236,20 @@ function mobaGroundTruthJudge(result, ctx) {
   // so (1-pos)×(1-out) ≈ 0 for it — only kite-shaped candidates are penalized.
   const passiveKitePenalty = Math.max(0, (1.0 - pinPos)) * Math.max(0, (0.7 - pinOut));
   score -= 1.2 * passiveKitePenalty;
+  // Owner 2026-11-28 pit C (self-reflect CRITICAL): the kite penalty keys off solo-pinned,
+  // so a two-faced strategy (charge the pin, kite live) slips past. Add a LIVE+MULTI timeout
+  // penalty: on live/multi scenarios where the fight ended with won==0 AND dmgTaken was tiny
+  // (<20% of enemy init hp equivalent), the candidate avoided engaging — big flat subtract.
+  const liveRaw = result.perScenario['solo-live'] || {};
+  const multiRaw = result.perScenario['multi'] || {};
+  const timeoutPenalty = (scn) => {
+    if (!scn || !Number.isFinite(scn.won) || scn.won >= 0.5) return 0;      // actually won → no penalty
+    const dmgTaken = Number.isFinite(scn.dmgTaken) ? scn.dmgTaken : 0;
+    const enemyPool = Number.isFinite(scn._enemyInitHp) ? scn._enemyInitHp : 1000;
+    const refusedToEngage = dmgTaken < 0.2 * enemyPool;                     // took almost nothing → wasn't fighting
+    return refusedToEngage ? 0.30 : 0;
+  };
+  score -= timeoutPenalty(liveRaw) + timeoutPenalty(multiRaw);
   return Number.isFinite(score) ? score : 0;
 }
 
@@ -433,6 +453,30 @@ function runCandidate(candidate) {
   });
   const scoreJudge = perEnemy.reduce((s, p) => s + p.minJudge, 0) / perEnemy.length;
   const scoreBaseline = perEnemy.reduce((s, p) => s + p.minBaseline, 0) / perEnemy.length;
+  // Owner 2026-11-28 pit A: cross-seed std of the judge score at the archive point. Used
+  // downstream to gate winner announcements — winner must beat baseline by > 2σ.
+  const seedScores = [];
+  try {
+    const refResult = perPoint.find(p => p.persona === null && p.enemy === ENEMIES[0])?.result;
+    const scenarios = refResult && refResult.perScenario;
+    const seedCount = (scenarios && scenarios['solo-live'] && scenarios['solo-live']._perSeed) ? scenarios['solo-live']._perSeed.length : 0;
+    for (let i = 0; i < seedCount; i++) {
+      // Reconstruct a single-seed pseudo-result from the stored _perSeed arrays, then re-score.
+      const singleSeed = { perScenario: {}, aggregate: refResult.aggregate, config: refResult.config };
+      for (const scn of Object.keys(scenarios)) {
+        const ps = scenarios[scn]._perSeed && scenarios[scn]._perSeed[i];
+        if (ps) singleSeed.perScenario[scn] = { ...ps, norm: scenarios[scn].norm };
+      }
+      if (Object.keys(singleSeed.perScenario).length) {
+        try { seedScores.push(scoreConfig(singleSeed, JUDGE)); } catch (_) {}
+      }
+    }
+  } catch (_) {}
+  const meanS = seedScores.length ? seedScores.reduce((a, b) => a + b, 0) / seedScores.length : scoreJudge;
+  const varS = seedScores.length > 1
+    ? seedScores.reduce((a, b) => a + (b - meanS) ** 2, 0) / (seedScores.length - 1)
+    : 0;
+  const stdSeed = Math.sqrt(varS);
   // MAP-Elites fed with the AUTO-DRIVE baseline-persona result on the moderate enemy so cell
   // descriptors (engage/tempo/durability/efficiency) stay comparable across cycles and personas.
   const archivePoint = perPoint.find(p => p.persona === null && p.enemy === ENEMIES[0]) || perPoint[0];
@@ -444,6 +488,7 @@ function runCandidate(candidate) {
     perEnemy,
     scoreBaseline,
     scoreJudge,
+    stdSeed,                           // cross-seed std of judge score; pit A paired gate uses this
   };
 }
 
@@ -518,9 +563,15 @@ function main() {
   if (beatBaselineOnJudge) {
     const winMulti = winner.result.perScenario['multi'];
     const baseMulti = baselineRow.result.perScenario['multi'];
-    out.push(`  WINNER: '${winner.candidate.id}' BEATS the tuned engine default on the ground-truth judge`);
+    // Owner 2026-11-28 pit A paired-std gate: winner must beat baseline by > 2 × max(std) of
+    // either side across seeds. If not, announce as NOISE-SUSPECT so no downstream auto-apply.
+    const margin = winner.scoreJudge - baselineRow.scoreJudge;
+    const noiseFloor = 2 * Math.max(winner.stdSeed || 0, baselineRow.stdSeed || 0);
+    const statSignificant = margin > noiseFloor;
+    out.push(`  WINNER: '${winner.candidate.id}' ${statSignificant ? 'BEATS' : 'edges (NOISE-SUSPECT, margin < 2σ)'} the tuned engine default on the ground-truth judge`);
     out.push(`    (${winner.scoreJudge.toFixed(3)} vs baseline ${baselineRow.scoreJudge.toFixed(3)}, swept across ${ENEMIES.length} operating points;`);
     out.push(`    engine baseline ${winner.scoreBaseline.toFixed(3)} vs ${baselineRow.scoreBaseline.toFixed(3)}).`);
+    out.push(`    STAT GATE: margin ${margin.toFixed(4)}, 2σ noise floor ${noiseFloor.toFixed(4)}  ${statSignificant ? 'PASS ✓' : 'FAIL ✗ (within seed noise — do NOT apply)'}.`);
     if (winMulti && baseMulti) {
       out.push(`    WHY (moderate point, multi-enemy): hp% ${pct(winMulti.hpFracLeft)} vs ${pct(baseMulti.hpFracLeft)}, ttk ${winMulti.timeToKill.toFixed(1)}s vs ${baseMulti.timeToKill.toFixed(1)}s.`);
     }
