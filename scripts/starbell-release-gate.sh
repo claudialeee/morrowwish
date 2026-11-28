@@ -20,14 +20,15 @@ if [[ -f .github/workflows/starbell-integrated-guardians.yml ]]; then
   # Canon 3 acceptance may authorize this new preview. No old gameplay pass reused.
   if grep -Fq '"storyRevision": 3' public/cat-bond/js/resonance/campaign.mjs; then
     canon3_sha="$source_sha"
-    for attempt in $(seq 1 180); do
+    for attempt in $(seq 1 270); do
       run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/starbell-canon3-acceptance.yml/runs?head_sha=$canon3_sha&branch=starbell-echoes" | jq -c '.workflow_runs[0] // {}')
       if [[ $(jq -r .head_sha <<<"$run") == "$canon3_sha" && $(jq -r .status <<<"$run") == completed ]]; then
         test "$(jq -r .conclusion <<<"$run")" = success
         id=$(jq -r .id <<<"$run")
         gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" | jq -e '([.jobs[]|select((.name=="browser (wide)" or .name=="browser (portrait)") and .conclusion=="success")]|length)==2' >/dev/null
         { echo "INTEGRATED_GATE=$id"; echo "CANON3_GATE=$id"; echo "FOCUSED_GATE=46065269370"; echo "AUDIO_SOURCE_SHA=c457f85d219a4282e2a1bd7216fdcb31e31dac93"; } >> "$GITHUB_ENV"
-        echo "Exact Canon 3 wide and portrait acceptance passed"
+        gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" | jq -e '([.jobs[]|select((.name=="fresh-campaign (wide)" or .name=="fresh-campaign (portrait)") and .conclusion=="success")]|length)==2' >/dev/null
+        echo "Exact Canon 3 wide and portrait acceptance and both fresh campaigns passed"
         exit 0
       fi
       sleep 5
