@@ -50,6 +50,10 @@ try{
     for(const [i,e] of b.enemies.entries()){
       e.x=b.me().x+160+i*44;e.y=b.me().y+i*34;
       e.maxhp=5000;e.hp=5000;e.inv=0;e.flash=0;
+      // Solar's committed direction is intentionally dodgeable during its charge.
+      // Hold this geometry fixture with the real dizzy status so 'aligned' stays
+      // aligned at release; live mobile/auto fights still test moving enemies.
+      if(skillId==='sunbloom'){e.status={dizzy:2.5};e.kbx=0;e.kby=0;}
     }
     const beforeHP=b.enemies.map(e=>e.hp);
     const cast=b.ultimate();
@@ -59,7 +63,7 @@ try{
       // Advance the actual battle simulation, not a fabricated stroke or direct payload.
       for(let i=0;i<240&&b._solarUlt;i++)b.update(1/60);
       if(b._solarUlt||b.me()._castRoot>0)throw Error('Solar ultimate never released');
-      if(!b.enemies.some((e,i)=>e.hp<beforeHP[i]))throw Error('Solar beam did not hit aligned target');
+      if(!b.enemies.some((e,i)=>e.hp<beforeHP[i])||!(b.lastUltimate?.hits>0))throw Error('Solar beam did not hit aligned target');
     }
     const stroke=b.skillStrokes.findLast(v=>v.kind==='ultimate'&&v.skillId===skillId);
     if(!stroke)throw Error('No element-specific stroke '+element);
