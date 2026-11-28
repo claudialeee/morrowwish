@@ -1,58 +1,145 @@
 {
   "_scope_caveat": "ALL ELITES BELOW ARE SCOPED TO: build=fighter, species=tangyuan(role-overridden), stats={pow:90,agi:80,vit:130,cha:60}, loadout={q:melee×1.4, e:projectile×1.1}, element=fire-only, level=16, affinity=60, enemies=doudou-1100/130 & doudou-2400/280, 1v1/1vN only (NO teammates ever — evaluator.mjs:220 builds single-cat team), target picked by engine default, persona-scoring subset={null,lazy,explorer,panicky} (masher/cautious/impatient/balanced NOT scored). Winners DO NOT generalize to tank/dps/assassin/control/support build, to non-melee-plus-projectile kits, to team fights, to target-selection decisions, to peel/focus-fire/heal-aim quality, or to other enemy types. DO NOT apply any elite to battle.js without a build-gate + a kit-kind gate + re-verification once the evaluator extension roadmap (playtest-log.md ## RSI roadmap) lands.",
-  "coverage": 2,
+  "coverage": 7,
   "grid": "4x4x4x4",
   "maxCells": 256,
+  "_binningMode": "quantile",
+  "_histObservations": 9,
   "best": {
-    "key": "1,3,3,3",
+    "key": "1,3,2,3",
     "descriptor": {
-      "engage": 0.36611111111111116,
-      "tempo": 0.7682076444444479,
-      "durability": 0.9982002557884915,
-      "efficiency": 0.9236363636363636
+      "engage": 0.33022222222222225,
+      "tempo": 0.7966455466666689,
+      "durability": 0.9746855187471232,
+      "efficiency": 0.98
     },
-    "score": 0.2874160605445732,
+    "score": 0.28667318473193626,
     "candidate": {
-      "id": "agent:hp-triage-retreat",
-      "label": "HP-triage retreat: low HP → very wide 280-360 ranged kite (targets low-durability cell)",
+      "id": "agent:closing-aggressive",
+      "label": "Closing-phase AGGRESSIVE: closing>0.2 → tight 40-75 execute; else 75-120 commit",
       "kind": "agent",
-      "rationale": "All 3 current elites sit in durability bin 3 (high HP preserved). This candidate intentionally targets durability bin 0-1 by retreating to extreme range when wounded, trading durability for survival-at-extreme-standoff. Should produce a descriptor in {engage:0, durability:0-1} that is currently empty."
+      "rationale": "Reverse of closing-reverse-split: when engine says winning, press harder (not retreat). Should land in engage bin 0, durability bin 1-2 (takes more damage closing in), high tempo. Fills low-durability × high-engage × high-tempo cell."
     },
-    "label": "agent:hp-triage-retreat"
+    "label": "agent:closing-aggressive"
   },
   "elites": [
     {
-      "cell": "1,3,3,3",
-      "score": 0.2874,
-      "label": "agent:hp-triage-retreat",
+      "cell": "1,3,2,3",
+      "score": 0.2867,
+      "label": "agent:closing-aggressive",
       "descriptor": {
-        "engage": 0.37,
-        "tempo": 0.77,
-        "durability": 1,
-        "efficiency": 0.92
+        "engage": 0.33,
+        "tempo": 0.8,
+        "durability": 0.97,
+        "efficiency": 0.98
       },
       "candidate": {
-        "id": "agent:hp-triage-retreat",
-        "label": "HP-triage retreat: low HP → very wide 280-360 ranged kite (targets low-durability cell)",
+        "id": "agent:closing-aggressive",
+        "label": "Closing-phase AGGRESSIVE: closing>0.2 → tight 40-75 execute; else 75-120 commit",
         "kind": "agent",
-        "rationale": "All 3 current elites sit in durability bin 3 (high HP preserved). This candidate intentionally targets durability bin 0-1 by retreating to extreme range when wounded, trading durability for survival-at-extreme-standoff. Should produce a descriptor in {engage:0, durability:0-1} that is currently empty."
+        "rationale": "Reverse of closing-reverse-split: when engine says winning, press harder (not retreat). Should land in engage bin 0, durability bin 1-2 (takes more damage closing in), high tempo. Fills low-durability × high-engage × high-tempo cell."
       }
     },
     {
-      "cell": "2,2,3,3",
-      "score": 0.2206,
-      "label": "agent:closing-reverse-split",
+      "cell": "3,0,0,1",
+      "score": 0.2681,
+      "label": "baseline",
       "descriptor": {
-        "engage": 0.63,
-        "tempo": 0.6,
+        "engage": 0.38,
+        "tempo": 0.77,
+        "durability": 0.96,
+        "efficiency": 0.93
+      },
+      "candidate": {
+        "id": "baseline",
+        "label": "Engine default kitRangeBand",
+        "kind": "baseline",
+        "rationale": "The shipping, hand-tuned positioning policy. The bar every structural proposal must clear."
+      }
+    },
+    {
+      "cell": "1,2,1,1",
+      "score": 0.2671,
+      "label": "agent:pack-count-engage",
+      "descriptor": {
+        "engage": 0.35,
+        "tempo": 0.79,
+        "durability": 0.97,
+        "efficiency": 0.93
+      },
+      "candidate": {
+        "id": "agent:pack-count-engage",
+        "label": "Pack-count engage: ≥2 enemies → stay 70-120 bruiser; 1 enemy → close 45-85 (never flee)",
+        "kind": "agent",
+        "rationale": "Variation of multi-rush-solo-kite but inverse — closer against solo (currently cell 2,2,3,3 is held by closing-reverse-split retreat, replace with engage version). Multi-enemy still close enough to take AOE, test if judge rewards accepting damage."
+      }
+    },
+    {
+      "cell": "2,1,3,3",
+      "score": 0.246,
+      "label": "agent:aggressive-constant-pressure",
+      "descriptor": {
+        "engage": 0.36,
+        "tempo": 0.77,
         "durability": 1,
         "efficiency": 0.96
       },
       "candidate": {
-        "id": "agent:closing-reverse-split",
-        "label": "Closing-phase REVERSE split: when closing>0.3 go wide (not tight) — anti-execute (targets low-engage)",
+        "id": "agent:aggressive-constant-pressure",
+        "label": "Constant close pressure: always 60-110 bruiser. Must take dmg to avoid timeout penalty.",
         "kind": "agent",
-        "rationale": "Inverted intuition from pack-count-robust/alternating-oscillator. When the engine says we're winning (_closing high), pull back to 220-290 instead of pressing — trades execute-tempo for survival. Should land in engage bin 0-1, tempo bin 1-2, durability bin 3. Explores whether patience-in-winning is a valid policy class."
+        "rationale": "Post pit-C timeout penalty, stall rules collapsed from 0.527 → 0.287. Hypothesis: a rule that stays in contact range AT ALL TIMES will take damage AND deal damage, avoiding the 0.30 subtract for `dmgTaken < 0.2 × enemyInitHp`. Targets high-engage cell currently missing."
+      }
+    },
+    {
+      "cell": "3,1,3,2",
+      "score": 0.2439,
+      "label": "agent:cd-aware-mid-commit",
+      "descriptor": {
+        "engage": 0.36,
+        "tempo": 0.77,
+        "durability": 1,
+        "efficiency": 0.94
+      },
+      "candidate": {
+        "id": "agent:cd-aware-mid-commit",
+        "label": "CD-aware mid commit: both CDs ready push 55-95, cooling 85-130 (NO deep retreat)",
+        "kind": "agent",
+        "rationale": "Reads Q/E CD but caps max retreat at 130. Even when both CDs cooling (couldn't burst), stays in basic attack range. Explicit 'no stall' rule. Should score higher than alternating-oscillator which went 200-280 on bothCool (now penalized)."
+      }
+    },
+    {
+      "cell": "2,2,0,1",
+      "score": 0.2413,
+      "label": "agent:hp-aware-aggressive",
+      "descriptor": {
+        "engage": 0.35,
+        "tempo": 0.79,
+        "durability": 0.96,
+        "efficiency": 0.93
+      },
+      "candidate": {
+        "id": "agent:hp-aware-aggressive",
+        "label": "HP-aware aggressive: high HP tight 50-90, low HP mid 90-140 (stays engaged, doesn't retreat)",
+        "kind": "agent",
+        "rationale": "Still engaged below 40% HP (90-140 — in skill range of all skills, NOT retreat range 200+). Pit C punishes 'stay out of combat'; this candidate explicitly refuses retreat. Expected: durability drops to bin 1-2, engage bin 0-1, efficiency unchanged."
+      }
+    },
+    {
+      "cell": "3,0,3,3",
+      "score": -0.0409,
+      "label": "stand-at-max-range",
+      "descriptor": {
+        "engage": 0.57,
+        "tempo": 0.64,
+        "durability": 1,
+        "efficiency": 0.96
+      },
+      "candidate": {
+        "id": "stand-at-max-range",
+        "label": "CONTROL: always stand at max range (passive kiter)",
+        "kind": "control",
+        "rationale": "Deliberately-BAD structural proposal. Parks the cat at 300–340px and never closes — a melee fighter that refuses to fight. MUST rank BELOW baseline: it cannot clear the 3-pack and stalls output. Proves the harness punishes a plausible-looking-but-wrong rule."
       }
     }
   ]

@@ -21,6 +21,14 @@
 
 const BINS = 4;                                   // 4⁴ = 256 cells — still legible, much more room
 
+// Owner 2026-11-28 (self-reflect pit 13 CRITICAL): fixed [0,1] binning collapses to 2/256
+// because observed values on durability / efficiency are all 0.9-1.0 (same bin). Replace with
+// per-axis QUANTILE binning: every insert updates a per-axis sorted sample buffer, and the
+// bin index comes from the value's rank within that buffer (not its absolute magnitude). This
+// guarantees each axis uses its FULL dynamic range across observations — if all candidates
+// score between 0.90 and 1.00 on durability, that range still spreads across 4 bins.
+const MAX_HIST = 256;                             // cap per-axis history so JSON stays small
+
 // SCOPE CAVEAT (owner 2026-11-28 — re-emitted every archive write so rsi-loop.mjs cannot silently
 // strip it by overwriting the file). Independent reviewer + pit-digger subagents both found the
 // manually-inserted top-level key was wiped by propose.mjs writeFileSync on the next cycle; the
@@ -36,7 +44,23 @@ const SCOPE_CAVEAT = (
   'roadmap (playtest-log.md ## RSI roadmap) lands.'
 );
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
-const bin = x => Math.min(BINS - 1, Math.max(0, Math.floor(clamp01(x) * BINS)));
+// Fixed-range bin used only as fallback when the axis history is too small.
+const absBin = x => Math.min(BINS - 1, Math.max(0, Math.floor(clamp01(x) * BINS)));
+// Quantile bin: v's rank within sorted sample → bin index spreading observed values across BINS.
+function qBin(v, sorted) {
+  if (!sorted || sorted.length < BINS) return absBin(v);
+  // Find insertion rank (count of elements ≤ v).
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) { const mid = (lo + hi) >>> 1; if (sorted[mid] <= v) lo = mid + 1; else hi = mid; }
+  const rank = lo / sorted.length;                // 0..1
+  return Math.min(BINS - 1, Math.max(0, Math.floor(rank * BINS)));
+}
+function _insertSorted(arr, v) {
+  let lo = 0, hi = arr.length;
+  while (lo < hi) { const mid = (lo + hi) >>> 1; if (arr[mid] <= v) lo = mid + 1; else hi = mid; }
+  arr.splice(lo, 0, v);
+  if (arr.length > MAX_HIST) arr.splice(Math.floor(MAX_HIST * 0.05), arr.length - MAX_HIST); // trim low-rank first to keep high-end detail
+}
 
 // Pull a 0..1 behavior vector from an evaluate() result. Reads the FIGHTING scenarios (solo-live /
 // multi) so descriptors reflect real combat, falling back gracefully to whatever ran.
@@ -56,26 +80,49 @@ function descriptor(result) {
 }
 
 export function makeArchive() {
-  const cells = new Map();   // key "e,t,d" -> { key, descriptor, score, candidate, label }
+  const cells = new Map();   // key "e,t,d,ef" -> { key, descriptor, score, candidate, label }
+  // Per-axis sorted sample buffers for quantile binning. Rebuild cell keys on every insert so
+  // existing elites stay consistent with new distribution bounds.
+  const hist = { engage: [], tempo: [], durability: [], efficiency: [] };
+  const _descList = [];      // observed descriptors (for rebin pass)
+  function _keyFor(d) {
+    return `${qBin(d.engage, hist.engage)},${qBin(d.tempo, hist.tempo)},${qBin(d.durability, hist.durability)},${qBin(d.efficiency, hist.efficiency)}`;
+  }
+  function _rebinAll() {
+    const entries = [...cells.values()];
+    cells.clear();
+    for (const e of entries) {
+      const newKey = _keyFor(e.descriptor);
+      const cur = cells.get(newKey);
+      if (!cur || e.score > cur.score) cells.set(newKey, { ...e, key: newKey });
+    }
+  }
   return {
-    // Insert a candidate; keeps it only if it's the best (by score) in its behavior cell.
     add(result, score, candidate, label) {
       if (!Number.isFinite(score)) return false;
       const d = descriptor(result);
-      const key = `${bin(d.engage)},${bin(d.tempo)},${bin(d.durability)},${bin(d.efficiency)}`;
+      _descList.push(d);
+      _insertSorted(hist.engage, d.engage);
+      _insertSorted(hist.tempo, d.tempo);
+      _insertSorted(hist.durability, d.durability);
+      _insertSorted(hist.efficiency, d.efficiency);
+      // Rebin existing elites against new distribution (cheap: coverage currently ≤ 256).
+      _rebinAll();
+      const key = _keyFor(d);
       const cur = cells.get(key);
       if (!cur || score > cur.score) {
         cells.set(key, { key, descriptor: d, score, candidate, label: label || (candidate && candidate.id) || '?' });
-        return true;                              // new elite in this behavior niche
+        return true;
       }
       return false;
     },
-    // Coverage (# filled niches) + the elites, best-first — the diverse winning set.
     summary() {
       const elites = [...cells.values()].sort((a, b) => b.score - a.score);
       return {
         _scope_caveat: SCOPE_CAVEAT,
         coverage: cells.size, grid: `${BINS}x${BINS}x${BINS}x${BINS}`, maxCells: BINS ** 4,
+        _binningMode: hist.engage.length >= BINS ? 'quantile' : 'fixed',
+        _histObservations: _descList.length,
         best: elites[0] || null,
         elites: elites.map(e => ({ cell: e.key, score: +e.score.toFixed(4), label: e.label, descriptor: {
           engage: +e.descriptor.engage.toFixed(2), tempo: +e.descriptor.tempo.toFixed(2), durability: +e.descriptor.durability.toFixed(2),

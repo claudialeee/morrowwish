@@ -45,9 +45,33 @@
  */
 import { evaluate, scoreConfig, DEFAULT_WEIGHTS, updatePairPosterior } from './evaluator.mjs';
 import { makeArchive } from './archive.mjs';
-import { writeFileSync, readFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pathMod from 'node:path';
+import { fork } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpus } from 'node:os';
+
+// Owner 2026-11-28 ask: candidates should run in PARALLEL child processes with per-candidate
+// results cached on disk. Each candidate hashes to a stable key; if the cache has it, skip the
+// 1-2 min evaluate() call. Fork worker = scripts/rsi/propose-worker.mjs runs a single candidate
+// and writes to CACHE_DIR/<key>.json. Master reads back, aggregates, archives.
+const CACHE_DIR = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'results-cache');
+const EVALUATOR_VERSION = 'v2-2026-11-28-pit-ABC12';          // bump when evaluator semantics change
+function _cacheKey(candidate) {
+  const sig = JSON.stringify({ id: candidate.id, label: candidate.label, kind: candidate.kind, bandSrc: candidate.band && candidate.band.toString(), ev: EVALUATOR_VERSION });
+  return createHash('sha256').update(sig).digest('hex').slice(0, 16);
+}
+function _cachePath(candidate) { return pathMod.join(CACHE_DIR, `${_cacheKey(candidate)}.json`); }
+function _readCache(candidate) {
+  const p = _cachePath(candidate);
+  if (!existsSync(p)) return null;
+  try { return JSON.parse(readFileSync(p, 'utf8')); } catch (_) { return null; }
+}
+function _writeCache(candidate, row) {
+  try { if (!existsSync(CACHE_DIR)) mkdirSync(CACHE_DIR, { recursive: true }); } catch (_) {}
+  try { writeFileSync(_cachePath(candidate), JSON.stringify(row, null, 2)); } catch (_) {}
+}
 
 // MAP-Elites archive (RSI-SOTA plan P1): keep the best candidate in each BEHAVIOR niche, not just
 // the single top scorer — a diverse map of winning rules. Filled in runCandidate, dumped in main().
@@ -498,8 +522,102 @@ function perScnLine(tag, m) {
     `dealt ${String(Math.round(m.dmgDealt)).padStart(6)}  pos ${pct(m.posPct / 100)}  eff ${pct(1 - m.negatedPct / 100)}`;
 }
 
-function main() {
-  const rows = CANDIDATES.map(runCandidate);
+// Parallel candidate executor. Spawns up to CONCURRENCY child workers (fork), each running one
+// candidate end-to-end + writing its own cache file. Master polls completion + reads cache back.
+// On cache hit, skips the fork entirely for that candidate.
+// Keep concurrency modest: each worker imports the full battle.js VM (~500MB). On a laptop,
+// 5+ parallel workers swap and crash silently before writing cache.
+// Owner 2026-11-28: concurrency bumped down to 2 after 3 still showed 'rawFn is not defined'
+// errors inconsistent with the worker code; suspect a race on evaluator's vm:createContext or
+// sandbox state when ≥3 run simultaneously. 2 is fastest observed stable.
+const CONCURRENCY = Math.min(2, Math.max(1, (cpus() || []).length - 1));
+function runCandidatesParallel(candidates) {
+  const toSpawn = [];
+  const cached = [];
+  for (const c of candidates) {
+    const hit = _readCache(c);
+    if (hit && Number.isFinite(hit.scoreJudge)) {
+      if (hit.archiveResult) ARCHIVE.add(hit.archiveResult, hit.scoreJudge, c, c.id || c.label);
+      cached.push({ candidate: c, result: hit.archiveResult, perPoint: hit.perPoint || [], perEnemy: hit.perEnemy || [], scoreBaseline: hit.scoreBaseline, scoreJudge: hit.scoreJudge, stdSeed: hit.stdSeed || 0, _cacheHit: true });
+    } else toSpawn.push(c);
+  }
+  if (!toSpawn.length) return cached;
+  const workerPath = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'propose-worker.mjs');
+  if (!existsSync(workerPath)) {
+    // Worker file missing — fall back to serial.
+    console.error('  (propose-worker.mjs missing → serial fallback for ' + toSpawn.length + ' candidates)');
+    const results = cached.slice();
+    for (const c of toSpawn) results.push(runCandidateCached(c));
+    return results;
+  }
+  // Promise-driven worker pool.
+  return new Promise((resolve) => {
+    const results = cached.slice();
+    let idx = 0, inflight = 0, done = 0;
+    const launchNext = () => {
+      while (inflight < CONCURRENCY && idx < toSpawn.length) {
+        const cand = toSpawn[idx++];
+        const key = _cacheKey(cand);
+        inflight++;
+        const child = fork(workerPath, [key], { stdio: ['ignore','inherit','inherit','ipc'], env: { ...process.env, RSI_CANDIDATE_KEY: key } });
+        child.send({ candidate: { id: cand.id, label: cand.label, kind: cand.kind, bandBody: cand.band ? cand.band.toString() : null } });
+        child.on('exit', () => {
+          inflight--; done++;
+          const hit = _readCache(cand);
+          if (hit && Number.isFinite(hit.scoreJudge)) {
+            if (hit.archiveResult) ARCHIVE.add(hit.archiveResult, hit.scoreJudge, cand, cand.id || cand.label);
+            results.push({ candidate: cand, result: hit.archiveResult, perPoint: hit.perPoint || [], perEnemy: hit.perEnemy || [], scoreBaseline: hit.scoreBaseline, scoreJudge: hit.scoreJudge, stdSeed: hit.stdSeed || 0, _cacheHit: false });
+          } else {
+            console.error(`  (worker for '${cand.id}' produced no cache — skipping)`);
+          }
+          if (done === toSpawn.length) resolve(results);
+          else launchNext();
+        });
+      }
+    };
+    launchNext();
+  });
+}
+
+// Cache-aware wrapper: if a prior cycle computed the same (candidate, evaluator-version) tuple,
+// return the cached result (just enough to seed ARCHIVE and the leaderboard). Otherwise delegate
+// to runCandidate, persist, return. Non-cached rows still cost the full evaluate() sweep; cached
+// ones skip it entirely — makes iteration on a SUBSET of candidates (edit 1, rerun) ~1-2min.
+function runCandidateCached(candidate) {
+  const cached = _readCache(candidate);
+  if (cached && Number.isFinite(cached.scoreJudge)) {
+    // Need to hydrate ARCHIVE from cached result data. Cache stores only lightweight fields +
+    // the archive-result subset needed to redo ARCHIVE.add; full `result` is NOT cached.
+    if (cached.archiveResult) ARCHIVE.add(cached.archiveResult, cached.scoreJudge, candidate, candidate.id || candidate.label);
+    return { candidate, result: cached.archiveResult, perPoint: cached.perPoint || [], perEnemy: cached.perEnemy || [], scoreBaseline: cached.scoreBaseline, scoreJudge: cached.scoreJudge, stdSeed: cached.stdSeed || 0, _cacheHit: true };
+  }
+  const row = runCandidate(candidate);
+  // Persist (strip the fat result objects; keep what the master needs).
+  _writeCache(candidate, {
+    scoreJudge: row.scoreJudge,
+    scoreBaseline: row.scoreBaseline,
+    stdSeed: row.stdSeed,
+    archiveResult: row.result,
+    perEnemy: row.perEnemy,
+    perPoint: (row.perPoint || []).map(p => ({ enemy: p.enemy, persona: p.persona, scoreJudge: p.scoreJudge, scoreBaseline: p.scoreBaseline, result: { perScenario: p.result?.perScenario } })),
+    _stamp: process.env.RSI_STAMP || new Date().toISOString(),
+    _evaluatorVersion: EVALUATOR_VERSION,
+  });
+  return row;
+}
+
+async function main() {
+  // Owner 2026-11-28: cache-aware serial by default (parallel via --parallel; still hitting
+  // 'Maximum call stack size exceeded' in worker-rebuilt band closures — pending investigation).
+  // Coarse cache (per-candidate) is the stable half: re-runs of unchanged candidates skip
+  // the 1-2 min evaluate() sweep. Parallel path kept wired for when the closure hoist lands.
+  const parallel = process.argv.includes('--parallel');
+  let rows;
+  if (parallel) {
+    rows = await runCandidatesParallel(CANDIDATES);
+  } else {
+    rows = CANDIDATES.map(runCandidateCached);
+  }
 
   // RANK by the external judge (the "ground-truth proxy") — that is the loop's selection signal.
   rows.sort((a, b) => b.scoreJudge - a.scoreJudge);
@@ -528,9 +646,11 @@ function main() {
 
   // ---- REWARD-MODEL candidate (secondary lever) — show scoreConfig honors a proposed reward.
   const baselineRow = rows.find(r => r.candidate.id === 'baseline');
-  const bestRuleRow = rows.find(r => r.candidate.kind === 'rule');
-  const rmBaseline = scoreConfig(baselineRow.result, REWARD_CANDIDATE.rewardModel);
-  const rmBestRule = scoreConfig(bestRuleRow.result, REWARD_CANDIDATE.rewardModel);
+  const bestRuleRow = rows.find(r => r.candidate.kind === 'rule') || rows.find(r => r.candidate.kind === 'agent') || rows[0];
+  const _rmBaseResult = baselineRow?.result;
+  const _rmBestResult = bestRuleRow?.result;
+  const rmBaseline = _rmBaseResult ? scoreConfig(_rmBaseResult, REWARD_CANDIDATE.rewardModel) : 0;
+  const rmBestRule = _rmBestResult ? scoreConfig(_rmBestResult, REWARD_CANDIDATE.rewardModel) : 0;
   out.push('');
   out.push('  --------------------------------------------------------------------------------');
   out.push('  REWARD-MODEL candidate (secondary lever — a proposed DEFINITION of good play):');
