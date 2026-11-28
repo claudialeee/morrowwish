@@ -45,6 +45,32 @@ try{
   assert.ok((await snapshot()).z>1,'discovery at zoomed view');
   await menu('overview');assert.equal((await snapshot()).z,1);
   assert.ok(await page.evaluate(()=>GardenExploration.read(State.S).seed),'discovery remains reachable');
+  // An unlocked but unbuilt site must not render, intercept movement, or block placement.
+  // The same site becomes interactive immediately after construction. This isolated
+  // fixture is restored without saving either state to the player's slot.
+  const projects=await page.evaluate(async()=>{
+   const g=__game,s=State.S,oldRes=s.resonance,oldGarden=s.sunlitGarden;
+   const art=new Image();art.src='assets/garden/projects/harbor.svg';await art.decode();
+   const w=g.W,h=g.H,portrait=h>w*1.12,f=World.gardenArtworkRect(w,h),x=f.x+f.width*(portrait?.18:.085),y=f.y+f.height*(portrait?.57:.79),size=Math.min(f.width*(portrait?.23:.1),f.height*.24,126),hitY=y-size*.55;
+   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const context=canvas.getContext('2d');
+   try{
+    s.resonance={...oldRes,sanctuaries:['harbor']};
+    s.sunlitGarden={...oldGarden,projects:{}};
+    GardenProjects.draw(context,w,h,0);
+    const unbuilt={tap:GardenProjects.tap(x,hitY),blocked:GardenProjects.placementBlocked(x,y)};
+    UI.closeAll({refreshYard:false});
+    s.sunlitGarden.projects.harbor={level:1,visits:0,lastTendedAt:0};
+    GardenProjects.draw(context,w,h,0);
+    const built={tap:GardenProjects.tap(x,hitY),blocked:GardenProjects.placementBlocked(x,y)};
+    return {unbuilt,built};
+   }finally{
+    if(oldRes===undefined)delete s.resonance;else s.resonance=oldRes;
+    if(oldGarden===undefined)delete s.sunlitGarden;else s.sunlitGarden=oldGarden;
+    UI.closeAll({refreshYard:false});GardenProjects.draw(context,w,h,0);
+   }
+  });
+  assert.deepEqual(projects,{unbuilt:{tap:false,blocked:false},built:{tap:true,blocked:true}},'Only actually built garden sites own hit areas');
+  console.log('GARDEN PROJECT HIT AREA PASS',name,lang);
   assert.deepEqual(errors,[]);console.log('GARDEN CAMERA PASS',name,lang);
   await ctx.close();
  }
