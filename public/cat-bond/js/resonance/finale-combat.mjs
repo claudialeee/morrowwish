@@ -370,6 +370,7 @@ function install(){
   if(f.root!==window.State.S||!host()?.isCurrentAction?.(f.token)||host()?.view()?.current?.id!==f.id){b.finish(false);return;}
   if(b.captureSeq||b.duoCinematic||b.ultCinematic||b.game.battleHelpOpen||b.coachHoldsEnemies?.())return;
   const d=clamp(dt*(b.tempoScale??.64),0,.06);f.elapsed+=d;
+  if(f.replyQueue?.length&&f.elapsed>=f.replyQueue[0].at){const response=f.replyQueue.shift();const node=f.nodes.find(n=>n.region===response.region);if(node){window.MorrowwishAudio?.note?.(REPLY_TONES[REGIONS.indexOf(node.region)],.38,.12);b.vfx.ring(node.x,node.y,{r0:12,vr:150,life:.65,color:node.color,width:4});}}
   // Count only active simulation time; do not trap a player in a stalled encounter.
   if(f.elapsed>145){b._timeCapLoss=true;f.timedOut=true;b.finish(false);return;}
   if(f.id==="finale:B-02"){
@@ -407,7 +408,7 @@ function install(){
    if(next.region==="harbor")for(const n of f.nodes)if(!n.done)n.integrity=Math.min(100,n.integrity+12);
    if(next.region==="sky")f.cooldown=Math.max(f.cooldown,4.6);
    if(next.region==="library")b.projectiles=b.projectiles.filter(p=>p.owner!=="wild");
-   notice(b,...memoryReply(next.region,b.team.filter(c=>c.alive).map(c=>c.cat?.storyActor).filter(Boolean)));paint(b);
+   const actors=b.team.filter(c=>c.alive).map(c=>c.cat?.storyActor).filter(Boolean);f.replyQueue=group.map((n,i)=>({region:n.region,at:f.elapsed+i*.32}));notice(b,...memoryReply(group[0].region,actors));paint(b);
   }
  }
  const update=BP.update;

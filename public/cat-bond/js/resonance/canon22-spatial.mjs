@@ -35,8 +35,8 @@ const hiddenShadows=[[.19,.48],[.51,.37],[.82,.60]];
 const shadowId=i=>"found-shadow-"+i;
 const shadowTargets=[.19,.51,.68,.82,.18];
 const shadowHints=[["左边传来窸窣声，照亮藏身处。","A rustle on the left. Light up its hiding place."],["第二只影子露出尾巴，跟上它！","A second tail appears. Follow it!"],["它跑向右边了，追上新的位置。","It darts right. Follow its new position."],["最后一只学着灯光移动，先照到它身上。","The last cat mimics the light. Shine on it first."],["留意影子留下的轨迹。","Watch the trail the shadow leaves behind."],["三只影子都找到了，跟它们去古铃。","All three shadows found. Follow them to the bell."]];
-export const shadowHint=p=>shadowHints[Math.min(5,p.shadowPhase||0)];
-function advanceShadow(p,x){const phase=p.shadowPhase;if(phase>=5||Math.abs(shadowTargets[phase]-x)>=.065)return false;p.shadowPhase++;if(phase===0)p.discoveries.push(shadowId(0));if(phase===2)p.discoveries.push(shadowId(1));if(phase===4)p.discoveries.push(shadowId(2));return true;}
+export const shadowHint=p=>p.shadowPhase===4&&p.shadowMisses>=2?["它朝灯光的反方向跑，试着照向另一侧。","It runs opposite the light. Try the other side."]:shadowHints[Math.min(5,p.shadowPhase||0)];
+function advanceShadow(p,x){const phase=p.shadowPhase;if(phase>=5)return false;if(Math.abs(shadowTargets[phase]-x)>=.065){p.shadowMisses=(p.shadowMisses||0)+1;return false;}p.shadowMisses=0;p.shadowPhase++;if(phase===0)p.discoveries.push(shadowId(0));if(phase===2)p.discoveries.push(shadowId(1));if(phase===4)p.discoveries.push(shadowId(2));return true;}
 function starStep(p,i){
  if(!starEdges[p.node].includes(i)){p.warning="fall";return;}
  p.node=i;p.visited.push(i);p.route=p.route||(i===1?"upper":"lower");if((i===3||i===6)&&!p.discoveries.includes("starlight-"+i))p.discoveries.push("starlight-"+i);p.solved=i===7;
@@ -194,8 +194,8 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
    }
    if(!p.walk)label(tr("脚边的蘑菇亮起来了！","The mushrooms light up by your paws!"),[.62,.89],15);
   }
-  const follower=spatialTravelPose(p,.16);const fp=follower.point;drawNpc?.("muling",clamp(fp[0]-.065,.05,.95),clamp(fp[1]+.038,.06,.94),.66,!!p.walk,follower.face);
-  drawCat?.(pos[0],pos[1],!!p.walk);if(p.operation==="puzzle:moonleaf-crossing"){if(p.discoveries.includes("rescued-kitten")){drawCat?.(Math.max(.10,pos[0]-.056),Math.min(.91,pos[1]+.045),!!p.walk,"clover",.46);if(!p.walk&&p.node===3)label(tr("小猫跟上来啦！","The kitten is following!"),[.72,.60],16);}else if(p.node===3&&!p.walk){drawCat?.(...kittenPoint,false,"clover",.45);for(let i=0;i<3;i++){const x=.67+i*.025;line([x,.80],[x+.01,.70],"#9c7957",6);}label(tr("根丛里的小猫","A kitten caught in the roots"),[.73,.66],15);}}label(p.operation==="puzzle:moonleaf-crossing"?(p.node===2?tr("此处无法过河，返回岔路","No crossing here. Return to the fork"):p.node===3&&!p.discoveries.includes("rescued-kitten")?tr("先救出小猫，再一起过桥","Free the kitten before crossing"):tr("救出地下的小猫，再前往对岸","Rescue the kitten below, then cross")):tr("拨月叶改变桥的落点，再走过去","Turn the moonleaf, then cross"),[.5,.08],18);
+  const follower=spatialTravelPose(p,.16);const fp=follower.point;const steadying=p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.walk&&!p.discoveries.includes("rescued-kitten");if(steadying){drawNpc?.("muling",.655,.745,.66,false,1);}else drawNpc?.("muling",clamp(fp[0]-.065,.05,.95),clamp(fp[1]+.038,.06,.94),.66,!!p.walk,follower.face);
+  drawCat?.(pos[0],pos[1],!!p.walk);if(p.operation==="puzzle:moonleaf-crossing"){if(p.discoveries.includes("rescued-kitten")){drawCat?.(Math.max(.10,pos[0]-.056),Math.min(.91,pos[1]+.045),!!p.walk,"clover",.46);if(!p.walk&&p.node===3)label(tr("小猫跟上来啦！","The kitten is following!"),[.72,.60],16);}else if(p.node===3&&!p.walk){drawCat?.(...kittenPoint,false,"clover",.45);const sway=Math.sin(time*3)*.006;paintArt(c,"forest-root-bridge",.70*W,(.79+sway)*H,unit*.16,unit*.06,.5,.5,-.15);label(tr("暮铃稳住了根丛，快接住小猫","Luna is holding the roots. Reach the kitten."),[.70,.64],15);}}label(p.operation==="puzzle:moonleaf-crossing"?(p.node===2?tr("此处无法过河，返回岔路","No crossing here. Return to the fork"):p.node===3&&!p.discoveries.includes("rescued-kitten")?tr("先救出小猫，再一起过桥","Free the kitten before crossing"):tr("救出地下的小猫，再前往对岸","Rescue the kitten below, then cross")):tr("拨月叶改变桥的落点，再走过去","Turn the moonleaf, then cross"),[.5,.08],18);
  }else if(p.kind==="stars"){
   const pose=spatialTravelPose(p),unit=Math.min(W,H);
   // The trail remembers where the player actually jumped; two routes create
@@ -209,7 +209,7 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
   for(const i of [3,6]){const q=starPosition(p,i),collected=p.discoveries.includes("starlight-"+i);dot([q[0],q[1]-.055],unit*(collected?.008:.012),collected?"#f9e7a4":"#ffefb9");}
   const [gx,gy]=pt(pose.ground);c.save();c.fillStyle="rgba(24,27,52,"+(.25-pose.lift*1.5)+")";c.beginPath();c.ellipse(gx,gy+unit*.015,unit*.032,unit*.008,0,0,Math.PI*2);c.fill();c.restore();
   drawCat?.(pose.point[0],pose.point[1],pose.moving,null,.86,pose.face);
-  label(p.node===0?tr("高路更短 · 下方留有古代路标","High route is shorter · Old markers lie below"):p.node===3?tr("看见圣所了！高处星石直通对岸","The sanctuary is in sight! Leap straight across"):p.node===6?tr("旧路标指向中央圣所，留下星纹拓片","An old marker points to the sanctuary; take a rubbing"):tr("沿相连的星石追上暮铃","Follow the connected stones toward Luna"),[.5,.08],Math.max(13,Math.min(19,unit*.035)));
+  label(p.node===0?tr("高路更短 · 下方留有古代路标","High route is shorter · Old markers lie below"):p.node===3?tr("看见圣所了！高处星石直通对岸","The sanctuary is in sight! Leap straight across"):p.node===6?tr("旧路标指向中央圣所，留下星纹拓片","An old marker points to the sanctuary; take a rubbing"):tr("沿相连的星石前往遗迹","Follow the connected stones toward the ruins"),[.5,.08],Math.max(13,Math.min(19,unit*.035)));
  }else if(p.kind==="light"){
   const angle=p.angle,show=p.operation==="puzzle:lantern-show";
   if(show){

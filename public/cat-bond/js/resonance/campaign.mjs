@@ -487,22 +487,22 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "那团黑雾散了！听，古铃又响了。",
-            "en": "The mist is gone! Listen, the bell is ringing again."
+            "zh": "听，铃响了！",
+            "en": "Listen. The bell is ringing!"
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "刚才它只响了一下。现在才真的恢复了。",
-            "en": "It only rang for a moment before. Now it's really back."
+            "zh": "阿婆刚才走的是另一条路。",
+            "en": "Gran was walking the other way before."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "去看看阿婆吧。",
-            "en": "Let's check on Gran."
+            "zh": "走，我们去看看她。",
+            "en": "Come on. Let's see how she's doing."
           }
         }
       ],
@@ -627,8 +627,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "别怕，我们来帮你。",
-            "en": "Don't worry, we'll help."
+            "zh": "暮铃，你帮我稳住那些树根。我去接小猫。",
+            "en": "Luna, can you steady those roots? I'll get the kitten."
           }
         }
       ],
@@ -654,8 +654,8 @@ export const campaign = {
         {
           "speaker": "yuchuan",
           "text": {
-            "zh": "小家伙没事就好。你们是从风铃镇来的？",
-            "en": "I'm glad the little one is safe. Are you from Windchime Town?"
+            "zh": "它一路跟在你们后面。来，小家伙。",
+            "en": "It followed you all the way. Come here, little one."
           }
         },
         {
@@ -675,8 +675,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "我们先找到真正的路。",
-            "en": "Let's find the real path first."
+            "zh": "刚才那条路绕了回来。这次我们留意脚边的光。",
+            "en": "That path brought us right back. Let's watch the lights by our paws."
           }
         }
       ],
@@ -739,8 +739,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "根桥不再绕回原地了。刚才救出的小猫，现在可以自己沿着这条路回家。",
-            "en": "The root bridge no longer loops back. The kitten we rescued can follow this path home."
+            "zh": "看，小猫自己找到路了。",
+            "en": "Look. The kitten knows the way now."
           }
         },
         {
@@ -942,8 +942,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "看！小栗的影子猫登台了。",
-            "en": "Look! Pip's shadow kittens are on stage."
+            "zh": "那只歪耳朵的又探出头啦！",
+            "en": "There goes the crooked-eared one again!"
           }
         },
         {
@@ -984,8 +984,8 @@ export const campaign = {
         {
           "speaker": "xiaomao",
           "text": {
-            "zh": "拿着。它到现在也分不清耳朵该朝哪边。",
-            "en": "Here. He still doesn't know which way his ear goes."
+            "zh": "给你。你们照亮了它的家，它也能照亮你们的路。",
+            "en": "Here. You lit up its home. Let it light your way, too."
           }
         }
       ],
@@ -1134,8 +1134,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "当然！就是腿还有点软。走吧，先把挡路的回响打散。",
-            "en": "Of course! My legs are a little shaky. Let’s clear the echo from the path."
+            "zh": "……让我先站稳一下。刚才，谢谢你没松爪。",
+            "en": "…Give me a moment. Thanks for not letting go."
           }
         },
         {
@@ -1176,29 +1176,29 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "以前有只猫答应我，忙完就一起回花园喝茶。",
-            "en": "Someone once promised me we'd have tea in the garden when our work was done."
+            "zh": "以前有只猫答应我，忙完就回花园喝茶。",
+            "en": "A cat once promised to come home for tea when our work was done."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "后来呢？",
-            "en": "What happened then?"
+            "zh": "另一只杯子是给它留的？",
+            "en": "Is that why you brought two cups?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "我等了很久。那杯茶，我就一直留着。",
-            "en": "I waited a long time. I kept a cup for them."
+            "zh": "嗯。一直都留着。",
+            "en": "Yes. I always kept one ready."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "那我陪你喝一杯吧。",
-            "en": "Then I'll share a cup with you."
+            "zh": "那今天就别让它空着了。",
+            "en": "Then let's not leave it empty today."
           }
         },
         {
@@ -1405,10 +1405,10 @@ export const campaign = {
           }
         },
         {
-          "speaker": "muling",
+          "speaker": "player",
           "text": {
-            "zh": "假的只会重复之前的声音。你换个位置，它就不知道该怎么回答了。",
-            "en": "The fake only repeats what it's heard. When you move, it doesn't know how to respond."
+            "zh": "你换了位置，真暮铃就转过来了。另一个没有。",
+            "en": "You moved, and the real Luna turned toward you. The other one didn't."
           }
         },
         {
@@ -1811,8 +1811,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "如果来不及呢？我不能再失去你一次。",
-            "en": "What if we're too late? I can't lose you again."
+            "zh": "可是，如果你又忘了我呢？",
+            "en": "But what if you forget me again?"
           }
         },
         {
@@ -1852,8 +1852,8 @@ export const campaign = {
         {
           "speaker": "lichuan",
           "text": {
-            "zh": "你说的银色猫？她刚往中央遗迹去了。",
-            "en": "The silver cat? She just headed toward the central ruins."
+            "zh": "银色的猫，你还记得去遗迹的路吧？",
+            "en": "Silver cat, do you remember the path to the ruins?"
           }
         },
         {
@@ -1866,8 +1866,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "是。我们得找到结束灾难的办法，也得追上暮铃。",
-            "en": "Yes. We need to end the disaster and catch up with Luna."
+            "zh": "是的。我们一起去唤醒最后一座古铃。",
+            "en": "Yes. We're going to wake the last bell together."
           }
         }
       ],
@@ -1960,8 +1960,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "就是这里。第六座古铃就在遗迹后面。",
-            "en": "Here we are. The sixth bell is beyond the ruins."
+            "zh": "看，最后一座古铃就在遗迹后面。",
+            "en": "Look. The last bell is beyond the ruins."
           }
         },
         {
@@ -2145,22 +2145,22 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "这些声音……怎么都变成了同一句？",
-            "en": "Those voices… why are they all repeating the same words?"
+            "zh": "你刚才换了位置……它们却还在对着原来的地方说话。",
+            "en": "You moved, but they kept speaking to the place where you were."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "我不记得以前的事，可我记得我们一起看灯火节、飞过云海。现在的回忆也很重要。",
-            "en": "I can't remember the old days, but I remember the festival and flying over the clouds with you. These memories matter too."
+            "zh": "我记得小栗的灯、林子里的小猫，还有那杯茶。这些也是我的记忆。",
+            "en": "I remember Pip's lantern, the kitten in the forest, and that cup of tea. Those are my memories, too."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "我差点让你失去现在拥有的一切……我亲手停下了仪式。对不起。",
-            "en": "I nearly took everything you have now. I've stopped the ritual myself. I'm sorry."
+            "zh": "我知道了。我看见你了。对不起。",
+            "en": "I know. I can see you. I'm sorry."
           }
         },
         {
@@ -2448,8 +2448,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "我去准备两杯茶。",
-            "en": "I'll make two cups of tea."
+            "zh": "那……我把茶壶拿来。",
+            "en": "Then… I'll put the kettle on."
           }
         },
         {
