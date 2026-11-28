@@ -7336,16 +7336,7 @@ class CaptureBattle {
       ctx.fillText(this._ultResultText,W/2,this.topMargin+104);
       ctx.restore();
     }
-    // MASH-STALL teach banner: tell a basic-only player to use a skill to break guard.
-    if(this._stallBanner>0&&!this.autoMode&&!this.game.isTouch&&!this.ultCinematic&&!this.duoCinematic){
-      const k=Math.min(1,this._stallBanner/1.2),pulse=0.6+0.4*Math.abs(Math.sin(this.t*6));
-      const en=window.MorrowwishI18n?.get?.()!=='zh';
-      ctx.save();ctx.globalAlpha=Math.min(1,k*1.5)*pulse;ctx.textAlign='center';
-      ctx.font='900 '+(this.game.isTouch?20:27)+'px system-ui, sans-serif';
-      ctx.fillStyle='#ffd36b';ctx.shadowColor='#ff9b3c';ctx.shadowBlur=16;
-      ctx.fillText(en?'Use a SKILL (Q/E) to break its guard!':'用技能 (Q/E) 破防才能收服！',W/2,this.topMargin+150);
-      ctx.restore();
-    }
+    // Guard guidance is rendered on Q/E controls, not over the arena.
     // Compact combo badge instead of huge layered text across the cats.
     if(this.combo>=2){
       ctx.save();
