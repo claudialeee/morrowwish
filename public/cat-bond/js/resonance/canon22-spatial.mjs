@@ -13,7 +13,7 @@ export function animateStarPlatforms(p,dt){if(p?.kind==="stars"&&!p.solved&&Numb
 
 export function newSpatial(op){
  const kind=spatialKind(op);if(!kind)return null;
- return {operation:op,kind,node:op==="puzzle:moonleaf-loop"?1:0,branch:0,angle:.5,shape:0,moves:0,route:null,trace:[],solved:false,warning:"",visited:[op==="puzzle:moonleaf-loop"?1:0],player:[.2,.73],target:[.2,.73],chime:[.30,.73],phase:0,chaseActive:false,readyPounce:false,pouncing:false,chimeWaypoints:[],frame:0,acc:0,waypoints:[],chaseRoute:null,jumping:false,wallCrossed:false,discoveries:[],audience:0,walk:null,visualClock:0,starLocks:{},patternRound:0,shadowRevision:op==="puzzle:shadow-bridge"?2:0,shadowPhase:0};
+ return {operation:op,kind,node:op==="puzzle:moonleaf-loop"?1:0,branch:0,angle:.5,shape:0,moves:0,route:null,trace:[],solved:false,warning:"",visited:[op==="puzzle:moonleaf-loop"?1:0],player:[.2,.73],target:[.2,.73],chime:[.30,.73],phase:0,chaseActive:false,readyPounce:false,pouncing:false,chimeWaypoints:[],frame:0,acc:0,waypoints:[],chaseRoute:null,jumping:false,wallCrossed:false,discoveries:[],audience:0,walk:null,visualClock:0,starLocks:{},patternRound:0,shadowRevision:op==="puzzle:shadow-bridge"?3:0,shadowPhase:0};
 }
 // Animation delays the actual node transition. Invalid edges never start motion;
 // the underlying replay stays independent of frame rate.
@@ -39,7 +39,7 @@ const hiddenShadows=[[.19,.48],[.51,.37],[.82,.60]];
 const shadowId=i=>"found-shadow-"+i;
 const shadowTargets=[.19,.51,.68,.82,.18];
 const shadowHints=[["左边传来窸窣声，照亮藏身处。","A rustle on the left. Light up its hiding place."],["第二只影子露出尾巴，跟上它！","A second tail appears. Follow it!"],["它跑向右边了，追上新的位置。","It darts right. Follow its new position."],["最后一只学着灯光移动，先照到它身上。","The last cat mimics the light. Shine on it first."],["留意影子留下的轨迹。","Watch the trail the shadow leaves behind."],["三只影子都找到了，跟它们去古铃。","All three shadows found. Follow them to the bell."]];
-export const shadowHint=p=>p.shadowPhase===4&&p.shadowMisses>=2?["它朝灯光的反方向跑，试着照向另一侧。","It runs opposite the light. Try the other side."]:shadowHints[Math.min(5,p.shadowPhase||0)];
+export const shadowHint=p=>p.shadowRevision===3?(p.discoveries.length===3?["三只影子都找到了，点击前方的出口。","All three found. Tap the exit."]:["点击闪光的眼睛，找到藏起来的影子猫。","Tap the glimmering eyes to find the hidden cats."]):p.shadowPhase===4&&p.shadowMisses>=2?["它朝灯光的反方向跑，试着照向另一侧。","It runs opposite the light. Try the other side."]:shadowHints[Math.min(5,p.shadowPhase||0)];
 function advanceShadow(p,x){const phase=p.shadowPhase;if(phase>=5)return false;if(Math.abs(shadowTargets[phase]-x)>=.065){p.shadowMisses=(p.shadowMisses||0)+1;return false;}p.shadowMisses=0;p.shadowPhase++;if(phase===0)p.discoveries.push(shadowId(0));if(phase===2)p.discoveries.push(shadowId(1));if(phase===4)p.discoveries.push(shadowId(2));return true;}
 function starStep(p,i){
  if(!starEdges[p.node].includes(i)){p.warning="fall";return;}
@@ -109,7 +109,7 @@ export function spatialInput(p,a){
   else return false;
  }else if(a.type==="rescue"&&p.operation==="puzzle:moonleaf-crossing"){if(p.node!==3||p.discoveries.includes("rescued-kitten"))return false;p.discoveries.push("rescued-kitten");}
  else if(a.type==="leaf"&&p.kind==="bridge"){if(p.node!==1&&p.node!==4){p.warning="leaf";return false;}p.branch=1-p.branch;}
- else if(a.type==="aim"&&p.kind==="light"&&Number.isFinite(a.x)&&a.x>=0&&a.x<=1){if(Math.abs(p.angle-a.x)>.025){p.moves++;p.audience++;}p.angle=a.x;if(p.operation==="puzzle:shadow-bridge"){if(p.shadowRevision===2){if(!advanceShadow(p,a.x))return false;}else{const before=p.discoveries.length;hiddenShadows.forEach(([x],i)=>{if(Math.abs(x-a.x)<.085&&!p.discoveries.includes(shadowId(i)))p.discoveries.push(shadowId(i));});if(p.discoveries.length===before)return false;}}}
+ else if(a.type==="aim"&&p.kind==="light"&&Number.isFinite(a.x)&&a.x>=0&&a.x<=1){if(Math.abs(p.angle-a.x)>.025){p.moves++;p.audience++;}p.angle=a.x;if(p.operation==="puzzle:shadow-bridge"){if(p.shadowRevision===2){if(!advanceShadow(p,a.x))return false;}else{const before=p.discoveries.length;hiddenShadows.forEach(([x],i)=>{if(Math.abs(x-a.x)<(p.shadowRevision===3?.11:.085)&&!p.discoveries.includes(shadowId(i)))p.discoveries.push(shadowId(i));});if(p.discoveries.length===before)return false;}}}
  else if(a.type==="shape"&&p.operation==="puzzle:lantern-show"&&Number.isInteger(a.i)&&a.i>=0&&a.i<3){p.shape=a.i;p.audience++;}
  else if(a.type==="cross"&&p.kind==="light"){
   if(p.operation==="puzzle:lantern-show"){p.solved=true;}
@@ -123,9 +123,9 @@ export function spatialInput(p,a){
  if(p.operation==="puzzle:lantern-show"&&a.type==="aim"&&p.trace.at(-1)?.type==="aim")p.trace[p.trace.length-1]={...a};
  else p.trace.push({...a});return p.solved;
 }
-export function spatialProof(p){return p?.solved?{operation:p.operation,trace:p.trace.map(x=>({...x})),frames:p.frame,route:p.route,discoveries:[...p.discoveries],...(p.operation==="puzzle:lantern-show"?{shape:p.shape,angle:p.angle}: {}),...(p.shadowRevision===2?{shadowRevision:2}:{})}:null;}
+export function spatialProof(p){return p?.solved?{operation:p.operation,trace:p.trace.map(x=>({...x})),frames:p.frame,route:p.route,discoveries:[...p.discoveries],...(p.operation==="puzzle:lantern-show"?{shape:p.shape,angle:p.angle}: {}),...(p.shadowRevision?{shadowRevision:p.shadowRevision}:{})}:null;}
 export function validSpatialProof(op,proof){
- const p=newSpatial(op);if(p?.shadowRevision===2){if(proof?.shadowRevision===undefined)p.shadowRevision=0;else if(proof.shadowRevision!==2)return false;}if(!p||proof?.operation!==op||!Array.isArray(proof.trace)||proof.trace.length<1||proof.trace.length>500||!Number.isInteger(proof.frames)||proof.frames<0||proof.frames>6000)return false;
+ const p=newSpatial(op);if(p?.shadowRevision===3){if(proof?.shadowRevision===undefined)p.shadowRevision=0;else if([2,3].includes(proof.shadowRevision))p.shadowRevision=proof.shadowRevision;else return false;}if(!p||proof?.operation!==op||!Array.isArray(proof.trace)||proof.trace.length<1||proof.trace.length>500||!Number.isInteger(proof.frames)||proof.frames<0||proof.frames>6000)return false;
  for(const a of proof.trace){if(p.solved)return false;if(p.kind==="chase"){if(!Number.isInteger(a.frame)||a.frame<p.frame||a.frame>=proof.frames)return false;while(p.frame<a.frame&&!p.solved&&p.chaseActive)chaseStep(p);if(p.solved||p.frame!==a.frame)return false;}const n=p.trace.length;spatialInput(p,a);if(p.trace.length!==n+1)return false;}
  if(p.kind==="chase")while(p.frame<proof.frames&&!p.solved&&p.chaseActive)chaseStep(p);
  return p.solved&&p.frame===proof.frames&&p.route===proof.route&&JSON.stringify(p.discoveries)===JSON.stringify(proof.discoveries||[])&&(op!=="puzzle:lantern-show"||p.shape===proof.shape&&p.angle===proof.angle);
@@ -140,6 +140,7 @@ export function spatialTap(p,x,y,portrait=false){
  if(p.walk)return null;
  if(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")&&dist([x,y],portrait?portraitKitten:kittenPoint)<.07)return {type:"rescue"};
  if(p.kind==="bridge"&&p.node===1&&dist([x,y],[.36,.25])<.11)return {type:"leaf"};
+ if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===3){if(p.discoveries.length===3)return y>=.72&&y<=.86&&Math.abs(x-.5)<.28?{type:"cross"}:null;const hit=hiddenShadows.findIndex(([a,b],i)=>!p.discoveries.includes(shadowId(i))&&Math.abs(a-x)<.13&&Math.abs(b-y)<.14);return hit<0?null:{type:"aim",x:hiddenShadows[hit][0]};}
  if(p.kind==="light")return y>.79?null:{type:"aim",x:clamp(x,0,1)};
  const nodes=spatialDisplayNodes(p,portrait),i=nodes.findIndex(q=>dist(q,[x,y])<.095);return i<0?null:{type:"step",i};
 }
@@ -156,6 +157,7 @@ export function spatialHelp(p){
  if(p.kind==="stars"){
   const next=[1,3,4,7,6,7,7][p.node];return starEdges[p.node]?.includes(next)?{type:"step",i:next}:null;
  }
+ if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===3){const next=hiddenShadows.findIndex((_,i)=>!p.discoveries.includes(shadowId(i)));return next<0?{type:"cross"}:{type:"aim",x:hiddenShadows[next][0]};}
  if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===2)return p.shadowPhase<5?{type:"aim",x:shadowTargets[p.shadowPhase]}:{type:"cross"};
  return null;
 }
@@ -164,6 +166,7 @@ export function spatialControls(p){
  if(p.kind==="bridge")return [...bridgeNodes.map((_,i)=>({label:[["起点","岔路","树冠","地下","对岸"][i],["Start","Fork","Canopy","Roots","Far bank"][i]],action:{type:"step",i},available:bridgeReachable(p).includes(i)})).filter(e=>e.available),...(p.node===1?[{label:["拨动月叶","Turn moonleaf"],action:{type:"leaf"}}]:[]),...(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")?[{label:["帮小猫离开根丛","Free the trapped kitten"],action:{type:"rescue"}}]:[])];
  if(p.kind==="stars")return starEdges[p.node].filter(i=>!p.visited.includes(i)||starEdges[p.node].every(j=>p.visited.includes(j))).map(i=>({label:["跳向星石 "+(i+1),"Jump to stone "+(i+1)],action:{type:"step",i}}));
  if(p.operation==="puzzle:lantern-show")return [...["鱼","蝴蝶","猫"].map((x,i)=>({label:[x,["Fish","Butterfly","Cat"][i]],action:{type:"shape",i}})),{label:["结束表演","Finish the show"],action:{type:"cross"}}];
+ if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===3)return p.discoveries.length===3?[{label:["前往古铃","Continue to the ancient bell"],action:{type:"cross"}}]:[];
  if(p.kind==="light")return [{label:["灯光向左移","Sweep left"],action:{type:"aim",x:clamp(p.angle-.08,0,1)}},{label:["灯光向右移","Sweep right"],action:{type:"aim",x:clamp(p.angle+.08,0,1)}},{label:["追上逃走的影子","Follow the escaping shadows"],action:{type:"cross"},available:hiddenShadows.every((_,i)=>p.discoveries.includes(shadowId(i)))}];
  const [x,y]=chasePoint(p);
  return [{label:["追上铃光","Chase the light"],action:{type:"target",x,y},available:!p.chaseActive},...(p.phase===1?[{label:["翻过低墙","Jump the low wall"],action:{type:"jump"},available:!p.chaseActive}]:[])];
@@ -259,7 +262,7 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
     if(found){const nearActive=p.shadowRevision===2&&p.shadowPhase<5&&Math.abs(shadowTargets[p.shadowPhase]-x)<.10;if(!nearActive){c.save();c.globalAlpha=.72;paintArt(c,"shadow-cat-listen",x*W,y*H,unit*.14,unit*.13,.5,.65);c.restore();}dot([x,y+.05],unit*.009,"#ffdf8d");}
     else if(p.shadowRevision!==2){dot([x-.013,y],unit*.006,"#ffe6a2"+Math.round(120+pulse*100).toString(16));dot([x+.013,y],unit*.006,"#ffe6a2");}
    }
-   if(p.shadowRevision===2&&p.shadowPhase<5){const phase=p.shadowPhase,x=shadowTargets[phase],y=[.48,.37,.39,.60,.56][phase];c.save();c.globalAlpha=.64+.3*Math.sin(time*4)**2;const name=phase===0?"shadow-cat-crouch":phase<3?"shadow-cat":"shadow-cat-listen",running=phase===1||phase===2;const bob=running?Math.abs(Math.sin(time*4))*.018:0;c.translate(x*W,(y-bob)*H);if(phase===2||phase===4)c.scale(-1,1);if(!paintArt(c,name,0,0,unit*.21,unit*.17,.5,.5,running?Math.sin(time*3)*.06:0)){c.fillStyle="#ffe6a2";for(const dx of [-1,1]){c.beginPath();c.arc(dx*unit*.012,0,unit*.006,0,Math.PI*2);c.fill();}}c.restore();}drawCat?.(.19,.72);label(p.shadowRevision===2?shadowHint(p)[lang==="zh"?0:1]:tr("找到三只躲起来的影子猫","Find the three hidden shadow cats"),[.5,.08],Math.max(13,Math.min(20,unit*.035)));
+   if(p.shadowRevision===2&&p.shadowPhase<5){const phase=p.shadowPhase,x=shadowTargets[phase],y=[.48,.37,.39,.60,.56][phase];c.save();c.globalAlpha=.64+.3*Math.sin(time*4)**2;const name=phase===0?"shadow-cat-crouch":phase<3?"shadow-cat":"shadow-cat-listen",running=phase===1||phase===2;const bob=running?Math.abs(Math.sin(time*4))*.018:0;c.translate(x*W,(y-bob)*H);if(phase===2||phase===4)c.scale(-1,1);if(!paintArt(c,name,0,0,unit*.21,unit*.17,.5,.5,running?Math.sin(time*3)*.06:0)){c.fillStyle="#ffe6a2";for(const dx of [-1,1]){c.beginPath();c.arc(dx*unit*.012,0,unit*.006,0,Math.PI*2);c.fill();}}c.restore();}if(p.shadowRevision===3){if(p.discoveries.length===3){c.save();c.fillStyle="#493548e8";c.strokeStyle="#ffe3a0";c.lineWidth=2;c.beginPath();c.roundRect(W*.25,H*.72,W*.5,H*.14,12);c.fill();c.stroke();c.restore();label(tr("前往古铃 →","Continue to the ancient bell →"),[.5,.79],Math.max(14,unit*.034));}else for(const [i,[x,y]] of hiddenShadows.entries()){if(p.discoveries.includes(shadowId(i)))continue;c.save();c.strokeStyle="#ffdda0";c.lineWidth=2;c.globalAlpha=.55+.4*Math.sin(time*3+i)**2;c.beginPath();c.ellipse(x*W,y*H,unit*.048,unit*.038,0,0,Math.PI*2);c.stroke();c.restore();} }label(shadowHint(p)[lang==="zh"?0:1],[.5,.08],Math.max(13,Math.min(20,unit*.035)));
    label(tr("已找到 ","Found ")+p.discoveries.filter(x=>x.startsWith("found-shadow-")).length+"/3",[.5,.90],18);
   }
  }else{
