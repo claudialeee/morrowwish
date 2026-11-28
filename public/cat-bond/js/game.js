@@ -575,7 +575,7 @@ class Game {
     const b=World.gardenGround(this.W,this.H);
     const target={x:Math.max(b.left,Math.min(b.right,x)),y:Math.max(b.top,Math.min(b.bottom,y))};
     e._gardenManualTarget=target;
-    if(onArrival)this.toast?.({zh:'正在前往目标…',en:'Heading to your destination…'});
+    // The destination and moving protagonist are the feedback; no transient overlay during dialogue.
     this._yardArrival=onArrival?{owner:State.S,entity:e,target,callback:onArrival}:null;
     return true;
   }
