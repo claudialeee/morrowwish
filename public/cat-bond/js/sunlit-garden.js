@@ -79,21 +79,21 @@
     const title=document.createElement('strong');
     title.textContent=ending?(en?'The world answers again':'六地再次回应'):epilogue?(scene==='epilogue:E-02'?(en?'A promise to repair':'承担责任'):(en?'The second garden key':'第二把花园钥匙')):departure?(en?'Ready for the journey':'准备出发'):talk?(en?'Find Luna':'与暮铃交谈'):(en?'The old garden bell':'花园里的旧铃');
     const hint=document.createElement('span');hint.textContent=ending?(en?'Garden cats: '+visibleCats+' · Visiting residents: '+visibleGuests:'庭院猫咪 '+visibleCats+' 只 · 来访居民 '+visibleGuests+' 位'):epilogue?(en?'Speak with Luna and finish the story in Sunlit Garden.':'与暮铃交谈，在阳光花园完成故事。'):departure?(en?'Prepare your companions before heading to Windchime Town.':'整理伙伴，准备前往风铃镇。'):talk?(en?'Open Resonance Book to explore your cats, party, workshop and Catdex, then speak to Luna.':'可打开星月之书查看猫咪、队伍、工坊和 Catdex，再与暮铃交谈。'):(en?'Pull the bell cord to hear its response.':'拉动铃绳，听听它的回应。');
-    guide.append(title,hint);
+    if(ending)guide.append(title,hint);else{title.textContent=(en?'Main quest next: ':'主线下一步：')+(departure?(en?'Go to Windchime Town':'前往风铃镇'):talk?(en?'Talk to Luna':'与暮铃交谈'):(en?'Check the garden bell':'查看花园小铃'));guide.append(title);}
     const row=document.createElement('div');guide.append(row);
     const add=(zh,enText,action)=>{const b=document.createElement('button');b.type='button';b.textContent=en?enText:zh;b.onclick=()=>{if(active&&state()===visitedState)action()};row.append(b)};
     if(talk){add('与暮铃交谈','Talk to Luna',()=>approachHomeNpc('muling'));row.lastElementChild.classList.add('sg-main-continue');}
     if(!epilogue&&!ending&&next&&talk&&!departure){
       hint.textContent=en?'Talk to Luna to continue the story. Optional: explore '+next[2]+'.':'与暮铃交谈推进主线。也可以查看'+next[1]+'（可选）。';
-      add('查看'+next[1],'Explore '+next[2],()=>window.ResonanceBook?.open(next[0]));
+      // Optional book exploration stays in the book menu, not the quest bar.
     }
     if(ending){add('花园复兴','Garden Restoration',()=>window.GardenProjects?.open?.());add('继续探索','Continue exploring',()=>game.openWorldMap());if(guests.pages>1){add('下一批访客 '+(guestPage+1)+'/'+guests.pages,'Next visitors '+(guestPage+1)+'/'+guests.pages,()=>{guestPage=(guestPage+1)%guests.pages;guideKey='';refreshGuide()});row.lastElementChild.dataset.guestPage=String(guestPage);}}
     if(departure){
-      title.textContent=en?'Find out why you lost your memory':'弄清自己为什么失忆';hint.textContent=en?'Look for clues in the garden, or follow the trail to Windchime Town.':'在花园找找线索，或去风铃镇打听。';
+      title.textContent=en?'Main quest next: Go to Windchime Town':'主线下一步：前往风铃镇';
       guide.classList.add('sg-minimal-opening');
       add('下一场景 · 风铃镇','Next scene · Windchime Town',()=>{game.openWorldMap();if(game.scene==='map')window.WorldMap?.enterRegion?.('harbor')});
       row.firstElementChild.classList.add('sg-main-continue');
-      if(echo){title.textContent=en?'The bell answered you':'古铃回应了你';hint.textContent=en?'The rope never moved. Yet the old bell answered the two notes you hummed. Why? Follow the clue to Windchime Town.':'铃绳没有动，古铃却回应了你哼出的两声。为什么？去风铃镇追寻这条线索。';}
+      
 
 
     }
@@ -105,7 +105,7 @@
     if(key===guideKey)return;guideKey=key;openingQuestOpen=false;
     guide.classList.remove('sg-minimal-opening','sg-postgame-guide');guide.classList.add('sg-opening-quest');
     guide.replaceChildren();
-    const toggle=document.createElement('button');toggle.type='button';toggle.className='sg-quest-toggle';toggle.textContent=met?(en?"Next: Go to Windchime Town":"下一步：前往风铃镇"):(en?"Next: Talk to the stranger":"下一步：与陌生猫交谈");toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','sg-opening-quest-detail');
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='sg-quest-toggle';toggle.textContent=met?(en?"Main quest next: Go to Windchime Town":"主线下一步：前往风铃镇"):(en?"Main quest next: Talk to the stranger":"主线下一步：与陌生猫交谈");toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','sg-opening-quest-detail');
     const detail=document.createElement('div');detail.id='sg-opening-quest-detail';detail.className='sg-quest-detail';detail.hidden=true;
     const title=document.createElement('strong'),hint=document.createElement('span'),row=document.createElement('div');detail.append(title,hint,row);
     const copy={
@@ -117,7 +117,7 @@
     }[phase];
     title.textContent=copy[en?1:0];hint.textContent=copy[en?3:2];
     const close=()=>{openingQuestOpen=false;detail.hidden=true;toggle.setAttribute('aria-expanded','false');};
-    toggle.onclick=()=>{openingQuestOpen=!openingQuestOpen;detail.hidden=!openingQuestOpen;toggle.setAttribute('aria-expanded',String(openingQuestOpen));};
+    toggle.onclick=()=>{if(active&&state()===visitedState){if(met){game.openWorldMap();if(game.scene==='map')window.WorldMap?.enterRegion?.('harbor');}else approachHomeNpc('muling');}};toggle.removeAttribute('aria-expanded');toggle.removeAttribute('aria-controls');
     const add=(zh,english,action,primary=true)=>{const b=document.createElement('button');b.type='button';b.textContent=en?english:zh;if(primary)b.className='sg-main-continue';b.onclick=()=>{if(active&&game?.scene==='yard'&&state()===visitedState){close();action();}};row.append(b);};
     const travel=()=>{game.openWorldMap();if(game.scene==='map')window.WorldMap?.enterRegion?.('harbor')};
     if(phase==='meet'||phase==='return')add('与陌生猫交谈','Talk to the stranger',()=>approachHomeNpc('muling'));
@@ -125,7 +125,7 @@
     if(phase==='depart')add('下一场景 · 风铃镇','Next scene · Windchime Town',travel);
     // Preserve the existing optional encounter, but never advertise departure as the current quest.
     if(phase==='meet')add('跳过此次相遇','Skip this encounter',travel,false);
-    guide.append(toggle,detail);
+    guide.append(toggle);if(phase==='meet'){const skip=row.lastElementChild;if(skip)guide.append(skip);}
   }
   function approachHomeNpc(id){
     if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.())return false;

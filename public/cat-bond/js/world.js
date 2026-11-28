@@ -800,7 +800,7 @@ class YardScene {
     if(duo.length===2){
       const a=this.entities.find(e=>e.cat.uid===duo[0].uid);
       const b=this.entities.find(e=>e.cat.uid===duo[1].uid);
-      if(a&&b&&!a._gardenCompanion&&!b._gardenCompanion&&!a._gardenTask&&!b._gardenTask&&!a._buildTarget&&!b._buildTarget&&!(a._playBuildT>0)&&!(b._playBuildT>0)){
+      if(a&&b&&!a._gardenTask&&!b._gardenTask&&!a._buildTarget&&!b._buildTarget&&!(a._playBuildT>0)&&!(b._playBuildT>0)){
         const sulky=CatRelations.mood(duo[0],duo[1])==='sulky';
         const dist=Math.hypot(a.x-b.x,a.y-b.y);
         if(this.game.t>(this._nextDuoEmote||0)){
@@ -920,7 +920,7 @@ class YardScene {
     const portraitOwnsPlayer=!!(speakingPortrait?.complete&&speakingPortrait.naturalWidth&&speakingPortrait.getClientRects().length&&getComputedStyle(speakingPortrait).visibility!=='hidden');
     const speakingPlayer=portraitOwnsPlayer?this.game.yardPlayer?.():null;
     for(const e of this.entities){
-      if(e===speakingPlayer||(window.__CAT_BOND_CANONICAL_ACTIVE__&&this.game.worldDialogueOpen?.()))continue;
+      const story=document.querySelector(".res-host.is-visible .res-dialogue:not([hidden])"),portrait=story?.querySelector(".res-portrait:not([hidden])"),speaker=story?.dataset.speaker,owns=portrait?.complete&&portrait.naturalWidth&&portrait.getClientRects().length&&getComputedStyle(portrait).visibility!=="hidden";if(e===speakingPlayer||owns&&speaker===e.cat.storyActor)continue;
       const using=e._playBuilding&&e._playBuildT>0;
       const behind=using&&e._buildUse?.behind;
       drawables.push({ y:e.y+(using?(behind?-24:20):0), kind:'cat', ref:e });

@@ -582,7 +582,7 @@ class Game {
   }
   updateYardExploration(dt) {
     const player=this.yardPlayer(),enabled=this.yardExploreEnabled();
-    for(const e of this.yard?.entities||[]){const companion=!!player&&window.CatBondResonance?.view?.()?.ending&&e.cat.storyActor==='muling';e._gardenPlayerControlled=!!player&&(e===player||companion);e._gardenCompanion=companion;if(companion&&!e._gardenTask&&!e._buildTarget&&!e._gardenRest&&!(e._playBuildT>0)){const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);if(d>85){e._gardenManualTarget={x:player.x-dx/d*66,y:player.y-dy/d*66};}else if(d<73)delete e._gardenManualTarget;}}
+    for(const e of this.yard?.entities||[]){if(e._gardenCompanion&&e!==player)delete e._gardenManualTarget;delete e._gardenCompanion;e._gardenPlayerControlled=!!player&&e===player;}
     if(!enabled){this._yardCamera=null;this._yardArrival=null;return;}
     if(this.worldDialogueOpen())return;
     const covered=document.querySelector('#panel.open,.cb-story-overlay,.cbcp-root:not([hidden]),#cb-player-first-intro,#cb-system-menu:not([hidden])');

@@ -389,23 +389,20 @@ function install(){
   const book=B(tr("星月之书","Resonance Book"),()=>window.ResonanceBook?.open());book.classList.add("rb-world-entry");nav.append(book,B(tr("故事手册","Journal"),()=>{window.CatBondResonance?.showCurrent?.()}));
   host.append(nav);
  }else if(!ceremony&&!explorer?.puzzle){const book=B(tr("星月之书","Resonance Book"),()=>window.ResonanceBook?.open());book.classList.add("rb-world-entry");head.append(book);}
- const objective=E("section","rw-objective"),q=E("div","rw-current");const storyMotive=v.current?.id==="starfall:F-01"||v.current?.id==="starfall:F-02"||v.current?.id==="starfall:F-03"||v.current?.id==="starfall:F-04"?["调查遗迹，恢复最后一座古铃","Investigate the ruins and restore the last bell"]:v.current?.id==="library:M-04"?["查清是谁打开了封印","Find out who opened the seal"]:v.current?.id==="library:M-05"?["寻找能保住所有记忆的办法","Find a way to keep everyone\u0027s memories"]:storyMotives[v.current?.chapter];q.append(E("small","",tr("当前主线","CURRENT STORY")),E("strong","",storyMotive?tr(...storyMotive):(v.current?.title?.[lang()]||(v.ending?tr("六封信与新的家园","Six Letters and a New Home"):tr("新的旅程","A new journey")))));
- const chapter=v.current?.chapter,chapterIndex=campaign.regions.indexOf(chapter);
- const chapterLabel=chapterIndex>=0?tr("第 "+(chapterIndex+1)+" 章","Chapter "+(chapterIndex+1)):chapter==="prologue"?tr("序章","Prologue"):chapter==="finale"?tr("终章","Finale"):chapter==="epilogue"?tr("尾声","Epilogue"):tr("冒险之后","After the adventure");
- q.firstChild.textContent=chapterLabel+" · "+tr("主线任务","Main quest");
+ const objective=E("section","rw-objective"),q=E("div","rw-current");const chapter=v.current?.chapter;
  const locationLabel=layouts[w.location]?.name;
  const regionLabel=layouts[chapter]?.name;
  const operation=v.objective[0],feature=layouts[chapter]?.features?.[operation];
  const currentScene=v.current?.id;
  const firstActor={"npc:central-dispute-lichuan":"lichuan","npc:central-dispute":"xingya","npc:central-ruin":"muling","npc:forest-dispute":"yahe","npc:archive-dispute":"baikan","npc:two-routes":"moye","npc:identity-confrontation":"muling","npc:forge-dispute":"xiaomao","npc:sky-dispute":"yuanfan","npc:broken-pendant":"muling"}[operation],nextActor=firstActor&&campaign.cast[firstActor];
  const next=nextActor?tr("与"+nextActor.name.zh+"交谈","Talk to "+nextActor.name.en):operation?.startsWith("melody:")?tr("到古铃旁查看恢复结果","See the restored bell"):feature?tr(feature[2],feature[3]):v.ending?tr("继续探索与花园生活","Explore and enjoy the garden"):currentScene==="harbor:H-01"?tr("找栖蓝，打听镇上的情况","Ask Skye what is happening in town"):currentScene==="harbor:H-03"?tr("去旧铃房找檐灯","Find Alder at the old bell house"):currentScene==="forest:R-01"?tr("找芽禾，看看会移动的月叶","Find Fern and the moving moonleaves"):currentScene==="sky:S-04"?tr("去观景台和暮铃喝茶","Join Luna for tea at the lookout"):currentScene==="epilogue:E-01"?tr("回阳光花园，也可以先拜访老朋友","Return to Sunlit Garden, or visit old friends first"):regionLabel&&mode==="map"?tr("前往","Travel to ")+tr(...regionLabel):operation?.startsWith("npc:")?tr("与剧情人物交谈","Speak with the story character"):operation?.startsWith("battle:")?tr("前往挑战地点","Approach the challenge"):operation?.startsWith("cinematic:")?tr("观看剧情","Watch the story scene"):tr("继续当前剧情","Continue the current story");
- if(locationLabel)q.append(E("span","rw-location",tr("当前位置：","Location: ")+tr(...locationLabel)));
+
  const destination=regionLabel&&mode==="region"&&w.location!==chapter?tr("前往","Travel to ")+tr(...regionLabel):"";
- if(["sky:S-01","sky:S-02"].includes(v.current?.id)&&!skyPartsReady(v))q.append(E("span","rw-next",tr("先完成千灯城的主线故事。","Finish the Lantern City story first.")));
+
  const missing=mode==="region"?pendingInvites(v):[];const melodyReady=mode==="region"&&v.objective.includes("melody:"+w.location)&&!v.objective.includes("repair:"+w.location);const melodyName=explorer?.layout.features["melody:"+w.location];
  const inviteNext=melodyReady?(missing.length?tr("邀请 "+missing.map(n=>n.name.zh).join("、")+" 参加合奏。","Invite "+missing.map(n=>n.name.en).join(" and ")+" to join the performance."):tr("到古铃旁查看恢复结果。","See how the bell has been restored.")):"";
  const harborNext=inviteNext;
- if(destination||harborNext||next){q.append(E("small","rw-next-label",tr("下一步","Next step")));q.append(E("span","rw-next",destination||harborNext||next));}objective.append(q);const metrics=E("div","rw-metrics");for(const [n,l] of [[v.sanctuaries.length,tr("圣所","Sanctuaries")],[v.melodies.length,tr("古铃已恢复","Bells restored")],[Object.values(v.links).filter(x=>x.length===4).length,tr("交流","Exchanges")]]){let m=E("div","rw-metric");m.append(E("b","",n+"/6"),E("span","",l));metrics.append(m);}const progress=E("details","rw-quest-progress");progress.append(E("summary","",tr("冒险总进度","Overall journey progress")),metrics);objective.append(progress);host.append(objective);
+ const actionText=["sky:S-01","sky:S-02"].includes(v.current?.id)&&!skyPartsReady(v)?tr("完成千灯城主线","Finish the Lantern City story"):destination||harborNext||next;q.append(E("strong","rw-next",tr("主线下一步：","Main quest next: ")+actionText));objective.append(q);host.append(objective);
 
   if(notice)host.append(E("p","rw-notice",Array.isArray(notice)?tr(...notice):notice));
 
@@ -441,7 +438,7 @@ function install(){
  // Navigate to the next authored scene, never grant completion evidence.
  function addNextSceneControl(container,v,w){
   if(explorer?.puzzle||ceremony)return;
-  const remote=explorer?.survey();if(remote?.remote){const button=B(tr("返回码头 · 继续旅程","Return to dock · Continue journey"),()=>{if(!pending)visitSurvey(remote);});button.dataset.nextScene=v.current?.id||"survey:return";button.dataset.questKind="return";button.setAttribute("aria-label",button.textContent);container.append(button);return;}
+  const remote=explorer?.survey();if(remote?.remote){const button=B(tr("返回码头 · 继续旅程","Return to dock · Continue journey"),()=>{if(!pending)visitSurvey(remote);});button.dataset.nextScene=v.current?.id||"survey:return";const hint=host.querySelector(".rw-next");if(hint)hint.textContent=tr("主线下一步：返回码头","Main quest next: Return to dock");button.dataset.questKind="return";button.setAttribute("aria-label",button.textContent);container.append(button);return;}
   if(!v.current)return;
   const id=v.current.id,chapter=v.current.chapter,owner=State.S;
   const destination=chapter==="prologue"?"harbor":chapter==="epilogue"?"garden":chapter;
@@ -455,14 +452,14 @@ function install(){
    if(v.current.id==="starfall:F-01"&&hasPendingDialogue(v)){action=()=>window.CatBondResonance?.showCurrent?.();label=tr("继续交谈","Continue the conversation");}
    else if(hasPendingDialogue(v)&&!v.objective[0]?.startsWith("npc:")&&!v.objective[0]?.startsWith("cinematic:")&&npc){action=()=>visitNpc(npc);label=tr("与"+npc.name.zh+"交谈","Talk to "+npc.name.en);}
    else if(hasPendingDialogue(v)&&!v.objective[0]?.startsWith("npc:")&&!v.objective[0]?.startsWith("cinematic:")){action=()=>window.CatBondResonance?.showCurrent?.();label=tr("听完"+v.current.title.zh+"的对话","Finish the conversation: "+v.current.title.en);}
-   else if(primary){action=()=>{if(primary.isConnected&&!primary.disabled)primary.click()};label=tr("主线 · ","Main quest · ")+primary.textContent.trim();const next=host.querySelector(".rw-next");if(next&&!pendingInvites(v).length)next.textContent=primary.textContent.trim();}
+   else if(primary){action=()=>{if(primary.isConnected&&!primary.disabled)primary.click()};label=tr("主线 · ","Main quest · ")+primary.textContent.trim();const next=host.querySelector(".rw-next");if(next&&!pendingInvites(v).length)next.textContent=tr("主线下一步：","Main quest next: ")+primary.textContent.trim();}
    else if(storyNpcs().some(n=>isMainNpc(n,v))){const n=storyNpcs().find(n=>isMainNpc(n,v));action=()=>visitNpc(n);label=tr("主线 · 与"+n.name[lang()]+"交谈","Main quest · Talk to "+n.name[lang()]);}
    else if(v.lineReady&&hasPendingDialogue(v)&&!v.objective.some(o=>o.startsWith("npc:")||o.startsWith("cinematic:"))){
     action=()=>window.CatBondResonance?.showCurrent?.();label=tr("继续剧情","Continue story");
    }
   }
   if(!action)return;
-  label=tr("下一步：","Next: ")+label.replace(/^(主线 · |Main quest · )/,"");const hint=host.querySelector(".rw-next");if(hint)hint.textContent=label;
+  label=tr("主线下一步：","Main quest next: ")+label.replace(/^(主线 · |Main quest · )/,"");const hint=host.querySelector(".rw-next");if(hint)hint.textContent=label;
   const button=B(label,()=>{if(State.S!==owner||current().view().current?.id!==id||game.scene!=="map"||explorer?.puzzle||ceremony||current().world().cargo||pending)return;action();});
   button.dataset.nextScene=id;button.dataset.questKind="main";if(pending){button.dataset.walking="true";button.disabled=true;button.textContent=tr("正在前往…","Walking…");}
   button.setAttribute('aria-label',label);button.title=tr('点击后沿道路前往主线目标','Walk along the path to the story objective');container.append(button);
