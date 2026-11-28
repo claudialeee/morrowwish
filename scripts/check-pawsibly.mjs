@@ -545,13 +545,16 @@ while(!coached.done&&coachTurns++<40){
  assert.ok(next,'First-run guidance must provide a next action until the result');
  const previous=coached.steps;
  listeners['board:pointerdown']({pointerType:'mouse',button:0,clientX:(next.x+.5)*84,clientY:(next.y+.5)*84});
- assert.equal(coached.steps,previous+1,'One pointer click must execute exactly one intended turn');
+ for(let i=0;i<30&&!coached.done&&!coached.yarnAnimating&&(coached.cat.x!==next.x||coached.cat.y!==next.y);i++){for(const tick of [...pendingIntervals.values()])tick();}
+ assert.ok(coached.steps>previous,'One pointer click must move towards the destination');
+ assert.ok(coached.done||coached.yarnAnimating||(coached.cat.x===next.x&&coached.cat.y===next.y),'One click reaches its guided destination');
  assert.equal(coached.everSpotted,false,'Guided play must never be detected');
 }
 assert.equal(coached.winning,true,'Following the complete first-run glow must win');
 assert.equal(coached.got,4,'Guided run collects all four real fish');
 assert.equal(coached.broken.size,1,'Guided run completes the bonus vase');
 assert.equal(coached.yarnThrows,1,'Tutorial must demonstrate a real yarn lure');
+assert.ok(coached.itemsTaken.has('yarn'),'Default cat must practice picking up yarn too');
 assert.equal(coached.steps,22,'Tutorial must take exactly the verified 22 turns');
 assert.equal(coached.spottedCount,0,'Guided run must never be spotted');
 assert.equal(coached.caughtCount,0,'Guided run must avoid captures');
