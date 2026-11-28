@@ -203,7 +203,8 @@ try{
    const tutorial=await context.newPage();
    await tutorial.route('**/api/session',r=>r.fulfill({status:204,body:''}));
    if(skin>0)await tutorial.addInitScript(cat=>localStorage.setItem('pawsibly-innocent-save-v1',JSON.stringify({cat,unlocked:7,best:Object.fromEntries(Array.from({length:8},(_,i)=>['room-'+i,{stars:3,score:1000}]))})),skin);
-   await tutorial.goto(url+(skin?'?tutorial=1':''),{waitUntil:'load'});
+   const tutorialURL=new URL(url);if(skin) tutorialURL.searchParams.set('tutorial','1');
+   await tutorial.goto(tutorialURL.href,{waitUntil:'load'});
    await tutorial.evaluate(()=>window.MorrowwishI18n.set('en'));
    let finished=false;
    for(let i=0;i<40;i++){
