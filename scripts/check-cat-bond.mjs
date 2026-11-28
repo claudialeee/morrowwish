@@ -436,12 +436,13 @@ const fastBattle=new sandbox.window.Battle.CaptureBattle(game,
   [fastCat],GameData.speciesById('doudou'));
 assert.ok(fastBattle.me().speed<=144+1e-9,
   'even extremely high AGI cannot increase run speed above 120%');
-// Damage scales off the TOP offensive stat (pow OR agi) + a slice of the other, ×0.52 global
-// (0.52 restores origin balance after the 0.78 over-correction that spiked every cat +36–50%).
+// Owner 2026-11-28 "调低基础攻击力的成长公式": flat 6→5, pow slope 0.7→0.62, min slope
+// 0.15→0.13. ~11% baseline nerf; skill power coefficients (emberClaw 1.3 etc.) untouched so
+// heavy/light tier ratios preserved. Test now tracks the shrunk coefficients.
 const baseAgi=baseFighter.cat.stats.agi;
-const baseExpected=(6+Math.max(basePow,baseAgi)*.7+Math.min(basePow,baseAgi)*.15)*(baseFighter.bond.dmgMult||1)*.52;
+const baseExpected=(5+Math.max(basePow,baseAgi)*.62+Math.min(basePow,baseAgi)*.13)*(baseFighter.bond.dmgMult||1)*.52;
 assert.ok(Math.abs(baseFighter.dmg-baseExpected)<1e-9,
-  'player base attack scales off max(pow,agi) with the 0.52 coefficient');
+  'player base attack scales off max(pow,agi) with the shrunk coefficients');
 
 const damageBalance=new sandbox.window.Battle.CaptureBattle(game,
   [State.makeCat('tangyuan')],GameData.speciesById('doudou'));

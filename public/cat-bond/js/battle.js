@@ -801,14 +801,18 @@ class CaptureBattle {
     let affMult = 1 + 0.15 * ((aff - 50) / 50);          // aff 50 → 1.0, 100 → 1.15, 0 → 0.85
     if (cat._deathPenaltyUntil && Date.now() < cat._deathPenaltyUntil) affMult *= 0.88;  // recent faint: shaken
     affMult = Math.max(0.80, Math.min(1.15, affMult));
-    // HP is BREED-EXPRESSED: a bigger base pool + a stronger VIT weight so cats are
-    // beefier overall AND a tanky breed (森林/缅因 vit12, 蓝宝 vit9) is visibly more
-    // durable than a lean one (暹罗/樱花 lean on dodge, not HP). VIT also grows with
-    // level, so the spread widens over a run. Base 55→80, VIT ×5→×8 lifts everyone
-    // off the old flat ~95-115 band (e.g. 汤圆 95→144, 森林 115→176).
-    // Owner 2026-11-26: raise player HP alongside new defense formula (flat+pct).
-    // 80+vit*8 → 110+vit*10 gives +37% floor, +25% per-vit scaling.
-    const maxhp = Math.round((110 + s.vit * 10) * affMult);
+    // HP is BREED-EXPRESSED + ROLE-AWARE. Owner 2026-11-28 live screenshot: at Lv50 star
+    // (ssr dps, cha-heavy) sat at 1500 and 圆宝 (sr fighter) at 1766 — nearly identical.
+    // Owner wanted tanks ~2200 and dps ~1200 so role identity is readable. Prior flat
+    // formula (110 + vit*10) collapsed the spread since vit climbs similar across roles.
+    // New: per-role base + vit slope, keyed off cat.buildType or breed fallback.
+    const _hpRole = cat.buildType || (window.Skills && Skills.buildTypeForBreed && Skills.buildTypeForBreed(cat));
+    const _hpTier = (_hpRole === 'tank' || _hpRole === 'support')
+      ? { base: 230, vit: 12 }                                   // meat wall (~2200 @ vit 165)
+      : (_hpRole === 'dps' || _hpRole === 'control' || _hpRole === 'assassin')
+        ? { base: 100, vit:  8 }                                 // glass (~1220 @ vit 140)
+        : { base: 130, vit:  9 };                                // fighter / bruiser / fallback
+    const maxhp = Math.round((_hpTier.base + s.vit * _hpTier.vit) * affMult);
     // element + a learned loadout from the skill library (Q / E slots)
     const element = (window.Skills && Skills.elementOf) ? Skills.elementOf(cat.species) : null;
     let loadout = null;
@@ -839,7 +843,12 @@ class CaptureBattle {
       // The agi term keeps an agi-heavy dps at ~1.1–1.26× its origin (pow-only) output — these breeds
       // carry real pow so were never truly "near-zero"; the term still ends their signature stat being
       // dead weight (the agi-dps fix) WITHOUT the across-the-board spike. Skill ratios + enemy dmg unchanged.
-      dmg: (6 + Math.max(s.pow, s.agi) * 0.7 + Math.min(s.pow, s.agi) * 0.15) * (bond.dmgMult || 1) * 0.52,
+      // Owner 2026-11-28 "调低基础攻击力的成长公式" — shrink 12% on base + scaling to pull
+      // player burst down one notch WITHOUT touching skill power coefficients (emberClaw 1.3
+      // etc.) so heavy/light/basic tier RATIOS stay intact. Flat 6→5, pow slope 0.7→0.62,
+      // min slope 0.15→0.13. A Lv16 fighter (pow90 agi80 vit130) sees baseline dmg drop
+      // from ~45 → ~40 (~11% nerf), carried forward through every skill power × dmg path.
+      dmg: (5 + Math.max(s.pow, s.agi) * 0.62 + Math.min(s.pow, s.agi) * 0.13) * (bond.dmgMult || 1) * 0.52,
       shieldT:0,damageBoostT:0,protectT:0,reflectT:0,rootT:0,vulnerableT:0,kneadStacks:0,kneadT:0,
       tags: [], status: {}, slowed: false,
       // Projectile speed is decoupled from AGI (flat): the shot's speed belongs to the

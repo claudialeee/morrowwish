@@ -1,34 +1,34 @@
 {
   "candidates": [
     {
-      "id": "mid-tight-committed",
-      "label": "Mid-tight committed (engage=2, durability=0): band 75-105 rush=75 — committed mid-close narrow",
-      "rationale": "Center 90 → engage mid; width 30 → durability lowest. Rush=min → tempo high. Single role → efficiency high. Fills 2,*,0,* cell.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:75,max:105,rush:75,role:'bruiser',hp};}"
+      "id": "mid-mid-mid-v2",
+      "label": "Mutate current champion mid-mid-mid: band 95-145 rush=115 — slight shift",
+      "rationale": "Island-evolution step from mid-mid-mid (0.273). Shift center 125→120 (same bin) but smaller width 50→50, rush slightly past min. Test score stability near winner.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:95,max:145,rush:115,role:'bruiser',hp};}"
     },
     {
-      "id": "far-patient-tempo1",
-      "label": "Far-patient tempo=1: band 185-245 rush=235 — far with slight-wait rush",
-      "rationale": "Center 215 → engage low. Width 60 → durability mid-low. Rush near max → tempo very low. Fills 0,0,*,* with lower tempo than existing far cells.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:185,max:245,rush:235,role:'ranged',hp};}"
+      "id": "hp-reactive-tight",
+      "label": "HP-reactive tight: hp>0.6 band 110-160, hp<=0.6 band 55-105 — press in when wounded",
+      "rationale": "Inverse of patient-mid: hurt → aggressive (not retreat). 2 bands, 2 roles. Fills descriptor 1-2 engage × 2 durability × 2 efficiency cell.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);if(hp>0.6){const min=110,max=160;return {min,max,rush:min+5,role:'bruiser',hp};}const min=55,max=105;return {min,max,rush:min,role:'assassin',hp};}"
     },
     {
-      "id": "cd-tri-state",
-      "label": "CD tri-state: Q ready → tight 50-85; E ready (Q cool) → mid 90-130; both cool → wide 140-200",
-      "rationale": "3 distinct bands, up to 3 roles across HP states. Should land in efficiency=2 (3 roles → 1-(3-1)/4 = 0.5 → bin 2). Different compound-CD signature than existing cd-aware rules.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q||0);const e=(f.cd&&f.cd.e||0);if(q<=0.15){const min=50,max=85;return {min,max,rush:min,role:'assassin',hp};}if(e<=0.15){const min=90,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}const min=140,max=200;return {min,max,rush:max,role:'ranged',hp};}"
+      "id": "closing-reverse-execute",
+      "label": "Closing>0.3 → wider 140-190 (anti-execute kite); else 80-130",
+      "rationale": "Reverse of closing-aggressive — when engine says winning, back off slightly (avoid overkill/counter). Different fingerprint than 2 existing closing rules.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const closing=this._closing||0;if(closing>0.3){const min=140,max=190;return {min,max,rush:max,role:'ranged',hp};}const min=80,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}"
     },
     {
-      "id": "mid-mid-mid",
-      "label": "Mid-mid-mid: band 100-150 rush=110 — pure mid baseline, no extremes",
-      "rationale": "Center 125 → engage mid; width 50 → durability mid; rush slightly past min → tempo mid. Single role mid efficiency. Explicitly mid on all 4 axes to see if judge rewards average over any extreme.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:100,max:150,rush:110,role:'bruiser',hp};}"
+      "id": "stomp-charge",
+      "label": "Stomp<0.1 → aggressive 40-80 crash; else 100-150 bruiser — press when enemy unsharp",
+      "rationale": "Only crashes in when _stomp still low (enemy AI not yet sharpened). Window closes as stomp accumulates. Different from existing stomp-dive (>0.4 trigger) — this is opposite threshold.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const stomp=this._stomp||0;if(stomp<0.1){const min=40,max=80;return {min,max,rush:min,role:'assassin',hp};}const min=100,max=150;return {min,max,rush:min+5,role:'bruiser',hp};}"
     },
     {
-      "id": "closing-mid-engage",
-      "label": "Closing × engage phased: closing>0.3 → tight 55-90; else mid 115-165",
-      "rationale": "Reads _closing. Different threshold (0.3 vs closing-and-execute's 0.2) and different band values. 2 roles max → efficiency=3. Different descriptor than existing closing-based rules.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const closing=this._closing||0;if(closing>0.3){const min=55,max=90;return {min,max,rush:min,role:'assassin',hp};}const min=115,max=165;return {min,max,rush:min+5,role:'bruiser',hp};}"
+      "id": "qe-sequential",
+      "label": "Q+E sequential: Q ready → 55-90, Q cool AND E ready → 90-130, both cool → 120-170",
+      "rationale": "3-state cascade on Q/E independently. Different than existing cd-tri-state which checks Q then E. This checks Q first, then E — order matters in band output.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q||0);const e=(f.cd&&f.cd.e||0);if(q<=0.15){const min=55,max=90;return {min,max,rush:min,role:'assassin',hp};}if(e<=0.15){const min=90,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}const min=120,max=170;return {min,max,rush:min+10,role:'ranged',hp};}"
     }
   ]
 }
