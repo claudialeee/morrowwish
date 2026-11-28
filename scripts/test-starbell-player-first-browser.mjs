@@ -12,7 +12,7 @@ const ok=(r,m)=>assert.ok(r?.ok,m+': '+JSON.stringify(r));
 function checkpoint(target,op){
  const e=makeEngine(campaign);
  for(const s of campaign.scenes){
-  if(s.id===target){for(const prior of s.requires.slice(0,s.requires.indexOf(op)))if(e.view().objective.includes(prior))ok(e.record(s.id,prior),s.id+'/'+prior);return e.snapshot();}
+  if(s.id===target){for(const prior of s.requires.slice(0,s.requires.indexOf(op)))if(e.view().objective.includes(prior))ok(e.record(s.id,prior),s.id+'/'+prior);if(s.id==='starfall:F-01'&&op==='puzzle:star-steps')while(e.view().lineReady&&e.view().cursor<s.lines.length)ok(e.nextLine(),s.id);return e.snapshot();}
   if(s.id==='prologue:P-05'&&!e.view().openingMet)ok(e.meetTraveler(),s.id);
   if(s.choiceTiming==='beforeAction'&&s.choices.length)ok(e.choose(s.choices[0].id),s.id);
   if(s.id==='finale:B-03')for(let i=0;i<campaign.regions.length;i++)ok(e.supportAction(campaign.regions[i],campaign.support[i]),s.id);

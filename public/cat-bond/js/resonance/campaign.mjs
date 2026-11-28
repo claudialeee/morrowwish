@@ -1852,23 +1852,29 @@ export const campaign = {
         {
           "speaker": "lichuan",
           "text": {
-            "zh": "银色的猫，你还记得去遗迹的路吧？",
-            "en": "Silver cat, do you remember the path to the ruins?"
+            "zh": "去遗迹的石路断了。那些星石只有发光时才站得稳。先找星芽，她知道怎样过去。",
+            "en": "The stone path to the ruins is broken. Only glowing star stones are safe. Find Nova; she knows the way across."
           }
         },
         {
           "speaker": "xingya",
           "text": {
-            "zh": "这边有当年留下的灾变记录。你们是来查星铃的？",
-            "en": "The records of the disaster are here. Are you investigating the Star Bell?"
-          }
+            "zh": "我在遗迹里保存了当年的记录。沿着相连的发光星石跳过去，就能到达对岸。",
+            "en": "I've kept the old records in the ruins. Follow the connected glowing stones to reach the far bank."
+          },
+          "afterOperations": [
+            "npc:central-dispute"
+          ]
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "是的。我们一起去唤醒最后一座古铃。",
-            "en": "Yes. We're going to wake the last bell together."
-          }
+            "zh": "明白了。我们先踏过星石，查清当年的事，再去最后一座古铃。",
+            "en": "Got it. We'll cross the stones, learn what happened, then find the last bell."
+          },
+          "afterOperations": [
+            "npc:central-dispute"
+          ]
         }
       ],
       "requires": [
@@ -1878,9 +1884,7 @@ export const campaign = {
       ],
       "choices": [],
       "lineGate": [
-        "npc:central-dispute-lichuan",
-        "npc:central-dispute",
-        "puzzle:star-steps"
+        "npc:central-dispute-lichuan"
       ],
       "choiceTiming": "afterDialogue",
       "orderedRequires": true

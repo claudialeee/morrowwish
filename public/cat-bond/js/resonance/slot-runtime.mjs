@@ -67,6 +67,7 @@ export function createSlotRuntime(State,{notify=()=>{}}={}){
   if(region!==expectedRegion||actor.region!==region&&npcId!=="muling")return fail("wrong-region");
   if(npcId==="muling"&&actor.region!==region&&!["temporary","companion","identity-revealed","betrayal-revealed"].includes(v.muling)&&!["starfall:F-03","starfall:F-04","starfall:F-05"].includes(s.id))return fail("companion-unavailable");
   if(npcId==="muling"&&s.id==="library:M-05"&&v.cursor>=s.lines.length&&v.objective.length===0)return fail("companion-unavailable");
+  if(s.id==="starfall:F-01"&&v.objective[0]==="npc:central-dispute"&&v.cursor<1&&v.lineReady)return {ok:true,dialogueOnly:true};
   const requiredActor=s.id==="starfall:F-01"?(v.objective[0]==="npc:central-dispute-lichuan"?"lichuan":v.objective[0]==="npc:central-dispute"?"xingya":null):{"harbor:H-01":"qilan","harbor:H-03":"jiedeng","forest:R-01":"yahe","forge:E-01":"xiaomao","sky:S-01":"yuanfan","library:M-01":"baikan","library:M-05":"moye","sky:S-04":"muling","library:M-03":"muling","starfall:F-03":"muling","epilogue:E-02":"muling"}[s.id];
   if(requiredActor&&v.objective.some(o=>o.startsWith("npc:"))&&npcId!==requiredActor)return fail("wrong-npc");
   if(s.lines.length&&requiredActor!==npcId&&!s.lines.some(l=>l.speaker===npcId)&&!s.choices.some(c=>c.npc===npcId))return fail("wrong-npc");

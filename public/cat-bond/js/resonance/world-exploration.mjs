@@ -105,6 +105,7 @@ export function createExplorer(bridge,region,{deferForestMelody=false,deferHarbo
   if(survey()?.remote)return {ok:false,reason:"return-from-survey"};
   if(op==="explore:scent-trail"){const step=bridge.scentStep();return step?traceScent(step.index):{ok:false,reason:"walk-to-scent"};}
   const v=bridge.view(),f=layout.features[op];if(!f||v.current?.chapter!==region||!v.objective.includes(op)||!near(region==="sky"&&skyLaunch[op]||f))return {ok:false,reason:"walk-to-objective"};
+  if(v.current.id==="starfall:F-01"&&op==="puzzle:star-steps"&&v.cursor<v.current.lines.length)return {ok:false,reason:"dialogue-pending"};
   if(op==="puzzle:safety-blueprint"&&bridge.forgeStep())return {ok:false,reason:"incomplete-forge-parts"};
   if(op==="explore:tide-logbook"&&bridge.tideStep())return {ok:false,reason:"incomplete-tide-trail"};
   if(["starfall:F-02","starfall:F-04"].includes(v.current.id)&&op!==v.objective[0])return {ok:false,reason:v.current.id==="starfall:F-02"?"starfall-record-order":"starfall-routing-order"};
