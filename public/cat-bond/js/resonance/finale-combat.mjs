@@ -125,7 +125,7 @@ function install(){
    const catSp=fighters.map(c=>window.GameData.speciesById(c.species)).filter(Boolean);
    if(!catSp.length)return;
    // The lead species is a physics/stat template only. Finale enemies are not collectible cats.
-   const pack=id==="finale:B-01"?[base,...Array(3).fill(base)]:id==="finale:B-02"?[catSp[0],catSp[0],catSp[1]||catSp[0],catSp[1]||catSp[0],base,base]:[base,...Array(6).fill(base)];
+   const pack=id==="finale:B-01"?[base,...Array(3).fill(base)]:id==="finale:B-02"?[catSp[0],catSp[0],catSp[1]||catSp[0],catSp[1]||catSp[0],base,base]:[base,base,base];
    game.startBattle(fighters,base,{storyEncounter:"finale",pack});
    const b=game.battle;if(!b)return;
    const f={id,root,token:host().captureAction(),revision:host().snapshot().revision,nodes:finaleNodes(id,b.W,b.H,b.topMargin,b.bottomMargin),elapsed:0,cast:null,cooldown:2.8,cycle:0,confirmed:new Set(),verifiedGroups:new Set(),done:false,clueOpen:false,lastDuoUse:0,echoQuietUntil:0,wrongUntil:0,wrongCount:0,echoGroups:3,probe:null,probeChanged:false,extractionStopped:false};
@@ -138,7 +138,7 @@ function install(){
      if(id==="finale:B-01"){e.finaleActor=i===0?"muling":"gate";e.gateIndex=i-1;e.combatName=i===0?["暮铃","Luna"]:["逆响锁","Inward lock"];}
      else if(id==="finale:B-02"){e.finaleActor="echo";e.echoGroup=Math.floor(i/2);e.impostor=(i%2)===((f.revision+e.echoGroup)%2);e.echoObserved=0;e.echoFirstBeat=null;e.echoGap=null;
       e.echoCat=e.echoGroup===2?null:fighters[e.echoGroup]||fighters[0];e.echoHabit=e.echoGroup===2?1.40:echoHabit(e.echoCat);e.dexVerified=false;e.combatName=e.echoGroup===2?["暮铃的回应","Luna’s reply"]:[window.State.catName(e.echoCat),window.State.catName(e.echoCat)];}
-     else{e.finaleActor=i===0?"central":"reply-source";e.gateIndex=i-1;e.combatName=i===0?["空白回响","Hollow Echo"]:["复制声源","Copied source"];}
+     else{e.finaleActor=i===0?"central":"reply-source";e.gateIndex=i===0?-1:(i-1)*3;e.combatName=i===0?["空白回响","Hollow Echo"]:["复制声源","Copied source"];}
    });
    if(id==="finale:B-03"){for(const n of f.nodes){n.done=false;n.progress=0;}}
    mount(b);paint(b);
@@ -199,10 +199,10 @@ function install(){
   const effect=next&&f.id==="finale:B-03"?regionalEffects(b,next.region):null;
   const bonus=effect?" · "+tr("协作 "+effect.required.toFixed(1)+"秒 / 失守伤害 "+effect.pulseDamage,"Hold "+effect.required.toFixed(1)+"s / unguarded damage "+effect.pulseDamage)+(effect.gardenLevel?tr(" · 家园等级 "," · Garden Lv.")+effect.gardenLevel:""):"";
   const reply=next?tr(...REPLY_OBJECTIVES[next.region])+bonus:tr("六地的回铃击弱了中央回响。趁现在攻击！","All six replies weakened the central echo. Strike now!");
-  set("[data-finale-objective]",first?tr("击破三个防护节点，不要攻击暮铃。","Break the three protection nodes; do not attack Luna."):second?(f.probeChanged?tr("暮铃已停止抽取。击破不回应新位置的复制影像！","Luna stopped the extraction. Strike the copies that ignore your new position!"):tr("改变位置，观察谁真正回应你。","Move to a new position and watch which replies are genuine.")):next?(next.reply?.cleared?tr("守住铃光，让古铃继续压制回响。","Stay in the bell light to hold the echo back."):tr("击破亮区里的复制声源，再守住铃光。","Break the copied source in the light, then hold the light.")):tr("六座古铃正在压制回响，攻击中央的核心！","All six bells are holding back the echo. Strike its exposed core!"));
-  set("[data-finale-count]",first?f.nodes.filter(n=>n.done).length+"/"+f.nodes.length:second?f.confirmed.size+"/"+f.echoGroups:f.nodes.filter(n=>n.done).length+"/6"+(next?" · "+Math.floor(100*next.progress/(next.required||4))+"%":""));
+  set("[data-finale-objective]",first?tr("击破三个防护节点，不要攻击暮铃。","Break the three protection nodes; do not attack Luna."):second?(f.probeChanged?tr("暮铃已停止抽取。击破不回应新位置的复制影像！","Luna stopped the extraction. Strike the copies that ignore your new position!"):tr("改变位置，观察谁真正回应你。","Move to a new position and watch which replies are genuine.")):next?(next.reply?.cleared?tr("守住铃光，让古铃继续压制回响。","Stay in the bell light to hold the echo back."):tr("击破一个复制声源，守住铃光回应三座古铃。","Break one copied source, then hold the light to answer three bells.")):tr("六座古铃正在压制回响，攻击中央的核心！","All six bells are holding back the echo. Strike its exposed core!"));
+  set("[data-finale-count]",first?f.nodes.filter(n=>n.done).length+"/"+f.nodes.length:second?f.confirmed.size+"/"+f.echoGroups:Math.floor(f.nodes.filter(n=>n.done).length/3)+"/2 · "+f.nodes.filter(n=>n.done).length+"/6"+(next?" · "+Math.floor(100*next.progress/(next.required||4))+"%":""));
   const regionStatus=el.querySelector("[data-finale-regions]"),warning=el.querySelector("[data-finale-warning]");
-  regionStatus.hidden=second;
+  regionStatus.hidden=second||f.id==="finale:B-03";
   if(!second){
    if(!regionStatus.children.length)for(const n of f.nodes){const item=document.createElement("div"),label=document.createElement("span"),meter=document.createElement("meter");meter.min=0;meter.max=100;item.append(label,meter);regionStatus.append(item);}
    for(const [i,n] of f.nodes.entries()){const item=regionStatus.children[i],label=item.firstChild,meter=item.lastChild;const name=tr(...REGION_KITS[n.region].name);label.textContent=name+(n.done?" ✓":"");meter.value=n.done?100:n.integrity;meter.setAttribute("aria-label",name+" "+tr("伙伴状态","Ally integrity")+" "+n.integrity+"%");item.classList.toggle("is-threatened",f.cast?.node===i);item.classList.toggle("is-secured",n.done);}
@@ -270,6 +270,7 @@ function install(){
  BP.hurtEnemy=function(e,dmg,...args){
   const f=this.resonanceFinale;if(!f)return hurt.call(this,e,dmg,...args);
   if(e.finaleActor==="muling"||(e.finaleActor==="central"&&!validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)))return 0;
+  if(e.finaleActor==="gate"&&f.nodes.find(n=>!n.done)!==f.nodes[e.gateIndex])return 0;
   if(e.finaleActor==="reply-source"){const n=f.nodes[e.gateIndex];if(!n||f.nodes.find(x=>!x.done)!==n||!alive(this).some(x=>distance(x,n)<=82))return 0;}
   if(e.finaleActor==="echo"&&(!e.impostor||e.echoObserved<1)){
     // A premature or incorrect hit cannot remove a genuine reply.
@@ -283,7 +284,7 @@ function install(){
   // group; paint() alone is too late when a fast hit defeats the echo.
   if(e.finaleActor==="echo"&&this.autoMode&&f.probeChanged)verifyEchoRecord(this,e);
   const r=hurt.call(this,e,e.finaleActor==="echo"&&e.dexVerified?dmg*1.25:dmg,...args);
-  if(e.finaleActor==="reply-source"&&!e.alive){const n=f.nodes[e.gateIndex];clearReplySource(n.reply,f.elapsed);this.vfx.ring(n.x,n.y,{r0:15,vr:160,life:.6,color:n.color,width:4});paint(this);}
+  if(e.finaleActor==="reply-source"&&!e.alive){const n=f.nodes[e.gateIndex];for(const member of f.nodes.slice(e.gateIndex,e.gateIndex+3))clearReplySource(member.reply,f.elapsed);this.vfx.ring(n.x,n.y,{r0:15,vr:160,life:.6,color:n.color,width:4});paint(this);}
   if(e.finaleActor==="gate"&&!e.alive){
     const n=f.nodes[e.gateIndex];n.done=true;n.integrity=Math.max(1,n.integrity);
     const broken=f.nodes.filter(n=>n.done).length;
@@ -302,7 +303,7 @@ function install(){
  function eligibleTarget(b,e){
   if(!e?.alive)return false;
   const f=b.resonanceFinale;if(!f)return true;
-  if(f.id==="finale:B-01")return e.finaleActor==="gate";
+  if(f.id==="finale:B-01")return e.finaleActor==="gate"&&f.nodes[e.gateIndex]===f.nodes.find(n=>!n.done);
   if(f.id==="finale:B-02")return e.finaleActor==="echo"&&f.probeChanged&&e.echoObserved>=1&&e.impostor;
   const next=f.nodes.find(n=>!n.done);return next?e.finaleActor==="reply-source"&&f.nodes[e.gateIndex]===next:e.finaleActor==="central"&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed);
  }
@@ -336,19 +337,19 @@ function install(){
   return list.sort((a,c)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-c.x,y-c.y))[0]||((f.id==="finale:B-02"&&!f.probeChanged)?this.liveEnemies()[0]:f.id==="finale:B-03"?this.liveEnemies().find(e=>e.finaleActor==="central"):null)||null;
  };
  function castPulse(b,f){
-  const n=f.id==="finale:B-03"?(f.cycle%4===3&&f.nodes.some(n=>n.done)&&f.nodes.some(n=>!n.done)?f.nodes.filter(n=>n.done).at(-1):f.nodes.find(n=>!n.done)):f.nodes.find((n,i)=>i>=f.cycle%f.nodes.length&&!n.done)||f.nodes.find(n=>!n.done);
+  const n=f.nodes.find(n=>!n.done);
   const actor=b.liveEnemies().find(e=>e.finaleActor==="muling"||e.finaleActor==="central");
   if(!actor)return;
-  if(n){const broken=f.nodes.filter(n=>n.done).length;f.cast={node:f.nodes.indexOf(n),remaining:Math.max(.85,1.4-broken*.06),x:n.x,y:n.y,fromX:actor.x,fromY:actor.y,style:f.id==="finale:B-01"&&f.cycle%2===1?"chain":"pulse"};f.cycle++;}
+  if(n){const broken=f.nodes.filter(n=>n.done).length;f.cast={node:f.nodes.indexOf(n),remaining:1.8,x:n.x,y:n.y,fromX:actor.x,fromY:actor.y,style:f.id==="finale:B-01"&&f.cycle%2===1?"chain":"pulse"};f.cycle++;}
   else{const me=b.me();if(me)f.cast={node:-1,remaining:1.05,x:me.x,y:me.y};}
  }
  function releasePulse(b,f,c){
   const n=f.nodes[c.node],r=56;
-  if(n?.done&&f.id!=="finale:B-03")return;
+  if(n?.done)return;
   const guards=alive(b).filter(x=>distance(x,c)<=r);
-  if(n&&f.id==="finale:B-03"&&n.done&&!guards.length){disruptReply(n.reply,f.elapsed);n.done=false;n.progress=0;notice(b,"邻铃的回应被打断，回到光里重新接唱。","A neighbor reply was interrupted. Return to the light to reconnect.");}
-  if(n&&!n.done&&!guards.length){n.integrity=Math.max(0,n.integrity-(f.id==="finale:B-03"?regionalEffects(b,n.region).pulseDamage:32));n.progress=0;if(n.reply&&n.reply.interruptedAt!==f.elapsed)disruptReply(n.reply,f.elapsed);if(n.integrity===0){notice(b,"地区伙伴无法继续行动。","A regional ally group can no longer continue.");f.failedProtection=true;b.finish(false);}}
-  for(const cat of guards)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(7,cat.maxhp*.12),cat.x,cat.y);
+  
+  if(n&&!n.done&&f.id==="finale:B-01"&&!guards.length){n.openUntil=f.elapsed+4;notice(b,"牵引露出破绽！","The tether is exposed!");}
+  for(const cat of guards)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(4,cat.maxhp*.06),cat.x,cat.y);
   if(c.style==="chain"){const dx=c.x-c.fromX,dy=c.y-c.fromY,len=Math.hypot(dx,dy)||1;for(const cat of alive(b)){if(guards.includes(cat))continue;const t=clamp(((cat.x-c.fromX)*dx+(cat.y-c.fromY)*dy)/(len*len),0,1);if(Math.hypot(cat.x-(c.fromX+dx*t),cat.y-(c.fromY+dy*t))<24)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(6,cat.maxhp*.09),cat.x,cat.y);}}
   paint(b);
   window.MorrowwishAudio?.effect?.("discover");
@@ -380,18 +381,18 @@ function install(){
   const next=f.nodes.find(n=>!n.done);
   if(!next)return;
   // The existing AI movement loop owns steering to the active node; no second position writer.
-  const need=regionalEffects(b,next.region).required;
+  const need=2;
   if(next.required!==need){next.required=need;paint(b);}
   const near=alive(b).some(x=>distance(x,next)<=56);
-  const response=advanceReply(next.reply,d,f.elapsed,near,need);next.progress=next.reply.progress;next.required=need;
+  const group=f.nodes.slice(Math.floor(f.nodes.indexOf(next)/3)*3,Math.floor(f.nodes.indexOf(next)/3)*3+3);const response=advanceReply(next.reply,d,f.elapsed,near,need);next.progress=next.reply.progress;next.required=need;for(const member of group){if(member===next)continue;advanceReply(member.reply,d,f.elapsed,near,need);member.progress=member.reply.progress;member.required=need;}
   if(response==="first"){b.vfx.ring(next.x,next.y,{r0:8,vr:130,life:.6,color:next.color,width:3});window.MorrowwishAudio?.note?.(REPLY_TONES[REGIONS.indexOf(next.region)],.3,.12);}
   if(response==="second"){const neighbor=f.nodes[(f.nodes.indexOf(next)+1)%f.nodes.length];b.vfx.ring(neighbor.x,neighbor.y,{r0:8,vr:160,life:.7,color:neighbor.color,width:4});window.MorrowwishAudio?.note?.(REPLY_TONES[REGIONS.indexOf(neighbor.region)],.35,.12);}
   const progressBucket=Math.floor(next.progress/need*20);if(f.progressBucket!==progressBucket){f.progressBucket=progressBucket;paint(b);}
   if(next.reply.done){
    // Stage the verified physical action in this fight; a retreat cannot grant narrative evidence.
-   next.done=true;if(f.cast?.node===f.nodes.indexOf(next)){f.cast=null;f.cooldown=Math.max(f.cooldown,2.0);}b.vfx.ring(next.x,next.y,{r0:15,vr:240,life:.8,color:next.color,width:5});
+   for(const member of group){member.done=member.reply.done;if(member.done)b.vfx.ring(member.x,member.y,{r0:15,vr:200,life:.8,color:member.color,width:4});}if(f.cast?.node===f.nodes.indexOf(next)){f.cast=null;f.cooldown=Math.max(f.cooldown,2.0);}b.vfx.ring(next.x,next.y,{r0:15,vr:240,life:.8,color:next.color,width:5});
    for(const cat of alive(b))cat.hp=Math.min(cat.maxhp,cat.hp+Math.ceil(cat.maxhp*(next.region==="forest"?.09:.035)));
-   const central=b.liveEnemies().find(e=>e.finaleActor==="central");if(central){central.dmg*=next.region==="forge"?.86:.94;if(next.region==="starfall")central.hp=Math.max(1,Math.min(central.hp,Math.ceil(central.maxhp*.12)));}
+   const central=b.liveEnemies().find(e=>e.finaleActor==="central");if(central){central.dmg*=next.region==="forge"?.86:.94;}
    if(next.region==="harbor")for(const n of f.nodes)if(!n.done)n.integrity=Math.min(100,n.integrity+12);
    if(next.region==="sky")f.cooldown=Math.max(f.cooldown,4.6);
    if(next.region==="library")b.projectiles=b.projectiles.filter(p=>p.owner!=="wild");
