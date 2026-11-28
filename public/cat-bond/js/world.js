@@ -679,7 +679,7 @@ class YardScene {
     this.capacity=this.yardCapacity();
     const candidates=[...representatives.values()];
     const finished=window.__CAT_BOND_CANONICAL_ACTIVE__&&window.CatBondResonance?.view?.()?.ending;
-    const pinned=finished?[roster[0],roster.find(c=>c.storyActor==='muling')].filter(Boolean):[];
+    const pinned=finished?[roster.find(c=>c.protagonist===true)||roster[0],roster.find(c=>c.storyActor==='muling')].filter(Boolean):[];
     const remaining=candidates.filter(c=>!pinned.some(p=>p.species===c.species));const pageSize=Math.max(1,this.capacity-pinned.length);
     this.pageCount=Math.max(1,Math.ceil(remaining.length/pageSize));
     this.page=Math.min(this.page||0,this.pageCount-1);

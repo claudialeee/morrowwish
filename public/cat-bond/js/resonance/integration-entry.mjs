@@ -4,7 +4,7 @@ import "./ambient-play.mjs";
 import "./world-runtime.mjs?v=direct-signal-20261128";
 import "./title-entry.mjs?v=player-visible-20261128";
 // The prologue uses living discoveries instead of a standalone bell prop.
-import "./chapter-cinematics.mjs?v=causality-20261128";
+import "./chapter-cinematics.mjs?v=memory-recall-20261128";
 import "./forge-combat-runtime.mjs?v=regional-bosses-names-v2-20261127";
 import "./regional-combat.mjs?v=grounded-combat-20261128";
 import "./finale-combat.mjs?v=direct-signal-20261128";

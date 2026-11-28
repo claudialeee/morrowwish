@@ -565,9 +565,8 @@ class Game {
 
   yardPlayer() {
     if (!window.__CAT_BOND_CANONICAL_ACTIVE__ || this.scene!=='yard') return null;
-    const starter=State.S?.cats?.[0];
-    return this.yard?.entities?.find(e=>e.cat.uid===starter?.uid)||
-      this.yard?.entities?.find(e=>e.cat.species===starter?.species)||null;
+    const starter=State.S?.cats?.find(c=>c.protagonist===true)||State.S?.cats?.[0];
+    return this.yard?.entities?.find(e=>e.cat.uid===starter?.uid)||null;
   }
   yardExploreEnabled() { return !!this.yardPlayer()&&!this.yard?.placement; }
   yardWalkTo(x,y,onArrival=null) {
