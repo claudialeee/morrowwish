@@ -59,7 +59,14 @@ import { cpus } from 'node:os';
 const CACHE_DIR = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'results-cache');
 const EVALUATOR_VERSION = 'v2-2026-11-28-pit-ABC12';          // bump when evaluator semantics change
 function _cacheKey(candidate) {
-  const sig = JSON.stringify({ id: candidate.id, label: candidate.label, kind: candidate.kind, bandSrc: candidate.band && candidate.band.toString(), ev: EVALUATOR_VERSION });
+  // Owner 2026-11-28 debug: master was hashing candidate.band.toString() (the safeThis-wrapper
+  // function text, identical for every agent-proposed candidate) while propose-worker.mjs hashed
+  // candidate.bandBody (raw source). Different hashes → worker wrote to <bandBodyHash>.json,
+  // master tried to read <wrapperHash>.json → always MISS → "worker produced no cache — skipping"
+  // for every parallel candidate. Prefer bandBody when the candidate has one (agent proposals);
+  // fall back to band.toString() for hand-authored rules (which route through serial anyway).
+  const bandSrc = candidate.bandBody || (candidate.band && candidate.band.toString()) || null;
+  const sig = JSON.stringify({ id: candidate.id, label: candidate.label, kind: candidate.kind, bandSrc, ev: EVALUATOR_VERSION });
   return createHash('sha256').update(sig).digest('hex').slice(0, 16);
 }
 function _cachePath(candidate) { return pathMod.join(CACHE_DIR, `${_cacheKey(candidate)}.json`); }
@@ -534,13 +541,20 @@ const CONCURRENCY = Math.min(2, Math.max(1, (cpus() || []).length - 1));
 function runCandidatesParallel(candidates) {
   const toSpawn = [];
   const cached = [];
+  const serialOnly = [];
   for (const c of candidates) {
     const hit = _readCache(c);
     if (hit && Number.isFinite(hit.scoreJudge)) {
       if (hit.archiveResult) ARCHIVE.add(hit.archiveResult, hit.scoreJudge, c, c.id || c.label);
       cached.push({ candidate: c, result: hit.archiveResult, perPoint: hit.perPoint || [], perEnemy: hit.perEnemy || [], scoreBaseline: hit.scoreBaseline, scoreJudge: hit.scoreJudge, stdSeed: hit.stdSeed || 0, _cacheHit: true });
+    } else if (!c.bandBody && c.band) {
+      // Hand-authored rule with a live function — can't serialize to a child. Serial only.
+      // Without this, worker received bandBody=null, built no band, silently evaluated baseline.
+      serialOnly.push(c);
     } else toSpawn.push(c);
   }
+  // Evaluate hand-authored rules serially in-master before spawning the pool.
+  for (const c of serialOnly) cached.push(runCandidateCached(c));
   if (!toSpawn.length) return cached;
   const workerPath = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'propose-worker.mjs');
   if (!existsSync(workerPath)) {
