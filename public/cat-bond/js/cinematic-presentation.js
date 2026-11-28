@@ -262,7 +262,8 @@
       this.frameIndex = clamp(options.frameIndex, 0, scene.frames.length - 1);
       this.frameElapsedMs = Math.max(0, Number(options.elapsedMs) || 0);
       this.paused = !!options.paused;
-      this.root.hidden = false;
+      // Chapter reunion must not cover the restored sanctuary until a visible frame exists.
+      this.root.hidden = scene.id==="finale:B-04"&&!this.nodes.stack.querySelector(".cbcp-art");
       // Controls must reflect restored pause state before asynchronous image decoding.
       this.updateControls();
       this.renderFrame();
@@ -286,6 +287,7 @@
       };
       const ready = () => {
         if (token !== this.renderToken || !this.scene) return;
+        this.root.hidden = false;
         this.frameReady = true;
         this.root.dataset.ready='true';this.root.dataset.frameId=frame.id||'';
         this.nodes.kicker.textContent = localized(frame.kicker||this.scene.kicker, this.currentLanguage()) || localized(this.scene.chapter, this.currentLanguage());
@@ -332,6 +334,8 @@
             node.style.opacity = '0';
             window.setTimeout(() => node.remove(), Math.max(980,Number(frame.transitionMs)||0));
           }
+          // Subtitle and scene clock belong to the frame actually made visible.
+          ready();
         });
         for (const layer of frame.layers || []) {
           if (!layer.image) continue;
@@ -357,7 +361,6 @@
           }else this.applyCamera(node,frame.camera,Number(layer.depth)||0,frame.durationMs,frame.transitionMs);
           this.nodes.stack.appendChild(node);
         }
-        ready();
       }, {once:true});
       this.nodes.stack.appendChild(image);
       image.src = presentedImage;
