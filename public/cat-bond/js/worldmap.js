@@ -355,7 +355,7 @@
     if(!world||world.region.id!=='volcano')return;
     const trail=legendaryTrail();
     if(!trail.active||trail.done||!trail.clues.every(Boolean)||world.spawns.some(s=>s.tracked))return;
-    let s=world.spawns.find(s=>s.sp==='jinwu'&&s.cd<9999);
+    let s=world.spawns.find(s=>s.sp==='jinwu'&&s.cd<9999&&Math.hypot(s.x-world.px,s.y-world.py)<280);
     if(!s){const x=Math.min(WORLD_W-150,world.px+190),y=Math.max(120,Math.min(WORLD_H-120,world.py+35));
       s={sp:'jinwu',x,y,homeX:x,homeY:y,cd:0,bob:0,face:1,stride:0,pace:.5,encounterRoll:Math.random()};world.spawns.push(s);}
     s.tracked=true;s.level=window.Battle?.CaptureBattle?.previewWildLevel({...window.GameData.speciesById('jinwu'),encounterRoll:s.encounterRoll},'volcano',window.UI?.getPreferredBattleTeam?.())||9;
@@ -1175,6 +1175,7 @@
       // Distinct but grounded wild-cat discovery cue; no giant orbiting ring.
       ctx.save();ctx.strokeStyle=rColor;ctx.globalAlpha=.75;ctx.lineWidth=2.5;
       ctx.beginPath();ctx.ellipse(s.x,by+20,27,8,0,0,Math.PI*2);ctx.stroke();
+      if(w.selectedEncounter===s){ctx.strokeStyle='#fff4ad';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(s.x,by+20,35,13,0,0,Math.PI*2);ctx.stroke();}
       ctx.restore();
       const wildScale=game.H<480?.82:.87;
       if(window.CatMotion&&sp){
