@@ -55,6 +55,8 @@ jobs:
           for f in public/cat-bond/js/resonance/*.mjs; do node --check "$f"; done
           node --check public/cat-bond/js/battle.js
           node --check public/cat-bond/js/state.js
+          for f in game world garden-exploration garden-projects sunlit-garden; do node --check "public/cat-bond/js/$f.js"; done
+          node scripts/test-starbell-finale-clarity.mjs
           node scripts/test-cat-bond-story-party.mjs
           node scripts/test-cat-bond-canon22-spatial.mjs
           node scripts/test-starbell-canon3.mjs

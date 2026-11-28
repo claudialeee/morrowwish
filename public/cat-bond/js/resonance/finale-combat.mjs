@@ -91,6 +91,8 @@ function install(){
  if(!GP||!BP||window.CatBondFinaleCombat)return;
  const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;
  const arenaArt=new Map();
+ const bossFrames=new Map();
+ function bossFrame(pose){if(!bossFrames.has(pose)){const im=new Image();im.decoding="async";im.src=new URL("../../assets/combat/memory-devourer-"+pose+".webp",import.meta.url).href;bossFrames.set(pose,im);}return bossFrames.get(pose);}
  function arenaPainting(W,H,id){
   const frame=finaleBattleAsset(id,H>W);
   if(!arenaArt.has(frame)){
@@ -479,7 +481,7 @@ function install(){
   const retreat=!won&&b._voluntaryFlee&&!f.failedProtection&&!f.timedOut;
   // Stable outcome contract, independent of localization and encouraging player-facing copy.
   box.dataset.finaleOutcome=committed?'saved':won?'save-failed':retreat?'withdrawal':f.timedOut?'timeout':f.failedProtection?'protection-defeat':b.team.every(cat=>!cat.alive)?'party-defeat':'unclassified-failure';
-  function render(){title.textContent=committed?tr("回响已稳定","Resonance restored"):won?tr("未能保存","Save not completed"):retreat?tr("安全撤退","Safe withdrawal"):tr("再试一次吧","Let's try again");detail.textContent=committed?tr("本阶段已经保存，可以继续剧情。","This phase is saved. Continue the story."):won?tr("未保存剧情或奖励，可重新挑战。","Story and rewards were not saved. Retry the encounter."):f.timedOut?tr("战斗超过时限。调整队伍后重试。","The encounter timed out. Adjust your team and retry."):f.failedProtection?tr("地区伙伴未能坚持。优先守护受到攻击的共鸣节点。","Regional allies could not hold. Protect the threatened resonance nodes first."):tr("队伍已返回星坠原。可休整或再次挑战。","Your party has returned to Starfall. Recover or try again.");reward.hidden=!(committed&&f.id==="finale:B-03");reward.textContent=tr("+180 金币 · +8 小鱼干","+180 coins · +8 fish");back.textContent=committed?tr("继续故事","Continue story"):tr("返回星坠原","Return to Starfall");retry.textContent=tr("再次挑战","Retry encounter");retry.hidden=committed;box.setAttribute("aria-label",title.textContent);}
+  function render(){title.textContent=committed?(f.id==="finale:B-01"?tr("记忆抽取已停止","Memory extraction stopped"):f.id==="finale:B-03"?tr("噬忆兽已击败","Memory Devourer defeated"):tr("虚假影像已消除","False copies cleared")):won?tr("未能保存","Save not completed"):retreat?tr("安全撤退","Safe withdrawal"):tr("再试一次吧","Let's try again");detail.textContent=committed?(f.id==="finale:B-01"?tr("三道记忆锁已切断。暮铃亲手关闭了仪式，去和她谈谈。","All three locks are broken. Luna stopped the ritual herself. Speak to her."):tr("本阶段已经保存，可以继续剧情。","This phase is saved. Continue the story.")):won?tr("未保存剧情或奖励，可重新挑战。","Story and rewards were not saved. Retry the encounter."):f.timedOut?tr("战斗超过时限。调整队伍后重试。","The encounter timed out. Adjust your team and retry."):f.failedProtection?tr("地区伙伴未能坚持。优先守护受到攻击的共鸣节点。","Regional allies could not hold. Protect the threatened resonance nodes first."):tr("队伍已返回星坠原。可休整或再次挑战。","Your party has returned to Starfall. Recover or try again.");reward.hidden=!(committed&&f.id==="finale:B-03");reward.textContent=tr("+180 金币 · +8 小鱼干","+180 coins · +8 fish");back.textContent=committed?tr("继续故事","Continue story"):tr("返回星坠原","Return to Starfall");retry.textContent=tr("再次挑战","Retry encounter");retry.hidden=committed;box.setAttribute("aria-label",title.textContent);}
   function close(){box.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",close);}
   back.onclick=()=>{close();if(owner!==window.State.S)return;window.WorldMap?.resumeRegion?.(false);if(committed)host()?.showCurrent?.();};
   retry.onclick=()=>{close();if(owner!==window.State.S||!host()?.isCurrentAction(token))return;window.WorldMap?.resumeRegion?.(false);prep(game,f.id);};
@@ -516,11 +518,12 @@ function install(){
    ctx.restore();return !!drawn;
   }
   if(e.finaleActor==="gate"||e.finaleActor==="reply-source"){
-   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(b.t*.28);ctx.strokeStyle="#d7c49b";ctx.lineWidth=3;ctx.shadowColor="#e4b87b";ctx.shadowBlur=9;
+   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(b.t*.28);const f=b.resonanceFinale,n=f.nodes[e.gateIndex],exposed=e.finaleActor==="gate"?n?.openUntil>f.elapsed:n===f.nodes.find(x=>!x.done);ctx.strokeStyle=exposed?"#fff0b0":"#867e9b";ctx.lineWidth=exposed?4:2;ctx.shadowColor=exposed?"#fbd27a":"#524b65";ctx.shadowBlur=exposed?18:3;
    for(let i=0;i<3;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.ellipse(0,0,22,9,0,0,Math.PI*2);ctx.stroke();}
    ctx.restore();return true;
   }
   if(e.finaleActor==="central"){
+   const f=b.resonanceFinale,pose=exposed(b,f)?"exposed":f.cast?"attack":"idle",im=bossFrame(pose),idle=bossFrame("idle"),art=im.complete&&im.naturalWidth?im:idle.complete&&idle.naturalWidth?idle:null;if(art){const size=Math.min(b.W*.30,b.H*.28,230),s=size/Math.max(art.naturalWidth,art.naturalHeight),dw=art.naturalWidth*s,dh=art.naturalHeight*s;ctx.drawImage(art,e.x-dw/2,e.y-dh*.72,dw,dh);return true;}
    ctx.save();const radius=32+Math.sin(b.t*3)*4;const g=ctx.createRadialGradient(e.x,e.y,2,e.x,e.y,radius*1.7);
    g.addColorStop(0,"#f1eaff");g.addColorStop(.22,"#aca2d7");g.addColorStop(.62,"#524773");g.addColorStop(1,"rgba(71,61,109,0)");
    ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,radius*1.7,0,Math.PI*2);ctx.fill();ctx.translate(e.x,e.y);ctx.rotate(b.t*.5);ctx.strokeStyle="#bfb3e1";ctx.lineWidth=2;

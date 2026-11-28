@@ -1,4 +1,4 @@
-import "./narrative-host.mjs?v=homecoming-20261128";
+import "./narrative-host.mjs?v=ending-stability-20261128";
 import "./npc-world.mjs?v=starfall-flow-20261128";
 import "./ambient-play.mjs";
 import "./world-runtime.mjs?v=finale-clarity-20261128";
@@ -7,7 +7,7 @@ import "./title-entry.mjs?v=player-visible-20261128";
 import "./chapter-cinematics.mjs?v=work-closure-20261127-r3";
 import "./forge-combat-runtime.mjs?v=regional-bosses-names-v2-20261127";
 import "./regional-combat.mjs?v=grounded-combat-20261128";
-import "./finale-combat.mjs?v=finale-clarity-20261128";
+import "./finale-combat.mjs?v=ending-stability-20261128";
 import "./resonance-book.mjs?v=work-closure-20261127-r3";
 
 window.__CAT_BOND_CANONICAL_RELEASE__ = true;
