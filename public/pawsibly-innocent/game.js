@@ -441,7 +441,7 @@ function guidedActionText(){
  if(aimingYarn)return zh?"先取消投掷，再点发光目标。":"Cancel aiming, then tap the glowing target.";
  if(s.got===0)return zh?"点发光的小鱼，小猫会自动走过去。偷够3条鱼，从猫门逃走！":"Tap the glowing fish to auto-walk. Steal 3 fish and escape through the cat flap!";
  if(cue&&s.yarnBall&&equal(cue,s.yarnBall)&&!s.itemsTaken.has("yarn"))return zh?"到手1条！避开粉色视野，点击发光的毛球拾取。":"One fish! Avoid pink sight tiles. Tap the glowing yarn to pick it up.";
- if(cue&&s.vases.some(v=>equal(v,cue))&&!s.broken.has(key(v)))return zh?"毛球已拾取！点发光花瓶，完成三星额外任务。":"Yarn collected! Tap the glowing vase to complete the three-star bonus.";
+ if(cue&&s.vases.some(v=>equal(v,cue)&&!s.broken.has(key(v))))return zh?"毛球已拾取！点发光花瓶，完成三星额外任务。":"Yarn collected! Tap the glowing vase to complete the three-star bonus.";
  if(cue&&equal(cue,s.door))return zh?"四条鱼齐了！直接点发光猫门，自动安全撤离。":"Four fish collected! Tap the glowing cat flap to escape.";
  if(s.got>=NEED&&s.got<s.fish.length)return zh?"猫门已开！直接点发光的第4条鱼，挑战三星。":"Exit open! Tap the glowing fourth fish for three stars.";
  return zh?"直接点发光的小鱼，小猫会沿安全路线自动走过去。":"Tap the glowing fish. Your cat will follow the safe route automatically.";
