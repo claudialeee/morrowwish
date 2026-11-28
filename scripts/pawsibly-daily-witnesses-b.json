@@ -1,0 +1,602 @@
+[
+  {
+    "room": 4,
+    "fish": [
+      [
+        7,
+        4
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        7,
+        1
+      ]
+    ],
+    "routes": [
+      "D L D R D R U Y0,6 R R R R R U U D D D R D R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D"
+    ],
+    "results": [
+      {
+        "steps": 22,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      }
+    ]
+  },
+  {
+    "room": 4,
+    "fish": [
+      [
+        1,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        7,
+        1
+      ]
+    ],
+    "routes": [
+      "D L D R D R U Y0,6 R R R R R U U D D D R D R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D"
+    ],
+    "results": [
+      {
+        "steps": 22,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      }
+    ]
+  },
+  {
+    "room": 4,
+    "fish": [
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        7,
+        1
+      ]
+    ],
+    "routes": [
+      "D L D R D R U Y0,6 R R R R R U U D D D R D R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D",
+      "D L D R D R U U U U R R R R R D D D D D R R D"
+    ],
+    "results": [
+      {
+        "steps": 22,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      },
+      {
+        "steps": 23,
+        "spotted": 0
+      }
+    ]
+  },
+  {
+    "room": 5,
+    "fish": [
+      [
+        2,
+        0
+      ],
+      [
+        7,
+        2
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        7,
+        6
+      ]
+    ],
+    "routes": [
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R"
+    ],
+    "results": [
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      }
+    ]
+  },
+  {
+    "room": 5,
+    "fish": [
+      [
+        2,
+        2
+      ],
+      [
+        7,
+        2
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        7,
+        6
+      ]
+    ],
+    "routes": [
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R"
+    ],
+    "results": [
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      }
+    ]
+  },
+  {
+    "room": 5,
+    "fish": [
+      [
+        2,
+        4
+      ],
+      [
+        7,
+        2
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        7,
+        6
+      ]
+    ],
+    "routes": [
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R",
+      "R U D D D D D W U U U U R R R D R R D D D D R R"
+    ],
+    "results": [
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      },
+      {
+        "steps": 24,
+        "spotted": 0
+      }
+    ]
+  },
+  {
+    "room": 6,
+    "fish": [
+      [
+        4,
+        0
+      ],
+      [
+        8,
+        0
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    "routes": [
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R"
+    ],
+    "results": [
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      }
+    ]
+  },
+  {
+    "room": 6,
+    "fish": [
+      [
+        4,
+        0
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    "routes": [
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R"
+    ],
+    "results": [
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      }
+    ]
+  },
+  {
+    "room": 6,
+    "fish": [
+      [
+        4,
+        0
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    "routes": [
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R",
+      "D R R U W W U R R R R R D D L D D L L L D L D R R R R R R"
+    ],
+    "results": [
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      },
+      {
+        "steps": 29,
+        "spotted": 0
+      }
+    ]
+  },
+  {
+    "room": 7,
+    "fish": [
+      [
+        6,
+        6
+      ],
+      [
+        7,
+        2
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        4,
+        4
+      ]
+    ],
+    "routes": [
+      "R R D D D R D D R R Y0,0 U U U U R R D D R D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D"
+    ],
+    "results": [
+      {
+        "steps": 22,
+        "spotted": 0
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      }
+    ]
+  },
+  {
+    "room": 7,
+    "fish": [
+      [
+        2,
+        1
+      ],
+      [
+        7,
+        2
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        4,
+        4
+      ]
+    ],
+    "routes": [
+      "R R D D D R D D R R Y0,0 U U U U R R D D R D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D"
+    ],
+    "results": [
+      {
+        "steps": 22,
+        "spotted": 0
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      }
+    ]
+  },
+  {
+    "room": 7,
+    "fish": [
+      [
+        3,
+        1
+      ],
+      [
+        7,
+        2
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        4,
+        4
+      ]
+    ],
+    "routes": [
+      "R R D D D R D D R R Y0,0 U U U U R R D D R D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D",
+      "R R D D D R D D R R R W U U W R L U U R R W D D D D"
+    ],
+    "results": [
+      {
+        "steps": 22,
+        "spotted": 0
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      },
+      {
+        "steps": 26,
+        "spotted": 2
+      }
+    ]
+  }
+]
