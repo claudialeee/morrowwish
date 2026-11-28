@@ -551,3 +551,5 @@
  #stage .res-host.res-library-reveal .res-dialogue .res-portrait:not([hidden]){display:block!important;width:68px!important;height:78px!important;max-height:none!important;object-fit:contain!important;background:#f5e8d5;border:1px solid #d8bf97;border-radius:10px;filter:none!important;animation:none!important}
  #stage .res-host.res-library-reveal .res-dialogue:has(.res-portrait:not([hidden])) .res-body{padding:5px!important;background:transparent!important;border:0!important;box-shadow:none!important}
 }
+
+#stage .rw-world>.rw-head>button[data-next-scene]{max-height:none!important;overflow:visible!important;font-size:16px!important;line-height:1.4!important;white-space:normal!important}

@@ -26,17 +26,18 @@ export function layoutMarkerLabels(items,metrics,measure,W=960,H=540,avoid=[]){
    for(let i=0;i<5;i++){const d=i*step;for(const dx of [0,bw/2+8*unit,-bw/2-8*unit,bw+8*unit,-bw-8*unit])candidates.push(rectAt(m.x+dx,m.y-d),rectAt(m.x+dx,m.y+d));}
    for(let y=bh/2+4;y<H;y+=step)for(let x=bw/2+4;x<W;x+=bw+6*unit)candidates.push(rectAt(x,y));
    const occupied=[...avoid,...icons],withTail=q=>m.main?{x:q.x-4*unit,y:q.y-21*unit,w:q.w+8*unit,h:q.h+tail+25*unit}:({...q,h:q.h+tail});
-   const rect=candidates.find(q=>!occupied.some(b=>overlaps(withTail(q),b,1)))||candidates.reduce((best,q)=>{const score=a=>occupied.reduce((n,b)=>n+Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h+tail,b.y+b.h)-Math.max(a.y,b.y)),0);return score(q)<score(best)?q:best;});
+   const free=candidates.find(q=>!occupied.some(b=>overlaps(withTail(q),b,1)));if(!free&&m.optional)return null;
+   const rect=free||candidates.reduce((best,q)=>{const score=a=>occupied.reduce((n,b)=>n+Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h+tail,b.y+b.h)-Math.max(a.y,b.y)),0);return score(q)<score(best)?q:best;});
    icons.push(withTail(rect));
    return {...m,x:rect.x+rect.w/2,y:rect.y+rect.h/2,origin:[m.x,m.y],bubble:rect,bubbleFont:fs};
   }
   const offsets=[[0,0],[0,-2*r-6],[2*r+6,0],[-2*r-6,0],[0,2*r+6],[2*r+6,-2*r-6],[-2*r-6,-2*r-6],[2*r+6,2*r+6],[-2*r-6,2*r+6]];
   const points=offsets.map(([dx,dy])=>[clamp(m.x+dx,r+3,W-r-3),clamp(m.y+dy,r+3,H-r-3)]);
-  const p=points.find(([x,y])=>![...avoid,...icons].some(b=>overlaps(iconRect(x,y,r),b,1)))||points[0];
+  const free=points.find(([x,y])=>![...avoid,...icons].some(b=>overlaps(iconRect(x,y,r),b,1)));if(!free&&m.optional)return null;const p=free||points[0];
   icons.push(iconRect(...p,r));
   return {...m,x:p[0],y:p[1],origin:[m.x,m.y]};
  });
- return positioned.map(m=>{
+ return positioned.filter(Boolean).map(m=>{
   const {r,font}=size(m),h=font+(m.main?12:7)*unit;
   if(m.bubble)return {...m,rect:m.bubble,r:Math.min(r,m.bubble.h/2),hit:metrics.hit};
   const w=Math.min(W-8, (m.main?300:175)*unit,Math.max((m.main?64:36)*unit,measure(m.t,font)+(m.main?20:10)*unit)),cx=clamp(m.x-w/2,4,W-w-4),c=[];

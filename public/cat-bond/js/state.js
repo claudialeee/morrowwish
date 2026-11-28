@@ -111,7 +111,7 @@ function catName(cat) {
   const prefixes=english
     ?['Little ','Sunny ','Lucky ','Sweet ','Star ','Mimi ','Moon ','Coco ','Tiny ']
     :['小','阿','甜','糯','团','米','奶','星','云','花','桃','栗'];
-  const displayBase=c=>c.nickname || GameData.speciesName?.(c.species) ||
+  const displayBase=c=>c.protagonist?(c.nickname||(english?"You":"你")):c.nickname || GameData.speciesName?.(c.species) ||
     GameData.speciesById(c.species)?.name || (english?'Kitten':'猫猫');
   for(const owned of cats){
     const base = displayBase(owned);

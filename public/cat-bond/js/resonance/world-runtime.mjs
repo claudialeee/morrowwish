@@ -9,7 +9,7 @@ import {hasPendingDialogue} from "./dialogue-ui.mjs";
 import { openFinaleLatch } from "./finale-latch.mjs";
 import { createWorldBridge } from "./world-bridge.mjs?v=player-visible-20261128";
 import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
-import {markerMetrics,layoutMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=npc-talk-bubble-1";
+import {markerMetrics,layoutMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=quest-clarity-20261128";
 import { createExplorer,layouts,exchangeOptions,distance } from "./world-exploration.mjs?v=player-visible-20261128";
 import {paintHarborEnvironment,paintHarborPuzzle,harborObjective,harborPuzzleHint,paintHarborCeremony,paintHarborPortraitCeremony} from "./harbor-presentation.mjs";
 import {paintForgeEnvironment,paintForgeCeremony,forgeObjective,paintForgePuzzle} from "./forge-presentation.mjs";
@@ -446,13 +446,17 @@ function install(){
    action=()=>enterRegion(destination);label=tr("主线 · 前往","Main quest · Travel to ")+tr(...layouts[destination].name);
   }else if(mode==="region"&&w.location===destination){
    const primary=[...host.querySelectorAll('button[data-quest-primary="true"]')].find(b=>!b.disabled);
-   if(primary){action=()=>{if(primary.isConnected&&!primary.disabled)primary.click()};label=tr("主线 · ","Main quest · ")+primary.textContent.trim();const next=host.querySelector(".rw-next");if(next&&!pendingInvites(v).length)next.textContent=primary.textContent.trim();}
+   const target={"harbor:H-02":"qilan","forest:R-02":"yuchuan","forest:R-03":"yahe","forge:E-02":"xiaomao","forge:E-03":"jinpo","sky:S-02":"lingyu","library:M-02":"moye","library:M-04":"baikan"}[id],npc=target&&storyNpcs().find(n=>n.id===target);
+   if(hasPendingDialogue(v)&&!v.objective[0]?.startsWith("npc:")&&!v.objective[0]?.startsWith("cinematic:")&&npc){action=()=>visitNpc(npc);label=tr("与"+npc.name.zh+"交谈","Talk to "+npc.name.en);}
+   else if(hasPendingDialogue(v)&&!v.objective[0]?.startsWith("npc:")&&!v.objective[0]?.startsWith("cinematic:")){action=()=>window.CatBondResonance?.showCurrent?.();label=tr("听完"+v.current.title.zh+"的对话","Finish the conversation: "+v.current.title.en);}
+   else if(primary){action=()=>{if(primary.isConnected&&!primary.disabled)primary.click()};label=tr("主线 · ","Main quest · ")+primary.textContent.trim();const next=host.querySelector(".rw-next");if(next&&!pendingInvites(v).length)next.textContent=primary.textContent.trim();}
    else if(storyNpcs().some(n=>isMainNpc(n,v))){const n=storyNpcs().find(n=>isMainNpc(n,v));action=()=>visitNpc(n);label=tr("主线 · 与"+n.name[lang()]+"交谈","Main quest · Talk to "+n.name[lang()]);}
    else if(v.lineReady&&hasPendingDialogue(v)&&!v.objective.some(o=>o.startsWith("npc:")||o.startsWith("cinematic:"))){
     action=()=>window.CatBondResonance?.showCurrent?.();label=tr("继续剧情","Continue story");
    }
   }
   if(!action)return;
+  label=tr("下一步：","Next: ")+label.replace(/^(主线 · |Main quest · )/,"");const hint=host.querySelector(".rw-next");if(hint)hint.textContent=label;
   const button=B(label,()=>{if(State.S!==owner||current().view().current?.id!==id||game.scene!=="map"||explorer?.puzzle||ceremony||current().world().cargo||pending)return;action();});
   button.dataset.nextScene=id;button.dataset.questKind="main";if(pending){button.dataset.walking="true";button.disabled=true;button.textContent=tr("正在前往…","Walking…");}
   button.setAttribute('aria-label',label);button.title=tr('点击后沿道路前往主线目标','Walk along the path to the story objective');container.append(button);
@@ -555,6 +559,7 @@ function install(){
   report(result,result.ok&&!result.puzzle?starfallClues[op]||[ "已完成 · 继续冒险","Completed · Continue your adventure"]:"");render()});}
  function storyNpcs(){const region=current().world().location,v=current().view(),hidden=(v.current?.id==="forest:R-01"?"yuchuan":v.current?.id==="forge:E-01"&&v.objective.includes("puzzle:festival-lantern")?"jinpo":v.current?.id==="sky:S-01"&&v.objective.includes("puzzle:sky-pouch")?"lingyu":null),locals=explorer.localNpcs().filter(n=>n.id!==hidden),residents=(window.CatBondResonance?.residents?.(region)||[]).filter(n=>n.id!==hidden);return [...locals,...residents.filter(n=>!locals.some(l=>l.id===n.id)).map((n,i)=>({...n,point:n.id==="muling"?(region==="harbor"?[.34,.478]:region==="sky"?[.74,.36]:region==="starfall"?(v.current?.id==="starfall:F-03"?[.92,.30]:[.86,.36]):explorer.layout.paths.at(-2)):explorer.layout.paths[Math.max(1,Math.min(explorer.layout.paths.length-2,Math.round((i+1)*explorer.layout.paths.length/(residents.length+1))))]}))];}
  function isMainNpc(npc,v,missing=pendingInvites(v)){
+  const target={"harbor:H-02":"qilan","forest:R-02":"yuchuan","forest:R-03":"yahe","forge:E-02":"xiaomao","forge:E-03":"jinpo","sky:S-02":"lingyu","library:M-02":"moye","library:M-04":"baikan"}[v.current?.id];if(target&&hasPendingDialogue(v)&&!v.objective[0]?.startsWith("npc:")&&!v.objective[0]?.startsWith("cinematic:"))return npc.id===target;
   const invite=missing.some(n=>n.id===npc.id),chooseFirst=v.current?.choiceTiming==="beforeAction"&&v.current.choices?.length&&!v.choice;
   const firstNpc={"npc:forest-dispute":"yahe","npc:forge-dispute":"xiaomao","npc:sky-dispute":"yuanfan","npc:archive-dispute":"baikan","npc:two-routes":"moye","npc:identity-confrontation":"muling","npc:central-ruin":"muling","npc:broken-pendant":"muling","npc:central-dispute-lichuan":"lichuan","npc:central-dispute":"xingya"}[v.objective[0]],reunionPrimary=v.current?.id==="epilogue:E-01"&&v.objective.includes("npc:regional-reunion")&&["qilan","yuchuan"].includes(npc.id);const relevant=reunionPrimary||firstNpc===npc.id|| (chooseFirst?v.current.choices.some(c=>c.npc===npc.id):invite||v.objective.some(op=>op.startsWith("npc:")&&(op.includes(npc.id)||(npc.id==="qilan"&&op==="npc:harbor-arrival")||(npc.id==="jiedeng"&&op==="npc:keeper-talk")))||(v.objective.some(op=>op.startsWith("npc:"))&&v.current?.lines?.[v.cursor]?.speaker===npc.id&&!firstNpc));return !!relevant;
  }
@@ -593,6 +598,7 @@ function install(){
   if(mode==="region"&&!explorer?.puzzle&&!ceremony&&(optional||k==="chest"||k==="discovery")&&!nearbyExploration(target,k==="npc"?.30:.22))return;
   [x,y]=project(target);
   if(k==="npc")y=Math.max(.045,y-(portraitMap()?.052:.06));
+  if(mapMarks.some(m=>m.k===k&&m.t===t&&distance(m.target,target)<.025))return;
   mapMarks.push({x:x*W,y:y*H,k,t,col,labelDy,target,activate,discovery,optional});
  }
  function markerPoint(p){return pickMarker(markerHits,p[0]*W,p[1]*H)?.target||unproject(p);}

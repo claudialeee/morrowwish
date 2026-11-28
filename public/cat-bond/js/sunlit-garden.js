@@ -105,7 +105,7 @@
     if(key===guideKey)return;guideKey=key;openingQuestOpen=false;
     guide.classList.remove('sg-minimal-opening','sg-postgame-guide');guide.classList.add('sg-opening-quest');
     guide.replaceChildren();
-    const toggle=document.createElement('button');toggle.type='button';toggle.className='sg-quest-toggle';toggle.textContent=met?(en?'Ask around Windchime Town':'去风铃镇打听身世'):(en?'Find out why you lost your memory':'弄清自己为什么失忆');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','sg-opening-quest-detail');
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='sg-quest-toggle';toggle.textContent=met?(en?"Next: Go to Windchime Town":"下一步：前往风铃镇"):(en?"Next: Talk to the stranger":"下一步：与陌生猫交谈");toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','sg-opening-quest-detail');
     const detail=document.createElement('div');detail.id='sg-opening-quest-detail';detail.className='sg-quest-detail';detail.hidden=true;
     const title=document.createElement('strong'),hint=document.createElement('span'),row=document.createElement('div');detail.append(title,hint,row);
     const copy={
