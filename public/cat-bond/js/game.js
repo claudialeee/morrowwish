@@ -1143,7 +1143,8 @@ class Game {
     this.syncBattleControlHelp();
     // The first-ever encounter begins paused with a short guided tour.
     // No damage, movement, or timer runs until the player starts or skips.
-    if(!this.battle.autoMode&&this.battle.coach)this.showFirstManualTutorial();
+    if(opts?.storyEncounter==='regional-boss'){this.battleTutorial=null;this.setBattleHelpVisible(false);}
+    else if(!this.battle.autoMode&&this.battle.coach)this.showFirstManualTutorial();
     else if(this.battle.autoMode&&!State.S.battlePrefs?.tutorialSeen&&(State.S.catchCount||0)===0){
       this.battleTutorial={step:0,auto:true};
       this.setBattleHelpVisible(true);
@@ -1202,6 +1203,7 @@ class Game {
       const icon=btn.querySelector('.mv-icon');
       const name=btn.querySelector('.mv-name');
       const key=btn.querySelector('.mv-k');
+      if(slot==='e'){btn.hidden=!info.skill;btn.disabled=!info.skill;}
       if(icon&&icon.textContent!==info.icon)icon.textContent=info.icon;
       if(name&&name.textContent!==info.name)name.textContent=info.name;
       if(key&&key.textContent!==info.key)key.textContent=info.key;
@@ -1579,12 +1581,13 @@ class Game {
     const b = this.battle; if (!b) return;
     this.syncBattleModeUI();
     const named=(b.enemies||[]).find(e=>e.alive&&e.combatName)||(b.enemies||[]).find(e=>e.combatName),wildName=document.getElementById('wild-name');
-    if(named&&wildName){const en=window.MorrowwishI18n?.get?.()!=='zh',label=named.combatName[en?1:0];if(wildName.textContent!==label)wildName.textContent=label;}
+    if(named&&wildName&&b.resonanceFinale?.id!=='finale:B-01'){const en=window.MorrowwishI18n?.get?.()!=='zh',label=named.combatName[en?1:0];if(wildName.textContent!==label)wildName.textContent=label;}
     const debug=document.getElementById('btn-debug');if(debug&&!window.__STARBELL_DEVELOPER__)debug.hidden=true;
     // wild HP + player active HP shown on canvas; here we update the control bar
     // Always-visible, compact ENEMY health bar. Canvas world HP floats with
     // enemy position; on phones it can disappear behind the camera/controls.
     const hpbar=document.querySelector('.battle-enemy-track');
+    const objective=b.resonanceFinale?.id==='finale:B-01';if(hpbar)hpbar.hidden=objective;const poiseRow=document.querySelector('.battle-poise-row');if(poiseRow)poiseRow.hidden=objective;
     const fill=document.getElementById('battle-enemy-hp-fill');
     if(hpbar&&fill){
       let total=0,max=0;

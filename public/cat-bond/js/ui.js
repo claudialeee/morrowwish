@@ -2783,7 +2783,7 @@ const UI = {
   matchupWarning(selectedCats, wildSp, en, elementOverride){
     const S=window.Skills; if(!S||!S.effectiveness||!S.elementOf) return '';
     const wildEl=elementOverride||S.elementOf(wildSp.id);
-    const elName={fire:en?'Fire':'火',water:en?'Water':'水',grass:en?'Grass':'草',elec:en?'Elec':'电',dark:en?'Dark':'暗',light:en?'Light':'光'};
+    const elName={fire:en?'Fire':'火',water:en?'Water':'水',grass:en?'Grass':'草',elec:en?'Electricity':'电',dark:en?'Dark':'暗',light:en?'Light':'光'};
     const icon=el=>this.game.elemIcon?this.game.elemIcon(el):'';
     // does a given cat counter / get countered by the wild? effectiveness() returns ~1.5 (advantage)
     // or ~2 (hard counter) for super-effective and ~0.5 for resisted, so threshold on >1 / <1, not ==2.
@@ -2804,7 +2804,7 @@ const UI = {
       msg=(en?`✓ Your `:`✓ 队伍中 `)+State.catName(haveCounter)+(en?` counters ${elName[wildEl]}`:` 克制 ${elName[wildEl]}系`);
     } else if(benchCounter){
       cls='mu-hint';
-      msg=(en?`💡 Bench ${State.catName(benchCounter)} (${elName[S.elementOf(benchCounter.species)]}) counters this — field it`
+      msg=(en?`💡 Bench ${State.catName(benchCounter)} (${elName[S.elementOf(benchCounter.species)]}) counters this — bring ${State.catName(benchCounter)} in`
              :`💡 替补 ${State.catName(benchCounter)}（${elName[S.elementOf(benchCounter.species)]}系）能克制，建议上场`);
     } else if(weak){
       cls='mu-warn';
@@ -2852,9 +2852,9 @@ const UI = {
     this.panel(`<span class="card-close">×</span>
       <h2>${label}</h2>
       <p class="sub" style="font-weight:750;color:#765e85">
-        ${opts.bossElement?((en?'Guardian battle · Element: ':'守卫战 · 属性：')+bossLabel+phaseLabel):`${opts.storyTitle?(en?'Story encounter':'剧情战斗'):(en?'Wild cat':'野生猫咪')} · Lv.${encounterLvl} · <span class="rarity-${wildSp.rarity}">${wildSp.rarity} · ${en?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):GameData.RARITY[wildSp.rarity].name}</span>`}
+        ${opts.objectiveEncounter?(en?'Story objective · no collectible opponent':'剧情目标 · 非收服战斗'):opts.bossElement?((en?'Guardian battle · Element: ':'守卫战 · 属性：')+bossLabel+phaseLabel):`${opts.storyTitle?(en?'Story encounter':'剧情战斗'):(en?'Wild cat':'野生猫咪')} · Lv.${encounterLvl} · <span class="rarity-${wildSp.rarity}">${wildSp.rarity} · ${en?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):GameData.RARITY[wildSp.rarity].name}</span>`}
       </p>
-      <div id="bp-matchup">${this.matchupWarning(selected.slice(0,2).map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),wildSp,en,opts.bossElement)}</div>
+      <div id="bp-matchup" ${opts.objectiveEncounter?"hidden":""}>${this.matchupWarning(selected.slice(0,2).map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),wildSp,en,opts.bossElement)}</div>
       ${opts.bossSecondElement?`<p class="sub">${en?'Dark attacks counter its opening phase. Bring a light attacker for the second phase.':'开场用暗系攻击克制守卫，转为暗相后再用光系攻击。'}</p>`:""}
       ${opts.bossClue?`<p class="sub" data-guardian-clue="true" style="line-height:1.45">${this.battlePrepEsc(opts.bossClue[en?1:0])}</p>`:""}
       <p class="sub">${en?'Pick a control mode, then start.':'选好战斗方式就能开战。'}</p>

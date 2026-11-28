@@ -56,7 +56,7 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
  }
  function enter(region){
   const story=view();
-  if(region==="finale"){if(!story.ring||story.current?.chapter!=="finale")return fail("region-locked");return physical(w=>({...w,location:region}));}
+  if(region==="finale"){if(!story.ring||story.current?.chapter!=="finale"&&!story.ending&&!story.completed?.includes("finale:B-03"))return fail("region-locked");return physical(w=>({...w,location:region}));}
   if(!campaign.regions.includes(region)||!story.regions.includes(region))return fail("region-locked");
   if(globalThis.window?.__STARBELL_DEVELOPER__&&story.current?.id==="prologue:P-05")return physical(w=>({...w,location:region}));
   const departure=region==="harbor"&&story.current?.id==="prologue:P-05"&&story.objective.includes("travel:harbor");

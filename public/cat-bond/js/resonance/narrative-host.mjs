@@ -130,7 +130,7 @@ function install(){
   if(scheduled)return;scheduled=true;const scheduledRoot=State.S;queueMicrotask(()=>{scheduled=false;
    if(scheduledRoot!==State.S)return;
    if(slot&&slot!==State.S){close();return}
-   const v=runtime.view();if(!v.current){if(v.ending&&State.S.starbellEndingFilm?.version===1&&["film","title"].includes(State.S.starbellEndingFilm.phase)&&window.__game?.scene==="yard")showEndingTitle();return;}
+   const v=runtime.view();if(v.current?.id==="finale:B-03"&&!v.objective.length&&v.lineReady&&v.cursor<v.current.lines.length&&window.__game?.scene==="map"){const r=runtime.nextLine(runtime.capture());if(r.ok)scheduleFinish();return;}if(!v.current){if(v.ending&&State.S.starbellEndingFilm?.version===1&&["film","title"].includes(State.S.starbellEndingFilm.phase)&&window.__game?.scene==="yard")showEndingTitle();return;}
    // Title handoff exclusively retires the four historical presentation checkpoints.
    // Background slot-change notifications cannot consume them before the context overlay is shown.
    if(/^prologue:P-0[1-4]$/.test(v.current.id)&&campaign.openingPresentationVersion===2)return;
