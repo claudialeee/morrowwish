@@ -68,7 +68,10 @@ try {
     assert.equal(check.preservesOriginalProportions,true);
     assert.equal(check.matureArtIsSeparateImage,false,
       'adult cannot replace painted cat with a narrow SVG model');
-    assert.equal(check.adultUnique,expectedBreeds,'all collectible breeds must retain unique coats');
+    // The approved CB-08 wardrobe intentionally shares painted coats among
+    // species. Keep all 33 gameplay records and the visibility/proportion gates,
+    // but require the full new nine-look wardrobe rather than 33 unique pixels.
+    assert.ok(check.adultUnique>=9,'all approved painted coat families must remain visible');
     assert.ok(check.allVisible,'no blank illustration at any growth stage');
     assert.ok(check.changed,'growth must be visible');
     assert.ok(check.maxAspectChange<1.35,
