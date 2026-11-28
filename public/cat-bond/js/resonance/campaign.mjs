@@ -1197,7 +1197,7 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "那今天就别让它空着了。",
+            "zh": "那今天就一起喝杯茶吧。别让它空着了。",
             "en": "Then let's not leave it empty today."
           }
         },
@@ -1407,8 +1407,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "你换了位置，真暮铃就转过来了。另一个没有。",
-            "en": "You moved, and the real Luna turned toward you. The other one didn't."
+            "zh": "我换了位置，你就转过来了。另一个却没动。",
+            "en": "I moved, and you turned toward me. The other one didn't."
           }
         },
         {

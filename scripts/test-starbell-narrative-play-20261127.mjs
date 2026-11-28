@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {campaign} from '../public/cat-bond/js/resonance/campaign.mjs';
 import {discoveries,availableDiscoveries,applyDiscovery,progress,earnedKeepsakes} from '../public/cat-bond/js/resonance/regional-discoveries.mjs';
 import {sideKey,trailPerkKey,sideMemory,sideAdventures} from '../public/cat-bond/js/resonance/side-adventures.mjs';
-import {newSpatial,spatialInput,spatialProof,validSpatialProof} from '../public/cat-bond/js/resonance/canon22-spatial.mjs';
+import {newSpatial,spatialInput,spatialProof,validSpatialProof,shadowHint} from '../public/cat-bond/js/resonance/canon22-spatial.mjs';
 import {newSkyFlight,steerSkyFlight,tickSkyFlight,skyFlightProof,validSkyFlightProof,canLandSkyFlight,landSkyFlight} from '../public/cat-bond/js/resonance/sky-flight.mjs';
 import {newMirror,advanceMirror,mirrorProof,validMirrorProof} from '../public/cat-bond/js/resonance/canon22-mirror.mjs';
 import {libraryPuzzle,advanceLibrary} from '../public/cat-bond/js/resonance/library-mechanisms.mjs';
@@ -29,3 +29,7 @@ for(const seed of ['a','b']){const m=newMirror(seed),correct=m.trueSide===0?0:2;
 for(const order of [[2,0,1],[1,2,0]]){const p=libraryPuzzle('explore:routing-record',null);assert(!advanceLibrary(p,3));for(const i of order)assert(!advanceLibrary(p,i));assert(advanceLibrary(p,3));assert.equal(p.seen.length,3);}
 assert(campaign.scenes.find(s=>s.id==='sky:S-04').lines.some(l=>l.text.zh.includes('杯茶')));assert(campaign.scenes.find(s=>s.id==='library:M-03').lines.some(l=>l.text.zh.includes('记忆')));
 console.log('PASS: narrative map rewards, legacy items, urgency gates, star routes, five-phase shadow hunt, both flight routes and safe-island stops, mirror and ledger proof, protected story beats');
+
+// Let the player discover the reverse-moving shadow before offering the answer.
+const reverse=newSpatial('puzzle:shadow-bridge');for(const x of [.19,.51,.68,.82])spatialInput(reverse,{type:'aim',x});assert.equal(reverse.shadowPhase,4);assert.doesNotMatch(shadowHint(reverse)[1],/opposite/);for(let i=0;i<2;i++)spatialInput(reverse,{type:'aim',x:.82});assert.match(shadowHint(reverse)[1],/opposite/);spatialInput(reverse,{type:'aim',x:.18});spatialInput(reverse,{type:'cross'});assert.ok(validSpatialProof(reverse.operation,spatialProof(reverse)));
+const scene=id=>campaign.scenes.find(s=>s.id===id);assert.match(scene('forest:R-01').lines.at(-1).text.en,/steady those roots/);assert.match(scene('sky:S-04').lines[3].text.en,/empty/);assert.doesNotMatch(scene('starfall:F-01').lines.map(l=>l.text.en).join(' '),/catch up with Luna|just headed/);assert.match(scene('finale:B-02').lines[1].text.en,/lantern.*kitten.*tea/);console.log('PASS companion actions, present-day memories, single departure causality and delayed shadow hint');
