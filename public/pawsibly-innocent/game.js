@@ -578,7 +578,7 @@ function throwYarnTo(p){
  s.alert=Math.max(7,pathTo(s.human,p,true,true).length+3);s.lastSeen=null;s.yarn--;s.steps++;
  s.decoyAwareness=Math.max(0,(s.yarnThrows||1)-1);
  setYarnAim(false);
- throwStars(s.noise,"#db9fef");audio("yarn");startYarnChase();popup("lured");
+ throwStars(s.noise,"#db9fef");audio("yarn");startYarnChase();if(s.guardMode!=="chase"&&!s.done)popup("lured");
  metric("cat_yarn_toss",{level:s.index+1,target_x:p.x,target_y:p.y});
  if(equal(s.cat,s.human))hurt();syncUI();return true;
 }
@@ -596,9 +596,14 @@ function finishYarnInvestigation(){
 }
 function advanceYarnChase(){
  if(!s||s.done||!s.yarnAnimating)return;
+ // Each independent owner step must check the stationary cat, including
+ // the final step onto the yarn tile. A nearby cat overrides the decoy.
+ if(visible()){resolveDetection();syncUI();return}
  if(!s.noise||equal(s.human,s.noise)){finishYarnInvestigation();return}
  const previous={...s.human};
  guardMove();
+ if(equal(s.cat,s.human)){hurt();syncUI();return}
+ if(visible()){resolveDetection();syncUI();return}
  if(equal(previous,s.human)||!s.noise||equal(s.human,s.noise)){
   finishYarnInvestigation();return
  }
@@ -702,6 +707,13 @@ function resolveDetection(){
   if(s.dangerActive){s.dangerActive=false;if(s.invincible===0&&s.nearMisses<2){s.nearMisses++;addStat("nearMisses");s.score+=40;throwStars(s.cat,"#8ddbbc");audio("yarn");popup("closeCall");metric("cat_close_call",{level:s.index+1,score:s.score});}}
   // Breaking sight clears the alert, so the next sighting starts fresh.
   s.exposure=0;return
+ }
+ // A real sighting during the independent yarn walk cancels the lure.
+ // The cat gets the same first-sighting warning as on a normal turn.
+ if(s.yarnAnimating){
+  stopYarnChase();s.noise=null;s.yarnDestination=null;s.distractionTurns=0;
+  s.lastSeen={...s.cat};s.searchTurns=s.index>=5?4:s.index>=2?3:2;
+  s.alert=3;s.guardMode="chase";s.guardTarget={...s.cat};
  }
  s.dangerActive=true;if(s.exposure===0){s.spottedCount=(s.spottedCount||0)+1;guardReaction("spotted");}s.everSpotted=true;
  const limit=detectionLimit(),before=s.exposure;

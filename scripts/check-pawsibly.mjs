@@ -435,6 +435,37 @@ distantLure.human={x:5,y:3};distantLure.yarnAnimating=true;
 test.move(1,0);
 assert.equal(distantLure.exposure,0,
  'A distracted guard should not magically spot the cat from across the room');
+// A real moving owner must detect a stationary cat WITHOUT a player move,
+ // even if the detection happens on the last step of the yarn route.
+for(const [cat,target] of [[{x:8,y:3},{x:9,y:4}],[{x:9,y:3},{x:9,y:4}]]){
+ test.choose(0,false);
+ const st=test.getState();
+ st.cat={...cat};st.catFrom={...cat};st.human={x:6,y:4};st.humanFrom={...st.human};
+ test.throwYarn();
+ assert.equal(test.throwYarnTo(target),true);
+ assert.equal(st.exposure,0,'Initial distant lure should be safe');
+ let ticks=0;
+ while(test.isChasing()&&ticks++<12)test.advanceYarnChase();
+ assert.ok(ticks>0,'Owner must independently walk toward the cat');
+ assert.deepEqual({...st.cat},cat,'Cat must remain stationary throughout');
+ assert.equal(st.exposure,1,'Owner approach must expose the stationary cat');
+ assert.equal(st.guardMode,'chase','Real cat must override the decoy');
+ assert.equal(st.yarnAnimating,false,'Sighting must stop the yarn timer');
+ assert.equal(st.noise,null,'Sighting must clear the decoy');
+ assert.equal(st.distractionTurns,0,'Interrupted lure must not grant a free pause');
+ assert.equal(st.lives,3,'First sighting still gives a fair warning');
+ assert.equal(st.steps,1,'Owner animation does not spend extra cat turns');
+ nodes.get('wait').onclick();
+ assert.ok(st.exposure>1||st.caughtCount>0,'Waiting in sight cannot evade pursuit');
+}
+test.choose(0,false);
+const hiddenLure=test.getState();
+hiddenLure.cat={...hiddenLure.boxes[0]};hiddenLure.catFrom={...hiddenLure.cat};
+hiddenLure.human={x:5,y:5};hiddenLure.humanFrom={...hiddenLure.human};
+test.throwYarn();assert.equal(test.throwYarnTo({x:6,y:5}),true);
+while(test.isChasing())test.advanceYarnChase();
+assert.equal(hiddenLure.exposure,0,'A stationary cat inside a box remains hidden');
+assert.equal(hiddenLure.guardMode,'distracted','Safe lure still grants distraction');
 // Guard proximity must remain meaningful AFTER the yarn has been reached.
 test.choose(0,false);
 const pausedGuard=test.getState();
