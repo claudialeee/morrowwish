@@ -347,6 +347,17 @@
     return {active:!!wm.trackEmber,done:!!window.State.S.dex?.jinwu,
       clues:[creek.includes('creek_secret'),volcano.includes('volcano_secret'),volcano.some(n=>/^volcano_n\d+$/.test(n))]};
   }
+  function legendaryTarget(){
+    if(!world)return null;
+    const trail=legendaryTrail();
+    if(!trail.active||trail.done)return null;
+    const id=world.region.id;
+    if(!trail.clues[0])return id==='creek'?world.nodes.find(n=>!n.taken&&n.id==='creek_secret'):null;
+    if(id!=='volcano')return null;
+    if(!trail.clues[1])return world.nodes.find(n=>!n.taken&&n.id==='volcano_secret');
+    if(!trail.clues[2])return world.nodes.find(n=>!n.taken&&/^volcano_n\d+$/.test(n.id));
+    return world.spawns.find(n=>n.tracked&&n.cd<9999);
+  }
   function trackEmber(){
     if(!isUnlocked('volcano'))return false;
     ensureSave().trackEmber=true;window.State.save();ensureTrackedEmber();return true;
@@ -398,6 +409,7 @@
       }
       world._lastEncounter = null;
     }
+    world.selectedEncounter=null;world.target=null;
     mode = 'region';
     return true;
   }
@@ -1157,9 +1169,11 @@
     // map directory is the single explicit region-switching control.
 
     // Small in-world chests, crystals and five unique secret relics.
+    const trailTarget=legendaryTarget();
     for(var j=0;j<w.nodes.length;j++){
       var n=w.nodes[j];if(n.taken)continue;
       drawWorldRelic(ctx,n,w.region.id,t);
+      if(n===trailTarget){ctx.save();ctx.fillStyle='#fff0a8';ctx.strokeStyle='#6d461c';ctx.lineWidth=2;ctx.font='bold 24px system-ui';ctx.textAlign='center';ctx.strokeText('★',n.x,n.y-38);ctx.fillText('★',n.x,n.y-38);ctx.restore();}
     }
 
     // Real roaming full-body wild kittens, each with a ground shadow and gait.
@@ -1307,7 +1321,9 @@
     ctx.fillStyle = w.region.theme.accent;
     roundRect(ctx, bx, by, bw * Math.max(0, Math.min(1, prog.explored)), 10, 5); ctx.fill();
     ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ctx.fillText('探索度 ' + Math.round(prog.explored * 100) + '%', bx, by + 14);
+    const zh=window.MorrowwishI18n?.get?.()==='zh';
+    ctx.fillText((zh?'探索度 ':'Explored ') + Math.round(prog.explored * 100) + '%', bx, by + 14);
+    const target=legendaryTarget();if(target){const trail=legendaryTrail(),angle=Math.atan2(target.y-w.py,target.x-w.px),arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(angle/(Math.PI/4))+8)%8];ctx.fillStyle='#fff0a8';ctx.font='bold 12px system-ui';ctx.fillText('★ '+(zh?'传说寻踪 ':'Legendary trail ')+trail.clues.filter(Boolean).length+'/3  '+arrow,bx,by+31,bw);}
 
     // Keyboard help is not useful on phones and overlapped the controls.
     if(!game.isTouch&&game.H>=530){
@@ -1360,6 +1376,6 @@
     get mode() { return mode; },
     // read-only view of the current region's roaming spawns (species id + encounter level + any
     // counter-seed mark) — for the counter-floor regression test + telemetry. Never mutate via this.
-    get spawns(){ return world && Array.isArray(world.spawns) ? world.spawns.map(function(s){ return {sp:s.sp, level:s.level, x:s.x, y:s.y, counterSeed:s._counterSeed||null}; }) : []; },
+    get spawns(){ return world && Array.isArray(world.spawns) ? world.spawns.map(function(s){ return {sp:s.sp, level:s.level, x:s.x, y:s.y, tracked:!!s.tracked, counterSeed:s._counterSeed||null}; }) : []; },
   };
 })();
