@@ -4,7 +4,7 @@ import {campaign} from "./campaign.mjs";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=work-closure-20261127-r3";
 import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=homecoming-20261128";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
-import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=grounded-combat-20261128";
+import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=causality-20261128";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const portraitRoot=new URL("../../assets/npc/",import.meta.url);
 function portrait(id,scene,cursor){
@@ -23,7 +23,7 @@ function install(){
  function show(){
   const v=runtime.view(),game=window.__game;
   if(!v.current||game?.scene==="battle"||document.getElementById("cb-finale-result"))return false;
-  if(v.current.id==="finale:B-03"&&!v.objective.length){scheduleFinish();return false;}
+  
   // Regional battle rewards must be acknowledged before the next story overlay.
   if(document.querySelector('#panel.open #library-battle-ok')){deferredDialogue={owner:State.S,id:v.current.id};return false;}
   // Cinematic-only scenes have a physical entrance and an approved shot sequence.
@@ -48,7 +48,7 @@ function install(){
   // interval before the slot-change listener runs cannot write to another slot.
   if(openedScene==="epilogue:E-03"){root.classList.add("res-homecoming");const scene=document.createElement("picture"),mobile=document.createElement("source"),image=document.createElement("img");scene.className="res-homecoming-art";mobile.media="(orientation:portrait)";mobile.srcset=new URL("../../assets/mobile-portrait/story-e03-garden.webp",import.meta.url).href;image.src=new URL("../../assets/core-art-remaster/story/e03-garden.webp",import.meta.url).href;image.alt="";scene.append(mobile,image);root.prepend(scene);}
   const boundEngine={view:()=>runtime.isCurrentAction(action)?runtime.view():{current:null},choose:id=>runtime.choose(id,action),nextLine:()=>runtime.nextLine(action)};
-  dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,onRender:(view,k)=>{libraryReveal?.render(view,k);if(openedScene==="harbor:H-03"&&view.cursor===1&&!root.dataset.bellResponse){root.dataset.bellResponse="true";const cue=document.createElement("div");cue.setAttribute("aria-hidden","true");cue.style.cssText="position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);width:clamp(100px,24vw,200px);aspect-ratio:1;pointer-events:none;z-index:0;border:3px solid #f9d788;border-radius:50%;box-shadow:0 0 48px #f8d77caa";root.prepend(cue);const a=cue.animate?.([{opacity:0,transform:"translate(-50%,-50%) scale(.5)"},{opacity:.9,transform:"translate(-50%,-50%) scale(1)"},{opacity:0,transform:"translate(-50%,-50%) scale(1.8)"}],{duration:900});a?.finished.then(()=>cue.remove(),()=>cue.remove());setTimeout(()=>cue.remove(),1000);window.MorrowwishAudio?.note?.(392,.24,.14);const owner=root;setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.14)},260);}},onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
+  dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,onRender:(view,k)=>{libraryReveal?.render(view,k);if(openedScene==="sky:S-03"&&view.cursor===2&&!root.dataset.sharedSignal){root.dataset.sharedSignal="true";window.MorrowwishAudio?.note?.(392,.24,.12);const owner=root;setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.12)},260);}if(openedScene==="harbor:H-03"&&view.cursor===1&&!root.dataset.bellResponse){root.dataset.bellResponse="true";const cue=document.createElement("div");cue.setAttribute("aria-hidden","true");cue.style.cssText="position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);width:clamp(100px,24vw,200px);aspect-ratio:1;pointer-events:none;z-index:0;border:3px solid #f9d788;border-radius:50%;box-shadow:0 0 48px #f8d77caa";root.prepend(cue);const a=cue.animate?.([{opacity:0,transform:"translate(-50%,-50%) scale(.5)"},{opacity:.9,transform:"translate(-50%,-50%) scale(1)"},{opacity:0,transform:"translate(-50%,-50%) scale(1.8)"}],{duration:900});a?.finished.then(()=>cue.remove(),()=>cue.remove());setTimeout(()=>cue.remove(),1000);window.MorrowwishAudio?.note?.(392,.24,.14);const owner=root;setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.14)},260);}},onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
   return true;
  }
  function showAccountability(action){
@@ -145,7 +145,7 @@ function install(){
   if(scheduled)return;scheduled=true;const scheduledRoot=State.S;queueMicrotask(()=>{scheduled=false;
    if(scheduledRoot!==State.S)return;
    if(slot&&slot!==State.S){close();return}
-   const v=runtime.view();if(v.current?.id==="finale:B-03"&&!v.objective.length&&v.lineReady&&v.cursor<v.current.lines.length&&window.__game?.scene==="map"&&window.WorldMap?.currentRegion==="finale"){const r=runtime.nextLine(runtime.capture());if(r.ok)scheduleFinish();return;}if(!v.current){if(v.ending&&State.S.starbellEndingFilm?.version===1&&["film","title"].includes(State.S.starbellEndingFilm.phase)&&window.__game?.scene==="yard")showEndingTitle();return;}
+   const v=runtime.view();if(!v.current){if(v.ending&&State.S.starbellEndingFilm?.version===1&&["film","title"].includes(State.S.starbellEndingFilm.phase)&&window.__game?.scene==="yard")showEndingTitle();return;}
    // Title handoff exclusively retires the four historical presentation checkpoints.
    // Background slot-change notifications cannot consume them before the context overlay is shown.
    if(/^prologue:P-0[1-4]$/.test(v.current.id)&&campaign.openingPresentationVersion===2)return;

@@ -36,7 +36,7 @@ try{
  assert.equal(await page.evaluate(()=>window.__STARBELL_DEVELOPER__),false);
  assert.equal(await page.evaluate(()=>State.S.cats.length),1);
  await press(page.locator('.sg-prologue-guide .sg-quest-toggle'));
- await press(page.locator('.sg-prologue-guide').getByRole('button',{name:lang==='zh'?'下一场景 · 风铃镇':'Next scene · Windchime Town',exact:true}));
+  // The next-action bar now travels directly; no second confirmation click.
  await page.waitForFunction(()=>CatBondResonance.view().current?.id==='harbor:H-01');}
  if(process.env.SOURCE_SHA)assert.equal(await page.locator('body').getAttribute('data-source-sha'),process.env.SOURCE_SHA,'Test the exact deployed source SHA');
  const row=page.locator('.rw-puzzle-controls:visible'),surface=page.locator('.rw-surface');

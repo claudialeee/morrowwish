@@ -1,10 +1,10 @@
-import "./narrative-host.mjs?v=ending-stability-20261128";
+import "./narrative-host.mjs?v=causality-20261128";
 import "./npc-world.mjs?v=starfall-flow-20261128";
 import "./ambient-play.mjs";
-import "./world-runtime.mjs?v=single-quest-20261128";
+import "./world-runtime.mjs?v=causality-20261128";
 import "./title-entry.mjs?v=player-visible-20261128";
 // The prologue uses living discoveries instead of a standalone bell prop.
-import "./chapter-cinematics.mjs?v=work-closure-20261127-r3";
+import "./chapter-cinematics.mjs?v=causality-20261128";
 import "./forge-combat-runtime.mjs?v=regional-bosses-names-v2-20261127";
 import "./regional-combat.mjs?v=grounded-combat-20261128";
 import "./finale-combat.mjs?v=finale-hud-20261128";
