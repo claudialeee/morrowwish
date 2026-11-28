@@ -1,4 +1,4 @@
-import "./narrative-host.mjs?v=causality-20261128";
+import "./narrative-host.mjs?v=seated-cast-20261128";
 import "./npc-world.mjs?v=starfall-flow-20261128";
 import "./ambient-play.mjs";
 import "./world-runtime.mjs?v=forest-rescue-stage-20261128";
