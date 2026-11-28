@@ -2907,7 +2907,11 @@ class CaptureBattle {
     if(sk.heavy)pow*=f._heavyBonus||1;
     pow*=sk._traitPower||1;
     // 后遗症 (post-cast recovery): heavy skills leave the caster briefly sluggish.
+    // Owner 2026-11-28: player heavy casts fired every ~2s in live log (emberClaw cd 1.1s
+    // + castSlow 0 or short). Floor heavy cast _castSlow to 1.0s so Q/E heavy cadence
+    // actually feels heavy and gives wild rotation time to cycle.
     if (sk && sk.castSlow) f._castSlow = sk.castSlow;
+    else if (sk && sk.heavy) f._castSlow = Math.max(f._castSlow || 0, 1.0);
     const kind = sk ? sk.kind : 'projectile';
     // Close-range claws have a single painted brush: do not add a second
     // rotating circular elemental cast badge over the kitten's head.
