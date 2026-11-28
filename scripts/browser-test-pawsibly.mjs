@@ -190,6 +190,8 @@ try{
   await run.screenshot({path:'test-results/pawsibly-results-'+viewport.width+'x'+viewport.height+'.png'});
  }
  await run.locator('#nextResult').click();assert.equal(await run.evaluate(()=>window.__PAWSIBLY_TEST__.getState().index),1,'Result primary action advances to room two');
+ assert.equal(await run.evaluate(()=>window.__PAWSIBLY_TEST__.getState().coachTile),null,'No forced glow after the onboarding room');
+
 
  }finally{await run.close()}
 
