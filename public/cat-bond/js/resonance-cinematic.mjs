@@ -97,12 +97,19 @@ export function buildCanonicalScene({view,campaign,manifest,staging=false,openin
        effect:'sanctuary',note:[261.63,293.66,329.63,392,440,523.25][i]});
     }
   }
-  if(scene.id==='finale:B-04'){
-    frames.unshift({id:'finale:B-04-memory-bell',image:'assets/resonance-world-v2/starfall.webp',
-      alt:{zh:'记忆回到守铃者身边',en:'The Bellkeeper’s memories return'},durationMs:3400,transitionMs:800,
-      layers:[{image:'assets/core-art-remaster/leads/player.webp',kind:'actor',x:42,y:68,width:18,travel:2},{image:'assets/core-art-remaster/leads/muling.webp',kind:'actor',x:58,y:68,width:18,travel:-2}],camera:{from:{x:0,y:0,scale:1},to:{x:0,y:0,scale:1.04}},effect:'sanctuary',note:392,requireReply:true,subtitle:{zh:{speaker:'暮铃',text:'星铃重新响了。暮铃走到你身边，轻轻摇了两下铃。'},en:{speaker:'Luna',text:'The Star Bell rings again. Luna comes to your side and rings twice.'}}});
+  if(scene.id==='starfall:F-05'){
+    // The player must examine the familiar crooked-ear lamp before the memory lapse.
+    frames[0]={...frames[0],requireLamp:true,alt:{zh:'歪耳灯',en:'The crooked-ear lantern'}};
   }
-  return {ok:true,scene:{id:scene.id,sourceSceneId:scene.id.split(':')[1],title:scene.id==='prologue:P-02'?{zh:'抉择',en:'The Choice'}:scene.title,chapter:{zh:'星铃回响',en:'Echoes of the Starbell'},mode:'auto',allowSkip:scene.id!=='finale:B-04',frames}};
+  if(scene.id==='finale:B-04'){
+    // The six bells are already restored at this checkpoint. Never show the old cracked map.
+    // The portrait adapter selects the corresponding uncropped native paintings.
+    const first={id:'finale:B-04-memory-bell',image:'assets/combat/star-bell-arena-chorus-wide.webp',
+      alt:{zh:'六座古铃回应，星铃恢复',en:'Six bells answer; the Star Bell is restored'},durationMs:3200,transitionMs:250,effect:'sanctuary',note:392};
+    for(let i=0;i<frames.length;i++){const f=frames[i];frames[i]={...f,image:'assets/core-art-remaster/story/b04-reunion.webp',transitionMs:250,camera:{from:{x:0,y:0,scale:1},to:{x:0,y:0,scale:1}},waitForInput:true};}
+    frames.unshift(first);
+  }
+  return {ok:true,scene:{id:scene.id,sourceSceneId:scene.id.split(':')[1],title:scene.id==='prologue:P-02'?{zh:'抉择',en:'The Choice'}:scene.title,chapter:{zh:'星铃回响',en:'Echoes of the Starbell'},mode:'auto',allowSkip:scene.id!=='starfall:F-05',frames}};
 }
 
 // Pure permission check: no save, story mutation, staging or URL override.

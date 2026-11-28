@@ -100,12 +100,13 @@ async function play(sceneId){
      const v=runtime.view(),line=s.lines[v.cursor],actor=campaign.cast[line.speaker];
      if(!v.lineReady)throw Error("dialogue-awaits-gameplay");
      const name={zh:line.speaker==="player"?"你":actor?.name?.zh||s.title.zh,en:line.speaker==="player"?"You":actor?.name?.en||s.title.en};
+     if(sceneId==='starfall:F-05'&&v.cursor===0){if(!await acknowledge({zh:'歪耳灯',en:'The crooked-ear lantern'},{zh:'小灯在你爪边轻轻晃动。',en:'The little lantern sways beside your paw.'},{zh:'看看歪耳灯',en:'Examine the crooked-ear lantern'}))return;}
      if(!await acknowledge(name,line.text,{zh:"继续",en:"Continue"}))return;
      if(!current())return;
      if(!runtime.nextLine(token).ok)throw Error("dialogue-save-failed");
     }
     if(!current())return;
-    if(!await acknowledge(s.title,sceneId==="starfall:F-02"?{zh:"原来当年是你用自己的记忆封住回响。五座古铃已经恢复，现在去找暮铃。",en:"You sealed the echoes with your own memories. Five ancient bells now ring again. Find Luna."}:sceneId==="starfall:F-05"?{zh:"暮铃奔向了中央星铃。追上她，阻止回响夺走更多记忆。",en:"Luna has run toward the Star Bell. Follow her before the echoes steal more memories."}:{zh:"记忆终于回来了。现在一起回家。",en:"The memories have returned. It is time to go home."},{zh:"继续旅程",en:"Continue journey"}))return;
+    if(!await acknowledge(s.title,sceneId==="starfall:F-02"?{zh:"原来当年是你用自己的记忆封住回响。五座古铃已经恢复，现在去找暮铃。",en:"You sealed the echoes with your own memories. Five ancient bells now ring again. Find Luna."}:sceneId==="starfall:F-05"?{zh:"暮铃奔向了中央星铃。追上她，阻止回响夺走更多记忆。",en:"Luna has run toward the Star Bell. Follow her before the echoes steal more memories."}:{zh:"记忆终于回来了。现在一起回家。",en:"The memories have returned. It is time to go home."},sceneId==='finale:B-04'?{zh:'和暮铃回家',en:'Go home with Luna'}:{zh:"继续旅程",en:"Continue journey"}))return;
     if(!current())return;
     for(const op of runtime.view().objective.filter(op=>op.startsWith("cinematic:"))){if(!runtime.evidence({sceneId,operation:op,region:s.chapter,verified:true,token}).ok)throw Error("cinematic-evidence-failed");}
     if(!runtime.finish(token).ok)throw Error("scene-finish-failed");

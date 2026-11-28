@@ -211,7 +211,7 @@ function install(){
    for(const [i,n] of f.nodes.entries()){const item=regionStatus.children[i],label=item.firstChild,meter=item.lastChild;const name=tr(...REGION_KITS[n.region].name);label.textContent=name+(n.done?" ✓":"");meter.value=n.done?100:n.integrity;meter.setAttribute("aria-label",name+" "+tr("伙伴状态","Ally integrity")+" "+n.integrity+"%");item.classList.toggle("is-threatened",f.cast?.node===i);item.classList.toggle("is-secured",n.done);}
   }
   warning.hidden=second||!f.cast;
-  if(!warning.hidden){const n=f.nodes[f.cast.node];warning.textContent=n?tr("铃声来袭：守护 ","Incoming pulse: protect ")+tr(...REGION_KITS[n.region].name):tr("中央回响：离开预警范围","Central echo: leave the marked area");}
+  if(!warning.hidden){const n=f.nodes[f.cast.node];warning.textContent=n?(first?tr("牵引预警：离开标记圈 ","Tether warning: leave the marked circle "):tr("铃声来袭：守护 ","Incoming pulse: protect "))+tr(...REGION_KITS[n.region].name):tr("中央回响：离开预警范围","Central echo: leave the marked area");}
   const compact=document.getElementById("cb-finale-compact");
   if(compact){
    const goal=!warning.hidden&&f.cast?.node>=0?tr("守护："+tr(...REGION_KITS[f.nodes[f.cast.node].region].name),"Protect "+tr(...REGION_KITS[f.nodes[f.cast.node].region].name)):

@@ -23,6 +23,7 @@ function install(){
  function show(){
   const v=runtime.view(),game=window.__game;
   if(!v.current||game?.scene==="battle"||document.getElementById("cb-finale-result"))return false;
+  if(v.current.id==="finale:B-03"&&!v.objective.length){scheduleFinish();return false;}
   // Regional battle rewards must be acknowledged before the next story overlay.
   if(document.querySelector('#panel.open #library-battle-ok')){deferredDialogue={owner:State.S,id:v.current.id};return false;}
   // Cinematic-only scenes have a physical entrance and an approved shot sequence.
@@ -79,8 +80,6 @@ function install(){
   const mobile=()=>window.matchMedia("(orientation:portrait) and (max-width:700px)").matches;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const shots=[
-   {wide:"../../assets/combat/star-bell-arena-chorus-wide.webp",tall:"../../assets/mobile-portrait/battle-finale-chorus.webp",zh:"六座古铃再次回应，失去的记忆回来了。",en:"The six bells answer again, and lost memories return."},
-   {wide:"../../assets/core-art-remaster/story/b04-reunion.webp",tall:"../../assets/mobile-portrait/story-b04-reunion.webp",zh:"这一次，他们一起回家。",en:"This time, they go home together."},
    {wide:"../../assets/core-art-remaster/story/e03-garden.webp",tall:"../../assets/mobile-portrait/story-e03-garden.webp",zh:"朋友们快到了。多准备几杯茶吧。",en:"Their friends are coming. Put on a few more cups of tea."}
   ];
   let art=null,shot=-1,timer=0,disposed=false,generation=0,finished=false;
@@ -144,7 +143,7 @@ function install(){
   if(scheduled)return;scheduled=true;const scheduledRoot=State.S;queueMicrotask(()=>{scheduled=false;
    if(scheduledRoot!==State.S)return;
    if(slot&&slot!==State.S){close();return}
-   const v=runtime.view();if(!v.current){if(v.ending&&State.S.starbellEndingFilm?.version===1&&["film","title"].includes(State.S.starbellEndingFilm.phase)&&window.__game?.scene==="yard")showEndingTitle();return;}
+   const v=runtime.view();if(v.current?.id==="finale:B-03"&&!v.objective.length&&v.lineReady&&v.cursor<v.current.lines.length&&window.__game?.scene==="map"&&window.WorldMap?.currentRegion==="finale"){const r=runtime.nextLine(runtime.capture());if(r.ok)scheduleFinish();return;}if(!v.current){if(v.ending&&State.S.starbellEndingFilm?.version===1&&["film","title"].includes(State.S.starbellEndingFilm.phase)&&window.__game?.scene==="yard")showEndingTitle();return;}
    // Title handoff exclusively retires the four historical presentation checkpoints.
    // Background slot-change notifications cannot consume them before the context overlay is shown.
    if(/^prologue:P-0[1-4]$/.test(v.current.id)&&campaign.openingPresentationVersion===2)return;

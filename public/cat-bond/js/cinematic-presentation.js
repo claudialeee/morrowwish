@@ -231,7 +231,7 @@
       this.nodes.pause.addEventListener('click', () => this.paused ? this.resume() : this.pause());
       this.nodes.skip.addEventListener('click', () => this.skip());
       this.nodes.continue.addEventListener('click', () => this.next(true));
-      this.nodes.stage.addEventListener('click', event => {if(!this.scene?.frames?.[this.frameIndex]?.requireReply&&!event.target.closest('button,a,input,select,textarea'))this.next(true);});
+      this.nodes.stage.addEventListener('click', event => {if(!this.scene?.frames?.[this.frameIndex]?.requireReply&&!this.scene?.frames?.[this.frameIndex]?.requireLamp&&!event.target.closest('button,a,input,select,textarea'))this.next(true);});
       this.updateControls();
     }
 
@@ -305,11 +305,13 @@
         this.options.onCheckpoint?.(this.snapshot());
       };
       // A subtitle change on the same authored shot must not restart zoom or fade.
-      const portraitShot=window.matchMedia('(orientation:portrait) and (max-width:700px)').matches&&/\/(f02-history|b04-reunion)\.webp(?:[?#]|$)/.exec(frame.image);
-      const presentedImage=portraitShot?'assets/mobile-portrait/story-'+portraitShot[1]+'.webp':frame.image;
+      const tall=window.matchMedia('(orientation:portrait) and (max-width:700px)').matches;
+      const portraitShot=tall&&/\/(f02-history|b04-reunion|star-bell-arena-chorus-wide)\.webp(?:[?#]|$)/.exec(frame.image);
+      const presentedImage=portraitShot?(portraitShot[1]==='star-bell-arena-chorus-wide'?'assets/mobile-portrait/battle-finale-chorus.webp':'assets/mobile-portrait/story-'+portraitShot[1]+'.webp'):frame.image;
       this.nodes.stage.dataset.nativePortrait=String(!!portraitShot);
       if (this.activeImage === presentedImage && this.nodes.stack.querySelector('.cbcp-art')) { ready(); return; }
       const previous = Array.from(this.nodes.stack.children);
+      let imageReady=false;const loadTimeout=window.setTimeout(()=>{if(!imageReady)fail();},2500);
       const image = document.createElement('img');
       image.className = 'cbcp-art';
       image.alt = localized(frame.alt, lang);
@@ -318,9 +320,10 @@
       image.style.opacity = '0';
       image.style.objectPosition = frame.focus || 'center';
       if(/\/(f02-history|b04-reunion)\.webp(?:[?#]|$)/.test(frame.image))image.dataset.keepActors='true';
-      image.addEventListener('error', fail, {once:true});
+      image.addEventListener('error',()=>{window.clearTimeout(loadTimeout);fail();},{once:true});
       image.addEventListener('load', async () => {
-        try { await image.decode?.(); } catch (_) { fail(); return; }
+        try { await image.decode?.(); } catch (_) { window.clearTimeout(loadTimeout);fail(); return; }
+        imageReady=true;window.clearTimeout(loadTimeout);
         if (token !== this.renderToken || !this.scene) { image.remove(); return; }
         this.activeImage = presentedImage;
         this.nodes.stage.style.setProperty('--cbcp-backplate',`url("${presentedImage}")`);
@@ -371,7 +374,7 @@
       const from = camera?.from || { x: 0, y: 0, scale: 1.02 };
       const to = camera?.to || { x: 0, y: 0, scale: 1.06 };
       const factor = reduced ? 0 : clamp(depth, 0, 1.5);
-      node.style.transition = `opacity ${clamp(transitionMs ?? 520, 320, 1000)}ms ease`;
+      node.style.transition = `opacity ${clamp(transitionMs ?? 520, 200, 1000)}ms ease`;
       const transform=p=>{const scale=reduced?1:Math.max(.94,Math.min(1,Number(p.scale||1)));const bound=(1-scale)*50,clamp=v=>Math.max(-bound,Math.min(bound,v));return `translate3d(${clamp(Number(p.x||0)*factor)}%,${clamp(Number(p.y||0)*factor)}%,0) scale(${scale})`;};
       node.style.transform=transform(to);
       if(!reduced&&node.animate){
@@ -497,7 +500,7 @@
       this.nodes.pause.disabled=!this.frameReady;
       this.nodes.skip.disabled=!this.frameReady;
       this.nodes.skip.hidden = !this.scene?.allowSkip;
-      this.nodes.continue.textContent = this.scene?.frames?.[this.frameIndex]?.requireReply ? (lang === 'zh' ? '摇两下铃回应' : 'Ring twice in reply') : this.scene?.openingFlow
+      this.nodes.continue.textContent = this.scene?.frames?.[this.frameIndex]?.requireLamp ? (lang==='zh'?'看看歪耳灯':'Examine the crooked-ear lantern') : this.scene?.frames?.[this.frameIndex]?.requireReply ? (lang === 'zh' ? '摇两下铃回应' : 'Ring twice in reply') : this.scene?.openingFlow
         ? (lang === 'zh' ? '下一幕' : 'Next scene')
         : this.frameIndex < (this.scene?.frames?.length || 1) - 1
           ? (lang === 'zh' ? '继续' : 'Continue')
@@ -509,7 +512,7 @@
 
     startTimer(remainingOverride) {
       this.clearTimer();
-      if (!this.scene || !this.frameReady || this.paused || this.scene.mode === 'manual' || this.scene.frames[this.frameIndex]?.requireReply) return;
+      if (!this.scene || !this.frameReady || this.paused || this.scene.mode === 'manual' || this.scene.frames[this.frameIndex]?.requireReply || this.scene.frames[this.frameIndex]?.requireLamp || this.scene.frames[this.frameIndex]?.waitForInput) return;
       const duration = Number(this.scene.frames[this.frameIndex]?.durationMs) || 0;
       if (duration <= 0) return;
       const remaining = remainingOverride == null ? Math.max(0, duration - this.frameElapsedMs) : Math.max(0, remainingOverride);
