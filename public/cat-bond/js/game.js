@@ -1519,7 +1519,7 @@ class Game {
           duoLabel.textContent=absent?(zh?State.catName(absent)+' 已离场':State.catName(absent)+' off field'):b.duoReady()
             ?'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+b.duo.name+'！'
             :'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+Math.floor(b.duoCharge)+'%';
-          duoButton.setAttribute('aria-label',
+          duoButton.setAttribute('aria-label',absent?(zh?State.catName(absent)+' 已退场，双猫合击暂不可用':State.catName(absent)+' is off field; duo unavailable'):
             zh?'双猫合击，当前充能'+Math.floor(b.duoCharge)+'%，快捷键 F'
               :'Duo ultimate, '+Math.floor(b.duoCharge)+'% charged, shortcut F');
           duoButton.title=absent?(zh?State.catName(absent)+' 已退场，双猫合击暂不可用':State.catName(absent)+' is off field; duo unavailable'):(zh?'双猫合击 · 充能达到100%后释放（电脑F键）':'Duo Ultimate · Cast at 100% charge (F on desktop)');
