@@ -2163,6 +2163,21 @@
   Object.assign(DICT, {'圆宝':'Pudding', '加菲':'Pudding', '奶奶':'Snowball'});
   DICT["加菲猫（异国短毛猫），扁扁的脸颊、圆滚滚的肚子，最爱坐着守护伙伴。"] = "Pudding is a plush Exotic Shorthair with round cheeks and a chubby belly. This brave kitten loves protecting friends.";
   DICT['地图'] = 'Map'; // Prevent a stray Chinese map label on the English home screen.
+  Object.assign(DICT, {
+  "铜红细密渐层短毛，大耳、浅金绿眼，阿比西尼亚型。": "Copper-red ticked shorthair, large ears and pale golden-green eyes.",
+  "银底黑玫瑰斑短毛，黄绿眼，孟加拉型。": "Silver shorthair with dark rosettes and yellow-green eyes.",
+  "白底橘黑三花短毛，琥珀眼。": "White, orange and black calico with amber eyes.",
+  "深棕黑窄条纹配白脸、白胸和白脚，榛绿眼、蓬松中毛。": "Dark tabby with a white face, chest and paws, hazel-green eyes.",
+  "纯黑短毛，金黄眼。": "Black shorthair with golden eyes.",
+  "银灰条纹长毛，明显蓬松环纹尾和白银颈毛，黄绿眼。": "Silver tabby longhair with a fluffy ringed tail and yellow-green eyes.",
+  "棕虎斑长毛，耳尖簇毛和厚颈毛，森林猫型，黄绿至榛色眼。": "Brown tabby forest-cat look with tufted ears and a thick ruff.",
+  "蓝炭色近纯色长毛，金黄眼，无明显白胸白脚。": "Charcoal-blue longhair with golden eyes.",
+  "橘虎斑加白口鼻、胸口与脚，眼睛呈琥珀至黄绿。": "Orange tabby with a white muzzle, chest and paws.",
+  "灰褐双色重点长毛，倒 V 白脸、蓝眼，布偶型。": "Blue-eyed bicolor point longhair with a white inverted-V face.",
+  "深炭黑与铜橘玳瑁虎斑，橘区带条纹，黄绿眼。": "Dark tortoiseshell tabby with copper-orange stripes and yellow-green eyes.",
+  "蓝眼白长毛，白面、白耳及白色蓬松尾。": "White longhair with bright blue eyes.",
+  "炭灰与白口鼻、白胸和白趾长毛，金黄眼。": "Charcoal-and-white longhair with a white muzzle, chest and toes."
+});
   var KEYS = Object.keys(DICT).sort(function (a, b) { return b.length - a.length; });
   // Han ideographs + CJK symbols/punctuation + fullwidth forms.
   var CJK = /[一-鿿　-〿＀-￯]/;
