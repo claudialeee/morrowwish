@@ -47,3 +47,10 @@ export function unprojectPortrait(id,p,remote=false){
  let best=null;for(const s of m.segs){let offset=0,total=polyLength(s.poly);for(let i=1;i<s.poly.length;i++){const a=s.poly[i-1],b=s.poly[i],length=dist(a,b),q=closest(p,a,b);if(!best||q.d<best.d)best={d:q.d,p:mix(s.a,s.b,(offset+q.t*length)/(total||1))};offset+=length;}}
  return best?.p||p;
 }
+
+// Wide scene coordinates calibrated against the actual painted floor and stair treads.
+// Map the old logical routes into these positions; saved coordinates and proof gates remain unchanged.
+const wideFeet={library:[[.10,.83],[.175,.70],[.20,.63],[.29,.548],[.405,.55],[.453,.465],[.47,.375],[.65,.365],[.76,.366],[.817,.318],[.89,.258]],sky:[[.10,.80],[.10,.70],[.153,.614],[.177,.549],[.419,.530],[.58,.55],[.662,.505],[.704,.441],[.748,.364],[.82,.313],[.89,.249]]};
+for(const [id,feet] of Object.entries(wideFeet))maps[id+"-wide"]=build(regionAnchors[id].route.map((a,i)=>({landscape:a.landscape,portrait:feet[i]})));
+export const projectWideGround=(id,p)=>projectPortrait(id+"-wide",p);
+export const unprojectWideGround=(id,p)=>unprojectPortrait(id+"-wide",p);
