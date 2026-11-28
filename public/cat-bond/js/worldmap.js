@@ -341,6 +341,26 @@
     refreshUnlocks();
   }
 
+  // Persistent, deduplicated legendary trail; old discoveries also count.
+  function legendaryTrail(){
+    const wm=ensureSave(),creek=wm.regions.creek.nodes||[],volcano=wm.regions.volcano.nodes||[];
+    return {active:!!wm.trackEmber,done:!!window.State.S.dex?.jinwu,
+      clues:[creek.includes('creek_secret'),volcano.includes('volcano_secret'),volcano.some(n=>/^volcano_n\d+$/.test(n))]};
+  }
+  function trackEmber(){
+    if(!isUnlocked('volcano'))return false;
+    ensureSave().trackEmber=true;window.State.save();ensureTrackedEmber();return true;
+  }
+  function ensureTrackedEmber(){
+    if(!world||world.region.id!=='volcano')return;
+    const trail=legendaryTrail();
+    if(!trail.active||trail.done||!trail.clues.every(Boolean)||world.spawns.some(s=>s.tracked))return;
+    let s=world.spawns.find(s=>s.sp==='jinwu'&&s.cd<9999);
+    if(!s){const x=Math.min(WORLD_W-150,world.px+190),y=Math.max(120,Math.min(WORLD_H-120,world.py+35));
+      s={sp:'jinwu',x,y,homeX:x,homeY:y,cd:0,bob:0,face:1,stride:0,pace:.5,encounterRoll:Math.random()};world.spawns.push(s);}
+    s.tracked=true;s.level=window.Battle?.CaptureBattle?.previewWildLevel({...window.GameData.speciesById('jinwu'),encounterRoll:s.encounterRoll},'volcano',window.UI?.getPreferredBattleTeam?.())||9;
+    game?.toast?.(window.MorrowwishI18n?.get?.()==='zh'?'传说线索齐全！焰焰已现身。':'All clues found! Ember has appeared.');
+  }
   function enterRegion(id) {
     if (!isUnlocked(id)) {
       if (game && game.toast) game.toast('🔒 区域未解锁');
@@ -620,6 +640,7 @@
     };
     // seed explored fraction already achieved (so the bar reflects saved progress)
     world.baseExplored = prog.explored || 0;
+    ensureTrackedEmber();
   }
 
   function update(dt) {
@@ -634,7 +655,7 @@
     if(mode!=='region'||!world||!game)return false;
     world.panMode=false;
     const x=world.cam.x+sx,y=world.cam.y+sy;
-    const target=world.spawns.filter(s=>s.cd<=0).map(s=>({s,d:Math.min(Math.hypot(s.x-x,s.y-y),Math.hypot(s.x-x,s.y-34-y))})).sort((a,b)=>a.d-b.d)[0];
+    const target=world.spawns.filter(s=>s.cd<=0).map(s=>({s,d:Math.min(Math.hypot(s.x-x,s.y-y),Math.hypot(s.x-x,s.y-64-y))})).sort((a,b)=>a.d-b.d)[0];
     world.selectedEncounter=target&&target.d<54?target.s:null;
     world.target=world.selectedEncounter?{x:world.selectedEncounter.x,y:world.selectedEncounter.y}:{x:Math.max(60,Math.min(WORLD_W-60,x)),y:Math.max(60,Math.min(WORLD_H-60,y))};
     return true;
@@ -652,6 +673,10 @@
   function updateRegion(dt) {
     var w = world, k = game.keys || {};
     w.t += dt;
+    // Recompute only when the roster or difficulty changes, using the same stored roll.
+    const roster=window.UI?.getPreferredBattleTeam?.()||window.State.S.cats;
+    const signature=window.State.difficulty()+':'+roster.map(c=>c.uid+'@'+c.level).join(',');
+    if(w.levelSignature!==signature){w.levelSignature=signature;for(const s of w.spawns){const sp=window.GameData.speciesById(s.sp);s.level=window.Battle?.CaptureBattle?.previewWildLevel({...sp,encounterRoll:s.encounterRoll},w.region.id,roster)||1;}}
     if (w.flash > 0) w.flash -= dt;
 
     // ---- movement (WASD / arrows) ----
@@ -809,6 +834,7 @@
     }
     window.State.save();
     if (cbCollect) cbCollect(reward);
+    ensureTrackedEmber();
   }
 
   // ================================================================
@@ -1160,7 +1186,7 @@
       // Player sees the exact Lv. and rarity BEFORE deciding to start the
       // encounter; the tag is compact but legible on small touch screens.
       if(spInfo){
-        const label='Lv.'+(s.level||1)+' · '+spInfo.rarity;
+        const label=(s.tracked?'★ ':'')+'Lv.'+(s.level||1)+' · '+spInfo.rarity;
         ctx.save();ctx.textAlign='center';ctx.font='800 11px system-ui';
         const ww=Math.max(62,ctx.measureText(label).width+17);
         ctx.fillStyle='#fffcf1e8';ctx.strokeStyle=rColor;ctx.lineWidth=1.5;
@@ -1323,6 +1349,8 @@
     isUnlocked: isUnlocked,
     teamAvgLevel: teamAvgLevel,
     unlockHint: unlockHint,
+    legendaryTrail: legendaryTrail,
+    trackEmber: trackEmber,
     refreshUnlocks: refreshUnlocks,
     getRegionSpawnWeights: getRegionSpawnWeights,
     regionById: regionById,
