@@ -1061,7 +1061,7 @@ const UI = {
         <div class="duo-personality-list">${personalityNotes.map(note=>'<p>'+esc(note)+'</p>').join('')}</div>
         <div class="duo-meter"><span style="width:${p}%"></span></div>
         <div class="duo-move-evolution" aria-label="${en?'Duo move upgrades':'双猫合击升级'}">
-          <div class="${p>=20?'unlocked':''}"><b>20 · ${p>=20?(en?'Twin Pounce':'联手飞扑'):'🔒 ???'}</b><span>${p>=20?(en?'Twin strike and elemental resonance':'联手攻击与元素共鸣'):(en?'Unlock at Trust 20':'默契20解锁')}</span></div>
+          <div class="${p>=20?'unlocked':''}"><b>20 · ${p>=20?(en?'Twin Pounce':'联手飞扑'):'🔒 ???'}</b><span>${p>=20?(en?'Twin strike and elemental resonance (8.2 s)':'联手攻击与元素共鸣（8.2 秒）'):(en?'Unlock at Trust 20':'默契20解锁')}</span></div>
           <div class="${p>=60?'unlocked':''}"><b>60 · ${p>=60?(en?'Cross Claws':'交叉爪击'):'🔒 ???'}</b><span>${p>=60?(en?'Additional cross attack':'追加交叉攻击'):(en?'Unlock at Trust 60':'默契60解锁')}</span></div>
           <div class="${p>=90?'unlocked':''}"><b>90 · ${p>=90?(en?'Soulbound Finale':'终极连斩'):'🔒 ???'}</b><span>${p>=90?(en?'Additional finishing strike':'追加终结攻击'):(en?'Unlock at Trust 90':'默契90解锁')}</span></div>
         </div>
@@ -2762,6 +2762,7 @@ const UI = {
       :(en?'Wild cat encounter':'发现野生猫咪');
     wildSp={...wildSp,encounterRoll:wildSp.encounterRoll??Math.random()};
     const region=opts.origin==='map'?(window.WorldMap?.currentRegion||'home'):'yard';
+    wildSp.encounterRegion=region;
     const preview=(cats)=>window.Battle?.CaptureBattle?.previewWildLevel?.(wildSp,region,cats)||1;
     const encounterLvl=preview(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean));
     this.panel(`<span class="card-close">×</span>
