@@ -4953,3 +4953,10 @@ body.cb-exploring #stage #yard-actions{
 @media(max-width:520px) and (orientation:portrait){
  #stage #battle-ui #battle-coach-card{bottom:max(175px,calc(env(safe-area-inset-bottom,0px) + 160px));max-width:44%;font-size:11px}
 }
+
+/* Work round 2: keep guard cues on actionable controls, not the arena. */
+#stage #battle-ui .move.capture-break-hint{outline:2px solid #ffdb77;outline-offset:2px;box-shadow:0 0 9px #ffdb77}
+.legendary-trail{border:1px solid #d7ae62;background:#fff6df;border-radius:12px;padding:12px;margin:10px 0}
+.legendary-trail .legendary-clues{font-size:.84rem;line-height:1.5;margin:6px 0 10px;color:#614522}
+.retry-tip{border-left:3px solid #d5a766;padding:6px 9px;background:#fff7e8}
+@media(max-width:430px){#stage #battle-ui .move-bar .move{min-height:44px;min-width:44px}}
