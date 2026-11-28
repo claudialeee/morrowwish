@@ -2902,3 +2902,9 @@ RSI cycle 2026-11-28T19:45:36Z: 5 candidates (mid-tight-committed, far-patient-t
 
 ## RSI
 RSI cycle 2026-11-28T21:*Z (log batch): 5 candidates proposed (mid-mid-mid-v2 island mutation, hp-reactive-tight, closing-reverse-execute, stomp-charge, qe-sequential). No agent beat baseline 0.268 this cycle; archive stable 8/256. Parallel worker (ec06663c) re-verified clean: 9/9 workers completed cache in ~275s cold / ~29s warm. run-cycle.sh daemon launcher shipped (scripts/rsi/run-cycle.sh).
+
+## RSI
+RSI cycle 2026-11-28T22:*Z: 5 candidates (mid-mid-mid island mutation, hp-staircase-3, pack-count-escalation, tempo-signal-band, closing-stomp-double-trigger). No agent beat MOBA judge; no new niche filled. Archive stable 8/256, best stays agent:mid-mid-mid 0.273. 264s elapsed.
+
+## RSI
+RSI cycle 2026-11-28T23:*Z: 5 agent-proposed candidates (mid-mid-mid-rush-mid, q-ready-dilate, hp-inverse-width, closing-hp-cross, e-charge-telegraph). Parallel path was silently broken for N cycles (master/worker _cacheKey mismatch — master hashed `band.toString()` wrapper text, worker hashed `bandBody` raw source → always-miss → "produced no cache — skipping" for every agent candidate). Fixed in dd144d8f. This cycle is the FIRST honest agent-evaluation in several cycles. Rank: agent:closing-hp-cross 0.223 (new best among agents this cycle but below rule disciplined-hug 0.253 + baseline 0.220), hp-inverse-width 0.195, q-ready-dilate 0.155, e-charge-telegraph 0.152, mid-mid-mid-rush-mid 0.115. No agent beat engine baseline on the MOBA judge, no new niche filled. Archive 9/256, best still rule disciplined-hug 0.253.
