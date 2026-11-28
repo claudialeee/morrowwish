@@ -40,16 +40,10 @@ assert.equal(evidence('win').ok,false,'guardian requires physical arrival');
 assert.ok(explorer.walk(...bossPoint));for(let i=0;i<1000&&explorer.moving;i++)explorer.tick(.05);
 assert.ok(explorer.near(bossPoint));assert.equal(evidence('loss').ok,false,'loss cannot clear guardian');
 // Unit-level battle outcome fixture, not real-browser combat evidence.
-assert.ok(evidence('win').ok);assert.deepEqual(bridge.view().objective,['repair:library','melody:library']);
-const q=layouts.library.features['repair:library'];assert.ok(explorer.walk(...q));for(let i=0;i<1000&&explorer.moving;i++)explorer.tick(.05);
-assert.ok(explorer.near(q));const fakeRoot=structuredClone(root);delete fakeRoot.resonanceExploration.interactions[scene.id+':'+op];
-const fakeState={S:fakeRoot,activeSlot:()=>'forged-mirror',save:()=>({ok:true})};
-const forged=createWorldBridge(fakeState);assert.equal(createExplorer(forged,'library',{adventureActions:true}).interact('repair:library').ok,false,'repair requires verified mirror trace');
-const reloaded=createExplorer(bridge,'library',{adventureActions:true});assert.ok(reloaded.interact('repair:library').ok);assert.deepEqual(bridge.view().objective,['melody:library']);
-assert.deepEqual(reloaded.invited.sort(),['baikan','moye'],'both residents attend after verified repair');
-assert.equal(bridge.recordWorld(scene.id,'melody:library',{sceneId:scene.id,operation:'melody:library',region:'library',verified:true,adventureAction:true,participants:[],token:rt.capture()}).ok,false,'cannot bypass both residents');
-assert.ok(reloaded.interact('melody:library').puzzle);
-assert.equal(reloaded.puzzle.values.length,2,'residents lead the first two notes');
-assert.ok(reloaded.operate(reloaded.puzzle.goal[2]).ok);
-assert.ok(!getSlotRuntime(State).view().objective.includes('melody:library'));
+// Canon 3 restores the sanctuary atomically on a verified guardian victory.
+assert.ok(evidence('win').ok);assert.deepEqual(bridge.view().objective,[]);
+assert.ok(bridge.view().sanctuaries.includes('library'));assert.ok(bridge.view().melodies.includes('library'));
+assert.equal(evidence('win').ok,false,'guardian victory cannot be committed twice');
+const reloaded=createWorldBridge(State);assert.deepEqual(reloaded.view().objective,[]);assert.ok(reloaded.view().melodies.includes('library'));
+assert.equal(reloaded.recordWorld(scene.id,'melody:library',{sceneId:scene.id,operation:'melody:library',region:'library',verified:true,adventureAction:true,participants:[],token:rt.capture()}).ok,false,'restored melody cannot be granted again');
 console.log('Canon 2.2: new-position recognition, wrong/early choice, no Catdex dependency, forged proof rejection, world bridge and reload passed');
