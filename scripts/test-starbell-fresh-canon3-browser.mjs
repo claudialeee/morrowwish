@@ -29,7 +29,7 @@ try{
  if(fixture){await press(page.locator('#intro-continue'));await press(page.locator('#intro-slot-list [data-slot="slot1"]'));await page.waitForFunction(id=>CatBondResonance.view().current?.id===id&&['map','yard'].includes(__game.scene),fixture.restoredScene,{timeout:25000});await page.evaluate(l=>MorrowwishI18n.set(l),lang);assert.equal(await page.evaluate(()=>window.__STARBELL_DEVELOPER__),false);console.log('SYNTHETIC CHAPTER RESTORED',scope,lang,fixture.restoredScene);}else{
  await press(page.locator('#intro-start'));await press(page.locator('#intro-slot-list [data-slot="slot1"]'));
  await page.locator('#cb-player-first-intro').waitFor();
- await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'敲一下铃':'Tap the bell',exact:true}));await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'去找那只猫':'Find the other cat',exact:true}));
+ await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'碰一下小铃':'Touch the little bell',exact:true}));await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'去找那只猫':'Find the other cat',exact:true}));
  await press(page.locator('[data-npc-talk="muling"]'));const encounter=page.locator('#cb-traveler-encounter');await encounter.waitFor();
  for(let i=0;i<6;i++)await press(encounter.getByRole('button',{name:i===5?(lang==='zh'?'告别':'Say goodbye'):(lang==='zh'?'继续':'Continue'),exact:true}));
  await encounter.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>CatBondResonance.view().openingMet),true);

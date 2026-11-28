@@ -41,7 +41,7 @@ for(const profile of [{name:'desktop',viewport:{width:1440,height:900},hasTouch:
  assert.equal(await page.locator('.cbcp-root:not([hidden])').count(),0);assert.deepEqual(await page.evaluate(()=>State.S.cats.map(c=>c.species)),['jinjc']);
  assert.equal(await page.evaluate(()=>CatBondResonance.view().muling),'unmet');
  assert.equal(await page.evaluate(()=>Object.values(State.S.resonance.evidence).flat().some(o=>o.startsWith('cinematic:'))),false);
- await screenshot('context');if(meet){await press(intro.getByRole('button',{name:tr('敲一下铃','Tap the bell'),exact:true}));const response=intro.getByRole('button',{name:tr('去找那只猫','Find the other cat'),exact:true});await response.waitFor();assert.match(await intro.innerText(),locale==='zh'?/回应/:/answered/);await press(response);}else await press(intro.getByRole('button',{name:tr('跳过介绍','Skip introduction'),exact:true}));
+ await screenshot('context');if(meet){await press(intro.getByRole('button',{name:tr('碰一下小铃','Touch the little bell'),exact:true}));const response=intro.getByRole('button',{name:tr('去找那只猫','Find the other cat'),exact:true});await response.waitFor();assert.match(await intro.innerText(),locale==='zh'?/回应/:/reply|rang twice/);await press(response);}else await press(intro.getByRole('button',{name:tr('跳过介绍','Skip introduction'),exact:true}));
  const guide=page.locator('.sg-prologue-guide');
  // The fish cake must be discoverable before approaching it or hearing the travel dialogue.
  const snack=page.locator('[data-garden-explore="snack"]');await snack.waitFor({state:'visible'});
