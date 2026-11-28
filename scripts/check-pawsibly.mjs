@@ -534,6 +534,23 @@ assert.equal(pausedGuardFar.exposure,0,
  assert.ok(nodes.get('menuButton').classList,'Badge animation shares the existing menu control');
  assert.ok(events.some(e=>e.name==='cat_progress_reset'),'Full reset must be tracked once');
  
+// Follow the live first-run glow, without teleporting or granting fish.
+const coached=test.getState();
+let coachTurns=0;
+while(!coached.done&&coachTurns++<40){
+ const next=coached.coachTile;
+ assert.ok(next,'First-run guidance must provide a next tile until the result');
+ const dx=next.x-coached.cat.x,dy=next.y-coached.cat.y;
+ assert.equal(Math.abs(dx)+Math.abs(dy),1,'Guided target is an actionable adjacent tile');
+ test.move(dx,dy);
+}
+assert.equal(coached.winning,true,'Following the complete first-run glow must win');
+assert.equal(coached.got,4,'Guided run should teach the optional fourth fish');
+assert.equal(coached.broken.size,1,'Guided run should teach the bonus vase');
+assert.equal(coached.caughtCount,0,'Guided run must avoid captures');
+assert.equal(coached.resultStars,3,'A fresh player can earn all three stars by following the tutorial');
+test.choose(0,false);assert.equal(test.getState().coachTile,null,'A completed first room must not force tutorial on replay');
+test.choose(1,false);assert.equal(test.getState().coachTile,null,'Room two must be independent');
 test.choose(1,false);const failed=test.getState();failed.cat={x:0,y:0};failed.catFrom={...failed.cat};failed.human={x:2,y:0};failed.lives=1;failed.caughtCount=2;failed.exposure=1;nodes.get('wait').onclick();
 assert.equal(failed.winning,false,'Failed run must not count as a victory');
 assert.equal(failed.done,true,'Third capture must finish the run');
