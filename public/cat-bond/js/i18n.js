@@ -2292,6 +2292,8 @@
     busy = true;
     if (observer) observer.disconnect();
     walk(document.body);
+    const decorativeTitle=document.querySelector('.game-logo .logo-en');
+    if(decorativeTitle)decorativeTitle.style.display=lang()==='en'?'none':'';
     // Localize the document title. The page ships an English <title> for SEO;
     // Chinese mode needs an explicit Chinese form (it has no Han to convert).
     try {

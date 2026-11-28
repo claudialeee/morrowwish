@@ -59,12 +59,12 @@ try{
   await page.screenshot({path:'/tmp/cat-bond-squad-'+device.name+'-map.png'});
   await page.evaluate(()=>{
    const team=UI.getPreferredBattleTeam();
-   UI.openBattleModePrompt(team,{...GameData.speciesById('moqiu'),encounterLevel:4},{origin:'map'});
+   UI.openBattleModePrompt(team,{...GameData.speciesById('moqiu'),encounterRoll:.5},{origin:'map'});
   });
   const encounter=await page.locator('#panel').innerText();
   const encounterCards=await page.locator('#panel .map-squad-choice').allTextContents();
-  assert.match(encounter,/(?:Lv\.?\s*4|等级\s*4)/,
-    'enemy level visible before fight: '+encounter.slice(0,450));
+  const expectedLevel=await page.evaluate(()=>Battle.CaptureBattle.previewWildLevel({...GameData.speciesById('moqiu'),encounterRoll:.5},WorldMap.currentRegion||'home',UI.getPreferredBattleTeam()));
+  assert.match(await page.locator('#bp-level').innerText(),new RegExp(String(expectedLevel)), 'enemy level matches live deterministic preview');
   assert.equal(encounterCards.length,3,
     'map encounter must provide three selectable team members: '+encounter.slice(0,450));
   assert.ok(encounterCards.some(t=>/(?:Lv\.?\s*7|等级\s*7)/.test(t)),

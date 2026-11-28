@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 const origin=process.env.MOBILE_PLAYTEST_ORIGIN||'http://127.0.0.1:8765';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try {
- for(const [width,height,touch,lang] of [[390,844,true,'zh'],[360,740,true,'en'],[1180,760,false,'en']]){
+ for(const [width,height,touch,lang] of [[390,844,true,'zh'],[360,740,true,'en'],[1180,760,false,'en'],[907,510,false,'zh']]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
   const page=await context.newPage(); const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -50,6 +50,27 @@ try {
     return {first,open,below,locked,mixed,mixedOpen};
   });
   assert.deepEqual(gate,{first:3,open:true,below:2.8,locked:true,mixed:3,mixedOpen:true});
+  // Round 2: old save with two selected Lv.6 cats and two unselected Lv.1 cats.
+  const round2=await page.evaluate(()=>{
+    const S=State.S,g=window.__game,w=WorldMap;
+    const cats=['tangyuan','xiaohui','doudou','moqiu'].map(id=>State.makeCat(id));
+    cats.forEach((c,i)=>c.level=i<2?6:1);
+    S.cats=cats;S.battlePrefs.teamUids=cats.slice(0,2).map(c=>c.uid);
+    S.worldmap.unlocked.creek=false;
+    const team=UI.getPreferredBattleTeam(),avg=w.teamAvgLevel();
+    const target={...GameData.speciesById('jinwu'),encounterRoll:.5,encounterRegion:'volcano'};
+    State.setDifficulty('casual');const casual=Battle.CaptureBattle.previewWildLevel(target,'volcano',team);
+    State.setDifficulty('hardcore');const hard=Battle.CaptureBattle.previewWildLevel(target,'volcano',team);
+    const train=UI.mapTrainingPlan(9);
+    S.worldmap.regions.creek.nodes=['creek_secret'];S.worldmap.regions.volcano.nodes=['volcano_secret','volcano_n0'];
+    S.worldmap.unlocked.volcano=true;w.trackEmber();w.enterRegion('volcano');
+    const trail=w.legendaryTrail(),hasEmber=w.spawns.some(s=>s.sp==='jinwu');
+    return {ids:team.map(c=>c.uid),expected:cats.slice(0,2).map(c=>c.uid),avg,casual,hard,train:train.map(p=>p.fish),trail,hasEmber};
+  });
+  assert.deepEqual(round2.ids,round2.expected);assert.equal(round2.avg,6);
+  assert.ok(round2.hard>round2.casual);assert.equal(round2.train.length,2);
+  assert.ok(round2.train.every(p=>p>0&&p%3===0));
+  assert.deepEqual(round2.trail.clues,[true,true,true]);assert.ok(round2.hasEmber);
   // A later first manual encounter must offer optional practice, not another
   // mandatory four-page lesson. Normal play starts with one button press.
   const lesson=await page.evaluate(()=>{

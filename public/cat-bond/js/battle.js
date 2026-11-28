@@ -54,7 +54,7 @@ class CaptureBattle {
     // The encounter's region is still available here (game.scene changes to
     // battle AFTER this constructor). The first map is a safe starter area,
     // not an endlessly scaling arena as the player's collection grows.
-    this.encounterRegion=game._battleTheme?.region||
+    this.encounterRegion=wildSpecies.encounterRegion||game._battleTheme?.region||
       (game.scene==='yard'?'yard':window.WorldMap?.currentRegion||null);
     this.starterRegion=['sakura','yard'].includes(this.encounterRegion);
     // enemy level scales with the player's progress: average team level +
@@ -67,7 +67,9 @@ class CaptureBattle {
     // (computeWildLevel already matches team avg + hardcore +1..+3). The old
     // encounterLevel short-circuit is deleted — region floor/cap inside
     // computeWildLevel still enforces scripted tier walls.
-    this.wildLevel = Math.max(1, Math.round(this.computeWildLevel(teamOrCat)));
+    this.wildLevel = Math.max(1, Math.round(Number.isFinite(wildSpecies.encounterRoll)
+      ? CaptureBattle.previewWildLevel(wildSpecies,this.encounterRegion,Array.isArray(teamOrCat)?teamOrCat:[teamOrCat])
+      : this.computeWildLevel(teamOrCat)));
 
     // --- LEVEL GAP (bidirectional: suppression when over-leveled, threat when under) ---
     // The level difference between your squad and the wild pack must MATTER. Two
@@ -434,6 +436,7 @@ class CaptureBattle {
     if(target.i!=null)this._lockIdx=target.i; // lock the pair's focus through the opening strike
     this.duoCinematic.targetUid=target.i;
     this.duoCinematic.catUids=fs.map(f=>f.cat.uid);
+    this.duoCinematic.catNames=fs.map(f=>State.catName(f.cat));
     this.duoCinematic.x=target.x;this.duoCinematic.y=target.y;
     // The resonance should surround enemies, not the point where the two cats stood.
     this.duoField.x=target.x;this.duoField.y=target.y;
@@ -4063,7 +4066,7 @@ class CaptureBattle {
     const nm=window.CatBondI18n?.translate?.(skill.name)||skill.name;
     let txt=(skill.name?nm+'  ':'')+'-'+Math.round(total);
     if(kos>0) txt+=(en?'   KO ×':'   收服×')+kos;
-    this._ultResultBanner=kos>0?2.0:1.4; this._ultResultText=txt; this._ultResultColor=color;
+    this._ultResultBanner=.9; this._ultResultText=txt; this._ultResultColor=color;
     // Consequence-scaled juice + cinematic pacing.
     const big=kos>=2|| (hits>=3);
     this.shakeT=Math.max(this.shakeT, big?0.75:hits>0?0.5:0.3);
@@ -4962,16 +4965,17 @@ class CaptureBattle {
       :touch
         ?(this.captureReady
           ?(english?'Wild cat almost tamed! Keep attacking!':'野猫快被收服了！继续攻击！')
-          :this.ult>=100
+          :this.ult>=100&&this.ultCd<=0
             ?(english?'Ultimate ready! Tap the cyclone button':'必杀技已准备好，点击旋风按钮')
             :(english?'Slide left to move · Hold right to attack · Tap Dodge'
               :'左侧滑动移动 · 右侧按住攻击 · 点击闪避'))
         :(this.captureReady?'野猫斗志快耗尽了，收服它！'
-          :(this.ult>=100?'必杀能量已满！按 R 释放'
+          :(this.ult>=100&&this.ultCd<=0?(english?'Ultimate ready — press R':'必杀能量已满！按 R 释放')
             :(packN>1?`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`
               :'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避')));
 
 
+    if(this._stalled&&!this.autoMode)this.hint=english?(touch?'Tap a skill to break guard':'Use Q or E to break guard'):(touch?'点击技能破防':'使用 Q 或 E 技能破防');
     if(this.coach&&!this.autoMode){
       const step=this.coach.steps[this.coach.i];
       if(step)this.hint=english?step.en:step.zh;
@@ -7321,18 +7325,9 @@ class CaptureBattle {
       ctx.fillText(en?'🏠 TAMED!':'🏠 收服成功！',W/2,this.topMargin+70);
       ctx.restore();
     }
-    // Ult-ready announcement banner (one-time when the meter first fills).
-    if(this._ultReadyBanner>0){
-      const k=Math.min(1,this._ultReadyBanner/1.4);
-      const en=window.MorrowwishI18n?.get?.()!=='zh';
-      ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
-      ctx.font='900 '+(this.game.isTouch?22:30)+'px system-ui, sans-serif';
-      ctx.fillStyle='#9d7bff'; ctx.shadowColor='#c3a6ff'; ctx.shadowBlur=16;
-      ctx.fillText(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放',W/2,this.topMargin+44);
-      ctx.restore();
-    }
+    // Readiness is shown on the ultimate control and its accessible label, not the arena.
     // Ultimate RESULT banner — scaled to what the ult actually did (total dmg + KOs).
-    if(this._ultResultBanner>0){
+    if(this._ultResultBanner>0&&!this.ultCinematic&&!this.duoCinematic){
       const span=this._ultResultText.includes('×')||this._ultResultText.includes('KO')?2.0:1.4;
       const k=Math.min(1,this._ultResultBanner/span),pop=1+0.18*Math.sin((1-k)*Math.PI);
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.5); ctx.textAlign='center';
@@ -7341,16 +7336,7 @@ class CaptureBattle {
       ctx.fillText(this._ultResultText,W/2,this.topMargin+104);
       ctx.restore();
     }
-    // MASH-STALL teach banner: tell a basic-only player to use a skill to break guard.
-    if(this._stallBanner>0){
-      const k=Math.min(1,this._stallBanner/1.2),pulse=0.6+0.4*Math.abs(Math.sin(this.t*6));
-      const en=window.MorrowwishI18n?.get?.()!=='zh';
-      ctx.save();ctx.globalAlpha=Math.min(1,k*1.5)*pulse;ctx.textAlign='center';
-      ctx.font='900 '+(this.game.isTouch?20:27)+'px system-ui, sans-serif';
-      ctx.fillStyle='#ffd36b';ctx.shadowColor='#ff9b3c';ctx.shadowBlur=16;
-      ctx.fillText(en?'Use a SKILL (Q/E) to break its guard!':'用技能 (Q/E) 破防才能收服！',W/2,this.topMargin+150);
-      ctx.restore();
-    }
+    // Guard guidance is rendered on Q/E controls, not over the arena.
     // Compact combo badge instead of huge layered text across the cats.
     if(this.combo>=2){
       ctx.save();
@@ -7483,6 +7469,7 @@ function star(ctx, cx, cy, R, r, n) {
 CaptureBattle.previewWildLevel=function(species,region,team){
   const rIdx=['N','R','SR','SSR'].indexOf(species?.rarity);
   const fields={rarIdx:Math.max(0,rIdx),encounterRegion:region||'yard'};
+  if(Number.isFinite(species?.encounterRoll))fields.rng=()=>Math.max(0,Math.min(.999999,species.encounterRoll));
   const candidates=Array.isArray(team)&&team.length?team:
     (window.State?.S?.cats||[]).slice(0,5);
   return CaptureBattle.prototype.computeWildLevel.call(fields,candidates);

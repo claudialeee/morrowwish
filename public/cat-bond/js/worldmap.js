@@ -143,7 +143,7 @@
       speciesPool: ['senlin', 'xianluo', 'jinwu'],
       nextTicket: 'youling',     // dark — but ruins wants light; adjust: youling is dark (counters nothing in ruins). Actually ruins needs light. Fix: pin yunduo earlier via sakura. volcano's nextTicket not strictly required but xianluo is elec (useful downstream general).
       unlock: { after: 'creek', level: 9, counterElements: ['water'] },
-      desc: '灼热的火山口，传说之火焰猫金乌沉睡于此。',
+      desc: '灼热的火山口，传说之火焰猫焰焰沉睡于此。',
     },
     {
       id: 'ruins', name: '月影遗迹', sub: 'Moonshadow Ruins',
@@ -301,13 +301,18 @@
     var prev = regionById(r.unlock.after);
     var parts;
     if (r.unlock.level != null) {
-      var now=teamAvgLevel().toFixed(1), target=r.unlock.level;
-      parts = [compact
-        ?(en?'Avg Lv. '+now+'/'+target:'均级 '+now+'/'+target)
-        :(en?'Battle team avg Lv. ≥ '+target+' (now '+now+')':'出战队伍平均等级 ≥ '+target+'（当前 '+now+'）')];
+      var avg=teamAvgLevel(),now=avg.toFixed(1), target=r.unlock.level,mark=avg>=target?' ✓':' ✗';
+      parts = [compact?(en?'Avg Lv. ':'均级 ')+now+'/'+target+mark:(en?'Battle team avg Lv. ':'出战均级 ')+now+'/'+target+mark];
     } else {
       var pct=Math.round(r.unlock.explore*100)+'%';
       parts = [en?'Explore '+(prev?prev.sub:'')+' '+pct:'探索「'+(prev?prev.name:'')+'」至 '+pct];
+    }
+    if(r.unlock.counterElements?.length){
+      const names={water:['水','Water'],fire:['火','Fire'],grass:['草','Grass'],elec:['电','Electric'],dark:['暗','Dark'],light:['光','Light']};
+      const needed=r.unlock.counterElements.map(e=>names[e]?.[en?1:0]||e).join(en?' or ':'或');
+      const owned=ownsCounterElement(r.unlock.counterElements);
+      const sources=REGIONS.slice(0,REGIONS.indexOf(r)).filter(region=>region.speciesPool.some(id=>r.unlock.counterElements.includes(window.Skills?.elementOf(id)))).map(region=>en?region.sub:region.name);
+      parts.push(needed+(en?' cat ':'系猫咪 ')+(owned?'✓':'✗')+(!owned&&!compact&&sources.length?(en?' — find in ':' — 可前往 ')+sources.join(' / '):''));
     }
     if (r.unlock.own) {
       var sp = window.GameData.speciesById(r.unlock.own);
@@ -336,6 +341,37 @@
     refreshUnlocks();
   }
 
+  // Persistent, deduplicated legendary trail; old discoveries also count.
+  function legendaryTrail(){
+    const wm=ensureSave(),creek=wm.regions.creek.nodes||[],volcano=wm.regions.volcano.nodes||[];
+    return {active:!!wm.trackEmber,done:!!window.State.S.dex?.jinwu,
+      clues:[creek.includes('creek_secret'),volcano.includes('volcano_secret'),volcano.some(n=>/^volcano_n\d+$/.test(n))]};
+  }
+  function legendaryTarget(){
+    if(!world)return null;
+    const trail=legendaryTrail();
+    if(!trail.active||trail.done)return null;
+    const id=world.region.id;
+    if(!trail.clues[0])return id==='creek'?world.nodes.find(n=>!n.taken&&n.id==='creek_secret'):null;
+    if(id!=='volcano')return null;
+    if(!trail.clues[1])return world.nodes.find(n=>!n.taken&&n.id==='volcano_secret');
+    if(!trail.clues[2])return world.nodes.find(n=>!n.taken&&/^volcano_n\d+$/.test(n.id));
+    return world.spawns.find(n=>n.tracked&&n.cd<9999);
+  }
+  function trackEmber(){
+    if(!isUnlocked('volcano'))return false;
+    ensureSave().trackEmber=true;window.State.save();ensureTrackedEmber();return true;
+  }
+  function ensureTrackedEmber(){
+    if(!world||world.region.id!=='volcano')return;
+    const trail=legendaryTrail();
+    if(!trail.active||trail.done||!trail.clues.every(Boolean)||world.spawns.some(s=>s.tracked))return;
+    let s=world.spawns.find(s=>s.sp==='jinwu'&&s.cd<9999&&Math.hypot(s.x-world.px,s.y-world.py)<280);
+    if(!s){const x=Math.min(WORLD_W-150,world.px+190),y=Math.max(120,Math.min(WORLD_H-120,world.py+35));
+      s={sp:'jinwu',x,y,homeX:x,homeY:y,cd:0,bob:0,face:1,stride:0,pace:.5,encounterRoll:Math.random()};world.spawns.push(s);}
+    s.tracked=true;s.level=window.Battle?.CaptureBattle?.previewWildLevel({...window.GameData.speciesById('jinwu'),encounterRoll:s.encounterRoll},'volcano',window.UI?.getPreferredBattleTeam?.())||9;
+    game?.toast?.(window.MorrowwishI18n?.get?.()==='zh'?'传说线索齐全！焰焰已现身。':'All clues found! Ember has appeared.');
+  }
   function enterRegion(id) {
     if (!isUnlocked(id)) {
       if (game && game.toast) game.toast('🔒 区域未解锁');
@@ -373,6 +409,7 @@
       }
       world._lastEncounter = null;
     }
+    world.selectedEncounter=null;world.target=null;
     mode = 'region';
     return true;
   }
@@ -562,6 +599,8 @@
       }
     } catch(e) { /* floor is best-effort; never block region build */ }
 
+    // One encounter roll per visit, shared by map, preparation and combat.
+    for(const s of spawns){s.encounterRoll=Math.random();const species=window.GameData.speciesById(s.sp);s.level=window.Battle?.CaptureBattle?.previewWildLevel({...species,encounterRoll:s.encounterRoll},id,window.UI?.getPreferredBattleTeam?.()||roster.slice(0,5))||1;}
     // Place local finds at recognizable permanent spots; no boxes randomly
     // reshuffled between visits. A later visit keeps the same landmarks.
     var nativeFinds=REGION_FINDS[id]||REGION_FINDS.home;
@@ -613,6 +652,7 @@
     };
     // seed explored fraction already achieved (so the bar reflects saved progress)
     world.baseExplored = prog.explored || 0;
+    ensureTrackedEmber();
   }
 
   function update(dt) {
@@ -626,15 +666,17 @@
   function setDestination(sx,sy){
     if(mode!=='region'||!world||!game)return false;
     world.panMode=false;
-    world.target={x:Math.max(60,Math.min(WORLD_W-60,world.cam.x+sx)),
-      y:Math.max(60,Math.min(WORLD_H-60,world.cam.y+sy))};
+    const x=world.cam.x+sx,y=world.cam.y+sy;
+    const target=world.spawns.filter(s=>s.cd<=0).map(s=>({s,d:Math.min(Math.hypot(s.x-x,s.y-y),Math.hypot(s.x-x,s.y-64-y))})).sort((a,b)=>a.d-b.d)[0];
+    world.selectedEncounter=target&&target.d<54?target.s:null;
+    world.target=world.selectedEncounter?{x:world.selectedEncounter.x,y:world.selectedEncounter.y}:{x:Math.max(60,Math.min(WORLD_W-60,x)),y:Math.max(60,Math.min(WORLD_H-60,y))};
     return true;
   }
 
   // Physically pan the 1800x1300 meadow; stop following the avatar until tapped.
   function panBy(dx,dy){
     if(mode!=='region'||!world||!game)return false;
-    world.panMode=true;world.target=null;world.pvx=0;world.pvy=0;world.moving=false;
+    world.panMode=true;world.selectedEncounter=null;world.target=null;world.pvx=0;world.pvy=0;world.moving=false;
     world.cam.x=Math.max(0,Math.min(Math.max(0,WORLD_W-game.W),world.cam.x-dx));
     world.cam.y=Math.max(0,Math.min(Math.max(0,WORLD_H-game.H),world.cam.y-dy));
     return true;
@@ -643,6 +685,10 @@
   function updateRegion(dt) {
     var w = world, k = game.keys || {};
     w.t += dt;
+    // Recompute only when the roster or difficulty changes, using the same stored roll.
+    const roster=window.UI?.getPreferredBattleTeam?.()||window.State.S.cats;
+    const signature=window.State.difficulty()+':'+roster.map(c=>c.uid+'@'+c.level).join(',');
+    if(w.levelSignature!==signature){w.levelSignature=signature;for(const s of w.spawns){const sp=window.GameData.speciesById(s.sp);s.level=window.Battle?.CaptureBattle?.previewWildLevel({...sp,encounterRoll:s.encounterRoll},w.region.id,roster)||1;}}
     if (w.flash > 0) w.flash -= dt;
 
     // ---- movement (WASD / arrows) ----
@@ -655,9 +701,10 @@
     var joy=game.joystick;
     if(joy&&joy.active&&joy.context==='region'){
       if(Math.hypot(joy.dx,joy.dy)>.12){ax+=joy.dx;ay+=joy.dy;}
-      w.target=null;
+      w.target=null;w.selectedEncounter=null;
     }
-    if(ax||ay)w.target=null;
+    if(ax||ay){w.target=null;w.selectedEncounter=null;}
+    if(w.selectedEncounter){if(w.selectedEncounter.cd>0)w.selectedEncounter=null;else w.target={x:w.selectedEncounter.x,y:w.selectedEncounter.y};}
     if(!ax&&!ay&&w.target){
       var dx=w.target.x-w.px,dy=w.target.y-w.py,dist=Math.hypot(dx,dy);
       if(dist>14){ax=dx/dist;ay=dy/dist;}else w.target=null;
@@ -705,7 +752,8 @@
         27*(Math.sin(phase*.67)-Math.sin(s.bob*.67))));
       if(Math.abs(s.x-prevX)>.03)s.face=s.x<prevX?-1:1;
       s.stride+=dt*(5+Math.max(.25,Math.abs(s.x-prevX)/Math.max(dt,.001))*.12);
-      if (Math.hypot(w.px - s.x, w.py - s.y) < 56) {
+      if ((!w.selectedEncounter||w.selectedEncounter===s)&&Math.hypot(w.px - s.x, w.py - s.y) < 56) {
+        w.selectedEncounter=null;w.target=null;
         s.cd = 9999;                 // consumed; handoff to battle
         triggerEncounter(s);
         return;                      // scene is about to change
@@ -716,7 +764,7 @@
     for (var j = 0; j < w.nodes.length; j++) {
       var n = w.nodes[j];
       if (n.taken) continue;
-      if (Math.hypot(w.px - n.x, w.py - n.y) < 48) {
+      if (!w.selectedEncounter&&Math.hypot(w.px - n.x, w.py - n.y) < 48) {
         if(n.kind==='duo'&&activeDuo()?.cats&&window.CatRelations?.memoryList?.(...activeDuo().cats)?.includes(n.memoryId||w.region.id))n.taken=true;
         else if(n.kind==='duo'&&!activeDuo()?.ready){
           if(toastCd<=0&&game?.toast){
@@ -755,7 +803,7 @@
     }
     // bias the roll a little by difficulty using the existing luck system,
     // but keep the species anchored to the one standing in the field.
-    if (cbEncounter) cbEncounter({...sp,encounterLevel:s.level||1}, world.region.id);
+    if (cbEncounter) cbEncounter({...sp,encounterLevel:s.level||1,encounterRoll:s.encounterRoll}, world.region.id);
   }
 
   function collectNode(n) {
@@ -798,6 +846,7 @@
     }
     window.State.save();
     if (cbCollect) cbCollect(reward);
+    ensureTrackedEmber();
   }
 
   // ================================================================
@@ -1120,9 +1169,11 @@
     // map directory is the single explicit region-switching control.
 
     // Small in-world chests, crystals and five unique secret relics.
+    const trailTarget=legendaryTarget();
     for(var j=0;j<w.nodes.length;j++){
       var n=w.nodes[j];if(n.taken)continue;
       drawWorldRelic(ctx,n,w.region.id,t);
+      if(n===trailTarget){ctx.save();ctx.fillStyle='#fff0a8';ctx.strokeStyle='#6d461c';ctx.lineWidth=2;ctx.font='bold 24px system-ui';ctx.textAlign='center';ctx.strokeText('★',n.x,n.y-38);ctx.fillText('★',n.x,n.y-38);ctx.restore();}
     }
 
     // Real roaming full-body wild kittens, each with a ground shadow and gait.
@@ -1138,6 +1189,7 @@
       // Distinct but grounded wild-cat discovery cue; no giant orbiting ring.
       ctx.save();ctx.strokeStyle=rColor;ctx.globalAlpha=.75;ctx.lineWidth=2.5;
       ctx.beginPath();ctx.ellipse(s.x,by+20,27,8,0,0,Math.PI*2);ctx.stroke();
+      if(w.selectedEncounter===s){ctx.strokeStyle='#fff4ad';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(s.x,by+20,35,13,0,0,Math.PI*2);ctx.stroke();}
       ctx.restore();
       const wildScale=game.H<480?.82:.87;
       if(window.CatMotion&&sp){
@@ -1149,7 +1201,7 @@
       // Player sees the exact Lv. and rarity BEFORE deciding to start the
       // encounter; the tag is compact but legible on small touch screens.
       if(spInfo){
-        const label='Lv.'+(s.level||1)+' · '+spInfo.rarity;
+        const label=(s.tracked?'★ ':'')+'Lv.'+(s.level||1)+' · '+spInfo.rarity;
         ctx.save();ctx.textAlign='center';ctx.font='800 11px system-ui';
         const ww=Math.max(62,ctx.measureText(label).width+17);
         ctx.fillStyle='#fffcf1e8';ctx.strokeStyle=rColor;ctx.lineWidth=1.5;
@@ -1269,7 +1321,9 @@
     ctx.fillStyle = w.region.theme.accent;
     roundRect(ctx, bx, by, bw * Math.max(0, Math.min(1, prog.explored)), 10, 5); ctx.fill();
     ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ctx.fillText('探索度 ' + Math.round(prog.explored * 100) + '%', bx, by + 14);
+    const zh=window.MorrowwishI18n?.get?.()==='zh';
+    ctx.fillText((zh?'探索度 ':'Explored ') + Math.round(prog.explored * 100) + '%', bx, by + 14);
+    const target=legendaryTarget();if(target){const trail=legendaryTrail(),angle=Math.atan2(target.y-w.py,target.x-w.px),arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(angle/(Math.PI/4))+8)%8];ctx.fillStyle='#fff0a8';ctx.font='bold 12px system-ui';ctx.fillText('★ '+(zh?'传说寻踪 ':'Legendary trail ')+trail.clues.filter(Boolean).length+'/3  '+arrow,bx,by+31,bw);}
 
     // Keyboard help is not useful on phones and overlapped the controls.
     if(!game.isTouch&&game.H>=530){
@@ -1311,6 +1365,10 @@
     exitToYard: exitToYard,
     isUnlocked: isUnlocked,
     teamAvgLevel: teamAvgLevel,
+    unlockHint: unlockHint,
+    legendaryTrail: legendaryTrail,
+    trackEmber: trackEmber,
+    refreshUnlocks: refreshUnlocks,
     getRegionSpawnWeights: getRegionSpawnWeights,
     regionById: regionById,
     REGIONS: REGIONS,
@@ -1318,6 +1376,6 @@
     get mode() { return mode; },
     // read-only view of the current region's roaming spawns (species id + encounter level + any
     // counter-seed mark) — for the counter-floor regression test + telemetry. Never mutate via this.
-    get spawns(){ return world && Array.isArray(world.spawns) ? world.spawns.map(function(s){ return {sp:s.sp, level:s.level, x:s.x, y:s.y, counterSeed:s._counterSeed||null}; }) : []; },
+    get spawns(){ return world && Array.isArray(world.spawns) ? world.spawns.map(function(s){ return {sp:s.sp, level:s.level, x:s.x, y:s.y, tracked:!!s.tracked, counterSeed:s._counterSeed||null}; }) : []; },
   };
 })();
