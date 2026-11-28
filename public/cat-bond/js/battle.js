@@ -54,7 +54,7 @@ class CaptureBattle {
     // The encounter's region is still available here (game.scene changes to
     // battle AFTER this constructor). The first map is a safe starter area,
     // not an endlessly scaling arena as the player's collection grows.
-    this.encounterRegion=game._battleTheme?.region||
+    this.encounterRegion=wildSpecies.encounterRegion||game._battleTheme?.region||
       (game.scene==='yard'?'yard':window.WorldMap?.currentRegion||null);
     this.starterRegion=['sakura','yard'].includes(this.encounterRegion);
     // enemy level scales with the player's progress: average team level +
@@ -436,6 +436,7 @@ class CaptureBattle {
     if(target.i!=null)this._lockIdx=target.i; // lock the pair's focus through the opening strike
     this.duoCinematic.targetUid=target.i;
     this.duoCinematic.catUids=fs.map(f=>f.cat.uid);
+    this.duoCinematic.catNames=fs.map(f=>State.catName(f.cat));
     this.duoCinematic.x=target.x;this.duoCinematic.y=target.y;
     // The resonance should surround enemies, not the point where the two cats stood.
     this.duoField.x=target.x;this.duoField.y=target.y;
@@ -4974,6 +4975,7 @@ class CaptureBattle {
               :'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避')));
 
 
+    if(this._stalled&&!this.autoMode)this.hint=english?(touch?'Tap a skill to break guard':'Use Q or E to break guard'):(touch?'点击技能破防':'使用 Q 或 E 技能破防');
     if(this.coach&&!this.autoMode){
       const step=this.coach.steps[this.coach.i];
       if(step)this.hint=english?step.en:step.zh;
@@ -7323,16 +7325,7 @@ class CaptureBattle {
       ctx.fillText(en?'🏠 TAMED!':'🏠 收服成功！',W/2,this.topMargin+70);
       ctx.restore();
     }
-    // Ult-ready announcement banner (one-time when the meter first fills).
-    if(this._ultReadyBanner>0&&!this.autoMode&&!this.game.isTouch&&this.ult>=100&&this.ultCd<=0&&!this.ultCinematic){
-      const k=Math.min(1,this._ultReadyBanner/1.4);
-      const en=window.MorrowwishI18n?.get?.()!=='zh';
-      ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
-      ctx.font='900 '+(this.game.isTouch?22:30)+'px system-ui, sans-serif';
-      ctx.fillStyle='#9d7bff'; ctx.shadowColor='#c3a6ff'; ctx.shadowBlur=16;
-      ctx.fillText(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放',W/2,this.topMargin+44);
-      ctx.restore();
-    }
+    // Readiness is shown on the ultimate control and its accessible label, not the arena.
     // Ultimate RESULT banner — scaled to what the ult actually did (total dmg + KOs).
     if(this._ultResultBanner>0&&!this.ultCinematic&&!this.duoCinematic){
       const span=this._ultResultText.includes('×')||this._ultResultText.includes('KO')?2.0:1.4;
