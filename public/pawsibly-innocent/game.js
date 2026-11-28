@@ -383,19 +383,19 @@ function firstHeistCue(){
     .sort((a,b)=>Math.abs(b.x-s.cat.x)+Math.abs(b.y-s.cat.y)-Math.abs(a.x-s.cat.x)-Math.abs(a.y-s.cat.y));
   return candidates[0]||null;
  }
- if(s.exposure>0&&visible()){
-  const safe=neighbors(s.cat).filter(p=>pass(p)&&!visible(p));
-  return safe.find(p=>hidden(p))||safe.sort((a,b)=>ownerDistance(b)-ownerDistance(a))[0]||null;
- }
  // Match both position and actual elapsed turns; never pretend a deviated
  // run has the same guard state as the known perfect route.
  let pos={...s.start};
  for(let i=0;i<s.steps&&i<FIRST_HEIST_ROUTE.length;i++){
   const [dx,dy]=FIRST_HEIST_DELTA[FIRST_HEIST_ROUTE[i]];pos={x:pos.x+dx,y:pos.y+dy};
  }
- if(s.steps<FIRST_HEIST_ROUTE.length&&equal(pos,s.cat)&&!s.caughtCount&&!s.waitTurns&&!s.yarnThrows){
+ if(s.steps<FIRST_HEIST_ROUTE.length&&equal(pos,s.cat)&&!s.coachDeviated&&!s.caughtCount&&!s.waitTurns&&!s.yarnThrows){
   const [dx,dy]=FIRST_HEIST_DELTA[FIRST_HEIST_ROUTE[s.steps]],next={x:pos.x+dx,y:pos.y+dy};
   if(pass(next))return next;
+ }
+ if(s.exposure>0&&visible()){
+  const safe=neighbors(s.cat).filter(p=>pass(p)&&!visible(p));
+  return safe.find(p=>hidden(p))||safe.sort((a,b)=>ownerDistance(b)-ownerDistance(a))[0]||null;
  }
  // Recovery: replan from actual positions and current sight, without changing
  // rules or forcing an unsafe move. Three fish always unlock the exit.
@@ -418,6 +418,7 @@ function contextualHint(){
  if(firstHeistActive()){
   if(s.got===0)return lang==="zh"?"① 点发光的小鱼，猫会走过去。偷够3条鱼，从猫门逃走！":"① Tap the glowing fish to move. Steal 3 fish, then escape through the cat flap!";
   if(s.got===1&&s.yarnThrows===0&&s.yarn>0)return lang==="zh"?(s.waitTurns?"② 主人走了一步！可点毛球引开他，或沿光圈继续。":"② 到手1条！粉色是主人视野。跟光圈走，也可等待或扔毛球。"):(s.waitTurns?"② The owner moved! Tap Yarn or follow the glow.":"② One fish! Avoid pink sight tiles. Follow the glow; Wait or Yarn is optional.");
+  if(s.got>=1&&!s.broken.size&&s.vases.some(v=>equal(v,firstHeistCue())))return lang==="zh"?"③ 跟光圈碰花瓶，引开主人并完成额外任务。":"③ Follow the glow to topple the vase: distract the owner and finish the bonus.";
   if(s.got<NEED)return lang==="zh"?"③ 跟光圈偷鱼；纸箱能藏身，碰花瓶会引开主人。":"③ Follow the glow. Boxes hide you; vases distract the owner.";
   return s.got<s.fish.length
    ?(lang==="zh"?"④ 猫门已开！跟光圈挑战第4条鱼，或点绿色猫门逃走。":"④ Exit open! Follow the glow for fish 4 or tap the green cat flap.")
@@ -764,6 +765,10 @@ function resolveDetection(){
 }
 function moveTo(p){if(s.done||!pass(p)||Math.abs(p.x-s.cat.x)+Math.abs(p.y-s.cat.y)!==1)return;
 if(!s.started){s.started=true;s.startedAt=performance.now();metric("game_start",{level:daily?9:stage+1})}
+if(firstHeistActive()){
+ const delta=FIRST_HEIST_DELTA[FIRST_HEIST_ROUTE[s.steps]];
+ if(!delta||p.x-s.cat.x!==delta[0]||p.y-s.cat.y!==delta[1])s.coachDeviated=true;
+}
 s.routePause=null;s.blockedTarget=null;s.catFrom={...s.cat};s.cat={...p};s.movedAt=performance.now();s.steps++;s.invincible=Math.max(0,s.invincible-1);
 const fishIndex=s.fish.findIndex(f=>equal(f,p)&&!s.taken.has(key(f)));if(fishIndex>=0){s.taken.add(key(p));s.got++;addStat("fish");const fishValue=save.cat===4?135:100; s.score+=fishValue;
  const combo=!!(s.guardMode==="distracted"||s.guardMode==="investigate")&&!visible(p);
