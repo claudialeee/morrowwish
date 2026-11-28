@@ -656,7 +656,7 @@ class YardScene {
     if(!first&&State.S.luckLure>0)State.S.luckLure--;
     const canvas=this.game.canvas||document.querySelector('canvas#game');
     const rect=canvas?.getBoundingClientRect?.();
-    const obstacles=[...document.querySelectorAll('#yard-actions button,#yard-actions .btn,#top-bar,#bottom-bar')].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect());
+    const obstacles=[...document.querySelectorAll('#yard-actions button,#yard-actions .btn,#top-bar,#bottom-bar')].filter(el=>el.getClientRects?.()?.length&&el.getBoundingClientRect).map(el=>el.getBoundingClientRect());
     const safe=b=>{if(!rect?.width||!rect?.height)return true;const x=rect.left+b.x*rect.width/this.game.W,y=rect.top+b.y*rect.height/this.game.H;
       return obstacles.every(o=>x+46<o.left-8||x-46>o.right+8||y+36<o.top-8||y-66>o.bottom+8);};
     const available=this.bushes.filter(safe),pool=available.length?available:this.bushes;
