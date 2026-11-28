@@ -34,7 +34,7 @@ const kittenPoint=[.70,.76];
 const hiddenShadows=[[.19,.48],[.51,.37],[.82,.60]];
 const shadowId=i=>"found-shadow-"+i;
 const shadowTargets=[.19,.51,.68,.82,.18];
-const shadowHints=[["左边传来窸窣声，照亮藏身处。","A rustle on the left. Light up its hiding place."],["第二只影子露出尾巴，跟上它！","A second tail appears. Follow it!"],["它跑向右边了，追上新的位置。","It darts right. Follow its new position."],["最后一只学着灯光移动，先照到它身上。","The last cat mimics the light. Shine on it first."],["它躲到灯光的反方向，试着照向对面。","It moves opposite the light. Shine across to the other side."],["三只影子都找到了，跟它们去古铃。","All three shadows found. Follow them to the bell."]];
+const shadowHints=[["左边传来窸窣声，照亮藏身处。","A rustle on the left. Light up its hiding place."],["第二只影子露出尾巴，跟上它！","A second tail appears. Follow it!"],["它跑向右边了，追上新的位置。","It darts right. Follow its new position."],["最后一只学着灯光移动，先照到它身上。","The last cat mimics the light. Shine on it first."],["留意影子留下的轨迹。","Watch the trail the shadow leaves behind."],["三只影子都找到了，跟它们去古铃。","All three shadows found. Follow them to the bell."]];
 export const shadowHint=p=>shadowHints[Math.min(5,p.shadowPhase||0)];
 function advanceShadow(p,x){const phase=p.shadowPhase;if(phase>=5||Math.abs(shadowTargets[phase]-x)>=.065)return false;p.shadowPhase++;if(phase===0)p.discoveries.push(shadowId(0));if(phase===2)p.discoveries.push(shadowId(1));if(phase===4)p.discoveries.push(shadowId(2));return true;}
 function starStep(p,i){
@@ -174,7 +174,7 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
   nodes.forEach((q,i)=>{if(!bridgeReachable(p).includes(i)&&i!==p.node)return;const [x,y]=pt(q),r=unit*.021,g=c.createRadialGradient(x,y,0,x,y,r*2.5);g.addColorStop(0,"#fff4c4b0");g.addColorStop(1,"#fff4c400");c.fillStyle=g;c.fillRect(x-r*2.5,y-r*2.5,r*5,r*5);c.strokeStyle=i===p.node?"#f5d28c":"#f5efc4";c.lineWidth=Math.max(1.5,unit*.003);c.beginPath();c.ellipse(x,y,r,r*.42,0,0,Math.PI*2);c.stroke();});
   if(leafArt)paintArt(c,"forest-moonleaf-control",W*.36,H*.25,unit*.145,unit*.145,.5,.55,Math.sin(time*2)*.09);
   if(p.node===1)label(tr("拨动月叶","Turn moonleaf"),[.36,.18],16);
-  label(p.operation==="puzzle:moonleaf-crossing"?tr("树冠观景台 · 无出口","Canopy overlook · dead end"):tr("树冠日光台","Sunlit canopy"),[.62,.23],16);
+  label(p.operation==="puzzle:moonleaf-crossing"?tr("树冠观景台","Canopy overlook"):tr("树冠日光台","Sunlit canopy"),[.62,.23],16);
   label(tr("反光菌群","Glowing fungi"),[.62,.83],16);
   if(!rootArt||!landingArt||!leafArt)label(tr("正在载入森林原画…","Loading forest artwork…"),[.5,.94],15);
   const pos=bridgeWalkPosition(p);
