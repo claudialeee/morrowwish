@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {newSpatial,spatialInput,spatialProof,validSpatialProof,tickSpatial,chasePoint,startBridgeWalk,advanceBridgeWalk,bridgeWalkPosition,bridgeReachable,spatialControls,spatialTap,spatialTravelPose,spatialNodes,animateStarPlatforms,chaseVisualY,chaseLogicalY,spatialHelp} from '../public/cat-bond/js/resonance/canon22-spatial.mjs';
+import {newSpatial,spatialInput,spatialProof,validSpatialProof,tickSpatial,chasePoint,startBridgeWalk,advanceBridgeWalk,bridgeWalkPosition,bridgeReachable,spatialControls,spatialTap,spatialTravelPose,spatialNodes,animateStarPlatforms,chaseVisualY,chaseLogicalY,spatialHelp,forestRescueStaging} from '../public/cat-bond/js/resonance/canon22-spatial.mjs';
 const step=i=>({type:'step',i}),aim=x=>({type:'aim',x}),cross={type:'cross'};
 function verify(p){const proof=spatialProof(p);assert.ok(p.solved,p.operation);assert.ok(validSpatialProof(p.operation,proof));assert.equal(validSpatialProof(p.operation,{...proof,trace:[]}),false);return proof;}
 {
@@ -9,6 +9,7 @@ function verify(p){const proof=spatialProof(p);assert.ok(p.solved,p.operation);a
  walk(2);assert.deepEqual(bridgeReachable(p),[1]);assert.equal(startBridgeWalk(p,step(4)),false);walk(1);
  spatialInput(p,{type:'leaf'});assert.deepEqual(bridgeReachable(p),[3]);assert.ok(spatialControls(p).some(x=>x.action.i===3));
  walk(3);assert.equal(startBridgeWalk(p,step(4)),false);assert.equal(p.solved,false);
+ for(const portrait of [true,false]){const {luna,hero,kitten}=forestRescueStaging(portrait);assert.ok(hero[2]>kitten[2]&&luna[2]>kitten[2]);assert.ok(hero[0]-luna[0]>=.10&&kitten[0]-hero[0]>=.075,"Separate actor staging");assert.deepEqual(spatialTap(p,kitten[0],kitten[1],portrait),{type:"rescue"},"Visible kitten stays on real rescue target");}
  spatialInput(p,{type:'rescue'});walk(4);const proof=verify(p);assert.ok(proof.discoveries.includes('rescued-kitten'));assert.ok(proof.discoveries.includes('garden-view'));assert.equal(validSpatialProof(p.operation,{...proof,discoveries:[]}),false);
  const direct=newSpatial('puzzle:moonleaf-crossing');for(const a of [step(1),{type:'leaf'},step(3),{type:'rescue'},step(4)])spatialInput(direct,a);verify(direct);
 }

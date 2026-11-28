@@ -33,6 +33,11 @@ export function advanceBridgeWalk(p,dt){if(!p?.walk||!Number.isFinite(dt)||dt<=0
 const kittenPoint=[.70,.76];
 // Portrait plate has a much closer dry right bank; keep the rescue party on it.
 const portraitBridgeNodes=[[.15,.43],[.36,.43],[.62,.32],[.79,.58],[.87,.46]],portraitKitten=[.88,.59];
+// Rescue blocking follows the actual root span; the kitten's visual anchor is
+// also the existing hit target. Keep character centers separated in both layouts.
+export function forestRescueStaging(portrait=false){
+ return portrait?{luna:[.61,.52,1.20],hero:[...portraitBridgeNodes[3],1.28],kitten:[...portraitKitten,.86]}:{luna:[.50,.63,.94],hero:[.62,.72,1.04],kitten:[...kittenPoint,.65]};
+}
 export function spatialDisplayNodes(p,portrait=false){return portrait&&p.kind==="bridge"?portraitBridgeNodes:spatialNodes(p);}
 function bridgeDisplayPosition(p,portrait,lag=0){const nodes=spatialDisplayNodes(p,portrait);if(!p.walk)return nodes[p.node];const t=clamp((p.walk.elapsed-lag)/p.walk.duration,0,1),a=nodes[p.node],b=nodes[p.walk.action.i];return a.map((v,i)=>v+(b[i]-v)*t);}
 const hiddenShadows=[[.19,.48],[.51,.37],[.82,.60]];
@@ -209,16 +214,37 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
    for(let j=0;j<7;j++){const a=time*.7+j*2.399,q=[.54+j*.035,.23+Math.sin(a)*.04];c.save();c.globalAlpha=.28+.24*Math.sin(a)**2;paintArt(c,"garden-moonleaf",q[0]*W,q[1]*H,unit*.042,unit*.042,.5,.5,a*.3);c.restore();}
    if(!p.walk)label(tr("从这里能看见花园山谷！","You can see the garden valley!"),[.62,.43],16);
   }
+  const steadying=p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.walk&&!p.discoveries.includes("rescued-kitten");
   if(p.node===3||p.walk?.action.i===3){
    // Each cluster lights only when a cat comes near, with fading ripples.
    for(let j=0;j<12;j++){const q=[.46+(j%6)*.063,.72+Math.floor(j/6)*.055+Math.sin(j*2)*.011],d=dist(q,pos),lit=Math.max(0,1-d/.18),[x,y]=pt(q),rad=unit*(.022+lit*.03);
     const g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,"rgba(171,250,211,"+(.10+lit*.58)+")");g.addColorStop(1,"rgba(171,250,211,0)");c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2);
     c.save();c.globalAlpha=.36+lit*.64;c.fillStyle="#baf0cf";c.beginPath();c.ellipse(x,y,unit*.009,unit*.004,0,0,Math.PI*2);c.fill();c.strokeStyle="#9ccfb7";c.lineWidth=1.5;c.beginPath();c.moveTo(x,y+1);c.lineTo(x,y+unit*.012);c.stroke();c.restore();
    }
-   if(!p.walk)label(tr("脚边的蘑菇亮起来了！","The mushrooms light up by your paws!"),[.62,.89],15);
+   if(!p.walk&&!steadying)label(tr("脚边的蘑菇亮起来了！","The mushrooms light up by your paws!"),[.62,.89],15);
   }
-  const follower=spatialTravelPose(p,.16);const fp=bridgeDisplayPosition(p,portrait,.16);const steadying=p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.walk&&!p.discoveries.includes("rescued-kitten");if(steadying){drawNpc?.("muling",portrait?.72:.655,portrait?.58:.745,portrait?.94:.66,false,1);}else drawNpc?.("muling",clamp(fp[0]-.065,.05,.95),clamp(fp[1]+(portrait?.015:.038),.06,.94),portrait?.94:.66,!!p.walk,follower.face);
-  drawCat?.(pos[0],pos[1],!!p.walk,null,portrait?1.10:.8);if(p.operation==="puzzle:moonleaf-crossing"){if(p.discoveries.includes("rescued-kitten")){drawCat?.(Math.max(.10,pos[0]-.056),Math.min(.91,pos[1]+(portrait?.02:.045)),!!p.walk,"clover",portrait?.68:.46);if(!p.walk&&p.node===3)label(tr("小猫跟上来啦！","The kitten is following!"),[.72,.60],16);}else if(p.node===3&&!p.walk){if(portrait&&landingArt)paintArt(c,"forest-landing",kitten[0]*W,kitten[1]*H,unit*.20,unit*.10,.5,.20);drawCat?.(...kitten,false,"clover",portrait?.68:.45);const sway=Math.sin(time*3)*.006;paintArt(c,"forest-root-bridge",kitten[0]*W,(kitten[1]+.03+sway)*H,unit*.16,unit*.06,.5,.5,-.15);label(tr("暮铃稳住了根丛，快接住小猫","Luna is holding the roots. Reach the kitten."),portrait?[.70,.49]:[.70,.64],15);}}label(p.operation==="puzzle:moonleaf-crossing"?(p.node===2?tr("此处无法过河，返回岔路","No crossing here. Return to the fork"):p.node===3&&!p.discoveries.includes("rescued-kitten")?tr("先救出小猫，再一起过桥","Free the kitten before crossing"):tr("救出地下的小猫，再前往对岸","Rescue the kitten below, then cross")):tr("拨月叶改变桥的落点，再走过去","Turn the moonleaf, then cross"),[.5,.08],18);
+  const follower=spatialTravelPose(p,.16),fp=bridgeDisplayPosition(p,portrait,.16);
+  if(steadying){
+   const stage=forestRescueStaging(portrait),[lx,ly,ls]=stage.luna,[hx,hy,hs]=stage.hero,[kx,ky,ks]=stage.kitten;
+   // Put the unsteady root under the kitten, not over its face or paws.
+   if(portrait&&landingArt)paintArt(c,"forest-landing",kx*W,ky*H,unit*.20,unit*.10,.5,.20);
+   const sway=Math.sin(time*3)*.006;paintArt(c,"forest-root-bridge",kx*W,(ky+.025+sway)*H,unit*.16,unit*.06,.5,.5,-.15);
+   c.save();c.strokeStyle="#fff0b4";c.lineWidth=Math.max(2,unit*.004);c.globalAlpha=.7+.25*Math.sin(time*3);c.beginPath();c.ellipse(kx*W,ky*H,unit*.038,unit*.012,0,0,Math.PI*2);c.stroke();c.restore();
+   drawNpc?.("muling",lx,ly,ls,false,1);
+   drawCat?.(hx,hy,false,null,hs,1);
+   drawCat?.(kx,ky,false,"clover",ks,-1);
+   // Single readable direction above the artwork; no text over the actors.
+   const font=Math.max(19,Math.min(25,unit*.047)),lines=[tr("暮铃稳住了树根","Luna is holding the roots."),tr("快救出小猫，再一起过桥","Rescue the kitten, then cross.")],bh=font*2.8,bw=Math.min(W*.92,unit*1.16),by=H*.105;
+   c.save();c.fillStyle="#243d38e8";c.strokeStyle="#e7cf93";c.lineWidth=1.5;c.beginPath();c.roundRect((W-bw)/2,by-bh/2,bw,bh,10);c.fill();c.stroke();c.font="600 "+font+"px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, sans-serif";c.fillStyle="#fff5db";c.textAlign="center";c.textBaseline="middle";lines.forEach((s,i)=>c.fillText(s,W*.5,by+(i-.5)*font*1.18,bw-20));c.restore();
+  }else{
+   drawNpc?.("muling",clamp(fp[0]-.065,.05,.95),clamp(fp[1]+(portrait?.015:.038),.06,.94),portrait?1.08:.76,!!p.walk,follower.face);
+   drawCat?.(pos[0],pos[1],!!p.walk,null,portrait?1.18:.9);
+   if(p.operation==="puzzle:moonleaf-crossing"&&p.discoveries.includes("rescued-kitten")){
+    drawCat?.(Math.max(.10,pos[0]-.11),Math.min(.91,pos[1]+(portrait?.035:.05)),!!p.walk,"clover",portrait?.80:.60);
+    if(!p.walk&&p.node===3)label(tr("小猫跟上来啦！","The kitten is following!"),[.5,.13],19);
+   }
+   label(p.operation==="puzzle:moonleaf-crossing"?(p.node===2?tr("此处无法过河，返回岔路","No crossing here. Return to the fork"):tr("救出地下的小猫，再前往对岸","Rescue the kitten below, then cross")):tr("拨月叶改变桥的落点，再走过去","Turn the moonleaf, then cross"),[.5,.08],18);
+  }
  }else if(p.kind==="stars"){
   const pose=spatialTravelPose(p),unit=Math.min(W,H);
   // The trail remembers where the player actually jumped; two routes create
