@@ -1137,6 +1137,8 @@
     '月华环': 'Moonlit Halo', '毛球散射': 'Furball Spray', '疾扑冲刺': 'Dash Pounce',
     '猫爪': 'Cat Claw', '喵爪旋风': 'Claw Cyclone', '喵爪攻击': 'Claw Attack',
     '铁壁护': 'Bulwark', '战士吼': "Warrior's Roar", '急救波': 'Triage Wave', '幻影突袭': 'Phase Blink',
+    '难度切换为 🌿 休闲': 'Difficulty → 🌿 Casual',
+    '难度切换为 🔥 硬核': 'Difficulty → 🔥 Hardcore',
     '坦克专属 Lv8：展开铁壁护罩吸收大量伤害；近身击中护罩的敌人被震虚。':
       'Tank-only Lv8: deploys a steel bulwark that soaks heavy damage; close-range strikers are staggered on contact.',
     '格斗专属 Lv8：怒吼聚气 6 秒，对被击虚的目标造成暴击伤害。':

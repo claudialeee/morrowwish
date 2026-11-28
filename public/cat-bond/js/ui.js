@@ -564,6 +564,9 @@ const UI = {
       action('duo','💞','双猫纽带','Cat duos')+
       action('workshop','🧶','工坊收益','Workshop')+
       action('shop','🛒','小卖部','Shop')+
+      action('difficulty', State.difficulty()==='casual'?'🌿':'🔥',
+        '难度 · '+(State.difficulty()==='casual'?'休闲':'硬核'),
+        'Difficulty · '+(State.difficulty()==='casual'?'Casual':'Hardcore'))+
       action('healteam','🧰','急救包补血 +35% · '+woundedCount+' 个','First-aid kit +35% · '+woundedCount+' needed')+
       action('feed','🍖','喂食全员','Feed all')+
       action('regions','🗺️','世界目录','World directory')+
@@ -607,7 +610,17 @@ const UI = {
         if(r.ok){this.openExploreMenu();this.game.refreshHUD();}
         this.game.toast(msg);
       },
-      regions:()=>this.game.scene==='yard'?this.game.openWorldMap():this.openMapChooser()
+      regions:()=>this.game.scene==='yard'?this.game.openWorldMap():this.openMapChooser(),
+      // Task #55: yard-standing difficulty toggle entry. Pre-battle picker already had
+      // one; this gives a standing yard/map-menu entry so the owner can flip difficulty
+      // between fights without re-entering a battle prep screen. Casual ⇄ Hardcore.
+      difficulty:()=>{
+        const next=State.difficulty()==='casual'?'hardcore':'casual';
+        State.setDifficulty(next);
+        const zhMsg = next==='casual' ? '难度切换为 🌿 休闲' : '难度切换为 🔥 硬核';
+        this.game.toast(en ? (next==='casual' ? 'Difficulty → 🌿 Casual' : 'Difficulty → 🔥 Hardcore') : zhMsg);
+        this.openExploreMenu();   // refresh so the button + health-rule line reflect the new state
+      }
     };
     host?.querySelectorAll('[data-explore-action]').forEach(button=>{
       button.onclick=()=>{const open=actions[button.dataset.exploreAction];if(open)this.navigateTo(open);};
