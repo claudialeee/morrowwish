@@ -578,7 +578,7 @@ function throwYarnTo(p){
  s.alert=Math.max(7,pathTo(s.human,p,true,true).length+3);s.lastSeen=null;s.yarn--;s.steps++;
  s.decoyAwareness=Math.max(0,(s.yarnThrows||1)-1);
  setYarnAim(false);
- throwStars(s.noise,"#db9fef");audio("yarn");startYarnChase();popup("lured");
+ throwStars(s.noise,"#db9fef");audio("yarn");startYarnChase();if(s.guardMode!=="chase"&&!s.done)popup("lured");
  metric("cat_yarn_toss",{level:s.index+1,target_x:p.x,target_y:p.y});
  if(equal(s.cat,s.human))hurt();syncUI();return true;
 }
