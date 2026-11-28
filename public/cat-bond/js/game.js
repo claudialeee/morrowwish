@@ -1484,7 +1484,7 @@ class Game {
     const ultLabel=document.querySelector('#ult-wrap .ult-label');
     if(ultLabel){
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      const label=b.ultCd>0?(en?'Cooldown '+Math.ceil(b.ultCd)+'s':'冷却 '+Math.ceil(b.ultCd)+'秒'):(en?'Ultimate':'必杀');
+      const label=b.ultCd>0?(en?'Cooldown '+Math.ceil(b.ultCd)+'s':'冷却 '+Math.ceil(b.ultCd)+'秒'):b.canUltimate()?(!b.autoMode&&!this.isTouch?(en?'Ready · R':'就绪 · R'):(en?'Ready':'就绪')):(en?'Ultimate':'必杀');
       if(ultLabel.textContent!==label)ultLabel.textContent=label;
     }
     const hint = document.getElementById('battle-hint');
@@ -1492,7 +1492,13 @@ class Game {
     if (hint) hint.classList.toggle('coach-hint', !!b.coach);   // highlight the coaching line
     // First-fight coach: pulse the control the tutorial is currently teaching.
     const hl = b.coach ? b._coachHighlight : null;
-    for(const id of ['mv-q','mv-e'])document.getElementById(id)?.classList.toggle('capture-break-hint',!b.autoMode&&!!b._stalled);
+    for(const id of ['mv-q','mv-e']){
+      const el=document.getElementById(id);if(!el)continue;
+      const active=!b.autoMode&&!!b._stalled&&!b.ultCinematic&&!b.duoCinematic;
+      el.classList.toggle('capture-break-hint',active);
+      if(active)el.setAttribute('data-guard-label',window.MorrowwishI18n?.get?.()==='zh'?'破防':'BREAK');
+      else el.removeAttribute('data-guard-label');
+    }
     if (this._coachHlPrev !== hl) {
       for (const id of ['mv-basic','mv-q','mv-e','mv-dodge','ult-btn']) {
         const el = document.getElementById(id); if (el) el.classList.toggle('coach-pulse', id === hl);
