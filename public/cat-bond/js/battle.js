@@ -5501,10 +5501,13 @@ class CaptureBattle {
         e._toySprite = (hash & 1) ? 'fish' : 'yarn';
       }
       const toy = e._toySprite;
-      this.spawnProj(e.x, e.y, lead, shotSpeed, dd, 'wild', wc, 7, toy, basicSk);
+      const p0 = this.spawnProj(e.x, e.y, lead, shotSpeed, dd, 'wild', wc, 7, toy, basicSk);
+      if (p0) p0._wildBaseDmg = e.dmg;
       if (e.rIdx >= 2) {
-        this.spawnProj(e.x, e.y, lead + 0.22, 192, dd * 0.8, 'wild', wc, 6, toy, basicSk);
-        this.spawnProj(e.x, e.y, lead - 0.22, 192, dd * 0.8, 'wild', wc, 6, toy, basicSk);
+        const pA = this.spawnProj(e.x, e.y, lead + 0.22, 192, dd * 0.8, 'wild', wc, 6, toy, basicSk);
+        const pB = this.spawnProj(e.x, e.y, lead - 0.22, 192, dd * 0.8, 'wild', wc, 6, toy, basicSk);
+        if (pA) pA._wildBaseDmg = e.dmg;
+        if (pB) pB._wildBaseDmg = e.dmg;
       }
     }
   }
@@ -6405,13 +6408,24 @@ class CaptureBattle {
       // proj doesn't carry caster for wild (only `me`), so fall back to pack
       // sampling: scan liveEnemies and take the SMALLEST e.dmg as the honest
       // basic-dmg floor (wild projectiles can outlive their shooter frame).
-      let base = atkDmg;
-      if (!base && Array.isArray(this.enemies)) {
-        for (const e of this.enemies) if (e.alive && e.dmg > 0) { base = base ? Math.min(base, e.dmg) : e.dmg; }
+      // Also remember base on proj the first time we see it (task #90 trace).
+      if (proj._wildBaseDmg == null) {
+        let base = atkDmg;
+        if (!base && Array.isArray(this.enemies)) {
+          for (const e of this.enemies) if (e.alive && e.dmg > 0) { base = base ? Math.min(base, e.dmg) : e.dmg; }
+        }
+        proj._wildBaseDmg = base && Number.isFinite(base) ? base : null;
       }
-      if (base && Number.isFinite(base)) {
-        const cap = base * 1.8;
-        if (dmg > cap) dmg = cap;
+      if (proj._wildBaseDmg) {
+        const cap = proj._wildBaseDmg * 1.5;
+        if (dmg > cap) {
+          // Task #90 observability: record inflation ratio so a future playtest
+          // log line surfaces the actual compounding (vs the commit's suspects:
+          // threatScalar × pressure × enemyLevelMult × within-fight escalation).
+          this._wildBasicCapFires = (this._wildBasicCapFires || 0) + 1;
+          this._wildBasicMaxInflation = Math.max(this._wildBasicMaxInflation || 0, dmg / proj._wildBaseDmg);
+          dmg = cap;
+        }
       }
     }
     const col = this.elemColor(skill && skill.element);
