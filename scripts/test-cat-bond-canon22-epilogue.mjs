@@ -9,7 +9,7 @@ for(const scene of campaign.scenes){
  if(scene.choiceTiming==='beforeAction'&&scene.choices.length)assert.ok(e.choose(scene.choices[0].id).ok);
  if(scene.id==='finale:B-03')for(let i=0;i<6;i++)assert.ok(e.supportAction(campaign.regions[i],campaign.support[i]).ok);
  const late=['mechanism:muling-unlock','npc:public-accountability','npc:second-garden-key'];
- for(const op of e.view().objective.filter(x=>!late.includes(x)))assert.ok(e.record(scene.id,op).ok,scene.id+' '+op);
+ for(let op;(op=e.view().objective.find(x=>!late.includes(x)));){const r=e.record(scene.id,op);assert.ok(r.ok,scene.id+' '+op+': '+r.reason);}
  while(e.view().cursor<scene.lines.length){if(scene.choiceAt===e.view().cursor&&!e.view().choice)assert.ok(e.choose(scene.choices[0].id).ok);assert.ok(e.nextLine().ok);}
  if(scene.choiceTiming!=='beforeAction'&&scene.choices.length&&!e.view().choice)assert.ok(e.choose(scene.choices[0].id).ok);
  for(const op of e.view().objective.filter(x=>late.includes(x)))assert.ok(e.record(scene.id,op).ok);

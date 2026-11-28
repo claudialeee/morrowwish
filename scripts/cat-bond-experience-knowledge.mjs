@@ -80,7 +80,7 @@ for(let variant=0;variant<3;variant++){
   if(scene.id==='finale:B-03')for(let i=0;i<campaign.regions.length;i++)ok(e.supportAction(campaign.regions[i],campaign.support[i]),'support');
   // The source model can legally record required operations before reading dialogue;
   // do not turn that technical order into claims about the rendered player's knowledge.
-  for(const op of scene.requires.filter(x=>!late.has(x)))ok(e.record(scene.id,op),scene.id+' '+op);
+  for(let op;(op=e.view().objective.find(x=>!late.has(x)));)ok(e.record(scene.id,op),scene.id+' '+op);
   while(e.view().cursor<scene.lines.length){
    if(scene.choiceAt===e.view().cursor&&!e.view().choice)choose();
    const v=e.view();assert.equal(v.lineReady,true,scene.id+' line gate');

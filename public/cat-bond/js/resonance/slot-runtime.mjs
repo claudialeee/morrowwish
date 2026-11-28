@@ -102,7 +102,7 @@ export function createSlotRuntime(State,{notify=()=>{}}={}){
   if(kind==="battle"&&!token)return fail("action-token-required");
   if(campaign.regions.includes(s.chapter)&&region!==s.chapter)return fail("wrong-region");
   if(kind==="travel"&&region!==operation.split(":")[1])return fail("wrong-destination");
-  if(sceneId==="finale:B-02"&&operation==="battle:identify-echo"&&(extractionStopped!==true||probeChanged!==true))return fail("live-response-required");
+  if((sceneId==="finale:B-01"&&operation==="battle:inward-gates"||sceneId==="finale:B-02"&&operation==="battle:identify-echo")&&(extractionStopped!==true||probeChanged!==true))return fail("live-response-required");
   if(operation==="mechanism:muling-unlock"){const proof=State.S.resonanceExploration?.interactions?.["finale:B-03:live-replies"];if(stableUnlock!==true||!validReplyProof(campaign.regions,proof?.replies,proof?.stableAt))return fail("stable-replies-required");}
   if(physical&&!["explore","puzzle","rescue","repair","melody","travel"].includes(kind))return fail("invalid-physical-source");
   return op(sceneId,operation,{token,physical});
