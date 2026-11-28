@@ -20,7 +20,7 @@ const test=window.__PAWSIBLY_TEST__;
 assert.equal(test.rooms.length,8);
 assert.match(nodes.get('visionTip').textContent,/Steal 3 fish.*cat flap/,'First screen explains the goal before any input');
 test.move(1,0);assert.equal(test.getState().got,1);assert.match(nodes.get('visionTip').textContent,/One fish.*pink sight/,'First pickup advances contextual coaching');
-const beforeWait={...test.getState().cat};nodes.get('wait').onclick();assert.equal(test.getState().waitTurns,1);assert.deepEqual({...test.getState().cat},beforeWait);assert.match(nodes.get('visionTip').textContent,/The owner moved.*Yarn/);nodes.get('guideHelp').onclick();assert.equal(nodes.get('gameMenu').hidden,false);nodes.get('menuClose').onclick();assert.equal(nodes.get('gameMenu').hidden,true);
+const beforeWait={...test.getState().cat};nodes.get('wait').onclick();assert.equal(test.getState().waitTurns,1);assert.deepEqual({...test.getState().cat},beforeWait);assert.match(nodes.get('visionTip').textContent,/left the perfect tutorial route/i);nodes.get('guideHelp').onclick();assert.equal(nodes.get('gameMenu').hidden,false);nodes.get('menuClose').onclick();assert.equal(nodes.get('gameMenu').hidden,true);
 test.choose(0,false);
 const key=p=>p.x+','+p.y;
 const pass=(s,p)=>p.x>=0&&p.x<10&&p.y>=0&&p.y<7&&!['#','S'].includes(s.grid[p.y][p.x]);
@@ -534,21 +534,28 @@ assert.equal(pausedGuardFar.exposure,0,
  assert.ok(nodes.get('menuButton').classList,'Badge animation shares the existing menu control');
  assert.ok(events.some(e=>e.name==='cat_progress_reset'),'Full reset must be tracked once');
  
-// Follow the live first-run glow, without teleporting or granting fish.
+// Follow the actual displayed instructions, with public pointer events and
+// a genuine yarn toss, on the unmodified game state.
 const coached=test.getState();
 let coachTurns=0;
 while(!coached.done&&coachTurns++<40){
+ if(coached.yarnAnimating){test.advanceYarnChase();continue}
+ if(nodes.get('visionTip').textContent.includes('glowing Yarn button')){nodes.get('tool').onclick();continue}
  const next=coached.coachTile;
- assert.ok(next,'First-run guidance must provide a next tile until the result');
- const dx=next.x-coached.cat.x,dy=next.y-coached.cat.y;
- assert.equal(Math.abs(dx)+Math.abs(dy),1,'Guided target is an actionable adjacent tile');
- test.move(dx,dy);
+ assert.ok(next,'First-run guidance must provide a next action until the result');
+ const previous=coached.steps;
+ listeners['board:pointerdown']({pointerType:'mouse',button:0,clientX:(next.x+.5)*84,clientY:(next.y+.5)*84});
+ assert.equal(coached.steps,previous+1,'One pointer click must execute exactly one intended turn');
+ assert.equal(coached.everSpotted,false,'Guided play must never be detected');
 }
 assert.equal(coached.winning,true,'Following the complete first-run glow must win');
-assert.equal(coached.got,4,'Guided run should teach the optional fourth fish');
-assert.equal(coached.broken.size,1,'Guided run should teach the bonus vase');
+assert.equal(coached.got,4,'Guided run collects all four real fish');
+assert.equal(coached.broken.size,1,'Guided run completes the bonus vase');
+assert.equal(coached.yarnThrows,1,'Tutorial must demonstrate a real yarn lure');
+assert.equal(coached.steps,22,'Tutorial must take exactly the verified 22 turns');
+assert.equal(coached.spottedCount,0,'Guided run must never be spotted');
 assert.equal(coached.caughtCount,0,'Guided run must avoid captures');
-assert.equal(coached.resultStars,3,'A fresh player can earn all three stars by following the tutorial');
+assert.equal(coached.resultStars,3,'A fresh player earns three stars following the tutorial');
 test.choose(0,false);assert.equal(test.getState().coachTile,null,'A completed first room must not force tutorial on replay');
 const progressBeforeTutorialReplay=JSON.stringify(JSON.parse(saved['pawsibly-innocent-save-v1']));
 nodes.get('guideHelp').onclick();nodes.get('replayTutorial').onclick();
