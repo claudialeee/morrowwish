@@ -850,7 +850,7 @@ class Game {
     if (hit.type === 'hide') {
       // found the hiding wild cat → open capture prep
       const sp = {...this.yard.hide.species,
-        encounterLevel:this.yard.hide.level||1};
+        encounterLevel:this.yard.hide.level||1,encounterRoll:this.yard.hide.encounterRoll};
       this.yard.hide.found = true;
       window.MorrowwishAudio?.effect?.('discover');
       this.spawnFoundFx(this.yard.hide.spot);
@@ -1067,7 +1067,8 @@ class Game {
       const newMove=!!(info.skill&&b.me()?.cat?.unseenSkills?.includes(info.skill.id));
       btn.classList.toggle('newly-learned',newMove);
       let tag=btn.querySelector('.move-new-tag');
-      if(newMove&&!tag){tag=document.createElement('span');tag.className='move-new-tag';tag.textContent='NEW';btn.appendChild(tag);}
+      if(newMove&&!tag){tag=document.createElement('span');tag.className='move-new-tag';tag.textContent=window.MorrowwishI18n?.get?.()==='zh'?'新':'NEW';btn.appendChild(tag);}
+      if(newMove&&tag)tag.textContent=window.MorrowwishI18n?.get?.()==='zh'?'新':'NEW';
       if(!newMove&&tag)tag.remove();
     }
     if(this._battleHoveredSkill)this.showBattleSkillTooltip(this._battleHoveredSkill);
@@ -1491,6 +1492,7 @@ class Game {
     if (hint) hint.classList.toggle('coach-hint', !!b.coach);   // highlight the coaching line
     // First-fight coach: pulse the control the tutorial is currently teaching.
     const hl = b.coach ? b._coachHighlight : null;
+    for(const id of ['mv-q','mv-e'])document.getElementById(id)?.classList.toggle('capture-break-hint',!b.autoMode&&!!b._stalled);
     if (this._coachHlPrev !== hl) {
       for (const id of ['mv-basic','mv-q','mv-e','mv-dodge','ult-btn']) {
         const el = document.getElementById(id); if (el) el.classList.toggle('coach-pulse', id === hl);
@@ -1513,14 +1515,14 @@ class Game {
           duoLabel.textContent='✦ '+(zh?'共鸣持续 ':'Resonance ')+
             b.duoField.remaining.toFixed(1)+(zh?'秒':'s');
         }else{
-          duoLabel.textContent=b.duoReady()
+          const absent=[b.duo.a,b.duo.b].find(cat=>!b.team.some(f=>f.alive&&f.cat.uid===cat.uid));
+          duoLabel.textContent=absent?(zh?State.catName(absent)+' 已离场':State.catName(absent)+' off field'):b.duoReady()
             ?'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+b.duo.name+'！'
             :'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+Math.floor(b.duoCharge)+'%';
           duoButton.setAttribute('aria-label',
             zh?'双猫合击，当前充能'+Math.floor(b.duoCharge)+'%，快捷键 F'
               :'Duo ultimate, '+Math.floor(b.duoCharge)+'% charged, shortcut F');
-          duoButton.title=zh?'双猫合击 · 充能达到100%后释放（电脑F键）'
-            :'Duo Ultimate · Cast at 100% charge (F on desktop)';
+          duoButton.title=absent?(zh?State.catName(absent)+' 已退场，双猫合击暂不可用':State.catName(absent)+' is off field; duo unavailable'):(zh?'双猫合击 · 充能达到100%后释放（电脑F键）':'Duo Ultimate · Cast at 100% charge (F on desktop)');
         }
       }
     }
@@ -1787,7 +1789,7 @@ class Game {
       this.toast('💨 野生猫猫跑掉了…下次再来！');
       if (!backToMap) document.getElementById('yard-actions').classList.remove('hidden');
       State.save();   // persist the adaptive-AI profile folded in above, even on a loss
-      UI.openBattleRecoveryResult?.(recovery);
+      UI.openBattleRecoveryResult?.(recovery,b);
     }
     this.battle = null;
   }
