@@ -139,6 +139,22 @@ export function spatialTap(p,x,y){
  if(p.kind==="light")return y>.79?null:{type:"aim",x:clamp(x,0,1)};
  const nodes=spatialNodes(p),i=nodes.findIndex(q=>dist(q,[x,y])<.095);return i<0?null:{type:"step",i};
 }
+// Optional assistance proposes only a legal next input; never sets solved or writes evidence.
+export function spatialHelp(p){
+ if(!p||p.solved||p.walk)return null;
+ if(p.kind==="bellPattern")return {type:"bell-tile",i:bellCorrect(p)};
+ if(p.operation==="puzzle:moonleaf-crossing"){
+  if(p.node===0)return {type:"step",i:1};
+  if(p.node===1)return p.branch===0?{type:"leaf"}:{type:"step",i:3};
+  if(p.node===2)return {type:"step",i:1};
+  if(p.node===3)return p.discoveries.includes("rescued-kitten")?{type:"step",i:4}:{type:"rescue"};
+ }
+ if(p.kind==="stars"){
+  const next=[1,3,4,7,6,7,7][p.node];return starEdges[p.node]?.includes(next)?{type:"step",i:next}:null;
+ }
+ if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===2)return p.shadowPhase<5?{type:"aim",x:shadowTargets[p.shadowPhase]}:{type:"cross"};
+ return null;
+}
 export function spatialControls(p){
  if(p.kind==="bellPattern")return bellNames.map(([zh,en],i)=>({label:[bellGlyphs[i]+" "+zh,bellGlyphs[i]+" "+en],action:{type:"bell-tile",i}}));
  if(p.kind==="bridge")return [...bridgeNodes.map((_,i)=>({label:[["起点","岔路","树冠","地下","对岸"][i],["Start","Fork","Canopy","Roots","Far bank"][i]],action:{type:"step",i},available:bridgeReachable(p).includes(i)})).filter(e=>e.available),...(p.node===1?[{label:["拨动月叶","Turn moonleaf"],action:{type:"leaf"}}]:[]),...(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")?[{label:["帮小猫离开根丛","Free the trapped kitten"],action:{type:"rescue"}}]:[])];

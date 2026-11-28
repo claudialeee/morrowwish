@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {newSpatial,spatialInput,spatialProof,validSpatialProof,tickSpatial,chasePoint,startBridgeWalk,advanceBridgeWalk,bridgeWalkPosition,bridgeReachable,spatialControls,spatialTap,spatialTravelPose,spatialNodes,animateStarPlatforms,chaseVisualY,chaseLogicalY} from '../public/cat-bond/js/resonance/canon22-spatial.mjs';
+import {newSpatial,spatialInput,spatialProof,validSpatialProof,tickSpatial,chasePoint,startBridgeWalk,advanceBridgeWalk,bridgeWalkPosition,bridgeReachable,spatialControls,spatialTap,spatialTravelPose,spatialNodes,animateStarPlatforms,chaseVisualY,chaseLogicalY,spatialHelp} from '../public/cat-bond/js/resonance/canon22-spatial.mjs';
 const step=i=>({type:'step',i}),aim=x=>({type:'aim',x}),cross={type:'cross'};
 function verify(p){const proof=spatialProof(p);assert.ok(p.solved,p.operation);assert.ok(validSpatialProof(p.operation,proof));assert.equal(validSpatialProof(p.operation,{...proof,trace:[]}),false);return proof;}
 {
@@ -30,3 +30,7 @@ for(const route of [[1,3,5,7],[2,4,6,7]]){
  assert.deepEqual(p.visited,[0,...route]);assert.ok(verify(p).discoveries.some(x=>x.startsWith('starlight-')));
 }
 console.log('PASS: bell-pattern restoration and invalid proof rejection, forest dead-end, moonleaf switch, mandatory rescue, shadow hunt, theater, moving starstones and forged-proof rejection');
+
+// Every mandatory spatial puzzle has a bounded, optional, proof-valid assisted route.
+for(const [op,max] of [['puzzle:chime-chase',3],['puzzle:moonleaf-crossing',6],['puzzle:shadow-bridge',6],['puzzle:star-steps',3]]){const p=newSpatial(op);let n=0;while(!p.solved&&n<max){const a=spatialHelp(p);assert.ok(a,op+' help');spatialInput(p,a);n++;}assert.ok(p.solved,op+' assisted path');verify(p);assert.equal(spatialHelp(p),null);}
+const detour=newSpatial('puzzle:moonleaf-crossing');spatialInput(detour,step(1));spatialInput(detour,step(2));for(let i=0;i<6&&!detour.solved;i++)spatialInput(detour,spatialHelp(detour));verify(detour);console.log('PASS bounded assisted paths, actual evidence, optional detour recovery');
