@@ -40,9 +40,9 @@ try{
   assert.deepEqual(paid,{coins:450,fish:1350},'ten packs cost 750 once; grant 150 fish in the two-currency economy');
   await page.locator('#panel [data-shop-qty="max"]').click();
   const affordable=await page.evaluate(()=>UI.shopMaxAffordable('fish'));
-  assert.equal(affordable,7,'one-tap affordable max uses remaining wallet');
+  assert.equal(affordable,90,'all fish SKUs cost five coins per fish; affordable max uses remaining wallet');
   await page.locator('#panel [data-buy="fish"]').click();
-  assert.equal(await page.evaluate(()=>State.S.coins),30);
+  assert.deepEqual(await page.evaluate(()=>({coins:State.S.coins,fish:State.S.fish})),{coins:0,fish:1440},'max purchase spends exactly 450 coins and grants 90 fish');
   const failed=await page.evaluate(()=>{
     const balance=State.S.coins;
     const r=UI.buy('treat15',1000);
