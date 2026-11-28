@@ -148,12 +148,13 @@ function install(){
  function mount(b){
   document.getElementById("cb-finale-hud")?.remove();document.getElementById("cb-finale-compact")?.remove();
   const el=document.createElement("section");el.id="cb-finale-hud";el.className="cb-finale-hud";
-  el.innerHTML='<strong data-finale-title></strong><p data-finale-objective></p><div data-finale-count></div><div data-finale-regions hidden></div><p data-finale-warning hidden role="status"></p><button type="button" data-finale-clue aria-expanded="false"></button><p data-finale-record hidden></p><div data-finale-focus hidden></div>';
+  el.innerHTML='<strong data-finale-title></strong><p data-finale-objective></p><div data-finale-count></div><div data-finale-regions hidden></div><p data-finale-warning hidden role="status"></p><button type="button" data-finale-clue aria-expanded="false"></button><button type="button" data-finale-support hidden></button><p data-finale-record hidden></p><div data-finale-focus hidden></div>';
   el.querySelector("button").onclick=()=>{
    const f=b.resonanceFinale;if(!f||f.id!=="finale:B-02")return;
    f.clueOpen=!f.clueOpen;
    paint(b);
   };
+  el.querySelector("[data-finale-support]").onclick=()=>{const f=b.resonanceFinale,n=f?.nodes[f.cast?.node];if(!f||f.id!=="finale:B-01"||!n||n.done||n.supportUsed||b.done)return;n.supportUsed=true;n.openUntil=f.elapsed+4;f.cast=null;f.cooldown=3.1;notice(b,"伙伴稳住牵引！","Your allies steady the tether!");b.vfx.ring(n.x,n.y,{r0:12,vr:150,life:.65,color:n.color,width:4});paint(b);};
   // On a phone the full meter panel is an intentional detail view, not a permanent
   // occluder of the enemies. The current goal and progress remain visible.
   const compact=document.createElement("button");compact.id="cb-finale-compact";compact.className="cb-finale-compact";compact.type="button";
@@ -223,6 +224,7 @@ function install(){
    const accessible=tr("终章目标 · ","Finale objective · ")+detail+" · "+progress+" · "+tr("展开或收起详情","Show or hide details");
    if(compact.getAttribute("aria-label")!==accessible)compact.setAttribute("aria-label",accessible);
   }
+  const support=el.querySelector("[data-finale-support]"),threatened=f.nodes[f.cast?.node];support.hidden=!first||!threatened||threatened.done||threatened.supportUsed;support.textContent=tr("请求伙伴支援","Call for ally support");
   const clue=el.querySelector("[data-finale-clue]");
   clue.hidden=true;
   clue.textContent=f.clueOpen?tr("收起图鉴","Close Catdex"):tr("查看图鉴记录","Check Catdex record");
@@ -248,7 +250,7 @@ function install(){
  }
  function points(b){
   const f=b.resonanceFinale,old=f.nodes;
-  f.nodes=finaleNodes(f.id,b.W,b.H,b.topMargin,b.bottomMargin).map((n,i)=>({...n,integrity:old[i].integrity,progress:old[i].progress,required:old[i].required,done:old[i].done,reply:old[i].reply,openUntil:old[i].openUntil,hits:old[i].hits,away:old[i].away}));
+  f.nodes=finaleNodes(f.id,b.W,b.H,b.topMargin,b.bottomMargin).map((n,i)=>({...n,integrity:old[i].integrity,progress:old[i].progress,required:old[i].required,done:old[i].done,reply:old[i].reply,openUntil:old[i].openUntil,hits:old[i].hits,away:old[i].away,awayLost:old[i].awayLost,supportUsed:old[i].supportUsed,hitGraceUntil:old[i].hitGraceUntil}));
   if(f.cast){const n=f.nodes[f.cast.node];if(n){f.cast.x=n.x;f.cast.y=n.y;}else{const me=b.me();if(me){f.cast.x=me.x;f.cast.y=me.y;}}const actor=b.liveEnemies().find(e=>e.finaleActor==="muling"||e.finaleActor==="central");if(actor){f.cast.fromX=actor.x;f.cast.fromY=actor.y;}}
  }
  const resize=BP.onResize;
@@ -351,6 +353,7 @@ function install(){
   const guards=alive(b).filter(x=>distance(x,c)<=r);
   
   if(n&&!n.done&&f.id==="finale:B-01"&&(!guards.includes(b.me())||b.me()?.inv>0)){n.openUntil=f.elapsed+4;notice(b,"牵引露出破绽！","The tether is exposed!");}
+  if(n&&f.id==="finale:B-03"&&guards.length)n.hitGraceUntil=f.elapsed+1;
   for(const cat of guards)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(4,cat.maxhp*.06),cat.x,cat.y);
   if(c.style==="chain"){const dx=c.x-c.fromX,dy=c.y-c.fromY,len=Math.hypot(dx,dy)||1;for(const cat of alive(b)){if(guards.includes(cat))continue;const t=clamp(((cat.x-c.fromX)*dx+(cat.y-c.fromY)*dy)/(len*len),0,1);if(Math.hypot(cat.x-(c.fromX+dx*t),cat.y-(c.fromY+dy*t))<24)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(6,cat.maxhp*.09),cat.x,cat.y);}}
   paint(b);
@@ -386,8 +389,8 @@ function install(){
   // The existing AI movement loop owns steering to the active node; no second position writer.
   const need=2;
   if(next.required!==need){next.required=need;paint(b);}
-  const near=alive(b).some(x=>distance(x,next)<=56);if(near)next.away=0;else next.away=(next.away||0)+d;const holding=near;const grace=!near&&next.away<.6;
-  const group=f.nodes.slice(Math.floor(f.nodes.indexOf(next)/3)*3,Math.floor(f.nodes.indexOf(next)/3)*3+3);const response=grace?null:advanceReply(next.reply,d,f.elapsed,holding,need);next.progress=next.reply.progress;next.required=need;for(const member of group){if(member===next)continue;if(!grace)advanceReply(member.reply,d,f.elapsed,holding,need);member.progress=member.reply.progress;member.required=need;}
+  const near=alive(b).some(x=>distance(x,next)<=56);if(near){next.away=0;next.awayLost=false;}else next.away=(next.away||0)+d;const holding=near;const grace=!near&&(next.away<.6||next.hitGraceUntil>f.elapsed);
+  const group=f.nodes.slice(Math.floor(f.nodes.indexOf(next)/3)*3,Math.floor(f.nodes.indexOf(next)/3)*3+3);if(!near&&!grace&&!next.awayLost){next.awayLost=true;for(const member of group){member.reply.progress=Math.max(0,member.reply.progress-.5);if(member.reply.progress===0)member.reply.firstAt=null;}}const response=near?advanceReply(next.reply,d,f.elapsed,holding,need):null;next.progress=next.reply.progress;next.required=need;for(const member of group){if(member===next)continue;if(near)advanceReply(member.reply,d,f.elapsed,holding,need);member.progress=member.reply.progress;member.required=need;}
   if(response==="first"){b.vfx.ring(next.x,next.y,{r0:8,vr:130,life:.6,color:next.color,width:3});window.MorrowwishAudio?.note?.(REPLY_TONES[REGIONS.indexOf(next.region)],.3,.12);}
   if(response==="second"){const neighbor=f.nodes[(f.nodes.indexOf(next)+1)%f.nodes.length];b.vfx.ring(neighbor.x,neighbor.y,{r0:8,vr:160,life:.7,color:neighbor.color,width:4});window.MorrowwishAudio?.note?.(REPLY_TONES[REGIONS.indexOf(neighbor.region)],.35,.12);}
   const progressBucket=Math.floor(next.progress/need*20);if(f.progressBucket!==progressBucket){f.progressBucket=progressBucket;paint(b);}

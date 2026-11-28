@@ -16,13 +16,15 @@ export function mountSkyLookout(context,{player,muling,language,onReady}){
  const sit=make("button"),walk=make("button");for(const btn of [sit,walk]){btn.type="button";btn.style.cssText="min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid #d7bd8b;background:#fff2dc;color:#4d4053;font:inherit;cursor:pointer";}
  stage.append(seated);
  actions.append(sit,walk);context.replaceChildren(stage,actions,caption);
- let pose="",choice="",disposed=false;
+ let pose="",choice="",disposed=false,decoded=false;
+ const ready=()=>{const src=seated.src;Promise.resolve(seated.decode?.()).then(()=>{if(!disposed&&seated.src===src){decoded=seated.naturalWidth>0;render(language(),choice);}}).catch(()=>{});};seated.addEventListener("load",ready);if(seated.complete&&seated.naturalWidth)ready();
+ const resize=()=>{const src=asset(tall()?"mobile-portrait/story-cloud-tea.webp":"story-art/cloud-lookout.jpg");if(seated.src!==src){decoded=false;seated.src=src;}render(language(),choice);};window.addEventListener("resize",resize);
  function render(k,selected){
   if(disposed)return;choice=selected||"";const zh=k==="zh";
   sit.textContent=zh?"坐到暮铃身边":"Sit beside Luna";walk.textContent=zh?"沿观景台走走":"Walk around the lookout";
   sit.setAttribute("aria-pressed",String(pose==="sit"));walk.setAttribute("aria-pressed",String(pose==="walk"));
   caption.textContent=choice==="joke"?(zh?"暮铃笑了。":"Luna smiles."):choice==="search"?(zh?"约好了，下次多带一杯。":"A promise: bring another cup next time."):pose==="sit"?(zh?"两只猫静静看着云海。":"The two cats watch the clouds together."):pose==="walk"?(zh?"云海在脚下流动，暮铃在茶杯旁等你。":"Clouds drift below; Luna waits beside the tea."):zh?"暮铃摆好了两杯茶。坐到她身边，或沿观景台走走。":"Luna sets out two cups. Sit beside her or walk around the lookout.";
-  seated.hidden=pose!=="sit";a.hidden=b.hidden=pose==="sit";for(const cup of stage.querySelectorAll(".sky-lookout-cup"))cup.hidden=pose==="sit";seated.alt=zh?"两只猫在云海前并肩喝茶":"Two cats share tea side by side above the clouds";
+  const showPainting=pose==="sit"&&decoded;seated.hidden=!showPainting;a.hidden=b.hidden=showPainting;for(const cup of stage.querySelectorAll(".sky-lookout-cup"))cup.hidden=showPainting;seated.alt=zh?"两只猫在云海前并肩喝茶":"Two cats share tea side by side above the clouds";
   stage.style.height=pose==="sit"?"clamp(95px,24dvh,210px)":"clamp(85px,17dvh,150px)";
   stage.dataset.pose=pose||"arrival";stage.dataset.choice=choice;arrivalArt();
   a.style.left=pose==="sit"?"41%":pose==="walk"?"25%":"18%";
@@ -32,5 +34,5 @@ export function mountSkyLookout(context,{player,muling,language,onReady}){
  }
  function move(next){pose=next;render(language(),choice);onReady?.();}
  sit.onclick=()=>move("sit");walk.onclick=()=>move("walk");
- return {render,dispose(){disposed=true;context.replaceChildren();},get pose(){return pose;}};
+ return {render,dispose(){disposed=true;seated.removeEventListener("load",ready);window.removeEventListener("resize",resize);context.replaceChildren();},get pose(){return pose;}};
 }
