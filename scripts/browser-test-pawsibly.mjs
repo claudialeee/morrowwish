@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 await mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:1250,height:900},deviceScaleFactor:1});
@@ -273,6 +273,56 @@ try{
    assert.deepEqual(playErrors,[],"Campaign must be free of JavaScript errors");
   }finally{await ctx.close()}
  }
+
+ // Daily release gate: every certified board through real Chromium controls.
+ // Alternate desktop mouse and phone touch, rotating through all cat abilities.
+ // The engine suite independently checks every board x every skin.
+ const dailyWitnesses=JSON.parse(await readFile('scripts/pawsibly-daily-solutions.json','utf8'));
+ assert.equal(dailyWitnesses.length,24);
+ for(let i=0;i<dailyWitnesses.length;i++){
+  const witness=dailyWitnesses[i],mobile=i%2===1,skin=i%5;
+  const date=new Date(Date.UTC(2026,10,28+i,12)).toISOString().slice(0,10);
+  const context=await browser.newContext(mobile?{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:1280,height:720}});
+  try{
+   const dailyPage=await context.newPage(),errors=[];
+   dailyPage.on('pageerror',e=>errors.push(e.message));
+   await dailyPage.route('**/api/session',r=>r.fulfill({status:204,body:''}));
+   await dailyPage.clock.setFixedTime(new Date(date+'T12:00:00Z'));
+   await dailyPage.addInitScript(({skin})=>localStorage.setItem('pawsibly-innocent-save-v1',JSON.stringify({cat:skin,unlocked:7,best:Object.fromEntries(Array.from({length:8},(_,r)=>['room-'+r,{stars:3,score:1000}]))})),{skin});
+   const dailyURL=new URL(url);dailyURL.searchParams.set('daily','1');
+   await dailyPage.goto(dailyURL.href,{waitUntil:'load'});
+   await dailyPage.evaluate(l=>window.MorrowwishI18n.set(l),mobile?'zh':'en');
+   const start=await dailyPage.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {id:s.dailyLayoutId,room:s.index,fish:s.fish.map(p=>[p.x,p.y])}});
+   assert.deepEqual(start,{id:witness.id,room:witness.room,fish:witness.fish},date+' actual daily board');
+   const board=dailyPage.locator('#board');
+   async function click(x,y){
+    const rect=await board.boundingBox(),px=rect.x+(x+.5)*rect.width/10,py=rect.y+(y+.5)*rect.height/7;
+    if(mobile)await dailyPage.touchscreen.tap(px,py);else await dailyPage.mouse.click(px,py);
+   }
+   for(const action of witness.routes[skin].split(' ')){
+    const before=await dailyPage.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {cat:s.cat,steps:s.steps,done:s.done}});
+    assert.equal(before.done,false,date+' cannot finish before all inputs');
+    if(action==='W'){await dailyPage.locator('#wait').click()}
+    else if(action.startsWith('Y')){
+     await dailyPage.locator('#tool').click();
+     await click(...action.slice(1).split(',').map(Number));
+     await dailyPage.waitForFunction(()=>!window.__PAWSIBLY_TEST__.getState().yarnAnimating);
+    }else{
+     const [dx,dy]=deltas[action];
+     await click(before.cat.x+dx,before.cat.y+dy);
+    }
+    await dailyPage.waitForFunction(n=>window.__PAWSIBLY_TEST__.getState().steps===n,before.steps+1);
+    assert.equal(await dailyPage.evaluate(()=>window.__PAWSIBLY_TEST__.getState().caughtCount),0,date+' no captures');
+   }
+   const result=await dailyPage.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {win:s.winning,fish:s.got,bonus:s.resultBonus,stars:s.resultStars,captures:s.caughtCount,steps:s.steps,spotted:s.spottedCount}});
+   assert.deepEqual(result,{win:true,fish:4,bonus:true,stars:3,captures:0,...witness.results[skin]},date+' full daily result');
+   assert.equal(await dailyPage.locator('#stars').textContent(),'★★★');
+   assert.deepEqual(errors,[]);
+   console.log('CHROMIUM DAILY VERIFIED:',JSON.stringify({date,id:witness.id,mobile,skin,...result}));
+  }finally{await context.close()}
+ }
+ console.log('CHROMIUM DAILY PASS: all 24 layouts via real desktop or touch input');
+
  assert.equal(errors.length,0,'No uncaught exception after clicking');
  await page.locator('#menuButton').click();
  assert.equal(await page.locator('#gameMenu').isVisible(),true,'Menu opens in the game frame');

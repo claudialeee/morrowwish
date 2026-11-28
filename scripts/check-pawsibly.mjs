@@ -569,4 +569,94 @@ assert.equal(failed.winning,false,'Failed run must not count as a victory');
 assert.equal(failed.done,true,'Third capture must finish the run');
 assert.equal(nodes.get('retryResult').hidden,true,'Failure has no duplicate retry button');
 assert.equal(nodes.get('nextResult').hidden,false,'Failure has one primary retry button');
+
+// Exhaustive finite daily pool: run the original browser game source through its
+// real input handlers, with isolated saves and UTC dates. No position, fish,
+// score, detection or guard-state mutation is permitted in these witnesses.
+const dailyWitnesses=JSON.parse(fs.readFileSync('scripts/pawsibly-daily-solutions.json','utf8'));
+assert.equal(dailyWitnesses.length,24,'The complete daily rotation must contain 24 boards');
+assert.equal(new Set(dailyWitnesses.map(x=>x.id)).size,dailyWitnesses.length);
+assert.equal(new Set(dailyWitnesses.map(x=>x.room+':'+x.fish.map(p=>p.join(',')).sort().join(';'))).size,dailyWitnesses.length,'All daily boards must be distinct');
+for(let room=0;room<8;room++)assert.equal(dailyWitnesses.filter(x=>x.room===room).length,3,'Each room needs three certified daily boards');
+const anchor=Date.UTC(2026,10,28),dayMs=86400000;
+const iso=offset=>new Date(anchor+offset*dayMs).toISOString().slice(0,10);
+const ids=new Set(dailyWitnesses.map(x=>x.id));
+// The runtime selector can only address the certified finite pool. Exercise
+// whole rotations on either side of the anchor and verify their permutations.
+for(let cycle=-24;cycle<=24;cycle++){
+ const cycleIds=new Set();
+ for(let slot=0;slot<dailyWitnesses.length;slot++){
+  const date=iso(cycle*dailyWitnesses.length+slot),layout=test.dailyLayoutFor(date);
+  assert.ok(ids.has(layout.id),'Date must select a certified board: '+date);
+  const expected=dailyWitnesses.find(x=>x.id===layout.id);
+  assert.equal(layout.room,expected.room);
+  assert.equal(JSON.stringify(layout.fish),JSON.stringify(expected.fish));
+  cycleIds.add(layout.id);
+  assert.notEqual(layout.id,test.dailyLayoutFor(iso(cycle*dailyWitnesses.length+slot+1)).id,'Consecutive dates must never repeat the same layout');
+ }
+ assert.equal(cycleIds.size,dailyWitnesses.length,'Every full rotation must cover every layout exactly once');
+}
+let certifiedRuns=0;
+for(let i=0;i<dailyWitnesses.length;i++){
+ const witness=dailyWitnesses[i],date=iso(i);
+ assert.equal(test.dailyLayoutFor(date).id,witness.id,'Witness ordering must match actual date selection');
+ assert.equal(witness.routes.length,5);
+ for(let skin=0;skin<5;skin++){
+  const dailyNodes=new Map(),dailyListeners={},dailyIntervals=new Map(),dailySave={};
+  let dailyIntervalId=0;
+  function dailyElement(id){return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop},hidden:id==="resetConfirm",appendChild:nop,setAttribute:nop,querySelectorAll:()=>[],
+   addEventListener(type,callback){dailyListeners[id+':'+type]=callback},getContext:()=>ctx,
+   getBoundingClientRect:()=>({left:0,top:0,width:840,height:588})}}
+  const dailyDocument={getElementById(id){if(!dailyNodes.has(id))dailyNodes.set(id,dailyElement(id));return dailyNodes.get(id)},createElement:dailyElement,querySelector:()=>null,querySelectorAll:()=>[]};
+  const dailyWindow={MorrowwishI18n:{get:()=>'en'},arcadeMetric:nop,addEventListener:nop};
+  const fixedTime=Date.parse(date+'T12:00:00Z');
+  class FixedDate extends Date{constructor(...args){super(...(args.length?args:[fixedTime]))}static now(){return fixedTime}}
+  dailySave['pawsibly-innocent-save-v1']=JSON.stringify({cat:skin,unlocked:7,best:Object.fromEntries(Array.from({length:8},(_,r)=>['room-'+r,{stars:3,score:1000}]))});
+  vm.runInNewContext(source,{window:dailyWindow,document:dailyDocument,performance:{now:()=>1000},navigator:{},Date:FixedDate,Math,console,
+   URLSearchParams,location:{search:'?daily=1'},localStorage:{getItem:k=>dailySave[k]??null,setItem:(k,v)=>dailySave[k]=v,removeItem:k=>delete dailySave[k]},
+   requestAnimationFrame:nop,setInterval:fn=>{dailyIntervals.set(++dailyIntervalId,fn);return dailyIntervalId},clearInterval:id=>dailyIntervals.delete(id),setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
+  const dailyTest=dailyWindow.__PAWSIBLY_TEST__,s=dailyTest.getState(),label=date+' '+witness.id+' cat '+skin;
+  assert.equal(s.dailyLayoutId,witness.id,label+' actual daily entry');
+  assert.equal(s.index,witness.room,label+' actual room');
+  assert.equal(JSON.stringify(s.fish.map(p=>[p.x,p.y])),JSON.stringify(witness.fish),label+' actual fish placement');
+  assert.equal(s.fish.length,4);
+  assert.equal(s.coachTile,null,label+' daily mode must not reveal the solution');
+  const occupied=new Set([s.cat,s.human,s.door,...s.vases,...s.boxes,...Object.values(s.extras).filter(Array.isArray).map(([x,y])=>({x,y}))].map(p=>p.x+','+p.y));
+  for(const p of s.fish){assert.ok(!occupied.has(p.x+','+p.y)&&!['#','S'].includes(s.grid[p.y][p.x]),label+' fish must occupy legal unblocked tiles');}
+  function click(x,y){dailyListeners['board:pointerdown']({pointerType:'mouse',button:0,clientX:(x+.5)*84,clientY:(y+.5)*84})}
+  for(const action of witness.routes[skin].split(' ')){
+   assert.equal(s.done,false,label+' cannot finish before all inputs');
+   const before=s.steps;
+   if(action==='W'){dailyNodes.get('wait').onclick()}
+   else if(action.startsWith('Y')){
+    dailyNodes.get('tool').onclick();
+    assert.ok(dailyTest.isAiming(),label+' actual yarn button');
+    click(...action.slice(1).split(',').map(Number));
+    let n=0;
+    while(s.yarnAnimating&&n++<24){for(const [id,fn] of [...dailyIntervals])if(dailyIntervals.has(id))fn()}
+    assert.equal(s.yarnAnimating,false,label+' guard investigation must settle');
+   }else{
+    const [dx,dy]={R:[1,0],L:[-1,0],U:[0,-1],D:[0,1]}[action];
+    click(s.cat.x+dx,s.cat.y+dy);
+   }
+   assert.equal(s.steps,before+1,label+' every real input executes one turn: '+action);
+   assert.equal(s.caughtCount,0,label+' no captures at any turn');
+  }
+  assert.equal(s.winning,true,label+' legitimate escape');
+  assert.equal(s.got,4,label+' four actual fish');
+  assert.equal(s.resultBonus,true,label+' room-specific bonus completed');
+  assert.equal(s.caughtCount,0,label+' no captures');
+  assert.equal(s.resultStars,3,label+' three-star rating');
+  assert.equal(s.steps,witness.results[skin].steps,label+' verified step count');
+  assert.equal(s.spottedCount,witness.results[skin].spotted,label+' verified detection count');
+  assert.equal(dailyNodes.get('stars').textContent,'★★★',label+' displayed rating');
+  const savedDaily=JSON.parse(dailySave['pawsibly-innocent-save-v1']);
+  assert.equal(savedDaily.best['daily-'+date].stars,3,label+' daily rating persisted under correct date');
+  certifiedRuns++;
+ }
+ console.log('DAILY CERTIFIED',date,witness.id,'all five cats earned three stars');
+}
+assert.equal(certifiedRuns,120);
+console.log('DAILY EXHAUSTIVE PASS: '+dailyWitnesses.length+' distinct boards × 5 cat abilities = '+certifiedRuns+' legitimate three-star runs; all date selections are confined to this pool.');
+
 console.log('Pawsibly Innocent: QA PASS (eight real no-hit wins, eight full-fish 3-star perfect routes, strict ratings, capture consequences and lure-risk regression).');
