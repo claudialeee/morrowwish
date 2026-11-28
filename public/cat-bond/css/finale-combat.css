@@ -32,3 +32,5 @@
 @media(max-height:500px) and (orientation:landscape){.cb-finale-hud [data-finale-regions] span{font-size:8px}.cb-finale-hud [data-finale-regions]:not([hidden]){gap:2px;margin:2px 0}.cb-finale-hud [data-finale-regions] meter{height:4px}}
 
 #battle-ui .cb-finale-hud[data-cinematic="true"],#battle-ui .cb-finale-hud[data-cinematic="true"] *{visibility:hidden!important;pointer-events:none!important}
+
+#battle-ui .cb-finale-hud[data-phase="resonance"]{width:min(360px,32%);left:auto;right:12px;transform:none;padding:6px 9px}#battle-ui .cb-finale-hud[data-phase="resonance"] p{font-size:13px} @media(orientation:portrait){#battle-ui .cb-finale-hud[data-phase="resonance"]{width:min(270px,calc(100% - 92px));right:10px}}

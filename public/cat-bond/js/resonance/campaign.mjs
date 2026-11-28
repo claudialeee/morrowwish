@@ -1489,8 +1489,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "陨星击坏星铃后，回响开始夺走大家的记忆。你把自己的记忆留在星铃里，才暂时封住它。",
-            "en": "When a fallen star broke the Star Bell, its echoes began stealing everyone's memories. You left your own memories inside to seal them for a while."
+            "zh": "陨星击碎星铃后，黑雾里诞生了一只吞食记忆的怪物，叫噬忆兽。你用自己的记忆将它封在星铃里，大家才得救。",
+            "en": "When the fallen star shattered the Star Bell, a beast that feeds on memories was born in the mist: the Memory Devourer. You sealed it inside with your own memories, saving everyone."
           }
         },
         {
@@ -1636,8 +1636,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "是我打开了封印。我等了很久，以为只开一条缝就能把你救出来。可回响也跟着逃出来了。",
-            "en": "I opened the seal. I'd waited so long. I thought a tiny opening would let me bring you back. But the echoes escaped too."
+            "zh": "是我打开了封印。我以为只开一条缝就能救你。可噬忆兽的黑雾也逃了出来，沿着六座古铃蔓延。",
+            "en": "I opened the seal. I thought a tiny opening would bring you back. But the Devourer's mist escaped too, spreading through the six bells."
           }
         },
         {
@@ -2124,8 +2124,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "我就在这里啊！即使我忘了过去，我们也能一起创造新的回忆。把线路关掉，我们还有别的办法。",
-            "en": "I'm right here! Even if I forget the past, we can make new memories together. Close the routes. We still have another way."
+            "zh": "我就在这里！我们一起救过小猫、找过影子，还约好回家喝茶。即使忘了过去，这些也是我们的回忆。我要切断这三道记忆锁，你来关闭仪式，好吗？",
+            "en": "I'm right here! We rescued a kitten, found the shadows, and promised to have tea at home. Even without the past, those memories are ours. I'll break the three locks. Will you stop the ritual?"
           }
         }
       ],
@@ -2149,36 +2149,36 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "你刚才换了位置……它们却还在对着原来的地方说话。",
-            "en": "You moved, but they kept speaking to the place where you were."
+            "zh": "你刚才又敲出了我们的两声暗号。我才明白，我一直想找回从前的你，却差点伤害了现在的你。",
+            "en": "You just rang our two-note signal again. I finally understood: I was trying to bring back the old you, and almost hurt the you standing here now."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "我记得小栗的灯、林子里的小猫，还有那杯茶。这些也是我的记忆。",
-            "en": "I remember Pip's lantern, the kitten in the forest, and that cup of tea. Those are my memories, too."
+            "zh": "还记得小栗的歪耳灯、林子里的小猫，还有那杯茶吗？我们可以创造更多这样的回忆。",
+            "en": "Remember Pip's crooked-ear lantern, the kitten in the forest, and that cup of tea? We can make more memories like those."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "我知道了。我看见你了。对不起。",
-            "en": "I know. I can see you. I'm sorry."
+            "zh": "嗯……对不起。我已经关掉抽取记忆的线路。再也不会替你、替大家做这种决定了。",
+            "en": "Yes… I'm sorry. I've shut down the memory extraction. I'll never make that choice for you or anyone else again."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "回响还在星铃里。我们一起阻止它。",
-            "en": "The echo is still inside the Star Bell. Let's stop it together."
+            "zh": "看！噬忆兽出来了。它用吞走的记忆制造假影，还给自己筑了两层护盾。六座古铃能破掉它的防护。",
+            "en": "Look! The Memory Devourer has emerged. It uses stolen memories to make copies and has built two shields. The six bells can break its protection."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "好。六座古铃已经响了，这一次我们并肩作战。",
-            "en": "Okay. All six bells are ringing. This time we'll face it together."
+            "zh": "我们靠近发光的铃圈，打破护盾，再让古铃一起响。最后一起打败它，把大家的记忆还回去！",
+            "en": "Let's step into the glowing bell circle, break each shield, and ring the bells together. Then we'll defeat it and return everyone's memories!"
           }
         }
       ],
@@ -2192,16 +2192,16 @@ export const campaign = {
       "id": "finale:B-03",
       "chapter": "finale",
       "title": {
-        "zh": "最后的空白回响",
-        "en": "The final Hollow Echo"
+        "zh": "击败噬忆兽",
+        "en": "Defeat the Memory Devourer"
       },
       "previous": "finale:B-02",
       "lines": [
         {
           "speaker": "xingya",
           "text": {
-            "zh": "六座古铃都还亮着！中央的回响消失了。",
-            "en": "All six bells are still shining! The central echo is gone."
+            "zh": "六座古铃都还亮着！噬忆兽消失了，黑雾也散开了！",
+            "en": "All six bells are shining! The Memory Devourer is gone, and the mist has cleared!"
           }
         },
         {
