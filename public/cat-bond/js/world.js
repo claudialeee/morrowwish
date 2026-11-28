@@ -654,12 +654,22 @@ class YardScene {
     }
     State.S.repeatSightings=State.S.dex[sp.id]?(streak+1):0;
     if(!first&&State.S.luckLure>0)State.S.luckLure--;
-    const canvas=this.game.canvas||document.querySelector('canvas#game');
+    const canvas=this.game.canvas||document.querySelector('canvas#scene');
     const rect=canvas?.getBoundingClientRect?.();
-    const obstacles=[...document.querySelectorAll('#yard-actions button,#yard-actions .btn,#top-bar,#bottom-bar')].filter(el=>el.getClientRects?.()?.length&&el.getBoundingClientRect).map(el=>el.getBoundingClientRect());
+    const obstacles=[...document.querySelectorAll('#yard-actions button,#hud,#tabbar,#cb-header-actions,#first-quest,#guide-help,#collection-goal,#yard-cat-switch,#yard-surprise')].filter(el=>el.getClientRects?.()?.length&&el.getBoundingClientRect).map(el=>el.getBoundingClientRect());
     const safe=b=>{if(!rect?.width||!rect?.height)return true;const x=rect.left+b.x*rect.width/this.game.W,y=rect.top+b.y*rect.height/this.game.H;
-      return obstacles.every(o=>x+46<o.left-8||x-46>o.right+8||y+36<o.top-8||y-66>o.bottom+8);};
-    const available=this.bushes.filter(safe),pool=available.length?available:this.bushes;
+      return obstacles.every(o=>x+55<o.left-8||x-55>o.right+8||y+55<o.top-8||y-85>o.bottom+8);};
+    const available=this.bushes.filter(safe);
+    if(!available.length){
+      // Very compact portal viewports may cover every original bush. Add one
+      // anchored to an unobstructed meadow position, rather than hide the cat.
+      const W=this.game.W,H=this.game.H;
+      for(const yf of [.65,.59,.72,.53,.79])for(const xf of [.5,.36,.64,.25,.75]){
+        const candidate={x:W*xf,y:H*yf,r:28};
+        if(safe(candidate)&&!available.length){this.bushes.push(candidate);available.push(candidate);}
+      }
+    }
+    const pool=available.length?available:this.bushes;
     spot=spot&&safe(spot)?spot:(first?pool[Math.floor(pool.length/2)]:pool[Math.floor(Math.random()*pool.length)]);
     const roster=State.S.cats||[];
     const preferred=(State.S.battlePrefs?.teamUids||[])
@@ -967,6 +977,9 @@ class YardScene {
     }
   }
   drawHide(ctx, hide) {
+    const roster=window.UI?.getPreferredBattleTeam?.()||State.S.cats;
+    const signature=State.difficulty()+':'+roster.map(c=>c.uid+'@'+c.level).join(',');
+    if(hide.levelSignature!==signature){hide.levelSignature=signature;hide.level=window.Battle?.CaptureBattle?.previewWildLevel({...hide.species,encounterRoll:hide.encounterRoll},'yard',roster)||1;}
     // First find is a highlighted target; later encounters keep the mystery.
     if(!hide.tutorial){
       const rarity=hide.species.rarity;
