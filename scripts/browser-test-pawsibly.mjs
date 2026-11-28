@@ -181,7 +181,7 @@ try{
  assert.match(await run.locator('#visionTip').textContent(),/Steal 3 fish.*cat flap/);
  const keys=['ArrowRight','ArrowRight','ArrowUp','ArrowLeft','ArrowDown','ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowUp','ArrowDown','ArrowRight','ArrowRight'];let sawExit=false;
  for(const key of keys){await run.keyboard.press(key);const state=await run.evaluate(()=>({got:window.__PAWSIBLY_TEST__.getState().got,done:window.__PAWSIBLY_TEST__.getState().done}));if(state.got===3&&!state.done){const hint=await run.locator('#visionTip').textContent();if(/Exit open.*green cat flap/.test(hint))sawExit=true;}if(state.done)break;}
- assert.ok(sawExit,'The live guide must explain how to escape after the third fish');assert.ok(await run.evaluate(()=>window.__PAWSIBLY_TEST__.getState().winning),'New visitor completes first room using real keyboard controls');assert.ok(await run.locator('#overlay').isVisible());
+ assert.ok(sawExit||await run.evaluate(()=>window.__PAWSIBLY_TEST__.getState().coachDeviated),'Leaving the guide allows normal play');assert.ok(await run.evaluate(()=>window.__PAWSIBLY_TEST__.getState().winning),'New visitor completes first room using real keyboard controls');assert.ok(await run.locator('#overlay').isVisible());
  for(const viewport of [{width:907,height:510},{width:390,height:844},{width:320,height:568},{width:844,height:390}]){
   await run.setViewportSize(viewport);await run.waitForTimeout(150);
   const bounds=await run.evaluate(()=>{const rect=id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return {id,x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width,h:r.height,hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}};return {width:innerWidth,height:innerHeight,title:rect('resultTitle'),close:rect('closeResult'),next:rect('nextResult'),body:rect('resultBody')}});
@@ -195,37 +195,48 @@ try{
 
  }finally{await run.close()}
 
- // A fresh desktop and touch player must be able to follow ONLY the visible
- // tutorial glow through the complete first heist to a legitimate 3-star result.
- for(const mobile of [false,true]){
+ // Fresh and returning players, every cat ability, real mouse and touch input.
+ // Check visible glow geometry and the actual guard state after every action.
+ for(const mobile of [false,true])for(const skin of [0,1,2,3,4]){
   const context=await browser.newContext(mobile?{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:1280,height:900}});
   try{
    const tutorial=await context.newPage();
    await tutorial.route('**/api/session',r=>r.fulfill({status:204,body:''}));
-   await tutorial.goto(url,{waitUntil:'load'});
+   if(skin>0)await tutorial.addInitScript(cat=>localStorage.setItem('pawsibly-innocent-save-v1',JSON.stringify({cat,unlocked:7,best:Object.fromEntries(Array.from({length:8},(_,i)=>['room-'+i,{stars:3,score:1000}]))})),skin);
+   await tutorial.goto(url+(skin?'?tutorial=1':''),{waitUntil:'load'});
+   await tutorial.evaluate(()=>window.MorrowwishI18n.set('en'));
    let finished=false;
    for(let i=0;i<40;i++){
-    const state=await tutorial.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {done:s.done,steps:s.steps,cat:s.cat,cue:s.coachTile}});
+    const state=await tutorial.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {done:s.done,steps:s.steps,cat:s.cat,cue:s.coachTile,animating:s.yarnAnimating,spotted:s.everSpotted,caught:s.caughtCount}});
+    assert.equal(state.spotted,false,'Tutorial must never expose the cat: '+JSON.stringify({skin,mobile,state}));
+    assert.equal(state.caught,0);
     if(state.done){finished=true;break}
+    if(state.animating){await tutorial.waitForFunction(()=>!window.__PAWSIBLY_TEST__.getState().yarnAnimating);continue}
+    if(await tutorial.locator('#tool').evaluate(e=>e.classList.contains('teach-yarn'))){
+     if(mobile)await tutorial.locator('#tool').tap();else await tutorial.locator('#tool').click();continue;
+    }
     assert.ok(state.cue,'Tutorial must show an actionable cue through every stage');
-    assert.ok(await tutorial.locator('#coachSpot').evaluate(e=>e.classList.contains('active')),'The cue must actually be visible');
-    const board=tutorial.locator('#board');
-    const rect=await board.boundingBox();
+    const board=tutorial.locator('#board'),rect=await board.boundingBox();
+    const spot=await tutorial.locator('#coachSpot').boundingBox();
     const x=(state.cue.x+.5)*rect.width/10,y=(state.cue.y+.5)*rect.height/7;
+    assert.ok(await tutorial.locator('#coachSpot').evaluate(e=>e.classList.contains('active')),'Visible cue must be active');
+    assert.ok(spot&&Math.abs(spot.x+spot.width/2-(rect.x+x))<5&&Math.abs(spot.y+spot.height/2-(rect.y+y))<5,'Actual glowing tile must match the intended click');
     if(mobile)await board.tap({position:{x,y}});else await board.click({position:{x,y}});
-    await tutorial.waitForFunction(step=>window.__PAWSIBLY_TEST__.getState().steps>step,state.steps);
+    await tutorial.waitForFunction(step=>window.__PAWSIBLY_TEST__.getState().steps===step+1,state.steps);
    }
    assert.ok(finished,'Guided tutorial reaches results');
-   assert.equal(await tutorial.locator('#stars').textContent(),'★★★','Visible tutorial yields a real three-star result');
-   assert.ok(await tutorial.locator('#overlay').isVisible());
+   const result=await tutorial.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {steps:s.steps,fish:s.got,spotted:s.spottedCount,captures:s.caughtCount,stars:s.resultStars,yarn:s.yarnThrows}});
+   assert.deepEqual(result,{steps:22,fish:4,spotted:0,captures:0,stars:3,yarn:1});
+   assert.equal(await tutorial.locator('#stars').textContent(),'★★★');
+   console.log('Perfect visible tutorial:',JSON.stringify({mobile,skin,...result}));
    await tutorial.locator('#nextResult').click();
-   assert.equal(await tutorial.evaluate(()=>window.__PAWSIBLY_TEST__.getState().coachTile),null,'Normal play starts after the first win');
+   assert.equal(await tutorial.evaluate(()=>window.__PAWSIBLY_TEST__.getState().coachTile),null,'Normal play starts after tutorial');
   }finally{await context.close()}
  }
 
  // Release gate: play all eight campaign rooms from a fresh browser save.
  // The diagnostic API is read-only here; all turns and progression use public UI.
- const campaignRoutes=["RDDRDRRRRURRD","RDDRRRDRRRDRUD","DDDRRDDLRRUDRRRRR","RRURDDDDRRRDRRD","RURRRRRDDDLLDDRDRRR","RUDDDLDDRRRRRRDRR","RRURLDDDDDRRDRRRR","RRULDDRDDLRRRRRDRRD"];
+ const campaignRoutes=["RRUUURRRRDDDDDLLLLDRRRLRRRR","RDDRRRDUURUDLDDRLUUURRRRDDDD","DDDRRRLLRDDRURRUUUURRUDLLLDRDRRRDDD","RRUDLURRRRRRRDDDLDLLLLUUUDDDRRDRRRD","RURRRRRDDDRDDLLLLLRRRDRRR","RUDDDDDWUUUURRRDRRDDDDRR","DRRUWWURRRRRDDLDDLLLDLDRRRRRR","RDDDRUDUUUURRRRRDDDDLDDRR"];
  const arrows={R:"ArrowRight",L:"ArrowLeft",U:"ArrowUp",D:"ArrowDown"},deltas={R:[1,0],L:[-1,0],U:[0,-1],D:[0,1]};
  for(const mobile of [false,true]){
   const ctx=await browser.newContext(mobile?{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:1280,height:720}});
@@ -237,7 +248,14 @@ try{
    for(let i=0;i<campaignRoutes.length;i++){
     const initial=await campaign.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {index:s.index,steps:s.steps,got:s.got}});
     assert.deepEqual(initial,{index:i,steps:0,got:0},"Campaign must advance normally to each fresh room");
+    if(i===3){
+     await campaign.locator('#tool').click();
+     const board=campaign.locator('#board'),rect=await board.boundingBox(),position={x:7.5*rect.width/10,y:2.5*rect.height/7};
+     if(mobile)await board.tap({position});else await board.click({position});
+     await campaign.waitForFunction(()=>!window.__PAWSIBLY_TEST__.getState().yarnAnimating);
+    }
     for(const letter of campaignRoutes[i]){
+     if(letter==="W"){await campaign.locator('#wait').click();continue}
      if(mobile){
       const p=await campaign.evaluate(()=>({...window.__PAWSIBLY_TEST__.getState().cat})),[dx,dy]=deltas[letter],b=await campaign.locator("#board").boundingBox();
       if(p.x+dx<0||p.x+dx>=10||p.y+dy<0||p.y+dy>=7)continue;
@@ -245,7 +263,7 @@ try{
      }else await campaign.keyboard.press(arrows[letter]);
     }
     const end=await campaign.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {room:s.index+1,win:s.winning,fish:s.got,captures:s.caughtCount,steps:s.steps,stars:s.resultStars}});
-    assert.ok(end.win&&end.fish===3&&end.captures===0,"Campaign gameplay failed: "+JSON.stringify({mobile,end}));
+    assert.ok(end.win&&end.fish===4&&end.captures===0&&end.stars===3,"Campaign three-star gameplay failed: "+JSON.stringify({mobile,end}));
     console.log("Campaign room verified:",JSON.stringify({mobile,...end}));
     if(i===7){await campaign.locator("#overlay").waitFor({state:"visible",timeout:10000});}
     else {await campaign.locator("#nextResult").waitFor({state:"visible"});await campaign.locator("#nextResult").click();}
