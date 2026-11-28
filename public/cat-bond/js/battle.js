@@ -67,7 +67,9 @@ class CaptureBattle {
     // (computeWildLevel already matches team avg + hardcore +1..+3). The old
     // encounterLevel short-circuit is deleted — region floor/cap inside
     // computeWildLevel still enforces scripted tier walls.
-    this.wildLevel = Math.max(1, Math.round(this.computeWildLevel(teamOrCat)));
+    this.wildLevel = Math.max(1, Math.round(Number.isFinite(wildSpecies.encounterRoll)
+      ? CaptureBattle.previewWildLevel(wildSpecies,this.encounterRegion,Array.isArray(teamOrCat)?teamOrCat:[teamOrCat])
+      : this.computeWildLevel(teamOrCat)));
 
     // --- LEVEL GAP (bidirectional: suppression when over-leveled, threat when under) ---
     // The level difference between your squad and the wild pack must MATTER. Two
@@ -4063,7 +4065,7 @@ class CaptureBattle {
     const nm=window.CatBondI18n?.translate?.(skill.name)||skill.name;
     let txt=(skill.name?nm+'  ':'')+'-'+Math.round(total);
     if(kos>0) txt+=(en?'   KO ×':'   收服×')+kos;
-    this._ultResultBanner=kos>0?2.0:1.4; this._ultResultText=txt; this._ultResultColor=color;
+    this._ultResultBanner=.9; this._ultResultText=txt; this._ultResultColor=color;
     // Consequence-scaled juice + cinematic pacing.
     const big=kos>=2|| (hits>=3);
     this.shakeT=Math.max(this.shakeT, big?0.75:hits>0?0.5:0.3);
@@ -4962,12 +4964,12 @@ class CaptureBattle {
       :touch
         ?(this.captureReady
           ?(english?'Wild cat almost tamed! Keep attacking!':'野猫快被收服了！继续攻击！')
-          :this.ult>=100
+          :this.ult>=100&&this.ultCd<=0
             ?(english?'Ultimate ready! Tap the cyclone button':'必杀技已准备好，点击旋风按钮')
             :(english?'Slide left to move · Hold right to attack · Tap Dodge'
               :'左侧滑动移动 · 右侧按住攻击 · 点击闪避'))
         :(this.captureReady?'野猫斗志快耗尽了，收服它！'
-          :(this.ult>=100?'必杀能量已满！按 R 释放'
+          :(this.ult>=100&&this.ultCd<=0?(english?'Ultimate ready — press R':'必杀能量已满！按 R 释放')
             :(packN>1?`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`
               :'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避')));
 
@@ -7322,7 +7324,7 @@ class CaptureBattle {
       ctx.restore();
     }
     // Ult-ready announcement banner (one-time when the meter first fills).
-    if(this._ultReadyBanner>0){
+    if(this._ultReadyBanner>0&&!this.autoMode&&!this.game.isTouch&&this.ult>=100&&this.ultCd<=0&&!this.ultCinematic){
       const k=Math.min(1,this._ultReadyBanner/1.4);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
@@ -7332,7 +7334,7 @@ class CaptureBattle {
       ctx.restore();
     }
     // Ultimate RESULT banner — scaled to what the ult actually did (total dmg + KOs).
-    if(this._ultResultBanner>0){
+    if(this._ultResultBanner>0&&!this.ultCinematic&&!this.duoCinematic){
       const span=this._ultResultText.includes('×')||this._ultResultText.includes('KO')?2.0:1.4;
       const k=Math.min(1,this._ultResultBanner/span),pop=1+0.18*Math.sin((1-k)*Math.PI);
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.5); ctx.textAlign='center';
@@ -7342,7 +7344,7 @@ class CaptureBattle {
       ctx.restore();
     }
     // MASH-STALL teach banner: tell a basic-only player to use a skill to break guard.
-    if(this._stallBanner>0){
+    if(this._stallBanner>0&&!this.autoMode&&!this.game.isTouch&&!this.ultCinematic&&!this.duoCinematic){
       const k=Math.min(1,this._stallBanner/1.2),pulse=0.6+0.4*Math.abs(Math.sin(this.t*6));
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save();ctx.globalAlpha=Math.min(1,k*1.5)*pulse;ctx.textAlign='center';
@@ -7483,6 +7485,7 @@ function star(ctx, cx, cy, R, r, n) {
 CaptureBattle.previewWildLevel=function(species,region,team){
   const rIdx=['N','R','SR','SSR'].indexOf(species?.rarity);
   const fields={rarIdx:Math.max(0,rIdx),encounterRegion:region||'yard'};
+  if(Number.isFinite(species?.encounterRoll))fields.rng=()=>Math.max(0,Math.min(.999999,species.encounterRoll));
   const candidates=Array.isArray(team)&&team.length?team:
     (window.State?.S?.cats||[]).slice(0,5);
   return CaptureBattle.prototype.computeWildLevel.call(fields,candidates);
