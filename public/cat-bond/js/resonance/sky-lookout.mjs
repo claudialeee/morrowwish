@@ -7,7 +7,8 @@ export function mountSkyLookout(context,{player,muling,language,onReady}){
  const tall=()=>window.matchMedia("(orientation:portrait) and (max-width:700px)").matches;
  const arrivalArt=()=>{stage.style.backgroundImage=`url("${asset(tall()?"mobile-portrait/story-cloud-tea.webp":"resonance-world-v2/sky.webp")}")`;stage.style.backgroundPosition=tall()?"center 57%":"center 43%";};arrivalArt();
  const seated=make("img","sky-lookout-painting");// The portrait tea-table painting is an establishing shot, not the seated cast.
- seated.src=asset("story-art/cloud-lookout.jpg");seated.alt="";seated.decoding="async";seated.hidden=true;
+ const wideSeated=asset("story-art/cloud-lookout.jpg"),portraitSeated=asset("mobile-portrait/story-cloud-tea-seated.webp");
+ seated.src=tall()?portraitSeated:wideSeated;seated.alt="";seated.decoding="async";seated.hidden=true;
  seated.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#c6cdee;z-index:2;pointer-events:none";
  actions.style.cssText="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0";
  const sit=make("button"),walk=make("button");for(const btn of [sit,walk]){btn.type="button";btn.style.cssText="min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid #d7bd8b;background:#fff2dc;color:#4d4053;font:inherit;cursor:pointer";}
@@ -15,7 +16,8 @@ export function mountSkyLookout(context,{player,muling,language,onReady}){
  actions.append(sit,walk);context.replaceChildren(actions,caption);root?.prepend(stage);
  let pose="",choice="",disposed=false,decoded=false;
  const ready=()=>{const src=seated.src;Promise.resolve(seated.decode?.()).then(()=>{if(!disposed&&seated.src===src){decoded=seated.naturalWidth>0;render(language(),choice);}}).catch(()=>{});};seated.addEventListener("load",ready);if(seated.complete&&seated.naturalWidth)ready();
- const resize=()=>render(language(),choice);window.addEventListener("resize",resize);
+ let lastTall=tall();const artError=()=>{if(!disposed&&seated.src!==wideSeated){decoded=false;seated.src=wideSeated;}};seated.addEventListener("error",artError);
+ const resize=()=>{if(lastTall!==tall()){lastTall=tall();decoded=false;seated.src=lastTall?portraitSeated:wideSeated;}render(language(),choice);};window.addEventListener("resize",resize);
  function render(k,selected){
   if(disposed)return;choice=selected||"";const zh=k==="zh";
   sit.textContent=zh?"坐到暮铃身边":"Sit beside Luna";walk.textContent=zh?"沿观景台走走":"Walk around the lookout";
@@ -28,5 +30,5 @@ export function mountSkyLookout(context,{player,muling,language,onReady}){
  }
  function move(next){pose=next;render(language(),choice);if(next==="sit"){window.MorrowwishAudio?.note?.(392,.30,.08);}onReady?.();}
  sit.onclick=()=>move("sit");walk.onclick=()=>move("walk");
- return {render,dispose(){disposed=true;seated.removeEventListener("load",ready);window.removeEventListener("resize",resize);stage.remove();root?.classList.remove("rw-lookout-full");context.replaceChildren();},get pose(){return pose;}};
+ return {render,dispose(){disposed=true;seated.removeEventListener("load",ready);seated.removeEventListener("error",artError);window.removeEventListener("resize",resize);stage.remove();root?.classList.remove("rw-lookout-full");context.replaceChildren();},get pose(){return pose;}};
 }
