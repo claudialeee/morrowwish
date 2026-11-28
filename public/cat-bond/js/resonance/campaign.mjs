@@ -431,8 +431,8 @@ export const campaign = {
       "id": "harbor:H-03",
       "chapter": "harbor",
       "title": {
-        "zh": "古铃的异常反应",
-        "en": "The bell responds"
+        "zh": "调查旧铃房",
+        "en": "Investigate the old bell house"
       },
       "previous": "harbor:H-02",
       "lines": [
@@ -479,8 +479,8 @@ export const campaign = {
       "id": "harbor:H-04",
       "chapter": "harbor",
       "title": {
-        "zh": "铃房终于安静了",
-        "en": "The bell house falls quiet"
+        "zh": "驱散铃房的黑雾",
+        "en": "Dispel the mist at the bell house"
       },
       "previous": "harbor:H-03",
       "lines": [
@@ -731,8 +731,8 @@ export const campaign = {
       "id": "forest:R-04",
       "chapter": "forest",
       "title": {
-        "zh": "森林重获自由",
-        "en": "The forest opens again"
+        "zh": "前往林深处的古铃",
+        "en": "Approach the ancient bell in the forest"
       },
       "previous": "forest:R-03",
       "lines": [
@@ -893,8 +893,8 @@ export const campaign = {
       "id": "forge:E-03",
       "chapter": "forge",
       "title": {
-        "zh": "最大的影子猫",
-        "en": "The biggest shadow cat"
+        "zh": "前往藏灯室深处",
+        "en": "Explore the lantern vault"
       },
       "previous": "forge:E-02",
       "lines": [
@@ -1392,8 +1392,8 @@ export const campaign = {
       "id": "library:M-02",
       "chapter": "library",
       "title": {
-        "zh": "假的暮铃",
-        "en": "The other Luna"
+        "zh": "调查镜廊",
+        "en": "Investigate the mirror gallery"
       },
       "previous": "library:M-01",
       "lines": [
@@ -1446,8 +1446,8 @@ export const campaign = {
       "id": "library:M-03",
       "chapter": "library",
       "title": {
-        "zh": "第一位守铃人",
-        "en": "The first Bellkeeper"
+        "zh": "查看书库旧画",
+        "en": "Examine the old painting"
       },
       "previous": "library:M-02",
       "lines": [
@@ -1614,8 +1614,8 @@ export const campaign = {
       "id": "library:M-04",
       "chapter": "library",
       "title": {
-        "zh": "谁打开了封印",
-        "en": "Who opened the seal"
+        "zh": "查阅借阅记录",
+        "en": "Examine the borrowing records"
       },
       "previous": "library:M-03",
       "lines": [
@@ -2045,8 +2045,8 @@ export const campaign = {
       "id": "starfall:F-05",
       "chapter": "starfall",
       "title": {
-        "zh": "封印再次松动",
-        "en": "The seal slips"
+        "zh": "古铃之后",
+        "en": "After the ancient bell"
       },
       "previous": "starfall:F-04",
       "lines": [
@@ -2229,8 +2229,8 @@ export const campaign = {
       "id": "finale:B-04",
       "chapter": "finale",
       "title": {
-        "zh": "记忆回来了",
-        "en": "Memories return"
+        "zh": "星铃的回应",
+        "en": "The Star Bell's reply"
       },
       "previous": "finale:B-03",
       "lines": [
