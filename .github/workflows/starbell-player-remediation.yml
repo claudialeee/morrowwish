@@ -1,0 +1,142 @@
+name: Starbell player remediation acceptance
+# Canonical development branch: fix/starbell-global-player-visible-20261128; validate the exact SHA before publishing existing preview aliases.
+on:
+  push:
+    branches: [fix/starbell-global-player-visible-20261128]
+    paths:
+      - 'public/cat-bond/**'
+      - 'public/audio/**'
+      - 'public/art/**'
+      - 'public/icons/**'
+      - 'public/*.js'
+      - 'public/*.css'
+      - 'package*.json'
+      - 'scripts/test-cat-bond-*.mjs'
+      - 'scripts/check-cat-bond-resonance-world.mjs'
+      - 'scripts/cat-bond-test-start.mjs'
+      - 'scripts/import-cat-bond-windchime-music.mjs'
+      - 'scripts/check-cat-bond-audio-assets.mjs'
+      - 'scripts/starbell-release-gate.sh'
+      - 'scripts/starbell-garden-release-scope.sh'
+      - 'scripts/test-starbell-*.mjs'
+      - 'scripts/cat-bond-release-prologue-qa.mjs'
+      - 'scripts/cat-bond-experience-chapters.mjs'
+      - 'scripts/cat-bond-experience-knowledge.mjs'
+      - '.github/workflows/starbell-player-remediation.yml'
+      - '.github/workflows/cat-bond-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: starbell-player-remediation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/fix/starbell-global-player-visible-20261128'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [wide, portrait]
+    env:
+      STARBELL_FOCUS_PROFILE: ${{ matrix.profile }}
+      STARBELL_BOSS_PROFILE: ${{ matrix.profile }}
+      STARBELL_MINIGAME_PROFILE: ${{ matrix.profile }}
+      PROLOGUE_LANG: ${{ matrix.profile == 'portrait' && 'zh' || 'en' }}
+      PROLOGUE_PROFILE: ${{ matrix.profile == 'portrait' && 'portrait' || 'desktop' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact source and new story contract
+        run: |
+          for f in public/cat-bond/js/resonance/*.mjs; do node --check "$f"; done
+          node --check public/cat-bond/js/battle.js
+          node --check public/cat-bond/js/state.js
+          node scripts/test-cat-bond-story-party.mjs
+          node scripts/test-cat-bond-canon22-spatial.mjs
+          node scripts/test-starbell-canon3.mjs
+          node scripts/test-starbell-narrative-play-20261127.mjs
+          node scripts/test-cat-bond-rpg-audio-lifecycle.mjs
+      - name: Install Chromium once
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install chromium
+      - name: Real opening, six guardian victories and retained minigames
+        run: |
+          set -euo pipefail
+          node scripts/cat-bond-local-cloud-server.mjs >/tmp/starbell-canon3.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null
+          # Bound browser concurrency on the small public runner; animation-sensitive suites run without five other renderers competing for frames.
+          failed=0
+          run_group() {
+            local label="$1"; shift
+            "$@" > "/tmp/canon3-$label.log" 2>&1 || return 1
+          }
+          run_group opening bash -c 'node scripts/cat-bond-release-prologue-qa.mjs && if [[ "$PROLOGUE_PROFILE" == desktop ]]; then PROLOGUE_PROFILE=landscape node scripts/cat-bond-release-prologue-qa.mjs; fi' || failed=1
+          run_group work-closure env STARBELL_WORK_PROFILE="$STARBELL_FOCUS_PROFILE" node scripts/test-starbell-work-closure-browser.mjs || failed=1
+          run_group guardians node scripts/test-starbell-regional-bosses-browser.mjs & guardians=$!
+          run_group minigames node scripts/test-starbell-player-first-browser.mjs & minigames=$!
+          wait "$guardians" || failed=1
+          wait "$minigames" || failed=1
+          run_group dialogue-camera node scripts/test-starbell-dialogue-camera.mjs & camera=$!
+          run_group continuity bash -c 'node scripts/test-starbell-garden-camera.mjs && node scripts/test-starbell-finale-framing-farwind.mjs && node scripts/test-starbell-talent-practice-browser.mjs' & continuity=$!
+          wait "$camera" || failed=1
+          wait "$continuity" || failed=1
+          for log in /tmp/canon3-*.log; do cat "$log"; done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canon3-${{ matrix.profile }}
+          path: |
+            artifacts/cat-bond-release-prologue/
+            artifacts/starbell-dialogue-camera/
+            /tmp/starbell-canon3.log
+            /tmp/canon3-*.log
+            artifacts/work-closure/
+          if-no-files-found: warn
+          retention-days: 7
+
+  fresh-campaign:
+    if: github.ref == 'refs/heads/fix/starbell-global-player-visible-20261128'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [wide, portrait]
+    env:
+      STARBELL_WORK_PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ./.github/actions/starbell-browser-setup
+        with:
+          npm-ci: 'false'
+      - name: Fresh normal-player journey, final film reload and acknowledgement
+        run: |
+          set -euo pipefail
+          node scripts/cat-bond-local-cloud-server.mjs >/tmp/fresh-starbell-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null
+          node scripts/test-starbell-fresh-canon3-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fresh-campaign-${{ matrix.profile }}
+          path: |
+            artifacts/fresh-campaign/
+            /tmp/fresh-starbell-server.log
+          if-no-files-found: warn
+          retention-days: 7
+
