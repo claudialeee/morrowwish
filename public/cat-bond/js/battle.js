@@ -6387,6 +6387,27 @@ class CaptureBattle {
     // _ultCastUid branch above already returned if dmg capped, so ults never reach this
     // line; this multiplies basic/projectile/aoe damage from enemy only.
     if (side === 'wild' && !(skill && skill._ultCastUid) && dmg > 0) dmg *= this.enemyThreatScalar();
+    // Owner 2026-11-28 live log: wild `toy` basic raw dmg went 123 → 836 (6.8×)
+    // within 15s of fight, one-shot a tank's 37% HP pool. Root cause is some
+    // compounding path (pressure × threatScalar × within-fight escalation ×
+    // enemyLevelMult) stacking on p.dmg. Hard cap wild basic incoming dmg to
+    // 1.8× e.dmg via proj.dmg's authored ceiling — covers whatever path is
+    // inflating it without untangling every multiplier chain. Scope: basics
+    // (skill.isBasic) only — authored skills keep full power.
+    if (side === 'wild' && skill && skill.isBasic && proj) {
+      const atkDmg = (proj._firedBy && proj._firedBy.dmg) || null;
+      // proj doesn't carry caster for wild (only `me`), so fall back to pack
+      // sampling: scan liveEnemies and take the SMALLEST e.dmg as the honest
+      // basic-dmg floor (wild projectiles can outlive their shooter frame).
+      let base = atkDmg;
+      if (!base && Array.isArray(this.enemies)) {
+        for (const e of this.enemies) if (e.alive && e.dmg > 0) { base = base ? Math.min(base, e.dmg) : e.dmg; }
+      }
+      if (base && Number.isFinite(base)) {
+        const cap = base * 1.8;
+        if (dmg > cap) dmg = cap;
+      }
+    }
     const col = this.elemColor(skill && skill.element);
     // 1) PROTECT (守护): fully blocks the next hit of any kind for its window.
     if ((target.protectT || 0) > 0) {
