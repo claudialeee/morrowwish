@@ -151,7 +151,7 @@ function install(){
   }});return true;
  }
  function mount(b){
-  document.getElementById("cb-finale-hud")?.remove();document.getElementById("cb-finale-compact")?.remove();
+  document.getElementById("cb-finale-hud")?.remove();document.getElementById("cb-finale-compact")?.remove();document.getElementById("cb-finale-ring")?.remove();
   const el=document.createElement("section");el.id="cb-finale-hud";el.className="cb-finale-hud";
   el.innerHTML='<strong data-finale-title></strong><p data-finale-objective></p><div data-finale-count></div><div data-finale-regions hidden></div><p data-finale-warning hidden role="status"></p><button type="button" data-finale-clue aria-expanded="false"></button><button type="button" data-finale-support hidden></button><p data-finale-record hidden></p><div data-finale-focus hidden></div>';
   el.querySelector("button").onclick=()=>{
@@ -170,7 +170,7 @@ function install(){
   function toggle(open){el.classList.toggle("cb-finale-details-open",open);compact.setAttribute("aria-expanded",String(open));chevron.textContent=open?"▴":"▾";if(open)requestAnimationFrame(()=>positionObjectiveHud(el));}
   compact.onclick=()=>toggle(compact.getAttribute("aria-expanded")!=="true");
   el.addEventListener("click",event=>{if(event.target.closest?.("[data-echo]")&&matchMedia("(orientation:portrait) and (max-width:700px)").matches)toggle(false);});
-  document.getElementById("battle-ui")?.append(el,compact);watchObjectiveHud(el);
+  const ring=document.createElement("button");ring.id="cb-finale-ring";ring.type="button";ring.hidden=true;ring.onclick=()=>signalLuna(b);document.getElementById("battle-ui")?.append(el,compact,ring);watchObjectiveHud(el);
  }
  // A measured mismatch gives one resonance gain per distinct reply group.
  // Both manual and auto identification use this path. Repeated taps, opening
@@ -194,6 +194,7 @@ function install(){
   const f=b.resonanceFinale;if(!f?.probeChanged||f.id!=="finale:B-02"||!b.autoMode)return;
   for(const e of b.liveEnemies())if(!e.dexVerified)verifyEchoRecord(b,e);
  }
+ function signalLuna(b){const f=b.resonanceFinale,me=b.me();if(!f||f.id!=="finale:B-01"||b.done||!me?.alive||!f.nodes.every(n=>n.done)||f.probeChanged)return false;f.probe={x:me.x,y:me.y,uid:me.cat.uid};f.probeChanged=true;f.probeReplyAt=f.elapsed;f.cast=null;window.MorrowwishAudio?.note?.(392,.3,.12);b.vfx.ring(me.x,me.y,{r0:10,vr:120,life:.6,color:"#f6dfa1",width:4});notice(b,"你摇响了小铃。","You ring the little bell.");paint(b);return true;}
  function paint(b){
   const f=b.resonanceFinale,el=document.getElementById("cb-finale-hud");if(!el||!f)return;
   verifyCatdex(b);
@@ -207,8 +208,9 @@ function install(){
   const effect=next&&f.id==="finale:B-03"?regionalEffects(b,next.region):null;
   const bonus=effect?" · "+tr("协作 "+effect.required.toFixed(1)+"秒 / 失守伤害 "+effect.pulseDamage,"Hold "+effect.required.toFixed(1)+"s / unguarded damage "+effect.pulseDamage)+(effect.gardenLevel?tr(" · 家园等级 "," · Garden Lv.")+effect.gardenLevel:""):"";
   const reply=next?tr(...REPLY_OBJECTIVES[next.region])+bonus:tr("六地的回铃击弱了中央回响。趁现在攻击！","All six replies weakened the central echo. Strike now!");
-  set("[data-finale-objective]",first?(!next?(f.secondChime?tr("暮铃已认出现在的你，正在关闭仪式。","Luna recognizes you as you are now. She is stopping the ritual."):tr("走到另一边，让暮铃听见你们熟悉的两声铃音。","Move to the other side and let Luna hear your shared two-chime signal.")):next.openUntil>f.elapsed?tr("攻击发光的"+nodeName(next)+"！","Attack the glowing "+nodeName(next)+"!"):tr("躲开红圈，等"+nodeName(next)+"发光再攻击。","Dodge the red circle, then attack "+nodeName(next)+" when it glows.")):second?(f.probeChanged?tr("攻击没有跟随你回应的紫色影像。","Attack the purple copies that do not respond to your new position."):tr("走到另一边，看哪些影像会跟随你转身。","Move to the other side to see which images turn toward you.")):next?(next.reply?.cleared?tr("站在金色光圈内约2秒，让三座古铃亮起。","Stay inside the golden circle for about two seconds to light three bells."):tr("走进金色光圈，攻击其中的护盾。","Enter the golden circle and attack the shield inside it.")):exposed(b,f)?tr("六座古铃已亮，攻击中央噬忆兽！","All six bells are lit. Attack the Memory Devourer!"):tr("噬忆兽正在恢复护盾，等待下一次破绽。","The shield is returning. Wait for the next opening."));
+  set("[data-finale-objective]",first?(!next?(f.secondChime?tr("暮铃已认出现在的你，正在关闭仪式。","Luna recognizes you as you are now. She is stopping the ritual."):tr("摇响小铃，让暮铃听见你们的暗号。","Ring the little bell so Luna hears your shared signal.")):next.openUntil>f.elapsed?tr("攻击发光的"+nodeName(next)+"！","Attack the glowing "+nodeName(next)+"!"):tr("躲开红圈，等"+nodeName(next)+"发光再攻击。","Dodge the red circle, then attack "+nodeName(next)+" when it glows.")):second?(f.probeChanged?tr("攻击没有跟随你回应的紫色影像。","Attack the purple copies that do not respond to your new position."):tr("走到另一边，看哪些影像会跟随你转身。","Move to the other side to see which images turn toward you.")):next?(next.reply?.cleared?tr("站在金色光圈内约2秒，让三座古铃亮起。","Stay inside the golden circle for about two seconds to light three bells."):tr("走进金色光圈，攻击其中的护盾。","Enter the golden circle and attack the shield inside it.")):exposed(b,f)?tr("六座古铃已亮，攻击中央噬忆兽！","All six bells are lit. Attack the Memory Devourer!"):tr("噬忆兽正在恢复护盾，等待下一次破绽。","The shield is returning. Wait for the next opening."));
   set("[data-finale-count]",first?tr("记忆锁已切断 ","Locks broken ")+f.nodes.filter(n=>n.done).length+"/"+f.nodes.length:second?tr("虚假影像已消除 ","False copies cleared ")+f.confirmed.size+"/"+f.echoGroups:tr("古铃已亮 ","Bells lit ")+f.nodes.filter(n=>n.done).length+"/6"+(next?.reply?.cleared?tr(" · 唤醒进度 "," · Lighting ")+Math.min(100,Math.floor(100*next.progress/(next.required||2)))+"%":""));
+  const ring=document.getElementById("cb-finale-ring");if(ring){ring.hidden=!first||!!next||f.probeChanged||b.autoMode;ring.textContent=tr("摇响小铃","Ring the little bell");}
   const regionStatus=el.querySelector("[data-finale-regions]"),warning=el.querySelector("[data-finale-warning]");
   regionStatus.hidden=second||f.id==="finale:B-03";
   if(!second){
@@ -220,7 +222,7 @@ function install(){
   const compact=document.getElementById("cb-finale-compact");
   if(compact){
    const goal=!warning.hidden&&f.cast?.node>=0?(first?tr("闪避："+nodeName(f.nodes[f.cast.node]),"Dodge "+nodeName(f.nodes[f.cast.node])):tr("保护铃光","Protect the bell light")):
-    first?(!next?tr("移动 · 双铃回应","Move · two-chime reply"):tr("闪避后击破牵引","Dodge · break tether")):
+    first?(!next?tr("摇响小铃","Ring the little bell"):tr("闪避后击破牵引","Dodge · break tether")):
     second?(f.probeChanged?tr("攻击错误回响","Strike false replies"):tr("移动并比较回应","Move · compare replies")):
     next?(next.reply?.cleared?tr("守住铃光","Hold the bell light"):tr("击破复制声源","Break copied source")):tr("攻击中央回响","Strike central echo");
    const label=compact.querySelector("[data-compact-goal]"),count=compact.querySelector("[data-compact-count]"),progress=el.querySelector("[data-finale-count]").textContent;
@@ -391,7 +393,7 @@ function install(){
    if(f.probeChanged&&f.elapsed>=f.cooldown){f.cooldown=f.elapsed+3.5;for(const e of b.liveEnemies().filter(e=>e.impostor)){const angle=Math.atan2(me.y-e.y,me.x-e.x);b.spawnProj(e.x,e.y,angle,185,e.dmg*.45,"wild","#ccbbeb",7,"ball",{element:e.element,isBasic:true});}paint(b);}
    return;
   }
-  if(f.id==="finale:B-01"&&f.nodes.every(n=>n.done)){const me=b.me();if(!me?.alive)return;if(!f.probe||f.probe.uid!==me.cat.uid&&!f.probeChanged)f.probe={x:me.x,y:me.y,uid:me.cat.uid};if(!f.probeChanged&&distance(me,f.probe)>=48){f.probeChanged=true;f.probeReplyAt=f.elapsed;window.MorrowwishAudio?.note?.(392,.3,.12);b.vfx.ring(me.x,me.y,{r0:10,vr:120,life:.6,color:"#f6dfa1",width:4});paint(b);}if(f.probeChanged&&!f.secondChime&&f.elapsed-f.probeReplyAt>=.6){f.secondChime=true;window.MorrowwishAudio?.note?.(523.25,.4,.12);const luna=b.enemies.find(x=>x.finaleActor==="muling");b.vfx.ring(luna.x,luna.y,{r0:10,vr:160,life:.9,color:"#f6dfa1",width:4});notice(b,"暮铃：你还记得我们的暗号……我差点毁掉我们刚刚一起创造的回忆。停下吧。","Luna: You still remember our signal… I nearly destroyed the memories we just made together. I must stop.");}if(f.secondChime&&f.elapsed-f.probeReplyAt>=4.5){f.extractionStopped=true;const luna=b.enemies.find(x=>x.finaleActor==="muling");luna.alive=false;luna.hp=0;b.startCaptureSeq();}return;}
+  if(f.id==="finale:B-01"&&f.nodes.every(n=>n.done)){if(!b.me()?.alive)return;if(!f.probeChanged&&b.autoMode)signalLuna(b);if(!f.probeChanged)return;if(!f.secondChime&&f.elapsed-f.probeReplyAt>=.6){f.secondChime=true;window.MorrowwishAudio?.note?.(523.25,.4,.12);const luna=b.enemies.find(x=>x.finaleActor==="muling");b.vfx.ring(luna.x,luna.y,{r0:10,vr:160,life:.9,color:"#f6dfa1",width:4});notice(b,"暮铃：你还记得我们的暗号……我差点毁掉我们刚刚一起创造的回忆。停下吧。","Luna: You still remember our signal… I nearly destroyed the memories we just made together. I must stop.");paint(b);}if(f.secondChime&&f.elapsed-f.probeReplyAt>=4.5){f.extractionStopped=true;const luna=b.enemies.find(x=>x.finaleActor==="muling");luna.alive=false;luna.hp=0;b.startCaptureSeq();}return;}
   if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=3.1;}}
   else{f.cooldown-=d;if(f.cooldown<=0){castPulse(b,f);f.cooldown=3.1;paint(b);}}
   if(f.id!=="finale:B-03"||b.done)return;
@@ -501,7 +503,7 @@ function install(){
    committed=!!r?.ok;
   }
   if(same&&valid&&(!win||!committed)){if(!win){const result=window.State.save();if(!result?.ok)restoreHealth();}else restoreHealth();}
-  document.getElementById("cb-finale-hud")?.remove();document.getElementById("cb-finale-compact")?.remove();document.getElementById("battle-ui")?.classList.remove("on");
+  document.getElementById("cb-finale-hud")?.remove();document.getElementById("cb-finale-compact")?.remove();document.getElementById("cb-finale-ring")?.remove();document.getElementById("battle-ui")?.classList.remove("on");
   const duo=document.getElementById("duo-burst");if(duo)duo.hidden=true;
   this.battle=null;this._returnScene=null;this.scene="map";document.body.classList.add("cb-exploring");this.setBattleHelpVisible?.(false);this.refreshHUD?.();window.WorldMap?.resumeRegion?.(false);
   this.toast(committed?(f.id==="finale:B-03"?{zh:"星铃已恢复 · +180 金币 · +8 小鱼干",en:"Star Bell restored · +180 coins · +8 fish"}:{zh:"本阶段目标已达成。",en:"The objective is complete."}):win?{zh:"剧情保存失败，请重新挑战。",en:"Story save failed. Retry the encounter."}:b._voluntaryFlee&&!f.failedProtection?{zh:"队伍撤离，休整后再挑战。",en:"Withdrawn. Rest and retry the encounter."}:{zh:"先休整一下，准备好再来挑战！",en:"Rest up, then give it another try!"});

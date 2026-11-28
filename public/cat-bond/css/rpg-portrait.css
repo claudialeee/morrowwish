@@ -568,4 +568,8 @@
 #stage .res-dialogue .res-controls:has(.res-visible-next){display:flex!important;justify-content:flex-end!important;}
 #stage .res-dialogue .res-visible-next:not([hidden]){display:inline-flex!important;min-height:44px!important;padding:5px 18px!important;border:1px solid #e7c58c!important;background:#fff0d0!important;color:#453c38!important;border-radius:9px!important;align-items:center!important;}
 
-@media(orientation:landscape){#stage .rw-world.rw-dedicated-puzzle.rw-mirror-direct:not([hidden])>.rw-shell>.rw-surface{left:50%!important;top:50%!important;inset:auto!important;transform:translate(-50%,-50%)!important;width:min(100cqw,calc(100cqh * 1.77777778))!important;height:auto!important;aspect-ratio:16/9!important;max-width:100%!important;max-height:100%!important;}}
+@media(orientation:landscape){#stage .rw-world.rw-dedicated-puzzle.rw-mirror-direct:not([hidden])>.rw-shell>.rw-surface{inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(100cqw,calc(100cqh * 1.77777778))!important;height:auto!important;aspect-ratio:16/9!important;max-width:100%!important;max-height:100%!important;}}
+
+/* The direct minigame canvas is centered within the available viewport, never clipped by the obsolete side rail. */
+#stage .rw-world.rw-dedicated-puzzle.rw-mirror-direct:not([hidden])>.rw-shell{container-type:size;overflow:hidden!important;box-sizing:border-box!important;}
+@media(orientation:landscape){#stage .rw-world.rw-dedicated-puzzle.rw-mirror-direct:not([hidden])>.rw-shell>.rw-surface{inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(100cqw,calc(100cqh * var(--rw-map-width-ratio,1.77777778)))!important;height:auto!important;aspect-ratio:var(--rw-map-ratio,16/9)!important;max-width:100%!important;max-height:100%!important;}}
