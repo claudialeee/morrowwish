@@ -1,0 +1,238 @@
+{
+  "source_commit": "66412a2d7a708c482645c2cba85348ba8e4b7544",
+  "status": "art proposal for subsequent integration",
+  "looks": {
+    "A": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/ruddy-ticked.png",
+      "appearance_zh": "铜红细密渐层短毛，大耳、浅金绿眼，阿比西尼亚型",
+      "source": "new"
+    },
+    "B": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/silver-rosetted.png",
+      "appearance_zh": "银底黑玫瑰斑短毛，黄绿眼，孟加拉型",
+      "source": "new"
+    },
+    "C": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/calico.webp",
+      "appearance_zh": "白底橘黑三花短毛，琥珀眼",
+      "source": "existing"
+    },
+    "G": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/dark-tabby-white.png",
+      "appearance_zh": "深棕黑窄条纹配白脸、白胸和白脚，榛绿眼、蓬松中毛",
+      "source": "new"
+    },
+    "K": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/black.webp",
+      "appearance_zh": "纯黑短毛，金黄眼",
+      "source": "existing"
+    },
+    "L": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/silver-tabby-longhair.png",
+      "appearance_zh": "银灰条纹长毛，明显蓬松环纹尾和白银颈毛，黄绿眼",
+      "source": "new"
+    },
+    "M": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/brown.webp",
+      "appearance_zh": "棕虎斑长毛，耳尖簇毛和厚颈毛，森林猫型，黄绿至榛色眼",
+      "source": "existing"
+    },
+    "N": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/charcoal-longhair.png",
+      "appearance_zh": "蓝炭色近纯色长毛，金黄眼，无明显白胸白脚",
+      "source": "new"
+    },
+    "O": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/orange-white.webp",
+      "appearance_zh": "橘虎斑加白口鼻、胸口与脚，眼睛呈琥珀至黄绿",
+      "source": "existing"
+    },
+    "R": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/ragdoll.webp",
+      "appearance_zh": "灰褐双色重点长毛，倒 V 白脸、蓝眼，布偶型",
+      "source": "existing"
+    },
+    "T": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/dark-torbie.png",
+      "appearance_zh": "深炭黑与铜橘玳瑁虎斑，橘区带条纹，黄绿眼",
+      "source": "new"
+    },
+    "W": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/white-blue-eye-longhair.png",
+      "appearance_zh": "蓝眼白长毛，白面、白耳及白色蓬松尾",
+      "source": "new"
+    },
+    "X": {
+      "asset": "public/cat-bond/assets/duo-matched-kittens/reverse-mapped-20261128/charcoal-white-longhair.png",
+      "appearance_zh": "炭灰与白口鼻、白胸和白趾长毛，金黄眼",
+      "source": "new"
+    }
+  },
+  "roles": [
+    {
+      "id": "tangyuan",
+      "element": "fire",
+      "look": "G"
+    },
+    {
+      "id": "doudou",
+      "element": "grass",
+      "look": "L"
+    },
+    {
+      "id": "xiaohui",
+      "element": "water",
+      "look": "L"
+    },
+    {
+      "id": "moqiu",
+      "element": "dark",
+      "look": "K"
+    },
+    {
+      "id": "nainai",
+      "element": "light",
+      "look": "W"
+    },
+    {
+      "id": "nietu",
+      "element": "grass",
+      "look": "W"
+    },
+    {
+      "id": "niuniu",
+      "element": "elec",
+      "look": "G"
+    },
+    {
+      "id": "sanhua",
+      "element": "light",
+      "look": "G"
+    },
+    {
+      "id": "lixiao",
+      "element": "dark",
+      "look": "C"
+    },
+    {
+      "id": "lanbao",
+      "element": "water",
+      "look": "G"
+    },
+    {
+      "id": "dundun",
+      "element": "water",
+      "look": "N"
+    },
+    {
+      "id": "yunduo",
+      "element": "light",
+      "look": "N"
+    },
+    {
+      "id": "zherdd",
+      "element": "grass",
+      "look": "O"
+    },
+    {
+      "id": "qisi",
+      "element": "fire",
+      "look": "O"
+    },
+    {
+      "id": "duanduan",
+      "element": "elec",
+      "look": "O"
+    },
+    {
+      "id": "jinjc",
+      "element": "elec",
+      "look": "R"
+    },
+    {
+      "id": "nuowei",
+      "element": "grass",
+      "look": "O"
+    },
+    {
+      "id": "baomao",
+      "element": "dark",
+      "look": "B"
+    },
+    {
+      "id": "xianluo",
+      "element": "elec",
+      "look": "A"
+    },
+    {
+      "id": "yinghua",
+      "element": "light",
+      "look": "O"
+    },
+    {
+      "id": "senlin",
+      "element": "grass",
+      "look": "R"
+    },
+    {
+      "id": "youling",
+      "element": "dark",
+      "look": "O"
+    },
+    {
+      "id": "jinwu",
+      "element": "fire",
+      "look": "W"
+    },
+    {
+      "id": "yuelian",
+      "element": "light",
+      "look": "R"
+    },
+    {
+      "id": "xingchen",
+      "element": "dark",
+      "look": "T"
+    },
+    {
+      "id": "abi",
+      "element": "fire",
+      "look": "M"
+    },
+    {
+      "id": "meidu",
+      "element": "grass",
+      "look": "W"
+    },
+    {
+      "id": "xuewa",
+      "element": "water",
+      "look": "W"
+    },
+    {
+      "id": "mengmai",
+      "element": "dark",
+      "look": "W"
+    },
+    {
+      "id": "fanmao",
+      "element": "water",
+      "look": "O"
+    },
+    {
+      "id": "bosi",
+      "element": "light",
+      "look": "X"
+    },
+    {
+      "id": "wumao",
+      "element": "elec",
+      "look": "W"
+    },
+    {
+      "id": "jiafei",
+      "element": "fire",
+      "look": "X"
+    }
+  ]
+}
