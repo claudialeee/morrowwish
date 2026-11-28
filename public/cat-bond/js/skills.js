@@ -325,6 +325,16 @@
     { id: 'boltSwarm',  name: '雷弹群',   element: 'elec',  kind: 'projectile', power: 0.34, cd: 5.0, ultCost: 0, shots: 4, spread: 0.5, homing: 2.6, maxProjLife: 2.4, tags: ['shock','ranged'], appliesTag: 'shock', vfx: 'orb',    desc: '一次放出数枚会追踪目标的小电弹，单发威力低但成群压制；数秒后消散。达到等级方可领悟。', unlock: { level: 8, element: 'elec', role: ['dps','control'] } },
     { id: 'prismSwarm', name: '棱光群',   element: 'light', kind: 'projectile', power: 0.34, cd: 5.0, ultCost: 0, shots: 4, spread: 0.5, homing: 2.6, maxProjLife: 2.4, tags: ['ranged','blind'], appliesTag: 'blind', vfx: 'orb',    desc: '折射出数道会追踪目标的光弹，单发威力低但成群致盲；数秒后消散。达到等级方可领悟。', unlock: { level: 8, element: 'light', role: ['dps','control'] } },
     { id: 'apexPounce', name: '绝顶扑',   element: 'dark',  kind: 'pounce',     power: 2.3, cd: 4.0, ultCost: 0, heavy: true, upgradeOf: 'shadeLeap', tags: ['dash','heavy'],   appliesTag: null,    vfx: 'beam',      desc: '需要等级与金币双重积累的绝技，重创并击退。', unlock: { level: 12, cost: { coins: 200 } } },
+    // Task #67 — Lv8 role-progression advanced skills. Each role gets one gated
+    // learnable at level 8 so a mature cat has a role-defining advanced option.
+    // Tank: bulwark barrier that absorbs a flat chunk + staggers nearby close-
+    // range attackers who hit it. fighter: a committed stance that buffs crit vs
+    // staggered. support: triage burst that cleanses + heals the lowest-HP ally.
+    // assassin: a short-reach phase lunge marking the target for +dmg next hit.
+    { id: 'bulwarkStance', name: '铁壁护', element: 'neutral', kind: 'buff', shieldType: 'barrier', power: 0, cd: 10.0, ultCost: 0, wardDuration: 4.0, tags: ['shield','tank'], appliesTag: null, vfx: 'ring', unlock: { level: 8, role: ['tank'] }, desc: '坦克专属 Lv8：展开铁壁护罩吸收大量伤害；近身击中护罩的敌人被震虚。' },
+    { id: 'warriorsRoar', name: '战士吼', element: 'neutral', kind: 'buff', power: 0, cd: 12.0, ultCost: 0, tags: ['buff','fighter'], appliesTag: null, vfx: 'ring', unlock: { level: 8, role: ['fighter'] }, desc: '格斗专属 Lv8：怒吼聚气 6 秒，对被击虚的目标造成暴击伤害。' },
+    { id: 'triageWave', name: '急救波', element: 'neutral', kind: 'heal', healMode: 'single', healPct: 0.45, power: 0, cd: 9.0, ultCost: 0, tags: ['heal','cleanse','support'], appliesTag: null, vfx: 'orb', unlock: { level: 8, role: ['support'] }, desc: '辅助专属 Lv8：锁定全场血量最低的队友，回复 45% 并洗去一种异常状态。' },
+    { id: 'phaseBlink', name: '幻影突袭', element: 'dark', kind: 'dash', power: 1.6, cd: 5.5, ultCost: 0, heavy: true, tags: ['dash','shadow','assassin'], appliesTag: 'expose', vfx: 'beam', unlock: { level: 8, role: ['assassin'] }, desc: '暗杀专属 Lv8：短距影遁冲刺，命中标记目标，下次攻击伤害 +30%。' },
     // ---- 品种专属 (breed-locked signature) ----
     { id: 'moonfang',   name: '月噬牙',   element: 'light', kind: 'aoe',        power: 2.6, cd: 0,   ultCost: 70, tags: ['light','ult','weaken'], appliesTag: ['blind','weaken'], vfx: 'ring', desc: '【必杀·品种专属】唯踏月血脉能领悟的月华獠牙，致盲并削弱。', unlock: { species: ['yuelian','xingchen','yinghua'] } },
     // YUELIAN (月月) signature skill — a wide fan of 5 crescent-moon energy waves, each auto-homing.

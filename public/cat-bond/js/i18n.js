@@ -1136,6 +1136,15 @@
     '棱光束': 'Prism Beam', '祝福绒': 'Blessed Fluff', '曙光愈': 'Dawn Mend',
     '月华环': 'Moonlit Halo', '毛球散射': 'Furball Spray', '疾扑冲刺': 'Dash Pounce',
     '猫爪': 'Cat Claw', '喵爪旋风': 'Claw Cyclone', '喵爪攻击': 'Claw Attack',
+    '铁壁护': 'Bulwark', '战士吼': "Warrior's Roar", '急救波': 'Triage Wave', '幻影突袭': 'Phase Blink',
+    '坦克专属 Lv8：展开铁壁护罩吸收大量伤害；近身击中护罩的敌人被震虚。':
+      'Tank-only Lv8: deploys a steel bulwark that soaks heavy damage; close-range strikers are staggered on contact.',
+    '格斗专属 Lv8：怒吼聚气 6 秒，对被击虚的目标造成暴击伤害。':
+      "Fighter-only Lv8: a 6s battle roar — critical damage against staggered foes.",
+    '辅助专属 Lv8：锁定全场血量最低的队友，回复 45% 并洗去一种异常状态。':
+      'Support-only Lv8: targets the lowest-HP ally, restoring 45% and cleansing one status.',
+    '暗杀专属 Lv8：短距影遁冲刺，命中标记目标，下次攻击伤害 +30%。':
+      "Assassin-only Lv8: a short shadow-dash that marks the target for +30% damage on the next hit.",
 
     // ---- skill descriptions ----
     // cat-instinct rework descs (Spec A)

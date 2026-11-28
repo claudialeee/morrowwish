@@ -49,9 +49,14 @@ const REG=Object.fromEntries(LIST.map(([id,style,color,r,seed])=>[id,{style,colo
 function syncGenerics(){
   const S=window.Skills; if(!S||!Array.isArray(S.SKILLS))return;
   const EL=S.ELEMENTS||{};
-  const styleFor={melee:'claw',projectile:'ball',dash:'dash',buff:'shield',heal:'heal'};
+  const styleFor={melee:'claw',projectile:'ball',dash:'dash',pounce:'dash',leap:'dash',buff:'shield',heal:'heal',aoe:'ball',beam:'beam',chain:'ball'};
   for(const sk of S.SKILLS){
-    if(!sk.generic||REG[sk.id])continue;
+    if(REG[sk.id])continue;
+    // Owner 2026-11-28 task #67: auto-register every non-ult normal skill that
+    // lacks a bespoke row (was `sk.generic` only — missed hand-authored Lv8
+    // role-progression additions). Ults are excluded upstream by the test's
+    // `!sk.ultCost` filter, so a missing-signature ult can't hide here either.
+    if (sk.ultCost > 0) continue;
     const style=styleFor[sk.kind]||'ball';
     const color=(EL[sk.element]&&EL[sk.element].color)||'#cccccc';
     REG[sk.id]={style,color,r:52,seed:LIST.length};
