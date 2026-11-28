@@ -372,7 +372,9 @@ function normalizeLoadedState(data) {
       migrateOwnedStats(c);
     }
   }
-  // Luna may be temporarily outside the roster during the library chapter.
+  // Migrate saves whose companion was removed by the old premature Starfall departure.
+  if(next.storyAway?.muling&&Array.isArray(next.cats)&&next.resonance?.completed?.includes("starfall:F-03")&&!next.resonance.completed.includes("starfall:F-05")){const cat=next.storyAway.muling;delete next.storyAway.muling;if(!next.cats.some(c=>c.uid===cat.uid))next.cats.push(cat);migrateOwnedStats(cat);const hero=next.cats.find(c=>c.protagonist)||next.cats[0];next.battlePrefs||={};const team=next.battlePrefs.teamUids||[];next.battlePrefs.teamUids=[...new Set([hero?.uid,cat.uid,...team].filter(Boolean))].slice(0,5);next.duoRelations||={pairs:{},active:[]};next.duoRelations.active=[hero?.uid,cat.uid].filter(Boolean);}
+  // Luna is temporarily outside the roster only after the departure cinematic.
   for(const c of Object.values(next.storyAway||{}))if(c?.species)migrateOwnedStats(c);
   return next;
 }

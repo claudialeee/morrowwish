@@ -365,7 +365,7 @@ class CaptureBattle {
     if(next)window.CatBondPremiumCinematics?.preparePortrait?.(next.elementPair,next.tier);
   }
   duoReady(){
-    return !!(this.duo&&this.duoCharge>=100&&this.duoCd<=0&&
+    return !!(this.duo&&this.duoCharge>=100&&this.duoCd<=0&&!(this.duoField?.remaining>0)&&!this.duoCinematic&&
       (!this.isPortraitArena()||window.CatBondPremiumCinematics?.portraitReady?.(this.duo.elementPair,this.duo.tier))&&
       [this.duo.a.uid,this.duo.b.uid].every(uid=>this.team.some(f=>f.alive&&f.cat.uid===uid)));
   }
@@ -4879,10 +4879,10 @@ class CaptureBattle {
     // frame 1 of the follow-up fight, yanking both cats onto the enemy before anything happened (owner:
     // "第一场收伙伴，第二场一开战就发合体技，被聚到敌方猫身上"). Hold the auto-cast until the fight is a few
     // seconds in AND the duo pair has closed to a sensible range, so it reads as a real mid-fight beat.
-    if(this.autoMode&&this.duoReady()&&this.t>=2.4&&!this.regionalCombat?.cast){
+    if(this.autoMode&&this.duoReady()&&this.t>=2.4&&(!this.regionalCombat?.cast||this.duoUses>0)){
       const near=this.liveEnemies().some(e=>this.team.some(f=>f.alive&&
         [this.duo.a.uid,this.duo.b.uid].includes(f.cat.uid)&&Math.hypot(e.x-f.x,e.y-f.y)<360));
-      if(near)this.castDuo();
+      if(near||this.duoUses>0&&this.liveEnemies().length)this.castDuo();
     }
 
     // tick player cooldowns & timers

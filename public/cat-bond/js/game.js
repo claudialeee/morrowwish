@@ -1581,7 +1581,7 @@ class Game {
     const b = this.battle; if (!b) return;
     this.syncBattleModeUI();
     const named=(b.enemies||[]).find(e=>e.alive&&e.combatName)||(b.enemies||[]).find(e=>e.combatName),wildName=document.getElementById('wild-name');
-    if(named&&wildName&&b.resonanceFinale?.id!=='finale:B-01'){const en=window.MorrowwishI18n?.get?.()!=='zh',label=named.combatName[en?1:0];if(wildName.textContent!==label)wildName.textContent=label;}
+    if(named&&wildName&&(b.storyEncounter||b.libraryEncounter||b.resonanceFinale||b.forgeState)&&b.resonanceFinale?.id!=='finale:B-01'){const en=window.MorrowwishI18n?.get?.()!=='zh',label=named.combatName[en?1:0];if(wildName.textContent!==label)wildName.textContent=label;}
     const debug=document.getElementById('btn-debug');if(debug&&!window.__STARBELL_DEVELOPER__)debug.hidden=true;
     // wild HP + player active HP shown on canvas; here we update the control bar
     // Always-visible, compact ENEMY health bar. Canvas world HP floats with
@@ -1663,7 +1663,7 @@ class Game {
         duoButton.classList.toggle('duo-channeling',channeling);
         const duoLabel=duoButton.querySelector('.duo-burst-label')||duoButton;
         duoButton.style.setProperty('--duo-charge',Math.max(0,Math.min(100,b.duoCharge))+'%');
-        if(channeling){
+        if(!channeling&&b.duoCharge>=100&&b.duoCd>0){duoLabel.textContent=(zh?'合击冷却 ':'Duo cooldown ')+Math.ceil(b.duoCd)+(zh?'秒':'s');}else if(!channeling&&b.duoCharge>=100&&b.isPortraitArena?.()&&!window.CatBondPremiumCinematics?.portraitReady?.(b.duo.elementPair,b.duo.tier)){duoLabel.textContent=zh?'合击原画加载中…':'Loading duo artwork…';}else if(channeling){
           // One compact in-world ultimate button, not a new obstruction.
           duoLabel.textContent='✦ '+(zh?'共鸣持续 ':'Resonance ')+
             b.duoField.remaining.toFixed(1)+(zh?'秒':'s');
