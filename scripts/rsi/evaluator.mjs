@@ -167,9 +167,16 @@ function mulberry32(a) {
 function withDeterministicGlobals(seed, fn) {
   const origRandom = Math.random, origNow = Date.now;
   const rnd = mulberry32((seed >>> 0) ^ 0x9e3779b9);
-  const now = 1700000000000;                 // fixed epoch so _deathPenaltyUntil et al. are stable
-  Math.random = rnd; Date.now = () => now;
-  try { return fn(); } finally { Math.random = origRandom; Date.now = origNow; }
+  // Owner 2026-11-28 pit 2: prior design pinned Date.now to a constant for the whole run, which
+  // froze engine wall-clock timers (e.g. _deathPenaltyUntil = Date.now()+180000 never elapses
+  // because Date.now() never advances). Replaced with a monotonic cursor the sim steps forward
+  // as the engine advances; still fully deterministic (no OS clock leak), but timers actually
+  // tick down.
+  let nowCursor = 1700000000000;
+  // Expose the cursor so the sim loop (runScenarioInner) can advance it by dt*1000 per frame.
+  const cursorRef = { advance(ms) { nowCursor += ms; } };
+  Math.random = rnd; Date.now = () => nowCursor;
+  try { return fn(cursorRef); } finally { Math.random = origRandom; Date.now = origNow; }
 }
 
 // ============================================================================================
@@ -599,9 +606,10 @@ function buildBattle(config, seed, scenario) {
 function runScenario(config, seed, scenario, opts = {}) {
   // Whole run (construction + stepping) under a per-seed pinned Math.random/Date.now so the engine's
   // "cosmetic" bare-random calls can't make the metrics flaky. Pure function of (seed,config).
-  return withDeterministicGlobals(seed, () => runScenarioInner(config, seed, scenario, opts));
+  // The cursor param is advanced by runScenarioInner each frame so wall-clock engine timers tick.
+  return withDeterministicGlobals(seed, (clockCursor) => runScenarioInner(config, seed, scenario, { ...opts, _clockCursor: clockCursor }));
 }
-function runScenarioInner(config, seed, scenario, { frames = 900, dt = 0.016, knobOverride = null } = {}) {
+function runScenarioInner(config, seed, scenario, { frames = 900, dt = 0.016, knobOverride = null, _clockCursor = null } = {}) {
   const { b, f } = buildBattle(config, seed, scenario);
   const pinned = scenario === 'solo-pinned';
 
@@ -690,6 +698,9 @@ function runScenarioInner(config, seed, scenario, { frames = 900, dt = 0.016, kn
       flushDelays(personaObs, b);
     }
     b.update(dt);
+    // Owner 2026-11-28 pit 2: advance the deterministic Date.now cursor so engine wall-clock
+    // timers (e.g. _deathPenaltyUntil, reserveSwapReadyAt) actually tick down over the run.
+    if (_clockCursor) _clockCursor.advance(dt * 1000);
     // Step D: persona tilt pulse on damage taken (post-update HP sampling)
     if (persona && personaObs) {
       const hpNow = b.team.reduce((n, t) => n + Math.max(0, t.hp || 0), 0);
@@ -742,6 +753,13 @@ function runScenarioInner(config, seed, scenario, { frames = 900, dt = 0.016, kn
     _enemyInitHp: pinned ? 100000 : enemyInitHp,
     _frames: frames, _dt: dt,
     _pairKey: b._rsiPairKey || null,              // propagate team-pair key for posterior update
+    // Owner 2026-11-28 pit 1: re-emit raw metrics under `.raw` so descriptor + judge fallback
+    // branches that read `live.raw.posPct` etc. have real data instead of silently defaulting.
+    get raw() {
+      return { dmgDealt: this.dmgDealt, dmgTaken: this.dmgTaken, hpFracLeft: this.hpFracLeft,
+               faints: this.faints, won: this.won, timeToKill: this.timeToKill,
+               actsPct: this.actsPct, posPct: this.posPct, negatedPct: this.negatedPct };
+    },
   };
 }
 
@@ -765,6 +783,9 @@ function meanMetrics(list) {
   const keys = ['dmgDealt','dmgTaken','hpFracLeft','faints','won','timeToKill','actsPct','posPct','negatedPct','_enemyInitHp','_frames','_dt'];
   const out = { scenario: list[0].scenario };
   for (const k of keys) out[k] = list.reduce((s, m) => s + m[k], 0) / list.length;
+  // Owner 2026-11-28 pit B wire-fix: propagate _pairKey from the first run (deterministic per
+  // seed+scenario) so propose.mjs's updatePairPosterior walker can actually find it.
+  if (list[0] && list[0]._pairKey) out._pairKey = list[0]._pairKey;
   out.norm = normalize(out);
   return out;
 }
@@ -809,6 +830,9 @@ export function evaluate(config = {}, opts = {}) {
   for (const scn of scenarios) {
     const runs = seeds.map(s => runScenario(cfg, s, scn, runOpts));
     perScenario[scn] = meanMetrics(runs);
+    // Owner 2026-11-28 pit A: expose per-seed raw metrics so downstream can compute paired-std
+    // winner gate (winner must beat baseline by > 2σ of cross-seed noise).
+    perScenario[scn]._perSeed = runs;
   }
   // aggregate = mean of the per-scenario means
   const aggregate = meanMetrics(Object.values(perScenario).map(m => ({ ...m, scenario: 'aggregate' })));

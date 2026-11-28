@@ -22,7 +22,9 @@ const stamp = process.env.RSI_STAMP || new Date().toISOString();   // cron passe
 
 function run(script) {
   try {
-    return { ok: true, out: execFileSync('node', [path.join(__dirname, script)], { encoding: 'utf8', timeout: 180000 }) };
+    // Owner 2026-11-28 pit A: bumped from 180000 to 900000 after seed expansion 3→9 ×
+    // scenario expansion 3→5 × enemy expansion 2→7 pushed propose.mjs past the old cap.
+    return { ok: true, out: execFileSync('node', [path.join(__dirname, script)], { encoding: 'utf8', timeout: 900000 }) };
   } catch (e) {
     return { ok: false, out: (e.stdout || '') + '\n' + (e.stderr || e.message || '') };
   }
