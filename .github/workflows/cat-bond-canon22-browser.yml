@@ -1,10 +1,11 @@
-name: Canon 2.2 chapter browser acceptance
+name: Starbell scoped chapter and assisted-route acceptance
 on:
   push:
     branches: [starbell-echoes, review/starbell-qa-optimization]
     paths:
       - 'public/cat-bond/**'
       - 'scripts/cat-bond-experience-*.mjs'
+      - 'scripts/test-starbell-fresh-canon3-browser.mjs'
       - '.github/workflows/cat-bond-canon22-browser.yml'
       - '.github/actions/starbell-browser-setup/**'
   workflow_dispatch:
@@ -17,7 +18,7 @@ permissions:
   contents: read
 concurrency:
   group: canon22-browser-${{ github.ref }}-${{ github.event_name == 'push' && (contains(github.event.head_commit.message, '[qa-title-audio]') && 'audio-only' || contains(github.event.head_commit.message, '[qa-toolchain]') && 'toolchain' || contains(github.event.head_commit.message, '[qa-full]') && 'final-full' || contains(github.event.head_commit.message, '[fresh-campaign]') && 'final-full' || contains(github.event.head_commit.message, '[qa-tail]') && 'tail' || 'incremental') || inputs.scope }}
-  cancel-in-progress: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[replace-obsolete-qa]') }}
+  cancel-in-progress: true
 jobs:
   select:
     runs-on: ubuntu-24.04
@@ -56,12 +57,15 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 6
       matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
     env:
       CAT_BOND_EXPERIENCE: '1'
       CAT_BOND_TARGET_SCENES: ${{ matrix.entry }}
       CAT_BOND_CHAPTERS: ${{ matrix.chapter }}
       CAT_BOND_CHAPTER_LOCALE: ${{ matrix.locale }}
+      STARBELL_WORK_LANG: ${{ matrix.locale }}
+      STARBELL_WORK_PROFILE: ${{ matrix.locale == 'zh' && 'portrait' || 'wide' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -79,20 +83,12 @@ jobs:
           for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null
           node scripts/cat-bond-experience-targets.mjs
-          node scripts/cat-bond-experience-chapters.mjs
-      - name: Reload actual chapter-derived saves across languages and screen profiles
-        if: matrix.locale == 'en'
-        run: |
-          root=artifacts/cat-bond-experience/chapter-acceptance/checkpoints/chapter-$CAT_BOND_CHAPTERS
-          test -d "$root"
-          mapfile -d '' fixtures < <(find "$root" -maxdepth 1 -name '*.json' -print0)
-          test "${#fixtures[@]}" -gt 0
-          node scripts/cat-bond-local-cloud-server.mjs >/tmp/canon22-replay.log 2>&1 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
-          curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null
-          node scripts/cat-bond-experience-replay.mjs --batch --chapter-derived "${fixtures[@]}"
+          # Canon 3 retired many mandatory objectives. Use the live story's actual next-action controls,
+          # not Canon 2.2's hardcoded retired objectives, labels or obsolete third finale battle.
+          entry="${CAT_BOND_TARGET_SCENES/:/-}"
+          export STARBELL_CHAPTER_FIXTURE="artifacts/cat-bond-experience/synthetic-checkpoints/$entry.json"
+          node scripts/test-starbell-fresh-canon3-browser.mjs
+          test -s artifacts/fresh-campaign/chapter-evidence.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -100,7 +96,7 @@ jobs:
           path: |
             artifacts/cat-bond-experience/
             /tmp/canon22-browser.log
-            /tmp/canon22-replay.log
+            artifacts/fresh-campaign/
           if-no-files-found: warn
           retention-days: 14
 

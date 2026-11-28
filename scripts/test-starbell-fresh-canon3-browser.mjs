@@ -1,13 +1,19 @@
-// Fresh normal-player campaign; all progression follows visible controls. No imported saves or developer state.
+// Fresh normal-player campaign by default. Scoped chapter runs explicitly use synthetic, browser-restored fixtures and never count as a fresh playthrough.
 // Battle engine fast-forward runs the original update loop, never forces a result.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {campaign} from '../public/cat-bond/js/resonance/campaign.mjs';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 const origin=process.env.CAT_BOND_SMOKE_ORIGIN||'http://127.0.0.1:8765';
 const portrait=process.env.STARBELL_WORK_PROFILE==='portrait',lang=process.env.STARBELL_WORK_LANG||(portrait?'zh':'en');
-const browser=await chromium.launch({headless:true});
-const context=await browser.newContext(portrait?{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'}:{viewport:{width:1280,height:800},reducedMotion:'no-preference'});
+const fixture=process.env.STARBELL_CHAPTER_FIXTURE?JSON.parse(await readFile(process.env.STARBELL_CHAPTER_FIXTURE,'utf8')):null;
+ if(fixture)assert.equal(fixture.provenance,'synthetic engine-model browser-restored');
+ const scope=fixture?campaign.scenes.find(s=>s.id===fixture.scene)?.chapter:null;
+ if(fixture)assert.ok(scope,'Known synthetic chapter');
+ const requiredScenes=scope?campaign.scenes.filter(s=>s.chapter===scope):campaign.scenes;
+ const browser=await chromium.launch({headless:true});
+ const device=tall=>tall?{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'}:{viewport:{width:1280,height:800},reducedMotion:'no-preference'};
+ const context=await browser.newContext({...device(portrait),...(fixture?{storageState:fixture.storageState}:{})});
 const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await context.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin||['data:','blob:'].includes(u.protocol)?r.continue():r.abort()});
 const press=async l=>portrait?l.tap({timeout:12000}):l.click({timeout:12000});
@@ -18,6 +24,7 @@ const captured=new Set();
  const show=()=>shot('final');
 try{
  await page.goto(url);await page.waitForFunction(()=>window.__CAT_BOND_READY__&&window.CatBondResonance);
+ if(fixture){await press(page.locator('#intro-continue'));await press(page.locator('#intro-slot-list [data-slot="slot1"]'));await page.waitForFunction(id=>CatBondResonance.view().current?.id===id&&['map','yard'].includes(__game.scene),fixture.restoredScene,{timeout:25000});await page.evaluate(l=>MorrowwishI18n.set(l),lang);assert.equal(await page.evaluate(()=>window.__STARBELL_DEVELOPER__),false);console.log('SYNTHETIC CHAPTER RESTORED',scope,lang,fixture.restoredScene);}else{
  await press(page.locator('#intro-start'));await press(page.locator('#intro-slot-list [data-slot="slot1"]'));
  await page.locator('#cb-player-first-intro').waitFor();
  await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'敲一下铃':'Tap the bell',exact:true}));await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'去找那只猫':'Find the other cat',exact:true}));
@@ -28,12 +35,14 @@ try{
  assert.equal(await page.evaluate(()=>State.S.cats.length),1);
  await press(page.locator('.sg-prologue-guide .sg-quest-toggle'));
  await press(page.locator('.sg-prologue-guide').getByRole('button',{name:lang==='zh'?'下一场景 · 风铃镇':'Next scene · Windchime Town',exact:true}));
- await page.waitForFunction(()=>CatBondResonance.view().current?.id==='harbor:H-01');
+ await page.waitForFunction(()=>CatBondResonance.view().current?.id==='harbor:H-01');}
+ if(process.env.SOURCE_SHA)assert.equal(await page.locator('body').getAttribute('data-source-sha'),process.env.SOURCE_SHA,'Test the exact deployed source SHA');
  const row=page.locator('.rw-puzzle-controls:visible'),surface=page.locator('.rw-surface');
  const button=(zh,en,within=page)=>within.getByRole('button',{name:lang==='zh'?zh:en,exact:true});
  const puzzleClick=(zh,en)=>press(button(zh,en,row));
  async function solve(op){
-  console.log('FRESH PUZZLE',lang,op);await shot(op.replace(':','-')+'-entry');
+  const started=Date.now();console.log('FRESH PUZZLE',lang,op);await shot(op.replace(':','-')+'-entry');
+  if(fixture&&op!=='explore:routing-record'){const assist=row.locator('[data-story-assist]');if(op==='puzzle:shadow-bridge'){const b=await surface.boundingBox();for(let i=0;i<2;i++){if(portrait)await page.touchscreen.tap(b.x+b.width*.9,b.y+b.height*.45);else await page.mouse.click(b.x+b.width*.9,b.y+b.height*.45);}}if(op==='puzzle:joint-flight'){await press(assist);return;}for(let i=0;i<8&&await row.isVisible();i++){await press(assist);await page.waitForTimeout(100);}await row.waitFor({state:'hidden',timeout:10000});console.log('ASSISTED PUZZLE PASS',lang,op,Date.now()-started);return;}
   if(op==='puzzle:moonleaf-crossing'){await puzzleClick('岔路','Fork');await puzzleClick('拨动月叶','Turn moonleaf');await puzzleClick('地下','Roots');await row.getByRole('button',{name:lang==='zh'?'帮小猫离开根丛':'Free the trapped kitten',exact:true}).waitFor();await shot('forest-companion-rescue');await puzzleClick('帮小猫离开根丛','Free the trapped kitten');await puzzleClick('对岸','Far bank');}
   else if(op==='puzzle:shadow-bridge'){for(const x of [.19,.51,.68,.82,.18]){const b=await surface.boundingBox();if(portrait)await page.touchscreen.tap(b.x+x*b.width,b.y+.45*b.height);else await page.mouse.click(b.x+x*b.width,b.y+.45*b.height);}await puzzleClick('追上逃走的影子','Follow the escaping shadows');}
   else if(op==='puzzle:joint-flight'){const b=await surface.boundingBox(),x=b.x+b.width*.35,y=b.y+b.height*.28;if(portrait)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);}
@@ -47,6 +56,7 @@ try{
  const deadline=Date.now()+16*60*1000;
  for(let step=0;step<3000&&Date.now()<deadline;step++){
    const {v,s,mode,region}=await read();const id=v.current?.id||'ended';if(id!==last){console.log('NORMAL CONTINUATION',lang,id,mode,region);last=id;}
+   if(fixture&&scope!=='epilogue'&&requiredScenes.every(x=>s.completed.includes(x.id)))break;
    if(v.ending){assert.equal(s.completed.length,campaign.scenes.length);assert.equal(s.melodies.length,6);assert.equal(s.support.length,6);assert.ok(s.evidence['finale:B-03'].includes('battle:central-echo'));assert.ok(s.evidence['epilogue:E-03'].includes('npc:second-garden-key'));await page.locator('.res-ending-title').waitFor({timeout:12000});
     await page.waitForFunction(()=>State.S.starbellEndingFilm?.phase==='film'&&document.querySelector('.res-ending-film img')?.naturalWidth>0);
     await show();
@@ -80,8 +90,18 @@ try{
    if(await page.locator('.res-chapter-cinematic:visible').count()){await page.waitForTimeout(500);continue;}
    await page.waitForTimeout(250);
  }
- const final=await read();assert.ok(final.v.ending,'Continuation failed: '+JSON.stringify({id:final.v.current?.id,objective:final.v.objective,mode:final.mode,region:final.region,won,films}));
- for(const id of ['harbor:H-04','forest:R-04','forge:E-03','sky:S-03','library:M-02','starfall:F-04','finale:B-01','finale:B-03'])assert.ok(won.includes(id),'Actual victory missing: '+id);assert.ok(final.s.evidence['starfall:F-02']?.includes('cinematic:starfall-memory')&&final.s.evidence['finale:B-04']?.includes('cinematic:final-note'),'Actual cinematic completion evidence required');
- assert.equal(await page.evaluate(()=>State.listSaveSlots().find(s=>s.id==='slot1').regionLabelEn),'Sunlit Garden');
- assert.ok(captured.has('sky-tea')&&captured.has('forest-companion-rescue')&&captured.has('garden-key')&&captured.has('ending-card')&&captured.has('restored-bell'),'Required visual checkpoints');assert.deepEqual(errors,[]);console.log('FRESH NORMAL CAMPAIGN TO ENDING PASS',lang,JSON.stringify({won,films}));
+ const final=await read();assert.ok(requiredScenes.every(s=>final.s.completed.includes(s.id)),'Continuation failed: '+JSON.stringify({scope,id:final.v.current?.id,objective:final.v.objective,mode:final.mode,region:final.region,won,films}));
+ const battleScenes=requiredScenes.filter(s=>s.requires.some(o=>o.startsWith('battle:'))).map(s=>s.id);
+ for(const id of battleScenes)assert.ok(won.includes(id),'Actual victory missing: '+id);
+ for(const s of requiredScenes)for(const op of s.requires.filter(x=>x.startsWith('cinematic:')))assert.ok(final.s.evidence[s.id]?.includes(op),'Actual cinematic completion evidence required: '+s.id);
+ if(!fixture||scope==='epilogue'){assert.equal(final.v.ending,true);assert.equal(await page.evaluate(()=>State.listSaveSlots().find(s=>s.id==='slot1').regionLabelEn),'Sunlit Garden');}
+ if(!fixture)assert.ok(captured.has('sky-tea')&&captured.has('forest-companion-rescue')&&captured.has('garden-key')&&captured.has('ending-card')&&captured.has('restored-bell'),'Required visual checkpoints');
+ if(fixture){
+  // Replay the save earned by this actual chapter, in the other language and orientation.
+  const storageState=await context.storageState(),otherLang=lang==='zh'?'en':'zh',other=await browser.newContext({...device(!portrait),storageState});
+  try{await other.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin||['data:','blob:'].includes(u.protocol)?r.continue():r.abort()});const p=await other.newPage(),replayErrors=[];p.on('pageerror',e=>replayErrors.push(e.message));await p.goto(origin+'/cat-bond/?qa=chapter-reload&lang='+otherLang);await p.waitForFunction(()=>window.__CAT_BOND_READY__&&window.CatBondResonance);await p.locator('#intro-continue').click();await p.locator('#intro-slot-list [data-slot="slot1"]').click();await p.waitForFunction(completed=>window.__CAT_BOND_STARTED__&&completed.every(id=>CatBondResonance.view().completed.includes(id)),final.s.completed,{timeout:25000});await p.evaluate(l=>MorrowwishI18n.set(l),otherLang);const restored=await p.evaluate(()=>({completed:CatBondResonance.view().completed,melodies:CatBondResonance.view().melodies,evidence:CatBondResonance.snapshot().evidence}));for(const scene of requiredScenes){assert.ok(restored.completed.includes(scene.id));assert.deepEqual(restored.evidence[scene.id]||[],final.s.evidence[scene.id]||[]);}assert.deepEqual(restored.melodies,final.v.melodies);assert.deepEqual(replayErrors,[]);await mkdir('artifacts/fresh-campaign',{recursive:true});await p.screenshot({path:'artifacts/fresh-campaign/'+lang+'-chapter-reload-'+otherLang+'.png'});}finally{await other.close();}
+  await writeFile('artifacts/fresh-campaign/chapter-evidence.json',JSON.stringify({provenance:'synthetic start; actual chapter inputs and earned cross-locale reload',scope,lang,won,films,completed:requiredScenes.map(s=>s.id),storageState},null,2));
+ }
+ assert.deepEqual(errors,[]);console.log(fixture?'SCOPED ACTUAL CHAPTER AND RELOAD PASS':'FRESH NORMAL CAMPAIGN TO ENDING PASS',lang,JSON.stringify({scope,won,films}));
+
 }catch(e){await show().catch(()=>{});console.error('NORMAL CONTINUATION FAIL',lang,String(e),JSON.stringify(await read().catch(()=>null)).slice(0,2500),errors);throw e;}finally{await browser.close();}
