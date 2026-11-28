@@ -88,7 +88,7 @@ try{
       assert.ok(p&&a&&stage,'Both thumb controls visible');
       assert.ok(p.x+p.width<a.x&&p.x<stage.x+stage.width*.30,'Left joystick does not intersect right skills');
       assert.ok(a.x>stage.x+stage.width*.40&&a.x+a.width<=stage.x+stage.width+1,'Right actions remain within safe area');
-      for(const id of ['mv-basic','mv-q','mv-e','mv-lock','mv-dodge','ult-btn']){const b=await page.locator('#'+id).boundingBox();assert.ok(b&&b.width>=43&&b.height>=43,id+' has thumb-sized target');}
+      for(const id of ['mv-basic','mv-q','mv-e','mv-lock','mv-dodge','ult-btn']){const el=page.locator('#'+id);if(id==='mv-e'&&await el.isHidden()){assert.equal(await el.evaluate(e=>e.disabled),true,'empty E must not be actionable');continue;}const b=await el.boundingBox();assert.ok(b&&b.width>=43&&b.height>=43,id+' has thumb-sized target');}
       const x=p.x+p.width/2,y=p.y+p.height/2;
       await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:0}]});
       await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+35,y:y-12,id:0}]});

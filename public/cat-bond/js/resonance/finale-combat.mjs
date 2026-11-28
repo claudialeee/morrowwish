@@ -338,7 +338,7 @@ function install(){
   const f=this.resonanceFinale;if(!f||!this.autoMode&&f.id==="finale:B-02")return nearest.call(this,x,y);
   let list=this.liveEnemies().filter(e=>eligibleTarget(this,e));
   if(f.id==="finale:B-01"&&f.cast?.node>=0){const threatened=list.find(e=>e.gateIndex===f.cast.node);if(threatened)return threatened;}
-  return list.sort((a,c)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-c.x,y-c.y))[0]||((f.id==="finale:B-02"&&!f.probeChanged)?this.liveEnemies()[0]:f.id==="finale:B-03"?this.liveEnemies().find(e=>e.finaleActor==="central"):null)||null;
+  return list.sort((a,c)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-c.x,y-c.y))[0]||((f.id==="finale:B-02"&&!f.probeChanged)?this.liveEnemies()[0]:f.id==="finale:B-01"&&f.nodes.every(n=>n.done)?this.liveEnemies().find(e=>e.finaleActor==="muling"):f.id==="finale:B-03"?this.liveEnemies().find(e=>e.finaleActor==="central"):null)||null;
  };
  function castPulse(b,f){
   const n=f.nodes.find(n=>!n.done);
@@ -523,7 +523,7 @@ function install(){
  function guardSteering(b,fighter){
   const f=b.resonanceFinale;if(!f||!b.autoMode||!fighter.alive)return null;
   if((f.id==="finale:B-02"||f.id==="finale:B-01"&&f.nodes.every(n=>n.done))&&!f.probeChanged){const me=b.me();if(!me||me.cat.uid!==fighter.cat.uid||!f.probe)return null;const target={x:f.probe.x<b.W/2?b.W*.78:b.W*.22,y:clamp(f.probe.y,b.topMargin+32,b.H-b.bottomMargin-32)},dx=target.x-fighter.x,dy=target.y-fighter.y,d=Math.hypot(dx,dy);return d>1?{x:dx/d,y:dy/d}:{x:0,y:0};}
-  if(f.id==="finale:B-01"&&f.cast?.node>=0){const n=f.nodes[f.cast.node];const dx=fighter.x-n.x,dy=fighter.y-n.y,d=Math.hypot(dx,dy);if(d<74)return d>1?{x:dx/d,y:dy/d}:{x:1,y:0};return {x:0,y:0};}
+  if(f.id==="finale:B-01"&&f.cast?.node>=0){const n=f.nodes[f.cast.node];const dx=fighter.x-n.x,dy=fighter.y-n.y,d=Math.hypot(dx,dy);if(d<74){const safeX=clamp(n.x+(n.x<b.W/2?78:-78),36,b.W-36),safeY=clamp(n.y+(n.y<b.H/2?42:-42),b.topMargin+12,b.H-b.bottomMargin-12),sx=safeX-fighter.x,sy=safeY-fighter.y,sd=Math.hypot(sx,sy);return sd>1?{x:sx/sd,y:sy/sd}:{x:0,y:0};}return {x:0,y:0};}
   const n=f.id==="finale:B-03"?f.nodes.find(n=>!n.done):null;
   if(!n||n.done)return null;
   // Assign one actual living fighter to defend the node, leaving the others free to attack.

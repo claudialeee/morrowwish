@@ -54,7 +54,7 @@ try{
    if(mode==='battle'){
     const help=page.locator('#battle-help-start:visible');if(await help.count()){await press(help);continue;}
     const tutorial=page.locator('#battle-tutorial-skip:visible');if(await tutorial.count()){await press(tutorial);continue;}
-    const result=await page.evaluate(()=>{const g=__game,b=g.battle;if(!b)return null;for(let i=0;i<16000&&!b.done;i++)b.update(1/60);const r={done:b.done,result:b.result,t:b.t};if(b.done&&g.battle===b)g.endBattle();return r;});
+    const result=await page.evaluate(()=>{const g=__game,b=g.battle;if(!b)return null;for(let i=0;i<16000&&!b.done;i++)b.update(1/60);const f=b.resonanceFinale;const r={done:b.done,result:b.result,t:b.t,finale:f?{phase:f.id,elapsed:f.elapsed,probeChanged:f.probeChanged,extractionStopped:f.extractionStopped,coreStart:f.coreStart,nodes:f.nodes.map(n=>({region:n.region,done:n.done,openUntil:n.openUntil,hits:n.hits,progress:n.progress,cleared:n.reply?.cleared})),active:b.me()?{x:b.me().x,y:b.me().y}:null,enemies:b.enemies.map(e=>({actor:e.finaleActor,alive:e.alive,hp:e.hp,x:e.x,y:e.y}))}:null};if(b.done&&g.battle===b)g.endBattle();return r;});
     assert.ok(result?.done&&result.result==='win',id+' real battle: '+JSON.stringify(result));won.push(id);console.log('REAL BATTLE WIN',lang,id,JSON.stringify(result));continue;
    }
    const next=page.locator('[data-next-scene="'+id+'"]:visible');if(await next.count()&&await next.isEnabled()){try{if(portrait)await next.tap({timeout:2500});else await next.click({timeout:2500});}catch(e){if(e.name!=="TimeoutError")throw e;/* The map may have been replaced by a cinematic, result, or walking state between frames. Re-read the real UI; the ending assertions remain mandatory. */}await page.waitForTimeout(180);continue;}

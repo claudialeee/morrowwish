@@ -68,7 +68,7 @@ try{
     // A visible duo button is not a modal; do not stall the real simulation.
     const help=page.locator('#battle-help-start:visible');if(await help.count()){await press(help);continue;}
     const tutorial=page.locator('#battle-tutorial-skip:visible');if(await tutorial.count()){await press(tutorial);continue;}
-    const result=await page.evaluate(()=>{const g=__game,b=g.battle;if(!b)return null;for(let i=0;i<16000&&!b.done;i++)b.update(1/60);const r={done:b.done,result:b.result,t:b.t};if(b.done&&g.battle===b)g.endBattle();return r;});
+    const result=await page.evaluate(()=>{const g=__game,b=g.battle;if(!b)return null;for(let i=0;i<16000&&!b.done;i++)b.update(1/60);const f=b.resonanceFinale;const r={done:b.done,result:b.result,t:b.t,finale:f?{phase:f.id,elapsed:f.elapsed,probeChanged:f.probeChanged,extractionStopped:f.extractionStopped,coreStart:f.coreStart,nodes:f.nodes.map(n=>({region:n.region,done:n.done,openUntil:n.openUntil,hits:n.hits,progress:n.progress,cleared:n.reply?.cleared})),active:b.me()?{x:b.me().x,y:b.me().y}:null,enemies:b.enemies.map(e=>({actor:e.finaleActor,alive:e.alive,hp:e.hp,x:e.x,y:e.y}))}:null};if(b.done&&g.battle===b)g.endBattle();return r;});
     assert.ok(result?.done&&result.result==='win',id+' real battle: '+JSON.stringify(result));won.push(id);console.log('REAL BATTLE WIN',lang,id,JSON.stringify(result));continue;
    }
    const arrival=page.locator('[data-skip-walk]:visible');if(await arrival.count()){await press(arrival);continue;}
