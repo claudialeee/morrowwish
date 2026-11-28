@@ -414,11 +414,13 @@ function contextualHint(){
  if(s.blockedTarget&&s.vacuum&&equal(s.blockedTarget,s.vacuum))return lang==="zh"?"扫地机挡着鱼！点「原地等一回合」让它巡逻，或改偷另一条。":"The vacuum blocks a fish. Tap Wait or choose another fish.";
  
  if(s.routePause==="blocked")return lang==="zh"?"路线被挡住，安全时等一回合或重新选路。":"Route blocked. Wait safely or choose another route.";
- if(s.distractionTurns>0)return lang==="zh"?"主人分心了！趁这 "+s.distractionTurns+" 步偷鱼开溜。":"The owner is distracted! You have "+s.distractionTurns+" safe moves.";
+ if(s.distractionTurns>0)return lang==="zh"?"主人分心 "+s.distractionTurns+" 回合！别靠太近，趁机偷鱼。":"Owner distracted for "+s.distractionTurns+" turns. Keep your distance."
  if(firstHeistActive()){
   if(s.got===0)return lang==="zh"?"① 点发光的小鱼，猫会走过去。偷够3条鱼，从猫门逃走！":"① Tap the glowing fish to move. Steal 3 fish, then escape through the cat flap!";
+  const cue=firstHeistCue();
+  if(cue&&!s.broken.size&&s.vases.some(v=>equal(v,cue)))return lang==="zh"?"碰发光的花瓶，引开主人并完成额外任务。":"Topple the glowing vase to distract the owner and finish the bonus.";
+  if(cue&&hidden(cue))return lang==="zh"?"跟光圈钻进纸箱！主人看不见躲在里面的猫。":"Follow the glow into the box! The owner cannot see a cat hiding inside.";
   if(s.got===1&&s.yarnThrows===0&&s.yarn>0)return lang==="zh"?(s.waitTurns?"② 主人走了一步！可点毛球引开他，或沿光圈继续。":"② 到手1条！粉色是主人视野。跟光圈走，也可等待或扔毛球。"):(s.waitTurns?"② The owner moved! Tap Yarn or follow the glow.":"② One fish! Avoid pink sight tiles. Follow the glow; Wait or Yarn is optional.");
-  if(s.got>=1&&!s.broken.size&&s.vases.some(v=>equal(v,firstHeistCue())))return lang==="zh"?"③ 跟光圈碰花瓶，引开主人并完成额外任务。":"③ Follow the glow to topple the vase: distract the owner and finish the bonus.";
   if(s.got<NEED)return lang==="zh"?"③ 跟光圈偷鱼；纸箱能藏身，碰花瓶会引开主人。":"③ Follow the glow. Boxes hide you; vases distract the owner.";
   return s.got<s.fish.length
    ?(lang==="zh"?"④ 猫门已开！跟光圈挑战第4条鱼，或点绿色猫门逃走。":"④ Exit open! Follow the glow for fish 4 or tap the green cat flap.")
