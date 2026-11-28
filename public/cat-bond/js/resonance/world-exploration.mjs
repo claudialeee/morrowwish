@@ -92,8 +92,8 @@ export function createExplorer(bridge,region,{deferForestMelody=false,deferHarbo
   travel=[];if(target.i>start.i){for(let i=start.i+1;i<=target.i;i++)travel.push(path[i]);}else if(target.i<start.i){for(let i=start.i;i>target.i;i--)travel.push(path[i]);}travel.push(target.p);dest=travel.shift();return true;
  }
  function finishWalk(){if(!live()||puzzle||!dest)return false;const target=travel.at(-1)||dest,r=bridge.position(region,...target);if(!r.ok){error=r.reason;return false;}pos=[...target];dest=null;travel=[];error='';return true;}
- function tick(dt,viewZoom=1,screenMetric=null){
-  if(!live()){dest=null;travel=[];return;}if(!dest)return;const metric=typeof screenMetric==='function';let remaining=Math.max(0,Math.min(.1,dt))*(metric?112/Math.max(1,viewZoom):Math.min(.18,.29/Math.max(1,viewZoom)));
+ function tick(dt,viewZoom=1,screenMetric=null,screenSpeed=112){
+  if(!live()){dest=null;travel=[];return;}if(!dest)return;const metric=typeof screenMetric==='function';let remaining=Math.max(0,Math.min(.1,dt))*(metric?screenSpeed/Math.max(1,viewZoom):Math.min(.18,.29/Math.max(1,viewZoom)));
   while(dest&&remaining>0){const raw=distance(pos,dest),probe=raw>0?Math.min(1,.004/raw):1,d=metric&&raw>0?screenMetric(pos,[pos[0]+(dest[0]-pos[0])*probe,pos[1]+(dest[1]-pos[1])*probe])/probe:raw;if(Math.abs(dest[0]-pos[0])>.0001)facing=dest[0]>pos[0]?1:-1;if(d<=remaining){pos=[...dest];remaining-=d;dest=travel.shift()||null;if(!dest){const r=bridge.position(region,...pos);error=r.ok?"":r.reason;}}else{pos=[pos[0]+(dest[0]-pos[0])*remaining/d,pos[1]+(dest[1]-pos[1])*remaining/d];remaining=0;}}
  }
  function near(p){return live()&&!dest&&distance(pos,p)<.072;}

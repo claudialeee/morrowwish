@@ -165,7 +165,7 @@ class CatEntity {
     if(this._gardenPlayerControlled&&!this._gardenTask&&!this._buildTarget){
       const target=this._gardenExploreTarget||this._gardenManualTarget;
       const bounds=gardenGround(this.W,this.H),dx=target?target.x-this.x:0,dy=target?target.y-this.y:0,dist=Math.hypot(dx,dy);
-      const step=Math.max(0,Math.min(dt,.05)),speed=(this._gardenExploreTarget?220:112)/Math.max(1,this._gardenWalkZoom||1),travel=Math.min(dist,speed*step);
+      const step=Math.max(0,Math.min(dt,.05)),speed=(this.W>=this.H? (this._gardenExploreTarget?320:245):(this._gardenExploreTarget?240:140))/Math.max(1,this._gardenWalkZoom||1),travel=Math.min(dist,speed*step);
       if(dist>3){
         this.pose='walk';this.walkVX=dx/dist*speed;this.walkVY=dy/dist*speed;
         this.x=Math.max(bounds.left,Math.min(bounds.right,this.x+dx/dist*travel));
@@ -286,7 +286,7 @@ class CatEntity {
       else bob=Math.sin(this.t*2.2)*1.5;                        // cave/tree: slow sleepy breathing
     } else if(atPlay && !sleepy){ bob=2+Math.sin(this.t*9)*3; }
     const playful=mode==='post'||mode==='nip'||(atPlay&&!sleepy&&!use);
-    this._renderedYardScale=drawScale*yardMagnify;
+    this._renderedYardScale=window.__CAT_BOND_CANONICAL_ACTIVE__?drawScale*.72:drawScale*yardMagnify;
     const growthForm=window.Growth ? Growth.visual(this.cat) : null;
     // Match the rendered footprint for level tags and touch hit targets.
     // Growth only adds 6% (adult) or 10% (awakened) to the kitten footprint.
@@ -917,7 +917,7 @@ class YardScene {
     const portraitOwnsPlayer=!!(speakingPortrait?.complete&&speakingPortrait.naturalWidth&&speakingPortrait.getClientRects().length&&getComputedStyle(speakingPortrait).visibility!=='hidden');
     const speakingPlayer=portraitOwnsPlayer?this.game.yardPlayer?.():null;
     for(const e of this.entities){
-      if(e===speakingPlayer)continue;
+      if(e===speakingPlayer||(window.__CAT_BOND_CANONICAL_ACTIVE__&&this.game.worldDialogueOpen?.()))continue;
       const using=e._playBuilding&&e._playBuildT>0;
       const behind=using&&e._buildUse?.behind;
       drawables.push({ y:e.y+(using?(behind?-24:20):0), kind:'cat', ref:e });

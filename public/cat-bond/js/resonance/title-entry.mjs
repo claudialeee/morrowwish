@@ -22,13 +22,14 @@ function openContext(owner){
  const label=document.createElement("span");play.append(label);
  let answered=false,busy=false,disposed=false,timers=[];
  const later=(fn,ms)=>timers.push(setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
- function render(){title.textContent=answered?tr("熟悉的回应","A familiar reply"):tr("这是哪儿？","Where am I?");body.textContent=answered?tr("我怎么知道下一声该怎么敲？那只猫回应了我。","I knew the next note. Why? That cat answered me."):tr("身边的小铃似乎很熟悉。","The little bell beside you feels familiar.");label.textContent=answered?tr("去找那只猫","Find the other cat"):tr("敲一下铃","Tap the bell");skip.textContent=tr("跳过介绍","Skip introduction");bell.hidden=answered;}
+ function render(){title.textContent=answered?tr("熟悉的回应","A familiar reply"):tr("这是哪儿？","Where am I?");body.textContent=answered?tr("我只碰了一下小铃，它却响了两声。远处也传来同样的铃声。","I touched the little bell only once, but it rang twice. The same two notes came back from farther away."):tr("身边有一只小铃。我不记得它是谁的了。","There is a little bell beside me. I cannot remember who it belongs to.");label.textContent=answered?tr("去找那只猫","Find the other cat"):tr("碰一下小铃","Touch the little bell");skip.textContent=tr("跳过介绍","Skip introduction");bell.hidden=answered;}
  function dispose(){if(disposed)return;disposed=true;timers.forEach(clearTimeout);root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);if(active?.dispose===dispose)active=null;}
  function pulse(x,y,colour){const p=document.createElement("div");p.setAttribute("aria-hidden","true");p.style.cssText="position:absolute;left:"+x+"%;top:"+y+"%;width:40px;height:40px;border:3px solid "+colour+";border-radius:50%;pointer-events:none;z-index:59;transform:translate(-50%,-50%)";stage.append(p);const a=p.animate?.([{opacity:1,transform:"translate(-50%,-50%) scale(.5)"},{opacity:0,transform:"translate(-50%,-50%) scale(3)"}],{duration:650});if(a)a.finished.then(()=>p.remove(),()=>p.remove());else p.remove();later(()=>p.remove(),800);}
  play.onclick=()=>{if(answered){dispose();return;}if(busy||disposed)return;busy=true;play.disabled=true;
   window.MorrowwishAudio?.note?.(392,.24,.13);pulse(46,62,"#e9b96b");
   later(()=>{window.MorrowwishAudio?.note?.(523.25,.24,.13);pulse(46,62,"#e9b96b");},260);
-  later(()=>{window.MorrowwishAudio?.note?.(523.25,.4,.12);pulse(70,48,"#a5d6d6");answered=true;busy=false;play.disabled=false;render();play.focus();},780);
+  later(()=>{window.MorrowwishAudio?.note?.(392,.24,.12);pulse(70,48,"#a5d6d6");},780);
+  later(()=>{window.MorrowwishAudio?.note?.(523.25,.24,.12);pulse(70,48,"#a5d6d6");answered=true;busy=false;play.disabled=false;render();play.focus();},1040);
  };
  skip.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose();}};
  stage.append(root);active={dispose};window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();play.focus();

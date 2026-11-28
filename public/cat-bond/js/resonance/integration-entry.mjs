@@ -1,12 +1,12 @@
-import "./narrative-host.mjs?v=work-closure-20261127-r3";
+import "./narrative-host.mjs?v=player-visible-20261128";
 import "./npc-world.mjs?v=starbell-work-regression-20261127";
 import "./ambient-play.mjs";
-import "./world-runtime.mjs?v=work-closure-20261127-r5";
-import "./title-entry.mjs?v=work-closure-20261127-r3";
+import "./world-runtime.mjs?v=player-visible-20261128";
+import "./title-entry.mjs?v=player-visible-20261128";
 // The prologue uses living discoveries instead of a standalone bell prop.
 import "./chapter-cinematics.mjs?v=work-closure-20261127-r3";
 import "./forge-combat-runtime.mjs?v=regional-bosses-names-v2-20261127";
-import "./regional-combat.mjs?v=work-closure-20261127-r3";
+import "./regional-combat.mjs?v=player-visible-20261128";
 import "./finale-combat.mjs?v=regional-bosses-names-v2-20261127";
 import "./resonance-book.mjs?v=work-closure-20261127-r3";
 

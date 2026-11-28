@@ -446,15 +446,15 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "咦？我刚走过来，它怎么响了？",
-            "en": "Wait, why did it ring when I came closer?"
+            "zh": "我还没碰它！刚才那两声，和花园里的小铃一样。",
+            "en": "I haven’t touched it! Those two notes sound just like the little bell in the garden."
           }
         },
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "我试了一整天都没动静！难道它认识你？",
-            "en": "It hasn't made a sound all day! Could it recognize you?"
+            "zh": "我试了一整天，它都没响。你一靠近，它就自己响了……这可不是普通的巧合。",
+            "en": "It hasn't made a sound all day. As soon as you came near, it rang on its own. That cannot be an ordinary coincidence."
           }
         },
         {
@@ -535,8 +535,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "古铃刚才认出了我，可我为什么还是什么都不记得？",
-            "en": "The bell recognized me. Why can't I remember anything?"
+            "zh": "古铃为什么会对我有反应？我还是一点都想不起来。",
+            "en": "Why did the bell respond to me? I still cannot remember anything."
           }
         },
         {
