@@ -1139,14 +1139,15 @@
     '铁壁护': 'Bulwark', '战士吼': "Warrior's Roar", '急救波': 'Triage Wave', '幻影突袭': 'Phase Blink',
     '难度切换为 🌿 休闲': 'Difficulty → 🌿 Casual',
     '难度切换为 🔥 硬核': 'Difficulty → 🔥 Hardcore',
-    '坦克专属 Lv8：展开铁壁护罩吸收大量伤害；近身击中护罩的敌人被震虚。':
-      'Tank-only Lv8: deploys a steel bulwark that soaks heavy damage; close-range strikers are staggered on contact.',
-    '格斗专属 Lv8：怒吼聚气 6 秒，对被击虚的目标造成暴击伤害。':
-      "Fighter-only Lv8: a 6s battle roar — critical damage against staggered foes.",
-    '辅助专属 Lv8：锁定全场血量最低的队友，回复 45% 并洗去一种异常状态。':
-      'Support-only Lv8: targets the lowest-HP ally, restoring 45% and cleansing one status.',
-    '暗杀专属 Lv8：短距影遁冲刺，命中标记目标，下次攻击伤害 +30%。':
-      "Assassin-only Lv8: a short shadow-dash that marks the target for +30% damage on the next hit.",
+    '没有急救包了': 'No first-aid kits',
+    '坦克专属 Lv8：展开铁壁护罩，在 4 秒内吸收 45% 伤害——稳住战线的关键。':
+      'Tank-only Lv8: deploys a steel bulwark that absorbs 45% damage for 4 seconds — the line-holder.',
+    '格斗专属 Lv8：怒吼聚气 6 秒，自身伤害提升 25%。':
+      "Fighter-only Lv8: a 6s battle roar — +25% outgoing damage.",
+    '辅助专属 Lv8：回复自身 45% 并清除异常状态——专职奶猫的高效单奶。':
+      'Support-only Lv8: restores 45% HP on self and cleanses one status — the dedicated healer.',
+    '暗杀专属 Lv8：短距影遁冲刺命中，附加破绽（受到伤害 +20%，持续 5 秒）。':
+      "Assassin-only Lv8: a short shadow-dash applying expose (+20% damage taken for 5s).",
 
     // ---- skill descriptions ----
     // cat-instinct rework descs (Spec A)

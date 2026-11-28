@@ -994,6 +994,24 @@ class CaptureBattle {
     return null;
   }
 
+  // Task #53 — in-battle 补血道具. Consumes 1 medkit from State.S.medkits and
+  // heals the ACTIVE cat for 35% of maxhp (same ratio as the exploration-menu
+  // medkit). 1.5s cooldown prevents spam. Hotkey: X.
+  useInBattleMedkit(f){
+    f=f||this.me(); if(!f||!f.alive)return false;
+    if((this._medkitCd||0)>0)return false;
+    if((window.State?.S?.medkits||0)<1){this.game.toast(window.MorrowwishI18n?.get?.()==='zh'?'没有急救包了':'No first-aid kits');return false;}
+    const before=f.hp, heal=Math.round(f.maxhp*0.35);
+    f.hp=Math.min(f.maxhp,f.hp+heal);
+    window.State.S.medkits--; window.State.save?.();
+    this._medkitCd=1.5;
+    this.vfx?.ring?.(f.x,f.y,{r0:8,vr:70,life:.5,color:'#9be8a8',width:3});
+    this.vfx?.text?.(f.x,f.y-40,'+'+Math.round(f.hp-before),'#9be8a8',14);
+    window.MorrowwishAudio?.effect?.('heal');
+    this.game.refreshHUD?.();
+    return true;
+  }
+
   // Only a support skill can actually heal or buff. "Heal" gambits never
   // blindly cast an offensive skill just because its cooldown is ready.
   supportSlot(f,kind) {
@@ -1883,6 +1901,7 @@ class CaptureBattle {
       };
       if (pressedC('r')) this.ultimate();
       if (pressedC('f')) this.castDuo();
+      if (pressedC('x')) this.useInBattleMedkit();
       if (pressedC('1')) this.switchTo(0);
       if (pressedC('2')) this.switchTo(1);
       if (pressedC('3')) this.switchTo(2);
@@ -1944,6 +1963,7 @@ class CaptureBattle {
     if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire)) this.fireBasic();
     if (pressed('q')) this.skillQ();
     if (pressed('e')) this.skillE();
+    if (pressed('x')) this.useInBattleMedkit();
     if (pressed(' ')) this.dodge();
     if (pressed('r')) this.ultimate();
     if (pressed('f')) this.castDuo();
@@ -4567,6 +4587,7 @@ class CaptureBattle {
     for(const v of this.skillStrokes)v.life-=dt;
     this.skillStrokes=this.skillStrokes.filter(v=>v.life>0);
     if(this._travelFX)this._travelFX=this._travelFX.filter(v=>this.t-v.start<.32);
+    if((this._medkitCd||0)>0)this._medkitCd=Math.max(0,this._medkitCd-dt);
     if(this.duo){
       this.duoCd=Math.max(0,this.duoCd-dt);
       if([this.duo.a.uid,this.duo.b.uid].every(uid=>this.team.some(f=>f.alive&&f.cat.uid===uid)))

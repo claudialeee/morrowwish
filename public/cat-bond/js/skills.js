@@ -331,10 +331,10 @@
     // range attackers who hit it. fighter: a committed stance that buffs crit vs
     // staggered. support: triage burst that cleanses + heals the lowest-HP ally.
     // assassin: a short-reach phase lunge marking the target for +dmg next hit.
-    { id: 'bulwarkStance', name: '铁壁护', element: 'neutral', kind: 'buff', shieldType: 'barrier', power: 0, cd: 10.0, ultCost: 0, wardDuration: 4.0, tags: ['shield','tank'], appliesTag: null, vfx: 'ring', unlock: { level: 8, role: ['tank'] }, desc: '坦克专属 Lv8：展开铁壁护罩吸收大量伤害；近身击中护罩的敌人被震虚。' },
-    { id: 'warriorsRoar', name: '战士吼', element: 'neutral', kind: 'buff', power: 0, cd: 12.0, ultCost: 0, tags: ['buff','fighter'], appliesTag: null, vfx: 'ring', unlock: { level: 8, role: ['fighter'] }, desc: '格斗专属 Lv8：怒吼聚气 6 秒，对被击虚的目标造成暴击伤害。' },
-    { id: 'triageWave', name: '急救波', element: 'neutral', kind: 'heal', healMode: 'single', healPct: 0.45, power: 0, cd: 9.0, ultCost: 0, tags: ['heal','cleanse','support'], appliesTag: null, vfx: 'orb', unlock: { level: 8, role: ['support'] }, desc: '辅助专属 Lv8：锁定全场血量最低的队友，回复 45% 并洗去一种异常状态。' },
-    { id: 'phaseBlink', name: '幻影突袭', element: 'dark', kind: 'dash', power: 1.6, cd: 5.5, ultCost: 0, heavy: true, tags: ['dash','shadow','assassin'], appliesTag: 'expose', vfx: 'beam', unlock: { level: 8, role: ['assassin'] }, desc: '暗杀专属 Lv8：短距影遁冲刺，命中标记目标，下次攻击伤害 +30%。' },
+    { id: 'bulwarkStance', name: '铁壁护', element: 'neutral', kind: 'buff', shieldType: 'barrier', power: 0, cd: 10.0, ultCost: 0, wardDuration: 4.0, tags: ['shield','tank'], appliesTag: null, vfx: 'ring', unlock: { level: 8, role: ['tank'] }, desc: '坦克专属 Lv8：展开铁壁护罩，在 4 秒内吸收 45% 伤害——稳住战线的关键。' },
+    { id: 'warriorsRoar', name: '战士吼', element: 'neutral', kind: 'buff', power: 0, cd: 12.0, ultCost: 0, tags: ['buff','fighter'], appliesTag: null, vfx: 'ring', unlock: { level: 8, role: ['fighter'] }, desc: '格斗专属 Lv8：怒吼聚气 6 秒，自身伤害提升 25%。' },
+    { id: 'triageWave', name: '急救波', element: 'neutral', kind: 'heal', healMode: 'single', healPct: 0.45, power: 0, cd: 9.0, ultCost: 0, tags: ['heal','cleanse','support'], appliesTag: null, vfx: 'orb', unlock: { level: 8, role: ['support'] }, desc: '辅助专属 Lv8：回复自身 45% 并清除异常状态——专职奶猫的高效单奶。' },
+    { id: 'phaseBlink', name: '幻影突袭', element: 'dark', kind: 'dash', power: 1.6, cd: 5.5, ultCost: 0, heavy: true, tags: ['dash','shadow','assassin'], appliesTag: 'expose', vfx: 'beam', unlock: { level: 8, role: ['assassin'] }, desc: '暗杀专属 Lv8：短距影遁冲刺命中，附加破绽（受到伤害 +20%，持续 5 秒）。' },
     // ---- 品种专属 (breed-locked signature) ----
     { id: 'moonfang',   name: '月噬牙',   element: 'light', kind: 'aoe',        power: 2.6, cd: 0,   ultCost: 70, tags: ['light','ult','weaken'], appliesTag: ['blind','weaken'], vfx: 'ring', desc: '【必杀·品种专属】唯踏月血脉能领悟的月华獠牙，致盲并削弱。', unlock: { species: ['yuelian','xingchen','yinghua'] } },
     // YUELIAN (月月) signature skill — a wide fan of 5 crescent-moon energy waves, each auto-homing.
