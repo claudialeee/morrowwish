@@ -105,6 +105,7 @@ function install(){
   return supportEffects(host()?.supportProfile?.(region),window.State.S.sunlitGarden?.projects?.[region],{bonded,pledge});
  };
  const alive=b=>b.team.filter(f=>f.alive);
+ const exposed=(b,f)=>validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)&&f.coreStart!=null&&(f.elapsed-f.coreStart)%((window.State.difficulty()==="casual"?8:6)+5)<(window.State.difficulty()==="casual"?8:6);
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const notice=(b,zh,en)=>b.game.toast({zh,en});
  const sceneTitle={"finale:B-01":["阻止记忆交换","Stop the memory exchange"],"finale:B-02":["空白回响","The Hollow Echo"],"finale:B-03":["最后的空白回响","The final Hollow Echo"]};
@@ -119,7 +120,7 @@ function install(){
   if(!base)return false;
   arenaPainting(game.W,game.H,id);
   host().close?.();
-  window.UI.openBattleModePrompt(team,base,{origin:"map",storyTitle:sceneTitle[id],onStart:fighters=>{
+  window.UI.openBattleModePrompt(team,base,{origin:"map",storyTitle:sceneTitle[id],objectiveEncounter:true,onStart:fighters=>{
    if(root!==window.State.S||!available(game,id))return;
    game._returnScene="map";game._battleTheme={region:"starfall",sky1:"#16273b",sky2:"#596985",ground:"#393f55",ground2:"#1d2436",accent:"#d8c397"};
    const catSp=fighters.map(c=>window.GameData.speciesById(c.species)).filter(Boolean);
@@ -135,7 +136,7 @@ function install(){
      const teamMaxHp=alive(b).reduce((n,x)=>n+x.maxhp,0);
      e.maxhp=id==="finale:B-03"?centralEchoHealth(teamMaxHp,i===0):Math.max(55,Math.round(teamMaxHp*(id==="finale:B-01"?(i===0?1:.20):.25)));e.hp=e.maxhp;
      e.poiseMax=e.maxhp;e.poise=e.poiseMax;
-     if(id==="finale:B-01"){e.finaleActor=i===0?"muling":"gate";e.gateIndex=i-1;e.combatName=i===0?["暮铃","Luna"]:["逆响锁","Inward lock"];}
+     if(id==="finale:B-01"){e.finaleActor=i===0?"muling":"gate";e.gateIndex=i-1;e.combatName=i===0?["防护节点","Protection nodes"]:["逆响锁","Inward lock"];}
      else if(id==="finale:B-02"){e.finaleActor="echo";e.echoGroup=Math.floor(i/2);e.impostor=(i%2)===((f.revision+e.echoGroup)%2);e.echoObserved=0;e.echoFirstBeat=null;e.echoGap=null;
       e.echoCat=e.echoGroup===2?null:fighters[e.echoGroup]||fighters[0];e.echoHabit=e.echoGroup===2?1.40:echoHabit(e.echoCat);e.dexVerified=false;e.combatName=e.echoGroup===2?["暮铃的回应","Luna’s reply"]:[window.State.catName(e.echoCat),window.State.catName(e.echoCat)];}
      else{e.finaleActor=i===0?"central":"reply-source";e.gateIndex=i===0?-1:(i-1)*3;e.combatName=i===0?["空白回响","Hollow Echo"]:["复制声源","Copied source"];}
@@ -194,12 +195,13 @@ function install(){
   set("[data-finale-title]",tr(...sceneTitle[f.id]));
   const first=f.id==="finale:B-01",second=f.id==="finale:B-02";
   const enemyName=document.getElementById("wild-name");
+  el.dataset.phase=first?"tethers":second?"recognition":"resonance";
   if(enemyName)enemyName.textContent=first?tr("防护节点","Protection nodes"):tr("空白回响","Hollow Echo");
   const next=f.nodes.find(node=>!node.done);
   const effect=next&&f.id==="finale:B-03"?regionalEffects(b,next.region):null;
   const bonus=effect?" · "+tr("协作 "+effect.required.toFixed(1)+"秒 / 失守伤害 "+effect.pulseDamage,"Hold "+effect.required.toFixed(1)+"s / unguarded damage "+effect.pulseDamage)+(effect.gardenLevel?tr(" · 家园等级 "," · Garden Lv.")+effect.gardenLevel:""):"";
   const reply=next?tr(...REPLY_OBJECTIVES[next.region])+bonus:tr("六地的回铃击弱了中央回响。趁现在攻击！","All six replies weakened the central echo. Strike now!");
-  set("[data-finale-objective]",first?tr("击破三个防护节点，不要攻击暮铃。","Break the three protection nodes; do not attack Luna."):second?(f.probeChanged?tr("暮铃已停止抽取。击破不回应新位置的复制影像！","Luna stopped the extraction. Strike the copies that ignore your new position!"):tr("改变位置，观察谁真正回应你。","Move to a new position and watch which replies are genuine.")):next?(next.reply?.cleared?tr("守住铃光，让古铃继续压制回响。","Stay in the bell light to hold the echo back."):tr("击破一个复制声源，守住铃光回应三座古铃。","Break one copied source, then hold the light to answer three bells.")):tr("六座古铃正在压制回响，攻击中央的核心！","All six bells are holding back the echo. Strike its exposed core!"));
+  set("[data-finale-objective]",first?(!next?tr("换个位置，听两声铃音的回应。","Move to a new position and listen for the two chimes."):next.openUntil>f.elapsed?tr("牵引已暴露，趁现在击破。","The tether is exposed. Strike now!"):tr("离开红色预警圈，再击破牵引。","Leave the marked danger circle, then break the tether.")):second?(f.probeChanged?tr("暮铃已停止抽取。击破不回应新位置的复制影像！","Luna stopped the extraction. Strike the copies that ignore your new position!"):tr("改变位置，观察谁真正回应你。","Move to a new position and watch which replies are genuine.")):next?(next.reply?.cleared?tr("守住铃光，让古铃继续压制回响。","Stay in the bell light to hold the echo back."):tr("击破一个复制声源，守住铃光回应三座古铃。","Break one copied source, then hold the light to answer three bells.")):exposed(b,f)?tr("核心暴露！现在攻击。","The core is exposed! Strike now."):tr("核心正在聚拢，准备下一次进攻。","The core is gathering. Prepare for the next opening."));
   set("[data-finale-count]",first?f.nodes.filter(n=>n.done).length+"/"+f.nodes.length:second?f.confirmed.size+"/"+f.echoGroups:Math.floor(f.nodes.filter(n=>n.done).length/3)+"/2 · "+f.nodes.filter(n=>n.done).length+"/6"+(next?" · "+Math.floor(100*next.progress/(next.required||4))+"%":""));
   const regionStatus=el.querySelector("[data-finale-regions]"),warning=el.querySelector("[data-finale-warning]");
   regionStatus.hidden=second||f.id==="finale:B-03";
@@ -212,7 +214,7 @@ function install(){
   const compact=document.getElementById("cb-finale-compact");
   if(compact){
    const goal=!warning.hidden&&f.cast?.node>=0?tr("守护："+tr(...REGION_KITS[f.nodes[f.cast.node].region].name),"Protect "+tr(...REGION_KITS[f.nodes[f.cast.node].region].name)):
-    first?tr("击破防护节点","Break protection nodes"):
+    first?(!next?tr("移动 · 双铃回应","Move · two-chime reply"):tr("闪避后击破牵引","Dodge · break tether")):
     second?(f.probeChanged?tr("攻击错误回响","Strike false replies"):tr("移动并比较回应","Move · compare replies")):
     next?(next.reply?.cleared?tr("守住铃光","Hold the bell light"):tr("击破复制声源","Break copied source")):tr("攻击中央回响","Strike central echo");
    const label=compact.querySelector("[data-compact-goal]"),count=compact.querySelector("[data-compact-count]"),progress=el.querySelector("[data-finale-count]").textContent;
@@ -269,8 +271,8 @@ function install(){
  const hurt=BP.hurtEnemy;
  BP.hurtEnemy=function(e,dmg,...args){
   const f=this.resonanceFinale;if(!f)return hurt.call(this,e,dmg,...args);
-  if(e.finaleActor==="muling"||(e.finaleActor==="central"&&!validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)))return 0;
-  if(e.finaleActor==="gate"&&f.nodes.find(n=>!n.done)!==f.nodes[e.gateIndex])return 0;
+  if(e.finaleActor==="muling"||(e.finaleActor==="central"&&!exposed(this,f)))return 0;
+  if(e.finaleActor==="gate"){const n=f.nodes[e.gateIndex];if(n!==f.nodes.find(x=>!x.done)||!(n.openUntil>f.elapsed)||args[2]||!(dmg>0))return 0;n.hits=(n.hits||0)+1;const need=window.State.difficulty()==="casual"?1:2;if(n.hits<need){this.vfx.ring(n.x,n.y,{r0:12,vr:100,life:.4,color:n.color,width:3});return 0;}dmg=Math.max(dmg,e.maxhp*20);}
   if(e.finaleActor==="reply-source"){const n=f.nodes[e.gateIndex];if(!n||f.nodes.find(x=>!x.done)!==n||!alive(this).some(x=>distance(x,n)<=82))return 0;}
   if(e.finaleActor==="echo"&&(!e.impostor||e.echoObserved<1)){
     // A premature or incorrect hit cannot remove a genuine reply.
@@ -291,7 +293,7 @@ function install(){
     if(broken===2)notice(this,"防护节点正在松动，最后的锁仍在暮铃手里。","The protection nodes are loosening. Luna still holds the final lock.");
     if(f.cast?.node===e.gateIndex)f.cast=null;
     this.vfx.ring(n.x,n.y,{r0:18,vr:200,life:.55,color:n.color,width:5});paint(this);
-    if(f.nodes.every(n=>n.done)){const muling=this.enemies.find(x=>x.finaleActor==="muling");muling.alive=false;muling.hp=0;}
+    if(f.nodes.every(n=>n.done)){f.cast=null;const me=this.me();if(me)f.probe={x:me.x,y:me.y,uid:me.cat.uid};notice(this,"换一个位置，让两声铃音回应暮铃。","Move to a new position and let the two chimes reach Luna.");}
   }
   if(e.finaleActor==="echo"&&e.impostor&&!e.alive){
    f.confirmed.add(e.echoGroup);for(const other of this.enemies)if(other.echoGroup===e.echoGroup&&!other.impostor){other.alive=false;other.hp=0;}
@@ -305,7 +307,7 @@ function install(){
   const f=b.resonanceFinale;if(!f)return true;
   if(f.id==="finale:B-01")return e.finaleActor==="gate"&&f.nodes[e.gateIndex]===f.nodes.find(n=>!n.done);
   if(f.id==="finale:B-02")return e.finaleActor==="echo"&&f.probeChanged&&e.echoObserved>=1&&e.impostor;
-  const next=f.nodes.find(n=>!n.done);return next?e.finaleActor==="reply-source"&&f.nodes[e.gateIndex]===next:e.finaleActor==="central"&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed);
+  const next=f.nodes.find(n=>!n.done);return next?e.finaleActor==="reply-source"&&f.nodes[e.gateIndex]===next:e.finaleActor==="central"&&exposed(b,f);
  }
  const command=BP.commandedTarget;
  BP.commandedTarget=function(x,y){
@@ -348,7 +350,7 @@ function install(){
   if(n?.done)return;
   const guards=alive(b).filter(x=>distance(x,c)<=r);
   
-  if(n&&!n.done&&f.id==="finale:B-01"&&!guards.length){n.openUntil=f.elapsed+4;notice(b,"牵引露出破绽！","The tether is exposed!");}
+  if(n&&!n.done&&f.id==="finale:B-01"&&(!guards.includes(b.me())||b.me()?.inv>0)){n.openUntil=f.elapsed+4;notice(b,"牵引露出破绽！","The tether is exposed!");}
   for(const cat of guards)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(4,cat.maxhp*.06),cat.x,cat.y);
   if(c.style==="chain"){const dx=c.x-c.fromX,dy=c.y-c.fromY,len=Math.hypot(dx,dy)||1;for(const cat of alive(b)){if(guards.includes(cat))continue;const t=clamp(((cat.x-c.fromX)*dx+(cat.y-c.fromY)*dy)/(len*len),0,1);if(Math.hypot(cat.x-(c.fromX+dx*t),cat.y-(c.fromY+dy*t))<24)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(6,cat.maxhp*.09),cat.x,cat.y);}}
   paint(b);
@@ -375,16 +377,17 @@ function install(){
    if(f.probeChanged&&f.elapsed>=f.cooldown){f.cooldown=f.elapsed+3.5;for(const e of b.liveEnemies().filter(e=>e.impostor)){const angle=Math.atan2(me.y-e.y,me.x-e.x);b.spawnProj(e.x,e.y,angle,185,e.dmg*.45,"wild","#ccbbeb",7,"ball",{element:e.element,isBasic:true});}paint(b);}
    return;
   }
+  if(f.id==="finale:B-01"&&f.nodes.every(n=>n.done)){const me=b.me();if(!me?.alive)return;if(!f.probe||f.probe.uid!==me.cat.uid&&!f.probeChanged)f.probe={x:me.x,y:me.y,uid:me.cat.uid};if(!f.probeChanged&&distance(me,f.probe)>=48){f.probeChanged=true;f.probeReplyAt=f.elapsed;window.MorrowwishAudio?.note?.(392,.3,.12);b.vfx.ring(me.x,me.y,{r0:10,vr:120,life:.6,color:"#f6dfa1",width:4});paint(b);}if(f.probeChanged&&!f.secondChime&&f.elapsed-f.probeReplyAt>=.6){f.secondChime=true;window.MorrowwishAudio?.note?.(523.25,.4,.12);const luna=b.enemies.find(x=>x.finaleActor==="muling");b.vfx.ring(luna.x,luna.y,{r0:10,vr:160,life:.9,color:"#f6dfa1",width:4});notice(b,"暮铃：我听见你了。我自己停下仪式。","Luna: I hear you. I will stop the ritual myself.");}if(f.secondChime&&f.elapsed-f.probeReplyAt>=2){f.extractionStopped=true;const luna=b.enemies.find(x=>x.finaleActor==="muling");luna.alive=false;luna.hp=0;b.startCaptureSeq();}return;}
   if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=3.1;}}
   else{f.cooldown-=d;if(f.cooldown<=0){castPulse(b,f);f.cooldown=3.1;paint(b);}}
   if(f.id!=="finale:B-03"||b.done)return;
   const next=f.nodes.find(n=>!n.done);
-  if(!next)return;
+  if(!next){if(f.coreStart==null&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)){f.coreStart=f.elapsed;paint(b);}const open=exposed(b,f);if(f.coreVisible!==open){f.coreVisible=open;paint(b);}return;}
   // The existing AI movement loop owns steering to the active node; no second position writer.
   const need=2;
   if(next.required!==need){next.required=need;paint(b);}
-  const near=alive(b).some(x=>distance(x,next)<=56);
-  const group=f.nodes.slice(Math.floor(f.nodes.indexOf(next)/3)*3,Math.floor(f.nodes.indexOf(next)/3)*3+3);const response=advanceReply(next.reply,d,f.elapsed,near,need);next.progress=next.reply.progress;next.required=need;for(const member of group){if(member===next)continue;advanceReply(member.reply,d,f.elapsed,near,need);member.progress=member.reply.progress;member.required=need;}
+  const near=alive(b).some(x=>distance(x,next)<=56);if(near)next.away=0;else next.away=(next.away||0)+d;const holding=near;const grace=!near&&next.away<.6;
+  const group=f.nodes.slice(Math.floor(f.nodes.indexOf(next)/3)*3,Math.floor(f.nodes.indexOf(next)/3)*3+3);const response=grace?null:advanceReply(next.reply,d,f.elapsed,holding,need);next.progress=next.reply.progress;next.required=need;for(const member of group){if(member===next)continue;if(!grace)advanceReply(member.reply,d,f.elapsed,holding,need);member.progress=member.reply.progress;member.required=need;}
   if(response==="first"){b.vfx.ring(next.x,next.y,{r0:8,vr:130,life:.6,color:next.color,width:3});window.MorrowwishAudio?.note?.(REPLY_TONES[REGIONS.indexOf(next.region)],.3,.12);}
   if(response==="second"){const neighbor=f.nodes[(f.nodes.indexOf(next)+1)%f.nodes.length];b.vfx.ring(neighbor.x,neighbor.y,{r0:8,vr:160,life:.7,color:neighbor.color,width:4});window.MorrowwishAudio?.note?.(REPLY_TONES[REGIONS.indexOf(neighbor.region)],.35,.12);}
   const progressBucket=Math.floor(next.progress/need*20);if(f.progressBucket!==progressBucket){f.progressBucket=progressBucket;paint(b);}
@@ -404,7 +407,7 @@ function install(){
  const capture=BP.startCaptureSeq;
  BP.startCaptureSeq=function(){
   const f=this.resonanceFinale;if(!f)return capture.call(this);
-  const success=f.id==="finale:B-01"?f.nodes.every(n=>n.done&&n.integrity>0):f.id==="finale:B-02"?f.extractionStopped&&f.confirmed.size===f.echoGroups:f.nodes.every(n=>n.done&&n.integrity>0)&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed);
+  const success=f.id==="finale:B-01"?f.nodes.every(n=>n.done&&n.integrity>0)&&f.extractionStopped&&f.probeChanged:f.id==="finale:B-02"?f.extractionStopped&&f.confirmed.size===f.echoGroups:f.nodes.every(n=>n.done&&n.integrity>0)&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed);
   if(!success){this.finish(false);return;}
   f.done=true;this.projectiles=[];this.captureSeq={t:.8,max:.8,x:this.W/2,y:this.H/2,sp:null,cat:null};
  };
@@ -487,7 +490,7 @@ function install(){
   const duo=document.getElementById("duo-burst");if(duo)duo.hidden=true;
   this.battle=null;this._returnScene=null;this.scene="map";document.body.classList.add("cb-exploring");this.setBattleHelpVisible?.(false);this.refreshHUD?.();window.WorldMap?.resumeRegion?.(false);
   this.toast(committed?{zh:"本阶段目标已达成。",en:"The objective is complete."}:win?{zh:"剧情保存失败，请重新挑战。",en:"Story save failed. Retry the encounter."}:b._voluntaryFlee&&!f.failedProtection?{zh:"队伍撤离，休整后再挑战。",en:"Withdrawn. Rest and retry the encounter."}:{zh:"先休整一下，准备好再来挑战！",en:"Rest up, then give it another try!"});
-  if(same&&valid)resultPanel(this,b,f,committed,win);
+  if(same&&valid){if(committed&&f.id==="finale:B-03")active.showCurrent?.();else resultPanel(this,b,f,committed,win);}
  };
  window.addEventListener("cat-bond-resonance-battle-request",e=>{const d=e.detail;if(d?.region==="finale"&&PHASES[d.sceneId]===d.operation)prep(window.__game,d.sceneId);});
  window.addEventListener("resize",()=>requestAnimationFrame(()=>positionObjectiveHud(document.getElementById("cb-finale-hud"))));
@@ -515,8 +518,9 @@ function install(){
  }
  function guardSteering(b,fighter){
   const f=b.resonanceFinale;if(!f||!b.autoMode||!fighter.alive)return null;
-  if(f.id==="finale:B-02"&&!f.probeChanged){const me=b.me();if(!me||me.cat.uid!==fighter.cat.uid||!f.probe)return null;const target={x:f.probe.x<b.W/2?b.W*.78:b.W*.22,y:clamp(f.probe.y,b.topMargin+32,b.H-b.bottomMargin-32)},dx=target.x-fighter.x,dy=target.y-fighter.y,d=Math.hypot(dx,dy);return d>1?{x:dx/d,y:dy/d}:{x:0,y:0};}
-  const n=f.id==="finale:B-01"&&f.cast?.node>=0?f.nodes[f.cast.node]:f.id==="finale:B-03"?f.nodes.find(n=>!n.done):null;
+  if((f.id==="finale:B-02"||f.id==="finale:B-01"&&f.nodes.every(n=>n.done))&&!f.probeChanged){const me=b.me();if(!me||me.cat.uid!==fighter.cat.uid||!f.probe)return null;const target={x:f.probe.x<b.W/2?b.W*.78:b.W*.22,y:clamp(f.probe.y,b.topMargin+32,b.H-b.bottomMargin-32)},dx=target.x-fighter.x,dy=target.y-fighter.y,d=Math.hypot(dx,dy);return d>1?{x:dx/d,y:dy/d}:{x:0,y:0};}
+  if(f.id==="finale:B-01"&&f.cast?.node>=0){const n=f.nodes[f.cast.node];const dx=fighter.x-n.x,dy=fighter.y-n.y,d=Math.hypot(dx,dy);if(d<74)return d>1?{x:dx/d,y:dy/d}:{x:1,y:0};return {x:0,y:0};}
+  const n=f.id==="finale:B-03"?f.nodes.find(n=>!n.done):null;
   if(!n||n.done)return null;
   // Assign one actual living fighter to defend the node, leaving the others free to attack.
   // Keep that assignment stable while the node remains active, and reassign on knockout/root.
