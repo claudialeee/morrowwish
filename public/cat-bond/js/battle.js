@@ -23,6 +23,7 @@ const BASIC_SKILL_DMG_MULT = 0.5;
 class CaptureBattle {
   constructor(game, teamOrCat, wildSpecies, opts) {
     this.game = game;
+    this._guidedGuardian=opts?.storyEncounter==='regional-boss';
     // DETERMINISM HOOK (world-model verifier): by default this.rng() === Math.random so
     // LIVE gameplay is byte-for-byte unchanged. A headless sim passes opts.seed (or calls
     // seedRng) to swap in a reproducible mulberry32 stream, making a battle a pure function
@@ -304,6 +305,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
+    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[3]];selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:'用闪避避开预警区域',en:'Dodge out of the marked area'};return {steps:selected,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -324,7 +326,7 @@ class CaptureBattle {
     // held during move/attack/skill) resume instead of standing frozen forever.
     c._stepT = (c._stepStarted === c.i) ? (c._stepT || 0) + dt : 0;
     c._stepStarted = c.i;
-    if (step.key !== 'finish' && c._stepT > 12) { c.i++; c._stepStarted = -1; return; }
+    if (step.key !== 'finish' && c._stepT > (c.short?3.5:12)) { c.i++; c._stepStarted = -1;if(c.i>=c.steps.length){this._coachHighlight=null;this.coach=null;if(window.State&&State.S){State.S.battlePrefs={...(State.S.battlePrefs||{}),manualTutorialSeen:true,tutorialSeen:true};State.save();}} return; }
     if (step.key === 'finish' && !c._finishStamped) { this._coachFinishAt = this.t; c._finishStamped = true; }
     // show the coaching line + highlight the relevant control
     const en = window.MorrowwishI18n?.get?.() !== 'zh';

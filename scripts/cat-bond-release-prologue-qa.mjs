@@ -37,11 +37,11 @@ for(const profile of [{name:'desktop',viewport:{width:1440,height:900},hasTouch:
  for(const rect of [title.title,title.button])assert.ok(rect.left>=-1&&rect.top>=-1&&rect.right<=title.width+1&&rect.bottom<=title.height+1,'Title and start button fit viewport: '+JSON.stringify(title));
  await fs.writeFile(output+'/'+name+'-'+(meet?'meet':'skip')+'-title.json',JSON.stringify(title,null,2));
  await press(page.locator('#intro-start'));await press(page.locator('#intro-slot-list [data-slot="slot1"]'));await waitScene('prologue:P-05');
- const intro=page.locator('#cb-player-first-intro');await intro.waitFor();assert.match(await intro.innerText(),locale==='zh'?/陌生的花园/:/unfamiliar garden/i);assert.doesNotMatch(await intro.innerText(),locale==='zh'?/星铃|巡铃图|署名的信/:/Star Bell|patrol map|unsigned letter/i);
+ const intro=page.locator('#cb-player-first-intro');await intro.waitFor();assert.match(await intro.innerText(),locale==='zh'?/这是哪儿/:/Where am I/i);assert.doesNotMatch(await intro.innerText(),locale==='zh'?/星铃|巡铃图|署名的信/:/Star Bell|patrol map|unsigned letter/i);
  assert.equal(await page.locator('.cbcp-root:not([hidden])').count(),0);assert.deepEqual(await page.evaluate(()=>State.S.cats.map(c=>c.species)),['jinjc']);
  assert.equal(await page.evaluate(()=>CatBondResonance.view().muling),'unmet');
  assert.equal(await page.evaluate(()=>Object.values(State.S.resonance.evidence).flat().some(o=>o.startsWith('cinematic:'))),false);
- await screenshot('context');await press(intro.getByRole('button',{name:meet?tr('开始探索','Start exploring'):tr('跳过介绍','Skip introduction'),exact:true}));
+ await screenshot('context');if(meet){await press(intro.getByRole('button',{name:tr('敲一下铃','Tap the bell'),exact:true}));const response=intro.getByRole('button',{name:tr('去找那只猫','Find the other cat'),exact:true});await response.waitFor();assert.match(await intro.innerText(),locale==='zh'?/回应/:/answered/);await press(response);}else await press(intro.getByRole('button',{name:tr('跳过介绍','Skip introduction'),exact:true}));
  const guide=page.locator('.sg-prologue-guide');
  // The fish cake must be discoverable before approaching it or hearing the travel dialogue.
  const snack=page.locator('[data-garden-explore="snack"]');await snack.waitFor({state:'visible'});

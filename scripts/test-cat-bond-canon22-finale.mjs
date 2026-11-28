@@ -20,3 +20,6 @@ assert.equal(centralEchoHealth(138,false),35);
 assert.equal(centralEchoHealth(800,false),96);
 assert.equal(centralEchoHealth(800,true),800);
 console.log('Central echo pacing scales with actual team HP while preserving all six reply gates');
+
+// Both cohorts earn six actual proof edges from two sources; neither an early core nor partial replies can unlock victory.
+const cohorts=regions.map((r,i)=>newReplyEdge(r,regions[(i+1)%regions.length]));for(let g=0;g<2;g++){const members=cohorts.slice(g*3,g*3+3),t=g*6;for(const x of members)assert.ok(clearReplySource(x,t));for(let k=1;k<=60;k++)for(const x of members)advanceReply(x,.05,t+k*.05,true,2);assert.ok(members.every(x=>x.done));if(g===0)assert.equal(validReplyProof(regions,cohorts.map(replyProof),5),false);}assert.ok(validReplyProof(regions,cohorts.map(replyProof),12));console.log('Two grouped holds preserve the six independent physical reply proofs');

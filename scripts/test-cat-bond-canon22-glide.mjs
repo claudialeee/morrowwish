@@ -15,6 +15,6 @@ for(const operation of ['puzzle:sky-pouch','explore:flight-recorder']){
  for(let i=0;i<3000&&!f.solved&&!f.attempts;i++){if(f.x>.74&&f.target!==.5)steerSkyFlight(f,.5);tickSkyFlight(f,.02);}
  assert.ok(f.solved,JSON.stringify(f));assert.ok(validSkyFlightProof(operation,null,skyFlightProof(f)));
 }
-const scene=campaign.scenes.find(s=>s.id==='sky:S-03');assert.deepEqual(scene.requires,[op,'repair:sky','melody:sky']);assert.ok(!campaign.scenes.find(s=>s.id==='sky:S-01').requires.includes('puzzle:sky-pouch'));
+const scene=campaign.scenes.find(s=>s.id==='sky:S-03');assert.deepEqual(scene.requires,[op,'battle:gale-guardian','repair:sky','melody:sky']);assert.ok(!campaign.scenes.find(s=>s.id==='sky:S-01').requires.includes('puzzle:sky-pouch'));
 assert.ok(scene.lines.slice(3).every(l=>l.afterOperations?.includes('melody:sky')));assert.ok(scene.lines.every(l=>l.text.zh&&l.text.en));
 console.log('PASS: one required continuous flight, forgiving cloud contact, optional feathers, both routes and deterministic proof across frame intervals');

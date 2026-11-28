@@ -94,3 +94,7 @@ body:has(.res-ending-title) #cb-system-toggle,body:has(.res-ending-title) #cb-sy
 #stage .res-ending-title{z-index:2401!important;isolation:isolate}
 #stage .res-ending-title>img{object-fit:contain!important}
 #stage .res-ending-skip{top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));min-width:44px}
+
+/* Consent and restitution remain an interactive scene, not a silent completion. */
+.res-accountability-panel{position:relative;display:grid;grid-template-columns:minmax(64px,110px) 1fr;gap:8px 16px;align-items:center;max-width:min(520px,90vw);padding:18px;text-align:left}.res-accountability-luna{grid-row:1/4;width:100%;max-height:155px;object-fit:contain}.res-accountability-bell{grid-column:2;width:54px;height:65px;object-fit:contain;filter:grayscale(.8);justify-self:center}.res-accountability-bell[data-repaired="true"]{filter:drop-shadow(0 0 9px #f3cb78)}.res-accountability-panel h2,.res-accountability-panel p{grid-column:2;margin:0}.res-accountability-panel button{grid-column:1/-1;min-height:44px}.res-accountability-panel p{line-height:1.55}
+#battle-ui #mv-e[hidden],#battle-ui .battle-enemy-track[hidden],#battle-ui .battle-poise-row[hidden]{display:none!important}

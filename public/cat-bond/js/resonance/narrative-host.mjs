@@ -16,10 +16,10 @@ function portrait(id,scene,cursor){
 function install(){
  const stage=document.getElementById("stage"),State=window.State;
  if(!stage||!State||window.CatBondResonance)return;
- let dialogue=null,root=null,slot=null,openedScene=null,scheduled=false,keyExchange=null,libraryReveal=null,deferredDialogue=null,endingSession=null;
+ let dialogue=null,root=null,slot=null,openedScene=null,scheduled=false,keyExchange=null,libraryReveal=null,deferredDialogue=null,endingSession=null,accountability=null;
  const announce=detail=>{const savedSlot=State.S;queueMicrotask(()=>{if(savedSlot!==State.S)return;window.dispatchEvent(new CustomEvent("cat-bond-resonance-changed",{detail}));if(detail.joined?.length){const names=detail.joined.map(id=>{const n=campaign.cast[id].name;const tier=window.GameData?.STORY_SPECIES?.["story_"+id]?.rarity;return {zh:n.zh+(tier?" · "+tier:""),en:n.en+(tier?" · "+tier:"")};});window.__game?.toast?.({zh:names.map(n=>n.zh).join("、")+" 已加入战队 · 可在队伍中选择出战",en:names.map(n=>n.en).join(", ")+" joined the party · select them in Party"});const talent=detail.joined.map(id=>companionTalents[id]).find(Boolean);if(talent)window.__game?.toast?.({zh:"新专长："+talent.name[0]+" · "+talent.description[0]+"。上阵试试！",en:"New talent: "+talent.name[1]+" · "+talent.description[1]+". Try it in battle!"});if(window.__game?.scene==="yard")window.__game?.rebuildYard?.();}if(detail.left?.length){window.__game?.toast?.({zh:"暮铃暂时离开战队",en:"Luna has temporarily left the party"});}if(detail.trustChanges?.length){const names=detail.trustChanges.map(c=>({zh:campaign.cast[c.id].name.zh+" "+(c.delta>0?"+":"")+c.delta,en:campaign.cast[c.id].name.en+" "+(c.delta>0?"+":"")+c.delta}));window.__game?.toast?.({zh:"信任变化 · "+names.map(n=>n.zh).join(" / "),en:"Trust changed · "+names.map(n=>n.en).join(" / ")});}})};
  const runtime=getSlotRuntime(State);runtime.subscribe(announce);
- function close(){libraryReveal?.dispose();libraryReveal=null;keyExchange?.dispose();keyExchange=null;dialogue?.dispose();dialogue=null;root?.remove();root=null;openedScene=null;slot=null;}
+ function close(){accountability?.dispose();accountability=null;libraryReveal?.dispose();libraryReveal=null;keyExchange?.dispose();keyExchange=null;dialogue?.dispose();dialogue=null;root?.remove();root=null;openedScene=null;slot=null;}
  function show(){
   const v=runtime.view(),game=window.__game;
   if(!v.current||game?.scene==="battle"||document.getElementById("cb-finale-result"))return false;
@@ -36,17 +36,31 @@ function install(){
   if(v.current.chapter==="finale"&&(window.WorldMap?.currentRegion!=="finale"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往中央星铃继续终章。",en:"Travel to the Star Bell to continue the finale."});return false;}
   if(v.current.chapter==="starfall"&&(window.WorldMap?.currentRegion!=="starfall"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往星坠原继续剧情。",en:"Travel to Starfall to continue the story."});return false;}
   if(awaitingGameplay(v)){if(root)close();return false;}
-  if(slot===State.S&&openedScene===v.current.id&&(dialogue||keyExchange)){(dialogue||keyExchange).render();return true}
+  if(slot===State.S&&openedScene===v.current.id&&(dialogue||keyExchange||accountability)){(dialogue||keyExchange||accountability).render();return true}
   close();slot=State.S;openedScene=v.current.id;
   root=document.createElement("div");root.className="cb-story-overlay is-visible res-host";root.dataset.scene=openedScene;stage.append(root);
   const action=runtime.capture();
   if(isLibraryReveal(openedScene))libraryReveal=mountLibraryReveal(root,portrait,scheduleFinish);
+  if(v.current.id==="epilogue:E-02"&&v.cursor===v.current.lines.length&&v.choice&&v.objective.includes("npc:public-accountability")){showAccountability(action);return true}
   if(v.current.id==="epilogue:E-03"&&v.cursor===v.current.lines.length&&v.objective.includes("npc:second-garden-key")){showKey(action);return true}
   // Bind each overlay to the slot and scene it opened in. Even a click in the
   // interval before the slot-change listener runs cannot write to another slot.
   const boundEngine={view:()=>runtime.isCurrentAction(action)?runtime.view():{current:null},choose:id=>runtime.choose(id,action),nextLine:()=>runtime.nextLine(action)};
   dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,onRender:(view,k)=>libraryReveal?.render(view,k),onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
   return true;
+ }
+ function showAccountability(action){
+  if(accountability||!root||!runtime.isCurrentAction(action))return;
+  dialogue?.dispose();dialogue=null;
+  root.style.removeProperty("display");
+  const panel=document.createElement("section");panel.className="res-key-panel res-accountability-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
+  const art=document.createElement("img");art.src=portrait("muling");art.alt="";art.className="res-accountability-luna";
+  const bell=document.createElement("img");bell.src=new URL("props/bell-sunlit.webp",portraitRoot).href;bell.alt="";bell.className="res-accountability-bell";
+  const title=document.createElement("h2"),line=document.createElement("p"),button=document.createElement("button");button.type="button";button.dataset.accountabilityAction="true";panel.append(art,bell,title,line,button);root.append(panel);
+  let step=0,disposed=false,failed=false;
+  function render(){if(disposed)return;const zh=lang()==="zh",copy=step===0?(zh?["暮铃","阿婆，对不起。我能帮您修好门铃吗？","敲门询问"] :["Luna","Gran, I'm sorry. May I mend your doorbell?","Ask Gran"]):step===1?(zh?["阿婆","我愿意。先把铃舌装回去吧。","修好门铃"]:["Gran","Yes, please. Let's put its clapper back first.","Mend the doorbell"]):(zh?["阿婆","听，这次是我家门铃的声音。谢谢你。","回花园"]:["Gran","Listen. That's my doorbell again. Thank you.","Return to the garden"]);title.textContent=copy[0];line.textContent=failed?(zh?"保存失败，请再试一次。":"Could not save. Please try again."):copy[1];button.textContent=copy[2];bell.dataset.repaired=String(step===2);}
+  button.onclick=()=>{if(disposed||!runtime.isCurrentAction(action)||window.__game?.scene!=="yard")return;if(step<2){step++;if(step===2){window.MorrowwishAudio?.note?.(392,.3,.13);window.MorrowwishAudio?.note?.(523.25,.6,.12);bell.animate?.([{transform:"rotate(-12deg)"},{transform:"rotate(12deg)"},{transform:"rotate(0)"}],{duration:550});}render();return;}const r=runtime.completeNPCScene({sceneId:"epilogue:E-02",operation:"npc:public-accountability",npcId:"muling",region:"garden",verified:true,token:action});if(!r.ok){failed=true;render();return;}close();scheduleFinish();};
+  const change=()=>render();window.addEventListener("morrowwish-language-change",change);accountability={render,dispose(){disposed=true;window.removeEventListener("morrowwish-language-change",change);panel.remove();}};render();button.focus();
  }
  function showKey(action){
   if(keyExchange||!root||!runtime.isCurrentAction(action))return;
@@ -137,7 +151,7 @@ function install(){
    if(["epilogue:E-01","epilogue:E-02","epilogue:E-03"].includes(v.current.id)&&window.__game?.scene!=="yard"){if(root)close();return;}
    if(dialogue&&slot===State.S&&openedScene===v.current.id&&awaitingGameplay(v)){close();return;}
    if(dialogue&&slot===State.S&&openedScene===v.current.id&&v.cursor===v.current.lines.length){
-    if(v.current.id==="epilogue:E-02"&&v.objective.includes("npc:public-accountability")&&(!v.current.choices.length||v.choice)){const r=runtime.completeNPCScene({sceneId:v.current.id,operation:"npc:public-accountability",npcId:"muling",region:"garden",verified:true,token:runtime.capture()});if(!r.ok)return;scheduleFinish();return}
+    if(v.current.id==="epilogue:E-02"&&v.objective.includes("npc:public-accountability")&&(!v.current.choices.length||v.choice)){showAccountability(runtime.capture());return}
     if(v.current.id==="epilogue:E-03"&&v.objective.includes("npc:second-garden-key")){showKey(runtime.capture());return}
     if(libraryReveal?.departurePending(v))return;
     if(v.objective.length&&(!v.current.choices.length||v.choice)){close();return;}
@@ -147,7 +161,7 @@ function install(){
    }
   })
  }
- function refresh(){if(slot&&slot!==State.S)close();else if(dialogue||keyExchange){const v=runtime.view();if(openedScene!==v.current?.id||(dialogue&&awaitingGameplay(v)))close();else (dialogue||keyExchange).render()}scheduleFinish()}
+ function refresh(){if(slot&&slot!==State.S)close();else if(dialogue||keyExchange||accountability){const v=runtime.view();if(openedScene!==v.current?.id||(dialogue&&awaitingGameplay(v)))close();else (dialogue||keyExchange||accountability).render()}scheduleFinish()}
  // The physical map interaction already validates movement and proximity. No generic story button can grant NPC evidence.
  window.addEventListener("cat-bond-resonance-npc-request",event=>{
   if(window.__game?.scene==="battle")return;
