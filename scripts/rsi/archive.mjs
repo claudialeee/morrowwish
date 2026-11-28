@@ -62,9 +62,68 @@ function _insertSorted(arr, v) {
   if (arr.length > MAX_HIST) arr.splice(Math.floor(MAX_HIST * 0.05), arr.length - MAX_HIST); // trim low-rank first to keep high-end detail
 }
 
-// Pull a 0..1 behavior vector from an evaluate() result. Reads the FIGHTING scenarios (solo-live /
-// multi) so descriptors reflect real combat, falling back gracefully to whatever ran.
-function descriptor(result) {
+// Owner 2026-11-28: PRIOR descriptor pulled outcome metrics (survival/positioning/efficiency)
+// from one single scenario. Problem: candidates with wildly different BAND BEHAVIOR (suicide-rush
+// 20-50 vs ultra-slow-chip 170-220) produced similar OUTCOMES on autoDrive easy-enemy → collapsed
+// to same cell → archive 7/256 stuck.
+//
+// NEW: behavior fingerprint from the candidate's actual band function. Probe the band over a
+// representative set of (hp, cd, this-state) inputs and compute descriptor from the RETURNED
+// band parameters (min/max/rush/role). This makes descriptor a function of WHAT THE CANDIDATE DOES,
+// not what the engine does downstream of its choices. Non-band candidates (baseline) fall back to
+// outcome metrics so they still get a cell.
+//
+// Axes (all 0..1):
+//   engage      — inverted mean band center: tighter (lower min+max) = higher engage
+//   tempo       — rush ratio: how aggressively the band commits to "rush = min"
+//   durability  — mean band width (max-min) normalized: wider = more adaptive = lower durability pressure
+//   efficiency  — role entropy across probe points: more role changes = lower efficiency (reactive)
+function _probeBand(candidate) {
+  if (!candidate || typeof candidate.band !== 'function') return null;
+  const probePoints = [
+    { f: { hp: 95, maxhp: 100, cd: { q: 0,   e: 0   } }, this: { enemies: [{alive:true,hp:900,maxhp:1000}],                          team: [], t: 0,  _stomp: 0,   _closing: 0   } },
+    { f: { hp: 70, maxhp: 100, cd: { q: 1.5, e: 1.5 } }, this: { enemies: [{alive:true,hp:600,maxhp:1000}],                          team: [], t: 10, _stomp: 0.2, _closing: 0.1 } },
+    { f: { hp: 45, maxhp: 100, cd: { q: 3,   e: 3   } }, this: { enemies: [{alive:true,hp:400,maxhp:1000}],                          team: [{alive:true,hp:40,maxhp:100}], t: 20, _stomp: 0.4, _closing: 0.3 } },
+    { f: { hp: 20, maxhp: 100, cd: { q: 0,   e: 2   } }, this: { enemies: [{alive:true,hp:150,maxhp:1000},{alive:true,hp:800,maxhp:1000}], team: [], t: 30, _stomp: 0.6, _closing: 0.5 } },
+    { f: { hp: 90, maxhp: 100, cd: { q: 0,   e: 0   } }, this: { enemies: [{alive:true,hp:900,maxhp:1000},{alive:true,hp:900,maxhp:1000},{alive:true,hp:900,maxhp:1000}], team: [], t: 5,  _stomp: 0,   _closing: 0   } },
+  ];
+  const samples = [];
+  for (const p of probePoints) {
+    try {
+      const r = candidate.band.call(p.this, p.f);
+      if (r && Number.isFinite(r.min) && Number.isFinite(r.max) && r.max >= r.min) {
+        samples.push({ min: r.min, max: r.max, rush: Number.isFinite(r.rush) ? r.rush : r.min, role: r.role || 'bruiser' });
+      }
+    } catch (_) {}
+  }
+  if (!samples.length) return null;
+  return samples;
+}
+function _behaviorDescriptor(samples) {
+  // engage: inverse of mean band center over 300 (wider = lower). Tighter bands → higher engage.
+  const centers = samples.map(s => (s.min + s.max) / 2);
+  const meanCenter = centers.reduce((a,b)=>a+b,0) / centers.length;
+  const engage = clamp01(1 - meanCenter / 300);
+  // tempo: how often rush == min (full commit). Also captures assassin role frequency.
+  const rushRatio = samples.map(s => s.min > 0 ? clamp01(1 - (s.rush - s.min) / Math.max(10, s.max - s.min)) : 1);
+  const tempo = rushRatio.reduce((a,b)=>a+b,0) / rushRatio.length;
+  // durability: mean band width (narrower = more committed = less durable). Invert so wide → high durability.
+  const widths = samples.map(s => s.max - s.min);
+  const meanWidth = widths.reduce((a,b)=>a+b,0) / widths.length;
+  const durability = clamp01(meanWidth / 100);           // width ~100 → full durability
+  // efficiency: role diversity (number of distinct roles across probes). More roles = adaptive = lower efficiency.
+  const roles = new Set(samples.map(s => s.role));
+  const efficiency = clamp01(1 - (roles.size - 1) / 4);  // single role → 1.0, 4 roles → 0.0
+  return { engage, tempo, durability, efficiency };
+}
+function descriptor(result, candidate) {
+  // PRIMARY: behavior fingerprint from candidate's band fn.
+  if (candidate && typeof candidate.band === 'function') {
+    const samples = _probeBand(candidate);
+    if (samples) return _behaviorDescriptor(samples);
+  }
+  // FALLBACK: outcome metrics (legacy). Only reached for candidates without a band fn (baseline,
+  // reward-only candidates) or when probe fails — these need a cell too.
   const s = result?.perScenario || {};
   const live = s['solo-live'] || s['multi'] || s['solo-pinned'] || {};
   const raw = live.raw || {}, norm = live.norm || {};
@@ -100,7 +159,7 @@ export function makeArchive() {
   return {
     add(result, score, candidate, label) {
       if (!Number.isFinite(score)) return false;
-      const d = descriptor(result);
+      const d = descriptor(result, candidate);
       _descList.push(d);
       _insertSorted(hist.engage, d.engage);
       _insertSorted(hist.tempo, d.tempo);

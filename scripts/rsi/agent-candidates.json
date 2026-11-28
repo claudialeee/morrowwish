@@ -1,34 +1,34 @@
 {
   "candidates": [
     {
-      "id": "aggressive-constant-pressure",
-      "label": "Constant close pressure: always 60-110 bruiser. Must take dmg to avoid timeout penalty.",
-      "rationale": "Post pit-C timeout penalty, stall rules collapsed from 0.527 → 0.287. Hypothesis: a rule that stays in contact range AT ALL TIMES will take damage AND deal damage, avoiding the 0.30 subtract for `dmgTaken < 0.2 × enemyInitHp`. Targets high-engage cell currently missing.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:60,max:110,rush:60,role:'bruiser',hp};}"
+      "id": "deep-contact-10-35",
+      "label": "Deepest contact 10-35: literal touch band (previous tightest was suicide-rush 20-50)",
+      "rationale": "Shrink min+max further to force true body-contact — tests if judge continues rewarding contact or if below some threshold the sim bugs out (basicAttackRange floor collision). Ground-truth descriptor expected engage very high, durability lowest observed.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:10,max:35,rush:10,role:'assassin',hp};}"
     },
     {
-      "id": "hp-aware-aggressive",
-      "label": "HP-aware aggressive: high HP tight 50-90, low HP mid 90-140 (stays engaged, doesn't retreat)",
-      "rationale": "Still engaged below 40% HP (90-140 — in skill range of all skills, NOT retreat range 200+). Pit C punishes 'stay out of combat'; this candidate explicitly refuses retreat. Expected: durability drops to bin 1-2, engage bin 0-1, efficiency unchanged.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);if(hp>=0.5){const min=50,max=90;return {min,max,rush:50,role:'assassin',hp};}const min=90,max=140;return {min,max,rush:min+5,role:'bruiser',hp};}"
+      "id": "linear-ramp-by-t",
+      "label": "Linear ramp by t: start 30-60, drift to 110-160 by t=30s — smooth engagement decay",
+      "rationale": "Continuous time-decay (not step function). Different descriptor than early-rush-late-stable (that's binary step). Expected engage mid-high, tempo mid-high, durability mid.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const r=Math.max(0,Math.min(1,t/30));const min=30+80*r;const max=60+100*r;return {min,max,rush:min,role:r<0.4?'assassin':'bruiser',hp};}"
     },
     {
-      "id": "cd-aware-mid-commit",
-      "label": "CD-aware mid commit: both CDs ready push 55-95, cooling 85-130 (NO deep retreat)",
-      "rationale": "Reads Q/E CD but caps max retreat at 130. Even when both CDs cooling (couldn't burst), stays in basic attack range. Explicit 'no stall' rule. Should score higher than alternating-oscillator which went 200-280 on bothCool (now penalized).",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q||0);const e=(f.cd&&f.cd.e||0);const bothReady=q<=0.15&&e<=0.15;if(bothReady){const min=55,max=95;return {min,max,rush:min,role:'assassin',hp};}const min=85,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}"
+      "id": "qready-eflex",
+      "label": "Q ready → 40-75 tight; E cooling >2s → wide 100-150; else mid 70-110",
+      "rationale": "3-state CD read keyed on Q and E separately (not combined). Q-ready for burst; E-cooling as recover gauge. More granular than cd-reactive-double-pulse.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q||0);const e=(f.cd&&f.cd.e||0);if(q<=0.15){const min=40,max=75;return {min,max,rush:min,role:'assassin',hp};}if(e>=2){const min=100,max=150;return {min,max,rush:min+10,role:'bruiser',hp};}const min=70,max=110;return {min,max,rush:min,role:'bruiser',hp};}"
     },
     {
-      "id": "pack-count-engage",
-      "label": "Pack-count engage: ≥2 enemies → stay 70-120 bruiser; 1 enemy → close 45-85 (never flee)",
-      "rationale": "Variation of multi-rush-solo-kite but inverse — closer against solo (currently cell 2,2,3,3 is held by closing-reverse-split retreat, replace with engage version). Multi-enemy still close enough to take AOE, test if judge rewards accepting damage.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const alive=(this.enemies||[]).filter(e=>e.alive).length||1;if(alive>=2){const min=70,max=120;return {min,max,rush:min+10,role:'bruiser',hp};}const min=45,max=85;return {min,max,rush:min,role:'assassin',hp};}"
+      "id": "closing-and-execute",
+      "label": "Closing × execute compound: closing>0.2 AND enemy<40%hp → tight 25-55; else 90-130",
+      "rationale": "Two engine signals must BOTH fire to trigger execute window. More restrictive than closing-aggressive (single signal). Should land in rarer descriptor cell due to bimodal state distribution.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const closing=this._closing||0;const weak=(this.enemies||[]).some(e=>e.alive&&e.maxhp&&(e.hp/e.maxhp)<0.4);if(closing>0.2&&weak){const min=25,max=55;return {min,max,rush:min,role:'assassin',hp};}const min=90,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}"
     },
     {
-      "id": "closing-aggressive",
-      "label": "Closing-phase AGGRESSIVE: closing>0.2 → tight 40-75 execute; else 75-120 commit",
-      "rationale": "Reverse of closing-reverse-split: when engine says winning, press harder (not retreat). Should land in engage bin 0, durability bin 1-2 (takes more damage closing in), high tempo. Fills low-durability × high-engage × high-tempo cell.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const closing=this._closing||0;if(closing>0.2){const min=40,max=75;return {min,max,rush:min,role:'assassin',hp};}const min=75,max=120;return {min,max,rush:min+5,role:'bruiser',hp};}"
+      "id": "team-hp-aware-contact",
+      "label": "Team-HP aware contact: any ally<60%hp → tight 45-80 peel; else 85-125 balanced",
+      "rationale": "Reads this.team. In team-2 scenarios, triggers peel when ally hurt. Non-team scenarios (team.length<=1) just defaults to balanced. Should produce different descriptor on team-2 scenarios specifically, feeding the pair-posterior.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const hurtAlly=(this.team||[]).some(m=>m!==f&&m.alive&&m.maxhp&&(m.hp/m.maxhp)<0.6);if(hurtAlly){const min=45,max=80;return {min,max,rush:min,role:'tank',hp};}const min=85,max=125;return {min,max,rush:min+5,role:'bruiser',hp};}"
     }
   ]
 }

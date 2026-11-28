@@ -1,47 +1,64 @@
 {
   "_scope_caveat": "ALL ELITES BELOW ARE SCOPED TO: build=fighter, species=tangyuan(role-overridden), stats={pow:90,agi:80,vit:130,cha:60}, loadout={q:melee×1.4, e:projectile×1.1}, element=fire-only, level=16, affinity=60, enemies=doudou-1100/130 & doudou-2400/280, 1v1/1vN only (NO teammates ever — evaluator.mjs:220 builds single-cat team), target picked by engine default, persona-scoring subset={null,lazy,explorer,panicky} (masher/cautious/impatient/balanced NOT scored). Winners DO NOT generalize to tank/dps/assassin/control/support build, to non-melee-plus-projectile kits, to team fights, to target-selection decisions, to peel/focus-fire/heal-aim quality, or to other enemy types. DO NOT apply any elite to battle.js without a build-gate + a kit-kind gate + re-verification once the evaluator extension roadmap (playtest-log.md ## RSI roadmap) lands.",
-  "coverage": 7,
+  "coverage": 8,
   "grid": "4x4x4x4",
   "maxCells": 256,
   "_binningMode": "quantile",
   "_histObservations": 9,
   "best": {
-    "key": "1,3,2,3",
+    "key": "1,1,2,1",
     "descriptor": {
-      "engage": 0.33022222222222225,
-      "tempo": 0.7966455466666689,
-      "durability": 0.9746855187471232,
-      "efficiency": 0.98
+      "engage": 0.6783333333333333,
+      "tempo": 0.9,
+      "durability": 0.39,
+      "efficiency": 0.75
     },
-    "score": 0.28667318473193626,
+    "score": 0.2810276342545657,
     "candidate": {
-      "id": "agent:closing-aggressive",
-      "label": "Closing-phase AGGRESSIVE: closing>0.2 → tight 40-75 execute; else 75-120 commit",
+      "id": "agent:team-hp-aware-contact",
+      "label": "Team-HP aware contact: any ally<60%hp → tight 45-80 peel; else 85-125 balanced",
       "kind": "agent",
-      "rationale": "Reverse of closing-reverse-split: when engine says winning, press harder (not retreat). Should land in engage bin 0, durability bin 1-2 (takes more damage closing in), high tempo. Fills low-durability × high-engage × high-tempo cell."
+      "rationale": "Reads this.team. In team-2 scenarios, triggers peel when ally hurt. Non-team scenarios (team.length<=1) just defaults to balanced. Should produce different descriptor on team-2 scenarios specifically, feeding the pair-posterior."
     },
-    "label": "agent:closing-aggressive"
+    "label": "agent:team-hp-aware-contact"
   },
   "elites": [
     {
-      "cell": "1,3,2,3",
-      "score": 0.2867,
-      "label": "agent:closing-aggressive",
+      "cell": "1,1,2,1",
+      "score": 0.281,
+      "label": "agent:team-hp-aware-contact",
       "descriptor": {
-        "engage": 0.33,
-        "tempo": 0.8,
-        "durability": 0.97,
-        "efficiency": 0.98
+        "engage": 0.68,
+        "tempo": 0.9,
+        "durability": 0.39,
+        "efficiency": 0.75
       },
       "candidate": {
-        "id": "agent:closing-aggressive",
-        "label": "Closing-phase AGGRESSIVE: closing>0.2 → tight 40-75 execute; else 75-120 commit",
+        "id": "agent:team-hp-aware-contact",
+        "label": "Team-HP aware contact: any ally<60%hp → tight 45-80 peel; else 85-125 balanced",
         "kind": "agent",
-        "rationale": "Reverse of closing-reverse-split: when engine says winning, press harder (not retreat). Should land in engage bin 0, durability bin 1-2 (takes more damage closing in), high tempo. Fills low-durability × high-engage × high-tempo cell."
+        "rationale": "Reads this.team. In team-2 scenarios, triggers peel when ally hurt. Non-team scenarios (team.length<=1) just defaults to balanced. Should produce different descriptor on team-2 scenarios specifically, feeding the pair-posterior."
       }
     },
     {
-      "cell": "3,0,0,1",
+      "cell": "2,1,2,1",
+      "score": 0.2749,
+      "label": "agent:qready-eflex",
+      "descriptor": {
+        "engage": 0.74,
+        "tempo": 0.96,
+        "durability": 0.39,
+        "efficiency": 0.75
+      },
+      "candidate": {
+        "id": "agent:qready-eflex",
+        "label": "Q ready → 40-75 tight; E cooling >2s → wide 100-150; else mid 70-110",
+        "kind": "agent",
+        "rationale": "3-state CD read keyed on Q and E separately (not combined). Q-ready for burst; E-cooling as recover gauge. More granular than cd-reactive-double-pulse."
+      }
+    },
+    {
+      "cell": "0,0,3,2",
       "score": 0.2681,
       "label": "baseline",
       "descriptor": {
@@ -58,82 +75,82 @@
       }
     },
     {
-      "cell": "1,2,1,1",
-      "score": 0.2671,
-      "label": "agent:pack-count-engage",
+      "cell": "3,3,0,3",
+      "score": 0.2681,
+      "label": "disciplined-hug",
       "descriptor": {
-        "engage": 0.35,
-        "tempo": 0.79,
-        "durability": 0.97,
-        "efficiency": 0.93
+        "engage": 0.8,
+        "tempo": 1,
+        "durability": 0.3,
+        "efficiency": 1
       },
       "candidate": {
-        "id": "agent:pack-count-engage",
-        "label": "Pack-count engage: ≥2 enemies → stay 70-120 bruiser; 1 enemy → close 45-85 (never flee)",
-        "kind": "agent",
-        "rationale": "Variation of multi-rush-solo-kite but inverse — closer against solo (currently cell 2,2,3,3 is held by closing-reverse-split retreat, replace with engage version). Multi-enemy still close enough to take AOE, test if judge rewards accepting damage."
+        "id": "disciplined-hug",
+        "label": "Disciplined hug (flat tight contact band, HP-gated retreat)",
+        "kind": "rule",
+        "rationale": "Simpler structural variant: always fight at a tight contact band (34–64px) regardless of cooldown, with the same <40% HP retreat. Tests whether the win comes purely from hugging tighter than the default, or specifically from the cooldown-aware branch above."
       }
     },
     {
-      "cell": "2,1,3,3",
-      "score": 0.246,
-      "label": "agent:aggressive-constant-pressure",
+      "cell": "1,1,1,1",
+      "score": 0.2494,
+      "label": "agent:closing-and-execute",
       "descriptor": {
-        "engage": 0.36,
-        "tempo": 0.77,
-        "durability": 1,
-        "efficiency": 0.96
+        "engage": 0.68,
+        "tempo": 0.9,
+        "durability": 0.38,
+        "efficiency": 0.75
       },
       "candidate": {
-        "id": "agent:aggressive-constant-pressure",
-        "label": "Constant close pressure: always 60-110 bruiser. Must take dmg to avoid timeout penalty.",
+        "id": "agent:closing-and-execute",
+        "label": "Closing × execute compound: closing>0.2 AND enemy<40%hp → tight 25-55; else 90-130",
         "kind": "agent",
-        "rationale": "Post pit-C timeout penalty, stall rules collapsed from 0.527 → 0.287. Hypothesis: a rule that stays in contact range AT ALL TIMES will take damage AND deal damage, avoiding the 0.30 subtract for `dmgTaken < 0.2 × enemyInitHp`. Targets high-engage cell currently missing."
+        "rationale": "Two engine signals must BOTH fire to trigger execute window. More restrictive than closing-aggressive (single signal). Should land in rarer descriptor cell due to bimodal state distribution."
       }
     },
     {
-      "cell": "3,1,3,2",
-      "score": 0.2439,
-      "label": "agent:cd-aware-mid-commit",
+      "cell": "3,3,3,3",
+      "score": 0.2455,
+      "label": "ready-aware-hitrun",
       "descriptor": {
-        "engage": 0.36,
-        "tempo": 0.77,
-        "durability": 1,
-        "efficiency": 0.94
+        "engage": 0.75,
+        "tempo": 1,
+        "durability": 0.41,
+        "efficiency": 1
       },
       "candidate": {
-        "id": "agent:cd-aware-mid-commit",
-        "label": "CD-aware mid commit: both CDs ready push 55-95, cooling 85-130 (NO deep retreat)",
-        "kind": "agent",
-        "rationale": "Reads Q/E CD but caps max retreat at 130. Even when both CDs cooling (couldn't burst), stays in basic attack range. Explicit 'no stall' rule. Should score higher than alternating-oscillator which went 200-280 on bothCool (now penalized)."
+        "id": "ready-aware-hitrun",
+        "label": "Ready-aware hit-and-run (hug when melee up, pull to mid on CD, retreat <40% HP)",
+        "kind": "rule",
+        "rationale": "A positioning RULE a numeric sweep cannot express: it BRANCHES on cooldown state. When the melee special is ready, commit to contact range (34–72px) for max burst; while it recharges, pull out to 58–104px so we are not eating free hits for nothing; below 40% HP push the whole band outward to disengage. Hypothesis: better survival + faster pack clears in multi than the flat default, without sacrificing single-target output."
       }
     },
     {
-      "cell": "2,2,0,1",
-      "score": 0.2413,
-      "label": "agent:hp-aware-aggressive",
+      "cell": "2,3,1,1",
+      "score": 0.2114,
+      "label": "agent:linear-ramp-by-t",
       "descriptor": {
-        "engage": 0.35,
-        "tempo": 0.79,
-        "durability": 0.96,
-        "efficiency": 0.93
+        "engage": 0.72,
+        "tempo": 1,
+        "durability": 0.39,
+        "efficiency": 0.75
       },
       "candidate": {
-        "id": "agent:hp-aware-aggressive",
-        "label": "HP-aware aggressive: high HP tight 50-90, low HP mid 90-140 (stays engaged, doesn't retreat)",
+        "id": "agent:linear-ramp-by-t",
+        "label": "Linear ramp by t: start 30-60, drift to 110-160 by t=30s — smooth engagement decay",
         "kind": "agent",
-        "rationale": "Still engaged below 40% HP (90-140 — in skill range of all skills, NOT retreat range 200+). Pit C punishes 'stay out of combat'; this candidate explicitly refuses retreat. Expected: durability drops to bin 1-2, engage bin 0-1, efficiency unchanged."
+        "rationale": "Continuous time-decay (not step function). Different descriptor than early-rush-late-stable (that's binary step). Expected engage mid-high, tempo mid-high, durability mid."
       }
     },
     {
-      "cell": "3,0,3,3",
+      "cell": "0,3,3,3",
       "score": -0.0409,
       "label": "stand-at-max-range",
       "descriptor": {
-        "engage": 0.57,
-        "tempo": 0.64,
-        "durability": 1,
-        "efficiency": 0.96
+        "engage": 0,
+        "tempo": 1,
+        "durability": 0.4,
+        "efficiency": 1
       },
       "candidate": {
         "id": "stand-at-max-range",
