@@ -654,15 +654,21 @@ class YardScene {
     }
     State.S.repeatSightings=State.S.dex[sp.id]?(streak+1):0;
     if(!first&&State.S.luckLure>0)State.S.luckLure--;
-    spot=spot||(first?this.bushes[Math.floor(this.bushes.length/2)]
-      :this.bushes[Math.floor(Math.random()*this.bushes.length)]);
+    const canvas=this.game.canvas||document.querySelector('canvas#game');
+    const rect=canvas?.getBoundingClientRect?.();
+    const obstacles=[...document.querySelectorAll('#yard-actions button,#yard-actions .btn,#top-bar,#bottom-bar')].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect());
+    const safe=b=>{if(!rect?.width||!rect?.height)return true;const x=rect.left+b.x*rect.width/this.game.W,y=rect.top+b.y*rect.height/this.game.H;
+      return obstacles.every(o=>x+46<o.left-8||x-46>o.right+8||y+36<o.top-8||y-66>o.bottom+8);};
+    const available=this.bushes.filter(safe),pool=available.length?available:this.bushes;
+    spot=spot&&safe(spot)?spot:(first?pool[Math.floor(pool.length/2)]:pool[Math.floor(Math.random()*pool.length)]);
     const roster=State.S.cats||[];
     const preferred=(State.S.battlePrefs?.teamUids||[])
       .map(uid=>roster.find(c=>c.uid===uid)).filter(Boolean);
+    const encounterRoll=Math.random();
     const level=window.Battle?.CaptureBattle?.previewWildLevel
-      ?Battle.CaptureBattle.previewWildLevel(sp,'yard',preferred.length?preferred:roster.slice(0,5)):1;
+      ?Battle.CaptureBattle.previewWildLevel({...sp,encounterRoll},'yard',window.UI?.getPreferredBattleTeam?.()||preferred):1;
     this.hide={
-      species:sp,spot,level,found:false,revealT:0,
+      species:sp,spot,level,encounterRoll,found:false,revealT:0,
       tutorial:first,peekT:first?999:0.4+Math.random()*1.2,peeking:true,
     };
     window.arcadeMetric?.('bond_wild_spawned',{rarity:sp.rarity,newBreed:!State.S.dex[sp.id]});
