@@ -801,9 +801,10 @@ class CaptureBattle {
     // temporarily DROPS them. Multiplies hp + dmg; never permanent (recomputed each
     // battle from live affinity). 撸猫 raises affinity → this is how petting helps.
     const aff = Math.max(0, Math.min(100, cat.affinity || 0));
-    let affMult = 1 + 0.15 * ((aff - 50) / 50);          // aff 50 → 1.0, 100 → 1.15, 0 → 0.85
+    // Owner 2026-11-28: cap affinity swing to ±10% (was ±15%). aff 50 → 1.0, 100 → 1.10, 0 → 0.90.
+    let affMult = 1 + 0.10 * ((aff - 50) / 50);
     if (cat._deathPenaltyUntil && Date.now() < cat._deathPenaltyUntil) affMult *= 0.88;  // recent faint: shaken
-    affMult = Math.max(0.80, Math.min(1.15, affMult));
+    affMult = Math.max(0.85, Math.min(1.10, affMult));
     // HP is BREED-EXPRESSED + ROLE-AWARE. Owner 2026-11-28 live screenshot: at Lv50 star
     // (ssr dps, cha-heavy) sat at 1500 and 圆宝 (sr fighter) at 1766 — nearly identical.
     // Owner wanted tanks ~2200 and dps ~1200 so role identity is readable. Prior flat
@@ -823,7 +824,7 @@ class CaptureBattle {
     //   dps aff100 ~1324 (star at vit 153 confirmed): (80 + 153*7) * 1.15 = 1232 — close
     //   fighter unchanged mid tier
     const _hpTier = (_hpRole === 'tank' || _hpRole === 'support')
-      ? { base: 500, vit:  9 }                                   // meat wall (~2140-2460 @ vit 182)
+      ? { base: 500, vit: 10 }                                   // meat wall (owner 11-28: slope 9→10; @ vit 182 aff100: ~2552, aff50: ~2320)
       : (_hpRole === 'dps' || _hpRole === 'control' || _hpRole === 'assassin')
         ? { base:  80, vit:  7 }                                 // glass (~1070-1230 @ vit 153)
         : { base: 140, vit:  8 };                                // fighter / bruiser mid
