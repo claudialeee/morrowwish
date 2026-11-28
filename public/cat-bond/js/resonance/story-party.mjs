@@ -28,7 +28,7 @@ export function storyPartyPatch(root,previous,next,makeCat,decorate=()=>{}){
   // Luna stays through the library; she watches the sanctuary approach during the sixth guardian fight.
   if(scene==="starfall:F-03"){
    const cat=cats.find(c=>c.storyActor==="muling");
-   if(cat){away.muling=cat;cats=cats.filter(c=>c.uid!==cat.uid);team=team.filter(u=>u!==cat.uid);if(duo.active.includes(cat.uid))duo.active=[];left.push("muling");}
+   if(cat){away.muling=cat;cats=cats.filter(c=>c.uid!==cat.uid);team=team.filter(u=>u!==cat.uid);for(const reserve of cats.filter(x=>companionRoles[x.storyActor]==="core"&&!team.includes(x.uid)))if(team.length<5)team.push(reserve.uid);if(duo.active.includes(cat.uid))duo.active=[];left.push("muling");}
   }
   for(const actor of recruitment[scene]||optionalRecruitment[scene]||[]){
    if(cats.some(c=>c.storyActor===actor)||away[actor])continue;

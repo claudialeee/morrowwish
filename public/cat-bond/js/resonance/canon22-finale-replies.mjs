@@ -28,7 +28,7 @@ export function validReplyProof(regions,proof,stableAt){
  });
 }
 
-// B-03 already requires six sequential physical replies and a stable interval.
+// B-03 requires two held cohorts of three physical replies, then a stable interval.
 // Keep each copied source short and the final echo substantial without a second HP grind.
 export function centralEchoHealth(teamMaxHp,isCentral){
  const hp=Math.max(1,Number.isFinite(teamMaxHp)?teamMaxHp:1);

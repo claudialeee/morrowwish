@@ -248,7 +248,7 @@ function install(){
  }
  function points(b){
   const f=b.resonanceFinale,old=f.nodes;
-  f.nodes=finaleNodes(f.id,b.W,b.H,b.topMargin,b.bottomMargin).map((n,i)=>({...n,integrity:old[i].integrity,progress:old[i].progress,required:old[i].required,done:old[i].done,reply:old[i].reply}));
+  f.nodes=finaleNodes(f.id,b.W,b.H,b.topMargin,b.bottomMargin).map((n,i)=>({...n,integrity:old[i].integrity,progress:old[i].progress,required:old[i].required,done:old[i].done,reply:old[i].reply,openUntil:old[i].openUntil,hits:old[i].hits,away:old[i].away}));
   if(f.cast){const n=f.nodes[f.cast.node];if(n){f.cast.x=n.x;f.cast.y=n.y;}else{const me=b.me();if(me){f.cast.x=me.x;f.cast.y=me.y;}}const actor=b.liveEnemies().find(e=>e.finaleActor==="muling"||e.finaleActor==="central");if(actor){f.cast.fromX=actor.x;f.cast.fromY=actor.y;}}
  }
  const resize=BP.onResize;
@@ -311,7 +311,7 @@ function install(){
  }
  const command=BP.commandedTarget;
  BP.commandedTarget=function(x,y){
-  if(!this.resonanceFinale||!this.autoMode)return command.call(this,x,y);
+  if(!this.resonanceFinale||!this.autoMode&&this.resonanceFinale.id==="finale:B-02")return command.call(this,x,y);
   const f=this.resonanceFinale;
   if(f.id==='finale:B-01'&&f.cast?.node>=0){const threatened=this.liveEnemies().find(e=>e.gateIndex===f.cast.node&&eligibleTarget(this,e));if(threatened)return threatened;}
   const current=command.call(this,x,y);
@@ -330,10 +330,10 @@ function install(){
   return this.resonanceFinale&&this.autoMode&&!eligibleTarget(this,chosen)?target:chosen;
  };
  const locked=BP.lockedEnemy;
- BP.lockedEnemy=function(){const e=locked.call(this),f=this.resonanceFinale;if(!this.autoMode||!f||!e)return e;if(!eligibleTarget(this,e)){this._lockIdx=null;return null;}return e;};
+ BP.lockedEnemy=function(){const e=locked.call(this),f=this.resonanceFinale;if(!f||!e||!this.autoMode&&f.id==="finale:B-02")return e;if(!eligibleTarget(this,e)){this._lockIdx=null;return null;}return e;};
  const nearest=BP.nearestEnemy;
  BP.nearestEnemy=function(x,y){
-  const f=this.resonanceFinale;if(!f||!this.autoMode)return nearest.call(this,x,y);
+  const f=this.resonanceFinale;if(!f||!this.autoMode&&f.id==="finale:B-02")return nearest.call(this,x,y);
   let list=this.liveEnemies().filter(e=>eligibleTarget(this,e));
   if(f.id==="finale:B-01"&&f.cast?.node>=0){const threatened=list.find(e=>e.gateIndex===f.cast.node);if(threatened)return threatened;}
   return list.sort((a,c)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-c.x,y-c.y))[0]||((f.id==="finale:B-02"&&!f.probeChanged)?this.liveEnemies()[0]:f.id==="finale:B-03"?this.liveEnemies().find(e=>e.finaleActor==="central"):null)||null;
@@ -435,6 +435,7 @@ function install(){
   syncCinematicHud(document.getElementById("cb-finale-hud"),this);syncCinematicHud(document.getElementById("cb-finale-compact"),this);
   if(cinematicActive(this))return;
   ctx.save();ctx.lineWidth=2;
+  if(f.id==="finale:B-01"&&f.probe){const me=this.me(),luna=this.liveEnemies().find(e=>e.finaleActor==="muling");if(me&&luna){ctx.save();ctx.strokeStyle="#dbc9f288";ctx.setLineDash([4,7]);ctx.beginPath();ctx.moveTo(f.probe.x,f.probe.y);ctx.lineTo(luna.x,luna.y);ctx.stroke();if(f.probeChanged){ctx.strokeStyle="#f7e2a8";ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(me.x,me.y);ctx.lineTo(luna.x,luna.y);ctx.stroke();}ctx.restore();}}
   if(f.id==="finale:B-02"&&f.probeChanged){const me=this.me();if(me?.alive)for(const e of this.liveEnemies().filter(e=>!e.impostor)){ctx.strokeStyle="#f7dd9b";ctx.globalAlpha=.65;ctx.setLineDash([5,8]);ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(me.x,me.y);ctx.stroke();}ctx.setLineDash([]);ctx.globalAlpha=1;}
   if(f.id==="finale:B-03"){for(let i=0;i<f.nodes.length;i++){const n=f.nodes[i],next=f.nodes[(i+1)%f.nodes.length];if(!n.done&&!n.reply?.firstAt)continue;ctx.save();ctx.strokeStyle=n.color;ctx.shadowColor=n.color;ctx.shadowBlur=10;ctx.globalAlpha=.7+.2*Math.sin(f.elapsed*3+i);ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(n.done?next.x:(n.x+next.x)/2,n.done?next.y:(n.y+next.y)/2);ctx.stroke();if(n.done){const travel=(f.elapsed*.8+i*.17)%1;ctx.fillStyle=n.color;for(const t of [travel,1-travel]){ctx.beginPath();ctx.arc(n.x+(next.x-n.x)*t,n.y+(next.y-n.y)*t,3.5,0,Math.PI*2);ctx.fill();}}ctx.restore();}}
   if(f.id!=="finale:B-02")for(const n of f.nodes){
@@ -489,7 +490,7 @@ function install(){
   document.getElementById("cb-finale-hud")?.remove();document.getElementById("cb-finale-compact")?.remove();document.getElementById("battle-ui")?.classList.remove("on");
   const duo=document.getElementById("duo-burst");if(duo)duo.hidden=true;
   this.battle=null;this._returnScene=null;this.scene="map";document.body.classList.add("cb-exploring");this.setBattleHelpVisible?.(false);this.refreshHUD?.();window.WorldMap?.resumeRegion?.(false);
-  this.toast(committed?{zh:"本阶段目标已达成。",en:"The objective is complete."}:win?{zh:"剧情保存失败，请重新挑战。",en:"Story save failed. Retry the encounter."}:b._voluntaryFlee&&!f.failedProtection?{zh:"队伍撤离，休整后再挑战。",en:"Withdrawn. Rest and retry the encounter."}:{zh:"先休整一下，准备好再来挑战！",en:"Rest up, then give it another try!"});
+  this.toast(committed?(f.id==="finale:B-03"?{zh:"星铃已恢复 · +180 金币 · +8 小鱼干",en:"Star Bell restored · +180 coins · +8 fish"}:{zh:"本阶段目标已达成。",en:"The objective is complete."}):win?{zh:"剧情保存失败，请重新挑战。",en:"Story save failed. Retry the encounter."}:b._voluntaryFlee&&!f.failedProtection?{zh:"队伍撤离，休整后再挑战。",en:"Withdrawn. Rest and retry the encounter."}:{zh:"先休整一下，准备好再来挑战！",en:"Rest up, then give it another try!"});
   if(same&&valid){if(committed&&f.id==="finale:B-03")active.showCurrent?.();else resultPanel(this,b,f,committed,win);}
  };
  window.addEventListener("cat-bond-resonance-battle-request",e=>{const d=e.detail;if(d?.region==="finale"&&PHASES[d.sceneId]===d.operation)prep(window.__game,d.sceneId);});
