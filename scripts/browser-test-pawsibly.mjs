@@ -195,6 +195,34 @@ try{
 
  }finally{await run.close()}
 
+ // A fresh desktop and touch player must be able to follow ONLY the visible
+ // tutorial glow through the complete first heist to a legitimate 3-star result.
+ for(const mobile of [false,true]){
+  const context=await browser.newContext(mobile?{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:1280,height:900}});
+  try{
+   const tutorial=await context.newPage();
+   await tutorial.route('**/api/session',r=>r.fulfill({status:204,body:''}));
+   await tutorial.goto(url,{waitUntil:'load'});
+   let finished=false;
+   for(let i=0;i<40;i++){
+    const state=await tutorial.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {done:s.done,steps:s.steps,cat:s.cat,cue:s.coachTile}});
+    if(state.done){finished=true;break}
+    assert.ok(state.cue,'Tutorial must show an actionable cue through every stage');
+    assert.ok(await tutorial.locator('#coachSpot').evaluate(e=>e.classList.contains('active')),'The cue must actually be visible');
+    const board=tutorial.locator('#board');
+    const rect=await board.boundingBox();
+    const x=(state.cue.x+.5)*rect.width/10,y=(state.cue.y+.5)*rect.height/7;
+    if(mobile)await board.tap({position:{x,y}});else await board.click({position:{x,y}});
+    await tutorial.waitForFunction(step=>window.__PAWSIBLY_TEST__.getState().steps>step,state.steps);
+   }
+   assert.ok(finished,'Guided tutorial reaches results');
+   assert.equal(await tutorial.locator('#stars').textContent(),'★★★','Visible tutorial yields a real three-star result');
+   assert.ok(await tutorial.locator('#overlay').isVisible());
+   await tutorial.locator('#nextResult').click();
+   assert.equal(await tutorial.evaluate(()=>window.__PAWSIBLY_TEST__.getState().coachTile),null,'Normal play starts after the first win');
+  }finally{await context.close()}
+ }
+
  // Release gate: play all eight campaign rooms from a fresh browser save.
  // The diagnostic API is read-only here; all turns and progression use public UI.
  const campaignRoutes=["RDDRDRRRRURRD","RDDRRRDRRRDRUD","DDDRRDDLRRUDRRRRR","RRURDDDDRRRDRRD","RURRRRRDDDLLDDRDRRR","RUDDDLDDRRRRRRDRR","RRURLDDDDDRRDRRRR","RRULDDRDDLRRRRRDRRD"];
