@@ -147,7 +147,6 @@ async function play(sceneId){
   const resume=valid?{slot,revision:saved.revision,snapshot:{...saved.snapshot,paused:true}}:null;
   if(saved&&!valid)writeCheckpoint(undefined);
   const result=await player.playCurrent(resume);
-  if(result.ok&&!fallbackActive&&current())root.hidden=false;
   // A changed shot list may invalidate an old checkpoint. Clear only that slot's checkpoint; never advance story.
   if(!result.ok&&resume&&window.State.S===slot&&window.State.activeSlot()===slotId)writeCheckpoint(undefined);
   if(!result.ok&&!fallbackActive&&current())error();
