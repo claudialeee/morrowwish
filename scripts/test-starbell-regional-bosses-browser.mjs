@@ -66,7 +66,24 @@ try{
      const b=page.locator('[data-regional-boss="'+c.id+'"]');
      if(!await b.isVisible()){await press(page.locator('#map-menu'));await press(page.locator('[data-system="world-explore"]'));const summary=page.locator('.rw-optional-actions>summary');if(!await b.isVisible()){await summary.waitFor({state:'visible'});await press(summary);}}
      await press(b);
-    }else await press(page.locator('[data-next-scene="'+c.scene+'"]'));
+    }else{
+     const main=page.locator('[data-next-scene="'+c.scene+'"]');
+     await press(main);
+     if(c.id==='sky'){
+      // The new post-flight conversation is a required part of the real journey.
+      // Drive it through the visible dialogue rather than bypassing the story gate.
+      const line=page.locator('.res-host:visible .res-line:visible');
+      for(let i=0;i<3;i++){
+       await line.waitFor({state:'visible'});
+       assert.equal(await page.evaluate(()=>CatBondResonance.view().cursor),i,'Post-flight dialogue cursor');
+       await press(line);
+       await page.waitForFunction(cursor=>CatBondResonance.view().cursor===cursor,i+1);
+      }
+      await line.waitFor({state:'hidden'});
+      assert.equal(await page.evaluate(()=>CatBondResonance.view().objective[0]),c.op);
+      await press(main);
+     }
+    }
     await page.locator('#bp-go').waitFor({state:'visible'});
     const clue=page.locator('[data-guardian-clue]');await clue.waitFor({state:'visible'});assert.ok((await clue.textContent()).trim().length>10,'guardian tactic is visible before battle');
    };
