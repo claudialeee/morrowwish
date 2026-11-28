@@ -5,10 +5,10 @@ import {spatialKind,validSpatialProof} from "./canon22-spatial.mjs?v=work-closur
 import {validNeighborTrial} from "./canon22-neighbor-trial.mjs";
 import {validSkyFlightProof,skyLaunch,skyLanding,skyPartsReady,skySurvey,skySurveyCache} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=work-closure-20261127-r3";
-import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=story-discovery-20261128";
+import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=direct-mirror-20261128";
 import {applySideEvent} from "./side-adventures.mjs?v=work-closure-20261127-r3";
 import {applyDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
-import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=story-discovery-20261128";
+import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=direct-mirror-20261128";
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 const fail=reason=>({ok:false,reason}),stages=["sendA","receiveB","sendB","receiveA"];
 const scentTrail=Object.freeze([

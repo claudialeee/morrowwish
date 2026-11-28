@@ -15,3 +15,7 @@ export function mirrorStagePose(m,previous,elapsed){
  const player=.5+.32*(from+(m.position-from)*t);
  return {player,faces:m.faces.map((face,i)=>({face:turn<.5?(previous?.faces?.[i]||0):face,width:face!==(previous?.faces?.[i]||0)?1-.25*Math.sin(Math.PI*turn):1,reply:!!m.position&&face===m.position&&elapsed>.32&&elapsed<1.2,answered:!!m.position&&face===m.position&&elapsed>.55})),signal:elapsed>=.22&&elapsed<1.1?clamp((elapsed-.22)/.88):null};
 }
+
+// The painted floor marker and the pointer hit-test share these exact coordinates.
+export function mirrorNextFoot(m){return [m.position===1?.18:.82,.89];}
+export function mirrorInputAt(m,x,y){if(!m||m.solved||!Number.isFinite(x)||!Number.isFinite(y))return -1;const [gx,gy]=mirrorNextFoot(m);if(Math.abs(x-gx)<=.14&&Math.abs(y-gy)<=.10)return 1;if(!m.changes||y<.20||y>.70)return -1;if(Math.abs(x-.30)<=.145)return 0;if(Math.abs(x-.70)<=.145)return 2;return -1;}

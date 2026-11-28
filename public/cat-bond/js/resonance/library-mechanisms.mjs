@@ -1,6 +1,6 @@
 // Moonmirror Library: three physical archive stations, verified Catdex records,
 // and independent reconstruction of the hidden inward-route ledger.
-import {newMirror,advanceMirror,mirrorStagePose} from "./canon22-mirror.mjs";
+import {newMirror,advanceMirror,mirrorStagePose,mirrorNextFoot} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import {visibleBounds} from "./canon22-art.mjs";
 export const libraryPoints=Object.freeze({
  "puzzle:library-echo":[.67,.40,"前往镜廊，寻找旧记录","Explore the mirror gallery for old records"],
@@ -51,7 +51,7 @@ export function advanceLibrary(p,i){
  p.solved=p.values.length===p.goal.length&&p.values.every((n,k)=>n===p.goal[k]);return p.solved;
 }
 const words={
- libraryCompanion:[["镜中的两只暮铃","Two Lunas in the mirror"],["用你们约好的两声铃作暗号。换个位置再摇铃，观察谁会转身回应。","Use your shared two-chime signal. Move and ring again; watch who turns to answer."],[["选左边的猫","Choose the left cat"],["换位置，摇铃","Move and ring"],["选右边的猫","Choose the right cat"]]],
+ libraryCompanion:[["镜中的两只暮铃","Two Lunas in the mirror"],["点击地面发光的脚印，换位置摇铃。观察哪只暮铃转身回应，再点击她。","Tap the glowing footprint to move and ring. Watch which Luna turns to answer, then tap her."],[["选左边的猫","Choose the left cat"],["换位置，摇铃","Move and ring"],["选右边的猫","Choose the right cat"]]],
  libraryRoutes:[["六地模型 · 两条回家的路","Six-region model · Two ways home"],["观看两种方案会让猫咪们经历怎样不同的未来。","Watch how these two possible futures affect the cats."],[["中央汇集","Converge inward"],["接通邻路","Connect neighbors"],["结束演示","Finish demonstration"]]],
  librarySeal:[["一面走得进去的镜子","A mirror you can walk through"],["随意查看三面公共记忆镜，看看它们留下了什么景象。","Explore the three public memory mirrors in any order."],[["旧巡铃路","Old bell trail"],["书库旧画","Library mural"],["风铃镇旧景","Windchime Town in the past"]]],
  libraryMirrors:[["镜光回廊","Reflection gallery"],["旋转三面镜子，使光从左侧月窗折向隐藏的门。","Rotate the three mirrors to carry moonlight into the hidden doorway."],[["西镜","West mirror"],["中镜","Middle mirror"],["东镜","East mirror"]]],
@@ -94,7 +94,10 @@ export function paintLibraryPuzzle(c,p,lang,W,H,visual={}){
  actor(player,px,py,W*.13,H*.21,m.position<0?-1:1);
  if(pose.signal!==null){const q=pose.signal;c.strokeStyle="rgba(255,228,166,"+(.75*(1-q))+")";c.lineWidth=2;c.beginPath();c.ellipse(px,py-H*.14,unit*(.018+.14*q),unit*(.012+.09*q),0,0,Math.PI*2);c.stroke();}
  t(l?"Two cats, one familiar signal":"两只猫，同一个暗号",.5,.09,25,"#fff2d1");
- t(m.mistakes?(l?"Try a new signal before choosing":"先换位置，再观察回应"):(l?"Watch who turns when you ring.":"摇铃时，看看谁会转过来。"),.5,.15,17,"#eee6dc");
+ const [gx,gy]=mirrorNextFoot(m),gr=unit*.039;glow(X(gx),Y(gy),unit*.11,"#ffe09b99");c.save();c.strokeStyle="#ffe5a6";c.fillStyle="#543b35bb";c.lineWidth=2;c.beginPath();c.ellipse(X(gx),Y(gy),gr*1.3,gr*.75,0,0,Math.PI*2);c.fill();c.stroke();c.fillStyle="#ffebaf";for(const dx of [-.012,.012]){c.beginPath();c.ellipse(X(gx+dx),Y(gy)-gr*.10,gr*.26,gr*.35,dx*12,0,Math.PI*2);c.fill();}c.restore();
+ t(l?"Tap footprint · move and ring":"点击脚印 · 换位摇铃",gx,.965,Math.max(14,unit*.028),"#fff2cf");
+ if(m.changes&&elapsed>=1.2){for(const x of [.30,.70])t(l?"Tap to choose":"点击选择",x,.73,Math.max(14,unit*.028),"#ffefd0");}
+ t(m.mistakes?(l?"Not that one. Try a new signal.":"认错了，再摇一次铃。"):!m.changes?(l?"Tap the glowing footprint first.":"先点击发光的脚印。"):elapsed<1.2?(l?"Watch the two cats respond.":"观察两只猫的反应。"):(l?"Tap the cat that turned and answered.":"点击转身回应你的暮铃。"),.5,.15,Math.max(15,unit*.029),"#fff2cf");
  c.restore();return true;
  }
 
