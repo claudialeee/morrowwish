@@ -16,7 +16,7 @@ function portrait(id,scene,cursor){
 function install(){
  const stage=document.getElementById("stage"),State=window.State;
  if(!stage||!State||window.CatBondResonance)return;
- let dialogue=null,root=null,slot=null,openedScene=null,scheduled=false,keyExchange=null,libraryReveal=null,deferredDialogue=null;
+ let dialogue=null,root=null,slot=null,openedScene=null,scheduled=false,keyExchange=null,libraryReveal=null,deferredDialogue=null,endingSession=null;
  const announce=detail=>{const savedSlot=State.S;queueMicrotask(()=>{if(savedSlot!==State.S)return;window.dispatchEvent(new CustomEvent("cat-bond-resonance-changed",{detail}));if(detail.joined?.length){const names=detail.joined.map(id=>{const n=campaign.cast[id].name;const tier=window.GameData?.STORY_SPECIES?.["story_"+id]?.rarity;return {zh:n.zh+(tier?" · "+tier:""),en:n.en+(tier?" · "+tier:"")};});window.__game?.toast?.({zh:names.map(n=>n.zh).join("、")+" 已加入战队 · 可在队伍中选择出战",en:names.map(n=>n.en).join(", ")+" joined the party · select them in Party"});const talent=detail.joined.map(id=>companionTalents[id]).find(Boolean);if(talent)window.__game?.toast?.({zh:"新专长："+talent.name[0]+" · "+talent.description[0]+"。上阵试试！",en:"New talent: "+talent.name[1]+" · "+talent.description[1]+". Try it in battle!"});if(window.__game?.scene==="yard")window.__game?.rebuildYard?.();}if(detail.left?.length){window.__game?.toast?.({zh:"暮铃暂时离开战队",en:"Luna has temporarily left the party"});}if(detail.trustChanges?.length){const names=detail.trustChanges.map(c=>({zh:campaign.cast[c.id].name.zh+" "+(c.delta>0?"+":"")+c.delta,en:campaign.cast[c.id].name.en+" "+(c.delta>0?"+":"")+c.delta}));window.__game?.toast?.({zh:"信任变化 · "+names.map(n=>n.zh).join(" / "),en:"Trust changed · "+names.map(n=>n.en).join(" / ")});}})};
  const runtime=getSlotRuntime(State);runtime.subscribe(announce);
  function close(){libraryReveal?.dispose();libraryReveal=null;keyExchange?.dispose();keyExchange=null;dialogue?.dispose();dialogue=null;root?.remove();root=null;openedScene=null;slot=null;}
@@ -54,7 +54,8 @@ function install(){
   keyExchange=mountKeyExchange({root,language:lang,portrait:portrait("muling"),isCurrent:()=>window.__game?.scene==="yard"&&runtime.isCurrentAction(action),commit:()=>window.__game?.scene!=="yard"?{ok:false,reason:"wrong-location"}:runtime.completeNPCScene({sceneId:"epilogue:E-03",operation:"npc:second-garden-key",npcId:"muling",region:"garden",verified:true,token:action}),onComplete:()=>{close();scheduleFinish()},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value)});
  }
  function showEndingTitle(){
-  const owner=State.S,ending=document.createElement("section");
+  const owner=State.S;if(endingSession?.owner===owner)return;const ending=document.createElement("section");endingSession={owner};
+  const resume=owner.starbellEndingFilm;
   ending.className="cb-story-overlay is-visible res-ending-title res-ending-film";
   ending.setAttribute("role","dialog");ending.setAttribute("aria-modal","true");
   Object.assign(ending.style,{position:"absolute",inset:"0",zIndex:"2401",display:"grid",placeItems:"center",overflow:"hidden",background:"transparent",alignContent:"end",padding:"clamp(12px,4vh,38px)"});
@@ -73,7 +74,15 @@ function install(){
   const caption=document.createElement("p");caption.className="res-ending-caption";caption.hidden=true;ending.append(caption);
   const alive=g=>!disposed&&owner===State.S&&g===generation;
   function render(){title.textContent=lang()==="zh"?"星铃再次响起":"THE BELL RINGS AGAIN";sub.textContent=lang()==="zh"?"世界再次回应":"The world answers again";button.textContent=lang()==="zh"?"回到阳光花园":"Return to Sunlit Garden";skip.textContent=lang()==="zh"?"跳过演出":"Skip scene";if(shot>=0)caption.textContent=shots[shot][lang()];}
-  function dismiss(){disposed=true;generation++;clearTimeout(timer);ending.remove();window.removeEventListener("cat-bond-active-save-changed",dismiss);window.removeEventListener("morrowwish-language-change",render);}
+  function checkpoint(phase,index){
+   if(owner!==State.S)return false;
+   const old=owner.starbellEndingFilm;owner.starbellEndingFilm={version:1,phase,shot:index};
+   let ok=false;try{ok=State.save()?.ok===true;}catch{}
+   if(!ok){if(old===undefined)delete owner.starbellEndingFilm;else owner.starbellEndingFilm=old;}
+   return ok;
+  }
+  function dismiss(){disposed=true;generation++;clearTimeout(timer);ending.remove();if(endingSession?.owner===owner)endingSession=null;window.removeEventListener("cat-bond-active-save-changed",dismiss);window.removeEventListener("morrowwish-language-change",render);}
+  function acknowledgeEnding(){if(owner!==State.S||!checkpoint("acknowledged",shots.length-1)){sub.textContent=lang()==="zh"?"保存失败，请重试。":"Could not save. Try again.";return;}dismiss();}
   function loadFrame(index){
    const img=document.createElement("img"),s=shots[index];img.alt="";
    Object.assign(img.style,{position:"absolute",inset:"0",width:"100%",height:"100%",objectFit:"contain",objectPosition:"center",pointerEvents:"none"});
@@ -89,7 +98,7 @@ function install(){
   function present(img,index){
    const previous=art;art=img;shot=index;render();
    ending.insertBefore(img,card);if(!ending.isConnected)stage.append(ending);
-   ending.style.background="#f6e9dc";caption.hidden=false;
+   ending.style.background="#f6e9dc";caption.hidden=false;checkpoint("film",index);
    // Keep the previous decoded frame behind the new one until the short transition ends.
    if(previous){if(reduced||!img.animate)previous.remove();else{const a=img.animate([{opacity:0},{opacity:1}],{duration:250,fill:"both"});a.finished.then(()=>previous.remove(),()=>previous.remove());}}
    window.MorrowwishAudio?.note?.([392,493.88,587.33][index],.5,.10);
@@ -101,7 +110,7 @@ function install(){
    if(!alive(g))return;
    if(!ending.isConnected)stage.append(ending);
    // On total asset failure the live garden remains visible instead of a blank film.
-   card.hidden=false;button.hidden=false;caption.hidden=true;skip.hidden=true;
+   card.hidden=false;button.hidden=false;caption.hidden=true;skip.hidden=true;checkpoint("title",shots.length-1);
    if(art){art.style.setProperty("inset","0 0 20% 0","important");art.style.setProperty("height","80%","important");}
    window.MorrowwishAudio?.note?.(523.25,.8,.15);button.focus();
   }
@@ -112,16 +121,16 @@ function install(){
    if(!img){void showShot(index+1);return;}
    present(img,index);skip.focus();timer=setTimeout(()=>showShot(index+1),3400);
   }
-  button.onclick=dismiss;skip.onclick=()=>void finishFilm();
-  ending.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();if(!finished)void finishFilm();else if(!card.hidden)dismiss();}});
+  button.onclick=acknowledgeEnding;skip.onclick=()=>void finishFilm();
+  ending.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();if(!finished)void finishFilm();else if(!card.hidden)acknowledgeEnding();}});
   window.addEventListener("cat-bond-active-save-changed",dismiss);window.addEventListener("morrowwish-language-change",render);render();
-  if(reduced)void finishFilm();else void showShot(0);
+  if(reduced||resume?.phase==="title")void finishFilm();else void showShot(Math.max(0,Math.min(shots.length-1,Number(resume?.shot)||0)));
  }
  function scheduleFinish(){
   if(scheduled)return;scheduled=true;const scheduledRoot=State.S;queueMicrotask(()=>{scheduled=false;
    if(scheduledRoot!==State.S)return;
    if(slot&&slot!==State.S){close();return}
-   const v=runtime.view();if(!v.current)return;
+   const v=runtime.view();if(!v.current){if(v.ending&&State.S.starbellEndingFilm?.version===1&&["film","title"].includes(State.S.starbellEndingFilm.phase)&&window.__game?.scene==="yard")showEndingTitle();return;}
    // Title handoff exclusively retires the four historical presentation checkpoints.
    // Background slot-change notifications cannot consume them before the context overlay is shown.
    if(/^prologue:P-0[1-4]$/.test(v.current.id)&&campaign.openingPresentationVersion===2)return;
@@ -134,7 +143,7 @@ function install(){
     if(v.objective.length&&(!v.current.choices.length||v.choice)){close();return;}
    }
    if(v.cursor===v.current.lines.length&&!v.objective.length&&(!v.current.choices.length||v.choice)){
-    const old=v.current.id,r=runtime.finish();if(r.ok){if(openedScene===old)close();if(old==="epilogue:E-03")showEndingTitle();else if(old==="epilogue:E-01"&&window.__game?.scene==="yard")show();}
+    const old=v.current.id,r=runtime.finish();if(r.ok){if(openedScene===old)close();if(old==="epilogue:E-03")showEndingTitle();else if(old==="epilogue:E-01"&&window.__game?.scene==="yard")show();else if(old==="finale:B-03"&&window.__game?.scene==="map"&&window.WorldMap?.currentRegion==="finale")void window.CatBondChapterCinematics?.play?.("finale:B-04");}
    }
   })
  }

@@ -166,7 +166,7 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
    if(!point||!pos||Math.hypot(pos.x-point[0],pos.y-point[1])>=.072)return fail("walk-to-objective");
    const record=catdexRecord(State.S),p=libraryPuzzle(op,record);
    if(op==="puzzle:library-echo"){if(direct||!validMirrorProof(record?.uid,proof.mirrorProof))return fail("library-record-unverified");}
-   else if(op==="explore:routing-record"){if(direct||proof.libraryQuestion!==3||!Array.isArray(proof.librarySeen)||proof.librarySeen.length!==3||![0,1,2].every(i=>proof.librarySeen.includes(i)))return fail("library-record-unverified");}
+   else if(op==="explore:routing-record"){if(direct||proof.libraryQuestion!==3||!Array.isArray(proof.librarySeen)||new Set(proof.librarySeen).size!==proof.librarySeen.length||proof.librarySeen.some(i=>![0,1,2].includes(i))||![0,1].every(i=>proof.librarySeen.includes(i)))return fail("library-record-unverified");}
    else if(!direct&&p&&(!proof.libraryValues||proof.libraryValues.join(",")!==p.goal.join(",")))return fail("library-record-unverified");
    if(op==="melody:library"&&(!["moye","baikan"].every(id=>(w.interactions["library:M-02:invite:"+id]||autoReady("library",id,v)))||v.objective.includes("repair:library")))return fail("local-response-required");
   }

@@ -26,12 +26,12 @@ export function createSlotRuntime(State,{notify=()=>{}}={}){
   if(busy)return fail("transaction-busy");
   if(!check(token))return fail("stale-action");
   const root=State.S,slot=State.activeSlot?.(),old=clone(root.resonance),oldSamples=clone(root.npcStories),engine=read(),previous=engine.snapshot();
-  const oldPhysical=Object.fromEntries(["resonanceExploration","coins","fish"].map(k=>[k,clone(root[k])]));
+  const oldPhysical=Object.fromEntries(["resonanceExploration","coins","fish","starbellEndingFilm"].map(k=>[k,clone(root[k])]));
   let patch=null;
   if(physical!==undefined){
    if(typeof physical!=="function")return fail("invalid-physical-effect");
    try{patch=physical(clone(oldPhysical));}catch{return fail("invalid-physical-effect")}
-   if(!patch||Object.keys(patch).some(k=>!["resonanceExploration","coins","fish"].includes(k))||["coins","fish"].some(k=>k in patch&&(!Number.isFinite(patch[k])||patch[k]<0)))return fail("invalid-physical-effect");
+   if(!patch||Object.keys(patch).some(k=>!["resonanceExploration","coins","fish","starbellEndingFilm"].includes(k))||["coins","fish"].some(k=>k in patch&&(!Number.isFinite(patch[k])||patch[k]<0)))return fail("invalid-physical-effect");
   }
   let r=fn(engine);
   if(!r?.ok)return r||fail("invalid-transition");
@@ -78,7 +78,7 @@ export function createSlotRuntime(State,{notify=()=>{}}={}){
  }
  function completeNPCScene({sceneId,operation,region,npcId,verified,token}={}){
   const v=view();if(!token||!check(token)||verified!==true||region!=="garden"||npcId!=="muling"||sceneId!==v.current?.id||!v.objective.includes(operation)||v.cursor!==v.current.lines.length||!["npc:public-accountability","npc:second-garden-key"].includes(operation))return fail("npc-scene-incomplete");
-  return op(sceneId,operation,{token});
+  return op(sceneId,operation,{token,...(operation==="npc:second-garden-key"?{physical:()=>({starbellEndingFilm:{version:1,phase:"film",shot:0}})}:{})});
  }
  function evidence({sceneId,operation,region,verified,outcome,token,extractionStopped,probeChanged,stableUnlock}={},physical){
   if(!check(token))return fail("stale-action");
