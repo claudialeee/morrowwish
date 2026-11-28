@@ -5389,7 +5389,10 @@ class CaptureBattle {
         this.castEnemySkill(e, me, sk);
         e._lastAttackT=this.t;
         e.skillCd[s] = Math.max(2.4, sk.cd || 3)/(e.status?.suppress>0?.6:1);              // honour the skill's own cd, floored
-        e._castSlow = sk.castSlow || 0.6;                       // 后遗症: a readable/punishable recovery
+        // Owner 2026-11-28 fix B (A+B+C): wild Q/E recovery was 0.6s floor; pair with
+        // player heavy 1.0s floor (fix A at :2906) so both sides share the same
+        // readable cadence. Bump to 1.0s to match.
+        e._castSlow = sk.castSlow || 1.0;                       // 后遗症: a readable/punishable recovery
         // Owner 2026-11-26 "敌人攻击不要钱": stall the basic fire after casting a real
         // skill so a volley doesn't instantly chain into a projectile stream. ≥1.1s
         // of basic silence lets the player actually see + punish the cast window.
