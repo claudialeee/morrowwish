@@ -31,7 +31,7 @@ try{
     let modal=await open('#cb-system-toggle',false);await press(modal.locator('.cb-cloud-close'));
     await press(page.locator('#intro-start'));await press(page.locator('#intro-slot-list [data-slot="slot1"]'));
     await page.waitForFunction(()=>CatBondResonance.view().current?.id==='prologue:P-05');
-    await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'敲一下铃':'Tap the bell',exact:true}));await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'去找那只猫':'Find the other cat',exact:true}));
+    await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'碰一下小铃':'Touch the little bell',exact:true}));await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'去找那只猫':'Find the other cat',exact:true}));
     await page.waitForFunction(()=>__game.scene==='yard');
     modal=await open('#map-menu',true);
     await press(modal.locator('[data-save="slot2"]'));
