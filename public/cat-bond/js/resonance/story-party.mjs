@@ -15,7 +15,7 @@ export function storyPartyPatch(root,previous,next,makeCat,decorate=()=>{}){
  const finished=next.completed.filter(id=>!previous.completed.includes(id));
  const reunions=(next.postgame||[]).filter(id=>!(previous.postgame||[]).includes(id)&&optionalRecruitment[id]);
  const restoreLuna=!!root.storyAway?.muling&&next.completed.includes("finale:B-02");
- if(!finished.some(id=>recruitment[id]||["starfall:F-03","finale:B-02","epilogue:E-03"].includes(id))&&!reunions.length&&!restoreLuna)return null;
+ if(!finished.some(id=>recruitment[id]||["starfall:F-05","finale:B-02","epilogue:E-03"].includes(id))&&!reunions.length&&!restoreLuna)return null;
  if(!Array.isArray(root.cats)||typeof makeCat!=="function")return null;
  let cats=[...root.cats],away={...(root.storyAway||{})};
  const duo=copy(root.duoRelations||{pairs:{},active:[]});duo.pairs||={};duo.active||=[];
@@ -25,8 +25,8 @@ export function storyPartyPatch(root,previous,next,makeCat,decorate=()=>{}){
  const player=cats.find(c=>c.species==="jinjc")||cats[0];
  const seed=(a,b)=>{if(!a||!b||a.uid===b.uid)return;const k=[a.uid,b.uid].sort().join(":");const p=duo.pairs[k]||(duo.pairs[k]={value:0,lastPlay:0});p.value=Math.max(20,p.value||0);};
  for(const scene of [...finished,...reunions,...(restoreLuna&&!finished.includes("finale:B-02")?["finale:B-02"]:[])]){
-  // Luna stays through the library; she watches the sanctuary approach during the sixth guardian fight.
-  if(scene==="starfall:F-03"){
+  // Luna fights alongside the player through the sixth bell; departure follows the witnessed inward-call cinematic.
+  if(scene==="starfall:F-05"){
    const cat=cats.find(c=>c.storyActor==="muling");
    if(cat){away.muling=cat;cats=cats.filter(c=>c.uid!==cat.uid);team=team.filter(u=>u!==cat.uid);for(const reserve of cats.filter(x=>companionRoles[x.storyActor]==="core"&&!team.includes(x.uid)))if(team.length<5)team.push(reserve.uid);if(duo.active.includes(cat.uid))duo.active=[];left.push("muling");}
   }
