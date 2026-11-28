@@ -806,12 +806,17 @@ class CaptureBattle {
     // Owner wanted tanks ~2200 and dps ~1200 so role identity is readable. Prior flat
     // formula (110 + vit*10) collapsed the spread since vit climbs similar across roles.
     // New: per-role base + vit slope, keyed off cat.buildType or breed fallback.
+    // Owner 2026-11-28 screenshot: 圆宝 (jiafei, authored role=tank) at Lv50 vit 150ish
+    // was still 1766 HP because prior formula 230+vit*12 under-scaled tank. Bumped tank/
+    // support to 400+vit*14 so a Lv50 tank reliably hits ~2200+ independent of exact vit.
+    // Also widened the glass/fighter gap. buildType override wins; breed fallback via
+    // Skills.buildTypeForBreed (which authors jiafei=tank regardless of base stats).
     const _hpRole = cat.buildType || (window.Skills && Skills.buildTypeForBreed && Skills.buildTypeForBreed(cat));
     const _hpTier = (_hpRole === 'tank' || _hpRole === 'support')
-      ? { base: 230, vit: 12 }                                   // meat wall (~2200 @ vit 165)
+      ? { base: 400, vit: 14 }                                   // meat wall (~2500 @ vit 150, ~2800 @ vit 170)
       : (_hpRole === 'dps' || _hpRole === 'control' || _hpRole === 'assassin')
-        ? { base: 100, vit:  8 }                                 // glass (~1220 @ vit 140)
-        : { base: 130, vit:  9 };                                // fighter / bruiser / fallback
+        ? { base:  80, vit:  7 }                                 // glass (~1030 @ vit 135, ~1200 @ vit 160)
+        : { base: 140, vit:  9 };                                // fighter / bruiser (~1400 @ vit 140)
     const maxhp = Math.round((_hpTier.base + s.vit * _hpTier.vit) * affMult);
     // element + a learned loadout from the skill library (Q / E slots)
     const element = (window.Skills && Skills.elementOf) ? Skills.elementOf(cat.species) : null;
