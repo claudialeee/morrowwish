@@ -3613,6 +3613,11 @@ class CaptureBattle {
             ((a.x - ox) * ux + (a.y - oy) * uy) - ((c.x - ox) * ux + (c.y - oy) * uy));
           candidates = [candidates[0]];
         }
+        // Owner 2026-11-28 misattribution bug: debug log showed 圆宝 "casting"
+        // shadowTendrils at t=3.06 because _dbgFiringCat was last set by 圆宝's
+        // emberClaw cast in the same frame — the beam tick inherited it.
+        // Re-pin to the beam's actual channeler (b.f) each tick before resolveHit.
+        if (this._debug) this._dbgFiringCat = b.f;
         for (const e of candidates) {
           // A sustained stream makes small damage ticks, not four huge
           // hit-stops/shakes per second. Contact feedback remains localized.
@@ -3626,6 +3631,7 @@ class CaptureBattle {
           const damage = flame ? b.dps * b.max / passes : hitDmg;
           const contact = this.resolveHit(e, b.owner,
             { ...(b.sk || { element: b.element }), isChanneledTick: true,
+              _traitCaster: b.f,
               _poiseSource: b, _poisePass: flame ? pass : undefined },
             damage, e.x, e.y);
           if (contact?.dealt > 0) {
