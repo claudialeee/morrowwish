@@ -2899,3 +2899,6 @@ RSI cycle 2026-11-28T11:40:42Z: 5 candidates (patient-mid-v2 island mutation, tw
 
 ## RSI
 RSI cycle 2026-11-28T19:45:36Z: 5 candidates (mid-tight-committed, far-patient-tempo1, cd-tri-state, mid-mid-mid, closing-mid-engage). Winner `agent:mid-mid-mid` 0.273 edging baseline 0.268 (NOISE-SUSPECT per 2σ gate). Archive 9/256 → 8/256 (rotation displaced 1 cell net). Elapsed 302s. Findings-only per RSI cron step 5.
+
+## RSI
+RSI cycle 2026-11-28T21:*Z (log batch): 5 candidates proposed (mid-mid-mid-v2 island mutation, hp-reactive-tight, closing-reverse-execute, stomp-charge, qe-sequential). No agent beat baseline 0.268 this cycle; archive stable 8/256. Parallel worker (ec06663c) re-verified clean: 9/9 workers completed cache in ~275s cold / ~29s warm. run-cycle.sh daemon launcher shipped (scripts/rsi/run-cycle.sh).
