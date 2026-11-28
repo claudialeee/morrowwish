@@ -54,32 +54,68 @@ function install(){
   keyExchange=mountKeyExchange({root,language:lang,portrait:portrait("muling"),isCurrent:()=>window.__game?.scene==="yard"&&runtime.isCurrentAction(action),commit:()=>window.__game?.scene!=="yard"?{ok:false,reason:"wrong-location"}:runtime.completeNPCScene({sceneId:"epilogue:E-03",operation:"npc:second-garden-key",npcId:"muling",region:"garden",verified:true,token:action}),onComplete:()=>{close();scheduleFinish()},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value)});
  }
  function showEndingTitle(){
-  const ending=document.createElement("section");ending.className="cb-story-overlay is-visible res-ending-title";
+  const owner=State.S,ending=document.createElement("section");
+  ending.className="cb-story-overlay is-visible res-ending-title res-ending-film";
   ending.setAttribute("role","dialog");ending.setAttribute("aria-modal","true");
-  Object.assign(ending.style,{position:"absolute",inset:"0",zIndex:"40",display:"grid",placeItems:"center",overflow:"hidden",background:"#f6e9dc",alignContent:"end",padding:"clamp(12px,4vh,38px)"});
-  const art=document.createElement("img");art.src=new URL(window.matchMedia("(orientation:portrait) and (max-width:700px)").matches?"../../assets/mobile-portrait/story-e03-garden.webp":"../../assets/core-art-remaster/story/e03-garden.webp",import.meta.url).href;
-  art.alt="";Object.assign(art.style,{position:"absolute",inset:"0 0 20% 0",width:"100%",height:"80%",objectFit:"contain",objectPosition:"center"});
-  const card=document.createElement("div");Object.assign(card.style,{position:"relative",textAlign:"center",padding:"10px 22px",color:"#50415d",borderRadius:"18px",background:"#fff5e9ef",maxWidth:"95%"});
-  const title=document.createElement("h2");title.textContent="THE BELL RINGS AGAIN";title.style.font="700 clamp(24px,5vw,54px) Georgia,serif";title.style.letterSpacing=".10em";
-  const sub=document.createElement("p"),button=document.createElement("button");button.type="button";card.append(title,sub,button);ending.append(art,card);stage.append(ending);
-  function render(){title.textContent=lang()==="zh"?"星铃再次响起":"THE BELL RINGS AGAIN";sub.textContent=lang()==="zh"?"世界再次回应":"The world answers again";button.textContent=lang()==="zh"?"回到阳光花园":"Return to Sunlit Garden";}
-  function dismiss(){ending.remove();window.removeEventListener("cat-bond-active-save-changed",dismiss);window.removeEventListener("morrowwish-language-change",render);}
-  button.onclick=dismiss;window.addEventListener("cat-bond-active-save-changed",dismiss);window.addEventListener("morrowwish-language-change",render);render();button.focus();
+  Object.assign(ending.style,{position:"absolute",inset:"0",zIndex:"2401",display:"grid",placeItems:"center",overflow:"hidden",background:"transparent",alignContent:"end",padding:"clamp(12px,4vh,38px)"});
+  const card=document.createElement("div");Object.assign(card.style,{position:"relative",zIndex:"2",textAlign:"center",padding:"10px 22px",color:"#50415d",borderRadius:"18px",background:"#fff5e9ef",maxWidth:"95%"});
+  const title=document.createElement("h2");title.style.font="700 clamp(24px,5vw,54px) Georgia,serif";title.style.letterSpacing=".10em";
+  const sub=document.createElement("p"),button=document.createElement("button");button.type="button";button.style.minHeight="44px";card.append(title,sub,button);card.hidden=true;ending.append(card);
   const mobile=()=>window.matchMedia("(orientation:portrait) and (max-width:700px)").matches;
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const shots=[
    {wide:"../../assets/combat/star-bell-arena-chorus-wide.webp",tall:"../../assets/mobile-portrait/battle-finale-chorus.webp",zh:"六座古铃再次回应，失去的记忆回来了。",en:"The six bells answer again, and lost memories return."},
    {wide:"../../assets/core-art-remaster/story/b04-reunion.webp",tall:"../../assets/mobile-portrait/story-b04-reunion.webp",zh:"这一次，他们一起回家。",en:"This time, they go home together."},
    {wide:"../../assets/core-art-remaster/story/e03-garden.webp",tall:"../../assets/mobile-portrait/story-e03-garden.webp",zh:"朋友们快到了。多准备几杯茶吧。",en:"Their friends are coming. Put on a few more cups of tea."}
-  ];let shot=0,timer=0,disposed=false;const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  ];
+  let art=null,shot=-1,timer=0,disposed=false,generation=0,finished=false;
   const skip=document.createElement("button");skip.type="button";skip.className="res-ending-skip";ending.append(skip);
-  const caption=document.createElement("p");caption.className="res-ending-caption";ending.append(caption);
-  ending.classList.add("res-ending-film");button.hidden=true;card.hidden=true;art.style.inset="0";art.style.height="100%";
-  function localizeFilm(){skip.textContent=lang()==="zh"?"跳过演出":"Skip scene";caption.textContent=shots[Math.min(shot,shots.length-1)][lang()];}
-  function finishFilm(){clearTimeout(timer);if(disposed||!ending.isConnected)return;shot=shots.length-1;art.getAnimations?.().forEach(a=>a.cancel());art.src=new URL(mobile()?shots[shot].tall:shots[shot].wide,import.meta.url).href;card.hidden=false;button.hidden=false;caption.hidden=true;skip.hidden=true;art.style.inset="0 0 20% 0";art.style.height="80%";if(!reduced)card.animate([{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"translateY(0)"}],{duration:800,fill:"forwards"});window.MorrowwishAudio?.note?.(523.25,.8,.15);button.focus();}
-  function showShot(){if(disposed||!ending.isConnected)return;if(shot>=shots.length){finishFilm();return;}const s=shots[shot],img=new Image(),url=new URL(mobile()?s.tall:s.wide,import.meta.url).href;let done=false;const next=()=>{if(done||disposed||skip.hidden)return;done=true;clearTimeout(timer);shot++;showShot();};timer=setTimeout(next,6500);img.onload=()=>{if(done||disposed||!ending.isConnected||skip.hidden)return;clearTimeout(timer);art.getAnimations?.().forEach(a=>a.cancel());art.src=url;localizeFilm();if(!reduced)art.animate([{opacity:0,transform:"scale(1)"},{opacity:1,transform:"scale(1.035)"}],{duration:3200,fill:"forwards",easing:"ease-out"});window.MorrowwishAudio?.note?.([392,493.88,587.33][shot],.5,.10);timer=setTimeout(next,3400);};img.onerror=next;img.src=url;}
-  skip.onclick=finishFilm;ending.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();finishFilm();}});
-  const cleanupFilm=()=>{disposed=true;clearTimeout(timer);window.removeEventListener("morrowwish-language-change",localizeFilm);window.removeEventListener("cat-bond-active-save-changed",cleanupFilm);};
-  button.addEventListener("click",cleanupFilm,{once:true});window.addEventListener("cat-bond-active-save-changed",cleanupFilm,{once:true});window.addEventListener("morrowwish-language-change",localizeFilm);localizeFilm();if(reduced)finishFilm();else{skip.focus();showShot();}
+  const caption=document.createElement("p");caption.className="res-ending-caption";caption.hidden=true;ending.append(caption);
+  const alive=g=>!disposed&&owner===State.S&&g===generation;
+  function render(){title.textContent=lang()==="zh"?"星铃再次响起":"THE BELL RINGS AGAIN";sub.textContent=lang()==="zh"?"世界再次回应":"The world answers again";button.textContent=lang()==="zh"?"回到阳光花园":"Return to Sunlit Garden";skip.textContent=lang()==="zh"?"跳过演出":"Skip scene";if(shot>=0)caption.textContent=shots[shot][lang()];}
+  function dismiss(){disposed=true;generation++;clearTimeout(timer);ending.remove();window.removeEventListener("cat-bond-active-save-changed",dismiss);window.removeEventListener("morrowwish-language-change",render);}
+  function loadFrame(index){
+   const img=document.createElement("img"),s=shots[index];img.alt="";
+   Object.assign(img.style,{position:"absolute",inset:"0",width:"100%",height:"100%",objectFit:"contain",objectPosition:"center",pointerEvents:"none"});
+   img.style.setProperty("object-fit","contain","important");
+   return new Promise(resolve=>{
+    let settled=false;const timeout=setTimeout(()=>settle(null),2500);
+    function settle(value){if(settled)return;settled=true;clearTimeout(timeout);img.onload=null;img.onerror=null;resolve(value);}
+    img.onerror=()=>settle(null);
+    img.onload=async()=>{try{if(img.decode)await img.decode();settle(img.naturalWidth>0?img:null);}catch{settle(null);}};
+    img.src=new URL(mobile()?s.tall:s.wide,import.meta.url).href;
+   });
+  }
+  function present(img,index){
+   const previous=art;art=img;shot=index;render();
+   ending.insertBefore(img,card);if(!ending.isConnected)stage.append(ending);
+   ending.style.background="#f6e9dc";caption.hidden=false;
+   // Keep the previous decoded frame behind the new one until the short transition ends.
+   if(previous){if(reduced||!img.animate)previous.remove();else{const a=img.animate([{opacity:0},{opacity:1}],{duration:250,fill:"both"});a.finished.then(()=>previous.remove(),()=>previous.remove());}}
+   window.MorrowwishAudio?.note?.([392,493.88,587.33][index],.5,.10);
+  }
+  async function finishFilm(){
+   if(disposed||finished)return;finished=true;clearTimeout(timer);const g=++generation;
+   skip.disabled=true;
+   if(shot!==shots.length-1){const img=await loadFrame(shots.length-1);if(!alive(g))return;if(img)present(img,shots.length-1);}
+   if(!alive(g))return;
+   if(!ending.isConnected)stage.append(ending);
+   // On total asset failure the live garden remains visible instead of a blank film.
+   card.hidden=false;button.hidden=false;caption.hidden=true;skip.hidden=true;
+   if(art){art.style.setProperty("inset","0 0 20% 0","important");art.style.setProperty("height","80%","important");}
+   window.MorrowwishAudio?.note?.(523.25,.8,.15);button.focus();
+  }
+  async function showShot(index){
+   if(disposed||finished)return;
+   if(index>=shots.length){void finishFilm();return;}
+   const g=generation,img=await loadFrame(index);if(!alive(g)||finished)return;
+   if(!img){void showShot(index+1);return;}
+   present(img,index);skip.focus();timer=setTimeout(()=>showShot(index+1),3400);
+  }
+  button.onclick=dismiss;skip.onclick=()=>void finishFilm();
+  ending.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();if(!finished)void finishFilm();else if(!card.hidden)dismiss();}});
+  window.addEventListener("cat-bond-active-save-changed",dismiss);window.addEventListener("morrowwish-language-change",render);render();
+  if(reduced)void finishFilm();else void showShot(0);
  }
  function scheduleFinish(){
   if(scheduled)return;scheduled=true;const scheduledRoot=State.S;queueMicrotask(()=>{scheduled=false;
