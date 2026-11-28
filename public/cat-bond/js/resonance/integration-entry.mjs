@@ -1,7 +1,7 @@
 import "./narrative-host.mjs?v=seated-cast-20261128";
 import "./npc-world.mjs?v=starfall-flow-20261128";
 import "./ambient-play.mjs";
-import "./world-runtime.mjs?v=forest-rescue-stage-20261128";
+import "./world-runtime.mjs?v=protagonist-consistent-20261128";
 import "./title-entry.mjs?v=player-visible-20261128";
 // The prologue uses living discoveries instead of a standalone bell prop.
 import "./chapter-cinematics.mjs?v=cinematic-frame-20261128";

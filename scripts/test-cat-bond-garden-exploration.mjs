@@ -24,3 +24,6 @@ const pose=win.GardenExploration.moonleafPose,home={x:100,y:100},target={x:300,y
 // Full DOM-sized touch rectangles remain inside the screen and avoid the
 // guide / previously placed badges on desktop and both mobile orientations.
 for(const [W,H,bw,bh] of [[1280,800,104,80],[390,844,84,70],[844,390,84,70]]){const avoid=[{left:W*.3,top:8,right:W*.7,bottom:76}];for(let i=0;i<7;i++){const m=win.GardenExploration.placeMarker(W*.5,H*.5,bw,bh,W,H,avoid);const b=m.box;assert.ok(b.left>=0&&b.top>=0&&b.right<=W&&b.bottom<=H);assert.ok(!avoid.some(a=>b.left<a.right&&b.right>a.left&&b.top<a.bottom&&b.bottom>a.top),'badge overlap '+W+'x'+H);avoid.push(b);}}
+
+// Never substitute another cat of the same species for the actual protagonist.
+const duplicate={cat:{uid:'other',species:'jinjc'}},hero={cat:{uid:'hero',species:'jinjc',protagonist:true}};assert.equal(win.GardenExploration.explorationPlayer({yard:{entities:[duplicate,hero]},yardPlayer:()=>hero}),hero);assert.equal(win.GardenExploration.explorationPlayer({yard:{entities:[duplicate]},yardPlayer:()=>null}),null);
