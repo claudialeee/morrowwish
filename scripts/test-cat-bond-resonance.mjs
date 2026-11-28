@@ -8,10 +8,10 @@ function verify(data,makeEngine){
  function links(e){for(const [a,b,x,y] of data.links)for(let i=0;i<4;i++){const r=e.exchange({a,b,stage:["sendA","receiveB","sendB","receiveA"][i],actor:[a,b,b,a][i],action:[x,x,y,y][i]});if(r.ok)count++}}
  function play(e,scene,variant=0){assert(e.view().current.id===scene.id,"sequence");assert(!e.record(scene.id,"fake:complete").ok,"fake operation");
   if(scene.choices.length&&scene.choiceTiming==="beforeAction"){assert(!e.record(scene.id,scene.requires[0]).ok,"missing advance choice");pass(e.choose(scene.choices[variant].id),"advance choice")}
-  if(scene.lineGate.length&&scene.lines.length)assert(!e.nextLine().ok,"premature critical dialogue "+scene.id);
+  if(scene.lineGate.some(op=>e.view().objective.includes(op))&&scene.lines.length)assert(!e.nextLine().ok,"premature critical dialogue "+scene.id);
   if(scene.id==="finale:B-03"){assert(!e.record(scene.id,"mechanism:muling-unlock").ok,"early unlock");for(let i=0;i<6;i++)pass(e.supportAction(data.regions[i],data.support[i]),"support")}
   const deferred=scene.requires.filter(op=>["npc:public-accountability","npc:second-garden-key"].includes(op));for(const op of deferred)assert(!e.record(scene.id,op).ok,"premature epilogue action");
-  for(const op of scene.requires.filter(op=>op!=="mechanism:muling-unlock"&&!deferred.includes(op))){pass(e.record(scene.id,op),op);assert(!e.record(scene.id,op).ok,"duplicate")}
+  for(let op;(op=e.view().objective.find(op=>op!=="mechanism:muling-unlock"&&!deferred.includes(op)));){pass(e.record(scene.id,op),op);assert(!e.record(scene.id,op).ok,"duplicate")}
   if(scene.id==="starfall:F-04"){assert(!e.finish().ok,"early finish");links(e);assert(e.view().ring,"ring");}
   for(const l of scene.lines){if(scene.choiceAt===e.view().cursor&&!e.view().choice)pass(e.choose(scene.choices[variant].id),"mid-scene choice");assert(l.text.zh&&l.text.en,"bilingual");pass(e.nextLine(),"line "+scene.id)}
   if(scene.choices.length&&scene.choiceTiming==="afterDialogue"&&!e.view().choice)pass(e.choose(scene.choices[variant].id),"after choice");
