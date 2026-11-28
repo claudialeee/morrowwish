@@ -19,3 +19,7 @@ console.log('PASS Canon 3 complete progression, six actual victory gates, two fi
 
 for(const target of ['prologue:P-05','harbor:H-01','forest:R-01','forge:E-01','sky:S-01','library:M-01','starfall:F-01','finale:B-01']){const {story}=developerCheckpoint(target);assert.equal(story.scene,target);assert.equal(story.melodies.length,['prologue:P-05','harbor:H-01','forest:R-01','forge:E-01','sky:S-01','library:M-01','starfall:F-01','finale:B-01'].indexOf(target)>0?['prologue:P-05','harbor:H-01','forest:R-01','forge:E-01','sky:S-01','library:M-01','starfall:F-01','finale:B-01'].indexOf(target)-1:0);}
 console.log('PASS all eight real developer checkpoint initializations');
+
+// Narrative payoff uses the actual restored arena, not the old regional plate.
+const makeFilm=id=>{const current=campaign.scenes.find(s=>s.id===id);const r=buildCanonicalScene({campaign,manifest,view:{current,choice:null,objective:current.requires.filter(o=>o.startsWith('cinematic:')),cursor:0,lineReady:true},staging:true});ok(r);return r.scene;};
+const reunion=makeFilm('finale:B-04');assert.equal(reunion.frames[0].image,'assets/combat/star-bell-arena-chorus-wide.webp');assert.ok(reunion.frames.slice(1).every(f=>f.image.endsWith('/b04-reunion.webp')&&f.waitForInput));assert.equal(reunion.allowSkip,true);const inward=makeFilm('starfall:F-05');assert.equal(inward.frames[0].requireLamp,true);assert.equal(inward.allowSkip,false);console.log('PASS restored arena, interactive lantern, unhurried reunion and skip contract');

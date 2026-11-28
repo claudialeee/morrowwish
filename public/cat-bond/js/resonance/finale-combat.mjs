@@ -258,6 +258,7 @@ function install(){
  const ai=BP.updateEnemyAI;
  BP.updateEnemyAI=function(dt,e,me){
   const f=this.resonanceFinale;if(!f)return ai.call(this,dt,e,me);
+  if(e.finaleActor==="muling"){e.x=this.W*.5;e.y=this.topMargin+(this.H-this.topMargin-this.bottomMargin)*.35;e.vx=e.vy=0;e.pose="idle";return;}
   if(e.finaleActor==="gate"||e.finaleActor==="reply-source"){const n=f.nodes[e.gateIndex];e.x=n.x;e.y=n.y;e.vx=e.vy=0;e.pose="idle";return;}
   if(e.finaleActor==="echo"){
    const area=this.H-this.topMargin-this.bottomMargin;
@@ -270,6 +271,10 @@ function install(){
   e.fireCd=99999;
  };
  function wrongReply(b,e){const f=b.resonanceFinale;if(!f||f.elapsed<f.wrongUntil)return;f.wrongUntil=f.elapsed+2.5;f.wrongCount++;const me=b.me();if(me?.alive){const angle=Math.atan2(me.y-e.y,me.x-e.x);b.spawnProj(e.x,e.y,angle,215,Math.max(8,me.maxhp*.15),"wild","#f2afbc",8,"ball",{element:"dark",isBasic:true});}notice(b,"这次节拍没对上！避开回响，再听一次。","Not quite! Dodge the echo and listen to its rhythm again.");b.vfx.ring(e.x,e.y,{r0:18,vr:160,life:.55,color:"#f2afbc",width:4});}
+ // Luna is only an inert movement anchor during recognition, never an attack target.
+ const autoBasic=BP.autoBasicAttack,gambits=BP.evalGambits;
+ BP.autoBasicAttack=function(f,tgt){if(this.resonanceFinale?.id==="finale:B-01"&&tgt?.finaleActor==="muling")return;return autoBasic.call(this,f,tgt);};
+ BP.evalGambits=function(f,tgt,...args){if(this.resonanceFinale?.id==="finale:B-01"&&tgt?.finaleActor==="muling")return;return gambits.call(this,f,tgt,...args);};
  const hurt=BP.hurtEnemy;
  BP.hurtEnemy=function(e,dmg,...args){
   const f=this.resonanceFinale;if(!f)return hurt.call(this,e,dmg,...args);

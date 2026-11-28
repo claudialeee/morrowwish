@@ -124,7 +124,7 @@ export async function decodeCinematicImages(scene){
   const urls=[...new Set(scene.frames.flatMap(f=>[f.image,...(f.layers||[]).map(l=>l.image)]))];
   // Sequential bounded decoding prevents a chapter from allocating all image memory at once.
   for(const url of urls){
-    const image=new Image();image.src=url;await image.decode();
+    const image=new Image();image.src=url;let timer;try{await Promise.race([image.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Cinematic decode timed out: '+url)),2500);})]);}finally{clearTimeout(timer);}
     if(!image.naturalWidth||!image.naturalHeight)throw Error('Empty cinematic image: '+url);
   }
 }
