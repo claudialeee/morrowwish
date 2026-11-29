@@ -279,7 +279,6 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
    if(lit){c.save();const active=i===p.node,rx=unit*.055,ry=unit*.021,cy=y+unit*.009;const g=c.createRadialGradient(x,cy,1,x,cy,radius*1.7);g.addColorStop(0,active?"#a6efff90":"#ffe69a90");g.addColorStop(1,"#fff5ca00");c.fillStyle=g;c.fillRect(x-radius*1.7,cy-radius*1.7,radius*3.4,radius*3.4);c.beginPath();c.ellipse(x,cy,rx,ry,0,0,Math.PI*2);c.strokeStyle="#49334f";c.lineWidth=Math.max(5,unit*.013);c.stroke();c.strokeStyle=active?"#a9efff":"#ffec92";c.lineWidth=Math.max(2.5,unit*.006);c.shadowColor=active?"#70e5ff":"#ffce47";c.shadowBlur=unit*.018;c.stroke();c.restore();}
 
   }
-  for(const i of [3,6]){const q=starPosition(p,i),collected=p.discoveries.includes("starlight-"+i);dot([q[0],q[1]-.055],unit*(collected?.008:.012),collected?"#f9e7a4":"#ffefb9");}
   const [gx,gy]=pt(pose.ground);c.save();c.fillStyle="rgba(24,27,52,"+(.25-pose.lift*1.5)+")";c.beginPath();c.ellipse(gx,gy+unit*.015,unit*.032,unit*.008,0,0,Math.PI*2);c.fill();c.restore();
   drawCat?.(pose.point[0],pose.point[1],pose.moving,null,.86,pose.face);
   label(p.node===0?tr("高路更短 · 下方留有古代路标","High route is shorter · Old markers lie below"):p.node===3?tr("看见圣所了！高处星石直通对岸","The sanctuary is in sight! Leap straight across"):p.node===6?tr("旧路标指向中央圣所，留下星纹拓片","An old marker points to the sanctuary; take a rubbing"):tr("点击金色光圈，跳向下一块星石","Tap a golden ring to jump to the next stone"),[.5,.08],Math.max(13,Math.min(19,unit*.035)));
