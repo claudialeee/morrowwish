@@ -1,0 +1,52 @@
+name: Verify real official Starbell entry
+on:
+  push:
+    branches: [qa/starbell-official-live-20261129]
+permissions:
+  contents: read
+jobs:
+  official-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test-starbell-site-entry.mjs
+      - name: Wait for production site deployment and real game route
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 100); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/46239563173")
+            if [[ $(jq -r .status <<<"$run") == completed ]]; then
+              test "$(jq -r .conclusion <<<"$run")" = success
+              break
+            fi
+            sleep 5
+          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/46239563173" --jq .conclusion)" = success
+          for i in $(seq 1 50); do
+            if curl -fsSL "https://morrowwish.vercel.app/starbell/preview-version.json?qa=official-$i" -o /tmp/rpg.json &&
+               jq -e '.sha|test("^[0-9a-f]{40}$")' /tmp/rpg.json &&
+               curl -fsSL "https://morrowwish.vercel.app/starbell/?qa=official-$i" -o /tmp/rpg.html &&
+               grep -Fq "data-source-sha=\"$(jq -r .sha /tmp/rpg.json)\"" /tmp/rpg.html; then
+              cat /tmp/rpg.json
+              break
+            fi
+            sleep 5
+          done
+          grep -Fq 'id="intro-start"' /tmp/rpg.html
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install chromium
+      - name: Real homepage click, desktop and portrait
+        run: node scripts/test-starbell-official-live-entry.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-route-screenshots
+          path: artifacts/official-route/
+          if-no-files-found: ignore
