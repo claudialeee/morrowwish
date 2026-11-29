@@ -402,7 +402,7 @@ function install(){
  const missing=mode==="region"?pendingInvites(v):[];const melodyReady=mode==="region"&&v.objective.includes("melody:"+w.location)&&!v.objective.includes("repair:"+w.location);const melodyName=explorer?.layout.features["melody:"+w.location];
  const inviteNext=melodyReady?(missing.length?tr("邀请 "+missing.map(n=>n.name.zh).join("、")+" 参加合奏。","Invite "+missing.map(n=>n.name.en).join(" and ")+" to join the performance."):tr("到古铃旁查看恢复结果。","See how the bell has been restored.")):"";
  const harborNext=inviteNext;
- const actionText=["sky:S-01","sky:S-02"].includes(v.current?.id)&&!skyPartsReady(v)?tr("完成千灯城主线","Finish the Lantern City story"):destination||harborNext||next;q.append(E("strong","rw-next",tr("主线下一步：","Main quest next: ")+actionText));objective.append(q);host.append(objective);
+ const actionText=["sky:S-01","sky:S-02"].includes(v.current?.id)&&!skyPartsReady(v)?tr("完成千灯城主线","Finish the Lantern City story"):destination||harborNext||next;if(!v.ending)q.append(E("strong","rw-next",tr("主线下一步：","Main quest next: ")+actionText));objective.append(q);host.append(objective);
 
   if(notice)host.append(E("p","rw-notice",Array.isArray(notice)?tr(...notice):notice));
 
