@@ -275,8 +275,9 @@ jobs:
           scope=full
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             base="$MW_SITE_BASE_SHA"
-            if [ -n "$base" ] && git merge-base --is-ancestor "$base" "$GITHUB_SHA"; then
-              git diff --name-only "$base" "$GITHUB_SHA" -- public src promotion/social-metrics-snapshot.json scripts/build-pages.mjs scripts/render-social-cards.mjs scripts/discovery.mjs scripts/fetch-cat-music.sh scripts/stage-starbell-production.mjs scripts/starbell-production-pin.json cloudflare-pages/wrangler.jsonc package.json package-lock.json | grep -vE '^public/(cat-bond|pawsibly-innocent)/' > /tmp/mw-release-paths || true
+            # Exact live tree comparison works even when branch history diverges.
+            if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$base^{commit}" && git diff --no-renames --name-only "$base" "$GITHUB_SHA" -- public src promotion/social-metrics-snapshot.json scripts/build-pages.mjs scripts/render-social-cards.mjs scripts/discovery.mjs scripts/fetch-cat-music.sh scripts/stage-starbell-production.mjs scripts/starbell-production-pin.json cloudflare-pages/wrangler.jsonc package.json package-lock.json > /tmp/mw-release-paths-all; then
+              grep -vE '^public/(cat-bond|pawsibly-innocent)/' /tmp/mw-release-paths-all > /tmp/mw-release-paths || test "$?" -eq 1
               cat /tmp/mw-release-paths
               if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(src/worker\.js|scripts/(build-pages|scoped-game-release|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing)\.yml|vercel\.json)$' /tmp/mw-release-paths; then
                 scope=starbell

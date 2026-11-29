@@ -28,3 +28,7 @@ console.log('PASS: studio release cost contract; no production traffic.');
 assert.ok(d.includes('run: node scripts/cloudflare-online-qa-budget.mjs'));
 assert.ok(d.includes('Restore immutable generated Starbell bundle'));
 assert.ok(d.includes('MW_STARBELL_STAGE_CACHE:'));
+
+assert.ok(d.includes('git diff --no-renames --name-only "$base" "$GITHUB_SHA"'));
+assert.ok(d.includes('> /tmp/mw-release-paths-all; then'));
+assert.ok(!d.includes('git merge-base --is-ancestor "$base" "$GITHUB_SHA"'));
