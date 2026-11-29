@@ -213,7 +213,7 @@ function install(){
   set("[data-finale-title]",tr(...sceneTitle[f.id]));
   const first=f.id==="finale:B-01",second=f.id==="finale:B-02";
    if(first){
-    const shield=b.enemies.find(e=>e.finaleActor==="ritual-shield"),goal=tr("击破仪式护盾，阻止交换","Break the ritual shield to interrupt the exchange"),hp=shield?Math.ceil(100*shield.hp/shield.maxhp):0,status=tr("护盾 ","Shield ")+hp+"%";
+    const shield=b.enemies.find(e=>e.finaleActor==="ritual-shield"),goal=tr("击破仪式护盾，打断暮铃施法","Break the ritual shield to interrupt Luna's spell"),hp=shield?Math.ceil(100*shield.hp/shield.maxhp):0,status=tr("护盾 ","Shield ")+hp+"%";
     set("[data-finale-objective]",goal);set("[data-finale-count]",status);el.dataset.phase="duel";
     const enemyName=document.getElementById("wild-name");if(enemyName)enemyName.textContent=tr("仪式护盾","Ritual shield");
     for(const selector of ["[data-finale-regions]","[data-finale-support]","[data-finale-clue]","[data-finale-record]","[data-finale-focus]"])el.querySelector(selector).hidden=true;

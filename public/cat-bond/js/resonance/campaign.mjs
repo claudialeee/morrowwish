@@ -1893,8 +1893,8 @@ export const campaign = {
         {
           "speaker": "xingya",
           "text": {
-            "zh": "找到了！从天文台往前走，星辰守卫后面就是最后一座古铃。",
-            "en": "Found it! Beyond the observatory, the last bell is behind the Star Guardian."
+            "zh": "找到了！从天文台往前走，星蚀幻灵后面就是最后一座古铃。",
+            "en": "Found it! Beyond the observatory, the last bell is behind the Eclipse Wraith."
           }
         },
         {
@@ -2020,8 +2020,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "‘修复六铃，开启记忆交换。以六地猫咪的记忆，换回封印中的记忆。’",
-            "en": "'Restore all six bells to begin the exchange. Trade the memories of the cats in all six regions for the memories in the seal.'"
+            "zh": "‘修复六座古铃，再敲响中央星铃，便可启动记忆交换。以六地猫咪的记忆，换回封印中的记忆。’",
+            "en": "'Restore the six ancient bells, then ring the central Star Bell to begin the exchange. Trade the memories of the cats in all six regions for the memories in the seal.'"
           }
         },
         {
@@ -2129,8 +2129,22 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "暮铃，别敲星铃！",
-            "en": "Luna, don't ring the Star Bell!"
+            "zh": "暮铃，别敲星铃！交换一旦完成，大家的记忆就会被夺走！",
+            "en": "Luna, don't ring the Star Bell! Once the exchange is complete, everyone will lose their memories!"
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "星铃已经开始回应了……铃光会护住我，直到交换完成。",
+            "en": "The Star Bell is already answering… Its light will shield me until the exchange is complete."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "那我就打破这层护盾，打断施法！暮铃，我不想伤害你，只想阻止交换。",
+            "en": "Then I'll break the shield and interrupt the spell! Luna, I don't want to hurt you. I only want to stop the exchange."
           }
         }
       ],
