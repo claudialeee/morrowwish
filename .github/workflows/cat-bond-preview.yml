@@ -572,6 +572,13 @@ jobs:
             test "$(curl -sS -o /dev/null -w '%{http_code}' "$URL/api/$endpoint")" = 403
           done
           done
+      - name: Reserve player capacity before optional online gameplay
+        if: inputs.full_live_replay == true
+        env:
+          CLOUDFLARE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_READ_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ad5c7e2459db758ac4a41973f4f6028b
+        run: node scripts/cloudflare-online-qa-budget.mjs
       - name: Smoke-test published preview with selected QA scope
         if: steps.publish_plan.outputs.required == 'true' || inputs.full_live_replay == true
         env:

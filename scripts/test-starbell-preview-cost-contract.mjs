@@ -18,3 +18,6 @@ assert.ok(w.includes('node scripts/test-starbell-official-path-browser.mjs /tmp/
 assert.ok(w.includes('Verify stable preview alias and API isolation'));
 assert.ok(w.includes('Require all exact-runtime and corrected opening acceptance gates'));
 console.log('PASS: identical runtime/partial retry reuse; explicit-only online gameplay; exact staged and bounded live gates preserved.');
+
+assert.ok(w.includes('Reserve player capacity before optional online gameplay'));
+assert.ok(w.includes('run: node scripts/cloudflare-online-qa-budget.mjs'));

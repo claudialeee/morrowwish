@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 const ci=new Set([
   'AGENTS.md','scripts/starbell-regression-scope.sh','scripts/starbell-release-gate.sh',
+  'scripts/cloudflare-online-qa-budget.mjs',
   'scripts/test-starbell-preview-cost-contract.mjs','.github/workflows/verify-starbell-preview-cost.yml',
   'scripts/starbell-test-impact.mjs','scripts/test-starbell-scoped-media.mjs',
   'scripts/starbell-run-scoped.sh','scripts/test-starbell-telemetry.mjs',

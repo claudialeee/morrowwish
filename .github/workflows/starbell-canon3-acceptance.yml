@@ -19,6 +19,7 @@ on:
       - 'scripts/starbell-release-gate.sh'
       - 'scripts/starbell-regression-scope.sh'
       - 'scripts/starbell-test-impact.mjs'
+      - 'scripts/cloudflare-online-qa-budget.mjs'
       - '.github/workflows/verify-starbell-preview-cost.yml'
       - 'scripts/starbell-run-scoped.sh'
       - 'scripts/test-starbell-scoped-media.mjs'
@@ -59,6 +60,7 @@ jobs:
           STARBELL_SCOPE_PLAN_FILE: /tmp/starbell-scope-plan
         run: |
           node scripts/starbell-test-impact.mjs --self-test
+          node scripts/cloudflare-online-qa-budget.mjs --self-test
           node scripts/test-starbell-preview-cost-contract.mjs
           bash -n scripts/starbell-regression-scope.sh scripts/starbell-release-gate.sh scripts/starbell-run-scoped.sh
           scope=$(bash scripts/starbell-regression-scope.sh "$GITHUB_SHA")
