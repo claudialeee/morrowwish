@@ -1,5 +1,5 @@
 import {campaign} from "./campaign.mjs";
-import {makeEngine} from "./engine.mjs?v=finale-memory-reveal-20261128";
+import {makeEngine} from "./engine.mjs?v=garden-trust-20261129";
 import {layouts,storyNpcPoint} from "./world-exploration.mjs?v=library-starfall-20261128";
 import {storyPartyPatch} from "./story-party.mjs";
 import {validReplyProof} from "./canon22-finale-replies.mjs";
@@ -18,7 +18,7 @@ export function createSlotRuntime(State,{notify=()=>{}}={}){
  function capture(){const token=Object.freeze({});leases.set(token,{root:State.S,slot:State.activeSlot?.(),scene:read().view().current?.id??null});return token}
  function check(token){if(!token)return true;const lease=leases.get(token);return !!lease&&lease.root===State.S&&lease.slot===State.activeSlot?.()&&lease.scene===(read().view().current?.id??null)}
  function subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)}
- function view(){const e=read(),v=e.view(),s=e.snapshot();return {...v,...(globalThis.window?.__STARBELL_DEVELOPER__?{regions:[...campaign.regions]}:{}),completed:s.completed,trust:s.trust,links:s.links,sanctuaries:s.sanctuaries,melodies:s.melodies,returned:s.returned,postgame:s.postgame,ruins:s.ruins,ambientDone:s.ambientDone,revision:s.revision}}
+ function view(){const e=read(),v=e.view(),s=e.snapshot();return {...v,...(globalThis.window?.__STARBELL_DEVELOPER__?{regions:[...campaign.regions]}:{}),completed:s.completed,trust:s.trust,links:s.links,sanctuaries:s.sanctuaries,melodies:s.melodies,returned:s.returned,postgame:s.postgame,ruins:s.ruins,ambientDone:s.ambientDone,gardenInvited:s.gardenInvited,gardenSecrets:s.gardenSecrets,revision:s.revision}}
  // The optional physical side effect is part of the same local save as story
  // evidence. World ownership remains with the caller; only these fields may
  // be patched here. A cloud backup error does not undo a successful local save.
@@ -53,8 +53,9 @@ export function createSlotRuntime(State,{notify=()=>{}}={}){
     return fail(saved?.reason||"save-failed");
    }
   }finally{busy=false}
+  const gardenInvites=r.state.gardenInvited.filter(id=>!previous.gardenInvited.includes(id));
   const trustChanges=Object.entries(r.state.trust).flatMap(([id,value])=>value===previous.trust[id]?[]:[{id,delta:value-previous.trust[id],value}]);
-  if(State.S===root&&State.activeSlot?.()===slot)for(const listener of listeners){try{listener({revision:r.state.revision,sceneId:r.state.scene,trustChanges,joined:party?.joined||[],left:party?.left||[]})}catch(error){console.error("Narrative notification failed after local save",error)}}
+  if(State.S===root&&State.activeSlot?.()===slot)for(const listener of listeners){try{listener({revision:r.state.revision,sceneId:r.state.scene,trustChanges,gardenInvites,joined:party?.joined||[],left:party?.left||[]})}catch(error){console.error("Narrative notification failed after local save",error)}}
   return {ok:true,state:clone(r.state)};
  }
  const op=(sceneId,operation,options)=>transaction(e=>e.record(sceneId,operation),options);
@@ -155,6 +156,7 @@ export function createSlotRuntime(State,{notify=()=>{}}={}){
   return transaction(e=>e.postgame(id,operation),{token,physical:guarded});
  }
  function commitRuinsVictory({attemptId,duoPromise,verified,outcome,token}={}){if(verified!==true||outcome!=="win"||!token||!check(token)||State.S.resonanceExploration?.location!=="starfall")return fail("ruins-unverified");const first=!view().postgame.includes("postgame:ruins");const coins=(first?100:30)+(duoPromise===true?15:0),fish=(first?5:2)+(duoPromise===true?1:0);return transaction(e=>e.ruinsClear(attemptId,duoPromise),{token,physical:p=>({coins:(p.coins||0)+coins,fish:(p.fish||0)+fish})})}
+ function completeGardenTrust(id,token){if(!token||!check(token)||globalThis.window?.__game?.scene!=="yard")return fail("garden-conversation-unavailable");return transaction(e=>e.completeGardenTrust(id),{token})}
  function npcProfile(id){const actor=campaign.cast[id];if(!actor||id==="player")return null;const v=view();return {id,name:clone(actor.name),region:actor.region,trust:v.trust[id],returned:v.returned.includes(id),phase:id==="muling"?v.muling:null,availableAmbient:read().ambientAvailable(actor.region).filter(a=>a.npc===id)}}
  function residents(region){const v=view();if(region==="garden"){const ids=[...v.returned];if(v.current?.id==="epilogue:E-02")ids.push("jiedeng");const gardenAmbient=read().ambientAvailable("garden");const companionVisit=["companion","identity-revealed"].includes(v.muling)&&gardenAmbient.some(a=>a.npc==="muling");if(v.ending||["epilogue:E-02","epilogue:E-03"].includes(v.current?.id)||(v.current?.id==="prologue:P-05"&&!v.openingMet)||companionVisit)ids.unshift("muling");return [...new Set(ids)].map(npcProfile).filter(Boolean)}
   if(!v.regions.includes(region))return [];const ids=Object.values(campaign.cast).filter(n=>n.region===region&&!(region==="harbor"&&v.current?.id==="harbor:H-01"&&n.id==="jiedeng")).map(n=>n.id);const scene=v.current,scripted=["sky:S-04","library:M-03","library:M-05","starfall:F-03","starfall:F-04","starfall:F-05"].includes(scene?.id);
@@ -165,5 +167,5 @@ export function createSlotRuntime(State,{notify=()=>{}}={}){
  // Joint flight and paired-water tasks render their participants in their own mechanism.
  const follows=()=>false;
  function meetTraveler(token){if(!token||!check(token))return fail("stale-action");return transaction(e=>e.meetTraveler(),{token});}
- return Object.freeze({capture,meetTraveler,isCurrentAction:check,completeNPCScene,commitFinaleVictory,commitRuinsVictory,subscribe,exchange,initialize:()=>State.S.resonance?{ok:true,state:clone(State.S.resonance)}:transaction(e=>({ok:true,state:e.snapshot()})),npcProfile,residents,follows,view,snapshot:()=>read().snapshot(),choose:(id,token)=>transaction(e=>e.choose(id),{token}),nextLine:token=>transaction(e=>e.nextLine(),{token}),finish:token=>transaction(e=>e.finish(),{token}),recordNPC,evidence,ambient,support,postgame,ambientAvailable:region=>read().ambientAvailable(region),supportProfile:region=>read().supportProfile(region)});
+ return Object.freeze({capture,meetTraveler,isCurrentAction:check,completeNPCScene,commitFinaleVictory,commitRuinsVictory,subscribe,exchange,initialize:()=>State.S.resonance?{ok:true,state:clone(State.S.resonance)}:transaction(e=>({ok:true,state:e.snapshot()})),npcProfile,residents,follows,view,snapshot:()=>read().snapshot(),choose:(id,token)=>transaction(e=>e.choose(id),{token}),nextLine:token=>transaction(e=>e.nextLine(),{token}),finish:token=>transaction(e=>e.finish(),{token}),recordNPC,evidence,ambient,support,postgame,completeGardenTrust,ambientAvailable:region=>read().ambientAvailable(region),supportProfile:region=>read().supportProfile(region)});
 }
