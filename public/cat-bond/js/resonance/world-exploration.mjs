@@ -84,12 +84,18 @@ export function exchangeOptions(bridge,region,links){
 export function createExplorer(bridge,region,{deferForestMelody=false,deferHarborMelody=false,deferSkyMelody=false,deferForgeMelody=false,deferLibraryMelody=false,deferStarfallMelody=false,adventureActions=false}={}){
  const layout=layouts[region];if(!layout)throw Error("Unknown region");
  const owner=bridge.slotIdentity(),live=()=>bridge.isSlot(owner)&&bridge.world().location===region;const saved=bridge.world().positions[region],mainPath=layout.paths;let path=region==="sky"&&bridge.surveyStatus()?.remote?skySurveyPath:mainPath;let facing=1,pos=saved?[saved.x,saved.y]:[...path[0]],dest=null,puzzle=null,active=null,travel=[],error="",cargo=bridge.world().cargo?.actor===region?bridge.world().cargo:null,invited=new Set(region==="harbor"?bridge.harborInvited():region==="forest"?bridge.forestInvited():region==="sky"?bridge.skyInvited():region==="forge"?bridge.forgeInvited():region==="library"?bridge.libraryInvited():region==="starfall"?bridge.starfallInvited():[]);
- let routeSegment=closest(path,pos).i;pos=closest(path,pos).p;
+ const spur=region==='harbor'?[[.195,.50],[.153,.44],[.131,.341]]:null;
+ const mainSegs=mainPath.length-1;
+ const locate=p=>{const m=closest(path,p);if(!spur)return m;const q=closest(spur,p);return distance(q.p,p)+1e-7<distance(m.p,p)?{...q,i:mainSegs+q.i}:m;};
+ let initial=locate(pos),routeSegment=initial.i;pos=initial.p;
  function nextDest(){const q=travel.shift();dest=q?.p||null;if(q)routeSegment=q.i;}
  function routeTo(target,start){if(target.i>start.i){for(let i=start.i+1;i<=target.i;i++)travel.push({p:path[i],i:i-1});}else if(target.i<start.i){for(let i=start.i;i>target.i;i--)travel.push({p:path[i],i});}travel.push({p:target.p,i:target.i});}
  function walk(x,y){
   if(!Number.isFinite(x)||!Number.isFinite(y)||puzzle||!live())return false;
-  if(region==="harbor"&&[[.153,.44],[.131,.341]].some(p=>distance(p,[x,y])<.035)){const targetPoint=[x,y],junction=[.195,.50];const start=closest(path,pos),target=closest(path,junction);travel=[];routeTo(target,start);travel.push({p:junction,i:target.i},{p:targetPoint,i:null});nextDest();return true;}
+  if(spur){const target=locate([x,y]),start=locate(pos),a=start.i>=mainSegs,b=target.i>=mainSegs;travel=[];const junction=closest(path,spur[0]);
+   const moveSpur=(from,to)=>{const i=from.i-mainSegs,j=to.i-mainSegs;if(j>i)for(let k=i+1;k<=j;k++)travel.push({p:spur[k],i:mainSegs+k-1});else if(j<i)for(let k=i;k>j;k--)travel.push({p:spur[k],i:mainSegs+k});travel.push({p:to.p,i:to.i});};
+   if(a&&b)moveSpur(start,target);else if(a){moveSpur(start,{p:spur[0],i:mainSegs});routeTo(target,junction);}else if(b){routeTo(junction,start);moveSpur({p:spur[0],i:mainSegs},target);}else routeTo(target,start);nextDest();return true;
+  }
   const target=closest(path,[x,y]),start=Number.isInteger(routeSegment)&&path[routeSegment+1]?{i:routeSegment,...segment(pos,path[routeSegment],path[routeSegment+1])}:closest(path,pos);
   travel=[];routeTo(target,start);nextDest();return true;
  }

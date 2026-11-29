@@ -37,8 +37,8 @@ try{
  await page.locator('.sky-lookout-view[data-painting-ready="true"]').waitFor();
  const im=page.locator('.sky-lookout-painting');assert.match(await im.getAttribute('src'),height>width?/story-cloud-tea-seated\.webp$/:/cloud-lookout\.jpg$/);
  for(let i=0;i<3;i++){
- const proof=await page.locator('.res-host').evaluate(root=>{const s=root.querySelector('.sky-lookout-view'),p=root.querySelector('.res-dialogue'),im=s.querySelector('img'),n=root.querySelector('.res-visible-next'),a=s.getBoundingClientRect(),b=p.getBoundingClientRect(),c=n.getBoundingClientRect();return {fit:getComputedStyle(im).objectFit,loaded:im.naturalWidth>0,apart:a.bottom<=b.top+1||a.right<=b.left+1,artHeight:a.height,artWidth:a.width,buttonHeight:c.height,hit:document.elementFromPoint(c.x+c.width/2,c.y+c.height/2)===n,inside:c.bottom<=innerHeight+1&&c.top>=0,hidden:root.querySelector('.res-portrait').hidden};});
- assert.ok(proof.fit==='contain'&&proof.loaded&&proof.apart&&proof.artHeight>100&&proof.artWidth>100&&proof.buttonHeight>=43&&proof.hit&&proof.inside&&proof.hidden,name+' '+lang+' '+JSON.stringify(proof));
+ const proof=await page.locator('.res-host').evaluate(root=>{const s=root.querySelector('.sky-lookout-view'),p=root.querySelector('.res-dialogue'),im=s.querySelector('img'),n=root.querySelector('.res-visible-next'),a=s.getBoundingClientRect(),b=p.getBoundingClientRect(),c=n.getBoundingClientRect();return {fit:getComputedStyle(im).objectFit,loaded:im.naturalWidth>0,full:a.width>=root.clientWidth-3&&a.height>=root.clientHeight-3,artHeight:a.height,artWidth:a.width,buttonHeight:c.height,hit:document.elementFromPoint(c.x+c.width/2,c.y+c.height/2)===n,inside:c.bottom<=innerHeight+1&&c.top>=0,hidden:root.querySelector('.res-portrait').hidden};});
+ assert.ok(proof.fit==='cover'&&proof.loaded&&proof.full&&proof.artHeight>100&&proof.artWidth>100&&proof.buttonHeight>=43&&proof.hit&&proof.inside&&proof.hidden,name+' '+lang+' '+JSON.stringify(proof));
  if(i===0)await page.screenshot({path:out+'/tea-'+name+'-'+lang+'.png'});
  await press(next);assert.equal(await page.evaluate(()=>window.teaCursor()),i+1);
  }
