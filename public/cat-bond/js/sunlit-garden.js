@@ -126,6 +126,11 @@
     // Preserve the existing optional encounter, but never advertise departure as the current quest.
     if(phase==='meet')add('跳过此次相遇','Skip this encounter',travel,false);
     guide.append(toggle);if(phase==='meet'){const skip=row.lastElementChild;if(skip)guide.append(skip);}
+    const help=document.createElement('details');help.className='sg-optional-guide';
+    const summary=document.createElement('summary');summary.textContent=en?'Explore & raise cats':'探索与猫咪养成';
+    const description=document.createElement('p');description.textContent=en?'Explore the garden, find wild cats and challenge them to recruit new companions. Use the menu to raise cats, learn skills and form a team. Every region has more discoveries and wild cats. All of these are optional; continue the story whenever you like.':'探索花园，寻找野猫并挑战它们，收集新的猫咪伙伴。通过菜单培养猫咪、学习技能、搭配队伍。之后的每个地区也有探索和野猫挑战。这些都是可选玩法，随时可以继续主线。';
+    const search=document.createElement('button');search.type='button';search.textContent=en?'Find a wild cat':'寻找野猫';search.onclick=()=>{if(active&&state()===visitedState&&game.scene==='yard'&&!game.worldDialogueOpen?.()){const yard=game.yard;if(!yard?.bushes?.length)return;if(!yard.hide)yard.startHideAndSeek();const spot=yard.hide?.spot;if(spot){game.yardWalkTo(spot.x,spot.y,()=>game.yardTap(spot.x,spot.y));help.open=false;}}};
+    help.append(summary,description,search);guide.append(help);
   }
   function approachHomeNpc(id){
     if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.())return false;
