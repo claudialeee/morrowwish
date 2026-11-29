@@ -1851,8 +1851,8 @@ export const campaign = {
         {
           "speaker": "xingya",
           "text": {
-            "zh": "你们来得正好！这些星石会一闪一闪的。等脚下的星石亮起来，再跳到下一块亮着的石头上。跟着星光就能到天文台啦！",
-            "en": "Perfect timing! These star stones light up in turns. Wait for yours to glow, then jump to the next glowing stone. Follow the starlight to the observatory!"
+            "zh": "你们来得正好！点击亮着金色光圈的相邻星石就能跳过去。上方路线更短，下方可以看看旧路标。不用等，跟着亮光就能到天文台啦！",
+            "en": "Perfect timing! Tap a nearby stone with a golden ring to jump. The upper route is shorter, and the lower route has an old marker. No need to wait—follow the light to the observatory!"
           },
           "afterOperations": [
             "npc:central-dispute"
@@ -1927,8 +1927,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "看，就在那里！小心前面的守卫。",
-            "en": "Look, there it is! Watch out for the guardian."
+            "zh": "看，就在那里！小心前面的星蚀幻灵。",
+            "en": "Look, there it is! Watch out for the Eclipse Wraith."
           }
         },
         {

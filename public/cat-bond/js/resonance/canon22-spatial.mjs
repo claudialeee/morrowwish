@@ -275,14 +275,14 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
   c.save();c.lineWidth=Math.max(1.5,unit*.004);c.strokeStyle="#f7e9baae";c.shadowColor="#efd7a9";c.shadowBlur=8;
   c.beginPath();p.visited.forEach((i,j)=>{const q=pt(starPosition(p,i));j?c.lineTo(...q):c.moveTo(...q);});if(p.walk)c.lineTo(...pt(pose.ground));c.stroke();c.restore();
   for(let i=0;i<starNodes.length;i++){const q=starPosition(p,i),visited=p.visited.includes(i),reachable=starEdges[p.node].includes(i),lit=i===p.node||reachable;const [x,y]=pt(q),radius=unit*(i===p.node?.055:reachable?.042:.024);
-   if(lit){const g=c.createRadialGradient(x,y,1,x,y,radius);g.addColorStop(0,visited?"#fff0bdc0":"#d8e4ee80");g.addColorStop(1,"#f4df8c00");c.fillStyle=g;c.fillRect(x-radius,y-radius,radius*2,radius*2);}
-   c.save();c.globalAlpha=lit?1:visited?.77:.48;paintArt(c,"star-step-stone",x,y,unit*.115,unit*.079,.5,.34);c.restore();
+   c.save();c.globalAlpha=lit?1:visited?.65:.36;paintArt(c,"star-step-stone",x,y,unit*.115,unit*.079,.5,.34);c.restore();
+   if(lit){c.save();const active=i===p.node,rx=unit*.055,ry=unit*.021,cy=y+unit*.009;const g=c.createRadialGradient(x,cy,1,x,cy,radius*1.7);g.addColorStop(0,active?"#a6efff90":"#ffe69a90");g.addColorStop(1,"#fff5ca00");c.fillStyle=g;c.fillRect(x-radius*1.7,cy-radius*1.7,radius*3.4,radius*3.4);c.beginPath();c.ellipse(x,cy,rx,ry,0,0,Math.PI*2);c.strokeStyle="#49334f";c.lineWidth=Math.max(5,unit*.013);c.stroke();c.strokeStyle=active?"#a9efff":"#ffec92";c.lineWidth=Math.max(2.5,unit*.006);c.shadowColor=active?"#70e5ff":"#ffce47";c.shadowBlur=unit*.018;c.stroke();c.restore();}
 
   }
   for(const i of [3,6]){const q=starPosition(p,i),collected=p.discoveries.includes("starlight-"+i);dot([q[0],q[1]-.055],unit*(collected?.008:.012),collected?"#f9e7a4":"#ffefb9");}
   const [gx,gy]=pt(pose.ground);c.save();c.fillStyle="rgba(24,27,52,"+(.25-pose.lift*1.5)+")";c.beginPath();c.ellipse(gx,gy+unit*.015,unit*.032,unit*.008,0,0,Math.PI*2);c.fill();c.restore();
   drawCat?.(pose.point[0],pose.point[1],pose.moving,null,.86,pose.face);
-  label(p.node===0?tr("高路更短 · 下方留有古代路标","High route is shorter · Old markers lie below"):p.node===3?tr("看见圣所了！高处星石直通对岸","The sanctuary is in sight! Leap straight across"):p.node===6?tr("旧路标指向中央圣所，留下星纹拓片","An old marker points to the sanctuary; take a rubbing"):tr("沿相连的星石前往遗迹","Follow the connected stones toward the ruins"),[.5,.08],Math.max(13,Math.min(19,unit*.035)));
+  label(p.node===0?tr("高路更短 · 下方留有古代路标","High route is shorter · Old markers lie below"):p.node===3?tr("看见圣所了！高处星石直通对岸","The sanctuary is in sight! Leap straight across"):p.node===6?tr("旧路标指向中央圣所，留下星纹拓片","An old marker points to the sanctuary; take a rubbing"):tr("点击金色光圈，跳向下一块星石","Tap a golden ring to jump to the next stone"),[.5,.08],Math.max(13,Math.min(19,unit*.035)));
  }else if(p.kind==="light"){
   const angle=p.angle,show=p.operation==="puzzle:lantern-show";
   if(show){

@@ -2,17 +2,17 @@ import {REGIONAL_BOSSES,bossKey,optionalBossAvailable} from "./regional-bosses.m
 import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
 import { campaign } from "./campaign.mjs";
 import {withForeground,depthScale} from "./exploration-depth.mjs";
-import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp} from "./canon22-spatial.mjs?v=star-targets-20261128";
+import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp} from "./canon22-spatial.mjs?v=names-art-20261129";
 import {chaseArt,drawPortraitChase,portraitChaseTap} from "./portrait-chase.mjs";
 import {portraitAsset,projectPortrait,unprojectPortrait,projectFarwindLandscape,unprojectFarwindLandscape,projectWideGround,unprojectWideGround} from "./portrait-map.mjs?v=library-stairs-20261128";
 import {paintArt} from "./canon22-art.mjs";
 import {hasPendingDialogue} from "./dialogue-ui.mjs";
 import {mirrorInputAt} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import { openFinaleLatch } from "./finale-latch.mjs";
-import { createWorldBridge } from "./world-bridge.mjs?v=direct-ledger-proof-20261128";
+import { createWorldBridge } from "./world-bridge.mjs?v=names-art-20261129";
 import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
 import {markerMetrics,layoutMarkerLabels,layoutVisibleMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=visible-labels-20261128";
-import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=library-starfall-20261128";
+import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=names-art-20261129";
 import {paintHarborEnvironment,paintHarborPuzzle,harborObjective,harborPuzzleHint,paintHarborCeremony,paintHarborPortraitCeremony} from "./harbor-presentation.mjs";
 import {paintForgeEnvironment,paintForgeCeremony,forgeObjective,paintForgePuzzle} from "./forge-presentation.mjs";
 import { echoBeaconOptions,symbol,featureIcon,puzzleWords,puzzleHit,paintPuzzle } from "./world-mechanisms.mjs?v=player-acceptance-20261128-r2";
@@ -33,7 +33,7 @@ const ruinsPoint=[.23,.78];
 const duoMemories={harbor:"creek",forest:"sakura",forge:"volcano",starfall:"ruins"};
 const cargoNames={"beacon-supply-vessel":["旧版物资（已停用）","Retired delivery"],"herbs-waterway-map":["药材与水路图","Herbs and waterway map"],"cooling-plans-herbs":["冷却水与药材","Cooling water and herbs"],"pumps-tools":["水泵与工具","Pumps and tools"],"wind-vanes-flight-parts":["风向仪与飞行部件","Wind vanes and flight parts"],"wind-data-airship-route":["风况与飞艇航路","Wind data and airship route"],"courier-route":["信使航线","Courier route"],"archived-flight-maps":["旧航图与档案","Archived flight maps"],"star-chart-coordinates":["星图及坐标","Star chart and coordinates"],"astronomical-observations":["天文观测记录","Astronomical observations"],"navigation-bell-compass":["导航铃与星罗盘","Navigation bell and star compass"],"beacon-response":["港口航行回报","Harbor navigation response"]};
 const cargoName=id=>cargoNames[id]?tr(...cargoNames[id]):id;
-import {libraryWords,libraryBlocked,paintLibraryEnvironment,routeGesture} from "./library-mechanisms.mjs?v=library-starfall-20261128";
+import {libraryWords,libraryBlocked,paintLibraryEnvironment,routeGesture} from "./library-mechanisms.mjs?v=names-art-20261129";
 import {paintSkyFlight,paintSkyWeather,skyLaunch,skyPartsReady,canLandSkyFlight} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
 
 
@@ -206,7 +206,7 @@ function install(){
    const p=activePuzzle,row=host.querySelector(".rw-puzzle-controls");
    if(row){
     const rail=E("aside","rw-fit-rail rw-dedicated-rail");rail.setAttribute("aria-label",tr("小游戏目标与操作","Minigame goal and controls"));
-    const guide=p.type==="canonSpatial"?(p.spatial.kind==="bellPattern"?[["修好路标","Repair the road signs"],["观察上方重复的图案，选择缺失的最后一个图案。答错可以直接重试。","Look at the repeating pattern above and choose the missing final symbol. Try again freely if needed."]]:p.spatial.kind==="bridge"?[(p.operation==="puzzle:moonleaf-loop"?["打破森林回环","Break the forest loop"]:["跨过月叶桥","Cross the moonleaf bridge"]),(p.operation==="puzzle:moonleaf-loop"?["上次连通的方向已经变了。先找到现在亮着的桥，再沿它走出回环。","The route has changed. Find the bridge that is lit now and follow it out of the loop."]:["沿发光的落脚点探索。观察月叶的方向和桥面的变化，找到通往小猫的路。","Explore the glowing landings. Watch how the moonleaf changes the bridges, and find a route to the trapped kitten."])]:p.spatial.kind==="stars"?[["踏着星光到达对岸","Reach the far side on starlight"],["沿发光的相邻星石前往遗迹。高路较短，下方可调查旧路标。","Jump along lit neighboring stones toward the ruins. Take the high shortcut or explore the old markers below."]]:p.operation==="puzzle:lantern-show"?[["为小猫表演灯影","Put on a shadow show"],["选择影子形状，拖动灯光观察变化，准备好后继续庆典。","Pick a shadow shape, drag the light to experiment, then continue the festival."]]:[["寻找三只影子猫","Find three hiding shadow cats"],["点击闪烁的眼睛。每找到一只都会计数，三只找齐后点击出口。","Tap the glimmering eyes. Each cat counts immediately; tap the exit after finding all three."]]):p.type==="skyFlight"?[["安全滑翔到目的地","Glide safely to the destination"],["拖动控制高度。高空更快，低空更稳；羽毛可兑换金币，撞云会减速并失去一根羽毛。","Steer up or down. The upper route is faster; the lower route is steadier. Feathers earn coins; entering a cloud slows you and costs one feather."]]:libraryWords(p)||puzzleWords[p.type];
+    const guide=p.type==="canonSpatial"?(p.spatial.kind==="bellPattern"?[["修好路标","Repair the road signs"],["观察上方重复的图案，选择缺失的最后一个图案。答错可以直接重试。","Look at the repeating pattern above and choose the missing final symbol. Try again freely if needed."]]:p.spatial.kind==="bridge"?[(p.operation==="puzzle:moonleaf-loop"?["打破森林回环","Break the forest loop"]:["跨过月叶桥","Cross the moonleaf bridge"]),(p.operation==="puzzle:moonleaf-loop"?["上次连通的方向已经变了。先找到现在亮着的桥，再沿它走出回环。","The route has changed. Find the bridge that is lit now and follow it out of the loop."]:["沿发光的落脚点探索。观察月叶的方向和桥面的变化，找到通往小猫的路。","Explore the glowing landings. Watch how the moonleaf changes the bridges, and find a route to the trapped kitten."])]:p.spatial.kind==="stars"?[["踏着星光到达对岸","Reach the far side on starlight"],["点击金色光圈跳向相邻星石，不用等待。上方较短，下方可调查旧路标。","Tap a golden ring to jump to a neighboring stone; no waiting. Take the upper shortcut or explore the old markers below."]]:p.operation==="puzzle:lantern-show"?[["为小猫表演灯影","Put on a shadow show"],["选择影子形状，拖动灯光观察变化，准备好后继续庆典。","Pick a shadow shape, drag the light to experiment, then continue the festival."]]:[["寻找三只影子猫","Find three hiding shadow cats"],["点击闪烁的眼睛。每找到一只都会计数，三只找齐后点击出口。","Tap the glimmering eyes. Each cat counts immediately; tap the exit after finding all three."]]):p.type==="skyFlight"?[["安全滑翔到目的地","Glide safely to the destination"],["拖动控制高度。高空更快，低空更稳；羽毛可兑换金币，撞云会减速并失去一根羽毛。","Steer up or down. The upper route is faster; the lower route is steadier. Feathers earn coins; entering a cloud slows you and costs one feather."]]:libraryWords(p)||puzzleWords[p.type];
     const title=E("strong","rw-minigame-title",tr(...(guide?.[0]||["完成机关","Complete the mechanism"]))),hint=E("p","rw-minigame-hint",tr(...(guide?.[1]||["点击场景中的机关，或使用下方操作按钮。","Interact with the scene or use the controls below."])));
     const progress=E("p","rw-minigame-progress");progress.setAttribute("role","status");
     if(p.type==="lanternFocus")progress.textContent=tr("已点亮星灯 ","Star lanterns lit ")+p.values.filter((v,i)=>v===p.goal[i]).length+"/"+p.goal.length;

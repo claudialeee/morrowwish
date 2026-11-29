@@ -1,6 +1,6 @@
 import {campaign} from "./campaign.mjs";
 import {makeEngine} from "./engine.mjs?v=garden-trust-20261129";
-import {layouts,storyNpcPoint} from "./world-exploration.mjs?v=library-starfall-20261128";
+import {layouts,storyNpcPoint} from "./world-exploration.mjs?v=names-art-20261129";
 import {storyPartyPatch} from "./story-party.mjs";
 import {validReplyProof} from "./canon22-finale-replies.mjs";
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
