@@ -32,4 +32,13 @@ try{
  scenario('test-only NPC changes',{'scripts/test-starbell-postgame-npc.mjs':'// test'},'npc-dialogue');
  scenario('shared state changed',{'public/cat-bond/js/state.js':'const x=2;'},'full');
  scenario('cache-busting only',{[entry]:'<script src="a.js?v=2"></script>'},'telemetry');
+ scenario('CI-only follow-up',{'scripts/test-starbell-impact-git.mjs':'// policy fixture'},'telemetry');
+ git('reset','--hard',base);git('clean','-fd');
+ put(css,'@media(max-width:700px){#stage :is(.other){display:none}}');
+ git('add','.');git('commit','-qm','accepted NPC change');const accepted=git('rev-parse','HEAD');
+ put(spatial,p.replace('light()','ring()'));git('add','.');git('commit','-qm','subsequent spatial change');const next=git('rev-parse','HEAD');
+ const select=(from,to)=>execFileSync(process.execPath,[script,from,to],{cwd:root,encoding:'utf8'}).trim();
+ assert.equal(select(base,next),'npc-dialogue,star-steps');
+ assert.equal(select(accepted,next),'star-steps');
+ console.log('PASS accepted baseline eliminates already validated NPC scope');
 }finally{rmSync(root,{recursive:true,force:true});}
