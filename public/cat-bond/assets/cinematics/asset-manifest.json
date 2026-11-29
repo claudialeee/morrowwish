@@ -785,14 +785,15 @@
       {
         "assetId": "remaster-f05-atlas",
         "alt": {
-          "zh": "六座古铃受到中央回响冲击",
-          "en": "The six bells shake under the central echo"
+          "zh": "暮铃的研究指向中央星铃",
+          "en": "Luna's research points to the Star Bell"
         },
         "durationMs": 4000,
         "transitionMs": 680,
         "lines": [
           2,
-          3
+          3,
+          4
         ],
         "camera": {
           "from": {

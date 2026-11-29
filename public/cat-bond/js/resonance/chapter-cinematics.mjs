@@ -108,7 +108,7 @@ async function play(sceneId){
      if(!runtime.nextLine(token).ok)throw Error("dialogue-save-failed");
     }
     if(!current())return;
-    if(sceneId!=="finale:B-04"&&!await acknowledge(s.title,sceneId==="starfall:F-02"?{zh:"原来当年是你用自己的记忆封住回响。五座古铃已经恢复，现在去找暮铃。",en:"You sealed the echoes with your own memories. Five ancient bells now ring again. Find Luna."}:sceneId==="starfall:F-05"?{zh:"暮铃奔向了中央星铃。追上她，阻止回响夺走更多记忆。",en:"Luna has run toward the Star Bell. Follow her before the echoes steal more memories."}:{zh:"记忆终于回来了。现在一起回家。",en:"The memories have returned. It is time to go home."},sceneId==='finale:B-04'?{zh:'和暮铃回家',en:'Go home with Luna'}:{zh:"继续旅程",en:"Continue journey"}))return;
+    if(sceneId!=="finale:B-04"&&!await acknowledge(s.title,sceneId==="starfall:F-02"?{zh:"原来当年是你用自己的记忆封住回响。五座古铃已经恢复，现在去找暮铃。",en:"You sealed the echoes with your own memories. Five ancient bells now ring again. Find Luna."}:sceneId==="starfall:F-05"?{zh:"暮铃要用大家的记忆完成交换！赶往中央星铃，阻止她。",en:"Luna is going to trade everyone's memories! Hurry to the Star Bell and stop her."}:{zh:"记忆终于回来了。现在一起回家。",en:"The memories have returned. It is time to go home."},sceneId==='finale:B-04'?{zh:'和暮铃回家',en:'Go home with Luna'}:{zh:"继续旅程",en:"Continue journey"}))return;
     if(!current())return;
     completeScene();
    }catch(e){close();game.toast({zh:"剧情未保存，请重试。",en:"Story progress could not be saved. Please retry."});}
