@@ -60,7 +60,7 @@ for(const profile of [{name:'desktop',viewport:{width:1440,height:900},hasTouch:
   await press(page.locator('#cp-cancel'));
   assert.equal(await page.evaluate(()=>CatBondResonance.view().openingMet),false,'Optional encounter must not advance story');
  }else await press(help.locator('summary'));
- await press(page.locator('#cb-system-toggle'));
+ await press(page.locator('#map-menu'));
  await press(page.locator('[data-system="slots"]'));
  const slots=page.locator('.cb-slot-manager');
  await slots.waitFor({state:'visible'});

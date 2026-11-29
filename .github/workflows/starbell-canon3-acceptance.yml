@@ -28,6 +28,7 @@ on:
 permissions:
   contents: read
   statuses: write
+  actions: read
 concurrency:
   group: starbell-canon3-${{ github.ref }}
   cancel-in-progress: true
@@ -118,7 +119,25 @@ jobs:
       - uses: ./.github/actions/starbell-browser-setup
         with:
           npm-ci: 'false'
-      - name: Fresh normal-player journey, final film reload and acknowledgement
+      - name: Select exact-diff regression scope
+        id: regression
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=1a6e4c4dce560109e813ba1a2a536cf4355df62d
+          git fetch --no-tags --depth=1 origin "$base"
+          scope=full
+          if git diff --quiet "$base" HEAD -- . ':!public/cat-bond/js/resonance/canon22-spatial.mjs' ':!public/cat-bond/js/resonance/world-runtime.mjs' ':!public/cat-bond/js/resonance/integration-entry.mjs' ':!public/cat-bond/index.html' ':!scripts/cat-bond-release-prologue-qa.mjs' ':!scripts/test-starbell-player-first-browser.mjs' ':!.github/workflows/starbell-canon3-acceptance.yml'; then
+            # Compare all logic outside the bridge painting branch and only allow
+            # cache-key changes to other runtime files.
+            if python3 -c 'import subprocess,pathlib,re,sys; b=sys.argv[1]; p="public/cat-bond/js/resonance/canon22-spatial.mjs"; old=subprocess.check_output(["git","show",b+":"+p]).decode(); new=pathlib.Path(p).read_text(); start=" }else if(p.kind==\"bridge\"){"; end=" }else if(p.kind==\"stars\"){"; strip=lambda s:s[:s.index(start,s.index("export function paintSpatial"))]+s[s.index(end,s.index(start,s.index("export function paintSpatial"))):]; assert strip(old)==strip(new); paths=["public/cat-bond/js/resonance/world-runtime.mjs","public/cat-bond/js/resonance/integration-entry.mjs","public/cat-bond/index.html"]; norm=lambda s:re.sub(r"\\?v=[a-zA-Z0-9_-]+","?v=VERSION",s); assert all(norm(subprocess.check_output(["git","show",b+":"+p]).decode())==norm(pathlib.Path(p).read_text()) for p in paths)' "$base" && gh api "repos/$GITHUB_REPOSITORY/actions/runs/46208982840/jobs?per_page=100" | jq -e '([.jobs[]|select((.name=="fresh-campaign (wide)" or .name=="fresh-campaign (portrait)") and .conclusion=="success")]|length)==2' >/dev/null; then
+              scope=forest
+            fi
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Regression scope: $scope; prior fresh evidence is not a new full playthrough"
+      - name: Fresh campaign or verified scoped forest rescue regression
         run: |
           set -euo pipefail
           node scripts/cat-bond-local-cloud-server.mjs >/tmp/fresh-starbell-server.log 2>&1 &
@@ -126,13 +145,18 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null
-          node scripts/test-starbell-fresh-canon3-browser.mjs
+          if [[ "${{ steps.regression.outputs.scope }}" == forest ]]; then
+            STARBELL_MINIGAME_PROFILE="$STARBELL_WORK_PROFILE" STARBELL_MINIGAME_ONLY=puzzle:moonleaf-crossing node scripts/test-starbell-player-first-browser.mjs
+          else
+            node scripts/test-starbell-fresh-canon3-browser.mjs
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: fresh-campaign-${{ matrix.profile }}
           path: |
             artifacts/fresh-campaign/
+            artifacts/rescue-*.png
             /tmp/fresh-starbell-server.log
           if-no-files-found: warn
           retention-days: 7

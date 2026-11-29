@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {mkdir} from 'node:fs/promises';
+await mkdir('artifacts',{recursive:true});
 import {campaign} from '../public/cat-bond/js/resonance/campaign.mjs';
 import {makeEngine} from '../public/cat-bond/js/resonance/engine.mjs';
 import {layouts} from '../public/cat-bond/js/resonance/world-exploration.mjs';
@@ -32,11 +34,12 @@ const cases=[
  ['library','library:M-02','puzzle:library-echo'],
  ['library','library:M-04','explore:routing-record'],
  ['starfall','starfall:F-01','puzzle:star-steps']
-].filter(([, ,op])=>!artOnly||['puzzle:shadow-bridge','puzzle:star-steps'].includes(op));
+].filter(([, ,op])=>(!artOnly||['puzzle:shadow-bridge','puzzle:star-steps'].includes(op))&&(!process.env.STARBELL_MINIGAME_ONLY||op===process.env.STARBELL_MINIGAME_ONLY));
 const failures=[];
 try{for(const [region,scene,op] of cases){
  const context=await browser.newContext(portrait?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:touch?{viewport:{width:844,height:390},isMobile:true,hasTouch:true}:{viewport:{width:1280,height:800}});
  if(artOnly)await context.addInitScript(()=>{const original=CanvasRenderingContext2D.prototype.drawImage;window.__starbellArtDraws={};CanvasRenderingContext2D.prototype.drawImage=function(img,...args){const src=img?.src||'';if(this.canvas.classList?.contains('rw-surface')&&src.includes('/canon22-final-art/')){const key=src.split('/').pop().split('?')[0];window.__starbellArtDraws[key]=(window.__starbellArtDraws[key]||0)+1;}return original.call(this,img,...args);};});
+ await context.addInitScript(()=>{const fn=CanvasRenderingContext2D.prototype.fillText;window.__rescueLabels=0;CanvasRenderingContext2D.prototype.fillText=function(s,...args){if(this.canvas.classList?.contains('rw-surface')&&['待救小猫','Trapped kitten'].includes(s))window.__rescueLabels++;return fn.call(this,s,...args);};});
  const page=await context.newPage();page.setDefaultTimeout(20000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await context.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin||['data:','blob:'].includes(u.protocol)?r.continue():r.abort()});
@@ -65,7 +68,12 @@ try{for(const [region,scene,op] of cases){
   }else{
    if(!['puzzle:library-echo','puzzle:shadow-bridge','puzzle:moonleaf-crossing','puzzle:star-steps','explore:routing-record','puzzle:joint-flight'].includes(op))await row.waitFor();const click=(zh,en)=>press(button(zh,en,row));
  const tapScene=async(x,y,delay=0)=>{const b=await surface.boundingBox();if(touch)await page.touchscreen.tap(b.x+x*b.width,b.y+y*b.height);else await page.mouse.click(b.x+x*b.width,b.y+y*b.height);if(delay)await page.waitForTimeout(delay);};
-   if(op==='puzzle:moonleaf-crossing'){const wait=async(node,branch,rescued)=>page.waitForFunction(({node,branch,rescued})=>{const raw=document.querySelector('.rw-surface')?.dataset.spatialState;if(!raw)return false;const s=JSON.parse(raw);return s.node===node&&!s.walking&&(branch===null||s.branch===branch)&&(rescued===null||s.rescued===rescued);},{node,branch,rescued},{timeout:12000});await tapScene(.36,portrait?.43:.52);await wait(1,0,false);await tapScene(.36,.25);await wait(1,1,false);await tapScene(portrait?.79:.62,portrait?.58:.72);await wait(3,1,false);await tapScene(portrait?.88:.70,portrait?.59:.76);await wait(3,1,true);await tapScene(portrait?.87:.84,portrait?.46:.52);}
+   if(op==='puzzle:moonleaf-crossing'){
+    await page.waitForFunction(()=>window.__rescueLabels>0);
+    const proof=await page.evaluate(async({portrait,lang})=>{const {paintSpatial,forestRescueStaging}=await import('/cat-bond/js/resonance/canon22-spatial.mjs?v=visible-kitten-20261128');const cv=document.createElement('canvas');cv.width=portrait?390:1280;cv.height=portrait?844:800;const c=cv.getContext('2d'),calls=[];const p={operation:'puzzle:moonleaf-crossing',kind:'bridge',node:0,branch:0,discoveries:[],walk:null,visited:[0]};paintSpatial(c,p,cv.width,cv.height,lang,(...a)=>calls.push(a),()=>{},0,true);return {kitten:calls.find(a=>a[3]==='clover'),anchor:forestRescueStaging(portrait).kitten};},{portrait,lang});
+    assert.ok(proof.kitten,'Actual kitten draw at puzzle entry');assert.deepEqual(proof.kitten.slice(0,2),proof.anchor.slice(0,2));
+    await page.screenshot({path:'artifacts/rescue-'+profile+'-'+lang+'.png'});
+    const wait=async(node,branch,rescued)=>page.waitForFunction(({node,branch,rescued})=>{const raw=document.querySelector('.rw-surface')?.dataset.spatialState;if(!raw)return false;const s=JSON.parse(raw);return s.node===node&&!s.walking&&(branch===null||s.branch===branch)&&(rescued===null||s.rescued===rescued);},{node,branch,rescued},{timeout:12000});await tapScene(.36,portrait?.43:.52);await wait(1,0,false);await tapScene(.36,.25);await wait(1,1,false);await tapScene(portrait?.79:.62,portrait?.58:.72);await wait(3,1,false);await tapScene(portrait?.88:.70,portrait?.59:.76);await wait(3,1,true);await tapScene(portrait?.87:.84,portrait?.46:.52);}
    if(artOnly){const names=op==='puzzle:shadow-bridge'?['shadow-cat-crouch.webp','shadow-cat-listen.webp','shadow-cat.webp']:['star-step-stone.webp'];for(const name of names){const info=await page.evaluate(async name=>{const im=new Image();im.src='/cat-bond/assets/canon22-final-art/'+name;await im.decode();const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const c=cv.getContext('2d');c.drawImage(im,0,0);const a=c.getImageData(0,0,cv.width,cv.height).data;let transparent=0,opaque=0;for(let i=3;i<a.length;i+=4){if(a[i]===0)transparent++;if(a[i]>200)opaque++;}return {w:im.width,h:im.height,transparent,opaque};},name);assert(info.transparent>0&&info.opaque>0,name+' alpha');if(name!=='shadow-cat.webp')assert.deepEqual([info.w,info.h],[640,name==='star-step-stone.webp'?400:640]);}}
    if(op==='puzzle:shadow-bridge'){for(const [x,y] of [[.19,.48],[.51,.37],[.82,.60],[.5,.79]]){const b=await surface.boundingBox();if(touch)await page.touchscreen.tap(b.x+x*b.width,b.y+y*b.height);else await page.mouse.click(b.x+x*b.width,b.y+y*b.height);}}
    if(op==='explore:routing-record'){await tapScene(.5,.845);assert.ok(!(await page.evaluate(()=>CatBondResonance.snapshot().evidence['library:M-04']?.includes('explore:routing-record'))));await tapScene(.5,.50);await tapScene(.23,.50);await tapScene(.5,.845);}

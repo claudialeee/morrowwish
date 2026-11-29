@@ -223,6 +223,12 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
    }
    if(!p.walk&&!steadying)label(tr("脚边的蘑菇亮起来了！","The mushrooms light up by your paws!"),[.62,.89],15);
   }
+  // Keep the stranded kitten visible from the moment the bridge opens.
+  const awaitingRescue=p.operation==="puzzle:moonleaf-crossing"&&!p.discoveries.includes("rescued-kitten");
+  if(awaitingRescue&&!steadying){
+   const [kx,ky,ks]=forestRescueStaging(portrait).kitten;
+   drawCat?.(kx,ky,false,"clover",ks,-1);
+  }
   const follower=spatialTravelPose(p,.16),fp=bridgeDisplayPosition(p,portrait,.16);
   if(steadying){
    const stage=forestRescueStaging(portrait),[lx,ly,ls]=stage.luna,[hx,hy,hs]=stage.hero,[kx,ky,ks]=stage.kitten;
@@ -244,6 +250,15 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
     if(!p.walk&&p.node===3)label(tr("小猫跟上来啦！","The kitten is following!"),[.5,.13],19);
    }
    label(p.operation==="puzzle:moonleaf-crossing"?(p.node===2?tr("此处无法过河，返回岔路","No crossing here. Return to the fork"):tr("救出地下的小猫，再前往对岸","Rescue the kitten below, then cross")):tr("拨月叶改变桥的落点，再走过去","Turn the moonleaf, then cross"),[.5,.08],18);
+  }
+  if(awaitingRescue){
+   const [kx,ky]=kitten,px=kx*W,py=ky*H;
+   const font=Math.max(16,unit*.042),caption=tr("待救小猫","Trapped kitten");
+   c.save();c.font="700 "+font+"px Cat Bond Nunito, Cat Bond WenKai GB, sans-serif";
+   const bw=Math.min(W*.48,c.measureText(caption).width+24),cx=clamp(px,bw/2+8,W-bw/2-8),cy=py-unit*.20;
+   c.fillStyle="#fff5df";c.strokeStyle="#805c37";c.lineWidth=2;c.beginPath();c.roundRect(cx-bw/2,cy-font*.9,bw,font*1.8,8);c.fill();c.stroke();
+   c.fillStyle="#553c24";c.textAlign="center";c.textBaseline="middle";c.fillText(caption,cx,cy,bw-12);
+   c.beginPath();c.moveTo(px-6,cy+font*1.15);c.lineTo(px+6,cy+font*1.15);c.lineTo(px,cy+font*1.65);c.closePath();c.fill();c.restore();
   }
  }else if(p.kind==="stars"){
   const pose=spatialTravelPose(p),unit=Math.min(W,H);

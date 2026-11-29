@@ -1,7 +1,7 @@
 import "./narrative-host.mjs?v=native-story-art-20261128";
 import "./npc-world.mjs?v=shared-dialogue-20261128-r2";
 import "./ambient-play.mjs";
-import "./world-runtime.mjs?v=global-player-regression-20261128-r3";
+import "./world-runtime.mjs?v=visible-kitten-20261128";
 import "./title-entry.mjs?v=player-visible-20261128";
 // The prologue uses living discoveries instead of a standalone bell prop.
 import "./chapter-cinematics.mjs?v=native-story-art-20261128";
