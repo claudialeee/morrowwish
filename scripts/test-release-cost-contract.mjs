@@ -44,8 +44,8 @@ for(const test of ['check-cat-bond-invariants','check-cat-bond-ai','cat-bond-all
 assert.ok(d.includes('scope=dashboard'));
 const dashLine=d.split('\n').find(l=>l.includes('grep -Ev')&&l.includes('promotion/social-metrics-snapshot'));
 const dashPattern=new RegExp(dashLine.match(/grep -Ev '([^']+)'/)[1]);
-for(const p of ['public/studio-insights/index.html','src/analytics.js','src/social-native.js','promotion/social-metrics-snapshot.json']) assert.ok(dashPattern.test(p),p);
-for(const p of ['public/cat-bond/js/ui.js','public/pawsibly-innocent/game.js','public/telemetry.js','public/lang.js','scripts/build-pages.mjs','package-lock.json']) assert.ok(!dashPattern.test(p),p);
+for(const p of ['public/studio-insights/index.html','public/telemetry.js','src/analytics.js','src/social-native.js','promotion/social-metrics-snapshot.json']) assert.ok(dashPattern.test(p),p);
+for(const p of ['public/cat-bond/js/ui.js','public/pawsibly-innocent/game.js','public/lang.js','scripts/build-pages.mjs','package-lock.json']) assert.ok(!dashPattern.test(p),p);
 assert.ok(d.includes('if [[ "$RELEASE_QA_SCOPE" == full || "$RELEASE_QA_SCOPE" == mini ]]; then\n            npm run check'));
 assert.ok(d.includes("if: steps.scope.outputs.scope == 'dashboard'"));
 for(const n of ['cat-bond-status-hitfeel','cat-bond-ult-vfx','cat-bond-ward']){

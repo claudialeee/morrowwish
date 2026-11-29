@@ -304,7 +304,7 @@ jobs:
                 fi
               fi
               # Dashboard-only changes have no gameplay/layout dependency.
-              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/studio-insights/.*|src/(analytics(-checkpoint)?|tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js|promotion/social-metrics-snapshot\.json)$' /tmp/mw-release-paths; then
+              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(studio-insights/.*|telemetry\.js)|src/(analytics(-checkpoint)?|tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js|promotion/social-metrics-snapshot\.json)$' /tmp/mw-release-paths; then
                 scope=dashboard
               fi
               if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(src/worker\.js|scripts/(build-pages|scoped-game-release|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing)\.yml|vercel\.json)$' /tmp/mw-release-paths; then
