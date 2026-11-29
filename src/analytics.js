@@ -24,11 +24,16 @@ function reportDates(fromTs,toTs=Date.now()){
 }
 // Cache only completed private event snapshots, never public CDN content.
 const analyticsStates=new WeakMap();
+const analyticsNamedStates=new Map();
 const analyticsTTL=300000;
 const analyticsReconcileMs=60*60*1000;
 function analyticsState(env){
- let z=analyticsStates.get(env.DB);
- if(!z){z={snapshots:new Map(),inFlight:new Map(),until:0,quota:false};analyticsStates.set(env.DB,z);}
+ // A deployment's stable non-secret binding label avoids cache misses when
+ // the runtime hands a request a different wrapper for the same D1 binding.
+ const key=env.ANALYTICS_CACHE_KEY||env.DB;
+ const states=typeof key==="string"?analyticsNamedStates:analyticsStates;
+ let z=states.get(key);
+ if(!z){z={snapshots:new Map(),inFlight:new Map(),until:0,quota:false};states.set(key,z);}
  return z;
 }
 function analyticsUnavailable(z){
@@ -55,9 +60,14 @@ async function read(req,env,category){
  // A global primary-key watermark includes late historical inserts as well as new visits.
  // The hourly full reconciliation bounds staleness after out-of-band recovery/deletion.
  const canIncrement=!!(previous?.raw&&Date.now()-previous.fullAt<analyticsReconcileMs);
- const mark=cacheKey?await env.DB.prepare("SELECT MAX(id) AS high FROM events").first():null;
+ const anchor=canIncrement&&previous.raw.length?previous.raw[0].id:null;
+ const mark=cacheKey?(anchor==null?
+  await env.DB.prepare("SELECT MAX(id) AS high FROM events").first():
+  await env.DB.prepare("SELECT (SELECT MAX(id) FROM events) AS high, EXISTS(SELECT 1 FROM events WHERE id=?) AS anchor_exists").bind(anchor).first()):null;
  const high=Number(mark?.high)||0;
- const incremental=canIncrement&&high>=previous.high;
+ // An out-of-isolate administrative reset removes the cached anchor. Rebuild
+ // immediately rather than adding new visits to deleted historical rows.
+ const incremental=canIncrement&&high>=previous.high&&(anchor==null||Number(mark.anchor_exists)===1);
  if(incremental){
   for(const row of previous.raw)raw.push(row);
   let cursor=previous.high;
@@ -499,6 +509,7 @@ export async function api(req,env){
   // player saves, campaign schedules or static provider status snapshots.
   const result=await env.DB.prepare("DELETE FROM events WHERE category IN ('arcade','elsewhere','diagnostic')").run();
   analyticsStates.delete(env.DB);
+  if(env.ANALYTICS_CACHE_KEY)analyticsNamedStates.delete(env.ANALYTICS_CACHE_KEY);
   return json({ok:true,removed:result.meta?.changes??null});
  }
   // Keep an authenticated verification endpoint, but use the same complete

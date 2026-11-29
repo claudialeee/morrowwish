@@ -22,6 +22,7 @@ const DB={prepare(sql){
   },
   async first(){
    if(sql==='SELECT MAX(id) AS high FROM events')return {high:Math.max(0,...rows.map(r=>r.id))};
+   if(sql.startsWith('SELECT (SELECT MAX(id) FROM events)'))return {high:Math.max(0,...rows.map(r=>r.id)),anchor_exists:rows.some(r=>r.id===args[0])?1:0};
    assert.match(sql,/SELECT id FROM events/);
    return rows.find(r=>r.category===args[0]&&r.view_id===args[1])||null;
   },
@@ -393,10 +394,10 @@ try{
  const costDB={prepare(sql){
   if(sql.includes('FROM events NOT INDEXED WHERE id>?'))cost.delta++;
   else if(sql.startsWith('SELECT id,category,day,game,ts'))cost.full++;
-  else if(sql==='SELECT MAX(id) AS high FROM events')cost.watermark++;
+  else if(sql==='SELECT MAX(id) AS high FROM events'||sql.startsWith('SELECT (SELECT MAX(id) FROM events)'))cost.watermark++;
   return originalPrepare.call(DB,sql);
  }};
- const costEnv={...env,DB:costDB,ANALYTICS_CACHE_MS:'120000'};
+ const costEnv={...env,DB:costDB,ANALYTICS_CACHE_MS:'120000',ANALYTICS_CACHE_KEY:'isolated-cost-fixture'};
  for(let i=0;i<850;i++)seed('cost-'+i,'2026-11-24','cost-view-'+i);
  const responses=await Promise.all([api(cachedReq(),costEnv),api(cachedReq(),costEnv)]);
  for(const r of responses){assert.equal(r.status,200);assert.equal((await r.json()).records,850);}
@@ -404,7 +405,7 @@ try{
  assert.equal(cost.watermark,1);
  clock+=301000;
  seed('late','2026-11-22','late-history');
- const delta=await api(cachedReq(),costEnv);assert.equal(delta.status,200);
+ const delta=await api(cachedReq(),{...costEnv,DB:{prepare:costDB.prepare}});assert.equal(delta.status,200);
  assert.equal((await delta.json()).records,851,'late history included');
  assert.equal(cost.full,3);assert.equal(cost.delta,1);
  clock+=301000;
@@ -413,5 +414,9 @@ try{
  clock+=3600000;
  const rebuilt=await api(cachedReq(),costEnv);assert.equal((await rebuilt.json()).records,851);
  assert.equal(cost.full,6,'periodic full reconciliation');
+ rows.splice(0,rows.length);seed('after-reset','2026-12-01','new-after-reset');
+ clock+=301000;
+ const reset=await api(cachedReq(),costEnv);assert.equal((await reset.json()).records,1,'external reset invalidates cached history');
+ assert.equal(cost.full,7,'missing anchor forces full refresh');
 }finally{Date.now=realNow;}
 console.log('Cost guard: concurrent scans, late historical delta, idle refresh and reconciliation PASS.');

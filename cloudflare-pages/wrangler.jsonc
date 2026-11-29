@@ -8,5 +8,8 @@
       "database_name": "morrowwish-analytics",
       "database_id": "fbd62f69-1811-4538-a17f-ecc5be8ad7cc"
     }
-  ]
+  ],
+  "vars": {
+    "ANALYTICS_CACHE_KEY": "morrowwish-analytics"
+  }
 }

@@ -2,7 +2,8 @@ name: Refresh first-party video metrics
 
 on:
   schedule:
-    - cron: '7,37 * * * *'
+    # Low-volume campaign: hourly refresh, not twice-hourly polling.
+    - cron: '7 * * * *'
   workflow_dispatch:
 
 permissions:

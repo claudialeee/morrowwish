@@ -82,7 +82,7 @@ let gallery=(()=>{try{return JSON.parse(localStorage.getItem(STORAGE)||"{}")}cat
 if(!gallery||typeof gallery!=="object"||Array.isArray(gallery))gallery={};
 let state=null,lastWorld=null;
 const uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random().toString(36).slice(2);
-const tracked=()=>navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=="1";
+const tracked=()=>navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=="1"&&!["qa","rpgDev","developer","autodev"].some(k=>new URLSearchParams(location.search).has(k));
 const visitor=(()=>{if(!tracked())return "";try{return localStorage.getItem("arcade-visitor-v2")||uid()}catch{return ""}})();
 function track(event,data={}){
  if(!tracked())return;

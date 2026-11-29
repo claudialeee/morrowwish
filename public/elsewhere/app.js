@@ -32,7 +32,7 @@
   const newId=()=>globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36);
   const TRACKED=new Set(['world_open','chapter_view','choice_made','chapter_completed','life_completed','life_restarted','ending_view','share_clicked','ending_feedback']);
   const COLLECTOR='/api/elsewhere-collect';
-  const TRACKING_ALLOWED=()=>navigator.globalPrivacyControl!==true && navigator.doNotTrack!=='1';
+  const TRACKING_ALLOWED=()=>navigator.globalPrivacyControl!==true && navigator.doNotTrack!=='1' && !['qa','rpgDev','developer','autodev'].some(k=>new URLSearchParams(location.search).has(k));
   const visitorId=(()=>{if(!TRACKING_ALLOWED())return null;try{let s=localStorage.getItem('arcade-visitor-v2')||localStorage.getItem('elsewhere-visitor-v2');if(!s||!/^[a-zA-Z0-9-]{8,80}$/.test(s)){s=newId()}localStorage.setItem('arcade-visitor-v2',s);return s}catch{return null}})();
   const $ = (s) => document.querySelector(s);
   let allSaves = readSaves();
