@@ -135,6 +135,7 @@ for(const locale of ['zh','en'])for(const v2 of [false,true]){
  vm.runInNewContext(focusCode+';globalThis.draw=renderSignals;',env);
  env.draw([bond]);
  const card=dom['focus-grid'].innerHTML;
+ assert.ok(card.includes('<div class="focus-metrics">'),'Game metrics are grouped into horizontal grids');
  for(const snippet of ['<b>73</b>','<b>57</b>','<b>46</b>'])
    assert.ok(card.includes(snippet),locale+' compact Cat Bond metric missing '+snippet);
  if(v2)assert.ok(card.includes('3 / 4 · 75%'),'New cohort must be separate');

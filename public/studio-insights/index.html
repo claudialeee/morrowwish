@@ -39,7 +39,7 @@ a{color:#a56a83}a:hover{color:#684f7f}
 .ew-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.ew-dropoff{background:#fff9f2;padding:13px 16px;border:1px solid #efded6;border-radius:14px;font-size:13px;line-height:1.7;margin:8px 0 14px}.ew-details{background:#fffdf9;border:1px solid #efded6;border-radius:16px;padding:13px;margin-top:12px}.ew-details summary{cursor:pointer;color:#925f82;font-weight:800;font-size:13px}.ew-details[open] summary{margin-bottom:14px}.native-video-metrics h3{margin:0 0 12px;color:#925f82;font-size:13px;font-weight:800}.studio-advanced{margin:14px 0 20px}.studio-advanced summary{font-size:13px}.studio-advanced .section{margin-top:19px}.signal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.signal-card{padding:16px;background:#fffdf9;border:1px solid #efded6;border-radius:17px}.signal-card h3{font-size:14px;color:#5e4b62;margin:0 0 9px}.signal-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:12px}.signal-row b{font-variant-numeric:tabular-nums}.signal-card p{margin:10px 0 0}
 .signal-card .signal-row span{color:#837381}.signal-card .signal-row b{color:#5c4b61}
 .signal-card .signal-feedback{border-top:1px solid #f1e6e2;margin-top:7px;padding-top:7px;color:#8d7482;font-size:10px;line-height:1.4;font-weight:650}
-.focus-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.focus-card{background:#fffdfa;border:1px solid #eadbd5;border-radius:18px;padding:18px}.focus-card.priority{background:#fff9f9;border-color:#e5bfc8}.focus-card h3{font-size:17px;margin:0 0 5px;color:#73536a}.focus-card h3 a{color:inherit}.focus-subtitle{font-size:12px;color:#967e8a;margin:0 0 15px}.focus-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #f0e5df;font-size:13px}.focus-line span{color:#786978}.focus-line b{font-size:14px;color:#72566c;white-space:nowrap;font-variant-numeric:tabular-nums}.focus-card.priority .focus-line b{color:#a35c87}@media(max-width:740px){.focus-grid{grid-template-columns:1fr}.focus-card{padding:14px}.focus-line{font-size:12px}.focus-line b{font-size:13px}}.compact-channels{table-layout:auto;min-width:650px}.compact-channels th:first-child,.compact-channels td:first-child{min-width:115px;overflow:hidden;text-overflow:ellipsis}
+.focus-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.focus-card{background:#fffdfa;border:1px solid #eadbd5;border-radius:18px;padding:18px}.focus-card.priority{background:#fff9f9;border-color:#e5bfc8}.focus-card h3{font-size:17px;margin:0 0 5px;color:#73536a}.focus-card h3 a{color:inherit}.focus-subtitle{font-size:12px;color:#967e8a;margin:0 0 15px}.focus-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #f0e5df;font-size:13px}.focus-line span{color:#786978}.focus-line b{font-size:14px;color:#72566c;white-space:nowrap;font-variant-numeric:tabular-nums}.focus-card.priority .focus-line b{color:#a35c87}@media(max-width:740px){.focus-grid{grid-template-columns:1fr}.focus-card{padding:14px}.focus-line{font-size:12px}.focus-line b{font-size:13px}}.compact-channels{table-layout:auto;min-width:650px}.compact-channels th:first-child,.compact-channels td:first-child{min-width:115px;overflow:hidden;text-overflow:ellipsis}
 .compact-channels td:nth-child(2){font-variant-numeric:tabular-nums}
 .device-summary{max-width:430px;margin:8px 0}.device-details{margin-top:10px}
 @media(max-width:540px){.compact-channels th,.compact-channels td{padding:10px 7px;font-size:11px}}
@@ -52,7 +52,7 @@ a{color:#a56a83}a:hover{color:#684f7f}
 #video-release-details{margin:0 0 24px}#video-release-details summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#video-release-details summary small{font-size:11px;color:#a47e8d;font-weight:650}#video-release-details .description{margin:12px 0}.video-states td{white-space:nowrap}.video-states a{font-weight:800}.video-states .paused{color:#996979}.video-states .pending{color:#9f8b8b}.video-states .scheduled{color:#6e8c76}.video-states .verified{color:#4c947d}
 .period .reset-metrics{background:#fff9f7;color:#a25761;border:1px solid #e5bfc0;box-shadow:none}.period .reset-metrics:hover{background:#ffece8}.period .reset-metrics:disabled{opacity:.5;cursor:wait}
  .period-label{font-size:12px;color:#876f7e;font-weight:750;padding:10px 12px;background:#fffdf9;border:1px solid #ead8d7;border-radius:12px}
- .focus-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .focus-grid{gap:10px}
  .focus-card{padding:12px;border-radius:14px}
  .focus-card h3{font-size:14px;margin-bottom:3px}
  .focus-subtitle{font-size:10px;margin:0 0 7px}
@@ -60,7 +60,7 @@ a{color:#a56a83}a:hover{color:#684f7f}
  .focus-line b{font-size:12px}
  .focus-card .studio-advanced{margin:7px 0 0;font-size:10px}
  .focus-card .studio-advanced summary{font-size:10px}
- @media(max-width:900px){.focus-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
  @media(max-width:540px){.focus-grid{grid-template-columns:1fr}.focus-card{padding:11px}}
 /* Flat current-data tables; deleted launch history is collapsed by default. */
 .panel.table-wrap{border:0;background:transparent;border-radius:0;box-shadow:none;padding:0}
@@ -71,7 +71,16 @@ a{color:#a56a83}a:hover{color:#684f7f}
 .archive-first-round-posts{border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
 .archive-first-round-posts>summary{cursor:pointer;color:#91818c;font-size:12px;font-weight:800;padding:8px 0}
 .period{justify-content:flex-end}.date-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex-basis:100%;justify-content:flex-end}.date-filter>label,.custom-dates label,.range-readout{font-size:12px;color:#876f7e}.custom-dates{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.custom-dates[hidden]{display:none}.custom-dates label{display:flex;align-items:center;gap:5px}.custom-dates input{font:inherit;background:#fffdf9;border:1px solid #ead8d7;color:#5f5065;padding:9px;border-radius:10px;max-width:100%}.range-readout{flex-basis:100%;text-align:right}.date-filter button:disabled,.date-filter select:disabled{opacity:.55;cursor:wait}@media(max-width:800px){.period,.date-filter{justify-content:flex-start;width:100%}.range-readout{text-align:left}.custom-dates{flex-basis:100%}.custom-dates label{flex:1 1 135px}.custom-dates input{min-width:0;flex:1}}
-.focus-grid{align-items:start}.focus-card .game-extra summary{cursor:pointer}.rpg-topics{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.rpg-topics>details{border-top:1px solid #eadbd5;min-width:0}.rpg-topics>details summary{padding:9px 0}.rpg-alert{font-size:13px;color:#72566c;margin:8px 0 12px}.rpg-analysis .rpg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 14px}.rpg-analysis .rpg-kpi{border:1px solid #eadbd5;border-radius:12px;padding:12px;background:#fffdfa}.rpg-analysis .rpg-kpi span{display:block;font-size:12px;color:#786974}.rpg-analysis .rpg-kpi b{display:block;font-size:24px;color:#73536a;margin-top:4px}.rpg-analysis h3{font-size:15px;margin:16px 0 8px}.rpg-analysis .description{margin:6px 0 10px;line-height:1.6}.rpg-analysis .table{min-width:620px}.rpg-analysis details summary{cursor:pointer;font-size:14px;font-weight:750;padding:12px 0;color:#73536a}.rpg-analysis .rpg-note{margin:12px 0;font-size:12px;color:#786974;line-height:1.6}
+.focus-grid{grid-template-columns:minmax(0,1fr);align-items:start;gap:12px}
+.focus-card{min-width:0;padding:16px 18px}.focus-card h3{font-size:16px}.focus-card .focus-subtitle{margin:4px 0 10px;font-size:12px}
+.focus-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:8px 12px}
+.focus-metrics .focus-line{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;padding:9px 12px;border:0;border-left:1px solid #eadbd5;background:#fffdfa;border-radius:0 6px 6px 0}
+.focus-metrics .focus-line span{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.focus-metrics .focus-line b{font-size:19px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.focus-card .studio-advanced{margin:8px 0 0}.focus-card .studio-advanced summary{font-size:12px;padding:6px 0}
+.focus-card .studio-advanced .focus-metrics{margin-top:7px}
+@media(max-width:540px){.focus-card{padding:12px}.focus-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.focus-metrics .focus-line{padding:7px 8px}.focus-metrics .focus-line b{font-size:16px}}
+.focus-card .game-extra summary{cursor:pointer}.rpg-topics{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.rpg-topics>details{border-top:1px solid #eadbd5;min-width:0}.rpg-topics>details summary{padding:9px 0}.rpg-alert{font-size:13px;color:#72566c;margin:8px 0 12px}.rpg-analysis .rpg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 14px}.rpg-analysis .rpg-kpi{border:1px solid #eadbd5;border-radius:12px;padding:12px;background:#fffdfa}.rpg-analysis .rpg-kpi span{display:block;font-size:12px;color:#786974}.rpg-analysis .rpg-kpi b{display:block;font-size:24px;color:#73536a;margin-top:4px}.rpg-analysis h3{font-size:15px;margin:16px 0 8px}.rpg-analysis .description{margin:6px 0 10px;line-height:1.6}.rpg-analysis .table{min-width:620px}.rpg-analysis details summary{cursor:pointer;font-size:14px;font-weight:750;padding:12px 0;color:#73536a}.rpg-analysis .rpg-note{margin:12px 0;font-size:12px;color:#786974;line-height:1.6}
 </style></head><body><main class="wrap">
 <div class="nav"><a href="/" class="logo"><em>▣</em>MORROW WISH</a><div class="nav-right"><div class="lang-switch" role="group" aria-label="Language / 语言"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div><a class="back" href="/" data-i18n="back">返回游戏首页 ↗</a></div></div>
 <div class="hero"><div><span class="tag" data-i18n="tag">私人工作室 · 统一看板</span><h1 data-i18n="title">统一数据中心</h1><p data-i18n="intro"></p></div><div class="period" id="period" hidden><div class="date-filter"><label for="date-preset" data-i18n="dateRange"></label><select id="date-preset"><option value="all" data-i18n="dateAll"></option><option value="today" data-i18n="today"></option><option value="yesterday" data-i18n="dateYesterday"></option><option value="7" data-i18n="day7"></option><option value="30" data-i18n="date30"></option><option value="custom" data-i18n="dateCustom"></option></select><div id="custom-dates" class="custom-dates" hidden><label><span data-i18n="dateStart"></span><input id="date-start" type="date" min="2026-11-22" required></label><label><span data-i18n="dateEnd"></span><input id="date-end" type="date" min="2026-11-22" required></label></div><button id="apply-date" type="button" data-i18n="dateApply"></button><span id="applied-range" class="range-readout" aria-live="polite"></span></div><button id="reload" type="button" data-i18n="refresh"></button><button id="reset-metrics" class="reset-metrics" type="button" data-i18n="resetMetrics"></button></div></div>
@@ -348,6 +357,7 @@ function renderSignals(gameRows){
    if(display!=='')rows.push(line(W[label]??t(label),display));
   }
   const coreRows=rows.splice(0,Math.min(rows.length,3));
+  const metrics=items=>'<div class="focus-metrics">'+items.join('')+'</div>';
   const title=gameNames[g.id]?.[lang]||g.id;
   const feedback=g.id==='pawsibly-innocent'&&Number(signals.play_feedback_fun)>0?'<p class="focus-subtitle">'+escapeHTML(t('feelPrefix'))+' · '+format(signals.play_feedback_fun)+'</p>':'';
   if(g.id==='starbell-preview'&&valid){for(const [label,key] of [[lang==='zh'?'战斗开始':'Battles started','bond_battle_start_v2'],[lang==='zh'?'战斗结算':'Battles finished','bond_battle_end_v2'],[lang==='zh'?'战斗胜利':'Battles won','bond_battle_win_v2']]){const value=count(key);if(value!=='')rows.push(line(label,value));}}
@@ -375,21 +385,21 @@ function renderSignals(gameRows){
   const legacy='';
    const newMetrics=bond&&active?'<details class="studio-advanced"><summary>'+
    escapeHTML(lang==='zh'?'新版漏斗 · 更新后访问':'New funnel · post-update visits')+
-   '</summary>'+line(lang==='zh'?'新版访问开玩':'New visits that played',ratio(cv.startedViews,cv.pageviews))+
+   '</summary><div class="focus-metrics">'+line(lang==='zh'?'新版访问开玩':'New visits that played',ratio(cv.startedViews,cv.pageviews))+
    line(lang==='zh'?'新版战斗结算':'New battles finished',
       ratio(signals.bond_battle_end_v2||0,signals.bond_battle_start_v2||0))+
    line(W.next,format(signals.bond_next_battle_v2||0))+
    line(lang==='zh'?'新版稀有挑战':'New rare attempts',format(signals.bond_rare_attempt_v2||0))+
    line(lang==='zh'?'新版稀有捕获':'New rare captures',format(signals.bond_rare_capture_v2||0))+
-   '</details>':'';
+   '</div></details>':'';
   const regions=bond&&active?'<details class="studio-advanced"><summary>'+
-   escapeHTML(W.regionTitle)+'</summary>'+['yard','home','sakura','creek','volcano','ruins','unknown']
+   escapeHTML(W.regionTitle)+'</summary><div class="focus-metrics">'+['yard','home','sakura','creek','volcano','ruins','unknown']
    .map(id=>{const start=Number(signals['bond_region_'+id+'_start_v2']||0);
     const end=Number(signals['bond_region_'+id+'_end_v2']||0);
     return line(W.regionLabels[id],start>0&&end<=start?
       format(end)+' / '+format(start)+' · '+format(pct(end,start))+'%':'');
-   }).join('')+'</details>':'';
-  return '<article class="focus-card'+(g.priority?' priority':'')+'"><h3><a href="'+(g.id==='starbell-preview'?'https://morrowwish.vercel.app/starbell/':'/'+encodeURIComponent(g.id)+'/')+'">'+escapeHTML(title)+'</a></h3><p class="focus-subtitle">'+escapeHTML(g.subtitle)+'</p>'+coreRows.join('')+newMetrics+regions+(rows.length?'<details class="studio-advanced game-extra"><summary>'+escapeHTML(lang==='zh'?'更多指标':'More metrics')+'</summary>'+rows.join('')+'</details>':'')+legacy+feedback+'</article>';
+   }).join('')+'</div></details>':'';
+  return '<article class="focus-card'+(g.priority?' priority':'')+'"><h3><a href="'+(g.id==='starbell-preview'?'https://morrowwish.vercel.app/starbell/':'/'+encodeURIComponent(g.id)+'/')+'">'+escapeHTML(title)+'</a></h3><p class="focus-subtitle">'+escapeHTML(g.subtitle)+'</p>'+metrics(coreRows)+newMetrics+regions+(rows.length?'<details class="studio-advanced game-extra"><summary>'+escapeHTML(lang==='zh'?'更多指标':'More metrics')+'</summary>'+metrics(rows)+'</details>':'')+legacy+feedback+'</article>';
  }).join('');
 }
 function render(j){lastData=j;const r=j.rollup||{},games=Array.isArray(j.byGame)?j.byGame:[],days=Array.isArray(j.byDay)?j.byDay:[];const hasData=Number(r.pageviews)>0;

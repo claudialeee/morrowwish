@@ -176,7 +176,15 @@ try{
     'https://morrowwish.vercel.app/starbell/','/cat-bond/','/pawsibly-innocent/','/tiny-town/','/elsewhere/',
     '/flip-dash/','/parcel-panic/','/pocket-aquarium/'
    ],'Real browser must render all seven game worlds and the independent RPG preview');
+   const layout=await page.locator('#focus-grid').evaluate(el=>{
+    const bounds=el.getBoundingClientRect(),cards=[...el.querySelectorAll(':scope > .focus-card')];
+    return {width:bounds.width,cards:cards.map(c=>{const r=c.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,bottom:r.bottom};})};
+   });
+   assert.ok(layout.cards.every(c=>Math.abs(c.width-layout.width)<2),'Each game occupies the entire dashboard row');
+   assert.ok(layout.cards.every((c,i)=>!i||c.y>=layout.cards[i-1].bottom),'Games are never side by side');
    const card=page.locator('#focus-grid .focus-card').filter({has:page.locator('a[href="/cat-bond/"]')});
+   const metrics=await card.locator('.focus-metrics').first().locator('.focus-line').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y};}));
+   assert.ok(metrics.length>=2&&metrics[1].x>metrics[0].x&&Math.abs(metrics[1].y-metrics[0].y)<2,'Core metrics are arranged horizontally even on mobile');
    const lines=(await card.locator('.focus-line').allTextContents())
     .map(s=>s.trim().replace(/\s+/g,' '));
    for(const [label,value] of oldCount[language]){
