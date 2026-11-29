@@ -1,13 +1,13 @@
 import "./narrative-host.mjs?v=native-story-art-20261128";
 import "./npc-world.mjs?v=starfall-flow-20261128";
 import "./ambient-play.mjs";
-import "./world-runtime.mjs?v=protagonist-consistent-20261128";
+import "./world-runtime.mjs?v=player-regression-20261128-r1";
 import "./title-entry.mjs?v=player-visible-20261128";
 // The prologue uses living discoveries instead of a standalone bell prop.
 import "./chapter-cinematics.mjs?v=native-story-art-20261128";
-import "./forge-combat-runtime.mjs?v=regional-bosses-names-v2-20261127";
-import "./regional-combat.mjs?v=grounded-combat-20261128";
-import "./finale-combat.mjs?v=direct-signal-20261128";
+import "./forge-combat-runtime.mjs?v=player-regression-20261128-r1";
+import "./regional-combat.mjs?v=player-regression-20261128-r1";
+import "./finale-combat.mjs?v=player-regression-20261128-r1";
 import "./resonance-book.mjs?v=work-closure-20261127-r3";
 
 window.__CAT_BOND_CANONICAL_RELEASE__ = true;
