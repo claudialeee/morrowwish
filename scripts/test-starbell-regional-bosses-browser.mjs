@@ -145,6 +145,23 @@ try{
    const combat=await page.evaluate(()=>{const b=__game.battle;return {species:b.enemies[0].sp.id,element:b.enemies[0].element,isBoss:b.enemies[0].isBoss,portrait:b.H>b.W,health:b.enemies[0].hp,auto:b.autoMode};});
    assert.equal(combat.species,bossTemplates[c.id]);assert.equal(combat.isBoss,true);assert.equal(combat.auto,true);assert.ok(combat.health>0);assert.equal(combat.portrait,portrait);
    const hud=page.locator('#cb-region-combat');await hud.waitFor({state:'visible'});
+   // Every region, not just Harbor: switch to manual and verify the actual hit targets.
+   await press(page.locator('#btn-auto'));
+   await page.waitForFunction(()=>__game.battle?.autoMode===false);
+   for(const viewport of (portrait?[{width:390,height:844},{width:844,height:390}]:[{width:1280,height:800}])){
+    await page.setViewportSize(viewport);
+    await page.waitForTimeout(160);
+    const blocked=await page.evaluate(()=>{
+      const stage=document.querySelector('#stage').getBoundingClientRect();
+      const ids=['mv-basic','mv-q','mv-e','mv-lock','mv-dodge','ult-btn','duo-burst'];
+      return ids.flatMap(id=>{const e=document.getElementById(id);if(!e||e.hidden||getComputedStyle(e).display==='none'||getComputedStyle(e).visibility==='hidden')return [];const r=e.getBoundingClientRect();if(!r.width||!r.height)return [];const x=r.left+r.width/2,y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return r.left<stage.left-1||r.right>stage.right+1||r.top<stage.top-1||r.bottom>stage.bottom+1||(!e.disabled&&!e.contains(hit))?[{id,hit:hit?.id||hit?.className,rect:[r.x,r.y,r.width,r.height]}]:[];});
+    });
+    assert.deepEqual(blocked,[],c.id+' manual controls blocked at '+JSON.stringify(viewport));
+   }
+   if(portrait)await page.setViewportSize({width:390,height:844});
+   await press(page.locator('#btn-auto'));
+   await page.waitForFunction(()=>__game.battle?.autoMode===true);
+
    const labels=await page.evaluate(()=>{const b=__game.battle,e=b?.enemies.find(e=>e.alive&&e.combatName);if(!e)throw Error('Guardian missing during HUD check');__game.updateBattleUI();return {name:e.combatName[MorrowwishI18n.get()==='zh'?0:1],title:document.querySelector('#wild-name')?.textContent,health:document.querySelector('.battle-enemy-track')?.getAttribute('aria-label'),poise:document.querySelector('#battle-poise-label')?.textContent};});
    assert.equal(labels.title,labels.name,JSON.stringify(labels));assert.ok(labels.health?.includes(labels.name),JSON.stringify(labels));assert.ok(labels.poise?.includes(labels.name),JSON.stringify(labels));
    assert.equal(await page.locator('#btn-debug').isVisible(),false);if(c.id==='sky'){assert.ok(await page.evaluate(()=>Skills.effectiveness(Skills.elementOf(__game.battle.team[0].cat.species),__game.battle.enemies[0].element)>1),'One-click counter actually starts');}
