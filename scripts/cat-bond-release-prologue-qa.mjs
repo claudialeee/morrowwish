@@ -53,11 +53,14 @@ for(const profile of [{name:'desktop',viewport:{width:1440,height:900},hasTouch:
  await page.waitForFunction(()=>{const p=document.querySelector('#cb-traveler-encounter .res-portrait');return !!(p?.complete&&p.naturalWidth&&p.getClientRects().length)});
  if(i===1||i===2){
   const paints=await page.evaluate(async()=>{const e=__game.yardPlayer(),original=e.draw;let calls=0;e.draw=function(...args){calls++;return original.apply(this,args)};try{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));return calls;}finally{e.draw=original;}});
-  if(i===1)assert.equal(paints,0,'Speaking protagonist must not be painted behind its portrait');else assert.ok(paints>0,'Non-speaking protagonist must return to the garden canvas');
-  await screenshot(i===1?'player-dialogue-no-duplicate':'luna-dialogue-player-restored');
+  assert.equal(paints,0,'Ordinary dialogue must not paint either standing protagonist behind the compact dialogue card');
+  await screenshot(i===1?'player-dialogue-no-duplicate':'luna-dialogue-no-standing-duplicate');
  }
  await press(encounter.getByRole('button',{name:i===5?tr('告别','Say goodbye'):tr('继续','Continue'),exact:true}));
- }await encounter.waitFor({state:'detached'});assert.doesNotMatch(seen.join(' '),locale==='zh'?/巡铃图|封印|小曦|那封信/:/patrol map|seal|Sunny|letter/i);
+ }await encounter.waitFor({state:'detached'});
+ const restoredPaints=await page.evaluate(async()=>{const e=__game.yardPlayer(),original=e.draw;let calls=0;e.draw=function(...args){calls++;return original.apply(this,args)};try{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));return calls;}finally{e.draw=original;}});
+ assert.ok(restoredPaints>0,'Standing protagonist must return immediately after dialogue closes');
+ assert.doesNotMatch(seen.join(' '),locale==='zh'?/巡铃图|封印|小曦|那封信/:/patrol map|seal|Sunny|letter/i);
  for(let i=0;i<3;i++){const butterfly=page.locator('[data-garden-explore="butterfly"]');await press(butterfly);await page.waitForFunction(n=>GardenExploration.read(State.S).butterfly===n,i+1,{timeout:45000});}
  await gardenDiscovery(page,'seed',{touch:options.hasTouch});
  await gardenDiscovery(page,'snack',{touch:options.hasTouch});await press(page.getByRole('button',{name:tr('带在身上','Keep for later'),exact:true}));
