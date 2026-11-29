@@ -33,7 +33,7 @@ try{
  },{lang,snapshot:model.snapshot});
  const press=l=>touch?l.tap():l.click();
  const next=page.locator('.res-visible-next');
- await press(page.getByRole('button',{name:lang==='zh'?'坐到暮铃身边':'Sit beside Luna',exact:true}));
+ await press(page.getByRole('button',{name:lang==='zh'?'坐到暮铃身边吃罐罐':'Sit with Luna and share fish',exact:true}));
  await page.locator('.sky-lookout-view[data-painting-ready="true"]').waitFor();
  const im=page.locator('.sky-lookout-painting');assert.match(await im.getAttribute('src'),height>width?/story-cloud-tea-seated\.webp$/:/cloud-lookout\.jpg$/);
  for(let i=0;i<3;i++){
@@ -42,7 +42,7 @@ try{
  if(i===0)await page.screenshot({path:out+'/tea-'+name+'-'+lang+'.png'});
  await press(next);assert.equal(await page.evaluate(()=>window.teaCursor()),i+1);
  }
- await press(page.getByRole('button',{name:lang==='zh'?'陪她喝茶':'Share some tea',exact:true}));
+ await press(page.getByRole('button',{name:lang==='zh'?'陪她吃罐罐':'Share some canned fish',exact:true}));
  await press(next);assert.equal(await page.evaluate(()=>window.teaCursor()),4);
  while(await page.evaluate(()=>window.teaRemaining())>0)await press(next);
  assert.deepEqual(await page.evaluate(()=>window.teaFinish()),{ok:true,completed:true});
