@@ -127,6 +127,8 @@ jobs:
         run: |
           for f in public/cat-bond/js/resonance/*.mjs; do node --check "$f"; done
           node scripts/test-starbell-canon3.mjs
+          node scripts/test-starbell-tab-slot-isolation.mjs
+          node scripts/test-starbell-visible-map-labels.mjs
           node scripts/test-starbell-narrative-play-20261127.mjs
           node scripts/test-cat-bond-rpg-audio-lifecycle.mjs
       - name: Install Chromium once
@@ -149,7 +151,9 @@ jobs:
           }
           run_group tea node scripts/test-starbell-sky-lookout-browser.mjs || failed=1
           run_group opening bash -c 'node scripts/cat-bond-release-prologue-qa.mjs && if [[ "$PROLOGUE_PROFILE" == desktop ]]; then PROLOGUE_PROFILE=landscape node scripts/cat-bond-release-prologue-qa.mjs; fi' || failed=1
+          run_group save-tabs node scripts/test-starbell-tab-slot-browser.mjs || failed=1
           run_group work-closure env STARBELL_WORK_PROFILE="$STARBELL_FOCUS_PROFILE" node scripts/test-starbell-work-closure-browser.mjs || failed=1
+          run_group three-ui env STARBELL_WORK_PROFILE="$STARBELL_FOCUS_PROFILE" node scripts/test-starbell-three-ui-browser.mjs || failed=1
           run_group guardians node scripts/test-starbell-regional-bosses-browser.mjs & guardians=$!
           run_group minigames node scripts/test-starbell-player-first-browser.mjs & minigames=$!
           wait "$guardians" || failed=1
@@ -170,6 +174,7 @@ jobs:
             /tmp/starbell-canon3.log
             /tmp/canon3-*.log
             artifacts/work-closure/
+            artifacts/three-ui/
           if-no-files-found: warn
           retention-days: 7
 

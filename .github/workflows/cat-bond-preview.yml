@@ -173,6 +173,8 @@ jobs:
         uses: ./.github/actions/starbell-browser-setup
         with:
           npm-ci: 'false'
+      - name: Verify official route against exact staged release
+        run: node scripts/test-starbell-official-path-browser.mjs /tmp/cat-bond-preview/site
       - name: Prepare reusable real-browser smoke
         if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art'
         run: |
@@ -494,6 +496,14 @@ jobs:
             sleep 4
           done
           grep -Fq "data-source-sha=\"$SOURCE_SHA\"" /tmp/live-preview.html
+          curl -fsS "$URL/starbell/?qa=release-$SOURCE_SHA" -o /tmp/live-official.html
+          grep -Fq "data-source-sha=\"$SOURCE_SHA\"" /tmp/live-official.html
+          curl -fsS "$URL/starbell/preview-version.json?sha=$SOURCE_SHA" -o /tmp/live-official-version.json
+          python3 -c 'import json,os; assert json.load(open("/tmp/live-official-version.json"))["sha"] == os.environ["SOURCE_SHA"]'
+          for file in combat/ritual-luna-casting.webp combat/ritual-shield-idle.webp combat/ritual-shield-pulse.webp core-art-remaster/story/finale-luna-paw.webp core-art-remaster/story/finale-luna-release.webp mobile-portrait/story-finale-luna-paw.webp mobile-portrait/story-finale-luna-release.webp; do
+            curl -fsS "$URL/starbell/assets/$file?sha=$SOURCE_SHA" -o /tmp/live-ritual.webp
+            cmp "public/cat-bond/assets/$file" /tmp/live-ritual.webp
+          done
           curl -fsS "$URL/telemetry.js?sha=$SOURCE_SHA" -o /tmp/starbell-live-telemetry.js
           cmp public/telemetry.js /tmp/starbell-live-telemetry.js
           if grep -Fq "metricsVersion:1" public/telemetry.js; then node scripts/test-starbell-telemetry.mjs /tmp/starbell-live-telemetry.js; fi
