@@ -1,0 +1,101 @@
+// Execute the real production planner and exact workflow shell selector against
+// isolated Git histories, using a fake read-only live manifest. No network or deploy.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {execFileSync,spawnSync} from 'node:child_process';
+const project=process.cwd();
+const planner=path.join(project,'scripts/scoped-game-release.mjs');
+const yaml=fs.readFileSync(path.join(project,'.github/workflows/deploy-cloudflare.yml'),'utf8');
+const step=yaml.slice(yaml.indexOf('      - name: Select release QA scope'),yaml.indexOf('      - name: Set up Node.js'));
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'mw-release-fixture-'));
+const repo=path.join(root,'repo'),bin=path.join(root,'bin'),out=path.join(root,'output');
+fs.mkdirSync(repo);fs.mkdirSync(bin);
+const put=(p,data)=>{const f=path.join(repo,p);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,data);};
+const run=(cmd,args,opts={})=>execFileSync(cmd,args,{cwd:repo,encoding:'utf8',stdio:['ignore','pipe','pipe'],...opts});
+const git=(...args)=>run('git',args).trim();
+const output=()=>Object.fromEntries(fs.readFileSync(out,'utf8').trim().split('\n').filter(Boolean).map(l=>l.split('=')));
+const initial={
+ 'README.md':'docs','public/cat-bond/index.html':'cat home','public/cat-bond/js/battle.js':'cat battle','public/cat-bond/js/ui.js':'cat UI','public/cat-bond/assets/a.webp':'old image',
+ 'public/pawsibly-innocent/index.html':'paw home','public/pawsibly-innocent/game.js':'paw rules','public/pawsibly-innocent/single-screen.css':'paw style','public/pawsibly-innocent/art/a.png':'old image',
+ 'public/studio-insights/index.html':'dashboard','public/telemetry.js':'telemetry','public/index.html':'homepage','public/lang.js':'language','public/flip-dash/game.js':'flip','public/tiny-town/game-v4.js':'tiny',
+ 'src/analytics.js':'analytics','src/worker.js':'router','src/social-native.js':'providers','scripts/starbell-production-pin.json':'pin','scripts/build-pages.mjs':'build','scripts/stage-starbell-production.mjs':'stage',
+ 'cloudflare-pages/wrangler.jsonc':'{"name":"fixture","vars":{"ANALYTICS_DURABLE_CHECKPOINT":"0"}}','package-lock.json':'lock'
+};
+let count=0;
+try{
+ git('init','-q','-b','main');git('config','user.name','CI fixture');git('config','user.email','fixture@example.invalid');
+ for(const [p,v] of Object.entries(initial))put(p,v);
+ git('add','.');git('commit','-qm','live baseline');const base=git('rev-parse','HEAD');
+ // Fetches are against this local fixture only. A curl shim refuses every
+ // endpoint except the production planner's read-only manifest.
+ git('remote','add','origin',repo);
+ fs.writeFileSync(path.join(bin,'curl'),"#!/bin/sh\ncase \"$*\" in *release-version.json?scope=*) printf '%s' \"$FIXTURE_MANIFEST\";; *) echo 'Forbidden fixture network request' >&2; exit 93;; esac\n",{mode:0o755});
+ const state=(site=base,cat=base,paw=base)=>({sha:site,gameShas:{'cat-bond':cat,'pawsibly-innocent':paw}});
+ const env=(sha,st=state(),target='auto')=>({...process.env,PATH:bin+path.delimiter+process.env.PATH,GITHUB_SHA:sha,GITHUB_OUTPUT:out,GITHUB_ENV:out,GITHUB_EVENT_NAME:'push',FIXTURE_MANIFEST:JSON.stringify(st),RELEASE_TARGET:target,GENERATE_PROMOS:'false',MW_SITE_BASE_SHA:st.sha,DASHBOARD_ONLY:'false'});
+ const commit=(changes,parent=base)=>{git('reset','--hard',parent);git('clean','-fd');for(const [p,v] of Object.entries(changes)){if(v===null)fs.rmSync(path.join(repo,p),{force:true});else put(p,v);}git('add','-A');git('commit','-qm','fixture change');return git('rev-parse','HEAD');};
+ function plan(sha,st=state(),target='auto'){
+   fs.writeFileSync(out,'');run(process.execPath,[planner,'plan'],{env:env(sha,st,target)});return output();
+ }
+ function checkPlan(actual,want){for(const [k,v] of Object.entries(want))assert.equal(actual[k],String(v),k);}
+ function scope(sha,st=state(),dashboard=false){
+   fs.writeFileSync(out,'');
+   const shell=step.split('        run: |\n')[1].split('\n').map(l=>l.startsWith('          ')?l.slice(10):l).join('\n').replaceAll('\u0024{{ needs.plan.outputs.dashboard_only }}','\u0024{DASHBOARD_ONLY}').replaceAll('/tmp/mw-release-paths',path.join(root,'scope-paths'));
+   run('bash',['-e','-c',shell],{env:{...env(sha,st),DASHBOARD_ONLY:String(dashboard)}});return output();
+ }
+ function scenario(name,changes,want,siteScope=null){
+   const sha=commit(changes),p=plan(sha);checkPlan(p,want);
+   if(siteScope!==null)assert.equal(scope(sha).scope,siteScope,name);
+   count++;console.log('PASS scenario:',name);
+ }
+ const off={cat:false,paw:false,site:false,cat_scope:'none',paw_scope:'none'};
+ scenario('docs only',{'README.md':'new docs'},off);
+ scenario('CI policy only',{'.github/workflows/example.yml':'policy'},off);
+ scenario('dashboard UI only',{'public/studio-insights/index.html':'new dashboard'},{...off,site:true,analytics:false},'dashboard');
+ scenario('dashboard telemetry',{'public/telemetry.js':'new telemetry'},{...off,site:true,analytics:true},'dashboard');
+ scenario('analytics API',{'src/analytics.js':'new analytics'},{...off,site:true,analytics:true},'dashboard');
+ scenario('social provider only',{'src/social-native.js':'new provider'},{...off,site:true,analytics:false},'dashboard');
+ scenario('worker routing is not automatically Starbell-only',{'src/worker.js':'new router'},{...off,site:true,analytics:true},'site');
+ scenario('Starbell pin only',{'scripts/starbell-production-pin.json':'new pin'},{...off,site:true,analytics:false},'starbell');
+ scenario('homepage only',{'public/index.html':'new homepage'},{...off,site:true,analytics:false},'site');
+ scenario('Cat Bond media replacement',{'public/cat-bond/assets/a.webp':'new image'},{...off,cat:true,cat_scope:'media'});
+ scenario('Cat Bond new image requires reference coverage',{'public/cat-bond/assets/b.webp':'new path'},{...off,cat:true,cat_scope:'full'});
+ scenario('Cat Bond removed asset fails closed',{'public/cat-bond/assets/a.webp':null},{...off,cat:true,cat_scope:'full'});
+ scenario('Cat Bond combat',{'public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'full'});
+ scenario('Pawsibly media',{'public/pawsibly-innocent/art/a.png':'new image'},{...off,paw:true,paw_scope:'media'});
+ scenario('Pawsibly CSS only',{'public/pawsibly-innocent/single-screen.css':'new style'},{...off,paw:true,paw_scope:'layout'});
+ scenario('Pawsibly rules and CSS',{'public/pawsibly-innocent/game.js':'new rules','public/pawsibly-innocent/single-screen.css':'new style'},{...off,paw:true,paw_scope:'full'});
+ scenario('both games',{'public/cat-bond/js/ui.js':'new UI','public/pawsibly-innocent/single-screen.css':'new style'},{...off,cat:true,cat_scope:'full',paw:true,paw_scope:'layout'});
+ scenario('one standalone game',{'public/flip-dash/game.js':'new flip'},{...off,site:true,analytics:false},'mini');
+ let sha=commit({'public/flip-dash/game.js':'new flip','public/tiny-town/game-v4.js':'new town'});
+ assert.deepEqual(scope(sha),{mini_slugs:'flip-dash,tiny-town',scope:'mini'});count++;console.log('PASS scenario: two independent mini-games');
+ scenario('deleted mini-game file fails closed',{'public/flip-dash/game.js':null},{...off,site:true},'full');
+ scenario('shared language change',{'public/lang.js':'new language'},{...off,site:true},'full');
+ scenario('mixed dashboard and mini-game',{'public/studio-insights/index.html':'new dashboard','public/flip-dash/game.js':'new flip'},{...off,site:true},'full');
+ scenario('shared dependency lock',{'package-lock.json':'new lock'},{...off,site:true},'full');
+ scenario('checkpoint flag only',{'cloudflare-pages/wrangler.jsonc':'{"name":"fixture","vars":{"ANALYTICS_DURABLE_CHECKPOINT":"1"}}'},{...off,site:true,analytics:true},'site');
+ scenario('database binding/config change fails closed',{'cloudflare-pages/wrangler.jsonc':'{"name":"other","vars":{"ANALYTICS_DURABLE_CHECKPOINT":"0"}}'},{...off,site:true,analytics:true},'full');
+
+ // Explicit dashboard release may preserve unshipped independent game versions,
+ // but it cannot skip unrelated site changes or force an identical deployment.
+ sha=commit({'public/studio-insights/index.html':'new dashboard','public/cat-bond/js/ui.js':'unshipped UI'});
+ checkPlan(plan(sha,state(),'dashboard'),{...off,site:true,dashboard_only:true});
+ assert.equal(scope(sha,state(),true).scope,'dashboard');
+ fs.writeFileSync(out,'');run(process.execPath,[planner,'stage-site'],{env:env(sha)});
+ assert.equal(fs.readFileSync(path.join(repo,'public/cat-bond/js/ui.js'),'utf8'),initial['public/cat-bond/js/ui.js']);
+ assert.equal(fs.readFileSync(path.join(repo,'public/studio-insights/index.html'),'utf8'),'new dashboard');
+ count++;console.log('PASS scenario: dashboard stages approved independent game pins');
+ sha=commit({'public/flip-dash/game.js':'unrelated'});
+ assert.throws(()=>plan(sha,state(),'dashboard'),/Dashboard release refused unrelated site changes/);
+ assert.throws(()=>plan(sha,state(),'invalid'),/Unknown release target/);
+ count++;console.log('PASS scenario: explicit target fail-closed');
+ sha=commit({'README.md':'only docs'});checkPlan(plan(sha,state(),'dashboard'),{...off,dashboard_only:true});count++;console.log('PASS scenario: identical dashboard no deployment');
+ // A superseded candidate cannot publish; unshipped changes survive as a cumulative live diff.
+ const old=commit({'public/cat-bond/js/battle.js':'older rules'});
+ const newer=commit({'public/cat-bond/js/battle.js':'newer rules'},old);
+ assert.throws(()=>plan(old),/Superseded release candidate/);
+ checkPlan(plan(newer),{...off,cat:true,cat_scope:'full'});
+ count++;console.log('PASS scenario: latest-wins without losing unshipped cumulative changes');
+ console.log('PASS:',count,'actual release planner and shell-selector scenarios; zero production traffic.');
+}finally{fs.rmSync(root,{recursive:true,force:true});}

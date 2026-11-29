@@ -14,6 +14,7 @@ on:
       - 'scripts/check-release-media.py'
       - 'scripts/portal-work-needed.mjs'
       - 'scripts/test-release-cost-contract.mjs'
+      - 'scripts/test-release-scenarios.mjs'
       - 'scripts/cloudflare-online-qa-budget.mjs'
       - 'scripts/stage-starbell-production.mjs'
   workflow_dispatch:
@@ -41,3 +42,5 @@ jobs:
           node --check scripts/portal-work-needed.mjs
           python3 -m py_compile scripts/check-release-media.py
           node scripts/test-release-cost-contract.mjs
+          node scripts/test-release-scenarios.mjs
+          node scripts/test-cat-bond-analytics-funnel.mjs

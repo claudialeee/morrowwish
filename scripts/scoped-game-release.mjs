@@ -52,7 +52,9 @@ function restore(sha,dir,cwd=process.cwd()){
 }
 async function plan(){
   if(!shaOK(candidate))throw Error('Missing candidate SHA');
-  const state=await live(),target=process.env.RELEASE_TARGET||'auto';
+  const target=process.env.RELEASE_TARGET||'auto';
+  if(!['auto','site','dashboard','both-games',...games].includes(target))throw Error('Unknown release target: '+target);
+  const state=await live();
   ensureRef(state.sha);for(const game of games)ensureRef(state.gameShas[game]);
   const changed=git('diff','--name-only',state.sha,candidate,'--',...siteInputs).split('\n').filter(Boolean);
   // A completed render callback or test-only edit must not deploy identical site bytes.
@@ -71,7 +73,7 @@ async function plan(){
     if(unexpected.length)throw Error('Dashboard release refused unrelated site changes: '+unexpected.join(', '));
     if(process.env.GENERATE_PROMOS==='true')throw Error('Dashboard release cannot generate promotions');
   }
-  const site=target==='site'||dashboardOnly||(target==='auto'&&(changed.some(isSitePath)||process.env.GENERATE_PROMOS==='true'));
+  const site=target==='site'||(dashboardOnly&&changed.some(isSitePath))||(target==='auto'&&(changed.some(isSitePath)||process.env.GENERATE_PROMOS==='true'));
   const selected=g=>(target==='auto'||target==='both-games'||target===g)&&diff(state.gameShas[g],candidate,'public/'+g);
   const cat=selected(games[0]),paw=selected(games[1]);
   const scope=g=>{

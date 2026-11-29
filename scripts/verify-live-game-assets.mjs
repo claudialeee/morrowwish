@@ -40,6 +40,17 @@ try{
  const cwd=process.cwd();process.chdir(root);
  try{const {generateDiscovery}=await import(pathToFileURL(path.join(root,'scripts/discovery.mjs')));generateDiscovery(path.join(root,'built'));}finally{process.chdir(cwd);}
  let failures=0;
+ // Verify the same static site files as the normal release gate without
+ // rebuilding large game assets or writing to the production collector.
+ for(const rel of ['index.html','hub.css','zh-site.js','telemetry.js','studio-insights/index.html']){
+  const expected=rel==='index.html'?fs.readFileSync(path.join(root,'built',rel)):file(state.sha,'public/'+rel);
+  for(const host of hosts){
+   const r=await get(host,'/'+rel);
+   const match=r.status===200&&equalPublishedAsset(expected,r.body,rel);
+   console.log(JSON.stringify({site:rel,host,status:r.status,match,edgeBeaconNormalized:match&&!r.body.equals(expected)}));
+   if(!match)failures++;
+  }
+ }
  for(const game of ['cat-bond','pawsibly-innocent']){
   const sha=state.gameShas[game];
   const files=game==='cat-bond'?['index.html','js/ui.js','js/game.js','js/battle.js','css/style.css']:['index.html','game.js','single-screen.css'];
@@ -62,5 +73,5 @@ try{
   }
  }
  assert.equal(failures,0,'Live assets differ from exact independently staged sources');
- console.log('PRODUCTION GAME ASSETS VERIFIED on both aliases');
+ console.log('PRODUCTION SITE AND GAME ASSETS VERIFIED on both aliases');
 }finally{fs.rmSync(root,{recursive:true,force:true});}

@@ -311,7 +311,7 @@ jobs:
               if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(studio-insights/.*|telemetry\.js)|src/(analytics(-checkpoint)?|tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js|promotion/social-metrics-snapshot\.json)$' /tmp/mw-release-paths; then
                 scope=dashboard
               fi
-              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(src/worker\.js|scripts/(build-pages|scoped-game-release|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing)\.yml|vercel\.json)$' /tmp/mw-release-paths; then
+              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(scripts/stage-starbell-production\.mjs|scripts/starbell-production-pin\.json)$' /tmp/mw-release-paths; then
                 scope=starbell
               fi
               if [ "$scope" != starbell ] && [ "$scope" != dashboard ] && [ "$scope" != mini ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/(analytics(-checkpoint)?|worker)\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
@@ -407,6 +407,7 @@ jobs:
           node scripts/test-analytics-integrity.mjs
           node scripts/test-analytics-checkpoint.mjs
           node scripts/test-game-entry-attribution.mjs
+          if [[ "$ANALYTICS_CHANGED" == true || "$RELEASE_QA_SCOPE" == full || "$RELEASE_QA_SCOPE" == dashboard ]]; then node scripts/test-cat-bond-analytics-funnel.mjs; fi
           # Provider reconciliation is independent of unchanged homepage and RPG routes.
           if [[ "$RELEASE_QA_SCOPE" == full || "$RELEASE_QA_SCOPE" == dashboard ]] || [[ "$ANALYTICS_CHANGED" == true ]]; then
           node scripts/test-youtube-native.mjs
