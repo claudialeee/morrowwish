@@ -646,3 +646,6 @@
   max-height:calc(100% - var(--cb-rpg-hud-top,200px) - 194px - env(safe-area-inset-bottom,0px))!important;
  }
 }
+
+/* Native puzzle artwork must share the canvas crop across the header and controls. */
+@media(orientation:portrait){#stage .rw-world.rw-native-puzzle.rw-dedicated-puzzle:not([hidden]){background-size:var(--rw-native-art-size,cover)!important;background-position:var(--rw-native-art-position,center)!important;}}
