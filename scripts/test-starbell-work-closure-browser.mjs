@@ -63,7 +63,7 @@ try{
    await page.waitForTimeout(250);
  }
  const final=await read();assert.ok(final.v.ending,'Continuation failed: '+JSON.stringify({id:final.v.current?.id,objective:final.v.objective,mode:final.mode,region:final.region,won,films}));
- assert.ok(won.includes('starfall:F-04')&&won.includes('finale:B-01')&&won.includes('finale:B-03'));assert.ok(films.includes('starfall:F-02')&&films.includes('finale:B-04'),'Normal-mode art fallback verified');
+ assert.ok(won.includes('starfall:F-04')&&won.includes('finale:B-01')&&won.includes('finale:B-03'));assert.ok(!films.includes('starfall:F-02')&&films.includes('starfall:F-05')&&films.includes('finale:B-04'),'Retired historical film must not replay; remaining normal-mode art verified');
  assert.equal(await page.evaluate(()=>State.listSaveSlots().find(s=>s.id==='slot1').regionLabelEn),'Sunlit Garden');
  assert.deepEqual(errors,[]);console.log('WORK CLOSURE NORMAL SAVE TO ENDING PASS',lang,JSON.stringify({won,films}));
 }catch(e){await show().catch(()=>{});console.error('NORMAL CONTINUATION FAIL',lang,String(e),JSON.stringify(await read().catch(()=>null)).slice(0,2500),errors);throw e;}finally{await browser.close();}
