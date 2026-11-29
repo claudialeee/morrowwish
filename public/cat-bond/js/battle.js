@@ -2938,7 +2938,13 @@ class CaptureBattle {
       window.MorrowwishAudio?.effect?.('charge');
       return;
     }
-    sk={...sk,_traitCaster:f};
+    // V4 A11 recursion guard: stamp a per-cast unique id so multi-hit / pulse
+    // / salvo skills (tidalPulse, boltSwarm, arcanePulse, sporeBloom-grow,
+    // crescentFan) can be dedup'd by trait handlers that currently fire once
+    // per HIT. Consumers in traits.js keep a per-cat `_lastTraitCastUid`
+    // per-trait to short-circuit the 2nd..Nth hit of the same cast.
+    this._castUidCounter = (this._castUidCounter || 0) + 1;
+    sk={...sk,_traitCaster:f,_castUid:this._castUidCounter};
     if(!sk.isBasic)window.CatTraits?.emit('onSkillCast',{battle:this,cat:f,skill:sk});
     if(sk.heavy)pow*=f._heavyBonus||1;
     pow*=sk._traitPower||1;
@@ -6015,6 +6021,9 @@ class CaptureBattle {
         const nm = info ? info.name : tg;
         if(!skill.isChanneledTick||fresh)this.vfx.text(e.x + (Math.random() * 20 - 10), e.y - 30, nm, info ? info.color : '#fff', 12);
         if (fresh) this.controlFx(e, tg, info ? info.color : '#fff');   // distinct "it's controlled!" burst
+        // V4 A4 — onStatusApplied emit (fresh application only, not refresh) so
+        // 蓝莓/焰焰 traits fire on the right moment per V4 §12 P2 spec.
+        if (fresh) window.CatTraits?.emit('onStatusApplied',{battle:this,cat:skill._traitCaster,target:e,tag:tg,skill});
       }
     }
     // Armor break remains a status applied by authored skills. Poise loss is
@@ -6605,7 +6614,7 @@ class CaptureBattle {
       // Trait system: onHitResolved for the attacker cat (caster = me()).
       // Covers 芝士/露露/小雾/幽幽/月月/豆豆/夜夜 in P2. No-op until P1/P2 PRs land.
       if (dealt > 0 && actor?.alive) {
-        window.CatTraits?.emit('onHitResolved',{battle:this,cat:actor,target,skill,dmg:Math.max(0,hpBefore-target.hp),_isDerived:!!(proj?._isDerived||skill?.isDerived)});
+        window.CatTraits?.emit('onHitResolved',{battle:this,cat:actor,target,skill,dmg:Math.max(0,hpBefore-target.hp),_isDerived:!!(proj?._isDerived||skill?.isDerived),_castUid:skill?._castUid||proj?.skill?._castUid});
       }
       return { blocked: false, reflected: false, dealt };
     } else {
@@ -6666,6 +6675,8 @@ class CaptureBattle {
         f.status[tg]=Math.max(f.status[tg]||0,Math.min(ttl,skill.statusDuration??ttl));
         if(!skill.isChanneledTick||fresh)this.vfx.text(f.x + (Math.random() * 20 - 10), f.y - 30, info.name, info.color, 12);
         if (fresh) this.controlFx(f, tg, info.color);
+        // V4 A4 — onStatusApplied emit on fresh wild→cat tag application.
+        if (fresh) window.CatTraits?.emit('onStatusApplied',{battle:this,cat:null,target:f,tag:tg,skill});
       }
     }
     return dmg;
