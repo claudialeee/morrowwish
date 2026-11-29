@@ -4,7 +4,6 @@ on:
     branches: [main]
     paths:
       - 'scripts/cat-bond-gold-smoke.mjs'
-      - '.github/workflows/cat-bond-gold.yml'
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

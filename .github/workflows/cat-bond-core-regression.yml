@@ -6,7 +6,6 @@ on:
       - 'scripts/check-cat-bond.mjs'
       - 'scripts/check-cat-bond-ai.mjs'
       - 'scripts/check-cat-bond-invariants.mjs'
-      - '.github/workflows/cat-bond-core-regression.yml'
   workflow_dispatch:
 permissions:
   contents: read

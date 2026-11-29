@@ -10,7 +10,6 @@ on:
       - 'scripts/test-bluesky-native.mjs'
       - 'scripts/test-youtube-native.mjs'
       - 'scripts/test-instagram-native.mjs'
-      - '.github/workflows/tiktok-native-analytics-check.yml'
   workflow_dispatch:
 
 concurrency:

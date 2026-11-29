@@ -6,7 +6,6 @@ on:
     paths:
       - 'scripts/cat-bond-21x3-visual-qa.mjs'
       - 'scripts/cat-bond-duo-smoke.mjs'
-      - '.github/workflows/cat-bond-cinematic-visual-qa.yml'
   workflow_dispatch:
 
 permissions:
