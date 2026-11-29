@@ -1147,9 +1147,8 @@ class Game {
     this.syncBattleControlHelp();
     // The first-ever encounter begins paused with a short guided tour.
     // No damage, movement, or timer runs until the player starts or skips.
-    if(opts?.storyEncounter==='regional-boss'){this.battleTutorial=null;this.setBattleHelpVisible(false);}
-    else if(!this.battle.autoMode&&this.battle.coach)this.showFirstManualTutorial();
-    else if(this.battle.autoMode&&!State.S.battlePrefs?.tutorialSeen&&(State.S.catchCount||0)===0){
+    if(!this.battle.autoMode&&this.battle.coach)this.showFirstManualTutorial();
+    else if(this.battle.autoMode&&!State.S.battlePrefs?.tutorialSeen){
       this.battleTutorial={step:0,auto:true};
       this.setBattleHelpVisible(true);
     }
@@ -1430,7 +1429,7 @@ class Game {
           ['随时可以接管','点猫咪头像切换操控对象；点顶部的「自动战斗」可切换手动。']
         ])
         :(en?[
-          ['1 · Meet your team','Two cats fight together. Empty the wild cats’ spirit bars to befriend them. Set the starting pair and reserve order before battle.',
+          ['1 · Meet your team','Two cats fight together. Defeat the current enemy to clear the challenge. Set the starting pair and reserve order before battle.',
             'Tap a cat portrait to control it; tap a reserve to swap in (6s cooldown).',
             'Click a cat portrait or press 1 / 2 to switch. Reserves can be tapped too.'],
           ['2 · Move and aim','You directly control one cat; the partner helps with attacks.',
@@ -1443,7 +1442,7 @@ class Game {
             'When the Duo button lights up, tap it. Auto mode can be toggled at the top anytime.',
             'Press F for Duo when ready, P to toggle auto, 1 / 2 to switch active cats.']
         ]:[
-          ['1 · 认识双猫队伍','两只猫并肩出战，把野猫的斗志打空即可收服；开战前可以指定首发与替补顺序。',
+          ['1 · 认识双猫队伍','两只猫并肩出战；击败当前敌人即可完成挑战。开战前可以指定首发与替补顺序。',
             '点击猫咪头像切换操控对象；点替补头像换猫（冷却 6 秒）。',
             '点击猫咪头像或按 1 / 2 换猫，也可点替补头像换上场。'],
           ['2 · 移动和锁定','你亲自操控一只猫，另一只会协助战斗。',
@@ -1545,12 +1544,12 @@ class Game {
     const manual=!this.battleTutorial.auto;
     this.battleTutorial=null;
     State.S.battlePrefs=State.S.battlePrefs||{};
-    if(!manual||skipCoach){
+    {
       State.S.battlePrefs.tutorialSeen=true;
       if(manual){
         State.S.battlePrefs.manualTutorialSeen=true;
-        if(this.battle){this.battle.coach=null;this.battle._coachHighlight=null;}
-        window.arcadeMetric?.('bond_tutorial_skip',{mode:'manual'});
+        if(skipCoach&&this.battle){this.battle.coach=null;this.battle._coachHighlight=null;}
+        if(skipCoach)window.arcadeMetric?.('bond_tutorial_skip',{mode:'manual'});
       }
       State.save();
     }
