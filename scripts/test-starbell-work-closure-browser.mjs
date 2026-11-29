@@ -22,6 +22,13 @@ try{
  assert(engine.record('starfall:F-02','explore:catastrophe-record').ok);
  const blocked=engine.snapshot();assert.equal(blocked.melodies.length,5);
  await page.goto(url);await page.locator('#intro-start').waitFor();
+ // Verify each authored ritual image decodes from the served build.
+ const ritualArt=await page.evaluate(async()=>Promise.all([
+ ['combat/ritual-luna-casting.webp',768,768],['combat/ritual-shield-idle.webp',768,768],['combat/ritual-shield-pulse.webp',768,768],
+ ['core-art-remaster/story/finale-luna-paw.webp',1920,1080],['core-art-remaster/story/finale-luna-release.webp',1920,1080],
+ ['mobile-portrait/story-finale-luna-paw.webp',1080,1920],['mobile-portrait/story-finale-luna-release.webp',1080,1920]
+ ].map(async([path,w,h])=>{const im=new Image();im.src='assets/'+path;await im.decode();return [path,im.naturalWidth===w&&im.naturalHeight===h]})));
+ assert.ok(ritualArt.every(([,ok])=>ok),JSON.stringify(ritualArt));
  const labels=await page.locator('#cb-home').evaluate(a=>({text:a.textContent,aria:a.getAttribute('aria-label')}));
  assert.ok(lang==='zh'?labels.aria.includes('返回'):!/[\u4e00-\u9fff]/.test(labels.text+labels.aria));
  await page.evaluate(async({initial,blocked,portrait})=>{

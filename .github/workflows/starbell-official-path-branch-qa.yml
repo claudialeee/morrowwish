@@ -1,0 +1,38 @@
+name: Starbell official path branch QA
+on:
+  push:
+    branches: [fix/starbell-official-path]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-path:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test-starbell-official-path.mjs
+      - name: Build actual source in disposable staging directory
+        run: |
+          mkdir -p /tmp/starbell-alias
+          cp -a public/cat-bond /tmp/starbell-alias/
+          for dir in audio art icons; do cp -a "public/$dir" /tmp/starbell-alias/; done
+          find public -maxdepth 1 -type f \( -name '*.js' -o -name '*.css' \) -exec cp {} /tmp/starbell-alias/ \;
+          node --input-type=module -e "import {buildOfficialPath} from './scripts/build-starbell-official-path.mjs'; console.log(buildOfficialPath('/tmp/starbell-alias').length+' alias text assets')"
+          find /tmp/starbell-alias/starbell -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Install browser and runtime audio
+        run: |
+          npm ci
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          if ! command -v ffprobe >/dev/null || ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          node scripts/import-cat-bond-windchime-music.mjs
+          cp -a public/cat-bond/assets/quality-audio/. /tmp/starbell-alias/cat-bond/assets/quality-audio/
+          node --input-type=module -e "import {buildOfficialPath} from './scripts/build-starbell-official-path.mjs'; buildOfficialPath('/tmp/starbell-alias')"
+      - name: Browser test new URL on desktop and phone with existing legacy saves
+        run: node scripts/test-starbell-official-path-browser.mjs /tmp/starbell-alias

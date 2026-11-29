@@ -15,6 +15,8 @@ on:
       - 'scripts/cat-bond-test-start.mjs'
       - 'scripts/import-cat-bond-windchime-music.mjs'
       - 'scripts/check-cat-bond-audio-assets.mjs'
+      - 'scripts/build-starbell-official-path.mjs'
+      - 'scripts/test-starbell-official-path.mjs'
       - 'scripts/starbell-release-gate.sh'
       - 'scripts/starbell-regression-scope.sh'
       - 'scripts/starbell-garden-release-scope.sh'
@@ -136,6 +138,8 @@ jobs:
           node scripts/test-cat-bond-regional-discoveries.mjs
           node scripts/test-cat-bond-resonance.mjs
           node scripts/test-cat-bond-resonance-slot.mjs
+      - name: Verify official path isolation
+        run: node scripts/test-starbell-official-path.mjs
       - name: Build isolated Cat Bond preview (no production Worker or D1)
         run: |
           set -eu
@@ -162,6 +166,8 @@ jobs:
           // The copied telemetry script sends only the independent preview game ID.
           fs.writeFileSync(root+'/_worker.js','export default {fetch(request,env){const u=new URL(request.url);if(u.pathname.startsWith("/api/")||u.pathname==="/api")return Response.json({error:"Preview: production APIs disabled; use local saves."},{status:403});return env.ASSETS.fetch(request)}};');
           fs.writeFileSync(root+'/preview-version.json',JSON.stringify({sha,qaTier:'preview-smoke',qaScope:process.env.CAT_BOND_QA_SCOPE,fullReleaseAccepted:false,scope:'Prologue through Finale',storage:'local-only',productionApis:false,previewTelemetry:'starbell-preview',sources:fs.readFileSync('/tmp/cat-bond-preview-sources.txt','utf8').trim().split('\n')}));
+          const {buildOfficialPath}=await import('./scripts/build-starbell-official-path.mjs');
+          buildOfficialPath(root);
           NODE
       - name: Install pinned Chromium test runtime once
         uses: ./.github/actions/starbell-browser-setup
