@@ -337,3 +337,10 @@ html body #stage #cb-system-menu .cb-system-card{width:min(340px,calc(100vw - 24
 /* The direct minigame canvas is centered within the available viewport, never clipped by the obsolete side rail. */
 #stage .rw-world.rw-dedicated-puzzle.rw-mirror-direct:not([hidden])>.rw-shell{container-type:size;overflow:hidden!important;box-sizing:border-box!important;}
 @media(orientation:landscape){#stage .rw-world.rw-dedicated-puzzle.rw-mirror-direct:not([hidden])>.rw-shell>.rw-surface{inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(100cqw,calc(100cqh * var(--rw-map-width-ratio,1.77777778)))!important;height:auto!important;aspect-ratio:var(--rw-map-ratio,16/9)!important;max-width:100%!important;max-height:100%!important;}}
+
+/* Optional, non-blocking garden help: independent from the primary quest. */
+#stage .sg-opening-quest .sg-optional-guide{box-sizing:border-box;pointer-events:auto;width:min(300px,calc(100vw - 24px));max-width:100%;padding:6px 10px;color:#59432f;background:#fff6e7f5;border:1px solid #c8af82;border-radius:10px;font-size:14px;line-height:1.45}
+#stage .sg-opening-quest .sg-optional-guide summary{cursor:pointer;min-height:32px;display:list-item;padding:4px 0;font-weight:650}
+#stage .sg-opening-quest .sg-optional-guide[open]{max-height:min(37dvh,260px);overflow:auto}
+#stage .sg-opening-quest .sg-optional-guide p{margin:6px 0}
+#stage .sg-opening-quest .sg-optional-guide button{min-height:44px}
