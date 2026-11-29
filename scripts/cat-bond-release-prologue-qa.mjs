@@ -43,6 +43,31 @@ for(const profile of [{name:'desktop',viewport:{width:1440,height:900},hasTouch:
  assert.equal(await page.evaluate(()=>Object.values(State.S.resonance.evidence).flat().some(o=>o.startsWith('cinematic:'))),false);
  await screenshot('context');if(meet){await press(intro.getByRole('button',{name:tr('碰一下小铃','Touch the little bell'),exact:true}));const response=intro.getByRole('button',{name:tr('去找那只猫','Find the other cat'),exact:true});await response.waitFor();assert.match(await intro.innerText(),locale==='zh'?/回应/:/reply|rang twice/);await press(response);}else await press(intro.getByRole('button',{name:tr('跳过介绍','Skip introduction'),exact:true}));
  const guide=page.locator('.sg-prologue-guide');
+ const help=guide.locator('.sg-optional-guide');
+ await press(help.locator('summary'));
+ const guideCopy=await help.innerText();
+ for(const term of (locale==='zh'?['花园活动','寻找野猫','任务与探索','星月之书','队伍','Catdex']:['Garden activities','Find wild cats','Quests and exploration','Resonance Book','Party','Catdex']))assert.ok(guideCopy.includes(term),'Missing actual beginner navigation: '+term);
+ await screenshot('beginner-guide');
+ if(!meet){
+  await press(help.locator('[data-guide-book="cats"]'));
+  await page.locator('[data-book-tab="cats"][aria-current="page"]').waitFor({state:'visible'});
+  await page.evaluate(()=>ResonanceBook.close());
+  await help.locator('summary').waitFor({state:'visible'});
+  if(!await help.evaluate(el=>el.open))await press(help.locator('summary'));
+  await press(help.locator('[data-garden-wild-guide]'));
+  await page.locator('#bp-go').waitFor({state:'visible',timeout:30000});
+  await screenshot('beginner-real-wild-prep');
+  await press(page.locator('#bp-cancel'));
+  assert.equal(await page.evaluate(()=>CatBondResonance.view().openingMet),false,'Optional encounter must not advance story');
+ }else await press(help.locator('summary'));
+ await press(page.locator('#cb-system-toggle'));
+ await press(page.locator('[data-system="slots"]'));
+ const slots=page.locator('.cb-slot-manager');
+ await slots.waitFor({state:'visible'});
+ assert.equal(await slots.locator('[data-modal-language],.cb-picker-language,[data-slot-language]').count(),0,'No save language switch in DOM');
+ await screenshot('save-manager');
+ await press(slots.locator('.cb-cloud-close'));
+
  // The fish cake must be discoverable before approaching it or hearing the travel dialogue.
  const snack=page.locator('[data-garden-explore="snack"]');await snack.waitFor({state:'visible'});
  assert.equal(await snack.getAttribute('aria-label'),tr('鱼饼','Fish cake'));
