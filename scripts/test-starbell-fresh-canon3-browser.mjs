@@ -92,7 +92,25 @@ try{
     await page.waitForFunction(()=>State.S.starbellEndingFilm?.phase==='title',{},{timeout:20000});await shot('ending-card');
     const home=page.locator('.res-ending-title').getByRole('button',{name:lang==='zh'?'回到阳光花园':'Return to Sunlit Garden',exact:true});await press(home);
     await page.waitForFunction(()=>State.S.starbellEndingFilm?.phase==='acknowledged'&&!document.querySelector('.res-ending-title'));
-    assert.equal(await page.evaluate(()=>CatBondResonance.view().ending),true);break;}
+    assert.equal(await page.evaluate(()=>CatBondResonance.view().ending),true);
+    await page.waitForFunction(()=>__game.scene==='yard'&&!__game.worldDialogueOpen());
+    // Inspect actual canvas drawing after the real ending, not a synthetic pregame fixture.
+    const homeProof=await page.evaluate(async()=>{
+      const g=__game,ctx=g.ctx,original=ctx.drawImage,drawn=new Set(),placement=g.yard.placement;
+      ctx.drawImage=function(im,...args){const match=String(im?.src||'').match(/\\/garden\\/projects\\/([^/]+)\\.svg(?:\\?|$)/);if(match)drawn.add(match[1]);return original.call(this,im,...args);};
+      try{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const progress=GardenProjects.progress();
+        const unexpected=progress.filter(p=>p.level<=0&&drawn.has(p.id)).map(p=>p.id);
+        const w=g.W,h=g.H,portrait=h>w*1.12,f=World.gardenArtworkRect(w,h);
+        const blocked=progress.flatMap((p,i)=>{const x=f.x+f.width*(portrait?[.18,.5,.82][i%3]:.085+i*.166),y=f.y+f.height*(portrait?(i<3?.57:.82):.79);return p.level<=0&&GardenProjects.placementBlocked(x,y)?[p.id]:[];});
+        return {progress,drawn:[...drawn],unexpected,blocked,placement:!!placement};
+      }finally{ctx.drawImage=original;}
+    });
+    assert.deepEqual(homeProof.unexpected,[],'Unbuilt restoration ghosts after ending');
+    assert.deepEqual(homeProof.blocked,[],'Unbuilt restoration sites block placement after ending');
+    assert.equal(homeProof.placement,false,'No placement preview on ending return');
+    await shot('postgame-garden');console.log('POSTGAME GARDEN NO GHOSTS PASS',lang,JSON.stringify(homeProof));
+    break;}
 
    const ack=page.locator('[data-canon-acknowledgement]:visible button');if(await ack.count()&&await ack.isVisible()){if(!films.includes(id))films.push(id);if(id==='finale:B-04'||id==='starfall:F-02'||id==='starfall:F-05'){const painting=page.locator('.res-chapter-cinematic:visible > img').first();if(await painting.count())await painting.evaluate(img=>img.decode());await shot(id.replace(':','-')+'-film-'+v.cursor);}await press(ack);await page.waitForTimeout(60);continue;}
    const key=page.locator('.res-key-panel:visible button');if(await key.count()&&await key.isVisible()){if(await key.getAttribute('data-key-handover')!==null){await page.locator('.res-homecoming-art img').evaluate(im=>im.decode());assert.equal(await page.locator('.res-homecoming-copy .res-portrait').count(),0);await shot('garden-key');}else{await shot('accountability');}await press(key);await page.waitForTimeout(100);continue;}
