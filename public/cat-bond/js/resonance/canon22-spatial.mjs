@@ -277,13 +277,7 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
   for(let i=0;i<starNodes.length;i++){const q=starPosition(p,i),visited=p.visited.includes(i),reachable=starEdges[p.node].includes(i),lit=i===p.node||reachable;const [x,y]=pt(q),radius=unit*(i===p.node?.055:reachable?.042:.024);
    if(lit){const g=c.createRadialGradient(x,y,1,x,y,radius);g.addColorStop(0,visited?"#fff0bdc0":"#d8e4ee80");g.addColorStop(1,"#f4df8c00");c.fillStyle=g;c.fillRect(x-radius,y-radius,radius*2,radius*2);}
    c.save();c.globalAlpha=lit?1:visited?.77:.48;paintArt(c,"star-step-stone",x,y,unit*.115,unit*.079,.5,.34);c.restore();
-   if(reachable&&!p.walk){
-    c.save();c.beginPath();c.arc(x,y,unit*.062,0,Math.PI*2);c.fillStyle="#263b54aa";c.fill();
-    c.lineWidth=Math.max(2,unit*.006);c.strokeStyle="#3b2d27";c.stroke();
-    c.lineWidth=Math.max(1.5,unit*.003);c.strokeStyle="#fff2a8";c.stroke();
-    c.font="800 "+Math.max(18,unit*.042)+"px Cat Bond Nunito, Cat Bond WenKai GB, sans-serif";
-    c.textAlign="center";c.textBaseline="middle";c.fillStyle="#fff8dc";c.fillText(String(i+1),x,y);c.restore();
-   }
+
   }
   for(const i of [3,6]){const q=starPosition(p,i),collected=p.discoveries.includes("starlight-"+i);dot([q[0],q[1]-.055],unit*(collected?.008:.012),collected?"#f9e7a4":"#ffefb9");}
   const [gx,gy]=pt(pose.ground);c.save();c.fillStyle="rgba(24,27,52,"+(.25-pose.lift*1.5)+")";c.beginPath();c.ellipse(gx,gy+unit*.015,unit*.032,unit*.008,0,0,Math.PI*2);c.fill();c.restore();

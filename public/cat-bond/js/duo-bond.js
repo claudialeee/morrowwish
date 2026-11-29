@@ -67,7 +67,7 @@ P.bondMoment=function(kind,label){
   if(result?.value!=null){
    this.duo.value=result.value;
    const before=this.duo.tier;
-   this.duo.tier=result.value>=90?3:result.value>=60?2:1;
+   this.duo.tier=window.CatRelations.effectiveTier(result.value);
    if(this.duo.tier>before)this.game.toast(en()?'New duo move awakened!':'双猫默契提升！解锁新的合击动作！');
   }
  }
@@ -236,6 +236,9 @@ P.castDuo=function(){
   this.duoCinematic.variant=this.duoCinematic.tier>=3?'finale':
    this.duoCinematic.tier>=2?'cross':'pounce';
   this._duoRelease=null;
+  const before=this.duo.tier,rel=window.CatRelations?.pair(this.duo.a,this.duo.b),old=rel?.value;
+  const growth=window.CatRelations?.grow(this.duo.a,this.duo.b,5);
+  if(growth){let saved=false;try{saved=State.save()?.ok===true}catch{}if(!saved){rel.value=old;}else{this.duo.value=growth.value;this.duo.tier=window.CatRelations.effectiveTier(growth.value);if(this.duo.tier>before)this.game?.toast?.(en()?'Duo upgraded to Lv.'+this.duo.tier:'合击升级至 Lv.'+this.duo.tier);}}
   // Preserve the whole entrance/exit and the in-arena audio tail instead
   // of restoring full-volume background music before the impact arrives.
   window.MorrowwishMusic?.duckFor?.(3800);
