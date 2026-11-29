@@ -1,10 +1,7 @@
 name: Auto-publish Morrow Wish itch.io (CrazyGames QA HOLD)
 
 on:
-  workflow_run:
-    workflows:
-      - Deploy Morrow Wish to Cloudflare Pages
-    types: [completed]
+  # Scheduled/manual only: unrelated releases never create portal jobs.
   workflow_dispatch:
   schedule:
     - cron: '17 15 * * *'
@@ -18,7 +15,6 @@ concurrency:
 
 jobs:
   publish:
-    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -26,8 +22,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check for unverified live listings before browser installation
+        id: pending
+        run: node scripts/portal-work-needed.mjs
       - name: Check publishing authorization availability
+        if: steps.pending.outputs.needed == 'true'
         id: auth
         env:
           HAS_ITCH: ${{ secrets.ITCH_STORAGE_STATE_B64 != '' }}

@@ -57,7 +57,14 @@ async function plan(){
   // A completed render callback or test-only edit must not deploy identical site bytes.
   const site=target==='site'||(target==='auto'&&(changed.some(isSitePath)||process.env.GENERATE_PROMOS==='true'));
   const selected=g=>(target==='auto'||target==='both-games'||target===g)&&diff(state.gameShas[g],candidate,'public/'+g);
-  emit({site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat:selected(games[0]),paw:selected(games[1]),site});
+  const cat=selected(games[0]),paw=selected(games[1]);
+  const scope=g=>{
+    const delta=run('git',['diff','--no-renames','--name-status','-z',state.gameShas[g],candidate,'--','public/'+g]).split('\0').filter(Boolean);
+    return delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.(webp|png|jpe?g|avif|gif)$/i.test(v):v==='M')?'media':'full';
+  };
+  if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
+  const analytics=changed.some(p=>p.startsWith('src/')||['public/telemetry.js','cloudflare-pages/wrangler.jsonc','scripts/build-pages.mjs'].includes(p));
+  emit({site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's
@@ -161,4 +168,5 @@ else if(command==='stage-qa')await stageQA(process.argv[3]);
 else if(command==='stage-site')await stageSite();
 else if(command==='publish')await publish();
 else if(command==='guard-site')guardLatest();
+else if(command==='guard-game'){if(!games.includes(process.argv[3]))throw Error('Unknown game');guardLatest(process.argv[3]);}
 else throw Error('Unknown scoped release command');

@@ -112,3 +112,7 @@ Report: files changed; game URLs and gameplay changes; `npm run check` results; 
 - CDN contract: the official RPG HTML, JS, CSS, images and audio must be served by the existing static CDN without passing the main Worker; keep both mode URLs, same-origin storage and protected APIs. Do not remove the legacy proxy fallback until the direct route has been verified on the actual official domain. Run the local route contract and bounded public verification for any edge-routing change.
 
 - Reporting checkpoint v1 is an optional, private, additive read projection, not the source of truth. Only completed primary-key intervals are materialized in atomic batches; updates/deletions or historical low-ID inserts invalidate them. Keep raw event and arbitrary-range statistics exact, run real SQLite parity tests before schema or runtime changes, cap per-request reads/memory, and never add per-event aggregate writes or rebuild history on deploy.
+
+## Studio release cost policy
+- Only runtime/build inputs trigger automatic publication. Cancel obsolete candidates and guard before QA and publication. Existing game raster replacements receive decode/aspect-ratio validation, while gameplay or unknown changes retain full game-specific QA.
+- Portal reconciliation is scheduled/manual; verified complete itch ledgers skip authenticated browsers. Unchanged queue issues are not rewritten. Production analytics writes are only verified for changed collector/Worker/build inputs or explicit diagnostics; retain read-only exact release and protected API checks.

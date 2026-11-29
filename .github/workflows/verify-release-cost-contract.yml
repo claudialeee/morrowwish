@@ -1,0 +1,33 @@
+name: Verify studio release cost policy
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-cloudflare.yml'
+      - '.github/workflows/auto-publish-portals.yml'
+      - '.github/workflows/portal-release-queue.yml'
+      - '.github/workflows/verify-release-cost-contract.yml'
+      - 'scripts/scoped-game-release.mjs'
+      - 'scripts/check-release-media.py'
+      - 'scripts/portal-work-needed.mjs'
+      - 'scripts/test-release-cost-contract.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-release-cost-contract
+  cancel-in-progress: true
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check scripts/scoped-game-release.mjs
+          node --check scripts/portal-work-needed.mjs
+          python3 -m py_compile scripts/check-release-media.py
+          node scripts/test-release-cost-contract.mjs
