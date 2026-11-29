@@ -1,6 +1,6 @@
 import {campaign} from "./campaign.mjs";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=work-closure-20261127-r3";
-import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=memory-recall-20261128";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=narrative-continuity-20261128-r1";
+import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=narrative-continuity-20261128-r1";
 
 const language=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const manifestURL=new URL("../../assets/cinematics/asset-manifest.json",import.meta.url);
@@ -15,7 +15,7 @@ const developmentPreview=()=>{
  const isolated=['https://cat-bond-preview.morrowwish.pages.dev','https://starbell-portrait-preview.morrowwish.pages.dev'].includes(location.origin)&&window.ARCADE_COLLECTOR==='/api/preview-disabled';
  return local||(isolated&&new URLSearchParams(location.search).get("rpgDev")==="1");
 };
-const developmentReady=()=>developmentPreview()&&['starfall:F-02','starfall:F-05','finale:B-04'].every(id=>{const current=campaign.scenes.find(s=>s.id===id);return !!current&&buildCanonicalScene({campaign,manifest:releaseManifest,view:{current,choice:null,objective:current.requires.filter(o=>o.startsWith('cinematic:')),cursor:0,lineReady:true},staging:true}).ok;});
+const developmentReady=()=>developmentPreview()&&['starfall:F-05','finale:B-04'].every(id=>{const current=campaign.scenes.find(s=>s.id===id);return !!current&&buildCanonicalScene({campaign,manifest:releaseManifest,view:{current,choice:null,objective:current.requires.filter(o=>o.startsWith('cinematic:')),cursor:0,lineReady:true},staging:true}).ok;});
 async function refreshReleaseManifest(){try{const response=await fetch(manifestURL);if(response.ok){releaseManifest=await response.json();window.dispatchEvent(new Event("cat-bond-resonance-changed"));}}catch{/* Invalid manifest remains locked. */}}
 refreshReleaseManifest();
 
@@ -71,7 +71,7 @@ async function play(sceneId){
  const error=()=>{
   if(!current()||fallbackActive)return;
   const s=runtime.view().current;
-  if(!["starfall:F-02","starfall:F-05","finale:B-04"].includes(sceneId)||s?.choices?.length||runtime.view().objective.some(op=>!op.startsWith("cinematic:"))){close();game.toast({zh:"演出暂未就绪，请重试。",en:"The cinematic could not play. Try again."});return;}
+  if(!["starfall:F-05","finale:B-04"].includes(sceneId)||s?.choices?.length||runtime.view().objective.some(op=>!op.startsWith("cinematic:"))){close();game.toast({zh:"演出暂未就绪，请重试。",en:"The cinematic could not play. Try again."});return;}
   fallbackActive=true;player?.dispose();player=null;root?.remove();
   root=document.createElement("div");root.className="res-chapter-cinematic cb-story-overlay is-visible";
   const portrait=window.matchMedia("(orientation:portrait) and (max-width:700px)").matches;

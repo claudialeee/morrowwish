@@ -116,7 +116,7 @@ export function buildCanonicalScene({view,campaign,manifest,staging=false,openin
 
 // Pure permission check: no save, story mutation, staging or URL override.
 export function starfallReleaseReady(campaign,manifest){
- try{return ["starfall:F-02","starfall:F-05"].every(id=>{
+ try{return ["starfall:F-05"].every(id=>{
   const current=campaign.scenes.find(s=>s.id===id);
   if(!current||!manifest?.approvedShots?.[id])return false;
   return buildCanonicalScene({campaign,manifest,view:{current,choice:null,objective:current.requires.filter(o=>o.startsWith("cinematic:")),cursor:0,lineReady:true},staging:false}).ok;

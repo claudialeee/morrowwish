@@ -1,11 +1,13 @@
 // Canonical cursor-driven camera, using only existing painted production assets.
 const A=new URL("../../assets/",import.meta.url),art=p=>new URL(p,A).href;
+const history="core-art-remaster/story/f02-history.webp";
 const anchorDetail="core-art-remaster/story/m03-reveal.webp",library="resonance-world-v2/library.webp",bell="core-art-remaster/story/m03-reveal.webp",atlas="resonance-world-v2/atlas.webp",starfall="resonance-world-v2/starfall.webp";
 export const isLibraryReveal=id=>id==="library:M-03";
 export function revealShot(id,c,choice=null){
  const shot=(path,mode,actors,zh,en)=>({path,mode,actors,caption:[zh,en]});
  if(id==="library:M-03"){
-  if(c<4)return shot(bell,"mural",[],"已核实壁画 · 星铃旁的两只猫","Verified mural · Two cats beside the Star Bell");
+  if(c<3)return shot(bell,"mural",[],"星铃旁的两只猫","Two cats beside the Star Bell");
+  if(c<6)return shot(history,"history",[],"星铃破碎的那一天","The day the Star Bell broke");
   return shot(library,"present",["player","muling"],"月镜书库 · 现实","Moonmirror Library · Present");
  }
  if(id==="library:M-04"){
@@ -25,8 +27,8 @@ export function mountLibraryReveal(root,portrait,onSettled=()=>{}){
  function render(v,k){
   if(disposed||!v.current||!isLibraryReveal(v.current.id))return;
   if(!v.lineReady){stage.hidden=true;root.classList.remove("res-library-reveal");return;}
-  const s=v.current,shot=revealShot(s.id,v.cursor,v.choice);const mural=shot.mode==="mural";root.classList.toggle("res-library-reveal",mural);stage.hidden=!mural;if(!mural)return;stage.dataset.mode=shot.mode;stage.dataset.cursor=String(v.cursor);detail.hidden=shot.mode!=="anchor";caption.textContent=shot.caption[k==="zh"?0:1];
-  const native=window.matchMedia("(orientation:portrait) and (max-width:700px)").matches;const alternate={[bell]:"mobile-portrait/story-m03-reveal.webp",[library]:"mobile-portrait/moonmirror-library-tall.webp",[atlas]:"mobile-portrait/atlas.webp",[starfall]:"mobile-portrait/starfall-expanse.webp"};const path=native&&alternate[shot.path]||shot.path;stage.dataset.nativePortrait=String(path!==shot.path);stage.dataset.composed="true";const key=path;if(last!==key){last=key;stage.dataset.ready="false";const g=++generation,img=node("img","library-reveal-painting");img.alt="";back.append(img);img.addEventListener("load",async()=>{try{await img.decode?.();}catch{img.remove();if(g===generation)stage.dataset.ready="error";return;}if(disposed||g!==generation){img.remove();return;}img.classList.add("is-current");stage.dataset.ready="true";if(shot.mode==="departure"){clearTimeout(departureTimer);departureTimer=setTimeout(settleDeparture,3200);}for(const older of [...back.children])if(older!==img){older.classList.remove("is-current");setTimeout(()=>older.remove(),300);}},{once:true});img.addEventListener("error",()=>{if(g!==generation||disposed)return;img.remove();stage.dataset.ready="error";if(shot.mode==="departure")settleDeparture();},{once:true});img.src=art(path);if(shot.mode==="departure"){clearTimeout(departureTimer);departureTimer=setTimeout(settleDeparture,6500);}}
+  const s=v.current,shot=revealShot(s.id,v.cursor,v.choice);const mural=["mural","history"].includes(shot.mode);root.classList.toggle("res-library-reveal",mural);stage.hidden=!mural;if(!mural)return;stage.dataset.mode=shot.mode;stage.dataset.cursor=String(v.cursor);detail.hidden=shot.mode!=="anchor";caption.textContent=shot.caption[k==="zh"?0:1];
+  const native=window.matchMedia("(orientation:portrait) and (max-width:700px)").matches;const alternate={[history]:"mobile-portrait/story-f02-history.webp",[bell]:"mobile-portrait/story-m03-reveal.webp",[library]:"mobile-portrait/moonmirror-library-tall.webp",[atlas]:"mobile-portrait/atlas.webp",[starfall]:"mobile-portrait/starfall-expanse.webp"};const path=native&&alternate[shot.path]||shot.path;stage.dataset.nativePortrait=String(path!==shot.path);stage.dataset.composed="true";const key=path;if(last!==key){last=key;stage.dataset.ready="false";const g=++generation,img=node("img","library-reveal-painting");img.alt="";back.append(img);img.addEventListener("load",async()=>{try{await img.decode?.();}catch{img.remove();if(g===generation)stage.dataset.ready="error";return;}if(disposed||g!==generation){img.remove();return;}img.classList.add("is-current");stage.dataset.ready="true";if(shot.mode==="departure"){clearTimeout(departureTimer);departureTimer=setTimeout(settleDeparture,3200);}for(const older of [...back.children])if(older!==img){older.classList.remove("is-current");setTimeout(()=>older.remove(),300);}},{once:true});img.addEventListener("error",()=>{if(g!==generation||disposed)return;img.remove();stage.dataset.ready="error";if(shot.mode==="departure")settleDeparture();},{once:true});img.src=art(path);if(shot.mode==="departure"){clearTimeout(departureTimer);departureTimer=setTimeout(settleDeparture,6500);}}
   // Authored painting owns the scene; dialogue owns the speaker portrait.
   actors.replaceChildren();
   for(const a of actors.children)a.classList.toggle("speaking",a.dataset.actor===s.lines[v.cursor]?.speaker);
