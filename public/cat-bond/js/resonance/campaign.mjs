@@ -2149,8 +2149,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "你刚才又敲出了我们的两声暗号。我才明白，我一直想找回从前的你，却差点伤害了现在的你。",
-            "en": "You just rang our two-note signal again. I finally understood: I was trying to bring back the old you, and almost hurt the you standing here now."
+            "zh": "你宁愿和我战斗，也不肯让我夺走大家的记忆……我一直想找回从前的你，却差点伤害了现在的你。",
+            "en": "You would rather fight me than let me take everyone's memories. I was trying to bring back the old you, and almost hurt the you standing here now."
           }
         },
         {
