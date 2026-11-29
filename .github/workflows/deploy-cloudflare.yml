@@ -81,9 +81,10 @@ concurrency:
   # actual pending push deployment: GitHub retains only one pending run per group.
   # Successful renders and real push/dispatch deployments retain one safe queue.
   group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && 'morrowwish-cloudflare-pages-skipped-review' || 'morrowwish-cloudflare-pages-production' }}
-  # Never interrupt a production publication. Each new run plans against the
-  # actual live manifest, including any superseded queued candidates.
-  cancel-in-progress: false
+  # Latest push wins: the successor replans against the actual live manifest,
+  # retaining all unshipped independent game changes. Manual diagnostics never
+  # cancel a publication. The existing guard rejects superseded upload candidates.
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   plan:
@@ -255,8 +256,21 @@ jobs:
             if [ -n "$base" ] && git merge-base --is-ancestor "$base" "$GITHUB_SHA"; then
               git diff --name-only "$base" "$GITHUB_SHA" | grep -vE '^public/(cat-bond|pawsibly-innocent)/' > /tmp/mw-release-paths || true
               cat /tmp/mw-release-paths
-              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/analytics\.js|scripts/(check-source|test-analytics-integrity|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages)\.mjs|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing)\.yml|scripts/(test-vercel-static-routing|verify-vercel-static-routing)\.mjs|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
-                scope=site
+              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/analytics(-checkpoint)?\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
+                # The only config-only exception is the existing analytics checkpoint flag.
+                # A binding, project, runtime or other config change must fail closed.
+                if python3 - "$base" "$GITHUB_SHA" <<'PY'
+          import json, subprocess, sys
+          def config(ref):
+              c = json.loads(subprocess.check_output(['git','show',ref+':cloudflare-pages/wrangler.jsonc']))
+              v = c.get('vars', {})
+              if v.get('ANALYTICS_DURABLE_CHECKPOINT') not in (None, '0', '1'):
+                  raise ValueError('Unexpected checkpoint flag')
+              v.pop('ANALYTICS_DURABLE_CHECKPOINT', None)
+              return c
+          sys.exit(0 if config(sys.argv[1]) == config(sys.argv[2]) else 1)
+          PY
+                then scope=site; fi
               fi
             fi
           fi
@@ -319,6 +333,8 @@ jobs:
           }
           console.log('Existing Morrow Wish Pages project and production D1 binding verified.');
           NODE
+      - name: Refuse superseded site before expensive browser QA
+        run: node scripts/scoped-game-release.mjs guard-site
       - name: Verify every game in English and Chinese in real Chromium
         if: steps.scope.outputs.scope == 'full'
         run: |
