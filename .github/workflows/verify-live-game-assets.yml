@@ -1,0 +1,21 @@
+name: Verify exact live game assets without deploy
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/verify-live-game-assets.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-live-game-assets
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/verify-live-game-assets.mjs
+          sparse-checkout-cone-mode: false
+      - run: node scripts/verify-live-game-assets.mjs
