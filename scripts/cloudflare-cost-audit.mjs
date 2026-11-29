@@ -1,0 +1,84 @@
+// Read Cloudflare control-plane analytics only: never query production D1 data
+// or make a request to a game/Worker endpoint. All dates are UTC billing days.
+import fs from 'node:fs';
+const token=process.env.CLOUDFLARE_ANALYTICS_TOKEN||process.env.CLOUDFLARE_API_TOKEN;
+const account=process.env.CLOUDFLARE_ACCOUNT_ID;
+const endpoint='https://api.cloudflare.com/client/v4/graphql';
+const limits={workers:100000,rowsRead:5000000,rowsWritten:100000,deployments:500};
+const now=new Date(),today=now.toISOString().slice(0,10),yesterday=new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+const report={asOf:now.toISOString(),notes:'Adaptive analytics are estimates, not the billing ledger; today is incomplete.',days:{},deployment:null,unavailable:[]};
+async function call(url,options={},credential=token){
+ if(!credential||!account)throw Error('Cloudflare analytics credentials unavailable');
+ const res=await fetch(url,{...options,headers:{Authorization:'Bearer '+credential,Accept:'application/json','Content-Type':'application/json'},signal:AbortSignal.timeout(20000)});
+ if(!res.ok)throw Error('HTTP '+res.status);
+ const json=await res.json();
+ if(json.errors?.length||json.success===false)throw Error('Cloudflare denied or rejected the analytics query: '+String(json.errors?.[0]?.message||'unknown').slice(0,240));
+ return json;
+}
+async function gql(query,variables){
+ const j=await call(endpoint,{method:'POST',body:JSON.stringify({query,variables:{accountTag:account,...variables}})});
+ const a=j.data?.viewer?.accounts?.[0];if(!a)throw Error('Missing account analytics');return a;
+}
+const workersQuery=`query Usage($accountTag: string!, $start: string!, $end: string!) {
+ viewer { accounts(filter:{accountTag:$accountTag}) {
+  workersInvocationsAdaptive(limit:1000,filter:{datetime_geq:$start,datetime_leq:$end}){
+   dimensions { scriptName } sum { requests errors subrequests }
+  }
+ }}
+}`;
+const d1Query=`query Usage($accountTag: string!, $start: Date, $end: Date) {
+ viewer { accounts(filter:{accountTag:$accountTag}) {
+  d1AnalyticsAdaptiveGroups(limit:1000,filter:{date_geq:$start,date_leq:$end}){
+   dimensions { date databaseId } sum { rowsRead rowsWritten readQueries writeQueries }
+  }
+ }}
+}`;
+const number=x=>{if(typeof x!=='number'||!Number.isFinite(x)||x<0)throw Error('Invalid or missing usage count');return x;};
+for(const day of [yesterday,today]){
+ report.days[day]={workers:null,d1:null};
+ try{
+  const data=await gql(workersQuery,{start:day+'T00:00:00Z',end:day===today?now.toISOString():day+'T23:59:59Z'});
+  const rows=data.workersInvocationsAdaptive;if(!Array.isArray(rows)||rows.length>=1000)throw Error('Worker usage result incomplete');
+  report.days[day].workers={requests:rows.reduce((n,r)=>n+number(r.sum.requests),0),byScript:rows.map(r=>({script:r.dimensions.scriptName,requests:number(r.sum.requests),errors:number(r.sum.errors)})).sort((a,b)=>b.requests-a.requests)};
+ }catch(e){report.unavailable.push('Workers '+day+': '+e.message);}
+}
+try{
+ const data=await gql(d1Query,{start:yesterday,end:today});const rows=data.d1AnalyticsAdaptiveGroups;
+ if(!Array.isArray(rows)||rows.length>=1000)throw Error('D1 usage result incomplete');
+ for(const day of [yesterday,today]){
+  const selected=rows.filter(r=>r.dimensions.date===day);
+  report.days[day].d1={rowsRead:selected.reduce((n,r)=>n+number(r.sum.rowsRead),0),rowsWritten:selected.reduce((n,r)=>n+number(r.sum.rowsWritten),0),byDatabase:selected.map(r=>({database:r.dimensions.databaseId,rowsRead:number(r.sum.rowsRead),rowsWritten:number(r.sum.rowsWritten)}))};
+ }
+}catch(e){report.unavailable.push('D1: '+e.message);}
+try{
+ const start=today.slice(0,7)+'-01';let count=0,finished=false;
+ for(let page=1;page<=6;page++){
+  const data=await call('https://api.cloudflare.com/client/v4/accounts/'+account+'/pages/projects/morrowwish/deployments?per_page=100&page='+page,{},process.env.CLOUDFLARE_API_TOKEN||token);
+  if(!Array.isArray(data.result))throw Error('Missing deployment list');
+  const items=data.result;
+  for(const item of items){
+   if(!item.created_on)throw Error('Missing deployment timestamp');
+   if(item.created_on.slice(0,10)>=start)count++;
+  }
+  if(items.length<100||items.some(x=>x.created_on.slice(0,10)<start)){finished=true;break;}
+ }
+ report.deployment={project:'morrowwish',month:start.slice(0,7),count,complete:finished};
+}catch(e){report.unavailable.push('Pages deployment history: '+e.message);}
+const pct=(n,max)=>Math.round(n/max*1000)/10;
+const rows=['# Cloudflare resource budget (UTC)','',report.notes,'','| Date | Worker requests / 100k | D1 rows read / 5m | D1 rows written / 100k |','|---|---:|---:|---:|'];
+const fmt=(n,max)=>n==null?'Unavailable':n.toLocaleString('en-US')+' ('+pct(n,max)+'%)';
+const alerts=[];
+for(const [day,v] of Object.entries(report.days)){
+ rows.push('| '+day+' | '+fmt(v.workers?.requests,limits.workers)+' | '+fmt(v.d1?.rowsRead,limits.rowsRead)+' | '+fmt(v.d1?.rowsWritten,limits.rowsWritten)+' |');
+ for(const [label,n,max] of [['Worker requests',v.workers?.requests,limits.workers],['D1 reads',v.d1?.rowsRead,limits.rowsRead],['D1 writes',v.d1?.rowsWritten,limits.rowsWritten]]){
+  if(n!=null&&n>=max*.5)alerts.push(day+' '+label+' at '+pct(n,max)+'% (investigate before further nonessential online QA)');
+ }
+ for(const s of v.workers?.byScript||[])rows.push('',day+' Worker '+s.script.replaceAll('|','')+': '+s.requests.toLocaleString('en-US')+' requests');
+}
+if(report.deployment){const d=report.deployment;rows.push('', 'Pages project deployments this month: '+d.count+(d.complete?'':' (lower bound)')+' / '+limits.deployments);if(d.count>=250)alerts.push('Pages project has reached 50% of the monthly deployment allowance');}
+if(report.unavailable.length)rows.push('','**Unavailable (not zero):**',...report.unavailable.map(x=>'- '+x));
+if(alerts.length)rows.push('','**Budget alerts:**',...alerts.map(x=>'- '+x));
+const summary=rows.join('\n')+'\n';
+console.log(summary);if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary);
+fs.writeFileSync('cloudflare-cost-report.json',JSON.stringify(report,null,2)+'\n');
+if(report.unavailable.length||alerts.length)process.exitCode=1;
