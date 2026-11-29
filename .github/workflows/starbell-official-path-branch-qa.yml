@@ -1,0 +1,23 @@
+name: Starbell official path branch QA
+on:
+  push:
+    branches: [fix/starbell-official-path]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-path:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test-starbell-official-path.mjs
+      - name: Build actual source in disposable staging directory
+        run: |
+          mkdir -p /tmp/starbell-alias
+          cp -a public/cat-bond /tmp/starbell-alias/
+          find public -maxdepth 1 -type f \( -name '*.js' -o -name '*.css' \) -exec cp {} /tmp/starbell-alias/ \;
+          node --input-type=module -e "import {buildOfficialPath} from './scripts/build-starbell-official-path.mjs'; console.log(buildOfficialPath('/tmp/starbell-alias').length+' alias text assets')"
+          find /tmp/starbell-alias/starbell -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
