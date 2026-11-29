@@ -194,10 +194,11 @@ function secretStory(a,b){
     'The two cats make a secret promise: wherever they roam, they will always find each other.'];
   return story[window.MorrowwishI18n?.get?.()==='zh'?0:1];
 }
+function effectiveTier(value){const done=State.S.resonance?.completed||[];return Math.max(value>=90?3:value>=60?2:1,done.includes('sky:S-05')?3:done.includes('forest:R-05')?2:1);}
 function active(team){const cats=team.map(t=>t.cat||t),sel=chosen();let a,b;
  if(sel.length===2&&sel.every(x=>cats.some(c=>c.uid===x.uid))){[a,b]=sel;}
  if(!a){let best=0;for(let i=0;i<cats.length;i++)for(let j=i+1;j<cats.length;j++){const v=pair(cats[i],cats[j])?.value||0;if(v>best){best=v;a=cats[i];b=cats[j];}}}
- const value=pair(a,b)?.value||0;return value>=20?{a,b,value,tier:value>=90?3:value>=60?2:1,...title(a,b)}:null;
+ const value=pair(a,b)?.value||0;return value>=20?{a,b,value,tier:effectiveTier(value),...title(a,b)}:null;
 }
 function pet(cat){
   let c=chosen();
@@ -228,5 +229,5 @@ function play(a,b){
  window.arcadeMetric?.('bond_duo_play',{value:p.value});
  return {ok:true,value:p.value,levelUp:[20,60,90].some(n=>old<n&&p.value>=n),memoryUnlocked:first?'play-together':null};
 }
-window.CatRelations={db,pair,grow,chosen,choose,title,secretStory,active,pet,play,personality,mood,moodLabel,soothe,unresolved,memoryList,memoryInfo,remember,MEMORY_CATALOG,DUO_ARTS};
+window.CatRelations={db,pair,grow,effectiveTier,chosen,choose,title,secretStory,active,pet,play,personality,mood,moodLabel,soothe,unresolved,memoryList,memoryInfo,remember,MEMORY_CATALOG,DUO_ARTS};
 })();
