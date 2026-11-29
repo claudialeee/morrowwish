@@ -16,6 +16,7 @@ on:
       - 'scripts/import-cat-bond-windchime-music.mjs'
       - 'scripts/check-cat-bond-audio-assets.mjs'
       - 'scripts/starbell-release-gate.sh'
+      - 'scripts/starbell-regression-scope.sh'
       - 'scripts/starbell-garden-release-scope.sh'
       - 'scripts/test-starbell-*.mjs'
       - 'scripts/cat-bond-release-prologue-qa.mjs'
@@ -28,7 +29,7 @@ permissions:
   actions: read
 concurrency:
   group: cat-bond-isolated-preview
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   preview:
     # Preview only; never deploy main or touch production APIs.
@@ -91,6 +92,7 @@ jobs:
           if [[ -n "${ACCEPTED_RUNTIME:-}" && -n "${OPENING_GATE:-}" ]]; then mode=accepted; fi
           if [[ -n "${FOCUSED_GATE:-}" ]]; then mode=focused; fi
           if [[ -n "${INTEGRATED_GATE:-}" ]]; then mode=integrated; fi
+          if [[ -n "${TEA_GATE:-}" ]]; then mode=tea; fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "CAT_BOND_QA_SCOPE=$mode" >> "$GITHUB_ENV"
           echo "Preview QA: $mode (deployed base: ${live_sha:-unknown})"
@@ -165,7 +167,7 @@ jobs:
         with:
           npm-ci: 'false'
       - name: Prepare reusable real-browser smoke
-        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated'
+        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea'
         run: |
           cat > .cat-bond-preview-smoke.mjs <<'NODE'
           import {chromium} from 'playwright';
@@ -407,7 +409,7 @@ jobs:
           }finally{await browser.close()}
           NODE
       - name: Run isolated predeployment browser smoke
-        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated'
+        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea'
         env:
           CAT_BOND_SMOKE_ORIGIN: http://127.0.0.1:8766
           CAT_BOND_SMOKE_STAGE: local
@@ -496,7 +498,11 @@ jobs:
         env:
           CAT_BOND_SMOKE_STAGE: live
         run: |
-          if [[ -n "${CANON3_GATE:-}" ]]; then
+          if [[ -n "${TEA_GATE:-}" ]]; then
+            for URL in https://cat-bond-preview.morrowwish.pages.dev https://starbell-portrait-preview.morrowwish.pages.dev; do
+              CAT_BOND_SMOKE_ORIGIN="$URL" node scripts/test-starbell-sky-lookout-browser.mjs
+            done
+          elif [[ -n "${CANON3_GATE:-}" ]]; then
             for URL in https://cat-bond-preview.morrowwish.pages.dev https://starbell-portrait-preview.morrowwish.pages.dev; do
               curl -fsS "$URL/cat-bond/js/resonance/campaign.mjs?sha=$SOURCE_SHA" -o /tmp/canon3-live.mjs
               cmp public/cat-bond/js/resonance/campaign.mjs /tmp/canon3-live.mjs
@@ -549,5 +555,6 @@ jobs:
             artifacts/cat-bond-release-prologue/
             artifacts/cat-bond-layout/
             artifacts/fresh-campaign/
+            artifacts/starbell-dialogue-camera/
           if-no-files-found: ignore
           retention-days: 3

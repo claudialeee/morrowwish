@@ -1,8 +1,12 @@
 // Isolated real DOM/CSS/art test; the full campaign separately verifies actual progression.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
 const origin=process.env.CAT_BOND_SMOKE_ORIGIN||'http://127.0.0.1:8765';
+execFileSync(process.execPath,['scripts/cat-bond-experience-knowledge.mjs'],{stdio:'ignore'});
+const model=JSON.parse(await readFile('artifacts/cat-bond-experience/model-scenes/sky-S-04.json','utf8'));
+assert.equal(model.scene,'sky:S-04');
 const browser=await chromium.launch({headless:true});
 const out='artifacts/starbell-dialogue-camera';await mkdir(out,{recursive:true});
 try{
@@ -11,18 +15,22 @@ try{
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
  const index=await (await context.request.get(origin+'/cat-bond/')).text();
+ if(process.env.SOURCE_SHA)assert.ok(index.includes('data-source-sha="'+process.env.SOURCE_SHA+'"'),'Exact deployed HTML source');
  const links=[...index.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(m=>'<link rel="stylesheet" href="/cat-bond/'+m[1]+'">').join('');
  assert.ok(links.includes('rpg-portrait.css'));
  await page.route(origin+'/__tea_qa',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">'+links+'<style>html,body{margin:0;width:100%;height:100%}#stage{position:relative!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;transform:none!important}</style><div id="stage"><div class="cb-story-overlay is-visible res-host" data-scene="sky:S-04"></div></div>'}));
  await page.goto(origin+'/__tea_qa');
- await page.evaluate(async lang=>{
+ await page.evaluate(async ({lang,snapshot})=>{
  const {mountDialogue}=await import('/cat-bond/js/resonance/dialogue-ui.mjs');
  const {campaign}=await import('/cat-bond/js/resonance/campaign.mjs');
- const scene=campaign.scenes.find(s=>s.id==='sky:S-04');let cursor=0,choice=null;
- const engine={view:()=>({current:scene,cursor,choice,lineReady:cursor<scene.lines.length,objective:[]}),nextLine:()=>{cursor++;return {ok:true,state:{}}},choose:id=>{choice=id;return {ok:true,state:{}}}};
- window.teaCursor=()=>cursor;
+ const {makeEngine}=await import('/cat-bond/js/resonance/engine.mjs');
+ const engine=makeEngine(campaign,snapshot);
+ if(!engine.record('sky:S-04','npc:broken-pendant').ok)throw Error('Tea entry gate failed');
+ window.teaCursor=()=>engine.view().cursor;
+ window.teaFinish=()=>{const v=engine.view();if(v.cursor!==v.current.lines.length)throw Error('Dialogue incomplete');const r=engine.finish();return {ok:r.ok,completed:engine.snapshot().completed.includes('sky:S-04')};};
+ window.teaRemaining=()=>engine.view().current.lines.length-engine.view().cursor;
  mountDialogue({root:document.querySelector('.res-host'),engine,campaign,language:()=>lang,resolvePortrait:()=>null,onPersist:()=>{}});
- },lang);
+ },{lang,snapshot:model.snapshot});
  const press=l=>touch?l.tap():l.click();
  const next=page.locator('.res-visible-next');
  await press(page.getByRole('button',{name:lang==='zh'?'坐到暮铃身边':'Sit beside Luna',exact:true}));
@@ -36,6 +44,8 @@ try{
  }
  await press(page.getByRole('button',{name:lang==='zh'?'陪她喝茶':'Share some tea',exact:true}));
  await press(next);assert.equal(await page.evaluate(()=>window.teaCursor()),4);
+ while(await page.evaluate(()=>window.teaRemaining())>0)await press(next);
+ assert.deepEqual(await page.evaluate(()=>window.teaFinish()),{ok:true,completed:true});
  assert.deepEqual(errors,[]);console.log('TEA UI PASS',name,lang);
  }finally{await context.close();}
  }

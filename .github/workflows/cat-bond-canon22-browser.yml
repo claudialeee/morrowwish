@@ -7,6 +7,7 @@ on:
       - 'scripts/cat-bond-experience-*.mjs'
       - 'scripts/test-starbell-fresh-canon3-browser.mjs'
       - '.github/workflows/cat-bond-canon22-browser.yml'
+      - 'scripts/starbell-regression-scope.sh'
       - '.github/actions/starbell-browser-setup/**'
   workflow_dispatch:
     inputs:
@@ -33,6 +34,7 @@ jobs:
           node-version: '22'
       - id: scope
         env:
+          GH_TOKEN: ${{ github.token }}
           TOOLCHAIN_ONLY: ${{ github.event_name == 'push' && github.ref_name == 'review/starbell-qa-optimization' }}
           BEFORE: ${{ github.event.before }}
           HEAD: ${{ github.sha }}
@@ -40,6 +42,11 @@ jobs:
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_REF_NAME" == starbell-echoes && "$GITHUB_EVENT_NAME" == push ]] && [[ $(bash scripts/starbell-regression-scope.sh "$HEAD") == tea ]]; then
+            echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
+            echo 'Tea scene is covered by the dedicated exact-source gate'
+            exit 0
+          fi
           if [[ "$GITHUB_EVENT_NAME" == push ]] && bash scripts/starbell-garden-release-scope.sh HEAD; then
             echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
             exit 0
