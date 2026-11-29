@@ -81,6 +81,7 @@ try{
   assert.equal(await page.evaluate(()=>State.S.cats[0]?.species),'jinjc','Saved protagonist restored');
   const after=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),oldKeys);
   assert.deepEqual(after,before.old);
+  await page.waitForFunction(()=>!!window.MorrowwishSocialShare);
   assert.deepEqual(leaks,[],'No legacy resource or cloud API path may escape the alias');
   assert.deepEqual(errors,[],'No browser runtime errors');
   assert.deepEqual(failed,[],'No missing alias resources');

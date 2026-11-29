@@ -13,7 +13,8 @@ try{
  put('cat-bond/js/story-cloud.js',"const a='catbond_cloud_key_v1';fetch('/api/cat-bond-cloud-save');");
  put('cat-bond/assets/a.webp',Buffer.from([1,2,3]));
  put('lang.js','const x=1;');
- put('game-settings.js',"const route=location.pathname.split('/').filter(Boolean)[0]||''; const music='/audio/x.ogg';");
+ put('social-share.js','window.MorrowwishSocialShare={};');
+ put('game-settings.js',"const route=location.pathname.split('/').filter(Boolean)[0]||''; const music='/audio/x.ogg'; const share=new URL('/'+route+'/',location.origin);");
  const variants=buildOfficialPath(root);
  const get=p=>fs.readFileSync(path.join(root,p),'utf8');
  assert.equal(get('cat-bond/index.html'),original);
@@ -29,6 +30,8 @@ try{
  assert.match(get('starbell/_shared/game-settings.js'),/const route='cat-bond'/);
  assert.equal(fs.existsSync(path.join(root,'starbell/assets/a.webp')),false);
  assert.ok(variants.includes('/starbell/index.html'));
+ assert.ok(variants.includes('/starbell/_shared/social-share.js'));
+ assert.ok(get('starbell/_shared/game-settings.js').includes("new URL('/starbell/',location.origin)"));
  const worker=(await import('data:text/javascript;base64,'+Buffer.from(get('_worker.js')).toString('base64'))).default;
  const env={ASSETS:{fetch:r=>new Response(new URL(r.url).pathname+new URL(r.url).search)}};
  const req=(p,method='GET')=>worker.fetch(new Request('https://preview.example'+p,{method}),env);

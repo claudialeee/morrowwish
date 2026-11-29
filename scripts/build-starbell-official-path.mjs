@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 const PREFIX='/starbell/';
-const SHARED=/^(?:lang\.js|studio-audio\.js|game-fullscreen\.js|game-settings\.js|telemetry\.js|portal-mode\.js|[a-z0-9_-]+\.css)$/i;
+const SHARED=/^(?:lang\.js|studio-audio\.js|game-fullscreen\.js|game-settings\.js|telemetry\.js|portal-mode\.js|social-share\.js|[a-z0-9_-]+\.css)$/i;
 const TEXT=/\.(?:html|css|js|mjs|json|webmanifest|svg)$/i;
 const ROOT_RESOURCE=/(^|["'\x60(=\s])\/((?:audio|art|icons)\/|[a-z0-9_-]+\.(?:js|css)(?=[?#"'\x60)\s]|$))/gi;
 const SAVE_LITERAL=/(["'\x60])catbond_(?=(?:save(?:_|$)|active_slot_|resume_slot_|cloud_))/g;
@@ -18,6 +18,9 @@ export function rewriteOfficialText(text,relative){
   if(relative.startsWith('_shared/')){
     // Preserve the established Cat Bond UI/audio profile; do not change the legacy game's files.
     text=text.replace(/const route=location\.pathname\.split\((['"])\/\1\)\.filter\(Boolean\)\[0\](?:\|\|''|)/g,"const route='cat-bond'");
+    if(relative==='_shared/game-settings.js'){
+      text=text.replace("new URL('/'+route+'/',location.origin)","new URL('/starbell/',location.origin)");
+    }
     if(relative==='_shared/telemetry.js'){
       text=text.replace('"cat-bond-preview.morrowwish.pages.dev","starbell-portrait-preview.morrowwish.pages.dev"',officialHosts);
       text=text.replace('JSON.stringify({...shared,...data})','JSON.stringify({...shared,...data,previewMode:matchMedia("(orientation: portrait)").matches?"portrait":"landscape"})');
