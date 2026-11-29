@@ -1,4 +1,4 @@
-import {mountSkyLookout} from "./sky-lookout.mjs?v=names-art-20261129";
+import {mountSkyLookout} from "./sky-lookout.mjs?v=boss-dialogue-assets-20261129";
 // Host-mounted dialogue controller; no save store and no fallback artwork.
 // The host must resolve approved art, own scene transitions, and call render after gameplay.
 export const hasDialogueChoice=v=>!!(v.current&&!v.choice&&v.current.choices.length&&(v.current.choiceTiming==="beforeAction"||v.cursor===(v.current.choiceAt??v.current.lines.length)));
@@ -14,8 +14,14 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  panel.setAttribute("role","region");line.setAttribute("aria-live","polite");art.alt="";art.hidden=true;history.hidden=true;body.append(context,name,line,choices,tools,history);panel.append(art,body);root.append(panel);
  // The same line can re-render on a narrative revision or language toggle.
  // Do not cancel an in-flight portrait decode by assigning its unchanged URL.
- let portraitURL=null,portraitTimer=0,portraitGeneration=0;
- function setPortrait(url){if(url===portraitURL)return;portraitURL=url;const generation=++portraitGeneration;clearTimeout(portraitTimer);art.hidden=true;art.onload=art.onerror=null;art.removeAttribute("src");if(!url)return;const attempt=(src,retry)=>{if(disposed||generation!==portraitGeneration)return;let settled=false;const fail=()=>{if(settled||disposed||generation!==portraitGeneration)return;settled=true;clearTimeout(portraitTimer);if(retry){attempt(src+(src.includes("?")?"&":"?")+"portrait-retry=1",false);}else{art.hidden=true;panel.dataset.portraitLoadFailed=String(panel.dataset.speaker||"unknown");}};const ready=()=>{if(settled||disposed||generation!==portraitGeneration||!art.naturalWidth)return;settled=true;clearTimeout(portraitTimer);art.hidden=false;delete panel.dataset.portraitLoadFailed;};art.onload=ready;art.onerror=fail;art.src=src;if(art.complete&&art.naturalWidth>0){ready();return;}portraitTimer=setTimeout(fail,3500);};attempt(url,true);}
+ let portraitURL=null,portraitAttempt=0,portraitTimer=0;
+ const stopPortrait=()=>{clearTimeout(portraitTimer);portraitTimer=0;};
+ const portraitReady=()=>{if(portraitURL&&art.complete&&art.naturalWidth>0){stopPortrait();art.hidden=false;delete panel.dataset.portraitError;}};
+ const portraitFailed=()=>{if(!portraitURL)return;stopPortrait();if(portraitAttempt++===0){const retry=new URL(portraitURL,document.baseURI);retry.searchParams.set("portraitRetry",String(Date.now()));art.src=retry.href;portraitTimer=setTimeout(portraitFailed,3500);}else{art.hidden=true;panel.dataset.portraitError=portraitURL;}};
+ art.addEventListener("load",portraitReady);art.addEventListener("error",portraitFailed);
+ function setPortrait(url){if(url===portraitURL){if(url)portraitReady();return;}stopPortrait();portraitURL=url;portraitAttempt=0;art.hidden=true;delete panel.dataset.portraitError;if(!url){art.removeAttribute("src");return;}art.src=url;portraitTimer=setTimeout(portraitFailed,3500);portraitReady();}
+ const warmed=new Map();
+ function warmPortraits(scene,cursor){for(let i=cursor;i<Math.min(cursor+3,scene.lines.length);i++){const l=scene.lines[i];if(l.narration)continue;const url=resolvePortrait(l.speaker,scene.id,i);if(!url||warmed.has(url))continue;const im=new Image();warmed.set(url,im);im.src=url;}}
  const buttons={};let timer=0,automatic=window.__cbDialoguePrefs?.auto??false,showHistory=false,disposed=false,lastScene=null,sessionHistory=[],speed=window.__cbDialoguePrefs?.speed??1;
  const words={zh:{next:"继续",auto:"自动",stop:"停止自动",skip:"跳过对白",history:"对白记录",close:"关闭",wait:"继续探索以推进剧情",speed:"播放速度",scene:"剧情对话"},en:{next:"Continue",auto:"Auto",stop:"Stop auto",skip:"Skip dialogue",history:"History",close:"Close",wait:"Continue exploring to advance the story",speed:"Playback speed",scene:"Story dialogue"}};
  const lang=()=>language()==="zh"?"zh":"en";
@@ -30,14 +36,17 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  button("next",next).classList.add("res-visible-next");button("auto",()=>{automatic=!automatic;render()}).classList.add("res-legacy-control");const skipButton=button("skip",skip);skipButton.classList.add("res-skip-top");root.append(skipButton);button("history",()=>{showHistory=!showHistory;render()}).classList.add("res-legacy-control");button("close",()=>{dispose();onClose?.()}).classList.add("res-legacy-control");
  const speedSelect=el("select");for(const n of [.75,1,1.5,2]){const o=el("option");o.value=n;o.textContent=n+"×";speedSelect.append(o)}speedSelect.value=String(speed);speedSelect.addEventListener("change",()=>{speed=Number(speedSelect.value);render()});tools.append(speedSelect);speedSelect.classList.add("res-legacy-control");buttons.language?.classList.add("res-legacy-control");const preferences={get auto(){return automatic},get speed(){return speed},get history(){return showHistory},toggleAuto(){automatic=!automatic;window.__cbDialoguePrefs={auto:automatic,speed};render()},cycleSpeed(){speed=[.75,1,1.5,2][([.75,1,1.5,2].indexOf(speed)+1)%4];window.__cbDialoguePrefs={auto:automatic,speed};speedSelect.value=String(speed);render()},toggleHistory(){showHistory=!showHistory;render()}};window.CatBondDialogueSettings=preferences;const clickAdvance=ev=>{if(skipping||ev.target.closest("button,select,input,textarea,a,.res-history,.res-choices")||!root.isConnected)return;next()};root.addEventListener("click",clickAdvance);
  function render(){if(disposed)return;stop();const v=engine.view(),s=v.current,k=lang(),w=words[k];panel.setAttribute("aria-label",w.scene);for(const id of Object.keys(buttons))buttons[id].textContent=id==="language"?(k==="zh"?"EN":"中文"):id==="auto"&&automatic?w.stop:w[id];if(buttons.language)buttons.language.setAttribute("aria-label",k==="zh"?"切换到英文":"Switch to Chinese");speedSelect.setAttribute("aria-label",w.speed);choices.replaceChildren();history.replaceChildren();history.hidden=!showHistory;
- if(!s){dispose();onClose?.();return}if(lastScene!==s.id){lastScene=s.id;sessionHistory=[];}const l=v.lineReady?s.lines[v.cursor]:null,illustrated=["sky:S-04","epilogue:E-03","finale:B-02"].includes(s.id);
+ if(!s){dispose();onClose?.();return}if(lastScene!==s.id){lastScene=s.id;sessionHistory=[];}const l=v.lineReady?s.lines[v.cursor]:null;
  // Fail-safe: a gameplay gate must never leave a modal covering the map, even
  // during the microtask between an engine commit and the host closing it.
  if(awaitingGameplay(v)){root.style.setProperty("display","none","important");panel.hidden=true;onAwaitAction?.({reason:"gameplay-or-scene-transition",scene:s.id,objective:v.objective});return;}
  root.style.removeProperty("display");
  context.hidden=true;if(s.id!=='sky:S-04'){lookout?.dispose();lookout=null;context.textContent='';}
  context.classList.remove("res-harbor-context");
- if(s.id==="sky:S-04"){context.hidden=false;context.style.textAlign="center";if(!lookout)lookout=mountSkyLookout(context,{player:resolvePortrait("player",s.id,v.cursor),muling:resolvePortrait("muling",s.id,v.cursor),language:lang,onReady:render,initialCursor:v.cursor});lookout.render(k,v.choice);} else context.style.textAlign="";
+ if(s.id==="sky:S-04"){context.hidden=false;context.style.textAlign="center";if(!lookout)lookout=mountSkyLookout(context,{player:resolvePortrait("player",s.id,v.cursor),muling:resolvePortrait("muling",s.id,v.cursor),language:lang,onReady:render});lookout.render(k,v.choice);} else context.style.textAlign="";
+ const teaWaiting=lookoutPending(v);name.style.display=line.style.display=teaWaiting?"none":"";
+ const illustrated=["sky:S-04","epilogue:E-03","finale:B-02"].includes(s.id);
+ if(!illustrated)warmPortraits(s,v.cursor);
  panel.dataset.speaker=l?.speaker||"";
  const choiceVisible=hasDialogueChoice(v);
  if(choiceVisible)for(const c of s.choices){const b=el("button");b.type="button";b.textContent=c.label[k];b.addEventListener("click",()=>{if(persist(engine.choose(c.id)))render()});choices.append(b)}
@@ -47,14 +56,12 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  buttons.next.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.skip.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.auto.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.history.setAttribute("aria-pressed",String(showHistory));
  for(const h of sessionHistory){const p=el("p");p.textContent=(h.narration?s.title[k]:displayName(h.speaker,s,k))+" · "+h.text[k];history.append(p)}
  if(automatic&&l&&!choiceVisible&&!lookoutPending(v))timer=setTimeout(()=>{if(document.getElementById("cb-system-menu")?.hidden!==false)next();else render();},Math.max(850,Math.min(5500,(800+l.text[k].length*48)/speed)));
- if(illustrated)setPortrait(null);
- // The staging choice is not a spoken line. Reveal the opening line only once the pose is chosen.
- if(s.id==="sky:S-04"&&lookoutPending(v)&&v.cursor===0){name.textContent="";line.textContent="";}
+ if(s.id==="sky:S-04"||s.id==="epilogue:E-03"||s.id==="finale:B-02")setPortrait(null);
  onRender?.(v,k);
  if(!canAdvance()){stop();buttons.next.disabled=buttons.skip.disabled=buttons.auto.disabled=true;}
  if(!l&&!choiceVisible)onAwaitAction?.({reason:"gameplay-or-scene-transition",scene:s.id,objective:v.objective});
  }
  function keyboard(ev){if(disposed||panel.hidden||ev.target?.closest?.("button,select,input,textarea"))return;if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();next()}else if(ev.key==="Escape"){ev.preventDefault();window.CatBondSystemMenu?.open?.()}}
- function dispose(){if(disposed)return;disposed=true;clearTimeout(portraitTimer);portraitGeneration++;art.onload=art.onerror=null;lookout?.dispose();stop();window.removeEventListener("morrowwish-language-change",render);panel.removeEventListener("keydown",keyboard);root.removeEventListener("click",clickAdvance);skipButton.remove();if(window.CatBondDialogueSettings===preferences)delete window.CatBondDialogueSettings;panel.remove()}
+ function dispose(){if(disposed)return;disposed=true;lookout?.dispose();stop();stopPortrait();art.removeEventListener("load",portraitReady);art.removeEventListener("error",portraitFailed);warmed.clear();window.removeEventListener("morrowwish-language-change",render);panel.removeEventListener("keydown",keyboard);root.removeEventListener("click",clickAdvance);skipButton.remove();if(window.CatBondDialogueSettings===preferences)delete window.CatBondDialogueSettings;panel.remove()}
  panel.tabIndex=0;panel.addEventListener("keydown",keyboard);window.addEventListener("morrowwish-language-change",render);render();if(!disposed&&!panel.hidden)panel.focus();return {render,dispose};
 }

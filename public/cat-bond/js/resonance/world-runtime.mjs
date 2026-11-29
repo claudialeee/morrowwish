@@ -1,18 +1,18 @@
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable} from "./regional-bosses.mjs?v=guardian-top-20261128";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable} from "./regional-bosses.mjs?v=guardian-jump-20261129";
 import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
-import { campaign } from "./campaign.mjs";
+import { campaign } from "./campaign.mjs?v=guardian-jump-20261129";
 import {withForeground,depthScale} from "./exploration-depth.mjs";
-import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp} from "./canon22-spatial.mjs?v=names-art-20261129";
+import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp} from "./canon22-spatial.mjs?v=guardian-jump-20261129";
 import {chaseArt,drawPortraitChase,portraitChaseTap} from "./portrait-chase.mjs";
 import {portraitAsset,projectPortrait,unprojectPortrait,projectFarwindLandscape,unprojectFarwindLandscape,projectWideGround,unprojectWideGround} from "./portrait-map.mjs?v=library-stairs-20261128";
 import {paintArt} from "./canon22-art.mjs";
-import {hasPendingDialogue} from "./dialogue-ui.mjs";
+import {hasPendingDialogue} from "./dialogue-ui.mjs?v=boss-dialogue-assets-20261129";
 import {mirrorInputAt} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import { openFinaleLatch } from "./finale-latch.mjs";
-import { createWorldBridge } from "./world-bridge.mjs?v=names-art-20261129";
+import { createWorldBridge } from "./world-bridge.mjs?v=guardian-jump-20261129";
 import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
 import {markerMetrics,layoutMarkerLabels,layoutVisibleMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=visible-labels-20261128";
-import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=names-art-20261129";
+import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=guardian-jump-20261129";
 import {paintHarborEnvironment,paintHarborPuzzle,harborObjective,harborPuzzleHint,paintHarborCeremony,paintHarborPortraitCeremony} from "./harbor-presentation.mjs";
 import {paintForgeEnvironment,paintForgeCeremony,forgeObjective,paintForgePuzzle} from "./forge-presentation.mjs";
 import { echoBeaconOptions,symbol,featureIcon,puzzleWords,puzzleHit,paintPuzzle } from "./world-mechanisms.mjs?v=player-acceptance-20261128-r2";
@@ -33,7 +33,7 @@ const ruinsPoint=[.23,.78];
 const duoMemories={harbor:"creek",forest:"sakura",forge:"volcano",starfall:"ruins"};
 const cargoNames={"beacon-supply-vessel":["旧版物资（已停用）","Retired delivery"],"herbs-waterway-map":["药材与水路图","Herbs and waterway map"],"cooling-plans-herbs":["冷却水与药材","Cooling water and herbs"],"pumps-tools":["水泵与工具","Pumps and tools"],"wind-vanes-flight-parts":["风向仪与飞行部件","Wind vanes and flight parts"],"wind-data-airship-route":["风况与飞艇航路","Wind data and airship route"],"courier-route":["信使航线","Courier route"],"archived-flight-maps":["旧航图与档案","Archived flight maps"],"star-chart-coordinates":["星图及坐标","Star chart and coordinates"],"astronomical-observations":["天文观测记录","Astronomical observations"],"navigation-bell-compass":["导航铃与星罗盘","Navigation bell and star compass"],"beacon-response":["港口航行回报","Harbor navigation response"]};
 const cargoName=id=>cargoNames[id]?tr(...cargoNames[id]):id;
-import {libraryWords,libraryBlocked,paintLibraryEnvironment,routeGesture} from "./library-mechanisms.mjs?v=names-art-20261129";
+import {libraryWords,libraryBlocked,paintLibraryEnvironment,routeGesture} from "./library-mechanisms.mjs?v=boss-dialogue-assets-20261129";
 import {paintSkyFlight,paintSkyWeather,skyLaunch,skyPartsReady,canLandSkyFlight} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
 
 

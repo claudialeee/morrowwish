@@ -1,5 +1,5 @@
 // Spoiler-free title handoff. Opening history assets are never played here.
-import {getSlotRuntime} from "./slot-runtime.mjs?v=work-closure-20261127-r3";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=guardian-jump-20261129";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=(zh,en)=>lang()==="zh"?zh:en;
 function syncHomeLink(){const a=document.getElementById('cb-home');if(!a)return;const label=tr('返回 Morrow Wish','Back to Morrow Wish');a.textContent=tr('← Morrow Wish 首页','← Morrow Wish');a.setAttribute('aria-label',label);}

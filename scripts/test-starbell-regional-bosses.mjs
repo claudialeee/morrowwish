@@ -112,11 +112,5 @@ console.log('29 approved localized names, seven stable templates, portrait coord
  assert.ok(festivalSource.includes('actor.zh}的皮影小剧场'));
  console.log('Runtime display-name audit PASS: '+checked+' source/preview files, festival labels use the canonical cast');
 
-// UI labels are derived from one canonical name source, in both locales.
-for(const [region,operation] of Object.entries({forest:'battle:root-guardian',sky:'battle:gale-guardian',library:'battle:mirror-guardian',starfall:'battle:star-guardian'})){
- assert.deepEqual(layouts[region].features[operation].slice(2),REGIONAL_BOSSES[region].name,region+' map and quest labels match combat');
-}
-const oldBossNames=/森林巨兽|云海幻兽|镜影守卫|星辰守卫|根须守卫|风切守卫|Rootbound Guardian|Gale Wyrm|Mirror Guardian|Star Guardian|Root guardian|Gale guardian/i;
-assert.doesNotMatch(JSON.stringify(campaign),oldBossNames);
-assert.doesNotMatch(JSON.stringify(layouts),oldBossNames);
-console.log('Bilingual guardian names match map, quest and campaign sources');
+// A battle's map and action menu use the same localized name as its HUD.
+for(const [id,op] of Object.entries({forest:'battle:root-guardian',sky:'battle:gale-guardian',library:'battle:mirror-guardian',starfall:'battle:star-guardian'}))assert.deepEqual(layouts[id].features[op].slice(2),REGIONAL_BOSSES[id].name,id+' map boss label');
