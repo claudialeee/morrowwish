@@ -26,3 +26,17 @@ const canonical=fs.readFileSync('.github/workflows/starbell-canon3-acceptance.ym
 for(const name of ['starbell-canon22-playtest','starbell-locale-purity','cat-bond-canon22-checkpoint']) assert.ok(!/^  push:/m.test(fs.readFileSync('.github/workflows/'+name+'.yml','utf8')),name+' repeats automatic acceptance');
 for(const test of ['cat-bond-all-skills-visual-smoke','cat-bond-combat-skills-visual-smoke','cat-bond-starbell-progression-probe','cat-bond-starbell-save-direct-probe','cat-bond-language-audit','cat-bond-interaction-language-qa','test-cat-bond-canon22-locale-purity']) assert.ok(canonical.includes('scripts/'+test+'.mjs'),test+' must remain in Canon 3');
 assert.ok(canonical.includes("outputs.plan != 'media' && needs.select-regression.outputs.plan != 'media,telemetry'"));
+
+// Automatic publication is dependent on exact acceptance; no second idle runner.
+assert.ok(!/^  push:/m.test(w));
+assert.ok(w.includes('  workflow_call:'));
+assert.ok(canonical.includes('needs: [select-regression, report-exact-candidate]'));
+assert.ok(canonical.includes('uses: ./.github/workflows/cat-bond-preview.yml'));
+assert.ok(canonical.includes('test "$state" = success'));
+assert.ok(canonical.includes('echo "publish=$publish"'));
+const gate=fs.readFileSync('scripts/starbell-release-gate.sh','utf8');
+assert.ok(gate.includes('test "$STARBELL_ACCEPTANCE_RUN" = "$GITHUB_RUN_ID"'));
+assert.ok(gate.includes('.name=="report-exact-candidate" and .conclusion=="success"'));
+assert.ok(!gate.includes('seq 1 270'));
+assert.ok(!fs.readFileSync('scripts/test-starbell-scoped-media.mjs','utf8').includes("from 'playwright'"));
+assert.ok(canonical.includes('python3 scripts/check-starbell-scoped-media.py --self-test'));

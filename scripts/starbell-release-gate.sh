@@ -20,12 +20,23 @@ if [[ -f .github/workflows/starbell-integrated-guardians.yml ]]; then
   # Canon 3 acceptance may authorize this new preview. No old gameplay pass reused.
   if grep -Fq '"storyRevision": 3' public/cat-bond/js/resonance/campaign.mjs; then
     canon3_sha="$source_sha"
-    for attempt in $(seq 1 270); do
-      run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/starbell-canon3-acceptance.yml/runs?head_sha=$canon3_sha&branch=starbell-echoes" | jq -c '.workflow_runs[0] // {}')
-      if [[ $(jq -r .head_sha <<<"$run") == "$canon3_sha" && $(jq -r .status <<<"$run") == completed ]]; then
-        test "$(jq -r .conclusion <<<"$run")" = success
-        id=$(jq -r .id <<<"$run")
-        jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100")
+    # Normal automatic publishing is a dependent reusable job. Its own run
+    # is still in progress, but the exact acceptance jobs and report must have passed.
+    # Manual recovery may use a completed run only; never reserve a runner to poll.
+    if [[ -n "${STARBELL_ACCEPTANCE_RUN:-}" ]]; then
+      test "$STARBELL_ACCEPTANCE_RUN" = "$GITHUB_RUN_ID"
+      run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+      jq -e --arg sha "$canon3_sha" '.head_sha==$sha and .head_branch=="starbell-echoes" and .path==".github/workflows/starbell-canon3-acceptance.yml"' <<<"$run" >/dev/null
+      id="$GITHUB_RUN_ID"
+    else
+      run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/starbell-canon3-acceptance.yml/runs?head_sha=$canon3_sha&branch=starbell-echoes&status=completed" | jq -c '.workflow_runs[0] // {}')
+      test "$(jq -r .head_sha <<<"$run")" = "$canon3_sha"
+      id=$(jq -r .id <<<"$run")
+      [[ "$id" =~ ^[0-9]+$ ]]
+    fi
+    jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100")
+    jq -e 'any(.jobs[]; .name=="report-exact-candidate" and .conclusion=="success")' <<<"$jobs" >/dev/null
+    if [[ $(jq -r .head_sha <<<"$run") == "$canon3_sha" ]]; then
         if jq -e 'any(.jobs[]; .name=="scoped-focused" and .conclusion=="success")' <<<"$jobs" >/dev/null; then
           export STARBELL_SCOPE_BASE_FILE=/tmp/starbell-scope-base STARBELL_SCOPE_PLAN_FILE=/tmp/starbell-scope-plan
           test "$(GITHUB_EVENT_NAME=push bash scripts/starbell-regression-scope.sh "$canon3_sha")" = scoped
@@ -60,9 +71,7 @@ if [[ -f .github/workflows/starbell-integrated-guardians.yml ]]; then
         gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" | jq -e '([.jobs[]|select((.name=="fresh-campaign (wide)" or .name=="fresh-campaign (portrait)") and .conclusion=="success")]|length)==2' >/dev/null
         echo "Exact Canon 3 wide and portrait acceptance and both fresh campaigns passed"
         exit 0
-      fi
-      sleep 5
-    done
+    fi
     echo "Canon 3 acceptance incomplete; refusing preview deploy" >&2
     exit 1
   fi

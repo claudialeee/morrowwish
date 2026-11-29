@@ -1,17 +1,17 @@
 name: Cat Bond isolated Cloudflare Pages preview
 on:
-  push:
-    branches: [starbell-echoes]
-    paths:
-      - 'public/cat-bond/**'
-      - 'public/audio/**'
-      - 'public/art/**'
-      - 'public/icons/**'
-      - 'public/*.js'
-      - 'public/*.css'
-      - 'package*.json'
-      - 'scripts/import-cat-bond-windchime-music.mjs'
-      - 'scripts/build-starbell-official-path.mjs'
+  workflow_call:
+    inputs:
+      acceptance_run:
+        description: 'Exact successful acceptance jobs in the calling Canon 3 run'
+        type: string
+        required: true
+      force_publish:
+        type: boolean
+        default: false
+      full_live_replay:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       force_publish:
@@ -27,7 +27,7 @@ permissions:
   actions: read
 concurrency:
   group: cat-bond-isolated-preview
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   preview:
     # Preview only; never deploy main or touch production APIs.
@@ -58,6 +58,7 @@ jobs:
       - name: Require all exact-runtime and corrected opening acceptance gates
         env:
           GH_TOKEN: ${{ github.token }}
+          STARBELL_ACCEPTANCE_RUN: ${{ inputs.acceptance_run }}
         run: bash scripts/starbell-release-gate.sh
       - name: Select QA scope against the actual deployed preview
         id: qa

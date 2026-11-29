@@ -15,6 +15,7 @@ on:
       - 'scripts/check-cat-bond-resonance-world.mjs'
       - 'scripts/cat-bond-test-start.mjs'
       - 'scripts/import-cat-bond-windchime-music.mjs'
+      - 'scripts/build-starbell-official-path.mjs'
       - 'scripts/check-cat-bond-audio-assets.mjs'
       - 'scripts/starbell-release-gate.sh'
       - 'scripts/starbell-regression-scope.sh'
@@ -23,6 +24,7 @@ on:
       - '.github/workflows/verify-starbell-preview-cost.yml'
       - 'scripts/starbell-run-scoped.sh'
       - 'scripts/test-starbell-scoped-media.mjs'
+      - 'scripts/check-starbell-scoped-media.py'
       - '.github/actions/starbell-browser-setup/**'
       - 'scripts/starbell-garden-release-scope.sh'
       - 'scripts/test-starbell-*.mjs'
@@ -52,6 +54,7 @@ jobs:
       scope: ${{ steps.select.outputs.scope }}
       base: ${{ steps.select.outputs.base }}
       plan: ${{ steps.select.outputs.plan }}
+      publish: ${{ steps.select.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -72,6 +75,18 @@ jobs:
           if [[ -f /tmp/starbell-scope-base ]]; then echo "base=$(cat /tmp/starbell-scope-base)" >> "$GITHUB_OUTPUT"; fi
           if [[ -f /tmp/starbell-scope-plan ]]; then echo "plan=$(cat /tmp/starbell-scope-plan)" >> "$GITHUB_OUTPUT"; fi
           echo "Selected regression: $scope"
+          python3 -m py_compile scripts/check-starbell-scoped-media.py
+          # A test-only push does not rebuild or republish an equivalent live game.
+          publish=false
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            publish=true
+            live=$(curl -fsS --connect-timeout 5 --max-time 12 'https://cat-bond-preview.morrowwish.pages.dev/preview-version.json?qa=scope' | jq -r '.sha // empty' || true)
+            portrait=$(curl -fsS --connect-timeout 5 --max-time 12 'https://starbell-portrait-preview.morrowwish.pages.dev/preview-version.json?qa=scope' | jq -r '.sha // empty' || true)
+            if [[ "$live" =~ ^[0-9a-f]{40}$ && "$portrait" == "$live" ]] && git fetch --no-tags --depth=1 origin "$live"; then
+              if git diff --quiet "$live" "$GITHUB_SHA" -- public/cat-bond public/audio public/art public/icons ':(glob)public/*.js' ':(glob)public/*.css' package.json package-lock.json scripts/import-cat-bond-windchime-music.mjs scripts/build-starbell-official-path.mjs; then publish=false; fi
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
   scoped-focused:
     needs: select-regression
     if: needs.select-regression.outputs.scope == 'scoped'
@@ -89,6 +104,11 @@ jobs:
         if: needs.select-regression.outputs.plan != 'media' && needs.select-regression.outputs.plan != 'media,telemetry'
         with:
           npm-ci: 'false'
+      - name: Prepare raster decoder only for changed media
+        if: contains(needs.select-regression.outputs.plan, 'media')
+        run: |
+          python3 -c 'from PIL import Image; assert "AVIF" in Image.registered_extensions().values()' || python3 -m pip install --user --break-system-packages 'Pillow==11.3.0'
+          python3 scripts/check-starbell-scoped-media.py --self-test
       - name: Run only impacted asset, UI or chapter checks
         run: |
           set -euo pipefail
@@ -333,3 +353,13 @@ jobs:
             -f context="starbell/exact-candidate-browser" \
             -f description="Scope $SCOPE; scoped: $SCOPED_RESULT; telemetry: $TELEMETRY_RESULT; browser: $BROWSER_RESULT; fresh: $FRESH_RESULT" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          test "$state" = success
+
+  publish-preview:
+    # No deployment runner polls while the expensive acceptance matrix is running.
+    needs: [select-regression, report-exact-candidate]
+    if: github.event_name == 'push' && needs.select-regression.outputs.publish == 'true'
+    uses: ./.github/workflows/cat-bond-preview.yml
+    with:
+      acceptance_run: ${{ github.run_id }}
+    secrets: inherit

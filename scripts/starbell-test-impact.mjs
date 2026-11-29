@@ -6,7 +6,7 @@ const ci=new Set([
   'AGENTS.md','scripts/starbell-regression-scope.sh','scripts/starbell-release-gate.sh',
   'scripts/cloudflare-online-qa-budget.mjs',
   'scripts/test-starbell-preview-cost-contract.mjs','.github/workflows/verify-starbell-preview-cost.yml',
-  'scripts/starbell-test-impact.mjs','scripts/test-starbell-scoped-media.mjs',
+  'scripts/starbell-test-impact.mjs','scripts/test-starbell-scoped-media.mjs','scripts/check-starbell-scoped-media.py',
   'scripts/starbell-run-scoped.sh','scripts/test-starbell-telemetry.mjs',
   'scripts/test-starbell-official-path.mjs','scripts/test-starbell-official-path-browser.mjs',
   ...['cat-bond-canon22-fresh','cat-bond-canon22-checkpoint','cat-bond-canon22-browser','starbell-canon22-playtest','starbell-locale-purity','starbell-canon3-acceptance','cat-bond-preview'].map(n=>'.github/workflows/'+n+'.yml')

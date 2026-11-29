@@ -11,13 +11,13 @@ full_jobs() {
 }
 pick_base() {
   local runs id sha jobs
-  runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/starbell-canon3-acceptance.yml/runs?branch=starbell-echoes&status=success&per_page=30") || return 1
+  runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/starbell-canon3-acceptance.yml/runs?branch=starbell-echoes&status=completed&per_page=30") || return 1
   while read -r id sha; do
     [[ -n "$id" && "$sha" != "$candidate" ]] || continue
     jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100") || continue
     # Old workflows sometimes used a forest-only shortcut under fresh-campaign.
     # Only the pinned independently verified baseline or new full jobs qualify.
-    if [[ "$sha" != "$pinned" ]] && ! jq -e 'any(.jobs[]; .name=="select-regression" and .conclusion=="success")' <<<"$jobs" >/dev/null; then continue; fi
+    if [[ "$sha" != "$pinned" ]] && ! jq -e 'any(.jobs[]; .name=="select-regression" and .conclusion=="success") and any(.jobs[]; .name=="report-exact-candidate" and .conclusion=="success")' <<<"$jobs" >/dev/null; then continue; fi
     if full_jobs <<<"$jobs"; then
       git fetch --no-tags --depth=1 origin "$sha" >&2 || continue
       echo "$sha"; return 0
