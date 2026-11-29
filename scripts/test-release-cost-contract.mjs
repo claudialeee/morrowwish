@@ -92,6 +92,10 @@ console.log('PASS: exact HTML edge injection, stale/malicious content rejected, 
 // Explicit dashboard release preserves independent game versions.
 assert.ok(d.includes("startsWith(github.event.head_commit.message, 'dashboard:')"));
 assert.ok(d.includes("needs.plan.outputs.dashboard_only"));
-assert.ok(d.includes("Verify exact prior tracker acceptance without replaying the game"));
+assert.ok(d.includes("Verify exact Starbell acceptance without replaying the game"));
+assert.ok(d.includes("steps.scope.outputs.scope == 'starbell' || needs.plan.outputs.dashboard_tracker == 'true'"));
+assert.ok(d.includes('.path==".github/workflows/starbell-canon3-acceptance.yml"'));
+assert.ok(d.includes('if [ "$preview" != null ]; then'));
+assert.ok(read('scripts/stage-starbell-production.mjs').includes('pin.previewRun===null||Number.isSafeInteger(pin.previewRun)'));
 assert.ok(d.includes('routes="telemetry.js studio-insights/index.html release-version.json"'));
 assert.ok(read('scripts/scoped-game-release.mjs').includes("Dashboard release refused unrelated site changes"));
