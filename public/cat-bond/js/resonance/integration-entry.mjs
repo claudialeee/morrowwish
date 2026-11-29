@@ -6,7 +6,7 @@ import "./title-entry.mjs?v=player-visible-20261128";
 // The prologue uses living discoveries instead of a standalone bell prop.
 import "./chapter-cinematics.mjs?v=decoded-reunion-20261128";
 import "./forge-combat-runtime.mjs?v=player-acceptance-20261128-r1";
-import "./regional-combat.mjs?v=names-art-20261129";
+import "./regional-combat.mjs?v=regional-pressure-20261129";
 import "./finale-combat.mjs?v=hp-resonance-20261129";
 import "./resonance-book.mjs?v=work-closure-20261127-r3";
 

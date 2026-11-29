@@ -1,5 +1,5 @@
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=guardian-top-20261128";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=regional-pressure-20261129";
 import {activateCompanionTalents} from "./companion-talents.mjs";
 import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=work-closure-20261127-r3";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
@@ -262,6 +262,9 @@ function install(){
  function tick(b,dt){
   const r=b.regionalCombat;if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
   if((r.hazardEnabled===false&&!b.postgameRuins)||!living(b).length||!b.liveEnemies().length)return;
+  // A lingering arena echo exerts sustained pressure independent of the
+  // automatic dodge targeting. Use ordinary damage, not an HP cap or victory gate.
+  if(r.balance?.pressure){r.pressureClock=(r.pressureClock||0)+dt;if(r.pressureClock>=3.1){r.pressureClock-=3.1;for(const f of living(b)){const low=Math.max(.35,Math.min(1,f.hp/f.maxhp/.40));b.hurtMe(f.maxhp*r.balance.pressure*low,f.x,f.y,f);b.vfx.ring(f.x,f.y,{r0:12,vr:95,life:.45,color:r.kit.color,width:3});}}}
   if(r.recoveryUntil&&b.t>=r.recoveryUntil){r.recoveryUntil=0;paintHud(b);}
   if(r.cast){
     if(r.kit.kind==="gale"&&r.keepsakeGaleCast!==r.cast){const direction=r.cycle%2?1:-1;for(const f of living(b)){if((f.inv||0)>0)continue;f.x=clamp(f.x+direction*22*Math.min(.05,dt),32,b.W-32);}}
@@ -334,6 +337,8 @@ function install(){
   b.vfx.ring(e.x,e.y,{r0:18,vr:145,life:.55,color,width:3});
   notice(b,...(b.libraryEncounter?.bossId==="mastery"?["暗相降临！下一次星轨转为横向封锁，光系攻击可克制。","Dark phase! The next seal turns horizontal; light attacks have the advantage."]:["暗相降临，光系攻击可克制。","Dark phase. Light attacks have the advantage."]));paintHud(b);
  }
+ const regionalHeal=BP.healUnit;
+ BP.healUnit=function(f,raw,opts){const scale=this.regionalCombat?.balance?.healScale;if(scale&&this.team.includes(f))raw*=scale;return regionalHeal.call(this,f,raw,opts);};
  const hurt=BP.hurtEnemy;
  BP.hurtEnemy=function(e,dmg,...args){if(this.regionalCombat?.shadowLight&&!inLight(this,e))return 0;const r=this.regionalCombat;const tactical=r?.balance&&e.regionalEnemy;if(tactical){if(r.recoveryUntil>this.t)dmg*=this.libraryEncounter?.bossId==="mastery"?1.4:this.libraryEncounter?.bossId==="harbor"?1.25:1.4;else if(r.cast&&!r.shadowLight&&this.libraryEncounter?.bossId!=="harbor")dmg*=.85;}const result=hurt.call(this,e,dmg,...args);shiftGuardian(this,e);return result;};
  window.CatBondShadowCombat={steer(b,f){if(!b.regionalCombat?.shadowLight||!b.autoMode||!f.alive)return null;const l=shadowLight(b),dx=l.x-f.x,dy=l.y-f.y,d=Math.hypot(dx,dy);return d>18?{x:dx/d,y:dy/d}:{x:0,y:0};}};
@@ -418,7 +423,7 @@ function install(){
    b.regionalCombat={region,kit:REGION_KITS[region],balance,next:balance.first,cast:null,cycle:0,supportAvailable:true,supportUsed:false,skyMethod};
    if(region==="forge")b.regionalCombat.shadowLight=true;
    const echo=b.enemies[0];if(echo){echo.regionalEnemy=region;echo.isBoss=true;echo.combatName=d.name;echo.element=REGION_KITS[region].element;echo.role=region==="forge"?"brawler":"sharpshooter";echo.regionalCd=balance.first;echo.regionalCycle=0;echo.rotation=[];echo.ultSkill=null;echo.maxhp=balance.hp;echo.dmg*=balance.attack;echo.hp=echo.maxhp;echo.poiseMax=Math.round(echo.maxhp*.6);echo.poise=echo.poiseMax;}
-   mount(game,b);game.updateBattleUI?.();if(d.clue)notice(b,...d.clue);
+   mount(game,b);game.updateBattleUI?.();if(balance.pressure)notice(b,"古铃回响会持续消耗体力，抓住破绽尽快反击！","Lingering echoes wear down your team; counter during openings!");else if(d.clue)notice(b,...d.clue);
   }});return true;
  }
  window.addEventListener("cat-bond-resonance-battle-request",event=>{const x=event.detail,d=storyEcho[x?.region];if(d&&x.sceneId===d.scene&&x.operation===d.op&&!prepareLibrary(window.__game,x.region))window.__game?.toast?.({zh:"请前往守卫所在的位置。",en:"Approach the guardian first."});});
