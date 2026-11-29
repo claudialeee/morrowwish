@@ -102,7 +102,7 @@ export function paintLibraryPuzzle(c,p,lang,W,H,visual={}){
  }
 
  if(p.type==="libraryLedger"){
- const cards=[["借阅簿","Borrowing ledger","借阅印与暮铃铃坠相同","Borrowing mark matches Luna’s pendant"],["公开日志","Public log","失忆复发与封印松动同日","Memory loss and seal breach: same day"],["线路图","Route map","旧图标有通往中央的路线","The old map shows routes to the center"]];
+ const cards=[["借阅簿","Borrowing ledger","古铃旧谱的借阅印与暮铃铃坠相同","The old bell book's borrowing mark matches Luna’s pendant"],["公开日志","Public log","失忆复发与封印松动同日","Memory loss and seal breach: same day"],["线路图","Route map","六座古铃依次标在旧谱上","The old book marks all six bells in order"]];
  [.23,.50,.77].forEach((x,i)=>{frame(x-.12,.34,.24,.33);const q=cards[i];t(q[l],x,.41,18,"#543b55",.205);const seen=p.seen?.includes(i);t(seen?q[2+l]:(l?"Tap to inspect":"点击查看"),x,.53,16,seen?"#356b68":"#8d7a78",.205);});t((l?"Evidence inspected: ":"已查证线索：")+([0,1].filter(i=>p.seen?.includes(i)).length)+"/2",.5,.74,18);if([0,1].every(i=>p.seen?.includes(i))){frame(.21,.78,.58,.13);t(l?"Ask about her pendant":"问她吊坠的事",.5,.845,19,"#543b55");}c.restore();return true;
  }
  if(p.type==="libraryRoutes"){
