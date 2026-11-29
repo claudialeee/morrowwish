@@ -1,8 +1,8 @@
 import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
-import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs";
+import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=player-regression-20261128-r1";
 // Real-time finale adapter for the existing CaptureBattle; narrative state remains in the active slot.
 import {campaign} from "./campaign.mjs";
-import {REGION_KITS} from "./regional-combat.mjs";
+import {REGION_KITS} from "./regional-combat.mjs?v=player-regression-20261128-r1";
 import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth} from "./canon22-finale-replies.mjs";
 export const PHASES=Object.freeze({
  "finale:B-01":"battle:inward-gates",
