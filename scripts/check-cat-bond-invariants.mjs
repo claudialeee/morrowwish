@@ -251,9 +251,11 @@ for(const kind of ['dash','pounce','melee']){
     // recommendLoadout must return a legal [null,q,e,ult] from the cat's own pool
     const lo = Skills.recommendLoadout(c, role);
     assert.equal(lo.length, 4, 'INV-5 loadout has 4 slots');
-    assert.equal(lo[0], null, 'INV-5 basic stays the innate toy toss');
+    // Owner 2026-11-29: basic slot may now auto-equip a basic-eligible own-element
+    // move (烈焰猫爪 / 水鞭 / 叶刃 etc.) OR stay null (innate cat-toy toss). Either
+    // is legal — just require that when populated it's from the cat's learnable pool.
     const pool = new Set(Skills.learnableSkills(c).map(s => s.id));
-    for (const idx of [1, 2]) if (lo[idx]) assert.ok(pool.has(lo[idx]), 'INV-5 slot '+idx+' is learnable');
+    for (const idx of [0, 1, 2]) if (lo[idx]) assert.ok(pool.has(lo[idx]), 'INV-5 slot '+idx+' is learnable');
     if (lo[3]) assert.ok(Skills.skillById(lo[3])?.ultCost > 0, 'INV-5 ult slot holds an ult');
   }
   // No single role may dominate (>55% of breeds) and at least 4 of 6 roles must appear.

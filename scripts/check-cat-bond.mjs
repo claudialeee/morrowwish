@@ -431,15 +431,20 @@ const baseFighterBattle=new sandbox.window.Battle.CaptureBattle(game,
   [State.makeCat('tangyuan')],GameData.speciesById('doudou'));
 const baseFighter=baseFighterBattle.me();
 const basePow=baseFighter.cat.stats.pow;
-const baseSpeedExpected=120*(1+Math.min(.20,Math.max(0,baseFighter.cat.stats.agi||0)*.0035));
+// Owner 2026-11-29: speed now has a ROLE multiplier (tank 0.85, support 0.90,
+// fighter/dps/control/assassin 1.00). tangyuan is tank → 0.85×.
+const _tangyuanRoleMul = 0.85; // tangyuan is BREED_ROLES['tank']
+const baseSpeedExpected=120*(1+Math.min(.20,Math.max(0,baseFighter.cat.stats.agi||0)*.0035))*_tangyuanRoleMul;
 assert.ok(Math.abs(baseFighter.speed-baseSpeedExpected)<1e-9,
-  'AGI move bonus uses 0.35% per point, capped at +20%');
+  'AGI move bonus uses 0.35% per point, capped at +20% (× role multiplier)');
 const fastCat=State.makeCat('tangyuan');
 fastCat.stats={...fastCat.stats,agi:200};
 const fastBattle=new sandbox.window.Battle.CaptureBattle(game,
   [fastCat],GameData.speciesById('doudou'));
+// Even with insane AGI, tank's role multiplier (0.85) + 20% AGI cap means ≤ 144×0.85 ≈ 122.4.
+// Absolute ceiling assertion: no cat can ever exceed 144 (no role above 1.0×).
 assert.ok(fastBattle.me().speed<=144+1e-9,
-  'even extremely high AGI cannot increase run speed above 120%');
+  'even extremely high AGI cannot exceed the 120% × role-mult ceiling');
 // Owner 2026-11-28 "调低基础攻击力的成长公式": flat 6→5, pow slope 0.7→0.62, min slope
 // 0.15→0.13. ~11% baseline nerf; skill power coefficients (emberClaw 1.3 etc.) untouched so
 // heavy/light tier ratios preserved. Test now tracks the shrunk coefficients.
@@ -533,13 +538,20 @@ assert.ok(battleSource.includes('vulnerabilityBonus += 0.30') && !battleSource.i
 // --- SOAK = mild move slow (challenger-required coverage) ---
 // soak alone → ×0.8; soak stacked with hard-CC (f.slowed → 0.55) → 0.44; neither over-locks.
 const soakCat=damageBalance.me();
-soakCat.status={}; soakCat.slowed=false; soakCat._castSlow=0; soakCat.reflectT=0; soakCat.hasteT=0;
+soakCat.status={}; soakCat.slowed=false; soakCat._castSlow=0; soakCat.reflectT=0; soakCat.hasteT=0; soakCat.weakened=false;
 assert.ok(Math.abs(damageBalance.moveMul(soakCat)-1)<1e-9,'dry cat moves at full speed');
 soakCat.status={soak:3};
 assert.ok(Math.abs(damageBalance.moveMul(soakCat)-0.8)<1e-9,'soak alone is a mild 0.8 move slow');
 soakCat.slowed=true;   // hard-CC (chill/bind) also active
 assert.ok(Math.abs(damageBalance.moveMul(soakCat)-0.44)<1e-9,'soak stacks with hard-CC to 0.55*0.8=0.44, no further');
 soakCat.status={}; soakCat.slowed=false;   // reset
+// --- WEAKEN = mild move slow (owner 2026-11-29: "虚弱的时候不能把移动速度也减慢吗") ---
+// weakened alone → ×0.65. Stacks with hard-CC: 0.55*0.65=0.3575 (still above full lock).
+soakCat.weakened=true;
+assert.ok(Math.abs(damageBalance.moveMul(soakCat)-0.65)<1e-9,'weaken alone is a 0.65 move slow');
+soakCat.slowed=true;
+assert.ok(Math.abs(damageBalance.moveMul(soakCat)-0.55*0.65)<1e-9,'weaken stacks with hard-CC to 0.3575, no over-lock');
+soakCat.weakened=false; soakCat.slowed=false;   // reset
 
 // --- CLOSING phase: closeBonus only on sub-28% non-boss at _closing>0 (challenger-required) ---
 // At _closing=1 a sub-28% hit gains +0.25 execute; a healthy (>=28%) or boss hit gains nothing.
@@ -906,9 +918,16 @@ const legendaryThunder=State.makeCat('xianluo');
 Skills.ensureLoadout(legendaryThunder);
 assert.equal(legendaryThunder.loadout[3],'thunderYowl',
   'Epic electric cat must have unique elemental ultimate');
-// Slot 0 is the fixed innate cat-toy toss for every cat (null in loadout); their
-// distinct identity now lives in the equipped Q skill (slot 1).
-assert.equal(legendary.loadout[0],null,'Basic (slot 0) is the innate toy toss, not a chosen skill');
+// Slot 0 (BASIC): owner 2026-11-29 reversed prior "always null" rule — auto-equip
+// now picks a basic-eligible own-element move when one is unlocked (烈焰猫爪 / 水鞭
+// / 叶刃...), else falls back to null (innate cat-toy toss). Invariant: whenever
+// basic IS a chosen skill, it must not duplicate Q or E (no double-equip).
+if (legendary.loadout[0]) {
+  assert.notEqual(legendary.loadout[0], legendary.loadout[1],
+    'Basic (slot 0) must differ from Q (slot 1) — no slot duplication');
+  assert.notEqual(legendary.loadout[0], legendary.loadout[2],
+    'Basic (slot 0) must differ from E (slot 2) — no slot duplication');
+}
 assert.notEqual(legendary.loadout[1],legendaryThunder.loadout[1],
   'Legendary and epic cats should have distinct equipped Q skills');
 // Role-build regression: a developed cat with a broad unlocked pool should
@@ -1259,8 +1278,15 @@ assert.equal(upgraded.loadout[1],'cometClaw',
   'saved basic fire claw is replaced by its learned advanced form');
 assert.ok(Skills.skillById('emberClaw'),
   'old skill IDs stay resolvable for historic saves');
-assert.equal(Skills.recommendLoadout(upgraded,'fighter').includes('emberClaw'),false,
-  'new builds do not re-select a superseded first-tier skill');
+// Owner 2026-11-29: basic slot now rescues a tier-1 skill (via basicChoices element
+// rescue) even when its tier-2 upgrade is learned, so the player keeps an elemental
+// basic option. The regression guarded here was Q/E downgrading, not basic. Assert
+// Q (slot 1) and E (slot 2) specifically do NOT hold the superseded tier-1.
+{
+  const _rec = Skills.recommendLoadout(upgraded,'fighter');
+  assert.notEqual(_rec[1],'emberClaw','Q (slot 1) must not downgrade to superseded tier-1');
+  assert.notEqual(_rec[2],'emberClaw','E (slot 2) must not downgrade to superseded tier-1');
+}
 const retiredMoves=['gen_water_dash','gen_grass_dash','gen_dark_dash','gen_light_dash'];
 for(const oldId of retiredMoves){
   assert.ok(Skills.skillById(oldId),'retired generic mobility IDs remain loadable');

@@ -167,6 +167,12 @@ function makeCell(kind,build,seed){
   const f=b.me(), kit=KINDS[kind];
   f.qSkill=kit.q?{id:'simq',name:'q',element:'fire',...kit.q}:null;
   f.eSkill=kit.e?{id:'sime',name:'e',element:'fire',...kit.e}:null;
+  // Owner 2026-11-29: defaultLoadout now auto-picks a basic-eligible move for slot 0
+  // (previously always null). The matrix GRADES the synthetic Q/E kit above — a real
+  // basic would inject a second attack verb (e.g. emberClaw melee on a dash/support
+  // cell) that is NOT what this cell is measuring. Pin basicSkill off to keep the
+  // output signal scoped to the Q/E kit under test.
+  f.basicSkill=null;
   for(let k=1;k<b.enemies.length;k++)b.enemies[k].alive=false;
   return {b,f};
 }
