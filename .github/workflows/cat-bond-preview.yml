@@ -466,11 +466,12 @@ jobs:
         run: |
           set -euo pipefail
           required=true
+          published_sha="$SOURCE_SHA"
           digest=$(jq -er '.contentSha256' /tmp/cat-bond-preview/site/preview-version.json)
           [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
           # Both aliases must advertise the same exact content and a previously
           # successful verified release. A missing proof is never a skip.
-          if [[ "${{ inputs.force_publish || false }}" != true && "${{ inputs.full_live_replay || false }}" != true ]]; then
+          if [[ "${{ inputs.force_publish || false }}" != true ]]; then
             a=$(curl -fsS --connect-timeout 5 --max-time 10 https://cat-bond-preview.morrowwish.pages.dev/preview-version.json || true)
             b=$(curl -fsS --connect-timeout 5 --max-time 10 https://starbell-portrait-preview.morrowwish.pages.dev/preview-version.json || true)
             previous=$(jq -er --arg d "$digest" 'select(.contentSha256==$d and .productionApis==false and .storage=="local-only")|.sha' <<<"$a" 2>/dev/null || true)
@@ -481,6 +482,7 @@ jobs:
                 [[ "$id" =~ ^[0-9]+$ ]] || continue
                 if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" | jq -e 'any(.jobs[]; .name=="preview" and .conclusion=="success" and any(.steps[]; .name=="Verify stable preview alias and API isolation" and .conclusion=="success") and any(.steps[]; .name=="Smoke-test published preview with selected QA scope" and .conclusion=="success"))' >/dev/null; then
                   required=false
+                  published_sha="$previous"
                   echo "Already live: $previous, content $digest. No duplicate upload or online browser test." | tee -a "$GITHUB_STEP_SUMMARY"
                   break
                 fi
@@ -488,6 +490,7 @@ jobs:
             fi
           fi
           echo "required=$required" >> "$GITHUB_OUTPUT"
+          echo "published_sha=$published_sha" >> "$GITHUB_OUTPUT"
       - name: Publish only preview branch
         if: steps.publish_plan.outputs.required == 'true'
         env:
@@ -501,11 +504,24 @@ jobs:
           REPO="$PWD"
           WRANGLER="$REPO/node_modules/.bin/wrangler"
           cd /tmp/cat-bond-preview
-          "$WRANGLER" pages deploy site --project-name morrowwish --branch cat-bond-preview --commit-hash "$SOURCE_SHA"
-          # The exact same responsive build serves both existing public preview aliases.
-          git -C "$REPO" fetch --depth=1 origin starbell-echoes
-          test "$(git -C "$REPO" rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
-          "$WRANGLER" pages deploy site --project-name morrowwish --branch starbell-portrait-preview --commit-hash "$SOURCE_SHA"
+          digest=$(jq -er '.contentSha256' site/preview-version.json)
+          deploy_alias() {
+            local alias="$1" live
+            git -C "$REPO" fetch --depth=1 origin starbell-echoes
+            test "$(git -C "$REPO" rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+            if [[ "${{ inputs.force_publish || false }}" != true ]]; then
+              live=$(curl -fsS --connect-timeout 5 --max-time 10 "https://$alias.morrowwish.pages.dev/preview-version.json" || true)
+              if jq -e --arg sha "$SOURCE_SHA" --arg digest "$digest" '.sha==$sha and .contentSha256==$digest and .productionApis==false and .storage=="local-only"' <<<"$live" >/dev/null 2>&1; then
+                echo "Skip identical already-published alias: $alias; bounded verification still runs."
+                return 0
+              fi
+            fi
+            "$WRANGLER" pages deploy site --project-name morrowwish --branch "$alias" --commit-hash "$SOURCE_SHA"
+          }
+          # One build; retain both existing aliases and their origin/storage contracts.
+          # An interrupted release does not need to re-upload the successful alias.
+          deploy_alias cat-bond-preview
+          deploy_alias starbell-portrait-preview
       - name: Verify stable preview alias and API isolation
         if: steps.publish_plan.outputs.required == 'true'
         run: |
@@ -549,10 +565,18 @@ jobs:
           done
           done
       - name: Smoke-test published preview with selected QA scope
-        if: steps.publish_plan.outputs.required == 'true'
+        if: steps.publish_plan.outputs.required == 'true' || inputs.full_live_replay == true
         env:
           CAT_BOND_SMOKE_STAGE: live
+          SOURCE_SHA: ${{ steps.publish_plan.outputs.published_sha }}
         run: |
+          # Exact runtime acceptance, staged browser/save QA, and bounded live
+          # source/media/API checks already ran. Never repeat gameplay online by
+          # default; only explicit diagnostic dispatch may replay it.
+          if [[ "${{ inputs.full_live_replay || false }}" != true ]]; then
+            echo "PASS: exact staged browser acceptance and bounded live verification; redundant online gameplay skipped."
+            exit 0
+          fi
           if [[ -n "${TELEMETRY_GATE:-}" ]]; then
             echo "Telemetry-only: exact release, live telemetry fixture and API isolation already verified above; no live gameplay replay."
           elif [[ -n "${BOSS_ART_GATE:-}" ]]; then

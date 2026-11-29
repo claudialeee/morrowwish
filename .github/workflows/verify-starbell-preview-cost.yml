@@ -1,0 +1,21 @@
+name: Verify preview resource cost contract
+on:
+  push:
+    branches: [starbell-echoes]
+    paths:
+      - '.github/workflows/cat-bond-preview.yml'
+      - 'scripts/test-starbell-preview-cost-contract.mjs'
+      - '.github/workflows/verify-starbell-preview-cost.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test-starbell-preview-cost-contract.mjs
