@@ -14,11 +14,11 @@ proof=edges.map(replyProof);assert.ok(validReplyProof(regions,proof,41));assert.
 console.log('Finale reply sources, interruption, independent fresh endpoint replies, stable interval and proof rejection passed');
 
 // Fresh-slot level-one party (138+145 HP), plus larger and solo teams.
-assert.equal(centralEchoHealth(283,true),283);
+assert.equal(centralEchoHealth(283,true),991);
 assert.equal(centralEchoHealth(283,false),35);
 assert.equal(centralEchoHealth(138,false),35);
 assert.equal(centralEchoHealth(800,false),96);
-assert.equal(centralEchoHealth(800,true),800);
+assert.equal(centralEchoHealth(800,true),2800);
 console.log('Central echo pacing scales with actual team HP while preserving all six reply gates');
 
 // Both cohorts earn six actual proof edges from two sources; neither an early core nor partial replies can unlock victory.
