@@ -1,6 +1,6 @@
 // Canonical NPC presence and companion presentation adapter.
 // Does not duplicate quest, trust, region progression, or the Luna arc.
-import {campaign} from "./campaign.mjs?v=boss-dialogue-assets-20261129";
+import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
 import {hasPendingDialogue} from "./dialogue-ui.mjs?v=boss-dialogue-assets-20261129";
 import {mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=home-replies-20261129";
 import {gardenTrustReady,gardenFeaturedVisitor} from "./garden-trust.mjs";

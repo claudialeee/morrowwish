@@ -1,7 +1,7 @@
 // Headless real-engine balance regression. Synthetic level/party fixtures; no browser rendering or scripted wins.
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const names=["data","state","skills","cat-relationships","contact-fx","vfx","moon-fx","magnetic-fx","skill-fx","ult-vfx","battle"],mods=["regional-bosses","regional-combat","companion-talents","guardian-effects"];
+const names=["data","state","skills","cat-relationships","contact-fx","vfx","moon-fx","magnetic-fx","skill-fx","ult-vfx","battle"],mods=["regional-bosses","regional-combat","companion-talents","guardian-effects","regional-keepsake-talents"];
 const src=Object.fromEntries([...names.map(n=>[n,readFileSync(new URL('../public/cat-bond/js/'+n+'.js',import.meta.url),'utf8')]),...mods.map(n=>[n,readFileSync(new URL('../public/cat-bond/js/resonance/'+n+'.mjs',import.meta.url),'utf8')])]);
 
 function runGuardianMatrix(src,emit){
@@ -15,6 +15,7 @@ function runGuardianMatrix(src,emit){
  Object.assign(w,new Function(strip(src["regional-bosses"])+"\nreturn {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile}")());
  Object.assign(w,new Function(strip(src["companion-talents"])+"\nreturn {activateCompanionTalents}")());
  Object.assign(w,new Function(strip(src["guardian-effects"])+"\nreturn {drawGuardianCast,guardianColors}")());
+ Object.assign(w,new Function(strip(src["regional-keepsake-talents"])+"\nreturn {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes}")());
  w.canonArt=()=>new ImageMock();w.visibleBounds=()=>[0,0,400,400];w.cinematicActive=()=>false;w.syncCinematicHud=nop;w.watchObjectiveHud=nop;w.positionObjectiveHud=nop;
  let seed=42;
  w.Game=class{constructor(W,H){Object.assign(this,{W,H,scene:"map",isTouch:H>W,keys:{},mouse:{x:W*.7,y:H*.6},toast:nop,ui:{},onBattleEnd:nop});} startBattle(team,wild,opts){this.battle=new w.Battle.CaptureBattle(this,team,wild,{...opts,seed});this.battle.coach=null;this.battle.autoMode=true;this.scene="battle";} endBattle(){this.battle=null;}};
@@ -86,6 +87,8 @@ function runGuardianMatrix(src,emit){
  emit({mechanism});
  const main=matrix.filter(r=>r.mode==="casual"&&r.teamType==="plain"&&r.size!=="L");
  assert(main.length===14&&main.every(r=>r.result==="win"&&r.casts>=1&&r.enemyAttacks>=1),"on-level casual regression");
+ const chapters=main.filter(r=>r.id!=="mastery");
+ assert(chapters.reduce((n,r)=>n+r.hp,0)/chapters.length<85,"chapter casual battles should consume meaningful HP");
  const reserve=matrix.filter(r=>r.teamType==="reserve");for(const r of reserve){const p=matrix.find(x=>x.id===r.id&&x.mode==="hardcore"&&x.teamType==="plain");assert(r.level===p.level&&r.maxhp===p.maxhp,"reserve inflated boss "+r.id);}
  const solo=matrix.filter(r=>r.teamType==="solo");assert(solo.every(r=>r.result==="win"&&r.t<85),"solo accessible without a time-cap loss");
  const bonded=matrix.filter(r=>r.teamType==="bonded");assert(bonded.every(r=>r.result==="win"&&r.duo>=1),"bonded team failed to use duo");

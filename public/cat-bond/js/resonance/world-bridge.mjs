@@ -1,11 +1,11 @@
 // Chat 3 physical-world adapter. Chat 4 owns the sole narrative mutation path.
-import {campaign} from "./campaign.mjs?v=boss-dialogue-assets-20261129";
+import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
 import {validMirrorProof} from "./canon22-mirror.mjs";
-import {spatialKind,validSpatialProof} from "./canon22-spatial.mjs?v=shadow-direct-20261128";
+import {spatialKind,validSpatialProof} from "./canon22-spatial.mjs?v=guardian-jump-20261129";
 import {validNeighborTrial} from "./canon22-neighbor-trial.mjs";
 import {validSkyFlightProof,skyLaunch,skyLanding,skyPartsReady,skySurvey,skySurveyCache} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=boss-dialogue-assets-20261129";
-import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=boss-dialogue-assets-20261129";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=guardian-jump-20261129";
+import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=guardian-jump-20261129";
 import {applySideEvent} from "./side-adventures.mjs?v=work-closure-20261127-r3";
 import {applyDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
 import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=boss-dialogue-assets-20261129";
