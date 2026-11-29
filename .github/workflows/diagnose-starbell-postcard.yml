@@ -1,0 +1,36 @@
+name: Diagnose original postcard color and alpha
+on:
+  push:
+    branches: [diagnostic/starbell-postcard-rgb]
+    paths: ['.github/workflows/diagnose-starbell-postcard.yml']
+permissions:
+  contents: read
+jobs:
+  postcard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: public/cat-bond/assets/garden/old-garden-postcard.webp
+          sparse-checkout-cone-mode: false
+      - name: Examine original RGB without alpha compositing
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          from collections import Counter
+          from io import BytesIO
+          import base64
+          im=Image.open('public/cat-bond/assets/garden/old-garden-postcard.webp')
+          print('SOURCE',im.mode,im.size,im.getextrema())
+          rgba=im.convert('RGBA')
+          alpha=rgba.getchannel('A')
+          print('ALPHA',Counter(alpha.getdata()).most_common(12))
+          rgb=rgba.convert('RGB')
+          print('OPAQUE_RGB_WHITE',sum(1 for r,g,b in rgb.getdata() if min(r,g,b)>249)/(rgb.width*rgb.height))
+          rgb.thumbnail((300,200))
+          out=BytesIO()
+          rgb.save(out,'JPEG',quality=82)
+          print('RAW_RGB_THUMB '+base64.b64encode(out.getvalue()).decode())
+          PY
