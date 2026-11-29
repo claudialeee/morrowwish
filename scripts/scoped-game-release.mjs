@@ -61,7 +61,13 @@ async function plan(){
     const allowed=/^(public\/(studio-insights\/.*|telemetry\.js)|src\/(analytics(-checkpoint)?|tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js|promotion\/social-metrics-snapshot\.json)$/;
     // The reviewed worker-only builder switch does not change production game assets.
     const safeBuilder=p=>p==='scripts/build-pages.mjs'&&git('rev-parse',candidate+':'+p)==='de5bf0fb7807adb307994719cc263b3e0ab2b924';
-    const unexpected=changed.filter(isSitePath).filter(p=>!allowed.test(p)&&!safeBuilder(p));
+    // One narrow promotion of the already-verified analytics-only tracker delta.
+    const safeTrackerPin=p=>{
+      if(p!=='scripts/starbell-production-pin.json')return false;
+      const before=JSON.parse(git('show',state.sha+':'+p)),after=JSON.parse(git('show',candidate+':'+p));
+      return before.sha==='8524f33595cd9fc13572696a9876bb4a1126626b'&&after.sha==='acefe30839ff24151111d939a448a9a816704690'&&after.previewRun===46319414479&&after.latestAcceptanceRun===46319414474&&after.latestEquivalentSource===after.sha;
+    };
+    const unexpected=changed.filter(isSitePath).filter(p=>!allowed.test(p)&&!safeBuilder(p)&&!safeTrackerPin(p));
     if(unexpected.length)throw Error('Dashboard release refused unrelated site changes: '+unexpected.join(', '));
     if(process.env.GENERATE_PROMOS==='true')throw Error('Dashboard release cannot generate promotions');
   }
@@ -78,7 +84,7 @@ async function plan(){
   };
   if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
   const analytics=changed.some(p=>['src/analytics.js','src/analytics-checkpoint.js','src/worker.js','public/telemetry.js','cloudflare-pages/wrangler.jsonc','scripts/build-pages.mjs'].includes(p));
-  emit({dashboard_only:dashboardOnly,site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
+  emit({dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.includes('scripts/starbell-production-pin.json'),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's

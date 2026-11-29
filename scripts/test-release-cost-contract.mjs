@@ -88,3 +88,10 @@ assert.ok(d.includes('node scripts/release-asset-integrity.mjs "cloudflare-pages
 assert.ok(d.includes('equalPublishedAsset(expected,Buffer.from(await r.arrayBuffer()),rel)'));
 assert.ok(read('scripts/scoped-game-release.mjs').includes('equalPublishedAsset(fs.readFileSync(file),fs.readFileSync(tmp),rel)'));
 console.log('PASS: exact HTML edge injection, stale/malicious content rejected, binary integrity unchanged.');
+
+// Explicit dashboard release preserves independent game versions.
+assert.ok(d.includes("startsWith(github.event.head_commit.message, 'dashboard:')"));
+assert.ok(d.includes("needs.plan.outputs.dashboard_only"));
+assert.ok(d.includes("Verify exact prior tracker acceptance without replaying the game"));
+assert.ok(d.includes('routes="telemetry.js studio-insights/index.html release-version.json"'));
+assert.ok(read('scripts/scoped-game-release.mjs').includes("Dashboard release refused unrelated site changes"));

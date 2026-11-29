@@ -68,6 +68,7 @@ jobs:
       paw: ${{ steps.scope.outputs.paw }}
       site: ${{ steps.scope.outputs.site }}
       dashboard_only: ${{ steps.scope.outputs.dashboard_only }}
+      dashboard_tracker: ${{ steps.scope.outputs.dashboard_tracker }}
       cat_scope: ${{ steps.scope.outputs.cat_scope }}
       paw_scope: ${{ steps.scope.outputs.paw_scope }}
       analytics: ${{ steps.scope.outputs.analytics }}
@@ -377,6 +378,18 @@ jobs:
         run: bash scripts/render-social-v2.sh
       - name: Verify Starbell production route and isolation
         run: node scripts/test-starbell-site-entry.mjs
+      - name: Verify exact prior tracker acceptance without replaying the game
+        if: needs.plan.outputs.dashboard_tracker == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sha=$(jq -r .sha scripts/starbell-production-pin.json)
+          for key in previewRun latestAcceptanceRun; do
+            id=$(jq -r --arg key "$key" '.[$key]' scripts/starbell-production-pin.json)
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -e --arg sha "$sha" '.head_sha==$sha and .status=="completed" and .conclusion=="success"' >/dev/null
+          done
+          echo 'Exact previously accepted tracker source verified; no game replay.'
       - name: Verify source, game ordering, and D1 binding
         env:
           RELEASE_QA_SCOPE: ${{ steps.scope.outputs.scope }}
@@ -556,7 +569,7 @@ jobs:
           cd cloudflare-pages
           ../node_modules/.bin/wrangler pages deploy public --project-name morrowwish --branch main
       - name: Verify published Starbell production identity and both orientations
-        if: steps.scope.outputs.scope == 'full' || steps.scope.outputs.scope == 'starbell' || steps.scope.outputs.scope == 'site'
+        if: steps.scope.outputs.scope == 'full' || steps.scope.outputs.scope == 'starbell' || steps.scope.outputs.scope == 'site' || needs.plan.outputs.dashboard_tracker == 'true'
         run: node scripts/verify-vercel-static-routing.mjs
       - name: Verify changed standalone game bytes and public entries
         if: steps.scope.outputs.scope == 'mini'
@@ -864,18 +877,28 @@ jobs:
       - name: Verify exact website release and preview collector
         run: |
           set -eu
+          if [[ "${{ steps.scope.outputs.scope }}" == dashboard ]]; then
+            routes="telemetry.js studio-insights/index.html release-version.json"
+            if [[ "${{ needs.plan.outputs.dashboard_tracker }}" == true ]]; then
+              routes="$routes starbell/release-version.json starbell/_shared/telemetry.js"
+            fi
+          else
+            routes="index.html hub.css zh-site.js telemetry.js studio-insights/index.html release-version.json"
+          fi
           for origin in https://morrowwish.pages.dev https://morrowwish.vercel.app; do
-            for route in index.html hub.css zh-site.js telemetry.js studio-insights/index.html release-version.json; do
+            for route in $routes; do
               live=0
+              case "$route" in index.html) canonical="";; */index.html) canonical="${route%index.html}";; *) canonical="$route";; esac
               for attempt in 1 2 3 4 5 6 7 8; do
-                if curl -fsSL --max-time 15 "$origin/$route?release=$GITHUB_SHA&attempt=$attempt" -o /tmp/mw-exact-release && node scripts/release-asset-integrity.mjs "cloudflare-pages/public/$route" /tmp/mw-exact-release "$route"; then live=1; break; fi
+                if curl -fsSL --max-time 15 -H 'Cache-Control: no-cache' -H 'Accept-Encoding: identity' "$origin/$canonical?release=$GITHUB_SHA&attempt=$attempt" -o /tmp/mw-exact-release && node scripts/release-asset-integrity.mjs "cloudflare-pages/public/$route" /tmp/mw-exact-release "$route"; then live=1; break; fi
                 sleep 3
               done
-              test "$live" = 1 || { echo "::error::Stale release asset: $origin/$route"; exit 1; }
+              test "$live" = 1 || { echo "::error::Stale release asset: $origin/$canonical"; exit 1; }
+              echo "Exact live asset verified: $origin/$canonical"
             done
             test "$(curl -sSL --max-time 15 -o /dev/null -w '%{http_code}' "$origin/api/summary?days=7")" = 401
           done
-          if [[ "${{ needs.plan.outputs.analytics }}" != true && "${{ inputs.full_live_d1_probe || false }}" != true ]]; then
+          if [[ "${{ needs.plan.outputs.analytics }}" != true && "${{ needs.plan.outputs.dashboard_tracker }}" != true && "${{ inputs.full_live_d1_probe || false }}" != true ]]; then
             echo "Exact release verified; unchanged collectors require no production writes."
             exit 0
           fi
