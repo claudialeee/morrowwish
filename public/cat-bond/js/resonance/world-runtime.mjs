@@ -66,7 +66,15 @@ function install(){
  const unproject=p=>portraitMap()?unprojectPortrait(portraitId(),p,portraitRemote()):wideRemoteMap()?unprojectFarwindLandscape(p):wideGround()?unprojectWideGround(portraitId(),p):p;
  function setMapGeometry(){const p=portraitMap();const native=nativePuzzleFile()||nativeCeremonyFile(),shell=canvas?.parentElement?.getBoundingClientRect();W=p?(portraitId()==='library'?574:540):native?640:960;H=p?960:native&&shell?.width>0?Math.max(400,Math.round(W*shell.height/shell.width)):540;if(canvas){canvas.dataset.logicalWidth=String(W);canvas.dataset.logicalHeight=String(H);canvas.style.setProperty('--rw-map-ratio',W+'/'+H);canvas.style.setProperty('--rw-map-width-ratio',String(W/H));}return p;}
  function sceneArt(id){if(id==="finale"){const v=current().view(),restored=v.completed?.includes("finale:B-03")||v.completed?.includes("finale:B-04")||!!State.S.resonanceExploration?.interactions?.["finale:B-03:live-replies"];const file=finaleBattleAsset(restored?"finale:B-03":v.current?.id,portraitMap());return image("finale:"+file);}if(id==="sky"&&wideRemoteMap())return image("sky-farwind-wide");const file=portraitMap()?(id==='harbor'&&current().view().melodies.includes('harbor')?'harbor-ceremony-matched.webp':portraitAsset(id,portraitRemote())):null;if(!file)return image(id);return nativeImage(file);}
- function drawMapPlate(img){if(portraitMap())ctx.drawImage(img,0,0,W,H);else if(nativePuzzleFile())nativePlate(img);else window.CatBondSceneFit.draw(ctx,img,W,H);}
+ function drawMapPlate(img){if(nativePuzzleFile()&&portraitLayout()){
+ // Extend the exact canvas artwork transform into the header and rail.
+ // Never independently center/cover the same painting on the host.
+ const a=canvas.getBoundingClientRect(),b=host.getBoundingClientRect(),k=Math.max(W/img.naturalWidth,H/img.naturalHeight);
+ const iw=img.naturalWidth*k,ih=img.naturalHeight*k,sx=a.width/W,sy=a.height/H;
+ const size=iw*sx+"px "+ih*sy+"px",pos=(a.left-b.left+(W-iw)*sx/2)+"px "+(a.top-b.top+(H-ih)*sy/2)+"px";
+ if(host.style.getPropertyValue("--rw-native-art-size")!==size)host.style.setProperty("--rw-native-art-size",size);
+ if(host.style.getPropertyValue("--rw-native-art-position")!==pos)host.style.setProperty("--rw-native-art-position",pos);
+ }if(portraitMap())ctx.drawImage(img,0,0,W,H);else if(nativePuzzleFile())nativePlate(img);else window.CatBondSceneFit.draw(ctx,img,W,H);}
 
  let fitPage=0,fitKey="",fitNotice="",fitObserver=null,fitFrame=0;
  let lastPortrait=null,regionMenuOpen=false,atlasMenuOpen=false,optionalOpen=null,cargoOpen=null;
@@ -165,6 +173,7 @@ function install(){
   // layout before the early returns; otherwise grid-area and camera cover rules survive.
   if(activePuzzle||ceremony)host.classList.remove("rw-region-compact","rw-fit-wide","rw-forest-landscape");
   host.classList.toggle("rw-dedicated-puzzle",!!activePuzzle&&!festival&&activePuzzle.spatial?.kind!=="chase"&&!ceremony);
+  host.style.removeProperty("--rw-native-art-size");host.style.removeProperty("--rw-native-art-position");
   const native=nativePuzzleFile(),backdrop=native||(activePuzzle&&portraitLayout()?portraitAsset(current().world().location):null);host.classList.toggle("rw-native-puzzle",!!native);if(backdrop){host.style.setProperty("--rw-puzzle-art",`url("${new URL("../../assets/mobile-portrait/"+backdrop,import.meta.url).href}")`);}else if(activePuzzle)host.style.setProperty("--rw-puzzle-art",`url("${sceneArt(current().world().location).src}")`);else host.style.removeProperty("--rw-puzzle-art");
   if(ceremony){
    // Let the story payoff breathe. No inactive controls or quest checklists
