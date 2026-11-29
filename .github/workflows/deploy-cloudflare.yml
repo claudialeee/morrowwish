@@ -12,6 +12,10 @@ on:
       - 'scripts/build-pages.mjs'
       - 'scripts/render-social-cards.mjs'
       - 'scripts/scoped-game-release.mjs'
+      - 'scripts/stage-starbell-production.mjs'
+      - 'scripts/starbell-production-pin.json'
+      - 'scripts/test-starbell-site-entry.mjs'
+      - 'scripts/verify-vercel-static-routing.mjs'
       - 'scripts/cat-bond-crazygames-smoke.mjs'
       - 'scripts/cat-bond-autofight-smoke.mjs'
       - 'scripts/browser-test-pawsibly.mjs'
@@ -256,7 +260,10 @@ jobs:
             if [ -n "$base" ] && git merge-base --is-ancestor "$base" "$GITHUB_SHA"; then
               git diff --name-only "$base" "$GITHUB_SHA" | grep -vE '^public/(cat-bond|pawsibly-innocent)/' > /tmp/mw-release-paths || true
               cat /tmp/mw-release-paths
-              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/analytics(-checkpoint)?\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
+              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(src/worker\.js|scripts/(build-pages|scoped-game-release|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing)\.yml|vercel\.json)$' /tmp/mw-release-paths; then
+                scope=starbell
+              fi
+              if [ "$scope" != starbell ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/analytics(-checkpoint)?\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
                 # The only config-only exception is the existing analytics checkpoint flag.
                 # A binding, project, runtime or other config change must fail closed.
                 if python3 - "$base" "$GITHUB_SHA" <<'PY'
@@ -308,6 +315,8 @@ jobs:
       - name: Render seven polished mobile-first gameplay trailers
         if: github.event_name == 'workflow_dispatch' && inputs.generate_promos == true # Only when explicitly requested
         run: bash scripts/render-social-v2.sh
+      - name: Verify Starbell production route and isolation
+        run: node scripts/test-starbell-site-entry.mjs
       - name: Verify source, game ordering, and D1 binding
         run: |
           npm run check
@@ -414,6 +423,8 @@ jobs:
           node scripts/scoped-game-release.mjs guard-site
           cd cloudflare-pages
           ../node_modules/.bin/wrangler pages deploy public --project-name morrowwish --branch main
+      - name: Verify published Starbell production identity and both orientations
+        run: node scripts/verify-vercel-static-routing.mjs
       - name: Verify Cloudflare site and analytics API
         if: steps.scope.outputs.scope == 'full'
         run: |
@@ -645,6 +656,7 @@ jobs:
             echo "Verified live dashboard on $origin: per-game metrics, whole-dashboard date filter, two traffic KPIs, five launched channels"
           done
       - name: Verify representative live D1 ingestion without adding player stats
+        if: steps.scope.outputs.scope != 'starbell'
         # All game-specific event contracts run against mock D1 before release.
         # The shared production collector needs one real round trip on each domain.
         run: |

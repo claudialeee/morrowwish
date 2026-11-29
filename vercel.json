@@ -1,38 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/starbell/(.*)",
-      "has": [
-        {
-          "type": "query",
-          "key": "mode",
-          "value": "portrait"
-        }
-      ],
-      "destination": "https://starbell-portrait-preview.morrowwish.pages.dev/starbell/$1"
-    },
-    {
-      "source": "/starbell/(.*)",
-      "destination": "https://cat-bond-preview.morrowwish.pages.dev/starbell/$1"
-    },
-    {
       "source": "/(.*)",
       "destination": "https://morrowwish.pages.dev/$1"
-    }
-  ],
-  "headers": [
-    {
-      "source": "/starbell/(.*)",
-      "headers": [
-        {
-          "key": "X-Morrowwish-Edge-Route",
-          "value": "starbell-static-v1"
-        },
-        {
-          "key": "x-vercel-enable-rewrite-caching",
-          "value": "1"
-        }
-      ]
     }
   ]
 }

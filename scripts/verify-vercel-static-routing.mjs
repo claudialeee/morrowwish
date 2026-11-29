@@ -1,26 +1,37 @@
-// Low-cost end-to-end verification of the actual Vercel configuration.
+// Bounded, read-only production verification; never repeat a campaign playtest.
 import assert from 'node:assert/strict';
-const site='https://morrowwish.vercel.app',wide='https://cat-bond-preview.morrowwish.pages.dev',portrait='https://starbell-portrait-preview.morrowwish.pages.dev';
-const get=async (origin,path,opts={})=>fetch(origin+path,{redirect:'manual',signal:AbortSignal.timeout(15000),...opts});
-const marker='starbell-static-v1';
-async function check(path,origin,kind){
- const [actual,expected]=await Promise.all([get(site,path),get(origin,path)]);
- assert.equal(actual.status,200,path);assert.equal(expected.status,200,path+' origin');
- assert.equal(actual.headers.get('x-morrowwish-edge-route'),marker,'Vercel rewrite config is not live');
- assert.deepEqual(Buffer.from(await actual.arrayBuffer()),Buffer.from(await expected.arrayBuffer()),path+' byte equality');
- if(kind==='media'){assert.match(actual.headers.get('content-type')||'',/^image\//);assert.match(actual.headers.get('cache-control')||'',/max-age=[1-9]\d*/);}
- if(kind==='version')assert.match(actual.headers.get('cache-control')||'',/no-store|no-cache|max-age=0/);
- console.log('Verified same public URL, direct origin bytes: '+path);
+import fs from 'node:fs';
+const pin=JSON.parse(fs.readFileSync('scripts/starbell-production-pin.json','utf8'));
+const pages='https://morrowwish.pages.dev',official='https://morrowwish.vercel.app';
+const get=(origin,route)=>fetch(origin+route,{redirect:'manual',signal:AbortSignal.timeout(15000)});
+const version='/starbell/release-version.json';
+let ready=false;
+for(let attempt=0;attempt<8;attempt++){
+  try{
+    const responses=await Promise.all([pages,official].map(origin=>get(origin,version+'?qa=production-'+pin.sha+'-'+attempt)));
+    for(const response of responses){
+      assert.equal(response.status,200);
+      const data=await response.json();
+      assert.equal(data.sha,pin.sha);
+      assert.equal(data.environment,'production');
+    }
+    ready=true;break;
+  }catch(error){console.log('Production version not converged:',error.message);if(attempt<7)await new Promise(r=>setTimeout(r,2500));}
 }
-const probe=await get(site,'/starbell/preview-version.json',{method:'HEAD'});
-if(probe.headers.get('x-morrowwish-edge-route')!==marker)throw Error('Vercel routing change is not activated. Existing Cloudflare proxy remains available; do not report direct route as deployed.');
-await check('/starbell/preview-version.json',wide,'version');
-await check('/starbell/preview-version.json?mode=portrait',portrait,'version');
-await check('/starbell/?lang=en&mode=landscape&qa=cdn-route',wide,'html');
-await check('/starbell/?lang=zh&mode=portrait&qa=cdn-route',portrait,'html');
-await check('/starbell/assets/combat/ritual-luna-casting.webp',wide,'media');
-const api=await get(site,'/api/summary?days=7');assert.equal(api.status,401,'Private analytics remains protected');
-const isolation=await get(site,'/starbell/_api/cat-bond-cloud-save');assert.equal(isolation.status,403,'Preview cannot access cloud saves');
-const slash=await get(site,'/starbell?lang=zh');assert.ok([301,302,307,308].includes(slash.status));
-assert.equal(new URL(slash.headers.get('location'),site).origin,site,'No redirect to pages.dev');
-console.log('PASS: public CDN rewrite, cache, exact bytes, both orientations and API isolation.');
+assert.ok(ready,'Production release not live on both domains');
+for(const mode of ['portrait','landscape']){
+  const route='/starbell/?mode='+mode+'&qa=production-'+pin.sha;
+  const [a,b]=await Promise.all([get(pages,route),get(official,route)]);
+  assert.equal(a.status,200);assert.equal(b.status,200);
+  const [x,y]=await Promise.all([a.text(),b.text()]);
+  assert.equal(x,y);assert.ok(x.includes('data-source-sha="'+pin.sha+'"'));
+  assert.ok(x.includes('data-release-environment="production"'));
+}
+const media='/starbell/assets/combat/ritual-luna-casting.webp?qa='+pin.sha;
+const [a,b]=await Promise.all([get(pages,media),get(official,media)]);
+assert.equal(a.status,200);assert.equal(b.status,200);
+assert.match(b.headers.get('content-type')||'',/^image\//);
+assert.deepEqual(Buffer.from(await a.arrayBuffer()),Buffer.from(await b.arrayBuffer()));
+assert.equal((await get(official,'/starbell/_api/cloud-save')).status,403);
+assert.equal((await get(official,'/api/summary?days=7')).status,401);
+console.log('PRODUCTION VERIFIED:',pin.sha,'both official orientations, media and API isolation');

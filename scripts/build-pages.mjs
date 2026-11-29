@@ -3,6 +3,7 @@ import path from 'node:path';
 import { generateDiscovery } from './discovery.mjs';
 import { generateSocialCards } from './render-social-cards.mjs';
 import { execFileSync } from 'node:child_process';
+import { stageStarbellProduction, assertPagesAssetBudget } from './stage-starbell-production.mjs';
 
 const base = process.cwd();
 if (!fs.existsSync('public/audio/cat-happy-clappy.ogg'))
@@ -105,7 +106,7 @@ fs.writeFileSync(path.join(out, '_worker.js'), analytics + '\n' + router);
 // and the empty analytics shim are static; neither needs a Worker.
 const workerRoutes = {
   version: 1,
-  include: ['/api/*', '/go/*', '/starbell', '/starbell/*'],
+  include: ['/api/*', '/go/*', '/starbell', '/starbell/_api', '/starbell/_api/*'],
   exclude: []
 };
 fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify(workerRoutes, null, 2) + '\n');
@@ -117,17 +118,25 @@ const shim=path.join(out,'_vercel','insights','script.js');
 fs.mkdirSync(path.dirname(shim),{recursive:true});
 fs.writeFileSync(shim,'');
 const invokes=p=>workerRoutes.include.some(r=>r.endsWith('*')?p.startsWith(r.slice(0,-1)):p===r);
-for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/release-version.json']){
+for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/starbell/','/starbell/assets/a.webp','/starbell/js/main.js','/starbell/release-version.json','/release-version.json']){
  if(invokes(p))throw Error('Static route triggers Worker: '+p);
 }
-for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/assets/a.webp']){
+for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save']){
  if(!invokes(p))throw Error('Required dynamic route bypasses Worker: '+p);
 }
 console.log('Built Cloudflare Pages assets; static routes do not invoke Worker.');
 
+await stageStarbellProduction(out);
+// Trial remains a public, local-save playtest; media stays CDN-cacheable.
+const trialHeaders=['/starbell/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-cache',
+  ...['webp','png','jpg','jpeg','gif','avif','svg','ogg','mp3','wav','woff2'].map(ext=>'/starbell/*.'+ext+'\n  ! Cache-Control\n  Cache-Control: public, max-age=300'),
+  ...['/starbell/','/starbell/index.html','/starbell/release-version.json','/starbell/preview-version.json'].map(route=>route+'\n  ! Cache-Control\n  Cache-Control: no-store')];
+fs.appendFileSync(headerPath,'\n'+trialHeaders.join('\n')+'\n');
 await generateSocialCards(out);
 generateDiscovery(out);
 const siteSha=process.env.GITHUB_SHA||'local-build';
 const gameShas=process.env.MW_GAME_SHAS?JSON.parse(process.env.MW_GAME_SHAS):{'cat-bond':siteSha,'pawsibly-innocent':siteSha};
 if(process.env.MW_GAME_SHAS&&['cat-bond','pawsibly-innocent'].some(g=>!(/^[0-9a-f]{40}$/).test(gameShas[g]||'')))throw Error('Invalid independent game source pins');
 fs.writeFileSync(path.join(out,'release-version.json'),JSON.stringify({sha:siteSha,gameShas})+'\n');
+
+assertPagesAssetBudget(out);
