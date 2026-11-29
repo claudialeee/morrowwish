@@ -286,7 +286,7 @@ class CatEntity {
       else bob=Math.sin(this.t*2.2)*1.5;                        // cave/tree: slow sleepy breathing
     } else if(atPlay && !sleepy){ bob=2+Math.sin(this.t*9)*3; }
     const playful=mode==='post'||mode==='nip'||(atPlay&&!sleepy&&!use);
-    this._renderedYardScale=window.__CAT_BOND_CANONICAL_ACTIVE__?drawScale*.72:drawScale*yardMagnify;
+    this._renderedYardScale=window.__CAT_BOND_CANONICAL_ACTIVE__?(window.StarbellExplorationDepth?.depthScale(this.y/this.H)||1)*.76*Math.min(1,(this.H>this.W*1.12?.83:1)/(Math.max(1,this._gardenWalkZoom||1)))*(use?.scale||1):drawScale*yardMagnify;
     const growthForm=window.Growth ? Growth.visual(this.cat) : null;
     // Match the rendered footprint for level tags and touch hit targets.
     // Growth only adds 6% (adult) or 10% (awakened) to the kitten footprint.
