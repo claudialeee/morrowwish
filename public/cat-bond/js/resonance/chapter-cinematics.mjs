@@ -1,5 +1,5 @@
 import {campaign} from "./campaign.mjs";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=narrative-continuity-20261128-r1";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=finale-memory-reveal-20261128";
 import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=narrative-continuity-20261128-r1";
 
 const language=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
@@ -88,7 +88,7 @@ async function play(sceneId){
     const nextPainting=loadPainting(painting);
     if(sceneId==="finale:B-04"&&runtime.view().cursor===0){
       const restored=await loadPainting(portrait?"mobile-portrait/battle-finale-chorus.webp":"combat/star-bell-arena-chorus-wide.webp");if(!current())return;
-      if(display(restored,"restored")){window.MorrowwishAudio?.note?.(392,.6,.10);await new Promise(resolve=>setTimeout(resolve,window.matchMedia("(prefers-reduced-motion: reduce)").matches?250:2600));}else{console.warn("Restored arena painting was not decoded; keep the restored live map until reunion art is ready.");}
+      if(display(restored,"restored")){const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.MorrowwishAudio?.note?.(392,.6,.10);if(!reduced){restored.animate?.([{transform:"scale(1)",filter:"brightness(1)"},{transform:"scale(1.045)",filter:"brightness(1.12)",offset:.5},{transform:"scale(1.07)",filter:"brightness(1.02)"}],{duration:3000,fill:"forwards",easing:"ease-in-out"});const glow=document.createElement("div");glow.setAttribute("aria-hidden","true");glow.style.cssText="position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#fff4beaa,transparent 58%);mix-blend-mode:screen";root.append(glow);glow.animate?.([{opacity:0},{opacity:.85,offset:.4},{opacity:0}],{duration:2700,fill:"forwards"});[440,523.25,659.25].forEach((note,j)=>setTimeout(()=>{if(current())window.MorrowwishAudio?.note?.(note,.4,.10)},450+j*480));}await new Promise(resolve=>setTimeout(resolve,reduced?250:3100));}else{console.warn("Restored arena painting was not decoded; keep the restored live map until reunion art is ready.");}
     }
     const decoded=await nextPainting;if(!current())return;
     if(decoded)display(decoded,sceneId==="finale:B-04"?"reunion":"story");

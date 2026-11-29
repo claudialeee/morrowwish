@@ -45,6 +45,7 @@ export function makeEngine(data,initial){
   s.regionalBossRevision=1;
  }
  if(data.narrativeRevision===4&&s.narrativeRevision!==4){if(s.completed.length<data.scenes.length&&["library","starfall","finale"].includes(byId[s.scene]?.chapter))s.cursor=0;if(s.scene==="harbor:H-02")s.cursor=0;s.narrativeRevision=4;}
+ if(s.finaleMemoryRevealRevision!==1){if(["finale:B-03","finale:B-04"].includes(s.scene)&&s.completed.length<data.scenes.length)s.cursor=0;s.finaleMemoryRevealRevision=1;}
  if(s.scene==="sky:S-04"&&!s.choices[s.scene]&&s.cursor>byId[s.scene].choiceAt)s.cursor=byId[s.scene].choiceAt;
  if(typeof s.openingMet!=="boolean")s.openingMet=false;if(!s.ambientDone)s.ambientDone=[];if(!s.ruins)s.ruins={clears:s.postgame.includes("postgame:ruins")?1:0,duoClears:0,attempts:[]};
  const fail=reason=>({ok:false,reason}), commit=()=>({ok:true,state:copy({...s,revision:++s.revision})});

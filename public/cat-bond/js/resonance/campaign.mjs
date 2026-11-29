@@ -2208,29 +2208,7 @@ export const campaign = {
         "en": "Defeat the Memory Devourer"
       },
       "previous": "finale:B-02",
-      "lines": [
-        {
-          "speaker": "xingya",
-          "text": {
-            "zh": "噬忆兽消失了！六座古铃护住了中央星铃！",
-            "en": "The Devourer is gone! The six bells kept the Star Bell safe!"
-          }
-        },
-        {
-          "speaker": "muling",
-          "text": {
-            "zh": "等等……你的记忆也还在！",
-            "en": "Wait… your memories are still here, too!"
-          }
-        },
-        {
-          "speaker": "player",
-          "text": {
-            "zh": "太好了！这次谁的记忆都不用牺牲。暮铃，我们做到了！",
-            "en": "Wonderful! No one had to sacrifice their memories this time. Luna, we did it!"
-          }
-        }
-      ],
+      "lines": [],
       "requires": [
         "battle:central-echo"
       ],
@@ -2251,31 +2229,31 @@ export const campaign = {
       "previous": "finale:B-03",
       "lines": [
         {
-          "speaker": "muling",
-          "text": {
-            "zh": "你……想起来了吗？",
-            "en": "Do you… remember?"
-          }
-        },
-        {
           "speaker": "player",
           "text": {
-            "zh": "想起来了。那时候的，还有我们后来一起经历的。",
-            "en": "Yes. Back then, and everything since."
+            "zh": "暮铃！我想起来了。小栗送我的歪耳灯，还有你答应给我留的那杯茶！",
+            "en": "Luna! I remember! The crooked-ear lantern Pip gave me, and the cup of tea you promised to save for me!"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "那你还愿意和我一起回家吗？",
-            "en": "Will you still come home with me?"
+            "zh": "你还记得小栗……也记得我们的约定！你的记忆没有消失！",
+            "en": "You remember Pip… and our promise! Your memories didn't disappear!"
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "走吧。还有两杯茶等着我们。",
-            "en": "Let's go. Two cups of tea are waiting for us."
+            "zh": "嗯！以前的事，还有我们一起走过的路，我都记得。这次谁都不用忘记了。",
+            "en": "Yes! I remember our life before, and every adventure we've shared. This time, nobody has to forget."
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "太好了……走吧！我们回家喝茶。",
+            "en": "Oh, thank goodness… Come on! Let's go home for tea."
           }
         }
       ],

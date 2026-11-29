@@ -1,7 +1,7 @@
 import "./adventure-play.mjs?v=regional-depth-20261127";
 import {companionTalents} from "./companion-talents.mjs";
 import {campaign} from "./campaign.mjs";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=narrative-continuity-20261128-r1";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=finale-memory-reveal-20261128";
 import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=player-acceptance-20261128-r2";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
 import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=narrative-continuity-20261128-r1";
@@ -28,6 +28,7 @@ function install(){
   if(document.querySelector('#panel.open #library-battle-ok')){deferredDialogue={owner:State.S,id:v.current.id};return false;}
   // Cinematic-only scenes have a physical entrance and an approved shot sequence.
   // Reading their dialogue in the journal must never consume the cinematic cursor.
+  if(v.current.id==="finale:B-04"&&game?.scene==="map"&&window.WorldMap?.currentRegion==="finale"){void window.CatBondChapterCinematics?.play?.("finale:B-04");return true;}
   if(v.current.chapter!=="prologue"&&v.current.requires.some(op=>op.startsWith("cinematic:"))&&v.objective.some(op=>op.startsWith("cinematic:"))){
    game?.toast?.(v.current.chapter==="finale"?{zh:"前往中央星铃，选择观看剧情。",en:"Visit the Star Bell and choose Watch the story scene."}:{zh:"前往星坠原遗迹，选择观看剧情。",en:"Visit the ruins in Starfall and choose Watch the story scene."});return false;
   }
@@ -159,6 +160,7 @@ function install(){
     if(libraryReveal?.departurePending(v))return;
     if(v.objective.length&&(!v.current.choices.length||v.choice)){close();return;}
    }
+   if(v.current.id==="finale:B-03"&&document.getElementById("cb-finale-result"))return;
    if(v.cursor===v.current.lines.length&&!v.objective.length&&(!v.current.choices.length||v.choice)){
     const old=v.current.id,r=runtime.finish();if(r.ok){if(openedScene===old)close();if(old==="harbor:H-01"&&runtime.view().current?.id==="harbor:H-02")scheduleFinish();if(old==="epilogue:E-03")showEndingTitle();else if(old==="epilogue:E-01"&&window.__game?.scene==="yard")show();else if(old==="finale:B-03"&&window.__game?.scene==="map"&&window.WorldMap?.currentRegion==="finale")void window.CatBondChapterCinematics?.play?.("finale:B-04");}
    }
@@ -186,6 +188,6 @@ function install(){
  window.addEventListener("cat-bond-resonance-support-result",event=>{runtime.support(event.detail)});
  window.addEventListener("cat-bond-resonance-postgame-result",event=>{runtime.postgame(event.detail)});
  // Map and cinematic hosts can present the current scene without granting evidence.
- window.CatBondResonance=Object.freeze({captureAction:runtime.capture,meetTraveler:runtime.meetTraveler,isCurrentAction:runtime.isCurrentAction,exchange:runtime.exchange,initialize:runtime.initialize,npcProfile:runtime.npcProfile,residents:runtime.residents,isMulingFollowing:runtime.follows,view:runtime.view,snapshot:runtime.snapshot,showCurrent:show,close,recordEvidence:runtime.evidence,commitFinaleVictory:runtime.commitFinaleVictory,commitRuinsVictory:runtime.commitRuinsVictory,recordNPC:runtime.recordNPC,ambient:runtime.ambient,support:runtime.support,postgame:runtime.postgame,supportProfile:runtime.supportProfile,ambientAvailable:runtime.ambientAvailable});
+ window.CatBondResonance=Object.freeze({continueFinaleVictory:()=>{const v=runtime.view();if(v.current?.id==="finale:B-03"&&v.objective.length===0&&v.cursor===v.current.lines.length){const r=runtime.finish(runtime.capture());if(!r.ok)return false;}if(runtime.view().current?.id==="finale:B-04"){void window.CatBondChapterCinematics?.play?.("finale:B-04");return true;}return false;},captureAction:runtime.capture,meetTraveler:runtime.meetTraveler,isCurrentAction:runtime.isCurrentAction,exchange:runtime.exchange,initialize:runtime.initialize,npcProfile:runtime.npcProfile,residents:runtime.residents,isMulingFollowing:runtime.follows,view:runtime.view,snapshot:runtime.snapshot,showCurrent:show,close,recordEvidence:runtime.evidence,commitFinaleVictory:runtime.commitFinaleVictory,commitRuinsVictory:runtime.commitRuinsVictory,recordNPC:runtime.recordNPC,ambient:runtime.ambient,support:runtime.support,postgame:runtime.postgame,supportProfile:runtime.supportProfile,ambientAvailable:runtime.ambientAvailable});
 }
 if(document.readyState==="complete")install();else document.addEventListener("DOMContentLoaded",install,{once:true});

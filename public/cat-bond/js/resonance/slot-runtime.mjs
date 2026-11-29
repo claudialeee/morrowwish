@@ -1,5 +1,5 @@
 import {campaign} from "./campaign.mjs";
-import {makeEngine} from "./engine.mjs";
+import {makeEngine} from "./engine.mjs?v=finale-memory-reveal-20261128";
 import {layouts,storyNpcPoint} from "./world-exploration.mjs?v=library-starfall-20261128";
 import {storyPartyPatch} from "./story-party.mjs";
 import {validReplyProof} from "./canon22-finale-replies.mjs";
