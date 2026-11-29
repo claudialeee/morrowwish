@@ -10,10 +10,22 @@ const ok=r=>assert.equal(r.ok,true,r.reason);
 while(engine.view().cursor<engine.view().current.lines.length)ok(engine.nextLine());
 for(const op of engine.view().objective)ok(engine.record('epilogue:E-03',op));
 ok(engine.finish());assert.equal(engine.view().ending,true);
-const ending=engine.snapshot();
+// Create a legitimate engine-model ending plus two returned residents per
+// region; every region gets its own normal-mode saved fixture to cover all
+// NPCs without relying on the currently selected four-visitor page.
+const endings=[engine.snapshot()];
+for(const region of campaign.regions){
+ const e=makeEngine(campaign,endings[0]);
+ for(const q of campaign.side.filter(q=>q.region===region&&(q.id.startsWith('postgame:letter-')||q.id.startsWith('postgame:reunion-'))))ok(e.postgame(q.id,q.operation));
+ const snapshot=e.snapshot();
+ if(snapshot.returned.length)endings.push(snapshot);
+}
+assert.ok(endings.length>1);
 const origin='http://127.0.0.1:8765',browser=await chromium.launch({headless:true});
 try{
  for(const [profile,opts,lang] of [['wide',{viewport:{width:1280,height:800}},'en'],['portrait',{viewport:{width:390,height:844},isMobile:true,hasTouch:true},'zh']]){
+  const covered=new Set();
+  for(const ending of endings){
   const ctx=await browser.newContext(opts),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await ctx.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin||['data:','blob:'].includes(u.protocol)?r.continue():r.abort()});
@@ -34,6 +46,7 @@ try{
   await markers.first().waitFor({timeout:15000});
   const ids=await markers.evaluateAll(els=>els.map(el=>el.dataset.npcTalk));
   assert.ok(ids.includes('muling'),JSON.stringify(ids));
+  for(const id of ending.returned)assert.ok(ids.includes(id),'Missing returned NPC bubble: '+id+' '+JSON.stringify(ids));
   const tested=[];
   for(const id of ids){
    const marker=page.locator('[data-npc-talk="'+id+'"]');
@@ -49,7 +62,7 @@ try{
    assert.notEqual(await dialog.locator('.res-line').textContent(),line);
    await press(dialog.locator('.res-visible-next'));
    await dialog.waitFor({state:'hidden'});await marker.waitFor({state:'visible'});
-   tested.push(id);
+   tested.push(id);covered.add(id);
   }
   // Existing hidden overlays must not suppress marker visibility.
   await page.evaluate(()=>{const e=document.createElement('div');e.className='res-host';e.hidden=true;e.id='qa-retained-overlay';document.getElementById('stage').append(e)});
@@ -57,5 +70,8 @@ try{
   await page.evaluate(()=>document.getElementById('qa-retained-overlay').remove());
   assert.deepEqual(errors,[]);console.log('POSTGAME NPC PASS',profile,lang,JSON.stringify(tested));
   await ctx.close();
+  }
+  for(const id of new Set(endings.flatMap(e=>e.returned)))assert.ok(covered.has(id),id+' was not tested');
+  console.log('ALL RETURNED NPC CONVERSATIONS PASS',profile,[...covered]);
  }
 }finally{await browser.close()}

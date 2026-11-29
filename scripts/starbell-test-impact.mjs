@@ -26,7 +26,7 @@ const local=new Map(Object.entries({
   'public/cat-bond/css/regional-combat.css':'regional-ui',
   'public/cat-bond/css/forge-combat.css':'regional-ui'
 }));
-const order=['npc-dialogue','media','boss-art','title','tea','harbor','forge','sky','library','regional-ui','finale-ui','telemetry'];
+const order=['npc-dialogue','star-steps','media','boss-art','title','tea','harbor','forge','sky','library','regional-ui','finale-ui','telemetry'];
 // Shared files are not blanket-allowlisted. These are the independently
 // reviewed before/after blobs of the marker-only patch; unrelated edits fail
 // closed. Version-only imports/HTML can be recognized for every future patch.
@@ -45,6 +45,7 @@ export function classify(changes,proof={}) {
     if(ci.has(path))continue;
     if(status==='M'&&versionOnlyPaths.has(path)&&proof.versionOnly?.(path))continue;
     if(status==='M'&&npcPatch.has(path)&&proof.blobs?.(path)?.join(':')===npcPatch.get(path).join(':')){scopes.add('npc-dialogue');continue;}
+    if(status==='M'&&path==='public/cat-bond/js/resonance/canon22-spatial.mjs'&&proof.blobs?.(path)?.join(':')==='7d9ff07522daeaaf5771c2aea8210cc769bb7b34:e782881a97d2215f27d847f51da0ab728be50b6c'){scopes.add('star-steps');continue;}
     if(status==='M'&&path==='public/cat-bond/js/resonance/home-conversations.mjs'){scopes.add('npc-dialogue');continue;}
     if(path==='public/telemetry.js'){scopes.add('telemetry');continue;}
     if(/^public\/cat-bond\/assets\/.+\.(webp|png|jpe?g|avif)$/i.test(path)){scopes.add('media');if(/^public\/cat-bond\/assets\/combat\/memory-devourer-(idle|attack|exposed)\.webp$/.test(path))scopes.add('boss-art');continue;}
@@ -73,6 +74,10 @@ function selfTest(){
   const review={blobs:p=>npcPatch.get(p),versionOnly:()=>true};
   const npcChanges=[...npcPatch.keys(),...versionOnlyPaths].map(m);
   assert.equal(classify(npcChanges,review),'npc-dialogue');
+  const spatial='public/cat-bond/js/resonance/canon22-spatial.mjs';
+  const mixed={...review,blobs:p=>p===spatial?['7d9ff07522daeaaf5771c2aea8210cc769bb7b34','e782881a97d2215f27d847f51da0ab728be50b6c']:npcPatch.get(p)};
+  assert.equal(classify([...npcChanges,m(spatial)],mixed),'npc-dialogue,star-steps');
+  assert.equal(classify([m(spatial)]),'full');
   assert.equal(classify(npcChanges,{...review,blobs:()=>['unknown','unknown']}),'full');
   assert.equal(classify([...npcChanges,m('public/cat-bond/js/state.js')],review),'full');
   assert.equal(classify(npcChanges,{...review,versionOnly:()=>false}),'full');
