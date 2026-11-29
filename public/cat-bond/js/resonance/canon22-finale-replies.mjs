@@ -30,9 +30,9 @@ export function validReplyProof(regions,proof,stableAt){
 
 // B-03 requires two held cohorts of three physical replies, then a stable interval.
 // Keep each copied source short and the final echo substantial without a second HP grind.
-export function centralEchoHealth(teamMaxHp,isCentral){
+export function centralEchoHealth(teamMaxHp,isCentral,difficulty='hardcore'){
  const hp=Math.max(1,Number.isFinite(teamMaxHp)?teamMaxHp:1);
- return Math.max(isCentral?55:35,Math.round(hp*(isCentral?3.5:.12)));
+ return Math.max(isCentral?55:35,Math.round(hp*(isCentral?(difficulty==='casual'?2:3.5):.12)));
 }
 
 // Damage milestones wake the already-restored regional bells. No movement or
