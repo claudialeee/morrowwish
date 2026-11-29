@@ -617,3 +617,19 @@
 /* The mural remains full bleed; its dialogue uses the same left portrait as all six regions. */
 #stage .res-host[data-scene^="library:"] .res-dialogue:has(.res-portrait:not([hidden])) .res-body{grid-column:2!important;grid-row:1!important;min-width:0!important}
 #stage .res-host[data-scene^="library:"] .res-dialogue:has(.res-portrait:not([hidden])) .res-portrait{grid-column:1!important;grid-row:1!important}
+
+/* Compact visible actions on touch devices, retaining the left movement zone. */
+#stage #battle-ui.on.touch-battle .move-bar{--sb-action-size:clamp(44px,14vw,58px);grid-template-columns:repeat(3,var(--sb-action-size))!important;grid-template-rows:repeat(2,var(--sb-action-size))!important;align-content:end!important;align-items:stretch!important}
+#stage #battle-ui.on.touch-battle:not(.touch-manual) .move-bar:has(#mv-e[hidden]){grid-template-columns:repeat(2,var(--sb-action-size))!important}
+#stage #battle-ui.on.touch-battle:not(.touch-manual) .move-bar:has(#mv-e[hidden]) #mv-q{grid-area:1/1!important}
+#stage #battle-ui.on.touch-battle:not(.touch-manual) .move-bar:has(#mv-e[hidden]) #mv-basic{grid-area:1/2!important}
+#stage #battle-ui.on.touch-battle:not(.touch-manual) .move-bar:has(#mv-e[hidden]) #mv-dodge{grid-area:2/1!important}
+#stage #battle-ui.on.touch-battle:not(.touch-manual) .move-bar:has(#mv-e[hidden]) #ult-btn{grid-area:2/2!important}
+#stage #battle-ui.on.touch-battle.touch-manual .move-bar:has(#mv-e[hidden]) #mv-q{grid-area:1/2!important}
+#stage #battle-ui.on.touch-battle:not(.touch-manual) .move-bar #mv-lock,
+#stage #battle-ui.on.touch-battle .move-bar .move[hidden]{display:none!important}
+@media(orientation:landscape) and (max-height:500px){#stage #battle-ui.on.touch-battle .move-bar{--sb-action-size:48px}}
+#stage .rw-world .rw-puzzle-controls[data-spatial=bridge] button[data-bridge-primary=true]{background:#ffdf94!important;border:2px solid #9a641f!important;color:#573509!important;font-weight:900!important;box-shadow:0 0 0 2px #fff2c9,0 3px 12px #6d461f55!important;min-height:44px!important}
+#stage .rw-world .rw-puzzle-controls[data-spatial=bridge] button[data-bridge-primary=true]:not(:disabled){animation:sb-bridge-cue 1.8s ease-in-out infinite}
+@keyframes sb-bridge-cue{50%{box-shadow:0 0 0 4px #ffd56a99,0 3px 12px #6d461f55}}
+@media(prefers-reduced-motion:reduce){#stage .rw-world .rw-puzzle-controls[data-spatial=bridge] button[data-bridge-primary=true]{animation:none!important}}

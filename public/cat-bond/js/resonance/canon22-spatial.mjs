@@ -32,11 +32,11 @@ export function spatialTravelPose(p,lag=0){
 export function advanceBridgeWalk(p,dt){if(!p?.walk||!Number.isFinite(dt)||dt<=0)return false;const w=p.walk;w.elapsed=Math.min(w.duration,w.elapsed+Math.min(.1,dt));if(w.elapsed<w.duration)return false;if(p.kind==="stars")p.starLocks[w.action.i]=[...w.to];p.walk=null;spatialInput(p,w.action);return true;}
 const kittenPoint=[.70,.76];
 // Portrait plate has a much closer dry right bank; keep the rescue party on it.
-const portraitBridgeNodes=[[.15,.43],[.36,.43],[.62,.32],[.79,.58],[.87,.46]],portraitKitten=[.88,.59];
+const portraitBridgeNodes=[[.15,.43],[.36,.43],[.62,.32],[.79,.58],[.87,.46]],portraitKitten=[.875,.64];
 // Rescue blocking follows the actual root span; the kitten's visual anchor is
 // also the existing hit target. Keep character centers separated in both layouts.
 export function forestRescueStaging(portrait=false){
- return portrait?{luna:[.61,.52,1.20],hero:[...portraitBridgeNodes[3],1.28],kitten:[...portraitKitten,.86]}:{luna:[.50,.63,.94],hero:[.62,.72,1.04],kitten:[...kittenPoint,.65]};
+ return portrait?{luna:[.61,.52,1.20],hero:[...portraitBridgeNodes[3],1.28],kitten:[...portraitKitten,1.18]}:{luna:[.50,.63,.94],hero:[.62,.72,1.04],kitten:[...kittenPoint,.98]};
 }
 export function spatialDisplayNodes(p,portrait=false){return portrait&&p.kind==="bridge"?portraitBridgeNodes:spatialNodes(p);}
 function bridgeDisplayPosition(p,portrait,lag=0){const nodes=spatialDisplayNodes(p,portrait);if(!p.walk)return nodes[p.node];const t=clamp((p.walk.elapsed-lag)/p.walk.duration,0,1),a=nodes[p.node],b=nodes[p.walk.action.i];return a.map((v,i)=>v+(b[i]-v)*t);}
@@ -143,8 +143,8 @@ export function spatialTap(p,x,y,portrait=false){
   return dist([q[0],chaseVisualY(q[1])],[x,y])<.15?{type:"target",x:q[0],y:q[1]}:null;
  }
  if(p.walk)return null;
- if(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")&&dist([x,y],portrait?portraitKitten:kittenPoint)<.095)return {type:"rescue"};
- if(p.kind==="bridge"&&p.node===1&&dist([x,y],[.36,.25])<.11)return {type:"leaf"};
+ if(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")&&(()=>{const [kx,ky]=portrait?portraitKitten:kittenPoint;return Math.abs(x-kx)<.14&&Math.abs(y-ky)<.15;})())return {type:"rescue"};
+ if(p.kind==="bridge"&&p.node===1&&Math.abs(x-.36)<.15&&Math.abs(y-.25)<.13)return {type:"leaf"};
  if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===3){if(p.discoveries.length===3)return y>=.72&&y<=.86&&Math.abs(x-.5)<.28?{type:"cross"}:null;const hit=hiddenShadows.findIndex(([a,b],i)=>!p.discoveries.includes(shadowId(i))&&Math.abs(a-x)<.13&&Math.abs(b-y)<.14);return hit<0?null:{type:"aim",x:hiddenShadows[hit][0]};}
  if(p.kind==="light")return y>.79?null:{type:"aim",x:clamp(x,0,1)};
  const nodes=spatialDisplayNodes(p,portrait),i=nodes.findIndex(q=>dist(q,[x,y])<.095);return i<0?null:{type:"step",i};
@@ -200,8 +200,9 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
   }
   if(landingArt)for(const i of [0,1,2,3,4]){const [x,y]=pt(nodes[i]);c.save();if(i===3)c.filter="brightness(.82) saturate(.85)";paintArt(c,"forest-landing",x,y,unit*.24,unit*.13,.5,.20);c.restore();}
   nodes.forEach((q,i)=>{if(!bridgeReachable(p).includes(i)&&i!==p.node)return;const [x,y]=pt(q),r=unit*.021,g=c.createRadialGradient(x,y,0,x,y,r*2.5);g.addColorStop(0,"#fff4c4b0");g.addColorStop(1,"#fff4c400");c.fillStyle=g;c.fillRect(x-r*2.5,y-r*2.5,r*5,r*5);c.strokeStyle=i===p.node?"#f5d28c":"#f5efc4";c.lineWidth=Math.max(1.5,unit*.003);c.beginPath();c.ellipse(x,y,r,r*.42,0,0,Math.PI*2);c.stroke();});
-  if(leafArt)paintArt(c,"forest-moonleaf-control",W*.36,H*.25,unit*.145,unit*.145,.5,.55,Math.sin(time*2)*.09);
-  if(p.node===1)label(tr("拨动月叶","Turn moonleaf"),[.36,.18],16);
+  if(p.node===1&&!p.walk){const x=W*.36,y=H*.25,r=unit*.10;c.save();c.fillStyle="#fff2c9ed";c.strokeStyle="#a36b22";c.lineWidth=3;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.stroke();c.globalAlpha=.65+.25*Math.sin(time*3);c.strokeStyle="#ffe58c";c.lineWidth=4;c.beginPath();c.arc(x,y,r+5,0,Math.PI*2);c.stroke();c.restore();}
+  if(leafArt)paintArt(c,"forest-moonleaf-control",W*.36,H*.25,unit*.19,unit*.19,.5,.55,Math.sin(time*2)*.12);
+  if(p.node===1)label(p.branch===0?tr("点按转动月叶","Tap to turn moonleaf"):tr("月叶已转动","Moonleaf turned"),[.36,.14],Math.max(20,unit*.045));
   label(p.operation==="puzzle:moonleaf-crossing"?tr("树冠观景台","Canopy overlook"):tr("树冠日光台","Sunlit canopy"),[.62,.23],16);
   label(tr("反光菌群","Glowing fungi"),[.62,.83],16);
   if(!rootArt||!landingArt||!leafArt)label(tr("正在载入森林原画…","Loading forest artwork…"),[.5,.94],15);
@@ -253,9 +254,10 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
   }
   if(awaitingRescue){
    const [kx,ky]=kitten,px=kx*W,py=ky*H;
-   const font=Math.max(16,unit*.042),caption=tr("待救小猫","Trapped kitten");
+   const font=Math.max(20,unit*.048),caption=steadying?tr("点按救小猫","Tap to rescue"):tr("待救小猫","Trapped kitten");
    c.save();c.font="700 "+font+"px Cat Bond Nunito, Cat Bond WenKai GB, sans-serif";
-   const bw=Math.min(W*.48,c.measureText(caption).width+24),cx=clamp(px,bw/2+8,W-bw/2-8),cy=py-unit*.20;
+   const bw=Math.min(W*.54,c.measureText(caption).width+28),cx=clamp(px,bw/2+8,W-bw/2-8),cy=py-unit*.22;
+   c.strokeStyle="#fff1a1";c.lineWidth=4;c.beginPath();c.ellipse(px,py-unit*.04,unit*.072,unit*.027,0,0,Math.PI*2);c.stroke();c.strokeStyle="#865326";c.lineWidth=1.5;c.stroke();
    c.fillStyle="#fff5df";c.strokeStyle="#805c37";c.lineWidth=2;c.beginPath();c.roundRect(cx-bw/2,cy-font*.9,bw,font*1.8,8);c.fill();c.stroke();
    c.fillStyle="#553c24";c.textAlign="center";c.textBaseline="middle";c.fillText(caption,cx,cy,bw-12);
    c.beginPath();c.moveTo(px-6,cy+font*1.15);c.lineTo(px+6,cy+font*1.15);c.lineTo(px,cy+font*1.65);c.closePath();c.fill();c.restore();
