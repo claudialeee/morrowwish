@@ -9,7 +9,7 @@ export function mountSkyLookout(context,{player,muling,language,onReady}){
  const seated=make("img","sky-lookout-painting");// The portrait tea-table painting is an establishing shot, not the seated cast.
  const wideSeated=asset("story-art/cloud-lookout.jpg"),portraitSeated=asset("mobile-portrait/story-cloud-tea-seated.webp");
  seated.src=tall()?portraitSeated:wideSeated;seated.alt="";seated.decoding="async";seated.hidden=true;
- seated.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#c6cdee;z-index:2;pointer-events:none";
+ seated.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#c6cdee;z-index:2;pointer-events:none";
  actions.style.cssText="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0";
  const sit=make("button"),walk=make("button");for(const btn of [sit,walk]){btn.type="button";btn.style.cssText="min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid #d7bd8b;background:#fff2dc;color:#4d4053;font:inherit;cursor:pointer";}
  stage.append(seated);
@@ -28,7 +28,7 @@ export function mountSkyLookout(context,{player,muling,language,onReady}){
   caption.textContent=choice==="joke"?(zh?"暮铃笑了。":"Luna smiles."):choice==="search"?(zh?"约好了，下次多带一杯。":"A promise: bring another cup next time."):pose==="sit"?(zh?"两只猫静静看着云海。":"The two cats watch the clouds together."):pose==="walk"?(zh?"云海在脚下流动，暮铃在茶杯旁等你。":"Clouds drift below; Luna waits beside the tea."):zh?"暮铃摆好了两杯茶。坐到她身边，或沿观景台走走。":"Luna sets out two cups. Sit beside her or walk around the lookout.";
   const showPainting=pose==="sit"&&decoded;seated.hidden=!showPainting;stage.dataset.paintingReady=String(showPainting);seated.alt=zh?"两只猫在云海前并肩喝茶":"Two cats share tea side by side above the clouds";
   caption.hidden=showPainting&&!["joke","search"].includes(choice);if(pose==="sit"&&!decoded){caption.textContent=failed?(zh?"原画暂未载入，仍可继续剧情。":"The illustration is unavailable. You can still continue."):(zh?"正在展开云海茶景…":"Opening the tea illustration…");}context.hidden=showPainting&&caption.hidden;caption.setAttribute("role","status");actions.hidden=!!pose;actions.style.display=pose?"none":"flex";stage.style.height="100%";stage.style.aspectRatio="auto";
-  stage.dataset.pose=pose||"arrival";stage.dataset.choice=choice;arrivalArt();if(showPainting){stage.style.backgroundImage="none";stage.style.backgroundColor="#293144";/* Keep both cats in the authored shot; do not crop the cast on narrow screens. */seated.style.setProperty("object-fit","contain","important");}
+  stage.dataset.pose=pose||"arrival";stage.dataset.choice=choice;arrivalArt();if(showPainting){stage.style.backgroundImage="none";stage.style.backgroundColor="#293144";/* Keep both cats in the authored shot; do not crop the cast on narrow screens. */seated.style.setProperty("object-fit","cover","important");}
 
  }
  function move(next){pose=next;armLoad();render(language(),choice);if(next==="sit"){window.MorrowwishAudio?.note?.(392,.30,.08);}onReady?.();}
