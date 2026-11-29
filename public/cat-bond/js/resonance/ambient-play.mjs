@@ -34,7 +34,7 @@ function install(){
   const {event,done}=active,a=activities[event.id];
   const panel=el("section","res-ambient-card");const title=el("h2","",t(...a.title)),hint=el("p","",done?event.text[locale()]:t(...a.hint));panel.append(title,hint);
 
-  if(done)panel.append(el("small","",t("信任 +1","Trust +1")));
+  if(done)panel.append(el("small","",t("信任 +2","Trust +2")));
   const button=el("button","res-ambient-action",done?t("返回探索","Return to exploration"):t(...a.action));button.type="button";
   button.onclick=()=>{if(done){close();return;}if(active.slot!==window.State.S||!api.isCurrentAction(active.token)||!atRegion(event.region)){close();return;}const r=api.ambient({id:event.id,operation:event.operation,region:event.region,verified:true,token:active.token});if(r.ok){active.done=true;render();}else hint.textContent=t("未能保存，请重试。","Unable to save. Try again.");};
   panel.append(button);if(!done){const dismiss=el("button","res-ambient-action res-ambient-dismiss",t("稍后再聊","Maybe later"));dismiss.type="button";dismiss.onclick=close;panel.append(dismiss);}overlay.append(panel);
