@@ -59,7 +59,7 @@ async function read(req,env,category){
  const high=Number(mark?.high)||0;
  const incremental=canIncrement&&high>=previous.high;
  if(incremental){
-  raw.push(...previous.raw);
+  for(const row of previous.raw)raw.push(row);
   let cursor=previous.high;
   while(cursor<high){
    const result=await env.DB.prepare("SELECT id,category,day,game,ts,visitor,view_id,run_id,event_name,kind,payload FROM events NOT INDEXED WHERE id>? AND id<=? AND category=? AND ts>=? ORDER BY id ASC LIMIT 400").bind(cursor,high,category,fromTs).all();
@@ -109,6 +109,7 @@ async function read(req,env,category){
   if(seenSequence.has(id))return false;
   seenSequence.add(id);return true;
  });
+ if(readCost>10000)console.info('analytics scan',JSON.stringify({category,incremental,rowsRead:readCost,rowsReturned:rows.length}));
  const value={days:dates.length,dates,from:new Date(fromTs).toISOString(),rows,partial:false,snapshotAt:Date.now()};
  if(cacheKey)z.snapshots.set(cacheKey,{at:Date.now(),value,raw:[...new Map(raw.map(r=>[r.id,r])).values()],high,fullAt:incremental?previous.fullAt:Date.now()});
  return value;

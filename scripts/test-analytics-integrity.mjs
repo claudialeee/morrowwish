@@ -7,12 +7,14 @@ import assert from 'node:assert/strict';
 const {api}=await import('../src/analytics.js');
 const games=['pawsibly-innocent','tiny-town','elsewhere','flip-dash','parcel-panic','pocket-aquarium','cat-bond'];
 const rows=[];
+let lastId=0;
+const nextId=()=>lastId=Math.max(lastId,...rows.map(r=>r.id||0))+1;
 const DB={prepare(sql){
  let args=[];
  return {
   bind(...v){args=v;return this},
   async run(){
-   if(sql.startsWith('INSERT INTO events'))rows.push({category:args[0],day:args[1],ts:args[2],game:args[3],visitor:args[4],view_id:args[5],run_id:args[6],event_name:args[7],kind:args[8],payload:args[9],id:rows.length+1});
+   if(sql.startsWith('INSERT INTO events'))rows.push({category:args[0],day:args[1],ts:args[2],game:args[3],visitor:args[4],view_id:args[5],run_id:args[6],event_name:args[7],kind:args[8],payload:args[9],id:nextId()});
    else if(sql.startsWith("DELETE FROM events WHERE category IN")){const before=rows.length;for(let i=rows.length-1;i>=0;i--)if(['arcade','elsewhere','diagnostic'].includes(rows[i].category))rows.splice(i,1);return {success:true,meta:{changes:before-rows.length}}}
    else if(sql.startsWith('DELETE FROM events')){for(let i=rows.length-1;i>=0;i--)if(rows[i].category===args[0]&&rows[i].view_id===args[1])rows.splice(i,1)}
    else throw Error('Unexpected SQL run '+sql);
@@ -92,10 +94,10 @@ for(const g of ['flip-dash','parcel-panic']){
 }
 // A refresh/reopen can produce another visit row with the same view_id.
 const originalBondVisit=rows.find(x=>x.game==='cat-bond'&&x.kind==='visit');
-rows.push({...originalBondVisit,id:rows.length+1});
+rows.push({...originalBondVisit,id:nextId()});
 // Duplicate delivery of the same incremental session must not inflate counts.
 const oldSession=rows.find(x=>x.game==='cat-bond'&&x.kind==='session');
-rows.push({...oldSession,id:rows.length+1});
+rows.push({...oldSession,id:nextId()});
 const bad=await api(new Request('https://morrowwish.pages.dev/api/diagnostic-check?probe=bad'),env);
 assert.equal(bad.status,400,'invalid diagnostic token must be rejected');
 // Simulate a browser event stored under the next UTC date but still on the
@@ -145,7 +147,7 @@ for(const event of [
   starts:4,ends:3,signals:{bond_enter:1,bond_rare_encounter:4,bond_rare_capture:57}}
 ])assert.equal((await api(req('/api/session',event),env)).status,202,'legacy fixture accepted');
 // Same visitor/day, no view_id: count both raw page loads separately.
-for(let i=0;i<2;i++)rows.push({id:rows.length+1,category:'arcade',day:'2026-11-22',
+for(let i=0;i<2;i++)rows.push({id:nextId(),category:'arcade',day:'2026-11-22',
  ts:Date.parse('2026-11-22T18:00:00.000Z')+i,game:'cat-bond',visitor:'legacy-no-view',
  view_id:null,kind:'visit',payload:'{}'});
 const mixedResponse=await api(new Request('https://morrowwish.pages.dev/api/summary?days=1',{
@@ -230,7 +232,7 @@ assert.equal((await nextCached.json()).updated,firstSnapshot.updated,'snapshot t
 env.ANALYTICS_CACHE_MS='0';
 rows.splice(0,rows.length);
 const seed=(visitor,day,view,kind='visit',data={})=>rows.push({
- id:rows.length+1,category:'arcade',day,ts:Date.parse(day+'T18:00:00Z'),
+ id:nextId(),category:'arcade',day,ts:Date.parse(day+'T18:00:00Z'),
  game:'tiny-town',visitor,view_id:view,kind,payload:JSON.stringify(data)
 });
 seed('a','2026-11-22','a1');seed('a','2026-11-23','a2');
@@ -379,3 +381,37 @@ try{
  const ret=(await (await api(cachedReq(),env)).json()).byGame.find(g=>g.game==='tiny-town').headlineMetrics;
  assert.equal(ret.d7Eligible,2);assert.equal(ret.d7Returned,1);
 }finally{Date.now=realNow;}
+
+
+// Cost regression: concurrent readers share a snapshot; a warm refresh reads
+// only new physical IDs, including historical events inserted out of order.
+rows.splice(0,rows.length);
+let clock=Date.parse('2026-12-01T18:00:00Z');
+Date.now=()=>clock;
+try{
+ const cost={full:0,delta:0,watermark:0};
+ const costDB={prepare(sql){
+  if(sql.includes('FROM events NOT INDEXED WHERE id>?'))cost.delta++;
+  else if(sql.startsWith('SELECT id,category,day,game,ts'))cost.full++;
+  else if(sql==='SELECT MAX(id) AS high FROM events')cost.watermark++;
+  return originalPrepare.call(DB,sql);
+ }};
+ const costEnv={...env,DB:costDB,ANALYTICS_CACHE_MS:'120000'};
+ for(let i=0;i<850;i++)seed('cost-'+i,'2026-11-24','cost-view-'+i);
+ const responses=await Promise.all([api(cachedReq(),costEnv),api(cachedReq(),costEnv)]);
+ for(const r of responses){assert.equal(r.status,200);assert.equal((await r.json()).records,850);}
+ assert.equal(cost.full,3,'concurrent snapshot scans coalesce');
+ assert.equal(cost.watermark,1);
+ clock+=301000;
+ seed('late','2026-11-22','late-history');
+ const delta=await api(cachedReq(),costEnv);assert.equal(delta.status,200);
+ assert.equal((await delta.json()).records,851,'late history included');
+ assert.equal(cost.full,3);assert.equal(cost.delta,1);
+ clock+=301000;
+ const unchanged=await api(cachedReq(),costEnv);assert.equal((await unchanged.json()).records,851);
+ assert.equal(cost.delta,1,'no new IDs means no event scan');
+ clock+=3600000;
+ const rebuilt=await api(cachedReq(),costEnv);assert.equal((await rebuilt.json()).records,851);
+ assert.equal(cost.full,6,'periodic full reconciliation');
+}finally{Date.now=realNow;}
+console.log('Cost guard: concurrent scans, late historical delta, idle refresh and reconciliation PASS.');

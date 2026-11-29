@@ -3,24 +3,24 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source=fs.readFileSync('public/telemetry.js','utf8');
-function simulate(game){
- const posts=[];
- const window={addEventListener(){}};
+function simulate(game,search=''){
+ const posts=[];let clock=1234,interval;const timers=new Map(),hooks=new Map();let timerId=0;
+ const window={addEventListener(name,fn){hooks.set(name,fn)}};
  const document={referrer:'',visibilityState:'visible',addEventListener(){}};
  const sandbox={
   window,document,
-  location:{pathname:'/'+game+'/',search:'',hostname:'morrowwish.vercel.app'},
-  performance:{now:()=>1234},
+  location:{pathname:'/'+game+'/',search,hostname:'morrowwish.vercel.app'},
+  performance:{now:()=>clock},
   navigator:{doNotTrack:'1',globalPrivacyControl:false},
   URL,URLSearchParams,Blob,Date,Math,JSON,Set,Object,Number,String,
   crypto:{randomUUID:()=>'test-view-'+game},
-  setInterval:()=>0,
+  setInterval:fn=>{interval=fn},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),
   console,
   fetch:(_endpoint,opts)=>{posts.push(JSON.parse(opts.body));return Promise.resolve({ok:true})}
  };
  vm.runInNewContext(source,sandbox,{filename:'telemetry.js'});
  assert.equal(typeof window.arcadeMetric,'function',game+' has shared tracking');
- assert.equal(posts.length,1,game+' landing visit recorded');
+ assert.equal(posts.length,search?0:1,game+' landing visit recorded only outside QA');
  const counts=()=>posts.filter(x=>x.kind==='session').reduce((v,row)=>{
   v.starts+=Number(row.starts||0);
   v.ends+=Number(row.ends||0);
@@ -28,7 +28,7 @@ function simulate(game){
   return v;
  },{starts:0,ends:0,retries:0});
  const emit=(name,data)=>window.arcadeMetric(name,data||{});
- return {counts,emit,posts};
+ return {counts,emit,posts,tick:ms=>{clock+=ms;interval?.()},runTimers:()=>{const pending=[...timers.values()];timers.clear();for(const fn of pending)fn()},leave:()=>hooks.get('pagehide')?.()};
 }
 {
  const t=simulate('cat-bond');
@@ -72,3 +72,17 @@ for(const [game,start,end] of [
  assert.equal(t.counts().ends,1,game+' game-over counted');
 }
 console.log('Seven-game first-party starts: entrance click, combat, building, win/loss and retry all pass.');
+
+{
+ const t=simulate('cat-bond');
+ t.tick(120000);assert.equal(t.posts.length,1,'idle page no heartbeat');
+ t.emit('bond_entered');assert.equal(t.counts().starts,1);
+ for(let i=0;i<10;i++)t.emit('cat_capture');
+ assert.equal(t.posts.length,2,'secondary events queued');
+ t.runTimers();assert.equal(t.posts.length,3);
+ assert.equal(t.posts.at(-1).signals.bond_capture,10,'batched exact counters');
+ t.emit('game_complete');assert.equal(t.counts().ends,1);
+ const n=t.posts.length;t.leave();assert.equal(t.posts.length,n,'no empty exit duplicate');
+ const qa=simulate('cat-bond','?qa=cost-check');qa.emit('bond_entered');qa.tick(120000);qa.leave();assert.equal(qa.posts.length,0,'QA makes zero telemetry requests');
+}
+console.log('Cost guard: idle tabs, QA suppression and batched interactions PASS.');

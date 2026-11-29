@@ -229,5 +229,5 @@ window.addEventListener("pageshow",e=>{if(e.persisted){closed=false;lastClock=pe
  // Keep engaged sessions visible during long mobile play without per-click writes.
  // Idle tabs must not emit a request every minute. Elapsed time is retained
  // until an actual interaction, visibility change or final pagehide flush.
- if(!disabled)setInterval(()=>{if(!closed&&document.visibilityState==="visible"&&performance.now()-lastActivity<60000)flush()},120000);
+ if(!disabled)setInterval(()=>{if(!closed&&document.visibilityState==="visible"){activeTick();if(activePending>=1000||performance.now()-lastActivity<60000)flush()}},120000);
 })();
