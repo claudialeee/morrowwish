@@ -309,3 +309,16 @@ assert.equal(summaryEnv.summarize(partialRows,['youtube'])[0].views,null,
 assert.ok(inlineScript.includes("platform==='bluesky'?['likes','reposts','replies','quotes']"),
  'Bluesky uses only native interactions, not comments or views');
 console.log('First-round 28-post detail, per-game native matrix and platform subtotals reconcile from one archived data set.');
+
+// Compact overview: retain every detailed metric but keep sections collapsed by default.
+for(const locale of ['zh','en']){
+ const nodes={};
+ const env={lang:locale,$:id=>(nodes[id]??={innerHTML:''}),escapeHTML:x=>String(x??''),format:x=>String(x),pct:(a,b)=>b?Math.round(a*100/b):0,t:(k,v)=>String(v.n)};
+ vm.runInNewContext(diagnosticsCode+';globalThis.drawDiagnostics=renderStarbellDiagnostics;',env);
+ env.drawDiagnostics([{game:'starbell-preview',rpgDiagnostics:{views:8,playedViews:5,newGames:4,continuedGames:1,storyCompletions:2,medianActiveSeconds:100,inactiveUnfinished:1,retention:{},modeRows:[{mode:'portrait',views:4,played:3,newGames:2,storyCompletions:1,medianActiveSeconds:100}],chapterProgress:[{id:'harbor',entered:3,finishedFromEntered:2,stalled:1}],scenes:[{id:'harbor_h_03',entered:3,finishedFromEntered:2,stalled:1}],combat:[{id:'harbor',started:3,ended:2,won:1,loss:1,retreat:0,timeout:0,saveFailed:0,withoutResult:1,groups:[]}],puzzles:[{id:'jump',started:2,completed:1,left:1}]}}]);
+ const out=nodes['starbell-diagnostics-body'].innerHTML;
+ assert.ok(out.includes('rpg-kpis')&&out.includes('rpg-alert'));
+ assert.ok((out.match(/<details\b/g)||[]).length>=6,'All diagnostic topics remain available');
+ assert.ok(!/<details\b[^>]*\bopen\b/.test(out),'No detailed table opens by default');
+}
+console.log('Compact Starbell diagnostics: core overview, bottleneck hint and collapsed detail groups pass.');
