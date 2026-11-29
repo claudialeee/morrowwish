@@ -512,7 +512,11 @@ class CaptureBattle {
         }else if(support==='evade'){
           f.inv=Math.max(f.inv||0,2.5+.18*d.tier);
         }else if(support==='protect'){
+          // Owner 2026-11-29 charge-ward: protect now consumes protectHits per
+          // block (see resolveHit:6507). duo-ult tier grants scaled charges so
+          // the ally actually blocks something during the window.
           f.protectT=Math.max(f.protectT||0,1.45+.24*d.tier);
+          f.protectHits=Math.max(f.protectHits||0, 1 + (d.tier>=2?1:0));
         }
       }
       if(support==='charge')this.gainUlt(11+8*d.tier);
@@ -6509,7 +6513,16 @@ class CaptureBattle {
     // 1) PROTECT (守护): charge-based ward (owner 2026-11-29). Fully blocks N hits
     // over `protectT` seconds; each hit consumes one charge. When charges run out
     // OR the timer expires, the ward drops and leaves a short vulnerable 后遗症.
+    // Beam ticks (isChanneledTick) are STILL fully blocked (dmg → 0) but do NOT
+    // consume a charge — otherwise a 1.2s waterJet at 8 ticks/sec shreds a 3-
+    // charge ward in 0.4s, strictly worse than eating one projectile. Owner
+    // intent for "次数盾" is per-skill-hit, not per-physics-tick.
+    const isTick = !!skill?.isChanneledTick;
     if ((target.protectT || 0) > 0 && (target.protectHits || 0) > 0) {
+      if (isTick) {
+        this.vfx.impactType?.(target.x,target.y,'shieldBreak',{color:'#d4f5eb'});
+        return { blocked: true, reflected: false, dealt: 0 };
+      }
       target.protectHits -= 1;
       const depleted = target.protectHits <= 0;
       if (depleted) {

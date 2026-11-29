@@ -1380,10 +1380,14 @@
     // for, not the cat's native build. Without this, recommending 'support' for a
     // dps-native cat would filter out heal-self via the dps role-gate.
     const savedBuild = cat.buildType;
-    cat.buildType = role;
-    // Auto-recommend respects the role identity gate.
-    const allUnlocked=roleFilterForAutoEquip(cat,(learnableSkills(cat)||[]).filter(sk=>sk.ultCost===0));
-    cat.buildType = savedBuild;
+    let allUnlocked;
+    try {
+      cat.buildType = role;
+      // Auto-recommend respects the role identity gate.
+      allUnlocked=roleFilterForAutoEquip(cat,(learnableSkills(cat)||[]).filter(sk=>sk.ultCost===0));
+    } finally {
+      cat.buildType = savedBuild;
+    }
     const unlockedIds=new Set(allUnlocked.map(sk=>sk.id));
     const pool=allUnlocked.filter(sk=>!upgradeTargetOf(sk.id)||
       !unlockedIds.has(upgradeTargetOf(sk.id)));
