@@ -16,4 +16,11 @@ for(const n of ['auto-publish-portals','portal-release-queue']){
 }
 assert.ok(read('.github/workflows/auto-publish-portals.yml').includes("steps.pending.outputs.needed == 'true'"));
 assert.ok(read('.github/workflows/portal-release-queue.yml').includes("item.body===body"));
+// A simultaneous dashboard and Starbell route change needs only site QA, not every game.
+const combined=d.split('\n').find(l=>l.includes('if [ "$scope" != starbell ]')&&l.includes('grep -Ev'));
+assert.ok(combined,'Missing mixed site/Starbell scope');
+const pattern=combined.match(/grep -Ev '([^']+)'/)[1];
+const sitePattern=new RegExp(pattern);
+for(const path of ['public/studio-insights/index.html','src/worker.js','scripts/build-pages.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json'])assert.ok(sitePattern.test(path),path);
+for(const path of ['public/flip-dash/game.js','public/audio/sound.ogg','scripts/fetch-cat-music.sh'])assert.ok(!sitePattern.test(path),path);
 console.log('PASS: studio release cost contract; no production traffic.');

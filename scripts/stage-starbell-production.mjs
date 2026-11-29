@@ -41,7 +41,7 @@ export async function stageStarbellProduction(out){
     fs.cpSync(path.join(staged,'starbell'),dest,{recursive:true});
     const version={sha:pin.sha,environment:'production',releaseType:'public-playtest',storage:'local-only',
       productionApis:false,fullReleaseAccepted:false,telemetryGameId:'starbell-preview',
-      verifiedPreviewRun:pin.previewRun};
+      verifiedPreviewRun:pin.previewRun, latestEquivalentSource:pin.latestEquivalentSource, latestAcceptanceRun:pin.latestAcceptanceRun};
     const metadata=JSON.stringify(version)+'\n';
     for(const name of ['release-version.json','preview-version.json'])fs.writeFileSync(path.join(dest,name),metadata);
     const entry=fs.readFileSync(path.join(dest,'index.html'),'utf8');
