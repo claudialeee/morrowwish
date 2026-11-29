@@ -462,7 +462,7 @@ function install(){
    if(lit.length){
     for(const i of lit){const n=f.nodes[i];b.vfx.ring(n.x,n.y,{r0:15,vr:200,life:.8,color:n.color,width:4});}
     core.dmg*=Math.pow(.94,lit.length);
-    for(const cat of alive(b))cat.hp=Math.min(cat.maxhp,cat.hp+Math.ceil(cat.maxhp*.045*lit.length));
+    for(const cat of alive(b))cat.hp=Math.min(cat.maxhp,cat.hp+Math.ceil(cat.maxhp*(window.State.difficulty()==='casual'?.025:.045)*lit.length));
     const actors=b.team.filter(c=>c.alive).map(c=>c.cat?.storyActor).filter(Boolean);
     f.replyQueue=[...(f.replyQueue||[]),...lit.map((i,j)=>({region:f.nodes[i].region,at:f.elapsed+j*.20}))].sort((a,c)=>a.at-c.at);
     notice(b,...(f.nodes.every(n=>n.done)?["六地铃声合而为一！","All six bells ring as one!"]:memoryReply(f.nodes[lit[0]].region,actors)));paint(b);
@@ -470,7 +470,7 @@ function install(){
    if(f.coreStart==null&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)){f.coreStart=f.elapsed;paint(b);}
    if(!core.alive){if(f.coreStart!=null)b.startCaptureSeq();return;}
    if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=window.State.difficulty()==='casual'?(c.phase===3?2.1:c.phase===2?2.4:2.8):(c.phase===3?1.35:c.phase===2?1.9:2.6);}}
-   else if((f.cooldown-=d)<=0){const me=b.me();if(me?.alive){const phase=core.hp/core.maxhp<=.3?3:core.hp/core.maxhp<=.6?2:1;if(phase>(f.bossPhase||1))notice(b,...(phase===3?["噬忆兽狂暴了！","The Devourer is enraged!"]:["噬忆兽的回响正在增强！","The Devourer's echoes intensify!"]));f.bossPhase=phase;f.cast={node:-1,remaining:phase===3?1:1.2,x:me.x,y:me.y,phase,radius:phase===1?56:phase===2?68:80,power:window.State.difficulty()==='casual'?(phase===1?.035:phase===2?.045:.055):(phase===1?.06:phase===2?.085:.11),chainPower:window.State.difficulty()==='casual'?.045:.09,style:phase>=2&&++f.cycle%2===0?"chain":"pulse",fromX:core.x,fromY:core.y};paint(b);}}
+   else if((f.cooldown-=d)<=0){const me=b.me();if(me?.alive){const phase=core.hp/core.maxhp<=.3?3:core.hp/core.maxhp<=.6?2:1;if(phase>(f.bossPhase||1))notice(b,...(phase===3?["噬忆兽狂暴了！","The Devourer is enraged!"]:["噬忆兽的回响正在增强！","The Devourer's echoes intensify!"]));f.bossPhase=phase;f.cast={node:-1,remaining:phase===3?1:1.2,x:me.x,y:me.y,phase,radius:phase===1?56:phase===2?68:80,power:window.State.difficulty()==='casual'?(phase===1?.045:phase===2?.06:.08):(phase===1?.06:phase===2?.085:.11),chainPower:window.State.difficulty()==='casual'?.06:.09,style:phase>=2&&++f.cycle%2===0?"chain":"pulse",fromX:core.x,fromY:core.y};paint(b);}}
 
  }
  const update=BP.update;
@@ -618,7 +618,7 @@ function install(){
   }
   if((f.id==="finale:B-02"||f.id==="finale:B-01"&&f.nodes.every(n=>n.done))&&!f.probeChanged){const me=b.me();if(!me||me.cat.uid!==fighter.cat.uid||!f.probe)return null;const target={x:f.probe.x<b.W/2?b.W*.78:b.W*.22,y:clamp(f.probe.y,b.topMargin+32,b.H-b.bottomMargin-32)},dx=target.x-fighter.x,dy=target.y-fighter.y,d=Math.hypot(dx,dy);return d>1?{x:dx/d,y:dy/d}:{x:0,y:0};}
   if(f.id==="finale:B-01"&&f.cast?.node>=0){const n=f.nodes[f.cast.node];const dx=fighter.x-n.x,dy=fighter.y-n.y,d=Math.hypot(dx,dy);if(d<74){const safeX=clamp(n.x+(n.x<b.W/2?78:-78),36,b.W-36),safeY=clamp(n.y+(n.y<b.H/2?42:-42),b.topMargin+12,b.H-b.bottomMargin-12),sx=safeX-fighter.x,sy=safeY-fighter.y,sd=Math.hypot(sx,sy);return sd>1?{x:sx/sd,y:sy/sd}:{x:0,y:0};}return {x:0,y:0};}
-  if(f.id==="finale:B-03"&&f.cast&&distance(fighter,f.cast)<=65){
+  if(f.id==="finale:B-03"&&f.cast&&distance(fighter,f.cast)<=(f.cast.radius||56)+9){
    const dx=fighter.x-f.cast.x,dy=fighter.y-f.cast.y,d=Math.hypot(dx,dy);
    return d>1?{x:dx/d,y:dy/d}:{x:fighter.x<b.W/2?1:-1,y:0};
   }
