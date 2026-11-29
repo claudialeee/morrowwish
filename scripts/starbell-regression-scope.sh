@@ -29,22 +29,14 @@ pick_base() {
   echo "$pinned"
 }
 base=$(pick_base) || { echo full; exit 0; }
+if [[ -n "${STARBELL_SCOPE_BASE_FILE:-}" ]]; then printf '%s\n' "$base" > "$STARBELL_SCOPE_BASE_FILE"; fi
 
-# Telemetry and CI policy do not change the gameplay runtime. Keep this narrow:
-# a gameplay file, asset, shared dependency or unknown path always fails closed.
-# The cumulative comparison is against a successful four-job full acceptance.
-changes=$(git diff --no-renames --name-only "$base" "$candidate") || { echo full; exit 0; }
-telemetry_only=1
-while IFS= read -r path; do
-  [[ -n "$path" ]] || continue
-  case "$path" in
-    public/telemetry.js|scripts/test-starbell-telemetry.mjs|scripts/test-starbell-official-path.mjs|scripts/test-starbell-official-path-browser.mjs|scripts/starbell-regression-scope.sh|scripts/starbell-release-gate.sh|.github/workflows/starbell-canon3-acceptance.yml|.github/workflows/cat-bond-preview.yml|.github/workflows/cat-bond-canon22-browser.yml|.github/workflows/starbell-canon22-playtest.yml|.github/workflows/starbell-locale-purity.yml|.github/workflows/cat-bond-canon22-checkpoint.yml|AGENTS.md) ;;
-    *) telemetry_only=0 ;;
-  esac
-done <<<"$changes"
-if [[ "$telemetry_only" == 1 ]]; then
-  echo "Scoped telemetry/CI validation; gameplay bytes match full acceptance $base" >&2
-  echo telemetry
+# Generalized narrow scope, including combinations of independent scene changes.
+# Classification uses cumulative changes against the last proven full gameplay run.
+plan=$(node scripts/starbell-test-impact.mjs "$base" "$candidate") || { echo full; exit 0; }
+if [[ "$plan" != full ]]; then
+  if [[ -n "${STARBELL_SCOPE_PLAN_FILE:-}" ]]; then printf '%s\n' "$plan" > "$STARBELL_SCOPE_PLAN_FILE"; fi
+  if [[ "$plan" == telemetry ]]; then echo telemetry; else echo scoped; fi
   exit 0
 fi
 

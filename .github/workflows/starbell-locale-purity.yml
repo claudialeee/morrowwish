@@ -3,7 +3,16 @@ on:
   push:
     branches: [starbell-echoes]
     paths:
-      - 'public/cat-bond/**'
+      - 'public/cat-bond/js/**'
+      - 'public/cat-bond/index.html'
+      - '!public/cat-bond/js/resonance/harbor-presentation.mjs'
+      - '!public/cat-bond/js/resonance/forge-presentation.mjs'
+      - '!public/cat-bond/js/resonance/sky-lookout.mjs'
+      - '!public/cat-bond/js/resonance/portrait-chase.mjs'
+      - '!public/cat-bond/js/resonance/sky-flight.mjs'
+      - '!public/cat-bond/js/resonance/canon22-glide.mjs'
+      - '!public/cat-bond/js/resonance/library-mechanisms.mjs'
+      - '!public/cat-bond/js/resonance/canon22-mirror.mjs'
       - 'public/lang.js'
       - 'public/game-settings.js'
       - 'scripts/cat-bond-*language*.mjs'

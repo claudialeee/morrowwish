@@ -18,6 +18,11 @@ on:
       - 'scripts/check-cat-bond-audio-assets.mjs'
       - 'scripts/starbell-release-gate.sh'
       - 'scripts/starbell-regression-scope.sh'
+      - 'scripts/starbell-test-impact.mjs'
+      - '.github/workflows/verify-starbell-preview-cost.yml'
+      - 'scripts/starbell-run-scoped.sh'
+      - 'scripts/test-starbell-scoped-media.mjs'
+      - '.github/actions/starbell-browser-setup/**'
       - 'scripts/starbell-garden-release-scope.sh'
       - 'scripts/test-starbell-*.mjs'
       - 'scripts/cat-bond-release-prologue-qa.mjs'
@@ -40,15 +45,58 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       scope: ${{ steps.select.outputs.scope }}
+      base: ${{ steps.select.outputs.base }}
+      plan: ${{ steps.select.outputs.plan }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - id: select
         env:
           GH_TOKEN: ${{ github.token }}
+          STARBELL_SCOPE_BASE_FILE: /tmp/starbell-scope-base
+          STARBELL_SCOPE_PLAN_FILE: /tmp/starbell-scope-plan
         run: |
+          node scripts/starbell-test-impact.mjs --self-test
+          node scripts/test-starbell-preview-cost-contract.mjs
+          bash -n scripts/starbell-regression-scope.sh scripts/starbell-release-gate.sh scripts/starbell-run-scoped.sh
           scope=$(bash scripts/starbell-regression-scope.sh "$GITHUB_SHA")
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          if [[ -f /tmp/starbell-scope-base ]]; then echo "base=$(cat /tmp/starbell-scope-base)" >> "$GITHUB_OUTPUT"; fi
+          if [[ -f /tmp/starbell-scope-plan ]]; then echo "plan=$(cat /tmp/starbell-scope-plan)" >> "$GITHUB_OUTPUT"; fi
           echo "Selected regression: $scope"
+  scoped-focused:
+    needs: select-regression
+    if: needs.select-regression.outputs.scope == 'scoped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BASE: ${{ needs.select-regression.outputs.base }}
+      PLAN: ${{ needs.select-regression.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ./.github/actions/starbell-browser-setup
+        with:
+          npm-ci: 'false'
+      - name: Run only impacted asset, UI or chapter checks
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE"
+          test "$(node scripts/starbell-test-impact.mjs "$BASE" "$GITHUB_SHA")" = "$PLAN"
+          bash scripts/starbell-run-scoped.sh "$BASE" "$GITHUB_SHA" "$PLAN"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: scoped-failure
+          path: |
+            artifacts/
+            /tmp/starbell-scoped-server.log
+          if-no-files-found: ignore
+          retention-days: 3
   telemetry-focused:
     needs: select-regression
     if: needs.select-regression.outputs.scope == 'telemetry'
@@ -147,10 +195,9 @@ jobs:
           node scripts/test-starbell-visible-map-labels.mjs
           node scripts/test-starbell-narrative-play-20261127.mjs
           node scripts/test-cat-bond-rpg-audio-lifecycle.mjs
-      - name: Install Chromium once
-        run: |
-          npm install --no-save --no-package-lock playwright@1.57.0
-          npx playwright install chromium
+      - uses: ./.github/actions/starbell-browser-setup
+        with:
+          npm-ci: 'false'
       - name: Real opening, six guardian victories and retained minigames
         run: |
           set -euo pipefail
@@ -236,12 +283,13 @@ jobs:
 
   report-exact-candidate:
     if: always() && github.ref == 'refs/heads/starbell-echoes'
-    needs: [select-regression, telemetry-focused, tea-focused, boss-art-focused, browser, fresh-campaign]
+    needs: [select-regression, scoped-focused, telemetry-focused, tea-focused, boss-art-focused, browser, fresh-campaign]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     env:
       GH_TOKEN: ${{ github.token }}
       SCOPE: ${{ needs.select-regression.outputs.scope }}
+      SCOPED_RESULT: ${{ needs.scoped-focused.result }}
       TELEMETRY_RESULT: ${{ needs.telemetry-focused.result }}
       TEA_RESULT: ${{ needs.tea-focused.result }}
       BOSS_ART_RESULT: ${{ needs.boss-art-focused.result }}
@@ -251,11 +299,12 @@ jobs:
       - name: Publish exact SHA acceptance status and run link
         run: |
           state=failure
+          if [[ "$SCOPE" == scoped && "$SCOPED_RESULT" == success && "$BROWSER_RESULT" == skipped && "$FRESH_RESULT" == skipped ]]; then state=success; fi
           if [[ "$SCOPE" == telemetry && "$TELEMETRY_RESULT" == success && "$BROWSER_RESULT" == skipped && "$FRESH_RESULT" == skipped ]]; then state=success; fi
           if [[ "$SCOPE" == full && "$BROWSER_RESULT" == success && "$FRESH_RESULT" == success ]] || [[ "$SCOPE" == tea && "$TEA_RESULT" == success && "$BROWSER_RESULT" == skipped && "$FRESH_RESULT" == skipped ]]; then state=success; fi
           if [[ "$SCOPE" == boss-art && "$BOSS_ART_RESULT" == success && "$BROWSER_RESULT" == skipped && "$FRESH_RESULT" == skipped ]]; then state=success; fi
           gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
             -f state="$state" \
             -f context="starbell/exact-candidate-browser" \
-            -f description="Scope $SCOPE; telemetry: $TELEMETRY_RESULT; browser: $BROWSER_RESULT; fresh: $FRESH_RESULT" \
+            -f description="Scope $SCOPE; scoped: $SCOPED_RESULT; telemetry: $TELEMETRY_RESULT; browser: $BROWSER_RESULT; fresh: $FRESH_RESULT" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

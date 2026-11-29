@@ -1,0 +1,79 @@
+// Deterministic cumulative impact selection. A narrow scope never authorizes shared engine changes.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
+const ci=new Set([
+  'AGENTS.md','scripts/starbell-regression-scope.sh','scripts/starbell-release-gate.sh',
+  'scripts/test-starbell-preview-cost-contract.mjs','.github/workflows/verify-starbell-preview-cost.yml',
+  'scripts/starbell-test-impact.mjs','scripts/test-starbell-scoped-media.mjs',
+  'scripts/starbell-run-scoped.sh','scripts/test-starbell-telemetry.mjs',
+  'scripts/test-starbell-official-path.mjs','scripts/test-starbell-official-path-browser.mjs',
+  ...['cat-bond-canon22-fresh','cat-bond-canon22-checkpoint','cat-bond-canon22-browser','starbell-canon22-playtest','starbell-locale-purity','starbell-canon3-acceptance','cat-bond-preview'].map(n=>'.github/workflows/'+n+'.yml')
+]);
+const local=new Map(Object.entries({
+  'public/cat-bond/js/resonance/harbor-presentation.mjs':'harbor',
+  'public/cat-bond/js/resonance/forge-presentation.mjs':'forge',
+  'public/cat-bond/js/resonance/sky-lookout.mjs':'tea',
+  'public/cat-bond/js/resonance/portrait-chase.mjs':'harbor',
+  'public/cat-bond/js/resonance/sky-flight.mjs':'sky',
+  'public/cat-bond/js/resonance/canon22-glide.mjs':'sky',
+  'public/cat-bond/js/resonance/library-mechanisms.mjs':'library',
+  'public/cat-bond/js/resonance/canon22-mirror.mjs':'library',
+  'public/cat-bond/css/rpg-title.css':'title',
+  'public/cat-bond/css/rpg-sunlit-title.css':'title',
+  'public/cat-bond/css/finale-combat.css':'finale-ui',
+  'public/cat-bond/css/regional-combat.css':'regional-ui',
+  'public/cat-bond/css/forge-combat.css':'regional-ui'
+}));
+const order=['media','boss-art','title','tea','harbor','forge','sky','library','regional-ui','finale-ui','telemetry'];
+export function classify(changes) {
+  const scopes=new Set();
+  for(const {status,path} of changes){
+    if(!['A','M'].includes(status))return 'full';
+    if(ci.has(path))continue;
+    if(path==='public/telemetry.js'){scopes.add('telemetry');continue;}
+    if(/^public\/cat-bond\/assets\/.+\.(webp|png|jpe?g|avif)$/i.test(path)){scopes.add('media');if(/^public\/cat-bond\/assets\/combat\/memory-devourer-(idle|attack|exposed)\.webp$/.test(path))scopes.add('boss-art');continue;}
+    if(status==='M'&&local.has(path)){scopes.add(local.get(path));continue;}
+    return 'full';
+  }
+  // Avoid a large accumulated scoped matrix; one full run refreshes the baseline.
+  if([...scopes].filter(x=>!['media','telemetry','boss-art'].includes(x)).length>2)return 'full';
+  return !scopes.size||(scopes.size===1&&scopes.has('telemetry'))?'telemetry':order.filter(x=>scopes.has(x)).join(',');
+}
+export function parseChanges(raw){
+  const parts=raw.split('\0');if(parts.pop()!=='')throw Error('Incomplete git diff');
+  assert.equal(parts.length%2,0);
+  return Array.from({length:parts.length/2},(_,i)=>({status:parts[i*2],path:parts[i*2+1]}));
+}
+function selfTest(){
+  const m=path=>({status:'M',path}), a=path=>({status:'A',path});
+  const art='public/cat-bond/assets/combat/example.webp', title='public/cat-bond/css/rpg-title.css';
+  assert.equal(classify([]),'telemetry');
+  assert.equal(classify([m('public/telemetry.js')]),'telemetry');
+  assert.equal(classify([m(art),a('public/cat-bond/assets/story-art/new.jpg')]),'media');
+  assert.equal(classify([m(art),m(title),m('public/telemetry.js')]),'media,title,telemetry');
+  assert.equal(classify([m('public/cat-bond/js/resonance/harbor-presentation.mjs'),m('public/cat-bond/js/resonance/forge-presentation.mjs')]),'harbor,forge');
+  assert.equal(classify([m(art),m('public/cat-bond/js/resonance/engine.mjs')]),'full');
+  assert.equal(classify([m('public/cat-bond/css/rpg-portrait.css')]),'full');
+  assert.equal(classify([m('public/cat-bond/js/state.js')]),'full');
+  assert.equal(classify([m('public/cat-bond/js/resonance/regional-combat.mjs')]),'full');
+  assert.equal(classify([{status:'D',path:art}]),'full');
+  assert.equal(classify([a(title)]),'full');
+  assert.equal(classify([m('package-lock.json')]),'full');
+  assert.equal(classify([m('public/cat-bond/assets/combat/memory-devourer-idle.webp')]),'media,boss-art');
+  assert.equal(classify([m('public/cat-bond/js/resonance/canon22-glide.mjs')]),'sky');
+  assert.equal(classify([m('public/cat-bond/js/resonance/canon22-mirror.mjs')]),'library');
+  assert.equal(classify([m('scripts/starbell-test-impact.mjs')]),'telemetry');
+  assert.deepEqual(parseChanges('M\0'+art+'\0A\0'+title+'\0'),[m(art),a(title)]);
+  assert.throws(()=>parseChanges('M\0'));
+}
+if(import.meta.url===pathToFileURL(process.argv[1]).href){
+  selfTest();
+  if(process.argv.includes('--self-test'))console.log('Starbell impact selector: all cases passed');
+  else {
+    const [base,head]=process.argv.slice(2);
+    assert.match(base,/^[a-f0-9]{40}$/);assert.match(head,/^[a-f0-9]{40}$/);
+    const raw=execFileSync('git',['diff','--no-renames','--name-status','-z',base,head],{encoding:'utf8'});
+    console.log(raw?classify(parseChanges(raw)):'telemetry');
+  }
+}

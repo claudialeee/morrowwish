@@ -1,11 +1,6 @@
 name: Verify preview resource cost contract
 on:
-  push:
-    branches: [starbell-echoes]
-    paths:
-      - '.github/workflows/cat-bond-preview.yml'
-      - 'scripts/test-starbell-preview-cost-contract.mjs'
-      - '.github/workflows/verify-starbell-preview-cost.yml'
+  # Canon 3 selector already runs this contract on pushes.
   workflow_dispatch:
 permissions:
   contents: read

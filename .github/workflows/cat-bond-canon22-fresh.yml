@@ -1,11 +1,6 @@
 name: Canon 2.2 fresh-slot acceptance
 on:
-  push:
-    branches: [starbell-echoes]
-    paths:
-      - 'public/cat-bond/**'
-      - 'scripts/cat-bond-experience-*.mjs'
-      - '.github/workflows/cat-bond-canon22-fresh.yml'
+  # Canon 3 owns automatic fresh-campaign acceptance.
   workflow_dispatch:
 permissions:
   contents: read

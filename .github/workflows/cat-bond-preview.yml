@@ -93,6 +93,7 @@ jobs:
           if [[ -n "${TEA_GATE:-}" ]]; then mode=tea; fi
           if [[ -n "${BOSS_ART_GATE:-}" ]]; then mode=boss-art; fi
           if [[ -n "${TELEMETRY_GATE:-}" ]]; then mode=telemetry; fi
+          if [[ -n "${SCOPED_GATE:-}" ]]; then mode=scoped; fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "CAT_BOND_QA_SCOPE=$mode" >> "$GITHUB_ENV"
           echo "Preview QA: $mode (deployed base: ${live_sha:-unknown})"
@@ -120,7 +121,7 @@ jobs:
           fi
           node scripts/check-cat-bond-audio-assets.mjs
       - name: Verify audio lifecycle for gameplay or audio changes
-        if: env.GARDEN_GATE == '' && steps.qa.outputs.mode != 'telemetry'
+        if: env.GARDEN_GATE == '' && steps.qa.outputs.mode != 'telemetry' && steps.qa.outputs.mode != 'scoped'
         run: node scripts/test-cat-bond-rpg-audio-lifecycle.mjs
       - name: Verify player-first opening and named party logic
         if: steps.qa.outputs.mode == 'full'
@@ -179,7 +180,7 @@ jobs:
           # The mandatory focused gate already tested source telemetry; verify the exact staged bytes and route.
           node scripts/test-starbell-official-path-browser.mjs /tmp/cat-bond-preview/site
       - name: Prepare reusable real-browser smoke
-        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art' && steps.qa.outputs.mode != 'telemetry'
+        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art' && steps.qa.outputs.mode != 'telemetry' && steps.qa.outputs.mode != 'scoped'
         run: |
           cat > .cat-bond-preview-smoke.mjs <<'NODE'
           import {chromium} from 'playwright';
@@ -421,7 +422,7 @@ jobs:
           }finally{await browser.close()}
           NODE
       - name: Run isolated predeployment browser smoke
-        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art' && steps.qa.outputs.mode != 'telemetry'
+        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art' && steps.qa.outputs.mode != 'telemetry' && steps.qa.outputs.mode != 'scoped'
         env:
           CAT_BOND_SMOKE_ORIGIN: http://127.0.0.1:8766
           CAT_BOND_SMOKE_STAGE: local
@@ -557,6 +558,13 @@ jobs:
             curl -fsS "$URL/starbell/assets/$file?sha=$SOURCE_SHA" -o /tmp/live-ritual.webp
             cmp "public/cat-bond/assets/$file" /tmp/live-ritual.webp
           done
+          if [[ -n "${SCOPED_GATE:-}" && ",${SCOPED_PLAN:-}," == *,media,* ]]; then
+            git fetch --no-tags --depth=1 origin "$SCOPED_BASE"
+            while IFS= read -r -d '' path; do
+              curl -fsS --connect-timeout 5 --max-time 30 "$URL/starbell/assets/${path#public/cat-bond/assets/}?sha=$SOURCE_SHA" -o /tmp/starbell-live-media
+              cmp "$path" /tmp/starbell-live-media
+            done < <(git diff --no-renames --name-only -z "$SCOPED_BASE" "$SOURCE_SHA" -- public/cat-bond/assets)
+          fi
           curl -fsS "$URL/telemetry.js?sha=$SOURCE_SHA" -o /tmp/starbell-live-telemetry.js
           cmp public/telemetry.js /tmp/starbell-live-telemetry.js
           node scripts/test-starbell-telemetry.mjs /tmp/starbell-live-telemetry.js

@@ -26,22 +26,30 @@ if [[ -f .github/workflows/starbell-integrated-guardians.yml ]]; then
         test "$(jq -r .conclusion <<<"$run")" = success
         id=$(jq -r .id <<<"$run")
         jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100")
+        if jq -e 'any(.jobs[]; .name=="scoped-focused" and .conclusion=="success")' <<<"$jobs" >/dev/null; then
+          export STARBELL_SCOPE_BASE_FILE=/tmp/starbell-scope-base STARBELL_SCOPE_PLAN_FILE=/tmp/starbell-scope-plan
+          test "$(GITHUB_EVENT_NAME=push bash scripts/starbell-regression-scope.sh "$canon3_sha")" = scoped
+          jq -e 'any(.jobs[]; .name=="browser" and .conclusion=="skipped") and any(.jobs[]; .name=="fresh-campaign" and .conclusion=="skipped")' <<<"$jobs" >/dev/null
+          { echo "SCOPED_GATE=$id"; echo "SCOPED_BASE=$(cat /tmp/starbell-scope-base)"; echo "SCOPED_PLAN=$(cat /tmp/starbell-scope-plan)"; echo "FOCUSED_GATE=46065269370"; echo "AUDIO_SOURCE_SHA=c457f85d219a4282e2a1bd7216fdcb31e31dac93"; } >> "$GITHUB_ENV"
+          echo "Exact scoped acceptance; previous full campaign retained"
+          exit 0
+        fi
         if jq -e 'any(.jobs[]; .name=="telemetry-focused" and .conclusion=="success")' <<<"$jobs" >/dev/null; then
-          test "$(bash scripts/starbell-regression-scope.sh "$canon3_sha")" = telemetry
-          jq -e '([.jobs[]|select((.name=="browser (wide)" or .name=="browser (portrait)" or .name=="fresh-campaign (wide)" or .name=="fresh-campaign (portrait)") and .conclusion=="skipped")]|length)>=2' <<<"$jobs" >/dev/null
+          test "$(GITHUB_EVENT_NAME=push bash scripts/starbell-regression-scope.sh "$canon3_sha")" = telemetry
+          jq -e 'any(.jobs[]; .name=="browser" and .conclusion=="skipped") and any(.jobs[]; .name=="fresh-campaign" and .conclusion=="skipped")' <<<"$jobs" >/dev/null
           { echo "TELEMETRY_GATE=$id"; echo "FOCUSED_GATE=46065269370"; echo "AUDIO_SOURCE_SHA=c457f85d219a4282e2a1bd7216fdcb31e31dac93"; } >> "$GITHUB_ENV"
           echo "Exact telemetry contract passed; verified full gameplay baseline reused"
           exit 0
         fi
         if jq -e 'any(.jobs[]; .name=="boss-art-focused" and .conclusion=="success")' <<<"$jobs" >/dev/null; then
-          test "$(bash scripts/starbell-regression-scope.sh "$canon3_sha")" = boss-art
+          test "$(GITHUB_EVENT_NAME=push bash scripts/starbell-regression-scope.sh "$canon3_sha")" = boss-art
           jq -e '([.jobs[]|select((.name=="browser (wide)" or .name=="browser (portrait)" or .name=="fresh-campaign (wide)" or .name=="fresh-campaign (portrait)") and .conclusion=="success")]|length)==0' <<<"$jobs" >/dev/null
           { echo "BOSS_ART_GATE=$id"; echo "FOCUSED_GATE=46065269370"; echo "AUDIO_SOURCE_SHA=c457f85d219a4282e2a1bd7216fdcb31e31dac93"; } >> "$GITHUB_ENV"
           echo "Exact focused boss art acceptance and verified full gameplay baseline"
           exit 0
         fi
         if jq -e 'any(.jobs[]; .name=="tea-focused" and .conclusion=="success")' <<<"$jobs" >/dev/null; then
-          test "$(bash scripts/starbell-regression-scope.sh "$canon3_sha")" = tea
+          test "$(GITHUB_EVENT_NAME=push bash scripts/starbell-regression-scope.sh "$canon3_sha")" = tea
           jq -e '([.jobs[]|select((.name=="browser (wide)" or .name=="browser (portrait)" or .name=="fresh-campaign (wide)" or .name=="fresh-campaign (portrait)") and .conclusion=="success")]|length)==0' <<<"$jobs" >/dev/null
           { echo "TEA_GATE=$id"; echo "FOCUSED_GATE=46065269370"; echo "AUDIO_SOURCE_SHA=c457f85d219a4282e2a1bd7216fdcb31e31dac93"; } >> "$GITHUB_ENV"
           echo "Exact focused tea acceptance and verified prior full baseline; no new fresh campaign claimed"
