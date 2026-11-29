@@ -944,6 +944,19 @@ class Game {
     }
   }
 
+  discoverYardWild() {
+    const hide=this.yard?.hide;
+    if(this.scene!=='yard'||this.worldDialogueOpen()||!hide||hide.found)return false;
+    const sp={...hide.species,encounterLevel:hide.level||1};
+    hide.found=true;
+    window.MorrowwishAudio?.effect?.('discover');
+    this.spawnFoundFx(hide.spot);
+    this.yard.hide=null;
+    window.arcadeMetric?.('bond_first_wild_found',{rarity:sp.rarity});
+    UI.openCapturePrep(sp);
+    return true;
+  }
+
   yardTap(x, y) {
     if (this.worldDialogueOpen()) return;
     if(this.yard?.placement){
@@ -987,15 +1000,7 @@ class Game {
       return;
     }
     if (hit.type === 'hide') {
-      // found the hiding wild cat → open capture prep
-      const sp = {...this.yard.hide.species,
-        encounterLevel:this.yard.hide.level||1};
-      this.yard.hide.found = true;
-      window.MorrowwishAudio?.effect?.('discover');
-      this.spawnFoundFx(this.yard.hide.spot);
-      this.yard.hide = null;
-      window.arcadeMetric?.('bond_first_wild_found',{rarity:sp.rarity});
-      UI.openCapturePrep(sp);
+      this.discoverYardWild();
     } else if (hit.type === 'cat') {
       this.petCat(hit.entity);
     }
