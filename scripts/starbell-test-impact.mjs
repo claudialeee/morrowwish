@@ -33,7 +33,7 @@ const order=['npc-dialogue','star-steps','media','boss-art','title','tea','harbo
 const npcPatch = new Map(Object.entries({
  'public/cat-bond/css/rpg-fullbleed.css':['f7b6ecfdaffb222fa07e39c15a173a25f6288a1e','f7644ab700d7af10071ad56c2239de0e462ed38e'],
  'public/cat-bond/css/rpg-portrait.css':['c375afbb95b9b4c7bc03b9e3d618db73a73d0ac4','8a3a7d707f153a028f189480bc08aa1ddf5a8d44'],
- 'public/cat-bond/js/sunlit-garden.js':['8cc19395ee61351a8c37606f0316b133230ecdc0','967b38ac595898f76678f43fa0438030eff3f940'],
+ 'public/cat-bond/js/sunlit-garden.js':['8cc19395ee61351a8c37606f0316b133230ecdc0','21a093ddd210faea89b816ac041d88f294091e06'],
  'public/cat-bond/js/resonance/npc-world.mjs':['6fb0a1a50e345283e5c9153ba02a0777fd2b20f5','8e5235ea67e825260a991238a0527c8d480cfa6d']
 }));
 const versionOnlyPaths=new Set(['public/cat-bond/index.html','public/cat-bond/js/resonance/integration-entry.mjs']);

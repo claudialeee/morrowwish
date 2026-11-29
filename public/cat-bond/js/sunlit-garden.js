@@ -168,8 +168,9 @@
     const b=getTalkMarker(npc),en=isEnglish(),raw=npc.name,profileName=typeof raw==='string'?raw:raw?.[en?'en':'zh'];
     const label=npc.id==='muling'&&window.CatBondResonance?.view?.().current?.id==='prologue:P-05'?(en?'Stranger':'陌生猫'):(profileName||npc.id);
     b.querySelector('span').textContent=label+((npc.privateTalk||npc.postgameTalk)?(en?' · Chat':' · 聊聊'):'');b.setAttribute('aria-label',en?'Talk to '+label:'与'+label+'对话');b.classList.toggle('sg-guest-marker',!!cell);const v=window.CatBondResonance?.view?.();const progress=window.GardenExploration?.read?.(state()),main=npc.id==='muling'&&!v?.ending&&!!v?.current&&(v.current.id==='prologue:P-05'?(!v.openingMet):(v.current.chapter==='prologue'||v.current.chapter==='epilogue')&&v.cursor<v.current.lines.length);b.dataset.questPrimary=String(main);b.title=main?(en?'Main quest':'主线任务'):((npc.privateTalk||npc.postgameTalk)?(en?'A private conversation':'专属对白'):'');if(!main&&!npc.trustVisit&&!v?.ending&&npc.id!=='muling'&&!game.yardNear?.(x,y,.25)){b.hidden=true;return;}b.hidden=false;
-    if(cell){b.style.left=cell.x+'px';b.style.top=cell.box.bottom+'px';return;}
-    const px=canvasRect.left-r.left+x/width*canvasRect.width,py=canvasRect.top-r.top+(y-112*scale)/height*canvasRect.height;
+    // Guests and owned actors share the same measured collision pass. A guest cell
+    // is a preferred anchor, not permission to cover a previously placed button.
+    const px=cell?cell.x:canvasRect.left-r.left+x/width*canvasRect.width,py=cell?cell.box.bottom:canvasRect.top-r.top+(y-112*scale)/height*canvasRect.height;
     const bw=Math.max(44,b.offsetWidth||72),bh=Math.max(44,b.offsetHeight||44);
     const p=window.GardenExploration?.placeMarker?.(px,py-bh/2,bw,bh,r.width,r.height,avoid)||{x:Math.max(bw/2,Math.min(r.width-bw/2,px)),y:Math.max(bh/2,py-bh/2)};
     b.style.left=p.x+'px';b.style.top=(p.y+bh/2)+'px';avoid.push(p.box||{left:p.x-bw/2,top:p.y-bh/2,right:p.x+bw/2,bottom:p.y+bh/2});
@@ -236,6 +237,7 @@
     const talkPositions=[],npcRects=[],r=root.getBoundingClientRect(),canvasRect=(game.yardViewportRect?.()||ctx.canvas.getBoundingClientRect());
     const occupied=[];
     if(ending){for(const el of [guide,...document.querySelectorAll('#map-menu,#cb-system-toggle,.sg-hotspot,#tabbar')]){if(!el||el.hidden||!el.getClientRects().length||getComputedStyle(el).visibility==='hidden')continue;const b=el.getBoundingClientRect();if(b.width&&b.height)occupied.push({left:b.left-r.left,top:b.top-r.top,right:b.right-r.left,bottom:b.bottom-r.top});}}
+    const reservedControls=occupied.slice();
     const toRect=(x,y,scale)=>{const cx=canvasRect.left-r.left+x/width*canvasRect.width,cy=canvasRect.top-r.top+y/height*canvasRect.height,sx=canvasRect.width/width,sy=canvasRect.height/height;return {left:cx-40*scale*sx,right:cx+40*scale*sx,top:cy-98*scale*sy,bottom:cy+5*scale*sy};};
     for(const npc of npcs){
       const a=HOME_ANCHORS[npc?.id];if(!a||!npc?.id)continue;
@@ -255,7 +257,7 @@
         if(!shared)lastNpcHits.push({id:npc.id,x,y:npc.id==='muling'?y-52*scale:y-30*scale,groundY:y,radius:Math.max(24,a.radius*.75*Math.min(1,width/1000))});}
       catch(error){console.warn('Sunlit Garden NPC art unavailable:',npc.id,error);}
     }
-    const avoid=[...npcRects];const guideRect=guide&&!guide.hidden?guide.getBoundingClientRect():null;if(guideRect)avoid.push({left:guideRect.left-r.left,top:guideRect.top-r.top,right:guideRect.right-r.left,bottom:guideRect.bottom-r.top});
+    const avoid=[...npcRects,...reservedControls];const guideRect=guide&&!guide.hidden?guide.getBoundingClientRect():null;if(guideRect)avoid.push({left:guideRect.left-r.left,top:guideRect.top-r.top,right:guideRect.right-r.left,bottom:guideRect.bottom-r.top});
     for(const {npc,x,y,scale,cell} of talkPositions)syncTalkMarker(ctx,width,height,npc,x,y,scale,avoid,cell);
     if(ending){const meta=JSON.stringify({page:guestPage,visible:talkPositions.map(({npc,cell})=>({id:npc.id,box:cell?.box||null})),total:(game.yard?.entities?.length||0)+gardenGuests(v).filter(id=>HOME_ANCHORS[id]&&!(game.yard?.entities||[]).some(e=>e.cat.storyActor===id)).length});if(root.dataset.guestLayout!==meta)root.dataset.guestLayout=meta;}else delete root.dataset.guestLayout;
     window.GardenExploration?.draw?.(root,ctx,width,height,npcRects);
