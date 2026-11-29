@@ -227,7 +227,7 @@
   const SKILLS = [
     // ---- 火 fire ----
     { id: 'emberClaw',  name: '炽爪',     element: 'fire',  kind: 'melee',      power: 1.3, cd: 2.8, ultCost: 0,  tags: ['burn'],          appliesTag: 'burn',  vfx: 'muzzle',    desc: '燃烧的猫爪撕击，附加灼烧。' },
-    { id: 'fireballMeow', name: '火球术', element: 'fire',  kind: 'projectile', power: 1.65, cd: 2.5, ultCost: 0, windup: 0.18, precise: true, tags: ['burn','ranged'], appliesTag: 'burn',  vfx: 'impact',    desc: '短暂蓄力后射出高速压缩火球，命中第一个敌人并施加灼烧，不产生范围伤害。' },
+    { id: 'fireballMeow', name: '火球术', element: 'fire',  kind: 'projectile', power: 1.65, cd: 2.5, ultCost: 0, reach: 280, windup: 0.18, precise: true, tags: ['burn','ranged'], appliesTag: 'burn',  vfx: 'impact',    desc: '短暂蓄力后射出高速压缩火球，命中第一个敌人并施加灼烧，不产生范围伤害。' },
     { id: 'puffHiss',   name: '弓背炸毛', element: 'fire',  kind: 'buff',       power: 0,   cd: 8.0, ultCost: 0,  tags: ['buff','threat'], appliesTag: null, vfx: 'ring',      desc: '弓背炸毛虚张声势：自身伤害提升，并把靠得太近的敌人吓退一步。' },
     { id: 'flameSweep', name: '横扫喷焰', element: 'fire', kind: 'beam', channel: 2.7, damageChannel: 1.35, reach: 156, width: 22, sweep: .72, sweepPasses: 3, power: 1.85, cd: 6.3, ultCost: 0, windup: .18, tags: ['burn','channel'], appliesTag: 'burn', vfx: 'flame', desc: '左右横扫三趟；每趟扫中造成一次适中伤害，不重复跳伤。', unlock: { level: 6, element: 'fire' } },
     { id: 'sunflare',   name: '金乌焱',   element: 'fire',  kind: 'aoe',        power: 2.4, cd: 0,   ultCost: 70, tags: ['burn','ult'],    appliesTag: 'burn',  vfx: 'shockwave', desc: '【必杀】背负烈日炸裂全场，重灼。' },
@@ -238,7 +238,7 @@
       power: 1.22, cd: 2.05, ultCost: 0, tags: ['soak','frost'],
       appliesTag: 'soak', vfx: 'ice',
       desc: '短距离挥出霜晶爪痕，使目标湿润；更强的霜锥需向训练师学习。' },
-    { id: 'waterLash',  name: '水鞭',     element: 'water', kind: 'projectile', power: 1.2, cd: 2.0, ultCost: 0,  tags: ['soak','ranged'], appliesTag: 'soak',  vfx: 'impact',    desc: '高压水流抽击，使目标淋湿——淋湿会减速移动，并为元素反应铺垫。' },
+    { id: 'waterLash',  name: '水鞭',     element: 'water', kind: 'projectile', power: 1.2, cd: 2.0, ultCost: 0, reach: 240,  tags: ['soak','ranged'], appliesTag: 'soak',  vfx: 'impact',    desc: '高压水流抽击，使目标淋湿——淋湿会减速移动，并为元素反应铺垫。' },
     { id: 'knockOff',   name: '拨下桌',   element: 'water', kind: 'pounce',     power: 1.75, cd: 3.5, ultCost: 0,  heavy: true, tags: ['soak','dash','launch'], appliesTag: 'soak', vfx: 'beam', desc: '一掌把目标拨向场地边缘——重重击退并淋湿。侧后方突袭更狠。' },
     { id: 'grooming',   name: '舔毛理顺', element: 'water', kind: 'heal', healMode: 'area', power: 0,   cd: 8.0, ultCost: 0,  tags: ['heal'], appliesTag: null, vfx: 'orb', desc: '舔毛安抚周围的伙伴，展开一片持续回复的水雾领域。仅辅助能领悟。', unlock: { element: 'water', role: ['support'] } },
     { id: 'waterJet',   name: '水枪',     element: 'water', kind: 'beam', channel: 1.2, reach: 300, width: 12, power: 1.75, cd: 5.0, ultCost: 0, castSlow: 0.5, tags: ['soak','channel','ranged'], appliesTag: 'soak', vfx: 'beam', desc: '高压水凝成锋锐长枪，沿细直线贯穿多个敌人并持续造成伤害；施放时原地不动，收枪后短暂迟缓。' },
@@ -268,9 +268,9 @@
     { id: 'lickWound',  name: '舔伤口', element: 'neutral', kind: 'heal', healMode: 'self', healPct: 0.30, power: 0, cd: 8.0, ultCost: 0, castSlow: 0.5, tags: ['heal'], appliesTag: null, vfx: 'orb', unlock: { role: ['tank'] }, desc: '坦克专属：蹲下舔舐伤口，回复 30% 生命——舔毛时移动变慢，但撑住队伍是坦克的职责。' },
     { id: 'tsunamiPaw', name: '潮汐掌',   element: 'water', kind: 'aoe',        power: 2.2, cd: 0,   ultCost: 65, tags: ['soak','ult'],    appliesTag: 'soak',  vfx: 'shockwave', desc: '【必杀】掀起巨浪，全体淋湿。' },
     // ---- 草 grass ----
-    { id: 'leafDart',   name: '叶刃',     element: 'grass', kind: 'projectile', power: 1.0, cd: 1.6, ultCost: 0,  tags: ['ranged'],        appliesTag: null,    vfx: 'muzzle',    desc: '锋利草叶高速飞射。' },
-    { id: 'sporeBloom', name: '孢子涨',   element: 'grass', kind: 'projectile', power: 1.25, cd: 3.2, ultCost: 0, grow: 3.2, tags: ['ranged','bind'], appliesTag: 'bind', vfx: 'impact', desc: '孢子团边飞边膨胀，飞得越远覆盖范围越大，命中束缚目标。' },
-    { id: 'homingSeed', name: '追踪草种', element: 'grass', kind: 'projectile', power: 1.25, cd: 3.6, ultCost: 0, homing: 3.2, tags: ['ranged'], appliesTag: null, vfx: 'muzzle', desc: '会追踪目标的草种，最多飞行数秒后消散。' },
+    { id: 'leafDart',   name: '叶刃',     element: 'grass', kind: 'projectile', power: 1.0, cd: 1.6, ultCost: 0, reach: 260,  tags: ['ranged'],        appliesTag: null,    vfx: 'muzzle',    desc: '锋利草叶高速飞射。' },
+    { id: 'sporeBloom', name: '孢子涨',   element: 'grass', kind: 'projectile', power: 1.25, cd: 3.2, ultCost: 0, reach: 280, grow: 3.2, tags: ['ranged','bind'], appliesTag: 'bind', vfx: 'impact', desc: '孢子团边飞边膨胀，飞得越远覆盖范围越大，命中束缚目标。' },
+    { id: 'homingSeed', name: '追踪草种', element: 'grass', kind: 'projectile', power: 1.25, cd: 3.6, ultCost: 0, reach: 300, homing: 3.2, tags: ['ranged'], appliesTag: null, vfx: 'muzzle', desc: '会追踪目标的草种，最多飞行数秒后消散。' },
     { id: 'thornCoil',  name: '荆缠',     element: 'grass', kind: 'melee',      power: 1.55, cd: 3.5, ultCost: 0,  tags: ['bind','bleed'],  appliesTag: 'bleed', vfx: 'impact',    desc: '荆棘缠绕撕裂，造成流血。' },
     { id: 'boxAmbush',  name: '纸箱埋伏', element: 'grass', kind: 'buff',       power: 0,   cd: 9.0, ultCost: 0,  tags: ['buff','camo'],   appliesTag: null, vfx: 'ring',      desc: '钻进纸箱短暂隐身不可被选中，下一击必定把目标打得踉跄并造成双倍伤害。' },
     { id: 'quakeStomp', name: '泰山压顶', element: 'grass', kind: 'leap',       power: 1.9, cd: 5.0, ultCost: 0,  heavy: true, tags: ['melee','stagger'], appliesTag: null, vfx: 'impact', desc: '腾空跃起，泰山压顶般砸向目标点，落地小范围震荡并击虚周围敌人。' },
@@ -288,15 +288,15 @@
     { id: 'shadowSwipe',name: '影袭',     element: 'dark',  kind: 'melee',      power: 1.35,cd: 2.4, ultCost: 0,  tags: ['bleed'],         appliesTag: 'bleed', vfx: 'muzzle',    desc: '自暗影中突袭，造成撕裂伤。' },
     { id: 'shadeLeap',  name: '飞扑',     element: 'dark',  kind: 'pounce',     power: 1.7, cd: 4.0, ultCost: 0,  tags: ['melee','dash'],  appliesTag: null,    vfx: 'beam',      desc: '猛地飞扑而出，撞上的第一个敌人受到重击并被击退。' },
     { id: 'batAround',  name: '戏弄爪',   element: 'dark',  kind: 'melee',      power: 0.8, cd: 2.0, ultCost: 0,  tags: ['dizzy'],         appliesTag: 'dizzy', vfx: 'muzzle',    desc: '像拍打玩具一样戏弄目标：伤害不高，却打得它眩晕又后仰。' },
-    { id: 'hex',        name: '猫咒',     element: 'dark',  kind: 'projectile', power: 0.9, cd: 3.0, ultCost: 0,  precise: true, tags: ['expose','curse'], appliesTag: 'expose', vfx: 'orb',       desc: '诅咒之球直取破绽——正中命中威力更强，使目标受到的伤害提高40%。' },
+    { id: 'hex',        name: '猫咒',     element: 'dark',  kind: 'projectile', power: 0.9, cd: 3.0, ultCost: 0,  precise: true, reach: 260, tags: ['expose','curse'], appliesTag: 'expose', vfx: 'orb',       desc: '诅咒之球直取破绽——正中命中威力更强，使目标受到的伤害提高40%。' },
     // SALVO/PULSE projectile: ONE cast queues 3 waves ~0.35s apart. Each wave re-aims at the
     // NEAREST enemy at its own release time, so the player can watch the first wave land and
     // the second/third can retarget mid-cast. pulseCount/pulseGap/pulseHoming define the pattern.
-    { id:'arcanePulse', name:'暗星轰击', element:'dark', kind:'aoe', power:.78, cd:6.5, ultCost:0, reach:340, lobCount:3, lobGap:.42, lobFlight:.76, lobRadius:46, lobSpread:24, tags:['ranged','lob','salvo'], appliesTag:null, vfx:'umbralLob', allowRoles:['dps'], autoLearn:true, unlock:{level:5,element:'dark',role:['dps']}, desc:'向锁定地面连续抛射三颗暗星能量弹，落地小范围爆裂；落点固定，不追踪。暗系输出专属。' },
+    { id:'arcanePulse', name:'暗星轰击', element:'dark', kind:'aoe', power:.78, cd:6.5, ultCost:0, reach:340, lobCount:3, lobGap:.42, lobFlight:.76, lobRadius:65, lobSpread:32, tags:['ranged','lob','salvo'], appliesTag:null, vfx:'umbralLob', allowRoles:['dps'], autoLearn:true, unlock:{level:5,element:'dark',role:['dps']}, desc:'向锁定敌人连续抛射三颗暗星能量弹，飞行途中轻度磁吸锁定目标，落地范围爆裂。暗系输出专属。' },
     { id:'shadowTendrils', name:'暗影触手', element:'dark', kind:'beam', power:.65, cd:8, ultCost:0, channel:1.6, windup:.22, castSlow:.4, reach:240, width:30, statusDuration:.65, tags:['control','bind','channel','ranged'], appliesTag:'bind', vfx:'tendrils', allowRoles:['control'], autoLearn:true, unlock:{level:6,element:'dark',role:['control']}, desc:'持续喷出多条暗影触手，贯穿前方狭长区域，低伤害压制并短暂束缚敌人。暗系控制专属。' },
     { id: 'voidMaw',    name: '虚吞',     element: 'dark',  kind: 'aoe',        power: 2.5, cd: 0,   ultCost: 80, tags: ['curse','ult','rewind'],   appliesTag: ['dizzy','rewind'], vfx: 'shockwave', desc: '【必杀】深渊巨口吞噬，时间回溯——将目标斗志拉回数秒前！' },
     // ---- 光 light ----
-    { id: 'prismBeam',  name: '棱光束',   element: 'light', kind: 'projectile', power: 1.2, cd: 2.6, ultCost: 0,  tags: ['ranged','blind'],appliesTag: 'blind', vfx: 'beam',      desc: '聚焦光束灼目，可致短暂失明。' },
+    { id: 'prismBeam',  name: '棱光束',   element: 'light', kind: 'projectile', power: 1.2, cd: 2.6, ultCost: 0, reach: 320,  tags: ['ranged','blind'],appliesTag: 'blind', vfx: 'beam',      desc: '聚焦光束灼目，可致短暂失明。' },
     { id: 'highGround', name: '居高临下', element: 'light', kind: 'leap',       power: 1.85, cd: 4.5, ultCost: 0,  heavy: true, tags: ['melee','blind'], appliesTag: 'blind', vfx: 'impact', desc: '抢占高处俯冲而下的一记重扑，眩光致盲。侧后方突袭更狠。' },
     { id: 'blessFur',   name: '呼噜光环', element: 'light', kind: 'buff',       power: 0,   cd: 9.0, ultCost: 0,  tags: ['buff','regen'],  appliesTag: null,    vfx: 'orb',       desc: '发出安心的呼噜声形成光环，提升自身伤害。' },
     { id: 'dawnHeal',   name: '慢眨眼',   element: 'light', kind: 'heal', healMode: 'single',       power: 0,   cd: 7.5, ultCost: 0,  tags: ['heal'],          appliesTag: null,    vfx: 'ring',      desc: '对你缓缓眨眼表达信任，回复斗志。' },
@@ -1093,10 +1093,6 @@
     const splash=pool.filter(sk=>sk.element===secondaryOf(cat.species)&&!sk.ultCost);
     const attackKinds=['melee','projectile','dash','leap','pounce'];
     const isAttack=sk=>['melee','projectile','dash','leap','pounce','chain','aoe'].includes(sk.kind);
-    // Slot 0 (left-click BASIC) is the innate cat-toy toss (小鱼干/毛线团) — it is NOT
-    // a chosen skill, so it stays null. This stops a real skill from being duplicated
-    // into both the basic slot AND Q. Q/E/ult are the three skills the player equips.
-    const basic=null;
     // Q = the primary attack. A BACKLINE role (dps/control/support) prefers a RANGED attack
     // (projectile/beam/chain/aoe) so it fights at distance — without this a dps whose element lists a
     // dash first (e.g. elec 疯跑冲刺) got a melee gap-closer as its main attack and stood too close
@@ -1108,6 +1104,15 @@
       ||(backline?(own.find(rangedKind)||pool.find(rangedKind)):null)
       ||own.find(sk=>attackKinds.includes(sk.kind))
       ||pool.find(sk=>attackKinds.includes(sk.kind))||null;
+    // Slot 0 (BASIC left-click): owner 2026-11-29 reversed prior "always null" rule.
+    // Auto-equip now picks a basic-eligible own-element move (烈焰猫爪 etc.) FROM THE
+    // REMAINING POOL — never robs Q (which is the primary). basic stays null when the
+    // cat has no non-Q basic-eligible move. basicChoices already element-rescues an
+    // upgrade-hidden tier-1 move.
+    const basicPool=((typeof basicChoices==='function')?basicChoices(cat):rawPool.filter(basicEligible))
+      .filter(sk=>sk!==q);
+    const basicOwn=basicPool.filter(sk=>sk.element===elementOf(cat.species));
+    const basic=basicOwn[0]||basicPool[0]||null;
     // E is the DEFENSIVE / utility slot so the shield + heal verbs are actually
     // visible in play. Prefer a shield the cat knows, then a heal, then a buff;
     // only fall back to a splash attack when the cat has no defensive option.
@@ -1438,8 +1443,14 @@
     }
     q=q||scored[0]||null;
     e=e||scored.find(sk=>sk!==q)||null;
-    const full=defaultLoadout(cat);                 // reuse its ult-slot resolution (own-element ult)
-    return [null, q?.id||full[1]||null, e?.id||full[2]||null, full[3]||null];
+    const full=defaultLoadout(cat);                 // reuse its ult-slot resolution (own-element ult) + basic pick
+    // Owner 2026-11-29: basic slot now also auto-picks a low-power own-element move
+    // (烈焰猫爪 / 水鞭 / 叶刃 ...) via defaultLoadout's basicChoices-based selection.
+    // Ensure basic ≠ Q ≠ E (defaultLoadout picks basic first, so prefer its basic if
+    // it differs from our role-picked Q; else fall back to null cat-toy toss).
+    const fullBasic=full[0];
+    const basicPickOk=fullBasic&&fullBasic!==q?.id&&fullBasic!==e?.id;
+    return [basicPickOk?fullBasic:null, q?.id||full[1]||null, e?.id||full[2]||null, full[3]||null];
   }
   // Apply a recommended build to the cat (marks it edited so growth won't override).
   function applyBuild(cat, role){
