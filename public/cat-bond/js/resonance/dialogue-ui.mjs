@@ -44,13 +44,13 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  context.hidden=true;if(s.id!=='sky:S-04'){lookout?.dispose();lookout=null;context.textContent='';}
  context.classList.remove("res-harbor-context");
  if(s.id==="sky:S-04"){context.hidden=false;context.style.textAlign="center";if(!lookout)lookout=mountSkyLookout(context,{player:resolvePortrait("player",s.id,v.cursor),muling:resolvePortrait("muling",s.id,v.cursor),language:lang,onReady:render});lookout.render(k,v.choice);} else context.style.textAlign="";
- const teaWaiting=s.id==="sky:S-04"&&(!lookout?.pose||lookout.pending);name.style.display=line.style.display=teaWaiting?"none":"";
+ const teaWaiting=lookoutPending(v);name.style.display=line.style.display=teaWaiting?"none":"";
  const illustrated=["sky:S-04","epilogue:E-03","finale:B-02"].includes(s.id);
  if(!illustrated)warmPortraits(s,v.cursor);
  panel.dataset.speaker=l?.speaker||"";
  const choiceVisible=hasDialogueChoice(v);
  if(choiceVisible)for(const c of s.choices){const b=el("button");b.type="button";b.textContent=c.label[k];b.addEventListener("click",()=>{if(persist(engine.choose(c.id)))render()});choices.append(b)}
- if(l){const actor=campaign.cast[l.speaker],url=l.narration||illustrated?null:resolvePortrait(l.speaker,s.id,v.cursor);if(!url){panel.hidden=false;setPortrait(null);name.textContent=l.narration?s.title[k]:displayName(l.speaker,s,k);line.textContent=l.text[k];if(l.narration)delete panel.dataset.missingPortrait;else panel.dataset.missingPortrait=l.speaker}else{panel.hidden=false;setPortrait(url);delete panel.dataset.missingPortrait;name.textContent=displayName(l.speaker,s,k);line.textContent=l.text[k]}}
+ if(l){const actor=campaign.cast[l.speaker],url=l.narration||illustrated?null:resolvePortrait(l.speaker,s.id,v.cursor);if(!url){panel.hidden=false;setPortrait(null);name.textContent=l.narration?s.title[k]:displayName(l.speaker,s,k);line.textContent=l.text[k];if(l.narration||illustrated)delete panel.dataset.missingPortrait;else panel.dataset.missingPortrait=l.speaker}else{panel.hidden=false;setPortrait(url);delete panel.dataset.missingPortrait;name.textContent=displayName(l.speaker,s,k);line.textContent=l.text[k]}}
  else{panel.hidden=false;const last=choiceVisible?s.lines[Math.max(0,v.cursor-1)]:null,url=last&&!illustrated?resolvePortrait(last.speaker,s.id,Math.max(0,v.cursor-1)):null;setPortrait(url);delete panel.dataset.missingPortrait;name.textContent=choiceVisible?(k==="zh"?"你的选择":"Your choice"):s.title[k];line.textContent=choiceVisible?s.title[k]:""}
  for(const id of ["next","skip","auto"])buttons[id].hidden=!!choiceVisible;speedSelect.hidden=!!choiceVisible;
  buttons.next.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.skip.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.auto.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.history.setAttribute("aria-pressed",String(showHistory));
