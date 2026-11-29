@@ -410,13 +410,13 @@ function install(){
   else{const me=b.me();if(me)f.cast={node:-1,remaining:1.05,x:me.x,y:me.y};}
  }
  function releasePulse(b,f,c){
-  const n=f.nodes[c.node],r=56;
+  const n=f.nodes[c.node],r=c.radius||56;
   if(n?.done)return;
   const guards=alive(b).filter(x=>distance(x,c)<=r);
   
   if(n&&!n.done&&f.id==="finale:B-01"&&(!guards.includes(b.me())||b.me()?.inv>0)){n.openUntil=f.elapsed+4;notice(b,"牵引露出破绽！","The tether is exposed!");}
   if(n&&f.id==="finale:B-03"&&guards.length)n.hitGraceUntil=f.elapsed+1;
-  for(const cat of guards)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(4,cat.maxhp*.06),cat.x,cat.y);
+  for(const cat of guards)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(4,cat.maxhp*(c.power||.06)),cat.x,cat.y);
   if(c.style==="chain"){const dx=c.x-c.fromX,dy=c.y-c.fromY,len=Math.hypot(dx,dy)||1;for(const cat of alive(b)){if(guards.includes(cat))continue;const t=clamp(((cat.x-c.fromX)*dx+(cat.y-c.fromY)*dy)/(len*len),0,1);if(Math.hypot(cat.x-(c.fromX+dx*t),cat.y-(c.fromY+dy*t))<24)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(6,cat.maxhp*.09),cat.x,cat.y);}}
   paint(b);
   window.MorrowwishAudio?.effect?.("discover");
@@ -469,8 +469,8 @@ function install(){
    }
    if(f.coreStart==null&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)){f.coreStart=f.elapsed;paint(b);}
    if(!core.alive){if(f.coreStart!=null)b.startCaptureSeq();return;}
-   if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=2.6;}}
-   else if((f.cooldown-=d)<=0){const me=b.me();if(me?.alive){f.cast={node:-1,remaining:1.2,x:me.x,y:me.y};paint(b);}}
+   if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=c.phase===3?1.35:c.phase===2?1.9:2.6;}}
+   else if((f.cooldown-=d)<=0){const me=b.me();if(me?.alive){const phase=core.hp/core.maxhp<=.3?3:core.hp/core.maxhp<=.6?2:1;if(phase>(f.bossPhase||1))notice(b,...(phase===3?["噬忆兽狂暴了！","The Devourer is enraged!"]:["噬忆兽的回响正在增强！","The Devourer's echoes intensify!"]));f.bossPhase=phase;f.cast={node:-1,remaining:phase===3?1:1.2,x:me.x,y:me.y,phase,radius:phase===1?56:phase===2?68:80,power:phase===1?.06:phase===2?.085:.11,style:phase>=2&&++f.cycle%2===0?"chain":"pulse",fromX:core.x,fromY:core.y};paint(b);}}
 
  }
  const update=BP.update;
@@ -537,7 +537,7 @@ function install(){
     if(f.id==="finale:B-03")continue;
     ctx.textAlign="center";ctx.font="700 10px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, sans-serif";const name=tr(...finaleNodeLabel(f.id,n,f.nodes.indexOf(n)))+(n.done?(f.id==="finale:B-01"?tr(" 已切断"," broken"):tr(" 已点亮"," lit")):"");ctx.font="700 13px Cat Bond Nunito, Cat Bond WenKai GB, sans-serif";const tw=ctx.measureText(name).width;ctx.fillStyle="#202637e8";ctx.fillRect(n.x-tw/2-7,n.y-51,tw+14,21);ctx.fillStyle="#fff0ce";ctx.fillText(name,n.x,n.y-36);
   }
-  if(f.cast){if(f.cast.style==="chain"){ctx.save();ctx.strokeStyle="#eac19a";ctx.lineWidth=8;ctx.globalAlpha=.35;ctx.setLineDash([10,7]);ctx.beginPath();ctx.moveTo(f.cast.fromX,f.cast.fromY);ctx.lineTo(f.cast.x,f.cast.y);ctx.stroke();ctx.restore();}ctx.strokeStyle="#eac19a";ctx.fillStyle="rgba(218,132,100,.17)";ctx.beginPath();ctx.arc(f.cast.x,f.cast.y,56,0,Math.PI*2);ctx.fill();ctx.stroke();}
+  if(f.cast){if(f.cast.style==="chain"){ctx.save();ctx.strokeStyle="#eac19a";ctx.lineWidth=8;ctx.globalAlpha=.35;ctx.setLineDash([10,7]);ctx.beginPath();ctx.moveTo(f.cast.fromX,f.cast.fromY);ctx.lineTo(f.cast.x,f.cast.y);ctx.stroke();ctx.restore();}ctx.strokeStyle="#eac19a";ctx.fillStyle="rgba(218,132,100,.17)";ctx.beginPath();ctx.arc(f.cast.x,f.cast.y,f.cast.radius||56,0,Math.PI*2);ctx.fill();ctx.stroke();}
   ctx.restore();
  };
  function resultPanel(game,b,f,committed,won){
