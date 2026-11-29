@@ -19,6 +19,8 @@ on:
       - 'scripts/test-attribution-links.mjs' # Worker import changes must rerun social redirect tests.
       - 'scripts/check-cat-bond-premium-21x3.mjs' # Keep the complete duo-art release gate deployable.
       - 'scripts/test-analytics-integrity.mjs' # Analytics contract is a required pre-deploy gate.
+      - 'scripts/test-cat-bond-analytics-funnel.mjs' # Client counter and coalescing regressions.
+      - 'scripts/test-game-entry-attribution.mjs' # Client lifecycle and cost guards.
       - 'scripts/check-language.mjs' # Locale regression is a production release gate.
       - 'scripts/cat-bond-language-audit.mjs' # 19 game screens across desktop, mobile, site, portal.
       - 'scripts/cat-bond-interaction-language-qa.mjs' # Reproduce real post-click toasts and transactions.
