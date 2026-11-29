@@ -16,14 +16,17 @@ const pvCardIndex=statsPrefix.indexOf('metricCard(t("statPv")');
 const homeCardIndex=statsPrefix.indexOf('metricCard(t("statHome")');
 assert.ok(statsPrefix.startsWith('function render(j)')&&pvCardIndex>=0&&homeCardIndex>pvCardIndex,
  'Overall pageviews must be first and homepage views must immediately follow');
+const diagnosticsCode=inlineScript.slice(inlineScript.indexOf('const starbellSceneTitles='),inlineScript.indexOf('function renderSignals('));
+assert.ok(diagnosticsCode.includes('function renderStarbellDiagnostics('));
 for(const locale of ['zh','en']){
  const nodes={};
  const homeLabel=locale==='zh'?'网站首页浏览量':'Homepage views';
  const pvLabel=locale==='zh'?'全站页面浏览量':'All pageviews';
- const env={lastData:null,$:id=>(nodes[id]??={innerHTML:''}),
+ const env={lang:locale,escapeHTML:s=>String(s??''),lastData:null,$:id=>(nodes[id]??={innerHTML:''}),
   t:key=>key==='statHome'?homeLabel:key==='statPv'?pvLabel:key,format:n=>String(n),pct:(a,b)=>b?Math.round(a/b*1000)/10:0,
   metricCard:(name,value,note)=>'<div data-name="'+name+'">'+value+'</div>'};
- vm.runInNewContext(statsPrefix+"}\nrender({rollup:{pageviews:123,gameStarts:8,retries:2},byGame:[{game:'hub',pageviews:37},{game:'cat-bond',ends:3}]});",env);
+ vm.runInNewContext(diagnosticsCode+statsPrefix+"}\nrender({rollup:{pageviews:123,gameStarts:8,retries:2},byGame:[{game:'hub',pageviews:37},{game:'cat-bond',ends:3}]});",env);
+ assert.ok(nodes['starbell-diagnostics-body'].innerHTML.includes(locale==='zh'?'历史数据保留':'Historical totals remain'),'Legacy-only report renders the new panel without inventing counts');
  const html=nodes.stats.innerHTML;
  assert.equal((html.match(/<div data-name=/g)||[]).length,2,'Only website pageview cards remain');
  assert.ok(html.startsWith('<div data-name="'+pvLabel+'">123</div>'),locale+' overall pageviews must show 123 first');

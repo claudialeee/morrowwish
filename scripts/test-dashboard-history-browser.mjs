@@ -143,7 +143,7 @@ try{
    assert.equal(await page.locator('#games tfoot').count(),0,'Game table must not render a totals footer');
    assert.equal(await page.locator('#games tr').count(),8,'Seven existing games plus the independent Starbell preview must remain');
    const previewRow=page.locator('#games tr').first();
-   assert.equal(await previewRow.locator('a').getAttribute('href'),'https://cat-bond-preview.morrowwish.pages.dev/cat-bond/','Starbell must be first and use the separate preview URL');
+   assert.equal(await previewRow.locator('a').getAttribute('href'),'https://morrowwish.vercel.app/starbell/','Starbell must be first and use the official separate RPG URL');
    assert.ok((await previewRow.locator('td').allTextContents()).slice(1).every(x=>x.trim()===''),'Unobserved Starbell data stays blank');
    const visibleText=await page.locator('body').innerText();
    assert.ok(!/统计起点：11\/22 00:00|Since Nov 22, 2026, 12:00 AM PT/.test(visibleText),
@@ -173,7 +173,7 @@ try{
    const cards=await page.locator('#focus-grid .focus-card h3 a').evaluateAll(
     nodes=>nodes.map(n=>n.getAttribute('href')));
    assert.deepEqual(cards,[
-    'https://cat-bond-preview.morrowwish.pages.dev/cat-bond/','/cat-bond/','/pawsibly-innocent/','/tiny-town/','/elsewhere/',
+    'https://morrowwish.vercel.app/starbell/','/cat-bond/','/pawsibly-innocent/','/tiny-town/','/elsewhere/',
     '/flip-dash/','/parcel-panic/','/pocket-aquarium/'
    ],'Real browser must render all seven game worlds and the independent RPG preview');
    const card=page.locator('#focus-grid .focus-card').filter({has:page.locator('a[href="/cat-bond/"]')});

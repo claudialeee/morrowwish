@@ -253,7 +253,7 @@ jobs:
             if [ -n "$base" ] && git merge-base --is-ancestor "$base" "$GITHUB_SHA"; then
               git diff --name-only "$base" "$GITHUB_SHA" | grep -vE '^public/(cat-bond|pawsibly-innocent)/' > /tmp/mw-release-paths || true
               cat /tmp/mw-release-paths
-              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/analytics\.js|scripts/(check-source|test-analytics-integrity|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages)\.mjs|\.github/workflows/deploy-cloudflare\.yml)$' /tmp/mw-release-paths; then
+              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/analytics\.js|scripts/(check-source|test-analytics-integrity|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages)\.mjs|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing)\.yml|scripts/(test-vercel-static-routing|verify-vercel-static-routing)\.mjs|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
                 scope=site
               fi
             fi
@@ -297,7 +297,7 @@ jobs:
           npm run check
           node scripts/test-analytics-integrity.mjs
           node scripts/test-game-entry-attribution.mjs
-          node scripts/test-dashboard-sorting.mjs
+          # Dashboard sorting is already executed by npm run check; do not run it twice.
           # Promotion-history reconciliation is independent of game releases; do not block RPG deployment on it.
           node scripts/test-youtube-native.mjs
           node scripts/test-instagram-native.mjs
@@ -688,7 +688,9 @@ jobs:
             test "$(curl -sSL --max-time 15 -o /dev/null -w '%{http_code}' "$origin/api/summary?days=7")" = 401
           done
           origin=https://morrowwish.pages.dev
-          for preview_origin in https://cat-bond-preview.morrowwish.pages.dev https://starbell-portrait-preview.morrowwish.pages.dev; do
+          preview_origins="https://morrowwish.vercel.app"
+          if [[ "${{ inputs.full_live_d1_probe || false }}" == true ]]; then preview_origins="$preview_origins https://cat-bond-preview.morrowwish.pages.dev https://starbell-portrait-preview.morrowwish.pages.dev"; fi
+          for preview_origin in $preview_origins; do
           probe="mw-qa-$(node -e "process.stdout.write(require('node:crypto').randomUUID())")"
           for kind in visit session; do
             body=$(printf '{"kind":"%s","game":"starbell-preview","viewId":"%s","visitor":"ci-smoke","smokeProbe":"mw-qa-v1","starts":1,"ends":1}' "$kind" "$probe")
@@ -701,7 +703,7 @@ jobs:
             printf '%s' "$check" | grep -Fq "\"$key\":true"
           done
           done
-          echo "Exact release and both independent preview diagnostic ingestions verified: $GITHUB_SHA"
+          echo "Exact release and selected Starbell collector diagnostic ingestion verified: $GITHUB_SHA"
       - name: Publish automatic game promotion kit for each release
         if: steps.scope.outputs.scope == 'full'
         uses: actions/upload-artifact@v4
