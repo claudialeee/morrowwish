@@ -385,6 +385,20 @@ export const campaign = {
             "zh": "我们去看看。也许能弄清楚发生了什么。",
             "en": "Let's take a look. Maybe we can find out what's happening."
           }
+        },
+        {
+          "speaker": "qilan",
+          "text": {
+            "zh": "旧铃房就在前面。我留在这里照看阿婆。",
+            "en": "The bell house is just ahead. I'll stay with Gran."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "好，我们去找檐灯。",
+            "en": "Okay, let's find Alder."
+          }
         }
       ],
       "requires": [
@@ -405,22 +419,7 @@ export const campaign = {
         "en": "The old bell house"
       },
       "previous": "harbor:H-01",
-      "lines": [
-        {
-          "speaker": "qilan",
-          "text": {
-            "zh": "旧铃房就在前面。我留在这里照看阿婆。",
-            "en": "The bell house is just ahead. I'll stay with Gran."
-          }
-        },
-        {
-          "speaker": "player",
-          "text": {
-            "zh": "好，我们去找檐灯。",
-            "en": "Okay, let's find Alder."
-          }
-        }
-      ],
+      "lines": [],
       "requires": [],
       "choices": [],
       "lineGate": [],
@@ -2762,5 +2761,5 @@ export const campaign = {
   "runtimeRevision": "starbell-story-causality-v3",
   "eventTimingRevision": 1,
   "storyRevision": 3,
-  "narrativeRevision": 3
+  "narrativeRevision": 4
 };

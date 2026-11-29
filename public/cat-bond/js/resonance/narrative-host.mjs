@@ -160,7 +160,7 @@ function install(){
     if(v.objective.length&&(!v.current.choices.length||v.choice)){close();return;}
    }
    if(v.cursor===v.current.lines.length&&!v.objective.length&&(!v.current.choices.length||v.choice)){
-    const old=v.current.id,r=runtime.finish();if(r.ok){if(openedScene===old)close();if(old==="epilogue:E-03")showEndingTitle();else if(old==="epilogue:E-01"&&window.__game?.scene==="yard")show();else if(old==="finale:B-03"&&window.__game?.scene==="map"&&window.WorldMap?.currentRegion==="finale")void window.CatBondChapterCinematics?.play?.("finale:B-04");}
+    const old=v.current.id,r=runtime.finish();if(r.ok){if(openedScene===old)close();if(old==="harbor:H-01"&&runtime.view().current?.id==="harbor:H-02")scheduleFinish();if(old==="epilogue:E-03")showEndingTitle();else if(old==="epilogue:E-01"&&window.__game?.scene==="yard")show();else if(old==="finale:B-03"&&window.__game?.scene==="map"&&window.WorldMap?.currentRegion==="finale")void window.CatBondChapterCinematics?.play?.("finale:B-04");}
    }
   })
  }
