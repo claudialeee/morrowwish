@@ -453,3 +453,16 @@ try{
  assert.equal(cost.full,7,'missing anchor forces full refresh');
 }finally{Date.now=realNow;}
 console.log('Cost guard: concurrent scans, late historical delta, idle refresh and reconciliation PASS.');
+
+ // Two games in one browser; only the first cleared, even after a new page.
+ rows.splice(0,rows.length);
+ const journeyA='11111111-1111-4111-8111-111111111111',journeyB='22222222-2222-4222-8222-222222222222';
+ for(const [id,runId,signals,scene] of [['journey-a',journeyA,{bond_enter:1,rpg_new:1},'harbor_h_01'],['journey-b',journeyB,{bond_enter:1,rpg_new:1},'forest_f_01'],['journey-a-resumed',journeyA,{bond_enter:1,rpg_continue:1,rpg_ending:1},'epilogue_e_03']]){
+  assert.equal((await api(v2(id,'one-browser',{kind:'visit'}),env)).status,202);
+  const event={kind:'session',seq:0,runId,journeyVersion:1,signals,rpgScene:scene};
+  assert.equal((await api(v2(id,'one-browser',event),env)).status,202);
+  assert.equal((await api(v2(id,'one-browser',event),env)).status,202);
+ }
+ const journeys=(await (await api(cachedReq(),env)).json()).byGame.find(g=>g.game==='starbell-preview').journeyMetrics;
+ assert.equal(journeys.newJourneys,2);assert.equal(journeys.clearedJourneys,1);assert.equal(journeys.clearedInRange,1);assert.equal(journeys.health.journeySessions,3);assert.equal(journeys.health.missingVisitSessions,0);
+ console.log('Distinct save journey, cross-page completion, duplicate delivery and collection health PASS.');

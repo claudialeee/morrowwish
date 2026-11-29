@@ -217,6 +217,40 @@ function starbellDiagnostics(g,x){
  for(const offset of [1,7]){let eligible=0,returned=0;for(const p of people.values()){const first=[...p.days].sort()[0];if(!first)continue;const d=new Date(first+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+offset);const target=d.toISOString().slice(0,10);if(target<today){eligible++;if(p.days.has(target))returned++;}}retention["d"+offset]={eligible,returned};}
  return {version:2,views:all.length,readyViews:count(all,"rpg_ready"),titleNewViews:count(all,"rpg_title_new"),titleContinueViews:count(all,"rpg_title_continue"),failedStartViews:count(all,"rpg_start_failed"),playedViews:played.length,newGames:c("rpg_new"),continuedGames:c("rpg_continue"),newGameViews:fresh.length,newOpeningViews:count(fresh,"rpg_opening"),newFirstBattleViews:count(fresh,"rpg_b_start_harbor"),newFirstBossWinViews:count(fresh,"rpg_b_win_harbor"),firstVisitStoryClearViews:count(fresh,"rpg_ending"),storyCompletions:c("rpg_ending"),storyClearBrowsers:[...people.values()].filter(p=>p.clearedInRange).length,trackedBrowsers:people.size,medianActiveSeconds:median(observed.filter(v=>v.active>0).map(v=>v.active)),carryoverViews:observed.length-all.length,withStableProgress,inactiveUnfinished,modeRows,chapterProgress,scenes,combat,puzzles,retention,cutoff};
 }
+// Additive save-scoped reporting using the cached full snapshot, not additional SQL.
+function starbellJourneyMetrics(snapshot,x){
+ const end=x.dates.at(-1),start=x.dates[0],cap=snapshot.snapshotAt||Date.now();
+ if(!start||!end)return null;
+ const inRange=r=>{const day=localDay(Number(r.ts));return day>=start&&day<=end;};
+ const ordered=snapshot.rows.filter(r=>r.game==="starbell-preview"&&Number(r.ts)<=cap&&localDay(Number(r.ts))<=end).sort((a,b)=>Number(a.ts)-Number(b.ts)||Number(a.id)-Number(b.id));
+ const visits=new Set(),sessionViews=new Set(),players=new Map(),journeys=new Map(),health={visits:0,sessions:0,missingVisitSessions:0,latestVisitAt:null,latestSessionAt:null,readyMeasured:0,readyMs:0,resourceErrors:0,runtimeErrors:0,startFailures:0,journeySessions:0};
+ for(const r of ordered)if(r.kind==="visit"&&r.view_id)visits.add(r.view_id);
+ const val=(s,k)=>Math.max(0,Math.min(10000,Number(s[k])||0));
+ for(const r of ordered){
+  const ts=Number(r.ts),day=localDay(ts),d=r.data||{},s=d.signals||{},inside=inRange(r);
+  if(r.kind==="visit"){if(inside){health.visits++;health.latestVisitAt=ts;}continue;}
+  if(r.kind!=="session")continue;
+  if(inside){health.sessions++;health.latestSessionAt=ts;if(r.view_id&&!visits.has(r.view_id))health.missingVisitSessions++;if(r.view_id)sessionViews.add(r.view_id);
+   health.readyMeasured+=val(s,"rpg_ready_measured");health.readyMs+=val(s,"rpg_ready_ms");health.runtimeErrors+=val(s,"rpg_runtime_error");health.startFailures+=val(s,"rpg_start_failed");
+   for(const k of Object.keys(s))if(/^rpg_resource_error_/.test(k))health.resourceErrors+=val(s,k);}
+  if(r.visitor&&(val(s,"bond_enter")||Number(d.activeSeconds)>0)){
+   if(!players.has(r.visitor))players.set(r.visitor,new Set());players.get(r.visitor).add(day);
+  }
+  if(Number(d.journeyVersion)!==1||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.run_id||""))continue;
+  if(inside)health.journeySessions++;
+  let j=journeys.get(r.run_id);if(!j){j={started:null,cleared:null,last:0,scene:null,mode:d.previewMode||"unknown"};journeys.set(r.run_id,j);}
+  if(val(s,"rpg_new")&&j.started===null){j.started=ts;j.mode=d.previewMode||"unknown";}
+  if(val(s,"rpg_ending")&&j.cleared===null)j.cleared=ts;
+  if(val(s,"bond_enter")||Number(d.activeSeconds)>0||Object.keys(s).some(k=>/^rpg_(?:scene_|enter_|done_|ending|b_|p)/.test(k)&&val(s,k)>0)){j.last=ts;if(typeof d.rpgScene==="string"&&/^[a-z]+_[a-z]+_\d+$/.test(d.rpgScene))j.scene=d.rpgScene;}
+ }
+ let cutoff=cap;if(end<localDay(cap)){const next=new Date(end+"T12:00:00Z");next.setUTCDate(next.getUTCDate()+1);const day=next.toISOString().slice(0,10);for(const h of [7,8]){const t=Date.parse(day+"T00:00:00Z")+h*3600000;if(localDay(t)===day&&localDay(t-1)!==day){cutoff=t;break;}}}
+ const cohort=[...journeys.values()].filter(j=>j.started!==null&&localDay(j.started)>=start&&localDay(j.started)<=end),mature=cohort.filter(j=>j.started<=cutoff-86400000),stalled=new Map();
+ for(const j of cohort)if(j.cleared===null&&j.last>0&&j.last<=cutoff-86400000){const k=j.scene||"unknown";stalled.set(k,(stalled.get(k)||0)+1);}
+ const retention={};
+ for(const offset of [1,7]){let eligible=0,returned=0;for(const days of players.values()){const first=[...days].sort()[0];if(first<start||first>end)continue;const d=new Date(first+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+offset);const target=d.toISOString().slice(0,10);if(target<=end&&target<localDay(cap)){eligible++;if(days.has(target))returned++;}}retention["d"+offset]={eligible,returned};}
+ const modes=["portrait","landscape","unknown"].map(mode=>{const c=cohort.filter(j=>j.mode===mode);return {mode,newJourneys:c.length,cleared:c.filter(j=>j.cleared!==null).length};});
+ return {version:1,newJourneys:cohort.length,clearedJourneys:cohort.filter(j=>j.cleared!==null).length,matureJourneys:mature.length,matureCleared:mature.filter(j=>j.cleared!==null).length,clearedInRange:[...journeys.values()].filter(j=>j.cleared!==null&&localDay(j.cleared)>=start&&localDay(j.cleared)<=end).length,stalled:[...stalled].map(([scene,count])=>({scene,count})).sort((a,b)=>b.count-a.count),retention,modes,health:{...health,sessionViews:sessionViews.size,meanReadyMs:health.readyMeasured?Math.round(health.readyMs/health.readyMeasured):null},covered:health.journeySessions>0||cohort.length>0};
+}
 function mainStats(x){
   const {rows,dates}=x,visits=rows.filter(r=>r.kind==="visit"),sessions=rows.filter(r=>r.kind==="session");
   const sum=(r,k)=>r.reduce((a,b)=>a+Math.max(0,Number(b.data[k])||0),0);
@@ -629,6 +663,7 @@ if(p==="/api/summary"||p==="/api/elsewhere-summary"){
     const snapshot=await read(snapshotReq,env,category),x=selectRange(snapshot,range);
     const result=category==="arcade"?mainStats(x):elsewhereStats(x);
     result.range=x.range;
+    if(category==="arcade"){const r=result.byGame.find(g=>g.game==="starbell-preview");if(r)r.journeyMetrics=starbellJourneyMetrics(snapshot,x);}
     const saved=state.snapshots.get(category);
     if(saved?.value.rows===snapshot.rows)result.updated=new Date(saved.at).toISOString();
     if(category==="arcade")result.socialPulse=await socialPulseFor(env,typeof SOCIAL_CAMPAIGN==="undefined"?null:SOCIAL_CAMPAIGN);
