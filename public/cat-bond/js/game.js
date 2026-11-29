@@ -1524,6 +1524,12 @@ class Game {
         const desc=document.createElement('p');desc.textContent=info.desc;
         row.appendChild(label);row.appendChild(desc);details.appendChild(row);
       }
+      if(this.battle.duo){
+        const duo=this.battle.duo,row=document.createElement('div');row.className='battle-help-skill-row';
+        const label=document.createElement('strong');label.textContent=(en?'Duo ultimate: ':'双猫合击：')+duo.name;
+        const desc=document.createElement('p');desc.textContent=en?'Charge to 100%, then tap the Duo button or press F. Keep both partners in the fight.':'充能达到100%后，点击合击按钮或按 F。保持两只搭档猫咪在战斗中。';
+        row.append(label,desc);details.appendChild(row);
+      }
       host.appendChild(details);
     }
   }
@@ -1668,20 +1674,16 @@ class Game {
         duoButton.classList.toggle('duo-channeling',channeling);
         const duoLabel=duoButton.querySelector('.duo-burst-label')||duoButton;
         duoButton.style.setProperty('--duo-charge',Math.max(0,Math.min(100,b.duoCharge))+'%');
-        if(!channeling&&b.duoCharge>=100&&b.duoCd>0){duoLabel.textContent=(zh?'合击冷却 ':'Duo cooldown ')+Math.ceil(b.duoCd)+(zh?'秒':'s');}else if(!channeling&&b.duoCharge>=100&&b.isPortraitArena?.()&&!window.CatBondPremiumCinematics?.portraitReady?.(b.duo.elementPair,b.duo.tier)){duoLabel.textContent=zh?'合击原画加载中…':'Loading duo artwork…';}else if(channeling){
-          // One compact in-world ultimate button, not a new obstruction.
-          duoLabel.textContent='✦ '+(zh?'共鸣持续 ':'Resonance ')+
-            b.duoField.remaining.toFixed(1)+(zh?'秒':'s');
-        }else{
-          duoLabel.textContent=b.duoReady()
-            ?'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+b.duo.name+'！'
-            :'💞 '+(zh?'双猫合击 · ':'Duo Ultimate · ')+Math.floor(b.duoCharge)+'%';
-          duoButton.setAttribute('aria-label',
-            zh?'双猫合击，当前充能'+Math.floor(b.duoCharge)+'%，快捷键 F'
-              :'Duo ultimate, '+Math.floor(b.duoCharge)+'% charged, shortcut F');
-          duoButton.title=zh?'双猫合击 · 充能达到100%后释放（电脑F键）'
-            :'Duo Ultimate · Cast at 100% charge (F on desktop)';
-        }
+        const charge=Math.floor(b.duoCharge),ready=b.duoReady(),skill=b.duo.name;
+        let label,detail;
+        if(channeling){label=(zh?'共鸣 ':'Resonance ')+b.duoField.remaining.toFixed(1)+(zh?'秒':'s');detail=label;}
+        else if(charge>=100&&b.duoCd>0){label=(zh?'冷却 ':'Cooldown ')+Math.ceil(b.duoCd)+(zh?'秒':'s');detail=label;}
+        else if(charge>=100&&b.isPortraitArena?.()&&!window.CatBondPremiumCinematics?.portraitReady?.(b.duo.elementPair,b.duo.tier)){label=zh?'原画加载中…':'Loading art…';detail=zh?'合击原画加载中':'Loading duo artwork';}
+        else{label=ready?skill:(zh?'合击 ':'Duo ')+charge+'%';detail=(zh?'双猫合击：':'Duo ultimate: ')+skill+' · '+charge+'%';}
+        if(duoLabel.textContent!==label)duoLabel.textContent=label;
+        const access=detail+(zh?'，快捷键 F':' · Shortcut F');
+        if(duoButton.getAttribute('aria-label')!==access)duoButton.setAttribute('aria-label',access);
+        duoButton.title=access;
       }
     }
     // move cooldowns; refresh labels if active cat changed

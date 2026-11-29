@@ -638,18 +638,10 @@
 #stage #battle-ui .battle-enemy-track.sb-duel-health:not([hidden]){display:block!important;position:relative;height:10px!important;min-height:10px!important}
 #stage #battle-ui .battle-enemy-track.sb-duel-health::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;background:#e7b356;box-shadow:0 0 1px #704a26;pointer-events:none}
 
-/* The on-demand skill guide must not cover top status or the touch controls. */
+/* Portrait skill reference lives in the paused Controls dialog, not over combat.
+   Suppress hover tooltips even on desktop browsers using a narrow viewport. */
 @media(orientation:portrait) and (max-width:700px){
- #stage #battle-ui.on #battle-skill-guide:not([hidden]){
-  top:calc(min(260px,34dvh) + env(safe-area-inset-top,0px))!important;
-  bottom:calc(194px + env(safe-area-inset-bottom,0px))!important;
-  left:max(9px,env(safe-area-inset-left,0px))!important;
-  right:max(9px,env(safe-area-inset-right,0px))!important;
-  width:auto!important;max-height:none!important;box-sizing:border-box!important;
-  overflow:auto!important;
- }
- #stage #battle-ui.on #battle-skill-guide-close{width:44px;height:44px}
- #stage #battle-ui.on:has(#battle-skill-guide:not([hidden])) .cb-finale-hud{visibility:hidden!important;pointer-events:none!important}
+ #stage #battle-ui.on #battle-skill-tooltip{display:none!important}
  #stage #battle-ui.on .cb-finale-hud.cb-finale-details-open{
   max-height:calc(100% - var(--cb-rpg-hud-top,200px) - 194px - env(safe-area-inset-bottom,0px))!important;
  }

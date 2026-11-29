@@ -2801,7 +2801,7 @@ const UI = {
     let cls,msg;
     if(haveCounter){
       cls='mu-good';
-      msg=(en?`✓ Your `:`✓ 队伍中 `)+State.catName(haveCounter)+(en?` counters ${elName[wildEl]}`:` 克制 ${elName[wildEl]}系`);
+      msg=en?(haveCounter.protagonist||State.catName(haveCounter)==='You'?`✓ You counter ${elName[wildEl]}`:`✓ ${State.catName(haveCounter)} counters ${elName[wildEl]}`):`✓ 队伍中 ${State.catName(haveCounter)} 克制 ${elName[wildEl]}系`;
     } else if(benchCounter){
       cls='mu-hint';
       msg=(en?`💡 Bench ${State.catName(benchCounter)} (${elName[S.elementOf(benchCounter.species)]}) counters this — bring ${State.catName(benchCounter)} in`
