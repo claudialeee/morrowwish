@@ -8,7 +8,7 @@ assert.ok(!/scripts\/(?:test-|check-|scoped-game-release)/.test(triggers));
 assert.ok(!triggers.includes('.github/workflows/deploy-cloudflare.yml'));
 assert.ok(d.includes("cancel-in-progress: ${{ github.event_name == 'push' }}"));
 assert.ok(d.includes("needs.plan.outputs.cat_scope == 'media'")&&d.includes("needs.plan.outputs.paw_scope == 'media'"));
-assert.ok(d.includes("needs.plan.outputs.analytics == 'true' || inputs.full_live_d1_probe == true"));
+assert.ok(d.includes("(needs.plan.outputs.analytics == 'true' && steps.scope.outputs.scope != 'starbell') || inputs.full_live_d1_probe == true"));
 assert.ok(d.indexOf('Refuse superseded site before setup')<d.indexOf('Install dependencies'));
 for(const n of ['auto-publish-portals','portal-release-queue']){
  const s=read('.github/workflows/'+n+'.yml');
