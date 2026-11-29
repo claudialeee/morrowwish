@@ -1,0 +1,53 @@
+name: D1 read-only Starbell completion audit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/d1-readonly-starbell-clear-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: d1-readonly-starbell-clear-check
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Inspect bounded recent aggregate completion evidence (no player IDs or writes)
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_D1_RECOVERY_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const url='https://api.cloudflare.com/client/v4/accounts/ad5c7e2459db758ac4a41973f4f6028b/d1/database/fbd62f69-1811-4538-a17f-ecc5be8ad7cc/query';
+          async function query(sql,params){
+            const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+process.env.TOKEN,'Content-Type':'application/json'},body:JSON.stringify({sql,params}),signal:AbortSignal.timeout(15000)});
+            const j=await r.json();assert.ok(r.ok&&j.success&&j.result[0].success!==false,'Read-only D1 query rejected (HTTP '+r.status+')');return j.result[0];
+          }
+          const cutoff=Date.now()-6*3600000;
+          const sql=`WITH recent AS MATERIALIZED (
+            SELECT game,kind,ts,payload FROM events INDEXED BY idx_events_category_ts_id
+            WHERE category='arcade' AND ts>=? ORDER BY ts DESC,id DESC LIMIT 1500
+          ), target AS (SELECT * FROM recent WHERE game='starbell-preview')
+          SELECT (SELECT COUNT(*) FROM recent) AS scanned,
+            COUNT(*) AS starbellRows,
+            SUM(CASE WHEN kind='visit' THEN 1 ELSE 0 END) AS visits,
+            SUM(CASE WHEN kind='session' THEN 1 ELSE 0 END) AS sessions,
+            SUM(CASE WHEN json_extract(payload,'$.metricsVersion')>=2 THEN 1 ELSE 0 END) AS v2,
+            SUM(CASE WHEN json_extract(payload,'$.techVersion')=1 THEN 1 ELSE 0 END) AS techVersion1,
+            SUM(CASE WHEN json_extract(payload,'$.journeyVersion')=1 THEN 1 ELSE 0 END) AS journeyTagged,
+            SUM(COALESCE(json_extract(payload,'$.signals.rpg_ending'),0)) AS endingSignals,
+            SUM(CASE WHEN json_extract(payload,'$.rpgCompleted')=1 THEN 1 ELSE 0 END) AS completedSnapshots,
+            SUM(CASE WHEN json_extract(payload,'$.rpgScene')='epilogue_e_03' THEN 1 ELSE 0 END) AS finalSceneSnapshots,
+            SUM(COALESCE(json_extract(payload,'$.signals.rpg_scene_done_epilogue_e_03'),0)) AS finalSceneDone,
+            SUM(COALESCE(json_extract(payload,'$.signals.rpg_b_win_finale_b03'),0)) AS finalBossWins,
+            SUM(COALESCE(json_extract(payload,'$.signals.bond_battle_end_v2'),0)) AS battleEnds,
+            MAX(ts) AS latestReceipt,
+            MAX(CASE WHEN json_extract(payload,'$.signals.rpg_ending')>0 THEN ts ELSE NULL END) AS latestEnding
+          FROM target`;
+          const plan=await query('EXPLAIN QUERY PLAN '+sql,[cutoff]);
+          assert.ok(plan.results.some(x=>x.detail.includes('idx_events_category_ts_id')),'Expected indexed bounded read');
+          const r=await query(sql,[cutoff]);assert.equal(Number(r.meta?.rows_written||0),0);
+          console.log('COMPLETION_AUDIT '+JSON.stringify({cutoff:new Date(cutoff).toISOString(),counts:r.results[0],rowsRead:r.meta?.rows_read,rowsWritten:r.meta?.rows_written}));
+          NODE
