@@ -1,4 +1,4 @@
-import "./narrative-host.mjs?v=garden-trust-20261129";
+import "./narrative-host.mjs?v=names-art-20261129";
 import "./npc-world.mjs?v=garden-trust-20261129";
 import "./ambient-play.mjs?v=garden-trust-20261129";
 import "./world-runtime.mjs?v=names-art-20261129";

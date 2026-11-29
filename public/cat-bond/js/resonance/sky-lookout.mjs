@@ -1,6 +1,6 @@
 // A short interactive rest, not a quest or a new persistence gate.
 const asset=p=>new URL("../../assets/"+p,import.meta.url).href;
-export function mountSkyLookout(context,{player,muling,language,onReady}){
+export function mountSkyLookout(context,{player,muling,language,onReady,initialCursor=0}){
  const doc=context.ownerDocument,make=(tag,cls)=>{const n=doc.createElement(tag);n.className=cls;return n;};
  const stage=make("div","sky-lookout-view"),actions=make("div","sky-lookout-actions"),caption=make("span","sky-lookout-caption");
  const root=context.closest(".res-host");root?.classList.add("rw-lookout-full");stage.style.cssText="position:absolute;inset:0;overflow:hidden;background:center / cover;pointer-events:none;z-index:0";
@@ -8,18 +8,18 @@ export function mountSkyLookout(context,{player,muling,language,onReady}){
  const arrivalArt=()=>{stage.style.backgroundImage=`url("${asset(tall()?"mobile-portrait/story-cloud-tea.webp":"resonance-world-v2/sky.webp")}")`;stage.style.backgroundPosition=tall()?"center 57%":"center 43%";};arrivalArt();
  const seated=make("img","sky-lookout-painting");// The portrait lookout painting is an establishing shot, not the seated cast.
  const wideSeated=asset("story-art/cloud-lookout.jpg"),portraitSeated=asset("mobile-portrait/story-cloud-tea-seated.webp");
- seated.src=tall()?portraitSeated:wideSeated;seated.alt="";seated.decoding="async";seated.hidden=true;
+ seated.alt="";seated.decoding="async";seated.hidden=true;
  seated.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#c6cdee;z-index:2;pointer-events:none";
  actions.style.cssText="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0";
  const sit=make("button"),walk=make("button");for(const btn of [sit,walk]){btn.type="button";btn.style.cssText="min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid #d7bd8b;background:#fff2dc;color:#4d4053;font:inherit;cursor:pointer";}
  stage.append(seated);
  actions.append(sit,walk);context.replaceChildren(actions,caption);root?.prepend(stage);
- let pose="",choice="",disposed=false,decoded=false,failed=false,loadTimer=0;
+ let pose=initialCursor>0?"sit":"",choice="",disposed=false,decoded=false,failed=false,loadTimer=0;
  const stopLoad=()=>{clearTimeout(loadTimer);loadTimer=0;};
  const notify=()=>{render(language(),choice);onReady?.();};
- const armLoad=()=>{stopLoad();if(pose==="sit"&&!decoded&&!failed)loadTimer=setTimeout(()=>{failed=true;notify();},10000);};
- const ready=()=>{const src=seated.src;const finish=()=>{if(!disposed&&seated.src===src&&seated.naturalWidth>0){decoded=true;failed=false;stopLoad();notify();}};Promise.resolve(seated.decode?.()).then(finish,finish);};seated.addEventListener("load",ready);if(seated.complete&&seated.naturalWidth)ready();
- let lastTall=tall();const artError=()=>{if(disposed)return;decoded=false;if(seated.src!==wideSeated){seated.src=wideSeated;armLoad();}else{failed=true;stopLoad();notify();}};seated.addEventListener("error",artError);
+ const armLoad=()=>{stopLoad();if(pose==="sit"&&!decoded&&!failed)loadTimer=setTimeout(()=>{if(seated.src!==wideSeated){seated.src=wideSeated;armLoad();}else{failed=true;notify();}},2200);};
+ const ready=()=>{const src=seated.src;queueMicrotask(()=>{if(!disposed&&seated.src===src&&seated.naturalWidth>0){decoded=true;failed=false;stopLoad();notify();}});};seated.addEventListener("load",ready);
+ let lastTall=tall();const artError=()=>{if(disposed)return;decoded=false;if(seated.src!==wideSeated){seated.src=wideSeated;armLoad();}else{failed=true;stopLoad();notify();}};seated.addEventListener("error",artError);seated.src=lastTall?portraitSeated:wideSeated;if(seated.complete&&seated.naturalWidth)ready();armLoad();
  const resize=()=>{if(lastTall!==tall()){lastTall=tall();decoded=false;failed=false;seated.src=lastTall?portraitSeated:wideSeated;armLoad();notify();}else render(language(),choice);};window.addEventListener("resize",resize);
  function render(k,selected){
   if(disposed)return;choice=selected||"";const zh=k==="zh";

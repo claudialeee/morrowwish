@@ -1,8 +1,8 @@
 import "./adventure-play.mjs?v=regional-depth-20261127";
 import {companionTalents} from "./companion-talents.mjs";
 import {campaign} from "./campaign.mjs";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=garden-trust-20261129";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=skip-touch-20261129";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=names-art-20261129";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=names-art-20261129";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
 import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=narrative-continuity-20261128-r1";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
