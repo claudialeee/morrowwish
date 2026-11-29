@@ -679,7 +679,7 @@ class YardScene {
     this.capacity=this.yardCapacity();
     const candidates=[...representatives.values()];
     const finished=window.__CAT_BOND_CANONICAL_ACTIVE__&&window.CatBondResonance?.view?.()?.ending;
-    const pinned=finished?[roster.find(c=>c.protagonist===true)||roster[0],roster.find(c=>c.storyActor==='muling')].filter(Boolean):[];
+    const pinned=window.__CAT_BOND_CANONICAL_ACTIVE__?[roster.find(c=>c.protagonist===true)||roster[0],finished?roster.find(c=>c.storyActor==='muling'):null].filter(Boolean):[];
     const remaining=candidates.filter(c=>!pinned.some(p=>p.species===c.species));const pageSize=Math.max(1,this.capacity-pinned.length);
     this.pageCount=Math.max(1,Math.ceil(remaining.length/pageSize));
     this.page=Math.min(this.page||0,this.pageCount-1);
@@ -786,7 +786,7 @@ class YardScene {
   }
   update(dt) {
     if(this._gardenState!==State.S)this.rebuild();
-    const mouse = this.game.mouse;
+    const mouse = window.__CAT_BOND_CANONICAL_ACTIVE__?null:this.game.mouse;
     window.GardenProjects?.update?.(dt);
     // A cat heading to a structure steers itself first, then runs normal motion.
     for(const e of this.entities){
@@ -797,7 +797,7 @@ class YardScene {
     }
     this.updateBuildingPlay(dt);
     const duo=window.CatRelations?.chosen?.()||[];
-    if(duo.length===2){
+    if(!window.__CAT_BOND_CANONICAL_ACTIVE__&&duo.length===2){
       const a=this.entities.find(e=>e.cat.uid===duo[0].uid);
       const b=this.entities.find(e=>e.cat.uid===duo[1].uid);
       if(a&&b&&!a._gardenTask&&!b._gardenTask&&!a._buildTarget&&!b._buildTarget&&!(a._playBuildT>0)&&!(b._playBuildT>0)){
