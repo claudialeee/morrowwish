@@ -176,6 +176,10 @@ try{
     'https://morrowwish.vercel.app/starbell/','/cat-bond/','/pawsibly-innocent/','/tiny-town/','/elsewhere/',
     '/flip-dash/','/parcel-panic/','/pocket-aquarium/'
    ],'Real browser must render all seven game worlds and the independent RPG preview');
+   const starbellCard=page.locator('#focus-grid .focus-card[data-game="starbell-preview"]');
+   assert.equal(await starbellCard.count(),1,'Starbell has exactly one game detail card');
+   assert.equal(await starbellCard.locator('#starbell-diagnostics-body').count(),1,'Diagnostics belong inside the Starbell game card');
+   assert.equal(await page.locator('#starbell-diagnostics-body').count(),1,'No second Starbell diagnostics card');
    const layout=await page.locator('#focus-grid').evaluate(el=>{
     const bounds=el.getBoundingClientRect(),cards=[...el.querySelectorAll(':scope > .focus-card')];
     return {width:bounds.width,cards:cards.map(c=>{const r=c.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,bottom:r.bottom};})};

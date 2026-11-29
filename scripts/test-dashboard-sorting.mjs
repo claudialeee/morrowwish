@@ -25,7 +25,7 @@ for(const locale of ['zh','en']){
  const env={lang:locale,gameNames:{},dateFormat:v=>v,escapeHTML:s=>String(s??''),lastData:null,$:id=>(nodes[id]??={innerHTML:''}),
   t:key=>key==='statHome'?homeLabel:key==='statPv'?pvLabel:key,format:n=>String(n),pct:(a,b)=>b?Math.round(a/b*1000)/10:0,
   metricCard:(name,value,note)=>'<div data-name="'+name+'">'+value+'</div>'};
- vm.runInNewContext(diagnosticsCode+statsPrefix+"}\nrender({rollup:{pageviews:123,gameStarts:8,retries:2},byGame:[{game:'hub',pageviews:37},{game:'cat-bond',ends:3}],collectionHealth:[{game:'cat-bond',visits:2,sessions:4,matched:2,unmatched:1,unidentified:1,latestVisitAt:1795982400000,latestSessionAt:1795982400000}]});",env);
+ vm.runInNewContext(diagnosticsCode+statsPrefix+"}\nrender({rollup:{pageviews:123,gameStarts:8,retries:2},byGame:[{game:'hub',pageviews:37},{game:'cat-bond',ends:3}],collectionHealth:[{game:'cat-bond',visits:2,sessions:4,matched:2,unmatched:1,unidentified:1,latestVisitAt:1795982400000,latestSessionAt:1795982400000}]});\nrenderStarbellDiagnostics(lastData.byGame);",env);
  assert.ok(nodes['starbell-diagnostics-body'].innerHTML.includes(locale==='zh'?'历史数据保留':'Historical totals remain'),'Legacy-only report renders the new panel without inventing counts');
  assert.ok(nodes['collection-health-body'].innerHTML.includes('2 / 1 / 1'),'Collection health accounts for all received session categories');
  const html=nodes.stats.innerHTML;
@@ -133,7 +133,7 @@ for(const locale of ['zh','en'])for(const v2 of [false,true]){
   $:id=>(dom[id]??={innerHTML:''})};
  const focusCode=inlineScript.slice(inlineScript.indexOf('function renderSignals('),
   inlineScript.indexOf('\nfunction render(j)'));
- vm.runInNewContext(focusCode+';globalThis.draw=renderSignals;',env);
+ vm.runInNewContext(diagnosticsCode+focusCode+';globalThis.draw=renderSignals;',env);
  env.draw([bond]);
  const card=dom['focus-grid'].innerHTML;
  assert.ok(card.includes('<div class="focus-metrics">'),'Game metrics are grouped into horizontal grids');
@@ -162,7 +162,7 @@ console.log('Cat Bond dashboard gate: play/finish cells use page-level counts; b
 // a gameplay detail card; do not silently revert to four flagship cards.
 const sevenIds=['cat-bond','pawsibly-innocent','tiny-town','elsewhere',
  'flip-dash','parcel-panic','pocket-aquarium'];
-const allRender=inlineScript.slice(inlineScript.indexOf('function renderSignals('),
+const allRender=diagnosticsCode+inlineScript.slice(inlineScript.indexOf('function renderSignals('),
  inlineScript.indexOf('\nfunction render(j)'));
 for(const locale of ['zh','en']){
  const nodes={};
@@ -366,3 +366,15 @@ for(const locale of ['zh','en']){
 assert.ok(inlineScript.includes('Visits with battle results'),'Battle-result visits remain available in gameplay details');
 
 for(const locale of ['zh','en']){const nodes={},env={lang:locale,elsewhereData:null,gameNames:{},escapeHTML:x=>String(x??''),format:x=>String(x),pct:(a,b)=>b?Math.round(100*a/b):0,t:k=>k,$:id=>(nodes[id]??={innerHTML:''})};vm.runInNewContext(allRender+';globalThis.renderFeedback=renderSignals;',env);env.renderFeedback([{game:'cat-bond',pageviews:2,signals:{play_feedback_offer:2,play_feedback_open:1,play_feedback_confusing:1}},{game:'starbell-preview',pageviews:1,signals:{play_feedback_offer:1,play_feedback_open:1,play_feedback_not_fun:1}}]);const out=nodes['focus-grid'].innerHTML;assert.ok(out.includes(locale==='zh'?'问卷入口访问 / 打开 / 回答':'Survey offered / opened / answered'));assert.ok(out.includes(locale==='zh'?'没看懂 <b>1':'Confusing <b>1'));assert.ok(out.includes(locale==='zh'?'不太好玩 <b>1':'Not fun <b>1'));}
+
+// One RPG article owns both the diagnostics and the historical measurements.
+for(const locale of ['zh','en']){
+ const nodes={},env={lang:locale,elsewhereData:null,gameNames:{},escapeHTML:x=>String(x??''),format:x=>String(x),pct:(a,b)=>b?Math.round(100*a/b):0,t:k=>k,$:id=>(nodes[id]??={innerHTML:''})};
+ vm.runInNewContext(allRender+';globalThis.draw=renderSignals;',env);
+ env.draw([{game:'starbell-preview',pageviews:2,signals:{bond_capture:7,play_feedback_fun:1}}]);
+ const card=nodes['focus-grid'].innerHTML.split('data-game="starbell-preview"')[1].split('</article>')[0];
+ assert.ok(card.includes('id="starbell-diagnostics-body"')&&card.includes('player-feedback')&&card.includes('<b>7</b>'),'One card retains diagnostics, player votes and historical capture data');
+ assert.equal((nodes['focus-grid'].innerHTML.match(/id="starbell-diagnostics-body"/g)||[]).length,1);
+ assert.ok(!html.includes('<section class="section rpg-analysis" id="starbell-diagnostics"'),'No standalone duplicate RPG card');
+}
+console.log('Unified RPG detail card preserves diagnostics, historical measurements and actual feedback.');
