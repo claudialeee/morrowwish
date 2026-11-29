@@ -2154,8 +2154,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "暮铃，爪子疼不疼？来，把爪子给我。",
-            "en": "Luna, does your paw hurt? Here, give me your paw."
+            "zh": "暮铃……别怕。来，把爪子给我。",
+            "en": "Luna… don't be afraid. Here, take my paw."
           }
         },
         {

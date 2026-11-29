@@ -1,4 +1,4 @@
-import "./narrative-host.mjs?v=honest-homecoming-20261128";
+import "./narrative-host.mjs?v=ritual-reconciliation-20261128";
 import "./npc-world.mjs?v=shared-dialogue-20261128-r2";
 import "./ambient-play.mjs";
 import "./world-runtime.mjs?v=readable-star-targets-20261128";
@@ -7,7 +7,7 @@ import "./title-entry.mjs?v=player-visible-20261128";
 import "./chapter-cinematics.mjs?v=decoded-reunion-20261128";
 import "./forge-combat-runtime.mjs?v=player-acceptance-20261128-r1";
 import "./regional-combat.mjs?v=guardian-top-20261128";
-import "./finale-combat.mjs?v=interrupt-spell-20261128";
+import "./finale-combat.mjs?v=ritual-shield-20261128";
 import "./resonance-book.mjs?v=work-closure-20261127-r3";
 
 window.__CAT_BOND_CANONICAL_RELEASE__ = true;

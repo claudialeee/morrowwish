@@ -11,6 +11,12 @@ export const PHASES=Object.freeze({
 });
 const REGIONS=Object.keys(REGION_KITS);
 const finaleNodes=(id,W,H,top,bottom)=>id==="finale:B-01"?[]:nodePositions(W,H,top,bottom);
+// Luna is a non-combatant visual actor; only the ritual shield exists in the enemy roster.
+export function ritualStaging(W,H,top,bottom){
+ const h=Math.max(1,H-top-bottom);
+ return {luna:{x:W*.5,y:top+h*.16},shield:{x:W*.5,y:top+h*.51}};
+}
+export function ritualInterrupted(enemy){return enemy?.finaleActor==="ritual-shield"&&enemy.hp<=0&&enemy.alive===false;}
 const LOCK_NAMES=[["第一道记忆锁","First memory lock"],["第二道记忆锁","Second memory lock"],["第三道记忆锁","Third memory lock"]];
 export function finaleNodeLabel(phase,n,index){return phase==="finale:B-01"?LOCK_NAMES[index]:["第"+(index+1)+"座古铃","Bell "+(index+1)];}
 export function lockHealthPercent(enemy,done){return done?0:enemy&&enemy.maxhp>0?Math.max(0,Math.min(100,Math.round(100*enemy.hp/enemy.maxhp))):100;}
@@ -91,7 +97,8 @@ function install(){
  if(!GP||!BP||window.CatBondFinaleCombat)return;
  const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;
  const arenaArt=new Map();
- const bossFrames=new Map();
+ const bossFrames=new Map(),ritualFrames=new Map();
+ function ritualFrame(pose){if(!ritualFrames.has(pose)){const im=new Image();im.decoding="async";im.src=new URL("../../assets/combat/ritual-shield-"+pose+".webp",import.meta.url).href;ritualFrames.set(pose,im);}return ritualFrames.get(pose);}
  function bossFrame(pose){if(!bossFrames.has(pose)){const im=new Image();im.decoding="async";im.src=new URL("../../assets/combat/memory-devourer-"+pose+".webp",import.meta.url).href;bossFrames.set(pose,im);}return bossFrames.get(pose);}
  function arenaPainting(W,H,id){
   const frame=finaleBattleAsset(id,H>W);
@@ -140,9 +147,12 @@ function install(){
    b.enemies.forEach((e,i)=>{
      e.isBoss=true;e.rotation=[];e.ultSkill=null;e.specialMeter=-10000;e.fireCd=99999;e.reflectT=0;e.wardCd=99999;
      const teamMaxHp=alive(b).reduce((n,x)=>n+x.maxhp,0);
-     e.maxhp=id==="finale:B-03"?centralEchoHealth(teamMaxHp,i===0):Math.max(55,Math.round(teamMaxHp*(id==="finale:B-01"?(i===0?1:.20):.25)));e.hp=e.maxhp;
+     e.maxhp=id==="finale:B-03"?centralEchoHealth(teamMaxHp,i===0):Math.max(55,Math.round(teamMaxHp*(id==="finale:B-01"?.52:.25)));e.hp=e.maxhp;
      e.poiseMax=e.maxhp;e.poise=e.poiseMax;
-     if(id==="finale:B-01"){e.finaleActor=i===0?"muling":"gate";e.gateIndex=i-1;e.combatName=i===0?["暮铃","Luna"]:LOCK_NAMES[i-1];}
+     if(id==="finale:B-01"){
+      e.finaleActor="ritual-shield";e.combatName=["仪式护盾","Ritual shield"];
+      Object.assign(e,ritualStaging(b.W,b.H,b.topMargin,b.bottomMargin).shield);e.vx=e.vy=0;
+     }
      else if(id==="finale:B-02"){e.finaleActor="echo";e.echoGroup=Math.floor(i/2);e.impostor=(i%2)===((f.revision+e.echoGroup)%2);e.echoObserved=0;e.echoFirstBeat=null;e.echoGap=null;
       e.echoCat=e.echoGroup===2?null:fighters[e.echoGroup]||fighters[0];e.echoHabit=e.echoGroup===2?1.40:echoHabit(e.echoCat);e.dexVerified=false;e.combatName=e.echoGroup===2?["暮铃的回应","Luna’s reply"]:[window.State.catName(e.echoCat),window.State.catName(e.echoCat)];}
      else{e.finaleActor=i===0?"central":"reply-source";e.gateIndex=i===0?-1:(i-1)*3;e.combatName=i===0?["噬忆兽","Memory Devourer"]:["噬忆兽的护盾 "+i,"Memory shield "+i];}
@@ -202,7 +212,15 @@ function install(){
   const set=(sel,t)=>{const n=el.querySelector(sel);if(n&&n.textContent!==t)n.textContent=t;};
   set("[data-finale-title]",tr(...sceneTitle[f.id]));
   const first=f.id==="finale:B-01",second=f.id==="finale:B-02";
-   if(first){const luna=b.enemies.find(e=>e.finaleActor==="muling");const hp=luna?Math.ceil(luna.hp/luna.maxhp*100):100;const goal=tr("打断施法：让暮铃生命降至半血","Interrupt the spell: bring Luna to half health");const status=luna?Math.ceil(luna.hp)+" / "+Math.ceil(luna.maxhp):"";set("[data-finale-objective]",goal);set("[data-finale-count]",status);el.dataset.phase="duel";const enemyName=document.getElementById("wild-name");if(enemyName)enemyName.textContent=tr("暮铃","Luna");for(const selector of ["[data-finale-regions]","[data-finale-warning]","[data-finale-support]","[data-finale-clue]","[data-finale-record]","[data-finale-focus]"])el.querySelector(selector).hidden=true;const ring=document.getElementById("cb-finale-ring");if(ring)ring.hidden=true;const compact=document.getElementById("cb-finale-compact");if(compact){compact.querySelector("[data-compact-goal]").textContent=tr("半血打断施法","Interrupt at half HP");compact.querySelector("[data-compact-count]").textContent=status;compact.setAttribute("aria-label",goal+" · "+status);}return;}
+   if(first){
+    const shield=b.enemies.find(e=>e.finaleActor==="ritual-shield"),goal=tr("击破仪式护盾，阻止交换","Break the ritual shield to interrupt the exchange"),hp=shield?Math.ceil(100*shield.hp/shield.maxhp):0,status=tr("护盾 ","Shield ")+hp+"%";
+    set("[data-finale-objective]",goal);set("[data-finale-count]",status);el.dataset.phase="duel";
+    const enemyName=document.getElementById("wild-name");if(enemyName)enemyName.textContent=tr("仪式护盾","Ritual shield");
+    for(const selector of ["[data-finale-regions]","[data-finale-support]","[data-finale-clue]","[data-finale-record]","[data-finale-focus]"])el.querySelector(selector).hidden=true;
+    const warning=el.querySelector("[data-finale-warning]");warning.hidden=!f.cast;warning.textContent=f.cast?tr("铃光将爆发，离开红圈！","Bell pulse incoming — leave the red circle!"):"";
+    const ring=document.getElementById("cb-finale-ring");if(ring)ring.hidden=true;
+    const compact=document.getElementById("cb-finale-compact");if(compact){const label=f.cast?tr("躲开铃光 · 击破护盾","Dodge pulse · Break shield"):tr("击破仪式护盾","Break ritual shield");compact.querySelector("[data-compact-goal]").textContent=label;compact.querySelector("[data-compact-count]").textContent=hp+"%";compact.setAttribute("aria-label",goal+" · "+status);}return;
+   }
   const enemyName=document.getElementById("wild-name");
   el.dataset.phase=first?"tethers":second?"recognition":"resonance";
   if(enemyName)enemyName.textContent=first?tr("暮铃","Luna"):second?tr("辨认虚假影像","Identify the false copies"):tr("噬忆兽","Memory Devourer");
@@ -267,7 +285,9 @@ function install(){
  const ai=BP.updateEnemyAI;
  BP.updateEnemyAI=function(dt,e,me){
   const f=this.resonanceFinale;if(!f)return ai.call(this,dt,e,me);
-  if(e.finaleActor==="muling"){e.fireCd=Math.min(e.fireCd,2);return ai.call(this,dt,e,me);}
+  if(e.finaleActor==="ritual-shield"){
+   Object.assign(e,ritualStaging(this.W,this.H,this.topMargin,this.bottomMargin).shield);e.vx=e.vy=e.kbx=e.kby=0;e.pose="idle";return;
+  }
   if(e.finaleActor==="gate"||e.finaleActor==="reply-source"){const n=f.nodes[e.gateIndex];e.x=n.x;e.y=n.y;e.vx=e.vy=0;e.pose="idle";return;}
   if(e.finaleActor==="echo"){
    const area=this.H-this.topMargin-this.bottomMargin;
@@ -287,7 +307,16 @@ function install(){
  const hurt=BP.hurtEnemy;
  BP.hurtEnemy=function(e,dmg,...args){
   const f=this.resonanceFinale;if(!f)return hurt.call(this,e,dmg,...args);
-  if(e.finaleActor==="muling"){if(f.extractionStopped)return 0;const r=hurt.call(this,e,dmg,...args);if(e.hp<=e.maxhp*.5+.001){e.hp=e.maxhp*.5;f.extractionStopped=true;f.probeChanged=true;f.halfHealthVictory=true;notice(this,"施法被打断。","The spell is interrupted.");this.startCaptureSeq();}paint(this);return r;}if(e.finaleActor==="central"&&!exposed(this,f))return 0;
+  if(f.id==="finale:B-01"){
+   if(e.finaleActor!=="ritual-shield"||f.extractionStopped||!e.alive)return 0;
+   const r=hurt.call(this,e,dmg,...args);
+   if(ritualInterrupted(e)){
+    f.extractionStopped=true;f.probeChanged=true;f.shieldBroken=true;
+    f.cast=null;notice(this,"护盾破碎，施法暂时中断。","The shield breaks. The spell pauses.");this.startCaptureSeq();
+   }
+   paint(this);return r;
+  }
+  if(e.finaleActor==="central"&&!exposed(this,f))return 0;
   if(e.finaleActor==="gate"){const n=f.nodes[e.gateIndex];if(n!==f.nodes.find(x=>!x.done)||!(n.openUntil>f.elapsed)||args[2]||!(dmg>0))return 0;n.hits=(n.hits||0)+1;const need=window.State.difficulty()==="casual"?1:2;if(n.hits<need){e.hp=Math.max(1,Math.round(e.maxhp*(need-n.hits)/need));paint(this);this.vfx.ring(n.x,n.y,{r0:12,vr:100,life:.4,color:n.color,width:3});return 0;}dmg=Math.max(dmg,e.maxhp*20);}
   if(e.finaleActor==="reply-source"){const n=f.nodes[e.gateIndex];if(!n||f.nodes.find(x=>!x.done)!==n||!alive(this).some(x=>distance(x,n)<=82))return 0;}
   if(e.finaleActor==="echo"&&(!e.impostor||e.echoObserved<1)){
@@ -321,7 +350,7 @@ function install(){
  function eligibleTarget(b,e){
   if(!e?.alive)return false;
   const f=b.resonanceFinale;if(!f)return true;
-  if(f.id==="finale:B-01")return e.finaleActor==="muling"&&!f.extractionStopped;
+  if(f.id==="finale:B-01")return e.finaleActor==="ritual-shield"&&!f.extractionStopped;
   if(f.id==="finale:B-02")return e.finaleActor==="echo"&&f.probeChanged&&e.echoObserved>=1&&e.impostor;
   const next=f.nodes.find(n=>!n.done);return next?e.finaleActor==="reply-source"&&f.nodes[e.gateIndex]===next:e.finaleActor==="central"&&exposed(b,f);
  }
@@ -395,7 +424,17 @@ function install(){
    if(f.probeChanged&&f.elapsed>=f.cooldown){f.cooldown=f.elapsed+3.5;for(const e of b.liveEnemies().filter(e=>e.impostor)){const angle=Math.atan2(me.y-e.y,me.x-e.x);b.spawnProj(e.x,e.y,angle,185,e.dmg*.45,"wild","#ccbbeb",7,"ball",{element:e.element,isBasic:true});}paint(b);}
    return;
   }
-  if(f.id==="finale:B-01")return;
+  if(f.id==="finale:B-01"){
+   if(f.extractionStopped)return;
+   // Luna channels predictable pulses at the player's current position. Auto
+   // and manual play attack the same real shield; no damage is routed to Luna.
+   if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){
+    const c=f.cast;f.cast=null;f.cooldown=2.4;
+    for(const cat of alive(b))if(distance(cat,c)<=56)b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},Math.max(4,cat.maxhp*.055),cat.x,cat.y);
+    b.vfx.ring(c.x,c.y,{r0:12,vr:180,life:.55,color:"#edc08d",width:5});paint(b);
+   }}else if((f.cooldown-=d)<=0){const me=b.me();if(me?.alive){f.cast={node:-1,x:me.x,y:me.y,remaining:1.5};paint(b);}}
+   return;
+  }
 
   if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=3.1;}}
   else{f.cooldown-=d;if(f.cooldown<=0){castPulse(b,f);f.cooldown=3.1;paint(b);}}
@@ -426,7 +465,7 @@ function install(){
  const capture=BP.startCaptureSeq;
  BP.startCaptureSeq=function(){
   const f=this.resonanceFinale;if(!f)return capture.call(this);
-  const success=f.id==="finale:B-01"?f.halfHealthVictory&&f.extractionStopped:f.id==="finale:B-02"?f.extractionStopped&&f.confirmed.size===f.echoGroups:f.nodes.every(n=>n.done&&n.integrity>0)&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed);
+  const success=f.id==="finale:B-01"?f.shieldBroken&&f.extractionStopped&&ritualInterrupted(this.enemies.find(e=>e.finaleActor==="ritual-shield")):f.id==="finale:B-02"?f.extractionStopped&&f.confirmed.size===f.echoGroups:f.nodes.every(n=>n.done&&n.integrity>0)&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed);
   if(!success){this.finish(false);return;}
   f.done=true;this.projectiles=[];this.captureSeq={t:.8,max:.8,x:this.W/2,y:this.H/2,sp:null,cat:null};
  };
@@ -441,6 +480,10 @@ function install(){
     const light=ctx.createLinearGradient(0,0,0,H);
     light.addColorStop(0,"#533f6636");light.addColorStop(.46,"#a997b118");light.addColorStop(1,"#5e486327");
     ctx.save();ctx.fillStyle=light;ctx.fillRect(0,0,W,H);ctx.restore();
+    if(this.resonanceFinale?.id==="finale:B-01"){
+     const luna=ritualStaging(W,H,this.topMargin,this.bottomMargin).luna;
+     window.CatBondResonanceNPC?.drawResident?.(ctx,"muling",{x:luna.x,y:luna.y+26,scale:.80,time:this.t});
+    }
     return;
    }
    ctx.fillStyle="#393747";ctx.fillRect(0,0,W,H);return;
@@ -452,7 +495,11 @@ function install(){
   const f=this.resonanceFinale;if(!f)return draw.call(this,ctx);
   const seq=this.captureSeq;this.captureSeq=null;try{draw.call(this,ctx);}finally{this.captureSeq=seq;}
   syncCinematicHud(document.getElementById("cb-finale-hud"),this);syncCinematicHud(document.getElementById("cb-finale-compact"),this);
-  if(cinematicActive(this)||f.id==="finale:B-01")return;
+  if(cinematicActive(this))return;
+  if(f.id==="finale:B-01"){
+   if(f.cast){const c=f.cast;ctx.save();ctx.beginPath();ctx.arc(c.x,c.y,56,0,Math.PI*2);ctx.fillStyle="#a7494940";ctx.fill();ctx.strokeStyle="#ffd4ae";ctx.lineWidth=4;ctx.stroke();ctx.beginPath();ctx.arc(c.x,c.y,56*clamp(1-c.remaining/1.5,0,1),0,Math.PI*2);ctx.strokeStyle="#ff8c70";ctx.stroke();ctx.restore();}
+   return;
+  }
   ctx.save();ctx.lineWidth=2;
   if(f.id==="finale:B-01"&&f.probe){const me=this.me(),luna=this.liveEnemies().find(e=>e.finaleActor==="muling");if(me&&luna){ctx.save();ctx.strokeStyle="#dbc9f288";ctx.setLineDash([4,7]);ctx.beginPath();ctx.moveTo(f.probe.x,f.probe.y);ctx.lineTo(luna.x,luna.y);ctx.stroke();if(f.probeChanged){ctx.strokeStyle="#f7e2a8";ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(me.x,me.y);ctx.lineTo(luna.x,luna.y);ctx.stroke();}ctx.restore();}}
   if(f.id==="finale:B-02"&&f.probeChanged){const me=this.me();if(me?.alive)for(const e of this.liveEnemies().filter(e=>!e.impostor)){ctx.strokeStyle="#f7dd9b";ctx.globalAlpha=.65;ctx.setLineDash([5,8]);ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(me.x,me.y);ctx.stroke();}ctx.setLineDash([]);ctx.globalAlpha=1;}
@@ -521,6 +568,12 @@ function install(){
  window.addEventListener("morrowwish-language-change",()=>{const b=window.__game?.battle;if(b?.resonanceFinale){paint(b);requestAnimationFrame(()=>positionObjectiveHud(document.getElementById("cb-finale-hud")));}});
  function drawEnemy(ctx,e,b){
   if(!b.resonanceFinale)return false;
+  if(e.finaleActor==="ritual-shield"){
+   const f=b.resonanceFinale,pose=f.cast?"pulse":"idle",im=ritualFrame(pose);
+   if(im.complete&&im.naturalWidth){const size=Math.min(b.W*.20,b.H*.23,142),s=size/Math.max(im.naturalWidth,im.naturalHeight);ctx.drawImage(im,e.x-im.naturalWidth*s/2,e.y-im.naturalHeight*s/2,im.naturalWidth*s,im.naturalHeight*s);return true;}
+   // Temporary readable interaction geometry until the authored shield arrives.
+   ctx.save();ctx.translate(e.x,e.y);const r=34,g=ctx.createRadialGradient(0,0,3,0,0,r);g.addColorStop(0,"#ffedb5");g.addColorStop(.55,"#c6b1e1");g.addColorStop(1,"#65547dcc");ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ffedc0";ctx.lineWidth=3;ctx.stroke();ctx.rotate(b.t*.4);for(let i=0;i<3;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.ellipse(0,0,r,12,0,0,Math.PI*2);ctx.stroke();}ctx.restore();return true;
+  }
   if(e.finaleActor==="muling"||(e.finaleActor==="echo"&&e.echoGroup===2)){
    ctx.save();if(e.finaleActor==="echo"){ctx.globalAlpha=.78;ctx.shadowColor="#c3b4f4";ctx.shadowBlur=14;}
    const drawn=window.CatBondResonanceNPC?.drawResident?.(ctx,"muling",{x:e.x,y:e.y+28,scale:e.finaleActor==="muling"?.78:.58,time:b.t});
@@ -542,7 +595,12 @@ function install(){
   return false;
  }
  function guardSteering(b,fighter){
-  const f=b.resonanceFinale;if(!f||!b.autoMode||!fighter.alive||f.id==="finale:B-01")return null;
+  const f=b.resonanceFinale;if(!f||!b.autoMode||!fighter.alive)return null;
+  if(f.id==="finale:B-01"){
+   if(!f.cast||distance(fighter,f.cast)>65)return null;
+   const dx=fighter.x-f.cast.x,dy=fighter.y-f.cast.y,d=Math.hypot(dx,dy);
+   return d>1?{x:dx/d,y:dy/d}:{x:fighter.x<b.W/2?1:-1,y:0};
+  }
   if((f.id==="finale:B-02"||f.id==="finale:B-01"&&f.nodes.every(n=>n.done))&&!f.probeChanged){const me=b.me();if(!me||me.cat.uid!==fighter.cat.uid||!f.probe)return null;const target={x:f.probe.x<b.W/2?b.W*.78:b.W*.22,y:clamp(f.probe.y,b.topMargin+32,b.H-b.bottomMargin-32)},dx=target.x-fighter.x,dy=target.y-fighter.y,d=Math.hypot(dx,dy);return d>1?{x:dx/d,y:dy/d}:{x:0,y:0};}
   if(f.id==="finale:B-01"&&f.cast?.node>=0){const n=f.nodes[f.cast.node];const dx=fighter.x-n.x,dy=fighter.y-n.y,d=Math.hypot(dx,dy);if(d<74){const safeX=clamp(n.x+(n.x<b.W/2?78:-78),36,b.W-36),safeY=clamp(n.y+(n.y<b.H/2?42:-42),b.topMargin+12,b.H-b.bottomMargin-12),sx=safeX-fighter.x,sy=safeY-fighter.y,sd=Math.hypot(sx,sy);return sd>1?{x:sx/sd,y:sy/sd}:{x:0,y:0};}return {x:0,y:0};}
   const n=f.id==="finale:B-03"?f.nodes.find(n=>!n.done):null;
