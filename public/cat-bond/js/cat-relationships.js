@@ -194,7 +194,7 @@ function secretStory(a,b){
     'The two cats make a secret promise: wherever they roam, they will always find each other.'];
   return story[window.MorrowwishI18n?.get?.()==='zh'?0:1];
 }
-function effectiveTier(value){const done=State.S.resonance?.completed||[];return Math.max(value>=90?3:value>=60?2:1,done.includes('sky:S-05')?3:done.includes('forest:R-05')?2:1);}
+function effectiveTier(value){const done=State.S.resonance?.completed||[];return Math.max(value>=90?3:value>=60?2:1,done.includes('sky:S-05')?3:done.includes('forest:R-04')?2:1);}
 function active(team){const cats=team.map(t=>t.cat||t),sel=chosen();let a,b;
  if(sel.length===2&&sel.every(x=>cats.some(c=>c.uid===x.uid))){[a,b]=sel;}
  if(!a){let best=0;for(let i=0;i<cats.length;i++)for(let j=i+1;j<cats.length;j++){const v=pair(cats[i],cats[j])?.value||0;if(v>best){best=v;a=cats[i];b=cats[j];}}}
