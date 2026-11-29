@@ -1,4 +1,4 @@
-name: Cancel obsolete Starbell chapter run 46043782354
+name: Free Starbell runners for final d219109 acceptance
 on:
   push:
     branches: [ops/cancel-obsolete-starbell-45932747089]
@@ -14,15 +14,21 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Cancel only the explicitly superseded chapter regression
+      - name: Cancel obsolete preview and duplicate branch acceptance only
         shell: bash
         run: |
           set -euo pipefail
-          run=46043782354
-          info=$(gh api "repos/$GH_REPO/actions/runs/$run")
-          jq -e '.head_branch=="review/starbell-canon13-player-experience" and .head_sha=="63ca10ac5ec0e889c9e484fe2894e846f79cef6b" and .name=="Canon 2.2 chapter browser acceptance" and .event=="push"' <<<"$info"
-          current=$(gh api "repos/$GH_REPO/git/ref/heads/review/starbell-canon13-player-experience" --jq .object.sha)
-          test "$current" != "63ca10ac5ec0e889c9e484fe2894e846f79cef6b"
-          if [[ $(jq -r .status <<<"$info") == completed ]]; then echo "Old run already completed"; exit 0; fi
-          gh api --method POST "repos/$GH_REPO/actions/runs/$run/cancel"
-          echo "Cancel request accepted for $run"
+          current=$(gh api "repos/$GH_REPO/git/ref/heads/starbell-echoes" --jq .object.sha)
+          test "$current" = "d2191093db50b027f840a5c72795f2b5b5d27bfa"
+          gate=$(gh api "repos/$GH_REPO/actions/runs/46204699185")
+          jq -e '.head_branch=="starbell-echoes" and .head_sha=="d2191093db50b027f840a5c72795f2b5b5d27bfa" and (.status!="completed" or .conclusion=="success")' <<<"$gate"
+          cancel_exact() {
+            local run="$1" branch="$2" sha="$3" info
+            info=$(gh api "repos/$GH_REPO/actions/runs/$run")
+            jq -e --arg branch "$branch" --arg sha "$sha" '.head_branch==$branch and .head_sha==$sha' <<<"$info"
+            if [[ $(jq -r .status <<<"$info") == completed ]]; then echo "$run already completed"; return; fi
+            gh api --method POST "repos/$GH_REPO/actions/runs/$run/cancel"
+            echo "Cancel request accepted for $run"
+          }
+          cancel_exact 46204047693 starbell-echoes abb53dd0170faa10bbeff920f341d8e56a1cc
+          cancel_exact 46204575782 fix/starbell-global-player-visible-20261128 d2191093db50b027f840a5c72795f2b5b5d27bfa
