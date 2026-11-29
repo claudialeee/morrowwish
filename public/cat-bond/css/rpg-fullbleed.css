@@ -344,3 +344,10 @@ html body #stage #cb-system-menu .cb-system-card{width:min(340px,calc(100vw - 24
 #stage .sg-opening-quest .sg-optional-guide[open]{max-height:min(37dvh,260px);overflow:auto}
 #stage .sg-opening-quest .sg-optional-guide p{margin:6px 0}
 #stage .sg-opening-quest .sg-optional-guide button{min-height:44px}
+
+/* Keep beginner directions readable without replacing the main quest bar. */
+#stage .sg-opening-quest .sg-optional-guide section{padding:7px 0;border-top:1px solid #d6c4a4}
+#stage .sg-opening-quest .sg-optional-guide section strong{display:block;font-size:14px;color:#654b30}
+#stage .sg-opening-quest .sg-optional-guide button{display:block;max-width:100%;white-space:normal;box-sizing:border-box;padding:6px 10px}
+#stage .sg-opening-quest .sg-optional-guide:not([open])>button{display:none}
+#stage .sg-opening-quest .sg-optional-guide[open]{overscroll-behavior:contain;touch-action:pan-y}
