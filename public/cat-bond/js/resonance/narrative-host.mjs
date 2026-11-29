@@ -85,7 +85,7 @@ function install(){
   const mobile=()=>window.matchMedia("(orientation:portrait) and (max-width:700px)").matches;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const shots=[
-   {wide:"../../assets/core-art-remaster/story/e03-garden.webp",tall:"../../assets/mobile-portrait/story-e03-garden.webp",zh:"朋友们快到了。多准备几杯茶吧。",en:"Their friends are coming. Put on a few more cups of tea."}
+   {wide:"../../assets/core-art-remaster/story/e03-garden.webp",tall:"../../assets/mobile-portrait/story-e03-garden.webp",zh:"朋友们快到了。多准备几罐罐罐吧。",en:"Their friends are coming. Get a few more cans of fish ready."}
   ];
   let art=null,shot=-1,timer=0,disposed=false,generation=0,finished=false;
   const skip=document.createElement("button");skip.type="button";skip.className="res-ending-skip";ending.append(skip);

@@ -6,7 +6,7 @@ export function mountSkyLookout(context,{player,muling,language,onReady}){
  const root=context.closest(".res-host");root?.classList.add("rw-lookout-full");stage.style.cssText="position:absolute;inset:0;overflow:hidden;background:center / cover;pointer-events:none;z-index:0";
  const tall=()=>window.matchMedia("(orientation:portrait) and (max-width:700px)").matches;
  const arrivalArt=()=>{stage.style.backgroundImage=`url("${asset(tall()?"mobile-portrait/story-cloud-tea.webp":"resonance-world-v2/sky.webp")}")`;stage.style.backgroundPosition=tall()?"center 57%":"center 43%";};arrivalArt();
- const seated=make("img","sky-lookout-painting");// The portrait tea-table painting is an establishing shot, not the seated cast.
+ const seated=make("img","sky-lookout-painting");// The portrait lookout painting is an establishing shot, not the seated cast.
  const wideSeated=asset("story-art/cloud-lookout.jpg"),portraitSeated=asset("mobile-portrait/story-cloud-tea-seated.webp");
  seated.src=tall()?portraitSeated:wideSeated;seated.alt="";seated.decoding="async";seated.hidden=true;
  seated.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#c6cdee;z-index:2;pointer-events:none";
@@ -23,11 +23,11 @@ export function mountSkyLookout(context,{player,muling,language,onReady}){
  const resize=()=>{if(lastTall!==tall()){lastTall=tall();decoded=false;failed=false;seated.src=lastTall?portraitSeated:wideSeated;armLoad();notify();}else render(language(),choice);};window.addEventListener("resize",resize);
  function render(k,selected){
   if(disposed)return;choice=selected||"";const zh=k==="zh";
-  sit.textContent=zh?"坐到暮铃身边":"Sit beside Luna";walk.textContent=zh?"沿观景台走走":"Walk around the lookout";
+  sit.textContent=zh?"坐到暮铃身边吃罐罐":"Sit with Luna and share fish";walk.textContent=zh?"沿观景台走走":"Walk around the lookout";
   sit.setAttribute("aria-pressed",String(pose==="sit"));walk.setAttribute("aria-pressed",String(pose==="walk"));
-  caption.textContent=choice==="joke"?(zh?"暮铃笑了。":"Luna smiles."):choice==="search"?(zh?"约好了，下次多带一杯。":"A promise: bring another cup next time."):pose==="sit"?(zh?"两只猫静静看着云海。":"The two cats watch the clouds together."):pose==="walk"?(zh?"云海在脚下流动，暮铃在茶杯旁等你。":"Clouds drift below; Luna waits beside the tea."):zh?"暮铃摆好了两杯茶。坐到她身边，或沿观景台走走。":"Luna sets out two cups. Sit beside her or walk around the lookout.";
-  const showPainting=pose==="sit"&&decoded;seated.hidden=!showPainting;stage.dataset.paintingReady=String(showPainting);seated.alt=zh?"两只猫在云海前并肩喝茶":"Two cats share tea side by side above the clouds";
-  caption.hidden=showPainting&&!["joke","search"].includes(choice);if(pose==="sit"&&!decoded){caption.textContent=failed?(zh?"原画暂未载入，仍可继续剧情。":"The illustration is unavailable. You can still continue."):(zh?"正在展开云海茶景…":"Opening the tea illustration…");}context.hidden=showPainting&&caption.hidden;caption.setAttribute("role","status");actions.hidden=!!pose;actions.style.display=pose?"none":"flex";stage.style.height="100%";stage.style.aspectRatio="auto";
+  caption.textContent=choice==="joke"?(zh?"暮铃笑了。":"Luna smiles."):choice==="search"?(zh?"约好了，下次多带一罐。":"A promise: bring another can next time."):pose==="sit"?(zh?"两只猫一起吃着罐罐，静静看着云海。":"The two cats share canned fish and watch the clouds together."):pose==="walk"?(zh?"云海在脚下流动，暮铃守着罐罐等你。":"Clouds drift below; Luna waits beside the canned fish."):zh?"暮铃摆好了两罐罐罐。坐到她身边，或沿观景台走走。":"Luna sets out two cans of fish. Sit beside her or walk around the lookout.";
+  const showPainting=pose==="sit"&&decoded;seated.hidden=!showPainting;stage.dataset.paintingReady=String(showPainting);seated.alt=zh?"两只猫在云海前并肩吃罐罐":"Two cats share canned fish side by side above the clouds";
+  caption.hidden=showPainting&&!["joke","search"].includes(choice);if(pose==="sit"&&!decoded){caption.textContent=failed?(zh?"原画暂未载入，仍可继续剧情。":"The illustration is unavailable. You can still continue."):(zh?"正在展开云海原画…":"Opening the cloud lookout illustration…");}context.hidden=showPainting&&caption.hidden;caption.setAttribute("role","status");actions.hidden=!!pose;actions.style.display=pose?"none":"flex";stage.style.height="100%";stage.style.aspectRatio="auto";
   stage.dataset.pose=pose||"arrival";stage.dataset.choice=choice;arrivalArt();if(showPainting){stage.style.backgroundImage="none";stage.style.backgroundColor="#293144";seated.style.setProperty("object-fit","cover","important");}
 
  }

@@ -186,7 +186,7 @@ function records(){
  ["harbor:H-05","眠根林的消息","News from Rootsleep","打败回响后，镇民恢复了记忆；你的记忆仍未回来。檐灯说眠根林也出现了异常。","After the echo was defeated, the townsfolk remembered again. Your memories did not return. Alder reported trouble in Rootsleep too."],
  ["forest:R-04","蔓延的灾难","The spreading disaster","第二座古铃也对你有反应。千灯城同样发生怪事，可能与中央星铃有关。","The second bell recognized you too. Lantern City is also affected, possibly because of the Star Bell."],
  ["forge:E-04","当年的灾难","The old disaster","烬婆说多年以前也发生过同样的灾难。月镜书库保存着历史记录，入口在云脊群岛。","Ember recalls a similar disaster long ago. The Moonmirror Library holds records of it, and its entrance is in Skyspine Isles."],
- ["sky:S-04","两杯茶","Two cups of tea","暮铃曾和一位故人约好回花园喝茶。她一直在等那位朋友。","Luna promised an old friend that they would have tea in the garden. She is still waiting for them."],
+ ["sky:S-04","两罐罐罐","Two cans of fish","暮铃曾和一位故人约好回花园吃罐罐。她一直在等那位朋友。","Luna promised an old friend that they would share canned fish in the garden. She is still waiting for them."],
  ["library:M-03","第一位守铃人","The first Bellkeeper","当年星铃被落星砸碎，你自愿留下记忆阻止灾难。","When the Star Bell was shattered, you gave up your own memories to stop the disaster."],
  ["library:M-04","谁松开了锁","Who loosened the lock","暮铃为了唤醒你松开了锁，放出回响，使遗忘再次发生。","Luna loosened the lock to wake you, releasing echoes and causing the forgetting to return."],
  ["library:M-05","另一种办法","Another way","六座古铃恢复后可以共同压制中央回响，不必用其他猫的记忆交换。","With all six bells restored, they can hold back the central echo without trading anyone's memories."],

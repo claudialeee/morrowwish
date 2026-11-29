@@ -1,7 +1,7 @@
 const locale=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const t=(zh,en)=>locale()==="zh"?zh:en;
 export const activities={
- "muling:tea":{title:["花园茶会","Garden tea"],action:["一起喝茶","Share tea"],hint:["暮铃泡好了茶，给你留了一块蜂蜜饼。","Luna has made tea and saved you a honey biscuit."]},
+ "muling:tea":{title:["花园罐罐时间","Garden snack time"],action:["一起吃罐罐","Share canned fish"],hint:["暮铃拿来了两罐罐罐，给你留了最喜欢的口味。","Luna brought two cans of fish and saved your favorite flavor."]},
  "muling:map":{title:["暮铃的地图","Luna’s map"],action:["帮暮铃转正地图","Turn the map around"],hint:["暮铃：奇怪，海怎么跑到山上去了？你来看看这张地图！","Luna: Strange, how did the sea end up on the mountain? Could you take a look at this map?"]},
  "muling:bells":{title:["修理旧铃","The old bell"],action:["帮暮铃修理","Help Luna repair it"],hint:["暮铃打开工具袋，请你帮忙扶稳旧铃。","Luna opens the toolbox and asks you to steady the old bell."]},
  "muling:cooking":{"title":["烟熏惊喜","A smoky surprise"],"action":["一起尝尝今天的料理","Taste today's cooking together"],"hint":["暮铃端来一盘微微焦黑的点心，偷偷看你的表情。","Luna brings over a slightly scorched snack and watches your expression."]},

@@ -1167,23 +1167,23 @@ export const campaign = {
       "id": "sky:S-04",
       "chapter": "sky",
       "title": {
-        "zh": "留着的那杯茶",
-        "en": "A cup for someone missing"
+        "zh": "留给你的那罐罐罐",
+        "en": "A can saved for someone"
       },
       "previous": "sky:S-03",
       "lines": [
         {
           "speaker": "muling",
           "text": {
-            "zh": "以前有只猫答应我，忙完就回花园喝茶。",
-            "en": "A cat once promised to come home for tea when our work was done."
+            "zh": "以前有只猫答应我，忙完就回花园一起吃罐罐。",
+            "en": "A cat once promised to come home and share some canned fish when our work was done."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "另一只杯子是给它留的？",
-            "en": "Is that why you brought two cups?"
+            "zh": "另一罐是给它留的？",
+            "en": "Is that why you brought two cans?"
           }
         },
         {
@@ -1196,15 +1196,15 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "那今天就一起喝杯茶吧。别让它空着了。",
-            "en": "Then let's not leave it empty today."
+            "zh": "那今天就一起吃罐罐吧。别让你一个猫等着。",
+            "en": "Then let's share them today. You don't have to wait alone."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "……好。小心烫。",
-            "en": "…Okay. Careful, it's hot."
+            "zh": "……好。你先挑喜欢的。",
+            "en": "…Okay. Pick whichever you like."
           }
         }
       ],
@@ -1226,8 +1226,8 @@ export const campaign = {
           "npc": "muling",
           "method": "tea-company",
           "label": {
-            "zh": "陪她喝茶",
-            "en": "Share some tea"
+            "zh": "陪她吃罐罐",
+            "en": "Share some canned fish"
           }
         },
         {
@@ -1250,14 +1250,14 @@ export const campaign = {
           {
             "speaker": "player",
             "text": {
-              "zh": "那我把两杯都喝掉，你明天就可以少泡一杯啦！",
-              "en": "Then I'll drink both, and tomorrow you can make one less!"
+              "zh": "那我把两罐都吃掉，你明天就可以少带一罐啦！",
+              "en": "Then I'll eat both, and tomorrow you'll only have to bring one!"
             }
           },
           {
             "speaker": "muling",
             "text": {
-              "zh": "噗……还是给我留一杯吧。",
+              "zh": "噗……还是给我留一罐吧。",
               "en": "Pfft… leave me one, would you?"
             }
           }
@@ -1273,8 +1273,8 @@ export const campaign = {
           {
             "speaker": "muling",
             "text": {
-              "zh": "好。小心烫。",
-              "en": "Okay. Careful, it's hot."
+              "zh": "好。慢慢吃。",
+              "en": "Okay. Take your time."
             }
           }
         ],
@@ -1460,8 +1460,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "嗯。以前我们一起守护星铃，晚上就回花园喝茶。",
-            "en": "Yes. We used to look after the Star Bell together and go home for tea every evening."
+            "zh": "嗯。以前我们一起守护星铃，晚上就回花园吃罐罐。",
+            "en": "Yes. We used to look after the Star Bell together and share canned fish in the garden every evening."
           }
         },
         {
@@ -1488,15 +1488,15 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "你只好把自己的记忆封进星铃，困住了噬忆兽。临走前还说，要我给你留杯茶……",
-            "en": "You sealed your own memories inside the Star Bell to trap the Devourer. Before you left, you asked me to save you a cup of tea…"
+            "zh": "你只好把自己的记忆封进星铃，困住了噬忆兽。临走前还说，要我给你留一罐最喜欢的罐罐……",
+            "en": "You sealed your own memories inside the Star Bell to trap the Devourer. Before you left, you asked me to save you a can of your favorite fish…"
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "原来那杯茶，是在等我呀。可是，我怎么从星铃里出来的？我的记忆为什么没回来？",
-            "en": "So that cup of tea was waiting for me. But how did I get out of the Star Bell? Why didn't my memories come back?"
+            "zh": "原来那罐罐罐，是给我留的呀。可是，我怎么从星铃里出来的？我的记忆为什么没回来？",
+            "en": "So that can was waiting for me. But how did I get out of the Star Bell? Why didn't my memories come back?"
           }
         },
         {
@@ -2168,8 +2168,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "那我们就再认识一次呀。你叫暮铃，最喜欢和我一起喝茶。我可不怕重新认识你。",
-            "en": "Then we'll meet all over again. You're Luna, and you love sharing tea with me. I'm not afraid to get to know you again."
+            "zh": "那我们就再认识一次呀。你叫暮铃，最喜欢和我一起吃罐罐。我可不怕重新认识你。",
+            "en": "Then we'll meet all over again. You're Luna, and you love sharing canned fish with me. I'm not afraid to get to know you again."
           }
         },
         {
@@ -2231,8 +2231,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "暮铃！我想起来了。小栗送我的歪耳灯，还有你答应给我留的那杯茶！",
-            "en": "Luna! I remember! The crooked-ear lantern Pip gave me, and the cup of tea you promised to save for me!"
+            "zh": "暮铃！我想起来了。小栗送我的歪耳灯，还有你答应给我留的那罐罐罐！",
+            "en": "Luna! I remember! The crooked-ear lantern Pip gave me, and the can of fish you promised to save for me!"
           }
         },
         {
@@ -2252,8 +2252,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "太好了……走吧！我们回家喝茶。",
-            "en": "Oh, thank goodness… Come on! Let's go home for tea."
+            "zh": "太好了……走吧！我们回家吃罐罐。",
+            "en": "Oh, thank goodness… Come on! Let's go home and share some canned fish."
           }
         }
       ],
@@ -2442,15 +2442,15 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "那……我把茶壶拿来。",
-            "en": "Then… I'll put the kettle on."
+            "zh": "那……我去拿罐罐。",
+            "en": "Then… I'll get the canned fish."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "等等，多准备几杯吧。朋友们快到了。",
-            "en": "Wait, make a few more. Our friends will be here soon."
+            "zh": "等等，多拿几罐吧。朋友们快到了。",
+            "en": "Wait, bring a few more cans. Our friends will be here soon."
           }
         }
       ],
@@ -2538,8 +2538,8 @@ export const campaign = {
       "before": "library:M-04",
       "operation": "ambient:brew-bitter-tea",
       "text": {
-        "zh": "今天的茶有点苦。来，给你块蜂蜜饼。",
-        "en": "The tea's a bit bitter today. Here, have a honey biscuit."
+        "zh": "今天是你喜欢的口味。来，这罐给你。",
+        "en": "It's your favorite flavor today. Here, this one's for you."
       },
       "action": "sip-tea"
     },

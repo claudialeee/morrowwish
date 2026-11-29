@@ -126,8 +126,8 @@ const raw={
           -0.09
         ],
         [
-          "找到芽禾想要的香草。带一粒种子回花园，为来访的猫准备香草茶。",
-          "You find Fern’s herb. Take a seed to the garden for tea."
+          "找到芽禾想要的香草。带一粒种子回花园，为来访的猫准备香草香囊。",
+          "You find Fern’s herb. Take a seed to the garden for fragrant sachets."
         ],
         [
           "leaf"
