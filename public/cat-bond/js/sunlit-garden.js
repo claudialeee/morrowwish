@@ -68,7 +68,7 @@
     if(!guide)return;
     const v=window.CatBondResonance?.view?.(),scene=v?.current?.id;
     const covered=!!document.querySelector('#panel.open,.res-host,.cbcp-root:not([hidden]),#cb-player-first-intro');
-    const show=active&&game?.scene==='yard'&&state()?.cats?.length>0&&!covered&&!v?.ending&&(scene==='prologue:P-04'||scene==='prologue:P-05'||scene==='epilogue:E-02'||scene==='epilogue:E-03'||v?.ending);
+    const show=active&&game?.scene==='yard'&&state()?.cats?.length>0&&!covered&&(scene==='prologue:P-04'||scene==='prologue:P-05'||scene==='epilogue:E-02'||scene==='epilogue:E-03')&&!v?.ending;
     guide.hidden=!show;if(!show){guideKey='';openingQuestOpen=false;return}
     if(scene==='prologue:P-05'){refreshOpeningQuest(v);return;}
     guide.classList.remove('sg-opening-quest');

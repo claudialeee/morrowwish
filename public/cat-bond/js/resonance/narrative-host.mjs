@@ -2,9 +2,9 @@ import "./adventure-play.mjs?v=regional-depth-20261127";
 import {companionTalents} from "./companion-talents.mjs";
 import {campaign} from "./campaign.mjs";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=work-closure-20261127-r3";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=tea-acceptance-20261128";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=player-acceptance-20261128-r1";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
-import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=causality-20261128";
+import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=player-acceptance-20261128-r1";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const portraitRoot=new URL("../../assets/npc/",import.meta.url);
 function portrait(id,scene,cursor){
@@ -35,6 +35,7 @@ function install(){
    game?.toast?.({zh:"回到阳光花园，与暮铃交谈。",en:"Return to Sunlit Garden and speak with Luna."});return false;
   }
   if(v.current.chapter==="finale"&&(window.WorldMap?.currentRegion!=="finale"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往中央星铃继续终章。",en:"Travel to the Star Bell to continue the finale."});return false;}
+  if(v.current.chapter==="library"&&(window.WorldMap?.currentRegion!=="library"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往月镜书库继续剧情。",en:"Travel to Moonmirror Library to continue the story."});return false;}
   if(v.current.chapter==="starfall"&&(window.WorldMap?.currentRegion!=="starfall"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往星坠原继续剧情。",en:"Travel to Starfall to continue the story."});return false;}
   if(campaign.regions.includes(v.current.chapter)&&(game?.scene!=="map"||window.WorldMap?.mode!=="region"||window.WorldMap?.currentRegion!==v.current.chapter)){const name=v.current.chapter;game?.toast?.({zh:"请进入当前剧情所在地区。",en:"Enter the current story region to continue."});return false;}
   if(awaitingGameplay(v)){if(root)close();return false;}

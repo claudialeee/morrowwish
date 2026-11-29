@@ -36,11 +36,12 @@ const farwindWide=build([
  2:[[.777,.587],[.817,.522],[.864,.493],[.895,.454],[.921,.432]]
 });
 maps["sky-wide-remote"]=farwindWide;
-export const projectFarwindLandscape=p=>projectPortrait("sky-wide",p,true);
+export const projectFarwindLandscape=(p,i)=>projectPortrait("sky-wide",p,true,i);
 export const unprojectFarwindLandscape=p=>unprojectPortrait("sky-wide",p,true);
 export function portraitAsset(id,remote=false){return id==="atlas"?"atlas.webp":id==="finale"?"battle-finale.webp":remote?regionAnchors[id]?.remoteSurvey?.portrait:regionAnchors[id]?.portrait;}
-export function projectPortrait(id,p,remote=false){
+export function projectPortrait(id,p,remote=false,segmentIndex=null){
  const m=id==="atlas"?atlasMapper:maps[id+(remote?"-remote":"")];if(!m)return p;
+ if(Number.isInteger(segmentIndex)&&m.segs[segmentIndex]){const s=m.segs[segmentIndex];return along(s.poly,closest(p,s.a,s.b).t);}
  const exact=m.points.find(q=>dist(p,q.landscape)<.00001);if(exact)return exact.portrait;
  let best=null;for(const s of m.segs){const q=closest(p,s.a,s.b);if(!best||q.d<best.d)best={...q,s};}
  if(!best)return p;
@@ -57,5 +58,5 @@ export function unprojectPortrait(id,p,remote=false){
 // Map the old logical routes into these positions; saved coordinates and proof gates remain unchanged.
 const wideFeet={library:[[.10,.83],[.175,.70],[.20,.63],[.29,.548],[.405,.55],[.453,.465],[.47,.375],[.65,.365],[.76,.366],[.817,.318],[.89,.258]],sky:[[.10,.80],[.10,.70],[.153,.614],[.177,.549],[.419,.530],[.58,.55],[.662,.505],[.704,.441],[.748,.364],[.82,.313],[.89,.249]]};
 for(const [id,feet] of Object.entries(wideFeet))maps[id+"-wide"]=build(regionAnchors[id].route.map((a,i)=>({landscape:a.landscape,portrait:feet[i]})));
-export const projectWideGround=(id,p)=>projectPortrait(id+"-wide",p);
+export const projectWideGround=(id,p,i)=>projectPortrait(id+"-wide",p,false,i);
 export const unprojectWideGround=(id,p)=>unprojectPortrait(id+"-wide",p);

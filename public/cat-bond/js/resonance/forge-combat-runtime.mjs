@@ -277,7 +277,7 @@ function showResult(game,b,outcome,returnToMap){
   descNode.dataset.forgeEn=win?"The guardian is quiet. The forge can be examined safely.":retreat?"The team withdrew safely. The encounter can be attempted again.":"Recover, adjust your lineup, and try again.";
   const rewards=overlay.querySelector(".cb-forge-rewards");
   if(win&&b.forgeRewardGranted){rewards.hidden=false;rewards.textContent=en?"Rewards · 80 coins · 2 fish · battle XP":"奖励 · 80 金币 · 2 小鱼干 · 猫咪战斗经验";rewards.dataset.forgeZh="奖励 · 80 金币 · 2 小鱼干 · 猫咪战斗经验";rewards.dataset.forgeEn="Rewards · 80 coins · 2 fish · battle XP";}
-  if(win&&b.forgeRewardGranted&&b.forgeGrowth?.length){const lines=k=>b.forgeGrowth.map(g=>g.name+" · +42 XP · "+(g.level>g.before?(k==="zh"?"升级！":"Level up!")+" Lv."+g.before+" → "+g.level:"Lv."+g.level)+" · "+g.xp+"/"+g.next).join("\n");rewards.style.whiteSpace="pre-line";rewards.dataset.forgeZh+="\n"+lines("zh");rewards.dataset.forgeEn+="\n"+lines("en");rewards.textContent=en?rewards.dataset.forgeEn:rewards.dataset.forgeZh;}
+  if(b.forgeGrowth?.length){const fmt=(en)=>b.forgeGrowth.map(g=>g.name+' · +'+g.earned+' XP · '+(g.level>g.before?(en?'Level up! ':'升级！ ')+ 'Lv.'+g.before+' → '+g.level:'Lv.'+g.level)+' · '+g.xp+'/'+g.next+' XP').join('\n');rewards.hidden=false;rewards.style.whiteSpace='pre-line';rewards.dataset.forgeZh=[rewards.dataset.forgeZh,fmt(false)].filter(Boolean).join('\n');rewards.dataset.forgeEn=[rewards.dataset.forgeEn,fmt(true)].filter(Boolean).join('\n');rewards.textContent=en?rewards.dataset.forgeEn:rewards.dataset.forgeZh;}
   if(win&&!b.forgeRewardGranted){rewards.hidden=false;rewards.dataset.forgeZh=b.forgeContext?.preview?"调试胜利，不写入存档。":"剧情进度未提交，请返回后重试。";rewards.dataset.forgeEn=b.forgeContext?.preview?"Preview win: no save changes.":"Story progress not committed. Return and retry.";rewards.textContent=en?rewards.dataset.forgeEn:rewards.dataset.forgeZh;}
   const back=overlay.querySelector("[data-forge-return]"),retry=overlay.querySelector("[data-forge-retry]");
   back.textContent=en?"Return to the world":"返回世界";back.dataset.forgeZh="返回世界";back.dataset.forgeEn="Return to the world";
@@ -325,13 +325,13 @@ function finishEncounter(game,b){
         if(before.revision!==ctx.revision||JSON.stringify(before)!==JSON.stringify(slot.resonance))throw Error("Stale narrative revision");
         slot.coins=(slot.coins||0)+80;slot.fish=(slot.fish||0)+2;
         const cats=[...(b.team||[]),...(b._benchFighters?.values?.()||[])].filter(f=>f?.cat&&!f._reinforcement).map(f=>f.cat);
-        b.forgeGrowth=[];for(const cat of new Map(cats.map(c=>[c.uid,c])).values()){const before=cat.level;window.State.addXp?.(cat,42);cat.battlesWon=(cat.battlesWon||0)+1;window.Skills?.autoLearn?.(cat);b.forgeGrowth.push({name:window.State.catName(cat),before,level:cat.level,xp:cat.xp,next:window.State.xpToNext(cat.level)});}
+        b.forgeGrowth=window.State.awardBattleXp(b,42,true);
         // Chat 4 owns the only story transaction. Staged rewards are included in its single Save Manager write.
         const result=ctx.engine.recordEvidence({sceneId:FORGE_ENCOUNTER.id,operation:FORGE_ENCOUNTER.operation,region:"forge",verified:true,outcome:"win",token:ctx.token});
         if(!result?.ok)throw Error(result?.reason||"Story save rejected");
         b.forgeRewardGranted=true;
-      }else{const result=window.State.save();if(!result?.ok)throw Error(result?.reason||"Recovery save rejected");}
-    }catch(error){restore();b.forgeRewardGranted=false;console.error("[Forge] outcome transaction rejected",error);}
+      }else{if(!b._voluntaryFlee)b.forgeGrowth=window.State.awardBattleXp(b,12);const result=window.State.save();if(!result?.ok)throw Error(result?.reason||"Recovery save rejected");}
+    }catch(error){restore();b.forgeGrowth=[];b.forgeRewardGranted=false;console.error("[Forge] outcome transaction rejected",error);}
     window.arcadeMetric?.(win?"game_complete":"game_over",{region:"forge",storyEncounter:FORGE_ENCOUNTER.operation,outcome});
   }
   document.getElementById("battle-ui")?.classList.remove("on");

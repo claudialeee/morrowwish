@@ -916,7 +916,7 @@ class CaptureBattle {
     // the VISIBLE cat against the exploration lead (1.0 * .70), not against
     // the input number here: combat hero should be ~0.98 of map hero.
     const readable=clamp(1.03*ratio,.96,1.16);
-    if(role==='active')return Math.min(1.23,readable*1.12);
+    if(role==='active')return this.resonanceFinale?Math.min(1.55,readable*1.40):Math.min(1.23,readable*1.12);
     if(role==='enemy')return readable*.95;
     return readable;
   }
@@ -6324,7 +6324,7 @@ class CaptureBattle {
     // Let the player finish movement/attack/skill/dodge practice before
     // an allied AI cat can accidentally end the only guided encounter.
     const lessonPending=this.coach&&this.coach.steps[this.coach.i]?.key!=='finish';
-    e.hp = Math.max(lessonPending?1:0, e.hp - scaled);
+    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,lessonPending?1:0, e.hp - scaled);
     // PROGRESS-GATED SPECIAL (playtest P0): charge the enemy's must-dodge special in
     // proportion to the HP just removed, so a cat being burst down in ~5s still telegraphs
     // and fires its one forcing-function beat ON THE WAY to death instead of never (the old
