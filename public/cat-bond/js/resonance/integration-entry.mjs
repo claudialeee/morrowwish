@@ -1,5 +1,5 @@
 import "./narrative-host.mjs?v=guardian-jump-20261129";
-import "./npc-world.mjs?v=guardian-jump-20261129";
+import "./npc-world.mjs?v=private-replies-20261129";
 import "./ambient-play.mjs?v=garden-trust-20261129";
 import "./world-runtime.mjs?v=guardian-jump-20261129";
 import "./title-entry.mjs?v=guardian-jump-20261129";
