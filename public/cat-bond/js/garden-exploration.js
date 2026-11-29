@@ -26,9 +26,10 @@ function reduce(before,event,canOpenDoor=false){
 const zh=()=>window.MorrowwishI18n?.get?.()==='zh',tr=(a,b)=>zh()?a:b;
 const rootState=()=>window.State?.S;
 const view=()=>window.CatBondResonance?.view?.();
-const eligible=()=>window.__game?.scene==='yard'&&!!rootState()&&(view()?.current?.id==='prologue:P-05'||view()?.completed?.includes('harbor:H-05'));
+function explorationUnlocked(v,completed=[]){return !!v&&(v.current?.id==='prologue:P-05'||!!v.ending||completed.includes('prologue:P-05'));}
+const eligible=()=>window.__game?.scene==='yard'&&!!rootState()&&explorationUnlocked(view(),rootState()?.resonance?.completed||[]);
 function covered(){return !!document.querySelector('#panel.open,.res-host,.cbcp-root:not([hidden]),#cb-player-first-intro,#cb-system-menu:not([hidden])')||!!window.__game?.yard?.placement;}
-function commit(event){if(!eligible())return false;const s=rootState(),old=s.sunlitGarden,next=reduce(read(s),event,event==='door'?!!view()?.ending:!!view()?.completed?.includes('harbor:H-05'));if(!next)return false;s.sunlitGarden={...(old||{}),exploration:next};try{if(window.State.save()?.ok===true)return true;}catch{}if(old===undefined)delete s.sunlitGarden;else s.sunlitGarden=old;window.__game?.toast?.({zh:'保存失败，请再试一次。',en:'Could not save. Try again.'});return false;}
+function commit(event){if(!eligible())return false;const s=rootState(),old=s.sunlitGarden,next=reduce(read(s),event,event==='door'?!!view()?.ending:!!rootState()?.resonance?.completed?.includes('harbor:H-05'));if(!next)return false;s.sunlitGarden={...(old||{}),exploration:next};try{if(window.State.save()?.ok===true)return true;}catch{}if(old===undefined)delete s.sunlitGarden;else s.sunlitGarden=old;window.__game?.toast?.({zh:'保存失败，请再试一次。',en:'Could not save. Try again.'});return false;}
 const toast=(a,b)=>window.__game?.toast?.({zh:a,en:b});
 const shapes={
  butterfly:'<path d="M0 0C-23-27-26-4-9 5C-25 14-12 24 0 6C12 24 25 14 9 5C26-4 23-27 0 0Z" fill="#e5b776" stroke="#996d49" stroke-width="1.1"/><path d="M0 0V10M-3-1-7-7M3-1 7-7" fill="none" stroke="#70513d" stroke-width="1.4" stroke-linecap="round"/><path d="M-15-4-9 0M15-4 9 0" stroke="#fff4d0" stroke-width="2" stroke-linecap="round"/>',
@@ -169,5 +170,5 @@ function draw(parent,ctx,w,h,npcRects=[]){
  else if(arrived)finishChase();else if(now-pending.lastProgress>15000){cancelChase();toast('蝴蝶停下来了，再试一次吧。','The butterfly is waiting. Try again.');}}
 }
 function reset(){cancelChase();projection=null;if(layer)layer.hidden=true;closePopup();}
-window.GardenExploration=Object.freeze({draw,reset,read,reduce,journeyKeepsakes,moonleafPose,companionPose,placeMarker,explorationPlayer,beginChart:()=>read(rootState()).chartStarted||commit('chart-start'),completeRevisit:id=>['qilan','yahe','xiaomao'].includes(id)&&!!view()?.ending&&view()?.returned?.includes(id)&&commit('revisit-'+id),chartReady:()=>{const s=read(rootState());return s.parts.includes(0)&&s.chartEcho;}});
+window.GardenExploration=Object.freeze({draw,reset,read,reduce,explorationUnlocked,journeyKeepsakes,moonleafPose,companionPose,placeMarker,explorationPlayer,beginChart:()=>read(rootState()).chartStarted||commit('chart-start'),completeRevisit:id=>['qilan','yahe','xiaomao'].includes(id)&&!!view()?.ending&&view()?.returned?.includes(id)&&commit('revisit-'+id),chartReady:()=>{const s=read(rootState());return s.parts.includes(0)&&s.chartEcho;}});
 })();
