@@ -7,7 +7,7 @@ const ci=new Set([
   'scripts/cloudflare-online-qa-budget.mjs',
   'scripts/test-starbell-preview-cost-contract.mjs','.github/workflows/verify-starbell-preview-cost.yml',
   'scripts/starbell-test-impact.mjs','scripts/test-starbell-scoped-media.mjs','scripts/check-starbell-scoped-media.py',
-  'scripts/starbell-run-scoped.sh','scripts/test-starbell-telemetry.mjs',
+  'scripts/starbell-run-scoped.sh','scripts/test-starbell-telemetry.mjs','scripts/test-starbell-postgame-npc.mjs',
   'scripts/test-starbell-official-path.mjs','scripts/test-starbell-official-path-browser.mjs',
   ...['cat-bond-canon22-fresh','cat-bond-canon22-checkpoint','cat-bond-canon22-browser','starbell-canon22-playtest','starbell-locale-purity','starbell-canon3-acceptance','cat-bond-preview'].map(n=>'.github/workflows/'+n+'.yml')
 ]);
@@ -26,12 +26,26 @@ const local=new Map(Object.entries({
   'public/cat-bond/css/regional-combat.css':'regional-ui',
   'public/cat-bond/css/forge-combat.css':'regional-ui'
 }));
-const order=['media','boss-art','title','tea','harbor','forge','sky','library','regional-ui','finale-ui','telemetry'];
-export function classify(changes) {
+const order=['npc-dialogue','media','boss-art','title','tea','harbor','forge','sky','library','regional-ui','finale-ui','telemetry'];
+// Shared files are not blanket-allowlisted. These are the independently
+// reviewed before/after blobs of the marker-only patch; unrelated edits fail
+// closed. Version-only imports/HTML can be recognized for every future patch.
+const npcPatch = new Map(Object.entries({
+ 'public/cat-bond/css/rpg-fullbleed.css':['f7b6ecfdaffb222fa07e39c15a173a25f6288a1e','f7644ab700d7af10071ad56c2239de0e462ed38e'],
+ 'public/cat-bond/css/rpg-portrait.css':['c375afbb95b9b4c7bc03b9e3d618db73a73d0ac4','8a3a7d707f153a028f189480bc08aa1ddf5a8d44'],
+ 'public/cat-bond/js/sunlit-garden.js':['8cc19395ee61351a8c37606f0316b133230ecdc0','967b38ac595898f76678f43fa0438030eff3f940'],
+ 'public/cat-bond/js/resonance/npc-world.mjs':['6fb0a1a50e345283e5c9153ba02a0777fd2b20f5','8e5235ea67e825260a991238a0527c8d480cfa6d']
+}));
+const versionOnlyPaths=new Set(['public/cat-bond/index.html','public/cat-bond/js/resonance/integration-entry.mjs']);
+const stripVersions=s=>s.replace(/([?&]v=)[a-zA-Z0-9_.-]+/g,'$1VERSION');
+export function classify(changes,proof={}) {
   const scopes=new Set();
   for(const {status,path} of changes){
     if(!['A','M'].includes(status))return 'full';
     if(ci.has(path))continue;
+    if(status==='M'&&versionOnlyPaths.has(path)&&proof.versionOnly?.(path))continue;
+    if(status==='M'&&npcPatch.has(path)&&proof.blobs?.(path)?.join(':')===npcPatch.get(path).join(':')){scopes.add('npc-dialogue');continue;}
+    if(status==='M'&&path==='public/cat-bond/js/resonance/home-conversations.mjs'){scopes.add('npc-dialogue');continue;}
     if(path==='public/telemetry.js'){scopes.add('telemetry');continue;}
     if(/^public\/cat-bond\/assets\/.+\.(webp|png|jpe?g|avif)$/i.test(path)){scopes.add('media');if(/^public\/cat-bond\/assets\/combat\/memory-devourer-(idle|attack|exposed)\.webp$/.test(path))scopes.add('boss-art');continue;}
     if(status==='M'&&local.has(path)){scopes.add(local.get(path));continue;}
@@ -56,6 +70,13 @@ function selfTest(){
   assert.equal(classify([m('public/cat-bond/js/resonance/harbor-presentation.mjs'),m('public/cat-bond/js/resonance/forge-presentation.mjs')]),'harbor,forge');
   assert.equal(classify([m(art),m('public/cat-bond/js/resonance/engine.mjs')]),'full');
   assert.equal(classify([m('public/cat-bond/css/rpg-portrait.css')]),'full');
+  const review={blobs:p=>npcPatch.get(p),versionOnly:()=>true};
+  const npcChanges=[...npcPatch.keys(),...versionOnlyPaths].map(m);
+  assert.equal(classify(npcChanges,review),'npc-dialogue');
+  assert.equal(classify(npcChanges,{...review,blobs:()=>['unknown','unknown']}),'full');
+  assert.equal(classify([...npcChanges,m('public/cat-bond/js/state.js')],review),'full');
+  assert.equal(classify(npcChanges,{...review,versionOnly:()=>false}),'full');
+  assert.equal(classify([m('public/cat-bond/js/resonance/home-conversations.mjs')]),'npc-dialogue');
   assert.equal(classify([m('public/cat-bond/js/state.js')]),'full');
   assert.equal(classify([m('public/cat-bond/js/resonance/regional-combat.mjs')]),'full');
   assert.equal(classify([{status:'D',path:art}]),'full');
@@ -75,6 +96,11 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
     const [base,head]=process.argv.slice(2);
     assert.match(base,/^[a-f0-9]{40}$/);assert.match(head,/^[a-f0-9]{40}$/);
     const raw=execFileSync('git',['diff','--no-renames','--name-status','-z',base,head],{encoding:'utf8'});
-    console.log(raw?classify(parseChanges(raw)):'telemetry');
+    const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
+    const proof={
+      blobs:p=>[base,head].map(s=>git('rev-parse',s+':'+p).trim()),
+      versionOnly:p=>stripVersions(git('show',base+':'+p))===stripVersions(git('show',head+':'+p))
+    };
+    console.log(raw?classify(parseChanges(raw),proof):'telemetry');
   }
 }

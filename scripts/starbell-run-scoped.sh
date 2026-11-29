@@ -14,6 +14,7 @@ server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
 curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null
+if [[ ",$plan," == *,npc-dialogue,* ]]; then node scripts/test-starbell-postgame-npc.mjs; fi
 if [[ ",$plan," == *,boss-art,* ]]; then node scripts/test-starbell-boss-art-browser.mjs; fi
 if [[ ",$plan," == *,tea,* ]]; then node scripts/test-starbell-sky-lookout-browser.mjs; fi
 if [[ ",$plan," == *,title,* ]]; then
