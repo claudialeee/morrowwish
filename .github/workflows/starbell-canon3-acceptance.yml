@@ -151,6 +151,7 @@ jobs:
             "$@" > "/tmp/canon3-$label.log" 2>&1 || return 1
           }
           run_group tea node scripts/test-starbell-sky-lookout-browser.mjs || failed=1
+          if [[ "$STARBELL_FOCUS_PROFILE" == portrait ]]; then run_group portrait-retry env STARBELL_ASSET_BROWSER=1 node scripts/test-starbell-boss-dialogue-assets.mjs || failed=1; fi
           run_group opening bash -c 'node scripts/cat-bond-release-prologue-qa.mjs && if [[ "$PROLOGUE_PROFILE" == desktop ]]; then PROLOGUE_PROFILE=landscape node scripts/cat-bond-release-prologue-qa.mjs; fi' || failed=1
           run_group save-tabs node scripts/test-starbell-tab-slot-browser.mjs || failed=1
           run_group work-closure env STARBELL_WORK_PROFILE="$STARBELL_FOCUS_PROFILE" node scripts/test-starbell-work-closure-browser.mjs || failed=1

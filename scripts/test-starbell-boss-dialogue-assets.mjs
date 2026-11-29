@@ -32,7 +32,7 @@ try{
    const {mountDialogue}=await import('/cat-bond/js/resonance/dialogue-ui.mjs');
    const {campaign}=await import('/cat-bond/js/resonance/campaign.mjs');
    const root=document.querySelector('.res-host');
-   const lines=[{speaker:'yahe',text:{zh:'芽禾',en:'Fern'}},{speaker:'baikan',text:{zh:'白羽',en:'Ivy'}}];
+   const lines=[{speaker:'yahe',text:{zh:'芽禾',en:'Fern'}},{speaker:'baikan',text:{zh:'白羽',en:'Ivy'}},{speaker:'yahe',text:{zh:'再次发言',en:'Fern again'}}];
    let cursor=0;
    let current={id:'forest:R-01',title:{zh:'测试',en:'Test'},lines,choices:[]};
    const view=()=>({current,cursor,lineReady:true,objective:[],choice:null});
@@ -45,9 +45,11 @@ try{
   const portrait=page.locator('.res-portrait');
   await page.waitForFunction(()=>{const i=document.querySelector('.res-portrait');return !i.hidden&&i.naturalWidth>0&&i.src.includes('portraitRetry=')});
   await page.locator('.res-visible-next').click();
-  await page.waitForFunction(()=>!!document.querySelector('.res-dialogue').dataset.portraitError);
+  await page.waitForFunction(()=>!!document.querySelector('.res-dialogue').dataset.portraitError,null,{timeout:12000});
   assert.equal(await portrait.evaluate(i=>i.hidden),true,'Broken portrait must not leave a blank frame');
   assert.equal(await page.locator('.res-visible-next').isEnabled(),true);
+  await page.locator('.res-visible-next').click();
+  assert.equal(await portrait.evaluate(i=>!i.hidden&&i.complete&&i.naturalWidth>0&&i.src.includes('portraitRetry=')),true,'Repeated speaker must reuse the already decoded image, including a successful retry');
   await page.evaluate(()=>window.openLookout());
   assert.equal(await page.locator('.res-line').isVisible(),false);
   await page.getByRole('button',{name:lang==='zh'?'坐到暮铃身边吃罐罐':'Sit with Luna and share fish',exact:true}).click();
