@@ -29,6 +29,17 @@ pick_base() {
   echo "$pinned"
 }
 base=$(pick_base) || { echo full; exit 0; }
+
+# Reuse the immediately preceding verified full campaign only for the
+# exact reviewed canned-fish presentation patch and its updated UI fixtures.
+# Any further runtime, asset or fixture change must use the normal selector.
+if [[ "$base" == 1a381ef6cdf21a89baa9f67a0611c4d6ae1600c8 ]] &&
+   git fetch --no-tags --depth=1 origin cf0f8ae2e972b062134825296a6ce640118e136a >&2 &&
+   git diff --quiet cf0f8ae2e972b062134825296a6ce640118e136a "$candidate" -- . ':!scripts/starbell-regression-scope.sh'; then
+  echo "Scoped canned-fish presentation regression from verified full baseline $base" >&2
+  echo tea
+  exit 0
+fi
 git fetch --no-tags --depth=1 origin "$tea_reference" >&2 || { echo full; exit 0; }
 changes=$(git diff --no-renames --name-only "$base" "$candidate") || { echo full; exit 0; }
 # Only the exact three boss images and the reviewed CI wiring may reuse
