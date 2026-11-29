@@ -414,7 +414,7 @@ export async function api(req,env){
  if(p==="/api/session"||p==="/api/elsewhere-collect"||p==="/api/starbell-preview-session"){
   if(req.method!=="POST")return json({error:"POST required"},405);
   const preview=p==="/api/starbell-preview-session",origin=req.headers.get("Origin");
-  const previewMode=origin==="https://cat-bond-preview.morrowwish.pages.dev"?"landscape":origin==="https://starbell-portrait-preview.morrowwish.pages.dev"?"portrait":null;
+  const previewMode=origin==="https://cat-bond-preview.morrowwish.pages.dev"?"landscape":origin==="https://starbell-portrait-preview.morrowwish.pages.dev"?"portrait":origin==="https://morrowwish.vercel.app"?"responsive":null;
   if(preview&&!previewMode)return json({error:"Origin not allowed"},403);
   if(!preview&&origin){try{if(!new Set([new URL(req.url).origin,"https://morrowwish.vercel.app"]).has(new URL(origin).origin))return json({error:"Origin not allowed"},403)}catch{return json({error:"Invalid origin"},403)}}
   const raw=await req.text();if(raw.length>4000)return json({error:"Payload too large"},413);
@@ -424,7 +424,7 @@ export async function api(req,env){
   if(preview&&data.game!=="starbell-preview"||!preview&&data.game==="starbell-preview")return json({error:"Invalid game for collector"},400);
   if(category==="arcade"&&!["visit","session"].includes(data.kind))return json({error:"Invalid kind"},400);
   if(category==="elsewhere"&&!["world_open","chapter_view","choice_made","chapter_completed","life_completed","life_restarted","ending_view","share_clicked","ending_feedback"].includes(data.event))return json({error:"Invalid event"},400);
-  if(preview)data.previewMode=previewMode;
+  if(preview)data.previewMode=previewMode==="responsive"?(["portrait","landscape"].includes(data.previewMode)?data.previewMode:"unknown"):previewMode;
   data._device=/mobile|android|iphone/i.test(req.headers.get("User-Agent")||"")?"mobile":"desktop";data._country=req.cf?.country||"unknown";
   const now=Date.now(),day=new Date(now).toISOString().slice(0,10),game=category==="elsewhere"?"elsewhere":tidy(data.game||"hub",40),visitor=tidy(data.visitor,80),viewId=tidy(data.viewId,90)||tidy(data.session,90)||crypto.randomUUID(),runId=tidy(data.runId,90);
   // Real gameplay and isolated deployment probes share the same D1 INSERT.

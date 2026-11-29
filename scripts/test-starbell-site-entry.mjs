@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const cfg=JSON.parse(fs.readFileSync('vercel.json','utf8'));
+assert.equal(cfg.rewrites[0].source,'/starbell/(.*)');
+assert.equal(cfg.rewrites[0].destination,'https://cat-bond-preview.morrowwish.pages.dev/starbell/$1');
+assert.equal(cfg.rewrites[1].source,'/starbell');
+assert.equal(cfg.rewrites[1].destination,'https://cat-bond-preview.morrowwish.pages.dev/starbell');
+assert.deepEqual(cfg.rewrites.at(-1),{source:'/(.*)',destination:'https://morrowwish.pages.dev/$1'});
+const home=fs.readFileSync('public/index.html','utf8');
+const rpg=home.match(/<section[^>]*id="rpg"[\s\S]*?<\/section>/)[0];
+assert.equal((rpg.match(/href="https:\/\/morrowwish\.vercel\.app\/starbell\/"/g)||[]).length,2);
+assert.doesNotMatch(rpg,/pages\.dev/);
+assert.match(home,/href="\/cat-bond\/"/);
+assert.match(rpg,/data-starbell-mode="responsive"/);
+console.log('Official path routes ahead of catchall; legacy games preserved.');

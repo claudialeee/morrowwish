@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/starbell/(.*)",
+      "destination": "https://cat-bond-preview.morrowwish.pages.dev/starbell/$1"
+    },
+    {
+      "source": "/starbell",
+      "destination": "https://cat-bond-preview.morrowwish.pages.dev/starbell"
+    },
+    {
       "source": "/(.*)",
       "destination": "https://morrowwish.pages.dev/$1"
     }

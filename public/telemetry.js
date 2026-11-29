@@ -187,7 +187,7 @@ document.addEventListener("click",e=>{
  event("game_open");
  if(game!=="hub")return;
  const dest=String(link.dataset?.id||"");
- if(dest==="starbell-preview"){try{const url=new URL(link.href);if(["cat-bond-preview.morrowwish.pages.dev","starbell-portrait-preview.morrowwish.pages.dev"].includes(url.hostname)){const channel=utmSource||(source==="external"?referrer:source==="direct"?"direct":"");if(channel&&!url.searchParams.has("utm_source"))url.searchParams.set("utm_source",channel);if(utmMedium&&!url.searchParams.has("utm_medium"))url.searchParams.set("utm_medium",utmMedium);if(utmCampaign&&!url.searchParams.has("utm_campaign"))url.searchParams.set("utm_campaign",utmCampaign);link.href=url.href;}}catch{}}
+ if(dest==="starbell-preview"){try{const url=new URL(link.href);if((["cat-bond-preview.morrowwish.pages.dev","starbell-portrait-preview.morrowwish.pages.dev"].includes(url.hostname)||(url.hostname==="morrowwish.vercel.app"&&url.pathname==="/starbell/"))){const channel=utmSource||(source==="external"?referrer:source==="direct"?"direct":"");if(channel&&!url.searchParams.has("utm_source"))url.searchParams.set("utm_source",channel);if(utmMedium&&!url.searchParams.has("utm_medium"))url.searchParams.set("utm_medium",utmMedium);if(utmCampaign&&!url.searchParams.has("utm_campaign"))url.searchParams.set("utm_campaign",utmCampaign);link.href=url.href;}}catch{}}
  if(!allowed.has(dest)||!link.closest(".feature-card,.mini-game"))return;
  signal("hub_card_"+dest.replaceAll("-","_"));
  flush(true);

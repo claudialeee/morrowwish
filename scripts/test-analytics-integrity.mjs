@@ -335,6 +335,17 @@ assert.equal(separate.byGame.find(g=>g.game==='starbell-preview').conversion.sta
 assert.equal(separate.byGame.find(g=>g.game==='cat-bond').pageviews,1);
 assert.equal(separate.byGame.find(g=>g.game==='cat-bond').conversion.startedViews,0);
 console.log('Starbell isolated collector and Cat Bond game-row separation verified.');
+rows.splice(0,rows.length);
+const officialOrigin='https://morrowwish.vercel.app';
+for(const [mode,id] of [['portrait','official-portrait'],['landscape','official-landscape'],['untrusted','official-unknown']]){
+ const r=await api(previewReq(officialOrigin,'starbell-preview',{viewId:id,previewMode:mode}),env);
+ assert.equal(r.status,202);
+ assert.equal(r.headers.get('Access-Control-Allow-Origin'),officialOrigin);
+}
+assert.equal((await api(previewReq(officialOrigin,'cat-bond'),env)).status,400);
+const officialSummary=await (await api(cachedReq(),env)).json();
+assert.deepEqual(officialSummary.byGame.find(g=>g.game==='starbell-preview').previewModes,{portrait:1,landscape:1,unknown:1});
+console.log('Official Starbell collector orientation and game isolation verified.');
 
 // New engagement metrics are based on versioned real visits; no historical backfill.
 rows.splice(0,rows.length);

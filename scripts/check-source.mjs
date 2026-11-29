@@ -308,9 +308,9 @@ for(const [index,id] of featuredOrder.entries()){
 const homeStyles=fs.readFileSync('public/hub.css','utf8');
 if(!homeStyles.includes(".elsewhere-card h3{font-family:'Nunito'"))throw Error('Elsewhere heading must match other featured headings');
 if((homepage.match(/class="card-hit"/g)||[]).length!==5)throw Error('Four original cards and the independent playtest must have full-card pointer targets');
-if(!homepage.includes('data-id="starbell-preview"')||!homepage.includes('https://cat-bond-preview.morrowwish.pages.dev/cat-bond/')||!displayOrder.includes("'starbell-preview'"))throw Error('Independent Starbell preview entry is missing');
+if(!homepage.includes('data-id="starbell-preview"')||!homepage.includes('https://morrowwish.vercel.app/starbell/')||!displayOrder.includes("'starbell-preview'"))throw Error('Independent Starbell preview entry is missing');
 const starbellOptions=homepage.match(/<div class="starbell-preview-options">([\s\S]*?)<\/div>/)?.[1]||'';
-if(!starbellOptions.includes('href="https://starbell-portrait-preview.morrowwish.pages.dev/cat-bond/"')||!starbellOptions.includes('href="https://cat-bond-preview.morrowwish.pages.dev/cat-bond/"')||starbellOptions.indexOf('data-starbell-mode="portrait"')<0||starbellOptions.indexOf('data-starbell-mode="portrait"')>=starbellOptions.indexOf('data-starbell-mode="landscape"'))throw Error('Starbell portrait and landscape previews must be separate and portrait first');
+if(!starbellOptions.includes('href="https://morrowwish.vercel.app/starbell/"')||!starbellOptions.includes('data-starbell-mode="responsive"')||(starbellOptions.match(/<a\b/g)||[]).length!==1||/pages\.dev/.test(starbellOptions))throw Error('Starbell must have one responsive official preview entry');
 
 if(!homeStyles.includes('html[lang="zh-CN"] .hero .hero-zh-copy{display:block;white-space:nowrap;'))
   throw Error('Homepage Chinese hero no-wrap style is missing');
