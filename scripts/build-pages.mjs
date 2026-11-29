@@ -98,15 +98,29 @@ if (!analytics.includes('async function api') || !router.includes('ASSETS.fetch'
 fs.writeFileSync(path.join(out, '_worker.js'), analytics + '\n' + router);
 
 // Pages advanced mode otherwise invokes the Worker for static files as well.
-// Keep only routes with real Worker behavior, including the independent RPG
-// proxy and the homepage's intentional no-store responses.
+// Keep only routes with genuine server-side behavior. Homepage cache policy
+// and the empty analytics shim are static; neither needs a Worker.
 const workerRoutes = {
   version: 1,
-  include: ['/api/*', '/go/*', '/starbell', '/starbell/*', '/_vercel/insights/script.js', '/', '/index.html', '/zh-site.js'],
+  include: ['/api/*', '/go/*', '/starbell', '/starbell/*'],
   exclude: []
 };
 fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify(workerRoutes, null, 2) + '\n');
-console.log('Built Cloudflare Pages assets from canonical public/ and src/.');
+// Match the old Worker cache policy without executing it for static requests.
+const headerPath=path.join(out,'_headers');
+const oldHeaders=fs.existsSync(headerPath)?fs.readFileSync(headerPath,'utf8'):'';
+fs.writeFileSync(headerPath,oldHeaders.trimEnd()+'\n'+['/','/index.html','/zh-site.js'].map(route=>route+'\n  ! Cache-Control\n  Cache-Control: no-store, max-age=0').join('\n')+'\n');
+const shim=path.join(out,'_vercel','insights','script.js');
+fs.mkdirSync(path.dirname(shim),{recursive:true});
+fs.writeFileSync(shim,'');
+const invokes=p=>workerRoutes.include.some(r=>r.endsWith('*')?p.startsWith(r.slice(0,-1)):p===r);
+for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/release-version.json']){
+ if(invokes(p))throw Error('Static route triggers Worker: '+p);
+}
+for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/assets/a.webp']){
+ if(!invokes(p))throw Error('Required dynamic route bypasses Worker: '+p);
+}
+console.log('Built Cloudflare Pages assets; static routes do not invoke Worker.');
 
 await generateSocialCards(out);
 generateDiscovery(out);

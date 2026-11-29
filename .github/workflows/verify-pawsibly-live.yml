@@ -1,15 +1,9 @@
 name: Verify Pawsibly live player build
 
 on:
-  # Verify the public player-facing URLs only after the real Pages deployment.
-  workflow_run:
-    workflows: ['Deploy Morrow Wish to Cloudflare Pages']
-    types: [completed]
-    branches: [main]
+  # Normal release already verifies the exact game bytes on both domains.
+  # Keep this deeper duplicate diagnostic available only when explicitly needed.
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/verify-pawsibly-live.yml']
 
 permissions:
   contents: read
@@ -20,13 +14,12 @@ concurrency:
 
 jobs:
   exact-live-assets:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out the exact deploy source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
       - name: Pin Pawsibly to the actual independently published source
         shell: bash
         run: |

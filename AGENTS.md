@@ -106,3 +106,5 @@ Report: files changed; game URLs and gameplay changes; `npm run check` results; 
 - Release acceptance must include cost behavior, not merely passing gameplay tests. Preserve all public URLs, auth, D1 history and free plan; do not create paid infrastructure. Report measured usage separately from predicted savings.
 
 - Do not treat an in-process cache as durable or assume a fresh Worker wrapper means a new database. Use explicit non-secret cache identity, verify reset invalidation and late historical inserts, and measure cold-scan costs separately. For future high-volume reporting, implement persistent aggregates with exact historical parity and an explicitly approved additive migration; never silently truncate raw metrics.
+
+- Production releases must compare cumulative runtime changes with the deployed manifest, not merely react to Git commits or completed render callbacks. Never upload obsolete runtime candidates or repeat per-game live collector tests when the shared collector contract has already passed locally. Keep deeper live diagnostics manual. Preserve independently published versions.

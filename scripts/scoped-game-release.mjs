@@ -6,6 +6,8 @@ import path from 'node:path';
 import os from 'node:os';
 import {execFileSync,spawnSync} from 'node:child_process';
 const games=['cat-bond','pawsibly-innocent'];
+const siteInputs=['public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','scripts/discovery.mjs','scripts/render-social-cards.mjs','scripts/fetch-cat-music.sh','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json'];
+const isSitePath=p=>!games.some(g=>p.startsWith('public/'+g+'/'));
 const origin='https://morrowwish.pages.dev',proxy='https://morrowwish.vercel.app';
 const shaOK=s=>typeof s==='string'&&/^[0-9a-f]{40}$/.test(s);
 const candidate=process.env.GITHUB_SHA;
@@ -51,10 +53,20 @@ async function plan(){
   if(!shaOK(candidate))throw Error('Missing candidate SHA');
   const state=await live(),target=process.env.RELEASE_TARGET||'auto';
   ensureRef(state.sha);for(const game of games)ensureRef(state.gameShas[game]);
-  const changed=git('diff','--name-only',state.sha,candidate,'--','public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json').split('\n').filter(Boolean);
-  const site=target==='site'||(target==='auto'&&(changed.some(p=>!games.some(g=>p.startsWith('public/'+g+'/')))||process.env.GITHUB_EVENT_NAME==='workflow_run'||process.env.GENERATE_PROMOS==='true'));
+  const changed=git('diff','--name-only',state.sha,candidate,'--',...siteInputs).split('\n').filter(Boolean);
+  // A completed render callback or test-only edit must not deploy identical site bytes.
+  const site=target==='site'||(target==='auto'&&(changed.some(isSitePath)||process.env.GENERATE_PROMOS==='true'));
   const selected=g=>(target==='auto'||target==='both-games'||target===g)&&diff(state.gameShas[g],candidate,'public/'+g);
   emit({site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat:selected(games[0]),paw:selected(games[1]),site});
+}
+function guardLatest(game=null){
+  // Prevent an obsolete in-flight test from publishing a newer candidate's
+  // superseded content. Ignore unrelated docs/tests and independent game edits.
+  run('git',['fetch','--no-tags','--depth=1','origin','main'],{stdio:'inherit'});
+  const latest=git('rev-parse','FETCH_HEAD');
+  const paths=game?['public/'+game]:siteInputs;
+  const changed=git('diff','--name-only',candidate,latest,'--',...paths).split('\n').filter(Boolean);
+  if(game?changed.length:changed.some(isSitePath))throw Error('Superseded release candidate; latest queued runtime must be validated instead of publishing obsolete bytes.');
 }
 async function stageQA(game){
   if(!games.includes(game))throw Error('Unknown game');
@@ -119,6 +131,7 @@ async function publishOne(game,approvedBase){
     const config=JSON.parse(fs.readFileSync(path.join(work,'cloudflare-pages','wrangler.jsonc'),'utf8'));
     if(config.name!=='morrowwish'||(config.d1_databases?.find(x=>x.binding==='DB')?.database_name!=='morrowwish-analytics'||config.d1_databases?.find(x=>x.binding==='DB')?.database_id!=='fbd62f69-1811-4538-a17f-ecc5be8ad7cc'))throw Error('Wrong existing Pages project or database');
     if(!process.env.CLOUDFLARE_API_TOKEN)throw Error('Missing existing Cloudflare credential');
+    guardLatest(game);
     run('npx',['wrangler','pages','deploy','public','--project-name','morrowwish','--branch','main'],{cwd:path.join(work,'cloudflare-pages'),stdio:'inherit'});
     await assertLive(next);
     const changed=run('git',['diff','--name-only','--diff-filter=ACMRT','-z',approvedBase,candidate,'--','public/'+game]).split('\0').filter(Boolean).map(p=>p.slice(7));
@@ -147,4 +160,5 @@ if(command==='plan')await plan();
 else if(command==='stage-qa')await stageQA(process.argv[3]);
 else if(command==='stage-site')await stageSite();
 else if(command==='publish')await publish();
+else if(command==='guard-site')guardLatest();
 else throw Error('Unknown scoped release command');
