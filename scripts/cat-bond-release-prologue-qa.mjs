@@ -55,9 +55,9 @@ for(const profile of [{name:'desktop',viewport:{width:1440,height:900},hasTouch:
   await help.locator('summary').waitFor({state:'visible'});
   if(!await help.evaluate(el=>el.open))await press(help.locator('summary'));
   await press(help.locator('[data-garden-wild-guide]'));
-  await page.locator('#bp-go').waitFor({state:'visible',timeout:30000});
+  await page.locator('#cp-go').waitFor({state:'visible',timeout:30000});
   await screenshot('beginner-real-wild-prep');
-  await press(page.locator('#bp-cancel'));
+  await press(page.locator('#cp-cancel'));
   assert.equal(await page.evaluate(()=>CatBondResonance.view().openingMet),false,'Optional encounter must not advance story');
  }else await press(help.locator('summary'));
  await press(page.locator('#cb-system-toggle'));
