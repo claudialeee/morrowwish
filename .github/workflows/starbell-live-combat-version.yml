@@ -1,0 +1,28 @@
+name: Verify official live combat version
+on:
+  push:
+    branches: [qa/starbell-live-combat-2d75bc6]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      EXPECTED: '2d75bc61e6505ce1f116c6b060495d56eb339e34'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify both public entry versions and battle source bytes
+        run: |
+          set -euo pipefail
+          for mode in portrait landscape; do
+            origin="https://morrowwish.vercel.app/starbell"
+            curl -fsSL "$origin/preview-version.json?mode=$mode&sha=$EXPECTED" -o "/tmp/version-$mode.json"
+            jq -e --arg sha "$EXPECTED" '.sha==$sha' "/tmp/version-$mode.json"
+            curl -fsSL "$origin/?mode=$mode&qa=$EXPECTED" -o "/tmp/game-$mode.html"
+            grep -Fq "data-source-sha=\"$EXPECTED\"" "/tmp/game-$mode.html"
+            grep -Fq 'js/battle.js?v=starbell-combat-p0-6c9ff86' "/tmp/game-$mode.html"
+            curl -fsSL "$origin/js/battle.js?v=starbell-combat-p0-6c9ff86" -o "/tmp/battle-$mode.js"
+            cmp public/cat-bond/js/battle.js "/tmp/battle-$mode.js"
+            echo "LIVE OFFICIAL $mode VERIFIED $EXPECTED"
+          done
