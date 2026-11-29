@@ -1,5 +1,5 @@
 name: Starbell Canon 3 narrative acceptance
-# Canonical development branch: starbell-echoes; validate the exact SHA before publishing existing preview aliases.
+# Canonical development branch: starbell-echoes; validate exact SHA. Preview publication is opt-in only.
 on:
   push:
     branches: [starbell-echoes]
@@ -39,6 +39,11 @@ on:
       - '.github/workflows/starbell-canon3-acceptance.yml'
       - '.github/workflows/cat-bond-preview.yml'
   workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: 'Explicitly publish the accepted candidate to legacy preview aliases (not production)'
+        type: boolean
+        default: false
 permissions:
   contents: read
   statuses: write
@@ -76,9 +81,9 @@ jobs:
           if [[ -f /tmp/starbell-scope-plan ]]; then echo "plan=$(cat /tmp/starbell-scope-plan)" >> "$GITHUB_OUTPUT"; fi
           echo "Selected regression: $scope"
           python3 -m py_compile scripts/check-starbell-scoped-media.py
-          # A test-only push does not rebuild or republish an equivalent live game.
+          # Production uses the independent main-branch release pin. Never deploy preview on push.
           publish=false
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "${{ inputs.publish_preview || false }}" == true ]]; then
             publish=true
             live=$(curl -fsS --connect-timeout 5 --max-time 12 'https://cat-bond-preview.morrowwish.pages.dev/preview-version.json?qa=scope' | jq -r '.sha // empty' || true)
             portrait=$(curl -fsS --connect-timeout 5 --max-time 12 'https://starbell-portrait-preview.morrowwish.pages.dev/preview-version.json?qa=scope' | jq -r '.sha // empty' || true)
@@ -358,7 +363,7 @@ jobs:
   publish-preview:
     # No deployment runner polls while the expensive acceptance matrix is running.
     needs: [select-regression, report-exact-candidate]
-    if: github.event_name == 'push' && needs.select-regression.outputs.publish == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_preview == true && needs.select-regression.outputs.publish == 'true'
     uses: ./.github/workflows/cat-bond-preview.yml
     with:
       acceptance_run: ${{ github.run_id }}
