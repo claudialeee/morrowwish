@@ -9,7 +9,7 @@ import {paintArt} from "./canon22-art.mjs";
 import {hasPendingDialogue} from "./dialogue-ui.mjs";
 import {mirrorInputAt} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import { openFinaleLatch } from "./finale-latch.mjs";
-import { createWorldBridge } from "./world-bridge.mjs?v=library-starfall-20261128";
+import { createWorldBridge } from "./world-bridge.mjs?v=direct-ledger-proof-20261128";
 import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
 import {markerMetrics,layoutMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=quest-clarity-20261128";
 import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=library-starfall-20261128";
