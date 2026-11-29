@@ -5,7 +5,7 @@ const game=window.ARCADE_GAME_ID||(allowed.has(route)?route:"hub");
 // Synthetic yard fixtures must not inflate real player conversions.
 const qaParams=new URLSearchParams(location.search);
 const bondQa=['qa','rpgDev','developer','autodev'].some(k=>qaParams.has(k));
-const disabled=!!(route&&!allowed.has(route)) || bondQa || collectorDisabled() ||
+const disabled=!!(route&&!allowed.has(route)&&!(route==="starbell"&&game==="starbell-preview")) || bondQa || collectorDisabled() ||
   (route==='cat-bond' && window.CatBondPlatform?.firstPartyAnalytics===false);
 const site=window.ARCADE_GAME_ID?"legacy":"arcade";
 const collector=window.ARCADE_COLLECTOR||"/api/session";
@@ -178,7 +178,8 @@ if(game==="tiny-town"){
 }
 // Start/end/replay are essential: persist immediately instead of waiting for
 // pagehide, which is unreliable on mobile and inside game portal iframes.
-if(["run_start","run_abandoned","game_start","run_end","game_complete","game_over","level_complete","town_completed-win","town_completed-lose","town_started","town_started-game","game_retry","bond_entered","town_charter_wonder","town_charter_care","town_charter_dream"].includes(n)||n.startsWith("play_feedback_")||n.startsWith("town_feedback-")||n.startsWith("elsewhere_return_")||["cat_capture","bond_duo_attack","bond_yard_build","bond_yard_surprise_claimed","bond_wild_spawned","cat_close_call","cat_caught","cat_yarn_distracted","town_combo_found","town_legendary_unlocked","town_neighbor_story","town_replayed"].includes(n))flush(true);
+if(["run_start","run_abandoned","game_start","run_end","game_complete","game_over","level_complete","town_completed-win","town_completed-lose","town_started","town_started-game","game_retry","bond_entered","town_charter_wonder","town_charter_care","town_charter_dream"].includes(n))flush(true);
+else if(n.startsWith("play_feedback_")||n.startsWith("town_feedback-")||n.startsWith("elsewhere_return_")||["cat_capture","bond_duo_attack","bond_yard_build","bond_yard_surprise_claimed","bond_wild_spawned","cat_close_call","cat_caught","cat_yarn_distracted","town_combo_found","town_legendary_unlocked","town_neighbor_story","town_replayed"].includes(n))scheduleFlush();
 }
 window.arcadeMetric=event;
 const onFirstAction=()=>{if(firstMs<0)firstMs=Math.round(performance.now()-start);};
@@ -208,7 +209,9 @@ function send(data){if(disabled)return;try{
  });
 }catch{}}
 send({kind:"visit",hubClickVersion:game==="hub"?1:undefined});
-function flush(force=false){if(closed||disabled)return;const now=performance.now();activeTick(now);const activeSeconds=Math.floor(activePending/1000);const deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
+let pendingFlush=null;
+function scheduleFlush(){if(disabled||closed||pendingFlush!==null)return;pendingFlush=setTimeout(()=>{pendingFlush=null;flush()},10000);}
+function flush(force=false){if(closed||disabled)return;if(pendingFlush!==null){clearTimeout(pendingFlush);pendingFlush=null;}const now=performance.now();activeTick(now);const activeSeconds=Math.floor(activePending/1000);const deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
 let changed=deltaSec>0||activeSeconds>0;for(const k of Object.keys(eventCounts)){dif[k]=eventCounts[k]-lastSent[k];if(dif[k])changed=true;}
 const signals={};for(const [k,v] of Object.entries(signalCounts)){const delta=v-(lastSignals[k]||0);if(delta>0){signals[k]=delta;changed=true;}}
 const hasAction=firstMs>=0&&!firstMsSent;
