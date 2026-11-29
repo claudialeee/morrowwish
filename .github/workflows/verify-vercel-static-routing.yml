@@ -1,0 +1,28 @@
+name: Verify fixed-domain CDN routing
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'vercel.json'
+      - 'scripts/test-vercel-static-routing.mjs'
+      - 'scripts/verify-vercel-static-routing.mjs'
+      - '.github/workflows/verify-vercel-static-routing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-fixed-domain-cdn-routing
+  cancel-in-progress: true
+jobs:
+  routing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify rewrite order and fixed-domain contract locally
+        run: node scripts/test-vercel-static-routing.mjs
+      - name: Verify actual public CDN route (bounded, read-only)
+        run: node scripts/verify-vercel-static-routing.mjs

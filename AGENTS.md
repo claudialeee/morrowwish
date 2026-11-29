@@ -12,7 +12,7 @@ You are contributing to the EXISTING Morrow Wish browser-game studio. Do not cre
 - Public site: https://morrowwish.vercel.app/
 - Unified dashboard: https://morrowwish.vercel.app/studio-insights/
 - Production: **existing Cloudflare Pages project `morrowwish`**, with D1 `morrowwish-analytics`.
-- Vercel is **only** the fixed external URL and reverse proxy to `https://morrowwish.pages.dev/`. Never deploy or edit Vercel for ordinary game changes.
+- Vercel is **only** the fixed external URL and static reverse proxy. The owner authorized the one-time CDN routing correction: `/starbell/` routes directly to the existing static preview origins; the main site and `/api/` still target `https://morrowwish.pages.dev/`. Never deploy or edit Vercel for ordinary game changes.
 - GitHub Actions workflow `.github/workflows/deploy-cloudflare.yml` automatically checks and deploys relevant changes pushed to `main`. The repository's `CLOUDFLARE_API_TOKEN` secret is already the CI deployment credential.
 - The collaborator is authorized to commit and push work to `main` **without requesting owner approval**, as long as all project constraints and checks pass. A feature branch and PR are optional for risky or larger changes, not mandatory; do not require a human to approve ordinary releases.
 - Prefer push-to-main via GitHub; do not manually deploy to Cloudflare when CI is available. If the platform cannot push, state the specific blocker instead of claiming an update was published.
@@ -68,7 +68,7 @@ You are contributing to the EXISTING Morrow Wish browser-game studio. Do not cre
 
 ## Non-negotiable safety and cost rules
 - Do not commit credentials, tokens, passwords, `.env`, `.dev.vars`, or keys.
-- Do not create or delete Cloudflare projects/Workers/D1 databases, buy domains, enable paid tiers, change billing, or modify Vercel.
+- Do not create or delete Cloudflare projects/Workers/D1 databases, buy domains, enable paid tiers, change billing, or modify Vercel except the explicitly authorized fixed-domain CDN routing correction.
 - Do not push broken code; do not claim a deploy or analytics fix succeeded without verification.
 - The owner's collaborator authorization covers ordinary code edits and live game publishing, not infrastructure destruction or paid actions.
 
@@ -108,3 +108,5 @@ Report: files changed; game URLs and gameplay changes; `npm run check` results; 
 - Do not treat an in-process cache as durable or assume a fresh Worker wrapper means a new database. Use explicit non-secret cache identity, verify reset invalidation and late historical inserts, and measure cold-scan costs separately. For future high-volume reporting, implement persistent aggregates with exact historical parity and an explicitly approved additive migration; never silently truncate raw metrics.
 
 - Production releases must compare cumulative runtime changes with the deployed manifest, not merely react to Git commits or completed render callbacks. Never upload obsolete runtime candidates or repeat per-game live collector tests when the shared collector contract has already passed locally. Keep deeper live diagnostics manual. Preserve independently published versions.
+
+- CDN contract: the official RPG HTML, JS, CSS, images and audio must be served by the existing static CDN without passing the main Worker; keep both mode URLs, same-origin storage and protected APIs. Do not remove the legacy proxy fallback until the direct route has been verified on the actual official domain. Run the local route contract and bounded public verification for any edge-routing change.
