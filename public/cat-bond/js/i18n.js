@@ -1141,6 +1141,18 @@
     '难度切换为 🔥 硬核': 'Difficulty → 🔥 Hardcore',
     '没有急救包了': 'No first-aid kits',
     '原阵容中有猫咪已不可用，请确认队伍。': 'A saved cat is unavailable. Review your lineup.',
+    '耗时 ': 'Elapsed ',
+    '将更换双猫首发，可能使当前合击不可用。继续吗？': 'This will change your duo starters and may disable their combo. Continue?',
+    '自己操控；手机可拖动移动、点技能，电脑使用 WASD / 鼠标。可直接开战，也可选择操作练习。': 'Phone: drag, tap skills. PC: WASD + mouse. Start immediately; practice is optional.',
+    '追加终结攻击 · 共鸣10.5秒': 'Additional finishing strike · 10.5 s resonance',
+    '追加交叉攻击 · 共鸣9.35秒': 'Additional cross attack · 9.35 s resonance',
+    '联手攻击与元素共鸣（8.2 秒）': 'Twin strike and elemental resonance (8.2 s)',
+    '余额 ': 'Wallet ',
+    '合计 ': 'Cost ',
+    '寻找传说线索；金色 ★ 标记焰焰。': 'Follow the legendary clues; gold ★ marks Ember.',
+    '血量 ': 'HP ',
+    '每个地区都有独立场景、野猫与宝藏。提升出战队伍平均等级、收服具备所需克制属性的猫咪，逐步解锁新地图。':
+      'Each region has its own scenes, wild cats and treasures. Raise your squad average level and catch cats with the needed counter-element to unlock new maps.',
     '辅助专属 Lv8：锁定全场血量最低的队友，回复 45% 并清除一种异常状态——专职奶队友的高效单奶。':
       'Support-only Lv8: targets the lowest-HP ally, restoring 45% and cleansing one status — the dedicated team healer.',
     '暗杀专属 Lv8：短距影遁冲刺命中，附加破绽（受到伤害 +20%，持续 5 秒）。':
