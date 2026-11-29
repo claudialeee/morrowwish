@@ -1,5 +1,5 @@
 import "./narrative-host.mjs?v=live-portrait-readiness-20261129";
-import "./npc-world.mjs?v=live-portrait-readiness-20261129";
+import "./npc-world.mjs?v=postgame-bubbles-20261129";
 import "./ambient-play.mjs?v=garden-trust-20261129";
 import "./world-runtime.mjs?v=guardian-jump-20261129";
 import "./title-entry.mjs?v=guardian-jump-20261129";

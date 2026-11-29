@@ -491,7 +491,7 @@
 #stage .res-host:is([data-scene^="harbor:"],[data-scene^="forest:"],[data-scene^="forge:"],[data-scene^="sky:"],[data-scene^="library:"],[data-scene^="starfall:"]):not(.res-library-reveal):not(.res-emotional-art)::before,#stage .res-host:is([data-scene^="harbor:"],[data-scene^="forest:"],[data-scene^="forge:"],[data-scene^="sky:"],[data-scene^="library:"],[data-scene^="starfall:"]):not(.res-library-reveal):not(.res-emotional-art)::after{content:none!important;display:none!important;background:none!important;animation:none!important;}
 
 /* One map actor layer; speaker art remains compact, never a second full-size cat. */
-#stage:has(.res-dialogue[aria-modal=true]) :is(.sg-npc-talk-marker,.sg-discovery,.sg-prologue-guide,.rw-fit-rail,.rw-controls,.rw-heading){visibility:hidden!important;pointer-events:none!important}
+#stage:has(.res-dialogue[aria-modal=true]) :is(.sg-discovery,.sg-prologue-guide,.rw-fit-rail,.rw-controls,.rw-heading){visibility:hidden!important;pointer-events:none!important}
 @media (orientation:portrait) and (max-width:700px){
  #stage .res-host:not(.res-library-reveal):not(.res-emotional-art) .res-dialogue .res-portrait:not([hidden]){height:clamp(65px,12dvh,100px)!important;max-height:12dvh!important;width:auto!important;object-fit:contain!important}
 }

@@ -64,10 +64,14 @@
     let saved=false;try{saved=window.State.save()?.ok===true}catch{}
     if(!saved){if(previous===undefined)delete s.sunlitGarden;else s.sunlitGarden=previous;}
   }
+  // Only visible overlays cover garden interactions. Hidden retained DOM is not a modal.
+  function gardenOverlayVisible(){
+    return [...document.querySelectorAll('#panel.open,.sg-discovery-choice,.res-host,.cbcp-root,#cb-player-first-intro,#cb-system-menu')].some(el=>!el.hidden&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none');
+  }
   function refreshGuide(){
     if(!guide)return;
     const v=window.CatBondResonance?.view?.(),scene=v?.current?.id;
-    const covered=!!document.querySelector('#panel.open,.sg-discovery-choice,.res-host,.cbcp-root:not([hidden]),#cb-player-first-intro');
+    const covered=gardenOverlayVisible();
     const show=active&&game?.scene==='yard'&&state()?.cats?.length>0&&!covered&&(scene==='prologue:P-04'||scene==='prologue:P-05'||scene==='epilogue:E-02'||scene==='epilogue:E-03')&&!v?.ending;
     guide.hidden=!show;if(!show){guideKey='';openingQuestOpen=false;return}
     if(scene==='prologue:P-05'){refreshOpeningQuest(v);return;}
@@ -157,13 +161,13 @@
   }
   function hideTalkMarkers(){for(const b of talkMarkers.values())b.hidden=true;}
   function syncTalkMarker(ctx,width,height,npc,x,y,scale,avoid,cell=null){
-    const covered=!!document.querySelector('#panel.open,.sg-discovery-choice,.res-host,.cbcp-root:not([hidden]),#cb-player-first-intro,#cb-system-menu:not([hidden])');
+    const covered=gardenOverlayVisible();
     if(covered||game?.yard?.placement)return;
     const canvasRect=(game.yardViewportRect?.()||ctx.canvas.getBoundingClientRect()),r=root.getBoundingClientRect();
     if(!width||!height||!r.width||!r.height)return;
     const b=getTalkMarker(npc),en=isEnglish(),raw=npc.name,profileName=typeof raw==='string'?raw:raw?.[en?'en':'zh'];
     const label=npc.id==='muling'&&window.CatBondResonance?.view?.().current?.id==='prologue:P-05'?(en?'Stranger':'陌生猫'):(profileName||npc.id);
-    b.querySelector('span').textContent=label+(npc.privateTalk?(en?' · Chat':' · 聊聊'):'');b.setAttribute('aria-label',en?'Talk to '+label:'与'+label+'对话');b.classList.toggle('sg-guest-marker',!!cell);const v=window.CatBondResonance?.view?.();const progress=window.GardenExploration?.read?.(state()),main=npc.id==='muling'&&!v?.ending&&!!v?.current&&(v.current.id==='prologue:P-05'?(!v.openingMet):(v.current.chapter==='prologue'||v.current.chapter==='epilogue')&&v.cursor<v.current.lines.length);b.dataset.questPrimary=String(main);b.title=main?(en?'Main quest':'主线任务'):(npc.privateTalk?(en?'A private conversation':'专属对白'):'');if(!main&&!npc.trustVisit&&!v?.ending&&npc.id!=='muling'&&!game.yardNear?.(x,y,.25)){b.hidden=true;return;}b.hidden=false;
+    b.querySelector('span').textContent=label+((npc.privateTalk||npc.postgameTalk)?(en?' · Chat':' · 聊聊'):'');b.setAttribute('aria-label',en?'Talk to '+label:'与'+label+'对话');b.classList.toggle('sg-guest-marker',!!cell);const v=window.CatBondResonance?.view?.();const progress=window.GardenExploration?.read?.(state()),main=npc.id==='muling'&&!v?.ending&&!!v?.current&&(v.current.id==='prologue:P-05'?(!v.openingMet):(v.current.chapter==='prologue'||v.current.chapter==='epilogue')&&v.cursor<v.current.lines.length);b.dataset.questPrimary=String(main);b.title=main?(en?'Main quest':'主线任务'):((npc.privateTalk||npc.postgameTalk)?(en?'A private conversation':'专属对白'):'');if(!main&&!npc.trustVisit&&!v?.ending&&npc.id!=='muling'&&!game.yardNear?.(x,y,.25)){b.hidden=true;return;}b.hidden=false;
     if(cell){b.style.left=cell.x+'px';b.style.top=cell.box.bottom+'px';return;}
     const px=canvasRect.left-r.left+x/width*canvasRect.width,py=canvasRect.top-r.top+(y-112*scale)/height*canvasRect.height;
     const bw=Math.max(44,b.offsetWidth||72),bh=Math.max(44,b.offsetHeight||44);
