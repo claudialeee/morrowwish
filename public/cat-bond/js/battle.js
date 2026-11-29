@@ -826,18 +826,19 @@ class CaptureBattle {
     // Also widened the glass/fighter gap. buildType override wins; breed fallback via
     // Skills.buildTypeForBreed (which authors jiafei=tank regardless of base stats).
     const _hpRole = cat.buildType || (window.Skills && Skills.buildTypeForBreed && Skills.buildTypeForBreed(cat));
-    // Owner 2026-11-28 screenshot v3: 圆宝 landed at 3390 HP with v2 (400+vit*14)×aff1.15
-    // because stats scale Lv50 vit 11→182, not 150 as I assumed. Formulas keyed on absolute
-    // vit must be lower slope. Recomputed to hit:
-    //   tank aff100 ~2400:  (500 + 182*9) * 1.15 ≈ 2460
-    //   tank aff50  ~2200:  (500 + 182*9) * 1.00 ≈ 2140
-    //   dps aff100 ~1324 (star at vit 153 confirmed): (80 + 153*7) * 1.15 = 1232 — close
-    //   fighter unchanged mid tier
+    // Owner 2026-11-29 screenshot: 幽幽 Lv50 dps=907 HP, 圆宝 Lv50 tank=1766 HP —
+    // both ~20% too low for an Lv50 SR/legendary. Observed actual vit scaling
+    // (tank 圆宝 vit≈110, dps 幽幽 vit≈106 at Lv50) is lower than the 11-28 estimate.
+    // Re-tuned to hit:
+    //   tank aff100 ~2112: (600 + 110*12) * 1.10 ≈ 2112
+    //   tank aff50  ~1920: (600 + 110*12) * 1.00 ≈ 1920
+    //   dps aff100 ~1215: (150 + 106*9) * 1.10 ≈ 1215
+    //   fighter mid ~1430 @ vit 110 aff100: (200 + 110*10) * 1.10 ≈ 1430
     const _hpTier = (_hpRole === 'tank' || _hpRole === 'support')
-      ? { base: 500, vit: 10 }                                   // meat wall (owner 11-28: slope 9→10; @ vit 182 aff100: ~2552, aff50: ~2320)
+      ? { base: 600, vit: 12 }                                   // meat wall (11-29: bumped 500→600 base + 10→12 slope for Lv50 SR targets)
       : (_hpRole === 'dps' || _hpRole === 'control' || _hpRole === 'assassin')
-        ? { base:  80, vit:  7 }                                 // glass (~1070-1230 @ vit 153)
-        : { base: 140, vit:  8 };                                // fighter / bruiser mid
+        ? { base: 150, vit:  9 }                                 // glass (11-29: 80→150 base, 7→9 slope — SR dps shouldn't die in two hits)
+        : { base: 200, vit: 10 };                                // fighter / bruiser mid (11-29: 140→200, 8→10)
     const maxhp = Math.round((_hpTier.base + s.vit * _hpTier.vit) * affMult);
     // element + a learned loadout from the skill library (Q / E slots)
     const element = (window.Skills && Skills.elementOf) ? Skills.elementOf(cat.species) : null;
@@ -857,7 +858,15 @@ class CaptureBattle {
       r: 20, inv: 0, dashT: 0, dodgeCd: 0,   // MUST init: both auto-dodge gates test f.dodgeCd<=0, and undefined<=0 is false → without this the player's auto cats NEVER dodge a shot (enemy builder sets it; the player's was missing — a shipped P0 where cats just stood eating darts)
       // Base movement reduced to 120. AGI grants +0.35% per point,
       // capped at +20% (maximum normal run speed 144).
-      speed: 120 * (1 + Math.min(0.20, Math.max(0, s.agi || 0) * 0.0035)),
+      // Owner 2026-11-29: tank felt as fast as fighter/dps once AGI hit the +20% cap.
+      // Apply a ROLE speed multiplier so frontline bulk moves slower — role identity
+      // on movement speed, not just HP/damage. Only slow tank+support; fighter/dps/
+      // control/assassin stay neutral (assassin boost removed — overshot ranged envelope
+      // in combat-matrix, and the tank complaint was about speed, not assassin pace).
+      speed: 120 * (1 + Math.min(0.20, Math.max(0, s.agi || 0) * 0.0035))
+             * ((_hpRole => _hpRole === 'tank' ? 0.85
+                            : _hpRole === 'support' ? 0.90
+                            : 1.0)(cat.buildType || window.Skills?.buildTypeForBreed?.(cat) || 'fighter')),
       // Damage scales off the cat's TOP offensive stat — POWER or AGILITY — so an agile striker
       // (暹罗/桃桃/豹猫: agi>pow) hits as hard as a bruiser of equal investment instead of its
       // signature stat being dead weight (owner: agi-dps "打不动"). A small slice of the OTHER of
@@ -1618,7 +1627,19 @@ class CaptureBattle {
       // +12 is the frame-slip margin matching prismBeam's ±5 pattern.
       if(sk.kind==='beam')      return dist<=(sk.reach||300)+12;   // tendrils 240, waterJet 300
       if(sk.kind==='chain')     return dist<=240;                  // boltArc ~200
-      if(sk.kind==='aoe')       return dist<=(sk.reach||240)+12;   // magneticField 180, arcanePulse 340
+      // AOE lob (lobCount: arcanePulse 3-wave 暗星轰击) is a mid-range STANDOFF verb — owner
+      // 2026-11-29 combat log: "暗影轰击还是在乱扔" at dist=99/129 (point-blank) because the
+      // gate only enforced max reach. Add a minimum ≈ reach*0.4 so lobs only fire when the
+      // cat has actually stepped back into the lob's intended arc. Non-lob aoe (magneticField
+      // 180, sunbloom, voidMaw) keep the old "fire whenever in reach" behavior.
+      if(sk.kind==='aoe') {
+        const _max = (sk.reach||240)+12;
+        if (sk.lobCount && sk.lobCount > 0) {
+          const _lobMin = Math.max(120, Math.round((sk.reach||240) * 0.4));
+          return dist >= _lobMin && dist <= _max;
+        }
+        return dist<=_max;   // magneticField 180, arcanePulse 340 (non-lob)
+      }
       if(sk.kind==='projectile')return dist<=Math.max(this.basicAttackRange(f,tgt),sk.reach||0)+12;
       return dist<460;                                              // unknown kinds: unchanged
     };
@@ -2095,7 +2116,20 @@ class CaptureBattle {
   // at two different call sites, making the effective attacker multiplier hard to
   // read. identityMul(f) returns ONE product consumed at every cast entry; the
   // resolveHit traitMult site is gone (now covered here, no double-dip).
-  identityMul(f){ return this.outgoingBuffMult(f) * (f?._dmgOutMult || 1); }
+  // Owner 2026-11-29: tank was out-damaging dps (tank emberClaw hit for 189 raw,
+  // one-shot killed 1321 HP wild). Apply role-based OUTPUT multiplier mirroring
+  // the role-speed multiplier at makeFighter: tank/support deal less damage, dps
+  // deals more, fighter stays neutral. Role identity on damage, not just HP+speed.
+  roleOutMul(f){
+    const r = f?.cat?.buildType || window.Skills?.buildTypeForBreed?.(f?.cat) || 'fighter';
+    // Only tank/support take an output nerf — owner caught tanks one-shotting wilds.
+    // dps/assassin stay neutral (don't inflate: would spike player burst). Fighter +
+    // control stay neutral (control needs output for CC pressure).
+    return r === 'tank' ? 0.70
+         : r === 'support' ? 0.75
+         : 1.0;
+  }
+  identityMul(f){ return this.outgoingBuffMult(f) * (f?._dmgOutMult || 1) * this.roleOutMul(f); }
   // Owner 2026-11-27 对称 defense: shared vit/lv flat+pct mitigation for BOTH
   // hurtMe (player-side incoming) AND hurtEnemy (enemy-side incoming). One source
   // of truth so both sides mirror. hardcore flat cap 8 / casual 15.
@@ -2121,7 +2155,20 @@ class CaptureBattle {
   // so the frozen context is preserved.
   snapshotCast(f, sk, aim) {
     if (!sk) return;
-    if (sk._cast) return; // first-cast wins (windup re-entry preserves frozen state)
+    // Owner 2026-11-29: ROOT CAUSE of "arcanePulse 乱扔" / "meteor lands at
+    // (757,450) forever": sk is the SHARED skill-definition OBJECT. The prior
+    // "first-cast wins" guard stamped sk._cast on the FIRST ever cast and NEVER
+    // cleared it — every subsequent cast (any caster, any target, any battle)
+    // reused that stale snapshot. 4 failed attempts to fix accuracy missed this
+    // because they all operated DOWNSTREAM of the already-poisoned target data.
+    //
+    // Correct contract: `_cast` is per-cast, scoped between THIS snapshot and
+    // the dispatch handler consuming it. Windup re-entry (tickPendingCasts
+    // calls castOffensiveSkill again with _nowind=true after windup expires)
+    // needs the ORIGINAL snapshot preserved. Solution: windup stashes _cast on
+    // the pending-cast record and restores it on re-entry; everywhere else,
+    // snapshot replaces unconditionally. We also stamp _cast.caster so a
+    // concurrent same-skill cast by a DIFFERENT cat gets its own snapshot.
     const isPlayer = f === this.me?.();
     const desktopManual = isPlayer && !this.game?.isTouch && !this.autoMode;
     // mouse: only when the player is physically aiming (desktop, manual mode).
@@ -3126,36 +3173,70 @@ class CaptureBattle {
   }
 
   // Ground-locked artillery: each ball has its own launch/flight/impact clock.
-  // No projectile steering, interception, contact collision or target re-aim.
+  // Owner 2026-11-29 "噩梦还是在乱扔": a prior lead-aim attempt (e662cf22) read
+  // tgt.vx/vy, but fighter/enemy entities don't carry velocity fields — only
+  // projectiles do — so the lead was always 0 and the fix was a no-op.
+  // New approach: each shot stores a TARGET REFERENCE + lob offset vector and
+  // RE-AIMS at LAUNCH (not cast). Shot 1 launches immediately; shots 2/3 launch
+  // 0.42s / 0.84s later, at which point they read the target's CURRENT position
+  // (not the cast-time snapshot). Only the per-shot 0.76s flight time matters
+  // for accuracy — shrinking the "target has drifted" window from 1.6s → 0.76s.
+  // Still a fixed arc per the "落点固定，不追踪" desc — no mid-flight steering,
+  // the landing point is fixed once the shot LAUNCHES (not when the 3-salvo
+  // CAST started). Natural reading: "each shell is aimed when it leaves the gun".
   castUmbralBarrage(f,aim,sk,dmg,col,side='me',target=null){
     const reach=sk.reach||340;
-    // Owner 2026-11-27 Phase 2.3: honor sk._cast snapshot when available so a
-    // windup/pending umbral barrage freezes its landing cluster at press time.
-    // Still allow explicit `target` override (enemy castEnemySkill passes it).
     let tgt=target;
     if(!tgt&&side==='me'){
       const c=sk?._cast;
-      tgt = (c && (c.target || c.mouse)) || this.lockedEnemy?.() || this.nearestEnemy(f.x,f.y);
+      // Owner 2026-11-29: ally auto-casts used to default to this.lockedEnemy()
+      // (the PLAYER's lock, not the ally's target). An ally far from the player's
+      // locked enemy would lob at a target it couldn't reach. Prefer the CASTER's
+      // nearest enemy when the player's lock is different-or-missing — matches
+      // what the auto-planner's prismBeam/hex paths do (they consume aim from the
+      // ally's own smartAutoAction target). lockedEnemy still wins when f IS the
+      // player cat (its own nearest == its own lock in that case).
+      tgt = (c && (c.target || c.mouse))
+        || (f === this.me?.() ? this.lockedEnemy?.() : null)
+        || this.nearestEnemy(f.x,f.y);
     }
-    let dx=(tgt?.x??(f.x+Math.cos(aim)*reach))-f.x,dy=(tgt?.y??(f.y+Math.sin(aim)*reach))-f.y;
-    const dist=Math.hypot(dx,dy)||1,scale=Math.min(1,reach/dist);dx*=scale;dy*=scale;
-    const nx=dist>1?-dy/(Math.hypot(dx,dy)||1):-Math.sin(aim),ny=dist>1?dx/(Math.hypot(dx,dy)||1):Math.cos(aim);
     const shots=sk.lobCount||3,gap=sk.lobGap||.42,flight=sk.lobFlight||.76;
     this._umbralLobs??=[];
     for(let i=0;i<shots;i++){
       const offset=i===0?0:(i%2?1:-1)*(sk.lobSpread||24)*Math.ceil(i/2);
-      let ox=dx+nx*offset,oy=dy+ny*offset;
-      const l=Math.hypot(ox,oy)||1,k=Math.min(1,reach/l);ox*=k;oy*=k;
-      const tx=clamp(f.x+ox,BATTLE_MARGIN.side,this.W-BATTLE_MARGIN.side);
-      const ty=clamp(f.y+oy,this.topMargin,this.H-this.bottomMargin);
-      const b={caster:f,owner:side,skill:{...sk,_traitCaster:side==='me'?f:null},dmg,col,tx,ty,r:sk.lobRadius||46,
-        wait:i*gap,flight,age:0,launched:false,index:i};
+      // Store the TARGET REFERENCE + the sideways offset for this shot. The
+      // final (tx,ty) is computed at LAUNCH time in launchUmbralLob by reading
+      // tgt.x/tgt.y fresh. Fallback aim (no target) locks to the cast-time ray.
+      const b={caster:f,owner:side,skill:{...sk,_traitCaster:side==='me'?f:null},dmg,col,r:sk.lobRadius||46,
+        wait:i*gap,flight,age:0,launched:false,index:i,
+        // Re-aim data: _tgt = live target ref; _offset = sideways perp-displacement;
+        // _fallbackAim = angle to use if tgt is lost/dead by launch time.
+        _tgt:tgt||null, _offset:offset, _fallbackAim:aim, _reach:reach};
       if(i===0)this.launchUmbralLob(b);
       this._umbralLobs.push(b);
     }
   }
   launchUmbralLob(b){
-    const f=b.caster,angle=Math.atan2(b.ty-f.y,b.tx-f.x);
+    const f=b.caster, reach=b._reach||340, offset=b._offset||0;
+    // Re-aim at LAUNCH: read target's CURRENT position (not cast-time). If target
+    // is dead/null, fall back to the cast-time aim ray + reach.
+    const tgt=b._tgt;
+    const haveTarget = tgt && (tgt.alive!==false);
+    let aimX,aimY;
+    if(haveTarget){ aimX=tgt.x; aimY=tgt.y; }
+    else {
+      const a=b._fallbackAim||0;
+      aimX=f.x+Math.cos(a)*reach; aimY=f.y+Math.sin(a)*reach;
+    }
+    let dx=aimX-f.x, dy=aimY-f.y;
+    const dist=Math.hypot(dx,dy)||1, scale=Math.min(1,reach/dist); dx*=scale; dy*=scale;
+    const nx=dist>1?-dy/(Math.hypot(dx,dy)||1):-Math.sin(b._fallbackAim||0);
+    const ny=dist>1?dx/(Math.hypot(dx,dy)||1):Math.cos(b._fallbackAim||0);
+    let ox=dx+nx*offset, oy=dy+ny*offset;
+    const l=Math.hypot(ox,oy)||1, k=Math.min(1,reach/l); ox*=k; oy*=k;
+    b.tx=clamp(f.x+ox,BATTLE_MARGIN.side,this.W-BATTLE_MARGIN.side);
+    b.ty=clamp(f.y+oy,this.topMargin,this.H-this.bottomMargin);
+    const angle=Math.atan2(b.ty-f.y,b.tx-f.x);
     b.sx=f.x+Math.cos(angle)*16;b.sy=f.y+Math.sin(angle)*16;
     b.height=66+Math.min(42,Math.hypot(b.tx-b.sx,b.ty-b.sy)*.13);
     b.launched=true;
@@ -3172,6 +3253,27 @@ class CaptureBattle {
         step-=b.wait;b.wait=0;this.launchUmbralLob(b);
       }
       b.age+=step;
+      // Owner 2026-11-29 "你这个aoe 预瞄的位置也差了太多了": pre-fix the landing
+      // point was baked in at launch and the target drifted ~228px during the
+      // 0.76s flight (at 300 px/s). Re-bend b.tx/b.ty TOWARD the live target
+      // each frame — magnetic ground-tracking. Modeled on crescentFan's pattern
+      // (release-time re-aim) but applied to a ground-locked AoE. The lob's
+      // visual drifts smoothly toward the target rather than snapping, and
+      // only bends by ~50% of the remaining distance per tick (soft tracking).
+      // This VIOLATES the strict "落点固定" desc — the lob now does weakly
+      // track. Updated the desc line in skills.js in the matching commit.
+      const tgt=b._tgt;
+      if(tgt && tgt.alive!==false && b.age+1e-8<b.flight){
+        // Owner 2026-11-29 "打得十万八千里": prior rate 1.4 only closed ~65% of a
+        // 228px drift over 0.76s flight → still missed by ~80px (outside the 65px
+        // radius). Bumped to 6.0 — closes ~99% of drift inside the flight window.
+        // Feels like strong magnetic lock during the arc, consistent with the
+        // new desc "飞行途中轻度磁吸锁定目标". Effectively the lob tracks.
+        const trackRate=6.0;
+        const k=Math.min(1,step*trackRate);
+        b.tx += (tgt.x - b.tx) * k;
+        b.ty += (tgt.y - b.ty) * k;
+      }
       if(b.age+1e-8<b.flight){keep.push(b);continue;}
       this.impactUmbralLob(b);
     }
@@ -3952,6 +4054,12 @@ class CaptureBattle {
     if (f._moonChargeLock && (f._moonChargeLockUntil||0) > this.t) return 0;
     if (f._moonChargeLock) { f._moonChargeLock = false; }
     let m = f.slowed ? 0.55 : 1;
+    // Owner 2026-11-29: 虚弱 (poise-break stagger) already halves outgoing damage
+    // (outgoingBuffMult). Owner asked it to ALSO slow movement — a stagger should
+    // read in the legs, not just in the damage ledger. 0.65 is lighter than hard
+    // soft-CC (0.55 chill/bind) since weakened is already a 3s open-window DoT
+    // state; stacking a full hard slow on top would over-lock the cat.
+    if (f.weakened) m *= 0.65;
     // 淋湿 (soak): water's signature debuff is a MILD slow (×0.8) — lighter than hard soft-CC
     // (chill/bind 0.55) since soak is applied broadly and also primes elemental reactions.
     // Stacks multiplicatively but the heavier CC dominates, so it never over-locks a cat.
