@@ -9,13 +9,13 @@
 //
 // Owner 2026-11-28 — parallelism ask + per-candidate cache. Cache key = sha256 of candidate id +
 // bandBody + EVALUATOR_VERSION; must match propose.mjs's _cacheKey.
-import { evaluate, scoreConfig } from './evaluator.mjs';
+import { evaluate, scoreConfig, BUILD_KIT_POOL } from './evaluator.mjs';
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pathMod from 'node:path';
 import { createHash } from 'node:crypto';
 
-const EVALUATOR_VERSION = 'v2-2026-11-28-pit-ABC12';
+const EVALUATOR_VERSION = 'v4-2026-11-29-multi-build';
 const CACHE_DIR = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'results-cache');
 
 // Keep these in sync with propose.mjs. Any drift breaks master/worker consistency.
@@ -27,6 +27,9 @@ const ENEMIES = [
   { species: 'yunduo',   hp: 1600, dmg: 110 },
   { species: 'duanduan', hp: 1100, dmg: 180 },
   { species: 'xingchen', hp: 3200, dmg: 260 },
+  { species: 'youling',  hp: 1300, dmg: 170, role: 'dps',      kitHint: 'ranged'  },
+  { species: 'mengmai',  hp: 1500, dmg: 150, role: 'control',  kitHint: 'control' },
+  { species: 'nietu',    hp:  850, dmg: 260, role: 'assassin', kitHint: 'burst'   },
 ];
 const PERSONAS_SWEEP = [null, 'lazy', 'explorer', 'panicky'];
 const PERSONAS_SCORING = [null, 'lazy', 'explorer', 'panicky'];
@@ -35,6 +38,16 @@ const CAT = {
   build: 'fighter', stats: { pow: 90, agi: 80, vit: 130, cha: 60 },
   loadout: { q: { kind: 'melee', power: 1.4, cd: 1.1 }, e: { kind: 'projectile', power: 1.1, cd: 1.0 } },
 };
+// Mirror propose.mjs MAIN_BUILDS — one representative kit per role from BUILD_KIT_POOL.
+const MAIN_BUILDS = (() => {
+  const byRole = new Map();
+  for (const kit of BUILD_KIT_POOL) {
+    if (!byRole.has(kit.build) || kit.deploymentWeight > byRole.get(kit.build).deploymentWeight) {
+      byRole.set(kit.build, kit);
+    }
+  }
+  return [...byRole.values()];
+})();
 const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi'] };
 
 // Mirror propose.mjs's JUDGE exactly. For simplicity, hard-code the mobaGroundTruthJudge body here.
@@ -43,11 +56,21 @@ function JUDGE(result, ctx) {
   const multi = result.perScenario['multi']?.norm       || {};
   const pin   = result.perScenario['solo-pinned']?.norm || {};
   const pinRaw = result.perScenario['solo-pinned']?.raw || {};
+  // Owner 2026-11-29: team simulator feeds reward. 60% solo / 40% team blend.
+  // Mirror of propose.mjs mobaGroundTruthJudge; keep in sync.
+  const t2live = result.perScenario['team-2-live']?.norm || {};
+  const t2multi = result.perScenario['team-2-multi']?.norm || {};
   const mean = (...xs) => { const v = xs.filter(x => Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
   const wmean = (a, wA, b, wB) => { let s = 0, w = 0; if (Number.isFinite(a)) { s += a * wA; w += wA; } if (Number.isFinite(b)) { s += b * wB; w += wB; } return w > 0 ? s / w : 0; };
-  const rubric = { win: mean(live.win, multi.win), survival: wmean(live.survival, 0.4, multi.survival, 0.6), output: Number.isFinite(pin.output) ? pin.output : mean(live.output, multi.output), efficiency: mean(live.efficiency, multi.efficiency), positioning: mean(live.positioning, multi.positioning), speed: mean(live.speed, multi.speed) };
+  const soloRubric = { win: mean(live.win, multi.win), survival: wmean(live.survival, 0.4, multi.survival, 0.6), output: Number.isFinite(pin.output) ? pin.output : mean(live.output, multi.output), efficiency: mean(live.efficiency, multi.efficiency), positioning: mean(live.positioning, multi.positioning), speed: mean(live.speed, multi.speed) };
+  const teamRubric = { win: mean(t2live.win, t2multi.win), survival: wmean(t2live.survival, 0.4, t2multi.survival, 0.6), output: mean(t2live.output, t2multi.output), efficiency: mean(t2live.efficiency, t2multi.efficiency), positioning: mean(t2live.positioning, t2multi.positioning), speed: mean(t2live.speed, t2multi.speed) };
   const WEIGHTS = { win: 0.30, survival: 0.26, output: 0.18, efficiency: 0.12, positioning: 0.08, speed: 0.06 };
-  let score = ctx.weightedSum(rubric, WEIGHTS);
+  const soloScore = ctx.weightedSum(soloRubric, WEIGHTS);
+  const teamAvailable = [t2live, t2multi].some(s => Object.keys(s).length > 0);
+  const teamScore = teamAvailable ? ctx.weightedSum(teamRubric, WEIGHTS) : 0;
+  const SOLO_W = teamAvailable ? 0.60 : 1.00;
+  const TEAM_W = teamAvailable ? 0.40 : 0;
+  let score = SOLO_W * soloScore + TEAM_W * teamScore;
   const pinOut = Number.isFinite(pin.output) ? pin.output : 0;
   const pinPos = Number.isFinite(pin.positioning) ? pin.positioning : (Number.isFinite(pinRaw.posPct) ? pinRaw.posPct / 100 : 0.5);
   const passiveKitePenalty = Math.max(0, (1.0 - pinPos)) * Math.max(0, (0.7 - pinOut));
@@ -65,8 +88,9 @@ function _cacheKey(c) {
 }
 function _cachePath(c) { return pathMod.join(CACHE_DIR, `${_cacheKey(c)}.json`); }
 
-function toConfig(cand, enemy) {
-  const cfg = { cat: { ...CAT }, enemy: { ...enemy }, ai: {} };
+function toConfig(cand, enemy, catOverride) {
+  const base = catOverride ? { ...catOverride } : CAT;
+  const cfg = { cat: { ...base }, enemy: { ...enemy }, ai: {} };
   if (cand.bandBody) {
     // Build the band function AS A SELF-CONTAINED CLOSURE via new Function so the sandbox vm
     // (which runs battle.js in a separate context) can still invoke it. Outer-scope lexical
@@ -92,11 +116,14 @@ function toConfig(cand, enemy) {
   return cfg;
 }
 
-function runCandidate(candidate) {
+// Primary-build sweep (full enemy × persona cross-product) + fast probe for other builds.
+function _runForBuild(candidate, catOverride, opts) {
+  const enemies = opts.fast ? [ENEMIES[0]] : ENEMIES;
+  const personas = opts.fast ? [null] : PERSONAS_SWEEP;
   const perPoint = [];
-  for (const enemy of ENEMIES) {
-    for (const persona of PERSONAS_SWEEP) {
-      const config = toConfig(candidate, enemy);
+  for (const enemy of enemies) {
+    for (const persona of personas) {
+      const config = toConfig(candidate, enemy, catOverride);
       config.persona = persona;
       const result = evaluate(config, EVAL_OPTS);
       const scoreJudge = scoreConfig(result, JUDGE);
@@ -104,8 +131,8 @@ function runCandidate(candidate) {
       perPoint.push({ enemy, persona, result, scoreJudge, scoreBaseline });
     }
   }
-  const perEnemy = ENEMIES.map(e => {
-    const subset = perPoint.filter(p => p.enemy === e && PERSONAS_SCORING.includes(p.persona));
+  const perEnemy = enemies.map(e => {
+    const subset = perPoint.filter(p => p.enemy === e && (opts.fast || PERSONAS_SCORING.includes(p.persona)));
     const agg = (arr) => {
       if (COHORT_AGGREGATE === 'median') { const s = [...arr].sort((a,b)=>a-b); const n = s.length; return n % 2 ? s[(n-1)/2] : (s[n/2-1] + s[n/2]) / 2; }
       return Math.min(...arr);
@@ -114,8 +141,30 @@ function runCandidate(candidate) {
   });
   const scoreJudge = perEnemy.reduce((s, p) => s + p.minJudge, 0) / perEnemy.length;
   const scoreBaseline = perEnemy.reduce((s, p) => s + p.minBaseline, 0) / perEnemy.length;
-  // paired-std (pit A): computed from per-seed arrays in archivePoint
   const archivePoint = perPoint.find(p => p.persona === null && p.enemy === ENEMIES[0]) || perPoint[0];
+  return { scoreJudge, scoreBaseline, perEnemy, perPoint, archivePoint };
+}
+
+function runCandidate(candidate) {
+  // Multi-build main-cat (owner 2026-11-29 "主角 side build 采样"). Primary=fighter runs
+  // full sweep (owner-trusted stable baseline); other builds fast probe (1 enemy × 1 persona).
+  const primary = MAIN_BUILDS.find(k => k.build === 'fighter') || MAIN_BUILDS[0];
+  const others  = MAIN_BUILDS.filter(k => k !== primary);
+  const primRun = _runForBuild(candidate, primary, { fast: false });
+  const otherRuns = others.map(kit => ({ build: kit.build, run: _runForBuild(candidate, kit, { fast: true }) }));
+  const perBuild = [{ build: primary.build, run: primRun }, ...otherRuns];
+  // Candidate PRIMARY score = fighter full-sweep (unchanged winner gate).
+  const scoreJudge = primRun.scoreJudge;
+  const scoreBaseline = primRun.scoreBaseline;
+  const perEnemy = primRun.perEnemy;
+  const perPoint = primRun.perPoint;
+  // cross-build median = new generalization signal.
+  const buildScores = perBuild.map(pb => pb.run.scoreJudge).sort((a,b)=>a-b);
+  const crossBuildMedian = buildScores.length % 2
+    ? buildScores[(buildScores.length-1)/2]
+    : (buildScores[buildScores.length/2 - 1] + buildScores[buildScores.length/2]) / 2;
+  // paired-std (pit A): from per-seed arrays in primary archivePoint
+  const archivePoint = primRun.archivePoint;
   const seedScores = [];
   try {
     const scenarios = archivePoint?.result?.perScenario;
@@ -137,6 +186,14 @@ function runCandidate(candidate) {
     archiveResult: archivePoint.result,
     perEnemy,
     perPoint: perPoint.map(p => ({ enemy: p.enemy, persona: p.persona, scoreJudge: p.scoreJudge, scoreBaseline: p.scoreBaseline, result: { perScenario: p.result?.perScenario } })),
+    // NEW per-build data: minimal shape master can feed into ROLE_ARCHIVES.
+    perBuild: perBuild.map(pb => ({
+      build: pb.build,
+      scoreJudge: pb.run.scoreJudge,
+      scoreBaseline: pb.run.scoreBaseline,
+      archiveResult: pb.run.archivePoint.result,
+    })),
+    crossBuildMedian,
     _stamp: process.env.RSI_STAMP || new Date().toISOString(),
     _evaluatorVersion: EVALUATOR_VERSION,
   };

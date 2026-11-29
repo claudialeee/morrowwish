@@ -43,7 +43,7 @@
  *   scored only by the evaluator (ground truth), never by assertion; edits nothing outside
  *   scripts/rsi/. Not wired into `npm run check`.
  */
-import { evaluate, scoreConfig, DEFAULT_WEIGHTS, updatePairPosterior } from './evaluator.mjs';
+import { evaluate, scoreConfig, DEFAULT_WEIGHTS, updatePairPosterior, BUILD_KIT_POOL } from './evaluator.mjs';
 import { makeArchive } from './archive.mjs';
 import { writeFileSync, readFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -57,7 +57,7 @@ import { cpus } from 'node:os';
 // 1-2 min evaluate() call. Fork worker = scripts/rsi/propose-worker.mjs runs a single candidate
 // and writes to CACHE_DIR/<key>.json. Master reads back, aggregates, archives.
 const CACHE_DIR = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'results-cache');
-const EVALUATOR_VERSION = 'v2-2026-11-28-pit-ABC12';          // bump when evaluator semantics change
+const EVALUATOR_VERSION = 'v4-2026-11-29-multi-build';          // bump when evaluator semantics change
 function _cacheKey(candidate) {
   // Owner 2026-11-28 debug: master was hashing candidate.band.toString() (the safeThis-wrapper
   // function text, identical for every agent-proposed candidate) while propose-worker.mjs hashed
@@ -82,7 +82,9 @@ function _writeCache(candidate, row) {
 
 // MAP-Elites archive (RSI-SOTA plan P1): keep the best candidate in each BEHAVIOR niche, not just
 // the single top scorer — a diverse map of winning rules. Filled in runCandidate, dumped in main().
-const ARCHIVE = makeArchive();
+const ARCHIVE = makeArchive();   // legacy single-archive (cross-role median)
+// Per-role archives: each role learns its own best positioning rules, independent
+// of other roles. Keyed by role name; populated once MAIN_BUILDS is known (below).
 
 // ============================================================================================
 // OPERATING POINTS (owner upgrade 2026-11-26 "都升级"). Previously a single pinned enemy meant a
@@ -104,14 +106,28 @@ const ARCHIVE = makeArchive();
 //  - yunduo  (ragdoll, light R,      support, heal-link → spreads heal) — healer enemy, drags fights long
 //  - duanduan(apricot, elec R,       assassin, dash-echo lightning)     — kiter, hit-and-run
 //  - xingchen(mystic,  mystic SSR,   control, astral-chill + silence)   — hard endgame boss
+// Owner 2026-11-29 insight: previous ENEMIES punished close-range POORLY because
+// most entries are fighters with melee basics — `disciplined-hug` winning was an
+// evaluator artifact ("hug fighter, no punish"). Added three `role` + `kitHint`
+// archetypes the simulator can SPAWN WITH RANGED/CONTROL/BURST KITS so close-range
+// candidates are actually stress-tested. Fields:
+//   role: tags the enemy for cat-bond's enemy AI (ranged-dps / control / burst)
+//   kitHint: evaluator uses this to pick the enemy's Q/E skill kinds so it
+//     doesn't just basic-attack. Enemies without kitHint fall back to species defaults.
 const ENEMIES = [
-  { species: 'doudou',   hp: 1100, dmg: 130 },   // moderate ambush fighter
-  { species: 'lanbao',   hp: 1400, dmg: 160 },   // chill-stack water fighter
-  { species: 'senlin',   hp: 2600, dmg: 140 },   // grass tank, lives long
-  { species: 'baomao',   hp:  900, dmg: 220 },   // bengal crit burst, glass cannon
-  { species: 'yunduo',   hp: 1600, dmg: 110 },   // heal-link support — forces timeout fights
-  { species: 'duanduan', hp: 1100, dmg: 180 },   // dash-echo kiter
-  { species: 'xingchen', hp: 3200, dmg: 260 },   // SSR control boss
+  { species: 'doudou',   hp: 1100, dmg: 130 },                                      // moderate ambush fighter
+  { species: 'lanbao',   hp: 1400, dmg: 160 },                                      // chill-stack water fighter
+  { species: 'senlin',   hp: 2600, dmg: 140 },                                      // grass tank, lives long
+  { species: 'baomao',   hp:  900, dmg: 220 },                                      // bengal crit burst, glass cannon
+  { species: 'yunduo',   hp: 1600, dmg: 110 },                                      // heal-link support — forces timeout fights
+  { species: 'duanduan', hp: 1100, dmg: 180 },                                      // dash-echo kiter
+  { species: 'xingchen', hp: 3200, dmg: 260 },                                      // SSR control boss
+  // Three new close-range-punish archetypes (owner 2026-11-29). Fewer `fighter`
+  // entries would be safer but KEEP all 7 above for archive-continuity (prior
+  // elites were scored against them); additions are additive.
+  { species: 'youling',  hp: 1300, dmg: 170, role: 'dps',      kitHint: 'ranged'  },  // 幽幽 — dark DPS, ranged kiter (arcanePulse/hex), punishes hug
+  { species: 'mengmai',  hp: 1500, dmg: 150, role: 'control',  kitHint: 'control' },  // 孟买 — dark control, binds/dizzies rushers (shadowTendrils)
+  { species: 'nietu',    hp:  850, dmg: 260, role: 'assassin', kitHint: 'burst'   },  // 聂涂 — glass-cannon assassin burst, punishes slow retreat
 ];
 
 // Owner 2026-11-27 Step E / 2026-11-28 panicky-exclusion:
@@ -133,6 +149,36 @@ const CAT = {
   build: 'fighter', stats: { pow: 90, agi: 80, vit: 130, cha: 60 },
   loadout: { q: { kind: 'melee', power: 1.4, cd: 1.1 }, e: { kind: 'projectile', power: 1.1, cd: 1.0 } },
 };
+// Owner 2026-11-29: multi-build evaluation for the MAIN cat. Previously the agent
+// candidate was only evaluated on the hardcoded fighter kit above — winners did not
+// generalize to tank/dps/support/assassin/control. Now loop over one representative
+// kit per role (highest-deploymentWeight per role) and score the candidate against
+// EACH role, then take the median across roles as the candidate's "generalization
+// score." Also keep per-role archives so we learn the best positioning rule FOR
+// EACH role separately (tank wants different bands than dps).
+const MAIN_BUILDS = (() => {
+  const byRole = new Map();
+  for (const kit of BUILD_KIT_POOL) {
+    if (!byRole.has(kit.build) || kit.deploymentWeight > byRole.get(kit.build).deploymentWeight) {
+      byRole.set(kit.build, kit);
+    }
+  }
+  return [...byRole.values()];   // one representative kit per role
+})();
+// Per-role archives: each role learns its own best positioning rules, independent of other roles.
+const ROLE_ARCHIVES = Object.fromEntries(MAIN_BUILDS.map(kit => [kit.build, makeArchive()]));
+// Feed per-build archive points into their role archive. Called both from master's serial path
+// AND from the cache-hit paths (so worker results flow in too).
+function _feedRoleArchives(perBuild, candidate) {
+  if (!Array.isArray(perBuild)) return;
+  for (const pb of perBuild) {
+    const arch = ROLE_ARCHIVES[pb.build];
+    if (!arch) continue;
+    const res = pb.archiveResult || pb.run?.archivePoint?.result;
+    const sj = Number.isFinite(pb.scoreJudge) ? pb.scoreJudge : pb.run?.scoreJudge;
+    if (res && Number.isFinite(sj)) arch.add(res, sj, candidate, candidate.id || candidate.label);
+  }
+}
 // Owner 2026-11-28 pit A (self-reflect CRITICAL): 3 seeds gave winner margins of 0.012-0.020
 // smaller than cross-seed std (~0.017). Bumped to 5 seeds (compromise with wall-clock budget;
 // 9 seeds × 5 scenarios × 7 enemies × 4 personas blew the 15-min per-cycle budget) AND added a
@@ -161,8 +207,12 @@ const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202], frames: 1800, scenarios: ['sol
 // A candidate is thus EITHER "a new positioning rule" (set `band`) OR "a new reward model"
 // (set `rewardModel`) — or both. Both are scored by the SAME evaluator, so they are comparable.
 // ============================================================================================
-function toConfig(candidate, enemy) {
-  const cfg = { cat: { ...CAT, ...(candidate.config?.cat || {}) }, enemy: { ...enemy, ...(candidate.config?.enemy || {}) }, ai: {} };
+function toConfig(candidate, enemy, catOverride) {
+  // catOverride (optional) replaces the default fighter CAT — used by the multi-build
+  // loop in runCandidate (owner 2026-11-29 "主角 side build 采样"). Candidate's own
+  // config.cat (if any) still wins last — a candidate can always force its own kit.
+  const base = catOverride ? { ...catOverride } : CAT;
+  const cfg = { cat: { ...base, ...(candidate.config?.cat || {}) }, enemy: { ...enemy, ...(candidate.config?.enemy || {}) }, ai: {} };
   if (candidate.band) cfg.ai.band = candidate.band;
   if (candidate.frozen) cfg.ai.frozen = true;
   return cfg;
@@ -240,9 +290,16 @@ function mobaGroundTruthJudge(result, ctx) {
   const multi = result.perScenario['multi']?.norm       || {};
   const pin   = result.perScenario['solo-pinned']?.norm || {};
   const pinRaw = result.perScenario['solo-pinned']?.raw || {};
+  // Owner 2026-11-29: team simulator results should be REWARD for RSI, not thrown
+  // away. Previously the judge read only solo-live/multi/pin; team-2-live and
+  // team-2-multi were simulated (expensive!) but ignored in scoring. Now blend:
+  // 60% solo rubric (keep baseline-style evaluation), 40% team rubric. Team is
+  // the real game mode (2-cat squad), solo is the stress probe.
+  const t2live = result.perScenario['team-2-live']?.norm || {};
+  const t2multi = result.perScenario['team-2-multi']?.norm || {};
   const mean = (...xs) => { const v = xs.filter(x => Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
   const wmean = (a, wA, b, wB) => { let s = 0, w = 0; if (Number.isFinite(a)) { s += a * wA; w += wA; } if (Number.isFinite(b)) { s += b * wB; w += wB; } return w > 0 ? s / w : 0; };
-  const rubric = {
+  const soloRubric = {
     win: mean(live.win, multi.win),
     survival: wmean(live.survival, 0.4, multi.survival, 0.6),
     output: Number.isFinite(pin.output) ? pin.output : mean(live.output, multi.output),
@@ -250,8 +307,22 @@ function mobaGroundTruthJudge(result, ctx) {
     positioning: mean(live.positioning, multi.positioning),
     speed: mean(live.speed, multi.speed),
   };
+  const teamRubric = {
+    win: mean(t2live.win, t2multi.win),
+    survival: wmean(t2live.survival, 0.4, t2multi.survival, 0.6),
+    output: mean(t2live.output, t2multi.output),
+    efficiency: mean(t2live.efficiency, t2multi.efficiency),
+    positioning: mean(t2live.positioning, t2multi.positioning),
+    speed: mean(t2live.speed, t2multi.speed),
+  };
   const WEIGHTS = { win: 0.30, survival: 0.26, output: 0.18, efficiency: 0.12, positioning: 0.08, speed: 0.06 };
-  let score = ctx.weightedSum(rubric, WEIGHTS);
+  const soloScore = ctx.weightedSum(soloRubric, WEIGHTS);
+  // Guard: if team scenarios absent (e.g. older result objects), skip blending.
+  const teamAvailable = [t2live, t2multi].some(s => Object.keys(s).length > 0);
+  const teamScore = teamAvailable ? ctx.weightedSum(teamRubric, WEIGHTS) : 0;
+  const SOLO_W = teamAvailable ? 0.60 : 1.00;
+  const TEAM_W = teamAvailable ? 0.40 : 0;
+  let score = SOLO_W * soloScore + TEAM_W * teamScore;
   // UPGRADE 2026-11-26 "都升级": passive-kite PENALTY.
   // The prior rubric let a stand-at-max-range control win because perfect survival + win in
   // the live/multi scenarios (enemy couldn't reach it) outweighed its low positioning. The
@@ -450,26 +521,29 @@ const REWARD_CANDIDATE = {
 // UPGRADE 2026-11-26 "都升级": sweep across OPERATING POINTS (multiple enemy configs) and average
 // the judge score per candidate, so a candidate cannot win by over-fitting a single pin.
 // ============================================================================================
-function runCandidate(candidate) {
-  // Owner 2026-11-27 Step E: cross-product sweep of persona × enemy. A winner must
-  // beat baseline in the WEAKEST persona (min-score rule), not just on average —
-  // so masher doesn't lose to a rule optimized for explorer.
+// ============================================================================================
+// Inner evaluation for ONE main-cat build. Returns {scoreJudge, scoreBaseline, perPoint, perEnemy,
+// archivePoint, stdSeed}. Factored out of runCandidate so the multi-build loop can call it per
+// build with its own catOverride without duplicating the cross-product sweep logic.
+// ============================================================================================
+function _runCandidateForBuild(candidate, catOverride, opts = {}) {
+  // opts.fast = true → single persona (null), single enemy (ENEMIES[0]) — PoC mode for
+  // non-primary builds so wall-clock stays bounded. Primary build (fighter) uses full sweep.
+  const enemies = opts.fast ? [ENEMIES[0]] : ENEMIES;
+  const personas = opts.fast ? [null] : PERSONAS_SWEEP;
   const perPoint = [];
-  for (const enemy of ENEMIES) {
-    for (const persona of PERSONAS_SWEEP) {
-      const config = toConfig(candidate, enemy);
-      config.persona = persona;                    // Step D plumbed to evaluate() / runScenarioInner
+  for (const enemy of enemies) {
+    for (const persona of personas) {
+      const config = toConfig(candidate, enemy, catOverride);
+      config.persona = persona;
       const result = evaluate(config, EVAL_OPTS);
       const scoreJudge = scoreConfig(result, JUDGE);
       const scoreBaseline = scoreConfig(result);
       perPoint.push({ enemy, persona, result, scoreJudge, scoreBaseline });
     }
   }
-  // Cohort score = min across SCORING personas per enemy, then mean across enemies. Panicky is
-  // in PERSONAS_SWEEP for diagnostic (we see IF a candidate helps it) but NOT in PERSONAS_SCORING
-  // (its baseline solo-live win is already 0.00 regardless of rule, so including it crushes the floor).
-  const perEnemy = ENEMIES.map(e => {
-    const subset = perPoint.filter(p => p.enemy === e && PERSONAS_SCORING.includes(p.persona));
+  const perEnemy = enemies.map(e => {
+    const subset = perPoint.filter(p => p.enemy === e && (opts.fast || PERSONAS_SCORING.includes(p.persona)));
     const agg = (arr) => {
       if (COHORT_AGGREGATE === 'median') {
         const s = [...arr].sort((a,b)=>a-b);
@@ -478,12 +552,56 @@ function runCandidate(candidate) {
       }
       return Math.min(...arr);
     };
-    const minJudge = agg(subset.map(p => p.scoreJudge));
-    const minBaseline = agg(subset.map(p => p.scoreBaseline));
-    return { enemy: e, minJudge, minBaseline };
+    return {
+      enemy: e,
+      minJudge: agg(subset.map(p => p.scoreJudge)),
+      minBaseline: agg(subset.map(p => p.scoreBaseline)),
+    };
   });
   const scoreJudge = perEnemy.reduce((s, p) => s + p.minJudge, 0) / perEnemy.length;
   const scoreBaseline = perEnemy.reduce((s, p) => s + p.minBaseline, 0) / perEnemy.length;
+  const archivePoint = perPoint.find(p => p.persona === null && p.enemy === ENEMIES[0]) || perPoint[0];
+  return { scoreJudge, scoreBaseline, perPoint, perEnemy, archivePoint };
+}
+
+function runCandidate(candidate) {
+  // Owner 2026-11-29 "主角 side build 采样 快改啊": evaluate candidate across MAIN_BUILDS
+  // (one representative kit per role) and take the median across builds as the "generalization
+  // score." PRIMARY build (fighter) still runs the FULL enemy × persona cross-product so the
+  // existing cohort gating is unchanged. OTHER builds run a fast PoC probe (null persona,
+  // first enemy only) so wall-clock stays bounded (6× cost → ~2× in practice).
+  //
+  // Each build's archive-point also feeds ROLE_ARCHIVES[build] so we learn per-role elite
+  // bands (tank wants different bands than dps). Legacy ARCHIVE still fed from fighter
+  // for cell-descriptor continuity across cycles.
+  const primary = MAIN_BUILDS.find(k => k.build === 'fighter') || MAIN_BUILDS[0];
+  const others  = MAIN_BUILDS.filter(k => k !== primary);
+  const perBuild = [];
+  // Primary (fighter): full sweep — this remains the "owner-trusted" single-build view.
+  const primRun = _runCandidateForBuild(candidate, primary, { fast: false });
+  perBuild.push({ build: primary.build, run: primRun });
+  // Others: fast probe (1 enemy × 1 persona) for the generalization signal.
+  for (const kit of others) {
+    const run = _runCandidateForBuild(candidate, kit, { fast: true });
+    perBuild.push({ build: kit.build, run });
+  }
+  // Feed each build's archive-point into its role-archive (per-role elite learning).
+  _feedRoleArchives(perBuild.map(pb => ({
+    build: pb.build,
+    scoreJudge: pb.run.scoreJudge,
+    archiveResult: pb.run.archivePoint?.result,
+  })), candidate);
+  // Candidate's PRIMARY score is still the fighter full-sweep (owner-trusted stable baseline).
+  // crossBuildMedian is the new "generalization" signal — the median judge score across all
+  // 6 builds. Reported alongside; auto-apply gating stays on primary + the 2σ std rule.
+  const sortedBuildScores = [...perBuild.map(pb => pb.run.scoreJudge)].sort((a,b)=>a-b);
+  const crossBuildMedian = sortedBuildScores.length % 2
+    ? sortedBuildScores[(sortedBuildScores.length - 1) / 2]
+    : (sortedBuildScores[sortedBuildScores.length/2 - 1] + sortedBuildScores[sortedBuildScores.length/2]) / 2;
+  const perPoint = primRun.perPoint;
+  const perEnemy = primRun.perEnemy;
+  const scoreJudge = primRun.scoreJudge;
+  const scoreBaseline = primRun.scoreBaseline;
   // Owner 2026-11-28 pit A: cross-seed std of the judge score at the archive point. Used
   // downstream to gate winner announcements — winner must beat baseline by > 2σ.
   const seedScores = [];
@@ -492,7 +610,6 @@ function runCandidate(candidate) {
     const scenarios = refResult && refResult.perScenario;
     const seedCount = (scenarios && scenarios['solo-live'] && scenarios['solo-live']._perSeed) ? scenarios['solo-live']._perSeed.length : 0;
     for (let i = 0; i < seedCount; i++) {
-      // Reconstruct a single-seed pseudo-result from the stored _perSeed arrays, then re-score.
       const singleSeed = { perScenario: {}, aggregate: refResult.aggregate, config: refResult.config };
       for (const scn of Object.keys(scenarios)) {
         const ps = scenarios[scn]._perSeed && scenarios[scn]._perSeed[i];
@@ -508,18 +625,18 @@ function runCandidate(candidate) {
     ? seedScores.reduce((a, b) => a + (b - meanS) ** 2, 0) / (seedScores.length - 1)
     : 0;
   const stdSeed = Math.sqrt(varS);
-  // MAP-Elites fed with the AUTO-DRIVE baseline-persona result on the moderate enemy so cell
-  // descriptors (engage/tempo/durability/efficiency) stay comparable across cycles and personas.
-  const archivePoint = perPoint.find(p => p.persona === null && p.enemy === ENEMIES[0]) || perPoint[0];
-  ARCHIVE.add(archivePoint.result, scoreJudge, candidate, candidate.id || candidate.label);
+  // Legacy single ARCHIVE fed from the FIGHTER archive point (cell-descriptor continuity).
+  ARCHIVE.add(primRun.archivePoint.result, scoreJudge, candidate, candidate.id || candidate.label);
   return {
     candidate,
-    result: archivePoint.result,       // auto-drive moderate-enemy result for per-scenario detail print
+    result: primRun.archivePoint.result,
     perPoint,
     perEnemy,
     scoreBaseline,
     scoreJudge,
-    stdSeed,                           // cross-seed std of judge score; pit A paired gate uses this
+    stdSeed,
+    perBuild,                          // NEW: {build, run.{scoreJudge, scoreBaseline, perEnemy}}
+    crossBuildMedian,                  // NEW: median judge across 6 builds
   };
 }
 
@@ -546,6 +663,7 @@ function runCandidatesParallel(candidates) {
     const hit = _readCache(c);
     if (hit && Number.isFinite(hit.scoreJudge)) {
       if (hit.archiveResult) ARCHIVE.add(hit.archiveResult, hit.scoreJudge, c, c.id || c.label);
+      _feedRoleArchives(hit.perBuild, c);
       cached.push({ candidate: c, result: hit.archiveResult, perPoint: hit.perPoint || [], perEnemy: hit.perEnemy || [], scoreBaseline: hit.scoreBaseline, scoreJudge: hit.scoreJudge, stdSeed: hit.stdSeed || 0, _cacheHit: true });
     } else if (!c.bandBody && c.band) {
       // Hand-authored rule with a live function — can't serialize to a child. Serial only.
@@ -593,6 +711,7 @@ function runCandidatesParallel(candidates) {
           const hit = _readCache(cand);
           if (hit && Number.isFinite(hit.scoreJudge)) {
             if (hit.archiveResult) ARCHIVE.add(hit.archiveResult, hit.scoreJudge, cand, cand.id || cand.label);
+            _feedRoleArchives(hit.perBuild, cand);
             results.push({ candidate: cand, result: hit.archiveResult, perPoint: hit.perPoint || [], perEnemy: hit.perEnemy || [], scoreBaseline: hit.scoreBaseline, scoreJudge: hit.scoreJudge, stdSeed: hit.stdSeed || 0, _cacheHit: false });
           } else {
             console.error(`  (worker for '${cand.id}' produced no cache — skipping)`);
@@ -616,6 +735,7 @@ function runCandidateCached(candidate) {
     // Need to hydrate ARCHIVE from cached result data. Cache stores only lightweight fields +
     // the archive-result subset needed to redo ARCHIVE.add; full `result` is NOT cached.
     if (cached.archiveResult) ARCHIVE.add(cached.archiveResult, cached.scoreJudge, candidate, candidate.id || candidate.label);
+    _feedRoleArchives(cached.perBuild, candidate);
     return { candidate, result: cached.archiveResult, perPoint: cached.perPoint || [], perEnemy: cached.perEnemy || [], scoreBaseline: cached.scoreBaseline, scoreJudge: cached.scoreJudge, stdSeed: cached.stdSeed || 0, _cacheHit: true };
   }
   const row = runCandidate(candidate);
@@ -627,6 +747,14 @@ function runCandidateCached(candidate) {
     archiveResult: row.result,
     perEnemy: row.perEnemy,
     perPoint: (row.perPoint || []).map(p => ({ enemy: p.enemy, persona: p.persona, scoreJudge: p.scoreJudge, scoreBaseline: p.scoreBaseline, result: { perScenario: p.result?.perScenario } })),
+    // Owner 2026-11-29 multi-build: per-build archive points so cache hits still feed ROLE_ARCHIVES.
+    perBuild: (row.perBuild || []).map(pb => ({
+      build: pb.build,
+      scoreJudge: pb.run.scoreJudge,
+      scoreBaseline: pb.run.scoreBaseline,
+      archiveResult: pb.run.archivePoint?.result,
+    })),
+    crossBuildMedian: row.crossBuildMedian,
     _stamp: process.env.RSI_STAMP || new Date().toISOString(),
     _evaluatorVersion: EVALUATOR_VERSION,
   });
@@ -760,6 +888,27 @@ async function main() {
     console.log(`  MAP-Elites archive: ${summary.coverage}/${summary.maxCells} behavior niches filled (${summary.grid}); ` +
       `best '${summary.best?.label}' ${summary.best ? summary.best.score.toFixed(3) : '?'} → rsi-archive.json`);
   } catch (e) { console.error('  (archive dump skipped: ' + e.message + ')'); }
+
+  // Owner 2026-11-29: per-role archives — one MAP-Elites niche map per MAIN_BUILD. Each role
+  // learns its own best positioning rule (tank wants different bands than dps). Dumped
+  // alongside the legacy single archive for owner review; findings-only.
+  try {
+    const roleSummary = {};
+    for (const [role, arch] of Object.entries(ROLE_ARCHIVES)) {
+      const s = arch.summary();
+      roleSummary[role] = {
+        coverage: s.coverage,
+        maxCells: s.maxCells,
+        best: s.best ? { label: s.best.label, score: s.best.score, cell: s.best.key } : null,
+        elites: (s.elites || []).slice(0, 6).map(e => ({ cell: e.cell, score: Number(e.score.toFixed(4)), label: e.label })),
+      };
+    }
+    const roleOutPath = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'rsi-archive-per-role.json');
+    writeFileSync(roleOutPath, JSON.stringify(roleSummary, null, 2));
+    const roleLine = Object.entries(roleSummary).map(([r, s]) =>
+      `${r}:${s.coverage}/${s.maxCells} best=${s.best ? s.best.score.toFixed(3) : '?'}`).join(' ');
+    console.log(`  Per-role archives (${Object.keys(roleSummary).length} builds): ${roleLine} → rsi-archive-per-role.json`);
+  } catch (e) { console.error('  (per-role archive dump skipped: ' + e.message + ')'); }
 
   // Owner 2026-11-28 reviewer FIX: wire `updatePairPosterior` so the B half of the A+B pair
   // sampler actually learns. Walk per-candidate results, collect (pairKey, candidateScore)

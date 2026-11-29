@@ -236,7 +236,7 @@ const SCN_IS_TEAM = (s) => s === 'team-2-live' || s === 'team-2-multi';
 // (assassin/control) > experimental tails. Owner directive 2026-11-28: sampler must weight by
 // optimal-selection probability, not by uniform/info-gain — the RSI goal is MAX reward under
 // the realistic adversary distribution, not uniform coverage.
-const BUILD_KIT_POOL = [
+export const BUILD_KIT_POOL = [
   { build: 'tank',     deploymentWeight: 0.18, stats: { pow: 70,  agi: 60,  vit: 160, cha: 80  }, loadout: { q: { kind: 'melee',      power: 1.2, cd: 1.0 }, e: { kind: 'aoe',       power: 1.0, cd: 2.2 } } },
   { build: 'tank',     deploymentWeight: 0.08, stats: { pow: 65,  agi: 60,  vit: 170, cha: 85  }, loadout: { q: { kind: 'melee',      power: 1.1, cd: 1.0 }, e: { kind: 'buff',      power: 1.0, cd: 2.5 } } },
   { build: 'fighter',  deploymentWeight: 0.25, stats: { pow: 90,  agi: 80,  vit: 130, cha: 60  }, loadout: { q: { kind: 'melee',      power: 1.4, cd: 1.1 }, e: { kind: 'projectile',power: 1.1, cd: 1.0 } } },

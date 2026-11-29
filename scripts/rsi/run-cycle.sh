@@ -4,7 +4,7 @@
 # Owner 2026-11-28 ask #3: let RSI run in background without me watching.
 # Usage:
 #   bash scripts/rsi/run-cycle.sh                 # one cycle, logs to scripts/rsi/rsi-cycle.log
-#   bash scripts/rsi/run-cycle.sh --daemon        # loop every 3h (nohup-safe)
+#   bash scripts/rsi/run-cycle.sh --daemon        # loop every 1h (nohup-safe)
 #   bash scripts/rsi/run-cycle.sh --once-tee      # one cycle, log to file AND stdout (for debugging)
 #
 # Safety: never pushes, never applies to game code. Just runs propose.mjs via rsi-loop.mjs
@@ -30,11 +30,12 @@ run_once() {
 
 case "${1:-}" in
   --daemon)
-    # Loop forever, 3h sleep between cycles. Launch via: nohup bash scripts/rsi/run-cycle.sh --daemon &
-    echo "[$(date -u)] daemon start" >> "$LOG"
+    # Owner 2026-11-29: switched 3h → 1h cadence. Launch via:
+    #   nohup bash scripts/rsi/run-cycle.sh --daemon &
+    echo "[$(date -u)] daemon start (1h cadence)" >> "$LOG"
     while true; do
       run_once || true
-      sleep 10800  # 3h
+      sleep 3600  # 1h
     done
     ;;
   --once-tee)
