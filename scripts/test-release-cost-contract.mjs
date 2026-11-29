@@ -52,3 +52,12 @@ for(const n of ['cat-bond-status-hitfeel','cat-bond-ult-vfx','cat-bond-ward']){
  const trigger=read('.github/workflows/'+n+'.yml').split('  workflow_dispatch:')[0];
  assert.ok(!/^      - 'public\//m.test(trigger),n+' duplicates release QA');
 }
+
+// Pawsibly layout and game acceptance must not open five unrelated games.
+const paw=read('scripts/browser-test-pawsibly.mjs');
+assert.ok(paw.includes("process.env.PAWSIBLY_QA_MODE||'game'"));
+assert.ok(paw.includes("if(mode==='shared-audio'||mode==='all')"));
+assert.ok(paw.includes("if(mode!=='layout')"));
+assert.ok(d.includes('export PAWSIBLY_QA_MODE=layout'));
+assert.ok(d.includes('PAWSIBLY_QA_MODE=shared-audio node scripts/browser-test-pawsibly.mjs'));
+assert.ok(read('scripts/scoped-game-release.mjs').includes("return 'layout'"));

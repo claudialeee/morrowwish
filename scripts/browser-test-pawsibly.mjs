@@ -1,6 +1,9 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
+const mode=process.env.PAWSIBLY_QA_MODE||'game';
+assert.ok(['game','layout','shared-audio','all'].includes(mode),'Unknown PAWSIBLY_QA_MODE');
+const url=process.env.GAME_BROWSER_TEST_URL||'http://127.0.0.1:8765/pawsibly-innocent/';
 await mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:1250,height:900},deviceScaleFactor:1});
@@ -10,7 +13,8 @@ const errors=[];
 page.on('pageerror',e=>{errors.push(e.stack||e.message);console.log('PAGE ERROR:',e.stack||e.message)});
 page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE ERROR:',m.text())});
 try{
- const url=process.env.GAME_BROWSER_TEST_URL||'http://127.0.0.1:8765/pawsibly-innocent/';
+ if(mode!=='shared-audio'){
+
  console.log('Opening '+url);
  await page.goto(url,{waitUntil:'load',timeout:40000});
  await page.waitForTimeout(850);
@@ -152,6 +156,7 @@ try{
  assert.ok(initial.opaque>500,'Canvas must actually contain drawn pixels');
  assert.ok(initial.uniqueColors>12,'Canvas needs colorful room artwork, not a blank rectangle');
  assert.equal(errors.length,0,'No uncaught exception during Canvas rendering');
+ if(mode!=='layout'){
  const before=initial.position;
  const clicked=await page.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {x:s.cat.x+1.5,y:s.cat.y+.5};});
  // The canvas may be below the first fold; locator.click scrolls it into view.
@@ -848,6 +853,10 @@ try{
   await waitPage.keyboard.press('Period');
   assert.equal(await waitPage.evaluate(()=>window.__PAWSIBLY_TEST__.getState().steps),2,'Period key waits');
  }finally{await waitPage.close()}
+ }
+ console.log('PAWSIBLY '+mode+' QA PASS');
+ }
+ if(mode==='shared-audio'||mode==='all'){
  // Five non-cat studio games remain effects-only; never synthesize melodies.
  const routes=['elsewhere','tiny-town','flip-dash','parcel-panic','pocket-aquarium'];
  const noMusicAudit=[],separateAudioGames=[];
@@ -891,5 +900,6 @@ try{
   }finally{await p.close()}
  }
  assert.equal(noMusicAudit.length+separateAudioGames.length,5,'Five non-cat worlds should be covered without requiring cat-specific audio');
- console.log('CHROMIUM CAT GAMEPLAY, STAR UNLOCKS, RECORDED PIANO MUSIC AND FIVE SOUND-EFFECTS-ONLY GAMES PASS');
+ console.log('SHARED AUDIO: FIVE SOUND-EFFECTS-ONLY GAMES PASS');
+ }
 }finally{await browser.close()}

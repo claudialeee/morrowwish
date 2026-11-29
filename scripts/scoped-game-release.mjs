@@ -60,10 +60,14 @@ async function plan(){
   const cat=selected(games[0]),paw=selected(games[1]);
   const scope=g=>{
     const delta=run('git',['diff','--no-renames','--name-status','-z',state.gameShas[g],candidate,'--','public/'+g]).split('\0').filter(Boolean);
-    return delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.(webp|png|jpe?g|avif|gif)$/i.test(v):v==='M')?'media':'full';
+    if(delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.(webp|png|jpe?g|avif|gif)$/i.test(v):v==='M'))return 'media';
+    // A stylesheet cannot change stealth rules or save progression. Keep the
+    // desktop/portrait/landscape hit-testing and real input layout smoke.
+    if(g==='pawsibly-innocent'&&delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.css$/i.test(v):v==='M'))return 'layout';
+    return 'full';
   };
   if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
-  const analytics=changed.some(p=>p.startsWith('src/')||['public/telemetry.js','cloudflare-pages/wrangler.jsonc','scripts/build-pages.mjs'].includes(p));
+  const analytics=changed.some(p=>['src/analytics.js','src/analytics-checkpoint.js','src/worker.js','public/telemetry.js','cloudflare-pages/wrangler.jsonc','scripts/build-pages.mjs'].includes(p));
   emit({site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
 }
 function guardLatest(game=null){

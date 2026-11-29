@@ -178,19 +178,22 @@ jobs:
           python3 scripts/check-release-media.py "$GAME_BASE" "$GITHUB_SHA" "pawsibly-innocent"
       - name: Install Chromium and run only Pawsibly gates
         if: needs.plan.outputs.paw_scope != 'media'
+        env:
+          PAW_SCOPE: ${{ needs.plan.outputs.paw_scope }}
         run: |
           npm ci
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
           bash scripts/fetch-cat-music.sh
-          node scripts/check-pawsibly.mjs
+          if [[ "$PAW_SCOPE" != layout ]]; then node scripts/check-pawsibly.mjs; fi
           python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/pawsibly-scoped.log 2>&1 &
           sleep 2
+          if [[ "$PAW_SCOPE" == layout ]]; then export PAWSIBLY_QA_MODE=layout; fi
           node scripts/browser-test-pawsibly.mjs
           GAME_TEST_SCOPE=pawsibly-innocent node scripts/mobile-playtest.mjs
           GAME_TEST_SCOPE=pawsibly-innocent node scripts/fullscreen-smoke.mjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
           name: pawsibly-scoped-browser
           path: test-results/pawsibly-*.png
@@ -429,6 +432,10 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 --directory public > /tmp/mw-language-server.log 2>&1 &
           sleep 2
           node scripts/language-browser-smoke.mjs
+          # Shared audio behavior belongs to the shared-site gate, not a Pawsibly release.
+          if [[ ! -f /tmp/mw-release-paths ]] || grep -Eq '^public/(studio-audio\.js|game-settings\.js|lang\.js|audio/|elsewhere/|tiny-town/|flip-dash/|parcel-panic/|pocket-aquarium/)' /tmp/mw-release-paths; then
+            PAWSIBLY_QA_MODE=shared-audio node scripts/browser-test-pawsibly.mjs
+          fi
           # Broad rendered localization checks, including gold-coin DOM splitting.
           node scripts/cat-bond-language-audit.mjs
           # Do not mistake a translated static panel for translated gameplay:
@@ -514,6 +521,7 @@ jobs:
             exit 1
           fi
           npm run build:pages
+          node --check cloudflare-pages/public/_worker.js
           node scripts/scoped-game-release.mjs guard-site
           cd cloudflare-pages
           ../node_modules/.bin/wrangler pages deploy public --project-name morrowwish --branch main
