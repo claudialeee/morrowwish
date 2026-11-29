@@ -359,7 +359,9 @@ for(const locale of ['zh','en']){
  assert.ok(!nodes.games.innerHTML.includes('<small>')&&!nodes.games.innerHTML.includes('<br>'),'Summary stays single-line and numeric');
  env.games[0].rpgDiagnostics={storyCompletions:3,views:20,playedViews:10,storyClearViews:2,playedStoryClearViews:2};
  vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.equal(rpg[3],'3');assert.equal(rpg[6],'2 / 10 · 20%');assert.equal(rpg[7],'2 / 20 · 10%');
- delete env.games[0].rpgDiagnostics;vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.deepEqual([rpg[3],rpg[6],rpg[7]],['','',''],'No tracking is not zero or a battle result');
+ env.games[0].storyClears=5;vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.equal(rpg[3],'5','Legacy and V2 explicit clears are preserved');
+ delete env.games[0].rpgDiagnostics;vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.deepEqual([rpg[3],rpg[6],rpg[7]],['5','',''],'Legacy-only clear stays visible without inventing cohort rates');
+ delete env.games[0].storyClears;vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.deepEqual([rpg[3],rpg[6],rpg[7]],['','',''],'No tracking is not zero or a battle result');
 }
 assert.ok(inlineScript.includes('Visits with battle results'),'Battle-result visits remain available in gameplay details');
 

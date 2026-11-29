@@ -402,7 +402,18 @@ const todayPT=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',ye
 const dayReq=new Request('https://morrowwish.pages.dev/api/summary?startDate='+todayPT+'&endDate='+todayPT,{headers:{'x-analytics-key':env.ARCADE_ANALYTICS_KEY}});
 const daySummary=(await (await api(dayReq,env)).json()).byGame.find(g=>g.game==='starbell-preview').rpgDiagnostics;
 assert.equal(daySummary.storyCompletions,3);assert.equal(daySummary.carryoverViews,1);assert.equal(daySummary.views,2);assert.equal(daySummary.storyClearViews,2);assert.equal(daySummary.playedStoryClearViews,2);
-console.log('Starbell V2 distinct runs, retry deduplication, stalled scene, carryover completion and boss cohorts PASS.');
+assert.equal((await (await api(cachedReq(),env)).json()).byGame.find(g=>g.game==='starbell-preview').storyClears,3);
+// Legacy explicit ending events are real completions; duplicate delivery and
+// ordinary battle results must not be counted as extra story clears.
+for(const id of ['legacy-clear','legacy-battle']){
+ const signals=id==='legacy-clear'?{bond_enter:1,rpg_ending:1}:{bond_enter:1,bond_battle_end_v2:1};
+ await api(metricReq(id,{kind:'visit'}),env);
+ for(let retry=0;retry<2;retry++)await api(metricReq(id,{kind:'session',seq:0,ends:1,signals}),env);
+}
+const mixedClears=(await (await api(cachedReq(),env)).json()).byGame.find(g=>g.game==='starbell-preview');
+assert.equal(mixedClears.storyClears,4,'historical explicit clear is retained exactly once');
+assert.equal(mixedClears.rpgDiagnostics.storyCompletions,3,'V2 cohort remains isolated');
+console.log('All-version explicit clear aggregation, duplicate delivery and V2 cohort isolation PASS.');
 
 
 // Explicit D7 maturity and return using a deterministic test clock.

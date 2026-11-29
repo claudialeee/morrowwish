@@ -69,7 +69,8 @@ async function plan(){
       const before=JSON.parse(git('show',state.sha+':'+p)),after=JSON.parse(git('show',candidate+':'+p));
       return before.sha==='8524f33595cd9fc13572696a9876bb4a1126626b'&&after.sha==='acefe30839ff24151111d939a448a9a816704690'&&after.previewRun===46319414479&&after.latestAcceptanceRun===46319414474&&after.latestEquivalentSource===after.sha;
     };
-    const unexpected=changed.filter(isSitePath).filter(p=>!allowed.test(p)&&!safeBuilder(p)&&!safeTrackerPin(p));
+    const safeTelemetryCache=p=>p==='scripts/stage-starbell-production.mjs'&&git('rev-parse',candidate+':'+p)==='969a63065ee9afcb0fbd43ab319d5b3bdac3001d';
+    const unexpected=changed.filter(isSitePath).filter(p=>!allowed.test(p)&&!safeBuilder(p)&&!safeTrackerPin(p)&&!safeTelemetryCache(p));
     if(unexpected.length)throw Error('Dashboard release refused unrelated site changes: '+unexpected.join(', '));
     if(process.env.GENERATE_PROMOS==='true')throw Error('Dashboard release cannot generate promotions');
   }
@@ -86,7 +87,7 @@ async function plan(){
   };
   if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
   const analytics=changed.some(p=>['src/analytics.js','src/analytics-checkpoint.js','src/worker.js','public/telemetry.js','cloudflare-pages/wrangler.jsonc','scripts/build-pages.mjs'].includes(p));
-  emit({dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.includes('scripts/starbell-production-pin.json'),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
+  emit({dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's

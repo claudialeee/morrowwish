@@ -30,6 +30,7 @@ function validateStage(dest,pin){
   const entry=fs.readFileSync(path.join(dest,'index.html'),'utf8');
   assert.ok(entry.includes('data-source-sha="'+pin.sha+'"')&&entry.includes('data-release-environment="production"'));
   assert.ok(entry.includes('starbell-preview-session'),'Missing existing analytics collector');
+  assert.ok(entry.includes('/starbell/_shared/telemetry.js?v='+pin.sha),'Telemetry URL must be unique to the accepted source version');
   assert.ok(fs.statSync(path.join(dest,'assets','combat','ritual-luna-casting.webp')).size>0);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dest,'manifest.webmanifest'),'utf8')).scope,'/starbell/');
   const version=JSON.parse(fs.readFileSync(path.join(dest,'release-version.json'),'utf8'));
@@ -81,6 +82,10 @@ export async function stageStarbellProduction(out){
     let html=fs.readFileSync(index,'utf8');
     assert.match(html,/<body(?:\s|>)/i);
     html=html.replace(/<body([^>]*)>/i,'<body$1 data-source-sha="'+pin.sha+'" data-release-environment="production">');
+    // An old fixed query string let a newly loaded production page reuse old
+    // browser-cached telemetry. Version by the exact accepted source SHA.
+    assert.match(html,/src=["']\/telemetry\.js(?:\?[^"']*)?["']/);
+    html=html.replace(/(src=["']\/telemetry\.js)(?:\?[^"']*)?(["'])/g,(_m,base,quote)=>base+'?v='+pin.sha+quote);
     fs.writeFileSync(index,html);
     const {buildOfficialPath}=await import(pathToFileURL(path.join(tmp,'scripts','build-starbell-official-path.mjs')).href);
     buildOfficialPath(staged);
