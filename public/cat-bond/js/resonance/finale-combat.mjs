@@ -120,12 +120,12 @@ function install(){
  }
  function prep(game,id){
   if(!available(game,id))return false;
-  const team=window.UI.getPreferredBattleTeam();if(!team.length)return false;
+  let team=window.UI.getPreferredBattleTeam();if(id==='finale:B-01'){team=team.filter(c=>c.storyActor!=='muling');if(!team.length)team=(window.State.S.cats||[]).filter(c=>c.protagonist===true);}if(!team.length)return false;
   const root=window.State.S,base=window.GameData.speciesById(team[0].species);
   if(!base)return false;
   arenaPainting(game.W,game.H,id);
   host().close?.();
-  window.UI.openBattleModePrompt(team,base,{origin:"map",storyTitle:sceneTitle[id],objectiveEncounter:true,onStart:fighters=>{
+  window.UI.openBattleModePrompt(team,base,{origin:"map",storyTitle:sceneTitle[id],objectiveEncounter:true,onStart:fighters=>{if(id==='finale:B-01')fighters=fighters.filter(c=>c.storyActor!=='muling');if(!fighters.length)return false;
    if(root!==window.State.S||!available(game,id))return;
    game._returnScene="map";game._battleTheme={region:"starfall",sky1:"#16273b",sky2:"#596985",ground:"#393f55",ground2:"#1d2436",accent:"#d8c397"};
    const catSp=fighters.map(c=>window.GameData.speciesById(c.species)).filter(Boolean);
@@ -286,7 +286,7 @@ function install(){
  const hurt=BP.hurtEnemy;
  BP.hurtEnemy=function(e,dmg,...args){
   const f=this.resonanceFinale;if(!f)return hurt.call(this,e,dmg,...args);
-  if(e.finaleActor==="muling"){if(f.extractionStopped)return 0;const r=hurt.call(this,e,Math.min(Math.max(0,e.hp-e.maxhp*.5),dmg),...args);if(e.hp<=e.maxhp*.5+.001){e.hp=e.maxhp*.5;f.extractionStopped=true;f.probeChanged=true;f.halfHealthVictory=true;notice(this,"暮铃停下了攻击。","Luna stops fighting.");this.startCaptureSeq();}paint(this);return r;}if(e.finaleActor==="central"&&!exposed(this,f))return 0;
+  if(e.finaleActor==="muling"){if(f.extractionStopped)return 0;const r=hurt.call(this,e,dmg,...args);if(e.hp<=e.maxhp*.5+.001){e.hp=e.maxhp*.5;f.extractionStopped=true;f.probeChanged=true;f.halfHealthVictory=true;notice(this,"暮铃停下了攻击。","Luna stops fighting.");this.startCaptureSeq();}paint(this);return r;}if(e.finaleActor==="central"&&!exposed(this,f))return 0;
   if(e.finaleActor==="gate"){const n=f.nodes[e.gateIndex];if(n!==f.nodes.find(x=>!x.done)||!(n.openUntil>f.elapsed)||args[2]||!(dmg>0))return 0;n.hits=(n.hits||0)+1;const need=window.State.difficulty()==="casual"?1:2;if(n.hits<need){e.hp=Math.max(1,Math.round(e.maxhp*(need-n.hits)/need));paint(this);this.vfx.ring(n.x,n.y,{r0:12,vr:100,life:.4,color:n.color,width:3});return 0;}dmg=Math.max(dmg,e.maxhp*20);}
   if(e.finaleActor==="reply-source"){const n=f.nodes[e.gateIndex];if(!n||f.nodes.find(x=>!x.done)!==n||!alive(this).some(x=>distance(x,n)<=82))return 0;}
   if(e.finaleActor==="echo"&&(!e.impostor||e.echoObserved<1)){
@@ -458,9 +458,9 @@ function install(){
   if(f.id==="finale:B-03"){const core=this.liveEnemies().find(e=>e.finaleActor==="central");if(core){const label=exposed(this,f)?tr("噬忆兽 · 可攻击","Memory Devourer · exposed"):tr("噬忆兽 · 护盾保护","Memory Devourer · shielded");ctx.font="700 14px Cat Bond Nunito, Cat Bond WenKai GB, sans-serif";ctx.textAlign="center";const tw=ctx.measureText(label).width,y=Math.max(this.topMargin+18,core.y-64);ctx.fillStyle="#202637ed";ctx.fillRect(core.x-tw/2-8,y-16,tw+16,22);ctx.fillStyle="#fff0ce";ctx.fillText(label,core.x,y);}for(let i=0;i<f.nodes.length;i++){const n=f.nodes[i],next=f.nodes[(i+1)%f.nodes.length];if(!n.done&&!n.reply?.firstAt)continue;ctx.save();ctx.strokeStyle=n.color;ctx.shadowColor=n.color;ctx.shadowBlur=10;ctx.globalAlpha=.7+.2*Math.sin(f.elapsed*3+i);ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(n.done?next.x:(n.x+next.x)/2,n.done?next.y:(n.y+next.y)/2);ctx.stroke();if(n.done){const travel=(f.elapsed*.8+i*.17)%1;ctx.fillStyle=n.color;for(const t of [travel,1-travel]){ctx.beginPath();ctx.arc(n.x+(next.x-n.x)*t,n.y+(next.y-n.y)*t,3.5,0,Math.PI*2);ctx.fill();}}ctx.restore();}}
   if(f.id!=="finale:B-02")for(const n of f.nodes){
     if(f.id==="finale:B-03"&&n===f.nodes.find(x=>!x.done)){const g=ctx.createRadialGradient(n.x,n.y,4,n.x,n.y,82);g.addColorStop(0,"#ffe8af88");g.addColorStop(1,"#ffe8af00");ctx.fillStyle=g;ctx.fillRect(n.x-82,n.y-82,164,164);ctx.save();ctx.strokeStyle="#f9de96";ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,56,0,Math.PI*2);ctx.stroke();ctx.restore();}
-    ctx.strokeStyle=n.done?"#8cceaa":n.color;ctx.fillStyle=n.done?"#264334bb":"rgba(20,28,42,.82)";ctx.beginPath();ctx.arc(n.x,n.y,24,0,Math.PI*2);ctx.fill();ctx.stroke();if(n.done){ctx.strokeStyle="#d7f6d0";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(n.x-8,n.y);ctx.lineTo(n.x-2,n.y+6);ctx.lineTo(n.x+10,n.y-8);ctx.stroke();}
+    if(f.id!=="finale:B-03"){ctx.strokeStyle=n.done?"#8cceaa":n.color;ctx.fillStyle=n.done?"#264334bb":"rgba(20,28,42,.82)";ctx.beginPath();ctx.arc(n.x,n.y,24,0,Math.PI*2);ctx.fill();ctx.stroke();if(n.done){ctx.strokeStyle="#d7f6d0";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(n.x-8,n.y);ctx.lineTo(n.x-2,n.y+6);ctx.lineTo(n.x+10,n.y-8);ctx.stroke();}
     ctx.globalAlpha=n.done?.95:.78;ctx.strokeStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,19,-Math.PI/2,-Math.PI/2+Math.PI*2*(f.id==="finale:B-01"?lockHealthPercent(this.enemies.find(e=>e.finaleActor==="gate"&&e.gateIndex===f.nodes.indexOf(n)),n.done)/100:n.done?1:n.progress/(n.required||2)));ctx.stroke();
-    ctx.globalAlpha=1;
+    ctx.globalAlpha=1;}else if(n.done){ctx.save();ctx.fillStyle=n.color;ctx.shadowColor=n.color;ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(n.x,n.y,8,3,0,0,Math.PI*2);ctx.fill();ctx.restore();}
     if(f.id==="finale:B-03"&&n.done&&f.replyQueue?.some(r=>r.region===n.region)){
       const actors=ALLIES[n.region];
       for(const [j,actor] of actors.entries()){
@@ -471,6 +471,7 @@ function install(){
         });
       }
     }
+    if(f.id==="finale:B-03")continue;
     ctx.textAlign="center";ctx.font="700 10px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, sans-serif";const name=tr(...finaleNodeLabel(f.id,n,f.nodes.indexOf(n)))+(n.done?(f.id==="finale:B-01"?tr(" 已切断"," broken"):tr(" 已点亮"," lit")):"");ctx.font="700 13px Cat Bond Nunito, Cat Bond WenKai GB, sans-serif";const tw=ctx.measureText(name).width;ctx.fillStyle="#202637e8";ctx.fillRect(n.x-tw/2-7,n.y-51,tw+14,21);ctx.fillStyle="#fff0ce";ctx.fillText(name,n.x,n.y-36);
   }
   if(f.cast){if(f.cast.style==="chain"){ctx.save();ctx.strokeStyle="#eac19a";ctx.lineWidth=8;ctx.globalAlpha=.35;ctx.setLineDash([10,7]);ctx.beginPath();ctx.moveTo(f.cast.fromX,f.cast.fromY);ctx.lineTo(f.cast.x,f.cast.y);ctx.stroke();ctx.restore();}ctx.strokeStyle="#eac19a";ctx.fillStyle="rgba(218,132,100,.17)";ctx.beginPath();ctx.arc(f.cast.x,f.cast.y,56,0,Math.PI*2);ctx.fill();ctx.stroke();}
