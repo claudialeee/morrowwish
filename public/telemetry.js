@@ -53,10 +53,11 @@ persistent=!!visitor;
 const isRpg=game==="starbell-preview";
 let activeSince=performance.now(),lastActivity=-Infinity,activePending=0,playing=false,visible=document.visibilityState==="visible";
 let story=null,chapter="",puzzle=null,puzzleHost=null,hostObserver=null,stageObserver=null;
-const chapterMs=Object.create(null),chapters=new Set(["prologue","harbor","forest","forge","sky","library","starfall","finale","epilogue"]);
+const chapterMs=Object.create(null),sceneMs=Object.create(null);let sceneKey="",battleStats=null;const chapters=new Set(["prologue","harbor","forest","forge","sky","library","starfall","finale","epilogue"]);
 const slug=op=>String(op||"").split(":").slice(1).join("_").toLowerCase().replace(/[^a-z0-9_-]/g,"_").slice(0,27);
 const chapterOf=id=>{const c=String(id||"").split(":")[0];return chapters.has(c)?c:"";};
-function activeTick(now=performance.now()){if(playing&&visible){const ms=Math.max(0,Math.min(now,lastActivity+60000)-activeSince);activePending+=ms;if(isRpg&&chapter)chapterMs[chapter]=(chapterMs[chapter]||0)+ms;}activeSince=now;}
+const sceneSlug=id=>{const m=/^(prologue|harbor|forest|forge|sky|library|starfall|finale|epilogue):([a-z]+-\d+)$/i.exec(String(id||""));return m?m[1].toLowerCase()+"_"+m[2].toLowerCase().replaceAll("-","_"):"";};
+function activeTick(now=performance.now()){if(playing&&visible){const ms=Math.max(0,Math.min(now,lastActivity+60000)-activeSince);activePending+=ms;if(isRpg&&chapter)chapterMs[chapter]=(chapterMs[chapter]||0)+ms;if(isRpg&&sceneKey)sceneMs[sceneKey]=(sceneMs[sceneKey]||0)+ms;}activeSince=now;}
 function markActivity(){activeTick();lastActivity=performance.now();}
 for(const name of ["pointerdown","keydown","touchstart"])window.addEventListener(name,markActivity,{passive:true});
 function readStory(){const x=window.State?.S?.resonance;if(!x)return null;return {root:window.State.S,scene:x.scene,completed:new Set(x.completed||[]),evidence:new Set(Object.entries(x.evidence||{}).flatMap(([id,ops])=>(Array.isArray(ops)?ops:[]).map(op=>id+"/"+op)))};}
@@ -64,14 +65,15 @@ function syncStory(initial=false){
  if(!isRpg||disabled||!playing)return;
  const next=readStory();if(!next)return;
  const old=story;const nextChapter=chapterOf(next.scene);
- if(initial||!old||old.root!==next.root){story=next;activeTick();chapter=nextChapter;if(chapter)signal("rpg_enter_"+chapter);return;}
+ if(initial||!old||old.root!==next.root){story=next;activeTick();chapter=nextChapter;sceneKey=sceneSlug(next.scene);if(chapter)signal("rpg_enter_"+chapter);if(sceneKey&&!next.completed.has(next.scene))signal("rpg_scene_enter_"+sceneKey);return;}
  let changed=false;
  for(const id of next.completed)if(!old.completed.has(id)){
-  const c=chapterOf(id);
+  const c=chapterOf(id),key=sceneSlug(id);if(key){signal("rpg_scene_done_"+key);changed=true;}
   if(c&&c!==nextChapter){signal("rpg_done_"+c);changed=true;}
   if(id==="prologue:P-04"){signal("rpg_opening");changed=true;}
   if(id==="epilogue:E-03"){signal("rpg_done_epilogue");signal("rpg_ending");changed=true;}
  }
+ if(next.scene!==old.scene){activeTick();sceneKey=sceneSlug(next.scene);if(sceneKey&&!next.completed.has(next.scene))signal("rpg_scene_enter_"+sceneKey);changed=true;}
  if(nextChapter!==chapter){activeTick();chapter=nextChapter;if(chapter)signal("rpg_enter_"+chapter);changed=true;}
  for(const item of next.evidence)if(!old.evidence.has(item)){
   const op=item.split("/").at(-1),key=slug(op);
@@ -101,7 +103,7 @@ if(isRpg)window.addEventListener("cat-bond-resonance-changed",()=>syncStory());
 const eventCounts={starts:0,ends:0,abandons:0,retries:0,shares:0,clicks:0,completion:0};
 const lastSent={starts:0,ends:0,abandons:0,retries:0,shares:0,clicks:0,completion:0};
 const signalCounts=Object.create(null),lastSignals=Object.create(null);
-function signal(id){if(!/^[a-z0-9_-]{2,40}$/.test(id))return;signalCounts[id]=(signalCounts[id]||0)+1;}
+function signal(id,amount=1){if(!/^[a-z0-9_-]{2,40}$/.test(id)||!Number.isFinite(amount)||amount<=0)return;signalCounts[id]=(signalCounts[id]||0)+Math.min(10000,Math.round(amount));}
 let firstMs=-1,firstMsSent=false,level=0,score=0,lastClock=performance.now(),closed=false,flushSeq=0;
 let bondEntryAwaitingFirstBattle=false,townFirstBuildSeen=false,bondBattlesThisPage=0;
 // Per-page new-player funnel (aggregate only; no individual click trail).
@@ -123,7 +125,7 @@ if(finishesRun&&firstRunStarted&&!firstRunFinished){firstRunFinished=true;signal
 // combat/building milestone. Battle attempts and fresh-town replays are still
 // counted as further runs, without counting the first battle twice.
 if(isBond&&n==="bond_entered"){
- if(isRpg){signal(p?.mode==="new"?"rpg_new":"rpg_continue");syncStory(true);observePuzzle();}
+ if(isRpg){battleStats=null;signal(p?.mode==="new"?"rpg_new":"rpg_continue");syncStory(true);observePuzzle();}
  eventCounts.starts++;
  bondEntryAwaitingFirstBattle=true;
 }
@@ -147,6 +149,21 @@ if(n==="level_complete"||n==="game_complete"||n==="town_completed-win"||n==="tow
 if(n.startsWith("town_week-"))level=Math.max(level,Number(n.split("-").at(-1))||0);
 if(Number.isFinite(Number(p?.level||p?.week)))level=Math.max(level,Number(p.level||p.week));
 if(p?.score!==undefined&&Number.isFinite(Number(p.score)))score=Math.max(score,Math.min(10000000,Number(p.score)));
+// Distinguish main-story and optional boss combat from ordinary capture rounds.
+if(isRpg&&n==="game_start"){
+ const boss=String(p.boss||"");const known=/^(harbor|forest|forge|sky|library|starfall|mastery|finale_b0[123]|wild)$/.test(boss)?boss:"wild";
+ const difficulty=["casual","normal","hardcore"].includes(p.difficulty)?p.difficulty:"unknown",control=p.auto===true?"auto":p.auto===false?"manual":"unknown";
+ battleStats={boss:known,group:known+"_"+difficulty+"_"+control};
+ signal("rpg_b_start_"+known);signal("rpg_b_start_"+battleStats.group);
+}
+if(isRpg&&(n==="game_complete"||n==="game_over")&&battleStats){
+ const {boss,group}=battleStats;const win=n==="game_complete",outcome=String(p.outcome||"");
+ for(const key of [boss,group]){signal("rpg_b_end_"+key);if(win)signal("rpg_b_win_"+key);else if(outcome==="retreat")signal("rpg_b_retreat_"+key);else if(outcome==="save-failed")signal("rpg_b_savefail_"+key);else if(outcome==="timeout")signal("rpg_b_timeout_"+key);else signal("rpg_b_loss_"+key);}
+ if(Number.isFinite(p.duration)&&p.duration>0){signal("rpg_b_sec_"+boss,Math.min(1800,p.duration));signal("rpg_b_timed_"+boss);}
+ if(win&&Number.isFinite(p.hp)){signal("rpg_b_hp_"+boss,Math.max(0,Math.min(100,p.hp)));signal("rpg_b_hpn_"+boss);}
+ battleStats=null;
+}
+if(isRpg&&n==="rpg_start_failed")signal("rpg_start_failed");
 // Compact, aggregated gameplay milestones: no per-click database rows.
 if(n==="cat_level_won"&&Number(p?.level)>=1&&Number(p?.level)<=9)signal("cat_room_"+Math.floor(Number(p.level)));
 if(n==="cat_caught")signal("cat_caught");
@@ -225,7 +242,7 @@ if(game==="tiny-town"){
 }
 // Start/end/replay are essential: persist immediately instead of waiting for
 // pagehide, which is unreliable on mobile and inside game portal iframes.
-if(["run_start","run_abandoned","game_start","run_end","game_complete","game_over","level_complete","town_completed-win","town_completed-lose","town_started","town_started-game","game_retry","bond_entered","town_charter_wonder","town_charter_care","town_charter_dream"].includes(n)||n.startsWith("play_feedback_")||n.startsWith("town_feedback-")||n.startsWith("elsewhere_return_")||["cat_capture","bond_duo_attack","bond_yard_build","bond_yard_surprise_claimed","bond_wild_spawned","cat_close_call","cat_caught","cat_yarn_distracted","town_combo_found","town_legendary_unlocked","town_neighbor_story","town_replayed"].includes(n))flush(true);
+if(["rpg_start_failed","run_start","run_abandoned","game_start","run_end","game_complete","game_over","level_complete","town_completed-win","town_completed-lose","town_started","town_started-game","game_retry","bond_entered","town_charter_wonder","town_charter_care","town_charter_dream"].includes(n)||n.startsWith("play_feedback_")||n.startsWith("town_feedback-")||n.startsWith("elsewhere_return_")||["cat_capture","bond_duo_attack","bond_yard_build","bond_yard_surprise_claimed","bond_wild_spawned","cat_close_call","cat_caught","cat_yarn_distracted","town_combo_found","town_legendary_unlocked","town_neighbor_story","town_replayed"].includes(n))flush(true);
 }
 window.arcadeMetric=event;
 const onFirstAction=()=>{if(firstMs<0)firstMs=Math.round(performance.now()-start);};
@@ -242,7 +259,7 @@ document.addEventListener("click",e=>{
 },true);
 // New Cat Bond acquisition cohort, without modifying past visit rows.
 const shared={game,site,viewId,visitor,firstSeen,source,referrer,utmSource,utmMedium,utmCampaign,
- metricsVersion:1,trackingVersion:isBond?11:undefined,previewMode};
+ metricsVersion:isRpg?2:1,trackingVersion:isBond?11:undefined,previewMode};
 // Starbell critical events must survive failed acknowledgements. Store the
 // exact payload/sequence, not regenerated counters; summary deduplicates retries.
 const outboxKey="starbell-metrics-outbox-v1";
@@ -250,7 +267,7 @@ let pending=[],retryTimer=null,retrying=false;
 if(isRpg&&!disabled){try{const saved=JSON.parse(sessionStorage.getItem(outboxKey)||"[]");if(Array.isArray(saved))pending=saved.filter(x=>x&&typeof x.body==="string"&&Number(x.at)>Date.now()-86400000).slice(-64).map(({body,at})=>({body,at}));}catch{}}
 function persistPending(){try{sessionStorage.setItem(outboxKey,JSON.stringify(pending));}catch{}}
 function removePending(item){pending=pending.filter(x=>x!==item);persistPending();}
-function scheduleRetry(){if(retryTimer!==null||closed||disabled||!pending.length)return;retryTimer=setTimeout(()=>{retryTimer=null;retryPending();},30000);}
+function scheduleRetry(){if(retryTimer!==null||closed||disabled||!pending.length)return;retryTimer=setTimeout(()=>{retryTimer=null;retryPending();},60000);}
 function transmit(item){return fetch(collector,{method:"POST",headers:{"Content-Type":"text/plain"},mode:"cors",body:item.body,keepalive:true}).then(r=>{
  if(!r.ok)throw Error("HTTP "+r.status);
  removePending(item);
@@ -268,7 +285,7 @@ function send(data){if(disabled)return;try{
 }catch{}}
 if(isRpg&&!disabled&&pending.length)retryPending();
 send({kind:"visit",hubClickVersion:game==="hub"?1:undefined});
-function flush(force=false){if(closed||disabled)return;const now=performance.now();activeTick(now);const activeSeconds=Math.floor(activePending/1000);for(const [c,ms] of Object.entries(chapterMs)){const seconds=Math.floor(ms/1000);if(seconds>0){signalCounts["rpg_time_"+c]=(signalCounts["rpg_time_"+c]||0)+seconds;chapterMs[c]-=seconds*1000;}}const deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
+function flush(force=false){if(closed||disabled)return;const now=performance.now();activeTick(now);const activeSeconds=Math.floor(activePending/1000);for(const [c,ms] of Object.entries(chapterMs)){const seconds=Math.floor(ms/1000);if(seconds>0){signalCounts["rpg_time_"+c]=(signalCounts["rpg_time_"+c]||0)+seconds;chapterMs[c]-=seconds*1000;}}for(const [s,ms] of Object.entries(sceneMs)){const seconds=Math.floor(ms/1000);if(seconds>0){signal("rpg_scene_time_"+s,seconds);sceneMs[s]-=seconds*1000;}}const deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
 let changed=deltaSec>0||activeSeconds>0;for(const k of Object.keys(eventCounts)){dif[k]=eventCounts[k]-lastSent[k];if(dif[k])changed=true;}
 const signals={};for(const [k,v] of Object.entries(signalCounts)){const delta=v-(lastSignals[k]||0);if(delta>0){signals[k]=delta;changed=true;}}
 const hasAction=firstMs>=0&&!firstMsSent;
@@ -278,7 +295,7 @@ for(const k of Object.keys(eventCounts))lastSent[k]=eventCounts[k];for(const k o
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){flush();visible=false;}else{visible=true;lastClock=performance.now();activeSince=lastClock;lastActivity=-Infinity;if(isRpg&&pending.length)retryPending();}});
 window.addEventListener("pagehide",()=>{
- if(isRpg&&playing){syncStory();if(puzzle&&!puzzle.done){signal("rpg_pleave_"+puzzle.key);puzzle=null;}}
+ if(isRpg&&playing){syncStory();if(battleStats)signal("rpg_b_leave_"+battleStats.boss);if(puzzle&&!puzzle.done){signal("rpg_pleave_"+puzzle.key);puzzle=null;}}
  // The mini games are endless; leaving before game-over is abandonment, not a clear.
  if((game==="flip-dash"||game==="parcel-panic")&&window.__MWMiniActive){window.__MWMiniActive=false;event("run_abandoned",{reason:"exit"});}
  flush(true);closed=true;

@@ -557,7 +557,7 @@ jobs:
           done
           curl -fsS "$URL/telemetry.js?sha=$SOURCE_SHA" -o /tmp/starbell-live-telemetry.js
           cmp public/telemetry.js /tmp/starbell-live-telemetry.js
-          if grep -Fq "metricsVersion:1" public/telemetry.js; then node scripts/test-starbell-telemetry.mjs /tmp/starbell-live-telemetry.js; fi
+          node scripts/test-starbell-telemetry.mjs /tmp/starbell-live-telemetry.js
           for endpoint in session cat-bond-cloud-save; do
             test "$(curl -sS -o /dev/null -w '%{http_code}' "$URL/api/$endpoint")" = 403
           done

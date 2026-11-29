@@ -145,7 +145,7 @@ function install(){
    if(!catSp.length)return;
    // The lead species is a physics/stat template only. Finale enemies are not collectible cats.
    const pack=id==="finale:B-01"?[base]:id==="finale:B-02"?[catSp[0],catSp[0],catSp[1]||catSp[0],catSp[1]||catSp[0],base,base]:[base];
-   game.startBattle(fighters,base,{storyEncounter:"finale",pack});
+   game.startBattle(fighters,base,{storyEncounter:"finale",analyticsBoss:id.toLowerCase().replace(":","_").replace("-",""),pack});
    const b=game.battle;if(!b)return;
    const f={id,root,token:host().captureAction(),revision:host().snapshot().revision,nodes:finaleNodes(id,b.W,b.H,b.topMargin,b.bottomMargin),elapsed:0,cast:null,cooldown:2.8,cycle:0,confirmed:new Set(),verifiedGroups:new Set(),done:false,clueOpen:false,lastDuoUse:0,echoQuietUntil:0,wrongUntil:0,wrongCount:0,echoGroups:3,probe:null,probeChanged:false,extractionStopped:false};
    b.resonanceFinale=f;b.storyEncounter=true;b.captureReady=false;if(id==="finale:B-03")f.nodes.forEach((n,i)=>{n.reply=newReplyEdge(n.region,f.nodes[(i+1)%f.nodes.length].region)});
@@ -600,7 +600,7 @@ function install(){
   const duo=document.getElementById("duo-burst");if(duo)duo.hidden=true;
   this.battle=null;this._returnScene=null;this.scene="map";document.body.classList.add("cb-exploring");this.setBattleHelpVisible?.(false);this.refreshHUD?.();window.WorldMap?.resumeRegion?.(false);
   this.toast(committed?(f.id==="finale:B-03"?{zh:"星铃已恢复 · +180 金币 · +8 小鱼干",en:"Star Bell restored · +180 coins · +8 fish"}:{zh:"本阶段目标已达成。",en:"The objective is complete."}):win?{zh:"剧情保存失败，请重新挑战。",en:"Story save failed. Retry the encounter."}:b._voluntaryFlee&&!f.failedProtection?{zh:"队伍撤离，休整后再挑战。",en:"Withdrawn. Rest and retry the encounter."}:{zh:"先休整一下，准备好再来挑战！",en:"Rest up, then give it another try!"});
-  if(same&&valid){resultPanel(this,b,f,committed,win);}
+  if(same&&valid){const team=b.team||[],max=team.reduce((n,c)=>n+(Number(c.maxhp)||0),0),hp=max?100*team.reduce((n,c)=>n+(c.alive?Math.max(0,Number(c.hp)||0):0),0)/max:undefined;window.arcadeMetric?.(committed?"game_complete":"game_over",{region:"finale",outcome:committed?"win":win?"save-failed":f.timedOut?"timeout":b._voluntaryFlee?"retreat":"defeat",duration:f.elapsed,hp});resultPanel(this,b,f,committed,win);}
  };
  window.addEventListener("cat-bond-resonance-battle-request",e=>{const d=e.detail;if(d?.region==="finale"&&PHASES[d.sceneId]===d.operation)prep(window.__game,d.sceneId);});
  window.addEventListener("resize",()=>requestAnimationFrame(()=>positionObjectiveHud(document.getElementById("cb-finale-hud"))));

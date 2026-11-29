@@ -1110,7 +1110,7 @@ class Game {
     // previous run ended in a loss, count this fresh attempt as a retry too.
     if (this._lastBattleLost) { metric('game_retry', { rarity: wildSpecies.rarity }); this._lastBattleLost = false; }
     metric('game_start', { level: (State.S.catchCount || 0) + 1, rarity: wildSpecies.rarity,
-      region:this.battle._analyticsRegion,practice:!!opts.masteryChallenge });
+      region:this.battle._analyticsRegion,practice:!!opts.masteryChallenge,boss:opts.analyticsBoss||"wild",difficulty:State.difficulty(),auto:!!this.battle.autoMode });
     document.getElementById('battle-ui').classList.add('on');
     // Garden guidance has a higher z-index than the battle buttons. It must
     // be hidden immediately, not only on the next yard HUD refresh.

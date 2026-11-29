@@ -21,7 +21,7 @@ function simulate(host,search='',official=false){
 }
 for(const host of ['cat-bond-preview.morrowwish.pages.dev','starbell-portrait-preview.morrowwish.pages.dev']){
  const x=simulate(host);
- assert.equal(x.events[0].kind,'visit');assert.equal(x.events[0].game,'starbell-preview');assert.equal(x.events[0].metricsVersion,1);
+ assert.equal(x.events[0].kind,'visit');assert.equal(x.events[0].game,'starbell-preview');assert.equal(x.events[0].metricsVersion,2);
  x.win.arcadeMetric('bond_entered',{mode:'new'});
  assert.ok(x.events.some(e=>e.signals?.rpg_new===1));
  assert.ok(x.events.some(e=>e.signals?.rpg_enter_prologue===1));
@@ -45,9 +45,12 @@ for(const mode of ['portrait','landscape']){
   const x=simulate('morrowwish.vercel.app','?mode='+mode,true);
   assert.equal(x.events[0].game,'starbell-preview');assert.equal(x.events[0].previewMode,mode);
   x.win.arcadeMetric('bond_entered',{mode:'new'});
-  x.win.arcadeMetric('game_start');x.win.arcadeMetric('game_complete');
+  x.win.arcadeMetric('game_start',{boss:'harbor',difficulty:'casual',auto:true});x.win.arcadeMetric('game_complete',{duration:45,hp:23,outcome:'win'});
   x.root.resonance.scene='epilogue:E-03';x.root.resonance.completed.push('epilogue:E-03');x.story();x.story();
   assert.equal(x.events.reduce((n,e)=>n+(e.ends||0),0),1);
+  assert.equal(x.events.reduce((n,e)=>n+(e.signals?.rpg_b_win_harbor_casual_auto||0),0),1);
+  assert.equal(x.events.reduce((n,e)=>n+(e.signals?.rpg_b_hp_harbor||0),0),23);
+  assert.equal(x.events.reduce((n,e)=>n+(e.signals?.rpg_scene_done_epilogue_e_03||0),0),1);
   assert.equal(x.events.reduce((n,e)=>n+(e.signals?.rpg_ending||0),0),1);
  }
  const qa=simulate('morrowwish.vercel.app','?mode='+mode+'&qa=test',true);qa.win.arcadeMetric('bond_entered',{mode:'new'});assert.equal(qa.events.length,0);
