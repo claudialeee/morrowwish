@@ -1356,7 +1356,6 @@ if(!cat.includes('score=Math.max(0,Math.floor(Number(s?.score)||0))')||
     !cbUi.includes("btn.addEventListener('focus',()=>this.game.showBattleSkillTooltip(slot))")||
     !cbUi.includes('battlePrepSkillCard(team,en){')||
     !cbUi.includes("skillsIntroSeen:true")||
-    !cbUi.includes('this.refreshBattlePrepSkills(this.teamUids.map(')||
     !cbUi.includes('this.refreshBattlePrepSkills(selected.map(')||
     !cbGame.includes("fallback:en?'Fluff Attack':'毛球出击'")||
     !cbGame.includes('battleSkillInfo(slot, fighter=this.battle?.me())')||

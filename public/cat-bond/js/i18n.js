@@ -1140,6 +1140,7 @@
     '难度切换为 🌿 休闲': 'Difficulty → 🌿 Casual',
     '难度切换为 🔥 硬核': 'Difficulty → 🔥 Hardcore',
     '没有急救包了': 'No first-aid kits',
+    '原阵容中有猫咪已不可用，请确认队伍。': 'A saved cat is unavailable. Review your lineup.',
     '辅助专属 Lv8：锁定全场血量最低的队友，回复 45% 并清除一种异常状态——专职奶队友的高效单奶。':
       'Support-only Lv8: targets the lowest-HP ally, restoring 45% and cleansing one status — the dedicated team healer.',
     '暗杀专属 Lv8：短距影遁冲刺命中，附加破绽（受到伤害 +20%，持续 5 秒）。':
