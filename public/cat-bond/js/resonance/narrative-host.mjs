@@ -37,6 +37,7 @@ function install(){
   if(v.current.chapter==="finale"&&(window.WorldMap?.currentRegion!=="finale"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往中央星铃继续终章。",en:"Travel to the Star Bell to continue the finale."});return false;}
   if(v.current.chapter==="library"&&(window.WorldMap?.currentRegion!=="library"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往月镜书库继续剧情。",en:"Travel to Moonmirror Library to continue the story."});return false;}
   if(v.current.chapter==="starfall"&&(window.WorldMap?.currentRegion!=="starfall"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往星坠原继续剧情。",en:"Travel to Starfall to continue the story."});return false;}
+  if(campaign.regions.includes(v.current.chapter)&&(game?.scene!=="map"||window.WorldMap?.mode!=="region"||window.WorldMap?.currentRegion!==v.current.chapter)){const name=v.current.chapter;game?.toast?.({zh:"请进入当前剧情所在地区。",en:"Enter the current story region to continue."});return false;}
   if(awaitingGameplay(v)){if(root)close();return false;}
   if(slot===State.S&&openedScene===v.current.id&&(dialogue||keyExchange||accountability)){(dialogue||keyExchange||accountability).render();return true}
   close();slot=State.S;openedScene=v.current.id;

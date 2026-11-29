@@ -582,7 +582,7 @@
  #stage #cb-traveler-encounter .cb-encounter-controls .cb-encounter-next{flex:0 0 auto!important;background:#fff0d0!important;border-color:#e7c58c!important;font-weight:600!important}
 }
 
-/* Tea illustration and dialogue must occupy disjoint regions. */
+/* Tea illustration fills the stage; dialogue is a compact overlay. */
 #stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]){
  display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;grid-template-columns:minmax(0,1fr)!important;
  align-items:stretch!important;justify-items:stretch!important;gap:0!important;padding:0!important;overflow:hidden!important;background:#293144!important;
@@ -607,9 +607,9 @@
  #stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .res-dialogue{grid-row:1;grid-column:2;align-self:end!important;max-height:100%!important;overflow:auto!important;}
 }
 
-/* Full-bleed painted theatre, with dialogue layered over the image. */
-#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]){display:block!important;position:absolute!important;inset:0!important;overflow:hidden!important}
-#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .sky-lookout-view{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important}
-#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .sky-lookout-painting{width:100%!important;height:100%!important;object-fit:cover!important}
-#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .res-dialogue{position:absolute!important;left:2%!important;right:2%!important;bottom:1.5%!important;width:auto!important;max-height:38%!important;overflow:auto!important;z-index:2!important}
-#stage .res-host.res-emotional-art .res-emotional-painting{inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important}
+/* Full-bleed authored art; transparent dialogue chrome does not resize the painting. */
+#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]){display:flex!important;position:absolute!important;inset:0!important;align-items:flex-end!important;justify-content:flex-end!important;background:transparent!important;padding:8px!important;}
+#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .sky-lookout-view{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;}
+#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .res-dialogue{position:relative!important;z-index:3!important;width:min(100%,760px)!important;max-height:35%!important;overflow:auto!important;border-radius:12px!important;align-self:flex-end!important;}
+#stage .res-host.rw-lookout-full .sky-lookout-painting,#stage .res-ending-film>img,#stage .res-host.res-library-reveal .library-reveal-painting,#stage .res-host .res-emotional-painting{object-fit:cover!important;object-position:center!important;}
+#stage .res-host .res-emotional-painting{height:100%!important;}

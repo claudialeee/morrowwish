@@ -92,7 +92,7 @@
 /* Cinematics own input while the final frame or title card is visible. */
 body:has(.res-ending-title) #cb-system-toggle,body:has(.res-ending-title) #cb-system-menu,body:has(.res-chapter-cinematic[data-ready="true"]:not([hidden])) #cb-system-toggle{visibility:hidden!important;pointer-events:none!important}
 #stage .res-ending-title{z-index:2401!important;isolation:isolate}
-#stage .res-ending-title>img{object-fit:contain!important}
+#stage .res-ending-title>img{object-fit:cover!important}
 #stage .res-ending-skip{top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));min-width:44px}
 
 /* Consent and restitution remain an interactive scene, not a silent completion. */
