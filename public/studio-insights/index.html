@@ -280,7 +280,7 @@ function renderStarbellDiagnostics(games){
  const mode=k=>({portrait:tr("竖屏","Portrait"),landscape:tr("横屏","Landscape"),unknown:tr("未识别","Unknown")}[k]||k);
  const difficulty=k=>({casual:tr("休闲","Casual"),normal:tr("普通","Normal"),hardcore:tr("硬核","Hardcore"),unknown:tr("未识别","Unknown")}[k]||k);
  const control=k=>({auto:tr("自动","Auto"),manual:tr("手动","Manual"),unknown:tr("未识别","Unknown")}[k]||k);
- let out='<p class="description">'+escapeHTML(tr("仅 V2 埋点覆盖的访问；所有新增统计从修复上线后开始。以所选日期为准，不额外读取数据库。","V2-instrumented visits only. New metrics start at release, respect the selected dates, and require no extra database scans."))+'</p><div class="rpg-kpis">'+[
+ let out='<p class="description">'+escapeHTML(tr("仅 V2 埋点覆盖；新增统计从修复上线后开始。访问按打开日期统计，通关和战斗按事件入库日期统计，跨日游玩不会漏记。不额外读取数据库。","V2 instrumentation only. Visits follow their opening date; battle and story outcomes follow their receipt date, including carryover sessions. No extra database scans."))+'</p><div class="rpg-kpis">'+[
  [tr("覆盖访问","Tracked visits"),num(z.views)],[tr("实际开玩访问","Played visits"),num(z.playedViews)],[tr("新档次数","New games"),num(z.newGames)],[tr("继续存档次数","Continued saves"),num(z.continuedGames)],[tr("完整主线通关次数","Full story clears"),num(z.storyCompletions)],[tr("有效游玩中位数","Median active play"),sec(z.medianActiveSeconds)],[tr("未通关且24小时未观察到后续进度","Unfinished · no observed progress ≥24h"),num(z.inactiveUnfinished)]
  ].map(([a,b])=>kpi(a,b)).join("")+'</div>';
  const ret=z.retention||{};

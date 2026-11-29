@@ -394,7 +394,15 @@ assert.equal(diagnostics.combat.find(b=>b.id==='harbor').won,2);
 assert.equal(diagnostics.combat.find(b=>b.id==='harbor').withoutResult,1);
 assert.equal(diagnostics.combat.find(b=>b.id==='harbor').meanWinHp,23);
 assert.equal(diagnostics.combat.find(b=>b.id==='harbor').groups.find(g=>g.control==='auto').won,2);
-console.log('Starbell V2 distinct runs, retry deduplication, stalled scene and boss cohorts PASS.');
+// A carryover session can finish today without a new visit today.
+assert.equal((await api(v2('v2-carryover','carryover-browser',{kind:'visit'}),env)).status,202);
+const carryoverVisit=rows.find(r=>r.view_id==='v2-carryover'&&r.kind==='visit');carryoverVisit.ts-=2*86400000;
+assert.equal((await api(v2('v2-carryover','carryover-browser',{kind:'session',seq:1,ends:1,signals:{rpg_ending:1},rpgScene:'epilogue_e_03',rpgCompleted:true,rpgSceneDone:true}),env)).status,202);
+const todayPT=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now());
+const dayReq=new Request('https://morrowwish.pages.dev/api/summary?startDate='+todayPT+'&endDate='+todayPT,{headers:{'x-analytics-key':env.ARCADE_ANALYTICS_KEY}});
+const daySummary=(await (await api(dayReq,env)).json()).byGame.find(g=>g.game==='starbell-preview').rpgDiagnostics;
+assert.equal(daySummary.storyCompletions,3);assert.equal(daySummary.carryoverViews,1);assert.equal(daySummary.views,2);
+console.log('Starbell V2 distinct runs, retry deduplication, stalled scene, carryover completion and boss cohorts PASS.');
 
 
 // Explicit D7 maturity and return using a deterministic test clock.
