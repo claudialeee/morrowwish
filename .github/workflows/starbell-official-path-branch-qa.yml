@@ -27,7 +27,12 @@ jobs:
           npm ci
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
+          if ! command -v ffprobe >/dev/null || ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
           node scripts/import-cat-bond-windchime-music.mjs
           cp -a public/cat-bond/assets/quality-audio/. /tmp/starbell-alias/cat-bond/assets/quality-audio/
+          node --input-type=module -e "import {buildOfficialPath} from './scripts/build-starbell-official-path.mjs'; buildOfficialPath('/tmp/starbell-alias')"
       - name: Browser test new URL on desktop and phone with existing legacy saves
         run: node scripts/test-starbell-official-path-browser.mjs /tmp/starbell-alias
