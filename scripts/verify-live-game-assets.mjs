@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
+import {equalPublishedAsset} from './release-asset-integrity.mjs';
 const hosts=['https://morrowwish.pages.dev','https://morrowwish.vercel.app'];
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'mw-live-verify-'));
@@ -48,12 +49,13 @@ try{
    for(const host of hosts){
     for(const route of rel==='index.html'?['/'+game+'/','/'+game+'/index.html']:['/'+game+'/'+rel]){
      const r=await get(host,route);
-     const match=r.status===200&&r.body.equals(expected);
-     console.log(JSON.stringify({route,host,status:r.status,final:r.url,cache:r.cache,type:r.type,expected:hash(expected),actual:hash(r.body),raw:hash(raw),match,size:r.body.length}));
+     const match=r.status===200&&equalPublishedAsset(expected,r.body,rel);
+     console.log(JSON.stringify({route,host,status:r.status,final:r.url,cache:r.cache,type:r.type,expected:hash(expected),actual:hash(r.body),raw:hash(raw),match,edgeBeaconNormalized:match&&!r.body.equals(expected),size:r.body.length}));
      if(!match){
       failures++;
       let i=0;while(i<Math.min(expected.length,r.body.length)&&expected[i]===r.body[i])i++;
-      console.log('first differing bytes',i,JSON.stringify({expected:expected.subarray(Math.max(0,i-50),i+150).toString(),actual:r.body.subarray(Math.max(0,i-50),i+150).toString()}));
+      // Print sizes and offset only, never an analytics token or entire HTML.
+      console.log('first differing bytes',i,'expected length',expected.length,'actual length',r.body.length);
      }
     }
    }

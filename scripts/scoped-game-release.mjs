@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {execFileSync,spawnSync} from 'node:child_process';
+import {equalPublishedAsset} from './release-asset-integrity.mjs';
 const games=['cat-bond','pawsibly-innocent'];
 const siteInputs=['public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json','scripts/discovery.mjs','scripts/render-social-cards.mjs','scripts/fetch-cat-music.sh','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json'];
 const isSitePath=p=>!games.some(g=>p.startsWith('public/'+g+'/'));
@@ -118,7 +119,7 @@ async function verifyBytes(host,root,rel){
     for(let i=0;i<5;i++){
       try{
         run('curl',['-fsSL','--max-time','30','-o',tmp,url+'?scope='+candidate+'&attempt='+i]);
-        if(fs.readFileSync(file).equals(fs.readFileSync(tmp)))return;
+        if(equalPublishedAsset(fs.readFileSync(file),fs.readFileSync(tmp),rel))return;
       }catch{}
       await wait(1800);
     }

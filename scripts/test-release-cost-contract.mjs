@@ -70,3 +70,21 @@ for(const p of ['public/flip-dash/game.js','public/tiny-town/game-v4.js','public
 for(const p of ['public/cat-bond/js/ui.js','public/pawsibly-innocent/game.js','public/telemetry.js','public/studio-insights/index.html','public/audio/shared.ogg'])assert.ok(!miniPattern.test(p),p);
 assert.ok(read('scripts/language-browser-smoke.mjs').includes('LANGUAGE_QA_SLUGS'));
 assert.ok(d.includes('Verify changed standalone game bytes and public entries'));
+
+// The only permitted byte difference is the exact Cloudflare HTML beacon.
+const {equalPublishedAsset}=await import('./release-asset-integrity.mjs');
+const html=Buffer.from('<html><body>current build<script src="/game.js"></script></body></html>\n');
+const beacon="<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \""+'a'.repeat(32)+"\"}'></script><!-- Cloudflare Pages Analytics -->";
+const edge=(s=html.toString(),b=beacon)=>Buffer.from(s.replace('</body>',b+'</body>'));
+assert.ok(equalPublishedAsset(html,html,'index.html'));
+assert.ok(equalPublishedAsset(html,edge(),'cat-bond/index.html'));
+assert.ok(!equalPublishedAsset(html,edge(html.toString().replace('current','old')),'index.html'));
+assert.ok(!equalPublishedAsset(html,edge(html.toString(),beacon+'<script>alert(1)</script>'),'index.html'));
+assert.ok(!equalPublishedAsset(html,edge(html.toString(),beacon+beacon),'index.html'));
+assert.ok(!equalPublishedAsset(html,edge(html.toString(),beacon.replace('static.cloudflareinsights.com','evil.example')),'index.html'));
+assert.ok(!equalPublishedAsset(html,edge(),'game.js'));
+assert.ok(!equalPublishedAsset(html,Buffer.from(html.toString().replace('<body>','<body>'+beacon)),'index.html'));
+assert.ok(d.includes('node scripts/release-asset-integrity.mjs "cloudflare-pages/public/$route"'));
+assert.ok(d.includes('equalPublishedAsset(expected,Buffer.from(await r.arrayBuffer()),rel)'));
+assert.ok(read('scripts/scoped-game-release.mjs').includes('equalPublishedAsset(fs.readFileSync(file),fs.readFileSync(tmp),rel)'));
+console.log('PASS: exact HTML edge injection, stale/malicious content rejected, binary integrity unchanged.');

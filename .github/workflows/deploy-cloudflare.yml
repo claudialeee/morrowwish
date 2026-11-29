@@ -564,6 +564,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
+          import {equalPublishedAsset} from './scripts/release-asset-integrity.mjs';
           const paths=fs.readFileSync('/tmp/mw-release-paths','utf8').split('\n').filter(Boolean).map(p=>p.slice(7));
           const slugs=[...new Set(paths.map(p=>p.split('/')[0]))];
           async function verify(origin,rel) {
@@ -571,7 +572,7 @@ jobs:
             for(let i=0;i<5;i++){
               try{
                 const r=await fetch(origin+'/'+rel.split('/').map(encodeURIComponent).join('/')+'?qa='+process.env.GITHUB_SHA+'-'+i,{signal:AbortSignal.timeout(15000)});
-                if(r.ok&&expected.equals(Buffer.from(await r.arrayBuffer())))return;
+                if(r.ok&&equalPublishedAsset(expected,Buffer.from(await r.arrayBuffer()),rel))return;
               }catch{}
               if(i<4)await new Promise(r=>setTimeout(r,2000));
             }
@@ -867,7 +868,7 @@ jobs:
             for route in index.html hub.css zh-site.js telemetry.js studio-insights/index.html release-version.json; do
               live=0
               for attempt in 1 2 3 4 5 6 7 8; do
-                if curl -fsSL --max-time 15 "$origin/$route?release=$GITHUB_SHA&attempt=$attempt" -o /tmp/mw-exact-release && cmp -s "cloudflare-pages/public/$route" /tmp/mw-exact-release; then live=1; break; fi
+                if curl -fsSL --max-time 15 "$origin/$route?release=$GITHUB_SHA&attempt=$attempt" -o /tmp/mw-exact-release && node scripts/release-asset-integrity.mjs "cloudflare-pages/public/$route" /tmp/mw-exact-release "$route"; then live=1; break; fi
                 sleep 3
               done
               test "$live" = 1 || { echo "::error::Stale release asset: $origin/$route"; exit 1; }

@@ -8,6 +8,7 @@ on:
       - '.github/workflows/portal-release-queue.yml'
       - '.github/workflows/verify-release-cost-contract.yml'
       - 'scripts/scoped-game-release.mjs'
+      - 'scripts/release-asset-integrity.mjs'
       - 'scripts/browser-test-pawsibly.mjs'
       - 'scripts/language-browser-smoke.mjs'
       - 'scripts/check-release-media.py'
@@ -32,6 +33,7 @@ jobs:
           node-version: '22'
       - run: |
           node --check scripts/scoped-game-release.mjs
+          node --check scripts/release-asset-integrity.mjs
           node --check scripts/browser-test-pawsibly.mjs
           node --check scripts/language-browser-smoke.mjs
           node --check scripts/stage-starbell-production.mjs

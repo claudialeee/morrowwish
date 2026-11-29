@@ -16,6 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts/verify-live-game-assets.mjs
+          sparse-checkout: |
+            scripts/verify-live-game-assets.mjs
+            scripts/release-asset-integrity.mjs
           sparse-checkout-cone-mode: false
       - run: node scripts/verify-live-game-assets.mjs
