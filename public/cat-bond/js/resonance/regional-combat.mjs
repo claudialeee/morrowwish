@@ -3,7 +3,7 @@ import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemp
 import {activateCompanionTalents} from "./companion-talents.mjs";
 import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=work-closure-20261127-r3";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
-import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs";
+import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=player-regression-20261128-r1";
 // Regional combat extensions: attach to actual CaptureBattle instances, never to campaign state.
 // Wild cats remain collectible; scripted Forge/Finale encounters use separate adapters.
 import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=work-closure-20261127-r3";
