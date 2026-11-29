@@ -371,6 +371,31 @@ assert.equal(metric.sourceMetrics[0].effective,1);
 assert.equal(metric.dailyEffective.reduce((n,x)=>n+x.firstObserved,0),1);
 assert.equal(metric.mode.portrait.played,1);
 console.log('Versioned engagement and RPG progress verified.');
+// V2 repeated new games on the same browser, duplicate network delivery, and
+// a stranded unfinished browser. No old visit or old save is retroactively credited.
+rows.splice(0,rows.length);
+const v2=(id,visitor,extra)=>previewReq(officialOrigin,'starbell-preview',{viewId:id,visitor,previewMode:'landscape',metricsVersion:2,...extra});
+const clearSignals={bond_enter:1,rpg_ready:1,rpg_title_new:1,rpg_new:1,rpg_opening:1,rpg_enter_prologue:1,rpg_done_prologue:1,rpg_scene_enter_prologue_p_01:1,rpg_scene_done_prologue_p_01:1,rpg_b_start_harbor:1,rpg_b_start_harbor_casual_auto:1,rpg_b_end_harbor:1,rpg_b_win_harbor:1,rpg_b_end_harbor_casual_auto:1,rpg_b_win_harbor_casual_auto:1,rpg_b_timed_harbor:1,rpg_b_sec_harbor:45,rpg_b_hpn_harbor:1,rpg_b_hp_harbor:23,rpg_ending:1};
+for(const id of ['v2-clear-1','v2-clear-2']){
+ const visit={kind:'visit'},session={kind:'session',seq:0,starts:1,ends:1,activeSeconds:300,signals:clearSignals,rpgScene:'epilogue_e_03',rpgSceneDone:true,rpgCompleted:true};
+ for(const body of [visit,session,visit,session])assert.equal((await api(v2(id,'repeat-browser',body),env)).status,202);
+}
+assert.equal((await api(v2('v2-stalled','stalled-browser',{kind:'visit'}),env)).status,202);
+assert.equal((await api(v2('v2-stalled','stalled-browser',{kind:'session',seq:0,starts:1,signals:{bond_enter:1,rpg_new:1,rpg_enter_harbor:1,rpg_scene_enter_harbor_h_03:1,rpg_b_start_harbor:1},rpgScene:'harbor_h_03',rpgSceneDone:false,rpgCompleted:false}),env)).status,202);
+for(const row of rows.filter(r=>r.view_id==='v2-stalled'))row.ts-=2*86400000;
+const v2report=(await (await api(cachedReq(),env)).json()).byGame.find(g=>g.game==='starbell-preview');
+assert.equal(v2report.pageviews,3,'retry duplicates do not inflate visits');
+assert.equal(v2report.ends,2,'retry duplicates do not inflate settlements');
+const diagnostics=v2report.rpgDiagnostics;
+assert.equal(diagnostics.views,3);assert.equal(diagnostics.storyCompletions,2);assert.equal(diagnostics.storyClearBrowsers,1);
+assert.equal(diagnostics.newGames,3);assert.equal(diagnostics.inactiveUnfinished,1);
+assert.equal(diagnostics.scenes.find(s=>s.id==='harbor_h_03').stalled,1);
+assert.equal(diagnostics.combat.find(b=>b.id==='harbor').won,2);
+assert.equal(diagnostics.combat.find(b=>b.id==='harbor').withoutResult,1);
+assert.equal(diagnostics.combat.find(b=>b.id==='harbor').meanWinHp,23);
+assert.equal(diagnostics.combat.find(b=>b.id==='harbor').groups.find(g=>g.control==='auto').won,2);
+console.log('Starbell V2 distinct runs, retry deduplication, stalled scene and boss cohorts PASS.');
+
 
 // Explicit D7 maturity and return using a deterministic test clock.
 const realNow=Date.now;

@@ -108,10 +108,14 @@ async function read(req,env,category){
  // including historical events inserted after newer events during recovery.
  raw.sort((a,b)=>Number(b.id)-Number(a.id));
  const seenSequence=new Set();
- const rows=raw.map(r=>({...r,data:JSON.parse(r.payload||"{}")})).filter(r=>{
+ const parsed=raw.map(r=>({...r,data:JSON.parse(r.payload||"{}")}));
+ const retryKey=r=>category==="arcade"&&r.game==="starbell-preview"&&Number(r.data.metricsVersion)>=2&&r.view_id?(r.kind==="visit"?"v|"+r.view_id:r.kind==="session"&&Number.isInteger(r.data.seq)&&r.data.seq>=0?"s|"+r.view_id+"|"+r.data.seq:null):null;
+ const firstAccepted=new Map();for(const r of parsed){const k=retryKey(r);if(k)firstAccepted.set(k,Math.min(firstAccepted.get(k)??Infinity,Number(r.id)));}
+ const rows=parsed.filter(r=>{
   // Browser network retry + fallback beacon can repeat an incremental seq.
   // Preserve unsequenced history; do NOT mutate the production D1 rows.
   if(seenRows.has(r.id))return false;seenRows.add(r.id);
+  const key=retryKey(r);if(key&&Number(r.id)!==firstAccepted.get(key))return false;
   const seq=r.data.seq;
   if(category!=="arcade"||r.kind!=="session"||!r.view_id||
      !Number.isInteger(seq)||seq<0)return true;
@@ -148,6 +152,55 @@ function selectRange(x,range){
  return {...x,rows,dates,days:dates.length,range:{start:dates[0]??null,end:dates.at(-1)??null,timeZone:"America/Los_Angeles"}};
 }
 function visitors(rows){return uniq(rows.map(r=>r.visitor||r.view_id));}
+// Version 2 RPG diagnostics are computed from the already-loaded analytics snapshot.
+// No extra database scans, raw player trails, new tables or historical backfill.
+function starbellDiagnostics(g,x){
+ const views=new Map(),people=new Map(),sceneRows=new Map(),chapterRows=new Map(),totals=Object.create(null);
+ const chapters=["prologue","harbor","forest","forge","sky","library","starfall","finale","epilogue"];
+ const validScene=k=>typeof k==="string"&&/^(prologue|harbor|forest|forge|sky|library|starfall|finale|epilogue)_[a-z]+_\d+$/.test(k);
+ const number=n=>Math.max(0,Math.min(10000,Number(n)||0));
+ const median=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),i=Math.floor(b.length/2);return Math.round(b.length%2?b[i]:(b[i-1]+b[i])/2);};
+ const row=(map,k)=>{if(!map.has(k))map.set(k,{entered:new Set(),done:new Set(),stalled:0,times:[]});return map.get(k);};
+ const cap=Number(x.snapshotAt)||Date.now(),endDay=x.dates?.at(-1)||localDay(cap);
+ let cutoff=cap;if(endDay<localDay(cap)){const next=new Date(endDay+"T12:00:00Z");next.setUTCDate(next.getUTCDate()+1);const day=next.toISOString().slice(0,10),utc=Date.parse(day+"T00:00:00Z");for(let offset=7;offset<=8;offset++){const instant=utc+offset*3600000;if(localDay(instant)===day&&localDay(instant-1)!==day){cutoff=instant;break;}}}
+ for(const r of g)if(r.kind==="visit"&&r.view_id&&Number(r.data.metricsVersion)>=2)views.set(r.view_id,{r,s:Object.create(null),active:0,last:0,scene:null,completed:false,sceneDone:false});
+ if(!views.size)return null;
+ const ordered=g.filter(r=>r.kind==="session"&&views.has(r.view_id)).sort((a,b)=>Number(a.ts)-Number(b.ts)||Number(a.id)-Number(b.id));
+ for(const r of ordered){
+  const v=views.get(r.view_id),d=r.data;v.active+=Math.max(0,Math.min(3600,Number(d.activeSeconds)||0));
+  for(const [k,n] of Object.entries(d.signals||{}))if(/^(?:rpg_[a-z0-9_-]{1,35}|bond_enter)$/.test(k)&&number(n)>0){v.s[k]=(v.s[k]||0)+number(n);totals[k]=(totals[k]||0)+number(n);}
+  if(validScene(d.rpgScene)){v.scene=d.rpgScene;v.sceneDone=d.rpgSceneDone===true;v.completed=d.rpgCompleted===true;v.last=Number(r.ts)||0;}
+ }
+ const all=[...views.values()],played=all.filter(v=>v.s.bond_enter>0),fresh=played.filter(v=>v.s.rpg_new>0),count=(a,k)=>a.filter(v=>v.s[k]>0).length;
+ const modeRows=[];
+ for(const mode of ["portrait","landscape","unknown"]){const a=all.filter(v=>(v.r.data.previewMode||"unknown")===mode),p=a.filter(v=>v.s.bond_enter>0);if(a.length)modeRows.push({mode,views:a.length,played:p.length,newGames:p.reduce((n,v)=>n+(v.s.rpg_new||0),0),storyCompletions:p.reduce((n,v)=>n+(v.s.rpg_ending||0),0),medianActiveSeconds:median(p.map(v=>v.active))});}
+ for(const v of played){
+  const identity=v.r.visitor;if(!identity)continue;
+  let p=people.get(identity);if(!p){p={days:new Set(),last:0,scene:null,sceneDone:false,everFinished:false};people.set(identity,p);}
+  p.days.add(localDay(Number(v.r.ts)||cutoff));p.everFinished=p.everFinished||v.completed||v.s.rpg_ending>0;
+  if(v.last>=p.last&&v.scene){p.last=v.last;p.scene=v.scene;p.sceneDone=v.sceneDone;}
+  for(const [k,n] of Object.entries(v.s)){
+   let m=/^rpg_scene_(enter|done|time)_(.+)$/.exec(k);if(m&&validScene(m[2])){const z=row(sceneRows,m[2]);if(m[1]==="enter")z.entered.add(identity);else if(m[1]==="done")z.done.add(identity);else z.times.push(n);continue;}
+   m=/^rpg_(enter|done|time)_([a-z]+)$/.exec(k);if(m&&chapters.includes(m[2])){const z=row(chapterRows,m[2]);if(m[1]==="enter")z.entered.add(identity);else if(m[1]==="done")z.done.add(identity);else z.times.push(n);}
+  }
+ }
+ let inactiveUnfinished=0,withStableProgress=0;
+ for(const p of people.values()){
+  if(!p.scene)continue;withStableProgress++;
+  if(!p.everFinished&&!p.sceneDone&&p.last>0&&cutoff-p.last>=86400000){inactiveUnfinished++;row(sceneRows,p.scene).stalled++;row(chapterRows,p.scene.split("_")[0]).stalled++;}
+ }
+ const materialize=(id,z)=>({id,entered:z.entered.size,finished:z.done.size,finishedFromEntered:[...z.done].filter(p=>z.entered.has(p)).length,stalled:z.stalled,medianActiveSeconds:median(z.times)});
+ const scenes=[...sceneRows].map(([id,z])=>materialize(id,z)).sort((a,b)=>b.stalled-a.stalled||chapters.indexOf(a.id.split("_")[0])-chapters.indexOf(b.id.split("_")[0])||a.id.localeCompare(b.id));
+ const chapterProgress=chapters.filter(k=>chapterRows.has(k)).map(k=>materialize(k,chapterRows.get(k)));
+ const c=k=>totals[k]||0,ratio=(a,b)=>b?Math.round(a/b*1000)/10:null;
+ const bosses=["harbor","forest","forge","sky","library","starfall","finale_b01","finale_b02","finale_b03","mastery","wild"];
+ const battle=(id)=>({id,started:c("rpg_b_start_"+id),ended:c("rpg_b_end_"+id),won:c("rpg_b_win_"+id),loss:c("rpg_b_loss_"+id),retreat:c("rpg_b_retreat_"+id),timeout:c("rpg_b_timeout_"+id),saveFailed:c("rpg_b_savefail_"+id)});
+ const combat=bosses.map(id=>{const z=battle(id);return {...z,withoutResult:Math.max(0,z.started-z.ended),meanDuration:c("rpg_b_timed_"+id)?Math.round(c("rpg_b_sec_"+id)/c("rpg_b_timed_"+id)):null,meanWinHp:ratio(c("rpg_b_hp_"+id),c("rpg_b_hpn_"+id))==null?null:Math.round(c("rpg_b_hp_"+id)/c("rpg_b_hpn_"+id)),groups:["casual","normal","hardcore","unknown"].flatMap(d=>["auto","manual","unknown"].map(m=>({...battle(id+"_"+d+"_"+m),difficulty:d,control:m}))).filter(z=>z.started||z.ended)};}).filter(z=>z.started||z.ended);
+ const puzzles=[...new Set(Object.keys(totals).filter(k=>/^rpg_p(?:start|done|leave)_/.test(k)).map(k=>k.replace(/^rpg_p(?:start|done|leave)_/,"")))].sort().map(id=>({id,started:c("rpg_pstart_"+id),completed:c("rpg_pdone_"+id),left:c("rpg_pleave_"+id)}));
+ const today=localDay(cutoff===cap?cap:cutoff-1),retention={};
+ for(const offset of [1,7]){let eligible=0,returned=0;for(const p of people.values()){const first=[...p.days].sort()[0];const d=new Date(first+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+offset);const target=d.toISOString().slice(0,10);if(target<today){eligible++;if(p.days.has(target))returned++;}}retention["d"+offset]={eligible,returned};}
+ return {version:2,views:all.length,readyViews:count(all,"rpg_ready"),titleNewViews:count(all,"rpg_title_new"),titleContinueViews:count(all,"rpg_title_continue"),failedStartViews:count(all,"rpg_start_failed"),playedViews:played.length,newGames:c("rpg_new"),continuedGames:c("rpg_continue"),newGameViews:fresh.length,newOpeningViews:count(fresh,"rpg_opening"),newFirstBattleViews:count(fresh,"rpg_b_start_harbor"),newFirstBossWinViews:count(fresh,"rpg_b_win_harbor"),firstVisitStoryClearViews:count(fresh,"rpg_ending"),storyCompletions:c("rpg_ending"),storyClearBrowsers:[...people.values()].filter(p=>p.everFinished).length,trackedBrowsers:people.size,medianActiveSeconds:median(played.map(v=>v.active)),withStableProgress,inactiveUnfinished,modeRows,chapterProgress,scenes,combat,puzzles,retention,cutoff};
+}
 function mainStats(x){
   const {rows,dates}=x,visits=rows.filter(r=>r.kind==="visit"),sessions=rows.filter(r=>r.kind==="session");
   const sum=(r,k)=>r.reduce((a,b)=>a+Math.max(0,Number(b.data[k])||0),0);
@@ -259,7 +312,7 @@ function mainStats(x){
     const sourceMetrics=[...bySource.values()].sort((a,b)=>b.views-a.views);
     return {trackedViews:ids.size,playedViews:played.size,playedBrowsers:knownBrowsers.size,effectiveBrowsers:effectiveBrowsers.size,fiveMinuteEligible:mature.length,fiveMinuteViews:five,avgActiveSeconds:played.size?Math.round([...played].reduce((n,id)=>n+(active.get(id)||0),0)/played.size):null,mode,sourceMetrics,dailyEffective,chapterProgress,signalViews,signalCounts:Object.fromEntries(counts)};
   };
-  const byGame=[...new Set(rows.map(r=>r.game).filter(Boolean))].map(game=>{let g=rows.filter(r=>r.game===game);let z=score(g);const sources={direct:0,internal:0,external:0};for(let r of g.filter(r=>r.kind==="visit")){if(r.data.source in sources)sources[r.data.source]++}const previewModes=game==="starbell-preview"?Object.fromEntries(["portrait","landscape","unknown"].map(mode=>[mode,g.filter(r=>r.kind==="visit"&&(r.data.previewMode||"unknown")===mode).length])):undefined;return {game,...z,sources,engagement:engagement(g),...(previewModes?{previewModes}:{})}}).sort((a,b)=>b.pageviews-a.pageviews);
+  const byGame=[...new Set(rows.map(r=>r.game).filter(Boolean))].map(game=>{let g=rows.filter(r=>r.game===game);let z=score(g);const sources={direct:0,internal:0,external:0};for(let r of g.filter(r=>r.kind==="visit")){if(r.data.source in sources)sources[r.data.source]++}const previewModes=game==="starbell-preview"?Object.fromEntries(["portrait","landscape","unknown"].map(mode=>[mode,g.filter(r=>r.kind==="visit"&&(r.data.previewMode||"unknown")===mode).length])):undefined;return {game,...z,sources,engagement:engagement(g),...(previewModes?{previewModes,rpgDiagnostics:starbellDiagnostics(g,x)}:{})}}).sort((a,b)=>b.pageviews-a.pageviews);
   const byDay=dates.map(day=>{let r=rows.filter(x=>localDay(Number(x.ts)||Date.parse(x.day+"T00:00:00Z"))===day),v=r.filter(x=>x.kind==="visit"),s=r.filter(x=>x.kind==="session");return {day,pageviews:v.length,visitors:visitors(v),starts:sum(s,"starts"),retries:sum(s,"retries"),shares:sum(s,"shares")}});
   // Acquisition view: one compact channel row across all visible games.
   // Only real game-page visits count towards start rate; homepage and internal hops
