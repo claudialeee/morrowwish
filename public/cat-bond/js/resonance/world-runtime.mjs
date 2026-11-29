@@ -4,15 +4,15 @@ import { campaign } from "./campaign.mjs";
 import {withForeground,depthScale} from "./exploration-depth.mjs";
 import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp} from "./canon22-spatial.mjs?v=bridge-cues-20261128";
 import {chaseArt,drawPortraitChase,portraitChaseTap} from "./portrait-chase.mjs";
-import {portraitAsset,projectPortrait,unprojectPortrait,projectFarwindLandscape,unprojectFarwindLandscape,projectWideGround,unprojectWideGround} from "./portrait-map.mjs?v=forest-dry-route-20261128";
+import {portraitAsset,projectPortrait,unprojectPortrait,projectFarwindLandscape,unprojectFarwindLandscape,projectWideGround,unprojectWideGround} from "./portrait-map.mjs?v=library-stairs-20261128";
 import {paintArt} from "./canon22-art.mjs";
 import {hasPendingDialogue} from "./dialogue-ui.mjs";
 import {mirrorInputAt} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import { openFinaleLatch } from "./finale-latch.mjs";
-import { createWorldBridge } from "./world-bridge.mjs?v=player-regression-20261128-r1";
+import { createWorldBridge } from "./world-bridge.mjs?v=library-starfall-20261128";
 import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
 import {markerMetrics,layoutMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=quest-clarity-20261128";
-import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=narrative-continuity-20261128-r1";
+import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=library-starfall-20261128";
 import {paintHarborEnvironment,paintHarborPuzzle,harborObjective,harborPuzzleHint,paintHarborCeremony,paintHarborPortraitCeremony} from "./harbor-presentation.mjs";
 import {paintForgeEnvironment,paintForgeCeremony,forgeObjective,paintForgePuzzle} from "./forge-presentation.mjs";
 import { echoBeaconOptions,symbol,featureIcon,puzzleWords,puzzleHit,paintPuzzle } from "./world-mechanisms.mjs?v=player-acceptance-20261128-r2";
@@ -33,7 +33,7 @@ const ruinsPoint=[.23,.78];
 const duoMemories={harbor:"creek",forest:"sakura",forge:"volcano",starfall:"ruins"};
 const cargoNames={"beacon-supply-vessel":["旧版物资（已停用）","Retired delivery"],"herbs-waterway-map":["药材与水路图","Herbs and waterway map"],"cooling-plans-herbs":["冷却水与药材","Cooling water and herbs"],"pumps-tools":["水泵与工具","Pumps and tools"],"wind-vanes-flight-parts":["风向仪与飞行部件","Wind vanes and flight parts"],"wind-data-airship-route":["风况与飞艇航路","Wind data and airship route"],"courier-route":["信使航线","Courier route"],"archived-flight-maps":["旧航图与档案","Archived flight maps"],"star-chart-coordinates":["星图及坐标","Star chart and coordinates"],"astronomical-observations":["天文观测记录","Astronomical observations"],"navigation-bell-compass":["导航铃与星罗盘","Navigation bell and star compass"],"beacon-response":["港口航行回报","Harbor navigation response"]};
 const cargoName=id=>cargoNames[id]?tr(...cargoNames[id]):id;
-import {libraryWords,libraryBlocked,paintLibraryEnvironment,routeGesture} from "./library-mechanisms.mjs?v=player-acceptance-20261128-r2";
+import {libraryWords,libraryBlocked,paintLibraryEnvironment,routeGesture} from "./library-mechanisms.mjs?v=library-starfall-20261128";
 import {paintSkyFlight,paintSkyWeather,skyLaunch,skyPartsReady,canLandSkyFlight} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
 
 
@@ -449,7 +449,7 @@ function install(){
   }else if(mode==="region"&&w.location===destination){
    const primary=[...host.querySelectorAll('button[data-quest-primary="true"]')].find(b=>!b.disabled);
    const target={"forest:R-02":"yuchuan","forest:R-03":"yahe","forge:E-02":"xiaomao","forge:E-03":"jinpo","sky:S-02":"lingyu","library:M-02":"moye","library:M-04":"baikan"}[id],npc=target&&storyNpcs().find(n=>n.id===target);
-   if(v.current.id==="starfall:F-01"&&hasPendingDialogue(v)){action=()=>window.CatBondResonance?.showCurrent?.();label=tr("继续交谈","Continue the conversation");}
+   if(v.current.id==="starfall:F-01"&&hasPendingDialogue(v)){action=()=>window.CatBondResonance?.showCurrent?.();label=tr("继续交谈","Continue the conversation");}else if(v.current.id==="starfall:F-01"&&v.objective[0]==="npc:central-dispute"){const nova=storyNpcs().find(n=>n.id==="xingya");if(nova){action=()=>visitNpc(nova);label=tr("与星芽交谈","Talk to Nova");}}
    else if(hasPendingDialogue(v)&&!v.objective[0]?.startsWith("npc:")&&!v.objective[0]?.startsWith("cinematic:")&&npc){action=()=>visitNpc(npc);label=tr("与"+npc.name.zh+"交谈","Talk to "+npc.name.en);}
    else if(hasPendingDialogue(v)&&!v.objective[0]?.startsWith("npc:")&&!v.objective[0]?.startsWith("cinematic:")){action=()=>window.CatBondResonance?.showCurrent?.();label=tr("听完"+v.current.title.zh+"的对话","Finish the conversation: "+v.current.title.en);}
    else if(primary){action=()=>{if(primary.isConnected&&!primary.disabled)primary.click()};label=tr("主线 · ","Main quest · ")+primary.textContent.trim();const next=host.querySelector(".rw-next");if(next&&!pendingInvites(v).length)next.textContent=tr("主线下一步：","Main quest next: ")+primary.textContent.trim();}
@@ -559,7 +559,7 @@ function install(){
    // response follows immediately, using a fresh action token and real proof.
    if(v.objective.includes(melody)&&v.objective[0]===melody&&target&&explorer.near(target)&&!pendingInvites(v).length){startStoryMelody(melody);return;}
   }
-  report(result,result.ok&&!result.puzzle?starfallClues[op]||[ "已完成 · 继续冒险","Completed · Continue your adventure"]:"");render()});}
+  if(result.ok&&!result.puzzle&&op==="explore:routing-record"){render();window.CatBondResonance?.showCurrent?.();return;}report(result,result.ok&&!result.puzzle?starfallClues[op]||[ "已完成 · 继续冒险","Completed · Continue your adventure"]:"");render()});}
  function storyNpcs(){const region=current().world().location,v=current().view(),hidden=(v.current?.id==="forest:R-01"?"yuchuan":v.current?.id==="forge:E-01"&&v.objective.includes("puzzle:festival-lantern")?"jinpo":v.current?.id==="sky:S-01"&&v.objective.includes("puzzle:sky-pouch")?"lingyu":null),locals=explorer.localNpcs().filter(n=>n.id!==hidden),residents=(window.CatBondResonance?.residents?.(region)||[]).filter(n=>n.id!==hidden);return [...locals,...residents.filter(n=>!locals.some(l=>l.id===n.id)).map((n,i)=>({...n,point:n.id==="muling"?(region==="harbor"?[.34,.478]:region==="sky"?[.74,.36]:region==="starfall"?(v.current?.id==="starfall:F-03"?[.92,.30]:[.86,.36]):explorer.layout.paths.at(-2)):explorer.layout.paths[Math.max(1,Math.min(explorer.layout.paths.length-2,Math.round((i+1)*explorer.layout.paths.length/(residents.length+1))))]}))];}
  function isMainNpc(npc,v,missing=pendingInvites(v)){
   const target={"forest:R-02":"yuchuan","forest:R-03":"yahe","forge:E-02":"xiaomao","forge:E-03":"jinpo","sky:S-02":"lingyu","library:M-02":"moye","library:M-04":"baikan"}[v.current?.id];if(target&&hasPendingDialogue(v)&&!v.objective[0]?.startsWith("npc:")&&!v.objective[0]?.startsWith("cinematic:"))return npc.id===target;

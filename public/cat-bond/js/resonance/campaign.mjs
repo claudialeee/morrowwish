@@ -1844,23 +1844,29 @@ export const campaign = {
         {
           "speaker": "lichuan",
           "text": {
-            "zh": "去最后一座古铃的石路断了。星石亮起来时才能站上去。",
-            "en": "The stone path to the last bell is broken. You can only stand on the stars when they glow."
+            "zh": "前面通往天文台的石路断了。星芽在断桥边研究星石，你们去问问她吧。",
+            "en": "The path to the observatory is broken. Nova is studying the star stones by the gap. Go ask her how to cross."
           }
         },
         {
           "speaker": "xingya",
           "text": {
-            "zh": "跟着发光的星石走，到天文台就能看见通往圣所的路。",
-            "en": "Follow the glowing stones. At the observatory, you'll find the way to the sanctuary."
-          }
+            "zh": "你们来得正好！这些星石会一闪一闪的。等脚下的星石亮起来，再跳到下一块亮着的石头上。跟着星光就能到天文台啦！",
+            "en": "Perfect timing! These star stones light up in turns. Wait for yours to glow, then jump to the next glowing stone. Follow the starlight to the observatory!"
+          },
+          "afterOperations": [
+            "npc:central-dispute"
+          ]
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "好！就差最后一座啦。",
-            "en": "Great! Just one bell to go."
-          }
+            "zh": "明白了！暮铃，跟紧我，我们一起过桥。",
+            "en": "Got it! Luna, stay close. Let's cross together."
+          },
+          "afterOperations": [
+            "npc:central-dispute"
+          ]
         }
       ],
       "requires": [

@@ -5,7 +5,7 @@ import {visibleBounds} from "./canon22-art.mjs";
 export const libraryPoints=Object.freeze({
  "puzzle:library-echo":[.67,.40,"前往镜廊，寻找旧记录","Explore the mirror gallery for old records"],
  "battle:mirror-guardian":[.76,.40,"镜影守卫","Mirror Guardian"],
- "explore:routing-record":[.82,.36,"公开记录 · 调查","Public records · Investigation"],
+ "explore:routing-record":[.82,.36,"查看借阅记录","Read the borrowing records"],
  "puzzle:two-route-model":[.82,.36,"六地桌上模型 · 验证两条路线","Six-region model · Compare the two routes"],
  "repair:library":[.89,.29,"月镜圣所","Moonmirror sanctuary"],
  "melody:library":[.89,.29,"照影调","Reflections"]

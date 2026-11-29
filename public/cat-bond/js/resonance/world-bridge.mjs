@@ -5,10 +5,10 @@ import {spatialKind,validSpatialProof} from "./canon22-spatial.mjs?v=shadow-dire
 import {validNeighborTrial} from "./canon22-neighbor-trial.mjs";
 import {validSkyFlightProof,skyLaunch,skyLanding,skyPartsReady,skySurvey,skySurveyCache} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=work-closure-20261127-r3";
-import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=shadow-direct-20261128";
+import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=library-starfall-20261128";
 import {applySideEvent} from "./side-adventures.mjs?v=work-closure-20261127-r3";
 import {applyDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
-import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=direct-mirror-20261128";
+import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=library-starfall-20261128";
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 const fail=reason=>({ok:false,reason}),stages=["sendA","receiveB","sendB","receiveA"];
 const scentTrail=Object.freeze([
@@ -166,7 +166,7 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
    if(!point||!pos||Math.hypot(pos.x-point[0],pos.y-point[1])>=.072)return fail("walk-to-objective");
    const record=catdexRecord(State.S),p=libraryPuzzle(op,record);
    if(op==="puzzle:library-echo"){if(direct||!validMirrorProof(record?.uid,proof.mirrorProof))return fail("library-record-unverified");}
-   else if(op==="explore:routing-record"){if(direct||proof.libraryQuestion!==3||!Array.isArray(proof.librarySeen)||new Set(proof.librarySeen).size!==proof.librarySeen.length||proof.librarySeen.some(i=>![0,1,2].includes(i))||![0,1].every(i=>proof.librarySeen.includes(i)))return fail("library-record-unverified");}
+   else if(op==="explore:routing-record"&&!direct){if(proof.libraryQuestion!==3||!Array.isArray(proof.librarySeen)||new Set(proof.librarySeen).size!==proof.librarySeen.length||proof.librarySeen.some(i=>![0,1,2].includes(i))||![0,1].every(i=>proof.librarySeen.includes(i)))return fail("library-record-unverified");}
    else if(!direct&&p&&(!proof.libraryValues||proof.libraryValues.join(",")!==p.goal.join(",")))return fail("library-record-unverified");
    if(op==="melody:library"&&(!["moye","baikan"].every(id=>(w.interactions["library:M-02:invite:"+id]||autoReady("library",id,v)))||v.objective.includes("repair:library")))return fail("local-response-required");
   }
