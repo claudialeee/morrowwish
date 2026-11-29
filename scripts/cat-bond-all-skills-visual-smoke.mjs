@@ -77,7 +77,20 @@ try{
         target.x=f.x+(id==='magneticField'?(sk.reach||180):Math.min(100,(sk.reach||240)*.6));
         target.inv=target.flash=target.shieldT=target.protectT=target.reflectT=0;
         const before=target.hp;
-        b.castOffensiveSkill(f,0,{...sk,_castTarget:{x:target.x,y:target.y}},sk.power,b.elemColor(sk.element),true);
+        // Set the actual input read by snapshotCast; a supplied _castTarget alone
+        // is overwritten by the manual mouse or touch/AI target snapshot.
+        const previousMouse=g.mouse,previousTarget=f._skillAimTarget;
+        g.mouse={...previousMouse,x:target.x,y:target.y};
+        f._skillAimTarget=target;
+        try{
+          const cast=b.snapshotCast(f,sk,0);
+          if(id==='arcanePulse'&&Math.hypot(cast._castTarget.x-target.x,cast._castTarget.y-target.y)>(sk.lobRadius||46))
+            throw Error('Test target outside actual artillery landing circle');
+          b.castOffensiveSkill(f,0,cast,sk.power,b.elemColor(sk.element),true);
+        }finally{
+          g.mouse=previousMouse;
+          if(previousTarget===undefined)delete f._skillAimTarget;else f._skillAimTarget=previousTarget;
+        }
         if(id==='magneticField'){
           if(!b.fields.some(field=>field.kind==='magneticField'))throw Error('Magnetic poles not created');
           b.tickFields(.6);physicalHook=window.CatBondMagneticFX;physicalMethod='draw';
