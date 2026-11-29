@@ -140,6 +140,7 @@ window.addEventListener('DOMContentLoaded', () => {
       window.arcadeMetric?.('bond_entered',{mode,slot:slotId});
     }catch(error){
       starting=false;window.CatBondOpeningCover.hide();
+      window.arcadeMetric?.('rpg_start_failed');
       console.error('Cat Bond start failed',error);
       const hint=document.getElementById('start-error');
       if(hint){hint.hidden=false;hint.textContent=(window.MorrowwishI18n?.get?.()==='zh'?'游戏启动失败，请刷新页面重试：':'Game failed to start. Please refresh: ')+(error?.message||'');}
@@ -190,8 +191,8 @@ window.addEventListener('DOMContentLoaded', () => {
   renderIntroLocale();
   window.addEventListener('morrowwish-language-change',renderIntroLocale);
   if(window.__STARBELL_DEVELOPER__){const open=()=>{if(window.StarbellDeveloper&&window.CatBondResonance&&window.CatBondCanonicalWorld){beginGame(State.listSaveSlots().some(s=>s.id==='slot1'&&s.readable)?'continue':'new','slot1');}else setTimeout(open,50);};setTimeout(open,50);}
-  document.getElementById('intro-start')?.addEventListener('click',()=>openSlots('new'));
-  document.getElementById('intro-continue')?.addEventListener('click',()=>openSlots('continue'));
+  document.getElementById('intro-start')?.addEventListener('click',()=>{window.arcadeMetric?.('rpg_title_new');openSlots('new');});
+  document.getElementById('intro-continue')?.addEventListener('click',()=>{window.arcadeMetric?.('rpg_title_continue');openSlots('continue');});
   document.getElementById('intro-slot-close')?.addEventListener('click',closeSlots);
   window.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&slotPanel?.classList.contains('is-open')){event.preventDefault();closeSlots();}
@@ -208,6 +209,7 @@ window.addEventListener('DOMContentLoaded', () => {
   try { startIntroStars(); } catch(error) { console.warn('Intro decoration unavailable',error); }
   installCatBondSystemMenu();
   window.__CAT_BOND_READY__=true;
+  window.arcadeMetric?.('rpg_ready');
 
   // dev screenshot harness: ?autodev seeds a lively yard & skips the intro
   if (location.search.includes('autodev') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {

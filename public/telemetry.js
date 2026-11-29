@@ -53,7 +53,7 @@ persistent=!!visitor;
 const isRpg=game==="starbell-preview";
 let activeSince=performance.now(),lastActivity=-Infinity,activePending=0,playing=false,visible=document.visibilityState==="visible";
 let story=null,chapter="",puzzle=null,puzzleHost=null,hostObserver=null,stageObserver=null;
-const chapterMs=Object.create(null),sceneMs=Object.create(null);let sceneKey="",battleStats=null;const chapters=new Set(["prologue","harbor","forest","forge","sky","library","starfall","finale","epilogue"]);
+const chapterMs=Object.create(null),sceneMs=Object.create(null);let sceneKey="",battleStats=null;const titleSignals=new Set();const chapters=new Set(["prologue","harbor","forest","forge","sky","library","starfall","finale","epilogue"]);
 const slug=op=>String(op||"").split(":").slice(1).join("_").toLowerCase().replace(/[^a-z0-9_-]/g,"_").slice(0,27);
 const chapterOf=id=>{const c=String(id||"").split(":")[0];return chapters.has(c)?c:"";};
 const sceneSlug=id=>{const m=/^(prologue|harbor|forest|forge|sky|library|starfall|finale|epilogue):([a-z]+-\d+)$/i.exec(String(id||""));return m?m[1].toLowerCase()+"_"+m[2].toLowerCase().replaceAll("-","_"):"";};
@@ -163,7 +163,7 @@ if(isRpg&&(n==="game_complete"||n==="game_over")&&battleStats){
  if(win&&Number.isFinite(p.hp)){signal("rpg_b_hp_"+boss,Math.max(0,Math.min(100,p.hp)));signal("rpg_b_hpn_"+boss);}
  battleStats=null;
 }
-if(isRpg&&n==="rpg_start_failed")signal("rpg_start_failed");
+if(isRpg&&["rpg_title_new","rpg_title_continue","rpg_ready","rpg_start_failed"].includes(n)&&!titleSignals.has(n)){titleSignals.add(n);signal(n);flush(true);return;}
 // Compact, aggregated gameplay milestones: no per-click database rows.
 if(n==="cat_level_won"&&Number(p?.level)>=1&&Number(p?.level)<=9)signal("cat_room_"+Math.floor(Number(p.level)));
 if(n==="cat_caught")signal("cat_caught");
@@ -262,23 +262,23 @@ const shared={game,site,viewId,visitor,firstSeen,source,referrer,utmSource,utmMe
  metricsVersion:isRpg?2:1,trackingVersion:isBond?11:undefined,previewMode};
 // Starbell critical events must survive failed acknowledgements. Store the
 // exact payload/sequence, not regenerated counters; summary deduplicates retries.
-const outboxKey="starbell-metrics-outbox-v1";
-let pending=[],retryTimer=null,retrying=false;
-if(isRpg&&!disabled){try{const saved=JSON.parse(sessionStorage.getItem(outboxKey)||"[]");if(Array.isArray(saved))pending=saved.filter(x=>x&&typeof x.body==="string"&&Number(x.at)>Date.now()-86400000).slice(-64).map(({body,at})=>({body,at}));}catch{}}
+const outboxKey="starbell-metrics-outbox-v2";
+let pending=[],retryTimer=null,retrying=false;const retryable=item=>!item.inFlight&&(item.attempts||0)<5&&Date.now()-item.at<86400000;
+if(isRpg&&!disabled){try{const saved=JSON.parse(sessionStorage.getItem(outboxKey)||"[]");if(Array.isArray(saved))pending=saved.filter(x=>x&&typeof x.body==="string"&&Number(x.at)>Date.now()-86400000).slice(-64).map(({body,at})=>({body,at,attempts:0}));}catch{}}
 function persistPending(){try{sessionStorage.setItem(outboxKey,JSON.stringify(pending));}catch{}}
 function removePending(item){pending=pending.filter(x=>x!==item);persistPending();}
-function scheduleRetry(){if(retryTimer!==null||closed||disabled||!pending.length)return;retryTimer=setTimeout(()=>{retryTimer=null;retryPending();},60000);}
-function transmit(item){return fetch(collector,{method:"POST",headers:{"Content-Type":"text/plain"},mode:"cors",body:item.body,keepalive:true}).then(r=>{
- if(!r.ok)throw Error("HTTP "+r.status);
+function scheduleRetry(){if(retryTimer!==null||closed||disabled||!pending.some(retryable))return;retryTimer=setTimeout(()=>{retryTimer=null;retryPending();},60000);}
+function transmit(item){item.attempts=(item.attempts||0)+1;return fetch(collector,{method:"POST",headers:{"Content-Type":"text/plain"},mode:"cors",body:item.body,keepalive:true}).then(r=>{
+ if(!r.ok){if(r.status>=400&&r.status<500&&r.status!==408&&r.status!==429)item.attempts=5;throw Error("HTTP "+r.status);}
  removePending(item);
-}).catch(()=>{scheduleRetry();});}
-async function retryPending(){if(retrying||disabled||closed)return;retrying=true;try{for(const item of [...pending])if(!item.inFlight){item.inFlight=true;await transmit(item);delete item.inFlight;}}finally{retrying=false;if(pending.length)scheduleRetry();}}
+}).catch(()=>{persistPending();}).finally(()=>{delete item.inFlight;if(pending.some(retryable))scheduleRetry();});}
+async function retryPending(){if(retrying||disabled||closed)return;retrying=true;try{for(const item of [...pending])if(retryable(item)){item.inFlight=true;await transmit(item);}}finally{retrying=false;if(pending.length)scheduleRetry();}}
 function send(data){if(disabled)return;try{
  const body=JSON.stringify({...shared,...data}),blob=new Blob([body],{type:"text/plain;charset=UTF-8"});
  if(isRpg){
   const item={body,at:Date.now()};pending.push(item);if(pending.length>64)pending.shift();persistPending();
-  if(document.visibilityState==="hidden"||closed){if(navigator.sendBeacon?.(collector,blob))return;}
-  item.inFlight=true;transmit(item).finally(()=>{delete item.inFlight;});return;
+  // Keepalive can transmit during navigation while retaining an acknowledgement if the page survives.
+  item.inFlight=true;transmit(item);return;
  }
  if((document.visibilityState==="hidden"||closed)&&navigator.sendBeacon?.(collector,blob))return;
  fetch(collector,{method:"POST",headers:{"Content-Type":"text/plain"},mode:"cors",body,keepalive:true}).catch(()=>{try{navigator.sendBeacon?.(collector,blob)}catch{}});
@@ -290,12 +290,12 @@ let changed=deltaSec>0||activeSeconds>0;for(const k of Object.keys(eventCounts))
 const signals={};for(const [k,v] of Object.entries(signalCounts)){const delta=v-(lastSignals[k]||0);if(delta>0){signals[k]=delta;changed=true;}}
 const hasAction=firstMs>=0&&!firstMsSent;
 if(!changed&&!hasAction)return;
-send({kind:"session",seq:flushSeq++,seconds:deltaSec,activeSeconds,firstMs:hasAction?firstMs:-1,...dif,signals,levels:level,score});
+send({kind:"session",seq:flushSeq++,seconds:deltaSec,activeSeconds,firstMs:hasAction?firstMs:-1,...dif,signals,levels:level,score,...(isRpg&&playing&&sceneKey?{rpgScene:sceneKey,rpgSceneDone:!!story?.completed?.has(story.scene),rpgCompleted:!!story?.completed?.has("epilogue:E-03")}: {})});
 for(const k of Object.keys(eventCounts))lastSent[k]=eventCounts[k];for(const k of Object.keys(signals))lastSignals[k]=signalCounts[k];if(hasAction)firstMsSent=true;lastClock=now;activePending-=activeSeconds*1000;
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){flush();visible=false;}else{visible=true;lastClock=performance.now();activeSince=lastClock;lastActivity=-Infinity;if(isRpg&&pending.length)retryPending();}});
 window.addEventListener("pagehide",()=>{
- if(isRpg&&playing){syncStory();if(battleStats)signal("rpg_b_leave_"+battleStats.boss);if(puzzle&&!puzzle.done){signal("rpg_pleave_"+puzzle.key);puzzle=null;}}
+ if(isRpg&&playing){syncStory();if(battleStats&&!battleStats.left){signal("rpg_b_leave_"+battleStats.boss);battleStats.left=true;}if(puzzle&&!puzzle.done){signal("rpg_pleave_"+puzzle.key);puzzle=null;}}
  // The mini games are endless; leaving before game-over is abandonment, not a clear.
  if((game==="flip-dash"||game==="parcel-panic")&&window.__MWMiniActive){window.__MWMiniActive=false;event("run_abandoned",{reason:"exit"});}
  flush(true);closed=true;
