@@ -27,3 +27,10 @@ for(const [W,H,bw,bh] of [[1280,800,104,80],[390,844,84,70],[844,390,84,70]]){co
 
 // Never substitute another cat of the same species for the actual protagonist.
 const duplicate={cat:{uid:'other',species:'jinjc'}},hero={cat:{uid:'hero',species:'jinjc',protagonist:true}};assert.equal(win.GardenExploration.explorationPlayer({yard:{entities:[duplicate,hero]},yardPlayer:()=>hero}),hero);assert.equal(win.GardenExploration.explorationPlayer({yard:{entities:[duplicate]},yardPlayer:()=>null}),null);
+
+// Returning from any later chapter must not hide uncollected discoveries.
+const unlocked=win.GardenExploration.explorationUnlocked;
+assert.equal(unlocked({current:{id:'prologue:P-04'}},[]),false);
+assert.equal(unlocked({current:{id:'prologue:P-05'}},[]),true);
+for(const id of ['harbor:H-01','harbor:H-02','harbor:H-05','forest:R-01'])assert.equal(unlocked({current:{id}},['prologue:P-05']),true,id);
+assert.equal(unlocked({ending:true},['prologue:P-05']),true);
