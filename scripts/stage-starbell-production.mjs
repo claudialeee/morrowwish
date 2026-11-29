@@ -42,7 +42,10 @@ function validateStage(dest,pin){
 export async function stageStarbellProduction(out){
   const pin=JSON.parse(fs.readFileSync(new URL('./starbell-production-pin.json',import.meta.url),'utf8'));
   assert.match(pin.sha,/^[0-9a-f]{40}$/);
-  assert.ok(Number.isSafeInteger(pin.previewRun));
+  // An exact accepted source can go straight to production without publishing a preview.
+  assert.ok(pin.previewRun===null||Number.isSafeInteger(pin.previewRun));
+  assert.equal(pin.latestEquivalentSource,pin.sha);
+  assert.ok(Number.isSafeInteger(pin.latestAcceptanceRun));
   const dest=path.join(out,'starbell'),cache=process.env.MW_STARBELL_STAGE_CACHE;
   const key=createHash('sha256').update(JSON.stringify(pin)).update(fs.readFileSync(new URL(import.meta.url))).digest('hex');
   if(cache){

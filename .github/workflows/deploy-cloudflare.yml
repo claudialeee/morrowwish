@@ -378,18 +378,21 @@ jobs:
         run: bash scripts/render-social-v2.sh
       - name: Verify Starbell production route and isolation
         run: node scripts/test-starbell-site-entry.mjs
-      - name: Verify exact prior tracker acceptance without replaying the game
-        if: needs.plan.outputs.dashboard_tracker == 'true'
+      - name: Verify exact Starbell acceptance without replaying the game
+        if: steps.scope.outputs.scope == 'starbell' || needs.plan.outputs.dashboard_tracker == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           sha=$(jq -r .sha scripts/starbell-production-pin.json)
-          for key in previewRun latestAcceptanceRun; do
-            id=$(jq -r --arg key "$key" '.[$key]' scripts/starbell-production-pin.json)
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -e --arg sha "$sha" '.head_sha==$sha and .status=="completed" and .conclusion=="success"' >/dev/null
-          done
-          echo 'Exact previously accepted tracker source verified; no game replay.'
+          id=$(jq -r .latestAcceptanceRun scripts/starbell-production-pin.json)
+          jq -e --arg sha "$sha" '.latestEquivalentSource==$sha' scripts/starbell-production-pin.json >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -e --arg sha "$sha" '.head_sha==$sha and .status=="completed" and .conclusion=="success" and .path==".github/workflows/starbell-canon3-acceptance.yml"' >/dev/null
+          preview=$(jq -r .previewRun scripts/starbell-production-pin.json)
+          if [ "$preview" != null ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$preview" | jq -e --arg sha "$sha" '.head_sha==$sha and .status=="completed" and .conclusion=="success"' >/dev/null
+          fi
+          echo 'Exact accepted Starbell source verified; no preview deployment or game replay required.'
       - name: Verify source, game ordering, and D1 binding
         env:
           RELEASE_QA_SCOPE: ${{ steps.scope.outputs.scope }}
