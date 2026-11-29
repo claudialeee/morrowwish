@@ -44,10 +44,15 @@ jobs:
             SUM(COALESCE(json_extract(payload,'$.signals.rpg_b_win_finale_b03'),0)) AS finalBossWins,
             SUM(COALESCE(json_extract(payload,'$.signals.bond_battle_end_v2'),0)) AS battleEnds,
             MAX(ts) AS latestReceipt,
-            MAX(CASE WHEN json_extract(payload,'$.signals.rpg_ending')>0 THEN ts ELSE NULL END) AS latestEnding
+            MAX(CASE WHEN json_extract(payload,'$.signals.rpg_ending')>0 THEN ts ELSE NULL END) AS latestEnding,
+            SUM(CASE WHEN COALESCE(json_extract(payload,'$.metricsVersion'),0)<2 THEN COALESCE(json_extract(payload,'$.signals.rpg_ending'),0) ELSE 0 END) AS legacyEndingSignals,
+            SUM(CASE WHEN json_extract(payload,'$.metricsVersion')>=2 THEN COALESCE(json_extract(payload,'$.signals.rpg_ending'),0) ELSE 0 END) AS v2EndingSignals,
+            SUM(CASE WHEN ts>=? AND kind='session' THEN 1 ELSE 0 END) AS recentSessions,
+            SUM(CASE WHEN ts>=? AND kind='session' THEN COALESCE(json_extract(payload,'$.signals.rpg_ending'),0) ELSE 0 END) AS recentEndingSignals
           FROM target`;
-          const plan=await query('EXPLAIN QUERY PLAN '+sql,[cutoff]);
+          const args=[cutoff,Date.now()-45*60000,Date.now()-45*60000];
+          const plan=await query('EXPLAIN QUERY PLAN '+sql,args);
           assert.ok(plan.results.some(x=>x.detail.includes('idx_events_category_ts_id')),'Expected indexed bounded read');
-          const r=await query(sql,[cutoff]);assert.equal(Number(r.meta?.rows_written||0),0);
+          const r=await query(sql,args);assert.equal(Number(r.meta?.rows_written||0),0);
           console.log('COMPLETION_AUDIT '+JSON.stringify({cutoff:new Date(cutoff).toISOString(),counts:r.results[0],rowsRead:r.meta?.rows_read,rowsWritten:r.meta?.rows_written}));
           NODE
