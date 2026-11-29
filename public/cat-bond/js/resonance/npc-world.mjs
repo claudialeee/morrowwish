@@ -2,7 +2,7 @@
 // Does not duplicate quest, trust, region progression, or the Luna arc.
 import {campaign} from "./campaign.mjs";
 import {hasPendingDialogue} from "./dialogue-ui.mjs";
-import {mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=garden-trust-20261129";
+import {mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=home-replies-20261129";
 import {gardenTrustReady,gardenFeaturedVisitor} from "./garden-trust.mjs";
 const root=new URL("../../assets/npc/",import.meta.url);
 const load=name=>{const img=new Image();img.src=new URL(name,root).href;return img};

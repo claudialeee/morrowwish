@@ -67,7 +67,7 @@
   function refreshGuide(){
     if(!guide)return;
     const v=window.CatBondResonance?.view?.(),scene=v?.current?.id;
-    const covered=!!document.querySelector('#panel.open,.res-host,.cbcp-root:not([hidden]),#cb-player-first-intro');
+    const covered=!!document.querySelector('#panel.open,.sg-discovery-choice,.res-host,.cbcp-root:not([hidden]),#cb-player-first-intro');
     const show=active&&game?.scene==='yard'&&state()?.cats?.length>0&&!covered&&(scene==='prologue:P-04'||scene==='prologue:P-05'||scene==='epilogue:E-02'||scene==='epilogue:E-03')&&!v?.ending;
     guide.hidden=!show;if(!show){guideKey='';openingQuestOpen=false;return}
     if(scene==='prologue:P-05'){refreshOpeningQuest(v);return;}
@@ -142,7 +142,7 @@
     help.append(foot);guide.append(help);
   }
   function approachHomeNpc(id){
-    if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.())return false;
+    if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.()||document.querySelector('.sg-discovery-choice'))return false;
     const hit=lastNpcHits.find(n=>n.id===id);
     const talk=()=>{if(active&&state()===visitedState&&narrativeAdapter?.getHomeNpcs?.().some(n=>n.id===id))narrativeAdapter.interactHomeNpc(id);};
     if(hit&&game.yardExploreEnabled?.()&&!game.yardNear?.(hit.x,hit.groundY,.12)&&!window.CatBondResonance?.view?.()?.ending)return game.yardWalkTo?.(hit.x,hit.groundY,talk)||false;
