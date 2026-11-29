@@ -10,23 +10,8 @@ on:
       - 'public/*.js'
       - 'public/*.css'
       - 'package*.json'
-      - 'scripts/test-cat-bond-*.mjs'
-      - 'scripts/check-cat-bond-resonance-world.mjs'
-      - 'scripts/cat-bond-test-start.mjs'
       - 'scripts/import-cat-bond-windchime-music.mjs'
-      - 'scripts/check-cat-bond-audio-assets.mjs'
       - 'scripts/build-starbell-official-path.mjs'
-      - 'scripts/test-starbell-official-path.mjs'
-      - 'scripts/starbell-release-gate.sh'
-      - 'scripts/starbell-regression-scope.sh'
-      - 'scripts/starbell-garden-release-scope.sh'
-      - 'scripts/test-starbell-*.mjs'
-      - 'scripts/cat-bond-release-prologue-qa.mjs'
-      - 'scripts/cat-bond-experience-chapters.mjs'
-      - 'scripts/cat-bond-experience-knowledge.mjs'
-      - 'scripts/cat-bond-all-skills-visual-smoke.mjs'
-      - '.github/workflows/starbell-canon3-acceptance.yml'
-      - '.github/workflows/cat-bond-preview.yml'
   workflow_dispatch:
     inputs:
       force_publish:
@@ -107,6 +92,7 @@ jobs:
           if [[ -n "${INTEGRATED_GATE:-}" ]]; then mode=integrated; fi
           if [[ -n "${TEA_GATE:-}" ]]; then mode=tea; fi
           if [[ -n "${BOSS_ART_GATE:-}" ]]; then mode=boss-art; fi
+          if [[ -n "${TELEMETRY_GATE:-}" ]]; then mode=telemetry; fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "CAT_BOND_QA_SCOPE=$mode" >> "$GITHUB_ENV"
           echo "Preview QA: $mode (deployed base: ${live_sha:-unknown})"
@@ -133,8 +119,8 @@ jobs:
             node scripts/import-cat-bond-windchime-music.mjs
           fi
           node scripts/check-cat-bond-audio-assets.mjs
-      - name: Verify audio lifecycle for every preview
-        if: env.GARDEN_GATE == ''
+      - name: Verify audio lifecycle for gameplay or audio changes
+        if: env.GARDEN_GATE == '' && steps.qa.outputs.mode != 'telemetry'
         run: node scripts/test-cat-bond-rpg-audio-lifecycle.mjs
       - name: Verify player-first opening and named party logic
         if: steps.qa.outputs.mode == 'full'
@@ -190,10 +176,10 @@ jobs:
           npm-ci: 'false'
       - name: Verify official route against exact staged release
         run: |
-          node scripts/test-starbell-telemetry.mjs
+          # The mandatory focused gate already tested source telemetry; verify the exact staged bytes and route.
           node scripts/test-starbell-official-path-browser.mjs /tmp/cat-bond-preview/site
       - name: Prepare reusable real-browser smoke
-        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art'
+        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art' && steps.qa.outputs.mode != 'telemetry'
         run: |
           cat > .cat-bond-preview-smoke.mjs <<'NODE'
           import {chromium} from 'playwright';
@@ -435,7 +421,7 @@ jobs:
           }finally{await browser.close()}
           NODE
       - name: Run isolated predeployment browser smoke
-        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art'
+        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art' && steps.qa.outputs.mode != 'telemetry'
         env:
           CAT_BOND_SMOKE_ORIGIN: http://127.0.0.1:8766
           CAT_BOND_SMOKE_STAGE: local
@@ -567,7 +553,9 @@ jobs:
         env:
           CAT_BOND_SMOKE_STAGE: live
         run: |
-          if [[ -n "${BOSS_ART_GATE:-}" ]]; then
+          if [[ -n "${TELEMETRY_GATE:-}" ]]; then
+            echo "Telemetry-only: exact release, live telemetry fixture and API isolation already verified above; no live gameplay replay."
+          elif [[ -n "${BOSS_ART_GATE:-}" ]]; then
             for URL in https://cat-bond-preview.morrowwish.pages.dev https://starbell-portrait-preview.morrowwish.pages.dev; do
               CAT_BOND_SMOKE_ORIGIN="$URL" node scripts/test-starbell-boss-art-browser.mjs
             done

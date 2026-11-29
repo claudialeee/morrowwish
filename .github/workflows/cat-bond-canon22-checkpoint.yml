@@ -13,7 +13,6 @@ on:
       - 'scripts/test-cat-bond-resonance*.mjs'
       - 'scripts/test-cat-bond-garden-exploration.mjs'
       - 'scripts/check-cat-bond-resonance-world.mjs'
-      - '.github/workflows/cat-bond-canon22-checkpoint.yml'
   workflow_dispatch:
 permissions:
   contents: read

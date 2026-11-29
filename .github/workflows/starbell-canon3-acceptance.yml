@@ -49,6 +49,21 @@ jobs:
           scope=$(bash scripts/starbell-regression-scope.sh "$GITHUB_SHA")
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "Selected regression: $scope"
+  telemetry-focused:
+    needs: select-regression
+    if: needs.select-regression.outputs.scope == 'telemetry'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact telemetry contract and official static path
+        run: |
+          node --check public/telemetry.js
+          node scripts/test-starbell-telemetry.mjs
+          node scripts/test-starbell-official-path.mjs
   tea-focused:
     needs: select-regression
     if: needs.select-regression.outputs.scope == 'tea'
@@ -221,12 +236,13 @@ jobs:
 
   report-exact-candidate:
     if: always() && github.ref == 'refs/heads/starbell-echoes'
-    needs: [select-regression, tea-focused, boss-art-focused, browser, fresh-campaign]
+    needs: [select-regression, telemetry-focused, tea-focused, boss-art-focused, browser, fresh-campaign]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     env:
       GH_TOKEN: ${{ github.token }}
       SCOPE: ${{ needs.select-regression.outputs.scope }}
+      TELEMETRY_RESULT: ${{ needs.telemetry-focused.result }}
       TEA_RESULT: ${{ needs.tea-focused.result }}
       BOSS_ART_RESULT: ${{ needs.boss-art-focused.result }}
       BROWSER_RESULT: ${{ needs.browser.result }}
@@ -235,10 +251,11 @@ jobs:
       - name: Publish exact SHA acceptance status and run link
         run: |
           state=failure
+          if [[ "$SCOPE" == telemetry && "$TELEMETRY_RESULT" == success && "$BROWSER_RESULT" == skipped && "$FRESH_RESULT" == skipped ]]; then state=success; fi
           if [[ "$SCOPE" == full && "$BROWSER_RESULT" == success && "$FRESH_RESULT" == success ]] || [[ "$SCOPE" == tea && "$TEA_RESULT" == success && "$BROWSER_RESULT" == skipped && "$FRESH_RESULT" == skipped ]]; then state=success; fi
           if [[ "$SCOPE" == boss-art && "$BOSS_ART_RESULT" == success && "$BROWSER_RESULT" == skipped && "$FRESH_RESULT" == skipped ]]; then state=success; fi
           gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
             -f state="$state" \
             -f context="starbell/exact-candidate-browser" \
-            -f description="Scope $SCOPE; tea: $TEA_RESULT; boss: $BOSS_ART_RESULT; browser: $BROWSER_RESULT; fresh: $FRESH_RESULT" \
+            -f description="Scope $SCOPE; telemetry: $TELEMETRY_RESULT; browser: $BROWSER_RESULT; fresh: $FRESH_RESULT" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

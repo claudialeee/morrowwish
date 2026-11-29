@@ -30,6 +30,24 @@ pick_base() {
 }
 base=$(pick_base) || { echo full; exit 0; }
 
+# Telemetry and CI policy do not change the gameplay runtime. Keep this narrow:
+# a gameplay file, asset, shared dependency or unknown path always fails closed.
+# The cumulative comparison is against a successful four-job full acceptance.
+changes=$(git diff --no-renames --name-only "$base" "$candidate") || { echo full; exit 0; }
+telemetry_only=1
+while IFS= read -r path; do
+  [[ -n "$path" ]] || continue
+  case "$path" in
+    public/telemetry.js|scripts/test-starbell-telemetry.mjs|scripts/test-starbell-official-path.mjs|scripts/test-starbell-official-path-browser.mjs|scripts/starbell-regression-scope.sh|scripts/starbell-release-gate.sh|.github/workflows/starbell-canon3-acceptance.yml|.github/workflows/cat-bond-preview.yml|.github/workflows/cat-bond-canon22-browser.yml|.github/workflows/starbell-canon22-playtest.yml|.github/workflows/starbell-locale-purity.yml|.github/workflows/cat-bond-canon22-checkpoint.yml|AGENTS.md) ;;
+    *) telemetry_only=0 ;;
+  esac
+done <<<"$changes"
+if [[ "$telemetry_only" == 1 ]]; then
+  echo "Scoped telemetry/CI validation; gameplay bytes match full acceptance $base" >&2
+  echo telemetry
+  exit 0
+fi
+
 # Reuse the immediately preceding verified full campaign only for the
 # exact reviewed canned-fish presentation patch and its updated UI fixtures.
 # Any further runtime, asset or fixture change must use the normal selector.

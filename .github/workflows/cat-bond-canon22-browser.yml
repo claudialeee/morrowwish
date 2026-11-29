@@ -1,14 +1,6 @@
 name: Starbell scoped chapter and assisted-route acceptance
 on:
-  push:
-    branches: [starbell-echoes, review/starbell-qa-optimization]
-    paths:
-      - 'public/cat-bond/**'
-      - 'scripts/cat-bond-experience-*.mjs'
-      - 'scripts/test-starbell-fresh-canon3-browser.mjs'
-      - '.github/workflows/cat-bond-canon22-browser.yml'
-      - 'scripts/starbell-regression-scope.sh'
-      - '.github/actions/starbell-browser-setup/**'
+  # Chapter/assisted-route diagnostics are manual; Canon 3 is the release gate.
   workflow_dispatch:
     inputs:
       scope:

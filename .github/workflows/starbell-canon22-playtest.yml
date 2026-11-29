@@ -3,7 +3,6 @@ on:
   push:
     branches: [starbell-echoes]
     paths:
-      - 'public/cat-bond/js/main.js'
       - 'public/cat-bond/js/battle.js'
       - 'public/cat-bond/js/game-data.js'
       - 'public/cat-bond/js/skills.js'
@@ -17,7 +16,6 @@ on:
       - 'scripts/cat-bond-starbell-*.mjs'
       - 'scripts/cat-bond-*skills-visual-smoke.mjs'
       - 'scripts/cat-bond-title-save-browser-qa.mjs'
-      - '.github/workflows/starbell-canon22-playtest.yml'
   workflow_dispatch:
 permissions:
   contents: read

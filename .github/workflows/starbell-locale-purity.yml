@@ -11,7 +11,6 @@ on:
       - 'scripts/cat-bond-release-prologue-qa.mjs'
       - 'scripts/starbell-garden-qa.mjs'
       - 'scripts/test-cat-bond-canon22-locale-purity.mjs'
-      - '.github/workflows/starbell-locale-purity.yml'
   workflow_dispatch:
 permissions:
   contents: read
