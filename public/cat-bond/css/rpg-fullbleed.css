@@ -361,3 +361,5 @@ html body #stage #cb-system-menu .cb-system-card{width:min(340px,calc(100vw - 24
 #stage .sg-memory-view img.is-lit{filter:drop-shadow(0 0 15px #ffc85b) brightness(1.12)}
 #stage .sg-memory-view button{min-height:44px}
 #stage .sg-memory-view button[hidden]{display:none!important}
+
+#stage .res-host .res-skip-top{z-index:12!important;pointer-events:auto!important;touch-action:manipulation;min-height:44px!important;min-width:88px!important}
