@@ -323,3 +323,24 @@ for(const locale of ['zh','en']){
  assert.ok(!/<details\b[^>]*\bopen\b/.test(out),'No detailed table opens by default');
 }
 console.log('Compact Starbell diagnostics: core overview, bottleneck hint and collapsed detail groups pass.');
+
+// Player feedback must preserve the actual response, including criticism,
+// distinct question semantics and historical counts. No synthetic sentiment.
+for(const locale of ['zh','en']){
+ const nodes={};const env={lang:locale,elsewhereData:null,gameNames:{},escapeHTML:x=>String(x??''),format:x=>String(x),pct:(a,b)=>b?Math.round(100*a/b):0,t:k=>k,$:id=>(nodes[id]??={innerHTML:''})};
+ vm.runInNewContext(allRender+';globalThis.renderFeedback=renderSignals;',env);
+ env.renderFeedback([
+  {game:'pawsibly-innocent',pageviews:5,signals:{play_feedback_fun:1,play_feedback_confusing:2,play_feedback_not_fun:3}},
+  {game:'tiny-town',pageviews:4,signals:{town_feedback_fun:2,town_feedback_confusing:1,'town_feedback_not-fun':1}},
+  {game:'elsewhere',pageviews:7,signals:{elsewhere_return_yes:2,elsewhere_return_maybe:1,elsewhere_return_no:4}},
+  {game:'flip-dash',pageviews:9,signals:{flip_finished:9}}
+ ]);
+ const out=nodes['focus-grid'].innerHTML;
+ const get=id=>out.split('href="/'+id+'/"')[1]?.split('</article>')[0]||'';
+ for(const [label,count] of [[locale==='zh'?'好玩':'Fun',1],[locale==='zh'?'没看懂':'Confusing',2],[locale==='zh'?'不太好玩':'Not fun',3]])assert.ok(get('pawsibly-innocent').includes(label+' <b>'+count+'</b>'),'Actual response '+label);
+ assert.ok(get('tiny-town').includes((locale==='zh'?'不好玩':'Not fun')+' <b>1</b>'),'Tiny Town negative response preserved');
+ assert.ok(get('elsewhere').includes((locale==='zh'?'不愿再玩':'Would not return')+' <b>4</b>'),'Elsewhere negative willingness preserved');
+ assert.ok(get('flip-dash').includes(locale==='zh'?'所选期间暂无投票':'No votes in this period'),'Gameplay is not inferred as feedback');
+ assert.ok(!get('cat-bond').includes('player-feedback'),'No questionnaire result fabricated');
+}
+console.log('Actual questionnaire feedback: positive, confusing, negative, return intent and no-response cases verified.');

@@ -42,7 +42,7 @@ try{
   const row={...sample(mixed),headlineMetrics:mixed?{uniqueBrowsers:43,avgSessionSeconds:92,shareClicks:0,d1Eligible:10,d1Returned:3}:null};
   const auditedPV=mixed?121:26;
   const otherGames=[
-   {game:'pawsibly-innocent',pageviews:28,retries:14,visitFunnel:{pageviews:28,startedViews:9,finishedViews:6}},
+   {game:'pawsibly-innocent',pageviews:28,retries:14,signals:{play_feedback_fun:1,play_feedback_confusing:2,play_feedback_not_fun:3},visitFunnel:{pageviews:28,startedViews:9,finishedViews:6}},
    {game:'tiny-town',pageviews:19,retries:6,headlineMetrics:{uniqueBrowsers:11,avgSessionSeconds:35,shareClicks:2,d1Eligible:5,d1Returned:1},visitFunnel:{pageviews:19,startedViews:7,finishedViews:2}},
    {game:'elsewhere',pageviews:16,retries:0,visitFunnel:{pageviews:16,startedViews:1,finishedViews:1}},
    {game:'flip-dash',pageviews:5,retries:0},
@@ -182,6 +182,9 @@ try{
    });
    assert.ok(layout.cards.every(c=>Math.abs(c.width-layout.width)<2),'Each game occupies the entire dashboard row');
    assert.ok(layout.cards.every((c,i)=>!i||c.y>=layout.cards[i-1].bottom),'Games are never side by side');
+   const feedbackCard=page.locator('#focus-grid .focus-card').filter({has:page.locator('a[href="/pawsibly-innocent/"]')});
+   assert.deepEqual(await feedbackCard.locator('.player-feedback-choice').allTextContents(),language==='zh'?['好玩 1','没看懂 2','不太好玩 3']:['Fun 1','Confusing 2','Not fun 3'],'Actual selected feedback displayed in both languages');
+   assert.equal(await feedbackCard.locator('.player-feedback-total').textContent(),language==='zh'?'共 6 票':'6 votes');
    const card=page.locator('#focus-grid .focus-card').filter({has:page.locator('a[href="/cat-bond/"]')});
    const metrics=await card.locator('.focus-metrics').first().locator('.focus-line').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y};}));
    assert.ok(metrics.length>=2&&metrics[1].x>metrics[0].x&&Math.abs(metrics[1].y-metrics[0].y)<2,'Core metrics are arranged horizontally even on mobile');
