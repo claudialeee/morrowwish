@@ -32,3 +32,10 @@ assert.ok(d.includes('MW_STARBELL_STAGE_CACHE:'));
 assert.ok(d.includes('git diff --no-renames --name-only "$base" "$GITHUB_SHA"'));
 assert.ok(d.includes('> /tmp/mw-release-paths-all; then'));
 assert.ok(!d.includes('git merge-base --is-ancestor "$base" "$GITHUB_SHA"'));
+
+// Runtime pushes have one owner; diagnostics still run when their fixtures change.
+for (const n of ['cat-bond-core-regression','cat-bond-all-skills','cat-bond-combat-skills','cat-bond-gold','cat-bond-cinematic-visual-qa','tiktok-native-analytics-check']) {
+ const trigger=read('.github/workflows/'+n+'.yml').split('  workflow_dispatch:')[0];
+ assert.ok(!/^      - '(?:public|src|promotion)\//m.test(trigger),n+' duplicates release QA');
+}
+for(const test of ['check-cat-bond-invariants','check-cat-bond-ai','cat-bond-all-skills-visual-smoke','cat-bond-combat-skills-visual-smoke','cat-bond-gold-smoke','cat-bond-21x3-visual-qa','test-promotion-metrics']) assert.ok(d.includes('scripts/'+test+'.mjs'),test);

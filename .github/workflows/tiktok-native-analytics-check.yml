@@ -4,22 +4,18 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/tiktok-native.js'
-      - 'src/bluesky-native.js'
-      - 'src/youtube-native.js'
-      - 'src/instagram-native.js'
-      - 'src/analytics.js'
-      - 'src/social-native.js'
-      - 'src/social-schedule.js'
+      - 'scripts/test-promotion-metrics.mjs'
       - 'scripts/test-social-refresh.mjs'
-      - 'scripts/build-pages.mjs'
       - 'scripts/test-tiktok-native.mjs'
       - 'scripts/test-bluesky-native.mjs'
       - 'scripts/test-youtube-native.mjs'
       - 'scripts/test-instagram-native.mjs'
-      - 'promotion/social-metrics-snapshot.json'
       - '.github/workflows/tiktok-native-analytics-check.yml'
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -47,6 +43,7 @@ jobs:
           node scripts/test-promotion-metrics.mjs
           node scripts/test-social-refresh.mjs
       - name: Verify production Worker concatenation without external credentials
+        if: github.event_name == 'workflow_dispatch'
         run: |
           npm ci
           npm install --no-save --no-package-lock sharp@0.34.5
