@@ -16,8 +16,6 @@ for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && bre
 curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null
 if [[ ",$plan," == *,npc-dialogue,* ]]; then
   node scripts/test-starbell-postgame-npc.mjs
-  PROLOGUE_LANG=en PROLOGUE_PROFILE=desktop node scripts/cat-bond-release-prologue-qa.mjs
-  PROLOGUE_LANG=zh PROLOGUE_PROFILE=portrait node scripts/cat-bond-release-prologue-qa.mjs
 fi
 if [[ ",$plan," == *,star-steps,* ]]; then node scripts/test-cat-bond-canon22-spatial.mjs; fi
 if [[ ",$plan," == *,boss-art,* ]]; then node scripts/test-starbell-boss-art-browser.mjs; fi

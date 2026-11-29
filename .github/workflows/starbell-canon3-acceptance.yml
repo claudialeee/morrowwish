@@ -75,6 +75,8 @@ jobs:
         run: |
           bash scripts/starbell-impact-deps.sh
           node scripts/starbell-test-impact.mjs --self-test
+          bash scripts/starbell-regression-scope.sh --self-test
+          node scripts/test-starbell-impact-git.mjs
           node scripts/cloudflare-online-qa-budget.mjs --self-test
           node scripts/test-starbell-preview-cost-contract.mjs
           bash -n scripts/starbell-regression-scope.sh scripts/starbell-release-gate.sh scripts/starbell-run-scoped.sh

@@ -8,7 +8,7 @@ import {join} from 'node:path';
 const require=createRequire(join(process.env.RUNNER_TEMP||tmpdir(),'starbell-impact-deps','package.json'));
 const {parse}=require('acorn'),postcss=require('postcss'),selectors=require('postcss-selector-parser');
 const ast=s=>parse(s,{ecmaVersion:'latest',sourceType:'module'});
-const serial=x=>JSON.stringify(x,(k,v)=>['start','end','loc','raw'].includes(k)?undefined:typeof v==='bigint'?String(v):v);
+const serial=x=>JSON.stringify(x,function(k,v){return ['start','end','loc'].includes(k)||(k==='raw'&&this.type==='Literal')?undefined:typeof v==='bigint'?String(v):v;});
 const equal=(a,b)=>serial(a)===serial(b);
 const empty=()=>({type:'BlockStatement',body:[]});
 const fn=(body,name)=>{const found=body.filter(n=>n.type==='FunctionDeclaration'&&n.id?.name===name);assert.equal(found.length,1,name);return found[0];};
@@ -131,10 +131,11 @@ export function sharedSelfTest(){
  same(spatial,p,p.replace('light()','ring()'),'star-steps');
  same(spatial,p,p.replace('bridge()','ring()'),null);
  same(spatial,p,p.replace('return p','return null'),null);
+ same(spatial,p+';const x=tag`a\\n`;',p+';const x=tag`a\\x0a`;',null);
  assert.ok(entryVersionOnly('public/cat-bond/index.html','<script src="a.js?v=1"></script>','<script src="a.js?v=2"></script>'));
  assert.ok(!entryVersionOnly('public/cat-bond/index.html','<p>?v=1</p>','<p>?v=2</p>'));
  assert.ok(!entryVersionOnly('public/cat-bond/index.html','<script src="a.js?v=1"></script>','<script src="b.js?v=2"></script>'));
  assert.ok(entryVersionOnly('integration-entry.mjs','import "./a.mjs?v=1";','import "./a.mjs?v=2";'));
  assert.ok(!entryVersionOnly('integration-entry.mjs','const x="?v=1"','const x="?v=2"'));
- console.log('Shared impact AST/CSS cases passed (including mixed and unsafe changes)');
+ // Keep stdout machine-readable; the calling CLI reports self-test success.
 }

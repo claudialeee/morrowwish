@@ -73,5 +73,26 @@ try{
   }
   for(const id of new Set(endings.flatMap(e=>e.returned)))assert.ok(covered.has(id),id+' was not tested');
   console.log('ALL RETURNED NPC CONVERSATIONS PASS',profile,[...covered]);
+  // Shared overlay visibility is also used before the story starts. Exercise
+  // only the affected opening NPC and guide, not unrelated early battles.
+  const ctx=await browser.newContext(opts),page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await ctx.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin||['data:','blob:'].includes(u.protocol)?r.continue():r.abort()});
+  const press=async l=>profile==='portrait'?l.tap({timeout:15000}):l.click({timeout:15000});
+  await page.goto(origin+'/cat-bond/?qa=npc-opening&lang='+lang);
+  await press(page.locator('#intro-start'));await press(page.locator('#intro-slot-list [data-slot="slot1"]'));
+  const intro=page.locator('#cb-player-first-intro');await intro.waitFor();
+  const tr=(zh,en)=>lang==='zh'?zh:en;
+  await press(intro.getByRole('button',{name:tr('碰一下小铃','Touch the little bell'),exact:true}));
+  await press(intro.getByRole('button',{name:tr('去找那只猫','Find the other cat'),exact:true}));
+  const guide=page.locator('.sg-prologue-guide'),marker=page.locator('[data-npc-talk="muling"]');
+  await guide.waitFor({state:'visible'});await marker.waitFor({state:'visible'});await press(marker);
+  const encounter=page.locator('#cb-traveler-encounter');await encounter.waitFor();
+  await marker.waitFor({state:'hidden'});await guide.waitFor({state:'hidden'});
+  for(let i=0;i<6;i++)await press(encounter.getByRole('button',{name:i===5?tr('告别','Say goodbye'):tr('继续','Continue'),exact:true}));
+  await encounter.waitFor({state:'detached'});await guide.waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>CatBondResonance.view().openingMet),true);
+  assert.deepEqual(errors,[]);await ctx.close();
+  console.log('OPENING NPC VISIBILITY AND DIALOGUE PASS',profile);
  }
 }finally{await browser.close()}
