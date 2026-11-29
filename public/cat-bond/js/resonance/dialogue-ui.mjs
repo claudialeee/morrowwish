@@ -1,4 +1,4 @@
-import {mountSkyLookout} from "./sky-lookout.mjs?v=player-acceptance-20261128-r1";
+import {mountSkyLookout} from "./sky-lookout.mjs?v=boss-dialogue-assets-20261129";
 // Host-mounted dialogue controller; no save store and no fallback artwork.
 // The host must resolve approved art, own scene transitions, and call render after gameplay.
 export const hasDialogueChoice=v=>!!(v.current&&!v.choice&&v.current.choices.length&&(v.current.choiceTiming==="beforeAction"||v.cursor===(v.current.choiceAt??v.current.lines.length)));
@@ -14,7 +14,14 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  panel.setAttribute("role","region");line.setAttribute("aria-live","polite");art.alt="";history.hidden=true;body.append(context,name,line,choices,tools,history);panel.append(art,body);root.append(panel);
  // The same line can re-render on a narrative revision or language toggle.
  // Do not cancel an in-flight portrait decode by assigning its unchanged URL.
- function setPortrait(url){if(!url){art.hidden=true;if(art.hasAttribute("src"))art.removeAttribute("src");return;}if(art.getAttribute("src")!==url)art.setAttribute("src",url);art.hidden=false;}
+ let portraitURL=null,portraitAttempt=0,portraitTimer=0;
+ const stopPortrait=()=>{clearTimeout(portraitTimer);portraitTimer=0;};
+ const portraitReady=()=>{if(portraitURL&&art.complete&&art.naturalWidth>0){stopPortrait();art.hidden=false;delete panel.dataset.portraitError;}};
+ const portraitFailed=()=>{if(!portraitURL)return;stopPortrait();if(portraitAttempt++===0){const retry=new URL(portraitURL,document.baseURI);retry.searchParams.set("portraitRetry",String(Date.now()));art.src=retry.href;portraitTimer=setTimeout(portraitFailed,3500);}else{art.hidden=true;panel.dataset.portraitError=portraitURL;}};
+ art.addEventListener("load",portraitReady);art.addEventListener("error",portraitFailed);
+ function setPortrait(url){if(url===portraitURL){if(url)portraitReady();return;}stopPortrait();portraitURL=url;portraitAttempt=0;art.hidden=true;delete panel.dataset.portraitError;if(!url){art.removeAttribute("src");return;}art.src=url;portraitTimer=setTimeout(portraitFailed,3500);portraitReady();}
+ const warmed=new Map();
+ function warmPortraits(scene,cursor){for(let i=cursor;i<Math.min(cursor+3,scene.lines.length);i++){const l=scene.lines[i];if(l.narration)continue;const url=resolvePortrait(l.speaker,scene.id,i);if(!url||warmed.has(url))continue;const im=new Image();warmed.set(url,im);im.src=url;}}
  const buttons={};let timer=0,automatic=window.__cbDialoguePrefs?.auto??false,showHistory=false,disposed=false,lastScene=null,sessionHistory=[],speed=window.__cbDialoguePrefs?.speed??1;
  const words={zh:{next:"继续",auto:"自动",stop:"停止自动",skip:"跳过对白",history:"对白记录",close:"关闭",wait:"继续探索以推进剧情",speed:"播放速度",scene:"剧情对话"},en:{next:"Continue",auto:"Auto",stop:"Stop auto",skip:"Skip dialogue",history:"History",close:"Close",wait:"Continue exploring to advance the story",speed:"Playback speed",scene:"Story dialogue"}};
  const lang=()=>language()==="zh"?"zh":"en";
@@ -37,11 +44,14 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  context.hidden=true;if(s.id!=='sky:S-04'){lookout?.dispose();lookout=null;context.textContent='';}
  context.classList.remove("res-harbor-context");
  if(s.id==="sky:S-04"){context.hidden=false;context.style.textAlign="center";if(!lookout)lookout=mountSkyLookout(context,{player:resolvePortrait("player",s.id,v.cursor),muling:resolvePortrait("muling",s.id,v.cursor),language:lang,onReady:render});lookout.render(k,v.choice);} else context.style.textAlign="";
+ const teaWaiting=s.id==="sky:S-04"&&(!lookout?.pose||lookout.pending);name.style.display=line.style.display=teaWaiting?"none":"";
+ const illustrated=["sky:S-04","epilogue:E-03","finale:B-02"].includes(s.id);
+ if(!illustrated)warmPortraits(s,v.cursor);
  panel.dataset.speaker=l?.speaker||"";
  const choiceVisible=hasDialogueChoice(v);
  if(choiceVisible)for(const c of s.choices){const b=el("button");b.type="button";b.textContent=c.label[k];b.addEventListener("click",()=>{if(persist(engine.choose(c.id)))render()});choices.append(b)}
- if(l){const actor=campaign.cast[l.speaker],url=l.narration?null:resolvePortrait(l.speaker,s.id,v.cursor);if(!url){panel.hidden=false;setPortrait(null);name.textContent=l.narration?s.title[k]:displayName(l.speaker,s,k);line.textContent=l.text[k];if(l.narration)delete panel.dataset.missingPortrait;else panel.dataset.missingPortrait=l.speaker}else{panel.hidden=false;setPortrait(url);delete panel.dataset.missingPortrait;name.textContent=displayName(l.speaker,s,k);line.textContent=l.text[k]}}
- else{panel.hidden=false;const last=choiceVisible?s.lines[Math.max(0,v.cursor-1)]:null,url=last?resolvePortrait(last.speaker,s.id,Math.max(0,v.cursor-1)):null;setPortrait(url);delete panel.dataset.missingPortrait;name.textContent=choiceVisible?(k==="zh"?"你的选择":"Your choice"):s.title[k];line.textContent=choiceVisible?s.title[k]:""}
+ if(l){const actor=campaign.cast[l.speaker],url=l.narration||illustrated?null:resolvePortrait(l.speaker,s.id,v.cursor);if(!url){panel.hidden=false;setPortrait(null);name.textContent=l.narration?s.title[k]:displayName(l.speaker,s,k);line.textContent=l.text[k];if(l.narration)delete panel.dataset.missingPortrait;else panel.dataset.missingPortrait=l.speaker}else{panel.hidden=false;setPortrait(url);delete panel.dataset.missingPortrait;name.textContent=displayName(l.speaker,s,k);line.textContent=l.text[k]}}
+ else{panel.hidden=false;const last=choiceVisible?s.lines[Math.max(0,v.cursor-1)]:null,url=last&&!illustrated?resolvePortrait(last.speaker,s.id,Math.max(0,v.cursor-1)):null;setPortrait(url);delete panel.dataset.missingPortrait;name.textContent=choiceVisible?(k==="zh"?"你的选择":"Your choice"):s.title[k];line.textContent=choiceVisible?s.title[k]:""}
  for(const id of ["next","skip","auto"])buttons[id].hidden=!!choiceVisible;speedSelect.hidden=!!choiceVisible;
  buttons.next.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.skip.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.auto.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.history.setAttribute("aria-pressed",String(showHistory));
  for(const h of sessionHistory){const p=el("p");p.textContent=(h.narration?s.title[k]:displayName(h.speaker,s,k))+" · "+h.text[k];history.append(p)}
@@ -52,6 +62,6 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  if(!l&&!choiceVisible)onAwaitAction?.({reason:"gameplay-or-scene-transition",scene:s.id,objective:v.objective});
  }
  function keyboard(ev){if(disposed||panel.hidden||ev.target?.closest?.("button,select,input,textarea"))return;if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();next()}else if(ev.key==="Escape"){ev.preventDefault();window.CatBondSystemMenu?.open?.()}}
- function dispose(){if(disposed)return;disposed=true;lookout?.dispose();stop();window.removeEventListener("morrowwish-language-change",render);panel.removeEventListener("keydown",keyboard);root.removeEventListener("click",clickAdvance);skipButton.remove();if(window.CatBondDialogueSettings===preferences)delete window.CatBondDialogueSettings;panel.remove()}
+ function dispose(){if(disposed)return;disposed=true;lookout?.dispose();stop();stopPortrait();art.removeEventListener("load",portraitReady);art.removeEventListener("error",portraitFailed);warmed.clear();window.removeEventListener("morrowwish-language-change",render);panel.removeEventListener("keydown",keyboard);root.removeEventListener("click",clickAdvance);skipButton.remove();if(window.CatBondDialogueSettings===preferences)delete window.CatBondDialogueSettings;panel.remove()}
  panel.tabIndex=0;panel.addEventListener("keydown",keyboard);window.addEventListener("morrowwish-language-change",render);render();if(!disposed&&!panel.hidden)panel.focus();return {render,dispose};
 }

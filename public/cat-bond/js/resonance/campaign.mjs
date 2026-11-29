@@ -1927,8 +1927,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "看，就在那里！小心前面的守卫。",
-            "en": "Look, there it is! Watch out for the guardian."
+            "zh": "看，就在那里！小心前面的星蚀幻灵。",
+            "en": "Look, there it is! Watch out for the Eclipse Wraith."
           }
         },
         {

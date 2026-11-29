@@ -1,12 +1,12 @@
-import "./narrative-host.mjs?v=garden-trust-20261129";
+import "./narrative-host.mjs?v=boss-dialogue-assets-20261129";
 import "./npc-world.mjs?v=garden-trust-20261129";
 import "./ambient-play.mjs?v=garden-trust-20261129";
-import "./world-runtime.mjs?v=readable-star-targets-20261128";
+import "./world-runtime.mjs?v=boss-dialogue-assets-20261129";
 import "./title-entry.mjs?v=player-visible-20261128";
 // The prologue uses living discoveries instead of a standalone bell prop.
 import "./chapter-cinematics.mjs?v=decoded-reunion-20261128";
 import "./forge-combat-runtime.mjs?v=player-acceptance-20261128-r1";
-import "./regional-combat.mjs?v=guardian-top-20261128";
+import "./regional-combat.mjs?v=boss-dialogue-assets-20261129";
 import "./finale-combat.mjs?v=hp-resonance-20261129";
 import "./resonance-book.mjs?v=work-closure-20261127-r3";
 
