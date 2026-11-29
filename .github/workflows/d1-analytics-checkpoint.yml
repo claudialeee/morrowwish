@@ -1,0 +1,57 @@
+name: D1 durable report checkpoint (additive)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare-pages/analytics-checkpoint-v1.sql'
+      - 'src/analytics-checkpoint.js'
+      - 'scripts/test-analytics-checkpoint.mjs'
+      - '.github/workflows/d1-analytics-checkpoint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: morrowwish-d1-checkpoint-schema
+  cancel-in-progress: false
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact historical parity against real local SQLite
+        run: node scripts/test-analytics-checkpoint.mjs
+      - name: Provision auxiliary checkpoint tables and invalidation only
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_D1_RECOVERY_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const cfg=JSON.parse(fs.readFileSync('cloudflare-pages/wrangler.jsonc','utf8'));
+          const db=cfg.d1_databases.find(x=>x.binding==='DB');
+          assert.equal(cfg.name,'morrowwish');
+          assert.equal(db.database_id,'fbd62f69-1811-4538-a17f-ecc5be8ad7cc');
+          assert.ok(process.env.TOKEN);
+          const url='https://api.cloudflare.com/client/v4/accounts/ad5c7e2459db758ac4a41973f4f6028b/d1/database/'+db.database_id+'/query';
+          async function query(sql){
+            const res=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+process.env.TOKEN,'Content-Type':'application/json'},body:JSON.stringify({sql}),signal:AbortSignal.timeout(25000)});
+            const j=await res.json();
+            if(!res.ok||!j.success||j.result?.some(r=>r.success===false))throw Error('D1 checkpoint schema rejected: HTTP '+res.status+' '+JSON.stringify(j.errors||[]));
+            return j.result[0];
+          }
+          const sql=fs.readFileSync('cloudflare-pages/analytics-checkpoint-v1.sql','utf8');
+          for(const stmt of sql.split(/^-- statement$/m).map(x=>x.replace(/^--.*$/gm,'').trim()).filter(Boolean)){
+            assert.match(stmt,/^(?:CREATE TABLE IF NOT EXISTS analytics_(?:checkpoint|blocks)_v1|INSERT OR IGNORE INTO analytics_checkpoint_v1|CREATE TRIGGER IF NOT EXISTS analytics_checkpoint_(?:delete|update|insert)_v1)/);
+            const r=await query(stmt);
+            console.log(stmt.split(/\s+/).slice(0,7).join(' '),JSON.stringify({rowsRead:r.meta?.rows_read,rowsWritten:r.meta?.rows_written}));
+          }
+          const state=await query('SELECT high,epoch FROM analytics_checkpoint_v1 WHERE id=1');
+          assert.equal(state.results.length,1);
+          const objects=await query("SELECT name FROM sqlite_master WHERE name IN ('analytics_checkpoint_v1','analytics_blocks_v1','analytics_checkpoint_delete_v1','analytics_checkpoint_update_v1','analytics_checkpoint_insert_v1')");
+          assert.equal(objects.results.length,5);
+          console.log('Auxiliary schema ready; no source event mutations, no full production scan.');
+          NODE

@@ -20,6 +20,8 @@ on:
       - 'scripts/test-attribution-links.mjs' # Worker import changes must rerun social redirect tests.
       - 'scripts/check-cat-bond-premium-21x3.mjs' # Keep the complete duo-art release gate deployable.
       - 'scripts/test-analytics-integrity.mjs' # Analytics contract is a required pre-deploy gate.
+      - 'scripts/test-analytics-checkpoint.mjs'
+      - 'cloudflare-pages/analytics-checkpoint-v1.sql'
       - 'scripts/test-cat-bond-analytics-funnel.mjs' # Client counter and coalescing regressions.
       - 'scripts/test-game-entry-attribution.mjs' # Client lifecycle and cost guards.
       - 'scripts/check-language.mjs' # Locale regression is a production release gate.
@@ -296,6 +298,7 @@ jobs:
         run: |
           npm run check
           node scripts/test-analytics-integrity.mjs
+          node scripts/test-analytics-checkpoint.mjs
           node scripts/test-game-entry-attribution.mjs
           # Dashboard sorting is already executed by npm run check; do not run it twice.
           # Promotion-history reconciliation is independent of game releases; do not block RPG deployment on it.

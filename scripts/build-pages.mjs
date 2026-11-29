@@ -77,7 +77,9 @@ const youtubeNative=fs.readFileSync(path.join(base,'src','youtube-native.js'),'u
   .replace(/^export /gm,'').replace(/^import .*"\.\/social-native\.js";\n/gm,'');
 const instagramNative=fs.readFileSync(path.join(base,'src','instagram-native.js'),'utf8')
   .replace(/^export /gm,'').replace(/^import .*"\.\/social-native\.js";\n/gm,'');
+const checkpointHelper=fs.readFileSync(path.join(base,'src','analytics-checkpoint.js'),'utf8').replace(/^export /gm,'');
 const analytics = 'const SOCIAL_CAMPAIGN='+JSON.stringify(social)+';\n'
+  + checkpointHelper+'\n'
   + nativeHelpers+'\n'
   + tiktokNative+'\n'
   + blueskyNative+'\n'
@@ -85,6 +87,7 @@ const analytics = 'const SOCIAL_CAMPAIGN='+JSON.stringify(social)+';\n'
   + instagramNative+'\n'
   + fs.readFileSync(path.join(base, 'src', 'analytics.js'), 'utf8')
     .replace('import {authorizedSocialSchedule} from "./social-schedule.js";','')
+    .replace('import {checkpointState,loadAnalyticsCheckpoint} from "./analytics-checkpoint.js";','')
     .replace('import {nativeTikTokRoute,nativeTikTokSnapshot} from "./tiktok-native.js";','')
     .replace('import {nativeBlueskySnapshot} from "./bluesky-native.js";','')
     .replace('import {nativeYouTubeSnapshot,nativeYouTubeRoute} from "./youtube-native.js";','')

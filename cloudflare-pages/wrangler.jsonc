@@ -10,6 +10,7 @@
     }
   ],
   "vars": {
-    "ANALYTICS_CACHE_KEY": "morrowwish-analytics"
+    "ANALYTICS_CACHE_KEY": "morrowwish-analytics",
+    "ANALYTICS_DURABLE_CHECKPOINT": "1"
   }
 }

@@ -1,4 +1,5 @@
 import {authorizedSocialSchedule} from "./social-schedule.js";
+import {checkpointState,loadAnalyticsCheckpoint} from "./analytics-checkpoint.js";
 
 import {nativeTikTokRoute,nativeTikTokSnapshot} from "./tiktok-native.js";
 import {nativeBlueskySnapshot} from "./bluesky-native.js";
@@ -56,21 +57,32 @@ async function read(req,env,category){
  if(previous&&Date.now()-previous.at<analyticsTTL)return {...previous.value,dates,days:dates.length};
  if(cacheKey&&z.inFlight.has(cacheKey))return z.inFlight.get(cacheKey);
  const load=async()=>{
- let readCost=0;
+ let readCost=0,base=previous,checkpoint=null,cpEpoch=null;
+ const durable=cacheKey&&env.ANALYTICS_DURABLE_CHECKPOINT==="1"&&typeof env.DB.batch==="function";
+ if(durable){
+  try{checkpoint=await checkpointState(env.DB);cpEpoch=checkpoint.epoch;}
+  catch(error){console.warn("Analytics checkpoint unavailable; using original indexed path",String(error?.message||error).slice(0,100));}
+ }
  // A global primary-key watermark includes late historical inserts as well as new visits.
  // The hourly full reconciliation bounds staleness after out-of-band recovery/deletion.
- const canIncrement=!!(previous?.raw&&Date.now()-previous.fullAt<analyticsReconcileMs);
+ const canIncrement=!!(previous?.raw&&Date.now()-previous.fullAt<analyticsReconcileMs&&(!checkpoint||previous.cpEpoch===checkpoint.epoch));
  const anchor=canIncrement&&previous.raw.length?previous.raw[0].id:null;
  const mark=cacheKey?(anchor==null?
   await env.DB.prepare("SELECT MAX(id) AS high FROM events").first():
   await env.DB.prepare("SELECT (SELECT MAX(id) FROM events) AS high, EXISTS(SELECT 1 FROM events WHERE id=?) AS anchor_exists").bind(anchor).first()):null;
- const high=Number(mark?.high)||0;
+ let high=Number(mark?.high)||0;
  // An out-of-isolate administrative reset removes the cached anchor. Rebuild
  // immediately rather than adding new visits to deleted historical rows.
- const incremental=canIncrement&&high>=previous.high&&(anchor==null||Number(mark.anchor_exists)===1);
+ let incremental=canIncrement&&high>=previous.high&&(anchor==null||Number(mark.anchor_exists)===1);
+ if(!incremental&&checkpoint){
+  try{
+   const packed=await loadAnalyticsCheckpoint(env.DB,category,fromTs,checkpoint);
+   if(packed){base={raw:packed.raw,high:packed.high,fullAt:Date.now()};high=Math.max(high,packed.high,packed.sourceHigh);cpEpoch=packed.epoch;readCost+=packed.readCost;incremental=true;}
+  }catch(error){console.warn("Analytics checkpoint fallback",String(error?.message||error).slice(0,100));cpEpoch=null;}
+ }
  if(incremental){
-  for(const row of previous.raw)raw.push(row);
-  let cursor=previous.high;
+  for(const row of base.raw)raw.push(row);
+  let cursor=base.high;
   while(cursor<high){
    const result=await env.DB.prepare("SELECT id,category,day,game,ts,visitor,view_id,run_id,event_name,kind,payload FROM events NOT INDEXED WHERE id>? AND id<=? AND category=? AND ts>=? ORDER BY id ASC LIMIT 400").bind(cursor,high,category,fromTs).all();
    if(result.success===false)throw Error(result.error||"D1 analytics delta failed");
@@ -101,6 +113,7 @@ async function read(req,env,category){
   beforeTs=nextTs;beforeId=nextId;
  }
  }
+ if(cpEpoch!==null){const current=await checkpointState(env.DB);if(current.epoch!==cpEpoch)throw Error("Analytics changed during report; retry");}
  // A concurrent insert during a cold scan can also appear in the next delta.
  // Deduplicate physical IDs before applying the existing session-sequence rule.
  const seenRows=new Set();
@@ -125,7 +138,7 @@ async function read(req,env,category){
  });
  if(readCost>10000)console.info('analytics scan',JSON.stringify({category,incremental,rowsRead:readCost,rowsReturned:rows.length}));
  const value={days:dates.length,dates,from:new Date(fromTs).toISOString(),rows,partial:false,snapshotAt:Date.now()};
- if(cacheKey)z.snapshots.set(cacheKey,{at:Date.now(),value,raw:[...new Map(raw.map(r=>[r.id,r])).values()],high,fullAt:incremental?previous.fullAt:Date.now()});
+ if(cacheKey)z.snapshots.set(cacheKey,{at:Date.now(),value,raw:[...new Map(raw.map(r=>[r.id,r])).values()],high,cpEpoch,fullAt:incremental?base.fullAt:Date.now()});
  return value;
  };
  const promise=load();
