@@ -3131,6 +3131,7 @@ const UI = {
       '<div class="btn-row" style="justify-content:center"><button type="button" class="btn gold" id="battle-recovery-ok">'+
       (en?(exploring?'Continue exploring':'Back to yard'):(exploring?'继续探索':'回庭院'))+
       '</button></div>');
+    window.arcadeFeedback?.(document.querySelector('#panel .card'),en?'en':'zh');
     document.getElementById('battle-recovery-ok').onclick=()=>this.closeAll();
   },
 
@@ -3265,6 +3266,7 @@ const UI = {
       </div>`);
     document.querySelector('#panel .card')?.classList.add('cat-highlight-card');
     CatArt.renderCatThumb(document.getElementById('cr'),wildSp);
+    window.arcadeFeedback?.(document.querySelector('#panel .card'),english?'en':'zh');
     const dismiss=()=>{
       this.closeAll();
       if(this.game.scene==='yard')document.getElementById('yard-actions').classList.remove('hidden');

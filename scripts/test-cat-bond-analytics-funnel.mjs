@@ -15,7 +15,8 @@ for(const key of ['colVisitStart','colStartFinish','colVisitFinish','bond_region
 const timers=new Map();let timerId=0;
 const sent=[],uid='11111111-2222-4333-8444-555555555555';
 const win={addEventListener(){},crypto:{randomUUID:()=>uid}};
-const doc={referrer:'',visibilityState:'visible',addEventListener(){}};
+const makeNode=()=>({dataset:{},style:{},children:[],listeners:{},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},addEventListener(k,fn){this.listeners[k]=fn},querySelector(){return this.children.find(x=>x.dataset?.playerFeedback)||null}});
+const doc={referrer:'',visibilityState:'visible',addEventListener(){},createElement:makeNode,createTextNode:s=>s};
 const ctx={window:win,location:{pathname:'/cat-bond/',search:'',hostname:'morrowwish.pages.dev'},
  document:doc,navigator:{globalPrivacyControl:false,doNotTrack:'0',sendBeacon:()=>false},
  localStorage:{getItem:()=>null,setItem(){}},sessionStorage:{getItem:()=>null,setItem(){}},
@@ -59,3 +60,7 @@ vm.runInNewContext(telemetry,qa,{filename:'telemetry-qa.js'});
 qaWindow.arcadeMetric('bond_entered');
 assert.equal(qaSent.length,0,'autodev cannot enter live analytics');
 console.log('Cat Bond V2 real client event pipeline and synthetic QA exclusion verified.');
+
+const surveyHost=makeNode();win.arcadeFeedback(surveyHost,'en');const detail=surveyHost.children[0];detail.open=true;detail.listeners.toggle();detail.children[1].children[1].listeners.click();
+for(const k of ['play_feedback_offer','play_feedback_open','play_feedback_confusing'])assert.equal(sent.reduce((n,e)=>n+(e.signals?.[k]||0),0),1,k);
+win.arcadeFeedback(surveyHost,'en');assert.equal(surveyHost.children.length,1);

@@ -46,5 +46,5 @@ jobs:
         run: |
           npm ci
           npm install --no-save --no-package-lock sharp@0.34.5
-          npm run build:pages
-          node --check cloudflare-pages/public/_worker.js
+          node scripts/build-pages.mjs --worker-only
+          node --check cloudflare-pages/worker-check/_worker.js

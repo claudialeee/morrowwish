@@ -5,18 +5,19 @@ import { generateSocialCards } from './render-social-cards.mjs';
 import { execFileSync } from 'node:child_process';
 import { stageStarbellProduction, assertPagesAssetBudget } from './stage-starbell-production.mjs';
 
-const base = process.cwd();
-if (!fs.existsSync('public/audio/cat-happy-clappy.ogg'))
+const base = process.cwd(),workerOnly=process.argv.includes('--worker-only');
+if (!workerOnly&&!fs.existsSync('public/audio/cat-happy-clappy.ogg'))
   execFileSync('bash',['scripts/fetch-cat-music.sh'],{stdio:'inherit'});
-const out = path.join(base, 'cloudflare-pages', 'public');
+const out = path.join(base, 'cloudflare-pages', workerOnly?'worker-check':'public');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-fs.cpSync(path.join(base, 'public'), out, { recursive: true });
+if(!workerOnly)fs.cpSync(path.join(base, 'public'), out, { recursive: true });
 
 
 // Publish a stable, version-independent preview manifest for the private
 // creative-review landing page. Only use fully rendered local assets.
-const promoRoot = path.join(out, 'promo');
+const promoRoot = workerOnly?path.join(base,'public','promo'):path.join(out, 'promo');
+if(!workerOnly){
 const reviewVersions = fs.readdirSync(promoRoot)
   .map(name => ({ name, match: /^v(\d+)-review\.json$/.exec(name) }))
   .filter(v => v.match)
@@ -38,6 +39,7 @@ for (const item of reviewVersions) {
   break;
 }
 if (!latestReview) throw new Error('No fully rendered seven-game trailer review manifest is available');
+}
 
 
 // Use the approved publication ledger for permalinks only. All numbers come
@@ -100,6 +102,7 @@ if (!analytics.includes('async function api') || !router.includes('ASSETS.fetch'
   throw new Error('Unexpected worker source: check the Pages build script before deploying.');
 }
 fs.writeFileSync(path.join(out, '_worker.js'), analytics + '\n' + router);
+if(workerOnly){console.log('Built protected Worker only, without game asset staging');process.exit(0);}
 
 // Pages advanced mode otherwise invokes the Worker for static files as well.
 // Keep only routes with genuine server-side behavior. Homepage cache policy

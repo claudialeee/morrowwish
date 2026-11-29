@@ -212,7 +212,7 @@ function starbellDiagnostics(g,x){
  const bosses=["harbor","forest","forge","sky","library","starfall","finale_b01","finale_b02","finale_b03","mastery","wild"];
  const battle=(id)=>({id,started:c("rpg_b_start_"+id),ended:c("rpg_b_end_"+id),won:c("rpg_b_win_"+id),loss:c("rpg_b_loss_"+id),retreat:c("rpg_b_retreat_"+id),timeout:c("rpg_b_timeout_"+id),saveFailed:c("rpg_b_savefail_"+id)});
  const combat=bosses.map(id=>{const z=battle(id);return {...z,withoutResult:Math.max(0,z.started-z.ended),meanDuration:c("rpg_b_timed_"+id)?Math.round(c("rpg_b_sec_"+id)/c("rpg_b_timed_"+id)):null,meanWinHp:ratio(c("rpg_b_hp_"+id),c("rpg_b_hpn_"+id))==null?null:Math.round(c("rpg_b_hp_"+id)/c("rpg_b_hpn_"+id)),groups:["casual","normal","hardcore","unknown"].flatMap(d=>["auto","manual","unknown"].map(m=>({...battle(id+"_"+d+"_"+m),difficulty:d,control:m}))).filter(z=>z.started||z.ended)};}).filter(z=>z.started||z.ended);
- const puzzles=[...new Set(Object.keys(totals).filter(k=>/^rpg_p(?:start|done|leave)_/.test(k)).map(k=>k.replace(/^rpg_p(?:start|done|leave)_/,"")))].sort().map(id=>({id,started:c("rpg_pstart_"+id),completed:c("rpg_pdone_"+id),left:c("rpg_pleave_"+id)}));
+ const puzzles=[...new Set(Object.keys(totals).filter(k=>/^rpg_p(?:start|done|leave)_/.test(k)).map(k=>k.replace(/^rpg_p(?:start|done|leave)_/,"")))].sort().map(id=>({id,started:c("rpg_pstart_"+id),completed:c("rpg_pdone_"+id),left:c("rpg_pleave_"+id),reopened:c("rpg_pretry_"+id),timed:c("rpg_ptimed_"+id),meanActiveSeconds:c("rpg_ptimed_"+id)?Math.round(c("rpg_psec_"+id)/c("rpg_ptimed_"+id)):null}));
  const today=localDay(cutoff===cap?cap:cutoff-1),retention={};
  for(const offset of [1,7]){let eligible=0,returned=0;for(const p of people.values()){const first=[...p.days].sort()[0];if(!first)continue;const d=new Date(first+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+offset);const target=d.toISOString().slice(0,10);if(target<today){eligible++;if(p.days.has(target))returned++;}}retention["d"+offset]={eligible,returned};}
  return {version:2,views:all.length,readyViews:count(all,"rpg_ready"),titleNewViews:count(all,"rpg_title_new"),titleContinueViews:count(all,"rpg_title_continue"),failedStartViews:count(all,"rpg_start_failed"),playedViews:played.length,newGames:c("rpg_new"),continuedGames:c("rpg_continue"),newGameViews:fresh.length,newOpeningViews:count(fresh,"rpg_opening"),newFirstBattleViews:count(fresh,"rpg_b_start_harbor"),newFirstBossWinViews:count(fresh,"rpg_b_win_harbor"),firstVisitStoryClearViews:count(fresh,"rpg_ending"),storyCompletions:c("rpg_ending"),storyClearBrowsers:[...people.values()].filter(p=>p.clearedInRange).length,trackedBrowsers:people.size,medianActiveSeconds:median(observed.filter(v=>v.active>0).map(v=>v.active)),carryoverViews:observed.length-all.length,withStableProgress,inactiveUnfinished,modeRows,chapterProgress,scenes,combat,puzzles,retention,cutoff};
@@ -223,7 +223,7 @@ function starbellJourneyMetrics(snapshot,x){
  if(!start||!end)return null;
  const inRange=r=>{const day=localDay(Number(r.ts));return day>=start&&day<=end;};
  const ordered=snapshot.rows.filter(r=>r.game==="starbell-preview"&&Number(r.ts)<=cap&&localDay(Number(r.ts))<=end).sort((a,b)=>Number(a.ts)-Number(b.ts)||Number(a.id)-Number(b.id));
- const visits=new Set(),sessionViews=new Set(),players=new Map(),journeys=new Map(),health={visits:0,sessions:0,missingVisitSessions:0,latestVisitAt:null,latestSessionAt:null,readyMeasured:0,readyMs:0,resourceErrors:0,runtimeErrors:0,startFailures:0,journeySessions:0,techVersionSessions:0};
+ const visits=new Set(),sessionViews=new Set(),players=new Map(),journeys=new Map(),health={visits:0,sessions:0,missingVisitSessions:0,latestVisitAt:null,latestSessionAt:null,readyMeasured:0,readyMs:0,resourceErrors:0,runtimeErrors:0,startFailures:0,journeySessions:0,techVersionSessions:0,readyHistogram:{},deliveryRetries:0,deliveryDrops:0};
  for(const r of ordered)if(r.kind==="visit"&&r.view_id)visits.add(r.view_id);
  const val=(s,k)=>Math.max(0,Math.min(10000,Number(s[k])||0));
  for(const r of ordered){
@@ -231,7 +231,7 @@ function starbellJourneyMetrics(snapshot,x){
   if(r.kind==="visit"){if(inside){health.visits++;health.latestVisitAt=ts;}continue;}
   if(r.kind!=="session")continue;
   if(inside){health.sessions++;health.latestSessionAt=ts;if(r.view_id&&!visits.has(r.view_id))health.missingVisitSessions++;if(r.view_id)sessionViews.add(r.view_id);
-   if(Number(d.techVersion)===1)health.techVersionSessions++;health.readyMeasured+=val(s,"rpg_ready_measured");health.readyMs+=val(s,"rpg_ready_ms");health.runtimeErrors+=val(s,"rpg_runtime_error");health.startFailures+=val(s,"rpg_start_failed");
+   if(Number(d.techVersion)===1)health.techVersionSessions++;health.readyMeasured+=val(s,"rpg_ready_measured");health.readyMs+=val(s,"rpg_ready_ms")+100*val(s,"rpg_ready_100ms");health.deliveryRetries+=val(s,"rpg_delivery_retry");health.deliveryDrops+=val(s,"rpg_delivery_drop");for(const k of Object.keys(s)){const m=/^rpg_ready_bucket_(250|500|1000|2000|4000|8000|16000|30000|60000|over)$/.exec(k);if(m)health.readyHistogram[m[1]]=(health.readyHistogram[m[1]]||0)+val(s,k);}health.runtimeErrors+=val(s,"rpg_runtime_error");health.startFailures+=val(s,"rpg_start_failed");
    for(const k of Object.keys(s))if(/^rpg_resource_error_/.test(k))health.resourceErrors+=val(s,k);}
   if(r.visitor&&(val(s,"bond_enter")||Number(d.activeSeconds)>0)){
    if(!players.has(r.visitor))players.set(r.visitor,new Set());players.get(r.visitor).add(day);
@@ -249,7 +249,15 @@ function starbellJourneyMetrics(snapshot,x){
  const retention={};
  for(const offset of [1,7]){let eligible=0,returned=0;for(const days of players.values()){const first=[...days].sort()[0];if(first<start||first>end)continue;const d=new Date(first+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+offset);const target=d.toISOString().slice(0,10);if(target<=end&&target<localDay(cap)){eligible++;if(days.has(target))returned++;}}retention["d"+offset]={eligible,returned};}
  const modes=["portrait","landscape","unknown"].map(mode=>{const c=cohort.filter(j=>j.mode===mode);return {mode,newJourneys:c.length,cleared:c.filter(j=>j.cleared!==null).length};});
- return {version:1,newJourneys:cohort.length,clearedJourneys:cohort.filter(j=>j.cleared!==null).length,matureJourneys:mature.length,matureCleared:mature.filter(j=>j.cleared!==null).length,clearedInRange:[...journeys.values()].filter(j=>j.cleared!==null&&localDay(j.cleared)>=start&&localDay(j.cleared)<=end).length,stalled:[...stalled].map(([scene,count])=>({scene,count})).sort((a,b)=>b.count-a.count),retention,modes,health:{...health,sessionViews:sessionViews.size,meanReadyMs:health.readyMeasured?Math.round(health.readyMs/health.readyMeasured):null},covered:health.journeySessions>0||cohort.length>0};
+ const histogramTotal=Object.values(health.readyHistogram).reduce((n,v)=>n+v,0);const percentile=p=>{if(!histogramTotal)return null;let n=0;for(const k of [250,500,1000,2000,4000,8000,16000,30000,60000,"over"]){n+=health.readyHistogram[k]||0;if(n>=Math.ceil(histogramTotal*p))return k; }return null;};
+ return {version:1,newJourneys:cohort.length,clearedJourneys:cohort.filter(j=>j.cleared!==null).length,matureJourneys:mature.length,matureCleared:mature.filter(j=>j.cleared!==null).length,clearedInRange:[...journeys.values()].filter(j=>j.cleared!==null&&localDay(j.cleared)>=start&&localDay(j.cleared)<=end).length,stalled:[...stalled].map(([scene,count])=>({scene,count})).sort((a,b)=>b.count-a.count),retention,modes,health:{...health,sessionViews:sessionViews.size,meanReadyMs:health.readyMeasured?Math.round(health.readyMs/health.readyMeasured):null,readyP50Upper:percentile(.5),readyP95Upper:percentile(.95),histogramSamples:histogramTotal},covered:health.journeySessions>0||cohort.length>0};
+}
+// Per-game connection audit from the existing snapshot, never an additional D1 query.
+function collectionHealth(snapshot,x){
+ const visits=new Set(snapshot.rows.filter(r=>r.kind==="visit"&&r.view_id).map(r=>r.game+"|"+r.view_id)),games=new Map();
+ for(const r of x.rows){if(!r.game||!["visit","session"].includes(r.kind))continue;let g=games.get(r.game);if(!g){g={game:r.game,visits:0,sessions:0,matched:0,unmatched:0,unidentified:0,latestVisitAt:null,latestSessionAt:null,viewsWithSession:new Set()};games.set(r.game,g);}
+ const ts=Number(r.ts);if(r.kind==="visit"){g.visits++;g.latestVisitAt=Math.max(g.latestVisitAt||0,ts);}else{g.sessions++;g.latestSessionAt=Math.max(g.latestSessionAt||0,ts);if(!r.view_id)g.unidentified++;else if(visits.has(r.game+"|"+r.view_id)){g.matched++;g.viewsWithSession.add(r.view_id);}else g.unmatched++;}}
+ return [...games.values()].map(({viewsWithSession,...g})=>({...g,viewsWithSession:viewsWithSession.size}));
 }
 function mainStats(x){
   const {rows,dates}=x,visits=rows.filter(r=>r.kind==="visit"),sessions=rows.filter(r=>r.kind==="session");
@@ -663,7 +671,7 @@ if(p==="/api/summary"||p==="/api/elsewhere-summary"){
     const snapshot=await read(snapshotReq,env,category),x=selectRange(snapshot,range);
     const result=category==="arcade"?mainStats(x):elsewhereStats(x);
     result.range=x.range;
-    if(category==="arcade"){const r=result.byGame.find(g=>g.game==="starbell-preview");if(r)r.journeyMetrics=starbellJourneyMetrics(snapshot,x);}
+    if(category==="arcade"){result.collectionHealth=collectionHealth(snapshot,x);const r=result.byGame.find(g=>g.game==="starbell-preview");if(r)r.journeyMetrics=starbellJourneyMetrics(snapshot,x);}
     const saved=state.snapshots.get(category);
     if(saved?.value.rows===snapshot.rows)result.updated=new Date(saved.at).toISOString();
     if(category==="arcade")result.socialPulse=await socialPulseFor(env,typeof SOCIAL_CAMPAIGN==="undefined"?null:SOCIAL_CAMPAIGN);
