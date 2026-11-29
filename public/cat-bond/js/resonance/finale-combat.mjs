@@ -331,7 +331,7 @@ function install(){
   if(e.finaleActor==="central"){
    if(!e.alive||!(dmg>0))return 0;
    const lit=f.nodes.filter(n=>n.done).length;
-   const r=hurt.call(this,e,dmg*(1+lit*.035),...args);
+   const r=hurt.call(this,e,dmg*(window.State.difficulty()==='casual'?.17:1)*(1+lit*.035),...args);
    advanceHealthReplies(f.nodes.map(n=>n.reply),e.hp/e.maxhp,0,f.elapsed);
    if(!e.alive){f.cast=null;this.projectiles=[];paint(this);}
    return r;
@@ -469,6 +469,13 @@ function install(){
    }
    if(f.coreStart==null&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)){f.coreStart=f.elapsed;paint(b);}
    if(!core.alive){if(f.coreStart!=null)b.startCaptureSeq();return;}
+   // A visible arena-wide echo adds sustained pressure independently of dodgeable pulses.
+   if(window.State.difficulty()==='casual'&&f.elapsed>=(f.nextAttrition||5)){
+    f.nextAttrition=f.elapsed+4;
+    const phase=core.hp/core.maxhp<=.3?3:core.hp/core.maxhp<=.6?2:1;
+    for(const cat of alive(b))b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},cat.maxhp*(phase===3?.085:phase===2?.07:.055),cat.x,cat.y);
+    b.vfx.ring(core.x,core.y,{r0:20,vr:320,life:.7,color:"#bba2df",width:4});
+   }
    if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=window.State.difficulty()==='casual'?(c.phase===3?2.1:c.phase===2?2.4:2.8):(c.phase===3?1.35:c.phase===2?1.9:2.6);}}
    else if((f.cooldown-=d)<=0){const me=b.me();if(me?.alive){const phase=core.hp/core.maxhp<=.3?3:core.hp/core.maxhp<=.6?2:1;if(phase>(f.bossPhase||1))notice(b,...(phase===3?["噬忆兽狂暴了！","The Devourer is enraged!"]:["噬忆兽的回响正在增强！","The Devourer's echoes intensify!"]));f.bossPhase=phase;f.cast={node:-1,remaining:phase===3?1:1.2,x:me.x,y:me.y,phase,radius:phase===1?56:phase===2?68:80,power:window.State.difficulty()==='casual'?(phase===1?.045:phase===2?.06:.08):(phase===1?.06:phase===2?.085:.11),chainPower:window.State.difficulty()==='casual'?.06:.09,style:phase>=2&&++f.cycle%2===0?"chain":"pulse",fromX:core.x,fromY:core.y};paint(b);}}
 
