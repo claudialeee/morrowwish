@@ -12,6 +12,8 @@ try{
  put('cat-bond/js/state.js',"const a='catbond_save_v1',b='catbond_save_slots_backup_v2',c='catbond_active_slot_v1';");
  put('cat-bond/js/story-cloud.js',"const a='catbond_cloud_key_v1';fetch('/api/cat-bond-cloud-save');");
  put('cat-bond/assets/a.webp',Buffer.from([1,2,3]));
+ put('audio/x.ogg',Buffer.from([4,5,6]));
+ put('preview-version.json','{"sha":"fixture"}');
  put('lang.js','const x=1;');
  put('social-share.js','window.MorrowwishSocialShare={};');
  put('game-settings.js',"const route=location.pathname.split('/').filter(Boolean)[0]||''; const music='/audio/x.ogg'; const share=new URL('/'+route+'/',location.origin);");
@@ -28,7 +30,13 @@ try{
  assert.doesNotMatch(get('starbell/js/state.js'),/['"]catbond_/);
  assert.match(get('starbell/js/story-cloud.js'),/\/starbell\/_api\/cat-bond-cloud-save/);
  assert.match(get('starbell/_shared/game-settings.js'),/const route='cat-bond'/);
- assert.equal(fs.existsSync(path.join(root,'starbell/assets/a.webp')),false);
+ assert.deepEqual(fs.readFileSync(path.join(root,'starbell/assets/a.webp')),Buffer.from([1,2,3]));
+ assert.deepEqual(fs.readFileSync(path.join(root,'starbell/_shared/audio/x.ogg')),Buffer.from([4,5,6]));
+ assert.equal(get('starbell/preview-version.json'),get('preview-version.json'));
+ const routes=JSON.parse(get('_routes.json'));
+ const invokes=p=>routes.include.some(r=>r.endsWith('*')?p.startsWith(r.slice(0,-1)):p===r);
+ for(const p of ['/starbell/','/starbell/assets/a.webp','/starbell/_shared/audio/x.ogg','/starbell/preview-version.json','/cat-bond/','/audio/x.ogg'])assert.equal(invokes(p),false,p);
+ for(const p of ['/starbell','/api','/api/session','/starbell/_api','/starbell/_api/cloud-save'])assert.equal(invokes(p),true,p);
  assert.ok(variants.includes('/starbell/index.html'));
  assert.ok(variants.includes('/starbell/_shared/social-share.js'));
  assert.ok(get('starbell/_shared/game-settings.js').includes("new URL('/starbell/',location.origin)"));

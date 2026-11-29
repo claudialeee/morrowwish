@@ -1,4 +1,4 @@
-// Build an official same-origin alias without copying the large binary artwork.
+// Build an official same-origin alias with static media paths (identical bytes).
 // Keep the original /cat-bond/ preview and its existing saves unchanged.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,17 +48,32 @@ export function buildOfficialPath(root){
     generated.push(PREFIX+relative);
   }
   for(const file of files(source)){
-    if(!TEXT.test(file))continue;
-    emit(file,path.relative(source,file).split(path.sep).join('/'));
+    const relative=path.relative(source,file).split(path.sep).join('/');
+    if(TEXT.test(file))emit(file,relative);
+    else {const output=path.join(dest,relative);fs.mkdirSync(path.dirname(output),{recursive:true});fs.copyFileSync(file,output);}
   }
   for(const name of fs.readdirSync(root)){
     if(!SHARED.test(name)||!fs.statSync(path.join(root,name)).isFile())continue;
     emit(path.join(root,name),'_shared/'+name);
   }
+  // Preserve shared resource URLs with static byte-identical copies. Wrangler's
+  // content-addressed upload deduplicates identical asset contents.
+  for(const dir of ['audio','art','icons']){
+    const from=path.join(root,dir);
+    if(fs.existsSync(from))fs.cpSync(from,path.join(dest,'_shared',dir),{recursive:true});
+  }
+  const version=path.join(root,'preview-version.json');
+  if(fs.existsSync(version))fs.copyFileSync(version,path.join(dest,'preview-version.json'));
+  // Missing assets must not turn into the root HTML via Pages SPA fallback.
+  if(!fs.existsSync(path.join(root,'404.html')))fs.writeFileSync(path.join(root,'404.html'),'<!doctype html><title>Not found</title>Not found');
+  const staged=files(root);
+  if(staged.length>20000||staged.some(f=>fs.statSync(f).size>25*1024*1024))throw Error('Cloudflare Free static asset limit exceeded');
+  // Only API protection and the slash redirect require a Worker.
+  fs.writeFileSync(path.join(root,'_routes.json'),JSON.stringify({version:1,include:['/api','/api/*','/starbell/_api','/starbell/_api/*','/starbell'],exclude:[]})+'\n');
   // The alias manifest must launch inside the alias, not the old Cat Bond game.
   const manifest=JSON.parse(fs.readFileSync(path.join(dest,'manifest.webmanifest'),'utf8'));
   if(manifest.start_url!==PREFIX||manifest.scope!==PREFIX)throw Error('Incorrect Starbell PWA scope');
-  // Serve text variants directly and map binary art/audio to the original staged files.
+  // Keep the legacy mapping as a defensive fallback; static routes bypass it.
   // No production Worker or D1 is included in this preview.
   const worker='const variants=new Set('+JSON.stringify(generated)+');\n'+
     'export default {async fetch(request,env){const u=new URL(request.url),p=u.pathname;'+

@@ -4,9 +4,10 @@ const route=location.pathname.split("/").filter(Boolean)[0];
 const game=window.ARCADE_GAME_ID||(allowed.has(route)?route:"hub");
 const isBond=game==="cat-bond"||game==="starbell-preview";
 // Synthetic yard fixtures must not inflate real player conversions.
-const bondQa=route==='cat-bond'&&new URLSearchParams(location.search).has('autodev');
+const qaParams=new URLSearchParams(location.search);
+const bondQa=['qa','rpgDev','developer','autodev'].some(k=>qaParams.has(k));
 const previewQa=game==="starbell-preview"&&(new URLSearchParams(location.search).has("qa")||new URLSearchParams(location.search).has("rpgDev")||new URLSearchParams(location.search).has("developer")||!["cat-bond-preview.morrowwish.pages.dev","starbell-portrait-preview.morrowwish.pages.dev"].includes(location.hostname));
-const disabled=!!(route&&!allowed.has(route)) || bondQa || previewQa || (game==="starbell-preview"&&(navigator.globalPrivacyControl===true||navigator.doNotTrack==="1")) ||
+const disabled=!!(route&&!allowed.has(route)&&!(route==='starbell'&&game==='starbell-preview')) || bondQa || previewQa || /\/preview-disabled(?:[?#]|$)/.test(window.ARCADE_COLLECTOR||'') || (game==="starbell-preview"&&(navigator.globalPrivacyControl===true||navigator.doNotTrack==="1")) ||
   (route==='cat-bond' && window.CatBondPlatform?.firstPartyAnalytics===false);
 const site=game==="starbell-preview"?"starbell-preview":window.ARCADE_GAME_ID?"legacy":"arcade";
 const collector=window.ARCADE_COLLECTOR||"/api/session";
@@ -252,11 +253,11 @@ function send(data){if(disabled)return;try{
  });
 }catch{}}
 send({kind:"visit",hubClickVersion:game==="hub"?1:undefined});
-function flush(force=false){if(closed)return;const now=performance.now();activeTick(now);const activeSeconds=Math.floor(activePending/1000);for(const [c,ms] of Object.entries(chapterMs)){const seconds=Math.floor(ms/1000);if(seconds>0){signalCounts["rpg_time_"+c]=(signalCounts["rpg_time_"+c]||0)+seconds;chapterMs[c]-=seconds*1000;}}const deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
+function flush(force=false){if(closed||disabled)return;const now=performance.now();activeTick(now);const activeSeconds=Math.floor(activePending/1000);for(const [c,ms] of Object.entries(chapterMs)){const seconds=Math.floor(ms/1000);if(seconds>0){signalCounts["rpg_time_"+c]=(signalCounts["rpg_time_"+c]||0)+seconds;chapterMs[c]-=seconds*1000;}}const deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
 let changed=deltaSec>0||activeSeconds>0;for(const k of Object.keys(eventCounts)){dif[k]=eventCounts[k]-lastSent[k];if(dif[k])changed=true;}
 const signals={};for(const [k,v] of Object.entries(signalCounts)){const delta=v-(lastSignals[k]||0);if(delta>0){signals[k]=delta;changed=true;}}
-if(!changed&&!force)return;
 const hasAction=firstMs>=0&&!firstMsSent;
+if(!changed&&!hasAction)return;
 send({kind:"session",seq:flushSeq++,seconds:deltaSec,activeSeconds,firstMs:hasAction?firstMs:-1,...dif,signals,levels:level,score});
 for(const k of Object.keys(eventCounts))lastSent[k]=eventCounts[k];for(const k of Object.keys(signals))lastSignals[k]=signalCounts[k];if(hasAction)firstMsSent=true;lastClock=now;activePending-=activeSeconds*1000;
 }
@@ -269,5 +270,5 @@ window.addEventListener("pagehide",()=>{
 });
 window.addEventListener("pageshow",e=>{if(e.persisted){closed=false;lastClock=performance.now();activeSince=lastClock;visible=document.visibilityState==="visible";lastActivity=-Infinity;}});
  // Keep engaged sessions visible during long mobile play without per-click writes.
- setInterval(()=>{if(!closed&&document.visibilityState==="visible")flush()},60000);
+ if(!disabled)setInterval(()=>{if(!closed&&document.visibilityState==="visible"){activeTick();if(activePending>=1000||performance.now()-lastActivity<60000)flush()}},120000);
 })();

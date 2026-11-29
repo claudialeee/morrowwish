@@ -14,9 +14,12 @@ const env={ASSETS:{async fetch(r){
  if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return new Response('Not found',{status:404});
  return new Response(r.method==='HEAD'?null:fs.readFileSync(f),{headers:{'Content-Type':mime[path.extname(f)]||'application/octet-stream'}});
 }}};
+const routes=JSON.parse(fs.readFileSync(path.join(root,'_routes.json'),'utf8'));
+const invokes=p=>routes.include.some(r=>r.endsWith('*')?p.startsWith(r.slice(0,-1)):p===r);
 const server=http.createServer(async(req,res)=>{
  try{
-  const r=await worker.fetch(new Request('http://127.0.0.1'+req.url,{method:req.method,headers:req.headers}),env);
+  const request=new Request('http://127.0.0.1'+req.url,{method:req.method,headers:req.headers});
+  const r=invokes(new URL(request.url).pathname)?await worker.fetch(request,env):await env.ASSETS.fetch(request);
   res.writeHead(r.status,Object.fromEntries(r.headers));
   res.end(Buffer.from(await r.arrayBuffer()));
  }catch(e){res.writeHead(500);res.end(String(e));}
