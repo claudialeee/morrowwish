@@ -38,10 +38,23 @@ try{
   await page.waitForFunction(()=>window.State?.listSaveSlots&&window.CatBondCanonicalWorld&&window.CatBondTitlePrologue);
   assert.equal(await page.evaluate(()=>State.SAVE_SLOTS_KEY),'starbell_web_catbond_save_slots_v1');
   assert.ok(await page.evaluate(()=>State.listSaveSlots().every(s=>!s.exists)),'Legacy Cat Bond data must not populate RPG slots');
-  const cover=page.locator('.cb-title-cover-art');
-  await cover.waitFor({state:'visible'});
-  await cover.evaluate(img=>img.decode());
-  assert.ok(await cover.evaluate(img=>img.naturalWidth>0),'Title artwork decoded');
+  // Desktop uses a CSS background; the picture element is intentionally hidden.
+  if(device.viewport.height>device.viewport.width){
+   const cover=page.locator('.cb-title-cover-art');
+   await cover.waitFor({state:'visible'});
+   await cover.evaluate(img=>img.decode());
+   assert.ok(await cover.evaluate(img=>img.naturalWidth>0&&img.currentSrc.includes('/mobile-portrait/')),'Native portrait title artwork decoded');
+  }else{
+   const cover=page.locator('#stage #intro .cb-title-landscape');
+   await cover.waitFor({state:'visible'});
+   const art=await cover.evaluate(async el=>{
+    const bg=getComputedStyle(el).backgroundImage;
+    const url=bg.match(/url\(["']?(.*?)["']?\)/)?.[1];
+    if(!url)return {bg,decoded:false};
+    const img=new Image();img.src=url;await img.decode();return {bg,decoded:img.naturalWidth>0};
+   });
+   assert.ok(art.decoded&&art.bg.includes('/starbell/assets/garden/title-bell-sanctuary.webp'),'Landscape CSS title artwork decoded: '+art.bg);
+  }
   const manifest=await page.evaluate(async()=>await(await fetch(document.querySelector('link[rel=manifest]').href)).json());
   assert.equal(manifest.scope,'/starbell/');
   assert.equal(manifest.start_url,'/starbell/');
