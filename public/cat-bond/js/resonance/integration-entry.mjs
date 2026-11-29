@@ -1,6 +1,6 @@
-import "./narrative-host.mjs?v=reconciliation-decode-20261129";
-import "./npc-world.mjs?v=shared-dialogue-20261128-r2";
-import "./ambient-play.mjs";
+import "./narrative-host.mjs?v=garden-trust-20261129";
+import "./npc-world.mjs?v=garden-trust-20261129";
+import "./ambient-play.mjs?v=garden-trust-20261129";
 import "./world-runtime.mjs?v=readable-star-targets-20261128";
 import "./title-entry.mjs?v=player-visible-20261128";
 // The prologue uses living discoveries instead of a standalone bell prop.

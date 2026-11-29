@@ -2,7 +2,8 @@
 // Does not duplicate quest, trust, region progression, or the Luna arc.
 import {campaign} from "./campaign.mjs";
 import {hasPendingDialogue} from "./dialogue-ui.mjs";
-import {mountHomeConversation,skyChapterVisitors} from "./home-conversations.mjs";
+import {mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=garden-trust-20261129";
+import {gardenTrustReady,gardenFeaturedVisitor} from "./garden-trust.mjs";
 const root=new URL("../../assets/npc/",import.meta.url);
 const load=name=>{const img=new Image();img.src=new URL(name,root).href;return img};
 const residentImages=new Map();
@@ -48,9 +49,16 @@ function openingEncounter(api){
 }
 function install(){
  const api=window.CatBondResonance;if(!api)return;
+ let visitOwner=null,visitCount=null,featured=null;
+ function featuredVisitor(v){if(!v.ending&&v.current?.chapter==="epilogue")return null;const owner=window.State.S,count=owner?.sunlitGarden?.visits||0;if(owner!==visitOwner||count!==visitCount){visitOwner=owner;visitCount=count;featured=gardenFeaturedVisitor(campaign,v,count);}return featured&&gardenTrustReady(campaign,v,featured)?featured:null;}
+ window.addEventListener("cat-bond-garden-entered",()=>{visitOwner=null;visitCount=null;featured=null;api.syncGardenTrust?.();});
  function talk(id,region,requestedScene){
   const v=api.view();if(requestedScene&&requestedScene!==v.current?.id)return false;
   if(region==="garden"&&id==="muling"&&v.current?.id==="prologue:P-05"&&!v.openingMet)return openingEncounter(api);
+  if(region==="garden"&&v.current?.chapter!=="epilogue"&&gardenTrustReady(campaign,v,id)&&(featuredVisitor(v)===id||api.residents("garden").some(n=>n.id===id)||skyChapterVisitors(v).includes(id))){
+   if(!v.gardenSecrets?.includes(id))return mountTrustConversation(id,api);
+   return mountHomeConversation(id,api,{trustVisit:true});
+  }
   if(region==="garden"&&skyChapterVisitors(v).includes(id)&&!api.ambientAvailable(region).some(a=>a.npc===id))return mountHomeConversation(id,api);
   // A completed story must not be treated as a pending scene. Luna’s home
   // conversation is the ending’s payoff, even if an old scene is retained in view.
@@ -63,7 +71,7 @@ function install(){
   if(region==="garden"&&(v.ending||skyChapterVisitors(v).includes(id)))return mountHomeConversation(id,api);
   return false;
  }
- const gardenAdapter={getHomeNpcs:()=>{const existing=api.residents("garden");const extra=skyChapterVisitors(api.view()).filter(id=>!existing.some(n=>n.id===id)).map(id=>({...api.npcProfile(id),visiting:true})).filter(n=>n.id);return [...existing,...extra];},drawHomeNpc(ctx,npc,position){return drawResident(ctx,npc.id,position)},interactHomeNpc:id=>talk(id,"garden")};
+ const gardenAdapter={getHomeNpcs:()=>{const v=api.view(),featured=featuredVisitor(v),existing=api.residents("garden"),ids=[...new Set([...existing.map(n=>n.id),...skyChapterVisitors(v),...(featured?[featured]:[])])];return ids.map(id=>{const p=existing.find(n=>n.id===id)||api.npcProfile(id);return p?{...p,visiting:!existing.some(n=>n.id===id),trustVisit:id===featured,privateTalk:gardenTrustReady(campaign,v,id)&&!v.gardenSecrets?.includes(id)&&v.current?.chapter!=="epilogue"}:null}).filter(Boolean);},drawHomeNpc(ctx,npc,position){return drawResident(ctx,npc.id,position)},interactHomeNpc:id=>talk(id,"garden")};
  window.SunlitGarden?.registerNarrativeAdapter?.(gardenAdapter);
  window.CatBondResonanceNPC=Object.freeze({residents:api.residents,profile:api.npcProfile,talk,drawResident,gardenAdapter});
 }

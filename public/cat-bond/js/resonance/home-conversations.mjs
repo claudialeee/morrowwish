@@ -1,6 +1,7 @@
 // Post-ending conversations use the canonical slot and choice outcomes. No second quest state.
 import {sideMemory} from "./side-adventures.mjs";
 import {campaign} from "./campaign.mjs";
+import {gardenSecrets,gardenSmallTalk,gardenTrustReady} from "./garden-trust.mjs";
 const lines={
  jiedeng:{normal:["今晚小猫们帮我挂好了风铃。我带了集市上的糖果。","The kittens helped hang the chimes tonight. I brought sweets from the market."],method:"precise-beacon",alternate:["那天古铃响起后，大家又听得出自家门前的铃了。","Ever since the town bell rang again, everyone can recognize the chime at their own door."]},
  qilan:{normal:["新地图放在这里啦！下回想去风铃镇，咱们一起抄近路。","I left the new map here! Next time we visit Windchime Town, let's take the shortcut."],method:"rapid-rescue",alternate:["我们一起画的第一条路，我还留着呢。下次我来带路！","I still have the first trail we drew together. Next time I'll lead!"]},
@@ -46,8 +47,8 @@ const visits={
  yahe:{action:["一起给月叶浇水","Water the moonleaf together"],done:["新芽在水珠下舒展开来。芽禾把第一片新叶留给花园。纪念物：月叶新芽。","A new shoot unfurls beneath the droplets. Fern leaves the first new leaf in the garden. Keepsake: Moonleaf sprout."]},
  xiaomao:{action:["点亮歪耳猫灯","Light the crooked-ear lantern"],done:["歪耳猫的影子跳上墙，小栗笑着把灯挂好。纪念物：歪耳灯。","The crooked-eared cat’s shadow jumps onto the wall. Pip hangs the lantern with a grin. Keepsake: Crooked-ear lantern."]}
 };
-export function mountHomeConversation(id,api){
- const view=api.view(),actor=campaign.cast[id],baseCopy=homeConversation(id,view,api.supportProfile(actor?.region),api.snapshot()),memories=sideMemory(id,window.State.S),copy=baseCopy&&[0,1].map(i=>[baseCopy[i],...memories.map(m=>m[i])].join(i?" ":""));
+export function mountHomeConversation(id,api,{trustVisit=false}={}){
+ const view=api.view(),actor=campaign.cast[id],baseCopy=homeConversation(id,view,api.supportProfile(actor?.region),api.snapshot())||(trustVisit?gardenSmallTalk[id]:null),memories=sideMemory(id,window.State.S),copy=baseCopy&&[0,1].map(i=>[baseCopy[i],...memories.map(m=>m[i])].join(i?" ":""));
  const stage=document.getElementById("stage");if(!stage||!copy||window.__game?.scene!=="yard")return false;
  const owner=window.State.S;api.close?.();document.querySelector(".res-home-conversation")?.dispatchEvent(new Event("cat-bond-close"));
  const root=document.createElement("div");root.className="cb-story-overlay is-visible res-host res-home-conversation";
@@ -61,3 +62,23 @@ export function mountHomeConversation(id,api){
  action.onclick=()=>{if(owner!==window.State.S||window.__game?.scene!=="yard"||!visit||finished)return;if(window.GardenExploration?.completeRevisit(id)){finished=true;window.MorrowwishAudio?.effect?.("discover");window.__game?.toast?.({zh:visit.done[0],en:visit.done[1]});render();close.focus();}};close.onclick=dispose;root.addEventListener("cat-bond-close",dispose);root.addEventListener("keydown",e=>{if(e.key==="Escape")dispose();});
  if(owner!==window.State.S)return false;stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();close.focus();return true;
 }
+
+ // A private conversation uses the existing dialogue skin and portrait only.
+ // Complete the final page to persist it; closing midway never consumes it.
+ export function mountTrustConversation(id,api){
+  const view=api.view(),actor=campaign.cast[id],lines=gardenSecrets[id],owner=window.State.S,stage=document.getElementById("stage");
+  if(!stage||!actor||!lines||window.__game?.scene!=="yard"||!gardenTrustReady(campaign,view,id)||view.gardenSecrets?.includes(id))return false;
+  const token=api.captureAction();api.close?.();document.querySelector(".res-home-conversation")?.dispatchEvent(new Event("cat-bond-close"));
+  const root=document.createElement("div");root.className="cb-story-overlay is-visible res-host res-home-conversation";root.dataset.gardenSecret=id;
+  const panel=document.createElement("section");panel.className="res-dialogue";panel.dataset.speaker=id;panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
+  const art=document.createElement("img");art.className="res-portrait";art.alt="";art.src=new URL(id==="muling"?"../../assets/core-art-remaster/leads/muling.webp":"../../assets/npc/"+id+"-painted.webp",import.meta.url).href;
+  const body=document.createElement("div"),title=document.createElement("h2"),line=document.createElement("p"),controls=document.createElement("div"),next=document.createElement("button"),close=document.createElement("button");
+  body.className="res-body";title.className="res-speaker";line.className="res-line";line.setAttribute("aria-live","polite");controls.className="res-controls";next.type=close.type="button";next.className="res-visible-next";controls.append(next,close);body.append(title,line,controls);panel.append(art,body);root.append(panel);
+  let cursor=0,disposed=false,failed=false;
+  const current=()=>!disposed&&owner===window.State.S&&window.__game?.scene==="yard"&&api.isCurrentAction(token);
+  function dispose(){disposed=true;root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);}
+  function render(){if(!current()){dispose();return}const zh=window.MorrowwishI18n?.get?.()==="zh",i=zh?0:1;title.textContent=actor.name[zh?"zh":"en"];line.textContent=lines[cursor][i]+(failed?(zh?"（保存失败，请重试。）":" (Save failed. Please try again.)"):"");next.textContent=cursor===lines.length-1?(zh?"结束对话":"Finish conversation"):(zh?"继续":"Continue");close.textContent=zh?"关闭":"Close";panel.setAttribute("aria-label",title.textContent);}
+  next.onclick=()=>{if(!current()){dispose();return}if(cursor<lines.length-1){cursor++;render();return}const result=api.completeGardenTrust(id,token);if(result?.ok)dispose();else{failed=true;render();}};
+  close.onclick=dispose;root.addEventListener("cat-bond-close",dispose);root.addEventListener("keydown",e=>{if(e.key==="Escape")dispose()});
+  stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();next.focus();return true;
+ }

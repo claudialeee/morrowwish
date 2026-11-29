@@ -178,6 +178,15 @@ class CatEntity {
       }
       return;
     }
+    // Starbell residents stay grounded at their spot. Only explicit facility
+    // tasks and player-directed movement may translate a cat.
+    if(window.__CAT_BOND_CANONICAL_ACTIVE__&&!this._gardenTask&&!this._buildTarget&&!this._gardenExploreTarget&&!this._gardenManualTarget){
+      this.walkVX=this.walkVY=this.vx=this.vy=0;this.motion=0;this.curious=false;
+      if(this.pose==='walk'||this.pose==='play')this.pose='idle';
+      const ground=gardenGround(this.W,this.H);
+      this.x=Math.max(ground.left,Math.min(ground.right,this.x));this.y=Math.max(ground.top,Math.min(ground.bottom,this.y));
+      return;
+    }
     this.timer -= dt;
     if (this.timer <= 0) this.pickBehavior();
 
@@ -285,6 +294,7 @@ class CatEntity {
       else if(mode==='nip') bob=Math.sin(this.t*4)*2;           // happy little rolls
       else bob=Math.sin(this.t*2.2)*1.5;                        // cave/tree: slow sleepy breathing
     } else if(atPlay && !sleepy){ bob=2+Math.sin(this.t*9)*3; }
+    if(window.__CAT_BOND_CANONICAL_ACTIVE__){bob=0;dx=0;}
     const playful=mode==='post'||mode==='nip'||(atPlay&&!sleepy&&!use);
     this._renderedYardScale=window.__CAT_BOND_CANONICAL_ACTIVE__?drawScale*.72:drawScale*yardMagnify;
     const growthForm=window.Growth ? Growth.visual(this.cat) : null;
@@ -1198,6 +1208,9 @@ class YardScene {
       }
     }
     this.updateDuoFacility();
+    // Explicit invitations and newly placed facilities still work; don't
+    // send idle RPG residents wandering toward random structures.
+    if(window.__CAT_BOND_CANONICAL_ACTIVE__&&!this._newBuildToVisit)return;
     if(this._duoFacility||this.placement?.relocating)return; // no new visits while placing an existing facility
     this._buildScan = (this._buildScan == null ? 2 : this._buildScan) - dt;
     if (this._buildScan > 0) return;
