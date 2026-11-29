@@ -2,7 +2,7 @@ import "./adventure-play.mjs?v=regional-depth-20261127";
 import {companionTalents} from "./companion-talents.mjs";
 import {campaign} from "./campaign.mjs";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=finale-memory-reveal-20261128";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=player-acceptance-20261128-r2";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=reconciliation-decode-20261129";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
 import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=narrative-continuity-20261128-r1";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
@@ -51,17 +51,24 @@ function install(){
   // interval before the slot-change listener runs cannot write to another slot.
   // Keep the garden visible until showKey mounts the handover illustration.
   let reconciliationArt=null,reconciliationGeneration=0;
+  if(openedScene==="finale:B-02")root.classList.add("res-reconciliation-illustrated");
+  const reconciliationReady=()=>openedScene!=="finale:B-02"||!root?.dataset.reconciliationLoading;
   function showReconciliationArt(cursor){
    if(openedScene!=="finale:B-02"||!root)return;
    const owner=root,phase=cursor>=3?"release":"paw",portrait=window.matchMedia("(orientation:portrait) and (max-width:700px)").matches,key=phase+(portrait?"-portrait":"-wide");
    if(owner.dataset.reconciliationRequested===key)return;
-   owner.dataset.reconciliationRequested=key;const generation=++reconciliationGeneration;
+   owner.dataset.reconciliationRequested=key;owner.dataset.reconciliationLoading="true";const generation=++reconciliationGeneration;
+   const active=()=>root===owner&&owner.isConnected&&generation===reconciliationGeneration;
+   const done=()=>{if(!active())return;delete owner.dataset.reconciliationLoading;dialogue?.render();};
+   const fail=()=>{if(!active())return;owner.dataset.reconciliationFailed="true";delete owner.dataset.reconciliationLoading;dialogue?.render();};
    const img=document.createElement("img");img.alt="";img.className="res-reconciliation-painting";
-   img.onload=async()=>{try{await img.decode?.();if(root!==owner||!owner.isConnected||generation!==reconciliationGeneration)return;reconciliationArt?.remove();reconciliationArt=img;owner.prepend(img);owner.classList.add("res-reconciliation-illustrated");owner.dataset.reconciliationArt=phase;}catch(_){}};
+   img.onload=async()=>{try{await img.decode?.();if(!active())return;reconciliationArt?.remove();reconciliationArt=img;owner.prepend(img);owner.dataset.reconciliationArt=phase;delete owner.dataset.reconciliationFailed;requestAnimationFrame(()=>requestAnimationFrame(done));}catch(_){fail();}};
+   img.onerror=fail;setTimeout(()=>{if(active()&&owner.dataset.reconciliationLoading)fail();},12000);
    img.src=new URL("../../assets/"+(portrait?"mobile-portrait/story-finale-luna-":"core-art-remaster/story/finale-luna-")+phase+".webp",import.meta.url).href;
   }
   const boundEngine={view:()=>runtime.isCurrentAction(action)?runtime.view():{current:null},choose:id=>runtime.choose(id,action),nextLine:()=>runtime.nextLine(action)};
-  dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,onRender:(view,k)=>{showReconciliationArt(view.cursor);libraryReveal?.render(view,k);if(openedScene==="sky:S-03"&&view.cursor===2&&!root.dataset.sharedSignal){root.dataset.sharedSignal="true";window.MorrowwishAudio?.note?.(392,.24,.12);const owner=root;setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.12)},260);}if(openedScene==="harbor:H-03"&&view.cursor===1&&!root.dataset.bellResponse){root.dataset.bellResponse="true";const cue=document.createElement("div");cue.setAttribute("aria-hidden","true");cue.style.cssText="position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);width:clamp(100px,24vw,200px);aspect-ratio:1;pointer-events:none;z-index:0;border:3px solid #f9d788;border-radius:50%;box-shadow:0 0 48px #f8d77caa";root.prepend(cue);const a=cue.animate?.([{opacity:0,transform:"translate(-50%,-50%) scale(.5)"},{opacity:.9,transform:"translate(-50%,-50%) scale(1)"},{opacity:0,transform:"translate(-50%,-50%) scale(1.8)"}],{duration:900});a?.finished.then(()=>cue.remove(),()=>cue.remove());setTimeout(()=>cue.remove(),1000);window.MorrowwishAudio?.note?.(392,.24,.14);const owner=root;setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.14)},260);}},onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
+  showReconciliationArt(v.cursor);
+  dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,canAdvance:reconciliationReady,onRender:(view,k)=>{showReconciliationArt(view.cursor);libraryReveal?.render(view,k);if(openedScene==="sky:S-03"&&view.cursor===2&&!root.dataset.sharedSignal){root.dataset.sharedSignal="true";window.MorrowwishAudio?.note?.(392,.24,.12);const owner=root;setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.12)},260);}if(openedScene==="harbor:H-03"&&view.cursor===1&&!root.dataset.bellResponse){root.dataset.bellResponse="true";const cue=document.createElement("div");cue.setAttribute("aria-hidden","true");cue.style.cssText="position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);width:clamp(100px,24vw,200px);aspect-ratio:1;pointer-events:none;z-index:0;border:3px solid #f9d788;border-radius:50%;box-shadow:0 0 48px #f8d77caa";root.prepend(cue);const a=cue.animate?.([{opacity:0,transform:"translate(-50%,-50%) scale(.5)"},{opacity:.9,transform:"translate(-50%,-50%) scale(1)"},{opacity:0,transform:"translate(-50%,-50%) scale(1.8)"}],{duration:900});a?.finished.then(()=>cue.remove(),()=>cue.remove());setTimeout(()=>cue.remove(),1000);window.MorrowwishAudio?.note?.(392,.24,.14);const owner=root;setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.14)},260);}},onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
   return true;
  }
  function showAccountability(action){

@@ -4,6 +4,19 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {campaign} from '../public/cat-bond/js/resonance/campaign.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
+async function checkReconciliationPainting(page,portrait){
+ const v=await page.evaluate(()=>CatBondResonance.view());
+ if(v.current?.id!=="finale:B-02"||v.cursor>=v.current.lines.length)return false;
+ const phase=v.cursor>=3?"release":"paw",root=page.locator('.res-host[data-scene="finale:B-02"]');
+ await root.locator('.res-dialogue').waitFor({state:'visible',timeout:15000});
+ const data=await root.evaluate(async(el,phase)=>{
+  const im=el.querySelector('.res-reconciliation-painting'),panel=el.querySelector('.res-dialogue'),portrait=panel?.querySelector('.res-portrait');
+  await im?.decode();const bounds=el.getBoundingClientRect(),p=panel.getBoundingClientRect();
+  return {phase:el.dataset.reconciliationArt,expected:phase,src:im?.currentSrc||"",w:im?.naturalWidth||0,h:im?.naturalHeight||0,portraitHidden:!portrait||portrait.hidden||getComputedStyle(portrait).display==="none",inside:p.bottom<=bounds.bottom+2&&p.top>=bounds.top-2,loading:!!el.dataset.reconciliationLoading};
+ },phase);
+ assert.equal(data.phase,phase);assert.ok(data.src.endsWith("finale-luna-"+phase+".webp"));assert.equal(data.w,portrait?1080:1920);assert.equal(data.h,portrait?1920:1080);assert.ok(data.portraitHidden&&data.inside&&!data.loading,JSON.stringify(data));
+ return true;
+}
 const origin=process.env.CAT_BOND_SMOKE_ORIGIN||'http://127.0.0.1:8765';
 const portrait=process.env.STARBELL_WORK_PROFILE==='portrait',lang=process.env.STARBELL_WORK_LANG||(portrait?'zh':'en');
 const fixture=process.env.STARBELL_CHAPTER_FIXTURE?JSON.parse(await readFile(process.env.STARBELL_CHAPTER_FIXTURE,'utf8')):null;
@@ -25,6 +38,7 @@ const captured=new Set();
  // Validate the shared compact card on every ordinary dialogue visited, not just a single chapter.
  const compactDialogues=new Set();
  async function checkCompactDialogue(){
+   if(await checkReconciliationPainting(page,portrait)){await shot('reconciliation-'+(await page.evaluate(()=>CatBondResonance.view().cursor>=3?'release':'paw')));return;}
    if(!portrait)return;
    const panel=page.locator('.res-host:visible:not(.res-emotional-art):not(.res-homecoming):not(.rw-lookout-full) .res-dialogue:visible:has(.res-portrait:not([hidden])):not(:has(.sky-lookout-view))').first();
    if(!await panel.count()){const library=page.locator('.res-host[data-scene^="library:"]:visible .res-line:visible');assert.equal(await library.count(),0,'Library speaker portrait must be present');return;}

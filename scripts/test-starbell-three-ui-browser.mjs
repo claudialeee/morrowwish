@@ -7,6 +7,19 @@ import {campaign} from '../public/cat-bond/js/resonance/campaign.mjs';
 import {makeEngine} from '../public/cat-bond/js/resonance/engine.mjs';
 import {developerCheckpoint} from '../public/cat-bond/js/resonance/developer-preview.mjs';
 import {mkdir} from 'node:fs/promises';
+async function checkReconciliationPainting(page,portrait){
+ const v=await page.evaluate(()=>CatBondResonance.view());
+ if(v.current?.id!=="finale:B-02"||v.cursor>=v.current.lines.length)return false;
+ const phase=v.cursor>=3?"release":"paw",root=page.locator('.res-host[data-scene="finale:B-02"]');
+ await root.locator('.res-dialogue').waitFor({state:'visible',timeout:15000});
+ const data=await root.evaluate(async(el,phase)=>{
+  const im=el.querySelector('.res-reconciliation-painting'),panel=el.querySelector('.res-dialogue'),portrait=panel?.querySelector('.res-portrait');
+  await im?.decode();const bounds=el.getBoundingClientRect(),p=panel.getBoundingClientRect();
+  return {phase:el.dataset.reconciliationArt,expected:phase,src:im?.currentSrc||"",w:im?.naturalWidth||0,h:im?.naturalHeight||0,portraitHidden:!portrait||portrait.hidden||getComputedStyle(portrait).display==="none",inside:p.bottom<=bounds.bottom+2&&p.top>=bounds.top-2,loading:!!el.dataset.reconciliationLoading};
+ },phase);
+ assert.equal(data.phase,phase);assert.ok(data.src.endsWith("finale-luna-"+phase+".webp"));assert.equal(data.w,portrait?1080:1920);assert.equal(data.h,portrait?1920:1080);assert.ok(data.portraitHidden&&data.inside&&!data.loading,JSON.stringify(data));
+ return true;
+}
 const origin=process.env.CAT_BOND_SMOKE_ORIGIN||'http://127.0.0.1:8765';
 const portrait=process.env.STARBELL_WORK_PROFILE==='portrait',lang=portrait?'zh':'en';
 const browser=await chromium.launch({headless:true});

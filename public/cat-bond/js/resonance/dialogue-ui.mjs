@@ -6,7 +6,7 @@ export const awaitingGameplay=v=>!!(v.current&&!v.lineReady&&!hasDialogueChoice(
 // A before-action choice intentionally makes lineReady false until chosen.
 // Entry controls must still open the dialogue for that choice.
 export const hasPendingDialogue=v=>!!(v.current&&(hasDialogueChoice(v)||(v.lineReady&&v.cursor<v.current.lines.length)));
-export function mountDialogue({root,engine,campaign,language,resolvePortrait,onPersist,onClose,onAwaitAction,onLanguage,onRender}) {
+export function mountDialogue({root,engine,campaign,language,resolvePortrait,onPersist,onClose,onAwaitAction,onLanguage,onRender,canAdvance=()=>true}) {
  if(!root||typeof resolvePortrait!=="function"||typeof onPersist!=="function")throw Error("Dialogue host adapter incomplete");
  const el=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e};
  const panel=el("section","res-dialogue"),art=el("img","res-portrait"),body=el("div","res-body"),name=el("h2","res-speaker"),line=el("p","res-line"),choices=el("div","res-choices"),tools=el("div","res-controls"),history=el("div","res-history");
@@ -22,8 +22,8 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  const persist=r=>{if(!r.ok){panel.dataset.error=r.reason||"save-failed";line.setAttribute("aria-label",lang()==="zh"?"保存或推进失败，请重试":"Unable to save or advance. Retry.");return false}delete panel.dataset.error;line.removeAttribute("aria-label");onPersist(r.state);return true};
  function stop(){clearTimeout(timer);timer=0}
  const lookoutPending=v=>v.current?.id==="sky:S-04"&&(!!lookout?.pending||(v.cursor===0&&!lookout?.pose));
- function next(){const v=engine.view();if(lookoutPending(v)||!v.current||!v.lineReady||v.cursor>=v.current.lines.length)return;const l=v.current.lines[v.cursor];if(persist(engine.nextLine())){sessionHistory.push(l);render()}}
- function skip(){const v=engine.view();if(!v.current||lookoutPending(v))return;while(engine.view().lineReady&&engine.view().cursor<v.current.lines.length){const l=v.current.lines[engine.view().cursor];if(!persist(engine.nextLine()))break;sessionHistory.push(l)}render()}
+ function next(){const v=engine.view();if(!canAdvance()||lookoutPending(v)||!v.current||!v.lineReady||v.cursor>=v.current.lines.length)return;const l=v.current.lines[v.cursor];if(persist(engine.nextLine())){sessionHistory.push(l);render()}}
+ function skip(){const v=engine.view();if(!canAdvance()||!v.current||lookoutPending(v))return;while(engine.view().lineReady&&engine.view().cursor<v.current.lines.length){const l=v.current.lines[engine.view().cursor];if(!persist(engine.nextLine()))break;sessionHistory.push(l)}render()}
  function button(id,fn){const b=el("button");b.type="button";b.addEventListener("click",fn);tools.append(b);buttons[id]=b;return b}
  button("next",next).classList.add("res-visible-next");button("auto",()=>{automatic=!automatic;render()}).classList.add("res-legacy-control");const skipButton=button("skip",skip);skipButton.classList.add("res-skip-top");root.append(skipButton);button("history",()=>{showHistory=!showHistory;render()}).classList.add("res-legacy-control");button("close",()=>{dispose();onClose?.()}).classList.add("res-legacy-control");
  const speedSelect=el("select");for(const n of [.75,1,1.5,2]){const o=el("option");o.value=n;o.textContent=n+"×";speedSelect.append(o)}speedSelect.value=String(speed);speedSelect.addEventListener("change",()=>{speed=Number(speedSelect.value);render()});tools.append(speedSelect);speedSelect.classList.add("res-legacy-control");buttons.language?.classList.add("res-legacy-control");const preferences={get auto(){return automatic},get speed(){return speed},get history(){return showHistory},toggleAuto(){automatic=!automatic;window.__cbDialoguePrefs={auto:automatic,speed};render()},cycleSpeed(){speed=[.75,1,1.5,2][([.75,1,1.5,2].indexOf(speed)+1)%4];window.__cbDialoguePrefs={auto:automatic,speed};speedSelect.value=String(speed);render()},toggleHistory(){showHistory=!showHistory;render()}};window.CatBondDialogueSettings=preferences;const clickAdvance=ev=>{if(ev.target.closest("button,select,input,textarea,a,.res-history,.res-choices")||!root.isConnected)return;next()};root.addEventListener("click",clickAdvance);
@@ -45,8 +45,9 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  buttons.next.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.skip.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.auto.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.history.setAttribute("aria-pressed",String(showHistory));
  for(const h of sessionHistory){const p=el("p");p.textContent=(h.narration?s.title[k]:displayName(h.speaker,s,k))+" · "+h.text[k];history.append(p)}
  if(automatic&&l&&!choiceVisible&&!lookoutPending(v))timer=setTimeout(()=>{if(document.getElementById("cb-system-menu")?.hidden!==false)next();else render();},Math.max(850,Math.min(5500,(800+l.text[k].length*48)/speed)));
- if(s.id==="sky:S-04"||s.id==="epilogue:E-03")setPortrait(null);
+ if(s.id==="sky:S-04"||s.id==="epilogue:E-03"||s.id==="finale:B-02")setPortrait(null);
  onRender?.(v,k);
+ if(!canAdvance()){stop();buttons.next.disabled=buttons.skip.disabled=buttons.auto.disabled=true;}
  if(!l&&!choiceVisible)onAwaitAction?.({reason:"gameplay-or-scene-transition",scene:s.id,objective:v.objective});
  }
  function keyboard(ev){if(disposed||panel.hidden||ev.target?.closest?.("button,select,input,textarea"))return;if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();next()}else if(ev.key==="Escape"){ev.preventDefault();window.CatBondSystemMenu?.open?.()}}

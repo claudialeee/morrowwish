@@ -123,3 +123,6 @@ body:has(.res-ending-title) #cb-system-toggle,body:has(.res-ending-title) #cb-sy
 #stage .res-host.res-reconciliation-illustrated .res-portrait{display:none!important}
 #stage .res-host.res-reconciliation-illustrated .res-body{grid-column:1!important}
 @media(orientation:portrait){#stage .res-host.res-reconciliation-illustrated .res-dialogue{max-height:31%!important}}
+
+#stage .res-host[data-reconciliation-loading] .res-dialogue,#stage .res-host[data-reconciliation-loading] .res-skip-top{visibility:hidden!important;pointer-events:none!important}
+#stage .res-host[data-reconciliation-failed] .res-dialogue{visibility:visible!important}
