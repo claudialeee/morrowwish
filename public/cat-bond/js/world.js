@@ -914,18 +914,16 @@ class YardScene {
     // While visibly using a structure, render the kitten in front of its object
     // (scratching/rolling/lounging) — EXCEPT a 'behind' use (tucked inside the cave),
     // where it must render behind the dome so only its front half peeks out.
-    // The full-body dialogue portrait replaces the speaking protagonist, not the other cats.
-    // This render path is shared by desktop and mobile garden layouts.
-    const speakingPortrait=window.__CAT_BOND_CANONICAL_ACTIVE__&&document.querySelector('.res-host .res-dialogue[data-speaker="player"]:not([hidden]) .res-portrait:not([hidden])');
-    const portraitOwnsPlayer=!!(speakingPortrait?.complete&&speakingPortrait.naturalWidth&&speakingPortrait.getClientRects().length&&getComputedStyle(speakingPortrait).visibility!=='hidden');
-    const speakingPlayer=portraitOwnsPlayer?this.game.yardPlayer?.():null;
+    // Match regional dialogue: show the painted setting behind the compact card,
+    // not a second set of differently scaled standing characters.
+    const dialogueActive=window.__CAT_BOND_CANONICAL_ACTIVE__&&this.game.worldDialogueOpen?.();
     for(const e of this.entities){
-      const story=document.querySelector(".res-host.is-visible .res-dialogue:not([hidden])"),portrait=story?.querySelector(".res-portrait:not([hidden])"),speaker=story?.dataset.speaker,owns=portrait?.complete&&portrait.naturalWidth&&portrait.getClientRects().length&&getComputedStyle(portrait).visibility!=="hidden";if(e===speakingPlayer||owns&&speaker===e.cat.storyActor)continue;
+      if(dialogueActive)continue;
       const using=e._playBuilding&&e._playBuildT>0;
       const behind=using&&e._buildUse?.behind;
       drawables.push({ y:e.y+(using?(behind?-24:20):0), kind:'cat', ref:e });
     }
-    if (this.hide && !this.hide.found) drawables.push({ y: this.hide.spot.y + 0.1, kind: 'hide', ref: this.hide });
+    if (!dialogueActive && this.hide && !this.hide.found) drawables.push({ y: this.hide.spot.y + 0.1, kind: 'hide', ref: this.hide });
     drawables.sort((a, b) => a.y - b.y);
     for (const d of drawables) {
       if (d.kind === 'bush') this.drawBush(ctx, d.ref);
