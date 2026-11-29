@@ -17,7 +17,7 @@ function checkOptional(engine,scene){
   const before=engine.snapshot();
   ok(engine.ambient(id,op),id);
   const after=engine.snapshot();
-  assert.equal(after.trust[activity.npc],before.trust[activity.npc]+1,id+' trust gain');
+  assert.equal(after.trust[activity.npc],before.trust[activity.npc]+2,id+' trust gain');
   assert.equal(engine.ambient(id,op).ok,false,id+' rejects duplicate');
   assert.ok(!engine.ambientAvailable(activity.region).some(x=>x.id===id),id+' removed after completion');
   assert.deepEqual(makeEngine(campaign,after).snapshot(),after,id+' reload');
