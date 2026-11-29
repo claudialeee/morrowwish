@@ -7,7 +7,7 @@ import "./title-entry.mjs?v=player-visible-20261128";
 import "./chapter-cinematics.mjs?v=finale-memory-reveal-20261128";
 import "./forge-combat-runtime.mjs?v=player-acceptance-20261128-r1";
 import "./regional-combat.mjs?v=player-acceptance-20261128-r1";
-import "./finale-combat.mjs?v=finale-memory-reveal-20261128";
+import "./finale-combat.mjs?v=luna-health-garden-memory-20261128";
 import "./resonance-book.mjs?v=work-closure-20261127-r3";
 
 window.__CAT_BOND_CANONICAL_RELEASE__ = true;

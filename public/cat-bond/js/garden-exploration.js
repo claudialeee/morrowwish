@@ -17,6 +17,8 @@ function reduce(before,event,canOpenDoor=false){
  case 'nameplate':if(next.nameplate)return null;next.nameplate=true;break;
  case 'nameplate-home':if(!canOpenDoor||next.nameplateHome)return null;next.nameplateHome=true;break;
  case 'moonleaf-touch':if(!canOpenDoor||next.moonleafTouched)return null;next.moonleafTouched=true;break;
+ case 'memory-lantern':if(!canOpenDoor||next.keepsakes.includes(event))return null;remember(event);break;
+ case 'memory-map':if(!canOpenDoor||next.keepsakes.includes(event))return null;remember(event);break;
  case 'revisit-qilan':case 'revisit-yahe':case 'revisit-xiaomao':if(!canOpenDoor||next.keepsakes.includes(event))return null;remember(event);break;
  default:return null;
  }return next;
@@ -45,7 +47,9 @@ const targets={
  door:{labels:['打不开的旧屋','Locked old house'],type:'door',points:[[.18,.37]]},
  'chart-echo':{labels:['旧铃的回应','Investigate the answering bell'],type:'door',points:[[.58,.36]]},
  'chart-0':{labels:['飞走的航图','Windblown chart'],type:'chart',points:[[.75,.36]]},
- 'chart-1':{labels:['另一片航图 · 可选','Another chart piece · optional'],type:'chart',points:[[.40,.59]]}
+ 'chart-1':{labels:['另一片航图 · 可选','Another chart piece · optional'],type:'chart',points:[[.40,.59]]},
+ 'memory-map':{labels:['查看旅行地图','Read journey map'],type:'chart',points:[[.30,.53]]},
+ 'memory-lantern':{labels:['点亮歪耳灯','Light crooked-ear lantern'],type:'door',points:[[.60,.42]]}
 };
 let layer=null,buttons=new Map(),owner=null,popup=null,pending=null,projection=null;
 function closePopup(){popup?.remove();popup=null;}
@@ -69,6 +73,15 @@ function postcardView(){
  const thought=document.createElement('p');thought.textContent=view()?.ending?tr('原来这就是我们当年约好的那杯茶。','So this was the tea we promised to share.'):tr('多拿一只杯子？不知道以前是谁在这儿一起喝茶。','An extra cup? I wonder who used to share tea here.');thought.style.margin='0';thought.style.fontWeight='600';
  const close=document.createElement('button');close.type='button';close.textContent=tr('收好明信片','Put the postcard away');close.onclick=closePopup;popup.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closePopup();}};popup.append(title,photo,note,thought,close);layer.append(popup);close.focus();
 }
+function memoryView(id){
+ if(popup)return;const lantern=id==='memory-lantern',s=read(owner),lit=s.keepsakes.includes(id);
+ popup=document.createElement('section');popup.className='sg-discovery-choice sg-memory-view';popup.setAttribute('role','dialog');popup.setAttribute('aria-modal','true');
+ const title=document.createElement('strong'),art=document.createElement('img'),copy=document.createElement('p'),action=document.createElement('button'),close=document.createElement('button');
+ title.textContent=lantern?tr('小栗的歪耳灯','Pip’s crooked-ear lantern'):tr('六地旅行地图','Map of the six regions');popup.setAttribute('aria-label',title.textContent);art.src='assets/canon22-final-art/'+(lantern?'garden-lantern':'garden-route-map')+'.webp';art.alt=title.textContent;action.type=close.type='button';close.textContent=tr('放回去','Put it back');close.onclick=closePopup;
+ function render(){const done=read(owner).keepsakes.includes(id);copy.textContent=lantern?(done?tr('暖暖的灯光照出歪耳小猫。暮铃：小栗看到一定会很开心！','A warm glow reveals a crooked-eared cat. Luna: Pip would be delighted!'):tr('小栗送给我们的灯，还记得千灯城的影子戏吗？','The lantern Pip gave us. Remember Lantern City’s shadow show?')):(done?tr('地图上留下了六地的爪印。暮铃：下次我们还可以一起去看望大家！','Pawprints mark all six regions. Luna: We can visit everyone again together!'):tr('绮岚送来的地图，记录着我们一起走过的六个地方。','The map from Qilan records the six places we visited together.'));action.hidden=done;action.textContent=lantern?tr('点亮灯笼','Light the lantern'):tr('标记我们的旅程','Mark our journey');art.classList.toggle('is-lit',lantern&&done);}
+ action.onclick=()=>{if(owner!==rootState()||!eligible()){closePopup();return;}if(commit(id)){pulse(id);window.MorrowwishAudio?.note?.(523.25,.35,.12);render();}};
+ popup.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closePopup();}};popup.append(title,art,copy,action,close);layer.append(popup);render();(lit?close:action).focus();
+}
 function snackChoice(){if(popup)return;popup=document.createElement('section');popup.className='sg-discovery-choice';popup.setAttribute('role','dialog');popup.setAttribute('aria-label',tr('鱼饼','Fish cake'));
  const p=document.createElement('p');p.textContent=tr('一小块香喷喷的鱼饼。','A delicious little fish cake.');popup.append(p);
  for(const [id,a,b] of [['snack-keep','带在身上','Keep for later'],['snack-eat','现在吃掉','Eat now'],['close','暂时不拿','Leave it']]){const button=document.createElement('button');button.type='button';button.textContent=tr(a,b);button.onclick=()=>{if(owner!==rootState()||!eligible()){closePopup();return}if(id==='close'){closePopup();return}if(commit(id)){closePopup();pulse('snack');toast(id==='snack-keep'?'获得：鱼饼 ×1':'香香脆脆的，适合出门前吃。',id==='snack-keep'?'Received: Fish cake ×1':'A crisp little breakfast.');}};popup.append(button);}layer.append(popup);
@@ -86,6 +99,7 @@ function interact(id,arrived=false){if(owner!==rootState()||!eligible()||covered
  const s=read(owner);
  if(id==='butterfly'||id==='moonleaf'){closePopup();return startChase(id);}cancelChase();
  if(id==='snack'){snackChoice();return true;}closePopup();
+ if(id==='memory-map'||id==='memory-lantern'){if(!journeyKeepsakes(owner,view()))return false;memoryView(id);return true;}
  if(id==='nameplate'){const ended=!!view()?.ending,event=ended?'nameplate-home':'nameplate';if(!(ended?s.nameplateHome:s.nameplate)){if(!commit(event))return false;pulse(id);}signView(ended);return true;}
  if(id==='door'){if(!view()?.completed?.includes('harbor:H-05')){toast('门闩卡住啦。先去附近的小镇打听一下吧。','The latch is stuck. Try asking around the nearby town first.');return true;}if(!s.door){if(!commit('door'))return false;pulse(id);}postcardView();return true;}
  if(!commit(id))return false;pulse(id);
@@ -103,9 +117,9 @@ const finalArtCache=new Map();
 function finalArt(ctx,name,x,y,w,h){if(typeof Image!=='function')return false;let im=finalArtCache.get(name);if(!im){im=new Image();im.decoding='async';im.src='assets/canon22-final-art/'+name+'.webp';finalArtCache.set(name,im);}if(!im.complete||!im.naturalWidth)return false;const s=Math.min(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*s,dh=im.naturalHeight*s;ctx.drawImage(im,x-dw/2,y-dh/2,dw,dh);return true;}
 function drawJourney(ctx,w,h,art,root,v){const k=journeyKeepsakes(root,v);if(!k)return;const pos=(x,y)=>[art.x+art.width*x,art.y+art.height*y],s=Math.max(.7,Math.min(1.25,w/960));ctx.save();const place=(x,y,draw)=>{ctx.save();ctx.translate(...pos(x,y));ctx.scale(s,s);draw();ctx.restore();};const oval=(x,y,rx,ry,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();};
 if(read(root).nameplateHome)place(.25,.40,()=>{ctx.fillStyle='#b98c62';ctx.strokeStyle='#75533e';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(-32,-17,64,34,6);ctx.fill();ctx.stroke();const name=String(root?.cats?.[0]?.nickname||'').trim();ctx.fillStyle='#543925';ctx.font='600 11px system-ui,sans-serif';ctx.textAlign='center';if(name)ctx.fillText(name,0,-5,56);for(const x of [-10,10]){const y=name?6:0;oval(x,y,4,3,'#72503a');for(const dx of [-4,0,4])oval(x+dx,y-5,1.8,2,'#72503a');}});
-if(k.map)place(.30,.53,()=>{if(finalArt(ctx,'garden-route-map',0,0,86,58)){if(read(root).keepsakes.includes('revisit-qilan')){oval(10,-5,5,5,'#ffe2a0');oval(10,-5,2,2,'#a86c52');}return;}ctx.fillStyle='#f4dfb3';ctx.fillRect(-23,-14,46,28);ctx.strokeStyle='#779c85';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-16,8);ctx.lineTo(-6,-4);ctx.lineTo(5,4);ctx.lineTo(17,-8);ctx.stroke();oval(17,-8,3,3,'#d39e61');});
+if(k.map)place(.30,.53,()=>{if(finalArt(ctx,'garden-route-map',0,0,86,58)){if(read(root).keepsakes.includes('revisit-qilan')||read(root).keepsakes.includes('memory-map')){oval(10,-5,5,5,'#ffe2a0');oval(10,-5,2,2,'#a86c52');}return;}ctx.fillStyle='#f4dfb3';ctx.fillRect(-23,-14,46,28);ctx.strokeStyle='#779c85';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-16,8);ctx.lineTo(-6,-4);ctx.lineTo(5,4);ctx.lineTo(17,-8);ctx.stroke();oval(17,-8,3,3,'#d39e61');});
 if(k.moonleaf)place(.76,.70,()=>{if(finalArt(ctx,'garden-moonleaf',0,-23,80,94)){if(read(root).moonleafTouched||read(root).keepsakes.includes('revisit-yahe')){oval(-13,-43,3,3,'#ffecc0');oval(15,-46,3,3,'#ffecc0');}return;}oval(0,4,22,7,'#987450');ctx.strokeStyle='#719b5d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,3);ctx.quadraticCurveTo(-4,-14,1,-25);ctx.stroke();oval(-7,-17,read(root).moonleafTouched?12:5,5,'#a8cf85');oval(8,-26,read(root).moonleafTouched?13:5,6,'#d4e5a1');if(read(root).moonleafTouched){oval(-13,-29,3,3,'#ffecc0');oval(15,-32,3,3,'#ffecc0');}});
-if(k.lantern!==null)place(.60,.42,()=>{if(finalArt(ctx,'garden-lantern',0,0,72,82)){finalArt(ctx,read(root).keepsakes.includes('revisit-xiaomao')?'shadow-cat':(['shadow-fish','shadow-butterfly','shadow-cat'][k.lantern]||'shadow-cat'),0,0,22,20);return;}oval(0,0,17,20,'#f6bd74');oval(0,0,13,16,'#ffe1a0');ctx.fillStyle='#75553f';if(k.lantern===0){oval(0,0,7,4,'#75553f');ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(-12,-5);ctx.lineTo(-12,5);ctx.fill();}else if(k.lantern===1){oval(-4,-2,4,6,'#75553f');oval(4,-2,4,6,'#75553f');}else{oval(0,2,7,6,'#75553f');ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(-8,-9);ctx.lineTo(0,-4);ctx.lineTo(6,-10);ctx.lineTo(7,1);ctx.fill();}oval(12,-15,3,3,'#fff9cf');});
+if(k.lantern!==null)place(.60,.42,()=>{if(read(root).keepsakes.includes('memory-lantern')){const glow=ctx.createRadialGradient(0,0,3,0,0,62);glow.addColorStop(0,'#ffdd8a99');glow.addColorStop(1,'#ffdd8a00');ctx.fillStyle=glow;ctx.fillRect(-62,-62,124,124);}if(finalArt(ctx,'garden-lantern',0,0,72,82)){finalArt(ctx,read(root).keepsakes.includes('revisit-xiaomao')?'shadow-cat':(['shadow-fish','shadow-butterfly','shadow-cat'][k.lantern]||'shadow-cat'),0,0,22,20);return;}oval(0,0,17,20,'#f6bd74');oval(0,0,13,16,'#ffe1a0');ctx.fillStyle='#75553f';if(k.lantern===0){oval(0,0,7,4,'#75553f');ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(-12,-5);ctx.lineTo(-12,5);ctx.fill();}else if(k.lantern===1){oval(-4,-2,4,6,'#75553f');oval(4,-2,4,6,'#75553f');}else{oval(0,2,7,6,'#75553f');ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(-8,-9);ctx.lineTo(0,-4);ctx.lineTo(6,-10);ctx.lineTo(7,1);ctx.fill();}oval(12,-15,3,3,'#fff9cf');});
 place(.48,.67,()=>{oval(0,7,30,11,'#b5966e');for(let i=0;i<k.cups;i++){const x=(i-(k.cups-1)/2)*16;if(finalArt(ctx,'garden-teacup',x,0,27,26))continue;oval(x,0,6,5,'#f9eed9');oval(x,-3,5,2,'#b77b46');ctx.strokeStyle='#fff4df';ctx.beginPath();ctx.arc(x+6,0,3,-1,1);ctx.stroke();}});
 /* Flight memory remains in the journal. */ctx.restore();}
 // Place full, real touch rectangles, not guessed icon centers. Use a
@@ -135,20 +149,20 @@ function draw(parent,ctx,w,h,npcRects=[]){
  const placed=[...parent.querySelectorAll('.sg-prologue-guide:not([hidden]),.sg-npc-talk-marker:not([hidden])')].map(el=>relative(el.getBoundingClientRect())).concat(npcRects);
  // Required chart pieces take precedence over optional discoveries.
  const ordered=[...buttons].sort(([a],[b])=>Number(b.startsWith('chart-'))-Number(a.startsWith('chart-')));
- for(const [id,b] of ordered){const def=targets[id],isChart=id.startsWith('chart-'),show=id==='butterfly'?s.butterfly<3:id==='seed'?!s.seed:id==='snack'?!s.snack:id==='door'?!v?.ending:id==='nameplate'?!v?.ending:id==='moonleaf'?!!v?.ending&&!!journeyKeepsakes(owner,v)?.moonleaf&&!s.moonleafTouched:id==='chart-echo'?s.chartStarted&&s.parts.includes(0)&&!s.chartEcho&&!v?.openingMet&&v?.current?.id==='prologue:P-05':id==='chart-1'?s.chartStarted&&s.parts.includes(0)&&!s.parts.includes(1):s.chartStarted&&!v?.openingMet&&v?.current?.id==='prologue:P-05'&&!s.parts.includes(0);
+ for(const [id,b] of ordered){const def=targets[id],isChart=id.startsWith('chart-'),memory=id.startsWith('memory-'),keepsakes=memory?journeyKeepsakes(owner,v):null,show=memory?(id==='memory-map'?!!keepsakes?.map:!!keepsakes&&keepsakes.lantern!==null):id==='butterfly'?s.butterfly<3:id==='seed'?!s.seed:id==='snack'?!s.snack:id==='door'?!v?.ending:id==='nameplate'?!v?.ending:id==='moonleaf'?!!v?.ending&&!!journeyKeepsakes(owner,v)?.moonleaf&&!s.moonleafTouched:id==='chart-echo'?s.chartStarted&&s.parts.includes(0)&&!s.chartEcho&&!v?.openingMet&&v?.current?.id==='prologue:P-05':id==='chart-1'?s.chartStarted&&s.parts.includes(0)&&!s.parts.includes(1):s.chartStarted&&!v?.openingMet&&v?.current?.id==='prologue:P-05'&&!s.parts.includes(0);
   b.hidden=!show||isChart;if(b.hidden)continue;
   b.dataset.questPrimary=String(id==='nameplate'&&v?.current?.id==='prologue:P-05'&&!v?.openingMet);
   const p=def.points[id==='butterfly'?Math.min(2,s.butterfly):0];
-  const wx=left+(right-left)*p[0],wy=top+(bottom-top)*p[1],ground=window.World?.gardenGround?.(w,h);
+  const wx=memory?art.x+art.width*p[0]:left+(right-left)*p[0],wy=memory?art.y+art.height*p[1]:top+(bottom-top)*p[1],ground=window.World?.gardenGround?.(w,h);
   b._gardenWorldPoint=ground?{x:Math.max(ground.left,Math.min(ground.right,wx)),y:Math.max(ground.top,Math.min(ground.bottom,wy+18))}:{x:wx,y:wy};
-  const pt=b._gardenWorldPoint;if(b.dataset.questPrimary!=='true'&&!isChart&&id!=='door'&&id!=='nameplate'&&id!=='butterfly'&&id!=='snack'&&pending?.id!==id&&game?.yardExploreEnabled?.()&&!game.yardNear(pt.x,pt.y,.28)){b.hidden=true;continue;}
+  const pt=b._gardenWorldPoint;if(b.dataset.questPrimary!=='true'&&!isChart&&!memory&&id!=='door'&&id!=='nameplate'&&id!=='butterfly'&&id!=='snack'&&pending?.id!==id&&game?.yardExploreEnabled?.()&&!game.yardNear(pt.x,pt.y,.28)){b.hidden=true;continue;}
   const preferredX=rect.left+wx/w*rect.width-r.left,preferredY=rect.top+wy/h*rect.height-r.top;
   const bw=b.offsetWidth||84,bh=b.offsetHeight||70;
   // A running butterfly/moonleaf action owns its target until it finishes.
   const fixed=!game?.yardExploreEnabled?.()&&pending?.id===id&&Number.isFinite(parseFloat(b.style.left))&&Number.isFinite(parseFloat(b.style.top));
   const p0=fixed?{x:parseFloat(b.style.left),y:parseFloat(b.style.top)}:placeMarker(preferredX,preferredY,bw,bh,r.width,r.height,placed);
   const {x,y}=p0;placed.push(p0.box||{left:x-bw/2,top:y-bh/2,right:x+bw/2,bottom:y+bh/2});b.style.left=x+'px';b.style.top=y+'px';
-  const label=id==='door'&&v?.completed?.includes('harbor:H-05')?(s.door?tr('重看旧明信片','Read the old postcard'):tr('打开旧屋','Open the old house')):tr(...def.labels);if(b.getAttribute('aria-label')!==label){b.setAttribute('aria-label',label);b.title=label;b.querySelector('.sg-discovery-label').textContent=label;}
+  const label=id==='memory-lantern'&&s.keepsakes.includes(id)?tr('欣赏歪耳灯','Admire lantern'):id==='door'&&v?.completed?.includes('harbor:H-05')?(s.door?tr('重看旧明信片','Read the old postcard'):tr('打开旧屋','Open the old house')):tr(...def.labels);if(b.getAttribute('aria-label')!==label){b.setAttribute('aria-label',label);b.title=label;b.querySelector('.sg-discovery-label').textContent=label;}
  }
  if(pending){const now=performance.now(),distance=Math.hypot(pending.cat.x-pending.x,pending.cat.y-pending.y),arrived=distance<12;if(distance<pending.bestDistance-2){pending.bestDistance=distance;pending.lastProgress=now;}
  if(pending.id==='moonleaf'){if(pending.arrived===null&&arrived&&now-pending.started>=1200){pending.arrived=now;pending.cat.setPose?.('play',.8);window.MorrowwishAudio?.effect?.('discover');}if(pending.arrived!==null){const t=now-pending.arrived;if(t<750){ctx.save();ctx.globalAlpha=Math.sin(Math.PI*t/750);/* No extra inset painting during the gesture. */ctx.strokeStyle='#f4e5a2';ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i*Math.PI/3+t*.003,r=18+t*.035;ctx.beginPath();ctx.arc(pending.x+Math.cos(a)*r,pending.y-18+Math.sin(a)*r*.6,3,0,Math.PI*2);ctx.stroke();}ctx.restore();}if(t>=1700)finishChase();}else if(now-pending.started>10000){cancelChase();toast('走近月叶再试一次。','Walk closer to the moonleaf and try again.');}}

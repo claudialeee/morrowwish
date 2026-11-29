@@ -633,3 +633,7 @@
 #stage .rw-world .rw-puzzle-controls[data-spatial=bridge] button[data-bridge-primary=true]:not(:disabled){animation:sb-bridge-cue 1.8s ease-in-out infinite}
 @keyframes sb-bridge-cue{50%{box-shadow:0 0 0 4px #ffd56a99,0 3px 12px #6d461f55}}
 @media(prefers-reduced-motion:reduce){#stage .rw-world .rw-puzzle-controls[data-spatial=bridge] button[data-bridge-primary=true]{animation:none!important}}
+
+/* Luna's duel uses the same enemy health meter as regional battles; the gold line marks the nonlethal win threshold. */
+#stage #battle-ui .battle-enemy-track.sb-duel-health:not([hidden]){display:block!important;position:relative;height:10px!important;min-height:10px!important}
+#stage #battle-ui .battle-enemy-track.sb-duel-health::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;background:#e7b356;box-shadow:0 0 1px #704a26;pointer-events:none}

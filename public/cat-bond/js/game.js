@@ -1591,12 +1591,12 @@ class Game {
     // Always-visible, compact ENEMY health bar. Canvas world HP floats with
     // enemy position; on phones it can disappear behind the camera/controls.
     const hpbar=document.querySelector('.battle-enemy-track');
-    const phase=b.resonanceFinale?.id,objective=phase==='finale:B-01'||phase==='finale:B-02',centralOnly=phase==='finale:B-03';if(hpbar)hpbar.hidden=objective;const poiseRow=document.querySelector('.battle-poise-row');if(poiseRow)poiseRow.hidden=!!phase;
+    const phase=b.resonanceFinale?.id,objective=phase==='finale:B-02',duel=phase==='finale:B-01',centralOnly=phase==='finale:B-03';if(hpbar){hpbar.hidden=objective;hpbar.classList.toggle('sb-duel-health',duel);}const poiseRow=document.querySelector('.battle-poise-row');if(poiseRow)poiseRow.hidden=!!phase;
     const fill=document.getElementById('battle-enemy-hp-fill');
     if(hpbar&&fill){
       let total=0,max=0;
       for(const enemy of b.enemies||[]){
-        if(centralOnly&&enemy.finaleActor!=='central')continue;
+        if(centralOnly&&enemy.finaleActor!=='central'||duel&&enemy.finaleActor!=='muling')continue;
         max+=enemy.maxhp||0;
         total+=Math.max(0,enemy.hp||0);
       }
@@ -1604,7 +1604,7 @@ class Game {
       fill.style.width=pct.toFixed(1)+'%';
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       hpbar.setAttribute('aria-label',named?(named.combatName[en?1:0]+(en?' · Health':' · 生命')):(en?'Enemy health':'野猫血量'));
-      hpbar.setAttribute('aria-valuenow',String(Math.round(pct)));
+      hpbar.setAttribute('aria-valuenow',String(Math.round(pct)));if(duel)hpbar.setAttribute('aria-valuetext',Math.ceil(total)+' / '+Math.ceil(max));else hpbar.removeAttribute('aria-valuetext');
     }
     // Live POISE HUD uses a separate, visibly thicker meter. Display only:
     // the battle system remains the sole owner of depletion and recovery.
