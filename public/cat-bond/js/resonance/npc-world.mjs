@@ -2,7 +2,7 @@
 // Does not duplicate quest, trust, region progression, or the Luna arc.
 import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
 import {hasPendingDialogue} from "./dialogue-ui.mjs?v=live-portrait-readiness-20261129";
-import {mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=private-replies-20261129";
+import {homeConversation,mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=private-replies-20261129";
 import {gardenTrustReady,gardenFeaturedVisitor} from "./garden-trust.mjs";
 const root=new URL("../../assets/npc/",import.meta.url);
 const load=name=>{const img=new Image();img.src=new URL(name,root).href;return img};
@@ -13,9 +13,10 @@ function residentImage(id){
  if(!residentImages.has(id))residentImages.set(id,load(id+"-painted.webp"));
  return residentImages.get(id);
 }
-function drawResident(ctx,id,{x,y,scale=1,time=0}){
+function drawResident(ctx,id,{x,y,scale=1,time=0,uniformHeight=false}){
  // The dialogue portrait owns the speaking actor while the modal is visible.
  const dialogue=document.querySelector(".res-host .res-dialogue:not([hidden])"),portrait=dialogue?.querySelector(".res-portrait:not([hidden])");if(dialogue?.dataset.speaker===id&&portrait?.complete&&portrait.naturalWidth&&portrait.getClientRects().length&&getComputedStyle(portrait).visibility!=="hidden")return false;
+ if(uniformHeight){const image=id==='muling'?mulingGarden:residentImage(id);if(!image?.complete||!image.naturalWidth)return false;const h=84*scale,w=h*image.naturalWidth/image.naturalHeight;ctx.save();ctx.translate(x,y);ctx.fillStyle='#20272b25';ctx.beginPath();ctx.ellipse(0,0,w*.36,3*scale,0,0,Math.PI*2);ctx.fill();ctx.drawImage(image,-w/2,-h,w,h);ctx.restore();return true;}
  if(id==='muling'){if(!mulingGarden.complete||!mulingGarden.naturalWidth)return false;const fit=Math.min(92*scale/mulingGarden.naturalWidth,84*scale/mulingGarden.naturalHeight),w=mulingGarden.naturalWidth*fit,h=mulingGarden.naturalHeight*fit;ctx.save();ctx.translate(x,y);ctx.save();ctx.scale(1,.22);const shadow=ctx.createRadialGradient(0,0,0,0,0,Math.max(1,w*.46));shadow.addColorStop(0,"#20272b44");shadow.addColorStop(1,"#20272b00");ctx.fillStyle=shadow;ctx.fillRect(-w/2,-w/2,w,w);ctx.restore();ctx.drawImage(mulingGarden,-w/2,-h,w,h);ctx.restore();return true;}
  const image=residentImage(id);
  if(!image?.complete||!image.naturalWidth)return false;
@@ -70,7 +71,7 @@ function install(){
   if(region==="garden"&&(v.ending||skyChapterVisitors(v).includes(id)))return mountHomeConversation(id,api);
   return false;
  }
- const gardenAdapter={getHomeNpcs:()=>{const v=api.view(),featured=featuredVisitor(v),existing=api.residents("garden"),ids=[...new Set([...existing.map(n=>n.id),...skyChapterVisitors(v),...(featured?[featured]:[])])];return ids.map(id=>{const p=existing.find(n=>n.id===id)||api.npcProfile(id);return p?{...p,visiting:!existing.some(n=>n.id===id),trustVisit:id===featured,postgameTalk:!!v.ending&&(id==='muling'||v.returned?.includes(id)),privateTalk:gardenTrustReady(campaign,v,id)&&!v.gardenSecrets?.includes(id)&&v.current?.chapter!=="epilogue"}:null}).filter(Boolean);},drawHomeNpc(ctx,npc,position){return drawResident(ctx,npc.id,position)},interactHomeNpc:id=>talk(id,"garden")};
+ const gardenAdapter={getHomeNpcs:()=>{const v=api.view(),featured=featuredVisitor(v),existing=api.residents("garden"),ids=v.ending?[...new Set(['muling',...(v.returned||[])])].filter(id=>campaign.cast[id]&&homeConversation(id,v,api.supportProfile(campaign.cast[id].region),api.snapshot())):[...new Set([...existing.map(n=>n.id),...skyChapterVisitors(v),...(featured?[featured]:[])])];return ids.map(id=>{const p=existing.find(n=>n.id===id)||api.npcProfile(id);return p?{...p,visiting:!existing.some(n=>n.id===id),trustVisit:id===featured,postgameTalk:!!v.ending&&(id==='muling'||v.returned?.includes(id)),privateTalk:gardenTrustReady(campaign,v,id)&&!v.gardenSecrets?.includes(id)&&v.current?.chapter!=="epilogue"}:null}).filter(Boolean);},drawHomeNpc(ctx,npc,position){return drawResident(ctx,npc.id,position)},interactHomeNpc:id=>talk(id,"garden")};
  window.SunlitGarden?.registerNarrativeAdapter?.(gardenAdapter);
  window.CatBondResonanceNPC=Object.freeze({residents:api.residents,profile:api.npcProfile,talk,drawResident,gardenAdapter});
 }

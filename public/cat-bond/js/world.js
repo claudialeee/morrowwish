@@ -296,7 +296,7 @@ class CatEntity {
     } else if(atPlay && !sleepy){ bob=2+Math.sin(this.t*9)*3; }
     if(window.__CAT_BOND_CANONICAL_ACTIVE__){bob=0;dx=0;}
     const playful=mode==='post'||mode==='nip'||(atPlay&&!sleepy&&!use);
-    this._renderedYardScale=window.__CAT_BOND_CANONICAL_ACTIVE__?drawScale*.72:drawScale*yardMagnify;
+    this._renderedYardScale=window.__CAT_BOND_CANONICAL_ACTIVE__?(window.CatBondResonance?.view?.()?.ending ? .78 : drawScale*.72):drawScale*yardMagnify;
     const growthForm=window.Growth ? Growth.visual(this.cat) : null;
     // Match the rendered footprint for level tags and touch hit targets.
     // Growth only adds 6% (adult) or 10% (awakened) to the kitten footprint.
@@ -671,6 +671,7 @@ class YardScene {
     projectGardenBuildings(gardenObjects(),W,H,W,H,true);
     if(!this.bushes||this.bushes.length===0)this.buildScenery();
     const roster=State.S.cats||[];
+    const finishedStory=!!(window.__CAT_BOND_CANONICAL_ACTIVE__&&window.CatBondResonance?.view?.()?.ending);
     const representatives=new Map();
     // One portrait per species in the yard — represented by the STRONGEST (highest-level) instance of
     // that breed, i.e. the one the player actually BATTLES with. Previously it picked the most-recently
@@ -678,6 +679,8 @@ class YardScene {
     // player fought with their Lv.10 of the same breed (owner: "庭院里的猫的等级应该和打架的猫差不多").
     // Tie-break by catPower so stat growth, not just the level integer, picks the real battler.
     for(const cat of roster){
+      // Story actors are rendered only by the dialogue-aware garden layer after the ending.
+      if(finishedStory&&cat.storyActor&&!cat.protagonist)continue;
       const cur=representatives.get(cat.species);
       if(!cur) { representatives.set(cat.species,cat); continue; }
       const better=(cat.level||1)>(cur.level||1) ||
@@ -685,11 +688,10 @@ class YardScene {
       if(better) representatives.set(cat.species,cat);
     }
     this.uniqueBreeds=representatives.size;
-    this.totalCats=roster.length;
+    this.totalCats=finishedStory?representatives.size:roster.length;
     this.capacity=this.yardCapacity();
     const candidates=[...representatives.values()];
-    const finished=window.__CAT_BOND_CANONICAL_ACTIVE__&&window.CatBondResonance?.view?.()?.ending;
-    const pinned=window.__CAT_BOND_CANONICAL_ACTIVE__?[roster.find(c=>c.protagonist===true)||roster[0],finished?roster.find(c=>c.storyActor==='muling'):null].filter(Boolean):[];
+    const pinned=window.__CAT_BOND_CANONICAL_ACTIVE__?[roster.find(c=>c.protagonist===true)||roster[0],null].filter(Boolean):[];
     const remaining=candidates.filter(c=>!pinned.some(p=>p.species===c.species));const pageSize=Math.max(1,this.capacity-pinned.length);
     this.pageCount=Math.max(1,Math.ceil(remaining.length/pageSize));
     this.page=Math.min(this.page||0,this.pageCount-1);

@@ -24,8 +24,8 @@
   let game=null,root=null,active=false,lastNpcHits=[],narrativeAdapter=null,visitedState=null,hitState=null,guide=null,guideKey='',openingQuestOpen=false;
   const talkMarkers=new Map();
   let guestPage=0,guestRosterKey='';
-  const GUESTS_PER_PAGE=4;
-  function gardenGuests(v){const ids=[...new Set(v?.returned||[])].filter(id=>id!=='muling');return ids.reverse();}
+  const GUESTS_PER_PAGE=2;
+  function gardenGuests(v){const ids=[...new Set(v?.returned||[])].filter(id=>id!=='muling'&&HOME_ANCHORS[id]);return ids.reverse();}
   function syncGuestPage(v){const ids=gardenGuests(v),key=ids.join('|');if(key!==guestRosterKey){guestRosterKey=key;guestPage=0;}const pages=Math.max(1,Math.ceil(ids.length/GUESTS_PER_PAGE));guestPage=Math.min(guestPage,pages-1);return {ids,pages};}
   const isEnglish=()=>window.MorrowwishI18n?.get?.()!=='zh';
   const state=()=>window.State?.S||null;
@@ -72,9 +72,9 @@
     if(!guide)return;
     const v=window.CatBondResonance?.view?.(),scene=v?.current?.id;
     const covered=gardenOverlayVisible();
-    const show=active&&game?.scene==='yard'&&state()?.cats?.length>0&&!covered&&(scene==='prologue:P-04'||scene==='prologue:P-05'||scene==='epilogue:E-02'||scene==='epilogue:E-03')&&!v?.ending;
+    const show=active&&game?.scene==='yard'&&state()?.cats?.length>0&&!covered&&(v?.ending?gardenGuests(v).length>GUESTS_PER_PAGE:(scene==='prologue:P-04'||scene==='prologue:P-05'||scene==='epilogue:E-02'||scene==='epilogue:E-03'));
     guide.hidden=!show;if(!show){guideKey='';openingQuestOpen=false;return}
-    if(scene==='prologue:P-05'){refreshOpeningQuest(v);return;}
+    if(scene==='prologue:P-05'&&!v?.ending){refreshOpeningQuest(v);return;}
     guide.classList.remove('sg-opening-quest');
     const en=isEnglish(),ending=!!v.ending,epilogue=['epilogue:E-02','epilogue:E-03'].includes(scene),talk=!ending&&(epilogue||v.cursor<v.current.lines.length),departure=scene==='prologue:P-05'&&!talk;
     const seen=state()?.sunlitGarden?.bookGuide||[],next=guideTabs.find(t=>!seen.includes(t[0])),guests=ending?syncGuestPage(v):{ids:[],pages:1};
@@ -168,6 +168,7 @@
     const b=getTalkMarker(npc),en=isEnglish(),raw=npc.name,profileName=typeof raw==='string'?raw:raw?.[en?'en':'zh'];
     const label=npc.id==='muling'&&window.CatBondResonance?.view?.().current?.id==='prologue:P-05'?(en?'Stranger':'陌生猫'):(profileName||npc.id);
     b.querySelector('span').textContent=label+((npc.privateTalk||npc.postgameTalk)?(en?' · Chat':' · 聊聊'):'');b.setAttribute('aria-label',en?'Talk to '+label:'与'+label+'对话');b.classList.toggle('sg-guest-marker',!!cell);const v=window.CatBondResonance?.view?.();const progress=window.GardenExploration?.read?.(state()),main=npc.id==='muling'&&!v?.ending&&!!v?.current&&(v.current.id==='prologue:P-05'?(!v.openingMet):(v.current.chapter==='prologue'||v.current.chapter==='epilogue')&&v.cursor<v.current.lines.length);b.dataset.questPrimary=String(main);b.title=main?(en?'Main quest':'主线任务'):((npc.privateTalk||npc.postgameTalk)?(en?'A private conversation':'专属对白'):'');if(!main&&!npc.trustVisit&&!v?.ending&&npc.id!=='muling'&&!game.yardNear?.(x,y,.25)){b.hidden=true;return;}b.hidden=false;
+    if(cell?.headAnchor!==undefined){b.style.left=cell.x+'px';b.style.top=cell.headAnchor+'px';return;}
     // Guests and owned actors share the same measured collision pass. A guest cell
     // is a preferred anchor, not permission to cover a previously placed button.
     const px=cell?cell.x:canvasRect.left-r.left+x/width*canvasRect.width,py=cell?cell.box.bottom:canvasRect.top-r.top+(y-112*scale)/height*canvasRect.height;
@@ -220,6 +221,52 @@
        typeof adapter.interactHomeNpc!=='function')return false;
     narrativeAdapter=adapter;lastNpcHits=[];hitState=null;return true;
   }
+  // A postgame visitor occupies one complete, nonoverlapping body + head-label slot.
+  // Project world coordinates into CSS-local coordinates even if the stage is scaled.
+  function drawPostgameResidents(ctx,width,height,time,npcs,v){
+    const r=root.getBoundingClientRect(),cw=root.clientWidth||r.width,ch=root.clientHeight||r.height;
+    if(!r.width||!r.height||!cw||!ch)return;
+    const cr=game.yardViewportRect?.()||ctx.canvas.getBoundingClientRect();
+    const kx=cw/r.width,ky=ch/r.height,sx=cr.width/width*kx,sy=cr.height/height*ky;
+    if(!sx||!sy)return;
+    const ox=(cr.left-r.left)*kx,oy=(cr.top-r.top)*ky;
+    const box=el=>{const b=el.getBoundingClientRect();return {left:(b.left-r.left)*kx,top:(b.top-r.top)*ky,right:(b.right-r.left)*kx,bottom:(b.bottom-r.top)*ky};};
+    const overlaps=(a,b)=>a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4;
+    const reserved=[guide,...document.querySelectorAll('#map-menu,#cb-system-toggle,.sg-hotspot,#tabbar,#yard-cat-switch')].filter(el=>el&&!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none').map(box);
+    const pets=(game.yard?.entities||[]).map(e=>{const s=e._renderedYardVisualScale||.78;return {left:ox+(e.x-50*s)*sx,right:ox+(e.x+50*s)*sx,top:oy+(e.y-75*s)*sy,bottom:oy+(e.y+40*s)*sy};});
+    const occupied=[...reserved,...pets],npcRects=[],visible=[];
+    const {ids}=syncGuestPage(v),shown=new Set(ids.slice(guestPage*GUESTS_PER_PAGE,(guestPage+1)*GUESTS_PER_PAGE));
+    const residents=npcs.filter(n=>n.postgameTalk&&(n.id==='muling'||shown.has(n.id))).sort((a,b)=>Number(b.id==='muling')-Number(a.id==='muling'));
+    const f=window.World?.gardenArtworkRect?.(width,height)||{x:0,y:0,width,height};
+    const ground=window.World?.gardenGround?.(width,height)||{left:0,right:width,top:height*.45,bottom:height-20};
+    const scale=.92,bodyHeight=84*scale*sy,bodyWidth=120*scale*sx,bubbleHeight=44,gap=8;
+    const cellW=Math.max(118,bodyWidth+10),cellH=bodyHeight+bubbleHeight+gap+8;
+    const bounds={left:Math.max(3,ox+ground.left*sx),right:Math.min(cw-3,ox+ground.right*sx),top:Math.max(3,oy+ground.top*sy-cellH+5),bottom:Math.min(ch-3,oy+ground.bottom*sy)};
+    for(const npc of residents){
+      const anchor=HOME_ANCHORS[npc.id];if(!anchor)continue;
+      const px=ox+(f.x+f.width*anchor.x)*sx,py=oy+(f.y+f.height*anchor.y)*sy-cellH/2;
+      const candidates=[],clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+      const left=bounds.left+cellW/2,right=bounds.right-cellW/2,top=bounds.top+cellH/2,bottom=bounds.bottom-cellH/2;
+      if(right<left||bottom<top)continue;
+      candidates.push([clamp(px,left,right),clamp(py,top,bottom)]);
+      const xs=[left,right],ys=[top,bottom];for(let xx=left;xx<=right;xx+=Math.max(10,cellW/5))xs.push(xx);for(let yy=top;yy<=bottom;yy+=Math.max(10,cellH/5))ys.push(yy);
+      for(const yy of ys)for(const xx of xs)candidates.push([xx,yy]);
+      candidates.sort((a,b)=>Math.hypot(a[0]-px,a[1]-py)-Math.hypot(b[0]-px,b[1]-py));
+      let cell=null;
+      for(const [cx,cy] of candidates){const b={left:cx-cellW/2,right:cx+cellW/2,top:cy-cellH/2,bottom:cy+cellH/2};if(!occupied.some(q=>overlaps(b,q))){cell={x:cx,box:b,headAnchor:b.top+bubbleHeight};break;}}
+      if(!cell)continue;
+      const x=(cell.x-ox)/sx,y=(cell.headAnchor+gap+bodyHeight-oy)/sy;
+      const body={left:cell.x-bodyWidth/2,right:cell.x+bodyWidth/2,top:cell.headAnchor+gap,bottom:cell.headAnchor+gap+bodyHeight};
+      const depth=window.StarbellExplorationDepth,asset=height>width*1.12?'sunlit-garden-portrait':'sunlit-garden-landscape';
+      const paint=()=>narrativeAdapter.drawHomeNpc(ctx,npc,{x,y,scale,time,uniformHeight:true});
+      const drawn=depth?depth.withForeground(ctx,asset,f,x,y,scale,paint):paint();if(drawn===false)continue;
+      occupied.push(cell.box);npcRects.push(body);lastNpcHits.push({id:npc.id,x,y:y-42*scale,groundY:y,radius:38*scale});
+      syncTalkMarker(ctx,width,height,npc,x,y,scale,occupied,cell);
+      visible.push({id:npc.id,box:cell.box,body,anchor:cell.x,height:bodyHeight});
+    }
+    root.dataset.guestLayout=JSON.stringify({page:guestPage,visible,total:residents.length,pets});
+    window.GardenExploration?.draw?.(root,ctx,width,height,npcRects.map(b=>({left:b.left/kx,top:b.top/ky,right:b.right/kx,bottom:b.bottom/ky})));
+  }
   function draw(ctx,width,height,time,{projects=true,residents=true}={}){
     if(!active||game?.scene!=='yard')return;
     if(visitedState!==state())enter();
@@ -233,7 +280,7 @@
     let npcs;try{npcs=narrativeAdapter.getHomeNpcs()||[]}catch(error){console.warn('Garden NPC availability failed',error);return}
     if(!Array.isArray(npcs))return;hitState=state();
     const v=window.CatBondResonance?.view?.(),ending=!!v?.ending;
-    if(ending){const {ids}=syncGuestPage(v),shown=new Set(ids.slice(guestPage*GUESTS_PER_PAGE,(guestPage+1)*GUESTS_PER_PAGE));npcs=npcs.filter(n=>n.id==='muling'||n.trustVisit||shown.has(n.id));npcs.sort((a,b)=>Number(b.id==='muling')-Number(a.id==='muling'));}
+    if(ending){drawPostgameResidents(ctx,width,height,time,npcs,v);return;}
     const talkPositions=[],npcRects=[],r=root.getBoundingClientRect(),canvasRect=(game.yardViewportRect?.()||ctx.canvas.getBoundingClientRect());
     const occupied=[];
     if(ending){for(const el of [guide,...document.querySelectorAll('#map-menu,#cb-system-toggle,.sg-hotspot,#tabbar')]){if(!el||el.hidden||!el.getClientRects().length||getComputedStyle(el).visibility==='hidden')continue;const b=el.getBoundingClientRect();if(b.width&&b.height)occupied.push({left:b.left-r.left,top:b.top-r.top,right:b.right-r.left,bottom:b.bottom-r.top});}}
