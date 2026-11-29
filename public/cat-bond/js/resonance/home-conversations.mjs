@@ -42,6 +42,21 @@ export function homeConversation(id,view,profile,snapshot){
  }
  return q.alternate&&profile?.methods?.includes(q.method)?q.alternate:q.normal;
 }
+const playerReplies={
+ jiedeng:["谢谢！下次我也带些点心来看大家。","Thank you! I'll bring some treats next time I visit."],
+ qilan:["好呀，下次就跟着你的地图走。","Sounds good! I'll follow your map next time."],
+ yahe:["真期待！我也会帮忙照顾新芽。","I can't wait! I'll help look after the sprouts."],
+ yuchuan:["好呀，下次带我去看看吧。","I'd love to see them next time."],
+ jinpo:["小栗有你这样的师傅真好。","Pip is lucky to have you as a mentor."],
+ xiaomao:["太好了，我等着看你的新作品！","Wonderful! I can't wait to see what you make next."],
+ lingyu:["看到你们都找到自己的方向，我真开心。","I'm glad you've both found your own way."],
+ yuanfan:["真好！下次有机会我们一起飞。","That's wonderful! Let's fly together sometime."],
+ moye:["这些故事能被好好保存，真好。","I'm glad these stories are being looked after."],
+ baikan:["辛苦啦！下次我也来看看新记录。","Thanks for all your work! I'll come see the new records."],
+ xingya:["好呀！也别忘了好好休息。","I'd love to! Don't forget to get some rest, too."],
+ lichuan:["好呀，下次我们再一起走那条路。","I'd love to travel that road together again."],
+ muling:["好呀。能和你一起过这样的日子，我很开心。","I'd like that. I'm happy we can share days like these."]
+};
 const visits={
  qilan:{action:["一起标出回家的航线","Mark the route home together"],done:["你们在新航图上标出花园。以后每次迷路，都能顺着这条线回家。纪念物：栖蓝的新航图。","Together you mark the garden on the new chart. Whenever you lose your way, this route will lead home. Keepsake: Skye’s new route chart."]},
  yahe:{action:["一起给月叶浇水","Water the moonleaf together"],done:["新芽在水珠下舒展开来。芽禾把第一片新叶留给花园。纪念物：月叶新芽。","A new shoot unfurls beneath the droplets. Fern leaves the first new leaf in the garden. Keepsake: Moonleaf sprout."]},
@@ -56,10 +71,10 @@ export function mountHomeConversation(id,api,{trustVisit=false}={}){
  const art=document.createElement("img");art.className="res-portrait";art.alt="";art.src=new URL(id==="muling"?"../../assets/core-art-remaster/leads/muling.webp":"../../assets/npc/"+id+"-painted.webp",import.meta.url).href;
  const body=document.createElement("div");body.className="res-body";const title=document.createElement("h2"),line=document.createElement("p"),controls=document.createElement("div"),close=document.createElement("button");
  title.className="res-speaker";line.className="res-line";controls.className="res-controls";close.type="button";
- const visit=view.ending&&view.returned?.includes(id)?visits[id]:null,action=document.createElement("button");action.type="button";action.dataset.homeRevisit=id;let finished=!!window.GardenExploration?.read(owner).keepsakes.includes("revisit-"+id);if(visit)controls.append(action);controls.append(close);body.append(title,line,controls);panel.append(art,body);root.append(panel);
- function render(){if(owner!==window.State.S||window.__game?.scene!=="yard"){dispose();return}const zh=window.MorrowwishI18n?.get?.()==="zh";title.textContent=actor.name[zh?"zh":"en"];line.textContent=visit&&finished?[visit.done[zh?0:1],...memories.map(m=>m[zh?0:1])].join(zh?"":" "):copy[zh?0:1];if(visit){action.hidden=finished;action.textContent=visit.action[zh?0:1];}close.textContent=zh?"关闭":"Close";panel.setAttribute("aria-label",title.textContent);}
+ const visit=view.ending&&view.returned?.includes(id)?visits[id]:null,action=document.createElement("button");action.type="button";action.dataset.homeRevisit=id;let replying=false;const reply=view.ending?playerReplies[id]:null;let finished=!!window.GardenExploration?.read(owner).keepsakes.includes("revisit-"+id);if(visit)controls.append(action);controls.append(close);body.append(title,line,controls);panel.append(art,body);root.append(panel);
+ function render(){if(owner!==window.State.S||window.__game?.scene!=="yard"){dispose();return}const zh=window.MorrowwishI18n?.get?.()==="zh";panel.dataset.speaker=replying?"player":id;const url=new URL(replying?"../../assets/core-art-remaster/leads/player.webp":id==="muling"?"../../assets/core-art-remaster/leads/muling.webp":"../../assets/npc/"+id+"-painted.webp",import.meta.url).href;if(art.src!==url)art.src=url;title.textContent=replying?(zh?"小曦":"You"):actor.name[zh?"zh":"en"];line.textContent=replying?reply[zh?0:1]:visit&&finished?[visit.done[zh?0:1],...memories.map(m=>m[zh?0:1])].join(zh?"":" "):copy[zh?0:1];if(visit){action.hidden=finished||!!reply&&!replying;action.textContent=visit.action[zh?0:1];}close.textContent=reply&&!replying?(zh?"继续":"Continue"):(zh?"关闭":"Close");panel.setAttribute("aria-label",title.textContent);}
  function dispose(){root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);}
- action.onclick=()=>{if(owner!==window.State.S||window.__game?.scene!=="yard"||!visit||finished)return;if(window.GardenExploration?.completeRevisit(id)){finished=true;window.MorrowwishAudio?.effect?.("discover");window.__game?.toast?.({zh:visit.done[0],en:visit.done[1]});render();close.focus();}};close.onclick=dispose;root.addEventListener("cat-bond-close",dispose);root.addEventListener("keydown",e=>{if(e.key==="Escape")dispose();});
+ action.onclick=()=>{if(owner!==window.State.S||window.__game?.scene!=="yard"||!visit||finished)return;if(window.GardenExploration?.completeRevisit(id)){finished=true;replying=false;window.MorrowwishAudio?.effect?.("discover");window.__game?.toast?.({zh:visit.done[0],en:visit.done[1]});render();close.focus();}};close.onclick=()=>{if(reply&&!replying){replying=true;render();return;}dispose();};root.addEventListener("cat-bond-close",dispose);root.addEventListener("keydown",e=>{if(e.key==="Escape")dispose();});
  if(owner!==window.State.S)return false;stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();close.focus();return true;
 }
 
