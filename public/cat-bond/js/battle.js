@@ -1354,7 +1354,7 @@ class CaptureBattle {
     // REACTION DELAY (owner: "躲得太准"): a human can't dodge a shot in the last ~0.12s before impact.
     // Ignore threats whose ETA is below that window so the cat no longer makes frame-perfect last-
     // instant jukes — it either reacts early like a person or eats the hit.
-    if(threat && (threat.eta!=null) && threat.eta < 0.12) threat=null;
+    if(threat && ((threat.eta!=null && threat.eta<.12)||!this.shouldReactToProjectile(f,threat))) threat=null;
     // Don't juke away from EVERY shot — a per-threat roll (sticky for the threat's
     // life) so the squad eats some hits instead of ping-ponging untouchably.
     if(threat){
@@ -1483,6 +1483,14 @@ class CaptureBattle {
   // Context-sensitive default planner: defence, sustain, burst, elemental
   // skills, pounce and basic attacks. Never spend heals at full HP or melee
   // skills outside their hit radius.
+  // A healthy frontliner should close the gap instead of rolling against distant shots.
+  shouldReactToProjectile(f,threat){
+    if(!threat)return false;
+    const role=f.cat?.buildType||window.Skills?.buildTypeForBreed?.(f.cat);
+    const healthy=['tank','fighter','assassin'].includes(role)&&f.maxhp>0&&f.hp/f.maxhp>=.45;
+    return !healthy||threat.eta<.30||(threat.volley||1)>=2;
+  }
+
   smartAutoAction(f,tgt,dist,threat) {
     if(!tgt||!f.alive)return;
     // WARD-AWARE TARGETING: if the chosen enemy is warded (barrier/reflect/protect) and a
@@ -1508,7 +1516,7 @@ class CaptureBattle {
     // Auto-battle dodges like a competent human, NOT a frame-perfect robot: it only
     // reacts to ~55% of threats (less when it's cruising unhurt), so the player still
     // takes hits and the fight has stakes. (Playtest: auto evasion was too strong.)
-    if(threat && !(f.reflectT>0 && threat.p && this.reflectCovers(f,threat.p.x,threat.p.y)) &&
+    if(this.shouldReactToProjectile(f,threat) && !(f.reflectT>0 && threat.p && this.reflectCovers(f,threat.p.x,threat.p.y)) &&
        f.dodgeCd<=0&&this.rng()<this.autoDodgeChance(f)){
       if(this.dodge(f)!==false){this.markAutoAction(f,'闪避危险弹幕');return;}
     }
@@ -1562,9 +1570,10 @@ class CaptureBattle {
     // SHARED team focus. SETTER applies a setup tag an ally will detonate; DETONATOR cashes a tag
     // already on the focus. Only reorders Q vs E — never overrides the dodge/heal/shield/ult gates
     // above, and both slots still pass the same reach/ward `offensive()` test. See reactionSlotPref.
-    const fireQ=()=>f.cd.q<=0&&offensive(f.qSkill,'q')&&this.skillQ(f,aimFor(f.qSkill))!==false
+    const castAt=(slot,sk)=>{f._skillAimTarget=tgt;try{return this[slot](f,aimFor(sk));}finally{delete f._skillAimTarget;}};
+    const fireQ=()=>f.cd.q<=0&&offensive(f.qSkill,'q')&&castAt('skillQ',f.qSkill)!==false
       &&(this.markAutoAction(f,'技能：'+(f.qSkill?.name||'毛球散射')),true);
-    const fireE=()=>f.cd.e<=0&&offensive(f.eSkill,'e')&&this.skillE(f,aimFor(f.eSkill))!==false
+    const fireE=()=>f.cd.e<=0&&offensive(f.eSkill,'e')&&castAt('skillE',f.eSkill)!==false
       &&(this.markAutoAction(f,'技能：'+(f.eSkill?.name||'疾扑')),true);
     const eFirst = !this.commandTarget && this.reactionSlotPref(f,tgt)==='e';
     if(eFirst){ if(fireE())return; if(fireQ())return; }
@@ -1776,7 +1785,8 @@ class CaptureBattle {
     if(f.reflectT>0)f._wallDesiredAngle=Math.atan2(dy,dx);
     // flee nearest enemy projectile
     let near = null, nd = 1e9;
-    for (const p of this.projectiles) { if (p.owner !== 'wild') continue; const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < nd) { nd = d; near = p; } }
+    const allyThreat=this.incomingThreat(f);
+    if(this.shouldReactToProjectile(f,allyThreat)){near=allyThreat.p;nd=allyThreat.d;}
     let mx = 0, my = 0, evasive = false;
     // allies also only juke SOME incoming shots (per-ally sticky roll), not all.
     if (near && (f._allyStepUntil == null || this.t > f._allyStepUntil)) { f._allyStep = this.rng() < this.autoDodgeChance(f); f._allyStepUntil = this.t + 0.35; }
@@ -1831,7 +1841,7 @@ class CaptureBattle {
       f.moving = true;
     } else if (f.dashT <= 0 && f.rootT <= 0) f.moving = false;
     if(near && !(f.reflectT>0 && this.reflectCovers(f,near.x,near.y)) &&
-       this.incomingThreat(f) && f.dodgeCd<=0 && this.rng()<this.autoDodgeChance(f)) this.dodge(f);
+       this.shouldReactToProjectile(f,allyThreat) && f.dodgeCd<=0 && this.rng()<this.autoDodgeChance(f)) this.dodge(f);
     // Shared decision loop for active and allied cats. Only the current active cat
     // owns the manual aim/UI; its autonomous movement/combat does not differ.
     if(f===this.me()) this.aim=f._aim=Math.atan2(tgt.y-f.y,tgt.x-f.x);
@@ -2711,7 +2721,7 @@ class CaptureBattle {
   }
 
   skillQ(f, aim) {
-    f = f || this.me(); if (f.cd.q > 0) return false;
+    f = f || this.me(); if (f.cd.q > 0 || f._castRoot>0 || f._beamRoot>0) return false;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me()) this._coachUsedSkill = true;      // coach: step 3
     const sk = f.qSkill;
@@ -2728,7 +2738,7 @@ class CaptureBattle {
     // The starter Q fan is an actual damaging skill even before a named Q unlock.
     // Give it an ID so a successful hit participates in skill-driven poise break.
     const attack=sk||{id:'starterQFan',kind:'projectile',element:f.element,power:.8,ultCost:0};
-    this.castOffensiveSkill(f, aim, attack, pow, col);
+    this.castOffensiveSkill(f, aim, {...attack,_castSlot:'q'}, pow, col);
     this.gainUlt(8);
     this.markMoveSeen(f,sk);
     this.storyPassiveEvent(f,'alternate','q');
@@ -2766,20 +2776,30 @@ class CaptureBattle {
   // Shared by skillQ/skillE (and reusable by enemy AI). Each kind has honest hit
   // geometry: projectile=flying fan, melee=arc, aoe=slow placed lob, dash=lunge,
   // chain=jump. Support kinds (heal/buff) are handled by the callers before this.
+  // A single immutable per-cast aim/landing context, including basic-slot casts.
+  snapshotCast(f,sk,aim){
+    const manual=f===this.me()&&!this.game.isTouch&&!this.autoMode;
+    const cursor=manual?this.game.mouse:null;
+    const mouse=Number.isFinite(cursor?.x)&&Number.isFinite(cursor?.y)?{x:cursor.x,y:cursor.y}:null;
+    const target=mouse?null:(f._skillAimTarget||this.lockedEnemy()||this.nearestEnemy(f.x,f.y));
+    const raw=mouse||(target?{x:target.x,y:target.y}:null);
+    const point=raw||{x:f.x+Math.cos(aim)*240,y:f.y+Math.sin(aim)*240};
+    const reach=sk.kind==='leap'?215:(sk.reach||Math.hypot(this.W,this.H));
+    const px=point.x+(!mouse&&target&&sk.kind==='leap'?(target._vx||0)*.44:0);
+    const py=point.y+(!mouse&&target&&sk.kind==='leap'?(target._vy||0)*.44:0);
+    const dx=px-f.x,dy=py-f.y,k=Math.min(1,reach/(Math.hypot(dx,dy)||1));
+    const landing={x:clamp(f.x+dx*k,BATTLE_MARGIN.side,this.W-BATTLE_MARGIN.side),
+      y:clamp(f.y+dy*k,this.topMargin,this.H-this.bottomMargin)};
+    return {...sk,_cast:{aim,mouse,target:raw,landing},_castMouse:mouse,_castTarget:landing};
+  }
+
   castOffensiveSkill(f, aim, sk, pow, col, _nowind) {
     if (this._debug) this._dbgFiringCat = f;   // debug-log: who is actually firing this skill
     this._lastSkillT = this.t;                 // stall-detector: player engaged a skill
-    if(sk&&!_nowind){
-      sk={...sk};
-      if(sk.kind==='aoe'){
-        const cursor=f===this.me()&&!this.game.isTouch&&!this.autoMode?this.game.mouse:null;
-        const target=Number.isFinite(cursor?.x)&&Number.isFinite(cursor?.y)?cursor:(this.lockedEnemy()||this.nearestEnemy(f.x,f.y));
-        const reach=sk.reach||Math.hypot(this.W,this.H);
-        let dx=(target?.x??(f.x+Math.cos(aim)*240))-f.x,dy=(target?.y??(f.y+Math.sin(aim)*240))-f.y;
-        const q=Math.min(1,reach/(Math.hypot(dx,dy)||1));
-        sk._castTarget={x:clamp(f.x+dx*q,BATTLE_MARGIN.side,this.W-BATTLE_MARGIN.side),y:clamp(f.y+dy*q,this.topMargin,this.H-this.bottomMargin)};
-      }
+    if(sk&&!sk._cast){
+      sk=this.snapshotCast(f,sk,aim);
     }
+    aim=sk?._cast?.aim??aim;
     // WIND-UP (前摇): heavy skills charge for sk.windup seconds before firing — a
     // brief commit that roots the caster and shows a growing charge ring, so big
     // moves have weight and can be read/punished (mirrors enemy telegraph).
@@ -2910,7 +2930,7 @@ class CaptureBattle {
   // at the cursor; mobile/AI at the locked/nearest enemy. Telegraphed by a ground
   // ring that travels with it, so it stays dodgeable (leave the circle).
   lobAoe(f, aim, sk, dmg, col) {
-    const R = 86;                                   // burst radius
+    const R = sk?.lobRadius||86;                     // match preview and impact
     // destination point
     let tx, ty;
     // Owner 2026-11-26: AOE landing point is LOCKED at cast time, not live. castOffensiveSkill
@@ -3148,17 +3168,8 @@ class CaptureBattle {
   // the arc telegraphs where it lands, so it rewards good spacing, not spam.
   leapSlam(f, aim, sk, dmg, col) {
     const AIR = 0.44;                 // hang time; the target drifts during this window
-    let tx, ty;
-    if (f === this.me() && !this.game.isTouch) { const m = this.game.mouse || {}; tx = m.x; ty = m.y; }
-    else {
-      const t = this.lockedEnemy() || this.nearestEnemy(f.x, f.y);
-      if (t) {
-        // LEAD the target: aim at where it will be after the airtime, not where it
-        // stands now, so a moving enemy doesn't slip out from under the slam
-        // (owner: leap 老打不中). Falls back to current pos when velocity is unknown.
-        tx = t.x + (t._vx || 0) * AIR; ty = t.y + (t._vy || 0) * AIR;
-      } else { tx = f.x + Math.cos(aim) * 190; ty = f.y + Math.sin(aim) * 190; }
-    }
+    const landing=sk?._castTarget||this.snapshotCast(f,sk,aim)._castTarget;
+    let tx=landing.x,ty=landing.y;
     // cap leap range so it stays a reach, not a teleport — but long enough to reach a ranged
     // kiter's ~200px standoff (泰山压顶 is a committed mid-range gap-closer, not a short hop).
     const d = Math.hypot(tx - f.x, ty - f.y), max = 215;
@@ -3319,6 +3330,21 @@ class CaptureBattle {
   }
   // Tick all active beams: damage ~8×/sec along the line, decay the channel.
   // Advance heavy-skill wind-ups; fire the skill when the charge completes.
+  // Cancel/remove rather than setting t=0: zero is also the normal release path.
+  interruptPendingCast(f,hitTier){
+    if(!f||!['heavy','crit','stagger'].includes(hitTier))return false;
+    const idx=(this.pendingCasts||[]).findIndex(c=>c.f===f&&c.t>0);
+    if(idx<0)return false;
+    const [cast]=this.pendingCasts.splice(idx,1);
+    const slot=cast.sk?._castSlot;
+    if(slot&&f.cd&&f[slot+'Skill']?.id===cast.sk.id)f.cd[slot]=0;
+    f._castRoot=0;
+    this.vfx?.text?.(f.x,f.y-46,window.MorrowwishI18n?.get?.()==='zh'?'打断!':'INTERRUPTED!','#ffd36b',14);
+    this.vfx?.ring?.(f.x,f.y,{r0:10,vr:220,life:.3,color:'#ffd36b',width:3});
+    window.MorrowwishAudio?.effect?.('crash');
+    return true;
+  }
+
   tickPendingCasts(dt) {
     if (!this.pendingCasts || !this.pendingCasts.length) return;
     for (const c of this.pendingCasts) {
@@ -3326,9 +3352,8 @@ class CaptureBattle {
       if (!f || !f.alive) { c.t = 0; continue; }
       c.t -= dt;
       if (f._castRoot != null) f._castRoot = Math.max(0, c.t);   // stay rooted while charging
-      // the cast follows the live aim of the active cat (you can steer during windup)
-      const aim = (f === this.me()) ? this.aim : (f._aim ?? c.aim);
-      c.aim = aim;
+      // The same committed aim drives charge and release; no cursor/target drift.
+      const aim = c.sk?._cast?.aim??c.aim;
       // growing charge ring at the caster
       const k = 1 - Math.max(0, c.t) / c.max;
       this.vfx.ring(f.x, f.y, { r0: 34 * (1 - k) + 6, vr: 0, life: 0.06, color: c.col, width: 3 });
@@ -3365,7 +3390,7 @@ class CaptureBattle {
           const tgt = owner === 'me' && f !== this.me() ? (this.lockedEnemy() || this.nearestEnemy(f.x, f.y)) : null;
           if (tgt) { tx = tgt.x; ty = tgt.y; }
         }
-        const R = 86;                                        // match the lobAoe burst radius
+        const R = c.sk.lobRadius||86;                         // match the lobAoe burst radius
         const pulse = 0.5 + 0.5 * Math.sin(this.t * 10);
         // Pulsing red reticle that intensifies as impact approaches. Short-lived per frame so
         // it tracks the moving target each tick instead of leaving a stale ring behind.
@@ -3548,7 +3573,7 @@ class CaptureBattle {
   }
 
   skillE(f, aim) {
-    f = f || this.me(); if (f.cd.e > 0) return false;
+    f = f || this.me(); if (f.cd.e > 0 || f._castRoot>0 || f._beamRoot>0) return false;
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     const sk = f.eSkill;
     if(sk&&(sk.kind==='heal'||sk.kind==='buff')){
@@ -3562,7 +3587,7 @@ class CaptureBattle {
     const col = this.elemColor(sk ? sk.element : f.element);
     const pow = (sk ? sk.power : 1) * this.outgoingBuffMult(f);
     if (sk) {
-      this.castOffensiveSkill(f, aim, sk, pow, col);
+      this.castOffensiveSkill(f, aim, {...sk,_castSlot:'e'}, pow, col);
     } else {
       // no learned E skill → the classic pounce (contact-damage lunge)
       f.dashT=.26;f.inv=.3;
@@ -6567,7 +6592,9 @@ class CaptureBattle {
       const continuous=!!skill?.isChanneledTick;
       const heavyMove=!!skill?.heavy||['melee','dash','pounce','leap'].includes(skill?.kind);
       const hitTier=continuous?null:alreadyStaggered?'crit':heavyMove?'heavy':'light';
+      const before=target.hp;
       this.hurtEnemy(target,dealt,x,y,continuous,false,hitTier);
+      if(target.hp<before)this.interruptPendingCast(target,hitTier);
       if(dealt>0){
         this._lastPoiseHitEnemy=target.i;
         this._lastPoiseHitAt=this.t;
@@ -6606,7 +6633,11 @@ class CaptureBattle {
       // special can leave a DoT/soft-CC on the cat (mirror of applyHitEffects).
       const dealt = this.applyEnemyHitEffects(target, skill || { element: null }, dmg, x, y);
       if (this._debug) this._dbg('enemy→me', skill, dmg, dealt, target);
+      const before=target.hp;
       this.hurtMe(dealt, x, y, target);
+      if(target.hp<before&&!skill?.isChanneledTick&&!skill?.isBasic&&
+         (skill?.heavy||skill?.unblockable||['melee','dash','pounce','leap'].includes(skill?.kind)))
+        this.interruptPendingCast(target,'heavy');
       this.vfx.impactType?.(x,y,'light',{color:col});
       return { blocked: false, reflected: false, dealt };
     }
