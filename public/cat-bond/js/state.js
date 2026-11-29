@@ -169,6 +169,15 @@ function addXp(cat, amount) {
   return leveled;
 }
 
+function awardBattleXp(b, amount, win=false) {
+  const list=[];const seen=new Set();
+  for(const f of [...(b.team||[]),...(b._benchFighters?.values?.()||[])]){
+    if(!f?.cat||f._reinforcement||seen.has(f.cat.uid))continue;
+    const c=State.S.cats.find(x=>x.uid===f.cat.uid);if(!c)continue;seen.add(c.uid);
+    const before=c.level;addXp(c,amount);if(win)c.battlesWon=(c.battlesWon||0)+1;
+    window.Skills?.autoLearn?.(c);list.push({name:catName(c),before,level:c.level,xp:c.xp,next:xpToNext(c.level),earned:amount});
+  }return list;
+}
 function catPower(cat) {
   const s = cat.stats;
   return Math.round((s.pow + s.agi + s.vit + s.cha) * (1 + cat.level * 0.05) * (1 + cat.affinity / 200));
@@ -863,7 +872,7 @@ function setDifficulty(mode) {
 
 window.State = {
   get S() { return S; },
-  makeCat, addXp, xpToNext, catPower, bondTier, catName,
+  makeCat, addXp, awardBattleXp, xpToNext, catPower, bondTier, catName,
   save, load, hardReset, applyIdle, dailyAvailable, claimDaily,
   listSaveSlots, startNewGame, loadSlot, saveToSlot, setActiveSlot, activeSlot, SAVE_SLOT_IDS, SAVE_SLOTS_KEY, ACTIVE_SLOT_KEY,
   getSaveSlot: SaveManager.getSlot, importSaveSlot, replaceSaveSlots, registerSaveAdapter, deleteSaveSlot, deletedSaveSlot, applyRemoteSaveSlot,
