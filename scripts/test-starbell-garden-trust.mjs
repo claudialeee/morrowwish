@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {campaign} from '../public/cat-bond/js/resonance/campaign.mjs';
 import {makeEngine} from '../public/cat-bond/js/resonance/engine.mjs';
-import {gardenSecrets,gardenTrustReady,gardenFeaturedVisitor} from '../public/cat-bond/js/resonance/garden-trust.mjs';
+import {gardenSecrets,gardenTrustDialogue,gardenTrustReady,gardenFeaturedVisitor} from '../public/cat-bond/js/resonance/garden-trust.mjs';
 const end=makeEngine(campaign).snapshot();
 end.completed=campaign.scenes.map(x=>x.id);end.scene=campaign.scenes.at(-1).id;end.cursor=campaign.scenes.at(-1).lines.length;
 end.sanctuaries=[...campaign.regions];end.melodies=[...campaign.regions];end.support=[...campaign.regions];
@@ -18,6 +18,7 @@ for(const id of Object.keys(gardenSecrets)){
  assert.equal(makeEngine(campaign,slot.snapshot()).completeGardenTrust(id).ok,false);
  assert.ok(gardenSecrets[id].length===3&&gardenSecrets[id].every(x=>x.length===2&&x.every(Boolean)));
 }
+for(const id of Object.keys(gardenSecrets)){const turns=gardenTrustDialogue(id);assert.equal(turns[0].speaker,id);assert.equal(turns.at(-1).speaker,"player");assert.deepEqual(turns.filter(x=>x.speaker===id).map(x=>x.text),gardenSecrets[id]);for(let j=0;j<turns.length;j++){assert.ok(turns[j].text.every(Boolean));if(turns[j].speaker===id&&/[？?]$/.test(turns[j].text[0]))assert.equal(turns[j+1]?.speaker,"player",id+" question needs reply");}}
 const all={...end,trust:Object.fromEntries(Object.keys(gardenSecrets).map(id=>[id,2])),ending:true};
 assert.equal(new Set(Array.from({length:13},(_,i)=>gardenFeaturedVisitor(campaign,all,i+1))).size,13);
 assert.equal(gardenTrustReady(campaign,{...all,completed:[]},"qilan"),true);

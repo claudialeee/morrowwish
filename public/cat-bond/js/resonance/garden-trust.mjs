@@ -15,6 +15,104 @@ export const gardenSecrets=Object.freeze({
  xingya:[["你看，那颗星星像不像一条烤鱼？","Look. Doesn't that star look like a grilled fish?"],["旁边那颗我叫它胖肚皮。","I call the one next to it Round Belly."],["正式星图上当然不能这么写。不过这里只有我们嘛。","I can't put those names on an official chart, of course. But it's just us here."]],
  lichuan:[["我走过那么多地方，每次出门都带着一只布偶小猫。","I've traveled a long way, and I always carry a little stuffed kitten."],["它比我的罗盘还老，耳朵都缝过三次了。","It's older than my compass. I've sewn its ears back on three times."],["旅途太长的时候，总得有个听你说话的家伙。","On a long journey, you need someone to talk to."]]
 });
+// Explicit speaker turns keep private conversations responsive, including questions.
+const gardenTrustReplies=Object.freeze({
+ "muling": {
+  "2": [
+   "我不笑。下次我们一起做鱼饼，锅我来找！",
+   "I won't laugh. Let's make fish cakes together next time. I'll find the pan!"
+  ]
+ },
+ "jiedeng": {
+  "2": [
+   "说定了，我会认真听你念诗。",
+   "It's a promise. I'd love to hear your poems."
+  ]
+ },
+ "qilan": {
+  "0": [
+   "真的？那你后来是怎么学会认路的？",
+   "Really? How did you learn to find your way?"
+  ],
+  "2": [
+   "原来每条迷路的路线都帮了你呀。",
+   "So every wrong turn helped you find your way!"
+  ]
+ },
+ "yahe": {
+  "2": [
+   "哈哈，下次让我认识一下小馋鬼和老顽固。",
+   "Ha! You'll have to introduce me to Little Glutton and Old Stubborn."
+  ]
+ },
+ "yuchuan": {
+  "0": [
+   "已经飞走啦，放心吧。",
+   "It's flown away. You're safe now."
+  ],
+  "2": [
+   "放心，这件事是我们两个的秘密。",
+   "Don't worry. Your secret is safe with me."
+  ]
+ },
+ "jinpo": {
+  "0": [
+   "不只是打铁？那我可要听听了。",
+   "There's more than forging? Tell me about it!"
+  ],
+  "2": [
+   "难怪小猫们的围巾那么暖和。",
+   "No wonder the kittens have such warm scarves."
+  ]
+ },
+ "xiaomao": {
+  "2": [
+   "下次先拿空罐试吧，别再把午饭弄丢啦！",
+   "Try an empty can next time, so nobody loses their lunch!"
+  ]
+ },
+ "lingyu": {
+  "2": [
+   "你不是从不害怕，只是学会了带着勇气飞翔。",
+   "You weren't born fearless. You learned to fly even when you were scared."
+  ]
+ },
+ "yuanfan": {
+  "2": [
+   "当然可以！挑你最喜欢的那一块吧。",
+   "Of course! Pick your favorite one."
+  ]
+ },
+ "moye": {
+  "2": [
+   "三百页也太久啦！下回借我看看。",
+   "Three hundred pages is a long time! Lend me one next time."
+  ]
+ },
+ "baikan": {
+  "2": [
+   "那我猜，真正的凶手是最爱吃罐罐的那个！",
+   "Then I bet the culprit is the cat who loves canned fish the most!"
+  ]
+ },
+ "xingya": {
+  "0": [
+   "像！我都快闻到烤鱼的香味了。",
+   "It does! I can almost smell the grilled fish."
+  ],
+  "2": [
+   "好呀，胖肚皮就是我们的小秘密。",
+   "Round Belly can be our little secret."
+  ]
+ },
+ "lichuan": {
+  "2": [
+   "以后走累了，也可以来花园找我们说说话。",
+   "Whenever the road gets tiring, come to the garden and talk to us."
+  ]
+ }
+});
+export function gardenTrustDialogue(id){return (gardenSecrets[id]||[]).flatMap((text,i)=>[{speaker:id,text},...(gardenTrustReplies[id]?.[i]?[{speaker:"player",text:gardenTrustReplies[id][i]}]:[])]);}
 export const gardenSmallTalk=Object.freeze({
  muling:["今天花园的阳光真好。","The sunshine in the garden is lovely today."],jiedeng:["这里的风声很舒服。","The breeze here is pleasant."],qilan:["今天不赶路，在这里歇一会儿吧。","No hurry today. Let's rest a while."],yahe:["花园里的叶子长得真好。","The leaves in your garden are thriving."],yuchuan:["这里很安静。我喜欢。","It's quiet here. I like that."],jinpo:["难得有个不用拿锤子的下午。","It's rare to have an afternoon without a hammer."],xiaomao:["我又有一个新点子了！","I've got another new idea!"],lingyu:["今天的风很温柔。","The wind is gentle today."],yuanfan:["从天上看，这座花园一定很漂亮。","This garden must look beautiful from the sky."],moye:["这里是个读书的好地方。","This is a fine place to read."],baikan:["今天想读点什么？","What would you like to read today?"],xingya:["等天黑了，再一起看星星吧。","Let's watch the stars when it gets dark."],lichuan:["走累了，就在这里坐坐吧。","When the road wears you out, sit here a while."]
 });
