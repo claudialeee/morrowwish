@@ -96,6 +96,16 @@ if (!analytics.includes('async function api') || !router.includes('ASSETS.fetch'
   throw new Error('Unexpected worker source: check the Pages build script before deploying.');
 }
 fs.writeFileSync(path.join(out, '_worker.js'), analytics + '\n' + router);
+
+// Pages advanced mode otherwise invokes the Worker for static files as well.
+// Keep only routes with real Worker behavior, including the independent RPG
+// proxy and the homepage's intentional no-store responses.
+const workerRoutes = {
+  version: 1,
+  include: ['/api/*', '/go/*', '/starbell', '/starbell/*', '/_vercel/insights/script.js', '/', '/index.html', '/zh-site.js'],
+  exclude: []
+};
+fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify(workerRoutes, null, 2) + '\n');
 console.log('Built Cloudflare Pages assets from canonical public/ and src/.');
 
 await generateSocialCards(out);
