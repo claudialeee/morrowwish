@@ -2175,15 +2175,15 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "……好。说好了。我们一起关掉星铃的交换。",
-            "en": "…Okay. Promise. Let's stop the exchange together."
+            "zh": "……说好了。看，我把铃绳放下了。交换到此为止。",
+            "en": "…Promise. Look, I'm letting go of the bell cord. No more exchanging memories."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "小心！噬忆兽出来了！六座古铃已经准备好了。",
-            "en": "Watch out! The Devourer is out! All six bells are ready."
+            "zh": "小心！噬忆兽出来了！六座古铃都在回应我们。",
+            "en": "Watch out! The Devourer is out! All six bells are answering us."
           }
         },
         {

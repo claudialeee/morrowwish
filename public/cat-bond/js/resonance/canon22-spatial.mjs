@@ -147,7 +147,13 @@ export function spatialTap(p,x,y,portrait=false){
  if(p.kind==="bridge"&&p.node===1&&Math.abs(x-.36)<.15&&Math.abs(y-.25)<.13)return {type:"leaf"};
  if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===3){if(p.discoveries.length===3)return y>=.72&&y<=.86&&Math.abs(x-.5)<.28?{type:"cross"}:null;const hit=hiddenShadows.findIndex(([a,b],i)=>!p.discoveries.includes(shadowId(i))&&Math.abs(a-x)<.13&&Math.abs(b-y)<.14);return hit<0?null:{type:"aim",x:hiddenShadows[hit][0]};}
  if(p.kind==="light")return y>.79?null:{type:"aim",x:clamp(x,0,1)};
- const nodes=spatialDisplayNodes(p,portrait),i=nodes.findIndex(q=>dist(q,[x,y])<.095);return i<0?null:{type:"step",i};
+ const nodes=spatialDisplayNodes(p,portrait);
+ if(p.kind==="stars"){
+  const aspect=16/9, sx=portrait?1:aspect,sy=portrait?aspect:1;
+  const candidates=starEdges[p.node].map(i=>({i,d:Math.hypot((nodes[i][0]-x)*sx,(nodes[i][1]-y)*sy)})).sort((a,b)=>a.d-b.d);
+  return candidates[0]?.d<=.10?{type:"step",i:candidates[0].i}:null;
+ }
+ const i=nodes.findIndex(q=>dist(q,[x,y])<.095);return i<0?null:{type:"step",i};
 }
 // Optional assistance proposes only a legal next input; never sets solved or writes evidence.
 export function spatialHelp(p){
@@ -271,6 +277,13 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
   for(let i=0;i<starNodes.length;i++){const q=starPosition(p,i),visited=p.visited.includes(i),reachable=starEdges[p.node].includes(i),lit=i===p.node||reachable;const [x,y]=pt(q),radius=unit*(i===p.node?.055:reachable?.042:.024);
    if(lit){const g=c.createRadialGradient(x,y,1,x,y,radius);g.addColorStop(0,visited?"#fff0bdc0":"#d8e4ee80");g.addColorStop(1,"#f4df8c00");c.fillStyle=g;c.fillRect(x-radius,y-radius,radius*2,radius*2);}
    c.save();c.globalAlpha=lit?1:visited?.77:.48;paintArt(c,"star-step-stone",x,y,unit*.115,unit*.079,.5,.34);c.restore();
+   if(reachable&&!p.walk){
+    c.save();c.beginPath();c.arc(x,y,unit*.062,0,Math.PI*2);c.fillStyle="#263b54aa";c.fill();
+    c.lineWidth=Math.max(2,unit*.006);c.strokeStyle="#3b2d27";c.stroke();
+    c.lineWidth=Math.max(1.5,unit*.003);c.strokeStyle="#fff2a8";c.stroke();
+    c.font="800 "+Math.max(18,unit*.042)+"px Cat Bond Nunito, Cat Bond WenKai GB, sans-serif";
+    c.textAlign="center";c.textBaseline="middle";c.fillStyle="#fff8dc";c.fillText(String(i+1),x,y);c.restore();
+   }
   }
   for(const i of [3,6]){const q=starPosition(p,i),collected=p.discoveries.includes("starlight-"+i);dot([q[0],q[1]-.055],unit*(collected?.008:.012),collected?"#f9e7a4":"#ffefb9");}
   const [gx,gy]=pt(pose.ground);c.save();c.fillStyle="rgba(24,27,52,"+(.25-pose.lift*1.5)+")";c.beginPath();c.ellipse(gx,gy+unit*.015,unit*.032,unit*.008,0,0,Math.PI*2);c.fill();c.restore();

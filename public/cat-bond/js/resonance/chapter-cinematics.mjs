@@ -78,10 +78,10 @@ async function play(sceneId){
   const painting=sceneId==="starfall:F-02"?(portrait?"mobile-portrait/story-f02-history.webp":"core-art-remaster/story/f02-history.webp"):sceneId==="finale:B-04"?(portrait?"mobile-portrait/story-b04-reunion.webp":"core-art-remaster/story/b04-reunion.webp"):(portrait?"mobile-portrait/battle-finale-lock.webp":"resonance-world-v2/starfall.webp");
   // Reuse the actual painted battle arena and reunion art already present in the normal game.
   // Decode the same node that will appear; do not replace the previous image with a blank.
-  function loadPainting(path){const img=document.createElement("img");img.alt="";Object.assign(img.style,{position:"absolute",inset:"0",width:"100%",height:"100%",objectFit:"cover",pointerEvents:"none"});return new Promise(resolve=>{let settled=false;const timeout=setTimeout(()=>settle(null),2500);function settle(value){if(settled)return;settled=true;clearTimeout(timeout);img.onload=null;img.onerror=null;resolve(value);}img.onerror=()=>settle(null);img.onload=async()=>{try{await img.decode?.();settle(img.naturalWidth>0?img:null);}catch{settle(null);}};img.src=new URL("../../assets/"+path,import.meta.url).href;});}
+  function loadPainting(path){const img=document.createElement("img");img.alt="";Object.assign(img.style,{position:"absolute",inset:"0",width:"100%",height:"100%",objectFit:"cover",pointerEvents:"none"});return new Promise(resolve=>{let settled=false;const timeout=setTimeout(()=>settle(null),12000);function settle(value){if(settled)return;settled=true;clearTimeout(timeout);img.onload=null;img.onerror=null;resolve(value);}img.onerror=()=>settle(null);img.onload=async()=>{try{await img.decode?.();settle(img.naturalWidth>0?img:null);}catch{settle(null);}};img.src=new URL("../../assets/"+path,import.meta.url).href;});}
   const attach=()=>{if(!root.isConnected)document.getElementById("stage").append(root);};
   let visibleArt=null,finishing=false;
-  function display(img,phase){if(!img||!current())return false;const previous=visibleArt;visibleArt=img;root.prepend(img);root.dataset.finaleStage=phase;root.style.background=sceneId==="finale:B-04"?"linear-gradient(180deg,#263d50,#253342 60%,#202631)":"linear-gradient(180deg,#362d47,#302739 60%,#231f30)";attach();if(previous){if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||!img.animate)previous.remove();else{const a=img.animate([{opacity:0},{opacity:1}],{duration:250,fill:"both"});a.finished.then(()=>previous.remove(),()=>previous.remove());}}return true;}
+  function display(img,phase){if(!img||!current())return false;const previous=visibleArt;visibleArt=img;root.prepend(img);root.dataset.finaleStage=phase;root.style.background=sceneId==="finale:B-04"?"linear-gradient(180deg,#263d50,#253342 60%,#202631)":"linear-gradient(180deg,#362d47,#302739 60%,#231f30)";attach();if(previous){if(phase==="reunion"||window.matchMedia("(prefers-reduced-motion: reduce)").matches||!img.animate)previous.remove();else{const a=img.animate([{opacity:0},{opacity:1}],{duration:250,fill:"both"});a.finished.then(()=>previous.remove(),()=>previous.remove());}}return true;}
   function completeScene(){if(!current()||finishing)return;finishing=true;while(runtime.view().cursor<s.lines.length){if(!runtime.view().lineReady||!runtime.nextLine(token).ok){finishing=false;throw Error("dialogue-save-failed");}}for(const op of runtime.view().objective.filter(op=>op.startsWith("cinematic:"))){if(!runtime.evidence({sceneId,operation:op,region:s.chapter,verified:true,token}).ok){finishing=false;throw Error("cinematic-evidence-failed");}}if(!runtime.finish(token).ok){finishing=false;throw Error("scene-finish-failed");}writeCheckpoint(undefined);close();if(runtime.view().current?.id==="epilogue:E-02")window.WorldMap.exitToYard();}
   (async()=>{
    try{
@@ -91,10 +91,16 @@ async function play(sceneId){
       if(display(restored,"restored")){const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.MorrowwishAudio?.note?.(392,.6,.10);if(!reduced){restored.animate?.([{transform:"scale(1)",filter:"brightness(1)"},{transform:"scale(1.045)",filter:"brightness(1.12)",offset:.5},{transform:"scale(1.07)",filter:"brightness(1.02)"}],{duration:3000,fill:"forwards",easing:"ease-in-out"});const glow=document.createElement("div");glow.setAttribute("aria-hidden","true");glow.style.cssText="position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#fff4beaa,transparent 58%);mix-blend-mode:screen";root.append(glow);glow.animate?.([{opacity:0},{opacity:.85,offset:.4},{opacity:0}],{duration:2700,fill:"forwards"});[440,523.25,659.25].forEach((note,j)=>setTimeout(()=>{if(current())window.MorrowwishAudio?.note?.(note,.4,.10)},450+j*480));}await new Promise(resolve=>setTimeout(resolve,reduced?250:3100));}else{console.warn("Restored arena painting was not decoded; keep the restored live map until reunion art is ready.");}
     }
     const decoded=await nextPainting;if(!current())return;
+    if(sceneId==="finale:B-04"&&!decoded){
+     // Never show a reunion line over the empty arena or record an unseen scene.
+     close();game.toast({zh:"重逢原画尚未载入，请再次观看结局。",en:"The reunion painting could not load. Please replay the ending scene."});return;
+    }
     if(decoded)display(decoded,sceneId==="finale:B-04"?"reunion":"story");
     else if(!visibleArt){root.className="res-chapter-cinematic cb-story-overlay is-visible";Object.assign(root.style,{position:"absolute",inset:"0",zIndex:"2300",background:"transparent",opacity:"1",backdropFilter:"none"});}
     attach();
     if(sceneId==="finale:B-04"){
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      if(!current())return;
       const skip=document.createElement("button");skip.type="button";skip.className="res-ending-skip";skip.textContent=language()==="zh"?"跳过演出":"Skip scene";skip.style.cssText="position:absolute;top:12px;right:12px;z-index:30;min-height:44px;padding:8px 12px;border:1px solid #b7986b;border-radius:10px;background:#fff5e9;color:#604a37";root.append(skip);
       const finish=()=>{try{completeScene();}catch{game.toast({zh:"保存失败，请重试。",en:"Could not save. Try again."});}};skip.onclick=finish;root.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();finish();}});
     }
@@ -114,6 +120,8 @@ async function play(sceneId){
    }catch(e){close();game.toast({zh:"剧情未保存，请重试。",en:"Story progress could not be saved. Please retry."});}
   })();
  };
+ // Use the decoded canonical wide/tall paintings for this reunion.
+ if(sceneId==="finale:B-04"){error();return fallbackActive;}
  try{
   const response=await fetch(manifestURL);
   if(!response.ok)throw Error("Missing cinematic manifest");

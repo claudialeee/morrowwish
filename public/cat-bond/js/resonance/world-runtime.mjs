@@ -2,7 +2,7 @@ import {REGIONAL_BOSSES,bossKey,optionalBossAvailable} from "./regional-bosses.m
 import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
 import { campaign } from "./campaign.mjs";
 import {withForeground,depthScale} from "./exploration-depth.mjs";
-import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp} from "./canon22-spatial.mjs?v=rescue-scale-20261128";
+import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp} from "./canon22-spatial.mjs?v=star-targets-20261128";
 import {chaseArt,drawPortraitChase,portraitChaseTap} from "./portrait-chase.mjs";
 import {portraitAsset,projectPortrait,unprojectPortrait,projectFarwindLandscape,unprojectFarwindLandscape,projectWideGround,unprojectWideGround} from "./portrait-map.mjs?v=library-stairs-20261128";
 import {paintArt} from "./canon22-art.mjs";
@@ -386,7 +386,7 @@ function install(){
  const head=E("header","rw-head"),brand=E("div","rw-brand");brand.append(E("small","",tr("星铃回响","STAR BELL")),E("strong","",mode==="map"?tr("星铃回响","Echoes of the Starbell"):tr(...layouts[w.location].name)));head.append(brand);if(mode!=="map"){const back=B(tr("世界地图","World atlas"),enterMap,!!ceremony);back.dataset.worldNav="atlas";head.append(back);}const home=B(tr("阳光花园","Sunlit Garden"),exitToYard,!!ceremony);home.dataset.worldNav="garden";head.append(home);host.append(head);if(forestRegion){const credit=E("p","rw-hint rw-quality-credit");const link=E("a","",tr("魔法山谷","Enchanted Valley"));link.dataset.originalTitle="Enchanted Valley";link.href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200093";link.target="_blank";link.rel="noopener noreferrer";const license=E("a","",tr("知识共享署名 4.0 国际许可","CC BY 4.0"));license.href="https://creativecommons.org/licenses/by/4.0/";license.target="_blank";license.rel="noopener noreferrer";credit.dataset.originalArtist="Kevin MacLeod";credit.append(link,document.createTextNode(tr(" · 作者：凯文·麦克劳德 · "," by Kevin MacLeod (incompetech.com), ")),license,document.createTextNode(tr(" · 已转换音频格式。",", transcoded to Opus.")));host.append(credit);}
  if(mode==="map"){
   const nav=E("nav","rw-system-nav");
-  const book=B(tr("星月之书","Resonance Book"),()=>window.ResonanceBook?.open());book.classList.add("rb-world-entry");nav.append(book,B(tr("故事手册","Journal"),()=>{window.CatBondResonance?.showCurrent?.()}));
+  const book=B(tr("星月之书","Resonance Book"),()=>window.ResonanceBook?.open());book.classList.add("rb-world-entry");nav.append(book);
   host.append(nav);
  }else if(!ceremony&&!explorer?.puzzle){const book=B(tr("星月之书","Resonance Book"),()=>window.ResonanceBook?.open());book.classList.add("rb-world-entry");head.append(book);}
  const objective=E("section","rw-objective"),q=E("div","rw-current");const chapter=v.current?.chapter;
