@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {buildOfficialPath,rewriteOfficialText} from './build-starbell-official-path.mjs';
+import {buildOfficialPath,rewriteOfficialText,previewRuntimeFingerprint} from './build-starbell-official-path.mjs';
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'starbell-alias-'));
 const put=(p,t)=>{const f=path.join(root,p);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,t)};
 try{
@@ -33,6 +33,15 @@ try{
  assert.deepEqual(fs.readFileSync(path.join(root,'starbell/assets/a.webp')),Buffer.from([1,2,3]));
  assert.deepEqual(fs.readFileSync(path.join(root,'starbell/_shared/audio/x.ogg')),Buffer.from([4,5,6]));
  assert.equal(get('starbell/preview-version.json'),get('preview-version.json'));
+ const contentHash=JSON.parse(get('preview-version.json')).contentSha256;
+ assert.match(contentHash,/^[0-9a-f]{64}$/);
+ assert.equal(contentHash,previewRuntimeFingerprint(root));
+ put('preview-version.json','{"sha":"different-test-only-commit"}');
+ assert.equal(contentHash,previewRuntimeFingerprint(root),'release metadata is not runtime content');
+ put('starbell/assets/a.webp',Buffer.from([1,2,4]));
+ assert.notEqual(contentHash,previewRuntimeFingerprint(root),'actual media change requires publication');
+ put('starbell/assets/a.webp',Buffer.from([1,2,3]));
+ assert.equal(contentHash,previewRuntimeFingerprint(root));
  const routes=JSON.parse(get('_routes.json'));
  const invokes=p=>routes.include.some(r=>r.endsWith('*')?p.startsWith(r.slice(0,-1)):p===r);
  for(const p of ['/starbell/','/starbell/assets/a.webp','/starbell/_shared/audio/x.ogg','/starbell/preview-version.json','/cat-bond/','/audio/x.ogg'])assert.equal(invokes(p),false,p);

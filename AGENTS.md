@@ -99,3 +99,7 @@ The owner explicitly required: “call one supervior to always challenge your sh
 
 ## Final report
 Report: files changed; game URLs and gameplay changes; `npm run check` results; bilingual and analytics checks; Git commit SHA; GitHub Actions run URL and conclusion; live URL checks; and any genuine remaining blocker.
+
+## Release cost contract
+- Full local acceptance remains mandatory. The exact staged preview has a SHA-256 runtime fingerprint; when both existing aliases already serve identical content with a successful prior live verification, do not publish again or repeat online smoke tests. Manual forced publication is only for recovery.
+- Static preview media may use short browser caching; keep entry/version data fresh. Do not add blanket no-store to media, or route assets through Workers. Keep both existing public aliases and their saves unchanged.

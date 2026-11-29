@@ -2,6 +2,7 @@
 // Keep the original /cat-bond/ preview and its existing saves unchanged.
 import fs from 'node:fs';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 const PREFIX='/starbell/';
 const SHARED=/^(?:lang\.js|studio-audio\.js|game-fullscreen\.js|game-settings\.js|telemetry\.js|portal-mode\.js|social-share\.js|[a-z0-9_-]+\.css)$/i;
 const TEXT=/\.(?:html|css|js|mjs|json|webmanifest|svg)$/i;
@@ -35,6 +36,21 @@ export function rewriteOfficialText(text,relative){
 }
 function files(dir){
   return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.join(dir,e.name)]);
+}
+// Hash the exact staged runtime, ignoring only release identity metadata.
+// A test-only commit must not create another Cloudflare deployment.
+export function previewRuntimeFingerprint(root){
+  const hash=createHash('sha256');
+  for(const file of files(root).sort()){
+    const relative=path.relative(root,file).split(path.sep).join('/');
+    if(relative==='preview-version.json'||relative==='starbell/preview-version.json')continue;
+    let bytes=fs.readFileSync(file);
+    if(relative==='cat-bond/index.html'||relative==='starbell/index.html'){
+      bytes=Buffer.from(bytes.toString('utf8').replace(/data-source-sha="[0-9a-f]{40}"/g,'data-source-sha="SOURCE_SHA"'));
+    }
+    hash.update(relative+'\0'+bytes.length+'\0');hash.update(bytes);
+  }
+  return hash.digest('hex');
 }
 export function buildOfficialPath(root){
   const source=path.join(root,'cat-bond'),dest=path.join(root,'starbell');
@@ -75,7 +91,7 @@ export function buildOfficialPath(root){
   if(manifest.start_url!==PREFIX||manifest.scope!==PREFIX)throw Error('Incorrect Starbell PWA scope');
   // Keep the legacy mapping as a defensive fallback; static routes bypass it.
   // No production Worker or D1 is included in this preview.
-  const worker='const variants=new Set('+JSON.stringify(generated)+');\n'+
+  const worker='const variants=new Set('+JSON.stringify([...generated].sort())+');\n'+
     'export default {async fetch(request,env){const u=new URL(request.url),p=u.pathname;'+
     'if(p==="/api"||p.startsWith("/api/")||p==="/starbell/_api"||p.startsWith("/starbell/_api/"))return Response.json({error:"Preview: production APIs disabled; use local saves."},{status:403});'+
     'if(p==="/starbell"){return new Response(null,{status:308,headers:{Location:"/starbell/"+u.search,"Cache-Control":"no-store"}})}'+
@@ -87,5 +103,12 @@ export function buildOfficialPath(root){
     'else u.pathname="/cat-bond/"+p.slice("/starbell/".length);'+
     'return env.ASSETS.fetch(new Request(u,request));}};\n';
   fs.writeFileSync(path.join(root,'_worker.js'),worker);
+  if(fs.existsSync(version)){
+    const manifest=JSON.parse(fs.readFileSync(version,'utf8'));
+    manifest.contentSha256=previewRuntimeFingerprint(root);
+    const metadata=JSON.stringify(manifest)+'\n';
+    fs.writeFileSync(version,metadata);
+    fs.writeFileSync(path.join(dest,'preview-version.json'),metadata);
+  }
   return generated;
 }
