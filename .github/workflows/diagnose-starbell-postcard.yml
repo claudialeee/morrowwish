@@ -1,36 +1,44 @@
-name: Diagnose original postcard color and alpha
+name: Export exact lossless postcard pixels for browser compatibility
 on:
   push:
     branches: [diagnostic/starbell-postcard-rgb]
     paths: ['.github/workflows/diagnose-starbell-postcard.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  postcard:
+  export:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: public/cat-bond/assets/garden/old-garden-postcard.webp
+          sparse-checkout: public/cat-bond/assets/garden
           sparse-checkout-cone-mode: false
-      - name: Examine original RGB without alpha compositing
+      - name: Export only the existing original image, preserving every RGB pixel
         run: |
           python3 -m pip install --quiet pillow
           python3 - <<'PY'
-          from PIL import Image
-          from collections import Counter
-          from io import BytesIO
-          import base64
-          im=Image.open('public/cat-bond/assets/garden/old-garden-postcard.webp')
-          print('SOURCE',im.mode,im.size,im.getextrema())
-          rgba=im.convert('RGBA')
-          alpha=rgba.getchannel('A')
-          print('ALPHA',Counter(alpha.getdata()).most_common(12))
-          rgb=rgba.convert('RGB')
-          print('OPAQUE_RGB_WHITE',sum(1 for r,g,b in rgb.getdata() if min(r,g,b)>249)/(rgb.width*rgb.height))
-          rgb.thumbnail((300,200))
-          out=BytesIO()
-          rgb.save(out,'JPEG',quality=82)
-          print('RAW_RGB_THUMB '+base64.b64encode(out.getvalue()).decode())
+          from PIL import Image, ImageChops
+          from pathlib import Path
+          source=Path('public/cat-bond/assets/garden/old-garden-postcard.webp')
+          target=source.with_suffix('.png')
+          rgb=Image.open(source).convert('RGB')
+          assert rgb.size==(1500,1000)
+          rgb.save(target,'PNG',compress_level=9)
+          png=Image.open(target).convert('RGB')
+          assert ImageChops.difference(rgb,png).getbbox() is None
+          print('PIXEL_EXACT_PNG',target.stat().st_size,'bytes',png.size)
           PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/cat-bond/assets/garden/old-garden-postcard.png
+          git diff --cached --stat
+          git commit -m "Export original postcard to pixel-identical PNG"
+          git push origin HEAD:refs/heads/diagnostic/starbell-postcard-rgb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pixel-exact-postcard
+          path: public/cat-bond/assets/garden/old-garden-postcard.png
+          if-no-files-found: error
+          retention-days: 3
