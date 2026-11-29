@@ -76,6 +76,33 @@ jobs:
         with:
           name: tea-focused-screenshots
           path: artifacts/starbell-dialogue-camera/
+  boss-art-focused:
+    needs: select-regression
+    if: needs.select-regression.outputs.scope == 'boss-art'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ./.github/actions/starbell-browser-setup
+        with:
+          npm-ci: 'false'
+      - name: Decode three boss assets and exercise actual renderer in three viewports
+        run: |
+          set -euo pipefail
+          node scripts/cat-bond-local-cloud-server.mjs >/tmp/boss-art-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
+          node scripts/test-starbell-boss-art-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boss-art-renderer-screenshots
+          path: artifacts/starbell-boss-art/
+          if-no-files-found: warn
   browser:
     needs: select-regression
     if: needs.select-regression.outputs.scope == 'full'
@@ -187,13 +214,14 @@ jobs:
 
   report-exact-candidate:
     if: always() && github.ref == 'refs/heads/starbell-echoes'
-    needs: [select-regression, tea-focused, browser, fresh-campaign]
+    needs: [select-regression, tea-focused, boss-art-focused, browser, fresh-campaign]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     env:
       GH_TOKEN: ${{ github.token }}
       SCOPE: ${{ needs.select-regression.outputs.scope }}
       TEA_RESULT: ${{ needs.tea-focused.result }}
+      BOSS_ART_RESULT: ${{ needs.boss-art-focused.result }}
       BROWSER_RESULT: ${{ needs.browser.result }}
       FRESH_RESULT: ${{ needs.fresh-campaign.result }}
     steps:
@@ -201,8 +229,9 @@ jobs:
         run: |
           state=failure
           if [[ "$SCOPE" == full && "$BROWSER_RESULT" == success && "$FRESH_RESULT" == success ]] || [[ "$SCOPE" == tea && "$TEA_RESULT" == success && "$BROWSER_RESULT" == skipped && "$FRESH_RESULT" == skipped ]]; then state=success; fi
+          if [[ "$SCOPE" == boss-art && "$BOSS_ART_RESULT" == success && "$BROWSER_RESULT" == skipped && "$FRESH_RESULT" == skipped ]]; then state=success; fi
           gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
             -f state="$state" \
             -f context="starbell/exact-candidate-browser" \
-            -f description="Scope $SCOPE; tea: $TEA_RESULT; browser: $BROWSER_RESULT; fresh: $FRESH_RESULT" \
+            -f description="Scope $SCOPE; tea: $TEA_RESULT; boss: $BOSS_ART_RESULT; browser: $BROWSER_RESULT; fresh: $FRESH_RESULT" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

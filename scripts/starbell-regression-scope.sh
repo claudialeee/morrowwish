@@ -31,6 +31,25 @@ pick_base() {
 base=$(pick_base) || { echo full; exit 0; }
 git fetch --no-tags --depth=1 origin "$tea_reference" >&2 || { echo full; exit 0; }
 changes=$(git diff --no-renames --name-only "$base" "$candidate") || { echo full; exit 0; }
+# Only the exact three boss images and the reviewed CI wiring may reuse
+# the full campaign's gameplay evidence. Any other runtime change falls through.
+boss_art=0
+boss_only=1
+while IFS= read -r path; do
+  [[ -n "$path" ]] || continue
+  case "$path" in
+    public/cat-bond/assets/combat/memory-devourer-idle.webp|public/cat-bond/assets/combat/memory-devourer-attack.webp|public/cat-bond/assets/combat/memory-devourer-exposed.webp|scripts/test-starbell-boss-art-browser.mjs)
+      boss_art=1 ;;
+    scripts/starbell-regression-scope.sh|scripts/starbell-release-gate.sh|.github/workflows/starbell-canon3-acceptance.yml|.github/workflows/cat-bond-preview.yml)
+      ;;
+    *) boss_only=0 ;;
+  esac
+done <<<"$changes"
+if [[ "$boss_only" == 1 && "$boss_art" == 1 ]]; then
+  echo "Scoped boss art regression from verified full baseline $base" >&2
+  echo boss-art
+  exit 0
+fi
 tea=0
 while IFS= read -r path; do
   [[ -n "$path" ]] || continue

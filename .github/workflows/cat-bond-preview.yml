@@ -93,6 +93,7 @@ jobs:
           if [[ -n "${FOCUSED_GATE:-}" ]]; then mode=focused; fi
           if [[ -n "${INTEGRATED_GATE:-}" ]]; then mode=integrated; fi
           if [[ -n "${TEA_GATE:-}" ]]; then mode=tea; fi
+          if [[ -n "${BOSS_ART_GATE:-}" ]]; then mode=boss-art; fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "CAT_BOND_QA_SCOPE=$mode" >> "$GITHUB_ENV"
           echo "Preview QA: $mode (deployed base: ${live_sha:-unknown})"
@@ -167,7 +168,7 @@ jobs:
         with:
           npm-ci: 'false'
       - name: Prepare reusable real-browser smoke
-        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea'
+        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art'
         run: |
           cat > .cat-bond-preview-smoke.mjs <<'NODE'
           import {chromium} from 'playwright';
@@ -409,7 +410,7 @@ jobs:
           }finally{await browser.close()}
           NODE
       - name: Run isolated predeployment browser smoke
-        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea'
+        if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art'
         env:
           CAT_BOND_SMOKE_ORIGIN: http://127.0.0.1:8766
           CAT_BOND_SMOKE_STAGE: local
@@ -498,7 +499,11 @@ jobs:
         env:
           CAT_BOND_SMOKE_STAGE: live
         run: |
-          if [[ -n "${TEA_GATE:-}" ]]; then
+          if [[ -n "${BOSS_ART_GATE:-}" ]]; then
+            for URL in https://cat-bond-preview.morrowwish.pages.dev https://starbell-portrait-preview.morrowwish.pages.dev; do
+              CAT_BOND_SMOKE_ORIGIN="$URL" node scripts/test-starbell-boss-art-browser.mjs
+            done
+          elif [[ -n "${TEA_GATE:-}" ]]; then
             for URL in https://cat-bond-preview.morrowwish.pages.dev https://starbell-portrait-preview.morrowwish.pages.dev; do
               CAT_BOND_SMOKE_ORIGIN="$URL" node scripts/test-starbell-sky-lookout-browser.mjs
             done
@@ -556,5 +561,6 @@ jobs:
             artifacts/cat-bond-layout/
             artifacts/fresh-campaign/
             artifacts/starbell-dialogue-camera/
+            artifacts/starbell-boss-art/
           if-no-files-found: ignore
           retention-days: 3

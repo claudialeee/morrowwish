@@ -26,6 +26,13 @@ if [[ -f .github/workflows/starbell-integrated-guardians.yml ]]; then
         test "$(jq -r .conclusion <<<"$run")" = success
         id=$(jq -r .id <<<"$run")
         jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100")
+        if jq -e 'any(.jobs[]; .name=="boss-art-focused" and .conclusion=="success")' <<<"$jobs" >/dev/null; then
+          test "$(bash scripts/starbell-regression-scope.sh "$canon3_sha")" = boss-art
+          jq -e '([.jobs[]|select((.name=="browser (wide)" or .name=="browser (portrait)" or .name=="fresh-campaign (wide)" or .name=="fresh-campaign (portrait)") and .conclusion=="success")]|length)==0' <<<"$jobs" >/dev/null
+          { echo "BOSS_ART_GATE=$id"; echo "FOCUSED_GATE=46065269370"; echo "AUDIO_SOURCE_SHA=c457f85d219a4282e2a1bd7216fdcb31e31dac93"; } >> "$GITHUB_ENV"
+          echo "Exact focused boss art acceptance and verified full gameplay baseline"
+          exit 0
+        fi
         if jq -e 'any(.jobs[]; .name=="tea-focused" and .conclusion=="success")' <<<"$jobs" >/dev/null; then
           test "$(bash scripts/starbell-regression-scope.sh "$canon3_sha")" = tea
           jq -e '([.jobs[]|select((.name=="browser (wide)" or .name=="browser (portrait)" or .name=="fresh-campaign (wide)" or .name=="fresh-campaign (portrait)") and .conclusion=="success")]|length)==0' <<<"$jobs" >/dev/null
