@@ -3,11 +3,12 @@ on:
   push:
     branches: [main]
     paths:
-      - 'public/cat-bond/js/ward-art.js'
-      - 'public/cat-bond/index.html'
       - 'scripts/cat-bond-ward-smoke.mjs'
-      - '.github/workflows/cat-bond-ward.yml'
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:

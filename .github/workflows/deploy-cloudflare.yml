@@ -147,6 +147,8 @@ jobs:
           git diff --no-renames --name-only "$GAME_BASE" "$GITHUB_SHA" > /tmp/cat-bond-qa-paths
           if grep -Eq '^public/cat-bond/(index\.html|js/(skill-fx|vfx|battle)\.js)$' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-all-skills-visual-smoke.mjs; fi
           if grep -Eq '^public/cat-bond/js/(skills|battle)\.js$' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-combat-skills-visual-smoke.mjs; fi
+          if grep -Eq '^public/cat-bond/(index\.html|js/(vfx|skill-fx|battle)\.js)$' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-status-hitfeel-visual-smoke.mjs; fi
+          if grep -Eq '^public/cat-bond/(index\.html|js/ward-art\.js)$' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-ward-smoke.mjs; fi
           if grep -Eq '^public/cat-bond/(assets/gold-coin\.svg|js/(gold-coins|world|worldmap)\.js|css/style\.css|index\.html)$' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-gold-smoke.mjs; fi
           if grep -Eq '^public/(cat-bond/(js/|css/|index\.html|assets/)|studio-audio\.js)' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-21x3-visual-qa.mjs; fi
 
@@ -290,10 +292,14 @@ jobs:
             if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$base^{commit}" && git diff --no-renames --name-only "$base" "$GITHUB_SHA" -- public src promotion/social-metrics-snapshot.json scripts/build-pages.mjs scripts/render-social-cards.mjs scripts/discovery.mjs scripts/fetch-cat-music.sh scripts/stage-starbell-production.mjs scripts/starbell-production-pin.json cloudflare-pages/wrangler.jsonc package.json package-lock.json > /tmp/mw-release-paths-all; then
               grep -vE '^public/(cat-bond|pawsibly-innocent)/' /tmp/mw-release-paths-all > /tmp/mw-release-paths || test "$?" -eq 1
               cat /tmp/mw-release-paths
+              # Dashboard-only changes have no gameplay/layout dependency.
+              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/studio-insights/.*|src/(analytics(-checkpoint)?|tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js|promotion/social-metrics-snapshot\.json)$' /tmp/mw-release-paths; then
+                scope=dashboard
+              fi
               if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(src/worker\.js|scripts/(build-pages|scoped-game-release|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing)\.yml|vercel\.json)$' /tmp/mw-release-paths; then
                 scope=starbell
               fi
-              if [ "$scope" != starbell ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/(analytics(-checkpoint)?|worker)\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
+              if [ "$scope" != starbell ] && [ "$scope" != dashboard ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/(analytics(-checkpoint)?|worker)\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
                 # The only config-only exception is the existing analytics checkpoint flag.
                 # A binding, project, runtime or other config change must fail closed.
                 if python3 - "$base" "$GITHUB_SHA" <<'PY'
@@ -358,20 +364,32 @@ jobs:
       - name: Verify Starbell production route and isolation
         run: node scripts/test-starbell-site-entry.mjs
       - name: Verify source, game ordering, and D1 binding
+        env:
+          RELEASE_QA_SCOPE: ${{ steps.scope.outputs.scope }}
+          ANALYTICS_CHANGED: ${{ needs.plan.outputs.analytics }}
         run: |
-          npm run check
+          set -euo pipefail
+          # The full source gate includes unrelated game AI, progression and art.
+          # Scoped site changes instead use the dedicated fixture and route contracts.
+          if [[ "$RELEASE_QA_SCOPE" == full ]]; then
+            npm run check
+          else
+            node --check public/telemetry.js
+            node scripts/test-dashboard-sorting.mjs
+          fi
           node scripts/test-analytics-integrity.mjs
           node scripts/test-analytics-checkpoint.mjs
           node scripts/test-game-entry-attribution.mjs
-          # Dashboard sorting is already executed by npm run check; do not run it twice.
-          # Promotion-history reconciliation is independent of game releases; do not block RPG deployment on it.
+          # Provider reconciliation is independent of unchanged homepage and RPG routes.
+          if [[ "$RELEASE_QA_SCOPE" == full || "$RELEASE_QA_SCOPE" == dashboard ]] || [[ "$ANALYTICS_CHANGED" == true ]]; then
           node scripts/test-youtube-native.mjs
           node scripts/test-instagram-native.mjs
           node scripts/test-social-refresh.mjs
           node scripts/test-tiktok-native.mjs
           node scripts/test-promotion-metrics.mjs
           node scripts/test-bluesky-native.mjs
-          node scripts/test-promo-music.mjs
+          fi
+          if [[ "$RELEASE_QA_SCOPE" == full ]]; then node scripts/test-promo-music.mjs; fi
           node scripts/test-attribution-links.mjs
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -431,8 +449,16 @@ jobs:
           sleep 2
           LANGUAGE_QA_HOME_ONLY=1 node scripts/language-browser-smoke.mjs
           node scripts/test-dashboard-history-browser.mjs
+      - name: Verify only the changed dashboard with local fixture data
+        if: steps.scope.outputs.scope == 'dashboard'
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public > /tmp/mw-dashboard-server.log 2>&1 &
+          sleep 2
+          node scripts/test-dashboard-history-browser.mjs
       - name: Save CrazyGames yard menu layout screenshots
-        if: always() && steps.scope.outputs.scope == 'full'
+        if: failure() && steps.scope.outputs.scope == 'full'
         uses: actions/upload-artifact@v4
         with:
           name: cat-bond-crazygames-yard-dock
@@ -440,7 +466,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Save Cat Bond post-click localization report
-        if: always() && steps.scope.outputs.scope == 'full'
+        if: failure() && steps.scope.outputs.scope == 'full'
         uses: actions/upload-artifact@v4
         with:
           name: cat-bond-interaction-language
@@ -448,7 +474,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Save Cat Bond bilingual whole-game screenshots and audit
-        if: always() && steps.scope.outputs.scope == 'full'
+        if: failure() && steps.scope.outputs.scope == 'full'
         uses: actions/upload-artifact@v4
         with:
           name: cat-bond-language-audit
