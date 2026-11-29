@@ -1,19 +1,6 @@
 name: Starbell Canon 2.2 stable system regression
 on:
-  push:
-    branches: [starbell-echoes]
-    paths:
-      - 'public/cat-bond/js/battle.js'
-      - 'public/cat-bond/js/game-data.js'
-      - 'public/cat-bond/js/skills.js'
-      - 'public/cat-bond/js/state.js'
-      - 'public/cat-bond/js/raising.js'
-      - 'public/cat-bond/js/cinematic-presentation.js'
-      - 'public/cat-bond/js/resonance/story-party.mjs'
-      - 'scripts/cat-bond-test-start.mjs'
-      - 'scripts/cat-bond-starbell-*.mjs'
-      - 'scripts/cat-bond-*skills-visual-smoke.mjs'
-      - 'scripts/cat-bond-title-save-browser-qa.mjs'
+  # Canon 3 owns automatic runtime acceptance; retain this as an explicit diagnostic.
   workflow_dispatch:
 permissions:
   contents: read

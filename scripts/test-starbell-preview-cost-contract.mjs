@@ -21,3 +21,8 @@ console.log('PASS: identical runtime/partial retry reuse; explicit-only online g
 
 assert.ok(w.includes('Reserve player capacity before optional online gameplay'));
 assert.ok(w.includes('run: node scripts/cloudflare-online-qa-budget.mjs'));
+
+const canonical=fs.readFileSync('.github/workflows/starbell-canon3-acceptance.yml','utf8');
+for(const name of ['starbell-canon22-playtest','starbell-locale-purity','cat-bond-canon22-checkpoint']) assert.ok(!/^  push:/m.test(fs.readFileSync('.github/workflows/'+name+'.yml','utf8')),name+' repeats automatic acceptance');
+for(const test of ['cat-bond-all-skills-visual-smoke','cat-bond-combat-skills-visual-smoke','cat-bond-starbell-progression-probe','cat-bond-starbell-save-direct-probe','cat-bond-language-audit','cat-bond-interaction-language-qa','test-cat-bond-canon22-locale-purity']) assert.ok(canonical.includes('scripts/'+test+'.mjs'),test+' must remain in Canon 3');
+assert.ok(canonical.includes("outputs.plan != 'media' && needs.select-regression.outputs.plan != 'media,telemetry'"));

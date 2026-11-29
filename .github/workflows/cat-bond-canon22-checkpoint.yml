@@ -1,27 +1,6 @@
 name: Canon 2.2 implementation checkpoint
 on:
-  push:
-    branches: [starbell-echoes]
-    paths:
-      - 'public/cat-bond/js/resonance/**'
-      - '!public/cat-bond/js/resonance/harbor-presentation.mjs'
-      - '!public/cat-bond/js/resonance/forge-presentation.mjs'
-      - '!public/cat-bond/js/resonance/sky-lookout.mjs'
-      - '!public/cat-bond/js/resonance/portrait-chase.mjs'
-      - '!public/cat-bond/js/resonance/sky-flight.mjs'
-      - '!public/cat-bond/js/resonance/canon22-glide.mjs'
-      - '!public/cat-bond/js/resonance/library-mechanisms.mjs'
-      - '!public/cat-bond/js/resonance/canon22-mirror.mjs'
-      - 'public/cat-bond/js/garden-exploration.js'
-      - 'scripts/test-cat-bond-canon22-*.mjs'
-      - 'scripts/test-cat-bond-player-first.mjs'
-      - 'scripts/test-cat-bond-story-party.mjs'
-      - 'scripts/cat-bond-canon22-migration-audit.mjs'
-      - 'docs/cat-bond-rpg/02-MAIN-STORY-SCRIPT.md'
-      - 'scripts/test-cat-bond-canon12-campaign.mjs'
-      - 'scripts/test-cat-bond-resonance*.mjs'
-      - 'scripts/test-cat-bond-garden-exploration.mjs'
-      - 'scripts/check-cat-bond-resonance-world.mjs'
+  # Canon 3 owns automatic runtime acceptance; retain this as an explicit diagnostic.
   workflow_dispatch:
 permissions:
   contents: read

@@ -30,6 +30,10 @@ on:
       - 'scripts/cat-bond-experience-chapters.mjs'
       - 'scripts/cat-bond-experience-knowledge.mjs'
       - 'scripts/cat-bond-all-skills-visual-smoke.mjs'
+      - 'scripts/cat-bond-combat-skills-visual-smoke.mjs'
+      - 'scripts/cat-bond-starbell-*.mjs'
+      - 'scripts/cat-bond-*language*.mjs'
+      - 'scripts/cat-bond-locale-purity.mjs'
       - '.github/workflows/starbell-canon3-acceptance.yml'
       - '.github/workflows/cat-bond-preview.yml'
   workflow_dispatch:
@@ -82,6 +86,7 @@ jobs:
         with:
           node-version: '22'
       - uses: ./.github/actions/starbell-browser-setup
+        if: needs.select-regression.outputs.plan != 'media' && needs.select-regression.outputs.plan != 'media,telemetry'
         with:
           npm-ci: 'false'
       - name: Run only impacted asset, UI or chapter checks
@@ -173,7 +178,7 @@ jobs:
     needs: select-regression
     if: needs.select-regression.outputs.scope == 'full'
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -197,6 +202,13 @@ jobs:
           node scripts/test-starbell-visible-map-labels.mjs
           node scripts/test-starbell-narrative-play-20261127.mjs
           node scripts/test-cat-bond-rpg-audio-lifecycle.mjs
+          # Source-only legacy checks run once, not once per device.
+          if [[ "$STARBELL_FOCUS_PROFILE" == wide ]]; then
+            node scripts/test-cat-bond-canon22-locale-purity.mjs
+            for test in canon22-final-art canon22-glide canon22-mirror canon22-ledger canon22-route-model canon22-neighbor-trial canon22-epilogue canon22-spatial canon22-finale player-first story-party resonance resonance-slot garden-exploration regional-discoveries; do
+              node "scripts/test-cat-bond-$test.mjs"
+            done
+          fi
       - uses: ./.github/actions/starbell-browser-setup
         with:
           npm-ci: 'false'
@@ -228,6 +240,17 @@ jobs:
           run_group continuity bash -c 'node scripts/test-starbell-garden-camera.mjs && node scripts/test-starbell-finale-framing-farwind.mjs && node scripts/test-starbell-talent-practice-browser.mjs' & continuity=$!
           wait "$camera" || failed=1
           wait "$continuity" || failed=1
+          # Retain stable-system and locale coverage in the existing browser
+          # matrix; do not launch another 8 runners or repeat both openings.
+          if [[ "$STARBELL_FOCUS_PROFILE" == wide ]]; then
+            run_group all-skills env CAT_BOND_EXPERIENCE=1 node scripts/cat-bond-all-skills-visual-smoke.mjs || failed=1
+            run_group combat-skills env CAT_BOND_EXPERIENCE=1 node scripts/cat-bond-combat-skills-visual-smoke.mjs || failed=1
+            run_group locale-panels node scripts/cat-bond-language-audit.mjs || failed=1
+          else
+            run_group progression env CAT_BOND_EXPERIENCE=1 node scripts/cat-bond-starbell-progression-probe.mjs || failed=1
+            run_group saves env CAT_BOND_EXPERIENCE=1 node scripts/cat-bond-starbell-save-direct-probe.mjs || failed=1
+            run_group locale-interactions node scripts/cat-bond-interaction-language-qa.mjs || failed=1
+          fi
           for log in /tmp/canon3-*.log; do cat "$log"; done
           exit "$failed"
       - uses: actions/upload-artifact@v4
