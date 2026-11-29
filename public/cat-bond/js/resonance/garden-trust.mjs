@@ -23,8 +23,7 @@ export function gardenTrustReady(data,s,id){
  const completed=s.completed||[];
  // No home visit during Luna's unresolved identity/accountability arc.
  if(id==="muling")return completed.includes("epilogue:E-03")||(completed.includes("sky:S-05")&&!completed.includes("library:M-03"));
- const region=data.cast[id]?.region,last=data.scenes.filter(x=>x.chapter===region).at(-1);
- return !!last&&completed.includes(last.id);
+ return true;
 }
 export function gardenTrustEligible(data,s){return Object.keys(gardenSecrets).filter(id=>gardenTrustReady(data,s,id));}
 export function gardenTrustPending(data,s){return gardenTrustEligible(data,s).filter(id=>!(s.gardenSecrets||[]).includes(id));}
