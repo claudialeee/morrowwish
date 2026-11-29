@@ -1,0 +1,38 @@
+name: Verify focused release modes
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/test-focused-release-modes.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: focused-release-mode-validation
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /scripts/
+            /public/*.js
+            /public/*.css
+            /public/pawsibly-innocent/
+            /public/flip-dash/
+            /public/audio/
+            /public/art/
+            /public/icons/
+            /package.json
+            /package-lock.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install chromium
+          python3 -c 'from PIL import Image' || python3 -m pip install --user --break-system-packages 'Pillow==11.3.0'
+      - run: bash scripts/test-focused-release-modes.sh
