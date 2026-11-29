@@ -24,3 +24,7 @@ const sitePattern=new RegExp(pattern);
 for(const path of ['public/studio-insights/index.html','src/worker.js','scripts/build-pages.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json'])assert.ok(sitePattern.test(path),path);
 for(const path of ['public/flip-dash/game.js','public/audio/sound.ogg','scripts/fetch-cat-music.sh'])assert.ok(!sitePattern.test(path),path);
 console.log('PASS: studio release cost contract; no production traffic.');
+
+assert.ok(d.includes('run: node scripts/cloudflare-online-qa-budget.mjs'));
+assert.ok(d.includes('Restore immutable generated Starbell bundle'));
+assert.ok(d.includes('MW_STARBELL_STAGE_CACHE:'));

@@ -11,6 +11,8 @@ on:
       - 'scripts/check-release-media.py'
       - 'scripts/portal-work-needed.mjs'
       - 'scripts/test-release-cost-contract.mjs'
+      - 'scripts/cloudflare-online-qa-budget.mjs'
+      - 'scripts/stage-starbell-production.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +30,8 @@ jobs:
           node-version: '22'
       - run: |
           node --check scripts/scoped-game-release.mjs
+          node --check scripts/stage-starbell-production.mjs
+          node scripts/cloudflare-online-qa-budget.mjs --self-test
           node --check scripts/portal-work-needed.mjs
           python3 -m py_compile scripts/check-release-media.py
           node scripts/test-release-cost-contract.mjs

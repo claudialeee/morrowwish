@@ -6,11 +6,56 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {execFileSync,spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 
+
+// Cache only the exact accepted static bundle, never the preview Worker,
+// credentials, external data, mutable saves, or source history.
+function stagedFingerprint(root){
+  const hash=createHash('sha256');
+  function walk(dir){
+    for(const entry of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){
+      const file=path.join(dir,entry.name);
+      if(entry.isDirectory())walk(file);
+      else if(entry.isFile()){
+        const bytes=fs.readFileSync(file);
+        hash.update(path.relative(root,file).split(path.sep).join('/')+'\0'+bytes.length+'\0');
+        hash.update(bytes);
+      }else throw Error('Unexpected cached asset: '+file);
+    }
+  }
+  walk(root);return hash.digest('hex');
+}
+function validateStage(dest,pin){
+  const entry=fs.readFileSync(path.join(dest,'index.html'),'utf8');
+  assert.ok(entry.includes('data-source-sha="'+pin.sha+'"')&&entry.includes('data-release-environment="production"'));
+  assert.ok(entry.includes('starbell-preview-session'),'Missing existing analytics collector');
+  assert.ok(fs.statSync(path.join(dest,'assets','combat','ritual-luna-casting.webp')).size>0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dest,'manifest.webmanifest'),'utf8')).scope,'/starbell/');
+  const version=JSON.parse(fs.readFileSync(path.join(dest,'release-version.json'),'utf8'));
+  assert.equal(version.sha,pin.sha);assert.equal(version.verifiedPreviewRun,pin.previewRun);
+  assert.equal(version.latestEquivalentSource,pin.latestEquivalentSource);assert.equal(version.latestAcceptanceRun,pin.latestAcceptanceRun);
+  assert.equal(version.storage,'local-only');assert.equal(version.productionApis,false);
+  assert.equal(fs.readFileSync(path.join(dest,'release-version.json'),'utf8'),fs.readFileSync(path.join(dest,'preview-version.json'),'utf8'));
+}
 export async function stageStarbellProduction(out){
   const pin=JSON.parse(fs.readFileSync(new URL('./starbell-production-pin.json',import.meta.url),'utf8'));
   assert.match(pin.sha,/^[0-9a-f]{40}$/);
   assert.ok(Number.isSafeInteger(pin.previewRun));
+  const dest=path.join(out,'starbell'),cache=process.env.MW_STARBELL_STAGE_CACHE;
+  const key=createHash('sha256').update(JSON.stringify(pin)).update(fs.readFileSync(new URL(import.meta.url))).digest('hex');
+  if(cache){
+    try{
+      const proof=JSON.parse(fs.readFileSync(path.join(cache,'proof.json'),'utf8'));
+      const bundle=path.join(cache,'bundle');
+      assert.equal(proof.key,key);
+      assert.equal(proof.sha256,stagedFingerprint(bundle));
+      validateStage(bundle,pin);
+      fs.rmSync(dest,{recursive:true,force:true});
+      fs.cpSync(bundle,dest,{recursive:true});
+      console.log('Reused verified immutable Starbell bundle:',pin.sha);return;
+    }catch(error){console.log('Starbell cache miss or invalid; rebuild exact source:',error.message);}
+  }
   const git=(args,opts={})=>execFileSync('git',args,{encoding:'utf8',...opts});
   if(spawnSync('git',['cat-file','-e',pin.sha+'^{commit}'],{stdio:'ignore'}).status!==0)
     git(['fetch','--no-tags','--depth=1','origin',pin.sha],{stdio:'inherit'});
@@ -36,7 +81,6 @@ export async function stageStarbellProduction(out){
     buildOfficialPath(staged);
     // The isolated builder creates a preview Worker in its scratch root.
     // Copy ONLY the official-path static tree, never that Worker or its routes.
-    const dest=path.join(out,'starbell');
     fs.rmSync(dest,{recursive:true,force:true});
     fs.cpSync(path.join(staged,'starbell'),dest,{recursive:true});
     const version={sha:pin.sha,environment:'production',releaseType:'public-playtest',storage:'local-only',
@@ -44,11 +88,12 @@ export async function stageStarbellProduction(out){
       verifiedPreviewRun:pin.previewRun, latestEquivalentSource:pin.latestEquivalentSource, latestAcceptanceRun:pin.latestAcceptanceRun};
     const metadata=JSON.stringify(version)+'\n';
     for(const name of ['release-version.json','preview-version.json'])fs.writeFileSync(path.join(dest,name),metadata);
-    const entry=fs.readFileSync(path.join(dest,'index.html'),'utf8');
-    assert.ok(entry.includes('data-source-sha="'+pin.sha+'"')&&entry.includes('data-release-environment="production"'));
-    assert.ok(entry.includes('starbell-preview-session'),'Missing existing analytics collector');
-    assert.ok(fs.statSync(path.join(dest,'assets','combat','ritual-luna-casting.webp')).size>0);
-    assert.equal(JSON.parse(fs.readFileSync(path.join(dest,'manifest.webmanifest'),'utf8')).scope,'/starbell/');
+    validateStage(dest,pin);
+    if(cache){
+      fs.rmSync(cache,{recursive:true,force:true});fs.mkdirSync(cache,{recursive:true});
+      fs.cpSync(dest,path.join(cache,'bundle'),{recursive:true});
+      fs.writeFileSync(path.join(cache,'proof.json'),JSON.stringify({key,sha256:stagedFingerprint(dest)})+'\n');
+    }
     console.log('Pinned Starbell production playtest staged:',pin.sha);
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 }

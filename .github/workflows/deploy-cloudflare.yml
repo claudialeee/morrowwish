@@ -75,6 +75,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Reserve player capacity before optional full production probes
+        if: inputs.full_live_d1_probe == true
+        env:
+          CLOUDFLARE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_READ_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ad5c7e2459db758ac4a41973f4f6028b
+        run: node scripts/cloudflare-online-qa-budget.mjs
       - id: scope
         env:
           RELEASE_TARGET: ${{ inputs.release_target || 'auto' }}
@@ -283,6 +290,16 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Restore immutable generated Starbell bundle
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/mw-starbell-stage
+          key: mw-starbell-stage-v1-${{ runner.os }}-${{ hashFiles('scripts/starbell-production-pin.json', 'scripts/stage-starbell-production.mjs') }}
+      - name: Restore licensed soundtrack
+        uses: actions/cache@v4
+        with:
+          path: public/audio/cat-happy-clappy.ogg
+          key: mw-cc0-audio-v1-${{ hashFiles('scripts/fetch-cat-music.sh') }}
       - name: Install dependencies
         run: npm ci
       - name: Install image renderer for refreshed share cards
@@ -407,6 +424,7 @@ jobs:
           test -s release-kit/tiny-town.json
       - name: Deploy existing Cloudflare Pages production project
         env:
+          MW_STARBELL_STAGE_CACHE: ${{ runner.temp }}/mw-starbell-stage
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ad5c7e2459db758ac4a41973f4f6028b
         run: |
