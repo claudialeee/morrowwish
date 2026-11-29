@@ -1812,6 +1812,7 @@ class Game {
     }
     this.yard?.refreshYardSwitch();
     this.refreshCollectionGoal();
+    if(window.__CAT_BOND_CANONICAL_ACTIVE__&&!b._voluntaryFlee&&(!win||b.masteryChallenge||b.storyBoss)){const growth=State.awardBattleXp(b,win?35:12,win);if(growth.length)this.toast({zh:growth.map(g=>g.name+' +'+g.earned+' XP'+(g.level>g.before?' · 升级至 Lv.'+g.level:'')).join(' / '),en:growth.map(g=>g.name+' +'+g.earned+' XP'+(g.level>g.before?' · Level up to Lv.'+g.level:'')).join(' / ')});}
     if(b.masteryChallenge){
       // Challenge rewards are *only* personal-best improvement and a first S
       // medal. Never add another cat or pay repeat capture resources here.
@@ -1887,7 +1888,7 @@ class Game {
         // Record every cat that ACTUALLY entered battle, including reserves
         // that were swapped out. Unused bench cats do not get phantom XP.
         const participants=[...(b.team||[]),...(b._benchFighters?.values?.()||[])];
-        const squad=participants.filter(f=>f&&f.cat).map(f=>f.cat);
+        const squad=participants.filter(f=>f&&f.cat&&!f._reinforcement).map(f=>f.cat);
         const uniq=[...new Map(squad.map(c=>[c.uid,c])).values()];
         const share=Math.max(10,Math.round(base/Math.max(1,uniq.length)));
         const leveled=[];
