@@ -2,9 +2,9 @@ import "./adventure-play.mjs?v=regional-depth-20261127";
 import {companionTalents} from "./companion-talents.mjs";
 import {campaign} from "./campaign.mjs";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=work-closure-20261127-r3";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=tea-acceptance-20261128";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=player-acceptance-20261128-r1";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
-import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=causality-20261128";
+import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=player-acceptance-20261128-r1";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const portraitRoot=new URL("../../assets/npc/",import.meta.url);
 function portrait(id,scene,cursor){
