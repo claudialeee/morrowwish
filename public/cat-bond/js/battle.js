@@ -754,7 +754,7 @@ class CaptureBattle {
       // place enemies inside the PLAYABLE band (above the control cluster), upper-right
       x: this.W * col, y: (()=>{const top=this.topMargin,bot=this.H-this.bottomMargin;return top+(bot-top)*(0.30+(i%2)*0.22);})(), vx: 0, vy: 0,
       face: -1, t: this.rng() * 3, pose: "idle",
-      shieldT:0,protectT:0,reflectT:0,rootT:0,vulnerableT:0,wardCd:3+this.rng()*3,swipeCd:1,
+      shieldT:0,protectT:0,protectHits:0,reflectT:0,rootT:0,vulnerableT:0,wardCd:3+this.rng()*3,swipeCd:1,
       // SPECIAL ENERGY (敌我同一套): every enemy charges a special meter from 0 — like the player's
       // ult — instead of starting with a nearly-ready cooldown. It fills over time + on dealing/taking
       // hits; only at 100 can it fire a nova/lob/barrage heavy, then resets to 0. So a fresh pack can
@@ -875,7 +875,7 @@ class CaptureBattle {
       // min slope 0.15→0.13. A Lv16 fighter (pow90 agi80 vit130) sees baseline dmg drop
       // from ~45 → ~40 (~11% nerf), carried forward through every skill power × dmg path.
       dmg: (5 + Math.max(s.pow, s.agi) * 0.62 + Math.min(s.pow, s.agi) * 0.13) * (bond.dmgMult || 1) * 0.52,
-      shieldT:0,damageBoostT:0,protectT:0,reflectT:0,rootT:0,vulnerableT:0,kneadStacks:0,kneadT:0,
+      shieldT:0,damageBoostT:0,protectT:0,protectHits:0,reflectT:0,rootT:0,vulnerableT:0,kneadStacks:0,kneadT:0,
       tags: [], status: {}, slowed: false,
       // Projectile speed is decoupled from AGI (flat): the shot's speed belongs to the
       // SHOT, not the cat's legs — AGI should move the cat, not make its toys hypersonic.
