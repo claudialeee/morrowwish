@@ -25,7 +25,7 @@ jobs:
           run=46204047693
           info=$(gh api "repos/$GH_REPO/actions/runs/$run")
           jq '{id,head_branch,head_sha,status,conclusion}' <<<"$info"
-          if jq -e '.id==46204047693 and .head_branch=="starbell-echoes" and .head_sha=="abb53dd0170faa10bbeff920f341d8e56a1cc"' <<<"$info"; then
+          if jq -e '.id==46204047693 and .head_branch=="starbell-echoes" and .head_sha=="abb53dd0170faa10bbeff920f341d8e56a66a1cc"' <<<"$info"; then
             if [[ $(jq -r .status <<<"$info") != completed ]]; then gh api --method POST "repos/$GH_REPO/actions/runs/$run/cancel"; echo "Cancel request accepted for $run"; fi
           fi
           run=46204575782
