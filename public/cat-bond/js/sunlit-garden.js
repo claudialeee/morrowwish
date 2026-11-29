@@ -127,7 +127,7 @@
     if(phase==='meet')add('跳过此次相遇','Skip this encounter',travel,false);
     guide.append(toggle);if(phase==='meet'){const skip=row.lastElementChild;if(skip)guide.append(skip);}
     const help=document.createElement('details');help.className='sg-optional-guide';
-    const summary=document.createElement('summary');summary.textContent=en?'New player guide · Where to play':'新手指南 · 去哪里玩';
+    const summary=document.createElement('summary');summary.textContent=en?'New player guide · Explore, recruit & train':'新手指南 · 探索、收集与养成';
     help.append(summary);
     const entries=[
       ['自由探索','Explore','点击花园或各地区的道路移动；点击蝴蝶、鱼饼、宝藏、猫咪等标记互动。','Tap paths to walk; tap butterflies, fish cakes, caches and cats to interact.'],
@@ -139,7 +139,7 @@
     for(const [zh,enTitle,zhCopy,enCopy,tab] of entries){const section=document.createElement('section'),title=document.createElement('strong'),copy=document.createElement('p');title.textContent=en?enTitle:zh;copy.textContent=en?enCopy:zhCopy;section.append(title,copy);if(tab){const button=document.createElement('button');button.type='button';button.dataset.guideBook=tab;button.textContent=en?'Open '+enTitle:'打开'+zh;button.onclick=()=>{if(active&&state()===visitedState&&window.ResonanceBook?.open?.(tab))help.open=false;};section.append(button);}help.append(section);}
     const search=document.createElement('button');search.type='button';search.dataset.gardenWildGuide='true';search.textContent=en?'Find a wild cat now':'现在寻找野猫';search.onclick=()=>{if(active&&state()===visitedState&&game.scene==='yard'&&!game.worldDialogueOpen?.()){const yard=game.yard;if(!yard?.bushes?.length)return;if(!yard.hide)yard.startHideAndSeek();const spot=yard.hide?.spot;if(spot&&game.yardWalkTo(spot.x,spot.y,()=>game.discoverYardWild()))help.open=false;}};
     const foot=document.createElement('p');foot.textContent=en?'All optional. The next main quest is always shown at the top left. Later regions have more wild cats, treasures and discoveries.':'以上均为可选玩法。左上角一直显示主线下一步，后续地区还有更多野猫、宝藏与探索内容。';
-    help.append(search,foot);guide.append(help);
+    summary.after(search);help.append(foot);guide.append(help);
   }
   function approachHomeNpc(id){
     if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.())return false;
