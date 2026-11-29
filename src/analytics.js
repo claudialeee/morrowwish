@@ -223,7 +223,7 @@ function starbellJourneyMetrics(snapshot,x){
  if(!start||!end)return null;
  const inRange=r=>{const day=localDay(Number(r.ts));return day>=start&&day<=end;};
  const ordered=snapshot.rows.filter(r=>r.game==="starbell-preview"&&Number(r.ts)<=cap&&localDay(Number(r.ts))<=end).sort((a,b)=>Number(a.ts)-Number(b.ts)||Number(a.id)-Number(b.id));
- const visits=new Set(),sessionViews=new Set(),players=new Map(),journeys=new Map(),health={visits:0,sessions:0,missingVisitSessions:0,latestVisitAt:null,latestSessionAt:null,readyMeasured:0,readyMs:0,resourceErrors:0,runtimeErrors:0,startFailures:0,journeySessions:0};
+ const visits=new Set(),sessionViews=new Set(),players=new Map(),journeys=new Map(),health={visits:0,sessions:0,missingVisitSessions:0,latestVisitAt:null,latestSessionAt:null,readyMeasured:0,readyMs:0,resourceErrors:0,runtimeErrors:0,startFailures:0,journeySessions:0,techVersionSessions:0};
  for(const r of ordered)if(r.kind==="visit"&&r.view_id)visits.add(r.view_id);
  const val=(s,k)=>Math.max(0,Math.min(10000,Number(s[k])||0));
  for(const r of ordered){
@@ -231,7 +231,7 @@ function starbellJourneyMetrics(snapshot,x){
   if(r.kind==="visit"){if(inside){health.visits++;health.latestVisitAt=ts;}continue;}
   if(r.kind!=="session")continue;
   if(inside){health.sessions++;health.latestSessionAt=ts;if(r.view_id&&!visits.has(r.view_id))health.missingVisitSessions++;if(r.view_id)sessionViews.add(r.view_id);
-   health.readyMeasured+=val(s,"rpg_ready_measured");health.readyMs+=val(s,"rpg_ready_ms");health.runtimeErrors+=val(s,"rpg_runtime_error");health.startFailures+=val(s,"rpg_start_failed");
+   if(Number(d.techVersion)===1)health.techVersionSessions++;health.readyMeasured+=val(s,"rpg_ready_measured");health.readyMs+=val(s,"rpg_ready_ms");health.runtimeErrors+=val(s,"rpg_runtime_error");health.startFailures+=val(s,"rpg_start_failed");
    for(const k of Object.keys(s))if(/^rpg_resource_error_/.test(k))health.resourceErrors+=val(s,k);}
   if(r.visitor&&(val(s,"bond_enter")||Number(d.activeSeconds)>0)){
    if(!players.has(r.visitor))players.set(r.visitor,new Set());players.get(r.visitor).add(day);

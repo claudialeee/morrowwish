@@ -344,3 +344,5 @@ for(const locale of ['zh','en']){
  assert.ok(!get('cat-bond').includes('player-feedback'),'No questionnaire result fabricated');
 }
 console.log('Actual questionnaire feedback: positive, confusing, negative, return intent and no-response cases verified.');
+
+assert.ok(inlineScript.includes('battle-result visits')&&inlineScript.includes('story clears')&&inlineScript.includes('new-save clears'),'RPG summary explicitly distinguishes battle-result visits, story clear events and new-save cohorts');
