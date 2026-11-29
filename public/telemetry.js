@@ -52,12 +52,12 @@ persistent=!!visitor;
 }}catch{}
 const isRpg=game==="starbell-preview";
 let activeSince=performance.now(),lastActivity=-Infinity,activePending=0,playing=false,visible=document.visibilityState==="visible";
-let story=null,chapter="",puzzle=null,puzzleHost=null,hostObserver=null,stageObserver=null;
+let story=null,chapter="",puzzle=null,puzzleHost=null,hostObserver=null,stageObserver=null;const puzzleAttempts=new Set();
 const chapterMs=Object.create(null),sceneMs=Object.create(null);let sceneKey="",battleStats=null,journeyId="";const titleSignals=new Set();const chapters=new Set(["prologue","harbor","forest","forge","sky","library","starfall","finale","epilogue"]);
 const slug=op=>String(op||"").split(":").slice(1).join("_").toLowerCase().replace(/[^a-z0-9_-]/g,"_").slice(0,27);
 const chapterOf=id=>{const c=String(id||"").split(":")[0];return chapters.has(c)?c:"";};
 const sceneSlug=id=>{const m=/^(prologue|harbor|forest|forge|sky|library|starfall|finale|epilogue):([a-z]+-\d+)$/i.exec(String(id||""));return m?m[1].toLowerCase()+"_"+m[2].toLowerCase().replaceAll("-","_"):"";};
-function activeTick(now=performance.now()){if(playing&&visible){const ms=Math.max(0,Math.min(now,Math.max(lastActivity+60000,battleStats?battleStats.startedAt+180000:0))-activeSince);activePending+=ms;if(isRpg&&chapter)chapterMs[chapter]=(chapterMs[chapter]||0)+ms;if(isRpg&&sceneKey)sceneMs[sceneKey]=(sceneMs[sceneKey]||0)+ms;}activeSince=now;}
+function activeTick(now=performance.now()){if(playing&&visible){const ms=Math.max(0,Math.min(now,Math.max(lastActivity+60000,battleStats?battleStats.startedAt+180000:0))-activeSince);activePending+=ms;if(isRpg&&chapter)chapterMs[chapter]=(chapterMs[chapter]||0)+ms;if(isRpg&&sceneKey)sceneMs[sceneKey]=(sceneMs[sceneKey]||0)+ms;if(isRpg&&puzzle&&!puzzle.done)puzzle.activeMs+=ms;}activeSince=now;}
 function markActivity(){activeTick();lastActivity=performance.now();}
 for(const name of ["pointerdown","keydown","touchstart"])window.addEventListener(name,markActivity,{passive:true});
 function readStory(){const x=window.State?.S?.resonance;if(!x)return null;return {root:window.State.S,scene:x.scene,completed:new Set(x.completed||[]),evidence:new Set(Object.entries(x.evidence||{}).flatMap(([id,ops])=>(Array.isArray(ops)?ops:[]).map(op=>id+"/"+op)))};}
@@ -78,7 +78,7 @@ function syncStory(initial=false){
  for(const item of next.evidence)if(!old.evidence.has(item)){
   const op=item.split("/").at(-1),key=slug(op);
   if(key&&(/^(puzzle|melody|mechanism):/.test(op)||puzzle?.op===op)){signal("rpg_pdone_"+key);changed=true;}
-  if(puzzle?.op===op)puzzle.done=true;
+  if(puzzle?.op===op&&!puzzle.done){activeTick();puzzle.done=true;signal("rpg_ptimed_"+puzzle.key);signal("rpg_psec_"+puzzle.key,Math.min(3600,Math.round(puzzle.activeMs/1000)));}
  }
  story=next;if(changed)flush(true);
 }
@@ -88,9 +88,9 @@ function inspectPuzzle(){
  const op=puzzleHost.hidden?"":String(puzzleHost.dataset.regionStep||"").split("/").at(-1);
  const key=op&&op!=="explore"&&op.includes(":")?slug(op):"";
  if(puzzle?.op===op)return;
- if(puzzle&&!puzzle.done)signal("rpg_pleave_"+puzzle.key);
- const previous=puzzle;puzzle=key?{op,key,done:false}:null;
- if(puzzle)signal("rpg_pstart_"+key);
+ activeTick();if(puzzle&&!puzzle.done)signal("rpg_pleave_"+puzzle.key);
+ const previous=puzzle;puzzle=key?{op,key,done:false,activeMs:0}:null;
+ if(puzzle){signal("rpg_pstart_"+key);if(puzzleAttempts.has(key))signal("rpg_pretry_"+key);puzzleAttempts.add(key);}
  if(previous||puzzle)flush(true);
 }
 function observePuzzle(){
@@ -110,7 +110,7 @@ let bondEntryAwaitingFirstBattle=false,townFirstBuildSeen=false,bondBattlesThisP
 // Enter -> first run -> first finished attempt -> replay a finished attempt.
 let firstRunStarted=false,firstRunFinished=false,firstReplaySeen=false;
 function event(eventName,p={}){const n=String(eventName||"").toLowerCase();
- if(isRpg&&n==="bond_entered"){if(playing)flush(true);const id=window.State?.S?.analyticsJourneyId;journeyId=typeof id==="string"&&/^[0-9a-f-]{36}$/i.test(id)?id:"";}
+ if(isRpg&&n==="bond_entered"){if(playing)flush(true);puzzle=null;puzzleAttempts.clear();const id=window.State?.S?.analyticsJourneyId;journeyId=typeof id==="string"&&/^[0-9a-f-]{36}$/i.test(id)?id:"";}
 const beginsRun=isBond?(n==="bond_entered"||n==="game_start"):
  game==="tiny-town"?["town_charter_wonder","town_charter_care","town_charter_dream","game_retry"].includes(n):
  n==="run_start"||n==="game_start";
@@ -158,13 +158,13 @@ if(isRpg&&n==="game_start"){
  signal("rpg_b_start_"+known);signal("rpg_b_start_"+battleStats.group);
 }
 if(isRpg&&(n==="game_complete"||n==="game_over")&&battleStats){
- const {boss,group}=battleStats;const win=n==="game_complete",outcome=String(p.outcome||"");
+ activeTick();const {boss,group}=battleStats;const win=n==="game_complete",outcome=String(p.outcome||"");
  for(const key of [boss,group]){signal("rpg_b_end_"+key);if(win)signal("rpg_b_win_"+key);else if(outcome==="retreat")signal("rpg_b_retreat_"+key);else if(outcome==="save-failed")signal("rpg_b_savefail_"+key);else if(outcome==="timeout")signal("rpg_b_timeout_"+key);else signal("rpg_b_loss_"+key);}
  if(Number.isFinite(p.duration)&&p.duration>0){signal("rpg_b_sec_"+boss,Math.min(1800,p.duration));signal("rpg_b_timed_"+boss);}
  if(win&&Number.isFinite(p.hp)){signal("rpg_b_hp_"+boss,Math.max(0,Math.min(100,p.hp)));signal("rpg_b_hpn_"+boss);}
  battleStats=null;
 }
-if(isRpg&&["rpg_title_new","rpg_title_continue","rpg_ready","rpg_start_failed"].includes(n)&&!titleSignals.has(n)){titleSignals.add(n);signal(n);if(n==="rpg_ready"){signal("rpg_ready_ms",Math.min(10000,Math.round(performance.now()-start)));signal("rpg_ready_measured");}flush(true);return;}
+if(isRpg&&["rpg_title_new","rpg_title_continue","rpg_ready","rpg_start_failed"].includes(n)&&!titleSignals.has(n)){titleSignals.add(n);signal(n);if(n==="rpg_ready"){const ms=Math.max(0,performance.now());signal("rpg_ready_100ms",Math.min(600,Math.max(1,Math.round(ms/100))));signal("rpg_ready_measured");const upper=[250,500,1000,2000,4000,8000,16000,30000,60000].find(x=>ms<=x)||"over";signal("rpg_ready_bucket_"+upper);}flush(true);return;}
 // Compact, aggregated gameplay milestones: no per-click database rows.
 if(n==="cat_level_won"&&Number(p?.level)>=1&&Number(p?.level)<=9)signal("cat_room_"+Math.floor(Number(p.level)));
 if(n==="cat_caught")signal("cat_caught");
@@ -246,6 +246,10 @@ if(game==="tiny-town"){
 if(["rpg_start_failed","run_start","run_abandoned","game_start","run_end","game_complete","game_over","level_complete","town_completed-win","town_completed-lose","town_started","town_started-game","game_retry","bond_entered","town_charter_wonder","town_charter_care","town_charter_dream"].includes(n)||n.startsWith("play_feedback_")||n.startsWith("town_feedback-")||n.startsWith("elsewhere_return_")||["cat_capture","bond_duo_attack","bond_yard_build","bond_yard_surprise_claimed","bond_wild_spawned","cat_close_call","cat_caught","cat_yarn_distracted","town_combo_found","town_legendary_unlocked","town_neighbor_story","town_replayed"].includes(n))flush(true);
 }
 window.arcadeMetric=event;
+ // Voluntary questionnaire, offered only by the real game UI. No inferred sentiment.
+ let feedbackOffered=false,feedbackOpened=false,feedbackVoted=false;
+ window.arcadeFeedback=(host,locale)=>{if(disabled||!isRpg||!playing||feedbackVoted||!host?.append||host.querySelector?.("[data-player-feedback]"))return;const en=locale!=="zh",el=document.createElement("details");el.dataset.playerFeedback="true";el.style.cssText="margin:6px 0;font:inherit;max-width:100%;";const title=document.createElement("summary");title.textContent=en?"Optional player feedback":"体验反馈（可选）";el.append(title);const choices=document.createElement("div");choices.className="rw-controls";choices.style.cssText="display:flex;gap:6px;flex-wrap:wrap;";const opened=()=>{if(feedbackOpened)return;feedbackOpened=true;signal("play_feedback_open");};el.addEventListener("toggle",()=>{if(el.open)opened();});for(const [key,zh,enLabel] of [["fun","好玩","Fun"],["confusing","没看懂","Confusing"],["not_fun","不太好玩","Not fun"]]){const b=document.createElement("button");b.type="button";b.textContent=en?enLabel:zh;b.addEventListener("click",()=>{if(feedbackVoted)return;opened();feedbackVoted=true;event("play_feedback_"+key);choices.replaceChildren(document.createTextNode(en?"Thanks for your feedback!":"感谢你的反馈！"));});choices.append(b);}el.append(choices);host.append(el);if(!feedbackOffered){feedbackOffered=true;signal("play_feedback_offer");}};
+ if(isRpg&&!disabled)window.addEventListener("unhandledrejection",()=>signal("rpg_runtime_error"));
  if(isRpg&&!disabled)window.addEventListener("error",e=>{const tag=e.target?.tagName;if(tag==="IMG"||tag==="VIDEO"||tag==="AUDIO"||tag==="SCRIPT"||tag==="LINK")signal("rpg_resource_error_"+tag.toLowerCase());else if(e.message)signal("rpg_runtime_error");},true);
 const onFirstAction=()=>{if(firstMs<0)firstMs=Math.round(performance.now()-start);};
 window.addEventListener("pointerdown",onFirstAction,{once:true,passive:true});window.addEventListener("keydown",onFirstAction,{once:true,passive:true});
@@ -261,29 +265,29 @@ document.addEventListener("click",e=>{
 },true);
 // New Cat Bond acquisition cohort, without modifying past visit rows.
 const shared={game,site,viewId,visitor,firstSeen,source,referrer,utmSource,utmMedium,utmCampaign,
- metricsVersion:isRpg?2:1,trackingVersion:isBond?11:undefined,previewMode};
+ metricsVersion:isRpg?2:1,trackingVersion:isBond?11:undefined,previewMode,...(isRpg?{techVersion:1}:{})};
 // Starbell critical events must survive failed acknowledgements. Store the
 // exact payload/sequence, not regenerated counters; summary deduplicates retries.
 const outboxKey="starbell-metrics-outbox-v2",durablePrefix="starbell-metrics-pending-v3:";
  const durableKey=item=>{try{const d=JSON.parse(item.body);return durablePrefix+d.viewId+":"+(d.kind==="visit"?"visit":d.seq);}catch{return "";}};
- function storeDurable(item){try{const k=durableKey(item);if(k)localStorage.setItem(k,JSON.stringify({body:item.body,at:item.at}));}catch{}}
+ function storeDurable(item){try{const k=durableKey(item);if(k)localStorage.setItem(k,JSON.stringify({body:item.body,at:item.at,attempts:item.attempts||0}));}catch{}}
  function removeDurable(item){try{const k=durableKey(item);if(k)localStorage.removeItem(k);}catch{}}
  function loadDurable(){try{const records=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(durablePrefix))continue;try{const r=JSON.parse(localStorage.getItem(k));if(r&&typeof r.body==="string"&&Date.now()-r.at<86400000)records.push(r);else records.push({expired:k});}catch{records.push({expired:k});}}for(const r of records.filter(r=>r.expired))localStorage.removeItem(r.expired);const valid=records.filter(r=>!r.expired).sort((a,b)=>a.at-b.at);for(const r of valid.slice(0,Math.max(0,valid.length-128)))removeDurable(r);return valid.slice(-128);}catch{return [];}}
 let pending=[],retryTimer=null,retrying=false;const retryable=item=>!item.inFlight&&(item.attempts||0)<5&&Date.now()-item.at<86400000;
-if(isRpg&&!disabled){try{const saved=JSON.parse(sessionStorage.getItem(outboxKey)||"[]");if(Array.isArray(saved))pending=saved.filter(x=>x&&typeof x.body==="string"&&Number(x.at)>Date.now()-86400000).slice(-64).map(({body,at})=>({body,at,attempts:0}));}catch{}}
-if(isRpg&&!disabled){const seen=new Set(pending.map(x=>durableKey(x)));for(const item of loadDurable())if(!seen.has(durableKey(item)))pending.push({...item,attempts:0});}
+if(isRpg&&!disabled){try{const saved=JSON.parse(sessionStorage.getItem(outboxKey)||"[]");if(Array.isArray(saved))pending=saved.filter(x=>x&&typeof x.body==="string"&&Number(x.at)>Date.now()-86400000).slice(-128).map(({body,at,attempts})=>({body,at,attempts:Number(attempts)||0}));}catch{}}
+if(isRpg&&!disabled){const seen=new Map(pending.map(x=>[durableKey(x),x]));for(const item of loadDurable()){const old=seen.get(durableKey(item));if(old)old.attempts=Math.max(old.attempts||0,Number(item.attempts)||0);else pending.push({...item,attempts:Number(item.attempts)||0});}for(const item of pending.filter(x=>!retryable(x))){removeDurable(item);signal("rpg_delivery_drop");}pending=pending.filter(retryable).slice(-128);}
  function persistPending(){try{sessionStorage.setItem(outboxKey,JSON.stringify(pending));}catch{}}
 function removePending(item){removeDurable(item);pending=pending.filter(x=>x!==item);persistPending();}
 function scheduleRetry(){if(retryTimer!==null||closed||disabled||!pending.some(retryable))return;retryTimer=setTimeout(()=>{retryTimer=null;retryPending();},60000);}
-function transmit(item){item.attempts=(item.attempts||0)+1;return fetch(collector,{method:"POST",headers:{"Content-Type":"text/plain"},mode:"cors",body:item.body,keepalive:true}).then(r=>{
+function transmit(item){item.attempts=(item.attempts||0)+1;storeDurable(item);persistPending();return fetch(collector,{method:"POST",headers:{"Content-Type":"text/plain"},mode:"cors",body:item.body,keepalive:true}).then(r=>{
  if(!r.ok){if(r.status>=400&&r.status<500&&r.status!==408&&r.status!==429)item.attempts=5;throw Error("HTTP "+r.status);}
  removePending(item);
-}).catch(()=>{persistPending();}).finally(()=>{delete item.inFlight;if(pending.some(retryable))scheduleRetry();});}
+}).catch(()=>{signal("rpg_delivery_retry");if(item.attempts>=5){signal("rpg_delivery_drop");removePending(item);}else{storeDurable(item);persistPending();}}).finally(()=>{delete item.inFlight;if(pending.some(retryable))scheduleRetry();});}
 async function retryPending(){if(retrying||disabled||closed)return;retrying=true;try{for(const item of [...pending])if(retryable(item)){item.inFlight=true;await transmit(item);}}finally{retrying=false;if(pending.length)scheduleRetry();}}
 function send(data){if(disabled)return;try{
  const body=JSON.stringify({...shared,...data}),blob=new Blob([body],{type:"text/plain;charset=UTF-8"});
  if(isRpg){
-  const item={body,at:Date.now()};pending.push(item);storeDurable(item);if(pending.length>128){const old=pending.shift();removeDurable(old);}persistPending();
+  const item={body,at:Date.now()};pending.push(item);storeDurable(item);if(pending.length>128){const old=pending.shift();removeDurable(old);signal("rpg_delivery_drop");}persistPending();
   // Keepalive can transmit during navigation while retaining an acknowledgement if the page survives.
   item.inFlight=true;transmit(item);return;
  }

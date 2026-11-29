@@ -443,6 +443,8 @@ function install(){
  // path as the proximity marker is used, including the real saved position.
 
  if(wild?.species){const sighting=B(wildClue(wild.species),()=>visitWild(w.location));sighting.dataset.wildRarity=wild.species.rarity;actions.append(sighting);if(State.S.catchCount>0&&State.S.luckLure>0&&wild.species.rarity==="N"&&!explorer.cargo)actions.append(B(tr("使用幸运诱饵 · 1","Use lucky lure · 1"),()=>lureWild(w.location)));}if(actions.children.length){const all=[...actions.children],main=all.filter(el=>el.dataset.questPrimary==="true"),other=all.filter(el=>el.dataset.questPrimary!=="true");actions.replaceChildren();if(main.length)actions.append(E("strong","rw-action-heading",tr("主线行动","Main quest actions")),...main);if(other.length){const details=E("details","rw-optional-actions");details.open=optionalOpen??false;details.addEventListener("toggle",()=>{if(details.isConnected){optionalOpen=details.open;scheduleFit();}});details.append(E("summary","",tr("探索与支线列表","Exploration & side quest list")));const grid=E("div","rw-optional-grid");grid.append(...other);details.append(grid);actions.append(details);}host.append(actions);}}}addNextSceneControl(head,v,w);
+ // A collapsed, optional survey never interrupts the quest or battle.
+ if(mode==="map"&&!pending&&!ceremony)window.arcadeFeedback?.(host,lang());
  makeFitRail(head,shell);
  draw();}
  // Navigate to the next authored scene, never grant completion evidence.
