@@ -28,7 +28,7 @@ const rootState=()=>window.State?.S;
 const view=()=>window.CatBondResonance?.view?.();
 const eligible=()=>window.__game?.scene==='yard'&&!!rootState()&&(view()?.current?.id==='prologue:P-05'||view()?.completed?.includes('harbor:H-05'));
 function covered(){return !!document.querySelector('#panel.open,.res-host,.cbcp-root:not([hidden]),#cb-player-first-intro,#cb-system-menu:not([hidden])')||!!window.__game?.yard?.placement;}
-function commit(event){if(!eligible())return false;const s=rootState(),old=s.sunlitGarden,next=reduce(read(s),event,view()?.completed?.includes('harbor:H-05'));if(!next)return false;s.sunlitGarden={...(old||{}),exploration:next};try{if(window.State.save()?.ok===true)return true;}catch{}if(old===undefined)delete s.sunlitGarden;else s.sunlitGarden=old;window.__game?.toast?.({zh:'保存失败，请再试一次。',en:'Could not save. Try again.'});return false;}
+function commit(event){if(!eligible())return false;const s=rootState(),old=s.sunlitGarden,next=reduce(read(s),event,event==='door'?!!view()?.ending:!!view()?.completed?.includes('harbor:H-05'));if(!next)return false;s.sunlitGarden={...(old||{}),exploration:next};try{if(window.State.save()?.ok===true)return true;}catch{}if(old===undefined)delete s.sunlitGarden;else s.sunlitGarden=old;window.__game?.toast?.({zh:'保存失败，请再试一次。',en:'Could not save. Try again.'});return false;}
 const toast=(a,b)=>window.__game?.toast?.({zh:a,en:b});
 const shapes={
  butterfly:'<path d="M0 0C-23-27-26-4-9 5C-25 14-12 24 0 6C12 24 25 14 9 5C26-4 23-27 0 0Z" fill="#e5b776" stroke="#996d49" stroke-width="1.1"/><path d="M0 0V10M-3-1-7-7M3-1 7-7" fill="none" stroke="#70513d" stroke-width="1.4" stroke-linecap="round"/><path d="M-15-4-9 0M15-4 9 0" stroke="#fff4d0" stroke-width="2" stroke-linecap="round"/>',
@@ -66,12 +66,12 @@ function signView(ending){
 }
 function postcardView(){
  if(popup)return;popup=document.createElement('section');popup.className='sg-discovery-choice sg-postcard-view';popup.setAttribute('role','dialog');popup.setAttribute('aria-modal','true');popup.setAttribute('aria-label',tr('旧花园明信片','Old garden postcard'));
- Object.assign(popup.style,{width:'min(390px,88vw)',maxHeight:'80vh',overflowY:'auto',boxSizing:'border-box',padding:'14px',display:'flex',flexDirection:'column',gap:'8px',background:'#f8eed9',color:'#59432f',border:'1px solid #c7ad88',borderRadius:'14px',boxShadow:'0 8px 32px #30221755'});
+ Object.assign(popup.style,{width:'min(560px,90vw)',maxHeight:'80vh',overflowY:'auto',boxSizing:'border-box',padding:'14px',display:'flex',flexDirection:'column',gap:'8px',background:'#f8eed9',color:'#59432f',border:'1px solid #c7ad88',borderRadius:'14px',boxShadow:'0 8px 32px #30221755'});
  const title=document.createElement('strong');title.textContent=tr('窗边的旧明信片','A postcard by the window');
- const photo=document.createElement('img');photo.src='assets/garden/sunlit-garden-landscape.webp';photo.alt=tr('画着阳光花园的旧明信片','An old picture of Sunlit Garden');Object.assign(photo.style,{width:'100%',maxHeight:'min(29vh,180px)',objectFit:'contain',filter:'sepia(.24) saturate(.8)',border:'5px solid #fff8e9',boxSizing:'border-box',borderRadius:'5px'});
+ const photo=document.createElement('img');photo.src='assets/garden/old-garden-postcard.webp';photo.alt=tr('阳光花园的旧明信片','Old Sunlit Garden postcard');photo.onerror=()=>{photo.hidden=true;};Object.assign(photo.style,{width:'100%',maxHeight:'min(48vh,330px)',objectFit:'contain',borderRadius:'5px'});
  const note=document.createElement('p');note.textContent=tr('背面写着：“修完铃就回家。罐罐在窗边，记得多留一罐。”','On the back: “Home when the bells are fixed. Canned fish by the window. Don’t forget to save an extra can.”');note.style.margin='0';
- const thought=document.createElement('p');thought.textContent=view()?.ending?tr('原来这就是我们当年约好一起吃的罐罐。','So this was the canned fish we promised to share.'):tr('多留一罐？不知道以前是谁在这儿一起吃罐罐。','An extra can? I wonder who used to share canned fish here.');thought.style.margin='0';thought.style.fontWeight='600';
- const close=document.createElement('button');close.type='button';close.textContent=tr('收好明信片','Put the postcard away');close.onclick=closePopup;popup.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closePopup();}};popup.append(title,photo,note,thought,close);layer.append(popup);close.focus();
+ 
+ const close=document.createElement('button');close.type='button';close.textContent=tr('收好明信片','Put the postcard away');close.onclick=closePopup;popup.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closePopup();}};popup.append(title,photo,note,close);layer.append(popup);close.focus();
 }
 function memoryView(id){
  if(popup)return;const lantern=id==='memory-lantern',s=read(owner),lit=s.keepsakes.includes(id);
@@ -101,7 +101,7 @@ function interact(id,arrived=false){if(owner!==rootState()||!eligible()||covered
  if(id==='snack'){snackChoice();return true;}closePopup();
  if(id==='memory-map'||id==='memory-lantern'){if(!journeyKeepsakes(owner,view()))return false;memoryView(id);return true;}
  if(id==='nameplate'){const ended=!!view()?.ending,event=ended?'nameplate-home':'nameplate';if(!(ended?s.nameplateHome:s.nameplate)){if(!commit(event))return false;pulse(id);}signView(ended);return true;}
- if(id==='door'){if(!view()?.completed?.includes('harbor:H-05')){toast('门闩卡住啦。先去附近的小镇打听一下吧。','The latch is stuck. Try asking around the nearby town first.');return true;}if(!s.door){if(!commit('door'))return false;pulse(id);}postcardView();return true;}
+ if(id==='door'){if(!view()?.ending){toast('旧屋的门还打不开。','The old house is still locked.');return true;}if(!s.door){if(!commit('door'))return false;pulse(id);toast('获得纪念物：旧花园明信片','Keepsake received: Old garden postcard');}postcardView();return true;}
  if(!commit(id))return false;pulse(id);
 
  if(id==='seed')toast('获得：浅金色种子 ×1','Received: Golden seed ×1');
@@ -149,7 +149,7 @@ function draw(parent,ctx,w,h,npcRects=[]){
  const placed=[...parent.querySelectorAll('.sg-prologue-guide:not([hidden]),.sg-npc-talk-marker:not([hidden])')].map(el=>relative(el.getBoundingClientRect())).concat(npcRects);
  // Required chart pieces take precedence over optional discoveries.
  const ordered=[...buttons].sort(([a],[b])=>Number(b.startsWith('chart-'))-Number(a.startsWith('chart-')));
- for(const [id,b] of ordered){const def=targets[id],isChart=id.startsWith('chart-'),memory=id.startsWith('memory-'),keepsakes=memory?journeyKeepsakes(owner,v):null,show=memory?(id==='memory-map'?!!keepsakes?.map:!!keepsakes&&keepsakes.lantern!==null):id==='butterfly'?s.butterfly<3:id==='seed'?!s.seed:id==='snack'?!s.snack:id==='door'?!v?.ending:id==='nameplate'?!v?.ending:id==='moonleaf'?!!v?.ending&&!!journeyKeepsakes(owner,v)?.moonleaf&&!s.moonleafTouched:id==='chart-echo'?s.chartStarted&&s.parts.includes(0)&&!s.chartEcho&&!v?.openingMet&&v?.current?.id==='prologue:P-05':id==='chart-1'?s.chartStarted&&s.parts.includes(0)&&!s.parts.includes(1):s.chartStarted&&!v?.openingMet&&v?.current?.id==='prologue:P-05'&&!s.parts.includes(0);
+ for(const [id,b] of ordered){const def=targets[id],isChart=id.startsWith('chart-'),memory=id.startsWith('memory-'),keepsakes=memory?journeyKeepsakes(owner,v):null,show=memory?(id==='memory-map'?!!keepsakes?.map:!!keepsakes&&keepsakes.lantern!==null):id==='butterfly'?s.butterfly<3:id==='seed'?!s.seed:id==='snack'?!s.snack:id==='door'?true:id==='nameplate'?!v?.ending:id==='moonleaf'?!!v?.ending&&!!journeyKeepsakes(owner,v)?.moonleaf&&!s.moonleafTouched:id==='chart-echo'?s.chartStarted&&s.parts.includes(0)&&!s.chartEcho&&!v?.openingMet&&v?.current?.id==='prologue:P-05':id==='chart-1'?s.chartStarted&&s.parts.includes(0)&&!s.parts.includes(1):s.chartStarted&&!v?.openingMet&&v?.current?.id==='prologue:P-05'&&!s.parts.includes(0);
   b.hidden=!show||isChart;if(b.hidden)continue;
   b.dataset.questPrimary=String(id==='nameplate'&&v?.current?.id==='prologue:P-05'&&!v?.openingMet);
   const p=def.points[id==='butterfly'?Math.min(2,s.butterfly):0];
@@ -162,7 +162,7 @@ function draw(parent,ctx,w,h,npcRects=[]){
   const fixed=!game?.yardExploreEnabled?.()&&pending?.id===id&&Number.isFinite(parseFloat(b.style.left))&&Number.isFinite(parseFloat(b.style.top));
   const p0=fixed?{x:parseFloat(b.style.left),y:parseFloat(b.style.top)}:placeMarker(preferredX,preferredY,bw,bh,r.width,r.height,placed);
   const {x,y}=p0;placed.push(p0.box||{left:x-bw/2,top:y-bh/2,right:x+bw/2,bottom:y+bh/2});b.style.left=x+'px';b.style.top=y+'px';
-  const label=id==='memory-lantern'&&s.keepsakes.includes(id)?tr('欣赏歪耳灯','Admire lantern'):id==='door'&&v?.completed?.includes('harbor:H-05')?(s.door?tr('重看旧明信片','Read the old postcard'):tr('打开旧屋','Open the old house')):tr(...def.labels);if(b.getAttribute('aria-label')!==label){b.setAttribute('aria-label',label);b.title=label;b.querySelector('.sg-discovery-label').textContent=label;}
+  const label=id==='memory-lantern'&&s.keepsakes.includes(id)?tr('欣赏歪耳灯','Admire lantern'):id==='door'&&v?.ending?(s.door?tr('重看旧明信片','Read the old postcard'):tr('打开旧屋','Open the old house')):tr(...def.labels);if(b.getAttribute('aria-label')!==label){b.setAttribute('aria-label',label);b.title=label;b.querySelector('.sg-discovery-label').textContent=label;}
  }
  if(pending){const now=performance.now(),distance=Math.hypot(pending.cat.x-pending.x,pending.cat.y-pending.y),arrived=distance<12;if(distance<pending.bestDistance-2){pending.bestDistance=distance;pending.lastProgress=now;}
  if(pending.id==='moonleaf'){if(pending.arrived===null&&arrived&&now-pending.started>=1200){pending.arrived=now;pending.cat.setPose?.('play',.8);window.MorrowwishAudio?.effect?.('discover');}if(pending.arrived!==null){const t=now-pending.arrived;if(t<750){ctx.save();ctx.globalAlpha=Math.sin(Math.PI*t/750);/* No extra inset painting during the gesture. */ctx.strokeStyle='#f4e5a2';ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i*Math.PI/3+t*.003,r=18+t*.035;ctx.beginPath();ctx.arc(pending.x+Math.cos(a)*r,pending.y-18+Math.sin(a)*r*.6,3,0,Math.PI*2);ctx.stroke();}ctx.restore();}if(t>=1700)finishChase();}else if(now-pending.started>10000){cancelChase();toast('走近月叶再试一次。','Walk closer to the moonleaf and try again.');}}
