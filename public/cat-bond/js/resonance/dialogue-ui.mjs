@@ -1,4 +1,4 @@
-import {mountSkyLookout} from "./sky-lookout.mjs?v=native-story-art-20261128";
+import {mountSkyLookout} from "./sky-lookout.mjs?v=tea-acceptance-20261128";
 // Host-mounted dialogue controller; no save store and no fallback artwork.
 // The host must resolve approved art, own scene transitions, and call render after gameplay.
 export const hasDialogueChoice=v=>!!(v.current&&!v.choice&&v.current.choices.length&&(v.current.choiceTiming==="beforeAction"||v.cursor===(v.current.choiceAt??v.current.lines.length)));
@@ -21,7 +21,7 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  const displayName=(id,s,k)=>id==='player'?(k==='zh'?'你':'You'):campaign.cast[id].name[k];
  const persist=r=>{if(!r.ok){panel.dataset.error=r.reason||"save-failed";line.setAttribute("aria-label",lang()==="zh"?"保存或推进失败，请重试":"Unable to save or advance. Retry.");return false}delete panel.dataset.error;line.removeAttribute("aria-label");onPersist(r.state);return true};
  function stop(){clearTimeout(timer);timer=0}
- const lookoutPending=v=>v.current?.id==="sky:S-04"&&v.cursor===0&&!lookout?.pose;
+ const lookoutPending=v=>v.current?.id==="sky:S-04"&&(!!lookout?.pending||(v.cursor===0&&!lookout?.pose));
  function next(){const v=engine.view();if(lookoutPending(v)||!v.current||!v.lineReady||v.cursor>=v.current.lines.length)return;const l=v.current.lines[v.cursor];if(persist(engine.nextLine())){sessionHistory.push(l);render()}}
  function skip(){const v=engine.view();if(!v.current||lookoutPending(v))return;while(engine.view().lineReady&&engine.view().cursor<v.current.lines.length){const l=v.current.lines[engine.view().cursor];if(!persist(engine.nextLine()))break;sessionHistory.push(l)}render()}
  function button(id,fn){const b=el("button");b.type="button";b.addEventListener("click",fn);tools.append(b);buttons[id]=b;return b}

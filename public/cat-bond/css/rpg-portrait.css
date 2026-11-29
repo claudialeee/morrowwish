@@ -581,3 +581,28 @@
  #stage #cb-traveler-encounter .cb-encounter-controls{justify-content:flex-end!important;flex-wrap:wrap!important}
  #stage #cb-traveler-encounter .cb-encounter-controls .cb-encounter-next{flex:0 0 auto!important;background:#fff0d0!important;border-color:#e7c58c!important;font-weight:600!important}
 }
+
+/* Tea illustration and dialogue must occupy disjoint regions. */
+#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]){
+ display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;grid-template-columns:minmax(0,1fr)!important;
+ align-items:stretch!important;justify-items:stretch!important;gap:0!important;padding:0!important;overflow:hidden!important;background:#293144!important;
+}
+#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .sky-lookout-view{
+ position:relative!important;inset:auto!important;width:100%!important;height:100%!important;min-height:0!important;grid-row:1;grid-column:1;overflow:hidden!important;
+}
+#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .res-dialogue{
+ position:relative!important;inset:auto!important;width:100%!important;max-height:none!important;min-width:0!important;grid-row:2;grid-column:1;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding:0!important;margin:0!important;border:0!important;
+ border-radius:0!important;background:#fff7e8!important;overflow:visible!important;box-sizing:border-box!important;
+}
+#stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .res-dialogue .res-body{
+ grid-column:1/-1;min-width:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:8px 14px!important;background:#fff7e8!important;
+}
+#stage .res-host.rw-lookout-full .res-controls:has(.res-visible-next:not([hidden])){margin-top:6px!important;justify-content:flex-end!important;}
+#stage .res-host.rw-lookout-full .res-visible-next:not([hidden]){min-width:108px!important;font-size:15px!important;font-weight:700!important;justify-content:center!important;}
+#stage .res-host.rw-lookout-full .res-choices:has(button){margin:6px 0 0!important;}
+#stage .res-host.rw-lookout-full .res-choices button{min-height:44px!important;}
+@media(orientation:landscape) and (max-height:520px){
+ #stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]){grid-template-rows:minmax(0,1fr)!important;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)!important;}
+ #stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .res-dialogue{grid-row:1;grid-column:2;align-self:end!important;max-height:100%!important;overflow:auto!important;}
+}

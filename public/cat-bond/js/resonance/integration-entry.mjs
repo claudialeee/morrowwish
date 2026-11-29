@@ -1,4 +1,4 @@
-import "./narrative-host.mjs?v=native-story-art-20261128";
+import "./narrative-host.mjs?v=tea-acceptance-20261128";
 import "./npc-world.mjs?v=shared-dialogue-20261128-r2";
 import "./ambient-play.mjs";
 import "./world-runtime.mjs?v=visible-kitten-20261128";
