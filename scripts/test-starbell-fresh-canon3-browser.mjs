@@ -22,6 +22,23 @@ const read=()=>page.evaluate(()=>({v:CatBondResonance.view(),s:CatBondResonance.
 const captured=new Set();
  const shot=async(name)=>{if(captured.has(name))return;await mkdir('artifacts/fresh-campaign',{recursive:true});await page.screenshot({path:'artifacts/fresh-campaign/'+lang+'-'+name+'.png'});captured.add(name);};
  const show=()=>shot('final');
+ // Validate the shared compact card on every ordinary dialogue visited, not just a single chapter.
+ const compactDialogues=new Set();
+ async function checkCompactDialogue(){
+   if(!portrait)return;
+   const panel=page.locator('.res-host:visible:not(.res-library-reveal):not(.res-emotional-art):not(.res-homecoming):not(.rw-lookout-full) .res-dialogue:visible:has(.res-portrait:not([hidden])):not(:has(.sky-lookout-view))').first();
+   if(!await panel.count())return;
+   const data=await panel.evaluate(async el=>{
+     const img=el.querySelector('.res-portrait'),body=el.querySelector('.res-body');
+     await img.decode();
+     const p=el.getBoundingClientRect(),a=img.getBoundingClientRect(),b=body.getBoundingClientRect(),c=getComputedStyle(img);
+     return {scene:el.closest('.res-host').dataset.scene||'garden-visit',speaker:el.dataset.speaker||'',width:parseFloat(c.width),height:parseFloat(c.height),display:c.display,loaded:img.naturalWidth>0,inside:a.left>=p.left-1&&a.right<=p.right+1&&a.top>=p.top-1&&a.bottom<=p.bottom+1,sideBySide:a.right<=b.left+1};
+   });
+   assert.ok(data.loaded&&data.display!=='none'&&Math.abs(data.width-68)<1&&Math.abs(data.height-78)<1&&data.inside&&data.sideBySide,'Compact dialogue regression: '+JSON.stringify(data));
+   const key=data.scene+'-'+data.speaker;
+   if(!compactDialogues.has(key)){compactDialogues.add(key);console.log('COMPACT DIALOGUE PASS',lang,JSON.stringify(data));}
+ }
+
  // Observe the short restored-arena shot independently of action clicks, which can overlap its entire duration.
  const restoredCapture=!fixture?page.locator('.res-chapter-cinematic[data-finale-stage="restored"]:visible > img').first().waitFor({state:'visible',timeout:16*60*1000}).then(async()=>{await page.waitForFunction(()=>{const r=document.querySelector('.res-chapter-cinematic[data-finale-stage="restored"]');const im=r?.querySelector('img');return im?.complete&&im.naturalWidth>0;},{},{timeout:1200});await shot('restored-bell');return true;}).catch(error=>{console.error('RESTORED ARENA CAPTURE',String(error));return false;}):Promise.resolve(true);
 const memoryCapture=!fixture?page.locator('[data-memory-recall="true"] img').waitFor({state:'visible',timeout:16*60*1000}).then(async()=>{await page.waitForFunction(()=>{const f=document.querySelector('[data-memory-recall="true"]');return f?.querySelector('img')?.naturalWidth>0&&Number(getComputedStyle(f).opacity)>.55;},{},{timeout:1400});const im=page.locator('[data-memory-recall="true"] img');assert.match(await im.getAttribute('src'),portrait?/story-lantern-entrustment\.webp$/:/lantern-entrustment\.jpg$/,'Exact authored lantern memory for device');if(portrait)assert.equal(await im.evaluate(x=>x.naturalWidth*16===x.naturalHeight*9),true,'Native portrait memory art is mandatory');await shot('lantern-memory');return true;}).catch(error=>{console.error('LANTERN MEMORY CAPTURE',String(error));return false;}):Promise.resolve(true);
@@ -31,8 +48,8 @@ try{
  await press(page.locator('#intro-start'));await press(page.locator('#intro-slot-list [data-slot="slot1"]'));
  await page.locator('#cb-player-first-intro').waitFor();
  await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'碰一下小铃':'Touch the little bell',exact:true}));await press(page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'去找那只猫':'Find the other cat',exact:true}));
- await press(page.locator('[data-npc-talk="muling"]'));const encounter=page.locator('#cb-traveler-encounter');await encounter.waitFor();
- for(let i=0;i<6;i++)await press(encounter.getByRole('button',{name:i===5?(lang==='zh'?'告别':'Say goodbye'):(lang==='zh'?'继续':'Continue'),exact:true}));
+ await press(page.locator('[data-npc-talk="muling"]'));const encounter=page.locator('#cb-traveler-encounter');await encounter.waitFor();await checkCompactDialogue();await shot('garden-opening-dialogue');
+ for(let i=0;i<6;i++){await checkCompactDialogue();await press(encounter.getByRole('button',{name:i===5?(lang==='zh'?'告别':'Say goodbye'):(lang==='zh'?'继续':'Continue'),exact:true}));}
  await encounter.waitFor({state:'detached'});assert.equal(await page.evaluate(()=>CatBondResonance.view().openingMet),true);
  assert.equal(await page.evaluate(()=>window.__STARBELL_DEVELOPER__),false);
  assert.equal(await page.evaluate(()=>State.S.cats.length),1);
@@ -78,7 +95,7 @@ try{
    const reward=page.locator('#library-battle-ok:visible');if(await reward.count()){await press(reward);continue;}
    const lookout=page.locator('.sky-lookout-view[data-pose="arrival"]:visible');if(await lookout.count()){await press(button('坐到暮铃身边','Sit beside Luna'));await page.waitForFunction(()=>document.querySelector('.sky-lookout-view')?.dataset.paintingReady==='true',{},{timeout:15000});const painting=page.locator('.sky-lookout-painting');assert.match(await painting.getAttribute('src'),portrait?/story-cloud-tea-seated\.webp$/:/cloud-lookout\.jpg$/,'Exact authored seated painting for device');if(portrait)assert.equal(await painting.evaluate(im=>im.naturalWidth*16===im.naturalHeight*9),true,'Native portrait art is mandatory');await shot('sky-tea');continue;}
    const choices=page.locator('.res-host:visible .res-choices button:visible');if(await choices.count()){await press(choices.first());continue;}
-   const line=page.locator('.res-host:visible .res-line:visible');if(await line.count()&&v.lineReady&&v.cursor<v.current.lines.length){if(v.cursor===0||v.cursor===v.current.lines.length-1){if(id.startsWith('library:M-0')&&['library:M-03','library:M-04','library:M-05'].includes(id)){await page.waitForFunction(()=>document.querySelector('.library-reveal-stage')?.dataset.ready==='true',{},{timeout:15000});}await shot(id.replace(':','-')+'-line-'+v.cursor);}await press(line);await page.waitForTimeout(50);continue;}
+   const line=page.locator('.res-host:visible .res-line:visible');if(await line.count()&&v.lineReady&&v.cursor<v.current.lines.length){await checkCompactDialogue();if(v.cursor===0||v.cursor===v.current.lines.length-1){if(id.startsWith('library:M-0')&&['library:M-03','library:M-04','library:M-05'].includes(id)){await page.waitForFunction(()=>document.querySelector('.library-reveal-stage')?.dataset.ready==='true',{},{timeout:15000});}await shot(id.replace(':','-')+'-line-'+v.cursor);}await press(line);await page.waitForTimeout(50);continue;}
    if(await page.locator('.rw-dedicated-rail:visible').count()||await row.count()&&await row.isVisible()){const op=(await read()).v.objective.find(x=>x.startsWith('puzzle:')||x==='explore:routing-record');if(op&&!puzzles.has(id+':'+op)){await solve(op);await page.waitForFunction(({id,op})=>CatBondResonance.snapshot().evidence[id]?.includes(op),{id,op},{timeout:60000});puzzles.add(id+':'+op);}await page.waitForTimeout(250);continue;}
    const prep=page.locator('#bp-go:visible');if(await prep.count()){const best=page.locator('#bp-best-team:visible');if(await best.count())await press(best);const duo=page.locator('#bp-chosen-duo:visible');if(await duo.count())await press(duo);const mode=page.locator('[data-battle-auto="true"]:visible');await press(mode);await press(prep);continue;}
    if(mode==='battle'){
