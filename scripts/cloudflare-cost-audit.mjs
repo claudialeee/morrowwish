@@ -26,6 +26,7 @@ const workersQuery=`query Usage($accountTag: string!, $start: string!, $end: str
   }
  }}
 }`;
+const pagesQuery=workersQuery.replace('workersInvocationsAdaptive','pagesFunctionsInvocationsAdaptiveGroups');
 const d1Query=`query Usage($accountTag: string!, $start: Date, $end: Date) {
  viewer { accounts(filter:{accountTag:$accountTag}) {
   d1AnalyticsAdaptiveGroups(limit:1000,filter:{date_geq:$start,date_leq:$end}){
@@ -37,9 +38,12 @@ const number=x=>{if(typeof x!=='number'||!Number.isFinite(x)||x<0)throw Error('I
 for(const day of [yesterday,today]){
  report.days[day]={workers:null,d1:null};
  try{
-  const data=await gql(workersQuery,{start:day+'T00:00:00Z',end:day===today?now.toISOString():day+'T23:59:59Z'});
-  const rows=data.workersInvocationsAdaptive;if(!Array.isArray(rows)||rows.length>=1000)throw Error('Worker usage result incomplete');
-  report.days[day].workers={requests:rows.reduce((n,r)=>n+number(r.sum.requests),0),byScript:rows.map(r=>({script:r.dimensions.scriptName,requests:number(r.sum.requests),errors:number(r.sum.errors)})).sort((a,b)=>b.requests-a.requests)};
+  const variables={start:day+'T00:00:00Z',end:day===today?now.toISOString():day+'T23:59:59Z'};
+  const [workers,pages]=await Promise.all([gql(workersQuery,variables),gql(pagesQuery,variables)]);
+  const a=workers.workersInvocationsAdaptive,b=pages.pagesFunctionsInvocationsAdaptiveGroups;
+  if(!Array.isArray(a)||a.length>=1000||!Array.isArray(b)||b.length>=1000)throw Error('Worker or Pages usage result incomplete');
+  const byScript=[...a.map(r=>({...r,product:'Workers'})),...b.map(r=>({...r,product:'Pages'}))].map(r=>({product:r.product,script:r.dimensions.scriptName,requests:number(r.sum.requests),errors:number(r.sum.errors)})).sort((a,b)=>b.requests-a.requests);
+  report.days[day].workers={requests:byScript.reduce((n,r)=>n+r.requests,0),byScript};
  }catch(e){report.unavailable.push('Workers '+day+': '+e.message);}
 }
 try{
@@ -52,30 +56,31 @@ try{
 }catch(e){report.unavailable.push('D1: '+e.message);}
 try{
  const start=today.slice(0,7)+'-01';let count=0,finished=false;
- for(let page=1;page<=6;page++){
-  const data=await call('https://api.cloudflare.com/client/v4/accounts/'+account+'/pages/projects/morrowwish/deployments?per_page=100&page='+page,{},process.env.CLOUDFLARE_API_TOKEN||token);
+ for(let page=1;page<=25;page++){
+  const data=await call('https://api.cloudflare.com/client/v4/accounts/'+account+'/pages/projects/morrowwish/deployments?per_page=20&page='+page,{},process.env.CLOUDFLARE_API_TOKEN||token);
   if(!Array.isArray(data.result))throw Error('Missing deployment list');
   const items=data.result;
   for(const item of items){
    if(!item.created_on)throw Error('Missing deployment timestamp');
    if(item.created_on.slice(0,10)>=start)count++;
   }
-  if(items.length<100||items.some(x=>x.created_on.slice(0,10)<start)){finished=true;break;}
+  if(items.length<20||items.some(x=>x.created_on.slice(0,10)<start)){finished=true;break;}
  }
  report.deployment={project:'morrowwish',month:start.slice(0,7),count,complete:finished};
 }catch(e){report.unavailable.push('Pages deployment history: '+e.message);}
 const pct=(n,max)=>Math.round(n/max*1000)/10;
 const rows=['# Cloudflare resource budget (UTC)','',report.notes,'','| Date | Worker requests / 100k | D1 rows read / 5m | D1 rows written / 100k |','|---|---:|---:|---:|'];
 const fmt=(n,max)=>n==null?'Unavailable':n.toLocaleString('en-US')+' ('+pct(n,max)+'%)';
-const alerts=[];
+const alerts=[],details=[];
 for(const [day,v] of Object.entries(report.days)){
  rows.push('| '+day+' | '+fmt(v.workers?.requests,limits.workers)+' | '+fmt(v.d1?.rowsRead,limits.rowsRead)+' | '+fmt(v.d1?.rowsWritten,limits.rowsWritten)+' |');
  for(const [label,n,max] of [['Worker requests',v.workers?.requests,limits.workers],['D1 reads',v.d1?.rowsRead,limits.rowsRead],['D1 writes',v.d1?.rowsWritten,limits.rowsWritten]]){
   if(n!=null&&n>=max*.5)alerts.push(day+' '+label+' at '+pct(n,max)+'% (investigate before further nonessential online QA)');
  }
- for(const s of v.workers?.byScript||[])rows.push('',day+' Worker '+s.script.replaceAll('|','')+': '+s.requests.toLocaleString('en-US')+' requests');
+ for(const s of v.workers?.byScript||[])details.push(day+' '+s.product+' '+String(s.script||'unknown').replaceAll('|','')+': '+s.requests.toLocaleString('en-US')+' requests');
 }
-if(report.deployment){const d=report.deployment;rows.push('', 'Pages project deployments this month: '+d.count+(d.complete?'':' (lower bound)')+' / '+limits.deployments);if(d.count>=250)alerts.push('Pages project has reached 50% of the monthly deployment allowance');}
+if(details.length)rows.push('',...details);
+if(report.deployment){const d=report.deployment;rows.push('', 'Pages project retained deployment records this month: '+d.count+(d.complete?'':' (lower bound)')+' (reference: 500 monthly builds; deployment history is not the billing ledger)');if(d.count>=250)alerts.push('Pages project has reached 50% of the monthly deployment allowance');}
 if(report.unavailable.length)rows.push('','**Unavailable (not zero):**',...report.unavailable.map(x=>'- '+x));
 if(alerts.length)rows.push('','**Budget alerts:**',...alerts.map(x=>'- '+x));
 const summary=rows.join('\n')+'\n';
