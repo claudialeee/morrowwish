@@ -117,6 +117,11 @@ function install(){
   return supportEffects(host()?.supportProfile?.(region),window.State.S.sunlitGarden?.projects?.[region],{bonded,pledge});
  };
  const alive=b=>b.team.filter(f=>f.alive);
+ // Casual auto: the arena gradually erodes recoverable HP, not the victory result.
+ // Wounded cats can still heal below the ceiling; ordinary attacks may still defeat them.
+ const autoErosion=b=>b.resonanceFinale?.id==="finale:B-03"&&b.autoMode&&window.State.difficulty()==="casual";
+ const heal=BP.healUnit;
+ BP.healUnit=function(cat,raw,opts){const f=this.resonanceFinale;if(autoErosion(this)&&this.team.includes(cat)&&f.echoCeiling!=null)raw=Math.min(raw,Math.max(0,cat.maxhp*f.echoCeiling-cat.hp));return heal.call(this,cat,raw,opts);};
  const exposed=(b,f)=>f.coreStart!=null&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed);
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const notice=(b,zh,en)=>b.game.toast({zh,en});
@@ -462,7 +467,7 @@ function install(){
    if(lit.length){
     for(const i of lit){const n=f.nodes[i];b.vfx.ring(n.x,n.y,{r0:15,vr:200,life:.8,color:n.color,width:4});}
     core.dmg*=Math.pow(.94,lit.length);
-    for(const cat of alive(b))cat.hp=Math.min(cat.maxhp,cat.hp+Math.ceil(cat.maxhp*(window.State.difficulty()==='casual'?.025:.045)*lit.length));
+    for(const cat of alive(b)){const bonus=Math.ceil(cat.maxhp*(window.State.difficulty()==='casual'?.025:.045)*lit.length);const ceiling=autoErosion(b)?Math.max(cat.hp,cat.maxhp*(f.echoCeiling??1)):cat.maxhp;cat.hp=Math.min(ceiling,cat.hp+bonus);}
     const actors=b.team.filter(c=>c.alive).map(c=>c.cat?.storyActor).filter(Boolean);
     f.replyQueue=[...(f.replyQueue||[]),...lit.map((i,j)=>({region:f.nodes[i].region,at:f.elapsed+j*.20}))].sort((a,c)=>a.at-c.at);
     notice(b,...(f.nodes.every(n=>n.done)?["六地铃声合而为一！","All six bells ring as one!"]:memoryReply(f.nodes[lit[0]].region,actors)));paint(b);
@@ -474,6 +479,18 @@ function install(){
     f.nextAttrition=f.elapsed+4;
     const phase=core.hp/core.maxhp<=.3?3:core.hp/core.maxhp<=.6?2:1;
     for(const cat of alive(b))b.resolveHit(cat,"wild",{element:"dark",kind:"aoe",isBasic:false},cat.maxhp*(phase===3?.085:phase===2?.07:.055),cat.x,cat.y);
+    if(autoErosion(b)&&f.elapsed>=20){
+     if(f.echoCeiling==null)notice(b,"侵蚀回响正在压低可恢复生命！","Eroding echoes are reducing recoverable health!");
+     f.echoCeiling=clamp(1-(f.elapsed-20)*.014,.40,1);
+     for(const cat of alive(b)){
+      const drain=Math.min(cat.maxhp*.065,Math.max(0,cat.hp-cat.maxhp*f.echoCeiling));
+      if(drain<=0)continue;
+      cat.hp-=drain;cat.hitFlash=.14;
+      if(b._obs)b._obs.dmgTaken+=drain;
+      b.floater(cat.x,cat.y-26,"-"+Math.round(drain),"#d3a9ef",15,true);
+      b.vfx.ring(cat.x,cat.y,{r0:8,vr:85,life:.45,color:"#bba2df",width:3});
+     }
+    }
     b.vfx.ring(core.x,core.y,{r0:20,vr:320,life:.7,color:"#bba2df",width:4});
    }
    if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=window.State.difficulty()==='casual'?(c.phase===3?2.1:c.phase===2?2.4:2.8):(c.phase===3?1.35:c.phase===2?1.9:2.6);}}
