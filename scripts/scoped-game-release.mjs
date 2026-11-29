@@ -55,7 +55,16 @@ async function plan(){
   ensureRef(state.sha);for(const game of games)ensureRef(state.gameShas[game]);
   const changed=git('diff','--name-only',state.sha,candidate,'--',...siteInputs).split('\n').filter(Boolean);
   // A completed render callback or test-only edit must not deploy identical site bytes.
-  const site=target==='site'||(target==='auto'&&(changed.some(isSitePath)||process.env.GENERATE_PROMOS==='true'));
+  const dashboardOnly=target==='dashboard';
+  if(dashboardOnly){
+    const allowed=/^(public\/(studio-insights\/.*|telemetry\.js)|src\/(analytics(-checkpoint)?|tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js|promotion\/social-metrics-snapshot\.json)$/;
+    // The reviewed worker-only builder switch does not change production game assets.
+    const safeBuilder=p=>p==='scripts/build-pages.mjs'&&git('rev-parse',candidate+':'+p)==='de5bf0fb7807adb307994719cc263b3e0ab2b924';
+    const unexpected=changed.filter(isSitePath).filter(p=>!allowed.test(p)&&!safeBuilder(p));
+    if(unexpected.length)throw Error('Dashboard release refused unrelated site changes: '+unexpected.join(', '));
+    if(process.env.GENERATE_PROMOS==='true')throw Error('Dashboard release cannot generate promotions');
+  }
+  const site=target==='site'||dashboardOnly||(target==='auto'&&(changed.some(isSitePath)||process.env.GENERATE_PROMOS==='true'));
   const selected=g=>(target==='auto'||target==='both-games'||target===g)&&diff(state.gameShas[g],candidate,'public/'+g);
   const cat=selected(games[0]),paw=selected(games[1]);
   const scope=g=>{
@@ -68,7 +77,7 @@ async function plan(){
   };
   if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
   const analytics=changed.some(p=>['src/analytics.js','src/analytics-checkpoint.js','src/worker.js','public/telemetry.js','cloudflare-pages/wrangler.jsonc','scripts/build-pages.mjs'].includes(p));
-  emit({site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
+  emit({dashboard_only:dashboardOnly,site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's

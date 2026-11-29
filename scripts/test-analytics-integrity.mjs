@@ -466,3 +466,7 @@ console.log('Cost guard: concurrent scans, late historical delta, idle refresh a
  const journeys=(await (await api(cachedReq(),env)).json()).byGame.find(g=>g.game==='starbell-preview').journeyMetrics;
  assert.equal(journeys.newJourneys,2);assert.equal(journeys.clearedJourneys,1);assert.equal(journeys.clearedInRange,1);assert.equal(journeys.health.journeySessions,3);assert.equal(journeys.health.missingVisitSessions,0);
  console.log('Distinct save journey, cross-page completion, duplicate delivery and collection health PASS.');
+
+// Collection health counts all session categories and preserves carryover links.
+const healthFixture=(await (await api(cachedReq(),env)).json()).collectionHealth;
+for(const row of healthFixture)assert.equal(row.sessions,row.matched+row.unmatched+row.unidentified,'Health session counts reconcile for '+row.game);

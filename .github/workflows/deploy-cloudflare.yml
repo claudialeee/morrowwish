@@ -22,7 +22,7 @@ on:
       release_target:
         description: 'Release independently; preserve all other live game versions'
         type: choice
-        options: [auto, cat-bond, pawsibly-innocent, both-games, site]
+        options: [auto, cat-bond, pawsibly-innocent, both-games, site, dashboard]
         default: auto
       generate_promos:
         description: 'Also regenerate all promo source footage and clips'
@@ -67,6 +67,7 @@ jobs:
       cat: ${{ steps.scope.outputs.cat }}
       paw: ${{ steps.scope.outputs.paw }}
       site: ${{ steps.scope.outputs.site }}
+      dashboard_only: ${{ steps.scope.outputs.dashboard_only }}
       cat_scope: ${{ steps.scope.outputs.cat_scope }}
       paw_scope: ${{ steps.scope.outputs.paw_scope }}
       analytics: ${{ steps.scope.outputs.analytics }}
@@ -84,7 +85,7 @@ jobs:
         run: node scripts/cloudflare-online-qa-budget.mjs
       - id: scope
         env:
-          RELEASE_TARGET: ${{ inputs.release_target || 'auto' }}
+          RELEASE_TARGET: ${{ inputs.release_target || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'dashboard:') && 'dashboard') || 'auto' }}
           GENERATE_PROMOS: ${{ inputs.generate_promos || false }}
         run: node scripts/scoped-game-release.mjs plan
 
@@ -289,7 +290,9 @@ jobs:
         run: |
           set -eu
           scope=full
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
+          if [ "${{ needs.plan.outputs.dashboard_only }}" = true ]; then
+            scope=dashboard
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
             base="$MW_SITE_BASE_SHA"
             # Exact live tree comparison works even when branch history diverges.
             if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$base^{commit}" && git diff --no-renames --name-only "$base" "$GITHUB_SHA" -- public src promotion/social-metrics-snapshot.json scripts/build-pages.mjs scripts/render-social-cards.mjs scripts/discovery.mjs scripts/fetch-cat-music.sh scripts/stage-starbell-production.mjs scripts/starbell-production-pin.json cloudflare-pages/wrangler.jsonc package.json package-lock.json > /tmp/mw-release-paths-all; then

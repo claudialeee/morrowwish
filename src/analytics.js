@@ -254,7 +254,7 @@ function starbellJourneyMetrics(snapshot,x){
 }
 // Per-game connection audit from the existing snapshot, never an additional D1 query.
 function collectionHealth(snapshot,x){
- const visits=new Set(snapshot.rows.filter(r=>r.kind==="visit"&&r.view_id).map(r=>r.game+"|"+r.view_id)),games=new Map();
+ const visits=new Set(snapshot.rows.filter(r=>r.kind==="visit"&&r.view_id&&localDay(Number(r.ts))<=x.range.end).map(r=>r.game+"|"+r.view_id)),games=new Map();
  for(const r of x.rows){if(!r.game||!["visit","session"].includes(r.kind))continue;let g=games.get(r.game);if(!g){g={game:r.game,visits:0,sessions:0,matched:0,unmatched:0,unidentified:0,latestVisitAt:null,latestSessionAt:null,viewsWithSession:new Set()};games.set(r.game,g);}
  const ts=Number(r.ts);if(r.kind==="visit"){g.visits++;g.latestVisitAt=Math.max(g.latestVisitAt||0,ts);}else{g.sessions++;g.latestSessionAt=Math.max(g.latestSessionAt||0,ts);if(!r.view_id)g.unidentified++;else if(visits.has(r.game+"|"+r.view_id)){g.matched++;g.viewsWithSession.add(r.view_id);}else g.unmatched++;}}
  return [...games.values()].map(({viewsWithSession,...g})=>({...g,viewsWithSession:viewsWithSession.size}));

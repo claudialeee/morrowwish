@@ -286,7 +286,7 @@ function renderStarbellDiagnostics(games){
  const heading=(a,b)=>'<details class="rpg-topic"><summary>'+escapeHTML(tr(a,b))+'</summary>';
  const detail=(a,b,body)=>'<details><summary>'+escapeHTML(tr(a,b))+'</summary>'+body+'</details>';
  const chapterNames={prologue:["序章","Prologue"],harbor:["风铃镇","Windchime Town"],forest:["眠根林","Whispering Forest"],forge:["千灯城","Lantern City"],sky:["云海","Cloud Sea"],library:["月镜书库","Moonmirror Library"],starfall:["星坠原","Starfall"],finale:["终章","Finale"],epilogue:["尾声","Epilogue"]};
- const chapter=k=>chapterNames[k]?.[zh?0:1]||k,scene=k=>chapter(k.split("_")[0])+" · "+(starbellSceneTitles[k]?.[zh?0:1]||k);
+ const chapter=k=>chapterNames[k]?.[zh?0:1]||k,scene=k=>!k||k==="unknown"?tr("未知节点","Unknown scene"):chapter(k.split("_")[0])+" · "+(starbellSceneTitles[k]?.[zh?0:1]||k);
  const bossNames={...chapterNames,finale_b01:["阻止记忆交换","Stop memory exchange"],finale_b02:["真假回声","True and false echoes"],finale_b03:["噬忆兽","Memory Devourer"],mastery:["星轨大师","Orbital Master"],wild:["普通捕捉战斗","Wild encounters"]};
  const boss=k=>bossNames[k]?.[zh?0:1]||k;
  const mode=k=>({portrait:tr("竖屏","Portrait"),landscape:tr("横屏","Landscape"),unknown:tr("未识别","Unknown")}[k]||k);
@@ -295,7 +295,7 @@ function renderStarbellDiagnostics(games){
  let out='<p class="description">'+escapeHTML(tr("仅 V2 埋点覆盖；新增统计从修复上线后开始。访问按打开日期统计，通关和战斗按事件入库日期统计，跨日游玩不会漏记。不额外读取数据库。","V2 instrumentation only. Visits follow their opening date; battle and story outcomes follow their receipt date, including carryover sessions. No extra database scans."))+'</p><div class="rpg-kpis">'+[
  [tr("覆盖访问","Tracked visits"),num(z.views)],[tr("实际开玩访问","Played visits"),num(z.playedViews)],[tr("新档次数","New games"),num(z.newGames)],[tr("继续存档次数","Continued saves"),num(z.continuedGames)],[tr("完整主线通关次数","Full story clears"),num(z.storyCompletions)],[tr("有效游玩中位数","Median active play"),sec(z.medianActiveSeconds)],[tr("未通关且24小时未观察到后续进度","Unfinished · no observed progress ≥24h"),num(z.inactiveUnfinished)]
  ].map(([a,b])=>kpi(a,b)).join("")+'</div>';
- const ret=j?.retention||z.retention||{};
+ const ret=j?.retention||{};
  if(j?.covered){out+='<div class="rpg-kpis">'+[[tr("独立新档旅程","New save journeys"),num(j.newJourneys)],[tr("所选新档截至区间结束已通关","New journeys cleared by range end"),rate(j.clearedJourneys,j.newJourneys)],[tr("已满24小时的新档截至区间结束通关率","Mature (≥24h) new saves cleared by range end"),rate(j.matureCleared,j.matureJourneys)],[tr("区间内独立旅程通关","Distinct journey clears in period"),num(j.clearedInRange)],[tr("新档旅程24h无进展","New journeys stalled ≥24h"),num(j.stalled.reduce((n,r)=>n+r.count,0))]].map(([a,b])=>kpi(a,b)).join("")+'</div><p class="rpg-note">'+escapeHTML(tr("独立旅程仅覆盖更新后新建存档；旧存档与历史浏览器指标单独保留。通关率按新档队列计算，不按战斗数。","Save journeys cover newly created tracked saves only. Historical browser metrics remain separate; completion uses new-save cohorts, not battles."))+'</p>';}
  const stalled=(z.scenes||[]).filter(x=>x.stalled>0).slice(0,3);if(stalled.length)out+='<p class="rpg-alert">'+escapeHTML(tr("重点排查：","Investigate first: ")+stalled.map(x=>scene(x.id)+" ("+num(x.stalled)+")").join(" · "))+'</p>';
  const openTopics=new Set(Array.from(el.querySelectorAll?.("details[open][data-topic]")||[],d=>d.dataset.topic));
@@ -428,8 +428,8 @@ renderStarbellDiagnostics(games);
  healthTitle.textContent=tr("统计连接健康度（所有游戏）","Collection health (all games)");
  const healthRows=Array.isArray(j.collectionHealth)?j.collectionHealth:[];
  const fmt=v=>v==null?"—":format(v),stamp=v=>v?dateFormat(new Date(v).toISOString()):"—";
- const ids=["hub","starbell-preview","cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium"];
- healthBody.innerHTML='<p class="description">'+escapeHTML(tr("服务端实际入库记录；匹配访问的会话不等于客户端送达率。无数据不能证明断连。","Server-received records only. Matching sessions are not a client delivery rate; no records do not prove an outage."))+'</p><div class="panel table-wrap"><table class="table"><thead><tr>'+[tr("游戏","Game"),tr("访问","Visits"),tr("会话事件","Session events"),tr("已匹配 / 未匹配访问","Matched / unmatched"),tr("最近访问入库","Last visit"),tr("最近会话入库","Last session")].map(v=>'<th>'+escapeHTML(v)+'</th>').join("")+'</tr></thead><tbody>'+ids.map(id=>{const h=healthRows.find(v=>v.game===id),name=gameNames[id]?.[lang]||id;return '<tr>'+[name,fmt(h?.visits),fmt(h?.sessions),h?fmt(h.matched)+" / "+fmt(h.unmatched):"—",stamp(h?.latestVisitAt),stamp(h?.latestSessionAt)].map(v=>'<td>'+escapeHTML(v)+'</td>').join("")+'</tr>';}).join("")+'</tbody></table></div>';}
+ const ids=[...new Set(["hub","starbell-preview","cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium",...healthRows.map(h=>h.game)])];
+ healthBody.innerHTML='<p class="description">'+escapeHTML(tr("服务端实际入库记录；匹配访问的会话不等于客户端送达率。无数据不能证明断连。","Server-received records only. Matching sessions are not a client delivery rate; no records do not prove an outage."))+'</p><div class="panel table-wrap"><table class="table"><thead><tr>'+[tr("游戏","Game"),tr("访问","Visits"),tr("会话事件","Session events"),tr("会话匹配 / 未匹配 / 无标识","Sessions matched / unmatched / no ID"),tr("最近访问入库","Last visit"),tr("最近会话入库","Last session")].map(v=>'<th>'+escapeHTML(v)+'</th>').join("")+'</tr></thead><tbody>'+ids.map(id=>{const h=healthRows.find(v=>v.game===id),name=gameNames[id]?.[lang]||id;return '<tr>'+[name,fmt(h?.visits),fmt(h?.sessions),h?fmt(h.matched)+" / "+fmt(h.unmatched)+" / "+fmt(h.unidentified):"—",stamp(h?.latestVisitAt),stamp(h?.latestSessionAt)].map(v=>'<td>'+escapeHTML(v)+'</td>').join("")+'</tr>';}).join("")+'</tbody></table></div>';}
 
 const homePageviews=games.find(x=>x.game==="hub")?.pageviews;
 const homeKnown=homePageviews!=null&&Number.isFinite(Number(homePageviews))&&Number(homePageviews)>0;
@@ -464,9 +464,10 @@ $("games").innerHTML=displayOrder.map(gameId=>{
  const hm=x.headlineMetrics||{};
  const observed=n=>known&&n!=null&&Number.isFinite(Number(n))&&Number(n)>=0?format(n):'';
  const duration=observed(hm.avgSessionSeconds);
- const d1=known&&Number(hm.d1Eligible)>0&&hm.d1Returned!=null&&Number(hm.d1Returned)>=0&&Number(hm.d1Returned)<=Number(hm.d1Eligible)?format(hm.d1Returned)+' / '+format(hm.d1Eligible)+' · '+format(pct(hm.d1Returned,hm.d1Eligible))+'%':'';
+ const d1m=isRpg&&x.journeyMetrics?{d1Eligible:x.journeyMetrics.retention.d1.eligible,d1Returned:x.journeyMetrics.retention.d1.returned}:hm;
+ const d1=known&&Number(d1m.d1Eligible)>0&&d1m.d1Returned!=null&&Number(d1m.d1Returned)>=0&&Number(d1m.d1Returned)<=Number(d1m.d1Eligible)?format(d1m.d1Returned)+' / '+format(d1m.d1Eligible)+' · '+format(pct(d1m.d1Returned,d1m.d1Eligible))+'%':'';
  const nm=gameNames[x.game]||x.game,label=typeof nm==="string"?nm:nm[lang],url=x.game==="starbell-preview"?"https://morrowwish.vercel.app/starbell/":"/"+encodeURIComponent(x.game)+"/";
- return '<tr class="'+(['pawsibly-innocent','elsewhere','tiny-town'].includes(x.game)?'focus':'')+'"><td><a class="game-name" href="'+url+'">'+escapeHTML(label)+'</a></td><td>'+num('pageviews')+'</td><td>'+startCell+'</td><td>'+(isRpg?rpgResult:finishedCell)+'</td><td>'+num('retries')+'</td><td>'+c1+'</td><td>'+(isRpg?rpgRate:c2)+'</td><td>'+(isRpg?withLabel(c3,"战斗结算","battle results"):c3)+'</td><td>'+observed(hm.uniqueBrowsers)+'</td><td>'+(duration!==''?t('seconds',{n:duration}):'')+'</td><td>'+d1+'</td><td>'+observed(hm.shareClicks)+'</td></tr>';
+ return '<tr class="'+(['pawsibly-innocent','elsewhere','tiny-town'].includes(x.game)?'focus':'')+'"><td><a class="game-name" href="'+url+'">'+escapeHTML(label)+'</a></td><td>'+num('pageviews')+'</td><td>'+startCell+'</td><td>'+(isRpg?rpgResult:finishedCell)+'</td><td>'+num('retries')+'</td><td>'+c1+'</td><td>'+(isRpg?rpgRate:c2)+'</td><td>'+(isRpg?withLabel(c3,"战斗结算","battle results"):c3)+'</td><td>'+observed(hm.uniqueBrowsers)+'</td><td>'+(duration!==''?t('seconds',{n:duration}):'')+'</td><td>'+(isRpg?withLabel(d1,"实际开玩回访","play return"):d1)+'</td><td>'+observed(hm.shareClicks)+'</td></tr>';
 }).join("");
 const channels=Array.isArray(j.byChannel)?j.byChannel:[];
 const sourceAliases={itch:['itch','itch.io','itchio','itch.zone'],youtube:['youtube','youtube.com','youtu.be','m.youtube.com'],tiktok:['tiktok','tiktok.com'],instagram:['instagram','instagram.com','l.instagram.com'],bluesky:['bluesky','bsky.app','bsky.social']};
