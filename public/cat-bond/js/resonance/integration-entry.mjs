@@ -1,5 +1,5 @@
 import "./narrative-host.mjs?v=native-story-art-20261128";
-import "./npc-world.mjs?v=starfall-flow-20261128";
+import "./npc-world.mjs?v=shared-dialogue-20261128-r2";
 import "./ambient-play.mjs";
 import "./world-runtime.mjs?v=player-regression-20261128-r1";
 import "./title-entry.mjs?v=player-visible-20261128";
