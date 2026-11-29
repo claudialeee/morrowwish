@@ -1,6 +1,7 @@
 // Read Cloudflare control-plane analytics only: never query production D1 data
 // or make a request to a game/Worker endpoint. All dates are UTC billing days.
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 const token=process.env.CLOUDFLARE_ANALYTICS_TOKEN||process.env.CLOUDFLARE_API_TOKEN;
 const account=process.env.CLOUDFLARE_ACCOUNT_ID;
 const endpoint='https://api.cloudflare.com/client/v4/graphql';
@@ -27,10 +28,18 @@ const workersQuery=`query Usage($accountTag: string!, $start: string!, $end: str
  }}
 }`;
 const pagesQuery=workersQuery.replace('workersInvocationsAdaptive','pagesFunctionsInvocationsAdaptiveGroups');
+const pagesHourlyQuery=pagesQuery.replace('dimensions { scriptName }','dimensions { scriptName datetimeHour }');
 const d1Query=`query Usage($accountTag: string!, $start: Date, $end: Date) {
  viewer { accounts(filter:{accountTag:$accountTag}) {
   d1AnalyticsAdaptiveGroups(limit:1000,filter:{date_geq:$start,date_leq:$end}){
    dimensions { date databaseId } sum { rowsRead rowsWritten readQueries writeQueries }
+  }
+ }}
+}`;
+const queryCost=`query QueryCost($accountTag: string!, $start: string!, $end: string!) {
+ viewer { accounts(filter:{accountTag:$accountTag}) {
+  d1QueriesAdaptiveGroups(limit:1000,filter:{datetime_geq:$start,datetime_leq:$end}){
+   count dimensions { query } sum { rowsRead rowsWritten rowsReturned }
   }
  }}
 }`;
@@ -55,13 +64,38 @@ try{
  }
 }catch(e){report.unavailable.push('D1: '+e.message);}
 try{
- const start=today.slice(0,7)+'-01';let count=0,finished=false;
+ const data=await gql(pagesHourlyQuery,{start:today+'T00:00:00Z',end:now.toISOString()});
+ const rows=data.pagesFunctionsInvocationsAdaptiveGroups;
+ if(!Array.isArray(rows)||rows.length>=1000)throw Error('Hourly Pages data incomplete');
+ report.pagesHourly=rows.map(r=>({hour:r.dimensions.datetimeHour,script:r.dimensions.scriptName,requests:number(r.sum.requests)})).sort((a,b)=>a.hour.localeCompare(b.hour));
+}catch(e){report.unavailable.push('Hourly Pages: '+e.message);}
+try{
+ const data=await gql(queryCost,{start:yesterday+'T00:00:00Z',end:now.toISOString()});
+ const rows=data.d1QueriesAdaptiveGroups;
+ if(!Array.isArray(rows)||rows.length>=1000)throw Error('D1 query cost data incomplete');
+ // Do not persist SQL text or literals from production query telemetry.
+ const label=q=>{
+  if(/SELECT id,category,day,game,ts,visitor,view_id,run_id,event_name,kind,payload FROM events/i.test(q))return /NOT INDEXED/i.test(q)?'Incremental event read':'Historical event read';
+  if(/INSERT INTO events/i.test(q))return 'Analytics event insert';
+  if(/MIN\(day\).*MAX\(day\)/i.test(q))return 'Historical visit audit';
+  if(/social_native_store/i.test(q))return 'Social metrics '+(q.match(/^\s*(SELECT|INSERT|UPDATE|CREATE)/i)?.[1]||'query');
+  if(/MAX\(id\).*FROM events/i.test(q))return 'Event high-water mark';
+  if(/DELETE FROM events/i.test(q))return 'Diagnostic or administrative event deletion';
+  if(/SELECT kind,payload FROM events/i.test(q))return 'Diagnostic lookup';
+  return 'Other SQL '+createHash('sha256').update(String(q)).digest('hex').slice(0,10);
+ };
+ report.queryCosts=rows.map(r=>({query:label(r.dimensions.query),calls:number(r.count),rowsRead:number(r.sum.rowsRead),rowsWritten:number(r.sum.rowsWritten),rowsReturned:number(r.sum.rowsReturned)})).sort((a,b)=>b.rowsRead-a.rowsRead).slice(0,12);
+}catch(e){report.unavailable.push('D1 query cost: '+e.message);}
+try{
+ const start=today.slice(0,7)+'-01';let count=0,finished=false;const seen=new Set();
  for(let page=1;page<=25;page++){
   const data=await call('https://api.cloudflare.com/client/v4/accounts/'+account+'/pages/projects/morrowwish/deployments?per_page=20&page='+page,{},process.env.CLOUDFLARE_API_TOKEN||token);
   if(!Array.isArray(data.result))throw Error('Missing deployment list');
   const items=data.result;
   for(const item of items){
-   if(!item.created_on)throw Error('Missing deployment timestamp');
+   if(!item.created_on||!item.id)throw Error('Missing deployment identity');
+   if(seen.has(item.id))throw Error('Deployment pagination repeated a record; count unavailable');
+   seen.add(item.id);
    if(item.created_on.slice(0,10)>=start)count++;
   }
   if(items.length<20||items.some(x=>x.created_on.slice(0,10)<start)){finished=true;break;}
@@ -80,7 +114,9 @@ for(const [day,v] of Object.entries(report.days)){
  for(const s of v.workers?.byScript||[])details.push(day+' '+s.product+' '+String(s.script||'unknown').replaceAll('|','')+': '+s.requests.toLocaleString('en-US')+' requests');
 }
 if(details.length)rows.push('',...details);
-if(report.deployment){const d=report.deployment;rows.push('', 'Pages project retained deployment records this month: '+d.count+(d.complete?'':' (lower bound)')+' (reference: 500 monthly builds; deployment history is not the billing ledger)');if(d.count>=250)alerts.push('Pages project has reached 50% of the monthly deployment allowance');}
+if(report.deployment){const d=report.deployment;rows.push('', 'Pages project retained deployment records this month: '+d.count+(d.complete?'':' (lower bound)')+' (reference: 500 monthly builds; deployment history is not the billing ledger)');if(d.count>=250)alerts.push('High retained deployment count: consolidate releases; this is not a verified billed build count');}
+if(report.pagesHourly?.length)rows.push('','Recent hourly Pages invocations (UTC):',...report.pagesHourly.slice(-12).map(x=>'- '+x.hour+' '+x.script+': '+x.requests.toLocaleString('en-US')));
+if(report.queryCosts?.length)rows.push('','Top D1 query costs (last two UTC days):',...report.queryCosts.map(x=>'- '+x.query+': '+x.rowsRead.toLocaleString('en-US')+' read / '+x.rowsWritten.toLocaleString('en-US')+' written / '+x.calls.toLocaleString('en-US')+' calls'));
 if(report.unavailable.length)rows.push('','**Unavailable (not zero):**',...report.unavailable.map(x=>'- '+x));
 if(alerts.length)rows.push('','**Budget alerts:**',...alerts.map(x=>'- '+x));
 const summary=rows.join('\n')+'\n';
