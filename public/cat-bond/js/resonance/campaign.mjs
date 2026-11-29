@@ -2064,22 +2064,22 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "是小栗！上次你为了封住黑雾，亲手封印了自己的记忆。铃声一响，你就不认得我了。这一次，连我们刚经历的事也开始消失了。",
-            "en": "It was Pip! Last time, you sealed your own memories to stop the mist. The moment the bell rang, you no longer knew me. Now even our new memories are slipping away."
+            "zh": "是小栗！上一次你为了封住噬忆兽，一瞬间把自己的记忆封进星铃。这一次不同……封印正在松动，连你刚刚获得的记忆也开始消失。",
+            "en": "It was Pip! Last time you sealed your memories inside the Star Bell in a single moment to contain the Memory Devourer. This time is different: the seal is failing, and even your new memories are slipping away."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "我早就知道六座古铃能把记忆送回中央星铃。我带你去风铃镇、眠根林……不是只为了帮助大家。每修好一座铃，就离换回你的记忆更近一步。我瞒了你。",
-            "en": "I knew the six bells could carry memories back to the Star Bell. I took you to Windchime Town, Rootsleep Forest… not just to help everyone. Each bell we restored brought me closer to getting your memories back. I kept that from you."
+            "zh": "六座铃终于都响了。其实……从我们离开花园那天起，我就知道该带你去哪里。六座古铃是交换记忆的钥匙。我让你修好它们，是想用大家的记忆换回从前的你。对不起，我一直瞒着你。",
+            "en": "All six bells are finally ringing. The truth is… I knew exactly where to take you when we left the garden. The six bells are the keys to the exchange. I needed you to restore them so I could trade everyone else's memories for yours. I'm sorry. I kept it from you."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "等等……所以你从一开始就知道要去哪儿？我以为我们是在帮大家找回记忆，你却打算拿他们的记忆换我的？暮铃，别走！这一次，让我自己选。",
-            "en": "Wait… so you knew where we were going all along? I thought we were helping everyone recover their memories. You meant to trade theirs for mine? Luna, don't go! This time, let me choose."
+            "zh": "等等……所以那不是一次偶然的相遇？从风铃镇到这里，每一步都是你安排好的？我们救过的朋友，竟然是你准备交换的代价？暮铃，别启动星铃！",
+            "en": "Wait… so meeting you wasn't a coincidence? Every stop from Windchime Town to here was part of your plan? The friends we helped are the price you meant to pay? Luna, don't start the Star Bell!"
           }
         }
       ],
@@ -2103,8 +2103,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "别过来！六座古铃已经连通了。只要启动星铃，我就能把你的记忆换回来。",
-            "en": "Stay back! The six bells are connected. Once I activate the Star Bell, I can trade for your memories."
+            "zh": "别过来！六座古铃已经连上中央星铃了。只要我启动交换，就能把你的记忆换回来。",
+            "en": "Stay back! All six bells are connected to the Star Bell. Once I start the exchange, I can bring your memories back."
           }
         },
         {
@@ -2124,8 +2124,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "我就在这里！我们一起救过小猫、找过影子，还约好回家喝茶。别再替我做决定了。如果你一定要启动星铃，我只能阻止你。",
-            "en": "I'm right here! We rescued a kitten, found the shadows, and promised to have tea at home. Stop choosing for me. If you insist on activating the Star Bell, I'll have to stop you."
+            "zh": "我就在这里！我们一起救过小猫、找过影子，还约好回家喝茶。即使忘了过去，这些也是我们的回忆。我不会让你启动交换。请你听听我们的铃声，再看看现在的我。",
+            "en": "I'm right here! We rescued a kitten, found the shadows, and promised to have tea at home. Even without the past, those memories are ours. I won't let you start the exchange. Listen to our bell, and look at me as I am now."
           }
         }
       ],

@@ -105,7 +105,7 @@
  .cbcp-stage .cbcp-art-stack{inset:max(70px,12%) 0 30%!important}
  .cbcp-stage[data-subtitle="false"] .cbcp-art-stack{inset:max(70px,12%) 0 12%!important}
  .cbcp-stage .cbcp-art{object-fit:cover!important;object-position:center!important;transform:none!important}
- .cbcp-stage .cbcp-layer{object-fit:cover!important;object-position:center!important}
+ .cbcp-stage .cbcp-layer{object-fit:contain!important;object-position:center!important}
  .cbcp-stage .cbcp-vignette{background:linear-gradient(0deg,#242d30 4%,transparent 32%,transparent 88%,#242d3050)!important}
  .cbcp-stage .cbcp-subtitle-wrap{bottom:max(66px,calc(env(safe-area-inset-bottom,0px) + 58px))!important;max-height:24%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
  .cbcp-footer .cbcp-action,.cbcp-tools .cbcp-tool,.cbcp-footer .cbcp-back{min-height:44px!important}

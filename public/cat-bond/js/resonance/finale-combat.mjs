@@ -127,6 +127,7 @@ function install(){
   host().close?.();
   window.UI.openBattleModePrompt(team,base,{origin:"map",storyTitle:sceneTitle[id],objectiveEncounter:true,onStart:fighters=>{if(id==='finale:B-01')fighters=fighters.filter(c=>c.storyActor!=='muling');if(!fighters.length)return false;
    if(root!==window.State.S||!available(game,id))return;
+   if(id==="finale:B-01")fighters=fighters.filter(c=>c.storyActor!=="muling");if(!fighters.length)return;
    game._returnScene="map";game._battleTheme={region:"starfall",sky1:"#16273b",sky2:"#596985",ground:"#393f55",ground2:"#1d2436",accent:"#d8c397"};
    const catSp=fighters.map(c=>window.GameData.speciesById(c.species)).filter(Boolean);
    if(!catSp.length)return;
@@ -204,7 +205,8 @@ function install(){
    if(first){const luna=b.enemies.find(e=>e.finaleActor==="muling");const hp=luna?Math.ceil(luna.hp/luna.maxhp*100):100;const goal=tr("与暮铃交战 · 生命降至50%即胜利","Duel Luna · win at 50% HP");const status=tr("暮铃生命 ","Luna HP ")+hp+"%";set("[data-finale-objective]",goal);set("[data-finale-count]",status);el.dataset.phase="duel";const enemyName=document.getElementById("wild-name");if(enemyName)enemyName.textContent=tr("暮铃","Luna");for(const selector of ["[data-finale-regions]","[data-finale-warning]","[data-finale-support]","[data-finale-clue]","[data-finale-record]","[data-finale-focus]"])el.querySelector(selector).hidden=true;const ring=document.getElementById("cb-finale-ring");if(ring)ring.hidden=true;const compact=document.getElementById("cb-finale-compact");if(compact){compact.querySelector("[data-compact-goal]").textContent=tr("阻止暮铃","Stop Luna");compact.querySelector("[data-compact-count]").textContent=status;compact.setAttribute("aria-label",goal+" · "+status);}return;}
   const enemyName=document.getElementById("wild-name");
   el.dataset.phase=first?"tethers":second?"recognition":"resonance";
-  if(enemyName)enemyName.textContent=first?tr("切断记忆锁","Break the memory locks"):second?tr("辨认虚假影像","Identify the false copies"):tr("噬忆兽","Memory Devourer");
+  if(enemyName)enemyName.textContent=first?tr("暮铃","Luna"):second?tr("辨认虚假影像","Identify the false copies"):tr("噬忆兽","Memory Devourer");
+  if(first){const luna=b.enemies.find(e=>e.finaleActor==="muling");const hp=lockHealthPercent(luna,false);set("[data-finale-objective]",tr("与暮铃战斗，将生命值降至50%即获胜。","Battle Luna. Reduce her HP to 50% to win."));set("[data-finale-count]",tr("暮铃生命 ","Luna HP ")+hp+"% / 50%");for(const q of ["[data-finale-regions]","[data-finale-warning]","[data-finale-support]","[data-finale-clue]","[data-finale-focus]","[data-finale-record]"]) {const n=el.querySelector(q);if(n)n.hidden=true;}const ring=document.getElementById("cb-finale-ring");if(ring)ring.hidden=true;const compact=document.getElementById("cb-finale-compact");if(compact){compact.querySelector("[data-compact-goal]").textContent=tr("阻止暮铃","Stop Luna");compact.querySelector("[data-compact-count]").textContent=hp+"% → 50%";}return;}
   const next=f.nodes.find(node=>!node.done),nodeName=n=>tr(...finaleNodeLabel(f.id,n,f.nodes.indexOf(n)));
   const effect=next&&f.id==="finale:B-03"?regionalEffects(b,next.region):null;
   const bonus=effect?" · "+tr("协作 "+effect.required.toFixed(1)+"秒 / 失守伤害 "+effect.pulseDamage,"Hold "+effect.required.toFixed(1)+"s / unguarded damage "+effect.pulseDamage)+(effect.gardenLevel?tr(" · 家园等级 "," · Garden Lv.")+effect.gardenLevel:""):"";
@@ -395,7 +397,7 @@ function install(){
    return;
   }
   if(f.id==="finale:B-01")return;
-   if(f.id==="finale:B-01"&&f.nodes.every(n=>n.done)){if(!b.me()?.alive)return;if(!f.probeChanged&&b.autoMode)signalLuna(b);if(!f.probeChanged)return;if(!f.secondChime&&f.elapsed-f.probeReplyAt>=.6){f.secondChime=true;window.MorrowwishAudio?.note?.(523.25,.4,.12);const luna=b.enemies.find(x=>x.finaleActor==="muling");b.vfx.ring(luna.x,luna.y,{r0:10,vr:160,life:.9,color:"#f6dfa1",width:4});notice(b,"暮铃：你还记得我们的暗号……我差点毁掉我们刚刚一起创造的回忆。停下吧。","Luna: You still remember our signal… I nearly destroyed the memories we just made together. I must stop.");paint(b);}if(f.secondChime&&f.elapsed-f.probeReplyAt>=4.5){f.extractionStopped=true;const luna=b.enemies.find(x=>x.finaleActor==="muling");luna.alive=false;luna.hp=0;b.startCaptureSeq();}return;}
+
   if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=3.1;}}
   else{f.cooldown-=d;if(f.cooldown<=0){castPulse(b,f);f.cooldown=3.1;paint(b);}}
   if(f.id!=="finale:B-03"||b.done)return;
@@ -456,7 +458,7 @@ function install(){
   if(f.id==="finale:B-01"&&f.probe){const me=this.me(),luna=this.liveEnemies().find(e=>e.finaleActor==="muling");if(me&&luna){ctx.save();ctx.strokeStyle="#dbc9f288";ctx.setLineDash([4,7]);ctx.beginPath();ctx.moveTo(f.probe.x,f.probe.y);ctx.lineTo(luna.x,luna.y);ctx.stroke();if(f.probeChanged){ctx.strokeStyle="#f7e2a8";ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(me.x,me.y);ctx.lineTo(luna.x,luna.y);ctx.stroke();}ctx.restore();}}
   if(f.id==="finale:B-02"&&f.probeChanged){const me=this.me();if(me?.alive)for(const e of this.liveEnemies().filter(e=>!e.impostor)){ctx.strokeStyle="#f7dd9b";ctx.globalAlpha=.65;ctx.setLineDash([5,8]);ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(me.x,me.y);ctx.stroke();}ctx.setLineDash([]);ctx.globalAlpha=1;}
   if(f.id==="finale:B-03"){const core=this.liveEnemies().find(e=>e.finaleActor==="central");if(core){const label=exposed(this,f)?tr("噬忆兽 · 可攻击","Memory Devourer · exposed"):tr("噬忆兽 · 护盾保护","Memory Devourer · shielded");ctx.font="700 14px Cat Bond Nunito, Cat Bond WenKai GB, sans-serif";ctx.textAlign="center";const tw=ctx.measureText(label).width,y=Math.max(this.topMargin+18,core.y-64);ctx.fillStyle="#202637ed";ctx.fillRect(core.x-tw/2-8,y-16,tw+16,22);ctx.fillStyle="#fff0ce";ctx.fillText(label,core.x,y);}for(let i=0;i<f.nodes.length;i++){const n=f.nodes[i],next=f.nodes[(i+1)%f.nodes.length];if(!n.done&&!n.reply?.firstAt)continue;ctx.save();ctx.strokeStyle=n.color;ctx.shadowColor=n.color;ctx.shadowBlur=10;ctx.globalAlpha=.7+.2*Math.sin(f.elapsed*3+i);ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(n.done?next.x:(n.x+next.x)/2,n.done?next.y:(n.y+next.y)/2);ctx.stroke();if(n.done){const travel=(f.elapsed*.8+i*.17)%1;ctx.fillStyle=n.color;for(const t of [travel,1-travel]){ctx.beginPath();ctx.arc(n.x+(next.x-n.x)*t,n.y+(next.y-n.y)*t,3.5,0,Math.PI*2);ctx.fill();}}ctx.restore();}}
-  if(f.id!=="finale:B-02")for(const n of f.nodes){
+  if(f.id==="finale:B-03")for(const n of f.nodes){
     if(f.id==="finale:B-03"&&n===f.nodes.find(x=>!x.done)){const g=ctx.createRadialGradient(n.x,n.y,4,n.x,n.y,82);g.addColorStop(0,"#ffe8af88");g.addColorStop(1,"#ffe8af00");ctx.fillStyle=g;ctx.fillRect(n.x-82,n.y-82,164,164);ctx.save();ctx.strokeStyle="#f9de96";ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,56,0,Math.PI*2);ctx.stroke();ctx.restore();}
     if(f.id!=="finale:B-03"){ctx.strokeStyle=n.done?"#8cceaa":n.color;ctx.fillStyle=n.done?"#264334bb":"rgba(20,28,42,.82)";ctx.beginPath();ctx.arc(n.x,n.y,24,0,Math.PI*2);ctx.fill();ctx.stroke();if(n.done){ctx.strokeStyle="#d7f6d0";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(n.x-8,n.y);ctx.lineTo(n.x-2,n.y+6);ctx.lineTo(n.x+10,n.y-8);ctx.stroke();}
     ctx.globalAlpha=n.done?.95:.78;ctx.strokeStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,19,-Math.PI/2,-Math.PI/2+Math.PI*2*(f.id==="finale:B-01"?lockHealthPercent(this.enemies.find(e=>e.finaleActor==="gate"&&e.gateIndex===f.nodes.indexOf(n)),n.done)/100:n.done?1:n.progress/(n.required||2)));ctx.stroke();
@@ -501,11 +503,12 @@ function install(){
   const oldCats=new Map();if(valid&&!b._voluntaryFlee&&(!win||active.isCurrentAction(f.token))){for(const c of root.cats||[])oldCats.set(c,JSON.parse(JSON.stringify(c)));f.growth=window.State.awardBattleXp(b,win?(f.id==="finale:B-03"?85:55):15,win);}
   const rollbackGrowth=()=>{for(const [c,old] of oldCats){for(const k of Object.keys(c))if(!(k in old))delete c[k];Object.assign(c,old);}f.growth=[];};
   if(win&&valid&&active.isCurrentAction(f.token)){
+   const previousCats=new Map();f.growth=[];for(const fighter of [...b.team,...(b._benchFighters?.values?.()||[])]){const c=root.cats?.find(c=>c.uid===fighter.cat?.uid);if(!c||fighter._reinforcement||previousCats.has(c))continue;previousCats.set(c,JSON.parse(JSON.stringify(c)));const before=c.level,xp=f.id==="finale:B-03"?90:55;window.State.addXp(c,xp);c.battlesWon=(c.battlesWon||0)+1;window.Skills?.autoLearn?.(c);f.growth.push({name:window.State.catName(c),before,level:c.level,xp:c.xp,next:window.State.xpToNext(c.level),earned:xp});}
    const proof={sceneId:f.id,operation:PHASES[f.id],region:"finale",verified:true,outcome:"win",token:f.token};
    const r=f.id==="finale:B-03"
     ?active.commitFinaleVictory({...proof,participants:f.nodes.map(({region,action})=>({region,action})),replies:f.nodes.map(n=>replyProof(n.reply)),stableAt:f.elapsed})
     :active.recordEvidence({...proof,extractionStopped:f.extractionStopped,probeChanged:f.probeChanged});
-   committed=!!r?.ok;
+   committed=!!r?.ok;if(!committed){for(const [c,old] of previousCats){for(const k of Object.keys(c))if(!(k in old))delete c[k];Object.assign(c,old);}f.growth=[];}
   }
   if(same&&valid&&(!win||!committed)){if(!win){const result=window.State.save();if(!result?.ok){rollbackGrowth();restoreHealth();}}else{rollbackGrowth();restoreHealth();}}
   document.getElementById("cb-finale-hud")?.remove();document.getElementById("cb-finale-compact")?.remove();document.getElementById("cb-finale-ring")?.remove();document.getElementById("battle-ui")?.classList.remove("on");
@@ -540,7 +543,7 @@ function install(){
   return false;
  }
  function guardSteering(b,fighter){
-  const f=b.resonanceFinale;if(!f||!b.autoMode||!fighter.alive)return null;
+  const f=b.resonanceFinale;if(!f||!b.autoMode||!fighter.alive||f.id==="finale:B-01")return null;
   if((f.id==="finale:B-02"||f.id==="finale:B-01"&&f.nodes.every(n=>n.done))&&!f.probeChanged){const me=b.me();if(!me||me.cat.uid!==fighter.cat.uid||!f.probe)return null;const target={x:f.probe.x<b.W/2?b.W*.78:b.W*.22,y:clamp(f.probe.y,b.topMargin+32,b.H-b.bottomMargin-32)},dx=target.x-fighter.x,dy=target.y-fighter.y,d=Math.hypot(dx,dy);return d>1?{x:dx/d,y:dy/d}:{x:0,y:0};}
   if(f.id==="finale:B-01"&&f.cast?.node>=0){const n=f.nodes[f.cast.node];const dx=fighter.x-n.x,dy=fighter.y-n.y,d=Math.hypot(dx,dy);if(d<74){const safeX=clamp(n.x+(n.x<b.W/2?78:-78),36,b.W-36),safeY=clamp(n.y+(n.y<b.H/2?42:-42),b.topMargin+12,b.H-b.bottomMargin-12),sx=safeX-fighter.x,sy=safeY-fighter.y,sd=Math.hypot(sx,sy);return sd>1?{x:sx/sd,y:sy/sd}:{x:0,y:0};}return {x:0,y:0};}
   const n=f.id==="finale:B-03"?f.nodes.find(n=>!n.done):null;

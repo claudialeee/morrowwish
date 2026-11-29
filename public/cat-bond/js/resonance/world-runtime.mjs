@@ -624,7 +624,7 @@ function install(){
   for(const m of [...placed].sort((a,b)=>Number(a.main)-Number(b.main))){if(!m.rect||m.bubble)continue;const {x,y,w,h}=m.rect;
    ctx.save();ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(Math.max(x,Math.min(x+w,m.x)),Math.max(y,Math.min(y+h,m.y)));ctx.strokeStyle=m.main?"#a77b35":"#89766177";ctx.lineWidth=(m.main?1.5:.7)/metrics.scale;ctx.stroke();
    ctx.beginPath();ctx.roundRect(x,y,w,h,6/metrics.scale);ctx.fillStyle=m.main?"#fff1ca":"#fbf5e9";ctx.fill();ctx.strokeStyle=m.main?"#b17d28":"#b4a58c";ctx.lineWidth=(m.main?2:0.8)/metrics.scale;ctx.stroke();
-   ctx.font=(m.main?"800 ":"650 ")+(m.labelFont||font)+"px "+family;ctx.fillStyle=m.main?"#5c3a16":"#716858";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(m.t,x+w/2,y+h/2,w-6/metrics.scale);if(m.main){const u=1/metrics.scale;ctx.translate(m.x,m.y-m.r-7*u);ctx.rotate(Math.PI/4);ctx.fillStyle="#e9b955";ctx.strokeStyle="#875e27";ctx.lineWidth=u;ctx.fillRect(-5*u,-5*u,10*u,10*u);ctx.strokeRect(-5*u,-5*u,10*u,10*u);}ctx.restore();
+   ctx.font=(m.main?"800 ":"650 ")+(m.labelFont||font)+"px "+family;ctx.fillStyle=m.main?"#5c3a16":"#716858";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(m.t,x+w/2,y+h/2,w-6/metrics.scale);if(m.main&&m.k!=="bell"&&!fixedFinale()){const u=1/metrics.scale;ctx.translate(m.x,m.y-m.r-7*u);ctx.rotate(Math.PI/4);ctx.fillStyle="#e9b955";ctx.strokeStyle="#875e27";ctx.lineWidth=u;ctx.fillRect(-5*u,-5*u,10*u,10*u);ctx.strokeRect(-5*u,-5*u,10*u,10*u);}ctx.restore();
   }
   // Canvas equivalent of .sg-npc-talk-marker in rpg-fullbleed.css:
   // same cream fill, gold outline, rounded body, speech glyph and tail.
@@ -647,7 +647,7 @@ function install(){
   const im=sceneArt(current().world().location);
   if(!im?.naturalWidth)return draw(s);
   const fit=portraitMap()?{x:0,y:0,width:W,height:H}:window.CatBondSceneFit.rect(im.naturalWidth,im.naturalHeight,W,H);
-  const scale=s*depthScale(p[1]);
+  const scale=s*(fixedFinale()?Math.max(1.2,depthScale(p[1])):depthScale(p[1]));
   return withForeground(ctx,im.src,fit,p[0]*W,p[1]*H,scale,()=>draw(scale));
  }
  function cat(sp,p,walk=false,s=.8,face=1,i=null){p=project(p,i);const fn=window.CatMotion?.draw||window.CatArt?.drawCat;if(fn&&sp)try{depthActor(p,s,scale=>{if(!explorer?.puzzle)actorAvoid.push({x:p[0]*W-38*scale,y:p[1]*H-65*scale,w:76*scale,h:100*scale});const grounded=mode==="region"&&!ceremony&&(!explorer?.puzzle||["bridge","stars"].includes(explorer.puzzle.spatial?.kind));return fn(ctx,p[0]*W,p[1]*H-(grounded?33*scale:0),{species:sp,scale,t:frame/60,face,pose:walk?"walk":"idle"});});}catch(e){console.warn("World cat art unavailable",e.message)}}

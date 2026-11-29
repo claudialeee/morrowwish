@@ -16,8 +16,13 @@ function build(route,extras={},intermediate={}){
 const atlasPoints=Object.entries(originalAtlas).map(([k,landscape])=>({landscape,portrait:atlasAnchors[k]}));
 const atlasMapper={points:atlasPoints,segs:atlasPoints.flatMap((a,i)=>atlasPoints.slice(i+1).map(b=>({a:a.landscape,b:b.landscape,poly:[a.portrait,b.portrait]})))};
 const maps={};
+// The finale uses the original logical path for saves, but its portrait stage has a raised floor.
+const finaleRoute=[[.5,.88],[.5,.78],[.5,.68],[.5,.58],[.5,.48]];
+maps.finale=build(finaleRoute.map((landscape,i)=>({landscape,portrait:[[.5,.88],[.5,.79],[.5,.70],[.5,.64],[.5,.60]][i]})));
 for(const [id,r] of Object.entries(regionAnchors)){
  maps[id]=build(r.route,{...r.npc,...r.feature,...r.discoveries,...r.cache,...(r.ruins?{ruins:r.ruins}:{})},r.paintedIntermediateWaypointsAfterVertex);
+ // Harbor has an actual spur to the sanctuary: map its entire walk continuously, not just the endpoint.
+ if(id==="harbor"){const a=[.195,.50],b=[.153,.44],c=[.131,.341];const ap=r.route.find(q=>dist(q.landscape,a)<.00001).portrait,bp=r.feature["puzzle:beam-mirrors"].portrait,cp=r.feature["repair:harbor"].portrait;maps[id].segs.push({a,b,poly:[ap,[.25,.60],[.25,.51],bp]},{a:b,b:c,poly:[bp,[.28,.32],[.30,.25],cp]});}
  if(r.remoteSurvey)maps[id+"-remote"]=build(r.remoteSurvey.route);
 }
 const farwindWide=build([
