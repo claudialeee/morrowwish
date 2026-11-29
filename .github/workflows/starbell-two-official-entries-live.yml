@@ -1,0 +1,45 @@
+name: Verify two real Starbell entries and cover
+on:
+  push:
+    branches: [qa/starbell-two-official-entries-20261129]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/check-source.mjs
+          node scripts/test-starbell-site-entry.mjs
+      - name: Require exact site deployment and original cover bytes
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 120); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/46240154023")
+            if [[ $(jq -r .status <<<"$run") == completed ]]; then
+              test "$(jq -r .conclusion <<<"$run")" = success
+              break
+            fi
+            sleep 5
+          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/46240154023" --jq .conclusion)" = success
+          curl -fsSL 'https://morrowwish.vercel.app/art/starbell-cover.webp?qa=two-entries' -o /tmp/cover.webp
+          cmp public/art/starbell-cover.webp /tmp/cover.webp
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install chromium
+      - run: node scripts/test-starbell-two-official-entries-live.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: two-entries-screenshots
+          path: artifacts/official-entries/
+          if-no-files-found: ignore
