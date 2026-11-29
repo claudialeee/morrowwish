@@ -331,9 +331,12 @@
     // range attackers who hit it. fighter: a committed stance that buffs crit vs
     // staggered. support: triage burst that cleanses + heals the lowest-HP ally.
     // assassin: a short-reach phase lunge marking the target for +dmg next hit.
-    { id: 'bulwarkStance', name: '铁壁护', element: 'neutral', kind: 'buff', shieldType: 'barrier', power: 0, cd: 10.0, ultCost: 0, wardDuration: 4.0, tags: ['shield','tank'], appliesTag: null, vfx: 'ring', unlock: { level: 8, role: ['tank'] }, desc: '坦克专属 Lv8：展开铁壁护罩，在 4 秒内吸收 45% 伤害——稳住战线的关键。' },
-    { id: 'warriorsRoar', name: '战士吼', element: 'neutral', kind: 'buff', power: 0, cd: 12.0, ultCost: 0, tags: ['buff','fighter'], appliesTag: null, vfx: 'ring', unlock: { level: 8, role: ['fighter'] }, desc: '格斗专属 Lv8：怒吼聚气 6 秒，自身伤害提升 25%。' },
-    { id: 'triageWave', name: '急救波', element: 'neutral', kind: 'heal', healMode: 'single', healPct: 0.45, power: 0, cd: 9.0, ultCost: 0, tags: ['heal','cleanse','support'], appliesTag: null, vfx: 'orb', unlock: { level: 8, role: ['support'] }, desc: '辅助专属 Lv8：回复自身 45% 并清除异常状态——专职奶猫的高效单奶。' },
+    // Owner 2026-11-29 cleanup: #67 Lv8 role-progression — removed 铁壁护
+    // (duplicate of 泡泡幕/守护 barrier/protect pool) and 战士吼 (strictly worse
+    // than 踩奶 rhythm +48% at max stacks). Kept 急救波 (now a GROUP-heal that
+    // targets lowest-HP ally — the healer-exclusive peel the support role was
+    // actually missing) and 幻影突袭 (真正的 new dash + expose mechanic).
+    { id: 'triageWave', name: '急救波', element: 'neutral', kind: 'heal', healMode: 'lowest-ally', healPct: 0.45, power: 0, cd: 9.0, ultCost: 0, tags: ['heal','cleanse','support'], appliesTag: null, vfx: 'orb', unlock: { level: 8, role: ['support'] }, desc: '辅助专属 Lv8：锁定全场血量最低的队友，回复 45% 并清除一种异常状态——专职奶队友的高效单奶。' },
     { id: 'phaseBlink', name: '幻影突袭', element: 'dark', kind: 'dash', power: 1.6, cd: 5.5, ultCost: 0, heavy: true, tags: ['dash','shadow','assassin'], appliesTag: 'expose', vfx: 'beam', unlock: { level: 8, role: ['assassin'] }, desc: '暗杀专属 Lv8：短距影遁冲刺命中，附加破绽（受到伤害 +20%，持续 5 秒）。' },
     // ---- 品种专属 (breed-locked signature) ----
     { id: 'moonfang',   name: '月噬牙',   element: 'light', kind: 'aoe',        power: 2.6, cd: 0,   ultCost: 70, tags: ['light','ult','weaken'], appliesTag: ['blind','weaken'], vfx: 'ring', desc: '【必杀·品种专属】唯踏月血脉能领悟的月华獠牙，致盲并削弱。', unlock: { species: ['yuelian','xingchen','yinghua'] } },
@@ -790,8 +793,14 @@
     const c = skillCategory(sk);
     switch (role) {
       case 'tank':     return c !== 'ranged-weak' && c !== 'ranged-strong';            // wall: no backline guns
-      case 'fighter':  return c !== 'heal-group' && c !== 'ranged-weak' && c !== 'ranged-strong'; // self-sustain duelist
-      case 'dps':      return c !== 'heal-group' && c !== 'shield' && !isControlSkill(sk);        // pure damage, no lockdown
+      // Owner 2026-11-29 role-gate fix: dps + fighter were only filtering heal-GROUP,
+      // so a dark-dps 幽幽 could splash a light heal (慢眨眼 / 夜舔毛) because it's
+      // heal-SELF, not heal-group. Fighter's "self-sustain" identity keeps lickWound
+      // (which is explicit role-gated `unlock.role:['tank']` and therefore blocked by
+      // `u?.role` check above anyway); removing heal-self access only strips generic
+      // single-target heals that aren't meant for frontline/dps builds.
+      case 'fighter':  return c !== 'heal-group' && c !== 'heal-self' && c !== 'ranged-weak' && c !== 'ranged-strong'; // self-sustain duelist
+      case 'dps':      return c !== 'heal-group' && c !== 'heal-self' && c !== 'shield' && !isControlSkill(sk);        // pure damage, no lockdown
       case 'assassin': return c !== 'shield' && c !== 'heal-self' && c !== 'heal-group'
                            && sk.kind !== 'beam' && sk.kind !== 'aoe';                 // glass striker: thrown projectile pokes OK, no long-range beam/aoe guns, no safety tools
       case 'control':  return c !== 'heal-group' && c !== 'ranged-strong';             // lockdown; only weak ranged poke
@@ -1366,8 +1375,15 @@
     role=BUILD_TYPES[role]?role:buildTypeForBreed(cat);
     const own=elementOf(cat.species);
     const splash=secondaryOf(cat);
+    // Owner 2026-11-29: temporarily stamp cat.buildType = role during the learnable
+    // query so upstream `learnableSkills` role-gate uses the ROLE WE'RE RECOMMENDING
+    // for, not the cat's native build. Without this, recommending 'support' for a
+    // dps-native cat would filter out heal-self via the dps role-gate.
+    const savedBuild = cat.buildType;
+    cat.buildType = role;
     // Auto-recommend respects the role identity gate.
     const allUnlocked=roleFilterForAutoEquip(cat,(learnableSkills(cat)||[]).filter(sk=>sk.ultCost===0));
+    cat.buildType = savedBuild;
     const unlockedIds=new Set(allUnlocked.map(sk=>sk.id));
     const pool=allUnlocked.filter(sk=>!upgradeTargetOf(sk.id)||
       !unlockedIds.has(upgradeTargetOf(sk.id)));

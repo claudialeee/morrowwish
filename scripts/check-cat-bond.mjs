@@ -377,14 +377,18 @@ const guardBattle=new sandbox.window.Battle.CaptureBattle(game,
   GameData.speciesById('doudou'));
 guardBattle.coach=null;
 const guarded=guardBattle.me();
-guarded.protectT=.8;guarded._protectVuln=1.2;
+// Owner 2026-11-29: 守护 was single-hit protect (protectT=.8s window, one consume).
+// Now charge-based 次数盾: N hits over `protectT` seconds; each consumes one charge,
+// timer is the lifespan backstop. Fixture: 1 charge → hit 1 blocks, hit 2 lands.
+guarded.protectT=6.0;guarded.protectHits=1;guarded._protectVuln=1.2;
 guarded.inv=0;guarded.flash=0;
 const guardHp=guarded.hp;
 const firstBlock=guardBattle.resolveHit(guarded,'wild',
   {id:'wildStrike',kind:'melee',element:'grass'},10,guarded.x,guarded.y);
 assert.equal(firstBlock.blocked,true,'Guard Stance blocks the next strike');
 assert.equal(guarded.hp,guardHp,'the guarded contact deals zero HP damage');
-assert.equal(guarded.protectT,0,'one-hit guard must be consumed');
+assert.equal(guarded.protectHits,0,'charge-based guard consumed one charge');
+assert.equal(guarded.protectT,0,'ward drops when charges run out');
 assert.ok(guarded.vulnerableT>=1.2,'guard starts its vulnerable recovery');
 assert.ok(guardBattle.vfx.fx.some(x=>x.type==='guardShards'),
   'guard impact plays one localized shield-break animation');

@@ -148,7 +148,9 @@ function run(b,secs,keepAlive=true){
   // protect + reflect also expire for an enemy
   const foe2=b.enemies[1]||b.enemies[0];
   foe2.shieldT=0;foe2.protectT=0;foe2.reflectT=0;foe2.rootT=0;
-  b.castWard(foe2,'protect'); run(b,2.0);
+  // Owner 2026-11-29: protect is now a 6s charge-based ward (was 0.8s single-hit).
+  // Wait past the new lifespan backstop (default wardDuration 6.0s + a little margin).
+  b.castWard(foe2,'protect'); run(b,7.0);
   assert.equal(foe2.protectT>0.001?foe2.protectT:0,0,'INV-1 enemy protect expires');
   foe2.protectT=0;foe2.reflectT=0;foe2.rootT=0;foe2._protectVuln=0;
   b.castWard(foe2,'reflect'); run(b,6.5);   // reflect wall is 5.0s (was 2.2) — wait past it

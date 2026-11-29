@@ -1136,16 +1136,12 @@
     '棱光束': 'Prism Beam', '祝福绒': 'Blessed Fluff', '曙光愈': 'Dawn Mend',
     '月华环': 'Moonlit Halo', '毛球散射': 'Furball Spray', '疾扑冲刺': 'Dash Pounce',
     '猫爪': 'Cat Claw', '喵爪旋风': 'Claw Cyclone', '喵爪攻击': 'Claw Attack',
-    '铁壁护': 'Bulwark', '战士吼': "Warrior's Roar", '急救波': 'Triage Wave', '幻影突袭': 'Phase Blink',
+    '急救波': 'Triage Wave', '幻影突袭': 'Phase Blink',
     '难度切换为 🌿 休闲': 'Difficulty → 🌿 Casual',
     '难度切换为 🔥 硬核': 'Difficulty → 🔥 Hardcore',
     '没有急救包了': 'No first-aid kits',
-    '坦克专属 Lv8：展开铁壁护罩，在 4 秒内吸收 45% 伤害——稳住战线的关键。':
-      'Tank-only Lv8: deploys a steel bulwark that absorbs 45% damage for 4 seconds — the line-holder.',
-    '格斗专属 Lv8：怒吼聚气 6 秒，自身伤害提升 25%。':
-      "Fighter-only Lv8: a 6s battle roar — +25% outgoing damage.",
-    '辅助专属 Lv8：回复自身 45% 并清除异常状态——专职奶猫的高效单奶。':
-      'Support-only Lv8: restores 45% HP on self and cleanses one status — the dedicated healer.',
+    '辅助专属 Lv8：锁定全场血量最低的队友，回复 45% 并清除一种异常状态——专职奶队友的高效单奶。':
+      'Support-only Lv8: targets the lowest-HP ally, restoring 45% and cleansing one status — the dedicated team healer.',
     '暗杀专属 Lv8：短距影遁冲刺命中，附加破绽（受到伤害 +20%，持续 5 秒）。':
       "Assassin-only Lv8: a short shadow-dash applying expose (+20% damage taken for 5s).",
 

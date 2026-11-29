@@ -625,7 +625,7 @@ class CaptureBattle {
       else if(v.support==='haste'){
         for(const k of ['basic','q','e'])ally.cd[k]=Math.max(0,(ally.cd[k]||0)-.35);
       }else if(v.support==='evade')ally.inv=Math.max(ally.inv||0,.33);
-      else if(v.support==='protect')ally.protectT=Math.max(ally.protectT||0,.33);
+      else if(v.support==='protect'){ally.protectT=Math.max(ally.protectT||0,.33);ally.protectHits=Math.max(ally.protectHits||0,1);}
     }
     if(v.support==='charge')this.gainUlt(3);
   }
@@ -2058,6 +2058,17 @@ class CaptureBattle {
     // ally. That's what distinguishes a tank's self-sustain from a support's team-patch
     // (grooming area-heal). Owner call 2026-11-25.
     if (sk && sk.kind === 'heal' && sk.healMode === 'self') return f;
+    // Owner 2026-11-29: healMode 'lowest-ally' = team-only (support-exclusive).
+    // Prefers the most-hurt NON-CASTER ally; falls back to caster only if solo.
+    if (sk && sk.kind === 'heal' && sk.healMode === 'lowest-ally') {
+      let best = null, worst = 2;
+      for (const tf of this.team) {
+        if (!tf.alive || tf === f) continue;
+        const r = tf.hp / (tf.maxhp || 1);
+        if (r < worst) { worst = r; best = tf; }
+      }
+      return best || f;   // solo → caster, so the skill isn't wasted
+    }
     // explicit aim at an ally (manual intent) wins
     if (aim != null && f === this.me() && !this.game.isTouch) {
       const ax = f.x + Math.cos(aim), ay = f.y + Math.sin(aim);
@@ -2556,10 +2567,18 @@ class CaptureBattle {
   castWard(f, type, sk=null, aim=null) {
     if ((f.protectT||0)>0 || (f.reflectT||0)>0 || (f.shieldT||0)>.25) return false;  // one ward at a time
     if (type === 'protect') {
-      // Protect 守护: full block, tiny window, then a vulnerable 后遗症.
-      f.protectT = 0.8; f._protectVuln = 1.2;        // after it drops → vulnerableT
+      // Owner 2026-11-29: 守护 was "block ONE hit then drop" (protectT=0.8s timer,
+      // single consume). Changed to CHARGE-BASED (次数盾): N hits absorbed within
+      // a longer window. Per-skill override via sk.protectHits / sk.wardDuration.
+      // Default 3 hits over 6s. Still produces a short vulnerable 后遗症 on drop.
+      const hits = sk?.protectHits || 3;
+      const dur = sk?.wardDuration || 6.0;
+      f.protectHits = hits;
+      f.protectT = dur;
+      f._protectVuln = 1.2;        // after it drops → vulnerableT
       this.vfx.impactType?.(f.x,f.y,'guard',{color:'#9be7c4'});
-      this.vfx.text(f.x,f.y-34,'守护','#9be7c4',14);
+      const en = window.MorrowwishI18n?.get?.()!=='zh';
+      this.vfx.text(f.x,f.y-34, en ? ('GUARD ×'+hits) : ('守护 ×'+hits),'#9be7c4',14);
     } else if (type === 'reflect') {
       // Reflect 反弹壁: bounces projectiles; caster is rooted/slowed while up.
       // Duration 2.2→5.0s (owner: "反弹墙的维持时间太短了") — a tank's signature wall should hold a real
@@ -2761,7 +2780,7 @@ class CaptureBattle {
     if(f.shieldT<=0){
       f._wardReduction=null;f._wardRegenPct=0;f._wardRetaliateBurn=false;f._traitWardHP=0;
     }
-    if (f.protectT > 0) { f.protectT = Math.max(0, f.protectT - dt); if (f.protectT === 0 && f._protectVuln) { f.vulnerableT = f._protectVuln; f._protectVuln = 0; } }
+    if (f.protectT > 0) { f.protectT = Math.max(0, f.protectT - dt); if (f.protectT === 0) { f.protectHits = 0; if (f._protectVuln) { f.vulnerableT = f._protectVuln; f._protectVuln = 0; } } }
     if(f.reflectT>0)f.reflectT=Math.max(0,f.reflectT-dt);
     if(f._flatWall){
       this.updateFlatWallPose(f,dt);
@@ -6487,16 +6506,23 @@ class CaptureBattle {
       }
     }
     const col = this.elemColor(skill && skill.element);
-    // 1) PROTECT (守护): fully blocks the next hit of any kind for its window.
-    if ((target.protectT || 0) > 0) {
-      // Protect is a SINGLE-HIT guard; consuming it also starts the recovery.
-      target.protectT=0;
-      target.vulnerableT=Math.max(target.vulnerableT||0,target._protectVuln||1.2);
-      target._protectVuln=0;
-      if(side==='wild'&&dmg>0)window.CatTraits?.emit('onShieldBreak',{battle:this,cat:target,reason:'enemyHit'});
+    // 1) PROTECT (守护): charge-based ward (owner 2026-11-29). Fully blocks N hits
+    // over `protectT` seconds; each hit consumes one charge. When charges run out
+    // OR the timer expires, the ward drops and leaves a short vulnerable 后遗症.
+    if ((target.protectT || 0) > 0 && (target.protectHits || 0) > 0) {
+      target.protectHits -= 1;
+      const depleted = target.protectHits <= 0;
+      if (depleted) {
+        target.protectT = 0;
+        target.protectHits = 0;
+        target.vulnerableT = Math.max(target.vulnerableT||0,target._protectVuln||1.2);
+        target._protectVuln = 0;
+        if(side==='wild'&&dmg>0)window.CatTraits?.emit('onShieldBreak',{battle:this,cat:target,reason:'enemyHit'});
+      }
       this.vfx.impactType?.(target.x,target.y,'shieldBreak',{color:'#d4f5eb'});
-      this.vfx.text(target.x,target.y-40,
-        window.MorrowwishI18n?.get?.()==='zh'?'格挡!':'BLOCK!', '#cbefd8',14);
+      const en = window.MorrowwishI18n?.get?.()!=='zh';
+      const label = depleted ? (en?'BLOCK!':'格挡!') : (en?`BLOCK ×${target.protectHits}`:`格挡 剩${target.protectHits}`);
+      this.vfx.text(target.x,target.y-40,label,'#cbefd8',14);
       this.hitstop=Math.max(this.hitstop,this.game?.isTouch?.035:.05);
       return { blocked: true, reflected: false, dealt: 0 };
     }
