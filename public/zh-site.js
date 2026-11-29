@@ -12,7 +12,7 @@ Object.assign(window.MORROW_ZH_STORIES,{"01 / A WORLD OF ADVENTURE":"01 / 角色
 Object.assign(window.MORROW_ZH_STORIES,{"Portrait preview":"竖屏试玩版","Landscape preview":"横屏试玩版"});
 // Preview hosts use separate browser storage; carry the visible language across.
 (function(){
- function syncStarbellLinks(){const lang=document.documentElement.lang.startsWith("zh")?"zh":"en";for(const link of document.querySelectorAll("#rpg a[data-starbell-mode]")){const url=new URL(link.href);url.searchParams.set("lang",lang);link.href=url.href;}}
+ function syncStarbellLinks(){const lang=document.documentElement.lang.startsWith("zh")?"zh":"en";for(const link of document.querySelectorAll("#rpg a[data-starbell-mode]")){const old=new URL(link.href),url=new URL("/starbell/","https://morrowwish.vercel.app");url.search=old.search;url.searchParams.set("lang",lang);link.href=url.href;}}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",syncStarbellLinks);else syncStarbellLinks();
  window.addEventListener("morrowwish-language-change",syncStarbellLinks);
 })();
