@@ -60,8 +60,11 @@ try{
   assert.equal(manifest.start_url,'/starbell/');
   await page.locator('#intro-start').click();
   await page.locator('#intro-slot-list [data-slot="slot1"]').click();
-  const enter=page.locator('#cb-player-first-intro').getByRole('button',{name:lang==='zh'?'开始探索':'Start exploring',exact:true});
-  await enter.click({timeout:45000});
+  const intro=page.locator('#cb-player-first-intro');
+  await intro.waitFor({state:'visible',timeout:20000});
+  await intro.getByRole('button',{name:lang==='zh'?'碰一下小铃':'Touch the little bell',exact:true}).click();
+  await intro.getByRole('button',{name:lang==='zh'?'去找那只猫':'Find the other cat',exact:true}).click();
+  await intro.waitFor({state:'detached'});
   await page.waitForFunction(()=>window.__CAT_BOND_STARTED__&&window.__game?.scene==='yard',{timeout:45000});
   assert.equal(await page.evaluate(()=>State.save().ok),true);
   assert.equal(await page.evaluate(()=>State.listSaveSlots().find(s=>s.id==='slot1').exists),true);
@@ -70,8 +73,12 @@ try{
   assert.equal(before.resume,'legacy-resume');
   assert.ok(before.rpg);
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>window.State?.listSaveSlots);
-  assert.equal(await page.evaluate(()=>State.listSaveSlots().find(s=>s.id==='slot1').exists),true,'New RPG slot survives reload');
+  await page.waitForFunction(()=>window.__CAT_BOND_READY__&&window.CatBondResonance);
+  assert.equal(await page.evaluate(()=>State.listSaveSlots().find(s=>s.id==='slot1').readable),true,'New RPG slot survives reload');
+  await page.locator('#intro-continue').click();
+  await page.locator('#intro-slot-list [data-slot="slot1"]').click();
+  await page.waitForFunction(()=>window.__CAT_BOND_STARTED__&&window.__game?.scene==='yard'&&State.activeSlot()==='slot1',{},{timeout:20000});
+  assert.equal(await page.evaluate(()=>State.S.cats[0]?.species),'jinjc','Saved protagonist restored');
   const after=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),oldKeys);
   assert.deepEqual(after,before.old);
   assert.deepEqual(leaks,[],'No legacy resource or cloud API path may escape the alias');
