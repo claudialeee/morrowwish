@@ -254,16 +254,26 @@ function readSlots() {
   } catch (e) {}
   return emptySaveBook();
 }
+// The save book is shared across tabs; the loaded game's destination is not.
+// Keep the localStorage value only as a preference for newly opened tabs.
+let tabActiveSlot = null;
 function activeSlot() {
-  try {
-    const id = localStorage.getItem(ACTIVE_SLOT_KEY);
-    return SAVE_SLOT_IDS.includes(id) ? id : 'slot1';
-  } catch (e) { return 'slot1'; }
+  if (tabActiveSlot !== null) return tabActiveSlot;
+  let id;
+  try { id = globalThis.sessionStorage?.getItem(ACTIVE_SLOT_KEY); } catch (_) {}
+  if (!SAVE_SLOT_IDS.includes(id)) {
+    try { id = localStorage.getItem(ACTIVE_SLOT_KEY); } catch (_) {}
+  }
+  tabActiveSlot = SAVE_SLOT_IDS.includes(id) ? id : 'slot1';
+  try { globalThis.sessionStorage?.setItem(ACTIVE_SLOT_KEY, tabActiveSlot); } catch (_) {}
+  return tabActiveSlot;
 }
 function setActiveSlot(id) {
   if (!SAVE_SLOT_IDS.includes(id)) return false;
-  try { localStorage.setItem(ACTIVE_SLOT_KEY, id); return true; }
-  catch (e) { return false; }
+  try { localStorage.setItem(ACTIVE_SLOT_KEY, id); } catch (e) { return false; }
+  tabActiveSlot = id;
+  try { globalThis.sessionStorage?.setItem(ACTIVE_SLOT_KEY, id); } catch (_) {}
+  return true;
 }
 function inspectSlot(book, id) {
   const entry = book?.slots?.[id];
