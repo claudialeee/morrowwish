@@ -33,8 +33,10 @@ try{
  },{lang,snapshot:model.snapshot});
  const press=l=>touch?l.tap():l.click();
  const next=page.locator('.res-visible-next');
+ assert.equal(await page.locator('.res-line').textContent(),'','Opening line must not appear before the staging choice');
  await press(page.getByRole('button',{name:lang==='zh'?'坐到暮铃身边吃罐罐':'Sit with Luna and share fish',exact:true}));
  await page.locator('.sky-lookout-view[data-painting-ready="true"]').waitFor();
+ assert.ok((await page.locator('.res-line').textContent()).includes(lang==='zh'?'以前有只猫答应我':'A cat once promised'),'Opening line appears after art is ready');
  const im=page.locator('.sky-lookout-painting');assert.match(await im.getAttribute('src'),height>width?/story-cloud-tea-seated\.webp$/:/cloud-lookout\.jpg$/);
  for(let i=0;i<3;i++){
  const proof=await page.locator('.res-host').evaluate(root=>{const s=root.querySelector('.sky-lookout-view'),p=root.querySelector('.res-dialogue'),im=s.querySelector('img'),n=root.querySelector('.res-visible-next'),a=s.getBoundingClientRect(),b=p.getBoundingClientRect(),c=n.getBoundingClientRect();return {fit:getComputedStyle(im).objectFit,loaded:im.naturalWidth>0,full:a.width>=root.clientWidth-3&&a.height>=root.clientHeight-3,artHeight:a.height,artWidth:a.width,buttonHeight:c.height,hit:document.elementFromPoint(c.x+c.width/2,c.y+c.height/2)===n,inside:c.bottom<=innerHeight+1&&c.top>=0,hidden:root.querySelector('.res-portrait').hidden};});
