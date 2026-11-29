@@ -2,7 +2,7 @@ import {REGIONAL_BOSSES,bossKey,optionalBossAvailable} from "./regional-bosses.m
 import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
 import { campaign } from "./campaign.mjs";
 import {withForeground,depthScale} from "./exploration-depth.mjs";
-import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp} from "./canon22-spatial.mjs?v=bridge-cues-20261128";
+import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp} from "./canon22-spatial.mjs?v=rescue-scale-20261128";
 import {chaseArt,drawPortraitChase,portraitChaseTap} from "./portrait-chase.mjs";
 import {portraitAsset,projectPortrait,unprojectPortrait,projectFarwindLandscape,unprojectFarwindLandscape,projectWideGround,unprojectWideGround} from "./portrait-map.mjs?v=library-stairs-20261128";
 import {paintArt} from "./canon22-art.mjs";

@@ -36,7 +36,7 @@ const portraitBridgeNodes=[[.15,.43],[.36,.43],[.62,.32],[.79,.58],[.87,.46]],po
 // Rescue blocking follows the actual root span; the kitten's visual anchor is
 // also the existing hit target. Keep character centers separated in both layouts.
 export function forestRescueStaging(portrait=false){
- return portrait?{luna:[.61,.52,1.20],hero:[...portraitBridgeNodes[3],1.28],kitten:[...portraitKitten,1.18]}:{luna:[.50,.63,.94],hero:[.62,.72,1.04],kitten:[...kittenPoint,.98]};
+ return portrait?{luna:[.61,.52,1.20],hero:[...portraitBridgeNodes[3],1.28],kitten:[...portraitKitten,1.18]}:{luna:[.50,.63,.94],hero:[.62,.72,1.04],kitten:[...kittenPoint,.90]};
 }
 export function spatialDisplayNodes(p,portrait=false){return portrait&&p.kind==="bridge"?portraitBridgeNodes:spatialNodes(p);}
 function bridgeDisplayPosition(p,portrait,lag=0){const nodes=spatialDisplayNodes(p,portrait);if(!p.walk)return nodes[p.node];const t=clamp((p.walk.elapsed-lag)/p.walk.duration,0,1),a=nodes[p.node],b=nodes[p.walk.action.i];return a.map((v,i)=>v+(b[i]-v)*t);}
