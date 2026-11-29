@@ -1602,14 +1602,14 @@ class Game {
     if(hpbar&&fill){
       let total=0,max=0;
       for(const enemy of b.enemies||[]){
-        if(centralOnly&&enemy.finaleActor!=='central'||duel&&enemy.finaleActor!=='muling')continue;
+        if(centralOnly&&enemy.finaleActor!=='central'||duel&&enemy.finaleActor!=='ritual-shield')continue;
         max+=enemy.maxhp||0;
         total+=Math.max(0,enemy.hp||0);
       }
       const pct=max?Math.max(0,Math.min(100,100*total/max)):0;
       fill.style.width=pct.toFixed(1)+'%';
       const en=window.MorrowwishI18n?.get?.()!=='zh';
-      hpbar.setAttribute('aria-label',named?(named.combatName[en?1:0]+(en?' · Health':' · 生命')):(en?'Enemy health':'野猫血量'));
+      hpbar.setAttribute('aria-label',named?(named.combatName[en?1:0]+(duel?(en?' · Integrity':' · 完整度'):(en?' · Health':' · 生命'))):(en?'Enemy health':'野猫血量'));
       hpbar.setAttribute('aria-valuenow',String(Math.round(pct)));if(duel)hpbar.setAttribute('aria-valuetext',Math.ceil(total)+' / '+Math.ceil(max));else hpbar.removeAttribute('aria-valuetext');
     }
     // Live POISE HUD uses a separate, visibly thicker meter. Display only:

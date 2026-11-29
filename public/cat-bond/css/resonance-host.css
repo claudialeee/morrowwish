@@ -114,3 +114,12 @@ body:has(.res-ending-title) #cb-system-toggle,body:has(.res-ending-title) #cb-sy
 #stage .res-homecoming-copy,#stage .res-homecoming .res-dialogue{position:relative!important;inset:auto!important;z-index:2!important;width:min(720px,92%)!important;max-width:92%!important;max-height:33%!important;margin:0 auto 3%!important;background:#242b32ed!important;border:1px solid #e5c58d!important;border-radius:12px!important;color:#fff4dc!important;padding:12px 18px!important;overflow:auto;text-align:center;display:block!important;box-shadow:0 6px 24px #15181d44}
 #stage .res-homecoming-copy h2{font:700 clamp(18px,2.5vw,26px) var(--cb-font-display);color:#f4d59e;margin:0 0 5px}#stage .res-homecoming-copy p{margin:0 0 9px;color:#fff4dc;line-height:1.5}#stage .res-homecoming-copy button{min-height:44px;padding:8px 22px;background:#f2d8a7!important;color:#3e2b21!important;border:1px solid #b28c52;border-radius:9px;font-weight:700}#stage .res-homecoming .res-dialogue .res-body{background:transparent!important;color:#fff4dc!important;width:100%!important;padding:0!important}#stage .res-homecoming .res-dialogue .res-line,#stage .res-homecoming .res-dialogue .res-speaker{color:#fff4dc!important}#stage .res-homecoming .res-portrait{display:none!important}
 @media(orientation:portrait){#stage .res-homecoming-art img{object-fit:cover}#stage .res-homecoming-copy,#stage .res-homecoming .res-dialogue{margin-bottom:5%!important;max-height:29%!important}}
+
+/* The emotional story painting is the scene, not a second picture under a portrait. */
+#stage .res-host.res-reconciliation-illustrated{isolation:isolate;overflow:hidden!important;background:#263641!important}
+#stage .res-host.res-reconciliation-illustrated::before,#stage .res-host.res-reconciliation-illustrated::after{content:none!important;display:none!important}
+#stage .res-host .res-reconciliation-painting{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-1}
+#stage .res-host.res-reconciliation-illustrated .res-dialogue{position:relative!important;z-index:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;max-height:35%!important;width:min(760px,100%)!important;overflow:auto!important;margin:0 auto!important}
+#stage .res-host.res-reconciliation-illustrated .res-portrait{display:none!important}
+#stage .res-host.res-reconciliation-illustrated .res-body{grid-column:1!important}
+@media(orientation:portrait){#stage .res-host.res-reconciliation-illustrated .res-dialogue{max-height:31%!important}}

@@ -636,7 +636,7 @@
 
 /* Luna's duel uses the same enemy health meter as regional battles; the gold line marks the nonlethal win threshold. */
 #stage #battle-ui .battle-enemy-track.sb-duel-health:not([hidden]){display:block!important;position:relative;height:10px!important;min-height:10px!important}
-#stage #battle-ui .battle-enemy-track.sb-duel-health::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;background:#e7b356;box-shadow:0 0 1px #704a26;pointer-events:none}
+#stage #battle-ui .battle-enemy-track.sb-duel-health::after{content:none}
 
 /* Portrait skill reference lives in the paused Controls dialog, not over combat.
    Suppress hover tooltips even on desktop browsers using a narrow viewport. */

@@ -56,8 +56,8 @@ function install(){
    const owner=root,phase=cursor>=3?"release":"paw",portrait=window.matchMedia("(orientation:portrait) and (max-width:700px)").matches,key=phase+(portrait?"-portrait":"-wide");
    if(owner.dataset.reconciliationRequested===key)return;
    owner.dataset.reconciliationRequested=key;const generation=++reconciliationGeneration;
-   const img=document.createElement("img");img.alt="";img.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none";
-   img.onload=async()=>{try{await img.decode?.();if(root!==owner||!owner.isConnected||generation!==reconciliationGeneration)return;reconciliationArt?.remove();reconciliationArt=img;owner.prepend(img);owner.dataset.reconciliationArt=phase;}catch(_){}};
+   const img=document.createElement("img");img.alt="";img.className="res-reconciliation-painting";
+   img.onload=async()=>{try{await img.decode?.();if(root!==owner||!owner.isConnected||generation!==reconciliationGeneration)return;reconciliationArt?.remove();reconciliationArt=img;owner.prepend(img);owner.classList.add("res-reconciliation-illustrated");owner.dataset.reconciliationArt=phase;}catch(_){}};
    img.src=new URL("../../assets/"+(portrait?"mobile-portrait/story-finale-luna-":"core-art-remaster/story/finale-luna-")+phase+".webp",import.meta.url).href;
   }
   const boundEngine={view:()=>runtime.isCurrentAction(action)?runtime.view():{current:null},choose:id=>runtime.choose(id,action),nextLine:()=>runtime.nextLine(action)};

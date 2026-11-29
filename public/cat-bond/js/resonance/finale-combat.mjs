@@ -98,7 +98,7 @@ function install(){
  const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;
  const arenaArt=new Map();
  const bossFrames=new Map(),ritualFrames=new Map();
- function ritualFrame(pose){if(!ritualFrames.has(pose)){const im=new Image();im.decoding="async";im.src=new URL("../../assets/combat/ritual-shield-"+pose+".webp",import.meta.url).href;ritualFrames.set(pose,im);}return ritualFrames.get(pose);}
+ function ritualFrame(pose){if(!ritualFrames.has(pose)){const im=new Image();im.decoding="async";im.src=new URL("../../assets/combat/"+(pose==="luna-casting"?"ritual-luna-casting":"ritual-shield-"+pose)+".webp",import.meta.url).href;ritualFrames.set(pose,im);}return ritualFrames.get(pose);}
  function bossFrame(pose){if(!bossFrames.has(pose)){const im=new Image();im.decoding="async";im.src=new URL("../../assets/combat/memory-devourer-"+pose+".webp",import.meta.url).href;bossFrames.set(pose,im);}return bossFrames.get(pose);}
  function arenaPainting(W,H,id){
   const frame=finaleBattleAsset(id,H>W);
@@ -481,8 +481,9 @@ function install(){
     light.addColorStop(0,"#533f6636");light.addColorStop(.46,"#a997b118");light.addColorStop(1,"#5e486327");
     ctx.save();ctx.fillStyle=light;ctx.fillRect(0,0,W,H);ctx.restore();
     if(this.resonanceFinale?.id==="finale:B-01"){
-     const luna=ritualStaging(W,H,this.topMargin,this.bottomMargin).luna;
-     window.CatBondResonanceNPC?.drawResident?.(ctx,"muling",{x:luna.x,y:luna.y+26,scale:.80,time:this.t});
+     const luna=ritualStaging(W,H,this.topMargin,this.bottomMargin).luna,art=ritualFrame("luna-casting");
+     if(art.complete&&art.naturalWidth){const height=Math.min(W*.22,H*.24,152),width=height*art.naturalWidth/art.naturalHeight;ctx.drawImage(art,luna.x-width/2,luna.y-height*.72,width,height);}
+     else window.CatBondResonanceNPC?.drawResident?.(ctx,"muling",{x:luna.x,y:luna.y+26,scale:.80,time:this.t});
     }
     return;
    }
