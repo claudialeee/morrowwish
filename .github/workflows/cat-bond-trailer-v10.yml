@@ -1,22 +1,7 @@
 name: Cat Bond Storybook and Sunlit Garden Trailer V10 - REVIEW ONLY
 # Rerecord from the latest game UI; 9:16, under one minute, no social publishing.
+# Explicit creative-review runs only; routine analytics and game releases never regenerate these assets.
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/cat-bond-trailer-v10.yml'
-      - 'public/cat-bond/index.html'
-      - 'public/cat-bond/css/style.css'
-      - 'public/cat-bond/js/ui.js'
-      - 'public/cat-bond/js/duo-premium.js'
-      - 'public/cat-bond/js/duo-bond.js'
-      - 'public/cat-bond/js/worldmap.js'
-      - 'public/game-fullscreen.js'
-      - 'scripts/capture-trailers-v10.mjs'
-      - 'scripts/render-trailers-v10.mjs'
-      - 'scripts/cut-cat-bond-premium-hook-v13.mjs'
-      - 'scripts/check-cat-bond-original-art.mjs'
-      - 'scripts/check-cat-bond-map-return.mjs'
   workflow_dispatch:
 permissions:
   contents: write
