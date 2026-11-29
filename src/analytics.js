@@ -24,10 +24,11 @@ function reportDates(fromTs,toTs=Date.now()){
 }
 // Cache only completed private event snapshots, never public CDN content.
 const analyticsStates=new WeakMap();
-const analyticsTTL=120000;
+const analyticsTTL=300000;
+const analyticsReconcileMs=60*60*1000;
 function analyticsState(env){
  let z=analyticsStates.get(env.DB);
- if(!z){z={snapshots:new Map(),until:0,quota:false};analyticsStates.set(env.DB,z);}
+ if(!z){z={snapshots:new Map(),inFlight:new Map(),until:0,quota:false};analyticsStates.set(env.DB,z);}
  return z;
 }
 function analyticsUnavailable(z){
@@ -48,7 +49,31 @@ async function read(req,env,category){
  const z=analyticsState(env),cacheKey=fromTs===REPORT_FROM_MS&&env.ANALYTICS_CACHE_MS!=="0"?category:null;
  const previous=cacheKey?z.snapshots.get(cacheKey):null;
  if(previous&&Date.now()-previous.at<analyticsTTL)return {...previous.value,dates,days:dates.length};
+ if(cacheKey&&z.inFlight.has(cacheKey))return z.inFlight.get(cacheKey);
+ const load=async()=>{
  let readCost=0;
+ // A global primary-key watermark includes late historical inserts as well as new visits.
+ // The hourly full reconciliation bounds staleness after out-of-band recovery/deletion.
+ const canIncrement=!!(previous?.raw&&Date.now()-previous.fullAt<analyticsReconcileMs);
+ const mark=cacheKey?await env.DB.prepare("SELECT MAX(id) AS high FROM events").first():null;
+ const high=Number(mark?.high)||0;
+ const incremental=canIncrement&&high>=previous.high;
+ if(incremental){
+  raw.push(...previous.raw);
+  let cursor=previous.high;
+  while(cursor<high){
+   const result=await env.DB.prepare("SELECT id,category,day,game,ts,visitor,view_id,run_id,event_name,kind,payload FROM events NOT INDEXED WHERE id>? AND id<=? AND category=? AND ts>=? ORDER BY id ASC LIMIT 400").bind(cursor,high,category,fromTs).all();
+   if(result.success===false)throw Error(result.error||"D1 analytics delta failed");
+   const batch=result.results||[];
+   readCost+=Number(result.meta?.rows_read??batch.length);
+   if(readCost>100000)throw Error("Analytics scan budget exceeded");
+   raw.push(...batch);
+   if(batch.length<400)break;
+   const next=Number(batch.at(-1).id);
+   if(!Number.isSafeInteger(next)||next<=cursor)throw Error("Analytics delta pagination did not advance");
+   cursor=next;
+  }
+ }else{
  // Keyset pagination avoids the former 10,000-row truncation and remains stable
  // while new visits arrive during a dashboard refresh.
  let beforeTs=Number.MAX_SAFE_INTEGER,beforeId=Number.MAX_SAFE_INTEGER;
@@ -65,6 +90,10 @@ async function read(req,env,category){
   if(!Number.isSafeInteger(nextTs)||!Number.isSafeInteger(nextId)||nextTs>beforeTs||(nextTs===beforeTs&&nextId>=beforeId))throw Error("Analytics pagination did not advance");
   beforeTs=nextTs;beforeId=nextId;
  }
+ }
+ // A concurrent insert during a cold scan can also appear in the next delta.
+ // Deduplicate physical IDs before applying the existing session-sequence rule.
+ const seenRows=new Set();
  // Keep the previous highest-ID-wins behavior for repeated session sequences,
  // including historical events inserted after newer events during recovery.
  raw.sort((a,b)=>Number(b.id)-Number(a.id));
@@ -72,6 +101,7 @@ async function read(req,env,category){
  const rows=raw.map(r=>({...r,data:JSON.parse(r.payload||"{}")})).filter(r=>{
   // Browser network retry + fallback beacon can repeat an incremental seq.
   // Preserve unsequenced history; do NOT mutate the production D1 rows.
+  if(seenRows.has(r.id))return false;seenRows.add(r.id);
   const seq=r.data.seq;
   if(category!=="arcade"||r.kind!=="session"||!r.view_id||
      !Number.isInteger(seq)||seq<0)return true;
@@ -80,8 +110,12 @@ async function read(req,env,category){
   seenSequence.add(id);return true;
  });
  const value={days:dates.length,dates,from:new Date(fromTs).toISOString(),rows,partial:false,snapshotAt:Date.now()};
- if(cacheKey)z.snapshots.set(cacheKey,{at:Date.now(),value});
+ if(cacheKey)z.snapshots.set(cacheKey,{at:Date.now(),value,raw:[...new Map(raw.map(r=>[r.id,r])).values()],high,fullAt:incremental?previous.fullAt:Date.now()});
  return value;
+ };
+ const promise=load();
+ if(cacheKey)z.inFlight.set(cacheKey,promise);
+ try{return await promise;}finally{if(cacheKey&&z.inFlight.get(cacheKey)===promise)z.inFlight.delete(cacheKey);}
 }
 // Date controls select the already cached full report in Pacific calendar
 // days. Changing the filter never starts a second D1 scan within the cache TTL.

@@ -16,7 +16,11 @@ export default {async fetch(request,env,ctx){
       if(location.origin!==target.origin||!location.pathname.startsWith("/starbell/"))return new Response("Unexpected Starbell redirect",{status:502});
       out.set("location",location.pathname+location.search+location.hash);
     }
-    out.delete("set-cookie");out.set("cache-control","no-store");
+    out.delete("set-cookie");
+    // Keep entry HTML and version manifests fresh; cache only successful public media.
+    // Short browser caching is safe even for unversioned filenames and cuts reload traffic.
+    const media=/\.(?:webp|png|jpe?g|gif|avif|svg|ogg|mp3|wav|woff2?)$/i.test(p);
+    out.set("cache-control",media&&upstream.status===200?"public, max-age=300":"no-store");
     return new Response(upstream.body,{status:upstream.status,headers:out});
   }
   // Stable, short, first-party links for social profiles and individual game posts.

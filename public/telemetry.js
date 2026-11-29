@@ -3,11 +3,13 @@ const allowed=new Set(["flip-dash","parcel-panic","tower-tuck","traffic-tangle",
 const route=location.pathname.split("/").filter(Boolean)[0];
 const game=window.ARCADE_GAME_ID||(allowed.has(route)?route:"hub");
 // Synthetic yard fixtures must not inflate real player conversions.
-const bondQa=route==='cat-bond'&&new URLSearchParams(location.search).has('autodev');
-const disabled=!!(route&&!allowed.has(route)) || bondQa ||
+const qaParams=new URLSearchParams(location.search);
+const bondQa=['qa','rpgDev','developer','autodev'].some(k=>qaParams.has(k));
+const disabled=!!(route&&!allowed.has(route)) || bondQa || collectorDisabled() ||
   (route==='cat-bond' && window.CatBondPlatform?.firstPartyAnalytics===false);
 const site=window.ARCADE_GAME_ID?"legacy":"arcade";
 const collector=window.ARCADE_COLLECTOR||"/api/session";
+function collectorDisabled(){return /\/preview-disabled(?:[?#]|$)/.test(window.ARCADE_COLLECTOR||'');}
 const ref=document.referrer;
 const start=performance.now(),viewId=globalThis.crypto?.randomUUID?.()||Math.random().toString(16).slice(2)+Date.now().toString(16);
 const day=new Date().toISOString().slice(0,10);
@@ -206,11 +208,11 @@ function send(data){if(disabled)return;try{
  });
 }catch{}}
 send({kind:"visit",hubClickVersion:game==="hub"?1:undefined});
-function flush(force=false){if(closed)return;const now=performance.now();activeTick(now);const activeSeconds=Math.floor(activePending/1000);const deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
+function flush(force=false){if(closed||disabled)return;const now=performance.now();activeTick(now);const activeSeconds=Math.floor(activePending/1000);const deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
 let changed=deltaSec>0||activeSeconds>0;for(const k of Object.keys(eventCounts)){dif[k]=eventCounts[k]-lastSent[k];if(dif[k])changed=true;}
 const signals={};for(const [k,v] of Object.entries(signalCounts)){const delta=v-(lastSignals[k]||0);if(delta>0){signals[k]=delta;changed=true;}}
-if(!changed&&!force)return;
 const hasAction=firstMs>=0&&!firstMsSent;
+if(!changed&&!hasAction)return;
 send({kind:"session",seq:flushSeq++,seconds:deltaSec,activeSeconds,firstMs:hasAction?firstMs:-1,...dif,signals,levels:level,score});
 for(const k of Object.keys(eventCounts))lastSent[k]=eventCounts[k];for(const k of Object.keys(signals))lastSignals[k]=signalCounts[k];if(hasAction)firstMsSent=true;lastClock=now;activePending-=activeSeconds*1000;
 }
@@ -222,5 +224,7 @@ window.addEventListener("pagehide",()=>{
 });
 window.addEventListener("pageshow",e=>{if(e.persisted){closed=false;lastClock=performance.now();activeSince=lastClock;visible=document.visibilityState==="visible";lastActivity=-Infinity;}});
  // Keep engaged sessions visible during long mobile play without per-click writes.
- setInterval(()=>{if(!closed&&document.visibilityState==="visible")flush()},60000);
+ // Idle tabs must not emit a request every minute. Elapsed time is retained
+ // until an actual interaction, visibility change or final pagehide flush.
+ if(!disabled)setInterval(()=>{if(!closed&&document.visibilityState==="visible"&&performance.now()-lastActivity<60000)flush()},120000);
 })();

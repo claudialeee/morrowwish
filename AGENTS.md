@@ -98,3 +98,9 @@ The owner explicitly required: “call one supervior to always challenge your sh
 
 ## Final report
 Report: files changed; game URLs and gameplay changes; `npm run check` results; bilingual and analytics checks; Git commit SHA; GitHub Actions run URL and conclusion; live URL checks; and any genuine remaining blocker.
+
+## Runtime cost guardrails (2026-11-29)
+- Treat free Workers request and D1 row budgets as production SLOs. Static files must bypass Functions unless a documented alias requires rewriting; review generated `_routes.json` on each infrastructure change.
+- Do not send telemetry for explicit QA/developer runs or idle heartbeat-only tabs. Use localhost for broad regression suites and bounded exact-version smoke checks after publish.
+- Do not add unbounded database scans, polling, retries or per-interaction writes. Review SQL EXPLAIN, rows_read and rows_written, cache/coalesce repeated reads, and keep historical counts intact. For new analytics, prefer bounded incremental/materialized summaries with parity tests before switching.
+- Release acceptance must include cost behavior, not merely passing gameplay tests. Preserve all public URLs, auth, D1 history and free plan; do not create paid infrastructure. Report measured usage separately from predicted savings.
