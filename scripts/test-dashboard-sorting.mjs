@@ -346,6 +346,21 @@ for(const locale of ['zh','en']){
 }
 console.log('Actual questionnaire feedback: positive, confusing, negative, return intent and no-response cases verified.');
 
-assert.ok(inlineScript.includes('battle-result visits')&&inlineScript.includes('story clears')&&inlineScript.includes('new-save clears'),'RPG summary explicitly distinguishes battle-result visits, story clear events and new-save cohorts');
+// Exercise the actual summary row renderer. Battle counts must never leak into
+// the RPG outcome cells, even when the old period has many finished battles.
+const summaryRows=inlineScript.slice(inlineScript.indexOf('const visibleGames='),inlineScript.indexOf('const channels='));
+for(const locale of ['zh','en']){
+ const nodes={},env={lang:locale,games:[{game:'starbell-preview',pageviews:81,visitFunnel:{pageviews:81,startedViews:39,finishedViews:6},rpgDiagnostics:{storyCompletions:0,views:20,playedViews:10,storyClearViews:0,playedStoryClearViews:0}},{game:'cat-bond',pageviews:12,visitFunnel:{pageviews:12,startedViews:8,finishedViews:7}}],displayOrder:['starbell-preview','cat-bond'],gameNames:{},escapeHTML:x=>String(x??''),format:x=>String(x),pct:(a,b)=>b?Math.round(a/b*1000)/10:0,t:k=>k,$:id=>(nodes[id]??={innerHTML:''})};
+ vm.runInNewContext(summaryRows,env);
+ const read=()=>nodes.games.innerHTML.split('</tr>').filter(Boolean).map(row=>[...row.matchAll(/<td>(.*?)<\/td>/g)].map(m=>m[1]));
+ let [rpg,cat]=read();
+ assert.equal(rpg[3],'0');assert.equal(rpg[6],'0 / 10 · 0%');assert.equal(rpg[7],'0 / 20 · 0%');
+ assert.equal(cat[3],'7');assert.equal(cat[6],'7 / 8 · 87.5%');
+ assert.ok(!nodes.games.innerHTML.includes('<small>')&&!nodes.games.innerHTML.includes('<br>'),'Summary stays single-line and numeric');
+ env.games[0].rpgDiagnostics={storyCompletions:3,views:20,playedViews:10,storyClearViews:2,playedStoryClearViews:2};
+ vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.equal(rpg[3],'3');assert.equal(rpg[6],'2 / 10 · 20%');assert.equal(rpg[7],'2 / 20 · 10%');
+ delete env.games[0].rpgDiagnostics;vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.deepEqual([rpg[3],rpg[6],rpg[7]],['','',''],'No tracking is not zero or a battle result');
+}
+assert.ok(inlineScript.includes('Visits with battle results'),'Battle-result visits remain available in gameplay details');
 
 for(const locale of ['zh','en']){const nodes={},env={lang:locale,elsewhereData:null,gameNames:{},escapeHTML:x=>String(x??''),format:x=>String(x),pct:(a,b)=>b?Math.round(100*a/b):0,t:k=>k,$:id=>(nodes[id]??={innerHTML:''})};vm.runInNewContext(allRender+';globalThis.renderFeedback=renderSignals;',env);env.renderFeedback([{game:'cat-bond',pageviews:2,signals:{play_feedback_offer:2,play_feedback_open:1,play_feedback_confusing:1}},{game:'starbell-preview',pageviews:1,signals:{play_feedback_offer:1,play_feedback_open:1,play_feedback_not_fun:1}}]);const out=nodes['focus-grid'].innerHTML;assert.ok(out.includes(locale==='zh'?'问卷入口访问 / 打开 / 回答':'Survey offered / opened / answered'));assert.ok(out.includes(locale==='zh'?'没看懂 <b>1':'Confusing <b>1'));assert.ok(out.includes(locale==='zh'?'不太好玩 <b>1':'Not fun <b>1'));}

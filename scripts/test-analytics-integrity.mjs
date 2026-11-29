@@ -387,7 +387,7 @@ const v2report=(await (await api(cachedReq(),env)).json()).byGame.find(g=>g.game
 assert.equal(v2report.pageviews,3,'retry duplicates do not inflate visits');
 assert.equal(v2report.ends,2,'retry duplicates do not inflate settlements');
 const diagnostics=v2report.rpgDiagnostics;
-assert.equal(diagnostics.views,3);assert.equal(diagnostics.storyCompletions,2);assert.equal(diagnostics.storyClearBrowsers,1);
+assert.equal(diagnostics.views,3);assert.equal(diagnostics.storyClearViews,2);assert.equal(diagnostics.playedStoryClearViews,2);assert.equal(diagnostics.storyCompletions,2);assert.equal(diagnostics.storyClearBrowsers,1);
 assert.equal(diagnostics.newGames,3);assert.equal(diagnostics.inactiveUnfinished,1);
 assert.equal(diagnostics.scenes.find(s=>s.id==='harbor_h_03').stalled,1);
 assert.equal(diagnostics.combat.find(b=>b.id==='harbor').won,2);
@@ -401,7 +401,7 @@ assert.equal((await api(v2('v2-carryover','carryover-browser',{kind:'session',se
 const todayPT=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now());
 const dayReq=new Request('https://morrowwish.pages.dev/api/summary?startDate='+todayPT+'&endDate='+todayPT,{headers:{'x-analytics-key':env.ARCADE_ANALYTICS_KEY}});
 const daySummary=(await (await api(dayReq,env)).json()).byGame.find(g=>g.game==='starbell-preview').rpgDiagnostics;
-assert.equal(daySummary.storyCompletions,3);assert.equal(daySummary.carryoverViews,1);assert.equal(daySummary.views,2);
+assert.equal(daySummary.storyCompletions,3);assert.equal(daySummary.carryoverViews,1);assert.equal(daySummary.views,2);assert.equal(daySummary.storyClearViews,2);assert.equal(daySummary.playedStoryClearViews,2);
 console.log('Starbell V2 distinct runs, retry deduplication, stalled scene, carryover completion and boss cohorts PASS.');
 
 
