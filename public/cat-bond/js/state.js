@@ -620,6 +620,8 @@ function startNewGame(slotId, options = {}) {
     }
   } catch (error) { return false; }
   S = DEFAULT_STATE();
+  // A fresh anonymous analytics journey belongs to this save, not the browser or slot number.
+  if(globalThis.navigator?.globalPrivacyControl!==true&&globalThis.navigator?.doNotTrack!=="1"){const id=globalThis.crypto?.randomUUID?.();if(id)S.analyticsJourneyId=id;}
   S.gameStarted = true;
   pendingSaveSystems = {};
   sessionStartedAt = Date.now();

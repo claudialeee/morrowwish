@@ -12,9 +12,9 @@ function simulate(host,search='',official=false,opts={}){
  const puzzleHost={hidden:false,dataset:{regionStep:'region/garden/prologue:P-05/explore'}};
  const stage={querySelector:()=>puzzleHost};
  const doc={referrer:'https://morrowwish.vercel.app/',visibilityState:'visible',addEventListener:on(docHooks),getElementById:id=>id==='stage'?stage:null};
- const root={resonance:{scene:'prologue:P-05',completed:['prologue:P-01','prologue:P-02','prologue:P-03','prologue:P-04'],evidence:{}}};
+ const root={analyticsJourneyId:randomUUID(),resonance:{scene:'prologue:P-05',completed:['prologue:P-01','prologue:P-02','prologue:P-03','prologue:P-04'],evidence:{}}};
  const win={ARCADE_GAME_ID:official?undefined:'starbell-preview',ARCADE_COLLECTOR:official?undefined:'https://morrowwish.pages.dev/api/starbell-preview-session',State:{S:root},addEventListener:on(hooks)};
- const storage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};
+ const storage={get length(){return store.size},key:i=>[...store.keys()][i]??null,getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
  const context={window:win,document:doc,location:{hostname:host,pathname:official?'/starbell/':'/cat-bond/',search},navigator:{},localStorage:storage,sessionStorage:storage,URL,URLSearchParams,Blob,crypto:{randomUUID},performance:{now:()=>clock},setInterval:fn=>{interval=fn},setTimeout:()=>1,matchMedia:()=>({matches:false}),MutationObserver:class{constructor(fn){this.fn=fn;observers.push(this)}observe(){}disconnect(){}},fetch:(url,request)=>{requests.push({url,body:request.body});events.push(JSON.parse(request.body));return Promise.resolve(opts.status?{ok:opts.status===202,status:opts.status}:{ok:true,status:202})},console};
  vm.runInNewContext(official?rewriteOfficialText(script,'_shared/telemetry.js'):script,context);
  return {events,requests,store,win,root,puzzleHost,tick:n=>{clock+=n;fire(hooks,'pointerdown')},flush:()=>interval(),story:()=>fire(hooks,'cat-bond-resonance-changed'),puzzle:()=>observers.forEach(o=>o.fn()),hide:()=>{doc.visibilityState='hidden';fire(docHooks,'visibilitychange')},show:()=>{doc.visibilityState='visible';fire(docHooks,'visibilitychange')},leave:()=>fire(hooks,'pagehide')};
@@ -23,7 +23,7 @@ for(const host of ['cat-bond-preview.morrowwish.pages.dev','starbell-portrait-pr
  const x=simulate(host);
  assert.equal(x.events[0].kind,'visit');assert.equal(x.events[0].game,'starbell-preview');assert.equal(x.events[0].metricsVersion,2);
  x.win.arcadeMetric('bond_entered',{mode:'new'});
- assert.ok(x.events.some(e=>e.signals?.rpg_new===1));
+ assert.ok(x.events.some(e=>e.signals?.rpg_new===1&&e.runId===x.root.analyticsJourneyId&&e.journeyVersion===1));
  assert.ok(x.events.some(e=>e.signals?.rpg_enter_prologue===1));
  assert.ok(!x.events.some(e=>e.signals?.rpg_opening)); // old save state is not credited
  x.puzzleHost.dataset.regionStep='region/garden/prologue:P-05/puzzle:chase';x.puzzle();
@@ -62,6 +62,8 @@ const rejected=simulate('morrowwish.vercel.app','?mode=portrait',true,{status:50
 rejected.win.arcadeMetric('bond_entered',{mode:'new'});rejected.win.arcadeMetric('game_start',{boss:'harbor'});rejected.win.arcadeMetric('game_complete');
 await Promise.resolve();await Promise.resolve();await Promise.resolve();
 assert.ok(JSON.parse(rejected.store.get('starbell-metrics-outbox-v2')).some(x=>JSON.parse(x.body).ends===1));
+// Model a closed tab: only the durable local outbox remains.
+rejected.store.delete('starbell-metrics-outbox-v2');
 const resumed=simulate('morrowwish.vercel.app','?mode=portrait',true,{store:rejected.store});
 for(let i=0;i<30;i++)await Promise.resolve();
 assert.ok(rejected.requests.filter(x=>JSON.parse(x.body).ends===1).every(x=>resumed.requests.some(y=>y.body===x.body)));
