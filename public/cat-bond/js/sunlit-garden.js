@@ -230,7 +230,7 @@
       const f=window.World?.gardenArtworkRect?.(width,height)||{x:0,y:0,width,height};
       let x=Math.max(42,Math.min(width-42,f.x+f.width*a.x)),y=Math.max(90,Math.min(height-28,f.y+f.height*a.y));const shared=npc.id==='muling'?window.GardenExploration?.companionPose?.(x,y):null;if(shared){x=Math.max(42,Math.min(width-42,shared.x));y=Math.max(90,Math.min(height-28,shared.y));if(shared.touching)y-=3*Math.sin(time*8);}
       // No generic sprite or emoji fallback: Chat 4 must supply approved character art.
-      try{let scale=npc.id==="muling"?(.8+(y/height)*.5)*.78:a.scale*.78*Math.max(.72,Math.min(1.1,height/460)),cell=null;
+      try{let scale=(window.StarbellExplorationDepth?.depthScale(y/height)||1)*.76*(npc.id==="muling"?1:a.scale)*Math.min(1,(height>width*1.12?.83:1)/Math.max(1,game._yardCamera?.z||1)),cell=null;
         if(ending&&!shared&&r.width&&r.height&&canvasRect.width&&canvasRect.height){const sx=canvasRect.width/width,sy=canvasRect.height/height;const bodyHeight=Math.max(45,Math.min(80,r.height*.15));scale=Math.min(scale,bodyHeight/(108*sy),92/(118*sx));const bx=canvasRect.left-r.left+x*sx,by=canvasRect.top-r.top+y*sy;
           cell=window.GardenExploration?.placeMarker?.(bx,by-bodyHeight/2+22,Math.min(118,r.width-8),bodyHeight+48,r.width,r.height,occupied);
           if(cell){occupied.push(cell.box);x=(cell.x+r.left-canvasRect.left)/sx;y=(cell.box.top+bodyHeight+r.top-canvasRect.top)/sy;}}
