@@ -10,11 +10,15 @@ Each of the six elements already has at least one ult:
 - 🔥 fire: `sunflare` (aoe 2.4, cd 0, ultCost 70)
 - 💧 water: `tsunamiPaw` (aoe 2.2, cd 0, ultCost 65)
 - 🌿 grass: `sunbloom` (aoe 2.2, cd 0, ultCost 70)
-- ⚡ elec: TBC — currently no distinct 必杀 (tour-gate on magneticField as pseudo-ult?)
+- ⚡ elec: `thunderYowl` 雷鸣啸 (aoe 2.3, cd 0, ultCost 70) ✅
 - ✨ light: `moonfang` (aoe 2.6, cd 0, ultCost 70) + breed-locked `crescentFan`
-- 🌑 dark: TBC — closest is a bonus trait per-breed
+- 🌑 dark: `voidMaw` 虚吞 (aoe 2.5, cd 0, ultCost 80, 'curse','rewind') ✅
 
-**Missing**: dedicated elec ult + dedicated dark ult. These two land in P2.
+**Correction (2026-11-29)**: initial doc claimed elec + dark ults were missing.
+They were already shipped at skills.js:286 (thunderYowl) and :297 (voidMaw).
+P2 is therefore already DONE — this doc's earlier "P2 = author elec + dark
+ults" phase is retroactively a no-op. P3 (interrupt) and P4 (type-chart)
+remain.
 
 ### P2 (content, ~1 day) — author elec + dark ults
 - **elec**: 雷劫天牢 — a stationary magnetic-field × 3 that pulses for 1.5s, applying shock. Power 2.3, ultCost 65. Same arena-freeze cinematic layer as existing ults.

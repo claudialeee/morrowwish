@@ -3506,6 +3506,34 @@ class CaptureBattle {
   }
   // Tick all active beams: damage ~8×/sec along the line, decay the channel.
   // Advance heavy-skill wind-ups; fire the skill when the charge completes.
+  // Task #57 P3 — 吟唱打断. If `f` has a pending-cast in flight and takes a
+  // heavy/crit/stagger hit during the windup, cancel the cast + refund the
+  // slot cd so the interrupt is a real resource punish (the caster loses the
+  // skill press, attacker gains tempo). Returns true if a cast was dropped.
+  interruptPendingCast(f, hitTier) {
+    if (!f || !this.pendingCasts || !this.pendingCasts.length) return false;
+    if (hitTier !== 'heavy' && hitTier !== 'crit' && hitTier !== 'stagger') return false;
+    const idx = this.pendingCasts.findIndex(c => c.f === f && c.t > 0);
+    if (idx < 0) return false;
+    const c = this.pendingCasts[idx];
+    // Refund the slot cd: zero it out so the user can try again (full refund,
+    // not half — the punish is losing the windup commitment + taking a heavy
+    // hit mid-charge, that's enough). Scope to the slot that holds this skill.
+    if (c.sk && c.sk.id) {
+      for (const slot of ['q', 'e', 'basic']) {
+        if ((f[`${slot}Skill`] && f[`${slot}Skill`].id === c.sk.id) && f.cd) {
+          f.cd[slot] = 0;
+        }
+      }
+    }
+    c.t = 0;
+    f._castRoot = 0;
+    this.vfx?.text?.(f.x, f.y - 46, window.MorrowwishI18n?.get?.()==='zh'?'打断!':'INTERRUPT!','#ffd36b',14);
+    this.vfx?.ring?.(f.x, f.y, { r0: 10, vr: 220, life: 0.3, color: '#ffd36b', width: 3 });
+    window.MorrowwishAudio?.effect?.('crash');
+    return true;
+  }
+
   tickPendingCasts(dt) {
     if (!this.pendingCasts || !this.pendingCasts.length) return;
     for (const c of this.pendingCasts) {
@@ -6538,6 +6566,9 @@ class CaptureBattle {
       const hitTier=continuous?null:alreadyStaggered?'crit':heavyMove?'heavy':'light';
       const hpBefore=target.hp;
       this.hurtEnemy(target,dealt,x,y,continuous,false,hitTier,skill,actor);
+      // Task #57 P3 吟唱打断: a player heavy/crit hit on a wild cat mid-windup
+      // cancels its pending cast + refunds the slot cd. Owner "被攻击就被打断".
+      if (dealt > 0) this.interruptPendingCast(target, hitTier);
       if (this._debug) this._dbg('me→enemy', skill, dmg, dealt, target, proj, Math.max(0, hpBefore - target.hp), { traitMult, hitTier, hpBefore });
       if(dealt>0){
         this._lastPoiseHitEnemy=target.i;
@@ -6583,6 +6614,14 @@ class CaptureBattle {
       const dealt = this.applyEnemyHitEffects(target, skill || { element: null }, dmg, x, y);
       const hpBeforeMe = target.hp;
       this.hurtMe(dealt, x, y, target);
+      // Task #57 P3 吟唱打断 (enemy→me): wild heavy hit on a player cat mid-
+      // windup cancels its pending cast + refunds the slot cd. Mirror of the
+      // me→enemy branch above.
+      if (dealt > 0) {
+        const enemyHeavy = !!skill?.heavy || ['melee','dash','pounce','leap'].includes(skill?.kind);
+        const enemyTier = enemyHeavy ? 'heavy' : null;
+        if (enemyTier) this.interruptPendingCast(target, enemyTier);
+      }
       if (this._debug) this._dbg('enemy→me', skill, dmg, dealt, target, null, Math.max(0, hpBeforeMe - target.hp), { traitMult: 1, hitTier: null, hpBefore: hpBeforeMe });
       if(dealt>0&&!skill?.isChanneledTick)this.vfx.impactType?.(target.x,target.y,skill?.heavy?'heavy':'light',{color:col,skill,angle:this.hitNormal(target,x,y,'wild').angle});
       return { blocked: false, reflected: false, dealt };
