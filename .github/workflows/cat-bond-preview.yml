@@ -189,7 +189,9 @@ jobs:
         with:
           npm-ci: 'false'
       - name: Verify official route against exact staged release
-        run: node scripts/test-starbell-official-path-browser.mjs /tmp/cat-bond-preview/site
+        run: |
+          node scripts/test-starbell-telemetry.mjs
+          node scripts/test-starbell-official-path-browser.mjs /tmp/cat-bond-preview/site
       - name: Prepare reusable real-browser smoke
         if: steps.qa.outputs.mode != 'focused' && steps.qa.outputs.mode != 'integrated' && steps.qa.outputs.mode != 'tea' && steps.qa.outputs.mode != 'boss-art'
         run: |

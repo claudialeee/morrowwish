@@ -1,16 +1,17 @@
 (()=>{"use strict";
 const allowed=new Set(["flip-dash","parcel-panic","tower-tuck","traffic-tangle","tiny-town","echo-heist","elsewhere","pocket-aquarium","pawsibly-innocent","cat-bond"]);
 const route=location.pathname.split("/").filter(Boolean)[0];
-const game=window.ARCADE_GAME_ID||(allowed.has(route)?route:"hub");
+const game=window.ARCADE_GAME_ID||(route==="starbell"?"starbell-preview":allowed.has(route)?route:"hub");
 const isBond=game==="cat-bond"||game==="starbell-preview";
 // Synthetic yard fixtures must not inflate real player conversions.
 const qaParams=new URLSearchParams(location.search);
 const bondQa=['qa','rpgDev','developer','autodev'].some(k=>qaParams.has(k));
-const previewQa=game==="starbell-preview"&&(new URLSearchParams(location.search).has("qa")||new URLSearchParams(location.search).has("rpgDev")||new URLSearchParams(location.search).has("developer")||!["cat-bond-preview.morrowwish.pages.dev","starbell-portrait-preview.morrowwish.pages.dev"].includes(location.hostname));
+const previewQa=game==="starbell-preview"&&(new URLSearchParams(location.search).has("qa")||new URLSearchParams(location.search).has("rpgDev")||new URLSearchParams(location.search).has("developer")||!["cat-bond-preview.morrowwish.pages.dev","starbell-portrait-preview.morrowwish.pages.dev","morrowwish.vercel.app"].includes(location.hostname));
 const disabled=!!(route&&!allowed.has(route)&&!(route==='starbell'&&game==='starbell-preview')) || bondQa || previewQa || /\/preview-disabled(?:[?#]|$)/.test(window.ARCADE_COLLECTOR||'') || (game==="starbell-preview"&&(navigator.globalPrivacyControl===true||navigator.doNotTrack==="1")) ||
   (route==='cat-bond' && window.CatBondPlatform?.firstPartyAnalytics===false);
 const site=game==="starbell-preview"?"starbell-preview":window.ARCADE_GAME_ID?"legacy":"arcade";
-const collector=window.ARCADE_COLLECTOR||"/api/session";
+const collector=game==="starbell-preview"?"https://morrowwish.pages.dev/api/starbell-preview-session":window.ARCADE_COLLECTOR||"/api/session";
+const previewMode=game==="starbell-preview"?(location.hostname==="starbell-portrait-preview.morrowwish.pages.dev"?"portrait":location.hostname==="cat-bond-preview.morrowwish.pages.dev"?"landscape":(["portrait","landscape"].includes(qaParams.get("mode"))?qaParams.get("mode"):(typeof matchMedia==="function"&&matchMedia("(orientation: portrait)").matches?"portrait":"landscape"))):undefined;
 const ref=document.referrer;
 const start=performance.now(),viewId=globalThis.crypto?.randomUUID?.()||Math.random().toString(16).slice(2)+Date.now().toString(16);
 const day=new Date().toISOString().slice(0,10);
@@ -241,17 +242,31 @@ document.addEventListener("click",e=>{
 },true);
 // New Cat Bond acquisition cohort, without modifying past visit rows.
 const shared={game,site,viewId,visitor,firstSeen,source,referrer,utmSource,utmMedium,utmCampaign,
- metricsVersion:1,trackingVersion:isBond?11:undefined};
+ metricsVersion:1,trackingVersion:isBond?11:undefined,previewMode};
+// Starbell critical events must survive failed acknowledgements. Store the
+// exact payload/sequence, not regenerated counters; summary deduplicates retries.
+const outboxKey="starbell-metrics-outbox-v1";
+let pending=[],retryTimer=null,retrying=false;
+if(isRpg&&!disabled){try{const saved=JSON.parse(sessionStorage.getItem(outboxKey)||"[]");if(Array.isArray(saved))pending=saved.filter(x=>x&&typeof x.body==="string"&&Number(x.at)>Date.now()-86400000).slice(-64).map(({body,at})=>({body,at}));}catch{}}
+function persistPending(){try{sessionStorage.setItem(outboxKey,JSON.stringify(pending));}catch{}}
+function removePending(item){pending=pending.filter(x=>x!==item);persistPending();}
+function scheduleRetry(){if(retryTimer!==null||closed||disabled||!pending.length)return;retryTimer=setTimeout(()=>{retryTimer=null;retryPending();},30000);}
+function transmit(item){return fetch(collector,{method:"POST",headers:{"Content-Type":"text/plain"},mode:"cors",body:item.body,keepalive:true}).then(r=>{
+ if(!r.ok)throw Error("HTTP "+r.status);
+ removePending(item);
+}).catch(()=>{scheduleRetry();});}
+async function retryPending(){if(retrying||disabled||closed)return;retrying=true;try{for(const item of [...pending])if(!item.inFlight){item.inFlight=true;await transmit(item);delete item.inFlight;}}finally{retrying=false;if(pending.length)scheduleRetry();}}
 function send(data){if(disabled)return;try{
  const body=JSON.stringify({...shared,...data}),blob=new Blob([body],{type:"text/plain;charset=UTF-8"});
- // Foreground events should be requested immediately. sendBeacon is most
- // useful when a page is being hidden/unloaded, not for every live event.
+ if(isRpg){
+  const item={body,at:Date.now()};pending.push(item);if(pending.length>64)pending.shift();persistPending();
+  if(document.visibilityState==="hidden"||closed){if(navigator.sendBeacon?.(collector,blob))return;}
+  item.inFlight=true;transmit(item).finally(()=>{delete item.inFlight;});return;
+ }
  if((document.visibilityState==="hidden"||closed)&&navigator.sendBeacon?.(collector,blob))return;
- fetch(collector,{method:"POST",headers:{"Content-Type":"text/plain"},mode:"cors",body,keepalive:true}).catch(()=>{
-  // Fallback for transient network failure; the browser still owns delivery.
-  try{navigator.sendBeacon?.(collector,blob)}catch{}
- });
+ fetch(collector,{method:"POST",headers:{"Content-Type":"text/plain"},mode:"cors",body,keepalive:true}).catch(()=>{try{navigator.sendBeacon?.(collector,blob)}catch{}});
 }catch{}}
+if(isRpg&&!disabled&&pending.length)retryPending();
 send({kind:"visit",hubClickVersion:game==="hub"?1:undefined});
 function flush(force=false){if(closed||disabled)return;const now=performance.now();activeTick(now);const activeSeconds=Math.floor(activePending/1000);for(const [c,ms] of Object.entries(chapterMs)){const seconds=Math.floor(ms/1000);if(seconds>0){signalCounts["rpg_time_"+c]=(signalCounts["rpg_time_"+c]||0)+seconds;chapterMs[c]-=seconds*1000;}}const deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
 let changed=deltaSec>0||activeSeconds>0;for(const k of Object.keys(eventCounts)){dif[k]=eventCounts[k]-lastSent[k];if(dif[k])changed=true;}
@@ -261,14 +276,14 @@ if(!changed&&!hasAction)return;
 send({kind:"session",seq:flushSeq++,seconds:deltaSec,activeSeconds,firstMs:hasAction?firstMs:-1,...dif,signals,levels:level,score});
 for(const k of Object.keys(eventCounts))lastSent[k]=eventCounts[k];for(const k of Object.keys(signals))lastSignals[k]=signalCounts[k];if(hasAction)firstMsSent=true;lastClock=now;activePending-=activeSeconds*1000;
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){flush();visible=false;}else{visible=true;lastClock=performance.now();activeSince=lastClock;lastActivity=-Infinity;}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){flush();visible=false;}else{visible=true;lastClock=performance.now();activeSince=lastClock;lastActivity=-Infinity;if(isRpg&&pending.length)retryPending();}});
 window.addEventListener("pagehide",()=>{
  if(isRpg&&playing){syncStory();if(puzzle&&!puzzle.done){signal("rpg_pleave_"+puzzle.key);puzzle=null;}}
  // The mini games are endless; leaving before game-over is abandonment, not a clear.
  if((game==="flip-dash"||game==="parcel-panic")&&window.__MWMiniActive){window.__MWMiniActive=false;event("run_abandoned",{reason:"exit"});}
  flush(true);closed=true;
 });
-window.addEventListener("pageshow",e=>{if(e.persisted){closed=false;lastClock=performance.now();activeSince=lastClock;visible=document.visibilityState==="visible";lastActivity=-Infinity;}});
+window.addEventListener("pageshow",e=>{if(e.persisted){closed=false;lastClock=performance.now();activeSince=lastClock;visible=document.visibilityState==="visible";if(isRpg&&pending.length)retryPending();lastActivity=-Infinity;}});
  // Keep engaged sessions visible during long mobile play without per-click writes.
  if(!disabled)setInterval(()=>{if(!closed&&document.visibilityState==="visible"){activeTick();if(activePending>=1000||performance.now()-lastActivity<60000)flush()}},120000);
 })();

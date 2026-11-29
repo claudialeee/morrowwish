@@ -8,7 +8,6 @@ const SHARED=/^(?:lang\.js|studio-audio\.js|game-fullscreen\.js|game-settings\.j
 const TEXT=/\.(?:html|css|js|mjs|json|webmanifest|svg)$/i;
 const ROOT_RESOURCE=/(^|["'\x60(=\s])\/((?:audio|art|icons)\/|[a-z0-9_-]+\.(?:js|css)(?=[?#"'\x60)\s]|$))/gi;
 const SAVE_LITERAL=/(["'\x60])catbond_(?=(?:save(?:_|$)|active_slot_|resume_slot_|cloud_))/g;
-const officialHosts='"cat-bond-preview.morrowwish.pages.dev","starbell-portrait-preview.morrowwish.pages.dev","morrowwish.vercel.app"';
 export function rewriteOfficialText(text,relative){
   text=text.replace(/https:\/\/cat-bond-preview\.morrowwish\.pages\.dev\/cat-bond\/(?=["'])/g,'https://morrowwish.vercel.app/starbell/');
   text=text.replace(/(^|["'\x60(=\s])\/cat-bond\//g,'$1/starbell/');
@@ -18,19 +17,15 @@ export function rewriteOfficialText(text,relative){
   text=text.replace(/(["'\x60])cat-bond-rpg-audio-v1\1/g,'$1starbell-web-rpg-audio-v1$1');
   if(relative.startsWith('_shared/')){
     // Preserve the established Cat Bond UI/audio profile; do not change the legacy game's files.
-    text=text.replace(/const route=location\.pathname\.split\((['"])\/\1\)\.filter\(Boolean\)\[0\](?:\|\|''|)/g,"const route='cat-bond'");
+    if(relative!=='_shared/telemetry.js')text=text.replace(/const route=location\.pathname\.split\((['"])\/\1\)\.filter\(Boolean\)\[0\](?:\|\|''|)/g,"const route='cat-bond'");
     if(relative==='_shared/game-settings.js'){
       text=text.replace("new URL('/'+route+'/',location.origin)","new URL('/starbell/',location.origin)");
-    }
-    if(relative==='_shared/telemetry.js'){
-      text=text.replace('"cat-bond-preview.morrowwish.pages.dev","starbell-portrait-preview.morrowwish.pages.dev"',officialHosts);
-      text=text.replace('JSON.stringify({...shared,...data})','JSON.stringify({...shared,...data,previewMode:matchMedia("(orientation: portrait)").matches?"portrait":"landscape"})');
     }
   }
   if(relative==='index.html'){
     // The only production endpoint available to the alias is its existing, separate telemetry collector.
     // Local QA and developer queries must never emit production events.
-    text=text.replace(/<\/head>/i,'<script>window.ARCADE_GAME_ID="starbell-preview";window.ARCADE_COLLECTOR=(location.hostname==="morrowwish.vercel.app"&&!["qa","rpgDev","developer","autodev"].some(k=>new URLSearchParams(location.search).has(k)))?"/api/starbell-preview-session":"/starbell/_api/preview-disabled";window.arcadeMetric=()=>{};</script></head>');
+    text=text.replace(/<\/head>/i,'<script>window.ARCADE_GAME_ID="starbell-preview";window.ARCADE_COLLECTOR=(location.hostname==="morrowwish.vercel.app"&&!["qa","rpgDev","developer","autodev"].some(k=>new URLSearchParams(location.search).has(k)))?"https://morrowwish.pages.dev/api/starbell-preview-session":"/starbell/_api/preview-disabled";window.arcadeMetric=()=>{};</script></head>');
   }
   return text;
 }

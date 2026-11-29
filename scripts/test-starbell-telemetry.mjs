@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {randomUUID} from 'node:crypto';
+import {rewriteOfficialText} from './build-starbell-official-path.mjs';
 const script=fs.readFileSync(process.argv[2]||'public/telemetry.js','utf8');
-function simulate(host,search=''){
+function simulate(host,search='',official=false){
  let clock=0,events=[],interval,observers=[];
  const hooks=new Map(),docHooks=new Map(),store=new Map();
  const on=(map)=>(n,fn)=>{if(!map.has(n))map.set(n,[]);map.get(n).push(fn)};
@@ -12,10 +13,10 @@ function simulate(host,search=''){
  const stage={querySelector:()=>puzzleHost};
  const doc={referrer:'https://morrowwish.vercel.app/',visibilityState:'visible',addEventListener:on(docHooks),getElementById:id=>id==='stage'?stage:null};
  const root={resonance:{scene:'prologue:P-05',completed:['prologue:P-01','prologue:P-02','prologue:P-03','prologue:P-04'],evidence:{}}};
- const win={ARCADE_GAME_ID:'starbell-preview',ARCADE_COLLECTOR:'https://morrowwish.pages.dev/api/starbell-preview-session',State:{S:root},addEventListener:on(hooks)};
+ const win={ARCADE_GAME_ID:official?undefined:'starbell-preview',ARCADE_COLLECTOR:official?undefined:'https://morrowwish.pages.dev/api/starbell-preview-session',State:{S:root},addEventListener:on(hooks)};
  const storage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};
- const context={window:win,document:doc,location:{hostname:host,pathname:'/cat-bond/',search},navigator:{},localStorage:storage,sessionStorage:storage,URL,URLSearchParams,Blob,crypto:{randomUUID},performance:{now:()=>clock},setInterval:fn=>{interval=fn},MutationObserver:class{constructor(fn){this.fn=fn;observers.push(this)}observe(){}disconnect(){}},fetch:(url,opts)=>{events.push(JSON.parse(opts.body));return Promise.resolve({ok:true})},console};
- vm.runInNewContext(script,context);
+ const context={window:win,document:doc,location:{hostname:host,pathname:official?'/starbell/':'/cat-bond/',search},navigator:{},localStorage:storage,sessionStorage:storage,URL,URLSearchParams,Blob,crypto:{randomUUID},performance:{now:()=>clock},setInterval:fn=>{interval=fn},setTimeout:()=>1,matchMedia:()=>({matches:false}),MutationObserver:class{constructor(fn){this.fn=fn;observers.push(this)}observe(){}disconnect(){}},fetch:(url,opts)=>{events.push(JSON.parse(opts.body));return Promise.resolve({ok:true})},console};
+ vm.runInNewContext(official?rewriteOfficialText(script,'_shared/telemetry.js'):script,context);
  return {events,win,root,puzzleHost,tick:n=>{clock+=n;fire(hooks,'pointerdown')},flush:()=>interval(),story:()=>fire(hooks,'cat-bond-resonance-changed'),puzzle:()=>observers.forEach(o=>o.fn()),hide:()=>{doc.visibilityState='hidden';fire(docHooks,'visibilitychange')},show:()=>{doc.visibilityState='visible';fire(docHooks,'visibilitychange')},leave:()=>fire(hooks,'pagehide')};
 }
 for(const host of ['cat-bond-preview.morrowwish.pages.dev','starbell-portrait-preview.morrowwish.pages.dev']){
@@ -38,5 +39,17 @@ for(const host of ['cat-bond-preview.morrowwish.pages.dev','starbell-portrait-pr
  x.hide();x.tick(300000);x.show();x.flush();
  assert.equal(x.events.reduce((n,e)=>n+(e.activeSeconds||0),0),300);
  for(const q of ['?qa=test','?developer=1','?rpgDev=1','?autodev=1']){const y=simulate(host,q);y.win.arcadeMetric('bond_entered',{mode:'new'});assert.equal(y.events.length,0);}
+}
+for(const mode of ['portrait','landscape']){
+ for(let run=0;run<2;run++){
+  const x=simulate('morrowwish.vercel.app','?mode='+mode,true);
+  assert.equal(x.events[0].game,'starbell-preview');assert.equal(x.events[0].previewMode,mode);
+  x.win.arcadeMetric('bond_entered',{mode:'new'});
+  x.win.arcadeMetric('game_start');x.win.arcadeMetric('game_complete');
+  x.root.resonance.scene='epilogue:E-03';x.root.resonance.completed.push('epilogue:E-03');x.story();x.story();
+  assert.equal(x.events.reduce((n,e)=>n+(e.ends||0),0),1);
+  assert.equal(x.events.reduce((n,e)=>n+(e.signals?.rpg_ending||0),0),1);
+ }
+ const qa=simulate('morrowwish.vercel.app','?mode='+mode+'&qa=test',true);qa.win.arcadeMetric('bond_entered',{mode:'new'});assert.equal(qa.events.length,0);
 }
 console.log('Starbell telemetry: both origins, new/continued progress, puzzle lifecycle, active time, QA exclusion passed');
