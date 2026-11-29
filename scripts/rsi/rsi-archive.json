@@ -6,49 +6,32 @@
   "_binningMode": "quantile",
   "_histObservations": 9,
   "best": {
-    "key": "2,1,3,3",
+    "key": "0,0,3,2",
     "descriptor": {
-      "engage": 0.5833333333333333,
-      "tempo": 0.8,
-      "durability": 0.5,
-      "efficiency": 1
+      "engage": 0.3753333333333334,
+      "tempo": 0.7702337422222256,
+      "durability": 0.9721882997764231,
+      "efficiency": 0.9454545454545454
     },
-    "score": 0.27282905576010114,
+    "score": 0.3421549323069521,
     "candidate": {
-      "id": "agent:mid-mid-mid",
-      "label": "Mid-mid-mid: band 100-150 rush=110 — pure mid baseline, no extremes",
-      "kind": "agent",
-      "rationale": "Center 125 → engage mid; width 50 → durability mid; rush slightly past min → tempo mid. Single role mid efficiency. Explicitly mid on all 4 axes to see if judge rewards average over any extreme."
+      "id": "baseline",
+      "label": "Engine default kitRangeBand",
+      "kind": "baseline",
+      "rationale": "The shipping, hand-tuned positioning policy. The bar every structural proposal must clear."
     },
-    "label": "agent:mid-mid-mid"
+    "label": "baseline"
   },
   "elites": [
     {
-      "cell": "2,1,3,3",
-      "score": 0.2728,
-      "label": "agent:mid-mid-mid",
-      "descriptor": {
-        "engage": 0.58,
-        "tempo": 0.8,
-        "durability": 0.5,
-        "efficiency": 1
-      },
-      "candidate": {
-        "id": "agent:mid-mid-mid",
-        "label": "Mid-mid-mid: band 100-150 rush=110 — pure mid baseline, no extremes",
-        "kind": "agent",
-        "rationale": "Center 125 → engage mid; width 50 → durability mid; rush slightly past min → tempo mid. Single role mid efficiency. Explicitly mid on all 4 axes to see if judge rewards average over any extreme."
-      }
-    },
-    {
-      "cell": "1,1,3,1",
-      "score": 0.2681,
+      "cell": "0,0,3,2",
+      "score": 0.3422,
       "label": "baseline",
       "descriptor": {
         "engage": 0.38,
         "tempo": 0.77,
-        "durability": 0.96,
-        "efficiency": 0.93
+        "durability": 0.97,
+        "efficiency": 0.95
       },
       "candidate": {
         "id": "baseline",
@@ -59,7 +42,7 @@
     },
     {
       "cell": "3,3,0,3",
-      "score": 0.2681,
+      "score": 0.3358,
       "label": "disciplined-hug",
       "descriptor": {
         "engage": 0.8,
@@ -75,42 +58,62 @@
       }
     },
     {
-      "cell": "1,2,2,0",
-      "score": 0.268,
-      "label": "agent:closing-mid-engage",
+      "cell": "3,0,1,2",
+      "score": 0.3319,
+      "label": "agent:damage-committed-close",
       "descriptor": {
-        "engage": 0.58,
-        "tempo": 0.92,
-        "durability": 0.47,
+        "engage": 0.71,
+        "tempo": 0.93,
+        "durability": 0.39,
         "efficiency": 0.75
       },
       "candidate": {
-        "id": "agent:closing-mid-engage",
-        "label": "Closing × engage phased: closing>0.3 → tight 55-90; else mid 115-165",
+        "id": "agent:damage-committed-close",
+        "label": "HP in [40,70] (wounded but not critical) → commit 45-75 execute band; else 85-130 safe",
         "kind": "agent",
-        "rationale": "Reads _closing. Different threshold (0.3 vs closing-and-execute's 0.2) and different band values. 2 roles max → efficiency=3. Different descriptor than existing closing-based rules."
+        "rationale": "Counterintuitive: committed at MID HP, safe at FULL and LOW HP. Hypothesis: full HP can afford safe trades, low HP must retreat, but wounded-mid is a 'revenge' zone where aggressive execution pays off. Tests the non-monotonic HP response.",
+        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);if(hp>=0.4&&hp<=0.7){const min=45,max=75;return {min,max,rush:min,role:'assassin',hp};}const min=85,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}"
       }
     },
     {
-      "cell": "2,0,2,0",
-      "score": 0.2527,
-      "label": "agent:cd-tri-state",
+      "cell": "1,1,3,2",
+      "score": 0.3295,
+      "label": "agent:hp-wedge-with-cd-adjust",
       "descriptor": {
-        "engage": 0.64,
-        "tempo": 0.6,
+        "engage": 0.61,
+        "tempo": 0.95,
         "durability": 0.45,
         "efficiency": 0.75
       },
       "candidate": {
-        "id": "agent:cd-tri-state",
-        "label": "CD tri-state: Q ready → tight 50-85; E ready (Q cool) → mid 90-130; both cool → wide 140-200",
+        "id": "agent:hp-wedge-with-cd-adjust",
+        "label": "HP>70 & any CD ready → hug 45-75; HP>70 both CD → mid 80-120; HP<=70 → retreat 125-180",
         "kind": "agent",
-        "rationale": "3 distinct bands, up to 3 roles across HP states. Should land in efficiency=2 (3 roles → 1-(3-1)/4 = 0.5 → bin 2). Different compound-CD signature than existing cd-aware rules."
+        "rationale": "Composite HP × CD. Only commit close when high HP AND a cd is ready. Should land in a new engage×durability combo cell.",
+        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q)||0;const e=(f.cd&&f.cd.e)||0;const anyR=q<=0.1||e<=0.1;if(hp>0.7&&anyR){const min=45,max=75;return {min,max,rush:min,role:'assassin',hp};}if(hp>0.7){const min=80,max=120;return {min,max,rush:min+3,role:'bruiser',hp};}const min=125,max=180;return {min,max,rush:min+5,role:'bruiser',hp};}"
       }
     },
     {
-      "cell": "3,3,1,3",
-      "score": 0.2455,
+      "cell": "2,2,2,2",
+      "score": 0.3022,
+      "label": "agent:pack-aware-focus",
+      "descriptor": {
+        "engage": 0.69,
+        "tempo": 0.97,
+        "durability": 0.4,
+        "efficiency": 0.75
+      },
+      "candidate": {
+        "id": "agent:pack-aware-focus",
+        "label": "1 enemy → execute 50-85; 2 enemies → mid 90-135; 3+ → wide 130-180 for aoe sweep",
+        "kind": "agent",
+        "rationale": "Reads this.enemies.length. Mirrors the pack-count signal but scales UPWARD with enemy count (not inverse). Hypothesis: multi-fight wants wider band for swing-through, 1v1 wants tight execute.",
+        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const n=(Array.isArray(this.enemies)?this.enemies.filter(e=>e&&e.alive).length:1);if(n>=3){const min=130,max=180;return {min,max,rush:min+5,role:'bruiser',hp};}if(n>=2){const min=90,max=135;return {min,max,rush:min+3,role:'bruiser',hp};}const min=50,max=85;return {min,max,rush:min,role:'assassin',hp};}"
+      }
+    },
+    {
+      "cell": "3,3,2,3",
+      "score": 0.2844,
       "label": "ready-aware-hitrun",
       "descriptor": {
         "engage": 0.75,
@@ -126,25 +129,26 @@
       }
     },
     {
-      "cell": "0,0,3,3",
-      "score": 0.1532,
-      "label": "agent:far-patient-tempo1",
+      "cell": "2,2,1,2",
+      "score": 0.2722,
+      "label": "agent:tempo-pulse-3s",
       "descriptor": {
-        "engage": 0.28,
-        "tempo": 0.17,
-        "durability": 0.6,
-        "efficiency": 1
+        "engage": 0.69,
+        "tempo": 0.96,
+        "durability": 0.39,
+        "efficiency": 0.75
       },
       "candidate": {
-        "id": "agent:far-patient-tempo1",
-        "label": "Far-patient tempo=1: band 185-245 rush=235 — far with slight-wait rush",
+        "id": "agent:tempo-pulse-3s",
+        "label": "Faster oscillator (3s cycle) alternating 55-90 ↔ 100-145",
         "kind": "agent",
-        "rationale": "Center 215 → engage low. Width 60 → durability mid-low. Rush near max → tempo very low. Fills 0,0,*,* with lower tempo than existing far cells."
+        "rationale": "Shorter-period version of oscillator-wide-close (6s → 3s). Tests whether faster band pulse is better/worse — forces enemy AI to re-converge every 3s instead of 6s.",
+        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const phase=Math.floor(t/3)%2;if(phase===0){const min=55,max=90;return {min,max,rush:min,role:'assassin',hp};}const min=100,max=145;return {min,max,rush:min+5,role:'bruiser',hp};}"
       }
     },
     {
-      "cell": "0,3,1,3",
-      "score": -0.0409,
+      "cell": "0,3,2,3",
+      "score": -0.2219,
       "label": "stand-at-max-range",
       "descriptor": {
         "engage": 0,

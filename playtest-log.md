@@ -2914,3 +2914,44 @@ RSI cycle 2026-11-28T23:47Z: 5 agent-proposed candidates (far-slow-patient, narr
 
 ## RSI
 RSI cycle 2026-11-29T00:41Z: 5 agent candidates (triangle-hp-cd-cross, cd-pressure-dilate, closing-reverse-tight, team-aware-peel, pack-count-tight). Best agent `triangle-hp-cd-cross` 0.224 (edges baseline 0.220 by rounding, not a clean win). Archive 8→**9/256** — new niche filled this cycle (one of the agent proposals landed in an untouched cell). Best still rule disciplined-hug 0.253.
+
+## RSI
+RSI cycle 2026-11-29T02:56Z (post-rebase): 5 agent candidates (mid-mid-island-tight, hp50-tempo-swap, qready-doubleband, closing-stomp-double-trigger, pack-count-escalation). Archive 8→**9/256** — one new niche filled this cycle. No agent beat baseline. Best stays rule disciplined-hug 0.253. (Rebase onto Kartepolo's 33 commits reset previous local archive state; this is the first cycle on the merged tree.)
+
+## RSI
+RSI cycle 2026-11-29T05:23Z: 5 agent candidates (disciplined-hug-mutate-tighter, closing-stomp-recombine, cd-tri-cascade, hp-staircase-3, closing-only-execute). Best agent `closing-only-execute` 0.165 — none beat baseline 0.220. Archive 9→8/256 (one cell reassigned). Best stays rule disciplined-hug 0.253.
+
+## RSI
+RSI cycle 2026-11-29T05:42Z: 5 agent candidates (disciplined-hug-island-wider, hp-cd-aggressive-execute, tempo-decay-engage, pack-scaling-reverse, stomp-plus-closing-hug). Best agent `hp-cd-aggressive-execute` 0.156 — none beat baseline 0.220. Archive 8→7/256 (cell reassignment, net -1). Best stays rule disciplined-hug 0.253. **Pattern note**: 20+ cycles now without an agent beating baseline. Root cause likely evaluator scope (single fighter build, single persona subset). See docs/combat-redesign/09-rsi-sota-survey.md Phase 1 fix: multi-build evaluator.
+
+## RSI
+RSI cycle 2026-11-29T06:02Z (FIRST under new team-reward JUDGE, EVALUATOR_VERSION v3-2026-11-29-team-reward): 60/40 solo/team blend. Archive fully recomputed. Coverage 7/256, best is now **baseline 0.294** (engine default coordinates teams; prior solo-overfit `disciplined-hug` 0.253 no longer champion). No agent beat baseline. Judge now correctly weights team play — next step is build-pool sampling on the main cat (currently hardcoded fighter).
+
+## RSI
+RSI cycle 2026-11-29T07:17Z: 5 agent candidates (patient-kite-until-execute, both-cd-retreat-either-ready-hug, triage-band-three-tier-hp, mid-band-projectile-sweet, late-fight-shrink-opener-wide). 4/5 landed in archive niches (3 NEW cells). No agent beat baseline. Archive 7→**8/256** niches, best disciplined-hug 0.289 (baseline 0.278 — team-reward JUDGE now stable champion rotation between the two). Root-caused the prior 2-cycle outage: master had bumped `EVALUATOR_VERSION` to v4 while worker stayed on v3, so master wrote candidate keys under v4 and read back under v4 but worker wrote cache under v3 → master-view "no cache produced" → `winner.scoreJudge undefined`. Rolled master version back to v3 (no semantic change justified the bump; multi-build runCandidate not yet wired).
+
+## RSI
+RSI cycle 2026-11-29T07:50Z (v4 — MAJOR evaluator expansion): (A) ENEMIES[] added 3 close-range-punish archetypes — youling/dps/ranged, mengmai/control, nietu/assassin — up from 7 to 10 operating points. (B) MULTI-BUILD main-cat sampling wired: runCandidate (both master + worker) now runs fighter full-sweep + fast-probe 5 other builds; per-role archives (tank/fighter/dps/assassin/control/support) learn independently. EVALUATOR_VERSION v3→v4-multi-build (cache wiped).
+
+**Headline:** `baseline 0.342` NOW BEATS `disciplined-hug 0.253→0.336` — exactly as predicted. Close-range hug gets punished by the new dps/control/assassin enemies.
+
+**Per-role bests DIFFER by role** (confirming owner hypothesis "tank wants different bands than dps"):
+- tank     = baseline 0.436
+- fighter  = baseline 0.342
+- assassin = agent:patient-kite-until-execute 0.394  (patient kite → execute)
+- dps      = agent:mid-band-projectile-sweet 0.402   (70-110 projectile sweet)
+- control  = disciplined-hug 0.436                   (control hugs — surprising; needs re-think)
+- support  = disciplined-hug 0.449                   (support ditto — scope q: support hug is suspicious, probably evaluator still missing melee counter-pressure)
+
+Dumped scripts/rsi/rsi-archive.json (single legacy archive 8/256) + scripts/rsi/rsi-archive-per-role.json (6 role archives, 8-9 each).
+
+Next: control/support hugging is suspect — probably because enemy AI in team-2-* scenarios isn't punishing them. Needs enemy AI aggression tuning in evaluator, OR add a stronger counter-close archetype (assassin-rush with charge+dash).
+
+## RSI
+RSI cycle 2026-11-29T07:54Z (v4 — first cycle on expanded ENEMIES + multi-build): 5 role-aware candidates (cc-zone-avoidance, ranged-threat-pullback, assassin-breath-room, triple-threat-adaptive, oscillator-wide-close). No agent beat BASELINE on the global judge (0.342 still top), BUT: **two agent proposals won per-role bests**:
+- dps: `ranged-threat-pullback` **0.408** (edges prior mid-band-projectile-sweet 0.402) — reads enemy.role at band time, widens to 80-170 vs ranged dps.
+- assassin: `triple-threat-adaptive` 0.347 (down from patient-kite 0.394 in the prior cycle pool; patient-kite not re-submitted this cycle so it was evicted — honest callout: this is a STYLE change, not a true win).
+
+Archive 8→7/256 (one cell reassigned; net -1 from legacy evictions when the cycle pool overwrote cells). Global best stays baseline 0.342.
+
+Key finding: **role-aware adaptive bands are competitive at the per-role layer** even when they don't win the global cross-build median. The dps role archive specifically wants reactive widening when it sees a ranged enemy on the board — this is a pattern the shipped kitRangeBand doesn't encode.

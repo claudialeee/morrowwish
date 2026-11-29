@@ -1,34 +1,34 @@
 {
   "candidates": [
     {
-      "id": "mid-mid-mid-v2",
-      "label": "Mutate current champion mid-mid-mid: band 95-145 rush=115 — slight shift",
-      "rationale": "Island-evolution step from mid-mid-mid (0.273). Shift center 125→120 (same bin) but smaller width 50→50, rush slightly past min. Test score stability near winner.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return {min:95,max:145,rush:115,role:'bruiser',hp};}"
+      "id": "cd-opportunistic-dive",
+      "label": "Both Q+E ready → dive to 40-70 execute; one ready → hold 80-115; neither → retreat 140-200",
+      "rationale": "Three-tier cd-staircase. Different from existing hug-when-q-ready (two-tier). Tests whether a THIRD state (neither-cd-ready = retreat harder) fills a durability-mid cell currently empty.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q)||0;const e=(f.cd&&f.cd.e)||0;const qR=q<=0.1,eR=e<=0.1;if(qR&&eR){const min=40,max=70;return {min,max,rush:min,role:'assassin',hp};}if(qR||eR){const min=80,max=115;return {min,max,rush:min+3,role:'bruiser',hp};}const min=140,max=200;return {min,max,rush:min+5,role:'bruiser',hp};}"
     },
     {
-      "id": "hp-reactive-tight",
-      "label": "HP-reactive tight: hp>0.6 band 110-160, hp<=0.6 band 55-105 — press in when wounded",
-      "rationale": "Inverse of patient-mid: hurt → aggressive (not retreat). 2 bands, 2 roles. Fills descriptor 1-2 engage × 2 durability × 2 efficiency cell.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);if(hp>0.6){const min=110,max=160;return {min,max,rush:min+5,role:'bruiser',hp};}const min=55,max=105;return {min,max,rush:min,role:'assassin',hp};}"
+      "id": "pack-aware-focus",
+      "label": "1 enemy → execute 50-85; 2 enemies → mid 90-135; 3+ → wide 130-180 for aoe sweep",
+      "rationale": "Reads this.enemies.length. Mirrors the pack-count signal but scales UPWARD with enemy count (not inverse). Hypothesis: multi-fight wants wider band for swing-through, 1v1 wants tight execute.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const n=(Array.isArray(this.enemies)?this.enemies.filter(e=>e&&e.alive).length:1);if(n>=3){const min=130,max=180;return {min,max,rush:min+5,role:'bruiser',hp};}if(n>=2){const min=90,max=135;return {min,max,rush:min+3,role:'bruiser',hp};}const min=50,max=85;return {min,max,rush:min,role:'assassin',hp};}"
     },
     {
-      "id": "closing-reverse-execute",
-      "label": "Closing>0.3 → wider 140-190 (anti-execute kite); else 80-130",
-      "rationale": "Reverse of closing-aggressive — when engine says winning, back off slightly (avoid overkill/counter). Different fingerprint than 2 existing closing rules.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const closing=this._closing||0;if(closing>0.3){const min=140,max=190;return {min,max,rush:max,role:'ranged',hp};}const min=80,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}"
+      "id": "hp-wedge-with-cd-adjust",
+      "label": "HP>70 & any CD ready → hug 45-75; HP>70 both CD → mid 80-120; HP<=70 → retreat 125-180",
+      "rationale": "Composite HP × CD. Only commit close when high HP AND a cd is ready. Should land in a new engage×durability combo cell.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q)||0;const e=(f.cd&&f.cd.e)||0;const anyR=q<=0.1||e<=0.1;if(hp>0.7&&anyR){const min=45,max=75;return {min,max,rush:min,role:'assassin',hp};}if(hp>0.7){const min=80,max=120;return {min,max,rush:min+3,role:'bruiser',hp};}const min=125,max=180;return {min,max,rush:min+5,role:'bruiser',hp};}"
     },
     {
-      "id": "stomp-charge",
-      "label": "Stomp<0.1 → aggressive 40-80 crash; else 100-150 bruiser — press when enemy unsharp",
-      "rationale": "Only crashes in when _stomp still low (enemy AI not yet sharpened). Window closes as stomp accumulates. Different from existing stomp-dive (>0.4 trigger) — this is opposite threshold.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const stomp=this._stomp||0;if(stomp<0.1){const min=40,max=80;return {min,max,rush:min,role:'assassin',hp};}const min=100,max=150;return {min,max,rush:min+5,role:'bruiser',hp};}"
+      "id": "tempo-pulse-3s",
+      "label": "Faster oscillator (3s cycle) alternating 55-90 ↔ 100-145",
+      "rationale": "Shorter-period version of oscillator-wide-close (6s → 3s). Tests whether faster band pulse is better/worse — forces enemy AI to re-converge every 3s instead of 6s.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const phase=Math.floor(t/3)%2;if(phase===0){const min=55,max=90;return {min,max,rush:min,role:'assassin',hp};}const min=100,max=145;return {min,max,rush:min+5,role:'bruiser',hp};}"
     },
     {
-      "id": "qe-sequential",
-      "label": "Q+E sequential: Q ready → 55-90, Q cool AND E ready → 90-130, both cool → 120-170",
-      "rationale": "3-state cascade on Q/E independently. Different than existing cd-tri-state which checks Q then E. This checks Q first, then E — order matters in band output.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q||0);const e=(f.cd&&f.cd.e||0);if(q<=0.15){const min=55,max=90;return {min,max,rush:min,role:'assassin',hp};}if(e<=0.15){const min=90,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}const min=120,max=170;return {min,max,rush:min+10,role:'ranged',hp};}"
+      "id": "damage-committed-close",
+      "label": "HP in [40,70] (wounded but not critical) → commit 45-75 execute band; else 85-130 safe",
+      "rationale": "Counterintuitive: committed at MID HP, safe at FULL and LOW HP. Hypothesis: full HP can afford safe trades, low HP must retreat, but wounded-mid is a 'revenge' zone where aggressive execution pays off. Tests the non-monotonic HP response.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);if(hp>=0.4&&hp<=0.7){const min=45,max=75;return {min,max,rush:min,role:'assassin',hp};}const min=85,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}"
     }
   ]
 }

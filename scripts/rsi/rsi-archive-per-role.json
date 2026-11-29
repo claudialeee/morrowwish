@@ -1,0 +1,248 @@
+{
+  "tank": {
+    "coverage": 8,
+    "maxCells": 256,
+    "best": {
+      "label": "agent:damage-committed-close",
+      "score": 0.4361915825020624,
+      "cell": "2,0,1,2"
+    },
+    "elites": [
+      {
+        "cell": "2,0,1,2",
+        "score": 0.4362,
+        "label": "agent:damage-committed-close"
+      },
+      {
+        "cell": "3,0,3,2",
+        "score": 0.4358,
+        "label": "baseline"
+      },
+      {
+        "cell": "1,2,2,2",
+        "score": 0.4339,
+        "label": "agent:pack-aware-focus"
+      },
+      {
+        "cell": "3,3,0,3",
+        "score": 0.4266,
+        "label": "disciplined-hug"
+      },
+      {
+        "cell": "1,1,3,2",
+        "score": 0.4221,
+        "label": "agent:cd-opportunistic-dive"
+      },
+      {
+        "cell": "2,2,1,2",
+        "score": 0.4182,
+        "label": "agent:tempo-pulse-3s"
+      }
+    ]
+  },
+  "fighter": {
+    "coverage": 8,
+    "maxCells": 256,
+    "best": {
+      "label": "baseline",
+      "score": 0.3421549323069521,
+      "cell": "0,0,3,2"
+    },
+    "elites": [
+      {
+        "cell": "0,0,3,2",
+        "score": 0.3422,
+        "label": "baseline"
+      },
+      {
+        "cell": "3,3,0,3",
+        "score": 0.3358,
+        "label": "disciplined-hug"
+      },
+      {
+        "cell": "3,0,1,2",
+        "score": 0.3319,
+        "label": "agent:damage-committed-close"
+      },
+      {
+        "cell": "1,1,3,2",
+        "score": 0.3295,
+        "label": "agent:hp-wedge-with-cd-adjust"
+      },
+      {
+        "cell": "2,2,2,2",
+        "score": 0.3022,
+        "label": "agent:pack-aware-focus"
+      },
+      {
+        "cell": "3,3,2,3",
+        "score": 0.2844,
+        "label": "ready-aware-hitrun"
+      }
+    ]
+  },
+  "assassin": {
+    "coverage": 8,
+    "maxCells": 256,
+    "best": {
+      "label": "agent:cd-opportunistic-dive",
+      "score": 0.39651026831659114,
+      "cell": "1,1,3,2"
+    },
+    "elites": [
+      {
+        "cell": "1,1,3,2",
+        "score": 0.3965,
+        "label": "agent:cd-opportunistic-dive"
+      },
+      {
+        "cell": "2,2,2,2",
+        "score": 0.3727,
+        "label": "agent:pack-aware-focus"
+      },
+      {
+        "cell": "2,2,1,2",
+        "score": 0.3572,
+        "label": "agent:tempo-pulse-3s"
+      },
+      {
+        "cell": "3,0,1,2",
+        "score": 0.3501,
+        "label": "agent:damage-committed-close"
+      },
+      {
+        "cell": "0,0,3,2",
+        "score": 0.3465,
+        "label": "baseline"
+      },
+      {
+        "cell": "3,3,2,3",
+        "score": 0.3453,
+        "label": "ready-aware-hitrun"
+      }
+    ]
+  },
+  "dps": {
+    "coverage": 8,
+    "maxCells": 256,
+    "best": {
+      "label": "agent:cd-opportunistic-dive",
+      "score": 0.4077765891992878,
+      "cell": "1,1,3,2"
+    },
+    "elites": [
+      {
+        "cell": "1,1,3,2",
+        "score": 0.4078,
+        "label": "agent:cd-opportunistic-dive"
+      },
+      {
+        "cell": "3,0,1,2",
+        "score": 0.4014,
+        "label": "agent:damage-committed-close"
+      },
+      {
+        "cell": "2,2,2,2",
+        "score": 0.4009,
+        "label": "agent:pack-aware-focus"
+      },
+      {
+        "cell": "2,2,1,2",
+        "score": 0.3952,
+        "label": "agent:tempo-pulse-3s"
+      },
+      {
+        "cell": "0,0,3,0",
+        "score": 0.3926,
+        "label": "baseline"
+      },
+      {
+        "cell": "3,3,0,3",
+        "score": 0.3799,
+        "label": "disciplined-hug"
+      }
+    ]
+  },
+  "control": {
+    "coverage": 8,
+    "maxCells": 256,
+    "best": {
+      "label": "agent:tempo-pulse-3s",
+      "score": 0.4452462275016951,
+      "cell": "2,2,1,2"
+    },
+    "elites": [
+      {
+        "cell": "2,2,1,2",
+        "score": 0.4452,
+        "label": "agent:tempo-pulse-3s"
+      },
+      {
+        "cell": "0,1,3,2",
+        "score": 0.4386,
+        "label": "agent:hp-wedge-with-cd-adjust"
+      },
+      {
+        "cell": "3,3,0,3",
+        "score": 0.4362,
+        "label": "disciplined-hug"
+      },
+      {
+        "cell": "1,2,2,2",
+        "score": 0.4333,
+        "label": "agent:pack-aware-focus"
+      },
+      {
+        "cell": "3,3,2,3",
+        "score": 0.4255,
+        "label": "ready-aware-hitrun"
+      },
+      {
+        "cell": "2,0,1,2",
+        "score": 0.4213,
+        "label": "agent:damage-committed-close"
+      }
+    ]
+  },
+  "support": {
+    "coverage": 8,
+    "maxCells": 256,
+    "best": {
+      "label": "disciplined-hug",
+      "score": 0.4485901096175067,
+      "cell": "3,3,0,3"
+    },
+    "elites": [
+      {
+        "cell": "3,3,0,3",
+        "score": 0.4486,
+        "label": "disciplined-hug"
+      },
+      {
+        "cell": "3,0,3,2",
+        "score": 0.4222,
+        "label": "baseline"
+      },
+      {
+        "cell": "0,1,3,2",
+        "score": 0.4091,
+        "label": "agent:hp-wedge-with-cd-adjust"
+      },
+      {
+        "cell": "1,2,2,2",
+        "score": 0.4063,
+        "label": "agent:pack-aware-focus"
+      },
+      {
+        "cell": "2,2,1,2",
+        "score": 0.3256,
+        "label": "agent:tempo-pulse-3s"
+      },
+      {
+        "cell": "3,3,2,3",
+        "score": 0.0664,
+        "label": "ready-aware-hitrun"
+      }
+    ]
+  }
+}

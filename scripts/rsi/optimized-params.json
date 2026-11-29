@@ -71,9 +71,9 @@
         }
       },
       "proposedParams": {
-        "min": 20,
-        "max": 144,
-        "dodge": 0.26
+        "min": 64,
+        "max": 79,
+        "dodge": 0.63
       },
       "defaultBand": {
         "min": 90,
@@ -82,22 +82,22 @@
       },
       "scores": {
         "engineNativeDefault": {
-          "train": 0.5669028374979039,
-          "held": 0.565632886469208
+          "train": 0.5826536781749746,
+          "held": 0.5715354095371445
         },
         "defaultBand": {
-          "train": 0.55238,
-          "held": 0.53608
+          "train": 0.55956,
+          "held": 0.55614
         },
         "optimizedBand": {
-          "train": 0.60383,
-          "held": 0.58119
+          "train": 0.59272,
+          "held": 0.55449
         }
       },
-      "trainGain": 0.05145,
-      "heldoutGain": 0.04511,
-      "generalizes": true,
-      "verdict": "GENERALIZES",
+      "trainGain": 0.03316,
+      "heldoutGain": -0.00164,
+      "generalizes": false,
+      "verdict": "OVERFIT (held-out gain ~0 or negative — NOT a real win)",
       "searchEvals": 19
     },
     "assassin/melee": {
@@ -130,9 +130,9 @@
         }
       },
       "proposedParams": {
-        "min": 20,
-        "max": 185,
-        "dodge": 0.97
+        "min": 30,
+        "max": 158,
+        "dodge": 0.71
       },
       "defaultBand": {
         "min": 90,
@@ -141,20 +141,20 @@
       },
       "scores": {
         "engineNativeDefault": {
-          "train": 0.577566039455491,
-          "held": 0.578208540603467
+          "train": 0.5484608454051072,
+          "held": 0.5752364658170002
         },
         "defaultBand": {
-          "train": 0.54105,
-          "held": 0.53407
+          "train": 0.49926,
+          "held": 0.50012
         },
         "optimizedBand": {
-          "train": 0.59701,
-          "held": 0.5373
+          "train": 0.56366,
+          "held": 0.50307
         }
       },
-      "trainGain": 0.05596,
-      "heldoutGain": 0.00323,
+      "trainGain": 0.0644,
+      "heldoutGain": 0.00295,
       "generalizes": false,
       "verdict": "WEAK (held-out gain << training gain — treat with caution)",
       "searchEvals": 19
@@ -189,9 +189,9 @@
         }
       },
       "proposedParams": {
-        "min": 123,
-        "max": 138,
-        "dodge": 0
+        "min": 20,
+        "max": 52,
+        "dodge": 0.14
       },
       "defaultBand": {
         "min": 90,
@@ -200,27 +200,27 @@
       },
       "scores": {
         "engineNativeDefault": {
-          "train": 0.6123645955684778,
-          "held": 0.6175435270428822
+          "train": 0.5808324062647154,
+          "held": 0.587389606025978
         },
         "defaultBand": {
-          "train": 0.58678,
-          "held": 0.59991
+          "train": 0.48697,
+          "held": 0.48918
         },
         "optimizedBand": {
-          "train": 0.64367,
-          "held": 0.60307
+          "train": 0.58295,
+          "held": 0.57743
         }
       },
-      "trainGain": 0.05689,
-      "heldoutGain": 0.00316,
-      "generalizes": false,
-      "verdict": "WEAK (held-out gain << training gain — treat with caution)",
+      "trainGain": 0.09598,
+      "heldoutGain": 0.08825,
+      "generalizes": true,
+      "verdict": "GENERALIZES",
       "searchEvals": 19
     }
   },
   "summary": {
-    "cellsImprovedHeldOut": 3,
+    "cellsImprovedHeldOut": 2,
     "cellsGeneralized": 1,
     "cellsTotal": 3,
     "honest": "At least one cell shows a band that improves on HELD-OUT seeds it never saw → a real, generalizing win."
