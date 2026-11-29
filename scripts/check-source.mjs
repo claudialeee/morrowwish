@@ -310,7 +310,7 @@ if(!homeStyles.includes(".elsewhere-card h3{font-family:'Nunito'"))throw Error('
 if((homepage.match(/class="card-hit"/g)||[]).length!==5)throw Error('Four original cards and the independent playtest must have full-card pointer targets');
 if(!homepage.includes('data-id="starbell-preview"')||!homepage.includes('https://morrowwish.vercel.app/starbell/')||!displayOrder.includes("'starbell-preview'"))throw Error('Independent Starbell preview entry is missing');
 const starbellOptions=homepage.match(/<div class="starbell-preview-options">([\s\S]*?)<\/div>/)?.[1]||'';
-if(!starbellOptions.includes('href="https://morrowwish.vercel.app/starbell/"')||!starbellOptions.includes('data-starbell-mode="responsive"')||(starbellOptions.match(/<a\b/g)||[]).length!==1||/pages\.dev/.test(starbellOptions))throw Error('Starbell must have one responsive official preview entry');
+if(!starbellOptions.includes('href="https://morrowwish.vercel.app/starbell/?mode=portrait"')||!starbellOptions.includes('href="https://morrowwish.vercel.app/starbell/?mode=landscape"')||(starbellOptions.match(/<a\b/g)||[]).length!==2||/pages\.dev/.test(starbellOptions)||!homepage.includes('src="/art/starbell-cover.webp"')||!fs.existsSync('public/art/starbell-cover.webp'))throw Error('Starbell requires two official device entries and a local cover');
 
 if(!homeStyles.includes('html[lang="zh-CN"] .hero .hero-zh-copy{display:block;white-space:nowrap;'))
   throw Error('Homepage Chinese hero no-wrap style is missing');

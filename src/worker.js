@@ -6,7 +6,7 @@ export default {async fetch(request,env,ctx){
   if(p==="/starbell")return new Response(null,{status:308,headers:{Location:"/starbell/"+url.search,"Cache-Control":"no-store"}});
   if(p.startsWith("/starbell/")){
     if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method not allowed",{status:405,headers:{Allow:"GET, HEAD"}});
-    const target=new URL("https://cat-bond-preview.morrowwish.pages.dev");target.pathname=p;target.search=url.search;
+    const target=new URL(url.searchParams.get("mode")==="portrait"?"https://starbell-portrait-preview.morrowwish.pages.dev":"https://cat-bond-preview.morrowwish.pages.dev");target.pathname=p;target.search=url.search;
     const headers=new Headers();
     for(const k of ["accept","accept-language","range","if-range","if-none-match","if-modified-since"]){const value=request.headers.get(k);if(value)headers.set(k,value);}
     const upstream=await fetch(target,{method:request.method,headers,redirect:"manual"});

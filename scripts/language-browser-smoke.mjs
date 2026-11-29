@@ -75,11 +75,11 @@ try{
     // Scroll the flagship into view before verifying hit testing.
     await page.locator('#rpg .starbell-preview-options').scrollIntoViewIfNeeded();
     const hits=await page.evaluate(()=>[...document.querySelectorAll('#rpg .starbell-preview-options a')].map(a=>{const r=a.getBoundingClientRect();return a.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}));
-    assert.deepEqual(previews.map(p=>p.mode),['responsive']);
-    assert.deepEqual(previews.map(p=>new URL(p.href).hostname),['morrowwish.vercel.app']);
-    assert.ok(previews.every(p=>new URL(p.href).pathname==='/starbell/'&&new URL(p.href).searchParams.get('lang')===lang&&p.id==='starbell-preview'&&p.width>=44&&p.height>=44&&p.left>=-1&&p.right<=width+1));
-    assert.deepEqual(hits,[true],'official destination reachable, not intercepted by card hit target');
-    assert.ok(previews[0].text.includes(lang==='zh'?'开始试玩':'Play the preview'));
+    assert.deepEqual(previews.map(p=>p.mode),['portrait','landscape']);
+    assert.deepEqual(previews.map(p=>new URL(p.href).hostname),['morrowwish.vercel.app','morrowwish.vercel.app']);
+    assert.ok(previews.every(p=>new URL(p.href).pathname==='/starbell/'&&new URL(p.href).searchParams.get('mode')===p.mode&&new URL(p.href).searchParams.get('lang')===lang&&p.id==='starbell-preview'&&p.width>=44&&p.height>=44&&p.left>=-1&&p.right<=width+1));
+    assert.deepEqual(hits,[true,true],'both official destinations reachable');
+    assert.ok(previews[0].text.includes(lang==='zh'?'竖屏试玩版':'Portrait preview'));assert.ok(previews[1].text.includes(lang==='zh'?'横屏试玩版':'Landscape preview'));const cover=page.locator('#rpg .feature-art img');await cover.evaluate(im=>im.decode());assert.ok(await cover.evaluate(im=>im.naturalWidth>0&&new URL(im.currentSrc).pathname==='/art/starbell-cover.webp'));
 
     assert.deepEqual(layout.indices,['01','02','03','04','05']);
     for(const key of ['headings','eyebrows','spacing'])assert.equal(new Set(layout[key]).size,1,'Classic section style must match: '+key);

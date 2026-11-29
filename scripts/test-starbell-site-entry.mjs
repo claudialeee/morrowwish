@@ -1,17 +1,16 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const cfg=JSON.parse(fs.readFileSync('vercel.json','utf8'));
-assert.equal(cfg.rewrites[0].source,'/starbell/(.*)');
-assert.equal(cfg.rewrites[0].destination,'https://cat-bond-preview.morrowwish.pages.dev/starbell/$1');
-assert.equal(cfg.rewrites[1].source,'/starbell');
-assert.equal(cfg.rewrites[1].destination,'https://cat-bond-preview.morrowwish.pages.dev/starbell');
-assert.deepEqual(cfg.rewrites.at(-1),{source:'/(.*)',destination:'https://morrowwish.pages.dev/$1'});
+assert.deepEqual(cfg.rewrites,[{source:'/(.*)',destination:'https://morrowwish.pages.dev/$1'}]);
 const home=fs.readFileSync('public/index.html','utf8');
 const rpg=home.match(/<section[^>]*id="rpg"[\s\S]*?<\/section>/)[0];
-assert.equal((rpg.match(/href="https:\/\/morrowwish\.vercel\.app\/starbell\/"/g)||[]).length,2);
+assert.equal((rpg.match(/href="https:\/\/morrowwish\.vercel\.app\/starbell\/\?mode=portrait"/g)||[]).length,2);
+assert.equal((rpg.match(/href="https:\/\/morrowwish\.vercel\.app\/starbell\/\?mode=landscape"/g)||[]).length,1);
+assert.ok(fs.statSync('public/art/starbell-cover.webp').size>10000);
+assert.match(rpg,/src="\/art\/starbell-cover\.webp"/);
 assert.doesNotMatch(rpg,/pages\.dev/);
 assert.match(home,/href="\/cat-bond\/"/);
-assert.match(rpg,/data-starbell-mode="responsive"/);
+assert.match(rpg,/data-starbell-mode="portrait"/);assert.match(rpg,/data-starbell-mode="landscape"/);
 console.log('Official path routes ahead of catchall; legacy games preserved.');
 
 // Test the actual production Worker, not only Vercel config source.
@@ -24,6 +23,7 @@ try{
  const root=await worker.fetch(new Request('https://morrowwish.pages.dev/starbell/?lang=zh&utm_source=chatgpt.com'),env,{});
  assert.equal(await root.text(),'game html');assert.equal(requests[0].url,'https://cat-bond-preview.morrowwish.pages.dev/starbell/?lang=zh&utm_source=chatgpt.com');assert.equal(root.headers.get('set-cookie'),null);
  await worker.fetch(new Request('https://morrowwish.pages.dev/starbell/assets/a.webp'),env,{});assert.equal(requests[1].url,'https://cat-bond-preview.morrowwish.pages.dev/starbell/assets/a.webp');
+ await worker.fetch(new Request('https://morrowwish.pages.dev/starbell/?mode=portrait&lang=zh'),env,{});assert.equal(requests[2].url,'https://starbell-portrait-preview.morrowwish.pages.dev/starbell/?mode=portrait&lang=zh');
  assert.equal((await worker.fetch(new Request('https://morrowwish.pages.dev/starbell'),env,{})).headers.get('location'),'/starbell/');
  assert.equal((await worker.fetch(new Request('https://morrowwish.pages.dev/starbell/',{method:'POST'}),env,{})).status,405);
  assert.equal(await (await worker.fetch(new Request('https://morrowwish.pages.dev/cat-bond/'),env,{})).text(),'homepage');
