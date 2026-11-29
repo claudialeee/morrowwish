@@ -20,6 +20,8 @@ on:
       - 'scripts/starbell-release-gate.sh'
       - 'scripts/starbell-regression-scope.sh'
       - 'scripts/starbell-test-impact.mjs'
+      - 'scripts/starbell-shared-impact.mjs'
+      - 'scripts/starbell-impact-deps.sh'
       - 'scripts/cloudflare-online-qa-budget.mjs'
       - '.github/workflows/verify-starbell-preview-cost.yml'
       - 'scripts/starbell-run-scoped.sh'
@@ -71,6 +73,7 @@ jobs:
           STARBELL_SCOPE_BASE_FILE: /tmp/starbell-scope-base
           STARBELL_SCOPE_PLAN_FILE: /tmp/starbell-scope-plan
         run: |
+          bash scripts/starbell-impact-deps.sh
           node scripts/starbell-test-impact.mjs --self-test
           node scripts/cloudflare-online-qa-budget.mjs --self-test
           node scripts/test-starbell-preview-cost-contract.mjs
@@ -118,6 +121,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin "$BASE"
+          bash scripts/starbell-impact-deps.sh
           test "$(node scripts/starbell-test-impact.mjs "$BASE" "$GITHUB_SHA")" = "$PLAN"
           bash scripts/starbell-run-scoped.sh "$BASE" "$GITHUB_SHA" "$PLAN"
       - uses: actions/upload-artifact@v4

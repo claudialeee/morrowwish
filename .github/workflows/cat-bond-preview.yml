@@ -59,7 +59,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           STARBELL_ACCEPTANCE_RUN: ${{ inputs.acceptance_run }}
-        run: bash scripts/starbell-release-gate.sh
+        run: |
+          bash scripts/starbell-impact-deps.sh
+          bash scripts/starbell-release-gate.sh
       - name: Select QA scope against the actual deployed preview
         id: qa
         shell: bash

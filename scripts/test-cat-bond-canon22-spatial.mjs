@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {newSpatial,spatialInput,spatialProof,validSpatialProof,tickSpatial,chasePoint,startBridgeWalk,advanceBridgeWalk,bridgeWalkPosition,bridgeReachable,spatialControls,spatialTap,spatialTravelPose,spatialNodes,animateStarPlatforms,chaseVisualY,chaseLogicalY,spatialHelp,forestRescueStaging} from '../public/cat-bond/js/resonance/canon22-spatial.mjs';
+import {newSpatial,spatialInput,spatialProof,validSpatialProof,tickSpatial,chasePoint,startBridgeWalk,advanceBridgeWalk,bridgeWalkPosition,bridgeReachable,spatialControls,spatialTap,spatialTravelPose,spatialNodes,animateStarPlatforms,chaseVisualY,chaseLogicalY,spatialHelp,forestRescueStaging,paintSpatial} from '../public/cat-bond/js/resonance/canon22-spatial.mjs';
 const step=i=>({type:'step',i}),aim=x=>({type:'aim',x}),cross={type:'cross'};
 function verify(p){const proof=spatialProof(p);assert.ok(p.solved,p.operation);assert.ok(validSpatialProof(p.operation,proof));assert.equal(validSpatialProof(p.operation,{...proof,trace:[]}),false);return proof;}
 {
@@ -36,3 +36,15 @@ console.log('PASS: bell-pattern restoration and invalid proof rejection, forest 
 // Every mandatory spatial puzzle has a bounded, optional, proof-valid assisted route.
 for(const [op,max] of [['puzzle:chime-chase',3],['puzzle:moonleaf-crossing',6],['puzzle:shadow-bridge',6],['puzzle:star-steps',3]]){const p=newSpatial(op);let n=0;while(!p.solved&&n<max){const a=spatialHelp(p);assert.ok(a,op+' help');spatialInput(p,a);n++;}assert.ok(p.solved,op+' assisted path');verify(p);assert.equal(spatialHelp(p),null);}
 const detour=newSpatial('puzzle:moonleaf-crossing');spatialInput(detour,step(1));spatialInput(detour,step(2));for(let i=0;i<6&&!detour.solved;i++)spatialInput(detour,spatialHelp(detour));verify(detour);console.log('PASS bounded assisted paths, actual evidence, optional detour recovery');
+
+// Render both star routes at both aspect ratios, verify actual renderer calls
+// and ensure presentation cannot silently change the puzzle proof/state.
+for(const [W,H] of [[1280,800],[390,844]])for(const route of [[1,3,5,7],[2,4,6,7]]){
+ const p=newSpatial('puzzle:star-steps'),calls=[];
+ const gradient={addColorStop(){}};
+ const ctx=new Proxy({}, {get:(o,k)=>k in o?o[k]:(...a)=>{calls.push([k,...a]);return k==='createRadialGradient'?gradient:undefined;}});
+ const render=()=>{const before=structuredClone(p);calls.length=0;let cat=0;paintSpatial(ctx,p,W,H,'en',()=>cat++,null,0,true);assert.deepEqual(p,before,'Rendering changed puzzle state');assert.equal(cat,1);assert.ok(calls.some(x=>x[0]==='fillText'));assert.ok(calls.some(x=>x[0]==='ellipse'));};
+ render();for(const i of route){assert.ok(startBridgeWalk(p,step(i)));render();while(p.walk)advanceBridgeWalk(p,.1);render();}
+ verify(p);
+}
+console.log('PASS star-step rendering, two routes and two aspect ratios');
