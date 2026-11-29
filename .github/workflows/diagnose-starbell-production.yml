@@ -8,21 +8,13 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
-      - name: Inspect exact production and deployment URLs without mutation
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ad5c7e2459db758ac4a41973f4f6028b
-        run: |
-          set -eu
-          for host in https://8d3c4060.morrowwish.pages.dev https://morrowwish.pages.dev https://morrowwish.vercel.app; do
-            for route in /release-version.json /starbell/release-version.json /starbell/; do
-              echo "$host$route"
-              curl -sS --max-time 10 -D /tmp/headers -o /tmp/body "$host$route?diagnose=$GITHUB_RUN_ID" || true
-              head -n 1 /tmp/headers
-              grep -iE '^(location|content-type|x-vercel-cache|cf-cache-status):' /tmp/headers || true
-              if [[ "$route" == *.json ]]; then head -c 600 /tmp/body; echo; else grep -oE 'data-(source-sha|release-environment)="[^"]*"' /tmp/body | head -n 4 || true; fi
-            done
-          done
-          curl -fsS --max-time 10 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/morrowwish" | jq '{success,production_branch:.result.production_branch,canonical:.result.canonical_deployment|{id,url,environment,aliases,latest_stage},latest:.result.latest_deployment|{id,url,environment,aliases,latest_stage}}'
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/verify-vercel-static-routing.mjs
+            scripts/starbell-production-pin.json
+          sparse-checkout-cone-mode: false
+      - name: Verify live production after removing old preview rewrites
+        run: node scripts/verify-vercel-static-routing.mjs
