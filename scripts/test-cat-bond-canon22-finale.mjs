@@ -19,6 +19,9 @@ assert.equal(centralEchoHealth(283,false),35);
 assert.equal(centralEchoHealth(138,false),35);
 assert.equal(centralEchoHealth(800,false),96);
 assert.equal(centralEchoHealth(800,true),2800);
+assert.equal(centralEchoHealth(283,true,'casual'),566);
+assert.equal(centralEchoHealth(800,true,'casual'),1600);
+assert.equal(centralEchoHealth(283,false,'casual'),35);
 console.log('Central echo pacing scales with actual team HP while preserving all six reply gates');
 
 // Both cohorts earn six actual proof edges from two sources; neither an early core nor partial replies can unlock victory.
