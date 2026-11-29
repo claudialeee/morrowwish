@@ -1,0 +1,25 @@
+name: Cancel obsolete browser replay 46318346397
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cancel-superseded-46318346397.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  cancel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Stop only the obsolete run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=46318346397
+          state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .status)
+          if [ "$state" = completed ]; then exit 0; fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/cancel" || {
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .status)
+            test "$state" = completed
+          }

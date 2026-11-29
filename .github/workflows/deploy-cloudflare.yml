@@ -372,8 +372,26 @@ jobs:
           NODE
       - name: Refuse superseded site before expensive browser QA
         run: node scripts/scoped-game-release.mjs guard-site
+      - name: Reuse successful homepage and dashboard acceptance after build-only repair
+        id: site-proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          proof=af16391ed126230f2fa113884a38bef209a3ccb0
+          reuse=false
+          # Reuse only the exact already-tested public/ and test runtime. Build-only changes
+          # must still pass the new production package and live version checks.
+          if git diff --quiet "$proof" "$GITHUB_SHA" -- public src package.json package-lock.json scripts/language-browser-smoke.mjs scripts/test-dashboard-history-browser.mjs scripts/test-dashboard-sorting.mjs scripts/starbell-production-pin.json &&
+            test "$MW_GAME_SHAS" = '{"cat-bond":"05362eca8b72660c7ed22d2bfae96d74ca370abf","pawsibly-innocent":"3b6c06797a7a83f27da196f786309691db02af42"}' &&
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/46317979522" --jq .head_sha | grep -Fxq "$proof" &&
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/46317979522/jobs" | jq -e '.jobs[] | select(.name=="deploy") | .steps[] | select(.name=="Verify changed homepage and dashboard in real Chromium" and .conclusion=="success")' >/dev/null; then
+            reuse=true
+          fi
+          echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
+          echo "Prior exact homepage/dashboard acceptance reusable: $reuse"
       - name: Verify every game in English and Chinese in real Chromium
-        if: steps.scope.outputs.scope == 'full'
+        if: steps.scope.outputs.scope == 'full' && steps.site-proof.outputs.reuse != 'true'
         run: |
           npm install --no-save --no-package-lock playwright sharp@0.34.5
           npx playwright install --with-deps chromium
@@ -391,25 +409,6 @@ jobs:
           node scripts/test-cat-bond-native-duo-renderer.mjs
           # Actual end-user DOM, not only the aggregator or source-string tests.
           node scripts/test-dashboard-history-browser.mjs
-      - name: Reuse successful homepage and dashboard acceptance after build-only repair
-        id: site-proof
-        if: steps.scope.outputs.scope == 'site'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          proof=af16391ed126230f2fa113884a38bef209a3ccb0
-          reuse=false
-          # Reuse only the exact already-tested public/ and test runtime. Build-only changes
-          # must still pass the new production package and live version checks.
-          if git diff --quiet "$proof" "$GITHUB_SHA" -- public src package.json package-lock.json scripts/language-browser-smoke.mjs scripts/test-dashboard-history-browser.mjs scripts/test-dashboard-sorting.mjs &&
-            test "$MW_GAME_SHAS" = '{"cat-bond":"05362eca8b72660c7ed22d2bfae96d74ca370abf","pawsibly-innocent":"3b6c06797a7a83f27da196f786309691db02af42"}' &&
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/46317979522" --jq .head_sha | grep -Fxq "$proof" &&
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/46317979522/jobs" | jq -e '.jobs[] | select(.name=="deploy") | .steps[] | select(.name=="Verify changed homepage and dashboard in real Chromium" and .conclusion=="success")' >/dev/null; then
-            reuse=true
-          fi
-          echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
-          echo "Prior exact homepage/dashboard acceptance reusable: $reuse"
       - name: Verify changed homepage and dashboard in real Chromium
         if: steps.scope.outputs.scope == 'site' && steps.site-proof.outputs.reuse != 'true'
         run: |

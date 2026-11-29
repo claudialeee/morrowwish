@@ -57,6 +57,7 @@ export async function stageStarbellProduction(out){
     }catch(error){console.log('Starbell cache miss or invalid; rebuild exact source:',error.message);}
   }
   // A cache miss must have the same tools as the accepted preview build.
+  // Retry packaging independently of already-passed public browser acceptance.
   for(const tool of ['ffmpeg','ffprobe'])
     if(spawnSync(tool,['-version'],{stdio:'ignore'}).status!==0)
       throw Error('Missing Starbell production build prerequisite: '+tool);
