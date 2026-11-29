@@ -152,6 +152,7 @@ html body #stage #cb-system-menu .cb-system-card{width:min(340px,calc(100vw - 24
 #stage .sg-npc-talk-marker{position:absolute;z-index:3;transform:translate(-50%,-100%);display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;min-width:54px;padding:5px 9px;border:1px solid #aa844c;border-radius:12px;background:#fff1d2;color:#654923;box-shadow:0 3px 8px #3a2b2533;font:700 12px var(--cb-font-body);cursor:pointer;pointer-events:auto;white-space:nowrap}
 #stage .sg-npc-talk-marker::after{content:"";position:absolute;bottom:-5px;left:calc(50% - 4px);width:8px;height:8px;transform:rotate(45deg);background:#fff1d2;border-right:1px solid #aa844c;border-bottom:1px solid #aa844c}
 #stage .sg-npc-talk-marker[hidden],#stage .sg-hotspots.is-placing .sg-npc-talk-marker,#stage:has(.res-host,#cb-player-first-intro,#panel.open,#cb-system-menu:not([hidden])) .sg-npc-talk-marker{display:none!important}
+#stage:has(.sg-discovery-choice) :is(.sg-npc-talk-marker,.sg-discovery,.sg-prologue-guide){display:none!important;pointer-events:none!important}
 #stage .sg-npc-talk-marker:focus-visible{outline:2px solid #714e23;outline-offset:3px}
 #stage .res-host [data-res-language],#stage .res-host .cb-encounter-language{display:none!important}
 

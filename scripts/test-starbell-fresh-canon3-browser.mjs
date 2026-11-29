@@ -124,6 +124,15 @@ try{
     assert.deepEqual(homeProof.blocked,[],'Unbuilt restoration sites block placement after ending');
     assert.equal(homeProof.placement,false,'No placement preview on ending return');
     await shot('postgame-garden');console.log('POSTGAME GARDEN NO GHOSTS PASS',lang,JSON.stringify(homeProof));
+    // A real unlocked old-house interaction must never render NPC bubbles above its art.
+    const door=page.locator('[data-garden-explore="door"]:visible');await door.waitFor({timeout:12000});
+    await press(door);const postcard=page.locator('.sg-postcard-view:visible');await postcard.waitFor({timeout:15000});
+    await postcard.locator('img').evaluate(im=>im.decode());
+    assert.equal(await page.locator('.sg-npc-talk-marker:visible').count(),0,'No NPC bubbles may overlap the postcard');
+    assert.equal(await page.locator('.sg-discovery:visible').count(),0,'No discovery buttons may overlap the postcard');
+    assert.ok(await postcard.locator('img').evaluate(im=>{const b=im.getBoundingClientRect(),top=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return im.naturalWidth>0&&im.naturalHeight>0&&top===im;}),'Actual postcard art must be unobstructed');
+    await shot('postgame-postcard');await press(postcard.locator('button'));await postcard.waitFor({state:'hidden'});
+    await page.locator('.sg-npc-talk-marker:visible').first().waitFor({timeout:12000});console.log('POSTGAME POSTCARD UNOBSTRUCTED PASS',lang);
     break;}
 
    const ack=page.locator('[data-canon-acknowledgement]:visible button');if(await ack.count()&&await ack.isVisible()){if(!films.includes(id))films.push(id);if(id==='finale:B-04'||id==='starfall:F-02'||id==='starfall:F-05'){const painting=page.locator('.res-chapter-cinematic:visible > img').first();if(await painting.count())await painting.evaluate(img=>img.decode());await shot(id.replace(':','-')+'-film-'+v.cursor);}await press(ack);await page.waitForTimeout(60);continue;}

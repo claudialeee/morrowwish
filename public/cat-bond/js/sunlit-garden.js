@@ -144,7 +144,7 @@
   function approachHomeNpc(id){
     if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.()||document.querySelector('.sg-discovery-choice'))return false;
     const hit=lastNpcHits.find(n=>n.id===id);
-    const talk=()=>{if(active&&state()===visitedState&&narrativeAdapter?.getHomeNpcs?.().some(n=>n.id===id))narrativeAdapter.interactHomeNpc(id);};
+    const talk=()=>{if(active&&state()===visitedState&&!document.querySelector('.sg-discovery-choice')&&!game.worldDialogueOpen?.()&&narrativeAdapter?.getHomeNpcs?.().some(n=>n.id===id))narrativeAdapter.interactHomeNpc(id);};
     if(hit&&game.yardExploreEnabled?.()&&!game.yardNear?.(hit.x,hit.groundY,.12)&&!window.CatBondResonance?.view?.()?.ending)return game.yardWalkTo?.(hit.x,hit.groundY,talk)||false;
     talk();return true;
   }
@@ -157,7 +157,7 @@
   }
   function hideTalkMarkers(){for(const b of talkMarkers.values())b.hidden=true;}
   function syncTalkMarker(ctx,width,height,npc,x,y,scale,avoid,cell=null){
-    const covered=!!document.querySelector('#panel.open,.res-host,.cbcp-root:not([hidden]),#cb-player-first-intro,#cb-system-menu:not([hidden])');
+    const covered=!!document.querySelector('#panel.open,.sg-discovery-choice,.res-host,.cbcp-root:not([hidden]),#cb-player-first-intro,#cb-system-menu:not([hidden])');
     if(covered||game?.yard?.placement)return;
     const canvasRect=(game.yardViewportRect?.()||ctx.canvas.getBoundingClientRect()),r=root.getBoundingClientRect();
     if(!width||!height||!r.width||!r.height)return;
