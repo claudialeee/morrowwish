@@ -76,7 +76,12 @@ try{
  const won=[],films=[],completed=new Set();let last='';
  const deadline=Date.now()+16*60*1000;
  for(let step=0;step<3000&&Date.now()<deadline;step++){
-   const {v,s,mode,region}=await read();const id=v.current?.id||'ended';if(id!==last){console.log('NORMAL CONTINUATION',lang,id,mode,region);last=id;}
+   const {v,s,mode,region}=await read();const id=v.current?.id||'ended';
+   if(mode==='map'){
+    const violations=await page.evaluate(()=>{const world=document.querySelector('.rw-world:not([hidden])'),surface=world?.querySelector('.rw-surface');if(!world||!surface)return [];const marks=JSON.parse(surface.dataset.affordances||'[]');return [...(world.querySelector('.rw-cargo')?['cargo menu']:[]),...marks.filter(m=>m.k==='crate'||/领取物资|交付物资|Collect cargo|Deliver cargo/.test(m.t||'')).map(m=>m.t||m.k)];});
+    assert.deepEqual(violations,[],id+' obsolete cargo affordance');
+   }
+   if(id!==last){console.log('NORMAL CONTINUATION',lang,id,mode,region);last=id;}
    if(fixture&&scope!=='epilogue'&&requiredScenes.every(x=>s.completed.includes(x.id)))break;
    if(v.ending){assert.equal(s.completed.length,campaign.scenes.length);assert.equal(s.melodies.length,6);assert.equal(s.support.length,6);assert.ok(s.evidence['finale:B-03'].includes('battle:central-echo'));assert.ok(s.evidence['epilogue:E-03'].includes('npc:second-garden-key'));await page.locator('.res-ending-title').waitFor({timeout:12000});
     await page.waitForFunction(()=>State.S.starbellEndingFilm?.phase==='film'&&document.querySelector('.res-ending-film img')?.naturalWidth>0);
