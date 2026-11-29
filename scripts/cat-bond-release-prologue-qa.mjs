@@ -46,7 +46,7 @@ for(const profile of [{name:'desktop',viewport:{width:1440,height:900},hasTouch:
  const help=guide.locator('.sg-optional-guide');
  await press(help.locator('summary'));
  const guideCopy=await help.innerText();
- for(const term of (locale==='zh'?['花园活动','寻找野猫','任务与探索','星月之书','队伍','Catdex']:['Garden activities','Find wild cats','Quests and exploration','Resonance Book','Party','Catdex']))assert.ok(guideCopy.includes(term),'Missing actual beginner navigation: '+term);
+ for(const term of (locale==='zh'?['花园活动','寻找野猫','任务与探索','星月之书','队伍','图鉴']:['Garden activities','Find wild cats','Quests and exploration','Resonance Book','Party','Catdex']))assert.ok(guideCopy.includes(term),'Missing actual beginner navigation: '+term);
  await screenshot('beginner-guide');
  if(!meet){
   await press(help.locator('[data-guide-book="cats"]'));
