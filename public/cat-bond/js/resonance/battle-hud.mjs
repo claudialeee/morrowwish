@@ -9,7 +9,7 @@ export function positionObjectiveHud(panel){
  if(!host||!header)return;
  const frame=host.getBoundingClientRect(),top=header.getBoundingClientRect(),box=panel.getBoundingClientRect();
  if(!frame.height||!top.height||!box.width)return;
- const rails=[...host.querySelectorAll("#battle-squad-rail,#ult-wrap")].filter(el=>!el.hidden&&getComputedStyle(el).visibility!=="hidden"&&getComputedStyle(el).display!=="none").map(el=>el.getBoundingClientRect()).filter(r=>r.right>box.left+1&&r.left<box.right-1&&r.top<frame.top+frame.height*.45);
+ const rails=[...host.querySelectorAll("#battle-squad-rail,#ult-wrap,#duo-burst")].filter(el=>!el.hidden&&getComputedStyle(el).visibility!=="hidden"&&getComputedStyle(el).display!=="none").map(el=>el.getBoundingClientRect()).filter(r=>r.right>box.left+1&&r.left<box.right-1&&r.top<frame.top+frame.height*.45);
  const value=objectiveTop(frame,[top,...rails])+"px";
  if(panel.style.getPropertyValue("--cb-rpg-hud-top")!==value)panel.style.setProperty("--cb-rpg-hud-top",value);
 }
@@ -21,7 +21,7 @@ export function watchObjectiveHud(panel){
  const observer=new ResizeObserver(()=>positionObjectiveHud(panel));
  const lifecycle=new MutationObserver(()=>{if(!panel.isConnected){observer.disconnect();lifecycle.disconnect();watched.delete(panel);return;}positionObjectiveHud(panel);});
  watched.set(panel,observer);
- for(const el of [host,panel,...host.querySelectorAll(".battle-topbar,#battle-squad-rail,#ult-wrap")])observer.observe(el);
+ for(const el of [host,panel,...host.querySelectorAll(".battle-topbar,#battle-squad-rail,#ult-wrap,#duo-burst")])observer.observe(el);
  lifecycle.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class"]});
  requestAnimationFrame(()=>positionObjectiveHud(panel));
 }

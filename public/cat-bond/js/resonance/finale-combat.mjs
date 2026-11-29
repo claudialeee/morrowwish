@@ -1,5 +1,5 @@
 import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
-import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
+import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=duo-clearance-20261128";
 // Real-time finale adapter for the existing CaptureBattle; narrative state remains in the active slot.
 import {campaign} from "./campaign.mjs";
 import {REGION_KITS} from "./regional-combat.mjs?v=player-acceptance-20261128-r1";

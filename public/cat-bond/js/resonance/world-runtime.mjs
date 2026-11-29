@@ -11,7 +11,7 @@ import {mirrorInputAt} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import { openFinaleLatch } from "./finale-latch.mjs";
 import { createWorldBridge } from "./world-bridge.mjs?v=direct-ledger-proof-20261128";
 import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
-import {markerMetrics,layoutMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=quest-clarity-20261128";
+import {markerMetrics,layoutMarkerLabels,layoutVisibleMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=visible-labels-20261128";
 import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=library-starfall-20261128";
 import {paintHarborEnvironment,paintHarborPuzzle,harborObjective,harborPuzzleHint,paintHarborCeremony,paintHarborPortraitCeremony} from "./harbor-presentation.mjs";
 import {paintForgeEnvironment,paintForgeCeremony,forgeObjective,paintForgePuzzle} from "./forge-presentation.mjs";
@@ -610,7 +610,13 @@ function install(){
   const family="Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif";
   const v=current().view(),focused=!!v.current&&!v.ending&&!explorer?.survey()?.remote;
   const marks=mapMarks.map(m=>({...m,main:focused&&!m.optional,secondary:!!m.optional})).sort((a,b)=>Number(b.main)-Number(a.main)||Number(a.secondary)-Number(b.secondary));
-  const placed=layoutMarkerLabels(marks,metrics,(t,fs)=>{ctx.font="700 "+fs+"px "+family;return ctx.measureText(t).width;},W,H,actorAvoid);
+  const measure=(t,fs)=>{ctx.font="700 "+fs+"px "+family;return ctx.measureText(t).width;};
+  let placed;
+  if(portraitLayout()){
+   const [[left,right],[top,bottom]]=cameraViewport(),a=cameraPoint([left,top]),b=cameraPoint([right,bottom]);
+   const x=Math.max(0,a[0]*W),y=Math.max(0,a[1]*H);
+   placed=layoutVisibleMarkerLabels(marks,metrics,measure,{x,y,w:Math.max(0,Math.min(W,b[0]*W)-x),h:Math.max(0,Math.min(H,b[1]*H)-y)},actorAvoid);
+  }else placed=layoutMarkerLabels(marks,metrics,measure,W,H,actorAvoid);
   
   markerHits.splice(0,markerHits.length,...placed);
   const metadata=JSON.stringify(placed.map(({x,y,r,hit,rect,t,k,target,main,optional,labelFont,bubbleFont})=>({x,y,r,hit,rect,t,k,target,main,optional,font:labelFont||bubbleFont,scale:metrics.scale})));if(canvas.dataset.affordances!==metadata)canvas.dataset.affordances=metadata;

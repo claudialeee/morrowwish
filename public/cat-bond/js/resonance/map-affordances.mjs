@@ -62,3 +62,22 @@ export function pickMarker(items,x,y){
  return nearby.find(({m,d})=>!m.bubble&&d<=m.hit)?.m||null;
 }
 export const discoveryNames={shell:["贝壳","Shell"],crab:["小螃蟹","Crab"],flag:["小旗","Pennant"],leaf:["叶子","Leaves"],thorn:["尖叶","Pointed leaves"],paper:["彩纸","Paper"],spark:["灯芯","Wick"],lantern:["提灯","Lantern"],feather:["羽毛","Feather"],cloud:["云端风景","Cloud view"],book:["书页","Book"],star:["星纹","Star pattern"],stone:["石片","Stone"]};
+
+// A zoomed/cropped portrait canvas exposes only part of the logical map.
+// Place labels inside the actual visible rectangle, retaining world coordinates
+// and original interaction targets for the existing pointer hit-testing.
+export function layoutVisibleMarkerLabels(items,metrics,measure,viewport,avoid=[]){
+ const {x,y,w,h}=viewport,u=1/metrics.scale;
+ const inset=22*u;
+ if(w<=2*inset||h<=2*inset)return [];
+ const ox=x+inset,oy=y+inset;
+ const shift=q=>({...q,x:q.x-ox,y:q.y-oy});
+ const unshift=q=>({...q,x:q.x+ox,y:q.y+oy});
+ const visible=items.filter(m=>m.x>=x&&m.x<=x+w&&m.y>=y&&m.y<=y+h);
+ return layoutMarkerLabels(visible.map(shift),metrics,measure,w-2*inset,h-2*inset,avoid.map(shift)).map(m=>({
+  ...unshift(m),
+  origin:m.origin&&[m.origin[0]+ox,m.origin[1]+oy],
+  rect:m.rect&&unshift(m.rect),
+  ...(m.bubble?{bubble:unshift(m.bubble)}:{})
+ }));
+}

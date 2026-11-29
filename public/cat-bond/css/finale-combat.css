@@ -35,3 +35,16 @@
 
 #battle-ui .cb-finale-hud[data-phase="resonance"]{width:min(360px,32%);left:auto;right:12px;transform:none;padding:6px 9px}#battle-ui .cb-finale-hud[data-phase="resonance"] p{font-size:13px} @media(orientation:portrait){#battle-ui .cb-finale-hud[data-phase="resonance"]{width:min(270px,calc(100% - 92px));right:10px}}
 #battle-ui #cb-finale-ring:not([hidden]){display:block!important;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;pointer-events:auto;min-height:48px;padding:10px 22px;border-radius:12px;border:2px solid #efd7a0;background:#3b3347;color:#fff2cb;font-weight:700;box-shadow:0 0 22px #e5c38588}#battle-ui #cb-finale-ring[hidden]{display:none!important}
+
+/* Final objectives stay below intersecting upper charge rails and above actions. */
+@media(orientation:landscape){
+ #stage #battle-ui.on .cb-finale-hud{
+  box-sizing:border-box;max-height:max(44px,calc(100% - var(--cb-rpg-hud-top,110px) - 105px - env(safe-area-inset-bottom,0px)));
+  overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;
+ }
+}
+@media(orientation:landscape) and (max-height:500px){
+ #stage #battle-ui.on.touch-battle .cb-finale-hud{
+  max-height:max(36px,calc(100% - var(--cb-rpg-hud-top,110px) - 172px - env(safe-area-inset-bottom,0px)));
+ }
+}
