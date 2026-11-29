@@ -6625,8 +6625,10 @@ class CaptureBattle {
       this.hurtMe(dealt, x, y, target);
       // Task #57 P3 吟唱打断 (enemy→me): wild heavy hit on a player cat mid-
       // windup cancels its pending cast + refunds the slot cd. Mirror of the
-      // me→enemy branch above.
-      if (dealt > 0) {
+      // me→enemy branch above. Supervisor advisory 2026-11-29: mirror the
+      // `isChanneledTick → null tier` guard from :6568 so a future heavy-
+      // channeled wild skill (none exist today) can't tick-spam interrupts.
+      if (dealt > 0 && !skill?.isChanneledTick) {
         const enemyHeavy = !!skill?.heavy || ['melee','dash','pounce','leap'].includes(skill?.kind);
         const enemyTier = enemyHeavy ? 'heavy' : null;
         if (enemyTier) this.interruptPendingCast(target, enemyTier);

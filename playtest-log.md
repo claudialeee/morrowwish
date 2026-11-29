@@ -2908,3 +2908,9 @@ RSI cycle 2026-11-28T22:*Z: 5 candidates (mid-mid-mid island mutation, hp-stairc
 
 ## RSI
 RSI cycle 2026-11-28T23:*Z: 5 agent-proposed candidates (mid-mid-mid-rush-mid, q-ready-dilate, hp-inverse-width, closing-hp-cross, e-charge-telegraph). Parallel path was silently broken for N cycles (master/worker _cacheKey mismatch — master hashed `band.toString()` wrapper text, worker hashed `bandBody` raw source → always-miss → "produced no cache — skipping" for every agent candidate). Fixed in dd144d8f. This cycle is the FIRST honest agent-evaluation in several cycles. Rank: agent:closing-hp-cross 0.223 (new best among agents this cycle but below rule disciplined-hug 0.253 + baseline 0.220), hp-inverse-width 0.195, q-ready-dilate 0.155, e-charge-telegraph 0.152, mid-mid-mid-rush-mid 0.115. No agent beat engine baseline on the MOBA judge, no new niche filled. Archive 9/256, best still rule disciplined-hug 0.253.
+
+## RSI
+RSI cycle 2026-11-28T23:47Z: 5 agent-proposed candidates (far-slow-patient, narrow-mid-fast, stamina-dilate, qe-both-ready-leap, stomp-pull-back). No agent beat MOBA judge baseline 0.220. Best agent qe-both-ready-leap 0.186. Archive 8/256 (one niche reassigned on rebuild — net 0 new cells filled). Best still rule disciplined-hug 0.253.
+
+## RSI
+RSI cycle 2026-11-29T00:41Z: 5 agent candidates (triangle-hp-cd-cross, cd-pressure-dilate, closing-reverse-tight, team-aware-peel, pack-count-tight). Best agent `triangle-hp-cd-cross` 0.224 (edges baseline 0.220 by rounding, not a clean win). Archive 8→**9/256** — new niche filled this cycle (one of the agent proposals landed in an untouched cell). Best still rule disciplined-hug 0.253.
