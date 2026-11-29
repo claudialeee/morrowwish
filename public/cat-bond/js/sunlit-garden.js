@@ -127,10 +127,19 @@
     if(phase==='meet')add('跳过此次相遇','Skip this encounter',travel,false);
     guide.append(toggle);if(phase==='meet'){const skip=row.lastElementChild;if(skip)guide.append(skip);}
     const help=document.createElement('details');help.className='sg-optional-guide';
-    const summary=document.createElement('summary');summary.textContent=en?'Explore & raise cats':'探索与猫咪养成';
-    const description=document.createElement('p');description.textContent=en?'Explore the garden, find wild cats and challenge them to recruit new companions. Use the menu to raise cats, learn skills and form a team. Every region has more discoveries and wild cats. All of these are optional; continue the story whenever you like.':'探索花园，寻找野猫并挑战它们，收集新的猫咪伙伴。通过菜单培养猫咪、学习技能、搭配队伍。之后的每个地区也有探索和野猫挑战。这些都是可选玩法，随时可以继续主线。';
-    const search=document.createElement('button');search.type='button';search.textContent=en?'Find a wild cat':'寻找野猫';search.onclick=()=>{if(active&&state()===visitedState&&game.scene==='yard'&&!game.worldDialogueOpen?.()){const yard=game.yard;if(!yard?.bushes?.length)return;if(!yard.hide)yard.startHideAndSeek();const spot=yard.hide?.spot;if(spot){game.yardWalkTo(spot.x,spot.y,()=>game.yardTap(spot.x,spot.y));help.open=false;}}};
-    help.append(summary,description,search);guide.append(help);
+    const summary=document.createElement('summary');summary.textContent=en?'New player guide · Where to play':'新手指南 · 去哪里玩';
+    help.append(summary);
+    const entries=[
+      ['自由探索','Explore','点击花园或各地区的道路移动；点击蝴蝶、鱼饼、宝藏、猫咪等标记互动。','Tap paths to walk; tap butterflies, fish cakes, caches and cats to interact.'],
+      ['野猫挑战与收集','Wild cats & collecting','右上角菜单 → 花园活动 → 寻找野猫；在后续地区点击地图上的野猫，或菜单 → 任务与探索 → 探索与支线列表。战胜野猫可邀请它加入。','Top-right Menu → Garden activities → Find wild cats. In later regions, tap wild cats on the map or use Menu → Quests and exploration → Exploration & side quest list. Win to recruit them.'],
+      ['养成与技能','Training & skills','右上角菜单 → 星月之书 → 猫咪，选择伙伴查看养成及技能；在花园活动中也可喂食、逗猫。','Menu → Resonance Book → Cats: choose a companion for training and skills. Garden activities also offers feeding and play.','cats'],
+      ['编队与合击','Party & duo moves','星月之书 → 队伍／双猫羁绊；调整出战伙伴和双猫组合。','Resonance Book → Party / Duo Bonds: select fighters and duo partners.','party'],
+      ['图鉴、道具和家园','Catdex, items & home','星月之书 → Catdex／背包／工坊；菜单 → 花园活动 → 家园布置。','Resonance Book → Catdex / Inventory / Workshop; Menu → Garden activities → Garden design.','dex']
+    ];
+    for(const [zh,enTitle,zhCopy,enCopy,tab] of entries){const section=document.createElement('section'),title=document.createElement('strong'),copy=document.createElement('p');title.textContent=en?enTitle:zh;copy.textContent=en?enCopy:zhCopy;section.append(title,copy);if(tab){const button=document.createElement('button');button.type='button';button.dataset.guideBook=tab;button.textContent=en?'Open '+enTitle:'打开'+zh;button.onclick=()=>{if(active&&state()===visitedState&&window.ResonanceBook?.open?.(tab))help.open=false;};section.append(button);}help.append(section);}
+    const search=document.createElement('button');search.type='button';search.dataset.gardenWildGuide='true';search.textContent=en?'Find a wild cat now':'现在寻找野猫';search.onclick=()=>{if(active&&state()===visitedState&&game.scene==='yard'&&!game.worldDialogueOpen?.()){const yard=game.yard;if(!yard?.bushes?.length)return;if(!yard.hide)yard.startHideAndSeek();const spot=yard.hide?.spot;if(spot&&game.yardWalkTo(spot.x,spot.y,()=>game.discoverYardWild()))help.open=false;}};
+    const foot=document.createElement('p');foot.textContent=en?'All optional. The next main quest is always shown at the top left. Later regions have more wild cats, treasures and discoveries.':'以上均为可选玩法。左上角一直显示主线下一步，后续地区还有更多野猫、宝藏与探索内容。';
+    help.append(search,foot);guide.append(help);
   }
   function approachHomeNpc(id){
     if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.())return false;
