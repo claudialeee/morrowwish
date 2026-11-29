@@ -1,0 +1,47 @@
+name: Starbell three UI acceptance
+on:
+  push:
+    branches: [qa/starbell-three-ui-20261128]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [wide, portrait]
+    env:
+      STARBELL_WORK_PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check scripts/test-starbell-three-ui-browser.mjs
+          node scripts/test-cat-bond-battle-hud.mjs
+          node scripts/test-starbell-visible-map-labels.mjs
+      - uses: ./.github/actions/starbell-browser-setup
+        with:
+          npm-ci: 'false'
+      - name: Isolated three UI browser acceptance
+        run: |
+          set -euo pipefail
+          node scripts/cat-bond-local-cloud-server.mjs >/tmp/three-ui-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null
+          node scripts/test-starbell-three-ui-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: three-ui-${{ matrix.profile }}
+          path: |
+            artifacts/three-ui/
+            artifacts/work-closure/
+            /tmp/three-ui-server.log
+          if-no-files-found: warn
