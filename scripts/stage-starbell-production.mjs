@@ -56,6 +56,10 @@ export async function stageStarbellProduction(out){
       console.log('Reused verified immutable Starbell bundle:',pin.sha);return;
     }catch(error){console.log('Starbell cache miss or invalid; rebuild exact source:',error.message);}
   }
+  // A cache miss must have the same tools as the accepted preview build.
+  for(const tool of ['ffmpeg','ffprobe'])
+    if(spawnSync(tool,['-version'],{stdio:'ignore'}).status!==0)
+      throw Error('Missing Starbell production build prerequisite: '+tool);
   const git=(args,opts={})=>execFileSync('git',args,{encoding:'utf8',...opts});
   if(spawnSync('git',['cat-file','-e',pin.sha+'^{commit}'],{stdio:'ignore'}).status!==0)
     git(['fetch','--no-tags','--depth=1','origin',pin.sha],{stdio:'inherit'});
