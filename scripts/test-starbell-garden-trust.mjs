@@ -20,7 +20,8 @@ for(const id of Object.keys(gardenSecrets)){
 }
 const all={...end,trust:Object.fromEntries(Object.keys(gardenSecrets).map(id=>[id,2])),ending:true};
 assert.equal(new Set(Array.from({length:13},(_,i)=>gardenFeaturedVisitor(campaign,all,i+1))).size,13);
-assert.equal(gardenTrustReady(campaign,{...all,completed:[]},"qilan"),false);
+assert.equal(gardenTrustReady(campaign,{...all,completed:[]},"qilan"),true);
+assert.equal(gardenTrustReady(campaign,{...all,trust:{qilan:1},completed:[]},"qilan"),false);
 assert.equal(gardenTrustReady(campaign,{...all,completed:["sky:S-05","library:M-03"]},"muling"),false);
 const legacy=makeEngine(campaign).snapshot(),idx=campaign.scenes.findIndex(x=>x.id==="harbor:H-05")+1;
 legacy.completed=campaign.scenes.slice(0,idx).map(x=>x.id);legacy.scene=campaign.scenes[idx].id;legacy.cursor=0;
