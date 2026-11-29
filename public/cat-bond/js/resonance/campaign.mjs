@@ -2290,29 +2290,29 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "檐灯爷爷，我得跟您说件事。是我松开了星铃的锁，害阿婆忘了回家的路。对不起。",
-            "en": "Alder, I need to tell you something. I loosened the Star Bell's lock. That's why Gran forgot her way home. I'm sorry."
+            "zh": "我得去向阿婆道歉。",
+            "en": "I need to apologize to Gran."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "她家门铃还坏着。我能去帮她修吗？",
-            "en": "Her doorbell's still broken. May I go fix it?"
-          }
-        },
-        {
-          "speaker": "jiedeng",
-          "text": {
-            "zh": "你自己去跟她说吧。她愿意，你就帮她。别替她拿主意。",
-            "en": "Go tell her yourself. Help if she wants you to. Don't decide for her."
+            "zh": "是我松开了星铃的锁，害她忘了回家的路。",
+            "en": "I loosened the Star Bell's lock. That's why she forgot her way home."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "嗯。我会跟她说清楚，也会去问问其他受影响的猫。",
-            "en": "I will. I'll tell her what happened, and speak with the other cats who were hurt too."
+            "zh": "她家的门铃还坏着。我想问问她，愿不愿意让我修好。",
+            "en": "Her doorbell is still broken. I'll ask if she'd like me to mend it."
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "我也会去向其他受影响的猫道歉。",
+            "en": "I'll apologize to the other cats who were hurt, too."
           }
         },
         {
