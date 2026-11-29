@@ -111,3 +111,6 @@ console.log('29 approved localized names, seven stable templates, portrait coord
  assert.ok(festivalSource.includes('actor.en}’s Shadow Puppet Theater'));
  assert.ok(festivalSource.includes('actor.zh}的皮影小剧场'));
  console.log('Runtime display-name audit PASS: '+checked+' source/preview files, festival labels use the canonical cast');
+
+// A battle's map and action menu use the same localized name as its HUD.
+for(const [id,op] of Object.entries({forest:'battle:root-guardian',sky:'battle:gale-guardian',library:'battle:mirror-guardian',starfall:'battle:star-guardian'}))assert.deepEqual(layouts[id].features[op].slice(2),REGIONAL_BOSSES[id].name,id+' map boss label');

@@ -1,10 +1,11 @@
+import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=guardian-top-20261128";
 // Moonmirror Library: three physical archive stations, verified Catdex records,
 // and independent reconstruction of the hidden inward-route ledger.
 import {newMirror,advanceMirror,mirrorStagePose,mirrorNextFoot} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import {visibleBounds} from "./canon22-art.mjs";
 export const libraryPoints=Object.freeze({
  "puzzle:library-echo":[.67,.40,"前往镜廊，寻找旧记录","Explore the mirror gallery for old records"],
- "battle:mirror-guardian":[.76,.40,"镜影守卫","Mirror Guardian"],
+ "battle:mirror-guardian":[...REGIONAL_BOSSES.library.point,...REGIONAL_BOSSES.library.name],
  "explore:routing-record":[.82,.36,"查看借阅记录","Read the borrowing records"],
  "puzzle:two-route-model":[.82,.36,"六地桌上模型 · 验证两条路线","Six-region model · Compare the two routes"],
  "repair:library":[.89,.29,"月镜圣所","Moonmirror sanctuary"],

@@ -1,0 +1,35 @@
+name: Starbell focused boss names and dialogue assets
+on:
+  push:
+    branches: [fix/starbell-boss-labels-and-dialogue-assets-20261129]
+permissions:
+  contents: read
+concurrency:
+  group: starbell-boss-dialogue-assets
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify all names and syntax
+        run: |
+          node scripts/test-starbell-boss-dialogue-assets.mjs
+          for file in public/cat-bond/js/resonance/*.mjs; do node --check "$file"; done
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install chromium
+      - name: Verify portrait failures and both cloud illustrations in browser
+        run: |
+          set -euo pipefail
+          node scripts/cat-bond-local-cloud-server.mjs >/tmp/starbell-assets.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
+          STARBELL_ASSET_BROWSER=1 node scripts/test-starbell-boss-dialogue-assets.mjs
+          node scripts/test-starbell-sky-lookout-browser.mjs
