@@ -5,6 +5,10 @@ const root=(process.env.LANGUAGE_QA_ORIGIN||'http://127.0.0.1:8765').replace(/\/
 const slugs=['','cat-bond','color-current','echo-heist','elsewhere','flip-dash',
 'grid-glider','mirror-mosaic','orbit-escape','parcel-panic','pawsibly-innocent',
 'perfect-pour','pocket-aquarium','tiny-town','tower-tuck','traffic-tangle'];
+const requested=(process.env.LANGUAGE_QA_SLUGS||'').split(',').filter(Boolean);
+assert.ok(requested.every(s=>slugs.includes(s)),'Unknown LANGUAGE_QA_SLUGS');
+assert.ok(!requested.length||process.env.LANGUAGE_QA_HOME_ONLY!=='1','Conflicting language QA scope');
+const selected=process.env.LANGUAGE_QA_HOME_ONLY==='1'?['']:requested.length?[...new Set(requested)]:slugs;
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const errors=[];let checks=0;
 async function scan(page,slug,lang,phase){
@@ -40,7 +44,7 @@ async function scan(page,slug,lang,phase){
  checks++;console.log('PASS '+(slug||'home')+' '+lang+' '+phase);
 }
 try{
- for(const width of [390,1280])for(const lang of ['en','zh'])for(const slug of (process.env.LANGUAGE_QA_HOME_ONLY==='1'?['']:slugs)){
+ for(const width of [390,1280])for(const lang of ['en','zh'])for(const slug of selected){
   const ctx=await browser.newContext({viewport:{width,height:844}});
   const page=await ctx.newPage(),key=(slug||'home')+' '+lang+' '+width;
   // Capture the final text that actually reaches Canvas after game i18n hooks.
@@ -109,5 +113,5 @@ try{
   }finally{await ctx.close()}
  }
 }finally{await browser.close()}
-console.log('Browser language gate: '+checks+' checks, 16 routes, English/Chinese, phone/desktop.');
+console.log('Browser language gate: '+checks+' checks, '+selected.length+' routes, English/Chinese, phone/desktop.');
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1}

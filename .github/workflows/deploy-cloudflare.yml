@@ -295,6 +295,14 @@ jobs:
             if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$base^{commit}" && git diff --no-renames --name-only "$base" "$GITHUB_SHA" -- public src promotion/social-metrics-snapshot.json scripts/build-pages.mjs scripts/render-social-cards.mjs scripts/discovery.mjs scripts/fetch-cat-music.sh scripts/stage-starbell-production.mjs scripts/starbell-production-pin.json cloudflare-pages/wrangler.jsonc package.json package-lock.json > /tmp/mw-release-paths-all; then
               grep -vE '^public/(cat-bond|pawsibly-innocent)/' /tmp/mw-release-paths-all > /tmp/mw-release-paths || test "$?" -eq 1
               cat /tmp/mw-release-paths
+              # Known standalone mini-games never require unrelated RPG browser replay.
+              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^public/(color-current|echo-heist|elsewhere|flip-dash|grid-glider|mirror-mosaic|orbit-escape|parcel-panic|perfect-pour|pocket-aquarium|tiny-town|tower-tuck|traffic-tangle)/' /tmp/mw-release-paths; then
+                if git diff --quiet --diff-filter=D "$base" "$GITHUB_SHA" -- public; then
+                  scope=mini
+                  mini_slugs=$(cut -d/ -f2 /tmp/mw-release-paths | sort -u | paste -sd, -)
+                  echo "mini_slugs=$mini_slugs" >> "$GITHUB_OUTPUT"
+                fi
+              fi
               # Dashboard-only changes have no gameplay/layout dependency.
               if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/studio-insights/.*|src/(analytics(-checkpoint)?|tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js|promotion/social-metrics-snapshot\.json)$' /tmp/mw-release-paths; then
                 scope=dashboard
@@ -302,7 +310,7 @@ jobs:
               if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(src/worker\.js|scripts/(build-pages|scoped-game-release|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing)\.yml|vercel\.json)$' /tmp/mw-release-paths; then
                 scope=starbell
               fi
-              if [ "$scope" != starbell ] && [ "$scope" != dashboard ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/(analytics(-checkpoint)?|worker)\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
+              if [ "$scope" != starbell ] && [ "$scope" != dashboard ] && [ "$scope" != mini ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/(analytics(-checkpoint)?|worker)\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
                 # The only config-only exception is the existing analytics checkpoint flag.
                 # A binding, project, runtime or other config change must fail closed.
                 if python3 - "$base" "$GITHUB_SHA" <<'PY'
@@ -374,7 +382,7 @@ jobs:
           set -euo pipefail
           # The full source gate includes unrelated game AI, progression and art.
           # Scoped site changes instead use the dedicated fixture and route contracts.
-          if [[ "$RELEASE_QA_SCOPE" == full ]]; then
+          if [[ "$RELEASE_QA_SCOPE" == full || "$RELEASE_QA_SCOPE" == mini ]]; then
             npm run check
           else
             node --check public/telemetry.js
@@ -456,6 +464,25 @@ jobs:
           sleep 2
           LANGUAGE_QA_HOME_ONLY=1 node scripts/language-browser-smoke.mjs
           node scripts/test-dashboard-history-browser.mjs
+      - name: Verify only changed standalone games in both languages
+        if: steps.scope.outputs.scope == 'mini'
+        env:
+          LANGUAGE_QA_SLUGS: ${{ steps.scope.outputs.mini_slugs }}
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public > /tmp/mw-mini-qa.log 2>&1 &
+          sleep 2
+          node scripts/language-browser-smoke.mjs
+          IFS=, read -ra games <<< "$LANGUAGE_QA_SLUGS"
+          for game in "${games[@]}"; do
+            case "$game" in
+              elsewhere|tiny-town|flip-dash|parcel-panic|pocket-aquarium)
+                GAME_TEST_SCOPE="$game" node scripts/mobile-playtest.mjs
+                GAME_TEST_SCOPE="$game" node scripts/fullscreen-smoke.mjs
+                ;;
+            esac
+          done
       - name: Verify only the changed dashboard with local fixture data
         if: steps.scope.outputs.scope == 'dashboard'
         run: |
@@ -526,7 +553,31 @@ jobs:
           cd cloudflare-pages
           ../node_modules/.bin/wrangler pages deploy public --project-name morrowwish --branch main
       - name: Verify published Starbell production identity and both orientations
+        if: steps.scope.outputs.scope == 'full' || steps.scope.outputs.scope == 'starbell' || steps.scope.outputs.scope == 'site'
         run: node scripts/verify-vercel-static-routing.mjs
+      - name: Verify changed standalone game bytes and public entries
+        if: steps.scope.outputs.scope == 'mini'
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const paths=fs.readFileSync('/tmp/mw-release-paths','utf8').split('\n').filter(Boolean).map(p=>p.slice(7));
+          const slugs=[...new Set(paths.map(p=>p.split('/')[0]))];
+          async function verify(origin,rel) {
+            const expected=fs.readFileSync('cloudflare-pages/public/'+rel);
+            for(let i=0;i<5;i++){
+              try{
+                const r=await fetch(origin+'/'+rel.split('/').map(encodeURIComponent).join('/')+'?qa='+process.env.GITHUB_SHA+'-'+i,{signal:AbortSignal.timeout(15000)});
+                if(r.ok&&expected.equals(Buffer.from(await r.arrayBuffer())))return;
+              }catch{}
+              if(i<4)await new Promise(r=>setTimeout(r,2000));
+            }
+            assert.fail('Stale or absent game asset: '+origin+'/'+rel);
+          }
+          for(const rel of paths)await verify('https://morrowwish.pages.dev',rel);
+          for(const slug of slugs)await verify('https://morrowwish.vercel.app',slug+'/index.html');
+          console.log('Verified exact standalone release bytes: '+slugs.join(', '));
+          NODE
       - name: Verify Cloudflare site and analytics API
         if: steps.scope.outputs.scope == 'full'
         run: |

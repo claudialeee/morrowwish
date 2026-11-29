@@ -9,6 +9,7 @@ on:
       - '.github/workflows/verify-release-cost-contract.yml'
       - 'scripts/scoped-game-release.mjs'
       - 'scripts/browser-test-pawsibly.mjs'
+      - 'scripts/language-browser-smoke.mjs'
       - 'scripts/check-release-media.py'
       - 'scripts/portal-work-needed.mjs'
       - 'scripts/test-release-cost-contract.mjs'
@@ -32,6 +33,7 @@ jobs:
       - run: |
           node --check scripts/scoped-game-release.mjs
           node --check scripts/browser-test-pawsibly.mjs
+          node --check scripts/language-browser-smoke.mjs
           node --check scripts/stage-starbell-production.mjs
           node scripts/cloudflare-online-qa-budget.mjs --self-test
           node --check scripts/portal-work-needed.mjs

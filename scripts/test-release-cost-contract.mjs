@@ -46,7 +46,7 @@ const dashLine=d.split('\n').find(l=>l.includes('grep -Ev')&&l.includes('promoti
 const dashPattern=new RegExp(dashLine.match(/grep -Ev '([^']+)'/)[1]);
 for(const p of ['public/studio-insights/index.html','src/analytics.js','src/social-native.js','promotion/social-metrics-snapshot.json']) assert.ok(dashPattern.test(p),p);
 for(const p of ['public/cat-bond/js/ui.js','public/pawsibly-innocent/game.js','public/telemetry.js','public/lang.js','scripts/build-pages.mjs','package-lock.json']) assert.ok(!dashPattern.test(p),p);
-assert.ok(d.includes('if [[ "$RELEASE_QA_SCOPE" == full ]]; then\n            npm run check'));
+assert.ok(d.includes('if [[ "$RELEASE_QA_SCOPE" == full || "$RELEASE_QA_SCOPE" == mini ]]; then\n            npm run check'));
 assert.ok(d.includes("if: steps.scope.outputs.scope == 'dashboard'"));
 for(const n of ['cat-bond-status-hitfeel','cat-bond-ult-vfx','cat-bond-ward']){
  const trigger=read('.github/workflows/'+n+'.yml').split('  workflow_dispatch:')[0];
@@ -61,3 +61,12 @@ assert.ok(paw.includes("if(mode!=='layout')"));
 assert.ok(d.includes('export PAWSIBLY_QA_MODE=layout'));
 assert.ok(d.includes('PAWSIBLY_QA_MODE=shared-audio node scripts/browser-test-pawsibly.mjs'));
 assert.ok(read('scripts/scoped-game-release.mjs').includes("return 'layout'"));
+
+// Standalone game edits run selected browser routes and compare exact deployed bytes.
+assert.ok(d.includes('scope=mini'));
+const miniLine=d.split('\n').find(l=>l.includes("grep -Ev '^public/(color-current"));
+const miniPattern=new RegExp(miniLine.match(/grep -Ev '([^']+)'/)[1]);
+for(const p of ['public/flip-dash/game.js','public/tiny-town/game-v4.js','public/pocket-aquarium/index.html'])assert.ok(miniPattern.test(p),p);
+for(const p of ['public/cat-bond/js/ui.js','public/pawsibly-innocent/game.js','public/telemetry.js','public/studio-insights/index.html','public/audio/shared.ogg'])assert.ok(!miniPattern.test(p),p);
+assert.ok(read('scripts/language-browser-smoke.mjs').includes('LANGUAGE_QA_SLUGS'));
+assert.ok(d.includes('Verify changed standalone game bytes and public entries'));
