@@ -257,6 +257,19 @@ function readSlots() {
 // The save book is shared across tabs; the loaded game's destination is not.
 // Keep the localStorage value only as a preference for newly opened tabs.
 let tabActiveSlot = null;
+// A lease identifies the exact persisted adventure revision loaded by this page.
+// Legacy records work without migration; new writes have unique identities.
+let loadedLease = null, conflictNotified = false;
+const writeIdentity=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+const slotStamp=(book,id)=>{const e=book.slots?.[id];return e?JSON.stringify([e.writeId||null,e.revision,e.savedAt,e.checksum]):JSON.stringify(["empty",book.deleted?.[id]?.deletedAt||0]);};
+function bindLease(id,stamp){loadedLease={id,stamp};conflictNotified=false;}
+function conflict(id){
+ if(!conflictNotified){
+  conflictNotified=true;
+  try{window.__game?.toast?.({zh:"此存档已在另一页面更新或删除。请重新读档，当前页面不会覆盖它。",en:"This save changed or was deleted in another page. Reload the save; this page will not overwrite it."});}catch(_){}
+ }
+ return {ok:false,reason:"save_conflict",slotId:id};
+}
 function activeSlot() {
   if (tabActiveSlot !== null) return tabActiveSlot;
   let id;
@@ -348,6 +361,7 @@ function makeSlotRecord(data, savedAt, revision) {
   const raw = JSON.stringify(copy);
   return {
     schemaVersion: 1,
+    writeId: writeIdentity(),
     revision: Math.max(1, Number(revision) || 1),
     savedAt: Number(savedAt) || Date.now(),
     checksum: saveChecksum(raw),
@@ -358,6 +372,7 @@ function persistSlot(id, data, options = {}) {
   if (!SAVE_SLOT_IDS.includes(id)) return { ok: false, reason: 'invalid_slot' };
   const book = migrateLegacySave();
   const previous = book.slots[id];
+  if (options.expectedStamp !== undefined && slotStamp(book,id)!==options.expectedStamp) return conflict(id);
   if (previous && !options.overwriteConfirmed && !options.allowOverwrite)
     return { ok: false, reason: 'confirmation_required', slotId: id };
   const revision = (Number(previous?.revision) || 0) + 1;
@@ -369,7 +384,7 @@ function persistSlot(id, data, options = {}) {
   }
   const result = writeSlots(book);
   if (!result.ok) return result;
-  return { ok: true, slotId: id, revision, savedAt: book.slots[id].savedAt };
+  return { ok: true, slotId: id, revision, savedAt: book.slots[id].savedAt, stamp:slotStamp(book,id) };
 }
 function normalizeLoadedState(data) {
   const next = Object.assign(DEFAULT_STATE(), cloneSaveData(data));
@@ -465,7 +480,15 @@ function save() {
   if (!S.gameStarted && !(Array.isArray(S.cats) && S.cats.length)) return { ok: false, reason: 'not_started' };
   flushPlayTime();
   S.lastSeen = Date.now();
-  try { return persistSlot(activeSlot(), buildSaveSnapshot(), { allowOverwrite: true, savedAt: S.lastSeen }); }
+  try {
+    const id=activeSlot();
+    if(loadedLease && loadedLease.id!==id) return conflict(id);
+    const book=migrateLegacySave();
+    if(!loadedLease && (book.slots[id]||book.deleted?.[id])) return conflict(id);
+    const result=persistSlot(id,buildSaveSnapshot(),{allowOverwrite:true,savedAt:S.lastSeen,expectedStamp:loadedLease?.stamp??slotStamp(book,id)});
+    if(result.ok)bindLease(id,result.stamp);
+    return result;
+  }
   catch (error) { return { ok: false, reason: 'adapter_failed', error: String(error?.message || error) }; }
 }
 // Transient overlays must be invalidated synchronously, but only after a successful slot transition.
@@ -497,6 +520,7 @@ function load(slotId) {
     sessionStartedAt = Date.now();
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
     if (book.migrated) writeSlots(book);
+    bindLease(id,slotStamp(book,id));
     notifyActiveSaveChanged();
     return true;
   } catch (e) {
@@ -607,7 +631,7 @@ function startNewGame(slotId, options = {}) {
       if (typeof adapter.reset !== 'function') throw new Error('Save system requires a reset handler: '+key);
       adapter.reset();
     }
-    result = persistSlot(slotId, buildSaveSnapshot(), { allowOverwrite: true, savedAt: Date.now() });
+    result = persistSlot(slotId, buildSaveSnapshot(), { allowOverwrite: true, savedAt: Date.now(), expectedStamp:slotStamp(book,slotId) });
   }
   catch (error) { result = { ok: false, reason: 'adapter_failed', error: String(error?.message || error) }; }
   if (!result.ok) {
@@ -620,6 +644,7 @@ function startNewGame(slotId, options = {}) {
     }
     return false;
   }
+  bindLease(slotId,result.stamp);
   notifyActiveSaveChanged();
   return true;
 }
@@ -633,7 +658,13 @@ function saveToSlot(slotId, options = {}) {
   if (!SAVE_SLOT_IDS.includes(slotId) || !S.gameStarted) return { ok: false, reason: 'invalid_state_or_slot' };
   flushPlayTime();
   S.lastSeen = Date.now();
-  try { return persistSlot(slotId, buildSaveSnapshot(), { ...options, savedAt: S.lastSeen }); }
+  try {
+    const book=migrateLegacySave();
+    if(!loadedLease||loadedLease.id!==activeSlot()||slotStamp(book,loadedLease.id)!==loadedLease.stamp)return conflict(activeSlot());
+    const result=persistSlot(slotId,buildSaveSnapshot(),{...options,savedAt:S.lastSeen,expectedStamp:slotStamp(book,slotId)});
+    if(result.ok&&slotId===loadedLease.id)bindLease(slotId,result.stamp);
+    return result;
+  }
   catch (error) { return { ok: false, reason: 'adapter_failed', error: String(error?.message || error) }; }
 }
 function importSaveSlot(slotId, data, metadata = {}) {

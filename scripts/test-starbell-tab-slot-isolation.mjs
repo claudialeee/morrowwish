@@ -22,3 +22,17 @@ assert.equal(A2.activeSlot(),'slot1');
 assert.equal(A2.load(),true);
 assert.equal(A2.S.coins,111);
 console.log('Cross-tab slot isolation PASS');
+
+const C=tab(storage());assert.equal(C.loadSlot('slot1'),true);
+A2.S.coins=301;assert.equal(A2.save().ok,true);
+C.S.coins=999;assert.equal(C.save().reason,'save_conflict');
+assert.equal(C.saveToSlot('slot1',{overwriteConfirmed:true}).reason,'save_conflict');
+assert.equal(A2.getSaveSlot('slot1').data.state.coins,301);
+assert.equal(B.deleteSaveSlot('slot1',{confirmed:true}).ok,true);
+assert.equal(A2.save().reason,'save_conflict');
+assert.equal(A2.getSaveSlot('slot1'),null);
+assert.equal(B.startNewGame('slot1'),true);
+B.S.coins=500;assert.equal(B.save().ok,true);
+assert.equal(A2.save().reason,'save_conflict');
+assert.equal(A2.getSaveSlot('slot1').data.state.coins,500);
+console.log('Stale revision, deletion and replacement protection PASS');
