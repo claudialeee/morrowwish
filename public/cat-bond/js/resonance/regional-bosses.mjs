@@ -34,7 +34,7 @@ export function guardianProfile(id,field,difficulty){
  const solo=active.length===1?({harbor:.62,forest:.55,forge:.85,sky:.70,library:.78,starfall:.72,mastery:.78}[id]):1;
  // Chapter bosses retain their signature attacks and remain damageable throughout.
  const main=id!=="mastery",casual=main&&!hardcore;
- return {...p,hp:Math.max(65,Math.round(base*p.hp*solo*(hardcore?1.12:1)*(casual&&active.length>1&&id!=="forge"?1.25:1))),attack:p.attack*(casual?1.45:1),period:p.period*(casual?.85:1),shot:p.shot*(casual?.82:1),hazard:p.hazard*(hardcore?1.18:1)*(casual?1.3:1),pressure:casual?({harbor:.09,forest:.105,forge:.115,sky:.105,library:.12,starfall:.12})[id]:0,healScale:casual?.45:1,hardcore};
+ return {...p,hp:Math.max(65,Math.round(base*p.hp*solo*(hardcore?1.12:1)*(casual&&active.length>1?({harbor:1.12,forest:1.40,forge:1.10,sky:1.37,library:1.40,starfall:1.40})[id]:1))),attack:p.attack*(casual?1.45:1),period:p.period*(casual?.85:1),shot:p.shot*(casual?.82:1),hazard:p.hazard*(hardcore?1.18:1)*(casual?1.3:1),pressure:casual?(active.length===1?{harbor:.09,forest:.105,forge:.115,sky:.105,library:.12,starfall:.12}:{harbor:.05,forest:.18,forge:.15,sky:.18,library:.20,starfall:.20})[id]:0,healScale:casual?.45:1,hardcore};
 }
 // Stable encounter archetypes, not additional collectible cats.
 export const bossTemplates=Object.freeze({harbor:"shell",forest:"clover",forge:"cinder",sky:"fizz",library:"button",starfall:"sunlace",mastery:"aurora"});
