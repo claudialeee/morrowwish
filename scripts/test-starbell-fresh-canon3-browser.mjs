@@ -97,7 +97,7 @@ try{
     // Inspect actual canvas drawing after the real ending, not a synthetic pregame fixture.
     const homeProof=await page.evaluate(async()=>{
       const g=__game,ctx=g.ctx,original=ctx.drawImage,drawn=new Set(),placement=g.yard.placement;
-      ctx.drawImage=function(im,...args){const match=String(im?.src||'').match(/\\/garden\\/projects\\/([^/]+)\\.svg(?:\\?|$)/);if(match)drawn.add(match[1]);return original.call(this,im,...args);};
+      ctx.drawImage=function(im,...args){const src=String(im?.src||'').split('?')[0];const prefix='/garden/projects/';if(src.includes(prefix)&&src.endsWith('.svg'))drawn.add(src.split(prefix).pop().slice(0,-4));return original.call(this,im,...args);};
       try{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
         const progress=GardenProjects.progress();
         const unexpected=progress.filter(p=>p.level<=0&&drawn.has(p.id)).map(p=>p.id);
