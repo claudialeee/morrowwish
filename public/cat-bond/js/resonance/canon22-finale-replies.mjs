@@ -34,3 +34,15 @@ export function centralEchoHealth(teamMaxHp,isCentral){
  const hp=Math.max(1,Number.isFinite(teamMaxHp)?teamMaxHp:1);
  return Math.max(isCentral?55:35,Math.round(hp*(isCentral?1:.12)));
 }
+
+// Damage milestones wake the already-restored regional bells. No movement or
+// invulnerability gate: both cohorts may respond together after a large hit.
+export function advanceHealthReplies(edges,hpFraction,dt,at){
+ const lit=[];
+ for(let i=0;i<edges.length;i++){
+  const edge=edges[i],threshold=i<3?.8:.4;
+  if(!edge.cleared&&hpFraction<=threshold)clearReplySource(edge,at);
+  if(edge.cleared&&!edge.done&&advanceReply(edge,dt,at,true,1.5)==="second")lit.push(i);
+ }
+ return lit;
+}

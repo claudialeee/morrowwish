@@ -3,7 +3,7 @@ import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud}
 // Real-time finale adapter for the existing CaptureBattle; narrative state remains in the active slot.
 import {campaign} from "./campaign.mjs";
 import {REGION_KITS} from "./regional-combat.mjs?v=player-acceptance-20261128-r1";
-import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth} from "./canon22-finale-replies.mjs";
+import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth,advanceHealthReplies} from "./canon22-finale-replies.mjs";
 export const PHASES=Object.freeze({
  "finale:B-01":"battle:inward-gates",
  "finale:B-02":"battle:identify-echo",
@@ -117,7 +117,7 @@ function install(){
   return supportEffects(host()?.supportProfile?.(region),window.State.S.sunlitGarden?.projects?.[region],{bonded,pledge});
  };
  const alive=b=>b.team.filter(f=>f.alive);
- const exposed=(b,f)=>validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)&&f.coreStart!=null&&(f.elapsed-f.coreStart)%((window.State.difficulty()==="casual"?8:6)+5)<(window.State.difficulty()==="casual"?8:6);
+ const exposed=(b,f)=>f.coreStart!=null&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed);
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const notice=(b,zh,en)=>b.game.toast({zh,en});
  const sceneTitle={"finale:B-01":["阻止记忆交换","Stop the memory exchange"],"finale:B-02":["辨认真正的声音","Recognize the true voices"],"finale:B-03":["击败噬忆兽","Defeat the Memory Devourer"]};
@@ -139,7 +139,7 @@ function install(){
    const catSp=fighters.map(c=>window.GameData.speciesById(c.species)).filter(Boolean);
    if(!catSp.length)return;
    // The lead species is a physics/stat template only. Finale enemies are not collectible cats.
-   const pack=id==="finale:B-01"?[base]:id==="finale:B-02"?[catSp[0],catSp[0],catSp[1]||catSp[0],catSp[1]||catSp[0],base,base]:[base,base,base];
+   const pack=id==="finale:B-01"?[base]:id==="finale:B-02"?[catSp[0],catSp[0],catSp[1]||catSp[0],catSp[1]||catSp[0],base,base]:[base];
    game.startBattle(fighters,base,{storyEncounter:"finale",pack});
    const b=game.battle;if(!b)return;
    const f={id,root,token:host().captureAction(),revision:host().snapshot().revision,nodes:finaleNodes(id,b.W,b.H,b.topMargin,b.bottomMargin),elapsed:0,cast:null,cooldown:2.8,cycle:0,confirmed:new Set(),verifiedGroups:new Set(),done:false,clueOpen:false,lastDuoUse:0,echoQuietUntil:0,wrongUntil:0,wrongCount:0,echoGroups:3,probe:null,probeChanged:false,extractionStopped:false};
@@ -221,6 +221,18 @@ function install(){
     const ring=document.getElementById("cb-finale-ring");if(ring)ring.hidden=true;
     const compact=document.getElementById("cb-finale-compact");if(compact){const label=f.cast?tr("躲开铃光 · 击破护盾","Dodge pulse · Break shield"):tr("击破仪式护盾","Break ritual shield");compact.querySelector("[data-compact-goal]").textContent=label;compact.querySelector("[data-compact-count]").textContent=hp+"%";compact.setAttribute("aria-label",goal+" · "+status);}return;
    }
+  if(f.id==="finale:B-03"){
+   const core=b.enemies.find(e=>e.finaleActor==="central"),lit=f.nodes.filter(n=>n.done).length;
+   const goal=core?.alive?(lit===6?tr("六铃共鸣！全力攻击噬忆兽","Six bells in harmony! Strike the Devourer"):tr("攻击噬忆兽，铃光会随战斗自动回应","Attack the Devourer — bells respond as you fight")):tr("噬忆兽已击败，星铃正在回应","Devourer defeated — the Star Bell answers");
+   const progress=tr("古铃 ","Bells ")+lit+"/6";
+   set("[data-finale-objective]",goal);set("[data-finale-count]",progress);el.dataset.phase="resonance";
+   const enemyName=document.getElementById("wild-name");if(enemyName)enemyName.textContent=tr("噬忆兽","Memory Devourer");
+   for(const selector of ["[data-finale-regions]","[data-finale-support]","[data-finale-clue]","[data-finale-record]","[data-finale-focus]"])el.querySelector(selector).hidden=true;
+   const warning=el.querySelector("[data-finale-warning]");warning.hidden=!f.cast;warning.textContent=f.cast?tr("离开红圈！","Dodge the red circle!"):"";
+   const ring=document.getElementById("cb-finale-ring");if(ring)ring.hidden=true;
+   const compact=document.getElementById("cb-finale-compact");if(compact){compact.querySelector("[data-compact-goal]").textContent=f.cast?tr("闪避 · 攻击噬忆兽","Dodge · strike Devourer"):core?.alive?tr("攻击噬忆兽","Strike Devourer"):tr("星铃回应","Star Bell answers");compact.querySelector("[data-compact-count]").textContent=progress;compact.setAttribute("aria-label",goal+" · "+progress);}
+   return;
+  }
   const enemyName=document.getElementById("wild-name");
   el.dataset.phase=first?"tethers":second?"recognition":"resonance";
   if(enemyName)enemyName.textContent=first?tr("暮铃","Luna"):second?tr("辨认虚假影像","Identify the false copies"):tr("噬忆兽","Memory Devourer");
@@ -316,7 +328,14 @@ function install(){
    }
    paint(this);return r;
   }
-  if(e.finaleActor==="central"&&!exposed(this,f))return 0;
+  if(e.finaleActor==="central"){
+   if(!e.alive||!(dmg>0))return 0;
+   const lit=f.nodes.filter(n=>n.done).length;
+   const r=hurt.call(this,e,dmg*(1+lit*.035),...args);
+   advanceHealthReplies(f.nodes.map(n=>n.reply),e.hp/e.maxhp,0,f.elapsed);
+   if(!e.alive){f.cast=null;this.projectiles=[];paint(this);}
+   return r;
+  }
   if(e.finaleActor==="gate"){const n=f.nodes[e.gateIndex];if(n!==f.nodes.find(x=>!x.done)||!(n.openUntil>f.elapsed)||args[2]||!(dmg>0))return 0;n.hits=(n.hits||0)+1;const need=window.State.difficulty()==="casual"?1:2;if(n.hits<need){e.hp=Math.max(1,Math.round(e.maxhp*(need-n.hits)/need));paint(this);this.vfx.ring(n.x,n.y,{r0:12,vr:100,life:.4,color:n.color,width:3});return 0;}dmg=Math.max(dmg,e.maxhp*20);}
   if(e.finaleActor==="reply-source"){const n=f.nodes[e.gateIndex];if(!n||f.nodes.find(x=>!x.done)!==n||!alive(this).some(x=>distance(x,n)<=82))return 0;}
   if(e.finaleActor==="echo"&&(!e.impostor||e.echoObserved<1)){
@@ -352,7 +371,7 @@ function install(){
   const f=b.resonanceFinale;if(!f)return true;
   if(f.id==="finale:B-01")return e.finaleActor==="ritual-shield"&&!f.extractionStopped;
   if(f.id==="finale:B-02")return e.finaleActor==="echo"&&f.probeChanged&&e.echoObserved>=1&&e.impostor;
-  const next=f.nodes.find(n=>!n.done);return next?e.finaleActor==="reply-source"&&f.nodes[e.gateIndex]===next:e.finaleActor==="central"&&exposed(b,f);
+   return e.finaleActor==="central";
  }
  const command=BP.commandedTarget;
  BP.commandedTarget=function(x,y){
@@ -436,29 +455,23 @@ function install(){
    return;
   }
 
-  if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=3.1;}}
-  else{f.cooldown-=d;if(f.cooldown<=0){castPulse(b,f);f.cooldown=3.1;paint(b);}}
-  if(f.id!=="finale:B-03"||b.done)return;
-  const next=f.nodes.find(n=>!n.done);
-  if(!next){if(f.coreStart==null&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)){f.coreStart=f.elapsed;paint(b);}const open=exposed(b,f);if(f.coreVisible!==open){f.coreVisible=open;paint(b);}return;}
-  // The existing AI movement loop owns steering to the active node; no second position writer.
-  const need=2;
-  if(next.required!==need){next.required=need;paint(b);}
-  const near=alive(b).some(x=>distance(x,next)<=56);if(near){next.away=0;next.awayLost=false;}else next.away=(next.away||0)+d;const holding=near;const grace=!near&&(next.away<.6||next.hitGraceUntil>f.elapsed);
-  const group=f.nodes.slice(Math.floor(f.nodes.indexOf(next)/3)*3,Math.floor(f.nodes.indexOf(next)/3)*3+3);if(!near&&!grace&&!next.awayLost){next.awayLost=true;for(const member of group){member.reply.progress=Math.max(0,member.reply.progress-.5);if(member.reply.progress===0)member.reply.firstAt=null;}}const response=near?advanceReply(next.reply,d,f.elapsed,holding,need):null;next.progress=next.reply.progress;next.required=need;for(const member of group){if(member===next)continue;if(near)advanceReply(member.reply,d,f.elapsed,holding,need);member.progress=member.reply.progress;member.required=need;}
-  if(response==="first"){b.vfx.ring(next.x,next.y,{r0:8,vr:130,life:.6,color:next.color,width:3});window.MorrowwishAudio?.note?.(REPLY_TONES[REGIONS.indexOf(next.region)],.3,.12);}
-  if(response==="second"){const neighbor=f.nodes[(f.nodes.indexOf(next)+1)%f.nodes.length];b.vfx.ring(neighbor.x,neighbor.y,{r0:8,vr:160,life:.7,color:neighbor.color,width:4});window.MorrowwishAudio?.note?.(REPLY_TONES[REGIONS.indexOf(neighbor.region)],.35,.12);}
-  const progressBucket=Math.floor(next.progress/need*20);if(f.progressBucket!==progressBucket){f.progressBucket=progressBucket;paint(b);}
-  if(next.reply.done){
-   // Stage the verified physical action in this fight; a retreat cannot grant narrative evidence.
-   for(const member of group){member.done=member.reply.done;if(member.done)b.vfx.ring(member.x,member.y,{r0:15,vr:200,life:.8,color:member.color,width:4});}if(f.cast?.node===f.nodes.indexOf(next)){f.cast=null;f.cooldown=Math.max(f.cooldown,2.0);}b.vfx.ring(next.x,next.y,{r0:15,vr:240,life:.8,color:next.color,width:5});
-   for(const cat of alive(b))cat.hp=Math.min(cat.maxhp,cat.hp+Math.ceil(cat.maxhp*(next.region==="forest"?.09:.035)));
-   const central=b.liveEnemies().find(e=>e.finaleActor==="central");if(central){central.dmg*=next.region==="forge"?.86:.94;}
-   if(next.region==="harbor")for(const n of f.nodes)if(!n.done)n.integrity=Math.min(100,n.integrity+12);
-   if(next.region==="sky")f.cooldown=Math.max(f.cooldown,4.6);
-   if(next.region==="library")b.projectiles=b.projectiles.filter(p=>p.owner!=="wild");
-   const actors=b.team.filter(c=>c.alive).map(c=>c.cat?.storyActor).filter(Boolean);f.replyQueue=group.map((n,i)=>({region:n.region,at:f.elapsed+i*.32}));notice(b,...memoryReply(group[0].region,actors));paint(b);
-  }
+   if(f.id!=="finale:B-03")return;
+   const core=b.enemies.find(e=>e.finaleActor==="central");if(!core)return;
+   const lit=advanceHealthReplies(f.nodes.map(n=>n.reply),core.hp/core.maxhp,d,f.elapsed);
+   for(const n of f.nodes){n.done=n.reply.done;n.progress=n.reply.progress;n.required=1.5;}
+   if(lit.length){
+    for(const i of lit){const n=f.nodes[i];b.vfx.ring(n.x,n.y,{r0:15,vr:200,life:.8,color:n.color,width:4});}
+    core.dmg*=Math.pow(.94,lit.length);
+    for(const cat of alive(b))cat.hp=Math.min(cat.maxhp,cat.hp+Math.ceil(cat.maxhp*.045*lit.length));
+    const actors=b.team.filter(c=>c.alive).map(c=>c.cat?.storyActor).filter(Boolean);
+    f.replyQueue=[...(f.replyQueue||[]),...lit.map((i,j)=>({region:f.nodes[i].region,at:f.elapsed+j*.20}))].sort((a,c)=>a.at-c.at);
+    notice(b,...(f.nodes.every(n=>n.done)?["六地铃声合而为一！","All six bells ring as one!"]:memoryReply(f.nodes[lit[0]].region,actors)));paint(b);
+   }
+   if(f.coreStart==null&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed)){f.coreStart=f.elapsed;paint(b);}
+   if(!core.alive){if(f.coreStart!=null)b.startCaptureSeq();return;}
+   if(f.cast){f.cast.remaining-=d;if(f.cast.remaining<=0){const c=f.cast;f.cast=null;releasePulse(b,f,c);f.cooldown=2.6;}}
+   else if((f.cooldown-=d)<=0){const me=b.me();if(me?.alive){f.cast={node:-1,remaining:1.2,x:me.x,y:me.y};paint(b);}}
+
  }
  const update=BP.update;
  BP.update=function(dt){const r=update.call(this,dt);if(this.resonanceFinale)tick(this,dt);return r;};
@@ -466,7 +479,8 @@ function install(){
  BP.startCaptureSeq=function(){
   const f=this.resonanceFinale;if(!f)return capture.call(this);
   const success=f.id==="finale:B-01"?f.shieldBroken&&f.extractionStopped&&ritualInterrupted(this.enemies.find(e=>e.finaleActor==="ritual-shield")):f.id==="finale:B-02"?f.extractionStopped&&f.confirmed.size===f.echoGroups:f.nodes.every(n=>n.done&&n.integrity>0)&&validReplyProof(REGIONS,f.nodes.map(n=>replyProof(n.reply)),f.elapsed);
-  if(!success){this.finish(false);return;}
+  if(!success){if(f.id==="finale:B-03"&&this.enemies.some(e=>e.finaleActor==="central"&&!e.alive&&e.hp<=0))return;this.finish(false);return;}
+  if(f.id==="finale:B-03"&&!this.enemies.some(e=>e.finaleActor==="central"&&!e.alive&&e.hp<=0))return;
   f.done=true;this.projectiles=[];this.captureSeq={t:.8,max:.8,x:this.W/2,y:this.H/2,sp:null,cat:null};
  };
  const captureTick=BP.tickCaptureSeq;
@@ -504,9 +518,9 @@ function install(){
   ctx.save();ctx.lineWidth=2;
   if(f.id==="finale:B-01"&&f.probe){const me=this.me(),luna=this.liveEnemies().find(e=>e.finaleActor==="muling");if(me&&luna){ctx.save();ctx.strokeStyle="#dbc9f288";ctx.setLineDash([4,7]);ctx.beginPath();ctx.moveTo(f.probe.x,f.probe.y);ctx.lineTo(luna.x,luna.y);ctx.stroke();if(f.probeChanged){ctx.strokeStyle="#f7e2a8";ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(me.x,me.y);ctx.lineTo(luna.x,luna.y);ctx.stroke();}ctx.restore();}}
   if(f.id==="finale:B-02"&&f.probeChanged){const me=this.me();if(me?.alive)for(const e of this.liveEnemies().filter(e=>!e.impostor)){ctx.strokeStyle="#f7dd9b";ctx.globalAlpha=.65;ctx.setLineDash([5,8]);ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(me.x,me.y);ctx.stroke();}ctx.setLineDash([]);ctx.globalAlpha=1;}
-  if(f.id==="finale:B-03"){const core=this.liveEnemies().find(e=>e.finaleActor==="central");if(core){const label=exposed(this,f)?tr("噬忆兽 · 可攻击","Memory Devourer · exposed"):tr("噬忆兽 · 护盾保护","Memory Devourer · shielded");ctx.font="700 14px Cat Bond Nunito, Cat Bond WenKai GB, sans-serif";ctx.textAlign="center";const tw=ctx.measureText(label).width,y=Math.max(this.topMargin+18,core.y-64);ctx.fillStyle="#202637ed";ctx.fillRect(core.x-tw/2-8,y-16,tw+16,22);ctx.fillStyle="#fff0ce";ctx.fillText(label,core.x,y);}for(let i=0;i<f.nodes.length;i++){const n=f.nodes[i],next=f.nodes[(i+1)%f.nodes.length];if(!n.done&&!n.reply?.firstAt)continue;ctx.save();ctx.strokeStyle=n.color;ctx.shadowColor=n.color;ctx.shadowBlur=10;ctx.globalAlpha=.7+.2*Math.sin(f.elapsed*3+i);ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(n.done?next.x:(n.x+next.x)/2,n.done?next.y:(n.y+next.y)/2);ctx.stroke();if(n.done){const travel=(f.elapsed*.8+i*.17)%1;ctx.fillStyle=n.color;for(const t of [travel,1-travel]){ctx.beginPath();ctx.arc(n.x+(next.x-n.x)*t,n.y+(next.y-n.y)*t,3.5,0,Math.PI*2);ctx.fill();}}ctx.restore();}}
+  if(f.id==="finale:B-03"){const core=this.liveEnemies().find(e=>e.finaleActor==="central");if(core){const label=exposed(this,f)?tr("噬忆兽 · 共鸣破防","Memory Devourer · weakened"):tr("噬忆兽","Memory Devourer");ctx.font="700 14px Cat Bond Nunito, Cat Bond WenKai GB, sans-serif";ctx.textAlign="center";const tw=ctx.measureText(label).width,y=Math.max(this.topMargin+18,core.y-64);ctx.fillStyle="#202637ed";ctx.fillRect(core.x-tw/2-8,y-16,tw+16,22);ctx.fillStyle="#fff0ce";ctx.fillText(label,core.x,y);}for(let i=0;i<f.nodes.length;i++){const n=f.nodes[i],next=f.nodes[(i+1)%f.nodes.length];if(!n.done&&!n.reply?.firstAt)continue;ctx.save();ctx.strokeStyle=n.color;ctx.shadowColor=n.color;ctx.shadowBlur=10;ctx.globalAlpha=.7+.2*Math.sin(f.elapsed*3+i);ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(n.done?next.x:(n.x+next.x)/2,n.done?next.y:(n.y+next.y)/2);ctx.stroke();if(n.done){const travel=(f.elapsed*.8+i*.17)%1;ctx.fillStyle=n.color;for(const t of [travel,1-travel]){ctx.beginPath();ctx.arc(n.x+(next.x-n.x)*t,n.y+(next.y-n.y)*t,3.5,0,Math.PI*2);ctx.fill();}}ctx.restore();}}
   if(f.id==="finale:B-03")for(const n of f.nodes){
-    if(f.id==="finale:B-03"&&n===f.nodes.find(x=>!x.done)){const g=ctx.createRadialGradient(n.x,n.y,4,n.x,n.y,82);g.addColorStop(0,"#ffe8af88");g.addColorStop(1,"#ffe8af00");ctx.fillStyle=g;ctx.fillRect(n.x-82,n.y-82,164,164);ctx.save();ctx.strokeStyle="#f9de96";ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,56,0,Math.PI*2);ctx.stroke();ctx.restore();}
+    if(f.id==="finale:B-03"&&n.reply?.cleared&&!n.done){const g=ctx.createRadialGradient(n.x,n.y,4,n.x,n.y,82);g.addColorStop(0,"#ffe8af88");g.addColorStop(1,"#ffe8af00");ctx.fillStyle=g;ctx.fillRect(n.x-82,n.y-82,164,164);ctx.save();ctx.strokeStyle="#f9de96";ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,56,0,Math.PI*2);ctx.stroke();ctx.restore();}
     if(f.id!=="finale:B-03"){ctx.strokeStyle=n.done?"#8cceaa":n.color;ctx.fillStyle=n.done?"#264334bb":"rgba(20,28,42,.82)";ctx.beginPath();ctx.arc(n.x,n.y,24,0,Math.PI*2);ctx.fill();ctx.stroke();if(n.done){ctx.strokeStyle="#d7f6d0";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(n.x-8,n.y);ctx.lineTo(n.x-2,n.y+6);ctx.lineTo(n.x+10,n.y-8);ctx.stroke();}
     ctx.globalAlpha=n.done?.95:.78;ctx.strokeStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,19,-Math.PI/2,-Math.PI/2+Math.PI*2*(f.id==="finale:B-01"?lockHealthPercent(this.enemies.find(e=>e.finaleActor==="gate"&&e.gateIndex===f.nodes.indexOf(n)),n.done)/100:n.done?1:n.progress/(n.required||2)));ctx.stroke();
     ctx.globalAlpha=1;}else if(n.done){ctx.save();ctx.fillStyle=n.color;ctx.shadowColor=n.color;ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(n.x,n.y,8,3,0,0,Math.PI*2);ctx.fill();ctx.restore();}
@@ -586,7 +600,7 @@ function install(){
    ctx.restore();return true;
   }
   if(e.finaleActor==="central"){
-   const f=b.resonanceFinale,pose=exposed(b,f)?"exposed":f.cast?"attack":"idle",im=bossFrame(pose),idle=bossFrame("idle"),art=im.complete&&im.naturalWidth?im:idle.complete&&idle.naturalWidth?idle:null;if(art){const size=Math.min(b.W*.30,b.H*.28,230),s=size/Math.max(art.naturalWidth,art.naturalHeight),dw=art.naturalWidth*s,dh=art.naturalHeight*s;ctx.drawImage(art,e.x-dw/2,e.y-dh*.72,dw,dh);return true;}
+   const f=b.resonanceFinale,pose=f.cast?"attack":exposed(b,f)?"exposed":"idle",im=bossFrame(pose),idle=bossFrame("idle"),art=im.complete&&im.naturalWidth?im:idle.complete&&idle.naturalWidth?idle:null;if(art){const size=Math.min(b.W*.30,b.H*.28,230),s=size/Math.max(art.naturalWidth,art.naturalHeight),dw=art.naturalWidth*s,dh=art.naturalHeight*s;ctx.drawImage(art,e.x-dw/2,e.y-dh*.72,dw,dh);return true;}
    ctx.save();const radius=32+Math.sin(b.t*3)*4;const g=ctx.createRadialGradient(e.x,e.y,2,e.x,e.y,radius*1.7);
    g.addColorStop(0,"#f1eaff");g.addColorStop(.22,"#aca2d7");g.addColorStop(.62,"#524773");g.addColorStop(1,"rgba(71,61,109,0)");
    ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,radius*1.7,0,Math.PI*2);ctx.fill();ctx.translate(e.x,e.y);ctx.rotate(b.t*.5);ctx.strokeStyle="#bfb3e1";ctx.lineWidth=2;
@@ -604,21 +618,11 @@ function install(){
   }
   if((f.id==="finale:B-02"||f.id==="finale:B-01"&&f.nodes.every(n=>n.done))&&!f.probeChanged){const me=b.me();if(!me||me.cat.uid!==fighter.cat.uid||!f.probe)return null;const target={x:f.probe.x<b.W/2?b.W*.78:b.W*.22,y:clamp(f.probe.y,b.topMargin+32,b.H-b.bottomMargin-32)},dx=target.x-fighter.x,dy=target.y-fighter.y,d=Math.hypot(dx,dy);return d>1?{x:dx/d,y:dy/d}:{x:0,y:0};}
   if(f.id==="finale:B-01"&&f.cast?.node>=0){const n=f.nodes[f.cast.node];const dx=fighter.x-n.x,dy=fighter.y-n.y,d=Math.hypot(dx,dy);if(d<74){const safeX=clamp(n.x+(n.x<b.W/2?78:-78),36,b.W-36),safeY=clamp(n.y+(n.y<b.H/2?42:-42),b.topMargin+12,b.H-b.bottomMargin-12),sx=safeX-fighter.x,sy=safeY-fighter.y,sd=Math.hypot(sx,sy);return sd>1?{x:sx/sd,y:sy/sd}:{x:0,y:0};}return {x:0,y:0};}
-  const n=f.id==="finale:B-03"?f.nodes.find(n=>!n.done):null;
-  if(!n||n.done)return null;
-  // Assign one actual living fighter to defend the node, leaving the others free to attack.
-  // Keep that assignment stable while the node remains active, and reassign on knockout/root.
-  const capable=alive(b).filter(cat=>!cat._reinforcement);
-  const ready=capable.filter(cat=>!(cat.rootT>0)&&!(cat._beamRoot>0)&&!(cat._castRoot>0));
-  const pool=ready.length?ready:capable;
-  const key=f.id+":"+n.region+(f.id==="finale:B-01"?":"+f.cycle:"");
-  if(f.guardKey!==key||!pool.some(cat=>cat.cat.uid===f.guardUid)){
-   f.guardKey=key;f.guardUid=pool.slice().sort((a,c)=>distance(a,n)-distance(c,n))[0]?.cat.uid;
+  if(f.id==="finale:B-03"&&f.cast&&distance(fighter,f.cast)<=65){
+   const dx=fighter.x-f.cast.x,dy=fighter.y-f.cast.y,d=Math.hypot(dx,dy);
+   return d>1?{x:dx/d,y:dy/d}:{x:fighter.x<b.W/2?1:-1,y:0};
   }
-  if(fighter.cat.uid!==f.guardUid)return null;
-  const dx=n.x-fighter.x,dy=n.y-fighter.y,d=Math.hypot(dx,dy);
-  if(d<=16){fighter._svx=0;fighter._svy=0;return {x:0,y:0};}
-  return {x:dx/d,y:dy/d};
+  return null;
  }
  window.CatBondFinaleCombat=Object.freeze({prepare:prep,available,drawEnemy,guardSteering});
 }

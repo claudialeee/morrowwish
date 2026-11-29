@@ -7,7 +7,7 @@ import "./title-entry.mjs?v=player-visible-20261128";
 import "./chapter-cinematics.mjs?v=decoded-reunion-20261128";
 import "./forge-combat-runtime.mjs?v=player-acceptance-20261128-r1";
 import "./regional-combat.mjs?v=guardian-top-20261128";
-import "./finale-combat.mjs?v=ritual-staging-art-20261128";
+import "./finale-combat.mjs?v=hp-resonance-20261129";
 import "./resonance-book.mjs?v=work-closure-20261127-r3";
 
 window.__CAT_BOND_CANONICAL_RELEASE__ = true;

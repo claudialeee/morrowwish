@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth} from '../public/cat-bond/js/resonance/canon22-finale-replies.mjs';
+import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth,advanceHealthReplies} from '../public/cat-bond/js/resonance/canon22-finale-replies.mjs';
 import {campaign} from '../public/cat-bond/js/resonance/campaign.mjs';
 const regions=campaign.regions,edges=regions.map((r,i)=>newReplyEdge(r,regions[(i+1)%regions.length]));
 assert.equal(advanceReply(edges[0],.05,1,true,2),null);assert.equal(edges[0].progress,0);assert.equal(replyProof(edges[0]),null);
@@ -23,3 +23,16 @@ console.log('Central echo pacing scales with actual team HP while preserving all
 
 // Both cohorts earn six actual proof edges from two sources; neither an early core nor partial replies can unlock victory.
 const cohorts=regions.map((r,i)=>newReplyEdge(r,regions[(i+1)%regions.length]));for(let g=0;g<2;g++){const members=cohorts.slice(g*3,g*3+3),t=g*6;for(const x of members)assert.ok(clearReplySource(x,t));for(let k=1;k<=60;k++)for(const x of members)advanceReply(x,.05,t+k*.05,true,2);assert.ok(members.every(x=>x.done));if(g===0)assert.equal(validReplyProof(regions,cohorts.map(replyProof),5),false);}assert.ok(validReplyProof(regions,cohorts.map(replyProof),12));console.log('Two grouped holds preserve the six independent physical reply proofs');
+
+// Health thresholds launch real timed replies, even when a single burst crosses both.
+for(const burst of [false,true]){
+ const live=regions.map((r,i)=>newReplyEdge(r,regions[(i+1)%regions.length]));
+ advanceHealthReplies(live,1,.05,.05);assert.ok(live.every(e=>!e.cleared));
+ advanceHealthReplies(live,burst?0:.79,0,.1);
+ assert.equal(live.filter(e=>e.cleared).length,burst?6:3);
+ for(let k=1;k<=55;k++)advanceHealthReplies(live,burst?0:.79,.05,.1+k*.05);
+ assert.equal(live.filter(e=>e.done).length,burst?6:3);
+ if(!burst){advanceHealthReplies(live,.39,0,3);for(let k=1;k<=55;k++)advanceHealthReplies(live,.39,.05,3+k*.05);}
+ assert.ok(validReplyProof(regions,live.map(replyProof),6));
+}
+console.log('HP-driven six-bell milestones and burst-safe proof passed');

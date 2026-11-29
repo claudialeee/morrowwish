@@ -2189,8 +2189,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "这次我们一起！先用铃光打破护盾，再攻击它！",
-            "en": "Together this time! Use the bell light to break its shields, then strike!"
+            "zh": "这次我们一起！直接攻击它，六地的铃声会来帮我们！",
+            "en": "Together this time! Strike the Devourer — the six regions will answer and help us!"
           }
         }
       ],
