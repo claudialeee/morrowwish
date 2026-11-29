@@ -1657,29 +1657,29 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "你还查了什么？",
-            "en": "What else did you look up?"
+            "zh": "你当时怎么知道，打开星铃就有可能让我回来？",
+            "en": "How did you know opening the Star Bell might bring me back?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "旧记录说，如果再收集足够多的记忆，星铃就能重新封住回响，也能释放你留下的记忆。可那些记忆必须来自别的猫。",
-            "en": "The old records say enough new memories could reseal the echoes and release the memories you left behind. But those new memories would have to come from other cats."
+            "zh": "我在这里查过旧记录。它们说你的记忆并没有消失，只是被封在了星铃里。我以为……只要打开一点点，就能把你带回来。",
+            "en": "I read the old records here. They said your memories hadn't vanished; they were sealed inside the Star Bell. I thought opening it just a little would bring you back."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "你瞒着我一路走到这里……现在还想用别人的记忆换回我的？",
-            "en": "You kept this from me all this way… and you still want to trade other cats' memories for mine?"
+            "zh": "所以你早就知道黑雾是怎么来的，却一直没告诉我。",
+            "en": "So you knew where the mist came from, and never told me."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "我很难过。我们认识的那些朋友，也有自己的家和想念的人。我不能同意。",
-            "en": "I'm hurt. The friends we've met have homes and loved ones of their own. I can't agree to that."
+            "zh": "阿婆找不到家，小栗找不到朋友……我们不能让更多猫受伤了。",
+            "en": "Gran couldn't find her home. Pip couldn't find her friends… We can't let any more cats get hurt."
           }
         },
         {
@@ -1697,8 +1697,8 @@ export const campaign = {
         {
           "id": "anger",
           "label": {
-            "zh": "不能替大家决定",
-            "en": "No one can decide for everyone"
+            "zh": "先弥补造成的伤害",
+            "en": "Put the harm right first"
           },
           "npc": "muling",
           "method": "anger"
@@ -1739,8 +1739,8 @@ export const campaign = {
           {
             "speaker": "muling",
             "text": {
-              "zh": "我明白。我不该瞒着你，更不该替别人决定。我会跟你一起弥补。",
-              "en": "I understand. I shouldn't have hidden this or chosen for others. I'll help you make it right."
+              "zh": "我明白。是我闯的祸，我会跟你一起弥补。",
+              "en": "I understand. I caused this, and I'll help you put it right."
             }
           }
         ],
@@ -1755,8 +1755,8 @@ export const campaign = {
           {
             "speaker": "muling",
             "text": {
-              "zh": "好，我不催你。我会把我知道的都告诉墨页。",
-              "en": "Okay. I won't rush you. I'll tell Inkwell everything I know."
+              "zh": "好，我不催你。我会把封印松动的经过告诉墨页。",
+              "en": "Okay. I won't rush you. I'll tell Inkwell how the seal came loose."
             }
           }
         ],
@@ -1790,8 +1790,8 @@ export const campaign = {
         {
           "speaker": "moye",
           "text": {
-            "zh": "还有一个办法。我们恢复的每座古铃都能压住一部分黑雾。六座一起响，就有机会打败噬忆兽，不必拿走任何猫的记忆。",
-            "en": "There's another way. Each restored bell holds back some of the mist. If all six ring together, we may defeat the Devourer without taking anyone's memories."
+            "zh": "我把六地的记录对照过了。每座古铃恢复后，附近的黑雾都会变淡。等六座一起响，我们或许就能压制噬忆兽。",
+            "en": "I compared the records from all six regions. The mist thins whenever an ancient bell is restored. If all six ring together, we may be able to contain the Memory Devourer."
           }
         },
         {
@@ -1811,15 +1811,15 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "我怕来不及。你现在记得的事，会不会也像从前一样，一点点消失？",
-            "en": "I'm afraid we'll be too late. What if the things you remember now disappear, one by one, just like before?"
+            "zh": "可是……要是到了中央星铃，你连这一路认识的朋友也忘了呢？",
+            "en": "But… what if by the time we reach the Star Bell, you've forgotten the friends we've met along the way?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "……愿意。我答应你，先试六座古铃，不用别人的记忆。",
-            "en": "…Yes. I promise we'll try the six bells first, without anyone else's memories."
+            "zh": "……好。我们先去修好最后一座古铃。",
+            "en": "…Okay. Let's restore the last ancient bell first."
           }
         },
         {
@@ -2064,22 +2064,22 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "是小栗！上一次你为了封住噬忆兽，一瞬间把自己的记忆封进星铃。这一次不同……封印正在松动，连你刚刚获得的记忆也开始消失。",
-            "en": "It was Pip! Last time you sealed your memories inside the Star Bell in a single moment to contain the Memory Devourer. This time is different: the seal is failing, and even your new memories are slipping away."
+            "zh": "小栗呀！那盏灯是她亲手做的……你以前是一下子失去了记忆，可这次，连我们刚经历的事情也在消失。",
+            "en": "Pip! She made that lantern herself… You lost your memories all at once before. But now even the things we've just done together are slipping away."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "六座铃终于都响了。其实……从我们离开花园那天起，我就知道该带你去哪里。六座古铃是交换记忆的钥匙。我让你修好它们，是想用大家的记忆换回从前的你。对不起，我一直瞒着你。",
-            "en": "All six bells are finally ringing. The truth is… I knew exactly where to take you when we left the garden. The six bells are the keys to the exchange. I needed you to restore them so I could trade everyone else's memories for yours. I'm sorry. I kept it from you."
+            "zh": "不行……我不能再等了。六座古铃都响了，现在就能启动星铃。我先过去！",
+            "en": "No… I can't wait any longer. All six ancient bells are ringing. The Star Bell is ready now. I'll go ahead!"
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "等等……所以那不是一次偶然的相遇？从风铃镇到这里，每一步都是你安排好的？我们救过的朋友，竟然是你准备交换的代价？暮铃，别启动星铃！",
-            "en": "Wait… so meeting you wasn't a coincidence? Every stop from Windchime Town to here was part of your plan? The friends we helped are the price you meant to pay? Luna, don't start the Star Bell!"
+            "zh": "暮铃？等等我！不是说好了一起去吗？",
+            "en": "Luna? Wait for me! Didn't we agree to go together?"
           }
         }
       ],
@@ -2101,31 +2101,66 @@ export const campaign = {
       "previous": "starfall:F-05",
       "lines": [
         {
-          "speaker": "muling",
-          "text": {
-            "zh": "别过来！六座古铃已经连上中央星铃了。只要我启动交换，就能把你的记忆换回来。",
-            "en": "Stay back! All six bells are connected to the Star Bell. Once I start the exchange, I can bring your memories back."
-          }
-        },
-        {
           "speaker": "player",
           "text": {
-            "zh": "你看着我。阿婆会再忘掉自己的家，小栗也会忘了她的影子猫。我们一路帮过的朋友，都要为这个决定付出代价。",
-            "en": "Look at me. Gran will forget her home again. Pip will forget her shadow cats. All the friends we helped will pay for this decision."
+            "zh": "暮铃！你怎么先跑来了？……等等，六道铃光怎么都在往中央流？",
+            "en": "Luna! Why did you run ahead? …Wait, why is all the light flowing toward the center?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "我知道！可刚才你又忘了小栗。我害怕一转身，你就连我是谁都不记得了！",
-            "en": "I know! But you just forgot Pip. I'm terrified that if I turn around, you won't even remember who I am!"
+            "zh": "别过来！旧书里还有一个办法。只要把六座古铃连成这条线路，就能抽取其他猫的记忆，换回你的。",
+            "en": "Stay back! The old book had another answer. Connect the six bells like this, and I can draw memories from other cats to bring yours back."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "我就在这里！我们一起救过小猫、找过影子，还约好回家喝茶。即使忘了过去，这些也是我们的回忆。我不会让你启动交换。请你听听我们的铃声，再看看现在的我。",
-            "en": "I'm right here! We rescued a kitten, found the shadows, and promised to have tea at home. Even without the past, those memories are ours. I won't let you start the exchange. Listen to our bell, and look at me as I am now."
+            "zh": "这条线路……风铃镇、眠根林、千灯城……你从一开始就知道要去哪里？",
+            "en": "This route… Windchime Town, Rootsleep Forest, Lantern City… You knew where we needed to go from the start?"
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "是。你回到花园那天，我就认出了你。我故意装作不认识你，因为只有你的铃声能唤醒那些古铃。我需要你把六座全部修好。",
+            "en": "Yes. I recognized you the day you returned to the garden. I pretended not to know you, because only your bell could awaken the ancient bells. I needed you to restore all six."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "所以你说陪我找回记忆，其实是要我亲手帮你完成这场交换？连阿婆、小栗，还有我们救过的猫……都是代价？",
+            "en": "So when you offered to help me remember, you were really asking me to complete the exchange for you? Even Gran, Pip, and all the cats we helped… would pay the price?"
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "我原本以为只要一点点记忆就够了。后来我知道不对，真的想停下。可是刚才你连小栗都忘了……我怕再失去你一次。",
+            "en": "At first I thought a little memory would be enough. Then I realized it was wrong, and I really wanted to stop. But you just forgot Pip… I'm afraid of losing you again."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "你还记得我们在云海喝的那杯茶吗？那时我什么都没想起来，也一样很开心。暮铃，那些回忆不是假的。",
+            "en": "Remember our tea above the clouds? I hadn't remembered anything from before, but I was happy all the same. Luna, those memories were real."
+          }
+        },
+        {
+          "speaker": "muling",
+          "text": {
+            "zh": "我知道……可是我做不到再眼睁睁看着你消失！",
+            "en": "I know… but I can't stand by and watch you disappear again!"
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "那就看看现在的我吧。我不想用任何朋友的记忆换回过去。暮铃，我不会让你启动星铃！",
+            "en": "Then look at me as I am now. I don't want to trade any friend's memories for my past. Luna, I won't let you start the Star Bell!"
           }
         }
       ],
@@ -2149,8 +2184,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "你宁愿和我战斗，也不肯让我夺走大家的记忆……我一直想找回从前的你，却差点伤害了现在的你。",
-            "en": "You would rather fight me than let me take everyone's memories. I was trying to bring back the old you, and almost hurt the you standing here now."
+            "zh": "……我输了。你宁愿和我交手，也不肯让我夺走大家的记忆。我总想着找回以前的你，却忘了你就在我面前。",
+            "en": "…I lost. You'd rather fight me than let me take everyone's memories. I kept trying to bring back the old you, and forgot you were right here."
           }
         },
         {

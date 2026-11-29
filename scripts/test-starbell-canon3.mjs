@@ -23,3 +23,8 @@ console.log('PASS all eight real developer checkpoint initializations');
 // Narrative payoff uses the actual restored arena, not the old regional plate.
 const makeFilm=id=>{const current=campaign.scenes.find(s=>s.id===id);const r=buildCanonicalScene({campaign,manifest,view:{current,choice:null,objective:current.requires.filter(o=>o.startsWith('cinematic:')),cursor:0,lineReady:true},staging:true});ok(r);return r.scene;};
 const reunion=makeFilm('finale:B-04');assert.equal(reunion.frames[0].image,'assets/combat/star-bell-arena-chorus-wide.webp');assert.ok(reunion.frames.slice(1).every(f=>f.image.endsWith('/b04-reunion.webp')&&f.waitForInput));assert.equal(reunion.allowSkip,true);const inward=makeFilm('starfall:F-05');assert.equal(inward.frames[0].requireLamp,true);assert.ok(inward.frames.some(f=>f.id==="starfall:F-05-lantern-memory"&&f.image==="assets/story-art/lantern-entrustment.jpg"&&f.effect==="memory"));assert.equal(inward.allowSkip,false);console.log('PASS restored arena, interactive lantern, unhurried reunion and skip contract');
+
+// The library reveals identity and the breached seal, not the final exchange plan.
+const libraryTruth=campaign.scenes.filter(s=>['library:M-04','library:M-05','starfall:F-05'].includes(s.id)).flatMap(s=>[...s.lines,...Object.values(s.choiceResponses||{}).flat()]).map(l=>l.text.zh).join(' ');
+assert.ok(!/抽取其他猫的记忆|换回你的|完成这场交换|一点点消失.*从前/.test(libraryTruth),'Final exchange twist must not be spoiled before the finale');
+const lunaReveal=campaign.scenes.find(s=>s.id==='finale:B-01').lines.map(l=>l.text.zh).join(' ');assert.ok(lunaReveal.includes('故意装作不认识你')&&lunaReveal.includes('六座全部修好')&&lunaReveal.includes('抽取其他猫的记忆'));console.log('PASS delayed exchange reveal and Luna route motive');

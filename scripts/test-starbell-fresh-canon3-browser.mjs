@@ -26,8 +26,8 @@ const captured=new Set();
  const compactDialogues=new Set();
  async function checkCompactDialogue(){
    if(!portrait)return;
-   const panel=page.locator('.res-host:visible:not(.res-library-reveal):not(.res-emotional-art):not(.res-homecoming):not(.rw-lookout-full) .res-dialogue:visible:has(.res-portrait:not([hidden])):not(:has(.sky-lookout-view))').first();
-   if(!await panel.count())return;
+   const panel=page.locator('.res-host:visible:not(.res-emotional-art):not(.res-homecoming):not(.rw-lookout-full) .res-dialogue:visible:has(.res-portrait:not([hidden])):not(:has(.sky-lookout-view))').first();
+   if(!await panel.count()){const library=page.locator('.res-host[data-scene^="library:"]:visible .res-line:visible');assert.equal(await library.count(),0,'Library speaker portrait must be present');return;}
    const data=await panel.evaluate(async el=>{
      const img=el.querySelector('.res-portrait'),body=el.querySelector('.res-body');
      await img.decode();

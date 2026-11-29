@@ -613,3 +613,7 @@
 #stage .res-host.rw-lookout-full:has(.sky-lookout-view[data-painting-ready="true"]) .res-dialogue{position:relative!important;z-index:3!important;width:min(100%,760px)!important;max-height:35%!important;overflow:auto!important;border-radius:12px!important;align-self:flex-end!important;}
 #stage .res-host.rw-lookout-full .sky-lookout-painting,#stage .res-ending-film>img,#stage .res-host.res-library-reveal .library-reveal-painting,#stage .res-host .res-emotional-painting{object-fit:cover!important;object-position:center!important;}
 #stage .res-host .res-emotional-painting{height:100%!important;}
+
+/* The mural remains full bleed; its dialogue uses the same left portrait as all six regions. */
+#stage .res-host[data-scene^="library:"] .res-dialogue:has(.res-portrait:not([hidden])) .res-body{grid-column:2!important;grid-row:1!important;min-width:0!important}
+#stage .res-host[data-scene^="library:"] .res-dialogue:has(.res-portrait:not([hidden])) .res-portrait{grid-column:1!important;grid-row:1!important}

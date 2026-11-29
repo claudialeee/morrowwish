@@ -46,7 +46,6 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  for(const h of sessionHistory){const p=el("p");p.textContent=(h.narration?s.title[k]:displayName(h.speaker,s,k))+" · "+h.text[k];history.append(p)}
  if(automatic&&l&&!choiceVisible&&!lookoutPending(v))timer=setTimeout(()=>{if(document.getElementById("cb-system-menu")?.hidden!==false)next();else render();},Math.max(850,Math.min(5500,(800+l.text[k].length*48)/speed)));
  if(s.id==="sky:S-04"||s.id==="epilogue:E-03")setPortrait(null);
- if(s.id==="library:M-03"&&v.cursor<4)setPortrait(null);
  onRender?.(v,k);
  if(!l&&!choiceVisible)onAwaitAction?.({reason:"gameplay-or-scene-transition",scene:s.id,objective:v.objective});
  }
