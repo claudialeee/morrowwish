@@ -12,6 +12,7 @@ for(const id of ['yard','home','sakura','creek','volcano','ruins'])
  assert.ok(telemetry.includes('"'+id+'"'),'missing region '+id);
 for(const key of ['colVisitStart','colStartFinish','colVisitFinish','bond_region_','bond_rare_attempt_v2'])
  assert.ok(dash.includes(key),'dashboard missing '+key);
+const timers=new Map();let timerId=0;
 const sent=[],uid='11111111-2222-4333-8444-555555555555';
 const win={addEventListener(){},crypto:{randomUUID:()=>uid}};
 const doc={referrer:'',visibilityState:'visible',addEventListener(){}};
@@ -21,7 +22,7 @@ const ctx={window:win,location:{pathname:'/cat-bond/',search:'',hostname:'morrow
  performance:{now:()=>1000},crypto:win.crypto,Blob:class{constructor(parts){this.parts=parts}},
  URLSearchParams,URL,Date,Math,JSON,Number,String,Set,Object,
  fetch:(url,opt)=>{sent.push(JSON.parse(opt.body));return Promise.resolve({ok:true})},
- setInterval:()=>0,console};
+ setInterval:()=>0,setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),console};
 vm.runInNewContext(telemetry,ctx,{filename:'telemetry.js'});
 assert.equal(sent[0].kind,'visit');assert.equal(sent[0].trackingVersion,11);
 const e=win.arcadeMetric;
@@ -35,6 +36,8 @@ e('game_retry');
 e('game_start',{rarity:'SSR',region:'ruins'});
 e('game_complete',{rarity:'SSR',region:'ruins'});
 e('cat_capture',{rarity:'SSR'});
+// Advance the mocked coalescing timer before checking the complete event totals.
+for(const [id,fn] of [...timers]){timers.delete(id);fn();}
 const totals={};
 for(const item of sent.filter(s=>s.kind==='session'))
  for(const [k,n] of Object.entries(item.signals||{}))totals[k]=(totals[k]||0)+n;
