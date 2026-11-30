@@ -1,7 +1,7 @@
 {
   "kind": "pawsibly-final-safe-frame-real-gameplay",
-  "sourceRun": 46365078251,
-  "production": "791381f5883e707e9e5dda9be948e4bdc528ea0e",
+  "sourceRun": 46374999134,
+  "production": "970d0870fa37f0296e6be8955c35915c2851f179",
   "originalProjectId": "6d2e15dc-74a7-4ce9-8a37-d2775008339c",
   "files": [
     {
@@ -21,14 +21,15 @@
     },
     {
       "name": "real-gameplay-landscape.mp4",
-      "size": 2186770,
-      "gitBlob": "2b0554e66f7f288230c5a79eac2bd8e70e4a92db"
+      "size": 2821264,
+      "gitBlob": "52e24669c81921b16f0f345b7817b82b4e819f17"
     },
     {
       "name": "real-gameplay-portrait.mp4",
-      "size": 2112881,
-      "gitBlob": "f2548426348922fb9a6d42c7638c68a48a58edbb"
+      "size": 2153393,
+      "gitBlob": "061f9757535925540eb537de4fdb6870a4c815df"
     }
   ],
-  "reviewSubmitted": false
+  "reviewSubmitted": false,
+  "platformDraftId": "2cfe1b3f-cf05-42b7-8e5a-733b56e424e7"
 }

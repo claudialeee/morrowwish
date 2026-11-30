@@ -145,12 +145,12 @@ async function toDetails(page,ctx,id,log){
     await gameFrame.locator('#board').waitFor({state:'visible',timeout:15000});
     const proof=await gameFrame.evaluate(()=>{const b=document.querySelector('#board'),r=b.getBoundingClientRect(),top=document.querySelector('.in-game-top')?.getBoundingClientRect();return {width:innerWidth,height:innerHeight,board:{x:r.x,y:r.y,w:r.width,h:r.height},top:top&&{x:top.x,y:top.y,w:top.width,h:top.height},version:[...document.scripts].find(s=>s.src.includes('/pawsibly-innocent/game.js'))?.src,lang:document.documentElement.lang};});
     results[0].actualPreview=proof;save();
-    if(!proof.version?.includes('frame-safe-20261129'))throw Error('CrazyGames preview is not latest production');
+    if(!proof.version?.includes('cg-iframe-fit-20261129'))throw Error('CrazyGames preview is not latest production');
     const coach=gameFrame.locator('#coachSpot');await coach.waitFor({state:'visible',timeout:8000});const rect=await coach.boundingBox();if(!rect)throw Error('Tutorial target not visible');
     await preview.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
     await gameFrame.waitForFunction(()=>/1\s*\/\s*3/.test(document.querySelector('#fishCount')?.textContent||''),{},{timeout:10000});
     results[0].actualPreviewFishCollected=true;save();
-    if(!await click(preview,'Continue'))throw Error('CrazyGames preview Continue unavailable');
+    if(!await click(preview,'Continue')){const b=await body(preview);throw Error(/You can't send a game for review right now|Back to my draft/i.test(b)?'Platform review-slot restriction: preview allows no continuation to editable details':'CrazyGames preview Continue unavailable');}
     const target=ROOT+'/qa-continue/'+id;
     let qa=ctx.pages().find(p=>p.url().startsWith(target));
     if(!qa){
@@ -269,7 +269,7 @@ async function details(page,slug,rec){
  if(await page.locator('input[type=file]').count()!==5)throw Error('Expected three cover and two gameplay video upload controls');
  rec.uploaded=[];
  const m=JSON.parse(fs.readFileSync('.check/crazygames-pawsibly/media-proof.json','utf8'));
- if(m.kind!=='pawsibly-final-safe-frame-real-gameplay'||m.sourceRun!==46365078251||m.production!=='791381f5883e707e9e5dda9be948e4bdc528ea0e'||m.videos.length!==2||m.videos.some(v=>v.audio||v.duration>20||v.duration<15))throw Error('Wrong media proof');
+ if(m.kind!=='pawsibly-final-safe-frame-real-gameplay'||m.sourceRun!==46374999134||m.production!=='970d0870fa37f0296e6be8955c35915c2851f179'||m.videos.length!==2||m.videos.some(v=>v.audio||v.duration>20||v.duration<15))throw Error('Wrong media proof');
  rec.artProvenance=m;
  for(let i=0;i<uploads.length;i++){
    await page.locator('input[type=file]').nth(i).setInputFiles(path.join(dir,uploads[i]));
