@@ -101,6 +101,10 @@ try{
    await press(gallery.locator('[data-gallery-play]'));await gallery.locator('.cbcp-root[data-ready="true"]').waitFor({timeout:15000});
    await press(gallery.locator('[data-gallery-stop]'));await press(gallery.locator('[data-gallery-close]'));await gallery.waitFor({state:'detached'});
    assert.equal(await page.evaluate(()=>JSON.stringify(State.S.resonance)),before,'Gallery is read-only');
+   // Closing the gallery must restore every resident's actual clickable marker,
+   // not just remove the modal. The canvas updates on the next animation frame.
+   await page.waitForFunction(()=>{const root=document.getElementById('sunlit-garden-hotspots'),m=JSON.parse(root.dataset.guestLayout||'{}');const visible=[...root.querySelectorAll('.sg-npc-talk-marker:not([hidden])')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden').map(el=>el.dataset.npcTalk);return m.total>0&&m.visible?.length===m.total&&visible.length===m.total&&m.visible.every(n=>visible.includes(n.id));},null,{timeout:10000});
+
   }
   if(ending===endings[1]){const shot=await page.screenshot({type:'jpeg',quality:65});const small=await page.evaluate(async b=>{const im=new Image();im.src='data:image/jpeg;base64,'+b;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,420/im.width,420/im.height);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.65).split(',')[1];},shot.toString('base64'));console.log('GARDEN_RENDERED_THUMB '+profile+' '+small);}
 
