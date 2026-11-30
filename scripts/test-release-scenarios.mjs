@@ -80,6 +80,19 @@ try{
  scenario('checkpoint flag only',{'cloudflare-pages/wrangler.jsonc':'{"name":"fixture","vars":{"ANALYTICS_DURABLE_CHECKPOINT":"1"}}'},{...off,site:true,analytics:true},'site');
  scenario('database binding/config change fails closed',{'cloudflare-pages/wrangler.jsonc':'{"name":"other","vars":{"ANALYTICS_DURABLE_CHECKPOINT":"0"}}'},{...off,site:true,analytics:true},'full');
 
+ // Test the actual coalescing planner against independent QA verdicts.
+ sha=commit({'public/cat-bond/js/battle.js':'approved battle','public/pawsibly-innocent/game.js':'approved paw'});
+ function publication(cat,paw,st=state()){
+   fs.writeFileSync(out,'');
+   run(process.execPath,[planner,'plan-publish'],{env:{...env(sha,st),SITE_SHA:st.sha,CAT_SHA:base,PAW_SHA:base,CAT_APPROVED:String(cat),PAW_APPROVED:String(paw)}});
+   const data=output();return {selected:JSON.parse(data.selected),manifest:JSON.parse(data.manifest)};
+ }
+ assert.deepEqual(publication(true,true),{selected:['cat-bond','pawsibly-innocent'],manifest:state(base,sha,sha)});
+ assert.deepEqual(publication(true,false),{selected:['cat-bond'],manifest:state(base,sha,base)});
+ assert.deepEqual(publication(false,true),{selected:['pawsibly-innocent'],manifest:state(base,base,sha)});
+ assert.deepEqual(publication(false,false),{selected:[],manifest:state()});
+ assert.deepEqual(publication(true,true,state(base,sha,base)),{selected:['pawsibly-innocent'],manifest:state(base,sha,sha)});
+ count+=5;console.log('PASS: atomic publication plans preserve independently approved game versions');
  // Explicit dashboard release may preserve unshipped independent game versions,
  // but it cannot skip unrelated site changes or force an identical deployment.
  sha=commit({'public/studio-insights/index.html':'new dashboard','public/cat-bond/js/ui.js':'unshipped UI'});
