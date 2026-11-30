@@ -70,8 +70,20 @@ async function screenshot(w,h,room,tag){
 async function clip(w,h,name){
  const o=await open(w,h,1,true);const video=o.page.video();const offset=(Date.now()-o.born)/1000;const start=Date.now();
  try{
-  await geometry(o);const s=await guide(o,650,s=>console.log('tutorial',s.steps,s.fish,s.hint));console.log('end',name,s);
-  await o.page.screenshot({path:media+'/'+name+'-end.png'});await o.page.waitForTimeout(Math.max(1300,19000-(Date.now()-start)));
+  await geometry(o);const s=await guide(o,850,s=>console.log('tutorial',s.steps,s.fish,s.hint));console.log('earned',name,s,Date.now()-start);
+  await o.page.screenshot({path:media+'/'+name+'-end.png'});
+  const resultAt=Date.now()-start;
+  await o.page.waitForTimeout(1550);
+  await o.page.locator('#nextResult').click();await o.page.waitForTimeout(250);
+  assert.match((await read(o.page)).room,/02/);
+  let second=await read(o.page);
+  for(const l of routes[1]){
+   await act(o,l,650);second=await read(o.page);
+   if(second.visibleResult||Date.now()-start>=20900)break;
+  }
+  assert.ok(second.steps>0,'Next room must show actual continued play');console.log('second room',second);
+  if(Date.now()-start<20000)await o.page.waitForTimeout(20000-(Date.now()-start));
+  proof.push({kind:'continuous-transition',name,resultAtMs:resultAt,nextRoom:second});
   assert.deepEqual(o.errors,[]);assert.deepEqual(o.external,[]);proof.push({kind:'video',name,state:s,realElapsed:(Date.now()-start)/1000});
  }finally{await o.ctx.close();}
  const raw=await video.path();execFileSync('ffmpeg',['-y','-loglevel','error','-ss',String(offset),'-i',raw,'-t','19','-an','-c:v','libx264','-crf','19','-pix_fmt','yuv420p','-movflags','+faststart',media+'/'+name+'.mp4']);
