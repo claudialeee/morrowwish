@@ -230,7 +230,18 @@ async function publish(){
     await assertLive(next);
     const changed=selected.flatMap(game=>run('git',['diff','--name-only','--diff-filter=ACMRT','-z',approvedBases[game],candidate,'--','public/'+game]).split('\0').filter(Boolean).map(p=>p.slice(7)));
     const core=games.flatMap(game=>(game==='cat-bond'?['index.html','js/game.js','js/battle.js','css/style.css']:['index.html','game.js','single-screen.css']).map(p=>game+'/'+p));
-    for(const rel of new Set([...changed,...core]))await verifyBytes(origin,out,rel);
+    // The content-addressed route is the player-facing media URL. Verify
+    // its bytes once, rather than downloading both identical copies.
+    const mediaManifest=path.join(out,'_media','manifest.json');
+    const aliases=fs.existsSync(mediaManifest)?JSON.parse(fs.readFileSync(mediaManifest,'utf8')):{};
+    for(const rel of new Set([...changed,...core])){
+      const alias=aliases['/'+rel];
+      if(alias){
+        if(!/^\/_media\/[0-9a-f]{64}\/[A-Za-z0-9._-]+$/.test(alias))throw Error('Invalid immutable media alias: '+alias);
+        if(!fs.readFileSync(path.join(out,rel)).equals(fs.readFileSync(path.join(out,alias.slice(1)))))throw Error('Immutable alias differs from stable media: '+rel);
+        await verifyBytes(origin,out,alias.slice(1));
+      }else await verifyBytes(origin,out,rel);
+    }
     // Check both official entry points; verify each approved game's main code.
     const proxyRoutes=[...games.map(g=>g+'/index.html'),...selected.map(g=>g+'/'+(g==='cat-bond'?'js/game.js':'game.js'))];
     for(const rel of proxyRoutes)await verifyBytes(proxy,out,rel);
