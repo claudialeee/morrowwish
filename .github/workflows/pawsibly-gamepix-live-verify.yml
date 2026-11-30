@@ -1,0 +1,43 @@
+name: Verify Pawsibly GamePix live layout
+on:
+  pull_request:
+    paths: ['.github/workflows/pawsibly-gamepix-live-verify.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Confirm live version and exact stylesheet on both production domains
+        run: |
+          set -eu
+          for host in https://morrowwish.pages.dev https://morrowwish.vercel.app; do
+            good=0
+            for i in $(seq 1 24); do
+              if curl -fsSL --max-time 12 "$host/pawsibly-innocent/?platform=gamepix&delivery=hosted&lang=en&verify=ff6feda-$i" -o /tmp/paw.html &&
+                 grep -Fq 'gamepix-landscape-fit-20261130-v3' /tmp/paw.html &&
+                 curl -fsSL --max-time 12 "$host/pawsibly-innocent/single-screen.css?v=gamepix-landscape-fit-20261130-v3" -o /tmp/paw.css &&
+                 cmp -s /tmp/paw.css public/pawsibly-innocent/single-screen.css; then
+                echo "EXACT PRODUCTION LAYOUT PASS $host";good=1;break
+              fi
+              sleep 10
+            done
+            test "$good" = 1
+          done
+      - name: Real production GamePix URL browser regression
+        env:
+          PAWS_HOSTED_ORIGIN: https://morrowwish.vercel.app
+        run: node scripts/pawsibly-gamepix-hosted-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pawsibly-gamepix-live-layout-proof
+          path: test-results/paws-hosted-*.png
+          if-no-files-found: ignore
