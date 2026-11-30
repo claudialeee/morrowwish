@@ -1122,6 +1122,7 @@
     '踏月之猫的招牌：月月头顶凝结月弧蓄势2.5秒，而后每隔0.45秒逐一射出三道，锁敌之后由慢渐快，无视射程。':
       'Luna\'s signature — a moon arc coalesces above her for 2.5s (she holds still), then launches three in a row every 0.45s, re-locking the nearest foe and accelerating without range limit.',
     '向锁定地面连续抛射三颗暗星能量弹，落地小范围爆裂；落点固定，不追踪。暗系输出专属。': 'Lob three dark-star energy spheres at a fixed ground area. Each explodes on landing, with no homing. Dark DPS only.',
+    '向锁定敌人连续抛射三颗暗星能量弹，飞行途中轻度磁吸锁定目标，落地范围爆裂。暗系输出专属。': 'Lob three dark-star energy spheres at a locked enemy. Each shell lightly magnet-tracks the target in flight, exploding in a splash on landing. Dark DPS only.',
     '向锁定地面连续抛射三颗暗星能量弹，落地小范围爆裂；落点固定，不追踪。暗系输出/控制共享。': 'Lob three dark-star energy spheres at a fixed ground area. Each explodes on landing, with no homing. Shared by Dark DPS + Control.',
     '蓄一发按出三连暗波：每 0.35 秒一发自动追击当下最近的敌人，不必一次放完。':
       'Hold one cast, release three dark waves — one every 0.35s auto-homes at the nearest enemy, so you don\'t burn it all at once.',
@@ -1136,6 +1137,41 @@
     '棱光束': 'Prism Beam', '祝福绒': 'Blessed Fluff', '曙光愈': 'Dawn Mend',
     '月华环': 'Moonlit Halo', '毛球散射': 'Furball Spray', '疾扑冲刺': 'Dash Pounce',
     '猫爪': 'Cat Claw', '喵爪旋风': 'Claw Cyclone', '喵爪攻击': 'Claw Attack',
+    '急救波': 'Triage Wave', '幻影突袭': 'Phase Blink',
+    '难度切换为 🌿 休闲': 'Difficulty → 🌿 Casual',
+    '难度切换为 🔥 硬核': 'Difficulty → 🔥 Hardcore',
+    '没有急救包了': 'No first-aid kits',
+    '原阵容中有猫咪已不可用，请确认队伍。': 'A saved cat is unavailable. Review your lineup.',
+    '传说寻踪 ': 'Legendary trail ',
+    '传说线索齐全！焰焰已现身。': 'All clues found! Ember has appeared.',
+    ' — 可前往 ': ' — find in ',
+    '系猫咪 ': ' cat ',
+    '或': ' or ',
+    '出战均级 ': 'Battle team avg Lv. ',
+    '灼热的火山口，传说之火焰猫焰焰沉睡于此。': 'A scorched caldera where the legendary fire cat Ember sleeps.',
+    '使用 Q 或 E 技能破防': 'Use Q or E to break guard',
+    '点击技能破防': 'Tap a skill to break guard',
+    ' 已退场，双猫合击暂不可用': ' is off field; duo unavailable',
+    ' 已离场': ' off field',
+    '就绪': 'Ready',
+    '就绪 · R': 'Ready · R',
+    '耗时 ': 'Time ',
+    '将更换双猫首发，可能使当前合击不可用。继续吗？': 'This will change your duo starters and may disable their combo. Continue?',
+    '自己操控；手机可拖动移动、点技能，电脑使用 WASD / 鼠标。可直接开战，也可选择操作练习。': 'Phone: drag, tap skills. PC: WASD + mouse. Start immediately; practice is optional.',
+    '追加终结攻击 · 共鸣10.5秒': 'Additional finishing strike · 10.5 s resonance',
+    '追加交叉攻击 · 共鸣9.35秒': 'Additional cross attack · 9.35 s resonance',
+    '联手攻击与元素共鸣（8.2 秒）': 'Twin strike and elemental resonance (8.2 s)',
+    '余额 ': 'Wallet ',
+    '合计 ': 'Cost ',
+    '寻找传说线索；金色 ★ 标记焰焰。': 'Follow the legendary clues; gold ★ marks Ember.',
+    '新': 'NEW',
+    '血量 ': 'HP ',
+    '每个地区都有独立场景、野猫与宝藏。提升出战队伍平均等级、收服具备所需克制属性的猫咪，逐步解锁新地图。':
+      'Each region has its own scenes, wild cats and treasures. Raise your squad average level and catch cats with the needed counter-element to unlock new maps.',
+    '辅助专属 Lv8：锁定全场血量最低的队友，回复 45% 并清除一种异常状态——专职奶队友的高效单奶。':
+      'Support-only Lv8: targets the lowest-HP ally, restoring 45% and cleansing one status — the dedicated team healer.',
+    '暗杀专属 Lv8：短距影遁冲刺命中，附加破绽（受到伤害 +20%，持续 5 秒）。':
+      "Assassin-only Lv8: a short shadow-dash applying expose (+20% damage taken for 5s).",
 
     // ---- skill descriptions ----
     // cat-instinct rework descs (Spec A)
@@ -2086,6 +2122,22 @@
   "破防": "Guard Broken",
   "处决!": "EXECUTE!",
   "收网!": "CLOSING!",
+  "出战队伍平均等级 ≥ ": "Battle team avg Lv. ≥ ",
+  "（当前 ": " (now ",
+  "均级 ": "Avg Lv. ",
+  "每个地区都有独立场景、野猫与宝藏。提升出战队伍平均等级、收服指定猫咪，逐步解锁新地图。": "Each region has its own scenery, wild cats and treasures. Level up your battle team and befriend the required cats to unlock regions.",
+  "收服野猫": "Befriend the wild cat",
+  "拥有「": "Befriend \"",
+  "准备开战": "Ready to fight?",
+  "左侧滑动移动，右侧长按攻击。点击技能与闪避，合击亮起即可释放。": "Drag on the left to move, hold on the right to attack. Tap skills and dodge; use Duo when it lights up.",
+  "WASD 移动，鼠标或 J 攻击，Q / E 技能，空格闪避，R 必杀，F 合击。": "WASD to move, mouse or J to attack, Q / E skills, Space to dodge, R ultimate, F Duo.",
+  "打空野猫的斗志即可收服，随时可以切换自动战斗。": "Empty its spirit meter to befriend it. You can switch to Auto anytime.",
+  "可选：先跟随操作练习": "Optional: practice controls first",
+  "直接开战": "Start battle",
+  "跳过说明，直接开战": "Skip and fight",
+  "💞 合击已就绪！小猫即将释放，也可点击合击。": "💞 Duo ready! Your cats will cast it, or tap Duo.",
+  "💞 合击已就绪！点右侧合击按钮。": "💞 Duo ready! Tap the Duo button on the right.",
+  "💞 合击已就绪！按 F 或点击合击。": "💞 Duo ready! Press F or click Duo.",
   "队伍平均等级 ≥ ": "Team avg level ≥ ",
   "恢复中": "Recovering",
   "野猫韧性": "Wild cat poise",
@@ -2276,6 +2328,8 @@
     busy = true;
     if (observer) observer.disconnect();
     walk(document.body);
+    const decorativeTitle=document.querySelector('.game-logo .logo-en');
+    if(decorativeTitle)decorativeTitle.style.display=lang()==='en'?'none':'';
     // Localize the document title. The page ships an English <title> for SEO;
     // Chinese mode needs an explicit Chinese form (it has no Han to convert).
     try {

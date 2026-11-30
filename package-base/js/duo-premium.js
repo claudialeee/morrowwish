@@ -183,7 +183,7 @@ function drawNativePortrait(ctx,W,H,seq,key,index,tier,p,alpha){
  }
  if(!seq.hideCaptions){
   const title=seq.name||window.CatBondDuoSignatures?.get?.(key)?.label||(window.MorrowwishI18n?.get?.()==='zh'?'双猫合击':'Duo Special');
-  stageCtx.save();stageCtx.textAlign='center';stageCtx.textBaseline='alphabetic';stageCtx.fillStyle='#fffbed';stageCtx.strokeStyle='#352a49b8';stageCtx.lineWidth=3;stageCtx.lineJoin='round';stageCtx.font='900 '+Math.round(clamp(W*.046,15,28))+'px system-ui,sans-serif';stageCtx.strokeText(title,W*.5,H*.91,W*.88);stageCtx.fillText(title,W*.5,H*.91,W*.88);stageCtx.restore();
+  stageCtx.save();stageCtx.textAlign='center';stageCtx.textBaseline='alphabetic';stageCtx.fillStyle='#fffbed';stageCtx.strokeStyle='#352a49b8';stageCtx.lineWidth=3;stageCtx.lineJoin='round';stageCtx.font='900 '+Math.round(clamp(W*.046,15,28))+'px system-ui,sans-serif';const titleY=H*.67;stageCtx.strokeText(title,W*.5,titleY,W*.88);stageCtx.fillText(title,W*.5,titleY,W*.88);if(seq.catNames?.length===2){stageCtx.font='700 15px system-ui,sans-serif';stageCtx.strokeText(seq.catNames.join(' × '),W*.5,titleY+25,W*.88);stageCtx.fillText(seq.catNames.join(' × '),W*.5,titleY+25,W*.88);}stageCtx.restore();
  }
  lastLayout={source:'63-native-portrait-painted-storyboards',asset:im.src,originalArt:true,actorFallback:false,viewport:{width:W,height:H},art:{x:0,y:0,width:W,height:H},sourceArt:{x:artX,y:artY,width:artW,height:artH},artAspect:im.naturalWidth/im.naturalHeight,fullScreenAtmosphere:false,animatedEffects:!still,paintingDrawCount:1,actorLayerCount:0,transition:!still&&!gallery?'full-scene-crossfade':'gallery',extendedPainting:false,opacity:alpha,camera:{zoom,panX:0,panY:0,rotationRadians:0},effectPhase:p,effectTier:tier};
  ctx.save();ctx.globalAlpha*=alpha;ctx.drawImage(stage,0,0,W,H);ctx.restore();return true;
@@ -219,7 +219,7 @@ function draw(ctx,W,H,seq){
  if(!still)drawOriginalArtEffects(stageCtx,artX,artY,artW,artH,p,key,tier);
  if(!seq.hideCaptions){const title=seq.name||window.CatBondDuoSignatures?.get?.(key)?.label||(window.MorrowwishI18n?.get?.()==='zh'?'双猫合击':'Duo Special');
   stageCtx.save();stageCtx.textAlign='center';stageCtx.textBaseline='alphabetic';stageCtx.shadowColor='#302747';stageCtx.shadowBlur=9;stageCtx.fillStyle='#fffbed';
-  stageCtx.font='900 '+Math.round(clamp(artW*.043,15,34))+'px system-ui,sans-serif';stageCtx.fillText(title,artX+artW*.5,artY+artH*.93,artW*.88);stageCtx.restore();}
+  stageCtx.font='900 '+Math.round(clamp(artW*.043,15,34))+'px system-ui,sans-serif';const titleY=Math.min(artY+artH*.79,H*.72);stageCtx.fillText(title,W*.5,titleY,artW*.88);if(seq.catNames?.length===2){stageCtx.font='700 15px system-ui,sans-serif';stageCtx.fillText(seq.catNames.join(' × '),W*.5,titleY+24,artW*.88);}stageCtx.restore();}
  lastLayout={source:'63-original-painted-storyboards',originalArt:true,actorFallback:false,viewport:{width:W,height:H},art:{x:artX,y:artY,width:artW,height:artH},artAspect:artW/artH,fullScreenAtmosphere:!still,
   animatedEffects:!still,paintingDrawCount:1,actorLayerCount:0,camera:{zoom,panX:driftX,panY:driftY,rotationRadians:rotation},effectPhase:p,effectTier:tier};
  ctx.save();ctx.globalAlpha*=alpha;ctx.drawImage(stage,0,0,W,H);ctx.restore();return true;

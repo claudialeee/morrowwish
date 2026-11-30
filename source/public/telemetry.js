@@ -3,11 +3,13 @@ const allowed=new Set(["flip-dash","parcel-panic","tower-tuck","traffic-tangle",
 const route=location.pathname.split("/").filter(Boolean)[0];
 const game=window.ARCADE_GAME_ID||(allowed.has(route)?route:"hub");
 // Synthetic yard fixtures must not inflate real player conversions.
-const bondQa=route==='cat-bond'&&new URLSearchParams(location.search).has('autodev');
-const disabled=!!(route&&!allowed.has(route)) || bondQa ||
+const qaParams=new URLSearchParams(location.search);
+const bondQa=['qa','rpgDev','developer','autodev'].some(k=>qaParams.has(k));
+const disabled=!!(route&&!allowed.has(route)&&!(route==="starbell"&&game==="starbell-preview")) || bondQa || collectorDisabled() ||
   (route==='cat-bond' && window.CatBondPlatform?.firstPartyAnalytics===false);
 const site=window.ARCADE_GAME_ID?"legacy":"arcade";
 const collector=window.ARCADE_COLLECTOR||"/api/session";
+function collectorDisabled(){return /\/preview-disabled(?:[?#]|$)/.test(window.ARCADE_COLLECTOR||'');}
 const ref=document.referrer;
 const start=performance.now(),viewId=globalThis.crypto?.randomUUID?.()||Math.random().toString(16).slice(2)+Date.now().toString(16);
 const day=new Date().toISOString().slice(0,10);
@@ -46,6 +48,10 @@ firstSeen=localStorage.getItem("arcade-visitor-day-v2")||"";
 if(!/^[0-9a-f-]{20,64}$/i.test(visitor)){visitor=globalThis.crypto?.randomUUID?.()||"";firstSeen=day;localStorage.setItem("arcade-visitor-v2",visitor);localStorage.setItem("arcade-visitor-day-v2",firstSeen);}
 persistent=!!visitor;
 }}catch{}
+let activeSince=performance.now(),lastActivity=-Infinity,activePending=0,playing=false,visible=document.visibilityState==="visible";
+function activeTick(now=performance.now()){if(playing&&visible)activePending+=Math.max(0,Math.min(now,lastActivity+60000)-activeSince);activeSince=now;}
+function markActivity(){activeTick();lastActivity=performance.now();}
+for(const name of ["pointerdown","keydown","touchstart"])window.addEventListener(name,markActivity,{passive:true});
 const eventCounts={starts:0,ends:0,abandons:0,retries:0,shares:0,clicks:0,completion:0};
 const lastSent={starts:0,ends:0,abandons:0,retries:0,shares:0,clicks:0,completion:0};
 const signalCounts=Object.create(null),lastSignals=Object.create(null);
@@ -61,6 +67,7 @@ const beginsRun=game==="cat-bond"?(n==="bond_entered"||n==="game_start"):
  n==="run_start"||n==="game_start";
 const finishesRun=["run_end","game_complete","game_over","level_complete","town_completed-win","town_completed-lose"].includes(n);
 if(beginsRun){
+ activeTick();playing=true;lastActivity=performance.now();
  if(!firstRunStarted){firstRunStarted=true;signal("funnel_first_run");}
  else if(firstRunFinished&&!firstReplaySeen){firstReplaySeen=true;signal("funnel_replay_after_finish");}
 }
@@ -171,9 +178,13 @@ if(game==="tiny-town"){
 }
 // Start/end/replay are essential: persist immediately instead of waiting for
 // pagehide, which is unreliable on mobile and inside game portal iframes.
-if(["run_start","run_abandoned","game_start","run_end","game_complete","game_over","level_complete","town_completed-win","town_completed-lose","town_started","town_started-game","game_retry","bond_entered","town_charter_wonder","town_charter_care","town_charter_dream"].includes(n)||n.startsWith("play_feedback_")||n.startsWith("town_feedback-")||n.startsWith("elsewhere_return_")||["cat_capture","bond_duo_attack","bond_yard_build","bond_yard_surprise_claimed","bond_wild_spawned","cat_close_call","cat_caught","cat_yarn_distracted","town_combo_found","town_legendary_unlocked","town_neighbor_story","town_replayed"].includes(n))flush(true);
+if(["run_start","run_abandoned","game_start","run_end","game_complete","game_over","level_complete","town_completed-win","town_completed-lose","town_started","town_started-game","game_retry","bond_entered","town_charter_wonder","town_charter_care","town_charter_dream"].includes(n))flush(true);
+else if(n.startsWith("play_feedback_")||n.startsWith("town_feedback-")||n.startsWith("elsewhere_return_")||["cat_capture","bond_duo_attack","bond_yard_build","bond_yard_surprise_claimed","bond_wild_spawned","cat_close_call","cat_caught","cat_yarn_distracted","town_combo_found","town_legendary_unlocked","town_neighbor_story","town_replayed"].includes(n))scheduleFlush();
 }
 window.arcadeMetric=event;
+ // A voluntary result-screen questionnaire; one answer per real page visit.
+ let feedbackOffered=false,feedbackOpened=false,feedbackVoted=false;
+ window.arcadeFeedback=(host,locale)=>{if(disabled||game!=="cat-bond"||!playing||feedbackVoted||!host?.append||host.querySelector?.("[data-player-feedback]"))return;const en=locale!=="zh",el=document.createElement("details");el.dataset.playerFeedback="true";el.style.cssText="margin:8px 0;font:inherit;";const title=document.createElement("summary");title.textContent=en?"Optional player feedback":"体验反馈（可选）";el.append(title);const choices=document.createElement("div");choices.className="btn-row";choices.style.cssText="display:flex;flex-wrap:wrap;gap:6px";const opened=()=>{if(feedbackOpened)return;feedbackOpened=true;signal("play_feedback_open");};el.addEventListener("toggle",()=>{if(el.open)opened();});for(const [key,zh,enLabel] of [["fun","好玩","Fun"],["confusing","没看懂","Confusing"],["not_fun","不太好玩","Not fun"]]){const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=en?enLabel:zh;b.addEventListener("click",()=>{if(feedbackVoted)return;opened();feedbackVoted=true;event("play_feedback_"+key);flush(true);choices.replaceChildren(document.createTextNode(en?"Thanks for your feedback!":"感谢你的反馈！"));});choices.append(b);}el.append(choices);host.append(el);if(!feedbackOffered){feedbackOffered=true;signal("play_feedback_offer");scheduleFlush();}};
 const onFirstAction=()=>{if(firstMs<0)firstMs=Math.round(performance.now()-start);};
 window.addEventListener("pointerdown",onFirstAction,{once:true,passive:true});window.addEventListener("keydown",onFirstAction,{once:true,passive:true});
 document.addEventListener("click",e=>{
@@ -182,13 +193,14 @@ document.addEventListener("click",e=>{
  event("game_open");
  if(game!=="hub")return;
  const dest=String(link.dataset?.id||"");
+ if(dest==="starbell-preview"){try{const url=new URL(link.href);if((["cat-bond-preview.morrowwish.pages.dev","starbell-portrait-preview.morrowwish.pages.dev"].includes(url.hostname)||(url.hostname==="morrowwish.vercel.app"&&url.pathname==="/starbell/"))){const channel=utmSource||(source==="external"?referrer:source==="direct"?"direct":"");if(channel&&!url.searchParams.has("utm_source"))url.searchParams.set("utm_source",channel);if(utmMedium&&!url.searchParams.has("utm_medium"))url.searchParams.set("utm_medium",utmMedium);if(utmCampaign&&!url.searchParams.has("utm_campaign"))url.searchParams.set("utm_campaign",utmCampaign);link.href=url.href;}}catch{}}
  if(!allowed.has(dest)||!link.closest(".feature-card,.mini-game"))return;
  signal("hub_card_"+dest.replaceAll("-","_"));
  flush(true);
 },true);
 // New Cat Bond acquisition cohort, without modifying past visit rows.
 const shared={game,site,viewId,visitor,firstSeen,source,referrer,utmSource,utmMedium,utmCampaign,
- trackingVersion:game==="cat-bond"?11:undefined};
+ metricsVersion:1,trackingVersion:game==="cat-bond"?11:undefined};
 function send(data){if(disabled)return;try{
  const body=JSON.stringify({...shared,...data}),blob=new Blob([body],{type:"text/plain;charset=UTF-8"});
  // Foreground events should be requested immediately. sendBeacon is most
@@ -200,21 +212,25 @@ function send(data){if(disabled)return;try{
  });
 }catch{}}
 send({kind:"visit",hubClickVersion:game==="hub"?1:undefined});
-function flush(force=false){if(closed)return;const now=performance.now(),deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
-let changed=deltaSec>0;for(const k of Object.keys(eventCounts)){dif[k]=eventCounts[k]-lastSent[k];if(dif[k])changed=true;}
+let pendingFlush=null;
+function scheduleFlush(){if(disabled||closed||pendingFlush!==null)return;pendingFlush=setTimeout(()=>{pendingFlush=null;flush()},10000);}
+function flush(force=false){if(closed||disabled)return;if(pendingFlush!==null){clearTimeout(pendingFlush);pendingFlush=null;}const now=performance.now();activeTick(now);const activeSeconds=Math.floor(activePending/1000);const deltaSec=Math.max(0,Math.round((now-lastClock)/1000)),dif={};
+let changed=deltaSec>0||activeSeconds>0;for(const k of Object.keys(eventCounts)){dif[k]=eventCounts[k]-lastSent[k];if(dif[k])changed=true;}
 const signals={};for(const [k,v] of Object.entries(signalCounts)){const delta=v-(lastSignals[k]||0);if(delta>0){signals[k]=delta;changed=true;}}
-if(!changed&&!force)return;
 const hasAction=firstMs>=0&&!firstMsSent;
-send({kind:"session",seq:flushSeq++,seconds:deltaSec,firstMs:hasAction?firstMs:-1,...dif,signals,levels:level,score});
-for(const k of Object.keys(eventCounts))lastSent[k]=eventCounts[k];for(const k of Object.keys(signals))lastSignals[k]=signalCounts[k];if(hasAction)firstMsSent=true;lastClock=now;
+if(!changed&&!hasAction)return;
+send({kind:"session",seq:flushSeq++,seconds:deltaSec,activeSeconds,firstMs:hasAction?firstMs:-1,...dif,signals,levels:level,score});
+for(const k of Object.keys(eventCounts))lastSent[k]=eventCounts[k];for(const k of Object.keys(signals))lastSignals[k]=signalCounts[k];if(hasAction)firstMsSent=true;lastClock=now;activePending-=activeSeconds*1000;
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flush();else lastClock=performance.now();});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){flush();visible=false;}else{visible=true;lastClock=performance.now();activeSince=lastClock;lastActivity=-Infinity;}});
 window.addEventListener("pagehide",()=>{
  // The mini games are endless; leaving before game-over is abandonment, not a clear.
  if((game==="flip-dash"||game==="parcel-panic")&&window.__MWMiniActive){window.__MWMiniActive=false;event("run_abandoned",{reason:"exit"});}
  flush(true);closed=true;
 });
-window.addEventListener("pageshow",e=>{if(e.persisted){closed=false;lastClock=performance.now();}});
+window.addEventListener("pageshow",e=>{if(e.persisted){closed=false;lastClock=performance.now();activeSince=lastClock;visible=document.visibilityState==="visible";lastActivity=-Infinity;}});
  // Keep engaged sessions visible during long mobile play without per-click writes.
- setInterval(()=>{if(!closed&&document.visibilityState==="visible")flush()},60000);
+ // Idle tabs must not emit a request every minute. Elapsed time is retained
+ // until an actual interaction, visibility change or final pagehide flush.
+ if(!disabled)setInterval(()=>{if(!closed&&document.visibilityState==="visible"){activeTick();if(activePending>=1000||performance.now()-lastActivity<60000)flush()}},120000);
 })();

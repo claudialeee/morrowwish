@@ -1,2 +1,2 @@
-# Media complete; version and portal gates
-Both updated authentic previews are now in release-media. Frozen corrected packages passed six-viewport and three capture/save tests; the subsequent Cat Bond source e5def513 changes index, battle, battle-draw and skills. Rebuild the latest-source platform ZIPs before upload. Actual SDK IDs, signed-in portal preview and draft saves remain open. The website is untouched. No review submission. Do not re-record unchanged art merely because combat code changed.
+# Latest source update — HOLD
+Use latest-release/ only after exact latest-source packages, media and actual QA are verified. Previous release-media is historical. No production or portal write.

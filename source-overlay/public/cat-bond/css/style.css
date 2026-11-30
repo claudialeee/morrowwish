@@ -4945,8 +4945,22 @@ body.cb-exploring #stage #yard-actions{
 /* Debug-only controls must not occupy a player-facing garden action slot. */
 #stage #yard-actions #fab-debug-unlock[hidden],html.cb-cg #cg-yard-dock #yard-actions #fab-debug-unlock[hidden]{display:none!important}
 
-/* Tall/portrait viewports use the whole game area, independent of desktop caps. */
-@media (orientation:portrait){
-  #game-root{width:100%;height:100%;height:100dvh;min-height:0}
-  #stage{width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:none}
+/* Work playtest: hidden developer tools must not participate in flex layout;
+   keep just one live coaching message, away from the Duo button. */
+#stage #battle-ui #btn-debug[hidden]{display:none!important}
+#stage #battle-ui .battle-hint.coach-hint{display:none!important}
+#stage #battle-ui #battle-coach-card{box-sizing:border-box;left:max(8px,env(safe-area-inset-left,0px));right:auto;max-width:min(44%,300px);overflow-wrap:anywhere;pointer-events:none}
+@media(max-width:520px) and (orientation:portrait){
+ #stage #battle-ui #battle-coach-card{bottom:max(175px,calc(env(safe-area-inset-bottom,0px) + 160px));max-width:44%;font-size:11px}
 }
+
+/* Work round 2: keep guard cues on actionable controls, not the arena. */
+#stage #battle-ui .move.capture-break-hint{outline:2px solid #ffdb77;outline-offset:2px;box-shadow:0 0 9px #ffdb77}
+.legendary-trail{border:1px solid #d7ae62;background:#fff6df;border-radius:12px;padding:12px;margin:10px 0}
+.legendary-trail .legendary-clues{font-size:.84rem;line-height:1.5;margin:6px 0 10px;color:#614522}
+.retry-tip{border-left:3px solid #d5a766;padding:6px 9px;background:#fff7e8}
+@media(max-width:430px){#stage #battle-ui .move-bar .move{min-height:44px;min-width:44px}}
+
+#stage #battle-ui .move.capture-break-hint::after{content:attr(data-guard-label);position:absolute;right:1px;top:1px;background:#ffe6a1;color:#563807;border-radius:3px;padding:1px 2px;font-size:8px;font-weight:800;line-height:1.1;pointer-events:none;z-index:2}
+
+@media (orientation:portrait){#game-root{width:100%;height:100%;height:100dvh;min-height:0}#stage{width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:none}}

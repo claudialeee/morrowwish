@@ -54,7 +54,7 @@ class CaptureBattle {
     // The encounter's region is still available here (game.scene changes to
     // battle AFTER this constructor). The first map is a safe starter area,
     // not an endlessly scaling arena as the player's collection grows.
-    this.encounterRegion=game._battleTheme?.region||
+    this.encounterRegion=wildSpecies.encounterRegion||game._battleTheme?.region||
       (game.scene==='yard'?'yard':window.WorldMap?.currentRegion||null);
     this.starterRegion=['sakura','yard'].includes(this.encounterRegion);
     // enemy level scales with the player's progress: average team level +
@@ -67,7 +67,9 @@ class CaptureBattle {
     // (computeWildLevel already matches team avg + hardcore +1..+3). The old
     // encounterLevel short-circuit is deleted — region floor/cap inside
     // computeWildLevel still enforces scripted tier walls.
-    this.wildLevel = Math.max(1, Math.round(this.computeWildLevel(teamOrCat)));
+    this.wildLevel = Math.max(1, Math.round(Number.isFinite(wildSpecies.encounterRoll)
+      ? CaptureBattle.previewWildLevel(wildSpecies,this.encounterRegion,Array.isArray(teamOrCat)?teamOrCat:[teamOrCat])
+      : this.computeWildLevel(teamOrCat)));
 
     // --- LEVEL GAP (bidirectional: suppression when over-leveled, threat when under) ---
     // The level difference between your squad and the wild pack must MATTER. Two
@@ -219,7 +221,11 @@ class CaptureBattle {
     // mercy band, so it has its own full-strength deepening path).
     const streakAssist = (this.difficultyMode !== 'hardcore' && ((this.aiP.lossStreak || 0) >= 2))
       ? ((this.aiP.lossStreak || 0) >= 4 ? 0.8 : 0.6) : 0;
-    const autoBaseline = (this.autoMode && this.difficultyMode !== 'hardcore') ? 0.4 : 0;
+    // Adversary P0 wb3r7ejxm fix 2 part 2: gate the auto-assist floor behind the
+    // new stompStreak ratchet. A stomping lazy player (stompStreak ≥ 2) stops getting
+    // the +0.4 assist that was designed to protect struggling casuals — so the
+    // existing _stomp*0.8 pack bonus (L733) + aiReact/aiJitter can bite.
+    const autoBaseline = (this.autoMode && this.difficultyMode !== 'hardcore' && (this.aiP.stompStreak | 0) < 2) ? 0.4 : 0;
     this._autoAssist = Math.max(streakAssist, autoBaseline);
     this._obs = { dodgeSignSum: 0, dodgeN: 0, rangeSum: 0, rangeN: 0, rangeT: 0, threats: 0, dodgedThreats: 0, fires: 0, frames: 0, dmgTaken: 0 };
     // stompStreak (flawless-win count) tightens the knobs: snappier windups, less
@@ -318,7 +324,7 @@ class CaptureBattle {
   initCoach() {
     const S = window.State && State.S;
     if (!S) return null;
-    if (S.battlePrefs?.manualTutorialSeen || this.autoMode) return null; // first manual battle, even after auto battles
+    if (S.battlePrefs?.manualTutorialSeen || this.autoMode || this._firstDuoShowcase) return null; // first manual battle, even after auto battles
     const touch = !!this.game.isTouch;
     // Each step: {key, zh, en, done(battle)} — advances when done() is true.
     const steps = [
@@ -430,6 +436,7 @@ class CaptureBattle {
     if(target.i!=null)this._lockIdx=target.i; // lock the pair's focus through the opening strike
     this.duoCinematic.targetUid=target.i;
     this.duoCinematic.catUids=fs.map(f=>f.cat.uid);
+    this.duoCinematic.catNames=fs.map(f=>State.catName(f.cat));
     this.duoCinematic.x=target.x;this.duoCinematic.y=target.y;
     // The resonance should surround enemies, not the point where the two cats stood.
     this.duoField.x=target.x;this.duoField.y=target.y;
@@ -505,7 +512,11 @@ class CaptureBattle {
         }else if(support==='evade'){
           f.inv=Math.max(f.inv||0,2.5+.18*d.tier);
         }else if(support==='protect'){
+          // Owner 2026-11-29 charge-ward: protect now consumes protectHits per
+          // block (see resolveHit:6507). duo-ult tier grants scaled charges so
+          // the ally actually blocks something during the window.
           f.protectT=Math.max(f.protectT||0,1.45+.24*d.tier);
+          f.protectHits=Math.max(f.protectHits||0, 1 + (d.tier>=2?1:0));
         }
       }
       if(support==='charge')this.gainUlt(11+8*d.tier);
@@ -618,7 +629,7 @@ class CaptureBattle {
       else if(v.support==='haste'){
         for(const k of ['basic','q','e'])ally.cd[k]=Math.max(0,(ally.cd[k]||0)-.35);
       }else if(v.support==='evade')ally.inv=Math.max(ally.inv||0,.33);
-      else if(v.support==='protect')ally.protectT=Math.max(ally.protectT||0,.33);
+      else if(v.support==='protect'){ally.protectT=Math.max(ally.protectT||0,.33);ally.protectHits=Math.max(ally.protectHits||0,1);}
     }
     if(v.support==='charge')this.gainUlt(3);
   }
@@ -626,71 +637,10 @@ class CaptureBattle {
   // Painterly ground-level elements: two intertwined moving rings, with
   // flames / ripples / leaves / lightning / moons / stars according to pair.
   // All ornament stays BELOW the cats and the combat button HUD.
-  drawDuoField(ctx){
-    const v=this.duoField;if(!v||v.remaining<=0)return;
-    const opacity=Math.min(1,v.age/.45,v.remaining/.8)*.5;
-    const rad=v.radius+4*Math.sin(v.age*2.3);
-    ctx.save();ctx.translate(v.x,v.y);ctx.globalAlpha=opacity;
-    for(let side=0;side<2;side++){
-      const c=side?v.second:v.first;
-      const a=side?.19:-.24;
-      ctx.save();ctx.rotate(v.age*a);
-      ctx.strokeStyle=c;ctx.lineWidth=side?2.4:3.3;ctx.setLineDash(side?[6,12]:[16,12]);
-      ctx.beginPath();ctx.ellipse(0,0,rad-side*17,(rad-side*17)*.64,0,0,Math.PI*2);ctx.stroke();ctx.restore();
-      ctx.setLineDash([]);
-      for(let i=0;i<6;i++){
-        const ang=i*Math.PI/3+v.age*(side?.38:-.32);
-        const rr=rad*(side?.7:.94);
-        ctx.save();ctx.translate(Math.cos(ang)*rr,Math.sin(ang)*rr*.64);ctx.rotate(ang);
-        ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2;ctx.beginPath();
-        const el=v.elements[side];
-        if(el==='grass'){ctx.ellipse(0,0,9,3.5,Math.PI/4,0,Math.PI*2);ctx.stroke();}
-        else if(el==='water'){ctx.moveTo(-10,2);ctx.bezierCurveTo(-5,-7,0,8,10,-2);ctx.stroke();}
-        else if(el==='elec'){ctx.moveTo(-5,-9);ctx.lineTo(2,-2);ctx.lineTo(-2,3);ctx.lineTo(6,8);ctx.stroke();}
-        else if(el==='fire'){ctx.moveTo(-5,6);ctx.quadraticCurveTo(-9,-3,2,-10);ctx.quadraticCurveTo(1,-2,7,5);ctx.stroke();}
-        else if(el==='dark'){ctx.arc(0,0,7,-1.2,1.2);ctx.stroke();}
-        else{ctx.moveTo(0,-9);ctx.lineTo(3,0);ctx.lineTo(0,9);ctx.lineTo(-3,0);ctx.closePath();ctx.stroke();}
-        ctx.restore();
-      }
-    }
-    ctx.globalAlpha=opacity*.65;ctx.strokeStyle='#fff4d1';ctx.lineWidth=2;
-    ctx.beginPath();ctx.ellipse(0,0,rad+6,(rad+6)*.64,0,-Math.PI/2,
-      -Math.PI/2+2*Math.PI*v.remaining/v.duration);ctx.stroke();
-    ctx.restore();
-    // Readable battlefield HUD for what the field actually DOES. This stays
-    // anchored to the moving resonance, below the ground-ring silhouette.
-    const zh=window.MorrowwishI18n?.get?.()==='zh';
-    const statusNames={burn:'灼烧',soak:'湿润',shock:'感电',oil:'浸油',
-      chill:'冰冻',dizzy:'眩晕',bleed:'流血',blind:'致盲',bind:'束缚',
-      expose:'破绽',weaken:'削弱',rust:'破甲'};
-    const enStatus={burn:'Burn',soak:'Soak',shock:'Shock',oil:'Oil',
-      chill:'Chill',dizzy:'Dizzy',bleed:'Bleed',blind:'Blind',bind:'Bind',
-      expose:'Expose',weaken:'Weaken',rust:'Armor break'};
-    const effect=zh?{
-      heal:'治疗',regen:'持续治疗',shield:'护盾',boost:'增伤',
-      haste:'冷却加速',evade:'闪避',protect:'格挡',charge:'必杀充能',
-      summon:'召唤队友'
-    }:{
-      heal:'Heal',regen:'Regeneration',shield:'Shield',boost:'Attack up',
-      haste:'Cooldown',evade:'Evade',protect:'Guard',charge:'Ult charge',
-      summon:'Summon ally'
-    };
-    const name=zh?(statusNames[v.status]||'异常'):(enStatus[v.status]||'Status');
-    const assist=effect[v.support]||v.support;
-    const summary=zh?('脉冲伤害 · '+name+' · '+assist):('Pulse damage · '+name+' · '+assist);
-    const by=Math.min(this.H-this.bottomMargin-8,Math.max(this.topMargin+12,v.y+rad*.64+18));
-    ctx.save();
-    ctx.globalAlpha=Math.min(1,v.age/.35,v.remaining/.6);
-    ctx.font='700 10px system-ui,sans-serif';
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    const label=summary+'  '+Math.ceil(v.remaining)+'s';
-    const width=Math.min(this.W-18,ctx.measureText(label).width+18);
-    const bx=clamp(v.x,width/2+5,this.W-width/2-5);
-    ctx.fillStyle='rgba(32,42,55,.82)';
-    rr(ctx,bx-width/2,by-10,width,20,9);ctx.fill();
-    ctx.fillStyle='#fff5dd';ctx.fillText(label,bx,by,width-12);
-    ctx.restore();
-  }
+  // Rendering: drawDuoField/DeathRay/Fields/Beams/SkillStrokes/ArenaBackground/
+  //            ControlOverlay/AimPreview/CatCutin/UltCinematic/PackMorale/
+  //            RegularSkillAccent live in public/cat-bond/js/battle-draw.js
+  //            (loaded AFTER battle.js so CaptureBattle.prototype exists). Phase 4 split.
 
   // Keep the combat field available when a phone is rotated mid-encounter.
   onResize(W,H){
@@ -712,32 +662,28 @@ class CaptureBattle {
 
   // Wild level tracks player strength so fights stay meaningful, never trivial.
   computeWildLevel(teamOrCat) {
-    const cats = Array.isArray(teamOrCat) ? teamOrCat : [teamOrCat];
+    // Owner 2026-11-28: avg over the FULL 出击 roster (bring-5 model, field + reserve),
+    // not just the 2 field cats, so bench picks matter for difficulty scaling.
+    // Casual: lvl = round(avg) + rand(-2..+2). Hardcore: lvl = round(avg) + rand(+1..+3).
+    // Regional floor/cap still apply as intro-gate (lifts once team clears cap+3).
+    const field = Array.isArray(teamOrCat) ? teamOrCat : [teamOrCat];
+    const reserve = (this.reserve && Array.isArray(this.reserve)) ? this.reserve : [];
+    const roster = field.concat(reserve).filter(c => c && c.level != null);
+    const cats = roster.length ? roster : field;
     const avg = cats.length ? cats.reduce((s, c) => s + (c.level || 1), 0) / cats.length : 1;
-    // OWNER 2026-11-26 "敌人等级动态匹配到我们的等级" — enemy level now tracks the
-    // team's average level directly (no progress/rarity/noise drift). "硬核难度会
-    // +1到3级" — hardcore adds a random 1-3 on top. Regional floor/cap still
-    // apply so a brand-new save never sees Lv4 in 樱花/庭院 and so late maps keep
-    // their advertised tier wall.
-    // Owner 2026-11-26 "我队伍都50级了" — the old flat per-region cap (ruins:12)
-    // clipped late-game teams: a Lv50 team in 遗迹 saw Lv12 enemies. Caps now mean
-    // "intro gate" — enforced only until a team comfortably clears them (team avg
-    // reaches cap+3). Beyond that threshold, the cap no longer applies and enemy
-    // level scales with team avg so late-game zones stay meaningful.
     const introCaps = { sakura:3, yard:3, home:5, creek:7, volcano:9, ruins:12 };
     const floors = { sakura:1, yard:1, home:2, creek:3, volcano:4, ruins:5 };
     const region = this.encounterRegion;
     const introCap = introCaps[region] ?? Math.max(3, Math.ceil(avg) + 2);
-    // Once team avg clears the intro cap by ≥3, the cap lifts to track team avg.
     const cap = (avg >= introCap + 3) ? Math.ceil(avg) + 2 : introCap;
     const minLv = floors[region] ?? 1;
-    // Base = clamped team avg (round, NOT floor — a Lv1 team shouldn't face Lv0).
-    let lvl = Math.round(avg);
-    // Hardcore bump: rng in [0,1) → integer bonus in [1,3].
     const diffName = (window.State && State.difficulty) ? State.difficulty() : 'casual';
+    const r = (this.rng ? this.rng() : Math.random());
+    let lvl = Math.round(avg);
     if (diffName === 'hardcore') {
-      const r = (this.rng ? this.rng() : Math.random());
       lvl += 1 + Math.floor(r * 3);              // +1, +2, or +3
+    } else {
+      lvl += -2 + Math.floor(r * 5);             // -2..+2 (5 outcomes)
     }
     return Math.max(minLv, Math.min(cap, lvl));
   }
@@ -785,8 +731,14 @@ class CaptureBattle {
     // sponge — stacked on eliteFactor that's a 3.4× base pool, so a lv9 SR 露露 had ~595 HP vs a
     // player cat's ~267 (owner measured: "他的血有500多 → 打不动"). Halve the rarity slope to
     // (1 + rIdx*0.3): SR 2.8→1.9, SSR 2.8→1.9. Rare cats stay meaningfully beefier, not un-killable.
+    // Owner 2026-11-28 fix C (A+B+C): wild R/SR died before completing a full Q/E
+    // rotation in 1v1 combat log — bump R/SR HP +20% so wild survives long enough
+    // for its rotation (now 1.0s per-cast recovery from fix B) to cycle 2+ times.
+    // N (rIdx 0) and SSR (rIdx 3) unchanged — SSR already has eliteFactor 1.08 and
+    // N is the onboarding tier that should stay forgiving.
+    const rsrHpBoost = (rIdx === 1 || rIdx === 2) ? 1.20 : 1;
     const maxhp = Math.round((140 + wv.vit * 7) * (1 + rIdx * 0.3) * lvScale * eliteFactor
-                             * earlyDamp * (this.enemyHpScaleGap || 1));
+                             * earlyDamp * (this.enemyHpScaleGap || 1) * rsrHpBoost);
     // First two battles teach controls; later battles ask for dodging and team skill timing.
     const captures=State.S.catchCount||0;
     // Base challenge ramps with collection progress; flawless-win streak (_stomp,
@@ -802,7 +754,7 @@ class CaptureBattle {
       // place enemies inside the PLAYABLE band (above the control cluster), upper-right
       x: this.W * col, y: (()=>{const top=this.topMargin,bot=this.H-this.bottomMargin;return top+(bot-top)*(0.30+(i%2)*0.22);})(), vx: 0, vy: 0,
       face: -1, t: this.rng() * 3, pose: "idle",
-      shieldT:0,protectT:0,reflectT:0,rootT:0,vulnerableT:0,wardCd:3+this.rng()*3,swipeCd:1,
+      shieldT:0,protectT:0,protectHits:0,reflectT:0,rootT:0,vulnerableT:0,wardCd:3+this.rng()*3,swipeCd:1,
       // SPECIAL ENERGY (敌我同一套): every enemy charges a special meter from 0 — like the player's
       // ult — instead of starting with a nearly-ready cooldown. It fills over time + on dealing/taking
       // hits; only at 100 can it fire a nova/lob/barrage heavy, then resets to 0. So a fresh pack can
@@ -828,7 +780,10 @@ class CaptureBattle {
       // doesn't start with an instant skill dump. Fixes "敌人全程只发 projectile，没用我们的技能".
       rotation: (this.__lastKit && this.__lastKit.rotation) || [],
       skillCd: [0, 0],
-      rotReady: 1.2 + this.rng() * 1.1,    // quiet opener (1.2–2.3s) before the first real skill cast
+      // Owner 2026-11-28 live-log: wild died in ~7s before rotation could cycle, so player
+      // only ever saw toy basic. Shortened opener from 1.2-2.3s to 0.4-0.8s so wild Q/E
+      // casts land inside the fight window. Still staggers to avoid turn-1 volleys.
+      rotReady: 0.4 + this.rng() * 0.4,
       // CHARGED ULT (SR+ only): a signature ult the enemy charges over the fight and fires ONCE,
       // telegraphed + interruptible, at reduced power. Mirrors the player's ult meter so the
       // enemy's biggest move is an EARNED, readable event — not a free per-cast nuke (the old bug).
@@ -856,17 +811,35 @@ class CaptureBattle {
     // temporarily DROPS them. Multiplies hp + dmg; never permanent (recomputed each
     // battle from live affinity). 撸猫 raises affinity → this is how petting helps.
     const aff = Math.max(0, Math.min(100, cat.affinity || 0));
-    let affMult = 1 + 0.15 * ((aff - 50) / 50);          // aff 50 → 1.0, 100 → 1.15, 0 → 0.85
+    // Owner 2026-11-28: cap affinity swing to ±10% (was ±15%). aff 50 → 1.0, 100 → 1.10, 0 → 0.90.
+    let affMult = 1 + 0.10 * ((aff - 50) / 50);
     if (cat._deathPenaltyUntil && Date.now() < cat._deathPenaltyUntil) affMult *= 0.88;  // recent faint: shaken
-    affMult = Math.max(0.80, Math.min(1.15, affMult));
-    // HP is BREED-EXPRESSED: a bigger base pool + a stronger VIT weight so cats are
-    // beefier overall AND a tanky breed (森林/缅因 vit12, 蓝宝 vit9) is visibly more
-    // durable than a lean one (暹罗/樱花 lean on dodge, not HP). VIT also grows with
-    // level, so the spread widens over a run. Base 55→80, VIT ×5→×8 lifts everyone
-    // off the old flat ~95-115 band (e.g. 汤圆 95→144, 森林 115→176).
-    // Owner 2026-11-26: raise player HP alongside new defense formula (flat+pct).
-    // 80+vit*8 → 110+vit*10 gives +37% floor, +25% per-vit scaling.
-    const maxhp = Math.round((110 + s.vit * 10) * affMult);
+    affMult = Math.max(0.85, Math.min(1.10, affMult));
+    // HP is BREED-EXPRESSED + ROLE-AWARE. Owner 2026-11-28 live screenshot: at Lv50 star
+    // (ssr dps, cha-heavy) sat at 1500 and 圆宝 (sr fighter) at 1766 — nearly identical.
+    // Owner wanted tanks ~2200 and dps ~1200 so role identity is readable. Prior flat
+    // formula (110 + vit*10) collapsed the spread since vit climbs similar across roles.
+    // New: per-role base + vit slope, keyed off cat.buildType or breed fallback.
+    // Owner 2026-11-28 screenshot: 圆宝 (jiafei, authored role=tank) at Lv50 vit 150ish
+    // was still 1766 HP because prior formula 230+vit*12 under-scaled tank. Bumped tank/
+    // support to 400+vit*14 so a Lv50 tank reliably hits ~2200+ independent of exact vit.
+    // Also widened the glass/fighter gap. buildType override wins; breed fallback via
+    // Skills.buildTypeForBreed (which authors jiafei=tank regardless of base stats).
+    const _hpRole = cat.buildType || (window.Skills && Skills.buildTypeForBreed && Skills.buildTypeForBreed(cat));
+    // Owner 2026-11-29 screenshot: 幽幽 Lv50 dps=907 HP, 圆宝 Lv50 tank=1766 HP —
+    // both ~20% too low for an Lv50 SR/legendary. Observed actual vit scaling
+    // (tank 圆宝 vit≈110, dps 幽幽 vit≈106 at Lv50) is lower than the 11-28 estimate.
+    // Re-tuned to hit:
+    //   tank aff100 ~2112: (600 + 110*12) * 1.10 ≈ 2112
+    //   tank aff50  ~1920: (600 + 110*12) * 1.00 ≈ 1920
+    //   dps aff100 ~1215: (150 + 106*9) * 1.10 ≈ 1215
+    //   fighter mid ~1430 @ vit 110 aff100: (200 + 110*10) * 1.10 ≈ 1430
+    const _hpTier = (_hpRole === 'tank' || _hpRole === 'support')
+      ? { base: 600, vit: 12 }                                   // meat wall (11-29: bumped 500→600 base + 10→12 slope for Lv50 SR targets)
+      : (_hpRole === 'dps' || _hpRole === 'control' || _hpRole === 'assassin')
+        ? { base: 150, vit:  9 }                                 // glass (11-29: 80→150 base, 7→9 slope — SR dps shouldn't die in two hits)
+        : { base: 200, vit: 10 };                                // fighter / bruiser mid (11-29: 140→200, 8→10)
+    const maxhp = Math.round((_hpTier.base + s.vit * _hpTier.vit) * affMult);
     // element + a learned loadout from the skill library (Q / E slots)
     const element = (window.Skills && Skills.elementOf) ? Skills.elementOf(cat.species) : null;
     let loadout = null;
@@ -885,7 +858,15 @@ class CaptureBattle {
       r: 20, inv: 0, dashT: 0, dodgeCd: 0,   // MUST init: both auto-dodge gates test f.dodgeCd<=0, and undefined<=0 is false → without this the player's auto cats NEVER dodge a shot (enemy builder sets it; the player's was missing — a shipped P0 where cats just stood eating darts)
       // Base movement reduced to 120. AGI grants +0.35% per point,
       // capped at +20% (maximum normal run speed 144).
-      speed: 120 * (1 + Math.min(0.20, Math.max(0, s.agi || 0) * 0.0035)),
+      // Owner 2026-11-29: tank felt as fast as fighter/dps once AGI hit the +20% cap.
+      // Apply a ROLE speed multiplier so frontline bulk moves slower — role identity
+      // on movement speed, not just HP/damage. Only slow tank+support; fighter/dps/
+      // control/assassin stay neutral (assassin boost removed — overshot ranged envelope
+      // in combat-matrix, and the tank complaint was about speed, not assassin pace).
+      speed: 120 * (1 + Math.min(0.20, Math.max(0, s.agi || 0) * 0.0035))
+             * ((_hpRole => _hpRole === 'tank' ? 0.85
+                            : _hpRole === 'support' ? 0.90
+                            : 1.0)(cat.buildType || window.Skills?.buildTypeForBreed?.(cat) || 'fighter')),
       // Damage scales off the cat's TOP offensive stat — POWER or AGILITY — so an agile striker
       // (暹罗/桃桃/豹猫: agi>pow) hits as hard as a bruiser of equal investment instead of its
       // signature stat being dead weight (owner: agi-dps "打不动"). A small slice of the OTHER of
@@ -897,8 +878,13 @@ class CaptureBattle {
       // The agi term keeps an agi-heavy dps at ~1.1–1.26× its origin (pow-only) output — these breeds
       // carry real pow so were never truly "near-zero"; the term still ends their signature stat being
       // dead weight (the agi-dps fix) WITHOUT the across-the-board spike. Skill ratios + enemy dmg unchanged.
-      dmg: (6 + Math.max(s.pow, s.agi) * 0.7 + Math.min(s.pow, s.agi) * 0.15) * (bond.dmgMult || 1) * 0.52,
-      shieldT:0,damageBoostT:0,protectT:0,reflectT:0,rootT:0,vulnerableT:0,kneadStacks:0,kneadT:0,
+      // Owner 2026-11-28 "调低基础攻击力的成长公式" — shrink 12% on base + scaling to pull
+      // player burst down one notch WITHOUT touching skill power coefficients (emberClaw 1.3
+      // etc.) so heavy/light/basic tier RATIOS stay intact. Flat 6→5, pow slope 0.7→0.62,
+      // min slope 0.15→0.13. A Lv16 fighter (pow90 agi80 vit130) sees baseline dmg drop
+      // from ~45 → ~40 (~11% nerf), carried forward through every skill power × dmg path.
+      dmg: (5 + Math.max(s.pow, s.agi) * 0.62 + Math.min(s.pow, s.agi) * 0.13) * (bond.dmgMult || 1) * 0.52,
+      shieldT:0,damageBoostT:0,protectT:0,protectHits:0,reflectT:0,rootT:0,vulnerableT:0,kneadStacks:0,kneadT:0,
       tags: [], status: {}, slowed: false,
       // Projectile speed is decoupled from AGI (flat): the shot's speed belongs to the
       // SHOT, not the cat's legs — AGI should move the cat, not make its toys hypersonic.
@@ -952,7 +938,8 @@ class CaptureBattle {
     this._autoLastAction=null;
     this.commandTarget=null;
     if(!this.autoMode&&!State.S.battlePrefs?.manualTutorialSeen){
-      this.coach=this.initCoach();this.game.touchAutoFire=false;this.game.showFirstManualTutorial();
+      this.coach=this.initCoach();this.game.touchAutoFire=!!this.game.isTouch&&!this.coach;
+      if(this.coach)this.game.showFirstManualTutorial();
     }else if(this.autoMode){this.coach=null;this._coachHighlight=null;}
     else if(this.game.isTouch)this.game.touchAutoFire=true;
     const en=window.MorrowwishI18n?.get?.()!=='zh';
@@ -1018,6 +1005,24 @@ class CaptureBattle {
       if (Math.hypot(f.x - e.smashTarget.x, f.y - e.smashTarget.y) <= R + 18) return e.smashTarget;
     }
     return null;
+  }
+
+  // Task #53 — in-battle 补血道具. Consumes 1 medkit from State.S.medkits and
+  // heals the ACTIVE cat for 35% of maxhp (same ratio as the exploration-menu
+  // medkit). 1.5s cooldown prevents spam. Hotkey: X.
+  useInBattleMedkit(f){
+    f=f||this.me(); if(!f||!f.alive)return false;
+    if((this._medkitCd||0)>0)return false;
+    if((window.State?.S?.medkits||0)<1){this.game.toast(window.MorrowwishI18n?.get?.()==='zh'?'没有急救包了':'No first-aid kits');return false;}
+    const before=f.hp, heal=Math.round(f.maxhp*0.35);
+    f.hp=Math.min(f.maxhp,f.hp+heal);
+    window.State.S.medkits--; window.State.save?.();
+    this._medkitCd=1.5;
+    this.vfx?.ring?.(f.x,f.y,{r0:8,vr:70,life:.5,color:'#9be8a8',width:3});
+    this.vfx?.text?.(f.x,f.y-40,'+'+Math.round(f.hp-before),'#9be8a8',14);
+    window.MorrowwishAudio?.effect?.('heal');
+    this.game.refreshHUD?.();
+    return true;
   }
 
   // Only a support skill can actually heal or buff. "Heal" gambits never
@@ -1140,6 +1145,47 @@ class CaptureBattle {
   // HARD CONSTRAINT: the retreat floor (min) is clamped ≤ basicAttackRange so the basic always
   // connects — the exact "ranged cat can't basic-attack" regression we must not reintroduce.
   kitRangeBand(f) {
+    // Owner 2026-11-28 — RSI winner `agent:alternating-oscillator` (score 0.712 on a
+    // SINGLE fighter build with Q=melee + E=projectile; evaluator did NOT test dps/control/
+    // support/tank and did NOT test teams, target-picking, peel, or heal-aim). OPT-IN only via
+    // `this.useOscillatorBand === true`, AND **frontline-only** (tank/fighter/assassin). Backliners
+    // (dps/control/support) skip this branch to avoid being pulled out of their skill-reach standoff.
+    // SCOPE: narrow proxy — do NOT infer anything about backliners from this winner.
+    if (this.useOscillatorBand) {
+      const _oscBuild = f.cat?.buildType || window.Skills?.buildTypeForBreed?.(f.cat);
+      const _oscFrontline = _oscBuild === 'tank' || _oscBuild === 'fighter' || _oscBuild === 'assassin';
+      if (_oscFrontline) {
+        const _oHp = f.hp / (f.maxhp || 1);
+        const _q = (f.cd && f.cd.q) || 0;
+        const _e = (f.cd && f.cd.e) || 0;
+        const _bothReady  = _q <= 0.15 && _e <= 0.15;
+        const _bothCool   = _q >= 2.5  && _e >= 2.5;
+        if (_bothReady) return { min: 50,  max: 85,  rush: 50,  role: 'assassin', hp: _oHp };
+        if (_bothCool)  return { min: 200, max: 280, rush: 280, role: 'ranged',   hp: _oHp };
+        return             { min: 110, max: 160, rush: 120, role: 'bruiser',  hp: _oHp };
+      }
+      // backliner: fall through to baseline build-aware logic below
+    }
+    // Owner 2026-11-27 — RSI winner `agent:allied-hp-peeler` (score 0.706 vs baseline 0.692,
+    // +2.05%). HONESTY CORRECTION 2026-11-28: the +2.05% "win" was produced in an evaluator
+    // that has NO teammates (evaluator.mjs:220 builds a single-cat team), so the peel branch
+    // NEVER FIRED during scoring. The gain is seed/noise within harness variance, not a
+    // validated peel strategy. Keeping the branch as a role-theory intent, but gating to
+    // frontline builds (tank/fighter/assassin) so dps/control/support cats are NOT pulled
+    // to 60-100 tank range the moment an ally drops below 50% HP. Same bug class as the
+    // oscillator incident — the 2a9fc7bb §9/§10 supervisor rules would FAIL this branch
+    // if re-reviewed today. Will revisit once evaluator has real team scenarios (roadmap
+    // items 1 + 3). HP-gated: self must be at ≥50% HP so a dying cat isn't told to tank.
+    const _selfHp = f.hp / (f.maxhp || 1);
+    const _peelBuild = f.cat?.buildType || window.Skills?.buildTypeForBreed?.(f.cat);
+    const _peelFrontline = _peelBuild === 'tank' || _peelBuild === 'fighter' || _peelBuild === 'assassin';
+    const _peelCandidate = _peelFrontline && _selfHp >= 0.5 && (this.team || []).some(m =>
+      m !== f && m.alive && m.maxhp && (m.hp / m.maxhp) < 0.5
+    );
+    if (_peelCandidate) {
+      const min = 60, max = 100;
+      return { min, max, rush: min + 5, role: 'tank', hp: _selfHp };
+    }
     const skills=[f.qSkill,f.eSkill].filter(Boolean);
     const isMelee=sk=>sk&&(sk.kind==='melee'||sk.kind==='dash'||sk.kind==='leap'||sk.kind==='pounce');
     const isOffensive=sk=>sk&&['melee','projectile','beam','chain','dash','pounce','leap','aoe'].includes(sk.kind);
@@ -1172,8 +1218,14 @@ class CaptureBattle {
     // per-build engagement profile: pref = preferred standoff as a FRACTION of skillReach, tol =
     // width of the safety bell (how far from pref is still comfortable), close = how much a backliner
     // hates hugging. Frontliners: low pref, wide tol, ~0 closeness penalty.
+    // Owner 2026-11-27: tank body-block only for MELEE-shaped tank kits. A tank with
+    // a beam/ranged skill needs standoff for its actual output (combat-matrix:276
+    // asserts tank+beam deals ≥1900 dmg over 12s — hugging at 54px breaks it).
+    const tankHasRanged = build === 'tank' && skills.some(sk =>
+      sk && (sk.kind === 'beam' || sk.kind === 'projectile' || sk.kind === 'chain'));
     const P={
-      tank:     {pref:0.30,tol:1.00,close:0.15},
+      // Melee tank plants on top. Ranged-skill tank keeps its original profile.
+      tank:     tankHasRanged ? {pref:0.30,tol:1.00,close:0.15} : {pref:0.18,tol:0.55,close:0.10},
       fighter:  {pref:0.34,tol:0.95,close:0.18},
       assassin: {pref:0.26,tol:1.00,close:0.12},
       dps:      {pref:0.62,tol:0.48,close:0.95},
@@ -1208,8 +1260,14 @@ class CaptureBattle {
     }
     // Build the band around the best-scoring distance. HARD CONSTRAINT: min ≤ basicRange so the
     // basic always connects (the old "ranged cat can't basic" bug). Frontliners keep a close floor.
-    const halfLo=frontliner?(meleeReady?20:26):24, halfHi=frontliner?26:22;
-    let min=clampN(bestD-halfLo, frontliner?32:40, basicRange);
+    // Owner 2026-11-27: tank hugs TIGHTER than other frontliners (body-block). Shrink its
+    // half-widths and let its min floor go below the generic frontliner floor of 32.
+    // Gated on melee-shaped tank only — a tank with a beam/ranged skill keeps standoff.
+    const isHugTank = build === 'tank' && !tankHasRanged;
+    const halfLo = isHugTank ? 12 : (frontliner ? (meleeReady?20:26) : 24);
+    const halfHi = isHugTank ? 18 : (frontliner ? 26 : 22);
+    const minFloor = isHugTank ? 22 : (frontliner ? 32 : 40);
+    let min=clampN(bestD-halfLo, minFloor, basicRange);
     let max=Math.max(min+16, bestD+halfHi);
     // Frontline breed with its melee special on cooldown: a little breathing room while it recharges
     // (hit-and-run), but it NEVER becomes a backline kiter — bestD already sits at contact for them.
@@ -1311,10 +1369,43 @@ class CaptureBattle {
   // then move by the SMOOTHED heading. This removes the twitch while staying responsive
   // (K≈8 → it re-aims in ~1/8s, fast enough to still kite/dodge). Returns the moved-by
   // unit vector (or null if effectively idle). Does NOT change top speed.
+  // Owner 2026-11-27: tank body-block. For an enemy tgt pick the most-threatened
+  // ally (lowest HP fraction, skip tanks because they interpose themselves) and
+  // return a point ~28px from tgt on the segment toward that ally. Caller eases
+  // toward it; combined with the tight band this plants the tank between enemy
+  // and backline. Returns null if no interpose target makes sense (e.g. no non-
+  // tank ally alive, or tgt is the only target and already engaged).
+  tankInterposePoint(f, tgt) {
+    if (!tgt || !tgt.alive) return null;
+    let bestAlly = null, bestFrac = 1.01;
+    for (const a of this.team) {
+      if (!a || !a.alive || a === f) continue;
+      const bt = a.cat?.buildType || window.Skills?.buildTypeForBreed?.(a.cat);
+      if (bt === 'tank') continue;                 // other tanks peel for themselves
+      const frac = a.maxhp ? a.hp / a.maxhp : 1;
+      if (frac < bestFrac) { bestFrac = frac; bestAlly = a; }
+    }
+    if (!bestAlly) return null;
+    // If the ally is far from the enemy, interposing would pull us off-contact
+    // and break our own output. Only interpose when the enemy is already within
+    // ~threat range of the ally.
+    const ad = Math.hypot(bestAlly.x - tgt.x, bestAlly.y - tgt.y);
+    if (ad > 340) return null;
+    const dx = bestAlly.x - tgt.x, dy = bestAlly.y - tgt.y, d = ad || 1;
+    // Interpose offset: 28px off the enemy toward the ally — inside tank's
+    // kitRangeBand (pref 0.18 × skillReach, min floor 22).
+    const off = 28;
+    return { x: tgt.x + (dx / d) * off, y: tgt.y + (dy / d) * off };
+  }
   smoothSteer(f,mx,my,K){
     const mag=Math.hypot(mx,my);
     const dx=mag>1e-4?mx/mag:0, dy=mag>1e-4?my/mag:0;   // desired unit heading
-    const a=Math.min(1,(this._lastDt||0.016)*(K||8));
+    // Owner 2026-11-27: 炸毛墙 (reflectT) is a directional stance — not just half
+    // move speed (moveMul already ×0.5) but ALSO sluggish turning so a tank
+    // commits to one face. Scale K down to 40% while the wall is up.
+    let k = K || 8;
+    if ((f.reflectT || 0) > 0) k *= 0.4;
+    const a=Math.min(1,(this._lastDt||0.016)*k);
     f._svx=(f._svx||0)+(dx-(f._svx||0))*a;
     f._svy=(f._svy||0)+(dy-(f._svy||0))*a;
     const sm=Math.hypot(f._svx,f._svy);
@@ -1536,10 +1627,33 @@ class CaptureBattle {
       // +12 is the frame-slip margin matching prismBeam's ±5 pattern.
       if(sk.kind==='beam')      return dist<=(sk.reach||300)+12;   // tendrils 240, waterJet 300
       if(sk.kind==='chain')     return dist<=240;                  // boltArc ~200
-      if(sk.kind==='aoe')       return dist<=(sk.reach||240)+12;   // magneticField 180, arcanePulse 340
+      // AOE lob (lobCount: arcanePulse 3-wave 暗星轰击) is a mid-range STANDOFF verb — owner
+      // 2026-11-29 combat log: "暗影轰击还是在乱扔" at dist=99/129 (point-blank) because the
+      // gate only enforced max reach. Add a minimum ≈ reach*0.4 so lobs only fire when the
+      // cat has actually stepped back into the lob's intended arc. Non-lob aoe (magneticField
+      // 180, sunbloom, voidMaw) keep the old "fire whenever in reach" behavior.
+      if(sk.kind==='aoe') {
+        const _max = (sk.reach||240)+12;
+        if (sk.lobCount && sk.lobCount > 0) {
+          const _lobMin = Math.max(120, Math.round((sk.reach||240) * 0.4));
+          return dist >= _lobMin && dist <= _max;
+        }
+        return dist<=_max;   // magneticField 180, arcanePulse 340 (non-lob)
+      }
       if(sk.kind==='projectile')return dist<=Math.max(this.basicAttackRange(f,tgt),sk.reach||0)+12;
       return dist<460;                                              // unknown kinds: unchanged
     };
+    // Adversary P0 w61dao149 fix 4 (auto-fix, unreviewed, not pushed): auto-planner
+    // starved heavy E verbs because Q check always ran first and its CD is shorter.
+    // Shunt E ahead of Q when E is a heavy kind (leap/pounce/dash/aoe/beam) or
+    // when eSkill.power >= qSkill.power*1.15. Same offensive() range gate.
+    const _eKind = f.eSkill && f.eSkill.kind;
+    const _eHeavy = _eKind && ['leap','pounce','dash','aoe','beam'].includes(_eKind);
+    const _ePowerful = (f.eSkill?.power || 0) >= (f.qSkill?.power || 0) * 1.15;
+    const _ePriority = (_eHeavy || _ePowerful) && f.cd.e <= 0 && offensive(f.eSkill, 'e');
+    if (_ePriority) {
+      if(this.skillE(f,aimFor(f.eSkill))!==false){this.markAutoAction(f,'技能：'+(f.eSkill?.name||'疾扑'));return;}
+    }
     if(f.cd.q<=0&&offensive(f.qSkill,'q')){
       if(this.skillQ(f,aimFor(f.qSkill))!==false){this.markAutoAction(f,'技能：'+(f.qSkill?.name||'毛球散射'));return;}
     }
@@ -1712,6 +1826,25 @@ class CaptureBattle {
       const flank=this.wallFlankVector(f,tgt,'me');
       mx=flank.x;my=flank.y;
     }
+    else if ((f.cat.buildType||Skills.buildTypeForBreed(f.cat))==='tank' &&
+             !([f.qSkill, f.eSkill].filter(Boolean).some(sk => sk.kind==='beam' || sk.kind==='projectile' || sk.kind==='chain'))) {
+      // Owner 2026-11-27: tank body-block — plant between the enemy and the ally
+      // it's aiming at, so its hitbox eats shots and its radius forces the enemy
+      // to walk around (封死技能/攻击路径). Gated to melee-shaped tanks only;
+      // a tank with ranged skills (e.g. the beam kit in combat-matrix:276) needs
+      // standoff for its own output and falls through to the generic band branch.
+      const block = this.tankInterposePoint(f, tgt);
+      if (block) {
+        const bx = block.x - f.x, by = block.y - f.y, bd = Math.hypot(bx, by) || 1;
+        mx = bx / bd; my = by / bd;
+      } else {
+        const band = this.kitRangeBand(f);
+        const nx = dx / dist, ny = dy / dist;
+        const steer = this.bandSteer(f, nx, ny, dist, band, dt);
+        mx = steer.x; my = steer.y;
+      }
+      for (const o of this.team) { if (o === f || !o.alive) continue; const sx = f.x - o.x, sy = f.y - o.y, sd2 = sx * sx + sy * sy; if (sd2 < 3600 && sd2 > 1) { const sd = Math.sqrt(sd2); mx += sx / sd * 0.6; my += sy / sd * 0.6; } }
+    }
     else {
       // same KIT-BASED band as the active cat: brawler allies rush, ranged allies
       // kite, support allies hang back — each on its own flipping orbit + wander.
@@ -1793,6 +1926,7 @@ class CaptureBattle {
       };
       if (pressedC('r')) this.ultimate();
       if (pressedC('f')) this.castDuo();
+      if (pressedC('x')) this.useInBattleMedkit();
       if (pressedC('1')) this.switchTo(0);
       if (pressedC('2')) this.switchTo(1);
       if (pressedC('3')) this.switchTo(2);
@@ -1854,6 +1988,7 @@ class CaptureBattle {
     if (m.down || K['j'] || (this.game.isTouch&&this.game.touchAutoFire)) this.fireBasic();
     if (pressed('q')) this.skillQ();
     if (pressed('e')) this.skillE();
+    if (pressed('x')) this.useInBattleMedkit();
     if (pressed(' ')) this.dodge();
     if (pressed('r')) this.ultimate();
     if (pressed('f')) this.castDuo();
@@ -1948,6 +2083,17 @@ class CaptureBattle {
     // ally. That's what distinguishes a tank's self-sustain from a support's team-patch
     // (grooming area-heal). Owner call 2026-11-25.
     if (sk && sk.kind === 'heal' && sk.healMode === 'self') return f;
+    // Owner 2026-11-29: healMode 'lowest-ally' = team-only (support-exclusive).
+    // Prefers the most-hurt NON-CASTER ally; falls back to caster only if solo.
+    if (sk && sk.kind === 'heal' && sk.healMode === 'lowest-ally') {
+      let best = null, worst = 2;
+      for (const tf of this.team) {
+        if (!tf.alive || tf === f) continue;
+        const r = tf.hp / (tf.maxhp || 1);
+        if (r < worst) { worst = r; best = tf; }
+      }
+      return best || f;   // solo → caster, so the skill isn't wasted
+    }
     // explicit aim at an ally (manual intent) wins
     if (aim != null && f === this.me() && !this.game.isTouch) {
       const ax = f.x + Math.cos(aim), ay = f.y + Math.sin(aim);
@@ -1970,14 +2116,97 @@ class CaptureBattle {
   // at two different call sites, making the effective attacker multiplier hard to
   // read. identityMul(f) returns ONE product consumed at every cast entry; the
   // resolveHit traitMult site is gone (now covered here, no double-dip).
-  identityMul(f){ return this.outgoingBuffMult(f) * (f?._dmgOutMult || 1); }
+  // Owner 2026-11-29: tank was out-damaging dps (tank emberClaw hit for 189 raw,
+  // one-shot killed 1321 HP wild). Apply role-based OUTPUT multiplier mirroring
+  // the role-speed multiplier at makeFighter: tank/support deal less damage, dps
+  // deals more, fighter stays neutral. Role identity on damage, not just HP+speed.
+  roleOutMul(f){
+    const r = f?.cat?.buildType || window.Skills?.buildTypeForBreed?.(f?.cat) || 'fighter';
+    // Only tank/support take an output nerf — owner caught tanks one-shotting wilds.
+    // dps/assassin stay neutral (don't inflate: would spike player burst). Fighter +
+    // control stay neutral (control needs output for CC pressure).
+    return r === 'tank' ? 0.70
+         : r === 'support' ? 0.75
+         : 1.0;
+  }
+  identityMul(f){ return this.outgoingBuffMult(f) * (f?._dmgOutMult || 1) * this.roleOutMul(f); }
+  // Owner 2026-11-27 对称 defense: shared vit/lv flat+pct mitigation for BOTH
+  // hurtMe (player-side incoming) AND hurtEnemy (enemy-side incoming). One source
+  // of truth so both sides mirror. hardcore flat cap 8 / casual 15.
+  applyAttributeDefense(dmg, target) {
+    const t = target.cat || target;
+    const vit = (t.stats && t.stats.vit) || target.vit || t.vit || 6;
+    const lv = t.level || target.level || 1;
+    const hardcore = this.difficultyMode === 'hardcore';
+    const flat = Math.min(hardcore ? 8 : 15, 2 + vit * 0.15 + lv * 0.1);
+    const pct = Math.min(0.35, 0.08 + vit * 0.006 + lv * 0.002);
+    return Math.max(1, (Math.max(0, dmg - flat)) * (1 - pct));
+  }
+  // Owner 2026-11-27 refactor Phase 2.0: single-source cast-context snapshot.
+  // Stamps sk._cast = {aim, caster, side, mouse, target, ray240, t} at the top of
+  // castOffensiveSkill. All landing-point-resolving handlers read from this
+  // instead of re-deriving from this.game.mouse / this.me() / lockedEnemy live.
+  // Also writes legacy aliases sk._castMouse + sk._castTarget for one release so
+  // downstream greps (scripts/check-cat-bond-skill-targets.mjs, debug log) keep
+  // working while callers migrate.
+  //
+  // First-cast wins: if sk._cast already exists (windup resume: tickPendingCasts
+  // re-enters castOffensiveSkill after the windup clock expires), skip re-snapshot
+  // so the frozen context is preserved.
+  snapshotCast(f, sk, aim) {
+    if (!sk) return;
+    // Owner 2026-11-29: ROOT CAUSE of "arcanePulse 乱扔" / "meteor lands at
+    // (757,450) forever": sk is the SHARED skill-definition OBJECT. The prior
+    // "first-cast wins" guard stamped sk._cast on the FIRST ever cast and NEVER
+    // cleared it — every subsequent cast (any caster, any target, any battle)
+    // reused that stale snapshot. 4 failed attempts to fix accuracy missed this
+    // because they all operated DOWNSTREAM of the already-poisoned target data.
+    //
+    // Correct contract: `_cast` is per-cast, scoped between THIS snapshot and
+    // the dispatch handler consuming it. Windup re-entry (tickPendingCasts
+    // calls castOffensiveSkill again with _nowind=true after windup expires)
+    // needs the ORIGINAL snapshot preserved. Solution: windup stashes _cast on
+    // the pending-cast record and restores it on re-entry; everywhere else,
+    // snapshot replaces unconditionally. We also stamp _cast.caster so a
+    // concurrent same-skill cast by a DIFFERENT cat gets its own snapshot.
+    const isPlayer = f === this.me?.();
+    const desktopManual = isPlayer && !this.game?.isTouch && !this.autoMode;
+    // mouse: only when the player is physically aiming (desktop, manual mode).
+    let mouse = null;
+    if (desktopManual) {
+      const m = this.game?.mouse;
+      if (m && Number.isFinite(m.x) && Number.isFinite(m.y)) mouse = { x: m.x, y: m.y };
+    }
+    // target: lockedEnemy / nearestEnemy at the moment of press. AOE uses this,
+    // but every landing-point consumer can fall back to it.
+    let target = null;
+    if (mouse) target = { x: mouse.x, y: mouse.y };
+    else {
+      const tgt = this.lockedEnemy?.() || this.nearestEnemy?.(f.x, f.y);
+      if (tgt) target = { x: tgt.x, y: tgt.y };
+    }
+    // ray240 — deterministic fallback for everything else (consumers decide).
+    const ray240 = { x: f.x + Math.cos(aim) * 240, y: f.y + Math.sin(aim) * 240 };
+    sk._cast = {
+      aim, caster: f, side: (this.team && this.team.includes(f)) ? 'me' : 'wild',
+      mouse, target, ray240, t: this.t,
+    };
+    // Legacy aliases — consumers migrating off read sk._cast directly.
+    sk._castMouse = mouse;
+    if (sk.kind === 'aoe' || sk.id === 'meteor') sk._castTarget = target || ray240;
+  }
   // Owner 2026-11-26 playtest cycle w62cwoq5u P0-1 (local-numeric auto-fix):
   // reward an ENGAGED masher past the skill-use window. BASIC_POWER_MULT 0.85 is a
   // deliberate pre-45s nerf to force skill use; after 45s, ramp to 1.10 by 75s so a
   // committed basic-stream closes a drawn-out fight BEFORE the 85s guillotine. One
   // call site (player basic only); ult echoes, skill procs, and enemy basics stay
   // flat at BASIC_POWER_MULT = 0.85.
-  basicTimeScalar() { return BASIC_POWER_MULT + 0.25 * Math.max(0, Math.min(1, (this.t - 25) / 30)); }
+  basicTimeScalar() { return BASIC_POWER_MULT + 0.25 * Math.max(0, Math.min(1, (this.t - 12) / 18)); }
+  // Adversary P0 wb3r7ejxm→wmbjeusi4 fix 0: symmetric enemy threat ramp mirroring
+  // basicTimeScalar — 0.9× grace (0-6s), ramp to 1.35× by 18s, hold. Only applies to
+  // enemy basic/projectile hits in resolveHit (NOT ults — _ultCastUid short-circuits
+  // above). Impatient/explorer dmgTaken%=2% on 18s fight gets a visible threat tell.
+  enemyThreatScalar() { const t=this.t; if(t<=6)return 0.9; if(t>=18)return 1.35; return 0.9 + 0.45 * ((t-6)/12); }
   kneadMult(f){ return 1 + 0.12 * (f && f.kneadStacks || 0); }
   castSupportSkill(f,sk,aim){
     if(!sk)return false;
@@ -2389,10 +2618,18 @@ class CaptureBattle {
   castWard(f, type, sk=null, aim=null) {
     if ((f.protectT||0)>0 || (f.reflectT||0)>0 || (f.shieldT||0)>.25) return false;  // one ward at a time
     if (type === 'protect') {
-      // Protect 守护: full block, tiny window, then a vulnerable 后遗症.
-      f.protectT = 0.8; f._protectVuln = 1.2;        // after it drops → vulnerableT
+      // Owner 2026-11-29: 守护 was "block ONE hit then drop" (protectT=0.8s timer,
+      // single consume). Changed to CHARGE-BASED (次数盾): N hits absorbed within
+      // a longer window. Per-skill override via sk.protectHits / sk.wardDuration.
+      // Default 3 hits over 6s. Still produces a short vulnerable 后遗症 on drop.
+      const hits = sk?.protectHits || 3;
+      const dur = sk?.wardDuration || 6.0;
+      f.protectHits = hits;
+      f.protectT = dur;
+      f._protectVuln = 1.2;        // after it drops → vulnerableT
       this.vfx.impactType?.(f.x,f.y,'guard',{color:'#9be7c4'});
-      this.vfx.text(f.x,f.y-34,'守护','#9be7c4',14);
+      const en = window.MorrowwishI18n?.get?.()!=='zh';
+      this.vfx.text(f.x,f.y-34, en ? ('GUARD ×'+hits) : ('守护 ×'+hits),'#9be7c4',14);
     } else if (type === 'reflect') {
       // Reflect 反弹壁: bounces projectiles; caster is rooted/slowed while up.
       // Duration 2.2→5.0s (owner: "反弹墙的维持时间太短了") — a tank's signature wall should hold a real
@@ -2553,7 +2790,10 @@ class CaptureBattle {
     // Anti-stomp: a flawless win (won, took ZERO damage) ramps the challenge next
     // time; getting touched at all resets it. Keeps dominators honest instead of
     // the old backwards contract that made enemies EASIER against them.
-    if (won && (o.dmgTaken || 0) <= 0) p.stompStreak = clamp((p.stompStreak | 0) + 1, 0, 5);
+    // Adversary P0 wb3r7ejxm fix 2: a lazy auto-player at 99% HP + 63 dmg/fight IS stomping,
+    // but the old flawless-zero-damage gate zeroed the counter on any pellet. hpFrac >= 0.92
+    // keeps the ratchet alive across near-flawless wins, still wiping on a real hit-in.
+    if (won && hpFrac >= 0.92) p.stompStreak = clamp((p.stompStreak | 0) + 1, 0, 5);
     else p.stompStreak = 0;
     // Mercy band (mirror of stompStreak): consecutive DEFEATS bend next fight toward
     // the player. A win zeroes it; a real loss (team wipe / timeout, NOT a voluntary
@@ -2591,7 +2831,7 @@ class CaptureBattle {
     if(f.shieldT<=0){
       f._wardReduction=null;f._wardRegenPct=0;f._wardRetaliateBurn=false;f._traitWardHP=0;
     }
-    if (f.protectT > 0) { f.protectT = Math.max(0, f.protectT - dt); if (f.protectT === 0 && f._protectVuln) { f.vulnerableT = f._protectVuln; f._protectVuln = 0; } }
+    if (f.protectT > 0) { f.protectT = Math.max(0, f.protectT - dt); if (f.protectT === 0) { f.protectHits = 0; if (f._protectVuln) { f.vulnerableT = f._protectVuln; f._protectVuln = 0; } } }
     if(f.reflectT>0)f.reflectT=Math.max(0,f.reflectT-dt);
     if(f._flatWall){
       this.updateFlatWallPose(f,dt);
@@ -2696,6 +2936,16 @@ class CaptureBattle {
   // geometry: projectile=flying fan, melee=arc, aoe=slow placed lob, dash=lunge,
   // chain=jump. Support kinds (heal/buff) are handled by the callers before this.
   castOffensiveSkill(f, aim, sk, pow, col, _nowind) {
+    // Hard cast-cadence gate for close-range + heavy casts: refuse re-entry if
+    // less than 1.0s has passed since the last close-range cast. Prevents
+    // emberClaw (and friends) from chaining faster than the owner-asked 1.0s
+    // min even when f.cd.q path is bypassed (crit refund, basic-slot mirror,
+    // ally-AI re-entry). Basics and ranged are exempt.
+    if (sk && !sk.isBasic && !_nowind &&
+        (sk.heavy || ['melee','dash','pounce','leap'].includes(sk.kind))) {
+      const last = f._lastCloseCastT || -99;
+      if ((this.t - last) < 1.0) return;
+    }
     if (this._debug) {
       this._dbgFiringCat = f;   // debug-log: who is actually firing this skill
       this._dbgCasterBreakdown = {
@@ -2717,35 +2967,13 @@ class CaptureBattle {
       };
     }
     this._lastSkillT = this.t;                 // stall-detector: player engaged a skill
-    // Owner 2026-11-26 "陨石/所有 aoe 技能落点应该在按按钮的时候就选定": snapshot the
-    // desktop cursor at CAST moment. lobAoe + the meteor-windup telegraph both read
-    // sk._castMouse first; live this.game.mouse is only a fallback. This freezes the
-    // landing point at the instant Q/E was pressed — mouse drift during the 1.5s meteor
-    // windup (or any lob flight) no longer drags the impact ring.
-    if (sk && f === this.me() && !this.game?.isTouch && !this.autoMode) {
-      const m = this.game?.mouse;
-      if (m && Number.isFinite(m.x) && Number.isFinite(m.y)) {
-        sk._castMouse = { x: m.x, y: m.y };
-      }
-    } else if (sk) {
-      sk._castMouse = null;
-    }
-    // Owner 2026-11-26 "陨石术的锁定落点应该是发动时候就锁定的，之后不会变的":
-    // Snapshot the landing POINT at cast time for auto-mode, mobile, and ally casts —
-    // not just the desktop cursor. During a 1.5s meteor windup the live enemy drifts;
-    // without this snapshot the ground telegraph + impact both follow the moving target.
-    // Freezing _castTarget at cast resolves to a committed dodgeable disc.
-    if (sk && (sk.kind === 'aoe' || sk.id === 'meteor')) {
-      let txy = null;
-      if (sk._castMouse && Number.isFinite(sk._castMouse.x)) {
-        txy = { x: sk._castMouse.x, y: sk._castMouse.y };
-      } else {
-        const tgt = this.lockedEnemy?.() || this.nearestEnemy?.(f.x, f.y);
-        if (tgt) txy = { x: tgt.x, y: tgt.y };
-        else txy = { x: f.x + Math.cos(aim) * 240, y: f.y + Math.sin(aim) * 240 };
-      }
-      sk._castTarget = txy;
-    }
+    // Owner 2026-11-27 refactor Phase 2.0: generalized CastContext snapshot. Prior
+    // code had two ad-hoc stashes (sk._castMouse for desktop-manual, sk._castTarget
+    // for AOE). All kind-handlers (lobAoe, leapSlam, castUmbralBarrage, meteor
+    // telegraph in tickPendingCasts) that need to freeze a landing point now read
+    // sk._cast.{target,mouse,ray240,aim} uniformly. Legacy sk._castMouse +
+    // sk._castTarget remain as aliases this release (test harness greps for them).
+    if (sk) this.snapshotCast(f, sk, aim);
     // Owner 2026-11-26 "为什么寒冰爪没打到" — log every ATTEMPT so you can tell cast-never-fired
     // from cast-missed. Enemy also routes through castOffensive at times, so tag by firing side.
     if (this._debug && this._dbgLog && sk) {
@@ -2780,12 +3008,32 @@ class CaptureBattle {
       window.MorrowwishAudio?.effect?.('charge');
       return;
     }
-    sk={...sk,_traitCaster:f};
+    // V4 A11 recursion guard: stamp a per-cast unique id so multi-hit / pulse
+    // / salvo skills (tidalPulse, boltSwarm, arcanePulse, sporeBloom-grow,
+    // crescentFan) can be dedup'd by trait handlers that currently fire once
+    // per HIT. Consumers in traits.js keep a per-cat `_lastTraitCastUid`
+    // per-trait to short-circuit the 2nd..Nth hit of the same cast.
+    this._castUidCounter = (this._castUidCounter || 0) + 1;
+    sk={...sk,_traitCaster:f,_castUid:this._castUidCounter};
     if(!sk.isBasic)window.CatTraits?.emit('onSkillCast',{battle:this,cat:f,skill:sk});
     if(sk.heavy)pow*=f._heavyBonus||1;
     pow*=sk._traitPower||1;
-    // 后遗症 (post-cast recovery): heavy skills leave the caster briefly sluggish.
+    // 后遗症 (post-cast recovery): skill casts leave the caster briefly sluggish.
+    // 2026-11-28 owner caught: earlier fix A used `_castSlow` which is ONLY a
+    // movespeed slow (battle.js:3857 `m *= 0.5`). It did NOT gate the next cast.
+    // Live log showed emberClaw hitting at t=16.00 and t=17.07 — 1.07s apart —
+    // because f.cd.q (2.64s after SKILL_CD_MULT) was being bypassed somewhere.
+    // Add a REAL cast-cadence gate independent of f.cd.q: track _lastCloseCastT
+    // on heavy/melee/dash/pounce/leap casts and refuse the same category if less
+    // than 1.0s elapsed. This is a floor, not a cap — the slot's own cd still
+    // applies for longer-cd skills.
     if (sk && sk.castSlow) f._castSlow = sk.castSlow;
+    else if (sk && !sk.isBasic &&
+             (sk.heavy || ['melee','dash','pounce','leap'].includes(sk.kind)))
+      f._castSlow = Math.max(f._castSlow || 0, 1.0);
+    if (sk && !sk.isBasic &&
+        (sk.heavy || ['melee','dash','pounce','leap'].includes(sk.kind)))
+      f._lastCloseCastT = this.t;
     const kind = sk ? sk.kind : 'projectile';
     // Close-range claws have a single painted brush: do not add a second
     // rotating circular elemental cast badge over the kitten's head.
@@ -2905,22 +3153,12 @@ class CaptureBattle {
   // ring that travels with it, so it stays dodgeable (leave the circle).
   lobAoe(f, aim, sk, dmg, col) {
     const R = 86;                                   // burst radius
-    // destination point
-    let tx, ty;
-    // Owner 2026-11-26: AOE landing point is LOCKED at cast time, not live. castOffensiveSkill
-    // snapshots sk._castTarget for ALL casters (player/ally/auto/mobile) so the ground
-    // telegraph and the actual impact share the same frozen point.
-    const snapTgt = sk?._castTarget;
-    if (snapTgt && Number.isFinite(snapTgt.x) && Number.isFinite(snapTgt.y)) {
-      tx = snapTgt.x; ty = snapTgt.y;
-    } else if (f === this.me() && !this.game.isTouch && !this.autoMode) {
-      const snap = sk?._castMouse;
-      if (snap && Number.isFinite(snap.x) && Number.isFinite(snap.y)) { tx = snap.x; ty = snap.y; }
-      else { const m = this.game.mouse || {}; tx = m.x; ty = m.y; }
-    } else {
-      const tgt = this.lockedEnemy() || this.nearestEnemy(f.x, f.y);
-      if (tgt) { tx = tgt.x; ty = tgt.y; } else { tx = f.x + Math.cos(aim) * 240; ty = f.y + Math.sin(aim) * 240; }
-    }
+    // Owner 2026-11-27 Phase 2.1: landing point is sk._cast.{target|mouse|ray240}.
+    // snapshotCast froze it at press time; no live reads of this.game.mouse or
+    // lockedEnemy here anymore. First non-null wins.
+    const c = sk?._cast || {};
+    const pt = c.target || c.mouse || c.ray240 || { x: f.x + Math.cos(aim) * 240, y: f.y + Math.sin(aim) * 240 };
+    const tx = pt.x, ty = pt.y;
     const ang = Math.atan2(ty - f.y, tx - f.x), dist = Math.hypot(tx - f.x, ty - f.y);
     const speed = 300;                              // deliberately slow → readable/dodgeable
     this.spawnProj(f.x, f.y, ang, speed, dmg, 'me', col, 9, 'orb', sk, dist / speed + 0.02);
@@ -2935,33 +3173,70 @@ class CaptureBattle {
   }
 
   // Ground-locked artillery: each ball has its own launch/flight/impact clock.
-  // No projectile steering, interception, contact collision or target re-aim.
+  // Owner 2026-11-29 "噩梦还是在乱扔": a prior lead-aim attempt (e662cf22) read
+  // tgt.vx/vy, but fighter/enemy entities don't carry velocity fields — only
+  // projectiles do — so the lead was always 0 and the fix was a no-op.
+  // New approach: each shot stores a TARGET REFERENCE + lob offset vector and
+  // RE-AIMS at LAUNCH (not cast). Shot 1 launches immediately; shots 2/3 launch
+  // 0.42s / 0.84s later, at which point they read the target's CURRENT position
+  // (not the cast-time snapshot). Only the per-shot 0.76s flight time matters
+  // for accuracy — shrinking the "target has drifted" window from 1.6s → 0.76s.
+  // Still a fixed arc per the "落点固定，不追踪" desc — no mid-flight steering,
+  // the landing point is fixed once the shot LAUNCHES (not when the 3-salvo
+  // CAST started). Natural reading: "each shell is aimed when it leaves the gun".
   castUmbralBarrage(f,aim,sk,dmg,col,side='me',target=null){
-    const reach=sk.reach||340,mouse=this.game?.mouse;
+    const reach=sk.reach||340;
     let tgt=target;
     if(!tgt&&side==='me'){
-      if(f===this.me()&&!this.game?.isTouch&&Number.isFinite(mouse?.x)&&Number.isFinite(mouse?.y))tgt=mouse;
-      else tgt=this.lockedEnemy?.()||this.nearestEnemy(f.x,f.y);
+      const c=sk?._cast;
+      // Owner 2026-11-29: ally auto-casts used to default to this.lockedEnemy()
+      // (the PLAYER's lock, not the ally's target). An ally far from the player's
+      // locked enemy would lob at a target it couldn't reach. Prefer the CASTER's
+      // nearest enemy when the player's lock is different-or-missing — matches
+      // what the auto-planner's prismBeam/hex paths do (they consume aim from the
+      // ally's own smartAutoAction target). lockedEnemy still wins when f IS the
+      // player cat (its own nearest == its own lock in that case).
+      tgt = (c && (c.target || c.mouse))
+        || (f === this.me?.() ? this.lockedEnemy?.() : null)
+        || this.nearestEnemy(f.x,f.y);
     }
-    let dx=(tgt?.x??(f.x+Math.cos(aim)*reach))-f.x,dy=(tgt?.y??(f.y+Math.sin(aim)*reach))-f.y;
-    const dist=Math.hypot(dx,dy)||1,scale=Math.min(1,reach/dist);dx*=scale;dy*=scale;
-    const nx=dist>1?-dy/(Math.hypot(dx,dy)||1):-Math.sin(aim),ny=dist>1?dx/(Math.hypot(dx,dy)||1):Math.cos(aim);
     const shots=sk.lobCount||3,gap=sk.lobGap||.42,flight=sk.lobFlight||.76;
     this._umbralLobs??=[];
     for(let i=0;i<shots;i++){
       const offset=i===0?0:(i%2?1:-1)*(sk.lobSpread||24)*Math.ceil(i/2);
-      let ox=dx+nx*offset,oy=dy+ny*offset;
-      const l=Math.hypot(ox,oy)||1,k=Math.min(1,reach/l);ox*=k;oy*=k;
-      const tx=clamp(f.x+ox,BATTLE_MARGIN.side,this.W-BATTLE_MARGIN.side);
-      const ty=clamp(f.y+oy,this.topMargin,this.H-this.bottomMargin);
-      const b={caster:f,owner:side,skill:{...sk,_traitCaster:side==='me'?f:null},dmg,col,tx,ty,r:sk.lobRadius||46,
-        wait:i*gap,flight,age:0,launched:false,index:i};
+      // Store the TARGET REFERENCE + the sideways offset for this shot. The
+      // final (tx,ty) is computed at LAUNCH time in launchUmbralLob by reading
+      // tgt.x/tgt.y fresh. Fallback aim (no target) locks to the cast-time ray.
+      const b={caster:f,owner:side,skill:{...sk,_traitCaster:side==='me'?f:null},dmg,col,r:sk.lobRadius||46,
+        wait:i*gap,flight,age:0,launched:false,index:i,
+        // Re-aim data: _tgt = live target ref; _offset = sideways perp-displacement;
+        // _fallbackAim = angle to use if tgt is lost/dead by launch time.
+        _tgt:tgt||null, _offset:offset, _fallbackAim:aim, _reach:reach};
       if(i===0)this.launchUmbralLob(b);
       this._umbralLobs.push(b);
     }
   }
   launchUmbralLob(b){
-    const f=b.caster,angle=Math.atan2(b.ty-f.y,b.tx-f.x);
+    const f=b.caster, reach=b._reach||340, offset=b._offset||0;
+    // Re-aim at LAUNCH: read target's CURRENT position (not cast-time). If target
+    // is dead/null, fall back to the cast-time aim ray + reach.
+    const tgt=b._tgt;
+    const haveTarget = tgt && (tgt.alive!==false);
+    let aimX,aimY;
+    if(haveTarget){ aimX=tgt.x; aimY=tgt.y; }
+    else {
+      const a=b._fallbackAim||0;
+      aimX=f.x+Math.cos(a)*reach; aimY=f.y+Math.sin(a)*reach;
+    }
+    let dx=aimX-f.x, dy=aimY-f.y;
+    const dist=Math.hypot(dx,dy)||1, scale=Math.min(1,reach/dist); dx*=scale; dy*=scale;
+    const nx=dist>1?-dy/(Math.hypot(dx,dy)||1):-Math.sin(b._fallbackAim||0);
+    const ny=dist>1?dx/(Math.hypot(dx,dy)||1):Math.cos(b._fallbackAim||0);
+    let ox=dx+nx*offset, oy=dy+ny*offset;
+    const l=Math.hypot(ox,oy)||1, k=Math.min(1,reach/l); ox*=k; oy*=k;
+    b.tx=clamp(f.x+ox,BATTLE_MARGIN.side,this.W-BATTLE_MARGIN.side);
+    b.ty=clamp(f.y+oy,this.topMargin,this.H-this.bottomMargin);
+    const angle=Math.atan2(b.ty-f.y,b.tx-f.x);
     b.sx=f.x+Math.cos(angle)*16;b.sy=f.y+Math.sin(angle)*16;
     b.height=66+Math.min(42,Math.hypot(b.tx-b.sx,b.ty-b.sy)*.13);
     b.launched=true;
@@ -2978,6 +3253,27 @@ class CaptureBattle {
         step-=b.wait;b.wait=0;this.launchUmbralLob(b);
       }
       b.age+=step;
+      // Owner 2026-11-29 "你这个aoe 预瞄的位置也差了太多了": pre-fix the landing
+      // point was baked in at launch and the target drifted ~228px during the
+      // 0.76s flight (at 300 px/s). Re-bend b.tx/b.ty TOWARD the live target
+      // each frame — magnetic ground-tracking. Modeled on crescentFan's pattern
+      // (release-time re-aim) but applied to a ground-locked AoE. The lob's
+      // visual drifts smoothly toward the target rather than snapping, and
+      // only bends by ~50% of the remaining distance per tick (soft tracking).
+      // This VIOLATES the strict "落点固定" desc — the lob now does weakly
+      // track. Updated the desc line in skills.js in the matching commit.
+      const tgt=b._tgt;
+      if(tgt && tgt.alive!==false && b.age+1e-8<b.flight){
+        // Owner 2026-11-29 "打得十万八千里": prior rate 1.4 only closed ~65% of a
+        // 228px drift over 0.76s flight → still missed by ~80px (outside the 65px
+        // radius). Bumped to 6.0 — closes ~99% of drift inside the flight window.
+        // Feels like strong magnetic lock during the arc, consistent with the
+        // new desc "飞行途中轻度磁吸锁定目标". Effectively the lob tracks.
+        const trackRate=6.0;
+        const k=Math.min(1,step*trackRate);
+        b.tx += (tgt.x - b.tx) * k;
+        b.ty += (tgt.y - b.ty) * k;
+      }
       if(b.age+1e-8<b.flight){keep.push(b);continue;}
       this.impactUmbralLob(b);
     }
@@ -3162,9 +3458,11 @@ class CaptureBattle {
   // staggers everyone caught under it. A committed, readable mid-range gap-closer:
   // the arc telegraphs where it lands, so it rewards good spacing, not spam.
   leapSlam(f, aim, sk, dmg, col) {
-    let tx, ty;
-    if (f === this.me() && !this.game.isTouch && !this.autoMode) { const m = this.game.mouse || {}; tx = m.x; ty = m.y; }
-    else { const t = this.lockedEnemy() || this.nearestEnemy(f.x, f.y); if (t) { tx = t.x; ty = t.y; } else { tx = f.x + Math.cos(aim) * 190; ty = f.y + Math.sin(aim) * 190; } }
+    // Owner 2026-11-27 Phase 2.3: leap landing reads sk._cast — target|mouse|aim-ray.
+    // No more live this.game.mouse reads during auto-mode or windup resume.
+    const c = sk?._cast || {};
+    const pt = c.target || c.mouse || { x: f.x + Math.cos(aim) * 190, y: f.y + Math.sin(aim) * 190 };
+    let tx = pt.x, ty = pt.y;
     // cap leap range so it stays a reach, not a teleport — but long enough to reach a ranged
     // kiter's ~200px standoff (泰山压顶 is a committed mid-range gap-closer, not a short hop).
     const d = Math.hypot(tx - f.x, ty - f.y), max = 215;
@@ -3288,7 +3586,21 @@ class CaptureBattle {
     const JUMP_R = 240, MAX = 4;
     let from = { x: f.x, y: f.y };
     const hit = new Set();
-    let node = this.targetEnemy ? this.targetEnemy() : this.nearestEnemy(f.x, f.y);
+    // Owner 2026-11-27 Phase 2.4: first-node freeze. Prior behavior re-picked
+    // nearest at fire time (via this.targetEnemy() / this.nearestEnemy(f.x,f.y)).
+    // If the chain has a windup/pulse delay, the target moved between press and
+    // fire, and the first bolt could leap to a different enemy than the player
+    // aimed at. Now honor sk._cast.target as the seed when set — pick the enemy
+    // nearest to the SNAPSHOT point, not the caster's current pos. Jumps after
+    // the first node stay live (subsequent chain hops want to adapt to who's
+    // still alive and reachable).
+    let node;
+    const seed = sk?._cast?.target;
+    if (seed && Number.isFinite(seed.x) && Number.isFinite(seed.y)) {
+      node = this.nearestEnemy(seed.x, seed.y);
+    } else {
+      node = this.targetEnemy ? this.targetEnemy() : this.nearestEnemy(f.x, f.y);
+    }
     let n = 0, power = dmg;
     while (node && n < MAX) {
       hit.add(node);
@@ -3325,6 +3637,34 @@ class CaptureBattle {
   }
   // Tick all active beams: damage ~8×/sec along the line, decay the channel.
   // Advance heavy-skill wind-ups; fire the skill when the charge completes.
+  // Task #57 P3 — 吟唱打断. If `f` has a pending-cast in flight and takes a
+  // heavy/crit/stagger hit during the windup, cancel the cast + refund the
+  // slot cd so the interrupt is a real resource punish (the caster loses the
+  // skill press, attacker gains tempo). Returns true if a cast was dropped.
+  interruptPendingCast(f, hitTier) {
+    if (!f || !this.pendingCasts || !this.pendingCasts.length) return false;
+    if (hitTier !== 'heavy' && hitTier !== 'crit' && hitTier !== 'stagger') return false;
+    const idx = this.pendingCasts.findIndex(c => c.f === f && c.t > 0);
+    if (idx < 0) return false;
+    const c = this.pendingCasts[idx];
+    // Refund the slot cd: zero it out so the user can try again (full refund,
+    // not half — the punish is losing the windup commitment + taking a heavy
+    // hit mid-charge, that's enough). Scope to the slot that holds this skill.
+    if (c.sk && c.sk.id) {
+      for (const slot of ['q', 'e', 'basic']) {
+        if ((f[`${slot}Skill`] && f[`${slot}Skill`].id === c.sk.id) && f.cd) {
+          f.cd[slot] = 0;
+        }
+      }
+    }
+    c.t = 0;
+    f._castRoot = 0;
+    this.vfx?.text?.(f.x, f.y - 46, window.MorrowwishI18n?.get?.()==='zh'?'打断!':'INTERRUPT!','#ffd36b',14);
+    this.vfx?.ring?.(f.x, f.y, { r0: 10, vr: 220, life: 0.3, color: '#ffd36b', width: 3 });
+    window.MorrowwishAudio?.effect?.('crash');
+    return true;
+  }
+
   tickPendingCasts(dt) {
     if (!this.pendingCasts || !this.pendingCasts.length) return;
     for (const c of this.pendingCasts) {
@@ -3343,34 +3683,11 @@ class CaptureBattle {
       // danger. Owner: "陨石施法时应该在预计的范围里先画个红圈". We re-pick the landing point every
       // frame using the same locked/nearest-enemy rule as lobAoe, so a moving target is tracked.
       if (c.sk && c.sk.id === 'meteor') {
-        let tx, ty;
-        // Owner 2026-11-26: meteor landing is LOCKED at cast time. Honor the snapshot
-        // taken in castOffensiveSkill before falling through to live cursor / enemy tracking.
-        const snapTgt = c.sk?._castTarget;
-        if (snapTgt && Number.isFinite(snapTgt.x) && Number.isFinite(snapTgt.y)) {
-          tx = snapTgt.x; ty = snapTgt.y;
-        } else if (f === this.me() && !this.game.isTouch && !this.autoMode) {
-          // Owner 2026-11-26: during the 1.5s windup the telegraph must stay locked at
-          // the cursor position AT CAST TIME, not drift with live mouse movement.
-          // castOffensiveSkill snapshots sk._castMouse — honor it here. In auto-mode the
-          // player isn't aiming; fall through to the enemy-targeting branch below so the
-          // red ring lands on the actual target, not the idle cursor.
-          const snap = c.sk?._castMouse;
-          if (snap && Number.isFinite(snap.x) && Number.isFinite(snap.y)) { tx = snap.x; ty = snap.y; }
-          else { const m = this.game.mouse || {}; tx = m.x; ty = m.y; }
-        } else {
-          const tgt = this.lockedEnemy() || this.nearestEnemy(f.x, f.y);
-          if (tgt) { tx = tgt.x; ty = tgt.y; }
-          else { tx = f.x + Math.cos(aim) * 240; ty = f.y + Math.sin(aim) * 240; }
-        }
-        // Owner 2026-11-26: with _castTarget set, DO NOT re-track live enemy — the
-        // landing is committed at cast time for ALL casters, so telegraph + impact
-        // share the same frozen point (otherwise ally casts drift and re-aim).
-        if (!snapTgt) {
-          const owner = f.owner === 'wild' ? 'wild' : 'me';
-          const tgt = owner === 'me' && f !== this.me() ? (this.lockedEnemy() || this.nearestEnemy(f.x, f.y)) : null;
-          if (tgt) { tx = tgt.x; ty = tgt.y; }
-        }
+        // Owner 2026-11-27 Phase 2.2: meteor windup telegraph reads sk._cast directly.
+        // Same priority order as lobAoe: target → mouse → ray240. Frozen at press time.
+        const cc = c.sk?._cast || {};
+        const pt = cc.target || cc.mouse || cc.ray240 || { x: f.x + Math.cos(aim) * 240, y: f.y + Math.sin(aim) * 240 };
+        const tx = pt.x, ty = pt.y;
         const R = 86;                                        // match the lobAoe burst radius
         const pulse = 0.5 + 0.5 * Math.sin(this.t * 10);
         // Pulsing red reticle that intensifies as impact approaches. Short-lived per frame so
@@ -3475,6 +3792,11 @@ class CaptureBattle {
             ((a.x - ox) * ux + (a.y - oy) * uy) - ((c.x - ox) * ux + (c.y - oy) * uy));
           candidates = [candidates[0]];
         }
+        // Owner 2026-11-28 misattribution bug: debug log showed 圆宝 "casting"
+        // shadowTendrils at t=3.06 because _dbgFiringCat was last set by 圆宝's
+        // emberClaw cast in the same frame — the beam tick inherited it.
+        // Re-pin to the beam's actual channeler (b.f) each tick before resolveHit.
+        if (this._debug) this._dbgFiringCat = b.f;
         for (const e of candidates) {
           // A sustained stream makes small damage ticks, not four huge
           // hit-stops/shakes per second. Contact feedback remains localized.
@@ -3488,6 +3810,7 @@ class CaptureBattle {
           const damage = flame ? b.dps * b.max / passes : hitDmg;
           const contact = this.resolveHit(e, b.owner,
             { ...(b.sk || { element: b.element }), isChanneledTick: true,
+              _traitCaster: b.f,
               _poiseSource: b, _poisePass: flame ? pass : undefined },
             damage, e.x, e.y);
           if (contact?.dealt > 0) {
@@ -3731,6 +4054,12 @@ class CaptureBattle {
     if (f._moonChargeLock && (f._moonChargeLockUntil||0) > this.t) return 0;
     if (f._moonChargeLock) { f._moonChargeLock = false; }
     let m = f.slowed ? 0.55 : 1;
+    // Owner 2026-11-29: 虚弱 (poise-break stagger) already halves outgoing damage
+    // (outgoingBuffMult). Owner asked it to ALSO slow movement — a stagger should
+    // read in the legs, not just in the damage ledger. 0.65 is lighter than hard
+    // soft-CC (0.55 chill/bind) since weakened is already a 3s open-window DoT
+    // state; stacking a full hard slow on top would over-lock the cat.
+    if (f.weakened) m *= 0.65;
     // 淋湿 (soak): water's signature debuff is a MILD slow (×0.8) — lighter than hard soft-CC
     // (chill/bind 0.55) since soak is applied broadly and also primes elemental reactions.
     // Stacks multiplicatively but the heavier CC dominates, so it never over-locks a cat.
@@ -3983,7 +4312,7 @@ class CaptureBattle {
     const nm=window.CatBondI18n?.translate?.(skill.name)||skill.name;
     let txt=(skill.name?nm+'  ':'')+'-'+Math.round(total);
     if(kos>0) txt+=(en?'   KO ×':'   收服×')+kos;
-    this._ultResultBanner=kos>0?2.0:1.4; this._ultResultText=txt; this._ultResultColor=color;
+    this._ultResultBanner=.9; this._ultResultText=txt; this._ultResultColor=color;
     // Consequence-scaled juice + cinematic pacing.
     const big=kos>=2|| (hits>=3);
     this.shakeT=Math.max(this.shakeT, big?0.75:hits>0?0.5:0.3);
@@ -4097,89 +4426,6 @@ class CaptureBattle {
   }
   // Render the death-ray: lingering scorch (under) + layered additive beam (over).
   // NO shadowBlur anywhere — the stacked 'lighter' quads ARE the glow.
-  drawDeathRay(ctx){
-    const r=this.deathRay; if(!r)return;
-    const fr=this._deathRayFrame(); if(!fr)return;
-    const { W, H }=this, hue=_hex(r.color), light=mix(r.color,'#ffffff',0.5);
-    const rgb=`${hue[0]},${hue[1]},${hue[2]}`;
-    const ox=r.ox, oy=r.oy;
-
-    // ---- 1) lingering SCORCH ARC on a persistent accumulation canvas ----
-    if(typeof document!=='undefined'&&document.createElement){
-      if(!r.scorch){ try{ const c=document.createElement('canvas'); c.width=W; c.height=H; r.scorch=c; r.sctx=c.getContext('2d'); }catch(e){ r.scorch=null; } }
-      if(r.sctx){
-        const s=r.sctx;
-        s.globalCompositeOperation='destination-out';       // slow fade of old wedges
-        s.fillStyle='rgba(0,0,0,0.035)'; s.fillRect(0,0,W,H);
-        if(fr.firing){                                       // ONE wedge per frame at current angle
-          s.globalCompositeOperation='source-over';
-          s.fillStyle='rgba(34,10,46,0.5)';
-          s.beginPath(); s.moveTo(ox,oy);
-          s.arc(ox,oy,fr.L,fr.ang-0.05,fr.ang+0.05); s.closePath(); s.fill();
-        }
-        s.globalCompositeOperation='source-over';
-        ctx.save(); ctx.globalAlpha=0.55; ctx.drawImage(r.scorch,0,0); ctx.restore();
-      }
-    }
-
-    ctx.save();
-    ctx.translate(ox,oy); ctx.rotate(fr.ang);
-    const L=fr.L, w0=fr.w0, w1=fr.w1;
-    const quad=(a,b)=>{ ctx.beginPath(); ctx.moveTo(0,-a); ctx.lineTo(L,-b); ctx.lineTo(L,b); ctx.lineTo(0,a); ctx.closePath(); ctx.fill(); };
-    // cross gradient across local Y: transparent edge → bright spine → transparent edge
-    const crossGrad=(span,edge,spine)=>{ const g=ctx.createLinearGradient(0,-span,0,span); g.addColorStop(0,edge); g.addColorStop(0.5,spine); g.addColorStop(1,edge); return g; };
-    ctx.globalCompositeOperation='lighter';
-    // ---- 2a) outer aura (~1.6× wide, hue, low alpha) ----
-    ctx.globalAlpha=0.2*fr.intensity;
-    ctx.fillStyle=crossGrad(w1*1.6+4,`rgba(${rgb},0)`,`rgba(${rgb},0.55)`);
-    quad(w0*1.6+3,w1*1.6+4);
-    // ---- 2b) body glow (~1.2× wide, lighter hue) ----
-    ctx.globalAlpha=0.5*fr.intensity;
-    ctx.fillStyle=crossGrad(w1*1.2+2,`rgba(${rgb},0)`,light);
-    quad(w0*1.2+2,w1*1.2+2);
-    // ---- 2c) CORE: thin tapered white spine ----
-    ctx.globalAlpha=fr.intensity;
-    ctx.fillStyle=crossGrad(Math.max(2,w1*0.5),'rgba(223,240,255,0)','#ffffff');
-    quad(Math.max(2,w0*0.5),Math.max(2,w1*0.5));
-    // ---- 3) wobbling plasma edges (scrolling sin-sum noise), capped step ----
-    if(fr.firing){
-      const t=this.t;
-      for(const sgn of [-1,1]){
-        ctx.beginPath();
-        for(let x=0;x<=L;x+=12){
-          const p=x/Math.max(1,L);
-          const hw=(w0+(w1-w0)*p);
-          const wob=Math.sin(x*0.05-t*18)*2.4+Math.sin(x*0.013+t*9)*1.6;
-          const y=sgn*(hw+wob);
-          x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
-        }
-        ctx.globalAlpha=0.5*fr.intensity; ctx.strokeStyle=`rgba(${rgb},0.9)`; ctx.lineWidth=3; ctx.stroke();
-        ctx.globalAlpha=0.9*fr.intensity; ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.2; ctx.stroke();
-      }
-    }
-    // ---- 4) bright moving IMPACT blob at the beam tip (L,0) ----
-    const pulse=1+0.18*Math.sin(this.t*30);
-    const blobR=(w1*1.7+10)*pulse*fr.intensity;
-    if(blobR>1){
-      const g=ctx.createRadialGradient(L,0,0,L,0,blobR);
-      g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,`rgba(${rgb},0.9)`); g.addColorStop(1,`rgba(${rgb},0)`);
-      ctx.globalAlpha=fr.intensity; ctx.fillStyle=g;
-      ctx.beginPath(); ctx.arc(L,0,blobR,0,Math.PI*2); ctx.fill();
-    }
-    ctx.restore();
-    // origin muzzle glow
-    ctx.save(); ctx.globalCompositeOperation='lighter';
-    const og=ctx.createRadialGradient(ox,oy,0,ox,oy,34*fr.intensity+6);
-    og.addColorStop(0,'#ffffff'); og.addColorStop(0.5,`rgba(${rgb},0.8)`); og.addColorStop(1,`rgba(${rgb},0)`);
-    ctx.globalAlpha=fr.intensity; ctx.fillStyle=og;
-    ctx.beginPath(); ctx.arc(ox,oy,34*fr.intensity+6,0,Math.PI*2); ctx.fill();
-    ctx.restore();
-    // charge-up tell: a faint aim line sweeping to the start angle before the fire snap
-    if(fr.phase==='charge'){
-      ctx.save(); ctx.globalAlpha=0.3*fr.intensity; ctx.strokeStyle=r.color; ctx.lineWidth=1.5; ctx.setLineDash([6,10]);
-      ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ox+Math.cos(fr.ang)*fr.L,oy+Math.sin(fr.ang)*fr.L); ctx.stroke(); ctx.restore();
-    }
-  }
   // Two active cats + an explicitly ordered bench. Trading places preserves
   // that cat's real battle HP, skills and cooldowns (no free healing).
   rotateReserve(index) {
@@ -4379,76 +4625,6 @@ class CaptureBattle {
   // caster to its reach, with a wavering core so it reads as a live spray.
   // Lingering elemental ground zones (Terraformer): a soft pulsing puddle/patch so
   // the player can see where a reaction can be set up and detonated.
-  drawFields(ctx){
-    for(const fld of this.fields){
-      if(fld.kind==='magneticField'&&window.CatBondMagneticFX){window.CatBondMagneticFX.draw(ctx,fld.a,fld.b,this.t,Math.min(1,fld.t/.25,(fld.max-fld.t)/.2),fld.r);continue;}
-      if(window.CatBondSkillFX?.drawMaterialField(ctx,fld,this.t))continue;
-      const k=Math.max(0,fld.t/fld.max), pulse=0.5+0.5*Math.sin(this.t*4);
-      // FIRE fields (陨石灼烧 / etc.) get a proper burning-ground look: a dark scorch base,
-      // flickering ember halo, and rising additive embers — not the generic dashed ellipse.
-      // Non-fire fields keep the readable dashed ellipse so soak/bind/blind stay distinct.
-      if (fld.element === 'fire') {
-        ctx.save();
-        // 1) dark scorch base — a charred patch under the flame; fades with k but stays visible
-        ctx.globalAlpha = 0.42 * k;
-        ctx.fillStyle = '#2a140a';
-        ctx.beginPath(); ctx.ellipse(fld.x, fld.y+8, fld.r*0.98, fld.r*0.48, 0, 0, Math.PI*2); ctx.fill();
-        // 2) warm orange glow — additive so it pops against the scorch
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = (0.30 + 0.10*pulse) * k;
-        const g = ctx.createRadialGradient(fld.x, fld.y+6, fld.r*0.15, fld.x, fld.y+6, fld.r);
-        g.addColorStop(0, '#ffdc78');
-        g.addColorStop(0.45, '#ff7a2a');
-        g.addColorStop(1, 'rgba(120,32,10,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.ellipse(fld.x, fld.y+6, fld.r, fld.r*0.5, 0, 0, Math.PI*2); ctx.fill();
-        // 3) flickering tongues around the rim — short vertical flame slivers
-        const n = Math.max(10, Math.round(fld.r/9));
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * Math.PI * 2 + this.t * 0.4;
-          const rx = fld.x + Math.cos(a) * fld.r * (0.84 + 0.1*Math.sin(this.t*7 + i));
-          const ry = fld.y + 6 + Math.sin(a) * fld.r * 0.5 * (0.84 + 0.1*Math.cos(this.t*8 + i));
-          const flick = 6 + 10 * (0.5 + 0.5 * Math.sin(this.t*12 + i*1.7));
-          ctx.globalAlpha = (0.55 + 0.4*pulse) * k;
-          const g2 = ctx.createLinearGradient(rx, ry, rx, ry - flick);
-          g2.addColorStop(0, '#ff9a2a');
-          g2.addColorStop(0.5, '#ffd766');
-          g2.addColorStop(1, 'rgba(255,255,220,0)');
-          ctx.fillStyle = g2;
-          ctx.beginPath();
-          ctx.moveTo(rx - 2.4, ry);
-          ctx.quadraticCurveTo(rx, ry - flick*0.5, rx, ry - flick);
-          ctx.quadraticCurveTo(rx, ry - flick*0.5, rx + 2.4, ry);
-          ctx.closePath();
-          ctx.fill();
-        }
-        // 4) rising ember sparks — tiny bright dots drifting up (time-seeded, deterministic)
-        const m = Math.max(5, Math.round(fld.r/14));
-        for (let i = 0; i < m; i++) {
-          const seed = i * 1.31 + fld.x * 0.0017 + fld.y * 0.0023;
-          const life = ((this.t * 0.7 + seed) % 1);                      // 0..1 per ember
-          const ax = (Math.sin(seed * 13.7) + Math.cos(seed * 7.3)) * fld.r * 0.55;
-          const ex = fld.x + ax;
-          const ey = fld.y + 6 - life * 36;
-          const er = 1.2 + 1.4 * Math.abs(Math.sin(seed * 5.1));
-          ctx.globalAlpha = (1 - life) * 0.9 * k;
-          ctx.fillStyle = life < 0.45 ? '#ffd27a' : '#ff6a2a';
-          ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI*2); ctx.fill();
-        }
-        ctx.restore();
-        continue;
-      }
-      ctx.save();
-      ctx.globalAlpha=0.16*k+0.06*pulse*k;
-      ctx.fillStyle=fld.col;
-      ctx.beginPath(); ctx.ellipse(fld.x,fld.y+6,fld.r,fld.r*0.5,0,0,Math.PI*2); ctx.fill();
-      ctx.globalAlpha=0.4*k; ctx.strokeStyle=fld.col; ctx.lineWidth=2;
-      ctx.setLineDash([6,6]); ctx.lineDashOffset=-(this.t*30)%12;
-      ctx.beginPath(); ctx.ellipse(fld.x,fld.y+6,fld.r,fld.r*0.5,0,0,Math.PI*2); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    }
-  }
   // VISUAL-ONLY beam endpoint: cut the DRAWN stream at the first enemy body the beam centerline
   // crosses, so a water-jet/water-whip visually STOPS on its target instead of always drawing to
   // full reach past it. Damage/tick geometry is untouched (still uses b._ex/_ey) — this only
@@ -4467,312 +4643,10 @@ class CaptureBattle {
     if(best>=full)return {ex:fx,ey:fy};
     return {ex:ox+ux*best, ey:oy+uy*best};
   }
-  drawBeams(ctx){
-    for(const b of this.beams){
-      if(b._ox==null)continue;
-      // paint only up to the first enemy the stream hits (visual; damage uses b._ex/_ey)
-      const _vend=this.beamVisualEnd(b), _ex0=b._ex, _ey0=b._ey;
-      // Water lance and sweeping fire use full reach; other beams stop at contact. No damage mutation.
-      if(window.CatBondSkillFX?.drawCombatBeam(ctx,b,this.t,
-        ['flameSweep','waterJet','shadowTendrils'].includes(b.sk?.id)?_ex0:_vend.ex,['flameSweep','waterJet','shadowTendrils'].includes(b.sk?.id)?_ey0:_vend.ey))continue;
-      b._ex=_vend.ex; b._ey=_vend.ey;
-      const k=Math.max(0,b.t/b.max);
-      if(b.sk?.id==='thunderStream'){
-        ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
-        for(const [w,color,a] of [[12,'#4756ae',.37],[5,'#aecbff',.86],[2,'#fff1b4',.97]]){
-          ctx.lineWidth=w;ctx.strokeStyle=color;ctx.globalAlpha=a*k;ctx.beginPath();
-          ctx.moveTo(b._ox,b._oy);
-          const nx=b._ey-b._oy,ny=-(b._ex-b._ox),len=Math.hypot(nx,ny)||1;
-          for(let j=1;j<=13;j++){
-            const u=j/13,off=(Math.sin(j*31.7+Math.floor(this.t*24)*7.1))*9*(1-u*.4);
-            ctx.lineTo(b._ox+(b._ex-b._ox)*u+nx/len*off,
-              b._oy+(b._ey-b._oy)*u+ny/len*off);
-          }
-          ctx.stroke();
-        }
-        // Small forks peel away from the main electrical trunk; they remain
-        // subordinate to the actual attack line and never cover the screen.
-        const vx=b._ex-b._ox,vy=b._ey-b._oy,mag=Math.hypot(vx,vy)||1;
-        const px=-vy/mag,py=vx/mag;
-        ctx.strokeStyle='#fff4c2';ctx.lineWidth=1.5;ctx.globalAlpha=.66*k;
-        for(let j=2;j<=9;j+=3){
-          const u=j/12,sign=j%2?1:-1,
-            tx=b._ox+vx*u,ty=b._oy+vy*u;
-          ctx.beginPath();ctx.moveTo(tx,ty);
-          ctx.lineTo(tx+px*sign*12+vx/mag*5,ty+py*sign*12+vy/mag*5);
-          ctx.lineTo(tx+px*sign*21+vx/mag*10,ty+py*sign*21+vy/mag*10);
-          ctx.stroke();
-        }
-        b._ex=_ex0; b._ey=_ey0;                      // restore full-reach for damage tick
-        ctx.restore();continue;
-      }
-      if(b.sk?.id==='flameSweep'){
-        // A true SHORT-RANGE THREE-PASS FIRE FAN. Two warm outer flames, a
-        // narrower white-hot core, travelling tongues and glowing embers;
-        // follow b.aim so the cat visibly sweeps its head LEFT↔RIGHT.
-        // Never fill the viewport or extend beyond the real 156px hit reach.
-        const angle=b.aim,dx=Math.cos(angle),dy=Math.sin(angle),
-          nx=-dy,ny=dx,originX=b._ox,originY=b._oy;
-        const length=Math.min(160,Math.hypot(b._ex-originX,b._ey-originY));
-        ctx.save();ctx.globalCompositeOperation='source-over';ctx.lineCap='round';
-        const fan=ctx.createLinearGradient(originX,originY,b._ex,b._ey);
-        fan.addColorStop(0,'rgba(211,66,38,.72)');
-        fan.addColorStop(.5,'rgba(255,126,56,.64)');
-        fan.addColorStop(1,'rgba(255,210,115,.08)');
-        // Two shifting exterior contours read as a sheet of fire, rather
-        // than eleven disconnected orange coins.
-        ctx.fillStyle=fan;ctx.globalAlpha=.77*k;ctx.beginPath();
-        const seg=16;
-        // Trace nozzle→tip on one side, tip→nozzle on the other:
-        // the old forward-forward edges formed a self-intersecting fan.
-        for(let side of [-1,1]){
-          for(let step=0;step<=seg;step++){
-            const j=side===-1?step:seg-step,u=j/seg,
-              w=(5+u*24)*(1-.25*u),
-              wob=Math.sin(this.t*24+u*15+side)*5*u,
-              x=originX+dx*length*u+nx*side*(w+wob),
-              y=originY+dy*length*u+ny*side*(w+wob);
-            if(side===-1&&step===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-          }
-        }
-        ctx.closePath();ctx.fill();
-        ctx.globalCompositeOperation='lighter';
-        for(let j=0;j<18;j++){
-          const u=(j+.25)/18,dist=u*length,
-            sway=Math.sin(this.t*26+j*2.3)*(.8+u*12),
-            x=originX+dx*dist+nx*sway,
-            y=originY+dy*dist+ny*sway,r=(5+u*21)*(1+.13*Math.sin(this.t*18+j));
-          ctx.globalAlpha=k*(.34+.28*(1-u));
-          ctx.fillStyle=j%4===0?'#fff5bc':j%3===0?'#ffcb71':'#f87335';
-          ctx.beginPath();ctx.ellipse(x,y,r*1.05,r*.43,angle,0,Math.PI*2);ctx.fill();
-          if(j%3===0){
-            ctx.strokeStyle='#fff3c0';ctx.lineWidth=1.5;
-            const bx=x+dx*r*.7,by=y+dy*r*.7;
-            ctx.globalAlpha=.52*k;ctx.beginPath();ctx.moveTo(bx,by);
-            ctx.lineTo(bx+dx*(11+u*9)+nx*6,by+dy*(11+u*9)+ny*6);ctx.stroke();
-          }
-        }
-        // White-hot throat at the muzzle; helps follow the sweeping motion.
-        ctx.globalAlpha=.77*k;ctx.fillStyle='#fff0b1';
-        ctx.beginPath();ctx.ellipse(originX+dx*10,originY+dy*10,10,5,angle,0,Math.PI*2);ctx.fill();
-        b._ex=_ex0; b._ey=_ey0;                      // restore full-reach for damage tick
-        ctx.restore();continue;
-      }
-      // Additive gradient stream (VFX research): overlaps sum to white, a prism
-      // gradient flows along the axis, a dashed inner core streams toward the target.
-      const grad=ctx.createLinearGradient(b._ox,b._oy,b._ex,b._ey);
-      grad.addColorStop(0,'#ffffff'); grad.addColorStop(0.35,b.col); grad.addColorStop(1,b.col);
-      const nx=-(b._ey-b._oy), ny=(b._ex-b._ox), nl=Math.hypot(nx,ny)||1;
-      ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.lineCap='round';
-      for(const [w,a] of [[b.width*1.9,0.14*k],[b.width*1.0,0.3*k],[b.width*0.55,0.75*k]]){
-        ctx.globalAlpha=a; ctx.lineWidth=w; ctx.strokeStyle=grad;
-        ctx.beginPath(); ctx.moveTo(b._ox,b._oy);
-        const seg=10;
-        for(let i=1;i<=seg;i++){ const tt=i/seg; const mx=b._ox+(b._ex-b._ox)*tt, my=b._oy+(b._ey-b._oy)*tt;
-          const wv=Math.sin(this.t*22+i)*4*(1-tt); ctx.lineTo(mx+nx/nl*wv,my+ny/nl*wv); }
-        ctx.stroke();
-      }
-      // streaming dashed packets
-      ctx.globalAlpha=0.85*k; ctx.lineWidth=b.width*0.3; ctx.strokeStyle='#fff';
-      ctx.setLineDash([14,10]); ctx.lineDashOffset=-(this.t*180)%24;
-      ctx.beginPath(); ctx.moveTo(b._ox,b._oy); ctx.lineTo(b._ex,b._ey); ctx.stroke(); ctx.setLineDash([]);
-      // white-hot nozzle
-      ctx.globalAlpha=k; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(b._ox,b._oy,b.width*0.4,0,Math.PI*2); ctx.fill();
-      ctx.restore();
-      b._ex=_ex0; b._ey=_ey0;                        // restore full-reach for damage tick
-    }
-  }
   // Six distinct tiny motifs, drawn BELOW fighters so no face is covered.
   // Fire = warm flame, water = drop, grass = leaf, electric = zigzag,
   // shadow = crescent, light = four-point star. No generic full-screen flash.
-  drawRegularSkillAccent(ctx,v,k,p){
-    const scale=v.isBasic?.72:1,hit=!!v.hit;
-    const color={
-      fire:'#f9ad73',water:'#88d9f0',grass:'#a7d39b',
-      elec:'#f4d676',dark:'#c5a8e8',light:'#ffe8a0'
-    }[v.element]||'#f6d2dc';
-    ctx.save();ctx.translate(v.x,v.y);if(!hit)ctx.rotate(v.angle);
-    ctx.globalAlpha*=Math.min(1,k*1.6);
-    const rad=(hit?10:8)+p*(hit?24:25)*scale;
-    ctx.strokeStyle=color;ctx.lineWidth=(hit?3.4:2.4)*scale*k+0.5;
-    ctx.beginPath();ctx.arc(0,0,rad,-.85,2.25);ctx.stroke();
-    // Tiny neutral rim creates readability over any pastel map.
-    ctx.strokeStyle='#fffdf5';ctx.lineWidth=1.4*scale*k;
-    ctx.beginPath();ctx.arc(0,0,Math.max(3,rad-4),-.65,1.8);ctx.stroke();
-    const n=v.isBasic?3:5;
-    for(let i=0;i<n;i++){
-      const a=i*Math.PI*2/n+p*(hit?1.15:.75);
-      const dist=(hit?8:12)+p*(hit?21:24)*scale;
-      ctx.save();ctx.translate(Math.cos(a)*dist,Math.sin(a)*dist);
-      ctx.rotate(a+.25+p*.5);
-      ctx.fillStyle=color;ctx.strokeStyle=color;ctx.lineWidth=2*scale;
-      if(v.element==='fire'){
-        ctx.beginPath();ctx.moveTo(0,-6*scale);
-        ctx.quadraticCurveTo(6*scale,-1*scale,2*scale,4*scale);
-        ctx.quadraticCurveTo(-6*scale,3*scale,0,-6*scale);ctx.fill();
-        ctx.fillStyle='#fff0cb';ctx.beginPath();ctx.ellipse(0,1*scale,1.5*scale,2*scale,0,0,Math.PI*2);ctx.fill();
-      }else if(v.element==='water'){
-        ctx.beginPath();ctx.moveTo(0,-7*scale);
-        ctx.bezierCurveTo(6*scale,-1*scale,6*scale,5*scale,0,5*scale);
-        ctx.bezierCurveTo(-6*scale,5*scale,-6*scale,-1*scale,0,-7*scale);
-        ctx.fill();ctx.fillStyle='#f6fdff';
-        ctx.beginPath();ctx.arc(-1*scale,1*scale,1.3*scale,0,Math.PI*2);ctx.fill();
-      }else if(v.element==='grass'){
-        ctx.beginPath();ctx.ellipse(1*scale,-1*scale,6*scale,3.1*scale,-.65,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle='#fff7dd';ctx.lineWidth=1*scale;
-        ctx.beginPath();ctx.moveTo(-3*scale,3*scale);ctx.lineTo(5*scale,-5*scale);ctx.stroke();
-      }else if(v.element==='elec'){
-        ctx.beginPath();ctx.moveTo(-3*scale,-6*scale);ctx.lineTo(2*scale,-2*scale);
-        ctx.lineTo(-1*scale,2*scale);ctx.lineTo(4*scale,6*scale);ctx.stroke();
-        ctx.strokeStyle='#fff7ce';ctx.lineWidth=1*scale;ctx.beginPath();
-        ctx.moveTo(-1*scale,-5*scale);ctx.lineTo(3*scale,-2*scale);ctx.stroke();
-      }else if(v.element==='dark'){
-        ctx.strokeStyle=color;ctx.lineWidth=3*scale;ctx.beginPath();
-        ctx.arc(0,0,5.5*scale,-1.55,1.55);ctx.stroke();
-        ctx.fillStyle='#f4dfed';ctx.beginPath();ctx.arc(2*scale,-4*scale,1*scale,0,Math.PI*2);ctx.fill();
-      }else{
-        ctx.beginPath();ctx.moveTo(0,-7*scale);ctx.lineTo(2.2*scale,-2.2*scale);
-        ctx.lineTo(7*scale,0);ctx.lineTo(2.2*scale,2.2*scale);
-        ctx.lineTo(0,7*scale);ctx.lineTo(-2.2*scale,2.2*scale);
-        ctx.lineTo(-7*scale,0);ctx.lineTo(-2.2*scale,-2.2*scale);ctx.closePath();ctx.fill();
-        ctx.fillStyle='#fffdf2';ctx.beginPath();ctx.arc(0,0,1.6*scale,0,Math.PI*2);ctx.fill();
-      }
-      ctx.restore();
-    }
-    ctx.restore();
-  }
 
-  drawSkillStrokes(ctx){
-    for(const v of this.skillStrokes){
-      if(window.CatBondSkillFX?.drawInstantLine(ctx,v,this.t))continue;
-      const k=Math.max(0,v.life/v.max),p=1-k;
-      ctx.save();ctx.globalAlpha=Math.min(1,k*.95);
-      ctx.lineCap='round';ctx.lineJoin='round';
-      if(v.kind==='moonImpact'){
-        window.CatBondMoonFX?.drawImpact(ctx,v,this.t);
-      }else if(v.kind==='moonHover'){
-        window.CatBondMoonFX?.drawHover?.(ctx,v,this.t);
-      }else if(v.kind==='signatureCast'||v.kind==='signatureHit'){
-        window.CatBondSkillFX?.draw(ctx,v,this.t);
-      }else if(v.kind==='regularAccent'){
-        this.drawRegularSkillAccent(ctx,v,k,p);
-      }else if(v.kind==='water'||v.kind==='ice'||v.kind==='prism'||v.kind==='lightning'){
-        const dx=v.x2-v.x,dy=v.y2-v.y,len=Math.hypot(dx,dy)||1;
-        const nx=-dy/len,ny=dx/len;
-        const colors=v.kind==='water'?['#d4fdff','#61d3f7','#f4ffff']:
-          v.kind==='ice'?['#d7f7ff','#8dcced','#f7ffff']:v.kind==='prism'?['#fef3b1','#eab1ff','#bff9ff']:['#e9d6ff','#fbecb1','#b1dfff'];
-        for(let layer=0;layer<3;layer++){
-          ctx.strokeStyle=colors[layer];ctx.lineWidth=(v.kind==='water'?17:9)-layer*3;
-          ctx.beginPath();ctx.moveTo(v.x,v.y);
-          const seg=18;
-          for(let i=1;i<=seg;i++){
-            const t=i/seg,x=v.x+dx*t,y=v.y+dy*t;
-            const amp=v.kind==='water'?8:v.kind==='lightning'?12:3;
-            const wave=Math.sin(t*(v.kind==='lightning'?53:20)+this.t*22+layer*2)*amp*k;
-            ctx.lineTo(x+nx*wave,y+ny*wave);
-          }ctx.stroke();
-        }
-      }else if(v.kind==='fireBurst'){
-        ctx.strokeStyle=v.color;ctx.lineWidth=11*k;
-        ctx.beginPath();ctx.arc(v.x,v.y,15+p*112,0,Math.PI*2);ctx.stroke();
-        for(let i=0;i<12;i++){
-          const ang=i*Math.PI/6,rad=22+p*105;
-          ctx.fillStyle=i%2?'#ff7f38':'#ffe29a';
-          ctx.beginPath();ctx.arc(v.x+Math.cos(ang)*rad,v.y+Math.sin(ang)*rad,5*k+1,0,Math.PI*2);ctx.fill();
-        }
-      }else if(v.kind==='giantSlam'){
-        // 泰山压顶 — MOUNTAIN-GIANT BOULDER THROW: a huge craggy rock is hurled in
-        // from above-left, spins down along an arc, and SLAMS the target with a dust
-        // shock + flying debris + a cracked crater. (No translucent cat.)
-        const drop=p<0.5?(p/0.5):1;                      // 0→1 descent along the throw arc
-        const landed=p>=0.5;
-        // arc: comes from up-and-left, lands on the target
-        const sx=v.x-230, sy=v.y-300;
-        const bx=sx+(v.x-sx)*drop, by=sy+(v.y-sy)*drop - Math.sin(drop*Math.PI)*40; // slight lob
-        const R=46;
-        // motion streak behind the incoming rock
-        if(!landed){
-          ctx.save();ctx.globalAlpha=k*0.5;ctx.strokeStyle='#b7a893';ctx.lineWidth=R*1.1;ctx.lineCap='round';
-          ctx.beginPath();ctx.moveTo(bx-(v.x-sx)*0.12,by-(v.y-sy)*0.12);ctx.lineTo(bx,by);ctx.stroke();ctx.restore();
-        }
-        if(!landed){
-          // the boulder: a lumpy dark-rock polygon, spinning as it falls
-          ctx.save();ctx.translate(bx,by);ctx.rotate(drop*5.5);
-          ctx.globalAlpha=Math.min(1,k*1.3);
-          const rock=ctx.createRadialGradient(-R*0.3,-R*0.3,R*0.2,0,0,R);
-          rock.addColorStop(0,'#8d8275');rock.addColorStop(1,'#4b4038');
-          ctx.fillStyle=rock;ctx.strokeStyle='#2f2823';ctx.lineWidth=3;
-          ctx.beginPath();
-          const facets=9;
-          for(let i=0;i<facets;i++){const a=i/facets*Math.PI*2;const rr=R*(0.82+0.22*Math.sin(i*2.3));
-            const px=Math.cos(a)*rr,py=Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
-          ctx.closePath();ctx.fill();ctx.stroke();
-          // a couple of cracks/facets for craggy read
-          ctx.globalAlpha=k*0.5;ctx.strokeStyle='#2f2823';ctx.lineWidth=2;
-          ctx.beginPath();ctx.moveTo(-R*0.4,-R*0.2);ctx.lineTo(R*0.1,R*0.1);ctx.lineTo(R*0.5,-R*0.1);ctx.stroke();
-          ctx.restore();
-        }else{
-          // IMPACT: cracked crater + dust shock ring + flying rock debris
-          const ip=(p-0.5)/0.5;                          // 0→1 after landing
-          ctx.save();ctx.translate(v.x,v.y);
-          // dust shock ring
-          ctx.globalAlpha=k*0.9;ctx.strokeStyle='#d8c9b0';ctx.lineWidth=7*k;
-          ctx.beginPath();ctx.arc(0,0,30+ip*150,0,Math.PI*2);ctx.stroke();
-          ctx.globalAlpha=k*0.6;ctx.strokeStyle='#fff';ctx.lineWidth=3*k;
-          ctx.beginPath();ctx.arc(0,0,20+ip*120,0,Math.PI*2);ctx.stroke();
-          // cracked crater lines radiating out
-          ctx.globalAlpha=k*0.7;ctx.strokeStyle='#3a322b';ctx.lineWidth=3;
-          for(let i=0;i<8;i++){const a=i*Math.PI/4+0.3;const r0=12,r1=24+ip*34;
-            ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.stroke();}
-          // flying debris chunks
-          ctx.globalAlpha=k;ctx.fillStyle='#6a5e4f';
-          for(let i=0;i<10;i++){const a=i*0.63;const d=30+ip*120;const s=4*k+1.5;
-            ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d-ip*30,s,0,Math.PI*2);ctx.fill();}
-          ctx.restore();
-        }
-      }else if(v.kind==='duoImpact'){
-        // Continue the same one-of-21 magical signature seen in the cut-in.
-        // Previously every combo finished with the same three diagonal scratches.
-        const key=v.elements||'fire+fire';
-        ctx.save();ctx.translate(v.x,v.y);
-        const radius=30+p*94;
-        const glow=ctx.createRadialGradient(0,0,1,0,0,radius);
-        glow.addColorStop(0,(v.firstColor||'#ffeaba')+'99');
-        glow.addColorStop(1,(v.secondColor||'#bbe9ff')+'00');
-        ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();
-        if(window.CatBondDuoFinale?.draw){
-          const size=Math.max(145,Math.min(215,160+p*80));
-          ctx.save();ctx.translate(-size/2,-size*.37);
-          ctx.globalAlpha=Math.max(.18,Math.min(.75,k*.65));
-          window.CatBondDuoFinale.draw(ctx,size,size*.76,.17+.53*p,key,2);
-          ctx.restore();
-        }else{
-          ctx.strokeStyle=v.firstColor||'#ffeabc';ctx.lineWidth=6*k;
-          ctx.beginPath();ctx.arc(0,0,radius*.65,0,Math.PI*2);ctx.stroke();
-        }
-        ctx.restore();
-      }else if(v.kind==='furStorm'){
-        const spins=7;
-        ctx.save();ctx.translate(v.x,v.y);ctx.rotate(p*2.4);
-        // snappier expansion: ease-out so it bursts wide fast, then eases (was linear *180)
-        const ease=1-(1-p)*(1-p);
-        for(let i=0;i<spins;i++){
-          const ang=i*Math.PI*2/spins+this.t*5,rad=24+ease*300;
-          ctx.save();ctx.rotate(ang);ctx.translate(rad,0);ctx.rotate(ang);
-          for(let claw=-1;claw<=1;claw++){
-            ctx.strokeStyle=claw?'#d5a37d':'#fff9e4';ctx.lineWidth=(claw?3.7:5)*k;
-            ctx.beginPath();ctx.moveTo(-17,-13+claw*9);
-            ctx.quadraticCurveTo(0,0+claw*9,18,11+claw*9);ctx.stroke();
-          }
-          ctx.restore();
-        }
-        ctx.restore();
-      }else if(v.kind==='ultimate'){
-        window.CatBondUltVFX?.draw(ctx,v,this.W,this.H,this.t,'back');
-      }
-      ctx.restore();
-    }
-  }
 
   // Real contact often passes the TARGET's impact point as (fx,fy).
   // Deriving knockback from target - impact point then gives (0,0), so
@@ -4878,6 +4752,7 @@ class CaptureBattle {
     for(const v of this.skillStrokes)v.life-=dt;
     this.skillStrokes=this.skillStrokes.filter(v=>v.life>0);
     if(this._travelFX)this._travelFX=this._travelFX.filter(v=>this.t-v.start<.32);
+    if((this._medkitCd||0)>0)this._medkitCd=Math.max(0,this._medkitCd-dt);
     if(this.duo){
       this.duoCd=Math.max(0,this.duoCd-dt);
       if([this.duo.a.uid,this.duo.b.uid].every(uid=>this.team.some(f=>f.alive&&f.cat.uid===uid)))
@@ -4910,7 +4785,15 @@ class CaptureBattle {
         const kd = Math.exp(-6 * dt); f.kbx *= kd; f.kby *= kd;
         if (Math.abs(f.kbx) < 4 && Math.abs(f.kby) < 4) { f.kbx = 0; f.kby = 0; }
       }
-      for (const k in f.cd) if (f.cd[k] > 0) f.cd[k] -= dt/((f._baomaoChainUntil||0)>this.t?Math.max(.5,f._cdMult||1):1);
+      // Owner 2026-11-27 Phase 3: _cdMult trait flag was consumed ONLY under the
+      // baomao-chain window branch (f._baomaoChainUntil active). Other traits like
+      // 露露 thunderYowl that set _cdMult=0.70 never got the speedup even though
+      // the semantics are identical (smaller mult → faster cd tick via dt/mul).
+      // Apply unconditionally when set. Floor at 0.5 (max 2× speed) to cap runaway.
+      // The baomao-chain window remains readable via f._baomaoChainUntil for other
+      // traits that want to key off it; the cd math no longer branches on it.
+      const cdMul = f._cdMult ? Math.max(.5, f._cdMult) : 1;
+      for (const k in f.cd) if (f.cd[k] > 0) f.cd[k] -= dt / cdMul;
       if (f.inv > 0) f.inv -= dt;
       if (f.dashT > 0) f.dashT -= dt;
       else if(f.pounce){
@@ -5329,16 +5212,17 @@ class CaptureBattle {
       :touch
         ?(this.captureReady
           ?(english?'Wild cat almost tamed! Keep attacking!':'野猫快被收服了！继续攻击！')
-          :this.ult>=100
+          :this.ult>=100&&this.ultCd<=0
             ?(english?'Ultimate ready! Tap the cyclone button':'必杀技已准备好，点击旋风按钮')
             :(english?'Slide left to move · Hold right to attack · Tap Dodge'
               :'左侧滑动移动 · 右侧按住攻击 · 点击闪避'))
         :(this.captureReady?'野猫斗志快耗尽了，收服它！'
-          :(this.ult>=100?'必杀能量已满！按 R 释放'
+          :(this.ult>=100&&this.ultCd<=0?(english?'Ultimate ready — press R':'必杀能量已满！按 R 释放')
             :(packN>1?`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`
               :'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避')));
 
 
+    if(this._stalled&&!this.autoMode)this.hint=english?(touch?'Tap a skill to break guard':'Use Q or E to break guard'):(touch?'点击技能破防':'使用 Q 或 E 技能破防');
     if(this.coach&&!this.autoMode){
       const step=this.coach.steps[this.coach.i];
       if(step)this.hint=english?step.en:step.zh;
@@ -5651,7 +5535,11 @@ class CaptureBattle {
       // CHARGED ULT first: meter full → the enemy commits its signature ult (telegraphed +
       // interruptible, reduced power). Highest priority so a full meter always resolves.
       if (e.ultSkill && !e.ultFired && e.ultMeter >= 100 && dist < 360) kind = 'enemyUlt';
-      else if (pastTutorial && (dominating || forcedFloor) && dist < 300 && (e.smashCd || 0) <= 0) kind = 'smash';
+      // Adversary P0 wnghvvbag fix 1: forcedFloor smash reach extended to 520 so disciplined
+      // kiters (320-480u standoff) actually get hit by their own forcing function. Dominating
+      // path keeps 300 reach unchanged. If kiter walks out of the disc, _obs.dodges increments
+      // and forcedFloor auto-deactivates (self-balancing). (auto-fix, unreviewed, not pushed)
+      else if (pastTutorial && (e.smashCd || 0) <= 0 && ((dominating && dist < 300) || (forcedFloor && dist < 520))) kind = 'smash';
       else if (dist < 150 && (me.rootT > 0 || me.frozen || e.aggro > 0.4)) kind = 'nova';     // close + punish window
       else if (dist < 220 && e.role === 'ambusher' && (e.challenge || 0) > 0) kind = 'pounce';  // ambusher leap
       // Big-AOE lob is now rarer (30%, SR+ only) and on its own cooldown so the
@@ -5719,7 +5607,13 @@ class CaptureBattle {
         this.castEnemySkill(e, me, sk);
         e._lastAttackT=this.t;
         e.skillCd[s] = Math.max(2.4, sk.cd || 3)/(e.status?.suppress>0?.6:1);              // honour the skill's own cd, floored
-        e._castSlow = sk.castSlow || 0.6;                       // 后遗症: a readable/punishable recovery
+        // Owner 2026-11-28 fix B (A+B+C): wild Q/E recovery was 0.6s floor; pair with
+        // player close-range 1.0s floor (fix A at :2919) so both sides share the same
+        // readable cadence. Match the player's kind-gate: only melee/dash/pounce/leap
+        // or explicit heavy skills eat the 1.0s pin — ranged wild skills stay mobile,
+        // same as player side (avoids the band-fitness-style pin-ranged pitfall).
+        const _wildCloseRange = sk.heavy || ['melee','dash','pounce','leap'].includes(sk.kind);
+        e._castSlow = sk.castSlow || (_wildCloseRange ? 1.0 : 0.6); // 后遗症: readable/punishable recovery
         // Owner 2026-11-26 "敌人攻击不要钱": stall the basic fire after casting a real
         // skill so a volley doesn't instantly chain into a projectile stream. ≥1.1s
         // of basic silence lets the player actually see + punish the cast window.
@@ -5761,8 +5655,13 @@ class CaptureBattle {
       const pressureBoost = 1 + 0.30 * (this._pressure || 0);
       const closingFireBoost = 1 + 0.25 * (this._closing || 0);
       e._lastAttackT=this.t;
+      // Owner 2026-11-27 Phase 3: _fireRateMult (trait flag set by e.g. 夜夜 mengmai-silence
+      // on hit targets, traits.js:799) had NO consumer. Wire here — a <1 multiplier scales
+      // cd UP (slower fire), a >1 would scale cd DOWN. Applied after rawCd compute and
+      // BEFORE the 0.95 floor so the floor remains the real minimum.
+      const fireRateMul = e._fireRateMult || 1;
       const rawCd = e.fireRate * (1 - e.aggro * 0.35) * (e.slowed ? 1.8 : 1) * manualEase
-        / (pressureBoost * closingFireBoost) / (e.status?.suppress>0?.6:1);
+        / (pressureBoost * closingFireBoost) / (e.status?.suppress>0?.6:1) / fireRateMul;
       e.fireCd = Math.max(0.95, rawCd);   // HARD floor last; 感电降攻速
       // Lead at the ACTUAL projectile speed so the intercept solution matches flight.
       const shotSpeed = 200 + e.rIdx * 34;
@@ -5788,10 +5687,13 @@ class CaptureBattle {
         e._toySprite = (hash & 1) ? 'fish' : 'yarn';
       }
       const toy = e._toySprite;
-      this.spawnProj(e.x, e.y, lead, shotSpeed, dd, 'wild', wc, 7, toy, basicSk);
+      const p0 = this.spawnProj(e.x, e.y, lead, shotSpeed, dd, 'wild', wc, 7, toy, basicSk);
+      if (p0) p0._wildBaseDmg = e.dmg;
       if (e.rIdx >= 2) {
-        this.spawnProj(e.x, e.y, lead + 0.22, 192, dd * 0.8, 'wild', wc, 6, toy, basicSk);
-        this.spawnProj(e.x, e.y, lead - 0.22, 192, dd * 0.8, 'wild', wc, 6, toy, basicSk);
+        const pA = this.spawnProj(e.x, e.y, lead + 0.22, 192, dd * 0.8, 'wild', wc, 6, toy, basicSk);
+        const pB = this.spawnProj(e.x, e.y, lead - 0.22, 192, dd * 0.8, 'wild', wc, 6, toy, basicSk);
+        if (pA) pA._wildBaseDmg = e.dmg;
+        if (pB) pB._wildBaseDmg = e.dmg;
       }
     }
   }
@@ -6250,6 +6152,9 @@ class CaptureBattle {
         const nm = info ? info.name : tg;
         if(!skill.isChanneledTick||fresh)this.vfx.text(e.x + (Math.random() * 20 - 10), e.y - 30, nm, info ? info.color : '#fff', 12);
         if (fresh) this.controlFx(e, tg, info ? info.color : '#fff');   // distinct "it's controlled!" burst
+        // V4 A4 — onStatusApplied emit (fresh application only, not refresh) so
+        // 蓝莓/焰焰 traits fire on the right moment per V4 §12 P2 spec.
+        if (fresh) window.CatTraits?.emit('onStatusApplied',{battle:this,cat:skill._traitCaster,target:e,tag:tg,skill});
       }
     }
     // Armor break remains a status applied by authored skills. Poise loss is
@@ -6478,6 +6383,9 @@ class CaptureBattle {
       if (scaled <= 0.00001) return; // no fake zero-damage pop/ult charge
       field.damageByEnemy?.set(e.i,used+scaled);
     }
+    // Owner 2026-11-27 对称 defense: hurtEnemy mirrors hurtMe via applyAttributeDefense.
+    // DoT and duo skip — duo has its own duoDamageMult budget; DoT ticks meant to chip.
+    if (!isDot && !fromDuo && e.maxhp) scaled = this.applyAttributeDefense(scaled, e);
     // Let the player finish movement/attack/skill/dodge practice before
     // an allied AI cat can accidentally end the only guided encounter.
     const lessonPending=this.coach&&this.coach.steps[this.coach.i]?.key!=='finish';
@@ -6594,16 +6502,10 @@ class CaptureBattle {
       dmg*=f._dmgTakenMult||1;
       if((f._cleanseGuardUntil||0)>this.t)dmg*=.8;
       const armor=Math.min(dmg,f._traitArmor||0); f._traitArmor=Math.max(0,(f._traitArmor||0)-armor);dmg-=armor;
-      // DEFENSE (owner 2026-11-26, playtest-driven): mix of flat absorb + % reduction,
-      // both scale with vit + level, so high-level cats both brush off chip damage AND
-      // soften big hits. Flat goes first (chip-immunity), then pct. Capped so the enemy
-      // can always land ≥1 point of damage.
-      const _f = f.cat || f;
-      const _vit = (_f.stats && _f.stats.vit) || 6;
-      const _lv = _f.level || 1;
-      const flat = 2 + _vit * 0.3 + _lv * 0.2;
-      const pct = Math.min(0.35, 0.08 + _vit * 0.012 + _lv * 0.004);
-      dmg = Math.max(1, (Math.max(0, dmg - flat)) * (1 - pct));
+      // Owner 2026-11-27 对称 defense: shared applyAttributeDefense helper reads
+      // defender's vit/lv (flat+pct, hardcore cap 8/casual 15). Same function also
+      // called by hurtEnemy so both sides mirror. Flat first (chip-immunity), then pct.
+      dmg = this.applyAttributeDefense(dmg, f);
       if(dmg>0){for(const ally of this.team||[]){if(!ally.alive||ally===f)continue;const ev={battle:this,cat:ally,target:f,dmg};window.CatTraits?.emit('onBeforeDamage',ev);dmg=ev.dmg;if(dmg<=0)break;}}
     }
     const beforeHP=f.hp;
@@ -6679,17 +6581,69 @@ class CaptureBattle {
       dmg = Math.min(dmg, cap - prior);
       target._ultCastHit[uid] = prior + Math.max(0, dmg);
     }
+    // Adversary P0 wb3r7ejxm→wmbjeusi4 fix 0: enemyThreatScalar on non-ult enemy hits.
+    // _ultCastUid branch above already returned if dmg capped, so ults never reach this
+    // line; this multiplies basic/projectile/aoe damage from enemy only.
+    if (side === 'wild' && !(skill && skill._ultCastUid) && dmg > 0) dmg *= this.enemyThreatScalar();
+    // Owner 2026-11-28 live log: wild `toy` basic raw dmg went 123 → 836 (6.8×)
+    // within 15s of fight, one-shot a tank's 37% HP pool. Root cause is some
+    // compounding path (pressure × threatScalar × within-fight escalation ×
+    // enemyLevelMult) stacking on p.dmg. Hard cap wild basic incoming dmg to
+    // 1.8× e.dmg via proj.dmg's authored ceiling — covers whatever path is
+    // inflating it without untangling every multiplier chain. Scope: basics
+    // (skill.isBasic) only — authored skills keep full power.
+    if (side === 'wild' && skill && skill.isBasic && proj) {
+      const atkDmg = (proj._firedBy && proj._firedBy.dmg) || null;
+      // proj doesn't carry caster for wild (only `me`), so fall back to pack
+      // sampling: scan liveEnemies and take the SMALLEST e.dmg as the honest
+      // basic-dmg floor (wild projectiles can outlive their shooter frame).
+      // Also remember base on proj the first time we see it (task #90 trace).
+      if (proj._wildBaseDmg == null) {
+        let base = atkDmg;
+        if (!base && Array.isArray(this.enemies)) {
+          for (const e of this.enemies) if (e.alive && e.dmg > 0) { base = base ? Math.min(base, e.dmg) : e.dmg; }
+        }
+        proj._wildBaseDmg = base && Number.isFinite(base) ? base : null;
+      }
+      if (proj._wildBaseDmg) {
+        const cap = proj._wildBaseDmg * 1.5;
+        if (dmg > cap) {
+          // Task #90 observability: record inflation ratio so a future playtest
+          // log line surfaces the actual compounding (vs the commit's suspects:
+          // threatScalar × pressure × enemyLevelMult × within-fight escalation).
+          this._wildBasicCapFires = (this._wildBasicCapFires || 0) + 1;
+          this._wildBasicMaxInflation = Math.max(this._wildBasicMaxInflation || 0, dmg / proj._wildBaseDmg);
+          dmg = cap;
+        }
+      }
+    }
     const col = this.elemColor(skill && skill.element);
-    // 1) PROTECT (守护): fully blocks the next hit of any kind for its window.
-    if ((target.protectT || 0) > 0) {
-      // Protect is a SINGLE-HIT guard; consuming it also starts the recovery.
-      target.protectT=0;
-      target.vulnerableT=Math.max(target.vulnerableT||0,target._protectVuln||1.2);
-      target._protectVuln=0;
-      if(side==='wild'&&dmg>0)window.CatTraits?.emit('onShieldBreak',{battle:this,cat:target,reason:'enemyHit'});
+    // 1) PROTECT (守护): charge-based ward (owner 2026-11-29). Fully blocks N hits
+    // over `protectT` seconds; each hit consumes one charge. When charges run out
+    // OR the timer expires, the ward drops and leaves a short vulnerable 后遗症.
+    // Beam ticks (isChanneledTick) are STILL fully blocked (dmg → 0) but do NOT
+    // consume a charge — otherwise a 1.2s waterJet at 8 ticks/sec shreds a 3-
+    // charge ward in 0.4s, strictly worse than eating one projectile. Owner
+    // intent for "次数盾" is per-skill-hit, not per-physics-tick.
+    const isTick = !!skill?.isChanneledTick;
+    if ((target.protectT || 0) > 0 && (target.protectHits || 0) > 0) {
+      if (isTick) {
+        this.vfx.impactType?.(target.x,target.y,'shieldBreak',{color:'#d4f5eb'});
+        return { blocked: true, reflected: false, dealt: 0 };
+      }
+      target.protectHits -= 1;
+      const depleted = target.protectHits <= 0;
+      if (depleted) {
+        target.protectT = 0;
+        target.protectHits = 0;
+        target.vulnerableT = Math.max(target.vulnerableT||0,target._protectVuln||1.2);
+        target._protectVuln = 0;
+        if(side==='wild'&&dmg>0)window.CatTraits?.emit('onShieldBreak',{battle:this,cat:target,reason:'enemyHit'});
+      }
       this.vfx.impactType?.(target.x,target.y,'shieldBreak',{color:'#d4f5eb'});
-      this.vfx.text(target.x,target.y-40,
-        window.MorrowwishI18n?.get?.()==='zh'?'格挡!':'BLOCK!', '#cbefd8',14);
+      const en = window.MorrowwishI18n?.get?.()!=='zh';
+      const label = depleted ? (en?'BLOCK!':'格挡!') : (en?`BLOCK ×${target.protectHits}`:`格挡 剩${target.protectHits}`);
+      this.vfx.text(target.x,target.y-40,label,'#cbefd8',14);
       this.hitstop=Math.max(this.hitstop,this.game?.isTouch?.035:.05);
       return { blocked: true, reflected: false, dealt: 0 };
     }
@@ -6768,6 +6722,9 @@ class CaptureBattle {
       const hitTier=continuous?null:alreadyStaggered?'crit':heavyMove?'heavy':'light';
       const hpBefore=target.hp;
       this.hurtEnemy(target,dealt,x,y,continuous,false,hitTier,skill,actor);
+      // Task #57 P3 吟唱打断: a player heavy/crit hit on a wild cat mid-windup
+      // cancels its pending cast + refunds the slot cd. Owner "被攻击就被打断".
+      if (dealt > 0) this.interruptPendingCast(target, hitTier);
       if (this._debug) this._dbg('me→enemy', skill, dmg, dealt, target, proj, Math.max(0, hpBefore - target.hp), { traitMult, hitTier, hpBefore });
       if(dealt>0){
         this._lastPoiseHitEnemy=target.i;
@@ -6804,7 +6761,7 @@ class CaptureBattle {
       // Trait system: onHitResolved for the attacker cat (caster = me()).
       // Covers 芝士/露露/小雾/幽幽/月月/豆豆/夜夜 in P2. No-op until P1/P2 PRs land.
       if (dealt > 0 && actor?.alive) {
-        window.CatTraits?.emit('onHitResolved',{battle:this,cat:actor,target,skill,dmg:Math.max(0,hpBefore-target.hp),_isDerived:!!(proj?._isDerived||skill?.isDerived)});
+        window.CatTraits?.emit('onHitResolved',{battle:this,cat:actor,target,skill,dmg:Math.max(0,hpBefore-target.hp),_isDerived:!!(proj?._isDerived||skill?.isDerived),_castUid:skill?._castUid||proj?.skill?._castUid});
       }
       return { blocked: false, reflected: false, dealt };
     } else {
@@ -6813,6 +6770,16 @@ class CaptureBattle {
       const dealt = this.applyEnemyHitEffects(target, skill || { element: null }, dmg, x, y);
       const hpBeforeMe = target.hp;
       this.hurtMe(dealt, x, y, target);
+      // Task #57 P3 吟唱打断 (enemy→me): wild heavy hit on a player cat mid-
+      // windup cancels its pending cast + refunds the slot cd. Mirror of the
+      // me→enemy branch above. Supervisor advisory 2026-11-29: mirror the
+      // `isChanneledTick → null tier` guard from :6568 so a future heavy-
+      // channeled wild skill (none exist today) can't tick-spam interrupts.
+      if (dealt > 0 && !skill?.isChanneledTick) {
+        const enemyHeavy = !!skill?.heavy || ['melee','dash','pounce','leap'].includes(skill?.kind);
+        const enemyTier = enemyHeavy ? 'heavy' : null;
+        if (enemyTier) this.interruptPendingCast(target, enemyTier);
+      }
       if (this._debug) this._dbg('enemy→me', skill, dmg, dealt, target, null, Math.max(0, hpBeforeMe - target.hp), { traitMult: 1, hitTier: null, hpBefore: hpBeforeMe });
       if(dealt>0&&!skill?.isChanneledTick)this.vfx.impactType?.(target.x,target.y,skill?.heavy?'heavy':'light',{color:col,skill,angle:this.hitNormal(target,x,y,'wild').angle});
       return { blocked: false, reflected: false, dealt };
@@ -6857,6 +6824,8 @@ class CaptureBattle {
         f.status[tg]=Math.max(f.status[tg]||0,Math.min(ttl,skill.statusDuration??ttl));
         if(!skill.isChanneledTick||fresh)this.vfx.text(f.x + (Math.random() * 20 - 10), f.y - 30, info.name, info.color, 12);
         if (fresh) this.controlFx(f, tg, info.color);
+        // V4 A4 — onStatusApplied emit on fresh wild→cat tag application.
+        if (fresh) window.CatTraits?.emit('onStatusApplied',{battle:this,cat:null,target:f,tag:tg,skill});
       }
     }
     return dmg;
@@ -7085,59 +7054,6 @@ class CaptureBattle {
   }
 
   // themed battle backdrop; recolors per world-map region (this.theme)
-  drawArenaBackground(ctx, W, H) {
-    if(window.CatBondScenery && CatBondScenery.drawBattle(ctx,W,H,this.t,this.theme))return;
-    const t = this.t, horizon = H * 0.34;
-    const th = this.theme || {};
-    const sky1 = th.sky1 || '#271a46', sky2 = th.sky2 || '#4a3570';
-    const g1 = th.ground || '#2e6b46', g2 = th.ground2 || '#1b4a32';
-    const accent = th.accent || '#9d7bff';
-    // night sky (themed)
-    const sky = ctx.createLinearGradient(0, 0, 0, horizon + 40);
-    sky.addColorStop(0, sky1); sky.addColorStop(0.6, sky2); sky.addColorStop(1, mix(sky2, g1, 0.5));
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon + 40);
-    // stars
-    if (!this._stars) this._stars = Array.from({ length: 40 }, (_, i) => ({ x: (i * 131) % W, y: (i * 71) % horizon, r: 0.6 + (i % 3) * 0.5, ph: i }));
-    ctx.fillStyle = '#fff';
-    for (const s of this._stars) { ctx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + s.ph)); ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
-    ctx.globalAlpha = 1;
-    // moon with glow
-    const mx = W * 0.82, my = 72;
-    const mg = ctx.createRadialGradient(mx, my, 6, mx, my, 70);
-    mg.addColorStop(0, 'rgba(255,245,210,0.5)'); mg.addColorStop(1, 'rgba(255,245,210,0)');
-    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, 70, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff6da'; ctx.beginPath(); ctx.arc(mx, my, 28, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(120,100,150,0.35)'; ctx.beginPath(); ctx.arc(mx + 10, my - 6, 24, 0, Math.PI * 2); ctx.fill();
-    // layered hills (themed, derived from sky/ground mix)
-    ctx.fillStyle = mix(sky2, g1, 0.55); this.hillBand(ctx, W, horizon, 34, 0.7);
-    ctx.fillStyle = mix(sky2, g1, 0.75); this.hillBand(ctx, W, horizon + 14, 26, 1.1);
-    // ground: perspective meadow (themed)
-    const grd = ctx.createLinearGradient(0, horizon, 0, H);
-    grd.addColorStop(0, g1); grd.addColorStop(1, g2);
-    ctx.fillStyle = grd; ctx.fillRect(0, horizon, W, H - horizon);
-    // perspective floor lines converging to horizon center (depth cue)
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
-    const cx = W / 2;
-    for (let i = -6; i <= 6; i++) { ctx.beginPath(); ctx.moveTo(cx + i * 30, horizon); ctx.lineTo(cx + i * 220, H); ctx.stroke(); }
-    for (let j = 1; j <= 6; j++) { const yy = horizon + (H - horizon) * (j * j) / 49; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
-    // glowing arena disc on the ground where the fight happens
-    const dcx = W / 2, dcy = H * 0.66;
-    ctx.save();
-    const disc = ctx.createRadialGradient(dcx, dcy, 20, dcx, dcy, W * 0.42);
-    disc.addColorStop(0, withAlpha(accent, 0.16)); disc.addColorStop(0.7, withAlpha(accent, 0.06)); disc.addColorStop(1, withAlpha(accent, 0));
-    ctx.fillStyle = disc; ctx.beginPath(); ctx.ellipse(dcx, dcy, W * 0.42, (H - horizon) * 0.52, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(200,180,255,0.18)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(dcx, dcy, W * 0.4, (H - horizon) * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-    // drifting ambient motes
-    if (!this._motes) this._motes = Array.from({ length: 18 }, (_, i) => ({ x: (i * 97) % W, y: horizon + ((i * 53) % (H - horizon)), ph: i }));
-    for (const mo of this._motes) {
-      mo.y -= 8 * (1 / 60); if (mo.y < horizon) mo.y = H;
-      ctx.globalAlpha = 0.25 + 0.3 * Math.abs(Math.sin(t + mo.ph));
-      ctx.fillStyle = '#cbb8ff'; ctx.beginPath(); ctx.arc(mo.x + Math.sin(t + mo.ph) * 8, mo.y, 1.6, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
   hillBand(ctx, W, baseY, amp, freq) {
     ctx.beginPath(); ctx.moveTo(0, baseY);
     for (let x = 0; x <= W; x += 18) ctx.lineTo(x, baseY - Math.abs(Math.sin(x / W * Math.PI * freq * 2 + 1)) * amp);
@@ -7731,18 +7647,9 @@ class CaptureBattle {
       ctx.fillText(en?'🏠 TAMED!':'🏠 收服成功！',W/2,this.topMargin+70);
       ctx.restore();
     }
-    // Ult-ready announcement banner (one-time when the meter first fills).
-    if(this._ultReadyBanner>0){
-      const k=Math.min(1,this._ultReadyBanner/1.4);
-      const en=window.MorrowwishI18n?.get?.()!=='zh';
-      ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
-      ctx.font='900 '+(this.game.isTouch?22:30)+'px system-ui, sans-serif';
-      ctx.fillStyle='#9d7bff'; ctx.shadowColor='#c3a6ff'; ctx.shadowBlur=16;
-      ctx.fillText(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放',W/2,this.topMargin+44);
-      ctx.restore();
-    }
+    // Readiness is shown on the ultimate control and its accessible label, not the arena.
     // Ultimate RESULT banner — scaled to what the ult actually did (total dmg + KOs).
-    if(this._ultResultBanner>0){
+    if(this._ultResultBanner>0&&!this.ultCinematic&&!this.duoCinematic){
       const span=this._ultResultText.includes('×')||this._ultResultText.includes('KO')?2.0:1.4;
       const k=Math.min(1,this._ultResultBanner/span),pop=1+0.18*Math.sin((1-k)*Math.PI);
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.5); ctx.textAlign='center';
@@ -7751,16 +7658,7 @@ class CaptureBattle {
       ctx.fillText(this._ultResultText,W/2,this.topMargin+104);
       ctx.restore();
     }
-    // MASH-STALL teach banner: tell a basic-only player to use a skill to break guard.
-    if(this._stallBanner>0){
-      const k=Math.min(1,this._stallBanner/1.2),pulse=0.6+0.4*Math.abs(Math.sin(this.t*6));
-      const en=window.MorrowwishI18n?.get?.()!=='zh';
-      ctx.save();ctx.globalAlpha=Math.min(1,k*1.5)*pulse;ctx.textAlign='center';
-      ctx.font='900 '+(this.game.isTouch?20:27)+'px system-ui, sans-serif';
-      ctx.fillStyle='#ffd36b';ctx.shadowColor='#ff9b3c';ctx.shadowBlur=16;
-      ctx.fillText(en?'Use a SKILL (Q/E) to break its guard!':'用技能 (Q/E) 破防才能收服！',W/2,this.topMargin+150);
-      ctx.restore();
-    }
+    // Guard guidance is rendered on Q/E controls, not over the arena.
     // Compact combo badge instead of huge layered text across the cats.
     if(this.combo>=2){
       ctx.save();
@@ -7802,86 +7700,12 @@ class CaptureBattle {
 
   // Persistent, distinct markers drawn over a controlled enemy's body so a
   // crowd-control state reads at a glance for its whole (now-longer) duration.
-  drawControlOverlay(ctx, e) {
-    if (!e.status) return;
-    const s = e.status, T = this.t;
-    ctx.save();
-    // Controls must remain obvious without painting vines/snowflakes over
-    // the original watercolor cat's EYES. The previous stacked full-body
-    // vines and freeze shell visibly hid the breed-specific face on phones.
-    if(s.chill!=null){
-      ctx.globalAlpha=.49;ctx.strokeStyle='#a9daf0';ctx.lineWidth=2;
-      ctx.beginPath();ctx.ellipse(e.x,e.y+21,25,7,0,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha=.72;ctx.fillStyle='#e7f8ff';ctx.font='12px system-ui';
-      ctx.textAlign='center';ctx.fillText('❄',e.x-31,e.y+13);
-      ctx.fillText('❄',e.x+31,e.y+13);
-    }
-    if(s.bind!=null){
-      // Two thin ground-level roots, never three chest/face-wrapping hoops.
-      ctx.globalAlpha=.48;ctx.strokeStyle='#6abb73';ctx.lineWidth=2;
-      ctx.beginPath();ctx.ellipse(e.x,e.y+21,25,8,0,0,Math.PI*2);ctx.stroke();
-      ctx.beginPath();ctx.arc(e.x-26,e.y+17,8,-1.1,.6);ctx.stroke();
-      ctx.beginPath();ctx.arc(e.x+26,e.y+17,8,2.5,4.4);ctx.stroke();
-    }
-    if (s.blind != null) {                 // Blinded: visible ground ring instead of ugly black face.
-      ctx.globalAlpha = .73;ctx.strokeStyle = '#b49bdb';ctx.lineWidth = 2.2;
-      ctx.beginPath();ctx.ellipse(e.x,e.y + 14,29,9,0,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha = .88;ctx.fillStyle = '#dcc9f2';ctx.font = '13px system-ui,sans-serif';
-      ctx.textAlign = 'center';ctx.fillText('✧',e.x-28,e.y+7);ctx.fillText('✧',e.x+28,e.y+7);
-    }
-    window.CatBondSkillFX?.drawStatus(ctx,e,this.t);
-    ctx.restore();
-  }
 
   // Aggregate pack 斗志 (morale/HP) bar at the top — makes the win condition
   // legible: the player always sees how close the whole pack is to being tamed.
   // Live AIM PREVIEW for the active cat: a trajectory line for directional skills
   // and a landing impact-zone circle for lob/placed AOE, so the player can see
   // where a skill will go/land BEFORE committing. Only on manual control.
-  drawAimPreview(ctx) {
-    if (this.autoMode || this.ultCinematic) return;
-    const f = this.me(); if (!f || !f.alive) return;
-    const aim = this.aim || 0;
-    // which off-cooldown offensive skill is the player most likely about to fire?
-    const q = f.qSkill, e = f.eSkill;
-    const readyLob = (sk, cd) => sk && sk.kind === 'aoe' && cd <= 0;
-    const readyDir = (sk, cd) => sk && (sk.kind === 'projectile' || sk.kind === 'chain') && cd <= 0;
-    // landing-zone preview for a lob AOE (prefer Q, then E)
-    const lob = readyLob(q, f.cd.q) ? q : readyLob(e, f.cd.e) ? e : null;
-    if (lob) {
-      const col = this.elemColor(lob.element);
-      let tx, ty;
-      if (!this.game.isTouch) { const mo = this.game.mouse || {}; tx = mo.x; ty = mo.y; }
-      else { const tgt = this.lockedEnemy() || this.nearestEnemy(f.x, f.y); if (tgt) { tx = tgt.x; ty = tgt.y; } else { tx = f.x + Math.cos(aim) * 240; ty = f.y + Math.sin(aim) * 240; } }
-      ctx.save();
-      // dashed arc from caster to landing point
-      ctx.strokeStyle = withAlpha(col, 0.5); ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
-      ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
-      // impact zone (radius 86 matches lobAoe R)
-      const pulse = 0.35 + 0.2 * Math.abs(Math.sin(this.t * 4));
-      ctx.globalAlpha = pulse; ctx.fillStyle = withAlpha(col, 0.18); ctx.beginPath(); ctx.arc(tx, ty, 86, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.8; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
-      ctx.beginPath(); ctx.arc(tx, ty, 86, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      ctx.restore();
-      return;
-    }
-    // trajectory line for a directional projectile/chain skill
-    const dir = readyDir(q, f.cd.q) ? q : readyDir(e, f.cd.e) ? e : null;
-    if (dir) {
-      const col = this.elemColor(dir.element);
-      const len = 300;
-      ctx.save();
-      ctx.strokeStyle = withAlpha(col, 0.45); ctx.lineWidth = 2.5; ctx.setLineDash([10, 8]);
-      ctx.beginPath(); ctx.moveTo(f.x, f.y);
-      ctx.lineTo(f.x + Math.cos(aim) * len, f.y + Math.sin(aim) * len); ctx.stroke();
-      ctx.setLineDash([]);
-      // arrowhead
-      const ex = f.x + Math.cos(aim) * len, ey = f.y + Math.sin(aim) * len;
-      ctx.fillStyle = withAlpha(col, 0.8); ctx.translate(ex, ey); ctx.rotate(aim);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-12, -6); ctx.lineTo(-12, 6); ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
-  }
 
   // Hero portraits reuse actual breed artwork; no floating stickers or generic globes.
   cinematicPortrait(uid) {
@@ -7897,155 +7721,11 @@ class CaptureBattle {
     this._cinematicPortraits.set(uid,canvas);
     return canvas;
   }
-  drawCatCutin(ctx,W,H){
-    let c=this.ultCinematic,duo=false;
-    if(!c&&this.duoCinematic?.t>0){c=this.duoCinematic;duo=true;}
-    if(!c&&this.spotlightCinematic&&Date.now()<this.spotlightCinematic.endsAt)
-      c={...this.spotlightCinematic,t:(this.spotlightCinematic.endsAt-Date.now())/1000};
-    if(!c)return;
-    const progress=Math.max(0,Math.min(1,1-c.t/c.max));
-    const opacity=Math.min(1,progress*7,(1-progress)*3.5);
-    if(opacity<=.02)return;
-    const en=window.MorrowwishI18n?.get?.()!=='zh';
-    const bandY=Math.max(this.topMargin*.65,H*.18),bandH=Math.min(H*.55,290);
-    const artSize=Math.min(duo?W*.32:W*.43,bandH*.83,duo?188:236);
-    ctx.save();ctx.globalAlpha=opacity;
-    // Soft stage lighting instead of the legacy hard-edged rectangular card.
-    // The portrait and skill title can still read over the live battlefield.
-    const stageCenterY=bandY+bandH*.49;
-    const grad=ctx.createRadialGradient(W*.5,stageCenterY,bandH*.12,
-      W*.5,stageCenterY,Math.max(W*.63,bandH*.9));
-    grad.addColorStop(0,'rgba(43,52,70,.75)');
-    grad.addColorStop(.55,'rgba(54,61,83,.40)');
-    grad.addColorStop(1,'rgba(43,52,70,0)');
-    ctx.fillStyle=grad;
-    ctx.fillRect(0,0,W,H);
-    const drawPortrait=(uid,x,flip=false)=>{
-      const art=this.cinematicPortrait(uid);if(!art)return;
-      const centerY=bandY+bandH*.43;
-      ctx.save();ctx.translate(x,centerY);
-      if(flip)ctx.scale(-1,1);
-      const radius=artSize*.58;
-      ctx.fillStyle='rgba(248,242,222,.94)';
-      ctx.beginPath();ctx.ellipse(0,0,radius,radius*.90,0,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle=c.color||c.first||'#f7cfa5';ctx.lineWidth=4;
-      ctx.beginPath();ctx.ellipse(0,0,radius,radius*.90,0,0,Math.PI*2);ctx.stroke();
-      ctx.drawImage(art,-artSize*.5,-artSize*.48,artSize,artSize*.9);
-      ctx.restore();
-    };
-    if(duo){
-      drawPortrait(c.catUids?.[0],W*.27);
-      drawPortrait(c.catUids?.[1],W*.73,true);
-      // Two cats crouch, cross their paths, then pounce together.
-      const leap=Math.max(0,Math.min(1,progress*2.5));
-      ctx.strokeStyle=c.second||'#e7bafb';ctx.lineWidth=4;ctx.lineCap='round';
-      ctx.beginPath();ctx.moveTo(W*.39,bandY+bandH*.53);
-      ctx.quadraticCurveTo(W*.5,bandY+bandH*(.12+.1*leap),W*.61,bandY+bandH*.53);ctx.stroke();
-      ctx.fillStyle='#fce9c6';ctx.font='900 '+Math.round(Math.min(32,W*.08))+'px system-ui';
-      ctx.textAlign='center';ctx.fillText('×',W*.5,bandY+bandH*.49);
-    }else{
-      drawPortrait(c.uid,W*.32);
-      const target=this.liveEnemies().find(e=>e.i===c.targetUid);
-      const tx=W*.73,ty=bandY+bandH*.43,rad=Math.min(29,W*.08);
-      ctx.strokeStyle='#ffe4a1';ctx.lineWidth=3;
-      ctx.beginPath();ctx.arc(tx,ty,rad,0,Math.PI*2);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(tx-rad-10,ty);ctx.lineTo(tx-rad+8,ty);
-      ctx.moveTo(tx+rad-8,ty);ctx.lineTo(tx+rad+10,ty);
-      ctx.moveTo(tx,ty-rad-10);ctx.lineTo(tx,ty-rad+8);
-      ctx.moveTo(tx,ty+rad-8);ctx.lineTo(tx,ty+rad+10);ctx.stroke();
-      if(target){ctx.font='800 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff2d4';
-        ctx.fillText(en?'TARGET LOCK':'目标锁定',tx,ty+rad+22);}
-    }
-    const label=duo?(en?'DUO BOND · DOUBLE POUNCE':'双猫默契 · 合力飞扑')
-      :(en?'ULTIMATE · PAW POWER':'必杀 · 猫爪出击');
-    const title=c.name||label;
-    ctx.textAlign='center';ctx.shadowColor=c.color||c.first||'#f9dba8';
-    ctx.shadowBlur=12;ctx.fillStyle='#fff9ef';
-    ctx.font='900 '+Math.round(Math.min(duo?22:28,W*.055))+'px system-ui';
-    ctx.fillText(title,W*.5,bandY+bandH*.89,W*.82);
-    ctx.shadowBlur=0;ctx.fillStyle='#edd6a5';
-    ctx.font='800 '+Math.round(Math.min(13,W*.033))+'px system-ui';
-    ctx.fillText(label,W*.5,bandY+bandH*.97,W*.82);
-    ctx.restore();
-  }
 
   // Full-screen ultimate cinematic: letterbox + radial zoom lines + element-themed
   // energy ring that charges to the impact beat, a white flash at detonation, then
   // the skill name. Three acts over ~3s: wind-up → impact → afterglow.
-  drawUltCinematic(ctx, W, H) {
-    const c = this.ultCinematic; if (!c) return;
-    const elapsed = c.max - c.t, k = elapsed / c.max;
-    const caster = this.team.find(f => f.cat.uid === c.uid) || this.me();
-    const cx = caster ? caster.x : W / 2, cy = caster ? caster.y : H / 2;
-    const col = c.color, en = window.MorrowwishI18n?.get?.() !== 'zh';
-    ctx.save();
-    // 1) vignette darken (eases in, holds, eases out)
-    const dark = Math.sin(Math.min(1, k * 1.3) * Math.PI) * 0.62;
-    ctx.fillStyle = `rgba(14,8,22,${dark})`; ctx.fillRect(0, 0, W, H);
-    // 2) cinematic letterbox bars
-    const bar = Math.min(1, elapsed / 0.4) * (c.t < 0.5 ? c.t / 0.5 : 1) * (H * 0.09);
-    ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
-    // 3) speed lines rushing toward the caster during wind-up
-    if (elapsed < c.impactAt) {
-      const wind = elapsed / c.impactAt;
-      ctx.globalAlpha = 0.5 * (1 - wind); ctx.strokeStyle = col; ctx.lineWidth = 2;
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * Math.PI * 2 + this.t * 0.8, r0 = 520 * (1 - wind) + 60, r1 = r0 - 120;
-        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-        ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.stroke();
-      }
-      // charging ring
-      ctx.globalAlpha = 0.85; ctx.strokeStyle = col; ctx.lineWidth = 5 + 6 * wind;
-      ctx.beginPath(); ctx.arc(cx, cy, 30 + 70 * wind, 0, Math.PI * 2 * wind); ctx.stroke();
-    }
-    // 4) detonation flash + expanding shock at the impact beat
-    const sinceImpact = elapsed - c.impactAt;
-    if (sinceImpact >= 0 && sinceImpact < 0.9) {
-      const f = sinceImpact / 0.9;
-      ctx.globalAlpha = (1 - f) * 0.85; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-      ctx.globalAlpha = 1 - f; ctx.strokeStyle = col; ctx.lineWidth = 14 * (1 - f) + 2;
-      ctx.beginPath(); ctx.arc(cx, cy, 40 + f * Math.max(W, H), 0, Math.PI * 2); ctx.stroke();
-    }
-    // 5) skill name banner
-    ctx.globalAlpha = Math.min(1, elapsed / 0.35) * (c.t < 0.6 ? c.t / 0.6 : 1);
-    ctx.textAlign = 'center';
-    ctx.font = `900 ${this.game.isTouch ? 30 : 42}px system-ui, sans-serif`;
-    ctx.shadowColor = col; ctx.shadowBlur = 24;
-    ctx.fillStyle = '#fff';
-    ctx.fillText(c.name, W / 2, H * 0.5);
-    ctx.shadowBlur = 0; ctx.globalAlpha = (ctx.globalAlpha) * 0.9;
-    ctx.font = `700 ${this.game.isTouch ? 12 : 15}px system-ui, sans-serif`;
-    ctx.fillStyle = col;
-    ctx.fillText(en ? 'ULTIMATE' : '必 杀 技', W / 2, H * 0.5 + (this.game.isTouch ? 26 : 34));
-    ctx.restore();
-  }
 
-  drawPackMorale(ctx, W) {
-    // The always-visible DOM HP track sits below the global utility toolbar.
-    // Suppress the old world-space copy, which rendered under that toolbar
-    // and gave the impression that the enemy had no HP.
-    if(document.querySelector?.('#battle-ui.on .battle-enemy-track'))return;
-    const live = this.liveEnemies();
-    if (!live.length) return;
-    let hp = 0, max = 0;
-    for (const e of this.enemies) { max += e.maxhp; if (e.alive) hp += e.hp; }
-    const frac = max ? Math.max(0, Math.min(1, hp / max)) : 0;
-    const zh = window.MorrowwishI18n?.get?.() === 'zh';
-    const bw = Math.min(360, W - 120), bx = (W - bw) / 2, by = 16, bh = 12;
-    const ready = this.captureReady;
-    ctx.save();
-    ctx.textAlign = 'center'; ctx.font = '700 11px system-ui, sans-serif';
-    ctx.fillStyle = ready ? '#ffd36b' : 'rgba(255,250,239,.95)';
-    ctx.fillText(ready ? (zh ? '斗志将尽 · 收服它！' : 'Almost tamed — capture it!') : (zh ? '野猫斗志' : 'Wild morale'), W / 2, by - 3);
-    // track
-    ctx.fillStyle = 'rgba(20,12,30,0.55)'; rr(ctx, bx - 2, by - 2, bw + 4, bh + 4, 8); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(ctx, bx, by, bw, bh, 6); ctx.fill();
-    // fill (turns gold when capture-ready)
-    const col = ready ? '#ffd36b' : (frac > 0.5 ? '#ff6b8a' : '#ff9db0');
-    ctx.fillStyle = col; rr(ctx, bx, by, bw * frac, bh, 6); ctx.fill();
-    if (ready) { ctx.globalAlpha = 0.4 + 0.4 * Math.abs(Math.sin(this.t * 8)); ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 2; rr(ctx, bx - 2, by - 2, bw + 4, bh + 4, 8); ctx.stroke(); }
-    ctx.restore();
-  }
 
   hpTag(ctx, x, y, frac, color, label, poise=null) {
     // Enemy health cards show a WIDER, THICKER poise meter than HP.
@@ -8111,6 +7791,7 @@ function star(ctx, cx, cy, R, r, n) {
 CaptureBattle.previewWildLevel=function(species,region,team){
   const rIdx=['N','R','SR','SSR'].indexOf(species?.rarity);
   const fields={rarIdx:Math.max(0,rIdx),encounterRegion:region||'yard'};
+  if(Number.isFinite(species?.encounterRoll))fields.rng=()=>Math.max(0,Math.min(.999999,species.encounterRoll));
   const candidates=Array.isArray(team)&&team.length?team:
     (window.State?.S?.cats||[]).slice(0,5);
   return CaptureBattle.prototype.computeWildLevel.call(fields,candidates);

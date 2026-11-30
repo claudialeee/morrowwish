@@ -324,12 +324,29 @@ function upgradeCost(stationId) {
   };
 }
 
+// Task #54 — shop/upgrade auto-equivalent resource conversion. Owner directive:
+// if coins are short but fish are available, spend fish at the authored
+// FISH_PER_COIN ratio to cover the shortfall so the player isn't resource-
+// locked by a one-sided economy. Conservative ratio (1 fish ≈ 1 coin) keeps
+// coins the preferred spend; fish is a backup.
+const FISH_PER_COIN = 1;
+
 function upgrade(stationId) {
   init();
   const st = stationById(stationId);
   if (!st) return { ok: false, msg: '没有这个站点' };
   const cost = upgradeCost(stationId);
-  if (State.S.coins < cost.coins) return { ok: false, msg: '金币不够' };
+  const have = State.S.coins || 0;
+  if (have < cost.coins) {
+    const short = cost.coins - have;
+    const fishNeed = short * FISH_PER_COIN;
+    if ((State.S.fish || 0) >= fishNeed) {
+      State.S.fish -= fishNeed;
+      State.S.coins = cost.coins; // top up to pay the full amount cleanly below
+    } else {
+      return { ok: false, msg: '金币不够' };
+    }
+  }
   State.S.coins -= cost.coins;
   st.level++;
   return { ok: true, level: st.level };

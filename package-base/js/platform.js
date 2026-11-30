@@ -18,8 +18,7 @@
     fromCrazyGames ||
     (params.get('utm_source') === 'crazygames' && params.get('utm_medium') === 'portal');
   const native = !crazygames && ['steam', 'ios', 'android', 'native'].includes(named);
-  const externalPortal = true || crazygames || named === 'portal' ||
-    (!native && params.get('utm_medium') === 'portal');
+  const externalPortal = true;
   const host = crazygames ? 'crazygames' : native ? named : externalPortal ? 'portal' : 'web';
   const ownsFullscreen = crazygames || native;
   const platform = Object.freeze({
