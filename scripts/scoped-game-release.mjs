@@ -64,7 +64,8 @@ function stripMediaHeaderBlock(source){
   if(end<0)return null;
   const actual=source.slice(start,end);
   const ttl=actual.match(/max-age=(\d+), must-revalidate/);
-  if(!ttl||Number(ttl[1])>3600||actual.replace('max-age='+ttl[1]+', must-revalidate','max-age=300, must-revalidate')!==mediaHeaderBlock)return null;
+  const normalized=actual.replace("['cat-bond','pawsibly-innocent','art','audio','icons']","['cat-bond','pawsibly-innocent']");
+  if(!ttl||Number(ttl[1])>3600||normalized.replace('max-age='+ttl[1]+', must-revalidate','max-age=300, must-revalidate')!==mediaHeaderBlock)return null;
   return source.slice(0,start)+source.slice(end);
 }
 function staticHeadersOnly(before,after){
