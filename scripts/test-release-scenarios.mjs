@@ -20,7 +20,7 @@ const initial={
  'README.md':'docs','public/cat-bond/index.html':'cat home','public/cat-bond/js/battle.js':'cat battle','public/cat-bond/js/ui.js':'cat UI','public/cat-bond/assets/a.webp':'old image','public/cat-bond/css/style.css':'old layout',
  'public/pawsibly-innocent/index.html':'paw home','public/pawsibly-innocent/game.js':'paw rules','public/pawsibly-innocent/single-screen.css':'paw style','public/pawsibly-innocent/art/a.png':'old image',
  'public/studio-insights/index.html':'dashboard','public/telemetry.js':'telemetry','public/index.html':'homepage','public/lang.js':'language','public/flip-dash/game.js':'flip','public/tiny-town/game-v4.js':'tiny',
- 'src/analytics.js':'analytics','src/worker.js':'router','src/social-native.js':'providers','scripts/starbell-production-pin.json':'pin','scripts/build-pages.mjs':'build','scripts/stage-starbell-production.mjs':'stage',
+ 'src/analytics.js':'analytics','src/worker.js':'router','src/social-native.js':'providers','scripts/starbell-production-pin.json':'pin','scripts/build-pages.mjs':'build\nawait generateSocialCards(out);\n','scripts/stage-starbell-production.mjs':'stage',
  'cloudflare-pages/wrangler.jsonc':'{"name":"fixture","vars":{"ANALYTICS_DURABLE_CHECKPOINT":"0"}}','package-lock.json':'lock'
 };
 let count=0;
@@ -39,14 +39,14 @@ try{
    fs.writeFileSync(out,'');run(process.execPath,[planner,'plan'],{env:env(sha,st,target)});return output();
  }
  function checkPlan(actual,want){for(const [k,v] of Object.entries(want))assert.equal(actual[k],String(v),k);}
- function scope(sha,st=state(),dashboard=false){
+ function scope(sha,st=state(),dashboard=false,cdn=false){
    fs.writeFileSync(out,'');
-   const shell=step.split('        run: |\n')[1].split('\n').map(l=>l.startsWith('          ')?l.slice(10):l).join('\n').replaceAll('\u0024{{ needs.plan.outputs.dashboard_only }}','\u0024{DASHBOARD_ONLY}').replaceAll('/tmp/mw-release-paths',path.join(root,'scope-paths'));
-   run('bash',['-e','-c',shell],{env:{...env(sha,st),DASHBOARD_ONLY:String(dashboard)}});return output();
+   const shell=step.split('        run: |\n')[1].split('\n').map(l=>l.startsWith('          ')?l.slice(10):l).join('\n').replaceAll('\u0024{{ needs.plan.outputs.dashboard_only }}','\u0024{DASHBOARD_ONLY}').replaceAll('\u0024{{ needs.plan.outputs.cdn_only }}','\u0024{CDN_ONLY}').replaceAll('/tmp/mw-release-paths',path.join(root,'scope-paths'));
+   run('bash',['-e','-c',shell],{env:{...env(sha,st),DASHBOARD_ONLY:String(dashboard),CDN_ONLY:String(cdn)}});return output();
  }
  function scenario(name,changes,want,siteScope=null){
    const sha=commit(changes),p=plan(sha);checkPlan(p,want);
-   if(siteScope!==null)assert.equal(scope(sha).scope,siteScope,name);
+   if(siteScope!==null)assert.equal(scope(sha,state(),false,p.cdn_only==='true').scope,siteScope,name);
    count++;console.log('PASS scenario:',name);
  }
  const off={cat:false,paw:false,site:false,cat_scope:'none',paw_scope:'none'};
@@ -59,6 +59,20 @@ try{
  scenario('worker routing is not automatically Starbell-only',{'src/worker.js':'new router'},{...off,site:true,analytics:true},'site');
  scenario('Starbell pin only',{'scripts/starbell-production-pin.json':'new pin'},{...off,site:true,analytics:false},'starbell');
  scenario('homepage only',{'public/index.html':'new homepage'},{...off,site:true,analytics:false},'site');
+ const productionBuilder=fs.readFileSync(path.join(project,'scripts/build-pages.mjs'),'utf8');
+ const headerBlock=productionBuilder.slice(productionBuilder.indexOf('// Stable artwork URLs'),productionBuilder.indexOf('await generateSocialCards(out);'));
+ assert.ok(headerBlock.includes('catMediaHeaders'));
+ const headerBuilder=initial['scripts/build-pages.mjs'].replace('await generateSocialCards(out);',headerBlock+'await generateSocialCards(out);');
+ scenario('static cache rules only, no analytics or game QA',{'scripts/build-pages.mjs':headerBuilder},{...off,site:true,analytics:false,cdn_only:true},'cdn');
+ scenario('cache rules plus analytics change',{'scripts/build-pages.mjs':headerBuilder,'src/analytics.js':'new collector'},{...off,site:true,analytics:true,cdn_only:false},'site');
+ scenario('unknown builder edit fails closed',{'scripts/build-pages.mjs':headerBuilder.replace('build','unknown')},{...off,site:true,analytics:true,cdn_only:false},'site');
+ scenario('tampered media block fails closed',{'scripts/build-pages.mjs':headerBuilder.replace('must-revalidate','immutable')},{...off,site:true,analytics:true,cdn_only:false},'site');
+ const oldHeader=commit({'scripts/build-pages.mjs':headerBuilder.replace("['cat-bond','pawsibly-innocent','art','audio','icons']","['cat-bond','pawsibly-innocent']")});
+ const newHeader=commit({'scripts/build-pages.mjs':headerBuilder},oldHeader);
+ const mediaPlan=plan(newHeader,state(oldHeader));
+ checkPlan(mediaPlan,{site:true,analytics:false,cdn_only:true});
+ assert.equal(mediaPlan.starbell_live_cache_key,mediaPlan.starbell_candidate_cache_key);
+ count++;console.log('PASS: shared media expansion reuses exact stage cache and requires no analytics QA');
  scenario('Cat Bond media replacement',{'public/cat-bond/assets/a.webp':'new image'},{...off,cat:true,cat_scope:'media'});
  scenario('Cat Bond new image requires reference coverage',{'public/cat-bond/assets/b.webp':'new path'},{...off,cat:true,cat_scope:'full'});
  scenario('Cat Bond removed asset fails closed',{'public/cat-bond/assets/a.webp':null},{...off,cat:true,cat_scope:'full'});
