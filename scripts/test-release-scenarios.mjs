@@ -17,8 +17,8 @@ const run=(cmd,args,opts={})=>execFileSync(cmd,args,{cwd:repo,encoding:'utf8',st
 const git=(...args)=>run('git',args).trim();
 const output=()=>Object.fromEntries(fs.readFileSync(out,'utf8').trim().split('\n').filter(Boolean).map(l=>l.split('=')));
 const initial={
- 'README.md':'docs','public/cat-bond/index.html':'cat home','public/cat-bond/js/battle.js':'cat battle','public/cat-bond/js/ui.js':'cat UI','public/cat-bond/assets/a.webp':'old image','public/cat-bond/css/style.css':'old layout',
- 'public/pawsibly-innocent/index.html':'paw home','public/pawsibly-innocent/game.js':'paw rules','public/pawsibly-innocent/single-screen.css':'paw style','public/pawsibly-innocent/art/a.png':'old image',
+ 'README.md':'docs','public/cat-bond/index.html':'cat home','public/cat-bond/js/battle.js':'cat battle','public/cat-bond/js/ui.js':'cat UI','public/cat-bond/js/i18n.js':"  var DICT = {\n    '猫':'Cat',\n  };\nfunction translate(){return DICT;}\n",'public/cat-bond/assets/a.webp':'old image','public/cat-bond/css/style.css':'old layout',
+ 'public/pawsibly-innocent/index.html':'paw home','public/pawsibly-innocent/game.js':'paw rules','public/pawsibly-innocent/cat-music.js':'old music','public/pawsibly-innocent/single-screen.css':'paw style','public/pawsibly-innocent/art/a.png':'old image',
  'public/studio-insights/index.html':'dashboard','public/telemetry.js':'telemetry','public/index.html':'homepage','public/lang.js':'language','public/flip-dash/game.js':'flip','public/tiny-town/game-v4.js':'tiny',
  'src/analytics.js':'analytics','src/worker.js':'router','src/social-native.js':'providers','scripts/starbell-production-pin.json':'pin','scripts/build-pages.mjs':'build\nawait generateSocialCards(out);\n','scripts/stage-starbell-production.mjs':'stage',
  'cloudflare-pages/wrangler.jsonc':'{"name":"fixture","vars":{"ANALYTICS_DURABLE_CHECKPOINT":"0"}}','package-lock.json':'lock'
@@ -79,9 +79,17 @@ try{
  scenario('Cat Bond CSS only',{'public/cat-bond/css/style.css':'new style'},{...off,cat:true,cat_scope:'layout'});
  scenario('Cat Bond CSS plus logic',{'public/cat-bond/css/style.css':'new style','public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'full'});
  scenario('Cat Bond CSS deletion fails closed',{'public/cat-bond/css/style.css':null},{...off,cat:true,cat_scope:'full'});
+ const dictionary=initial['public/cat-bond/js/i18n.js'];
+ scenario('literal translation only',{'public/cat-bond/js/i18n.js':dictionary.replace("'Cat'","'Kitten'")},{...off,cat:true,cat_scope:'translation'});
+ scenario('translation engine change fails closed',{'public/cat-bond/js/i18n.js':dictionary.replace('return DICT','return null')},{...off,cat:true,cat_scope:'full'});
+ scenario('executable dictionary entry fails closed',{'public/cat-bond/js/i18n.js':dictionary.replace("'Cat'","alert(1)")},{...off,cat:true,cat_scope:'full'});
+ scenario('translation and combat change',{'public/cat-bond/js/i18n.js':dictionary.replace("'Cat'","'Kitten'"),'public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'full'});
  scenario('Cat Bond combat',{'public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'full'});
  scenario('Pawsibly media',{'public/pawsibly-innocent/art/a.png':'new image'},{...off,paw:true,paw_scope:'media'});
  scenario('Pawsibly CSS only',{'public/pawsibly-innocent/single-screen.css':'new style'},{...off,paw:true,paw_scope:'layout'});
+ scenario('Pawsibly soundtrack only',{'public/pawsibly-innocent/cat-music.js':'new music'},{...off,paw:true,paw_scope:'music'});
+ scenario('Pawsibly music plus logic',{'public/pawsibly-innocent/cat-music.js':'new music','public/pawsibly-innocent/game.js':'new rules'},{...off,paw:true,paw_scope:'full'});
+ scenario('Pawsibly soundtrack deletion',{'public/pawsibly-innocent/cat-music.js':null},{...off,paw:true,paw_scope:'full'});
  scenario('Pawsibly rules and CSS',{'public/pawsibly-innocent/game.js':'new rules','public/pawsibly-innocent/single-screen.css':'new style'},{...off,paw:true,paw_scope:'full'});
  scenario('both games',{'public/cat-bond/js/ui.js':'new UI','public/pawsibly-innocent/single-screen.css':'new style'},{...off,cat:true,cat_scope:'full',paw:true,paw_scope:'layout'});
  scenario('one standalone game',{'public/flip-dash/game.js':'new flip'},{...off,site:true,analytics:false},'mini');

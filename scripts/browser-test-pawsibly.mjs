@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 const mode=process.env.PAWSIBLY_QA_MODE||'game';
-assert.ok(['game','layout','shared-audio','all'].includes(mode),'Unknown PAWSIBLY_QA_MODE');
+assert.ok(['game','layout','music','shared-audio','all'].includes(mode),'Unknown PAWSIBLY_QA_MODE');
 const url=process.env.GAME_BROWSER_TEST_URL||'http://127.0.0.1:8765/pawsibly-innocent/';
 await mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
@@ -12,8 +12,91 @@ await page.route('**/api/session',route=>route.fulfill({status:204,body:''}));
 const errors=[];
 page.on('pageerror',e=>{errors.push(e.stack||e.message);console.log('PAGE ERROR:',e.stack||e.message)});
 page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE ERROR:',m.text())});
+async function verifyMusic(){
+ const musicButton=page.locator('#menuSettings #mw-game-settings .mw-settings-music');
+ // Cat gets a real, recorded piano theme; the five other games stay effects-only.
+ const recording=await page.request.get(new URL('/audio/cat-happy-clappy.ogg',url).toString());
+ assert.equal(recording.status(),200,'Self-hosted CC0 piano recording must be published');
+ const ogg=await recording.body();
+ assert.equal(ogg.subarray(0,4).toString(),'OggS','Recording must be encoded Ogg audio, not synthesized notes');
+ assert.ok(ogg.length>40000,'Recording must be a complete musical track');
+ const initialMusic=await page.evaluate(()=>window.MorrowwishCatMusic?.status());
+ assert.equal(initialMusic?.source,'recorded-cc0','Cat soundtrack must be an actual recording');
+ assert.equal(initialMusic?.enabled,true,'Cat music is enabled by default after interaction');
+ await page.waitForFunction(()=>window.MorrowwishCatMusic?.status().playing&&window.MorrowwishCatMusic?.status().readyState>=2,null,{timeout:8000});
+ const playing=await page.evaluate(()=>window.MorrowwishCatMusic.status());
+ assert.equal(playing.error,'','Recorded cat music must not report a playback error');
+ assert.ok(playing.readyState>=2,'Recorded cat music must be decoded and playable');
+ assert.match(await musicButton.getAttribute('aria-label'),/音乐/,'Chinese music control must be localized');
+ await musicButton.click();
+ assert.equal(await page.evaluate(()=>window.MorrowwishCatMusic.status().playing),false,'Music toggle must pause the recording');
+ assert.equal(await page.evaluate(()=>window.MorrowwishAudio.status().enabled),true,'Music toggle must not mute effects');
+ await musicButton.click();
+ await page.waitForFunction(()=>window.MorrowwishCatMusic.status().playing===true);
+ await page.locator('#menuClose').click();
+ console.log('Real CC0 piano soundtrack and separate music/SFX controls:',JSON.stringify(playing));
+
+ // Simulate a browser rejecting unprompted autoplay: the player must get a
+ // visible, one-click way to start the already-preloaded recording.
+ const policyPage=await browser.newPage({viewport:{width:1200,height:850}});
+ try{
+  await policyPage.addInitScript(()=>{
+   const original=HTMLMediaElement.prototype.play;
+   let rejected=false;
+   HTMLMediaElement.prototype.play=function(...args){
+    if(this.id==='catRecordedMusic'&&!rejected){
+     rejected=true;
+     return Promise.reject(new DOMException('User interaction required','NotAllowedError'));
+    }
+    return original.apply(this,args);
+   };
+  });
+  await policyPage.goto(url,{waitUntil:'load',timeout:40000});
+  await policyPage.waitForFunction(()=>window.MorrowwishCatMusic?.status().blocked===true);
+   assert.equal(await policyPage.evaluate(()=>!document.getElementById('musicPermission').hidden),true,'Autoplay fallback available');
+   await policyPage.locator('#menuButton').click();
+   await policyPage.locator('[data-game-tab="help"]').click();
+   // Opening the menu is a user gesture that may auto-unblock the music.
+   // Otherwise a one-click fallback should be visible inside Settings.
+   const playingOnMenu=await policyPage.evaluate(()=>window.MorrowwishCatMusic.status().playing);
+   if(!playingOnMenu){
+    assert.equal(await policyPage.locator('#musicPermission').isVisible(),true,
+     'Fallback button must be reachable if autoplay remains blocked');
+    await policyPage.locator('#musicPermission').click();
+   }
+   await policyPage.waitForFunction(()=>window.MorrowwishCatMusic?.status().playing===true);
+  await policyPage.waitForFunction(()=>window.MorrowwishCatMusic?.status().blocked===false&&document.getElementById('musicPermission')?.hidden===true);
+  assert.equal(await policyPage.locator('#musicPermission').isVisible(),false,'Prompt should disappear once music plays');
+  console.log('Autoplay-block recovery: menu gesture or settings fallback starts recorded music');
+ }finally{await policyPage.close()}
+
+
+}
 try{
+ if(mode==='music'){
+  await page.goto(url,{waitUntil:'load',timeout:40000});
+  await page.waitForFunction(()=>document.getElementById('catRecordedMusic')?.readyState>=2,null,{timeout:10000});
+  const preloaded=await page.evaluate(()=>window.MorrowwishCatMusic.status());
+  assert.equal(preloaded.preload,'auto');
+  assert.equal(preloaded.error,'');
+  assert.equal(await page.locator('#catRecordedMusic').count(),1);
+  assert.equal(await page.locator('link[rel="preload"][as="audio"]').count(),1);
+  await page.evaluate(()=>window.MorrowwishI18n.set('zh'));
+  await page.locator('#menuButton').click();
+  await page.locator('[data-game-tab="help"]').click();
+  const musicButton=page.locator('#menuSettings #mw-game-settings .mw-settings-music');
+  const audioButton=page.locator('#menuSettings #mw-game-settings .mw-settings-sfx');
+  assert.ok(await musicButton.isVisible()&&await audioButton.isVisible());
+  await audioButton.click();
+  assert.equal(await page.evaluate(()=>window.MorrowwishAudio.status().enabled),false);
+  await audioButton.click();
+  assert.equal(await page.evaluate(()=>window.MorrowwishAudio.status().enabled),true);
+  await verifyMusic();
+  assert.deepEqual(errors,[]);
+  console.log('PAWSIBLY music QA PASS');
+ }
  if(mode!=='shared-audio'){
+ if(mode!=='music'){
 
  console.log('Opening '+url);
  await page.goto(url,{waitUntil:'load',timeout:40000});
@@ -647,61 +730,7 @@ try{
  await audioButton.click();
  assert.equal(await page.evaluate(()=>window.MorrowwishAudio.status().enabled),true,'Sound button must restore audio');
 
- // Cat gets a real, recorded piano theme; the five other games stay effects-only.
- const recording=await page.request.get(new URL('/audio/cat-happy-clappy.ogg',url).toString());
- assert.equal(recording.status(),200,'Self-hosted CC0 piano recording must be published');
- const ogg=await recording.body();
- assert.equal(ogg.subarray(0,4).toString(),'OggS','Recording must be encoded Ogg audio, not synthesized notes');
- assert.ok(ogg.length>40000,'Recording must be a complete musical track');
- const initialMusic=await page.evaluate(()=>window.MorrowwishCatMusic?.status());
- assert.equal(initialMusic?.source,'recorded-cc0','Cat soundtrack must be an actual recording');
- assert.equal(initialMusic?.enabled,true,'Cat music is enabled by default after interaction');
- await page.waitForFunction(()=>window.MorrowwishCatMusic?.status().playing&&window.MorrowwishCatMusic?.status().readyState>=2,{timeout:8000});
- const playing=await page.evaluate(()=>window.MorrowwishCatMusic.status());
- assert.equal(playing.error,'','Recorded cat music must not report a playback error');
- assert.ok(playing.readyState>=2,'Recorded cat music must be decoded and playable');
- assert.match(await musicButton.getAttribute('aria-label'),/音乐/,'Chinese music control must be localized');
- await musicButton.click();
- assert.equal(await page.evaluate(()=>window.MorrowwishCatMusic.status().playing),false,'Music toggle must pause the recording');
- assert.equal(await page.evaluate(()=>window.MorrowwishAudio.status().enabled),true,'Music toggle must not mute effects');
- await musicButton.click();
- await page.waitForFunction(()=>window.MorrowwishCatMusic.status().playing===true);
- await page.locator('#menuClose').click();
- console.log('Real CC0 piano soundtrack and separate music/SFX controls:',JSON.stringify(playing));
-
- // Simulate a browser rejecting unprompted autoplay: the player must get a
- // visible, one-click way to start the already-preloaded recording.
- const policyPage=await browser.newPage({viewport:{width:1200,height:850}});
- try{
-  await policyPage.addInitScript(()=>{
-   const original=HTMLMediaElement.prototype.play;
-   let rejected=false;
-   HTMLMediaElement.prototype.play=function(...args){
-    if(this.id==='catRecordedMusic'&&!rejected){
-     rejected=true;
-     return Promise.reject(new DOMException('User interaction required','NotAllowedError'));
-    }
-    return original.apply(this,args);
-   };
-  });
-  await policyPage.goto(url,{waitUntil:'load',timeout:40000});
-  await policyPage.waitForFunction(()=>window.MorrowwishCatMusic?.status().blocked===true);
-   assert.equal(await policyPage.evaluate(()=>!document.getElementById('musicPermission').hidden),true,'Autoplay fallback available');
-   await policyPage.locator('#menuButton').click();
-   await policyPage.locator('[data-game-tab="help"]').click();
-   // Opening the menu is a user gesture that may auto-unblock the music.
-   // Otherwise a one-click fallback should be visible inside Settings.
-   const playingOnMenu=await policyPage.evaluate(()=>window.MorrowwishCatMusic.status().playing);
-   if(!playingOnMenu){
-    assert.equal(await policyPage.locator('#musicPermission').isVisible(),true,
-     'Fallback button must be reachable if autoplay remains blocked');
-    await policyPage.locator('#musicPermission').click();
-   }
-   await policyPage.waitForFunction(()=>window.MorrowwishCatMusic?.status().playing===true);
-  await policyPage.waitForFunction(()=>window.MorrowwishCatMusic?.status().blocked===false&&document.getElementById('musicPermission')?.hidden===true);
-  assert.equal(await policyPage.locator('#musicPermission').isVisible(),false,'Prompt should disappear once music plays');
-  console.log('Autoplay-block recovery: menu gesture or settings fallback starts recorded music');
- }finally{await policyPage.close()}
+ await verifyMusic();
 
  // Unlocks: every threshold must enable the correct cat; selection must persist.
  const unlock=await browser.newPage({viewport:{width:1200,height:850}});
@@ -861,6 +890,7 @@ try{
  }finally{await waitPage.close()}
  }
  console.log('PAWSIBLY '+mode+' QA PASS');
+ }
  }
  if(mode==='shared-audio'||mode==='all'){
  // Five non-cat studio games remain effects-only; never synthesize melodies.
