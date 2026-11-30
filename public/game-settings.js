@@ -198,6 +198,7 @@ function sync(){
 }
 
 function openShare(){
+ if(window.StarbellGamePix)return;
  const chinese=zh();
  const niceNames={
   'cat-bond':['猫猫纽带','Cat Bond'],

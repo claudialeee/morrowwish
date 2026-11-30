@@ -64,12 +64,12 @@ function install(){
    const fail=()=>{if(!active())return;owner.dataset.reconciliationFailed="true";delete owner.dataset.reconciliationLoading;dialogue?.render();};
    const img=document.createElement("img");img.alt="";img.className="res-reconciliation-painting";
    img.onload=async()=>{try{await img.decode?.();if(!active())return;reconciliationArt?.remove();reconciliationArt=img;owner.prepend(img);owner.dataset.reconciliationArt=phase;delete owner.dataset.reconciliationFailed;requestAnimationFrame(()=>requestAnimationFrame(done));}catch(_){fail();}};
-   img.onerror=fail;setTimeout(()=>{if(active()&&owner.dataset.reconciliationLoading)fail();},12000);
+   img.onerror=fail;(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(active()&&owner.dataset.reconciliationLoading)fail();},12000);
    img.src=new URL("../../assets/"+(portrait?"mobile-portrait/story-finale-luna-":"core-art-remaster/story/finale-luna-")+phase+".webp",import.meta.url).href;
   }
   const boundEngine={view:()=>runtime.isCurrentAction(action)?runtime.view():{current:null},choose:id=>runtime.choose(id,action),nextLine:()=>runtime.nextLine(action)};
   showReconciliationArt(v.cursor);
-  dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,canAdvance:reconciliationReady,onRender:(view,k)=>{showReconciliationArt(view.cursor);libraryReveal?.render(view,k);if(openedScene==="sky:S-03"&&view.cursor===2&&!root.dataset.sharedSignal){root.dataset.sharedSignal="true";window.MorrowwishAudio?.note?.(392,.24,.12);const owner=root;setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.12)},260);}if(openedScene==="harbor:H-03"&&view.cursor===1&&!root.dataset.bellResponse){root.dataset.bellResponse="true";const cue=document.createElement("div");cue.setAttribute("aria-hidden","true");cue.style.cssText="position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);width:clamp(100px,24vw,200px);aspect-ratio:1;pointer-events:none;z-index:0;border:3px solid #f9d788;border-radius:50%;box-shadow:0 0 48px #f8d77caa";root.prepend(cue);const a=cue.animate?.([{opacity:0,transform:"translate(-50%,-50%) scale(.5)"},{opacity:.9,transform:"translate(-50%,-50%) scale(1)"},{opacity:0,transform:"translate(-50%,-50%) scale(1.8)"}],{duration:900});a?.finished.then(()=>cue.remove(),()=>cue.remove());setTimeout(()=>cue.remove(),1000);window.MorrowwishAudio?.note?.(392,.24,.14);const owner=root;setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.14)},260);}},onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
+  dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,canAdvance:reconciliationReady,onRender:(view,k)=>{showReconciliationArt(view.cursor);libraryReveal?.render(view,k);if(openedScene==="sky:S-03"&&view.cursor===2&&!root.dataset.sharedSignal){root.dataset.sharedSignal="true";window.MorrowwishAudio?.note?.(392,.24,.12);const owner=root;(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.12)},260);}if(openedScene==="harbor:H-03"&&view.cursor===1&&!root.dataset.bellResponse){root.dataset.bellResponse="true";const cue=document.createElement("div");cue.setAttribute("aria-hidden","true");cue.style.cssText="position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);width:clamp(100px,24vw,200px);aspect-ratio:1;pointer-events:none;z-index:0;border:3px solid #f9d788;border-radius:50%;box-shadow:0 0 48px #f8d77caa";root.prepend(cue);const a=cue.animate?.([{opacity:0,transform:"translate(-50%,-50%) scale(.5)"},{opacity:.9,transform:"translate(-50%,-50%) scale(1)"},{opacity:0,transform:"translate(-50%,-50%) scale(1.8)"}],{duration:900});a?.finished.then(()=>cue.remove(),()=>cue.remove());(window.StarbellGamePix?.clock||window).setTimeout(()=>cue.remove(),1000);window.MorrowwishAudio?.note?.(392,.24,.14);const owner=root;(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.14)},260);}},onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
   return true;
  }
  function showAccountability(action){
@@ -117,15 +117,15 @@ function install(){
    if(!ok){if(old===undefined)delete owner.starbellEndingFilm;else owner.starbellEndingFilm=old;}
    return ok;
   }
-  function dismiss(){disposed=true;generation++;clearTimeout(timer);ending.remove();if(endingSession?.owner===owner)endingSession=null;window.removeEventListener("cat-bond-active-save-changed",dismiss);window.removeEventListener("morrowwish-language-change",render);}
+  function dismiss(){disposed=true;generation++;(window.StarbellGamePix?.clock||window).clearTimeout(timer);ending.remove();if(endingSession?.owner===owner)endingSession=null;window.removeEventListener("cat-bond-active-save-changed",dismiss);window.removeEventListener("morrowwish-language-change",render);}
   function acknowledgeEnding(){if(owner!==State.S||!checkpoint("acknowledged",shots.length-1)){sub.textContent=lang()==="zh"?"保存失败，请重试。":"Could not save. Try again.";return;}dismiss();}
   function loadFrame(index){
    const img=document.createElement("img"),s=shots[index];img.alt="";
    Object.assign(img.style,{position:"absolute",inset:"0",width:"100%",height:"100%",objectFit:"contain",objectPosition:"center",pointerEvents:"none"});
    img.style.setProperty("object-fit","contain","important");
    return new Promise(resolve=>{
-    let settled=false;const timeout=setTimeout(()=>settle(null),2500);
-    function settle(value){if(settled)return;settled=true;clearTimeout(timeout);img.onload=null;img.onerror=null;resolve(value);}
+    let settled=false;const timeout=(window.StarbellGamePix?.clock||window).setTimeout(()=>settle(null),2500);
+    function settle(value){if(settled)return;settled=true;(window.StarbellGamePix?.clock||window).clearTimeout(timeout);img.onload=null;img.onerror=null;resolve(value);}
     img.onerror=()=>settle(null);
     img.onload=async()=>{try{if(img.decode)await img.decode();settle(img.naturalWidth>0?img:null);}catch{settle(null);}};
     img.src=new URL(mobile()?s.tall:s.wide,import.meta.url).href;
@@ -140,7 +140,7 @@ function install(){
    window.MorrowwishAudio?.note?.([392,493.88,587.33][index],.5,.10);
   }
   async function finishFilm(){
-   if(disposed||finished)return;finished=true;clearTimeout(timer);const g=++generation;
+   if(disposed||finished)return;finished=true;(window.StarbellGamePix?.clock||window).clearTimeout(timer);const g=++generation;
    skip.disabled=true;
    if(shot!==shots.length-1){const img=await loadFrame(shots.length-1);if(!alive(g))return;if(img)present(img,shots.length-1);}
    if(!alive(g))return;
@@ -155,7 +155,7 @@ function install(){
    if(index>=shots.length){void finishFilm();return;}
    const g=generation,img=await loadFrame(index);if(!alive(g)||finished)return;
    if(!img){void showShot(index+1);return;}
-   present(img,index);skip.focus();timer=setTimeout(()=>showShot(index+1),3400);
+   present(img,index);skip.focus();timer=(window.StarbellGamePix?.clock||window).setTimeout(()=>showShot(index+1),3400);
   }
   button.onclick=acknowledgeEnding;skip.onclick=()=>void finishFilm();
   ending.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();if(!finished)void finishFilm();else if(!card.hidden)acknowledgeEnding();}});
@@ -196,7 +196,7 @@ function install(){
  window.addEventListener("cat-bond-illustrations-ready",()=>{if(dialogue&&slot===State.S)dialogue.render()});
  // Detect external world/battle commits and slot replacements without a second progression store.
  let observedRoot=State.S,observedRevision=State.S.resonance?.revision??-1,observedView=runtime.view();
- setInterval(()=>{if(deferredDialogue){const pending=deferredDialogue;if(pending.owner!==State.S||pending.id!==runtime.view().current?.id)deferredDialogue=null;else if(!document.querySelector('#panel.open #library-battle-ok')&&window.__game?.scene!=='battle'){deferredDialogue=null;show();}}const revision=State.S.resonance?.revision??-1;if(observedRoot!==State.S||observedRevision!==revision){const sameSlot=observedRoot===State.S,old=observedView;observedRoot=State.S;observedRevision=revision;observedView=runtime.view();refresh();
+ (window.StarbellGamePix?.clock||window).setInterval(()=>{if(deferredDialogue){const pending=deferredDialogue;if(pending.owner!==State.S||pending.id!==runtime.view().current?.id)deferredDialogue=null;else if(!document.querySelector('#panel.open #library-battle-ok')&&window.__game?.scene!=='battle'){deferredDialogue=null;show();}}const revision=State.S.resonance?.revision??-1;if(observedRoot!==State.S||observedRevision!==revision){const sameSlot=observedRoot===State.S,old=observedView;observedRoot=State.S;observedRevision=revision;observedView=runtime.view();refresh();
   if(sameSlot&&!dialogue&&window.__game?.scene!=="battle"&&old.current?.id===observedView.current?.id&&(old.objective.length>observedView.objective.length||(!old.lineReady&&observedView.lineReady))&&(!old.lineReady||observedView.objective.length===0)&&observedView.lineReady&&observedView.cursor<observedView.current.lines.length)show();
  }},200);
  window.addEventListener("cat-bond-resonance-evidence",event=>{

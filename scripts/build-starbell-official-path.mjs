@@ -25,7 +25,7 @@ export function rewriteOfficialText(text,relative){
   if(relative==='index.html'){
     // The only production endpoint available to the alias is its existing, separate telemetry collector.
     // Local QA and developer queries must never emit production events.
-    text=text.replace(/<\/head>/i,'<script>window.ARCADE_GAME_ID="starbell-preview";window.ARCADE_COLLECTOR=(location.hostname==="morrowwish.vercel.app"&&!["qa","rpgDev","developer","autodev"].some(k=>new URLSearchParams(location.search).has(k)))?"https://morrowwish.pages.dev/api/starbell-preview-session":"/starbell/_api/preview-disabled";window.arcadeMetric=()=>{};</script></head>');
+    text=text.replace(/<\/head>/i,'<script>window.ARCADE_GAME_ID="starbell-preview";window.ARCADE_COLLECTOR=(!window.StarbellGamePix&&location.hostname==="morrowwish.vercel.app"&&!["qa","rpgDev","developer","autodev"].some(k=>new URLSearchParams(location.search).has(k)))?"https://morrowwish.pages.dev/api/starbell-preview-session":"/starbell/_api/preview-disabled";window.arcadeMetric=()=>{};</script></head>');
   }
   return text;
 }

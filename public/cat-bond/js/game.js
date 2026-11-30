@@ -639,6 +639,7 @@ class Game {
     requestAnimationFrame(t => this.loop(t));
     const dt = Math.min(0.05, (ts - this._lastTs) / 1000 || 0);
     this._lastTs = ts;
+    if(window.StarbellGamePix?.paused)return;
     const dialoguePaused = (this.scene === 'yard' || this.scene === 'map') && this.worldDialogueOpen();
     if (!dialoguePaused) this.t += dt;
     else { this.mouse.active = false; this.mouse.down = false; this._mapMouseDrag = null; this.keys={}; }

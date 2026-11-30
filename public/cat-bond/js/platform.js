@@ -18,15 +18,16 @@
     fromCrazyGames ||
     (params.get('utm_source') === 'crazygames' && params.get('utm_medium') === 'portal');
   const native = !crazygames && ['steam', 'ios', 'android', 'native'].includes(named);
-  const externalPortal = crazygames || named === 'portal' ||
+  const hostedGamePix = named==='gamepix' && params.get('delivery')==='hosted';
+  const externalPortal = hostedGamePix || crazygames || named === 'portal' ||
     (!native && params.get('utm_medium') === 'portal');
-  const host = crazygames ? 'crazygames' : native ? named : externalPortal ? 'portal' : 'web';
-  const ownsFullscreen = crazygames || native;
+  const host = crazygames ? 'crazygames' : hostedGamePix ? 'gamepix' : native ? named : externalPortal ? 'portal' : 'web';
+  const ownsFullscreen = hostedGamePix || crazygames || native;
   const platform = Object.freeze({
-    host, crazygames, native, externalPortal, ownsFullscreen,
+    host, crazygames, native, externalPortal, ownsFullscreen, hostedGamePix,
     // CrazyGames uses its own reporting rather than a persistent
     // first-party visitor ID; other portals retain existing attribution.
-    firstPartyAnalytics: !crazygames,
+    firstPartyAnalytics: !crazygames && !hostedGamePix,
   });
   window.CatBondPlatform = platform;
   if (crazygames) document.documentElement.classList.add('cb-cg');

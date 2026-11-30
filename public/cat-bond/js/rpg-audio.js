@@ -238,7 +238,7 @@ function tick(){
  }else{if(supportRoot)stopVoices();supportRoot=null;supportSeen.clear();}
  if(ceremony&&(ceremony.root!==root||window.__game?.scene==='battle'||!window.__CAT_BOND_STARTED__||!prefs.enabled||!ceremony.visual&&scene.amb!==ceremony.region&&scene.id!=='atlas'))ceremony=null;
  const cinematic=document.querySelector('.cbcp-root:not([hidden])');
- const nextPause=cinematic?.dataset.paused==='true';
+ const nextPause=!!window.StarbellGamePix?.paused||cinematic?.dataset.paused==='true';
  if(nextPause!==paused){paused=nextPause;if(paused){stopQuality();cancelCinematicSounds();}if(ctx&&unlocked){if(paused){++serial;pending=null;ctx.suspend().catch(()=>{});}else if(!hidden)recoverAudio(true);}}
  if(window.MorrowwishAudio?.setVolume&&lastFx!==prefs.fx){lastFx=prefs.fx;window.MorrowwishAudio.setVolume(prefs.fx);}
  desired=ceremony?.id||scene.id;
@@ -248,6 +248,7 @@ function tick(){
  mix();if(!hidden&&!paused){trimCache(desired);select(desired);ambience(scene.amb);if(now()>ambientTick){ambientTick=now()+8+Math.sin(now())*3;foley(scene.amb);}}
 }
 function start(){
+ if(window.StarbellGamePix?.paused)return false;
  if(!ensure())return false;
  started=true;stopped=false;if(hidden||paused)return true;
  recoverAudio(true);if(ctx.state==='running')tick();

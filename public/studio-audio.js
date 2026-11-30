@@ -25,7 +25,7 @@ function ensure(){if(ctx)return true;try{
  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-22;comp.knee.value=10;comp.ratio.value=2;comp.attack.value=.007;comp.release.value=.11;
  master.connect(comp);comp.connect(ctx.destination);return true;
 }catch{return false}}
-function start(){if(!enabled||!ensure())return false;
+function start(){if(window.StarbellGamePix?.paused||!enabled||!ensure())return false;
  try{ctx.resume()?.catch?.(()=>{})}catch{}
  unlocked=true;master.gain.setTargetAtTime(.20*fxVolume,ctx.currentTime,.015);return true;
 }
@@ -265,7 +265,7 @@ function effect(kind='tap'){
 }
 function note(freq){if(enabled&&unlocked)sfx(69+12*Math.log2(Math.max(40,freq)/440),'pop')}
 function status(){return{profile:route,enabled,unlocked,volume:fxVolume,masterGain:master?.gain?.value??0,playing:false,backgroundMusic:false,oscillators:voices,loopSteps:0,effects,audioState:ctx?.state||'not-created',combatSounds:route==='cat-bond'?combatKinds.size:0,duoSignatureCount:route==='cat-bond'?Object.keys(duoSoundCatalog).length:0,duoSignatureEvents,lastSignature,skillSignatureEvents,lastSkillSignature}}
-window.MorrowwishAudio={start,toggle,effect,note,status,sync,duoSignature,skillSignature,isEnabled:()=>enabled,...(route==='cat-bond'?{setVolume}:{})};
+window.MorrowwishAudio={start,stop,toggle,effect,note,status,sync,duoSignature,skillSignature,isEnabled:()=>enabled,...(route==='cat-bond'?{setVolume}:{})};
 // Browsers allow Web Audio only after a user gesture. Unlocking does NOT play a sound.
 function gesture(e){
  if(e.type==='keydown'&&['Tab','Escape','Shift','Alt','Control','Meta'].includes(e.key))return;

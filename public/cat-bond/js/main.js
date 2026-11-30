@@ -137,6 +137,7 @@ window.addEventListener('DOMContentLoaded', () => {
       closeSlots();
       document.getElementById('intro').classList.add('hide');
       window.__CAT_BOND_STARTED__=true;
+      window.StarbellGamePix?.start();
       window.arcadeMetric?.('bond_entered',{mode,slot:slotId});
     }catch(error){
       starting=false;window.CatBondOpeningCover.hide();
@@ -349,7 +350,7 @@ function installCatBondSystemMenu(){
     ['effects',t('音效','Sound effects'),(window.MorrowwishAudio?.isEnabled?.()??active('.mw-settings-sfx'))?t('开启','On'):t('关闭','Off')],
     ...(battle?[['skills',t('技能说明','Skill guide'),'']]:[]),
     ...(native('#mw-fullscreen-toggle')?[['fullscreen',t('全屏','Fullscreen'),active('#mw-fullscreen-toggle')?t('退出','Exit'):t('进入','Enter')]]:[]),
-    ['share',t('分享游戏','Share game'),''],
+    ...(!window.StarbellGamePix?[['share',t('分享游戏','Share game'),'']]:[]),
     ...(!battle?[['slots',t('存档','Saves'),'']]:[]),
     ...(!title&&!battle?[['title',t('返回标题画面','Return to title'),'']]:[])
   ];
@@ -359,7 +360,7 @@ function installCatBondSystemMenu(){
   const cameraActions=rows.filter(([id])=>id.startsWith('camera-')||id.startsWith('garden-camera-'));
   const saveActions=rows.filter(([id])=>['slots','title'].includes(id));
   const pages={home:t('菜单','Menu'),settings:t('设置','Settings'),garden:t('花园活动','Garden activities'),camera:t('地图视角','Map view'),credits:t('关于与音乐署名','About & credits')};
-  if(menuPage==='home'){rows=rows.filter(([id])=>navigation.has(id));if(gardenActions.length)rows.push(['page-garden',pages.garden,'›']);if(yard&&!dialogue&&!document.documentElement.classList.contains('cb-cg'))rows.push(['leisure',t('猫猫捣蛋 · 休闲小游戏','Pawsibly Innocent · optional game'),'›']);if(cameraActions.length)rows.push(['page-camera',pages.camera,'›']);rows.push(['page-settings',pages.settings,'›']);if(!dialogue)rows.push(...saveActions);}
+  if(menuPage==='home'){rows=rows.filter(([id])=>navigation.has(id));if(gardenActions.length)rows.push(['page-garden',pages.garden,'›']);if(yard&&!dialogue&&!window.StarbellGamePix&&!document.documentElement.classList.contains('cb-cg'))rows.push(['leisure',t('猫猫捣蛋 · 休闲小游戏','Pawsibly Innocent · optional game'),'›']);if(cameraActions.length)rows.push(['page-camera',pages.camera,'›']);rows.push(['page-settings',pages.settings,'›']);if(!dialogue)rows.push(...saveActions);}
   else if(menuPage==='settings'){rows=rows.filter(([id])=>settings.has(id));rows.push(['page-credits',pages.credits,'›']);}
   else if(menuPage==='garden')rows=gardenActions;
   else if(menuPage==='camera')rows=cameraActions;

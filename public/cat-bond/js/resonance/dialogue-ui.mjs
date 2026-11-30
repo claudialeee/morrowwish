@@ -18,9 +18,9 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  // be blank on every speaker change even when the first image has decoded.
  let portraitURL=null,portraitAttempt=0,portraitTimer=0;
  const warmed=new Map();
- const stopPortrait=()=>{clearTimeout(portraitTimer);portraitTimer=0;};
+ const stopPortrait=()=>{(window.StarbellGamePix?.clock||window).clearTimeout(portraitTimer);portraitTimer=0;};
  const portraitReady=()=>{if(portraitURL&&art.complete&&art.naturalWidth>0){stopPortrait();art.hidden=false;panel.dataset.portraitState="ready";delete panel.dataset.portraitError;}};
- const portraitFailed=()=>{if(!portraitURL)return;if(art.complete&&art.naturalWidth>0){portraitReady();return;}stopPortrait();if(portraitAttempt++===0){const retry=new URL(portraitURL,document.baseURI);retry.searchParams.set("portraitRetry",String(Date.now()));art.src=retry.href;portraitTimer=setTimeout(portraitFailed,5000);}else{art.hidden=true;panel.dataset.portraitState="error";panel.dataset.portraitError=portraitURL;warmed.delete(portraitURL);}};
+ const portraitFailed=()=>{if(!portraitURL)return;if(art.complete&&art.naturalWidth>0){portraitReady();return;}stopPortrait();if(portraitAttempt++===0){const retry=new URL(portraitURL,document.baseURI);retry.searchParams.set("portraitRetry",String(Date.now()));art.src=retry.href;portraitTimer=(window.StarbellGamePix?.clock||window).setTimeout(portraitFailed,5000);}else{art.hidden=true;panel.dataset.portraitState="error";panel.dataset.portraitError=portraitURL;warmed.delete(portraitURL);}};
  function warm(url){let img=warmed.get(url);if(!img){img=makePortrait();warmed.set(url,img);img.src=url;}return img;}
  function detachPortrait(){stopPortrait();art.removeEventListener("load",portraitReady);art.removeEventListener("error",portraitFailed);}
  function setPortrait(url){
@@ -32,7 +32,7 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
   art.addEventListener("load",portraitReady);art.addEventListener("error",portraitFailed);
   if(art.complete&&art.naturalWidth>0)portraitReady();
   else if(art.complete)portraitFailed();
-  else portraitTimer=setTimeout(portraitFailed,5000);
+  else portraitTimer=(window.StarbellGamePix?.clock||window).setTimeout(portraitFailed,5000);
  }
  function warmPortraits(scene,cursor){for(let i=cursor;i<Math.min(cursor+3,scene.lines.length);i++){const l=scene.lines[i];if(l.narration)continue;const url=resolvePortrait(l.speaker,scene.id,i);if(url)warm(url);}}
  const buttons={};let timer=0,automatic=window.__cbDialoguePrefs?.auto??false,showHistory=false,disposed=false,lastScene=null,sessionHistory=[],speed=window.__cbDialoguePrefs?.speed??1;
@@ -40,7 +40,7 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  const lang=()=>language()==="zh"?"zh":"en";
  const displayName=(id,s,k)=>id==='player'?(k==='zh'?'你':'You'):campaign.cast[id].name[k];
  const persist=r=>{if(!r.ok){panel.dataset.error=r.reason||"save-failed";line.setAttribute("aria-label",lang()==="zh"?"保存或推进失败，请重试":"Unable to save or advance. Retry.");return false}delete panel.dataset.error;line.removeAttribute("aria-label");onPersist(r.state);return true};
- function stop(){clearTimeout(timer);timer=0}
+ function stop(){(window.StarbellGamePix?.clock||window).clearTimeout(timer);timer=0}
  const lookoutPending=v=>v.current?.id==="sky:S-04"&&(!!lookout?.pending||(v.cursor===0&&!lookout?.pose));
  function next(){const v=engine.view();if(!canAdvance()||lookoutPending(v)||!v.current||!v.lineReady||v.cursor>=v.current.lines.length)return;const l=v.current.lines[v.cursor];if(persist(engine.nextLine())){sessionHistory.push(l);render()}}
  let skipping=false;
@@ -68,7 +68,7 @@ export function mountDialogue({root,engine,campaign,language,resolvePortrait,onP
  for(const id of ["next","skip","auto"])buttons[id].hidden=!!choiceVisible;speedSelect.hidden=!!choiceVisible;
  buttons.next.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.skip.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.auto.disabled=!l||!!choiceVisible||lookoutPending(v);buttons.history.setAttribute("aria-pressed",String(showHistory));
  for(const h of sessionHistory){const p=el("p");p.textContent=(h.narration?s.title[k]:displayName(h.speaker,s,k))+" · "+h.text[k];history.append(p)}
- if(automatic&&l&&!choiceVisible&&!lookoutPending(v))timer=setTimeout(()=>{if(document.getElementById("cb-system-menu")?.hidden!==false)next();else render();},Math.max(850,Math.min(5500,(800+l.text[k].length*48)/speed)));
+ if(automatic&&l&&!choiceVisible&&!lookoutPending(v))timer=(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(document.getElementById("cb-system-menu")?.hidden!==false)next();else render();},Math.max(850,Math.min(5500,(800+l.text[k].length*48)/speed)));
  if(s.id==="sky:S-04"||s.id==="epilogue:E-03"||s.id==="finale:B-02")setPortrait(null);
  onRender?.(v,k);
  if(!canAdvance()){stop();buttons.next.disabled=buttons.skip.disabled=buttons.auto.disabled=true;}

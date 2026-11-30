@@ -298,7 +298,7 @@
         this.nodes.continue.disabled = false;
         if(this.activeEffect!==frame.effect||this.activeEffectImage!==frame.image){this.activeEffect=frame.effect;this.activeEffectImage=frame.image;if(!this.paused)this.playEffect(frame.effect,frame);}
         if(!this.paused)this.playSfx(frame.sfx);
-        if(frame.requireReply&&!this.paused){window.MorrowwishAudio?.note?.(392,.20,.12);window.setTimeout(()=>{if(this.scene&&this.scene.frames[this.frameIndex]===frame)window.MorrowwishAudio?.note?.(523.25,.20,.12);},260);}
+        if(frame.requireReply&&!this.paused){window.MorrowwishAudio?.note?.(392,.20,.12);(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(this.scene&&this.scene.frames[this.frameIndex]===frame)window.MorrowwishAudio?.note?.(523.25,.20,.12);},260);}
         this.startAtmosphere();
         this.options.onFrameChange?.({sceneId:this.scene.id,frameIndex:this.frameIndex,frameId:frame.id||null});
         if (!this.paused) this.startTimer();
@@ -311,7 +311,7 @@
       this.nodes.stage.dataset.nativePortrait=String(!!portraitShot);
       if (this.activeImage === presentedImage && this.nodes.stack.querySelector('.cbcp-art')) { ready(); return; }
       const previous = Array.from(this.nodes.stack.children);
-      let imageReady=false;const loadTimeout=window.setTimeout(()=>{if(!imageReady)fail();},2500);
+      let imageReady=false;const loadTimeout=(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(!imageReady)fail();},2500);
       const image = document.createElement('img');
       image.className = 'cbcp-art';
       image.alt = localized(frame.alt, lang);
@@ -320,10 +320,10 @@
       image.style.opacity = '0';
       image.style.objectPosition = frame.focus || 'center';
       if(/\/(f02-history|b04-reunion)\.webp(?:[?#]|$)/.test(frame.image))image.dataset.keepActors='true';
-      image.addEventListener('error',()=>{window.clearTimeout(loadTimeout);fail();},{once:true});
+      image.addEventListener('error',()=>{(window.StarbellGamePix?.clock||window).clearTimeout(loadTimeout);fail();},{once:true});
       image.addEventListener('load', async () => {
-        try { await image.decode?.(); } catch (_) { window.clearTimeout(loadTimeout);fail(); return; }
-        imageReady=true;window.clearTimeout(loadTimeout);
+        try { await image.decode?.(); } catch (_) { (window.StarbellGamePix?.clock||window).clearTimeout(loadTimeout);fail(); return; }
+        imageReady=true;(window.StarbellGamePix?.clock||window).clearTimeout(loadTimeout);
         if (token !== this.renderToken || !this.scene) { image.remove(); return; }
         this.activeImage = presentedImage;
         this.nodes.stage.style.setProperty('--cbcp-backplate',`url("${presentedImage}")`);
@@ -335,7 +335,7 @@
           image.style.opacity = '1';
           for (const node of previous) {
             node.style.opacity = '0';
-            window.setTimeout(() => node.remove(), Math.max(980,Number(frame.transitionMs)||0));
+            (window.StarbellGamePix?.clock||window).setTimeout(() => node.remove(), Math.max(980,Number(frame.transitionMs)||0));
           }
           // Subtitle and scene clock belong to the frame actually made visible.
           ready();
@@ -410,7 +410,7 @@
         const w=Math.max(1,Math.round(canvas.clientWidth)),h=Math.max(1,Math.round(canvas.clientHeight));
         if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
         ctx.clearRect(0,0,w,h);
-        const elapsed=(frame.shotOffsetMs||0)+this.frameElapsedMs+(this.frameStartedAt?performance.now()-this.frameStartedAt:0);
+        const elapsed=(frame.shotOffsetMs||0)+this.frameElapsedMs+(this.frameStartedAt?(window.StarbellGamePix?.clock.now()??performance.now())-this.frameStartedAt:0);
         const p=clamp(elapsed/(frame.shotDurationMs||frame.durationMs||1),0,1),t=elapsed/1000;
         const glow=(x,y,r,color)=>{const g=ctx.createRadialGradient(x,y,0,x,y,Math.max(1,r));g.addColorStop(0,color);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)};
         const seed=i=>((Math.sin(i*97.17+4.71)*43758.54)%1+1)%1;
@@ -516,19 +516,19 @@
       const duration = Number(this.scene.frames[this.frameIndex]?.durationMs) || 0;
       if (duration <= 0) return;
       const remaining = remainingOverride == null ? Math.max(0, duration - this.frameElapsedMs) : Math.max(0, remainingOverride);
-      this.frameStartedAt = performance.now();
-      this.timer = window.setTimeout(() => this.next(), remaining);
+      this.frameStartedAt = (window.StarbellGamePix?.clock.now()??performance.now());
+      this.timer = (window.StarbellGamePix?.clock||window).setTimeout(() => this.next(), remaining);
     }
 
     clearTimer() {
-      if (this.timer != null) window.clearTimeout(this.timer);
+      if (this.timer != null) (window.StarbellGamePix?.clock||window).clearTimeout(this.timer);
       this.timer = null;
       this.frameStartedAt = 0;
     }
 
     next(manual = false) {
       if (!this.scene || !this.frameReady || (this.paused && !manual)) return;
-      if(this.scene.frames[this.frameIndex]?.requireReply){if(!manual)return;window.MorrowwishAudio?.note?.(392,.20,.12);window.setTimeout(()=>window.MorrowwishAudio?.note?.(523.25,.20,.12),260);}
+      if(this.scene.frames[this.frameIndex]?.requireReply){if(!manual)return;window.MorrowwishAudio?.note?.(392,.20,.12);(window.StarbellGamePix?.clock||window).setTimeout(()=>window.MorrowwishAudio?.note?.(523.25,.20,.12),260);}
       this.clearTimer();
       if (this.frameIndex < this.scene.frames.length - 1) {
         this.frameIndex += 1;
@@ -546,7 +546,7 @@
       if (!this.scene || this.paused) return this.snapshot();
       const duration = Number(this.scene.frames[this.frameIndex]?.durationMs) || 0;
       if (duration > 0 && this.frameStartedAt) {
-        this.frameElapsedMs = clamp(this.frameElapsedMs + (performance.now() - this.frameStartedAt), 0, duration);
+        this.frameElapsedMs = clamp(this.frameElapsedMs + ((window.StarbellGamePix?.clock.now()??performance.now()) - this.frameStartedAt), 0, duration);
       }
       this.clearTimer();
       this.paused = true;
@@ -577,7 +577,7 @@
         sceneId: this.scene.id,
         frameIndex: this.frameIndex,
         frameId: this.scene.frames[this.frameIndex]?.id||null,
-        elapsedMs: Math.round(this.frameElapsedMs + (!this.paused && this.frameStartedAt ? performance.now() - this.frameStartedAt : 0)),
+        elapsedMs: Math.round(this.frameElapsedMs + (!this.paused && this.frameStartedAt ? (window.StarbellGamePix?.clock.now()??performance.now()) - this.frameStartedAt : 0)),
         paused: this.paused
       };
     }

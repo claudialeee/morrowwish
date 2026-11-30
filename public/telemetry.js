@@ -7,7 +7,7 @@ const isBond=game==="cat-bond"||game==="starbell-preview";
 const qaParams=new URLSearchParams(location.search);
 const bondQa=['qa','rpgDev','developer','autodev'].some(k=>qaParams.has(k));
 const previewQa=game==="starbell-preview"&&(new URLSearchParams(location.search).has("qa")||new URLSearchParams(location.search).has("rpgDev")||new URLSearchParams(location.search).has("developer")||!["cat-bond-preview.morrowwish.pages.dev","starbell-portrait-preview.morrowwish.pages.dev","morrowwish.vercel.app"].includes(location.hostname));
-const disabled=!!(route&&!allowed.has(route)&&!(route==='starbell'&&game==='starbell-preview')) || bondQa || previewQa || /\/preview-disabled(?:[?#]|$)/.test(window.ARCADE_COLLECTOR||'') || (game==="starbell-preview"&&(navigator.globalPrivacyControl===true||navigator.doNotTrack==="1")) ||
+const disabled=!!window.StarbellGamePix || !!(route&&!allowed.has(route)&&!(route==='starbell'&&game==='starbell-preview')) || bondQa || previewQa || /\/preview-disabled(?:[?#]|$)/.test(window.ARCADE_COLLECTOR||'') || (game==="starbell-preview"&&(navigator.globalPrivacyControl===true||navigator.doNotTrack==="1")) ||
   (route==='cat-bond' && window.CatBondPlatform?.firstPartyAnalytics===false);
 const site=game==="starbell-preview"?"starbell-preview":window.ARCADE_GAME_ID?"legacy":"arcade";
 const collector=game==="starbell-preview"?"https://morrowwish.pages.dev/api/starbell-preview-session":window.ARCADE_COLLECTOR||"/api/session";

@@ -1,0 +1,36 @@
+name: Starbell GamePix hosted acceptance
+on:
+  push:
+    branches: [fix/starbell-gamepix-hosted-20261130, starbell-echoes]
+    paths: ['public/cat-bond/js/starbell-gamepix-hosted.js','public/cat-bond/css/starbell-gamepix-hosted.css','scripts/test-starbell-gamepix-hosted.mjs','.github/workflows/starbell-gamepix-hosted.yml']
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test-starbell-official-path.mjs
+      - uses: ./.github/actions/starbell-browser-setup
+        with:
+          npm-ci: 'false'
+      - name: Build the exact official route in disposable staging
+        run: |
+          mkdir -p /tmp/starbell-gamepix
+          cp -a public/cat-bond /tmp/starbell-gamepix/
+          for dir in audio art icons; do cp -a "public/$dir" /tmp/starbell-gamepix/; done
+          find public -maxdepth 1 -type f \( -name '*.js' -o -name '*.css' \) -exec cp {} /tmp/starbell-gamepix/ \;
+          node --input-type=module -e "import {buildOfficialPath} from './scripts/build-starbell-official-path.mjs'; buildOfficialPath('/tmp/starbell-gamepix')"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory /tmp/starbell-gamepix >/tmp/starbell-gamepix.log 2>&1 &
+          sleep 2
+          node scripts/test-starbell-gamepix-hosted.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: starbell-gamepix-hosted-proof
+          path: test-results/starbell-gamepix/
+          if-no-files-found: ignore
