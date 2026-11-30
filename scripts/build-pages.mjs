@@ -135,6 +135,13 @@ const trialHeaders=['/starbell/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Con
   ...['webp','png','jpg','jpeg','gif','avif','svg','ogg','mp3','wav','woff2'].map(ext=>'/starbell/*.'+ext+'\n  ! Cache-Control\n  Cache-Control: public, max-age=300'),
   ...['/starbell/','/starbell/index.html','/starbell/release-version.json','/starbell/preview-version.json'].map(route=>route+'\n  ! Cache-Control\n  Cache-Control: no-store')];
 fs.appendFileSync(headerPath,'\n'+trialHeaders.join('\n')+'\n');
+// Stable artwork URLs can be replaced in-place. Keep a short browser TTL;
+// Cloudflare Pages deduplicates uploads by content and serves them at the edge.
+// Never mark these mutable filenames immutable.
+const catMediaHeaders=['cat-bond','pawsibly-innocent'].flatMap(game=>
+  ['webp','png','jpg','jpeg','gif','avif','svg','ogg','mp3','wav','woff2'].map(ext=>
+    '/'+game+'/*.'+ext+'\n  ! Cache-Control\n  Cache-Control: public, max-age=300, must-revalidate'));
+fs.appendFileSync(headerPath,'\n'+catMediaHeaders.join('\n')+'\n');
 await generateSocialCards(out);
 generateDiscovery(out);
 const siteSha=process.env.GITHUB_SHA||'local-build';
