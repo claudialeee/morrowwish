@@ -1,0 +1,81 @@
+name: Verify live Cat Bond portal cover
+on:
+  pull_request:
+    paths: ['.github/workflows/cat-bond-live-portal-verify.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact published HTML and CSS
+        run: |
+          set -eu
+          for host in https://morrowwish.pages.dev https://morrowwish.vercel.app; do
+            good=0
+            for attempt in $(seq 1 12); do
+              if curl -fsSL --max-time 15 "$host/cat-bond/?verify=464add46-$attempt" -o /tmp/cb-live.html &&
+                 curl -fsSL --max-time 15 "$host/cat-bond/css/style.css?v=portal-cover-fit-20261130-v3&verify=464add46-$attempt" -o /tmp/cb-live.css &&
+                 grep -q 'portal-cover-fit-20261130-v3' /tmp/cb-live.html &&
+                 cmp -s public/cat-bond/css/style.css /tmp/cb-live.css; then
+                echo "LIVE EXACT COVER PASS $host"; good=1; break
+              fi
+              sleep 10
+            done
+            test "$good" = 1
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Verify production iframe-style viewport and actual itch launch
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          fs.mkdirSync('.check/live-cover',{recursive:true});
+          const b=await chromium.launch({headless:true,args:['--no-sandbox']});
+          async function cover(frame,platform,w,h){
+            await frame.locator('#intro-start').waitFor({state:'visible',timeout:20000});
+            await frame.evaluate(()=>document.fonts.ready);
+            await new Promise(r=>setTimeout(r,1400));
+            const a=await frame.evaluate(()=>{const root=document.querySelector('#intro'),r=root.getBoundingClientRect();const nodes=[...root.querySelectorAll(':scope > :not(#intro-stars), .intro-features span')].filter(e=>!e.hidden&&getComputedStyle(e).display!=='none');return {host:window.CatBondPlatform?.host,height:root.clientHeight,width:root.clientWidth,scrollHeight:root.scrollHeight,features:root.querySelectorAll('.intro-features span').length,clipped:nodes.filter(e=>{const b=e.getBoundingClientRect();return b.left<r.left-2||b.right>r.right+2||b.top<r.top-2||b.bottom>r.bottom+2}).map(e=>e.id||e.className||e.textContent)}});
+            assert.equal(a.host,platform);assert.equal(a.features,4);assert.deepEqual(a.clipped,[]);assert.ok(a.scrollHeight<=a.height+3);
+            if(w)assert.ok(Math.abs(a.width-w)<=2&&Math.abs(a.height-h)<=2);
+            console.log('LIVE COVER PASS',platform,JSON.stringify(a));
+          }
+          try{
+            for(const [p,w,h] of [['crazygames',907,510],['crazygames',620,349],['itch',1280,720],['itch',360,640]]){
+              const ctx=await b.newContext({viewport:{width:w,height:h},locale:'en-US'});
+              await ctx.route('**/api/**',r=>r.fulfill({status:204,body:''}));
+              const page=await ctx.newPage();
+              await page.goto('https://morrowwish.vercel.app/cat-bond/?utm_source='+p+'&utm_medium=portal&lang=en&qa=1',{waitUntil:'domcontentloaded'});
+              await cover(page,p,w,h);
+              await page.screenshot({path:'.check/live-cover/'+p+'-'+w+'.png'});await ctx.close();
+            }
+            const ctx=await b.newContext({viewport:{width:1500,height:1000},locale:'en-US'});
+            await ctx.route('**/api/**',r=>r.fulfill({status:204,body:''}));
+            const page=await ctx.newPage();
+            await page.goto('https://morrowwishgames.itch.io/cat-bond',{waitUntil:'domcontentloaded'});
+            const launch=page.getByText('Run game',{exact:true}).first();
+            if(await launch.isVisible())await launch.click();
+            let target;
+            for(let i=0;i<30&&!target;i++){target=page.frames().find(f=>/morrowwish\.vercel\.app\/cat-bond\//.test(f.url()));if(!target)await new Promise(r=>setTimeout(r,1000));}
+            if(!target)throw Error('Actual itch.io game iframe did not resolve to canonical Cat Bond');
+            console.log('ITCH FRAME',target.url());
+            await cover(target,'itch');
+            await page.screenshot({path:'.check/live-cover/itch-public.png'});
+            await ctx.close();
+          }finally{await b.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-bond-live-cover-proof
+          path: .check/live-cover/
+          if-no-files-found: ignore
+          include-hidden-files: true
