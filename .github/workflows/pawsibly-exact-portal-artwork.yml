@@ -1,0 +1,71 @@
+name: Pawsibly exact portal artwork recovery
+on:
+  push:
+    branches: [release/pawsibly-five-portals-20261129]
+    paths: [.github/workflows/pawsibly-exact-portal-artwork.yml]
+permissions:
+  contents: read
+jobs:
+  artwork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install Pillow
+      - name: Rebuild exact sizes from approved watercolor covers
+        run: |
+          python - <<'PY'
+          from PIL import Image, ImageOps, ImageDraw
+          import pathlib, hashlib, json
+          src=pathlib.Path('public/promo/pawsibly-innocent')
+          out=pathlib.Path('pawsibly-portal-artwork')
+          out.mkdir(exist_ok=True)
+          originals={}
+          for name,dim,sz in [('landscape',(1920,1080),953910),('square',(800,800),370642),('portrait',(800,1200),445134)]:
+              p=src/f'cover-{name}.jpg'
+              assert p.stat().st_size==sz,(p,p.stat().st_size)
+              im=Image.open(p).convert('RGB')
+              assert im.size==dim,(p,im.size)
+              originals[name]=im
+          items=[
+              ('gamepix/icon-256x256.jpg','square',(256,256),1000000,(.5,.5)),
+              ('gamepix/cover-1360x850.jpg','landscape',(1360,850),1500000,(.5,.5)),
+              ('y8/card-promo.jpg','square',(760,570),2000000,(.5,0)),
+              ('y8/landscape-promo.jpg','landscape',(1920,1080),2000000,(.5,.5)),
+              ('y8/portrait-promo.jpg','portrait',(1080,1920),2000000,(.5,.5)),
+              ('gamedistribution/gd-1280x550.jpg','landscape',(1280,550),2000000,(.5,0)),
+              ('gamedistribution/gd-1280x720.jpg','landscape',(1280,720),2000000,(.5,.5)),
+              ('gamedistribution/gd-200x120.jpg','landscape',(200,120),2000000,(.5,.5)),
+              ('gamedistribution/gd-512x384.jpg','square',(512,384),2000000,(.5,0)),
+              ('gamedistribution/gd-512x512.jpg','square',(512,512),2000000,(.5,.5)),
+          ]
+          manifest=[]
+          sheet=Image.new('RGB',(1200,5*300),'#f7f1e9')
+          d=ImageDraw.Draw(sheet)
+          for i,(name,source,size,limit,center) in enumerate(items):
+              p=out/name
+              p.parent.mkdir(parents=True,exist_ok=True)
+              if name=='y8/landscape-promo.jpg':
+                  p.write_bytes((src/'cover-landscape.jpg').read_bytes())
+              else:
+                  im=ImageOps.fit(originals[source],size,Image.Resampling.LANCZOS,centering=center)
+                  for q in range(96,59,-3):
+                      im.save(p,quality=q,optimize=True,subsampling=0)
+                      if p.stat().st_size<=limit:break
+              with Image.open(p) as im:
+                  assert im.size==size and im.format=='JPEG' and p.stat().st_size<=limit
+                  thumb=im.copy(); thumb.thumbnail((570,260))
+                  x=(i%2)*600+(600-thumb.width)//2
+                  y=(i//2)*300
+                  sheet.paste(thumb,(x,y))
+                  d.text(((i%2)*600+12,y+267),name+'  '+str(size[0])+'x'+str(size[1]),fill='#352c29')
+              manifest.append(dict(path=name,dimensions=size,bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),source=f'cover-{source}.jpg',source_sha256=hashlib.sha256((src/f'cover-{source}.jpg').read_bytes()).hexdigest()))
+          sheet.save(out/'review.jpg',quality=92)
+          (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
+          print(json.dumps(manifest,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pawsibly-exact-portal-artwork
+          path: pawsibly-portal-artwork/
+          retention-days: 30
