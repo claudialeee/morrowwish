@@ -1,0 +1,78 @@
+name: Cat Bond current CrazyGames draft media update
+on:
+  push:
+    branches: [review/cat-bond-four-platform-media-20261129]
+    paths:
+      - .github/workflows/cat-bond-crazygames-current-draft-update.yml
+      - scripts/crazygames-cat-bond-current-save-draft.mjs
+      - scripts/cat-bond-cg-reviewed-preview-recut.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: cat-bond-crazygames-write-draft
+  cancel-in-progress: false
+jobs:
+  existing-draft-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cat-bond-ssr-audio-wide
+          run-id: 46346581917
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .check/crazygames-current/wide
+      - uses: actions/download-artifact@v4
+        with:
+          name: cat-bond-ssr-audio-portrait
+          run-id: 46346581917
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .check/crazygames-current/portrait
+      - name: Verify cover hashes and reconstruct reviewed silent previews from original game recording
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          python3 scripts/cat-bond-cg-reviewed-preview-recut.py
+      - name: Install original portal automation
+        run: |
+          npm ci
+          npm install --no-save --no-package-lock playwright
+          node --check scripts/crazygames-cat-bond-current-save-draft.mjs
+      - name: Replace current media on the verified existing draft only
+        env:
+          CRAZYGAMES_STUDIO_EMAIL: ${{ secrets.CRAZYGAMES_STUDIO_EMAIL || 'morrowwishgames@gmail.com' }}
+          CRAZYGAMES_STUDIO_PASSWORD: ${{ secrets.CRAZYGAMES_STUDIO_PASSWORD }}
+          CRAZYGAMES_TARGET_SLUGS: cat-bond
+          CRAZYGAMES_PREVIEW_MODE: reviewed-20261129-ssr
+        run: node scripts/crazygames-cat-bond-current-save-draft.mjs
+      - name: Require actual portal receipt, all five files, and no submission
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('.check/crazygames/cat-bond-draft-fill.json').read_text())['results'][0]
+          assert r['platformDraftId']=='cda65c21-75f7-4ce5-b717-62b425097981'
+          assert r['status']=='saved-final-step-unsubmitted',r.get('error')
+          assert r['verifiedDraftVisible'] and r['copyVerifiedOnForm'] and not r['reviewSubmitted'] and not r['finalSubmitClicked']
+          assert set(r['uploaded'])=={'cover-landscape.jpg','cover-portrait.jpg','cover-square.jpg','real-gameplay-landscape.mp4','real-gameplay-portrait.mp4'}
+          print('ACTUAL CRAZYGAMES DRAFT SAVE VERIFIED',r['savedAt'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-bond-current-crazygames-draft-receipt
+          path: |
+            .check/crazygames/cat-bond-draft-fill.json
+            .check/crazygames-current/media-proof.json
+            public/promo/cat-bond/cover-landscape.jpg
+            public/promo/cat-bond/cover-portrait.jpg
+            public/promo/cat-bond/cover-square.jpg
+            public/promo/cat-bond/real-gameplay-landscape.mp4
+            public/promo/cat-bond/real-gameplay-portrait.mp4
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
