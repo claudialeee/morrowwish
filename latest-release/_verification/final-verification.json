@@ -37,7 +37,7 @@
     }
   ],
   "latestSourceIntegrity": true,
-  "status": "Technical QA passed \u2014 visual and signed-in portal checks pending",
+  "status": "Technical QA passed \u2014 final visual review of corrected landscape and supplemental media pending",
   "technicalPass": true,
   "visualApproved": false,
   "portalSaved": false,
@@ -195,8 +195,8 @@
       "seconds": 18.6,
       "codec": "h264",
       "audio": false,
-      "bytes": 1966413,
-      "sha256": "94d05c8105528ab199800412bda4d7fdb32722fc13dbe0e7a95a10e5128ca072",
+      "bytes": 1860856,
+      "sha256": "b9ee5992708477eaa2e451b1ba4a21018984f2ff269866658e4fc8afcd426ea3",
       "duo": {
         "uses": 1,
         "elementPair": "fire+grass",
@@ -333,5 +333,205 @@
   "sdkGate": {
     "y8": true,
     "gamedistribution": true
-  }
+  },
+  "landscapeRecut": {
+    "rawSource": "optimized-signature-duo/landscape/continuous.webm",
+    "reference": "optimized-signature-duo/landscape/duo-real.png",
+    "start": 19.625,
+    "bestMatchTime": 21.625,
+    "bestDistance": 1.9687847222222221,
+    "matchingFramesAt8fps": 33,
+    "verifiedRealFootage": true
+  },
+  "additionalMedia": [
+    {
+      "file": "y8/alternates/landscape-promo-capture.jpg",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "bytes": 221585,
+      "sha256": "5b997caac7eed2b689f0deb3d1a4dcb484c5487c4ba027ec7d1823259cd05314"
+    },
+    {
+      "file": "y8/alternates/landscape-promo-real-exploration.jpg",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "bytes": 244468,
+      "sha256": "5d55dd610cc96423562a79fd4786fa508b226b793444bd181f948d8de8c0920c"
+    },
+    {
+      "file": "y8/alternates/portrait-promo-exploration.jpg",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "bytes": 182395,
+      "sha256": "c67b3b100837d8d97f3cbb57838893bf52bbcb0ed0d03995560c91bcb7c502bf"
+    },
+    {
+      "file": "y8/alternates/portrait-promo-companions.jpg",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "bytes": 136980,
+      "sha256": "a3b122bd4d067ef36811c7d7e1a99de40cad585556e4c9a2c5242d548c2eb51e"
+    },
+    {
+      "file": "y8/alternates/widescreen-capture.jpg",
+      "dimensions": [
+        1280,
+        720
+      ],
+      "bytes": 124922,
+      "sha256": "838304ee20cfca6bf736c7cb9bcb712e7f24710ec898979fe011c6ec6567572e"
+    },
+    {
+      "file": "y8/alternates/widescreen-catdex.jpg",
+      "dimensions": [
+        1280,
+        720
+      ],
+      "bytes": 106279,
+      "sha256": "d70c32b175e53ed00c83f63edd3083e08edb8cbbb48b6206b204356763976ec8"
+    },
+    {
+      "file": "y8/alternates/widescreen-workshop.jpg",
+      "dimensions": [
+        1280,
+        720
+      ],
+      "bytes": 133573,
+      "sha256": "63a8b877cfd51ffb137a65cf77379d0db313f18ee5134406fb76b733dfaecd0e"
+    },
+    {
+      "file": "y8/alternates/actual-landscape-duo-real.mp4",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "seconds": 4.12,
+      "codec": "h264",
+      "audio": false,
+      "bytes": 476091,
+      "sha256": "1c79d06670c969b214b730559ad228e78d927622b856d4ed35c6a870d7556f80"
+    },
+    {
+      "file": "y8/alternates/actual-landscape-ssr-combat.mp4",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "seconds": 3.4,
+      "codec": "h264",
+      "audio": false,
+      "bytes": 227605,
+      "sha256": "d063d74e3c5c61458371ad8eee4e0376c4e80c592e88ace981ab0291fb1ac162"
+    },
+    {
+      "file": "y8/alternates/actual-landscape-ssr-earned.mp4",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "seconds": 3.4,
+      "codec": "h264",
+      "audio": false,
+      "bytes": 288469,
+      "sha256": "be9453715e27d562db5e2dae06efc0cf201b8a131154e1edc5582f655d2c45b0"
+    },
+    {
+      "file": "itch/screenshots/actual-landscape-duo-real.png",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "bytes": 1902630,
+      "sha256": "31e135159285955dee0143b8e6519638a5520eee7a57030b2c6755f6cf9f7901"
+    },
+    {
+      "file": "itch/screenshots/actual-landscape-ssr-discovery.png",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "bytes": 923944,
+      "sha256": "21b4344827c2f33cb562e9710615ea12bdf0b664a17bb9ea45ed9f7edbc8e12b"
+    },
+    {
+      "file": "itch/screenshots/actual-landscape-ssr-earned.png",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "bytes": 918523,
+      "sha256": "76e319b45b023a6d95ae095e37835e0948ee0133d854751e27aa920995c2d26d"
+    },
+    {
+      "file": "y8/alternates/actual-portrait-duo-real.mp4",
+      "dimensions": [
+        1080,
+        1620
+      ],
+      "seconds": 4.12,
+      "codec": "h264",
+      "audio": false,
+      "bytes": 2393011,
+      "sha256": "0e19acecb92bd6383dee31b4afef36d2df9802755090ef434759ef3abe3577ce"
+    },
+    {
+      "file": "y8/alternates/actual-portrait-ssr-combat.mp4",
+      "dimensions": [
+        1080,
+        1620
+      ],
+      "seconds": 3.4,
+      "codec": "h264",
+      "audio": false,
+      "bytes": 173538,
+      "sha256": "1fa28bcf89a3bec7aa7358f6901100a714453ae5b096448c8de5f3ec0a33d379"
+    },
+    {
+      "file": "y8/alternates/actual-portrait-ssr-earned.mp4",
+      "dimensions": [
+        1080,
+        1620
+      ],
+      "seconds": 3.4,
+      "codec": "h264",
+      "audio": false,
+      "bytes": 199286,
+      "sha256": "b3027948cf3223b61b80049fcaa956c58ad4d4f2bd560b9daec6953ea76b5a00"
+    },
+    {
+      "file": "itch/screenshots/actual-portrait-duo-real.png",
+      "dimensions": [
+        1080,
+        1620
+      ],
+      "bytes": 2980444,
+      "sha256": "0fa4ae40b30184fe0174ee0cc6068eeb80f2fc6102e7df3e667920cdbfc8b64e"
+    },
+    {
+      "file": "itch/screenshots/actual-portrait-ssr-discovery.png",
+      "dimensions": [
+        1080,
+        1620
+      ],
+      "bytes": 685484,
+      "sha256": "00d1be7ab958521f74dbe69be0fde4f75784cdda4da748461947d701013f5602"
+    },
+    {
+      "file": "itch/screenshots/actual-portrait-ssr-earned.png",
+      "dimensions": [
+        1080,
+        1620
+      ],
+      "bytes": 602116,
+      "sha256": "79b2c83812eda420c3c92a19594fa4a93fc0c5378b72a3aca7236eb0049da401"
+    }
+  ]
 }
