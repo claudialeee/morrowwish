@@ -1,0 +1,293 @@
+{
+  "sourceSha": "ef2d105cc9a7ed6cc243b235ac4ee67989cd8dea",
+  "marks": [
+    {
+      "name": "01-fish-heist",
+      "start": 0.791,
+      "geometry": {
+        "stage": {
+          "x": 4,
+          "y": 125,
+          "width": 532,
+          "height": 668.125,
+          "top": 125,
+          "right": 536,
+          "bottom": 793.125,
+          "left": 4
+        },
+        "board": {
+          "x": 7,
+          "y": 335.5625,
+          "width": 526,
+          "height": 368.1875,
+          "top": 335.5625,
+          "right": 533,
+          "bottom": 703.75,
+          "left": 7
+        },
+        "head": {
+          "x": 26,
+          "y": 48,
+          "width": 468,
+          "height": 32.765625,
+          "top": 48,
+          "right": 494,
+          "bottom": 80.765625,
+          "left": 26
+        },
+        "foot": {
+          "x": 26,
+          "y": 823.515625,
+          "width": 468,
+          "height": 50.484375,
+          "top": 823.515625,
+          "right": 494,
+          "bottom": 874,
+          "left": 26
+        },
+        "width": 540,
+        "height": 960
+      },
+      "initial": {
+        "index": 0,
+        "steps": 0,
+        "got": 0,
+        "cat": {
+          "x": 1,
+          "y": 3
+        },
+        "human": {
+          "x": 6,
+          "y": 4
+        },
+        "cue": {
+          "x": 2,
+          "y": 3
+        },
+        "done": false,
+        "winning": false,
+        "caught": 0,
+        "yarn": 0,
+        "animating": false,
+        "guard": "patrol",
+        "spotted": false
+      },
+      "end": 9.491,
+      "duration": 8.7,
+      "result": {
+        "index": 0,
+        "steps": 3,
+        "got": 1,
+        "cat": {
+          "x": 3,
+          "y": 2
+        },
+        "human": {
+          "x": 6,
+          "y": 3
+        },
+        "cue": null,
+        "done": false,
+        "winning": false,
+        "caught": 0,
+        "yarn": 0,
+        "animating": false,
+        "guard": "investigate",
+        "spotted": false
+      }
+    },
+    {
+      "name": "02-yarn-distraction",
+      "start": 10.121,
+      "geometry": {
+        "stage": {
+          "x": 4,
+          "y": 125,
+          "width": 532,
+          "height": 655.75,
+          "top": 125,
+          "right": 536,
+          "bottom": 780.75,
+          "left": 4
+        },
+        "board": {
+          "x": 7,
+          "y": 323.1875,
+          "width": 526,
+          "height": 368.1875,
+          "top": 323.1875,
+          "right": 533,
+          "bottom": 691.375,
+          "left": 7
+        },
+        "head": {
+          "x": 26,
+          "y": 48,
+          "width": 468,
+          "height": 32.765625,
+          "top": 48,
+          "right": 494,
+          "bottom": 80.765625,
+          "left": 26
+        },
+        "foot": {
+          "x": 26,
+          "y": 823.515625,
+          "width": 468,
+          "height": 50.484375,
+          "top": 823.515625,
+          "right": 494,
+          "bottom": 874,
+          "left": 26
+        },
+        "width": 540,
+        "height": 960
+      },
+      "initial": {
+        "index": 0,
+        "steps": 3,
+        "got": 1,
+        "cat": {
+          "x": 3,
+          "y": 2
+        },
+        "human": {
+          "x": 6,
+          "y": 3
+        },
+        "cue": null,
+        "done": false,
+        "winning": false,
+        "caught": 0,
+        "yarn": 0,
+        "animating": false,
+        "guard": "investigate",
+        "spotted": false
+      },
+      "end": 18.821,
+      "duration": 8.700000000000001,
+      "result": {
+        "index": 0,
+        "steps": 9,
+        "got": 2,
+        "cat": {
+          "x": 7,
+          "y": 3
+        },
+        "human": {
+          "x": 9,
+          "y": 1
+        },
+        "cue": {
+          "x": 7,
+          "y": 5
+        },
+        "done": false,
+        "winning": false,
+        "caught": 0,
+        "yarn": 1,
+        "animating": false,
+        "guard": "patrol",
+        "spotted": false
+      }
+    },
+    {
+      "name": "03-three-star-escape",
+      "start": 19.439,
+      "geometry": {
+        "stage": {
+          "x": 4,
+          "y": 125,
+          "width": 532,
+          "height": 668.125,
+          "top": 125,
+          "right": 536,
+          "bottom": 793.125,
+          "left": 4
+        },
+        "board": {
+          "x": 7,
+          "y": 335.5625,
+          "width": 526,
+          "height": 368.1875,
+          "top": 335.5625,
+          "right": 533,
+          "bottom": 703.75,
+          "left": 7
+        },
+        "head": {
+          "x": 26,
+          "y": 48,
+          "width": 468,
+          "height": 32.765625,
+          "top": 48,
+          "right": 494,
+          "bottom": 80.765625,
+          "left": 26
+        },
+        "foot": {
+          "x": 26,
+          "y": 823.515625,
+          "width": 468,
+          "height": 50.484375,
+          "top": 823.515625,
+          "right": 494,
+          "bottom": 874,
+          "left": 26
+        },
+        "width": 540,
+        "height": 960
+      },
+      "initial": {
+        "index": 0,
+        "steps": 9,
+        "got": 2,
+        "cat": {
+          "x": 7,
+          "y": 3
+        },
+        "human": {
+          "x": 9,
+          "y": 1
+        },
+        "cue": {
+          "x": 7,
+          "y": 5
+        },
+        "done": false,
+        "winning": false,
+        "caught": 0,
+        "yarn": 1,
+        "animating": false,
+        "guard": "patrol",
+        "spotted": false
+      },
+      "end": 29.439,
+      "duration": 10,
+      "result": {
+        "index": 0,
+        "steps": 22,
+        "got": 4,
+        "cat": {
+          "x": 9,
+          "y": 6
+        },
+        "human": {
+          "x": 8,
+          "y": 2
+        },
+        "cue": null,
+        "done": true,
+        "winning": true,
+        "stars": 3,
+        "caught": 0,
+        "yarn": 1,
+        "animating": false,
+        "guard": "patrol",
+        "spotted": false
+      }
+    }
+  ],
+  "realTouch": true,
+  "nativeBoard": true
+}

@@ -1,0 +1,90 @@
+[
+  {
+    "file": "01-fish-heist.mp4",
+    "seconds": 8.7,
+    "bytes": 629287,
+    "realTouch": true,
+    "nativeBoard": true,
+    "result": {
+      "index": 0,
+      "steps": 3,
+      "got": 1,
+      "cat": {
+        "x": 3,
+        "y": 2
+      },
+      "human": {
+        "x": 6,
+        "y": 3
+      },
+      "cue": null,
+      "done": false,
+      "winning": false,
+      "caught": 0,
+      "yarn": 0,
+      "animating": false,
+      "guard": "investigate",
+      "spotted": false
+    }
+  },
+  {
+    "file": "02-yarn-distraction.mp4",
+    "seconds": 8.7,
+    "bytes": 578967,
+    "realTouch": true,
+    "nativeBoard": true,
+    "result": {
+      "index": 0,
+      "steps": 9,
+      "got": 2,
+      "cat": {
+        "x": 7,
+        "y": 3
+      },
+      "human": {
+        "x": 9,
+        "y": 1
+      },
+      "cue": {
+        "x": 7,
+        "y": 5
+      },
+      "done": false,
+      "winning": false,
+      "caught": 0,
+      "yarn": 1,
+      "animating": false,
+      "guard": "patrol",
+      "spotted": false
+    }
+  },
+  {
+    "file": "03-three-star-escape.mp4",
+    "seconds": 10.0,
+    "bytes": 532803,
+    "realTouch": true,
+    "nativeBoard": true,
+    "result": {
+      "index": 0,
+      "steps": 22,
+      "got": 4,
+      "cat": {
+        "x": 9,
+        "y": 6
+      },
+      "human": {
+        "x": 8,
+        "y": 2
+      },
+      "cue": null,
+      "done": true,
+      "winning": true,
+      "stars": 3,
+      "caught": 0,
+      "yarn": 1,
+      "animating": false,
+      "guard": "patrol",
+      "spotted": false
+    }
+  }
+]
