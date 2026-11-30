@@ -5,6 +5,7 @@ on:
 permissions:
   contents: read
   actions: read
+  actions: read
 jobs:
   live:
     runs-on: ubuntu-latest
@@ -21,6 +22,15 @@ jobs:
             curl -fsSL --max-time 15 "$host/release-version.json?verify=${GITHUB_RUN_ID}" || true
             echo
             curl -fsSL --max-time 15 "$host/cat-bond/?verify=${GITHUB_RUN_ID}" | grep -o 'css/style.css?v=[^"]*' || true
+          done
+      - name: Identify production deployment and live manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-cloudflare.yml/runs?branch=main&per_page=8" --jq '.workflow_runs[]|{id,head_sha,status,conclusion,html_url}'
+          for host in https://morrowwish.pages.dev https://morrowwish.vercel.app; do
+            echo "LIVE $host"
+            curl -fsSL --max-time 15 "$host/cat-bond/?verify=live-cover-diagnostic" | grep 'css/style.css' || true
           done
       - name: Verify exact published HTML and CSS
         run: |
