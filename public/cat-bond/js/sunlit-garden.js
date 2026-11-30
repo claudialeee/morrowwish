@@ -23,6 +23,25 @@
   ];
   let game=null,root=null,active=false,lastNpcHits=[],narrativeAdapter=null,visitedState=null,hitState=null,guide=null,guideKey='',openingQuestOpen=false;
   const talkMarkers=new Map();
+  let exitMarker=null;
+  function gardenExit(){
+    const v=window.CatBondResonance?.view?.();
+    if(!active||game?.scene!=='yard'||visitedState!==state()||!v?.regions?.includes('harbor')||v.current?.id!=='prologue:P-05'||v.cursor<v.current.lines.length||game.yard?.placement||gardenOverlayVisible())return null;
+    const b=window.World.gardenGround(game.W,game.H);
+    return {x:b.right,y:b.top+(b.bottom-b.top)*.72};
+  }
+  function crossGardenExit(){if(!gardenExit())return false;return game.openWorldMap('harbor')===true;}
+  function walkGardenExit(){const p=gardenExit();if(!p)return false;return game.yardWalkTo(p.x,p.y,crossGardenExit);}
+  function tryWalkExit(){const p=gardenExit(),cat=game?.yardPlayer?.();return !!(p&&cat&&Math.hypot(cat.x-p.x,cat.y-p.y)<12&&crossGardenExit());}
+  function syncGardenExit(ctx,width,height){
+    if(!exitMarker)return;
+    const p=gardenExit();exitMarker.hidden=true;if(!p)return;
+    const a=game.yardViewportRect?.()||ctx.canvas.getBoundingClientRect(),r=root.getBoundingClientRect();
+    const x=a.left-r.left+p.x/width*a.width,y=a.top-r.top+p.y/height*a.height;
+    if(x<0||x>r.width||y<0||y>r.height)return;
+    exitMarker.textContent=isEnglish()?'→ Windchime Town':'→ 风铃镇';exitMarker.hidden=false;
+    const half=exitMarker.offsetWidth/2+6;exitMarker.style.left=Math.max(half,Math.min(r.width-half,x))+'px';exitMarker.style.top=Math.max(exitMarker.offsetHeight+4,y)+'px';
+  }
   let guestPage=0,guestRosterKey='';
   // Keep the fixed resident and at most one visitor on narrow screens, two on wide screens.
   const guestsPerPage=()=>game&&(game.H>game.W*1.12||game.W<=480)?1:2;
@@ -122,9 +141,9 @@
     }[phase];
     title.textContent=copy[en?1:0];hint.textContent=copy[en?3:2];
     const close=()=>{openingQuestOpen=false;detail.hidden=true;toggle.setAttribute('aria-expanded','false');};
-    toggle.onclick=()=>{if(active&&state()===visitedState){if(met){game.openWorldMap();if(game.scene==='map')window.WorldMap?.enterRegion?.('harbor');}else approachHomeNpc('muling');}};toggle.removeAttribute('aria-expanded');toggle.removeAttribute('aria-controls');
+    toggle.onclick=()=>{if(active&&state()===visitedState){if(met){walkGardenExit();}else approachHomeNpc('muling');}};toggle.removeAttribute('aria-expanded');toggle.removeAttribute('aria-controls');
     const add=(zh,english,action,primary=true)=>{const b=document.createElement('button');b.type='button';b.textContent=en?english:zh;if(primary)b.className='sg-main-continue';b.onclick=()=>{if(active&&game?.scene==='yard'&&state()===visitedState){close();action();}};row.append(b);};
-    const travel=()=>{game.openWorldMap();if(game.scene==='map')window.WorldMap?.enterRegion?.('harbor')};
+    const travel=walkGardenExit;
     if(phase==='meet'||phase==='return')add('与陌生猫交谈','Talk to the stranger',()=>approachHomeNpc('muling'));
     if(phase==='chart'||phase==='bell')add('回到花园探索','Return to garden exploration',()=>{});
     if(phase==='depart')add('下一场景 · 风铃镇','Next scene · Windchime Town',travel);
@@ -189,6 +208,7 @@
       root.append(b);
     }
     const actions=document.getElementById('yard-actions');if(actions&&!document.getElementById('sg-book-entry')){const book=document.createElement('button');book.id='sg-book-entry';book.type='button';book.className='fab sg-book-entry';book.onclick=()=>{if(active&&game?.scene==='yard')window.ResonanceBook?.open()};actions.prepend(book);}
+    exitMarker=document.createElement('button');exitMarker.type='button';exitMarker.className='sg-npc-talk-marker sg-chapter-exit';exitMarker.dataset.chapterExit='harbor';exitMarker.hidden=true;exitMarker.onclick=walkGardenExit;root.append(exitMarker);
     guide=document.createElement('section');guide.className='sg-prologue-guide';guide.hidden=true;root.append(guide);document.getElementById('stage').append(root);renderLabels();return root;
   }
   function init(controller){
@@ -280,7 +300,7 @@
   function draw(ctx,width,height,time,{projects=true,residents=true}={}){
     if(!active||game?.scene!=='yard')return;
     if(visitedState!==state())enter();
-    root?.classList.toggle('is-placing',!!game.yard?.placement);refreshGuide();
+    root?.classList.toggle('is-placing',!!game.yard?.placement);refreshGuide();syncGardenExit(ctx,width,height);
     if(root)root.inert=!!game.yard?.placement;
     if(projects)window.GardenProjects?.draw?.(ctx,width,height,time);
     if(!residents)return;
@@ -323,6 +343,7 @@
     if(!active||game?.scene!=='yard')return false;
     if(visitedState!==state()){enter();return false;}
     if(game.yard?.placement)return false;
+    const gate=gardenExit();if(gate&&Math.hypot(x-gate.x,y-gate.y)<30)return walkGardenExit();
     const hidden=game.yard?.hide;
     if(hidden&&!hidden.found&&Math.hypot(x-hidden.spot.x,y-hidden.spot.y)<58)return false;
     if(hitState===state()&&narrativeAdapter){
@@ -345,7 +366,7 @@
     return{chapter:p.chapter,completedScenes:p.completed.length,restoredSanctuaries:p.sanctuaries.slice(),
       returnedNpcIds:p.returned.slice(),postgameEvents:p.postgame.slice(),ending:p.ending};
   }
-  const api={init,enter,leave,draw,handleTap,getProgress,noteBookVisit,placementBlocked,registerNarrativeAdapter,homeAnchors:HOME_ANCHORS};
+  const api={init,enter,leave,draw,handleTap,tryWalkExit,getProgress,noteBookVisit,placementBlocked,registerNarrativeAdapter,homeAnchors:HOME_ANCHORS};
   window.SunlitGarden=api;
   window.addEventListener('DOMContentLoaded',()=>init(window.__game),{once:true});
 })();

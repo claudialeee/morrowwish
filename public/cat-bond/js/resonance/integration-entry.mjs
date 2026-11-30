@@ -1,7 +1,7 @@
 import "./narrative-host.mjs?v=live-portrait-readiness-20261129";
 import "./npc-world.mjs?v=durable-garden-invites-20261129";
 import "./ambient-play.mjs?v=garden-trust-20261129";
-import "./world-runtime.mjs?v=bidirectional-exits-20261129";
+import "./world-runtime.mjs?v=shared-map-policy-20261129";
 import "./title-entry.mjs?v=guardian-jump-20261129";
 // The prologue uses living discoveries instead of a standalone bell prop.
 import "./chapter-cinematics.mjs?v=guardian-jump-20261129";

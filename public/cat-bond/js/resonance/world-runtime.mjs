@@ -50,7 +50,7 @@ function pickWild(ids,luck=0,preferNew=false){
 const regions=nodes.map(([id,x,y],i)=>({id,x,y,name:layouts[id].name[0],sub:layouts[id].name[1],speciesPool:pools[id],difficulty:i+1,theme:{region:id},unlock:i?{after:nodes[i-1][0]}:null}));
 function install(){
  let W=960,H=540;
- const landscapeLayout=()=>matchMedia("(orientation:landscape)").matches;
+ const landscapeLayout=()=>window.CatBondSceneFit.fullLandscape();
  const fullLandscapeMap=()=>landscapeLayout()&&(mode==="map"||mode==="region"&&!!explorer&&!explorer.puzzle&&!ceremony);
  const portraitMap=()=>portraitLayout()&&(mode==="map"||mode==="region"&&!!explorer&&!explorer.puzzle&&!ceremony);
  const portraitId=()=>mode==="map"?"atlas":current().world().location;
@@ -87,7 +87,7 @@ function install(){
  if(host.style.getPropertyValue("--rw-native-art-size")!==size)host.style.setProperty("--rw-native-art-size",size);
  if(host.style.getPropertyValue("--rw-native-art-position")!==pos)host.style.setProperty("--rw-native-art-position",pos);
  }}
- function drawMapPlate(img){alignNativeBackdrop(img);if(fullLandscapeMap()||portraitMap())ctx.drawImage(img,0,0,W,H);else if(nativePuzzleFile())nativePlate(img);else window.CatBondSceneFit.draw(ctx,img,W,H);}
+ function drawMapPlate(img){alignNativeBackdrop(img);if(fullLandscapeMap()||portraitMap())window.CatBondSceneFit.drawFullMap(ctx,img,W,H);else if(nativePuzzleFile())nativePlate(img);else window.CatBondSceneFit.draw(ctx,img,W,H);}
 
  let fitPage=0,fitKey="",fitNotice="",fitObserver=null,fitFrame=0;
  let lastPortrait=null,lastLandscape=null,regionMenuOpen=false,atlasMenuOpen=false,optionalOpen=null,cargoOpen=null;

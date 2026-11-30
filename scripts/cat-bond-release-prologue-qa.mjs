@@ -98,7 +98,9 @@ for(const profile of [{name:'desktop',viewport:{width:1440,height:900},hasTouch:
  const toggle=guide.locator('.sg-quest-toggle');
  assert.match(await toggle.innerText(),locale==='zh'?/^主线下一步：/:/^Main quest next: /);
  assert.equal(await guide.locator('.sg-quest-detail').count(),0,'Quest bar must not expand into a checklist');
- if(meet)await press(toggle);else await press(guide.getByRole('button',{name:tr('跳过此次相遇','Skip this encounter'),exact:true}));await waitScene('harbor:H-01');
+ const framing=await page.evaluate(()=>{const g=__game,c=g._yardCamera,f=World.gardenArtworkRect(g.W,g.H);return {z:c?.z,x:f.x,y:f.y,w:f.width,h:f.height,W:g.W,H:g.H};});
+ if(name!=='portrait')assert.deepEqual([framing.z,framing.x,framing.y,framing.w,framing.h],[1,0,0,framing.W,framing.H],'Prologue shares full landscape map framing');
+ if(meet&&name!=='portrait')await press(page.locator('[data-chapter-exit="harbor"]'));else if(meet)await press(toggle);else await press(guide.getByRole('button',{name:tr('跳过此次相遇','Skip this encounter'),exact:true}));await waitScene('harbor:H-01');
  assert.equal(await page.evaluate(()=>WorldMap.currentRegion),'harbor');assert.equal(await page.evaluate(()=>WorldMap.mode),'region');
  const next=page.locator('[data-next-scene="harbor:H-01"]');await next.waitFor({state:'attached'});await screenshot('harbor');
  // Main story affordance must be visible without menu navigation.

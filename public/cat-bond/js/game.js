@@ -137,11 +137,11 @@ class Game {
     WorldMap.onExit(() => { this.scene = 'yard'; this.showYardChrome(); });
   }
 
-  openWorldMap() {
+  openWorldMap(destination=null) {
     const story=window.CatBondResonance?.view?.(),id=story?.current?.id;
     if(window.__CAT_BOND_CANONICAL_ACTIVE__&&story?.current?.chapter==='prologue'&&id!=='prologue:P-05'){this.toast({zh:'请先进入花园。',en:'Enter the garden first.'});return false;}
     window.SunlitGarden?.leave?.();
-    this._yardCamera=null;this._yardMouseDrag=null;this._yardTouchGesture=null;
+    this._yardCamera=null;this._yardArrival=null;this._yardMouseDrag=null;this._yardTouchGesture=null;
     // Clear messages from the garden encounter tutorial before navigating.
     // The global toast queue otherwise covers the exploration map and cats
     // for two seconds, despite the garden UI correctly being hidden.
@@ -154,6 +154,7 @@ class Game {
     document.getElementById('yard-actions').classList.add('hidden');
     this.yard?.refreshYardSwitch();
     this.completeFirstAdventureStep?.('map');
+    if(destination&&WorldMap.enterRegion(destination))return true;
     WorldMap.enterMap();
     // The overworld atlas is the RPG home screen. Region directory remains
     // available from Menu, but must never cover the map on first entry.
@@ -595,9 +596,12 @@ class Game {
     else if(a&&!covered&&Math.hypot(player.x-a.target.x,player.y-a.target.y)<7){
       this._yardArrival=null;delete player._gardenManualTarget;a.callback();
     }
-    const W=this.W,H=this.H,initialZoom=window.CatBondResonance?.view?.()?.ending?1:(H>W*1.12?1.38:1.65);
+    if(this.scene!=='yard')return;
+    if(!covered&&this._yardKeyboardWalking&&window.SunlitGarden?.tryWalkExit?.())return;
+    const W=this.W,H=this.H,full=window.CatBondSceneFit.fullLandscape(),initialZoom=window.CatBondResonance?.view?.()?.ending?1:(H>W*1.12?1.38:1.65);
     let c=this._yardCamera;
-    if(!c||c.owner!==State.S)this._yardCamera=c={z:initialZoom,tx:W*.5-player.x*initialZoom,ty:H*.65-player.y*initialZoom,W,H,owner:State.S,follow:true,manual:false};
+    if(full){this._yardCamera={z:1,tx:0,ty:0,W,H,owner:State.S,follow:false,manual:false,full:true};player._gardenWalkZoom=1;return;}
+    if(!c||c.owner!==State.S||c.full)this._yardCamera=c={z:initialZoom,tx:W*.5-player.x*initialZoom,ty:H*.65-player.y*initialZoom,W,H,owner:State.S,follow:true,manual:false};
     else if(c.W!==W||c.H!==H){c.tx*=W/c.W;c.ty*=H/c.H;c.W=W;c.H=H;if(!c.manual)c.z=initialZoom;}
     if(!c.manual)c.z=initialZoom;
     if(c.follow){const f=1-Math.exp(-7*Math.max(0,dt));const tx=Math.max(W*(1-c.z),Math.min(0,W*.5-player.x*c.z)),ty=Math.max(H*(1-c.z),Math.min(0,H*.65-player.y*c.z));c.tx+=(tx-c.tx)*f;c.ty+=(ty-c.ty)*f;}
@@ -605,7 +609,7 @@ class Game {
     player._gardenWalkZoom=c.z;
   }
   clampYardCamera(){const c=this._yardCamera;if(!c)return;c.tx=Math.max(this.W*(1-c.z),Math.min(0,c.tx));c.ty=Math.max(this.H*(1-c.z),Math.min(0,c.ty));}
-  yardCameraAvailable(){return this.scene==='yard'&&this.yardExploreEnabled()&&!!this._yardCamera&&!this.worldDialogueOpen();}
+  yardCameraAvailable(){return !window.CatBondSceneFit.fullLandscape()&&this.scene==='yard'&&this.yardExploreEnabled()&&!!this._yardCamera&&!this.worldDialogueOpen();}
   yardCameraZoom(f,x=this.W/2,y=this.H/2){if(!this.yardCameraAvailable())return false;const c=this._yardCamera,old=c.z,z=Math.max(1,Math.min(3.5,old*f));c.tx=x-(x-c.tx)*z/old;c.ty=y-(y-c.ty)*z/old;c.z=z;c.follow=false;c.manual=true;this.clampYardCamera();return true;}
   yardCameraPan(dx,dy){if(!this.yardCameraAvailable())return false;const c=this._yardCamera;c.follow=false;c.manual=true;c.tx+=dx;c.ty+=dy;this.clampYardCamera();return true;}
   yardCameraOverview(){if(!this.yardCameraAvailable())return false;Object.assign(this._yardCamera,{z:1,tx:0,ty:0,follow:false,manual:true});return true;}

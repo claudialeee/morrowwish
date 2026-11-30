@@ -6,9 +6,15 @@ try{
  for(const [name,opts,lang] of [['wide',{viewport:{width:1280,height:800}},'en'],['portrait',{viewport:{width:390,height:844},isMobile:true,hasTouch:true},'zh']].filter(([p])=>!process.env.STARBELL_FOCUS_PROFILE||p===process.env.STARBELL_FOCUS_PROFILE)){
   const ctx=await browser.newContext(opts),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin+'/cat-bond/?developer=1&qa=garden-camera&region=garden&reset=1&lang='+lang);
-  await page.waitForFunction(()=>__game?.yardCameraAvailable?.()&&document.querySelector('#map-menu'));
+  await page.waitForFunction(()=>__game?._yardCamera&&document.querySelector('#map-menu'));
   const snapshot=()=>page.evaluate(()=>{const g=__game,c=g._yardCamera,p=g.yardPlayer();return {z:c.z,tx:c.tx,ty:c.ty,follow:c.follow,manual:c.manual,W:g.W,H:g.H,x:p.x,y:p.y};});
   const menu=async id=>{await page.locator('#map-menu').click();await page.locator('[data-system="page-camera"]').click();await page.locator('[data-system="garden-camera-'+id+'"]').click();};
+  if(name==='wide'){
+    const fixed=await snapshot();assert.deepEqual([fixed.z,fixed.tx,fixed.ty,fixed.follow],[1,0,0,false]);
+    const box=await page.locator('#scene').boundingBox();await page.mouse.move(box.x+box.width*.5,box.y+box.height*.48);await page.mouse.wheel(0,-500);
+    assert.equal(await page.evaluate(()=>__game.yardCameraZoom(2)),false);assert.equal(await page.evaluate(()=>__game.yardCameraFollow()),false);assert.equal((await snapshot()).z,1);
+    await gardenDiscovery(page,'seed');assert.ok(await page.evaluate(()=>GardenExploration.read(State.S).seed));
+  }else{
   await menu('overview');let c=await snapshot();assert.equal(c.z,1);assert.equal(c.tx,0);assert.equal(c.ty,0);
   const before=await snapshot();
   const box=await page.locator('#scene').boundingBox();
@@ -45,6 +51,7 @@ try{
   assert.ok((await snapshot()).z>1,'discovery at zoomed view');
   await menu('overview');assert.equal((await snapshot()).z,1);
   assert.ok(await page.evaluate(()=>GardenExploration.read(State.S).seed),'discovery remains reachable');
+  }
   // An unlocked but unbuilt site must not render, intercept movement, or block placement.
   // The same site becomes interactive immediately after construction. This isolated
   // fixture is restored without saving either state to the player's slot.

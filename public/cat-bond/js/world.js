@@ -35,7 +35,11 @@ window.CatBondSceneFit=(()=>{
   }
   const fit=rect(iw,ih,w,h);ctx.save();ctx.filter=filter;ctx.drawImage(img,fit.x,fit.y,fit.width,fit.height);ctx.restore();return fit;
  }
- return Object.freeze({rect,draw});
+ // One landscape-map policy for garden, atlas and regional exploration.
+ const fullLandscape=()=>window.matchMedia('(orientation:landscape)').matches;
+ const fullMapRect=(iw,ih,w,h)=>({x:0,y:0,width:w,height:h,scale:w/iw});
+ const drawFullMap=(ctx,img,w,h)=>ctx.drawImage(img,0,0,w,h);
+ return Object.freeze({rect,draw,fullLandscape,fullMapRect,drawFullMap});
 })();
 function drawGardenArtwork(ctx,img,w,h){
  const fit=gardenArtFit(img.naturalWidth||img.width,img.naturalHeight||img.height,w,h);
@@ -59,7 +63,7 @@ function drawGardenProp(ctx,id,x,y,depth){
 // Persist plot-relative coordinates, not device pixels. x/y are the current
 // canvas projection retained for existing collision, movement and rendering.
 // Every interactive ground coordinate belongs to the actual contained painting.
-function gardenArtFit(iw,ih,w,h){return {...window.CatBondSceneFit.rect(iw,ih,w,h),cover:true};}
+function gardenArtFit(iw,ih,w,h){const fit=window.CatBondSceneFit;return {...(window.__CAT_BOND_CANONICAL_ACTIVE__&&fit.fullLandscape()?fit.fullMapRect(iw,ih,w,h):fit.rect(iw,ih,w,h)),cover:true};}
 function gardenArtworkRect(W,H){
  const portrait=H>W*1.12,img=portrait?YARD_BG_PORTRAIT:YARD_BG;
  const iw=img.naturalWidth|| (portrait?900:1600),ih=img.naturalHeight||(portrait?1600:900);
