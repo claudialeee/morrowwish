@@ -22,18 +22,18 @@ try{
  await page.getByRole('button',{name:/^log ?in$/i}).first().click();
  await page.waitForURL(u=>!u.pathname.startsWith('/login'),{timeout:16000}).catch(()=>{});
  await page.goto(ROOT+'/games',{waitUntil:'domcontentloaded',timeout:30000});
- await page.waitForTimeout(2700);
+ await page.waitForTimeout(7000);
  if(new URL(page.url()).pathname.startsWith('/login'))throw Error('Session not authenticated');
  const body=await page.locator('body').innerText();
  report.dashboardLoaded=/my games|submit a game/i.test(body);
- report.namesPresent=['Pawsibly Innocent!','Pawsibly Innocent!','Tiny Town','Elsewhere'].filter(x=>body.toLowerCase().includes(x.toLowerCase()));
- report.pawsiblyExactCount=await page.getByText('Pawsibly Innocent!',{exact:true}).count();
+ report.namesPresent=['Cat Bond','Pawsibly Innocent!','Tiny Town','Elsewhere'].filter(x=>body.toLowerCase().includes(x.toLowerCase()));
+ report.dashboardText=safe(body.slice(0,1100));report.filters=await page.locator('button:visible,[role=tab]').allTextContents().then(a=>a.map(safe).slice(0,35));report.pawsiblyExactCount=await page.getByText('Pawsibly Innocent!',{exact:true}).count();
  report.pawsiblyPartialCount=await page.getByText(/Pawsibly Innocent!/i).count();
  report.rowSummaries=await page.locator('tr,[role=row]').evaluateAll(ns=>ns
   .map(el=>({text:(el.innerText||'').trim().replace(/\s+/g,' ').slice(0,210),
     hrefs:[...el.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')).filter(h=>/^\/games\//.test(h||'')).slice(0,3)}))
-  .filter(x=>/pawsibly innocent|pawsibly|tiny town|elsewhere|draft|review/i.test(x.text)).slice(0,28));
- const matching=report.rowSummaries.filter(x=>/pawsibly innocent/i.test(x.text));
+  .filter(x=>/cat bond|pawsibly|tiny town|elsewhere|draft|review|reject|archiv/i.test(x.text)).slice(0,28));
+ const matching=report.rowSummaries.filter(x=>/pawsibly/i.test(x.text));
  if(matching.length===1){
   report.status=/review|approved|published/i.test(matching[0].text)?'existing-nondraft':'existing-draft-candidate';
   const path=matching[0].hrefs.find(h=>/^\/games\/[a-z0-9-]+/.test(h));

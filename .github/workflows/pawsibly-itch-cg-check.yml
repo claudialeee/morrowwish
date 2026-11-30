@@ -1,4 +1,4 @@
-name: Pawsibly verify current itch iframe and discover existing CrazyGames record
+name: Pawsibly live itch interaction and CrazyGames existing-record confirmation
 on:
   push:
     branches: ['release/pawsibly-five-portals-20261129']
