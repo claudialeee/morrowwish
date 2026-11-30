@@ -71,7 +71,7 @@ try{
  async function mark(name,ms=650){proof.scenes.push({name,t:elapsed()});await wait(ms);await page.screenshot({path:out+'/'+name+'.jpg',type:'jpeg',quality:90});}
  async function click(sel){const l=page.locator(sel).first();await l.waitFor({state:'visible',timeout:9000});await l.scrollIntoViewIfNeeded();await l.hover();await wait(220);await l.click();}
  async function close(){const close=page.locator('#panel.open .card-close:visible').first();if(await close.count())await close.click();else{await page.keyboard.press('Escape');if(await page.locator('#panel.open').count())await page.evaluate(()=>UI.closeAll());}await wait(250);}
- async function track(name){await page.waitForFunction(()=>MorrowwishMusic.status().playing&&!MorrowwishMusic.status().unavailable,null,{timeout:10000});const m=await page.evaluate(()=>MorrowwishMusic.status());proof.tracks.push({name,t:elapsed(),...m});if(!m.playing||m.unavailable)throw Error('Missing original music '+name);}
+ async function track(name){await page.waitForFunction(()=>MorrowwishMusic.status().playing&&!MorrowwishMusic.status().unavailable,null,{timeout:10000});const m=await page.evaluate(()=>MorrowwishMusic.status());proof.tracks.push({name,t:elapsed(),...m});if(!m.playing||m.unavailable)throw Error('Missing original music '+name);if(name.startsWith('battle')&&m.track!=='Jungle Mission')throw Error('Wrong battle track '+m.track);if(name==='yard'&&m.track!=='My Giant Bunny Friend')throw Error('Wrong garden track '+m.track);}
  async function canvasClick(x,y){const p=await page.evaluate(({x,y})=>{const r=__game.canvas.getBoundingClientRect();return{x:r.left+x*r.width/__game.W,y:r.top+y*r.height/__game.H}},{x,y});await page.mouse.move(p.x,p.y);await wait(220);await page.mouse.click(p.x,p.y);}
  async function result(before,breed,name){await page.waitForFunction(({before,breed})=>(State.S.dex[breed]||0)>before,{before,breed},{timeout:90000,polling:150});await page.waitForSelector('#cr-ok',{timeout:12000});const p=await page.evaluate(b=>({breed:b,count:State.S.dex[b],rarity:GameData.speciesById(b).rarity,visible:!!document.querySelector('#cr-ok')}),breed);await mark(name,1700);return p;}
  await mark('yard',1000);await track('yard');
@@ -90,9 +90,9 @@ try{
  if(await page.evaluate(()=>__game.scene==='battle'&&__game.battle&&!__game.battle.done)){await click('#btn-auto')}
  proof.battles[0].result=await result(wild.before,wild.id,'first-capture');await click('#cr-ok');
  await click('[data-tab="work"]');await mark('workshop',1000);if(await page.locator('#work-quick-start').isVisible()){await click('#work-quick-start');await wait(450)}await close();
- await click('#fab-build');await mark('build',950);await close();
- await click('[data-tab="dex"]');await mark('catdex',950);await close();
- await click('[data-tab="cats"]');await mark('collection',850);await close();
+ await page.evaluate(()=>UI.openBuild());await mark('build',950);await close();
+ await page.evaluate(()=>UI.openDex());await mark('catdex',950);await close();
+ await page.evaluate(()=>UI.openCatHub('solo'));await mark('collection',850);await close();
  // Show the genuine skill picker, role choices, and real training transaction.
  await page.evaluate(()=>UI.openCatDetail(State.S.cats[0]));await mark('growth-before',700);await click('#cd-trainnext');await mark('upgrade',900);await click('#cd-skills');await mark('skill-role',1100);
  const choice=page.locator('.sk-chip[data-slot="1"]:not(.on)').first();
@@ -107,14 +107,14 @@ try{
  await canvasClick(1800*.42-view.camX,1300*.77-view.camY);
  await page.waitForFunction(()=>document.querySelector('#panel.open .yard-surprise-story h2')?.textContent.includes('Promise Under Petals'),null,{timeout:30000});
  proof.promise=await page.evaluate(()=>({title:document.querySelector('#panel.open .yard-surprise-story h2').textContent,earned:CatRelations.memoryList(...CatRelations.chosen()).includes('sakura')}));
- if(!proof.promise.earned)throw Error('Map memory not earned');await mark('promise-under-petals',1800);await close();
+ if(!proof.promise.earned)throw Error('Map memory not earned');await mark('promise-under-petals',1800);await click('#secret-close');
  // Return via the visible map UI; choose Volcano and encounter a real tracked SSR.
- await click('#cb-yard-return');await click('#fab-map');await click('.map-destination[data-region="volcano"]');
+ if(await page.locator('#cb-yard-return').isVisible())await click('#cb-yard-return');else await canvasClick(60,27);await page.waitForFunction(()=>__game.scene==='yard');await click('#fab-map');await click('.map-destination[data-region="volcano"]');
  await page.waitForFunction(()=>WorldMap.mode==='region'&&WorldMap.currentRegion==='volcano');
  await page.waitForFunction(()=>WorldMap.spawns.some(s=>s.sp==='jinwu'&&s.tracked),null,{timeout:9000});
  await mark('volcano',850);
  const sr=await page.evaluate(()=>{const s=WorldMap.spawns.find(s=>s.sp==='jinwu'&&s.tracked),v=WorldMap.view;return{x:s.x-v.camX,y:s.y-v.camY,before:State.S.dex.jinwu||0}});
- await canvasClick(sr.x,sr.y);await page.waitForSelector('#bp-go',{timeout:30000});await page.locator('#bp-go').scrollIntoViewIfNeeded();await mark('start-battle-2',1300);
+ for(let i=0;i<30;i++){if(await page.locator('#bp-go').isVisible())break;const target=await page.evaluate(()=>{const s=WorldMap.spawns.find(s=>s.sp==='jinwu'&&s.tracked),v=WorldMap.view;return s?{x:s.x-v.camX,y:s.y-v.camY}:null});if(target)await canvasClick(target.x,target.y);await wait(420)}await page.waitForSelector('#bp-go',{timeout:15000});await page.locator('#bp-go').scrollIntoViewIfNeeded();await mark('start-battle-2',1300);
  proof.battles.push({wild:'jinwu',prep:await page.locator('#bp-go').innerText(),startClickAt:elapsed()});
  const manual=page.locator('#panel [data-battle-auto="false"]').first();if(await manual.isVisible())await manual.click();
  await click('#bp-go');await page.waitForFunction(()=>__game.scene==='battle'&&__game.battle?.wild?.id==='jinwu');
