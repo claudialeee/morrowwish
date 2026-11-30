@@ -41,7 +41,24 @@ try{
     await p.evaluate(()=>window.dispatchEvent(new Event('blur')));const t=await p.locator('#time').textContent();await p.waitForTimeout(1100);assert.equal(await p.locator('#time').textContent(),t);
     await p.evaluate(()=>window.dispatchEvent(new Event('focus')));
    }
-   if(slug==='elsewhere'){assert.ok(p.url().includes('delivery=hosted'));await p.locator('[data-choice]').first().scrollIntoViewIfNeeded();}
+   if(slug==='tiny-town'){
+    const grid=await p.locator('#board').boundingBox();
+    assert.ok(grid&&grid.width>=Math.min(width,height)*.38&&grid.height>=Math.min(width,height)*.38&&grid.x>=-2&&grid.y>=-2&&grid.x+grid.width<=width+2&&grid.y+grid.height<=height+2,'Town map clipped '+JSON.stringify(grid));
+    if(width>height&&height<=550){
+      const rail=await p.locator('#cards').boundingBox();assert.ok(rail.x>=grid.x+grid.width-2,'Wish rail must be next to town map');
+    }
+    await p.locator('#cards .wish-card').first().click();
+    await p.locator('#board .tile.target').first().click();
+   }
+   if(slug==='elsewhere'){
+    assert.ok(p.url().includes('delivery=hosted'));
+    await p.locator('[data-choice]').first().scrollIntoViewIfNeeded();
+    if(width>height&&height<=550){
+     const art=await p.locator('#game .scene-picture').boundingBox(),choice=await p.locator('[data-choice]').first().boundingBox();
+     assert.ok(art&&art.x>=-2&&art.y>=-2&&art.height>=height*.55&&art.y+art.height<=height+2&&choice.x>=art.x+art.width-2,'Story art and choices must fit side by side '+JSON.stringify({art,choice}));
+    }
+    await p.locator('[data-choice]').first().click();
+   }
    assert.equal(await p.locator('a[href="/"]:visible').count(),0);
    assert.equal(await p.locator('.mw-settings-share:visible').count(),0);
    assert.equal(metrics.length,0,JSON.stringify(metrics));assert.deepEqual(errors,[]);
