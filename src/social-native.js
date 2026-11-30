@@ -1,5 +1,6 @@
 // D1 coordinates refreshes across Cloudflare isolates. Only successful provider
 // responses replace the last reading, and a failed attempt has its own cooldown.
+// Seven Nov 22 videos plus the Nov 29 Starbell V9 launch.
 export const SOCIAL_EXPECTED_POSTS = 8;
 export const socialCount = value =>
   (typeof value === "number" || typeof value === "string" && /^\d+$/.test(value)) &&

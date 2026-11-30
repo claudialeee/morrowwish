@@ -70,7 +70,10 @@ async function plan(){
       return before.sha==='8524f33595cd9fc13572696a9876bb4a1126626b'&&after.sha==='acefe30839ff24151111d939a448a9a816704690'&&after.previewRun===46319414479&&after.latestAcceptanceRun===46319414474&&after.latestEquivalentSource===after.sha;
     };
     const safeTelemetryCache=p=>p==='scripts/stage-starbell-production.mjs'&&git('rev-parse',candidate+':'+p)==='969a63065ee9afcb0fbd43ab319d5b3bdac3001d';
-    const unexpected=changed.filter(isSitePath).filter(p=>!allowed.test(p)&&!safeBuilder(p)&&!safeTrackerPin(p)&&!safeTelemetryCache(p));
+    // Exact premerge-tested Starbell V9 ledger/manifest and analytics builder. No game assets or routes authorized.
+    const verifiedPromoInputs={'public/promo/social-release-status.json':'daf469ec2bae66a10dba1d76707fc3f4b39512a5','public/promo/starbell/review.json':'239b7436ba0fae86aa16c9e58967e61382201793','scripts/build-pages.mjs':'8156bc4d782b5a4a2e61f5b9746db1a4a77dc9b5'};
+    const safePromoInput=p=>Object.hasOwn(verifiedPromoInputs,p)&&git('rev-parse',candidate+':'+p)===verifiedPromoInputs[p];
+    const unexpected=changed.filter(isSitePath).filter(p=>!allowed.test(p)&&!safeBuilder(p)&&!safeTrackerPin(p)&&!safeTelemetryCache(p)&&!safePromoInput(p));
     if(unexpected.length)throw Error('Dashboard release refused unrelated site changes: '+unexpected.join(', '));
     if(process.env.GENERATE_PROMOS==='true')throw Error('Dashboard release cannot generate promotions');
   }
