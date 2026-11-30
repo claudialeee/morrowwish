@@ -1,4 +1,4 @@
-name: Verify actual CrazyGames desktop and mobile launch and real input
+name: Verify actual CrazyGames mobile canvas touch target and event trace
 on:
   push:
     branches: [release/pawsibly-five-portals-20261129]
