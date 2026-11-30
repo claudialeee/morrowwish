@@ -1,0 +1,26 @@
+name: Cat Bond previous CrazyGames login verification
+on:
+  push:
+    branches: [review/cat-bond-four-platform-media-20261129]
+    paths: [.github/workflows/cat-bond-cg-previous-login-check.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - run: npm install --no-save --no-package-lock playwright
+      - name: Verify authorized original login and existing draft
+        env:
+          CRAZYGAMES_STUDIO_EMAIL: ${{ secrets.CRAZYGAMES_STUDIO_EMAIL || 'morrowwishgames@gmail.com' }}
+          CRAZYGAMES_STUDIO_PASSWORD: ${{ secrets.CRAZYGAMES_STUDIO_PASSWORD }}
+        run: node scripts/cat-bond-cg-previous-login-check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: previous-crazygames-login-check
+          path: .check/crazygames/previous-login-check.json
+          include-hidden-files: true
