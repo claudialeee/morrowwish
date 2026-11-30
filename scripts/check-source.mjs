@@ -137,7 +137,7 @@ if(requiredChannels.some(name=>!channelIds.includes("'"+name+"'"))||
    dashboard.includes("t('notApplicable')"))
  throw Error('Only launched channels may be shown; omit future promo work and leave unavailable metrics blank');
 if(!dashboard.includes("num('pageviews')")||
-   !dashboard.includes("const cv=x.visitFunnel||{}")||
+   !dashboard.includes("const cv=(isRpg?x.storyVisitFunnel:x.visitFunnel)||{}")||
    !dashboard.includes("const c1=conv(cv.startedViews,cv.pageviews)")||
    !dashboard.includes("const c2=conv(cv.finishedViews,cv.startedViews)")||
    !dashboard.includes("const c3=conv(cv.finishedViews,cv.pageviews)")||

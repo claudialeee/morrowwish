@@ -350,18 +350,22 @@ console.log('Actual questionnaire feedback: positive, confusing, negative, retur
 // the RPG outcome cells, even when the old period has many finished battles.
 const summaryRows=inlineScript.slice(inlineScript.indexOf('const visibleGames='),inlineScript.indexOf('const channels='));
 for(const locale of ['zh','en']){
- const nodes={},env={lang:locale,games:[{game:'starbell-preview',pageviews:81,visitFunnel:{pageviews:81,startedViews:39,finishedViews:6},rpgDiagnostics:{storyCompletions:0,views:20,playedViews:10,storyClearViews:0,playedStoryClearViews:0}},{game:'cat-bond',pageviews:12,visitFunnel:{pageviews:12,startedViews:8,finishedViews:7}}],displayOrder:['starbell-preview','cat-bond'],gameNames:{},escapeHTML:x=>String(x??''),format:x=>String(x),pct:(a,b)=>b?Math.round(a/b*1000)/10:0,t:k=>k,$:id=>(nodes[id]??={innerHTML:''})};
+ const nodes={},env={lang:locale,games:[{game:'starbell-preview',pageviews:89,visitFunnel:{pageviews:89,startedViews:46,finishedViews:25},storyVisitFunnel:{pageviews:89,startedViews:46,finishedViews:8},storyClears:8,rpgDiagnostics:{storyCompletions:0,views:12,playedViews:8,storyClearViews:0,playedStoryClearViews:0}},{game:'cat-bond',pageviews:12,visitFunnel:{pageviews:12,startedViews:8,finishedViews:7}}],displayOrder:['starbell-preview','cat-bond'],gameNames:{},escapeHTML:x=>String(x??''),format:x=>String(x),pct:(a,b)=>b?Math.round(a/b*1000)/10:0,t:k=>k,$:id=>(nodes[id]??={innerHTML:''})};
  vm.runInNewContext(summaryRows,env);
  const read=()=>nodes.games.innerHTML.split('</tr>').filter(Boolean).map(row=>[...row.matchAll(/<td>(.*?)<\/td>/g)].map(m=>m[1]));
  let [rpg,cat]=read();
- assert.equal(rpg[3],'0');assert.equal(rpg[6],'0 / 10 · 0%');assert.equal(rpg[7],'0 / 20 · 0%');
+ assert.deepEqual(rpg.slice(1,4),['89','46','8']);
+ assert.equal(rpg[5],'46 / 89 · 51.7%');assert.equal(rpg[6],'8 / 46 · 17.4%');assert.equal(rpg[7],'8 / 89 · 9%');
  assert.equal(cat[3],'7');assert.equal(cat[6],'7 / 8 · 87.5%');
  assert.ok(!nodes.games.innerHTML.includes('<small>')&&!nodes.games.innerHTML.includes('<br>'),'Summary stays single-line and numeric');
- env.games[0].rpgDiagnostics={storyCompletions:3,views:20,playedViews:10,storyClearViews:2,playedStoryClearViews:2};
- vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.equal(rpg[3],'3');assert.equal(rpg[6],'2 / 10 · 20%');assert.equal(rpg[7],'2 / 20 · 10%');
- env.games[0].storyClears=5;vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.equal(rpg[3],'5','Legacy and V2 explicit clears are preserved');
- delete env.games[0].rpgDiagnostics;vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.deepEqual([rpg[3],rpg[6],rpg[7]],['5','',''],'Legacy-only clear stays visible without inventing cohort rates');
- delete env.games[0].storyClears;vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.deepEqual([rpg[3],rpg[6],rpg[7]],['','',''],'No tracking is not zero or a battle result');
+ env.games[0].storyVisitFunnel={pageviews:89,startedViews:46,finishedViews:3};
+ env.games[0].storyClears=8;
+ delete env.games[0].rpgDiagnostics;
+ vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.deepEqual([rpg[3],rpg[6],rpg[7]],['3','3 / 46 · 6.5%','3 / 89 · 3.4%'],'Repeated or carryover clear events do not inflate the visit cohort');
+ env.games[0].storyVisitFunnel.finishedViews=null;
+ vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.deepEqual([rpg[3],rpg[6],rpg[7]],['','',''],'Unknown ending coverage is not zero');
+ delete env.games[0].storyVisitFunnel;
+ vm.runInNewContext(summaryRows,{...env});[rpg]=read();assert.deepEqual([rpg[2],rpg[3],rpg[5],rpg[6],rpg[7]],['','','','',''],'Old API must not substitute battle outcomes or a different cohort');
 }
 assert.ok(inlineScript.includes('Visits with battle results'),'Battle-result visits remain available in gameplay details');
 

@@ -413,6 +413,10 @@ for(const id of ['legacy-clear','legacy-battle']){
 const mixedClears=(await (await api(cachedReq(),env)).json()).byGame.find(g=>g.game==='starbell-preview');
 assert.equal(mixedClears.storyClears,4,'historical explicit clear is retained exactly once');
 assert.equal(mixedClears.rpgDiagnostics.storyCompletions,3,'V2 cohort remains isolated');
+assert.deepEqual(mixedClears.storyVisitFunnel,{pageviews:6,startedViews:6,finishedViews:4,scope:'observed-all-version-story-visits'},'All versions share one visit cohort; explicit ending implies entry, battles are not clears');
+const dayStory=(await (await api(dayReq,env)).json()).byGame.find(g=>g.game==='starbell-preview');
+assert.deepEqual(dayStory.storyVisitFunnel,{pageviews:4,startedViews:4,finishedViews:3,scope:'observed-all-version-story-visits'},'Carryover excluded from the day visit funnel, but retained in story event totals');
+assert.equal(dayStory.storyClears,4);
 console.log('All-version explicit clear aggregation, duplicate delivery and V2 cohort isolation PASS.');
 
 

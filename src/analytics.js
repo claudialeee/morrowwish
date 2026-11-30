@@ -312,7 +312,7 @@ function mainStats(x){
     const finishedIds=viewsWith(d=>Number(d.signals?.funnel_first_finish)>0||Number(d.ends)>0);
     const finishedStarted=[...finishedIds].filter(id=>startedIds.has(id));
     const funnelAvailable=sessionsOf.some(r=>r.view_id&&visitIds.has(r.view_id)&&
-      (Number(r.data.signals?.funnel_first_run)>0||Number(r.data.signals?.funnel_first_finish)>0||
+      ((isBond&&Number(r.data.signals?.bond_enter)>0)||Number(r.data.signals?.funnel_first_run)>0||Number(r.data.signals?.funnel_first_finish)>0||
        Number(r.data.starts)>0||Number(r.data.ends)>0));
     const visitFunnel=funnelAvailable?{pageviews:distinctPageVisits,startedViews:startedIds.size,
       finishedViews:finishedStarted.length,scope:"page-load-funnel"}:null;
@@ -370,7 +370,22 @@ function mainStats(x){
     const sourceMetrics=[...bySource.values()].sort((a,b)=>b.views-a.views);
     return {trackedViews:ids.size,playedViews:played.size,playedBrowsers:knownBrowsers.size,effectiveBrowsers:effectiveBrowsers.size,fiveMinuteEligible:mature.length,fiveMinuteViews:five,avgActiveSeconds:played.size?Math.round([...played].reduce((n,id)=>n+(active.get(id)||0),0)/played.size):null,mode,sourceMetrics,dailyEffective,chapterProgress,signalViews,signalCounts:Object.fromEntries(counts)};
   };
-  const byGame=[...new Set(rows.map(r=>r.game).filter(Boolean))].map(game=>{let g=rows.filter(r=>r.game===game);let z=score(g);const sources={direct:0,internal:0,external:0};for(let r of g.filter(r=>r.kind==="visit")){if(r.data.source in sources)sources[r.data.source]++}const previewModes=game==="starbell-preview"?Object.fromEntries(["portrait","landscape","unknown"].map(mode=>[mode,g.filter(r=>r.kind==="visit"&&(r.data.previewMode||"unknown")===mode).length])):undefined;const rpgDiagnostics=previewModes?starbellDiagnostics(g,x):null;const observedClears=previewModes?g.filter(r=>r.kind==="session").reduce((n,r)=>n+Math.min(10000,Math.max(0,Math.floor(Number(r.data.signals?.rpg_ending)||0))),0):0;const storyClears=previewModes?(observedClears>0||rpgDiagnostics?observedClears:null):null;return {game,...z,sources,engagement:engagement(g),...(previewModes?{previewModes,storyClears,rpgDiagnostics}:{})}}).sort((a,b)=>b.pageviews-a.pageviews);
+  // All-version story funnel: one page load is one unit at every stage.
+  // An explicit ending proves play even when the entry beacon was lost.
+  // Carryover/orphan ending events remain in storyClears, not in a visit cohort.
+  const storyVisitFunnel=(g,storyClears)=>{
+    const visits=g.filter(r=>r.kind==="visit"),ids=new Set(visits.map(r=>r.view_id).filter(Boolean));
+    const played=new Set(),cleared=new Set();
+    for(const r of g){
+      if(r.kind!=="session"||!ids.has(r.view_id))continue;
+      const s=r.data.signals||{},ending=Number(s.rpg_ending)>0;
+      if(ending||Number(s.bond_enter)>0||Number(s.rpg_new)>0||Number(s.rpg_continue)>0)played.add(r.view_id);
+      if(ending)cleared.add(r.view_id);
+    }
+    const pageviews=uniq(visits.map(pageVisitKey));
+    return {pageviews,startedViews:played.size,finishedViews:storyClears==null?null:cleared.size,scope:"observed-all-version-story-visits"};
+  };
+  const byGame=[...new Set(rows.map(r=>r.game).filter(Boolean))].map(game=>{let g=rows.filter(r=>r.game===game);let z=score(g);const sources={direct:0,internal:0,external:0};for(let r of g.filter(r=>r.kind==="visit")){if(r.data.source in sources)sources[r.data.source]++}const previewModes=game==="starbell-preview"?Object.fromEntries(["portrait","landscape","unknown"].map(mode=>[mode,g.filter(r=>r.kind==="visit"&&(r.data.previewMode||"unknown")===mode).length])):undefined;const rpgDiagnostics=previewModes?starbellDiagnostics(g,x):null;const observedClears=previewModes?g.filter(r=>r.kind==="session").reduce((n,r)=>n+Math.min(10000,Math.max(0,Math.floor(Number(r.data.signals?.rpg_ending)||0))),0):0;const storyClears=previewModes?(observedClears>0||rpgDiagnostics?observedClears:null):null;return {game,...z,sources,engagement:engagement(g),...(previewModes?{previewModes,storyClears,storyVisitFunnel:storyVisitFunnel(g,storyClears),rpgDiagnostics}:{})}}).sort((a,b)=>b.pageviews-a.pageviews);
   const byDay=dates.map(day=>{let r=rows.filter(x=>localDay(Number(x.ts)||Date.parse(x.day+"T00:00:00Z"))===day),v=r.filter(x=>x.kind==="visit"),s=r.filter(x=>x.kind==="session");return {day,pageviews:v.length,visitors:visitors(v),starts:sum(s,"starts"),retries:sum(s,"retries"),shares:sum(s,"shares")}});
   // Acquisition view: one compact channel row across all visible games.
   // Only real game-page visits count towards start rate; homepage and internal hops
