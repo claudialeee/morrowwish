@@ -82,7 +82,7 @@ let gallery=(()=>{try{return JSON.parse(localStorage.getItem(STORAGE)||"{}")}cat
 if(!gallery||typeof gallery!=="object"||Array.isArray(gallery))gallery={};
 let state=null,lastWorld=null;
 const uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random().toString(36).slice(2);
-const tracked=()=>navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=="1"&&!["qa","rpgDev","developer","autodev"].some(k=>new URLSearchParams(location.search).has(k));
+const tracked=()=>!window.MWGamePix&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=="1"&&!["qa","rpgDev","developer","autodev"].some(k=>new URLSearchParams(location.search).has(k));
 const visitor=(()=>{if(!tracked())return "";try{return localStorage.getItem("arcade-visitor-v2")||uid()}catch{return ""}})();
 function track(event,data={}){
  if(!tracked())return;
@@ -181,7 +181,7 @@ function art(id){
 
 function renderHome(){
  state=null;window.DreamAudio?.setWorld("home");
- history.replaceState({}, "", "/elsewhere/"+(lang==="zh"?"?lang=zh":""));
+ history.replaceState({}, "", "/elsewhere/"+(window.MWGamePix?"?platform=gamepix&delivery=hosted&lang="+lang:(lang==="zh"?"?lang=zh":"")));
  $("#home").hidden=false;$("#game").hidden=true;$("#ending").hidden=true;
  const unlocked=Object.entries(gallery).reduce((n,[id,v])=>n+(story(id)&&Array.isArray(v)?v.filter(x=>Number.isInteger(x)&&x>=0&&x<=9).length:0),0);
  const galleryHtml=META.map(m=>{
@@ -197,13 +197,14 @@ function renderHome(){
 }
 function openWorld(id,retry=false,push=true){
  if(!story(id))return;
+ window.MWGamePix?.start();
  lastWorld=id;
  state={id,route:null,stage:0,selected:null,history:[],scores:{proof:0,allies:0,leverage:0},secret:false,seen:{},revealed:{},completed:false,runId:uid(),session:uid()};
  window.DreamAudio?.setWorld(id);
  if(retry)track("life_restarted",{world:id});
  track("world_open",{world:id,resume:false});
  $("#home").hidden=true;$("#game").hidden=false;$("#ending").hidden=true;
- if(push)history.pushState({world:id},"","/elsewhere/?world="+encodeURIComponent(id)+(lang==="zh"?"&lang=zh":""));
+ if(push)history.pushState({world:id},"","/elsewhere/?world="+encodeURIComponent(id)+(window.MWGamePix?"&platform=gamepix&delivery=hosted&lang="+lang:(lang==="zh"?"&lang=zh":"")));
  renderStage();closeToTop();document.title=T(meta(id).name)+" — Elsewhere";
 }
 function randomWorld(){

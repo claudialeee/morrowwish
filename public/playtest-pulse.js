@@ -1,6 +1,7 @@
 /* Single-question, optional after-game feedback for games that don't already ask.
    No sign-in, no text entry and no interruption during gameplay. */
 (()=>{'use strict';
+ if(window.MWGamePix)return;
  const game=document.body.dataset.game||location.pathname.split('/').filter(Boolean)[0];
  if(!['pawsibly-innocent','flip-dash','parcel-panic','pocket-aquarium'].includes(game))return;
  const isZh=()=>game==='pocket-aquarium'?
