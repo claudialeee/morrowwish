@@ -3174,3 +3174,15 @@ All 4 combat scripts + npm check GREEN after each group.
 RSI cycle 2026-11-30T05:16:32Z (post-speed + shipped-fixes environment): disciplined-hug 0.390→0.375 (shipped changes shrank baseline absolute margin); archive coverage 3→6/256 (+3 niches: post-speed-whiff-tight 0.345 2nd, post-speed-closing-driven 0.321, post-speed-mid-conservative 0.306, post-speed-oscillator-slow 0.296). 4/5 agents archived. No agent beat baseline on held-out seeds — 7th strength FAIL consistent with session verdict.
 
 **BALANCE WIN** (unexpected visible progress): worst element grass 0.33 → **best** grass 0.47; best dark 0.45 → **worst** light 0.36. Gap 0.126 → **0.107** (−15%), CV 0.116 → **0.086** (−26%). Drive: thornLash 1.5→1.95 directly lifted grass melee ceiling; speed 120→100 + fighter 0.95 further shifted role dynamics. This is the first measurable "progression" visible in balance-probe this session. Dark fell (highest-DPS element lost relative dominance in slower env).
+
+## Ships
+2026-11-30 combat-log driven fixes (owner's live 月月 vs team log audit):
+- #3 元素隔离诊断 (task #116): NOT A BUG. 焰焰(jinwu) 是 dual-element (fire+light secondary skills.js:647); highGround (light leap) 合法 splash. #56 元素隔离 仍工作.
+- #1 melee fire-gate fix (task #117, battle.js:1621): 收紧 dist<=64+r*0.65+4 (~76-80) → dist<=meleeReach+8 (~58) 消除空刷 attempt. 玩家可见: melee 猫不再 spam 不打中的 Q.
+- #4 fighter 0.95 诊断 (task #118): KEEP 0.95. Root cause 是 fire-gate 不是 speed. Combat-matrix fighter 0.95 下全绿.
+- #2 ally AOE dodge (task #119, battle.js:1003-1035): incomingSmash 扩展 cover nova/enemyUlt telegraph + aoe-lob projectile (owner=wild + burst + ttl<=0.6s). Fix glareField 3× hit ally 的 no-dodge 问题.
+
+All 4 shipped + all 4 combat scripts + npm run check GREEN throughout.
+- #2B element-advantage emergency dodge (task #120, battle.js:1495-1501): threat.p.skill.element lookup + f.cat.species × this.elemMult >=1.5 强制 sidestep. 保留 autoDodgeChance 0.45 base ("fights have stakes"), 但 2x 元素克制时必 dodge. 修 log 里 月月(light) basic 对 星星(dark) 3× 命中打走 60% HP 的 systemic 劣势. All green.
+- #2B revised: 100% force → re-roll at min(0.85, base+0.35). Owner rule "fights have stakes, never 100% dodge". Dodge rate: healthy 45→80%, hurt 62→85cap%, critical 80→85cap%. Volley force 100% unchanged (design-intent). All green.
+- #2B capped 70% (owner "70%"): min(0.70, base+0.20). Final element-emergency rates: healthy 65%, hurt/critical 70% cap. Never above 70% for single shots.
