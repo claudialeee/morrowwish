@@ -17,7 +17,7 @@ const run=(cmd,args,opts={})=>execFileSync(cmd,args,{cwd:repo,encoding:'utf8',st
 const git=(...args)=>run('git',args).trim();
 const output=()=>Object.fromEntries(fs.readFileSync(out,'utf8').trim().split('\n').filter(Boolean).map(l=>l.split('=')));
 const initial={
- 'README.md':'docs','public/cat-bond/index.html':'cat home','public/cat-bond/js/battle.js':'cat battle','public/cat-bond/js/ui.js':'cat UI','public/cat-bond/assets/a.webp':'old image',
+ 'README.md':'docs','public/cat-bond/index.html':'cat home','public/cat-bond/js/battle.js':'cat battle','public/cat-bond/js/ui.js':'cat UI','public/cat-bond/assets/a.webp':'old image','public/cat-bond/css/style.css':'old layout',
  'public/pawsibly-innocent/index.html':'paw home','public/pawsibly-innocent/game.js':'paw rules','public/pawsibly-innocent/single-screen.css':'paw style','public/pawsibly-innocent/art/a.png':'old image',
  'public/studio-insights/index.html':'dashboard','public/telemetry.js':'telemetry','public/index.html':'homepage','public/lang.js':'language','public/flip-dash/game.js':'flip','public/tiny-town/game-v4.js':'tiny',
  'src/analytics.js':'analytics','src/worker.js':'router','src/social-native.js':'providers','scripts/starbell-production-pin.json':'pin','scripts/build-pages.mjs':'build','scripts/stage-starbell-production.mjs':'stage',
@@ -62,6 +62,9 @@ try{
  scenario('Cat Bond media replacement',{'public/cat-bond/assets/a.webp':'new image'},{...off,cat:true,cat_scope:'media'});
  scenario('Cat Bond new image requires reference coverage',{'public/cat-bond/assets/b.webp':'new path'},{...off,cat:true,cat_scope:'full'});
  scenario('Cat Bond removed asset fails closed',{'public/cat-bond/assets/a.webp':null},{...off,cat:true,cat_scope:'full'});
+ scenario('Cat Bond CSS only',{'public/cat-bond/css/style.css':'new style'},{...off,cat:true,cat_scope:'layout'});
+ scenario('Cat Bond CSS plus logic',{'public/cat-bond/css/style.css':'new style','public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'full'});
+ scenario('Cat Bond CSS deletion fails closed',{'public/cat-bond/css/style.css':null},{...off,cat:true,cat_scope:'full'});
  scenario('Cat Bond combat',{'public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'full'});
  scenario('Pawsibly media',{'public/pawsibly-innocent/art/a.png':'new image'},{...off,paw:true,paw_scope:'media'});
  scenario('Pawsibly CSS only',{'public/pawsibly-innocent/single-screen.css':'new style'},{...off,paw:true,paw_scope:'layout'});
@@ -77,6 +80,19 @@ try{
  scenario('checkpoint flag only',{'cloudflare-pages/wrangler.jsonc':'{"name":"fixture","vars":{"ANALYTICS_DURABLE_CHECKPOINT":"1"}}'},{...off,site:true,analytics:true},'site');
  scenario('database binding/config change fails closed',{'cloudflare-pages/wrangler.jsonc':'{"name":"other","vars":{"ANALYTICS_DURABLE_CHECKPOINT":"0"}}'},{...off,site:true,analytics:true},'full');
 
+ // Test the actual coalescing planner against independent QA verdicts.
+ sha=commit({'public/cat-bond/js/battle.js':'approved battle','public/pawsibly-innocent/game.js':'approved paw'});
+ function publication(cat,paw,st=state()){
+   fs.writeFileSync(out,'');
+   run(process.execPath,[planner,'plan-publish'],{env:{...env(sha,st),SITE_SHA:st.sha,CAT_SHA:base,PAW_SHA:base,CAT_APPROVED:String(cat),PAW_APPROVED:String(paw)}});
+   const data=output();return {selected:JSON.parse(data.selected),manifest:JSON.parse(data.manifest)};
+ }
+ assert.deepEqual(publication(true,true),{selected:['cat-bond','pawsibly-innocent'],manifest:state(base,sha,sha)});
+ assert.deepEqual(publication(true,false),{selected:['cat-bond'],manifest:state(base,sha,base)});
+ assert.deepEqual(publication(false,true),{selected:['pawsibly-innocent'],manifest:state(base,base,sha)});
+ assert.deepEqual(publication(false,false),{selected:[],manifest:state()});
+ assert.deepEqual(publication(true,true,state(base,sha,base)),{selected:['pawsibly-innocent'],manifest:state(base,sha,sha)});
+ count+=5;console.log('PASS: atomic publication plans preserve independently approved game versions');
  // Explicit dashboard release may preserve unshipped independent game versions,
  // but it cannot skip unrelated site changes or force an identical deployment.
  sha=commit({'public/studio-insights/index.html':'new dashboard','public/cat-bond/js/ui.js':'unshipped UI'});

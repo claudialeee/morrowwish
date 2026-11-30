@@ -17,11 +17,21 @@ on:
       - 'scripts/test-release-scenarios.mjs'
       - 'scripts/cloudflare-online-qa-budget.mjs'
       - 'scripts/stage-starbell-production.mjs'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-cloudflare.yml'
+      - '.github/workflows/cat-bond-commercial-review.yml'
+      - '.github/workflows/verify-release-cost-contract.yml'
+      - 'scripts/scoped-game-release.mjs'
+      - 'scripts/build-pages.mjs'
+      - 'scripts/test-release-cost-contract.mjs'
+      - 'scripts/test-release-scenarios.mjs'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: studio-release-cost-contract
+  group: studio-release-cost-contract-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   contract:
@@ -33,6 +43,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
+          node --check scripts/build-pages.mjs
           node --check scripts/scoped-game-release.mjs
           node --check scripts/release-asset-integrity.mjs
           node --check scripts/browser-test-pawsibly.mjs
