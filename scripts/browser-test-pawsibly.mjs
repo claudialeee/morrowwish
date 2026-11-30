@@ -208,9 +208,15 @@ try{
    const tutorial=await context.newPage();
    await tutorial.route('**/api/session',r=>r.fulfill({status:204,body:''}));
    if(skin>0)await tutorial.addInitScript(cat=>localStorage.setItem('pawsibly-innocent-save-v1',JSON.stringify({cat,unlocked:7,best:Object.fromEntries(Array.from({length:8},(_,i)=>['room-'+i,{stars:3,score:1000}]))})),skin);
-   const tutorialURL=new URL(url);if(skin) tutorialURL.searchParams.set('tutorial','1');
+   const tutorialURL=new URL(url);tutorialURL.searchParams.delete('tutorial');
    await tutorial.goto(tutorialURL.href,{waitUntil:'load'});
    await tutorial.evaluate(()=>window.MorrowwishI18n.set('en'));
+   assert.ok(await tutorial.locator('#coachSpot').evaluate(e=>e.classList.contains('active')),'Default entry shows tutorial even with existing stars');
+   await tutorial.locator('#guideHelp').click();
+   await tutorial.locator('#skipTutorial').click();
+   assert.equal(await tutorial.evaluate(()=>window.__PAWSIBLY_TEST__.getState().coachTile),null,'Explicit skip clears cue');
+   await tutorial.reload({waitUntil:'load'});
+   assert.ok(await tutorial.locator('#coachSpot').evaluate(e=>e.classList.contains('active')),'Default reentry restores tutorial');
    let finished=false,boardTaps=0;
    for(let i=0;i<40;i++){
     const state=await tutorial.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {done:s.done,steps:s.steps,cat:s.cat,cue:s.coachTile,animating:s.yarnAnimating,spotted:s.everSpotted,caught:s.caughtCount}});

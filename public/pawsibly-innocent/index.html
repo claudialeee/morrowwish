@@ -275,7 +275,7 @@ html.cg-play .stealth-actionbar{min-height:0}
 .stage.victory .modal{animation:heist-celebrate .38s cubic-bezier(.2,1.3,.4,1) both}
 @keyframes heist-celebrate{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.stage.victory .modal{animation:none}}
-</style><link rel="stylesheet" href="/pawsibly-innocent/single-screen.css?v=target-tap-20261128-1"><link rel="preload" href="/audio/cat-happy-clappy.ogg" as="audio" type="audio/ogg"><script src="/lang.js" defer></script><script src="/studio-audio.js" defer></script><script src="/social-share.js?v=full-share-yarn-20261121-2" defer></script><script src="/pawsibly-innocent/game.js?v=target-tap-20261128-1" defer></script><meta name="twitter:card" content="summary_large_image"></head>
+</style><link rel="stylesheet" href="/pawsibly-innocent/single-screen.css?v=target-tap-20261128-1"><link rel="preload" href="/audio/cat-happy-clappy.ogg" as="audio" type="audio/ogg"><script src="/lang.js" defer></script><script src="/studio-audio.js" defer></script><script src="/social-share.js?v=full-share-yarn-20261121-2" defer></script><script src="/pawsibly-innocent/game.js?v=room-one-guide-20261129-1" defer></script><meta name="twitter:card" content="summary_large_image"></head>
 <body><audio id="catRecordedMusic" preload="auto" loop src="/audio/cat-happy-clappy.ogg" aria-hidden="true" hidden></audio><button id="musicPermission" class="music-permission" type="button" hidden aria-label="Play background music">♫ Play music</button><header class="sitebar"><div class="cat-sound-controls" aria-label="Audio settings"><button class="button music-button" id="music" type="button" aria-pressed="true">♫ Music: On</button><button class="button mint" id="sound" type="button">🔊 Sound effects: On</button></div></header>
 <main class="wrap single-screen-game">
 <div class="board-layout">
@@ -392,6 +392,7 @@ html.cg-play .stealth-actionbar{min-height:0}
       <span class="rules-kicker" id="rulesKicker">HOW TO PLAY</span>
       <h3 id="howTitle" class="menu-section-title">Three steps to freedom</h3>
       <button type="button" class="back menu-home" id="replayTutorial">Replay guided Room 1</button>
+      <button type="button" class="back menu-home" id="skipTutorial" hidden>Skip tutorial (this run)</button>
       <p id="howBody">Every cat step moves the human, unless they're investigating your yarn.</p>
       <div class="menu-help-step"><strong id="ruleStep1Title">Tap to move</strong><span id="ruleStep1Text">Tap a tile or use arrow keys.</span></div>
       <div class="menu-help-step"><strong id="ruleStep2Title">Steal 3 fish</strong><span id="ruleStep2Text">Pink tiles show the owner's vision.</span></div>
