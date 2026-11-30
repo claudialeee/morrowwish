@@ -559,7 +559,12 @@ assert.equal(coached.steps,22,'Tutorial must take exactly the verified 22 turns'
 assert.equal(coached.spottedCount,0,'Guided run must never be spotted');
 assert.equal(coached.caughtCount,0,'Guided run must avoid captures');
 assert.equal(coached.resultStars,3,'A fresh player earns three stars following the tutorial');
-test.choose(0,false);assert.equal(test.getState().coachTile,null,'A completed first room must not force tutorial on replay');
+test.choose(0,false);assert.ok(test.getState().coachTile,'A completed first room still starts with guided mode');
+assert.match(nodes.get('visionTip').textContent,/TUTORIAL/);
+nodes.get('guideHelp').onclick();nodes.get('skipTutorial').onclick();
+assert.equal(test.getState().coachTile,null,'Explicit skip removes the cue for this run');
+assert.doesNotMatch(nodes.get('visionTip').textContent,/TUTORIAL/);
+test.choose(0,false);assert.ok(test.getState().coachTile,'Retry restores the guide after an explicit skip');
 const progressBeforeTutorialReplay=JSON.stringify(JSON.parse(saved['pawsibly-innocent-save-v1']));
 nodes.get('guideHelp').onclick();nodes.get('replayTutorial').onclick();
 assert.equal(test.getState().coachForced,true,'Explicit replay restores guided mode for returning players');
