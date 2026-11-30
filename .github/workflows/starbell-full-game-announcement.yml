@@ -1,0 +1,26 @@
+name: Publish approved Starbell full game announcement on Bluesky
+on:
+  push:
+    branches: ['social/starbell-full-game-announcement-20261129']
+    paths: ['.github/workflows/starbell-full-game-announcement.yml']
+permissions:
+  contents: read
+concurrency:
+  group: starbell-full-game-announcement-20261129
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/publish-starbell-full-game-announcement.mjs
+          sparse-checkout-cone-mode: false
+      - name: Verify full game is live before announcing
+        run: |
+          curl -fsSL --max-time 20 https://morrowwish.vercel.app/ -o /tmp/mw-home.html
+          grep -Fq 'FREE FULL GAME' /tmp/mw-home.html
+      - run: node scripts/publish-starbell-full-game-announcement.mjs
+        env:
+          MORROW_BLUESKY_APP_PASSWORD: ${{ secrets.MORROW_BLUESKY_APP_PASSWORD }}
