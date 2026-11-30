@@ -1,0 +1,31 @@
+name: Cat media packaging browser acceptance
+on:
+  pull_request:
+    paths:
+      - 'scripts/stage-cat-media.mjs'
+      - 'scripts/test-cat-media-browser.mjs'
+      - '.github/workflows/cat-media-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cat-media-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: public/audio/cat-happy-clappy.ogg
+          key: mw-cc0-audio-v1-${{ hashFiles('scripts/fetch-cat-music.sh') }}
+      - run: bash scripts/fetch-cat-music.sh
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/test-cat-media-browser.mjs

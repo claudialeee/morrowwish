@@ -2,11 +2,11 @@
 (()=>{
   'use strict';
   const SRC='/cat-bond/assets/gold-coin.svg?v=gold-currency-20261122';
-  const img=new Image(); img.src=SRC;
+  const img=new Image(); if(window.MWMedia)window.MWMedia.image(img,SRC);else img.src=SRC;
   const SKIP='script,style,noscript,textarea,code,pre,svg';
   function icon(){
     const el=document.createElement('img');el.className='cb-gold-coin';
-    el.src=SRC;el.alt='coin';el.draggable=false;return el;
+    if(window.MWMedia)window.MWMedia.image(el,SRC);else el.src=SRC;el.alt='coin';el.draggable=false;return el;
   }
   function replace(node){
     if(node?.nodeType!==3||!node.nodeValue?.includes('🪙'))return false;

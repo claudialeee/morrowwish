@@ -3,7 +3,6 @@ on:
   # The main release pipeline runs the complete game-only gate on push.
   pull_request:
     paths:
-      - 'public/cat-bond/**'
       - 'public/game-fullscreen.js'
       - 'scripts/cat-bond-touch-smoke.mjs'
       - 'scripts/cat-bond-panel-scroll-smoke.mjs'
@@ -23,8 +22,10 @@ on:
       - 'public/studio-audio.js'
       - 'scripts/cat-bond-scale-smoke.mjs'
       - 'scripts/cat-bond-squad-smoke.mjs'
-      - '.github/workflows/cat-bond-mobile.yml'
   workflow_dispatch:
+concurrency:
+  group: cat-bond-mobile-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -72,7 +73,7 @@ jobs:
           node scripts/cat-bond-scale-smoke.mjs
 
       - name: Save legacy art comparison screenshots
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: cat-bond-32-adult-forms
@@ -81,7 +82,7 @@ jobs:
           retention-days: 7
 
       - name: Save eight distinct in-battle ultimate VFX review frames
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: cat-bond-eight-ult-vfx-review
@@ -90,7 +91,7 @@ jobs:
           retention-days: 7
 
       - name: Save duo animation visual QA screenshots
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: cat-bond-duo-visual-qa
@@ -98,7 +99,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Save unlocked duo-only preview screenshots
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: cat-bond-duo-preview
@@ -107,7 +108,7 @@ jobs:
           retention-days: 7
 
       - name: Save mobile build positioning and combat button clearance
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: cat-bond-mobile-control-clearance
@@ -118,7 +119,7 @@ jobs:
           retention-days: 7
 
       - name: Save map and battle visibility screenshots
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: cat-bond-cat-scale-qa
@@ -127,7 +128,7 @@ jobs:
           retention-days: 7
 
       - name: Save prebattle party-selection screenshots
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: cat-bond-squad-qa

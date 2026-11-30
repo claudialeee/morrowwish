@@ -7,7 +7,7 @@ import os from 'node:os';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {equalPublishedAsset} from './release-asset-integrity.mjs';
 const games=['cat-bond','pawsibly-innocent'];
-const siteInputs=['public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json','scripts/discovery.mjs','scripts/render-social-cards.mjs','scripts/fetch-cat-music.sh','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json'];
+const siteInputs=['public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','scripts/stage-cat-media.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json','scripts/discovery.mjs','scripts/render-social-cards.mjs','scripts/fetch-cat-music.sh','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json'];
 const isSitePath=p=>!games.some(g=>p.startsWith('public/'+g+'/'));
 const origin='https://morrowwish.pages.dev',proxy='https://morrowwish.vercel.app';
 const shaOK=s=>typeof s==='string'&&/^[0-9a-f]{40}$/.test(s);
@@ -129,16 +129,24 @@ async function plan(){
     return 'full';
   };
   if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
-  const builder='scripts/build-pages.mjs';
-  const staticHeaders=changed.includes(builder)&&staticHeadersOnly(git('show',state.sha+':'+builder),git('show',candidate+':'+builder));
-  const cdnOnly=staticHeaders&&changed.filter(isSitePath).every(p=>p===builder)&&process.env.GENERATE_PROMOS!=='true';
+  const builder='scripts/build-pages.mjs',mediaBuilder='scripts/stage-cat-media.mjs';
+  const mediaImport="import { stageCatMedia } from './stage-cat-media.mjs';\n";
+  const mediaStage="// Static media staging must never change the protected Worker or dynamic routes.\nconst protectedBefore=['_worker.js','_routes.json'].map(name=>fs.readFileSync(path.join(out,name)));\nstageCatMedia(out);\nfor(const [i,name] of ['_worker.js','_routes.json'].entries())if(!protectedBefore[i].equals(fs.readFileSync(path.join(out,name))))throw Error('Media staging changed protected output: '+name);\n";
+  const withoutMediaStage=source=>source.replace(mediaImport,'').replace(mediaStage,'');
+  const builderBefore=changed.includes(builder)?run('git',['show',state.sha+':'+builder]):'';
+  const builderAfter=changed.includes(builder)?run('git',['show',candidate+':'+builder]):'';
+  const mediaWiringOnly=builderBefore!==builderAfter&&withoutMediaStage(builderBefore)===withoutMediaStage(builderAfter);
+  const staticHeaders=changed.includes(builder)&&(mediaWiringOnly||staticHeadersOnly(builderBefore,builderAfter));
+  const mediaBuildChanged=changed.includes(mediaBuilder)||mediaWiringOnly;
+  const cdnOnly=(staticHeaders||mediaBuildChanged)&&changed.filter(isSitePath).every(p=>p===mediaBuilder||(p===builder&&staticHeaders))&&process.env.GENERATE_PROMOS!=='true';
+  const mediaChanged=mediaBuildChanged||changed.some(p=>/^public\/(?:art\/(?:cat-bond|pawsibly)|audio\/cat-happy-clappy|icons\/(?:cat-bond|pawsibly))/.test(p));
   const analytics=changed.some(p=>['src/analytics.js','src/analytics-checkpoint.js','src/worker.js','public/telemetry.js','cloudflare-pages/wrangler.jsonc'].includes(p)||(p===builder&&!staticHeaders));
   // Stable cache identity depends on actual RPG build inputs, not unrelated site commits.
   const stageCacheKey=sha=>{
     try{return git('rev-parse',sha+':scripts/starbell-production-pin.json')+'-'+git('rev-parse',sha+':scripts/stage-starbell-production.mjs');}
     catch{return sha;}
   };
-  emit({starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
+  emit({media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's
@@ -156,9 +164,15 @@ async function stageQA(game){
   restore(candidate,'public/'+game);
 }
 async function stageSite(){
-  const state=await live();
-  for(const game of games)restore(state.gameShas[game],'public/'+game);
-  fs.appendFileSync(process.env.GITHUB_ENV,'MW_GAME_SHAS='+JSON.stringify(state.gameShas)+'\nMW_SITE_BASE_SHA='+state.sha+'\n');
+  // A pure static media build can publish already-approved games in the same
+  // atomic Pages upload. Shared runtime changes still use independent releases.
+  const coalesce=process.env.COALESCE_GAMES==='true';
+  const prepared=coalesce?await preparePublication():null;
+  const state=prepared?.state||await live(),pins=prepared?.next.gameShas||state.gameShas;
+  for(const game of games)restore(pins[game],'public/'+game);
+  const selected=prepared?.selected||[];
+  for(const game of selected)guardLatest(game);
+  fs.appendFileSync(process.env.GITHUB_ENV,'MW_GAME_SHAS='+JSON.stringify(pins)+'\nMW_SITE_BASE_SHA='+state.sha+'\nMW_COALESCED_GAMES='+JSON.stringify(selected)+'\n');
 }
 async function assertLive(expected){
   for(const host of [origin,proxy]){
@@ -207,6 +221,27 @@ async function preparePublication(){
   for(const game of selected)next.gameShas[game]=candidate;
   return {state,approvedBases,selected,next};
 }
+async function verifyPublishedGames(out,selected,approvedBases,next){
+  const changed=selected.flatMap(game=>run('git',['diff','--name-only','--diff-filter=ACMRT','-z',approvedBases[game],candidate,'--','public/'+game]).split('\0').filter(Boolean).map(p=>p.slice(7)));
+  const core=games.flatMap(game=>(game==='cat-bond'?['index.html','js/game.js','js/battle.js','css/style.css']:['index.html','game.js','single-screen.css']).map(p=>game+'/'+p));
+  // The content-addressed route is the player-facing media URL. Verify
+  // its bytes once, rather than downloading both identical copies.
+  const mediaManifest=path.join(out,'_media','manifest.json');
+  const aliases=fs.existsSync(mediaManifest)?JSON.parse(fs.readFileSync(mediaManifest,'utf8')):{};
+  for(const rel of new Set([...changed,...core])){
+    const alias=aliases['/'+rel];
+    if(alias){
+      if(!/^\/_media\/[0-9a-f]{64}\/[A-Za-z0-9._-]+$/.test(alias))throw Error('Invalid immutable media alias: '+alias);
+      if(!fs.readFileSync(path.join(out,rel)).equals(fs.readFileSync(path.join(out,alias.slice(1)))))throw Error('Immutable alias differs from stable media: '+rel);
+      await verifyBytes(origin,out,alias.slice(1));
+    }else await verifyBytes(origin,out,rel);
+  }
+  // Check both official entry points; verify each approved game's main code.
+  const proxyRoutes=[...games.map(g=>g+'/index.html'),...selected.map(g=>g+'/'+(g==='cat-bond'?'js/game.js':'game.js'))];
+  for(const rel of proxyRoutes)await verifyBytes(proxy,out,rel);
+  for(const game of selected)console.log('SCOPED PRODUCTION VERIFIED '+game+' '+candidate);
+  for(const game of games.filter(g=>!selected.includes(g)))console.log('Preserved '+game+' '+next.gameShas[game]);
+}
 async function publish(){
   const {state,approvedBases,selected,next}=await preparePublication();
   if(!selected.length){console.log('No approved changed game to publish');return;}
@@ -228,14 +263,7 @@ async function publish(){
     for(const game of selected)guardLatest(game);
     run('npx',['wrangler','pages','deploy','public','--project-name','morrowwish','--branch','main'],{cwd:path.join(work,'cloudflare-pages'),stdio:'inherit'});
     await assertLive(next);
-    const changed=selected.flatMap(game=>run('git',['diff','--name-only','--diff-filter=ACMRT','-z',approvedBases[game],candidate,'--','public/'+game]).split('\0').filter(Boolean).map(p=>p.slice(7)));
-    const core=games.flatMap(game=>(game==='cat-bond'?['index.html','js/game.js','js/battle.js','css/style.css']:['index.html','game.js','single-screen.css']).map(p=>game+'/'+p));
-    for(const rel of new Set([...changed,...core]))await verifyBytes(origin,out,rel);
-    // Check both official entry points; verify each approved game's main code.
-    const proxyRoutes=[...games.map(g=>g+'/index.html'),...selected.map(g=>g+'/'+(g==='cat-bond'?'js/game.js':'game.js'))];
-    for(const rel of proxyRoutes)await verifyBytes(proxy,out,rel);
-    for(const game of selected)console.log('SCOPED PRODUCTION VERIFIED '+game+' '+candidate);
-    for(const game of games.filter(g=>!selected.includes(g)))console.log('Preserved '+game+' '+next.gameShas[game]);
+    await verifyPublishedGames(out,selected,approvedBases,next);
   }finally{
     spawnSync('git',['worktree','remove','--force',work],{stdio:'inherit'});
     fs.rmSync(root,{recursive:true,force:true});
@@ -247,6 +275,20 @@ else if(command==='stage-qa')await stageQA(process.argv[3]);
 else if(command==='stage-site')await stageSite();
 else if(command==='publish')await publish();
 else if(command==='plan-publish'){const {selected,next}=await preparePublication();emit({selected:JSON.stringify(selected),manifest:JSON.stringify(next)});}
-else if(command==='guard-site')guardLatest();
+else if(command==='guard-site'){
+  guardLatest();
+  for(const game of JSON.parse(process.env.MW_COALESCED_GAMES||'[]')){
+    if(!games.includes(game))throw Error('Unknown coalesced game');
+    guardLatest(game);
+  }
+}
+else if(command==='verify-coalesced-site'){
+  const selected=JSON.parse(process.env.MW_COALESCED_GAMES||'[]');
+  if(selected.length){
+    const next={sha:candidate,gameShas:JSON.parse(process.env.MW_GAME_SHAS)};
+    await assertLive(next);
+    await verifyPublishedGames(path.join(process.cwd(),'cloudflare-pages','public'),selected,{'cat-bond':process.env.CAT_SHA,'pawsibly-innocent':process.env.PAW_SHA},next);
+  }
+}
 else if(command==='guard-game'){if(!games.includes(process.argv[3]))throw Error('Unknown game');guardLatest(process.argv[3]);}
 else throw Error('Unknown scoped release command');

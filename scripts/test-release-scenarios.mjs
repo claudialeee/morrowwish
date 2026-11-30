@@ -73,6 +73,17 @@ try{
  checkPlan(mediaPlan,{site:true,analytics:false,cdn_only:true});
  assert.equal(mediaPlan.starbell_live_cache_key,mediaPlan.starbell_candidate_cache_key);
  count++;console.log('PASS: shared media expansion reuses exact stage cache and requires no analytics QA');
+ const stageBlock=productionBuilder.slice(productionBuilder.indexOf('// Static media staging must never'),productionBuilder.indexOf('const siteSha='));
+ const mediaImport="import { stageCatMedia } from './stage-cat-media.mjs';\n";
+ const withMedia=mediaImport+headerBuilder+stageBlock;
+ scenario('media build only',{'scripts/build-pages.mjs':withMedia,'scripts/stage-cat-media.mjs':'media builder'},{...off,site:true,analytics:true,cdn_only:false},'site');
+ // The actual migration is from a site which already contains the known cache rules.
+ const mediaBase=commit({'scripts/build-pages.mjs':headerBuilder});
+ const mediaCandidate=commit({'scripts/build-pages.mjs':withMedia,'scripts/stage-cat-media.mjs':'media builder'},mediaBase);
+ const stagedMedia=plan(mediaCandidate,state(mediaBase));
+ checkPlan(stagedMedia,{site:true,analytics:false,cdn_only:true,media_changed:true});
+ assert.equal(scope(mediaCandidate,state(mediaBase),false,true).scope,'cdn');
+ count++;console.log('PASS: exact media wiring migration skips gameplay and D1 probes');
  scenario('Cat Bond media replacement',{'public/cat-bond/assets/a.webp':'new image'},{...off,cat:true,cat_scope:'media'});
  scenario('Cat Bond new image requires reference coverage',{'public/cat-bond/assets/b.webp':'new path'},{...off,cat:true,cat_scope:'full'});
  scenario('Cat Bond removed asset fails closed',{'public/cat-bond/assets/a.webp':null},{...off,cat:true,cat_scope:'full'});
@@ -115,6 +126,16 @@ try{
  assert.deepEqual(publication(false,false),{selected:[],manifest:state()});
  assert.deepEqual(publication(true,true,state(base,sha,base)),{selected:['pawsibly-innocent'],manifest:state(base,sha,sha)});
  count+=5;console.log('PASS: atomic publication plans preserve independently approved game versions');
+ // Pure CDN site release may reuse both completed QA verdicts in one upload.
+ for(const [cat,paw,want] of [[true,true,state(base,sha,sha)],[true,false,state(base,sha,base)],[false,true,state(base,base,sha)],[false,false,state()]]){
+   git('reset','--hard',sha);fs.writeFileSync(out,'');
+   run(process.execPath,[planner,'stage-site'],{env:{...env(sha),COALESCE_GAMES:'true',SITE_SHA:base,CAT_SHA:base,PAW_SHA:base,CAT_APPROVED:String(cat),PAW_APPROVED:String(paw)}});
+   assert.deepEqual(JSON.parse(output().MW_GAME_SHAS),want.gameShas);
+   assert.equal(fs.readFileSync(path.join(repo,'public/cat-bond/js/battle.js'),'utf8'),cat?'approved battle':'cat battle');
+   assert.equal(fs.readFileSync(path.join(repo,'public/pawsibly-innocent/game.js'),'utf8'),paw?'approved paw':'paw rules');
+   count++;
+ }
+ console.log('PASS: CDN coalescing stages only approved versions');
  // Explicit dashboard release may preserve unshipped independent game versions,
  // but it cannot skip unrelated site changes or force an identical deployment.
  sha=commit({'public/studio-insights/index.html':'new dashboard','public/cat-bond/js/ui.js':'unshipped UI'});

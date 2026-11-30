@@ -8,6 +8,8 @@ on:
       - '.github/workflows/portal-release-queue.yml'
       - '.github/workflows/verify-release-cost-contract.yml'
       - 'scripts/scoped-game-release.mjs'
+      - 'scripts/stage-cat-media.mjs'
+      - 'scripts/test-cat-media-staging.mjs'
       - 'scripts/release-asset-integrity.mjs'
       - 'scripts/browser-test-pawsibly.mjs'
       - 'scripts/language-browser-smoke.mjs'
@@ -24,6 +26,8 @@ on:
       - '.github/workflows/cat-bond-commercial-review.yml'
       - '.github/workflows/verify-release-cost-contract.yml'
       - 'scripts/scoped-game-release.mjs'
+      - 'scripts/stage-cat-media.mjs'
+      - 'scripts/test-cat-media-staging.mjs'
       - 'scripts/build-pages.mjs'
       - 'scripts/test-release-cost-contract.mjs'
       - 'scripts/test-release-scenarios.mjs'
@@ -44,6 +48,7 @@ jobs:
           node-version: '22'
       - run: |
           node --check scripts/build-pages.mjs
+          node scripts/test-cat-media-staging.mjs
           node --check scripts/scoped-game-release.mjs
           node --check scripts/release-asset-integrity.mjs
           node --check scripts/browser-test-pawsibly.mjs
