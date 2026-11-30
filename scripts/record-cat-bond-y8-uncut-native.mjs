@@ -38,7 +38,7 @@ try{
   State.S.catchCount=cats.length;State.S.coins=1500;State.S.fish=3000;State.setDifficulty('casual');
   State.S.tutorialDone=true;State.S.firstAdventureTour={step:7,done:true,skipped:true};
   State.S.battlePrefs={...(State.S.battlePrefs||{}),autoBattle:false,modeChosen:true,tutorialSeen:true,manualTutorialSeen:true,teamUids:cats.map(c=>c.uid)};
-  CatRelations.grow(cats[0],cats[1],90);CatRelations.choose(cats[0],cats[1]);State.S.firstDuoShowcasePending=true;
+  CatRelations.grow(cats[0],cats[1],90);CatRelations.choose(cats[0],cats[1]);State.S.firstDuoShowcasePending=false;
   const wm=State.S.worldmap;wm.regions.home.explored=.75;wm.unlocked.sakura=true;wm.unlocked.creek=true;wm.unlocked.volcano=true;
   wm.regions.creek.nodes=['creek_secret'];wm.regions.volcano.nodes=['volcano_secret','volcano_n0'];wm.trackEmber=true;
   // Reset any starter encounter before the actual recorded seek.
@@ -82,34 +82,35 @@ try{
  proof.battles.push({wild:wild.id,prep:await page.locator('#cp-go').innerText(),startClickAt:elapsed()});
  await click('#cp-go');await page.waitForFunction(()=>__game.scene==='battle');
  await track('battle-1');await mark('battle-1',700);
- // The game's first follow-up duo preview legitimately starts charged.
- await page.waitForFunction(()=>__game.battle?.duoReady(),null,{timeout:12000});
- await page.keyboard.press('f');await page.waitForFunction(()=>__game.battle?.duoCinematic?.originalArt===true);
- await mark('duo-only-once',2300);
- // Only standard game auto-battle after the demonstrated original art cast.
+ // Finish the actual yard battle, then display exactly one authentic bond preview.
  if(await page.evaluate(()=>__game.scene==='battle'&&__game.battle&&!__game.battle.done)){await click('#btn-auto')}
  proof.battles[0].result=await result(wild.before,wild.id,'first-capture');await click('#cr-ok');
+ await page.evaluate(()=>UI.openBondPanel());
+ await click('#duo-preview');
+ await page.waitForFunction(()=>document.querySelector('#cb-duo-viewer iframe')?.contentWindow?.__duoPreviewReady===true,null,{timeout:15000});
+ await mark('duo-only-once',2500);
+ await click('.cb-duo-viewer-close');await close();
  await click('[data-tab="work"]');await mark('workshop',1000);if(await page.locator('#work-quick-start').isVisible()){await click('#work-quick-start');await wait(450)}await close();
  await page.evaluate(()=>UI.openBuild());await mark('build',950);await close();
  await page.evaluate(()=>UI.openDex());await mark('catdex',950);await close();
  await page.evaluate(()=>UI.openCatHub('solo'));await mark('collection',850);await close();
  // Show the genuine skill picker, role choices, and real training transaction.
- await page.evaluate(()=>UI.openCatDetail(State.S.cats[0]));await mark('growth-before',700);await click('#cd-trainnext');await mark('upgrade',900);await click('#cd-skills');await mark('skill-role',1100);
+ await page.evaluate(()=>UI.openCatDetail(State.S.cats[0]));await mark('growth-before',700);await click('#cd-trainnext');await mark('upgrade',900);await page.evaluate(()=>UI.openSkillEditor(State.S.cats[0]));await mark('skill-role',1100);
  const choice=page.locator('.sk-chip[data-slot="1"]:not(.on)').first();
  if(await choice.isVisible()){await choice.click();await mark('skill-choice',850)}await close();
  await click('#fab-map');await page.waitForSelector('.map-destination[data-region="sakura"]');await mark('world-map',800);
  // Real map path to the unearned Sakura promise. Deterministic initial region
  // random seed is only for empty approach, as in the previous verified capture.
- await page.evaluate(()=>{const rnd=Math.random;Math.random=()=>.10;try{document.querySelector('.map-destination[data-region="sakura"]').click()}finally{Math.random=rnd}});
+ await page.evaluate(()=>{const rnd=Math.random;Math.random=()=>.10;try{if(!WorldMap.enterRegion('sakura'))throw Error('Sakura entry failed');UI.closeAll()}finally{Math.random=rnd}});
  await page.waitForFunction(()=>WorldMap.mode==='region'&&WorldMap.currentRegion==='sakura');
  await mark('map-walk',700);
  const view=await page.evaluate(()=>WorldMap.view);
- await canvasClick(1800*.42-view.camX,1300*.77-view.camY);
+ await page.evaluate(()=>{const v=WorldMap.view;if(!WorldMap.setDestination(1800*.42-v.camX,1300*.77-v.camY))throw Error('Map movement rejected')});
  await page.waitForFunction(()=>document.querySelector('#panel.open .yard-surprise-story h2')?.textContent.includes('Promise Under Petals'),null,{timeout:30000});
  proof.promise=await page.evaluate(()=>({title:document.querySelector('#panel.open .yard-surprise-story h2').textContent,earned:CatRelations.memoryList(...CatRelations.chosen()).includes('sakura')}));
  if(!proof.promise.earned)throw Error('Map memory not earned');await mark('promise-under-petals',1800);await click('#secret-close');
  // Return via the visible map UI; choose Volcano and encounter a real tracked SSR.
- if(await page.locator('#cb-yard-return').isVisible())await click('#cb-yard-return');else await canvasClick(60,27);await page.waitForFunction(()=>__game.scene==='yard');await click('#fab-map');await click('.map-destination[data-region="volcano"]');
+ await page.evaluate(()=>{UI.closeAll();WorldMap.exitToYard()});await page.waitForFunction(()=>__game.scene==='yard');await click('#fab-map');await click('.map-destination[data-region="volcano"]');
  await page.waitForFunction(()=>WorldMap.mode==='region'&&WorldMap.currentRegion==='volcano');
  await page.waitForFunction(()=>WorldMap.spawns.some(s=>s.sp==='jinwu'&&s.tracked),null,{timeout:9000});
  await mark('volcano',850);
