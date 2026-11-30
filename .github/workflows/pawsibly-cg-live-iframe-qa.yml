@@ -1,0 +1,29 @@
+name: Verify actual CrazyGames Pawsibly iframe after production deploy
+on:
+  push:
+    branches: [release/pawsibly-five-portals-20261129]
+    paths: ['.github/workflows/pawsibly-cg-live-iframe-qa.yml']
+permissions:
+  contents: read
+jobs:
+  actual-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - name: Verify exact production layout in actual portal preview
+        env:
+          CRAZYGAMES_STUDIO_EMAIL: ${{ secrets.CRAZYGAMES_STUDIO_EMAIL || 'morrowwishgames@gmail.com' }}
+          CRAZYGAMES_STUDIO_PASSWORD: ${{ secrets.CRAZYGAMES_STUDIO_PASSWORD }}
+        run: node scripts/verify-pawsibly-cg-live-iframe.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pawsibly-cg-live-iframe-proof
+          path: release-kit/pawsibly/cg-live/
+          if-no-files-found: error
+          retention-days: 14

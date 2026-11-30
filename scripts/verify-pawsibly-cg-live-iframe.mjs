@@ -1,0 +1,62 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const ROOT='https://developer.crazygames.com',ID='2cfe1b3f-cf05-42b7-8e5a-733b56e424e7';
+const email=process.env.CRAZYGAMES_STUDIO_EMAIL||'',password=process.env.CRAZYGAMES_STUDIO_PASSWORD||'';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),body=page=>page.locator('body').innerText().catch(()=> '');
+async function authenticated(page){
+ if(!email||!password)throw Error('Morrow Wish CrazyGames studio password secret unavailable');
+ for(let attempt=0;attempt<2;attempt++){
+  await page.goto(ROOT+'/login',{waitUntil:'domcontentloaded',timeout:35000});
+  await page.locator('input[type=password]').first().waitFor({state:'visible',timeout:14000}).catch(()=>{});
+  const em=page.locator('input[placeholder*="@"],input[type=email],input[type=text]').first();
+  const pw=page.locator('input[type=password]').first();
+  if(!await em.isVisible().catch(()=>false)||!await pw.isVisible().catch(()=>false))continue;
+  await em.fill(email);await pw.fill(password);
+  const sign=page.getByRole('button',{name:/^log ?in$/i}).first();
+  await sign.click({timeout:7000}).catch(()=>{});
+  await page.waitForURL(u=>!u.pathname.endsWith('/login'),{timeout:15000}).catch(()=>{});
+  await sleep(1200);
+  if(!page.url().endsWith('/login')){
+    await page.goto(ROOT+'/games',{waitUntil:'domcontentloaded',timeout:32000});
+    await page.getByText('My Games',{exact:true}).first().waitFor({timeout:12000}).catch(()=>{});
+    await sleep(1000);
+    if(await page.getByText('Cat Bond',{exact:true}).first().isVisible().catch(()=>false))return true;
+    if(await page.getByText('Cat Bond',{exact:true}).first().waitFor({timeout:16000}).then(()=>true).catch(()=>false))return true;
+  }
+  const txt=(await body(page)).toLowerCase();
+  if(/captcha|account locked|too many attempts|verify your account/.test(txt))throw Error('CrazyGames login requires human verification');
+ }
+ return false;
+}
+
+const dir='release-kit/pawsibly/cg-live';fs.mkdirSync(dir,{recursive:true});
+const report={id:ID,readOnly:true,results:[],status:'pending'};
+let browser;
+try{
+ browser=await chromium.launch({channel:'chrome',headless:true});
+ const ctx=await browser.newContext({viewport:{width:1602,height:927},locale:'en-US'});
+ const page=await ctx.newPage();
+ // Production deploy must be visible first, not merely merged.
+ let ready=false;
+ for(let i=0;i<40;i++){const res=await ctx.request.get('https://morrowwish.vercel.app/pawsibly-innocent/?verify='+Date.now()).catch(()=>null);if(res?.ok()&& (await res.text()).includes('cg-iframe-fit-20261129')){ready=true;break;}await sleep(10000);}
+ assert.ok(ready,'Latest production HTML not deployed');
+ assert.ok(await authenticated(page),'Portal login did not verify existing dashboard');
+ await page.goto('https://www.crazygames.com/preview/'+ID,{waitUntil:'domcontentloaded',timeout:45000});
+ await page.getByText(/Pawsibly Innocent/i).first().waitFor({timeout:30000});
+ for(const [w,h] of [[1602,927],[1280,800],[430,932]]){
+  await page.setViewportSize({width:w,height:h});await sleep(1300);
+  let f;for(let i=0;i<40;i++){f=page.frames().find(f=>/morrowwish\.vercel\.app\/pawsibly-innocent\//.test(f.url()));if(f)break;await sleep(500);}
+  assert.ok(f,'Actual CrazyGames game iframe missing');
+  await f.locator('#board').waitFor({state:'visible',timeout:18000});
+  const data=await f.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom,visible:getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).display!=='none'}};return {vw:innerWidth,vh:innerHeight,embedded:document.documentElement.classList.contains('cg-embedded'),stage:rect(document.querySelector('#stage')),board:rect(document.querySelector('#board')),controls:['roomNum','roomTag','heistStatus','menuButton','guideHelp','tool','wait','bonusQuick'].map(id=>({id,...rect(document.getElementById(id))})),js:[...document.scripts].find(s=>s.src.includes('/pawsibly-innocent/game.js'))?.src,css:[...document.querySelectorAll('link[rel=stylesheet]')].find(s=>s.href.includes('/pawsibly-innocent/single-screen.css'))?.href};});
+  report.results.push({outer:[w,h],...data});await page.screenshot({path:dir+'/'+w+'x'+h+'.png'});
+  console.log('ACTUAL CRAZYGAMES FRAME',JSON.stringify(data));
+  assert.ok(data.embedded&&data.js?.includes('cg-iframe-fit-20261129')&&data.css?.includes('cg-iframe-fit-20261129'),'Actual embed uses old layout');
+  const fit=r=>r.visible&&r.w>0&&r.h>0&&r.x>=-1&&r.y>=-1&&r.right<=data.vw+1&&r.bottom<=data.vh+1;
+  assert.ok(fit(data.board)&&Math.abs(data.board.w/data.board.h-10/7)<.02,'Entire actual board must fit');
+  assert.ok(data.controls.every(fit),'Every real HUD element must fit');
+  if(w===1602){const spot=await f.locator('#coachSpot').boundingBox();assert.ok(spot);await page.mouse.click(spot.x+spot.width/2,spot.y+spot.height/2);await f.waitForFunction(()=>/1\s*\/\s*3/.test(document.querySelector('#fishCount')?.textContent||''),{},{timeout:10000});report.fishCollected=true;await page.screenshot({path:dir+'/fish-collected.png'});}
+ }
+ report.status='pass';
+}catch(e){report.status='fail';report.error=String(e.message);process.exitCode=1;}finally{fs.writeFileSync(dir+'/report.json',JSON.stringify(report,null,2));console.log('LIVE PORTAL RECEIPT',JSON.stringify(report));await browser?.close();}
