@@ -84,7 +84,7 @@
   return audio;
  }
  function play(){
-  if(!enabled||document.hidden||unavailable)return false;
+  if(window.__CAT_BOND_HOSTED_PAUSED__||!enabled||document.hidden||unavailable)return false;
   const player=ensureAudio();
   if(!player.paused){blocked=false;sync();return true}
   try{

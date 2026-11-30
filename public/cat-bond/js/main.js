@@ -55,6 +55,7 @@ window.addEventListener('DOMContentLoaded', () => {
       game.start();
       document.getElementById('intro').classList.add('hide');
       window.__CAT_BOND_STARTED__=true;
+      if(window.CatBondPlatform?.hostedGamePix)window.dispatchEvent(new Event('cat-bond-hosted-start'));
       window.arcadeMetric?.('bond_entered');
     } catch(error) {
       starting=false;

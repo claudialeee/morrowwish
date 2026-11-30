@@ -36,11 +36,12 @@
     params.get('utm_medium') === 'portal'));
   const host = crazygames ? 'crazygames' : native ? named : standaloneHost || (externalPortal ? 'portal' : 'web');
   const ownsFullscreen = externalPortal || native;
+  const hostedGamePix = host==='gamepix' && params.get('delivery')==='hosted';
   const platform = Object.freeze({
-    host, crazygames, native, externalPortal, ownsFullscreen,
+    host, crazygames, native, externalPortal, ownsFullscreen, hostedGamePix,
     // CrazyGames uses its own reporting rather than a persistent
     // first-party visitor ID; other portals retain existing attribution.
-    firstPartyAnalytics: !crazygames,
+    firstPartyAnalytics: !crazygames && !hostedGamePix,
   });
   window.CatBondPlatform = platform;
   // cb-cg is the historical CSS hook for the verified embedded layout.

@@ -253,7 +253,7 @@ function mount(){
  if(dock||!document.body)return;
  document.documentElement.dataset.mwSettingsGame=route;
  ensureLanguage();
- if(!window.MorrowwishSocialShare&&!document.querySelector('script[data-mw-social-share]')){
+ if(!window.CatBondPlatform?.hostedGamePix&&!window.MorrowwishSocialShare&&!document.querySelector('script[data-mw-social-share]')){
   const shareScript=document.createElement('script');
   shareScript.src='/social-share.js?v=fullscreen-share-20261120-2';
   shareScript.dataset.mwSocialShare='1';document.head.appendChild(shareScript);
@@ -266,7 +266,8 @@ function mount(){
  btnMusic=button('mw-settings-music',toggleMusic);
  btnSfx=button('mw-settings-sfx',toggleEffects);
  btnShare=button('mw-settings-share',openShare);
- dock.append(btnLang,btnMusic,btnSfx,btnShare);
+ dock.append(btnLang,btnMusic,btnSfx);
+ if(!window.CatBondPlatform?.hostedGamePix)dock.append(btnShare);
  document.addEventListener('pointerdown',gameTapSound,{passive:true});
  correctHost();sync();
  window.addEventListener('morrowwish-language-change',sync);

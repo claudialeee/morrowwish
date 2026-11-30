@@ -543,6 +543,7 @@ class Game {
     // permanently freeze the game (the cats-don't-move failure mode).
     requestAnimationFrame(t => this.loop(t));
     const dt = Math.min(0.05, (ts - this._lastTs) / 1000 || 0);
+    if(window.__CAT_BOND_HOSTED_PAUSED__){this._lastTs=ts;return;}
     this._lastTs = ts; this.t += dt;
     // decay cursor "activity" so cats lose interest when the mouse stops
     if (this.mouse.active) { this.mouse.idle += dt; if (this.mouse.idle > 1.2) this.mouse.active = false; }
