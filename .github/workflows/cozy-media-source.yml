@@ -1,0 +1,26 @@
+name: Export exact existing Cat Bond music and native screenshots for cozy media remaster
+on:
+  push:
+    branches: [review/cat-bond-cozy-media-source-20261129]
+    paths: ['.github/workflows/cozy-media-source.yml']
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve approved game soundtrack and real viewport evidence
+        run: |
+          mkdir -p cozy-source
+          cp latest-qa/viewport/y8-standard-exploration*.png cozy-source/
+          cp latest-qa/viewport/vertical-exploration*.png cozy-source/
+          cp latest-qa/viewport/gamepix-portrait-garden.png cozy-source/
+          curl --fail --silent --show-error --retry 2 'https://morrowwish.vercel.app/audio/cat-happy-clappy.ogg' -o cozy-source/cat-happy-clappy.ogg
+          ffprobe -v error -show_streams cozy-source/cat-happy-clappy.ogg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cozy-media-source
+          path: cozy-source/
+          retention-days: 2
