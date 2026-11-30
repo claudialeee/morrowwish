@@ -75,6 +75,7 @@ jobs:
       dashboard_only: ${{ steps.scope.outputs.dashboard_only }}
       dashboard_tracker: ${{ steps.scope.outputs.dashboard_tracker }}
       cat_scope: ${{ steps.scope.outputs.cat_scope }}
+      cat_visual_tests: ${{ steps.scope.outputs.cat_visual_tests }}
       paw_scope: ${{ steps.scope.outputs.paw_scope }}
       analytics: ${{ steps.scope.outputs.analytics }}
     steps:
@@ -126,7 +127,7 @@ jobs:
           python3 -c 'import PIL' || python3 -m pip install --user --break-system-packages Pillow
           python3 scripts/check-release-media.py "$GAME_BASE" "$GITHUB_SHA" "cat-bond"
       - name: Cat Bond core and original art gates
-        if: needs.plan.outputs.cat_scope == 'full'
+        if: needs.plan.outputs.cat_scope == 'full' || needs.plan.outputs.cat_scope == 'visual'
         run: |
           node scripts/check-cat-bond.mjs
           node scripts/check-cat-bond-invariants.mjs
@@ -158,6 +159,25 @@ jobs:
           node scripts/cat-bond-language-audit.mjs
           node scripts/cat-bond-interaction-language-qa.mjs
           node scripts/cat-bond-gold-smoke.mjs
+      - name: Cat Bond changed visual modules and relevant real-browser gates
+        if: needs.plan.outputs.cat_scope == 'visual'
+        env:
+          VISUAL_TESTS: ${{ needs.plan.outputs.cat_visual_tests }}
+        run: |
+          set -euo pipefail
+          test -n "$VISUAL_TESTS"
+          bash scripts/fetch-cat-music.sh
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-visual.log 2>&1 &
+          sleep 2
+          IFS=, read -ra tests <<< "$VISUAL_TESTS"
+          for test in "${tests[@]}"; do
+            case "$test" in
+              native-duo) node scripts/test-cat-bond-native-duo-renderer.mjs ;;
+              ward-smoke|status-hitfeel-visual-smoke|ult-visual-smoke|combat-skills-visual-smoke|all-skills-visual-smoke|duo-smoke|single-painting-smoke|locked-duo-review|21x3-visual-qa)
+                node "scripts/cat-bond-$test.mjs" ;;
+              *) echo "::error::Unknown visual gate $test"; exit 1 ;;
+            esac
+          done
       - name: Cat Bond desktop, portrait, battle, art and language acceptance
         if: needs.plan.outputs.cat_scope == 'full'
         env:
