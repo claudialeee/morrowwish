@@ -75,10 +75,10 @@ async function read(req,env,category,scope=null){
  if(previous&&Date.now()-previous.at<(category==="arcade"?arcadeAnalyticsTTL:analyticsTTL))return {...previous.value,dates,days:dates.length};
  if(cacheKey&&z.inFlight.has(cacheKey))return z.inFlight.get(cacheKey);
  const load=async()=>{
- let readCost=0,base=previous,checkpoint=null,cpEpoch=null;
+ let readCost=0,base=previous,checkpoint=null,cpEpoch=null,checkpointHigh=0,checkpointBytes=0;
  const durable=fullCacheKey&&env.ANALYTICS_DURABLE_CHECKPOINT==="1"&&typeof env.DB.batch==="function";
  if(durable){
-  try{checkpoint=await checkpointState(env.DB);cpEpoch=checkpoint.epoch;}
+  try{checkpoint=await checkpointState(env.DB);cpEpoch=checkpoint.epoch;if(previous?.cpEpoch===cpEpoch&&previous.checkpointHigh<=checkpoint.high){checkpointHigh=previous.checkpointHigh||0;checkpointBytes=previous.checkpointBytes||0;}}
   catch(error){console.warn("Analytics checkpoint unavailable; using original indexed path",String(error?.message||error).slice(0,100));}
  }
  // A global primary-key watermark includes late historical inserts as well as new visits.
@@ -94,9 +94,9 @@ async function read(req,env,category,scope=null){
  let incremental=canIncrement&&high>=previous.high&&(anchor==null||Number(mark.anchor_exists)===1);
  if(!incremental&&checkpoint){
   try{
-   const packed=await loadAnalyticsCheckpoint(env.DB,category,fromTs,checkpoint);
-   if(packed){base={raw:packed.raw,high:packed.high,fullAt:Date.now()};high=Math.max(high,packed.high,packed.sourceHigh);cpEpoch=packed.epoch;readCost+=packed.readCost;incremental=true;}
-  }catch(error){console.warn("Analytics checkpoint fallback",String(error?.message||error).slice(0,100));cpEpoch=null;}
+   const packed=await loadAnalyticsCheckpoint(env.DB,category,fromTs,checkpoint,checkpointHigh?{high:checkpointHigh,epoch:cpEpoch,bytes:checkpointBytes,raw:previous.raw}:null);
+   if(packed){base={raw:packed.raw,high:packed.high,fullAt:Date.now()};high=Math.max(high,packed.high,packed.sourceHigh);cpEpoch=packed.epoch;checkpointHigh=packed.high;checkpointBytes=packed.bytes;readCost+=packed.readCost;incremental=true;}
+  }catch(error){console.warn("Analytics checkpoint fallback",String(error?.message||error).slice(0,100));cpEpoch=null;checkpointHigh=checkpointBytes=0;}
  }
  if(incremental){
   for(const row of base.raw)raw.push(row);
@@ -156,7 +156,7 @@ async function read(req,env,category,scope=null){
  });
  if(readCost>10000)console.info('analytics scan',JSON.stringify({category,incremental,rowsRead:readCost,rowsReturned:rows.length}));
  const value={days:dates.length,dates,from:new Date(baseline).toISOString(),rows,partial:false,snapshotAt:Date.now()};
- if(fullCacheKey)z.snapshots.set(fullCacheKey,{at:Date.now(),value,raw:[...new Map(raw.map(r=>[r.id,r])).values()],high,cpEpoch,fullAt:incremental?base.fullAt:Date.now()});
+ if(fullCacheKey)z.snapshots.set(fullCacheKey,{at:Date.now(),value,raw:[...new Map(raw.map(r=>[r.id,r])).values()],high,cpEpoch,checkpointHigh,checkpointBytes,fullAt:incremental?base.fullAt:Date.now()});
  else if(cacheKey){
   // At most eight bounded date snapshots; no unbounded memory per date filter.
   z.snapshots.delete(cacheKey);z.snapshots.set(cacheKey,{at:Date.now(),value});

@@ -32,7 +32,7 @@ const key='local-key';
 const env={DB,ARCADE_ANALYTICS_KEY:key,ANALYTICS_CACHE_MS:'0'};
 const req=(route)=>new Request('https://example.com'+route,{headers:{'x-analytics-key':key}});
 const report=async(route,options)=>{const res=await api(req(route),options);assert.equal(res.status,200);const j=await res.json();delete j.updated;delete j.socialPulse;return j;};
-const now=Date.now;Date.now=()=>Date.parse('2026-11-29T20:00:00Z');
+const now=Date.now;let clock=Date.parse('2026-11-29T20:00:00Z');Date.now=()=>clock;
 try{
  let seq=0;
  const cold=()=>({...env,ANALYTICS_CACHE_MS:'300000',ANALYTICS_DURABLE_CHECKPOINT:'1',ANALYTICS_CACHE_KEY:'checkpoint-test-'+ ++seq});
@@ -47,6 +47,17 @@ try{
  assert.deepEqual(await report(range,cold()),await report(range,env),'arbitrary historical range parity');
  insert.run('arcade','2026-11-22',Date.parse('2026-11-22T12:00:00Z'),'tiny-town','late','late','','','visit','{}');
  assert.deepEqual(await report('/api/summary',cold()),await report('/api/summary',env),'late timestamps included by new ID');
+ // A warm isolate must not re-read immutable checkpoint blocks every hour.
+ const warm=cold();
+ assert.deepEqual(await report('/api/summary',warm),await report('/api/summary',env));
+ const packedReads=calls.blocks,sourceReads=calls.delta;
+ const tail=sqlite.prepare("SELECT MAX(id) AS id FROM events WHERE category='arcade'").get().id;
+ assert.ok(tail>(await checkpointState(DB)).high,'fixture includes mutable tail');
+ sqlite.prepare("UPDATE events SET visitor=? WHERE id=?").run('updated-tail',tail);
+ clock+=61*60*1000;
+ assert.deepEqual(await report('/api/summary',warm),await report('/api/summary',env),'hourly reconciliation preserves exact metrics after tail update');
+ assert.equal(calls.blocks,packedReads,'warm reconciliation does not reread unchanged checkpoint blocks');
+ assert.ok(calls.delta>sourceReads,'uncheckpointed tail is reconciled from source');
  const old=await checkpointState(DB);assert.ok(old.high>0);
  sqlite.exec("UPDATE events SET payload='{}' WHERE id=1");
  const invalid=await checkpointState(DB);assert.equal(invalid.high,0);assert.equal(invalid.epoch,old.epoch+1);
