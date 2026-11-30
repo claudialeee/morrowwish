@@ -109,6 +109,24 @@ async function plan(){
     // A stylesheet cannot change stealth rules or save progression. Keep the
     // desktop/portrait/landscape hit-testing and real input layout smoke.
     if(delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.css$/i.test(v):v==='M'))return 'layout';
+    const modifiedOnly=delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2||v==='M');
+    if(modifiedOnly&&g==='pawsibly-innocent'&&delta.slice(1).filter((_,i)=>i%2===0).every(p=>p==='public/pawsibly-innocent/cat-music.js'))return 'music';
+    if(modifiedOnly&&g==='cat-bond'&&delta.length===2&&delta[1]==='public/cat-bond/js/i18n.js'){
+      const file=delta[1],before=run('git',['show',state.gameShas[g]+':'+file]),after=run('git',['show',candidate+':'+file]);
+      // A dictionary-only edit must preserve the entire translation engine and
+      // every other statement. Compare only single quoted string-pair entries,
+      // and only inside the initial literal dictionary (not executable code).
+      const start='  var DICT = {',end='\\n  };';
+      const split=source=>{
+        const a=source.indexOf(start),b=source.indexOf(end,a+start.length);
+        if(a<0||b<0)return null;
+        const lines=source.slice(a+start.length,b).split('\\n');
+        const pair=/^\\s*(?:"(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*')\\s*:\\s*(?:"(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*')\\s*,\\s*$/;
+        return {fixed:source.slice(0,a+start.length)+lines.filter(l=>!pair.test(l)).join('\\n')+source.slice(b),pairs:lines.filter(l=>pair.test(l))};
+      };
+      const a=split(before),b=split(after);
+      if(a&&b&&a.fixed===b.fixed&&JSON.stringify(a.pairs)!==JSON.stringify(b.pairs))return 'translation';
+    }
     return 'full';
   };
   if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
