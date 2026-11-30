@@ -1,0 +1,19 @@
+name: Cancel only superseded duplicate Cat Bond recording run
+on:
+  push:
+    branches: [review/cat-bond-release-control-20261129]
+    paths: ['.github/workflows/cancel-duplicate-release.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  cancel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Cancel superseded legacy run, preserve optimized recovery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: claudialeee/morrowwish
+        run: |
+          gh run cancel 46333375299 --repo "$GH_REPO" || gh run view 46333375299 --repo "$GH_REPO" --json status,conclusion
