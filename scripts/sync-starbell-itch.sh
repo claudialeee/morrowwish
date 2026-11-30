@@ -68,7 +68,7 @@ fi
 version="$pin.$fingerprint"
 set +x
 flags=(--userversion "$version")
-if [[ -z "$latest" ]]; then flags+=(--hidden); fi
+# Butler 15.24 has no --hidden flag. A new channel must be marked browser-playable in itch.io project settings after the first push.
 "$work/cli/butler" push "$work/starbell" "$target" "${flags[@]}"
 for ((attempt=1; attempt<=20; attempt++)); do
   if [[ $(latest_version || true) == "$version" ]]; then
