@@ -66,7 +66,7 @@
   gesture=null;
  },opts);
  window.addEventListener('click',e=>{
-  if(performance.now()<suppressUntil&&e.target.closest?.('main')){
+  if(performance.now()<suppressUntil&&e.sourceCapabilities?.firesTouchEvents&&e.target.closest?.('main')){
    e.preventDefault();e.stopImmediatePropagation();
   }
  },true);
