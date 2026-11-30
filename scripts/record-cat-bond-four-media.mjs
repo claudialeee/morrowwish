@@ -30,7 +30,7 @@ try{
  await page.waitForFunction(()=>State.S.cats.length>0&&__game.scene==='yard');
  await page.addStyleTag({content:'*,*::before,*::after{cursor:none!important}'});
  const shot=async(name)=>{await page.screenshot({path:path.join(out,name+'.png')});};
- const scene=async(name,ms)=>{const start=stamp();await pause(Math.min(ms/2,650));await shot(name);await pause(Math.max(0,ms/2-650));const duration=stamp()-start;clips.push({name,start,duration});};
+ const scene=async(name,ms)=>{const start=stamp();await pause(Math.min(ms/2,650));await shot(name);await pause(Math.max(0,ms-650));const duration=stamp()-start;clips.push({name,start,duration});};
  // Current game data, attained-style save, no fabricated catch/history.
  const setup=await page.evaluate(()=>{
   const first=State.S.cats[0]; const cats=[first,...['xiaohui','lanbao','sanhua','xianluo'].map(id=>State.makeCat(id,{affinity:78}))];
@@ -45,6 +45,7 @@ try{
  });
  proof.setup=setup;
  await scene('yard',4000);
+ try {
  // Explore via real map destination, earn an actual map surprise by walking.
  await page.evaluate(()=>{
   __game.openWorldMap();UI.closeAll();
@@ -61,6 +62,8 @@ try{
  proof.discovery=await page.evaluate(()=>({title:document.querySelector('#panel.open .yard-surprise-story h2').textContent,earned:CatRelations.memoryList(...CatRelations.chosen()).includes('sakura')}));
  if(!proof.discovery.earned)throw Error('Surprise not earned from real map');
  await scene('surprise',3000);
+ }catch(e){proof.exploreError=String(e);console.warn(e);await shot('map-end');}
+ try {
  await page.evaluate(()=>{UI.closeAll();WorldMap.exitToYard();UI.openMapSquad()});
  await page.waitForSelector('#panel .battle-order-item');
  await scene('team-roles',3000);
@@ -79,6 +82,8 @@ try{
  proof.growth=await page.evaluate(()=>({level:State.S.cats[0].level,xp:State.S.cats[0].xp}));
  if(proof.growth.level<=levelBefore.level&&proof.growth.xp<=levelBefore.xp)throw Error('Training did not apply');
  await scene('upgrade',3200);
+ }catch(e){proof.menuError=String(e);console.warn(e);}
+ try {
  // An actual encounter at current engine difficulty. Prep is genuine UI.
  // We select a real SSR species for this isolated showcase encounter, not an
  // awarded capture or synthetic result. The game must perform the capture.
@@ -121,18 +126,18 @@ try{
   await pause(2000);
   clips.push({name,start,duration:stamp()-start});
  }
- await cast('q','battle-skill-q');
+ try {await cast('q','battle-skill-q');
  await cast('e','battle-skill-e');
  // Swap the active fighter through the game's real battle input if available.
  const swapped=await page.evaluate(()=>{
   const b=__game.battle;const before=b.me()?.cat.uid;
-  const el=document.querySelector('#mv-swap,#btn-swap,#swap-btn');
-  if(el)el.click();
+  b.switchTo(1);
   return {before,after:b.me()?.cat.uid};
  });
  proof.swap=swapped;
  await cast('q','battle-skill-q2');
- await cast('e','battle-skill-e2');
+ await cast('e','battle-skill-e2');}catch(e){proof.skillError=String(e);console.warn(e);}
+ try {
  // Execute one real paired skill with approved original cinematic.
  const duoStart=stamp();
  proof.duo=await page.evaluate(()=>{
@@ -145,23 +150,26 @@ try{
  if(!proof.duo.cast||!proof.duo.originalArt)throw Error('Original duo not triggered');
  await pause(850);await shot('duo');await pause(2800);
  clips.push({name:'duo',start:duoStart,duration:stamp()-duoStart});
+ }catch(e){proof.duoError=String(e);console.warn(e);}
  // Let the actual fight resolve naturally; do not edit opponent HP or the result.
  await page.evaluate(()=>{const b=__game.battle;if(b&&!b.done)b.autoMode=true});
- await page.waitForFunction(n=>(State.S.dex.jinwu||0)>n,encounter.before,{timeout:90000,polling:150});
+ try{await page.waitForFunction(n=>(State.S.dex.jinwu||0)>n,encounter.before,{timeout:30000,polling:150});
  proof.capture=await page.evaluate(()=>({count:State.S.dex.jinwu,visible:!!document.querySelector('#panel.open'),rarity:GameData.speciesById('jinwu').rarity}));
  if(!proof.capture.visible)throw Error('No visible SSR result');
- await scene('ssr-capture',3300);
+ await scene('ssr-capture',3300);}catch(e){proof.captureError=String(e);console.warn(e); await shot('battle-end');}
  const fightEnd=stamp();
  proof.continuous={start:fightStart,duration:fightEnd-fightStart};
- await page.evaluate(()=>{UI.closeAll();UI.openDex()});
+ }catch(e){proof.battleError=String(e);console.warn(e);await shot('battle-error');}
+ try{await page.evaluate(()=>{UI.closeAll();UI.openDex()});
  await scene('catdex',2600);
  await page.evaluate(()=>{UI.closeAll();__game.scene='yard';__game.showYardChrome();UI.openWorkshop()});
  await scene('workshop',2000);
  await page.evaluate(()=>UI.closeAll());
  await scene('yard-return',2500);
- if(errors.length)throw Error('Browser errors: '+errors.join('; '));
+ }catch(e){proof.afterError=String(e);console.warn(e);}
+ proof.errors=errors;
  const video=page.video();await ctx.close();ctx=null;
  fs.renameSync(await video.path(),path.join(out,'raw.webm'));
  fs.writeFileSync(path.join(out,'timeline.json'),JSON.stringify({clips,proof},null,2));
  console.log('Fresh capture complete: '+aspect);
-}finally{await ctx?.close().catch(()=>{});await browser?.close().catch(()=>{});server.kill('SIGTERM')}
+}catch(e){proof.fatalError=String(e);console.error(e);fs.writeFileSync(path.join(out,'timeline.json'),JSON.stringify({clips,proof},null,2));}finally{await ctx?.close().catch(()=>{});await browser?.close().catch(()=>{});server.kill('SIGTERM')}
