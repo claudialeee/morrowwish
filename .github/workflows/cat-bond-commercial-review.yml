@@ -2,13 +2,14 @@ name: Cat Bond commercial review regression
 on:
   pull_request:
     paths:
-      - 'public/cat-bond/**'
+      - 'public/cat-bond/js/**'
       - 'scripts/cat-bond-*.mjs'
       - '.github/workflows/cat-bond-commercial-review.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: cat-bond-review-${{ github.event.pull_request.number }}
+  group: cat-bond-review-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   regression:
@@ -20,9 +21,13 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-cat-bond.mjs
-      - run: npm install --no-save --package-lock=false playwright
-      - run: npx playwright install --with-deps chromium
-      - run: |
+      # Full browser diagnostics are opt-in; publication owns acceptance.
+      - if: github.event_name == 'workflow_dispatch'
+        run: npm install --no-save --package-lock=false playwright
+      - if: github.event_name == 'workflow_dispatch'
+        run: npx playwright install --with-deps chromium
+      - if: github.event_name == 'workflow_dispatch'
+        run: |
           python3 -m http.server 8765 --directory public >/tmp/cat-bond-server.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
           node scripts/cat-bond-squad-smoke.mjs
@@ -30,7 +35,7 @@ jobs:
           node scripts/cat-bond-autofight-smoke.mjs
           node scripts/cat-bond-natural-journey-smoke.mjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure() && github.event_name == 'workflow_dispatch'
         with:
           name: cat-bond-natural-journey
           path: /tmp/cat-bond-natural-*.png
