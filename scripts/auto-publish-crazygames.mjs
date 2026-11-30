@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {chromium} from 'playwright';
 import {publishedGames,trackedLink} from './discovery.mjs';
+import {authorizeTargets} from './crazygames-quality.mjs';
 
 const STATE=process.env.CRAZY_STORAGE_STATE_B64||'';
 const portal='https://developer.crazygames.com';
@@ -32,17 +33,10 @@ function readyAssets(slug){
   return ['cover-landscape.png','cover-square.png'].every(name=>fs.existsSync(path.join(dir,name)));
 }
 async function run(){
-  // Never infer approval from a draft or three truthy booleans in a game asset file.
-  // The studio requires a quality signoff AND an explicitly selected single game.
+  // An explicitly selected game needs its own QA signoff.
   const selected=process.env.CRAZYGAMES_TARGET_SLUG||'';
-  if(qualityGate.status!=='approved'||!qualityGate.approvedSlug||selected!==qualityGate.approvedSlug){
-    log('Quality hold: no individually QA-approved game selected; no portal submission attempted.');return;
-  }
-  for(const field of ['gameplayTest','firstTimePlayers','visualReview','technicalPreview','contentAndRights']){
-    if(typeof qualityGate.evidence?.[field]!=='string'||qualityGate.evidence[field].trim().length<12){
-      log('Quality hold: required evidence missing: '+field);return;
-    }
-  }
+  try{authorizeTargets(qualityGate,selected);if(selected.includes(','))throw Error('Use the manual batch workflow for multiple games.');}
+  catch(e){log(e.message);return;}
   if(!STATE){log('Authentication secret CRAZY_STORAGE_STATE_B64 missing. Not submitted.');return;}
   const browser=await chromium.launch({headless:true});
   const ctx=await browser.newContext({storageState:JSON.parse(Buffer.from(STATE,'base64').toString('utf8'))});
@@ -53,8 +47,8 @@ async function run(){
     const content=await page.locator('body').innerText();
     if(!/Morrow Wish/i.test(content))throw Error('Wrong CrazyGames developer account; no submission attempted.');
     const priorities=policy.crazygames.slice().sort((a,b)=>(a.priority||99)-(b.priority||99));
-    // Portal status wins over our internal ledger. Wait until any existing QA is resolved.
-    if(/Awaiting review|Under review|In review/i.test(content)){log('Existing game awaiting platform review. Queue held; no additional submissions.');return;}
+    // An existing review does not block a different game. Honor an explicit portal restriction.
+    if(/You already have a game waiting for review/i.test(content)){log('Portal explicitly blocks another submission.');return;}
     const candidate=priorities.find(x=>x.slug===selected&&published.has(x.slug)&&
       !['submitted-for-review','published','awaiting-review'].includes(x.status));
     if(!candidate){log('No eligible new game pending.');return;}

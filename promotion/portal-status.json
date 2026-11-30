@@ -3,9 +3,8 @@
   "updatedAt": "2026-11-20",
   "explanation": "All seven games are now published on itch.io, including Cat Bond. Cat Bond appeared publicly on itch.io's Cats, Cozy+Pets and simulation browse lists as of November 20, 2026; other six were verified on logged-in studio page Nov 19. CrazyGames Pawsibly Innocent quality rejection is owner-reported; portal record has not been rechecked.",
   "submissionPolicy": {
-    "crazygamesMaxPerReviewCycle": 1,
-    "source": "Morrow Wish conservative quality-first policy (not a claimed CrazyGames platform limit)",
-    "afterSubmit": "Review only one QA-approved game at a time; no automatic submissions or retries, especially after quality rejection.",
+    "source": "Per-game QA approval; no studio-imposed submission count limit.",
+    "afterSubmit": "Other independently approved games may proceed without waiting for a review outcome; stop on an explicit platform restriction, avoid duplicates, and never automatically resubmit a rejected game.",
     "onNewPublicGame": "Queue for both platforms after Cloudflare deployment succeeds; do not mistake a queue issue for a platform submission."
   },
   "crazygames": [

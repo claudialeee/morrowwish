@@ -7,7 +7,7 @@
     "externalPosts": "Never auto-submit to an unapproved subreddit or forum. Verify current community rules and moderation precedents before a one-off human-approved post.",
     "bulkPosts": "Do not submit seven launch announcements at once or repost to circumvent deletion.",
     "lowValueCampaigns": "Do not create new routine promotion on paused channels; already scheduled posts are not proof of publication or acquisition.",
-    "qualityGate": "Only one individually reviewed CrazyGames candidate; Poki after quality, originality and first-time-player tests.",
+    "qualityGate": "Each CrazyGames candidate requires individual QA signoff; no studio-imposed submission-count cap. Poki after quality, originality and first-time-player tests.",
     "conversionMetric": "Prioritize start_events and completed_runs, not views, likes, or follows.",
     "stopRule": "After at least 14 days and 3 distinct posts per test channel, stop if no attributed game starts, unless data ingestion was unavailable.",
     "blueskyAccount": "Metricool is now connected to @morrowwishgames.bsky.social. The retired ruckusbutton account must not receive any new promotion.",
@@ -25,7 +25,7 @@
       "name": "CrazyGames",
       "priority": "P0",
       "state": "quality-hold",
-      "reason": "One game at a time after user-experience QA; do not rush low-quality re-submission."
+      "reason": "Each game must pass user-experience QA; other approved games may proceed without waiting for review, subject to actual platform limits."
     },
     {
       "name": "Kongregate",

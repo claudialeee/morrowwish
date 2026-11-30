@@ -1,0 +1,25 @@
+name: CrazyGames per-game gate regression
+on:
+  push:
+    paths:
+      - 'scripts/crazygames-quality.mjs'
+      - 'scripts/check-crazygames-quality.mjs'
+      - 'promotion/crazygames-quality-gate.json'
+      - 'promotion/portal-status.json'
+      - '.github/workflows/crazygames-gate-test.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/check-crazygames-quality.mjs
+          node --check scripts/auto-publish-crazygames.mjs
+          node --check scripts/crazygames-complete-drafts.mjs
+          node --check scripts/crazygames-submit.mjs
+          node --check scripts/portal-submission-queue.mjs

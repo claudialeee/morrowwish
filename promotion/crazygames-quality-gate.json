@@ -1,15 +1,6 @@
 {
-  "schemaVersion": 1,
-  "status": "hold",
-  "approvedSlug": null,
-  "policy": "Exactly one game per review cycle, selected only after explicit quality signoff. This is the Morrow Wish studio policy, not a statement of a published CrazyGames universal platform limit.",
-  "evidence": {
-    "gameplayTest": "",
-    "firstTimePlayers": "",
-    "visualReview": "",
-    "technicalPreview": "",
-    "contentAndRights": ""
-  },
+  "schemaVersion": 2,
+  "policy": "Each game is approved independently. Multiple approved games may be submitted without a studio-imposed review-cycle cap; respect any explicit restriction shown by CrazyGames. No automatic resubmission.",
   "candidates": [
     {
       "slug": "cat-bond",
@@ -46,5 +37,77 @@
       "readiness": "not-assessed",
       "risk": "One-minute matching challenge may lack enough depth and meaningful choices."
     }
-  ]
+  ],
+  "approvals": {
+    "cat-bond": {
+      "status": "hold",
+      "evidence": {
+        "gameplayTest": "",
+        "firstTimePlayers": "",
+        "visualReview": "",
+        "technicalPreview": "",
+        "contentAndRights": ""
+      }
+    },
+    "pawsibly-innocent": {
+      "status": "hold",
+      "evidence": {
+        "gameplayTest": "",
+        "firstTimePlayers": "",
+        "visualReview": "",
+        "technicalPreview": "",
+        "contentAndRights": ""
+      }
+    },
+    "tiny-town": {
+      "status": "hold",
+      "evidence": {
+        "gameplayTest": "",
+        "firstTimePlayers": "",
+        "visualReview": "",
+        "technicalPreview": "",
+        "contentAndRights": ""
+      }
+    },
+    "elsewhere": {
+      "status": "hold",
+      "evidence": {
+        "gameplayTest": "",
+        "firstTimePlayers": "",
+        "visualReview": "",
+        "technicalPreview": "",
+        "contentAndRights": ""
+      }
+    },
+    "flip-dash": {
+      "status": "hold",
+      "evidence": {
+        "gameplayTest": "",
+        "firstTimePlayers": "",
+        "visualReview": "",
+        "technicalPreview": "",
+        "contentAndRights": ""
+      }
+    },
+    "parcel-panic": {
+      "status": "hold",
+      "evidence": {
+        "gameplayTest": "",
+        "firstTimePlayers": "",
+        "visualReview": "",
+        "technicalPreview": "",
+        "contentAndRights": ""
+      }
+    },
+    "pocket-aquarium": {
+      "status": "hold",
+      "evidence": {
+        "gameplayTest": "",
+        "firstTimePlayers": "",
+        "visualReview": "",
+        "technicalPreview": "",
+        "contentAndRights": ""
+      }
+    }
+  }
 }

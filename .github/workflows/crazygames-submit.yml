@@ -1,4 +1,4 @@
-name: Submit ONE QA-approved Morrow Wish game to CrazyGames (live iframe)
+name: Submit QA-approved Morrow Wish games to CrazyGames (live iframe)
 
 # QA hold: Do NOT auto-submit new or rejected builds until a human confirms the
 # gameplay quality checklist has passed. Explicit workflow_dispatch only.
@@ -6,17 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       slug:
-        description: "Exactly ONE game: requires an approved quality gate"
+        description: "One or more comma-separated game slugs; each requires its own QA approval"
         required: true
-        type: choice
-        options:
-          - cat-bond
-          - pawsibly-innocent
-          - tiny-town
-          - elsewhere
-          - flip-dash
-          - parcel-panic
-          - pocket-aquarium
+        type: string
 
 permissions:
   contents: write
@@ -26,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  submit-one:
+  submit-approved:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -34,22 +26,18 @@ jobs:
         with:
           ref: main
           persist-credentials: true
-      - name: Enforce single-game external QA signoff before portal access
+      - name: Enforce per-game QA signoff before portal access
+        id: gate
         env:
           SELECTED_SLUG: ${{ inputs.slug }}
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          const slug=process.env.SELECTED_SLUG || '';
+          import {authorizeTargets} from './scripts/crazygames-quality.mjs';
           const gate=JSON.parse(fs.readFileSync('promotion/crazygames-quality-gate.json','utf8'));
-          const supported=new Set(['cat-bond','pawsibly-innocent','tiny-town','elsewhere','flip-dash','parcel-panic','pocket-aquarium']);
-          if(!supported.has(slug)||slug.includes(','))throw Error('Exactly one recognized game is required.');
-          if(gate.status!=='approved'||gate.approvedSlug!==slug)throw Error('QA HOLD: this game has not been approved for a CrazyGames submission. Do not use the portal as a playtest.');
-          for(const field of ['gameplayTest','firstTimePlayers','visualReview','technicalPreview','contentAndRights']){
-            if(typeof gate.evidence?.[field]!=='string'||gate.evidence[field].trim().length<12)
-              throw Error('QA HOLD: missing documented signoff: '+field);
-          }
-          console.log('One-game QA release approved:',slug);
+          const slugs=authorizeTargets(gate,process.env.SELECTED_SLUG);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'slugs='+slugs.join(',')+'\n');
+          console.log('QA-approved games:',slugs.join(', '));
           NODE
       - uses: actions/setup-node@v4
         with:
@@ -60,7 +48,7 @@ jobs:
           npm ci
           npm install --no-save --no-package-lock playwright sharp@0.34.5
       - name: Prepare Cat Bond CrazyGames covers and preview videos for QA-approved release
-        if: ${{ inputs.slug == 'cat-bond' }}
+        if: ${{ contains(format(',{0},', steps.gate.outputs.slugs), ',cat-bond,') }}
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
             sudo apt-get update -qq
@@ -74,13 +62,13 @@ jobs:
         env:
           CRAZYGAMES_STUDIO_EMAIL: ${{ secrets.CRAZYGAMES_STUDIO_EMAIL || 'morrowwishgames@gmail.com' }}
           CRAZYGAMES_STUDIO_PASSWORD: ${{ secrets.CRAZYGAMES_STUDIO_PASSWORD }}
-          CRAZYGAMES_TARGET_SLUGS: ${{ inputs.slug }}
+          CRAZYGAMES_TARGET_SLUGS: ${{ steps.gate.outputs.slugs }}
         run: node scripts/crazygames-complete-drafts.mjs
       - name: Save platform feedback and evidence, even on a partial submission
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: crazygames-one-submission-results
+          name: crazygames-submission-results
           path: .check/crazygames/submission-results.json
           if-no-files-found: warn
           retention-days: 30
@@ -125,7 +113,7 @@ jobs:
           const errors=results.filter(x=>!['submitted-confirmed','already-submitted','waiting-platform-review'].includes(x.status));
           console.log('New confirmed review submissions: '+ok.map(x=>x.slug).join(', '));
           console.log('Previously submitted: '+skipped.map(x=>x.slug).join(', '));
-          for(const x of waiting)console.log('PLATFORM REVIEW SLOT OCCUPIED: '+x.slug+'; auto-retry on next cron');
+          for(const x of waiting)console.log('PLATFORM REVIEW SLOT OCCUPIED: '+x.slug+'; verify actual platform restriction');
           for(const x of errors)console.log('ERROR '+x.slug+' '+x.status+' '+(x.reason||''));
           if(errors.length)process.exitCode=1;
           NODE

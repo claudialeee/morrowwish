@@ -6,23 +6,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {chromium} from 'playwright';
 import {publishedGames} from './discovery.mjs';
+import {authorizeTargets} from './crazygames-quality.mjs';
 
 const ROOT='https://developer.crazygames.com';
 const email=process.env.CRAZYGAMES_STUDIO_EMAIL||'';
 const password=process.env.CRAZYGAMES_STUDIO_PASSWORD||'';
 const ledger=JSON.parse(fs.readFileSync('promotion/ledger.json','utf8'));
 const catalog=publishedGames();
-// Fail closed: neither CI nor a direct script run may submit a batch.
-const targetSlugs=(process.env.CRAZYGAMES_TARGET_SLUGS||'').split(',').map(x=>x.trim()).filter(Boolean);
-if(targetSlugs.length!==1||!/^[a-z][a-z0-9-]+$/.test(targetSlugs[0]))
-  throw Error('Exactly ONE CrazyGames game must be selected. Bulk submissions are disabled.');
+// Every selected game must pass its own gate before portal login.
 const gate=JSON.parse(fs.readFileSync('promotion/crazygames-quality-gate.json','utf8'));
-if(gate.status!=='approved'||gate.approvedSlug!==targetSlugs[0])
-  throw Error('CrazyGames quality HOLD: finish documented game and player QA before any portal login.');
-for(const field of ['gameplayTest','firstTimePlayers','visualReview','technicalPreview','contentAndRights']){
-  if(typeof gate.evidence?.[field]!=='string'||gate.evidence[field].trim().length<12)
-    throw Error('CrazyGames quality HOLD: missing '+field+' evidence.');
-}
+const targetSlugs=authorizeTargets(gate,process.env.CRAZYGAMES_TARGET_SLUGS);
 const file='.check/crazygames/submission-results.json';
 const copy={
  'cat-bond':{category:'Adventure',tags:['Cats','Animals','Cute','Action','Adventure','Simulation'],title:'Cat Bond',description:'Raise an adorable team of cats, explore illustrated regions, rescue and collect new feline companions, and discover powerful duo bonds in real-time battles. Earn medals, grow your garden, and uncover new cat stories.',controls:'Choose a starter cat, tap the glowing grass to discover a wild cat, and follow the first quest. In battles use WASD or arrow keys to move, mouse to aim, left-click or J to attack, Q/E for skills, Space to dodge and R for the ultimate. You can also enable Auto Battle. On mobile use the on-screen controls.'},
@@ -319,7 +312,7 @@ async function main(){
     }catch(e){
       if(e.message==='CRAZYGAMES_REVIEW_SLOT_OCCUPIED'){
         rec.status='waiting-platform-review';
-        rec.reason='CrazyGames permits only one game awaiting review; the existing pending game must be reviewed before another submission.';
+        rec.reason='CrazyGames displayed an explicit restriction on further submissions; stop and verify eligibility in the developer portal.';
       } else {rec.status='blocked';rec.reason=mask(e.message,2000);}
     }
     finally{rec.finishedAt=time();save();console.log(JSON.stringify({slug,status:rec.status,platformId:rec.platformId||null,reason:rec.reason||null,stages:rec.stages}));}

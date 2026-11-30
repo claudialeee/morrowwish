@@ -1,6 +1,6 @@
-# CrazyGames: quality-first one-game submission gate
+# CrazyGames: per-game quality submission gate
 
-We will NOT submit every game just because it deploys. The user reports that the prior submission was rejected for overall quality and review opportunities are limited. This gate defaults to HOLD.
+We will NOT submit every game just because it deploys. The user reports that the prior submission was rejected for overall quality and actual platform restrictions must be respected. Each game defaults to HOLD. No studio-imposed submission-count or review-cycle limit.
 
 ## Platform requirements (official)
 - Source: https://docs.crazygames.com/requirements/gameplay/
@@ -21,15 +21,15 @@ We will NOT submit every game just because it deploys. The user reports that the
 4. **Visual/audio**: comparable clarity and art consistency to accepted games, no tiny text or weak resolution, no misleading cover, audible and consistent feedback, correct asset rights.
 5. **Automated and manual QA**: zero major bugs; mobile and desktop real-browser input, key screen sizes, tab restore, restart, language switching, limited bandwidth, performance, and CrazyGames Developer Portal preview (including security/referrer differences).
 6. **Submission copy**: accurate category/description/tags/controls and screenshots/video of authentic gameplay; no other-game logo/cross-promotion. Source, preview and evidence links captured for future audits.
-7. **Gate**: update `promotion/crazygames-quality-gate.json` with a single `approvedSlug`, `status:"approved"` and meaningful evidence refs ONLY after all checks. Do NOT mark approved solely for passing automated source tests.
+7. **Gate**: update `promotion/crazygames-quality-gate.json` with `approvals[slug].status:"approved"` and that game's meaningful `evidence` refs ONLY after all checks. Do NOT mark approved solely for passing automated source tests.
 
 A successful code check or a polished trailer is not evidence that gameplay is fun. Refused submissions require substantive improvements before submitting them again. Never claim acceptance or launch merely because a workflow ran.
 
 ## Submission safety
-- The GitHub workflow is manual only, and accepts exactly one slug. It aborts BEFORE signing into CrazyGames unless the corresponding gate is approved.
+- The GitHub workflow is manual only and accepts one or multiple comma-separated slugs. It aborts BEFORE signing into CrazyGames unless every selected game has its own approval and evidence.
 - The existing portal script only supports previously verified drafts; a new game (such as Cat Bond) also needs a valid draft and release metadata added safely before submission.
 - Keep external review state synchronized with official portal receipts; the existing portal-status file may be stale.
-- While one game is under review, keep all other candidate submissions on hold. Do not automatically resubmit a rejected game.
+- Another game awaiting review is not a studio-level blocker. Stop only if CrazyGames explicitly blocks further submissions. Do not automatically resubmit a rejected game.
 - Evaluate the best *current* candidate by measured quality, not historic priority lists.
 
 ## Organic discovery before CrazyGames QA

@@ -5,11 +5,12 @@ import {chromium} from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import {publishedGames} from './discovery.mjs';
+import {authorizeTargets} from './crazygames-quality.mjs';
 
 const ROOT='https://developer.crazygames.com';
 const email=process.env.CRAZYGAMES_STUDIO_EMAIL||'';
 const password=process.env.CRAZYGAMES_STUDIO_PASSWORD||'';
-const requested=(process.env.CRAZYGAMES_TARGET_SLUGS||'pawsibly-innocent,elsewhere,tiny-town,parcel-panic,pocket-aquarium,flip-dash').split(',').map(x=>x.trim()).filter(Boolean);
+const requested=authorizeTargets(JSON.parse(fs.readFileSync('promotion/crazygames-quality-gate.json','utf8')),process.env.CRAZYGAMES_TARGET_SLUGS);
 const out='.check/crazygames/submission-results.json';
 const info={
  'pawsibly-innocent':{title:'Pawsibly Innocent!',category:'Adventure',controls:'Move around the rooms and interact with objects. Distract the human with yarn and collect three fish.',description:'Play as a mischievous little cat exploring eight illustrated rooms. Steal three fish, find souvenirs, and outsmart the humans in a cozy browser adventure.'},

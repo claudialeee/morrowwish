@@ -27,7 +27,7 @@ const md=[
   '',
   'This is **not proof of platform submission**. Update statuses only after seeing portal confirmation or an actual public project URL.',
   '',
-  '**CrazyGames policy:** submit in the order below, one new submission per review cycle (studio caution, not a platform-advertised limit); check QA and cover readiness first.',
+  '**CrazyGames policy:** submit each individually approved game; no studio-imposed review-cycle cap. Priority is advisory. Respect explicit platform restrictions and check QA and cover readiness first.',
   '',
   '| # | Game | CrazyGames status | QA gate |',
   '|---|---|---|---|',
