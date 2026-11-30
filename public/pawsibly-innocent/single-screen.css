@@ -1540,7 +1540,7 @@ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage #stage
 html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage #menuButton{display:flex!important;visibility:visible!important;opacity:1!important}
 html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.playfield{box-sizing:border-box!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;aspect-ratio:10/7!important;align-self:center!important;justify-self:center!important}
 html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.playfield #board{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:10/7!important}
-@media(orientation:landscape) and (min-width:500px){
+@media(orientation:landscape) and (min-width:500px) and (max-height:500px){
  html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage{--cg-hud:clamp(210px,26vw,350px);--cg-board:min(calc((100dvh - 16px)*10/7),calc(100vw - var(--cg-hud) - 20px));display:grid!important;grid-template-columns:var(--cg-hud) var(--cg-board)!important;grid-template-rows:minmax(0,1fr)!important;width:100%!important;height:100dvh!important;gap:8px!important;align-items:center!important;justify-content:center!important}
  html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.in-game-top{grid-column:1!important;grid-row:1!important;display:flex!important;flex-direction:column!important;justify-content:safe center!important;box-sizing:border-box!important;align-self:stretch!important;width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;min-height:0!important;margin:0!important;padding:8px!important;gap:6px!important;overflow:auto!important;border:0!important;border-right:1px solid #e5cdd4!important;background:#fffaf4!important}
  html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.playfield{grid-column:2!important;grid-row:1!important;width:var(--cg-board)!important;height:calc(var(--cg-board)*.7)!important}
@@ -1550,6 +1550,48 @@ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.playf
  html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage .in-game-guidance{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important;padding:2px!important;flex:0 0 auto!important}
  html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage .in-game-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important}
  html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage .in-game-actions #bonusQuick{grid-column:1/-1!important}
+}
+/* Match the studio's normal desktop layout. The side HUD is reserved for
+   short landscape windows, exactly as on the studio site. */
+@media(orientation:landscape) and (min-width:500px) and (min-height:501px){
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage{
+  --cg-board:min(1320px,calc(100vw - 16px),calc((100dvh - 195px)*10/7));
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+  width:var(--cg-board)!important;height:auto!important;max-height:100dvh!important;gap:0!important;
+  border-radius:14px!important;overflow:hidden!important;background:#fffaf4!important;
+ }
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.in-game-top{
+  position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;
+  justify-content:flex-start!important;align-items:stretch!important;box-sizing:border-box!important;
+  width:100%!important;height:auto!important;max-width:none!important;min-height:0!important;max-height:none!important;
+  padding:4px 6px!important;margin:0!important;gap:3px!important;flex:0 0 auto!important;
+  overflow:visible!important;border:0!important;border-bottom:1px solid #e5cdd4!important;background:#fffaf4!important;
+ }
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.playfield{
+  flex:0 0 auto!important;width:100%!important;height:calc(var(--cg-board)*.7)!important;
+ }
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.room-strategy{display:none!important}
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage .in-game-head-row{
+  display:grid!important;grid-template-columns:minmax(0,1fr) max-content 44px!important;
+  grid-template-areas:"room status tools"!important;align-items:center!important;
+  gap:6px!important;padding:2px 4px!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+ }
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage .in-game-head-row .stage-left{
+  width:100%!important;max-width:none!important;align-self:center!important;
+ }
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage .in-game-head-row #heistStatus{
+  position:static!important;inset:auto!important;justify-self:end!important;
+ }
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage .in-game-head-row #stageControls{
+  width:44px!important;min-width:44px!important;max-width:44px!important;
+ }
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage .in-game-guidance{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:3px!important;padding:2px 4px!important;
+ }
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage .in-game-actions{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr)!important;gap:4px!important;
+ }
+ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage .in-game-actions #bonusQuick{grid-column:auto!important}
 }
 @media(orientation:landscape) and (max-height:340px){
  html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.in-game-top{padding:3px!important;gap:2px!important}
