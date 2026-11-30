@@ -123,12 +123,14 @@ try{
         }else if(game.slug==='elsewhere'){
           assert.equal(await page.locator('#narrate-voice').count(),0,'Duplicate browser voice selector should not appear');
           assert.equal(await page.locator('#home [data-world]').count(),8,'All eight dream lives must be available');
-          const sfx=dock.locator('.mw-settings-sfx');
-          const wasPressed=await sfx.getAttribute('aria-pressed');
-          await sfx.tap();
-          assert.notEqual(await sfx.getAttribute('aria-pressed'),wasPressed,'Sound switch must respond to touch');
-          await sfx.tap();
-          assert.equal(await sfx.getAttribute('aria-pressed'),wasPressed,'Sound switch must restore');
+          for(const button of await audioButtons.all()){
+            assert.equal(await button.isVisible(),true,'Audio toggle not visible');
+            const pressed=await button.getAttribute('aria-pressed');
+            await button.tap();
+            assert.notEqual(await button.getAttribute('aria-pressed'),pressed,'Audio toggle must work');
+            await button.tap();
+            assert.equal(await button.getAttribute('aria-pressed'),pressed,'Audio toggle must restore');
+          }
           const start=page.locator('#home [data-world]').first();
           await start.tap();
           assert.equal(await page.locator('#game').isVisible(),true,'Story did not open on tap');
@@ -137,6 +139,10 @@ try{
           assert.ok(await choice.isVisible(),'Story choice must be accessible');
           await choice.tap();
           assert.equal(await page.locator('#game .impact').isVisible(),true,'Touch choice must produce a story outcome');
+          assert.equal(await page.locator('#game #mw-game-settings').isVisible(),true,'Story settings must remain visible after choice');
+          await page.locator('#game [data-home]').tap();
+          assert.equal(await page.locator('#home').isVisible(),true,'Return to story selection must work');
+          assert.equal(await page.locator('#mw-game-settings').isVisible(),true,'Audio controls must remain accessible after return');
         }else if(game.slug==='tiny-town'){
           assert.equal(await page.locator('#incoming .tt-painted-newcomer svg').count(),4,'Four incoming residents need visible portraits');
           assert.ok(await page.locator('#board .tile').count()===16,'Town map unavailable');

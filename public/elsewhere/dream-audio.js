@@ -82,7 +82,7 @@ function fx(kind="tap"){
  }catch{}
 }
 function toggleMusic(){
- if(!musicOn){musicOn=true;unavailable=false;play()}else if(blocked||audio.paused){blocked=false;play()}else{musicOn=false;audio.pause();blocked=false}
+ if(!musicOn){musicOn=true;unavailable=false;blocked=false;play()}else{musicOn=false;audio.pause();blocked=false}
  try{localStorage.setItem(KEY,musicOn?"1":"0")}catch{}sync();
 }
 function toggleFX(){
