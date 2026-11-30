@@ -424,12 +424,14 @@ assert.equal(droppedRun.taken.has('2,3'),true,'Re-collected fish is once again i
 // Gameplay-quality regression: yarn is a lure, not a magical invisibility
 // shield. It distracts the guard at a distance, but not from an adjacent cat.
 test.choose(0,false);
+nodes.get('guideHelp').onclick();nodes.get('skipTutorial').onclick();
 const yarnRisk=test.getState();
 yarnRisk.human={x:3,y:3};yarnRisk.yarnAnimating=true;
 test.move(1,0); // one tile from the owner while they investigate yarn
 assert.ok(yarnRisk.exposure>0,
  'Standing directly next to the guard during a lure must still trigger detection');
 test.choose(0,false);
+nodes.get('guideHelp').onclick();nodes.get('skipTutorial').onclick();
 const distantLure=test.getState();
 distantLure.human={x:5,y:3};distantLure.yarnAnimating=true;
 test.move(1,0);
