@@ -1,0 +1,178 @@
+name: Pawsibly native portrait shorts
+on:
+  push:
+    branches: [promo/pawsibly-native-shorts-20261129]
+    paths: ['.github/workflows/pawsibly-native-shorts-20261129.yml']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            public/pawsibly-innocent/
+            public/*.js
+            public/*.css
+            public/audio/
+            public/art/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare capture tools
+        run: |
+          cd "$RUNNER_TEMP"
+          npm install --no-save playwright
+          npx playwright install chromium --with-deps
+          command -v ffmpeg || sudo apt-get install -y ffmpeg
+      - name: Capture real native touch gameplay
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public/audio public/promo/pawsibly-native-shorts-20261129
+          if [ ! -s public/audio/cat-happy-clappy.ogg ]; then
+            curl -fLsS --retry 2 https://morrowwish.vercel.app/audio/cat-happy-clappy.ogg -o public/audio/cat-happy-clappy.ogg
+          fi
+          export SOURCE_SHA=$(git rev-parse HEAD)
+          export OUT="$PWD/public/promo/pawsibly-native-shorts-20261129"
+          python3 -m http.server 8795 --bind 127.0.0.1 --directory public >"$RUNNER_TEMP/server.log" 2>&1 &
+          cat >"$RUNNER_TEMP/capture.mjs" <<'JS'
+          import {chromium} from 'playwright';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          const out=process.env.OUT, raw=path.join(process.env.RUNNER_TEMP,'paws-native-recordings');
+          fs.mkdirSync(raw,{recursive:true});
+          const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+          const ctx=await browser.newContext({viewport:{width:540,height:960},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'en-US',recordVideo:{dir:raw,size:{width:1080,height:1920}}});
+          const born=Date.now(); const page=await ctx.newPage(), marks=[], errors=[];
+          const t=()=> (Date.now()-born)/1000;
+          page.on('pageerror',e=>errors.push(e.message));
+          await page.route('**/api/**',r=>r.fulfill({status:204,body:''}));
+          await page.goto('http://127.0.0.1:8795/pawsibly-innocent/?lang=en',{waitUntil:'domcontentloaded'});
+          await page.waitForFunction(()=>window.__PAWSIBLY_TEST__?.getState()?.coachTile);
+          await page.evaluate(()=>window.MorrowwishI18n.set('en'));
+          // The game remains the native mobile DOM and canvas. Only the outside
+          // margins get editorial headline/CTA. No fake board or game state.
+          await page.evaluate(()=>{
+            const main=document.querySelector('main.wrap');
+            const style=document.createElement('style');
+            style.textContent='body{margin:0!important;background:linear-gradient(160deg,#fff3dd,#f1dce8)!important} main.wrap{margin:0 auto!important;position:relative!important;top:0!important} #promoHeadline,#promoFooter{position:fixed;left:26px;right:46px;text-align:center;pointer-events:none;color:#5a3657;font-family:system-ui,sans-serif;z-index:10000}#promoHeadline{top:48px;font-weight:950;font-size:31px;line-height:1.13;letter-spacing:-.6px}#promoFooter{bottom:111px;font-size:21px;font-weight:800;line-height:1.3}#promoFooter small{display:block;font-size:14px;font-weight:650;color:#805d75;margin-top:5px}';
+            document.head.append(style);
+            const title=document.createElement('div');title.id='promoHeadline';document.body.append(title);
+            const foot=document.createElement('div');foot.id='promoFooter';foot.innerHTML='Pawsibly Innocent<small>Free browser game · Link in bio</small>';document.body.append(foot);
+            const stage=document.getElementById('stage');
+            const size=stage.getBoundingClientRect();
+            main.style.setProperty('margin-top',Math.max(104,Math.floor((810-size.height-104)/2)+104)+'px','important');
+          });
+          const state=()=>page.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {index:s.index,steps:s.steps,got:s.got,cat:s.cat,human:s.human,cue:s.coachTile,done:s.done,winning:s.winning,stars:s.resultStars,caught:s.caughtCount,yarn:s.yarnThrows,animating:s.yarnAnimating,guard:s.guardMode,spotted:s.everSpotted}});
+          async function title(label){
+            await page.evaluate(v=>document.querySelector('#promoHeadline').textContent=v,label);
+            const geometry=await page.evaluate(()=>{
+              const rect=id=>document.getElementById(id).getBoundingClientRect().toJSON();
+              return {stage:rect('stage'),board:rect('board'),head:rect('promoHeadline'),foot:rect('promoFooter'),width:innerWidth,height:innerHeight};
+            });
+            assert(geometry.stage.left>=-1 && geometry.stage.right<=541 && geometry.stage.top>=geometry.head.bottom+4 && geometry.stage.bottom<=geometry.foot.top-4,JSON.stringify(geometry));
+            assert(geometry.board.width>=500 && Math.abs(geometry.board.width/geometry.board.height-10/7)<.03,JSON.stringify(geometry));
+            return geometry;
+          }
+          async function action(){
+            let s=await state();
+            if(s.done)return s;
+            if(s.animating){await page.waitForFunction(()=>!window.__PAWSIBLY_TEST__.getState().yarnAnimating);return state();}
+            if(await page.locator('#tool').evaluate(e=>e.classList.contains('teach-yarn')) && !s.cue){
+              await page.locator('#tool').tap();
+              await page.waitForFunction(()=>!!window.__PAWSIBLY_TEST__.getState().coachTile);
+              return state();
+            }
+            assert(s.cue,JSON.stringify(s));
+            const b=await page.locator('#board').boundingBox();
+            await page.touchscreen.tap(b.x+(s.cue.x+.5)*b.width/10,b.y+(s.cue.y+.5)*b.height/7);
+            await page.waitForFunction(({cue,steps})=>{const n=window.__PAWSIBLY_TEST__.getState();return n.steps>steps&&(n.done||n.yarnAnimating||(n.cat.x===cue.x&&n.cat.y===cue.y));},{cue:s.cue,steps:s.steps},{timeout:12000});
+            return state();
+          }
+          async function begin(name,hook){
+            const geometry=await title(hook);await page.waitForTimeout(500);
+            const start=t();await page.screenshot({path:path.join(out,name+'-opening.png')});
+            return {name,start,geometry,initial:await state()};
+          }
+          async function finish(m,min=8.7){
+            await page.waitForTimeout(Math.max(700,(min-(t()-m.start))*1000));
+            m.end=t();m.duration=m.end-m.start;m.result=await state();
+            assert(m.duration<=19.5,JSON.stringify(m));
+            await page.screenshot({path:path.join(out,m.name+'-result.png')});marks.push(m);console.log(JSON.stringify(m));
+          }
+          try{
+            let s=await state();assert(s.got===0&&s.index===0);
+            let m=await begin('01-fish-heist','A tiny cat. A big fish heist.');
+            for(let i=0;i<8;i++){
+              if(await page.locator('#tool').evaluate(e=>e.classList.contains('teach-yarn')))break;
+              s=await action();await page.waitForTimeout(1000);
+            }
+            assert(s.got>=1&&s.yarn===0&&s.caught===0,JSON.stringify(s));
+            await finish(m);
+            m=await begin('02-yarn-distraction','Distract the human with yarn!');
+            await page.waitForTimeout(500);
+            await action();
+            s=await action();
+            assert(s.yarn===1,JSON.stringify(s));
+            if(s.animating)await page.waitForFunction(()=>!window.__PAWSIBLY_TEST__.getState().yarnAnimating);
+            s=await state();assert(s.guard==='distracted'&&s.yarn===1,JSON.stringify(s));
+            await page.screenshot({path:path.join(out,'02-owner-distracted.png')});
+            await page.waitForTimeout(700);
+            s=await action();assert(s.got>=2,JSON.stringify(s));
+            await finish(m);
+            m=await begin('03-three-star-escape','Can you escape with every fish?');
+            for(let i=0;i<10;i++){s=await state();if(s.done)break;s=await action();await page.waitForTimeout(350);}
+            assert(s.done&&s.winning&&s.got===4&&s.stars===3&&s.caught===0,JSON.stringify(s));
+            await page.locator('#overlay').waitFor({state:'visible',timeout:10000});
+            assert(await page.locator('#stars').textContent()==='★★★');
+            await finish(m,10);
+            assert.deepEqual(errors,[]);
+            const video=page.video();await ctx.close();
+            fs.writeFileSync(path.join(out,'capture.json'),JSON.stringify({sourceSha:process.env.SOURCE_SHA,recording:await video.path(),marks,realTouch:true,nativeBoard:true},null,2));
+          } finally {await ctx.close().catch(()=>{});await browser.close();}
+          JS
+          node "$RUNNER_TEMP/capture.mjs"
+      - name: Encode and verify three standalone shorts
+        shell: bash
+        run: |
+          set -euo pipefail
+          export OUT="$PWD/public/promo/pawsibly-native-shorts-20261129"
+          python3 - <<'PY'
+          import json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['OUT'])
+          j=json.loads((out/'capture.json').read_text())
+          results=[]
+          for m in j['marks']:
+              f=out/(m['name']+'.mp4')
+              d=round(m['duration'],2)
+              subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-ss',str(max(0,m['start']-0.1)),'-i',j['recording'],'-stream_loop','-1','-i','public/audio/cat-happy-clappy.ogg','-t',str(d),'-map','0:v','-map','1:a','-vf','scale=1080:1920:flags=lanczos,setsar=1','-c:v','libx264','-preset','fast','-crf','20','-pix_fmt','yuv420p','-r','30','-c:a','aac','-b:a','128k','-af','volume=0.75,afade=t=out:st='+str(d-.35)+':d=0.35','-movflags','+faststart',str(f)],check=True)
+              p=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(f)]))
+              v=next(s for s in p['streams'] if s['codec_type']=='video'); a=next(s for s in p['streams'] if s['codec_type']=='audio')
+              actual=float(p['format']['duration'])
+              assert 8<=actual<=20 and (v['width'],v['height'])==(1080,1920) and a['codec_name']=='aac'
+              subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(f),'-f','null','-'],check=True)
+              results.append({'file':f.name,'seconds':actual,'bytes':f.stat().st_size,'realTouch':True,'nativeBoard':True,'result':m['result']})
+          assert len(results)==3
+          j.pop('recording')
+          (out/'capture.json').write_text(json.dumps(j,indent=2))
+          (out/'qa.json').write_text(json.dumps(results,indent=2))
+          print(json.dumps(results))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pawsibly-native-shorts
+          path: public/promo/pawsibly-native-shorts-20261129/
+          if-no-files-found: error
+      - name: Commit videos and real gameplay proofs on review branch only
+        run: |
+          git sparse-checkout add public/promo/pawsibly-native-shorts-20261129/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/promo/pawsibly-native-shorts-20261129/
+          git commit -m 'Record three native mobile Pawsibly gameplay shorts'
+          git push origin HEAD:promo/pawsibly-native-shorts-20261129
