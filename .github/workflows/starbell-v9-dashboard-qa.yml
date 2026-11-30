@@ -17,5 +17,6 @@ jobs:
         run: |
           set -e
           for test in promotion-metrics youtube-native instagram-native tiktok-native bluesky-native social-refresh dashboard-sorting; do node scripts/test-$test.mjs; done
+          npm ci
           node scripts/build-pages.mjs --worker-only
           node --check cloudflare-pages/worker-check/_worker.js
