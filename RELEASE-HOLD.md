@@ -1,2 +1,2 @@
-# Release HOLD — actual rendering failure found
-The 29 Nov latest source had negative radius Canvas errors in shrinking VFX rings. Fix is isolated in the release candidate, with regression test. New independent capture and QA must pass. Prior layout evidence retained; old battle footage must not be used. SSR footage uses a controlled encounter roll in the test browser only; actual combat and capture are required. No change to shipped rarity/loot or production.
+# Final media approved
+The November 29 latest-release files have completed technical and visual QA. Website production and portal gates are separate; no false publication claim. Y8 and GD SDK templates cannot be uploaded until configured. Read latest-release/HANDOFF.md.

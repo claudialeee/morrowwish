@@ -37,9 +37,9 @@
     }
   ],
   "latestSourceIntegrity": true,
-  "status": "Technical QA passed \u2014 final visual review of corrected landscape and supplemental media pending",
+  "status": "MEDIA AND STANDALONE TECHNICAL/VISUAL QA PASSED; website deploy/online parity and signed-in portal gates remain",
   "technicalPass": true,
-  "visualApproved": false,
+  "visualApproved": true,
   "portalSaved": false,
   "productionModified": false,
   "viewportQA": true,
@@ -533,5 +533,281 @@
       "bytes": 602116,
       "sha256": "79b2c83812eda420c3c92a19594fa4a93fc0c5378b72a3aca7236eb0049da401"
     }
-  ]
+  ],
+  "mediaComplete": true,
+  "fileCounts": {
+    "images": 36,
+    "videos": 10,
+    "zips": 4
+  },
+  "fileInventory": [
+    {
+      "file": "crazygames/cover-landscape.png",
+      "bytes": 2912677,
+      "gitBlob": "b1f32701415f8b4ffc04a1bcb8924781836bf0e2"
+    },
+    {
+      "file": "crazygames/cover-portrait.png",
+      "bytes": 1876454,
+      "gitBlob": "309866b4ae7401a231d42a9fb585dfc63720920d"
+    },
+    {
+      "file": "crazygames/cover-square.png",
+      "bytes": 1260133,
+      "gitBlob": "cdf5c078c52640be29dc61c112613977ff5cde98"
+    },
+    {
+      "file": "crazygames/real-gameplay-landscape.mp4",
+      "bytes": 1860856,
+      "gitBlob": "d5bf673194d46511e1d39f1e9a36adc2205d9012"
+    },
+    {
+      "file": "crazygames/real-gameplay-portrait.mp4",
+      "bytes": 3240721,
+      "gitBlob": "7a58e964de6267774b354854c6c1397dec952b15"
+    },
+    {
+      "file": "gamedistribution/card.png",
+      "bytes": 416634,
+      "gitBlob": "e857a38557475c84ac455f01489ef5007aac4f85"
+    },
+    {
+      "file": "gamedistribution/cat-bond-gamedistribution-awaiting-sdk-id.zip",
+      "bytes": 36957056,
+      "gitBlob": "5df75380377cb774c636d1e8897eccd6ca72fabf"
+    },
+    {
+      "file": "gamedistribution/small.png",
+      "bytes": 54461,
+      "gitBlob": "8c7ca1e412cc3cf18ea8ff01eab7b542af14efa3"
+    },
+    {
+      "file": "gamedistribution/square.png",
+      "bytes": 552818,
+      "gitBlob": "f2a89999ce9aa4e5b9ed84a31406aee087465ad6"
+    },
+    {
+      "file": "gamepix/cat-bond-gamepix-candidate.zip",
+      "bytes": 36956274,
+      "gitBlob": "8d1070e795037bf511f4c0a2a582061335ec54ac"
+    },
+    {
+      "file": "gamepix/icon.png",
+      "bytes": 552818,
+      "gitBlob": "f2a89999ce9aa4e5b9ed84a31406aee087465ad6"
+    },
+    {
+      "file": "gamepix/landscape.jpg",
+      "bytes": 183947,
+      "gitBlob": "dd42a075f659e9f7687ce3d2c7ac8baa1e453354"
+    },
+    {
+      "file": "gamepix/portrait.jpg",
+      "bytes": 125752,
+      "gitBlob": "c0d68842a84a061aa5e6c58a6442de36fae1cfb1"
+    },
+    {
+      "file": "itch/cover-candidate.jpg",
+      "bytes": 599492,
+      "gitBlob": "ff5a83927f373caa735b534586cafebd92c9256e"
+    },
+    {
+      "file": "itch/gameplay-preview.mp4",
+      "bytes": 1860856,
+      "gitBlob": "d5bf673194d46511e1d39f1e9a36adc2205d9012"
+    },
+    {
+      "file": "itch/internal-standalone-backup.zip",
+      "bytes": 36956274,
+      "gitBlob": "4f73cc2635a064b1afb7309bbc7a2fc765c9650a"
+    },
+    {
+      "file": "itch/screenshots/active-battle.jpg",
+      "bytes": 142883,
+      "gitBlob": "97bba90cb5da4ed6e2b1bee2510251c10f3a82b9"
+    },
+    {
+      "file": "itch/screenshots/actual-landscape-duo-real.png",
+      "bytes": 1902630,
+      "gitBlob": "345974e100f75ec2a25c6dda1eb53a3db24680cf"
+    },
+    {
+      "file": "itch/screenshots/actual-landscape-ssr-discovery.png",
+      "bytes": 923944,
+      "gitBlob": "a352b18d5317130e3a858ba4bfe8927bfcc52c87"
+    },
+    {
+      "file": "itch/screenshots/actual-landscape-ssr-earned.png",
+      "bytes": 918523,
+      "gitBlob": "d1e1e3e7e94bafd4c111bafa64245987a71ec9c5"
+    },
+    {
+      "file": "itch/screenshots/actual-portrait-duo-real.png",
+      "bytes": 2980444,
+      "gitBlob": "77cc22bb631ce88140087dc7d2226b7027633fd3"
+    },
+    {
+      "file": "itch/screenshots/actual-portrait-ssr-discovery.png",
+      "bytes": 685484,
+      "gitBlob": "e3d7661967585ead359b4251d79a3b7d333fe84b"
+    },
+    {
+      "file": "itch/screenshots/actual-portrait-ssr-earned.png",
+      "bytes": 602116,
+      "gitBlob": "e1bf267611d208e77d0b7e9ba2047b91a992fb72"
+    },
+    {
+      "file": "itch/screenshots/capture.jpg",
+      "bytes": 124922,
+      "gitBlob": "e40cde3217db5c5f304c2e60a54551e2e62b9c72"
+    },
+    {
+      "file": "itch/screenshots/catdex.jpg",
+      "bytes": 106279,
+      "gitBlob": "89bcae66ddd7fdaf3c99e4de91ad6ffe65cd2b28"
+    },
+    {
+      "file": "itch/screenshots/duo.jpg",
+      "bytes": 138491,
+      "gitBlob": "7ec3c336c3510ed7fcdd8c98eef0ba8357da5dc6"
+    },
+    {
+      "file": "itch/screenshots/real-exploration.jpg",
+      "bytes": 145569,
+      "gitBlob": "091ee41726e3e6308b06371f8aeb9beb6d9513ba"
+    },
+    {
+      "file": "itch/screenshots/teaser.jpg",
+      "bytes": 94576,
+      "gitBlob": "ffeecd9b158b24d40f1845d28b62ae2b498961d3"
+    },
+    {
+      "file": "itch/screenshots/two-cat-garden.jpg",
+      "bytes": 170271,
+      "gitBlob": "d9b247517048b85256991b0dbc188d27ad386c25"
+    },
+    {
+      "file": "itch/screenshots/workshop.jpg",
+      "bytes": 133573,
+      "gitBlob": "4ca5c79a3f19786bcc67d171e47ef2c3240b4dba"
+    },
+    {
+      "file": "y8/alternates/actual-landscape-duo-real.mp4",
+      "bytes": 476091,
+      "gitBlob": "8a5b97feb528e1f211568b5a01b69ea5c4b6abef"
+    },
+    {
+      "file": "y8/alternates/actual-landscape-ssr-combat.mp4",
+      "bytes": 227605,
+      "gitBlob": "341ae2c5d7f32080c167b75e8bf887aaedf3eddd"
+    },
+    {
+      "file": "y8/alternates/actual-landscape-ssr-earned.mp4",
+      "bytes": 288469,
+      "gitBlob": "4dac34dcb7e8978e9992a63787814a0b551c63f7"
+    },
+    {
+      "file": "y8/alternates/actual-portrait-duo-real.mp4",
+      "bytes": 2393011,
+      "gitBlob": "a954c69614ff8940ec0959b0da9c28b373d83b23"
+    },
+    {
+      "file": "y8/alternates/actual-portrait-ssr-combat.mp4",
+      "bytes": 173538,
+      "gitBlob": "ce95e60d567790f7103a1fe4b700143695e2cbe0"
+    },
+    {
+      "file": "y8/alternates/actual-portrait-ssr-earned.mp4",
+      "bytes": 199286,
+      "gitBlob": "5b24ad389132fdd4f07e6c82c40ad453e146f0da"
+    },
+    {
+      "file": "y8/alternates/landscape-promo-capture.jpg",
+      "bytes": 221585,
+      "gitBlob": "a945136b90200b216cabaf0c2340e10690c24293"
+    },
+    {
+      "file": "y8/alternates/landscape-promo-real-exploration.jpg",
+      "bytes": 244468,
+      "gitBlob": "25aef4b4a9f8eb7ea0478f0d1aef19526a46808d"
+    },
+    {
+      "file": "y8/alternates/portrait-promo-companions.jpg",
+      "bytes": 136980,
+      "gitBlob": "c99516a3fbee5491cc5c439f81ec271906d98d9f"
+    },
+    {
+      "file": "y8/alternates/portrait-promo-exploration.jpg",
+      "bytes": 182395,
+      "gitBlob": "76c96f1a9bad13b06c51e79ef538e29faaabb1ce"
+    },
+    {
+      "file": "y8/alternates/widescreen-capture.jpg",
+      "bytes": 124922,
+      "gitBlob": "e40cde3217db5c5f304c2e60a54551e2e62b9c72"
+    },
+    {
+      "file": "y8/alternates/widescreen-catdex.jpg",
+      "bytes": 106279,
+      "gitBlob": "89bcae66ddd7fdaf3c99e4de91ad6ffe65cd2b28"
+    },
+    {
+      "file": "y8/alternates/widescreen-workshop.jpg",
+      "bytes": 133573,
+      "gitBlob": "4ca5c79a3f19786bcc67d171e47ef2c3240b4dba"
+    },
+    {
+      "file": "y8/cat-bond-y8-awaiting-sdk-id.zip",
+      "bytes": 36956907,
+      "gitBlob": "e65ef80c1c3f166dd0b12737b33a03358592211f"
+    },
+    {
+      "file": "y8/continuous.mp4",
+      "bytes": 6269704,
+      "gitBlob": "ccbb9daf0e2afd5140957db1a21543dcf1d448f2"
+    },
+    {
+      "file": "y8/game-card.jpg",
+      "bytes": 62091,
+      "gitBlob": "d37389ce23425212b760091e4600539dade42534"
+    },
+    {
+      "file": "y8/landscape-promo.jpg",
+      "bytes": 296332,
+      "gitBlob": "a105abcb660d6253d85210c9dbcaedc0ba43ef4a"
+    },
+    {
+      "file": "y8/portrait-promo.jpg",
+      "bytes": 191200,
+      "gitBlob": "83bea72d22f0c6a1e8c38100ca6fae7382fe8cf9"
+    },
+    {
+      "file": "y8/standard.jpg",
+      "bytes": 104509,
+      "gitBlob": "8f350ea2b229e08dcd0788351043a526fada3197"
+    },
+    {
+      "file": "y8/widescreen.jpg",
+      "bytes": 138491,
+      "gitBlob": "7ec3c336c3510ed7fcdd8c98eef0ba8357da5dc6"
+    }
+  ],
+  "website": {
+    "mergedCommit": "29850419c95d3f3750f5d57ef71536e6c6aa6057",
+    "pr": 164,
+    "deploymentRun": 46334483137,
+    "exactCatBondBlobs": 131,
+    "exactSharedBlobs": 8,
+    "websiteReleaseParityVerified": false,
+    "productionDeploymentVerified": false
+  },
+  "visualReview": {
+    "reviewed": [
+      "preview-landscape-frames.jpg",
+      "preview-portrait-frames.jpg",
+      "platform-images.jpg",
+      "supplemental-images.jpg"
+    ],
+    "findings": "Actual full-screen approved dual-cat artwork is clearly visible in both clips, landscape recut verified from raw recorded frames, portrait native art and map no blank edges, real garden/workshop/teaser/exploration, explicit Legendary companion captured result. Screenshot slot coverage inspected. No synthetic capture result, no stretching. SSR encounter selected in QA browser via controlled roll; real normal combat and inventory transition required. Y8 continuous is a separate genuine uncut take (80.6s); extra duo/SSR clips are optional and not represented as part of that take. Browser QA is not physical-device testing."
+  }
 }
