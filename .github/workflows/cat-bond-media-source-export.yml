@@ -1,0 +1,42 @@
+name: Cat Bond media source export (review only)
+on:
+  push:
+    branches:
+      - review/cat-bond-four-platform-media-20261129
+    paths:
+      - .github/workflows/cat-bond-media-source-export.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export-current-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            public/cat-bond
+            public/art
+            public/audio
+            scripts
+          sparse-checkout-cone-mode: true
+          fetch-depth: 1
+      - name: Package exact game build for local real-browser recording
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p /tmp/cat-bond-media-export
+          git rev-parse HEAD > /tmp/cat-bond-media-export/source-commit.txt
+          test -s public/cat-bond/index.html
+          test -s public/cat-bond/js/battle.js
+          test -s public/cat-bond/assets/duo-storyboard-21x3-v3.webp
+          tar -czf /tmp/cat-bond-media-export/cat-bond-source.tar.gz public
+          ls -lh /tmp/cat-bond-media-export/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-bond-current-media-source
+          path: /tmp/cat-bond-media-export/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
