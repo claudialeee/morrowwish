@@ -45,8 +45,9 @@ try{
           await page.locator('[data-game-tab="help"]').tap();
         }
         const isCat=game.slug==='pawsibly-innocent';
-        const dock=page.locator(isCat?'#mw-game-settings':'#mw-audio-dock');
-        const audioButtons=dock.locator(isCat?'.mw-settings-music,.mw-settings-sfx':'button');
+        const unified=isCat||game.slug==='elsewhere';
+        const dock=page.locator(unified?'#mw-game-settings':'#mw-audio-dock');
+        const audioButtons=dock.locator(unified?'.mw-settings-music,.mw-settings-sfx':'button');
         assert.equal(await dock.count(),1,game.slug+' missing unified audio controls');
         assert.equal(await audioButtons.count(),2,game.slug+' should offer music and sound switches');
         const audioBox=await dock.boundingBox();
@@ -122,12 +123,25 @@ try{
           assert.equal(await page.locator('[data-move]').count(),0,'On-screen D-pad should be removed');
         }else if(game.slug==='elsewhere'){
           assert.equal(await page.locator('#narrate-voice').count(),0,'Duplicate browser voice selector should not appear');
-          const start=page.locator('[data-random-world]').first();
+          for(const button of await audioButtons.all()){
+            assert.equal(await button.isVisible(),true,'Audio toggle not visible');
+            const pressed=await button.getAttribute('aria-pressed');
+            await button.tap();
+            assert.notEqual(await button.getAttribute('aria-pressed'),pressed,'Audio toggle must work');
+            await button.tap();
+            assert.equal(await button.getAttribute('aria-pressed'),pressed,'Audio toggle must restore');
+          }
+          const start=page.locator('#home [data-world]').first();
           assert.equal(await start.isVisible(),true,'Story start not visible');
           await start.tap();
-          assert.equal(await page.locator('#play-view').isVisible(),true,'Story did not open on tap');
-          assert.ok((await page.locator('#narration-text').textContent()).trim().length>75,'Story narrative must show full paragraphs, not a stray character');
-          assert.equal(await page.locator('#narrate-btn').isVisible(),true,'Curated read-aloud action unavailable');
+          assert.equal(await page.locator('#game').isVisible(),true,'Story did not open on tap');
+          assert.ok((await page.locator('#game .story-line').textContent()).trim().length>40,'Story narrative must show full paragraphs');
+          assert.equal(await page.locator('#game [data-choice]').count(),3,'All story choices must be available');
+          await page.locator('#game [data-choice]').first().tap();
+          assert.equal(await page.locator('#game [data-continue]').isVisible(),true,'Story choice must produce an outcome');
+          await page.locator('#game [data-home]').tap();
+          assert.equal(await page.locator('#home').isVisible(),true,'Return to story selection must work');
+          assert.equal(await page.locator('#mw-game-settings').isVisible(),true,'Audio controls must remain accessible after return');
         }else if(game.slug==='tiny-town'){
           assert.equal(await page.locator('#incoming .tt-painted-newcomer svg').count(),4,'Four incoming residents need visible portraits');
           assert.ok(await page.locator('#board .tile').count()===16,'Town map unavailable');
