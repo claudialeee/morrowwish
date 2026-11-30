@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const origin=process.env.MOBILE_PLAYTEST_ORIGIN||'http://127.0.0.1:8765';
 try{
-  for(const [platform,width,height] of [['crazygames',907,510],['crazygames',821,462],['crazygames',800,450],['crazygames',1366,768],['gamepix',1366,768]]){
+  for(const [platform,width,height] of [['crazygames',907,510],['crazygames',821,462],['crazygames',800,450],['crazygames',1366,768],['gamepix',1366,768],['itch',960,540],['itch',1280,720]]){
     const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:width===907?2:1});
     const page=await context.newPage();
     const exceptions=[];
@@ -14,6 +14,13 @@ try{
       await page.locator('#intro-start').waitFor({state:'visible',timeout:15000});
       assert.equal(await page.locator('#cg-yard-dock').isVisible(),false,
         'The portal Start Adventure screen must not show yard-only buttons');
+      await page.evaluate(()=>document.fonts.ready);
+      await page.waitForTimeout(1200);
+      const cover=await page.evaluate(()=>{const root=document.querySelector('#intro'),r=root.getBoundingClientRect();const nodes=[...root.querySelectorAll(':scope > :not(#intro-stars), .intro-features span')].filter(e=>!e.hidden&&getComputedStyle(e).display!=='none');return {height:root.clientHeight,scrollHeight:root.scrollHeight,features:root.querySelectorAll('.intro-features span').length,clipped:nodes.filter(e=>{const b=e.getBoundingClientRect();return b.left<r.left-2||b.right>r.right+2||b.top<r.top-2||b.bottom>r.bottom+2}).map(e=>e.id||e.className||e.textContent)}});
+      assert.equal(cover.features,4);
+      assert.deepEqual(cover.clipped,[],'Intro content clipped: '+JSON.stringify(cover));
+      assert.ok(cover.scrollHeight<=cover.height+3,'Intro requires scrolling: '+JSON.stringify(cover));
+      console.log('PORTAL COVER PASS',platform,width,height,JSON.stringify(cover));
       await page.locator('#intro-start').click();
       await page.waitForFunction(()=>window.__CAT_BOND_STARTED__===true,{timeout:12000});
       await page.waitForSelector('#panel.open .dex-cell',{timeout:12000});
