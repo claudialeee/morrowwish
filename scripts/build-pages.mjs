@@ -145,7 +145,10 @@ const catMediaHeaders=['cat-bond','pawsibly-innocent','art','audio','icons'].fla
 fs.appendFileSync(headerPath,'\n'+catMediaHeaders.join('\n')+'\n');
 await generateSocialCards(out);
 generateDiscovery(out);
+// Static media staging must never change the protected Worker or dynamic routes.
+const protectedBefore=['_worker.js','_routes.json'].map(name=>fs.readFileSync(path.join(out,name)));
 stageCatMedia(out);
+for(const [i,name] of ['_worker.js','_routes.json'].entries())if(!protectedBefore[i].equals(fs.readFileSync(path.join(out,name))))throw Error('Media staging changed protected output: '+name);
 const siteSha=process.env.GITHUB_SHA||'local-build';
 const gameShas=process.env.MW_GAME_SHAS?JSON.parse(process.env.MW_GAME_SHAS):{'cat-bond':siteSha,'pawsibly-innocent':siteSha};
 if(process.env.MW_GAME_SHAS&&['cat-bond','pawsibly-innocent'].some(g=>!(/^[0-9a-f]{40}$/).test(gameShas[g]||'')))throw Error('Invalid independent game source pins');

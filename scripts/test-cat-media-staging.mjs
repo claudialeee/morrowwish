@@ -12,7 +12,9 @@ function make(name,image){
  put(root,'cat-bond/assets/mobile-portrait/duo/fire-water-tier-1.webp',image);
  put(root,'cat-bond/assets/yard-storybook.svg','yard');
  put(root,'audio/cat-happy-clappy.ogg','recording');
- put(root,'cat-bond/index.html','<html><head><link rel="preload" as="image" href="assets/yard-storybook.svg?v=2"></head><body><img src="assets/yard-storybook.svg?v=2"></body></html>');
+ put(root,'art/cat-bond-home.webp','cover');
+ put(root,'index.html','<html><head><meta charset="UTF-8"></head><body><img src="/art/cat-bond-home.webp"></body></html>');
+ put(root,'cat-bond/index.html','<html><head><meta charset="UTF-8"><link rel="preload" as="image" href="assets/yard-storybook.svg?v=2"></head><body><img src="assets/yard-storybook.svg?v=2"></body></html>');
  put(root,'pawsibly-innocent/index.html','<html><head><link rel="preload" as="audio" href="/audio/cat-happy-clappy.ogg"></head><body><audio src="/audio/cat-happy-clappy.ogg"></audio></body></html>');
  return {root,map:stageCatMedia(root)};
 }
@@ -29,6 +31,9 @@ try{
  const cat=fs.readFileSync(path.join(a.root,'cat-bond/index.html'),'utf8'),paw=fs.readFileSync(path.join(a.root,'pawsibly-innocent/index.html'),'utf8');
  assert.ok(cat.includes('href="'+a.map[yard]+'"')&&cat.includes('src="'+a.map[yard]+'"')&&cat.includes('data-mw-media-original="assets/yard-storybook.svg?v=2"'));
  assert.ok(paw.includes('href="'+a.map[audio]+'"')&&paw.includes('src="'+a.map[audio]+'"'));
+ const home=fs.readFileSync(path.join(a.root,'index.html'),'utf8');
+ assert.ok(home.includes('src="'+a.map['/art/cat-bond-home.webp']+'"'));
+ assert.ok(cat.indexOf('charset=')<cat.indexOf('data-mw-media-index='));
  const headers=fs.readFileSync(path.join(a.root,'_headers'),'utf8');assert.match(headers,/_media\/\*[\s\S]*max-age=31536000, immutable/);assert.match(headers,/_media\/manifest.json[\s\S]*no-store/);
  const script=cat.match(/<script data-mw-media-index="v1">([\s\S]*?)<\/script>/)[1],window={},handlers={};
  vm.runInNewContext(script,{window,URL,location:{href:'https://example.com/cat-bond/',origin:'https://example.com'},document:{addEventListener:(type,fn)=>{handlers[type]=fn}}});

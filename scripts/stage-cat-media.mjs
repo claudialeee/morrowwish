@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 
 const mediaExt=/\.(?:webp|png|jpe?g|avif|gif|svg|ogg|mp3|wav|woff2)$/i;
 const roots=['cat-bond/assets','pawsibly-innocent'];
-const shared=['art/cat-bond-home.webp','art/cat-bond-cozy.webp','art/cat-bond-editorial.webp','art/cat-bond-scene.svg','art/pawsibly-editorial.webp','art/pawsibly-hatted-muted.avif','audio/cat-happy-clappy.ogg','icons/cat-bond.svg'];
+const shared=['art/cat-bond-home.webp','art/cat-bond-cozy.webp','art/cat-bond-editorial.webp','art/cat-bond-scene.svg','art/pawsibly-editorial.webp','art/pawsibly-hatted-muted.avif','art/pawsibly-scene.svg','audio/cat-happy-clappy.ogg','icons/cat-bond.svg','icons/pawsibly-innocent.svg'];
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 function walk(root,rel,files){
  const dir=path.join(root,rel);
@@ -69,10 +69,10 @@ export function stageCatMedia(root){
   }
   aliases['/'+rel]=url;
  }
- for(const entry of ['cat-bond/index.html','pawsibly-innocent/index.html']){
+ for(const entry of ['index.html','cat-bond/index.html','pawsibly-innocent/index.html']){
   const file=path.join(root,entry);
   if(!fs.existsSync(file))continue;
-  const selected=Object.fromEntries(Object.entries(aliases).filter(([key])=>key.startsWith('/'+entry.split('/')[0]+'/')||!key.startsWith('/cat-bond/')));
+  const selected=Object.fromEntries(Object.entries(aliases).filter(([key])=>entry==='index.html'?/^\/(?:art|icons)\//.test(key):key.startsWith('/'+entry.split('/')[0]+'/')||!key.startsWith('/cat-bond/')));
   fs.writeFileSync(file,rewriteEntry(fs.readFileSync(file,'utf8'),entry,selected));
  }
  fs.mkdirSync(path.join(root,'_media'),{recursive:true});
