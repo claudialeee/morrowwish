@@ -31,7 +31,7 @@ window.MorrowwishArcadeViewport={setPortrait:setArcadePortrait,sync:syncCanvasVi
 window.addEventListener("morrowwish-mini-viewport-change",syncCanvasViewport);
 window.addEventListener("resize",syncCanvasViewport);
 const over=document.getElementById("overlay"),overTitle=document.getElementById("overlay-title"),overDesc=document.getElementById("overlay-desc"),goBtn=document.getElementById("play-btn");
-function track(name,data){try{const k="arcade-metrics-"+GAME,m=JSON.parse(localStorage.getItem(k)||"{}");m[name]=(m[name]||0)+1;m.last=Date.now();localStorage.setItem(k,JSON.stringify(m));if(typeof window.va==="function")window.va("event",{name:"arcade_"+name,game:GAME,...(data||{})});}catch(e){}}
+function track(name,data){try{const k="arcade-metrics-"+GAME,m=JSON.parse(localStorage.getItem(k)||"{}");m[name]=(m[name]||0)+1;m.last=Date.now();localStorage.setItem(k,JSON.stringify(m));if(!window.MWGamePix&&typeof window.va==="function")window.va("event",{name:"arcade_"+name,game:GAME,...(data||{})});}catch(e){}}
 function add(n){score+=n;document.getElementById("score").textContent=Math.floor(score);const k="arcade-high-"+GAME,h=+(localStorage.getItem(k)||0);if(score>h){localStorage.setItem(k,String(Math.floor(score)));document.getElementById("best").textContent=Math.floor(score);}}
 function info(s){document.getElementById("status").textContent=s;}
 function start(){window.MWGamePix?.start();score=0;level=1;elapsed=0;document.getElementById("score").textContent="0";mode.init(level);running=true;over.hidden=true;track("start");}

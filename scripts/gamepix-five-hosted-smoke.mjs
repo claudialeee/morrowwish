@@ -11,7 +11,7 @@ try{
    const c=await b.newContext({viewport:{width,height},locale:'en-US',hasTouch:height>width,isMobile:height>width});
    const p=await c.newPage(),errors=[],metrics=[];
    p.on('pageerror',e=>errors.push(e.message));
-   p.on('request',r=>{if(/\\/api\\/(session|elsewhere-collect)/.test(r.url()))metrics.push(r.url())});
+   p.on('request',r=>{const path=new URL(r.url()).pathname;if(['/api/session','/api/elsewhere-collect'].includes(path))metrics.push(r.url())});
    await p.goto(origin+'/'+slug+'/?platform=gamepix&delivery=hosted&lang=en',{waitUntil:'domcontentloaded',timeout:30000});
    await p.waitForFunction(()=>window.__MW_GAMEPIX_LOADED__===true,null,{timeout:45000});
    await p.evaluate(()=>document.fonts.ready);
