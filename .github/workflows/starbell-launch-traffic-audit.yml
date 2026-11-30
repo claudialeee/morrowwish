@@ -1,0 +1,43 @@
+name: Read only Starbell launch traffic audit
+on:
+  push:
+    branches: ['audit/starbell-launch-traffic-20261129']
+    paths: ['.github/workflows/starbell-launch-traffic-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read indexed player events since launch without writing or exposing visitor identifiers
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_D1_RECOVERY_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const url='https://api.cloudflare.com/client/v4/accounts/ad5c7e2459db758ac4a41973f4f6028b/d1/database/fbd62f69-1811-4538-a17f-ecc5be8ad7cc/query';
+          const cutoff=Date.parse('2026-11-30T00:25:00Z'), now=Date.now();
+          async function query(sql,params){
+            const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+process.env.TOKEN,'Content-Type':'application/json'},body:JSON.stringify({sql,params}),signal:AbortSignal.timeout(15000)});
+            const j=await r.json();assert.ok(r.ok&&j.success&&j.result[0].success!==false,'Read-only D1 query rejected (HTTP '+r.status+')');const x=j.result[0];assert.equal(Number(x.meta?.rows_written||0),0);return x;
+          }
+          const sql=`WITH recent AS MATERIALIZED (
+            SELECT game,kind,ts,payload,view_id,visitor FROM events INDEXED BY idx_events_category_ts_id
+            WHERE category='arcade' AND ts>=? AND ts<=? ORDER BY ts DESC,id DESC LIMIT 3000
+          ), filtered AS (
+            SELECT * FROM recent WHERE COALESCE(json_extract(payload,'$.smokeProbe'),'')!='mw-qa-v1' AND COALESCE(visitor,'')!='ci-smoke' AND COALESCE(view_id,'') NOT LIKE 'mw-qa-%'
+          ), visits AS (
+            SELECT game,view_id,MAX(visitor) visitor,MAX(ts) latest,MAX(COALESCE(NULLIF(json_extract(payload,'$.utmSource'),''),CASE WHEN json_extract(payload,'$.source')='external' THEN json_extract(payload,'$.referrer') ELSE json_extract(payload,'$.source') END,'unknown')) source
+            FROM filtered WHERE kind='visit' GROUP BY game,view_id
+          ), played AS (
+            SELECT game,view_id,MAX(CASE WHEN game='starbell-preview' THEN (COALESCE(json_extract(payload,'$.signals.bond_enter'),0)>0 OR COALESCE(json_extract(payload,'$.signals.rpg_new'),0)>0 OR COALESCE(json_extract(payload,'$.signals.rpg_continue'),0)>0 OR COALESCE(json_extract(payload,'$.signals.rpg_ending'),0)>0) ELSE (COALESCE(json_extract(payload,'$.starts'),0)>0 OR COALESCE(json_extract(payload,'$.signals.funnel_first_run'),0)>0) END) didPlay,
+            MAX(COALESCE(json_extract(payload,'$.signals.rpg_new'),0)>0) newGame,MAX(COALESCE(json_extract(payload,'$.signals.rpg_continue'),0)>0) continued,MAX(COALESCE(json_extract(payload,'$.signals.rpg_ending'),0)>0) cleared
+            FROM filtered WHERE kind='session' GROUP BY game,view_id
+          )
+          SELECT v.game,v.source,COUNT(*) visits,COUNT(DISTINCT NULLIF(v.visitor,'')) browsers,SUM(COALESCE(p.didPlay,0)) played,SUM(COALESCE(p.newGame,0)) newGames,SUM(COALESCE(p.continued,0)) continued,SUM(COALESCE(p.cleared,0)) cleared,MAX(v.latest) latest FROM visits v LEFT JOIN played p ON p.game=v.game AND p.view_id=v.view_id GROUP BY v.game,v.source ORDER BY v.game,v.source`;
+          const plan=await query('EXPLAIN QUERY PLAN '+sql,[cutoff,now]);assert.ok(plan.results.some(x=>x.detail.includes('idx_events_category_ts_id')));
+          const result=await query(sql,[cutoff,now]);
+          const scan=await query("SELECT COUNT(*) scanned FROM (SELECT 1 FROM events INDEXED BY idx_events_category_ts_id WHERE category='arcade' AND ts>=? AND ts<=? LIMIT 3000)",[cutoff,now]);
+          console.log('LAUNCH_TRAFFIC '+JSON.stringify({from:new Date(cutoff).toISOString(),through:new Date(now).toISOString(),scanned:scan.results[0].scanned,rows:result.results,rowsRead:result.meta?.rows_read}));
+          NODE
