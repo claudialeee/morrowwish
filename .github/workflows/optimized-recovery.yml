@@ -1,0 +1,117 @@
+name: Cat Bond fast independent recovery and final release QA
+on:
+  push:
+    branches: [review/cat-bond-release-bundle-20261129]
+    paths: ['.github/workflows/optimized-recovery.yml']
+permissions:
+  contents: write
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail fast on ring lifecycle regression
+        run: node test-ring-collapse.mjs
+      - name: Build actual corrected archives
+        run: |
+          python3 -c 'import PIL' || python3 -m pip install --break-system-packages pillow
+          python3 export-platform.py gamepix
+          python3 export-platform.py y8 --awaiting-id
+          python3 export-platform.py gamedistribution --awaiting-id
+          python3 export-platform.py itch
+          python3 latest-assemble.py --build-only
+      - name: Publish immutable build checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: corrected-build
+          path: |
+            output/*-build-report.json
+            output/cat-bond-*.zip
+            latest-release
+          retention-days: 2
+  capture:
+    needs: preflight
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [base, duo, ssr, standalone]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: matrix.mode == 'standalone'
+        with:
+          name: corrected-build
+      - name: Install browser and prepare exact candidate
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          mkdir -p output/latest-web
+          cp -a source/public output/latest-web/
+          cp -a source-overlay/public/. output/latest-web/public/
+      - name: Execute only this independent scope
+        env:
+          CAPTURE_MODE: ${{ matrix.mode }}
+        run: |
+          case "$CAPTURE_MODE" in
+            base) node latest-capture.mjs;;
+            standalone) node latest-standalone-qa.mjs;;
+            *) node optimized-signature.mjs;;
+          esac
+      - name: Checkpoint evidence even on failure
+        if: always()
+        run: |
+          mkdir -p checkpoint
+          case "${{ matrix.mode }}" in
+            base) cp -a output/latest-refined checkpoint/;;
+            standalone) rm -rf latest-qa/standalone/gamepix-extracted; cp -a latest-qa/standalone checkpoint/;;
+            *) cp -a optimized-signature-${{ matrix.mode }} checkpoint/;;
+          esac
+          find checkpoint -name '*.webm' -size +90M -delete
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ matrix.mode }}
+          path: checkpoint/
+          retention-days: 2
+  integrate:
+    needs: [preflight,capture]
+    if: always() && needs.preflight.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: corrected-build
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: evidence-*
+          path: recovered
+          merge-multiple: true
+      - name: Integrate independent checkpoints without rerunning them
+        run: |
+          if [ -d recovered/latest-refined ]; then rm -rf output/latest-refined; mv recovered/latest-refined output/; fi
+          if [ -d recovered/standalone ]; then rm -rf latest-qa/standalone; mv recovered/standalone latest-qa/; fi
+          for m in duo ssr; do if [ -d recovered/optimized-signature-$m ]; then mv recovered/optimized-signature-$m .; fi; done
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          python3 -c 'import PIL' || python3 -m pip install --break-system-packages pillow
+          python3 merge-optimized-signature.py
+          python3 latest-assemble.py
+      - name: Persist actual evidence and new candidates
+        if: always()
+        run: |
+          git config user.name 'Morrow Wish release QA'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for d in latest-release latest-qa/standalone output/latest-refined latest-signature optimized-signature-duo optimized-signature-ssr; do
+            if [ -d "$d" ]; then
+              find "$d" -name '*.webm' -size +90M -delete
+              git add -f "$d"
+            fi
+          done
+          git add -f LATEST-RELEASE-STATUS.json
+          git diff --cached --quiet || git commit -m 'Persist independent recovery outputs and verification [skip ci]'
+          git push origin HEAD:review/cat-bond-release-bundle-20261129

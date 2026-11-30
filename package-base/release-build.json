@@ -1,5 +1,5 @@
 {
   "game": "Cat Bond",
   "sourceCommit": "509c40234e77f0373723703a9134d95d01b03c19",
-  "patch": "20261129-rebased-with-encounter-selection"
+  "patch": "20261129-rebased-with-encounter-selection-and-ring-collapse"
 }

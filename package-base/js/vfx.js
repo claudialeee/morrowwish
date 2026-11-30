@@ -181,7 +181,12 @@ class VFX {
       e.life -= dt;
       if (e.type === 'spark' || e.type === 'fade') {
         if (e.vx != null) { e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= (1 - (e.drag || 0) * dt); e.vy = e.vy * (1 - (e.drag || 0) * dt) + (e.grav || 0) * dt; }
-      } else if (e.type === 'ring') { e.r += e.vr * dt; }
+      } else if (e.type === 'ring') {
+        e.r += e.vr * dt;
+        // Inward-moving rings finish when their radius collapses. Keeping them
+        // alive would pass a negative radius to Canvas.arc and leak save states.
+        if (!Number.isFinite(e.r) || e.r <= 0) e.life = 0;
+      }
       else if(e.type==='text'){ e.y-=34*dt; }
     }
     this.fx = this.fx.filter(e => e.life > 0);
@@ -190,6 +195,7 @@ class VFX {
   draw(ctx,layer='all') {
     for (const e of this.fx) {
       if(layer==='back'&&e.type==='contact'||layer==='contact'&&e.type!=='contact')continue;
+      if (e.type === 'ring' && !(Number.isFinite(e.r) && e.r > 0)) continue;
       const k = Math.max(0, e.life / e.max);
       ctx.save();
       ctx.globalAlpha = k;

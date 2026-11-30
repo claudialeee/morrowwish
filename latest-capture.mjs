@@ -2,7 +2,7 @@ import fs from 'node:fs';import path from 'node:path';import {spawn,execFileSync
 const root=path.resolve('output/latest-refined');fs.mkdirSync(root,{recursive:true});const base='http://127.0.0.1:18963';
 const server=spawn('python3',['-m','http.server','18963','--bind','127.0.0.1','--directory','output/latest-web/public'],{stdio:'ignore'});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));let browser;
-const report={sourceCommit:'509c40234e77f0373723703a9134d95d01b03c19',fix:'20261129-rebased-with-encounter-selection',method:'trusted real player input, no seeded state or fabricated result',captures:[],visualApproved:false};
+const report={sourceCommit:'509c40234e77f0373723703a9134d95d01b03c19',fix:'20261129-rebased-with-encounter-selection-and-ring-collapse',method:'trusted real player input, no seeded state or fabricated result',captures:[],visualApproved:false};
 try{
  for(let i=0;i<50;i++){try{if((await fetch(base+'/cat-bond/')).ok)break}catch{}await wait(200)}
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
@@ -37,7 +37,7 @@ try{
  await attempt('catdex',async()=>{await tap('[data-tab="dex"]');await mark('catdex',1700);await close()});
  await attempt('workshop',async()=>{await tap('[data-tab="work"]');await mark('workshop',1600);await close()});
  await attempt('explore',async()=>{await tap('#fab-map');await page.waitForFunction(()=>window.WorldMap?.mode==='map',{timeout:10000});await close();await wait(500);const p=await page.evaluate(()=>{let g=window.__game,b=document.getElementById('scene').getBoundingClientRect(),n=WorldMap.REGIONS.find(x=>x.id==='home').node;return {x:b.left+40+n.x*(g.W-80),y:b.top+70+n.y*(g.H-150)}});await point(p.x,p.y);await page.waitForFunction(()=>window.WorldMap?.mode==='region',{timeout:10000});await mark('real-exploration',3200);const c=await page.locator('#scene').boundingBox();await point(c.x+c.width*.64,c.y+c.height*.61);await mark('explore-motion',2500)});
- r.complete=true;
+ r.complete=!r.errors.length&&!r.failedActions.length&&!!r.fed&&!!r.duoPlay;
  await ctx.storageState({path:path.join(dir,'attained-save.json')});
  }catch(e){r.error=String(e);await page.screenshot({path:path.join(dir,'failure.png')}).catch(()=>{})}
  finally{await ctx.close();const raw=await video.path();fs.renameSync(raw,path.join(dir,'continuous.webm'))}
@@ -51,3 +51,5 @@ try{
  fs.writeFileSync(path.join(root,'capture-report.json'),JSON.stringify(report,null,2)+'\n');
  }
 }finally{await browser?.close();server.kill();fs.writeFileSync(path.join(root,'capture-report.json'),JSON.stringify(report,null,2)+'\n')}
+
+if(report.captures.length!==2||report.captures.some(c=>!c.complete||c.error||c.errors.length||c.failedActions.length))process.exitCode=1;

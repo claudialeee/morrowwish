@@ -31,6 +31,7 @@ for platform in ['gamepix','y8','gamedistribution','itch']:
     with zipfile.ZipFile(dest) as z:
         assert z.testzip() is None
         names=z.namelist();assert 'index.html' in names and 'js/battle-draw.js' in names
+        assert z.read('js/vfx.js')==(P('source-overlay/public/cat-bond/js/vfx.js')).read_bytes()
         assert json.loads(z.read('release-build.json'))['sourceCommit']==pin
         art=[n for n in names if n.startswith('assets/mobile-portrait/duo/') and n.endswith('.webp')]
         assert len(art)==63 and all(z.read(n)==(P('source/public/cat-bond')/n).read_bytes() for n in art)
@@ -55,6 +56,8 @@ try:
     assert viewport['pass'] and len(viewport['tests'])==6,'six viewport QA failed'
     assert standalone['pass'] and len(standalone['tests'])==3,'exact ZIP capture/save QA failed'
     status['viewportQA']=True;status['standaloneQA']=True
+    status['ringRegression']=True
+    status['viewportReuse']='Prior exact unchanged layout/camera; patch affects only combat ring expiration. New exact ZIP capture/save rerun.'
     cap=read('output/latest-refined/capture-report.json');assert cap['sourceCommit']==pin
     assert len(cap['captures'])==2 and all(c['complete'] and not c['errors'] and not c['failedActions'] and c.get('fed') and c.get('duoPlay') for c in cap['captures']),'fresh gameplay capture did not pass'
     src=P('output/latest-refined')
@@ -113,7 +116,7 @@ try:
     for i,p in enumerate(paths):
         im=Image.open(p).convert('RGB');im.thumbnail((w-8,h-8));x=i%cols*w;y=i//cols*(h+26);board.paste(im,(x+(w-im.width)//2,y+(h-im.height)//2));d.text((x+4,y+h+4),str(p.relative_to(root)),fill='white')
     f=verify/'platform-images.jpg';board.save(f,quality=78,optimize=True);f.with_suffix('.b64.txt').write_text(base64.b64encode(f.read_bytes()).decode())
-    status.update(technicalPass=True,images=images,videos=vids,status='Technical QA passed — visual and signed-in portal checks pending',sdkGate={p:next(x['awaitingSdkId'] for x in zips if x['file'].startswith(p+'/')) for p in ['y8','gamedistribution']})
+    status.update(technicalPass=True,images=images,videos=vids,controlledSsrEncounter=True,status='Technical QA passed — visual and signed-in portal checks pending',sdkGate={p:next(x['awaitingSdkId'] for x in zips if x['file'].startswith(p+'/')) for p in ['y8','gamedistribution']})
 except Exception as e:
     status['failure']=str(e);status['status']='HOLD — failed or incomplete actual evidence'
 finally:save()

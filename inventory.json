@@ -702,5 +702,11 @@
   ],
   "portraitFiles": 63,
   "baseRelease": "c6de458265821eac65fd8700d47705cd14731a93",
-  "viewportPatch": "20261129-rebased-with-encounter-selection"
+  "viewportPatch": "20261129-rebased-with-encounter-selection-and-ring-collapse",
+  "additionalReleaseFixes": [
+    {
+      "file": "js/vfx.js",
+      "reason": "Collapse shrinking rings at zero radius; defensive draw guard"
+    }
+  ]
 }
