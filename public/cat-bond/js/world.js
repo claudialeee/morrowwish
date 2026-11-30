@@ -672,6 +672,7 @@ class YardScene {
     if(!this.bushes||this.bushes.length===0)this.buildScenery();
     const roster=State.S.cats||[];
     const finishedStory=!!(window.__CAT_BOND_CANONICAL_ACTIVE__&&window.CatBondResonance?.view?.()?.ending);
+    this._gardenFinished=finishedStory;
     const representatives=new Map();
     // One portrait per species in the yard — represented by the STRONGEST (highest-level) instance of
     // that breed, i.e. the one the player actually BATTLES with. Previously it picked the most-recently
@@ -680,7 +681,7 @@ class YardScene {
     // Tie-break by catPower so stat growth, not just the level integer, picks the real battler.
     for(const cat of roster){
       // Story actors are rendered only by the dialogue-aware garden layer after the ending.
-      if(finishedStory&&cat.storyActor&&!cat.protagonist)continue;
+      if(finishedStory&&!cat.protagonist&&(cat.storyActor||String(cat.species).startsWith('story_')))continue;
       const cur=representatives.get(cat.species);
       if(!cur) { representatives.set(cat.species,cat); continue; }
       const better=(cat.level||1)>(cur.level||1) ||
@@ -797,7 +798,7 @@ class YardScene {
     this.startHideAndSeek(best);
   }
   update(dt) {
-    if(this._gardenState!==State.S)this.rebuild();
+    if(this._gardenState!==State.S||this._gardenFinished!==!!(window.__CAT_BOND_CANONICAL_ACTIVE__&&window.CatBondResonance?.view?.()?.ending))this.rebuild();
     const mouse = window.__CAT_BOND_CANONICAL_ACTIVE__?null:this.game.mouse;
     window.GardenProjects?.update?.(dt);
     // A cat heading to a structure steers itself first, then runs normal motion.

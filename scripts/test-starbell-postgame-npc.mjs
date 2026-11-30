@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {campaign} from '../public/cat-bond/js/resonance/campaign.mjs';
 import {makeEngine} from '../public/cat-bond/js/resonance/engine.mjs';
+import {gardenTrustEligible} from '../public/cat-bond/js/resonance/garden-trust.mjs';
 import {developerCheckpoint} from '../public/cat-bond/js/resonance/developer-preview.mjs';
 const {initial,story}=developerCheckpoint('epilogue:E-03');
 const engine=makeEngine(campaign,story);
@@ -21,6 +22,19 @@ for(const region of campaign.regions){
  if(snapshot.returned.length)endings.push(snapshot);
 }
 assert.ok(endings.length>1);
+// A trust invitation earned BEFORE completing the last scene must survive finish.
+const beforeEnding=structuredClone(story);beforeEnding.trust.qilan=2;beforeEnding.trust.yahe=2;beforeEnding.trust.yuanfan=2;beforeEnding.gardenInvited=['qilan','yahe','yuanfan'];beforeEnding.gardenSecrets=['yahe'];
+const invitedEngine=makeEngine(campaign,beforeEnding);
+while(invitedEngine.view().cursor<invitedEngine.view().current.lines.length)ok(invitedEngine.nextLine());
+for(const op of invitedEngine.view().objective)ok(invitedEngine.record('epilogue:E-03',op));
+ok(invitedEngine.finish());const invitedEnding=invitedEngine.snapshot();
+assert.equal(invitedEnding.returned.length,0);
+for(const id of ['qilan','yahe','yuanfan'])assert.ok(invitedEnding.gardenInvited.includes(id));
+endings.push(invitedEnding);
+// Legacy save lacks invitation metadata, but its previously earned trust remains.
+const legacyEnding=structuredClone(invitedEnding);delete legacyEnding.gardenInvited;delete legacyEnding.gardenTrustVersion;legacyEnding.gardenSecrets=['yahe'];
+endings.push(legacyEnding);
+const expectedGuests=ending=>[...new Set(['muling',...ending.returned,...(ending.gardenInvited||[]),...gardenTrustEligible(campaign,makeEngine(campaign,ending).snapshot())])];
 const origin='http://127.0.0.1:8765',browser=await chromium.launch({headless:true});
 try{
  for(const [profile,opts,lang] of [['wide',{viewport:{width:1280,height:800}},'en'],['portrait',{viewport:{width:390,height:844},isMobile:true,hasTouch:true},'zh']]){
@@ -45,11 +59,12 @@ try{
   const markers=page.locator('.sg-npc-talk-marker:visible');
   await markers.first().waitFor({timeout:15000});
   await page.waitForFunction(()=>{const root=document.getElementById('sunlit-garden-hotspots');const m=JSON.parse(root.dataset.guestLayout||'{"visible":[]}');return m.visible.length===m.total&&m.visible.length>0});
-  const ids=await markers.evaluateAll(els=>els.map(el=>el.dataset.npcTalk));
+  let ids=await markers.evaluateAll(els=>els.map(el=>el.dataset.npcTalk));
+  const expected=expectedGuests(ending);const seenGuests=new Set();
   const layout=await page.evaluate(()=>{
     const root=document.getElementById('sunlit-garden-hotspots'),r=root.getBoundingClientRect(),kx=root.clientWidth/r.width,ky=root.clientHeight/r.height;
     const meta=JSON.parse(root.dataset.guestLayout),buttons=[...root.querySelectorAll('.sg-npc-talk-marker:not([hidden])')].map(el=>{const b=el.getBoundingClientRect();return {id:el.dataset.npcTalk,left:(b.left-r.left)*kx,right:(b.right-r.left)*kx,top:(b.top-r.top)*ky,bottom:(b.bottom-r.top)*ky};});
-    return {meta,buttons,storyPets:__game.yard.entities.filter(e=>e.cat.storyActor&&!e.cat.protagonist).map(e=>e.cat.storyActor),owned:State.S.cats.filter(c=>c.storyActor).length};
+    return {meta,buttons,storyPets:__game.yard.entities.filter(e=>!e.cat.protagonist&&(e.cat.storyActor||String(e.cat.species).startsWith('story_'))).map(e=>e.cat.storyActor),owned:State.S.cats.filter(c=>c.storyActor).length};
   });
   assert.deepEqual(layout.storyPets,[],'No silent story actors bypass the dialogue layer');
   assert.ok(layout.owned>0,'Story cats remain in saved roster');
@@ -61,7 +76,10 @@ try{
   assert.ok(ids.includes('muling'),JSON.stringify(ids));
   for(const id of ending.returned)assert.ok(ids.includes(id),'Missing returned NPC bubble: '+id+' '+JSON.stringify(ids));
   const tested=[];
-  for(const id of ids){
+  for(let pageIndex=0;pageIndex<Math.ceil(Math.max(1,expected.length-1)/2);pageIndex++){
+   ids=await markers.evaluateAll(els=>els.map(el=>el.dataset.npcTalk));
+   for(const id of ids){if(seenGuests.has(id))continue;seenGuests.add(id);
+   assert.ok(expected.includes(id),'Uninvited NPC appeared: '+id);
    const marker=page.locator('[data-npc-talk="'+id+'"]');
    await marker.waitFor({state:'visible'});
    await press(marker);
@@ -70,13 +88,26 @@ try{
    assert.equal(await dialog.getAttribute('data-speaker'),id);
    const line=await dialog.locator('.res-line').textContent();assert.ok(line.trim().length>5);
    await page.waitForFunction(()=>[...document.querySelectorAll('.sg-npc-talk-marker')].every(e=>!e.getClientRects().length||getComputedStyle(e).visibility==='hidden'));
-   await press(dialog.locator('.res-visible-next'));
-   assert.equal(await dialog.getAttribute('data-speaker'),'player');
-   assert.notEqual(await dialog.locator('.res-line').textContent(),line);
-   await press(dialog.locator('.res-visible-next'));
+   if(await page.locator('.res-home-conversation[data-garden-secret]').count()){
+     for(let j=0;j<16&&await dialog.isVisible();j++)await press(dialog.locator('.res-visible-next'));
+     await dialog.waitFor({state:'hidden'});
+     assert.ok(await page.evaluate(id=>CatBondResonance.view().gardenSecrets.includes(id),id),'Private conversation not saved');
+   }else{
+     await press(dialog.locator('.res-visible-next'));
+     assert.equal(await dialog.getAttribute('data-speaker'),'player');
+     assert.notEqual(await dialog.locator('.res-line').textContent(),line);
+     await press(dialog.locator('.res-visible-next'));
+   }
    await dialog.waitFor({state:'hidden'});await marker.waitFor({state:'visible'});
    tested.push(id);covered.add(id);
+   }
+   if(pageIndex+1<Math.ceil(Math.max(1,expected.length-1)/2)){
+     await press(page.locator('[data-guest-page]'));
+     await page.waitForFunction(idx=>{const m=JSON.parse(document.getElementById('sunlit-garden-hotspots').dataset.guestLayout||'{}');return m.page===idx&&m.visible?.length===m.total},pageIndex+1);
+   }
   }
+  for(const id of expected)assert.ok(seenGuests.has(id),'Earned invitation missing after ending: '+id);
+  if(ending===invitedEnding||ending===legacyEnding)console.log('DURABLE TRUST INVITES PASS',profile,JSON.stringify(tested));
   if(ending===endings[0]){
    const door=page.locator('[data-garden-explore="door"]');await press(door);
    const postcard=page.locator('.sg-postcard-view'),art=postcard.locator('img');await postcard.waitFor({state:'visible'});await art.evaluate(el=>el.decode());

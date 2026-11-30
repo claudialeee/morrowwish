@@ -3,7 +3,7 @@
 import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
 import {hasPendingDialogue} from "./dialogue-ui.mjs?v=live-portrait-readiness-20261129";
 import {homeConversation,mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=private-replies-20261129";
-import {gardenTrustReady,gardenFeaturedVisitor} from "./garden-trust.mjs";
+import {gardenTrustReady,gardenFeaturedVisitor,gardenTrustEligible,gardenSmallTalk} from "./garden-trust.mjs";
 const root=new URL("../../assets/npc/",import.meta.url);
 const load=name=>{const img=new Image();img.src=new URL(name,root).href;return img};
 const residentImages=new Map();
@@ -53,11 +53,18 @@ function install(){
  let visitOwner=null,visitCount=null,featured=null;
  function featuredVisitor(v){if(!v.ending&&v.current?.chapter==="epilogue")return null;const owner=window.State.S,count=owner?.sunlitGarden?.visits||0;if(owner!==visitOwner||count!==visitCount){visitOwner=owner;visitCount=count;featured=gardenFeaturedVisitor(campaign,v,count);}return featured&&gardenTrustReady(campaign,v,featured)?featured:null;}
  window.addEventListener("cat-bond-garden-entered",()=>{visitOwner=null;visitCount=null;featured=null;api.syncGardenTrust?.();});
+ // The invitation is durable. Returning to a region is not a prerequisite.
+ const invited=(v,id)=>Object.hasOwn(gardenSmallTalk,id)&&(v.gardenInvited?.includes(id)||gardenTrustReady(campaign,v,id));
+ const postgameGuests=v=>[...new Set(["muling",...(v.returned||[]),...(v.gardenInvited||[]),...gardenTrustEligible(campaign,v)])].filter(id=>campaign.cast[id]&&(homeConversation(id,v,null,null)||invited(v,id)));
  function talk(id,region,requestedScene){
   const v=api.view();if(requestedScene&&requestedScene!==v.current?.id)return false;
   if(region==="garden"&&id==="muling"&&v.current?.id==="prologue:P-05"&&!v.openingMet)return openingEncounter(api);
   // Completed-story residents always open their own ending conversation, even after a revisit.
-  if(region==="garden"&&v.ending&&(id==="muling"||v.returned?.includes(id)))return mountHomeConversation(id,api);
+  if(region==="garden"&&v.ending&&postgameGuests(v).includes(id)){
+   if(id==="muling"||v.returned?.includes(id))return mountHomeConversation(id,api);
+   if(gardenTrustReady(campaign,v,id)&&!v.gardenSecrets?.includes(id))return mountTrustConversation(id,api);
+   return mountHomeConversation(id,api,{trustVisit:true});
+  }
   if(region==="garden"&&v.current?.chapter!=="epilogue"&&gardenTrustReady(campaign,v,id)&&(featuredVisitor(v)===id||api.residents("garden").some(n=>n.id===id)||skyChapterVisitors(v).includes(id))){
    if(!v.gardenSecrets?.includes(id))return mountTrustConversation(id,api);
    return mountHomeConversation(id,api,{trustVisit:true});
@@ -71,7 +78,7 @@ function install(){
   if(region==="garden"&&(v.ending||skyChapterVisitors(v).includes(id)))return mountHomeConversation(id,api);
   return false;
  }
- const gardenAdapter={getHomeNpcs:()=>{const v=api.view(),featured=featuredVisitor(v),existing=api.residents("garden"),ids=v.ending?[...new Set(['muling',...(v.returned||[])])].filter(id=>campaign.cast[id]&&homeConversation(id,v,api.supportProfile(campaign.cast[id].region),api.snapshot())):[...new Set([...existing.map(n=>n.id),...skyChapterVisitors(v),...(featured?[featured]:[])])];return ids.map(id=>{const p=existing.find(n=>n.id===id)||api.npcProfile(id);return p?{...p,visiting:!existing.some(n=>n.id===id),trustVisit:id===featured,postgameTalk:!!v.ending&&(id==='muling'||v.returned?.includes(id)),privateTalk:gardenTrustReady(campaign,v,id)&&!v.gardenSecrets?.includes(id)&&v.current?.chapter!=="epilogue"}:null}).filter(Boolean);},drawHomeNpc(ctx,npc,position){return drawResident(ctx,npc.id,position)},interactHomeNpc:id=>talk(id,"garden")};
+ const gardenAdapter={getHomeNpcs:()=>{const v=api.view(),featured=featuredVisitor(v),existing=api.residents("garden"),ids=v.ending?postgameGuests(v):[...new Set([...existing.map(n=>n.id),...skyChapterVisitors(v),...(featured?[featured]:[])])];return ids.map(id=>{const p=existing.find(n=>n.id===id)||api.npcProfile(id);return p?{...p,visiting:!existing.some(n=>n.id===id),trustVisit:id===featured||(v.ending&&invited(v,id)),postgameTalk:!!v.ending,privateTalk:gardenTrustReady(campaign,v,id)&&!v.gardenSecrets?.includes(id)&&v.current?.chapter!=="epilogue"}:null}).filter(Boolean);},drawHomeNpc(ctx,npc,position){return drawResident(ctx,npc.id,position)},interactHomeNpc:id=>talk(id,"garden")};
  window.SunlitGarden?.registerNarrativeAdapter?.(gardenAdapter);
  window.CatBondResonanceNPC=Object.freeze({residents:api.residents,profile:api.npcProfile,talk,drawResident,gardenAdapter});
 }

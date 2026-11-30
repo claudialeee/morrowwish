@@ -25,7 +25,7 @@
   const talkMarkers=new Map();
   let guestPage=0,guestRosterKey='';
   const GUESTS_PER_PAGE=2;
-  function gardenGuests(v){const ids=[...new Set(v?.returned||[])].filter(id=>id!=='muling'&&HOME_ANCHORS[id]);return ids.reverse();}
+  function gardenGuests(v){if(!v?.ending)return [];return (narrativeAdapter||window.CatBondResonanceNPC?.gardenAdapter)?.getHomeNpcs?.().filter(n=>n.postgameTalk&&n.id!=='muling'&&HOME_ANCHORS[n.id]).map(n=>n.id)||[];}
   function syncGuestPage(v){const ids=gardenGuests(v),key=ids.join('|');if(key!==guestRosterKey){guestRosterKey=key;guestPage=0;}const pages=Math.max(1,Math.ceil(ids.length/GUESTS_PER_PAGE));guestPage=Math.min(guestPage,pages-1);return {ids,pages};}
   const isEnglish=()=>window.MorrowwishI18n?.get?.()!=='zh';
   const state=()=>window.State?.S||null;
