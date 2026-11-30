@@ -15,6 +15,11 @@ try{
   await title.click();await p.locator('#intro-slot-list [data-slot="slot1"]').click();
   await p.waitForFunction(()=>window.__STARBELL_GPX_STARTED__&&window.__CAT_BOND_STARTED__,null,{timeout:30000});
   await p.waitForFunction(()=>window.__game?.scene==='yard'||window.__game?.scene==='map',null,{timeout:20000});
+  const prompt=p.locator('#cb-player-first-intro');await prompt.waitFor({state:'visible',timeout:20000});
+  const controls=prompt.locator('button');assert.equal(await controls.count(),2);
+  for(const button of await controls.all()){const r=await button.boundingBox();assert.ok(r&&r.height>=43&&r.height<=50&&r.x>=-1&&r.y>=-1&&r.x+r.width<=width+1&&r.y+r.height<=height+1,'Compact prologue button: '+JSON.stringify(r))}
+  const bell=await prompt.locator('img').boundingBox();assert.ok(bell&&bell.width<=27&&bell.height<=29,'Compact bell: '+JSON.stringify(bell));
+  await p.screenshot({path:'test-results/starbell-gamepix/'+width+'-compact-prologue.png'});
   const start=await p.evaluate(()=>{window.__testClockFired=0;StarbellGamePix.clock.setTimeout(()=>window.__testClockFired++,400);window.dispatchEvent(new Event('blur'));return {t:__game.t,clock:StarbellGamePix.clock.now()}});
   await p.waitForTimeout(700);
   const end=await p.evaluate(()=>({t:__game.t,clock:StarbellGamePix.clock.now(),fired:window.__testClockFired}));

@@ -12,13 +12,13 @@ function openContext(owner){
  const stage=document.getElementById("stage");if(!stage||owner!==window.State.S)return;
  const root=document.createElement("section");root.id="cb-player-first-intro";root.setAttribute("aria-label",tr("花园里的铃","The garden bell"));
  // A small interactive prompt over the actual playable garden, not a prose-only fullscreen page.
- Object.assign(root.style,{position:"absolute",left:"50%",bottom:"max(16px,env(safe-area-inset-bottom))",transform:"translateX(-50%)",zIndex:"60",width:"min(90%,460px)",boxSizing:"border-box",padding:"12px",border:"1px solid #cdbb96",borderRadius:"16px",background:"#fff8e9f5",color:"#443b2d",textAlign:"center",boxShadow:"0 6px 24px #473b3440"});
+ Object.assign(root.style,{position:"absolute",left:"50%",bottom:"max(16px,env(safe-area-inset-bottom))",transform:"translateX(-50%)",zIndex:"60",width:"min(92%,440px)",boxSizing:"border-box",padding:"9px 10px",border:"1px solid #cdbb96",borderRadius:"16px",background:"#fff8e9f5",color:"#443b2d",textAlign:"center",boxShadow:"0 6px 24px #473b3440"});
  const title=document.createElement("h2"),body=document.createElement("p"),row=document.createElement("div"),play=document.createElement("button"),skip=document.createElement("button");
- title.id="cb-prologue-heading";title.style.cssText="margin:0;font-size:clamp(18px,3vmin,25px)";body.style.cssText="margin:6px 0 10px;font-size:15px;line-height:1.4";
- row.style.cssText="display:flex;justify-content:center;gap:8px;flex-wrap:wrap";
- for(const b of [play,skip]){b.type="button";b.style.cssText="min-height:44px;padding:8px 14px;border:1px solid #bba780;border-radius:10px;font:inherit;color:#443b2d;background:#fff3dc";}
+ title.id="cb-prologue-heading";title.style.cssText="margin:0;font-size:clamp(18px,3vmin,25px)";body.style.cssText="margin:4px 0 8px;font-size:14px;line-height:1.35";
+ row.style.cssText="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap";
+ for(const b of [play,skip]){b.type="button";b.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;min-height:44px;padding:5px 10px;border:1px solid #bba780;border-radius:9px;font:inherit;font-size:14px;line-height:1.25;color:#443b2d;background:#fff3dc;max-width:100%;white-space:normal";}
  play.style.background="#536b4d";play.style.color="#fff";row.append(play,skip);root.append(title,body,row);
- const bell=document.createElement("img");bell.src=new URL("../../assets/npc/props/bell-sunlit.webp",import.meta.url).href;bell.alt="";bell.style.cssText="width:54px;height:62px;object-fit:contain;vertical-align:middle;pointer-events:none";play.prepend(bell);
+ const bell=document.createElement("img");bell.src=new URL("../../assets/npc/props/bell-sunlit.webp",import.meta.url).href;bell.alt="";bell.style.cssText="width:26px;height:28px;max-width:26px;max-height:28px;flex:none;object-fit:contain;pointer-events:none";play.prepend(bell);
  const label=document.createElement("span");play.append(label);
  let answered=false,busy=false,disposed=false,timers=[];
  const later=(fn,ms)=>timers.push((window.StarbellGamePix?.clock||window).setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
