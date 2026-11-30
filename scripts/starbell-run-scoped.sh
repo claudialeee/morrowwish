@@ -15,7 +15,13 @@ trap 'kill "$server" 2>/dev/null || true' EXIT
 for i in {1..30}; do curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null && break; sleep 1; done
 curl -fsS http://127.0.0.1:8765/cat-bond/ >/dev/null
 if [[ ",$plan," == *,npc-dialogue,* ]]; then
-  node scripts/test-starbell-postgame-npc.mjs
+  STARBELL_POSTGAME_PLAN=full node scripts/test-starbell-postgame-npc.mjs
+elif [[ ",$plan," == *,garden-layout,* || ",$plan," == *,story-gallery,* ]]; then
+  postgame=()
+  if [[ ",$plan," == *,garden-layout,* ]]; then postgame+=(layout); fi
+  if [[ ",$plan," == *,story-gallery,* ]]; then postgame+=(gallery); fi
+  # One browser/server pass even when both features changed.
+  STARBELL_POSTGAME_PLAN="$(IFS=,; echo "${postgame[*]}")" node scripts/test-starbell-postgame-npc.mjs
 fi
 if [[ ",$plan," == *,star-steps,* ]]; then node scripts/test-cat-bond-canon22-spatial.mjs; fi
 if [[ ",$plan," == *,boss-art,* ]]; then node scripts/test-starbell-boss-art-browser.mjs; fi

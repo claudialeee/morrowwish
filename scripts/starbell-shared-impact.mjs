@@ -93,6 +93,15 @@ export function entryVersionOnly(path,before,after){
  const norm=s=>{const a=ast(s);for(const n of a.body)if(n.type==='ImportDeclaration'&&typeof n.source.value==='string')n.source.value=version(n.source.value);return a;};
  return equal(norm(before),norm(after));
 }
+function postgameLayoutProjection(source){
+ const tree=ast(source),call=tree.body.at(-1)?.expression;
+ assert.equal(tree.body.length,1);assert.equal(call?.type,'CallExpression');assert.equal(call.callee.type,'ArrowFunctionExpression');assert.equal(call.arguments.length,0);
+ const block=call.callee.body;assert.equal(block.type,'BlockStatement');
+ // This function is only called by the ending branch. Do not mask shared
+ // hit testing, dialogue dispatch, opening guide, saves or other garden code.
+ fn(block.body,'drawPostgameResidents').body=empty();
+ return tree;
+}
 function galleryEntryProjection(source){
  const a=ast(source);
  // Only the side-effect-only archive import is independently scoped. Everything
@@ -102,9 +111,12 @@ function galleryEntryProjection(source){
 }
 export function sharedScope(path,before,after){
  try{
+  if(path==='public/cat-bond/js/sunlit-garden.js'){
+   try{if(equal(postgameLayoutProjection(before),postgameLayoutProjection(after)))return 'garden-layout';}catch{}
+  }
   const rules={
    'public/cat-bond/js/sunlit-garden.js':['npc-dialogue',gardenProjection],
-   'public/cat-bond/js/resonance/integration-entry.mjs':['npc-dialogue',galleryEntryProjection],
+   'public/cat-bond/js/resonance/integration-entry.mjs':['story-gallery',galleryEntryProjection],
    'public/cat-bond/js/resonance/npc-world.mjs':['npc-dialogue',npcProjection],
    'public/cat-bond/js/resonance/canon22-spatial.mjs':['star-steps',spatialProjection],
    'public/cat-bond/css/rpg-fullbleed.css':['npc-dialogue',cssProjection],
@@ -146,7 +158,11 @@ export function sharedSelfTest(){
  assert.ok(entryVersionOnly('integration-entry.mjs','import "./a.mjs?v=1";','import "./a.mjs?v=2";'));
  assert.ok(!entryVersionOnly('integration-entry.mjs','const x="?v=1"','const x="?v=2"'));
  const entry='public/cat-bond/js/resonance/integration-entry.mjs';
- same(entry,'import "./npc-world.mjs";','import "./npc-world.mjs"; import "./story-gallery.mjs?v=one";','npc-dialogue');
+ same(entry,'import "./npc-world.mjs";','import "./npc-world.mjs"; import "./story-gallery.mjs?v=one";','story-gallery');
+ const gl=g.replace('function enter(){load()}','function drawPostgameResidents(){place()} function enter(){load()}');
+ same(garden,gl,gl.replace('place()','anchor()'),'garden-layout');
+ same(garden,gl,gl.replace('place()','anchor()').replace('load()','erase()'),null);
+ same(garden,gl,gl.replace('place()','anchor()').replace('old()','newMarker()'),null);
  same(entry,'import "./npc-world.mjs";','import "./world-runtime.mjs"; import "./story-gallery.mjs?v=one";',null);
  // Keep stdout machine-readable; the calling CLI reports self-test success.
 }

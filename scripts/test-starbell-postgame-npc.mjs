@@ -11,6 +11,9 @@ import {campaign} from '../public/cat-bond/js/resonance/campaign.mjs';
 import {makeEngine} from '../public/cat-bond/js/resonance/engine.mjs';
 import {gardenTrustEligible} from '../public/cat-bond/js/resonance/garden-trust.mjs';
 import {developerCheckpoint} from '../public/cat-bond/js/resonance/developer-preview.mjs';
+const plan=process.env.STARBELL_POSTGAME_PLAN||'full';
+assert.ok(['full','layout','gallery','layout,gallery'].includes(plan),'Unknown postgame test scope: '+plan);
+const full=plan==='full',layoutChecks=full||plan.includes('layout'),galleryChecks=full||plan.includes('gallery');
 const {initial,story}=developerCheckpoint('epilogue:E-03');
 const engine=makeEngine(campaign,story);
 const ok=r=>assert.equal(r.ok,true,r.reason);
@@ -41,11 +44,16 @@ endings.push(invitedEnding);
 const legacyEnding=structuredClone(invitedEnding);delete legacyEnding.gardenInvited;delete legacyEnding.gardenTrustVersion;legacyEnding.gardenSecrets=['yahe'];
 endings.push(legacyEnding);
 const expectedGuests=ending=>[...new Set(['muling',...ending.returned,...(ending.gardenInvited||[]),...gardenTrustEligible(campaign,makeEngine(campaign,ending).snapshot())])];
+// Only a full dialogue/progression change requires every regional save,
+// the legacy save, opening scene and postcard pixel audit. Layout uses
+// sparse + crowded rosters. Gallery alone uses one crowded roster.
+const fixtures=full?endings:layoutChecks?[endings[0],invitedEnding]:[invitedEnding];
+console.log('POSTGAME TEST PLAN',plan,'fixtures per orientation',fixtures.length);
 const origin='http://127.0.0.1:8765',browser=await chromium.launch({headless:true});
 try{
  for(const [profile,opts,lang] of [['wide',{viewport:{width:1280,height:800}},'en'],['portrait',{viewport:{width:390,height:844},isMobile:true,hasTouch:true},'zh']]){
   const covered=new Set();
-  for(const ending of endings){
+  for(const ending of fixtures){
   const ctx=await browser.newContext(opts),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await ctx.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin||['data:','blob:'].includes(u.protocol)?r.continue():r.abort()});
@@ -77,7 +85,7 @@ try{
   const intersects=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
   for(const b of layout.buttons){const own=layout.meta.visible.find(v=>v.id===b.id);assert.ok(own,'Every bubble has a painted actor');assert.ok(b.bottom<=own.body.top+1,'Bubble belongs above the head '+b.id);assert.ok(Math.abs((b.left+b.right)/2-own.anchor)<3,'Bubble centered above its owner');for(const actor of layout.meta.visible.map(v=>v.body))assert.ok(!intersects(b,actor),'Bubble covers a cat '+b.id);}
   assert.ok(layout.meta.visible.every(v=>Math.abs(v.height-layout.meta.visible[0].height)<1),'Uniform actor height');
-  if(ending===endings[0]||ending===invitedEnding){
+  if(layoutChecks&&(ending===endings[0]||ending===invitedEnding)){
    const proof=await page.evaluate(async()=>{
     const g=__game,root=document.getElementById('sunlit-garden-hotspots'),read=()=>JSON.parse(root.dataset.guestLayout||'{}'),frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
     g.yardCameraOverview();await frame();await frame();
@@ -92,29 +100,44 @@ try{
    });
    assert.deepEqual(proof,{stable:true,arrived:true},'NPC world anchors must not slide away from the moving player or camera');
   }
-  if(ending===endings[0]){
-   const before=await page.evaluate(()=>JSON.stringify(State.S.resonance));
+  if(galleryChecks&&ending===(full?endings[0]:invitedEnding)){
+   const before=await page.evaluate(()=>JSON.stringify({story:State.S.resonance,film:State.S.starbellEndingFilm,coins:State.S.coins,fish:State.S.fish,cats:State.S.cats.map(c=>c.uid)}));
    await press(page.locator('[data-story-gallery]'));
    const gallery=page.locator('#starbell-story-gallery');await gallery.waitFor({state:'visible'});
    const entries=gallery.locator('[data-gallery-entry]');assert.ok(await entries.count()>=10,'Beginning through ending archive');
    await press(entries.first());const art=gallery.locator('[data-gallery-art]');await art.evaluate(im=>im.decode());assert.ok(await art.evaluate(im=>im.naturalWidth>0));
    await press(gallery.locator('[data-gallery-play]'));await gallery.locator('.cbcp-root[data-ready="true"]').waitFor({timeout:15000});
-   await press(gallery.locator('[data-gallery-stop]'));await press(gallery.locator('[data-gallery-close]'));await gallery.waitFor({state:'detached'});
-   assert.equal(await page.evaluate(()=>JSON.stringify(State.S.resonance)),before,'Gallery is read-only');
+   await press(gallery.locator('[data-gallery-stop]'));
+   await press(gallery.getByRole('button',{name:lang==='zh'?'目录':'Contents',exact:true}));
+   await press(entries.last());
+   await gallery.locator('[data-gallery-art]').evaluate(im=>im.decode());
+   await press(gallery.locator('[data-gallery-close]'));await gallery.waitFor({state:'detached'});
+   assert.equal(await page.evaluate(()=>JSON.stringify({story:State.S.resonance,film:State.S.starbellEndingFilm,coins:State.S.coins,fish:State.S.fish,cats:State.S.cats.map(c=>c.uid)})),before,'Gallery is read-only');
    // Closing the gallery must restore every resident's actual clickable marker,
    // not just remove the modal. The canvas updates on the next animation frame.
    await page.waitForFunction(()=>{const root=document.getElementById('sunlit-garden-hotspots'),m=JSON.parse(root.dataset.guestLayout||'{}');const visible=[...root.querySelectorAll('.sg-npc-talk-marker:not([hidden])')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden').map(el=>el.dataset.npcTalk);return m.total>0&&m.visible?.length===m.total&&visible.length===m.total&&m.visible.every(n=>visible.includes(n.id));},null,{timeout:10000});
 
   }
-  if(ending===endings[1]){const shot=await page.screenshot({type:'jpeg',quality:65});const small=await page.evaluate(async b=>{const im=new Image();im.src='data:image/jpeg;base64,'+b;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,420/im.width,420/im.height);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.65).split(',')[1];},shot.toString('base64'));console.log('GARDEN_RENDERED_THUMB '+profile+' '+small);}
+  if(full&&ending===endings[1]){const shot=await page.screenshot({type:'jpeg',quality:65});const small=await page.evaluate(async b=>{const im=new Image();im.src='data:image/jpeg;base64,'+b;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,420/im.width,420/im.height);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.65).split(',')[1];},shot.toString('base64'));console.log('GARDEN_RENDERED_THUMB '+profile+' '+small);}
 
   assert.ok(ids.includes('muling'),JSON.stringify(ids));
   const pages=layout.meta.pages;assert.equal(pages,Math.max(1,Math.ceil((expected.length-1)/layout.meta.pageSize)));
   const tested=[];
-  for(let pageIndex=0;pageIndex<pages;pageIndex++){
+  // Layout validates every page's marker population and alignment, but
+  // exercises only one conversation per page. Gallery validates restored
+  // dialogue on the first page only; it cannot change the visitor roster.
+  for(let pageIndex=0;pageIndex<(full||layoutChecks?pages:1);pageIndex++){
+   await page.waitForFunction(()=>{const m=JSON.parse(document.getElementById('sunlit-garden-hotspots').dataset.guestLayout||'{}');const ids=[...document.querySelectorAll('.sg-npc-talk-marker:not([hidden])')].map(b=>b.dataset.npcTalk);return m.total>0&&m.visible?.length===m.total&&ids.length===m.total&&m.visible.every(n=>ids.includes(n.id));});
    ids=await markers.evaluateAll(els=>els.map(el=>el.dataset.npcTalk));
+   if(!full&&layoutChecks){
+    const stableLayout=await page.evaluate(()=>{const root=document.getElementById('sunlit-garden-hotspots'),r=root.getBoundingClientRect(),kx=root.clientWidth/r.width,ky=root.clientHeight/r.height,m=JSON.parse(root.dataset.guestLayout);return [...root.querySelectorAll('.sg-npc-talk-marker:not([hidden])')].every(b=>{const box=b.getBoundingClientRect(),n=m.visible.find(a=>a.id===b.dataset.npcTalk);return n&&Math.abs((box.left+box.right-2*r.left)*kx/2-n.anchor)<3&&(box.bottom-r.top)*ky<=n.body.top+1;});});
+    assert.ok(stableLayout,'Every page has correctly anchored dialogue markers');
+   }
+   let pageTalks=0;
    for(const id of ids){if(seenGuests.has(id))continue;seenGuests.add(id);
    assert.ok(expected.includes(id),'Uninvited NPC appeared: '+id);
+   if(!full&&pageTalks>0)continue;
+   pageTalks++;
    const marker=page.locator('[data-npc-talk="'+id+'"]');
    await marker.waitFor({state:'visible'});
    await press(marker);
@@ -136,14 +159,15 @@ try{
    await dialog.waitFor({state:'hidden'});await marker.waitFor({state:'visible'});
    tested.push(id);covered.add(id);
    }
-   if(pageIndex+1<pages){
+   if((full||layoutChecks)&&pageIndex+1<pages){
      await press(page.locator('[data-guest-page]'));
      await page.waitForFunction(idx=>{const m=JSON.parse(document.getElementById('sunlit-garden-hotspots').dataset.guestLayout||'{}');return m.page===idx&&m.visible?.length===m.total},pageIndex+1);
    }
   }
-  for(const id of expected)assert.ok(seenGuests.has(id),'Earned invitation missing after ending: '+id);
+  if(full||layoutChecks)for(const id of expected)assert.ok(seenGuests.has(id),'Earned invitation missing after ending: '+id);
+  assert.ok(tested.length>0,'At least one real conversation must work');
   if(ending===invitedEnding||ending===legacyEnding)console.log('DURABLE TRUST INVITES PASS',profile,JSON.stringify(tested));
-  if(ending===endings[0]){
+  if(full&&ending===endings[0]){
    const door=page.locator('[data-garden-explore="door"]');await press(door);
    const postcard=page.locator('.sg-postcard-view'),art=postcard.locator('img');await postcard.waitFor({state:'visible'});await art.evaluate(el=>el.decode());
    const info=await art.evaluate(el=>{const c=document.createElement('canvas');c.width=180;c.height=120;const ctx=c.getContext('2d');ctx.drawImage(el,0,0,180,120);const data=ctx.getImageData(0,0,180,120).data;const style=getComputedStyle(el);let white=0;for(let i=0;i<data.length;i+=4)if(data[i]>249&&data[i+1]>249&&data[i+2]>249)white++;return {w:el.naturalWidth,h:el.naturalHeight,filter:style.filter,blend:style.mixBlendMode,opacity:style.opacity,white:white/(180*120),thumb:c.toDataURL('image/jpeg',.45).split(',')[1]};});
@@ -159,6 +183,7 @@ try{
   assert.deepEqual(errors,[]);console.log('POSTGAME NPC PASS',profile,lang,JSON.stringify(tested));
   await ctx.close();
   }
+  if(!full){console.log('FOCUSED POSTGAME PASS',profile,plan);continue;}
   for(const id of new Set(endings.flatMap(e=>e.returned)))assert.ok(covered.has(id),id+' was not tested');
   console.log('ALL RETURNED NPC CONVERSATIONS PASS',profile,[...covered]);
   // Shared overlay visibility is also used before the story starts. Exercise
