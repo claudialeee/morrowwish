@@ -29,7 +29,7 @@ function sync(){
  if(credit){credit.querySelector('a').textContent=zh?'配乐：轻快钢琴曲（CC0 公共领域）':'Music: Happy Clappy Loop · OwlishMedia (CC0)'}
 }
 function start(){
- if(!wanted||document.hidden)return false;
+ if(window.__PAWSIBLY_HOSTED_PAUSED__||!wanted||document.hidden)return false;
  // Calling play() directly from the trusted interaction preserves autoplay permission.
  // The file was already requested on page load, so the first click should play quickly.
  const result=audio.play();

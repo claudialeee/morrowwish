@@ -1,0 +1,33 @@
+name: Pawsibly GamePix hosted URL acceptance
+on:
+  pull_request:
+    paths:
+      - 'public/pawsibly-innocent/**'
+      - 'scripts/pawsibly-gamepix-hosted-smoke.mjs'
+      - '.github/workflows/pawsibly-gamepix-hosted.yml'
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node scripts/check-pawsibly.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          bash scripts/fetch-cat-music.sh
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public > /tmp/paws-hosted.log 2>&1 &
+          sleep 2
+          node scripts/pawsibly-gamepix-hosted-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pawsibly-gamepix-hosted
+          path: test-results/paws-hosted-*.png
+          if-no-files-found: ignore
