@@ -279,7 +279,7 @@
     { id: 'sunbloom', name: '阳光烈焰', element: 'grass', kind: 'aoe', power: 2.0, cd: 0, ultCost: 70, tags: ['ult'], vfx: 'beam', desc: '【必杀】蓄力0.85秒后释放强力直线日光束，命中路径上的敌人。' },
     // ---- 电 elec ----
     { id: 'staticPounce', name: '疯跑冲刺', element: 'elec', kind: 'dash',      power: 1.85, cd: 4.0, ultCost: 0,  heavy: true, tags: ['shock','dash'],  appliesTag: 'shock', vfx: 'beam',  desc: '半夜疯跑般的带电冲刺，撞中麻痹目标。侧后方突袭更狠。' },
-    { id: 'boltArc',    name: '电弧',     element: 'elec',  kind: 'chain',      power: 1.35, cd: 2.2, ultCost: 0,  tags: ['shock','ranged'],appliesTag: 'shock', vfx: 'beam',      desc: '跳跃的电弧，在敌群间连锁跳跃，附加感电。' },
+    { id: 'boltArc',    name: '电弧',     element: 'elec',  kind: 'chain',      power: 0.9, cd: 1.2, ultCost: 0,  tags: ['shock','ranged','basic'],appliesTag: 'shock', vfx: 'beam',      desc: '跳跃的电弧，在敌群间连锁跳跃，附加感电。可作为普攻。' },
     { id: 'lightningOrb',name: '球状闪电', element: 'elec', kind: 'projectile', power: 1.5, cd: 4.8, ultCost: 0, homing: 3.4, tags: ['shock','ranged'], appliesTag: 'shock', vfx: 'orb', desc: '缓慢浮游的电球转向敌人，命中放出感电火花。', unlock: { level: 5, element: 'elec' } },
     { id: 'thunderStream',name: '雷流喷射', element: 'elec', kind: 'beam', channel: 1.22, reach: 270, width: 13, power: 1.75, cd: 5.5, ultCost: 0, tags: ['shock','channel','ranged'], appliesTag: 'shock', vfx: 'lightning', desc: '猫咪短暂站定，持续吐出可转向的折线雷电。', unlock: { level: 4, element: 'elec' } },
     { id:'magneticField',name:'雷极磁场',element:'elec',kind:'aoe',power:.45,cd:9,ultCost:0,reach:180,tags:['shock','control','field'],appliesTag:'shock',vfx:'lightning',desc:'在目标方向展开双雷核，持续4秒牵引并电击两极之间的敌人。',unlock:{level:8,element:'elec',role:['control']} },
@@ -513,13 +513,13 @@
   // for skill-specific combos. checkCombo scans the target's current tags.
   const COMBO = {
     // soak(淋湿) + 电 = 全体连锁 ×3
-    'soak|elec':   { name: '导电连锁!', bonusMult: 1.5, effect: 'chainAll', consumes: true },
+    'soak|elec':   { name: '导电连锁!', bonusMult: 1.4, effect: 'chainAll', consumes: true },
     // oil(浸油) + 火 = 爆炸
     'oil|fire':    { name: '浸油爆燃!', bonusMult: 1.45, effect: 'explode',  consumes: true },
     // soak(淋湿) + 火 = 蒸发(减伤, 清除淋湿)
     'soak|fire':   { name: '蒸发…',     bonusMult: 0.6, effect: 'steam',    consumes: true },
     // chill(冰冻) + 扑击(dash) = 碎冰暴击
-    'chill|@staticPounce': { name: '碎冰暴击!', bonusMult: 1.5, effect: 'shatter', consumes: true },
+    'chill|@staticPounce': { name: '碎冰暴击!', bonusMult: 1.4, effect: 'shatter', consumes: true },
     'chill|@thornCoil':    { name: '碎冰缠绕!', bonusMult: 1.4,  effect: 'shatter', consumes: true },
     // burn(灼烧) + 草 = 野火蔓延
     'burn|grass':  { name: '野火蔓延!', bonusMult: 1.3, effect: 'bloom',    consumes: false },

@@ -410,11 +410,49 @@ function mobaGroundTruthJudge(result, ctx) {
     positioning: mean(t2live.positioning, t2multi.positioning),
     speed: mean(t2live.speed, t2multi.speed),
   };
-  const WEIGHTS = { win: 0.30, survival: 0.26, output: 0.18, efficiency: 0.12, positioning: 0.08, speed: 0.06 };
-  const soloScore = ctx.weightedSum(soloRubric, WEIGHTS);
+  // Owner 2026-11-30 刀 1: SOLO and TEAM scenarios use DIFFERENT weight profiles.
+  // Old code applied one blended weight to both, which meant solo rules were judged by a
+  // team-shape rubric (survival ≥ output) and team rules by a solo-shape rubric (no
+  // frontline/backline signal). Each judge should reward the behavior its scenario tests.
+  //
+  // SOLO weights — single cat, reward actively fighting:
+  //   win 0.25, output 0.25, TTK/speed 0.15, efficiency 0.15, positioning 0.10, survival 0.10
+  //   (survival dropped from 0.26 → 0.10: a single cat shouldn't win by sitting in a corner)
+  //
+  // TEAM weights — 2-cat squad, reward "all survive + still kill":
+  //   win 0.30, survival 0.20, output 0.20, efficiency 0.15, speed 0.10, positioning 0.05
+  //   (faints-penalty applied below as a proxy for "backline died" until 刀 2 adds per-cat)
+  const SOLO_WEIGHTS = { win: 0.25, output: 0.25, speed: 0.15, efficiency: 0.15, positioning: 0.10, survival: 0.10 };
+  const TEAM_WEIGHTS = { win: 0.30, survival: 0.20, output: 0.20, efficiency: 0.15, speed: 0.10, positioning: 0.05 };
+  const soloScore = ctx.weightedSum(soloRubric, SOLO_WEIGHTS);
   // Guard: if team scenarios absent (e.g. older result objects), skip blending.
   const teamAvailable = [t2live, t2multi].some(s => Object.keys(s).length > 0);
-  const teamScore = teamAvailable ? ctx.weightedSum(teamRubric, WEIGHTS) : 0;
+  const t2liveRaw = result.perScenario['team-2-live']?.raw || {};
+  const t2multiRaw = result.perScenario['team-2-multi']?.raw || {};
+  const t3Raw = result.perScenario['team-3-roled']?.raw || {};
+  const t3Norm = result.perScenario['team-3-roled']?.norm || {};
+  // Owner 2026-11-30 刀 2: team bonus from evaluator's new per-cat signals. Only the
+  // team-3-roled scenario carries a canonical 1-tank+1-dps+1-support comp, so that is where
+  // frontlineTankingShare and backlineUptime are actually meaningful. For team-2 scenarios
+  // those two signals are still emitted but reflect whatever pair the sampler drew, so we
+  // only treat them as a bonus from team-3.
+  //
+  // Bonus shape: 0.08 × (frontlineTankingShare − 0.5) + 0.08 × (backlineUptime − 0.5).
+  //   Centers at 0 (random pair-up) and rewards both (a) frontline absorbing more hits and
+  //   (b) backline staying un-dogpiled. Total headroom ≤0.08 — doesn't swamp the base win/output.
+  // Penalty: avg faints across team scenarios still subtracts (survival dropping to 0 is bad
+  // even if frontline took the hits). Kept small so team tanking can trade a faint for a kill.
+  const faintProxy = ((t2liveRaw.faints || 0) + (t2multiRaw.faints || 0) + (t3Raw.faints || 0)) / 3;
+  const front = Number.isFinite(t3Raw.frontlineTankingShare) ? t3Raw.frontlineTankingShare : 0.5;
+  const backUp = Number.isFinite(t3Raw.backlineUptime) ? t3Raw.backlineUptime : 0.5;
+  const teamCompBonus = 0.08 * (front - 0.5) + 0.08 * (backUp - 0.5);
+  // team-3 scenario also contributes its own win/output to the team rubric when present
+  const t3Score = t3Norm && Object.keys(t3Norm).length > 0 ? ctx.weightedSum(t3Norm, TEAM_WEIGHTS) : null;
+  const teamRubricBase = ctx.weightedSum(teamRubric, TEAM_WEIGHTS);
+  const teamScoreRaw = teamAvailable
+    ? (t3Score != null ? 0.60 * teamRubricBase + 0.40 * t3Score : teamRubricBase)
+    : 0;
+  const teamScore = teamAvailable ? Math.max(0, teamScoreRaw + teamCompBonus - 0.05 * faintProxy) : 0;
   const SOLO_W = teamAvailable ? 0.60 : 1.00;
   const TEAM_W = teamAvailable ? 0.40 : 0;
   let score = SOLO_W * soloScore + TEAM_W * teamScore;

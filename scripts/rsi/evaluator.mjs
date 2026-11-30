@@ -222,9 +222,14 @@ const DEFAULT_CONFIG = {
 // not enumerated — that just overfits to two builds). Each pair is deterministically seeded by
 // (seed, scenario) so replays are identical but the sample distribution covers the build × kit
 // space. RSI winner must beat baseline on EVERY sampled pair, not just one preferred pair.
-const SCENARIOS = ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi'];
-const SCN_ENEMIES = { 'solo-pinned': 1, 'solo-live': 1, 'multi': 3, 'team-2-live': 1, 'team-2-multi': 3 };
-const SCN_IS_TEAM = (s) => s === 'team-2-live' || s === 'team-2-multi';
+// Owner 2026-11-30 刀 2: added 'team-3-roled' — a fixed 1 tank + 1 dps + 1 support squad
+// vs 1 SR wild. The scenario forces a specific role composition so frontlineTankingShare
+// and backlineUptime metrics have a canonical reference to measure (otherwise team-2 pair
+// sampling can give you two fighters and "frontline" becomes meaningless).
+const SCENARIOS = ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi', 'team-3-roled'];
+const SCN_ENEMIES = { 'solo-pinned': 1, 'solo-live': 1, 'multi': 3, 'team-2-live': 1, 'team-2-multi': 3, 'team-3-roled': 1 };
+const SCN_IS_TEAM = (s) => s === 'team-2-live' || s === 'team-2-multi' || s === 'team-3-roled';
+const SCN_IS_ROLED = (s) => s === 'team-3-roled';
 
 // Self-cat pool: 6 builds × 2 kit shapes = 12. Ally pool: same 12 but drawn independently.
 // A candidate `bandBody` is tested against a seeded sample pair (self, ally). Sample size
@@ -544,7 +549,22 @@ function buildBattle(config, seed, scenario) {
     level: c.level ?? 16, buildType: c.build ?? 'fighter', stats: { ...(c.stats ?? DEFAULT_CONFIG.cat.stats) },
   });
   const cats = [starter];
-  if (SCN_IS_TEAM(scenario)) {
+  if (SCN_IS_ROLED(scenario)) {
+    // 刀 2: 1 tank + 1 dps + 1 support roled team. starter always becomes tank so the
+    // candidate's ai rules drive the frontline; dps/support use canonical pool kits.
+    starter.buildType = 'tank';
+    const tankPool = BUILD_KIT_POOL.find(p => p.build === 'tank');
+    if (tankPool) { starter.stats = { ...tankPool.stats }; }
+    const dpsPool = BUILD_KIT_POOL.find(p => p.build === 'dps');
+    const suppPool = BUILD_KIT_POOL.find(p => p.build === 'support');
+    const dps = Object.assign(State.makeCat('nainai', { affinity: 60 }), {
+      level: 16, buildType: 'dps', stats: { ...dpsPool.stats },
+    });
+    const supp = Object.assign(State.makeCat('nainai', { affinity: 60 }), {
+      level: 16, buildType: 'support', stats: { ...suppPool.stats },
+    });
+    cats.push(dps, supp);
+  } else if (SCN_IS_TEAM(scenario)) {
     const c2 = allySpec;
     const mate = Object.assign(State.makeCat(c2.species || 'nainai', { affinity: c2.affinity ?? 60 }), {
       level: c2.level ?? 16, buildType: c2.build ?? 'support', stats: { ...(c2.stats ?? DEFAULT_CONFIG.cat.stats) },
@@ -571,6 +591,20 @@ function buildBattle(config, seed, scenario) {
     if (!allySpec?.useNativeKit) {
       mateF.qSkill = lo2.q ? { id: 'rsimq', name: 'q', element: 'light', ...lo2.q } : null;
       mateF.eSkill = lo2.e ? { id: 'rsime', name: 'e', element: 'light', ...lo2.e } : null;
+    }
+  }
+  // 刀 2: wire canonical dps + support loadouts for the roled scenario (team[1]=dps, team[2]=supp)
+  if (SCN_IS_ROLED(scenario) && b.team && b.team[2]) {
+    const dpsPool = BUILD_KIT_POOL.find(p => p.build === 'dps');
+    const suppPool = BUILD_KIT_POOL.find(p => p.build === 'support');
+    const dpsF = b.team[1], suppF = b.team[2];
+    if (dpsPool?.loadout) {
+      dpsF.qSkill = { id: 'rsid3q', name: 'q', element: 'elec', ...dpsPool.loadout.q };
+      dpsF.eSkill = { id: 'rsid3e', name: 'e', element: 'elec', ...dpsPool.loadout.e };
+    }
+    if (suppPool?.loadout) {
+      suppF.qSkill = { id: 'rsis3q', name: 'q', element: 'water', ...suppPool.loadout.q };
+      suppF.eSkill = { id: 'rsis3e', name: 'e', element: 'water', ...suppPool.loadout.e };
     }
   }
 
@@ -675,6 +709,14 @@ function runScenarioInner(config, seed, scenario, { frames = 900, dt = 0.016, kn
   const teamInitHp = b.team.reduce((n, t) => n + (t.hp || 0), 0);
   const enemyInitHp = b.enemies.reduce((n, e) => n + (e.maxhp || 0), 0);
 
+  // 刀 2 per-cat埋点: track dmgTaken by role + aggroed-frames (enemy within melee range).
+  // These feed frontlineTankingShare + backlineUptime without needing engine refactors —
+  // we poll per-frame instead of hooking resolveHit per-cat, so it stays additive.
+  const perCatHp = b.team.map(t => t.hp || 0);
+  const perCatDmgTaken = new Array(b.team.length).fill(0);
+  const perCatAggroed = new Array(b.team.length).fill(0);
+  const rolesByIdx = b.team.map(t => t.cat?.buildType || 'fighter');
+
   let acts = 0, posFrames = 0, killTime = null;
   // MULTI-SCALE SURVIVAL (SOTA MOBA judge upgrade 2026-11-26 — distinguish 'died in burst'
   // from 'attritioned over time'; sample team HP at two checkpoints):
@@ -717,6 +759,20 @@ function runScenarioInner(config, seed, scenario, { frames = 900, dt = 0.016, kn
     // acts%: enemy lost HP this frame OR I have a shot in flight
     const afterEnemyHp = b.enemies.reduce((n, e) => n + Math.max(0, e.alive ? e.hp : 0), 0);
     if (afterEnemyHp < beforeEnemyHp || (b.projectiles || []).some(p => p.owner === 'me')) acts++;
+    // 刀 2 per-cat埋点 tick: diff HP + count frames where an alive enemy is within
+    // melee-ish range (90px) of each cat. Cheap O(team × enemy) per frame.
+    for (let ci = 0; ci < b.team.length; ci++) {
+      const t = b.team[ci];
+      const hpNow = Math.max(0, t.hp || 0);
+      const dmgThisFrame = Math.max(0, perCatHp[ci] - hpNow);
+      perCatDmgTaken[ci] += dmgThisFrame;
+      perCatHp[ci] = hpNow;
+      if (t.alive && live.length) {
+        for (const e of live) {
+          if (Math.hypot(e.x - t.x, e.y - t.y) < 90) { perCatAggroed[ci]++; break; }
+        }
+      }
+    }
     // positioning: nearest live enemy within a coarse "engaged, not fled" band
     if (me && me.alive && live.length) {
       let nd = 1e9; for (const e of live) { const d = Math.hypot(e.x - me.x, e.y - me.y); if (d < nd) nd = d; }
@@ -739,6 +795,23 @@ function runScenarioInner(config, seed, scenario, { frames = 900, dt = 0.016, kn
   const won = killTime != null ? 1 : 0;        // whole pack downed within the budget
   const timeToKill = killTime != null ? killTime : b.t;
 
+  // 刀 2: derive team-level metrics from per-cat tallies. Both saturate in [0,1]:
+  //   frontlineTankingShare = dmg soaked by tank/fighter roles / team total dmg taken
+  //     ideal: 1.0 (all dmg eaten by frontline). 0.33 means backline took 2/3 — bad.
+  //   backlineUptime = 1 - (aggroed frames on support|dps) / (team frames * backline count)
+  //     ideal: 1.0 (backline never had an enemy within 90px). <0.5 = backline is dogpiled.
+  const totalDmgTaken = perCatDmgTaken.reduce((s, x) => s + x, 0);
+  let frontlineDmg = 0, backlineAggro = 0, backlineCount = 0;
+  for (let ci = 0; ci < b.team.length; ci++) {
+    const role = rolesByIdx[ci];
+    if (role === 'tank' || role === 'fighter') frontlineDmg += perCatDmgTaken[ci];
+    else if (role === 'dps' || role === 'support') { backlineAggro += perCatAggroed[ci]; backlineCount++; }
+  }
+  const frontlineTankingShare = totalDmgTaken > 0 ? frontlineDmg / totalDmgTaken : 0.5;
+  const backlineUptime = (backlineCount > 0 && frames > 0)
+    ? Math.max(0, 1 - backlineAggro / (frames * backlineCount))
+    : 1.0;
+
   return {
     scenario,
     dmgDealt: Math.round(dmgDealt),
@@ -750,6 +823,9 @@ function runScenarioInner(config, seed, scenario, { frames = 900, dt = 0.016, kn
     actsPct: 100 * acts / frames,
     posPct: 100 * posFrames / frames,
     negatedPct: atk > 0 ? 100 * atkNeg / atk : 0,
+    // 刀 2: team-level signals (meaningful only in SCN_IS_TEAM scenarios)
+    frontlineTankingShare,
+    backlineUptime,
     _enemyInitHp: pinned ? 100000 : enemyInitHp,
     _frames: frames, _dt: dt,
     _pairKey: b._rsiPairKey || null,              // propagate team-pair key for posterior update
@@ -758,7 +834,8 @@ function runScenarioInner(config, seed, scenario, { frames = 900, dt = 0.016, kn
     get raw() {
       return { dmgDealt: this.dmgDealt, dmgTaken: this.dmgTaken, hpFracLeft: this.hpFracLeft,
                faints: this.faints, won: this.won, timeToKill: this.timeToKill,
-               actsPct: this.actsPct, posPct: this.posPct, negatedPct: this.negatedPct };
+               actsPct: this.actsPct, posPct: this.posPct, negatedPct: this.negatedPct,
+               frontlineTankingShare: this.frontlineTankingShare, backlineUptime: this.backlineUptime };
     },
   };
 }
@@ -780,7 +857,7 @@ function normalize(m) {
 
 // Average a list of raw metric objects (over seeds), then re-derive norm from the mean.
 function meanMetrics(list) {
-  const keys = ['dmgDealt','dmgTaken','hpFracLeft','faints','won','timeToKill','actsPct','posPct','negatedPct','_enemyInitHp','_frames','_dt'];
+  const keys = ['dmgDealt','dmgTaken','hpFracLeft','faints','won','timeToKill','actsPct','posPct','negatedPct','frontlineTankingShare','backlineUptime','_enemyInitHp','_frames','_dt'];
   const out = { scenario: list[0].scenario };
   for (const k of keys) out[k] = list.reduce((s, m) => s + m[k], 0) / list.length;
   // Owner 2026-11-28 pit B wire-fix: propagate _pairKey from the first run (deterministic per
