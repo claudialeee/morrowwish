@@ -1,0 +1,65 @@
+name: Pawsibly latest source and five-portal pack
+on:
+  push:
+    branches: ['release/pawsibly-five-portals-20261129']
+    paths: ['.github/workflows/pawsibly-portal-refresh-20261129.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SOURCE_SHA: 00ec95c394deb648a9a7e0fd301fcc11a2ca58b9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify official domains against the latest source
+        run: |
+          set -euo pipefail
+          mkdir -p release-kit/pawsibly
+          python3 - <<'PY'
+          import urllib.request, json, hashlib, pathlib
+          root=pathlib.Path('public/pawsibly-innocent')
+          evidence={}
+          for origin in ('https://morrowwish.pages.dev','https://morrowwish.vercel.app'):
+              release=json.load(urllib.request.urlopen(origin+'/release-version.json?portal-refresh=20261129',timeout=25))
+              actual={}
+              for n,route in [('index.html',''),('game.js','game.js'),('single-screen.css','single-screen.css')]:
+                  live=urllib.request.urlopen(origin+'/pawsibly-innocent/'+route+'?portal-refresh=20261129',timeout=25).read()
+                  local=(root/n).read_bytes()
+                  actual[n]={'match':live==local,'sha256':hashlib.sha256(live).hexdigest(),'local_sha256':hashlib.sha256(local).hexdigest()}
+              evidence[origin]={'release':release,'assets':actual}
+          pathlib.Path('release-kit/pawsibly/live-source-proof.json').write_text(json.dumps(evidence,indent=2))
+          print(json.dumps(evidence,indent=2))
+          PY
+      - name: Build latest candidate and run game regression
+        run: |
+          bash scripts/fetch-cat-music.sh
+          node scripts/check-pawsibly.mjs
+          python3 scripts/build-pawsibly-portable-final.py
+          python3 scripts/check-pawsibly-portal-sdk.py
+          python3 scripts/bind-pawsibly-portable-final.py release-kit/pawsibly/pawsibly-standalone-candidate.zip gamepix
+          cp scripts/check-pawsibly.mjs release-kit/pawsibly/
+          cp scripts/bind-pawsibly-portable-final.py release-kit/pawsibly/
+          cp public/pawsibly-innocent/game.js release-kit/pawsibly/source-game.js
+          cp public/pawsibly-innocent/index.html release-kit/pawsibly/source-index.html
+          cp public/pawsibly-innocent/single-screen.css release-kit/pawsibly/source-style.css
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pawsibly-latest-source-and-portable
+          path: |
+            release-kit/pawsibly/*.zip
+            release-kit/pawsibly/*.json
+            release-kit/pawsibly/*.js
+            release-kit/pawsibly/*.html
+            release-kit/pawsibly/*.css
+            release-kit/pawsibly/*.mjs
+            release-kit/pawsibly/*.py
+          retention-days: 7
+          if-no-files-found: error
