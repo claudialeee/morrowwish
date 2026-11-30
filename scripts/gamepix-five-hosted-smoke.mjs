@@ -25,8 +25,8 @@ try{
     const cdp=height>width?await c.newCDPSession(p):null;
     const x=Math.round(rect.x+rect.width/2),y=Math.round(rect.y+rect.height*.78);
     for(let attempt=0;attempt<24;attempt++){
-     const visible=await last.evaluate(e=>{const a=e.getBoundingClientRect(),m=e.closest('main').getBoundingClientRect();return a.top<m.bottom-35&&a.bottom>m.top+35});
-     if(visible)break;
+     const visible=await last.evaluate(e=>{const a=e.getBoundingClientRect(),m=e.closest('main').getBoundingClientRect();return a.top+a.height/2<m.bottom-12&&a.top+a.height/2>m.top+12});
+     if(attempt>0&&visible)break;
      if(cdp){
       await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
       for(let s=1;s<=8;s++){
@@ -38,7 +38,7 @@ try{
      await p.waitForTimeout(180);
     }
     assert.ok(await main.evaluate(e=>e.scrollTop>0),'Native wheel/swipe did not scroll Elsewhere');
-    assert.ok(await last.evaluate(e=>{const a=e.getBoundingClientRect(),m=e.closest('main').getBoundingClientRect();return a.top<m.bottom-35&&a.bottom>m.top+35}),'Last story remains inaccessible after native scroll');
+    assert.ok(await last.evaluate(e=>{const a=e.getBoundingClientRect(),m=e.closest('main').getBoundingClientRect();return a.top+a.height/2<m.bottom-12&&a.top+a.height/2>m.top+12}),'Last story remains inaccessible after native scroll');
     await p.screenshot({path:'test-results/gamepix-hosted/elsewhere-'+width+'-scrolled.png'});
     start=last;
    }
