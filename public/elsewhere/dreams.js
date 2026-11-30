@@ -187,10 +187,20 @@ function art(id){
  return '<svg class="dream-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+unique+'</svg>';
 }
 
+function parkSettings(){
+ const dock=document.getElementById("mw-game-settings"),header=$(".top-right");
+ if(dock&&header&&dock.parentElement!==header)header.appendChild(dock);
+}
+function placeStorySettings(section){
+ const dock=document.getElementById("mw-game-settings"),host=$(section+" .game-tools");
+ if(dock&&host&&dock.parentElement!==host)host.appendChild(dock);
+}
 function renderHome(){
  state=null;window.DreamAudio?.setWorld("home");
  history.replaceState({}, "", "/elsewhere/"+(window.MWGamePix?"?platform=gamepix&delivery=hosted&lang="+lang:(lang==="zh"?"?lang=zh":"")));
+ parkSettings();
  $("#home").hidden=false;$("#game").hidden=true;$("#ending").hidden=true;
+ $("#game").replaceChildren();$("#ending").replaceChildren();
  const unlocked=Object.entries(gallery).reduce((n,[id,v])=>n+(story(id)&&Array.isArray(v)?v.filter(x=>Number.isInteger(x)&&x>=0&&x<=9).length:0),0);
  const galleryHtml=META.map(m=>{
   const nums=[...new Set(Array.isArray(gallery[m.id])?gallery[m.id]:[])].filter(x=>Number.isInteger(x)&&x>=0&&x<=9).sort((a,b)=>a-b);
@@ -257,7 +267,10 @@ function renderStage(){
  const secretButton=!sealed&&i>=2?'<button class="secret-pin '+(state.secret?"is-found":"")+'" type="button" data-secret aria-label="'+Qe("findSecret")+'" title="'+Qe("findSecret")+'">✦</button>':'';
  const artTop='<div class="art-label"><span>'+esc(T(m.tag))+'</span><h2>'+esc(T(m.name))+'</h2></div>';
  const chapterLabels=[0,1,2,3,4].map(n=>'<span class="'+(n<i?"is-done":n===i?"is-current":"")+'"></span>').join("");
+ parkSettings();
+ $("#ending").replaceChildren();
  $("#game").innerHTML='<div class="game-top"><button class="ghost-btn" type="button" data-home>← '+Qe("home")+'</button><span class="game-place">'+esc(T(m.place))+'</span><div class="game-tools"><span class="count">'+(i+1)+' / 5</span>'+controls+'</div></div><div class="scene '+(isTwist?'surprise-stage':'')+(sealed?' scene-sealed':'')+'" style="--world-accent:'+m.color+'"><div class="scene-picture" data-phase="'+i+'">'+art(m.id)+(isTwist?particles():"")+secretButton+artTop+cover+'</div><div class="scene-body"><div class="progress-track"><span style="width:'+((i+1)*20)+'%"></span></div><div class="moment-pips" aria-hidden="true">'+chapterLabels+'</div>'+choiceTrail()+'<div class="case-topline"><span class="scene-kicker">'+(i+1)+' / 05 · '+esc(T(window.ELSEWHERE_VIBES?.[state.id]?.genre||m.tag))+'</span>'+counters()+'</div><p class="case-objective"><b>'+Qe("stake")+'</b> '+esc(T(story(state.id).objective))+'</p><h2>'+esc(T(sealed?Q.twist:s.title))+'</h2>'+storyBridge+'<p class="story-line">'+esc(T(sealed?Q.sealed:chapterBody))+'</p>'+clue+(i===4&&!dream&&!sealed&&state.selected===null?'<p class="case-goal">'+Qe("goal")+'</p>':"")+actions+'</div></div>';
+ placeStorySettings("#game");
  // Repeating the same lifelong mission on all five scenes made even
  // lighthearted routes read like a checklist. Show it only at the opening.
  const mission=document.querySelector('#game .case-objective');
@@ -314,8 +327,11 @@ function finish(){
  const personalEnding='<div class="life-ending-moments"><strong>'+(lang==='zh'?'只有你的选择，才有的这些瞬间':'THE MOMENTS YOUR CHOICES CREATED')+'</strong>'+
   livedMoments.map(c=>'<p>✦ '+esc(T(c.result))+'</p>').join('')+'</div>';
  const pathTitle=story(state.id).paths[decision.route][0].title;
+ parkSettings();
  $("#home").hidden=true;$("#game").hidden=true;$("#ending").hidden=false;
+ $("#game").replaceChildren();
  $("#ending").innerHTML='<div class="game-top"><button class="ghost-btn" data-home>← '+Qe("home")+'</button><span>'+esc(T(m.place))+'</span><div class="game-tools"><span> '+Qe("gallery")+' </span>'+(window.DreamAudio?.controls()||"")+'</div></div><div class="ending-art" style="--ending-accent:'+m.color+'">'+art(m.id)+'<span>'+(winning?Qe("collected"):Qe("notCollected"))+'</span></div><div class="ending-paper case-report"><span class="case-grade '+decision.quality+'">'+copies+'</span><span class="kicker">'+Qe("ending")+'</span><h1>'+(winning?esc(T(decision.entry[0])):Qe("cost"))+'</h1><div class="ending-route-label">'+(lang==="zh"?"你选择的旅程 · ":"YOUR JOURNEY · ")+esc(T(pathTitle))+'</div><p>'+esc(result)+'</p>'+strengthNote(decision)+personalEnding+'<div class="case-verdict">'+esc(T(decision.detail))+'</div><div class="case-summary"><strong>'+Qe("earned")+'</strong>'+counters()+'<div class="case-key-actions"><span>'+Qe("recap")+'</span>'+audit.map(c=>'<p>• '+esc(T(c.title))+' — '+esc(T(c.result))+'</p>').join("")+'</div></div><div class="end-actions"><button class="big-btn" data-retry>'+Qe("replay")+' ↺</button><button class="outline-btn" data-random>'+Qe("another")+' ↗</button><button class="outline-btn" data-share>'+Qe("share")+'</button></div></div>';
+ placeStorySettings("#ending");
  window.DreamAudio?.sync();closeToTop();
 }
 async function share(){

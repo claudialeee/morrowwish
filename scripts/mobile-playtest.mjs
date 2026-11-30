@@ -123,6 +123,12 @@ try{
         }else if(game.slug==='elsewhere'){
           assert.equal(await page.locator('#narrate-voice').count(),0,'Duplicate browser voice selector should not appear');
           assert.equal(await page.locator('#home [data-world]').count(),8,'All eight dream lives must be available');
+          const music=dock.locator('.mw-settings-music');
+          const wasMusic=await music.getAttribute('aria-pressed');
+          await music.tap();
+          assert.notEqual(await music.getAttribute('aria-pressed'),wasMusic,'Music switch must respond even when autoplay is blocked');
+          await music.tap();
+          assert.equal(await music.getAttribute('aria-pressed'),wasMusic,'Music switch must restore');
           const sfx=dock.locator('.mw-settings-sfx');
           const wasPressed=await sfx.getAttribute('aria-pressed');
           await sfx.tap();
@@ -137,6 +143,9 @@ try{
           assert.ok(await choice.isVisible(),'Story choice must be accessible');
           await choice.tap();
           assert.equal(await page.locator('#game .impact').isVisible(),true,'Touch choice must produce a story outcome');
+          await page.locator('#game [data-home]').tap();
+          assert.equal(await page.locator('#home').isVisible(),true,'Return to story selection must work');
+          assert.equal(await dock.isVisible(),true,'Settings must remain visible after return');
         }else if(game.slug==='tiny-town'){
           assert.equal(await page.locator('#incoming .tt-painted-newcomer svg').count(),4,'Four incoming residents need visible portraits');
           assert.ok(await page.locator('#board .tile').count()===16,'Town map unavailable');

@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'public/gamepix-hosted.*'
+      - 'public/elsewhere/**'
+      - 'scripts/mobile-playtest.mjs'
       - 'scripts/gamepix-five-hosted-smoke.mjs'
       - '.github/workflows/gamepix-five-hosted.yml'
 permissions:
@@ -24,6 +26,7 @@ jobs:
       - run: |
           python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/gamepix-five.log 2>&1 &
           sleep 2
+          GAME_TEST_SCOPE=elsewhere node scripts/mobile-playtest.mjs
           node scripts/gamepix-five-hosted-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
