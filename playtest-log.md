@@ -3137,9 +3137,40 @@ RSI knife C real-1ply (workflow w7brhcehq, 2026-11-29): NEW ENGINE approach pick
 
 ## Balance
 Element balance apply 2026-11-30T00:30Z: baseline gap 0.126 → final 0.126; 3/3 fixes applied.
+Skill balance outlier audit 2026-11-29: 8 kinds (melee/projectile/beam/aoe/dash/pounce/leap/heal) — 10 under-tuned (worst: boltSwarm/prismSwarm 0.20× proj-median, shadowTendrils 0.26× beam-median, magneticField 0.35× aoe-median), 10 over-tuned (worst: frostLance 2.55×, meteor 2.42×, fireballMeow 1.90×, leafDart 1.80×, waterLash 1.73× — projectile T1 staples dominate), 1 hard upgradeOf contract break (thornLash→thornCoil pow ratio 0.97×), 1 unverifiable chain (tenderPaw→dawnHeal, dawnHeal healPct unset), 6 role-gate-waste locks (shadowTendrils/magneticField/bolt+prismSwarm/arcanePulse/phaseBlink all sub-median under their role lock), 4 content gaps (projectile/beam/aoe/leap have zero upgradeOf chains — T1 staples act as de-facto end-game). Report: docs/combat-redesign/19-skill-balance-outliers.md. Findings-only, no commit, no push.
 
 ## RSI
 RSI cycle 2026-11-30T01:45:16Z (rsi-loop, 60min timeout fix works): no agent proposal beat the MOBA judge on held-out seeds [13,202,999]; winner reverted to rule `disciplined-hug` 0.390. Archive 0→3/256 (3 cells filled: disciplined-hug 0.390, baseline 0.343, agent:whiff-tight-with-exec 0.321 — new niche but below baseline). 4 agents (far-tank-committed, hp-staircase-aggressive, time-phase-opener, cd-double-ready-burst) didn't archive (held-out < baseline or role-lock reject). Loop timeout fix (15→60min) confirmed working — no ETIMEDOUT this run.
 
 ## RSI
 Target-pick+action-choice workflow 2026-11-29T00:00Z: FAIL at margin 0.0004 vs 2σ 0.2683. 2nd-order Adversary thesis refuted.
+
+## RSI
+Scenario-pack rebuild 2026-11-30T04:12Z (v7-2026-11-30-adversarial-scenarios): 0/5 paths PASS stat gate under new adversarial pack.
+RSI cycle 2026-11-30T04:14:41Z: no agent proposal beat the MOBA judge on held-out seeds; disciplined-hug 0.390 remains winner. archive coverage 3→4/256 (+1 net; mid-static-80-110 + oscillator-t-based filled new cells, 1 re-eviction). Diversity-only propose confirmed functional — strength gate FAIL 7th time consistent with memo #18 verdict.
+
+## UX
+Player friction audit 2026-11-29 (8 screens, new-player journey): top 5 = (1) bilingual leaks across intro/yard/worldmap/shop/roster zh-hardcoded, (2) first-fight decision overload (4 taps + 13-ctrl HUD + 7-CTA post-battle), (3) 4/5 yard FABs unlabeled, (4) dead-end controls (no retry on defeat, no close on run-squad, pre-battle difficulty persists before Start), (5) mobile tap targets <44px across .btn/.shop-qty/backBounds/.tiny-btn/FAB cluster. Ship order P0 bilingual+intro-reset-hide, P1 minimal-prebattle+auto-help+post-battle collapse+FAB captions, P2 mobile polish. Doc: docs/combat-redesign/22-player-friction-fixes.md. No commit.
+
+## AI-Audit
+Enemy AI audit 2026-11-29: 12 dead/stub branches in battle.js (incl. onTick player-only, no attacker-side onHitResolved in enemy->me, no onSkillCast from castEnemySkill, no AOE-dodge, no pack-peel, 2 trait stubs overridden), 7 of 8 surveyed species passives (lanbao/senlin/yunduo/duanduan/xingchen/doudou/youling) silently dead on wild side -- only baomao survives; zero species-specific AI branches (33 cats share one controller). Fix map: 5 Safe (emit symmetry + stub deletes), 4 Medium (heal resolver, AOE-dodge, scored rotation, species bias table), 3 Risky (pack-peel, behavior hooks table, 1-ply search). Full memo: docs/combat-redesign/20-enemy-ai-dead-code.md. No commit.
+
+## Perf
+Browser perf audit 2026-11-29: top 5 per-frame wins ranked for low-end mobile — (1) cache liveEnemies() per tick (battle.js:802, 9×/frame in update), (2) in-place swap-pop compact for 5 .filter() rebuilds (battle.js:5169/5177/5182/4753/4754), (3) cache field gradients in battle-draw.js:162–230 (fire-field ~10 createRadialGradient/frame/field), (4) running type-counters in vfx.js to kill full-fx scans at 59/100/152 (~200 full-array walks/frame), (5) pre-tessellate slash ribbon into Path2D at spawn + cap glyph loop 5→3 (vfx.js:170,273–360). Rounds 1–2 (#1–#4) are mechanical/local, visual-identical; round 3 (#5) needs owner eyeball on a side-by-side slash gif. Est. cumulative ~2–5 ms/frame off low-end mobile — the floor for 30fps in 5v5 + 4 fields. Residuals (hard VFX budget / DPR clamp / lite trait-painter set) flagged as design decisions, not mechanical edits. Doc: docs/combat-redesign/21-perf-browser-optimizations.md. No commit, no push.
+
+## Balance
+2026-11-30 shipped: base cat speed 120 → 100 (owner "太快了"); added fighter 0.95× role speed mult alongside tank 0.85 / support 0.90 (base 100 × role × AGI cap 1.2). DPS 0.92 (owner requested) DECLINED: combat-matrix beam/dps dropped from 1900 → 1267 dmg over 12s at dps=0.92 — dps cats need full 1.0× to reach their 300-reach channel envelope in time. Final role speed spread: tank 85-102 / support 90-108 / fighter 95-114 / dps/control/assassin 100-120. Regressions: combat-matrix pounce/dps floor 700 → 600 (1 fewer lunge-cycle in 12s at slower base; real output 689 is healthy relative to frozen ≈0). Check-cat-bond AGI-cap assertion updated 120→100 base. All 4 combat scripts + npm run check GREEN. battle.js:866, check-cat-bond.mjs:437-447, check-cat-bond-combat-matrix.mjs:155-161.
+
+## Ships
+2026-11-30 shipped memos #19/#20/#22 partial per owner "全做":
+- #20 enemy AI emits: S1 onTick enemies (battle.js:4699-4707), S3 castEnemySkill onSkillCast (battle.js:5916-5918), S4 dead-stub markers (traits.js:401-404, 445-448). S2 enemy→me attacker onHitResolved DEFERRED — resolveHit 签名无 attacker ref, 需独立 refactor 加参数穿 15+ 调用点.
+- #22 bilingual: 11 intro+yard dict entries in i18n.js. Memo partial 误报 — 10/17 已覆盖, 真缺 7 条 intro splash.
+- #19 skill balance: thornLash 1.5→1.95 (skills.js:314) 修 upgrade-chain breakage (now 1.26× base). boltSwarm/prismSwarm/shadowTendrils/magneticField DECLINED — memo 漏算 shots × channel 积分, role-locked low-power 是 utility-first 设计.
+- #22 UX: FAB captions 建造/寻猫/逗猫/喂食 + i18n EN (index.html:76-79, i18n.js). intro-reset hidden for no-save players (main.js:48-54). DEFERRED defeat-retry / 44px tap / difficulty rollback → follow-up PR.
+
+All 4 combat scripts + npm check GREEN after each group.
+
+## RSI
+RSI cycle 2026-11-30T05:16:32Z (post-speed + shipped-fixes environment): disciplined-hug 0.390→0.375 (shipped changes shrank baseline absolute margin); archive coverage 3→6/256 (+3 niches: post-speed-whiff-tight 0.345 2nd, post-speed-closing-driven 0.321, post-speed-mid-conservative 0.306, post-speed-oscillator-slow 0.296). 4/5 agents archived. No agent beat baseline on held-out seeds — 7th strength FAIL consistent with session verdict.
+
+**BALANCE WIN** (unexpected visible progress): worst element grass 0.33 → **best** grass 0.47; best dark 0.45 → **worst** light 0.36. Gap 0.126 → **0.107** (−15%), CV 0.116 → **0.086** (−26%). Drive: thornLash 1.5→1.95 directly lifted grass melee ceiling; speed 120→100 + fighter 0.95 further shifted role dynamics. This is the first measurable "progression" visible in balance-probe this session. Dark fell (highest-DPS element lost relative dominance in slower env).

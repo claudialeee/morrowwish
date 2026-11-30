@@ -21,6 +21,24 @@
   var DICT = {
     // Newly surfaced first-capture conversion and progress CTAs. Keep both
     // locales explicit so the English portal never leaks Han characters.
+    // V4 memo #22: intro splash + yard fragments that bypassed the dict.
+    // Audit (2026-11-30) found 7 zh-only strings in index.html intro block
+    // that the English portal rendered as Han characters; added below.
+    'STUDIO 工作室 呈现': 'STUDIO presents',
+    '✿ 在庭院遇见命中注定的搭档 ✿': '✿ Meet your destined partner in the yard ✿',
+    '每只小猫都有自己的脾气。一起冒险、玩耍、变强，慢慢成为彼此最好的搭档。': 'Every kitten has its own temper. Adventure together, play, grow stronger, slowly becoming each other\'s best partner.',
+    '🐾 收集 33 种猫': '🐾 Collect 33 cats',
+    '⚔️ 双猫合击 · 觉醒新技能': '⚔️ Duo strikes · Unlock new skills',
+    '🧶 工坊赚金币 · 培养猫': '🧶 Workshop coins · Raise cats',
+    '🗺️ 解锁地图 · 发现秘密': '🗺️ Unlock maps · Find secrets',
+    '猫猫纽带的四种玩法': 'Four ways to play Cat Bond',
+    '开局只要一步：选一只小猫，寻找第一位伙伴': 'Start in one step: pick a kitten, find your first partner',
+    '🗑️ 重置存档（出问题点这里）': '🗑️ Reset save (click if stuck)',
+    // V4 memo #22 D3: FAB captions added to #fab-build/seek/play/feed matching #fab-map.
+    '建造': 'Build',
+    '寻猫': 'Seek',
+    '逗猫': 'Play',
+    '喂食': 'Feed',
     '战斗奖励与详情': 'Battle rewards & stats',
     '双猫搭档已经准备好！下一场带上两只猫一起战斗，积攒合击能量，释放它们的专属合击。': 'Your duo is ready! Bring both cats to the next hunt to build Duo energy and unleash a special team move.',
     '双猫出战 · 再找一只伙伴': 'Try your duo · Find another cat',

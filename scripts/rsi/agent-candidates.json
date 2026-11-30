@@ -1,34 +1,34 @@
 {
   "candidates": [
     {
-      "id": "whiff-tight-with-exec",
-      "label": "whiff 窗 0.5s 收紧 + enemy<30 exec",
-      "rationale": "历史 top-pattern: whiff-window-precise 0.751. 0.5s 更紧; 加 execute override.",
+      "id": "post-speed-whiff-tight",
+      "label": "post-speed whiff 0.5s + exec, 收紧 25-45",
+      "rationale": "新 base speed 100 环境, 测 whiff-punish 在慢速下是否仍有效.",
       "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const es=Array.isArray(this.enemies)?this.enemies:[];const whiff=es.some(e=>e&&e.alive&&(e._lastCastT||0)>0&&(t-(e._lastCastT||0))<0.5);const exec=es.some(e=>e&&e.alive&&(e.hp/(e.maxhp||1))<0.3);if(whiff||exec)return{min:25,max:45,rush:25,role:'assassin',hp};return{min:95,max:140,rush:100,role:'bruiser',hp};}"
     },
     {
-      "id": "far-tank-committed",
-      "label": "低 engage × 高 durability × 低 tempo: 固定 160-215 远距",
-      "rationale": "冷角 (0,*,3,*) 填充. 固定远距无条件分支.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const min=160,max=215;return{min,max,rush:min+15,role:'bruiser',hp};}"
+      "id": "post-speed-mid-conservative",
+      "label": "post-speed 固定 85-115 中距 (speed-matched)",
+      "rationale": "慢速环境可能 favor 更稳的中距, 不追远不扑近.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return{min:85,max:115,rush:90,role:'bruiser',hp};}"
     },
     {
-      "id": "hp-staircase-aggressive",
-      "label": "纯 HP 四阶: HP>90 扑 20-45, 70-90 中 55-85, 40-70 守 90-130, <40 远 145-190",
-      "rationale": "hp-defensive-nova (0.376) 的更精细 4 阶版本.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);if(hp>0.9)return{min:20,max:45,rush:20,role:'assassin',hp};if(hp>0.7)return{min:55,max:85,rush:55,role:'bruiser',hp};if(hp>0.4)return{min:90,max:130,rush:95,role:'bruiser',hp};return{min:145,max:190,rush:150,role:'bruiser',hp};}"
+      "id": "post-speed-hp-aggressive",
+      "label": "post-speed HP 高扑脸 35-60, HP 低退 130-175",
+      "rationale": "慢速下单次扑脸代价更高, 测 HP 门槛决策.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);if(hp>0.7)return{min:35,max:60,rush:35,role:'assassin',hp};if(hp>0.4)return{min:80,max:115,rush:85,role:'bruiser',hp};return{min:130,max:175,rush:140,role:'bruiser',hp};}"
     },
     {
-      "id": "time-phase-opener",
-      "label": "t<8 远 120-160 耐心, 8<t<20 中 75-110, t>20 近 40-70",
-      "rationale": "时间相位: 开局耐心观察, 中期中距交换, 后期收割贴脸.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;if(t<8)return{min:120,max:160,rush:125,role:'bruiser',hp};if(t<20)return{min:75,max:110,rush:80,role:'bruiser',hp};return{min:40,max:70,rush:40,role:'assassin',hp};}"
+      "id": "post-speed-closing-driven",
+      "label": "post-speed _closing>0.2 扑 40-65, else 退 110-150",
+      "rationale": "慢速下读 _closing 更重要 (被动回归更慢, _closing signal 更贵).",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const c=this._closing||0;if(c>0.2)return{min:40,max:65,rush:40,role:'assassin',hp};return{min:110,max:150,rush:115,role:'bruiser',hp};}"
     },
     {
-      "id": "cd-double-ready-burst",
-      "label": "Q+E 都 ready 扑脸 25-45, 单 ready 中 65-95, 双 CD 远 115-155",
-      "rationale": "三阶 cd 响应: 齐发-trade-退.",
-      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q)||0;const e=(f.cd&&f.cd.e)||0;const r=(q<=0.2?1:0)+(e<=0.2?1:0);if(r>=2)return{min:25,max:45,rush:25,role:'assassin',hp};if(r>=1)return{min:65,max:95,rush:65,role:'bruiser',hp};return{min:115,max:155,rush:120,role:'bruiser',hp};}"
+      "id": "post-speed-oscillator-slow",
+      "label": "post-speed 8s 周期振荡 (比 6s 慢, 匹配新速度)",
+      "rationale": "慢速下 oscillate 周期应更长, 让猫有时间走到位置.",
+      "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const osc=Math.sin(t*0.785);const center=90+osc*35;return{min:Math.max(25,center-18),max:center+18,rush:Math.max(25,center-18),role:'bruiser',hp};}"
     }
   ]
 }

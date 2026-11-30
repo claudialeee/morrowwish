@@ -856,16 +856,18 @@ class CaptureBattle {
       hp: Math.round(maxhp * carried), maxhp,
       x: this.W * 0.3, y: this.H * 0.6, vx: 0, vy: 0,
       r: 20, inv: 0, dashT: 0, dodgeCd: 0,   // MUST init: both auto-dodge gates test f.dodgeCd<=0, and undefined<=0 is false → without this the player's auto cats NEVER dodge a shot (enemy builder sets it; the player's was missing — a shipped P0 where cats just stood eating darts)
-      // Base movement reduced to 120. AGI grants +0.35% per point,
-      // capped at +20% (maximum normal run speed 144).
-      // Owner 2026-11-29: tank felt as fast as fighter/dps once AGI hit the +20% cap.
-      // Apply a ROLE speed multiplier so frontline bulk moves slower — role identity
-      // on movement speed, not just HP/damage. Only slow tank+support; fighter/dps/
-      // control/assassin stay neutral (assassin boost removed — overshot ranged envelope
-      // in combat-matrix, and the tank complaint was about speed, not assassin pace).
-      speed: 120 * (1 + Math.min(0.20, Math.max(0, s.agi || 0) * 0.0035))
+      // Base movement 100 (owner 2026-11-30: cats felt too fast). AGI grants +0.35% per point,
+      // capped at +20% (maximum normal run speed 120).
+      // Owner 2026-11-30: expanded ROLE speed multiplier — added fighter 0.95 so frontline
+      // melee bruisers move a hair slower than nimble dps/assassin/control (which anchor the
+      // "fast" pole at 1.0× this cat-base). Combat-matrix proved dps CANNOT get a speed debuff
+      // (beam/dps fell from 1900→1267 at 0.92 because dps cats need to seek their reach-300
+      // envelope fast enough to hold channel). Final spread:
+      //   tank 0.85 < support 0.90 < fighter 0.95 < dps / control / assassin 1.00.
+      speed: 100 * (1 + Math.min(0.20, Math.max(0, s.agi || 0) * 0.0035))
              * ((_hpRole => _hpRole === 'tank' ? 0.85
                             : _hpRole === 'support' ? 0.90
+                            : _hpRole === 'fighter' ? 0.95
                             : 1.0)(cat.buildType || window.Skills?.buildTypeForBreed?.(cat) || 'fighter')),
       // Damage scales off the cat's TOP offensive stat — POWER or AGILITY — so an agile striker
       // (暹罗/桃桃/豹猫: agi>pow) hits as hard as a bruiser of equal investment instead of its
@@ -4690,9 +4692,17 @@ class CaptureBattle {
     // checks. Each team cat gets its trait polled; trait effect/condition decides
     // what it actually does with the tick. No-op until P1/P2 PRs register traits.
     if (window.CatTraits) {
+      // V4 S1 (memo #20): emit onTick for BOTH team and enemies so wild-cat species passives
+      // that latch on tick (senlin stat apply, duanduan electric trail, xingchen rifts,
+      // youling echo queue fire) actually run on the wild side. Previously enemy-side onTick
+      // was never emitted → 4+ species passives silently dead for wild cats.
       for (const f of this.team) {
         if (!f || !f.alive) continue;
         window.CatTraits.emit('onTick', { battle: this, cat: f, dt });
+      }
+      for (const e of this.enemies) {
+        if (!e || !e.alive) continue;
+        window.CatTraits.emit('onTick', { battle: this, cat: e, dt });
       }
     }
     if(this.coach)this.coachSeconds+=dt;
@@ -5912,6 +5922,10 @@ class CaptureBattle {
     // Pairs with e._castT (set in the telegraph-start / telegraph-tick / unleashEnemySpecial path).
     e._lastCastT = this.t;
     e._castT = 0;
+    // V4 S3 (memo #20): emit onSkillCast symmetric with player-side :3020 so wild species
+    // passives keyed on cast time (future: ult-charge builders, cast-interrupt dodgers)
+    // actually fire. No-op until a passive subscribes.
+    if (sk && !sk.isBasic) window.CatTraits?.emit('onSkillCast', { battle: this, cat: e, skill: sk });
     const aim = Math.atan2(me.y - e.y, me.x - e.x);
     const col = this.elemColor(sk.element || e.element);
     const dmg = e.dmg * (sk.power || 1) * (e.status && e.status.weaken ? 0.5 : 1);
@@ -6789,6 +6803,11 @@ class CaptureBattle {
         const enemyTier = enemyHeavy ? 'heavy' : null;
         if (enemyTier) this.interruptPendingCast(target, enemyTier);
       }
+      // V4 S2 (memo #20) DEFERRED: attacker-side onHitResolved for enemy→me would
+      // require threading the wild attacker reference through resolveHit — no current
+      // call site passes it (projectile.owner is 'wild' string, not the enemy instance).
+      // Attempt in this cycle failed with ReferenceError. S2 needs a separate refactor
+      // round to add attacker param to resolveHit + plumb through all 15+ call sites.
       if (this._debug) this._dbg('enemy→me', skill, dmg, dealt, target, null, Math.max(0, hpBeforeMe - target.hp), { traitMult: 1, hitTier: null, hpBefore: hpBeforeMe });
       if(dealt>0&&!skill?.isChanneledTick)this.vfx.impactType?.(target.x,target.y,skill?.heavy?'heavy':'light',{color:col,skill,angle:this.hitNormal(target,x,y,'wild').angle});
       return { blocked: false, reflected: false, dealt };

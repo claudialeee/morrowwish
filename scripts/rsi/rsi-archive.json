@@ -1,10 +1,10 @@
 {
   "_scope_caveat": "ALL ELITES BELOW ARE SCOPED TO: build=fighter, species=tangyuan(role-overridden), stats={pow:90,agi:80,vit:130,cha:60}, loadout={q:melee×1.4, e:projectile×1.1}, element=fire-only, level=16, affinity=60, enemies=doudou-1100/130 & doudou-2400/280, 1v1/1vN only (NO teammates ever — evaluator.mjs:220 builds single-cat team), target picked by engine default, persona-scoring subset={null,lazy,explorer,panicky} (masher/cautious/impatient/balanced NOT scored). Winners DO NOT generalize to tank/dps/assassin/control/support build, to non-melee-plus-projectile kits, to team fights, to target-selection decisions, to peel/focus-fire/heal-aim quality, or to other enemy types. DO NOT apply any elite to battle.js without a build-gate + a kit-kind gate + re-verification once the evaluator extension roadmap (playtest-log.md ## RSI roadmap) lands.",
-  "coverage": 3,
+  "coverage": 6,
   "grid": "4x4x4x4",
   "maxCells": 256,
-  "_binningMode": "fixed",
-  "_histObservations": 3,
+  "_binningMode": "quantile",
+  "_histObservations": 6,
   "best": {
     "key": "3,3,1,3",
     "descriptor": {
@@ -13,7 +13,7 @@
       "durability": 0.3,
       "efficiency": 1
     },
-    "score": 0.38976059052677636,
+    "score": 0.37500286463698773,
     "candidate": {
       "id": "disciplined-hug",
       "label": "Disciplined hug (flat tight contact band, HP-gated retreat)",
@@ -25,7 +25,7 @@
   "elites": [
     {
       "cell": "3,3,1,3",
-      "score": 0.3898,
+      "score": 0.375,
       "label": "disciplined-hug",
       "descriptor": {
         "engage": 0.8,
@@ -41,14 +41,32 @@
       }
     },
     {
-      "cell": "1,3,3,3",
-      "score": 0.3432,
+      "cell": "1,2,3,1",
+      "score": 0.3448,
+      "label": "agent:post-speed-whiff-tight",
+      "descriptor": {
+        "engage": 0.66,
+        "tempo": 0.91,
+        "durability": 0.4,
+        "efficiency": 0.75
+      },
+      "candidate": {
+        "id": "agent:post-speed-whiff-tight",
+        "label": "post-speed whiff 0.5s + exec, 收紧 25-45",
+        "kind": "agent",
+        "rationale": "新 base speed 100 环境, 测 whiff-punish 在慢速下是否仍有效.",
+        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const es=Array.isArray(this.enemies)?this.enemies:[];const whiff=es.some(e=>e&&e.alive&&(e._lastCastT||0)>0&&(t-(e._lastCastT||0))<0.5);const exec=es.some(e=>e&&e.alive&&(e.hp/(e.maxhp||1))<0.3);if(whiff||exec)return{min:25,max:45,rush:25,role:'assassin',hp};return{min:95,max:140,rush:100,role:'bruiser',hp};}"
+      }
+    },
+    {
+      "cell": "0,0,3,2",
+      "score": 0.3264,
       "label": "baseline",
       "descriptor": {
         "engage": 0.37,
         "tempo": 0.77,
-        "durability": 0.97,
-        "efficiency": 0.93
+        "durability": 0.99,
+        "efficiency": 0.96
       },
       "candidate": {
         "id": "baseline",
@@ -58,21 +76,57 @@
       }
     },
     {
-      "cell": "2,3,1,3",
-      "score": 0.3213,
-      "label": "agent:whiff-tight-with-exec",
+      "cell": "2,2,2,1",
+      "score": 0.3208,
+      "label": "agent:post-speed-closing-driven",
       "descriptor": {
-        "engage": 0.66,
-        "tempo": 0.91,
-        "durability": 0.4,
+        "engage": 0.67,
+        "tempo": 0.93,
+        "durability": 0.34,
         "efficiency": 0.75
       },
       "candidate": {
-        "id": "agent:whiff-tight-with-exec",
-        "label": "whiff 窗 0.5s 收紧 + enemy<30 exec",
+        "id": "agent:post-speed-closing-driven",
+        "label": "post-speed _closing>0.2 扑 40-65, else 退 110-150",
         "kind": "agent",
-        "rationale": "历史 top-pattern: whiff-window-precise 0.751. 0.5s 更紧; 加 execute override.",
-        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const es=Array.isArray(this.enemies)?this.enemies:[];const whiff=es.some(e=>e&&e.alive&&(e._lastCastT||0)>0&&(t-(e._lastCastT||0))<0.5);const exec=es.some(e=>e&&e.alive&&(e.hp/(e.maxhp||1))<0.3);if(whiff||exec)return{min:25,max:45,rush:25,role:'assassin',hp};return{min:95,max:140,rush:100,role:'bruiser',hp};}"
+        "rationale": "慢速下读 _closing 更重要 (被动回归更慢, _closing signal 更贵).",
+        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const c=this._closing||0;if(c>0.2)return{min:40,max:65,rush:40,role:'assassin',hp};return{min:110,max:150,rush:115,role:'bruiser',hp};}"
+      }
+    },
+    {
+      "cell": "2,1,1,3",
+      "score": 0.3065,
+      "label": "agent:post-speed-mid-conservative",
+      "descriptor": {
+        "engage": 0.67,
+        "tempo": 0.83,
+        "durability": 0.3,
+        "efficiency": 1
+      },
+      "candidate": {
+        "id": "agent:post-speed-mid-conservative",
+        "label": "post-speed 固定 85-115 中距 (speed-matched)",
+        "kind": "agent",
+        "rationale": "慢速环境可能 favor 更稳的中距, 不追远不扑近.",
+        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);return{min:85,max:115,rush:90,role:'bruiser',hp};}"
+      }
+    },
+    {
+      "cell": "3,3,2,3",
+      "score": 0.2964,
+      "label": "agent:post-speed-oscillator-slow",
+      "descriptor": {
+        "engage": 0.72,
+        "tempo": 1,
+        "durability": 0.36,
+        "efficiency": 1
+      },
+      "candidate": {
+        "id": "agent:post-speed-oscillator-slow",
+        "label": "post-speed 8s 周期振荡 (比 6s 慢, 匹配新速度)",
+        "kind": "agent",
+        "rationale": "慢速下 oscillate 周期应更长, 让猫有时间走到位置.",
+        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const osc=Math.sin(t*0.785);const center=90+osc*35;return{min:Math.max(25,center-18),max:center+18,rush:Math.max(25,center-18),role:'bruiser',hp};}"
       }
     }
   ]

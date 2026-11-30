@@ -311,7 +311,7 @@
     // ---- 付费领悟 (pay a trainer) ----
     { id: 'cometClaw',  name: '彗星爪',   element: 'fire',  kind: 'melee',      power: 2.25, cd: 3.2, ultCost: 0, heavy: true, upgradeOf: 'emberClaw', tags: ['burn','heavy'],   appliesTag: 'burn',  vfx: 'impact',    desc: '付费领悟的重爪：拖着火尾的一记猛击，灼烧更重。', unlock: { cost: { coins: 150 } } },
     { id: 'tidalBite',  name: '潮汐咬',   element: 'water', kind: 'melee',      power: 1.5, cd: 2.8, ultCost: 0, tags: ['soak','heavy'],   appliesTag: 'soak',  vfx: 'impact',    desc: '用小鱼干向训练师换来的近身咬击，淋湿并重创。', unlock: { cost: { fish: 6 } } },
-    { id: 'thornLash',  name: '荆棘鞭',   element: 'grass', kind: 'melee',      power: 1.5, cd: 3.0, ultCost: 0, upgradeOf: 'thornCoil', tags: ['bind','bleed'],   appliesTag: 'bleed', vfx: 'impact',    desc: '用金币换来的缠斗技，撕裂并束缚目标。', unlock: { cost: { coins: 120 } } },
+    { id: 'thornLash',  name: '荆棘鞭',   element: 'grass', kind: 'melee',      power: 1.95, cd: 3.0, ultCost: 0, upgradeOf: 'thornCoil', tags: ['bind','bleed'],   appliesTag: 'bleed', vfx: 'impact',    desc: '用金币换来的缠斗技，撕裂并束缚目标。', unlock: { cost: { coins: 120 } } },
     // ---- 等级 / 亲密 / 组合门槛 ----
     // Owner 2026-11-26: 霜锥和水鞭不要做成上下级关系. Removed upgradeOf — 霜锥 is a
     // standalone high-tier chill ranged (gated by Lv10 unlock), NOT a replacement for 水鞭.

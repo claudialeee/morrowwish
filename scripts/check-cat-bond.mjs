@@ -434,17 +434,19 @@ const basePow=baseFighter.cat.stats.pow;
 // Owner 2026-11-29: speed now has a ROLE multiplier (tank 0.85, support 0.90,
 // fighter/dps/control/assassin 1.00). tangyuan is tank → 0.85×.
 const _tangyuanRoleMul = 0.85; // tangyuan is BREED_ROLES['tank']
-const baseSpeedExpected=120*(1+Math.min(.20,Math.max(0,baseFighter.cat.stats.agi||0)*.0035))*_tangyuanRoleMul;
+// Owner 2026-11-30: base speed 120 → 100 (cats felt too fast). Cap stays at 120% AGI,
+// so new ceiling is 100 × 1.20 = 120 (down from 144).
+const baseSpeedExpected=100*(1+Math.min(.20,Math.max(0,baseFighter.cat.stats.agi||0)*.0035))*_tangyuanRoleMul;
 assert.ok(Math.abs(baseFighter.speed-baseSpeedExpected)<1e-9,
-  'AGI move bonus uses 0.35% per point, capped at +20% (× role multiplier)');
+  'AGI move bonus uses 0.35% per point, capped at +20% (× role multiplier), base 100');
 const fastCat=State.makeCat('tangyuan');
 fastCat.stats={...fastCat.stats,agi:200};
 const fastBattle=new sandbox.window.Battle.CaptureBattle(game,
   [fastCat],GameData.speciesById('doudou'));
-// Even with insane AGI, tank's role multiplier (0.85) + 20% AGI cap means ≤ 144×0.85 ≈ 122.4.
-// Absolute ceiling assertion: no cat can ever exceed 144 (no role above 1.0×).
-assert.ok(fastBattle.me().speed<=144+1e-9,
-  'even extremely high AGI cannot exceed the 120% × role-mult ceiling');
+// Even with insane AGI, tank's role multiplier (0.85) + 20% AGI cap means ≤ 120×0.85 = 102.
+// Absolute ceiling assertion: no cat can ever exceed 120 (no role above 1.0×).
+assert.ok(fastBattle.me().speed<=120+1e-9,
+  'even extremely high AGI cannot exceed the 120% × role-mult ceiling (base 100)');
 // Owner 2026-11-28 "调低基础攻击力的成长公式": flat 6→5, pow slope 0.7→0.62, min slope
 // 0.15→0.13. ~11% baseline nerf; skill power coefficients (emberClaw 1.3 etc.) untouched so
 // heavy/light tier ratios preserved. Test now tracks the shrunk coefficients.
