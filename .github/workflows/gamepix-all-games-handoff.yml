@@ -1,0 +1,38 @@
+name: GamePix eight-game media and listing handoff
+on:
+  pull_request:
+    paths: ['scripts/build-gamepix-handoff.py','.github/workflows/gamepix-all-games-handoff.yml','promotion/gamepix-handoff-20261130.md']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/build-gamepix-handoff.py
+            /promotion/gamepix-handoff-20261130.md
+            /promotion/crazygames-covers-approved-20261122/
+            /public/art/starbell-cover.webp
+            /public/promo/**/cover-landscape.png
+            /public/promo/**/cover-square.png
+      - name: Reuse exact approved Pawsibly artwork
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .check/paws-existing
+          gh run download 46374027016 -n pawsibly-exact-portal-artwork -D .check/paws-existing
+      - run: python3 -m pip install Pillow
+      - run: python3 scripts/build-gamepix-handoff.py
+      - run: cp promotion/gamepix-handoff-20261130.md .check/gamepix-handoff/WORK-HANDOFF.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamepix-all-eight-games
+          path: .check/gamepix-handoff/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
