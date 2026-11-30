@@ -26,8 +26,43 @@
   <script defer src="/elsewhere/route-endings.js"></script>
   <script defer src="/elsewhere/story-polish.js?v=story-continuity-20261121"></script>
   <script defer src="/elsewhere/dream-audio.js?v=gamepix-hosted-20261130-1"></script>
-  <script defer src="/elsewhere/dreams.js?v=gamepix-hosted-20261130-1"></script>
-<script src="/gamepix-hosted.js?v=20261130-1"></script><link rel="stylesheet" href="/gamepix-hosted.css?v=20261130-2"></head>
+  <script defer src="/elsewhere/dreams.js?v=gamepix-scroll-20261130-1"></script>
+<script src="/gamepix-hosted.js?v=20261130-1"></script><link rel="stylesheet" href="/gamepix-hosted.css?v=20261130-2">
+<style id="elsewhere-hosted-scroll">
+/* Keep native scrolling inside the iframe, independent of the host page. */
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] {
+  height:100%; overflow:hidden!important; touch-action:pan-y!important;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body {
+  display:flex!important; flex-direction:column!important;
+  height:100vh!important; height:100dvh!important; min-height:0!important;
+  overflow:hidden!important; touch-action:pan-y!important;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body > .top {
+  flex:0 0 auto; height:36px; min-height:36px;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body > main {
+  flex:1 1 0!important; min-height:0!important; width:100%!important;
+  margin:0!important; overflow-y:auto!important; overflow-x:hidden!important;
+  overscroll-behavior-y:contain; touch-action:pan-y!important;
+  -webkit-overflow-scrolling:touch; scrollbar-width:auto;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body > .footer {
+  flex:0 0 auto; padding:4px 8px; font-size:10px;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] :is(.life-card,.card-image,.scene-body,.choice) {
+  touch-action:pan-y!important;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] .scene-body {
+  justify-content:flex-start;
+}
+@media (orientation:landscape) and (max-height:550px){
+  html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body:has(#game:not([hidden])) > main {
+    height:auto!important;
+  }
+}
+</style>
+</head>
 <body>
   <header class="top">
     <div class="brand-area">
