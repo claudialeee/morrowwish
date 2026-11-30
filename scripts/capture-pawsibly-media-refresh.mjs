@@ -18,6 +18,7 @@ async function geometry(o){
  const {page:p,w,h}=o;const g=await p.evaluate(()=>{const box=id=>{let a=document.getElementById(id).getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height}};return {board:box('board'),controls:box('stageControls'),guide:box('guideHelp'),status:box('heistStatus'),bonus:box('bonusQuick'),yarn:box('tool'),wait:box('wait'),menu:box('menuButton'),testHook:!!window.__PAWSIBLY_TEST__,externalLinks:[...document.querySelectorAll('a[href]')].map(x=>x.href)};});
  for(const [name,a] of Object.entries(g)){if(name==='testHook'||name==='externalLinks')continue;assert.ok(a.w>0&&a.h>0&&a.x>=-1&&a.y>=-1&&a.x+a.w<=w+1&&a.y+a.h<=h+1,JSON.stringify({name,g,w,h}));}
  assert.equal(g.testHook,false);assert.deepEqual(g.externalLinks,[]);assert.ok(g.board.w/g.board.h>1.4&&g.board.w/g.board.h<1.46,JSON.stringify(g));
+ const occupancy=g.board.w/Math.min(w,h*10/7);assert.ok(occupancy>=(w<h?.89:.56),JSON.stringify({occupancy,w,h,g}));
  const overlap=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>1;
  for(const k of ['controls','guide','status','bonus','yarn','wait'])assert.ok(!overlap(g.board,g[k]),JSON.stringify({overlap:k,g}));
  assert.ok(!overlap(g.controls,g.guide)&&!overlap(g.controls,g.status),JSON.stringify(g));

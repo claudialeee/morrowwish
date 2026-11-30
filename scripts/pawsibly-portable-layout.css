@@ -104,3 +104,38 @@ html[data-pawsibly-portal] body .single-screen-game #stage #roomStrategy{display
  html[data-pawsibly-portal] body .single-screen-game #stage.stage{grid-template-rows:auto auto auto auto auto!important}
  html[data-pawsibly-portal] body .single-screen-game #stage #roomStrategy{display:block!important;grid-column:1!important;grid-row:5!important;width:100%!important;margin:0!important;border-radius:12px}
 }
+
+/* Portal stage is viewport-sized, independent of website header/footer reservation.
+   Override the commercial website's :not(.cg-play):not(.mw-fs-active) rule. */
+html[data-pawsibly-portal][data-mw-settings-game="pawsibly-innocent"] body .single-screen-game #stage.stage{
+  width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;
+}
+@media (min-aspect-ratio:3/2){
+ html[data-pawsibly-portal][data-mw-settings-game="pawsibly-innocent"] body .single-screen-game #stage.stage{
+  --p-hud:clamp(185px,24vw,365px);--p-board:min(calc(100vw - var(--p-hud) - 30px),calc((100dvh - 20px)*10/7));
+  grid-template-columns:var(--p-hud) minmax(0,var(--p-board))!important;
+ }
+ html[data-pawsibly-portal][data-mw-settings-game="pawsibly-innocent"] body .single-screen-game #stage.stage .in-game-head-row{
+  grid-template-columns:minmax(0,1fr) 44px!important;grid-template-areas:"room tools" "status status"!important;
+ }
+ html[data-pawsibly-portal][data-mw-settings-game="pawsibly-innocent"] body .single-screen-game #stage.stage #heistStatus{justify-self:start!important}
+}
+@media (min-width:600px) and (orientation:landscape) and (max-aspect-ratio:3/2){
+ html[data-pawsibly-portal][data-mw-settings-game="pawsibly-innocent"] body .single-screen-game #stage.stage{
+  --p-hud:clamp(185px,28vw,285px);--p-board:min(calc(100vw - var(--p-hud) - 26px),calc((100dvh - 20px)*10/7));grid-template-columns:var(--p-hud) minmax(0,var(--p-board))!important;
+ }
+}
+@media (min-width:1000px) and (min-height:650px){
+ html[data-pawsibly-portal] body .single-screen-game #stage.stage>.in-game-top{gap:12px!important}
+ html[data-pawsibly-portal] body .single-screen-game #stage.stage #roomNum{font-size:clamp(13px,1.05vw,20px)!important}
+ html[data-pawsibly-portal] body .single-screen-game #stage.stage #roomTag{font-size:clamp(16px,1.3vw,23px)!important}
+ html[data-pawsibly-portal] body .single-screen-game #stage.stage #visionTip{font-size:clamp(14px,1.05vw,20px)!important}
+ html[data-pawsibly-portal] body .single-screen-game #stage.stage #heistStatus{font-size:clamp(17px,1.15vw,23px)!important}
+ html[data-pawsibly-portal] body .single-screen-game #stage.stage #tool,
+ html[data-pawsibly-portal] body .single-screen-game #stage.stage #wait,
+ html[data-pawsibly-portal] body .single-screen-game #stage.stage #bonusQuick,
+ html[data-pawsibly-portal] body .single-screen-game #stage.stage #bonusQuickText{font-size:clamp(13px,1vw,18px)!important}
+}
+@media (orientation:portrait) and (min-height:650px){
+ html[data-pawsibly-portal][data-mw-settings-game="pawsibly-innocent"] body .single-screen-game #stage.stage{align-content:center!important;gap:9px!important}
+}
