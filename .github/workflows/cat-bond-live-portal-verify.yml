@@ -4,12 +4,24 @@ on:
     paths: ['.github/workflows/cat-bond-live-portal-verify.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+      - name: Inspect actual main production workflow and manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-cloudflare.yml/runs?branch=main&per_page=8" --jq '.workflow_runs[]|{id,head_sha,status,conclusion,html_url}'
+          for host in https://morrowwish.pages.dev https://morrowwish.vercel.app; do
+            echo "LIVE MANIFEST $host"
+            curl -fsSL --max-time 15 "$host/release-version.json?verify=${GITHUB_RUN_ID}" || true
+            echo
+            curl -fsSL --max-time 15 "$host/cat-bond/?verify=${GITHUB_RUN_ID}" | grep -o 'css/style.css?v=[^"]*' || true
+          done
       - name: Verify exact published HTML and CSS
         run: |
           set -eu
