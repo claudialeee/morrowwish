@@ -103,6 +103,23 @@ async function plan(){
   const site=target==='site'||(dashboardOnly&&changed.some(isSitePath))||(target==='auto'&&(changed.some(isSitePath)||process.env.GENERATE_PROMOS==='true'));
   const selected=g=>(target==='auto'||target==='both-games'||target===g)&&diff(state.gameShas[g],candidate,'public/'+g);
   const cat=selected(games[0]),paw=selected(games[1]);
+  let visualTests=[];
+  // Module ownership is explicit. All visual scopes still run headless game
+  // invariants and AI, then the union of the affected real-browser render gates.
+  const visualCoverage={
+    'ward-art.js':['ward-smoke','status-hitfeel-visual-smoke'],
+    'ult-vfx.js':['ult-visual-smoke','status-hitfeel-visual-smoke'],
+    'moon-fx.js':['ult-visual-smoke','combat-skills-visual-smoke','status-hitfeel-visual-smoke'],
+    'magnetic-fx.js':['all-skills-visual-smoke','combat-skills-visual-smoke','status-hitfeel-visual-smoke'],
+    'contact-fx.js':['all-skills-visual-smoke','combat-skills-visual-smoke','status-hitfeel-visual-smoke'],
+    'skill-fx.js':['all-skills-visual-smoke','combat-skills-visual-smoke','status-hitfeel-visual-smoke','ult-visual-smoke'],
+    'trait-fx.js':['all-skills-visual-smoke','status-hitfeel-visual-smoke','ult-visual-smoke'],
+    'vfx.js':['all-skills-visual-smoke','combat-skills-visual-smoke','status-hitfeel-visual-smoke','ult-visual-smoke','duo-smoke'],
+    'duo-artwork.js':['duo-smoke','single-painting-smoke','locked-duo-review','21x3-visual-qa','native-duo'],
+    'duo-premium.js':['duo-smoke','single-painting-smoke','locked-duo-review','21x3-visual-qa','native-duo'],
+    'duo-hero.js':['duo-smoke','single-painting-smoke','locked-duo-review','21x3-visual-qa','native-duo'],
+    'duo-portraits.js':['duo-smoke','single-painting-smoke','locked-duo-review','21x3-visual-qa','native-duo']
+  };
   const scope=g=>{
     const delta=run('git',['diff','--no-renames','--name-status','-z',state.gameShas[g],candidate,'--','public/'+g]).split('\0').filter(Boolean);
     if(delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.(webp|png|jpe?g|avif|gif)$/i.test(v):v==='M'))return 'media';
@@ -110,6 +127,25 @@ async function plan(){
     // desktop/portrait/landscape hit-testing and real input layout smoke.
     if(delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.css$/i.test(v):v==='M'))return 'layout';
     const modifiedOnly=delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2||v==='M');
+    if(modifiedOnly&&g==='cat-bond'){
+      const paths=delta.filter((_,i)=>i%2===1);
+      const scripts=paths.filter(p=>p.startsWith('public/cat-bond/js/')).map(p=>p.slice('public/cat-bond/js/'.length));
+      const htmlPath='public/cat-bond/index.html';
+      if(scripts.length&&scripts.every(p=>Object.hasOwn(visualCoverage,p))&&paths.every(p=>p===htmlPath||p.startsWith('public/cat-bond/js/')&&scripts.includes(p.slice('public/cat-bond/js/'.length)))){
+        let htmlOK=true;
+        if(paths.includes(htmlPath)){
+          // Only version-query values of modified script tags may differ.
+          // Structural, script order, asset, and unrelated URL edits fail closed.
+          const normalize=source=>source.replace(/<script\b[^>]*>/gi,tag=>tag.replace(/(\bsrc=["'](?:\.\/)?js\/)([^?"']+)\?v=[^"']+(["'])/i,(m,prefix,name,quote)=>scripts.includes(name)?prefix+name+'?v=VISUAL_SCOPE'+quote:m));
+          const before=run('git',['show',state.gameShas[g]+':'+htmlPath]),after=run('git',['show',candidate+':'+htmlPath]);
+          htmlOK=normalize(before)===normalize(after);
+        }
+        if(htmlOK){
+          visualTests=[...new Set(scripts.flatMap(name=>visualCoverage[name]))].sort();
+          return 'visual';
+        }
+      }
+    }
     if(modifiedOnly&&g==='pawsibly-innocent'&&delta.slice(1).filter((_,i)=>i%2===0).every(p=>p==='public/pawsibly-innocent/cat-music.js'))return 'music';
     if(modifiedOnly&&g==='cat-bond'&&delta.length===2&&delta[1]==='public/cat-bond/js/i18n.js'){
       const file=delta[1],before=run('git',['show',state.gameShas[g]+':'+file]),after=run('git',['show',candidate+':'+file]);
@@ -146,7 +182,8 @@ async function plan(){
     try{return git('rev-parse',sha+':scripts/starbell-production-pin.json')+'-'+git('rev-parse',sha+':scripts/stage-starbell-production.mjs');}
     catch{return sha;}
   };
-  emit({media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
+  const catScope=cat?scope(games[0]):'none',pawScope=paw?scope(games[1]):'none';
+  emit({cat_visual_tests:visualTests.join(','),media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:catScope,paw_scope:pawScope,analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's

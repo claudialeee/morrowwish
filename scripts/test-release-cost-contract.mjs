@@ -118,3 +118,8 @@ for(const name of ['cat-bond-mobile','cat-bond-work-playtest','browser-test-paws
  assert.ok(!/^      - 'public\/(cat-bond|pawsibly-innocent)\/\*\*'/m.test(y),name+' duplicates runtime QA');
  assert.ok(y.includes('cancel-in-progress: true'));
 }
+
+assert.ok(d.includes("needs.plan.outputs.cat_scope == 'visual'"));
+assert.ok(d.includes('needs.plan.outputs.cat_visual_tests'));
+assert.ok(d.includes('Cat Bond changed visual modules and relevant real-browser gates'));
+assert.ok(read('scripts/scoped-game-release.mjs').includes('visualCoverage'));
