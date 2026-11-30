@@ -319,6 +319,34 @@ jobs:
           CAT_APPROVED: ${{ needs.qa-cat-bond.result == 'success' }}
           PAW_APPROVED: ${{ needs.qa-pawsibly.result == 'success' }}
         run: node scripts/scoped-game-release.mjs stage-site
+      - name: Verify exact Starbell acceptance without replaying the game
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sha=$(jq -r .sha scripts/starbell-production-pin.json)
+          id=$(jq -r .latestAcceptanceRun scripts/starbell-production-pin.json)
+          jq -e --arg sha "$sha" '.latestEquivalentSource==$sha' scripts/starbell-production-pin.json >/dev/null
+          # A combined site + game release may be queued while the exact source gate runs.
+          # Reuse that gate; fail closed on a mismatch, cancellation, failure or timeout.
+          for attempt in $(seq 1 100); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
+            jq -e --arg sha "$sha" '.head_sha==$sha and .path==".github/workflows/starbell-canon3-acceptance.yml"' <<<"$run" >/dev/null
+            if [ "$(jq -r .status <<<"$run")" = completed ]; then
+              jq -e --arg sha "$sha" '.head_sha==$sha and .status=="completed" and .conclusion=="success" and .path==".github/workflows/starbell-canon3-acceptance.yml"' <<<"$run" >/dev/null
+              break
+            fi
+            if [ "$attempt" = 100 ]; then
+              echo '::error::Exact Starbell acceptance is still incomplete; refusing production publication.'
+              exit 1
+            fi
+            sleep 12
+          done
+          preview=$(jq -r .previewRun scripts/starbell-production-pin.json)
+          if [ "$preview" != null ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$preview" | jq -e --arg sha "$sha" '.head_sha==$sha and .status=="completed" and .conclusion=="success"' >/dev/null
+          fi
+          echo 'Exact accepted Starbell source verified; no preview deployment or game replay required.'
       - name: Select release QA scope
         id: scope
         env:
@@ -416,21 +444,6 @@ jobs:
       - name: Verify Starbell production route and isolation
         if: steps.scope.outputs.scope != 'cdn'
         run: node scripts/test-starbell-site-entry.mjs
-      - name: Verify exact Starbell acceptance without replaying the game
-        if: steps.scope.outputs.scope == 'starbell' || needs.plan.outputs.dashboard_tracker == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          sha=$(jq -r .sha scripts/starbell-production-pin.json)
-          id=$(jq -r .latestAcceptanceRun scripts/starbell-production-pin.json)
-          jq -e --arg sha "$sha" '.latestEquivalentSource==$sha' scripts/starbell-production-pin.json >/dev/null
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -e --arg sha "$sha" '.head_sha==$sha and .status=="completed" and .conclusion=="success" and .path==".github/workflows/starbell-canon3-acceptance.yml"' >/dev/null
-          preview=$(jq -r .previewRun scripts/starbell-production-pin.json)
-          if [ "$preview" != null ]; then
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$preview" | jq -e --arg sha "$sha" '.head_sha==$sha and .status=="completed" and .conclusion=="success"' >/dev/null
-          fi
-          echo 'Exact accepted Starbell source verified; no preview deployment or game replay required.'
       - name: Verify source, game ordering, and D1 binding
         if: steps.scope.outputs.scope != 'cdn'
         env:
