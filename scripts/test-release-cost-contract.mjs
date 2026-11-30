@@ -93,7 +93,14 @@ console.log('PASS: exact HTML edge injection, stale/malicious content rejected, 
 assert.ok(d.includes("startsWith(github.event.head_commit.message, 'dashboard:')"));
 assert.ok(d.includes("needs.plan.outputs.dashboard_only"));
 assert.ok(d.includes("Verify exact Starbell acceptance without replaying the game"));
-assert.ok(d.includes("steps.scope.outputs.scope == 'starbell' || needs.plan.outputs.dashboard_tracker == 'true'"));
+// Combined website + game releases must also wait for exact acceptance.
+// No scope filter may bypass this gate on the production deploy job.
+const acceptance=d.slice(d.indexOf('      - name: Verify exact Starbell acceptance without replaying the game'),d.indexOf('      - name: Select release QA scope'));
+assert.ok(acceptance.includes('gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id"'));
+assert.ok(!/^\s*if:/m.test(acceptance),'The release pin gate must run for every production deploy');
+assert.ok(acceptance.includes('.head_sha==$sha and .status=="completed" and .conclusion=="success"'));
+assert.ok(acceptance.includes('refusing production publication'));
+assert.ok(d.indexOf('Verify exact Starbell acceptance without replaying the game')<d.indexOf('Deploy existing Cloudflare Pages production project'));
 assert.ok(d.includes('.path==".github/workflows/starbell-canon3-acceptance.yml"'));
 assert.ok(d.includes('if [ "$preview" != null ]; then'));
 assert.ok(read('scripts/stage-starbell-production.mjs').includes('pin.previewRun===null||Number.isSafeInteger(pin.previewRun)'));
