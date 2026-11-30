@@ -1,0 +1,89 @@
+name: Release Cat Bond only after recovered gates pass
+on:
+  push:
+    branches: [review/cat-bond-production-retry-control-20261129]
+    paths: ['.github/workflows/cat-bond-production-retry-control.yml']
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: cat-bond-production-retry-control-20261129
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Require exact candidate, passed previous independent gates and final status test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: claudialeee/morrowwish
+        run: |
+          set -euo pipefail
+          gh run watch 46336213637 --repo "$GH_REPO" --exit-status --interval 10
+          gh run watch 46336217859 --repo "$GH_REPO" --exit-status --interval 10
+          python3 - <<'PY'
+          import json,subprocess
+          repo='claudialeee/morrowwish'
+          def api(p):return json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/'+p]))
+          old=api('actions/runs/46335974191')
+          assert old['head_sha']=='f433b0dccea2eba383dd0a266692a0a46152de73'
+          jobs=api('actions/runs/46335974191/jobs')['jobs']
+          for n in ['ward','21x3-visual','all-skills-visual','gold']:
+              assert any(j['name']=='missing-gates ('+n+')' and j['conclusion']=='success' for j in jobs),n
+          for run in [46336213637,46336217859]:
+              a=api('actions/runs/'+str(run))
+              assert a['head_sha']=='51f549d8e2b06c8d691ec7ff1cd6e59a7b469b6c' and a['conclusion']=='success',run
+          pr=api('pulls/165')
+          assert pr['state']=='open' and pr['head']['sha']=='51f549d8e2b06c8d691ec7ff1cd6e59a7b469b6c' and pr['base']['ref']=='main'
+          PY
+          git fetch --no-tags --depth=1 origin main
+          base=$(git rev-parse FETCH_HEAD)
+          test "$base" = 29850419c95d3f3750f5d57ef71536e6c6aa6057
+          git fetch --no-tags --depth=1 origin 51f549d8e2b06c8d691ec7ff1cd6e59a7b469b6c
+          git diff --exit-code "$base" 51f549d8e2b06c8d691ec7ff1cd6e59a7b469b6c -- public src package.json package-lock.json scripts/scoped-game-release.mjs scripts/build-pages.mjs
+      - name: Merge tested QA-only fix and request canonical independent production deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: claudialeee/morrowwish
+        run: |
+          set -euo pipefail
+          gh pr merge 165 --repo "$GH_REPO" --squash --match-head-commit 51f549d8e2b06c8d691ec7ff1cd6e59a7b469b6c
+          git fetch --no-tags --depth=1 origin main
+          merged=$(git rev-parse FETCH_HEAD)
+          git diff --exit-code 29850419c95d3f3750f5d57ef71536e6c6aa6057 "$merged" -- public src
+          echo "Exact runtime unchanged; main QA fix: $merged"
+          gh workflow run deploy-cloudflare.yml --repo "$GH_REPO" --ref main -f release_target=cat-bond -f generate_promos=false -f full_live_d1_probe=false
+          runid=''
+          for attempt in $(seq 1 30); do
+            runid=$(gh run list --repo "$GH_REPO" --workflow deploy-cloudflare.yml --branch main --event workflow_dispatch --limit 15 --json databaseId,headSha --jq ".[] | select(.headSha==\"$merged\") | .databaseId" | head -1)
+            if [ -n "$runid" ]; then break; fi
+            sleep 4
+          done
+          test -n "$runid"
+          echo "Canonical production run: $runid"
+          echo "PRODUCTION_RUN=$runid" >> "$GITHUB_ENV"
+          echo "MERGED_SHA=$merged" >> "$GITHUB_ENV"
+      - name: Require canonical deployment and actual live version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: claudialeee/morrowwish
+        run: |
+          set -euo pipefail
+          gh run watch "$PRODUCTION_RUN" --repo "$GH_REPO" --exit-status --interval 15
+          python3 - <<'PY'
+          import json,os,subprocess,urllib.request
+          repo='claudialeee/morrowwish'
+          run=os.environ['PRODUCTION_RUN']
+          jobs=json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/actions/runs/'+run+'/jobs']))['jobs']
+          assert any(j['name']=='publish-games' and j['conclusion']=='success' for j in jobs)
+          for host in ['https://morrowwish.pages.dev','https://morrowwish.vercel.app']:
+              req=urllib.request.Request(host+'/release-version.json?cb-gate='+run,headers={'Cache-Control':'no-cache','User-Agent':'MorrowWish release QA'})
+              v=json.load(urllib.request.urlopen(req,timeout=25))
+              assert v['gameShas']['cat-bond']==os.environ['MERGED_SHA'],(host,v)
+              print('LIVE VERSION VERIFIED',host,v['gameShas']['cat-bond'])
+          PY
