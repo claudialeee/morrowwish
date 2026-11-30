@@ -44,11 +44,15 @@ try{
  assert.ok(await authenticated(page),'Portal login did not verify existing dashboard');
  await page.goto('https://www.crazygames.com/preview/'+ID,{waitUntil:'domcontentloaded',timeout:45000});
  await page.getByText(/Pawsibly Innocent/i).first().waitFor({timeout:30000});
+ const essential=page.getByRole('button',{name:/^Only Essential$/i}).first();
+ if(await essential.isVisible().catch(()=>false)){await essential.click();await essential.waitFor({state:'hidden',timeout:10000});}
+ else if(await essential.waitFor({state:'visible',timeout:6000}).then(()=>true).catch(()=>false)){await essential.click();await essential.waitFor({state:'hidden',timeout:10000});}
+ await sleep(2000);
  for(const [w,h] of [[1602,927],[1280,800],[430,932]]){
   await page.setViewportSize({width:w,height:h});await sleep(1300);
   let f;for(let i=0;i<40;i++){f=page.frames().find(f=>/morrowwish\.vercel\.app\/pawsibly-innocent\//.test(f.url()));if(f)break;await sleep(500);}
   assert.ok(f,'Actual CrazyGames game iframe missing');
-  await f.locator('#board').waitFor({state:'visible',timeout:18000});
+  await f.locator('#board').waitFor({state:'visible',timeout:18000});await page.waitForTimeout(1500);
   const data=await f.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom,visible:getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).display!=='none'}};return {vw:innerWidth,vh:innerHeight,embedded:document.documentElement.classList.contains('cg-embedded'),stage:rect(document.querySelector('#stage')),board:rect(document.querySelector('#board')),controls:['roomNum','roomTag','heistStatus','menuButton','guideHelp','tool','wait','bonusQuick'].map(id=>({id,...rect(document.getElementById(id))})),js:[...document.scripts].find(s=>s.src.includes('/pawsibly-innocent/game.js'))?.src,css:[...document.querySelectorAll('link[rel=stylesheet]')].find(s=>s.href.includes('/pawsibly-innocent/single-screen.css'))?.href};});
   report.results.push({outer:[w,h],...data});await page.screenshot({path:dir+'/'+w+'x'+h+'.png'});
   console.log('ACTUAL CRAZYGAMES FRAME',JSON.stringify(data));
@@ -56,7 +60,7 @@ try{
   const fit=r=>r.visible&&r.w>0&&r.h>0&&r.x>=-1&&r.y>=-1&&r.right<=data.vw+1&&r.bottom<=data.vh+1;
   assert.ok(fit(data.board)&&Math.abs(data.board.w/data.board.h-10/7)<.02,'Entire actual board must fit');
   assert.ok(data.controls.every(fit),'Every real HUD element must fit');
-  if(w===1602){const spot=await f.locator('#coachSpot').boundingBox();assert.ok(spot);await page.mouse.click(spot.x+spot.width/2,spot.y+spot.height/2);await f.waitForFunction(()=>/1\s*\/\s*3/.test(document.querySelector('#fishCount')?.textContent||''),{},{timeout:10000});report.fishCollected=true;await page.screenshot({path:dir+'/fish-collected.png'});}
+  if(w===1602){const spot=await f.locator('#coachSpot').boundingBox();assert.ok(spot);const hit=await page.evaluate(({x,y})=>{const e=document.elementFromPoint(x,y);return {tag:e?.tagName,id:e?.id,cls:e?.className?.toString().slice(0,160)};},{x:spot.x+spot.width/2,y:spot.y+spot.height/2});report.clickHit=hit;console.log('REAL POINTER TARGET',JSON.stringify(hit));await page.mouse.click(spot.x+spot.width/2,spot.y+spot.height/2);await f.waitForFunction(()=>/1\s*\/\s*3/.test(document.querySelector('#fishCount')?.textContent||''),{},{timeout:10000});report.fishCollected=true;await page.screenshot({path:dir+'/fish-collected.png'});}
  }
  report.status='pass';
 }catch(e){report.status='fail';report.error=String(e.message);process.exitCode=1;}finally{fs.writeFileSync(dir+'/report.json',JSON.stringify(report,null,2));console.log('LIVE PORTAL RECEIPT',JSON.stringify(report));await browser?.close();}
