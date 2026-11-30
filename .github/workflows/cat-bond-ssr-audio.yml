@@ -1,0 +1,35 @@
+name: Cat Bond native audio and SSR review
+on:
+  push:
+    branches: [review/cat-bond-four-platform-media-20261129]
+    paths: [.github/workflows/cat-bond-ssr-audio.yml, scripts/record-cat-bond-ssr-audio.mjs]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        aspect: [wide, portrait]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            public/cat-bond
+            public/art
+            public/audio
+            scripts
+          fetch-depth: 1
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/record-cat-bond-ssr-audio.mjs ${{ matrix.aspect }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-bond-ssr-audio-${{ matrix.aspect }}
+          path: .check/cat-bond-ssr-audio/${{ matrix.aspect }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
