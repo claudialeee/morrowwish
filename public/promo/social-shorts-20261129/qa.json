@@ -1,0 +1,82 @@
+[
+  {
+    "file": "cat-01-build-your-team.mp4",
+    "duration": 8.4,
+    "width": 1080,
+    "height": 1920,
+    "audio": "aac",
+    "bytes": 1101639
+  },
+  {
+    "file": "cat-02-friends-quarrel.mp4",
+    "duration": 14.7,
+    "width": 1080,
+    "height": 1920,
+    "audio": "aac",
+    "bytes": 1598942
+  },
+  {
+    "file": "cat-03-explore-and-play.mp4",
+    "duration": 9.67,
+    "width": 1080,
+    "height": 1920,
+    "audio": "aac",
+    "bytes": 1189185
+  },
+  {
+    "file": "cat-04-battle-and-duo.mp4",
+    "duration": 10.4,
+    "width": 1080,
+    "height": 1920,
+    "audio": "aac",
+    "bytes": 1829182
+  },
+  {
+    "file": "cat-05-rare-cat-capture.mp4",
+    "duration": 11.37,
+    "width": 1080,
+    "height": 1920,
+    "audio": "aac",
+    "bytes": 1648586
+  },
+  {
+    "file": "paws-01-steal-the-fish.mp4",
+    "duration": 8.2,
+    "width": 1080,
+    "height": 1920,
+    "audio": "aac",
+    "bytes": 1579383
+  },
+  {
+    "file": "paws-02-close-call.mp4",
+    "duration": 13.5,
+    "width": 1080,
+    "height": 1920,
+    "audio": "aac",
+    "bytes": 1238935
+  },
+  {
+    "file": "star-01-forgotten-past.mp4",
+    "duration": 9.5,
+    "width": 1080,
+    "height": 1920,
+    "audio": "aac",
+    "bytes": 3865419
+  },
+  {
+    "file": "star-02-world-and-melody.mp4",
+    "duration": 12.0,
+    "width": 1080,
+    "height": 1920,
+    "audio": "aac",
+    "bytes": 7026766
+  },
+  {
+    "file": "star-03-friends-and-battle.mp4",
+    "duration": 10.5,
+    "width": 1080,
+    "height": 1920,
+    "audio": "aac",
+    "bytes": 4291084
+  }
+]
