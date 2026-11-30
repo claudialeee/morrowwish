@@ -13,3 +13,52 @@ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] #intro .modal{max-height:cal
 html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] .brand-area{display:none!important}
 html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] .top{min-height:36px!important;padding:4px 10px!important}
 html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] main{max-width:100%!important;margin:auto!important}
+
+/* A narrow landscape player must not inherit phone portrait stacking. Keep the
+   town grid playable, all wish actions in the side rail, and story art on screen. */
+html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app{height:100dvh!important;min-height:0!important}
+@media (orientation:landscape) and (max-height:550px){
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app{padding:3px 5px!important;gap:2px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .header{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;min-height:29px!important;margin:0!important;gap:3px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .header h1{font-size:17px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .header .tagline{display:none!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .top-actions{margin:0!important;flex-wrap:nowrap!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .stats{margin:0!important;gap:3px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .stat{padding:2px 5px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .stat strong{font-size:15px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .stat small{display:none!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .progress{margin:0!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .town-prompts{display:flex!important;gap:3px!important;margin:0!important;align-items:stretch!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .town-prompts #liveNotice{flex:1!important;min-width:0!important;min-height:22px!important;margin:0!important;padding:3px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .town-prompts #preview{flex:1!important;min-width:0!important;min-height:22px!important;margin:0!important;padding:3px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .stage{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(200px,.76fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:5px!important;flex:1 1 0!important;min-height:0!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .map-panel{display:flex!important;grid-row:1!important;grid-column:1!important;order:0!important;height:100%!important;width:100%!important;padding:3px!important;box-sizing:border-box!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .world{flex:1 1 0!important;min-height:0!important;padding:3px!important;display:grid!important;place-items:center!important;container-type:size!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] #mapWrap.world .board{width:min(100cqw,100cqh)!important;height:min(100cqw,100cqh)!important;max-width:100%!important;max-height:100%!important;min-height:0!important;aspect-ratio:1!important;gap:2px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .tile{border-radius:5px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .tile-icon{font-size:clamp(10px,4.5vh,19px)!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .tile-name{font-size:7px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .sidebar{display:flex!important;grid-row:1!important;grid-column:2!important;min-height:0!important;height:100%!important;box-sizing:border-box!important;padding:4px!important;gap:3px!important;overflow-y:auto!important;overflow-x:hidden!important;justify-content:flex-start!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .cards{display:flex!important;flex:0 0 auto!important;min-height:0!important;max-height:none!important;gap:2px!important;order:0!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .wish-card{display:flex!important;flex-direction:row!important;min-height:30px!important;max-height:none!important;justify-content:flex-start!important;padding:3px 5px!important;text-align:left!important;gap:5px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .wish-copy{align-items:flex-start!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .wish-icon{font-size:17px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .resident-ribbon{order:1!important;min-height:0!important;margin:0!important;padding:3px!important;box-sizing:border-box!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .resident-avatar{min-height:32px!important;padding:1px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .town-tabs{order:3!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px!important;margin:0!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app .town-tabs button{min-height:24px!important;font-size:8px!important;padding:2px 1px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app #moveWish:not([hidden]){order:2!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body:has(#game:not([hidden])){height:100dvh!important;overflow:hidden!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body:has(#game:not([hidden])) .top{height:32px!important;min-height:32px!important;box-sizing:border-box!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body:has(#game:not([hidden])) main{height:calc(100dvh - 32px)!important;padding:0 4px!important;box-sizing:border-box!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] #game:not([hidden]){height:100%!important;min-height:0!important;margin:0!important;display:flex!important;flex-direction:column!important;gap:0!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] #game .game-top{height:32px!important;min-height:32px!important;flex:0 0 32px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] #game .scene{display:grid!important;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)!important;grid-template-rows:minmax(0,1fr)!important;flex:1 1 0!important;min-height:0!important;height:auto!important;border-radius:10px!important;margin-bottom:3px!important;overflow:hidden!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] #game .scene-picture{height:100%!important;min-height:0!important;aspect-ratio:auto!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] #game .scene-body{height:100%!important;min-height:0!important;width:100%!important;box-sizing:border-box!important;padding:6px 8px!important;overflow-y:auto!important;display:block!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] #game .scene-body>h2{font-size:16px!important;margin:4px 0!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] #game .scene-body .story-line{font-size:12px!important;line-height:1.3!important;margin-bottom:5px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] #game .scene .choice{min-height:32px!important;padding:5px 7px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] #game .scene .choice strong{font-size:11px!important}
+ html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body:has(#game:not([hidden])) .footer{display:none!important}
+}
