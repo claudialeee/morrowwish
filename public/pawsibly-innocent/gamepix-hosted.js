@@ -6,7 +6,7 @@ if(q.get('platform')!=='gamepix'||q.get('delivery')!=='hosted')return;
 window.PawsiblyGamePixHosted=true;
 // Existing shared SFX pause guard and analytics opt-out; no cross-site visitor tracking.
 window.ARCADE_COLLECTOR='/api/preview-disabled';
-document.documentElement.classList.add('cg-embedded');
+document.documentElement.classList.add('cg-embedded','paws-gamepix-hosted');
 let sdk,loaded=false,started=false,pending=false,music=false,pausedAt=0;
 const reasons=new Set();
 function pause(reason,on){

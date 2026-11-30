@@ -1604,3 +1604,17 @@ html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.playf
  html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.playfield{width:min(100%,calc((100dvh - 230px)*10/7))!important;height:auto!important;flex:0 0 auto!important}
  html.cg-embedded.cg-embedded.cg-embedded .single-screen-game #stage.stage>.room-strategy{max-height:calc(100dvh - 440px)!important;overflow:auto!important}
 }
+
+/* Hosted GamePix: the player frame owns the full stage. Preserve the studio
+   desktop board aspect ratio and HUD grouping within that stage. */
+@media(orientation:landscape) and (min-width:500px) and (min-height:501px){
+ html.paws-gamepix-hosted.cg-embedded.cg-embedded .single-screen-game #stage.stage{
+   width:100%!important;height:100dvh!important;border-radius:0!important;
+   align-items:center!important;justify-content:safe center!important;
+ }
+ html.paws-gamepix-hosted.cg-embedded.cg-embedded .single-screen-game #stage.stage>.in-game-top,
+ html.paws-gamepix-hosted.cg-embedded.cg-embedded .single-screen-game #stage.stage>.playfield{width:var(--cg-board)!important}
+}
+html.paws-gamepix-hosted.cg-embedded.cg-embedded .single-screen-game #stage.stage #shareResult,
+html.paws-gamepix-hosted.cg-embedded.cg-embedded .single-screen-game #stage.stage .mw-settings-share,
+html.paws-gamepix-hosted.cg-embedded.cg-embedded .single-screen-game #stage.stage #mw-fullscreen-toggle{display:none!important}
