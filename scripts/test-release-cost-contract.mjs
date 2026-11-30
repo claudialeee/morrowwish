@@ -130,3 +130,12 @@ assert.ok(d.includes("needs.plan.outputs.cat_scope == 'visual'"));
 assert.ok(d.includes('needs.plan.outputs.cat_visual_tests'));
 assert.ok(d.includes('Cat Bond changed visual modules and relevant real-browser gates'));
 assert.ok(read('scripts/scoped-game-release.mjs').includes('visualCoverage'));
+
+const pawPR=read('.github/workflows/browser-test-pawsibly.yml');
+assert.ok(d.includes('if [[ "$PAW_SCOPE" == copy ]]; then'));
+assert.ok(d.includes('node scripts/pawsibly-copy-smoke.mjs'));
+assert.ok(d.includes('if [[ "$PAW_SCOPE" == full || "$PAW_SCOPE" == copy ]]; then node scripts/check-pawsibly.mjs; fi'));
+assert.ok(pawPR.includes('node scripts/pawsibly-copy-scope.mjs'));
+assert.ok(pawPR.includes("if: steps.scope.outputs.scope != 'copy'"));
+assert.ok(paw.indexOf('CRAZYGAMES IFRAME PASS')<paw.indexOf("if(mode!=='layout')"),'Portal layout regression must run in layout mode');
+assert.ok(d.includes('/scripts/pawsibly-copy-scope.mjs'),'Sparse planner must include its scope module');

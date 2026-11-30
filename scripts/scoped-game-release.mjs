@@ -6,6 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {equalPublishedAsset} from './release-asset-integrity.mjs';
+import {pawsiblyFastScope} from './pawsibly-copy-scope.mjs';
 const games=['cat-bond','pawsibly-innocent'];
 const siteInputs=['public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','scripts/stage-cat-media.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json','scripts/discovery.mjs','scripts/render-social-cards.mjs','scripts/fetch-cat-music.sh','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json'];
 const isSitePath=p=>!games.some(g=>p.startsWith('public/'+g+'/'));
@@ -146,7 +147,11 @@ async function plan(){
         }
       }
     }
-    if(modifiedOnly&&g==='pawsibly-innocent'&&delta.slice(1).filter((_,i)=>i%2===0).every(p=>p==='public/pawsibly-innocent/cat-music.js'))return 'music';
+    if(modifiedOnly&&g==='pawsibly-innocent'){
+      const fast=pawsiblyFastScope(state.gameShas[g],candidate);
+      if(fast!=='full')return fast;
+      if(delta.slice(1).filter((_,i)=>i%2===0).every(p=>p==='public/pawsibly-innocent/cat-music.js'))return 'music';
+    }
     if(modifiedOnly&&g==='cat-bond'&&delta.length===2&&delta[1]==='public/cat-bond/js/i18n.js'){
       const file=delta[1],before=run('git',['show',state.gameShas[g]+':'+file]),after=run('git',['show',candidate+':'+file]);
       // A dictionary-only edit must preserve the entire translation engine and

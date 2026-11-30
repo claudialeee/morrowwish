@@ -105,6 +105,26 @@ try{
  scenario('duo renderer specific gates',{'public/cat-bond/js/duo-premium.js':'new duo'},{...off,cat:true,cat_scope:'visual',cat_visual_tests:'21x3-visual-qa,duo-smoke,locked-duo-review,native-duo,single-painting-smoke'});
  scenario('multiple visual modules union',{'public/cat-bond/js/ward-art.js':'new ward','public/cat-bond/js/vfx.js':'new vfx'},{...off,cat:true,cat_scope:'visual',cat_visual_tests:'all-skills-visual-smoke,combat-skills-visual-smoke,duo-smoke,status-hitfeel-visual-smoke,ult-visual-smoke,ward-smoke'});
  scenario('Cat Bond combat',{'public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'full'});
+ // Use the actual production source, not a fabricated mini dictionary.
+ const copyPath='public/pawsibly-innocent/game.js',entryPath='public/pawsibly-innocent/index.html';
+ const actualCopy=fs.readFileSync(path.join(project,copyPath),'utf8'),actualEntry=fs.readFileSync(path.join(project,entryPath),'utf8');
+ const copyBase=commit({[copyPath]:actualCopy,[entryPath]:actualEntry});
+ const copyState=state(base,base,copyBase);
+ const copyChanged=actualCopy.replace('粉色猫门会变绿，走到猫门即可逃脱。','粉色猫门会变成绿色，走过去即可逃脱。');
+ assert.notEqual(copyChanged,actualCopy);
+ const cacheChanged=actualEntry.replace(/(\/pawsibly-innocent\/game\.js\?v=)[A-Za-z0-9._-]+/,'$1copy-fixture');
+ for(const [name,changes,want] of [
+  ['literal bilingual help copy',{[copyPath]:copyChanged,[entryPath]:cacheChanged},'copy'],
+  ['strategy-only copy',{[copyPath]:actualCopy.replace('then walk to it to escape.','then step inside to escape.')},'copy'],
+  ['copy plus executable change',{[copyPath]:copyChanged+'\nconsole.log("runtime");'},'full'],
+  ['copy with unsafe markup',{[copyPath]:actualCopy.replace('粉色猫门会变绿，走到猫门即可逃脱。','<img src=x onerror=alert(1)>')},'full'],
+  ['copy with changed placeholder',{[copyPath]:actualCopy.replace('Earn {n} stars to unlock','Earn {x} stars to unlock')},'full'],
+  ['copy plus unrelated HTML',{[copyPath]:copyChanged,[entryPath]:cacheChanged.replace('</body>','<div>new layout</div></body>')},'full'],
+  ['CSS with its own cache bump',{'public/pawsibly-innocent/single-screen.css':'new CSS',[entryPath]:actualEntry.replace(/(\/pawsibly-innocent\/single-screen\.css\?v=)[A-Za-z0-9._-]+/,'$1layout-fixture')},'layout'],
+  ['copy plus CSS',{[copyPath]:copyChanged,'public/pawsibly-innocent/single-screen.css':'new CSS'},'full']
+ ]){
+  const sha=commit(changes,copyBase);checkPlan(plan(sha,copyState),{...off,paw:true,paw_scope:want});count++;console.log('PASS scenario:',name);
+ }
  scenario('Pawsibly media',{'public/pawsibly-innocent/art/a.png':'new image'},{...off,paw:true,paw_scope:'media'});
  scenario('Pawsibly CSS only',{'public/pawsibly-innocent/single-screen.css':'new style'},{...off,paw:true,paw_scope:'layout'});
  scenario('Pawsibly soundtrack only',{'public/pawsibly-innocent/cat-music.js':'new music'},{...off,paw:true,paw_scope:'music'});
