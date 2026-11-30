@@ -283,6 +283,26 @@ for(const [day,run] of [['2026-11-22','story-a'],['2026-11-23','story-b']]){
 const storyRange=await (await api(rangeRequest('2026-11-22','2026-11-22','elsewhere-summary'),rangeEnv)).json();
 assert.equal(storyRange.summary.runs,1,'Elsewhere uses the exact same selected range');
 assert.deepEqual(storyRange.range,firstDay.range);
+// Verify range-local Elsewhere reads use both Pacific midnight bounds and cache.
+const storyQueries=[];
+const boundedDB={prepare(sql){const q=DB.prepare(sql),bind=q.bind;
+ q.bind=function(...args){if(sql.includes("WHERE category=? AND ts>=? AND (ts,id)<(?,?)"))storyQueries.push(args);return bind.apply(this,args);};return q;
+}};
+const boundedEnv={...env,DB:boundedDB,ANALYTICS_CACHE_MS:'120000'};
+const boundaryStory=(id,ts)=>{
+ seed(id,new Date(ts).toISOString().slice(0,10),id,'event',{edition:'life-v5',scenes:5,event:'world_open',world:'amalfi'});
+ Object.assign(rows.at(-1),{category:'elsewhere',game:'elsewhere',run_id:id,event_name:'world_open',ts});
+};
+boundaryStory('before-midnight',Date.parse('2026-11-23T07:59:59.999Z'));
+boundaryStory('at-midnight',Date.parse('2026-11-23T08:00:00.000Z'));
+const storyReq=rangeRequest('2026-11-22','2026-11-22','elsewhere-summary');
+const bounded=await (await api(storyReq,boundedEnv)).json();
+assert.equal(bounded.summary.runs,2,'Exclude next Pacific day exactly at midnight');
+assert.deepEqual(storyQueries,[['elsewhere',Date.parse('2026-11-22T08:00:00Z'),Date.parse('2026-11-23T08:00:00Z'),0]]);
+assert.deepEqual((await (await api(storyReq,boundedEnv)).json()).summary,bounded.summary);
+assert.equal(storyQueries.length,1,'Repeated date reads must reuse bounded cached snapshot');
+const allStory=await (await api(new Request('https://morrowwish.pages.dev/api/elsewhere-summary',{headers:{'x-analytics-key':env.ARCADE_ANALYTICS_KEY}}),boundedEnv)).json();
+assert.equal(allStory.summary.runs,4,'All-time story data must retain both sides of the boundary');
 // A browser that plays a different game on the next day is not a same-game return.
 rows.splice(0,rows.length);
 seed('shared','2026-11-22','town1');seed('shared','2026-11-22','town1','session',{seconds:30,shares:0});

@@ -49,26 +49,43 @@ function analyticsFailure(error,z){
  z.until=z.quota?Math.floor(now/86400000)*86400000+86400000:now+60000;
  return analyticsUnavailable(z);
 }
-async function read(req,env,category){
+// Use the existing (category, ts, id) keyset index and Pacific calendar
+// boundaries for range-local reports. Pacific midnight may be UTC+7 or +8.
+function pacificMidnight(day){
+ const utc=Date.parse(day+"T00:00:00Z");
+ for(const h of [7,8]){
+  const ts=utc+h*3600000;
+  if(localDay(ts)===day&&localDay(ts-1)!==day)return ts;
+ }
+ throw Error("Invalid Pacific midnight");
+}
+function followingDay(day){const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);}
+async function read(req,env,category,scope=null){
  const requested=Date.parse(new URL(req.url).searchParams.get("from")||REPORT_FROM);
- const fromTs=Number.isFinite(requested)?Math.max(REPORT_FROM_MS,requested):REPORT_FROM_MS;
- const dates=reportDates(fromTs),raw=[];
- const z=analyticsState(env),cacheKey=fromTs===REPORT_FROM_MS&&env.ANALYTICS_CACHE_MS!=="0"?category:null;
+ const baseline=Number.isFinite(requested)?Math.max(REPORT_FROM_MS,requested):REPORT_FROM_MS;
+ const fromTs=scope?Math.max(baseline,pacificMidnight(scope.start)):baseline;
+ const beforeEnd=scope?pacificMidnight(followingDay(scope.end)):Number.MAX_SAFE_INTEGER;
+ const dates=reportDates(baseline),raw=[];
+ const z=analyticsState(env),fullCacheKey=!scope&&fromTs===REPORT_FROM_MS&&env.ANALYTICS_CACHE_MS!=="0"?category:null;
+ const cacheKey=scope&&env.ANALYTICS_CACHE_MS!=="0"?category+"|"+scope.start+"|"+scope.end:fullCacheKey;
+ // A fresh complete snapshot already contains every row needed for this range.
+ const full=scope?z.snapshots.get(category):null;
+ if(scope&&env.ANALYTICS_CACHE_MS!=="0"&&full&&Date.now()-full.at<analyticsTTL)return {...full.value,dates,days:dates.length};
  const previous=cacheKey?z.snapshots.get(cacheKey):null;
  if(previous&&Date.now()-previous.at<(category==="arcade"?arcadeAnalyticsTTL:analyticsTTL))return {...previous.value,dates,days:dates.length};
  if(cacheKey&&z.inFlight.has(cacheKey))return z.inFlight.get(cacheKey);
  const load=async()=>{
  let readCost=0,base=previous,checkpoint=null,cpEpoch=null;
- const durable=cacheKey&&env.ANALYTICS_DURABLE_CHECKPOINT==="1"&&typeof env.DB.batch==="function";
+ const durable=fullCacheKey&&env.ANALYTICS_DURABLE_CHECKPOINT==="1"&&typeof env.DB.batch==="function";
  if(durable){
   try{checkpoint=await checkpointState(env.DB);cpEpoch=checkpoint.epoch;}
   catch(error){console.warn("Analytics checkpoint unavailable; using original indexed path",String(error?.message||error).slice(0,100));}
  }
  // A global primary-key watermark includes late historical inserts as well as new visits.
  // The hourly full reconciliation bounds staleness after out-of-band recovery/deletion.
- const canIncrement=!!(previous?.raw&&Date.now()-previous.fullAt<analyticsReconcileMs&&(!checkpoint||previous.cpEpoch===checkpoint.epoch));
+ const canIncrement=!!(fullCacheKey&&previous?.raw&&Date.now()-previous.fullAt<analyticsReconcileMs&&(!checkpoint||previous.cpEpoch===checkpoint.epoch));
  const anchor=canIncrement&&previous.raw.length?previous.raw[0].id:null;
- const mark=cacheKey?(anchor==null?
+ const mark=fullCacheKey?(anchor==null?
   await env.DB.prepare("SELECT MAX(id) AS high FROM events").first():
   await env.DB.prepare("SELECT (SELECT MAX(id) FROM events) AS high, EXISTS(SELECT 1 FROM events WHERE id=?) AS anchor_exists").bind(anchor).first()):null;
  let high=Number(mark?.high)||0;
@@ -99,7 +116,7 @@ async function read(req,env,category){
  }else{
  // Keyset pagination avoids the former 10,000-row truncation and remains stable
  // while new visits arrive during a dashboard refresh.
- let beforeTs=Number.MAX_SAFE_INTEGER,beforeId=Number.MAX_SAFE_INTEGER;
+ let beforeTs=beforeEnd,beforeId=scope?0:Number.MAX_SAFE_INTEGER;
  for(;;){
   const result=await env.DB.prepare("SELECT id,category,day,game,ts,visitor,view_id,run_id,event_name,kind,payload FROM events WHERE category=? AND ts>=? AND (ts,id)<(?,?) ORDER BY ts DESC,id DESC LIMIT 400").bind(category,fromTs,beforeTs,beforeId).all();
   if(result.success===false)throw Error(result.error||"D1 analytics query failed");
@@ -138,16 +155,22 @@ async function read(req,env,category){
   seenSequence.add(id);return true;
  });
  if(readCost>10000)console.info('analytics scan',JSON.stringify({category,incremental,rowsRead:readCost,rowsReturned:rows.length}));
- const value={days:dates.length,dates,from:new Date(fromTs).toISOString(),rows,partial:false,snapshotAt:Date.now()};
- if(cacheKey)z.snapshots.set(cacheKey,{at:Date.now(),value,raw:[...new Map(raw.map(r=>[r.id,r])).values()],high,cpEpoch,fullAt:incremental?base.fullAt:Date.now()});
+ const value={days:dates.length,dates,from:new Date(baseline).toISOString(),rows,partial:false,snapshotAt:Date.now()};
+ if(fullCacheKey)z.snapshots.set(fullCacheKey,{at:Date.now(),value,raw:[...new Map(raw.map(r=>[r.id,r])).values()],high,cpEpoch,fullAt:incremental?base.fullAt:Date.now()});
+ else if(cacheKey){
+  // At most eight bounded date snapshots; no unbounded memory per date filter.
+  z.snapshots.delete(cacheKey);z.snapshots.set(cacheKey,{at:Date.now(),value});
+  const keys=[...z.snapshots.keys()].filter(k=>k.startsWith(category+"|"));
+  while(keys.length>8)z.snapshots.delete(keys.shift());
+ }
  return value;
  };
  const promise=load();
  if(cacheKey)z.inFlight.set(cacheKey,promise);
  try{return await promise;}finally{if(cacheKey&&z.inFlight.get(cacheKey)===promise)z.inFlight.delete(cacheKey);}
 }
-// Date controls select the already cached full report in Pacific calendar
-// days. Changing the filter never starts a second D1 scan within the cache TTL.
+// Arcade dates select the full cached report to preserve cross-day dedupe,
+// cohort retention and carryover. Elsewhere is strictly range-local.
 function requestedRange(req){
  const params=new URL(req.url).searchParams,first=localDay(REPORT_FROM_MS),today=localDay(Date.now());
  const start=params.get("startDate"),end=params.get("endDate");
@@ -704,10 +727,10 @@ if(p==="/api/summary"||p==="/api/elsewhere-summary"){
     const category=p==="/api/summary"?"arcade":"elsewhere";
     const range=requestedRange(req);
     if(range===false)return json({error:"Invalid Pacific date range"},400);
-    // A date filter always reads the same baseline snapshot as the default view.
-    // Preserve legacy from= callers when no date filter was requested.
+    // Arcade requires baseline history for cross-day view/sequence/journey matching.
+    // Elsewhere only uses selected rows: bound its indexed read on both dates.
     const snapshotReq=range?new Request(new URL(p+"?from="+encodeURIComponent(REPORT_FROM),req.url),req):req;
-    const snapshot=await read(snapshotReq,env,category),x=selectRange(snapshot,range);
+    const snapshot=await read(snapshotReq,env,category,category==="elsewhere"?range:null),x=selectRange(snapshot,range);
     const result=category==="arcade"?mainStats(x):elsewhereStats(x);
     result.range=x.range;
     if(category==="arcade"){

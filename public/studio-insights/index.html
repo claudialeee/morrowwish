@@ -85,7 +85,7 @@ a{color:#a56a83}a:hover{color:#684f7f}
 .focus-card .game-extra summary{cursor:pointer}.rpg-topics{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.rpg-topics>details{border-top:1px solid #eadbd5;min-width:0}.rpg-topics>details summary{padding:9px 0}.rpg-alert{font-size:13px;color:#72566c;margin:8px 0 12px}.rpg-inline-title{font-size:13px;font-weight:750;color:#73536a;margin:14px 0 4px}.focus-card .rpg-analysis{min-width:0}.rpg-analysis .rpg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 14px}.rpg-analysis .rpg-kpi{border:1px solid #eadbd5;border-radius:12px;padding:12px;background:#fffdfa}.rpg-analysis .rpg-kpi span{display:block;font-size:12px;color:#786974}.rpg-analysis .rpg-kpi b{display:block;font-size:24px;color:#73536a;margin-top:4px}.rpg-analysis h3{font-size:15px;margin:16px 0 8px}.rpg-analysis .description{margin:6px 0 10px;line-height:1.6}.rpg-analysis .table{min-width:620px}.rpg-analysis details summary{cursor:pointer;font-size:14px;font-weight:750;padding:12px 0;color:#73536a}.rpg-analysis .rpg-note{margin:12px 0;font-size:12px;color:#786974;line-height:1.6}
 </style></head><body><main class="wrap">
 <div class="nav"><a href="/" class="logo"><em>▣</em>MORROW WISH</a><div class="nav-right"><div class="lang-switch" role="group" aria-label="Language / 语言"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div><a class="back" href="/" data-i18n="back">返回游戏首页 ↗</a></div></div>
-<div class="hero"><div><span class="tag" data-i18n="tag">私人工作室 · 统一看板</span><h1 data-i18n="title">统一数据中心</h1><p data-i18n="intro"></p></div><div class="period" id="period" hidden><div class="date-filter"><label for="date-preset" data-i18n="dateRange"></label><select id="date-preset"><option value="all" data-i18n="dateAll"></option><option value="today" data-i18n="today"></option><option value="yesterday" data-i18n="dateYesterday"></option><option value="7" data-i18n="day7"></option><option value="30" data-i18n="date30"></option><option value="custom" data-i18n="dateCustom"></option></select><div id="custom-dates" class="custom-dates" hidden><label><span data-i18n="dateStart"></span><input id="date-start" type="date" min="2026-11-22" required></label><label><span data-i18n="dateEnd"></span><input id="date-end" type="date" min="2026-11-22" required></label></div><button id="apply-date" type="button" data-i18n="dateApply"></button><span id="applied-range" class="range-readout" aria-live="polite"></span></div><button id="reload" type="button" data-i18n="refresh"></button><button id="reset-metrics" class="reset-metrics" type="button" data-i18n="resetMetrics"></button></div></div>
+<div class="hero"><div><span class="tag" data-i18n="tag">私人工作室 · 统一看板</span><h1 data-i18n="title">统一数据中心</h1><p data-i18n="intro"></p></div><div class="period" id="period" hidden><div class="date-filter"><label for="date-preset" data-i18n="dateRange"></label><select id="date-preset"><option value="all" data-i18n="dateAll"></option><option value="today" data-i18n="today" selected></option><option value="yesterday" data-i18n="dateYesterday"></option><option value="7" data-i18n="day7"></option><option value="30" data-i18n="date30"></option><option value="custom" data-i18n="dateCustom"></option></select><div id="custom-dates" class="custom-dates" hidden><label><span data-i18n="dateStart"></span><input id="date-start" type="date" min="2026-11-22" required></label><label><span data-i18n="dateEnd"></span><input id="date-end" type="date" min="2026-11-22" required></label></div><button id="apply-date" type="button" data-i18n="dateApply"></button><span id="applied-range" class="range-readout" aria-live="polite"></span></div><button id="reload" type="button" data-i18n="refresh"></button><button id="reset-metrics" class="reset-metrics" type="button" data-i18n="resetMetrics"></button></div></div>
 <section class="auth" id="login"><h2 data-i18n="accessTitle"></h2><p data-i18n="accessHint"></p><form id="loginForm"><input id="secret" type="password" autocomplete="off" data-i18n-placeholder="passwordPlaceholder" aria-label="Analytics access code" required><button type="submit" data-i18n="accessButton"></button></form></section><div class="status" id="status" role="status"></div>
 <div id="report" hidden><div class="stats" id="stats"></div>
 
@@ -181,7 +181,7 @@ const gameNames={hub:{zh:"网站首页",en:"Homepage"},"tiny-town":{zh:"小镇�
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const REPORT_FROM="2026-11-22T08:00:00.000Z";
 const BASE_QUERY="from="+encodeURIComponent(REPORT_FROM);
-let reportQuery=BASE_QUERY;
+let reportQuery=BASE_QUERY,appliedPreset="today";
 const MIN_DAY="2026-11-22";
 const pacificToday=()=>{const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value]));return parts.year+"-"+parts.month+"-"+parts.day;};
 const shiftDay=(day,offset)=>{const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10);};
@@ -613,7 +613,8 @@ for(const node of document.querySelectorAll("[data-i18n-placeholder]"))node.plac
 for(const node of document.querySelectorAll("[data-lang]"))node.setAttribute("aria-pressed",String(node.dataset.lang===lang));
 if(lastData)render(lastData);renderRange();enhanceSortableTables();setStatus(statusKind,lastError);
 }
-async function load(force=false,query=reportQuery){
+function todayQuery(){const day=pacificToday();return BASE_QUERY+"&startDate="+encodeURIComponent(day)+"&endDate="+encodeURIComponent(day);}
+async function load(force=false,query=appliedPreset==="today"?todayQuery():reportQuery,preset=appliedPreset){
 if(dashboardLoading||(!force&&Date.now()<dashboardNextRead))return;
 if(Date.now()<dashboardBlockedUntil){setStatus("dateBlocked");return;}
 dashboardLoading=true;setStatus("loading");$("reload").disabled=true;setDateBusy(true);
@@ -623,13 +624,13 @@ try{const response=await fetch("/api/summary?"+query,{headers:key?{"x-analytics-
  throw Error(j.error||"HTTP "+response.status);
  }
 if(!matchesRange(j,query))throw Error("Analytics date range mismatch");
-if(query!==reportQuery)elsewhereData=null;reportQuery=query;render(j);renderRange();await loadElsewhere(query);dashboardBlockedUntil=0;dashboardNextRead=Date.now()+30000;$("login").hidden=true;$("period").hidden=false;setStatus("loaded");
+if(query!==reportQuery)elsewhereData=null;reportQuery=query;appliedPreset=preset;render(j);renderRange();await loadElsewhere(query);dashboardBlockedUntil=0;dashboardNextRead=Date.now()+30000;$("login").hidden=true;$("period").hidden=false;setStatus("loaded");
  }catch(e){dashboardBlockedUntil=dashboardNextRead=Math.max(dashboardNextRead,Date.now()+60000);$("report").hidden=!lastData;setStatus(lastData?"stale":"error",e.message||t("failGeneric"));}
  finally{dashboardLoading=false;$("reload").disabled=false;setDateBusy(false);}}
 document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>applyLanguage(b.dataset.lang)));
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();key=$("secret").value.trim();if(!key)return;try{const r=await fetch("/api/auth",{method:"POST",headers:{"x-analytics-key":key},credentials:"same-origin",cache:"no-store"});if(!r.ok){setStatus("denied");return;}key="";$("secret").value="";await load(true);}catch(err){setStatus("error",err.message||t("failGeneric"));}});
 $("date-preset").addEventListener("change",syncDateControls);
-$("apply-date").addEventListener("click",()=>{const query=selectedQuery();if(query===null){setStatus("dateInvalid");return;}load(true,query);});
+$("apply-date").addEventListener("click",()=>{const query=selectedQuery();if(query===null){setStatus("dateInvalid");return;}load(true,query,$("date-preset").value);});
 $("reload").addEventListener("click",()=>{if(Date.now()<dashboardNextRead){if(lastData)setStatus("stale");return;}load();});
 $("reset-metrics").addEventListener("click",async()=>{
  if(!window.confirm(t("resetConfirm")))return;
@@ -647,7 +648,7 @@ $("reset-metrics").addEventListener("click",async()=>{
  }catch(e){setStatus("resetFailed");}
  finally{setDateBusy(false);$("reload").disabled=false;}
 });
-syncDateControls();applyLanguage(lang);load();
+reportQuery=todayQuery();syncDateControls();applyLanguage(lang);load();
 // Manual refresh only: idle dashboards do not consume D1 reads.
 })();
 </script></body></html>

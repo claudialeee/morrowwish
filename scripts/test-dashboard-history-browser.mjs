@@ -99,6 +99,18 @@ try{
    await page.locator('#report:not([hidden])').waitFor({timeout:12000});
    assert.equal(new URL(requestedSummaryUrl).searchParams.get('from'),'2026-11-22T08:00:00.000Z',
       'Dashboard must request the full fixed Pacific-time reporting window');
+   await page.waitForFunction(()=>!document.querySelector('#apply-date').disabled);
+   const today=await page.evaluate(()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;});
+   assert.equal(await page.locator('#date-preset').inputValue(),'today');
+   assert.equal(new URL(requestedSummaryUrl).searchParams.get('startDate'),today);
+   assert.equal(new URL(requestedSummaryUrl).searchParams.get('endDate'),today);
+   assert.equal(new URL(requestedStoryUrl).searchParams.get('startDate'),today);
+   assert.equal((await page.locator('#stats .stat .big').allTextContents())[0],'7');
+   // Historical assertions still apply in the explicit all-time view.
+   await page.locator('#date-preset').selectOption('all');
+   await page.locator('#apply-date').click();
+   await page.waitForFunction(()=>!document.querySelector('#apply-date').disabled&&document.querySelector('#stats .stat .big').textContent!=='7');
+   assert.equal(new URL(requestedSummaryUrl).searchParams.has('startDate'),false);
    const statLabels=await page.locator('#stats .stat .label').allTextContents();
    assert.equal(statLabels[0],language==='zh'?'全站页面浏览量':'All pageviews',
      'Overall pageviews must be the first headline metric');
