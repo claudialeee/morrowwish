@@ -865,7 +865,7 @@
   function backBounds(){
     // Direct in-scene top-left courtyard navigation, away from the header menu.
     var narrow=game&&game.W<=360;
-    return {x:narrow?8:12,y:8,w:narrow?76:120,h:narrow?34:38};
+    return {x:narrow?8:12,y:8,w:narrow?88:120,h:narrow?44:38};
   }
   function inBackButton(x,y){
     var b=backBounds();return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;
