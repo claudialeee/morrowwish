@@ -99,3 +99,14 @@ assert.ok(d.includes('if [ "$preview" != null ]; then'));
 assert.ok(read('scripts/stage-starbell-production.mjs').includes('pin.previewRun===null||Number.isSafeInteger(pin.previewRun)'));
 assert.ok(d.includes('routes="telemetry.js studio-insights/index.html release-version.json"'));
 assert.ok(read('scripts/scoped-game-release.mjs').includes("Dashboard release refused unrelated site changes"));
+
+ // CDN-only changes must be scoped and verified without gameplay/D1 traffic.
+assert.ok(d.includes('scope=cdn'));
+assert.ok(d.includes("if: steps.scope.outputs.scope == 'cdn'"));
+assert.ok(d.includes("if: steps.scope.outputs.scope != 'cdn'"));
+assert.ok(d.includes("Verify CDN cache policy and exact representative media"));
+assert.ok(d.includes('starbell_live_cache_key')&&d.includes('starbell_candidate_cache_key'));
+assert.ok(d.includes('sparse-checkout: |'));
+assert.ok(read('scripts/scoped-game-release.mjs').includes('staticHeadersOnly'));
+assert.ok(read('scripts/build-pages.mjs').includes("['cat-bond','pawsibly-innocent','art','audio','icons']"));
+console.log('PASS: CDN-only release is distinct from gameplay and analytics; exact shared bundle cache keys.');

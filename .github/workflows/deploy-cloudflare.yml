@@ -61,6 +61,9 @@ jobs:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     outputs:
+      cdn_only: ${{ steps.scope.outputs.cdn_only }}
+      starbell_live_cache_key: ${{ steps.scope.outputs.starbell_live_cache_key }}
+      starbell_candidate_cache_key: ${{ steps.scope.outputs.starbell_candidate_cache_key }}
       site_sha: ${{ steps.scope.outputs.site_sha }}
       cat_sha: ${{ steps.scope.outputs.cat_sha }}
       paw_sha: ${{ steps.scope.outputs.paw_sha }}
@@ -74,6 +77,12 @@ jobs:
       analytics: ${{ steps.scope.outputs.analytics }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/scoped-game-release.mjs
+            /scripts/release-asset-integrity.mjs
+            /scripts/cloudflare-online-qa-budget.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -232,7 +241,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/mw-starbell-stage
-          key: mw-scoped-starbell-v1-${{ runner.os }}-${{ needs.plan.outputs.site_sha }}
+          key: mw-starbell-stage-v2-${{ runner.os }}-${{ needs.plan.outputs.starbell_live_cache_key }}
       - name: Ensure Starbell production audio build prerequisites
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
@@ -276,6 +285,8 @@ jobs:
           scope=full
           if [ "${{ needs.plan.outputs.dashboard_only }}" = true ]; then
             scope=dashboard
+          elif [ "${{ needs.plan.outputs.cdn_only }}" = true ]; then
+            scope=cdn
           elif [ "$GITHUB_EVENT_NAME" = push ]; then
             base="$MW_SITE_BASE_SHA"
             # Exact live tree comparison works even when branch history diverges.
@@ -326,7 +337,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/mw-starbell-stage
-          key: mw-starbell-stage-v1-${{ runner.os }}-${{ hashFiles('scripts/starbell-production-pin.json', 'scripts/stage-starbell-production.mjs') }}
+          key: mw-starbell-stage-v2-${{ runner.os }}-${{ needs.plan.outputs.starbell_candidate_cache_key }}
       - name: Restore licensed soundtrack
         uses: actions/cache@v4
         with:
@@ -360,6 +371,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.generate_promos == true # Only when explicitly requested
         run: bash scripts/render-social-v2.sh
       - name: Verify Starbell production route and isolation
+        if: steps.scope.outputs.scope != 'cdn'
         run: node scripts/test-starbell-site-entry.mjs
       - name: Verify exact Starbell acceptance without replaying the game
         if: steps.scope.outputs.scope == 'starbell' || needs.plan.outputs.dashboard_tracker == 'true'
@@ -377,6 +389,7 @@ jobs:
           fi
           echo 'Exact accepted Starbell source verified; no preview deployment or game replay required.'
       - name: Verify source, game ordering, and D1 binding
+        if: steps.scope.outputs.scope != 'cdn'
         env:
           RELEASE_QA_SCOPE: ${{ steps.scope.outputs.scope }}
           ANALYTICS_CHANGED: ${{ needs.plan.outputs.analytics }}
@@ -418,6 +431,7 @@ jobs:
       - name: Refuse superseded site before expensive browser QA
         run: node scripts/scoped-game-release.mjs guard-site
       - name: Reuse successful homepage and dashboard acceptance after build-only repair
+        if: steps.scope.outputs.scope == 'full' || steps.scope.outputs.scope == 'site'
         id: site-proof
         env:
           GH_TOKEN: ${{ github.token }}
@@ -555,6 +569,40 @@ jobs:
           node scripts/scoped-game-release.mjs guard-site
           cd cloudflare-pages
           ../node_modules/.bin/wrangler pages deploy public --project-name morrowwish --branch main
+      - name: Verify CDN cache policy and exact representative media
+        if: steps.scope.outputs.scope == 'cdn'
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const root='cloudflare-pages/public/';
+          const headers=fs.readFileSync(root+'_headers','utf8');
+          const routes=JSON.parse(fs.readFileSync(root+'_routes.json','utf8'));
+          const paths=['cat-bond/assets/yard-storybook.svg','art/cat-bond-home.webp','art/pawsibly-hatted-muted.avif','audio/cat-happy-clappy.ogg','icons/cat-bond.svg'];
+          for(const rel of paths){
+            const ext=rel.split('.').pop(),folder=rel.split('/')[0];
+            const rule=headers.split('\n').findIndex(l=>l==='/'+folder+'/*.'+ext);
+            assert.ok(rule>=0,'Missing built media cache rule: '+rel);
+            const cache=headers.split('\n').slice(rule+1,rule+3).join('\n').match(/Cache-Control: public, max-age=(\d+), must-revalidate/);
+            assert.ok(cache,'Invalid cache policy: '+rel);
+            assert.ok(!routes.include.some(r=>r.endsWith('*')?('/'+rel).startsWith(r.slice(0,-1)):r==='/'+rel),'Media invokes Worker: '+rel);
+            const expected=fs.readFileSync(root+rel);
+            for(const host of ['https://morrowwish.pages.dev','https://morrowwish.vercel.app']){
+              let ok=false;
+              for(let attempt=0;attempt<5;attempt++){
+                try{
+                  const r=await fetch(host+'/'+rel+'?cdn-verify='+process.env.GITHUB_SHA+'-'+attempt,{signal:AbortSignal.timeout(15000)});
+                  const policy=r.headers.get('cache-control')||'';
+                  if(r.ok&&Buffer.from(await r.arrayBuffer()).equals(expected)&&
+                     new RegExp('(?:^|,\\s*)max-age='+cache[1]+'(?:,|$)','i').test(policy)&&/must-revalidate/i.test(policy)){ok=true;break;}
+                }catch{}
+                if(attempt<4)await new Promise(resolve=>setTimeout(resolve,2000));
+              }
+              assert.ok(ok,'Media bytes or cache policy differ: '+host+'/'+rel);
+              console.log('Verified static CDN bytes and cache policy: '+host+'/'+rel);
+            }
+          }
+          NODE
       - name: Verify published Starbell production identity and both orientations
         if: steps.scope.outputs.scope == 'full' || steps.scope.outputs.scope == 'starbell' || steps.scope.outputs.scope == 'site' || needs.plan.outputs.dashboard_tracker == 'true'
         run: node scripts/verify-vercel-static-routing.mjs
@@ -864,7 +912,9 @@ jobs:
       - name: Verify exact website release and preview collector
         run: |
           set -eu
-          if [[ "${{ steps.scope.outputs.scope }}" == dashboard ]]; then
+          if [[ "${{ steps.scope.outputs.scope }}" == cdn ]]; then
+            routes="release-version.json"
+          elif [[ "${{ steps.scope.outputs.scope }}" == dashboard ]]; then
             routes="telemetry.js studio-insights/index.html release-version.json"
             if [[ "${{ needs.plan.outputs.dashboard_tracker }}" == true ]]; then
               routes="$routes starbell/release-version.json starbell/_shared/telemetry.js"
@@ -883,7 +933,7 @@ jobs:
               test "$live" = 1 || { echo "::error::Stale release asset: $origin/$canonical"; exit 1; }
               echo "Exact live asset verified: $origin/$canonical"
             done
-            test "$(curl -sSL --max-time 15 -o /dev/null -w '%{http_code}' "$origin/api/summary?days=7")" = 401
+            if [[ "${{ steps.scope.outputs.scope }}" != cdn ]]; then test "$(curl -sSL --max-time 15 -o /dev/null -w '%{http_code}' "$origin/api/summary?days=7")" = 401; fi
           done
           if [[ "${{ needs.plan.outputs.analytics }}" != true && "${{ needs.plan.outputs.dashboard_tracker }}" != true && "${{ inputs.full_live_d1_probe || false }}" != true ]]; then
             echo "Exact release verified; unchanged collectors require no production writes."

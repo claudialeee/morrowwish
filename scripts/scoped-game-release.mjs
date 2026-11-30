@@ -50,6 +50,29 @@ function restore(sha,dir,cwd=process.cwd()){
   ensureRef(sha);
   run('git',['restore','--source='+sha,'--staged','--worktree','--',dir],{cwd,stdio:'inherit'});
 }
+// Only the audited, literal media-header block is permitted to bypass analytics
+// probes. Any arbitrary builder edit remains fail-closed.
+const mediaHeaderBlock="// Stable artwork URLs can be replaced in-place. Keep a short browser TTL;\n// Cloudflare Pages deduplicates uploads by content and serves them at the edge.\n// Never mark these mutable filenames immutable.\nconst catMediaHeaders=['cat-bond','pawsibly-innocent'].flatMap(game=>\n  ['webp','png','jpg','jpeg','gif','avif','svg','ogg','mp3','wav','woff2'].map(ext=>\n    '/'+game+'/*.'+ext+'\\n  ! Cache-Control\\n  Cache-Control: public, max-age=300, must-revalidate'));\nfs.appendFileSync(headerPath,'\\n'+catMediaHeaders.join('\\n')+'\\n');\n";
+function stripMediaHeaderBlock(source){
+  // Allow only the exact known template and a bounded cache TTL edit.
+  const marker='// Stable artwork URLs';
+  if(!source.includes(marker))return source;
+  const matches=source.match(/\/\/ Stable artwork URLs/g)||[];
+  if(matches.length!==1)return null;
+  const start=source.indexOf(marker);
+  const end=source.indexOf('await generateSocialCards(out);',start);
+  if(end<0)return null;
+  const actual=source.slice(start,end);
+  const ttl=actual.match(/max-age=(\d+), must-revalidate/);
+  const normalized=actual.replace("['cat-bond','pawsibly-innocent','art','audio','icons']","['cat-bond','pawsibly-innocent']");
+  if(!ttl||Number(ttl[1])>3600||normalized.replace('max-age='+ttl[1]+', must-revalidate','max-age=300, must-revalidate')!==mediaHeaderBlock)return null;
+  return source.slice(0,start)+source.slice(end);
+}
+function staticHeadersOnly(before,after){
+  if(before===after)return false;
+  const a=stripMediaHeaderBlock(before),b=stripMediaHeaderBlock(after);
+  return a!==null&&b!==null&&a===b;
+}
 async function plan(){
   if(!shaOK(candidate))throw Error('Missing candidate SHA');
   const target=process.env.RELEASE_TARGET||'auto';
@@ -89,8 +112,16 @@ async function plan(){
     return 'full';
   };
   if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
-  const analytics=changed.some(p=>['src/analytics.js','src/analytics-checkpoint.js','src/worker.js','public/telemetry.js','cloudflare-pages/wrangler.jsonc','scripts/build-pages.mjs'].includes(p));
-  emit({dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
+  const builder='scripts/build-pages.mjs';
+  const staticHeaders=changed.includes(builder)&&staticHeadersOnly(git('show',state.sha+':'+builder),git('show',candidate+':'+builder));
+  const cdnOnly=staticHeaders&&changed.filter(isSitePath).every(p=>p===builder)&&process.env.GENERATE_PROMOS!=='true';
+  const analytics=changed.some(p=>['src/analytics.js','src/analytics-checkpoint.js','src/worker.js','public/telemetry.js','cloudflare-pages/wrangler.jsonc'].includes(p)||(p===builder&&!staticHeaders));
+  // Stable cache identity depends on actual RPG build inputs, not unrelated site commits.
+  const stageCacheKey=sha=>{
+    try{return git('rev-parse',sha+':scripts/starbell-production-pin.json')+'-'+git('rev-parse',sha+':scripts/stage-starbell-production.mjs');}
+    catch{return sha;}
+  };
+  emit({starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's
