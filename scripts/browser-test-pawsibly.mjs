@@ -827,7 +827,7 @@ try{
      'Playable canvas must fit CrazyGames '+w+'x'+h+': '+JSON.stringify(v));
    assert.ok(v.canvas.width>=Math.min(440,w-22)&&v.canvas.height>=Math.min(305,(w-22)*.7),
      'Gameplay must remain large and legible at DPR 1: '+JSON.stringify(v));
-   assert.ok(v.canvas.left>=-1&&v.canvas.top>=-1&&v.canvas.right<=w+1&&v.canvas.bottom<=h+1&&Math.abs(v.canvas.width/v.canvas.height-10/7)<.02,'Entire canvas fits, including exit: '+JSON.stringify(v));
+   assert.ok(v.canvas.left>=v.stage.left-1&&v.canvas.top>=v.stage.top-1&&v.canvas.right<=v.stage.right+1&&v.canvas.bottom<=v.stage.bottom+1&&v.canvas.left>=-1&&v.canvas.top>=-1&&v.canvas.right<=w+1&&v.canvas.bottom<=h+1&&Math.abs(v.canvas.width/v.canvas.height-10/7)<.02,'Entire canvas fits, including exit: '+JSON.stringify(v));
    for(const c of v.visibleControls)assert.ok(c.visible&&c.width>0&&c.height>0&&c.left>=-1&&c.top>=-1&&c.right<=w+1&&c.bottom<=h+1,'Every control fits: '+JSON.stringify(c));
    assert.ok(v.totalWidth<=w+2&&v.totalHeight<=h+2,
      'CrazyGames iframe must not require page scrolling: '+JSON.stringify(v));
