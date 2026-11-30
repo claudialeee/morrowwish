@@ -1,0 +1,43 @@
+name: Sync Starbell Echoes to itch.io
+
+on:
+  workflow_run:
+    workflows: [Deploy Morrow Wish to Cloudflare Pages]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: Allow creating the dedicated browser channel once
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starbell-itch-production
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sync changed live game content
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          STARBELL_ITCH_BOOTSTRAP: ${{ inputs.bootstrap || false }}
+        run: bash scripts/sync-starbell-itch.sh
