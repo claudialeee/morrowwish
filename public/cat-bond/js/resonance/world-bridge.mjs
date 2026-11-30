@@ -54,13 +54,15 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
   if(!r?.ok||State.S!==root){if(old===undefined)delete root.resonanceExploration;else root.resonanceExploration=old;root.coins=coins;root.fish=fish;cachedRoot=null;return fail(r?.reason||"slot-changed");}
   cachedRoot=null;return {...r,ok:true,reward};
  }
- function enter(region){
+ function enter(region,arrival=null){
   const story=view();
-  if(region==="finale"){if(!story.ring||story.current?.chapter!=="finale"&&!story.ending&&!story.completed?.includes("finale:B-03"))return fail("region-locked");return physical(w=>({...w,location:region}));}
+  if(arrival!==null&&(!Array.isArray(arrival)||arrival.length!==2||arrival.some(n=>!Number.isFinite(n)||n<0||n>1)))return fail("invalid-position");
+  const arrive=w=>({...w,location:region,...(arrival?{positions:{...w.positions,[region]:{x:arrival[0],y:arrival[1]}}}:{})});
+  if(region==="finale"){if(!story.ring||story.current?.chapter!=="finale"&&!story.ending&&!story.completed?.includes("finale:B-03"))return fail("region-locked");return physical(arrive);}
   if(!campaign.regions.includes(region)||!story.regions.includes(region))return fail("region-locked");
-  if(globalThis.window?.__STARBELL_DEVELOPER__&&story.current?.id==="prologue:P-05")return physical(w=>({...w,location:region}));
+  if(globalThis.window?.__STARBELL_DEVELOPER__&&story.current?.id==="prologue:P-05")return physical(arrive);
   const departure=region==="harbor"&&story.current?.id==="prologue:P-05"&&story.objective.includes("travel:harbor");
-  if(!departure)return physical(w=>({...w,location:region}));
+  if(!departure)return physical(arrive);
   if(story.cursor<story.current.lines.length)return fail("departure-dialogue-pending");
   const api=resolveNarrative();
   return api.evidence({sceneId:story.current.id,operation:"travel:harbor",region,verified:true,token:api.capture()},
