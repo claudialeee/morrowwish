@@ -63,6 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       cdn_only: ${{ steps.scope.outputs.cdn_only }}
+      coupled_runtime: ${{ steps.scope.outputs.coupled_runtime }}
       media_changed: ${{ steps.scope.outputs.media_changed }}
       starbell_live_cache_key: ${{ steps.scope.outputs.starbell_live_cache_key }}
       starbell_candidate_cache_key: ${{ steps.scope.outputs.starbell_candidate_cache_key }}
@@ -115,6 +116,7 @@ jobs:
       - name: Stage exact candidate over live shared assets
         env:
           SITE_SHA: ${{ needs.plan.outputs.site_sha }}
+          COUPLED_RUNTIME: ${{ needs.plan.outputs.coupled_runtime }}
         run: node scripts/scoped-game-release.mjs stage-qa cat-bond
       - name: Refuse obsolete game before QA
         run: node scripts/scoped-game-release.mjs guard-game cat-bond
@@ -218,6 +220,7 @@ jobs:
       - name: Stage exact candidate over live shared assets
         env:
           SITE_SHA: ${{ needs.plan.outputs.site_sha }}
+          COUPLED_RUNTIME: ${{ needs.plan.outputs.coupled_runtime }}
         run: node scripts/scoped-game-release.mjs stage-qa pawsibly-innocent
       - name: Refuse obsolete game before QA
         run: node scripts/scoped-game-release.mjs guard-game pawsibly-innocent
@@ -259,7 +262,7 @@ jobs:
 
   publish-games:
     needs: [plan, qa-cat-bond, qa-pawsibly]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && !(needs.plan.outputs.cdn_only == 'true' && needs.plan.outputs.site == 'true') && (needs.qa-cat-bond.result == 'success' || needs.qa-pawsibly.result == 'success') }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !((needs.plan.outputs.cdn_only == 'true' || needs.plan.outputs.coupled_runtime == 'true') && needs.plan.outputs.site == 'true') && (needs.qa-cat-bond.result == 'success' || needs.qa-pawsibly.result == 'success') }}
     # Independent QA verdicts; combine approved games into one atomic Pages upload.
     # A failed sibling keeps its existing production version.
     concurrency:
@@ -301,7 +304,7 @@ jobs:
   deploy:
     needs: [plan, qa-cat-bond, qa-pawsibly, publish-games]
     # Never deploy assets from a failed or incomplete video review render.
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.site == 'true' && (needs.publish-games.result == 'success' || needs.publish-games.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.site == 'true' && (needs.plan.outputs.coupled_runtime != 'true' || needs.qa-cat-bond.result == 'success') && (needs.publish-games.result == 'success' || needs.publish-games.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -312,7 +315,8 @@ jobs:
         run: node scripts/scoped-game-release.mjs guard-site
       - name: Preserve independently published game versions
         env:
-          COALESCE_GAMES: ${{ needs.plan.outputs.cdn_only == 'true' }}
+          COALESCE_GAMES: ${{ needs.plan.outputs.cdn_only == 'true' || needs.plan.outputs.coupled_runtime == 'true' }}
+          COUPLED_RUNTIME: ${{ needs.plan.outputs.coupled_runtime }}
           SITE_SHA: ${{ needs.plan.outputs.site_sha }}
           CAT_SHA: ${{ needs.plan.outputs.cat_sha }}
           PAW_SHA: ${{ needs.plan.outputs.paw_sha }}

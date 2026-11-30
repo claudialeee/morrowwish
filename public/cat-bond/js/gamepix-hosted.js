@@ -25,8 +25,10 @@
  for(const event of ['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','mouseup','keydown','keyup','click']){
   document.addEventListener(event,e=>{if(window.__CAT_BOND_HOSTED_PAUSED__){e.preventDefault();e.stopImmediatePropagation();}else if(event==='click'&&e.target?.closest?.('a[href]')){e.preventDefault();e.stopImmediatePropagation();}},{capture:true,passive:false});
  }
- const removeLinks=()=>{for(const e of document.querySelectorAll('a[href],#fab-debug-unlock,#btn-debug')){e.hidden=true;e.tabIndex=-1;e.setAttribute('aria-hidden','true');}};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',removeLinks,{once:true});else removeLinks();
+ const removeLinks=()=>{for(const e of document.querySelectorAll('a[href],#fab-debug-unlock,#btn-debug')){e.hidden=true;e.tabIndex=-1;e.setAttribute('aria-hidden','true');}for(const e of document.querySelectorAll('.mw-settings-share'))e.remove();};
+ const protectControls=()=>{removeLinks();new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('a[href],.mw-settings-share')||n.querySelector?.('a[href],.mw-settings-share')))))removeLinks()}).observe(document.body,{childList:true,subtree:true});};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',protectControls,{once:true});else protectControls();
+ if(document.hidden)pause('hidden',true);
  function start(){if(!loaded||!startPending||started)return;try{sdk.lifecycle.gameStart();started=true;window.__CAT_BOND_GPX_STARTED__=true;}catch(e){console.warn('[GamePix] start',e)}}
  window.addEventListener('cat-bond-hosted-start',()=>{startPending=true;start()});
  window.GamePixConfig={lifecycle:'manual'};

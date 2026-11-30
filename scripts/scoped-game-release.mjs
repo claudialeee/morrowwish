@@ -103,6 +103,12 @@ async function plan(){
   const site=target==='site'||(dashboardOnly&&changed.some(isSitePath))||(target==='auto'&&(changed.some(isSitePath)||process.env.GENERATE_PROMOS==='true'));
   const selected=g=>(target==='auto'||target==='both-games'||target===g)&&diff(state.gameShas[g],candidate,'public/'+g);
   const cat=selected(games[0]),paw=selected(games[1]);
+  // These shared controls/audio files form a runtime contract with Cat Bond's
+  // hosted SDK. A mixed version is not a valid independently publishable build.
+  const catSharedRuntime=['public/studio-audio.js','public/studio-music.js','public/game-settings.js'];
+  const sharedRuntimeChanged=cat&&changed.some(p=>catSharedRuntime.includes(p));
+  if(sharedRuntimeChanged&&!site)throw Error('Cat Bond shared runtime dependencies changed; use the combined auto release.');
+  const coupledRuntime=site&&sharedRuntimeChanged;
   let visualTests=[];
   // Module ownership is explicit. All visual scopes still run headless game
   // invariants and AI, then the union of the affected real-browser render gates.
@@ -183,7 +189,7 @@ async function plan(){
     catch{return sha;}
   };
   const catScope=cat?scope(games[0]):'none',pawScope=paw?scope(games[1]):'none';
-  emit({cat_visual_tests:visualTests.join(','),media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:catScope,paw_scope:pawScope,analytics});
+  emit({cat_visual_tests:visualTests.join(','),media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,coupled_runtime:coupledRuntime,dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:catScope,paw_scope:pawScope,analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's
@@ -196,14 +202,16 @@ function guardLatest(game=null){
 }
 async function stageQA(game){
   if(!games.includes(game))throw Error('Unknown game');
-  // Test against the currently published shared site assets, not unshipped main dependencies.
-  restore(process.env.SITE_SHA,'public');
+  // A coupled release must test the exact prospective shared runtime. Otherwise
+  // independently published games continue testing against the live site pin.
+  restore(process.env.COUPLED_RUNTIME==='true'?candidate:process.env.SITE_SHA,'public');
   restore(candidate,'public/'+game);
 }
 async function stageSite(){
   // A pure static media build can publish already-approved games in the same
   // atomic Pages upload. Shared runtime changes still use independent releases.
   const coalesce=process.env.COALESCE_GAMES==='true';
+  if(process.env.COUPLED_RUNTIME==='true'&&process.env.CAT_APPROVED!=='true')throw Error('Refusing partial Cat Bond shared-runtime publication');
   const prepared=coalesce?await preparePublication():null;
   const state=prepared?.state||await live(),pins=prepared?.next.gameShas||state.gameShas;
   for(const game of games)restore(pins[game],'public/'+game);
