@@ -15,7 +15,7 @@ try{for(const {name,...device} of profiles)for(const [region,scene] of cases){
  await page.locator('#starbell-developer-menu').waitFor();
  // F-01 intentionally requires two NPCs and the star-path puzzle before any
  // dialogue. Use the isolated F-03 checkpoint to test a genuine NPC encounter
- // on the zoomed Starfall exploration map, not a minigame canvas.
+ // on the Starfall exploration map, not a minigame canvas.
  if(region==='starfall')await page.evaluate(story=>{
   CatBondResonance.close();UI.closeAll();State.S.resonance=story;
   State.S.resonanceExploration={location:'starfall',positions:{starfall:{x:.84,y:.33}},interactions:{},pickups:{},cargo:null};
@@ -23,11 +23,12 @@ try{for(const {name,...device} of profiles)for(const [region,scene] of cases){
   if(!WorldMap.enterRegion('starfall'))throw Error('Starfall fixture region failed');
  },developerCheckpoint(scene).story);
  if(process.env.SOURCE_SHA)assert.equal(await page.locator('body').getAttribute('data-source-sha'),process.env.SOURCE_SHA);
- await page.waitForFunction(({region,scene})=>WorldMap.currentRegion===region&&WorldMap.mode==='region'&&CatBondResonance.view().current?.id===scene&&document.querySelector('.rw-world')?.dataset.artReady==='true'&&JSON.parse(document.querySelector('.rw-surface')?.dataset.camera||'[0]')[0]>1,{region,scene});
- // Deliberately zoom beyond the default, proving the real camera, not a static plate.
+ await page.waitForFunction(({region,scene,portrait})=>WorldMap.currentRegion===region&&WorldMap.mode==='region'&&CatBondResonance.view().current?.id===scene&&document.querySelector('.rw-world')?.dataset.artReady==='true'&&(portrait?JSON.parse(document.querySelector('.rw-surface')?.dataset.camera||'[0]')[0]>1:document.querySelector('.rw-surface')?.dataset.camera==='[1,0,0]'),{region,scene,portrait});
+ // Portrait retains zoom; landscape must reject zoom and display the full painting.
  const surface=page.locator('.rw-world:not([hidden]) .rw-surface');
  await surface.focus();await page.keyboard.press('+');
- await page.waitForFunction(()=>JSON.parse(document.querySelector('.rw-surface').dataset.camera)[0]>1);
+ if(portrait)await page.waitForFunction(()=>JSON.parse(document.querySelector('.rw-surface').dataset.camera)[0]>1);
+ else {assert.equal(await surface.getAttribute('data-camera'),'[1,0,0]');const geometry=await surface.evaluate(c=>{const a=c.getBoundingClientRect(),b=c.parentElement.getBoundingClientRect();return {full:c.dataset.fullLandscapeMap==='true',edges:[a.left-b.left,a.top-b.top,a.right-b.right,a.bottom-b.bottom]};});assert.ok(geometry.full&&geometry.edges.every(n=>Math.abs(n)<1),'Landscape art fills the whole map shell without cropping');}
  await page.screenshot({path:out+'/'+name+'-'+region+'-before.png'});
  await page.evaluate(scene=>{
   window.__dialogueCameraProof=null;
@@ -47,7 +48,7 @@ try{for(const {name,...device} of profiles)for(const [region,scene] of cases){
   const style=getComputedStyle(d),before=getComputedStyle(d,'::before'),after=getComputedStyle(d,'::after'),r=c.getBoundingClientRect();
   return {camera:c.dataset.camera,openingCamera:p.camera,sameCanvas:c===p.canvas,samePixels:c.toDataURL()===p.hash,rect:[r.x,r.y,r.width,r.height],openingRect:p.rect,visible:!!c.getClientRects().length&&getComputedStyle(c).visibility!=='hidden',background:style.backgroundColor,before:{content:before.content,image:before.backgroundImage,display:before.display},after:{content:after.content,image:after.backgroundImage,display:after.display}};
  });
- const check=x=>{assert.ok(JSON.parse(x.camera)[0]>1,'Dialogue must remain zoomed');assert.equal(x.camera,x.openingCamera);assert.ok(x.sameCanvas&&x.samePixels&&x.visible,'Actual exploration canvas is retained');assert.deepEqual(x.rect,x.openingRect);assert.equal(x.background,'rgba(0, 0, 0, 0)');for(const p of [x.before,x.after]){assert.equal(p.image,'none');assert.ok(p.content==='none'||p.display==='none','No full-map pseudo-element');}};
+ const check=x=>{assert.ok(portrait?JSON.parse(x.camera)[0]>1:x.camera==='[1,0,0]','Dialogue retains the orientation-specific map camera');assert.equal(x.camera,x.openingCamera);assert.ok(x.sameCanvas&&x.samePixels&&x.visible,'Actual exploration canvas is retained');assert.deepEqual(x.rect,x.openingRect);assert.equal(x.background,'rgba(0, 0, 0, 0)');for(const p of [x.before,x.after]){assert.equal(p.image,'none');assert.ok(p.content==='none'||p.display==='none','No full-map pseudo-element');}};
  check(await verify());
  // Advance one real line by tapping the dialogue text, not a synthetic overlay.
  const line=dialog.locator('.res-line');if(device.hasTouch)await line.tap();else await line.click();
