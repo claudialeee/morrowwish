@@ -1,0 +1,35 @@
+name: Cat Bond four platform review capture
+on:
+  push:
+    branches: [review/cat-bond-four-platform-media-20261129]
+    paths: [.github/workflows/cat-bond-four-media-capture.yml, scripts/record-cat-bond-four-media.mjs]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        aspect: [wide, portrait, standard]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            public/cat-bond
+            public/art
+            public/audio
+            scripts
+          fetch-depth: 1
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/record-cat-bond-four-media.mjs ${{ matrix.aspect }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-bond-media-${{ matrix.aspect }}
+          path: .check/cat-bond-four-media/${{ matrix.aspect }}
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 3
