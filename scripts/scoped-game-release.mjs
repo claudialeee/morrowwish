@@ -138,7 +138,7 @@ async function verifyBytes(host,root,rel){
     throw Error('Stale asset '+url);
   }finally{fs.rmSync(tmp,{force:true});}
 }
-async function publish(){
+async function preparePublication(){
   const state=await live();
   if(state.sha!==process.env.SITE_SHA)throw Error('Shared site changed after game QA; do not publish stale composite');
   const approvedBases={'cat-bond':process.env.CAT_SHA,'pawsibly-innocent':process.env.PAW_SHA};
@@ -153,11 +153,15 @@ async function publish(){
     }
     if(diff(approvedBase,candidate,'public/'+game))selected.push(game);
   }
-  if(!selected.length){console.log('No approved changed game to publish');return;}
   ensureRef(state.sha);
   for(const g of games)ensureRef(state.gameShas[g]);
   const next={sha:state.sha,gameShas:{...state.gameShas}};
   for(const game of selected)next.gameShas[game]=candidate;
+  return {state,approvedBases,selected,next};
+}
+async function publish(){
+  const {state,approvedBases,selected,next}=await preparePublication();
+  if(!selected.length){console.log('No approved changed game to publish');return;}
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'mw-game-release-'));
   const work=path.join(root,'source');
   try{
@@ -194,6 +198,7 @@ if(command==='plan')await plan();
 else if(command==='stage-qa')await stageQA(process.argv[3]);
 else if(command==='stage-site')await stageSite();
 else if(command==='publish')await publish();
+else if(command==='plan-publish'){const {selected,next}=await preparePublication();emit({selected:JSON.stringify(selected),manifest:JSON.stringify(next)});}
 else if(command==='guard-site')guardLatest();
 else if(command==='guard-game'){if(!games.includes(process.argv[3]))throw Error('Unknown game');guardLatest(process.argv[3]);}
 else throw Error('Unknown scoped release command');
