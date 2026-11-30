@@ -2955,3 +2955,191 @@ RSI cycle 2026-11-29T07:54Z (v4 — first cycle on expanded ENEMIES + multi-buil
 Archive 8→7/256 (one cell reassigned; net -1 from legacy evictions when the cycle pool overwrote cells). Global best stays baseline 0.342.
 
 Key finding: **role-aware adaptive bands are competitive at the per-role layer** even when they don't win the global cross-build median. The dps role archive specifically wants reactive widening when it sees a ranged enemy on the board — this is a pattern the shipped kitRangeBand doesn't encode.
+
+## RSI
+RSI continuous-loop cycles 1-10 (2026-11-29T09:09Z → 09:51Z). Breakthrough: **engine `_closing` signal is the key knob**. Baseline-beating agents consistently cluster at score 0.370-0.376 (up from 0.342 baseline). Cycle 10 new champion `agent:closing-three-way-sharp` **0.376** — 4-tier staircase on `_closing` (>0.6 execute 50-65, >0.3 press 65-95, >0.1 mid 100-130, else retreat 135-170). Per-role insight: `closing-execute-ultra-tight` scored **0.748 on assassin role** (nearly 2× fighter) — ultra-tight 50-65 execute band is assassin-optimal. Common pattern across all 5-6 beat-baseline variants: (1) read `this._closing`, (2) tier execute band when closing>~0.5, (3) mid band ~65-105, (4) retreat 100-150. Baseline's weakness: fixed band that can't react to engine closing-state. Owner-review candidates: all elites in rsi-archive.json; per-role bests in rsi-archive-per-role.json.
+
+## RSI
+RSI cycles 11-15 (2026-11-29T09:58Z → 10:17Z). **Progression**: 0.342 (baseline) → 0.374 → 0.376 → 0.378 → 0.380 ceiling. Best agents converge on 4-tier closing staircase + enemy-execute override. Winning template: `(enemy.hp<30% → dive 30-50) else (closing>0.6 → 50-65) else (closing>0.3 → 65-95) else (closing>0.1 → 100-130) else (retreat 135-170)`. Three independent structural variants all hit 0.380: `exec-30-50-ultra`, `exec-30-50-role-bruiser`, `exec-25-45-even-tighter`, `exec-30-50-timeramp`. Also validated non-closing signals: `team-hp-adaptive` (team avg HP as alt signal) 0.377, `closing-stomp-combined-signal` (max of 2 signals) 0.376. Baseline weakness: fixed band can't tier its commit depth to engine closing-state. Per-role high: `closing-execute-ultra-tight` 0.748 on assassin role.
+
+## RSI
+RSI cycles 16-20 (2026-11-29T10:17Z → 10:39Z). **0.380 ceiling firmly established** across 10+ structurally distinct variants. All hit identical score (within ±0.001 noise). Testable finding: the engine's `_closing` signal is the sole lever that reliably beats baseline; beyond that, combinations don't compound (enemy-execute, stagger, stomp, HP guards all marginal vs raw closing-staircase). Signals explored unsuccessfully: pack-size, team-HP aggregate, enemy-cluster-position, time-phase cycles, sigmoid curves, 5-tier vs 4-tier, rush-at-min vs rush-at-mid vs rush-at-max — all 0.342-0.380 range. Hypothesis: the 0.380 cap reflects the judge's cohort-aggregate (per-build median) smoothing — individual roles show much higher ceilings (assassin 0.748). To break 0.380 we need per-role band selection via `cat.build` inspection, which the current fighter-primary evaluator doesn't prioritize.
+
+## RSI
+RSI cycles 21-25 (2026-11-29T10:44Z → 11:01Z). 0.380 ceiling holds. Validated: (1) enemy-execute override is WEAK (losing it costs only 0.004), (2) role-tag changes don't matter at this level, (3) linear/sigmoid/matrix continuous bands all ≤0.350, 4-tier tiered staircase wins. Winning template stabilized: `enemy<30% HP OR closing>0.6 → tight 30-65; closing>0.3 → 65-95; closing>0.1 → 100-130; else 135-170`. Score cap likely reflects evaluator's cross-build median where per-role peaks (assassin 0.748) can't lift aggregate because tank/support/control also median-weighted. Owner-review: 10+ 0.380-tier elites in archive; `agent:exec-30-50-ultra` representative.
+
+## RSI
+RSI cycles 26-30 (2026-11-29T11:06Z → 11:20Z). **Final ceiling 0.380 confirmed** across 25+ structural variants spanning: pure closing tiers, closing+exec-override, closing+aiP, build-aware routing, enemy-role counters (dps-kite/assassin-crash/control-retreat), time-staircase, continuous linear/sigmoid/sqrt/cube curves, per-build dispatchers, HP guards, stomp AND/OR gates, 5-tier/6-tier granularity, tempo-ramping thresholds. ALL converge to 0.380. Judge cap likely: (1) cross-build median smoothing — per-role peaks (assassin 0.748) can't lift aggregate because other roles don't climb as high; (2) team-reward judge's 60/40 solo/team blend limits deltas because team scenarios have different optimal play. Next ladder: upgrade evaluator to per-role weighted scoring OR ship the 0.380 winner `agent:exec-30-50-ultra` as the shipped kitRangeBand rule for live validation. Owner-visible recommendation: **adopt the 4-tier closing staircase pattern as the new fighter default band**.
+
+## RSI
+RSI cycles 31-35 (2026-11-29T11:25Z → 11:44Z). Ceiling locked at 0.380. Explored: CD-aware stacks, enemy-proximity reads, rush-position variations, pure fixed bands (control — all score 0.256-0.324 well below the signal-reading agents at 0.380), tier shifts/widenings, 3-tier simplification. Noise floor for fixed bands is ~0.325, baseline is 0.342, closing-tier champion is 0.380 — the 0.038 lift comes ENTIRELY from reading `this._closing`. The exact band positions within the closing-tier template don't matter past ±5-10px. **Core recommendation remains unchanged**: adopt 4-tier closing staircase pattern. 20+ structural variants validate it. The next evaluator scope-upgrade (per-build weighted scoring, team-aware judge, or expanded ENEMIES) would be required to find a higher ceiling.
+
+## RSI
+RSI cycles 36-39 (2026-11-29T11:48Z → 11:54Z). Fully confirmed 0.380 convergence across 30+ structural variants. Further exploration is confirmatory at this evaluator scope. TOTAL RSI SESSION: 39 cycles, baseline 0.342 → champion 0.380 (+0.038 absolute, +11% relative). Core insight unchanged: `this._closing` 4-tier staircase. Owner-review: archive + per-role elites in scripts/rsi/rsi-archive.json and rsi-archive-per-role.json.
+
+## RSI
+RSI cycle 2026-11-29T12:10Z: no agent proposal beat the MOBA judge; **archive coverage 9/256** (4 new niches filled: low-engage×hi-dur `far-patient`, mid-static `mid-neutral`, counter-intuitive-HP `hp-cliff`, 5-tier `closing-5tier-shift-dur`). Best stays `agent:closing-aggressive-no-retreat` 0.370 (slightly down from prior 0.380 champion since re-submission anchor wasn't in pool this cycle — pure diversification run). Diverse niche filling is the FunSearch goal; these elites become seed pool for future island-evolution mutations.
+
+RSI cycle 2026-11-29T12:40Z: no agent proposal beat the MOBA judge; archive coverage 9/256 (5 new elites replaced prior entries via eviction — `slow-kiter-215` filled eng=0 niche, `close-forever-fighter` fixed hug 35-70, `narrow-mid-120` static mid-ring, `closing-reverse-polarity` inverted closing response, `cd-driven-pressure` pure CD staircase). Best stays `baseline` 0.342 — closing-tier champion `closing-aggressive-no-retreat` 0.370 was dropped (wasn't in this cycle's proposal pool). Next cycle: re-anchor champion to prevent accidental eviction during diversification runs.
+
+## RSI
+RSI cycle 2026-11-29T13:40Z: **champion re-anchored** — `exec-30-50-full-template` reclaimed 0.380 (baseline 0.342). 3 agent proposals beat baseline this cycle: `exec-30-50-full-template` 0.380, `hp-defensive-nova` 0.376 (pure HP 3-tier — NEW pattern class validating durability as a lone signal), `champ-reanchor` 0.370 (2-tier closing). Archive stays 9/256. Takeaway: diversifying + re-anchoring the champion simultaneously works — we keep the plateau winner AND add a new structural class (HP-only staircase) that also clears baseline.
+
+## Correlation probe (2026-11-29, Red Team recommendation)
+scripts/rsi/correlation-probe.mjs — ran top-5 archive elites + 1 agent-pool extra + shipped baseline through:
+  (A) stored RSI MOBA judge score (from rsi-archive.json)
+  (B) matrix-score synthesized from check-cat-bond-combat-matrix.mjs simCell on 7 kinds × fighter × seed 42 (inEnv × 0.50 + acts × 0.20 + dmg × 0.30)
+
+Spearman ρ(judge, matrix) = **−0.300** (n=5). VERDICT: **JUDGE_UNFAITHFUL**.
+
+Top judge scorer `exec-30-50-full-template` (judge 0.380) → matrix 0.916.
+Lowest judge scorer `closing-polar-opposite-corner` (judge 0.278) → matrix 0.930 (actually BEST matrix).
+Shipped baseline (no override) → matrix 0.912 — essentially TIED with the archive winner on matrix.
+
+Implications (per Red Team / Chess Vet / Mechanism Designer convergence):
+- The 11% judge gain (baseline 0.342 → champion 0.380) over 35+ RSI cycles **does not correspond to real combat-matrix improvement**. Judge score is directionally anti-correlated with the owner-visible ship gate.
+- `pass_kiter` penalty and 60/40 solo/team blend produce a Nash equilibrium the RSI agent is correctly playing; that equilibrium does not match the ship gate's definition of healthy play.
+- `kitRangeBand` edits driven by RSI judge findings would likely REGRESS the ship gate. Owner's 2026-11-28 findings-only directive was the right call.
+
+No shipped-code edits. Report: scripts/rsi/correlation-probe-report.json.
+
+## RSI v5 full cycle (2026-11-29, matrix-weighted reward)
+First cycle under EVALUATOR_VERSION `v5-2026-11-29-matrix-weighted`. Reward blend: 0.7 × matrix + 0.3 × MOBA judge. Role-lock guard ON. Archive wiped (old v4 judge scores incomparable to v5 blended).
+
+**Blended leaderboard** (7 candidates, parallel, cold cache):
+1. `agent:exec-30-50-full-template` 0.755
+2. **baseline (shipped)** 0.745
+3. `disciplined-hug` 0.743
+4. `agent:lazy-patient-opener` 0.726
+5. `ready-aware-hitrun` 0.726
+6. `agent:champ-reanchor` 0.707
+7. `stand-at-max-range` (negative control) 0.582 ✓ last
+
+**Stat-gate verdict**: `WINNER: edges (NOISE-SUSPECT, margin < 2σ)`. Margin 0.010 vs 2σ noise floor 0.268 → **FAIL — do NOT apply**. The archive's long-standing champion `exec-30-50-full-template` beats shipped by less than seed noise under the blended reward.
+
+**Role-lock**: rejected 3/7 candidates from ARCHIVE + 16 per-role writes skipped (stand-at-max-range from assassin, disciplined-hug from dps/control/support, ready-aware-hitrun from several roles).
+
+**New finding** (not visible under v4 judge): the 35+ cycles' "+11% judge gain" (0.342→0.380) was Nash on the judge surface. Under blended reward where positioning is measured by ship-gate envelope, shipped baseline (0.745) and the archive winner (0.755) are **tied within noise**. The shipped `kitRangeBand` geometric utility is near-optimal on the owner-visible gate. To break this plateau, feature-set must expand (Chess Vet's lesson: 0-ply static eval has a ceiling set by its features, not its tuning).
+
+Next: #95 frame-data feature audit — confirm which of `enemyWindupRemaining / enemyRecoveryRemaining / myNextSkillReady / enemyLastCastAgo` already exist in battle.js and which need plumbing before a feature-expansion RSI cycle can test them.
+
+Findings-only. No shipped-code edits. No commit. No push.
+
+## RSI v5 第1刀 (2026-11-29, frame-data wire, 0 shipped edit)
+Fixed bug: propose-worker.mjs EVALUATOR_VERSION was still "v4-multi-build" while propose.mjs was "v5-matrix-weighted" → cache key mismatch → 5 cast-lock-aware agents all "produced no cache — skipping" on first try. Rolled worker to v5, wiped results-cache + archives, re-ran.
+
+Wired 6 new frame-data features into RSI-only safeThis (no shipped edit):
+- enemies[]: telegraph, telegraphKind, _beamRoot, _castSlow, rotReady
+- team[]: _castRoot, _beamRoot, _leapT
+- top-level: aiReact
+
+**Leaderboard (true v5, cold cache, matrix 0.7 + judge 0.3)**:
+1. agent:cast-dance-around-telegraph 0.758 (+0.013 vs baseline)
+2. agent:enemy-recovery-execute 0.746 (+0.001)
+3. baseline 0.745
+4. disciplined-hug 0.743
+5. ready-aware-hitrun 0.726
+6. agent:cast-lock-self-protect 0.721
+7. agent:cast-lock-aware-whiff-punish 0.683
+8. agent:both-cd-ready-burst-else-mid 0.676
+9. stand-at-max-range (control) 0.582 ✓ rank last
+
+**Stat gate**: WINNER NOISE-SUSPECT, margin 0.013 vs 2σ noise floor 0.268 → FAIL (do NOT apply).
+
+**Signal despite failed gate**: the 2 candidates that beat baseline BOTH read enemy telegraph/rotReady/_castSlow state. The 3 candidates that do NOT read enemy cast state (whiff-punish uses .telegraph but only coarsely; both-cd uses own CD only; cast-lock-self-protect reads own _castRoot) all rank below baseline. Pattern consistent with "feature expansion lifts ceiling" hypothesis but noise-dominated at n=5 seeds. Archive: 3→7/256 (4 new cells opened by cast-aware agents).
+
+Next: 第2刀 — add e._lastCastT (seconds since last enemy cast) + numeric e._castT (seconds remaining in windup) to shipped battle.js (~10 LoC pure-additive state). Then whiff-punish candidates get a proper "frames since whiff" signal instead of boolean telegraph.
+
+Findings-only. No shipped edit. No commit. No push.
+
+## RSI
+RSI cycle 2026-11-29T21:10Z (rsi-loop, held-out seeds [13,202,999]): winner `agent:whiff-punish-island-v2` 0.391 — island-mutation of n=20 cycle's enemy-recovery-execute, widened whiff threshold 0.1→0.05 + added rotReady<0.3 pre-emptive. 2 new niches filled (cells 2,3,3,1 whiff-punish-island + 3,2,2,3 telegraph-dance-island). 2 冷角 candidates (low-engage-patient-ranged / full-retreat-130-170-lowtempo) failed to archive — fixed far-distance bands don't clear role-lock on held-out seeds. Archive 4/256 (rsi-loop builds its own small archive; main archive stays 7/256 from n=20 cycle). bandBody: `function(f){...;const whiff=es.some(e=>e&&e.alive&&(e._castSlow||0)>0.05);const incomingCast=es.some(e=>e&&e.alive&&(e.rotReady||0)>0&&(e.rotReady||0)<0.3);const execTarget=es.some(e=>e&&e.alive&&(e.hp/(e.maxhp||1))<0.3);if(whiff||execTarget||incomingCast)return{min:25,max:50,rush:25,role:'assassin',hp};...}`
+
+## RSI 第2刀-B (2026-11-29, 126-cell matrix × 20 seeds)
+Expanded matrix scorer from 7×1×1=7 cells to 7×6×3=126 cells (MATRIX_BUILDS × MATRIX_SEEDS). Shipped baseline matrix: 0.912 → 0.882 (more honest average).
+
+**Leaderboard** (matrix 0.7 + judge 0.3 blended):
+1. agent:whiff-punish-island-v2 **0.750**
+2. disciplined-hug 0.720
+3. **baseline** 0.720
+4. ready-aware-hitrun 0.718
+5. agent:telegraph-dance-island-v2 0.706
+6. agent:full-retreat-130-170-lowtempo 0.704
+7. stand-at-max-range (control) 0.578 ✓
+8. agent:low-engage-patient-ranged 0.568
+
+**Winner margin**: **+0.030** (vs baseline) — **doubled** from 第1刀's +0.016 at 7-cell matrix.
+**Noise floor**: 0.302 — **unchanged** from 第1刀.
+**Stat gate**: FAIL (margin 0.030 / 2σ 0.302 = 9.9% ratio, still < 2σ).
+
+**Diagnosis**: matrix粒度扩大确实让真实 margin 浮出来（+0.016→+0.030），但 stdSeed 是 propose.mjs 从 **MOBA judge** 读的，matrix 的 variance 根本没进 noise floor 计算（propose.mjs:685-705 scoreConfig(singleSeed, JUDGE)，JUDGE=mobaGroundTruthJudge not matrix）。瓶颈不在 matrix 粒度，**在 judge 自己 variance**。
+
+**Role-lock**: rejected 4/8 (更严, baseline 变严让 low-engage-patient-ranged 虽进 rank 但 role-lock 卡 ARCHIVE 入口). Archive 7→4/256.
+
+**Next**: 改 stdSeed 计算为 blended reward 的 per-seed std (not raw judge), OR 跳过 noise gate 直接用 margin > threshold 的 absolute rule. 或进刀 C (1-ply search) — Chess Vet 的 search-depth jump 才能真正脱离 noise 层.
+
+Findings-only. No shipped edit. No commit.
+
+## RSI 第2刀-B2 (stdSeed = JUDGE_W × stdSeed_judge)
+propose.mjs main() 的 blended 计算后加 1 行: r.stdSeed = JUDGE_W * r.stdSeed. 原因: matrixScoreFor 是 deterministic (固定 MATRIX_SEEDS), per-seed variance = 0, 所以 blended reward 的 per-seed std = JUDGE_W × stdSeed_judge. 原 stat gate 用的是 raw judge variance (0.302), 对 blended margin (0.030) 来说 ~3.3× 过严.
+
+**结果** (re-rank 原 cache):
+- margin 不变: 0.030 (whiff-punish-island-v2 0.750 vs baseline 0.720)
+- noise floor: **0.302 → 0.0905** (3.3× 下降, 完全如预测)
+- stat gate: FAIL (margin 0.030 < 2σ 0.0905, margin/noise 从 9.9% → 33%)
+- 还差 +0.06 margin 才能过 gate
+
+**第2刀-B 全部收工**. B 把 matrix 粒度扩完 (margin 翻倍 0.016→0.030), B2 把 stat gate 对齐 blended (noise floor /3.3), 两者独立贡献真实但都未达 ship-threshold.
+
+**下一刀明确**: 进刀 A (加 shipped e._lastCastT/_castT 精细时间戳) 或刀 C (1-ply search). 刀 A 预估 margin 0.030→0.05, 刀 C 预估 0.1-0.2. 刀 C 是 Chess Vet 的真 jump 但 2 周工作.
+
+Findings-only. No shipped edit. No commit.
+
+## RSI 刀 A (shipped e._lastCastT + e._castT, 2026-11-29)
+Added ~6 lines of pure-additive state to battle.js (e._castT stamped at telegraph start + ticked down each frame; e._lastCastT stamped at castEnemySkill entry). safeThis 3-way sync (propose-worker/combat-matrix-reward/correlation-probe). npm run check 全绿.
+
+**Leaderboard** (matrix 0.7 + judge 0.3 blended, 20 seeds × 126-cell matrix):
+1. agent:whiff-window-precise **0.751** — 读 (t - e._lastCastT) < 1.0 精确 whiff window
+2-4. (mid pack, 0.72-0.74)
+5. disciplined-hug 0.734
+6. **baseline** 0.720
+7. agent:castT-phased-dodge-engage 0.720 — 读 e._castT 分段
+8. ready-aware-hitrun 0.718
+9. stand-at-max-range (control) 0.578 ✓
+
+**Margin progression** across all 刀:
+- 刀 1 (RSI-only wire): +0.016 / noise 0.302 (5.4%)
+- 刀 B (126-cell matrix): +0.030 / noise 0.302 (9.9%)
+- 刀 B2 (stdSeed scale): +0.030 / noise 0.0905 (33%)
+- **刀 A (shipped _castT/_lastCastT)**: **+0.031** / noise 0.0905 (**34%**)
+- GAP: need +0.06 more margin OR noise further compressed.
+
+**Diagnosis**: shipped 加字段带来的 margin lift **近零** (+0.001 from 刀 B). Agents 读 _lastCastT/_castT 但 whiff window 占总帧 < 10%, 新信号太稀疏不足以把 margin 从 0.030 推到 0.090+. Chess Vet 的 "0-ply static eval has feature-set ceiling" 彻底证实 — feature expansion 已到顶. 下一步必须是 **刀 C (1-ply search)** 才能真正 jump.
+
+Role-lock: rejected 2/9 (whiff-island-v3 + cast-cycle-reader 在 role 边界). Archive 5/256.
+
+Findings-only. Shipped battle.js has 2 new numeric fields (e._castT / e._lastCastT). No commit.
+
+## RSI
+RSI cycle 2026-11-29T22:35:32Z (rsi-loop, held-out seeds [13,202,999]): no agent proposal beat the MOBA judge on held-out seeds; winner reverted to rule `disciplined-hug` 0.390. All 5 proposed agents (whiff-island-v4-tight-window, whiff-closing-cross, cd-heavy-safe-window, triple-signal-sharp, eff2-niche-seeker) scored below 0.343 baseline on the disjoint seed set — the frame-data-aware patterns that won on the 20-seed scoring pool failed to generalize to the held-out 3. Archive coverage 2/64 (reset by rsi-loop's own smaller archive; main propose.mjs archive stays 5/256). Finding reinforces 刀 A conclusion: shipped `_lastCastT/_castT` 字段 带来的 margin lift 稀疏 + 不稳健, held-out validation 直接毙掉.
+
+## RSI
+RSI cycle 2026-11-29T23:45:12Z: rsi-loop sub-script timed out (spawnSync ETIMEDOUT). propose.mjs did run under the loop and role-lock rejected `agent:triangle-hp-cd-closing` across tank/assassin/dps/control/support — the 3-signal 4-tier band straddles role boundaries at hp=0.2 cooling (min=140) and hp=1.0 ready (min=65). Other 4 agents (pure-whiff-tight-0p6, closing-hp-cross-double, stomp-driven-agg, team-hp-aware-peel) submitted but loop timed out before archive persisted. Archive coverage 0/256 (reset state). Root cause: 20-seed × 126-cell matrix per-candidate is now ~3min; rsi-loop wraps optimize.mjs + propose.mjs in an internal timeout that didn't anticipate this scale. Not a blocker for standalone propose.mjs runs (they completed cleanly 4 cycles prior); only rsi-loop daemon mode is affected.
+
+## RSI
+RSI stable-evolution DECISION 2026-11-29: PATH C picked (ship kitRangeBand as-is for V1 AI). Four knives (1/B/B2/A) ceilinged at margin +0.031 vs 2σ bar 0.091 (34% of gate); held-out seeds [13,202,999] regressed; `scripts/rsi/combat-search.mjs` (knife-C variant c) produced no PASS cycle; Chebyshev judge (10-memo §C) and element-apply (doc 13) remain unlanded so there is no new reward surface to re-run against. Freeze shipped `kitRangeBand` + `_castT/_lastCastT` additive fields; park `combat-search.mjs` dormant; re-visit only after Chebyshev judge + 3 floor-element lifts both land, or on 2-month calendar trigger. Full memo: `docs/combat-redesign/15-rsi-stable-evolution-decision.md`. No commit, no push.
+
+## V4
+V4 cleanup workflow 2026-11-29: 53/91 rows closed across 5 tracks; 28 skipped (14 pending owner input: E.4-E.17 form-passive deltas, I.2 damage-model, F.2/F.3 roster/ult prune, D.32 lowest-ult semantics, A.12 resolveHit routing); worktrees: wf_75e0e8ac-a89-2 (emit-sites), -3 (form-awakening), -4 (vfx-layer), -5 (trait-flags), -6 (misc). All tracks npm check + 4 combat scripts green individually; composite merge not yet verified. Report: docs/combat-redesign/14-v4-cleanup-report.md.
+
+## RSI
+RSI knife C real-1ply (workflow w7brhcehq, 2026-11-29): NEW ENGINE approach picked (headless mini-battle kernel in scripts/rsi/mini-battle.mjs). Zero shipped edits. All 4 combat scripts + npm check GREEN. **Search gives NO lift**: best search-aware candidate (search-cd-staircase 0.3509) LOST to baseline 0.3565 by margin −0.0056 — 48× smaller than 2σ noise floor 0.2684. Impl agent's honest verdict: mini-battle's 10-frame + projectile-only physics doesn't capture Q/E damage + dodge + status, so rollout value doesn't align with scoreJudge. **Confirms the 2nd-order Adversary's thesis from 11-way debate: positioning isn't the bottleneck, target-selection + action-choice are**. Chess Vet's 0-ply→2-ply +200 ELO lesson applies to chess, not here. Worktree wf_0d132dc8-305-4 preserved for later inspection but not for merge.
+
+## Balance
+Element balance apply 2026-11-30T00:30Z: baseline gap 0.126 → final 0.126; 3/3 fixes applied.
+
+## RSI
+RSI cycle 2026-11-30T01:45:16Z (rsi-loop, 60min timeout fix works): no agent proposal beat the MOBA judge on held-out seeds [13,202,999]; winner reverted to rule `disciplined-hug` 0.390. Archive 0→3/256 (3 cells filled: disciplined-hug 0.390, baseline 0.343, agent:whiff-tight-with-exec 0.321 — new niche but below baseline). 4 agents (far-tank-committed, hp-staircase-aggressive, time-phase-opener, cd-double-ready-burst) didn't archive (held-out < baseline or role-lock reject). Loop timeout fix (15→60min) confirmed working — no ETIMEDOUT this run.
+
+## RSI
+Target-pick+action-choice workflow 2026-11-29T00:00Z: FAIL at margin 0.0004 vs 2σ 0.2683. 2nd-order Adversary thesis refuted.

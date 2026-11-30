@@ -1,247 +1,202 @@
 {
   "tank": {
-    "coverage": 8,
+    "coverage": 3,
     "maxCells": 256,
     "best": {
-      "label": "agent:damage-committed-close",
-      "score": 0.4361915825020624,
-      "cell": "2,0,1,2"
+      "label": "baseline",
+      "score": 0.4316938239427551,
+      "cell": "2,2,3,3"
     },
     "elites": [
       {
-        "cell": "2,0,1,2",
-        "score": 0.4362,
-        "label": "agent:damage-committed-close"
-      },
-      {
-        "cell": "3,0,3,2",
-        "score": 0.4358,
+        "cell": "2,2,3,3",
+        "score": 0.4317,
         "label": "baseline"
       },
       {
-        "cell": "1,2,2,2",
-        "score": 0.4339,
-        "label": "agent:pack-aware-focus"
+        "cell": "2,3,1,3",
+        "score": 0.4287,
+        "label": "agent:whiff-tight-with-exec"
       },
       {
-        "cell": "3,3,0,3",
-        "score": 0.4266,
+        "cell": "3,3,1,3",
+        "score": 0.428,
         "label": "disciplined-hug"
-      },
-      {
-        "cell": "1,1,3,2",
-        "score": 0.4221,
-        "label": "agent:cd-opportunistic-dive"
-      },
-      {
-        "cell": "2,2,1,2",
-        "score": 0.4182,
-        "label": "agent:tempo-pulse-3s"
       }
     ]
   },
   "fighter": {
-    "coverage": 8,
+    "coverage": 6,
     "maxCells": 256,
     "best": {
-      "label": "baseline",
-      "score": 0.3421549323069521,
-      "cell": "0,0,3,2"
+      "label": "disciplined-hug",
+      "score": 0.38976059052677636,
+      "cell": "3,3,1,3"
     },
     "elites": [
       {
-        "cell": "0,0,3,2",
-        "score": 0.3422,
-        "label": "baseline"
-      },
-      {
-        "cell": "3,3,0,3",
-        "score": 0.3358,
+        "cell": "3,3,1,3",
+        "score": 0.3898,
         "label": "disciplined-hug"
       },
       {
-        "cell": "3,0,1,2",
-        "score": 0.3319,
-        "label": "agent:damage-committed-close"
+        "cell": "0,0,3,2",
+        "score": 0.3432,
+        "label": "baseline"
       },
       {
-        "cell": "1,1,3,2",
-        "score": 0.3295,
-        "label": "agent:hp-wedge-with-cd-adjust"
+        "cell": "3,3,3,3",
+        "score": 0.3365,
+        "label": "ready-aware-hitrun"
+      },
+      {
+        "cell": "1,1,2,2",
+        "score": 0.3213,
+        "label": "agent:whiff-tight-with-exec"
+      },
+      {
+        "cell": "2,2,1,2",
+        "score": 0.3141,
+        "label": "agent:cd-double-ready-burst"
       },
       {
         "cell": "2,2,2,2",
-        "score": 0.3022,
-        "label": "agent:pack-aware-focus"
-      },
-      {
-        "cell": "3,3,2,3",
-        "score": 0.2844,
-        "label": "ready-aware-hitrun"
+        "score": 0.2693,
+        "label": "agent:time-phase-opener"
       }
     ]
   },
   "assassin": {
-    "coverage": 8,
+    "coverage": 3,
     "maxCells": 256,
     "best": {
-      "label": "agent:cd-opportunistic-dive",
-      "score": 0.39651026831659114,
-      "cell": "1,1,3,2"
+      "label": "disciplined-hug",
+      "score": 0.7367740736690522,
+      "cell": "3,3,1,3"
     },
     "elites": [
       {
-        "cell": "1,1,3,2",
-        "score": 0.3965,
-        "label": "agent:cd-opportunistic-dive"
+        "cell": "3,3,1,3",
+        "score": 0.7368,
+        "label": "disciplined-hug"
       },
       {
-        "cell": "2,2,2,2",
-        "score": 0.3727,
-        "label": "agent:pack-aware-focus"
+        "cell": "2,3,1,3",
+        "score": 0.7357,
+        "label": "agent:whiff-tight-with-exec"
       },
       {
-        "cell": "2,2,1,2",
-        "score": 0.3572,
-        "label": "agent:tempo-pulse-3s"
-      },
-      {
-        "cell": "3,0,1,2",
-        "score": 0.3501,
-        "label": "agent:damage-committed-close"
-      },
-      {
-        "cell": "0,0,3,2",
-        "score": 0.3465,
+        "cell": "1,3,3,3",
+        "score": 0.7218,
         "label": "baseline"
-      },
-      {
-        "cell": "3,3,2,3",
-        "score": 0.3453,
-        "label": "ready-aware-hitrun"
       }
     ]
   },
   "dps": {
-    "coverage": 8,
+    "coverage": 5,
     "maxCells": 256,
     "best": {
-      "label": "agent:cd-opportunistic-dive",
-      "score": 0.4077765891992878,
-      "cell": "1,1,3,2"
+      "label": "agent:whiff-tight-with-exec",
+      "score": 0.4062223702414331,
+      "cell": "3,2,2,2"
     },
     "elites": [
       {
-        "cell": "1,1,3,2",
-        "score": 0.4078,
-        "label": "agent:cd-opportunistic-dive"
+        "cell": "3,2,2,2",
+        "score": 0.4062,
+        "label": "agent:whiff-tight-with-exec"
       },
       {
-        "cell": "3,0,1,2",
-        "score": 0.4014,
-        "label": "agent:damage-committed-close"
+        "cell": "3,3,0,2",
+        "score": 0.4005,
+        "label": "agent:time-phase-opener"
       },
       {
-        "cell": "2,2,2,2",
-        "score": 0.4009,
-        "label": "agent:pack-aware-focus"
-      },
-      {
-        "cell": "2,2,1,2",
-        "score": 0.3952,
-        "label": "agent:tempo-pulse-3s"
-      },
-      {
-        "cell": "0,0,3,0",
-        "score": 0.3926,
+        "cell": "2,0,3,0",
+        "score": 0.3991,
         "label": "baseline"
       },
       {
-        "cell": "3,3,0,3",
-        "score": 0.3799,
-        "label": "disciplined-hug"
+        "cell": "1,1,3,3",
+        "score": 0.3899,
+        "label": "agent:far-tank-committed"
+      },
+      {
+        "cell": "0,3,2,3",
+        "score": 0.0791,
+        "label": "stand-at-max-range"
       }
     ]
   },
   "control": {
-    "coverage": 8,
+    "coverage": 5,
     "maxCells": 256,
     "best": {
-      "label": "agent:tempo-pulse-3s",
-      "score": 0.4452462275016951,
-      "cell": "2,2,1,2"
+      "label": "agent:time-phase-opener",
+      "score": 0.43371550984000545,
+      "cell": "3,3,0,1"
     },
     "elites": [
       {
-        "cell": "2,2,1,2",
-        "score": 0.4452,
-        "label": "agent:tempo-pulse-3s"
+        "cell": "3,3,0,1",
+        "score": 0.4337,
+        "label": "agent:time-phase-opener"
       },
       {
-        "cell": "0,1,3,2",
-        "score": 0.4386,
-        "label": "agent:hp-wedge-with-cd-adjust"
+        "cell": "3,0,3,2",
+        "score": 0.4308,
+        "label": "baseline"
       },
       {
-        "cell": "3,3,0,3",
-        "score": 0.4362,
-        "label": "disciplined-hug"
+        "cell": "1,1,3,3",
+        "score": 0.4196,
+        "label": "agent:far-tank-committed"
       },
       {
-        "cell": "1,2,2,2",
-        "score": 0.4333,
-        "label": "agent:pack-aware-focus"
+        "cell": "2,2,2,1",
+        "score": 0.4191,
+        "label": "agent:whiff-tight-with-exec"
       },
       {
-        "cell": "3,3,2,3",
-        "score": 0.4255,
-        "label": "ready-aware-hitrun"
-      },
-      {
-        "cell": "2,0,1,2",
-        "score": 0.4213,
-        "label": "agent:damage-committed-close"
+        "cell": "0,3,2,3",
+        "score": 0.049,
+        "label": "stand-at-max-range"
       }
     ]
   },
   "support": {
-    "coverage": 8,
+    "coverage": 5,
     "maxCells": 256,
     "best": {
-      "label": "disciplined-hug",
-      "score": 0.4485901096175067,
-      "cell": "3,3,0,3"
+      "label": "baseline",
+      "score": 0.40993833114584916,
+      "cell": "3,0,3,2"
     },
     "elites": [
       {
-        "cell": "3,3,0,3",
-        "score": 0.4486,
-        "label": "disciplined-hug"
-      },
-      {
         "cell": "3,0,3,2",
-        "score": 0.4222,
+        "score": 0.4099,
         "label": "baseline"
       },
       {
-        "cell": "0,1,3,2",
-        "score": 0.4091,
-        "label": "agent:hp-wedge-with-cd-adjust"
+        "cell": "2,2,2,1",
+        "score": 0.0576,
+        "label": "agent:whiff-tight-with-exec"
       },
       {
-        "cell": "1,2,2,2",
-        "score": 0.4063,
-        "label": "agent:pack-aware-focus"
+        "cell": "3,3,0,1",
+        "score": 0.0443,
+        "label": "agent:time-phase-opener"
       },
       {
-        "cell": "2,2,1,2",
-        "score": 0.3256,
-        "label": "agent:tempo-pulse-3s"
+        "cell": "1,1,3,3",
+        "score": 0.0379,
+        "label": "agent:far-tank-committed"
       },
       {
-        "cell": "3,3,2,3",
-        "score": 0.0664,
-        "label": "ready-aware-hitrun"
+        "cell": "0,3,2,3",
+        "score": -0.3148,
+        "label": "stand-at-max-range"
       }
     ]
   }

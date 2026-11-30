@@ -10,12 +10,13 @@
 // Owner 2026-11-28 — parallelism ask + per-candidate cache. Cache key = sha256 of candidate id +
 // bandBody + EVALUATOR_VERSION; must match propose.mjs's _cacheKey.
 import { evaluate, scoreConfig, BUILD_KIT_POOL } from './evaluator.mjs';
+import { SEARCH_INLINE_SRC } from './combat-search.mjs';
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pathMod from 'node:path';
 import { createHash } from 'node:crypto';
 
-const EVALUATOR_VERSION = 'v4-2026-11-29-multi-build';
+const EVALUATOR_VERSION = 'v5-2026-11-29-matrix-weighted';   // keep in sync with propose.mjs
 const CACHE_DIR = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'results-cache');
 
 // Keep these in sync with propose.mjs. Any drift breaks master/worker consistency.
@@ -48,7 +49,7 @@ const MAIN_BUILDS = (() => {
   }
   return [...byRole.values()];
 })();
-const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi'] };
+const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202, 311, 419, 523, 631, 743, 857, 971, 1087, 1201, 1319, 1433, 1549, 1663, 1783, 1901], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi'] };
 
 // Mirror propose.mjs's JUDGE exactly. For simplicity, hard-code the mobaGroundTruthJudge body here.
 function JUDGE(result, ctx) {
@@ -105,9 +106,15 @@ function toConfig(cand, enemy, catOverride) {
          var rawFn = ${cand.bandBody};
          if (typeof rawFn !== 'function') return { min: 80, max: 140, rush: 85, role: 'bruiser', hp: 1 };
          var b = this;
-         var es = Array.isArray(b && b.enemies) ? b.enemies.map(function(e){ return Object.freeze({ alive: !!(e&&e.alive), hp: +(e&&e.hp)||0, maxhp: +(e&&e.maxhp)||1, role: e&&e.role, species: e&&e.species }); }) : [];
-         var tm = Array.isArray(b && b.team) ? b.team.map(function(m){ return Object.freeze({ alive: !!(m&&m.alive), hp: +(m&&m.hp)||0, maxhp: +(m&&m.maxhp)||1 }); }) : [];
-         var safeThis = Object.freeze({ enemies: Object.freeze(es), team: Object.freeze(tm), t: +(b&&b.t)||0, _stomp: +(b&&b._stomp)||0, _closing: +(b&&b._closing)||0, aiP: Object.freeze(Object.assign({}, (b&&b.aiP)||{})) });
+         // Owner 2026-11-29 第1刀: expose cast-lock / windup state so bandBodies can reason about
+         // enemy telegraph windows (whiff-punish) and teammate cast lock. All fields shipped-already
+         // (battle.js: e.telegraph / e._beamRoot / e._castSlow / e.rotReady / f._castRoot / f._beamRoot / f._leapT).
+         var es = Array.isArray(b && b.enemies) ? b.enemies.map(function(e){ return Object.freeze({ alive: !!(e&&e.alive), hp: +(e&&e.hp)||0, maxhp: +(e&&e.maxhp)||1, role: e&&e.role, species: e&&e.species, telegraph: +(e&&e.telegraph)||0, telegraphKind: (e&&e.telegraphKind)||null, _beamRoot: +(e&&e._beamRoot)||0, _castSlow: +(e&&e._castSlow)||0, rotReady: +(e&&e.rotReady)||0, _castT: +(e&&e._castT)||0, _lastCastT: +(e&&e._lastCastT)||0 }); }) : [];
+         var tm = Array.isArray(b && b.team) ? b.team.map(function(m){ return Object.freeze({ alive: !!(m&&m.alive), hp: +(m&&m.hp)||0, maxhp: +(m&&m.maxhp)||1, _castRoot: +(m&&m._castRoot)||0, _beamRoot: +(m&&m._beamRoot)||0, _leapT: +(m&&m._leapT)||0 }); }) : [];
+         ${SEARCH_INLINE_SRC}
+         var safeThisCore = { enemies: Object.freeze(es), team: Object.freeze(tm), t: +(b&&b.t)||0, _stomp: +(b&&b._stomp)||0, _closing: +(b&&b._closing)||0, aiReact: +(b&&b.aiReact)||1, aiP: Object.freeze(Object.assign({}, (b&&b.aiP)||{})) };
+         safeThisCore.search = function(bandOptions, frames){ return __rsiSearch(f, safeThisCore, bandOptions, frames); };
+         var safeThis = Object.freeze(safeThisCore);
          return rawFn.call(safeThis, f);`
       );
     } catch (_) { band = null; }
@@ -199,6 +206,11 @@ function runCandidate(candidate) {
   };
 }
 
+// NOTE (owner 2026-11-29 role-lock guard): worker does NOT enforce role-lock itself. It only
+// writes a cache row; propose.mjs's master gates archive admission via roleGuardCheck() when it
+// reads the cache back. Keeping the guard master-side keeps one source of truth (the P-table
+// thresholds live in propose.mjs) and lets `RSI_ROLE_LOCK=0` toggle behavior without rebuilding
+// stale caches.
 // Signal to parent that the worker's imports are done and the message handler is live. Without
 // this, parent's child.send() could race ahead of our message handler registration and the
 // 'candidate' payload would be delivered to a pre-import state (observed as 'rawFn is not defined'

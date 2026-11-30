@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cat Bond — Replay Compare (RLHF) | 猫猫纽带 回放比较</title>
+<meta name="description" content="Owner RLHF labeling: pair two Cat Bond replays and pick which one plays better." />
+<style>
+  :root { color-scheme: light; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+         background:#f5f1e6; color:#2a2a2a; }
+  header { padding:14px 18px; background:#fff; border-bottom:1px solid #e3dcc8; }
+  h1 { margin:0; font-size:18px; }
+  .sub { font-size:12px; color:#777; margin-top:3px; }
+  main { padding:12px; max-width:1200px; margin:0 auto; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .col { flex:1 1 440px; min-width:360px; background:#fff; border:1px solid #e3dcc8;
+         border-radius:10px; padding:10px; }
+  select { width:100%; padding:6px 8px; font-size:13px; }
+  canvas { width:100%; height:300px; background:#1b2b1e; border-radius:6px; display:block; margin-top:8px; }
+  .meta { font-size:11px; color:#888; margin-top:6px; min-height:28px; }
+  .controls { margin:14px 0; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  button.vote { padding:14px 22px; font-size:16px; font-weight:700; border-radius:8px;
+                border:2px solid #4a7; background:#e9f5ec; color:#1a4a2a; cursor:pointer; }
+  button.vote:hover { background:#d4ecd9; }
+  button.vote.tie { border-color:#888; background:#f0f0f0; color:#333; }
+  button.ghost { padding:8px 14px; border-radius:6px; border:1px solid #bbb; background:#fff; cursor:pointer; font-size:13px; }
+  .playbar { display:flex; gap:8px; align-items:center; margin-top:8px; font-size:12px; }
+  .playbar input[type=range] { flex:1; }
+  .status { font-size:12px; color:#444; margin:10px 0; min-height:18px; }
+  .prefs { margin-top:20px; padding:10px; background:#fff; border:1px solid #e3dcc8; border-radius:8px; font-size:12px; }
+  .prefs h2 { margin:0 0 6px; font-size:14px; }
+  code { font-family: "SF Mono", Menlo, monospace; font-size:11px; color:#555; }
+  .backlink { font-size:12px; color:#2a6; text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="h-title">Cat Bond — Replay Compare (RLHF)</h1>
+  <div class="sub" id="h-sub">Pair two replays and pick which one plays better. Preferences train the Bradley-Terry reward head RSI uses as 20% of total reward.</div>
+  <div class="sub"><a class="backlink" href="/cat-bond/">← Cat Bond</a></div>
+</header>
+<main>
+  <div class="status" id="status"></div>
+  <div class="row">
+    <div class="col">
+      <label id="lbl-a">Replay A</label>
+      <select id="sel-a"></select>
+      <canvas id="cv-a" width="600" height="300"></canvas>
+      <div class="meta" id="meta-a"></div>
+      <div class="playbar">
+        <button class="ghost" id="play-a">▶</button>
+        <input type="range" id="scrub-a" min="0" max="0" value="0" step="1">
+        <span id="t-a">0 / 0</span>
+      </div>
+    </div>
+    <div class="col">
+      <label id="lbl-b">Replay B</label>
+      <select id="sel-b"></select>
+      <canvas id="cv-b" width="600" height="300"></canvas>
+      <div class="meta" id="meta-b"></div>
+      <div class="playbar">
+        <button class="ghost" id="play-b">▶</button>
+        <input type="range" id="scrub-b" min="0" max="0" value="0" step="1">
+        <span id="t-b">0 / 0</span>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="vote" id="vote-a">A plays better / A 更好</button>
+    <button class="vote tie" id="vote-tie">Tie / 平局</button>
+    <button class="vote" id="vote-b">B plays better / B 更好</button>
+  </div>
+  <div class="controls">
+    <button class="ghost" id="sync-play">▶ Sync play both / 同步播放</button>
+    <button class="ghost" id="export">Export prefs JSON / 导出</button>
+    <button class="ghost" id="refresh">Refresh list / 刷新</button>
+  </div>
+  <div class="prefs">
+    <h2 id="prefs-title">Labeled preferences / 已标记偏好</h2>
+    <div id="prefs-count">0</div>
+    <div><code id="prefs-sample"></code></div>
+  </div>
+</main>
+<script>
+(function(){
+  'use strict';
+  const INDEX_KEY = 'mw-replay-index';
+  const PREFS_KEY = 'mw-rlhf-prefs';
+  const ELEM_COLOR = {
+    fire:'#f36', water:'#39f', wind:'#8c8', earth:'#c96',
+    light:'#fe8', dark:'#639', lightning:'#ff6', ice:'#9ef',
+    neutral:'#bbb', null:'#bbb'
+  };
+
+  function lang() {
+    try { if (window.MorrowwishI18n && window.MorrowwishI18n.get) return window.MorrowwishI18n.get(); } catch(_){}
+    return (document.documentElement.lang || 'en').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+  }
+  const isZh = lang() === 'zh';
+  if (isZh) {
+    document.getElementById('h-title').textContent = '猫猫纽带 — 回放比较（RLHF）';
+    document.getElementById('h-sub').textContent = '配对两场回放，选出更好的那场。偏好训练 Bradley-Terry 奖励头部，RSI 将其作为 20% 的总奖励。';
+    document.getElementById('lbl-a').textContent = '回放 A';
+    document.getElementById('lbl-b').textContent = '回放 B';
+    document.getElementById('prefs-title').textContent = '已标记偏好';
+  }
+
+  function readIndex(){ try { return JSON.parse(localStorage.getItem(INDEX_KEY) || '[]') || []; } catch(_){ return []; } }
+  function readPrefs(){ try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '[]') || []; } catch(_){ return []; } }
+  function writePrefs(p){ try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch(_){} }
+  function loadReplay(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(_){ return null; } }
+
+  const state = { a:null, b:null, iA:0, iB:0, playingA:false, playingB:false, lastTick:0 };
+
+  function fmtOpt(entry) {
+    const when = new Date(entry.stamp).toLocaleString();
+    const team = (entry.team || []).join('+') || '?';
+    const enemy = (entry.enemies || []).join('+') || '?';
+    const result = entry.result || '?';
+    return `${when} · ${team} vs ${enemy} · ${result} · ${entry.frames}f`;
+  }
+
+  function populate() {
+    const idx = readIndex();
+    idx.sort((a,b)=>(b.stamp||0)-(a.stamp||0));
+    const selA = document.getElementById('sel-a');
+    const selB = document.getElementById('sel-b');
+    selA.innerHTML = ''; selB.innerHTML = '';
+    if (!idx.length) {
+      const opt = document.createElement('option');
+      opt.textContent = isZh ? '(暂无回放 — 先去打几场战斗)' : '(no replays yet — play some battles)';
+      opt.value = '';
+      selA.appendChild(opt.cloneNode(true));
+      selB.appendChild(opt);
+      document.getElementById('status').textContent = isZh
+        ? '暂无回放。先去 /cat-bond/ 打几场战斗；回放会自动保存。'
+        : 'No replays yet. Play some battles at /cat-bond/; replays save automatically.';
+      return;
+    }
+    for (const e of idx) {
+      const o1 = document.createElement('option'); o1.value = e.key; o1.textContent = fmtOpt(e); selA.appendChild(o1);
+      const o2 = document.createElement('option'); o2.value = e.key; o2.textContent = fmtOpt(e); selB.appendChild(o2);
+    }
+    selA.selectedIndex = 0;
+    selB.selectedIndex = Math.min(1, idx.length-1);
+    loadSide('A'); loadSide('B');
+    document.getElementById('status').textContent =
+      (isZh ? '已加载 ' : 'Loaded ') + idx.length + (isZh ? ' 场回放。' : ' replays.');
+  }
+
+  function loadSide(side) {
+    const key = document.getElementById('sel-' + side.toLowerCase()).value;
+    if (!key) return;
+    const rp = loadReplay(key);
+    if (!rp) return;
+    const slot = side === 'A' ? 'a' : 'b';
+    state[slot] = { key, data: rp };
+    state['i' + side] = 0;
+    const scrub = document.getElementById('scrub-' + slot);
+    scrub.max = Math.max(0, rp.frames.length - 1);
+    scrub.value = 0;
+    const meta = document.getElementById('meta-' + slot);
+    meta.textContent = (isZh ? '结果: ' : 'result: ') + (rp.result || '?')
+      + ' · ' + (isZh ? '时长 ' : 'dur ') + (rp.duration || '?') + 's'
+      + ' · ' + rp.frames.length + (isZh ? ' 帧' : ' frames');
+    draw(side);
+  }
+
+  function draw(side) {
+    const slot = side === 'A' ? 'a' : 'b';
+    const s = state[slot];
+    const cv = document.getElementById('cv-' + slot);
+    const ctx = cv.getContext('2d');
+    // Use CSS pixel size for the backing store so our canvas (300 CSS px tall)
+    // doesn't paint into a 1:1 300 CSS px → 600 backing-store area (the attribute).
+    cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+    const W = cv.width, H = cv.height;
+    ctx.fillStyle = '#1b2b1e'; ctx.fillRect(0,0,W,H);
+    if (!s) return;
+    const fr = s.data.frames[state['i' + side]];
+    if (!fr) return;
+    // Battle world is 800×500-ish; scale into the canvas.
+    const SW = 800, SH = 500;
+    const sx = W / SW, sy = H / SH;
+    const scale = Math.min(sx, sy);
+    const offX = (W - SW * scale) / 2, offY = (H - SH * scale) / 2;
+
+    function dot(x, y, hp, max, elem, friendly) {
+      const r = 6 + 12 * Math.max(0, Math.min(1, hp/Math.max(1,max)));
+      const cx = offX + x * scale, cy = offY + y * scale;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2);
+      ctx.fillStyle = ELEM_COLOR[elem] || ELEM_COLOR.neutral;
+      ctx.globalAlpha = hp > 0 ? 0.95 : 0.25;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = friendly ? '#9f9' : '#f88';
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    for (const f of (fr.team || [])) dot(f.x, f.y, f.hp, f.max, f.elem, true);
+    for (const e of (fr.enemies || [])) dot(e.x, e.y, e.hp, e.max, e.elem, false);
+    // t-stamp
+    ctx.fillStyle = '#fff'; ctx.font = '11px monospace';
+    ctx.fillText('t=' + (fr.t || 0).toFixed(2) + 's', 6, 14);
+    document.getElementById('t-' + slot).textContent =
+      (state['i'+side]+1) + ' / ' + s.data.frames.length;
+    document.getElementById('scrub-' + slot).value = state['i' + side];
+  }
+
+  function stepTime(now) {
+    const dt = Math.min(0.1, (now - state.lastTick) / 1000 || 0);
+    state.lastTick = now;
+    // Replay frames are captured every ~10 game-update ticks, i.e. ~6/s.
+    // Advance at 6 frames/sec so playback matches captured cadence.
+    if (state.playingA && state.a) {
+      state.iA += dt * 6;
+      if (state.iA >= state.a.data.frames.length - 1) { state.iA = state.a.data.frames.length - 1; state.playingA = false; }
+      state.iA = Math.max(0, state.iA);
+      draw('A');
+    }
+    if (state.playingB && state.b) {
+      state.iB += dt * 6;
+      if (state.iB >= state.b.data.frames.length - 1) { state.iB = state.b.data.frames.length - 1; state.playingB = false; }
+      state.iB = Math.max(0, state.iB);
+      draw('B');
+    }
+    requestAnimationFrame(stepTime);
+  }
+
+  function savePref(winner) {
+    if (!state.a || !state.b) return;
+    const prefs = readPrefs();
+    prefs.push({
+      a_id: state.a.key,
+      b_id: state.b.key,
+      winner, // 'a' | 'b' | 'tie'
+      stamp: Date.now(),
+    });
+    writePrefs(prefs);
+    renderPrefs();
+    document.getElementById('status').textContent =
+      (isZh ? '已记录偏好: ' : 'logged pref: ') + winner;
+  }
+
+  function renderPrefs() {
+    const p = readPrefs();
+    document.getElementById('prefs-count').textContent =
+      (isZh ? '共 ' : 'total: ') + p.length;
+    document.getElementById('prefs-sample').textContent =
+      p.slice(-3).map(x => `${x.a_id.slice(-6)} vs ${x.b_id.slice(-6)} → ${x.winner}`).join('  |  ');
+  }
+
+  // Wire up
+  document.getElementById('sel-a').addEventListener('change', () => loadSide('A'));
+  document.getElementById('sel-b').addEventListener('change', () => loadSide('B'));
+  document.getElementById('scrub-a').addEventListener('input', (e) => { state.iA = +e.target.value; draw('A'); });
+  document.getElementById('scrub-b').addEventListener('input', (e) => { state.iB = +e.target.value; draw('B'); });
+  document.getElementById('play-a').addEventListener('click', () => { state.playingA = !state.playingA; });
+  document.getElementById('play-b').addEventListener('click', () => { state.playingB = !state.playingB; });
+  document.getElementById('sync-play').addEventListener('click', () => {
+    state.iA = 0; state.iB = 0; state.playingA = true; state.playingB = true;
+  });
+  document.getElementById('vote-a').addEventListener('click', () => savePref('a'));
+  document.getElementById('vote-b').addEventListener('click', () => savePref('b'));
+  document.getElementById('vote-tie').addEventListener('click', () => savePref('tie'));
+  document.getElementById('refresh').addEventListener('click', populate);
+  document.getElementById('export').addEventListener('click', () => {
+    const prefs = readPrefs();
+    const blob = new Blob([JSON.stringify(prefs, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'rlhf-prefs-' + Date.now() + '.json';
+    a.click();
+  });
+
+  populate();
+  renderPrefs();
+  state.lastTick = performance.now();
+  requestAnimationFrame(stepTime);
+})();
+</script>
+</body>
+</html>

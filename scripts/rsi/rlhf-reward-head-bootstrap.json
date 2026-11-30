@@ -1,0 +1,10 @@
+{
+  "baseline": 4.418402567467804,
+  "disciplined-hug": 4.418402567467804,
+  "agent:damage-committed-close": 4.418402567467804,
+  "agent:hp-wedge-with-cd-adjust": 1.3448317833797,
+  "agent:pack-aware-focus": -0.5508506483663516,
+  "ready-aware-hitrun": -4.540266485871443,
+  "agent:tempo-pulse-3s": -2.471458543799266,
+  "stand-at-max-range": -7.037463807746048
+}

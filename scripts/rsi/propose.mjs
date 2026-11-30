@@ -44,6 +44,7 @@
  *   scripts/rsi/. Not wired into `npm run check`.
  */
 import { evaluate, scoreConfig, DEFAULT_WEIGHTS, updatePairPosterior, BUILD_KIT_POOL } from './evaluator.mjs';
+import { getMatrixScorer } from './combat-matrix-reward.mjs';
 import { makeArchive } from './archive.mjs';
 import { writeFileSync, readFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -57,7 +58,13 @@ import { cpus } from 'node:os';
 // 1-2 min evaluate() call. Fork worker = scripts/rsi/propose-worker.mjs runs a single candidate
 // and writes to CACHE_DIR/<key>.json. Master reads back, aggregates, archives.
 const CACHE_DIR = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'results-cache');
-const EVALUATOR_VERSION = 'v4-2026-11-29-multi-build';          // bump when evaluator semantics change
+const EVALUATOR_VERSION = 'v5-2026-11-29-matrix-weighted';      // bump when evaluator semantics change
+// Owner 2026-11-29: after correlation probe ρ(judge, combat-matrix)=−0.300, blend the owner-visible
+// ship-gate matrix into the reward so RSI cycles move the gate instead of farming judge Nash.
+// Blend coefficients: MATRIX_W=0.7 (ship gate), JUDGE_W=0.3 (keep the "can it win" signal).
+// Matrix is scaled into the same 0..1 band as judge so the sum lives in a readable range.
+const MATRIX_W = 0.7;
+const JUDGE_W  = 0.3;
 function _cacheKey(candidate) {
   // Owner 2026-11-28 debug: master was hashing candidate.band.toString() (the safeThis-wrapper
   // function text, identical for every agent-proposed candidate) while propose-worker.mjs hashed
@@ -167,8 +174,70 @@ const MAIN_BUILDS = (() => {
 })();
 // Per-role archives: each role learns its own best positioning rules, independent of other roles.
 const ROLE_ARCHIVES = Object.fromEntries(MAIN_BUILDS.map(kit => [kit.build, makeArchive()]));
+// -----------------------------------------------------------------------------------------------
+// Owner 2026-11-29 ROLE-LOCK GUARD. A tank/fighter/assassin build whose winning bandBody returns
+// far-standoff distances (min>120) optimizes score but destroys role fantasy; same for
+// dps/control/support that hug (min<80). Guard samples the candidate's band at 3 canonical
+// states and rejects it from archive admission (BOTH the legacy single ARCHIVE and per-role
+// ROLE_ARCHIVES) when the returned `min` violates the role's canonical stance (mirror of
+// battle.js:1226-1234 P table). Opt-out via `RSI_ROLE_LOCK=0` for A/B comparison cycles.
+// -----------------------------------------------------------------------------------------------
+const RSI_ROLE_LOCK_ON = process.env.RSI_ROLE_LOCK !== '0';
+const FRONTLINE_MAX_MIN = { tank: 100, fighter: 140, assassin: 110 };    // frontliners must stay close
+const BACKLINE_MIN_MIN  = 80;                                            // dps/control/support must keep standoff
+const ROLE_LOCK_STATS = { consideredARCHIVE: 0, rejectedARCHIVE: 0, rejectedRoleWrites: 0 };
+function roleGuardCheck(candidate, build) {
+  if (!RSI_ROLE_LOCK_ON) return { pass: true, reason: 'disabled' };
+  if (!candidate || typeof candidate.band !== 'function') return { pass: true, reason: 'no-band' };
+  // Minimum plausible `this` for a bandBody that reads enemies/team/t/_closing (mirror of the
+  // safeThis built in the agent-candidate wrapper at line 458).
+  const probeThis = { enemies: [], team: [], t: 0, aiP: {}, _stomp: 0, _closing: 0 };
+  const states = [
+    { tag: 'hp=1.0,ready',   f: { hp: 100, maxhp: 100, cd: { q: 0,   e: 0   }, cat: { buildType: build } } },
+    { tag: 'hp=0.5,ready',   f: { hp: 50,  maxhp: 100, cd: { q: 0,   e: 0   }, cat: { buildType: build } } },
+    { tag: 'hp=0.2,cooling', f: { hp: 20,  maxhp: 100, cd: { q: 3,   e: 3   }, cat: { buildType: build } } },
+  ];
+  const frontlineCap = FRONTLINE_MAX_MIN[build];      // tank/fighter/assassin
+  const isBackline = !frontlineCap && (build === 'dps' || build === 'control' || build === 'support');
+  for (const st of states) {
+    let band;
+    // Malformed candidates → PASS (don't double-penalize; other guards already reject them).
+    try { band = candidate.band.call(probeThis, st.f); }
+    catch (_) { return { pass: true, reason: 'threw' }; }
+    if (!band || !Number.isFinite(band.min)) return { pass: true, reason: 'no-min' };
+    if (frontlineCap != null && band.min > frontlineCap) {
+      return { pass: false, reason: `min=${band.min.toFixed(0)} > ${frontlineCap} at ${st.tag}` };
+    }
+    if (isBackline && band.min < BACKLINE_MIN_MIN) {
+      return { pass: false, reason: `min=${band.min.toFixed(0)} < ${BACKLINE_MIN_MIN} at ${st.tag}` };
+    }
+  }
+  return { pass: true, reason: 'ok' };
+}
+function _winningBuild(perBuild) {
+  if (!Array.isArray(perBuild) || !perBuild.length) return null;
+  const score = pb => Number.isFinite(pb?.scoreJudge) ? pb.scoreJudge : (pb?.run?.scoreJudge ?? -Infinity);
+  return perBuild.reduce((a, b) => score(b) > score(a) ? b : a).build;
+}
+// Wraps the legacy single-ARCHIVE admission with a role-lock check on the candidate's WINNING
+// build (the build whose scoreJudge is highest in perBuild). Used at all 4 archive-add sites.
+function _admitToARCHIVE(result, scoreJudge, candidate, perBuild) {
+  ROLE_LOCK_STATS.consideredARCHIVE++;
+  const winBuild = _winningBuild(perBuild);
+  if (winBuild) {
+    const g = roleGuardCheck(candidate, winBuild);
+    if (!g.pass) {
+      ROLE_LOCK_STATS.rejectedARCHIVE++;
+      console.log(`[role-lock] rejected ${candidate.id || candidate.label} from ARCHIVE on winning-build=${winBuild}: ${g.reason}`);
+      return;
+    }
+  }
+  ARCHIVE.add(result, scoreJudge, candidate, candidate.id || candidate.label);
+}
 // Feed per-build archive points into their role archive. Called both from master's serial path
-// AND from the cache-hit paths (so worker results flow in too).
+// AND from the cache-hit paths (so worker results flow in too). Each pb is role-locked
+// independently — a tank-build pb with min>100 is skipped on the tank role archive even if
+// the candidate passed on fighter (role fantasy per-build, not aggregate).
 function _feedRoleArchives(perBuild, candidate) {
   if (!Array.isArray(perBuild)) return;
   for (const pb of perBuild) {
@@ -176,7 +245,14 @@ function _feedRoleArchives(perBuild, candidate) {
     if (!arch) continue;
     const res = pb.archiveResult || pb.run?.archivePoint?.result;
     const sj = Number.isFinite(pb.scoreJudge) ? pb.scoreJudge : pb.run?.scoreJudge;
-    if (res && Number.isFinite(sj)) arch.add(res, sj, candidate, candidate.id || candidate.label);
+    if (!(res && Number.isFinite(sj))) continue;
+    const g = roleGuardCheck(candidate, pb.build);
+    if (!g.pass) {
+      ROLE_LOCK_STATS.rejectedRoleWrites++;
+      console.log(`[role-lock] rejected ${candidate.id || candidate.label} on role=${pb.build}: ${g.reason}`);
+      continue;
+    }
+    arch.add(res, sj, candidate, candidate.id || candidate.label);
   }
 }
 // Owner 2026-11-28 pit A (self-reflect CRITICAL): 3 seeds gave winner margins of 0.012-0.020
@@ -185,7 +261,9 @@ function _feedRoleArchives(perBuild, candidate) {
 // 2σ paired-std winner gate at the announce step. 5 seeds cuts SE by ~1/√(5/3) = 1.3× over the
 // 3-seed baseline; still insufficient for TRUE statistical significance but the gate declares
 // NOISE-SUSPECT when margin < 2σ, blocking downstream auto-apply either way.
-const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi'] };
+// Owner 2026-11-29 第1刀 follow-up: seeds 5→20 to compress 2σ noise floor so cast-lock-aware
+// agents' +0.013 margin can be confirmed or refuted. SE scales 1/√n → 2× tighter than n=5.
+const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202, 311, 419, 523, 631, 743, 857, 971, 1087, 1201, 1319, 1433, 1549, 1663, 1783, 1901], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi'] };
 
 // ============================================================================================
 // CANDIDATE (PROPOSAL) SCHEMA — the clean contract an LLM proposer (or a human) emits. Every
@@ -455,14 +533,21 @@ try {
       const tm = Array.isArray(b?.team) ? b.team.map(m => Object.freeze({
         alive: !!m?.alive, hp: +m?.hp || 0, maxhp: +m?.maxhp || 1,
       })) : [];
-      const safeThis = Object.freeze({
+      // Owner 2026-11-29 刀 C: inline the search inline src here so master's own band
+      // wrapper also exposes this.search(opts). Keeps parity with propose-worker + matrix.
+      const safeThisCore = {
         enemies: Object.freeze(es),
         team: Object.freeze(tm),
         t: +b?.t || 0,
         _stomp: +b?._stomp || 0,
         _closing: +b?._closing || 0,
+        aiReact: +b?.aiReact || 1,
         aiP: Object.freeze({ ...(b?.aiP || {}) }),
-      });
+      };
+      // Simple stub for master (master runs only for validate / role-lock probe, not full sim).
+      // Returns first option. Full search runs in propose-worker.mjs / combat-matrix-reward.mjs.
+      safeThisCore.search = function(opts) { return Array.isArray(opts) && opts.length ? opts[0] : null; };
+      const safeThis = Object.freeze(safeThisCore);
       return rawFn.call(safeThis, f);
     };
     // validate across multiple cd/HP states (pit-digger: prior probe only tested cd:0,0 bothReady
@@ -475,10 +560,14 @@ try {
         { hp: 20,  maxhp: 100, cd: { q: 1.5, e: 1.5 } },  // low HP, mid cd
         { hp: 95,  maxhp: 100, cd: { q: 0.1, e: 0.1 } },  // high HP, almost-ready
       ];
+      // Owner 2026-11-29 刀 C: probe safeThis needs a `search(opts)` stub so a
+      // bandBody that calls this.search(options) validates (search-aware agents).
+      // Stub returns first option — just enough to prove bandBody returns finite min/max.
+      const searchStub = function(opts) { return Array.isArray(opts) ? opts[0] : null; };
       const probeThisList = [
-        { enemies: [], team: [], t: 0, aiP: {}, _stomp: 0, _closing: 0 },
-        { enemies: [{alive:true,hp:500,maxhp:1000,role:'bruiser'}], team: [{alive:true,hp:50,maxhp:100}], t: 5, aiP: {}, _stomp: 0.2, _closing: 0.3 },
-        { enemies: [{alive:true,hp:100,maxhp:1000},{alive:true,hp:900,maxhp:1000},{alive:true,hp:500,maxhp:1000}], team: [], t: 20, aiP: {}, _stomp: 0.5, _closing: 0.5 },
+        { enemies: [], team: [], t: 0, aiP: {}, _stomp: 0, _closing: 0, search: searchStub },
+        { enemies: [{alive:true,hp:500,maxhp:1000,role:'bruiser'}], team: [{alive:true,hp:50,maxhp:100}], t: 5, aiP: {}, _stomp: 0.2, _closing: 0.3, search: searchStub },
+        { enemies: [{alive:true,hp:100,maxhp:1000},{alive:true,hp:900,maxhp:1000},{alive:true,hp:500,maxhp:1000}], team: [], t: 20, aiP: {}, _stomp: 0.5, _closing: 0.5, search: searchStub },
       ];
       let ok = true;
       for (const probeThis of probeThisList) {
@@ -626,7 +715,10 @@ function runCandidate(candidate) {
     : 0;
   const stdSeed = Math.sqrt(varS);
   // Legacy single ARCHIVE fed from the FIGHTER archive point (cell-descriptor continuity).
-  ARCHIVE.add(primRun.archivePoint.result, scoreJudge, candidate, candidate.id || candidate.label);
+  // Role-lock: skip admission if winning build violates its canonical stance.
+  _admitToARCHIVE(primRun.archivePoint.result, scoreJudge, candidate, perBuild.map(pb => ({
+    build: pb.build, scoreJudge: pb.run.scoreJudge,
+  })));
   return {
     candidate,
     result: primRun.archivePoint.result,
@@ -662,7 +754,7 @@ function runCandidatesParallel(candidates) {
   for (const c of candidates) {
     const hit = _readCache(c);
     if (hit && Number.isFinite(hit.scoreJudge)) {
-      if (hit.archiveResult) ARCHIVE.add(hit.archiveResult, hit.scoreJudge, c, c.id || c.label);
+      if (hit.archiveResult) _admitToARCHIVE(hit.archiveResult, hit.scoreJudge, c, hit.perBuild);
       _feedRoleArchives(hit.perBuild, c);
       cached.push({ candidate: c, result: hit.archiveResult, perPoint: hit.perPoint || [], perEnemy: hit.perEnemy || [], scoreBaseline: hit.scoreBaseline, scoreJudge: hit.scoreJudge, stdSeed: hit.stdSeed || 0, _cacheHit: true });
     } else if (!c.bandBody && c.band) {
@@ -710,7 +802,7 @@ function runCandidatesParallel(candidates) {
           inflight--; done++;
           const hit = _readCache(cand);
           if (hit && Number.isFinite(hit.scoreJudge)) {
-            if (hit.archiveResult) ARCHIVE.add(hit.archiveResult, hit.scoreJudge, cand, cand.id || cand.label);
+            if (hit.archiveResult) _admitToARCHIVE(hit.archiveResult, hit.scoreJudge, cand, hit.perBuild);
             _feedRoleArchives(hit.perBuild, cand);
             results.push({ candidate: cand, result: hit.archiveResult, perPoint: hit.perPoint || [], perEnemy: hit.perEnemy || [], scoreBaseline: hit.scoreBaseline, scoreJudge: hit.scoreJudge, stdSeed: hit.stdSeed || 0, _cacheHit: false });
           } else {
@@ -734,7 +826,7 @@ function runCandidateCached(candidate) {
   if (cached && Number.isFinite(cached.scoreJudge)) {
     // Need to hydrate ARCHIVE from cached result data. Cache stores only lightweight fields +
     // the archive-result subset needed to redo ARCHIVE.add; full `result` is NOT cached.
-    if (cached.archiveResult) ARCHIVE.add(cached.archiveResult, cached.scoreJudge, candidate, candidate.id || candidate.label);
+    if (cached.archiveResult) _admitToARCHIVE(cached.archiveResult, cached.scoreJudge, candidate, cached.perBuild);
     _feedRoleArchives(cached.perBuild, candidate);
     return { candidate, result: cached.archiveResult, perPoint: cached.perPoint || [], perEnemy: cached.perEnemy || [], scoreBaseline: cached.scoreBaseline, scoreJudge: cached.scoreJudge, stdSeed: cached.stdSeed || 0, _cacheHit: true };
   }
@@ -773,7 +865,28 @@ async function main() {
     rows = CANDIDATES.map(runCandidateCached);
   }
 
-  // RANK by the external judge (the "ground-truth proxy") — that is the loop's selection signal.
+  // Owner 2026-11-29: blend in the owner-visible ship-gate matrix score. After correlation
+  // probe showed ρ(judge, matrix)=−0.300 (structural split, not noise), rank candidates by
+  // MATRIX_W × matrixScore + JUDGE_W × scoreJudge. scoreBaseline + raw judge are preserved
+  // on each row for diagnostics. Matrix runs once per candidate at process boot; ~1.5s/cand.
+  const matrixScorer = await getMatrixScorer();
+  for (const r of rows) {
+    const bandBody = r.candidate?.bandBody || null;
+    const mr = matrixScorer.matrixScoreFor(bandBody);
+    r.scoreMatrix = mr.score;
+    r.matrixParts = mr.parts;
+    r.scoreJudgeRaw = r.scoreJudge;
+    r.scoreJudge = MATRIX_W * r.scoreMatrix + JUDGE_W * r.scoreJudgeRaw;
+    // Owner 2026-11-29 第2刀-B2: scale stdSeed by JUDGE_W. matrixScoreFor is deterministic
+    // over its fixed MATRIX_SEEDS so the matrix term contributes zero per-seed variance; the
+    // blended per-seed std is therefore JUDGE_W × stdSeed_judge. Without this scale the stat
+    // gate's 2σ noise floor was computed against raw-judge variance (0.302) while margins
+    // were measured on the 0.7×matrix+0.3×judge blend, making the gate ~3.3× too strict.
+    r.stdSeedRaw = r.stdSeed;
+    r.stdSeed = JUDGE_W * (r.stdSeed || 0);
+  }
+
+  // RANK by the blended reward — this is now the loop's selection signal.
   rows.sort((a, b) => b.scoreJudge - a.scoreJudge);
 
   const out = [];
@@ -909,6 +1022,11 @@ async function main() {
       `${r}:${s.coverage}/${s.maxCells} best=${s.best ? s.best.score.toFixed(3) : '?'}`).join(' ');
     console.log(`  Per-role archives (${Object.keys(roleSummary).length} builds): ${roleLine} → rsi-archive-per-role.json`);
   } catch (e) { console.error('  (per-role archive dump skipped: ' + e.message + ')'); }
+
+  // Owner 2026-11-29 role-lock guard: end-of-cycle summary so owner can see it firing.
+  // RSI_ROLE_LOCK=0 disables the guard entirely (A/B comparison).
+  const rlState = RSI_ROLE_LOCK_ON ? 'ON' : 'OFF';
+  console.log(`  [role-lock] guard=${rlState}  rejected ${ROLE_LOCK_STATS.rejectedARCHIVE} / ${ROLE_LOCK_STATS.consideredARCHIVE} candidates from ARCHIVE; ${ROLE_LOCK_STATS.rejectedRoleWrites} per-role writes skipped this cycle.`);
 
   // Owner 2026-11-28 reviewer FIX: wire `updatePairPosterior` so the B half of the A+B pair
   // sampler actually learns. Walk per-candidate results, collect (pairKey, candidateScore)

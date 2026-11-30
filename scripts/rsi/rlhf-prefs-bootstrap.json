@@ -1,0 +1,170 @@
+[
+  {
+    "a_id": "baseline",
+    "b_id": "disciplined-hug",
+    "winner": "tie",
+    "stamp": 1795998567402
+  },
+  {
+    "a_id": "baseline",
+    "b_id": "agent:damage-committed-close",
+    "winner": "tie",
+    "stamp": 1795998567403
+  },
+  {
+    "a_id": "baseline",
+    "b_id": "agent:hp-wedge-with-cd-adjust",
+    "winner": "a",
+    "stamp": 1795998567404
+  },
+  {
+    "a_id": "baseline",
+    "b_id": "agent:pack-aware-focus",
+    "winner": "a",
+    "stamp": 1795998567405
+  },
+  {
+    "a_id": "baseline",
+    "b_id": "ready-aware-hitrun",
+    "winner": "a",
+    "stamp": 1795998567406
+  },
+  {
+    "a_id": "baseline",
+    "b_id": "agent:tempo-pulse-3s",
+    "winner": "a",
+    "stamp": 1795998567407
+  },
+  {
+    "a_id": "baseline",
+    "b_id": "stand-at-max-range",
+    "winner": "a",
+    "stamp": 1795998567408
+  },
+  {
+    "a_id": "disciplined-hug",
+    "b_id": "agent:damage-committed-close",
+    "winner": "tie",
+    "stamp": 1795998568403
+  },
+  {
+    "a_id": "disciplined-hug",
+    "b_id": "agent:hp-wedge-with-cd-adjust",
+    "winner": "a",
+    "stamp": 1795998568404
+  },
+  {
+    "a_id": "disciplined-hug",
+    "b_id": "agent:pack-aware-focus",
+    "winner": "a",
+    "stamp": 1795998568405
+  },
+  {
+    "a_id": "disciplined-hug",
+    "b_id": "ready-aware-hitrun",
+    "winner": "a",
+    "stamp": 1795998568406
+  },
+  {
+    "a_id": "disciplined-hug",
+    "b_id": "agent:tempo-pulse-3s",
+    "winner": "a",
+    "stamp": 1795998568407
+  },
+  {
+    "a_id": "disciplined-hug",
+    "b_id": "stand-at-max-range",
+    "winner": "a",
+    "stamp": 1795998568408
+  },
+  {
+    "a_id": "agent:damage-committed-close",
+    "b_id": "agent:hp-wedge-with-cd-adjust",
+    "winner": "a",
+    "stamp": 1795998569404
+  },
+  {
+    "a_id": "agent:damage-committed-close",
+    "b_id": "agent:pack-aware-focus",
+    "winner": "a",
+    "stamp": 1795998569405
+  },
+  {
+    "a_id": "agent:damage-committed-close",
+    "b_id": "ready-aware-hitrun",
+    "winner": "a",
+    "stamp": 1795998569406
+  },
+  {
+    "a_id": "agent:damage-committed-close",
+    "b_id": "agent:tempo-pulse-3s",
+    "winner": "a",
+    "stamp": 1795998569407
+  },
+  {
+    "a_id": "agent:damage-committed-close",
+    "b_id": "stand-at-max-range",
+    "winner": "a",
+    "stamp": 1795998569408
+  },
+  {
+    "a_id": "agent:hp-wedge-with-cd-adjust",
+    "b_id": "agent:pack-aware-focus",
+    "winner": "a",
+    "stamp": 1795998570405
+  },
+  {
+    "a_id": "agent:hp-wedge-with-cd-adjust",
+    "b_id": "ready-aware-hitrun",
+    "winner": "a",
+    "stamp": 1795998570406
+  },
+  {
+    "a_id": "agent:hp-wedge-with-cd-adjust",
+    "b_id": "agent:tempo-pulse-3s",
+    "winner": "a",
+    "stamp": 1795998570407
+  },
+  {
+    "a_id": "agent:hp-wedge-with-cd-adjust",
+    "b_id": "stand-at-max-range",
+    "winner": "a",
+    "stamp": 1795998570408
+  },
+  {
+    "a_id": "agent:pack-aware-focus",
+    "b_id": "ready-aware-hitrun",
+    "winner": "a",
+    "stamp": 1795998571406
+  },
+  {
+    "a_id": "agent:pack-aware-focus",
+    "b_id": "agent:tempo-pulse-3s",
+    "winner": "a",
+    "stamp": 1795998571407
+  },
+  {
+    "a_id": "agent:pack-aware-focus",
+    "b_id": "stand-at-max-range",
+    "winner": "a",
+    "stamp": 1795998571408
+  },
+  {
+    "a_id": "ready-aware-hitrun",
+    "b_id": "agent:tempo-pulse-3s",
+    "winner": "b",
+    "stamp": 1795998572407
+  },
+  {
+    "a_id": "ready-aware-hitrun",
+    "b_id": "stand-at-max-range",
+    "winner": "a",
+    "stamp": 1795998572408
+  },
+  {
+    "a_id": "agent:tempo-pulse-3s",
+    "b_id": "stand-at-max-range",
+    "winner": "a",
+    "stamp": 1795998573408
+  }
+]

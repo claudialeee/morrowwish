@@ -1,48 +1,31 @@
 {
   "_scope_caveat": "ALL ELITES BELOW ARE SCOPED TO: build=fighter, species=tangyuan(role-overridden), stats={pow:90,agi:80,vit:130,cha:60}, loadout={q:melee×1.4, e:projectile×1.1}, element=fire-only, level=16, affinity=60, enemies=doudou-1100/130 & doudou-2400/280, 1v1/1vN only (NO teammates ever — evaluator.mjs:220 builds single-cat team), target picked by engine default, persona-scoring subset={null,lazy,explorer,panicky} (masher/cautious/impatient/balanced NOT scored). Winners DO NOT generalize to tank/dps/assassin/control/support build, to non-melee-plus-projectile kits, to team fights, to target-selection decisions, to peel/focus-fire/heal-aim quality, or to other enemy types. DO NOT apply any elite to battle.js without a build-gate + a kit-kind gate + re-verification once the evaluator extension roadmap (playtest-log.md ## RSI roadmap) lands.",
-  "coverage": 8,
+  "coverage": 3,
   "grid": "4x4x4x4",
   "maxCells": 256,
-  "_binningMode": "quantile",
-  "_histObservations": 9,
+  "_binningMode": "fixed",
+  "_histObservations": 3,
   "best": {
-    "key": "0,0,3,2",
+    "key": "3,3,1,3",
     "descriptor": {
-      "engage": 0.3753333333333334,
-      "tempo": 0.7702337422222256,
-      "durability": 0.9721882997764231,
-      "efficiency": 0.9454545454545454
+      "engage": 0.8,
+      "tempo": 1,
+      "durability": 0.3,
+      "efficiency": 1
     },
-    "score": 0.3421549323069521,
+    "score": 0.38976059052677636,
     "candidate": {
-      "id": "baseline",
-      "label": "Engine default kitRangeBand",
-      "kind": "baseline",
-      "rationale": "The shipping, hand-tuned positioning policy. The bar every structural proposal must clear."
+      "id": "disciplined-hug",
+      "label": "Disciplined hug (flat tight contact band, HP-gated retreat)",
+      "kind": "rule",
+      "rationale": "Simpler structural variant: always fight at a tight contact band (34–64px) regardless of cooldown, with the same <40% HP retreat. Tests whether the win comes purely from hugging tighter than the default, or specifically from the cooldown-aware branch above."
     },
-    "label": "baseline"
+    "label": "disciplined-hug"
   },
   "elites": [
     {
-      "cell": "0,0,3,2",
-      "score": 0.3422,
-      "label": "baseline",
-      "descriptor": {
-        "engage": 0.38,
-        "tempo": 0.77,
-        "durability": 0.97,
-        "efficiency": 0.95
-      },
-      "candidate": {
-        "id": "baseline",
-        "label": "Engine default kitRangeBand",
-        "kind": "baseline",
-        "rationale": "The shipping, hand-tuned positioning policy. The bar every structural proposal must clear."
-      }
-    },
-    {
-      "cell": "3,3,0,3",
-      "score": 0.3358,
+      "cell": "3,3,1,3",
+      "score": 0.3898,
       "label": "disciplined-hug",
       "descriptor": {
         "engage": 0.8,
@@ -58,109 +41,38 @@
       }
     },
     {
-      "cell": "3,0,1,2",
-      "score": 0.3319,
-      "label": "agent:damage-committed-close",
+      "cell": "1,3,3,3",
+      "score": 0.3432,
+      "label": "baseline",
       "descriptor": {
-        "engage": 0.71,
-        "tempo": 0.93,
-        "durability": 0.39,
-        "efficiency": 0.75
+        "engage": 0.37,
+        "tempo": 0.77,
+        "durability": 0.97,
+        "efficiency": 0.93
       },
       "candidate": {
-        "id": "agent:damage-committed-close",
-        "label": "HP in [40,70] (wounded but not critical) → commit 45-75 execute band; else 85-130 safe",
-        "kind": "agent",
-        "rationale": "Counterintuitive: committed at MID HP, safe at FULL and LOW HP. Hypothesis: full HP can afford safe trades, low HP must retreat, but wounded-mid is a 'revenge' zone where aggressive execution pays off. Tests the non-monotonic HP response.",
-        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);if(hp>=0.4&&hp<=0.7){const min=45,max=75;return {min,max,rush:min,role:'assassin',hp};}const min=85,max=130;return {min,max,rush:min+5,role:'bruiser',hp};}"
+        "id": "baseline",
+        "label": "Engine default kitRangeBand",
+        "kind": "baseline",
+        "rationale": "The shipping, hand-tuned positioning policy. The bar every structural proposal must clear."
       }
     },
     {
-      "cell": "1,1,3,2",
-      "score": 0.3295,
-      "label": "agent:hp-wedge-with-cd-adjust",
+      "cell": "2,3,1,3",
+      "score": 0.3213,
+      "label": "agent:whiff-tight-with-exec",
       "descriptor": {
-        "engage": 0.61,
-        "tempo": 0.95,
-        "durability": 0.45,
-        "efficiency": 0.75
-      },
-      "candidate": {
-        "id": "agent:hp-wedge-with-cd-adjust",
-        "label": "HP>70 & any CD ready → hug 45-75; HP>70 both CD → mid 80-120; HP<=70 → retreat 125-180",
-        "kind": "agent",
-        "rationale": "Composite HP × CD. Only commit close when high HP AND a cd is ready. Should land in a new engage×durability combo cell.",
-        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const q=(f.cd&&f.cd.q)||0;const e=(f.cd&&f.cd.e)||0;const anyR=q<=0.1||e<=0.1;if(hp>0.7&&anyR){const min=45,max=75;return {min,max,rush:min,role:'assassin',hp};}if(hp>0.7){const min=80,max=120;return {min,max,rush:min+3,role:'bruiser',hp};}const min=125,max=180;return {min,max,rush:min+5,role:'bruiser',hp};}"
-      }
-    },
-    {
-      "cell": "2,2,2,2",
-      "score": 0.3022,
-      "label": "agent:pack-aware-focus",
-      "descriptor": {
-        "engage": 0.69,
-        "tempo": 0.97,
+        "engage": 0.66,
+        "tempo": 0.91,
         "durability": 0.4,
         "efficiency": 0.75
       },
       "candidate": {
-        "id": "agent:pack-aware-focus",
-        "label": "1 enemy → execute 50-85; 2 enemies → mid 90-135; 3+ → wide 130-180 for aoe sweep",
+        "id": "agent:whiff-tight-with-exec",
+        "label": "whiff 窗 0.5s 收紧 + enemy<30 exec",
         "kind": "agent",
-        "rationale": "Reads this.enemies.length. Mirrors the pack-count signal but scales UPWARD with enemy count (not inverse). Hypothesis: multi-fight wants wider band for swing-through, 1v1 wants tight execute.",
-        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const n=(Array.isArray(this.enemies)?this.enemies.filter(e=>e&&e.alive).length:1);if(n>=3){const min=130,max=180;return {min,max,rush:min+5,role:'bruiser',hp};}if(n>=2){const min=90,max=135;return {min,max,rush:min+3,role:'bruiser',hp};}const min=50,max=85;return {min,max,rush:min,role:'assassin',hp};}"
-      }
-    },
-    {
-      "cell": "3,3,2,3",
-      "score": 0.2844,
-      "label": "ready-aware-hitrun",
-      "descriptor": {
-        "engage": 0.75,
-        "tempo": 1,
-        "durability": 0.41,
-        "efficiency": 1
-      },
-      "candidate": {
-        "id": "ready-aware-hitrun",
-        "label": "Ready-aware hit-and-run (hug when melee up, pull to mid on CD, retreat <40% HP)",
-        "kind": "rule",
-        "rationale": "A positioning RULE a numeric sweep cannot express: it BRANCHES on cooldown state. When the melee special is ready, commit to contact range (34–72px) for max burst; while it recharges, pull out to 58–104px so we are not eating free hits for nothing; below 40% HP push the whole band outward to disengage. Hypothesis: better survival + faster pack clears in multi than the flat default, without sacrificing single-target output."
-      }
-    },
-    {
-      "cell": "2,2,1,2",
-      "score": 0.2722,
-      "label": "agent:tempo-pulse-3s",
-      "descriptor": {
-        "engage": 0.69,
-        "tempo": 0.96,
-        "durability": 0.39,
-        "efficiency": 0.75
-      },
-      "candidate": {
-        "id": "agent:tempo-pulse-3s",
-        "label": "Faster oscillator (3s cycle) alternating 55-90 ↔ 100-145",
-        "kind": "agent",
-        "rationale": "Shorter-period version of oscillator-wide-close (6s → 3s). Tests whether faster band pulse is better/worse — forces enemy AI to re-converge every 3s instead of 6s.",
-        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const phase=Math.floor(t/3)%2;if(phase===0){const min=55,max=90;return {min,max,rush:min,role:'assassin',hp};}const min=100,max=145;return {min,max,rush:min+5,role:'bruiser',hp};}"
-      }
-    },
-    {
-      "cell": "0,3,2,3",
-      "score": -0.2219,
-      "label": "stand-at-max-range",
-      "descriptor": {
-        "engage": 0,
-        "tempo": 1,
-        "durability": 0.4,
-        "efficiency": 1
-      },
-      "candidate": {
-        "id": "stand-at-max-range",
-        "label": "CONTROL: always stand at max range (passive kiter)",
-        "kind": "control",
-        "rationale": "Deliberately-BAD structural proposal. Parks the cat at 300–340px and never closes — a melee fighter that refuses to fight. MUST rank BELOW baseline: it cannot clear the 3-pack and stalls output. Proves the harness punishes a plausible-looking-but-wrong rule."
+        "rationale": "历史 top-pattern: whiff-window-precise 0.751. 0.5s 更紧; 加 execute override.",
+        "bandBody": "function(f){const hp=f.hp/(f.maxhp||1);const t=this.t||0;const es=Array.isArray(this.enemies)?this.enemies:[];const whiff=es.some(e=>e&&e.alive&&(e._lastCastT||0)>0&&(t-(e._lastCastT||0))<0.5);const exec=es.some(e=>e&&e.alive&&(e.hp/(e.maxhp||1))<0.3);if(whiff||exec)return{min:25,max:45,rush:25,role:'assassin',hp};return{min:95,max:140,rush:100,role:'bruiser',hp};}"
       }
     }
   ]

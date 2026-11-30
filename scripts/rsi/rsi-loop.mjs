@@ -24,7 +24,10 @@ function run(script) {
   try {
     // Owner 2026-11-28 pit A: bumped from 180000 to 900000 after seed expansion 3→9 ×
     // scenario expansion 3→5 × enemy expansion 2→7 pushed propose.mjs past the old cap.
-    return { ok: true, out: execFileSync('node', [path.join(__dirname, script)], { encoding: 'utf8', timeout: 900000 }) };
+    // Owner 2026-11-29 刀 C aftermath: bumped to 3600000 (60min) after 20-seed × 126-cell
+    // matrix × 9 candidates pushed propose.mjs to ~25-30min. Also set maxBuffer high so a
+    // chatty sub-script doesn't ENOBUFS before we can read its output.
+    return { ok: true, out: execFileSync('node', [path.join(__dirname, script)], { encoding: 'utf8', timeout: 3600000, maxBuffer: 128 * 1024 * 1024 }) };
   } catch (e) {
     return { ok: false, out: (e.stdout || '') + '\n' + (e.stderr || e.message || '') };
   }

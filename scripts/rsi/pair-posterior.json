@@ -8,58 +8,58 @@
         -0.2984963250645517
       ],
       "baseline": [
-        -0.2984963250645517,
-        -0.2984963250645517,
-        -0.2984963250645517,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.3978722794777659,
-        -0.3978722794777659,
-        -0.3978722794777659,
-        -0.40891900996240454,
-        -0.40891900996240454,
         0.08119424698676869,
         0.08119424698676869,
-        0.08119424698676869
+        0.11725301704754221,
+        0.11725301704754221,
+        0.11725301704754221,
+        0.11725301704754221,
+        0.11725301704754221,
+        0.11725301704754221,
+        0.164868320920669,
+        0.164868320920669,
+        0.164868320920669,
+        0.164868320920669,
+        0.164868320920669,
+        0.164868320920669,
+        0.164868320920669,
+        0.164868320920669
       ],
       "disciplined-hug": [
-        -0.2984963250645517,
-        -0.2984963250645517,
-        -0.2984963250645517,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.40194400847334244,
-        -0.40194400847334244,
-        -0.40194400847334244,
-        -0.40194400847334244,
-        -0.40194400847334244,
         0.07016069387636004,
         0.07016069387636004,
-        0.07016069387636004
+        0.08717126207819548,
+        0.08717126207819548,
+        0.08717126207819548,
+        0.08717126207819548,
+        0.08717126207819548,
+        0.08717126207819548,
+        0.14059754988431422,
+        0.14059754988431422,
+        0.14059754988431422,
+        0.14059754988431422,
+        0.14059754988431422,
+        0.14059754988431422,
+        0.14059754988431422,
+        0.14059754988431422
       ],
       "ready-aware-hitrun": [
-        -0.2984963250645517,
-        -0.2984963250645517,
-        -0.2984963250645517,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.3975492904479935,
-        -0.3975492904479935,
-        -0.3975492904479935,
-        -0.3975492904479935,
-        -0.3975492904479935,
         0.08387946525960754,
         0.08387946525960754,
-        0.08387946525960754
+        0.15018789489046258,
+        0.15018789489046258,
+        0.15018789489046258,
+        0.15018789489046258,
+        0.15018789489046258,
+        0.15018789489046258,
+        0.1664234283078479,
+        0.1664234283078479,
+        0.1664234283078479,
+        0.1664234283078479,
+        0.1664234283078479,
+        0.1664234283078479,
+        0.1664234283078479,
+        0.1664234283078479
       ],
       "agent:patience-mid-poke": [
         -0.2984963250645517
@@ -71,22 +71,22 @@
         -0.2984963250645517
       ],
       "stand-at-max-range": [
-        -0.2984963250645517,
-        -0.2984963250645517,
-        -0.2984963250645517,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.4040852196214385,
-        -0.45209286932347126,
-        -0.45209286932347126,
-        -0.45209286932347126,
-        -0.45209286932347126,
-        -0.45209286932347126,
         0.06997423774382694,
         0.06997423774382694,
-        0.06997423774382694
+        0.10800258280403707,
+        0.10800258280403707,
+        0.10800258280403707,
+        0.10800258280403707,
+        0.10800258280403707,
+        0.10800258280403707,
+        0.1371627338444134,
+        0.1371627338444134,
+        0.1371627338444134,
+        0.1371627338444134,
+        0.1371627338444134,
+        0.1371627338444134,
+        0.1371627338444134,
+        0.1371627338444134
       ],
       "agent:closing-aggressive": [
         -0.2984963250645517,
@@ -337,9 +337,678 @@
       ],
       "agent:tempo-pulse-3s": [
         0.12389820102980298
+      ],
+      "agent:closing-time-combo": [
+        0.1500625364390219
+      ],
+      "agent:pack-size-reactive-wide": [
+        0.15846091284055197
+      ],
+      "agent:dps-counter-adaptive": [
+        0.13735820849344627
+      ],
+      "agent:hp-cd-fourway": [
+        0.12214076042845645
+      ],
+      "agent:committed-close-sharper": [
+        0.15305022794310308
+      ],
+      "agent:pack-hp-tight-staircase": [
+        0.10519359806850226
+      ],
+      "agent:assassin-moat-plus-dps-rush": [
+        0.1148999941253862
+      ],
+      "agent:fourway-tighter": [
+        0.12296857400336025
+      ],
+      "agent:closing-time-sharpened": [
+        0.11715586122612531
+      ],
+      "agent:dps-rush-aggressive": [
+        0.11747011230228599
+      ],
+      "agent:oscillator-asymmetric": [
+        0.13304450012593938
+      ],
+      "agent:team-pressure-split": [
+        0.11593339493511923
+      ],
+      "agent:staircase-enemy-hp": [
+        0.13630752014141756
+      ],
+      "agent:execute-under-45": [
+        0.11715868475553715
+      ],
+      "agent:closing-stomp-dual-trigger": [
+        0.14088445732028243
+      ],
+      "agent:closing-asymmetric": [
+        0.10186711965797035
+      ],
+      "agent:team-aware-sacrifice": [
+        0.13022777769988425
+      ],
+      "agent:oscillator-5s-asymmetric-wide": [
+        0.13508830586600473
+      ],
+      "agent:enemy-lowhp-dive": [
+        0.11253309631618902
+      ],
+      "agent:early-safe-late-commit": [
+        0.11575218076977278
+      ],
+      "agent:closing-pulse-loose": [
+        0.10418940018954403
+      ],
+      "agent:closing-asymmetric-tighter": [
+        0.10068494692730634
+      ],
+      "agent:closing-stomp-additive": [
+        0.09198857221145412
+      ],
+      "agent:closing-hp-combo": [
+        0.08381559636524843
+      ],
+      "agent:closing-four-tier": [
+        0.09537499088175838
+      ],
+      "agent:closing-with-hp-gate": [
+        0.10418940018954403
+      ],
+      "agent:closing-pulse-threshold-up": [
+        0.08911315650856999
+      ],
+      "agent:closing-pulse-exec-only": [
+        0.10440057276407111
+      ],
+      "agent:closing-pulse-threshold-down": [
+        0.10140564636707705
+      ],
+      "agent:closing-pulse-wider-exec": [
+        0.10035950367673019
+      ],
+      "agent:closing-pulse-loose-resubmit": [
+        0.10418940018954403
+      ],
+      "agent:closing-stomp-weighted": [
+        0.0889649810848605
+      ],
+      "agent:closing-hp-gate-threshold-up": [
+        0.08911315650856999
+      ],
+      "agent:closing-hp-gate-asymmetric": [
+        0.1014628543230568
+      ],
+      "agent:closing-tempo-decay": [
+        0.10910739621913834
+      ],
+      "agent:closing-pulse-retreat-far": [
+        0.10545440737218537
+      ],
+      "agent:closing-pulse-rush-tighter": [
+        0.10213732776449447
+      ],
+      "agent:closing-oscillator-fallback": [
+        0.09748685488287501
+      ],
+      "agent:closing-weighted-tighter-exec": [
+        0.1125520989696085
+      ],
+      "agent:aip-signal-reader": [
+        0.10418940018954403
+      ],
+      "agent:closing-pulse-role-bruiser": [
+        0.10418940018954403
+      ],
+      "agent:closing-execute-ultra-tight": [
+        0.10382435965097814
+      ],
+      "agent:closing-enemy-triage": [
+        0.11591720534180239
+      ],
+      "agent:closing-pulse-expanded-mid": [
+        0.08691746006971524
+      ],
+      "agent:closing-three-way-sharp": [
+        0.08428925790677727
+      ],
+      "agent:ultra-tight-exec-exec-lower": [
+        0.09129267720580025
+      ],
+      "agent:ultra-tight-exec-variant": [
+        0.08943911741224453
+      ],
+      "agent:ultra-tight-exec-tight-mid": [
+        0.09947003598210702
+      ],
+      "agent:exec-60-75": [
+        0.09718596413779163
+      ],
+      "agent:three-way-finer": [
+        0.11578048327574175
+      ],
+      "agent:three-way-enemy-execute": [
+        0.08755958893554694
+      ],
+      "agent:three-way-hp-guard": [
+        0.08428925790677727
+      ],
+      "agent:three-way-finer-5tier": [
+        0.11578048327574175
+      ],
+      "agent:three-way-thresholds-shift2": [
+        0.08481347554269969
+      ],
+      "agent:three-way-band-shift2": [
+        0.12948080057667577
+      ],
+      "agent:three-way-enemy-exec-tighter": [
+        0.0861399571375735
+      ],
+      "agent:three-way-enemy-exec-higher-thresh": [
+        0.08507626866623091
+      ],
+      "agent:three-way-plus-stomp": [
+        0.08755958893554694
+      ],
+      "agent:three-way-cd-plus": [
+        0.08936923788529239
+      ],
+      "agent:three-way-retreat-tight": [
+        0.08755958893554694
+      ],
+      "agent:exec-30-50-ultra": [
+        0.08600173002082889
+      ],
+      "agent:exec-35-55-plus-stomp": [
+        0.0861399571375735
+      ],
+      "agent:exec-35-55-hp-aware": [
+        0.0861399571375735
+      ],
+      "agent:exec-40-55-narrow": [
+        0.08563184924204437
+      ],
+      "agent:exec-35-55-tier2-tighter": [
+        0.11808804261441253
+      ],
+      "agent:exec-30-50-role-bruiser": [
+        0.08600173002082889
+      ],
+      "agent:exec-25-45-even-tighter": [
+        0.07288210239675219
+      ],
+      "agent:exec-30-50-enemyhp-easier": [
+        0.08579724100553421
+      ],
+      "agent:exec-30-50-tier1-tighter": [
+        0.10909662334074377
+      ],
+      "agent:exec-30-50-plus-closing-dive": [
+        0.09743602209662161
+      ],
+      "agent:exec-30-50-timeramp": [
+        0.08600173002082889
+      ],
+      "agent:team-hp-adaptive": [
+        0.10536596133882947
+      ],
+      "agent:closing-stomp-combined-signal": [
+        0.08428925790677727
+      ],
+      "agent:closing-power-curve": [
+        0.12003038190176507
+      ],
+      "agent:tick-adaptive": [
+        0.13760233421837553
+      ],
+      "agent:exec-30-50-hp-tiered": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-5tier-mixed": [
+        0.11338463822750999
+      ],
+      "agent:exec-30-50-close-threshold-half": [
+        0.10005638396532679
+      ],
+      "agent:exec-30-50-close-threshold-double": [
+        0.09687411287209063
+      ],
+      "agent:combined-signals-sum3": [
+        0.10448963961295743
+      ],
+      "agent:exec-30-50-rush-middle": [
+        0.08600173002082889
+      ],
+      "agent:enemy-cluster-signal": [
+        0.08600173002082889
+      ],
+      "agent:sigmoid-closing": [
+        0.0960081994933526
+      ],
+      "agent:exec-30-50-pack-aware": [
+        0.09127559324434442
+      ],
+      "agent:exec-30-50-wide-mid": [
+        0.09917837146839237
+      ],
+      "agent:hp-exec-combo": [
+        0.0873785476987704
+      ],
+      "agent:melee-heavy-reach": [
+        0.09201214985233519
+      ],
+      "agent:closing-pure-signal": [
+        0.11808251389944913
+      ],
+      "agent:wide-flat-45-105": [
+        0.12591064290271936
+      ],
+      "agent:double-exec-override": [
+        0.08600173002082889
+      ],
+      "agent:exec-28-48-tightest": [
+        0.08588881321136976
+      ],
+      "agent:exec-30-50-combo-threshold-lower": [
+        0.0852118878793442
+      ],
+      "agent:exec-30-50-tier4-wider": [
+        0.106599034288683
+      ],
+      "agent:exec-30-50-wounded-pull": [
+        0.08600173002082889
+      ],
+      "agent:three-triggers-combined": [
+        0.08600173002082889
+      ],
+      "agent:retreat-at-20pct": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-rush-higher": [
+        0.08600173002082889
+      ],
+      "agent:closing-and-stomp-sum": [
+        0.12948080057667577
+      ],
+      "agent:build-aware-tank": [
+        0.08600173002082889
+      ],
+      "agent:build-aware-dps": [
+        0.08600173002082889
+      ],
+      "agent:build-aware-support": [
+        0.08600173002082889
+      ],
+      "agent:build-full-router": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-rush-min-plus-1": [
+        0.08600173002082889
+      ],
+      "agent:champion-hp-bounds": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-overshoot-positive": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-tier3-wide": [
+        0.13382893262738205
+      ],
+      "agent:exec-30-50-tier2-shifted-tight": [
+        0.09187829051331725
+      ],
+      "agent:exec-30-50-bruiser-tag": [
+        0.08600173002082889
+      ],
+      "agent:deep-dive-30-45": [
+        0.07288090937851888
+      ],
+      "agent:no-exec-override": [
+        0.08428925790677727
+      ],
+      "agent:exec-30-50-no-retreat": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-long-retreat": [
+        0.09442574336460541
+      ],
+      "agent:closing-exec-aip": [
+        0.08600173002082889
+      ],
+      "agent:pure-closing-tiered-tight": [
+        0.10184630244719828
+      ],
+      "agent:closing-5tier-fine": [
+        0.09142366733910567
+      ],
+      "agent:closing-4tier-thresholds-tuned": [
+        0.08635148252996439
+      ],
+      "agent:exec-30-50-enemy-and-closing": [
+        0.08600173002082889
+      ],
+      "agent:three-way-plus-cd": [
+        0.11523052859191962
+      ],
+      "agent:exec-30-50-tempo-adaptive-mid": [
+        0.08383381818282487
+      ],
+      "agent:closing-and-hp-matrix": [
+        0.09773703776701631
+      ],
+      "agent:closing-smooth-interp": [
+        0.10092968018790638
+      ],
+      "agent:dps-ranged-tight": [
+        0.08600173002082889
+      ],
+      "agent:assassin-hyper-tight": [
+        0.08600173002082889
+      ],
+      "agent:closing-and-stomp-both": [
+        0.08600173002082889
+      ],
+      "agent:retreat-when-many-alive": [
+        0.08862589019818823
+      ],
+      "agent:exec-30-50-fulltemplate": [
+        0.08600173002082889
+      ],
+      "agent:closing-dense-6tier": [
+        0.0869584215918412
+      ],
+      "agent:closing-direct-interp-smoother": [
+        0.1207228967338726
+      ],
+      "agent:aip-driven-bands": [
+        0.11814283007248216
+      ],
+      "agent:exec-30-50-rush-max-aggressive": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-adaptive-mid": [
+        0.08893384470679105
+      ],
+      "agent:closing-sqrt-smooth": [
+        0.09237388445212313
+      ],
+      "agent:closing-cube-smooth": [
+        0.1248004654597713
+      ],
+      "agent:tempo-staircase": [
+        0.14620602064033839
+      ],
+      "agent:all-roles-counter-clean": [
+        0.08600173002082889
+      ],
+      "agent:champion-golden": [
+        0.08600173002082889
+      ],
+      "agent:hp-tempo-blend": [
+        0.08600173002082889
+      ],
+      "agent:closing-stomp-boost": [
+        0.08600173002082889
+      ],
+      "agent:tempo-staircase-clean": [
+        0.14620602064033839
+      ],
+      "agent:enemy-proximity-factor": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-rush-smart": [
+        0.08600173002082889
+      ],
+      "agent:closing-asymmetric-wide": [
+        0.08796136026208701
+      ],
+      "agent:cd-aware-stack": [
+        0.11489386269175195
+      ],
+      "agent:golden-with-cleaner-tiers": [
+        0.08693506665540329
+      ],
+      "agent:exec-30-50-poise-aware": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-stomp-tiebreaker": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-hp-boost-aggressive": [
+        0.11600698349483152
+      ],
+      "agent:exec-30-50-tier1-small": [
+        0.10909662334074377
+      ],
+      "agent:fresh-structure": [
+        0.11428447894536975
+      ],
+      "agent:exec-30-50-rush-adaptive": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-retreat-tiny-band": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-tier3-shifted-tighter": [
+        0.1034029133080906
+      ],
+      "agent:closing-asymmetric-wider-exec": [
+        0.10102698981628067
+      ],
+      "agent:exec-30-50-continuous-blend": [
+        0.09410549309336691
+      ],
+      "agent:exec-30-50-pure": [
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-tier2-tight": [
+        0.09088066524755978
+      ],
+      "agent:fixed-tight-50-70": [
+        0.11705340099667227
+      ],
+      "agent:fixed-far-100-140": [
+        0.15272853770855088
+      ],
+      "agent:pure-random-noise-floor": [
+        0.14068249811859335
+      ],
+      "agent:champion-exec-30-50-anchor": [
+        0.08600173002082889
+      ],
+      "agent:exec-35-55-shift-up-5": [
+        0.0861399571375735
+      ],
+      "agent:exec-40-60-lifted": [
+        0.08755958893554694
+      ],
+      "agent:exec-tri-thresholds-smoother": [
+        0.09470504250090839
+      ],
+      "agent:exec-30-50-rush-dynamic": [
+        0.08600173002082889,
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-cached-anchor": [
+        0.08600173002082889,
+        0.08600173002082889
+      ],
+      "agent:exec-30-50-tier2-cross-120": [
+        0.11730542263864219,
+        0.11730542263864219
+      ],
+      "agent:exec-30-50-asymptotic-mid": [
+        0.11589929462837845,
+        0.11589929462837845
+      ],
+      "agent:champ-anchor": [
+        0.08600173002082889
+      ],
+      "agent:champ-golden": [
+        0.08600173002082889
+      ],
+      "agent:exec-only-closing": [
+        0.11705726327744825
+      ],
+      "agent:exec-30-50-tier-shift-aggressive": [
+        0.09503787419071041
+      ],
+      "agent:exec-30-50-tier1-wider": [
+        0.11657934311403328
+      ],
+      "agent:champ-golden-40": [
+        0.08600173002082889
+      ],
+      "agent:team-aggregate-hp-signal": [
+        0.11923542041400748
+      ],
+      "agent:closing-power2-smooth": [
+        0.0900783394118373
+      ],
+      "agent:champ-golden-41": [
+        0.08600173002082889
+      ],
+      "agent:champ-golden-42": [
+        0.08600173002082889,
+        0.08600173002082889
+      ],
+      "agent:meta-combo-all": [
+        0.08600173002082889,
+        0.08600173002082889
+      ],
+      "agent:tier1-shrink-2": [
+        0.10094529793298945,
+        0.10094529793298945
+      ],
+      "agent:champ-golden-44": [
+        0.08600173002082889
+      ],
+      "agent:closing-asymmetric-rush-smart": [
+        0.08600173002082889
+      ],
+      "agent:closing-aggressive-no-retreat": [
+        0.11945421137301493
+      ],
+      "agent:closing-5tier-shift-dur": [
+        0.11722468055999802
+      ],
+      "agent:far-patient-high-dur": [
+        0.18060839586005162
+      ],
+      "agent:mid-neutral-constant": [
+        0.11715868475553715
+      ],
+      "agent:hp-cliff-low-engage": [
+        0.18714314852130232
+      ],
+      "agent:close-forever-fighter": [
+        0.11583010309772923
+      ],
+      "agent:cd-driven-pressure": [
+        0.108485905240853
+      ],
+      "agent:closing-reverse-polarity": [
+        0.15059999988609907
+      ],
+      "agent:narrow-mid-120": [
+        0.13802764253859634
+      ],
+      "agent:slow-kiter-215": [
+        0.16357067640347378
+      ],
+      "agent:exec-30-50-full-template": [
+        0.08600173002082889,
+        0.08600173002082889
+      ],
+      "agent:hp-defensive-nova": [
+        0.10583891808589263
+      ],
+      "agent:champ-reanchor": [
+        0.11945421137301493,
+        0.11945421137301493,
+        0.11945421137301493
+      ],
+      "agent:lazy-patient-opener": [
+        0.13126561326648434,
+        0.13126561326648434
+      ],
+      "agent:closing-polar-opposite-corner": [
+        0.13908729421914612
+      ],
+      "agent:cast-dance-around-telegraph": [
+        0.09615887804900003,
+        0.15887088440122893
+      ],
+      "agent:enemy-recovery-execute": [
+        0.09614763892575151,
+        0.12700018318168266
+      ],
+      "agent:cast-lock-self-protect": [
+        0.11970998442826308,
+        0.15189151317613053
+      ],
+      "agent:cast-lock-aware-whiff-punish": [
+        0.12968351656816413,
+        0.16901035023636163
+      ],
+      "agent:both-cd-ready-burst-else-mid": [
+        0.1432447833749536,
+        0.1550298384894166
+      ],
+      "agent:whiff-punish-island-v2": [
+        0.13416928865825223,
+        0.13416928865825223,
+        0.13416928865825223
+      ],
+      "agent:telegraph-dance-island-v2": [
+        0.14320535092925463,
+        0.14320535092925463,
+        0.14320535092925463
+      ],
+      "agent:full-retreat-130-170-lowtempo": [
+        0.19260625953890093,
+        0.19260625953890093,
+        0.19260625953890093
+      ],
+      "agent:low-engage-patient-ranged": [
+        0.18671927484454326,
+        0.18671927484454326,
+        0.18671927484454326
+      ],
+      "agent:whiff-window-precise": [
+        0.14364326834464453
+      ],
+      "agent:whiff-island-v3": [
+        0.12415641989267234
+      ],
+      "agent:cast-cycle-reader": [
+        0.1309022866468561
+      ],
+      "agent:castT-only-pure-whiff": [
+        0.14665198541273644
+      ],
+      "agent:castT-phased-dodge-engage": [
+        0.17002678189240622
+      ],
+      "agent:whiff-tight-with-exec": [
+        0.15791924957413556
+      ],
+      "agent:time-phase-opener": [
+        0.18199675687888767
+      ],
+      "agent:cd-double-ready-burst": [
+        0.15383816960490876
+      ],
+      "agent:hp-staircase-aggressive": [
+        0.14760934687021393
+      ],
+      "agent:far-tank-committed": [
+        0.18539143984838918
       ]
     },
-    "nObs": 25,
-    "learnedWeight": 0.5003762717290825
+    "nObs": 87,
+    "learnedWeight": 0.5000000000067499
   }
 }

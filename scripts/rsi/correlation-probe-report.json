@@ -1,0 +1,74 @@
+{
+  "stamp": "2026-11-29T19:34:32.149Z",
+  "rho": -0.30000000000000004,
+  "verdict": "JUDGE_UNFAITHFUL_REPLACE_WITH_MATRIX",
+  "pairedN": 5,
+  "rows": [
+    {
+      "id": "agent:exec-30-50-full-template",
+      "source": "archive",
+      "judgeScore": 0.3796,
+      "matrixScore": 0.9162433968185117,
+      "parts": {
+        "inEnv": 0.9355555555555555,
+        "acts": 0.9813492063492063,
+        "dmg": 0.8406525925696425
+      }
+    },
+    {
+      "id": "agent:hp-defensive-nova",
+      "source": "archive",
+      "judgeScore": 0.376,
+      "matrixScore": 0.8708727304858549,
+      "parts": {
+        "inEnv": 0.9314285714285715,
+        "acts": 0.7634920634920634,
+        "dmg": 0.841533440243855
+      }
+    },
+    {
+      "id": "agent:champ-reanchor",
+      "source": "archive",
+      "judgeScore": 0.3697,
+      "matrixScore": 0.8518231406139054,
+      "parts": {
+        "inEnv": 0.9363492063492063,
+        "acts": 0.8555555555555555,
+        "dmg": 0.7084580877606371
+      }
+    },
+    {
+      "id": "agent:lazy-patient-opener",
+      "source": "archive",
+      "judgeScore": 0.3035,
+      "matrixScore": 0.9077172371555613,
+      "parts": {
+        "inEnv": 0.9388888888888889,
+        "acts": 1,
+        "dmg": 0.7942426423703891
+      }
+    },
+    {
+      "id": "agent:closing-polar-opposite-corner",
+      "source": "archive",
+      "judgeScore": 0.2778,
+      "matrixScore": 0.9304561076435651,
+      "parts": {
+        "inEnv": 0.939047619047619,
+        "acts": 0.9742063492063492,
+        "dmg": 0.8869700942616191
+      }
+    },
+    {
+      "id": "(shipped-baseline)",
+      "source": "baseline",
+      "judgeScore": null,
+      "matrixScore": 0.9119123871600887,
+      "parts": {
+        "inEnv": 0.9361904761904762,
+        "acts": 0.8964285714285715,
+        "dmg": 0.8817714492637876
+      }
+    }
+  ]
+}

@@ -5464,6 +5464,8 @@ class CaptureBattle {
         return;
       }
       e.telegraph -= dt;
+      // Owner 2026-11-29 刀 A: keep _castT mirrored so RSI can read the live countdown.
+      e._castT = e.telegraph;
       // Re-pin smash disc to the LIVE active cat during the first half of the windup
       // so a cat-swap (or the active cat walking away) doesn't leave an orphan red circle
       // in empty grass. Lock in the late half so dodge timing stays meaningful.
@@ -5564,6 +5566,9 @@ class CaptureBattle {
         // longest/most readable wind-up of all (a clear "burst it or brace" moment).
         e.telegraph = (kind === 'enemyUlt' ? 1.7 : kind === 'smash' ? 1.4 : Math.min(1.2, 0.8 + e.rIdx * 0.1)) * (this.aiReact || 1);
         e.telegraphMax = e.telegraph;
+        // Owner 2026-11-29 刀 A: stamp a numeric windup countdown readable by RSI bandBodies.
+        // Mirrors e.telegraph during telegraphed heavy casts; stays 0 for instant rotation casts.
+        e._castT = e.telegraph;
         // INTERRUPT WINDOW: the heavy casts (nova + smash + the charged ult) can be CANCELLED if
         // you burst the enemy hard enough during the windup — a read-and-punish, not just a dodge.
         // The ult has a slightly larger budget (it's the biggest commit) but is still interruptible —
@@ -5903,6 +5908,10 @@ class CaptureBattle {
   // "敌人全程只发 projectile" — a wild cat now actually casts 咳毛球/烈焰罩/横扫 etc.
   castEnemySkill(e, me, sk) {
     if (!me || !me.alive) { me = this.nearestEnemyTeamCat(e); if (!me) return; }
+    // Owner 2026-11-29 刀 A: stamp "when was my last cast" for RSI whiff-punish bandBodies.
+    // Pairs with e._castT (set in the telegraph-start / telegraph-tick / unleashEnemySpecial path).
+    e._lastCastT = this.t;
+    e._castT = 0;
     const aim = Math.atan2(me.y - e.y, me.x - e.x);
     const col = this.elemColor(sk.element || e.element);
     const dmg = e.dmg * (sk.power || 1) * (e.status && e.status.weaken ? 0.5 : 1);
