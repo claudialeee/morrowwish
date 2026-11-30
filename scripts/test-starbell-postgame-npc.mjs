@@ -44,8 +44,8 @@ try{
   await page.waitForFunction(()=>CatBondResonance.view().ending&&__game.scene==='yard');
   const markers=page.locator('.sg-npc-talk-marker:visible');
   await markers.first().waitFor({timeout:15000});
-  const ids=await markers.evaluateAll(els=>els.map(el=>el.dataset.npcTalk));
   await page.waitForFunction(()=>{const root=document.getElementById('sunlit-garden-hotspots');const m=JSON.parse(root.dataset.guestLayout||'{"visible":[]}');return m.visible.length===m.total&&m.visible.length>0});
+  const ids=await markers.evaluateAll(els=>els.map(el=>el.dataset.npcTalk));
   const layout=await page.evaluate(()=>{
     const root=document.getElementById('sunlit-garden-hotspots'),r=root.getBoundingClientRect(),kx=root.clientWidth/r.width,ky=root.clientHeight/r.height;
     const meta=JSON.parse(root.dataset.guestLayout),buttons=[...root.querySelectorAll('.sg-npc-talk-marker:not([hidden])')].map(el=>{const b=el.getBoundingClientRect();return {id:el.dataset.npcTalk,left:(b.left-r.left)*kx,right:(b.right-r.left)*kx,top:(b.top-r.top)*ky,bottom:(b.bottom-r.top)*ky};});
@@ -56,6 +56,7 @@ try{
   const intersects=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
   for(const b of layout.buttons){const own=layout.meta.visible.find(v=>v.id===b.id);assert.ok(own,'Every bubble has a painted actor');assert.ok(b.bottom<=own.body.top+1,'Bubble belongs above the head '+b.id);assert.ok(Math.abs((b.left+b.right)/2-own.anchor)<3,'Bubble centered above its owner');for(const actor of [...layout.meta.visible.map(v=>v.body),...layout.meta.pets])assert.ok(!intersects(b,actor),'Bubble covers a cat '+b.id);}
   assert.ok(layout.meta.visible.every(v=>Math.abs(v.height-layout.meta.visible[0].height)<1),'Uniform actor height');
+  if(ending===endings[1]){const shot=await page.screenshot({type:'jpeg',quality:65});const small=await page.evaluate(async b=>{const im=new Image();im.src='data:image/jpeg;base64,'+b;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,420/im.width,420/im.height);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.65).split(',')[1];},shot.toString('base64'));console.log('GARDEN_RENDERED_THUMB '+profile+' '+small);}
 
   assert.ok(ids.includes('muling'),JSON.stringify(ids));
   for(const id of ending.returned)assert.ok(ids.includes(id),'Missing returned NPC bubble: '+id+' '+JSON.stringify(ids));
@@ -82,6 +83,7 @@ try{
    const info=await art.evaluate(el=>{const c=document.createElement('canvas');c.width=180;c.height=120;const ctx=c.getContext('2d');ctx.drawImage(el,0,0,180,120);const data=ctx.getImageData(0,0,180,120).data;const style=getComputedStyle(el);let white=0;for(let i=0;i<data.length;i+=4)if(data[i]>249&&data[i+1]>249&&data[i+2]>249)white++;return {w:el.naturalWidth,h:el.naturalHeight,filter:style.filter,blend:style.mixBlendMode,opacity:style.opacity,white:white/(180*120),thumb:c.toDataURL('image/jpeg',.45).split(',')[1]};});
    console.log('POSTCARD_SOURCE_THUMB '+info.thumb);delete info.thumb;console.log('POSTCARD_PIXELS '+JSON.stringify(info));
    assert.ok(info.w>=1000&&info.h>=600,'Original postcard art decoded');assert.equal(info.filter,'none');assert.equal(info.blend,'normal');assert.equal(info.opacity,'1');assert.ok(info.white<.20,'Postcard source must not contain large blown-out white bands');
+   const shot=await art.screenshot({type:'png',animations:'disabled'});const rendered=await page.evaluate(async base64=>{const im=new Image();im.src='data:image/png;base64,'+base64;await im.decode();const c=document.createElement('canvas');c.width=240;c.height=160;const ctx=c.getContext('2d');ctx.drawImage(im,0,0,240,160);const d=ctx.getImageData(0,0,240,160).data;let white=0,dark=0;for(let i=0;i<d.length;i+=4){if(d[i]>249&&d[i+1]>249&&d[i+2]>249)white++;if(d[i]<10&&d[i+1]<10&&d[i+2]<10)dark++;}return {white:white/(240*160),dark:dark/(240*160),thumb:c.toDataURL('image/jpeg',.65).split(',')[1]};},shot.toString('base64'));console.log('POSTCARD_RENDERED_THUMB '+rendered.thumb);assert.ok(rendered.white<.10&&rendered.dark<.05,'Actual rendered postcard has no blank white or dark bands');
    await press(postcard.locator('button'));await postcard.waitFor({state:'hidden'});await press(door);await postcard.waitFor({state:'visible'});await press(postcard.locator('button'));await postcard.waitFor({state:'hidden'});
   }
   // Existing hidden overlays must not suppress marker visibility.

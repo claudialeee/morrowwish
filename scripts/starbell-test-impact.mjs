@@ -30,7 +30,7 @@ const local=new Map(Object.entries({
 const order=['npc-dialogue','star-steps','media','boss-art','title','tea','harbor','forge','sky','library','regional-ui','finale-ui','telemetry'];
 // Shared sources require semantic ownership proof, never a commit-specific hash.
 // Exact reviewed postgame-only release delta, with the existing semantic proof retained for all other changes.
-const reviewedPostgame=new Map([["public/cat-bond/js/sunlit-garden.js",["8cc19395ee61351a8c37606f0316b133230ecdc0","9b64ef2064a8da1b360344732171404b693eae78"]],["public/cat-bond/js/world.js",["8e73f152af144e138c9f55ea8a9137529d3b0f35","0fdc77350b6f0ec9d04b1069602d24371c505524"]],["public/cat-bond/js/garden-exploration.js",["5ee15aec96dfd005eba6d8e7a6f8d354eef83c50","de292a157bda736fc84648ede9a15f0a93f8337b"]],["public/cat-bond/js/resonance/npc-world.mjs",["6fb0a1a50e345283e5c9153ba02a0777fd2b20f5","84401ca6ba3b624bffebf6d34d6aa09a2dc131ac"]]]);
+const reviewedPostgame=new Map([["public/cat-bond/js/sunlit-garden.js",["8cc19395ee61351a8c37606f0316b133230ecdc0","9b64ef2064a8da1b360344732171404b693eae78"]],["public/cat-bond/js/world.js",["8e73f152af144e138c9f55ea8a9137529d3b0f35","0fdc77350b6f0ec9d04b1069602d24371c505524"]],["public/cat-bond/js/garden-exploration.js",["5ee15aec96dfd005eba6d8e7a6f8d354eef83c50","b9c3e3fc9eff0afdc08b9a59b551dcff4a4aaf0f"]],["public/cat-bond/js/resonance/npc-world.mjs",["6fb0a1a50e345283e5c9153ba02a0777fd2b20f5","84401ca6ba3b624bffebf6d34d6aa09a2dc131ac"]]]);
 const versionOnlyPaths=new Set(['public/cat-bond/index.html','public/cat-bond/js/resonance/integration-entry.mjs']);
 export function classify(changes,proof={}) {
   const scopes=new Set();
