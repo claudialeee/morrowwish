@@ -1,0 +1,44 @@
+{
+  "checkedAt": "2026-11-30T05:24:55.453Z",
+  "status": "saved-final-step-unsubmitted",
+  "platformDraftId": "cda65c21-75f7-4ce5-b717-62b425097981",
+  "portalDraftUrl": "https://developer.crazygames.com/games/cda65c21-75f7-4ce5-b717-62b425097981",
+  "workflowRunId": 46359216822,
+  "artifactId": 15349397655,
+  "verifiedDraftVisible": true,
+  "copyVerifiedOnForm": true,
+  "reviewSubmitted": false,
+  "finalSubmitClicked": false,
+  "qualityGate": "HOLD",
+  "files": [
+    {
+      "name": "cover-landscape.jpg",
+      "sha256": "d83d645783b0381e310e10ed1d4d2d8ccf0adce2b81ef4746f285a10ca5a22e6"
+    },
+    {
+      "name": "cover-portrait.jpg",
+      "sha256": "8dffaec4960c99c70fa862d054b98892f44e5805ff49da1cac7c3de3246ff0a7"
+    },
+    {
+      "name": "cover-square.jpg",
+      "sha256": "f7e55b7b687de90d944ae1339a62ba16443e2cc32e6f81fb18392ab7c1638b47"
+    },
+    {
+      "name": "real-gameplay-landscape.mp4",
+      "sha256": "34a5ad7648b6dbece97f23ee26cca4ae23d25109fdbe1cd0c0266d7ad89c59b3",
+      "duration": 19.266667,
+      "width": 1920,
+      "height": 1080,
+      "audio": false
+    },
+    {
+      "name": "real-gameplay-portrait.mp4",
+      "sha256": "7c56bf23184efda112c8740c86fdff9d3a73ade08fa38643ce556c5507e60686",
+      "duration": 19.133333,
+      "width": 1080,
+      "height": 1620,
+      "audio": false
+    }
+  ],
+  "nextAction": "No further media upload required. Do not submit for approval while quality gate is HOLD."
+}
