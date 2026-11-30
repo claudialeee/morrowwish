@@ -403,7 +403,7 @@ function updateRoomStrategy(){if(!s)return;const zh=lang==="zh",tip=STRATEGIES[s
 const FIRST_HEIST_ROUTES=["RURYDRRRRDDDLLLLRRRRRR","RURYDRRRRDDDLLLLRRRRRR"];
 const FIRST_HEIST_DELTA={R:[1,0],L:[-1,0],U:[0,-1],D:[0,1]};
 const FIRST_HEIST_YARN={x:9,y:0};
-function firstHeistActive(){return !!s&&!daily&&s.index===0&&!s.done&&(s.coachForced||!save.best["room-0"]?.stars);}
+function firstHeistActive(){return !!s&&!daily&&s.index===0&&!s.done&&!s.coachSkipped;}
 function firstHeistAction(){
  if(!firstHeistActive()||s.coachDeviated||s.caughtCount||s.everSpotted||s.waitTurns)return null;
  return FIRST_HEIST_ROUTES[save.cat===0?0:1][s.steps]||null;
@@ -524,6 +524,7 @@ function localizeMenu(){
   ?"🐟 偷3条鱼 · 🧶 引开主人 · 📦 躲藏 · 🚪 从猫门逃脱"
   :"🐟 3 fish · 🧶 distract · 📦 hide · 🚪 escape";
  if($("menuButtonLabel"))$("menuButtonLabel").textContent=lang==="zh"?"菜单":"Menu";
+ if($("skipTutorial"))$("skipTutorial").hidden=!firstHeistActive();
  const zh=lang==="zh";
  for(const [id,english,chinese] of [
   ["replayTitle","Choose how to replay","选择重玩方式"],
@@ -535,6 +536,7 @@ function localizeMenu(){
   ["resetTitle","Restart the entire game?","确定从头重玩整个游戏？"],
   ["resetDescription","This permanently erases unlocked rooms, stars, achievements and collectibles on this device, and restarts from Room 1. To keep your progress, choose Retry room instead.","这将清空本设备保存的关卡、星星、成就和收藏，从第 1 关重新开始，无法撤销。如需保留进度，请选择「重玩本关」。"],
   ["replayTutorial","Replay guided Room 1","重玩第一关教学"],
+  ["skipTutorial","Skip tutorial (this run)","本次跳过教学"],
   ["cancelReset","Keep my progress","保留游戏进度"],
   ["confirmReset","Erase progress & restart","清空进度并重玩"]
  ])if($(id))$(id).textContent=zh?chinese:english;
@@ -1334,6 +1336,7 @@ $("restart").onclick=()=>openMenu("replay");
 window.addEventListener("click",e=>{if(e.target?.id==="mw-fullscreen-toggle"&&menuOpen)closeMenu()});
 $("retryRoomAction").onclick=()=>{metric("game_retry");init(stage,daily)};
 if($("replayTutorial"))$("replayTutorial").onclick=()=>init(0,false,true);
+if($("skipTutorial"))$("skipTutorial").onclick=()=>{if(!firstHeistActive())return;s.coachSkipped=true;closeMenu();syncUI();};
 $("retryResult").onclick=()=>{metric("game_retry");init(stage,daily)};
 $("nextResult").onclick=()=>{if(!s.winning)metric("game_retry");init(s.winning&&!daily?Math.min(7,stage+1):stage,daily)};
 $("shareResult").onclick=share;
