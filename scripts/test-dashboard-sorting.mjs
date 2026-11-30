@@ -382,3 +382,12 @@ for(const locale of ['zh','en']){
  assert.ok(!html.includes('<section class="section rpg-analysis" id="starbell-diagnostics"'),'No standalone duplicate RPG card');
 }
 console.log('Unified RPG detail card preserves diagnostics, historical measurements and actual feedback.');
+
+// An explicit entry can be shown without inventing a pageview or conversion denominator.
+for(const lang of ['zh','en']){
+ const nodes={},fixture=[{game:'starbell-preview',pageviews:0,observedPlay:{views:1,matched:0,carryover:0,unmatched:1},storyVisitFunnel:{pageviews:0,startedViews:0,finishedViews:null}}];
+ const script=inlineScript.match(/const displayOrder=\[[^\n]+\];/)?.[0]+'\n'+inlineScript.slice(inlineScript.indexOf('const visibleGames='),inlineScript.indexOf('\nconst channels=Array.isArray'));
+ vm.runInNewContext('const games=globalThis.fixture;\n'+script,{lang,fixture,gameNames:{},escapeHTML:s=>String(s??''),format:String,pct:(a,b)=>b?Math.round(a/b*1000)/10:0,t:key=>key,$:id=>(nodes[id]??={innerHTML:''})});
+ const row=nodes.games.innerHTML.split('href="https://morrowwish.vercel.app/starbell/"')[1]?.split('</tr>')[0];
+ assert.ok(row.includes('<td></td><td>1</td><td></td>'),'Observed entry displays independently of missing pageview and finish');
+}

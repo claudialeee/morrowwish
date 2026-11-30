@@ -417,6 +417,21 @@ assert.deepEqual(mixedClears.storyVisitFunnel,{pageviews:6,startedViews:6,finish
 const dayStory=(await (await api(dayReq,env)).json()).byGame.find(g=>g.game==='starbell-preview');
 assert.deepEqual(dayStory.storyVisitFunnel,{pageviews:4,startedViews:4,finishedViews:3,scope:'observed-all-version-story-visits'},'Carryover excluded from the day visit funnel, but retained in story event totals');
 assert.equal(dayStory.storyClears,4);
+// A successfully delivered entry must count even if its visit beacon is lost.
+// Retries and subsequent delivery of the visit cannot inflate observed play.
+const beforeOrphan=dayStory.observedPlay.views;
+const orphan='entry-without-visit';
+const orphanStart={kind:'session',seq:0,starts:1,signals:{bond_enter:1,rpg_new:1}};
+for(let retry=0;retry<2;retry++)assert.equal((await api(v2(orphan,'orphan-entry-browser',orphanStart),env)).status,202);
+const orphanReport=(await (await api(dayReq,env)).json()).byGame.find(g=>g.game==='starbell-preview');
+assert.equal(orphanReport.observedPlay.views,beforeOrphan+1);
+assert.equal(orphanReport.observedPlay.unmatched,1);
+assert.deepEqual(orphanReport.storyVisitFunnel,dayStory.storyVisitFunnel,'Unmatched entry must not change the matched conversion cohort');
+assert.equal((await api(v2(orphan,'orphan-entry-browser',{kind:'visit'}),env)).status,202);
+const recoveredVisit=(await (await api(dayReq,env)).json()).byGame.find(g=>g.game==='starbell-preview');
+assert.equal(recoveredVisit.observedPlay.views,beforeOrphan+1);
+assert.equal(recoveredVisit.observedPlay.unmatched,0);
+assert.equal(recoveredVisit.storyVisitFunnel.startedViews,dayStory.storyVisitFunnel.startedViews+1);
 console.log('All-version explicit clear aggregation, duplicate delivery and V2 cohort isolation PASS.');
 
 
@@ -451,7 +466,7 @@ try{
  for(const r of responses){assert.equal(r.status,200);assert.equal((await r.json()).records,850);}
  assert.equal(cost.full,3,'concurrent snapshot scans coalesce');
  assert.equal(cost.watermark,1);
- clock+=301000;
+ clock+=31000;
  seed('late','2026-11-22','late-history');
  const delta=await api(cachedReq(),{...costEnv,DB:{prepare:costDB.prepare}});assert.equal(delta.status,200);
  assert.equal((await delta.json()).records,851,'late history included');

@@ -27,6 +27,7 @@ function reportDates(fromTs,toTs=Date.now()){
 const analyticsStates=new WeakMap();
 const analyticsNamedStates=new Map();
 const analyticsTTL=300000;
+const arcadeAnalyticsTTL=30000; // Manual dashboard refresh; warm reads use indexed deltas only.
 const analyticsReconcileMs=60*60*1000;
 function analyticsState(env){
  // A deployment's stable non-secret binding label avoids cache misses when
@@ -54,7 +55,7 @@ async function read(req,env,category){
  const dates=reportDates(fromTs),raw=[];
  const z=analyticsState(env),cacheKey=fromTs===REPORT_FROM_MS&&env.ANALYTICS_CACHE_MS!=="0"?category:null;
  const previous=cacheKey?z.snapshots.get(cacheKey):null;
- if(previous&&Date.now()-previous.at<analyticsTTL)return {...previous.value,dates,days:dates.length};
+ if(previous&&Date.now()-previous.at<(category==="arcade"?arcadeAnalyticsTTL:analyticsTTL))return {...previous.value,dates,days:dates.length};
  if(cacheKey&&z.inFlight.has(cacheKey))return z.inFlight.get(cacheKey);
  const load=async()=>{
  let readCost=0,base=previous,checkpoint=null,cpEpoch=null;
@@ -253,6 +254,29 @@ function starbellJourneyMetrics(snapshot,x){
  return {version:1,newJourneys:cohort.length,clearedJourneys:cohort.filter(j=>j.cleared!==null).length,matureJourneys:mature.length,matureCleared:mature.filter(j=>j.cleared!==null).length,clearedInRange:[...journeys.values()].filter(j=>j.cleared!==null&&localDay(j.cleared)>=start&&localDay(j.cleared)<=end).length,stalled:[...stalled].map(([scene,count])=>({scene,count})).sort((a,b)=>b.count-a.count),retention,modes,health:{...health,sessionViews:sessionViews.size,meanReadyMs:health.readyMeasured?Math.round(health.readyMs/health.readyMeasured):null,readyP50Upper:percentile(.5),readyP95Upper:percentile(.95),histogramSamples:histogramTotal},covered:health.journeySessions>0||cohort.length>0};
 }
 // Per-game connection audit from the existing snapshot, never an additional D1 query.
+// Actual entry is independent of delivery of its separate page-visit beacon.
+function observedPlay(snapshot,x){
+ const key=r=>r.game+"|"+r.view_id;
+ const known=new Set(snapshot.rows.filter(r=>r.kind==="visit"&&r.view_id&&localDay(Number(r.ts))<=x.range.end).map(key));
+ const current=new Set(x.rows.filter(r=>r.kind==="visit"&&r.view_id).map(key));
+ const byGame=new Map();
+ for(const r of x.rows){
+  if(r.kind!=="session"||!r.game||r.game==="hub"||!r.view_id)continue;
+  const d=r.data,s=d.signals||{},id=key(r);
+  const entered=r.game==="starbell-preview"?Number(s.bond_enter)>0||Number(s.rpg_new)>0||Number(s.rpg_continue)>0:
+   r.game==="cat-bond"?Number(s.bond_enter)>0:Number(s.funnel_first_run)>0||Number(d.starts)>0;
+  // A story clear proves play for its matched visit, but a carryover clear
+  // alone is not evidence of a new entry today.
+  if(!entered&&!(r.game==="starbell-preview"&&current.has(id)&&Number(s.rpg_ending)>0))continue;
+  if(!byGame.has(r.game))byGame.set(r.game,new Set());
+  byGame.get(r.game).add(id);
+ }
+ return Object.fromEntries([...byGame].map(([game,ids])=>{
+  let matched=0,carryover=0,unmatched=0;
+  for(const id of ids){if(current.has(id))matched++;else if(known.has(id))carryover++;else unmatched++;}
+  return [game,{views:ids.size,matched,carryover,unmatched}];
+ }));
+}
 function collectionHealth(snapshot,x){
  const visits=new Set(snapshot.rows.filter(r=>r.kind==="visit"&&r.view_id&&localDay(Number(r.ts))<=x.range.end).map(r=>r.game+"|"+r.view_id)),games=new Map();
  for(const r of x.rows){if(!r.game||!["visit","session"].includes(r.kind))continue;let g=games.get(r.game);if(!g){g={game:r.game,visits:0,sessions:0,matched:0,unmatched:0,unidentified:0,latestVisitAt:null,latestSessionAt:null,viewsWithSession:new Set()};games.set(r.game,g);}
@@ -686,9 +710,14 @@ if(p==="/api/summary"||p==="/api/elsewhere-summary"){
     const snapshot=await read(snapshotReq,env,category),x=selectRange(snapshot,range);
     const result=category==="arcade"?mainStats(x):elsewhereStats(x);
     result.range=x.range;
-    if(category==="arcade"){result.collectionHealth=collectionHealth(snapshot,x);const r=result.byGame.find(g=>g.game==="starbell-preview");if(r)r.journeyMetrics=starbellJourneyMetrics(snapshot,x);}
-    const saved=state.snapshots.get(category);
-    if(saved?.value.rows===snapshot.rows)result.updated=new Date(saved.at).toISOString();
+    if(category==="arcade"){
+      result.collectionHealth=collectionHealth(snapshot,x);
+      const played=observedPlay(snapshot,x);
+      for(const g of result.byGame)if(Object.hasOwn(played,g.game))g.observedPlay=played[g.game];
+      const r=result.byGame.find(g=>g.game==="starbell-preview");if(r)r.journeyMetrics=starbellJourneyMetrics(snapshot,x);
+     }
+    
+    result.updated=new Date(snapshot.snapshotAt).toISOString();
     if(category==="arcade")result.socialPulse=await socialPulseFor(env,typeof SOCIAL_CAMPAIGN==="undefined"?null:SOCIAL_CAMPAIGN);
     return json(result);
   }catch(error){return analyticsFailure(error,state);}
