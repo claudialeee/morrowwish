@@ -1,2 +1,2 @@
-# Final media approved
-The November 29 latest-release files have completed technical and visual QA. Website production and portal gates are separate; no false publication claim. Y8 and GD SDK templates cannot be uploaded until configured. Read latest-release/HANDOFF.md.
+# Website and media approved
+Production release and dual-host verification succeeded at 09d31e97d88fa0af14fc449e141c807159d22619. Media and standalone QA approved. Only platform-specific SDK IDs and authenticated portal draft updates remain. Read latest-release/HANDOFF.md. Do not upload awaiting-sdk-id templates.
