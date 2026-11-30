@@ -1,0 +1,52 @@
+name: Six GamePix hosted production acceptance
+on:
+  pull_request:
+    paths: ['.github/workflows/gamepix-six-live.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [five, starbell]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Check exact public submission URLs without cache busting
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -eu
+          if [ "$SUITE" = starbell ]; then slugs=starbell; marker=starbell-gamepix-hosted.js; else slugs="tiny-town elsewhere flip-dash parcel-panic pocket-aquarium"; marker=gamepix-hosted.js; fi
+          for host in https://morrowwish.pages.dev https://morrowwish.vercel.app; do
+            for slug in $slugs; do
+              good=0
+              url="$host/$slug/?platform=gamepix&delivery=hosted&lang=en"
+              for i in $(seq 1 72); do
+                if curl -fsSL --max-time 12 "$url" -o /tmp/live.html && grep -Fq "$marker" /tmp/live.html; then good=1; break; fi
+                sleep 10
+              done
+              if [ "$good" != 1 ]; then echo "STALE EXACT URL $url"; exit 1; fi
+              echo "LIVE EXACT URL PASS $url"
+            done
+          done
+      - name: Browser acceptance against actual production URLs
+        env:
+          SUITE: ${{ matrix.suite }}
+          GAMEPIX_HOSTED_ORIGIN: https://morrowwish.vercel.app
+          STARBELL_HOSTED_ORIGIN: https://morrowwish.vercel.app
+        run: |
+          if [ "$SUITE" = starbell ]; then node scripts/test-starbell-gamepix-hosted.mjs; else node scripts/gamepix-five-hosted-smoke.mjs; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gamepix-live-${{ matrix.suite }}
+          path: test-results/
+          if-no-files-found: ignore
