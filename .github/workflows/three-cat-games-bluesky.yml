@@ -1,0 +1,36 @@
+name: Publish approved three cat games poster on Bluesky
+on:
+  push:
+    branches: ['social/three-cat-games-bluesky-20261129']
+    paths: ['.github/workflows/three-cat-games-bluesky.yml']
+permissions:
+  contents: read
+concurrency:
+  group: three-cat-games-bluesky-20261129
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/publish-three-cat-games-bluesky.mjs
+          sparse-checkout-cone-mode: false
+      - name: Fetch exact already-published Instagram poster and convert JPEG
+        env:
+          SOURCE_IMAGE: "https://scontent-iad6-1.cdninstagram.com/v/t51.82787-15/936466135_17960420559036375_2977810435828675778_n.jpg?stp=dst-jpg_e35_tt6&_nc_cat=106&_nc_map=urlgen_bucketless&ccb=7-5&_nc_sid=18de74&efg=eyJlZmdfdGFnIjoiRkVFRC5iZXN0X2ltYWdlX3VybGdlbi5DMyJ9&_nc_ohc=iWAdcoaxsBoQ7kNvwFyyhdI&_nc_oc=AdrqgrF7zbwMbMZkJCHsNoy4SoNyO_iOjik6D03VYZEktpLDNkayNxaGoAFs1N89Vmk&_nc_zt=23&_nc_ht=scontent-iad6-1.cdninstagram.com&edm=ANQ71j8EAAAA&_nc_gid=epPWs3rXgw8RQa8gNrbT5A&_nc_tpa=Q5bMBQKHrW4uE_tIAgsy0hr1MZfyglCccKBZkz2_ldNFJdNcLvpObL9aAi4rpj0tiMD-FcCj3_GbwMfS&_nc_ct=RQosPBUKFQIAAAA&oh=00_AQXo_JA_wqDiUOm4pdeH0ctTXtYfv8N-RhW7QNOmWC02dw&oe=6B12A7CC"
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 35 "$SOURCE_IMAGE" -o /tmp/original.jpg
+          python3 -m pip install --quiet --user Pillow
+          python3 - <<'PY'
+          from PIL import Image
+          im=Image.open('/tmp/original.jpg').convert('RGB')
+          assert im.width == im.height and im.width >= 900
+          im=im.resize((1080,1080), Image.Resampling.LANCZOS)
+          im.save('/tmp/three-cat-games.jpg',quality=90,optimize=True)
+          PY
+      - run: node scripts/publish-three-cat-games-bluesky.mjs
+        env:
+          MORROW_BLUESKY_APP_PASSWORD: ${{ secrets.MORROW_BLUESKY_APP_PASSWORD }}
