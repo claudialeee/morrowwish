@@ -82,6 +82,7 @@ jobs:
           sparse-checkout: |
             /scripts/scoped-game-release.mjs
             /scripts/release-asset-integrity.mjs
+            /scripts/cloudflare-online-qa-budget.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
