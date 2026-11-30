@@ -4962,3 +4962,5 @@ body.cb-exploring #stage #yard-actions{
 @media(max-width:430px){#stage #battle-ui .move-bar .move{min-height:44px;min-width:44px}}
 
 #stage #battle-ui .move.capture-break-hint::after{content:attr(data-guard-label);position:absolute;right:1px;top:1px;background:#ffe6a1;color:#563807;border-radius:3px;padding:1px 2px;font-size:8px;font-weight:800;line-height:1.1;pointer-events:none;z-index:2}
+
+@media (orientation:portrait){#game-root{width:100%;height:100%;height:100dvh;min-height:0}#stage{width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:none}}
