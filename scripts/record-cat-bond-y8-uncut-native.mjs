@@ -8,15 +8,15 @@ const out='.check/y8-uncut';fs.mkdirSync(out,{recursive:true});
 const host='http://127.0.0.1:18768';
 const server=spawn('python3',['-m','http.server','18768','--bind','127.0.0.1','--directory','public'],{stdio:'ignore'});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-let browser,rec,recStart,ctx,page;
-const proof={sourceCommit:process.env.GITHUB_SHA,recording:'one X11 screen capture with synchronized PulseAudio native game output',scenes:[],battles:[],tracks:[],errors:[]};
+let browser,rec,recStart,ctx,page,cdp,timer,frameCount=0,lastFrame;
+const proof={sourceCommit:process.env.GITHUB_SHA,recording:'single Chromium screencast at native 1280x720 with timestamped frames and synchronized real PulseAudio game output',scenes:[],battles:[],tracks:[],errors:[]};
 function report(){fs.writeFileSync(out+'/proof.json',JSON.stringify(proof,null,2))}
 async function stop(){if(rec){const p=rec;rec=null;p.stdin.write('q\n');await new Promise((r,j)=>{if(p.exitCode!==null)return r();p.once('exit',c=>c===0?r():j(Error('ffmpeg '+c)))})}}
 const elapsed=()=>((Date.now()-recStart)/1000);
 try{
  for(let i=0;i<50;i++){try{if((await fetch(host+'/cat-bond/')).ok)break}catch{}await wait(200)}
- browser=await chromium.launch({headless:false,ignoreDefaultArgs:['--mute-audio'],args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required','--kiosk','--window-position=0,0','--window-size=1280,720','--disable-infobars']});
- ctx=await browser.newContext({viewport:null,locale:'en-US'});
+ browser=await chromium.launch({headless:true,ignoreDefaultArgs:['--mute-audio'],args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
+ ctx=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1,locale:'en-US'});
  await ctx.route('**/api/session**',r=>r.abort());
  // The two licensed game tracks are identical to the Y8 standalone package.
  // Fulfill the official game URLs with those original local bytes; no substitute music.
@@ -48,14 +48,26 @@ try{
  });
  await page.waitForFunction(()=>MorrowwishMusic.status().playing&&MorrowwishMusic.status().currentTime>0.25,null,{timeout:12000});
  // Ensure a true 1280x720 fullscreen viewport; no browser bars or crop.
- await page.evaluate(()=>{document.addEventListener('pointerdown',()=>document.documentElement.requestFullscreen().catch(console.warn),{once:true,capture:true})});
- await page.mouse.click(640,340);
- await page.waitForFunction(()=>innerWidth===1280&&innerHeight===720,null,{timeout:8000});
  const dims=await page.evaluate(()=>[innerWidth,innerHeight]);if(dims[0]!==1280||dims[1]!==720)throw Error('Wrong fullscreen viewport '+dims);
- await page.mouse.move(640,340);await wait(300);
- rec=spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','warning','-y','-thread_queue_size','1024','-f','x11grab','-framerate','30','-video_size','1280x720','-draw_mouse','1','-i',process.env.DISPLAY+'.0','-thread_queue_size','1024','-f','pulse','-i','catbond.monitor','-c:v','libx264','-preset','ultrafast','-crf','21','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',out+'/raw-one-take.mp4'],{stdio:['pipe','ignore','inherit']});
- // ffmpeg needs stdin for graceful q. SIGINT is used to finalize after recording.
- recStart=Date.now();await wait(650);
+ // A recording-only pointer indicator follows actual browser mouse events.
+ await page.evaluate(()=>{
+  const cur=document.createElement('div');Object.assign(cur.style,{position:'fixed',width:'17px',height:'23px',background:'#fff',clipPath:'polygon(0 0,0 100%,28% 72%,48% 100%,62% 91%,43% 64%,88% 64%)',filter:'drop-shadow(1px 1px 2px #222)',pointerEvents:'none',zIndex:2147483647,left:'0px',top:'0px'});
+  document.body.append(cur);
+  document.addEventListener('pointermove',e=>{cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px'},true);
+  document.addEventListener('pointerdown',()=>{cur.style.background='#ffe28b';setTimeout(()=>cur.style.background='#fff',180)},true);
+ });
+ await page.mouse.move(640,340);
+ cdp=await ctx.newCDPSession(page);
+ cdp.on('Page.screencastFrame',async e=>{lastFrame=Buffer.from(e.data,'base64');await cdp.send('Page.screencastFrameAck',{sessionId:e.sessionId}).catch(()=>{});});
+ await cdp.send('Page.startScreencast',{format:'jpeg',quality:87,maxWidth:1280,maxHeight:720,everyNthFrame:1});
+ for(let i=0;i<100&&!lastFrame;i++)await wait(30);
+ if(!lastFrame)throw Error('No native browser capture frame');
+ rec=spawn('ffmpeg',['-hide_banner','-loglevel','warning','-y','-thread_queue_size','1024','-f','image2pipe','-framerate','25','-vcodec','mjpeg','-i','pipe:0','-thread_queue_size','1024','-f','pulse','-i','catbond.monitor','-c:v','libx264','-preset','ultrafast','-crf','21','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart','-shortest',out+'/raw-one-take.mp4'],{stdio:['pipe','ignore','inherit']});
+ rec.stdin.on('error',e=>{proof.encoderError=String(e)});
+ recStart=Date.now();
+ function tick(){if(!rec||!lastFrame)return;const n=Math.floor((Date.now()-recStart)/40)+1;while(frameCount<n){rec.stdin.write(lastFrame);frameCount++;}}
+ tick();timer=setInterval(tick,40);
+ await wait(650);
  async function mark(name,ms=650){proof.scenes.push({name,t:elapsed()});await wait(ms);await page.screenshot({path:out+'/'+name+'.jpg',type:'jpeg',quality:90});}
  async function click(sel){const l=page.locator(sel).first();await l.waitFor({state:'visible',timeout:9000});await l.scrollIntoViewIfNeeded();await l.hover();await wait(220);await l.click();}
  async function close(){if(await page.locator('#panel.open .card-close').count())await click('#panel.open .card-close');else await page.evaluate(()=>UI.closeAll());}
@@ -66,7 +78,7 @@ try{
  await click('#fab-seek');await page.waitForFunction(()=>__game.yard.hide);
  const wild=await page.evaluate(()=>({id:__game.yard.hide.species.id,before:State.S.dex[__game.yard.hide.species.id]||0,x:__game.yard.hide.spot.x,y:__game.yard.hide.spot.y}));
  await mark('wild-yard',800);await canvasClick(wild.x,wild.y);
- await page.waitForSelector('#cp-go');await mark('start-battle-1',1000);
+ await page.waitForSelector('#cp-go');await page.locator('#cp-go').scrollIntoViewIfNeeded();await mark('start-battle-1',1000);
  proof.battles.push({wild:wild.id,prep:await page.locator('#cp-go').innerText(),startClickAt:elapsed()});
  await click('#cp-go');await page.waitForFunction(()=>__game.scene==='battle');
  await track('battle-1');await mark('battle-1',700);
@@ -102,7 +114,7 @@ try{
  await page.waitForFunction(()=>WorldMap.spawns.some(s=>s.sp==='jinwu'&&s.tracked),null,{timeout:9000});
  await mark('volcano',850);
  const sr=await page.evaluate(()=>{const s=WorldMap.spawns.find(s=>s.sp==='jinwu'&&s.tracked),v=WorldMap.view;return{x:s.x-v.camX,y:s.y-v.camY,before:State.S.dex.jinwu||0}});
- await canvasClick(sr.x,sr.y);await page.waitForSelector('#bp-go',{timeout:30000});await mark('start-battle-2',1300);
+ await canvasClick(sr.x,sr.y);await page.waitForSelector('#bp-go',{timeout:30000});await page.locator('#bp-go').scrollIntoViewIfNeeded();await mark('start-battle-2',1300);
  proof.battles.push({wild:'jinwu',prep:await page.locator('#bp-go').innerText(),startClickAt:elapsed()});
  const manual=page.locator('#panel [data-battle-auto="false"]').first();if(await manual.isVisible())await manual.click();
  await click('#bp-go');await page.waitForFunction(()=>__game.scene==='battle'&&__game.battle?.wild?.id==='jinwu');
@@ -121,5 +133,5 @@ try{
  if(!proof.battles[0].result.visible||!proof.battles[1].result.visible||proof.battles[1].result.rarity!=='SSR')throw Error('Capture proof absent');
  proof.completed=true;
 }catch(e){proof.failure=String(e.stack||e);console.error(e);if(page)await page.screenshot({path:out+'/failure.jpg',type:'jpeg'}).catch(()=>{});}
-finally{if(rec){const p=rec;rec=null;p.kill('SIGINT');await new Promise(r=>{if(p.exitCode!==null)r();else p.once('exit',r)})}report();await browser?.close().catch(()=>{});server.kill('SIGTERM');}
+finally{if(timer)clearInterval(timer);if(cdp)await cdp.send('Page.stopScreencast').catch(()=>{});if(rec){const p=rec;rec=null;p.stdin.end();await new Promise(r=>{if(p.exitCode!==null)r();else p.once('exit',r)})}proof.recordedFrames=frameCount;report();await browser?.close().catch(()=>{});server.kill('SIGTERM');}
 if(!proof.completed)process.exitCode=1;
