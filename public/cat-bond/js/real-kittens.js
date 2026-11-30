@@ -460,7 +460,7 @@
     }
   };
   breedSheet.onerror=()=>{pendingPortraits.clear();console.warn('Breed illustrations unavailable; original cat sprites retained')};
-  breedSheet.src='/cat-bond/assets/watercolor-cats-v2.webp';
+  if(window.MWMedia)window.MWMedia.image(breedSheet,'/cat-bond/assets/watercolor-cats-v2.webp');else breedSheet.src='/cat-bond/assets/watercolor-cats-v2.webp';
   jiafeiSprite.onload=()=>{
     jiafeiLoaded=jiafeiSprite.naturalWidth===160&&jiafeiSprite.naturalHeight===180;
     if(!jiafeiLoaded)return;
@@ -472,6 +472,7 @@
     window.dispatchEvent?.(new Event('cat-bond-illustrations-ready'));
   };
   jiafeiSprite.onerror=()=>{console.warn('Jiafei 2D sprite unavailable; keeping playable fallback');};
-  jiafeiSprite.src='/cat-bond/assets/jiafei-watercolor-v2.webp?v=approved-flat-face-watercolor-20261122';
+  const jiafeiURL='/cat-bond/assets/jiafei-watercolor-v2.webp?v=approved-flat-face-watercolor-20261122';
+  if(window.MWMedia)window.MWMedia.image(jiafeiSprite,jiafeiURL);else jiafeiSprite.src=jiafeiURL;
   
 })();

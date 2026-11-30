@@ -22,7 +22,8 @@ let sceneOK=false;
 scene.onload=()=>{sceneOK=scene.naturalWidth===480&&scene.naturalHeight===405;
  window.dispatchEvent(new Event('cat-bond-duo-art-ready'));};
 scene.onerror=()=>{sceneOK=false;};
-scene.src=(window.CatBondDuoAssetBase||'assets/')+'duo-scene-backgrounds.webp?v=20261121-pastel-v1';
+const originalScene=(window.CatBondDuoAssetBase||'assets/')+'duo-scene-backgrounds.webp?v=20261121-pastel-v1';
+if(window.MWMedia)window.MWMedia.image(scene,originalScene);else scene.src=originalScene;
 // Warm, storybook environments. Avoid uniform solid-blue / solid-purple shots.
 const palette={
  storm:['#f1e9e4','#faf2e9','#d9e9d6','#71857d'],

@@ -6,7 +6,7 @@
   let ready=false;
   img.onload=()=>{ ready=img.naturalWidth>0; window.dispatchEvent(new Event('cat-bond-scenery-ready')); };
   img.onerror=()=>{ready=false;};
-  img.src='assets/battle-garden.svg?v=2';
+  if(window.MWMedia)window.MWMedia.image(img,'assets/battle-garden.svg?v=2');else img.src='assets/battle-garden.svg?v=2';
   const circle=(ctx,x,y,rx,ry,color)=>{
     ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
   };

@@ -9,6 +9,7 @@ on:
       - 'promotion/social-metrics-snapshot.json' # Refresh verified provider metrics in the protected Worker.
       # Runtime/build inputs only; policy and test edits never trigger publication.
       - 'scripts/build-pages.mjs'
+      - 'scripts/stage-cat-media.mjs'
       - 'scripts/render-social-cards.mjs'
       - 'scripts/stage-starbell-production.mjs'
       - 'scripts/starbell-production-pin.json'
@@ -304,7 +305,7 @@ jobs:
           elif [ "$GITHUB_EVENT_NAME" = push ]; then
             base="$MW_SITE_BASE_SHA"
             # Exact live tree comparison works even when branch history diverges.
-            if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$base^{commit}" && git diff --no-renames --name-only "$base" "$GITHUB_SHA" -- public src promotion/social-metrics-snapshot.json scripts/build-pages.mjs scripts/render-social-cards.mjs scripts/discovery.mjs scripts/fetch-cat-music.sh scripts/stage-starbell-production.mjs scripts/starbell-production-pin.json cloudflare-pages/wrangler.jsonc package.json package-lock.json > /tmp/mw-release-paths-all; then
+            if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$base^{commit}" && git diff --no-renames --name-only "$base" "$GITHUB_SHA" -- public src promotion/social-metrics-snapshot.json scripts/build-pages.mjs scripts/stage-cat-media.mjs scripts/render-social-cards.mjs scripts/discovery.mjs scripts/fetch-cat-music.sh scripts/stage-starbell-production.mjs scripts/starbell-production-pin.json cloudflare-pages/wrangler.jsonc package.json package-lock.json > /tmp/mw-release-paths-all; then
               grep -vE '^public/(cat-bond|pawsibly-innocent)/' /tmp/mw-release-paths-all > /tmp/mw-release-paths || test "$?" -eq 1
               cat /tmp/mw-release-paths
               # Known standalone mini-games never require unrelated RPG browser replay.
@@ -322,7 +323,7 @@ jobs:
               if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(scripts/stage-starbell-production\.mjs|scripts/starbell-production-pin\.json)$' /tmp/mw-release-paths; then
                 scope=starbell
               fi
-              if [ "$scope" != starbell ] && [ "$scope" != dashboard ] && [ "$scope" != mini ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/(analytics(-checkpoint)?|worker)\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
+              if [ "$scope" != starbell ] && [ "$scope" != dashboard ] && [ "$scope" != mini ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*)|src/(analytics(-checkpoint)?|worker)\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|stage-cat-media|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json)$' /tmp/mw-release-paths; then
                 # The only config-only exception is the existing analytics checkpoint flag.
                 # A binding, project, runtime or other config change must fail closed.
                 if python3 - "$base" "$GITHUB_SHA" <<'PY'
@@ -616,6 +617,52 @@ jobs:
               console.log('Verified static CDN bytes and cache policy: '+host+'/'+rel);
             }
           }
+          NODE
+      - name: Verify immutable media aliases and current game entries
+        if: steps.scope.outputs.scope == 'site' || steps.scope.outputs.scope == 'full' || steps.scope.outputs.scope == 'cdn'
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          import {equalPublishedAsset} from './scripts/release-asset-integrity.mjs';
+          const root='cloudflare-pages/public/';
+          const index=JSON.parse(fs.readFileSync(root+'_media/manifest.json','utf8'));
+          const originals=['/cat-bond/assets/duo-storyboard-21x3-v3.webp','/cat-bond/assets/mobile-portrait/duo/fire-water-tier-1.webp','/audio/cat-happy-clappy.ogg','/art/pawsibly-hatted-muted.avif'];
+          for(const original of originals){
+            const data=fs.readFileSync(root+original.slice(1));
+            const alias=index[original];
+            assert.ok(alias?.startsWith('/_media/'+createHash('sha256').update(data).digest('hex')+'/'));
+            assert.ok(data.equals(fs.readFileSync(root+alias.slice(1))));
+          }
+          for(const host of ['https://morrowwish.pages.dev','https://morrowwish.vercel.app']){
+            for(const original of originals){
+              const alias=index[original],expected=fs.readFileSync(root+alias.slice(1));
+              let valid=false;
+              for(let i=0;i<5;i++){
+                try{
+                  const response=await fetch(host+alias,{signal:AbortSignal.timeout(15000)});
+                  const cache=response.headers.get('cache-control')||'';
+                  if(response.ok&&/max-age=31536000/i.test(cache)&&/immutable/i.test(cache)&&Buffer.from(await response.arrayBuffer()).equals(expected)){valid=true;break;}
+                }catch{}
+                await new Promise(r=>setTimeout(r,2000));
+              }
+              assert.ok(valid,'Immutable CDN asset invalid: '+host+alias);
+            }
+            for(const game of ['cat-bond','pawsibly-innocent']){
+              const rel=game+'/index.html',expected=fs.readFileSync(root+rel);
+              let valid=false;
+              for(let i=0;i<5;i++){
+                try{
+                  const r=await fetch(host+'/'+game+'/?media-release='+process.env.GITHUB_SHA+'-'+i,{signal:AbortSignal.timeout(15000)});
+                  if(r.ok&&equalPublishedAsset(expected,Buffer.from(await r.arrayBuffer()),rel)){valid=true;break;}
+                }catch{}
+                await new Promise(r=>setTimeout(r,2000));
+              }
+              assert.ok(valid,'Immutable media entry invalid: '+host+'/'+game);
+            }
+          }
+          console.log('Verified immutable media hashes, cache headers and both production game entries');
           NODE
       - name: Verify published Starbell production identity and both orientations
         if: steps.scope.outputs.scope == 'full' || steps.scope.outputs.scope == 'starbell' || steps.scope.outputs.scope == 'site' || needs.plan.outputs.dashboard_tracker == 'true'

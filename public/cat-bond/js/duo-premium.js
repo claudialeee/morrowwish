@@ -44,7 +44,8 @@ function feather(g,W,H){
 }
 img.onload=()=>{ready=img.naturalWidth===3584&&img.naturalHeight===2592;failed=!ready;window.dispatchEvent(new Event(ready?'cat-bond-premium-art-ready':'cat-bond-premium-art-error'));};
 img.onerror=()=>{ready=false;failed=true;window.dispatchEvent(new Event('cat-bond-premium-art-error'));};
-img.src=(window.CatBondDuoAssetBase||'assets/')+'duo-storyboard-21x3-v3.webp?v=original-63-poses-20261122';
+const originalSheet=(window.CatBondDuoAssetBase||'assets/')+'duo-storyboard-21x3-v3.webp?v=original-63-poses-20261122';
+if(window.MWMedia)window.MWMedia.image(img,originalSheet);else img.src=originalSheet;
 function drawOriginalArtEffects(g,x,y,w,h,p,key,tier){
  const ink={dark:'#cbb6e8',elec:'#e9d58e',fire:'#f1b39b',
   grass:'#b7d9ad',light:'#fff0bd',water:'#a7d8e8'};
@@ -149,7 +150,7 @@ function preparePortrait(key,tier){
   const rec={im,status:'loading'};portraitImages.set(src,rec);
   im.onload=()=>{const ratio=im.naturalWidth/im.naturalHeight;rec.status=im.naturalWidth>=720&&im.naturalHeight>=1280&&Math.abs(ratio-9/16)<.025?'ready':'error';};
   im.onerror=()=>{rec.status='error';};
-  im.src=src;
+  if(window.MWMedia)window.MWMedia.image(im,src);else im.src=src;
  }
  return portraitImages.get(src);
 }
