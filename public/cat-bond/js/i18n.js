@@ -19,6 +19,18 @@
   // ZH -> EN. Longest keys are applied first at runtime so compound phrases win
   // over the shorter fragments they contain (e.g. 力量 before 力).
   var DICT = {
+    // Roguelike expedition "run" picker (tasks #31 + #32). The picker builds
+    // its English copy directly via MorrowwishI18n.get()==='en', so these
+    // entries only cover any zh strings that leak into other surfaces (toast,
+    // results screen) during a run.
+    '开始远征': 'Start Expedition',
+    '选择出征猫咪': 'Pick expedition cats',
+    '携带物资': 'Pack supplies',
+    '出发': 'Depart',
+    '取消': 'Cancel',
+    '远征结束': 'Expedition ended',
+    '至少选一只出征猫咪。': 'Pick at least one cat to depart.',
+    '还没有可以出征的成年猫咪。': 'No grown cats are ready to expedition yet.',
     // Newly surfaced first-capture conversion and progress CTAs. Keep both
     // locales explicit so the English portal never leaks Han characters.
     // V4 memo #22: intro splash + yard fragments that bypassed the dict.

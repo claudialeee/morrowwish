@@ -169,6 +169,19 @@ if(game==="cat-bond"){
  if(n==="bond_duo_attack")signal("bond_duo_used");
  if(n==="bond_yard_build")signal("bond_yard_built");
  if(n==="bond_yard_surprise_claimed")signal("bond_surprise");
+ // Roguelike expedition "run" telemetry (tasks #31/#32).
+ if(n==="bond_run_start")signal("bond_run_start");
+ if(n==="bond_run_battle_end"){
+  signal("bond_run_battle_end");
+  if(Number(p?.win)===1)signal("bond_run_battle_win");
+ }
+ if(n==="bond_run_end"){
+  const outcome=String(p?.outcome||"");
+  if(outcome==="complete")signal("bond_run_complete");
+  else if(outcome==="wipe")signal("bond_run_wipe");
+  else if(outcome==="flee")signal("bond_run_flee");
+  else signal("bond_run_end");
+ }
 }
 if(game==="pawsibly-innocent"){
  if(n==="game_complete")signal("cat_escape");
