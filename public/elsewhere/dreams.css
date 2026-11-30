@@ -367,3 +367,17 @@ main{max-width:1170px;margin:auto;padding:0 24px}
 .ending-momentum{max-width:650px;margin:4px auto 18px!important;padding:12px 16px;background:#f4faf7;border:1px solid #d8e8df;border-radius:13px;font-size:13px!important;line-height:1.6;color:#46665b!important}
 .ending-momentum strong{color:#275647}
 @media(max-width:600px){.choice-impact{font-size:10px;margin-top:5px}.choice-trail{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:12px}.trail-heading,.trail-step{flex-shrink:0}.trail-step{max-width:185px}.ending-momentum{font-size:12px!important}}
+
+
+/* The story surface can fill the viewport on the first-party site. Keep
+   overflow reachable, and keep the portal's own fullscreen control exclusive. */
+.elsewhere-fullscreen-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;border:1px solid #e3d5df;border-radius:9px;background:#fffaf7;color:#624765;font:700 22px/1 system-ui;cursor:pointer;touch-action:manipulation}
+.elsewhere-fullscreen-toggle[aria-pressed="true"]{background:#624765;color:white}
+html.mw-fs-active,html.mw-fs-active body{overflow:hidden!important;overscroll-behavior:none}
+main.mw-immersive-target:fullscreen,main.mw-immersive-target.mw-immersive-fallback{box-sizing:border-box;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0 12px 16px!important;overflow-y:auto!important;overflow-x:hidden!important;background:#f8f4ef;overscroll-behavior:contain}
+main.mw-immersive-fallback{position:fixed!important;inset:0!important;z-index:2147482000!important;isolation:isolate}
+html.mw-fs-active #game,html.mw-fs-active #ending{max-width:1150px;margin:0 auto!important}
+html.mw-fs-active .game-top{position:sticky;top:0;background:#f8f4ef;z-index:8;min-height:48px}
+html.mw-fs-active .scene-body{justify-content:flex-start}
+@media(max-width:700px){.game-tools:has(.elsewhere-fullscreen-toggle){gap:3px}.game-top:has(.elsewhere-fullscreen-toggle){gap:4px}.game-top:has(.elsewhere-fullscreen-toggle) .game-place{min-width:0;overflow:hidden;text-overflow:ellipsis}.game-top:has(.elsewhere-fullscreen-toggle) .ghost-btn{white-space:nowrap;flex:0 0 auto}.game-top:has(.elsewhere-fullscreen-toggle) #mw-game-settings{gap:2px!important}}
+@media(min-width:701px){html.mw-fs-active #game .scene{height:calc(100dvh - 76px);min-height:0;max-height:none}}
