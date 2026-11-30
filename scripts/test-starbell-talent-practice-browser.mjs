@@ -8,7 +8,7 @@ try{
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
  await page.goto(origin+'/cat-bond/?developer=1&qa=talent-practice&region=garden&reset=1&lang='+lang);
  await page.locator('#starbell-developer-menu').waitFor();
- await page.waitForFunction(()=>window.__STARBELL_DEVELOPER__&&window.CatBondTalentPractice&&window.State?.S&&window.__game?.yardCameraAvailable?.());
+ await page.waitForFunction(()=>window.__STARBELL_DEVELOPER__&&window.CatBondTalentPractice&&window.State?.S&&window.__game?.yardExploreEnabled?.()&&window.__game?._yardCamera);
  await page.evaluate(()=>{if(!window.__STARBELL_DEVELOPER__)throw Error('Expected isolated save');for(const id of ['qilan','yahe','xiaomao'])if(!State.S.cats.some(c=>c.storyActor===id)){const cat=State.makeCat('story_'+id,{affinity:35});cat.storyActor=id;State.S.cats.push(cat);}CatBondResonance.close();UI.closeAll();});
  // Normal yard simulation can decay hunger/joy and normalize newly created
  // cats independently of practice. Assert the fields the preview must never change.
