@@ -138,17 +138,26 @@ async function verifyBytes(host,root,rel){
     throw Error('Stale asset '+url);
   }finally{fs.rmSync(tmp,{force:true});}
 }
-async function publishOne(game,approvedBase){
+async function publish(){
   const state=await live();
   if(state.sha!==process.env.SITE_SHA)throw Error('Shared site changed after game QA; do not publish stale composite');
-  if(state.gameShas[game]!==approvedBase){
-    if(!diff(state.gameShas[game],candidate,'public/'+game)){console.log(game+' already live');return;}
-    throw Error('Game release changed after QA: '+game);
+  const approvedBases={'cat-bond':process.env.CAT_SHA,'pawsibly-innocent':process.env.PAW_SHA};
+  const approved={'cat-bond':process.env.CAT_APPROVED==='true','pawsibly-innocent':process.env.PAW_APPROVED==='true'};
+  const selected=[];
+  for(const game of games){
+    if(!approved[game])continue;
+    const approvedBase=approvedBases[game];
+    if(state.gameShas[game]!==approvedBase){
+      if(!diff(state.gameShas[game],candidate,'public/'+game)){console.log(game+' already live');continue;}
+      throw Error('Game release changed after QA: '+game);
+    }
+    if(diff(approvedBase,candidate,'public/'+game))selected.push(game);
   }
-  if(!diff(approvedBase,candidate,'public/'+game))return;
+  if(!selected.length){console.log('No approved changed game to publish');return;}
   ensureRef(state.sha);
   for(const g of games)ensureRef(state.gameShas[g]);
-  const next={sha:state.sha,gameShas:{...state.gameShas,[game]:candidate}};
+  const next={sha:state.sha,gameShas:{...state.gameShas}};
+  for(const game of selected)next.gameShas[game]=candidate;
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'mw-game-release-'));
   const work=path.join(root,'source');
   try{
@@ -164,29 +173,21 @@ async function publishOne(game,approvedBase){
     const config=JSON.parse(fs.readFileSync(path.join(work,'cloudflare-pages','wrangler.jsonc'),'utf8'));
     if(config.name!=='morrowwish'||(config.d1_databases?.find(x=>x.binding==='DB')?.database_name!=='morrowwish-analytics'||config.d1_databases?.find(x=>x.binding==='DB')?.database_id!=='fbd62f69-1811-4538-a17f-ecc5be8ad7cc'))throw Error('Wrong existing Pages project or database');
     if(!process.env.CLOUDFLARE_API_TOKEN)throw Error('Missing existing Cloudflare credential');
-    guardLatest(game);
+    for(const game of selected)guardLatest(game);
     run('npx',['wrangler','pages','deploy','public','--project-name','morrowwish','--branch','main'],{cwd:path.join(work,'cloudflare-pages'),stdio:'inherit'});
     await assertLive(next);
-    const changed=run('git',['diff','--name-only','--diff-filter=ACMRT','-z',approvedBase,candidate,'--','public/'+game]).split('\0').filter(Boolean).map(p=>p.slice(7));
-    const core=game==='cat-bond'?['index.html','js/game.js','js/battle.js','css/style.css']:['index.html','game.js','single-screen.css'];
-    const sibling=games.find(g=>g!==game);
-    const siblingCore=sibling==='cat-bond'?['index.html','js/game.js','js/battle.js','css/style.css']:['index.html','game.js','single-screen.css'];
-    for(const rel of new Set([...changed,...core.map(p=>game+'/'+p),...siblingCore.map(p=>sibling+'/'+p)]))await verifyBytes(origin,out,rel);
-    // Minimize Vercel proxy requests; the direct Pages check covers every changed file.
-    for(const rel of [game+'/index.html',game+'/'+(game==='cat-bond'?'js/game.js':'game.js'),sibling+'/index.html'])await verifyBytes(proxy,out,rel);
-    console.log('SCOPED PRODUCTION VERIFIED '+game+' '+candidate+'; preserved '+sibling+' '+next.gameShas[sibling]);
+    const changed=selected.flatMap(game=>run('git',['diff','--name-only','--diff-filter=ACMRT','-z',approvedBases[game],candidate,'--','public/'+game]).split('\0').filter(Boolean).map(p=>p.slice(7)));
+    const core=games.flatMap(game=>(game==='cat-bond'?['index.html','js/game.js','js/battle.js','css/style.css']:['index.html','game.js','single-screen.css']).map(p=>game+'/'+p));
+    for(const rel of new Set([...changed,...core]))await verifyBytes(origin,out,rel);
+    // Check both official entry points; verify each approved game's main code.
+    const proxyRoutes=[...games.map(g=>g+'/index.html'),...selected.map(g=>g+'/'+(g==='cat-bond'?'js/game.js':'game.js'))];
+    for(const rel of proxyRoutes)await verifyBytes(proxy,out,rel);
+    for(const game of selected)console.log('SCOPED PRODUCTION VERIFIED '+game+' '+candidate);
+    for(const game of games.filter(g=>!selected.includes(g)))console.log('Preserved '+game+' '+next.gameShas[game]);
   }finally{
     spawnSync('git',['worktree','remove','--force',work],{stdio:'inherit'});
     fs.rmSync(root,{recursive:true,force:true});
   }
-}
-async function publish(){
-  let failed=false;
-  for(const [game,enabled,base] of [[games[0],process.env.CAT_APPROVED,process.env.CAT_SHA],[games[1],process.env.PAW_APPROVED,process.env.PAW_SHA]]){
-    if(enabled!=='true')continue;
-    try{await publishOne(game,base);}catch(e){failed=true;console.error('::error::'+game+' scoped publication failed: '+e.message);}
-  }
-  if(failed)process.exitCode=1;
 }
 const command=process.argv[2];
 if(command==='plan')await plan();
