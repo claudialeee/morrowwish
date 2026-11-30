@@ -133,8 +133,8 @@ async function plan(){
   const mediaImport="import { stageCatMedia } from './stage-cat-media.mjs';\n";
   const mediaStage="// Static media staging must never change the protected Worker or dynamic routes.\nconst protectedBefore=['_worker.js','_routes.json'].map(name=>fs.readFileSync(path.join(out,name)));\nstageCatMedia(out);\nfor(const [i,name] of ['_worker.js','_routes.json'].entries())if(!protectedBefore[i].equals(fs.readFileSync(path.join(out,name))))throw Error('Media staging changed protected output: '+name);\n";
   const withoutMediaStage=source=>source.replace(mediaImport,'').replace(mediaStage,'');
-  const builderBefore=changed.includes(builder)?git('show',state.sha+':'+builder):'';
-  const builderAfter=changed.includes(builder)?git('show',candidate+':'+builder):'';
+  const builderBefore=changed.includes(builder)?run('git',['show',state.sha+':'+builder]):'';
+  const builderAfter=changed.includes(builder)?run('git',['show',candidate+':'+builder]):'';
   const mediaWiringOnly=builderBefore!==builderAfter&&withoutMediaStage(builderBefore)===withoutMediaStage(builderAfter);
   const staticHeaders=changed.includes(builder)&&(mediaWiringOnly||staticHeadersOnly(builderBefore,builderAfter));
   const mediaBuildChanged=changed.includes(mediaBuilder)||mediaWiringOnly;

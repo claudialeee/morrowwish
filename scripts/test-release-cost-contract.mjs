@@ -110,3 +110,11 @@ assert.ok(d.includes('sparse-checkout: |'));
 assert.ok(read('scripts/scoped-game-release.mjs').includes('staticHeadersOnly'));
 assert.ok(read('scripts/build-pages.mjs').includes("['cat-bond','pawsibly-innocent','art','audio','icons']"));
 console.log('PASS: CDN-only release is distinct from gameplay and analytics; exact shared bundle cache keys.');
+
+ // Runtime-only PRs are owned by the release scope planner; these diagnostic
+ // workflows still run when their test fixtures change or manually requested.
+for(const name of ['cat-bond-mobile','cat-bond-work-playtest','browser-test-pawsibly']){
+ const y=read('.github/workflows/'+name+'.yml');
+ assert.ok(!/^      - 'public\/(cat-bond|pawsibly-innocent)\/\*\*'/m.test(y),name+' duplicates runtime QA');
+ assert.ok(y.includes('cancel-in-progress: true'));
+}
