@@ -1,5 +1,11 @@
 // Focused normal-mode postgame save restore. No actual boss or minigame replay.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {storyGallery} from '../public/cat-bond/js/resonance/story-gallery.mjs';
+assert.equal(new Set(storyGallery.map(g=>g.id)).size,storyGallery.length);
+for(const group of storyGallery)for(const frame of group.frames)for(const path of [frame.wide,frame.tall].filter(Boolean)){
+ assert.ok(fs.statSync(new URL('../public/cat-bond/assets/'+path,import.meta.url)).size>1000,'Gallery source art must exist: '+path);
+}
 import {chromium} from 'playwright';
 import {campaign} from '../public/cat-bond/js/resonance/campaign.mjs';
 import {makeEngine} from '../public/cat-bond/js/resonance/engine.mjs';

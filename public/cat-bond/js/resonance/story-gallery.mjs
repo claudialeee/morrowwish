@@ -16,7 +16,7 @@ export const storyGallery=Object.freeze([
  group('prologue:P-05','阳光花园 · 初次相遇','Sunlit Garden · First meeting',[
   shot('garden/sunlit-garden-landscape.webp','garden/sunlit-garden-portrait.webp','熟悉的花园','A familiar garden')]),
  group('harbor:H-05','风铃镇 · 古铃回应','Windchime Town · Bell restored',[
-  shot('resonance-world-v2/harbor.webp','mobile-portrait/windchime-town-tall.webp','风铃镇','Windchime Town')]),
+  shot('resonance-world-v2/harbor.webp','mobile-portrait/harbor-ceremony-matched.webp','风铃镇古铃恢复','The restored bell at Windchime Town')]),
  group('forest:R-03','眠根林 · 月叶与根桥','Rootsleep Forest · Moonleaves and root bridge',[
   shot('canon22-final-art/forest-root-bridge.webp','mobile-portrait/forest-moonleaf-bridge.webp','月叶根桥','The moonleaf bridge'),
   shot('canon22-final-art/forest-landing.webp',null,'穿越眠根林','Across Rootsleep Forest')]),
@@ -69,7 +69,10 @@ function open(){
   if(index===null||renderer||!window.CatBondCinematicPresentation)return;
   const chapter=storyGallery[index];root.replaceChildren();film=el('div');film.style.cssText='position:absolute;inset:0;overflow:hidden;background:#211d1a';root.append(film);
   const quit=button(tr('返回画廊','Back to gallery'),stop,'galleryStop');quit.style.cssText+=';position:absolute;top:8px;right:8px;z-index:2600';root.append(quit);
-  const frames=chapter.frames.map((f,i)=>({id:chapter.id+'-gallery-'+i,image:path(f),alt:{zh:f.zh,en:f.en},kicker:{zh:f.zh,en:f.en},durationMs:3600,transitionMs:500,camera:{from:{x:0,y:0,scale:1},to:{x:0,y:0,scale:1.025}}}));
+  const frames=chapter.frames.map((f,i)=>{
+   const effect=f.wide.includes('history-impact')?'impact':f.wide.includes('chorus')||chapter.id==='epilogue:E-01'||chapter.id==='harbor:H-05'?'sanctuary':chapter.id==='starfall:F-05'&&i===1?'memory':undefined;
+   return {id:chapter.id+'-gallery-'+i,image:path(f),alt:{zh:f.zh,en:f.en},kicker:{zh:f.zh,en:f.en},effect,note:[261.63,293.66,329.63,392,440,523.25][i%6],durationMs:3600,transitionMs:500,camera:{from:{x:0,y:0,scale:1},to:{x:0,y:0,scale:1.025}}};
+  });
   try{renderer=window.CatBondCinematicPresentation.create(film,{language:lang,onComplete:stop,onSkip:stop,onError:()=>{stop()}});renderer.play({id:chapter.id,title:{zh:chapter.zh,en:chapter.en},mode:'auto',allowSkip:true,frames})}catch{stop()}
  }
  function render(){
@@ -93,4 +96,4 @@ function open(){
  }
  active={close};root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();if(renderer)stop();else close()}});stage.append(root);window.addEventListener('cat-bond-active-save-changed',close);window.addEventListener('pagehide',close);window.addEventListener('morrowwish-language-change',refresh);render();root.querySelector('button')?.focus();return true;
 }
-window.CatBondStoryGallery=Object.freeze({open,close:()=>active?.close(),available:canOpen});
+if(typeof window!=='undefined')window.CatBondStoryGallery=Object.freeze({open,close:()=>active?.close(),available:canOpen});

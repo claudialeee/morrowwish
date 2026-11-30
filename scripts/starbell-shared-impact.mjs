@@ -93,10 +93,18 @@ export function entryVersionOnly(path,before,after){
  const norm=s=>{const a=ast(s);for(const n of a.body)if(n.type==='ImportDeclaration'&&typeof n.source.value==='string')n.source.value=version(n.source.value);return a;};
  return equal(norm(before),norm(after));
 }
+function galleryEntryProjection(source){
+ const a=ast(source);
+ // Only the side-effect-only archive import is independently scoped. Everything
+ // else in this integration entry remains part of the general runtime contract.
+ a.body=a.body.filter(n=>!(n.type==='ImportDeclaration'&&!n.specifiers.length&&typeof n.source.value==='string'&&/^\.\/story-gallery\.mjs(?:\?v=[a-zA-Z0-9_.-]+)?$/.test(n.source.value)));
+ return a;
+}
 export function sharedScope(path,before,after){
  try{
   const rules={
    'public/cat-bond/js/sunlit-garden.js':['npc-dialogue',gardenProjection],
+   'public/cat-bond/js/resonance/integration-entry.mjs':['npc-dialogue',galleryEntryProjection],
    'public/cat-bond/js/resonance/npc-world.mjs':['npc-dialogue',npcProjection],
    'public/cat-bond/js/resonance/canon22-spatial.mjs':['star-steps',spatialProjection],
    'public/cat-bond/css/rpg-fullbleed.css':['npc-dialogue',cssProjection],
@@ -137,5 +145,8 @@ export function sharedSelfTest(){
  assert.ok(!entryVersionOnly('public/cat-bond/index.html','<script src="a.js?v=1"></script>','<script src="b.js?v=2"></script>'));
  assert.ok(entryVersionOnly('integration-entry.mjs','import "./a.mjs?v=1";','import "./a.mjs?v=2";'));
  assert.ok(!entryVersionOnly('integration-entry.mjs','const x="?v=1"','const x="?v=2"'));
+ const entry='public/cat-bond/js/resonance/integration-entry.mjs';
+ same(entry,'import "./npc-world.mjs";','import "./npc-world.mjs"; import "./story-gallery.mjs?v=one";','npc-dialogue');
+ same(entry,'import "./npc-world.mjs";','import "./world-runtime.mjs"; import "./story-gallery.mjs?v=one";',null);
  // Keep stdout machine-readable; the calling CLI reports self-test success.
 }

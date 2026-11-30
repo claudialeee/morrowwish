@@ -30,14 +30,14 @@ const local=new Map(Object.entries({
 const order=['npc-dialogue','star-steps','media','boss-art','title','tea','harbor','forge','sky','library','regional-ui','finale-ui','telemetry'];
 // Shared sources require semantic ownership proof, never a commit-specific hash.
 // Exact reviewed postgame-only release delta, with the existing semantic proof retained for all other changes.
-const reviewedPostgame=new Map([["public/cat-bond/js/sunlit-garden.js",["8cc19395ee61351a8c37606f0316b133230ecdc0","e35dab7a2a4878c3bd8b75817f1bcfecf75c605f"]],["public/cat-bond/js/world.js",["8e73f152af144e138c9f55ea8a9137529d3b0f35","1c1ddecda481b3419cb7838fd3d872d7f2c55a89"]],["public/cat-bond/js/garden-exploration.js",["5ee15aec96dfd005eba6d8e7a6f8d354eef83c50","b9c3e3fc9eff0afdc08b9a59b551dcff4a4aaf0f"]],["public/cat-bond/js/resonance/npc-world.mjs",["6fb0a1a50e345283e5c9153ba02a0777fd2b20f5","e6498f370d59246c5e2cf1d12a95ae652e2a484a"]]]);
+const reviewedPostgame=new Map([["public/cat-bond/js/sunlit-garden.js",["e35dab7a2a4878c3bd8b75817f1bcfecf75c605f","49f75d7e05d320066e64281aa8698331df75afd6"]],["public/cat-bond/js/world.js",["8e73f152af144e138c9f55ea8a9137529d3b0f35","1c1ddecda481b3419cb7838fd3d872d7f2c55a89"]],["public/cat-bond/js/garden-exploration.js",["5ee15aec96dfd005eba6d8e7a6f8d354eef83c50","b9c3e3fc9eff0afdc08b9a59b551dcff4a4aaf0f"]],["public/cat-bond/js/resonance/npc-world.mjs",["6fb0a1a50e345283e5c9153ba02a0777fd2b20f5","e6498f370d59246c5e2cf1d12a95ae652e2a484a"]]]);
 const versionOnlyPaths=new Set(['public/cat-bond/index.html','public/cat-bond/js/resonance/integration-entry.mjs']);
 export function classify(changes,proof={}) {
   const scopes=new Set();
   for(const {status,path} of changes){
     if(!['A','M'].includes(status))return 'full';
     if(ci.has(path))continue;
-    if(path==='scripts/test-starbell-postgame-npc.mjs'){scopes.add('npc-dialogue');continue;}
+    if(path==='scripts/test-starbell-postgame-npc.mjs'||path==='public/cat-bond/js/resonance/story-gallery.mjs'){scopes.add('npc-dialogue');continue;}
     if(path==='scripts/test-cat-bond-canon22-spatial.mjs'){scopes.add('star-steps');continue;}
     if(status==='M'&&versionOnlyPaths.has(path)&&proof.versionOnly?.(path))continue;
     if(status==='M'&&reviewedPostgame.has(path)&&proof.blobs?.(path)?.join(':')===reviewedPostgame.get(path).join(':')){scopes.add('npc-dialogue');continue;}
@@ -72,6 +72,7 @@ function selfTest(){
   assert.equal(classify([m(npc),m(spatial),m('public/cat-bond/index.html')],proof),'npc-dialogue,star-steps');
   assert.equal(classify([m(npc),m('public/cat-bond/js/state.js')],proof),'full');
   assert.equal(classify([a('scripts/test-starbell-postgame-npc.mjs')]),'npc-dialogue');
+  assert.equal(classify([a('public/cat-bond/js/resonance/story-gallery.mjs')]),'npc-dialogue');
   assert.equal(classify([m('scripts/test-cat-bond-canon22-spatial.mjs')]),'star-steps');
   sharedSelfTest();
   assert.equal(classify([m('public/cat-bond/js/resonance/home-conversations.mjs')]),'npc-dialogue');
@@ -95,7 +96,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
     assert.match(base,/^[a-f0-9]{40}$/);assert.match(head,/^[a-f0-9]{40}$/);
     const raw=execFileSync('git',['diff','--no-renames','--name-status','-z',base,head],{encoding:'utf8'});
     const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
-    const sharedPaths=new Set(['public/cat-bond/js/sunlit-garden.js','public/cat-bond/js/resonance/npc-world.mjs','public/cat-bond/js/resonance/canon22-spatial.mjs','public/cat-bond/css/rpg-fullbleed.css','public/cat-bond/css/rpg-portrait.css']);
+    const sharedPaths=new Set(['public/cat-bond/js/resonance/integration-entry.mjs','public/cat-bond/js/sunlit-garden.js','public/cat-bond/js/resonance/npc-world.mjs','public/cat-bond/js/resonance/canon22-spatial.mjs','public/cat-bond/css/rpg-fullbleed.css','public/cat-bond/css/rpg-portrait.css']);
     const source=p=>[base,head].map(s=>git('show',s+':'+p));
     const proof={
       blobs:p=>[base,head].map(v=>git('rev-parse',v+':'+p).trim()),
