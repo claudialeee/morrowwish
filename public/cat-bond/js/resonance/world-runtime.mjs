@@ -472,7 +472,7 @@ function install(){
  }
  function crossChapterExit(route){
   const live=chapterExit(),w=current().world(),saved=w.positions[w.location];
-  if(!live||live.from!==route.from||live.next!==route.next||!explorer.near(live.point)||!saved||distance([saved.x,saved.y],live.point)>.045)return false;
+  if(!live||live.from!==route.from||live.next!==route.next||!explorer.near(live.point)||!saved||distance([saved.x,saved.y],live.point)>=.072)return false;
   return enterRegion(live.next);
  }
  function walkChapterExit(route){
