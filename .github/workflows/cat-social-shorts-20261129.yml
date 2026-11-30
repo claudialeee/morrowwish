@@ -1,0 +1,75 @@
+name: Cat social shorts batch
+on:
+  push:
+    branches: [promo/cat-social-shorts-20261129]
+    paths: ['.github/workflows/cat-social-shorts-20261129.yml']
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            public/promo/cat-bond/trailer-v13-20261122.mp4
+            public/promo/pawsibly-innocent/viral-gameplay-20261121.mp4
+            public/promo/pawsibly-innocent/trailer-v12-20261121.mp4
+            public/promo/starbell/story-trailer-en-v9-46073562456.mp4
+          sparse-checkout-cone-mode: false
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render and validate ten distinct shorts
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=public/promo/social-shorts-20261129
+          mkdir -p "$out"
+          clip() {
+            local name="$1" source="$2" start="$3" duration="$4"
+            ffmpeg -nostdin -hide_banner -loglevel error -y -ss "$start" -i "$source" -t "$duration" -map 0:v:0 -map 0:a:0 -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1" -c:v libx264 -preset fast -crf 21 -pix_fmt yuv420p -r 30 -c:a aac -b:a 128k -ar 48000 -movflags +faststart "$out/$name.mp4"
+          }
+          cat=public/promo/cat-bond/trailer-v13-20261122.mp4
+          paws=public/promo/pawsibly-innocent/trailer-v12-20261121.mp4
+          viral=public/promo/pawsibly-innocent/viral-gameplay-20261121.mp4
+          star=public/promo/starbell/story-trailer-en-v9-46073562456.mp4
+          clip cat-01-build-your-team "$cat" 0 8.4
+          clip cat-02-friends-quarrel "$cat" 8.4 14.7
+          clip cat-03-explore-and-play "$cat" 23.1 9.65
+          clip cat-04-battle-and-duo "$cat" 37.4 10.4
+          clip cat-05-rare-cat-capture "$cat" 44.7 11.35
+          clip paws-01-steal-the-fish "$viral" 0 8.2
+          clip paws-02-close-call "$paws" 0 13.5
+          clip star-01-forgotten-past "$star" 0 9.5
+          clip star-02-world-and-melody "$star" 9.5 12
+          clip star-03-friends-and-battle "$star" 17 10.5
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          root=pathlib.Path('public/promo/social-shorts-20261129')
+          result=[]
+          for f in sorted(root.glob('*.mp4')):
+              j=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(f)]))
+              d=float(j['format']['duration'])
+              v=next(s for s in j['streams'] if s['codec_type']=='video')
+              a=next(s for s in j['streams'] if s['codec_type']=='audio')
+              assert 8<=d<=20 and (v['width'],v['height'])==(1080,1920) and v['codec_name']=='h264' and a['codec_name']=='aac', (f,d)
+              subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(f),'-f','null','-'],check=True)
+              result.append(dict(file=f.name,duration=round(d,2),width=v['width'],height=v['height'],audio=a['codec_name'],bytes=f.stat().st_size))
+          assert len(result)==10
+          (root/'qa.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-social-shorts-20261129
+          path: public/promo/social-shorts-20261129/
+          if-no-files-found: error
+      - name: Save rendered review media to isolated branch
+        run: |
+          git sparse-checkout add public/promo/social-shorts-20261129
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/promo/social-shorts-20261129/
+          git commit -m 'Render ten vertical cat game social shorts'
+          git push origin HEAD:promo/cat-social-shorts-20261129
