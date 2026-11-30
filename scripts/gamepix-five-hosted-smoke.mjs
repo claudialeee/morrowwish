@@ -15,7 +15,33 @@ try{
    await p.goto(origin+'/'+slug+'/?platform=gamepix&delivery=hosted&lang=en',{waitUntil:'domcontentloaded',timeout:30000});
    await p.waitForFunction(()=>window.__MW_GAMEPIX_LOADED__===true,null,{timeout:45000});
    await p.evaluate(()=>document.fonts.ready);
-   const start=p.locator(sel).first();
+   let start=p.locator(sel).first();
+   if(slug==='elsewhere'){
+    const main=p.locator('main'), last=p.locator('[data-world]').last();
+    assert.equal(await p.locator('[data-world]').count(),8);
+    const scroll=await main.evaluate(e=>({height:e.clientHeight,content:e.scrollHeight,overflow:getComputedStyle(e).overflowY}));
+    assert.ok(scroll.content>scroll.height&&scroll.overflow==='auto','Home must have a real scroll container '+JSON.stringify(scroll));
+    const rect=await main.boundingBox();
+    const cdp=height>width?await c.newCDPSession(p):null;
+    const x=Math.round(rect.x+rect.width/2),y=Math.round(rect.y+rect.height*.78);
+    for(let attempt=0;attempt<24;attempt++){
+     const visible=await last.evaluate(e=>{const a=e.getBoundingClientRect(),m=e.closest('main').getBoundingClientRect();return a.top<m.bottom-35&&a.bottom>m.top+35});
+     if(visible)break;
+     if(cdp){
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      for(let s=1;s<=8;s++){
+       await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:Math.round(y-rect.height*.6*s/8)}]});
+       await p.waitForTimeout(18);
+      }
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     }else{await p.mouse.move(x,y);await p.mouse.wheel(0,Math.round(rect.height*.75));}
+     await p.waitForTimeout(180);
+    }
+    assert.ok(await main.evaluate(e=>e.scrollTop>0),'Native wheel/swipe did not scroll Elsewhere');
+    assert.ok(await last.evaluate(e=>{const a=e.getBoundingClientRect(),m=e.closest('main').getBoundingClientRect();return a.top<m.bottom-35&&a.bottom>m.top+35}),'Last story remains inaccessible after native scroll');
+    await p.screenshot({path:'test-results/gamepix-hosted/elsewhere-'+width+'-scrolled.png'});
+    start=last;
+   }
    await start.scrollIntoViewIfNeeded();
    await p.screenshot({path:'test-results/gamepix-hosted/'+slug+'-'+width+'-start.png'});
    await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
@@ -52,6 +78,7 @@ try{
    }
    if(slug==='elsewhere'){
     assert.ok(p.url().includes('delivery=hosted'));
+    assert.equal(await p.locator('main').evaluate(e=>e.scrollTop),0,'Opening story must reset home scroll');
     await p.locator('[data-choice]').first().scrollIntoViewIfNeeded();
     if(width>height&&height<=550){
      const art=await p.locator('#game .scene-picture').boundingBox(),choice=await p.locator('[data-choice]').first().boundingBox();
