@@ -82,7 +82,7 @@ window.addEventListener('DOMContentLoaded', () => {
         game.refreshFirstQuest?.();
         // CrazyGames first quest already gives this instruction in-place.
         // Never stack duplicate first-capture toasts over a narrow iframe.
-        if(!window.CatBondPlatform?.crazygames)
+        if(!window.CatBondPlatform?.externalPortal)
           game.toast(window.MorrowwishI18n?.get?.()==='zh'?'🌿 院子里藏着一只野猫！点击发光的草丛找到它。':'🌿 A wild cat is hiding! Tap the glowing grass to find it.');
       });
     } else {
@@ -105,7 +105,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('intro-start').addEventListener('click', startGame);
   // Keep the original Start Adventure intro in portal previews, too.
   // The host opens inside the game but should not silently bypass onboarding.
-  if(window.CatBondPlatform?.crazygames)
+  if(window.CatBondPlatform?.externalPortal)
     document.getElementById('cb-home')?.remove();
   try { startIntroStars(); } catch(error) { console.warn('Intro decoration unavailable',error); }
   try { paintIntroCatGallery(); } catch(error) { console.warn('Cat gallery unavailable',error); }
