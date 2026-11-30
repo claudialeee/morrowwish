@@ -1,0 +1,26 @@
+name: Cat Bond exact CrazyGames draft inspection
+on:
+  push:
+    branches: [review/cat-bond-four-platform-media-20261129]
+    paths: [.github/workflows/cat-bond-current-cg-inspect.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - run: npm install --no-save --no-package-lock playwright
+      - name: Inspect existing draft only
+        env:
+          CRAZYGAMES_STUDIO_EMAIL: ${{ secrets.CRAZYGAMES_STUDIO_EMAIL || 'morrowwishgames@gmail.com' }}
+          CRAZYGAMES_STUDIO_PASSWORD: ${{ secrets.CRAZYGAMES_STUDIO_PASSWORD }}
+        run: node scripts/cat-bond-current-portal-inspect.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-bond-exact-cg-draft-status
+          path: .check/crazygames/current-draft-inspection.json
+          include-hidden-files: true
