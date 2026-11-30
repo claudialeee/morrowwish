@@ -48,6 +48,9 @@ try{
  });
  await page.waitForFunction(()=>MorrowwishMusic.status().playing&&MorrowwishMusic.status().currentTime>0.25,null,{timeout:12000});
  // Ensure a true 1280x720 fullscreen viewport; no browser bars or crop.
+ await page.evaluate(()=>{document.addEventListener('pointerdown',()=>document.documentElement.requestFullscreen().catch(console.warn),{once:true,capture:true})});
+ await page.mouse.click(640,340);
+ await page.waitForFunction(()=>innerWidth===1280&&innerHeight===720,null,{timeout:8000});
  const dims=await page.evaluate(()=>[innerWidth,innerHeight]);if(dims[0]!==1280||dims[1]!==720)throw Error('Wrong fullscreen viewport '+dims);
  await page.mouse.move(640,340);await wait(300);
  rec=spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','warning','-y','-thread_queue_size','1024','-f','x11grab','-framerate','30','-video_size','1280x720','-draw_mouse','1','-i',process.env.DISPLAY+'.0','-thread_queue_size','1024','-f','pulse','-i','catbond.monitor','-c:v','libx264','-preset','ultrafast','-crf','21','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',out+'/raw-one-take.mp4'],{stdio:['pipe','ignore','inherit']});
