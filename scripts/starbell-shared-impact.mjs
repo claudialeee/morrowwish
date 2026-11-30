@@ -102,6 +102,25 @@ function postgameLayoutProjection(source){
  fn(block.body,'drawPostgameResidents').body=empty();
  return tree;
 }
+function postcardProjection(source){
+ const tree=ast(source),call=tree.body.at(-1)?.expression;
+ assert.equal(tree.body.length,1);assert.equal(call?.type,'CallExpression');assert.equal(call.callee.type,'FunctionExpression');assert.equal(call.arguments.length,0);
+ const body=call.callee.body.body;
+ const interaction=fn(body,'interact').body.body;
+ const door=interaction.filter(n=>n.type==='IfStatement'&&!n.alternate&&n.test?.type==='BinaryExpression'&&n.test.operator==='==='&&n.test.left?.name==='id'&&n.test.right?.value==='door');assert.equal(door.length,1);
+ // Only the locked-door toast may change; retain the ending gate and reward.
+ const locked=door[0].consequent.body[0];assert.equal(locked.type,'IfStatement');
+ const toast=locked.consequent.body[0];assert.equal(toast.expression?.callee?.name,'toast');toast.expression.arguments=[];
+ const draw=fn(body,'draw').body.body,loop=draw.find(n=>n.type==='ForOfStatement');assert.ok(loop);
+ const nodes=loop.body.body;
+ const label=nodes.filter(n=>declaration(n,'label'));assert.equal(label.length,1);
+ // Marker labels, their DOM text update, and door-only presentation can be
+ // moved before measuring the hit rectangle. Preserve all remaining geometry.
+ const update=nodes.filter(n=>n.type==='IfStatement'&&n.test?.type==='BinaryExpression'&&n.test.operator==='!=='&&n.test.left?.callee?.property?.name==='getAttribute'&&n.test.left.arguments[0]?.value==='aria-label'&&n.test.right?.name==='label');assert.equal(update.length,1);
+ const style=nodes.filter(n=>n.type==='IfStatement'&&!n.alternate&&n.test?.type==='BinaryExpression'&&n.test.operator==='==='&&n.test.left?.name==='id'&&n.test.right?.value==='door');assert.ok(style.length<=1);
+ loop.body.body=nodes.filter(n=>!label.includes(n)&&!update.includes(n)&&!style.includes(n));
+ return tree;
+}
 function galleryEntryProjection(source){
  const a=ast(source);
  // Only the side-effect-only archive import is independently scoped. Everything
@@ -118,6 +137,7 @@ export function sharedScope(path,before,after){
    'public/cat-bond/js/sunlit-garden.js':['npc-dialogue',gardenProjection],
    'public/cat-bond/js/resonance/integration-entry.mjs':['story-gallery',galleryEntryProjection],
    'public/cat-bond/js/resonance/npc-world.mjs':['npc-dialogue',npcProjection],
+   'public/cat-bond/js/garden-exploration.js':['npc-dialogue',postcardProjection],
    'public/cat-bond/js/resonance/canon22-spatial.mjs':['star-steps',spatialProjection],
    'public/cat-bond/css/rpg-fullbleed.css':['npc-dialogue',cssProjection],
    'public/cat-bond/css/rpg-portrait.css':['npc-dialogue',cssProjection]
@@ -164,5 +184,9 @@ export function sharedSelfTest(){
  same(garden,gl,gl.replace('place()','anchor()').replace('load()','erase()'),null);
  same(garden,gl,gl.replace('place()','anchor()').replace('old()','newMarker()'),null);
  same(entry,'import "./npc-world.mjs";','import "./world-runtime.mjs"; import "./story-gallery.mjs?v=one";',null);
+ const postcard='public/cat-bond/js/garden-exploration.js';
+ const pc='(function(){function interact(id){if(id==="door"){if(!ending){toast("locked","locked");return true;}reward();}save()} function draw(){for(const [id,b] of buttons){const label=old();if(b.getAttribute("aria-label")!==label){labelText()}place();}}})();';
+ const pc2=pc.replace('toast("locked","locked")','toast("return later","return later")').replace('const label=old();','const label=newLabel();').replace('place();','if(id==="door"){highlight()}place();');
+ same(postcard,pc,pc2,'npc-dialogue');same(postcard,pc,pc2.replace('reward()','erase()'),null);same(postcard,pc,pc2.replace('place()','move()'),null);
  // Keep stdout machine-readable; the calling CLI reports self-test success.
 }

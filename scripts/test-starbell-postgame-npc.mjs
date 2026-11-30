@@ -175,13 +175,13 @@ try{
   assert.ok(tested.length>0,'At least one real conversation must work');
   if(ending===invitedEnding||ending===legacyEnding)console.log('DURABLE TRUST INVITES PASS',profile,JSON.stringify(tested));
   if(full&&ending===endings[0]){
-   const door=page.locator('[data-garden-explore="door"]');await press(door);
+   const door=page.locator('[data-garden-explore="door"]');await door.waitFor({state:'visible'});assert.equal(await door.getAttribute('data-new-memory'),'true');assert.match(await door.getAttribute('aria-label'),lang==='zh'?/新回忆/:/New memory/);await press(door);
    const postcard=page.locator('.sg-postcard-view'),art=postcard.locator('img');await postcard.waitFor({state:'visible'});await art.evaluate(el=>el.decode());
    const info=await art.evaluate(el=>{const c=document.createElement('canvas');c.width=180;c.height=120;const ctx=c.getContext('2d');ctx.drawImage(el,0,0,180,120);const data=ctx.getImageData(0,0,180,120).data;const style=getComputedStyle(el);let white=0;for(let i=0;i<data.length;i+=4)if(data[i]>249&&data[i+1]>249&&data[i+2]>249)white++;return {w:el.naturalWidth,h:el.naturalHeight,filter:style.filter,blend:style.mixBlendMode,opacity:style.opacity,white:white/(180*120),thumb:c.toDataURL('image/jpeg',.45).split(',')[1]};});
    console.log('POSTCARD_SOURCE_THUMB '+info.thumb);delete info.thumb;console.log('POSTCARD_PIXELS '+JSON.stringify(info));
    assert.ok(info.w>=1000&&info.h>=600,'Original postcard art decoded');assert.equal(info.filter,'none');assert.equal(info.blend,'normal');assert.equal(info.opacity,'1');assert.ok(info.white<.20,'Postcard source must not contain large blown-out white bands');
    const shot=await art.screenshot({type:'png',animations:'disabled'});const rendered=await page.evaluate(async base64=>{const im=new Image();im.src='data:image/png;base64,'+base64;await im.decode();const c=document.createElement('canvas');c.width=240;c.height=160;const ctx=c.getContext('2d');ctx.drawImage(im,0,0,240,160);const d=ctx.getImageData(0,0,240,160).data;let white=0,dark=0;for(let i=0;i<d.length;i+=4){if(d[i]>249&&d[i+1]>249&&d[i+2]>249)white++;if(d[i]<10&&d[i+1]<10&&d[i+2]<10)dark++;}return {white:white/(240*160),dark:dark/(240*160),thumb:c.toDataURL('image/jpeg',.65).split(',')[1]};},shot.toString('base64'));console.log('POSTCARD_RENDERED_THUMB '+rendered.thumb);assert.ok(rendered.white<.10&&rendered.dark<.05,'Actual rendered postcard has no blank white or dark bands');
-   await press(postcard.locator('button'));await postcard.waitFor({state:'hidden'});await press(door);await postcard.waitFor({state:'visible'});await press(postcard.locator('button'));await postcard.waitFor({state:'hidden'});
+   await press(postcard.locator('button'));await postcard.waitFor({state:'hidden'});await page.waitForFunction(()=>document.querySelector('[data-garden-explore="door"]')?.dataset.newMemory==='false');await press(door);await postcard.waitFor({state:'visible'});await press(postcard.locator('button'));await postcard.waitFor({state:'hidden'});
   }
   // Existing hidden overlays must not suppress marker visibility.
   await page.evaluate(()=>{const e=document.createElement('div');e.className='res-host';e.hidden=true;e.id='qa-retained-overlay';document.getElementById('stage').append(e)});
@@ -212,6 +212,7 @@ try{
   for(let i=0;i<6;i++)await press(encounter.getByRole('button',{name:i===5?tr('告别','Say goodbye'):tr('继续','Continue'),exact:true}));
   await encounter.waitFor({state:'detached'});await guide.waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>CatBondResonance.view().openingMet),true);
+  const locked=page.locator('[data-garden-explore="door"]');await locked.waitFor({state:'visible'});await press(locked);await page.locator('#toasts').getByText(tr('旧屋的门还打不开。等旅程结束后，再回来看看吧。','The old house is still locked. Come back after your journey is over.'),{exact:true}).waitFor({timeout:15000});assert.equal(await page.locator('.sg-postcard-view').count(),0);
   assert.deepEqual(errors,[]);await ctx.close();
   console.log('OPENING NPC VISIBILITY AND DIALOGUE PASS',profile);
  }

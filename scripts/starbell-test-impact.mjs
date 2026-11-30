@@ -104,7 +104,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
     assert.match(base,/^[a-f0-9]{40}$/);assert.match(head,/^[a-f0-9]{40}$/);
     const raw=execFileSync('git',['diff','--no-renames','--name-status','-z',base,head],{encoding:'utf8'});
     const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
-    const sharedPaths=new Set(['public/cat-bond/js/resonance/integration-entry.mjs','public/cat-bond/js/sunlit-garden.js','public/cat-bond/js/resonance/npc-world.mjs','public/cat-bond/js/resonance/canon22-spatial.mjs','public/cat-bond/css/rpg-fullbleed.css','public/cat-bond/css/rpg-portrait.css']);
+    const sharedPaths=new Set(['public/cat-bond/js/garden-exploration.js','public/cat-bond/js/resonance/integration-entry.mjs','public/cat-bond/js/sunlit-garden.js','public/cat-bond/js/resonance/npc-world.mjs','public/cat-bond/js/resonance/canon22-spatial.mjs','public/cat-bond/css/rpg-fullbleed.css','public/cat-bond/css/rpg-portrait.css']);
     const source=p=>[base,head].map(s=>git('show',s+':'+p));
     const proof={
       blobs:p=>[base,head].map(v=>git('rev-parse',v+':'+p).trim()),
