@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import pathMod from 'node:path';
 import { createHash } from 'node:crypto';
 
-const EVALUATOR_VERSION = 'v5-2026-11-29-matrix-weighted';   // keep in sync with propose.mjs
+const EVALUATOR_VERSION = 'v6-2026-11-30-team-judge-dao';   // keep in sync with propose.mjs
 const CACHE_DIR = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'results-cache');
 
 // Keep these in sync with propose.mjs. Any drift breaks master/worker consistency.
@@ -49,26 +49,40 @@ const MAIN_BUILDS = (() => {
   }
   return [...byRole.values()];
 })();
-const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202, 311, 419, 523, 631, 743, 857, 971, 1087, 1201, 1319, 1433, 1549, 1663, 1783, 1901], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi'] };
+const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202, 311, 419, 523, 631, 743, 857, 971, 1087, 1201, 1319, 1433, 1549, 1663, 1783, 1901], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi', 'team-3-roled'] };
 
-// Mirror propose.mjs's JUDGE exactly. For simplicity, hard-code the mobaGroundTruthJudge body here.
+// Mirror of propose.mjs mobaGroundTruthJudge (刀 1 + 刀 2 updates). Keep in sync.
 function JUDGE(result, ctx) {
   const live  = result.perScenario['solo-live']?.norm   || {};
   const multi = result.perScenario['multi']?.norm       || {};
   const pin   = result.perScenario['solo-pinned']?.norm || {};
   const pinRaw = result.perScenario['solo-pinned']?.raw || {};
-  // Owner 2026-11-29: team simulator feeds reward. 60% solo / 40% team blend.
-  // Mirror of propose.mjs mobaGroundTruthJudge; keep in sync.
   const t2live = result.perScenario['team-2-live']?.norm || {};
   const t2multi = result.perScenario['team-2-multi']?.norm || {};
   const mean = (...xs) => { const v = xs.filter(x => Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
   const wmean = (a, wA, b, wB) => { let s = 0, w = 0; if (Number.isFinite(a)) { s += a * wA; w += wA; } if (Number.isFinite(b)) { s += b * wB; w += wB; } return w > 0 ? s / w : 0; };
   const soloRubric = { win: mean(live.win, multi.win), survival: wmean(live.survival, 0.4, multi.survival, 0.6), output: Number.isFinite(pin.output) ? pin.output : mean(live.output, multi.output), efficiency: mean(live.efficiency, multi.efficiency), positioning: mean(live.positioning, multi.positioning), speed: mean(live.speed, multi.speed) };
   const teamRubric = { win: mean(t2live.win, t2multi.win), survival: wmean(t2live.survival, 0.4, t2multi.survival, 0.6), output: mean(t2live.output, t2multi.output), efficiency: mean(t2live.efficiency, t2multi.efficiency), positioning: mean(t2live.positioning, t2multi.positioning), speed: mean(t2live.speed, t2multi.speed) };
-  const WEIGHTS = { win: 0.30, survival: 0.26, output: 0.18, efficiency: 0.12, positioning: 0.08, speed: 0.06 };
-  const soloScore = ctx.weightedSum(soloRubric, WEIGHTS);
+  // 刀 1: separate solo/team weights.
+  const SOLO_WEIGHTS = { win: 0.25, output: 0.25, speed: 0.15, efficiency: 0.15, positioning: 0.10, survival: 0.10 };
+  const TEAM_WEIGHTS = { win: 0.30, survival: 0.20, output: 0.20, efficiency: 0.15, speed: 0.10, positioning: 0.05 };
+  const soloScore = ctx.weightedSum(soloRubric, SOLO_WEIGHTS);
   const teamAvailable = [t2live, t2multi].some(s => Object.keys(s).length > 0);
-  const teamScore = teamAvailable ? ctx.weightedSum(teamRubric, WEIGHTS) : 0;
+  // 刀 2: team-3-roled signals + faints proxy.
+  const t2liveRaw = result.perScenario['team-2-live']?.raw || {};
+  const t2multiRaw = result.perScenario['team-2-multi']?.raw || {};
+  const t3Raw = result.perScenario['team-3-roled']?.raw || {};
+  const t3Norm = result.perScenario['team-3-roled']?.norm || {};
+  const faintProxy = ((t2liveRaw.faints || 0) + (t2multiRaw.faints || 0) + (t3Raw.faints || 0)) / 3;
+  const front = Number.isFinite(t3Raw.frontlineTankingShare) ? t3Raw.frontlineTankingShare : 0.5;
+  const backUp = Number.isFinite(t3Raw.backlineUptime) ? t3Raw.backlineUptime : 0.5;
+  const teamCompBonus = 0.08 * (front - 0.5) + 0.08 * (backUp - 0.5);
+  const t3Score = t3Norm && Object.keys(t3Norm).length > 0 ? ctx.weightedSum(t3Norm, TEAM_WEIGHTS) : null;
+  const teamRubricBase = ctx.weightedSum(teamRubric, TEAM_WEIGHTS);
+  const teamScoreRaw = teamAvailable
+    ? (t3Score != null ? 0.60 * teamRubricBase + 0.40 * t3Score : teamRubricBase)
+    : 0;
+  const teamScore = teamAvailable ? Math.max(0, teamScoreRaw + teamCompBonus - 0.05 * faintProxy) : 0;
   const SOLO_W = teamAvailable ? 0.60 : 1.00;
   const TEAM_W = teamAvailable ? 0.40 : 0;
   let score = SOLO_W * soloScore + TEAM_W * teamScore;

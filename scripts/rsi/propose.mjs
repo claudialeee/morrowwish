@@ -75,7 +75,7 @@ import { cpus } from 'node:os';
 // 1-2 min evaluate() call. Fork worker = scripts/rsi/propose-worker.mjs runs a single candidate
 // and writes to CACHE_DIR/<key>.json. Master reads back, aggregates, archives.
 const CACHE_DIR = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), 'results-cache');
-const EVALUATOR_VERSION = 'v5-2026-11-29-matrix-weighted';      // bump when evaluator semantics change
+const EVALUATOR_VERSION = 'v6-2026-11-30-team-judge-dao';      // bump when evaluator semantics change
 // Owner 2026-11-29: after correlation probe ρ(judge, combat-matrix)=−0.300, blend the owner-visible
 // ship-gate matrix into the reward so RSI cycles move the gate instead of farming judge Nash.
 // Blend coefficients: MATRIX_W=0.7 (ship gate), JUDGE_W=0.3 (keep the "can it win" signal).
@@ -280,7 +280,7 @@ function _feedRoleArchives(perBuild, candidate) {
 // NOISE-SUSPECT when margin < 2σ, blocking downstream auto-apply either way.
 // Owner 2026-11-29 第1刀 follow-up: seeds 5→20 to compress 2σ noise floor so cast-lock-aware
 // agents' +0.013 margin can be confirmed or refuted. SE scales 1/√n → 2× tighter than n=5.
-const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202, 311, 419, 523, 631, 743, 857, 971, 1087, 1201, 1319, 1433, 1549, 1663, 1783, 1901], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi'] };
+const EVAL_OPTS = { seeds: [7, 42, 101, 13, 202, 311, 419, 523, 631, 743, 857, 971, 1087, 1201, 1319, 1433, 1549, 1663, 1783, 1901], frames: 1800, scenarios: ['solo-pinned', 'solo-live', 'multi', 'team-2-live', 'team-2-multi', 'team-3-roled'] };
 
 // ============================================================================================
 // CANDIDATE (PROPOSAL) SCHEMA — the clean contract an LLM proposer (or a human) emits. Every
@@ -789,6 +789,7 @@ function runCandidate(candidate) {
 
 function pct(x) { return (x * 100).toFixed(0).padStart(3); }
 function perScnLine(tag, m) {
+  if (!m || !Number.isFinite(m.hpFracLeft)) return `      ${tag.padEnd(12)} (no data)`;
   return `      ${tag.padEnd(12)} hp% ${pct(m.hpFracLeft)}  won ${m.won.toFixed(2)}  ttk ${m.timeToKill.toFixed(1).padStart(4)}  ` +
     `dealt ${String(Math.round(m.dmgDealt)).padStart(6)}  pos ${pct(m.posPct / 100)}  eff ${pct(1 - m.negatedPct / 100)}`;
 }
