@@ -10,8 +10,9 @@ let browser;
 try{
  for(let i=0;i<60;i++){try{if((await fetch(host+'/y8/index.html')).ok)break}catch{}await wait(200)}
  browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const platform of platforms)for(const [aspect,w,h] of [['wide',1280,720],['portrait',390,844]]){
-  const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:aspect==='portrait',hasTouch:aspect==='portrait',locale:'en-US'});
+ const cases=platforms.flatMap(platform=>[['wide',1280,720],['portrait',390,844]].map(v=>[platform,...v]));cases.push(['gamepix','compact',907,510],['gamepix','short',800,450],['gamepix','small-portrait',360,640]);
+ for(const [platform,aspect,w,h] of cases){
+  const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:h>w,hasTouch:h>w,locale:'en-US'});
   const page=await ctx.newPage(),errors=[],missing=[],sdkFailures=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(host)&&!r.url().endsWith('/favicon.ico'))missing.push({url:r.url(),status:r.status()})});
@@ -20,8 +21,15 @@ try{
   try{
    await page.goto(host+'/'+platform+'/index.html?lang=en&debug=1',{waitUntil:'domcontentloaded',timeout:40000});
    await page.waitForFunction(()=>window.__game&&window.__CAT_BOND_READY__&&window.CatBondArtworkStatus?.breedsLoaded&&window.CatBondPremiumCinematics?.ready,null,{timeout:35000});
-   if(await page.locator('#intro-start').isVisible())await page.locator('#intro-start').click();
-   await page.locator('#panel.open .dex-cell').first().click({timeout:15000});
+   await page.locator('#intro-start').waitFor({state:'visible'});
+   await page.evaluate(()=>document.fonts.ready);await wait(1200);
+   result.cover=await page.evaluate(()=>{const root=document.querySelector('#intro'),r=root.getBoundingClientRect();const nodes=[...root.querySelectorAll(':scope > :not(#intro-stars), .intro-features span')].filter(e=>!e.hidden&&getComputedStyle(e).display!=='none');const clipped=nodes.filter(e=>{const b=e.getBoundingClientRect();return b.left<r.left-2||b.right>r.right+2||b.top<r.top-2||b.bottom>r.bottom+2}).map(e=>e.id||e.className||e.textContent);return {scrollHeight:root.scrollHeight,clientHeight:root.clientHeight,features:root.querySelectorAll('.intro-features span').length,clipped}});
+   if(result.cover.features!==4||result.cover.clipped.length||result.cover.scrollHeight>result.cover.clientHeight+3)throw Error('Incomplete intro cover '+JSON.stringify(result.cover));
+   await page.screenshot({path:out+'/intro-'+platform+'-'+aspect+'.jpg',type:'jpeg',quality:90});
+   if(platform==='y8'){await page.waitForFunction(()=>window.__CAT_BOND_Y8_INIT_CALLED__===true&&window.__Y8_APP_ID__==='6b03c68de66f1e145668b4c9'&&window.__Y8_GAME_ID__==='295003',null,{timeout:20000});result.y8SdkInit=true}
+   if(platform==='gamedistribution'){await page.waitForFunction(()=>window.GD_OPTIONS?.gameId==='d6293ef463664c8ea4473d16604951f4'&&typeof window.CatBondGD?.requestPreroll==='function'&&typeof window.gdsdk?.showAd==='function',null,{timeout:20000});result.gdSdkLoaded=true}
+   await page.locator('#intro-start').click();
+   await page.locator('#panel.open .dex-cell').first().click({timeout:100000});
    await page.waitForFunction(()=>State.S.cats.length>0&&__game.scene==='yard');
    result.layout=await page.evaluate(()=>{const stage=document.querySelector('#stage').getBoundingClientRect();return {host:CatBondPlatform.host,crazygames:CatBondPlatform.crazygames,shared:document.documentElement.classList.contains('cb-cg'),stage:[stage.x,stage.y,stage.width,stage.height],dock:!!document.querySelector('#cg-yard-dock'),hud:!!document.querySelector('#cg-battle-hud')}});
    if(result.layout.host!==platform||result.layout.crazygames||!result.layout.shared||!result.layout.dock||!result.layout.hud||Math.abs(result.layout.stage[0])>2||Math.abs(result.layout.stage[1])>2||Math.abs(result.layout.stage[2]-w)>3||Math.abs(result.layout.stage[3]-h)>3)throw Error('Shared portal layout mismatch '+JSON.stringify(result.layout));
@@ -54,4 +62,4 @@ try{
   report.push(result);console.log(JSON.stringify(result));await ctx.close();
  }
 }finally{await browser?.close();srv.kill('SIGTERM');fs.writeFileSync(out+'/browser-report.json',JSON.stringify(report,null,2))}
-if(report.length!==6||report.some(r=>r.status!=='PASS'))process.exitCode=1;
+if(report.length!==9||report.some(r=>r.status!=='PASS'))process.exitCode=1;
