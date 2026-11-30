@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p public/audio public/promo/pawsibly-native-shorts-20261129
+          mkdir -p public/audio public/promo/pawsibly-native-shorts-v2-20261129
           if [ ! -s public/audio/cat-happy-clappy.ogg ]; then
             curl -fLsS --retry 2 https://morrowwish.vercel.app/audio/cat-happy-clappy.ogg -o public/audio/cat-happy-clappy.ogg
           fi
           export SOURCE_SHA=$(git rev-parse HEAD)
-          export OUT="$PWD/public/promo/pawsibly-native-shorts-20261129"
+          export OUT="$PWD/public/promo/pawsibly-native-shorts-v2-20261129"
           python3 -m http.server 8795 --bind 127.0.0.1 --directory public >"$RUNNER_TEMP/server.log" 2>&1 &
           cat >"$RUNNER_TEMP/capture.mjs" <<'JS'
           import {chromium} from 'playwright';
@@ -47,7 +47,7 @@ jobs:
           const out=process.env.OUT, raw=path.join(process.env.RUNNER_TEMP,'paws-native-recordings');
           fs.mkdirSync(raw,{recursive:true});
           const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-          const ctx=await browser.newContext({viewport:{width:540,height:960},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'en-US',recordVideo:{dir:raw,size:{width:1080,height:1920}}});
+          const ctx=await browser.newContext({viewport:{width:540,height:960},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale:'en-US',recordVideo:{dir:raw,size:{width:540,height:960}}});
           const born=Date.now(); const page=await ctx.newPage(), marks=[], errors=[];
           const t=()=> (Date.now()-born)/1000;
           page.on('pageerror',e=>errors.push(e.message));
@@ -141,9 +141,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export OUT="$PWD/public/promo/pawsibly-native-shorts-20261129"
+          export OUT="$PWD/public/promo/pawsibly-native-shorts-v2-20261129"
           python3 - <<'PY'
-          import json,os,pathlib,subprocess
+          import json,os,pathlib,subprocess,statistics
           out=pathlib.Path(os.environ['OUT'])
           j=json.loads((out/'capture.json').read_text())
           results=[]
@@ -156,7 +156,23 @@ jobs:
               actual=float(p['format']['duration'])
               assert 8<=actual<=20 and (v['width'],v['height'])==(1080,1920) and a['codec_name']=='aac'
               subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(f),'-f','null','-'],check=True)
-              results.append({'file':f.name,'seconds':actual,'bytes':f.stat().st_size,'realTouch':True,'nativeBoard':True,'result':m['result']})
+              # Inspect the actual encoded MP4, not the browser screenshot or metadata.
+              # A wrong-size Playwright capture leaves neutral gray over 75% of frames.
+              w,h=108,192
+              rgb=subprocess.check_output(['ffmpeg','-v','error','-i',str(f),'-vf','fps=4,scale=108:192','-pix_fmt','rgb24','-f','rawvideo','-'])
+              stride=w*h*3
+              assert len(rgb)%stride==0 and len(rgb)>=stride*30
+              worst=1.0
+              for k in range(0,len(rgb),stride):
+                  frame=rgb[k:k+stride]
+                  for x0,y0 in [(0,0),(54,0),(0,96),(54,96)]:
+                      pixels=[frame[(y*w+x)*3:(y*w+x)*3+3] for y in range(y0,y0+96) for x in range(x0,x0+54)]
+                      colored=sum(max(p)-min(p)>=8 and max(p)>=100 for p in pixels)/len(pixels)
+                      worst=min(worst,colored)
+                      assert colored>.50, (f.name,k//stride,x0,y0,colored,'gray or blank quadrant')
+              for label,at in [('opening',.7),('middle',actual/2),('ending',actual-.7)]:
+                  subprocess.run(['ffmpeg','-v','error','-y','-ss',str(at),'-i',str(f),'-frames:v','1','-vf','scale=540:960',str(out/(m['name']+'-video-'+label+'.jpg'))],check=True)
+              results.append({'sampledFrames':len(rgb)//stride,'minimumColoredQuadrantRatio':round(worst,3),'file':f.name,'seconds':actual,'bytes':f.stat().st_size,'realTouch':True,'nativeBoard':True,'result':m['result']})
           assert len(results)==3
           j.pop('recording')
           (out/'capture.json').write_text(json.dumps(j,indent=2))
@@ -166,13 +182,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: pawsibly-native-shorts
-          path: public/promo/pawsibly-native-shorts-20261129/
+          path: public/promo/pawsibly-native-shorts-v2-20261129/
           if-no-files-found: error
       - name: Commit videos and real gameplay proofs on review branch only
         run: |
-          git sparse-checkout add public/promo/pawsibly-native-shorts-20261129/
+          git sparse-checkout add public/promo/pawsibly-native-shorts-v2-20261129/
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/promo/pawsibly-native-shorts-20261129/
-          git commit -m 'Record three native mobile Pawsibly gameplay shorts'
+          git add public/promo/pawsibly-native-shorts-v2-20261129/
+          git commit -m 'Fix full-frame recording and verify every video quadrant'
           git push origin HEAD:promo/pawsibly-native-shorts-20261129
