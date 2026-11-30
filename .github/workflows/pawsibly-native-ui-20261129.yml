@@ -1,4 +1,4 @@
-name: Pawsibly official UI parity and portal media rebuild
+name: Pawsibly unified official UI across every portal
 on:
   push:
     branches: ['release/pawsibly-five-portals-20261129']

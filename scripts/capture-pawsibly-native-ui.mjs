@@ -8,7 +8,7 @@ const origin='http://127.0.0.1:8766';const base=origin+'/standalone/index.html';
 async function open(w,h,room=1,video=false,cg=false,reference=false){
  const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,locale:'en-US',...(video?{recordVideo:{dir:out+'/raw',size:{width:w,height:h}}}:{}),...(w<h?{hasTouch:true,isMobile:true}: {})});
  const page=await ctx.newPage();const errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('data:')&&!reference)external.push(r.url())});const born=Date.now();await ctx.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('data:')?r.continue():r.abort();});
- const url=reference?origin+'/pawsibly-innocent/':cg?origin+'/standalone-crazygames/index.html':base; await page.goto(url+'?lang=en&room='+room+(cg?'&platform=crazygames':''),{waitUntil:'load'});await page.locator('#board').waitFor({state:'visible'});await page.waitForTimeout(200);
+ const url=reference?origin+'/pawsibly-innocent/':cg?origin+'/standalone-crazygames/index.html':base; await page.goto(url+'?lang=en&room='+room,{waitUntil:'load'});await page.locator('#board').waitFor({state:'visible'});await page.waitForTimeout(200);
  return {ctx,page,errors,external,born,w,h,reference,cg};
 }
 async function read(p){return p.evaluate(()=>({room:document.querySelector('#roomNum').textContent,fish:document.querySelector('#fishCount').textContent,steps:+document.querySelector('#moves').textContent,hint:document.querySelector('#visionTip').textContent,visibleResult:!document.querySelector('#overlay').hidden,result:document.querySelector('#resultTitle').textContent,stars:document.querySelector('#stars').textContent,coach:document.querySelector('#coachSpot').classList.contains('active'),yarn:document.querySelector('#tool').classList.contains('teach-yarn'),aim:document.querySelector('#tool').classList.contains('aiming'),chase:document.querySelector('#stage').classList.contains('owner-following-yarn'),achievement:!document.querySelector('#achievementToast').hidden}));}
@@ -96,14 +96,14 @@ async function parity(w,h,cg){
    for(const axis of ['x','y','w','h'])assert.ok(Math.abs(ga[key][axis]-gb[key][axis])<=2,JSON.stringify({w,h,cg,key,axis,website:ga[key],portable:gb[key]}));
   }
   assert.ok(await b.page.locator('#mw-game-settings').count(),'Official settings must be present');
-  assert.equal(await b.page.locator('link[href*="portal-layout.css"]').count(),0);
+  assert.equal(await b.page.locator('link[href*="portal-layout.css"]').count(),0);assert.equal(await b.page.locator('html.cg-play').count(),0,'legacy portal layout must not be active');
   await a.page.screenshot({path:media+'/reference-'+w+'x'+h+'-'+cg+'.png'});
   await b.page.screenshot({path:media+'/portable-'+w+'x'+h+'-'+cg+'.png'});
   proof.push({kind:'native-ui-parity',w,h,cg,website:ga,portable:gb});
  }finally{await a.ctx.close();await b.ctx.close();}
 }
 try{
- if(mode==='parity'){for(const [w,h,cg] of [[1280,720,false],[390,844,false],[844,390,false],[960,720,false],[1920,1080,true],[1080,1620,true],[907,510,true]])await parity(w,h,cg);}
+ if(mode==='parity'){for(const [w,h,cg] of [[1280,720,false],[390,844,false],[844,390,false],[960,720,false],[1920,1080,true],[720,1080,true],[907,510,true],[1080,1620,true]])await parity(w,h,cg);}
  else if(mode==='qa'){
   const failures=[];for(const [w,h] of [[1920,1080],[907,510],[800,450],[640,480],[390,844],[844,390],[1280,720],[760,570],[320,568],[720,1080]]){console.log('QA',w,h);try{await qa(w,h)}catch(e){failures.push({w,h,error:String(e)});console.error(e)}}fs.writeFileSync(out+'/geometry-proof.json',JSON.stringify({proof,failures},null,2));assert.deepEqual(failures,[]);
  }else if(mode==='shots'){

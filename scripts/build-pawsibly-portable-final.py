@@ -17,8 +17,9 @@ for file in game.glob('*.js'):
         s=s.replace("if(!window.MorrowwishSocialShare&&!document.querySelector('script[data-mw-social-share]')){","if(!window.__MW_PORTABLE__&&!window.MorrowwishSocialShare&&!document.querySelector('script[data-mw-social-share]')){")
         s=s.replace("script.src='/lang.js'","script.src='./lang.js'")
     if file.name=='game.js':
-        # Existing CrazyGames mode, not a second independently authored UI.
-        s=s.replace('const cgEmbed=','const cgEmbed=window.__MW_PORTAL_KIND__==="crazygames"||',1)
+        # Disable the legacy CrazyGames layout in portable games only; all portals use the website-native layout.
+        s=s.replace('const cgEmbed=','const cgEmbed=!window.__MW_PORTABLE__ && (',1)
+        s=s.replace('.test(window.location?.search||"");','.test(window.location?.search||""));',1)
     if file.name=='cat-music.js':
         s=s.replace('if(!wanted||document.hidden)return false;','if(!wanted||document.hidden||window.__MW_PORTAL_PAUSED__)return false;')
     if file.name=='studio-audio.js':
@@ -58,7 +59,7 @@ h=re.sub(r'(<a\b[^>]*?)\s+href="[^"]*"([^>]*>)',r'\1\2',h)
 # Preserve the website DOM, layout, settings, tutorial, strategy panel and result UI.
 # Remove only website navigation and sharing; keep the header slot so geometry does not shift.
 h=h.replace('<head>','<head><script>window.__MW_PORTABLE__=true;</script>',1)
-h=h.replace('</head>','<style>#stageHome{visibility:hidden!important;pointer-events:none!important}#back,#shareResult,#musicCredit,.mw-settings-share{display:none!important}</style></head>')
+h=h.replace('</head>','<style>#stageHome{visibility:hidden!important;pointer-events:none!important}#back,#shareResult,#musicCredit,.mw-settings-share{display:none!important}html[data-mw-portal-kind=crazygames] #mw-fullscreen-toggle{display:none!important}</style></head>')
 assert 'portal-layout.css' not in h and 'portal-controls.js' not in h
 assert 'id="roomStrategy"' in h and './game-settings.js' in h and './game-fullscreen.js' in h
 p.write_text(h)
@@ -79,7 +80,7 @@ for platform in ('crazygames','gamepix'):
     shutil.rmtree(target,ignore_errors=True)
     shutil.copytree(game,target,dirs_exist_ok=True)
     page=target/'index.html'; text=page.read_text()
-    text=text.replace('<head>','<head><script>window.__MW_PORTAL_KIND__='+json.dumps(platform)+';</script>',1)
+    text=text.replace('<head>','<head><script>window.__MW_PORTAL_KIND__='+json.dumps(platform)+';document.documentElement.dataset.mwPortalKind=window.__MW_PORTAL_KIND__;</script>',1)
     page.write_text(text)
     pack(target,'pawsibly-'+platform+'-candidate.zip')
 # Preserve the existing itch delivery model, which keeps saves and live updates.
