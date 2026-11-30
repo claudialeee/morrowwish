@@ -62,3 +62,7 @@ html.mw-gamepix-hosted[data-mw-gamepix="tiny-town"] .app{height:100dvh!important
  html.mw-gamepix-hosted[data-mw-gamepix="pocket-aquarium"] .mw-mini-aqua-bottom .meter{padding:3px 6px!important}
  html.mw-gamepix-hosted[data-mw-gamepix="pocket-aquarium"] #restart{min-height:23px!important;padding:2px 6px!important}
 }
+
+/* The aquarium restart is a real control, not a decorative status label. */
+html.mw-gamepix-hosted[data-mw-gamepix="pocket-aquarium"] #restart{min-height:28px!important;padding:3px 8px!important;line-height:1.2!important;box-sizing:border-box!important}
+@media(max-height:500px){html.mw-gamepix-hosted[data-mw-gamepix="pocket-aquarium"] .mw-mini-aqua-bottom .under{display:flex!important;min-height:28px!important}}
