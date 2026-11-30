@@ -19,7 +19,7 @@ latest_version() {
   get_json "$api" | jq -er '.latest | select(type == "string")'
 }
 
-channel=$(get_json "$api")
+channel=$(curl --silent --show-error --max-time 20 "$api")
 latest=$(jq -r '.latest // ""' <<< "$channel")
 if [[ -z "$latest" ]] && ! jq -e '.errors == ["invalid channel"]' <<< "$channel" >/dev/null; then
   echo '::error::Unexpected response from itch.io channel verification.'
