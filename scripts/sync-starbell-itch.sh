@@ -40,6 +40,10 @@ fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+  sudo apt-get update -qq
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg >/dev/null
+fi
 node scripts/package-starbell-itch.mjs "$work" --butler
 fingerprint=$(jq -er '.runtimeSha256 | select(test("^[0-9a-f]{64}$"))' "$work/itch-build.json")
 if [[ "${latest#*.}" == "$fingerprint" ]]; then
