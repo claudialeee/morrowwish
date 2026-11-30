@@ -1,0 +1,41 @@
+name: Elsewhere production scroll verification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/elsewhere-live-scroll.yml'
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Confirm exact production runtime is published
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 90); do
+            if curl -fsSL --max-time 15 "https://morrowwish.vercel.app/elsewhere/?platform=gamepix&delivery=hosted&lang=en&verify=$GITHUB_SHA" > /tmp/elsewhere-live.html && grep -q 'elsewhere-hosted-touch-scroll' /tmp/elsewhere-live.html && curl -fsSL --max-time 15 "https://morrowwish.pages.dev/elsewhere/?platform=gamepix&delivery=hosted&lang=en&verify=$GITHUB_SHA" > /tmp/elsewhere-origin.html && grep -q 'elsewhere-hosted-touch-scroll' /tmp/elsewhere-origin.html; then
+              cmp public/elsewhere/index.html /tmp/elsewhere-live.html
+              cmp public/elsewhere/index.html /tmp/elsewhere-origin.html
+              echo "EXACT ELSEWHERE LIVE HTML VERIFIED"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Run real browser interaction on public production URL
+        env:
+          GAMEPIX_HOSTED_ORIGIN: https://morrowwish.vercel.app
+        run: node scripts/gamepix-five-hosted-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: elsewhere-production-scroll-proof
+          path: test-results/gamepix-hosted/
+          if-no-files-found: ignore
