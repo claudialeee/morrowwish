@@ -1,0 +1,26 @@
+name: Cat Bond physical-skill deployment gate regression
+on:
+  push:
+    branches: [fix/cat-bond-physical-skill-qa-20261129]
+    paths: ['scripts/cat-bond-all-skills-visual-smoke.mjs','.github/workflows/cat-bond-physical-skill-gate.yml']
+permissions:
+  contents: read
+jobs:
+  physical-skills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-skill.log 2>&1 &
+          sleep 2
+          node scripts/cat-bond-all-skills-visual-smoke.mjs
+          node scripts/cat-bond-status-hitfeel-visual-smoke.mjs
+          node scripts/cat-bond-ward-smoke.mjs
+          node scripts/cat-bond-gold-smoke.mjs
+          node scripts/cat-bond-21x3-visual-qa.mjs

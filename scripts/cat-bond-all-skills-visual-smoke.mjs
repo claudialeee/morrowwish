@@ -68,6 +68,7 @@ try{
       const support=sk.kind==='heal'||sk.kind==='buff';
       const melee=sk.kind==='melee';
       const physicalBeam=['waterJet','shadowTendrils'].includes(id);
+      const magnetic=id==='magneticField',umbral=id==='arcanePulse';
       const emitted=support?CatBondSkillFX.support(b,f,sk):
         CatBondSkillFX.cast(b,f,sk,0);
       if(!emitted)throw Error('Cast signature failed '+id);
@@ -100,6 +101,23 @@ try{
         const contactKind=id==='waterJet'?'waterPierce':'shadowBindHit';
         if(!b.skillStrokes.some(v=>v.skillId===id&&v.kind===contactKind&&v.life>0))
           throw Error('Missing physical channel contact '+id);
+      }else if(magnetic){
+        // This skill uses the real two-pole field, not a generic cast circle.
+        const before=target.hp;
+        b.castMagneticField(f,0,sk,192,'#b5a6ff','me');
+        const field=b.fields.find(v=>v.kind==='magneticField');
+        if(!field||field.max!==4||Math.hypot(field.a.x-field.b.x,field.a.y-field.b.y)<24)throw Error('Magnetic field geometry missing');
+        target.x=field.x+8;target.y=field.y;
+        for(let i=0;i<36;i++)b.tickFields(1/60);
+        if(!(target.hp<before)||!b.fields.includes(field)||!(field.t>0))throw Error('Magnetic field did not apply real damage');
+      }else if(umbral){
+        // Real three-wave lob and ground impact; no obsolete signatureCast.
+        target.x=f.x+Math.min(150,sk.reach-30);target.y=f.y;
+        const before=target.hp;
+        b.castUmbralBarrage(f,0,sk,192,'#b89cff','me',target);
+        if(b._umbralLobs?.length!==3)throw Error('Three-wave umbral barrage missing');
+        for(let i=0;i<49;i++)b.tickUmbralLobs(1/60);
+        if(!(target.hp<before)||!b.skillStrokes.some(v=>v.skillId===id&&v.umbralGround)||!b._umbralLobs.some(v=>v.launched))throw Error('Actual umbral flight/impact missing');
       }else if(!support&&!CatBondSkillFX.hit(b,target,sk,24,false)){
         throw Error('Contact art failed '+id);
       }
@@ -113,6 +131,10 @@ try{
       const original=CatBondSkillFX.draw,originalWard=window.CatBondWardArt?.draw;
       let drawn=0,wardDrawn=0,meleeContactDrawn=0,beamDrawn=0;
       const originalBeam=CatBondSkillFX.drawCombatBeam;
+      const originalMagnetic=window.CatBondMagneticFX?.draw,originalLob=CatBondSkillFX.drawUmbralLob;
+      let magneticDrawn=0,lobDrawn=0;
+      if(magnetic)CatBondMagneticFX.draw=function(...args){const result=originalMagnetic.apply(this,args);if(result&&args[4]>0)magneticDrawn++;return result};
+      if(umbral)CatBondSkillFX.drawUmbralLob=function(...args){const result=originalLob.apply(this,args);lobDrawn++;return result};
       if(physicalBeam)CatBondSkillFX.drawCombatBeam=function(ctx,beam,...args){
         const result=originalBeam.call(this,ctx,beam,...args);
         if(beam.sk?.id===id&&result)beamDrawn++;
@@ -129,19 +151,25 @@ try{
       try{g.draw()}finally{
         CatBondSkillFX.draw=original;
         if(physicalBeam)CatBondSkillFX.drawCombatBeam=originalBeam;
+        if(magnetic)CatBondMagneticFX.draw=originalMagnetic;
+        if(umbral)CatBondSkillFX.drawUmbralLob=originalLob;
         if(isMirror&&originalWard)CatBondWardArt.draw=originalWard;
       }
       if(isMirror){
         if(wardDrawn<2||!f.reflectT)throw Error('Physical mirror wall not in real battle '+id+': '+wardDrawn);
       }else if(physicalBeam){
         if(beamDrawn<1||drawn<1)throw Error('Physical channel/contact not rendered '+id+': '+beamDrawn+'/'+drawn);
+      }else if(magnetic){
+        if(magneticDrawn<1)throw Error('Real magnetic poles not rendered');
+      }else if(umbral){
+        if(lobDrawn<1||drawn<1)throw Error('Real umbral flight/impact not rendered '+lobDrawn+'/'+drawn);
       }else if(melee&&meleeContactDrawn!==1){
         throw Error('Expected exactly one authored melee contact draw '+id+': '+meleeContactDrawn);
       }else if(drawn<(support||melee?1:2)){
         throw Error('Signature not in actual battle '+id+': '+drawn);
       }
       if(window.CatBondUltHero||b.ultHero)throw Error('full-screen art during normal skill');
-      return {id,skillName:sk.name,style:sk.kind,drawn,
+      return {id,skillName:sk.name,style:sk.kind,drawn,magneticDrawn,lobDrawn,
         hasCast:b.skillStrokes.some(s=>s.kind==='signatureCast'),
         hasHit:b.skillStrokes.some(s=>s.kind==='signatureHit'),
         dimensions:[g.W,g.H]};
