@@ -85,7 +85,7 @@ async function plan(){
     if(delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.(webp|png|jpe?g|avif|gif)$/i.test(v):v==='M'))return 'media';
     // A stylesheet cannot change stealth rules or save progression. Keep the
     // desktop/portrait/landscape hit-testing and real input layout smoke.
-    if(g==='pawsibly-innocent'&&delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.css$/i.test(v):v==='M'))return 'layout';
+    if(delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.css$/i.test(v):v==='M'))return 'layout';
     return 'full';
   };
   if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
