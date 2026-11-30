@@ -56,7 +56,7 @@ try{
  async function mark(name,ms=650){proof.scenes.push({name,t:elapsed()});await wait(ms);await page.screenshot({path:out+'/'+name+'.jpg',type:'jpeg',quality:90});}
  async function click(sel){const l=page.locator(sel).first();await l.waitFor({state:'visible',timeout:9000});await l.scrollIntoViewIfNeeded();await l.hover();await wait(220);await l.click();}
  async function close(){if(await page.locator('#panel.open .card-close').count())await click('#panel.open .card-close');else await page.evaluate(()=>UI.closeAll());}
- async function track(name){const m=await page.evaluate(()=>MorrowwishMusic.status());proof.tracks.push({name,t:elapsed(),...m});if(!m.playing||m.unavailable)throw Error('Missing original music '+name);}
+ async function track(name){await page.waitForFunction(()=>MorrowwishMusic.status().playing&&!MorrowwishMusic.status().unavailable,null,{timeout:10000});const m=await page.evaluate(()=>MorrowwishMusic.status());proof.tracks.push({name,t:elapsed(),...m});if(!m.playing||m.unavailable)throw Error('Missing original music '+name);}
  async function canvasClick(x,y){const p=await page.evaluate(({x,y})=>{const r=__game.canvas.getBoundingClientRect();return{x:r.left+x*r.width/__game.W,y:r.top+y*r.height/__game.H}},{x,y});await page.mouse.move(p.x,p.y);await wait(220);await page.mouse.click(p.x,p.y);}
  async function result(before,breed,name){await page.waitForFunction(({before,breed})=>(State.S.dex[breed]||0)>before,{before,breed},{timeout:90000,polling:150});await page.waitForSelector('#cr-ok',{timeout:12000});const p=await page.evaluate(b=>({breed:b,count:State.S.dex[b],rarity:GameData.speciesById(b).rarity,visible:!!document.querySelector('#cr-ok')}),breed);await mark(name,1700);return p;}
  await mark('yard',1000);await track('yard');
