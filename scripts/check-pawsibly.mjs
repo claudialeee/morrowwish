@@ -18,6 +18,8 @@ vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:
  requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:fn=>{pendingIntervals.set(++intervalId,fn);return intervalId},clearInterval:id=>pendingIntervals.delete(id),setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
 const test=window.__PAWSIBLY_TEST__;
 assert.equal(test.rooms.length,8);
+assert.equal(nodes.get('strategyText').textContent,'Collect 3 fish to turn the pink cat flap green, then walk to it to escape.','First-room strategy explains the locked-to-open color transition');
+assert.ok(source.includes('偷够三条鱼后，粉色猫门会变绿，走到猫门即可逃脱。'),'Chinese strategy and help explain the same transition');
 assert.match(nodes.get('visionTip').textContent,/Steal 3 fish.*cat flap/,'First screen explains the goal before any input');
 test.move(1,0);assert.equal(test.getState().got,1);assert.match(nodes.get('visionTip').textContent,/One fish.*pink sight/,'First pickup advances contextual coaching');
 const beforeWait={...test.getState().cat};nodes.get('wait').onclick();assert.equal(test.getState().waitTurns,1);assert.deepEqual({...test.getState().cat},beforeWait);assert.match(nodes.get('visionTip').textContent,/left the perfect tutorial route/i);nodes.get('guideHelp').onclick();assert.equal(nodes.get('gameMenu').hidden,false);nodes.get('menuClose').onclick();assert.equal(nodes.get('gameMenu').hidden,true);
