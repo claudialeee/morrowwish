@@ -69,8 +69,33 @@ try{
   assert.deepEqual(layout.storyPets,[],'No silent story actors bypass the dialogue layer');
   assert.ok(layout.owned>0,'Story cats remain in saved roster');
   const intersects=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
-  for(const b of layout.buttons){const own=layout.meta.visible.find(v=>v.id===b.id);assert.ok(own,'Every bubble has a painted actor');assert.ok(b.bottom<=own.body.top+1,'Bubble belongs above the head '+b.id);assert.ok(Math.abs((b.left+b.right)/2-own.anchor)<3,'Bubble centered above its owner');for(const actor of [...layout.meta.visible.map(v=>v.body),...layout.meta.pets])assert.ok(!intersects(b,actor),'Bubble covers a cat '+b.id);}
+  for(const b of layout.buttons){const own=layout.meta.visible.find(v=>v.id===b.id);assert.ok(own,'Every bubble has a painted actor');assert.ok(b.bottom<=own.body.top+1,'Bubble belongs above the head '+b.id);assert.ok(Math.abs((b.left+b.right)/2-own.anchor)<3,'Bubble centered above its owner');for(const actor of layout.meta.visible.map(v=>v.body))assert.ok(!intersects(b,actor),'Bubble covers a cat '+b.id);}
   assert.ok(layout.meta.visible.every(v=>Math.abs(v.height-layout.meta.visible[0].height)<1),'Uniform actor height');
+  if(ending===endings[0]||ending===invitedEnding){
+   const proof=await page.evaluate(async()=>{
+    const g=__game,root=document.getElementById('sunlit-garden-hotspots'),read=()=>JSON.parse(root.dataset.guestLayout||'{}'),frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    g.yardCameraOverview();await frame();await frame();
+    const positions=()=>read().visible.map(({id,world})=>({id,...world})),before=positions(),hero=g.yardPlayer(),target=before.find(n=>n.id==='muling');
+    const same=()=>JSON.stringify(positions())===JSON.stringify(before);
+    if(!hero||!target||!g.yardWalkTo(target.x,target.y))throw Error('Normal walk to Luna rejected');
+    let stable=true,arrived=false;const deadline=performance.now()+10000;
+    while(performance.now()<deadline){await frame();stable&&=same();if(Math.hypot(hero.x-target.x,hero.y-target.y)<10){arrived=true;break;}}
+    const hold=performance.now()+500;while(performance.now()<hold){await frame();stable&&=same();}
+    g.yardCameraZoom(1.25);await frame();await frame();stable&&=same();g.yardCameraOverview();await frame();
+    return {stable,arrived};
+   });
+   assert.deepEqual(proof,{stable:true,arrived:true},'NPC world anchors must not slide away from the moving player or camera');
+  }
+  if(ending===endings[0]){
+   const before=await page.evaluate(()=>JSON.stringify(State.S.resonance));
+   await press(page.locator('[data-story-gallery]'));
+   const gallery=page.locator('#starbell-story-gallery');await gallery.waitFor({state:'visible'});
+   const entries=gallery.locator('[data-gallery-entry]');assert.ok(await entries.count()>=10,'Beginning through ending archive');
+   await press(entries.first());const art=gallery.locator('[data-gallery-art]');await art.evaluate(im=>im.decode());assert.ok(await art.evaluate(im=>im.naturalWidth>0));
+   await press(gallery.locator('[data-gallery-play]'));await gallery.locator('.cbcp-root[data-ready="true"]').waitFor({timeout:15000});
+   await press(gallery.locator('[data-gallery-stop]'));await press(gallery.locator('[data-gallery-close]'));await gallery.waitFor({state:'detached'});
+   assert.equal(await page.evaluate(()=>JSON.stringify(State.S.resonance)),before,'Gallery is read-only');
+  }
   if(ending===endings[1]){const shot=await page.screenshot({type:'jpeg',quality:65});const small=await page.evaluate(async b=>{const im=new Image();im.src='data:image/jpeg;base64,'+b;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,420/im.width,420/im.height);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.65).split(',')[1];},shot.toString('base64'));console.log('GARDEN_RENDERED_THUMB '+profile+' '+small);}
 
   assert.ok(ids.includes('muling'),JSON.stringify(ids));

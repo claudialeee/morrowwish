@@ -73,7 +73,7 @@
     if(!guide)return;
     const v=window.CatBondResonance?.view?.(),scene=v?.current?.id;
     const covered=gardenOverlayVisible();
-    const show=active&&game?.scene==='yard'&&state()?.cats?.length>0&&!covered&&(v?.ending?gardenGuests(v).length>guestsPerPage():(scene==='prologue:P-04'||scene==='prologue:P-05'||scene==='epilogue:E-02'||scene==='epilogue:E-03'));
+    const show=active&&game?.scene==='yard'&&state()?.cats?.length>0&&!covered&&(v?.ending?true:(scene==='prologue:P-04'||scene==='prologue:P-05'||scene==='epilogue:E-02'||scene==='epilogue:E-03'));
     guide.hidden=!show;if(!show){guideKey='';openingQuestOpen=false;return}
     if(scene==='prologue:P-05'&&!v?.ending){refreshOpeningQuest(v);return;}
     guide.classList.remove('sg-opening-quest');
@@ -92,7 +92,7 @@
       hint.textContent=en?'Talk to Luna to continue the story. Optional: explore '+next[2]+'.':'与暮铃交谈推进主线。也可以查看'+next[1]+'（可选）。';
       // Optional book exploration stays in the book menu, not the quest bar.
     }
-    if(ending){if(guests.pages>1){add('下一批访客 '+(guestPage+1)+'/'+guests.pages,'Next visitors '+(guestPage+1)+'/'+guests.pages,()=>{guestPage=(guestPage+1)%guests.pages;guideKey='';refreshGuide()});row.lastElementChild.dataset.guestPage=String(guestPage);}}
+    if(ending){add('回忆画廊','Memory Gallery',()=>window.CatBondStoryGallery?.open());row.lastElementChild.dataset.storyGallery='true';if(guests.pages>1){add('下一批访客 '+(guestPage+1)+'/'+guests.pages,'Next visitors '+(guestPage+1)+'/'+guests.pages,()=>{guestPage=(guestPage+1)%guests.pages;guideKey='';refreshGuide()});row.lastElementChild.dataset.guestPage=String(guestPage);}}
     if(departure){
       title.textContent=en?'Main quest next: Go to Windchime Town':'主线下一步：前往风铃镇';
       guide.classList.add('sg-minimal-opening');
@@ -227,15 +227,19 @@
   function drawPostgameResidents(ctx,width,height,time,npcs,v){
     const r=root.getBoundingClientRect(),cw=root.clientWidth||r.width,ch=root.clientHeight||r.height;
     if(!r.width||!r.height||!cw||!ch)return;
-    const cr=game.yardViewportRect?.()||ctx.canvas.getBoundingClientRect();
+    // Layout in unzoomed map coordinates. Only projection follows the camera.
+    const cr=ctx.canvas.getBoundingClientRect(),viewport=game.yardViewportRect?.()||cr;
     const kx=cw/r.width,ky=ch/r.height,sx=cr.width/width*kx,sy=cr.height/height*ky;
     if(!sx||!sy)return;
     const ox=(cr.left-r.left)*kx,oy=(cr.top-r.top)*ky;
+    const vx=(viewport.left-r.left)*kx,vy=(viewport.top-r.top)*ky,vsx=viewport.width/width*kx,vsy=viewport.height/height*ky;
+    const projectX=x=>vx+(x-ox)/sx*vsx,projectY=y=>vy+(y-oy)/sy*vsy;
     const box=el=>{const b=el.getBoundingClientRect();return {left:(b.left-r.left)*kx,top:(b.top-r.top)*ky,right:(b.right-r.left)*kx,bottom:(b.bottom-r.top)*ky};};
     const overlaps=(a,b)=>a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4;
     const reserved=[guide,...document.querySelectorAll('#map-menu,#cb-system-toggle,.sg-hotspot,#tabbar,#yard-cat-switch')].filter(el=>el&&!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none').map(box);
-    const pets=(game.yard?.entities||[]).map(e=>{const s=e._renderedYardVisualScale||.78;return {left:ox+(e.x-50*s)*sx,right:ox+(e.x+50*s)*sx,top:oy+(e.y-75*s)*sy,bottom:oy+(e.y+40*s)*sy};});
-    const occupied=[...reserved,...pets],npcRects=[],visible=[];
+    const pets=(game.yard?.entities||[]).map(e=>{const s=e._renderedYardVisualScale||.78;return {left:vx+(e.x-50*s)*vsx,right:vx+(e.x+50*s)*vsx,top:vy+(e.y-75*s)*vsy,bottom:vy+(e.y+40*s)*vsy};});
+    // Never make a stationary resident evade the moving protagonist or pets.
+    const occupied=[...reserved],npcRects=[],visible=[];
     const {ids}=syncGuestPage(v),shown=new Set(ids.slice(guestPage*guestsPerPage(),(guestPage+1)*guestsPerPage()));
     const residents=npcs.filter(n=>n.postgameTalk&&(n.id==='muling'||shown.has(n.id))).sort((a,b)=>Number(b.id==='muling')-Number(a.id==='muling'));
     const f=window.World?.gardenArtworkRect?.(width,height)||{x:0,y:0,width,height};
@@ -261,9 +265,14 @@
       const depth=window.StarbellExplorationDepth,asset=height>width*1.12?'sunlit-garden-portrait':'sunlit-garden-landscape';
       const paint=()=>narrativeAdapter.drawHomeNpc(ctx,npc,{x,y,scale,time,uniformHeight:true});
       const drawn=depth?depth.withForeground(ctx,asset,f,x,y,scale,paint):paint();if(drawn===false)continue;
-      occupied.push(cell.box);npcRects.push(body);lastNpcHits.push({id:npc.id,x,y:y-42*scale,groundY:y,radius:38*scale});
-      syncTalkMarker(ctx,width,height,npc,x,y,scale,occupied,cell);
-      visible.push({id:npc.id,box:cell.box,body,anchor:cell.x,height:bodyHeight});
+      occupied.push(cell.box);
+      const projectedBody={left:projectX(body.left),right:projectX(body.right),top:projectY(body.top),bottom:projectY(body.bottom)};
+      const projectedCell={x:projectX(cell.x),headAnchor:projectedBody.top-gap,box:{left:projectX(cell.box.left),right:projectX(cell.box.right),top:projectY(cell.box.top),bottom:projectY(cell.box.bottom)}};
+      npcRects.push(projectedBody);lastNpcHits.push({id:npc.id,x,y:y-42*scale,groundY:y,radius:38*scale});
+      if(projectedCell.x>=0&&projectedCell.x<=cw&&projectedCell.headAnchor>=bubbleHeight&&projectedBody.top<ch){
+        syncTalkMarker(ctx,width,height,npc,x,y,scale,occupied,projectedCell);
+      }
+      visible.push({id:npc.id,box:projectedCell.box,body:projectedBody,anchor:projectedCell.x,height:projectedBody.bottom-projectedBody.top,world:{x,y}});
     }
     root.dataset.guestLayout=JSON.stringify({page:guestPage,pageSize:guestsPerPage(),pages:Math.max(1,Math.ceil(ids.length/guestsPerPage())),visible,total:residents.length,pets});
     window.GardenExploration?.draw?.(root,ctx,width,height,npcRects.map(b=>({left:b.left/kx,top:b.top/ky,right:b.right/kx,bottom:b.bottom/ky})));
