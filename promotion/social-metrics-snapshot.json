@@ -4,7 +4,7 @@
   "nativeWindow": "28 current November 22 evening reposts and four November 29 Starbell V9 videos; deleted morning first-round archived separately.",
   "source": "New YouTube IDs from official channel RSS, Instagram/TikTok URLs from completed publisher destination status, Bluesky native-video post IDs and live interactions from public AppView.",
   "refreshMode": "youtube-data-api-v3;instagram-graph-insights; tiktok-display-api-v2; bluesky-public-appview; authorized-owner-worker-cache",
-  "note": "New video metrics remain null until first-party readout; no historical counts transferred.",
+  "note": "Publisher-completed entries are kept in the approved URL inventory, but unverified native readings remain null. Public verification and publication completion are separate; no historical counts transferred.",
   "accounts": {
     "bluesky": "morrowwishgames.bsky.social",
     "instagram": "morrowwishgames",
@@ -28,7 +28,7 @@
       "failed": 0,
       "views": null,
       "metricScope": "nov22-relaunch-plus-starbell-v9",
-      "note": "Eight exact approved video URLs; totals pending complete first-party readings.",
+      "note": "8 approved publication URLs; 7 publicly verified, 1 pending public/native verification. Totals remain null until complete verified readings.",
       "likes": null
     },
     {
@@ -39,7 +39,7 @@
       "failed": 0,
       "views": null,
       "metricScope": "nov22-relaunch-plus-starbell-v9",
-      "note": "Eight exact approved video URLs; totals pending complete first-party readings.",
+      "note": "8 approved publication URLs; 7 publicly verified, 1 pending public/native verification. Totals remain null until complete verified readings.",
       "publicationEvidence": {
         "source": "vidiq-completed-destinations",
         "videoCount": 8,
@@ -57,7 +57,7 @@
       "failed": 0,
       "views": null,
       "metricScope": "nov22-relaunch-plus-starbell-v9",
-      "note": "Eight exact approved video URLs; totals pending complete first-party readings.",
+      "note": "8 approved publication URLs; 7 publicly verified, 1 pending public/native verification. Totals remain null until complete verified readings.",
       "likes": null
     },
     {
@@ -67,7 +67,7 @@
       "published": 8,
       "failed": 0,
       "views": null,
-      "note": "Eight exact approved video URLs; totals pending complete first-party readings.",
+      "note": "8 approved publication URLs; 8 publicly verified, 0 pending public/native verification. Totals remain null until complete verified readings.",
       "metricScope": "nov22-relaunch-plus-starbell-v9",
       "likes": null,
       "reposts": null,
@@ -79,7 +79,7 @@
     "type": "approved-short-videos-only",
     "campaignTagPrefix": "mw-shorts-20261122",
     "historicalExcluded": true,
-    "rule": "Exact 32 approved active video IDs across two release dates; deleted posts excluded.",
+    "rule": "Exact 32 approved active video IDs across two release dates; 29 publicly verified and 3 publisher-completed awaiting native/public verification at this snapshot. Deleted posts excluded; pending entries contribute no unverified metrics.",
     "activeApprovedPosts": 32,
     "verifiedPosts": [
       {

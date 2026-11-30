@@ -1,3 +1,4 @@
+import {validCampaignPost} from './social-campaign-validation.mjs';
 import fs from 'node:fs';
 
 for (const file of [
@@ -53,12 +54,8 @@ if(!Array.isArray(social.publicationRounds?.rounds)||
 const newVideoSources=['youtube','tiktok','instagram','bluesky'];
 const verifiedSocialPosts=social.metricScope?.verifiedPosts||[];
 const nativeHosts={youtube:['youtube.com','youtu.be'],tiktok:['tiktok.com'],instagram:['instagram.com'],bluesky:['bsky.app']};
-const validSocialPost=p=>{
- if(!p||!newVideoSources.includes(p.platform)||p.approved!==true||p.publicVerified!==true||
-    typeof p.publishedAt!=='string'||!/^\d{4}-\d{2}-\d{2}/.test(p.publishedAt)||p.publishedAt.slice(0,10)<'2026-11-21')return false;
- if(p.views!=null&&(!Number.isSafeInteger(p.views)||p.views<0))return false;
- try{const url=new URL(p.url);return url.protocol==='https:'&&nativeHosts[p.platform].some(d=>url.hostname===d||url.hostname.endsWith('.'+d));}catch{return false}
-};
+const publicationLedger=JSON.parse(fs.readFileSync('public/promo/social-release-status.json','utf8'));
+const validSocialPost=p=>validCampaignPost(p,publicationLedger,newVideoSources,nativeHosts);
 if(social.schemaVersion!==2||social.metricScope?.type!=='approved-short-videos-only'||!social.metricScope.historicalExcluded||
    !Array.isArray(verifiedSocialPosts)||verifiedSocialPosts.some(p=>!validSocialPost(p))||
    new Set(verifiedSocialPosts.map(p=>p.url)).size!==verifiedSocialPosts.length||
@@ -76,7 +73,7 @@ if(social.schemaVersion!==2||social.metricScope?.type!=='approved-short-videos-o
        ?items.reduce((n,x)=>n+x.views,0):null;
      return !p||(!normalCount&&!profileEvidence)||p.views!==expectedViews;
    }))
- throw Error('New-campaign views require verified public posts newer than Nov 20; old content stays excluded');
+ throw Error('New-campaign metrics require exact approved current links, verified readings or explicitly pending publisher receipts; old content stays excluded');
 const accountOverview=social.accountOverview;
 if(accountOverview){
  const a=accountOverview.platforms||[],ig=a.find(p=>p.id==='instagram'),tk=a.find(p=>p.id==='tiktok');
