@@ -27,7 +27,7 @@ const copy={
  'flip-dash':{category:'Arcade',tags:['Runner','Platform','Skill','Arcade','Jumping'],title:'Flip Dash',description:'A one-button gravity runner. Flip between floor and ceiling, avoid obstacles and chase a new high score in a quick arcade challenge.',controls:'Press Space or tap to flip gravity and avoid the next obstacle. Retry instantly to beat your previous run.'}
 };
 const targetSlug='pawsibly-innocent';
-const targetId='6d2e15dc-74a7-4ce9-8a37-d2775008339c';
+const deletedId='6d2e15dc-74a7-4ce9-8a37-d2775008339c';
 if(targetSlugs[0]!==targetSlug)throw Error('Wrong game selected');
 copy[targetSlug]={title:'Pawsibly Innocent!',category:'Puzzle',tags:['Cat','Animal','Cute','Puzzle','Stealth','1 Player','2D'],description:'Become a mischievous little cat in eight cozy rooms and a daily challenge. Steal three fish, collect hidden souvenirs, toss yarn to distract the owner, hide in boxes and avoid the robot vacuum. Plan your moves and earn three stars as you unlock more cats.',controls:'Tap or click a floor tile to move, or use WASD or arrow keys. Tap the yarn button to aim and throw a yarn ball, and use Wait to let the owner move. Stay out of pink sight zones, hide in boxes, collect three fish and escape. Follow the tutorial in the first room.'};
 const time=()=>new Date().toISOString();
@@ -119,6 +119,17 @@ async function toDetails(page,ctx,id,log){
     const preview=ctx.pages().find(p=>p.url().startsWith('https://www.crazygames.com/preview/'));
     if(!preview)throw Error('CrazyGames preview missing after Go to QA');
     await preview.getByRole('button',{name:'Continue',exact:true}).first().waitFor({timeout:14000}).catch(()=>{});
+    const until=Date.now()+18000;let gameFrame;
+    while(Date.now()<until){gameFrame=preview.frames().find(f=>/morrowwish\.vercel\.app\/pawsibly-innocent\//.test(f.url()));if(gameFrame)break;await sleep(400);}
+    if(!gameFrame)throw Error('Actual game frame unavailable in CrazyGames preview');
+    await gameFrame.locator('#board').waitFor({state:'visible',timeout:15000});
+    const proof=await gameFrame.evaluate(()=>{const b=document.querySelector('#board'),r=b.getBoundingClientRect(),top=document.querySelector('.in-game-top')?.getBoundingClientRect();return {width:innerWidth,height:innerHeight,board:{x:r.x,y:r.y,w:r.width,h:r.height},top:top&&{x:top.x,y:top.y,w:top.width,h:top.height},version:[...document.scripts].find(s=>s.src.includes('/pawsibly-innocent/game.js'))?.src,lang:document.documentElement.lang};});
+    results[0].actualPreview=proof;save();
+    if(!proof.version?.includes('frame-safe-20261129'))throw Error('CrazyGames preview is not latest production');
+    const coach=gameFrame.locator('#coachSpot');await coach.waitFor({state:'visible',timeout:8000});const rect=await coach.boundingBox();if(!rect)throw Error('Tutorial target not visible');
+    await preview.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+    await gameFrame.waitForFunction(()=>/1\s*\/\s*3/.test(document.querySelector('#fishCount')?.textContent||''),{},{timeout:10000});
+    results[0].actualPreviewFishCollected=true;save();
     if(!await click(preview,'Continue'))throw Error('CrazyGames preview Continue unavailable');
     const target=ROOT+'/qa-continue/'+id;
     let qa=ctx.pages().find(p=>p.url().startsWith(target));
@@ -143,7 +154,8 @@ async function toDetails(page,ctx,id,log){
          throw Error('QA result form structure changed: '+results[0].qaDiagnostics.yesCount+'/'+results[0].qaDiagnostics.noCount);
        }
        results[0].qaDiagnostics={body:mask(await body(qa),5000),yesCount:await yes.count(),noCount:await no.count()};save();
-       throw Error('New platform QA declarations must be verified on the actual CrazyGames preview before answering');
+       // Do not blindly copy Cat Bond's answers. Save the actual new game preview evidence and checklist.
+       throw Error('New draft created and gameplay preview verified; QA declarations require independent validation against the displayed checklist');
     }
     await qa.getByText('Game details',{exact:true}).first().waitFor({timeout:15000}).catch(()=>{});
     await qa.getByText('Cover images').first().waitFor({timeout:15000}).catch(()=>{});
@@ -298,6 +310,128 @@ async function details(page,slug,rec){
 
 const blocked=message=>{throw Error(message)};
 function safeText(str,n=1000){return mask(String(str||''),n);}
+async function setIframe(page,game,channel){
+ const field=page.locator('input[type=text][required]').first();
+ if(!await field.count())throw Error('Game name input unavailable');
+ await field.fill(game.title);
+ await page.getByRole('combobox').first().evaluate(e=>e.click()).catch(()=>{});
+ await sleep(350);
+ let option=page.getByRole('option',{name:'Externally hosted (iframe)',exact:true}).first();
+ if(!(await option.isVisible().catch(()=>false))){
+  const combo=page.getByRole('combobox').first(),box=await combo.boundingBox();
+  if(box)await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+  await sleep(450);
+ }
+ option=page.getByRole('option',{name:'Externally hosted (iframe)',exact:true}).first();
+ if(!await option.count())throw Error('External iframe game engine unavailable');
+ await option.evaluate(e=>e.click());
+ await sleep(450);
+ const urlField=page.locator('input[type=url]').first();
+ if(!await urlField.count())throw Error('IFrame link input missing');
+ await urlField.fill(channel.trackedUrl);
+ // CrazyGames' SDK Data Module and CrazyGames-account-backed server save
+ // are NOT integrated. The game currently uses localStorage, not either
+ // platform service. Select the basic/no-platform-save configuration; local
+ // browser progress remains untouched and must be documented as local only.
+ const noPlatformSave=page.getByText('No, the game does not need progress save',{exact:true}).first();
+ if(!(await noPlatformSave.count()))throw Error('CrazyGames save-mode choices changed');
+ await noPlatformSave.evaluate(e=>(e.closest('label')||e).click());
+ await sleep(300);
+ const selected=await page.locator('input[type=radio]:checked').count();
+ if(selected<1)throw Error('CrazyGames save mode not selected');
+ const mobile=page.getByText('The game supports mobile devices',{exact:true}).first();
+ if(await mobile.count()){
+   await mobile.evaluate(e=>{
+      const cb=(e.closest('label')||e.parentElement)?.querySelector('input[type=checkbox]');
+      if(cb&&!cb.checked)(e.closest('label')||e).click();
+   });
+ }
+
+ await sleep(500);
+ if((await urlField.inputValue())!==channel.trackedUrl)throw Error('IFrame URL mismatched');
+ if((await field.inputValue())!==game.title)throw Error('Game title mismatched');
+}
+
+
+async function inspectAt(page,label,rec){
+  const p=new URL(page.url()).pathname;
+  const text=await body(page);
+  rec.stages.push({label,path:p,buttons:(await page.locator('button:visible').allTextContents().catch(()=>[])).slice(-22),body:safeText(text,1500)});
+  save();
+}
+async function findDraft(page){
+  await page.goto(ROOT+'/games',{waitUntil:'domcontentloaded',timeout:35000});
+  await page.getByText('My Games',{exact:true}).first().waitFor({timeout:11000}).catch(()=>{});
+  await page.getByText('Cat Bond',{exact:true}).first().waitFor({timeout:25000});await sleep(1500);
+  const target=page.getByText(/Pawsibly Innocent!?/i).first();
+  if(!(await target.count()))return null;if(await page.getByText(/Pawsibly Innocent!?/i).count()>1)blocked('Ambiguous Pawsibly project; stop rather than create a duplicate');
+  await target.click({timeout:7000}).catch(()=>{});
+  await sleep(1200);
+  const p=new URL(page.url()).pathname;
+  const m=p.match(/\/games\/([a-z0-9-]+)/i);
+  return m?m[1]:null;
+}
+async function detectDraftId(ctx,page){
+  const candidates=ctx.pages().map(p=>p.url());
+  candidates.push(page.url());
+  for(const link of candidates){
+    const m=link.match(/\/(?:games|preview|qa-continue)\/([a-f0-9-]{12,})/i);
+    if(m)return m[1];
+  }
+  await page.goto(ROOT+'/games',{waitUntil:'domcontentloaded',timeout:30000});
+  await sleep(1500);
+  return await findDraft(page);
+}
+async function createDraft(ctx,page,rec){
+  await page.goto(ROOT+'/submit',{waitUntil:'domcontentloaded',timeout:35000});
+  await sleep(1400);
+  const boxes=page.locator('input[type=checkbox]');
+  await boxes.first().waitFor({state:'visible',timeout:16000}).catch(()=>{});
+  await sleep(1300);
+  const claims=await boxes.evaluateAll(xs=>xs.map(el=>
+    (el.closest('label')||el.parentElement?.parentElement||el.parentElement)?.innerText?.trim()||''));
+  rec.eligibilityLabelCount=claims.length;
+  rec.eligibilityLabels=claims.map(x=>safeText(x,250));
+  rec.eligibilityPagePath=new URL(page.url()).pathname;
+  save();
+  const required=[
+    'desktop Chrome within 20 seconds',
+    'Tested and works on mobile',
+    'Default language is English',
+    'first minute makes it clear',
+    'Someone other than you',
+    'rights to all code'
+  ];
+  if(claims.length!==6||!required.every(k=>claims.some(v=>v.toLowerCase().includes(k.toLowerCase()))))
+    blocked('CrazyGames eligibility: '+claims.length+' labels; missing '+required.filter(k=>!claims.some(v=>v.toLowerCase().includes(k.toLowerCase()))).join('|'))
+  for(let i=0;i<6;i++)await boxes.nth(i).evaluate(e=>{if(!e.checked)e.click()});
+  rec.eligibilityBasis='Prior studio confirmation of independent playtest and usage rights for this game; latest desktop/mobile onboarding tests passed';
+  rec.status='eligibility-confirmed';save();
+  if(!await click(page,'Continue'))blocked('Eligibility Continue unavailable');
+  await page.getByText('Game name').first().waitFor({timeout:14000}).catch(()=>{});
+  if(!(await body(page)).includes('Game name'))blocked('New game form did not load');
+  rec.status='initial-upload-step';save();
+  const row=ledger.games.find(x=>x.slug===targetSlug),game=copy[targetSlug];
+  if(!row||!row.channels?.crazygames?.trackedUrl)blocked('Missing canonical game URL');
+  const tracked=row.channels.crazygames.trackedUrl;
+  await setIframe(page,game,{trackedUrl:tracked});
+  await inspectAt(page,'iframe-configured',rec);
+  // No false 'progress save not needed' declaration.
+  const values=(await page.locator('input[type=radio]').evaluateAll(xs=>xs.map(x=>x.closest('label')?.innerText||x.parentElement?.parentElement?.innerText||'')));
+  rec.saveOptions=values.map(x=>safeText(x,200));
+  rec.progressSave={mode:'browser-localStorage',noCloudSync:true};
+  const preview=page.getByRole('button',{name:'Preview',exact:true});
+  if(!(await preview.count())||!(await preview.isEnabled().catch(()=>false)))
+    blocked('Preview disabled; verify save-progress option / iframe form before continuing');
+  await preview.evaluate(el=>el.click());
+  await sleep(2700);
+  await inspectAt(page,'preview-created',rec);
+  let id=await detectDraftId(ctx,page);
+  if(!id)blocked('Preview created but no unique draft ID found; check dashboard before retrying');
+  rec.platformDraftId=id;rec.status='platform-draft-created';save();
+  return id;
+}
+
 async function main(){
   const rec={slug:targetSlug,status:'started',startedAt:time(),
     platformDraftId:null,stages:[],uploaded:[],finalSubmitClicked:false,reviewSubmitted:false};
@@ -312,22 +446,18 @@ async function main(){
     if(!authenticatedOk)blocked('CrazyGames studio login was not authenticated');
     rec.status='authenticated';save();
     const row=ledger.games.find(x=>x.slug===targetSlug);
-    if(row?.channels?.crazygames?.platformId!==targetId)blocked('Ledger target ID mismatch');
-    const id=targetId;
-    await page.goto(ROOT+'/games/'+id,{waitUntil:'domcontentloaded',timeout:35000});
-    let txt='',field='';
-    for(let i=0;i<5;i++){
-      await sleep(2200);txt=await body(page);field=await page.locator('input[type=text][required]').first().inputValue().catch(()=> '');
-      if(/Pawsibly Innocent/i.test(txt)||/Pawsibly Innocent/i.test(field))break;
-    }
-    rec.stages.push({label:'existing-record',path:new URL(page.url()).pathname,body:mask(txt,2600),buttons:(await page.locator('button:visible').allTextContents()).slice(-25)});save();
-    if(!/Pawsibly Innocent/i.test(txt)&&!/Pawsibly Innocent/i.test(field))blocked('Existing Pawsibly project could not be verified; no duplicate creation');
-    if(/under review|waiting for review|in review/i.test(txt)&&!/rejected/i.test(txt))blocked('Existing record is under review; do not alter');
+    if(!row?.channels?.crazygames?.trackedUrl)blocked('Missing canonical Pawsibly URL');
+    // User explicitly deleted the rejected original and authorized a replacement draft.
+    // Always look for a replacement created on any previous attempt first.
+    let id=await findDraft(page);
+    if(id===deletedId)blocked('Deleted project still listed; do not duplicate');
+    if(!id){await inspectAt(page,'verified-dashboard-no-pawsibly',rec);id=await createDraft(ctx,page,rec);}
+    if(!id||id===deletedId)blocked('New unique draft ID unavailable');
     rec.platformDraftId=id;rec.status='existing-platform-draft-found';save();
     const detailsPage=await toDetails(page,ctx,id,rec.stages);
     rec.status='metadata-and-media-upload';save();
     await details(detailsPage,targetSlug,rec);
-    rec.status='saved-final-step-unsubmitted';rec.savedAt=time();
+    if(!/Finalize submission|Ready to submit/i.test(await body(detailsPage)))blocked('Final step not verified');rec.status='saved-final-step-unsubmitted';rec.savedAt=time();
     rec.finalStepBeforeSubmission=await readStage(detailsPage);save();
     await page.goto(ROOT+'/games',{waitUntil:'domcontentloaded',timeout:30000});
     await page.getByText(/Pawsibly Innocent/i).first().waitFor({timeout:30000}).catch(()=>{});

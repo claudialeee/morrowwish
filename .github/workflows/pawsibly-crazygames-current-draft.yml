@@ -1,4 +1,4 @@
-name: Pawsibly CrazyGames existing project media update
+name: Pawsibly replacement CrazyGames draft after owner deleted old project
 on:
   push:
     branches: [release/pawsibly-five-portals-20261129]
@@ -11,7 +11,7 @@ concurrency:
   group: pawsibly-crazygames-write-draft
   cancel-in-progress: false
 jobs:
-  existing-record-only:
+  replacement-draft:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -49,7 +49,7 @@ jobs:
           npm ci
           npm install --no-save --no-package-lock playwright
           node --check scripts/crazygames-pawsibly-current-save-draft.mjs
-      - name: Update only ledger-pinned original Pawsibly record
+      - name: Create or resume only the newly authorized Pawsibly draft
         env:
           CRAZYGAMES_STUDIO_EMAIL: ${{ secrets.CRAZYGAMES_STUDIO_EMAIL || 'morrowwishgames@gmail.com' }}
           CRAZYGAMES_STUDIO_PASSWORD: ${{ secrets.CRAZYGAMES_STUDIO_PASSWORD }}
@@ -62,7 +62,7 @@ jobs:
           from pathlib import Path
           r=json.loads(Path('.check/crazygames/pawsibly-draft-fill.json').read_text())['results'][0]
           print(json.dumps({k:r.get(k) for k in ['status','platformDraftId','uploaded','error','stages','verifiedDraftVisible','reviewSubmitted','finalSubmitClicked']},ensure_ascii=False))
-          assert r['platformDraftId']=='6d2e15dc-74a7-4ce9-8a37-d2775008339c' and r['status']=='saved-final-step-unsubmitted'
+          assert r['platformDraftId'] and r['platformDraftId']!='6d2e15dc-74a7-4ce9-8a37-d2775008339c' and r['status']=='saved-final-step-unsubmitted'
           assert r['verifiedDraftVisible'] and r['copyVerifiedOnForm'] and not r['reviewSubmitted'] and not r['finalSubmitClicked']
           assert set(r['uploaded'])=={'cover-landscape.jpg','cover-portrait.jpg','cover-square.jpg','real-gameplay-landscape.mp4','real-gameplay-portrait.mp4'}
           PY
