@@ -2,6 +2,23 @@
  * scripts/rsi/propose.mjs
  *
  * ======================================================================
+ * MODE (2026-11-29 — standing cron directive): DIVERSITY-FIRST.
+ *   The RSI archive is a MAP of qualitatively different positioning behaviors
+ *   (MAP-Elites / quality-diversity), NOT a leaderboard of winners. The cron
+ *   proposer should TARGET EMPTY CELLS in the 4-axis grid (engage × tempo ×
+ *   durability × efficiency, 4⁴ = 256 cells) and generate STRUCTURALLY
+ *   DISTINCT bandBodies — different signal reads, not numeric-tuning siblings.
+ *   Candidates are NOT required to beat baseline; filling niches is the
+ *   deliverable. Archive admission (archive.mjs:add) has NO strength floor
+ *   relative to baseline — empty cells admit unconditionally, occupied cells
+ *   admit only strictly higher score. The 2σ noise-floor gate in the VERDICT
+ *   block is announce-only (controls auto-apply), NOT archival. Role-lock
+ *   (roleGuardCheck below) is the ONLY admission gate.
+ *   Full cron prompt: .claude/crons/rsi-diversity.md
+ *   Archive explorer: `node scripts/rsi/archive-dump.mjs [--empty]`
+ * ======================================================================
+ *
+ * ======================================================================
  * PENDING (2026-11-25): P1 species-passive system is in the design branch.
  * See docs/combat-redesign/BALANCE-BRIEF-passive-p1.md for the 12 cats + numbers.
  * Current proposer picks winning positioning RULES assuming a passive-less

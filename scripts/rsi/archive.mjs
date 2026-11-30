@@ -157,6 +157,15 @@ export function makeArchive() {
     }
   }
   return {
+    // DIVERSITY-FIRST MODE (owner mandate 2026-11-29 — formalized after audit of RSI standing cron):
+    // Admission has NO strength floor relative to baseline, NO 2σ margin requirement, and NO
+    // reject-if-below-baseline. A candidate whose descriptor lands in an EMPTY cell is admitted
+    // unconditionally — filling niches beats refining margins at this stage. For OCCUPIED cells,
+    // strictly higher score wins (ties keep the incumbent). Role-lock gating happens upstream in
+    // propose.mjs (_admitToARCHIVE → roleGuardCheck); everything that passes role-lock is legal
+    // for archival here. The 2σ noise-floor gate downstream (propose.mjs VERDICT block) only
+    // controls auto-apply — it does NOT prevent archival. This is intentional: the archive is a
+    // MAP of qualitatively different behaviors, not a leaderboard of winners.
     add(result, score, candidate, label) {
       if (!Number.isFinite(score)) return false;
       const d = descriptor(result, candidate);
@@ -169,6 +178,7 @@ export function makeArchive() {
       _rebinAll();
       const key = _keyFor(d);
       const cur = cells.get(key);
+      // Empty cell → admit (diversity-first). Occupied cell → admit only if strictly higher.
       if (!cur || score > cur.score) {
         cells.set(key, { key, descriptor: d, score, candidate, label: label || (candidate && candidate.id) || '?' });
         return true;
