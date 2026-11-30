@@ -829,6 +829,10 @@ try{
      'Gameplay must remain large and legible at DPR 1: '+JSON.stringify(v));
    assert.ok(v.canvas.left>=v.stage.left-1&&v.canvas.top>=v.stage.top-1&&v.canvas.right<=v.stage.right+1&&v.canvas.bottom<=v.stage.bottom+1&&v.canvas.left>=-1&&v.canvas.top>=-1&&v.canvas.right<=w+1&&v.canvas.bottom<=h+1&&Math.abs(v.canvas.width/v.canvas.height-10/7)<.02,'Entire canvas fits, including exit: '+JSON.stringify(v));
    for(const c of v.visibleControls)assert.ok(c.visible&&c.width>0&&c.height>0&&c.left>=-1&&c.top>=-1&&c.right<=w+1&&c.bottom<=h+1,'Every control fits: '+JSON.stringify(c));
+   // Studio parity: a side HUD is allowed only in short landscape windows.
+   if(w>=h&&h>=501){
+    for(const c of v.visibleControls)assert.ok(c.bottom<=v.canvas.top+1&&c.left>=v.canvas.left-1&&c.right<=v.canvas.right+1,'Normal landscape portal must keep the complete HUD above the board, aligned with studio layout: '+JSON.stringify({control:c,canvas:v.canvas}));
+   }
    assert.ok(v.totalWidth<=w+2&&v.totalHeight<=h+2,
      'CrazyGames iframe must not require page scrolling: '+JSON.stringify(v));
    const before=await iframe.evaluate(()=>({...window.__PAWSIBLY_TEST__.getState().cat}));
