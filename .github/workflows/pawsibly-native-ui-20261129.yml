@@ -1,0 +1,68 @@
+name: Pawsibly official UI parity and portal media rebuild
+on:
+  push:
+    branches: ['release/pawsibly-five-portals-20261129']
+    paths: ['.github/workflows/pawsibly-native-ui-20261129.yml']
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [parity, qa, shots, cgwide, portrait, wide, fourthree]
+    env:
+      SOURCE_SHA: 8241e7a13b6e3f5aaaf666144436691932d8fd2b
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fresh source build without the obsolete layout
+        run: |
+          bash scripts/fetch-cat-music.sh
+          node scripts/check-pawsibly.mjs
+          python3 scripts/build-pawsibly-portable-final.py
+          python3 scripts/check-pawsibly-portal-sdk.py
+          python3 scripts/bind-pawsibly-portable-final.py release-kit/pawsibly/pawsibly-standalone-candidate.zip gamepix
+          ln -s "$(pwd)/public" release-kit/pawsibly/public
+          # Reference assets use absolute public URLs. Serve a second copy at the same root.
+          for f in public/*.js; do ln -s "$(realpath "$f")" "release-kit/pawsibly/$(basename "$f")"; done
+          ln -s "$(pwd)/public/pawsibly-innocent" release-kit/pawsibly/pawsibly-innocent
+          ln -s "$(pwd)/public/audio" release-kit/pawsibly/audio
+          python3 - <<'PY'
+          import pathlib,hashlib,json,zipfile
+          root=pathlib.Path('release-kit/pawsibly')
+          official=pathlib.Path('public/pawsibly-innocent/single-screen.css').read_bytes()
+          for p in root.glob('pawsibly-*.zip'):
+              if 'itch' in p.name:continue
+              with zipfile.ZipFile(p) as z:
+                  assert z.read('single-screen.css')==official
+                  assert 'portal-layout.css' not in z.namelist()
+                  assert b'portal-layout.css' not in z.read('index.html')
+          (root/'source-ui-sha256.json').write_text(json.dumps({'source_css_sha256':hashlib.sha256(official).hexdigest(),'layout_override':False},indent=2))
+          PY
+      - run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+      - name: Official UI geometry comparison and real gameplay recording
+        run: |
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory release-kit/pawsibly >/tmp/pawsibly-native.log 2>&1 &
+          sleep 1
+          node scripts/capture-pawsibly-native-ui.mjs ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pawsibly-official-ui-${{ matrix.mode }}
+          path: |
+            release-kit/pawsibly/media-native/
+            release-kit/pawsibly/proof-*.json
+            release-kit/pawsibly/geometry-proof.json
+            release-kit/pawsibly/source-ui-sha256.json
+            release-kit/pawsibly/build-manifest.json
+            release-kit/pawsibly/*.zip
+          retention-days: 14
+          if-no-files-found: error
