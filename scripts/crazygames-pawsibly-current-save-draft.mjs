@@ -79,11 +79,29 @@ async function toDetails(page,ctx,id,log){
  await page.goto(ROOT+'/games/'+id,{waitUntil:'domcontentloaded',timeout:35000});await loaded(page);
  let st=await observe(page,'original-draft-editor');
  if(st.txt.includes('Cover images'))return page;
- // Existing draft edit route used by successful Cat Bond workflow. Read it
- // directly as an authorized studio owner; no review request or bypass.
- await page.goto(ROOT+'/qa-continue/'+id,{waitUntil:'domcontentloaded',timeout:35000});await loaded(page);
- st=await observe(page,'qa-continue-editor');
- if(st.txt.includes('Cover images'))return page;
+ const inspectSteps=async(p,label)=>{const nodes=await p.getByText(/^(Upload|QA|Details|Submit)$/).evaluateAll(es=>es.map(e=>{const n=e.closest('button,a,[role=button],[role=tab],.MuiStep-root')||e.parentElement;return {label:e.textContent?.trim(),tag:n.tagName,role:n.getAttribute('role'),href:n.getAttribute('href'),disabled:n.getAttribute('aria-disabled'),className:n.className?.toString().slice(0,250),cursor:getComputedStyle(n).cursor,html:n.outerHTML.slice(0,600)}}));console.log('REAL STEPPER',JSON.stringify({label,nodes}));rec.stepper=rec.stepper||[];rec.stepper.push({label,nodes});save();};
+ await inspectSteps(page,'draft');
+ const detailsStep=page.getByRole('button',{name:/^3?\s*(game )?details$/i}).or(page.getByRole('tab',{name:/^3?\s*(game )?details$/i})).or(page.getByRole('link',{name:/^3?\s*(game )?details$/i})).first();
+ if(await detailsStep.count()&&await detailsStep.isVisible()&&await detailsStep.isEnabled()){await detailsStep.click();await loaded(page);st=await observe(page,'actual-details-step');if(st.txt.includes('Cover images'))return page;}
+ const go=await button(page,'Go to QA');
+ if(go&&await go.isEnabled()){
+   await go.click();await sleep(2200);
+   const p=ctx.pages().find(p=>/crazygames\.com\/preview\//.test(p.url()));
+   if(p){
+     await p.getByText(/Requirements|Back to my draft/i).first().waitFor({timeout:25000}).catch(()=>{});
+     const essential=p.getByRole('button',{name:/^Only Essential$/i}).first();if(await essential.isVisible().catch(()=>false))await essential.click();
+     await observe(p,'actual-preview-controls');
+     const cont=p.getByRole('button',{name:'Continue',exact:true}).or(p.getByRole('link',{name:'Continue',exact:true})).first();
+     if(await cont.count()&&await cont.isVisible()&&await cont.isEnabled()){
+       await cont.click();await sleep(2000);const qa=ctx.pages().find(q=>q.url().startsWith(ROOT+'/qa-continue/'));
+       if(qa){page=qa;await loaded(page);st=await observe(page,'actual-qa-editor');if(st.txt.includes('Cover images'))return page;}
+     }else{
+       const back=p.getByRole('button',{name:/^Back to my draft$/i}).or(p.getByRole('link',{name:/^Back to my draft$/i})).first();
+       if(await back.count()&&await back.isVisible()&&await back.isEnabled()){await back.click();await sleep(1800);const returned=ctx.pages().find(q=>q.url().startsWith(ROOT+'/games/'+id));if(returned){page=returned;await loaded(page);st=await observe(page,'returned-draft-editor');await inspectSteps(page,'returned');if(st.txt.includes('Cover images'))return page;}}
+       if(!st.txt.includes('Cover images')&&!st.txt.includes('QA Results'))throw Error('Preview has no enabled Continue to Details; actual return-to-draft controls recorded');
+     }
+   }
+ }
  if(st.txt.includes('QA Results')){
   rec.qaDiagnostics={body:mask(await body(page),6500),labels:await page.locator('input[type=radio]').evaluateAll(es=>es.map(e=>({label:(e.closest('label')||e.parentElement)?.innerText,question:(e.closest('.MuiFormControl-root')||e.closest('fieldset')||e.parentElement?.parentElement?.parentElement)?.innerText?.slice(0,500),checked:e.checked}))),buttons:st.buttons};save();
   const yes=page.getByText('Yes',{exact:true}),no=page.getByText('No',{exact:true});
