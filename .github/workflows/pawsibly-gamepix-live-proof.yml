@@ -1,0 +1,44 @@
+name: Pawsibly GamePix production URL proof
+on:
+  pull_request:
+    paths: ['.github/workflows/pawsibly-gamepix-live-proof.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Require exact published hosted runtime on both production hosts
+        run: |
+          set -eu
+          for attempt in $(seq 1 36); do
+            passed=1
+            for origin in https://morrowwish.pages.dev https://morrowwish.vercel.app; do
+              curl -fsSL --max-time 15 "$origin/pawsibly-innocent/?qa=1" -o /tmp/paws-live.html &&
+              grep -q 'gamepix-hosted.js?v=2' /tmp/paws-live.html &&
+              curl -fsSL --max-time 15 "$origin/pawsibly-innocent/gamepix-hosted.js?v=2" -o /tmp/paws-live.js &&
+              cmp -s public/pawsibly-innocent/gamepix-hosted.js /tmp/paws-live.js &&
+              curl -fsSL --max-time 15 "$origin/pawsibly-innocent/single-screen.css?v=gamepix-hosted-v2" -o /tmp/paws-live.css &&
+              cmp -s public/pawsibly-innocent/single-screen.css /tmp/paws-live.css || passed=0
+            done
+            if [ "$passed" = 1 ]; then echo 'BOTH PRODUCTION HOSTS EXACT RUNTIME PASS'; exit 0; fi
+            sleep 10
+          done
+          exit 1
+      - name: Real production GamePix URL acceptance
+        env:
+          PAWS_HOSTED_ORIGIN: https://morrowwish.vercel.app
+        run: node scripts/pawsibly-gamepix-hosted-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pawsibly-gamepix-live-proof
+          path: test-results/paws-hosted-*.png
+          if-no-files-found: ignore
