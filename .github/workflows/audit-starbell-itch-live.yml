@@ -1,0 +1,55 @@
+name: Read-only Starbell itch.io public player verification
+on:
+  push:
+    branches: [audit/starbell-itch-live-20261129]
+    paths: [.github/workflows/audit-starbell-itch-live.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify production source and public Butler channel
+        run: |
+          curl -fsS --retry 2 https://morrowwish.vercel.app/starbell/release-version.json -o live.json
+          curl -fsS --retry 2 'https://api.itch.io/wharf/latest?game_id=5480086&channel_name=html5' -o channel.json
+          node -e 'const a=require("./live.json"),b=require("./channel.json"); console.log(JSON.stringify({production:a.sha,butler:b.latest})); if(!/^[a-f0-9]{40}\.[a-f0-9]{64}$/.test(b.latest)||b.latest.split(".")[0]!==a.sha)process.exit(1)'
+      - name: Install browser test tooling
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Load public game and compare embedded source
+        run: |
+          cat > verify.mjs <<'EOF'
+          import {chromium} from 'playwright';
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const pin=JSON.parse(fs.readFileSync('live.json')).sha;
+          const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+          try {
+            const context=await browser.newContext({viewport:{width:1280,height:900}});
+            await context.route('**/api/session',route=>route.abort());
+            const page=await context.newPage();
+            const response=await page.goto('https://morrowwishgames.itch.io/starbell-echoes',{waitUntil:'domcontentloaded',timeout:45000});
+            assert.equal(response.status(),200,'Public game page unavailable');
+            const launch=page.getByText(/run game|play game|launch game|play now|click to play/i).first();
+            if(await launch.isVisible().catch(()=>false)) await launch.click({timeout:10000});
+            let match;
+            for(let i=0;i<30;i++){
+              for(const frame of page.frames()){
+                const data=await frame.evaluate(()=>({sha:document.body?.dataset.sourceSha,environment:document.body?.dataset.releaseEnvironment,title:document.title,url:location.href})).catch(()=>null);
+                if(data?.sha){console.log('GAME_FRAME '+JSON.stringify(data));if(data.sha===pin&&data.environment==='itch'){match=data;break;}}
+              }
+              if(match)break;
+              await page.waitForTimeout(1000);
+            }
+            console.log('PUBLIC_PAGE '+JSON.stringify({status:response.status(),title:await page.title(),frames:page.frames().map(f=>f.url())}));
+            assert.ok(match,'Public embedded game does not expose the verified itch release');
+            console.log('PUBLIC_GAME_VERIFIED '+match.sha);
+          } finally {await browser.close();}
+          EOF
+          node verify.mjs
