@@ -146,6 +146,16 @@ jobs:
           for test in topbar touch panel-scroll yard-placement scale; do
             node "scripts/cat-bond-$test-smoke.mjs"
           done
+      - name: Cat Bond translation dictionary and interactive localization
+        if: needs.plan.outputs.cat_scope == 'translation'
+        run: |
+          node --check public/cat-bond/js/i18n.js
+          bash scripts/fetch-cat-music.sh
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-translation.log 2>&1 &
+          sleep 2
+          node scripts/cat-bond-language-audit.mjs
+          node scripts/cat-bond-interaction-language-qa.mjs
+          node scripts/cat-bond-gold-smoke.mjs
       - name: Cat Bond desktop, portrait, battle, art and language acceptance
         if: needs.plan.outputs.cat_scope == 'full'
         env:
@@ -206,13 +216,17 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
           bash scripts/fetch-cat-music.sh
-          if [[ "$PAW_SCOPE" != layout ]]; then node scripts/check-pawsibly.mjs; fi
+          if [[ "$PAW_SCOPE" == full ]]; then node scripts/check-pawsibly.mjs; fi
+          if [[ "$PAW_SCOPE" == music ]]; then node --check public/pawsibly-innocent/cat-music.js; fi
           python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/pawsibly-scoped.log 2>&1 &
           sleep 2
           if [[ "$PAW_SCOPE" == layout ]]; then export PAWSIBLY_QA_MODE=layout; fi
+          if [[ "$PAW_SCOPE" == music ]]; then export PAWSIBLY_QA_MODE=music; fi
           node scripts/browser-test-pawsibly.mjs
-          GAME_TEST_SCOPE=pawsibly-innocent node scripts/mobile-playtest.mjs
-          GAME_TEST_SCOPE=pawsibly-innocent node scripts/fullscreen-smoke.mjs
+          if [[ "$PAW_SCOPE" != music ]]; then
+            GAME_TEST_SCOPE=pawsibly-innocent node scripts/mobile-playtest.mjs
+            GAME_TEST_SCOPE=pawsibly-innocent node scripts/fullscreen-smoke.mjs
+          fi
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
