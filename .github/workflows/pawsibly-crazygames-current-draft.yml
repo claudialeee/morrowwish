@@ -1,4 +1,4 @@
-name: Pawsibly current iframe media and existing CrazyGames draft
+name: Pawsibly edit existing draft directly and verify saved media
 on:
   push:
     branches: [release/pawsibly-five-portals-20261129]
@@ -6,8 +6,7 @@ on:
       - '.github/workflows/pawsibly-crazygames-current-draft.yml'
       - 'scripts/crazygames-pawsibly-current-save-draft.mjs'
 permissions:
-  contents: write
-  actions: read
+  contents: read
 concurrency:
   group: pawsibly-crazygames-write-draft
   cancel-in-progress: false
@@ -20,27 +19,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: pawsibly-cg-current-cgwide
-          run-id: 46374999134
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: .check/cg-corrected/landscape
-      - uses: actions/download-artifact@v4
-        with:
-          name: pawsibly-cg-current-portrait
-          run-id: 46374999134
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: .check/cg-corrected/portrait
-      - name: Restore only approved newly recorded videos
-        run: |
-          set -eu
-          for a in landscape portrait; do
-            p=".check/cg-corrected/$a"
-            f="$(find "$p" -name "real-gameplay-$a.mp4" -type f)"
-            test -n "$f"
-            cp "$f" "public/promo/pawsibly-innocent/real-gameplay-$a.mp4"
-          done
       - name: Verify exact approved media bytes and format
         run: |
           command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
@@ -67,15 +45,6 @@ jobs:
           pathlib.Path('.check/crazygames-pawsibly/media-proof.json').write_text(json.dumps(m,indent=2))
           print('EXACT FIVE FILES VERIFIED',m['videos'])
           PY
-      - name: Persist exact corrected videos to the release branch
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/promo/pawsibly-innocent/real-gameplay-landscape.mp4 public/promo/pawsibly-innocent/real-gameplay-portrait.mp4
-          if ! git diff --cached --quiet; then
-            git commit -m 'Replace previews with verified current CrazyGames iframe gameplay'
-            git push origin HEAD:release/pawsibly-five-portals-20261129
-          fi
       - run: |
           npm ci
           npm install --no-save --no-package-lock playwright

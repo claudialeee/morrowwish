@@ -73,136 +73,34 @@ async function authenticated(page){
 }
 async function readStage(p){return {path:new URL(p.url()).pathname,txt:mask(await body(p),2350),buttons:(await p.locator('button:visible').allTextContents().catch(()=>[])).map(x=>x.trim()).filter(Boolean).slice(-20)};}
 async function toDetails(page,ctx,id,log){
- await page.goto(ROOT+'/games/'+id,{waitUntil:'domcontentloaded',timeout:35000});
- // SPA may initially render only the sidebar/beta banner while its draft
- // API is still loading. Never mistake an empty shell for a missing draft.
- let text='';
- for(let attempt=0;attempt<6;attempt++){
-   await sleep(attempt?2800:1400);
-   text=await body(page);
-   if(/Finalize submission|Cover images|Upload your game|Game name|QA Results/.test(text))break;
-   if(attempt===1||attempt===3){
-     await page.reload({waitUntil:'domcontentloaded',timeout:35000}).catch(()=>{});
-   }else if(attempt===4){
-     await page.goto(ROOT+'/games',{waitUntil:'domcontentloaded',timeout:35000});
-     await page.getByText(/Pawsibly Innocent/i).first().waitFor({timeout:25000}).catch(()=>{});
-     const row=page.getByText(/Pawsibly Innocent/i).first();
-     if(await row.count())await row.click({timeout:7000}).catch(()=>{});
-   }
- }
- if(!/Finalize submission|Cover images|Upload your game|Game name|QA Results/.test(text))
-   throw Error('Draft not loaded after six guarded attempts at '+new URL(page.url()).pathname+': '+mask(text,1700));
- if(/You already have a game waiting for review/i.test(text)){
-  results[0].reviewSlotOccupied=true;
-  results[0].draftEditControls=await page.locator('button:visible,a:visible').evaluateAll(es=>es.map(e=>({text:(e.innerText||e.getAttribute('aria-label')||'').trim(),enabled:!e.disabled&&e.getAttribute('aria-disabled')!=='true'})).filter(e=>e.text).slice(-35));save();
-  // The site explicitly permits draft edits and previews while the slot is occupied.
-  // Only follow ordinary enabled UI controls; never enter a review submission route.
-  if(!text.includes('Cover images')){
-    const edit=page.getByRole('button',{name:/^(edit details|edit game details|continue to details)$/i}).first();
-    if(await edit.count()&&await edit.isEnabled()){await edit.click();await sleep(1500);if((await body(page)).includes('Cover images'))return page;}
-    const go=await button(page,'Go to QA');
-    const cont=await button(page,'Continue');
-    if(!(go&&await go.isEnabled().catch(()=>false))&&!(cont&&await cont.isEnabled().catch(()=>false))){
-      const pv=await button(page,'Preview');
-      if(pv&&await pv.isEnabled().catch(()=>false)){
-        await pv.click();await sleep(1500);
-        const pp=ctx.pages().find(p=>/crazygames\.com\/preview\//.test(p.url()))||page;
-        results[0].occupiedPreview=await readStage(pp);save();
-      }
-      throw Error('Platform permits preview but exposes no enabled route to Details while review slot occupied');
-    }
+ const rec=results[0];
+ const observe=async(p,label)=>{const st=await readStage(p);rec.stages.push({label,...st,controls:await p.locator('button:visible,a:visible,[role=tab]:visible,[role=button]:visible').evaluateAll(es=>es.map(e=>({text:(e.innerText||e.getAttribute('aria-label')||e.getAttribute('title')||'').trim().slice(0,130),href:e.tagName==='A'?e.getAttribute('href'):undefined,enabled:!e.disabled&&e.getAttribute('aria-disabled')!=='true'})).filter(x=>x.text).slice(-45))});save();return st;};
+ const loaded=async(p)=>{await p.getByText(/Game details|Cover images|QA Results|Game name|An error occurred|Finalize submission/i).first().waitFor({timeout:18000}).catch(()=>{});await sleep(1800);};
+ await page.goto(ROOT+'/games/'+id,{waitUntil:'domcontentloaded',timeout:35000});await loaded(page);
+ let st=await observe(page,'original-draft-editor');
+ if(st.txt.includes('Cover images'))return page;
+ // Existing draft edit route used by successful Cat Bond workflow. Read it
+ // directly as an authorized studio owner; no review request or bypass.
+ await page.goto(ROOT+'/qa-continue/'+id,{waitUntil:'domcontentloaded',timeout:35000});await loaded(page);
+ st=await observe(page,'qa-continue-editor');
+ if(st.txt.includes('Cover images'))return page;
+ if(st.txt.includes('QA Results')){
+  rec.qaDiagnostics={body:mask(await body(page),6500),labels:await page.locator('input[type=radio]').evaluateAll(es=>es.map(e=>({label:(e.closest('label')||e.parentElement)?.innerText,question:(e.closest('.MuiFormControl-root')||e.closest('fieldset')||e.parentElement?.parentElement?.parentElement)?.innerText?.slice(0,500),checked:e.checked}))),buttons:st.buttons};save();
+  const yes=page.getByText('Yes',{exact:true}),no=page.getByText('No',{exact:true});
+  // Preserve existing declarations, never invent answers. Capture actual form
+  // evidence so any unanswered declaration can be validated individually.
+  if(rec.qaDiagnostics.labels.some(x=>!x.checked)&&await page.locator('input[type=radio]:checked').count()<7){
+   console.log('QA FORM DETAILS',JSON.stringify(rec.qaDiagnostics));throw Error('QA form accessible; unanswered questions require verification');
   }
+  const next=page.getByRole('button',{name:/^(continue|save and continue|continue to details)$/i}).first();
+  if(await next.count()&&await next.isEnabled()){await next.click();await loaded(page);st=await observe(page,'details-after-saved-qa');if(st.txt.includes('Cover images'))return page;}
  }
- if(text.includes('Finalize submission')&&text.includes('Ready to submit?')){
-   // Existing game is already at the last step; safely navigate back to
-   // media details without pressing "Submit for approval".
-   const nav=[
-     page.getByRole('button',{name:/^(back|go back|edit details|edit game details|previous)$/i}).first(),
-     page.getByRole('link',{name:/^(back|edit details|edit game details)$/i}).first()
-   ];
-   for(const el of nav){
-     if(!await el.count()||!await el.isEnabled().catch(()=>false))continue;
-     await el.evaluate(e=>e.click());await sleep(1200);
-     if((await body(page)).includes('Cover images'))return page;
-   }
-   await page.goto(ROOT+'/qa-continue/'+id,{waitUntil:'domcontentloaded',timeout:30000});
-   await sleep(1600);
-   if((await body(page)).includes('Cover images'))return page;
-   throw Error('Existing Finalize-step draft cannot navigate back to editable media: '+JSON.stringify(await readStage(page)));
+ // Explore visible enabled editing controls, never submit for review.
+ for(const name of [/^details$/i,/^game details$/i,/^edit details$/i,/^edit game details$/i,/^continue to details$/i,/^back$/i]){
+  const control=page.getByRole('button',{name}).or(page.getByRole('tab',{name})).or(page.getByRole('link',{name})).first();
+  if(await control.count()&&await control.isVisible()&&await control.isEnabled()){await control.click({timeout:5000}).catch(()=>{});await loaded(page);st=await observe(page,'editor-control');if(st.txt.includes('Cover images'))return page;}
  }
- if(text.includes('Game details') && text.includes('Cover images'))return page;
- if(!/Upload your game|Game name/.test(text))throw Error('Draft editing view unavailable: '+mask(text,1500));
- let go=await button(page,'Go to QA');
- if(go&&await go.isEnabled().catch(()=>false)){
-    log.push('go-to-qa');
-    await go.evaluate(e=>e.click());await sleep(1800);
-    const preview=ctx.pages().find(p=>p.url().startsWith('https://www.crazygames.com/preview/'));
-    if(!preview)throw Error('CrazyGames preview missing after Go to QA');
-    await preview.getByRole('button',{name:'Continue',exact:true}).first().waitFor({timeout:14000}).catch(()=>{});
-    const until=Date.now()+18000;let gameFrame;
-    while(Date.now()<until){gameFrame=preview.frames().find(f=>/morrowwish\.vercel\.app\/pawsibly-innocent\//.test(f.url()));if(gameFrame)break;await sleep(400);}
-    if(!gameFrame)throw Error('Actual game frame unavailable in CrazyGames preview');
-    await gameFrame.locator('#board').waitFor({state:'visible',timeout:15000});
-    const proof=await gameFrame.evaluate(()=>{const b=document.querySelector('#board'),r=b.getBoundingClientRect(),top=document.querySelector('.in-game-top')?.getBoundingClientRect();return {width:innerWidth,height:innerHeight,board:{x:r.x,y:r.y,w:r.width,h:r.height},top:top&&{x:top.x,y:top.y,w:top.width,h:top.height},version:[...document.scripts].find(s=>s.src.includes('/pawsibly-innocent/game.js'))?.src,lang:document.documentElement.lang};});
-    results[0].actualPreview=proof;save();
-    if(!proof.version?.includes('cg-iframe-fit-20261129'))throw Error('CrazyGames preview is not latest production');
-    const coach=gameFrame.locator('#coachSpot');await coach.waitFor({state:'visible',timeout:8000});const rect=await coach.boundingBox();if(!rect)throw Error('Tutorial target not visible');
-    await preview.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
-    await gameFrame.waitForFunction(()=>/1\s*\/\s*3/.test(document.querySelector('#fishCount')?.textContent||''),{},{timeout:10000});
-    results[0].actualPreviewFishCollected=true;save();
-    if(!await click(preview,'Continue')){const b=await body(preview);throw Error(/You can't send a game for review right now|Back to my draft/i.test(b)?'Platform review-slot restriction: preview allows no continuation to editable details':'CrazyGames preview Continue unavailable');}
-    const target=ROOT+'/qa-continue/'+id;
-    let qa=ctx.pages().find(p=>p.url().startsWith(target));
-    if(!qa){
-      await sleep(2000);
-      qa=ctx.pages().find(p=>p.url().startsWith(target));
-    }
-    if(!qa)throw Error('QA Continue did not open developer results page');
-    await qa.getByText('QA Results',{exact:true}).first().waitFor({timeout:18000}).catch(()=>{});
-    text=await body(qa);
-    if(text.includes('QA Results')){
-       const yes=qa.getByText('Yes',{exact:true}),no=qa.getByText('No',{exact:true});
-       if(await yes.count()!==7||await no.count()!==7){
-         results[0].qaDiagnostics={
-           path:new URL(qa.url()).pathname,
-           body:mask(await qa.locator('body').innerText(),5000),
-           yesCount:await yes.count(),noCount:await no.count(),
-           buttons:(await qa.locator('button:visible').allTextContents().catch(()=>[]))
-             .map(x=>mask(x,140)).slice(-45)
-         };
-         save();
-         throw Error('QA result form structure changed: '+results[0].qaDiagnostics.yesCount+'/'+results[0].qaDiagnostics.noCount);
-       }
-       results[0].qaDiagnostics={body:mask(await body(qa),5000),yesCount:await yes.count(),noCount:await no.count()};save();
-       // Do not blindly copy Cat Bond's answers. Save the actual new game preview evidence and checklist.
-       throw Error('New draft created and gameplay preview verified; QA declarations require independent validation against the displayed checklist');
-    }
-    await qa.getByText('Game details',{exact:true}).first().waitFor({timeout:15000}).catch(()=>{});
-    await qa.getByText('Cover images').first().waitFor({timeout:15000}).catch(()=>{});
-    if((await body(qa)).includes('Cover images'))return qa;
-    throw Error('CrazyGames did not load metadata form after QA');
- }
- const continueBtn=await button(page,'Continue');
- if(continueBtn&&await continueBtn.isEnabled().catch(()=>false)){
-   log.push('resume-existing-QA');
-   await click(page,'Continue');
-   await sleep(1800);
-   if((await body(page)).includes('Cover images'))return page;
-   // Existing drafts can resume the Preview/QA step after Continue.
-   const qaButton=await button(page,'Go to QA');
-   if(qaButton&&await qaButton.isEnabled().catch(()=>false)){
-      if(log.includes('resume-after-continue'))throw Error('Repeated QA navigation');
-      log.push('resume-after-continue');return await toDetails(page,ctx,id,log);
-   }
-   for(const p of ctx.pages()){if((await body(p)).includes('Cover images'))return p;}
-   await page.getByText('Cover images').first().waitFor({timeout:17000}).catch(()=>{});
-   if((await body(page)).includes('Cover images'))return page;
- }
- // Some drafts may already resume directly to third step.
- await sleep(900);
- if((await body(page)).includes('Cover images'))return page;
- const stage=await readStage(page);
- throw Error('Draft cannot advance to Details: '+JSON.stringify({path:stage.path,buttons:stage.buttons,body:stage.txt.slice(0,1700)}));
+ throw Error('No editable Details form reached; inspect actual draft navigation and QA route diagnostics');
 }
 async function selectCombo(page,i,desired){
  const combo=page.getByRole('combobox').nth(i);
