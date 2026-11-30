@@ -1,0 +1,77 @@
+name: Pawsibly CrazyGames existing project media update
+on:
+  push:
+    branches: [release/pawsibly-five-portals-20261129]
+    paths:
+      - '.github/workflows/pawsibly-crazygames-current-draft.yml'
+      - 'scripts/crazygames-pawsibly-current-save-draft.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: pawsibly-crazygames-write-draft
+  cancel-in-progress: false
+jobs:
+  existing-record-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact approved media bytes and format
+        run: |
+          mkdir -p .check/crazygames-pawsibly
+          python3 - <<'PY'
+          import json, pathlib, subprocess, hashlib
+          p=pathlib.Path('public/promo/pawsibly-innocent')
+          m=json.loads(pathlib.Path('promotion/pawsibly-crazygames-current-media.json').read_text())
+          m['videos']=[]
+          for f in m['files']:
+              b=(p/f['name']).read_bytes()
+              assert len(b)==f['size'] and hashlib.sha1(('blob '+str(len(b))+'\0').encode()+b).hexdigest()==f['gitBlob'],f['name']
+              a=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p/f['name'])]))
+              v=[s for s in a['streams'] if s['codec_type']=='video'];assert len(v)==1
+              w,h=v[0]['width'],v[0]['height']
+              if f['name'].endswith('.mp4'):
+                  expected=(1920,1080) if 'landscape' in f['name'] else (1080,1620)
+                  duration=float(a['format']['duration'])
+                  assert (w,h)==expected and 15<=duration<=20 and not any(s['codec_type']=='audio' for s in a['streams'])
+                  m['videos'].append(dict(name=f['name'],width=w,height=h,duration=duration,audio=False))
+              else:
+                  expected=(1920,1080) if 'landscape' in f['name'] else (800,1200) if 'portrait' in f['name'] else (800,800)
+                  assert (w,h)==expected
+          pathlib.Path('.check/crazygames-pawsibly/media-proof.json').write_text(json.dumps(m,indent=2))
+          print('EXACT FIVE FILES VERIFIED',m['videos'])
+          PY
+      - run: |
+          npm ci
+          npm install --no-save --no-package-lock playwright
+          node --check scripts/crazygames-pawsibly-current-save-draft.mjs
+      - name: Update only ledger-pinned original Pawsibly record
+        env:
+          CRAZYGAMES_STUDIO_EMAIL: ${{ secrets.CRAZYGAMES_STUDIO_EMAIL || 'morrowwishgames@gmail.com' }}
+          CRAZYGAMES_STUDIO_PASSWORD: ${{ secrets.CRAZYGAMES_STUDIO_PASSWORD }}
+          CRAZYGAMES_TARGET_SLUGS: pawsibly-innocent
+        run: node scripts/crazygames-pawsibly-current-save-draft.mjs
+      - name: Require genuine draft receipt
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('.check/crazygames/pawsibly-draft-fill.json').read_text())['results'][0]
+          print(json.dumps({k:r.get(k) for k in ['status','platformDraftId','uploaded','error','stages','verifiedDraftVisible','reviewSubmitted','finalSubmitClicked']},ensure_ascii=False))
+          assert r['platformDraftId']=='6d2e15dc-74a7-4ce9-8a37-d2775008339c' and r['status']=='saved-final-step-unsubmitted'
+          assert r['verifiedDraftVisible'] and r['copyVerifiedOnForm'] and not r['reviewSubmitted'] and not r['finalSubmitClicked']
+          assert set(r['uploaded'])=={'cover-landscape.jpg','cover-portrait.jpg','cover-square.jpg','real-gameplay-landscape.mp4','real-gameplay-portrait.mp4'}
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pawsibly-crazygames-draft-receipt
+          path: |
+            .check/crazygames/pawsibly-draft-fill.json
+            .check/crazygames-pawsibly/media-proof.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
