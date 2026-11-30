@@ -71,7 +71,7 @@ main{max-width:1080px;margin:auto;padding:10px 22px 38px}.heading{text-align:cen
 }
 </style>
 <link rel="stylesheet" href="/mini-frame-fullscreen.css?v=4">
-<meta name="twitter:card" content="summary_large_image"></head>
+<meta name="twitter:card" content="summary_large_image"><script src="/gamepix-hosted.js?v=20261130-1"></script><link rel="stylesheet" href="/gamepix-hosted.css?v=20261130-1"></head>
 <body data-game="pocket-aquarium">
 <header><a id="home" class="brand" href="../">MORROW WISH</a><div class="languages" style="display:none!important"><button id="en" type="button">EN</button><button id="zh" type="button">中文</button></div></header>
 <main><div class="heading"><div class="eyebrow" data-i="eyebrow">A LITTLE OCEAN · A BIG CHALLENGE</div><h1 data-i="gameName">Pocket Aquarium</h1><p data-i="subtitle">Feed the right fish at the right time.</p></div>
@@ -101,7 +101,7 @@ function size(){const r=tank.getBoundingClientRect(),oldW=W,oldH=H;W=Math.max(31
 }}
 function fishMaker(i){return {type:i%3,x:rand(58,Math.max(59,W-58)),y:rand(90,H-65),vx:rand(25,58)*(Math.random()<.5?-1:1),vy:rand(-14,14),size:rand(24,33),wait:rand(.5,5),starve:0,blink:rand(0,7),eatFlash:0};}
 function init(){score=0;time=60;quality=100;combo=0;maxCombo=0;fed=0;stock=24;choice=0;elapsed=0;stockClock=2;spawnClock=0;lastEnding='calm';lastGrade='D';pellets=[];sparks=[];bubbles=[];fish=Array.from({length:5},(_,i)=>fishMaker(i));fish.forEach((f,i)=>f.wait=.4+i*1.05);choose(0);hud();}
-function begin(){if(played)metric('game_retry');played=true;init();state='playing';$('overlay').hidden=true;previous=performance.now();metric('game_start',{lang});}
+function begin(){window.MWGamePix?.start();if(played)metric('game_retry');played=true;init();state='playing';$('overlay').hidden=true;previous=performance.now();metric('game_start',{lang});}
 // Each finished run tells a different, encouraging story based on actual play.
 const ENDINGS={
  festival:{icon:'🪸',en:'The Reef Is Celebrating!',zh:'海底庆典！',
@@ -166,7 +166,7 @@ for(const p of pellets){ctx.fillStyle=palette[p.type];ctx.shadowBlur=9;ctx.shado
 for(const f of fish)paintFish(f);
 for(const p of sparks){ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
 if(quality<55){ctx.fillStyle='rgba(117,101,70,'+((55-quality)/55*.16)+')';ctx.fillRect(0,0,W,H);}ctx.fillStyle='#ffffff0c';ctx.fillRect(0,0,12,H);ctx.fillStyle='#00000017';ctx.fillRect(W-9,0,9,H);}
-function animate(now){const dt=Math.min(.05,Math.max(0,(now-previous)/1000||0));previous=now;if(state==='playing')update(dt);else elapsed+=Math.min(dt,.015);draw();frameId=requestAnimationFrame(animate);}
+function animate(now){const dt=Math.min(.05,Math.max(0,(now-previous)/1000||0));previous=now;if(!window.__MW_GAMEPIX_PAUSED__){if(state==='playing')update(dt);else elapsed+=Math.min(dt,.015);}draw();frameId=requestAnimationFrame(animate);}
 document.querySelectorAll('.food').forEach(b=>b.addEventListener('click',()=>choose(Number(b.dataset.food))));
 canvas.addEventListener('pointerdown',drop);$('start').addEventListener('click',begin);
 $('restart').addEventListener('click',begin);
@@ -176,4 +176,4 @@ window.addEventListener('keydown',e=>{if(['1','2','3'].includes(e.key))choose(Nu
 window.addEventListener('resize',size);document.addEventListener('visibilitychange',()=>{previous=performance.now()});
 size();init();language(lang);previous=performance.now();frameId=requestAnimationFrame(animate);
 })();
-</script><script src="/studio-audio.js"></script><script src="/studio-music.js"></script><script src="/social-share.js?v=full-share-yarn-20261121-2"></script><script src="/mini-achievements.js?v=2"></script><script src="/playtest-pulse.js" defer></script><script src="/audio-dock.js"></script><script src="/mini-frame-fullscreen.js?v=4" defer></script><script src="/game-settings.js?v=full-share-yarn-20261121-2" defer></script></body></html>
+</script><script src="/studio-audio.js"></script><script src="/studio-music.js"></script><script src="/social-share.js?v=full-share-yarn-20261121-2"></script><script src="/mini-achievements.js?v=2"></script><script src="/playtest-pulse.js?v=gamepix-hosted-20261130-1" defer></script><script src="/audio-dock.js"></script><script src="/mini-frame-fullscreen.js?v=gamepix-hosted-20261130-1" defer></script><script src="/game-settings.js?v=gamepix-hosted-20261130-1" defer></script></body></html>

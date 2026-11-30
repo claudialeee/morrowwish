@@ -31,10 +31,10 @@ window.MorrowwishArcadeViewport={setPortrait:setArcadePortrait,sync:syncCanvasVi
 window.addEventListener("morrowwish-mini-viewport-change",syncCanvasViewport);
 window.addEventListener("resize",syncCanvasViewport);
 const over=document.getElementById("overlay"),overTitle=document.getElementById("overlay-title"),overDesc=document.getElementById("overlay-desc"),goBtn=document.getElementById("play-btn");
-function track(name,data){try{const k="arcade-metrics-"+GAME,m=JSON.parse(localStorage.getItem(k)||"{}");m[name]=(m[name]||0)+1;m.last=Date.now();localStorage.setItem(k,JSON.stringify(m));if(typeof window.va==="function")window.va("event",{name:"arcade_"+name,game:GAME,...(data||{})});}catch(e){}}
+function track(name,data){try{const k="arcade-metrics-"+GAME,m=JSON.parse(localStorage.getItem(k)||"{}");m[name]=(m[name]||0)+1;m.last=Date.now();localStorage.setItem(k,JSON.stringify(m));if(!window.MWGamePix&&typeof window.va==="function")window.va("event",{name:"arcade_"+name,game:GAME,...(data||{})});}catch(e){}}
 function add(n){score+=n;document.getElementById("score").textContent=Math.floor(score);const k="arcade-high-"+GAME,h=+(localStorage.getItem(k)||0);if(score>h){localStorage.setItem(k,String(Math.floor(score)));document.getElementById("best").textContent=Math.floor(score);}}
 function info(s){document.getElementById("status").textContent=s;}
-function start(){score=0;level=1;elapsed=0;document.getElementById("score").textContent="0";mode.init(level);running=true;over.hidden=true;track("start");}
+function start(){window.MWGamePix?.start();score=0;level=1;elapsed=0;document.getElementById("score").textContent="0";mode.init(level);running=true;over.hidden=true;track("start");}
 function finish(w,msg,next=false){if(!running)return;running=false;track(w?"level_complete":"game_over",{level});over.hidden=false;document.getElementById("overlay-kicker").textContent=w?"LEVEL COMPLETE":"GAME OVER";overTitle.textContent=w?"Nice work!":"One more try?";overDesc.textContent=msg+"  •  Score: "+Math.floor(score);goBtn.textContent=next?"NEXT LEVEL":"PLAY AGAIN";goBtn.onclick=()=>{if(next){level++;elapsed=0;mode.init(level);running=true;over.hidden=true;track("level_start",{level});}else start();};}
 function showInfo(){over.hidden=false;document.getElementById("overlay-kicker").textContent="HOW TO PLAY";overTitle.textContent=document.querySelector(".game-title").textContent;overDesc.textContent=document.body.dataset.instructions;goBtn.textContent=running?"RESUME":"PLAY NOW";const was=running;running=false;goBtn.onclick=()=>{if(was){running=true;over.hidden=true;}else start();};}
 const G={};
@@ -309,7 +309,7 @@ document.getElementById("help").onclick=()=>showInfo();
 goBtn.onclick=start;track("page_view");
 syncCanvasViewport();
 function frame(t){syncCanvasViewport();const dt=clamp((t-last)/1000,0,.033);last=t;
- if(running){elapsed+=dt;mode.tick(dt);}
+ if(running&&!window.__MW_GAMEPIX_PAUSED__){elapsed+=dt;mode.tick(dt);}
  // Each game paints upright into the exact canvas orientation selected on entry.
  // Do not rotate the drawing context in portrait mode.
  mode.draw();

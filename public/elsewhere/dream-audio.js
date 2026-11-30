@@ -33,7 +33,7 @@ function sync(){
  });
 }
 function play(){
- if(!musicOn||document.hidden||unavailable)return;
+ if(window.__MW_GAMEPIX_PAUSED__||!musicOn||document.hidden||unavailable)return;
  if(!audio.paused){blocked=false;sync();return}
  try{const p=audio.play();
   if(p?.then)p.then(()=>{blocked=false;sync()}).catch(()=>{blocked=true;sync()});
@@ -48,7 +48,7 @@ function setWorld(id){
  if(musicOn)play();sync();
 }
 function ensureFX(){
- if(!fxOn)return null;
+ if(window.__MW_GAMEPIX_PAUSED__||!fxOn)return null;
  try{
   if(!ctx){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return null;ctx=new AudioCtx()}
   if(ctx.state==="suspended")ctx.resume()?.catch(()=>{});
@@ -105,6 +105,6 @@ document.addEventListener("keydown",e=>{
 },true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)audio.pause();else if(musicOn)play()});
 window.addEventListener("pagehide",()=>audio.pause());
-window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:audio.paused,src:audio.currentSrc||audio.src})};
+window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{audio.pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:audio.paused,src:audio.currentSrc||audio.src})};
 if(musicOn)play();
 })();

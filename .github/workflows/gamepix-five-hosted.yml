@@ -1,0 +1,33 @@
+name: Five GamePix hosted games acceptance
+on:
+  pull_request:
+    paths:
+      - 'public/gamepix-hosted.*'
+      - 'scripts/gamepix-five-hosted-smoke.mjs'
+      - '.github/workflows/gamepix-five-hosted.yml'
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/gamepix-five-hosted-smoke.mjs
+      - run: npm ci
+      - run: npm run check
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/gamepix-five.log 2>&1 &
+          sleep 2
+          node scripts/gamepix-five-hosted-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gamepix-five-hosted-proof
+          path: test-results/gamepix-hosted/
+          if-no-files-found: ignore

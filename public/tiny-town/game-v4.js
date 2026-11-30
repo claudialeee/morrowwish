@@ -806,6 +806,7 @@ function postcard(){
  send('town_postcard_clicked');
 }
 function start(){
+ window.MWGamePix?.start();
  S.law=document.querySelector('[data-law].active')?.dataset.law||'care';
  S.started=true;$('intro').hidden=true;
  const firstThought={
@@ -817,6 +818,7 @@ function start(){
  send('town_charter_'+S.law);render();
 }
 function restart(){
+ window.MWGamePix?.start();
  if(S?.started&&!S.ended)send('town_restarted-early',{week:S.day});if(S?.ended)send('town_replayed');
  S=fresh();selected='';overlays=[];$('end').classList.remove('show');$('storyModal').classList.remove('show');$('intro').hidden=true;S.started=true;send('game_retry');render();
 }

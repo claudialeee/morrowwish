@@ -17,7 +17,7 @@
     entryPortrait=height>=width;
   }
   const nativeActive=()=>document.fullscreenElement===frame;
-  const active=()=>!!frame&&(fallback||nativeActive());
+  const active=()=>!!frame&&(fallback||nativeActive()||!!window.MWGamePix);
   const zh=()=>document.documentElement.lang.toLowerCase().startsWith('zh')||
     window.MorrowwishI18n?.get?.()==='zh';
 
@@ -32,7 +32,7 @@
     if(route==='pocket-aquarium')return;
     // Freeze the selected gameplay orientation until the player exits fullscreen.
     // Browser chrome and gyroscope-driven viewport resizing must not flip the game.
-    const screenPortrait=active()&&entryPortrait;
+    const screenPortrait=active()&&(window.MWGamePix?window.innerHeight>=window.innerWidth:entryPortrait);
     // Only these games have a real 540x960 drawing implementation. Every
     // other puzzle retains its full 960x540 board: scale to fit, NEVER crop.
     const portrait=screenPortrait&&(route==='flip-dash'||route==='parcel-panic');
@@ -65,7 +65,7 @@
     if(!frame)return;
     const on=active();
     root.classList.toggle('mw-mini-fullscreen-on',on);
-    frame.classList.toggle('mw-mini-fullscreen-fallback',fallback);
+    frame.classList.toggle('mw-mini-fullscreen-fallback',fallback||!!window.MWGamePix);
     fitArcadeCanvas();
     if(button){
       const label=on?(zh()?'退出全屏':'Exit fullscreen'):(zh()?'全屏游戏':'Fullscreen game');
