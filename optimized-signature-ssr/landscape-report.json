@@ -1,0 +1,128 @@
+{
+  "name": "landscape",
+  "width": 1920,
+  "height": 1080,
+  "errors": [],
+  "failedRequests": [],
+  "duo": null,
+  "ssr": {
+    "species": "jinwu",
+    "rarity": "SSR",
+    "combatTime": 4.76,
+    "resultTime": 66.223,
+    "before": 6,
+    "after": 7,
+    "owned": {
+      "species": "jinwu",
+      "level": 1,
+      "rarity": "SSR"
+    },
+    "screenshot": "ssr-earned.png"
+  },
+  "rolls": [
+    {
+      "species": "jinwu",
+      "rarity": "SSR",
+      "level": 1,
+      "source": "controlled QA encounter roll, not natural odds demonstration"
+    }
+  ],
+  "battles": [
+    {
+      "species": "jinwu",
+      "rarity": "SSR",
+      "started": 3.759,
+      "before": 6,
+      "combatTime": 4.76,
+      "after": 7,
+      "earned": true,
+      "resultTime": 66.223,
+      "cats": [
+        {
+          "species": "tangyuan",
+          "level": 4,
+          "rarity": "N"
+        },
+        {
+          "species": "nietu",
+          "level": 3,
+          "rarity": "N"
+        },
+        {
+          "species": "qisi",
+          "level": 1,
+          "rarity": "N"
+        },
+        {
+          "species": "xiaohui",
+          "level": 1,
+          "rarity": "N"
+        },
+        {
+          "species": "nainai",
+          "level": 1,
+          "rarity": "N"
+        },
+        {
+          "species": "mengmai",
+          "level": 2,
+          "rarity": "R"
+        },
+        {
+          "species": "yuelian",
+          "level": 2,
+          "rarity": "SSR"
+        },
+        {
+          "species": "jinwu",
+          "level": 1,
+          "rarity": "SSR"
+        }
+      ]
+    }
+  ],
+  "complete": true,
+  "initial": {
+    "scene": "yard",
+    "catchCount": 6,
+    "cats": [
+      {
+        "species": "tangyuan",
+        "level": 4,
+        "rarity": "N"
+      },
+      {
+        "species": "nietu",
+        "level": 3,
+        "rarity": "N"
+      },
+      {
+        "species": "qisi",
+        "level": 1,
+        "rarity": "N"
+      },
+      {
+        "species": "xiaohui",
+        "level": 1,
+        "rarity": "N"
+      },
+      {
+        "species": "nainai",
+        "level": 1,
+        "rarity": "N"
+      },
+      {
+        "species": "mengmai",
+        "level": 2,
+        "rarity": "R"
+      },
+      {
+        "species": "yuelian",
+        "level": 1,
+        "rarity": "SSR"
+      }
+    ],
+    "pending": false,
+    "duo": 0
+  }
+}

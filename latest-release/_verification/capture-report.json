@@ -1,6 +1,6 @@
 {
   "sourceCommit": "509c40234e77f0373723703a9134d95d01b03c19",
-  "fix": "20261129-rebased-with-encounter-selection",
+  "fix": "20261129-rebased-with-encounter-selection-and-ring-collapse",
   "method": "trusted real player input, no seeded state or fabricated result",
   "captures": [
     {
@@ -10,101 +10,103 @@
       "marks": [
         {
           "name": "garden",
-          "at": 2.497,
+          "at": 2.306,
           "scene": "yard",
           "mode": "map",
           "cats": 1
         },
         {
           "name": "active-battle",
-          "at": 8.822,
+          "at": 8.56,
           "scene": "battle",
           "mode": "map",
           "cats": 1
         },
         {
           "name": "capture",
-          "at": 39.951,
+          "at": 36.688,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "two-cat-garden",
-          "at": 43.422,
+          "at": 40.213,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "teaser",
-          "at": 49.314,
+          "at": 46.482,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "feed-result",
-          "at": 54.718,
+          "at": 51.755,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "duo",
-          "at": 58.879,
+          "at": 55.907,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "cat-care",
-          "at": 64.554,
+          "at": 61.878,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "catdex",
-          "at": 69.831,
+          "at": 67.421,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "workshop",
-          "at": 73.257,
+          "at": 70.797,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "real-exploration",
-          "at": 77.142,
+          "at": 74.513,
           "scene": "map",
           "mode": "region",
           "cats": 2
         },
         {
           "name": "explore-motion",
-          "at": 81.502,
+          "at": 79.004,
           "scene": "map",
           "mode": "region",
           "cats": 2
         }
       ],
-      "errors": [
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.532655) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-2.24089) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-6.93778) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-11.6314) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-16.8063) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37"
-      ],
+      "errors": [],
       "failedActions": [],
       "complete": true,
       "teaserScore": "2",
       "fed": true,
-      "duoPlay": true
+      "duoPlay": true,
+      "montageScenes": [
+        "two-cat-garden",
+        "teaser",
+        "cat-care",
+        "duo",
+        "real-exploration",
+        "active-battle"
+      ]
     },
     {
       "name": "portrait",
@@ -113,102 +115,103 @@
       "marks": [
         {
           "name": "garden",
-          "at": 2.457,
+          "at": 2.315,
           "scene": "yard",
           "mode": "map",
           "cats": 1
         },
         {
           "name": "active-battle",
-          "at": 8.766,
+          "at": 8.809,
           "scene": "battle",
           "mode": "map",
           "cats": 1
         },
         {
           "name": "capture",
-          "at": 31.822,
+          "at": 29.706,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "two-cat-garden",
-          "at": 35.477,
+          "at": 33.552,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "teaser",
-          "at": 41.657,
+          "at": 39.64,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "feed-result",
-          "at": 47.245,
+          "at": 45.306,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "duo",
-          "at": 51.725,
+          "at": 49.753,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "cat-care",
-          "at": 58.345,
+          "at": 56.416,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "catdex",
-          "at": 63.5,
+          "at": 61.792,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "workshop",
-          "at": 67.195,
+          "at": 65.689,
           "scene": "yard",
           "mode": "map",
           "cats": 2
         },
         {
           "name": "real-exploration",
-          "at": 71.714,
+          "at": 69.864,
           "scene": "map",
           "mode": "region",
           "cats": 2
         },
         {
           "name": "explore-motion",
-          "at": 75.983,
+          "at": 74.14,
           "scene": "map",
           "mode": "region",
           "cats": 2
         }
       ],
-      "errors": [
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.384289) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-3.17717) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-6.30261) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-9.33917) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-11.6489) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-15.4134) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37"
-      ],
+      "errors": [],
       "failedActions": [],
       "complete": true,
       "teaserScore": "2",
       "fed": true,
-      "duoPlay": true
+      "duoPlay": true,
+      "montageScenes": [
+        "two-cat-garden",
+        "teaser",
+        "cat-care",
+        "duo",
+        "real-exploration",
+        "active-battle"
+      ]
     }
   ],
   "visualApproved": false

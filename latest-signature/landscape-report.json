@@ -2,13 +2,7 @@
   "name": "landscape",
   "width": 1920,
   "height": 1080,
-  "errors": [
-    "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.013037) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-    "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-1.71359) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-    "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-6.12485) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-    "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-10.5361) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
-    "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-15.233) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37"
-  ],
+  "errors": [],
   "failedRequests": [],
   "duo": {
     "uses": 1,
@@ -46,109 +40,130 @@
       "effectPhase": 0.15624999999999944,
       "effectTier": 1
     },
-    "onset": 5.284,
-    "frameTime": 13.127,
+    "onset": 4.339,
+    "frameTime": 12.96,
     "screenshot": "duo-real.png"
   },
-  "ssr": null,
+  "ssr": {
+    "species": "jinwu",
+    "rarity": "SSR",
+    "combatTime": 4.76,
+    "resultTime": 66.223,
+    "before": 6,
+    "after": 7,
+    "owned": {
+      "species": "jinwu",
+      "level": 1,
+      "rarity": "SSR"
+    },
+    "screenshot": "ssr-earned.png"
+  },
   "rolls": [
     {
-      "species": "senlin",
-      "rarity": "SR",
-      "level": 2
-    },
-    {
-      "species": "lanbao",
-      "rarity": "R",
-      "level": 2
-    },
-    {
-      "species": "nainai",
-      "rarity": "N",
-      "level": 3
-    },
-    {
-      "species": "meidu",
-      "rarity": "N",
-      "level": 1
-    },
-    {
-      "species": "mengmai",
-      "rarity": "R",
-      "level": 2
-    },
-    {
-      "species": "jiafei",
-      "rarity": "SR",
-      "level": 1
-    },
-    {
-      "species": "xiaohui",
-      "rarity": "N",
-      "level": 3
-    },
-    {
-      "species": "nainai",
-      "rarity": "N",
-      "level": 1
-    },
-    {
-      "species": "sanhua",
-      "rarity": "R",
-      "level": 1
-    },
-    {
-      "species": "moqiu",
-      "rarity": "N",
-      "level": 2
+      "species": "jinwu",
+      "rarity": "SSR",
+      "level": 1,
+      "source": "controlled QA encounter roll, not natural odds demonstration"
     }
   ],
   "battles": [
     {
-      "species": "qisi",
-      "rarity": "N",
-      "started": 4.782,
-      "before": 1,
-      "after": 2,
+      "species": "jinwu",
+      "rarity": "SSR",
+      "started": 3.759,
+      "before": 6,
+      "combatTime": 4.76,
+      "after": 7,
       "earned": true,
-      "resultTime": 134.838,
+      "resultTime": 66.223,
       "cats": [
         {
           "species": "tangyuan",
-          "level": 2,
+          "level": 4,
           "rarity": "N"
         },
         {
           "species": "nietu",
-          "level": 1,
+          "level": 3,
           "rarity": "N"
         },
         {
           "species": "qisi",
           "level": 1,
           "rarity": "N"
+        },
+        {
+          "species": "xiaohui",
+          "level": 1,
+          "rarity": "N"
+        },
+        {
+          "species": "nainai",
+          "level": 1,
+          "rarity": "N"
+        },
+        {
+          "species": "mengmai",
+          "level": 2,
+          "rarity": "R"
+        },
+        {
+          "species": "yuelian",
+          "level": 2,
+          "rarity": "SSR"
+        },
+        {
+          "species": "jinwu",
+          "level": 1,
+          "rarity": "SSR"
         }
       ]
     }
   ],
-  "complete": false,
+  "complete": true,
   "initial": {
     "scene": "yard",
-    "catchCount": 1,
+    "catchCount": 6,
     "cats": [
       {
         "species": "tangyuan",
-        "level": 2,
+        "level": 4,
         "rarity": "N"
       },
       {
         "species": "nietu",
+        "level": 3,
+        "rarity": "N"
+      },
+      {
+        "species": "qisi",
         "level": 1,
         "rarity": "N"
+      },
+      {
+        "species": "xiaohui",
+        "level": 1,
+        "rarity": "N"
+      },
+      {
+        "species": "nainai",
+        "level": 1,
+        "rarity": "N"
+      },
+      {
+        "species": "mengmai",
+        "level": 2,
+        "rarity": "R"
+      },
+      {
+        "species": "yuelian",
+        "level": 1,
+        "rarity": "SSR"
       }
     ],
-    "pending": true,
+    "pending": false,
     "duo": 0
   },
-  "error": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded."
+  "controlledEncounter": true,
+  "separateTakes": true
 }

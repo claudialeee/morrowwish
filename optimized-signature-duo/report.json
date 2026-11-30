@@ -1,0 +1,157 @@
+{
+  "sourceCommit": "509c40234e77f0373723703a9134d95d01b03c19",
+  "viewportFix": "20261129-rebased-with-encounter-selection-and-ring-collapse",
+  "method": "Real input on earned save.",
+  "captures": [
+    {
+      "name": "landscape",
+      "width": 1920,
+      "height": 1080,
+      "errors": [],
+      "failedRequests": [],
+      "duo": {
+        "uses": 1,
+        "elementPair": "fire+grass",
+        "tier": 1,
+        "cinematic": {
+          "remaining": 2.700000000000002,
+          "max": 3.2
+        },
+        "layout": {
+          "source": "63-original-painted-storyboards",
+          "originalArt": true,
+          "actorFallback": false,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "art": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080
+          },
+          "artAspect": 1.7777777777777777,
+          "fullScreenAtmosphere": true,
+          "animatedEffects": true,
+          "paintingDrawCount": 1,
+          "actorLayerCount": 0,
+          "camera": {
+            "zoom": 1.00555606973264,
+            "panX": 3.1928433112417665,
+            "panY": 1.2522769344476363,
+            "rotationRadians": 0.0007197438418705081
+          },
+          "effectPhase": 0.15624999999999944,
+          "effectTier": 1
+        },
+        "onset": 4.339,
+        "frameTime": 12.96,
+        "screenshot": "duo-real.png"
+      },
+      "ssr": null,
+      "rolls": [],
+      "battles": [],
+      "complete": true,
+      "initial": {
+        "scene": "yard",
+        "catchCount": 1,
+        "cats": [
+          {
+            "species": "tangyuan",
+            "level": 2,
+            "rarity": "N"
+          },
+          {
+            "species": "nietu",
+            "level": 1,
+            "rarity": "N"
+          }
+        ],
+        "pending": true,
+        "duo": 0
+      }
+    },
+    {
+      "name": "portrait",
+      "width": 1080,
+      "height": 1620,
+      "errors": [],
+      "failedRequests": [],
+      "duo": {
+        "uses": 1,
+        "elementPair": "fire+grass",
+        "tier": 1,
+        "cinematic": {
+          "remaining": 2.7500000000000018,
+          "max": 3.2
+        },
+        "layout": {
+          "source": "63-native-portrait-painted-storyboards",
+          "asset": "http://127.0.0.1:18963/cat-bond/assets/mobile-portrait/duo/fire-grass-tier-1.webp?v=portrait-duo-20261127",
+          "originalArt": true,
+          "actorFallback": false,
+          "viewport": {
+            "width": 1080,
+            "height": 1620
+          },
+          "art": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1620
+          },
+          "sourceArt": {
+            "x": -0.3483929443359557,
+            "y": -150.6193652343751,
+            "width": 1080.696785888672,
+            "height": 1921.2387304687502
+          },
+          "artAspect": 0.5625,
+          "fullScreenAtmosphere": false,
+          "animatedEffects": true,
+          "paintingDrawCount": 1,
+          "actorLayerCount": 0,
+          "transition": "full-scene-crossfade",
+          "extendedPainting": false,
+          "opacity": 0.7034118331347404,
+          "camera": {
+            "zoom": 1.0006451721191407,
+            "panX": 0,
+            "panY": 0,
+            "rotationRadians": 0
+          },
+          "effectPhase": 0.1406249999999995,
+          "effectTier": 1
+        },
+        "onset": 6.085,
+        "frameTime": 6.846,
+        "screenshot": "duo-real.png"
+      },
+      "ssr": null,
+      "rolls": [],
+      "battles": [],
+      "complete": true,
+      "initial": {
+        "scene": "yard",
+        "catchCount": 1,
+        "cats": [
+          {
+            "species": "tangyuan",
+            "level": 2,
+            "rarity": "N"
+          },
+          {
+            "species": "nietu",
+            "level": 1,
+            "rarity": "N"
+          }
+        ],
+        "pending": true,
+        "duo": 0
+      }
+    }
+  ],
+  "pass": true,
+  "executionErrors": []
+}

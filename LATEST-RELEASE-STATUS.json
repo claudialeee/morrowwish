@@ -1,46 +1,337 @@
 {
   "sourceCommit": "509c40234e77f0373723703a9134d95d01b03c19",
   "catBondCommit": "f5a7e53507875b3357b49bd893b2c3c87f7dd974",
-  "patch": "20261129-rebased-with-encounter-selection",
+  "patch": "20261129-rebased-with-encounter-selection-and-ring-collapse",
   "archives": [
     {
       "file": "gamepix/cat-bond-gamepix-candidate.zip",
-      "sha256": "e78a0f7bf882edd5ec83985ed4b5d4ff12451939e7bab1b11336f8c7082691ba",
-      "bytes": 36956119,
+      "sha256": "b3882f03bdf0613cfa7ed5b44dd965caa84e37f2aab3367b29d0289d15b955dc",
+      "bytes": 36956274,
       "portraitArtExact": 63,
       "crcPass": true,
       "awaitingSdkId": false
     },
     {
       "file": "y8/cat-bond-y8-awaiting-sdk-id.zip",
-      "sha256": "c85c55cb523c10f15d76446dba0611360545270f15b7966cb924308aeda6874d",
-      "bytes": 36956752,
+      "sha256": "7dea7e65cd6b0cf9d7b82cee6168be7e747ce624078e9deed2235e18bd1118d2",
+      "bytes": 36956907,
       "portraitArtExact": 63,
       "crcPass": true,
       "awaitingSdkId": true
     },
     {
       "file": "gamedistribution/cat-bond-gamedistribution-awaiting-sdk-id.zip",
-      "sha256": "a0ad725f62625a0b78adfdefd2c8f1bccb2e0e3f23a883dcb74940735d0577d2",
-      "bytes": 36956901,
+      "sha256": "1a5fc5b14d9acabe2ef0f09e24ab8d2c8f03cd3148b9cbb44406bcfafea76d7b",
+      "bytes": 36957056,
       "portraitArtExact": 63,
       "crcPass": true,
       "awaitingSdkId": true
     },
     {
       "file": "itch/internal-standalone-backup.zip",
-      "sha256": "50e9cc46086abf5ceaef1878eb7b54b0d550aa0e3e00c1566ad86cbc1468b491",
-      "bytes": 36956119,
+      "sha256": "6115b123971773caa24f7bc2dcfe11686815ee8438b4ca136f2399469eb998fa",
+      "bytes": 36956274,
       "portraitArtExact": 63,
       "crcPass": true,
       "awaitingSdkId": false
     }
   ],
   "latestSourceIntegrity": true,
-  "status": "HOLD \u2014 failed or incomplete actual evidence",
-  "technicalPass": false,
+  "status": "Technical QA passed \u2014 visual and signed-in portal checks pending",
+  "technicalPass": true,
   "visualApproved": false,
   "portalSaved": false,
   "productionModified": false,
-  "failure": "exact ZIP capture/save QA failed"
+  "viewportQA": true,
+  "standaloneQA": true,
+  "ringRegression": true,
+  "viewportReuse": "Prior exact unchanged layout/camera; patch affects only combat ring expiration. New exact ZIP capture/save rerun.",
+  "y8Continuous": {
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "seconds": 80.6,
+    "codec": "h264",
+    "audio": false,
+    "bytes": 6269704,
+    "sha256": "406af074b873c4c7697397d32612b470b9b1cac57bf6b9f409eecca548e991b0"
+  },
+  "images": [
+    {
+      "file": "crazygames/cover-landscape.png",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "bytes": 2912677,
+      "sha256": "165e658b175fca8e1e0f4a65b92a3520b76af7d1e6699c19e68c50be97b89b66"
+    },
+    {
+      "file": "crazygames/cover-portrait.png",
+      "dimensions": [
+        800,
+        1200
+      ],
+      "bytes": 1876454,
+      "sha256": "85134e683d110486d2f18c5699ccc18bfbfd2090441f56507f52356e61418f19"
+    },
+    {
+      "file": "crazygames/cover-square.png",
+      "dimensions": [
+        800,
+        800
+      ],
+      "bytes": 1260133,
+      "sha256": "37e100ea1cc429f72ae1b41385d2ac4f69139faed884689a2a6f0699cb1b49e2"
+    },
+    {
+      "file": "y8/standard.jpg",
+      "dimensions": [
+        760,
+        570
+      ],
+      "bytes": 104509,
+      "sha256": "52ef17d9e1420303b201a2d46b4afa5de6686fa9bb7bc5386b86e37154e831c1"
+    },
+    {
+      "file": "y8/game-card.jpg",
+      "dimensions": [
+        760,
+        570
+      ],
+      "bytes": 62091,
+      "sha256": "b30209448683355c4248be1884b107958d042ffdd1ba7cce29d1f57ddd5d665a"
+    },
+    {
+      "file": "y8/widescreen.jpg",
+      "dimensions": [
+        1280,
+        720
+      ],
+      "bytes": 138491,
+      "sha256": "e60d3acaaecd20c95d3f3ca10174ff07ee9fe59bee5144be838e8c773b310e35"
+    },
+    {
+      "file": "y8/landscape-promo.jpg",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "bytes": 296332,
+      "sha256": "dabde72359bec5784b58c4bb2e0e2c79ffb22f7a413136fd95e2a724ec781b70"
+    },
+    {
+      "file": "y8/portrait-promo.jpg",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "bytes": 191200,
+      "sha256": "e6c3c24104ec33813624b8fb386b814d3b9319a490fa0f7d7b0c62a197274a3d"
+    },
+    {
+      "file": "gamepix/landscape.jpg",
+      "dimensions": [
+        1280,
+        720
+      ],
+      "bytes": 183947,
+      "sha256": "df4d1af9ccdac529456021e061d2ad6ac10ec4c81fa38564a1e881d66f1cc1cb"
+    },
+    {
+      "file": "gamepix/portrait.jpg",
+      "dimensions": [
+        720,
+        1280
+      ],
+      "bytes": 125752,
+      "sha256": "a6bb04dc4d3c61294053f4695606f390b417aebda35f655481c4eb6461ae2fa6"
+    },
+    {
+      "file": "gamepix/icon.png",
+      "dimensions": [
+        512,
+        512
+      ],
+      "bytes": 552818,
+      "sha256": "0c0b916293898d667836144616593d192a3f1cd9378fa3c239b423cd5fbf7392"
+    },
+    {
+      "file": "gamedistribution/square.png",
+      "dimensions": [
+        512,
+        512
+      ],
+      "bytes": 552818,
+      "sha256": "0c0b916293898d667836144616593d192a3f1cd9378fa3c239b423cd5fbf7392"
+    },
+    {
+      "file": "gamedistribution/card.png",
+      "dimensions": [
+        512,
+        384
+      ],
+      "bytes": 416634,
+      "sha256": "cb9675201acf370901b8e165b5af09e03fbc5512f48b1cf3d73dc192263dc7fb"
+    },
+    {
+      "file": "gamedistribution/small.png",
+      "dimensions": [
+        200,
+        120
+      ],
+      "bytes": 54461,
+      "sha256": "91c7d5c4ac08692635db45f43f86272ac7dfa022578ab056e9ea1288f28cba0a"
+    }
+  ],
+  "videos": [
+    {
+      "file": "crazygames/real-gameplay-landscape.mp4",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "seconds": 18.6,
+      "codec": "h264",
+      "audio": false,
+      "bytes": 1966413,
+      "sha256": "94d05c8105528ab199800412bda4d7fdb32722fc13dbe0e7a95a10e5128ca072",
+      "duo": {
+        "uses": 1,
+        "elementPair": "fire+grass",
+        "tier": 1,
+        "cinematic": {
+          "remaining": 2.700000000000002,
+          "max": 3.2
+        },
+        "layout": {
+          "source": "63-original-painted-storyboards",
+          "originalArt": true,
+          "actorFallback": false,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "art": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080
+          },
+          "artAspect": 1.7777777777777777,
+          "fullScreenAtmosphere": true,
+          "animatedEffects": true,
+          "paintingDrawCount": 1,
+          "actorLayerCount": 0,
+          "camera": {
+            "zoom": 1.00555606973264,
+            "panX": 3.1928433112417665,
+            "panY": 1.2522769344476363,
+            "rotationRadians": 0.0007197438418705081
+          },
+          "effectPhase": 0.15624999999999944,
+          "effectTier": 1
+        },
+        "onset": 4.339,
+        "frameTime": 12.96,
+        "screenshot": "duo-real.png"
+      },
+      "ssr": {
+        "species": "jinwu",
+        "rarity": "SSR",
+        "combatTime": 4.76,
+        "resultTime": 66.223,
+        "before": 6,
+        "after": 7,
+        "owned": {
+          "species": "jinwu",
+          "level": 1,
+          "rarity": "SSR"
+        },
+        "screenshot": "ssr-earned.png"
+      }
+    },
+    {
+      "file": "crazygames/real-gameplay-portrait.mp4",
+      "dimensions": [
+        1080,
+        1620
+      ],
+      "seconds": 18.6,
+      "codec": "h264",
+      "audio": false,
+      "bytes": 3240721,
+      "sha256": "fc2e0b47d23fafb06370e6d6d380c0c92dcd0104cff48b00ec9c59042bde9451",
+      "duo": {
+        "uses": 1,
+        "elementPair": "fire+grass",
+        "tier": 1,
+        "cinematic": {
+          "remaining": 2.7500000000000018,
+          "max": 3.2
+        },
+        "layout": {
+          "source": "63-native-portrait-painted-storyboards",
+          "asset": "http://127.0.0.1:18963/cat-bond/assets/mobile-portrait/duo/fire-grass-tier-1.webp?v=portrait-duo-20261127",
+          "originalArt": true,
+          "actorFallback": false,
+          "viewport": {
+            "width": 1080,
+            "height": 1620
+          },
+          "art": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1620
+          },
+          "sourceArt": {
+            "x": -0.3483929443359557,
+            "y": -150.6193652343751,
+            "width": 1080.696785888672,
+            "height": 1921.2387304687502
+          },
+          "artAspect": 0.5625,
+          "fullScreenAtmosphere": false,
+          "animatedEffects": true,
+          "paintingDrawCount": 1,
+          "actorLayerCount": 0,
+          "transition": "full-scene-crossfade",
+          "extendedPainting": false,
+          "opacity": 0.7034118331347404,
+          "camera": {
+            "zoom": 1.0006451721191407,
+            "panX": 0,
+            "panY": 0,
+            "rotationRadians": 0
+          },
+          "effectPhase": 0.1406249999999995,
+          "effectTier": 1
+        },
+        "onset": 6.085,
+        "frameTime": 6.846,
+        "screenshot": "duo-real.png"
+      },
+      "ssr": {
+        "species": "jinwu",
+        "rarity": "SSR",
+        "combatTime": 6.471,
+        "resultTime": 54.981,
+        "before": 6,
+        "after": 7,
+        "owned": {
+          "species": "jinwu",
+          "level": 1,
+          "rarity": "SSR"
+        },
+        "screenshot": "ssr-earned.png"
+      }
+    }
+  ],
+  "controlledSsrEncounter": true,
+  "sdkGate": {
+    "y8": true,
+    "gamedistribution": true
+  }
 }
