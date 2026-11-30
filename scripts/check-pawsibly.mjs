@@ -227,7 +227,8 @@ assert.ok(frames>=1,'Canvas art rendered');
 const reviewStyle=fs.readFileSync('public/pawsibly-innocent/index.html','utf8');
 assert.ok(reviewStyle.includes('single-screen.css?v=')&&reviewStyle.includes('heistStatus')&&reviewStyle.includes('id="catUnlocks"'),
  'CrazyGames build should show new board HUD with an uncached script');
-assert.ok(source.includes('html.cg-play #stage>.playfield')&&!source.includes('html.cg-play #stage>.stealth-actionbar'),
+const embedStyle=fs.readFileSync('public/pawsibly-innocent/single-screen.css','utf8');
+assert.ok(source.includes('classList.add("cg-embedded")')&&!source.includes('classList.add("cg-play")')&&embedStyle.includes('.single-screen-game #stage.stage>.playfield')&&embedStyle.includes('--cg-board:min('),
  'CrazyGames embed must fit the single playfield and its in-frame HUD');
 assert.ok(source.includes('fitCanvasPixels')&&source.includes('catPathTo')&&source.includes('before>=limit')&&source.includes('s.exposure>wasExposed'),
  'High-DPI canvas and risk-aware click routing must remain in the review build');

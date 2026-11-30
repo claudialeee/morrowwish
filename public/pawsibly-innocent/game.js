@@ -1252,45 +1252,7 @@ function share(){
 // Explicit ?platform=crazygames also permits QA at the exact developer iframe size.
 const cgEmbed=/(?:^|\/\/)(?:[^/]*\.)?crazygames\.com(?:\/|$)/i.test(document.referrer||"")||
  /(?:[?&])platform=crazygames(?:&|$)/.test(window.location?.search||"");
-if(cgEmbed&&document.head){
- document.documentElement.classList.add("cg-play");
- const css=document.createElement("style");
- css.textContent=`
-  html.cg-play,html.cg-play body{width:100%;height:100%;min-height:0;overflow:hidden!important;margin:0!important;background:#e8d9e8}
-  html.cg-play body{overscroll-behavior:none}
-  html.cg-play .sitebar,html.cg-play .music-permission,html.cg-play #mw-fullscreen-toggle,html.cg-play #shareResult,html.cg-play #musicCredit{display:none!important}
-  html.cg-play .single-screen-game,html.cg-play .wrap{width:100%!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important}
-  html.cg-play .board-layout{width:100%!important;height:100%!important;margin:0!important;display:block!important}
-  html.cg-play #stage{box-sizing:border-box!important;width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;background:radial-gradient(ellipse at 50% 45%,#fff0e2,#e6d4e8)!important}
-  html.cg-play #stage>.in-game-top{width:100%!important;max-width:990px!important;min-height:43px!important;padding:4px 9px!important;flex:0 0 auto!important}
-  html.cg-play #stage>.playfield{box-sizing:border-box!important;width:min(100%,calc((100dvh - 138px)*10/7))!important;height:auto!important;max-width:100%!important;max-height:calc(100dvh - 138px)!important;aspect-ratio:10/7!important;flex:0 1 auto!important;margin:0 auto!important}
-  html.cg-play #stage>.playfield canvas{width:100%!important;height:100%!important;aspect-ratio:10/7!important}
-  /* Small embedded windows: keep the status and settings on one compact row.
-     The tutorial stays above the board, not over its playable tiles. */
-  @media(min-width:701px) and (max-height:550px){
-   html.cg-play #stage>.in-game-top{padding:3px 6px!important;gap:2px!important}
-   html.cg-play .in-game-head-row{display:grid!important;grid-template-columns:minmax(100px,1fr) max-content max-content!important;grid-template-areas:"room status tools"!important;gap:5px!important;padding:2px 6px!important;height:auto!important;min-height:42px!important}
-   html.cg-play .in-game-head-row #stageControls{grid-area:tools!important;width:auto!important;max-width:none!important}
-   html.cg-play .in-game-guidance{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)!important;gap:6px!important;padding:3px 6px!important}
-   html.cg-play .in-game-actions #tool,html.cg-play .in-game-actions #wait,html.cg-play .in-game-actions #restart{min-height:39px!important}
-   html.cg-play #stage>.playfield{flex:0 0 auto!important;align-self:center!important;width:min(100%,calc((100dvh - 138px)*10/7))!important;height:min(calc(100vw * .7),calc(100dvh - 138px))!important}
-  }
-  @media(max-width:850px){
-   html.cg-play #bonusQuick .bonus-star{display:none!important}
-   html.cg-play #bonusQuick{padding:3px 6px!important;gap:0!important}
-   html.cg-play #bonusQuickText{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-height:none!important}
-  }
-  html.cg-play .game-menu{inset:0!important}
-  html.cg-play .menu-shell{max-height:98%!important}
-  @media(max-height:390px){
-   html.cg-play #stage>.in-game-top{min-height:37px!important}
-   html.cg-play #stage>.playfield{width:min(100%,calc((100dvh - 130px)*10/7))!important;max-height:calc(100dvh - 130px)!important}
-  }
-`;
-
- document.head.appendChild(css);
- // Progress and warning now live in the existing board HUD.
-}
+if(cgEmbed) document.documentElement.classList.add("cg-embedded");
 
 // Result controls require a fresh pointer gesture inside the result panel.
 // A winning canvas tap can reveal the panel during pointerup, before Chromium
