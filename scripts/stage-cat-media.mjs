@@ -32,7 +32,8 @@ function rewriteEntry(html,entry,aliases){
  const resolve=raw=>{
   try{const u=new URL(raw,'https://local.invalid/'+entry);return u.origin==='https://local.invalid'?aliases[u.pathname]:undefined;}catch{return undefined;}
  };
- html=html.replace(/<(?:img|audio|link)\b[^>]*>/gi,tag=>{
+ html=html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>|<style\b[^>]*>[\s\S]*?<\/style\s*>|<(?:img|audio|link)\b[^>]*>/gi,tag=>{
+  if(/^<(?:script|style)\b/i.test(tag))return tag;
   const isLink=/^<link\b/i.test(tag);
   if(isLink&&!/\brel=["']preload["']/i.test(tag))return tag;
   const attr=isLink?'href':'src';
@@ -44,8 +45,11 @@ function rewriteEntry(html,entry,aliases){
   // Preloads must match the eventual request; elements retain their original
   // URL as fallback if a prior release is still open after a Pages switch.
   const next=tag.replace(re,attr+'='+match[1]+alias+match[1]);
-  return isLink?next:next.replace(/>$/,' data-mw-media-original='+match[1]+match[2]+match[1]+'>');
+  return isLink?next:next.replace(/\s*\/?>$/,end=>' data-mw-media-original='+match[1]+match[2]+match[1]+end);
  });
+ // Keep the charset in the first 1024 bytes, ahead of the generated map.
+ const charset=/<meta\s+charset=["'][^"']+["']\s*\/?>/i;
+ if(charset.test(html))return html.replace(charset,tag=>tag+runtime(aliases));
  return html.replace(/<head(?:\s[^>]*)?>/i,head=>head+runtime(aliases));
 }
 export function stageCatMedia(root){
