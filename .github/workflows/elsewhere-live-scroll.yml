@@ -20,13 +20,13 @@ jobs:
         run: |
           set -euo pipefail
           for i in $(seq 1 90); do
-            if curl -fsSL --max-time 15 "https://morrowwish.vercel.app/elsewhere/?platform=gamepix&delivery=hosted&lang=en&verify=$GITHUB_SHA" > /tmp/elsewhere-live.html && grep -q 'gamepix-scroll-20261130-2' /tmp/elsewhere-live.html && curl -fsSL --max-time 15 "https://morrowwish.pages.dev/elsewhere/?platform=gamepix&delivery=hosted&lang=en&verify=$GITHUB_SHA" > /tmp/elsewhere-origin.html && grep -q 'gamepix-scroll-20261130-2' /tmp/elsewhere-origin.html; then
+            if curl -fsSL --max-time 15 "https://morrowwish.vercel.app/elsewhere/?platform=gamepix&delivery=hosted&lang=en&verify=$GITHUB_SHA" > /tmp/elsewhere-live.html && grep -q 'gamepix-scroll-20261130-3' /tmp/elsewhere-live.html && curl -fsSL --max-time 15 "https://morrowwish.pages.dev/elsewhere/?platform=gamepix&delivery=hosted&lang=en&verify=$GITHUB_SHA" > /tmp/elsewhere-origin.html && grep -q 'gamepix-scroll-20261130-3' /tmp/elsewhere-origin.html; then
               git fetch --depth=1 origin main
               git show FETCH_HEAD:public/elsewhere/index.html > /tmp/elsewhere-expected.html
               cmp /tmp/elsewhere-expected.html /tmp/elsewhere-live.html
               cmp /tmp/elsewhere-expected.html /tmp/elsewhere-origin.html
               git show FETCH_HEAD:public/elsewhere/dreams.js > /tmp/elsewhere-expected.js
-              curl -fsSL 'https://morrowwish.vercel.app/elsewhere/dreams.js?v=gamepix-scroll-20261130-2' > /tmp/elsewhere-live.js
+              curl -fsSL 'https://morrowwish.vercel.app/elsewhere/dreams.js?v=gamepix-scroll-20261130-3' > /tmp/elsewhere-live.js
               cmp /tmp/elsewhere-expected.js /tmp/elsewhere-live.js
               echo "EXACT ELSEWHERE LIVE HTML VERIFIED"
               exit 0
