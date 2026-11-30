@@ -63,13 +63,22 @@ try{
         if(!sk)throw Error('Unknown support skill '+tag);
         if(tag==='guardBreak'){
           me.protectT=0;me.shieldT=0;me.reflectT=0;me.inv=0;me.flash=0;
-          if(!b.castWard(me,'protect'))throw Error('Guard Stance did not raise shield');
-          const hp=me.hp;
-          const blocked=b.resolveHit(me,'wild',
-            {id:'wildStrike',kind:'melee',element:'grass'},10,me.x,me.y);
-          if(!blocked.blocked||me.protectT!==0||me.hp!==hp||
-             !b.vfx.fx.some(x=>x.type==='contact'&&x.style==='shieldBreak'&&x.life>0&&Math.hypot(x.x-me.x,x.y-me.y)<me.r+12))
-            throw Error('Real guard did not consume one hit and create shards');
+          // Current Guard Stance is a charge ward: block N actual discrete hits,
+          // keep all charges against channel ticks, then shatter and expose.
+          if(!b.castWard(me,'protect',sk))throw Error('Guard Stance did not raise shield');
+          const hp=me.hp,hits=sk.protectHits||3,duration=sk.wardDuration||6;
+          if(me.protectHits!==hits||me.protectT!==duration)throw Error('Wrong real guard charges/duration');
+          const tick=b.resolveHit(me,'wild',{id:'waterJet',kind:'beam',element:'water',isChanneledTick:true},10,me.x,me.y);
+          if(!tick.blocked||me.protectHits!==hits||me.hp!==hp)throw Error('Channel tick consumed a guard charge or health');
+          for(let i=0;i<hits;i++){
+            const blocked=b.resolveHit(me,'wild',{id:'wildStrike',kind:'melee',element:'grass'},10,me.x,me.y);
+            const left=hits-i-1;
+            if(!blocked.blocked||me.protectHits!==left||me.hp!==hp||
+               (left>0?!(me.protectT>0):me.protectT!==0))
+              throw Error('Discrete guard hit did not consume exactly one charge '+i);
+          }
+          if(!(me.vulnerableT>0)||!b.vfx.fx.some(x=>x.type==='contact'&&x.style==='shieldBreak'&&x.life>0&&Math.hypot(x.x-me.x,x.y-me.y)<me.r+12))
+            throw Error('Depleted real guard did not expose or create shards');
         }else if(tag==='grooming'){
           // Water's current heal identity is a persistent area regeneration
           // field, NOT an instant cleanse. Preserve burn so the test detects

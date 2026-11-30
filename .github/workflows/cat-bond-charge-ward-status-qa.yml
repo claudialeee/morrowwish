@@ -1,0 +1,32 @@
+name: Cat Bond targeted charge-ward status QA
+on:
+  push:
+    branches: [fix/cat-bond-production-skill-qa-20261129]
+    paths: ['scripts/cat-bond-status-hitfeel-visual-smoke.mjs']
+permissions:
+  contents: read
+jobs:
+  status-hitfeel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify actual charge ward, status and hit feel on both viewports
+        run: |
+          set -e
+          npm ci
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          bash scripts/fetch-cat-music.sh
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-status-retry.log 2>&1 &
+          sleep 2
+          node scripts/cat-bond-status-hitfeel-visual-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: status-hitfeel-evidence
+          path: /tmp/cat-bond-fx-review-*.png
+          retention-days: 2
