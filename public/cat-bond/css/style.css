@@ -4964,3 +4964,62 @@ body.cb-exploring #stage #yard-actions{
 #stage #battle-ui .move.capture-break-hint::after{content:attr(data-guard-label);position:absolute;right:1px;top:1px;background:#ffe6a1;color:#563807;border-radius:3px;padding:1px 2px;font-size:8px;font-weight:800;line-height:1.1;pointer-events:none;z-index:2}
 
 @media (orientation:portrait){#game-root{width:100%;height:100%;height:100dvh;min-height:0}#stage{width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:none}}
+
+/* External portal cover: fit the complete opening card inside the actual
+   embedded viewport. Keep the approved artwork and copy; compact spacing
+   rather than cropping or requiring a scroll to see the lower features. */
+html.cb-cg #intro:not(.hide){
+ box-sizing:border-box;justify-content:safe center!important;gap:clamp(4px,.7vh,8px)!important;
+ padding:clamp(8px,1.7vh,18px) 12px max(8px,env(safe-area-inset-bottom,0px))!important;
+ scroll-padding-top:0;overflow-y:auto!important;
+}
+html.cb-cg #intro > :not(#intro-stars){flex-shrink:0}
+html.cb-cg #intro .studio-badge{gap:0!important;transform:none!important}
+html.cb-cg #intro .studio-moon{font-size:clamp(18px,3.4vh,25px)!important}
+html.cb-cg #intro .game-logo{font-size:clamp(28px,6vh,46px)!important;padding-bottom:5px}
+html.cb-cg #intro > .intro-cat-gallery{width:min(720px,94%)!important;height:clamp(72px,19vh,170px)!important;max-height:170px!important}
+html.cb-cg #intro #intro-start{
+ width:min(440px,94%)!important;min-height:clamp(42px,8vh,62px)!important;
+ padding:7px 12px!important;margin:2px auto!important;
+ font-size:clamp(17px,3.65vh,24px)!important;letter-spacing:.025em;white-space:nowrap;
+}
+html.cb-cg #intro .intro-features{width:min(530px,96%)!important;margin:1px auto!important;gap:5px!important}
+html.cb-cg #intro .intro-features span{min-height:30px!important;padding:5px 8px!important}
+html.cb-cg #intro .intro-guide{margin:0 auto!important;padding:2px 4px!important}
+html.cb-cg #intro #intro-reset{min-height:28px!important;padding:3px 8px!important;margin:0 auto!important}
+@media(max-height:570px) and (orientation:landscape){
+ html.cb-cg #intro:not(.hide){gap:4px!important;padding:8px 12px!important}
+ html.cb-cg #intro .studio-badge{flex-direction:row;gap:6px!important}
+ html.cb-cg #intro .studio-moon{font-size:18px!important;animation:none}
+ html.cb-cg #intro .studio-text{font-size:11px!important}
+ html.cb-cg #intro .studio-tag{font-size:9px!important}
+ html.cb-cg #intro .game-logo{font-size:clamp(26px,6.2vh,35px)!important}
+ html.cb-cg #intro > .intro-cat-gallery{height:clamp(66px,19vh,108px)!important}
+ html.cb-cg #intro #intro-start{font-size:clamp(16px,3.8vh,21px)!important;min-height:42px!important;padding:5px 12px!important}
+ html.cb-cg #intro #intro-start::before{font-size:19px}
+ html.cb-cg #intro #intro-start::after{font-size:22px}
+ html.cb-cg #intro > p:not(#start-error){font-size:11px!important;line-height:1.3!important}
+ html.cb-cg #intro .intro-features span{min-height:27px!important;padding:4px 7px!important;font-size:11px!important}
+ html.cb-cg #intro .intro-guide{font-size:10px!important}
+ html.cb-cg #intro #intro-reset{min-height:24px!important;font-size:10px!important}
+}
+@media(max-width:520px) and (orientation:portrait){
+ html.cb-cg #intro:not(.hide){padding:38px 10px 9px!important;gap:5px!important}
+ html.cb-cg #intro .game-logo{font-size:clamp(28px,8vw,38px)!important}
+ html.cb-cg #intro > .intro-cat-gallery{height:clamp(80px,18vh,150px)!important}
+ html.cb-cg #intro #intro-start{font-size:clamp(15px,4.5vw,19px)!important;min-height:48px!important;gap:5px;letter-spacing:0}
+ html.cb-cg #intro #intro-start::before{font-size:18px}
+ html.cb-cg #intro #intro-start::after{font-size:21px}
+ html.cb-cg #intro .intro-features span{min-height:33px!important;font-size:11px!important}
+}
+
+/* GamePix's built-in Small 620×349 player and equivalent short portal frames. */
+@media(max-height:400px) and (orientation:landscape){
+ html.cb-cg #intro:not(.hide){gap:2px!important;padding:5px 10px!important}
+ html.cb-cg #intro > .intro-cat-gallery{height:clamp(50px,16vh,66px)!important}
+ html.cb-cg #intro .game-logo{font-size:26px!important;padding-bottom:4px}
+ html.cb-cg #intro #intro-start{min-height:40px!important;margin:1px auto!important}
+ html.cb-cg #intro .intro-features{gap:3px!important}
+ html.cb-cg #intro .intro-features span{min-height:24px!important;padding:3px 6px!important}
+ html.cb-cg #intro #intro-reset{min-height:22px!important}
+}

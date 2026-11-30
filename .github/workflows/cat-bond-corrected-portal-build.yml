@@ -1,0 +1,51 @@
+name: Cat Bond corrected portal packages
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/cat-bond-corrected-portal-build.yml'
+      - 'scripts/cat-bond-platform-build-final.py'
+      - 'scripts/cat-bond-platform-build-smoke.mjs'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build current canonical game
+        run: |
+          python3 scripts/y8-catbond-build.py
+          mkdir -p .check/portal-source
+          cp .check/y8-cat-bond/cat-bond-y8.zip .check/y8-cat-bond/build-report.json .check/portal-source/
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          p=Path('.check/portal-source/build-report.json')
+          r=json.loads(p.read_text()); r['sourceCommit']=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(); p.write_text(json.dumps(r))
+          PY
+      - name: Generate isolated platform packages
+        env:
+          Y8_APP_ID: ${{ vars.Y8_APP_ID }}
+          Y8_GAME_ID: ${{ vars.Y8_GAME_ID }}
+          GD_GAME_ID: ${{ vars.GD_GAME_ID }}
+        run: python3 scripts/cat-bond-platform-build-final.py
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/cat-bond-platform-build-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-bond-corrected-portal-builds
+          path: |
+            .check/portal-final/*.zip
+            .check/portal-final/*.json
+            .check/portal-final/*.jpg
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
