@@ -212,11 +212,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  publish-cat-bond:
-    needs: [plan, qa-cat-bond]
-    if: ${{ needs.plan.result == 'success' && needs.qa-cat-bond.result == 'success' }}
-    # Both independent jobs may become ready at different times. Serialize only
-    # atomic Pages publication; never wait for the other game's test result.
+  publish-games:
+    needs: [plan, qa-cat-bond, qa-pawsibly]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.qa-cat-bond.result == 'success' || needs.qa-pawsibly.result == 'success') }}
+    # Independent QA verdicts; combine approved games into one atomic Pages upload.
+    # A failed sibling keeps its existing production version.
     concurrency:
       group: mw-game-publish-${{ github.run_id }}
       cancel-in-progress: false
@@ -241,63 +241,22 @@ jobs:
           fi
           command -v ffmpeg
           command -v ffprobe
-      - name: Publish and verify only Cat Bond
+      - name: Publish and verify approved games in one build
         env:
           MW_STARBELL_STAGE_CACHE: ${{ runner.temp }}/mw-starbell-stage
           SITE_SHA: ${{ needs.plan.outputs.site_sha }}
           CAT_SHA: ${{ needs.plan.outputs.cat_sha }}
           PAW_SHA: ${{ needs.plan.outputs.paw_sha }}
-          CAT_APPROVED: 'true'
-          PAW_APPROVED: 'false'
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ad5c7e2459db758ac4a41973f4f6028b
-        run: node scripts/scoped-game-release.mjs publish
-
-  publish-pawsibly:
-    needs: [plan, qa-pawsibly]
-    if: ${{ needs.plan.result == 'success' && needs.qa-pawsibly.result == 'success' }}
-    # Both independent jobs may become ready at different times. Serialize only
-    # atomic Pages publication; never wait for the other game's test result.
-    concurrency:
-      group: mw-game-publish-${{ github.run_id }}
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 18
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - name: Restore verified shared RPG build for independent game publication
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/mw-starbell-stage
-          key: mw-scoped-starbell-v1-${{ runner.os }}-${{ needs.plan.outputs.site_sha }}
-      - name: Ensure Starbell production audio build prerequisites
-        run: |
-          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            sudo apt-get update -qq
-            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg >/dev/null
-          fi
-          command -v ffmpeg
-          command -v ffprobe
-      - name: Publish and verify only Pawsibly Innocent
-        env:
-          MW_STARBELL_STAGE_CACHE: ${{ runner.temp }}/mw-starbell-stage
-          SITE_SHA: ${{ needs.plan.outputs.site_sha }}
-          CAT_SHA: ${{ needs.plan.outputs.cat_sha }}
-          PAW_SHA: ${{ needs.plan.outputs.paw_sha }}
-          CAT_APPROVED: 'false'
-          PAW_APPROVED: 'true'
+          CAT_APPROVED: ${{ needs.qa-cat-bond.result == 'success' }}
+          PAW_APPROVED: ${{ needs.qa-pawsibly.result == 'success' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ad5c7e2459db758ac4a41973f4f6028b
         run: node scripts/scoped-game-release.mjs publish
 
   deploy:
-    needs: [plan, publish-cat-bond, publish-pawsibly]
+    needs: [plan, publish-games]
     # Never deploy assets from a failed or incomplete video review render.
-    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.site == 'true' && (needs.publish-cat-bond.result == 'success' || needs.publish-cat-bond.result == 'skipped') && (needs.publish-pawsibly.result == 'success' || needs.publish-pawsibly.result == 'skipped') }}
+    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.site == 'true' && (needs.publish-games.result == 'success' || needs.publish-games.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
