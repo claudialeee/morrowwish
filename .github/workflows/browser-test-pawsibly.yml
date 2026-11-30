@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'scripts/check-pawsibly.mjs'
+      - 'scripts/pawsibly-copy-smoke.mjs'
+      - 'scripts/pawsibly-copy-scope.mjs'
       - 'scripts/browser-test-pawsibly.mjs'
       - 'scripts/mobile-playtest.mjs'
       - 'scripts/fullscreen-smoke.mjs'
@@ -23,19 +25,35 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Select diagnostic scope
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          scope=full
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            fast=$(node scripts/pawsibly-copy-scope.mjs "$BASE_SHA" HEAD)
+            if [[ "$fast" == copy ]]; then scope=copy; fi
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
       - name: Install browser test runner
+        if: steps.scope.outputs.scope != 'copy'
         run: |
           npm ci
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Fetch CC0 recorded cat soundtrack
+        if: steps.scope.outputs.scope != 'copy'
         run: bash scripts/fetch-cat-music.sh
       - name: Run Pawsibly core rules
         run: node scripts/check-pawsibly.mjs
       - name: Run Chromium test against local source
+        if: steps.scope.outputs.scope != 'copy'
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/pawsibly-local.log 2>&1 &
           sleep 2
+          node scripts/pawsibly-copy-smoke.mjs
           node scripts/browser-test-pawsibly.mjs
           GAME_TEST_SCOPE=pawsibly-innocent node scripts/mobile-playtest.mjs
           GAME_TEST_SCOPE=pawsibly-innocent node scripts/fullscreen-smoke.mjs

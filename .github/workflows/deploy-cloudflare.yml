@@ -84,6 +84,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/scoped-game-release.mjs
+            /scripts/pawsibly-copy-scope.mjs
             /scripts/release-asset-integrity.mjs
             /scripts/cloudflare-online-qa-budget.mjs
       - uses: actions/setup-node@v4
@@ -238,14 +239,18 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
           bash scripts/fetch-cat-music.sh
-          if [[ "$PAW_SCOPE" == full ]]; then node scripts/check-pawsibly.mjs; fi
+          if [[ "$PAW_SCOPE" == full || "$PAW_SCOPE" == copy ]]; then node scripts/check-pawsibly.mjs; fi
           if [[ "$PAW_SCOPE" == music ]]; then node --check public/pawsibly-innocent/cat-music.js; fi
           python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/pawsibly-scoped.log 2>&1 &
           sleep 2
           if [[ "$PAW_SCOPE" == layout ]]; then export PAWSIBLY_QA_MODE=layout; fi
           if [[ "$PAW_SCOPE" == music ]]; then export PAWSIBLY_QA_MODE=music; fi
-          node scripts/browser-test-pawsibly.mjs
-          if [[ "$PAW_SCOPE" != music ]]; then
+          if [[ "$PAW_SCOPE" == copy ]]; then
+            node scripts/pawsibly-copy-smoke.mjs
+          else
+            node scripts/browser-test-pawsibly.mjs
+          fi
+          if [[ "$PAW_SCOPE" != music && "$PAW_SCOPE" != copy ]]; then
             GAME_TEST_SCOPE=pawsibly-innocent node scripts/mobile-playtest.mjs
             GAME_TEST_SCOPE=pawsibly-innocent node scripts/fullscreen-smoke.mjs
           fi

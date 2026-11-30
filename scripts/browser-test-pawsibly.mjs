@@ -239,6 +239,63 @@ try{
  assert.ok(initial.opaque>500,'Canvas must actually contain drawn pixels');
  assert.ok(initial.uniqueColors>12,'Canvas needs colorful room artwork, not a blank rectangle');
  assert.equal(errors.length,0,'No uncaught exception during Canvas rendering');
+ // Verify the CrazyGames iframe loads directly into a clean, usable game stage
+ // at their documented DPR=1 embed dimensions (not the oversized studio webpage).
+ for(const [w,h] of [[1368,704],[1280,720],[907,510],[800,450],[844,390],[390,844],[320,568]]){
+  const iframe=await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:1});
+  await iframe.route('**/api/session',route=>route.fulfill({status:204,body:''}));
+  const iframeErrors=[];iframe.on('pageerror',e=>iframeErrors.push(e.message));
+  try{
+   const playUrl=new URL(url);
+   playUrl.searchParams.set('platform','crazygames');
+   await iframe.goto(playUrl.toString(),{waitUntil:'load',timeout:40000});
+   await iframe.waitForTimeout(300);
+   const v=await iframe.evaluate(()=>{
+    const r=document.getElementById('stage')?.getBoundingClientRect();
+    const canvas=document.getElementById('board')?.getBoundingClientRect();
+    return {stage:r&&{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height},
+      canvas:canvas&&{width:canvas.width,height:canvas.height,left:canvas.left,top:canvas.top,right:canvas.right,bottom:canvas.bottom},visibleControls:['roomNum','roomTag','heistStatus','menuButton','guideHelp','tool','wait','bonusQuick'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return{id,left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height,visible:getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).display!=='none'}}),hud:document.getElementById('heistStatus')?.textContent,owner:document.getElementById('guardIntent')?.textContent,
+      header:getComputedStyle(document.querySelector('.sitebar')).display,
+      studioBack:getComputedStyle(document.getElementById('stageHome')).display,
+      menuBack:getComputedStyle(document.getElementById('back')).display,
+      rules:document.querySelectorAll('.explainer').length,
+      menuHidden:document.getElementById('gameMenu').hidden,menuButton:!!document.getElementById('menuButton'),
+      fullscreen:document.getElementById('mw-fullscreen-toggle')?getComputedStyle(document.getElementById('mw-fullscreen-toggle')).display:'absent',
+      fishOnBoard:window.__PAWSIBLY_TEST__.getState().fish.length,
+       bonusWidth:document.getElementById('bonusQuick').getBoundingClientRect().width,
+       bonusText:document.getElementById('bonusQuickText').textContent,
+       bonusTextFits:document.getElementById('bonusQuickText').scrollWidth<=document.getElementById('bonusQuickText').clientWidth+1,
+       totalWidth:document.documentElement.scrollWidth,totalHeight:document.documentElement.scrollHeight};
+   });
+   await iframe.screenshot({path:`test-results/pawsibly-portal-${w}x${h}.png`});
+    assert.equal(v.header,'none','CrazyGames must not display back-to-site chrome');
+    assert.equal(v.studioBack,'none','CrazyGames must hide the on-stage external studio link');
+    assert.equal(v.menuBack,'none','CrazyGames game menu must not link to another playable website');
+   assert.equal(v.rules,0,'Gameplay must appear without a duplicate long tutorial');
+   assert.ok(v.menuHidden&&v.menuButton,'CrazyGames game must be one playfield with an optional in-game menu');
+   assert.equal(v.fullscreen==='none'||v.fullscreen==='absent',true,'CrazyGames provides native fullscreen');
+   assert.ok(v.hud?.includes('0/3')&&v.fishOnBoard===4&&v.owner,'CrazyGames must show the three-fish goal, fourth bonus fish and owner behavior inside iframe');
+    if(w===800)assert.ok(/Knock over a vase|打翻一个花瓶/.test(v.bonusText)&&v.bonusTextFits&&v.bonusWidth>=70,'800px portal must show the complete compact BONUS label: '+JSON.stringify(v));
+   assert.ok(v.stage.left>=-1&&v.stage.right<=w+1&&v.stage.bottom<=h+1,
+     'Playable canvas must fit CrazyGames '+w+'x'+h+': '+JSON.stringify(v));
+   assert.ok(v.canvas.width>=Math.min(440,w-22)&&v.canvas.height>=Math.min(305,(w-22)*.7),
+     'Gameplay must remain large and legible at DPR 1: '+JSON.stringify(v));
+   assert.ok(v.canvas.left>=v.stage.left-1&&v.canvas.top>=v.stage.top-1&&v.canvas.right<=v.stage.right+1&&v.canvas.bottom<=v.stage.bottom+1&&v.canvas.left>=-1&&v.canvas.top>=-1&&v.canvas.right<=w+1&&v.canvas.bottom<=h+1&&Math.abs(v.canvas.width/v.canvas.height-10/7)<.02,'Entire canvas fits, including exit: '+JSON.stringify(v));
+   for(const c of v.visibleControls)assert.ok(c.visible&&c.width>0&&c.height>0&&c.left>=-1&&c.top>=-1&&c.right<=w+1&&c.bottom<=h+1,'Every control fits: '+JSON.stringify(c));
+   // Studio parity: a side HUD is allowed only in short landscape windows.
+   if(w>=h&&h>=501){
+    for(const c of v.visibleControls)assert.ok(c.bottom<=v.canvas.top+1&&c.left>=v.canvas.left-1&&c.right<=v.canvas.right+1,'Normal landscape portal must keep the complete HUD above the board, aligned with studio layout: '+JSON.stringify({control:c,canvas:v.canvas}));
+   }
+   assert.ok(v.totalWidth<=w+2&&v.totalHeight<=h+2,
+     'CrazyGames iframe must not require page scrolling: '+JSON.stringify(v));
+   const before=await iframe.evaluate(()=>({...window.__PAWSIBLY_TEST__.getState().cat}));
+   await iframe.locator('#board').click({position:{x:v.canvas.width*.28,y:v.canvas.height*.3}});
+   await iframe.waitForTimeout(450);
+   assert.ok(!iframeErrors.length,'CrazyGames iframe JS errors: '+iframeErrors.join(','));
+   console.log('CRAZYGAMES IFRAME PASS',w,h,JSON.stringify({hud:v.hud,stage:v.stage,from:before}));
+  }finally{await iframe.close();}
+ }
+
  if(mode!=='layout'){
  const before=initial.position;
  const clicked=await page.evaluate(()=>{const s=window.__PAWSIBLY_TEST__.getState();return {x:s.cat.x+1.5,y:s.cat.y+.5};});
@@ -785,63 +842,6 @@ try{
   await unlock.locator('#menuClose').click();
   console.log('Cat unlock, persisted selection and finite per-run yarn checked:',JSON.stringify({thresholds,selected}));
  }finally{await unlock.close()}
-
- // Verify the CrazyGames iframe loads directly into a clean, usable game stage
- // at their documented DPR=1 embed dimensions (not the oversized studio webpage).
- for(const [w,h] of [[1368,704],[1280,720],[907,510],[800,450],[844,390],[390,844],[320,568]]){
-  const iframe=await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:1});
-  await iframe.route('**/api/session',route=>route.fulfill({status:204,body:''}));
-  const iframeErrors=[];iframe.on('pageerror',e=>iframeErrors.push(e.message));
-  try{
-   const playUrl=new URL(url);
-   playUrl.searchParams.set('platform','crazygames');
-   await iframe.goto(playUrl.toString(),{waitUntil:'load',timeout:40000});
-   await iframe.waitForTimeout(300);
-   const v=await iframe.evaluate(()=>{
-    const r=document.getElementById('stage')?.getBoundingClientRect();
-    const canvas=document.getElementById('board')?.getBoundingClientRect();
-    return {stage:r&&{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height},
-      canvas:canvas&&{width:canvas.width,height:canvas.height,left:canvas.left,top:canvas.top,right:canvas.right,bottom:canvas.bottom},visibleControls:['roomNum','roomTag','heistStatus','menuButton','guideHelp','tool','wait','bonusQuick'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return{id,left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height,visible:getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).display!=='none'}}),hud:document.getElementById('heistStatus')?.textContent,owner:document.getElementById('guardIntent')?.textContent,
-      header:getComputedStyle(document.querySelector('.sitebar')).display,
-      studioBack:getComputedStyle(document.getElementById('stageHome')).display,
-      menuBack:getComputedStyle(document.getElementById('back')).display,
-      rules:document.querySelectorAll('.explainer').length,
-      menuHidden:document.getElementById('gameMenu').hidden,menuButton:!!document.getElementById('menuButton'),
-      fullscreen:document.getElementById('mw-fullscreen-toggle')?getComputedStyle(document.getElementById('mw-fullscreen-toggle')).display:'absent',
-      fishOnBoard:window.__PAWSIBLY_TEST__.getState().fish.length,
-       bonusWidth:document.getElementById('bonusQuick').getBoundingClientRect().width,
-       bonusText:document.getElementById('bonusQuickText').textContent,
-       bonusTextFits:document.getElementById('bonusQuickText').scrollWidth<=document.getElementById('bonusQuickText').clientWidth+1,
-       totalWidth:document.documentElement.scrollWidth,totalHeight:document.documentElement.scrollHeight};
-   });
-   await iframe.screenshot({path:`test-results/pawsibly-portal-${w}x${h}.png`});
-    assert.equal(v.header,'none','CrazyGames must not display back-to-site chrome');
-    assert.equal(v.studioBack,'none','CrazyGames must hide the on-stage external studio link');
-    assert.equal(v.menuBack,'none','CrazyGames game menu must not link to another playable website');
-   assert.equal(v.rules,0,'Gameplay must appear without a duplicate long tutorial');
-   assert.ok(v.menuHidden&&v.menuButton,'CrazyGames game must be one playfield with an optional in-game menu');
-   assert.equal(v.fullscreen==='none'||v.fullscreen==='absent',true,'CrazyGames provides native fullscreen');
-   assert.ok(v.hud?.includes('0/3')&&v.fishOnBoard===4&&v.owner,'CrazyGames must show the three-fish goal, fourth bonus fish and owner behavior inside iframe');
-    if(w===800)assert.ok(/Knock over a vase|打翻一个花瓶/.test(v.bonusText)&&v.bonusTextFits&&v.bonusWidth>=70,'800px portal must show the complete compact BONUS label: '+JSON.stringify(v));
-   assert.ok(v.stage.left>=-1&&v.stage.right<=w+1&&v.stage.bottom<=h+1,
-     'Playable canvas must fit CrazyGames '+w+'x'+h+': '+JSON.stringify(v));
-   assert.ok(v.canvas.width>=Math.min(440,w-22)&&v.canvas.height>=Math.min(305,(w-22)*.7),
-     'Gameplay must remain large and legible at DPR 1: '+JSON.stringify(v));
-   assert.ok(v.canvas.left>=v.stage.left-1&&v.canvas.top>=v.stage.top-1&&v.canvas.right<=v.stage.right+1&&v.canvas.bottom<=v.stage.bottom+1&&v.canvas.left>=-1&&v.canvas.top>=-1&&v.canvas.right<=w+1&&v.canvas.bottom<=h+1&&Math.abs(v.canvas.width/v.canvas.height-10/7)<.02,'Entire canvas fits, including exit: '+JSON.stringify(v));
-   for(const c of v.visibleControls)assert.ok(c.visible&&c.width>0&&c.height>0&&c.left>=-1&&c.top>=-1&&c.right<=w+1&&c.bottom<=h+1,'Every control fits: '+JSON.stringify(c));
-   // Studio parity: a side HUD is allowed only in short landscape windows.
-   if(w>=h&&h>=501){
-    for(const c of v.visibleControls)assert.ok(c.bottom<=v.canvas.top+1&&c.left>=v.canvas.left-1&&c.right<=v.canvas.right+1,'Normal landscape portal must keep the complete HUD above the board, aligned with studio layout: '+JSON.stringify({control:c,canvas:v.canvas}));
-   }
-   assert.ok(v.totalWidth<=w+2&&v.totalHeight<=h+2,
-     'CrazyGames iframe must not require page scrolling: '+JSON.stringify(v));
-   const before=await iframe.evaluate(()=>({...window.__PAWSIBLY_TEST__.getState().cat}));
-   await iframe.locator('#board').click({position:{x:v.canvas.width*.28,y:v.canvas.height*.3}});
-   await iframe.waitForTimeout(450);
-   assert.ok(!iframeErrors.length,'CrazyGames iframe JS errors: '+iframeErrors.join(','));
-   console.log('CRAZYGAMES IFRAME PASS',w,h,JSON.stringify({hud:v.hud,stage:v.stage,from:before}));
-  }finally{await iframe.close();}
- }
 
  // Browser test: player can use the Wait control at mobile width.
  const waitPage=await browser.newPage({viewport:{width:390,height:844}});
