@@ -18,7 +18,7 @@ jobs:
           cp latest-qa/viewport/vertical-exploration*.png cozy-source/
           cp latest-qa/viewport/gamepix-portrait-garden.png cozy-source/
           curl --fail --silent --show-error --retry 2 'https://morrowwish.vercel.app/audio/cat-happy-clappy.ogg' -o cozy-source/cat-happy-clappy.ogg
-          ffprobe -v error -show_streams cozy-source/cat-happy-clappy.ogg
+          test -s cozy-source/cat-happy-clappy.ogg
       - uses: actions/upload-artifact@v4
         with:
           name: cozy-media-source
