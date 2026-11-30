@@ -48,6 +48,7 @@ export const storyGallery=Object.freeze([
   shot('core-art-remaster/story/e03-garden.webp','mobile-portrait/story-e03-garden.webp','朋友们快到了','Friends are coming'),
   shot('garden/old-garden-postcard.webp',null,'旧花园明信片','The old garden postcard')])
 ]);
+const totalFrames=storyGallery.reduce((n,g)=>n+g.frames.length,0);
 let active=null;
 const lang=()=>window.MorrowwishI18n?.get?.()==='zh'?'zh':'en';
 const tr=(zh,en)=>lang()==='zh'?zh:en;
@@ -75,23 +76,32 @@ function open(){
   });
   try{renderer=window.CatBondCinematicPresentation.create(film,{language:lang,onComplete:stop,onSkip:stop,onError:()=>{stop()}});renderer.play({id:chapter.id,title:{zh:chapter.zh,en:chapter.en},mode:'auto',allowSkip:true,frames})}catch{stop()}
  }
+ function step(delta){
+  if(index===null)return;
+  const target=frame+delta;
+  if(target<0){if(index===0)return;index--;frame=storyGallery[index].frames.length-1;}
+  else if(target>=storyGallery[index].frames.length){if(index===storyGallery.length-1)return;index++;frame=0;}
+  else frame=target;
+  render();
+ }
  function render(){
   if(!active||owner!==State.S)return;root.replaceChildren();
   const header=el('header');header.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between';
   header.append(el('strong',tr('回忆画廊','Memory Gallery')),button(tr('关闭','Close'),close,'galleryClose'));root.append(header);
   if(index===null){
    const intro=el('p',tr('从旅程的序章到尾声，重新欣赏原画与故事镜头。旧序章原画也已收录。','Revisit paintings and cinematic shots from the beginning to the epilogue, including the original opening archive.'));intro.style.margin='0';root.append(intro);
+   root.append(button(tr('浏览全部原画 · '+totalFrames+' 张','Browse all '+totalFrames+' paintings'),()=>{index=0;frame=0;portrait=tall();render()},'galleryAll'));
    const list=el('div');list.style.cssText='overflow:auto;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;align-content:start';
    storyGallery.forEach((g,i)=>{const b=button(g[lang()],()=>{index=i;frame=0;portrait=tall();render()},'galleryEntry');b.dataset.galleryEntry=g.id;b.style.textAlign='left';list.append(b)});root.append(list);return;
   }
   const g=storyGallery[index],f=g.frames[frame],bar=el('div');bar.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap';
-  bar.append(button(tr('目录','Contents'),()=>{index=null;render()}),el('strong',g[lang()]+' · '+(frame+1)+'/'+g.frames.length));root.append(bar);
+  bar.append(button(tr('目录','Contents'),()=>{index=null;render()}),el('strong',g[lang()]+' · '+(storyGallery.slice(0,index).reduce((n,c)=>n+c.frames.length,0)+frame+1)+'/'+totalFrames));root.append(bar);
   const viewer=el('div');viewer.style.cssText='position:relative;flex:1;min-height:0;display:grid;place-items:center;background:#25231f;border-radius:10px;overflow:hidden';
   const im=el('img');im.dataset.galleryArt='true';im.alt=f[lang()];im.style.cssText='width:100%;height:100%;max-width:100%;max-height:100%;min-height:0;object-fit:contain';im.src=path(f);im.onerror=()=>{if(portrait&&f.tall&&im.getAttribute('src')!==asset(f.wide))im.src=asset(f.wide);else{im.remove();viewer.append(el('p',tr('原画暂未载入','Painting unavailable')))}};viewer.append(im);root.append(viewer);
   const cap=el('p',f[lang()]);cap.style.cssText='margin:0;text-align:center';root.append(cap);
   const controls=el('div');controls.style.cssText='display:flex;gap:6px;justify-content:center;flex-wrap:wrap';
-  const prev=button(tr('上一张','Previous'),()=>{frame--;render()});prev.disabled=frame===0;
-  const next=button(tr('下一张','Next'),()=>{frame++;render()});next.disabled=frame===g.frames.length-1;
+  const prev=button(tr('上一张','Previous'),()=>step(-1),'galleryPrev');prev.disabled=index===0&&frame===0;
+  const next=button(tr('下一张','Next'),()=>step(1),'galleryNext');next.disabled=index===storyGallery.length-1&&frame===g.frames.length-1;
   controls.append(prev,next,button(portrait?tr('横屏原画','Landscape art'):tr('竖屏原画','Portrait art'),()=>{portrait=!portrait;render()}),button(tr('播放镜头','Play sequence'),play,'galleryPlay'));root.append(controls);
  }
  active={close};root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();if(renderer)stop();else close()}});stage.append(root);window.addEventListener('cat-bond-active-save-changed',close);window.addEventListener('pagehide',close);window.addEventListener('morrowwish-language-change',refresh);render();root.querySelector('button')?.focus();return true;

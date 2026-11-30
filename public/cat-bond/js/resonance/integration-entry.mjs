@@ -18,4 +18,4 @@ window.WorldMap = window.CatBondCanonicalWorld;
 
 import "./developer-preview.mjs?v=guardian-jump-20261129";
 
-import "./story-gallery.mjs?v=postgame-gallery-20261129";
+import "./story-gallery.mjs?v=gallery-continuous-20261129";

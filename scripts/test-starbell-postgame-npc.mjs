@@ -105,12 +105,19 @@ try{
    await press(page.locator('[data-story-gallery]'));
    const gallery=page.locator('#starbell-story-gallery');await gallery.waitFor({state:'visible'});
    const entries=gallery.locator('[data-gallery-entry]');assert.ok(await entries.count()>=10,'Beginning through ending archive');
-   await press(entries.first());const art=gallery.locator('[data-gallery-art]');await art.evaluate(im=>im.decode());assert.ok(await art.evaluate(im=>im.naturalWidth>0));
+   await press(gallery.locator('[data-gallery-all]'));const art=gallery.locator('[data-gallery-art]');await art.evaluate(im=>im.decode());assert.ok(await art.evaluate(im=>im.naturalWidth>0));
+   const prev=gallery.locator('[data-gallery-prev]'),next=gallery.locator('[data-gallery-next]');
+   assert.ok(await prev.isDisabled());
+   for(let i=0;i<storyGallery[0].frames.length;i++)await press(next);
+   assert.equal(await art.getAttribute('alt'),storyGallery[1].frames[0][lang]);
+   await press(prev);assert.equal(await art.getAttribute('alt'),storyGallery[0].frames.at(-1)[lang]);
    await press(gallery.locator('[data-gallery-play]'));await gallery.locator('.cbcp-root[data-ready="true"]').waitFor({timeout:15000});
    await press(gallery.locator('[data-gallery-stop]'));
    await press(gallery.getByRole('button',{name:lang==='zh'?'目录':'Contents',exact:true}));
    await press(entries.last());
    await gallery.locator('[data-gallery-art]').evaluate(im=>im.decode());
+   for(let i=1;i<storyGallery.at(-1).frames.length;i++)await press(next);
+   assert.ok(await next.isDisabled());assert.equal(await art.getAttribute('alt'),storyGallery.at(-1).frames.at(-1)[lang]);
    await press(gallery.locator('[data-gallery-close]'));await gallery.waitFor({state:'detached'});
    assert.equal(await page.evaluate(()=>JSON.stringify({story:State.S.resonance,film:State.S.starbellEndingFilm,coins:State.S.coins,fish:State.S.fish,cats:State.S.cats.map(c=>c.uid)})),before,'Gallery is read-only');
    // Closing the gallery must restore every resident's actual clickable marker,

@@ -102,7 +102,7 @@ function interact(id,arrived=false){if(owner!==rootState()||!eligible()||covered
  if(id==='snack'){snackChoice();return true;}closePopup();
  if(id==='memory-map'||id==='memory-lantern'){if(!journeyKeepsakes(owner,view()))return false;memoryView(id);return true;}
  if(id==='nameplate'){const ended=!!view()?.ending,event=ended?'nameplate-home':'nameplate';if(!(ended?s.nameplateHome:s.nameplate)){if(!commit(event))return false;pulse(id);}signView(ended);return true;}
- if(id==='door'){if(!view()?.ending){toast('旧屋的门还打不开。','The old house is still locked.');return true;}if(!s.door){if(!commit('door'))return false;pulse(id);toast('获得纪念物：旧花园明信片','Keepsake received: Old garden postcard');}postcardView();return true;}
+ if(id==='door'){if(!view()?.ending){toast('旧屋的门还打不开。等旅程结束后，再回来看看吧。','The old house is still locked. Come back after your journey is over.');return true;}if(!s.door){if(!commit('door'))return false;pulse(id);toast('获得纪念物：旧花园明信片','Keepsake received: Old garden postcard');}postcardView();return true;}
  if(!commit(id))return false;pulse(id);
 
  if(id==='seed')toast('获得：浅金色种子 ×1','Received: Golden seed ×1');
@@ -158,12 +158,15 @@ function draw(parent,ctx,w,h,npcRects=[]){
   b._gardenWorldPoint=ground?{x:Math.max(ground.left,Math.min(ground.right,wx)),y:Math.max(ground.top,Math.min(ground.bottom,wy+18))}:{x:wx,y:wy};
   const pt=b._gardenWorldPoint;if(b.dataset.questPrimary!=='true'&&!isChart&&!memory&&id!=='door'&&id!=='nameplate'&&id!=='butterfly'&&id!=='snack'&&pending?.id!==id&&game?.yardExploreEnabled?.()&&!game.yardNear(pt.x,pt.y,.28)){b.hidden=true;continue;}
   const preferredX=rect.left+wx/w*rect.width-r.left,preferredY=rect.top+wy/h*rect.height-r.top;
+  const label=id==='memory-lantern'&&s.keepsakes.includes(id)?tr('欣赏歪耳灯','Admire lantern'):id==='door'&&v?.ending?(s.door?tr('重看旧明信片','Read the old postcard'):tr('新回忆！打开旧屋','New memory! Open the old house')):tr(...def.labels);
+  if(b.getAttribute('aria-label')!==label){b.setAttribute('aria-label',label);b.title=label;b.querySelector('.sg-discovery-label').textContent=label;}
+  if(id==='door'){const unlocked=!!v?.ending&&!s.door;const icon=b.querySelector('svg'),tag=b.querySelector('.sg-discovery-label');icon.style.filter=unlocked?'drop-shadow(0 0 6px #ffcf54)':'';tag.style.background=unlocked?'#ffe3a3':'';tag.style.color=unlocked?'#593712':'';tag.style.fontWeight=unlocked?'700':'';b.dataset.newMemory=String(unlocked);}
   const bw=b.offsetWidth||84,bh=b.offsetHeight||70;
   // A running butterfly/moonleaf action owns its target until it finishes.
   const fixed=!game?.yardExploreEnabled?.()&&pending?.id===id&&Number.isFinite(parseFloat(b.style.left))&&Number.isFinite(parseFloat(b.style.top));
   const p0=fixed?{x:parseFloat(b.style.left),y:parseFloat(b.style.top)}:placeMarker(preferredX,preferredY,bw,bh,r.width,r.height,placed);
   const {x,y}=p0;placed.push(p0.box||{left:x-bw/2,top:y-bh/2,right:x+bw/2,bottom:y+bh/2});b.style.left=x+'px';b.style.top=y+'px';
-  const label=id==='memory-lantern'&&s.keepsakes.includes(id)?tr('欣赏歪耳灯','Admire lantern'):id==='door'&&v?.ending?(s.door?tr('重看旧明信片','Read the old postcard'):tr('打开旧屋','Open the old house')):tr(...def.labels);if(b.getAttribute('aria-label')!==label){b.setAttribute('aria-label',label);b.title=label;b.querySelector('.sg-discovery-label').textContent=label;}
+
  }
  if(pending){const now=performance.now(),distance=Math.hypot(pending.cat.x-pending.x,pending.cat.y-pending.y),arrived=distance<12;if(distance<pending.bestDistance-2){pending.bestDistance=distance;pending.lastProgress=now;}
  if(pending.id==='moonleaf'){if(pending.arrived===null&&arrived&&now-pending.started>=1200){pending.arrived=now;pending.cat.setPose?.('play',.8);window.MorrowwishAudio?.effect?.('discover');}if(pending.arrived!==null){const t=now-pending.arrived;if(t<750){ctx.save();ctx.globalAlpha=Math.sin(Math.PI*t/750);/* No extra inset painting during the gesture. */ctx.strokeStyle='#f4e5a2';ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i*Math.PI/3+t*.003,r=18+t*.035;ctx.beginPath();ctx.arc(pending.x+Math.cos(a)*r,pending.y-18+Math.sin(a)*r*.6,3,0,Math.PI*2);ctx.stroke();}ctx.restore();}if(t>=1700)finishChase();}else if(now-pending.started>10000){cancelChase();toast('走近月叶再试一次。','Walk closer to the moonleaf and try again.');}}
