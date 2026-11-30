@@ -36,7 +36,7 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb pulseaudio pulseaudio-utils ffmpeg
+          sudo apt-get install -y -qq xvfb openbox wmctrl pulseaudio pulseaudio-utils ffmpeg
       - name: Record one original-speed browser session with native audio
         run: |
           set -eu
@@ -44,7 +44,7 @@ jobs:
           pactl load-module module-null-sink sink_name=catbond
           pactl set-default-sink catbond
           pactl set-default-source catbond.monitor
-          PULSE_SINK=catbond xvfb-run -a -s '-screen 0 1280x720x24 -ac -nolisten tcp' node scripts/record-cat-bond-y8-uncut-native.mjs
+          PULSE_SINK=catbond xvfb-run -a -s '-screen 0 1280x720x24 -ac -nolisten tcp' bash -c 'openbox >/tmp/y8-openbox.log 2>&1 & sleep 1; exec node scripts/record-cat-bond-y8-uncut-native.mjs'
       - name: Validate and export without any edits or retiming
         run: |
           python3 - <<'PY'
