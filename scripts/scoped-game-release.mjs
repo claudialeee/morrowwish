@@ -113,9 +113,14 @@ async function plan(){
   if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
   const builder='scripts/build-pages.mjs';
   const staticHeaders=changed.includes(builder)&&staticHeadersOnly(git('show',state.sha+':'+builder),git('show',candidate+':'+builder));
-  const cdnOnly=staticHeaders&&changed.filter(isSitePath).every(p=>p===builder);
+  const cdnOnly=staticHeaders&&changed.filter(isSitePath).every(p=>p===builder)&&process.env.GENERATE_PROMOS!=='true';
   const analytics=changed.some(p=>['src/analytics.js','src/analytics-checkpoint.js','src/worker.js','public/telemetry.js','cloudflare-pages/wrangler.jsonc'].includes(p)||(p===builder&&!staticHeaders));
-  emit({cdn_only:cdnOnly,dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
+  // Stable cache identity depends on actual RPG build inputs, not unrelated site commits.
+  const stageCacheKey=sha=>{
+    try{return git('rev-parse',sha+':scripts/starbell-production-pin.json')+'-'+git('rev-parse',sha+':scripts/stage-starbell-production.mjs');}
+    catch{return sha;}
+  };
+  emit({starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:cat?scope(games[0]):'none',paw_scope:paw?scope(games[1]):'none',analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's
