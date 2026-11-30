@@ -68,6 +68,8 @@ try{
       const support=sk.kind==='heal'||sk.kind==='buff';
       const melee=sk.kind==='melee';
       const physicalBeam=['waterJet','shadowTendrils'].includes(id);
+      const physicalMagnet=id==='magneticField',physicalLob=id==='arcanePulse';
+      let field=null;
       const emitted=support?CatBondSkillFX.support(b,f,sk):
         CatBondSkillFX.cast(b,f,sk,0);
       if(!emitted)throw Error('Cast signature failed '+id);
@@ -100,6 +102,35 @@ try{
         const contactKind=id==='waterJet'?'waterPierce':'shadowBindHit';
         if(!b.skillStrokes.some(v=>v.skillId===id&&v.kind===contactKind&&v.life>0))
           throw Error('Missing physical channel contact '+id);
+      }else if(physicalMagnet){
+        // The actual twin-pole field replaces the obsolete generic cast glyph.
+        // Assert physical damage and the real non-transparent field draw.
+        b.castMagneticField(f,0,sk,192,'#b5a6ff','me');
+        field=b.fields.find(v=>v.kind==='magneticField'&&v.skill?.id===id);
+        if(!field||Math.hypot(field.a.x-field.b.x,field.a.y-field.b.y)<24)
+          throw Error('No physical magnetic field '+id);
+        target.x=field.x;target.y=field.y;
+        const before=target.hp;
+        b.tickFields(.55);
+        if(!(target.hp<before)||!(field.t>0&&field.t<field.max))
+          throw Error('Magnetic field did not apply real tick damage '+id);
+        if(b.skillStrokes.some(v=>v.skillId===id&&v.kind==='signatureCast'))
+          throw Error('Duplicate generic magnetic cast glyph '+id);
+      }else if(physicalLob){
+        // Real three-shot barrage must show a ground impact AND a live
+        // subsequent projectile, not a fabricated signatureCast/hit pair.
+        target.x=f.x+Math.min(230,g.W*.32);target.y=f.y;
+        const before=target.hp;
+        b.castUmbralBarrage(f,0,sk,192,'#b89cff','me',target);
+        if(b._umbralLobs.length!==(sk.lobCount||3))
+          throw Error('Actual barrage did not queue all shots '+id);
+        const flight=sk.lobFlight||.76;
+        for(let i=0;i<Math.ceil((flight+.06)*60);i++)b.tickUmbralLobs(1/60);
+        if(!(target.hp<before)||!b.skillStrokes.some(v=>v.skillId===id&&v.umbralGround&&v.life>0)||
+          !b._umbralLobs.some(v=>v.launched&&v.age>0&&v.age<v.flight))
+          throw Error('Barrage real damage/ground impact/flight missing '+id);
+        if(b.skillStrokes.some(v=>v.skillId===id&&v.kind==='signatureCast'))
+          throw Error('Duplicate generic barrage glyph '+id);
       }else if(!support&&!CatBondSkillFX.hit(b,target,sk,24,false)){
         throw Error('Contact art failed '+id);
       }
@@ -111,15 +142,17 @@ try{
       const isMirror=id==='mirrorWall';
       if(isMirror)f.reflectT=3;
       const original=CatBondSkillFX.draw,originalWard=window.CatBondWardArt?.draw;
-      let drawn=0,wardDrawn=0,meleeContactDrawn=0,beamDrawn=0;
-      const originalBeam=CatBondSkillFX.drawCombatBeam;
+      let drawn=0,wardDrawn=0,meleeContactDrawn=0,beamDrawn=0,magnetDrawn=0,lobDrawn=0,groundDrawn=0;
+      const originalBeam=CatBondSkillFX.drawCombatBeam,originalMagnet=window.CatBondMagneticFX?.draw,originalLob=CatBondSkillFX.drawUmbralLob;
+      if(physicalMagnet){if(!originalMagnet)throw Error('Magnetic painter missing');CatBondMagneticFX.draw=function(ctx,a,b,t,alpha,...args){const ok=originalMagnet.call(this,ctx,a,b,t,alpha,...args);if(ok&&a===field.a&&b===field.b&&alpha>0)magnetDrawn++;return ok;};}
+      if(physicalLob){if(!originalLob)throw Error('Barrage painter missing');CatBondSkillFX.drawUmbralLob=function(ctx,lob,...args){const ok=originalLob.call(this,ctx,lob,...args);if(ok&&lob.skill?.id===id)lobDrawn++;return ok;};}
       if(physicalBeam)CatBondSkillFX.drawCombatBeam=function(ctx,beam,...args){
         const result=originalBeam.call(this,ctx,beam,...args);
         if(beam.sk?.id===id&&result)beamDrawn++;
         return result;
       };
       CatBondSkillFX.draw=function(ctx,s,time){
-        if(s?.skillId===id){drawn++;if(s.kind==='signatureHit')meleeContactDrawn++;}
+        if(s?.skillId===id){drawn++;if(s.kind==='signatureHit')meleeContactDrawn++;if(s.umbralGround)groundDrawn++;}
         return original.apply(this,arguments);
       };
       if(isMirror&&originalWard)CatBondWardArt.draw=function(ctx,unit,...args){
@@ -129,19 +162,25 @@ try{
       try{g.draw()}finally{
         CatBondSkillFX.draw=original;
         if(physicalBeam)CatBondSkillFX.drawCombatBeam=originalBeam;
+        if(physicalMagnet)CatBondMagneticFX.draw=originalMagnet;
+        if(physicalLob)CatBondSkillFX.drawUmbralLob=originalLob;
         if(isMirror&&originalWard)CatBondWardArt.draw=originalWard;
       }
       if(isMirror){
         if(wardDrawn<2||!f.reflectT)throw Error('Physical mirror wall not in real battle '+id+': '+wardDrawn);
       }else if(physicalBeam){
         if(beamDrawn<1||drawn<1)throw Error('Physical channel/contact not rendered '+id+': '+beamDrawn+'/'+drawn);
+      }else if(physicalMagnet){
+        if(magnetDrawn<1)throw Error('Actual magnetic field not painted '+id+': '+magnetDrawn);
+      }else if(physicalLob){
+        if(lobDrawn<1||groundDrawn<1)throw Error('Actual barrage flight/impact not painted '+id+': '+lobDrawn+'/'+groundDrawn);
       }else if(melee&&meleeContactDrawn!==1){
         throw Error('Expected exactly one authored melee contact draw '+id+': '+meleeContactDrawn);
       }else if(drawn<(support||melee?1:2)){
         throw Error('Signature not in actual battle '+id+': '+drawn);
       }
       if(window.CatBondUltHero||b.ultHero)throw Error('full-screen art during normal skill');
-      return {id,skillName:sk.name,style:sk.kind,drawn,
+      return {id,skillName:sk.name,style:sk.kind,drawn,magnetDrawn,lobDrawn,groundDrawn,
         hasCast:b.skillStrokes.some(s=>s.kind==='signatureCast'),
         hasHit:b.skillStrokes.some(s=>s.kind==='signatureHit'),
         dimensions:[g.W,g.H]};

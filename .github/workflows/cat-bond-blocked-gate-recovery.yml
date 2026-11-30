@@ -1,0 +1,37 @@
+name: Cat Bond blocked production gate recovery
+on:
+  push:
+    branches: [fix/cat-bond-production-skill-qa-20261129]
+    paths: ['scripts/cat-bond-all-skills-visual-smoke.mjs']
+permissions:
+  contents: read
+jobs:
+  missing-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify all normal skills and remaining unexecuted production gates
+        run: |
+          set -e
+          node scripts/check-cat-bond-ring-collapse.mjs
+          npm ci
+          npm install --no-save --no-package-lock playwright sharp@0.34.5
+          npx playwright install --with-deps chromium
+          bash scripts/fetch-cat-music.sh
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-retry.log 2>&1 &
+          sleep 2
+          node scripts/cat-bond-all-skills-visual-smoke.mjs
+          node scripts/cat-bond-status-hitfeel-visual-smoke.mjs
+          node scripts/cat-bond-ward-smoke.mjs
+          node scripts/cat-bond-gold-smoke.mjs
+          node scripts/cat-bond-21x3-visual-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blocked-gate-real-screens
+          path: /tmp/cat-bond-all-skills-*.png
+          retention-days: 2
