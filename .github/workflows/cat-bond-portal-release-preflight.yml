@@ -1,0 +1,60 @@
+name: Verify current Cat Bond CrazyGames draft and export current Y8 build
+on:
+  push:
+    branches: [review/cat-bond-four-platform-media-20261129]
+    paths: [.github/workflows/cat-bond-portal-release-preflight.yml]
+permissions:
+  contents: read
+jobs:
+  inspect-crazygames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright
+      - name: Read authenticated draft without changing or submitting anything
+        env:
+          CRAZYGAMES_STUDIO_EMAIL: ${{ secrets.CRAZYGAMES_STUDIO_EMAIL || 'morrowwishgames@gmail.com' }}
+          CRAZYGAMES_STUDIO_PASSWORD: ${{ secrets.CRAZYGAMES_STUDIO_PASSWORD }}
+        run: node scripts/crazygames-cat-bond-draft-discovery.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-bond-current-cg-inspection
+          path: .check/crazygames/cat-bond-draft-discovery.json
+          include-hidden-files: true
+          if-no-files-found: error
+  y8-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build current game, with configured portal ID if present
+        env:
+          Y8_APP_ID: ${{ vars.Y8_APP_ID }}
+          Y8_GAME_ID: ${{ vars.Y8_GAME_ID }}
+        run: python3 scripts/y8-catbond-build.py
+      - name: Check archive integrity and source
+        run: |
+          python3 - <<'PY'
+          import json, zipfile, subprocess
+          from pathlib import Path
+          p=Path('.check/y8-cat-bond')
+          r=json.loads((p/'build-report.json').read_text())
+          r['sourceCommit']=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          (p/'build-report.json').write_text(json.dumps(r,indent=2))
+          with zipfile.ZipFile(p/'cat-bond-y8.zip') as z:
+              assert z.testzip() is None
+              assert 'index.html' in z.namelist()
+              assert 'assets/duo-storyboard-21x3-v3.webp' in z.namelist()
+              assert len([n for n in z.namelist() if n.startswith('assets/mobile-portrait/duo/') and n.endswith('.webp')]) == 63
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-bond-current-y8-package
+          path: |
+            .check/y8-cat-bond/cat-bond-y8.zip
+            .check/y8-cat-bond/build-report.json
+          include-hidden-files: true
+          if-no-files-found: warn
