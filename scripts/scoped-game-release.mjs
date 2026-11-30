@@ -116,16 +116,15 @@ async function plan(){
       // A dictionary-only edit must preserve the entire translation engine and
       // every other statement. Compare only single quoted string-pair entries,
       // and only inside the initial literal dictionary (not executable code).
-      const start='  var DICT = {',end='\\n  };';
+      const start='  var DICT = {',end='\n  };';
       const split=source=>{
         const a=source.indexOf(start),b=source.indexOf(end,a+start.length);
         if(a<0||b<0)return null;
-        const lines=source.slice(a+start.length,b).split('\\n');
-        const pair=/^\\s*(?:"(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*')\\s*:\\s*(?:"(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*')\\s*,\\s*$/;
-        return {fixed:source.slice(0,a+start.length)+lines.filter(l=>!pair.test(l)).join('\\n')+source.slice(b),pairs:lines.filter(l=>pair.test(l))};
+        return {prefix:source.slice(0,a+start.length),suffix:source.slice(b),lines:source.slice(a+start.length,b).split('\n')};
       };
+      const pair=/^\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*:\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*,\s*$/;
       const a=split(before),b=split(after);
-      if(a&&b&&a.fixed===b.fixed&&JSON.stringify(a.pairs)!==JSON.stringify(b.pairs))return 'translation';
+      if(a&&b&&a.prefix===b.prefix&&a.suffix===b.suffix&&a.lines.length===b.lines.length&&a.lines.every((line,i)=>line===b.lines[i]||(pair.test(line)&&pair.test(b.lines[i]))))return 'translation';
     }
     return 'full';
   };
