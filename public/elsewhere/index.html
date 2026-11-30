@@ -26,8 +26,88 @@
   <script defer src="/elsewhere/route-endings.js"></script>
   <script defer src="/elsewhere/story-polish.js?v=story-continuity-20261121"></script>
   <script defer src="/elsewhere/dream-audio.js?v=gamepix-hosted-20261130-1"></script>
-  <script defer src="/elsewhere/dreams.js?v=gamepix-hosted-20261130-1"></script>
-<script src="/gamepix-hosted.js?v=20261130-1"></script><link rel="stylesheet" href="/gamepix-hosted.css?v=20261130-2"></head>
+  <script defer src="/elsewhere/dreams.js?v=gamepix-scroll-20261130-1"></script>
+<script id="elsewhere-hosted-touch-scroll">
+/* The arcade SDK can cancel native touch scrolling. Own vertical swipes only
+   inside this game's scrollable content, before the SDK installs listeners. */
+(()=>{
+ const q=new URLSearchParams(location.search);
+ if(q.get('platform')!=='gamepix'||q.get('delivery')!=='hosted')return;
+ let gesture=null, suppressUntil=0;
+ const opts={capture:true,passive:false};
+ window.addEventListener('touchstart',e=>{
+  gesture=null;suppressUntil=0;
+  if(window.__MW_GAMEPIX_PAUSED__||e.touches.length!==1)return;
+  const t=e.touches[0],main=e.target.closest?.('main');
+  if(!main)return;
+  let panel=e.target.closest?.('.scene-body');
+  if(!panel||panel.scrollHeight<=panel.clientHeight+1)panel=main;
+  gesture={panel,id:t.identifier,x:t.clientX,y:t.clientY,lastY:t.clientY,active:false};
+ },opts);
+ window.addEventListener('touchmove',e=>{
+  if(!gesture||window.__MW_GAMEPIX_PAUSED__||e.touches.length!==1){gesture=null;return;}
+  const t=e.touches[0];if(t.identifier!==gesture.id)return;
+  const dy=t.clientY-gesture.y,dx=t.clientX-gesture.x;
+  if(!gesture.active){
+   if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){gesture=null;return;}
+   if(Math.abs(dy)<6||Math.abs(dy)<Math.abs(dx))return;
+   gesture.active=true;
+  }
+  if(e.cancelable)e.preventDefault();
+  e.stopImmediatePropagation();
+  gesture.panel.scrollTop+=gesture.lastY-t.clientY;
+  gesture.lastY=t.clientY;
+ },opts);
+ for(const type of ['touchend','touchcancel'])window.addEventListener(type,e=>{
+  if(gesture?.active){
+   if(e.cancelable)e.preventDefault();
+   e.stopImmediatePropagation();suppressUntil=performance.now()+400;
+  }
+  gesture=null;
+ },opts);
+ window.addEventListener('click',e=>{
+  if(performance.now()<suppressUntil&&e.sourceCapabilities?.firesTouchEvents&&e.target.closest?.('main')){
+   e.preventDefault();e.stopImmediatePropagation();
+  }
+ },true);
+})();
+</script>
+<script src="/gamepix-hosted.js?v=20261130-1"></script><link rel="stylesheet" href="/gamepix-hosted.css?v=20261130-2">
+<style id="elsewhere-hosted-scroll">
+/* Keep native scrolling inside the iframe, independent of the host page. */
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] {
+  height:100%; overflow:hidden!important; touch-action:pan-y!important;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body {
+  display:flex!important; flex-direction:column!important;
+  height:100vh!important; height:100dvh!important; min-height:0!important;
+  overflow:hidden!important; touch-action:pan-y!important;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body > .top {
+  flex:0 0 auto; height:36px; min-height:36px;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body > main {
+  flex:1 1 0!important; min-height:0!important; width:100%!important;
+  margin:0!important; overflow-y:auto!important; overflow-x:hidden!important;
+  overscroll-behavior-y:contain; touch-action:pan-x!important;
+  -webkit-overflow-scrolling:touch; scrollbar-width:auto;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body > .footer {
+  flex:0 0 auto; padding:4px 8px; font-size:10px;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] :is(.life-card,.card-image,.scene-body,.choice) {
+  touch-action:pan-x!important;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] .scene-body {
+  justify-content:flex-start;
+}
+@media (orientation:landscape) and (max-height:550px){
+  html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body:has(#game:not([hidden])) > main {
+    height:auto!important;
+  }
+}
+</style>
+</head>
 <body>
   <header class="top">
     <div class="brand-area">
