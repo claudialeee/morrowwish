@@ -12,7 +12,7 @@ export async function checkpointState(db){
 const cpBuildSQL="INSERT INTO analytics_blocks_v1(category,last_id,payload) SELECT category,((id-1)/32+1)*32,json_group_array(json_object('id',id,'category',category,'day',day,'game',game,'ts',ts,'visitor',visitor,'view_id',view_id,'run_id',run_id,'event_name',event_name,'kind',kind,'payload',payload)) FROM events NOT INDEXED WHERE id>? AND id<=? AND category IN ('arcade','elsewhere') AND ts>=? AND EXISTS(SELECT 1 FROM analytics_checkpoint_v1 WHERE id=1 AND high=? AND epoch=?) GROUP BY category,((id-1)/32+1)*32";
 const cpAdvanceSQL="UPDATE analytics_checkpoint_v1 SET high=? WHERE id=1 AND high=? AND epoch=?";
 const cpReadSQL="SELECT last_id,payload FROM analytics_blocks_v1 WHERE category=? AND last_id>? AND last_id<=? ORDER BY last_id LIMIT 32";
-export async function loadAnalyticsCheckpoint(db,category,fromTs,initial){
+export async function loadAnalyticsCheckpoint(db,category,fromTs,initial,prefix=null){
  let state=initial;
  const target=Math.floor(state.sourceHigh/cpBlock)*cpBlock;
  if(target-state.high>=cpMinAdvance){
@@ -29,8 +29,13 @@ export async function loadAnalyticsCheckpoint(db,category,fromTs,initial){
   state=await checkpointState(db);
  }
  if(!state.high)return null;
- const raw=[];let cursor=0,readCost=0,bytes=0,pages=0;
- for(;;){
+ // An unchanged checkpoint epoch proves the previously materialized prefix
+ // is immutable. Reuse it across hourly reconciliation; read only new blocks
+ // and then reconcile the uncheckpointed tail from source events.
+ const reuse=prefix&&prefix.epoch===state.epoch&&prefix.high<=state.high&&prefix.high%cpBlock===0;
+ const raw=reuse?prefix.raw.filter(r=>r.id<=prefix.high):[];
+ let cursor=reuse?prefix.high:0,readCost=0,bytes=reuse?prefix.bytes:0,pages=0;
+ while(cursor<state.high){
   if(++pages>36)throw Error("Analytics checkpoint page budget exceeded");
   const result=await db.prepare(cpReadSQL).bind(category,cursor,state.high).all();
   if(result.success===false)throw Error("Analytics checkpoint read failed");
@@ -48,5 +53,5 @@ export async function loadAnalyticsCheckpoint(db,category,fromTs,initial){
  }
  const after=await checkpointState(db);
  if(after.epoch!==state.epoch||after.high<state.high)throw Error("Analytics checkpoint invalidated while reading");
- return {raw,high:state.high,sourceHigh:after.sourceHigh,epoch:state.epoch,readCost};
+ return {raw,high:state.high,sourceHigh:after.sourceHigh,epoch:state.epoch,readCost,bytes};
 }
