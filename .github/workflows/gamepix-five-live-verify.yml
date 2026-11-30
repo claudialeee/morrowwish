@@ -1,0 +1,43 @@
+name: Verify five GamePix hosted games in production
+on:
+  pull_request:
+    paths: ['.github/workflows/gamepix-five-live-verify.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Verify canonical production source and hosted integration
+        run: |
+          set -eu
+          for host in https://morrowwish.pages.dev https://morrowwish.vercel.app; do
+            good=0
+            for i in $(seq 1 50); do
+              if curl -fsSL --max-time 15 "$host/gamepix-hosted.js?v=20261130-1&verify=5225c19a-$i" -o /tmp/gpx-live.js && cmp -s /tmp/gpx-live.js public/gamepix-hosted.js; then good=1;break;fi
+              sleep 10
+            done
+            test "$good" = 1
+            for slug in tiny-town elsewhere flip-dash parcel-panic pocket-aquarium; do
+              curl -fsSL --max-time 15 "$host/$slug/?platform=gamepix&delivery=hosted&lang=en&verify=5225c19a" -o /tmp/gpx-live.html
+              grep -Fq 'gamepix-hosted.js?v=20261130-1' /tmp/gpx-live.html
+              echo "LIVE GAMEPIX SOURCE PASS $host/$slug/"
+            done
+          done
+      - name: Real production Chromium SDK and gameplay acceptance
+        env:
+          GAMEPIX_HOSTED_ORIGIN: https://morrowwish.vercel.app
+        run: node scripts/gamepix-five-hosted-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gamepix-five-live-proof
+          path: test-results/gamepix-hosted/
+          if-no-files-found: ignore
