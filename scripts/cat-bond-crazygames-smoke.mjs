@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const origin=process.env.MOBILE_PLAYTEST_ORIGIN||'http://127.0.0.1:8765';
 try{
-  for(const [platform,width,height] of [['crazygames',907,510],['crazygames',821,462],['crazygames',800,450],['crazygames',1366,768],['gamepix',1366,768],['itch',960,540],['itch',1280,720]]){
+  for(const [platform,width,height] of [['crazygames',907,510],['crazygames',821,462],['crazygames',800,450],['crazygames',1366,768],['gamepix',1366,768],['itch',960,540],['itch',1280,720],['itch',360,640],['crazygames',620,349]]){
     const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:width===907?2:1});
     const page=await context.newPage();
     const exceptions=[];
@@ -21,6 +21,7 @@ try{
       assert.deepEqual(cover.clipped,[],'Intro content clipped: '+JSON.stringify(cover));
       assert.ok(cover.scrollHeight<=cover.height+3,'Intro requires scrolling: '+JSON.stringify(cover));
       console.log('PORTAL COVER PASS',platform,width,height,JSON.stringify(cover));
+      if(width===620||width===360)continue;
       await page.locator('#intro-start').click();
       await page.waitForFunction(()=>window.__CAT_BOND_STARTED__===true,{timeout:12000});
       await page.waitForSelector('#panel.open .dex-cell',{timeout:12000});

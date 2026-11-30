@@ -4969,7 +4969,7 @@ body.cb-exploring #stage #yard-actions{
    embedded viewport. Keep the approved artwork and copy; compact spacing
    rather than cropping or requiring a scroll to see the lower features. */
 html.cb-cg #intro:not(.hide){
- box-sizing:border-box;justify-content:center!important;gap:clamp(4px,.7vh,8px)!important;
+ box-sizing:border-box;justify-content:safe center!important;gap:clamp(4px,.7vh,8px)!important;
  padding:clamp(8px,1.7vh,18px) 12px max(8px,env(safe-area-inset-bottom,0px))!important;
  scroll-padding-top:0;overflow-y:auto!important;
 }
@@ -5011,4 +5011,15 @@ html.cb-cg #intro #intro-reset{min-height:28px!important;padding:3px 8px!importa
  html.cb-cg #intro #intro-start::before{font-size:18px}
  html.cb-cg #intro #intro-start::after{font-size:21px}
  html.cb-cg #intro .intro-features span{min-height:33px!important;font-size:11px!important}
+}
+
+/* GamePix's built-in Small 620×349 player and equivalent short portal frames. */
+@media(max-height:400px) and (orientation:landscape){
+ html.cb-cg #intro:not(.hide){gap:2px!important;padding:5px 10px!important}
+ html.cb-cg #intro > .intro-cat-gallery{height:clamp(50px,16vh,66px)!important}
+ html.cb-cg #intro .game-logo{font-size:26px!important;padding-bottom:4px}
+ html.cb-cg #intro #intro-start{min-height:40px!important;margin:1px auto!important}
+ html.cb-cg #intro .intro-features{gap:3px!important}
+ html.cb-cg #intro .intro-features span{min-height:24px!important;padding:3px 6px!important}
+ html.cb-cg #intro #intro-reset{min-height:22px!important}
 }
