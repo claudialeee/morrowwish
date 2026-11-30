@@ -14,7 +14,8 @@ const IG_APPROVED={
  "elsewhere":"DgEZCmQywBy",
  "flip-dash":"DgEYd0Xh93-",
  "parcel-panic":"DgEX5QUzyj3",
- "pocket-aquarium":"DgEXVLtCNH-"
+ "pocket-aquarium":"DgEXVLtCNH-",
+  "starbell-preview":"DgWHOQMsy7c"
 };
 const igCode=p=>/instagram[.]com\/(?:[A-Za-z0-9_.]+\/)?(?:reel|p)\/([A-Za-z0-9_-]+)/.exec(p||"")?.[1]||null;
 // Match the exact seven approved video shortcodes, not the UTC date of posting.
@@ -86,7 +87,7 @@ async function igAuthorizedToken(env){
  if(token.expiresAt&&token.expiresAt<=Date.now())throw new SocialSyncError("needs_owner_authorization");
  return token;
 }
-const IG_CACHE="instagram:approved:20261122:v14-full-relaunch-28";
+const IG_CACHE="instagram:approved:20261122:v14-full-relaunch-28-starbell-v9-32";
 async function igFetch(env){
  const auth=await igAuthorizedToken(env);
  if(!auth)throw new SocialSyncError("needs_owner_authorization");
@@ -102,10 +103,10 @@ async function igFetch(env){
      const game=igApprovedReel(p);
      if(!game||matched.has(game))continue;
      matched.set(game,{platform:"instagram",game,url:"https://www.instagram.com/morrowwishgames/reel/"+IG_APPROVED[game]+"/",
-       publishedAt:"2026-11-22",views:null,likes:socialCount(p.like_count),comments:socialCount(p.comments_count),
+       publishedAt:game==="starbell-preview"?"2026-11-29":"2026-11-22",views:null,likes:socialCount(p.like_count),comments:socialCount(p.comments_count),
        approved:true,publicVerified:true,dataSource:"instagram-graph-insights",mediaId:p.id});
    }
-   if(matched.size===7||!response.paging?.cursors?.after||!response.paging?.next||response.paging.cursors.after===after)break;
+   if(matched.size===Object.keys(IG_APPROVED).length||!response.paging?.cursors?.after||!response.paging?.next||response.paging.cursors.after===after)break;
    after=response.paging.cursors.after;
  }
  const insightResults=await Promise.allSettled([...matched.values()].map(async ({mediaId,...post})=>{

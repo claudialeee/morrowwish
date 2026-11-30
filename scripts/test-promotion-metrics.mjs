@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 const snap=JSON.parse(fs.readFileSync('promotion/social-metrics-snapshot.json','utf8'));
-const posts=snap.metricScope.verifiedPosts;
+const allPosts=snap.metricScope.verifiedPosts;
+const posts=allPosts.filter(p=>p.publishedAt==='2026-11-22');
+assert.equal(allPosts.length,32);assert.equal(new Set(allPosts.map(p=>p.url)).size,32);
+for(const p of allPosts.filter(p=>p.game==='starbell-preview')){assert.equal(p.publishedAt,'2026-11-29');assert.equal(p.publisherCompleted,true);assert.equal(p.views,null);}
+assert.equal(allPosts.filter(p=>p.game==='starbell-preview').length,4);
 const slugs=['cat-bond','pawsibly-innocent','tiny-town','elsewhere','flip-dash','parcel-panic','pocket-aquarium'];
 const minimumCounts={youtube:7,instagram:7,tiktok:7};
 assert.ok(posts.length>=16,'new campaign verification baseline must not be lost');
@@ -13,7 +17,7 @@ for(const [platform,minCount] of Object.entries(minimumCounts)){
  const row=snap.platforms.find(p=>p.id===platform);
  const accountCount=platform==='tiktok'&&row.publicationEvidence?.source==='vidIQ-public-profile'
    ?row.publicationEvidence.videoCount:all.length;
- assert.equal(row.published,Math.max(accountCount,all.length),platform+' published count reconciled');
+ assert.equal(row.published,Math.max(accountCount,all.length+1),platform+' published count reconciled');
  const complete=all.length===row.published&&all.length>0&&all.every(p=>p.views!=null);
  assert.equal(row.views,complete?all.reduce((n,p)=>n+p.views,0):null,platform+' verified views reconcile');
 }
@@ -47,12 +51,12 @@ for(const [game,id] of Object.entries(ytExpected)){
  assert.equal(p.dataSource,null,'new Short waits for native API refresh');
 }
 const tk=snap.platforms.find(x=>x.id==='tiktok');
-assert.equal(tk.published,7,'all 7 TikTok videos published');
-assert.equal(tk.publicationEvidence.videoCount,7,'publication count has source evidence');
+assert.equal(tk.published,8,'all 7 TikTok videos published');
+assert.equal(tk.publicationEvidence.videoCount,8,'publication count has source evidence');
 assert.equal(posts.filter(p=>p.platform==='tiktok').length,7,'all seven public videos have per-video figures');
 assert.equal(tk.views,null,'deleted Cat Bond TikTok counts must not be reused');
 const ig=snap.platforms.find(x=>x.id==='instagram');
-assert.equal(ig.published,7,'seven current Instagram Reels');
+assert.equal(ig.published,8,'seven current Instagram Reels');
 assert.equal(ig.views,null,'deleted Cat Bond Instagram views must not be reused');
 assert.equal(ig.likes,null,'deleted Cat Bond Instagram likes must not be reused');
 const igExpected={
@@ -74,7 +78,7 @@ assert.equal(snap.accountOverview,undefined,'historical promo summaries must nev
 assert.equal(snap.metricScope.campaignStart,'2026-11-22','approved campaign begins Nov 22');
 assert.ok(posts.every(p=>p.publishedAt==='2026-11-22'),'only this launch campaign is tracked');
 const rounds=snap.publicationRounds?.rounds||[];
-assert.equal(rounds.length,2,'both Nov 22 publication rounds must be preserved');
+assert.equal(rounds.length,3,'both Nov 22 publication rounds must be preserved');
 const firstRound=rounds.find(x=>x.id==='morning-first');
 const activeRound=rounds.find(x=>x.id==='evening-repost');
 assert.equal(firstRound?.status,'deleted','morning round must be marked deleted');

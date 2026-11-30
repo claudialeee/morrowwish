@@ -50,22 +50,22 @@ const nativePlatforms = ['youtube', 'tiktok', 'instagram', 'bluesky'];
 const approvedGames = release.games.filter(game => game.approved === true);
 const approvedPosts = nativePlatforms.flatMap(platform => approvedGames.map(game => ({
   platform, game: game.slug, url: game.socialUrls?.[platform],
-  publishedAt: campaignDate, approved: true, publicVerified: true
+  publishedAt: game.publishedAt || campaignDate, approved: true, publisherCompleted: true, publicVerified: game.socialVerification?.[platform]?.publicVerified === true
 })));
-if (approvedGames.length !== 7 || new Set(approvedGames.map(game => game.slug)).size !== 7 ||
+if (approvedGames.length !== 8 || new Set(approvedGames.map(game => game.slug)).size !== 8 ||
     approvedPosts.some(post => typeof post.url !== 'string' || !post.url.startsWith('https://')) ||
-    new Set(approvedPosts.map(post => post.url)).size !== 28) {
-  throw Error('Expected 28 unique approved publication links from the November 22 campaign');
+    new Set(approvedPosts.map(post => post.url)).size !== 32) {
+  throw Error('Expected 32 unique approved publication links across active campaigns');
 }
 const metricsSnapshot = JSON.parse(fs.readFileSync(path.join(base, 'promotion', 'social-metrics-snapshot.json'), 'utf8'));
 if (!Array.isArray(metricsSnapshot.publicationRounds?.rounds) ||
-    metricsSnapshot.publicationRounds.rounds.length !== 2 ||
+    metricsSnapshot.publicationRounds.rounds.length !== 3 ||
     metricsSnapshot.publicationRounds.rounds[0].status !== 'deleted' ||
     metricsSnapshot.publicationRounds.rounds[1].status !== 'active') {
   throw Error('The deleted morning round and active evening repost must remain separately recorded');
 }
 const social = {
-  platforms: [{id:'itch'}, ...nativePlatforms.map(id => ({id, published: 7}))],
+  platforms: [{id:'itch'}, ...nativePlatforms.map(id => ({id, published: approvedGames.length}))],
   metricScope: {type:'approved-short-videos-only', campaignStart:campaignDate, historicalExcluded:true,
     activeApprovedPosts:approvedPosts.length, verifiedPosts:approvedPosts},
   publicationRounds: metricsSnapshot.publicationRounds

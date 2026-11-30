@@ -16,7 +16,8 @@ const TK_APPROVED={
   "elsewhere":"7711200127616175373",
   "flip-dash":"7711198829915213069",
   "parcel-panic":"7711197500115406094",
-  "pocket-aquarium":"7711196256051154189"
+  "pocket-aquarium":"7711196256051154189",
+  "starbell-preview":"7713754048796675341"
 };
 const tkApprovedPost=p=>p&&TK_APPROVED[p.game]===/\/video\/(\d{15,22})/.exec(p.url||"")?.[1]&&p.publishedAt>=TK_CUTOFF;
 const TK_ENCODER=new TextEncoder();
@@ -82,13 +83,13 @@ async function tkAuthorizedToken(env){
   await socialWrite(env,"tiktok:token",{cipher:await tkEncrypt(env,next)});
   return next.access_token;
 }
-const TK_CACHE="tiktok:approved:20261122:v14-full-relaunch-28";
+const TK_CACHE="tiktok:approved:20261122:v14-full-relaunch-28-starbell-v9-32";
 const TK_GAME_BY_ID=new Map(Object.entries(TK_APPROVED).map(([game,id])=>[id,game]));
 export function tkPost(video){
   const game=TK_GAME_BY_ID.get(video?.id);
   if(!game)return null;
   return {platform:"tiktok", game, url:"https://www.tiktok.com/@morrowwishgames/video/"+video.id,
-    publishedAt:TK_CUTOFF, views:socialCount(video.view_count), likes:socialCount(video.like_count),
+    publishedAt:game==='starbell-preview'?'2026-11-29':TK_CUTOFF, views:socialCount(video.view_count), likes:socialCount(video.like_count),
     comments:socialCount(video.comment_count), shares:socialCount(video.share_count)};
 }
 async function tkVideos(token){

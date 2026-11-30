@@ -11,10 +11,11 @@ const YT_APPROVED={
  "elsewhere":"6_Q1t7AmdnM",
  "flip-dash":"w8K468QRebU",
  "parcel-panic":"iytuR8G7UjQ",
- "pocket-aquarium":"vMeqdhGaPf4"
+ "pocket-aquarium":"vMeqdhGaPf4",
+  "starbell-preview":"BynzRRyCAXA"
 };
 const ytIdOf=p=>/\/(?:shorts\/|watch\?v=)([\w-]{11})/.exec(p?.url||"")?.[1]||null;
-const YT_CACHE="youtube:approved:20261122:v14-full-relaunch-28";
+const YT_CACHE="youtube:approved:20261122:v14-full-relaunch-28-starbell-v9-32";
 async function ytFetch(env){
  const q=new URL(YT_API);
  q.searchParams.set("part","snippet,statistics,status");
@@ -30,7 +31,7 @@ async function ytFetch(env){
    if(!game||video.snippet?.channelId!==YT_CHANNEL)continue;
    if(video.status?.privacyStatus!=="public")continue;
    posts.push({platform:"youtube",game,url:"https://www.youtube.com/shorts/"+video.id,
-     publishedAt:"2026-11-22",views:socialCount(video.statistics?.viewCount),
+     publishedAt:game==="starbell-preview"?"2026-11-29":"2026-11-22",views:socialCount(video.statistics?.viewCount),
      likes:socialCount(video.statistics?.likeCount),comments:socialCount(video.statistics?.commentCount),
      approved:true,publicVerified:true,dataSource:"youtube-data-api-v3"});
  }
