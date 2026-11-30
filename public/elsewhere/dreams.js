@@ -130,7 +130,7 @@ function counters(){
  return '<div class="case-resources" aria-label="'+(lang==="zh"?"人生收获":"Life experiences")+'">'+types.map(t=>'<span>'+esc(T(localResource(t)))+' <b>'+state.scores[t]+'</b></span>').join("")+'</div>';
 }
 function closeToTop(){
- if(window.MWGamePix){
+ if(window.MWGamePix||document.documentElement.classList.contains("mw-fs-active")){
   const scroller=document.querySelector("main");
   if(scroller)scroller.scrollTop=0;
   const scene=document.querySelector("#game:not([hidden]) .scene-body");

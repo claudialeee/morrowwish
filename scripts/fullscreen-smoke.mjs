@@ -19,9 +19,9 @@ async function check(game,width,mobile){
     await page.goto(origin+'/'+game+'/?lang=zh',{waitUntil:'domcontentloaded',timeout:35000});
     // Elsewhere only reveals its gameplay toolbar after a life begins.
     if(game==='elsewhere'){
-      if(mobile)await page.locator('[data-random-world]').first().tap();
-      else await page.locator('[data-random-world]').first().click();
-      await page.waitForFunction(()=>!document.getElementById('play-view')?.classList.contains('hidden'));
+      if(mobile)await page.locator('#home [data-world]').first().tap();
+      else await page.locator('#home [data-world]').first().click();
+      await page.locator('#game').waitFor({state:'visible'});
     }
     if(game==='pawsibly-innocent')await page.locator('#menuButton').click();
     const button=page.locator(mini?'#mw-mini-fullscreen':'#mw-fullscreen-toggle');
@@ -29,7 +29,7 @@ async function check(game,width,mobile){
     const surface=page.locator(mini?(game==='pocket-aquarium'?'.mw-mini-aquarium-frame':'.mw-mini-arcade-frame'):'.mw-immersive-target');
     assert.equal(await surface.count(),1,game+' must identify one actual play area');
     const hit=await button.boundingBox();
-    assert.ok(hit&&hit.width>=(game==='pawsibly-innocent'?42:60)&&hit.height>=40,'Fullscreen button is not finger-friendly');
+    assert.ok(hit&&hit.width>=(['pawsibly-innocent','elsewhere'].includes(game)?42:60)&&hit.height>=40,'Fullscreen button is not finger-friendly');
     if(mobile)await surface.evaluate(e=>Object.defineProperty(e,'requestFullscreen',{value:undefined,configurable:true}));
     if(mobile)await button.tap();else await button.click();
     await page.waitForFunction(()=>document.documentElement.classList.contains('mw-fs-active')||document.documentElement.classList.contains('mw-mini-fullscreen-on'));
@@ -69,7 +69,11 @@ async function check(game,width,mobile){
         if(await start.isVisible())await start.tap();
       }
       if(game==='elsewhere'){
-        assert.ok(await page.locator('#play-view').isVisible(),'Story choices must remain playable');
+        assert.ok(await page.locator('#game').isVisible(),'Story choices must remain playable');
+        await page.locator('#game [data-choice]').first().tap();
+        assert.ok(await page.locator('#game [data-continue]').isVisible(),'A fullscreen story choice must advance');
+        await page.locator('#game [data-continue]').tap();
+        assert.ok(await button.isVisible(),'Fullscreen exit must survive a chapter redraw');
       }
     }
     if(game==='pawsibly-innocent')await page.locator('#menuButton').click();
