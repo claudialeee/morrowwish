@@ -11,6 +11,7 @@ try{
  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,hasTouch:touch,recordVideo:{dir,size:{width,height}}});
  const page=await ctx.newPage(),start=Date.now(),video=page.video();
  const r={name,width,height,marks:[],errors:[],failedActions:[],complete:false};report.captures.push(r);
+ page.on('console',m=>{if(m.type()==='error'&&/^(update error|draw error|battle-draw\.js:|Battle recovery error)/.test(m.text()))r.errors.push(m.text())});
  page.on('pageerror',e=>r.errors.push(e.message));
  await page.route('**/*',route=>{let u=new URL(route.request().url());return u.origin!==base||/telemetry/.test(u.pathname)?route.abort():route.continue()});
  const tap=async sel=>{let l=page.locator(sel).first();await l.waitFor({state:'visible',timeout:10000});if(touch)await l.tap({timeout:10000});else await l.click({timeout:10000})};

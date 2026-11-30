@@ -3,7 +3,7 @@ const out='latest-qa/viewport';fs.mkdirSync(out,{recursive:true});fs.mkdirSync(o
 const server=spawn('python3',['-m','http.server','18963','--bind','127.0.0.1','--directory',out+'/extracted'],{stdio:'ignore'});
 const base='http://127.0.0.1:18963',wait=ms=>new Promise(r=>setTimeout(r,ms));
 const report={baseSource:'509c40234e77f0373723703a9134d95d01b03c19',fix:'20261129-rebased-with-encounter-selection',tests:[],pass:false};
-const save=JSON.parse(fs.readFileSync('output/refined/portrait/attained-save.json','utf8'));
+const save=JSON.parse(fs.readFileSync('output/portrait-fixed-refined/portrait/attained-save.json','utf8'));
 let browser;
 try{
  for(let i=0;i<40;i++){try{if((await fetch(base)).ok)break}catch{}await wait(200)}
@@ -12,7 +12,8 @@ try{
   const r={name,width,height,errors:[],failures:[],pass:false};report.tests.push(r);
   const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,hasTouch:touch,storageState:save});
   const page=await ctx.newPage();
-  page.on('pageerror',e=>r.errors.push(e.message));page.on('response',res=>{if(res.status()>=400&&!res.url().endsWith('favicon.ico'))r.failures.push(res.status()+' '+res.url())});
+  page.on('console',m=>{if(m.type()==='error'&&/^(update error|draw error|battle-draw\.js:|Battle recovery error)/.test(m.text()))r.errors.push(m.text())});
+ page.on('pageerror',e=>r.errors.push(e.message));page.on('response',res=>{if(res.status()>=400&&!res.url().endsWith('favicon.ico'))r.failures.push(res.status()+' '+res.url())});
   await page.route('**/*',route=>{if(new URL(route.request().url()).origin!==base){r.failures.push('Unexpected external request '+new URL(route.request().url()).pathname);return route.abort()}return route.continue()});
   const tap=async sel=>{let l=page.locator(sel).first();await l.waitFor({state:'visible',timeout:15000});if(touch)await l.tap();else await l.click()};
   const point=async(x,y)=>touch?page.touchscreen.tap(x,y):page.mouse.click(x,y);

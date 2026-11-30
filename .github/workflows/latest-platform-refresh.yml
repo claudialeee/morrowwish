@@ -1,0 +1,76 @@
+name: Cat Bond November 29 latest-source release assets
+on:
+  push:
+    branches: [review/cat-bond-release-bundle-20261129]
+    paths: ['.github/workflows/latest-platform-refresh.yml','latest-*.mjs','latest-assemble.py','export-platform.py']
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup free standard browser and media tools
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          python3 -c 'import PIL' || python3 -m pip install --break-system-packages pillow
+      - name: Build exact latest-source archives, check every frozen blob
+        env:
+          Y8_APP_ID: ${{ vars.Y8_APP_ID }}
+          GD_GAME_ID: ${{ vars.GD_GAME_ID }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          d=json.loads(Path('inventory.json').read_text())
+          for e in d['sourceFiles']+d['sharedFiles']:
+              b=(Path('source')/e['path']).read_bytes()
+              assert len(b)==e['bytes'] and hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==e['gitBlob'],e['path']
+          print('Exact source:',len(d['sourceFiles']), 'shared:',len(d['sharedFiles']))
+          PY
+          find package-base -name '*.js' -exec node --check {} \;
+          python3 export-platform.py gamepix
+          python3 export-platform.py y8 --awaiting-id
+          python3 export-platform.py gamedistribution --awaiting-id
+          python3 export-platform.py itch
+          python3 latest-assemble.py --build-only
+          mkdir -p output/latest-web latest-qa
+          cp -a source/public output/latest-web/
+          cp -a source-overlay/public/. output/latest-web/public/
+      - name: Six-viewport and current exact ZIP real capture/save QA
+        id: qa
+        continue-on-error: true
+        run: |
+          node latest-viewport-qa.mjs
+          node latest-standalone-qa.mjs
+      - name: Actual public Cat Bond and itch embed parity (read only)
+        continue-on-error: true
+        run: node latest-live-parity.mjs
+      - name: Fresh actual gameplay footage
+        id: capture
+        continue-on-error: true
+        run: node latest-capture.mjs
+      - name: Genuine latest duo and naturally earned SSR in both orientations
+        id: signature
+        continue-on-error: true
+        run: node latest-signature.mjs
+      - name: Assemble only actual new footage and independently decode/validate
+        run: python3 latest-assemble.py
+      - name: Store actual artifacts and evidence, no deployment
+        if: always()
+        run: |
+          git config user.name 'Morrow Wish release QA'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm -rf latest-qa/viewport/extracted latest-qa/standalone/gamepix-extracted
+          for d in latest-qa latest-release output/latest-refined latest-signature; do
+            if [ -d "$d" ]; then
+              find "$d" -name '*.webm' -size +90M -delete
+              git add -f "$d"
+            fi
+          done
+          git add -f LATEST-RELEASE-STATUS.json
+          git diff --cached --quiet || git commit -m 'Save measured Nov 29 latest Cat Bond release outputs [skip ci]'
+          git push origin HEAD:review/cat-bond-release-bundle-20261129

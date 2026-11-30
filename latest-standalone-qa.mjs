@@ -10,6 +10,7 @@ try{
  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,hasTouch:touch,...(save?{storageState:save}:{})});
  const page=await ctx.newPage();const shot=async name2=>{await page.waitForTimeout(500);await page.screenshot({path:out+'/'+name+'-'+name2+'.png'})};
  const tap=async selector=>{let l=page.locator(selector).first();await l.waitFor({state:'visible',timeout:20000});if(touch)await l.tap();else await l.click()};
+ page.on('console',m=>{if(m.type()==='error'&&/^(update error|draw error|battle-draw\.js:|Battle recovery error)/.test(m.text()))r.errors.push(m.text())});
  page.on('pageerror',e=>r.errors.push(String(e)));page.on('response',res=>{if(res.status()>=400&&!res.url().endsWith('favicon.ico'))r.failedRequests.push(res.status()+' '+res.url())});
  await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.origin!==base){r.external.push(url.origin+url.pathname);return route.abort()}return route.continue()});
  try{

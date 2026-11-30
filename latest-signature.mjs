@@ -22,6 +22,7 @@ async function play(name,width,height,touch){
  const shot=async n=>{await page.screenshot({path:path.join(dir,n+'.png')})};
  const read=()=>page.evaluate(()=>({scene:window.__game?.scene,catchCount:State.S.catchCount,cats:State.S.cats.map(c=>({species:c.species,level:c.level,rarity:GameData.speciesById(c.species)?.rarity})),pending:!!State.S.firstDuoShowcasePending,duo:window.__game?.battle?.duoUses||0}));
  const close=async()=>{if(await visible('#cr-ok'))await tap('#cr-ok');else if(await visible('#panel.open .panel-dismiss'))await tap('#panel.open .panel-dismiss')};
+ page.on('console',m=>{if(m.type()==='error'&&/^(update error|draw error|battle-draw\.js:|Battle recovery error)/.test(m.text()))r.errors.push(m.text())});
  page.on('pageerror',e=>r.errors.push(e.message));page.on('response',res=>{if(res.status()>=400&&!res.url().endsWith('favicon.ico'))r.failedRequests.push(res.status()+' '+res.url())});
  await page.route('**/*',q=>{let u=new URL(q.request().url());return u.origin!==base||/telemetry/.test(u.pathname)?q.abort():q.continue()});
  const hide=async()=>{
