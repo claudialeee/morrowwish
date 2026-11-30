@@ -9,12 +9,18 @@ jobs:
   missing-gates:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [all-skills-visual, status-hitfeel, ward, gold, 21x3-visual]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify all normal skills and remaining unexecuted production gates
+      - name: Verify independent missing production gate
+        env:
+          GATE: ${{ matrix.gate }}
         run: |
           set -e
           node scripts/check-cat-bond-ring-collapse.mjs
@@ -24,14 +30,15 @@ jobs:
           bash scripts/fetch-cat-music.sh
           python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-retry.log 2>&1 &
           sleep 2
-          node scripts/cat-bond-all-skills-visual-smoke.mjs
-          node scripts/cat-bond-status-hitfeel-visual-smoke.mjs
-          node scripts/cat-bond-ward-smoke.mjs
-          node scripts/cat-bond-gold-smoke.mjs
-          node scripts/cat-bond-21x3-visual-qa.mjs
+          case "$GATE" in
+            all-skills-visual) node scripts/cat-bond-all-skills-visual-smoke.mjs;;
+            status-hitfeel) node scripts/cat-bond-status-hitfeel-visual-smoke.mjs;;
+            ward|gold) node "scripts/cat-bond-$GATE-smoke.mjs";;
+            21x3-visual) node scripts/cat-bond-21x3-visual-qa.mjs;;
+          esac
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.gate == 'all-skills-visual'
         with:
-          name: blocked-gate-real-screens
+          name: blocked-gate-real-screens-${{ matrix.gate }}
           path: /tmp/cat-bond-all-skills-*.png
           retention-days: 2

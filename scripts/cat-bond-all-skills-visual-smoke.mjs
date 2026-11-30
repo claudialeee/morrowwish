@@ -81,8 +81,10 @@ try{
         b.meleeStrike(f,0,sk,24,'#e6b7fa');
         const blades=b.vfx.fx.filter(effect=>effect.type==='slash');
         if(!(target.hp<before))throw Error('Real melee contact did not land '+id);
-        if(blades.length!==1||blades[0].radius>60||blades[0].max>.27)
-          throw Error('Melee must use exactly one short brush stroke '+id);
+        const expectedRadius=64*(sk.heavy?1:.88),expectedLifetime=sk.heavy?.34:.26;
+        if(blades.length!==1||Math.abs(blades[0].radius-expectedRadius)>.01||
+          Math.abs(blades[0].max-expectedLifetime)>.001||blades[0].heavy!==!!sk.heavy)
+          throw Error('Melee must use exactly one correct normal/heavy brush stroke '+id+': '+JSON.stringify(blades));
         if(b.skillStrokes.some(stroke=>stroke.kind==='clawSlash'||
           stroke.kind==='signatureCast'))throw Error('Duplicate melee cast layers '+id);
         if(!b.vfx.fx.some(effect=>effect.type==='contact'&&effect.skillId===id&&effect.life>0&&Math.hypot(effect.x-target.x,effect.y-target.y)<(target.r||18)+12))
