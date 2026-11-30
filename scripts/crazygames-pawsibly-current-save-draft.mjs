@@ -92,7 +92,27 @@ async function toDetails(page,ctx,id,log){
  }
  if(!/Finalize submission|Cover images|Upload your game|Game name|QA Results/.test(text))
    throw Error('Draft not loaded after six guarded attempts at '+new URL(page.url()).pathname+': '+mask(text,1700));
- if(/You already have a game waiting for review/i.test(text))throw Error('CRAZYGAMES_REVIEW_SLOT_OCCUPIED');
+ if(/You already have a game waiting for review/i.test(text)){
+  results[0].reviewSlotOccupied=true;
+  results[0].draftEditControls=await page.locator('button:visible,a:visible').evaluateAll(es=>es.map(e=>({text:(e.innerText||e.getAttribute('aria-label')||'').trim(),enabled:!e.disabled&&e.getAttribute('aria-disabled')!=='true'})).filter(e=>e.text).slice(-35));save();
+  // The site explicitly permits draft edits and previews while the slot is occupied.
+  // Only follow ordinary enabled UI controls; never enter a review submission route.
+  if(!text.includes('Cover images')){
+    const edit=page.getByRole('button',{name:/^(edit details|edit game details|continue to details)$/i}).first();
+    if(await edit.count()&&await edit.isEnabled()){await edit.click();await sleep(1500);if((await body(page)).includes('Cover images'))return page;}
+    const go=await button(page,'Go to QA');
+    const cont=await button(page,'Continue');
+    if(!(go&&await go.isEnabled().catch(()=>false))&&!(cont&&await cont.isEnabled().catch(()=>false))){
+      const pv=await button(page,'Preview');
+      if(pv&&await pv.isEnabled().catch(()=>false)){
+        await pv.click();await sleep(1500);
+        const pp=ctx.pages().find(p=>/crazygames\.com\/preview\//.test(p.url()))||page;
+        results[0].occupiedPreview=await readStage(pp);save();
+      }
+      throw Error('Platform permits preview but exposes no enabled route to Details while review slot occupied');
+    }
+  }
+ }
  if(text.includes('Finalize submission')&&text.includes('Ready to submit?')){
    // Existing game is already at the last step; safely navigate back to
    // media details without pressing "Submit for approval".
@@ -449,9 +469,9 @@ async function main(){
     if(!row?.channels?.crazygames?.trackedUrl)blocked('Missing canonical Pawsibly URL');
     // User explicitly deleted the rejected original and authorized a replacement draft.
     // Always look for a replacement created on any previous attempt first.
-    let id=await findDraft(page);
+    let id='2cfe1b3f-cf05-42b7-8e5a-733b56e424e7';
     if(id===deletedId)blocked('Deleted project still listed; do not duplicate');
-    if(!id){await inspectAt(page,'verified-dashboard-no-pawsibly',rec);id=await createDraft(ctx,page,rec);}
+    if(!id)blocked('Pinned replacement draft ID missing; no new creation permitted');
     if(!id||id===deletedId)blocked('New unique draft ID unavailable');
     rec.platformDraftId=id;rec.status='existing-platform-draft-found';save();
     const detailsPage=await toDetails(page,ctx,id,rec.stages);
