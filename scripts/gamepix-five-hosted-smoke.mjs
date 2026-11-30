@@ -41,7 +41,22 @@ try{
     await p.evaluate(()=>window.dispatchEvent(new Event('blur')));const t=await p.locator('#time').textContent();await p.waitForTimeout(1100);assert.equal(await p.locator('#time').textContent(),t);
     await p.evaluate(()=>window.dispatchEvent(new Event('focus')));
    }
-   if(slug==='elsewhere'){assert.ok(p.url().includes('delivery=hosted'));await p.locator('[data-choice]').first().scrollIntoViewIfNeeded();}
+   if(slug==='tiny-town'){
+    const wish=p.locator('#cards .wish-card').first();
+    const bounds=await p.locator('#board').boundingBox();
+    assert.ok(bounds&&bounds.width>=110&&bounds.height>=110&&bounds.y>=-2&&bounds.y+bounds.height<=height+2,JSON.stringify({slug,width,height,bounds}));
+    await wish.click();const tile=p.locator('#board .tile.target').first();await tile.waitFor({state:'visible'});
+    const r=await tile.boundingBox();assert.ok(r&&r.width>=18&&r.height>=18&&r.y>=0&&r.y+r.height<=height+2,JSON.stringify(r));
+    await tile.click();
+   }
+   if(slug==='elsewhere'){
+    assert.ok(p.url().includes('delivery=hosted'));
+    if(width>height){const art=await p.locator('.scene-picture').boundingBox();assert.ok(art&&art.width>=100&&art.height>=100&&art.y>=-2&&art.y+art.height<=height+2,JSON.stringify(art));}
+    await p.locator('[data-choice]').first().click();
+   }
+   if(slug==='pocket-aquarium'){
+    const r=await p.locator('#restart').boundingBox();assert.ok(r&&r.width>=30&&r.height>=18&&r.y+r.height<=height+2,JSON.stringify(r));
+   }
    assert.equal(await p.locator('a[href="/"]:visible').count(),0);
    assert.equal(await p.locator('.mw-settings-share:visible').count(),0);
    assert.equal(metrics.length,0,JSON.stringify(metrics));assert.deepEqual(errors,[]);
