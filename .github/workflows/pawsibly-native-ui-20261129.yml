@@ -1,4 +1,4 @@
-name: Pawsibly unified official UI across every portal
+name: Pawsibly final native high-DPI portrait and gameplay promo art
 on:
   push:
     branches: ['release/pawsibly-five-portals-20261129']
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [parity, qa, shots, cgwide, portrait, wide, fourthree]
+        mode: [portrait, promo, parity]
     env:
       SOURCE_SHA: 8241e7a13b6e3f5aaaf666144436691932d8fd2b
     steps:
@@ -59,6 +59,7 @@ jobs:
           name: pawsibly-official-ui-${{ matrix.mode }}
           path: |
             release-kit/pawsibly/media-native/
+            !release-kit/pawsibly/media-native/*-native-device-frames/
             release-kit/pawsibly/proof-*.json
             release-kit/pawsibly/geometry-proof.json
             release-kit/pawsibly/source-ui-sha256.json

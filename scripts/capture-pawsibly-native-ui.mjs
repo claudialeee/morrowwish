@@ -5,8 +5,8 @@ const routes=JSON.parse(fs.readFileSync('scripts/check-pawsibly.mjs','utf8').mat
 const key={R:'ArrowRight',L:'ArrowLeft',U:'ArrowUp',D:'ArrowDown'};
 const browser=await chromium.launch({headless:true});const proof=[];
 const origin='http://127.0.0.1:8766';const base=origin+'/standalone/index.html';
-async function open(w,h,room=1,video=false,cg=false,reference=false){
- const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,locale:'en-US',...(video?{recordVideo:{dir:out+'/raw',size:{width:w,height:h}}}:{}),...(w<h?{hasTouch:true,isMobile:true}: {})});
+async function open(w,h,room=1,video=false,cg=false,reference=false,dpr=1){
+ const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr,locale:'en-US',...(video?{recordVideo:{dir:out+'/raw',size:{width:w,height:h}}}:{}),...(w<h?{hasTouch:true,isMobile:true}: {})});
  const page=await ctx.newPage();const errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('data:')&&!reference)external.push(r.url())});const born=Date.now();await ctx.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('data:')?r.continue():r.abort();});
  const url=reference?origin+'/pawsibly-innocent/':cg?origin+'/standalone-crazygames/index.html':base; await page.goto(url+'?lang=en&room='+room,{waitUntil:'load'});await page.locator('#board').waitFor({state:'visible'});await page.waitForTimeout(200);
  return {ctx,page,errors,external,born,w,h,reference,cg};
@@ -68,9 +68,10 @@ async function screenshot(w,h,room,tag,cg=false){
  }finally{await o.ctx.close();}
 }
 async function clip(w,h,name){
- const o=await open(w,h,1,true,name.startsWith('cg-'));const video=o.page.video();const offset=(Date.now()-o.born)/1000;const start=Date.now();const long=name.startsWith('y8-');const target=long?45:18.5;const frames=[];let geometryProof=[];
+ const highDpr=name==='cg-portrait-gameplay';const o=await open(w,h,1,!highDpr,name.startsWith('cg-'),false,highDpr?2:1);const video=o.page.video();const offset=(Date.now()-o.born)/1000;const start=Date.now();const long=name.startsWith('y8-');const target=long?45:18.5;const frames=[];let geometryProof=[];let captureRunning=true,sequence=[],captureTask=null;const screenDir=media+'/'+name+'-native-device-frames';
+ if(highDpr){fs.mkdirSync(screenDir,{recursive:true});captureTask=(async()=>{while(captureRunning){const ts=Date.now();const file=screenDir+'/'+String(sequence.length).padStart(5,'0')+'.jpg';await o.page.screenshot({path:file,type:'jpeg',quality:95,scale:'device',timeout:5000});sequence.push({file,ts});await new Promise(r=>setTimeout(r,45));}})();}
  try{
-  geometryProof.push(await geometry(o));await o.page.screenshot({path:media+'/'+name+'-start.png'});const s=await guide(o,650,s=>console.log('tutorial',s.steps,s.fish,s.hint));console.log('earned',name,s,Date.now()-start);
+  geometryProof.push(await geometry(o));if(highDpr)assert.ok(geometryProof[0].strategy.h>0,'real mobile room strategy must be visible');await o.page.screenshot({path:media+'/'+name+'-start.png'});const s=await guide(o,650,s=>console.log('tutorial',s.steps,s.fish,s.hint));console.log('earned',name,s,Date.now()-start);
   await o.page.screenshot({path:media+'/'+name+'-end.png'});
   const resultAt=Date.now()-start;
   await o.page.waitForTimeout(700);
@@ -85,8 +86,8 @@ async function clip(w,h,name){
   if(long&&second.visibleResult&&/Purrfect/i.test(second.result)){await o.page.waitForTimeout(500);await o.page.locator('#nextResult').click();let third=await read(o.page);for(const l of routes[2]){await act(o,l,650);third=await read(o.page);if(third.visibleResult||Date.now()-start>=target*1000)break;}proof.push({kind:'room-three',name,state:third});} if(Date.now()-start<target*1000&&!long)await o.page.waitForTimeout(target*1000-(Date.now()-start));
   proof.push({kind:'continuous-transition',name,resultAtMs:resultAt,nextRoom:second});
   assert.deepEqual(o.errors,[]);assert.deepEqual(o.external,[]);proof.push({kind:'video',name,state:s,realElapsed:(Date.now()-start)/1000});
- }finally{await o.ctx.close();}
- const raw=await video.path();const file=media+'/'+name+'.mp4';execFileSync('ffmpeg',['-y','-loglevel','error','-ss',String(offset),'-i',raw,...(long?[]:['-t','19']),'-an','-c:v','libx264','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',file]);const meta=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file]));const stream=meta.streams.find(s=>s.codec_type==='video');assert.equal(stream.width,w);assert.equal(stream.height,h);const duration=+meta.format.duration;assert.ok(duration>=15&&(long||duration<=20));assert.ok(+meta.format.size<50000000);const folder=media+'/'+name+'-frames';fs.mkdirSync(folder,{recursive:true});for(let t=.25;t<duration-.1;t+=2){execFileSync('ffmpeg',['-y','-loglevel','error','-ss',String(t),'-i',file,'-frames:v','1',folder+'/'+t.toFixed(2)+'.jpg']);}proof.push({kind:'encoding',name,w,h,duration,geometryProof,rawNative:true,filter:'none'});
+ }finally{captureRunning=false;if(captureTask)await captureTask;await o.ctx.close();}
+ const file=media+'/'+name+'.mp4';if(highDpr){assert.ok(sequence.length>=100,'insufficient real device frames');const concat=screenDir+'/timeline.txt';let lines=[];for(let i=0;i<sequence.length;i++){const f=sequence[i];lines.push("file '"+f.file.split('/').pop()+"'");if(i+1<sequence.length)lines.push('duration '+Math.max(.001,(sequence[i+1].ts-f.ts)/1000).toFixed(4));}lines.push("file '"+sequence.at(-1).file.split('/').pop()+"'");fs.writeFileSync(concat,lines.join('\n')+'\n');execFileSync('ffmpeg',['-y','-loglevel','error','-f','concat','-safe','0','-i',concat,'-t','19','-an','-c:v','libx264','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',file]);}else{const raw=await video.path();execFileSync('ffmpeg',['-y','-loglevel','error','-ss',String(offset),'-i',raw,...(long?[]:['-t','19']),'-an','-c:v','libx264','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',file]);}const meta=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file]));const stream=meta.streams.find(s=>s.codec_type==='video');assert.equal(stream.width,w*(highDpr?2:1));assert.equal(stream.height,h*(highDpr?2:1));const duration=+meta.format.duration;assert.ok(duration>=15&&(long||duration<=20));assert.ok(+meta.format.size<50000000);const folder=media+'/'+name+'-frames';fs.mkdirSync(folder,{recursive:true});for(let t=.25;t<duration-.1;t+=2){execFileSync('ffmpeg',['-y','-loglevel','error','-ss',String(t),'-i',file,'-frames:v','1',folder+'/'+t.toFixed(2)+'.jpg']);}proof.push({kind:'encoding',name,w,h,duration,geometryProof,rawNative:true,filter:'none',devicePixelRatio:highDpr?2:1,outputWidth:stream.width,outputHeight:stream.height});
 }
 async function parity(w,h,cg){
  const [a,b]=await Promise.all([open(w,h,1,false,cg,true),open(w,h,1,false,cg,false)]);
@@ -103,13 +104,14 @@ async function parity(w,h,cg){
  }finally{await a.ctx.close();await b.ctx.close();}
 }
 try{
- if(mode==='parity'){for(const [w,h,cg] of [[1280,720,false],[390,844,false],[844,390,false],[960,720,false],[1920,1080,true],[720,1080,true],[907,510,true],[1080,1620,true]])await parity(w,h,cg);}
+ if(mode==='parity'){for(const [w,h,cg] of [[1280,720,false],[390,844,false],[844,390,false],[960,720,false],[1920,1080,true],[720,1080,true],[907,510,true],[540,810,true]])await parity(w,h,cg);}
  else if(mode==='qa'){
   const failures=[];for(const [w,h] of [[1920,1080],[907,510],[800,450],[640,480],[390,844],[844,390],[1280,720],[760,570],[320,568],[720,1080]]){console.log('QA',w,h);try{await qa(w,h)}catch(e){failures.push({w,h,error:String(e)});console.error(e)}}fs.writeFileSync(out+'/geometry-proof.json',JSON.stringify({proof,failures},null,2));assert.deepEqual(failures,[]);
- }else if(mode==='shots'){
+ }else if(mode==='promo'){for(const room of [1,3,8])await screenshot(1280,960,room,'promo-native');}
+ else if(mode==='shots'){
   for(const [w,h,tag] of [[1280,720,'wide'],[760,570,'standard'],[1920,1080,'cg-wide'],[390,844,'mobile']])for(const room of [1,2,3,5,8]){console.log('Capture',tag,room);await screenshot(w,h,room,tag,tag==='cg-wide');}
  }else if(mode==='wide'){await clip(1280,720,'y8-continuous');} else if(mode==='cgwide'){await clip(1920,1080,'cg-landscape-gameplay');}
- else if(mode==='portrait'){await clip(1080,1620,'cg-portrait-gameplay');}
+ else if(mode==='portrait'){await clip(540,810,'cg-portrait-gameplay');}
  else if(mode==='fourthree'){await clip(960,720,'y8-4x3');}
  fs.writeFileSync(out+'/proof-'+mode+'.json',JSON.stringify({source:process.env.SOURCE_SHA,proof,realInputs:true},null,2));
 }finally{await browser.close();}
