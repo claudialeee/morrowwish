@@ -17,10 +17,10 @@ for(const [name,content] of [
   ['main.js',main],['game-fullscreen.js',fullscreen],
 ])new vm.Script(content,{filename:name});
 
-function boot(url,referrer=''){
+function boot(url,referrer='',explicitHost=''){
   const classes=new Set();
   const win={location:new URL(url)};
-  const doc={referrer,documentElement:{classList:{add:x=>classes.add(x)}}};
+  const doc={referrer,querySelector:()=>explicitHost?{content:explicitHost}:null,documentElement:{classList:{add:x=>classes.add(x)}}};
   vm.runInNewContext(source,{window:win,document:doc,URL,URLSearchParams});
   return {win,doc,classes};
 }
@@ -31,14 +31,23 @@ const hostCases=[
   ['crazygames','https://morrowwish.pages.dev/cat-bond/?platform=crazygames','',false,true],
   ['steam','https://morrowwish.pages.dev/cat-bond/?platform=steam','',true,true],
   ['ios','https://morrowwish.pages.dev/cat-bond/?platform=ios','',true,true],
-  ['portal','https://morrowwish.pages.dev/cat-bond/?utm_source=itch&utm_medium=portal','',true,false],
+  ['itch','https://morrowwish.pages.dev/cat-bond/?utm_source=itch&utm_medium=portal','',true,true],
+  ['gamepix','https://morrowwish.pages.dev/cat-bond/?platform=gamepix','',true,true],
+  ['gamepix','https://games.gamepix.com/example/index.html','',true,true],
+  ['gamepix','https://cdn.example.com/index.html','https://www.gamepix.com/play/cat-bond',true,true],
+  ['gamepix','https://cdn.example.com/index.html','',true,true,'gamepix'],
+  ['y8','https://cdn.example.com/index.html?platform=y8','',true,true],
+  ['gamedistribution','https://html5.gamedistribution.com/example/','',true,true],
+  ['portal','https://morrowwish.pages.dev/cat-bond/?platform=portal','',true,true],
+  ['web','https://example.com/','https://notgamepix.com/',true,false],
 ];
-for(const [host,url,referrer,analytics,ownsFullscreen] of hostCases){
-  const {win,classes}=boot(url,referrer);
+for(const [host,url,referrer,analytics,ownsFullscreen,explicitHost] of hostCases){
+  const {win,classes}=boot(url,referrer,explicitHost);
   assert.equal(win.CatBondPlatform.host,host,url);
   assert.equal(win.CatBondPlatform.firstPartyAnalytics,analytics,url);
   assert.equal(win.CatBondPlatform.ownsFullscreen,ownsFullscreen,url);
-  assert.equal(classes.has('cb-cg'),host==='crazygames',url);
+  assert.equal(classes.has('cb-cg'),!['web','steam','ios','android','native'].includes(host),url);
+  assert.equal(win.CatBondPlatform.crazygames,host==='crazygames',url);
 }
 const {win,doc}=boot(hostCases[1][1]);
 const links=['/','/pawsibly-innocent/','/cat-bond/','https://external.example/'].map(href=>({

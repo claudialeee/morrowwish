@@ -18,10 +18,24 @@
     fromCrazyGames ||
     (params.get('utm_source') === 'crazygames' && params.get('utm_medium') === 'portal');
   const native = !crazygames && ['steam', 'ios', 'android', 'native'].includes(named);
-  const externalPortal = crazygames || named === 'portal' ||
-    (!native && params.get('utm_medium') === 'portal');
-  const host = crazygames ? 'crazygames' : native ? named : externalPortal ? 'portal' : 'web';
-  const ownsFullscreen = crazygames || native;
+  // Shared embedded presentation; never turn another portal into the CrazyGames SDK host.
+  const standaloneHosts = {
+    gamepix: /(^|\.)gamepix\.com$/,
+    y8: /(^|\.)y8\.com$/,
+    gamedistribution: /(^|\.)gamedistribution\.com$/,
+    itch: /(^|\.)(itch\.io|itch\.zone)$/,
+  };
+  const locationHost = window.location.hostname.toLowerCase();
+  const source = (params.get('utm_source') || '').toLowerCase();
+  const explicitHost = (document.querySelector?.('meta[name="catbond-platform"]')?.content || '').toLowerCase();
+  const standaloneHost = Object.keys(standaloneHosts).find(key =>
+    named === key || explicitHost === key ||
+    (source === key && params.get('utm_medium') === 'portal') ||
+    standaloneHosts[key].test(locationHost) || standaloneHosts[key].test(referrerHost));
+  const externalPortal = crazygames || (!native && (Boolean(standaloneHost) || named === 'portal' ||
+    params.get('utm_medium') === 'portal'));
+  const host = crazygames ? 'crazygames' : native ? named : standaloneHost || (externalPortal ? 'portal' : 'web');
+  const ownsFullscreen = externalPortal || native;
   const platform = Object.freeze({
     host, crazygames, native, externalPortal, ownsFullscreen,
     // CrazyGames uses its own reporting rather than a persistent
@@ -29,7 +43,8 @@
     firstPartyAnalytics: !crazygames,
   });
   window.CatBondPlatform = platform;
-  if (crazygames) document.documentElement.classList.add('cb-cg');
+  // cb-cg is the historical CSS hook for the verified embedded layout.
+  if (externalPortal) document.documentElement.classList.add('cb-cg');
   if (externalPortal) document.documentElement.classList.add('cb-third-party');
   if (native) document.documentElement.classList.add('cb-native-host');
   // CrazyGames has no Morrow Wish fullscreen toolbar. Reuse the two
@@ -37,7 +52,7 @@
   // horizontal at bottom-centre and 5 garden icon actions vertical at right.
   // Hide both groups during map and battle; keep top settings independent.
   // Reparent the original nodes so existing game listeners and IDs survive.
-  if(crazygames && typeof document.addEventListener==='function'){
+  if(externalPortal && typeof document.addEventListener==='function'){
     const mountYardDock=()=>{
       const stage=document.getElementById('stage');
       const tabs=document.getElementById('tabbar');

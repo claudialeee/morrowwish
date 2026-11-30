@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const origin=process.env.MOBILE_PLAYTEST_ORIGIN||'http://127.0.0.1:8765';
 try{
-  for(const [width,height] of [[907,510],[821,462],[800,450],[1366,768]]){
+  for(const [platform,width,height] of [['crazygames',907,510],['crazygames',821,462],['crazygames',800,450],['crazygames',1366,768],['gamepix',1366,768]]){
     const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:width===907?2:1});
     const page=await context.newPage();
     const exceptions=[];
     page.on('pageerror',err=>exceptions.push(err.message));
     await page.route('**/api/session',route=>route.fulfill({status:204,body:''}));
     try{
-      await page.goto(origin+'/cat-bond/?platform=crazygames&lang=en',{waitUntil:'load',timeout:40000});
+      await page.goto(origin+'/cat-bond/?platform='+platform+'&lang=en',{waitUntil:'load',timeout:40000});
       await page.locator('#intro-start').waitFor({state:'visible',timeout:15000});
       assert.equal(await page.locator('#cg-yard-dock').isVisible(),false,
         'The portal Start Adventure screen must not show yard-only buttons');
@@ -45,7 +45,7 @@ try{
         const stage=document.getElementById('stage').getBoundingClientRect();
         const panel=document.querySelector('#panel.open .card').getBoundingClientRect();
         const quest=document.getElementById('first-quest');
-        return {cg:document.documentElement.classList.contains('cb-cg'),hiddenIntro:
+        return {host:window.CatBondPlatform?.host,actualCrazyGames:window.CatBondPlatform?.crazygames,cg:document.documentElement.classList.contains('cb-cg'),hiddenIntro:
           getComputedStyle(document.getElementById('intro')).display==='none',
           home:!!document.getElementById('cb-home'),fullscreen:!!document.getElementById('mw-fullscreen-toggle'),
           stage:{width:stage.width,height:stage.height,left:stage.left,top:stage.top},
@@ -53,6 +53,8 @@ try{
           screen:{width:innerWidth,height:innerHeight},questText:quest?.textContent||''};
       });
       assert.equal(layout.cg,true,'Portal mode class must be present');
+      assert.equal(layout.host,platform,'Portal host identity must remain independent');
+      assert.equal(layout.actualCrazyGames,platform==='crazygames','GamePix must not masquerade as CrazyGames');
       assert.equal(layout.hiddenIntro,true,'Intro must dismiss after Start Adventure, before starter selection');
       assert.equal(layout.home,false,'No external home link inside CrazyGames');
       assert.equal(layout.fullscreen,false,'Host controls fullscreen; no internal button');
@@ -524,7 +526,7 @@ try{
         console.log('CAT BOND MATURE ROSTER PASS',JSON.stringify(mature));
       }
       assert.deepEqual(exceptions,[],'Portal runtime errors: '+exceptions.join(' | '));
-      console.log('CRAZYGAMES CAT BOND PASS',width+'x'+height,JSON.stringify({stage:layout.stage,starter:state.species}));
+      console.log(platform.toUpperCase()+' CAT BOND PASS',width+'x'+height,JSON.stringify({stage:layout.stage,starter:state.species}));
     }finally{await context.close();}
   }
 }finally{await browser.close();}
