@@ -6,11 +6,13 @@ try{
   for(const [platform,width,height] of [['crazygames',907,510],['crazygames',821,462],['crazygames',800,450],['crazygames',1366,768],['gamepix',1366,768],['itch',960,540],['itch',1280,720],['itch',360,640],['crazygames',620,349]]){
     const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:width===907?2:1});
     const page=await context.newPage();
-    const exceptions=[];
+    const exceptions=[],metrics=[];
+    const hosted=platform==='gamepix';
+    page.on('request',r=>{if(r.url().includes('/api/session'))metrics.push(r.url())});
     page.on('pageerror',err=>exceptions.push(err.message));
     await page.route('**/api/session',route=>route.fulfill({status:204,body:''}));
     try{
-      await page.goto(origin+'/cat-bond/?platform='+platform+'&lang=en',{waitUntil:'load',timeout:40000});
+      await page.goto(origin+'/cat-bond/?platform='+platform+'&lang=en'+(hosted?'&delivery=hosted':''),{waitUntil:'load',timeout:40000});
       await page.locator('#intro-start').waitFor({state:'visible',timeout:15000});
       assert.equal(await page.locator('#cg-yard-dock').isVisible(),false,
         'The portal Start Adventure screen must not show yard-only buttons');
@@ -25,6 +27,19 @@ try{
       await page.locator('#intro-start').click();
       await page.waitForFunction(()=>window.__CAT_BOND_STARTED__===true,{timeout:12000});
       await page.waitForSelector('#panel.open .dex-cell',{timeout:12000});
+      if(hosted){
+        await page.waitForFunction(()=>window.__CAT_BOND_GPX_LOADED__&&window.__CAT_BOND_GPX_STARTED__,null,{timeout:45000});
+        assert.equal(await page.locator('.mw-settings-share').count(),0);
+        assert.equal(await page.evaluate(()=>CatBondPlatform.firstPartyAnalytics),false);
+        assert.equal(await page.locator('a[href]:visible').count(),0);
+        assert.equal(metrics.length,0);
+        await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+        const paused=await page.evaluate(()=>__game.t);await page.waitForTimeout(300);
+        assert.ok(Math.abs(await page.evaluate(()=>__game.t)-paused)<.001,'GamePix hosted pause must freeze simulation');
+        await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForTimeout(400);
+        assert.ok(await page.evaluate(()=>__game.t)>paused,'GamePix hosted resume must restore simulation');
+        console.log('GAMEPIX HOSTED SDK / PRIVACY / PAUSE PASS');
+      }
       if(width===907){
         await page.waitForFunction(()=>window.CatBondArtworkStatus?.breedsLoaded===true,
           null,{timeout:18000});
