@@ -33,6 +33,7 @@ const hostCases=[
   ['ios','https://morrowwish.pages.dev/cat-bond/?platform=ios','',true,true],
   ['itch','https://morrowwish.pages.dev/cat-bond/?utm_source=itch&utm_medium=portal','',true,true],
   ['gamepix','https://morrowwish.pages.dev/cat-bond/?platform=gamepix','',true,true],
+  ['gamepix','https://morrowwish.vercel.app/cat-bond/?platform=gamepix&delivery=hosted','',false,true],
   ['gamepix','https://games.gamepix.com/example/index.html','',true,true],
   ['gamepix','https://cdn.example.com/index.html','https://www.gamepix.com/play/cat-bond',true,true],
   ['gamepix','https://cdn.example.com/index.html','',true,true,'gamepix'],
@@ -44,6 +45,7 @@ const hostCases=[
 for(const [host,url,referrer,analytics,ownsFullscreen,explicitHost] of hostCases){
   const {win,classes}=boot(url,referrer,explicitHost);
   assert.equal(win.CatBondPlatform.host,host,url);
+  assert.equal(win.CatBondPlatform.hostedGamePix,host==='gamepix'&&new URL(url).searchParams.get('delivery')==='hosted',url);
   assert.equal(win.CatBondPlatform.firstPartyAnalytics,analytics,url);
   assert.equal(win.CatBondPlatform.ownsFullscreen,ownsFullscreen,url);
   assert.equal(classes.has('cb-cg'),!['web','steam','ios','android','native'].includes(host),url);

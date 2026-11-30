@@ -35,7 +35,7 @@ const UI = {
     // once, bind a click handler, AND wire a reveal pass that re-runs whenever yard-actions
     // gets re-rendered (MutationObserver + body-level selector).
     let debugOn = false;
-    try { debugOn = new URLSearchParams(location.search).get('debug') === '1'; } catch (_) {}
+    try { debugOn = !window.CatBondPlatform?.hostedGamePix && new URLSearchParams(location.search).get('debug') === '1'; } catch (_) {}
     const revealDebugFab = () => {
       if (!debugOn) return;
       // The FAB may have been re-created by a remount — query every pass.
