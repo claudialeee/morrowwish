@@ -1,0 +1,82 @@
+name: Cat Bond Y8 uncut native game recording
+on:
+  push:
+    branches: [review/cat-bond-four-platform-media-20261129]
+    paths: [.github/workflows/cat-bond-y8-uncut-native.yml, scripts/record-cat-bond-y8-uncut-native.mjs]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            public
+            scripts
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Get latest verified Y8 archive with original music
+        uses: actions/download-artifact@v4
+        with:
+          name: cat-bond-current-y8-package
+          run-id: 46350498444
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .check/y8-music-source
+      - name: Restore exact licensed game soundtrack
+        run: |
+          mkdir -p .check/y8-cat-bond/game
+          unzip -q .check/y8-music-source/cat-bond-y8.zip 'audio/*' -d .check/y8-cat-bond/game
+      - name: Install capture dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb pulseaudio pulseaudio-utils ffmpeg
+      - name: Record one original-speed browser session with native audio
+        run: |
+          set -eu
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=catbond
+          pactl set-default-sink catbond
+          pactl set-default-source catbond.monitor
+          PULSE_SINK=catbond xvfb-run -a -s '-screen 0 1280x720x24 -ac -nolisten tcp' node scripts/record-cat-bond-y8-uncut-native.mjs
+      - name: Validate and export without any edits or retiming
+        run: |
+          python3 - <<'PY'
+          import json,subprocess,pathlib,hashlib
+          p=pathlib.Path('.check/y8-uncut')
+          proof=json.loads((p/'proof.json').read_text())
+          assert proof['completed'] and len(proof['battles'])==2 and proof['promise']['earned']
+          assert proof['battles'][1]['result']['rarity']=='SSR'
+          src=p/'raw-one-take.mp4'
+          meta=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries','stream=codec_type,width,height:format=duration,size','-of','json',str(src)]))
+          assert any(s['codec_type']=='audio' for s in meta['streams'])
+          assert any(s['codec_type']=='video' and s['width']==1280 and s['height']==720 for s in meta['streams'])
+          assert float(meta['format']['duration'])>30
+          # Only encode compression, if necessary. Preserve entire take and original audio.
+          dst=p/'y8-gameplay-full-uncut-original-audio.mp4'
+          if src.stat().st_size>49_000_000:
+            subprocess.run(['ffmpeg','-v','error','-y','-i',str(src),'-c:v','libx264','-preset','medium','-b:v',str(int((48_000_000*8/float(meta['format']['duration']))-200000)),'-c:a','aac','-b:a','160k','-movflags','+faststart',str(dst)],check=True)
+          else:
+            import shutil
+            shutil.copyfile(src,dst)
+          assert dst.stat().st_size<50_000_000
+          proof['exportBytes']=dst.stat().st_size
+          proof['exportSha256']=hashlib.sha256(dst.read_bytes()).hexdigest()
+          proof['rawProbe']=meta
+          (p/'proof.json').write_text(json.dumps(proof,indent=2))
+          print(json.dumps(proof))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-bond-y8-full-one-take-native-audio
+          path: .check/y8-uncut/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
