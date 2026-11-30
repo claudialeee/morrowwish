@@ -1041,7 +1041,9 @@
   const BASIC_MAX_POWER = 1.60;
   function basicEligible(sk){
     if(!sk)return false;
-    if(sk.kind!=='melee'&&sk.kind!=='projectile')return false;
+    // Owner 2026-11-30: chain-kind (boltArc) eligible as basic after power/cd nerf —
+    // battle.js routes chain through its own hit path so projectile/melee semantics stay intact.
+    if(sk.kind!=='melee'&&sk.kind!=='projectile'&&sk.kind!=='chain')return false;
     if((sk.ultCost||0)>0)return false;
     if(!((sk.power||0)>0)||(sk.power||0)>BASIC_MAX_POWER)return false;
     if(sk.heavy||sk.windup||sk.channel||sk.pulseCount||sk.unlock)return false;
