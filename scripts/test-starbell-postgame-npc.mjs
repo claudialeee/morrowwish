@@ -58,7 +58,7 @@ try{
   await page.waitForFunction(()=>CatBondResonance.view().ending&&__game.scene==='yard');
   const markers=page.locator('.sg-npc-talk-marker:visible');
   await markers.first().waitFor({timeout:15000});
-  await page.waitForFunction(()=>{const root=document.getElementById('sunlit-garden-hotspots');const m=JSON.parse(root.dataset.guestLayout||'{"visible":[]}');return m.visible.length===m.total&&m.visible.length>0});
+  try{await page.waitForFunction(()=>{const root=document.getElementById('sunlit-garden-hotspots');const m=JSON.parse(root.dataset.guestLayout||'{"visible":[]}');return m.visible.length===m.total&&m.visible.length>0},null,{timeout:10000});}catch(error){console.log('GARDEN_LAYOUT_FAILURE',profile,await page.evaluate(()=>({layout:document.getElementById('sunlit-garden-hotspots').dataset.guestLayout,rect:document.getElementById('sunlit-garden-hotspots').getBoundingClientRect().toJSON(),eligible:CatBondResonanceNPC.gardenAdapter.getHomeNpcs().map(n=>n.id)})));throw error;}
   let ids=await markers.evaluateAll(els=>els.map(el=>el.dataset.npcTalk));
   const expected=expectedGuests(ending);const seenGuests=new Set();
   const layout=await page.evaluate(()=>{
@@ -74,9 +74,9 @@ try{
   if(ending===endings[1]){const shot=await page.screenshot({type:'jpeg',quality:65});const small=await page.evaluate(async b=>{const im=new Image();im.src='data:image/jpeg;base64,'+b;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,420/im.width,420/im.height);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.65).split(',')[1];},shot.toString('base64'));console.log('GARDEN_RENDERED_THUMB '+profile+' '+small);}
 
   assert.ok(ids.includes('muling'),JSON.stringify(ids));
-  for(const id of ending.returned)assert.ok(ids.includes(id),'Missing returned NPC bubble: '+id+' '+JSON.stringify(ids));
+  const pages=layout.meta.pages;assert.equal(pages,Math.max(1,Math.ceil((expected.length-1)/layout.meta.pageSize)));
   const tested=[];
-  for(let pageIndex=0;pageIndex<Math.ceil(Math.max(1,expected.length-1)/2);pageIndex++){
+  for(let pageIndex=0;pageIndex<pages;pageIndex++){
    ids=await markers.evaluateAll(els=>els.map(el=>el.dataset.npcTalk));
    for(const id of ids){if(seenGuests.has(id))continue;seenGuests.add(id);
    assert.ok(expected.includes(id),'Uninvited NPC appeared: '+id);
@@ -101,7 +101,7 @@ try{
    await dialog.waitFor({state:'hidden'});await marker.waitFor({state:'visible'});
    tested.push(id);covered.add(id);
    }
-   if(pageIndex+1<Math.ceil(Math.max(1,expected.length-1)/2)){
+   if(pageIndex+1<pages){
      await press(page.locator('[data-guest-page]'));
      await page.waitForFunction(idx=>{const m=JSON.parse(document.getElementById('sunlit-garden-hotspots').dataset.guestLayout||'{}');return m.page===idx&&m.visible?.length===m.total},pageIndex+1);
    }

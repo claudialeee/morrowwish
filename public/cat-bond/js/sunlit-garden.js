@@ -24,9 +24,10 @@
   let game=null,root=null,active=false,lastNpcHits=[],narrativeAdapter=null,visitedState=null,hitState=null,guide=null,guideKey='',openingQuestOpen=false;
   const talkMarkers=new Map();
   let guestPage=0,guestRosterKey='';
-  const GUESTS_PER_PAGE=2;
+  // Keep the fixed resident and at most one visitor on narrow screens, two on wide screens.
+  const guestsPerPage=()=>game&&(game.H>game.W*1.12||game.W<=480)?1:2;
   function gardenGuests(v){if(!v?.ending)return [];return (narrativeAdapter||window.CatBondResonanceNPC?.gardenAdapter)?.getHomeNpcs?.().filter(n=>n.postgameTalk&&n.id!=='muling'&&HOME_ANCHORS[n.id]).map(n=>n.id)||[];}
-  function syncGuestPage(v){const ids=gardenGuests(v),key=ids.join('|');if(key!==guestRosterKey){guestRosterKey=key;guestPage=0;}const pages=Math.max(1,Math.ceil(ids.length/GUESTS_PER_PAGE));guestPage=Math.min(guestPage,pages-1);return {ids,pages};}
+  function syncGuestPage(v){const ids=gardenGuests(v),key=ids.join('|');if(key!==guestRosterKey){guestRosterKey=key;guestPage=0;}const pages=Math.max(1,Math.ceil(ids.length/guestsPerPage()));guestPage=Math.min(guestPage,pages-1);return {ids,pages};}
   const isEnglish=()=>window.MorrowwishI18n?.get?.()!=='zh';
   const state=()=>window.State?.S||null;
   function canonicalProgress(){
@@ -72,18 +73,18 @@
     if(!guide)return;
     const v=window.CatBondResonance?.view?.(),scene=v?.current?.id;
     const covered=gardenOverlayVisible();
-    const show=active&&game?.scene==='yard'&&state()?.cats?.length>0&&!covered&&(v?.ending?gardenGuests(v).length>GUESTS_PER_PAGE:(scene==='prologue:P-04'||scene==='prologue:P-05'||scene==='epilogue:E-02'||scene==='epilogue:E-03'));
+    const show=active&&game?.scene==='yard'&&state()?.cats?.length>0&&!covered&&(v?.ending?gardenGuests(v).length>guestsPerPage():(scene==='prologue:P-04'||scene==='prologue:P-05'||scene==='epilogue:E-02'||scene==='epilogue:E-03'));
     guide.hidden=!show;if(!show){guideKey='';openingQuestOpen=false;return}
     if(scene==='prologue:P-05'&&!v?.ending){refreshOpeningQuest(v);return;}
     guide.classList.remove('sg-opening-quest');
     const en=isEnglish(),ending=!!v.ending,epilogue=['epilogue:E-02','epilogue:E-03'].includes(scene),talk=!ending&&(epilogue||v.cursor<v.current.lines.length),departure=scene==='prologue:P-05'&&!talk;
     const seen=state()?.sunlitGarden?.bookGuide||[],next=guideTabs.find(t=>!seen.includes(t[0])),guests=ending?syncGuestPage(v):{ids:[],pages:1};
-    const echo=scene==='prologue:P-05'&&!!state()?.sunlitGarden?.exploration?.chartEcho;const visibleCats=game.yard?.entities?.length||0;const ownedActors=new Set((game.yard?.entities||[]).map(e=>e.cat.storyActor).filter(Boolean));const visibleGuests=guests.ids.slice(guestPage*GUESTS_PER_PAGE,(guestPage+1)*GUESTS_PER_PAGE).filter(id=>!ownedActors.has(id)&&HOME_ANCHORS[id]).length;const key=scene+'|'+talk+'|'+en+'|'+v.openingMet+'|'+echo+'|'+seen.join(',')+'|'+(ending?guestRosterKey+'|'+guestPage+'|'+v.postgame.length+'|'+visibleCats+'|'+visibleGuests:'');if(key===guideKey)return;guideKey=key;
+    const echo=scene==='prologue:P-05'&&!!state()?.sunlitGarden?.exploration?.chartEcho;const visibleCats=game.yard?.entities?.length||0;const ownedActors=new Set((game.yard?.entities||[]).map(e=>e.cat.storyActor).filter(Boolean));const visibleGuests=guests.ids.slice(guestPage*guestsPerPage(),(guestPage+1)*guestsPerPage()).filter(id=>!ownedActors.has(id)&&HOME_ANCHORS[id]).length;const key=scene+'|'+talk+'|'+en+'|'+v.openingMet+'|'+echo+'|'+seen.join(',')+'|'+(ending?guestRosterKey+'|'+guestPage+'|'+v.postgame.length+'|'+visibleCats+'|'+visibleGuests:'');if(key===guideKey)return;guideKey=key;
     guide.replaceChildren();guide.classList.remove('sg-minimal-opening');guide.classList.toggle('sg-postgame-guide',ending);
     const title=document.createElement('strong');
     title.textContent=ending?(en?'The world answers again':'六地再次回应'):epilogue?(scene==='epilogue:E-02'?(en?'A promise to repair':'承担责任'):(en?'The second garden key':'第二把花园钥匙')):departure?(en?'Ready for the journey':'准备出发'):talk?(en?'Find Luna':'与暮铃交谈'):(en?'The old garden bell':'花园里的旧铃');
     const hint=document.createElement('span');hint.textContent=ending?(en?'Garden cats: '+visibleCats+' · Visiting residents: '+visibleGuests:'庭院猫咪 '+visibleCats+' 只 · 来访居民 '+visibleGuests+' 位'):epilogue?(en?'Speak with Luna and finish the story in Sunlit Garden.':'与暮铃交谈，在阳光花园完成故事。'):departure?(en?'Prepare your companions before heading to Windchime Town.':'整理伙伴，准备前往风铃镇。'):talk?(en?'Open Resonance Book to explore your cats, party, workshop and Catdex, then speak to Luna.':'可打开星月之书查看猫咪、队伍、工坊和 Catdex，再与暮铃交谈。'):(en?'Pull the bell cord to hear its response.':'拉动铃绳，听听它的回应。');
-    if(ending)guide.append(title,hint);else{title.textContent=(en?'Main quest next: ':'主线下一步：')+(departure?(en?'Go to Windchime Town':'前往风铃镇'):talk?(en?'Talk to Luna':'与暮铃交谈'):(en?'Check the garden bell':'查看花园小铃'));guide.append(title);}
+    if(ending){guide.style.setProperty('top','12px');guide.style.setProperty('bottom','auto');guide.style.setProperty('padding','4px');guide.style.setProperty('width','max-content');guide.style.setProperty('max-width','calc(100% - 24px)');guide.style.setProperty('background','transparent');guide.style.setProperty('box-shadow','none');guide.style.setProperty('border','0');}else{for(const prop of ['top','bottom','padding','width','max-width','background','box-shadow','border'])guide.style.removeProperty(prop);title.textContent=(en?'Main quest next: ':'主线下一步：')+(departure?(en?'Go to Windchime Town':'前往风铃镇'):talk?(en?'Talk to Luna':'与暮铃交谈'):(en?'Check the garden bell':'查看花园小铃'));guide.append(title);}
     const row=document.createElement('div');guide.append(row);
     const add=(zh,enText,action)=>{const b=document.createElement('button');b.type='button';b.textContent=en?enText:zh;b.onclick=()=>{if(active&&state()===visitedState)action()};row.append(b)};
     if(talk){add('与暮铃交谈','Talk to Luna',()=>approachHomeNpc('muling'));row.lastElementChild.classList.add('sg-main-continue');}
@@ -91,7 +92,7 @@
       hint.textContent=en?'Talk to Luna to continue the story. Optional: explore '+next[2]+'.':'与暮铃交谈推进主线。也可以查看'+next[1]+'（可选）。';
       // Optional book exploration stays in the book menu, not the quest bar.
     }
-    if(ending){add('花园复兴','Garden Restoration',()=>window.GardenProjects?.open?.());add('继续探索','Continue exploring',()=>game.openWorldMap());if(guests.pages>1){add('下一批访客 '+(guestPage+1)+'/'+guests.pages,'Next visitors '+(guestPage+1)+'/'+guests.pages,()=>{guestPage=(guestPage+1)%guests.pages;guideKey='';refreshGuide()});row.lastElementChild.dataset.guestPage=String(guestPage);}}
+    if(ending){if(guests.pages>1){add('下一批访客 '+(guestPage+1)+'/'+guests.pages,'Next visitors '+(guestPage+1)+'/'+guests.pages,()=>{guestPage=(guestPage+1)%guests.pages;guideKey='';refreshGuide()});row.lastElementChild.dataset.guestPage=String(guestPage);}}
     if(departure){
       title.textContent=en?'Main quest next: Go to Windchime Town':'主线下一步：前往风铃镇';
       guide.classList.add('sg-minimal-opening');
@@ -235,7 +236,7 @@
     const reserved=[guide,...document.querySelectorAll('#map-menu,#cb-system-toggle,.sg-hotspot,#tabbar,#yard-cat-switch')].filter(el=>el&&!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none').map(box);
     const pets=(game.yard?.entities||[]).map(e=>{const s=e._renderedYardVisualScale||.78;return {left:ox+(e.x-50*s)*sx,right:ox+(e.x+50*s)*sx,top:oy+(e.y-75*s)*sy,bottom:oy+(e.y+40*s)*sy};});
     const occupied=[...reserved,...pets],npcRects=[],visible=[];
-    const {ids}=syncGuestPage(v),shown=new Set(ids.slice(guestPage*GUESTS_PER_PAGE,(guestPage+1)*GUESTS_PER_PAGE));
+    const {ids}=syncGuestPage(v),shown=new Set(ids.slice(guestPage*guestsPerPage(),(guestPage+1)*guestsPerPage()));
     const residents=npcs.filter(n=>n.postgameTalk&&(n.id==='muling'||shown.has(n.id))).sort((a,b)=>Number(b.id==='muling')-Number(a.id==='muling'));
     const f=window.World?.gardenArtworkRect?.(width,height)||{x:0,y:0,width,height};
     const ground=window.World?.gardenGround?.(width,height)||{left:0,right:width,top:height*.45,bottom:height-20};
@@ -264,7 +265,7 @@
       syncTalkMarker(ctx,width,height,npc,x,y,scale,occupied,cell);
       visible.push({id:npc.id,box:cell.box,body,anchor:cell.x,height:bodyHeight});
     }
-    root.dataset.guestLayout=JSON.stringify({page:guestPage,visible,total:residents.length,pets});
+    root.dataset.guestLayout=JSON.stringify({page:guestPage,pageSize:guestsPerPage(),pages:Math.max(1,Math.ceil(ids.length/guestsPerPage())),visible,total:residents.length,pets});
     window.GardenExploration?.draw?.(root,ctx,width,height,npcRects.map(b=>({left:b.left/kx,top:b.top/ky,right:b.right/kx,bottom:b.bottom/ky})));
   }
   function draw(ctx,width,height,time,{projects=true,residents=true}={}){
