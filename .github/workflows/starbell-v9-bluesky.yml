@@ -1,0 +1,27 @@
+name: Publish approved Starbell V9 video on Bluesky
+on:
+  push:
+    branches: ['social/starbell-v9-launch-20261129']
+    paths: ['.github/workflows/starbell-v9-bluesky.yml']
+permissions:
+  contents: read
+concurrency:
+  group: starbell-v9-bluesky-launch
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: contains(github.event.head_commit.message, 'Publish approved Starbell V9')
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/publish-starbell-v9-bluesky.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/publish-starbell-v9-bluesky.mjs
+        env:
+          MORROW_BLUESKY_HANDLE: morrowwishgames.bsky.social
+          MORROW_BLUESKY_APP_PASSWORD: ${{ secrets.MORROW_BLUESKY_APP_PASSWORD }}
