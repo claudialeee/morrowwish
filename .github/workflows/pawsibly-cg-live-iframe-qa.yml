@@ -1,4 +1,4 @@
-name: Verify actual CrazyGames Pawsibly iframe and real input after cookie consent
+name: Verify actual CrazyGames desktop and mobile launch and real input
 on:
   push:
     branches: [release/pawsibly-five-portals-20261129]
