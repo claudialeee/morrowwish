@@ -3,13 +3,13 @@ window.MORROW_ZH_STORIES=Object.assign(window.MORROW_ZH_STORIES||{},{"ONE-CLICK 
 
 Object.assign(window.MORROW_ZH_STORIES,{"PUBLIC PLAYTEST · PREVIEW":"公开试玩 · 试玩版","A watercolor fantasy RPG. Discover lost memories, befriend companions and uncover the mystery of the Starbell.":"水彩幻想角色扮演游戏。寻回遗失记忆，与伙伴结伴冒险，揭开星铃之谜。","Story-driven RPG":"剧情冒险","Local saves only":"仅本地存档","Play the preview":"开始试玩","Starbell fantasy sanctuary":"星铃幻想圣所"});
 
-Object.assign(window.MORROW_ZH_STORIES,{"FEATURED GAME · PREVIEW":"主推游戏 · 试玩版","Story-driven fantasy RPG":"幻想剧情 RPG","Explore six regions":"探索六大地区","MORE WORLDS TO GET LOST IN":"更多值得沉浸的世界"});
+Object.assign(window.MORROW_ZH_STORIES,{"FEATURED GAME · FREE FULL GAME":"主推游戏 · 免费完整版","Story-driven fantasy RPG":"幻想剧情 RPG","Explore six regions":"探索六大地区","MORE WORLDS TO GET LOST IN":"更多值得沉浸的世界"});
 
 Object.assign(window.MORROW_ZH_STORIES,{"01 / ROLE-PLAYING GAMES":"01 / 角色扮演游戏"});
 
 Object.assign(window.MORROW_ZH_STORIES,{"01 / A WORLD OF ADVENTURE":"01 / 角色扮演游戏","02 / FOUR WORLDS TO GET LOST IN":"02 / 四个值得沉浸的世界","03 / THREE QUICK ESCAPES":"03 / 三场短暂的逃逸"});
 
-Object.assign(window.MORROW_ZH_STORIES,{"Portrait preview":"竖屏试玩版","Landscape preview":"横屏试玩版"});
+Object.assign(window.MORROW_ZH_STORIES,{"Play in portrait":"竖屏游玩","Play in landscape":"横屏游玩"});
 // Preview hosts use separate browser storage; carry the visible language across.
 (function(){
  function syncStarbellLinks(){const lang=document.documentElement.lang.startsWith("zh")?"zh":"en";for(const link of document.querySelectorAll("#rpg a[data-starbell-mode]")){const old=new URL(link.href),url=new URL("/starbell/","https://morrowwish.vercel.app");url.search=old.search;url.searchParams.set("mode",link.dataset.starbellMode==="landscape"?"landscape":"portrait");url.searchParams.set("lang",lang);link.href=url.href;}}
