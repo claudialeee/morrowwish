@@ -788,7 +788,7 @@ try{
 
  // Verify the CrazyGames iframe loads directly into a clean, usable game stage
  // at their documented DPR=1 embed dimensions (not the oversized studio webpage).
- for(const [w,h] of [[907,510],[800,450]]){
+ for(const [w,h] of [[1368,704],[1280,720],[907,510],[800,450],[844,390],[390,844],[320,568]]){
   const iframe=await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:1});
   await iframe.route('**/api/session',route=>route.fulfill({status:204,body:''}));
   const iframeErrors=[];iframe.on('pageerror',e=>iframeErrors.push(e.message));
@@ -801,7 +801,7 @@ try{
     const r=document.getElementById('stage')?.getBoundingClientRect();
     const canvas=document.getElementById('board')?.getBoundingClientRect();
     return {stage:r&&{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height},
-      canvas:canvas&&{width:canvas.width,height:canvas.height},hud:document.getElementById('heistStatus')?.textContent,owner:document.getElementById('guardIntent')?.textContent,
+      canvas:canvas&&{width:canvas.width,height:canvas.height,left:canvas.left,top:canvas.top,right:canvas.right,bottom:canvas.bottom},visibleControls:['roomNum','roomTag','heistStatus','menuButton','guideHelp','tool','wait','bonusQuick'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return{id,left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height,visible:getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).display!=='none'}}),hud:document.getElementById('heistStatus')?.textContent,owner:document.getElementById('guardIntent')?.textContent,
       header:getComputedStyle(document.querySelector('.sitebar')).display,
       studioBack:getComputedStyle(document.getElementById('stageHome')).display,
       menuBack:getComputedStyle(document.getElementById('back')).display,
@@ -825,8 +825,10 @@ try{
     if(w===800)assert.ok(/Knock over a vase|打翻一个花瓶/.test(v.bonusText)&&v.bonusTextFits&&v.bonusWidth>=70,'800px portal must show the complete compact BONUS label: '+JSON.stringify(v));
    assert.ok(v.stage.left>=-1&&v.stage.right<=w+1&&v.stage.bottom<=h+1,
      'Playable canvas must fit CrazyGames '+w+'x'+h+': '+JSON.stringify(v));
-   assert.ok(v.canvas.width>=440&&v.canvas.height>=305,
+   assert.ok(v.canvas.width>=Math.min(440,w-22)&&v.canvas.height>=Math.min(305,(w-22)*.7),
      'Gameplay must remain large and legible at DPR 1: '+JSON.stringify(v));
+   assert.ok(v.canvas.left>=-1&&v.canvas.top>=-1&&v.canvas.right<=w+1&&v.canvas.bottom<=h+1&&Math.abs(v.canvas.width/v.canvas.height-10/7)<.02,'Entire canvas fits, including exit: '+JSON.stringify(v));
+   for(const c of v.visibleControls)assert.ok(c.visible&&c.width>0&&c.height>0&&c.left>=-1&&c.top>=-1&&c.right<=w+1&&c.bottom<=h+1,'Every control fits: '+JSON.stringify(c));
    assert.ok(v.totalWidth<=w+2&&v.totalHeight<=h+2,
      'CrazyGames iframe must not require page scrolling: '+JSON.stringify(v));
    const before=await iframe.evaluate(()=>({...window.__PAWSIBLY_TEST__.getState().cat}));
