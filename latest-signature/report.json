@@ -1,0 +1,1036 @@
+{
+  "sourceCommit": "509c40234e77f0373723703a9134d95d01b03c19",
+  "viewportFix": "20261129-rebased-with-encounter-selection",
+  "method": "Real input only. Resumed previously earned saves. Natural rarity rolls, no seeded randomness or state injection.",
+  "captures": [
+    {
+      "name": "landscape",
+      "width": 1920,
+      "height": 1080,
+      "errors": [
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.013037) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-1.71359) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-6.12485) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-10.5361) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-15.233) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37"
+      ],
+      "failedRequests": [],
+      "duo": {
+        "uses": 1,
+        "elementPair": "fire+grass",
+        "tier": 1,
+        "cinematic": {
+          "remaining": 2.700000000000002,
+          "max": 3.2
+        },
+        "layout": {
+          "source": "63-original-painted-storyboards",
+          "originalArt": true,
+          "actorFallback": false,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "art": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080
+          },
+          "artAspect": 1.7777777777777777,
+          "fullScreenAtmosphere": true,
+          "animatedEffects": true,
+          "paintingDrawCount": 1,
+          "actorLayerCount": 0,
+          "camera": {
+            "zoom": 1.00555606973264,
+            "panX": 3.1928433112417665,
+            "panY": 1.2522769344476363,
+            "rotationRadians": 0.0007197438418705081
+          },
+          "effectPhase": 0.15624999999999944,
+          "effectTier": 1
+        },
+        "onset": 5.284,
+        "frameTime": 13.127,
+        "screenshot": "duo-real.png"
+      },
+      "ssr": null,
+      "rolls": [
+        {
+          "species": "senlin",
+          "rarity": "SR",
+          "level": 2
+        },
+        {
+          "species": "lanbao",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "nainai",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "meidu",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "mengmai",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "jiafei",
+          "rarity": "SR",
+          "level": 1
+        },
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "nainai",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "sanhua",
+          "rarity": "R",
+          "level": 1
+        },
+        {
+          "species": "moqiu",
+          "rarity": "N",
+          "level": 2
+        }
+      ],
+      "battles": [
+        {
+          "species": "qisi",
+          "rarity": "N",
+          "started": 4.782,
+          "before": 1,
+          "after": 2,
+          "earned": true,
+          "resultTime": 134.838,
+          "cats": [
+            {
+              "species": "tangyuan",
+              "level": 2,
+              "rarity": "N"
+            },
+            {
+              "species": "nietu",
+              "level": 1,
+              "rarity": "N"
+            },
+            {
+              "species": "qisi",
+              "level": 1,
+              "rarity": "N"
+            }
+          ]
+        }
+      ],
+      "complete": false,
+      "initial": {
+        "scene": "yard",
+        "catchCount": 1,
+        "cats": [
+          {
+            "species": "tangyuan",
+            "level": 2,
+            "rarity": "N"
+          },
+          {
+            "species": "nietu",
+            "level": 1,
+            "rarity": "N"
+          }
+        ],
+        "pending": true,
+        "duo": 0
+      },
+      "error": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded."
+    },
+    {
+      "name": "portrait",
+      "width": 1080,
+      "height": 1620,
+      "errors": [
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.013037) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-3.28178) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-7.69304) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-12.1043) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.196527) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.989431) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-5.40069) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-8.52939) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-13.2263) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.298667) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-1.70591) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-4.55666) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-9.25355) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-12.0966) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-16.7935) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.298667) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.145399) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-4.55666) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-7.39973) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-10.5361) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-15.5186) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.298667) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-1.72127) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-4.84997) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-9.26123) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-12.1043) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-15.2407) is negative.\n    at VFX.draw (http://127.0.0.1:18963/cat-bond/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18963/cat-bond/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18963/cat-bond/js/game.js?v=release-20261129-509c40234e:544:37"
+      ],
+      "failedRequests": [],
+      "duo": {
+        "uses": 1,
+        "elementPair": "fire+grass",
+        "tier": 1,
+        "cinematic": {
+          "remaining": 2.7500000000000018,
+          "max": 3.2
+        },
+        "layout": {
+          "source": "63-native-portrait-painted-storyboards",
+          "asset": "http://127.0.0.1:18963/cat-bond/assets/mobile-portrait/duo/fire-grass-tier-1.webp?v=portrait-duo-20261127",
+          "originalArt": true,
+          "actorFallback": false,
+          "viewport": {
+            "width": 1080,
+            "height": 1620
+          },
+          "art": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1620
+          },
+          "sourceArt": {
+            "x": -0.3483929443359557,
+            "y": -150.6193652343751,
+            "width": 1080.696785888672,
+            "height": 1921.2387304687502
+          },
+          "artAspect": 0.5625,
+          "fullScreenAtmosphere": false,
+          "animatedEffects": true,
+          "paintingDrawCount": 1,
+          "actorLayerCount": 0,
+          "transition": "full-scene-crossfade",
+          "extendedPainting": false,
+          "opacity": 0.7034118331347404,
+          "camera": {
+            "zoom": 1.0006451721191407,
+            "panX": 0,
+            "panY": 0,
+            "rotationRadians": 0
+          },
+          "effectPhase": 0.1406249999999995,
+          "effectTier": 1
+        },
+        "onset": 5.908,
+        "frameTime": 6.735,
+        "screenshot": "duo-real.png"
+      },
+      "ssr": {
+        "species": "yuelian",
+        "rarity": "SSR",
+        "combatTime": 478.572,
+        "resultTime": 534.538,
+        "before": 5,
+        "after": 6,
+        "owned": {
+          "species": "yuelian",
+          "level": 1,
+          "rarity": "SSR"
+        },
+        "screenshot": "ssr-earned.png"
+      },
+      "rolls": [
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "fanmao",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "qisi",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "youling",
+          "rarity": "SR",
+          "level": 3
+        },
+        {
+          "species": "meidu",
+          "rarity": "N",
+          "level": 2
+        },
+        {
+          "species": "nietu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "abi",
+          "rarity": "N",
+          "level": 2
+        },
+        {
+          "species": "moqiu",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "mengmai",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "youling",
+          "rarity": "SR",
+          "level": 3
+        },
+        {
+          "species": "qisi",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "qisi",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "qisi",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "zherdd",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "baomao",
+          "rarity": "SR",
+          "level": 2
+        },
+        {
+          "species": "mengmai",
+          "rarity": "R",
+          "level": 1
+        },
+        {
+          "species": "nuowei",
+          "rarity": "SR",
+          "level": 2
+        },
+        {
+          "species": "moqiu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "nainai",
+          "rarity": "N",
+          "level": 2
+        },
+        {
+          "species": "doudou",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "yunduo",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "wumao",
+          "rarity": "SR",
+          "level": 3
+        },
+        {
+          "species": "xuewa",
+          "rarity": "R",
+          "level": 1
+        },
+        {
+          "species": "jinjc",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "nainai",
+          "rarity": "N",
+          "level": 2
+        },
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "zherdd",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "mengmai",
+          "rarity": "R",
+          "level": 1
+        },
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "nietu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "nietu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "doudou",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "dundun",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "xuewa",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "mengmai",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "moqiu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "fanmao",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "doudou",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "fanmao",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "lanbao",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "nainai",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "zherdd",
+          "rarity": "R",
+          "level": 1
+        },
+        {
+          "species": "doudou",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "xianluo",
+          "rarity": "SR",
+          "level": 3
+        },
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "lanbao",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "lixiao",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "meidu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "meidu",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "youling",
+          "rarity": "SR",
+          "level": 3
+        },
+        {
+          "species": "senlin",
+          "rarity": "SR",
+          "level": 2
+        },
+        {
+          "species": "zherdd",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "qisi",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "mengmai",
+          "rarity": "R",
+          "level": 1
+        },
+        {
+          "species": "abi",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "tangyuan",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "moqiu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "meidu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "yunduo",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "moqiu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "fanmao",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "mengmai",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "level": 2
+        },
+        {
+          "species": "mengmai",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "niuniu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "meidu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "doudou",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "sanhua",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "lixiao",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "dundun",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "doudou",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "moqiu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "duanduan",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "nietu",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "doudou",
+          "rarity": "N",
+          "level": 2
+        },
+        {
+          "species": "senlin",
+          "rarity": "SR",
+          "level": 2
+        },
+        {
+          "species": "tangyuan",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "dundun",
+          "rarity": "R",
+          "level": 1
+        },
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "level": 2
+        },
+        {
+          "species": "abi",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "niuniu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "duanduan",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "nietu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "nietu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "doudou",
+          "rarity": "N",
+          "level": 2
+        },
+        {
+          "species": "nietu",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "bosi",
+          "rarity": "SR",
+          "level": 3
+        },
+        {
+          "species": "doudou",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "qisi",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "moqiu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "senlin",
+          "rarity": "SR",
+          "level": 2
+        },
+        {
+          "species": "niuniu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "fanmao",
+          "rarity": "R",
+          "level": 2
+        },
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "bosi",
+          "rarity": "SR",
+          "level": 2
+        },
+        {
+          "species": "nietu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "meidu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "abi",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "moqiu",
+          "rarity": "N",
+          "level": 2
+        },
+        {
+          "species": "mengmai",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "tangyuan",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "lixiao",
+          "rarity": "R",
+          "level": 1
+        },
+        {
+          "species": "xuewa",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "duanduan",
+          "rarity": "R",
+          "level": 1
+        },
+        {
+          "species": "doudou",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "nainai",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "nietu",
+          "rarity": "N",
+          "level": 1
+        },
+        {
+          "species": "tangyuan",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "moqiu",
+          "rarity": "N",
+          "level": 3
+        },
+        {
+          "species": "duanduan",
+          "rarity": "R",
+          "level": 3
+        },
+        {
+          "species": "nainai",
+          "rarity": "N",
+          "level": 2
+        },
+        {
+          "species": "yuelian",
+          "rarity": "SSR",
+          "level": 3
+        }
+      ],
+      "battles": [
+        {
+          "species": "qisi",
+          "rarity": "N",
+          "started": 4.969,
+          "before": 1,
+          "after": 2,
+          "earned": true,
+          "resultTime": 104.759,
+          "cats": [
+            {
+              "species": "tangyuan",
+              "level": 2,
+              "rarity": "N"
+            },
+            {
+              "species": "nietu",
+              "level": 2,
+              "rarity": "N"
+            },
+            {
+              "species": "qisi",
+              "level": 1,
+              "rarity": "N"
+            }
+          ]
+        },
+        {
+          "species": "xiaohui",
+          "rarity": "N",
+          "started": 109.365,
+          "before": 2,
+          "after": 3,
+          "earned": true,
+          "resultTime": 174.84,
+          "cats": [
+            {
+              "species": "tangyuan",
+              "level": 3,
+              "rarity": "N"
+            },
+            {
+              "species": "nietu",
+              "level": 2,
+              "rarity": "N"
+            },
+            {
+              "species": "qisi",
+              "level": 1,
+              "rarity": "N"
+            },
+            {
+              "species": "xiaohui",
+              "level": 1,
+              "rarity": "N"
+            }
+          ]
+        },
+        {
+          "species": "nainai",
+          "rarity": "N",
+          "started": 215.3,
+          "before": 3,
+          "after": 4,
+          "earned": true,
+          "resultTime": 275.269,
+          "cats": [
+            {
+              "species": "tangyuan",
+              "level": 3,
+              "rarity": "N"
+            },
+            {
+              "species": "nietu",
+              "level": 2,
+              "rarity": "N"
+            },
+            {
+              "species": "qisi",
+              "level": 1,
+              "rarity": "N"
+            },
+            {
+              "species": "xiaohui",
+              "level": 1,
+              "rarity": "N"
+            },
+            {
+              "species": "nainai",
+              "level": 1,
+              "rarity": "N"
+            }
+          ]
+        },
+        {
+          "species": "mengmai",
+          "rarity": "R",
+          "started": 290.082,
+          "before": 4,
+          "after": 5,
+          "earned": true,
+          "resultTime": 344.891,
+          "cats": [
+            {
+              "species": "tangyuan",
+              "level": 3,
+              "rarity": "N"
+            },
+            {
+              "species": "nietu",
+              "level": 3,
+              "rarity": "N"
+            },
+            {
+              "species": "qisi",
+              "level": 1,
+              "rarity": "N"
+            },
+            {
+              "species": "xiaohui",
+              "level": 1,
+              "rarity": "N"
+            },
+            {
+              "species": "nainai",
+              "level": 1,
+              "rarity": "N"
+            },
+            {
+              "species": "mengmai",
+              "level": 1,
+              "rarity": "R"
+            }
+          ]
+        },
+        {
+          "species": "yuelian",
+          "rarity": "SSR",
+          "started": 477.572,
+          "before": 5,
+          "combatTime": 478.572,
+          "after": 6,
+          "earned": true,
+          "resultTime": 534.538,
+          "cats": [
+            {
+              "species": "tangyuan",
+              "level": 4,
+              "rarity": "N"
+            },
+            {
+              "species": "nietu",
+              "level": 3,
+              "rarity": "N"
+            },
+            {
+              "species": "qisi",
+              "level": 1,
+              "rarity": "N"
+            },
+            {
+              "species": "xiaohui",
+              "level": 1,
+              "rarity": "N"
+            },
+            {
+              "species": "nainai",
+              "level": 1,
+              "rarity": "N"
+            },
+            {
+              "species": "mengmai",
+              "level": 2,
+              "rarity": "R"
+            },
+            {
+              "species": "yuelian",
+              "level": 1,
+              "rarity": "SSR"
+            }
+          ]
+        }
+      ],
+      "complete": false,
+      "initial": {
+        "scene": "yard",
+        "catchCount": 1,
+        "cats": [
+          {
+            "species": "tangyuan",
+            "level": 2,
+            "rarity": "N"
+          },
+          {
+            "species": "nietu",
+            "level": 1,
+            "rarity": "N"
+          }
+        ],
+        "pending": true,
+        "duo": 0
+      }
+    }
+  ],
+  "pass": false,
+  "executionErrors": []
+}

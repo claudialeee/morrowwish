@@ -1,0 +1,15 @@
+{
+  "portraitViewportFix": "20261129-rebased-with-encounter-selection",
+  "worldmapSha256": "d6b8b54e70c1316ffdc8e9e65f5e1c3153537ead7418a4788fe27d5f4cdbfb71",
+  "cssSha256": "a0d3b90dff1329f3a5d6a6f3726ee0cb0a79ff6c4490006095557bc8c831a35c",
+  "sourceCommit": "509c40234e77f0373723703a9134d95d01b03c19",
+  "platform": "gamedistribution",
+  "bytes": 36956901,
+  "sha256": "a0ad725f62625a0b78adfdefd2c8f1bccb2e0e3f23a883dcb74940735d0577d2",
+  "fileCount": 131,
+  "sdkConfigurationPresent": false,
+  "awaitingSdkId": true,
+  "runtimeVerified": false,
+  "portalSaved": false,
+  "reviewReady": false
+}

@@ -1,0 +1,65 @@
+{
+  "sourceCommit": "509c40234e77f0373723703a9134d95d01b03c19",
+  "tests": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 720,
+      "errors": [
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.0895052) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.226287) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.149137) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-1.71233) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-2.93414) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-4.49522) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-5.77778) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-7.90629) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-9.18885) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-10.4714) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-12.511) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-13.7936) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-15.4495) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37",
+        "draw error IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-16.7321) is negative.\n    at VFX.draw (http://127.0.0.1:18964/js/vfx.js?v=runtime-completion-v2-20261125:211:30)\n    at CaptureBattle.draw (http://127.0.0.1:18964/js/battle.js?v=release-20261129-509c40234e:7157:14)\n    at Game.draw (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:621:68)\n    at Game.loop (http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:552:16)\n    at http://127.0.0.1:18964/js/game.js?v=release-20261129-509c40234e:544:37"
+      ],
+      "failedRequests": [],
+      "external": [],
+      "pass": false,
+      "captureEarned": true,
+      "debugHidden": true,
+      "language": "en",
+      "overflow": false,
+      "savedCats": 2,
+      "savedLocalStorageCats": 2
+    },
+    {
+      "name": "y8-standard",
+      "width": 760,
+      "height": 570,
+      "errors": [],
+      "failedRequests": [],
+      "external": [],
+      "pass": true,
+      "debugHidden": true,
+      "language": "en",
+      "overflow": false,
+      "savedCats": 2,
+      "savedLocalStorageCats": 2
+    },
+    {
+      "name": "gamepix-portrait",
+      "width": 720,
+      "height": 1280,
+      "errors": [],
+      "failedRequests": [],
+      "external": [],
+      "pass": true,
+      "debugHidden": true,
+      "language": "en",
+      "overflow": false,
+      "savedCats": 2,
+      "savedLocalStorageCats": 2
+    }
+  ],
+  "portalVerified": false,
+  "pass": false
+}

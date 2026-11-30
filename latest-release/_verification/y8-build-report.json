@@ -1,0 +1,15 @@
+{
+  "portraitViewportFix": "20261129-rebased-with-encounter-selection",
+  "worldmapSha256": "d6b8b54e70c1316ffdc8e9e65f5e1c3153537ead7418a4788fe27d5f4cdbfb71",
+  "cssSha256": "a0d3b90dff1329f3a5d6a6f3726ee0cb0a79ff6c4490006095557bc8c831a35c",
+  "sourceCommit": "509c40234e77f0373723703a9134d95d01b03c19",
+  "platform": "y8",
+  "bytes": 36956752,
+  "sha256": "c85c55cb523c10f15d76446dba0611360545270f15b7966cb924308aeda6874d",
+  "fileCount": 131,
+  "sdkConfigurationPresent": false,
+  "awaitingSdkId": true,
+  "runtimeVerified": false,
+  "portalSaved": false,
+  "reviewReady": false
+}

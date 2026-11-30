@@ -1,0 +1,46 @@
+{
+  "sourceCommit": "509c40234e77f0373723703a9134d95d01b03c19",
+  "catBondCommit": "f5a7e53507875b3357b49bd893b2c3c87f7dd974",
+  "patch": "20261129-rebased-with-encounter-selection",
+  "archives": [
+    {
+      "file": "gamepix/cat-bond-gamepix-candidate.zip",
+      "sha256": "e78a0f7bf882edd5ec83985ed4b5d4ff12451939e7bab1b11336f8c7082691ba",
+      "bytes": 36956119,
+      "portraitArtExact": 63,
+      "crcPass": true,
+      "awaitingSdkId": false
+    },
+    {
+      "file": "y8/cat-bond-y8-awaiting-sdk-id.zip",
+      "sha256": "c85c55cb523c10f15d76446dba0611360545270f15b7966cb924308aeda6874d",
+      "bytes": 36956752,
+      "portraitArtExact": 63,
+      "crcPass": true,
+      "awaitingSdkId": true
+    },
+    {
+      "file": "gamedistribution/cat-bond-gamedistribution-awaiting-sdk-id.zip",
+      "sha256": "a0ad725f62625a0b78adfdefd2c8f1bccb2e0e3f23a883dcb74940735d0577d2",
+      "bytes": 36956901,
+      "portraitArtExact": 63,
+      "crcPass": true,
+      "awaitingSdkId": true
+    },
+    {
+      "file": "itch/internal-standalone-backup.zip",
+      "sha256": "50e9cc46086abf5ceaef1878eb7b54b0d550aa0e3e00c1566ad86cbc1468b491",
+      "bytes": 36956119,
+      "portraitArtExact": 63,
+      "crcPass": true,
+      "awaitingSdkId": false
+    }
+  ],
+  "latestSourceIntegrity": true,
+  "status": "HOLD \u2014 failed or incomplete actual evidence",
+  "technicalPass": false,
+  "visualApproved": false,
+  "portalSaved": false,
+  "productionModified": false,
+  "failure": "exact ZIP capture/save QA failed"
+}

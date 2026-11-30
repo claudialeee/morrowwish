@@ -1,0 +1,15 @@
+{
+  "portraitViewportFix": "20261129-rebased-with-encounter-selection",
+  "worldmapSha256": "d6b8b54e70c1316ffdc8e9e65f5e1c3153537ead7418a4788fe27d5f4cdbfb71",
+  "cssSha256": "a0d3b90dff1329f3a5d6a6f3726ee0cb0a79ff6c4490006095557bc8c831a35c",
+  "sourceCommit": "509c40234e77f0373723703a9134d95d01b03c19",
+  "platform": "itch",
+  "bytes": 36956119,
+  "sha256": "50e9cc46086abf5ceaef1878eb7b54b0d550aa0e3e00c1566ad86cbc1468b491",
+  "fileCount": 130,
+  "sdkConfigurationPresent": false,
+  "awaitingSdkId": false,
+  "runtimeVerified": false,
+  "portalSaved": false,
+  "reviewReady": false
+}
