@@ -26,8 +26,8 @@
     "edited": true
   },
   "renderRun": 46073562456,
-  "approved": false,
-  "published": false,
+  "approved": true,
+  "published": true,
   "shots": [
     {
       "scene": "hook",
@@ -85,5 +85,16 @@
     "openingRms": 117.82,
     "battleRms": 1464,
     "battleLiftDb": 21.82
+  },
+  "publication": {
+    "publishedAt": "2026-11-29",
+    "urls": {
+      "youtube": "https://www.youtube.com/shorts/BynzRRyCAXA",
+      "instagram": "https://www.instagram.com/reel/DgWHOQMsy7c/",
+      "tiktok": "https://www.tiktok.com/@morrowwishgames/video/7713754048796675341",
+      "bluesky": "https://bsky.app/profile/morrowwishgames.bsky.social/post/3n3ihsf5z7w2w"
+    },
+    "vidiqPostId": "77228160-8d4e-4690-ae6f-53ba754db396",
+    "blueskyRun": 46328726301
   }
 }

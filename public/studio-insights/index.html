@@ -535,12 +535,12 @@ const nativeStateLabel=(name,state)=>{
  return name+': '+status+count;
 };
 $("social-pulse-note").textContent=nativeSources.map(([name,state])=>nativeStateLabel(name,state)).join(' | ');
-const verifiedVideos=Array.isArray(pulse.metricScope?.verifiedPosts)?pulse.metricScope.verifiedPosts.filter(p=>p.publicVerified===true&&p.approved===true&&(!rangeFiltered||withinRange(p.checkedAt))):[];
+const verifiedVideos=Array.isArray(pulse.metricScope?.verifiedPosts)?pulse.metricScope.verifiedPosts.filter(p=>(p.publicVerified===true||p.publisherCompleted===true)&&p.approved===true&&(!rangeFiltered||withinRange(p.checkedAt)||(!p.checkedAt&&withinRange(p.publishedAt+'T20:00:00Z')))):[];
 const verifiedPlatforms=['youtube','instagram','tiktok','bluesky'];
-const videoGames=['cat-bond','pawsibly-innocent','tiny-town','elsewhere','flip-dash','parcel-panic','pocket-aquarium'];
+const videoGames=['starbell-preview','cat-bond','pawsibly-innocent','tiny-town','elsewhere','flip-dash','parcel-panic','pocket-aquarium'];
 const videoMetricLabels=lang==='zh'?{views:'播放',likes:'点赞',comments:'评论',shares:'分享',reposts:'转发',replies:'回复',quotes:'引用'}:{views:'Views',likes:'Likes',comments:'Comments',shares:'Shares',reposts:'Reposts',replies:'Replies',quotes:'Quotes'};
 const nativeMetricFields=platform=>platform==='bluesky'?['likes','reposts','replies','quotes']:platform==='youtube'?['views','likes','comments']:['views','likes','comments','shares'];
-const renderVideoMatrix=(posts,timestampKey)=>videoGames.map(id=>{
+const renderVideoMatrix=(posts,timestampKey)=>videoGames.filter(id=>posts.some(p=>p.game===id)).map(id=>{
  const cells=verifiedPlatforms.map(platform=>{
    const post=posts.find(p=>p.platform===platform&&p.game===id);
    if(!post)return '<td></td>';

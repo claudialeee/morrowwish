@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "capturedAt": "2026-11-23T04:00:41.086Z",
-  "nativeWindow": "Seven current evening-repost videos per platform (28 exact active URLs). Morning first-round posts were deleted and their last observed metrics are archived separately.",
+  "capturedAt": "2026-11-30T00:25:04Z",
+  "nativeWindow": "28 current November 22 evening reposts and four November 29 Starbell V9 videos; deleted morning first-round archived separately.",
   "source": "New YouTube IDs from official channel RSS, Instagram/TikTok URLs from completed publisher destination status, Bluesky native-video post IDs and live interactions from public AppView.",
   "refreshMode": "youtube-data-api-v3;instagram-graph-insights; tiktok-display-api-v2; bluesky-public-appview; authorized-owner-worker-cache",
-  "note": "Current active evening repost only. The deleted morning round is preserved separately in publicationRounds; its metrics are never transferred to current post IDs. Current YouTube/Instagram/TikTok counts remain null pending first-party native refresh.",
+  "note": "New video metrics remain null until first-party readout; no historical counts transferred.",
   "accounts": {
     "bluesky": "morrowwishgames.bsky.social",
     "instagram": "morrowwishgames",
@@ -23,27 +23,27 @@
     {
       "id": "youtube",
       "priority": "P1",
-      "phase": "seven-v14-relaunch-native-videos-published",
-      "published": 7,
+      "phase": "approved-campaign-videos-published",
+      "published": 8,
       "failed": 0,
       "views": null,
-      "metricScope": "seven-v14-20261122-native-campaign-videos",
-      "note": "New V14 relaunch videos only. Native counts never use historical post metrics.",
+      "metricScope": "nov22-relaunch-plus-starbell-v9",
+      "note": "Eight exact approved video URLs; totals pending complete first-party readings.",
       "likes": null
     },
     {
       "id": "tiktok",
       "priority": "P1",
-      "phase": "seven-v14-relaunch-native-videos-published",
-      "published": 7,
+      "phase": "approved-campaign-videos-published",
+      "published": 8,
       "failed": 0,
       "views": null,
-      "metricScope": "seven-v14-20261122-native-campaign-videos",
-      "note": "New V14 relaunch videos only. Native counts never use historical post metrics.",
+      "metricScope": "nov22-relaunch-plus-starbell-v9",
+      "note": "Eight exact approved video URLs; totals pending complete first-party readings.",
       "publicationEvidence": {
         "source": "vidiq-completed-destinations",
-        "videoCount": 7,
-        "verifiedAt": "2026-11-23T04:00:41.086Z",
+        "videoCount": 8,
+        "verifiedAt": "2026-11-30T00:25:04Z",
         "individuallyVerified": 7,
         "profileUrl": "https://www.tiktok.com/@morrowwishgames"
       },
@@ -52,35 +52,35 @@
     {
       "id": "instagram",
       "priority": "P1",
-      "phase": "seven-v14-relaunch-native-videos-published",
-      "published": 7,
+      "phase": "approved-campaign-videos-published",
+      "published": 8,
       "failed": 0,
       "views": null,
-      "metricScope": "seven-v14-20261122-native-campaign-videos",
-      "note": "New V14 relaunch videos only. Native counts never use historical post metrics.",
+      "metricScope": "nov22-relaunch-plus-starbell-v9",
+      "note": "Eight exact approved video URLs; totals pending complete first-party readings.",
       "likes": null
     },
     {
       "id": "bluesky",
       "priority": "P2",
-      "phase": "seven-v14-relaunch-native-videos-published",
-      "published": 7,
+      "phase": "approved-campaign-videos-published",
+      "published": 8,
       "failed": 0,
       "views": null,
-      "note": "New V14 relaunch videos only. Native counts never use historical post metrics.",
-      "metricScope": "seven-v14-20261122-native-campaign-videos",
-      "likes": 19,
-      "reposts": 16,
-      "replies": 1,
-      "quotes": 0
+      "note": "Eight exact approved video URLs; totals pending complete first-party readings.",
+      "metricScope": "nov22-relaunch-plus-starbell-v9",
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "quotes": null
     }
   ],
   "metricScope": {
     "type": "approved-short-videos-only",
     "campaignTagPrefix": "mw-shorts-20261122",
     "historicalExcluded": true,
-    "rule": "Exact 28 current V14 social video URLs. Prior and deleted posts excluded, all counts from current native providers only.",
-    "activeApprovedPosts": 28,
+    "rule": "Exact 32 approved active video IDs across two release dates; deleted posts excluded.",
+    "activeApprovedPosts": 32,
     "verifiedPosts": [
       {
         "platform": "youtube",
@@ -529,6 +529,77 @@
         "lastVerifiedAt": "2026-11-23T04:00:41.086Z",
         "replies": 0,
         "quotes": 0
+      },
+      {
+        "platform": "youtube",
+        "game": "starbell-preview",
+        "url": "https://www.youtube.com/shorts/BynzRRyCAXA",
+        "publishedAt": "2026-11-29",
+        "approved": true,
+        "publicVerified": false,
+        "publisherCompleted": true,
+        "views": null,
+        "likes": null,
+        "comments": null,
+        "shares": null,
+        "dataSource": null,
+        "pendingNativeRefresh": true,
+        "lastVerifiedAt": null,
+        "checkedAt": null
+      },
+      {
+        "platform": "instagram",
+        "game": "starbell-preview",
+        "url": "https://www.instagram.com/reel/DgWHOQMsy7c/",
+        "publishedAt": "2026-11-29",
+        "approved": true,
+        "publicVerified": false,
+        "publisherCompleted": true,
+        "views": null,
+        "likes": null,
+        "comments": null,
+        "shares": null,
+        "dataSource": null,
+        "pendingNativeRefresh": true,
+        "lastVerifiedAt": null,
+        "checkedAt": null
+      },
+      {
+        "platform": "tiktok",
+        "game": "starbell-preview",
+        "url": "https://www.tiktok.com/@morrowwishgames/video/7713754048796675341",
+        "publishedAt": "2026-11-29",
+        "approved": true,
+        "publicVerified": false,
+        "publisherCompleted": true,
+        "views": null,
+        "likes": null,
+        "comments": null,
+        "shares": null,
+        "dataSource": null,
+        "pendingNativeRefresh": true,
+        "lastVerifiedAt": null,
+        "checkedAt": null
+      },
+      {
+        "platform": "bluesky",
+        "game": "starbell-preview",
+        "url": "https://bsky.app/profile/morrowwishgames.bsky.social/post/3n3ihsf5z7w2w",
+        "publishedAt": "2026-11-29",
+        "approved": true,
+        "publicVerified": true,
+        "publisherCompleted": true,
+        "views": null,
+        "likes": null,
+        "comments": null,
+        "shares": null,
+        "reposts": null,
+        "replies": null,
+        "quotes": null,
+        "dataSource": null,
+        "pendingNativeRefresh": true,
+        "lastVerifiedAt": "2026-11-30T00:25:04Z",
+        "checkedAt": null
       }
     ],
     "campaignStart": "2026-11-22"
@@ -1153,6 +1224,47 @@
             "quotes": 0,
             "status": "native_snapshot",
             "capturedAt": "2026-11-23T04:00:41.086Z"
+          }
+        }
+      },
+      {
+        "id": "starbell-v9",
+        "label": {
+          "zh": "11/29 星铃回响 V9",
+          "en": "Nov 29 Starbell V9"
+        },
+        "status": "active",
+        "publishedWindow": "2026-11-29 PT",
+        "verifiedAt": "2026-11-30T00:25:04Z",
+        "postsCount": 4,
+        "platforms": {
+          "youtube": {
+            "posts": 1,
+            "views": null,
+            "likes": null,
+            "status": "pending_native_refresh",
+            "capturedAt": null
+          },
+          "instagram": {
+            "posts": 1,
+            "views": null,
+            "likes": null,
+            "status": "pending_native_refresh",
+            "capturedAt": null
+          },
+          "tiktok": {
+            "posts": 1,
+            "views": null,
+            "likes": null,
+            "status": "pending_native_refresh",
+            "capturedAt": null
+          },
+          "bluesky": {
+            "posts": 1,
+            "views": null,
+            "likes": null,
+            "status": "pending_native_refresh",
+            "capturedAt": null
           }
         }
       }

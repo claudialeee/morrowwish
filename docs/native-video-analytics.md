@@ -34,3 +34,6 @@ The first-round per-post URLs and captured readings are retained for audit, mark
 ## Verify a release
 
 Read the authenticated `GET /api/summary?days=7` and check `socialPulse.nativeYouTube`, `nativeInstagram`, `nativeTikTok`, `nativeBluesky`, and `metricScope.verifiedPosts`. Confirm the official timestamp, seven matched posts, and Cat Bond and Pawsibly Innocent metrics in the dashboard. The protected platform-specific `/status` and `POST /refresh` routes help diagnose credentials and API coverage. An unauthenticated request to the schedule endpoint must return 401. In Actions, select **Refresh first-party video metrics** to run the same authenticated request that scheduled runs use. Check the printed status and later confirm a scheduled run advances the dashboard timestamp.
+
+## November 29 Starbell V9 launch
+Four approved V9 posts extend the active allowlist to eight per platform (32 total); the prior 28-post evening round and deleted morning archive remain separate. Starbell uses the existing `starbell-preview` dashboard game ID. Publisher completion is recorded independently from native public verification, and no readings are inherited.

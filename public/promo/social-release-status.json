@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-11-23T04:00:41.086Z",
+  "updatedAt": "2026-11-30T00:25:04Z",
   "studio": "Morrow Wish",
   "goal": "attributed homepage visitors and real game starts, not video impressions",
-  "accuracyNote": "Only 28 newly completed V14 relaunch videos on 2026-11-22 Pacific. YouTube official channel RSS; Instagram/TikTok completed publisher destination URLs; Bluesky official AppView native video posts. All replaced historical video IDs excluded. New videos have no inherited views.",
+  "accuracyNote": "28 active Nov 22 relaunch videos plus four approved Nov 29 Starbell V9 videos. Publisher completion is not independent public visibility. Exact IDs only; deleted posts excluded; missing metrics null.",
   "statusLegend": {
     "ready": "video verified and saved",
     "rendering": "recording or rendering",
@@ -552,6 +552,88 @@
         }
       },
       "metricoolV12PostId": 437823999
+    },
+    {
+      "slug": "starbell-preview",
+      "name": "Echoes of the Starbell",
+      "hook": "You thought this was a new journey. But your story began long before you woke up.",
+      "media": "/promo/starbell/story-trailer-en-v9-46073562456.mp4",
+      "cover": "/promo/starbell/story-trailer-en-v9-46073562456.jpg",
+      "production": "ready",
+      "approved": true,
+      "publishedAt": "2026-11-29",
+      "trackedTrailerVersion": "V9",
+      "timezone": "America/Los_Angeles",
+      "social": {
+        "youtube": "published",
+        "instagram": "published",
+        "tiktok": "published",
+        "bluesky": "published"
+      },
+      "socialUrls": {
+        "youtube": "https://www.youtube.com/shorts/BynzRRyCAXA",
+        "instagram": "https://www.instagram.com/reel/DgWHOQMsy7c/",
+        "tiktok": "https://www.tiktok.com/@morrowwishgames/video/7713754048796675341",
+        "bluesky": "https://bsky.app/profile/morrowwishgames.bsky.social/post/3n3ihsf5z7w2w"
+      },
+      "socialVerification": {
+        "youtube": {
+          "source": "vidiq-completed-destination",
+          "publicVerified": false,
+          "publisherCompleted": true,
+          "checkedAt": "2026-11-30T00:25:04Z",
+          "views": null,
+          "likes": null,
+          "comments": null,
+          "pendingNativeRefresh": true
+        },
+        "instagram": {
+          "source": "vidiq-completed-destination",
+          "publicVerified": false,
+          "publisherCompleted": true,
+          "checkedAt": "2026-11-30T00:25:04Z",
+          "views": null,
+          "likes": null,
+          "comments": null,
+          "pendingNativeRefresh": true
+        },
+        "tiktok": {
+          "source": "vidiq-completed-destination",
+          "publicVerified": false,
+          "publisherCompleted": true,
+          "checkedAt": "2026-11-30T00:25:04Z",
+          "views": null,
+          "likes": null,
+          "comments": null,
+          "pendingNativeRefresh": true
+        },
+        "bluesky": {
+          "source": "bluesky-public-appview",
+          "publicVerified": true,
+          "publisherCompleted": true,
+          "checkedAt": "2026-11-30T00:25:04Z",
+          "views": null,
+          "likes": null,
+          "comments": null,
+          "pendingNativeRefresh": true
+        }
+      },
+      "music": {
+        "title": "Soar",
+        "artist": "Scott Buckley",
+        "license": "CC BY 4.0",
+        "source": "https://www.scottbuckley.com.au/library/soar/",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "edited": true
+      },
+      "evidence": {
+        "renderRun": 46073562456,
+        "seconds": 29,
+        "vidiqPostId": "77228160-8d4e-4690-ae6f-53ba754db396",
+        "blueskyRun": 46328726301,
+        "creditReply": "https://bsky.app/profile/morrowwishgames.bsky.social/post/3n3ihsgjnpj2k",
+        "nativeClickableLinkVerified": true
+      }
     }
   ],
   "excludedGames": 8,
@@ -568,20 +650,20 @@
     "approved": false
   },
   "summary": {
-    "activeGames": 7,
+    "activeGames": 8,
     "retiredGamesExcluded": 8,
-    "verifiedGameVideos": 7,
+    "verifiedGameVideos": 8,
     "verifiedMontageVideos": 0,
     "scheduledAutomaticPosts": 0,
-    "publishedPostsInThisCampaign": 28,
-    "verification": "28 native video URLs in approved campaign snapshot: YouTube 7 (prior owner-library verified snapshot; four vidIQ drafts still exist and are not the publication source), TikTok 7 (prior public feed verified snapshot; current vidIQ status completed), Instagram 7 (owner insights snapshot), Bluesky 7 (fresh vidIQ status completed). No Metricool posts re-enabled.",
+    "publishedPostsInThisCampaign": 32,
+    "verification": "28 Nov 22 approved URLs plus four Starbell V9 completed publisher URLs; Bluesky native video and link verified.",
     "pausedDraftPosts": 64,
     "blockedReason": "Metricool free plan account limit; paused drafts remain disabled. Use platform-native posts only.",
     "v3PreviewReelsCreated": 7,
     "v3ReviewPage": "/promo/review-v3/",
     "v3SourceProvenance": "Actual game browser capture (GitHub Actions 44878977106 and 44879297287)",
     "originalRejectedPostsStillPaused": 25,
-    "approvedGameVideos": 7,
+    "approvedGameVideos": 8,
     "scheduledMetricoolPostRecords": 16,
     "rejectedOldVideosIncluded": 0,
     "approvalRequired": false
@@ -591,22 +673,22 @@
     "excludePriorPublicShorts": true,
     "excludeOwnerRejectedDrafts": true,
     "historicalPlatformViewsExcluded": true,
-    "verifiedNativePosts": 28,
+    "verifiedNativePosts": 32,
     "perPlatform": {
       "youtube": {
-        "published": 7,
+        "published": 8,
         "failed": 0
       },
       "tiktok": {
-        "published": 7,
+        "published": 8,
         "failed": 0
       },
       "instagram": {
-        "published": 7,
+        "published": 8,
         "failed": 0
       },
       "bluesky": {
-        "published": 7,
+        "published": 8,
         "failed": 0
       }
     },

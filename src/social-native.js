@@ -1,6 +1,6 @@
 // D1 coordinates refreshes across Cloudflare isolates. Only successful provider
 // responses replace the last reading, and a failed attempt has its own cooldown.
-export const SOCIAL_EXPECTED_POSTS = 7;
+export const SOCIAL_EXPECTED_POSTS = 8;
 export const socialCount = value =>
   (typeof value === "number" || typeof value === "string" && /^\d+$/.test(value)) &&
   Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
@@ -90,7 +90,7 @@ export function socialOverlay(base, state, status, { id, name, source, metrics, 
         const reading = readings.get(post.game);
         return {
           platform: id, game: post.game, url: post.url, publishedAt: post.publishedAt,
-          approved: true, publicVerified: true, checkedAt: reading ? state.checkedAt : null,
+          approved: true, publisherCompleted: post.publisherCompleted ?? true, publicVerified: reading ? true : post.publicVerified, checkedAt: reading ? state.checkedAt : null,
           dataSource: reading ? source : null,
           ...Object.fromEntries([...new Set(["views", ...metrics])].map(metric => [metric, socialCount(reading?.[metric])]))
         };
