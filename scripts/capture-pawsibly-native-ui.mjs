@@ -15,7 +15,7 @@ async function read(p){return p.evaluate(()=>({room:document.querySelector('#roo
 async function tap(o,x,y){if(o.w<o.h)await o.page.touchscreen.tap(x,y);else await o.page.mouse.click(x,y);}
 async function act(o,l,wait=120){await o.page.keyboard.press(key[l]);await o.page.waitForTimeout(wait);}
 async function geometry(o){
- const {page:p,w,h}=o;const g=await p.evaluate(()=>{const box=id=>{let a=document.getElementById(id).getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height}};return {board:box('board'),controls:box('stageControls'),guide:box('guideHelp'),status:box('heistStatus'),bonus:box('bonusQuick'),yarn:box('tool'),wait:box('wait'),menu:box('menuButton'),strategy:box('roomStrategy'),testHook:!!window.__PAWSIBLY_TEST__,externalLinks:[...document.querySelectorAll('a[href]')].map(x=>x.href)};});
+ const {page:p,w,h}=o;const g=await p.evaluate(()=>{const box=id=>{let a=document.getElementById(id).getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height}};return {board:box('board'),controls:box('stageControls'),guide:box('guideHelp'),status:box('heistStatus'),bonus:box('bonusQuick'),yarn:box('tool'),wait:box('wait'),menu:box('menuButton'),strategy:box('roomStrategy'),stage:box('stage'),header:box('roomNum'),roomTitle:box('roomTag'),testHook:!!window.__PAWSIBLY_TEST__,externalLinks:[...document.querySelectorAll('a[href]')].map(x=>x.href)};});
  for(const [name,a] of Object.entries(g)){if(name==='testHook'||name==='externalLinks'||(name==='strategy'&&a.h===0))continue;assert.ok(a.w>0&&a.h>0&&a.x>=-1&&a.y>=-1&&a.x+a.w<=w+1&&a.y+a.h<=h+1,JSON.stringify({name,g,w,h}));}
  if(!o.reference){assert.equal(g.testHook,false);assert.deepEqual(g.externalLinks,[]);}assert.ok(g.board.w/g.board.h>1.4&&g.board.w/g.board.h<1.46,JSON.stringify(g));
  const occupancy=g.board.w/Math.min(w,h*10/7);assert.ok(occupancy>=.45,JSON.stringify({occupancy,w,h,g}));
@@ -79,7 +79,7 @@ async function clip(w,h,name){
   assert.match((await read(o.page)).room,/02/);
   geometryProof.push(await geometry(o));let second=await read(o.page);
   for(const l of routes[1]){
-   await act(o,l,long?850:400);second=await read(o.page);
+   await act(o,l,long?850:400);await geometry(o);second=await read(o.page);
    if(second.visibleResult||Date.now()-start>=target*1000-300)break;
   }
   assert.ok(second.steps>0,'Next room must show actual continued play');console.log('second room',second);
@@ -93,7 +93,7 @@ async function parity(w,h,cg){
  const [a,b]=await Promise.all([open(w,h,1,false,cg,true),open(w,h,1,false,cg,false)]);
  try{
   const ga=await geometry(a),gb=await geometry(b);
-  for(const key of ['board','controls','guide','status','bonus','yarn','wait','menu','strategy']){
+  for(const key of ['board','controls','guide','status','bonus','yarn','wait','menu','strategy','stage','header','roomTitle']){
    for(const axis of ['x','y','w','h'])assert.ok(Math.abs(ga[key][axis]-gb[key][axis])<=2,JSON.stringify({w,h,cg,key,axis,website:ga[key],portable:gb[key]}));
   }
   assert.ok(await b.page.locator('#mw-game-settings').count(),'Official settings must be present');

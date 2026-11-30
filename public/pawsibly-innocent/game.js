@@ -1050,6 +1050,8 @@ function round(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRec
 function ellipse(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
 function stroke(x1,y1,x2,y2,color,width=2){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
 function label(txt,x,y,font,color){ctx.fillStyle=color;ctx.font=font;ctx.textAlign="center";ctx.fillText(txt,x,y)}
+// World-coordinate labels must remain wholly inside the logical 840×588 board.
+function boardLabel(txt,x,y,font,color){ctx.font=font;const m=ctx.measureText(txt);const half=m.width/2;const top=m.actualBoundingBoxAscent||parseFloat(font.match(/(\d+)px/)?.[1]||16);const bottom=m.actualBoundingBoxDescent||4;label(txt,Math.max(half+6,Math.min(834-half,x)),Math.max(top+6,Math.min(582-bottom,y)),font,color)}
 function fishDraw(x,y,t){ctx.save();ctx.translate(x,y+Math.sin(t*.003+x)*3);ctx.rotate(-.2);ctx.scale(1.12,1.12);ellipse(0,0,21,11,"#ffb965");ctx.fillStyle="#f8c77e";ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(35,-16);ctx.lineTo(33,16);ctx.closePath();ctx.fill();shape(-9,-3,2.5,"#664550");stroke(-2,0,4,0,"#fff0d2",2);ctx.restore()}
 function vaseDraw(x,y,broken,t){if(broken){ellipse(x,y+17,21,6,"#dbb4c7");shape(x-11,y+10,6,"#df9bcb");shape(x+11,y+12,5,"#edbcd4");return}
 ellipse(x,y+18,19,6,"#ca9bc0");ctx.fillStyle="#b987b9";ctx.beginPath();ctx.moveTo(x-14,y-15);ctx.lineTo(x+14,y-15);ctx.lineTo(x+20,y+11);ctx.quadraticCurveTo(x,y+26,x-20,y+11);ctx.closePath();ctx.fill();round(x-17,y-17,34,6,3,"#e4b5d5");stroke(x,y-14,x-4,y-34,"#7caa85",3);stroke(x,y-22,x+15,y-38,"#7caa85",3);ellipse(x-14,y-33,9,5,"#81b885");ellipse(x+17,y-40,10,5,"#81b885")}
@@ -1140,7 +1142,7 @@ if((route.length||s.routePause)&&s.routeTarget){const p=s.routeTarget,x=p.x*T+42
 if(s.routePause&&s.routeStop){const p=s.routeStop;round(p.x*T+7,p.y*T+7,T-14,T-14,11,"#d97b7b42");label("Ⅱ",p.x*T+67,p.y*T+19,"bold 19px system-ui","#a94358");}if(s.noise){
  yarnDraw((s.noise.x+.5)*T,(s.noise.y+.5)*T,time);
  ctx.save();ctx.strokeStyle="#af6bcb88";ctx.lineWidth=4;ctx.setLineDash([5,9]);ctx.beginPath();ctx.moveTo((s.human.x+.5)*T,(s.human.y+.5)*T);ctx.lineTo((s.noise.x+.5)*T,(s.noise.y+.5)*T);ctx.stroke();ctx.restore();
- label("?",(s.noise.x+.5)*T,(s.noise.y+.5)*T-27,"bold 30px system-ui","#9d5fbc");
+ boardLabel("?",(s.noise.x+.5)*T,(s.noise.y+.5)*T-27,"bold 30px system-ui","#9d5fbc");
 }
 if(s.throwTrail&&time-s.throwTrail.at<950){const from=s.throwTrail.from,to=s.throwTrail.to,f=Math.max(0,Math.min(1,(time-s.throwTrail.at)/650));
  const sx=(from.x+.5)*T,sy=(from.y+.5)*T,ex=(to.x+.5)*T,ey=(to.y+.5)*T;
@@ -1155,7 +1157,7 @@ if(s.guardTarget&&!equal(s.guardTarget,s.human)&&!["sleep","distracted"].include
 if(s.alert>0||s.finalAlert){
  const listening=s.guardMode==="investigate";
  ellipse((s.human.x+.5)*T,(s.human.y+.5)*T+7,37,29,listening?"#b490d944":"#fa999744");
- label(listening?"?":"!",(s.human.x+.5)*T+25,(s.human.y+.5)*T-33,"bold 26px Fredoka",listening?"#9b66b8":"#e76e7a");
+ boardLabel(listening?"?":"!",(s.human.x+.5)*T+25,(s.human.y+.5)*T-33,"bold 26px Fredoka",listening?"#9b66b8":"#e76e7a");
 }
 const hu=s.human,ca=s.cat;
  // Both the owner and cat use the same smooth animation window.
@@ -1169,7 +1171,7 @@ const hu=s.human,ca=s.cat;
  const easing=glide*glide*(3-2*glide);
  const hx=(s.humanFrom.x+(hu.x-s.humanFrom.x)*easing+.5)*T;
  const hy=(s.humanFrom.y+(hu.y-s.humanFrom.y)*easing+.5)*T;
- humanDraw(hx,hy+10,time);
+ humanDraw(hx,Math.max(57,Math.min(552,hy+10)),time);
  // Occupied collectibles must remain legible above an owner or vacuum.
  for(const obstacle of [s.human,s.vacuum])if(obstacle&&s.fish.some(f=>equal(f,obstacle)&&!s.taken.has(key(f)))){
   const x=obstacle===s.human?hx:(obstacle.x+.5)*T,y=obstacle===s.human?hy:(obstacle.y+.5)*T;
@@ -1210,15 +1212,15 @@ const hu=s.human,ca=s.cat;
   label(msg,bx,by+2,"bold 14px Nunito,system-ui","#805875");
  }
  if(s.yarnAnimating){
-   label(lang==="zh"?"去看看！":"CHECKING!",hx,hy-50,"bold 14px Nunito,system-ui","#9b58b8");
+   if(!speaking)boardLabel(lang==="zh"?"去看看！":"CHECKING!",hx,hy-50,"bold 14px Nunito,system-ui","#9b58b8");
    // Show the investigation movement rather than teleporting at 240ms/step.
    const bx=(s.noise.x+.5)*T,by=(s.noise.y+.5)*T;
    ctx.save();ctx.strokeStyle="#bd7fc9aa";ctx.lineWidth=3;ctx.setLineDash([6,7]);
    ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(bx,by);ctx.stroke();ctx.restore();
  }
- if(s.sleepTurns>0){label("Z z z",hx,hy-41+Math.sin(time*.004)*3,"bold 18px Nunito, system-ui","#816d9e");}
- if(!hidden(ca)){catDraw(catX,catY+9+Math.sin(time*.007)*2-hop,time)}
- else{catDraw(catX,catY+17-hop,time);round(ca.x*T+15,ca.y*T+45,54,27,5,"#e2b380");label("♡",(ca.x+.5)*T,ca.y*T+67,"19px system-ui","#c18395")}
+ if(s.sleepTurns>0){boardLabel("Z z z",hx,hy-41+Math.sin(time*.004)*3,"bold 18px Nunito, system-ui","#816d9e");}
+ if(!hidden(ca)){catDraw(catX,Math.max(save.cat===2?64:51,Math.min(552,catY+9+Math.sin(time*.007)*2-hop)),time)}
+ else{catDraw(catX,Math.max(save.cat===2?64:51,Math.min(552,catY+17-hop)),time);round(ca.x*T+15,ca.y*T+45,54,27,5,"#e2b380");label("♡",(ca.x+.5)*T,ca.y*T+67,"19px system-ui","#c18395")}
 if(s.exposure>0&&!s.done){ctx.save();ctx.strokeStyle=s.exposure>=detectionLimit()?"#ed435e":"#f59b45";ctx.lineWidth=5;ctx.beginPath();ctx.arc((ca.x+.5)*T,(ca.y+.5)*T,34+Math.sin(time*.012)*4,0,Math.PI*2);ctx.stroke();ctx.restore()}
 if(firstHeistActive()&&!menuOpen&&aimingYarn&&equal(s.coachTile,FIRST_HEIST_YARN))guideTag(FIRST_HEIST_YARN,lang==="zh"?"扔到这里":"Throw here",34,"#784d91");
  if(firstHeistActive()&&!menuOpen&&!aimingYarn&&!s.yarnAnimating){if(!s.started){guideTag(s.cat,lang==="zh"?"你的小猫":"Your cat",38);guideTag(s.human,lang==="zh"?"主人":"Owner",36,"#9b415f");guideTag(s.door,lang==="zh"?"猫门 · 需3条鱼":"Exit · 3 fish",-69);}else if(s.got>=NEED&&s.exposure===0&&equal(s.coachTile,s.door)){guideTag(s.door,lang==="zh"?"从这里逃走！":"Escape here!",-69,"#376a48");}}

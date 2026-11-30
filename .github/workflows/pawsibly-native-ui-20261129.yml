@@ -1,4 +1,4 @@
-name: Pawsibly final native high-DPI portrait and gameplay promo art
+name: Pawsibly full-frame safe HUD and authentic media
 on:
   push:
     branches: ['release/pawsibly-five-portals-20261129']
@@ -12,9 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [portrait, promo, parity]
+        mode: [parity, qa, shots, cgwide, portrait, wide, fourthree, promo]
     env:
-      SOURCE_SHA: 8241e7a13b6e3f5aaaf666144436691932d8fd2b
+      SOURCE_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
