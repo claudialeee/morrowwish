@@ -89,7 +89,19 @@ async function toDetails(page,ctx,id,log){
    const p=ctx.pages().find(p=>/crazygames\.com\/preview\//.test(p.url()));
    if(p){
      await p.getByText(/Requirements|Back to my draft/i).first().waitFor({timeout:25000}).catch(()=>{});
-     const essential=p.getByRole('button',{name:/^Only Essential$/i}).first();if(await essential.isVisible().catch(()=>false))await essential.click();
+     for(let i=0;i<8;i++){
+       const essential=p.getByRole('button',{name:/^Only Essential$/i}).first();
+       if(await essential.isVisible().catch(()=>false)){await essential.click({timeout:4000}).catch(()=>{});await sleep(700);}
+       const cf=p.frames().filter(f=>f!==p.mainFrame());
+       for(const f of cf){
+        const reject=f.getByRole('button',{name:/^(only essential|reject all|reject all cookies|decline all|necessary only|continue without accepting|reject)$/i}).first();
+        if(await reject.isVisible().catch(()=>false)){await reject.click({timeout:4000}).catch(()=>{});await sleep(700);}
+       }
+       const dialogs=await p.locator('iframe[title="SP Consent Message"]:visible').count();
+       if(!dialogs&&i>=2)break;await sleep(500);
+     }
+     rec.consentFrames=await p.locator('iframe[title="SP Consent Message"]:visible').count();save();
+     if(rec.consentFrames)throw Error('Cookie consent requires a visible opt-out control; cannot proceed through dialog');
      await observe(p,'actual-preview-controls');
      const cont=p.getByRole('button',{name:'Continue',exact:true}).or(p.getByRole('link',{name:'Continue',exact:true})).first();
      if(await cont.count()&&await cont.isVisible()&&await cont.isEnabled()){
@@ -97,7 +109,7 @@ async function toDetails(page,ctx,id,log){
        if(qa){page=qa;await loaded(page);st=await observe(page,'actual-qa-editor');if(st.txt.includes('Cover images'))return page;}
      }else{
        const back=p.getByRole('button',{name:/^Back to my draft$/i}).or(p.getByRole('link',{name:/^Back to my draft$/i})).first();
-       if(await back.count()&&await back.isVisible()&&await back.isEnabled()){await back.click();await sleep(1800);const returned=ctx.pages().find(q=>q.url().startsWith(ROOT+'/games/'+id));if(returned){page=returned;await loaded(page);st=await observe(page,'returned-draft-editor');await inspectSteps(page,'returned');if(st.txt.includes('Cover images'))return page;}}
+       if(await back.count()&&await back.isVisible()&&await back.isEnabled()){await back.click({timeout:10000});await sleep(2800);const returned=ctx.pages().find(q=>q!==page&&q.url().startsWith(ROOT+'/games/'+id))||ctx.pages().find(q=>q.url().startsWith(ROOT+'/games/'+id));if(returned){page=returned;await loaded(page);st=await observe(page,'returned-draft-editor');await inspectSteps(page,'returned');if(st.txt.includes('Cover images'))return page;const step=page.getByRole('button',{name:/^(3\s*)?(game )?details$/i}).or(page.getByRole('tab',{name:/^(3\s*)?(game )?details$/i})).or(page.getByRole('link',{name:/^(3\s*)?(game )?details$/i})).first();if(await step.count()&&await step.isVisible()&&await step.isEnabled()){await step.click();await loaded(page);st=await observe(page,'returned-details-step');if(st.txt.includes('Cover images'))return page;}}}
        if(!st.txt.includes('Cover images')&&!st.txt.includes('QA Results'))throw Error('Preview has no enabled Continue to Details; actual return-to-draft controls recorded');
      }
    }
