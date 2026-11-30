@@ -1,0 +1,42 @@
+name: Cat Bond current three platform build QA
+on:
+  push:
+    branches: [review/cat-bond-four-platform-media-20261129]
+    paths: [.github/workflows/cat-bond-platform-build-final.yml, scripts/cat-bond-platform-build-final.py, scripts/cat-bond-platform-build-smoke.mjs]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: cat-bond-current-y8-package
+          run-id: 46350498444
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .check/portal-source
+      - name: Prepare current separate builds
+        env:
+          Y8_APP_ID: ${{ vars.Y8_APP_ID }}
+          Y8_GAME_ID: ${{ vars.Y8_GAME_ID }}
+          GD_GAME_ID: ${{ vars.GD_GAME_ID }}
+        run: python3 scripts/cat-bond-platform-build-final.py
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/cat-bond-platform-build-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cat-bond-three-current-platform-builds
+          path: |
+            .check/portal-final/*.zip
+            .check/portal-final/*.json
+            .check/portal-final/*.jpg
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
