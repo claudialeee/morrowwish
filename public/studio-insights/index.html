@@ -470,7 +470,7 @@ $("games").innerHTML=displayOrder.map(gameId=>{
  return '<tr class="'+(['pawsibly-innocent','elsewhere','tiny-town'].includes(x.game)?'focus':'')+'"><td><a class="game-name" href="'+url+'">'+escapeHTML(label)+'</a></td><td>' +pageCell+'</td><td>'+startCell+'</td><td>'+finishedCell+'</td><td>'+num('retries')+'</td><td>'+c1+'</td><td>'+c2+'</td><td>'+c3+'</td><td>'+observed(hm.uniqueBrowsers)+'</td><td>'+(duration!==''?t('seconds',{n:duration}):'')+'</td><td>'+d1+'</td><td>'+observed(hm.shareClicks)+'</td></tr>';
 }).join("");
 const channels=Array.isArray(j.byChannel)?j.byChannel:[];
-const sourceAliases={itch:['itch','itch.io','itchio','itch.zone'],youtube:['youtube','youtube.com','youtu.be','m.youtube.com'],tiktok:['tiktok','tiktok.com'],instagram:['instagram','instagram.com','l.instagram.com'],bluesky:['bluesky','bsky.app','bsky.social']};
+const sourceAliases={gamepix:['gamepix','gamepix.com'],itch:['itch','itch.io','itchio','itch.zone'],youtube:['youtube','youtube.com','youtu.be','m.youtube.com'],tiktok:['tiktok','tiktok.com'],instagram:['instagram','instagram.com','l.instagram.com'],bluesky:['bluesky','bsky.app','bsky.social']};
 const siteFor=id=>channels.filter(x=>(sourceAliases[id]||[]).some(s=>String(x.source||'').toLowerCase()===s||String(x.source||'').toLowerCase().endsWith('.'+s)));
 const totalOf=(rows,k)=>rows.reduce((n,x)=>n+Number(x[k]||0),0);
 const rangeFiltered=reportQuery!==BASE_QUERY;
@@ -484,13 +484,13 @@ const withinRange=value=>{
  return day>=j.range.start&&day<=j.range.end;
 };
 const pulse=j.socialPulse||{},reportedPlatforms=Array.isArray(pulse.platforms)?pulse.platforms:[];
-const fallbackIds=['youtube','tiktok','instagram','bluesky','itch'];
-const platformNames={itch:'itch.io',youtube:'YouTube Shorts',tiktok:'TikTok',instagram:'Instagram Reels',bluesky:'Bluesky'};
+const fallbackIds=['youtube','tiktok','instagram','bluesky','gamepix','itch'];
+const platformNames={gamepix:'GamePix',itch:'itch.io',youtube:'YouTube Shorts',tiktok:'TikTok',instagram:'Instagram Reels',bluesky:'Bluesky'};
 // The dashboard lists only live channels. A launch-status change requires
 // an explicit channel allowlist update, not a speculative future placeholder.
 // Blank native-view cells indicate that comparable video views are unavailable.
 const platformIds=new Set(fallbackIds);
-const platforms=reportedPlatforms.length?reportedPlatforms.filter(p=>platformIds.has(p.id)):fallbackIds.map(id=>({id,priority:'',views:null,published:null}));
+const platforms=fallbackIds.filter(id=>id==='gamepix'||!reportedPlatforms.length||reportedPlatforms.some(p=>p.id===id)).map(id=>reportedPlatforms.find(p=>p.id===id)||({id,priority:'',views:null,published:null}));
 // Keep itch.io at the bottom of the channel table, regardless of API order.
 platforms.sort((a,b)=>(a.id==='itch')-(b.id==='itch')||fallbackIds.indexOf(a.id)-fallbackIds.indexOf(b.id));
 const homeSources=(j.homeFunnel&&Array.isArray(j.homeFunnel.bySource))?j.homeFunnel.bySource:[];
@@ -512,10 +512,10 @@ const nativeNum=(n,id,published)=>{
  return n==null||!Number.isFinite(Number(n))?"":format(n);
 };
 const siteNum=(rows,key)=>rows.length?format(totalOf(rows,key)):'';
-const platformLinks={itch:'https://morrowwishgames.itch.io/',youtube:'https://www.youtube.com/channel/UC9v31QGhSfBASDsbXMjch4Q/shorts',tiktok:'https://www.tiktok.com/@morrowwishgames',instagram:'https://www.instagram.com/morrowwishgames/',bluesky:'https://bsky.app/profile/morrowwishgames.bsky.social'};
+const platformLinks={gamepix:'https://my.gamepix.com/',itch:'https://morrowwishgames.itch.io/',youtube:'https://www.youtube.com/channel/UC9v31QGhSfBASDsbXMjch4Q/shorts',tiktok:'https://www.tiktok.com/@morrowwishgames',instagram:'https://www.instagram.com/morrowwishgames/',bluesky:'https://bsky.app/profile/morrowwishgames.bsky.social'};
 $("channel-rows").innerHTML=platforms.map(p=>{const z=siteFor(p.id),label=escapeHTML(platformNames[p.id]||p.id);
  const name=platformLinks[p.id]?'<a href="'+platformLinks[p.id]+'" target="_blank" rel="noopener noreferrer"><strong>'+label+'</strong></a>':'<strong>'+label+'</strong>';
- return '<tr><td>'+name+'</td><td>'+nativeNum(p.views,p.id,p.published)+'</td><td>'+siteNum(homeFor(p.id),'visits')+'</td><td data-sort-value="'+(z.length?totalOf(z,'pageviews'):'')+'">'+siteNum(z,'pageviews')+'</td><td>'+siteNum(z,'starts')+'</td><td>'+siteNum(z,'ends')+'</td></tr>';}).join('');
+ return '<tr><td>'+name+(p.id==='gamepix'?'<small style="display:block;opacity:.75">'+(lang==='zh'?'原生统计见平台后台；站内仅记录允许的归因访问':'Native metrics in GamePix; permitted site attribution only')+'</small>':'')+'</td><td>'+nativeNum(p.views,p.id,p.published)+'</td><td>'+siteNum(homeFor(p.id),'visits')+'</td><td data-sort-value="'+(z.length?totalOf(z,'pageviews'):'')+'">'+siteNum(z,'pageviews')+'</td><td>'+siteNum(z,'starts')+'</td><td>'+siteNum(z,'ends')+'</td></tr>';}).join('');
 
 const nativeSources=[['YouTube',pulse.nativeYouTube],['TikTok',pulse.nativeTikTok],['Instagram',pulse.nativeInstagram],['Bluesky',pulse.nativeBluesky]];
 const nativeLabels={

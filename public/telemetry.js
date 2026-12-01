@@ -21,6 +21,10 @@ try{const q=new URLSearchParams(location.search);const clean=v=>(v||"").replace(
 if(!utmSource&&/(^|\.)itch\.(io|zone)$/i.test(referrer)){
  utmSource="itch";utmMedium="portal";source="external";
 }
+// Attribute permitted visits from GamePix without enabling disabled portal tracking.
+if(!utmSource&&/(^|\.)gamepix\.com$/i.test(referrer)){
+ utmSource="gamepix";utmMedium="portal";source="external";
+}
 // Preserve first campaign attribution on same-site hops (homepage -> game -> replay).
 // Avoid carrying stale campaigns into a completely separate visit.
 try{
