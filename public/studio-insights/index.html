@@ -106,6 +106,12 @@ a{color:#a56a83}a:hover{color:#684f7f}
  <p id="video-detail-note" class="description" style="margin:7px 1px;font-size:12px;line-height:1.7"></p>
 </section>
 
+<details class="ew-details" id="bluesky-short-campaign" open style="margin-top:16px">
+ <summary id="bluesky-short-campaign-title"></summary>
+ <p class="description" id="bluesky-short-campaign-note" style="margin:8px 1px;font-size:12px;line-height:1.6"></p>
+ <div class="panel table-wrap"><table class="table compact-channels"><thead><tr><th id="bluesky-short-date"></th><th data-i18n="colGame"></th><th id="bluesky-short-status"></th><th id="bluesky-short-metrics"></th></tr></thead><tbody id="bluesky-short-rows"></tbody></table></div>
+</details>
+
 <details class="ew-details archive-first-round" id="archived-first-round" aria-labelledby="archived-first-round-heading" hidden style="margin-top:16px">
  <summary id="archived-first-round-heading" data-i18n="firstRoundTitle"></summary>
  <p class="description" data-i18n="firstRoundDesc" style="margin:0 0 10px;line-height:1.6"></p>
@@ -591,10 +597,56 @@ const funnelLines=Number(funnel.visits)>0?[
 ]:[];
 $('hub-funnel').textContent=funnelLines.join(' · ');
 
+renderShortCampaign();
 renderSignals(games);
 const chunks=[t("coverageDays",{records:format(j.records)}),
  j.lastEventAt?t("lastEventLabel",{when:new Date(j.lastEventAt).toLocaleString(lang==="zh"?"zh-CN":"en-US")}):""];
 if(j.partial)chunks.push(t("coveragePartial"));if(r.unknownPastVisits)chunks.push(t("coverageOld",{n:format(r.unknownPastVisits)}));chunks.push(t("coverageDetails"));$("coverage").textContent=hasData?chunks.filter(Boolean).join(" "):"";$("report").hidden=false;enhanceSortableTables();}
+
+// One-time native Bluesky campaign, separate from the historical V14/Starbell V9 cohort.
+// Only public video records with every expected native link facet count as verified.
+const shortCampaignPlan=[{"at":"2026-12-01T02:00:00Z","game":"pawsibly-innocent","caption":"The human fell for the yarn trick. Time to steal another fish!\nPlay free: https://morrowwish.vercel.app/pawsibly-innocent/\n#IndieGame #CatGame","verifiedUrl":"https://bsky.app/profile/did:plc:d55banmfpsnzmt35hqmmwha7/post/3n3lmotja2b26"},{"at":"2026-12-02T02:00:00Z","game":"cat-bond","caption":"A rare cat appeared! Can you recruit a legendary SSR cat?\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame"},{"at":"2026-12-03T02:00:00Z","game":"cat-bond","caption":"Even best friends get grumpy. Can you help these two cats make up?\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame"},{"at":"2026-12-04T02:00:00Z","game":"starbell-preview","caption":"You thought this was a new journey. But your story began long before you woke up.\nPlay free: https://morrowwish.vercel.app/\nMusic: Soar by Scott Buckley (CC BY 4.0, edited). https://www.scottbuckley.com.au/library/soar/ https://creativecommons.org/licenses/by/4.0/"},{"at":"2026-12-05T02:00:00Z","game":"pawsibly-innocent","caption":"One sneaky cat, three fish to steal, and a suspicious human. Can you pull off the heist?\nPlay free: https://morrowwish.vercel.app/pawsibly-innocent/\n#IndieGame #CatGame"},{"at":"2026-12-06T02:00:00Z","game":"cat-bond","caption":"Two cats, one powerful duo attack. Which pair would you choose?\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame"},{"at":"2026-12-07T02:00:00Z","game":"starbell-preview","caption":"Explore a magical world of cats, forgotten memories and mysterious melodies.\nPlay free: https://morrowwish.vercel.app/\nMusic: Soar by Scott Buckley (CC BY 4.0, edited). https://www.scottbuckley.com.au/library/soar/ https://creativecommons.org/licenses/by/4.0/"},{"at":"2026-12-08T02:00:00Z","game":"pawsibly-innocent","caption":"Four fish stolen, zero captures, three stars. Can you beat this run?\nPlay free: https://morrowwish.vercel.app/pawsibly-innocent/\n#IndieGame #CatGame"},{"at":"2026-12-09T02:00:00Z","game":"cat-bond","caption":"Play with your cats, explore new places and discover little surprises.\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame"},{"at":"2026-12-10T02:00:00Z","game":"starbell-preview","caption":"Meet magical cat companions and fight together in a cozy fantasy adventure.\nPlay free: https://morrowwish.vercel.app/\nMusic: Soar by Scott Buckley (CC BY 4.0, edited). https://www.scottbuckley.com.au/library/soar/ https://creativecommons.org/licenses/by/4.0/"},{"at":"2026-12-11T02:00:00Z","game":"cat-bond","caption":"Level up your cats and choose your favorite duo. What would your dream team look like?\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame"}];
+const shortCampaignDid='did:plc:d55banmfpsnzmt35hqmmwha7';
+let shortCampaignFeed=null,shortCampaignChecked=0,shortCampaignLoading=false,shortCampaignError=false;
+function shortCampaignVerified(record,caption){
+ if(record?.text!==caption||record?.embed?.$type!=='app.bsky.embed.video')return false;
+ const encoder=new TextEncoder();
+ return [...caption.matchAll(/https:\/\/[^\s]+/g)].every(m=>{
+  const start=encoder.encode(caption.slice(0,m.index)).length,end=start+encoder.encode(m[0]).length;
+  return record.facets?.some(f=>f.index?.byteStart===start&&f.index?.byteEnd===end&&f.features?.some(x=>x.$type==='app.bsky.richtext.facet#link'&&x.uri===m[0]));
+ });
+}
+function renderShortCampaign(){
+ const zh=lang==='zh';
+ $("bluesky-short-campaign-title").textContent=zh?'Bluesky 短视频推广 · 11/30–12/10':'Bluesky short-video campaign · Nov 30–Dec 10';
+ $("bluesky-short-date").textContent=zh?'原定发布时间 · PT':'Planned time · PT';
+ $("bluesky-short-status").textContent=zh?'发布及链接状态':'Publication & link status';
+ $("bluesky-short-metrics").textContent=zh?'点赞 / 转发 / 回复 / 引用':'Likes / reposts / replies / quotes';
+ const current=shortCampaignFeed||[];
+ let verified=0;
+ $("bluesky-short-rows").innerHTML=shortCampaignPlan.map(row=>{
+  const post=current.find(p=>p.author?.did===shortCampaignDid&&shortCampaignVerified(p.record,row.caption));
+  const rkey=post?.uri?.split('/').at(-1);
+  const liveUrl=rkey&&/^[a-z0-9]+$/.test(rkey)?'https://bsky.app/profile/'+shortCampaignDid+'/post/'+rkey:null;
+  const url=liveUrl||row.verifiedUrl;
+  const status=liveUrl?(zh?'已发布 · 可点击链接已验收':'Published · clickable link verified'):row.verifiedUrl?(zh?'发布时已验收 · 实时数据待刷新':'Verified at release · live data pending'):Date.parse(row.at)>Date.now()?(zh?'原生排期':'Native scheduled'):(zh?'待公开验收':'Awaiting public verification');
+  if(url)verified++;
+  const date=new Intl.DateTimeFormat(zh?'zh-CN':'en-US',{timeZone:'America/Los_Angeles',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(row.at));
+  const metrics=liveUrl?['likeCount','repostCount','replyCount','quoteCount'].map(k=>Number.isSafeInteger(post[k])?format(post[k]):'—').join(' / '):'';
+  return '<tr><td>'+escapeHTML(date)+'</td><td class="game-name">'+escapeHTML(gameNames[row.game]?.[lang]||row.game)+'</td><td>'+(url?'<a href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(status)+'</a>':escapeHTML(status))+'</td><td>'+escapeHTML(metrics)+'</td></tr>';
+ }).join('');
+ $("bluesky-short-campaign-note").textContent=(zh?'整批排期独立于上方历史视频统计；已验收 ':'Separate from the historical video cohort; verified ')+verified+'/11'+(shortCampaignError?(zh?' · 实时数据暂不可用':' · Live data unavailable'):shortCampaignChecked?(zh?' · 已查询 Bluesky 原生公开记录':' · Native public feed checked'):'');
+}
+async function refreshShortCampaign(){
+ if(shortCampaignLoading||Date.now()-shortCampaignChecked<300000)return;
+ shortCampaignLoading=true;
+ try{
+  const res=await fetch('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?'+new URLSearchParams({actor:shortCampaignDid,limit:'100'}),{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)});
+  if(!res.ok)throw Error('Bluesky unavailable');
+  const data=await res.json();if(!Array.isArray(data.feed))throw Error('Invalid feed');
+  shortCampaignFeed=data.feed.map(x=>x.post).filter(Boolean);shortCampaignError=false;
+ }catch{shortCampaignError=true;}finally{shortCampaignChecked=Date.now();shortCampaignLoading=false;renderShortCampaign();}
+}
 
 let elsewhereData=null;
 let dashboardNextRead=0,dashboardLoading=false,dashboardBlockedUntil=0;
@@ -625,7 +677,7 @@ try{const response=await fetch("/api/summary?"+query,{headers:key?{"x-analytics-
  throw Error(j.error||"HTTP "+response.status);
  }
 if(!matchesRange(j,query))throw Error("Analytics date range mismatch");
-if(query!==reportQuery)elsewhereData=null;reportQuery=query;appliedPreset=preset;render(j);renderRange();await loadElsewhere(query);dashboardBlockedUntil=0;dashboardNextRead=Date.now()+30000;$("login").hidden=true;$("period").hidden=false;setStatus("loaded");
+if(query!==reportQuery)elsewhereData=null;reportQuery=query;appliedPreset=preset;render(j);renderRange();void refreshShortCampaign();await loadElsewhere(query);dashboardBlockedUntil=0;dashboardNextRead=Date.now()+30000;$("login").hidden=true;$("period").hidden=false;setStatus("loaded");
  }catch(e){dashboardBlockedUntil=dashboardNextRead=Math.max(dashboardNextRead,Date.now()+60000);$("report").hidden=!lastData;setStatus(lastData?"stale":"error",e.message||t("failGeneric"));}
  finally{dashboardLoading=false;$("reload").disabled=false;setDateBusy(false);}}
 document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>applyLanguage(b.dataset.lang)));
