@@ -89,8 +89,14 @@ assert.ok(d.includes('equalPublishedAsset(expected,Buffer.from(await r.arrayBuff
 assert.ok(read('scripts/scoped-game-release.mjs').includes('equalPublishedAsset(fs.readFileSync(file),fs.readFileSync(tmp),rel)'));
 console.log('PASS: exact HTML edge injection, stale/malicious content rejected, binary integrity unchanged.');
 
-// Explicit dashboard release preserves independent game versions.
-assert.ok(d.includes("startsWith(github.event.head_commit.message, 'dashboard:')"));
+// Dashboard routing is behavior-based, not a required commit-message prefix.
+const {selectTarget}=await import('./release-scope-policy.mjs');
+assert.equal(selectTarget('auto','push',['public/studio-insights/index.html']),'dashboard');
+assert.equal(selectTarget('auto','push',['public/studio-insights/index.html','public/cat-bond/js/ui.js']),'auto');
+assert.equal(selectTarget('auto','push',['public/studio-insights/index.html','public/audio/shared.ogg']),'auto');
+assert.ok(!d.includes("startsWith(github.event.head_commit.message, 'dashboard:')"));
+assert.ok(d.includes('run: node scripts/test-release-scope-policy.mjs'));
+assert.ok(read('scripts/scoped-game-release.mjs').includes('selectTarget(requested,process.env.GITHUB_EVENT_NAME,pushPaths'));
 assert.ok(d.includes("needs.plan.outputs.dashboard_only"));
 assert.ok(d.includes("Verify exact Starbell acceptance without replaying the game"));
 // Combined website + game releases must also wait for exact acceptance.
