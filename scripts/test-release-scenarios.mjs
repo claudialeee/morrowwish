@@ -33,10 +33,10 @@ try{
  git('remote','add','origin',repo);
  fs.writeFileSync(path.join(bin,'curl'),"#!/bin/sh\ncase \"$*\" in *release-version.json?scope=*) printf '%s' \"$FIXTURE_MANIFEST\";; *) echo 'Forbidden fixture network request' >&2; exit 93;; esac\n",{mode:0o755});
  const state=(site=base,cat=base,paw=base)=>({sha:site,gameShas:{'cat-bond':cat,'pawsibly-innocent':paw}});
- const env=(sha,st=state(),target='auto')=>({...process.env,PATH:bin+path.delimiter+process.env.PATH,GITHUB_SHA:sha,GITHUB_OUTPUT:out,GITHUB_ENV:out,GITHUB_EVENT_NAME:'push',FIXTURE_MANIFEST:JSON.stringify(st),RELEASE_TARGET:target,GENERATE_PROMOS:'false',MW_SITE_BASE_SHA:st.sha,DASHBOARD_ONLY:'false'});
+ const env=(sha,st=state(),target='auto')=>({...process.env,PATH:bin+path.delimiter+process.env.PATH,GITHUB_SHA:sha,GITHUB_OUTPUT:out,GITHUB_ENV:out,GITHUB_EVENT_NAME:'push',GITHUB_EVENT_PATH:path.join(root,'event.json'),FIXTURE_MANIFEST:JSON.stringify(st),RELEASE_TARGET:target,GENERATE_PROMOS:'false',MW_SITE_BASE_SHA:st.sha,DASHBOARD_ONLY:'false'});
  const commit=(changes,parent=base)=>{git('reset','--hard',parent);git('clean','-fd');for(const [p,v] of Object.entries(changes)){if(v===null)fs.rmSync(path.join(repo,p),{force:true});else put(p,v);}git('add','-A');git('commit','-qm','fixture change');return git('rev-parse','HEAD');};
  function plan(sha,st=state(),target='auto'){
-   fs.writeFileSync(out,'');run(process.execPath,[planner,'plan'],{env:env(sha,st,target)});return output();
+   fs.writeFileSync(out,'');fs.writeFileSync(path.join(root,'event.json'),JSON.stringify({before:git('rev-parse',sha+'^')}));run(process.execPath,[planner,'plan'],{env:env(sha,st,target)});return output();
  }
  function checkPlan(actual,want){for(const [k,v] of Object.entries(want))assert.equal(actual[k],String(v),k);}
  function scope(sha,st=state(),dashboard=false,cdn=false){
@@ -154,6 +154,11 @@ try{
  assert.equal(fs.readFileSync(path.join(repo,'public/cat-bond/js/ui.js'),'utf8'),initial['public/cat-bond/js/ui.js']);
  assert.equal(fs.readFileSync(path.join(repo,'public/studio-insights/index.html'),'utf8'),'new dashboard');
  count++;console.log('PASS scenario: dashboard stages approved independent game pins');
+ const pendingGame=commit({'public/cat-bond/js/ui.js':'pending UI'});
+ const dashboardPush=commit({'public/studio-insights/index.html':'only dashboard push'},pendingGame);
+ checkPlan(plan(dashboardPush),{...off,site:true,dashboard_only:true});
+ assert.equal(scope(dashboardPush,state(),true).scope,'dashboard');
+ count++;console.log('PASS scenario: automatic dashboard push preserves pending game version');
  sha=commit({'public/flip-dash/game.js':'unrelated'});
  assert.throws(()=>plan(sha,state(),'dashboard'),/Dashboard release refused unrelated site changes/);
  assert.throws(()=>plan(sha,state(),'invalid'),/Unknown release target/);
