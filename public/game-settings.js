@@ -45,8 +45,6 @@ html[data-mw-settings-game="elsewhere"] .top .brand-area{gap:5px!important}
 html[data-mw-settings-game="elsewhere"] .top .home-link{font-size:0!important;min-width:24px!important}
 html[data-mw-settings-game="elsewhere"] .top .home-link::before{content:'←';font:800 18px/1 system-ui}
 html[data-mw-settings-game="elsewhere"] .top .brand{font-size:20px!important}
-html[data-mw-settings-game="echo-heist"] .nav a:last-child{font-size:0!important;padding:7px!important}
-html[data-mw-settings-game="echo-heist"] .nav a:last-child::after{content:'← HOME';font:800 11px/1 system-ui}
 
 }
 
@@ -240,7 +238,6 @@ function correctHost(){
  route==='elsewhere'?['.game-top .game-tools','.top-right','.game-top']:
  route==='tiny-town'?['.top-actions','.header']:
  route==='pocket-aquarium'?['.mw-mini-aqua-top','.scores','header']:
- route==='echo-heist'?['.mw-mini-echo-head','.nav']:
  ['.mw-mini-frame-hud','.game-top .scoreboard','.scoreboard','.game-top','.topbar','header'];
  let anchor=null;
  for(const selector of candidates){const el=root.querySelector?.(selector);if(el){anchor=el;break;}}
