@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {prScope} from './pr-merge-scope.mjs';
+let s=prScope(['README.md']);assert.equal(s.cat,'none');assert.equal(s.home,false);assert.equal(s.policy,false);
+s=prScope(['public/index.html']);assert.equal(s.home,true);assert.equal(s.cat,'none');assert.equal(s.dashboard,false);
+s=prScope(['public/studio-insights/index.html']);assert.equal(s.dashboard,true);assert.equal(s.home,false);assert.equal(s.cat,'none');
+s=prScope(['public/cat-bond/js/battle.js']);assert.equal(s.cat,'full');assert.equal(s.paw,'none');assert.equal(s.dashboard,false);
+s=prScope(['public/cat-bond/css/style.css']);assert.equal(s.cat,'layout');
+s=prScope(['public/pawsibly-innocent/game.js','public/flip-dash/index.html']);assert.equal(s.paw,'full');assert.deepEqual(s.mini,['flip-dash']);assert.equal(s.cat,'none');
+s=prScope(['public/studio-audio.js']);assert.equal(s.full,true);assert.equal(s.cat,'full');assert.equal(s.paw,'full');assert.equal(s.mini.length,5);
+s=prScope(['scripts/test-release-scope-policy.mjs']);assert.equal(s.policy,true);assert.equal(s.cat,'none');
+console.log('PR scope: independent game/site/dashboard/docs and shared runtime scenarios passed.');

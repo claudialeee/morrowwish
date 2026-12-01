@@ -1,0 +1,26 @@
+// PR-only gate: diff the proposed merge against its base, never against live production.
+// Shared runtime/unknown public paths are deliberately conservative.
+export const minis=['elsewhere','tiny-town','flip-dash','parcel-panic','pocket-aquarium'];
+export function prScope(paths){
+ const out={home:false,dashboard:false,analytics:false,cat:'none',paw:'none',mini:[],policy:false,full:false};
+ const cat=[],paw=[],mini=new Set();
+ for(const p of paths){
+  if(p.startsWith('public/cat-bond/')){cat.push(p);continue;}
+  if(p.startsWith('public/pawsibly-innocent/')){paw.push(p);continue;}
+  const m=minis.find(s=>p.startsWith('public/'+s+'/'));
+  if(m){mini.add(m);continue;}
+  if(/^(public\/(index\.html|hub\.css)|scripts\/language-browser-smoke\.mjs)$/.test(p)){out.home=true;continue;}
+  if(/^(public\/studio-insights\/|scripts\/test-dashboard-)/.test(p)){out.dashboard=true;continue;}
+  if(/^(src\/|public\/telemetry\.js$|promotion\/social-metrics-snapshot\.json$|scripts\/test-(analytics|promotion-metrics|social-refresh|social-overlay-count|youtube-native|instagram-native|tiktok-native|bluesky-native))/.test(p)){out.dashboard=out.analytics=true;continue;}
+  if(/^(public\/|package(-lock)?\.json$|scripts\/(build-pages|stage-cat-media|stage-starbell-production|discovery|fetch-cat-music|render-social-cards)\.|scripts\/starbell-production-pin\.json$|cloudflare-pages\/wrangler\.jsonc$)/.test(p)){out.full=true;continue;}
+  if(/^scripts\/(cat-bond-|check-cat-bond|test-cat-bond)/.test(p)){cat.push(p);continue;}
+  if(/^scripts\/(browser-test-pawsibly|check-pawsibly|pawsibly-)/.test(p)){paw.push(p);continue;}
+  if(/^(scripts\/|\.github\/workflows\/)/.test(p)){out.policy=true;continue;}
+ }
+ // Media modifications need a real baseline and status check; for now conservatively
+ // use the game gate unless the change is stylesheet-only.
+ const gameScope=files=>!files.length?'none':files.every(p=>p.endsWith('.css'))?'layout':'full';
+ out.cat=gameScope(cat);out.paw=gameScope(paw);
+ if(out.full){out.home=out.dashboard=out.analytics=out.policy=true;out.cat=out.paw='full';minis.forEach(m=>mini.add(m));}
+ out.mini=[...mini].sort();return out;
+}

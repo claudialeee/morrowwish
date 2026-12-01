@@ -20,8 +20,8 @@ Before any business analysis, market research, opportunity evaluation, product s
 - Production: **existing Cloudflare Pages project `morrowwish`**, with D1 `morrowwish-analytics`.
 - Vercel is **only** the fixed external URL and static reverse proxy. The owner authorized the one-time CDN routing correction: `/starbell/` routes directly to the existing static preview origins; the main site and `/api/` still target `https://morrowwish.pages.dev/`. Never deploy or edit Vercel for ordinary game changes.
 - GitHub Actions workflow `.github/workflows/deploy-cloudflare.yml` automatically checks and deploys relevant changes pushed to `main`. The repository's `CLOUDFLARE_API_TOKEN` secret is already the CI deployment credential.
-- The collaborator is authorized to commit and push work to `main` **without requesting owner approval**, as long as all project constraints and checks pass. A feature branch and PR are optional for risky or larger changes, not mandatory; do not require a human to approve ordinary releases.
-- Prefer push-to-main via GitHub; do not manually deploy to Cloudflare when CI is available. If the platform cannot push, state the specific blocker instead of claiming an update was published.
+- **PR-first release policy (owner, 2026-12-01):** Every developer/agent must use an independent feature branch and PR to `main`, including small changes. Never put unverified runtime code on `main`, never force-push or bypass a failed check. Before merging, verify the PR's current head and the `merge-gate` result for that exact revision. No human approval is required for ordinary in-scope changes. Unrelated PRs may merge independently; never wait for or cancel another developer's unrelated checks. If a shared dependency changed since acceptance or the merge would conflict, refresh that PR and rerun only its affected checks.
+- The scoped PR gate is mandatory by repository policy even where GitHub Free/private repository permissions cannot enforce branch protection. It is not a server-side security boundary until the owner enables required PR + `merge-gate` protection. Keep the existing production guards and version pins; do not manually deploy when CI is available.
 
 ## Source map
 - `public/index.html`: homepage, featured and mini-game cards, ranking and metadata.
@@ -46,7 +46,7 @@ Before any business analysis, market research, opportunity evaluation, product s
 7. Preserve existing games (especially Tiny Town and Elsewhere), their analytics, D1 records and dashboard authentication. **Elsewhere** must be capitalized in English.
 8. Update `scripts/check-source.mjs` if the new game needs coverage, and update `README.md` if architecture or visible game inventory changes.
 9. Run `npm ci` and `npm run check`; play through a full run/retry in a browser if browser access is available, and test desktop/mobile layouts. If live browser tests are unavailable, say so specifically.
-10. Commit and push to `main`; inspect GitHub Actions until the run is **success**, then check the actual public routes and analytics API behavior. A successful git push alone does not establish successful release.
+10. Open a PR; merge only after the scoped `merge-gate` passes for its current head; inspect the production GitHub Actions until the run is **success**, then check the actual public routes and analytics API behavior. A successful git push alone does not establish successful release.
 
 ## New-game organic discovery and distribution
 - Treat the homepage's actual playable game links as the launch catalog. The build now automatically generates `sitemap.xml`, RSS `feed.xml`, `games.json` and VideoGame/social metadata via `scripts/discovery.mjs`; do not hand-edit generated production sitemap content.

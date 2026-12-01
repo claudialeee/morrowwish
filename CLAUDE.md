@@ -10,7 +10,7 @@ You are modifying the **existing** Morrow Wish browser-game studio in private Gi
 - Source: `public/` and `src/`; `cloudflare-pages/public/` is generated; do not edit it.
 - Preserve existing games, especially Tiny Town and Elsewhere; always capitalize Elsewhere in English.
 - New game: playable route + homepage card + bilingual translation + telemetry allowlist and events + unified dashboard row/order + tests.
-- Collaborator `Kartepolo` is authorized to push directly to `main` and publish ordinary code changes without requesting owner review. Optional PRs are fine, but not required; the GitHub Actions workflow automatically deploys on qualifying `main` pushes.
+- Use an independent feature branch and PR for all changes; require the exact current PR head's scoped `merge-gate` success before merging. Ordinary changes need no human approval; never push unvalidated code directly to `main`. Unrelated developers' PRs must remain independently mergeable. GitHub Actions deploys qualifying `main` changes.
 - Run `npm run check`, verify gameplay and translations, then confirm CI success and check the deployed URLs. No approval loop, no unverified success claims.
 - Never create extra projects, delete/overwrite D1 data, change billing, expose secrets, or redeploy Vercel.
 

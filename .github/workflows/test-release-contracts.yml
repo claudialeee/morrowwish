@@ -1,42 +1,122 @@
 name: Release contract preflight
 on:
   pull_request:
-    paths:
-      - 'scripts/**'
-      - 'src/**'
-      - 'promotion/**'
-      - 'public/**'
-      - '.github/workflows/**'
-      - 'package*.json'
-  workflow_dispatch:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: pr-merge-gate-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
-  offline:
+  merge-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify game, catalog and dashboard invariants
+      - name: Classify exact proposed merge against PR base
+        id: scope
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          node --check scripts/mobile-playtest.mjs
-          node --check scripts/gamepix-five-hosted-smoke.mjs
-          node --check scripts/test-cat-bond-native-duo-renderer.mjs
-          npm run check
-          node scripts/check-crazygames-quality.mjs
-          node scripts/check-social-campaign-validation.mjs
-          node scripts/test-promotion-metrics.mjs
-          node scripts/test-social-overlay-count.mjs
-          node scripts/test-social-refresh.mjs
-          node scripts/test-youtube-native.mjs
-          node scripts/test-instagram-native.mjs
-          node scripts/test-tiktok-native.mjs
-          node scripts/test-bluesky-native.mjs
-          node scripts/test-analytics-integrity.mjs
+          set -euo pipefail
+          git diff --no-renames --name-only -z "$PR_BASE" HEAD > "$RUNNER_TEMP/pr-paths"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {prScope} from './scripts/pr-merge-scope.mjs';
+          const paths=fs.readFileSync(process.env.RUNNER_TEMP+'/pr-paths','utf8').split('\0').filter(Boolean);
+          const s=prScope(paths);
+          console.log(JSON.stringify({paths,scope:s}));
+          for(const [k,v] of Object.entries(s))fs.appendFileSync(process.env.GITHUB_OUTPUT,k+'='+ (Array.isArray(v)?v.join(','):v)+'\n');
+          NODE
+      - name: Syntax and scope contract (always, no production traffic)
+        run: |
+          set -euo pipefail
+          node scripts/test-pr-merge-scope.mjs
+          while IFS= read -r -d '' p; do
+            if [[ -f "$p" && ( "$p" == *.js || "$p" == *.mjs || "$p" == *.cjs ) ]]; then node --check "$p"; fi
+          done < "$RUNNER_TEMP/pr-paths"
+      - name: Release policy fixtures
+        if: steps.scope.outputs.policy == 'true'
+        run: |
+          node scripts/test-release-scope-policy.mjs
           node scripts/test-release-scenarios.mjs
           node scripts/test-release-cost-contract.mjs
+      - name: Install only when runtime checks need dependencies
+        if: steps.scope.outputs.home == 'true' || steps.scope.outputs.dashboard == 'true' || steps.scope.outputs.cat != 'none' || steps.scope.outputs.paw != 'none' || steps.scope.outputs.mini != ''
+        run: |
+          npm ci
+          npm install --no-save --no-package-lock playwright sharp@0.34.5
+          npx playwright install --with-deps chromium
+      - name: Offline shared and dashboard checks
+        if: steps.scope.outputs.dashboard == 'true'
+        run: |
+          node scripts/test-dashboard-sorting.mjs
+          node scripts/test-analytics-integrity.mjs
+          if [[ "${{ steps.scope.outputs.analytics }}" == true ]]; then
+            node scripts/test-analytics-checkpoint.mjs
+            node scripts/test-game-entry-attribution.mjs
+            node scripts/test-cat-bond-analytics-funnel.mjs
+            for t in youtube-native instagram-native tiktok-native bluesky-native social-refresh promotion-metrics social-overlay-count; do node "scripts/test-$t.mjs"; done
+          fi
+      - name: Cat Bond core gameplay contracts
+        if: steps.scope.outputs.cat == 'full'
+        run: |
+          node scripts/check-cat-bond.mjs
+          node scripts/check-cat-bond-invariants.mjs
+          node scripts/check-cat-bond-ai.mjs
+          node scripts/check-cat-bond-premium-21x3.mjs
+          node scripts/check-cat-bond-combat-matrix.mjs
+          node scripts/check-cat-bond-map-return.mjs
+      - name: Start local browser server for selected modules
+        if: steps.scope.outputs.home == 'true' || steps.scope.outputs.dashboard == 'true' || steps.scope.outputs.cat != 'none' || steps.scope.outputs.paw != 'none' || steps.scope.outputs.mini != ''
+        run: |
+          if [[ "${{ steps.scope.outputs.cat }}" != none || "${{ steps.scope.outputs.paw }}" != none ]]; then bash scripts/fetch-cat-music.sh; fi
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/pr-gate.log 2>&1 &
+          sleep 2
+      - name: Homepage only
+        if: steps.scope.outputs.home == 'true'
+        run: LANGUAGE_QA_HOME_ONLY=1 node scripts/language-browser-smoke.mjs
+      - name: Historical dashboard fixtures only
+        if: steps.scope.outputs.dashboard == 'true'
+        run: node scripts/test-dashboard-history-browser.mjs
+      - name: Cat Bond layout
+        if: steps.scope.outputs.cat == 'layout'
+        run: |
+          for t in topbar touch panel-scroll yard-placement scale; do node "scripts/cat-bond-$t-smoke.mjs"; done
+      - name: Cat Bond full gameplay acceptance
+        if: steps.scope.outputs.cat == 'full'
+        run: |
+          for t in topbar adult ult-visual duo single-painting lazy-memory yard-placement audio balance progression autofight squad touch panel-scroll crazygames scale work-playtest; do node "scripts/cat-bond-$t-smoke.mjs"; done
+          node scripts/cat-bond-locked-duo-review.mjs
+          node scripts/cat-bond-language-audit.mjs
+          node scripts/cat-bond-interaction-language-qa.mjs
+          node scripts/cat-bond-crazygames-real-input.mjs
+          node scripts/test-cat-bond-native-duo-renderer.mjs
+          if grep -zEq '^public/cat-bond/(index\.html|js/(skill-fx|skills|vfx|battle)\.js)$' "$RUNNER_TEMP/pr-paths"; then
+            for t in all-skills-visual-smoke combat-skills-visual-smoke status-hitfeel-visual-smoke; do node "scripts/cat-bond-$t.mjs"; done
+          fi
+          if grep -zEq '^public/cat-bond/(index\.html|js/(gold-coins|world|worldmap)\.js|css/style\.css)$' "$RUNNER_TEMP/pr-paths"; then node scripts/cat-bond-gold-smoke.mjs; fi
+      - name: Pawsibly only
+        if: steps.scope.outputs.paw != 'none'
+        run: |
+          if [[ "${{ steps.scope.outputs.paw }}" == layout ]]; then export PAWSIBLY_QA_MODE=layout; else node scripts/check-pawsibly.mjs; fi
+          node scripts/browser-test-pawsibly.mjs
+          GAME_TEST_SCOPE=pawsibly-innocent node scripts/mobile-playtest.mjs
+          GAME_TEST_SCOPE=pawsibly-innocent node scripts/fullscreen-smoke.mjs
+      - name: Changed standalone games only
+        if: steps.scope.outputs.mini != ''
+        env:
+          LANGUAGE_QA_SLUGS: ${{ steps.scope.outputs.mini }}
+        run: |
+          node scripts/language-browser-smoke.mjs
+          IFS=, read -ra games <<< "$LANGUAGE_QA_SLUGS"
+          for game in "${games[@]}"; do
+            GAME_TEST_SCOPE="$game" node scripts/mobile-playtest.mjs
+            GAME_TEST_SCOPE="$game" node scripts/fullscreen-smoke.mjs
+          done
