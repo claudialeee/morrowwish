@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {selectTarget,dashboardPush} from './release-scope-policy.mjs';
+import {selectTarget,dashboardPush,sitePresentationPush} from './release-scope-policy.mjs';
 const dashboard='public/studio-insights/index.html';
 import {homepageGameSlugs} from './game-catalog.mjs';
 const games=[...homepageGameSlugs(),'starbell'];
@@ -17,3 +17,11 @@ assert.equal(selectTarget('auto','workflow_dispatch',[dashboard]),'auto');
 assert.equal(selectTarget('cat-bond','push',[dashboard]),'cat-bond');
 assert.equal(dashboardPush(['AGENTS.md','scripts/test-dashboard-history-browser.mjs']),false);
 console.log('Release scope policy: dashboard-only, mixed runtime, all active game routes and explicit targets passed.');
+
+assert.equal(sitePresentationPush(['public/index.html','scripts/test-dashboard-history-browser.mjs'],['public/index.html',dashboard]),true);
+assert.equal(sitePresentationPush([dashboard],['public/index.html',dashboard]),true);
+assert.equal(sitePresentationPush(['public/index.html','public/cat-bond/js/battle.js'],['public/index.html']),false);
+assert.equal(sitePresentationPush(['public/index.html'],['public/index.html','public/studio-audio.js']),false);
+assert.equal(sitePresentationPush(['public/index.html'],['public/index.html','src/worker.js']),false);
+assert.equal(sitePresentationPush(['scripts/test-dashboard-history-browser.mjs'],['public/index.html']),false);
+assert.equal(sitePresentationPush(['public/index.html'],[]),false);

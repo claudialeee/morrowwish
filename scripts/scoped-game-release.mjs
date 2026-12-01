@@ -6,7 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {equalPublishedAsset} from './release-asset-integrity.mjs';
-import {dashboardInput,selectTarget} from './release-scope-policy.mjs';
+import {dashboardInput,selectTarget,sitePresentationPush} from './release-scope-policy.mjs';
 import {homepageGameSlugs,catalogRetirement} from './game-catalog.mjs';
 const games=['cat-bond','pawsibly-innocent'];
 const siteInputs=['public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','scripts/stage-cat-media.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json','scripts/discovery.mjs','scripts/render-social-cards.mjs','scripts/fetch-cat-music.sh','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json'];
@@ -91,6 +91,7 @@ async function plan(){
   const state=await live();
   ensureRef(state.sha);for(const game of games)ensureRef(state.gameShas[game]);
   const changed=git('diff','--name-only',state.sha,candidate,'--',...siteInputs).split('\n').filter(Boolean);
+  if(requested==='auto'&&process.env.GITHUB_EVENT_NAME==='push'&&process.env.GENERATE_PROMOS!=='true'&&sitePresentationPush(pushPaths,changed.filter(isSitePath)))target='site';
   const removed=git('diff','--no-renames','--name-only','--diff-filter=D',state.sha,candidate,'--',...siteInputs).split('\n').filter(Boolean);
   const visible=homepageGameSlugs(git('show',candidate+':public/index.html'));
   const retirementOnly=target==='auto'&&process.env.GITHUB_EVENT_NAME==='push'&&catalogRetirement(changed.filter(isSitePath),visible,removed,process.env.GENERATE_PROMOS==='true')&&pushPaths.filter(p=>/^public\/|^src\//.test(p)).every(p=>changed.filter(isSitePath).includes(p));
