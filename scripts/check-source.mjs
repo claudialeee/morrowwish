@@ -1436,6 +1436,10 @@ if(!homepage.includes('id="rpg" aria-labelledby="rpg-heading"')||!homepage.inclu
 // Published GamePix links are an explicit allowlist; similarly named games are not ours.
 {const home=fs.readFileSync('public/index.html','utf8');
  const collection=home.match(/<details class="gamepix-collection">[\s\S]*?<\/details>/)?.[0]||'';
- if(!collection.includes('<summary')||!collection.includes('https://www.gamepix.com/play/cat-bond')||!collection.includes('https://www.gamepix.com/play/pawsibly-innocent'))throw Error('GamePix public collection missing verified games');
+ const verifiedGamePix=["cat-bond","pawsibly-innocent","starbell-echoes","elsewhere","no-more-mondays-wish-cascade","flip-dash","parcel-panic-sorting-rush","pocket-aquarium"];
+ const listed=[...collection.matchAll(/href="https:\/\/www\.gamepix\.com\/play\/([^"]+)"/g)].map(m=>m[1]);
+ if(!collection.includes('<summary')||new Set(listed).size!==listed.length||listed.some(id=>!verifiedGamePix.includes(id))||verifiedGamePix.some(id=>!listed.includes(id)))throw Error('GamePix public collection must match verified games without duplicates');
+ if(!collection.includes('<small lang="en" translate="no">Play our games</small>')||collection.includes('游玩我们的游戏'))throw Error('GamePix subtitle must remain English');
+ if(/bluesky-short-campaign|renderShortCampaign|refreshShortCampaign/.test(dashboard))throw Error('Retired campaign panel must not render or fetch');
  if(!/hub\.css\?v=[^"'\s&]+/.test(home))throw Error('GamePix styles cache version missing');
 }
