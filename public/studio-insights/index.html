@@ -490,7 +490,8 @@ const platformNames={gamepix:'GamePix',itch:'itch.io',youtube:'YouTube Shorts',t
 // an explicit channel allowlist update, not a speculative future placeholder.
 // Blank native-view cells indicate that comparable video views are unavailable.
 const platformIds=new Set(fallbackIds);
-const platforms=fallbackIds.filter(id=>id==='gamepix'||!reportedPlatforms.length||reportedPlatforms.some(p=>p.id===id)).map(id=>reportedPlatforms.find(p=>p.id===id)||({id,priority:'',views:null,published:null}));
+const platforms=reportedPlatforms.length?reportedPlatforms.filter(p=>platformIds.has(p.id)):fallbackIds.map(id=>({id,priority:'',views:null,published:null}));
+if(!platforms.some(p=>p.id==='gamepix'))platforms.push({id:'gamepix',priority:'',views:null,published:null});
 // Keep itch.io at the bottom of the channel table, regardless of API order.
 platforms.sort((a,b)=>(a.id==='itch')-(b.id==='itch')||fallbackIds.indexOf(a.id)-fallbackIds.indexOf(b.id));
 const homeSources=(j.homeFunnel&&Array.isArray(j.homeFunnel.bySource))?j.homeFunnel.bySource:[];

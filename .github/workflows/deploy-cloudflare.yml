@@ -955,7 +955,7 @@ jobs:
             ready=0
             for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
               if curl -fsSL --max-time 15 -o /tmp/mw-studio-live.html "$origin/studio-insights/?verify=$GITHUB_SHA&attempt=$attempt" \
-                 && grep -Fq "const fallbackIds=['youtube','tiktok','instagram','bluesky','itch'];" /tmp/mw-studio-live.html \
+                 && grep -Fq "const fallbackIds=['youtube','tiktok','instagram','bluesky','gamepix','itch'];" /tmp/mw-studio-live.html \
                && grep -Fq "platforms.sort((a,b)=>(a.id==='itch')-(b.id==='itch')" /tmp/mw-studio-live.html \
                  && grep -Fq 'id="archived-first-round-posts"' /tmp/mw-studio-live.html \
                  && grep -Fq "renderVideoMatrix(archivedPosts,'capturedAt')" /tmp/mw-studio-live.html \
@@ -970,7 +970,7 @@ jobs:
               sleep 5
             done
             test "$ready" = 1 || { echo "::error::Dashboard on $origin still contains unreleased/old promotional material or an old asset version"; exit 1; }
-            echo "Verified live dashboard on $origin: per-game metrics, whole-dashboard date filter, two traffic KPIs, five launched channels"
+            echo "Verified live dashboard on $origin: per-game metrics, whole-dashboard date filter, two traffic KPIs, six launched channels"
           done
       - name: Verify representative live D1 ingestion without adding player stats
         if: (needs.plan.outputs.analytics == 'true' && steps.scope.outputs.scope != 'starbell') || inputs.full_live_d1_probe == true
