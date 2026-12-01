@@ -71,7 +71,8 @@ try{
     await catalog.locator('summary').click();
     const names=await catalog.locator('.gamepix-game-list a').evaluateAll(links=>links.map(a=>[...a.querySelectorAll('span[lang]')].filter(n=>getComputedStyle(n).display!=='none').map(n=>n.textContent.trim())));
     assert.equal(names.length,8,'GamePix approved catalog size');
-    assert.ok(names.every(n=>n.length===1&&(lang==='zh'?/[\\u3400-\\u9fff]/.test(n[0]):!/[\\u3400-\\u9fff]/.test(n[0]))),'GamePix visible labels must all match the active language: '+JSON.stringify(names));
+    const expected=lang==='zh'?["猫猫纽带","猫猫绝对无辜！","星铃回响","平行人生","不再有周一：小镇物语","翻转冲刺","快递大作战","口袋水族馆"]:["Cat Bond","Pawsibly Innocent!","Starbell Echoes","Elsewhere","No More Mondays - Wish Cascade","Flip Dash","Parcel Panic - Sorting Rush","Pocket Aquarium"];
+    assert.deepEqual(names,expected.map(name=>[name]),'GamePix visible labels must all match the active language');
     await catalog.locator('summary').click();
     const layout=await page.evaluate(()=>{
      const sections=['#rpg','#worlds','#tiny-games','#about','#social'].map(s=>document.querySelector(s));

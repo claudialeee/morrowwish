@@ -45,13 +45,6 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   window.CatBondBindResetButton=bindResetButton;
   bindResetButton(document.getElementById('intro-reset'));
-  // V4 memo #22 D4: hide intro-reset for brand-new players so the only CTA is Start.
-  // A player with no save can't have a "stuck save" to recover from — showing it as
-  // peer-weight to Start is pure friction. Keep it visible once any cat exists.
-  const _introReset = document.getElementById('intro-reset');
-  if (_introReset && (!State.S.cats || State.S.cats.length === 0)) {
-    _introReset.style.display = 'none';
-  }
 
   // Bind Start before any optional decorations, so mobile GPU issues cannot block play.
   let starting=false;

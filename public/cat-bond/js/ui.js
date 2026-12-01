@@ -2853,8 +2853,6 @@ const UI = {
     }
     // Difficulty radio: persist immediately so it applies to THIS fight (battle.js
     // reads State.difficulty() at construction, which happens after Start below).
-    // Snapshot the pre-prompt difficulty so a cancel reverts un-confirmed taps.
-    const _diffSnapshot=State.difficulty();
     const diffOptions=[...document.querySelectorAll('#panel .capture-mode-option[data-diff]')];
     for(const button of diffOptions){
       button.onclick=()=>{
@@ -2870,9 +2868,6 @@ const UI = {
       };
     }
     document.getElementById('bp-cancel').onclick=()=>{
-      // Revert un-confirmed difficulty taps: Start commits the user's choice,
-      // Cancel restores the pre-prompt value so idle inspection doesn't leak state.
-      State.setDifficulty(_diffSnapshot);
       this.closeAll();
       // Letting the wild cat go (暂不出战) from a MAP encounter never enters battle, so
       // endBattle's resume never runs — the cat was frozen at cd=9999 by triggerEncounter
@@ -3129,37 +3124,15 @@ const UI = {
   },
   openBattleRecoveryResult(recovery,battle){
     const en=this.isEnglish(),exploring=this.game?.scene==='map';
-    const lastTeam=battle?.team||null,lastWildSp=battle?.wildSp||null;
-    const canRetry=!!lastWildSp;
     this.panel('<span class="card-close">×</span><h2 class="center">'+
       (en?'The wild cat got away':'野生猫猫跑掉了')+'</h2>'+
       this.battleRecoveryMarkup(recovery)+
       '<p class="sub retry-tip">'+this.battlePrepEsc(battle?.team?.some(f=>!f.alive)?(en?'A starter went down. Recover in the yard and put a strong counter in the first two slots.':'有首发猫咪倒下。先回庭院恢复，再将属性克制猫调到首发。'):battle? (en?'Try timing Q/E when its guard is weak, and bring a counter-element starter.':'在野猫韧性降低时使用 Q/E 破防，并让属性克制猫首发。'):'')+'</p>'+
-      '<div class="btn-row" style="justify-content:center">'+
-      (canRetry?'<button type="button" class="btn gold" id="battle-recovery-retry">'+(en?'Retry battle':'再战一次')+'</button>':'')+
-      (canRetry?'<button type="button" class="btn ghost" id="battle-recovery-adjust">'+(en?'Swap starter':'换首发')+'</button>':'')+
-      '<button type="button" class="btn '+(exploring||!canRetry?'gold':'ghost')+'" id="battle-recovery-ok">'+
+      '<div class="btn-row" style="justify-content:center"><button type="button" class="btn gold" id="battle-recovery-ok">'+
       (en?(exploring?'Continue exploring':'Back to yard'):(exploring?'继续探索':'回庭院'))+
       '</button></div>');
     window.arcadeFeedback?.(document.querySelector('#panel .card'),en?'en':'zh');
     document.getElementById('battle-recovery-ok').onclick=()=>this.closeAll();
-    if(canRetry){
-      const retry=document.getElementById('battle-recovery-retry');
-      if(retry)retry.onclick=()=>{
-        this.closeAll();
-        if(lastWildSp)this.openBattleModePrompt(lastTeam,lastWildSp);
-      };
-      const adjust=document.getElementById('battle-recovery-adjust');
-      if(adjust)adjust.onclick=()=>{
-        this.closeAll();
-        if(!lastWildSp)return;
-        this.openBattleModePrompt(lastTeam,lastWildSp);
-        requestAnimationFrame(()=>{
-          const det=document.getElementById('battle-team-details');
-          if(det){det.open=true;det.scrollIntoView({block:'center',behavior:'smooth'});}
-        });
-      };
-    }
   },
 
   // Repeatable *skill* challenge, deliberately separate from capturing cats.

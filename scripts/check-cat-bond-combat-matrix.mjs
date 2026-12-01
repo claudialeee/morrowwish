@@ -152,14 +152,13 @@ const ENVELOPE = {
 //            on the tight cells (dash 1049, leap 819, hybrid 1129) is actually locked, not just
 //            the zero-output case. (Round-2 challenger: a single global floor was too loose.)
 const INENV_FLOOR = 70, ACTS_FLOOR = 10;
-// pounce floor 1900→1400→700→600: a pounce cat's lunge→contact→recovery cycle has the lowest
-// sustained output of any kind, and it dropped further when the player base-damage coefficient
-// was restored 0.78→0.52 (un-inflating all output — owner: "伤害过分高了"). Owner 2026-11-30:
-// base move speed 120→100 (cats felt too fast) shaved one more pounce cycle in the 12s window;
-// pounce/dps measured 689 vs old floor 700. Floor relaxed to 600 to absorb the slowed-player
-// pounce-rhythm without hiding real breakage — frozen/broken cat still ≈0. Other kinds clear
-// with wide margin and keep their floors.
-const DMG_FLOOR = { melee:2000, ranged:1900, dash:450, pounce:600, leap:360, beam:1900, support:0, hybrid:500 };
+// pounce floor 1900→1400→700: a pounce cat's lunge→contact→recovery cycle has the lowest sustained
+// output of any kind, and it dropped further when the player base-damage coefficient was restored
+// 0.78→0.52 (un-inflating all output to origin levels — owner: "伤害过分高了"). Real pounce min output
+// at 0.52 is ~1042; floor 700 sits well below that yet far above a frozen/broken cat (~0), so the "cat
+// actually attacks + closes" guard is intact. Other kinds clear with wide margin at 0.52 (melee 3897,
+// ranged 7768, leap 5519, beam 6301) and keep their floors.
+const DMG_FLOOR = { melee:2000, ranged:1900, dash:450, pounce:700, leap:360, beam:1900, support:0, hybrid:500 };
 
 function makeCell(kind,build,seed){
   const starter=Object.assign(State.makeCat("tangyuan",{affinity:60}),{level:16,buildType:build,stats:{pow:70,agi:80,vit:110,cha:60}});

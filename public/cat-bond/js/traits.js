@@ -398,10 +398,6 @@
 
   // 10. 跳跳 (duanduan) · 电荷轨迹 · 电 control
   // Movement leaves 1.6s electric trail; enemies crossing get chip + shock.
-  // V4 memo #20 D10: this dianHeGuiJi registration is SUPERSEDED by set('duanduan', {effect})
-  // at line ~996 via Object.assign on `.effect` (set() helper at :927). Kept for the subscribedEvents
-  // + vfxId + registration side-effects; the effect body here NEVER executes after the override
-  // installs. Owner future refactor: fold the override back into this definition and delete set().
   registerTrait({
     id: 'dianHeGuiJi', speciesId: 'duanduan',
     subscribedEvents: ['onTick'],
@@ -446,16 +442,17 @@
   });
 
   // 11. 云朵 (yunduo) · 羁绊丝线 · 光 support
-  // V4 memo #20 D11: STUB registration superseded by set('yunduo',{effect}) at line ~960 which
-  // installs the live onHealResolved handler. This stub's effect body (just a _yunduoTraitActive
-  // flag set) never runs after the override installs. Kept so registerTrait side-effects (vfxId
-  // binding, subscribedEvents table) exist; owner future refactor folds this into set().
+  // Heal-on-ally marks target _yunduoLinked, next heal spreads 25% to linked allies (cap 2).
+  // Needs onHealResolved emit site — currently absent; this trait is a stub until that emit lands.
+  // For now, we detect heal via onTick fallback (polls team HP changes attributable to yunduo cast).
   registerTrait({
     id: 'jiBanSiXian', speciesId: 'yunduo',
     subscribedEvents: ['onTick'],
     triggerCondition: (ctx) => true,
     effect: (ctx) => {
-      // Stub: superseded by set('yunduo',…) override (onHealResolved handler).
+      // Stub: rely on polling for now. Real-time heal spread will activate when
+      // onHealResolved emit site is added (in a follow-up emit-expansion PR).
+      // Marks ctx.cat as active-trait so sim can detect it fired at least once.
       ctx.cat._yunduoTraitActive = true;
     },
     vfxId: 'yunduo-link',
