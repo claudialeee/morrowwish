@@ -135,9 +135,11 @@ assert.ok(!dashboard.includes('instagram-historical')&&!dashboard.includes('Nov 
 assert.ok(!dashboard.includes('pulse.accountOverview'),'old promo metrics never read by dashboard');
 const liveChannels=['itch','youtube','tiktok','instagram','bluesky'];
 assert.deepEqual(snap.platforms.map(x=>x.id),liveChannels,'do not include unlaunched promo channels in snapshot');
-assert.ok(dashboard.includes("const fallbackIds=['youtube','tiktok','instagram','bluesky','itch'];"),'only live sources rendered and itch.io ordered last');
+assert.ok(dashboard.includes("const fallbackIds=['youtube','tiktok','instagram','bluesky','gamepix','itch'];"),'only live sources rendered and itch.io ordered last');
 assert.ok(dashboard.includes("reportedPlatforms.filter(p=>platformIds.has(p.id))"), 'only approved live channels can appear in reported channel rows');
 assert.ok(dashboard.includes("platforms.sort((a,b)=>(a.id==='itch')-(b.id==='itch')||fallbackIds.indexOf(a.id)-fallbackIds.indexOf(b.id))"), 'reported channel rows must preserve live-channel order and keep itch.io last');
+assert.ok(dashboard.includes("if(!platforms.some(p=>p.id==='gamepix'))platforms.push({id:'gamepix',priority:'',views:null,published:null});"),'GamePix attribution-only row stays available without inventing native views');
+assert.ok(dashboard.includes("gamepix:['gamepix','gamepix.com']"),'GamePix attribution aliases retained');
 assert.ok(dashboard.includes("itch:['itch','itch.io','itchio','itch.zone']"),'Cat Bond itch.io old UTM alias cannot disappear');
 for(const name of ['crazygames','kongregate','search'])assert.ok(!snap.platforms.some(p=>p.id===name),'future channel not stored: '+name);
 for(const keyword of ['id="future-channels"','id="future-channel-list"','channelFuture:', 'Poki:', 'GamePix:', 'GameDistribution:', 'tiktok-native-status', 'nativeTikTokNeedsApp:', 'Connect TikTok account'])assert.ok(!dashboard.includes(keyword),'future work must not appear in dashboard: '+keyword);
