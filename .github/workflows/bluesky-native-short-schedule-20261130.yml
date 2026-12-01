@@ -1,0 +1,82 @@
+name: Morrow Wish native Bluesky short campaign
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/bluesky-native-short-schedule-20261130.yml
+      - promotion/bluesky-campaign-20261130-enabled.json
+  schedule:
+    - cron: '0,20 2 2-11 12 *'
+permissions:
+  contents: read
+concurrency:
+  group: bluesky-native-short-schedule-20261130
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name != 'schedule' || startsWith(github.event.repository.full_name, 'claudialeee/morrowwish')
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: config
+          sparse-checkout: promotion/bluesky-campaign-20261130-enabled.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ba2b99375b320b54f8913591ca8efdbfec6a89b1
+          path: cat-media
+          sparse-checkout: public/promo/social-shorts-20261129
+      - uses: actions/checkout@v4
+        with:
+          ref: d1b06c5f51f9d5c08283cf9430ac098faf8ac118
+          path: paws-media
+          sparse-checkout: public/promo/pawsibly-native-shorts-v2-20261129
+      - name: Verify approved media and publish with native facets only
+        env:
+          MORROW_BLUESKY_APP_PASSWORD: ${{ secrets.MORROW_BLUESKY_APP_PASSWORD }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const rows=[["2026-12-02","3e8c0223-9566-4e40-a575-edea1e4a4331","cat-media/public/promo/social-shorts-20261129/cat-05-rare-cat-capture.mp4",1648586,"A rare cat appeared! Can you recruit a legendary SSR cat?\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame"],["2026-12-03","2bf2286b-320e-4b88-8ae9-8eb452e5ad4b","cat-media/public/promo/social-shorts-20261129/cat-02-friends-quarrel.mp4",1598942,"Even best friends get grumpy. Can you help these two cats make up?\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame"],["2026-12-04","5d9aa6f6-69a0-45d0-ba77-1bb584fec0d0","cat-media/public/promo/social-shorts-20261129/star-01-forgotten-past.mp4",3865419,"You thought this was a new journey. But your story began long before you woke up.\nPlay free: https://morrowwish.vercel.app/\nMusic: Soar by Scott Buckley (CC BY 4.0, edited). https://www.scottbuckley.com.au/library/soar/ https://creativecommons.org/licenses/by/4.0/"],["2026-12-05","24b3940e-311d-464b-a087-9317087d227b","paws-media/public/promo/pawsibly-native-shorts-v2-20261129/01-fish-heist.mp4",1513447,"One sneaky cat, three fish to steal, and a suspicious human. Can you pull off the heist?\nPlay free: https://morrowwish.vercel.app/pawsibly-innocent/\n#IndieGame #CatGame"],["2026-12-06","aa10a247-c33d-4f6d-9888-23a9265d7a73","cat-media/public/promo/social-shorts-20261129/cat-04-battle-and-duo.mp4",1829182,"Two cats, one powerful duo attack. Which pair would you choose?\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame"],["2026-12-07","79d2c860-e235-4f76-b16e-b4997218f005","cat-media/public/promo/social-shorts-20261129/star-02-world-and-melody.mp4",7026766,"Explore a magical world of cats, forgotten memories and mysterious melodies.\nPlay free: https://morrowwish.vercel.app/\nMusic: Soar by Scott Buckley (CC BY 4.0, edited). https://www.scottbuckley.com.au/library/soar/ https://creativecommons.org/licenses/by/4.0/"],["2026-12-08","d1bd48f8-e4ff-4252-bb59-4fac5b5a86d1","paws-media/public/promo/pawsibly-native-shorts-v2-20261129/03-three-star-escape.mp4",1200811,"Four fish stolen, zero captures, three stars. Can you beat this run?\nPlay free: https://morrowwish.vercel.app/pawsibly-innocent/\n#IndieGame #CatGame"],["2026-12-09","7b90dd21-a382-4059-904d-be2c9a835feb","cat-media/public/promo/social-shorts-20261129/cat-03-explore-and-play.mp4",1189185,"Play with your cats, explore new places and discover little surprises.\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame"],["2026-12-10","a25a3211-1140-4a18-8e9e-aba420b0ab14","cat-media/public/promo/social-shorts-20261129/star-03-friends-and-battle.mp4",4291084,"Meet magical cat companions and fight together in a cozy fantasy adventure.\nPlay free: https://morrowwish.vercel.app/\nMusic: Soar by Scott Buckley (CC BY 4.0, edited). https://www.scottbuckley.com.au/library/soar/ https://creativecommons.org/licenses/by/4.0/"],["2026-12-11","c6b67a3a-3a67-45c7-8c1c-2d491c13cd59","cat-media/public/promo/social-shorts-20261129/cat-01-build-your-team.mp4",1101639,"Level up your cats and choose your favorite duo. What would your dream team look like?\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame"]];
+          const did='did:plc:d55banmfpsnzmt35hqmmwha7';
+          const api='https://bsky.social/xrpc/', app='https://public.api.bsky.app/xrpc/';
+          const pause=ms=>new Promise(r=>setTimeout(r,ms));
+          async function req(u,o={}){const r=await fetch(u,{...o,signal:o.signal||AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status+' '+u.split('?')[0]);return r.json();}
+          function facets(t){return [...t.matchAll(/https:\/\/[^\s]+|#[A-Za-z][A-Za-z0-9]*/g)].map(m=>({index:{byteStart:Buffer.byteLength(t.slice(0,m.index)),byteEnd:Buffer.byteLength(t.slice(0,m.index+m[0].length))},features:[m[0].startsWith('#')?{$type:'app.bsky.richtext.facet#tag',tag:m[0].slice(1)}:{$type:'app.bsky.richtext.facet#link',uri:m[0]}]}));}
+          function valid(p,t){return p?.text===t&&p?.embed?.$type==='app.bsky.embed.video'&&facets(t).every(w=>p.facets?.some(f=>f.index.byteStart===w.index.byteStart&&f.index.byteEnd===w.index.byteEnd&&f.features.some(x=>Object.entries(w.features[0]).every(([k,v])=>x[k]===v))));}
+          for(const [date,id,path,size,t] of rows){assert.equal(fs.statSync(path).size,size,'Original media size mismatch: '+path);assert.ok([...t].length<=300);assert.ok(facets(t).some(f=>f.features[0].uri?.startsWith('https://morrowwish.vercel.app/')));assert.ok(valid({text:t,embed:{$type:'app.bsky.embed.video'},facets:facets(t)},t));}
+          assert.ok(process.env.MORROW_BLUESKY_APP_PASSWORD,'Missing credential');
+          const s=await req(api+'com.atproto.server.createSession',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:'morrowwishgames.bsky.social',password:process.env.MORROW_BLUESKY_APP_PASSWORD})});assert.equal(s.did,did);
+          console.log('PREFLIGHT_VERIFIED all 10 original assets, exact captions, UTF-8 facets and studio account');
+          if(process.env.GITHUB_EVENT_NAME!=='schedule')process.exit(0);
+          const marker='config/promotion/bluesky-campaign-20261130-enabled.json';
+          if(!fs.existsSync(marker)){console.log('Migration not enabled');process.exit(0);}
+          const enabled=JSON.parse(fs.readFileSync(marker,'utf8'));
+          const now=new Date(), date=now.toISOString().slice(0,10);
+          const row=rows.find(r=>r[0]===date&&enabled.includes(r[1]));
+          if(!row||now.getUTCHours()<2){console.log('No authorized due slot');process.exit(0);}
+          const [day,id,path,size,t]=row;
+          const h={Authorization:'Bearer '+s.accessJwt,'Content-Type':'application/json'};
+          const old=await req(api+'com.atproto.repo.listRecords?'+new URLSearchParams({repo:did,collection:'app.bsky.feed.post',limit:'100'}),{headers:h});
+          const match=old.records.find(p=>p.value.text===t);
+          let uri=match?.uri;
+          if(match&&!valid(match.value,t))throw Error('Existing non-native post detected; refuse duplicate '+match.uri);
+          if(!uri){
+            const pds=s.didDoc?.service?.find(x=>x.id?.endsWith('#atproto_pds'))?.serviceEndpoint;assert.ok(pds);
+            const svc=await req(api+'com.atproto.server.getServiceAuth?'+new URLSearchParams({aud:'did:web:'+new URL(pds).host,lxm:'com.atproto.repo.uploadBlob',exp:String(Math.floor(Date.now()/1000)+1800)}),{headers:{Authorization:h.Authorization}});
+            const up=await req('https://video.bsky.app/xrpc/app.bsky.video.uploadVideo?'+new URLSearchParams({did,name:path.split('/').at(-1)}),{method:'POST',headers:{Authorization:'Bearer '+svc.token,'Content-Type':'video/mp4'},body:fs.readFileSync(path),signal:AbortSignal.timeout(180000)});
+            let blob=up.blob||up.jobStatus?.blob,jobId=up.jobId||up.jobStatus?.jobId;
+            for(let i=0;!blob&&i<100;i++){await pause(2000);const st=await req('https://video.bsky.app/xrpc/app.bsky.video.getJobStatus?'+new URLSearchParams({jobId}));const job=st.jobStatus||st;if(job.state==='JOB_STATE_FAILED')throw Error('Video processing failed');blob=job.blob;}
+            assert.ok(blob,'Video processing timed out');
+            const record={$type:'app.bsky.feed.post',text:t,createdAt:new Date().toISOString(),langs:['en'],facets:facets(t),embed:{$type:'app.bsky.embed.video',video:blob,aspectRatio:{width:9,height:16},alt:'Morrow Wish real gameplay'}};
+            assert.ok(valid(record,t));
+            const out=await req(api+'com.atproto.repo.createRecord',{method:'POST',headers:h,body:JSON.stringify({repo:did,collection:'app.bsky.feed.post',record})});uri=out.uri;
+          }
+          let checked=false;for(let i=0;i<15&&!checked;i++){await pause(2000);try{const th=await req(app+'app.bsky.feed.getPostThread?'+new URLSearchParams({uri,depth:'0'}));checked=valid(th.thread?.post?.record,t);}catch{}}
+          assert.ok(checked,'Published record not publicly verified: '+uri);
+          console.log('PUBLIC_VERIFIED '+id+' https://bsky.app/profile/'+did+'/post/'+uri.split('/').at(-1));
+          
+          JS
