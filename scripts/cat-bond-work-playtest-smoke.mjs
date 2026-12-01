@@ -71,6 +71,36 @@ try {
   assert.ok(round2.hard>round2.casual);assert.equal(round2.train.length,2);
   assert.ok(round2.train.every(p=>p>0&&p%3===0));
   assert.deepEqual(round2.trail.clues,[true,true,true]);assert.ok(round2.hasEmber);
+  // Exercise the real player-facing region picker, not only the synchronous
+  // legendary encounter fixture above. Opening must not consume a run or
+  // close itself; cancel must leave the existing region intact.
+  await page.evaluate(()=>{
+    const S=State.S; S.run=null; S.medkits=3;
+    const cats=S.cats.slice(0,3); cats.forEach(c=>{c.level=9;c.stage=1;});
+    S.battlePrefs.teamUids=cats.map(c=>c.uid);
+    WorldMap.enterMap(); UI.openMapChooser();
+  });
+  await page.locator('#panel .map-destination[data-region="volcano"]').click();
+  const picker=page.locator('#panel .cb-run-picker-card');
+  assert.equal(await picker.isVisible(),true,'Region menu must not close its expedition picker');
+  assert.equal(await page.evaluate(()=>!!State.S.run),false,'Opening picker must not start a run');
+  await picker.locator('.cb-run-cancel').click();
+  assert.equal(await page.evaluate(()=>!!State.S.run),false,'Cancel must not consume a run');
+  await page.evaluate(()=>UI.openMapChooser());
+  await page.locator('#panel .map-destination[data-region="volcano"]').click();
+  for(let i=0;i<3;i++)await picker.locator('input[data-cb-run-cat]').nth(i).check();
+  await picker.locator('[data-cb-run-medkit="+1"]').click();
+  await picker.locator('[data-cb-run-confirm]').click();
+  assert.equal(await picker.isVisible(),false,'Confirmation closes the picker');
+  const expedition=await page.evaluate(()=>({region:WorldMap.currentRegion,mode:WorldMap.mode,run:State.S.run,medkits:State.S.medkits,ember:WorldMap.spawns.some(s=>s.sp==='jinwu'&&s.tracked),team:State.S.battlePrefs.teamUids}));
+  assert.equal(expedition.region,'volcano');
+  assert.equal(expedition.mode,'region');
+  assert.equal(expedition.run.regionId,'volcano');
+  assert.equal(expedition.run.catUids.length,3);
+  assert.deepEqual(expedition.team,expedition.run.catUids);
+  assert.equal(expedition.medkits,2);
+  assert.equal(expedition.ember,true,'Tracked legendary must still spawn after confirming expedition');
+  await page.evaluate(()=>CatBondRun.end('flee'));
   // A later first manual encounter must offer optional practice, not another
   // mandatory four-page lesson. Normal play starts with one button press.
   const lesson=await page.evaluate(()=>{
