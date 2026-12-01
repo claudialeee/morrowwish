@@ -1,0 +1,39 @@
+name: Release contract preflight
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'src/**'
+      - 'promotion/**'
+      - 'public/**'
+      - '.github/workflows/**'
+      - 'package*.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify game, catalog and dashboard invariants
+        run: |
+          npm run check
+          node scripts/check-crazygames-quality.mjs
+          node scripts/check-social-campaign-validation.mjs
+          node scripts/test-promotion-metrics.mjs
+          node scripts/test-social-overlay-count.mjs
+          node scripts/test-social-refresh.mjs
+          node scripts/test-youtube-native.mjs
+          node scripts/test-instagram-native.mjs
+          node scripts/test-tiktok-native.mjs
+          node scripts/test-bluesky-native.mjs
+          node scripts/test-analytics-integrity.mjs
+          node scripts/test-release-scenarios.mjs
+          node scripts/test-release-cost-contract.mjs

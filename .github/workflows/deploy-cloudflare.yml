@@ -474,6 +474,7 @@ jobs:
           node scripts/test-social-refresh.mjs
           node scripts/test-tiktok-native.mjs
           node scripts/test-promotion-metrics.mjs
+          node scripts/test-social-overlay-count.mjs
           node scripts/test-bluesky-native.mjs
           fi
           if [[ "$RELEASE_QA_SCOPE" == full ]]; then node scripts/test-promo-music.mjs; fi

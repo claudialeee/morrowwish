@@ -78,6 +78,13 @@ Before any business analysis, market research, opportunity evaluation, product s
 - Do not push broken code; do not claim a deploy or analytics fix succeeded without verification.
 - The owner's collaborator authorization covers ordinary code edits and live game publishing, not infrastructure destruction or paid actions.
 
+## Test contracts: prevent release-blocking false positives
+- Never hardcode current catalog sizes, room counts, active publication counts, current video IDs, cache-busting versions, cosmetic copy or entire source-code expressions as release invariants. Read authoritative manifests/configuration and verify identity, uniqueness, completeness, references and actual behavior. Test expansion with synthetic fixtures of multiple sizes.
+- Keep immutable historical archives, approved asset identities, compatibility, product requirements and genuine safety/analytics invariants exact. Do not weaken those checks to get a green release. Test negative cases (missing items, duplicates, invalid states and stale IDs) with isolated fixtures rather than depending on today's live publication state.
+- Prefer real DOM/input/render and data-result assertions over implementation strings. If a control is redesigned, update the test to exercise the actual current player path instead of an obsolete selector.
+- Portal-specific tests must not invoke unrelated full-site suites. Validate broad contracts in preflight and preserve the production release gates. Test-only changes must not cause production uploads. No skipping failed tests or turning them into warnings to unblock deployment.
+- On failure, identify the failed contract and actual user impact, repair the root cause, and rerun the relevant checks before publication.
+
 ## Reduce redundant CI runs and notification noise
 - Make related source changes and cache-version updates as **one coherent commit/push per task** whenever possible. Do not push one commit per edited game or file.
 - Run static checks before the push; let GitHub Actions test the completed batch, not intermediate half-finished states.

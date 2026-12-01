@@ -6,6 +6,7 @@ on:
     paths:
       - 'scripts/test-promotion-metrics.mjs'
       - 'scripts/test-social-refresh.mjs'
+      - 'scripts/test-social-overlay-count.mjs'
       - 'scripts/test-tiktok-native.mjs'
       - 'scripts/test-bluesky-native.mjs'
       - 'scripts/test-youtube-native.mjs'
@@ -27,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify source syntax and seven-video reconciliation
+      - name: Verify source syntax and approved-publication reconciliation
         run: |
           node --check src/tiktok-native.js
           node --check src/bluesky-native.js
@@ -41,6 +42,7 @@ jobs:
           node scripts/test-instagram-native.mjs
           node scripts/test-promotion-metrics.mjs
           node scripts/test-social-refresh.mjs
+          node scripts/test-social-overlay-count.mjs
       - name: Verify production Worker concatenation without external credentials
         if: github.event_name == 'workflow_dispatch'
         run: |
