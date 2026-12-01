@@ -1,0 +1,84 @@
+name: Native Bluesky short-campaign link repair
+on:
+  push:
+    branches: [fix/bluesky-native-link-campaign-20261130]
+    paths: [.github/workflows/bluesky-short-campaign-20261130.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bluesky-short-campaign-20261130
+  cancel-in-progress: false
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Verify original campaign media from pinned commits
+        uses: actions/checkout@v4
+        with:
+          ref: ba2b99375b320b54f8913591ca8efdbfec6a89b1
+          path: cat-media
+          sparse-checkout: public/promo/social-shorts-20261129
+      - uses: actions/checkout@v4
+        with:
+          ref: d1b06c5f51f9d5c08283cf9430ac098faf8ac118
+          path: paws-media
+          sparse-checkout: public/promo/pawsibly-native-shorts-v2-20261129
+      - name: Confirm original files exist
+        run: |
+          set -euo pipefail
+          for f in cat-01-build-your-team cat-02-friends-quarrel cat-03-explore-and-play cat-04-battle-and-duo cat-05-rare-cat-capture star-01-forgotten-past star-02-world-and-melody star-03-friends-and-battle; do
+            test -s "cat-media/public/promo/social-shorts-20261129/$f.mp4"
+          done
+          for f in 01-fish-heist 02-yarn-distraction 03-three-star-escape; do
+            test -s "paws-media/public/promo/pawsibly-native-shorts-v2-20261129/$f.mp4"
+          done
+      - name: Repair the published yarn video with real links
+        env:
+          MORROW_BLUESKY_APP_PASSWORD: ${{ secrets.MORROW_BLUESKY_APP_PASSWORD }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const did='did:plc:d55banmfpsnzmt35hqmmwha7';
+          const api='https://bsky.social/xrpc/';
+          const app='https://public.api.bsky.app/xrpc/';
+          const key='3n3izalqlxlxd';
+          const uri='at://'+did+'/app.bsky.feed.post/'+key;
+          const expected='The human fell for the yarn trick. Time to steal another fish!\nPlay free: https://morrowwish.vercel.app/pawsibly-innocent/\n#IndieGame #CatGame';
+          const url='https://morrowwish.vercel.app/pawsibly-innocent/';
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          async function req(u,o={}){const r=await fetch(u,{...o,signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('HTTP '+r.status+' '+u.split('?')[0]);return r.json();}
+          function facets(t){return [...t.matchAll(/https:\/\/[^\s]+|#[A-Za-z][A-Za-z0-9]*/g)].map(m=>({index:{byteStart:Buffer.byteLength(t.slice(0,m.index)),byteEnd:Buffer.byteLength(t.slice(0,m.index+m[0].length))},features:[m[0].startsWith('#')?{$type:'app.bsky.richtext.facet#tag',tag:m[0].slice(1)}:{$type:'app.bsky.richtext.facet#link',uri:m[0]}]}));}
+          function valid(p){return p?.text===expected&&p?.embed?.$type==='app.bsky.embed.video'&&p?.facets?.some(f=>f.features.some(x=>x.$type==='app.bsky.richtext.facet#link'&&x.uri===url)&&Buffer.from(expected).subarray(f.index.byteStart,f.index.byteEnd).toString()===url);}
+          assert.ok(process.env.MORROW_BLUESKY_APP_PASSWORD,'Missing studio credential');
+          const s=await req(api+'com.atproto.server.createSession',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:'morrowwishgames.bsky.social',password:process.env.MORROW_BLUESKY_APP_PASSWORD})});
+          assert.equal(s.did,did);
+          const h={Authorization:'Bearer '+s.accessJwt,'Content-Type':'application/json'};
+          const feed=await req(app+'app.bsky.feed.getAuthorFeed?'+new URLSearchParams({actor:did,limit:'100'}));
+          const existing=feed.feed.map(x=>x.post).find(p=>valid(p.record));
+          if(existing?.uri===uri){console.log('PUBLIC_VERIFIED '+uri);process.exit(0);}
+          const records=await req(api+'com.atproto.repo.listRecords?'+new URLSearchParams({repo:did,collection:'app.bsky.feed.post',limit:'100'}),{headers:h});
+          const old=records.records.find(p=>p.uri===uri);
+          let corrected=existing?.uri;
+          if(!corrected){
+            assert.ok(old,'Original not found; refuse to create duplicate');
+            assert.equal(old.value.text,expected);
+            assert.equal(old.value.embed?.$type,'app.bsky.embed.video');
+            const record={...old.value,facets:facets(expected)};
+            assert.ok(valid(record));
+            const prior=records.records.find(p=>p.uri!==uri&&valid(p.value));
+            corrected=prior?.uri;
+            if(!corrected){
+              const out=await req(api+'com.atproto.repo.createRecord',{method:'POST',headers:h,body:JSON.stringify({repo:did,collection:'app.bsky.feed.post',record})});
+              corrected=out.uri;
+            }
+          }
+          let verified=false;
+          for(let i=0;i<12&&!verified;i++){await sleep(2500);try{const t=await req(app+'app.bsky.feed.getPostThread?'+new URLSearchParams({uri:corrected,depth:'0'}));verified=valid(t.thread?.post?.record);}catch{}}
+          assert.ok(verified,'Replacement not publicly verified; original preserved');
+          if(old){
+            await req(api+'com.atproto.repo.deleteRecord',{method:'POST',headers:h,body:JSON.stringify({repo:did,collection:'app.bsky.feed.post',rkey:key,swapRecord:old.cid})});
+          }
+          console.log('PUBLIC_VERIFIED https://bsky.app/profile/'+did+'/post/'+corrected.split('/').at(-1));
+          JS
