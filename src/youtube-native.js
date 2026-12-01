@@ -39,6 +39,7 @@ async function ytFetch(env){
 }
 export function ytOverlay(base,state,status){
  return socialOverlay(base,state,status,{
+    approvedGames:Object.keys(YT_APPROVED),
    id:"youtube",name:"nativeYouTube", source:"youtube-data-api-v3",
    metrics:["views","likes","comments"],isApproved:p=>YT_APPROVED[p.game]===ytIdOf(p)
  });

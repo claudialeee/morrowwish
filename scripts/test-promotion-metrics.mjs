@@ -96,3 +96,14 @@ console.log('Direct connected-platform snapshot reconciled dynamically; initial 
 
 
 
+
+// The provider-side allowlists are an independent integration boundary: every
+// current approved publication must be queried, and deleted IDs must not return.
+for(const [platform,constant] of Object.entries({youtube:'YT_APPROVED',instagram:'IG_APPROVED',tiktok:'TK_APPROVED',bluesky:'BSKY_APPROVED'})){
+ const source=fs.readFileSync('src/'+platform+'-native.js','utf8');
+ const literal=source.match(new RegExp('const\\s+'+constant+'\\s*=\\s*(\\{[^}]+\\})'))?.[1];
+ assert.ok(literal,'Missing native allowlist: '+platform);
+ const actual=JSON.parse(JSON.stringify(vm.runInNewContext('('+literal+')')));
+ const expected=Object.fromEntries(allPosts.filter(p=>p.platform===platform).map(p=>[p.game,new URL(p.url).pathname.split('/').filter(Boolean).at(-1)]));
+ assert.deepEqual(actual,expected,platform+' native provider IDs must match current approved publication receipts');
+}

@@ -6,7 +6,7 @@ import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 const root=resolve('public/cat-bond'),out='artifacts/cat-bond-duo-portrait';
 const files=(await readdir(root+'/assets/mobile-portrait/duo')).filter(f=>f.endsWith('.webp')).sort();
-assert.ok(files.length===63,'sample pack count');
+assert.ok(files.length>0,'native portrait artwork is required');
 await mkdir(out,{recursive:true});
 const server=createServer(async(req,res)=>{
  try{
@@ -26,6 +26,8 @@ try{
  await page.evaluate(()=>{window.CatBondDuoAssetBase='/assets/';document.body.style.margin='0';document.querySelector('canvas').style.display='block';});
  await page.addScriptTag({url:origin+'/js/duo-premium.js'});
  await page.waitForFunction(()=>window.CatBondPremiumCinematics?.ready===true);
+ const required=await page.evaluate(()=>window.CatBondPremiumCinematics.keys.flatMap(key=>[1,2,3].map(tier=>key.replace('+','-')+'-tier-'+tier+'.webp')).sort());
+ assert.deepEqual(files,required,'every authored element pair and tier must have an original portrait, with no unreferenced files');
  const cases=files.map(f=>{const m=f.match(/^([a-z]+)-([a-z]+)-tier-([123])\.webp$/);assert.ok(m,f);return {key:m[1]+'+'+m[2],tier:Number(m[3]),file:f};});
  for(const sample of cases){
   await page.evaluate(({key,tier})=>{window.CatBondPremiumCinematics.preparePortrait(key,tier);},sample);
@@ -57,6 +59,5 @@ try{
  const wide=await page.evaluate(()=>{const c=document.querySelector('canvas');c.width=844;c.height=390;c.style.width='844px';c.style.height='390px';window.CatBondPremiumCinematics.draw(c.getContext('2d'),844,390,{elements:'dark+dark',tier:1,t:1.6,max:3.2,hideCaptions:true});return window.CatBondPremiumCinematics.lastLayout;});
  assert.equal(wide.source,'63-original-painted-storyboards');assert.equal(wide.actorLayerCount,0);assert.equal(wide.paintingDrawCount,1);await page.screenshot({path:out+'/landscape-original.png'});
  assert.deepEqual(errors,[]);
- console.log('DUO RENDERER SAMPLES PASS',cases.length,'of 63; three portrait sizes and original landscape');
- if(files.length!==63)console.log('FULL PACK RELEASE BLOCKED',63-files.length,'missing paintings');
+ console.log('DUO RENDERER PASS',cases.length,'authored pair/tier paintings; three portrait sizes and original landscape');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

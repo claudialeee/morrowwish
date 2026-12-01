@@ -42,6 +42,7 @@ async function bskyFetch() {
 }
 export function bskyOverlay(base,state,status) {
   return socialOverlay(base,state,status,{
+    approvedGames:Object.keys(BSKY_APPROVED),
     id:"bluesky",name:"nativeBluesky",source:"bluesky-public-appview",
     metrics:["likes","reposts","replies","quotes"],
     isApproved:p=>p.publishedAt===(p.game==='starbell-preview'?'2026-11-29':BSKY_START)&&BSKY_APPROVED[p.game]===(p.url||"").match(/\/post\/([a-z0-9]+)$/)?.[1]
