@@ -1,3 +1,4 @@
+import {homepageGameSlugs} from './game-catalog.mjs';
 // Exhaustive localization coverage of authored hidden branches, not random-path sampling.
 // Production release gate: every reachable story variant and every legacy secret dataset.
 import fs from 'node:fs';
@@ -132,9 +133,7 @@ for(const elementA of elements)for(const elementB of elements){
 }
 // All authored English fields in every game's script and HTML, including
 // content not rendered in a normal play-through.
-const gameDirs=['cat-bond','color-current','echo-heist','elsewhere','flip-dash',
- 'grid-glider','mirror-mosaic','orbit-escape','parcel-panic','pawsibly-innocent',
- 'perfect-pour','pocket-aquarium','tiny-town','tower-tuck','traffic-tangle'];
+const gameDirs=homepageGameSlugs();
 const gamePaths=[];
 function collect(dir){
  for(const entry of fs.readdirSync(dir,{withFileTypes:true})){

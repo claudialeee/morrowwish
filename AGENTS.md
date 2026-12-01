@@ -133,3 +133,5 @@ Report: files changed; game URLs and gameplay changes; `npm run check` results; 
 - Portal reconciliation is scheduled/manual; verified complete itch ledgers skip authenticated browsers. Unchanged queue issues are not rewritten. Production analytics writes are only verified for changed collector/Worker/build inputs or explicit diagnostics; retain read-only exact release and protected API checks.
 
 - Reserve at least half of each daily Cloudflare resource budget for actual users: optional online QA and exhaustive live D1 probes require the fail-closed control-plane budget guard. Essential bounded publication checks remain allowed. Cache only immutable pinned Starbell build outputs, verifying content fingerprint, source identity and isolation before reuse; never cache credentials, player saves or mutable D1 data.
+
+- Do not retain off-homepage playable game directories, exclusive assets or active game test registrations. Derive active test inventory from the homepage catalog; preserve historical analytics and independent Starbell production pins. Verify retired public URLs and retained entries without replaying unaffected games.

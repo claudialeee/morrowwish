@@ -1,10 +1,9 @@
-// Browser language gate: all 15 games, two languages, phone + desktop.
+// Browser language gate: homepage catalog, two languages, phone + desktop.
+import {homepageGameSlugs} from './game-catalog.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const root=(process.env.LANGUAGE_QA_ORIGIN||'http://127.0.0.1:8765').replace(/\/$/,'');
-const slugs=['','cat-bond','color-current','echo-heist','elsewhere','flip-dash',
-'grid-glider','mirror-mosaic','orbit-escape','parcel-panic','pawsibly-innocent',
-'perfect-pour','pocket-aquarium','tiny-town','tower-tuck','traffic-tangle'];
+const slugs=['',...homepageGameSlugs()];
 const requested=(process.env.LANGUAGE_QA_SLUGS||'').split(',').filter(Boolean);
 assert.ok(requested.every(s=>slugs.includes(s)),'Unknown LANGUAGE_QA_SLUGS');
 assert.ok(!requested.length||process.env.LANGUAGE_QA_HOME_ONLY!=='1','Conflicting language QA scope');

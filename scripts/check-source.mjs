@@ -1,3 +1,4 @@
+import {homepageGameSlugs} from './game-catalog.mjs';
 import {validCampaignPost} from './social-campaign-validation.mjs';
 import fs from 'node:fs';
 
@@ -1074,10 +1075,7 @@ if(!cat.includes('score=Math.max(0,Math.floor(Number(s?.score)||0))')||
 // Shared settings and portrait interaction regression gate.
 // Covers every published game, not only the four featured experiences.
 {
- const games=['cat-bond','color-current','echo-heist','elsewhere','flip-dash',
-  'grid-glider','mirror-mosaic','orbit-escape','parcel-panic',
-  'pawsibly-innocent','perfect-pour','pocket-aquarium',
-  'tiny-town','tower-tuck','traffic-tangle'];
+ const games=homepageGameSlugs();
  const settings=fs.readFileSync('public/game-settings.js','utf8');
  new Function(settings);
  for(const slug of games){
@@ -1156,8 +1154,7 @@ if(!cat.includes('score=Math.max(0,Math.floor(Number(s?.score)||0))')||
     upgraded.includes('No need to grab it — just click a color lane!'))
    throw Error('Upgrade.js must render BOTH complete 540x960 mini-games and honor touch sorting');
  const miniJs=fs.readFileSync('public/mini-frame-fullscreen.js','utf8');new Function(miniJs);
- for(const slug of ['flip-dash','parcel-panic','orbit-escape','tower-tuck',
-   'traffic-tangle','color-current','perfect-pour','grid-glider','mirror-mosaic','echo-heist']){
+ for(const slug of ['flip-dash','parcel-panic']){
    const page=fs.readFileSync('public/'+slug+'/index.html','utf8');
    if(!page.includes('/mini-frame-fullscreen.js?v=')||!page.includes('/mini-frame-fullscreen.css?v='))
     throw Error('Uncropped mobile mini fullscreen missing: '+slug);
