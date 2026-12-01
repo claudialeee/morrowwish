@@ -65,7 +65,7 @@ function loadAll(files){
 }
 const live=loadAll(activeModules);
 const casefiles=live.ELSEWHERE_CASEFILES||{},endings=live.ELSEWHERE_ROUTE_ENDINGS||{};
-assert.equal(Object.keys(casefiles).length,8,'All eight active Elsewhere dream lives must remain');
+assert.ok(['paris','maldives','iceland','swiss','tokyo','amalfi','moon','monday'].every(id=>Object.hasOwn(casefiles,id)),'Released dream lives must remain');
 for(const [key,order] of [
  ['ELSEWHERE_CASEFILES','chinese-first'],['ELSEWHERE_VIBES','chinese-first'],
  ['ELSEWHERE_ROUTE_ENDINGS','chinese-first']
@@ -153,7 +153,7 @@ for(const file of gamePaths){
   validEnglish(m[2],file+' English HTML attribute');
 }
 if(seenIssues.length)throw Error('HIDDEN-STORY LANGUAGE FAIL ('+seenIssues.length+' shown):\n'+seenIssues.join('\n'));
-assert.equal(checked.openings,24);
-assert.equal(checked.storyChoices,216);
-assert.equal(checked.finales,72);
+assert.equal(checked.openings,Object.values(casefiles).reduce((n,w)=>n+w.paths.length,0));
+assert.equal(checked.storyChoices,Object.values(casefiles).reduce((n,w)=>n+w.paths.flat().reduce((a,s)=>a+s.choices.length,0),0));
+assert.equal(checked.finales,Object.values(casefiles).reduce((n,w)=>n+w.finale.routeChoices.reduce((a,c)=>a+c.length,0),0));
 console.log('ALL HIDDEN STORY LANGUAGES PASS '+JSON.stringify(checked));

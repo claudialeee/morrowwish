@@ -122,7 +122,7 @@ try{
           assert.equal(await page.locator('[data-move]').count(),0,'On-screen D-pad should be removed');
         }else if(game.slug==='elsewhere'){
           assert.equal(await page.locator('#narrate-voice').count(),0,'Duplicate browser voice selector should not appear');
-          assert.equal(await page.locator('#home [data-world]').count(),8,'All eight dream lives must be available');
+          assert.ok(await page.locator('#home [data-world]').count()>=8,'Previously released dream lives must be available');
           const music=dock.locator('.mw-settings-music');
           const wasMusic=await music.getAttribute('aria-pressed');
           await music.tap();

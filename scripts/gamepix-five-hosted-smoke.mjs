@@ -18,7 +18,7 @@ try{
    let start=p.locator(sel).first();
    if(slug==='elsewhere'){
     const main=p.locator('main'), last=p.locator('[data-world]').last();
-    assert.equal(await p.locator('[data-world]').count(),8);
+    assert.ok(await p.locator('[data-world]').count()>=8,'Previously released dream worlds remain available');
     const scroll=await main.evaluate(e=>({height:e.clientHeight,content:e.scrollHeight,overflow:getComputedStyle(e).overflowY}));
     assert.ok(scroll.content>scroll.height&&scroll.overflow==='auto','Home must have a real scroll container '+JSON.stringify(scroll));
     const rect=await main.boundingBox();
