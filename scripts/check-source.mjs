@@ -127,7 +127,7 @@ if(!dashboard.includes('id="game-details"')||!dashboard.includes('id="focus-grid
  throw Error('Dashboard must show meaningful results and leave missing data blank');
 // Primary dashboard must preserve visit-to-start and start-to-finish context
 // and not show unsupported portals as native social-view channels.
-const requiredChannels=['itch','youtube','tiktok','instagram','bluesky'];
+const requiredChannels=['itch','youtube','tiktok','instagram','bluesky','gamepix'];
 const channelIds=dashboard.match(/const fallbackIds=\[([^\]]+)\];/)?.[1]||'';
 if(requiredChannels.some(name=>!channelIds.includes("'"+name+"'"))||
    ['crazygames','kongregate','search'].some(name=>channelIds.includes("'"+name+"'"))||
