@@ -4,10 +4,7 @@ on:
     paths:
       - 'public/gamepix-hosted.*'
       - 'public/elsewhere/**'
-      - 'scripts/mobile-playtest.mjs'
-      - 'scripts/fullscreen-smoke.mjs'
-      - 'scripts/gamepix-five-hosted-smoke.mjs'
-      - '.github/workflows/gamepix-five-hosted.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -21,7 +18,6 @@ jobs:
           node-version: '22'
       - run: node --check scripts/gamepix-five-hosted-smoke.mjs
       - run: npm ci
-      - run: npm run check
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
       - run: |
@@ -31,8 +27,10 @@ jobs:
           GAME_TEST_SCOPE=elsewhere node scripts/fullscreen-smoke.mjs
           node scripts/gamepix-five-hosted-smoke.mjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
+        continue-on-error: true
         with:
           name: gamepix-five-hosted-proof
           path: test-results/gamepix-hosted/
           if-no-files-found: ignore
+          retention-days: 3

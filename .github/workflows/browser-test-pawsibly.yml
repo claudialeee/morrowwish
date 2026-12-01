@@ -3,10 +3,7 @@ on:
   # Production pushes are gated by the independent Pages release workflow.
   pull_request:
     paths:
-      - 'scripts/check-pawsibly.mjs'
       - 'scripts/browser-test-pawsibly.mjs'
-      - 'scripts/mobile-playtest.mjs'
-      - 'scripts/fullscreen-smoke.mjs'
   workflow_dispatch:
 # Only the most recent source revision needs a browser test.
 concurrency:
@@ -42,6 +39,7 @@ jobs:
 
       - name: Archive Pawsibly Chromium screenshots
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: pawsibly-chromium-qa

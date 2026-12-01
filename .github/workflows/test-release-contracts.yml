@@ -24,6 +24,9 @@ jobs:
           node-version: '22'
       - name: Verify game, catalog and dashboard invariants
         run: |
+          node --check scripts/mobile-playtest.mjs
+          node --check scripts/gamepix-five-hosted-smoke.mjs
+          node --check scripts/test-cat-bond-native-duo-renderer.mjs
           npm run check
           node scripts/check-crazygames-quality.mjs
           node scripts/check-social-campaign-validation.mjs
