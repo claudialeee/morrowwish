@@ -650,3 +650,17 @@ html[lang="zh-CN"] :is(#rpg,#worlds,#tiny-games,#about) .section-intro h2,html[l
 #rpg .starbell-device-landscape{width:17px;height:11px}
 @media(max-width:700px){#rpg .starbell-preview-options{margin-top:12px;gap:8px}#rpg .starbell-preview-options .card-button{flex:1 1 auto;padding:10px 11px;min-width:0;font-size:13px}}
 @media(max-width:360px){#rpg .starbell-preview-options .card-button{flex-basis:100%}}
+
+/* Studio's verified GamePix listings; native disclosure works without JS. */
+#social .gamepix-collection{min-width:0;align-self:start}
+#social .gamepix-collection summary{list-style:none;cursor:pointer}
+#social .gamepix-collection summary::-webkit-details-marker{display:none}
+#social .social-gamepix .social-icon{background:#e6efe6;color:#51775d}
+#social .gamepix-collection summary:after{content:"⌄"}
+#social .gamepix-collection[open] summary:after{content:"⌃"}
+#social .gamepix-game-list{display:grid;gap:5px;margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+#social .gamepix-collection:not([open]) .gamepix-game-list{display:none}
+#social .gamepix-game-list a{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:7px 9px;border-radius:8px;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#social .gamepix-game-list a:hover{background:#f5eae5}
+#social .gamepix-collection summary:focus-visible,#social .gamepix-game-list a:focus-visible{outline:2px solid #9b657b;outline-offset:2px}
+@media(max-width:600px){#social .gamepix-game-list a{font-size:12px;padding:6px}}
