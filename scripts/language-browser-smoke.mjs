@@ -67,6 +67,12 @@ try{
    await page.waitForTimeout(slug==='cat-bond'?850:550);
    await scan(page,slug,lang,'landing');
    if(!slug){
+    const catalog=page.locator('.gamepix-collection');
+    await catalog.locator('summary').click();
+    const names=await catalog.locator('.gamepix-game-list a').evaluateAll(links=>links.map(a=>[...a.querySelectorAll('span[lang]')].filter(n=>getComputedStyle(n).display!=='none').map(n=>n.textContent.trim())));
+    assert.equal(names.length,8,'GamePix approved catalog size');
+    assert.ok(names.every(n=>n.length===1&&(lang==='zh'?/[\\u3400-\\u9fff]/.test(n[0]):!/[\\u3400-\\u9fff]/.test(n[0]))),'GamePix visible labels must all match the active language: '+JSON.stringify(names));
+    await catalog.locator('summary').click();
     const layout=await page.evaluate(()=>{
      const sections=['#rpg','#worlds','#tiny-games','#about','#social'].map(s=>document.querySelector(s));
      const heading=e=>e.querySelector('.section-intro,.social-title-row');
