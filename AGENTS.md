@@ -2,6 +2,9 @@
 
 You are contributing to the EXISTING Morrow Wish browser-game studio. Do not create a separate website, repository, analytics dashboard, or deployment.
 
+## Mandatory game development skill (2026-11-30)
+Before any game-related task (including narrative, UI, bug fixes and playtesting), load `.agents/skills/morrowwish-game-development/SKILL.md` and read the applicable official OpenAI skill(s) it links to. Follow its architecture, independent narrative consistency, responsive UI, real-input browser and screenshot QA, regression, and completion requirements. This repository-local skill is shared across Codex and other coding agents; do not rely on chat memory. Preserve existing release and supervisor gates. Do not stop while authorized executable work remains; report actual blockers rather than claiming completion. For non-game tasks, load only the applicable guidance.
+
 ## Read first
 1. Read `README.md`, `CLAUDE.md`, `package.json`, and the current `main` branch.
 2. Read the specific game and shared files relevant to your task; inspect existing conventions instead of assuming that your own template is compatible.
