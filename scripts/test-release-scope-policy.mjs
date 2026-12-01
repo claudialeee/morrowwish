@@ -25,3 +25,5 @@ assert.equal(sitePresentationPush(['public/index.html'],['public/index.html','pu
 assert.equal(sitePresentationPush(['public/index.html'],['public/index.html','src/worker.js']),false);
 assert.equal(sitePresentationPush(['scripts/test-dashboard-history-browser.mjs'],['public/index.html']),false);
 assert.equal(sitePresentationPush(['public/index.html'],[]),false);
+
+assert.equal(sitePresentationPush([dashboard],[dashboard]),false,'Pure dashboard retains specialized dashboard scope');

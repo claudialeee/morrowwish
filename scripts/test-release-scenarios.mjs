@@ -159,6 +159,11 @@ try{
  checkPlan(plan(dashboardPush,state(),'auto',pendingGame),{...off,site:true,dashboard_only:true});
  assert.equal(scope(dashboardPush,state(),true).scope,'dashboard');
  count++;console.log('PASS scenario: automatic dashboard push preserves pending game version');
+ const pendingHomepage=commit({'public/index.html':'homepage update'},pendingGame);
+ checkPlan(plan(pendingHomepage,state(),'auto',pendingGame),{...off,site:true,dashboard_only:false});
+ const combinedPresentation=commit({'public/studio-insights/index.html':'dashboard plus pending homepage'},pendingHomepage);
+ checkPlan(plan(combinedPresentation,state(),'auto',pendingHomepage),{...off,site:true,dashboard_only:false});
+ count++;console.log('PASS scenario: presentation-only release preserves pending independent game without overriding pure dashboard');
  sha=commit({'public/flip-dash/game.js':'unrelated'});
  assert.throws(()=>plan(sha,state(),'dashboard'),/Dashboard release refused unrelated site changes/);
  assert.throws(()=>plan(sha,state(),'invalid'),/Unknown release target/);

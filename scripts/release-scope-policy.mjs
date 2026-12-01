@@ -16,5 +16,5 @@ export function selectTarget(requested,event,paths,generatePromos=false){
 const presentationInput=p=>p==='public/index.html'||p==='public/hub.css'||p==='public/studio-insights/index.html';
 export function sitePresentationPush(pushPaths,siteDelta){
  const changed=pushPaths.filter(runtimeInput);
- return changed.length>0&&changed.every(presentationInput)&&siteDelta.length>0&&siteDelta.every(presentationInput);
+ return changed.length>0&&changed.every(presentationInput)&&siteDelta.some(p=>p==='public/index.html'||p==='public/hub.css')&&siteDelta.every(presentationInput);
 }
