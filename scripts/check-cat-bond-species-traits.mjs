@@ -11,7 +11,7 @@ const check=(v,m)=>{if(!v)throw Error(m)};
 let cases=0;function test(name,fn){fn();cases++;console.log('PASS '+name)}
 const hit=(b,c,e,skill={kind:'melee',heavy:true},dmg=20)=>T.emit('onHitResolved',{battle:b,cat:c,target:e,skill,dmg});
 const tick=(b,c,dt)=>T.emit('onTick',{battle:b,cat:c,dt});
-test('33 registry entries and 33 distinct painter keys',()=>{check(F.ids.length===33&&F.ids.every(k=>T.TRAIT_BY_SPECIES[k]),'coverage')});
+test('Every authored trait has one distinct painter',()=>{const ids=Object.keys(T.TRAIT_BY_SPECIES);check(ids.length>=33&&new Set(F.ids).size===F.ids.length&&F.ids.length===ids.length&&ids.every(id=>F.ids.includes(id)),'trait/painter coverage')});
 test('Tangyuan consumes charge exactly once',()=>{let b=B(),c=C('tangyuan'),e=C('enemy');T.emit('onDamageTaken',{battle:b,cat:c,dmg:40});hit(b,c,e);check(e.hp===90&&c._emberCharge===0,'release');hit(b,c,e);check(e.hp===90,'repeat')});
 test('Dundun ignores expiry, freezes after enemy break, respects ICD',()=>{let b=B(),c=C('dundun'),e=C('enemy',{x:20});b.enemies=[e];T.emit('onShieldBreak',{battle:b,cat:c,reason:'expired'});check(e.hp===100,'expiry');T.emit('onShieldBreak',{battle:b,cat:c,reason:'enemyHit'});check(e.hp<100&&e.status.chill===1.2,'break');let hp=e.hp;b.t++;T.emit('onShieldBreak',{battle:b,cat:c,reason:'enemyHit'});check(e.hp===hp,'ICD')});
 for(const sp of ['duanduan','xuewa'])test(sp+' paths at 30/60/120fps',()=>{for(const fps of [30,60,120]){let b=B(),c=C(sp);for(let i=0;i<=fps;i++){b.t=i/fps;c.x=b.t*180;tick(b,c,1/fps)}check(c[sp==='duanduan'?'_duanduanTrail':'_xuewaTrail'].length>=9,'path '+fps)}});

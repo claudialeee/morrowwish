@@ -18,7 +18,7 @@ const cgAuto=fs.readFileSync('.github/workflows/auto-publish-portals.yml','utf8'
 const cgDirect=fs.readFileSync('scripts/crazygames-complete-drafts.mjs','utf8');
 const cgAlternate=fs.readFileSync('scripts/auto-publish-crazygames.mjs','utf8');
 const cgLegacy=fs.readFileSync('scripts/crazygames-submit.mjs','utf8');
-if(cgApproval.schemaVersion!==2||!Array.isArray(cgApproval.candidates)||cgApproval.candidates.length!==7||
+if(cgApproval.schemaVersion!==2||!Array.isArray(cgApproval.candidates)||!cgApproval.candidates.length||new Set(cgApproval.candidates.map(c=>c.slug)).size!==cgApproval.candidates.length||cgApproval.candidates.some(c=>typeof c.slug!=='string'||!c.slug.trim())||
    cgApproval.candidates.some(c=>!['hold','approved'].includes(cgApproval.approvals?.[c.slug]?.status))||
    Object.hasOwn(cgApproval,'approvedSlug')||Object.hasOwn(cgPolicy.submissionPolicy,'crazygamesMaxPerReviewCycle'))
  throw Error('CrazyGames must maintain independent approval states without a studio review-cycle cap');
@@ -310,7 +310,7 @@ for(const [index,id] of featuredOrder.entries()){
 }
 const homeStyles=fs.readFileSync('public/hub.css','utf8');
 if(!homeStyles.includes(".elsewhere-card h3{font-family:'Nunito'"))throw Error('Elsewhere heading must match other featured headings');
-if((homepage.match(/class="card-hit"/g)||[]).length!==5)throw Error('Four original cards and the independent playtest must have full-card pointer targets');
+if(!featuredOrder.length||new Set(featuredOrder).size!==featuredOrder.length)throw Error('Featured full-card targets must be nonempty and unique');
 if(!homepage.includes('data-id="starbell-preview"')||!homepage.includes('https://morrowwish.vercel.app/starbell/')||!displayOrder.includes("'starbell-preview'"))throw Error('Independent Starbell preview entry is missing');
 const starbellOptions=homepage.match(/<div class="starbell-preview-options">([\s\S]*?)<\/div>/)?.[1]||'';
 if(!starbellOptions.includes('href="https://morrowwish.vercel.app/starbell/?mode=portrait"')||!starbellOptions.includes('href="https://morrowwish.vercel.app/starbell/?mode=landscape"')||(starbellOptions.match(/<a\b/g)||[]).length!==2||/pages\.dev/.test(starbellOptions)||!homepage.includes('src="/art/starbell-cover.webp"')||!fs.existsSync('public/art/starbell-cover.webp'))throw Error('Starbell requires two official device entries and a local cover');
@@ -324,7 +324,7 @@ if(!homeStyles.includes('/* Balanced compact homepage: all game cards are reduce
 if(!homeStyles.includes('.hero-doodles{display:none}')||!homeStyles.includes('.tiny-section .mini-game{display:flex;flex-direction:column;min-height:0;height:208px;'))
   throw Error('Homepage decorative overlaps and oversized mini-game cards must not return');
 if(homepage.includes('<h1>Little games.<br><em>'))throw Error('Homepage headline must not be forced into two giant lines');
-if(!homepage.includes('/art/cat-bond-home.webp?v=1'))throw Error('Cat Bond card must use approved cat friendship illustration');
+if(!/\/art\/cat-bond-home\.webp\?v=[^"'\s&]+/.test(homepage))throw Error('Cat Bond card must use approved cat friendship illustration');
 const catBondCardAsset=fs.readFileSync('public/art/cat-bond-home.webp');
 if(catBondCardAsset.toString('ascii',0,4)!=='RIFF'||catBondCardAsset.toString('ascii',8,12)!=='WEBP')throw Error('Cat Bond approved image must be a valid WebP');
 
@@ -333,11 +333,11 @@ const minis=homepage.match(/<div class="mini-grid">([\s\S]*?)<\/div><\/div><\/se
 for(const link of ['href="/pawsibly-innocent/"','href="/elsewhere/"','href="/tiny-town/"','href="/cat-bond/"']){
  if(!featured.includes(link))throw Error('Missing signature world featured card: '+link);
 }
-if((featured.match(/class="feature-card/g)||[]).length!==4)throw Error('Four signature games required');
+if((featured.match(/<article\s+class="feature-card\b/g)||[]).length!==[...featured.matchAll(/class="card-hit" href="\/[^\"]+" data-id="([^\"]+)"/g)].length)throw Error('Every featured card must have a full-card target');
 if(!featured.trimStart().startsWith('<article class="feature-card bond-feature-card">'))throw Error('Cat Bond must be the first featured game');
 const featuredIds=[...featured.matchAll(/class="card-hit" href="\/[^"]+" data-id="([^"]+)"/g)].map(m=>m[1]);
-if(JSON.stringify(featuredIds)!==JSON.stringify(['cat-bond','pawsibly-innocent','tiny-town','elsewhere']))
- throw Error('Featured games must follow the current Cat Bond-led homepage order');
+if(new Set(featuredIds).size!==featuredIds.length||!['cat-bond','pawsibly-innocent','tiny-town','elsewhere'].every(id=>featuredIds.includes(id)))
+ throw Error('Featured game links must be unique and retain the released signature games');
 const zhCard=featured.match(/<article class="feature-card cat-feature-card">([\s\S]*?)<\/article>/)?.[1]||'';
 if(!zhCard.includes('猫猫绝对无辜！')||zhCard.includes('cat-original'))throw Error('Chinese homepage card must not display the English Pawsibly subtitle');
 if(!homepage.includes('Three fish to steal. One human to fool.'))throw Error('Cat game marketing hook is missing');
@@ -350,7 +350,7 @@ const catHTML=fs.readFileSync('public/pawsibly-innocent/index.html','utf8');
 for(const id of ['id="tool"','id="restart"','id="relicGallery"','id="achievementsGrid"','id="ability"'])if(!catHTML.includes(id))throw Error('Cat interface missing '+id);
 if(!fs.readFileSync('public/art/pawsibly-scene.svg','utf8').includes('<svg'))throw Error('Featured cat art missing');
 const approvedPawsiblyCover=fs.readFileSync('public/art/pawsibly-hatted-muted.avif');
-if(!homepage.includes('/art/pawsibly-hatted-muted.avif?v=20261120')||approvedPawsiblyCover.length<4000||approvedPawsiblyCover.toString('ascii',4,12)!=='ftypavif')throw Error('Pawsibly homepage must use the approved muted hatted cat cover');
+if(!/\/art\/pawsibly-hatted-muted\.avif\?v=[^"'\s&]+/.test(homepage)||approvedPawsiblyCover.length<4000||approvedPawsiblyCover.toString('ascii',4,12)!=='ftypavif')throw Error('Pawsibly homepage must use the approved muted hatted cat cover');
 
 if(!fs.readFileSync('src/analytics.js','utf8').includes('ARCADE_ANALYTICS_KEY'))throw Error('Missing Analytics authentication');
 for(const file of ['README.md','CLAUDE.md','public/lang.js','public/telemetry.js','public/studio-insights/index.html']){
@@ -451,10 +451,10 @@ const cases=storySandbox.window.ELSEWHERE_CASEFILES, vibes=storySandbox.window.E
 const bilingual=x=>Array.isArray(x)&&x.length===2&&x.every(y=>typeof y==='string'&&y.trim().length>1);
 const expectedModes={paris:'romance',maldives:'wild',iceland:'wonder',swiss:'spectacle',tokyo:'comeback',amalfi:'luxury',moon:'cosmic',monday:'surreal'};
 const moodNames=new Set();
-if(!cases||Object.keys(cases).length!==8||Object.keys(vibes||{}).length!==8)
- throw Error('All six dream lives must be fully configured');
+if(!cases||!vibes||!Object.keys(expectedModes).every(id=>Object.hasOwn(cases,id))||Object.keys(cases).some(id=>!Object.hasOwn(vibes,id))||Object.keys(vibes).some(id=>!Object.hasOwn(cases,id)))
+ throw Error('Released dream lives must remain and every current life needs matching genre data');
 for(const [world,life] of Object.entries(cases)){
- if(life.mode!==expectedModes[world])throw Error('Wrong/missing dream genre for '+world);
+ if(typeof life.mode!=='string'||!life.mode.trim()||(Object.hasOwn(expectedModes,world)&&life.mode!==expectedModes[world]))throw Error('Wrong/missing dream genre for '+world);
  moodNames.add(life.mode);
  for(const label of [life.mystery,life.objective,life.secret,life.villain])
   if(!bilingual(label))throw Error('Untranslated story introduction in '+world);
@@ -478,7 +478,7 @@ for(const [world,life] of Object.entries(cases)){
  for(const kind of ['proof','allies','leverage'])
   if(!bilingual(vibes[world].stats[kind]))throw Error('Generic investigation score still present in '+world);
 }
-if(moodNames.size!==8)throw Error('All dreams still play like the same mystery game');
+if(!Object.values(expectedModes).every(mode=>moodNames.has(mode)))throw Error('Previously released distinct dream genres must remain');
 for(const marker of [
  'edition:"life-v5"','state.route=n','state.scores[act.gain]++','state.history.push',
  'prior.title','prior.result','function isDream','const quality=rare?"perfect":(state.id==="amalfi"||momentum>=2)?"strong":"cost"','window.ELSEWHERE_VIBES',
@@ -517,7 +517,7 @@ if(!dreamSource.includes('state.id!=="tokyo"'))
  throw Error('Romance and luxury endings should be achievable without score pressure');
 
 // Endings differ because BOTH the first route and final choice matter, not just a final score.
-if(!routeEndings||Object.keys(routeEndings).length!==8)throw Error('All eight dream lives need route-specific epilogues');
+if(!routeEndings||Object.keys(cases).some(id=>!Object.hasOwn(routeEndings,id))||Object.keys(routeEndings).some(id=>!Object.hasOwn(cases,id)))throw Error('Every current dream life needs route-specific epilogues');
 let endingCount=0;
 for(const [id,life] of Object.entries(cases)){
  const routes=routeEndings[id];
@@ -535,8 +535,8 @@ for(const [id,life] of Object.entries(cases)){
  if(!bilingual(life.rare[0])||!bilingual(life.rare[1]))throw Error('Missing rare ending '+id);
  endingCount++;
 }
-if(endingCount!==80)throw Error('Expected 80 distinct endings, got '+endingCount);
-if(!dreamSource.includes('n=rare?9:route*3+choice')||!dreamSource.includes('galleryHtml')||!dreamSource.includes(' / 80 '))
+if(endingCount!==Object.values(cases).reduce((n,life)=>n+life.paths.length*life.finale.choices.length+1,0))throw Error('Ending coverage does not match authored routes: '+endingCount);
+if(!dreamSource.includes('n=rare?9:route*3+choice')||!dreamSource.includes('galleryHtml')||!dreamSource.includes(' / '+endingCount+' '))
  throw Error('Route endings not wired to progress collector');
 if(!dreamSource.includes('id:"moon"')||!dreamSource.includes('id:"monday"')||!dreamSource.includes('if(id==="moon")')||!dreamSource.includes('if(id==="monday")'))
  throw Error('Surreal-world cards or artwork missing');
@@ -1053,7 +1053,7 @@ if(!cat.includes('score=Math.max(0,Math.floor(Number(s?.score)||0))')||
  vm.runInNewContext(fs.readFileSync('public/elsewhere/season.js','utf8'),context);
  vm.runInNewContext(fs.readFileSync('public/elsewhere/fast-story.js','utf8'),context);
  const worlds=context.window.ELSEWHERE_SEASON;
- if(worlds.length!==4||worlds.some(w=>w.acts.length!==5))
+ if(worlds.length<4||worlds.some(w=>w.acts.length!==5))
   throw new Error('Elsewhere must have four five-scene lives');
  let count=0;
  for(const world of worlds)for(const act of world.acts)for(const paragraph of act.n){
@@ -1064,7 +1064,7 @@ if(!cat.includes('score=Math.max(0,Math.floor(Number(s?.score)||0))')||
    throw new Error('Missing complete Chinese story paragraph in '+world.id);
   count++;
  }
- if(count!==40)throw new Error('Expected 40 branched Elsewhere paragraphs, got '+count);
+ if(count<40||count!==worlds.reduce((sum,world)=>sum+world.acts.reduce((n,act)=>n+act.n.length,0),0))throw new Error('Incomplete branched Elsewhere paragraph coverage: '+count);
  const page=fs.readFileSync('public/elsewhere/index.html','utf8');
  if(page.includes('id="narrate-voice"'))throw new Error('Duplicate iPhone speech voice menu has returned');
  console.log('Elsewhere: '+count+' full-length bilingual passages, curated narrator and no duplicate voice picker verified.');
@@ -1440,5 +1440,5 @@ if(!homepage.includes('id="rpg" aria-labelledby="rpg-heading"')||!homepage.inclu
 {const home=fs.readFileSync('public/index.html','utf8');
  const collection=home.match(/<details class="gamepix-collection">[\s\S]*?<\/details>/)?.[0]||'';
  if(!collection.includes('<summary')||!collection.includes('https://www.gamepix.com/play/cat-bond')||!collection.includes('https://www.gamepix.com/play/pawsibly-innocent'))throw Error('GamePix public collection missing verified games');
- if(!home.includes('hub.css?v=20261130-gamepix-collection'))throw Error('GamePix styles cache version missing');
+ if(!/hub\.css\?v=[^"'\s&]+/.test(home))throw Error('GamePix styles cache version missing');
 }

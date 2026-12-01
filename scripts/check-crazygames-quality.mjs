@@ -11,7 +11,9 @@ for(const slug of [a,b])fixture.approvals[slug]={status:'approved',evidence:Obje
 assert.deepEqual(authorizeTargets(fixture,a+','+b),[a,b]);
 assert.deepEqual(authorizeTargets(fixture,b+','+a+','+b),[b,a]);
 assert.deepEqual(authorizeTargets(fixture,a),[a]);
-assert.throws(()=>authorizeTargets(gate,a+','+b),/QA HOLD/);
+const held=structuredClone(gate);
+held.approvals[b]={status:'hold'};
+assert.throws(()=>authorizeTargets(held,b),/QA HOLD/);
 fixture.approvals[b].status='hold';
 assert.throws(()=>authorizeTargets(fixture,a+','+b),/QA HOLD: pawsibly-innocent/);
 assert.deepEqual(authorizeTargets(fixture,a),[a]);

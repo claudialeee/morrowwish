@@ -1,7 +1,5 @@
 // D1 coordinates refreshes across Cloudflare isolates. Only successful provider
 // responses replace the last reading, and a failed attempt has its own cooldown.
-// Seven Nov 22 videos plus the Nov 29 Starbell V9 launch.
-export const SOCIAL_EXPECTED_POSTS = 8;
 export const socialCount = value =>
   (typeof value === "number" || typeof value === "string" && /^\d+$/.test(value)) &&
   Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
@@ -64,10 +62,14 @@ export async function socialRefresh(env, key, ttl, fetchPosts, force = false) {
   return { state, status };
 }
 
-export function socialOverlay(base, state, status, { id, name, source, metrics, isApproved }) {
+export function socialOverlay(base, state, status, { id, name, source, metrics, isApproved, approvedGames }) {
   const result = structuredClone(base ?? {});
-  const readings = new Map((state?.posts ?? []).filter(isApproved).map(post => [post.game, post]));
-  const complete = readings.size === SOCIAL_EXPECTED_POSTS;
+  const expected = new Set(approvedGames);
+  const readings = new Map((state?.posts ?? []).filter(post => expected.has(post.game) && isApproved(post)).map(post => [post.game, post]));
+  const declared = result.metricScope?.verifiedPosts?.filter(post => post.platform === id) ?? [];
+  const declaredGames = new Set(declared.filter(isApproved).map(post => post.game));
+  const published = result.platforms?.find(platform => platform.id === id)?.published;
+  const complete = expected.size > 0 && readings.size === expected.size && declared.length === expected.size && declaredGames.size === expected.size && [...expected].every(game => declaredGames.has(game)) && (published == null || published === expected.size);
   const primary = id === "bluesky" ? ["likes", "reposts", "replies", "quotes"] : ["views", "likes", "comments"];
   result[name] = {
     status: status === "ready" && (!complete || [...readings.values()].some(post => primary.some(metric => socialCount(post[metric]) === null)))
@@ -75,7 +77,7 @@ export function socialOverlay(base, state, status, { id, name, source, metrics, 
     source,
     checkedAt: state?.checkedAt ?? null,
     postMetricsCount: readings.size,
-    expectedPosts: SOCIAL_EXPECTED_POSTS
+    expectedPosts: expected.size
   };
   const row = result.platforms?.find(platform => platform.id === id);
   if (row) {

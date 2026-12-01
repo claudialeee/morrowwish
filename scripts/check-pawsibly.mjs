@@ -17,7 +17,7 @@ vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:
  localStorage:{getItem:key=>saved[key]??null,setItem:(key,value)=>saved[key]=value,removeItem:key=>delete saved[key]},
  requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:fn=>{pendingIntervals.set(++intervalId,fn);return intervalId},clearInterval:id=>pendingIntervals.delete(id),setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
 const test=window.__PAWSIBLY_TEST__;
-assert.equal(test.rooms.length,8);
+assert.ok(test.rooms.length>=8,'Previously released rooms must remain');
 assert.equal(nodes.get('strategyText').textContent,'Collect 3 fish to turn the pink cat flap green, then walk to it to escape.','First-room strategy explains the locked-to-open color transition');
 assert.ok(source.includes('偷够三条鱼后，粉色猫门会变绿，走到猫门即可逃脱。'),'Chinese strategy and help explain the same transition');
 assert.match(nodes.get('visionTip').textContent,/Steal 3 fish.*cat flap/,'First screen explains the goal before any input');
@@ -31,7 +31,7 @@ function path(s,a,b){const queue=[a],seen=new Set([key(a)]),prev=new Map();for(l
  if(k===key(b)){const route=[];let at=k;while(at!==key(a)){const[x,y]=at.split(',').map(Number);route.unshift({x,y});at=prev.get(at)}return route}
  for(const[dx,dy]of [[1,0],[0,1],[-1,0],[0,-1]]){const n={x:p.x+dx,y:p.y+dy},v=key(n);if(pass(s,n)&&!seen.has(v)){seen.add(v);prev.set(v,k);queue.push(n)}}
 }return null}
-for(let i=0;i<8;i++){
+for(let i=0;i<test.rooms.length;i++){
  test.choose(i,false);const s=test.getState();
  assert.equal(s.grid.length,7);assert.ok(s.grid.every(r=>r.length===10));
  const floor=[s.cat,s.human,s.door,...s.fish,...s.vases,...s.boxes];

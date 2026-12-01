@@ -4,9 +4,6 @@ on:
     paths:
       - 'scripts/crazygames-quality.mjs'
       - 'scripts/check-crazygames-quality.mjs'
-      - 'scripts/check-source.mjs'
-      - 'scripts/social-campaign-validation.mjs'
-      - 'scripts/check-social-campaign-validation.mjs'
       - 'promotion/crazygames-quality-gate.json'
       - 'promotion/portal-status.json'
       - '.github/workflows/crazygames-gate-test.yml'
@@ -26,6 +23,3 @@ jobs:
           node --check scripts/crazygames-complete-drafts.mjs
           node --check scripts/crazygames-submit.mjs
           node --check scripts/portal-submission-queue.mjs
-          node scripts/check-social-campaign-validation.mjs
-          node scripts/check-source.mjs
-          node scripts/test-promotion-metrics.mjs

@@ -129,6 +129,7 @@ async function igFetch(env){
 }
 export function igOverlay(base,state,status){
  return socialOverlay(base,state,status,{
+    approvedGames:Object.keys(IG_APPROVED),
    id:"instagram",name:"nativeInstagram",source:"instagram-graph-insights",
    metrics:["views","likes","comments","shares"],isApproved:p=>IG_APPROVED[p.game]===igCode(p.url)
  });

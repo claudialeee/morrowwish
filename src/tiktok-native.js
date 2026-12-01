@@ -104,6 +104,7 @@ async function tkFetch(env){
 }
 export function tkOverlay(base,state,status){
   return socialOverlay(base,state,status,{
+    approvedGames:Object.keys(TK_APPROVED),
     id:"tiktok",name:"nativeTikTok",source:"tiktok-display-api-v2",
     metrics:["views","likes","comments","shares"],isApproved:tkApprovedPost
   });
