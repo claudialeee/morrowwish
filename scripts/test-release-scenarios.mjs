@@ -41,7 +41,7 @@ try{
  function checkPlan(actual,want){for(const [k,v] of Object.entries(want))assert.equal(actual[k],String(v),k);}
  function scope(sha,st=state(),dashboard=false,cdn=false){
    fs.writeFileSync(out,'');
-   const shell=step.split('        run: |\n')[1].split('\n').map(l=>l.startsWith('          ')?l.slice(10):l).join('\n').replaceAll('\u0024{{ needs.plan.outputs.dashboard_only }}','\u0024{DASHBOARD_ONLY}').replaceAll('\u0024{{ needs.plan.outputs.cdn_only }}','\u0024{CDN_ONLY}').replaceAll('/tmp/mw-release-paths',path.join(root,'scope-paths'));
+   const shell=step.split('        run: |\n')[1].split('\n').map(l=>l.startsWith('          ')?l.slice(10):l).join('\n').replaceAll('\u0024{{ needs.plan.outputs.dashboard_only }}','\u0024{DASHBOARD_ONLY}').replaceAll('\u0024{{ needs.plan.outputs.cdn_only }}','\u0024{CDN_ONLY}').replaceAll('\u0024{{ needs.plan.outputs.catalog_retirement }}','false').replaceAll('/tmp/mw-release-paths',path.join(root,'scope-paths'));
    run('bash',['-e','-c',shell],{env:{...env(sha,st),DASHBOARD_ONLY:String(dashboard),CDN_ONLY:String(cdn)}});return output();
  }
  function scenario(name,changes,want,siteScope=null){

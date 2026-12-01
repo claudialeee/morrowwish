@@ -7,6 +7,7 @@ import os from 'node:os';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {equalPublishedAsset} from './release-asset-integrity.mjs';
 import {dashboardInput,selectTarget} from './release-scope-policy.mjs';
+import {homepageGameSlugs,catalogRetirement} from './game-catalog.mjs';
 const games=['cat-bond','pawsibly-innocent'];
 const siteInputs=['public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','scripts/stage-cat-media.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json','scripts/discovery.mjs','scripts/render-social-cards.mjs','scripts/fetch-cat-music.sh','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json'];
 const isSitePath=p=>!games.some(g=>p.startsWith('public/'+g+'/'));
@@ -85,12 +86,16 @@ async function plan(){
       pushPaths=git('diff','--no-renames','--name-only',event.before,candidate).split('\n').filter(Boolean);
     }
   }
-  const target=selectTarget(requested,process.env.GITHUB_EVENT_NAME,pushPaths,process.env.GENERATE_PROMOS==='true');
-  console.log('Effective release target: '+target);
+  let target=selectTarget(requested,process.env.GITHUB_EVENT_NAME,pushPaths,process.env.GENERATE_PROMOS==='true');
   if(!['auto','site','dashboard','both-games',...games].includes(target))throw Error('Unknown release target: '+target);
   const state=await live();
   ensureRef(state.sha);for(const game of games)ensureRef(state.gameShas[game]);
   const changed=git('diff','--name-only',state.sha,candidate,'--',...siteInputs).split('\n').filter(Boolean);
+  const removed=git('diff','--no-renames','--name-only','--diff-filter=D',state.sha,candidate,'--',...siteInputs).split('\n').filter(Boolean);
+  const visible=homepageGameSlugs(git('show',candidate+':public/index.html'));
+  const retirementOnly=target==='auto'&&process.env.GITHUB_EVENT_NAME==='push'&&catalogRetirement(changed.filter(isSitePath),visible,removed,process.env.GENERATE_PROMOS==='true')&&pushPaths.filter(p=>/^public\/|^src\//.test(p)).every(p=>changed.filter(isSitePath).includes(p));
+  if(retirementOnly)target='site';
+  console.log('Effective release target: '+(retirementOnly?'catalog-retirement':target));
   // A completed render callback or test-only edit must not deploy identical site bytes.
   const dashboardOnly=target==='dashboard';
   if(dashboardOnly){
@@ -200,7 +205,7 @@ async function plan(){
     catch{return sha;}
   };
   const catScope=cat?scope(games[0]):'none',pawScope=paw?scope(games[1]):'none';
-  emit({cat_visual_tests:visualTests.join(','),media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,coupled_runtime:coupledRuntime,dashboard_only:dashboardOnly,dashboard_provider:changed.some(p=>/^src\/(?:tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js$/.test(p)||p==='promotion/social-metrics-snapshot.json'),dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:catScope,paw_scope:pawScope,analytics});
+  emit({cat_visual_tests:visualTests.join(','),media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,coupled_runtime:coupledRuntime,dashboard_only:dashboardOnly,catalog_retirement:retirementOnly,dashboard_provider:changed.some(p=>/^src\/(?:tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js$/.test(p)||p==='promotion/social-metrics-snapshot.json'),dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:catScope,paw_scope:pawScope,analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's

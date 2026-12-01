@@ -64,7 +64,7 @@ assert.ok(read('scripts/scoped-game-release.mjs').includes("return 'layout'"));
 
 // Standalone game edits run selected browser routes and compare exact deployed bytes.
 assert.ok(d.includes('scope=mini'));
-const miniLine=d.split('\n').find(l=>l.includes("grep -Ev '^public/(color-current"));
+const miniLine=d.split('\n').find(l=>l.includes("grep -Ev '^public/(elsewhere"));
 const miniPattern=new RegExp(miniLine.match(/grep -Ev '([^']+)'/)[1]);
 for(const p of ['public/flip-dash/game.js','public/tiny-town/game-v4.js','public/pocket-aquarium/index.html'])assert.ok(miniPattern.test(p),p);
 for(const p of ['public/cat-bond/js/ui.js','public/pawsibly-innocent/game.js','public/telemetry.js','public/studio-insights/index.html','public/audio/shared.ogg'])assert.ok(!miniPattern.test(p),p);

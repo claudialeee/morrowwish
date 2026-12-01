@@ -75,6 +75,7 @@ jobs:
       site: ${{ steps.scope.outputs.site }}
       dashboard_only: ${{ steps.scope.outputs.dashboard_only }}
       dashboard_provider: ${{ steps.scope.outputs.dashboard_provider }}
+      catalog_retirement: ${{ steps.scope.outputs.catalog_retirement }}
       dashboard_tracker: ${{ steps.scope.outputs.dashboard_tracker }}
       cat_scope: ${{ steps.scope.outputs.cat_scope }}
       cat_visual_tests: ${{ steps.scope.outputs.cat_visual_tests }}
@@ -88,6 +89,8 @@ jobs:
             /scripts/scoped-game-release.mjs
             /scripts/release-asset-integrity.mjs
             /scripts/release-scope-policy.mjs
+            /scripts/game-catalog.mjs
+            /public/index.html
             /scripts/test-release-scope-policy.mjs
             /scripts/cloudflare-online-qa-budget.mjs
       - uses: actions/setup-node@v4
@@ -365,6 +368,8 @@ jobs:
           scope=full
           if [ "${{ needs.plan.outputs.dashboard_only }}" = true ]; then
             scope=dashboard
+          elif [ "${{ needs.plan.outputs.catalog_retirement }}" = true ]; then
+            scope=retirement
           elif [ "${{ needs.plan.outputs.cdn_only }}" = true ]; then
             scope=cdn
           elif [ "$GITHUB_EVENT_NAME" = push ]; then
@@ -374,7 +379,7 @@ jobs:
               grep -vE '^public/(cat-bond|pawsibly-innocent)/' /tmp/mw-release-paths-all > /tmp/mw-release-paths || test "$?" -eq 1
               cat /tmp/mw-release-paths
               # Known standalone mini-games never require unrelated RPG browser replay.
-              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^public/(color-current|echo-heist|elsewhere|flip-dash|grid-glider|mirror-mosaic|orbit-escape|parcel-panic|perfect-pour|pocket-aquarium|tiny-town|tower-tuck|traffic-tangle)/' /tmp/mw-release-paths; then
+              if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^public/(elsewhere|flip-dash|parcel-panic|pocket-aquarium|tiny-town)/' /tmp/mw-release-paths; then
                 if git diff --quiet --diff-filter=D "$base" "$GITHUB_SHA" -- public; then
                   scope=mini
                   mini_slugs=$(cut -d/ -f2 /tmp/mw-release-paths | sort -u | paste -sd, -)
@@ -565,6 +570,18 @@ jobs:
                 GAME_TEST_SCOPE="$game" node scripts/fullscreen-smoke.mjs
                 ;;
             esac
+          done
+      - name: Verify retired catalog and affected shared mini-game controls only
+        if: steps.scope.outputs.scope == 'retirement'
+        run: |
+          node scripts/test-active-game-catalog.mjs
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public > /tmp/mw-retirement-qa.log 2>&1 &
+          sleep 2
+          LANGUAGE_QA_SLUGS=flip-dash,parcel-panic,pocket-aquarium node scripts/language-browser-smoke.mjs
+          for game in flip-dash parcel-panic pocket-aquarium; do
+            GAME_TEST_SCOPE="$game" node scripts/fullscreen-smoke.mjs
           done
       - name: Verify only the changed dashboard with local fixture data
         if: steps.scope.outputs.scope == 'dashboard'
@@ -1027,6 +1044,24 @@ jobs:
             check_probe https://morrowwish.pages.dev cat-bond
           fi
           check_probe https://morrowwish.vercel.app flip-dash
+      - name: Verify retired game URLs are no longer playable
+        if: steps.scope.outputs.scope == 'retirement'
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {retiredGames,homepageGameSlugs} from './scripts/game-catalog.mjs';
+          for(const host of ['https://morrowwish.pages.dev','https://morrowwish.vercel.app']){
+            for(const slug of retiredGames){
+              const r=await fetch(host+'/'+slug+'/?retired='+process.env.GITHUB_SHA,{signal:AbortSignal.timeout(15000)});
+              assert.ok(r.status===404||r.status===410,'Retired route still available: '+host+'/'+slug+' '+r.status);
+            }
+            for(const slug of [...homepageGameSlugs(),'starbell']){
+              const r=await fetch(host+'/'+slug+'/',{signal:AbortSignal.timeout(15000)});
+              assert.equal(r.status,200,'Active route unavailable: '+host+'/'+slug);
+            }
+          }
+          console.log('All retired routes unavailable; all homepage games remain reachable.');
+          NODE
       - name: Verify exact website release and preview collector
         run: |
           set -eu
