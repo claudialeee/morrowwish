@@ -629,8 +629,8 @@ function renderShortCampaign(){
   const post=current.find(p=>p.author?.did===shortCampaignDid&&shortCampaignVerified(p.record,row.caption));
   const rkey=post?.uri?.split('/').at(-1);
   const liveUrl=rkey&&/^[a-z0-9]+$/.test(rkey)?'https://bsky.app/profile/'+shortCampaignDid+'/post/'+rkey:null;
-  const url=liveUrl||row.verifiedUrl;
-  const status=liveUrl?(zh?'已发布 · 可点击链接已验收':'Published · clickable link verified'):row.verifiedUrl?(zh?'发布时已验收 · 实时数据待刷新':'Verified at release · live data pending'):Date.parse(row.at)>Date.now()?(zh?'原生排期':'Native scheduled'):(zh?'待公开验收':'Awaiting public verification');
+  const url=liveUrl||(!shortCampaignFeed?row.verifiedUrl:null);
+  const status=liveUrl?(zh?'已发布 · 可点击链接已验收':'Published · clickable link verified'):url?(zh?'发布时已验收 · 实时数据待刷新':'Verified at release · live data pending'):Date.parse(row.at)>Date.now()?(zh?'原生排期':'Native scheduled'):(zh?'待公开验收':'Awaiting public verification');
   if(url)verified++;
   const date=new Intl.DateTimeFormat(zh?'zh-CN':'en-US',{timeZone:'America/Los_Angeles',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(row.at));
   const metrics=liveUrl?['likeCount','repostCount','replyCount','quoteCount'].map(k=>Number.isSafeInteger(post[k])?format(post[k]):'—').join(' / '):'';

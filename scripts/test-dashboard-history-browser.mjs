@@ -78,6 +78,12 @@ try{
    }
   };
   let requestedSummaryUrl='',requestedStoryUrl='';
+  const campaignCaption="The human fell for the yarn trick. Time to steal another fish!\nPlay free: https://morrowwish.vercel.app/pawsibly-innocent/\n#IndieGame #CatGame",unlinkedCaption="A rare cat appeared! Can you recruit a legendary SSR cat?\nPlay free: https://morrowwish.vercel.app/cat-bond/\n#IndieGame #CatGame";
+  const campaignLink='https://morrowwish.vercel.app/pawsibly-innocent/';
+  const start=Buffer.byteLength(campaignCaption.slice(0,campaignCaption.indexOf(campaignLink)));
+  const account='did:plc:d55banmfpsnzmt35hqmmwha7';
+  const post=(text,facets,key)=>({post:{uri:'at://'+account+'/app.bsky.feed.post/'+key,author:{did:account},record:{text,facets,embed:{$type:'app.bsky.embed.video'}},likeCount:3,repostCount:0,replyCount:1,quoteCount:0}});
+  await page.route('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?*',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({feed:[post(campaignCaption,[{index:{byteStart:start,byteEnd:start+Buffer.byteLength(campaignLink)},features:[{$type:'app.bsky.richtext.facet#link',uri:campaignLink}]}],'fixtureverified'),post(unlinkedCaption,[],'fixtureunlinked')]})}));
   await page.route('**/api/summary*',route=>{
    requestedSummaryUrl=route.request().url();
    const params=new URL(requestedSummaryUrl).searchParams;
@@ -106,6 +112,10 @@ try{
    assert.equal(new URL(requestedSummaryUrl).searchParams.get('endDate'),today);
    assert.equal(new URL(requestedStoryUrl).searchParams.get('startDate'),today);
    assert.equal((await page.locator('#stats .stat .big').allTextContents())[0],'7');
+   await page.locator('#bluesky-short-rows a[href$="/fixtureverified"]').waitFor({timeout:12000});
+   assert.equal(await page.locator('#bluesky-short-rows tr').count(),11);
+   assert.equal(await page.locator('#bluesky-short-rows a[href$="/fixtureunlinked"]').count(),0,'Plain-text URL must not pass native link verification');
+   assert.equal(await page.locator('#bluesky-short-rows tr').first().locator('td').last().innerText(),'3 / 0 / 1 / 0');
    // Historical assertions still apply in the explicit all-time view.
    await page.locator('#date-preset').selectOption('all');
    await page.locator('#apply-date').click();

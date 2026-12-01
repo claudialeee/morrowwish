@@ -74,6 +74,7 @@ jobs:
       paw: ${{ steps.scope.outputs.paw }}
       site: ${{ steps.scope.outputs.site }}
       dashboard_only: ${{ steps.scope.outputs.dashboard_only }}
+      dashboard_provider: ${{ steps.scope.outputs.dashboard_provider }}
       dashboard_tracker: ${{ steps.scope.outputs.dashboard_tracker }}
       cat_scope: ${{ steps.scope.outputs.cat_scope }}
       cat_visual_tests: ${{ steps.scope.outputs.cat_visual_tests }}
@@ -86,6 +87,8 @@ jobs:
           sparse-checkout: |
             /scripts/scoped-game-release.mjs
             /scripts/release-asset-integrity.mjs
+            /scripts/release-scope-policy.mjs
+            /scripts/test-release-scope-policy.mjs
             /scripts/cloudflare-online-qa-budget.mjs
       - uses: actions/setup-node@v4
         with:
@@ -97,9 +100,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ad5c7e2459db758ac4a41973f4f6028b
         run: node scripts/cloudflare-online-qa-budget.mjs
+      - name: Validate automatic release scope
+        run: node scripts/test-release-scope-policy.mjs
       - id: scope
         env:
-          RELEASE_TARGET: ${{ inputs.release_target || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'dashboard:') && 'dashboard') || 'auto' }}
+          RELEASE_TARGET: ${{ inputs.release_target || 'auto' }}
           GENERATE_PROMOS: ${{ inputs.generate_promos || false }}
         run: node scripts/scoped-game-release.mjs plan
 
@@ -446,7 +451,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.generate_promos == true # Only when explicitly requested
         run: bash scripts/render-social-v2.sh
       - name: Verify Starbell production route and isolation
-        if: steps.scope.outputs.scope != 'cdn'
+        if: steps.scope.outputs.scope != 'cdn' && (steps.scope.outputs.scope != 'dashboard' || needs.plan.outputs.dashboard_tracker == 'true')
         run: node scripts/test-starbell-site-entry.mjs
       - name: Verify source, game ordering, and D1 binding
         if: steps.scope.outputs.scope != 'cdn'
@@ -466,9 +471,9 @@ jobs:
           node scripts/test-analytics-integrity.mjs
           node scripts/test-analytics-checkpoint.mjs
           node scripts/test-game-entry-attribution.mjs
-          if [[ "$ANALYTICS_CHANGED" == true || "$RELEASE_QA_SCOPE" == full || "$RELEASE_QA_SCOPE" == dashboard ]]; then node scripts/test-cat-bond-analytics-funnel.mjs; fi
+          if [[ "$ANALYTICS_CHANGED" == true || "$RELEASE_QA_SCOPE" == full ]]; then node scripts/test-cat-bond-analytics-funnel.mjs; fi
           # Provider reconciliation is independent of unchanged homepage and RPG routes.
-          if [[ "$RELEASE_QA_SCOPE" == full || "$RELEASE_QA_SCOPE" == dashboard ]] || [[ "$ANALYTICS_CHANGED" == true ]]; then
+          if [[ "$RELEASE_QA_SCOPE" == full ]] || [[ "$ANALYTICS_CHANGED" == true ]] || [[ "$RELEASE_QA_SCOPE" == dashboard && "${{ needs.plan.outputs.dashboard_provider }}" == true ]]; then
           node scripts/test-youtube-native.mjs
           node scripts/test-instagram-native.mjs
           node scripts/test-social-refresh.mjs

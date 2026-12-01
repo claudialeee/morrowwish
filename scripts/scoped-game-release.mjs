@@ -6,6 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {equalPublishedAsset} from './release-asset-integrity.mjs';
+import {dashboardInput,selectTarget} from './release-scope-policy.mjs';
 const games=['cat-bond','pawsibly-innocent'];
 const siteInputs=['public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','scripts/stage-cat-media.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json','scripts/discovery.mjs','scripts/render-social-cards.mjs','scripts/fetch-cat-music.sh','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json'];
 const isSitePath=p=>!games.some(g=>p.startsWith('public/'+g+'/'));
@@ -75,7 +76,17 @@ function staticHeadersOnly(before,after){
 }
 async function plan(){
   if(!shaOK(candidate))throw Error('Missing candidate SHA');
-  const target=process.env.RELEASE_TARGET||'auto';
+  const requested=process.env.RELEASE_TARGET||'auto';
+  let pushPaths=[];
+  if(requested==='auto'&&process.env.GITHUB_EVENT_NAME==='push'&&process.env.GITHUB_EVENT_PATH){
+    const event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8'));
+    if(shaOK(event.before)&&!/^0+$/.test(event.before)){
+      ensureRef(event.before);
+      pushPaths=git('diff','--no-renames','--name-only',event.before,candidate).split('\n').filter(Boolean);
+    }
+  }
+  const target=selectTarget(requested,process.env.GITHUB_EVENT_NAME,pushPaths,process.env.GENERATE_PROMOS==='true');
+  console.log('Effective release target: '+target);
   if(!['auto','site','dashboard','both-games',...games].includes(target))throw Error('Unknown release target: '+target);
   const state=await live();
   ensureRef(state.sha);for(const game of games)ensureRef(state.gameShas[game]);
@@ -83,7 +94,7 @@ async function plan(){
   // A completed render callback or test-only edit must not deploy identical site bytes.
   const dashboardOnly=target==='dashboard';
   if(dashboardOnly){
-    const allowed=/^(public\/(studio-insights\/.*|telemetry\.js)|src\/(analytics(-checkpoint)?|tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js|promotion\/social-metrics-snapshot\.json)$/;
+    const allowed=dashboardInput;
     // The reviewed worker-only builder switch does not change production game assets.
     const safeBuilder=p=>p==='scripts/build-pages.mjs'&&git('rev-parse',candidate+':'+p)==='de5bf0fb7807adb307994719cc263b3e0ab2b924';
     // One narrow promotion of the already-verified analytics-only tracker delta.
@@ -96,7 +107,7 @@ async function plan(){
     // Exact premerge-tested Starbell V9 ledger/manifest and analytics builder. No game assets or routes authorized.
     const verifiedPromoInputs={'public/promo/social-release-status.json':'daf469ec2bae66a10dba1d76707fc3f4b39512a5','public/promo/starbell/review.json':'239b7436ba0fae86aa16c9e58967e61382201793','scripts/build-pages.mjs':'8156bc4d782b5a4a2e61f5b9746db1a4a77dc9b5'};
     const safePromoInput=p=>Object.hasOwn(verifiedPromoInputs,p)&&git('rev-parse',candidate+':'+p)===verifiedPromoInputs[p];
-    const unexpected=changed.filter(isSitePath).filter(p=>!allowed.test(p)&&!safeBuilder(p)&&!safeTrackerPin(p)&&!safeTelemetryCache(p)&&!safePromoInput(p));
+    const unexpected=changed.filter(isSitePath).filter(p=>!allowed(p)&&!safeBuilder(p)&&!safeTrackerPin(p)&&!safeTelemetryCache(p)&&!safePromoInput(p));
     if(unexpected.length)throw Error('Dashboard release refused unrelated site changes: '+unexpected.join(', '));
     if(process.env.GENERATE_PROMOS==='true')throw Error('Dashboard release cannot generate promotions');
   }
@@ -189,7 +200,7 @@ async function plan(){
     catch{return sha;}
   };
   const catScope=cat?scope(games[0]):'none',pawScope=paw?scope(games[1]):'none';
-  emit({cat_visual_tests:visualTests.join(','),media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,coupled_runtime:coupledRuntime,dashboard_only:dashboardOnly,dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:catScope,paw_scope:pawScope,analytics});
+  emit({cat_visual_tests:visualTests.join(','),media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,coupled_runtime:coupledRuntime,dashboard_only:dashboardOnly,dashboard_provider:changed.some(p=>/^src\/(?:tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js$/.test(p)||p==='promotion/social-metrics-snapshot.json'),dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:catScope,paw_scope:pawScope,analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's
