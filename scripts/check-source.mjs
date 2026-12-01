@@ -1435,3 +1435,10 @@ await import('./check-hidden-story-language.mjs');
 await import('./test-dashboard-sorting.mjs');
 
 if(!homepage.includes('id="rpg" aria-labelledby="rpg-heading"')||!homepage.includes('<h2 id="rpg-heading">')||!homepage.includes('<a href="#rpg">RPG</a>')||homepage.indexOf('id="rpg"')>homepage.indexOf('id="worlds"'))throw Error('Starbell must have its own first RPG section and navigation anchor');
+
+// Published GamePix links are an explicit allowlist; similarly named games are not ours.
+{const home=fs.readFileSync('public/index.html','utf8');
+ const collection=home.match(/<details class="gamepix-collection">[\s\S]*?<\/details>/)?.[0]||'';
+ if(!collection.includes('<summary')||!collection.includes('https://www.gamepix.com/play/cat-bond')||!collection.includes('https://www.gamepix.com/play/pawsibly-innocent'))throw Error('GamePix public collection missing verified games');
+ if(!home.includes('hub.css?v=20261130-gamepix-collection'))throw Error('GamePix styles cache version missing');
+}
