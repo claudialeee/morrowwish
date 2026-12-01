@@ -29,7 +29,15 @@ async function check(game,width,mobile){
     const surface=page.locator(mini?(game==='pocket-aquarium'?'.mw-mini-aquarium-frame':'.mw-mini-arcade-frame'):'.mw-immersive-target');
     assert.equal(await surface.count(),1,game+' must identify one actual play area');
     const hit=await button.boundingBox();
-    assert.ok(hit&&hit.width>=(['pawsibly-innocent','elsewhere'].includes(game)?42:60)&&hit.height>=40,'Fullscreen button is not finger-friendly');
+    // Icon-only mobile controls have a 44×44 target, rather than the old
+    // text-button width. The actual bounding box and hit test must both pass.
+    const iconOnly=mini&&mobile&&await button.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)===0);
+    if(iconOnly){
+      assert.ok(hit&&hit.width>=44&&hit.height>=44,'Icon-only fullscreen target must be at least 44×44: '+JSON.stringify(hit));
+      assert.ok((await button.getAttribute('aria-label'))?.trim(),'Fullscreen icon must have an accessible label');
+    }else{
+      assert.ok(hit&&hit.width>=(['pawsibly-innocent','elsewhere'].includes(game)?42:60)&&hit.height>=40,'Fullscreen button is not finger-friendly: '+JSON.stringify(hit));
+    }
     if(mobile)await surface.evaluate(e=>Object.defineProperty(e,'requestFullscreen',{value:undefined,configurable:true}));
     if(mobile)await button.tap();else await button.click();
     await page.waitForFunction(()=>document.documentElement.classList.contains('mw-fs-active')||document.documentElement.classList.contains('mw-mini-fullscreen-on'));
@@ -112,7 +120,10 @@ async function checkEntryOrientation(game,landscapeEntry){
     if(game!=='pocket-aquarium'){
       assert.equal(initial.portrait,!landscapeEntry,game+' entry orientation');
       assert.equal(initial.width,landscapeEntry?960:540,game+' entry canvas width');
-      assert.equal(initial.height,landscapeEntry?540:960,game+' entry canvas height');
+      // Parcel Panic's accepted landscape board is 4:3 (960×720).
+      // Flip Dash remains 16:9 (960×540). Portrait is 540×960 for both.
+      const landscapeHeight=game==='parcel-panic'?720:540;
+      assert.equal(initial.height,landscapeEntry?landscapeHeight:960,game+' entry canvas height');
     }
     await page.setViewportSize(rotated);
     await page.waitForTimeout(160);
