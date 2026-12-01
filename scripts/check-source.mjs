@@ -1439,7 +1439,7 @@ if(!homepage.includes('id="rpg" aria-labelledby="rpg-heading"')||!homepage.inclu
  const verifiedGamePix=["cat-bond","pawsibly-innocent","starbell-echoes","elsewhere","no-more-mondays-wish-cascade","flip-dash","parcel-panic-sorting-rush","pocket-aquarium"];
  const listed=[...collection.matchAll(/href="https:\/\/www\.gamepix\.com\/play\/([^"]+)"/g)].map(m=>m[1]);
  if(!collection.includes('<summary')||new Set(listed).size!==listed.length||listed.some(id=>!verifiedGamePix.includes(id))||verifiedGamePix.some(id=>!listed.includes(id)))throw Error('GamePix public collection must match verified games without duplicates');
- if(!collection.includes('<small lang="en" translate="no">Play our games</small>')||collection.includes('游玩我们的游戏'))throw Error('GamePix subtitle must remain English');
+ if(!/<small>\s*<span class="mw-english-heading" lang="en">[^<]+<\/span>\s*<span class="mw-chinese-heading" lang="zh-CN">[^<]+<\/span>\s*<\/small>/.test(collection))throw Error('GamePix subtitle must support both languages');
  if(/bluesky-short-campaign|renderShortCampaign|refreshShortCampaign/.test(dashboard))throw Error('Retired campaign panel must not render or fetch');
  if(!/hub\.css\?v=[^"'\s&]+/.test(home))throw Error('GamePix styles cache version missing');
 }
