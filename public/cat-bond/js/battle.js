@@ -856,16 +856,18 @@ class CaptureBattle {
       hp: Math.round(maxhp * carried), maxhp,
       x: this.W * 0.3, y: this.H * 0.6, vx: 0, vy: 0,
       r: 20, inv: 0, dashT: 0, dodgeCd: 0,   // MUST init: both auto-dodge gates test f.dodgeCd<=0, and undefined<=0 is false → without this the player's auto cats NEVER dodge a shot (enemy builder sets it; the player's was missing — a shipped P0 where cats just stood eating darts)
-      // Base movement reduced to 120. AGI grants +0.35% per point,
-      // capped at +20% (maximum normal run speed 144).
-      // Owner 2026-11-29: tank felt as fast as fighter/dps once AGI hit the +20% cap.
-      // Apply a ROLE speed multiplier so frontline bulk moves slower — role identity
-      // on movement speed, not just HP/damage. Only slow tank+support; fighter/dps/
-      // control/assassin stay neutral (assassin boost removed — overshot ranged envelope
-      // in combat-matrix, and the tank complaint was about speed, not assassin pace).
-      speed: 120 * (1 + Math.min(0.20, Math.max(0, s.agi || 0) * 0.0035))
+      // Base movement 100 (owner 2026-11-30: cats felt too fast). AGI grants +0.35% per point,
+      // capped at +20% (maximum normal run speed 120).
+      // Owner 2026-11-30: expanded ROLE speed multiplier — added fighter 0.95 so frontline
+      // melee bruisers move a hair slower than nimble dps/assassin/control (which anchor the
+      // "fast" pole at 1.0× this cat-base). Combat-matrix proved dps CANNOT get a speed debuff
+      // (beam/dps fell from 1900→1267 at 0.92 because dps cats need to seek their reach-300
+      // envelope fast enough to hold channel). Final spread:
+      //   tank 0.85 < support 0.90 < fighter 0.95 < dps / control / assassin 1.00.
+      speed: 100 * (1 + Math.min(0.20, Math.max(0, s.agi || 0) * 0.0035))
              * ((_hpRole => _hpRole === 'tank' ? 0.85
                             : _hpRole === 'support' ? 0.90
+                            : _hpRole === 'fighter' ? 0.95
                             : 1.0)(cat.buildType || window.Skills?.buildTypeForBreed?.(cat) || 'fighter')),
       // Damage scales off the cat's TOP offensive stat — POWER or AGILITY — so an agile striker
       // (暹罗/桃桃/豹猫: agi>pow) hits as hard as a bruiser of equal investment instead of its
@@ -1000,9 +1002,29 @@ class CaptureBattle {
   // can flee straight out, same as a human reading the red circle.
   incomingSmash(f) {
     const R = 86;
+    // Owner 2026-11-30 (log: glareField AOE 3× hit ally, no dodge triggered).
+    // Expanded from 'smash telegraph only' to cover every AOE-landing type:
+    //   1. telegraphKind in {smash, nova, enemyUlt} with smashTarget
+    //   2. aoe-lob projectile (owner='wild' + .burst with tx/ty) landing < 0.6s
+    //      away within burst radius — covers glareField / arcanePulse / enemy lobs
+    //   3. (future) fieldZone covered by meidu/fanmao painters when wired
+    // Returns {x,y} the ally should flee from; null if no incoming AOE.
     for (const e of this.liveEnemies()) {
-      if (e.telegraphKind !== 'smash' || e.telegraph <= 0 || !e.smashTarget) continue;
-      if (Math.hypot(f.x - e.smashTarget.x, f.y - e.smashTarget.y) <= R + 18) return e.smashTarget;
+      if (e.telegraph > 0 && e.smashTarget &&
+          ['smash','nova','enemyUlt'].includes(e.telegraphKind)) {
+        if (Math.hypot(f.x - e.smashTarget.x, f.y - e.smashTarget.y) <= R + 18) return e.smashTarget;
+      }
+    }
+    // AOE-lob projectile landing check — these fly ~0.4-0.8s then burst with
+    // r=80 damage ring. Bail if no projectiles, skip me-owned shots (own fire).
+    const projs = this.projectiles || [];
+    for (const p of projs) {
+      if (p.owner !== 'wild' || !p.burst || !p.burst.tx) continue;
+      // Time-to-land: projectile has .life (remaining travel) OR .ttl; use whichever exists.
+      const ttl = Number.isFinite(p.ttl) ? p.ttl : (Number.isFinite(p.life) ? p.life : 999);
+      if (ttl > 0.6) continue;    // only dodge imminent landings; distant lobs still missable by motion
+      const br = (p.burst.r || 80) + 18;
+      if (Math.hypot(f.x - p.burst.tx, f.y - p.burst.ty) <= br) return { x: p.burst.tx, y: p.burst.ty };
     }
     return null;
   }
@@ -1470,6 +1492,21 @@ class CaptureBattle {
       // not let a cat stand and eat 3 darts at once (owner: 桃桃 "硬生生吃了三发"). Single shots keep
       // the probabilistic "eat some hits so fights have stakes" behaviour.
       if((threat.volley||1)>=2)this._sidestep=true;
+      // Owner 2026-11-30 (log: 月月 light basic 3× hit 星星 dark, 60% HP in 14s).
+      // ELEMENT-ADVANTAGE: when the incoming shot has ≥1.5× element matchup
+      // against this cat's species, RE-ROLL the sidestep at a boosted rate
+      // (base chance + 0.20, capped 0.70) so a hard-counter shot is more likely
+      // to be dodged — but still misses often enough that fights have stakes.
+      // Owner rule "never 100% dodge" + "70% max". Healthy 0.45 → 0.65;
+      // hurt 0.62 → 0.70 cap; critical 0.80 → 0.70 cap (NOT boosted — cap
+      // acts as a ceiling, hurt cats stay at their natural rate up to 0.70).
+      // Single-shot stays probabilistic; volley≥2 above still forces 100%.
+      const _atkEl = threat.p?.skill?.element || threat.p?.element;
+      if (!this._sidestep && _atkEl && f.cat?.species &&
+          this.elemMult(_atkEl, f.cat.species) >= 1.5) {
+        const _emergencyChance = Math.min(0.70, this.autoDodgeChance(f) + 0.20);
+        if (this.rng() < _emergencyChance) this._sidestep = true;
+      }
       if(!this._sidestep)threat=null;
     }
     let mx=0,my=0,evasive=false;
@@ -1613,10 +1650,14 @@ class CaptureBattle {
       // HARD RULE: never fire a reflectable shot (projectile/beam) at a reflect wall —
       // it bounces straight back as self-damage. Melee/aoe/dash still allowed (not reflected).
       if(tgtReflect&&rangedKind(sk.kind))return false;
-      // Physical claw sweep. meleeStrike actually CONNECTS at ~76 (RANGE 64 + r*0.65), not the
-      // 50 anchor meleeReach() returns. Owner 2026-11-26: fire gate must match hit geometry so
-      // a melee cat auto-fires Q the moment it's in swing range, not after it crowds to anchor.
-      if(sk.kind==='melee')return dist<=64+((tgt&&tgt.r)||18)*0.65+4;
+      // Physical claw sweep. meleeStrike actually CONNECTS at ~76 (RANGE 64 + r*0.65). The
+      // previous fire-gate used that same ~76 BUT meleeReach() returns ~50, and in practice
+      // the hit resolver uses meleeReach as a tighter test — resulting in cast-attempts at
+      // dist 77-80 that log `[attempt]` but never `dealt dmg` (owner 2026-11-30 combat log:
+      // 焰焰 7 × emberClaw[attempt] at dist=79-80 each wasted a frame but dealt 0). Tighten
+      // the fire-gate to match the real hit geometry (meleeReach + small frame-slip pad) so
+      // the melee cat waits one more frame of closing instead of spamming no-ops.
+      if(sk.kind==='melee')return dist<=this.meleeReach(tgt)+8;
       if(sk.kind==='dash')return dist>55&&dist<185;         // fire while the 175px dash can still reach
       if(sk.kind==='leap')return dist>70&&dist<240;         // 泰山压顶 reach band
       if(sk.kind==='pounce')return dist>60&&dist<300;       // 飞扑 gap-closer band
@@ -4690,9 +4731,17 @@ class CaptureBattle {
     // checks. Each team cat gets its trait polled; trait effect/condition decides
     // what it actually does with the tick. No-op until P1/P2 PRs register traits.
     if (window.CatTraits) {
+      // V4 S1 (memo #20): emit onTick for BOTH team and enemies so wild-cat species passives
+      // that latch on tick (senlin stat apply, duanduan electric trail, xingchen rifts,
+      // youling echo queue fire) actually run on the wild side. Previously enemy-side onTick
+      // was never emitted → 4+ species passives silently dead for wild cats.
       for (const f of this.team) {
         if (!f || !f.alive) continue;
         window.CatTraits.emit('onTick', { battle: this, cat: f, dt });
+      }
+      for (const e of this.enemies) {
+        if (!e || !e.alive) continue;
+        window.CatTraits.emit('onTick', { battle: this, cat: e, dt });
       }
     }
     if(this.coach)this.coachSeconds+=dt;
@@ -5464,6 +5513,8 @@ class CaptureBattle {
         return;
       }
       e.telegraph -= dt;
+      // Owner 2026-11-29 刀 A: keep _castT mirrored so RSI can read the live countdown.
+      e._castT = e.telegraph;
       // Re-pin smash disc to the LIVE active cat during the first half of the windup
       // so a cat-swap (or the active cat walking away) doesn't leave an orphan red circle
       // in empty grass. Lock in the late half so dodge timing stays meaningful.
@@ -5564,6 +5615,9 @@ class CaptureBattle {
         // longest/most readable wind-up of all (a clear "burst it or brace" moment).
         e.telegraph = (kind === 'enemyUlt' ? 1.7 : kind === 'smash' ? 1.4 : Math.min(1.2, 0.8 + e.rIdx * 0.1)) * (this.aiReact || 1);
         e.telegraphMax = e.telegraph;
+        // Owner 2026-11-29 刀 A: stamp a numeric windup countdown readable by RSI bandBodies.
+        // Mirrors e.telegraph during telegraphed heavy casts; stays 0 for instant rotation casts.
+        e._castT = e.telegraph;
         // INTERRUPT WINDOW: the heavy casts (nova + smash + the charged ult) can be CANCELLED if
         // you burst the enemy hard enough during the windup — a read-and-punish, not just a dodge.
         // The ult has a slightly larger budget (it's the biggest commit) but is still interruptible —
@@ -5903,6 +5957,14 @@ class CaptureBattle {
   // "敌人全程只发 projectile" — a wild cat now actually casts 咳毛球/烈焰罩/横扫 etc.
   castEnemySkill(e, me, sk) {
     if (!me || !me.alive) { me = this.nearestEnemyTeamCat(e); if (!me) return; }
+    // Owner 2026-11-29 刀 A: stamp "when was my last cast" for RSI whiff-punish bandBodies.
+    // Pairs with e._castT (set in the telegraph-start / telegraph-tick / unleashEnemySpecial path).
+    e._lastCastT = this.t;
+    e._castT = 0;
+    // V4 S3 (memo #20): emit onSkillCast symmetric with player-side :3020 so wild species
+    // passives keyed on cast time (future: ult-charge builders, cast-interrupt dodgers)
+    // actually fire. No-op until a passive subscribes.
+    if (sk && !sk.isBasic) window.CatTraits?.emit('onSkillCast', { battle: this, cat: e, skill: sk });
     const aim = Math.atan2(me.y - e.y, me.x - e.x);
     const col = this.elemColor(sk.element || e.element);
     const dmg = e.dmg * (sk.power || 1) * (e.status && e.status.weaken ? 0.5 : 1);
@@ -6780,6 +6842,11 @@ class CaptureBattle {
         const enemyTier = enemyHeavy ? 'heavy' : null;
         if (enemyTier) this.interruptPendingCast(target, enemyTier);
       }
+      // V4 S2 (memo #20) DEFERRED: attacker-side onHitResolved for enemy→me would
+      // require threading the wild attacker reference through resolveHit — no current
+      // call site passes it (projectile.owner is 'wild' string, not the enemy instance).
+      // Attempt in this cycle failed with ReferenceError. S2 needs a separate refactor
+      // round to add attacker param to resolveHit + plumb through all 15+ call sites.
       if (this._debug) this._dbg('enemy→me', skill, dmg, dealt, target, null, Math.max(0, hpBeforeMe - target.hp), { traitMult: 1, hitTier: null, hpBefore: hpBeforeMe });
       if(dealt>0&&!skill?.isChanneledTick)this.vfx.impactType?.(target.x,target.y,skill?.heavy?'heavy':'light',{color:col,skill,angle:this.hitNormal(target,x,y,'wild').angle});
       return { blocked: false, reflected: false, dealt };

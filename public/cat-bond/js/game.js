@@ -1618,20 +1618,39 @@ class Game {
     // Casual: full heal. Hardcore field encounters: remaining HP carries on,
     // and State.catHpFraction replenishes it continuously over five minutes.
     const recovery={mode:State.difficulty(),fromMap,team:[]};
+    // Task #32 attrition heal: during an active roguelike run on the map,
+    // every battle restores 25% of each cat's LOST hp (per spec §3). This
+    // scales with wound depth: a lightly-hurt cat refills nearly full, a
+    // deeply-wounded cat only claws back a slice — so late-run battles stay
+    // tense instead of flattening into a casual full-heal.
+    const runActive=!!(fromMap&&window.CatBondRun&&window.CatBondRun.active());
     try {
       const seen=new Set();
       for(const f of [...(b.team||[]),...(b._benchFighters?.values?.()||[])]){
         if(!f?.cat || f._reinforcement || seen.has(f.cat.uid))continue;
         seen.add(f.cat.uid);
         const before=f.alive?Math.max(.15,Math.min(1,f.hp/f.maxhp)):0.15;
-        const after=fromMap&&recovery.mode==='hardcore'
-          ?State.setBattleHealth(f.cat,before):1;
+        let after;
+        if(runActive){
+          // 25% of lost hp = before + (1 - before) * 0.25. Floor at current hp,
+          // cap at 1. Fainted cats (before===.15) still receive the partial
+          // bump so the squad can keep going instead of being auto-locked out.
+          const healed=Math.max(before,Math.min(1,before+(1-before)*window.CatBondRun.HEAL_FRACTION));
+          after=State.setBattleHealth(f.cat,healed);
+        } else if(fromMap&&recovery.mode==='hardcore'){
+          after=State.setBattleHealth(f.cat,before);
+        } else {
+          after=1;
+        }
         if(after===1){delete f.cat._hpFrac;delete f.cat._hpAt;}
         recovery.team.push({name:State.catName(f.cat),
           before:Math.round(before*100),after:Math.round(after*100)});
       }
-      if(recovery.mode==='casual')State.healAllCats();
+      // During a run, skip the casual full-heal so the attrition applies
+      // across all three battles even in casual mode (per spec §3).
+      if(recovery.mode==='casual'&&!runActive)State.healAllCats();
     }catch(e){console.error('Battle recovery error',e);}
+    this._runActiveThisBattle=runActive;
     this._battleRecovery=recovery;
     document.getElementById('battle-ui').classList.remove('on');
     const duoButton=document.getElementById('duo-burst');if(duoButton)duoButton.hidden=true;
@@ -1640,6 +1659,43 @@ class Game {
     const backToMap = this._returnScene === 'map' && window.WorldMap;
     this._returnScene = null;
     if (backToMap) {
+      // Task #31/#32 run-end bookkeeping. Record this battle's outcome into
+      // the run. If it was the 3rd battle (or a full wipe) end the run and
+      // force the player back to the courtyard instead of resuming the map.
+      let forceToYard=false;let runSummary=null;
+      try {
+        if(this._runActiveThisBattle && window.CatBondRun && window.CatBondRun.active()){
+          const hpAfter=(recovery.team||[]).map(t=>t.after/100);
+          const avgHpAfter=hpAfter.length?Math.round(hpAfter.reduce((a,b)=>a+b,0)/hpAfter.length*100)/100:0;
+          const step=window.CatBondRun.recordBattle({win:win,hpAfter:hpAfter});
+          if(step){
+            metric('bond_run_battle_end',{battleIndex:step.done,battlesPlanned:step.planned,win:win?1:0,avgHpAfter:avgHpAfter});
+            if(step.shouldEnd){
+              const outcome=step.wipe?'wipe':'complete';
+              runSummary=window.CatBondRun.end(outcome);
+              forceToYard=true;
+              if(runSummary){
+                metric('bond_run_end',{battlesDone:runSummary.battlesDone,outcome:runSummary.outcome,medkitsLeft:runSummary.medkitsLeft});
+              }
+            }
+          }
+        }
+      } catch(e){ console.error('run-end hook error', e); }
+      this._runActiveThisBattle=false;
+      if(forceToYard){
+        this.scene='yard';
+        document.body.classList.remove('cb-exploring');
+        this.ctx.globalAlpha=1;
+        this.ctx.globalCompositeOperation='source-over';
+        this.ctx.filter='none';
+        this.ctx.shadowBlur=0;
+        this.ctx.setLineDash([]);
+        this.showYardChrome();
+        try {
+          const endedMsg=window.MorrowwishI18n?.get?.()==='zh'?'远征结束':'Expedition ended';
+          this.toast?.(endedMsg);
+        } catch(e) {}
+      } else {
       this.scene = 'map';
       document.body.classList.add('cb-exploring');
       // Resume the region at the exact spot the player left for the fight, instead
@@ -1647,6 +1703,7 @@ class Game {
       // a captured (won) cat is removed from the map; a fled/lost one resumes roaming.
       if (WorldMap.resumeRegion) WorldMap.resumeRegion(win);
       else WorldMap.enterRegion(WorldMap.currentRegion);
+      }
     } else {
       this.scene = 'yard';
       // Reset transient battlefield paint state before the very next yard frame.

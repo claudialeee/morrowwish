@@ -386,6 +386,25 @@
     return true;
   }
 
+  // Player input requests an expedition; low-level entry stays synchronous for
+  // deterministic simulation, tests, and battle resume.
+  function requestRegion(id,onEntered) {
+    if (!isUnlocked(id)) return enterRegion(id);
+    const enter=actual=>{
+      if(!enterRegion(actual))return false;
+      if(typeof onEntered==='function')onEntered(actual);
+      return true;
+    };
+    if(id==='home')return enter(id);
+    const run=window.CatBondRun?.get();
+    if(window.CatBondRun?.active())return enter(run.regionId||id);
+    if(window.CatBondRunPicker?.open){
+      window.CatBondRunPicker.open(id,()=>enter(id));
+      return true;
+    }
+    return enter(id);
+  }
+
   // Resume the region the player left for a battle WITHOUT rebuilding it — keeps
   // their explored position, camera and entities exactly where they were, instead
   // of snapping back to the portal.
@@ -865,7 +884,7 @@
   function backBounds(){
     // Direct in-scene top-left courtyard navigation, away from the header menu.
     var narrow=game&&game.W<=360;
-    return {x:narrow?8:12,y:8,w:narrow?76:120,h:narrow?34:38};
+    return {x:narrow?8:12,y:8,w:narrow?88:120,h:narrow?44:38};
   }
   function inBackButton(x,y){
     var b=backBounds();return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;
@@ -875,7 +894,7 @@
       for (var i = 0; i < mapNodes.length; i++) {
         var mn = mapNodes[i];
         if (Math.hypot(x - mn.px, y - mn.py) <= mn.r + 10) {
-          if (isUnlocked(mn.region.id)) { enterRegion(mn.region.id); }
+          if (isUnlocked(mn.region.id)) { requestRegion(mn.region.id); }
           else if (game && game.toast && toastCd <= 0) { toastCd = 1.2; game.toast('🔒 ' + unlockHint(mn.region)); }
           return true;
         }
@@ -1365,6 +1384,7 @@
     init: init,
     enterMap: enterMap,
     enterRegion: enterRegion,
+    requestRegion: requestRegion,
     resumeRegion: resumeRegion,
     update: update,
     draw: draw,
