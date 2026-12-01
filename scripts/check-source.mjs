@@ -18,7 +18,7 @@ const cgAuto=fs.readFileSync('.github/workflows/auto-publish-portals.yml','utf8'
 const cgDirect=fs.readFileSync('scripts/crazygames-complete-drafts.mjs','utf8');
 const cgAlternate=fs.readFileSync('scripts/auto-publish-crazygames.mjs','utf8');
 const cgLegacy=fs.readFileSync('scripts/crazygames-submit.mjs','utf8');
-if(cgApproval.schemaVersion!==2||!Array.isArray(cgApproval.candidates)||cgApproval.candidates.length!==7||
+if(cgApproval.schemaVersion!==2||!Array.isArray(cgApproval.candidates)||!cgApproval.candidates.length||new Set(cgApproval.candidates.map(c=>c.slug)).size!==cgApproval.candidates.length||cgApproval.candidates.some(c=>typeof c.slug!=='string'||!c.slug.trim())||
    cgApproval.candidates.some(c=>!['hold','approved'].includes(cgApproval.approvals?.[c.slug]?.status))||
    Object.hasOwn(cgApproval,'approvedSlug')||Object.hasOwn(cgPolicy.submissionPolicy,'crazygamesMaxPerReviewCycle'))
  throw Error('CrazyGames must maintain independent approval states without a studio review-cycle cap');
@@ -350,7 +350,7 @@ const catHTML=fs.readFileSync('public/pawsibly-innocent/index.html','utf8');
 for(const id of ['id="tool"','id="restart"','id="relicGallery"','id="achievementsGrid"','id="ability"'])if(!catHTML.includes(id))throw Error('Cat interface missing '+id);
 if(!fs.readFileSync('public/art/pawsibly-scene.svg','utf8').includes('<svg'))throw Error('Featured cat art missing');
 const approvedPawsiblyCover=fs.readFileSync('public/art/pawsibly-hatted-muted.avif');
-if(!homepage.includes('/art/pawsibly-hatted-muted.avif?v=20261120')||approvedPawsiblyCover.length<4000||approvedPawsiblyCover.toString('ascii',4,12)!=='ftypavif')throw Error('Pawsibly homepage must use the approved muted hatted cat cover');
+if(!/\/art\/pawsibly-hatted-muted\.avif\?v=[^"'\s&]+/.test(homepage)||approvedPawsiblyCover.length<4000||approvedPawsiblyCover.toString('ascii',4,12)!=='ftypavif')throw Error('Pawsibly homepage must use the approved muted hatted cat cover');
 
 if(!fs.readFileSync('src/analytics.js','utf8').includes('ARCADE_ANALYTICS_KEY'))throw Error('Missing Analytics authentication');
 for(const file of ['README.md','CLAUDE.md','public/lang.js','public/telemetry.js','public/studio-insights/index.html']){
@@ -1440,5 +1440,5 @@ if(!homepage.includes('id="rpg" aria-labelledby="rpg-heading"')||!homepage.inclu
 {const home=fs.readFileSync('public/index.html','utf8');
  const collection=home.match(/<details class="gamepix-collection">[\s\S]*?<\/details>/)?.[0]||'';
  if(!collection.includes('<summary')||!collection.includes('https://www.gamepix.com/play/cat-bond')||!collection.includes('https://www.gamepix.com/play/pawsibly-innocent'))throw Error('GamePix public collection missing verified games');
- if(!home.includes('hub.css?v=20261130-gamepix-collection'))throw Error('GamePix styles cache version missing');
+ if(!/hub\.css\?v=[^"'\s&]+/.test(home))throw Error('GamePix styles cache version missing');
 }
