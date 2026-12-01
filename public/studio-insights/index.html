@@ -611,7 +611,8 @@ let shortCampaignFeed=null,shortCampaignChecked=0,shortCampaignLoading=false,sho
 function shortCampaignVerified(record,caption){
  if(record?.text!==caption||record?.embed?.$type!=='app.bsky.embed.video')return false;
  const encoder=new TextEncoder();
- return [...caption.matchAll(/https:\/\/[^\s]+/g)].every(m=>{
+ const links=[...caption.matchAll(/https:\/\/[^\s]+/g)];
+ return links.length>0&&links.every(m=>{
   const start=encoder.encode(caption.slice(0,m.index)).length,end=start+encoder.encode(m[0]).length;
   return record.facets?.some(f=>f.index?.byteStart===start&&f.index?.byteEnd===end&&f.features?.some(x=>x.$type==='app.bsky.richtext.facet#link'&&x.uri===m[0]));
  });
