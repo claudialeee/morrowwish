@@ -404,7 +404,7 @@ function mainStats(x){
     const bySource=new Map(),daily=new Map(),firstEffective=new Map();
     for(const [id,r] of ids){
       const d=r.data,s=String(d.utmSource||(d.source==="external"?d.referrer:d.source==="internal"?"internal":"direct")||"unknown").toLowerCase().slice(0,60);
-      const channel=/(^|\.)bsky\.(app|social)$/.test(s)?"bluesky":s==="itchio"||/(^|\.)itch\.(io|zone)$/.test(s)?"itch":s;
+      const channel=s==="gamepix"||/(^|\.)gamepix\.com$/.test(s)?"gamepix":/(^|\.)bsky\.(app|social)$/.test(s)?"bluesky":s==="itchio"||/(^|\.)itch\.(io|zone)$/.test(s)?"itch":s;
       if(!bySource.has(channel))bySource.set(channel,{source:channel,views:0,played:0,effective:0});
       const z=bySource.get(channel);z.views++;if(played.has(id))z.played++;if(active.get(id)>=300)z.effective++;
       if(r.visitor&&played.has(id)&&active.get(id)>=300){
@@ -444,6 +444,7 @@ function mainStats(x){
   const normalizeSource=s=>{
     const v=String(s||"").toLowerCase();
     if(/(^|\.)bsky\.(app|social)$/.test(v))return "bluesky";
+    if(v==="gamepix"||/(^|\.)gamepix\.com$/.test(v))return "gamepix";
     if(["itch","itch.io","itchio"].includes(v)||/(^|\.)itch\.(io|zone)$/.test(v))return "itch";
     return s;
   };
