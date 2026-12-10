@@ -29,8 +29,21 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import {prScope} from './scripts/pr-merge-scope.mjs';
+          import {catBondQA} from './scripts/cat-bond-qa-scope.mjs';
+          import {execFileSync} from 'node:child_process';
           const paths=fs.readFileSync(process.env.RUNNER_TEMP+'/pr-paths','utf8').split('\0').filter(Boolean);
-          const s=prScope(paths);
+          const git=(args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:64*1024*1024});
+          const base=process.env.PR_BASE;
+          const delta=git(['diff','--no-renames','--name-status','-z',base,'HEAD','--','public/cat-bond']).split('\0').filter(Boolean);
+          const qa=catBondQA(delta,(side,p)=>git(['show',(side==='before'?base:'HEAD')+':'+p]));
+          const s=prScope(paths,qa);
+          // Narrow browser QA belongs to the release gate, which tests the
+          // exact accumulated candidate against live shared dependencies.
+          // PR preflight runs syntax, deterministic core and raster integrity.
+          // Broad shared runtime changes retain premerge browser coverage.
+          s.catCore=qa.core||s.full;
+          s.catMedia=qa.media;
+          s.catBrowser=s.full?['topbar-smoke','touch-smoke','map-ui-smoke','panel-scroll-smoke','interaction-language-qa','autofight-smoke','adult-smoke','duo-smoke']:[];
           console.log(JSON.stringify({paths,scope:s}));
           for(const [k,v] of Object.entries(s))fs.appendFileSync(process.env.GITHUB_OUTPUT,k+'='+ (Array.isArray(v)?v.join(','):v)+'\n');
           NODE
@@ -48,7 +61,7 @@ jobs:
           node scripts/test-release-scenarios.mjs
           node scripts/test-release-cost-contract.mjs
       - name: Install only when runtime checks need dependencies
-        if: steps.scope.outputs.home == 'true' || steps.scope.outputs.dashboard == 'true' || steps.scope.outputs.cat != 'none' || steps.scope.outputs.paw != 'none' || steps.scope.outputs.mini != ''
+        if: steps.scope.outputs.home == 'true' || steps.scope.outputs.dashboard == 'true' || steps.scope.outputs.catBrowser != '' || steps.scope.outputs.paw != 'none' || steps.scope.outputs.mini != ''
         run: |
           npm ci
           npm install --no-save --no-package-lock playwright sharp@0.34.5
@@ -64,17 +77,18 @@ jobs:
             node scripts/test-cat-bond-analytics-funnel.mjs
             for t in youtube-native instagram-native tiktok-native bluesky-native social-refresh promotion-metrics social-overlay-count; do node "scripts/test-$t.mjs"; done
           fi
-      - name: Cat Bond core gameplay contracts
-        if: steps.scope.outputs.cat == 'full'
+      - name: Cat Bond deterministic gameplay preflight
+        if: steps.scope.outputs.catCore == 'true'
+        run: node scripts/check-cat-bond.mjs
+      - name: Cat Bond changed raster integrity
+        if: steps.scope.outputs.catMedia == 'true'
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          node scripts/check-cat-bond.mjs
-          node scripts/check-cat-bond-invariants.mjs
-          node scripts/check-cat-bond-ai.mjs
-          node scripts/check-cat-bond-premium-21x3.mjs
-          node scripts/check-cat-bond-combat-matrix.mjs
-          node scripts/check-cat-bond-map-return.mjs
+          python3 -c 'import PIL' || python3 -m pip install --user --break-system-packages Pillow
+          python3 scripts/check-release-media.py "$PR_BASE" HEAD cat-bond --mixed
       - name: Start local browser server for selected modules
-        if: steps.scope.outputs.home == 'true' || steps.scope.outputs.dashboard == 'true' || steps.scope.outputs.cat != 'none' || steps.scope.outputs.paw != 'none' || steps.scope.outputs.mini != ''
+        if: steps.scope.outputs.home == 'true' || steps.scope.outputs.dashboard == 'true' || steps.scope.outputs.catBrowser != '' || steps.scope.outputs.paw != 'none' || steps.scope.outputs.mini != ''
         run: |
           if [[ "${{ steps.scope.outputs.cat }}" != none || "${{ steps.scope.outputs.paw }}" != none ]]; then bash scripts/fetch-cat-music.sh; fi
           python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/pr-gate.log 2>&1 &
@@ -85,23 +99,11 @@ jobs:
       - name: Historical dashboard fixtures only
         if: steps.scope.outputs.dashboard == 'true'
         run: node scripts/test-dashboard-history-browser.mjs
-      - name: Cat Bond layout
-        if: steps.scope.outputs.cat == 'layout'
-        run: |
-          for t in topbar touch panel-scroll yard-placement scale; do node "scripts/cat-bond-$t-smoke.mjs"; done
-      - name: Cat Bond full gameplay acceptance
-        if: steps.scope.outputs.cat == 'full'
-        run: |
-          for t in topbar adult ult-visual duo single-painting lazy-memory yard-placement audio balance progression autofight squad touch panel-scroll crazygames scale work-playtest; do node "scripts/cat-bond-$t-smoke.mjs"; done
-          node scripts/cat-bond-locked-duo-review.mjs
-          node scripts/cat-bond-language-audit.mjs
-          node scripts/cat-bond-interaction-language-qa.mjs
-          node scripts/cat-bond-crazygames-real-input.mjs
-          node scripts/test-cat-bond-native-duo-renderer.mjs
-          if grep -zEq '^public/cat-bond/(index\.html|js/(skill-fx|skills|vfx|battle)\.js)$' "$RUNNER_TEMP/pr-paths"; then
-            for t in all-skills-visual-smoke combat-skills-visual-smoke status-hitfeel-visual-smoke; do node "scripts/cat-bond-$t.mjs"; done
-          fi
-          if grep -zEq '^public/cat-bond/(index\.html|js/(gold-coins|world|worldmap)\.js|css/style\.css)$' "$RUNNER_TEMP/pr-paths"; then node scripts/cat-bond-gold-smoke.mjs; fi
+      - name: Shared runtime Cat Bond browser preflight
+        if: steps.scope.outputs.catBrowser != ''
+        env:
+          CAT_CHECKS: ${{ steps.scope.outputs.catBrowser }}
+        run: node scripts/run-cat-bond-qa.mjs
       - name: Pawsibly only
         if: steps.scope.outputs.paw != 'none'
         run: |
