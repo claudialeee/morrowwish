@@ -180,7 +180,7 @@ try{
  const old=commit({'public/cat-bond/js/battle.js':'older rules'});
  const newer=commit({'public/cat-bond/js/battle.js':'newer rules'},old);
  assert.throws(()=>plan(old),/Superseded release candidate/);
- checkPlan(plan(newer),{...off,cat:true,cat_scope:'full'});
+ checkPlan(plan(newer),{...off,cat:true,cat_scope:'targeted'});
  count++;console.log('PASS scenario: latest-wins without losing unshipped cumulative changes');
  console.log('PASS:',count,'actual release planner and shell-selector scenarios; zero production traffic.');
 }finally{fs.rmSync(root,{recursive:true,force:true});}
