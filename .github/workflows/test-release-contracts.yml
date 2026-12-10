@@ -44,6 +44,11 @@ jobs:
           s.catCore=qa.core||s.full;
           s.catMedia=qa.media;
           s.catBrowser=s.full?['topbar-smoke','touch-smoke','map-ui-smoke','panel-scroll-smoke','interaction-language-qa','autofight-smoke','adult-smoke','duo-smoke']:[];
+          // Test-only PRs execute just the modified test, never a full game.
+          const existing=p=>fs.existsSync(p);
+          s.catTestCore=paths.filter(p=>/^scripts\/check-cat-bond(?:-ai|-invariants)?\.mjs$/.test(p)&&existing(p));
+          s.catTestBrowser=paths.filter(p=>/^scripts\/cat-bond-[a-z0-9-]+-smoke\.mjs$/.test(p)&&existing(p));
+          if(s.catCore)s.catTestCore=s.catTestCore.filter(p=>p!=='scripts/check-cat-bond.mjs');
           console.log(JSON.stringify({paths,scope:s}));
           for(const [k,v] of Object.entries(s))fs.appendFileSync(process.env.GITHUB_OUTPUT,k+'='+ (Array.isArray(v)?v.join(','):v)+'\n');
           NODE
@@ -61,7 +66,7 @@ jobs:
           node scripts/test-release-scenarios.mjs
           node scripts/test-release-cost-contract.mjs
       - name: Install only when runtime checks need dependencies
-        if: steps.scope.outputs.home == 'true' || steps.scope.outputs.dashboard == 'true' || steps.scope.outputs.catBrowser != '' || steps.scope.outputs.paw != 'none' || steps.scope.outputs.mini != ''
+        if: steps.scope.outputs.home == 'true' || steps.scope.outputs.dashboard == 'true' || steps.scope.outputs.catBrowser != '' || steps.scope.outputs.catTestBrowser != '' || steps.scope.outputs.paw != 'none' || steps.scope.outputs.mini != ''
         run: |
           npm ci
           npm install --no-save --no-package-lock playwright sharp@0.34.5
@@ -80,6 +85,13 @@ jobs:
       - name: Cat Bond deterministic gameplay preflight
         if: steps.scope.outputs.catCore == 'true'
         run: node scripts/check-cat-bond.mjs
+      - name: Run modified deterministic test scripts
+        if: steps.scope.outputs.catTestCore != ''
+        env:
+          TESTS: ${{ steps.scope.outputs.catTestCore }}
+        run: |
+          IFS=, read -ra files <<< "$TESTS"
+          for file in "${files[@]}"; do node "$file"; done
       - name: Cat Bond changed raster integrity
         if: steps.scope.outputs.catMedia == 'true'
         env:
@@ -88,9 +100,9 @@ jobs:
           python3 -c 'import PIL' || python3 -m pip install --user --break-system-packages Pillow
           python3 scripts/check-release-media.py "$PR_BASE" HEAD cat-bond --mixed
       - name: Start local browser server for selected modules
-        if: steps.scope.outputs.home == 'true' || steps.scope.outputs.dashboard == 'true' || steps.scope.outputs.catBrowser != '' || steps.scope.outputs.paw != 'none' || steps.scope.outputs.mini != ''
+        if: steps.scope.outputs.home == 'true' || steps.scope.outputs.dashboard == 'true' || steps.scope.outputs.catBrowser != '' || steps.scope.outputs.catTestBrowser != '' || steps.scope.outputs.paw != 'none' || steps.scope.outputs.mini != ''
         run: |
-          if [[ "${{ steps.scope.outputs.cat }}" != none || "${{ steps.scope.outputs.paw }}" != none ]]; then bash scripts/fetch-cat-music.sh; fi
+          if [[ "${{ steps.scope.outputs.cat }}" != none || "${{ steps.scope.outputs.catTestBrowser }}" != "" || "${{ steps.scope.outputs.paw }}" != none ]]; then bash scripts/fetch-cat-music.sh; fi
           python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/pr-gate.log 2>&1 &
           sleep 2
       - name: Homepage only
@@ -104,6 +116,17 @@ jobs:
         env:
           CAT_CHECKS: ${{ steps.scope.outputs.catBrowser }}
         run: node scripts/run-cat-bond-qa.mjs
+      - name: Run modified Cat Bond browser test scripts
+        if: steps.scope.outputs.catTestBrowser != ''
+        env:
+          TESTS: ${{ steps.scope.outputs.catTestBrowser }}
+          ALREADY_SELECTED: ${{ steps.scope.outputs.catBrowser }}
+        run: |
+          IFS=, read -ra files <<< "$TESTS"
+          for file in "${files[@]}"; do
+            name="${file#scripts/cat-bond-}"; name="${name%.mjs}"
+            [[ ",$ALREADY_SELECTED," == *",$name,"* ]] || node "$file"
+          done
       - name: Pawsibly only
         if: steps.scope.outputs.paw != 'none'
         run: |
