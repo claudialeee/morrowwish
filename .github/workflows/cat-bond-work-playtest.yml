@@ -1,8 +1,6 @@
 name: Cat Bond Work playtest focused regression
 on:
-  pull_request:
-    paths:
-      - 'scripts/cat-bond-work-playtest-smoke.mjs'
+  # Extended diagnostics are on demand. The scoped PR and release gates own automatic QA.
   workflow_dispatch:
 permissions:
   contents: read
