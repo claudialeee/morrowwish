@@ -19,7 +19,7 @@ const visualCoverage={
 const mapChecks=['map-ui-smoke','panel-scroll-smoke','interaction-language-qa'];
 const layoutChecks=['topbar-smoke','touch-smoke','panel-scroll-smoke','yard-placement-smoke','scale-smoke'];
 const languageChecks=['language-audit','interaction-language-qa'];
-const fullChecks=['topbar-smoke','touch-smoke','map-ui-smoke','panel-scroll-smoke','interaction-language-qa','autofight-smoke','adult-smoke'];
+const fullChecks=['topbar-smoke','touch-smoke','map-ui-smoke','panel-scroll-smoke','interaction-language-qa','autofight-smoke','adult-smoke','duo-smoke'];
 const spriteChecks=['adult-smoke','scale-smoke'];
 const file=(name)=>prefix+'js/'+name;
 const sorted=xs=>[...new Set(xs)].sort();
@@ -31,7 +31,7 @@ export function catBondQA(delta,read){
   const paths=delta.filter((_,i)=>i%2===1);
   const html=prefix+'index.html', css=prefix+'css/style.css', atlas=prefix+'assets/watercolor-cats-v2.webp';
   const hasMedia=paths.some(p=>raster.test(p));
-  if(paths.every(p=>raster.test(p)))return result('media',[],true);
+  if(paths.every(p=>raster.test(p)))return paths.includes(atlas)?result('targeted',spriteChecks,true):result('media',[],true);
   if(paths.every(p=>p.endsWith('.css')))return result('layout',layoutChecks);
   // Only changed local asset URLs may have cache-query changes; do not
   // classify altered markup, script order or unmodified dependency bumps as UI.
@@ -48,7 +48,7 @@ export function catBondQA(delta,read){
     const split=s=>{const a=s.indexOf(start),b=s.indexOf(end,a+start.length);return a<0||b<0?null:{prefix:s.slice(0,a+start.length),suffix:s.slice(b),lines:s.slice(a+start.length,b).split('\n')};};
     const pair=/^\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*:\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*,\s*$/;
     const a=split(read('before',dictionary)),b=split(read('after',dictionary));
-    return a&&b&&a.prefix===b.prefix&&a.suffix===b.suffix&&a.lines.length===b.lines.length&&a.lines.every((l,i)=>l===b.lines[i]||(pair.test(l)&&pair.test(b.lines[i])));
+    return a&&b&&a.prefix===b.prefix&&a.suffix===b.suffix&&a.lines.filter(l=>!pair.test(l)).join('\n')===b.lines.filter(l=>!pair.test(l)).join('\n');
   };
   const ui=paths.includes(file('ui.js'))||paths.includes(file('worldmap.js'));
   const groups=new Set(),checks=[],visual=[];
@@ -56,10 +56,10 @@ export function catBondQA(delta,read){
   if(ui){groups.add('map-ui');checks.push(...mapChecks);core=true;}
   for(const p of paths){
     if(p===html)continue;
-    if(p===css||p.endsWith('.css')){if(!ui){groups.add('layout');checks.push(...layoutChecks);}continue;}
+    if(p===css||p.endsWith('.css')){if(!ui){groups.add('layout');checks.push(...layoutChecks);}else{checks.push('topbar-smoke','touch-smoke');}continue;}
     if(p===file('ui.js')||p===file('worldmap.js'))continue;
     if(p===dictionary){
-      if(!ui&&!literalDictionary())return full();
+      if(!literalDictionary())return full();
       if(!ui){groups.add('translation');checks.push(...languageChecks);}
       continue;
     }
@@ -71,14 +71,14 @@ export function catBondQA(delta,read){
     if(Object.hasOwn(visualCoverage,name)){groups.add('visual');visual.push(...visualCoverage[name]);core=true;continue;}
     // Combat changes are covered by the deterministic combat/AI suite and
     // a real browser fight, rather than revalidating every portal and artwork.
-    if(['battle.js','skills.js','battle-draw.js','game.js','state.js','data.js','growth.js','raising.js','cat-relationships.js','duo-bond.js','traits.js'].includes(name)){
-      // Retain the conservative full classification for cross-system logic.
-      return full();
+    if(['battle.js','skills.js','battle-draw.js','traits.js'].includes(name)){
+      groups.add('combat');checks.push('autofight-smoke','balance-smoke','squad-smoke','combat-skills-visual-smoke');core=true;continue;
     }
+    if(['game.js','state.js','data.js','growth.js','raising.js','cat-relationships.js','duo-bond.js'].includes(name))return full();
     return full();
   }
   if(!groups.size)return full();
   checks.push(...visual);
   const group=groups.size===1?[...groups][0]:'targeted';
-  return result(group==='sprite'?'targeted':group,checks,hasMedia,core,visual);
+  return result(['sprite','combat'].includes(group)?'targeted':group,checks,hasMedia,core,visual);
 }
