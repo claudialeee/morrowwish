@@ -154,6 +154,17 @@ async function plan(){
       const paths=delta.filter((_,i)=>i%2===1);
       const scripts=paths.filter(p=>p.startsWith('public/cat-bond/js/')).map(p=>p.slice('public/cat-bond/js/'.length));
       const htmlPath='public/cat-bond/index.html';
+      // Map/menu edits can use a focused real-browser gate. Cache query bumps
+      // for changed CSS/JS are not HTML structural changes.
+      const mapUIFiles=['public/cat-bond/css/style.css','public/cat-bond/js/ui.js','public/cat-bond/js/worldmap.js','public/cat-bond/js/i18n.js',htmlPath];
+      if(paths.some(p=>p===mapUIFiles[1]||p===mapUIFiles[2])&&paths.every(p=>mapUIFiles.includes(p))){
+        const normalize=source=>source.replace(/((?:src|href)=["'](?:\.\/)?(?:js|css)\/[^?"']+)\?v=[^"']+(["'])/gi,(m,prefix,quote)=>{
+          const asset='public/cat-bond/'+prefix.replace(/^(?:src|href)=["'](?:\.\/)?/i,'');
+          return paths.includes(asset)?prefix+'?v=SCOPE'+quote:m;
+        });
+        const htmlOK=!paths.includes(htmlPath)||normalize(run('git',['show',state.gameShas[g]+':'+htmlPath]))===normalize(run('git',['show',candidate+':'+htmlPath]));
+        if(htmlOK)return 'map-ui';
+      }
       if(scripts.length&&scripts.every(p=>Object.hasOwn(visualCoverage,p))&&paths.every(p=>p===htmlPath||p.startsWith('public/cat-bond/js/')&&scripts.includes(p.slice('public/cat-bond/js/'.length)))){
         let htmlOK=true;
         if(paths.includes(htmlPath)){
