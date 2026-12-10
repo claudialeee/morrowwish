@@ -3,7 +3,7 @@ on:
   push:
     branches: ['export/cat-bond-portals-20261210']
 permissions:
-  contents: read
+  contents: write
 jobs:
   prepare:
     runs-on: ubuntu-latest
@@ -12,9 +12,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: 181be579c0d03c15d386b581ed6c71f185b0f287
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Build current canonical game
         run: |
           python3 scripts/y8-catbond-build.py
@@ -32,14 +29,9 @@ jobs:
           Y8_GAME_ID: ${{ vars.Y8_GAME_ID }}
           GD_GAME_ID: ${{ vars.GD_GAME_ID }}
         run: python3 scripts/cat-bond-platform-build-final.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: cat-bond-Y8-GD-20261210-181be579
-          path: |
-            .check/portal-final/cat-bond-y8-current.zip
-            .check/portal-final/cat-bond-gamedistribution-current.zip
-            .check/portal-final/build-report.json
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 7
+      - name: Publish ZIP files as release attachments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create cat-bond-portals-20261210-181be579 --repo "$GITHUB_REPOSITORY" --target 181be579c0d03c15d386b581ed6c71f185b0f287 --prerelease --title 'Cat Bond Y8 and GD packages (2026-12-10)' --notes 'Standalone platform exports; source 181be579. No production deployment change.' .check/portal-final/cat-bond-y8-current.zip .check/portal-final/cat-bond-gamedistribution-current.zip .check/portal-final/build-report.json
+          gh release view cat-bond-portals-20261210-181be579 --repo "$GITHUB_REPOSITORY" --json assets,url,tagName
