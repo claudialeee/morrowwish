@@ -188,6 +188,17 @@ jobs:
               *) echo "::error::Unknown visual gate $test"; exit 1 ;;
             esac
           done
+      - name: Cat Bond focused map, menu and panel acceptance
+        if: needs.plan.outputs.cat_scope == 'map-ui'
+        run: |
+          set -e
+          node scripts/check-cat-bond.mjs
+          bash scripts/fetch-cat-music.sh
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-map-ui.log 2>&1 &
+          sleep 2
+          node scripts/cat-bond-map-ui-smoke.mjs
+          node scripts/cat-bond-panel-scroll-smoke.mjs
+          node scripts/cat-bond-interaction-language-qa.mjs
       - name: Cat Bond desktop, portrait, battle, art and language acceptance
         if: needs.plan.outputs.cat_scope == 'full'
         env:
