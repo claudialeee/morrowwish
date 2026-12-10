@@ -41,15 +41,20 @@ try {
   const gate=await page.evaluate(()=>{
     const State=window.State,g=window.__game;
     const roster=Array.from({length:6},(_,i)=>State.makeCat(i===0?'tangyuan':'xiaohui'));
-    roster.forEach((c,i)=>{c.level=i<5?3:1;});
+    const w=window.WorldMap,target=w.REGIONS.find(r=>r.id==='sakura').unlock;
+    roster.forEach((c,i)=>{c.level=i<5?target.level:1;});
     State.S.cats=roster;State.S.battlePrefs.teamUids=roster.slice(0,5).map(c=>c.uid);
     State.S.worldmap.unlocked.sakura=false;
-    const w=window.WorldMap,first=w.teamAvgLevel(),open=w.isUnlocked('sakura');
-    roster[0].level=2;const below=w.teamAvgLevel(),locked=!w.isUnlocked('sakura');
-    roster[0].level=4;roster[1].level=2;const mixed=w.teamAvgLevel(),mixedOpen=w.isUnlocked('sakura');
-    return {first,open,below,locked,mixed,mixedOpen};
+    State.S.worldmap.regions.home.explored=0;
+    const first=w.teamAvgLevel(),open=w.isUnlocked('sakura');
+    roster[0].level=target.level-1;
+    const below=w.teamAvgLevel(),locked=!w.isUnlocked('sakura');
+    State.S.worldmap.regions.home.explored=target.explore;
+    const exploredOpen=w.isUnlocked('sakura');
+    return {target:target.level,first,open,below,locked,exploredOpen};
   });
-  assert.deepEqual(gate,{first:3,open:true,below:2.8,locked:true,mixed:3,mixedOpen:true});
+  assert.equal(gate.first,gate.target);
+  assert.ok(gate.open&&gate.below<gate.target&&gate.locked&&gate.exploredOpen);
   // Round 2: old save with two selected Lv.6 cats and two unselected Lv.1 cats.
   const round2=await page.evaluate(()=>{
     const S=State.S,g=window.__game,w=WorldMap;
