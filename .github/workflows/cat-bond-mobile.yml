@@ -1,27 +1,6 @@
 name: Cat Bond mobile playable test
 on:
-  # The main release pipeline runs the complete game-only gate on push.
-  pull_request:
-    paths:
-      - 'public/game-fullscreen.js'
-      - 'scripts/cat-bond-touch-smoke.mjs'
-      - 'scripts/cat-bond-panel-scroll-smoke.mjs'
-      - 'scripts/cat-bond-topbar-smoke.mjs'
-      - 'scripts/cat-bond-adult-smoke.mjs'
-      - 'scripts/cat-bond-ult-visual-smoke.mjs'
-      - 'scripts/cat-bond-crazygames-smoke.mjs'
-      - 'scripts/cat-bond-duo-smoke.mjs'
-      - 'scripts/cat-bond-single-painting-smoke.mjs'
-      - 'scripts/cat-bond-locked-duo-review.mjs'
-      - 'scripts/cat-bond-lazy-memory-smoke.mjs'
-      - 'scripts/cat-bond-yard-placement-smoke.mjs'
-      - 'scripts/cat-bond-audio-smoke.mjs'
-      - 'scripts/cat-bond-balance-smoke.mjs'
-      - 'scripts/cat-bond-progression-smoke.mjs'
-      - 'scripts/cat-bond-autofight-smoke.mjs'
-      - 'public/studio-audio.js'
-      - 'scripts/cat-bond-scale-smoke.mjs'
-      - 'scripts/cat-bond-squad-smoke.mjs'
+  # Extended diagnostics are on demand. The scoped PR and release gates own automatic QA.
   workflow_dispatch:
 concurrency:
   group: cat-bond-mobile-${{ github.ref }}
