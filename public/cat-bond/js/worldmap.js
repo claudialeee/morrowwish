@@ -82,39 +82,16 @@
   //  speciesPool spreads the ~20 existing species by rarity:
   //  commons in early regions, SSR only in the late ones.
   //  node = position on the stylized map (0..1 of map canvas).
-  //  unlock.explore = required explored fraction of `after` region.
-  //  unlock.own = optional key speciesId whose ownership is also required.
-  // ---------------------------------------------------------------
-  // Owner 2026-11-28 ask 2+3 (worldmap gating rework):
-  //   (2) Next-region unlock = team avg level ≥ X AND owns ≥1 cat whose element counters the
-  //       next region's dominant threat element (fire-zone needs water, dark-zone needs light,
-  //       etc.). Previously unlock.own asked for a *specific species* which was often too
-  //       narrow — any counter-element cat satisfies the gate now.
-  //   (3) The required counter is guaranteed to exist in the PREVIOUS region's pool as a
-  //       "ticket species" pinned to ≥25% spawn weight (weighted roll in getRegionSpawnWeights).
-  //       One species per region flagged as ticket for the next unlock; ticket choice is a
-  //       low-rarity (N or R) counter so new players can realistically grind for it.
-  //   Threat/counter element matrix (defender side element → attacker side that counters it):
-  //       sakura (light+fire) → water or dark
-  //       creek  (water)      → grass or elec
-  //       volcano(fire)       → water
-  //       ruins  (dark)       → light
-  //   Ticket species (reliable ≥25% spawn in prev region that satisfies next-region counter):
-  //       home    → tangyuan (fire)           (home has no next-element requirement; keeps the legacy ticket)
-  //       sakura  → yunduo   (light)          (satisfies ruins's dark counter later; sakura ticket for creek is lanbao, see below)
-  //       creek   → lanbao   (water)          (water counters volcano's fire)
-  //       volcano → senlin   (grass)          (grass counters creek, but future link if needed)
-  //       ruins   —                           (terminal region, no outgoing ticket)
-  //   For regions needing a ticket from an earlier zone (e.g. ruins needs light from sakura),
-  //   the ticket is pinned in the first region whose pool contains it. The field `nextTicket`
-  //   on each region names the species pinned by getRegionSpawnWeights.
+  // Unlock the next region by exploring the previous region OR reaching the
+  // recommended team level. Element matchups are combat strategy, never an entry fee.
+  // nextTicket only controls local spawn weighting.
   var REGIONS = [
     {
       id: 'home', name: '阳光花园', sub: 'Sunlit Garden',
       node: { x: 0.16, y: 0.74 }, difficulty: 1,
       theme: { region:'home',sky1: '#241634', sky2: '#3a2d4e', ground: '#3a5a40', ground2: '#588157', accent: '#9be7c4' },
       speciesPool: ['tangyuan', 'doudou', 'xiaohui', 'niuniu', 'nietu'],
-      nextTicket: 'xiaohui',     // water — the counter sakura's fire+light element asks for via counterElements
+      nextTicket: 'xiaohui', // weighted local encounter
       unlock: null,
       desc: '从熟悉的庭院出发，在阳光和花径间寻找野猫与宝藏。',
     },
@@ -123,8 +100,8 @@
       node: { x: 0.37, y: 0.52 }, difficulty: 2,
       theme: { region:'sakura',sky1: '#2e1a30', sky2: '#4a2a44', ground: '#7a4a66', ground2: '#b06a90', accent: PINK },
       speciesPool: ['nainai', 'moqiu', 'sanhua', 'jiafei', 'yunduo', 'yinghua'],
-      nextTicket: 'moqiu',       // dark — counters sakura's light-heavy element theme OR creek's water via elec? no, moqiu is dark for ruins. creek's gate is grass/elec; we use moqiu for ruins, creek just needs level.
-      unlock: { after: 'home', level: 3, counterElements: ['water', 'dark'] },
+      nextTicket: 'moqiu', // weighted local encounter
+      unlock: { after: 'home', level: 2, explore: 0.20 },
       desc: '粉樱纷飞的林间，稀有猫猫出没。',
     },
     {
@@ -132,8 +109,8 @@
       node: { x: 0.58, y: 0.68 }, difficulty: 3,
       theme: { region:'creek',sky1: '#122436', sky2: '#1e3c54', ground: '#2f5a6a', ground2: '#4d879a', accent: '#8fd3ff' },
       speciesPool: ['lanbao', 'dundun', 'lixiao', 'zherdd', 'youling'],
-      nextTicket: 'lanbao',      // water — satisfies volcano's fire counter
-      unlock: { after: 'sakura', level: 6, counterElements: ['grass', 'elec'] },
+      nextTicket: 'lanbao', // weighted local encounter
+      unlock: { after: 'sakura', level: 4, explore: 0.25 },
       desc: '清凉溪水穿谷而过，史诗猫猫在此栖息。',
     },
     {
@@ -141,8 +118,8 @@
       node: { x: 0.74, y: 0.36 }, difficulty: 4,
       theme: { region:'volcano',sky1: '#2a1410', sky2: '#4a1e14', ground: '#5a241a', ground2: '#9a3a1f', accent: '#ff6a1f' },
       speciesPool: ['senlin', 'xianluo', 'jinwu'],
-      nextTicket: 'youling',     // dark — but ruins wants light; adjust: youling is dark (counters nothing in ruins). Actually ruins needs light. Fix: pin yunduo earlier via sakura. volcano's nextTicket not strictly required but xianluo is elec (useful downstream general).
-      unlock: { after: 'creek', level: 9, counterElements: ['water'] },
+      nextTicket: 'youling', // weighted local encounter
+      unlock: { after: 'creek', level: 6, explore: 0.30 },
       desc: '灼热的火山口，传说之火焰猫焰焰沉睡于此。',
     },
     {
@@ -150,23 +127,10 @@
       node: { x: 0.9, y: 0.6 }, difficulty: 5,
       theme: { region:'ruins',sky1: '#17102e', sky2: '#2f2650', ground: '#3a2f66', ground2: '#5a4a9a', accent: PURPLE },
       speciesPool: ['youling', 'yuelian', 'xingchen'],
-      unlock: { after: 'volcano', level: 12, counterElements: ['light'] },
+      unlock: { after: 'volcano', level: 8, explore: 0.35 },
       desc: '月光笼罩的古老遗迹，最稀有的传说猫沉眠在星河之中。',
     },
   ];
-  // Helper for `isUnlocked`: does the player own ≥1 cat whose element is in `counters`?
-  function ownsCounterElement(counters) {
-    if (!counters || !counters.length) return true;
-    var S = window.State && window.State.S;
-    var cats = (S && S.cats) || [];
-    var elementOf = window.Skills && window.Skills.elementOf;
-    if (!elementOf) return true;                   // skills module missing → don't block
-    for (var i = 0; i < cats.length; i++) {
-      var el = elementOf(cats[i].species);
-      if (counters.indexOf(el) >= 0) return true;
-    }
-    return false;
-  }
   // For region `rid`, return a map {speciesId: weight} boosting its nextTicket to ≥25%.
   // All other species in the pool share the remaining 75% uniformly.
   function getRegionSpawnWeights(rid) {
@@ -240,17 +204,7 @@
     return wm;
   }
 
-  function owns(speciesId) {
-    var dex = window.State.S.dex || {};
-    if (dex[speciesId]) return true;
-    var cats = window.State.S.cats || [];
-    for (var i = 0; i < cats.length; i++) if (cats[i].species === speciesId) return true;
-    return false;
-  }
-
-  // Owner 2026-11-27: region gate uses TEAM-AVG LEVEL (not explore %) — level is
-  // the natural progression signal, and computeWildLevel already keys off team
-  // avg. If `unlock.level` is set, use it; else fall back to legacy `unlock.explore`.
+  // Use the active expedition team's average level for the optional fast unlock.
   function teamAvgLevel() {
     var S = window.State && window.State.S;
     var collection = (S && S.cats) || [];
@@ -266,19 +220,9 @@
     if (wm.unlocked[id]) return true;
     var r = regionById(id);
     if (!r || !r.unlock) return !!(r && !r.unlock);
-    var okProgress;
-    if (r.unlock.level != null) {
-      okProgress = teamAvgLevel() >= r.unlock.level;
-    } else {
-      var prev = wm.regions[r.unlock.after];
-      okProgress = prev && prev.explored >= r.unlock.explore;
-    }
-    // Owner 2026-11-28 ask 2: unlock gate = level + counter-element cat (any species whose
-    // element is in r.unlock.counterElements list). Legacy r.unlock.own (specific species)
-    // kept as fallback for regions still using the old field.
-    var okCounter = !r.unlock.counterElements || ownsCounterElement(r.unlock.counterElements);
-    var okOwn = !r.unlock.own || owns(r.unlock.own);
-    return !!(okProgress && okCounter && okOwn);
+    if (!isUnlocked(r.unlock.after)) return false;
+    var prev = wm.regions[r.unlock.after];
+    return !!((prev && prev.explored >= r.unlock.explore) || teamAvgLevel() >= r.unlock.level);
   }
 
   // Promote newly-satisfied unlocks into the save and toast once.
@@ -299,27 +243,15 @@
     if (!r.unlock) return '';
     var en=window.MorrowwishI18n?.get?.()!=='zh';
     var prev = regionById(r.unlock.after);
-    var parts;
-    if (r.unlock.level != null) {
-      var avg=teamAvgLevel(),now=avg.toFixed(1), target=r.unlock.level,mark=avg>=target?' ✓':' ✗';
-      parts = [compact?(en?'Avg Lv. ':'均级 ')+now+'/'+target+mark:(en?'Battle team avg Lv. ':'出战均级 ')+now+'/'+target+mark];
-    } else {
-      var pct=Math.round(r.unlock.explore*100)+'%';
-      parts = [en?'Explore '+(prev?prev.sub:'')+' '+pct:'探索「'+(prev?prev.name:'')+'」至 '+pct];
-    }
-    if(r.unlock.counterElements?.length){
-      const names={water:['水','Water'],fire:['火','Fire'],grass:['草','Grass'],elec:['电','Electric'],dark:['暗','Dark'],light:['光','Light']};
-      const needed=r.unlock.counterElements.map(e=>names[e]?.[en?1:0]||e).join(en?' or ':'或');
-      const owned=ownsCounterElement(r.unlock.counterElements);
-      const sources=REGIONS.slice(0,REGIONS.indexOf(r)).filter(region=>region.speciesPool.some(id=>r.unlock.counterElements.includes(window.Skills?.elementOf(id)))).map(region=>en?region.sub:region.name);
-      parts.push(needed+(en?' cat ':'系猫咪 ')+(owned?'✓':'✗')+(!owned&&!compact&&sources.length?(en?' — find in ':' — 可前往 ')+sources.join(' / '):''));
-    }
-    if (r.unlock.own) {
-      var sp = window.GameData.speciesById(r.unlock.own);
-      var name=sp ? window.GameData.speciesName(sp) : r.unlock.own;
-      parts.push(en?'Befriend '+name:'拥有「'+name+'」');
-    }
-    return (compact?'':en?'Requires ':'需 ')+parts.join(' · ');
+    var wm = ensureSave();
+    var name = en ? prev.sub : prev.name;
+    if (!isUnlocked(prev.id)) return en ? 'Unlock '+name+' first' : '先解锁「'+name+'」';
+    var pct = Math.floor((wm.regions[prev.id].explored || 0)*100);
+    var target = Math.round(r.unlock.explore*100);
+    var lv = r.unlock.level;
+    return en
+      ? name+' '+pct+'/'+target+'% explored OR '+(compact?'Lv. ':'team avg Lv. ')+lv
+      : name+'探索 '+pct+'/'+target+'% 或'+(compact?'均级 ':'出战均级 ')+lv;
   }
 
   // ================================================================
