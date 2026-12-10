@@ -74,11 +74,13 @@ export function catBondQA(delta,read){
     if(['battle.js','skills.js','battle-draw.js','traits.js'].includes(name)){
       groups.add('combat');checks.push('autofight-smoke','balance-smoke','squad-smoke','combat-skills-visual-smoke');core=true;continue;
     }
-    if(['game.js','state.js','data.js','growth.js','raising.js','cat-relationships.js','duo-bond.js'].includes(name))return full();
+    if(['gold-coins.js'].includes(name)){groups.add('economy');checks.push('gold-smoke');core=true;continue;}
+    if(['world.js','scenery.js','painted-regions.js'].includes(name)){groups.add('map-ui');checks.push('map-ui-smoke','scale-smoke','yard-placement-smoke');core=true;continue;}
+    if(['game.js','state.js','data.js','growth.js','raising.js','cat-relationships.js','duo-bond.js','main.js'].includes(name))return full();
     return full();
   }
   if(!groups.size)return full();
   checks.push(...visual);
   const group=groups.size===1?[...groups][0]:'targeted';
-  return result(['sprite','combat'].includes(group)?'targeted':group,checks,hasMedia,core,visual);
+  return result(['sprite','combat','economy'].includes(group)?'targeted':group,checks,hasMedia,core,visual);
 }
