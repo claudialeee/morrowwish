@@ -7,7 +7,7 @@ assert.ok(triggers.includes("'scripts/starbell-production-pin.json'"));
 assert.ok(!/scripts\/(?:test-|check-|scoped-game-release)/.test(triggers));
 assert.ok(!triggers.includes('.github/workflows/deploy-cloudflare.yml'));
 assert.ok(d.includes("cancel-in-progress: ${{ github.event_name == 'push' }}"));
-assert.ok(d.includes("needs.plan.outputs.cat_scope == 'media'")&&d.includes("needs.plan.outputs.paw_scope == 'media'"));
+assert.ok(d.includes("needs.plan.outputs.cat_media == 'true'")&&d.includes("needs.plan.outputs.paw_scope == 'media'"));
 assert.ok(d.includes("(needs.plan.outputs.analytics == 'true' && steps.scope.outputs.scope != 'starbell') || inputs.full_live_d1_probe == true"));
 assert.ok(d.indexOf('Refuse superseded site before setup')<d.indexOf('Install dependencies'));
 for(const n of ['auto-publish-portals','portal-release-queue']){
@@ -38,7 +38,7 @@ for (const n of ['cat-bond-core-regression','cat-bond-all-skills','cat-bond-comb
  const trigger=read('.github/workflows/'+n+'.yml').split('  workflow_dispatch:')[0];
  assert.ok(!/^      - '(?:public|src|promotion)\//m.test(trigger),n+' duplicates release QA');
 }
-for(const test of ['check-cat-bond-invariants','check-cat-bond-ai','cat-bond-all-skills-visual-smoke','cat-bond-combat-skills-visual-smoke','cat-bond-gold-smoke','cat-bond-21x3-visual-qa','test-promotion-metrics']) assert.ok(d.includes('scripts/'+test+'.mjs'),test);
+for(const test of ['check-cat-bond-invariants','check-cat-bond-ai','test-promotion-metrics']) assert.ok(d.includes('scripts/'+test+'.mjs'),test);
 
 // Dashboard-only edits cannot enter whole-game source or browser regression.
 assert.ok(d.includes('scope=dashboard'));
@@ -132,7 +132,18 @@ for(const name of ['cat-bond-mobile','cat-bond-work-playtest','browser-test-paws
  assert.ok(y.includes('cancel-in-progress: true'));
 }
 
-assert.ok(d.includes("needs.plan.outputs.cat_scope == 'visual'"));
-assert.ok(d.includes('needs.plan.outputs.cat_visual_tests'));
-assert.ok(d.includes('Cat Bond changed visual modules and relevant real-browser gates'));
-assert.ok(read('scripts/scoped-game-release.mjs').includes('visualCoverage'));
+// Assert the shared classifier is actually wired into both release gates.
+const pr=read('.github/workflows/test-release-contracts.yml');
+assert.ok(d.includes('CAT_CHECKS:')&&d.includes('node scripts/run-cat-bond-qa.mjs'));
+assert.ok(pr.includes('catBondQA(delta')&&pr.includes('node scripts/run-cat-bond-qa.mjs'));
+assert.ok(read('scripts/scoped-game-release.mjs').includes('catBondQA(delta'));
+assert.ok(!d.includes('for test in topbar adult ult-visual duo single-painting'));
+const {catBondQA}=await import('./cat-bond-qa-scope.mjs');
+const fixture=(...paths)=>catBondQA(paths.flatMap(p=>['M','public/cat-bond/'+p]),()=>{throw Error('Unexpected content read')});
+const mixed=fixture('js/ui.js','js/real-kittens.js','assets/watercolor-cats-v2.webp');
+assert.equal(mixed.scope,'targeted');
+assert.equal(mixed.media,true);
+assert.ok(mixed.checks.includes('map-ui-smoke')&&mixed.checks.includes('adult-smoke'));
+assert.ok(!mixed.checks.includes('autofight-smoke')&&!mixed.checks.includes('21x3-visual-qa'));
+assert.equal(new Set(mixed.checks).size,mixed.checks.length);
+console.log('PASS: composed UI and artwork gates, no unrelated combat or art suite.');
