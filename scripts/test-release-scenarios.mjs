@@ -111,7 +111,9 @@ try{
  scenario('Pawsibly music plus logic',{'public/pawsibly-innocent/cat-music.js':'new music','public/pawsibly-innocent/game.js':'new rules'},{...off,paw:true,paw_scope:'full'});
  scenario('Pawsibly soundtrack deletion',{'public/pawsibly-innocent/cat-music.js':null},{...off,paw:true,paw_scope:'full'});
  scenario('Pawsibly rules and CSS',{'public/pawsibly-innocent/game.js':'new rules','public/pawsibly-innocent/single-screen.css':'new style'},{...off,paw:true,paw_scope:'full'});
- scenario('both games',{'public/cat-bond/js/ui.js':'new UI','public/pawsibly-innocent/single-screen.css':'new style'},{...off,cat:true,cat_scope:'full',paw:true,paw_scope:'layout'});
+ scenario('Cat Bond focused UI',{'public/cat-bond/js/ui.js':'new UI','public/cat-bond/css/style.css':'new style'},{...off,cat:true,cat_scope:'map-ui'});
+ scenario('Cat Bond UI with unrelated markup',{'public/cat-bond/js/ui.js':'new UI','public/cat-bond/index.html':oldEntry.replace('cat home','new layout')},{...off,cat:true,cat_scope:'full'});
+ scenario('both games',{'public/cat-bond/js/ui.js':'new UI','public/pawsibly-innocent/single-screen.css':'new style'},{...off,cat:true,cat_scope:'map-ui',paw:true,paw_scope:'layout'});
  scenario('one standalone game',{'public/flip-dash/game.js':'new flip'},{...off,site:true,analytics:false},'mini');
  let sha=commit({'public/flip-dash/game.js':'new flip','public/tiny-town/game-v4.js':'new town'});
  assert.deepEqual(scope(sha),{mini_slugs:'flip-dash,tiny-town',scope:'mini'});count++;console.log('PASS scenario: two independent mini-games');
