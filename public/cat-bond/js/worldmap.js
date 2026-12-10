@@ -249,9 +249,10 @@
     var pct = Math.floor((wm.regions[prev.id].explored || 0)*100);
     var target = Math.round(r.unlock.explore*100);
     var lv = r.unlock.level;
+    var avg = teamAvgLevel().toFixed(1);
     return en
-      ? name+' '+pct+'/'+target+'% explored OR '+(compact?'Lv. ':'team avg Lv. ')+lv
-      : name+'探索 '+pct+'/'+target+'% 或'+(compact?'均级 ':'出战均级 ')+lv;
+      ? name+' '+pct+'/'+target+'% explored OR '+(compact?'Lv. ':'team avg Lv. ')+avg+'/'+lv
+      : name+'探索 '+pct+'/'+target+'% 或'+(compact?'均级 ':'出战均级 ')+avg+'/'+lv;
   }
 
   // ================================================================
