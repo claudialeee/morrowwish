@@ -1,10 +1,6 @@
 name: Cat Bond commercial review regression
 on:
-  pull_request:
-    paths:
-      - 'public/cat-bond/js/**'
-      - 'scripts/cat-bond-*.mjs'
-      - '.github/workflows/cat-bond-commercial-review.yml'
+  # Extended diagnostics are on demand. The scoped PR and release gates own automatic QA.
   workflow_dispatch:
 permissions:
   contents: read
