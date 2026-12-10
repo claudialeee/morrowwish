@@ -460,7 +460,7 @@
     }
   };
   breedSheet.onerror=()=>{pendingPortraits.clear();console.warn('Breed illustrations unavailable; original cat sprites retained')};
-  if(window.MWMedia)window.MWMedia.image(breedSheet,'/cat-bond/assets/watercolor-cats-v2.webp');else breedSheet.src='/cat-bond/assets/watercolor-cats-v2.webp';
+  if(window.MWMedia)window.MWMedia.image(breedSheet,'/cat-bond/assets/watercolor-cats-v2.webp?v=orange-alpha-20261210');else breedSheet.src='/cat-bond/assets/watercolor-cats-v2.webp?v=orange-alpha-20261210';
   jiafeiSprite.onload=()=>{
     jiafeiLoaded=jiafeiSprite.naturalWidth===160&&jiafeiSprite.naturalHeight===180;
     if(!jiafeiLoaded)return;
