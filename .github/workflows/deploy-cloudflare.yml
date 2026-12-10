@@ -79,6 +79,9 @@ jobs:
       dashboard_tracker: ${{ steps.scope.outputs.dashboard_tracker }}
       cat_scope: ${{ steps.scope.outputs.cat_scope }}
       cat_visual_tests: ${{ steps.scope.outputs.cat_visual_tests }}
+      cat_checks: ${{ steps.scope.outputs.cat_checks }}
+      cat_media: ${{ steps.scope.outputs.cat_media }}
+      cat_core: ${{ steps.scope.outputs.cat_core }}
       paw_scope: ${{ steps.scope.outputs.paw_scope }}
       analytics: ${{ steps.scope.outputs.analytics }}
     steps:
@@ -128,103 +131,38 @@ jobs:
         run: node scripts/scoped-game-release.mjs stage-qa cat-bond
       - name: Refuse obsolete game before QA
         run: node scripts/scoped-game-release.mjs guard-game cat-bond
-      - name: Validate only changed raster artwork
-        if: needs.plan.outputs.cat_scope == 'media'
+      - name: Validate changed raster artwork
+        if: needs.plan.outputs.cat_media == 'true'
         env:
           GAME_BASE: ${{ needs.plan.outputs.cat_sha }}
         run: |
           git fetch --no-tags --depth=1 origin "$GAME_BASE"
           python3 -c 'import PIL' || python3 -m pip install --user --break-system-packages Pillow
-          python3 scripts/check-release-media.py "$GAME_BASE" "$GITHUB_SHA" "cat-bond"
-      - name: Cat Bond core and original art gates
-        if: needs.plan.outputs.cat_scope == 'full' || needs.plan.outputs.cat_scope == 'visual'
+          python3 scripts/check-release-media.py "$GAME_BASE" "$GITHUB_SHA" cat-bond --mixed
+      - name: Cat Bond deterministic gameplay checks
+        if: needs.plan.outputs.cat_core == 'true'
         run: |
           node scripts/check-cat-bond.mjs
+      - name: Cat Bond combat invariants and AI
+        if: needs.plan.outputs.cat_core == 'true' && (needs.plan.outputs.cat_scope == 'full' || contains(needs.plan.outputs.cat_checks, 'autofight-smoke'))
+        run: |
           node scripts/check-cat-bond-invariants.mjs
           node scripts/check-cat-bond-ai.mjs
-          node scripts/check-cat-bond-premium-21x3.mjs
-      - name: Install Chromium
-        if: needs.plan.outputs.cat_scope != 'media'
+      - name: Install browser only for selected browser checks
+        if: needs.plan.outputs.cat_checks != ''
         run: |
-          npm ci
           npm install --no-save --no-package-lock playwright sharp@0.34.5
           npx playwright install --with-deps chromium
-      - name: Cat Bond CSS-only desktop, touch, panels, yard and battle layout
-        if: needs.plan.outputs.cat_scope == 'layout'
-        run: |
-          set -e
-          bash scripts/fetch-cat-music.sh
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-layout.log 2>&1 &
-          sleep 2
-          for test in topbar touch panel-scroll yard-placement scale; do
-            node "scripts/cat-bond-$test-smoke.mjs"
-          done
-      - name: Cat Bond translation dictionary and interactive localization
-        if: needs.plan.outputs.cat_scope == 'translation'
-        run: |
-          node --check public/cat-bond/js/i18n.js
-          bash scripts/fetch-cat-music.sh
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-translation.log 2>&1 &
-          sleep 2
-          node scripts/cat-bond-language-audit.mjs
-          node scripts/cat-bond-interaction-language-qa.mjs
-          node scripts/cat-bond-gold-smoke.mjs
-      - name: Cat Bond changed visual modules and relevant real-browser gates
-        if: needs.plan.outputs.cat_scope == 'visual'
+      - name: Cat Bond affected real-browser checks
+        if: needs.plan.outputs.cat_checks != ''
         env:
-          VISUAL_TESTS: ${{ needs.plan.outputs.cat_visual_tests }}
-        run: |
-          set -euo pipefail
-          test -n "$VISUAL_TESTS"
-          bash scripts/fetch-cat-music.sh
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-visual.log 2>&1 &
-          sleep 2
-          IFS=, read -ra tests <<< "$VISUAL_TESTS"
-          for test in "${tests[@]}"; do
-            case "$test" in
-              native-duo) node scripts/test-cat-bond-native-duo-renderer.mjs ;;
-              ward-smoke|status-hitfeel-visual-smoke|ult-visual-smoke|combat-skills-visual-smoke|all-skills-visual-smoke|duo-smoke|single-painting-smoke|locked-duo-review|21x3-visual-qa)
-                node "scripts/cat-bond-$test.mjs" ;;
-              *) echo "::error::Unknown visual gate $test"; exit 1 ;;
-            esac
-          done
-      - name: Cat Bond focused map, menu and panel acceptance
-        if: needs.plan.outputs.cat_scope == 'map-ui'
-        run: |
-          set -e
-          node scripts/check-cat-bond.mjs
-          bash scripts/fetch-cat-music.sh
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-map-ui.log 2>&1 &
-          sleep 2
-          node scripts/cat-bond-map-ui-smoke.mjs
-          node scripts/cat-bond-panel-scroll-smoke.mjs
-          node scripts/cat-bond-interaction-language-qa.mjs
-      - name: Cat Bond desktop, portrait, battle, art and language acceptance
-        if: needs.plan.outputs.cat_scope == 'full'
-        env:
-          GAME_BASE: ${{ needs.plan.outputs.cat_sha }}
+          CAT_CHECKS: ${{ needs.plan.outputs.cat_checks }}
         run: |
           set -e
           bash scripts/fetch-cat-music.sh
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-scoped.log 2>&1 &
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/cb-qa.log 2>&1 &
           sleep 2
-          for test in topbar adult ult-visual duo single-painting lazy-memory yard-placement audio balance progression autofight squad touch panel-scroll crazygames scale work-playtest; do
-            node "scripts/cat-bond-$test-smoke.mjs"
-          done
-          node scripts/cat-bond-locked-duo-review.mjs
-          node scripts/cat-bond-language-audit.mjs
-          node scripts/cat-bond-interaction-language-qa.mjs
-          node scripts/cat-bond-crazygames-real-input.mjs
-          node scripts/test-cat-bond-native-duo-renderer.mjs
-          # Reuse this browser server and Chromium for only impacted visual contracts.
-          git fetch --no-tags --depth=1 origin "$GAME_BASE"
-          git diff --no-renames --name-only "$GAME_BASE" "$GITHUB_SHA" > /tmp/cat-bond-qa-paths
-          if grep -Eq '^public/cat-bond/(index\.html|js/(skill-fx|vfx|battle)\.js)$' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-all-skills-visual-smoke.mjs; fi
-          if grep -Eq '^public/cat-bond/js/(skills|battle)\.js$' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-combat-skills-visual-smoke.mjs; fi
-          if grep -Eq '^public/cat-bond/(index\.html|js/(vfx|skill-fx|battle)\.js)$' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-status-hitfeel-visual-smoke.mjs; fi
-          if grep -Eq '^public/cat-bond/(index\.html|js/ward-art\.js)$' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-ward-smoke.mjs; fi
-          if grep -Eq '^public/cat-bond/(assets/gold-coin\.svg|js/(gold-coins|world|worldmap)\.js|css/style\.css|index\.html)$' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-gold-smoke.mjs; fi
-          if grep -Eq '^public/(cat-bond/(js/|css/|index\.html|assets/)|studio-audio\.js)' /tmp/cat-bond-qa-paths; then node scripts/cat-bond-21x3-visual-qa.mjs; fi
+          node scripts/run-cat-bond-qa.mjs
 
   qa-pawsibly:
     needs: plan

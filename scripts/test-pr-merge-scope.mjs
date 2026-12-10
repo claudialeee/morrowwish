@@ -9,3 +9,10 @@ s=prScope(['public/pawsibly-innocent/game.js','public/flip-dash/index.html']);as
 s=prScope(['public/studio-audio.js']);assert.equal(s.full,true);assert.equal(s.cat,'full');assert.equal(s.paw,'full');assert.equal(s.mini.length,5);
 s=prScope(['scripts/test-release-scope-policy.mjs']);assert.equal(s.policy,true);assert.equal(s.cat,'none');
 console.log('PR scope: independent game/site/dashboard/docs and shared runtime scenarios passed.');
+
+const {catBondQA}=await import('./cat-bond-qa-scope.mjs');
+const changed=['public/cat-bond/js/ui.js','public/cat-bond/js/worldmap.js','public/cat-bond/js/real-kittens.js','public/cat-bond/assets/watercolor-cats-v2.webp'];
+const qa=catBondQA(changed.flatMap(p=>['M',p]),()=>{throw Error('Unexpected content read')});
+s=prScope(changed,qa);assert.equal(s.cat,'targeted');assert.equal(s.paw,'none');
+s=prScope(['scripts/cat-bond-qa-scope.mjs']);assert.equal(s.cat,'none');assert.equal(s.policy,true);
+s=prScope(['public/studio-audio.js',...changed],qa);assert.equal(s.full,true);assert.equal(s.cat,'full');

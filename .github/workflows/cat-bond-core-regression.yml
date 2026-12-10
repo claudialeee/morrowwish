@@ -1,11 +1,6 @@
 name: Cat Bond fast combat regression
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/check-cat-bond.mjs'
-      - 'scripts/check-cat-bond-ai.mjs'
-      - 'scripts/check-cat-bond-invariants.mjs'
+  # Extended diagnostics are on demand. The scoped PR and release gates own automatic QA.
   workflow_dispatch:
 permissions:
   contents: read

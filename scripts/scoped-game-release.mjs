@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {execFileSync,spawnSync} from 'node:child_process';
+import {catBondQA} from './cat-bond-qa-scope.mjs';
 import {equalPublishedAsset} from './release-asset-integrity.mjs';
 import {dashboardInput,selectTarget,sitePresentationPush} from './release-scope-policy.mjs';
 import {homepageGameSlugs,catalogRetirement} from './game-catalog.mjs';
@@ -126,76 +127,16 @@ async function plan(){
   const sharedRuntimeChanged=cat&&changed.some(p=>catSharedRuntime.includes(p));
   if(sharedRuntimeChanged&&!site)throw Error('Cat Bond shared runtime dependencies changed; use the combined auto release.');
   const coupledRuntime=site&&sharedRuntimeChanged;
-  let visualTests=[];
-  // Module ownership is explicit. All visual scopes still run headless game
-  // invariants and AI, then the union of the affected real-browser render gates.
-  const visualCoverage={
-    'ward-art.js':['ward-smoke','status-hitfeel-visual-smoke'],
-    'ult-vfx.js':['ult-visual-smoke','status-hitfeel-visual-smoke'],
-    'moon-fx.js':['ult-visual-smoke','combat-skills-visual-smoke','status-hitfeel-visual-smoke'],
-    'magnetic-fx.js':['all-skills-visual-smoke','combat-skills-visual-smoke','status-hitfeel-visual-smoke'],
-    'contact-fx.js':['all-skills-visual-smoke','combat-skills-visual-smoke','status-hitfeel-visual-smoke'],
-    'skill-fx.js':['all-skills-visual-smoke','combat-skills-visual-smoke','status-hitfeel-visual-smoke','ult-visual-smoke'],
-    'trait-fx.js':['all-skills-visual-smoke','status-hitfeel-visual-smoke','ult-visual-smoke'],
-    'vfx.js':['all-skills-visual-smoke','combat-skills-visual-smoke','status-hitfeel-visual-smoke','ult-visual-smoke','duo-smoke'],
-    'duo-artwork.js':['duo-smoke','single-painting-smoke','locked-duo-review','21x3-visual-qa','native-duo'],
-    'duo-premium.js':['duo-smoke','single-painting-smoke','locked-duo-review','21x3-visual-qa','native-duo'],
-    'duo-hero.js':['duo-smoke','single-painting-smoke','locked-duo-review','21x3-visual-qa','native-duo'],
-    'duo-portraits.js':['duo-smoke','single-painting-smoke','locked-duo-review','21x3-visual-qa','native-duo']
-  };
+  let catQA={scope:'none',checks:[],media:false,core:false,visual:[]};
   const scope=g=>{
     const delta=run('git',['diff','--no-renames','--name-status','-z',state.gameShas[g],candidate,'--','public/'+g]).split('\0').filter(Boolean);
+    if(g==='cat-bond'){
+      catQA=catBondQA(delta,(side,p)=>run('git',['show',(side==='before'?state.gameShas[g]:candidate)+':'+p]));
+      return catQA.scope;
+    }
     if(delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.(webp|png|jpe?g|avif|gif)$/i.test(v):v==='M'))return 'media';
-    // A stylesheet cannot change stealth rules or save progression. Keep the
-    // desktop/portrait/landscape hit-testing and real input layout smoke.
     if(delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2?/\.css$/i.test(v):v==='M'))return 'layout';
-    const modifiedOnly=delta.length>0&&delta.length%2===0&&delta.every((v,i)=>i%2||v==='M');
-    if(modifiedOnly&&g==='cat-bond'){
-      const paths=delta.filter((_,i)=>i%2===1);
-      const scripts=paths.filter(p=>p.startsWith('public/cat-bond/js/')).map(p=>p.slice('public/cat-bond/js/'.length));
-      const htmlPath='public/cat-bond/index.html';
-      // Map/menu edits can use a focused real-browser gate. Cache query bumps
-      // for changed CSS/JS are not HTML structural changes.
-      const mapUIFiles=['public/cat-bond/css/style.css','public/cat-bond/js/ui.js','public/cat-bond/js/worldmap.js','public/cat-bond/js/i18n.js',htmlPath];
-      if(paths.some(p=>p===mapUIFiles[1]||p===mapUIFiles[2])&&paths.every(p=>mapUIFiles.includes(p))){
-        const normalize=source=>source.replace(/((?:src|href)=["'](?:\.\/)?(?:js|css)\/[^?"']+)\?v=[^"']+(["'])/gi,(m,prefix,quote)=>{
-          const asset='public/cat-bond/'+prefix.replace(/^(?:src|href)=["'](?:\.\/)?/i,'');
-          return paths.includes(asset)?prefix+'?v=SCOPE'+quote:m;
-        });
-        const htmlOK=!paths.includes(htmlPath)||normalize(run('git',['show',state.gameShas[g]+':'+htmlPath]))===normalize(run('git',['show',candidate+':'+htmlPath]));
-        if(htmlOK)return 'map-ui';
-      }
-      if(scripts.length&&scripts.every(p=>Object.hasOwn(visualCoverage,p))&&paths.every(p=>p===htmlPath||p.startsWith('public/cat-bond/js/')&&scripts.includes(p.slice('public/cat-bond/js/'.length)))){
-        let htmlOK=true;
-        if(paths.includes(htmlPath)){
-          // Only version-query values of modified script tags may differ.
-          // Structural, script order, asset, and unrelated URL edits fail closed.
-          const normalize=source=>source.replace(/<script\b[^>]*>/gi,tag=>tag.replace(/(\bsrc=["'](?:\.\/)?js\/)([^?"']+)\?v=[^"']+(["'])/i,(m,prefix,name,quote)=>scripts.includes(name)?prefix+name+'?v=VISUAL_SCOPE'+quote:m));
-          const before=run('git',['show',state.gameShas[g]+':'+htmlPath]),after=run('git',['show',candidate+':'+htmlPath]);
-          htmlOK=normalize(before)===normalize(after);
-        }
-        if(htmlOK){
-          visualTests=[...new Set(scripts.flatMap(name=>visualCoverage[name]))].sort();
-          return 'visual';
-        }
-      }
-    }
-    if(modifiedOnly&&g==='pawsibly-innocent'&&delta.slice(1).filter((_,i)=>i%2===0).every(p=>p==='public/pawsibly-innocent/cat-music.js'))return 'music';
-    if(modifiedOnly&&g==='cat-bond'&&delta.length===2&&delta[1]==='public/cat-bond/js/i18n.js'){
-      const file=delta[1],before=run('git',['show',state.gameShas[g]+':'+file]),after=run('git',['show',candidate+':'+file]);
-      // A dictionary-only edit must preserve the entire translation engine and
-      // every other statement. Compare only single quoted string-pair entries,
-      // and only inside the initial literal dictionary (not executable code).
-      const start='  var DICT = {',end='\n  };';
-      const split=source=>{
-        const a=source.indexOf(start),b=source.indexOf(end,a+start.length);
-        if(a<0||b<0)return null;
-        return {prefix:source.slice(0,a+start.length),suffix:source.slice(b),lines:source.slice(a+start.length,b).split('\n')};
-      };
-      const pair=/^\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*:\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*,\s*$/;
-      const a=split(before),b=split(after);
-      if(a&&b&&a.prefix===b.prefix&&a.suffix===b.suffix&&a.lines.length===b.lines.length&&a.lines.every((line,i)=>line===b.lines[i]||(pair.test(line)&&pair.test(b.lines[i]))))return 'translation';
-    }
+    if(delta.length===2&&delta[0]==='M'&&delta[1]==='public/pawsibly-innocent/cat-music.js')return 'music';
     return 'full';
   };
   if(cat)guardLatest(games[0]);if(paw)guardLatest(games[1]);if(site)guardLatest();
@@ -217,7 +158,7 @@ async function plan(){
     catch{return sha;}
   };
   const catScope=cat?scope(games[0]):'none',pawScope=paw?scope(games[1]):'none';
-  emit({cat_visual_tests:visualTests.join(','),media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,coupled_runtime:coupledRuntime,dashboard_only:dashboardOnly,catalog_retirement:retirementOnly,dashboard_provider:changed.some(p=>/^src\/(?:tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js$/.test(p)||p==='promotion/social-metrics-snapshot.json'),dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:catScope,paw_scope:pawScope,analytics});
+  emit({cat_visual_tests:catQA.visual.join(','),cat_checks:catQA.checks.join(','),cat_media:catQA.media,cat_core:catQA.core,media_changed:mediaChanged,starbell_live_cache_key:stageCacheKey(state.sha),starbell_candidate_cache_key:stageCacheKey(candidate),cdn_only:cdnOnly,coupled_runtime:coupledRuntime,dashboard_only:dashboardOnly,catalog_retirement:retirementOnly,dashboard_provider:changed.some(p=>/^src\/(?:tiktok-native|bluesky-native|youtube-native|instagram-native|social-native|social-schedule)\.js$/.test(p)||p==='promotion/social-metrics-snapshot.json'),dashboard_tracker:dashboardOnly&&changed.some(p=>['scripts/starbell-production-pin.json','scripts/stage-starbell-production.mjs'].includes(p)),site_sha:state.sha,cat_sha:state.gameShas[games[0]],paw_sha:state.gameShas[games[1]],cat,paw,site,cat_scope:catScope,paw_scope:pawScope,analytics});
 }
 function guardLatest(game=null){
   // Prevent an obsolete in-flight test from publishing a newer candidate's
