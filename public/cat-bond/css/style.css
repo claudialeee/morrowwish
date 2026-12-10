@@ -150,8 +150,8 @@ canvas { display: block; width: 100%; height: 100%; }
 /* ---------- Panels (overlays) ---------- */
 .panel {
   position: absolute; inset: 0;
-  background: rgba(10, 6, 18, 0.72);
-  backdrop-filter: blur(4px);
+  background: transparent;
+  backdrop-filter: none;
   z-index: 40;
   display: none;
   align-items: center; justify-content: center;
@@ -534,7 +534,7 @@ html,body{background:#eaf1e8;color:var(--text)}
 .fab:nth-child(3){background:#fff1e0}
 .fab:nth-child(4){background:#f6e1d9}
 .fab:active,.tab:active{transform:scale(.95)}
-.panel{background:rgba(50,67,53,.32);backdrop-filter:blur(5px)}
+.panel{background:transparent;backdrop-filter:none}
 .card{
   background:linear-gradient(160deg,#fffdf7,#f8f3e8);
   border:1px solid #e1dccb;
@@ -1028,7 +1028,7 @@ html.cb-cg .mw-audio-fixed{z-index:22!important;top:46px!important;right:6px!imp
 #battle-ui .battle-help-sheet[hidden]{display:none!important}
 #battle-ui .battle-help-sheet{position:absolute;inset:0;z-index:30;
  display:flex;justify-content:center;align-items:center;padding:12px;pointer-events:auto;
- background:rgba(27,39,36,.58);backdrop-filter:blur(5px)}
+ background:transparent;backdrop-filter:none}
 #battle-ui .battle-help-content{position:relative;width:min(92vw,530px);max-height:min(92%,660px);
  overflow:auto;overscroll-behavior:contain;border-radius:20px;padding:20px 22px 15px;
  border:1px solid #d4c7a9;background:linear-gradient(155deg,#fffaf1,#e9f1e5);
@@ -2649,7 +2649,7 @@ body.cb-exploring #yard-placement-dock{display:none!important}
 #cb-duo-viewer{
  position:fixed;inset:0;z-index:2147482500;display:flex;
  align-items:center;justify-content:center;padding:clamp(9px,2.5vw,22px);
- background:rgba(36,25,46,.67);backdrop-filter:blur(9px);
+ background:transparent;backdrop-filter:none;
 }
 #cb-duo-viewer[hidden]{display:none!important}
 #cb-duo-viewer .cb-duo-viewer-shell{
@@ -5022,4 +5022,11 @@ html.cb-cg #intro #intro-reset{min-height:28px!important;padding:3px 8px!importa
  html.cb-cg #intro .intro-features{gap:3px!important}
  html.cb-cg #intro .intro-features span{min-height:24px!important;padding:3px 6px!important}
  html.cb-cg #intro #intro-reset{min-height:22px!important}
+}
+
+/* All Cat Bond modal scrims: keep the scene fully visible while preserving modal hit-testing. */
+#stage #panel, #stage #battle-ui .battle-help-sheet, #cb-duo-viewer {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
