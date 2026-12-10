@@ -278,12 +278,29 @@ assert.equal(regions[0].name,'阳光花园','first exploration region must be na
 assert.equal(regions[0].sub,'Sunlit Garden','first exploration region must be named Sunlit Garden in English');
 assert.equal(regions[0].difficulty,1,'courtyard is the beginner exploration zone');
 assert.equal(regions[0].unlock,null,'courtyard unlocks immediately');
-// Owner 2026-11-28: region gate migrated from own-specific-species → counter-element gate.
-// sakura: team avg lv 3 + owns a water OR dark cat (any species whose element counters
-// sakura's light+fire theme). Replaces the old `own: 'tangyuan'` which was species-pinned.
-assert.deepEqual(JSON.parse(JSON.stringify(regions[1].unlock)),
-  {after:'home',level:3,counterElements:['water','dark']},
-  'sakura unlocks at team-avg level 3 + owning a water-or-dark cat');
+// Test the actual unlock behavior instead of freezing exact tuning values.
+{
+  const WM=sandbox.window.WorldMap, St=sandbox.window.State;
+  const savedWorld=St.S.worldmap, savedCats=St.S.cats, savedPrefs=St.S.battlePrefs;
+  try {
+    St.S.worldmap=undefined; St.S.cats=[]; St.S.battlePrefs={};
+    assert.equal(WM.isUnlocked('home'),true);
+    assert.equal(WM.isUnlocked('sakura'),false);
+    assert.equal(WM.isUnlocked('creek'),false);
+    for (const region of regions.slice(1)) {
+      const prev=St.S.worldmap.regions[region.unlock.after];
+      prev.explored=region.unlock.explore;
+      assert.equal(WM.isUnlocked(region.id),true,'Exploration alone unlocks '+region.id);
+      St.S.worldmap.unlocked[region.id]=true;
+    }
+    St.S.worldmap=undefined; WM.isUnlocked('home');
+    St.S.cats=[{uid:'test-level',species:'tangyuan',level:regions[1].unlock.level}];
+    assert.equal(WM.isUnlocked('sakura'),true,'Level alone unlocks Sakura without element requirement');
+    assert.equal(WM.isUnlocked('ruins'),false,'Cannot skip locked prerequisite regions');
+    St.S.worldmap.unlocked.ruins=true;
+    assert.equal(WM.isUnlocked('ruins'),true,'Preserve previously unlocked saves');
+  } finally { St.S.worldmap=savedWorld; St.S.cats=savedCats; St.S.battlePrefs=savedPrefs; }
+}
 assert.ok(worldMapSource.includes('wm.unlocked.home = true')&&
   !worldMapSource.includes('wm.unlocked.sakura = true'),
   'new games must not automatically unlock Sakura before the courtyard');

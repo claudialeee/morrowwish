@@ -685,17 +685,10 @@ const UI = {
     this.game?.completeFirstAdventureStep?.('map');
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     const trail=WorldMap.legendaryTrail();
-    const nextRegion=WorldMap.REGIONS.find(r=>r.unlock?.level&&!WorldMap.isUnlocked(r.id)&&WorldMap.teamAvgLevel()<r.unlock.level);
+    const nextRegion=WorldMap.REGIONS.find(r=>r.unlock?.level&&WorldMap.isUnlocked(r.unlock.after)&&!WorldMap.isUnlocked(r.id)&&WorldMap.teamAvgLevel()<r.unlock.level);
     const rows=WorldMap.REGIONS.map(r=>{
       const open=WorldMap.isUnlocked(r.id);
       const pct=Math.round(100*(State.S.worldmap?.regions?.[r.id]?.explored||0));
-      const prev=WorldMap.REGIONS.find(x=>x.id===r.unlock?.after);
-      const own=r.unlock?.own?GameData.speciesById(r.unlock.own):null;
-      const progReq = r.unlock && r.unlock.level!=null
-        ? (en?'Battle team avg Lv. ≥ '+r.unlock.level+' (now '+WorldMap.teamAvgLevel().toFixed(1)+')':'出战队伍平均等级 ≥ '+r.unlock.level+'（当前 '+WorldMap.teamAvgLevel().toFixed(1)+'）')
-        : r.unlock
-          ? (en?'Explore '+prev.sub+' '+Math.round(r.unlock.explore*100)+'%':'探索「'+prev.name+'」'+Math.round(r.unlock.explore*100)+'%')
-          : '';
       const requirement=!r.unlock?(en?'Ready to explore':'开局即可探索'):WorldMap.unlockHint(r);
       const icon=({home:'🏡',sakura:'🌸',creek:'💧',volcano:'🔥',ruins:'🌙'})[r.id]||'🐾';
       return `<button type="button" class="map-destination ${open?'available':'locked'}" data-region="${r.id}" ${open?'':'disabled'}>
@@ -707,8 +700,8 @@ const UI = {
     }).join('');
     this.panel(`<span class="card-close">×</span><div class="map-chooser">
       <h2>${en?'🗺️ Explore five regions':'🗺️ 探索五个地区'}</h2>
-      <p>${en?'Each region has its own scenery, wild cats and treasures. Level up your battle team and befriend cats with the required counter elements to unlock regions.'
-        :'每个地区都有独立场景、野猫与宝藏。提升出战队伍平均等级、收服具备所需克制属性的猫咪，逐步解锁新地图。'}</p>
+      <p>${en?'Explore the previous region or reach the recommended team level to unlock the next. No specific cat elements required.'
+        :'探索上一地区或达到推荐出战均级，即可解锁下一区域，无需收服指定属性猫咪。'}</p>
       <div class="map-destination-list">${rows}</div>
       ${WorldMap.isUnlocked('volcano')&&!trail.done?'<section class="legendary-trail"><strong>★ '+(en?'Track Ember · legendary hunt':'追踪焰焰 · 传说寻踪')+' · '+trail.clues.filter(Boolean).length+'/3</strong><p class="sub">'+(en?'Bring a water-element starter. Find the Creek relic, Volcano warm stone and one local treasure. Clues persist if you lose.':'推荐水系首发。找到溪谷秘密宝物、火山暖光石及一处火山普通发现，失败后线索保留。')+'</p><div class="legendary-clues">'+trail.clues.map((ok,i)=>(ok?'✓ ':'○ ')+(en?['Creek relic','Warm ember stone','Volcano treasure'][i]:['溪谷秘密宝物','火山暖光石','火山普通发现'][i])).join(' · ')+'</div><button id="map-track-ember" class="btn gold">'+(trail.active?(en?'Continue tracking':'继续追踪'):(en?'Start tracking':'开始追踪'))+'</button></section>':''}
       ${nextRegion?'<button id="map-train-plan" class="btn ghost">'+(en?'Plan affordable team upgrades':'查看最划算的队伍升级')+' · '+(en?nextRegion.sub:nextRegion.name)+'</button>':''}
@@ -3368,11 +3361,10 @@ const UI = {
     const petTarget=[3,10,25].find(n=>adv.pets<n)||25;
     const starter=State.S.cats[0]||null;
     const skillHint=starter&&window.Skills?.progressionHint?.(starter)||'';
-    const exploreText=en
-      ?(adv.unlocked<=1?'Explore 40% of Sunlit Garden to unlock Sakura Woods'
-        :adv.unlocked+'/'+adv.totalRegions+' regions unlocked')
-      :(adv.unlocked<=1?'探索阳光花园 40%，解锁樱花林'
-        :'已解锁 '+adv.unlocked+'/'+adv.totalRegions+' 个探索区域');
+    const next=window.WorldMap?.REGIONS.find(r=>!WorldMap.isUnlocked(r.id));
+    const exploreText=next
+      ? WorldMap.unlockHint(next)+(en?' → '+next.sub:' → '+next.name)
+      : (en?adv.unlocked+'/'+adv.totalRegions+' regions unlocked':'已解锁 '+adv.unlocked+'/'+adv.totalRegions+' 个探索区域');
     this.panel(`<span class="card-close">×</span>
       <h2 class="center">${en?'🧭 Your Cat Adventure':'🧭 猫猫冒险手册'}</h2>
       <p class="sub center">${en?'Collect friends, unlock skills, earn workshop coins and explore new places.'
