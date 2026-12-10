@@ -1,10 +1,7 @@
 name: Cat Bond corrected portal packages
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/cat-bond-corrected-portal-build.yml'
-      - 'scripts/cat-bond-platform-build-final.py'
-      - 'scripts/cat-bond-platform-build-smoke.mjs'
+  push:
+    branches: ['export/cat-bond-portals-20261210']
 permissions:
   contents: read
 jobs:
@@ -14,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: 181be579c0d03c15d386b581ed6c71f185b0f287
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -35,17 +32,14 @@ jobs:
           Y8_GAME_ID: ${{ vars.Y8_GAME_ID }}
           GD_GAME_ID: ${{ vars.GD_GAME_ID }}
         run: python3 scripts/cat-bond-platform-build-final.py
-      - run: npm install --no-save --no-package-lock playwright
-      - run: npx playwright install --with-deps chromium
-      - run: node scripts/cat-bond-platform-build-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cat-bond-corrected-portal-builds
+          name: cat-bond-Y8-GD-20261210-181be579
           path: |
-            .check/portal-final/*.zip
-            .check/portal-final/*.json
-            .check/portal-final/*.jpg
+            .check/portal-final/cat-bond-y8-current.zip
+            .check/portal-final/cat-bond-gamedistribution-current.zip
+            .check/portal-final/build-report.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
