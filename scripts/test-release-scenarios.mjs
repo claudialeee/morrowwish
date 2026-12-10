@@ -17,7 +17,7 @@ const run=(cmd,args,opts={})=>execFileSync(cmd,args,{cwd:repo,encoding:'utf8',st
 const git=(...args)=>run('git',args).trim();
 const output=()=>Object.fromEntries(fs.readFileSync(out,'utf8').trim().split('\n').filter(Boolean).map(l=>l.split('=')));
 const initial={
- 'README.md':'docs','public/cat-bond/index.html':'<html><script src="js/ward-art.js?v=old"></script><script src="js/vfx.js?v=old"></script><body>cat home</body></html>','public/cat-bond/js/ward-art.js':'old ward','public/cat-bond/js/vfx.js':'old vfx','public/cat-bond/js/duo-premium.js':'old duo','public/cat-bond/js/battle.js':'cat battle','public/cat-bond/js/ui.js':'cat UI','public/cat-bond/js/i18n.js':"  var DICT = {\n    '猫':'Cat',\n  };\nfunction translate(){return DICT;}\n",'public/cat-bond/assets/a.webp':'old image','public/cat-bond/css/style.css':'old layout',
+ 'README.md':'docs','public/cat-bond/index.html':'<html><script src="js/ward-art.js?v=old"></script><script src="js/vfx.js?v=old"></script><body>cat home</body></html>','public/cat-bond/js/ward-art.js':'old ward','public/cat-bond/js/vfx.js':'old vfx','public/cat-bond/js/duo-premium.js':'old duo','public/cat-bond/js/battle.js':'cat battle','public/cat-bond/js/ui.js':'cat UI','public/cat-bond/js/worldmap.js':'cat world','public/cat-bond/js/real-kittens.js':'kitten renderer','public/cat-bond/assets/watercolor-cats-v2.webp':'atlas','public/cat-bond/js/i18n.js':"  var DICT = {\n    '猫':'Cat',\n  };\nfunction translate(){return DICT;}\n",'public/cat-bond/assets/a.webp':'old image','public/cat-bond/css/style.css':'old layout',
  'public/pawsibly-innocent/index.html':'paw home','public/pawsibly-innocent/game.js':'paw rules','public/pawsibly-innocent/cat-music.js':'old music','public/pawsibly-innocent/single-screen.css':'paw style','public/pawsibly-innocent/art/a.png':'old image',
  'public/studio-insights/index.html':'dashboard','public/telemetry.js':'telemetry','public/index.html':'homepage','public/lang.js':'language','public/flip-dash/game.js':'flip','public/tiny-town/game-v4.js':'tiny',
  'src/analytics.js':'analytics','src/worker.js':'router','src/social-native.js':'providers','scripts/starbell-production-pin.json':'pin','scripts/build-pages.mjs':'build\nawait generateSocialCards(out);\n','scripts/stage-starbell-production.mjs':'stage',
@@ -88,23 +88,23 @@ try{
  scenario('Cat Bond new image requires reference coverage',{'public/cat-bond/assets/b.webp':'new path'},{...off,cat:true,cat_scope:'full'});
  scenario('Cat Bond removed asset fails closed',{'public/cat-bond/assets/a.webp':null},{...off,cat:true,cat_scope:'full'});
  scenario('Cat Bond CSS only',{'public/cat-bond/css/style.css':'new style'},{...off,cat:true,cat_scope:'layout'});
- scenario('Cat Bond CSS plus logic',{'public/cat-bond/css/style.css':'new style','public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'full'});
+ scenario('Cat Bond CSS plus logic',{'public/cat-bond/css/style.css':'new style','public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'targeted'});
  scenario('Cat Bond CSS deletion fails closed',{'public/cat-bond/css/style.css':null},{...off,cat:true,cat_scope:'full'});
  const dictionary=initial['public/cat-bond/js/i18n.js'];
  scenario('literal translation only',{'public/cat-bond/js/i18n.js':dictionary.replace("'Cat'","'Kitten'")},{...off,cat:true,cat_scope:'translation'});
  scenario('translation engine change fails closed',{'public/cat-bond/js/i18n.js':dictionary.replace('return DICT','return null')},{...off,cat:true,cat_scope:'full'});
  scenario('executable dictionary entry fails closed',{'public/cat-bond/js/i18n.js':dictionary.replace("'Cat'","alert(1)")},{...off,cat:true,cat_scope:'full'});
- scenario('translation and combat change',{'public/cat-bond/js/i18n.js':dictionary.replace("'Cat'","'Kitten'"),'public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'full'});
+ scenario('translation and combat change',{'public/cat-bond/js/i18n.js':dictionary.replace("'Cat'","'Kitten'"),'public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'targeted'});
  const oldEntry=initial['public/cat-bond/index.html'];
  scenario('ward renderer only',{'public/cat-bond/js/ward-art.js':'new ward'},{...off,cat:true,cat_scope:'visual',cat_visual_tests:'status-hitfeel-visual-smoke,ward-smoke'});
  scenario('ward with script cache bust',{'public/cat-bond/js/ward-art.js':'new ward','public/cat-bond/index.html':oldEntry.replace('ward-art.js?v=old','ward-art.js?v=new')},{...off,cat:true,cat_scope:'visual'});
  scenario('visual and unrelated markup fail closed',{'public/cat-bond/js/ward-art.js':'new ward','public/cat-bond/index.html':oldEntry.replace('cat home','new layout')},{...off,cat:true,cat_scope:'full'});
  scenario('visual and unrelated cache bust fail closed',{'public/cat-bond/js/ward-art.js':'new ward','public/cat-bond/index.html':oldEntry.replace('vfx.js?v=old','vfx.js?v=new')},{...off,cat:true,cat_scope:'full'});
- scenario('visual and battle logic fail closed',{'public/cat-bond/js/ward-art.js':'new ward','public/cat-bond/js/battle.js':'new logic'},{...off,cat:true,cat_scope:'full'});
+ scenario('visual and battle logic compose',{'public/cat-bond/js/ward-art.js':'new ward','public/cat-bond/js/battle.js':'new logic'},{...off,cat:true,cat_scope:'targeted'});
  scenario('visual module deletion fails closed',{'public/cat-bond/js/ward-art.js':null},{...off,cat:true,cat_scope:'full'});
  scenario('duo renderer specific gates',{'public/cat-bond/js/duo-premium.js':'new duo'},{...off,cat:true,cat_scope:'visual',cat_visual_tests:'21x3-visual-qa,duo-smoke,locked-duo-review,native-duo,single-painting-smoke'});
  scenario('multiple visual modules union',{'public/cat-bond/js/ward-art.js':'new ward','public/cat-bond/js/vfx.js':'new vfx'},{...off,cat:true,cat_scope:'visual',cat_visual_tests:'all-skills-visual-smoke,combat-skills-visual-smoke,duo-smoke,status-hitfeel-visual-smoke,ult-visual-smoke,ward-smoke'});
- scenario('Cat Bond combat',{'public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'full'});
+ scenario('Cat Bond combat',{'public/cat-bond/js/battle.js':'new rules'},{...off,cat:true,cat_scope:'targeted'});
  scenario('Pawsibly media',{'public/pawsibly-innocent/art/a.png':'new image'},{...off,paw:true,paw_scope:'media'});
  scenario('Pawsibly CSS only',{'public/pawsibly-innocent/single-screen.css':'new style'},{...off,paw:true,paw_scope:'layout'});
  scenario('Pawsibly soundtrack only',{'public/pawsibly-innocent/cat-music.js':'new music'},{...off,paw:true,paw_scope:'music'});
@@ -113,6 +113,10 @@ try{
  scenario('Pawsibly rules and CSS',{'public/pawsibly-innocent/game.js':'new rules','public/pawsibly-innocent/single-screen.css':'new style'},{...off,paw:true,paw_scope:'full'});
  scenario('Cat Bond focused UI',{'public/cat-bond/js/ui.js':'new UI','public/cat-bond/css/style.css':'new style'},{...off,cat:true,cat_scope:'map-ui'});
  scenario('Cat Bond UI with unrelated markup',{'public/cat-bond/js/ui.js':'new UI','public/cat-bond/index.html':oldEntry.replace('cat home','new layout')},{...off,cat:true,cat_scope:'full'});
+ scenario('map and atlas changes compose, no combat suite',{'public/cat-bond/js/ui.js':'new UI','public/cat-bond/js/worldmap.js':'new map','public/cat-bond/js/real-kittens.js':'new sprite','public/cat-bond/assets/watercolor-cats-v2.webp':'new atlas','public/cat-bond/css/style.css':'new style'},{...off,cat:true,cat_scope:'targeted',cat_media:true,cat_core:true,cat_checks:'adult-smoke,interaction-language-qa,map-ui-smoke,panel-scroll-smoke,scale-smoke,topbar-smoke,touch-smoke'});
+ scenario('atlas-only replacement validates both media and renderer',{'public/cat-bond/assets/watercolor-cats-v2.webp':'new atlas'},{...off,cat:true,cat_scope:'targeted',cat_media:true,cat_checks:'adult-smoke,scale-smoke'});
+ scenario('mixed UI and unsafe translation code remains broad',{'public/cat-bond/js/ui.js':'new UI','public/cat-bond/js/i18n.js':dictionary.replace('return DICT','return null')},{...off,cat:true,cat_scope:'full'});
+ scenario('literal dictionary deletion with UI',{'public/cat-bond/js/ui.js':'new UI','public/cat-bond/js/i18n.js':dictionary.replace("    '猫':'Cat',\n",'')},{...off,cat:true,cat_scope:'map-ui'});
  scenario('both games',{'public/cat-bond/js/ui.js':'new UI','public/pawsibly-innocent/single-screen.css':'new style'},{...off,cat:true,cat_scope:'map-ui',paw:true,paw_scope:'layout'});
  scenario('one standalone game',{'public/flip-dash/game.js':'new flip'},{...off,site:true,analytics:false},'mini');
  let sha=commit({'public/flip-dash/game.js':'new flip','public/tiny-town/game-v4.js':'new town'});
