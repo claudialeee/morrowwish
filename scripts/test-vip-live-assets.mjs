@@ -4,7 +4,7 @@ const [originArg, cookieFile] = process.argv.slice(2);
 if (!originArg || !cookieFile) throw new Error("Usage: node scripts/test-vip-live-assets.mjs <origin> <curl-cookie-jar>");
 const origin = new URL(originArg).origin;
 const jar = fs.readFileSync(cookieFile, "utf8").split(/\r?\n/);
-const cookieLine = jar.find(line => line && !line.startsWith("#") && line.split("\t").at(-2) === "mw_vip");
+const cookieLine = jar.find(line => line && (!line.startsWith("#") || line.startsWith("#HttpOnly_")) && line.split("\t").at(-2) === "mw_vip");
 if (!cookieLine) throw new Error("VIP session cookie was not found in the curl cookie jar.");
 const cookie = "mw_vip=" + cookieLine.split("\t").at(-1);
 const games = ["cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium"];
