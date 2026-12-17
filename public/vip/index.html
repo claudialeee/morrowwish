@@ -17,7 +17,7 @@ form{display:flex;gap:10px;margin-top:10px}input{flex:1;min-width:0;height:48px;
 </head>
 <body>
 <main>
-  <div class="brand">MORROW WISH · BROWSER GAME COLLECTION</div>
+  <div class="brand">MORROW WISH · 游戏合集</div>
   <header class="hero"><h1>猫咪与奇妙世界游戏合集</h1><p>输入购买后收到的提取码，即可在手机浏览器直接游玩。<br>无需下载、安装或注册账号。</p></header>
   <section class="panel">
     <form id="unlock-form">
@@ -28,13 +28,13 @@ form{display:flex;gap:10px;margin-top:10px}input{flex:1;min-width:0;height:48px;
     <section class="catalog" id="catalog" aria-label="游戏合集">
       <h2>选择一款游戏开始玩</h2>
       <div class="games">
-        <a class="game" href="/vip/content/cat-bond/"><span class="number">01</span><span><strong>Cat Bond · 猫猫纽带</strong><small>养猫、收集伙伴与冒险</small></span></a>
-        <a class="game" href="/vip/content/pawsibly-innocent/"><span class="number">02</span><span><strong>Pawsibly Innocent!</strong><small>扮演小猫，偷鱼并躲避人类</small></span></a>
-        <a class="game" href="/vip/content/tiny-town/"><span class="number">03</span><span><strong>Tiny Town · 小镇物语</strong><small>建造属于自己的自由小镇</small></span></a>
-        <a class="game" href="/vip/content/elsewhere/"><span class="number">04</span><span><strong>Elsewhere · 平行人生</strong><small>体验不同的人生故事</small></span></a>
-        <a class="game" href="/vip/content/flip-dash/"><span class="number">05</span><span><strong>Flip Dash</strong><small>翻转重力，躲避障碍</small></span></a>
-        <a class="game" href="/vip/content/parcel-panic/"><span class="number">06</span><span><strong>Parcel Panic</strong><small>快速分类包裹</small></span></a>
-        <a class="game" href="/vip/content/pocket-aquarium/"><span class="number">07</span><span><strong>Pocket Aquarium</strong><small>喂养小鱼，保持水族箱清洁</small></span></a>
+        <a class="game" href="/vip/content/cat-bond/"><span class="number">01</span><span><strong>猫猫纽带</strong><small>养猫、收集伙伴与冒险</small></span></a>
+        <a class="game" href="/vip/content/pawsibly-innocent/"><span class="number">02</span><span><strong>猫猫绝对无辜</strong><small>扮演小猫，偷鱼并躲避人类</small></span></a>
+        <a class="game" href="/vip/content/tiny-town/"><span class="number">03</span><span><strong>小镇物语</strong><small>建造属于自己的自由小镇</small></span></a>
+        <a class="game" href="/vip/content/elsewhere/"><span class="number">04</span><span><strong>平行人生</strong><small>体验不同的人生故事</small></span></a>
+        <a class="game" href="/vip/content/flip-dash/"><span class="number">05</span><span><strong>翻转冲刺</strong><small>翻转重力，躲避障碍</small></span></a>
+        <a class="game" href="/vip/content/parcel-panic/"><span class="number">06</span><span><strong>包裹大作战</strong><small>快速分类包裹</small></span></a>
+        <a class="game" href="/vip/content/pocket-aquarium/"><span class="number">07</span><span><strong>口袋水族箱</strong><small>喂养小鱼，保持水族箱清洁</small></span></a>
       </div>
       <p class="foot">提取码验证成功后，本次浏览器会保持登录状态。</p>
     </section>
@@ -51,7 +51,7 @@ form{display:flex;gap:10px;margin-top:10px}input{flex:1;min-width:0;height:48px;
   }catch{}
  }
  form.addEventListener("submit",async event=>{
-  event.preventDefault();button.disabled=true;hint.textContent="正在验证…";
+  event.preventDefault();button.disabled=true;hint.textContent="正在验证提取码…";
   try{
    const r=await fetch("/vip/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:input.value})});
    const data=await r.json();
