@@ -24,7 +24,8 @@ const caseFallbackDigest='9e63fd7423b918384d54e8467067edc3f64cd2abdcfc2b14c8de4d
 async function caseAuthorized(code,hash) {
   return typeof code==='string'&&caseCodePattern.test(code)&&caseSameHash(await caseDigest(code),hash);
 }
-export async function handleCasefilesRequest(request,env,content) {
+export async function handleCasefilesRequest(request,env,content,views) {
+  if(content?.cases&&views)return handleCasefilesCatalog(request,env,content,views);
   const u=new URL(request.url), p=u.pathname, method=request.method;
   if(p!=='/casefiles'&&!p.startsWith('/casefiles/'))return null;
   if((p==='/casefiles'||p==='/casefiles/'||p===CASE_PREFIX.slice(0,-1))&&(method==='GET'||method==='HEAD'))
@@ -57,4 +58,73 @@ export async function handleCasefilesRequest(request,env,content) {
   }
   if(!slug)return caseReply(null,303,{Location:CASE_PREFIX+'start.html'});
   return caseHTML(method==='HEAD'?null:content[slug]);
+}
+
+
+const CASE_LIBRARY = '/casefiles/library/';
+const CASE_CATALOG = '/casefiles/';
+async function caseCatalogPage(entry, file) {
+  if(typeof entry?.gzip!=='string')return null;
+  const bytes=Uint8Array.from(atob(entry.gzip),ch=>ch.charCodeAt(0));
+  const pages=JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  const page=Object.hasOwn(pages,file) ? pages[file] : null;
+  if(typeof page!=='string'||!/^<!doctype html>/i.test(page))return null;
+  return file==='start.html' ? page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>') : page;
+}
+function caseCatalogTarget(path,content) {
+  const m=/^\/casefiles\/(empty-wedding-boat|c\d{2})(?:\/(start\.html|a\.html|b\.html|unlock)?)?$/.exec(path);
+  if(!m||!Object.hasOwn(content.cases,m[1]))return null;
+  const root=CASE_CATALOG+m[1]+'/';
+  return {slug:m[1],root,file:m[2]||'',rootNeedsSlash:path===root.slice(0,-1)};
+}
+function caseCatalogReturn(raw,content) {
+  if(raw===CASE_LIBRARY)return raw;
+  const t=typeof raw==='string' ? caseCatalogTarget(raw,content) : null;
+  return t&&t.file!=='unlock' ? t.root+(t.file||'start.html') : CASE_LIBRARY;
+}
+async function handleCasefilesCatalog(request,env,content,views) {
+  const u=new URL(request.url),p=u.pathname,method=request.method;
+  const get=method==='GET'||method==='HEAD';
+  if(p!=='/casefiles'&&!p.startsWith(CASE_CATALOG))return null;
+  if(p==='/casefiles' && get)return caseReply(null,308,{Location:CASE_CATALOG});
+  if(p==='/casefiles/library'&&get)return caseReply(null,308,{Location:CASE_LIBRARY});
+  const target=caseCatalogTarget(p,content);
+  const unlock=p===CASE_CATALOG+'unlock'||target?.file==='unlock';
+  if(!unlock&&p!==CASE_CATALOG&&p!==CASE_LIBRARY&&!target)return caseReply('未找到案卷',404);
+  if(!unlock&&!get)return caseReply(null,405,{Allow:'GET, HEAD'});
+  if(target?.rootNeedsSlash&&get)return caseReply(null,308,{Location:target.root});
+  const hash=env.CASEFILES_ACCESS_SHA256||caseFallbackDigest;
+  if(!/^[0-9a-f]{64}$/.test(hash)||!Array.isArray(content.catalog)||!content.catalog.length)
+    return caseHTML(method==='HEAD'?null:views.unlock('案卷暂时无法打开。'),503);
+  const next=caseCatalogReturn(u.searchParams.get('next'),content);
+  if(unlock){
+    if(method!=='POST')return caseReply(null,405,{Allow:'POST'});
+    const origin=request.headers.get('Origin');
+    const sameOrigin=origin===u.origin||(u.origin==='https://morrowwish.pages.dev'&&origin==='https://morrowwish.vercel.app');
+    if(!sameOrigin||!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded'))
+      return caseHTML(views.unlock('请回到合集页面重新输入提取码。'),403);
+    const reader=request.body?.getReader();if(!reader)return caseReply(null,400);
+    let count=0,raw='';const textDecoder=new TextDecoder();
+    for(;;){const {done,value}=await reader.read();if(done)break;count+=value.length;if(count>512){await reader.cancel();return caseReply(null,413);}raw+=textDecoder.decode(value,{stream:true});}
+    const form=new URLSearchParams(raw+textDecoder.decode());
+    const code=form.get('code')?.trim().toLowerCase();
+    const dest=target ? target.root+'start.html' : caseCatalogReturn(form.get('next')||next,content);
+    if(!await caseAuthorized(code,hash))return caseHTML(views.unlock('提取码不正确，请确认后再试。',dest),401);
+    return caseReply(null,303,{Location:dest,'Set-Cookie':CASE_COOKIE+'='+code+'; Path=/casefiles/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict'});
+  }
+  const candidates=(request.headers.get('Cookie')||'').split(';').map(v=>v.trim()).filter(v=>v.startsWith(CASE_COOKIE+'=')).slice(0,4);
+  let authorized=false;
+  for(const v of candidates){if(await caseAuthorized(v.slice(CASE_COOKIE.length+1),hash)){authorized=true;break;}}
+  if(p===CASE_CATALOG){
+    if(authorized)return caseReply(null,303,{Location:next});
+    return caseHTML(method==='HEAD'?null:views.unlock('',next));
+  }
+  if(!authorized)return caseReply(null,303,{Location:CASE_CATALOG});
+  if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:views.library(content.catalog));
+  if(!target.file)return caseReply(null,303,{Location:target.root+'start.html'});
+  if(method==='HEAD')return caseHTML(null);
+  try {
+    const page=await caseCatalogPage(content.cases[target.slug],target.file);
+    return page===null ? caseReply('案卷暂时无法打开',503) : caseHTML(page);
+  } catch {return caseReply('案卷暂时无法打开',503);}
 }

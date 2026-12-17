@@ -7,6 +7,7 @@ const source=fs.readFileSync('src/worker.js','utf8')
  .replace('import {handleVipRequest} from "./vip-access.js";','const handleVipRequest=async()=>null;')
  .replace('import {handleCasefilesRequest} from "./casefiles-access.js";','')
  .replace('import {CASEFILES_CONTENT} from "./casefiles-content.js";','')
+ .replace('import {CASEFILES_VIEWS} from "./casefiles-views.js";','const CASEFILES_VIEWS=undefined;')
  .replace('export default','const handler =');
 const handler=new Function('api','handleCasefilesRequest','CASEFILES_CONTENT',source+';return handler;')(
   ()=>new Response('api stub',{status:200}), handleCasefilesRequest, {}
