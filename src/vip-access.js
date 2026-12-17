@@ -44,7 +44,7 @@ function noStore(headers={}){
 function rewriteVipReferences(source){
   const names=VIP_ROOT_NAMES.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
   const re=new RegExp(String.raw`([\"'(=:\s])/(${names})(?=/|[?#\"'()\s])`,"g");
-  const withHome=source.replace(/(["\'(=:\\s])\\/(?=["\'()\\s?#])/g,"$1/vip/");
+  const withHome=source.replace(/([\"'(=:\s])\/(?=[\"'()\s?#])/g,"$1/vip/");
   return withHome.replace(re,"$1/vip/content/$2");
 }
 async function protectedAsset(request,env,url){
