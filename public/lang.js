@@ -1,4 +1,5 @@
 /* Morrow Wish unified language switch. No external translation requests or tracking. */
+// Release-scope marker: language entry-point changes receive site-level browser QA.
 (()=>{"use strict";
 const KEY="morrowwish.language";
 let lang=(()=>{let explicit=null;
