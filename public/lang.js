@@ -5,7 +5,7 @@ let lang=(()=>{let explicit=null;
  try{const q=new URLSearchParams(location.search).get("lang");if(q==="zh"||q==="en")explicit=q;}catch(_){}
  if(explicit){try{localStorage.setItem(KEY,explicit)}catch(_){}return explicit;}
  try{const saved=localStorage.getItem(KEY);if(saved==="zh"||saved==="en")return saved;}catch(_){}
- return "zh"; // First visit defaults to Simplified Chinese; saved or URL-selected choices take priority.
+ return "zh"; // Simplified Chinese is the first-visit default; saved or URL-selected choices take priority.
 })();
 // Prevent a first-paint language mismatch on all game pages.
 try{document.documentElement.lang=lang==="zh"?"zh-CN":"en";}catch(_){}
