@@ -24,3 +24,8 @@ s=prScope(['public/studio-audio.js',...changed],qa);assert.equal(s.full,true);as
 const casefilesScope=prScope(['src/worker.js','src/casefiles-access.js','src/casefiles-content.js','scripts/test-casefiles-access.mjs','scripts/build-pages.mjs','package.json','.github/workflows/test-release-contracts.yml','.github/workflows/deploy-cloudflare.yml','scripts/pr-merge-scope.mjs','scripts/test-pr-merge-scope.mjs']);
 assert.equal(casefilesScope.full,false,'casefiles-only launch uses targeted route tests');
 assert.equal(prScope(['src/casefiles-access.js','public/game-settings.js']).full,true,'shared public runtime continues to require broad regression');
+const bundled=prScope(['src/worker.js','src/casefiles-views.js','src/casefiles-payload-14.js','scripts/build-pages.mjs']);
+assert.equal(bundled.full,false,'worker-only case payloads follow the protected route gate');
+const mixedCatalog=['src/worker.js','src/casefiles-views.js','src/casefiles-payload-14.js','scripts/build-pages.mjs','scripts/browser-test-pawsibly.mjs','scripts/mobile-playtest.mjs','public/flip-dash/index.html'];
+s=prScope(mixedCatalog);assert.equal(s.full,false);assert.equal(s.policy,true);assert.equal(s.paw,'full');assert.deepEqual(s.mini,['flip-dash']);
+assert.equal(prScope([...mixedCatalog,'public/audio-dock.js']).full,true,'a shared audio runtime edit always requires broad QA');
