@@ -16,6 +16,7 @@ on:
       - 'scripts/fetch-cat-music.sh'
       - 'scripts/discovery.mjs'
       - 'cloudflare-pages/wrangler.jsonc'
+      - '.github/workflows/deploy-cloudflare.yml'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:
@@ -90,6 +91,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/scoped-game-release.mjs
+            /scripts/cat-bond-qa-scope.mjs
             /scripts/release-asset-integrity.mjs
             /scripts/release-scope-policy.mjs
             /scripts/game-catalog.mjs
