@@ -6,6 +6,7 @@ export default {async fetch(request,env,ctx){
   // The VIP handler has dedicated cryptographic and session regression tests.
   // Attribution tests isolate this router from the real analytics API.
   // Production release checks exercise the VIP cookie against all game routes.
+  // Keep the production gate ahead of public asset and analytics routing.
   const vip=await handleVipRequest(request,env);
   if(vip)return vip;
   // The trial now uses static assets on the production Pages deployment.
