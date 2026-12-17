@@ -282,7 +282,13 @@ jobs:
           fi
           changed=$(git diff --name-only "$PUSH_BEFORE" "$GITHUB_SHA")
           printf '%s\n' "$changed"
-          if printf '%s\n' "$changed" | grep -Ev '^(src/worker\.js|\.github/workflows/deploy-cloudflare\.yml)      - name: Preserve independently published game versions
+          if printf '%s\n' "$changed" | grep -Ev '^(src/worker\.js|\.github/workflows/deploy-cloudflare\.yml)$' | grep -q .; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=false" >> "$GITHUB_OUTPUT"
+            echo "Worker/workflow-only release: skip unrelated homepage/dashboard Chromium suite."
+          fi
+      - name: Preserve independently published game versions
         env:
           COALESCE_GAMES: ${{ needs.plan.outputs.cdn_only == 'true' || needs.plan.outputs.coupled_runtime == 'true' }}
           COUPLED_RUNTIME: ${{ needs.plan.outputs.coupled_runtime }}
