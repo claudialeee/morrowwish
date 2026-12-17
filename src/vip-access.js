@@ -52,8 +52,10 @@ function rewriteVipReferences(source,path){
   const names=VIP_ROOT_NAMES.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
   const quotedPath=new RegExp("([\"'`])/("+names+")(?=/|[?#\"'`])","g");
   const cssPath=new RegExp("(url\\(\\s*)/("+names+")(?=/|[?#)\\s])","gi");
-  const rootPath=new RegExp("([\"'`])/([\"'`])","g");
-  const withHome=source.replace(rootPath,"$1/vip/$2").replace(/url\(\s*\/\s*\)/gi,"url(/vip/)");
+  // Only rewrite actual home navigation, never a bare slash used in game UI or logic.
+  const homeLink=/(<a\b[^>]*?\s+href\s*=\s*)(["'])\/\2/gi;
+  const homeNavigation=/(\b(?:window\.)?location(?:\.href)?\s*=\s*|\b(?:window\.)?location\.(?:assign|replace)\(\s*)(["'])\/\2(?!\s*\+)/g;
+  const withHome=source.replace(homeLink,"$1$2/vip/$2").replace(homeNavigation,"$1$2/vip/$2").replace(/url\(\s*\/\s*\)/gi,"url(/vip/)");
   return withHome.replace(quotedPath,"$1/vip/content/$2").replace(cssPath,"$1/vip/content/$2");
 }
 async function protectedAsset(request,env,url){
