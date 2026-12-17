@@ -15,5 +15,7 @@ assert.equal(await (await worker.fetch(request('/starbell/?mode=portrait'),env,{
 assert.equal(await (await worker.fetch(request('/starbell/assets/a.webp'),env,{})).text(),'static bytes');
 assert.equal((await worker.fetch(request('/starbell?lang=zh'),env,{})).headers.get('location'),'/starbell/?lang=zh');
 assert.equal((await worker.fetch(request('/starbell/_api/cloud-save'),env,{})).status,403);
+assert.deepEqual(await (await worker.fetch(request('/vip/status'),env,{})).json(),{authorized:false});
+assert.equal((await worker.fetch(request('/vip/content/cat-bond/'),env,{})).status,401);
 assert.equal(await (await worker.fetch(request('/cat-bond/'),env,{})).text(),'static bytes');
 console.log('PASS: both official entries, static routing, legacy game and API isolation');
