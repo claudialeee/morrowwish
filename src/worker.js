@@ -1,3 +1,4 @@
+// VIP access code rotation: 2026-12-16
 import {api} from "./analytics.js";
 import {handleVipRequest} from "./vip-access.js";
 export default {async fetch(request,env,ctx){
