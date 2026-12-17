@@ -3,6 +3,7 @@ import {handleVipRequest} from "../src/vip-access.js";
 
 const secret="test-code-for-vip";
 const files=new Map([
+ ["/vip/",new Response('<h1>猫咪与奇妙世界游戏合集</h1>',{headers:{"Content-Type":"text/html; charset=utf-8","ETag":"old"}})],
  ["/cat-bond/index.html",new Response('<a href="/">Home</a><link rel="manifest" href="/cat-bond/manifest.webmanifest"><script src="/lang.js"></script><img src="assets/cat.webp">',{headers:{"Content-Type":"text/html; charset=utf-8","ETag":"old"}})],
  ["/lang.js",new Response('fetch("/api/session"); const game="/cat-bond/js/game.js";',{headers:{"Content-Type":"application/javascript"}})],
  ["/game-fullscreen.js",new Response("window.fullscreen=true;",{headers:{"Content-Type":"application/javascript"}})],
@@ -11,7 +12,10 @@ const files=new Map([
 const env={VIP_ACCESS_CODE:secret,ASSETS:{async fetch(request){const path=new URL(request.url).pathname;return files.get(path)||new Response("missing",{status:404});}}};
 const req=(path,init={})=>new Request("https://morrowwish.pages.dev"+path,init);
 
-let response=await handleVipRequest(req("/vip/content/cat-bond/index.html"),env);
+let response=await handleVipRequest(req("/vip/"),env);
+assert.equal(response.status,200,"VIP landing page is served directly without a redirect loop");
+assert.match(await response.text(),/猫咪与奇妙世界游戏合集/,"VIP landing page content is returned");
+response=await handleVipRequest(req("/vip/content/cat-bond/index.html"),env);
 assert.equal(response.status,401,"protected game page rejects visitors without a session");
 response=await handleVipRequest(req("/vip/content/lang.js"),env);
 assert.equal(response.status,401,"game scripts reject visitors without a session");
