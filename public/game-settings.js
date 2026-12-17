@@ -1,7 +1,9 @@
 /* Morrow Wish — one visible settings dock shared by every playable game.
    Buttons call the actual game's language, recorded music and sound APIs. */
 (()=>{'use strict';
-const route=location.pathname.split('/').filter(Boolean)[0]||'';
+// Use a path-segment regex so the VIP asset rewriter cannot change the separator.
+const pathParts=location.pathname.match(/[^/]+/g)||[];
+const route=(pathParts[0]==='vip'&&pathParts[1]==='content'?pathParts[2]:pathParts[0])||'';
 if(!route||route==='studio-insights')return;
 const KEY='morrowwish.language';
 const $=s=>document.querySelector(s);

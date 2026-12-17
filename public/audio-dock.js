@@ -1,6 +1,8 @@
 /* Morrow Wish: one predictable top-right location for music and sound effects across every game. */
 (()=>{'use strict';
- const route=location.pathname.split('/').filter(Boolean)[0];
+ // Use a path-segment regex so the VIP asset rewriter cannot change the separator.
+ const pathParts=location.pathname.match(/[^/]+/g)||[];
+ const route=(pathParts[0]==='vip'&&pathParts[1]==='content'?pathParts[2]:pathParts[0])||'';
  const games=['pawsibly-innocent','elsewhere','tiny-town','flip-dash','parcel-panic','pocket-aquarium','cat-bond'];
  if(!games.includes(route))return;
  function mount(){
