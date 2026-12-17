@@ -605,6 +605,36 @@ jobs:
           node scripts/scoped-game-release.mjs guard-site
           cd cloudflare-pages
           ../node_modules/.bin/wrangler pages deploy public --project-name morrowwish --branch main
+          cd ..
+          echo "::add-mask::$VIP_ACCESS_CODE"
+          origin=https://morrowwish.pages.dev
+          page_status=$(curl -sS --max-time 20 -o "$RUNNER_TEMP/mw-vip-page.html" -w '%{http_code}' "$origin/vip/")
+          test "$page_status" = 200
+          grep -Fq '猫咪与奇妙世界游戏合集' "$RUNNER_TEMP/mw-vip-page.html"
+          anonymous=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$origin/vip/content/cat-bond/")
+          test "$anonymous" = 401
+          wrong=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"code":"wrong-code"}' "$origin/vip/auth")
+          test "$wrong" = 401
+          jar="$RUNNER_TEMP/mw-vip-cookie.txt"
+          accepted=$(curl -sS --max-time 20 -c "$jar" -o "$RUNNER_TEMP/mw-vip-auth.json" -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data "{\"code\":\"$VIP_ACCESS_CODE\"}" "$origin/vip/auth")
+          test "$accepted" = 200
+          grep -Fq '"ok":true' "$RUNNER_TEMP/mw-vip-auth.json"
+          authorized=$(curl -fsS --max-time 20 -b "$jar" "$origin/vip/status")
+          printf '%s' "$authorized" | grep -Fq '"authorized":true'
+          for slug in cat-bond pawsibly-innocent tiny-town elsewhere flip-dash parcel-panic pocket-aquarium; do
+            protected=$(curl -sS --max-time 20 -b "$jar" -o /dev/null -w '%{http_code}' "$origin/vip/content/$slug/")
+            test "$protected" = 200
+            blocked=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$origin/vip/content/$slug/")
+            test "$blocked" = 401
+            echo "VIP production gate verified: $slug"
+          done
+          shared=$(curl -sS --max-time 20 -b "$jar" -o /dev/null -w '%{http_code}' "$origin/vip/content/lang.js")
+          test "$shared" = 200
+          public_home=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$origin/")
+          test "$public_home" = 200
+          public_cat=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$origin/cat-bond/")
+          test "$public_cat" = 200
+          echo "VIP live verification passed: code, session, seven protected games, shared assets, and unchanged public routes."
       - name: Verify CDN cache policy and exact representative media
         if: steps.scope.outputs.scope == 'cdn'
         run: |
