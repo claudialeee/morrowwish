@@ -1,12 +1,15 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import {handleCasefilesRequest} from '../src/casefiles-access.js';
 
 const source=fs.readFileSync('src/worker.js','utf8')
  .replace('import {api} from "./analytics.js";','')
  .replace('import {handleVipRequest} from "./vip-access.js";','const handleVipRequest=async()=>null;')
+ .replace('import {handleCasefilesRequest} from "./casefiles-access.js";','')
+ .replace('import {CASEFILES_CONTENT} from "./casefiles-content.js";','')
  .replace('export default','const handler =');
-const handler=new Function('api',source+';return handler;')(
-  ()=>new Response('api stub',{status:200})
+const handler=new Function('api','handleCasefilesRequest','CASEFILES_CONTENT',source+';return handler;')(
+  ()=>new Response('api stub',{status:200}), handleCasefilesRequest, {}
 );
 const assets={fetch:()=>new Response('assets stub',{status:200})};
 const base='https://morrowwish.vercel.app';
