@@ -79,7 +79,7 @@ for(const file of ['public/index.html','public/cat-bond/index.html','public/paws
  assert.ok(/<html[^>]*lang="zh-CN"/.test(src),'Missing Chinese first paint: '+file);
 }
 assert.ok(read('public/pawsibly-innocent/game.js').includes('morrowwish-language-change'));
-assert.ok(read('public/elsewhere/dreams.js').includes('return "en"')); 
+assert.ok(read('public/elsewhere/dreams.js').includes('return "zh"')); 
 assert.ok(read('public/pocket-aquarium/index.html').includes("||'en'"));
 
 // Regression: source strings used by Cat Bond must not retain Chinese when translated.
