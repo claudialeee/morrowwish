@@ -43,9 +43,10 @@ function noStore(headers={}){
 }
 function rewriteVipReferences(source){
   const names=VIP_ROOT_NAMES.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
-  const re=new RegExp(String.raw`([\"'(=:\s])/(${names})(?=/|[?#\"'()\s])`,"g");
-  const withHome=source.replace(/([\"'(=:\s])\/(?=[\"'()\s?#])/g,"$1/vip/");
-  return withHome.replace(re,"$1/vip/content/$2");
+  const quotedPath=new RegExp("([\"'`])/("+names+")(?=/|[?#\"'`])","g");
+  const cssPath=new RegExp("(url\\(\\s*)/("+names+")(?=/|[?#)\\s])","gi");
+  const withHome=source.replace(/(["'`])\\/(["'`])/g,"$1/vip/$2").replace(/url\\(\\s*\\/\\s*\\)/gi,"url(/vip/)");
+  return withHome.replace(quotedPath,"$1/vip/content/$2").replace(cssPath,"$1/vip/content/$2");
 }
 async function protectedAsset(request,env,url){
   const suffix=url.pathname.slice("/vip/content".length)||"/";
