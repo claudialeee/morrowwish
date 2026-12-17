@@ -73,14 +73,14 @@ for(const source of mustTranslate){
  assert.ok(!/[\u3400-\u9fff]/.test(output),'English translation leaked Chinese: '+source+' -> '+output);
 }
 const lang=read('public/lang.js');
-assert.ok(lang.includes('return "zh"; // Simplified Chinese for first-time visitors'),'First visit must default to English');
+assert.ok(lang.includes('return "zh"; // Simplified Chinese for first-time visitors'),'First visit must default to Simplified Chinese');
 for(const file of ['public/index.html','public/cat-bond/index.html','public/pawsibly-innocent/index.html','public/tiny-town/index.html','public/elsewhere/index.html','public/flip-dash/index.html','public/parcel-panic/index.html','public/pocket-aquarium/index.html']){
  const src=read(file);
  assert.ok(/<html[^>]*lang="zh-CN"/.test(src),'Missing Chinese first paint: '+file);
 }
 assert.ok(read('public/pawsibly-innocent/game.js').includes('morrowwish-language-change'));
 assert.ok(read('public/elsewhere/dreams.js').includes('return "zh"')); 
-assert.ok(read('public/pocket-aquarium/index.html').includes("||'en'"));
+assert.ok(read('public/pocket-aquarium/index.html').includes("||'zh'"));
 
 // Regression: source strings used by Cat Bond must not retain Chinese when translated.
 for(const file of ["public/cat-bond/js/data.js","public/cat-bond/js/ui.js","public/cat-bond/js/game.js","public/cat-bond/js/battle.js","public/cat-bond/js/skills.js","public/cat-bond/js/world.js","public/cat-bond/js/worldmap.js","public/cat-bond/js/raising.js","public/cat-bond/js/duo-bond.js","public/cat-bond/index.html"]){
