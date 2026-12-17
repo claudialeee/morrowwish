@@ -9,6 +9,10 @@ s=prScope(['public/pawsibly-innocent/game.js','public/flip-dash/index.html']);as
 s=prScope(['public/studio-audio.js']);assert.equal(s.full,true);assert.equal(s.cat,'full');assert.equal(s.paw,'full');assert.equal(s.mini.length,5);
 s=prScope(['scripts/test-release-scope-policy.mjs']);assert.equal(s.policy,true);assert.equal(s.cat,'none');
 console.log('PR scope: independent game/site/dashboard/docs and shared runtime scenarios passed.');
+// VIP-only changes protect the separate /vip namespace; unrelated game suites stay skipped.
+s=prScope(['.github/workflows/test-release-contracts.yml','docs/xhs-vip-access.md','package.json','public/vip/index.html','scripts/build-pages.mjs','scripts/test-vip-access.mjs','src/vip-access.js','src/worker.js']);
+assert.equal(s.full,false);assert.equal(s.cat,'none');assert.equal(s.paw,'none');assert.deepEqual(s.mini,[]);assert.equal(s.home,false);assert.equal(s.dashboard,false);assert.equal(s.policy,false);
+
 
 const {catBondQA}=await import('./cat-bond-qa-scope.mjs');
 const changed=['public/cat-bond/js/ui.js','public/cat-bond/js/worldmap.js','public/cat-bond/js/real-kittens.js','public/cat-bond/assets/watercolor-cats-v2.webp'];
