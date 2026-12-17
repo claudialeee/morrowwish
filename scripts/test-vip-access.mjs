@@ -11,9 +11,9 @@ const files=new Map([
 ]);
 const env={VIP_ACCESS_CODE:secret,ASSETS:{async fetch(request){const path=new URL(request.url).pathname;return files.get(path)||new Response("missing",{status:404});}}};
 const req=(path,init={})=>new Request("https://morrowwish.pages.dev"+path,init);
-const originalCrazyGames=String.raw`const fromCrazyGames = /(^|\\.)crazygames\\.com$/.test("x");`;
-const originalEmbed=String.raw`const cgEmbed=/(?:^|\\/\\/)(?:[^/]*\\.)?crazygames\\.com(?:\\/|$)/i.test("x");`;
-files.set("/vip-rewrite-fixture.js",new Response([originalCrazyGames,originalEmbed,'const home="/";','const game="/cat-bond/js/game.js";'].join("\\n"),{headers:{"Content-Type":"application/javascript"}}));
+const originalCrazyGames=String.raw`const fromCrazyGames = /(^|\.)crazygames\.com$/.test("x");`;
+const originalEmbed=String.raw`const cgEmbed=/(?:^|\/\/)(?:[^/]*\.)?crazygames\.com(?:\/|$)/i.test("x");`;
+files.set("/vip-rewrite-fixture.js",new Response([originalCrazyGames,originalEmbed,'const home="/";','const game="/cat-bond/js/game.js";'].join("\n"),{headers:{"Content-Type":"application/javascript"}}));
 files.set("/vip-rewrite-fixture.css",new Response("body{background:url(/art/cat.webp)}",{headers:{"Content-Type":"text/css"}}));
 
 let response=await handleVipRequest(req("/vip/"),env);
@@ -37,7 +37,7 @@ assert.ok(rewrittenFixture.includes(originalEmbed),"JavaScript regex literals be
 assert.ok(rewrittenFixture.includes('const home="/vip/";'),"literal root URLs are routed through the VIP home");
 assert.ok(rewrittenFixture.includes('const game="/vip/content/cat-bond/js/game.js";'),"quoted game paths are routed through VIP assets");
 response=await handleVipRequest(req("/vip/content/vip-rewrite-fixture.css",{headers:{Cookie:cookieHeader}}),env);
-assert.match(await response.text(),/url\\(\/vip\/content\/art\/cat\\.webp\\)/,"unquoted CSS root asset paths are routed through VIP assets");
+assert.ok((await response.text()).includes("url(/vip/content/art/cat.webp)"),"unquoted CSS root asset paths are routed through VIP assets");
 response=await handleVipRequest(req("/vip/status",{headers:{Cookie:cookieHeader}}),env);
 assert.deepEqual(await response.json(),{authorized:true},"browser session is recognized");
 response=await handleVipRequest(req("/vip/content/cat-bond/index.html",{headers:{Cookie:cookieHeader}}),env);
