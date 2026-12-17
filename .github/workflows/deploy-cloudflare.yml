@@ -1080,7 +1080,7 @@ jobs:
               routes="$routes starbell/release-version.json starbell/_shared/telemetry.js"
             fi
           else
-            routes="index.html hub.css zh-site.js telemetry.js studio-insights/index.html release-version.json"
+            routes="index.html lang.js cat-bond/index.html cat-bond/js/i18n.js pawsibly-innocent/index.html tiny-town/index.html elsewhere/index.html elsewhere/dreams.js flip-dash/index.html parcel-panic/index.html pocket-aquarium/index.html hub.css zh-site.js telemetry.js studio-insights/index.html release-version.json"
           fi
           for origin in https://morrowwish.pages.dev https://morrowwish.vercel.app; do
             for route in $routes; do
