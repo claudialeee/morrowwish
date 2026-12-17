@@ -37,7 +37,8 @@ jobs:
           const delta=git(['diff','--no-renames','--name-status','-z',base,'HEAD','--','public/cat-bond']).split('\0').filter(Boolean);
           const qa=catBondQA(delta,(side,p)=>git(['show',(side==='before'?base:'HEAD')+':'+p]));
           const s=prScope(paths,qa);
-          s.vip=paths.some(p=>p==='src/vip-access.js'||p==='scripts/test-vip-access.mjs'||p==='public/vip/index.html');
+          s.casefiles=paths.some(p=>p==='src/casefiles-access.js'||p==='src/casefiles-content.js'||p==='scripts/test-casefiles-access.mjs');
+          s.vip=s.casefiles||paths.some(p=>p==='src/vip-access.js'||p==='scripts/test-vip-access.mjs'||p==='public/vip/index.html');
           // Narrow browser QA belongs to the release gate, which tests the
           // exact accumulated candidate against live shared dependencies.
           // PR preflight runs syntax, deterministic core and raster integrity.
@@ -63,6 +64,9 @@ jobs:
       - name: VIP access regression
         if: steps.scope.outputs.vip == 'true'
         run: node scripts/test-vip-access.mjs
+      - name: Casefiles access, isolated session, and role flow
+        if: steps.scope.outputs.casefiles == 'true'
+        run: node scripts/test-casefiles-access.mjs
       - name: Release policy fixtures
         if: steps.scope.outputs.policy == 'true'
         run: |

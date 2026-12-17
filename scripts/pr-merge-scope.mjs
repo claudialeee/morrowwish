@@ -22,9 +22,9 @@ export function prScope(paths,catQA=null){
  const gameScope=files=>!files.length?'none':files.every(p=>p.endsWith('.css'))?'layout':'full';
  out.cat=catQA?catQA.scope:gameScope(cat);out.paw=gameScope(paw);
  if(out.full){out.home=out.dashboard=out.analytics=out.policy=true;out.cat=out.paw='full';minis.forEach(m=>mini.add(m));}
- // VIP-only releases change the protected Worker namespace, not the games themselves.
+ // Protected-route releases change private catalogs, not the public games.
  // Keep their premerge gate focused on syntax, the VIP regression, and build routing.
- const vipFiles=new Set(['.github/workflows/test-release-contracts.yml','docs/xhs-vip-access.md','.github/workflows/deploy-cloudflare.yml','package.json','public/vip/index.html','scripts/build-pages.mjs','scripts/pr-merge-scope.mjs','scripts/test-pr-merge-scope.mjs','scripts/test-vip-access.mjs','src/vip-access.js','src/worker.js']);
+ const vipFiles=new Set(['.github/workflows/test-release-contracts.yml','docs/xhs-vip-access.md','.github/workflows/deploy-cloudflare.yml','package.json','public/vip/index.html','scripts/build-pages.mjs','scripts/pr-merge-scope.mjs','scripts/test-pr-merge-scope.mjs','scripts/test-vip-access.mjs','src/vip-access.js','src/worker.js','src/casefiles-access.js','src/casefiles-content.js','scripts/test-casefiles-access.mjs']);
  if(paths.length&&paths.every(p=>vipFiles.has(p))){
   out.home=out.dashboard=out.analytics=out.policy=out.full=false;
   out.cat=out.paw='none';mini.clear();

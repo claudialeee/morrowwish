@@ -20,3 +20,7 @@ const qa=catBondQA(changed.flatMap(p=>['M',p]),()=>{throw Error('Unexpected cont
 s=prScope(changed,qa);assert.equal(s.cat,'targeted');assert.equal(s.paw,'none');
 s=prScope(['scripts/cat-bond-qa-scope.mjs']);assert.equal(s.cat,'none');assert.equal(s.policy,true);
 s=prScope(['public/studio-audio.js',...changed],qa);assert.equal(s.full,true);assert.equal(s.cat,'full');
+
+const casefilesScope=prScope(['src/worker.js','src/casefiles-access.js','src/casefiles-content.js','scripts/test-casefiles-access.mjs','scripts/build-pages.mjs','package.json','.github/workflows/test-release-contracts.yml','.github/workflows/deploy-cloudflare.yml','scripts/pr-merge-scope.mjs','scripts/test-pr-merge-scope.mjs']);
+assert.equal(casefilesScope.full,false,'casefiles-only launch uses targeted route tests');
+assert.equal(prScope(['src/casefiles-access.js','public/game-settings.js']).full,true,'shared public runtime continues to require broad regression');
