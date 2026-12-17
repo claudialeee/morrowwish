@@ -6,7 +6,7 @@ const VIP_ROOT_NAMES = [
   "telemetry.js","social-share.js","styles.css","upgrade.css","mini-frame-fullscreen.css",
   "gamepix-hosted.js","gamepix-hosted.css","studio-audio.js","studio-music.js","game-settings.js",
   "audio-dock.js","mini-achievements.js","playtest-pulse.js","ghost.js","game-fullscreen.js","game.js","upgrade.js",
-  "mini-frame-fullscreen.js","_vercel","manifest.webmanifest","privacy"
+  "mini-frame-fullscreen.js","portal-mode.js","puzzle-fixes.js","_vercel","manifest.webmanifest","privacy"
 ];
 const encoder = new TextEncoder();
 function bytesEqual(a,b){
