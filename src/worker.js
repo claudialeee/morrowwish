@@ -2,7 +2,8 @@ import {api} from "./analytics.js";
 import {handleVipRequest} from "./vip-access.js";
 export default {async fetch(request,env,ctx){
   const url=new URL(request.url),p=url.pathname;
-  // Gate VIP paths before public assets and analytics routing; all other paths continue unchanged.\n  // The real VIP handler has its own cryptographic/session regression suite.\n  const vip=await handleVipRequest(request,env);
+  // Gate VIP paths before public assets and analytics routing; all other paths continue unchanged.
+  // The real VIP handler has its own cryptographic/session regression suite.\n  // The real VIP handler has its own cryptographic/session regression suite.\n  const vip=await handleVipRequest(request,env);
   if(vip)return vip;
   // The trial now uses static assets on the production Pages deployment.
   // Only the slash redirect and intentionally disabled trial APIs need a Worker.
