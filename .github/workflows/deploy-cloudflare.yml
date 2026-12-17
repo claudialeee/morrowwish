@@ -271,7 +271,7 @@ jobs:
           fetch-depth: 0
       - name: Refuse superseded site before setup
         run: node scripts/scoped-game-release.mjs guard-site
-      - id: site-qa
+      - id: site_qa
         name: Select only necessary browser QA
         env:
           PUSH_BEFORE: ${{ github.event.before }}
@@ -512,7 +512,7 @@ jobs:
           # Actual end-user DOM, not only the aggregator or source-string tests.
           node scripts/test-dashboard-history-browser.mjs
       - name: Verify changed homepage and dashboard in real Chromium
-        if: steps.scope.outputs.scope == 'site' && steps.site-qa.outputs.full == 'true' && steps.site-proof.outputs.reuse != 'true'
+        if: steps.scope.outputs.scope == 'site' && steps.site_qa.outputs.full == 'true' && steps.site-proof.outputs.reuse != 'true'
         run: |
           npm install --no-save --no-package-lock playwright sharp@0.34.5
           npx playwright install --with-deps chromium
