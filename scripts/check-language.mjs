@@ -73,10 +73,10 @@ for(const source of mustTranslate){
  assert.ok(!/[\u3400-\u9fff]/.test(output),'English translation leaked Chinese: '+source+' -> '+output);
 }
 const lang=read('public/lang.js');
-assert.ok(lang.includes('return "en"; // English for first-time visitors'),'First visit must default to English');
+assert.ok(lang.includes('return "zh"; // Simplified Chinese for first-time visitors'),'First visit must default to English');
 for(const file of ['public/index.html','public/cat-bond/index.html','public/pawsibly-innocent/index.html','public/tiny-town/index.html','public/elsewhere/index.html','public/flip-dash/index.html','public/parcel-panic/index.html','public/pocket-aquarium/index.html']){
  const src=read(file);
- assert.ok(/<html[^>]*lang="en"/.test(src),'Missing English first paint: '+file);
+ assert.ok(/<html[^>]*lang="zh-CN"/.test(src),'Missing Chinese first paint: '+file);
 }
 assert.ok(read('public/pawsibly-innocent/game.js').includes('morrowwish-language-change'));
 assert.ok(read('public/elsewhere/dreams.js').includes('return "en"')); 
