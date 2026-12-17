@@ -83,7 +83,7 @@ export async function handleVipRequest(request,env){
     return protectedAsset(request,env,url);
   }
   if(path==="/vip"||path==="/vip/"){
-    const response=await env.ASSETS.fetch(new Request(new URL("/vip/index.html"+url.search,request.url),request));
+    const response=await env.ASSETS.fetch(new Request(new URL("/vip/"+url.search,request.url),request));
     return new Response(response.body,{status:response.status,headers:noStore(response.headers)});
   }
   return new Response("Not found",{status:404,headers:noStore()});
