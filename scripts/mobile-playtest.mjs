@@ -74,20 +74,20 @@ try{
           assert.equal(await music.getAttribute('aria-pressed'),musicPressed,'Mobile music button should restore');
           await page.locator('#menuClose').tap();
          }
-        if(game.slug==='flip-dash'){
+        if(['flip-dash','parcel-panic'].includes(game.slug)){
           for(const selector of ['.mw-settings-music','.mw-settings-sfx']){
             const button=dock.locator(selector);
             const bounds=await button.boundingBox();
             assert.ok(bounds&&bounds.x>=-2&&bounds.x+bounds.width<=width+2,
-              'Flip Dash audio button must fit at '+width+'px: '+selector);
+              game.slug+' audio button must fit at '+width+'px: '+selector);
             // A first music tap may ask the browser to unlock playback rather than
             // toggle the preference; exercise the deterministic sound-effects toggle.
             if(selector==='.mw-settings-sfx'){
               const initial=await button.getAttribute('aria-pressed');
               await button.tap();
-              assert.notEqual(await button.getAttribute('aria-pressed'),initial,'Flip Dash sound switch should toggle');
+              assert.notEqual(await button.getAttribute('aria-pressed'),initial,game.slug+' sound switch should toggle');
               await button.tap();
-              assert.equal(await button.getAttribute('aria-pressed'),initial,'Flip Dash sound switch should restore');
+              assert.equal(await button.getAttribute('aria-pressed'),initial,game.slug+' sound switch should restore');
             }
           }
         }

@@ -26,6 +26,6 @@ assert.equal(casefilesScope.full,false,'casefiles-only launch uses targeted rout
 assert.equal(prScope(['src/casefiles-access.js','public/game-settings.js']).full,true,'shared public runtime continues to require broad regression');
 const bundled=prScope(['src/worker.js','src/casefiles-views.js','src/casefiles-payload-14.js','scripts/build-pages.mjs']);
 assert.equal(bundled.full,false,'worker-only case payloads follow the protected route gate');
-const mixedCatalog=['src/worker.js','src/casefiles-views.js','src/casefiles-payload-14.js','scripts/build-pages.mjs','scripts/browser-test-pawsibly.mjs','scripts/mobile-playtest.mjs','public/flip-dash/index.html'];
-s=prScope(mixedCatalog);assert.equal(s.full,false);assert.equal(s.policy,true);assert.equal(s.paw,'full');assert.deepEqual(s.mini,['flip-dash']);
+const mixedCatalog=['src/worker.js','src/casefiles-views.js','src/casefiles-payload-14.js','scripts/build-pages.mjs','scripts/browser-test-pawsibly.mjs','scripts/mobile-playtest.mjs','public/flip-dash/index.html','public/parcel-panic/index.html'];
+s=prScope(mixedCatalog);assert.equal(s.full,false);assert.equal(s.policy,true);assert.equal(s.paw,'full');assert.deepEqual(s.mini,['flip-dash','parcel-panic']);
 assert.equal(prScope([...mixedCatalog,'public/audio-dock.js']).full,true,'a shared audio runtime edit always requires broad QA');

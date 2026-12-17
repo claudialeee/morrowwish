@@ -26,7 +26,7 @@ export function prScope(paths,catQA=null){
  // Keep their premerge gate focused on syntax, the VIP regression, and build routing.
  const vipFiles=new Set(['.github/workflows/test-release-contracts.yml','docs/xhs-vip-access.md','.github/workflows/deploy-cloudflare.yml','package.json','public/vip/index.html','scripts/build-pages.mjs','scripts/pr-merge-scope.mjs','scripts/test-pr-merge-scope.mjs','scripts/test-vip-access.mjs','src/vip-access.js','src/worker.js','src/casefiles-access.js','src/casefiles-content.js','scripts/test-casefiles-access.mjs','scripts/test-vercel-static-routing.mjs','scripts/test-starbell-site-entry.mjs','scripts/test-attribution-links.mjs']);
  const privateRoute=p=>vipFiles.has(p)||/^src\/casefiles-(views|payload-[0-9]{2})\.js$/.test(p);
- const caseMixed=p=>/^public\/flip-dash\//.test(p)||p==='scripts/browser-test-pawsibly.mjs'||p==='scripts/mobile-playtest.mjs';
+ const caseMixed=p=>/^public\/(flip-dash|parcel-panic)\//.test(p)||p==='scripts/browser-test-pawsibly.mjs'||p==='scripts/mobile-playtest.mjs';
  if(paths.length&&paths.every(privateRoute)){
   out.home=out.dashboard=out.analytics=out.policy=out.full=false;
   out.cat=out.paw='none';mini.clear();
@@ -34,7 +34,7 @@ export function prScope(paths,catQA=null){
   // Explicitly retain the game checks changed by this release, not all games.
   out.home=out.dashboard=out.analytics=out.full=false;out.policy=true;
   out.cat='none';out.paw=paths.includes('scripts/browser-test-pawsibly.mjs')?'full':'none';
-  mini.clear();if(paths.some(p=>p.startsWith('public/flip-dash/')))mini.add('flip-dash');
+  mini.clear();for(const game of ['flip-dash','parcel-panic'])if(paths.some(p=>p.startsWith('public/'+game+'/')))mini.add(game);
  }
  out.mini=[...mini].sort();return out;
 }
