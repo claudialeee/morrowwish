@@ -29,6 +29,7 @@ assert.equal(response.status,200);
 const html=await response.text();
 assert.match(html,/href="\/vip\/content\/cat-bond\/manifest\.webmanifest"/,"root-relative game manifest is routed through the gate");
 assert.match(html,/src="\/vip\/content\/lang\.js"/,"shared scripts are routed through the gate");
+assert.match(html,/href="\\/vip\\/"/,"game home links return to the gated collection");
 assert.equal(response.headers.get("Cache-Control"),"no-store, max-age=0");
 assert.equal(response.headers.get("ETag"),null,"rewritten assets do not retain stale validators");
 response=await handleVipRequest(req("/vip/content/game-fullscreen.js",{headers:{Cookie:cookieHeader}}),env);assert.equal(response.status,200,"shared fullscreen helper is available through the gate");
