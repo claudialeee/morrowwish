@@ -16,7 +16,6 @@ on:
       - 'scripts/fetch-cat-music.sh'
       - 'scripts/discovery.mjs'
       - 'cloudflare-pages/wrangler.jsonc'
-      - '.github/workflows/deploy-cloudflare.yml'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:
