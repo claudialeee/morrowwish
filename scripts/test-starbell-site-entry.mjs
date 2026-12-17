@@ -7,7 +7,8 @@ for(const mode of ['portrait','landscape'])assert.ok(rpg.includes('https://morro
 assert.doesNotMatch(rpg,/pages\.dev/);
 assert.ok(fs.statSync('public/art/starbell-cover.webp').size>10000);
 assert.match(home,/href="\/cat-bond\/"/);
-const source=fs.readFileSync('src/worker.js','utf8').replace('import {api} from "./analytics.js";','const api=()=>new Response("api");');
+const source=fs.readFileSync('src/worker.js','utf8').replace('import {api} from "./analytics.js";','const api=()=>new Response("api");')
+  .replace('import {handleVipRequest} from "./vip-access.js";','const handleVipRequest=async request=>{const p=new URL(request.url).pathname;if(p==="/vip/status")return Response.json({authorized:false});if(p.startsWith("/vip/content/"))return new Response("Access code required",{status:401});return null;};');
 const worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
 const env={ASSETS:{fetch:async()=>new Response('static bytes')}};
 const request=p=>new Request('https://morrowwish.pages.dev'+p);
