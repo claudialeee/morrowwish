@@ -1,5 +1,6 @@
 /* Morrow Wish unified language switch. No external translation requests or tracking. */
 // Release-scope marker: language entry-point changes receive site-level browser QA.
+// Keep the first-visit Simplified Chinese behavior covered by the scoped release check.
 (()=>{"use strict";
 const KEY="morrowwish.language";
 let lang=(()=>{let explicit=null;
