@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import {handleVipRequest} from "../src/vip-access.js";
+
+const secret="test-code-for-vip";
+const files=new Map([
+ ["/cat-bond/index.html",new Response('<link rel="manifest" href="/cat-bond/manifest.webmanifest"><script src="/lang.js"></script><img src="assets/cat.webp">',{headers:{"Content-Type":"text/html; charset=utf-8","ETag":"old"}})],
+ ["/lang.js",new Response('fetch("/api/session"); const game="/cat-bond/js/game.js";',{headers:{"Content-Type":"application/javascript"}})],
+ ["/cat-bond/manifest.webmanifest",new Response('{"start_url":"/cat-bond/"}',{headers:{"Content-Type":"application/manifest+json"}})]
+]);
+const env={VIP_ACCESS_CODE:secret,ASSETS:{async fetch(request){const path=new URL(request.url).pathname;return files.get(path)||new Response("missing",{status:404});}}};
+const req=(path,init={})=>new Request("https://morrowwish.pages.dev"+path,init);
+
+let response=await handleVipRequest(req("/vip/content/cat-bond/index.html"),env);
+assert.equal(response.status,401,"protected game page rejects visitors without a session");
+response=await handleVipRequest(req("/vip/content/lang.js"),env);
+assert.equal(response.status,401,"game scripts reject visitors without a session");
+response=await handleVipRequest(req("/vip/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:"wrong"})}),env);
+assert.equal(response.status,401,"incorrect extraction code is rejected");
+response=await handleVipRequest(req("/vip/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:secret})}),env);
+assert.equal(response.status,200,"correct extraction code is accepted");
+const cookie=response.headers.get("Set-Cookie");
+assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/);assert.match(cookie,/SameSite=Lax/);
+const cookieHeader=cookie.split(";")[0];
+response=await handleVipRequest(req("/vip/status",{headers:{Cookie:cookieHeader}}),env);
+assert.deepEqual(await response.json(),{authorized:true},"browser session is recognized");
+response=await handleVipRequest(req("/vip/content/cat-bond/index.html",{headers:{Cookie:cookieHeader}}),env);
+assert.equal(response.status,200);
+const html=await response.text();
+assert.match(html,/href="\/vip\/content\/cat-bond\/manifest\.webmanifest"/,"root-relative game manifest is routed through the gate");
+assert.match(html,/src="\/vip\/content\/lang\.js"/,"shared scripts are routed through the gate");
+assert.equal(response.headers.get("Cache-Control"),"no-store, max-age=0");
+assert.equal(response.headers.get("ETag"),null,"rewritten assets do not retain stale validators");
+response=await handleVipRequest(req("/vip/content/lang.js",{headers:{Cookie:cookieHeader}}),env);
+const js=await response.text();
+assert.match(js,/fetch\("\/api\/session"\)/,"public analytics API is left intact");
+assert.match(js,/\/vip\/content\/cat-bond\/js\/game\.js/,"dynamic game asset paths remain behind the gate");
+response=await handleVipRequest(req("/vip/content/cat-bond/index.html",{headers:{Cookie:"mw_vip=1.invalid"}}),env);
+assert.equal(response.status,401,"forged cookie is rejected");
+response=await handleVipRequest(req("/vip/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:secret})}),{ASSETS:env.ASSETS});
+assert.equal(response.status,503,"missing production secret fails closed");
+console.log("VIP access tests passed: login, signed session, protected HTML/JS, path rewriting, cache headers, and fail-closed configuration.");
