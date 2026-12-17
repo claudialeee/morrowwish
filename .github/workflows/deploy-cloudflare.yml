@@ -501,6 +501,7 @@ jobs:
           npx playwright install --with-deps chromium
           python3 -m http.server 8765 --bind 127.0.0.1 --directory public > /tmp/mw-language-server.log 2>&1 &
           sleep 2
+          node scripts/check-language.mjs
           LANGUAGE_QA_HOME_ONLY=1 node scripts/language-browser-smoke.mjs
           node scripts/test-dashboard-history-browser.mjs
       - name: Verify only changed standalone games in both languages
