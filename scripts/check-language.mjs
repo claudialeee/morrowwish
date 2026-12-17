@@ -73,7 +73,7 @@ for(const source of mustTranslate){
  assert.ok(!/[\u3400-\u9fff]/.test(output),'English translation leaked Chinese: '+source+' -> '+output);
 }
 const lang=read('public/lang.js');
-assert.ok(lang.includes('return "zh"; // Simplified Chinese for first-time visitors'),'First visit must default to Simplified Chinese');
+assert.ok(/return "zh";\s*\/\/ Simplified Chinese/.test(lang),'First visit must default to Simplified Chinese');
 for(const file of ['public/index.html','public/cat-bond/index.html','public/pawsibly-innocent/index.html','public/tiny-town/index.html','public/elsewhere/index.html','public/flip-dash/index.html','public/parcel-panic/index.html','public/pocket-aquarium/index.html']){
  const src=read(file);
  assert.ok(/<html[^>]*lang="zh-CN"/.test(src),'Missing Chinese first paint: '+file);
