@@ -43,7 +43,7 @@ function noStore(headers={}){
 }
 function rewriteVipReferences(source){
   const names=VIP_ROOT_NAMES.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
-  const re=new RegExp(String.raw`([\"'(=:\\s])/(${names})(?=/|[?#\"'()\\s])`,"g");
+  const re=new RegExp(String.raw`([\"'(=:\s])/(${names})(?=/|[?#\"'()\s])`,"g");
   return source.replace(re,"$1/vip/content/$2");
 }
 async function protectedAsset(request,env,url){
