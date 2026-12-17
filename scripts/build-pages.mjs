@@ -105,7 +105,7 @@ const router = fs.readFileSync(path.join(base, 'src', 'worker.js'), 'utf8')
 if (!analytics.includes('async function api') || !router.includes('ASSETS.fetch')) {
   throw new Error('Unexpected worker source: check the Pages build script before deploying.');
 }
-fs.writeFileSync(path.join(out, '_worker.js'), analytics + '\n' + router);
+fs.writeFileSync(path.join(out, '_worker.js'), analytics + '\n' + vipAccess + '\n' + router);
 if(workerOnly){console.log('Built protected Worker only, without game asset staging');process.exit(0);}
 
 // Pages advanced mode otherwise invokes the Worker for static files as well.
