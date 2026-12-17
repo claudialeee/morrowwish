@@ -65,7 +65,7 @@ for(const [file,routeName] of [["studio-audio.js","route"],["studio-music.js","s
   const protectedScript=await handleVipRequest(req("/vip/content/"+file,{headers:{Cookie:cookieHeader}}),env);
   assert.equal(protectedScript.status,200);
   const routed=await protectedScript.text();
-  const routeSetup=routed.split("\n").filter(line=>/const pathParts=|const (route|slug)=/.test(line)).slice(0,2).join("\n");
+  const routeSetup=routed.split("\n").filter(line=>/location\.pathname\.replace\(|const (vipIndex|route|slug)=/.test(line)).slice(0,3).join("\n");
   for(const game of ["cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium"]){
     for(const path of ["/"+game+"/","/vip/content/"+game+"/"]){
       const readRoute=new Function("location",routeSetup+"\nreturn "+routeName+";");

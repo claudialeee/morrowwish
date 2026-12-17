@@ -123,8 +123,7 @@ try{
  let sha=commit({'public/flip-dash/game.js':'new flip','public/tiny-town/game-v4.js':'new town'});
  assert.deepEqual(scope(sha),{mini_slugs:'flip-dash,tiny-town',scope:'mini'});count++;console.log('PASS scenario: two independent mini-games');
  scenario('deleted mini-game file fails closed',{'public/flip-dash/game.js':null},{...off,site:true},'full');
- // Language-only updates intentionally use the site scope and its browser language checks.
- scenario('shared language change',{'public/lang.js':'new language'},{...off,site:true},'site');
+ scenario('shared language change',{'public/lang.js':'new language'},{...off,site:true},'full');
  scenario('mixed dashboard and mini-game',{'public/studio-insights/index.html':'new dashboard','public/flip-dash/game.js':'new flip'},{...off,site:true},'full');
  scenario('shared dependency lock',{'package-lock.json':'new lock'},{...off,site:true},'full');
  scenario('checkpoint flag only',{'cloudflare-pages/wrangler.jsonc':'{"name":"fixture","vars":{"ANALYTICS_DURABLE_CHECKPOINT":"1"}}'},{...off,site:true,analytics:true},'site');

@@ -4,9 +4,9 @@
  * https://en.freepd.cn/music — CC0 / commercial use permitted.
  * Existing game sound effects are separate; no synthesised one-note music. */
 (()=>{'use strict';
- // Use a path-segment regex so the VIP asset rewriter cannot change the separator.
- const pathParts=location.pathname.match(/[^/]+/g)||[];
- const slug=(pathParts[0]==='vip'&&pathParts[1]==='content'?pathParts[2]:pathParts[0])||'';
+ const pathParts=location.pathname.split('/').filter(Boolean);
+ const vipIndex=pathParts.indexOf('content');
+ const slug=vipIndex>=0?(pathParts[vipIndex+1]||''):(pathParts[0]||'');
  const catalog={
    'tiny-town': {
      title:'Happy Whistling Ukulele',zh:'开心的口哨与尤克里里',genre:'bright acoustic',
