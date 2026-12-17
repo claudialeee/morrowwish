@@ -343,7 +343,7 @@ jobs:
               if [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(scripts/stage-starbell-production\.mjs|scripts/starbell-production-pin\.json)$' /tmp/mw-release-paths; then
                 scope=starbell
               fi
-              if [ "$scope" != starbell ] && [ "$scope" != dashboard ] && [ "$scope" != mini ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*|vip/.*)|src/(analytics(-checkpoint)?|worker|vip-access)\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|stage-cat-media|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing|test-vip-live-assets)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json|package\.json)$' /tmp/mw-release-paths; then
+              if [ "$scope" != starbell ] && [ "$scope" != dashboard ] && [ "$scope" != mini ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(public/(index\.html|hub\.css|zh-site\.js|telemetry\.js|studio-insights/.*|vip/.*)|src/(analytics(-checkpoint)?|worker|vip-access)\.js|cloudflare-pages/(analytics-checkpoint-v1\.sql|wrangler\.jsonc)|scripts/(check-source|test-analytics-integrity|test-analytics-checkpoint|test-dashboard-sorting|test-dashboard-history-browser|language-browser-smoke|build-pages|stage-cat-media|stage-starbell-production|test-starbell-site-entry|test-vercel-static-routing|verify-vercel-static-routing|test-vip-live-assets|test-vip-browser-render)\.mjs|scripts/starbell-production-pin\.json|\.github/workflows/(deploy-cloudflare|verify-vercel-static-routing|d1-analytics-checkpoint)\.yml|AGENTS\.md|vercel\.json|package\.json)$' /tmp/mw-release-paths; then
                 # The only config-only exception is the existing analytics checkpoint flag.
                 # A binding, project, runtime or other config change must fail closed.
                 if python3 - "$base" "$GITHUB_SHA" <<'PY'
@@ -645,6 +645,19 @@ jobs:
           echo "Public Cat Bond HTTP: $public_cat"
           test "$public_cat" = 200
           echo "VIP live verification passed: code, session, seven protected games, shared assets, and unchanged public routes."
+      - name: Verify all seven VIP games render in real Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          node scripts/test-vip-browser-render.mjs
+      - name: Save VIP browser-render diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vip-browser-render-diagnostics
+          path: test-results/vip-*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify CDN cache policy and exact representative media
         if: steps.scope.outputs.scope == 'cdn'
         run: |
