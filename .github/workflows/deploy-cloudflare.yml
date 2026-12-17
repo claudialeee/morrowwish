@@ -649,6 +649,8 @@ jobs:
           test "$public_cat" = 200
           echo "VIP live verification passed: code, session, seven protected games, shared assets, and unchanged public routes."
       - name: Verify all seven VIP games render in real Chromium
+        env:
+          VIP_ACCESS_CODE: W7mQ4p9K
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
