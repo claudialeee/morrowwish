@@ -97,8 +97,11 @@ const analytics = 'const SOCIAL_CAMPAIGN='+JSON.stringify(social)+';\n'
     .replace('import {nativeYouTubeSnapshot,nativeYouTubeRoute} from "./youtube-native.js";','')
     .replace('import {nativeInstagramSnapshot,nativeInstagramRoute} from "./instagram-native.js";','')
     .replace('export async function api', 'async function api');
+const vipAccess = fs.readFileSync(path.join(base, 'src', 'vip-access.js'), 'utf8')
+  .replace(/^export /gm, '');
 const router = fs.readFileSync(path.join(base, 'src', 'worker.js'), 'utf8')
-  .replace('import {api} from "./analytics.js";', '');
+  .replace('import {api} from "./analytics.js";', '')
+  .replace('import {handleVipRequest} from "./vip-access.js";', '');
 if (!analytics.includes('async function api') || !router.includes('ASSETS.fetch')) {
   throw new Error('Unexpected worker source: check the Pages build script before deploying.');
 }
@@ -110,7 +113,7 @@ if(workerOnly){console.log('Built protected Worker only, without game asset stag
 // and the empty analytics shim are static; neither needs a Worker.
 const workerRoutes = {
   version: 1,
-  include: ['/api/*', '/go/*', '/starbell', '/starbell/_api', '/starbell/_api/*'],
+  include: ['/api/*', '/go/*', '/starbell', '/starbell/_api', '/starbell/_api/*', '/vip/*'],
   exclude: []
 };
 fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify(workerRoutes, null, 2) + '\n');
@@ -122,10 +125,10 @@ const shim=path.join(out,'_vercel','insights','script.js');
 fs.mkdirSync(path.dirname(shim),{recursive:true});
 fs.writeFileSync(shim,'');
 const invokes=p=>workerRoutes.include.some(r=>r.endsWith('*')?p.startsWith(r.slice(0,-1)):p===r);
-for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/starbell/','/starbell/assets/a.webp','/starbell/js/main.js','/starbell/release-version.json','/release-version.json']){
+for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/starbell/','/starbell/assets/a.webp','/starbell/js/main.js','/starbell/release-version.json','/release-version.json','/vip/content/cat-bond/js/game.js','/vip/content/styles.css']){
  if(invokes(p))throw Error('Static route triggers Worker: '+p);
 }
-for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save']){
+for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save','/vip/','/vip/auth','/vip/status','/vip/content/cat-bond/index.html']){
  if(!invokes(p))throw Error('Required dynamic route bypasses Worker: '+p);
 }
 console.log('Built Cloudflare Pages assets; static routes do not invoke Worker.');
