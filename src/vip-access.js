@@ -79,6 +79,7 @@ export async function handleVipRequest(request,env){
     const token=expires+"."+await signature(secret,expires);
     return Response.json({ok:true},{headers:noStore({"Set-Cookie":VIP_COOKIE+"="+token+"; Path=/vip/; Max-Age="+VIP_TTL+"; HttpOnly; Secure; SameSite=Lax"})});
   }
+  if(path==="/vip/status")return Response.json({authorized:await hasVipAccess(request,env.VIP_ACCESS_CODE)},{headers:noStore()});
   if(path==="/vip/logout"){
     return new Response(null,{status:303,headers:noStore({Location:"/vip/","Set-Cookie":VIP_COOKIE+"=; Path=/vip/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"})});
   }
