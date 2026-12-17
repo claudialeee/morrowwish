@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {handleVipRequest} from "../src/vip-access.js";
 
 const secret="test-code-for-vip";
@@ -57,4 +58,19 @@ response=await handleVipRequest(req("/vip/content/cat-bond/index.html",{headers:
 assert.equal(response.status,401,"forged cookie is rejected");
 response=await handleVipRequest(req("/vip/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:secret})}),{ASSETS:env.ASSETS});
 assert.equal(response.status,503,"missing production secret fails closed");
+// Audio must identify the same game on both public and protected paths, even after asset rewriting.
+for(const [file,routeName] of [["studio-audio.js","route"],["studio-music.js","slug"],["game-settings.js","route"],["audio-dock.js","route"]]){
+  const source=readFileSync(new URL("../public/"+file,import.meta.url),"utf8");
+  files.set("/"+file,new Response(source,{headers:{"Content-Type":"application/javascript"}}));
+  const protectedScript=await handleVipRequest(req("/vip/content/"+file,{headers:{Cookie:cookieHeader}}),env);
+  assert.equal(protectedScript.status,200);
+  const routed=await protectedScript.text();
+  const routeSetup=routed.split("\n").filter(line=>/location\.pathname\.replace\(|const (vipIndex|route|slug)=/.test(line)).slice(0,3).join("\n");
+  for(const game of ["cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium"]){
+    for(const path of ["/"+game+"/","/vip/content/"+game+"/"]){
+      const readRoute=new Function("location",routeSetup+"\nreturn "+routeName+";");
+      assert.equal(readRoute({pathname:path}),game,file+" misidentifies "+path+" after VIP URL rewriting");
+    }
+  }
+}
 console.log("VIP access tests passed: login, signed session, protected HTML/JS, path rewriting, cache headers, and fail-closed configuration.");

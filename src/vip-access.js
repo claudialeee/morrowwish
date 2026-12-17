@@ -41,7 +41,14 @@ async function hasVipAccess(request,secret){
 function noStore(headers={}){
   const out=new Headers(headers);out.set("Cache-Control","no-store, max-age=0");out.set("X-Content-Type-Options","nosniff");out.delete("Content-Length");out.delete("Content-Encoding");out.delete("ETag");out.delete("Content-MD5");return out;
 }
-function rewriteVipReferences(source){
+const VIP_AUDIO_ROUTE_SCRIPTS=new Set(["/studio-audio.js","/studio-music.js","/game-settings.js","/audio-dock.js"]);
+function rewriteVipReferences(source,path){
+  // Shared audio and settings code must read the same game path on both entrances.
+  // Rewrite only its pathname parsing, before rewriting root navigation and asset URLs.
+  if(VIP_AUDIO_ROUTE_SCRIPTS.has(path)){
+    source=source.replace(/\blocation\.pathname\.split\((["'])\/\1\)\.filter\(Boolean\)/g,
+      String.raw`(location.pathname.replace(/^\/vip\/content(?=\/)/,'').match(/[^/]+/g)||[])`);
+  }
   const names=VIP_ROOT_NAMES.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
   const quotedPath=new RegExp("([\"'`])/("+names+")(?=/|[?#\"'`])","g");
   const cssPath=new RegExp("(url\\(\\s*)/("+names+")(?=/|[?#)\\s])","gi");
@@ -58,7 +65,7 @@ async function protectedAsset(request,env,url){
   if(request.method==="HEAD")return new Response(null,{status:upstream.status,headers:noStore(upstream.headers)});
   if(!/(text\/|javascript|json|xml)/i.test(type))return new Response(upstream.body,{status:upstream.status,headers:noStore(upstream.headers)});
   const text=await upstream.text();
-  const rewritten=rewriteVipReferences(text);
+  const rewritten=rewriteVipReferences(text,suffix);
   return new Response(rewritten,{status:upstream.status,headers:noStore(upstream.headers)});
 }
 export async function handleVipRequest(request,env){
