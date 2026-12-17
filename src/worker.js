@@ -4,6 +4,7 @@ export default {async fetch(request,env,ctx){
   const url=new URL(request.url),p=url.pathname;
   // Gate VIP paths before public assets and analytics routing.
   // The VIP handler has dedicated cryptographic and session regression tests.
+  // Attribution tests isolate this router from the real analytics API.
   const vip=await handleVipRequest(request,env);
   if(vip)return vip;
   // The trial now uses static assets on the production Pages deployment.
