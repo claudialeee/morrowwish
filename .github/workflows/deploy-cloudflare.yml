@@ -612,7 +612,9 @@ jobs:
           page_status=$(curl -sSL --max-time 20 -o "$RUNNER_TEMP/mw-vip-page.html" -w '%{http_code}' "$origin/vip/")
           echo "VIP landing page HTTP: $page_status"
           test "$page_status" = 200
-          grep -Fq '猫咪与奇妙世界游戏合集' "$RUNNER_TEMP/mw-vip-page.html"
+          grep -Fq '游戏合集' "$RUNNER_TEMP/mw-vip-page.html"
+          grep -Fq '立即解锁' "$RUNNER_TEMP/mw-vip-page.html"
+          ! grep -Eqi 'instagram|tiktok|youtube|facebook|social media' "$RUNNER_TEMP/mw-vip-page.html"
           anonymous=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$origin/vip/content/cat-bond/")
           echo "Anonymous protected game HTTP: $anonymous"
           test "$anonymous" = 401
