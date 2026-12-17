@@ -1,0 +1,89 @@
+const VIP_COOKIE = "mw_vip";
+const VIP_TTL = 30 * 24 * 60 * 60;
+const VIP_ROOT_NAMES = [
+  "cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium",
+  "art","audio","icons","fonts","lang.js","zh-site.js","zh-stories.js","zh-polish.js","zh-mini.js",
+  "telemetry.js","social-share.js","styles.css","upgrade.css","mini-frame-fullscreen.css",
+  "gamepix-hosted.js","gamepix-hosted.css","studio-audio.js","studio-music.js","game-settings.js",
+  "audio-dock.js","mini-achievements.js","playtest-pulse.js","ghost.js","game.js","upgrade.js",
+  "mini-frame-fullscreen.js","_vercel","manifest.webmanifest","privacy"
+];
+const encoder = new TextEncoder();
+function bytesEqual(a,b){
+  if(a.length!==b.length)return false;
+  let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];
+  return diff===0;
+}
+function base64url(bytes){
+  let s="";for(const b of bytes)s+=String.fromCharCode(b);
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+async function signature(secret,expires){
+  const key=await crypto.subtle.importKey("raw",encoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  return base64url(new Uint8Array(await crypto.subtle.sign("HMAC",key,encoder.encode("morrowwish-vip:"+expires))));
+}
+function cookieValue(request){
+  const raw=request.headers.get("Cookie")||"";
+  for(const part of raw.split(";")){
+    const [name,...rest]=part.trim().split("=");
+    if(name===VIP_COOKIE)return rest.join("=");
+  }
+  return "";
+}
+async function hasVipAccess(request,secret){
+  if(!secret)return false;
+  const value=cookieValue(request),dot=value.indexOf(".");
+  if(dot<1)return false;
+  const expires=Number(value.slice(0,dot)),provided=value.slice(dot+1);
+  if(!Number.isSafeInteger(expires)||expires<=Math.floor(Date.now()/1000)||expires>Date.now()/1000+VIP_TTL+60)return false;
+  try{return bytesEqual(encoder.encode(provided),encoder.encode(await signature(secret,expires)));}catch{return false;}
+}
+function noStore(headers={}){
+  const out=new Headers(headers);out.set("Cache-Control","no-store, max-age=0");out.set("X-Content-Type-Options","nosniff");out.delete("Content-Length");out.delete("Content-Encoding");out.delete("ETag");out.delete("Content-MD5");return out;
+}
+function rewriteVipReferences(source){
+  const names=VIP_ROOT_NAMES.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
+  const re=new RegExp(String.raw`([\"'(=:\s])/(${names})(?=/|[?#\"'()\s])`,"g");
+  return source.replace(re,"$1/vip/content/$2");
+}
+async function protectedAsset(request,env,url){
+  const suffix=url.pathname.slice("/vip/content".length)||"/";
+  const origin=new URL(request.url);origin.pathname=suffix;origin.search=url.search;
+  const upstream=await env.ASSETS.fetch(new Request(origin.toString(),request));
+  if(!upstream.ok)return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers:noStore(upstream.headers)});
+  const type=upstream.headers.get("Content-Type")||"";
+  if(request.method==="HEAD")return new Response(null,{status:upstream.status,headers:noStore(upstream.headers)});
+  if(!/(text\/|javascript|json|xml)/i.test(type))return new Response(upstream.body,{status:upstream.status,headers:noStore(upstream.headers)});
+  const text=await upstream.text();
+  const rewritten=rewriteVipReferences(text);
+  return new Response(rewritten,{status:upstream.status,headers:noStore(upstream.headers)});
+}
+export async function handleVipRequest(request,env){
+  const url=new URL(request.url),path=url.pathname;
+  if(path!=="/vip"&&!path.startsWith("/vip/"))return null;
+  if(path==="/vip/auth"){
+    if(request.method!=="POST")return new Response("Method not allowed",{status:405,headers:noStore({Allow:"POST"})});
+    const secret=env.VIP_ACCESS_CODE;
+    if(!secret)return Response.json({error:"VIP access is not configured yet."},{status:503,headers:noStore()});
+    let code="";
+    try{const body=await request.json();code=String(body?.code??"").slice(0,200);}catch{}
+    if(!bytesEqual(encoder.encode(code),encoder.encode(secret)))return Response.json({error:"提取码不正确，请再试一次。",message:"Incorrect access code."},{status:401,headers:noStore()});
+    const expires=Math.floor(Date.now()/1000)+VIP_TTL;
+    const token=expires+"."+await signature(secret,expires);
+    return Response.json({ok:true},{headers:noStore({"Set-Cookie":VIP_COOKIE+"="+token+"; Path=/vip/; Max-Age="+VIP_TTL+"; HttpOnly; Secure; SameSite=Lax"})});
+  }
+  if(path==="/vip/status")return Response.json({authorized:await hasVipAccess(request,env.VIP_ACCESS_CODE)},{headers:noStore()});
+  if(path==="/vip/logout"){
+    return new Response(null,{status:303,headers:noStore({Location:"/vip/","Set-Cookie":VIP_COOKIE+"=; Path=/vip/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"})});
+  }
+  if(path==="/vip/content"||path.startsWith("/vip/content/")){
+    if(!await hasVipAccess(request,env.VIP_ACCESS_CODE))return new Response("Access code required",{status:401,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});
+    if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method not allowed",{status:405,headers:noStore({Allow:"GET, HEAD"})});
+    return protectedAsset(request,env,url);
+  }
+  if(path==="/vip"||path==="/vip/"){
+    const response=await env.ASSETS.fetch(new Request(new URL("/vip/index.html"+url.search,request.url),request));
+    return new Response(response.body,{status:response.status,headers:noStore(response.headers)});
+  }
+  return new Response("Not found",{status:404,headers:noStore()});
+}
