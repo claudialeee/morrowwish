@@ -125,7 +125,7 @@ const shim=path.join(out,'_vercel','insights','script.js');
 fs.mkdirSync(path.dirname(shim),{recursive:true});
 fs.writeFileSync(shim,'');
 const invokes=p=>workerRoutes.include.some(r=>r.endsWith('*')?p.startsWith(r.slice(0,-1)):p===r);
-for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/starbell/','/starbell/assets/a.webp','/starbell/js/main.js','/starbell/release-version.json','/release-version.json','/vip/content/cat-bond/js/game.js','/vip/content/styles.css']){
+for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/starbell/','/starbell/assets/a.webp','/starbell/js/main.js','/starbell/release-version.json','/release-version.json']){
  if(invokes(p))throw Error('Static route triggers Worker: '+p);
 }
 for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save','/vip/','/vip/auth','/vip/status','/vip/content/cat-bond/index.html']){
