@@ -5,6 +5,6 @@ assert.deepEqual(config.rewrites,[{source:'/(.*)',destination:'https://morrowwis
 const worker=fs.readFileSync('src/worker.js','utf8');
 assert.doesNotMatch(worker,/cat-bond-preview\.morrowwish\.pages\.dev|starbell-portrait-preview\.morrowwish\.pages\.dev/);
 const build=fs.readFileSync('scripts/build-pages.mjs','utf8');
-assert.match(build,/include: \['\/api\/\*', '\/go\/\*', '\/starbell', '\/starbell\/_api', '\/starbell\/_api\/\*'\]/);
+assert.match(build,/include: \['\/api\/\*', '\/go\/\*', '\/starbell', '\/starbell\/_api', '\/starbell\/_api\/\*', '\/vip\/\*'\]/);
 assert.match(build,/await stageStarbellProduction\(out\)/);
 console.log('PASS: fixed official domain, direct production CDN, isolated trial APIs');
