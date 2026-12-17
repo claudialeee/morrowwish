@@ -1,6 +1,8 @@
 // VIP access code rotation and Fix regex-safe VIP rewriting and verify all seven games in Chromium: 2026-12-16
 import {api} from "./analytics.js";
 import {handleVipRequest} from "./vip-access.js";
+import {handleCasefilesRequest} from "./casefiles-access.js";
+import {CASEFILES_CONTENT} from "./casefiles-content.js";
 export default {async fetch(request,env,ctx){
   const url=new URL(request.url),p=url.pathname;
   // Gate VIP paths before public assets and analytics routing.
@@ -10,6 +12,8 @@ export default {async fetch(request,env,ctx){
   // Keep the production gate ahead of public asset and analytics routing.
   const vip=await handleVipRequest(request,env);
   if(vip)return vip;
+  const casefiles=await handleCasefilesRequest(request,env,CASEFILES_CONTENT);
+  if(casefiles)return casefiles;
   // The trial now uses static assets on the production Pages deployment.
   // Only the slash redirect and intentionally disabled trial APIs need a Worker.
   if(p==="/starbell")return new Response(null,{status:308,headers:{Location:"/starbell/"+url.search,"Cache-Control":"no-store"}});
