@@ -11,6 +11,7 @@ const source=fs.readFileSync('src/worker.js','utf8')
   .replace(/^import \{api\} from "\.\/analytics\.js";\r?\n/m,'const api=()=>new Response("api");\n')
   .replace(/^import \{handleVipRequest\} from "\.\/vip-access\.js";\r?\n/m,'const handleVipRequest=async request=>{const p=new URL(request.url).pathname;if(p==="/vip/status")return Response.json({authorized:false});if(p.startsWith("/vip/content/"))return new Response("Access code required",{status:401});return null;};\n');
 assert.doesNotMatch(source,/^import \{handleVipRequest\}/m);
+assert.match(source,/const vip=await handleVipRequest\(request,env\);/);
 const worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
 const env={ASSETS:{fetch:async()=>new Response('static bytes')}};
 const request=p=>new Request('https://morrowwish.pages.dev'+p);
