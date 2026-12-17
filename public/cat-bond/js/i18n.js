@@ -20,6 +20,7 @@
   // over the shorter fragments they contain (e.g. 力量 before 力).
   var DICT = {
     // Newly surfaced first-capture conversion and progress CTAs. Keep both
+    '探索上一地区或达到推荐出战均级，即可解锁下一区域，无需收服指定属性猫咪。': 'Explore the previous region or reach the recommended team level to unlock the next area. No specific cat element is required.',
     // locales explicit so the English portal never leaks Han characters.
     '战斗奖励与详情': 'Battle rewards & stats',
     '双猫搭档已经准备好！下一场带上两只猫一起战斗，积攒合击能量，释放它们的专属合击。': 'Your duo is ready! Bring both cats to the next hunt to build Duo energy and unleash a special team move.',
