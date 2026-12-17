@@ -18,11 +18,6 @@ function base64url(bytes){
   let s="";for(const b of bytes)s+=String.fromCharCode(b);
   return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
-function fromBase64url(value){
-  const s=value.replace(/-/g,"+").replace(/_/g,"/");
-  const raw=atob(s+"=".repeat((4-s.length%4)%4));
-  return Uint8Array.from(raw,c=>c.charCodeAt(0));
-}
 async function signature(secret,expires){
   const key=await crypto.subtle.importKey("raw",encoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   return base64url(new Uint8Array(await crypto.subtle.sign("HMAC",key,encoder.encode("morrowwish-vip:"+expires))));
@@ -44,10 +39,7 @@ async function hasVipAccess(request,secret){
   try{return bytesEqual(encoder.encode(provided),encoder.encode(await signature(secret,expires)));}catch{return false;}
 }
 function noStore(headers={}){
-  const out=new Headers(headers);out.set("Cache-Control","no-store, max-age=0");out.set("X-Content-Type-Options","nosniff");return out;
-}
-function loginHtml(response){
-  return response;
+  const out=new Headers(headers);out.set("Cache-Control","no-store, max-age=0");out.set("X-Content-Type-Options","nosniff");out.delete("Content-Length");out.delete("Content-Encoding");out.delete("ETag");out.delete("Content-MD5");return out;
 }
 function rewriteVipReferences(source){
   const names=VIP_ROOT_NAMES.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
