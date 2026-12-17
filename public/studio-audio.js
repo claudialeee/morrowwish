@@ -1,7 +1,9 @@
 /* Morrow Wish — sound effects only. No background music or repeating audio.
    All tones are event-triggered and stop promptly. No external audio assets. */
 (()=>{'use strict';
-const route=location.pathname.split('/').filter(Boolean)[0];
+const pathParts=location.pathname.split('/').filter(Boolean);
+const vipIndex=pathParts.indexOf('content');
+const route=vipIndex>=0?(pathParts[vipIndex+1]||''):(pathParts[0]||'');
 const games=new Set(['pawsibly-innocent','elsewhere','tiny-town','flip-dash','parcel-panic','pocket-aquarium','cat-bond']);
 if(!games.has(route))return;
 const KEY='morrowwish-audio-enabled';
