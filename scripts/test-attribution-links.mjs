@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const source=fs.readFileSync('src/worker.js','utf8')
  .replace('import {api} from "./analytics.js";','')
+ .replace('import {handleVipRequest} from "./vip-access.js";','const handleVipRequest=async()=>null;')
  .replace('export default','const handler =');
 const handler=new Function('api',source+';return handler;')(
   ()=>new Response('api stub',{status:200})
