@@ -37,7 +37,7 @@ try {
     const page = await context.newPage();
     const pageErrors = [];
     const failedRequests = [];
-    page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("pageerror", error => pageErrors.push(error.stack || error.message));
     page.on("requestfailed", request => {
       try {
         const url = new URL(request.url());
