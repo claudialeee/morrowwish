@@ -1,4 +1,4 @@
-// VIP access code rotation and VIP asset audit plus real Chromium rendering verification: 2026-12-16
+// VIP access code rotation and Fix regex-safe VIP rewriting and verify all seven games in Chromium: 2026-12-16
 import {api} from "./analytics.js";
 import {handleVipRequest} from "./vip-access.js";
 export default {async fetch(request,env,ctx){
