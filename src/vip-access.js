@@ -52,7 +52,8 @@ async function protectedAsset(request,env,url){
   const upstream=await env.ASSETS.fetch(new Request(origin.toString(),request));
   if(!upstream.ok)return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers:noStore(upstream.headers)});
   const type=upstream.headers.get("Content-Type")||"";
-  if(request.method==="HEAD"||!/(text\/|javascript|json|xml)/i.test(type))return new Response(null,{status:upstream.status,headers:noStore(upstream.headers)});
+  if(request.method==="HEAD")return new Response(null,{status:upstream.status,headers:noStore(upstream.headers)});
+  if(!/(text\/|javascript|json|xml)/i.test(type))return new Response(upstream.body,{status:upstream.status,headers:noStore(upstream.headers)});
   const text=await upstream.text();
   const rewritten=rewriteVipReferences(text);
   return new Response(rewritten,{status:upstream.status,headers:noStore(upstream.headers)});
