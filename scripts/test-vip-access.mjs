@@ -3,8 +3,9 @@ import {handleVipRequest} from "../src/vip-access.js";
 
 const secret="test-code-for-vip";
 const files=new Map([
- ["/cat-bond/index.html",new Response('<link rel="manifest" href="/cat-bond/manifest.webmanifest"><script src="/lang.js"></script><img src="assets/cat.webp">',{headers:{"Content-Type":"text/html; charset=utf-8","ETag":"old"}})],
+ ["/cat-bond/index.html",new Response('<a href="/">Home</a><link rel="manifest" href="/cat-bond/manifest.webmanifest"><script src="/lang.js"></script><img src="assets/cat.webp">',{headers:{"Content-Type":"text/html; charset=utf-8","ETag":"old"}})],
  ["/lang.js",new Response('fetch("/api/session"); const game="/cat-bond/js/game.js";',{headers:{"Content-Type":"application/javascript"}})],
+ ["/game-fullscreen.js",new Response("window.fullscreen=true;",{headers:{"Content-Type":"application/javascript"}})],
  ["/cat-bond/manifest.webmanifest",new Response('{"start_url":"/cat-bond/"}',{headers:{"Content-Type":"application/manifest+json"}})]
 ]);
 const env={VIP_ACCESS_CODE:secret,ASSETS:{async fetch(request){const path=new URL(request.url).pathname;return files.get(path)||new Response("missing",{status:404});}}};
@@ -30,6 +31,7 @@ assert.match(html,/href="\/vip\/content\/cat-bond\/manifest\.webmanifest"/,"root
 assert.match(html,/src="\/vip\/content\/lang\.js"/,"shared scripts are routed through the gate");
 assert.equal(response.headers.get("Cache-Control"),"no-store, max-age=0");
 assert.equal(response.headers.get("ETag"),null,"rewritten assets do not retain stale validators");
+response=await handleVipRequest(req("/vip/content/game-fullscreen.js",{headers:{Cookie:cookieHeader}}),env);assert.equal(response.status,200,"shared fullscreen helper is available through the gate");
 response=await handleVipRequest(req("/vip/content/lang.js",{headers:{Cookie:cookieHeader}}),env);
 const js=await response.text();
 assert.match(js,/fetch\("\/api\/session"\)/,"public analytics API is left intact");
