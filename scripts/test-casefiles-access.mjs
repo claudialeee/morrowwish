@@ -136,11 +136,11 @@ assert.equal((await c('/vip/',shortCookie,revocationEnv)),null);
 console.log('Explicit revocation: old credentials/cookies refused, valid alias preserved, exact flag and fail-closed behavior verified.');
 
 
-// Actual paid puzzle contract: every answer, reason, reciprocal code, proof and review is playable.
+// Actual paid puzzle contract: every answer, reason, reciprocal code and review is playable.
 {
 const candidate=true;
 const names=CASEFILES_CONTENT.catalog.map(x=>x.slug);
-const errors=[],warnings=[],summary={cases:0,pages:0,scripts:0,questions:0,hashMatches:0,codePairs:0,proofPrompts:0,proofsFound:0,reviews:0};
+const errors=[],warnings=[],summary={cases:0,pages:0,scripts:0,questions:0,hashMatches:0,codePairs:0,reviews:0};
 const fail=(id,desc)=>errors.push(id+': '+desc);
 const warn=(id,desc)=>warnings.push(id+': '+desc);
 const check=(ok,id,desc)=>{if(!ok)fail(id,desc);return !!ok};
@@ -156,40 +156,6 @@ function flattenVisible(obj,output=[]){
   else if(Array.isArray(obj))obj.forEach(x=>flattenVisible(x,output));
   else if(obj&&typeof obj==='object')Object.entries(obj).filter(([k])=>!['image','art','kind','question','send','receive','receiveHash','id'].includes(k)).forEach(([,v])=>flattenVisible(v,output));
   return output
-}
-function detectProof(q,d,i,legacy){
- if(legacy)return {prompt:q.evidencePrompt,hashes:q.evidenceChecks,norm:legacyNorm,prefix:d.role+'|'+i+'|e|',max:36};
- const prefix=d.id+'|'+i+'|'+d.role+'|';
- if(q.partnerChecks)return {prompt:q.partnerPrompt,hashes:q.partnerChecks,norm:v6Norm,prefix:prefix+'p|',max:36};
- if(q.partnerProofHashes)return {prompt:q.partnerProofPrompt,hashes:q.partnerProofHashes,norm:v6Norm,prefix:prefix+'rebuildproof|',max:36};
- if(q.partnerHash)return {prompt:q.partnerPrompt,hashes:[q.partnerHash],norm:currentNorm,prefix:prefix+'p|',max:18};
- return null
-}
-function evidenceStrings(other,otherHtml,i){
- const stages=other.rounds||other.stages;
- const ret=[];
- for(let j=0;j<=i;j++){
-  const x=stages[j];if(x){flattenVisible(x.cards||x.card,ret);if(x.lead)flattenVisible(x.lead,ret);if(other.scene?.[j])flattenVisible(other.scene[j],ret)}
- }
- // Only current and previous unlocked opposite-role simulations, not unrelated branches or hidden answer fields.
- const sims=otherHtml.match(/const RECONSTRUCTIONS=(\{[^\n]+?\});/);
- if(sims)try{const parsed=JSON.parse(sims[1]);for(let j=0;j<=i;j++)if(parsed[other.id+other.role+j])flattenVisible(parsed[other.id+other.role+j],ret)}catch{}
- return ret
-}
-function findProof(p,texts){
- const set=new Set(p.hashes),found=new Map();
- for(const raw of texts){
-   // Search all normalized substrings; require an original substring no longer than the input max.
-   for(let a=0;a<raw.length;a++){
-     for(let b=a+1;b<=Math.min(raw.length,a+p.max);b++){
-       const s=p.norm(raw.slice(a,b));if(!s)continue;
-       const h=hash(p.prefix+s);
-       if(set.has(h)&&!found.has(h))found.set(h,s);
-     }
-   }
-   if(found.size===set.size)break
- }
- return [...found.values()]
 }
 function storageArgs(html){
  const items={getItem:[],setItem:[],removeItem:[]};
@@ -211,20 +177,33 @@ for(const name of names){
     for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)){try{new vm.Script(m[1],{filename:id});summary.scripts++}catch(e){fail(id,'JS syntax: '+e.message)}}
     if(candidate){
       check(!/内容提示|无需历史常识|无血腥|不宜计入首次体验|虚构案件 · 证物为原创情境复原/.test(html),id,'spoiler notice or stale boilerplate remains');
-      if(file!=='start.html')check(html.includes('href="/casefiles/library/"'),id,'role cannot return to directory');
+      if(file!=='start.html'){
+        check(html.includes('href="/casefiles/library/"'),id,'role cannot return to directory');
+        check(!/\bid=["'](?:proof|partnerProof|partnerEvidence)["']/.test(html),id,'mandatory literal evidence replay still rendered');
+      }
     }
     if(file==='start.html')bodyHook(html,id)
   }
   const A=dataOf(pages['a.html']),B=dataOf(pages['b.html']),ea=endOf(A),eb=endOf(B),legacy=!!A.rounds;
   check(A.role==='A'&&B.role==='B',name,'A/B role mismatch');
   check(A.title===B.title,name,'A/B title mismatch');
+  check(A.title===CASEFILES_CONTENT.cases[name].title,name,'catalog title does not match edited story title');
+  if(name==='c11'||name==='c22'){
+    const n=name.slice(1),path='/art/casefiles/'+name+'.webp';
+    for(const html of Object.values(pages)) check(html.includes(path),name,'replacement art missing on start or role page');
+    for(const html of [pages['a.html'],pages['b.html']]){
+      const key=storageArgs(html).getItem[0];
+      check(new RegExp('c?'+n+'[^\\s]*?(?:v[1-9]|rewrite|reissue)').test(key),name,'replacement case must not read old saves');
+    }
+  }
+
   check(A.hook===B.hook,name,'A/B hook mismatch');
   check(isDeepStrictEqual(ea,eb),name,'A/B reveal differs');
   check(legacy?ea.story?.length&&ea.story.every(x=>x.title?.trim()&&x.body?.trim()):ea.ending?.trim(),name,'missing ending story');
   check(Array.isArray(ea.review)&&ea.review.length===4,name,'review expected 4 entries');
   for(const [role,d,other,html,otherHtml] of [['A',A,B,pages['a.html'],pages['b.html']],['B',B,A,pages['b.html'],pages['a.html']]]){
     const id=name+'/'+role;
-    if(candidate)check(d.notice==='无',id,'notice data not removed');
+    if(candidate)check((d.notice==='无'||!d.notice),id,'notice data not removed');
     if(ea.narrative){
       // Hidden fields must either be removed or actually consumed by the verdict renderer.
       check(/(?:end|e)\.narrative/.test(html),id,'narrative data exists but never displayed')
@@ -245,16 +224,6 @@ for(const name of names){
         const a=answers.filter(x=>hash(pre+'a|'+x.id)===q.checkA),r=reasons.filter(x=>hash(pre+'r|'+x.id)===q.checkR);
         if(check(a.length===1,qid,'answer hash resolves to '+a.length+' options'))summary.hashMatches++;
         if(check(r.length===1,qid,'reason hash resolves to '+r.length+' options'))summary.hashMatches++;
-        const p=detectProof(q,d,i,legacy);
-        if(p){
-          summary.proofPrompts++;
-          check(p.prompt?.trim()&&p.hashes?.length&&p.hashes.every(h=>/^[a-f0-9]{8}$/.test(h)),qid,'missing or malformed proof checks');
-          if(p.hashes?.length){
-            const matches=findProof(p,evidenceStrings(other,otherHtml,i));
-            if(matches.length)summary.proofsFound++;
-            else fail(qid,'no accepted partner proof found in unlocked opposite-side evidence: '+p.prompt)
-          }
-        }
         const ix=i===0?0:i===1?1:role==='A'?2:3;
         const entry=ea.review?.[ix];
         if(check(entry?.prompt?.trim()&&entry.answer?.trim()&&entry.reason?.trim()&&(entry.explain||entry.explanation)?.trim(),qid,'review entry incomplete or lacks explanatory text')){
@@ -275,6 +244,7 @@ for(const name of names){
 
   assert.deepEqual(errors,[],errors.join('\n'));
   assert.deepEqual(warnings,[],warnings.join('\n'));
-  assert.deepEqual(summary,{cases:24,pages:72,scripts:60,questions:96,hashMatches:192,codePairs:96,proofPrompts:84,proofsFound:84,reviews:96});
-  console.log('All packaged puzzles, opposite-side proof availability, reveal parity, review explanations, progress reset, navigation and inline scripts verified.');
+  assert.deepEqual(summary,{cases:24,pages:72,scripts:60,questions:96,hashMatches:192,codePairs:96,reviews:96});
+  console.log('All packaged puzzles, reveal parity, review explanations, progress reset, navigation and inline scripts verified.');
 }
+
