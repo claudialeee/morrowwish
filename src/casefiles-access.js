@@ -114,7 +114,7 @@ async function caseCatalogPage(entry, file) {
     .replace(/　｜　'\+esc\(DATA\.notice\)\+'/g,'');
   // Dossier tasks use dark ink on a paper surface. The inherited dark panel
   // background made their prompts nearly invisible on desktop and mobile.
-  if(file!=='start.html' && page.includes('data-format="dossier"')){
+  if(file!=='start.html' && /<html\b[^>]*\bdata-format="dossier"[^>]*>/i.test(page)){
     page=page.replace('</head>',`<style id="case-task-contrast">
 html[data-studio][data-format="dossier"] #task{background:#f1e3d2!important;color:#34251f!important;border-color:#be9b82!important}
 html[data-studio][data-format="dossier"] #task :is(h2,.phase,.phase span,.mini,.qtext,.hint,.hint p,.hintText,#hintText){color:#573b32!important}
