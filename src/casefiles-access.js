@@ -230,6 +230,7 @@ function caseCatalogReturn(raw,content) {
   return t.root+(t.file||'start.html')+(role==='a'||role==='b'?'?role='+role:'');
 }
 const mwRole=u=>{const r=u.searchParams.get('role');return r==='a'||r==='b'?'?role='+r:''};
+// casefiles10 route: separate 10-case collection
 const CASE_TOP10=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23'];
 async function handleCasefilesCatalog(request,env,content,views) {
   const u0=new URL(request.url);
