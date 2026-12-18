@@ -102,8 +102,16 @@ async function caseCatalogPage(entry, file) {
   if(typeof entry?.gzip!=='string')return null;
   const bytes=Uint8Array.from(atob(entry.gzip),ch=>ch.charCodeAt(0));
   const pages=JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-  const page=Object.hasOwn(pages,file) ? pages[file] : null;
+  let page=Object.hasOwn(pages,file) ? pages[file] : null;
   if(typeof page!=='string'||!/^<!doctype html>/i.test(page))return null;
+  // Published mystery pages must never disclose plot-sensitive content notices.
+  // Strip the legacy start-page notice and both role-template renderers; keep the
+  // evidence, dialogue, role instructions, and game progression intact.
+  page=page.replace(/<p class="mature">内容提示：[^<]*<\/p>/g,'')
+    .replace(/"notice":"(?:[^"\\]|\\.)*"/g,'"notice":"无"')
+    .replace("'+(d.notice!=='无'?'<p class=\"notice\">内容提示：'+esc(d.notice)+'</p>':'')+'",'')
+    .replace(/<p class="small">'\+esc\(DATA\.notice\)\+'<\/p>/g,'')
+    .replace(/　｜　'\+esc\(DATA\.notice\)\+'/g,'');
   return file==='start.html' ? page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>') : page;
 }
 function caseCatalogTarget(path,content) {
