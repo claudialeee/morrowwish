@@ -98,6 +98,97 @@ export async function handleCasefilesRequest(request,env,content,views) {
 
 const CASE_LIBRARY = '/casefiles/library/';
 const CASE_CATALOG = '/casefiles/';
+
+// Interaction layer (2026-12-17): remote invite link, layered wrong-answer
+// feedback, in-world wording, waiting-player field actions, joint ending.
+// Applied at serve time so packaged payloads and their contract stay intact.
+const MW_WORDS=[
+ ['>确认答案</button>','>就按这个往下查</button>'],
+ ['>提交判断</button>','>就按这个往下查</button>'],
+ ['先选择一个结论和一条依据。','先定一个说法，再挑一条能撑住它的证物。'],
+ ["'本轮你提交'","'这一幕由你开口'"],
+ ["'本轮搭档提交'","'这一幕听搭档开口'"],
+ ["' 轮 <span> / </span> '","' 幕 <span>·</span> '"],
+ ['先听搭档手里那条线索，再选你们的结论和依据。','先听搭档说完，再把说法和证物一起摆上桌。'],
+ ['把你看到的告诉搭档。两人商量好，再选结论和理由。','把你看到的告诉搭档。商量好了，再一起定说法、挑证物。'],
+ ['先问搭档，再一起选结论和理由。','先问搭档，再一起定说法、挑证物。'],
+ ['先交换两端材料，再提交结论和依据。先听听搭档那边的消息，再想哪两件事能对得上。','先交换两端材料。听完搭档那边的消息，再想哪两件事能对得上。'],
+ ['卡住了 · 提示','卡住了 · 翻翻提示'],
+ ['>需要提示？</button>','>卡住了 · 翻翻提示</button>'],
+ ['<strong>结论：</strong>','<strong>我们定的说法：</strong>'],
+ ['<strong>依据：</strong>','<strong>钉住它的证物：</strong>'],
+ ['结案后，你们怎么做？','最后一件事，先和搭档商量好'],
+ ['本端调查笔记（不会同步到搭档）','随手记（可不记，不影响查案）'],
+ ['记下时间、编号、矛盾和待核实问题','想记一句就记，不记也行'],
+ ['记下搭档的关键信息','想记一句就记，不记也行'],
+ ['先和搭档商量。选哪种处理，不改变你们找到的事实，但会决定接下来谁出面、谁被保护。','先和搭档商量，两个人选同一个。选哪种处理，不改变你们找到的事实，但会决定接下来谁出面、谁被保护。选完读给搭档听，他那边也要点同一个。'],
+];
+const MW_WAIT_SCRIPT = `<script>(()=>{const WAIT='等搭档答对，再一起进下一幕。';
+document.addEventListener('click',e=>{if(e.target.id==='hintBtn'||e.target.id==='hint')window.__mwWrong=0;
+const la=e.target.closest&&e.target.closest('.last-act');if(la&&e.target.tagName==='BUTTON'&&!la.querySelector('.mw-same')){const p=document.createElement('p');p.className='mw-same';p.textContent='搭档那边点了吗？两边选同一个，才算定。';la.append(p);}});
+function build(host,nextBtn){const box=document.createElement('section');box.className='mw-wait';
+box.style.cssText='margin:1rem 0;padding:1rem;border:1px solid #a87561;border-radius:8px';
+box.innerHTML='<strong>这一幕，你在现场</strong><p style="margin:.4rem 0">搭档在定说法。你把这三件做完，他那边也该有消息了。</p>';
+const items=['我把本幕证物读完了','标了一句要告诉搭档的话（点证物里的段落）','想好一个要问搭档的问题'];
+let done=0;const status=document.createElement('p');status.setAttribute('aria-live','polite');
+for(const t of items){const b=document.createElement('button');b.type='button';b.textContent='○ '+t;
+b.style.cssText='display:block;width:100%;text-align:left;min-height:44px;margin:.4rem 0;padding:.6rem;font:inherit;border:1px solid #a87561;border-radius:6px;background:transparent;color:inherit;cursor:pointer';
+b.onclick=()=>{const on=b.dataset.on==='1';b.dataset.on=on?'':'1';b.textContent=(on?'○ ':'● ')+t;done+=on?-1:1;
+status.textContent=done>=3?'三件都做完了。在语音里喊搭档一声，他说答对了，再点「下一幕」。':'还剩 '+(3-done)+' 件。';};
+box.append(b);}
+const row=document.createElement('div');
+const mark=document.createElement('button');mark.type='button';mark.textContent='去标一句要说的话';
+mark.onclick=()=>{const d=document.getElementById('doc');if(d)d.scrollIntoView({behavior:'smooth'});};
+const check=document.createElement('button');check.type='button';check.textContent='复查我标的证物';
+const list=document.createElement('ul');
+check.onclick=()=>{const pins=document.querySelectorAll('#pins li');
+list.innerHTML=pins.length?[...pins].map(li=>'<li>'+li.textContent.replace(/</g,'&lt;')+'</li>').join('')
+:'<li>还没标。点证物里的段落或表格行就能标。</li>';};
+for(const b of [mark,check])b.style.cssText='min-height:44px;margin:.4rem .4rem 0 0;padding:.5rem .8rem;font:inherit;border-radius:6px;cursor:pointer';
+row.append(mark,check);box.append(row,list,status);
+if(nextBtn)host.insertBefore(box,nextBtn);else host.append(box);}
+function scan(){if(document.querySelector('.feedback.good')){window.__mwWrong=0;window.__mwTalked=0;}const task=document.getElementById('task')||document.body;
+if(task.textContent.includes(WAIT)&&!task.querySelector('.mw-wait'))build(task,task.querySelector('#next'));
+const rev=document.querySelector('.reveal,.verdict');
+if(rev&&!rev.querySelector('.mw-close')){const bar=document.createElement('section');bar.className='mw-close';
+bar.style.cssText='margin:1rem 0;padding:1rem;border:1px solid #a87561;border-radius:8px';
+bar.innerHTML='<p style="margin:.2rem 0 .6rem">先别急着翻复盘：把真相里最意外的一条，说给搭档听。两边都说完，再一起往下看。</p>';
+const b=document.createElement('button');b.type='button';b.textContent='我们都说完了';
+b.style.cssText='min-height:44px;padding:.5rem 1rem;font:inherit;font-weight:700;border-radius:6px;cursor:pointer';
+b.onclick=()=>{b.textContent='好，一起翻复盘。下一案，换边查也行。';b.disabled=true;};
+bar.append(b);const anchor=rev.querySelector('details,.review');if(anchor)rev.insertBefore(bar,anchor);else rev.prepend(bar);}}
+new MutationObserver(scan).observe(document.body,{subtree:true,childList:true});scan();})();</script>`;
+const MW_START = `<section id="mw-invite" style="margin:1.2rem 0;padding:1rem;border:1px solid #a87561;border-radius:8px">
+<p style="margin:.2rem 0 .7rem"><strong>远程一起查？</strong>把链接发给搭档，他点开就是另一本，不用打字。</p>
+<button id="mw-share" type="button" style="display:block;width:100%;min-height:50px;font:inherit;font-weight:700;border:0;border-radius:6px;background:#753a34;color:#fff6e9;cursor:pointer">邀搭档查乙本 · 发链接</button>
+<p id="mw-link" style="display:none;word-break:break-all;user-select:all;font-size:.85rem"></p>
+<p style="font-size:.82rem;opacity:.85;margin:.6rem 0 0">链接里没有提取码。提取码请另行告诉搭档，别拼进链接。</p></section>
+<script>(()=>{const q=new URLSearchParams(location.search),role=q.get('role');
+const leaves=document.querySelectorAll('.roles .leaf');
+if((role==='a'||role==='b')&&leaves.length===2){const i=role==='a'?0:1,leaf=leaves[i];
+leaf.style.outline='3px solid #c06a5e';leaf.style.outlineOffset='3px';
+const tag=document.createElement('p');tag.textContent='搭档邀你查这一本';tag.style.cssText='font-weight:700;margin:.4rem 0';
+leaf.prepend(tag);const a=leaf.querySelector('a');if(a)a.textContent=role==='a'?'就查甲本 →':'就查乙本 →';
+leaf.scrollIntoView({block:'center'});}
+const other=role==='b'?'a':'b',btn=document.getElementById('mw-share');
+btn.textContent=other==='b'?'邀搭档查乙本 · 发链接':'邀搭档查甲本 · 发链接';
+btn.onclick=async()=>{const url=location.origin+location.pathname+'?role='+other;
+const text='来和我查这一案，你查'+(other==='b'?'乙':'甲')+'本。提取码我另发你。';
+try{if(navigator.share){await navigator.share({title:document.title,text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+try{await navigator.clipboard.writeText(text+' '+url);btn.textContent='链接已复制，发给搭档吧';}
+catch(e){const p=document.getElementById('mw-link');p.style.display='block';p.textContent=url;btn.textContent='长按下面链接复制';}};})();</script>`;
+function mwInteraction(page,file){
+  if(file==='start.html')return page.replace('</main>',MW_START+'</main>');
+  for(const [a,b] of MW_WORDS)page=page.split(a).join(b);
+  page=page.replace(/if\(hash\(DATA\.id\+'\|'\+view\+'\|'\+DATA\.role\+'\|a\|'\+a\.value\)!==q\.checkA\|\|hash\(DATA\.id\+'\|'\+view\+'\|'\+DATA\.role\+'\|r\|'\+r\.value\)!==q\.checkR\)\{f\.className='feedback bad';f\.textContent='[^']*';return\}/,
+  ()=>`{const _aOk=hash(DATA.id+'|'+view+'|'+DATA.role+'|a|'+a.value)===q.checkA,_rOk=hash(DATA.id+'|'+view+'|'+DATA.role+'|r|'+r.value)===q.checkR;if(!_aOk||!_rOk){f.className='feedback bad';window.__mwWrong=(window.__mwWrong||0)+1;if(window.__mwWrong>=3&&!window.__mwTalked){window.__mwTalked=1;f.textContent='先停一下：把你挑的那条证物读给搭档听，听完再点一次。';return}f.textContent=_aOk?'方向对了，就差那条能钉住它的证物——你挑的这条还撑不起它。把两边的证物再对一遍。':_rOk?'证物找对了，可它指向的不是这个说法。再看看这条证物到底排除了谁。':'这两样还拼不到一起。先别换选项——各自把手里最确定的一条说给对方听。';if(window.__mwWrong>=2){var _h=document.getElementById('hintBtn');if(_h&&!_h.dataset.mwHot){_h.dataset.mwHot='1';_h.textContent='先翻翻提示，再商量';_h.style.outline='2px solid currentColor';_h.style.fontWeight='700'}}return}}`);
+  page=page.replace(/if\(hash\(DATA\.role\+'\|'\+v\+'\|a\|'\+a\.value\)!==q\.checkA\|\|hash\(DATA\.role\+'\|'\+v\+'\|r\|'\+b\.value\)!==q\.checkR\)\{\$\('feedback'\)\.textContent='[^']*';return\}/,
+  ()=>`{const _aOk=hash(DATA.role+'|'+v+'|a|'+a.value)===q.checkA,_rOk=hash(DATA.role+'|'+v+'|r|'+b.value)===q.checkR;if(!_aOk||!_rOk){window.__mwWrong=(window.__mwWrong||0)+1;$('feedback').textContent=_aOk?'方向对了，就差那条能钉住它的证物——你挑的这条还撑不起它。把两边的证物再对一遍。':_rOk?'证物找对了，可它指向的不是这个说法。再看看这条证物到底排除了谁。':'这两样还拼不到一起。先别换选项——各自把手里最确定的一条说给对方听。';if(window.__mwWrong>=2){var _h=document.getElementById('hint');if(_h&&!_h.dataset.mwHot){_h.dataset.mwHot='1';_h.textContent='先翻翻提示，再商量';_h.style.outline='2px solid currentColor';_h.style.fontWeight='700'}}return}}`);
+  page=page.replace("button.onclick=()=>{st.disposition=i;",
+    "button.onclick=()=>{if(button.dataset.mwArm!=='1'){button.dataset.mwArm='1';button.textContent='搭档也选这个？再点一次，就这么定';return}st.disposition=i;");
+  return page.replace('</body>',MW_WAIT_SCRIPT+'</body>');
+}
+
 async function caseCatalogPage(entry, file) {
   if(typeof entry?.gzip!=='string')return null;
   const bytes=Uint8Array.from(atob(entry.gzip),ch=>ch.charCodeAt(0));
@@ -112,6 +203,7 @@ async function caseCatalogPage(entry, file) {
     .replace("'+(d.notice!=='无'?'<p class=\"notice\">内容提示：'+esc(d.notice)+'</p>':'')+'",'')
     .replace(/<p class="small">'\+esc\(DATA\.notice\)\+'<\/p>/g,'')
     .replace(/　｜　'\+esc\(DATA\.notice\)\+'/g,'');
+  page=mwInteraction(page,file);
   return file==='start.html' && !page.includes('href="/casefiles/library/"')
     ? page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>') : page;
 }
@@ -123,9 +215,13 @@ function caseCatalogTarget(path,content) {
 }
 function caseCatalogReturn(raw,content) {
   if(raw===CASE_LIBRARY)return raw;
-  const t=typeof raw==='string' ? caseCatalogTarget(raw,content) : null;
-  return t&&t.file!=='unlock' ? t.root+(t.file||'start.html') : CASE_LIBRARY;
+  const [path,qs]=String(raw||'').split('?');
+  const t=caseCatalogTarget(path,content);
+  if(!t||t.file==='unlock')return CASE_LIBRARY;
+  const role=new URLSearchParams(qs||'').get('role');
+  return t.root+(t.file||'start.html')+(role==='a'||role==='b'?'?role='+role:'');
 }
+const mwRole=u=>{const r=u.searchParams.get('role');return r==='a'||r==='b'?'?role='+r:''};
 async function handleCasefilesCatalog(request,env,content,views) {
   const u=new URL(request.url),p=u.pathname,method=request.method;
   const get=method==='GET'||method==='HEAD';
@@ -136,7 +232,7 @@ async function handleCasefilesCatalog(request,env,content,views) {
   const unlock=p===CASE_CATALOG+'unlock'||target?.file==='unlock';
   if(!unlock&&p!==CASE_CATALOG&&p!==CASE_LIBRARY&&!target)return caseReply('未找到案卷',404);
   if(!unlock&&!get)return caseReply(null,405,{Allow:'GET, HEAD'});
-  if(target?.rootNeedsSlash&&get)return caseReply(null,308,{Location:target.root});
+  if(target?.rootNeedsSlash&&get)return caseReply(null,308,{Location:target.root+mwRole(u)});
   const shortVerifier=caseShortVerifier(env);
   const hash=env.CASEFILES_DISABLE_LEGACY==='1'?null:env.CASEFILES_ACCESS_SHA256||caseFallbackDigest;
   if((!shortVerifier&&!caseVerifierPattern.test(hash||''))||!Array.isArray(content.catalog)||!content.catalog.length)
@@ -153,7 +249,7 @@ async function handleCasefilesCatalog(request,env,content,views) {
     for(;;){const {done,value}=await reader.read();if(done)break;count+=value.length;if(count>512){await reader.cancel();return caseReply(null,413);}raw+=textDecoder.decode(value,{stream:true});}
     const form=new URLSearchParams(raw+textDecoder.decode());
     const grant=await caseGrant(form.get('code'),hash,shortVerifier);
-    const dest=target ? target.root+'start.html' : caseCatalogReturn(form.get('next')||next,content);
+    const dest=target ? target.root+'start.html'+mwRole(u) : caseCatalogReturn(form.get('next')||next,content);
     if(!grant)return caseHTML(views.unlock('提取码不正确，请确认后再试。',dest),401);
     return caseReply(null,303,{Location:dest,'Set-Cookie':CASE_COOKIE+'='+grant+'; Path=/casefiles/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict'});
   }
@@ -164,9 +260,9 @@ async function handleCasefilesCatalog(request,env,content,views) {
     if(authorized)return caseReply(null,303,{Location:next});
     return caseHTML(method==='HEAD'?null:views.unlock('',next));
   }
-  if(!authorized)return caseReply(null,303,{Location:CASE_CATALOG});
+  if(!authorized)return caseReply(null,303,{Location:CASE_CATALOG+'?next='+encodeURIComponent(p+mwRole(u))});
   if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:views.library(content.catalog),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
-  if(!target.file)return caseReply(null,303,{Location:target.root+'start.html'});
+  if(!target.file)return caseReply(null,303,{Location:target.root+'start.html'+mwRole(u)});
   if(method==='HEAD')return caseHTML(null);
   try {
     const page=await caseCatalogPage(content.cases[target.slug],target.file);

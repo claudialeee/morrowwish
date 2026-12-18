@@ -51,7 +51,7 @@ assert.equal((await c('/vip/')),null);
 assert.equal((await c('/casefiles')).headers.get('Location'),home);
 const landing=await c(home);
 assert.equal(landing.status,200);assert.match(await landing.text(),/name="code"/);
-assert.equal((await c(library)).headers.get('Location'),home);
+assert.equal((await c(library)).headers.get('Location'),home+'?next='+encodeURIComponent(library));
 assert.equal((await c(home+'unlock',post(key,{Origin:'https://other.example'}))).status,403);
 assert.equal((await c(home+'unlock',post('incorrect'))).status,401);
 assert.equal((await c(home+'unlock',post(key.toUpperCase()))).headers.get('Location'),library);
@@ -67,9 +67,9 @@ for(const entry of CASEFILES_CONTENT.catalog){
   assert.ok(shelfMarkup.includes(entry.title));
   assert.ok(shelfMarkup.includes(entry.route));
   const [noA,noB]=await Promise.all(['a.html','b.html'].map(f=>c(entry.route+f)));
-  assert.equal(noA.headers.get('Location'),home);
-  assert.equal(noB.headers.get('Location'),home);
-  assert.equal((await c(entry.route+'a.html',{headers:{Cookie:'vip_cookie='+key}})).headers.get('Location'),home);
+  assert.equal(noA.headers.get('Location'),home+'?next='+encodeURIComponent(entry.route+'a.html'));
+  assert.equal(noB.headers.get('Location'),home+'?next='+encodeURIComponent(entry.route+'b.html'));
+  assert.equal((await c(entry.route+'a.html',{headers:{Cookie:'vip_cookie='+key}})).headers.get('Location'),home+'?next='+encodeURIComponent(entry.route+'a.html'));
   assert.equal((await c(entry.route,authenticated)).headers.get('Location'),entry.route+'start.html');
   const pages=await Promise.all(['start.html','a.html','b.html'].map(f=>c(entry.route+f,authenticated)));
   for(const page of pages){assert.equal(page.status,200);assert.match(page.headers.get('Cache-Control'),/no-store/);}
@@ -89,6 +89,24 @@ assert.equal((await c(base+'unlock',post(key))).headers.get('Location'),base+'st
 assert.equal((await c('/casefiles/c99/a.html',authenticated)).status,404);
 assert.equal((await c('/casefiles/casefiles-payload-01.js')).status,404);
 assert.equal((await c(home+'unlock',{...post(key),body:new URLSearchParams({code:key,next:'https://another.example'})})).headers.get('Location'),library);
+// Remote invite link: role survives unlock, bad role ignored, no code in link.
+{
+  const invite=await c(home+'c02/start.html?role=b');
+  assert.equal(invite.status,303);
+  assert.equal(invite.headers.get('Location'),home+'?next='+encodeURIComponent(home+'c02/start.html?role=b'));
+  const joined=await c(home+'unlock',{method:'POST',headers:{Origin:host,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:key,next:home+'c02/start.html?role=b'})});
+  assert.equal(joined.headers.get('Location'),home+'c02/start.html?role=b');
+  const badRole=await c(home+'unlock',{method:'POST',headers:{Origin:host,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:key,next:home+'c02/start.html?role=x'})});
+  assert.equal(badRole.headers.get('Location'),home+'c02/start.html');
+  const startPage=await (await c(home+'c02/start.html?role=b',authenticated)).text();
+  assert.match(startPage,/邀搭档查乙本/);
+  assert.doesNotMatch(startPage,/扫码|二维码/);
+  const rolePage=await (await c(home+'c02/a.html',authenticated)).text();
+  assert.match(rolePage,/就按这个往下查/);
+  assert.match(rolePage,/方向对了，就差那条能钉住它的证物/);
+  assert.match(rolePage,/这一幕，你在现场/);
+  console.log('Remote invite role preservation and interaction layer passed.');
+}
 console.log('All 24 catalog entries: stable routes, two private roles, shared case-only cookie, no editor/raw assets, and no redirect to external hosts.');
 
 const testShort='Test7qK2'; // Synthetic fixture, never deployed.
@@ -189,7 +207,7 @@ for(const name of names){
   check(A.role==='A'&&B.role==='B',name,'A/B role mismatch');
   check(A.title===B.title,name,'A/B title mismatch');
   check(A.title===CASEFILES_CONTENT.cases[name].title,name,'catalog title does not match edited story title');
-  if(name==='c11'||name==='c22'){
+  if(name==='c11'){ // c22 story replaced 2026-12-17, old cover art retired
     const n=name.slice(1),path='/art/casefiles/'+name+'.webp';
     for(const html of Object.values(pages)) check(html.includes(path),name,'replacement art missing on start or role page');
     for(const html of [pages['a.html'],pages['b.html']]){
