@@ -82,3 +82,33 @@ assert.equal((await c('/casefiles/c99/a.html',authenticated)).status,404);
 assert.equal((await c('/casefiles/casefiles-payload-01.js')).status,404);
 assert.equal((await c(home+'unlock',{...post(key),body:new URLSearchParams({code:key,next:'https://another.example'})})).headers.get('Location'),library);
 console.log('All 24 catalog entries: stable routes, two private roles, shared case-only cookie, no editor/raw assets, and no redirect to external hosts.');
+
+const testShort='Test7qK2'; // Synthetic fixture, never deployed.
+const shortHash=value=>createHash('sha256').update('mw-casefiles-short-v2:'+value).digest('hex');
+const aliasEnv={CASEFILES_ACCESS_SHA256:hash(key),CASEFILES_SHORT_ACCESS_SHA256:shortHash(testShort)};
+assert.equal((await c(home+'unlock',post(testShort))).status,401);
+assert.equal((await c(home+'unlock',post(testShort.toLowerCase()),aliasEnv)).status,401);
+assert.equal((await c(home+'unlock',post(testShort+'!'),aliasEnv)).status,401);
+assert.equal((await c(home+'unlock',post(testShort),{...aliasEnv,CASEFILES_SHORT_ACCESS_SHA256:'invalid'})).status,401);
+assert.equal((await c(home+'unlock',post(testShort,{Origin:'https://another.example'}),aliasEnv)).status,403);
+const shortResponse=await c(home+'unlock',post(testShort),aliasEnv);
+assert.equal(shortResponse.status,303);
+const shortSet=shortResponse.headers.get('Set-Cookie');
+assert.ok(!shortSet.includes(testShort),'short alias is never written to the cookie');
+assert.match(shortSet,/=v2\.\d+\.[a-f0-9]{64}; Path=\/casefiles\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
+const scoped=shortSet.split(';')[0], shortCookie={headers:{Cookie:scoped}};
+assert.equal((await c(library,shortCookie,aliasEnv)).status,200);
+assert.equal((await c('/casefiles/c24/a.html',shortCookie,aliasEnv)).status,200);
+assert.equal((await c('/vip/',shortCookie,aliasEnv)),null);
+assert.equal((await c('/casefiles/c24/a.html',shortCookie)).status,303);
+assert.equal((await c('/casefiles/c24/a.html',{headers:{Cookie:scoped+'a'}},aliasEnv)).status,303);
+assert.equal((await c('/casefiles/c24/a.html',{headers:{Cookie:scoped.split('.')[0]+'.1.'+scoped.split('.')[2]}},aliasEnv)).status,303);
+assert.equal((await c('/casefiles/c24/a.html',{headers:{Cookie:scoped.split('=')[0]+'='+testShort}},aliasEnv)).status,303);
+assert.equal((await c('/casefiles/c24/a.html',authenticated,aliasEnv)).status,200);
+assert.equal((await c(base+'unlock',post(key.toUpperCase()),aliasEnv)).status,303);
+assert.equal((await c(base+'unlock',post(testShort),aliasEnv)).headers.get('Location'),base+'start.html');
+const legacyShort=await call(base+'unlock',post(testShort),story,aliasEnv);
+assert.equal(legacyShort.status,303);
+assert.equal((await call(base+'a.html',{headers:{Cookie:legacyShort.headers.get('Set-Cookie').split(';')[0]}},story,aliasEnv)).status,200);
+console.log('Short-code alias binding, signed session, rotation, legacy redemption, wrong case and VIP isolation passed.');
+
