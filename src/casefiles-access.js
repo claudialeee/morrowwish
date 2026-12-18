@@ -189,6 +189,17 @@ function mwInteraction(page,file){
   return page.replace('</body>',MW_WAIT_SCRIPT+'</body>');
 }
 
+
+// Every casefiles page gets a visible back button to the previous level:
+// unlock/library -> site home, start -> library, role pages -> start.
+function mwWithBack(html,href,label){
+  if(typeof html!=='string'||html.includes('id="mw-back"'))return html;
+  const nav='<nav id="mw-back" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + .7rem);left:.7rem;z-index:9999">'
+    +'<a href="'+href+'" style="display:inline-flex;align-items:center;gap:.35rem;min-height:44px;padding:.45rem .9rem;border-radius:999px;background:rgba(24,17,20,.82);color:#f9ede0;text-decoration:none;font:600 .95rem/1 system-ui,sans-serif;border:1px solid rgba(249,237,224,.35);backdrop-filter:blur(6px)">'
+    +'<span aria-hidden="true">\u2190</span>'+label+'</a></nav>';
+  return html.includes('</body>')?html.replace('</body>',nav+'</body>'):html+nav;
+}
+
 async function caseCatalogPage(entry, file) {
   if(typeof entry?.gzip!=='string')return null;
   const bytes=Uint8Array.from(atob(entry.gzip),ch=>ch.charCodeAt(0));
@@ -204,8 +215,9 @@ async function caseCatalogPage(entry, file) {
     .replace(/<p class="small">'\+esc\(DATA\.notice\)\+'<\/p>/g,'')
     .replace(/　｜　'\+esc\(DATA\.notice\)\+'/g,'');
   page=mwInteraction(page,file);
-  return file==='start.html' && !page.includes('href="/casefiles/library/"')
-    ? page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>') : page;
+  if(file==='start.html'&&!page.includes('href="/casefiles/library/"'))
+    page=page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>');
+  return mwWithBack(page,file==='start.html'?'/casefiles/library':'start.html',file==='start.html'?'回案卷柜':'回选角色');
 }
 function caseCatalogTarget(path,content) {
   const m=/^\/casefiles\/(empty-wedding-boat|c\d{2})(?:\/(start\.html|a\.html|b\.html|unlock)?)?$/.exec(path);
@@ -236,21 +248,21 @@ async function handleCasefilesCatalog(request,env,content,views) {
   const shortVerifier=caseShortVerifier(env);
   const hash=env.CASEFILES_DISABLE_LEGACY==='1'?null:env.CASEFILES_ACCESS_SHA256||caseFallbackDigest;
   if((!shortVerifier&&!caseVerifierPattern.test(hash||''))||!Array.isArray(content.catalog)||!content.catalog.length)
-    return caseHTML(method==='HEAD'?null:views.unlock('案卷暂时无法打开。'),503);
+    return caseHTML(method==='HEAD'?null:mwWithBack(views.unlock('案卷暂时无法打开。'),'/','回首页'),503);
   const next=caseCatalogReturn(u.searchParams.get('next'),content);
   if(unlock){
     if(method!=='POST')return caseReply(null,405,{Allow:'POST'});
     const origin=request.headers.get('Origin');
     const sameOrigin=origin===u.origin||(u.origin==='https://morrowwish.pages.dev'&&origin==='https://morrowwish.vercel.app');
     if(!sameOrigin||!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded'))
-      return caseHTML(views.unlock('请回到合集页面重新输入提取码。'),403);
+      return caseHTML(mwWithBack(views.unlock('请回到合集页面重新输入提取码。'),'/','回首页'),403);
     const reader=request.body?.getReader();if(!reader)return caseReply(null,400);
     let count=0,raw='';const textDecoder=new TextDecoder();
     for(;;){const {done,value}=await reader.read();if(done)break;count+=value.length;if(count>512){await reader.cancel();return caseReply(null,413);}raw+=textDecoder.decode(value,{stream:true});}
     const form=new URLSearchParams(raw+textDecoder.decode());
     const grant=await caseGrant(form.get('code'),hash,shortVerifier);
     const dest=target ? target.root+'start.html'+mwRole(u) : caseCatalogReturn(form.get('next')||next,content);
-    if(!grant)return caseHTML(views.unlock('提取码不正确，请确认后再试。',dest),401);
+    if(!grant)return caseHTML(mwWithBack(views.unlock('提取码不正确，请确认后再试。',dest),'/','回首页'),401);
     return caseReply(null,303,{Location:dest,'Set-Cookie':CASE_COOKIE+'='+grant+'; Path=/casefiles/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict'});
   }
   const candidates=(request.headers.get('Cookie')||'').split(';').map(v=>v.trim()).filter(v=>v.startsWith(CASE_COOKIE+'=')).slice(0,4);
@@ -258,10 +270,10 @@ async function handleCasefilesCatalog(request,env,content,views) {
   for(const v of candidates){if(await caseCookieAuthorized(v.slice(CASE_COOKIE.length+1),hash,shortVerifier)){authorized=true;break;}}
   if(p===CASE_CATALOG){
     if(authorized)return caseReply(null,303,{Location:next});
-    return caseHTML(method==='HEAD'?null:views.unlock('',next));
+    return caseHTML(method==='HEAD'?null:mwWithBack(views.unlock('',next),'/','回首页'));
   }
   if(!authorized)return caseReply(null,303,{Location:CASE_CATALOG+'?next='+encodeURIComponent(p+mwRole(u))});
-  if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:views.library(content.catalog),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
+  if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:mwWithBack(views.library(content.catalog),'/','回首页'),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
   if(!target.file)return caseReply(null,303,{Location:target.root+'start.html'+mwRole(u)});
   if(method==='HEAD')return caseHTML(null);
   try {
