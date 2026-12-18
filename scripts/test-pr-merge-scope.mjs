@@ -29,3 +29,18 @@ assert.equal(bundled.full,false,'worker-only case payloads follow the protected 
 const mixedCatalog=['src/worker.js','src/casefiles-views.js','src/casefiles-payload-14.js','scripts/build-pages.mjs','scripts/browser-test-pawsibly.mjs','scripts/mobile-playtest.mjs','public/flip-dash/index.html','public/parcel-panic/index.html'];
 s=prScope(mixedCatalog);assert.equal(s.full,false);assert.equal(s.policy,true);assert.equal(s.paw,'full');assert.deepEqual(s.mini,['flip-dash','parcel-panic']);
 assert.equal(prScope([...mixedCatalog,'public/audio-dock.js']).full,true,'a shared audio runtime edit always requires broad QA');
+
+for(let i=1;i<=24;i++){
+ const plate='public/art/casefiles/c'+String(i).padStart(2,'0')+'.webp';
+ for(const paths of [[plate],[plate,'src/casefiles-views.js','.github/workflows/deploy-cloudflare.yml','.github/workflows/test-release-contracts.yml','scripts/pr-merge-scope.mjs','scripts/test-pr-merge-scope.mjs']]){
+  const scope=prScope(paths);
+  assert.equal(scope.full,false,plate);
+  assert.equal(scope.home,false,plate);
+  assert.equal(scope.cat,'none',plate);
+  assert.equal(scope.paw,'none',plate);
+ }
+}
+for(const p of ['public/art/casefiles/c00.webp','public/art/casefiles/c25.webp','public/art/casefiles/c1.webp','public/art/casefiles/c13.png','public/art/casefiles/c13.webp.js','public/art/casefiles/sub/c13.webp','public/art/casefiles/c13.WEBP','public/art/other/c13.webp']){
+ assert.equal(prScope([p,'src/casefiles-views.js']).full,true,p);
+}
+console.log('Exact 24 casebook cover slots remain on the protected-route PR gate.');

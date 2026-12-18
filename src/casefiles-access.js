@@ -156,12 +156,12 @@ async function handleCasefilesCatalog(request,env,content,views) {
     return caseHTML(method==='HEAD'?null:views.unlock('',next));
   }
   if(!authorized)return caseReply(null,303,{Location:CASE_CATALOG});
-  if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:views.library(content.catalog));
+  if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:views.library(content.catalog),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
   if(!target.file)return caseReply(null,303,{Location:target.root+'start.html'});
   if(method==='HEAD')return caseHTML(null);
   try {
     const page=await caseCatalogPage(content.cases[target.slug],target.file);
-    return page===null ? caseReply('案卷暂时无法打开',503) : caseHTML(page);
+    return page===null ? caseReply('案卷暂时无法打开',503) : caseHTML(page,200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
   } catch {return caseReply('案卷暂时无法打开',503);}
 }
 
