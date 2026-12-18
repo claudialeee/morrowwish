@@ -270,7 +270,9 @@ for(const name of names){
 
   assert.deepEqual(errors,[],errors.join('\n'));
   assert.deepEqual(warnings,[],warnings.join('\n'));
-  assert.deepEqual(summary,{cases:24,pages:72,scripts:58,questions:96,hashMatches:192,codePairs:96,reviews:96,noTypingRoles:48});
+  assert.ok(summary.scripts>=names.length*2,'every role must have an executable inline script');
+  const {scripts,...contracts}=summary;
+  assert.deepEqual(contracts,{cases:names.length,pages:names.length*3,questions:names.length*4,hashMatches:names.length*8,codePairs:names.length*4,reviews:names.length*4,noTypingRoles:names.length*2});
   console.log('All packaged puzzles, reveal parity, review explanations, progress reset, navigation and inline scripts verified.');
 }
 
@@ -290,3 +292,122 @@ for(const id of ['02','07','12','15'])for(const role of ['a','b']){
 const bellPage=await(await c('/casefiles/c03/b.html',authenticated)).text();
 assert.ok(bellPage.includes("'镜水':['闷','闷']"),'c03 audio simulation must match revised clue');
 console.log('Retired unrelated panels and snow-case audio mapping verified.');
+
+// The twelve-case storefront is a real filtered catalog, not a client-side
+// duplicate of the 24-case shelf. It must never link back to its own gate.
+{
+  const root='/casefiles12/';
+  const selected=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c16'];
+  const gate=await(await c(root)).text();
+  assert.doesNotMatch(gate,/id="mw-back"|回首页/);
+  const invite=root+'c22/start.html?role=b';
+  const bounced=await c(invite);
+  const unlockURL=new URL(bounced.headers.get('Location'),host);
+  assert.equal(unlockURL.pathname,root);
+  assert.equal(unlockURL.searchParams.get('next'),invite);
+  const inviteGate=await(await c(unlockURL.pathname+unlockURL.search)).text();
+  assert.ok(inviteGate.includes('value="'+invite+'"'));
+  const inviteLogin=await c(root+'unlock',{...post(key),body:new URLSearchParams({code:key,next:invite})});
+  assert.equal(inviteLogin.headers.get('Location'),invite);
+  assert.equal((await c(root+'unlock',{...post(key),body:new URLSearchParams({code:key,next:root+'c24/a.html'})})).headers.get('Location'),root+'library/');
+  assert.equal((await c(root+'c24/a.html',authenticated)).status,404);
+  const shelf=await(await c(root+'library/',authenticated)).text();
+  assert.doesNotMatch(shelf,/id="mw-back"|回首页|class="pick"|\/art\/casefiles12\//);
+  assert.deepEqual([...shelf.matchAll(/class="card casecard"[^>]+href="\/casefiles12\/(c\d{2})\//g)].map(m=>m[1]),selected);
+  for(const slug of selected){
+    const start=await(await c(root+slug+'/start.html',authenticated)).text();
+    assert.doesNotMatch(start,/id="mw-back"|回首页|\/art\/casefiles12\//);
+    if(slug==='c11')assert.ok(start.includes('/art/casefiles/c11.webp'));
+    assert.equal((start.match(/href="\/casefiles12\/library\/"/g)||[]).length,1);
+    for(const role of ['a','b']){
+      const text=await(await c(root+slug+'/'+role+'.html',authenticated)).text();
+      assert.doesNotMatch(text,/id="mw-back"|mw-replay|mw-pop|回首页|\/art\/casefiles12\//);
+      assert.equal((text.match(/id="reset"/g)||[]).length,1,slug+' one native reset');
+      assert.ok(text.includes('id="mw-readable"'));
+      assert.equal((text.match(/href="\/casefiles12\/library\/"/g)||[]).length,1);
+    }
+  }
+  console.log('Twelve-case route order, login+invite, isolation, single navigation/reset, no overlay duplicates verified.');
+}
+
+// Optional real-input browser gate for runtime changes. Uses the actual Worker
+// response and isolated synthetic cookie; no public traffic or production data.
+if(process.env.CASEFILES_BROWSER_QA==='1'){
+  const {chromium}=await import('playwright');
+  const fs=await import('node:fs/promises');
+  const browser=await chromium.launch({headless:true});
+  const screenshotDir=process.env.CASEFILES_SCREENSHOTS;
+  if(screenshotDir)await fs.mkdir(screenshotDir,{recursive:true});
+  const selected=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c16'];
+  const hashId=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,'0')};
+  const data=slug=>JSON.parse(gunzipSync(Buffer.from(CASEFILES_CONTENT.cases[slug].gzip,'base64')));
+  try{
+    for(const [slug,viewport] of selected.map((slug,i)=>[slug,{width:i%2?390:320,height:844}]).concat([['c22',{width:1150,height:900}]])){
+      const context=await browser.newContext({viewport});
+      await context.route('**/*',async route=>{
+        const u=new URL(route.request().url());
+        if(u.origin!==host)return route.abort();
+        if(u.pathname.startsWith('/casefiles12/')){
+          const res=await c(u.pathname+u.search,authenticated);
+          return route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())});
+        }
+        if(/^\/art\/casefiles\/c\d{2}\.webp$/.test(u.pathname)){
+          try{return route.fulfill({status:200,contentType:'image/webp',body:await fs.readFile('public'+u.pathname)});}catch{}
+        }
+        return route.fulfill({status:404,body:''});
+      });
+      const pages=data(slug), ends={}, errors=[];
+      for(const role of ['a','b']){
+        const d=JSON.parse(pages[role+'.html'].match(/const DATA\s*=\s*(\{[\s\S]*?\});?\s*\n/)[1]);
+        const page=await context.newPage();page.on('pageerror',e=>errors.push(role+': '+e.message));
+        await page.goto(host+'/casefiles12/'+slug+'/'+role+'.html');
+        if(await page.locator('#start').count())await page.locator('#start').click();
+        assert.equal(await page.locator('#reset').count(),1);
+        assert.equal(await page.locator('a.case-directory').getAttribute('href'),'/casefiles12/library/');
+        const textContrast=await page.locator('#task').evaluate(el=>{
+          const rgb=s=>(s.match(/[\d.]+/g)||[]).slice(0,3).map(Number).map(n=>{n/=255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4});
+          const lum=s=>rgb(s).reduce((v,n,i)=>v+n*[.2126,.7152,.0722][i],0);
+          const a=lum(getComputedStyle(el.querySelector('h2')).color),b=lum(getComputedStyle(el).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+        });assert.ok(textContrast>=4.5,slug+' '+role+' task contrast '+textContrast);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),slug+' '+role+' horizontal overflow');
+        if(screenshotDir&&slug==='c22')await page.screenshot({path:screenshotDir+'/'+slug+'-'+role+'-'+viewport.width+'-start.png',fullPage:true});
+        for(const [i,st] of d.stages.entries()){
+          if(st.investigate||st.draftAction){
+            const act=st.investigate||st.draftAction;
+            await page.locator('#task').getByRole('button',{name:act.correct,exact:true}).click();
+          }
+          if(!st.question){await page.locator('#next').click();continue;}
+          const q=st.question, prefix=d.id+'|'+i+'|'+d.role+'|';
+          const a=q.answers.findIndex(x=>hashId(prefix+'a|'+x.id)===q.checkA);
+          const r=q.reasons.findIndex(x=>hashId(prefix+'r|'+x.id)===q.checkR);
+          assert.ok(a>=0&&r>=0);
+          if(i===0){
+            await page.locator('#answers label').nth((a+1)%q.answers.length).click();
+            await page.locator('#reasons label').nth(r).click();
+            await page.locator('#quiz button[type=submit]').click();
+            assert.ok((await page.locator('#feedback').innerText()).trim());
+            await page.locator('#hintBtn').click();
+            assert.ok((await page.locator('#hintText').innerText()).trim());
+          }
+          await page.locator('#answers label').nth(a).click();
+          await page.locator('#reasons label').nth(r).click();
+          await page.locator('#quiz button[type=submit]').click();
+          if(i<2)assert.equal(await page.locator('.progress button.active').count(),1);
+        }
+        await page.locator('.reveal').waitFor();
+        if(screenshotDir&&slug==='c22')await page.locator('.reveal').screenshot({path:screenshotDir+'/'+slug+'-'+role+'-'+viewport.width+'-ending.png'});
+        assert.equal(await page.locator('.review .reasoning').count(),4);
+        assert.ok((await page.locator('.review .reasoning').allTextContents()).every(x=>x.trim().length>0));
+        if(await page.locator('.rebuild-outcome').count())await page.locator('.rebuild-outcome').first().click();
+        ends[role]=page;
+      }
+      // Replay A with the same context. B and its save must remain complete.
+      ends.a.on('dialog',d=>d.accept());await ends.a.locator('#reset').click();
+      assert.equal(await ends.a.locator('.reveal').count(),0);
+      await ends.b.reload();await ends.b.locator('.reveal').waitFor();
+      assert.deepEqual(errors,[],slug+' browser errors: '+errors.join('; '));
+      console.log(slug,viewport.width,'both roles, options, hint, complete review, contrast and isolated replay PASS');
+      await context.close();
+    }
+  }finally{await browser.close();}
+}
