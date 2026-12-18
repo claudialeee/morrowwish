@@ -130,60 +130,43 @@ const MW_WORDS=[
  ['记下搭档的关键信息','想记一句就记，不记也行'],
  ['先和搭档商量。选哪种处理，不改变你们找到的事实，但会决定接下来谁出面、谁被保护。','先和搭档商量，两个人选同一个。选哪种处理，不改变你们找到的事实，但会决定接下来谁出面、谁被保护。选完读给搭档听，他那边也要点同一个。'],
 ];
-const MW_WAIT_SCRIPT = `<script>(()=>{const WAIT='等搭档答对，再一起进下一幕。';
+const MW_WAIT_SCRIPT = `<style>#task{color:#f3e7d7!important}#task h2,#task p,#task label,#task .mini,#task .small{color:#f3e7d7!important}.mw-wait{color:#f3e7d7!important;background:rgba(255,246,234,.07)}.mw-wait button{color:#f3e7d7!important;background:rgba(255,246,234,.09)!important}.mw-close{color:#f3e7d7!important;background:rgba(255,246,234,.07)}</style><script>(()=>{const WAIT='等搭档答对，再一起进下一幕。';
 document.addEventListener('click',e=>{if(e.target.id==='hintBtn'||e.target.id==='hint')window.__mwWrong=0;
 const la=e.target.closest&&e.target.closest('.last-act');if(la&&e.target.tagName==='BUTTON'&&!la.querySelector('.mw-same')){const p=document.createElement('p');p.className='mw-same';p.textContent='搭档那边点了吗？两边选同一个，才算定。';la.append(p);}});
-function build(host,nextBtn){const box=document.createElement('section');box.className='mw-wait';
-box.style.cssText='margin:1rem 0;padding:1rem;border:1px solid #a87561;border-radius:8px';
-box.innerHTML='<strong>这一幕，你在现场</strong><p style="margin:.4rem 0">搭档在定说法。你把这三件做完，他那边也该有消息了。</p>';
-const items=['我把本幕证物读完了','标了一句要告诉搭档的话（点证物里的段落）','想好一个要问搭档的问题'];
-let done=0;const status=document.createElement('p');status.setAttribute('aria-live','polite');
-for(const t of items){const b=document.createElement('button');b.type='button';b.textContent='○ '+t;
-b.style.cssText='display:block;width:100%;text-align:left;min-height:44px;margin:.4rem 0;padding:.6rem;font:inherit;border:1px solid #a87561;border-radius:6px;background:transparent;color:inherit;cursor:pointer';
-b.onclick=()=>{const on=b.dataset.on==='1';b.dataset.on=on?'':'1';b.textContent=(on?'○ ':'● ')+t;done+=on?-1:1;
-status.textContent=done>=3?'三件都做完了。在语音里喊搭档一声，他说答对了，再点「下一幕」。':'还剩 '+(3-done)+' 件。';};
-box.append(b);}
-const row=document.createElement('div');
-const mark=document.createElement('button');mark.type='button';mark.textContent='去标一句要说的话';
-mark.onclick=()=>{const d=document.getElementById('doc');if(d)d.scrollIntoView({behavior:'smooth'});};
-const check=document.createElement('button');check.type='button';check.textContent='复查我标的证物';
-const list=document.createElement('ul');
-check.onclick=()=>{const pins=document.querySelectorAll('#pins li');
-list.innerHTML=pins.length?[...pins].map(li=>'<li>'+li.textContent.replace(/</g,'&lt;')+'</li>').join('')
-:'<li>还没标。点证物里的段落或表格行就能标。</li>';};
-for(const b of [mark,check])b.style.cssText='min-height:44px;margin:.4rem .4rem 0 0;padding:.5rem .8rem;font:inherit;border-radius:6px;cursor:pointer';
-row.append(mark,check);box.append(row,list,status);
-if(nextBtn)host.insertBefore(box,nextBtn);else host.append(box);}
-function scan(){if(document.querySelector('.feedback.good')){window.__mwWrong=0;window.__mwTalked=0;}const task=document.getElementById('task')||document.body;
-if(task.textContent.includes(WAIT)&&!task.querySelector('.mw-wait'))build(task,task.querySelector('#next'));
+function pop(kind,title,sub,btnText,onBtn){let o=document.querySelector('.mw-pop');if(o)o.remove();
+o=document.createElement('div');o.className='mw-pop';
+o.style.cssText='position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(10,6,8,.72);padding:20px';
+const card=document.createElement('div');
+card.style.cssText='max-width:420px;width:100%;text-align:center;padding:28px 22px;border-radius:16px;background:'+(kind==='good'?'linear-gradient(160deg,#1e4634,#14301f)':kind==='done'?'linear-gradient(160deg,#5a3a1e,#3a2410)':'linear-gradient(160deg,#5a2320,#38120f)')+';border:2px solid '+(kind==='good'?'#7bd8ad':kind==='done'?'#e8b36a':'#ffa99e')+';color:#fff6e9;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:mwPopIn .28s cubic-bezier(.2,1.6,.4,1)';
+card.innerHTML='<div style="font-size:52px;line-height:1">'+(kind==='good'?'✓':kind==='done'?'🎉':'✗')+'</div><div style="font-size:30px;font-weight:800;margin:10px 0 6px">'+title+'</div><div style="font-size:15px;opacity:.92;line-height:1.6">'+sub+'</div>';
+const b=document.createElement('button');b.type='button';b.textContent=btnText;
+b.style.cssText='margin-top:18px;width:100%;min-height:52px;font:inherit;font-size:17px;font-weight:800;border:0;border-radius:10px;background:#f3e5d4;color:#352826;cursor:pointer';
+b.onclick=()=>{o.remove();if(onBtn)onBtn();};
+card.append(b);o.append(card);
+if(!document.getElementById('mw-pop-css')){const st=document.createElement('style');st.id='mw-pop-css';st.textContent='@keyframes mwPopIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}@keyframes mwShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}';document.head.append(st);}
+if(kind==='bad')card.style.animation='mwShake .45s ease';
+document.body.append(o);b.focus();}
+let lastFb='';
+function watchFb(){const f=document.querySelector('.feedback');if(!f)return;
+const txt=f.textContent.trim();if(!txt||txt===lastFb)return;lastFb=txt;
+if(f.classList.contains('good')||txt.startsWith('答对了')){const nb=[...document.querySelectorAll('button')].find(x=>x.textContent==='进下一幕'||x.textContent==='看结案复盘');
+pop('good','答对了！','结论和证物都对上了。告诉搭档一声，一起往下查。',nb?nb.textContent:'好',()=>{if(nb)nb.click();});}
+else if(f.classList.contains('bad')){pop('bad','不对',txt,'再想想',null);}}
+function scan(){watchFb();
 const rev=document.querySelector('.reveal,.verdict');
-if(rev&&!rev.querySelector('.mw-close')){const bar=document.createElement('section');bar.className='mw-close';
-bar.style.cssText='margin:1rem 0;padding:1rem;border:1px solid #a87561;border-radius:8px';
-bar.innerHTML='<p style="margin:.2rem 0 .6rem">先别急着翻复盘：把真相里最意外的一条，说给搭档听。两边都说完，再一起往下看。</p>';
-const b=document.createElement('button');b.type='button';b.textContent='我们都说完了';
-b.style.cssText='min-height:44px;padding:.5rem 1rem;font:inherit;font-weight:700;border-radius:6px;cursor:pointer';
-b.onclick=()=>{b.textContent='好，一起翻复盘。下一案，换边查也行。';b.disabled=true;};
-bar.append(b);const anchor=rev.querySelector('details,.review');if(anchor)rev.insertBefore(bar,anchor);else rev.prepend(bar);}}
+if(rev&&rev.offsetParent!==null&&!window.__mwDone){window.__mwDone=1;
+pop('done','结案了！','真相就在下面，慢慢看。看完可以换边再查一遍，或者去下一案。','看真相',()=>rev.scrollIntoView({behavior:'smooth'}));}
+if(document.querySelector('.feedback.good')){window.__mwWrong=0;window.__mwTalked=0;}const task=document.getElementById('task')||document.body;
+function replay(){if(!confirm('重玩本案？这一本的进度会清掉，从第一幕重新查。'))return;const slug=location.pathname.split('/').filter(Boolean).pop().replace('.html','');const dir=location.pathname.split('/').slice(-2,-1)[0];for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&(k.includes(dir)||k.includes('boat-account')))localStorage.removeItem(k);}location.reload();}
+if(!document.querySelector('.mw-replay')){const rb=document.createElement('button');rb.type='button';rb.className='mw-replay';rb.textContent='重玩本案';rb.style.cssText='position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;min-height:44px;padding:.55rem 1rem;font:inherit;font-weight:700;border-radius:999px;border:1px solid #a87561;background:rgba(28,20,24,.92);color:#f9ede0;cursor:pointer';rb.onclick=replay;document.body.append(rb);}
 new MutationObserver(scan).observe(document.body,{subtree:true,childList:true});scan();})();</script>`;
-const MW_START = `<section id="mw-invite" style="margin:1.2rem 0;padding:1rem;border:1px solid #a87561;border-radius:8px">
-<p style="margin:.2rem 0 .7rem"><strong>远程一起查？</strong>把链接发给搭档，他点开就是另一本，不用打字。</p>
-<button id="mw-share" type="button" style="display:block;width:100%;min-height:50px;font:inherit;font-weight:700;border:0;border-radius:6px;background:#753a34;color:#fff6e9;cursor:pointer">邀搭档查乙本 · 发链接</button>
-<p id="mw-link" style="display:none;word-break:break-all;user-select:all;font-size:.85rem"></p>
-<p style="font-size:.82rem;opacity:.85;margin:.6rem 0 0">链接里没有提取码。提取码请另行告诉搭档，别拼进链接。</p></section>
-<script>(()=>{const q=new URLSearchParams(location.search),role=q.get('role');
+const MW_START = `<script>(()=>{const q=new URLSearchParams(location.search),role=q.get('role');
 const leaves=document.querySelectorAll('.roles .leaf');
 if((role==='a'||role==='b')&&leaves.length===2){const i=role==='a'?0:1,leaf=leaves[i];
 leaf.style.outline='3px solid #c06a5e';leaf.style.outlineOffset='3px';
 const tag=document.createElement('p');tag.textContent='搭档邀你查这一本';tag.style.cssText='font-weight:700;margin:.4rem 0';
 leaf.prepend(tag);const a=leaf.querySelector('a');if(a)a.textContent=role==='a'?'就查甲本 →':'就查乙本 →';
-leaf.scrollIntoView({block:'center'});}
-const other=role==='b'?'a':'b',btn=document.getElementById('mw-share');
-btn.textContent=other==='b'?'邀搭档查乙本 · 发链接':'邀搭档查甲本 · 发链接';
-btn.onclick=async()=>{const url=location.origin+location.pathname+'?role='+other;
-const text='来和我查这一案，你查'+(other==='b'?'乙':'甲')+'本。提取码我另发你。';
-try{if(navigator.share){await navigator.share({title:document.title,text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
-try{await navigator.clipboard.writeText(text+' '+url);btn.textContent='链接已复制，发给搭档吧';}
-catch(e){const p=document.getElementById('mw-link');p.style.display='block';p.textContent=url;btn.textContent='长按下面链接复制';}};})();</script>`;
+leaf.scrollIntoView({block:'center'});}})();</script>`;
 function mwInteraction(page,file){
   if(file==='start.html')return page.replace('</main>',MW_START+'</main>');
   for(const [a,b] of MW_WORDS)page=page.split(a).join(b);
@@ -191,6 +174,10 @@ function mwInteraction(page,file){
   ()=>`{const _aOk=hash(DATA.id+'|'+view+'|'+DATA.role+'|a|'+a.value)===q.checkA,_rOk=hash(DATA.id+'|'+view+'|'+DATA.role+'|r|'+r.value)===q.checkR;if(!_aOk||!_rOk){f.className='feedback bad';window.__mwWrong=(window.__mwWrong||0)+1;if(window.__mwWrong>=3&&!window.__mwTalked){window.__mwTalked=1;f.textContent='先停一下：把你挑的那条证物读给搭档听，听完再点一次。';return}f.textContent=_aOk?'方向对了，就差那条能钉住它的证物——你挑的这条还撑不起它。把两边的证物再对一遍。':_rOk?'证物找对了，可它指向的不是这个说法。再看看这条证物到底排除了谁。':'这两样还拼不到一起。先别换选项——各自把手里最确定的一条说给对方听。';if(window.__mwWrong>=2){var _h=document.getElementById('hintBtn');if(_h&&!_h.dataset.mwHot){_h.dataset.mwHot='1';_h.textContent='先翻翻提示，再商量';_h.style.outline='2px solid currentColor';_h.style.fontWeight='700'}}return}}`);
   page=page.replace(/if\(hash\(DATA\.role\+'\|'\+v\+'\|a\|'\+a\.value\)!==q\.checkA\|\|hash\(DATA\.role\+'\|'\+v\+'\|r\|'\+b\.value\)!==q\.checkR\)\{\$\('feedback'\)\.textContent='[^']*';return\}/,
   ()=>`{const _aOk=hash(DATA.role+'|'+v+'|a|'+a.value)===q.checkA,_rOk=hash(DATA.role+'|'+v+'|r|'+b.value)===q.checkR;if(!_aOk||!_rOk){window.__mwWrong=(window.__mwWrong||0)+1;$('feedback').textContent=_aOk?'方向对了，就差那条能钉住它的证物——你挑的这条还撑不起它。把两边的证物再对一遍。':_rOk?'证物找对了，可它指向的不是这个说法。再看看这条证物到底排除了谁。':'这两样还拼不到一起。先别换选项——各自把手里最确定的一条说给对方听。';if(window.__mwWrong>=2){var _h=document.getElementById('hint');if(_h&&!_h.dataset.mwHot){_h.dataset.mwHot='1';_h.textContent='先翻翻提示，再商量';_h.style.outline='2px solid currentColor';_h.style.fontWeight='700'}}return}}`);
+  page=page.replace("st.solved[view]=true;if(view<2){st.unlocked=view+1;save();show(st.unlocked)}else{save();drawTask();$('verdict').scrollIntoView({behavior:'smooth'})}",
+  "st.solved[view]=true;if(view<2)st.unlocked=view+1;save();f.className='feedback good';f.textContent='答对了。结论和证物都对上了。';var _nb=document.createElement('button');_nb.type='button';_nb.className='primary block';_nb.style.marginTop='10px';_nb.textContent=view<2?'进下一幕':'看结案复盘';_nb.onclick=()=>{if(view<2)show(st.unlocked);else{drawTask();$('verdict').scrollIntoView({behavior:'smooth'})}};f.after(_nb);_nb.focus()");
+  page=page.replace("s.solved[v]=true;if(v<2){s.step=v+1;v=s.step;save();render()}else{save();render();$('ending')?.scrollIntoView({behavior:'smooth'})}",
+  "s.solved[v]=true;save();$('feedback').textContent='答对了。结论和证物都对上了。';var _nb=document.createElement('button');_nb.type='button';_nb.className='primary block';_nb.style.marginTop='10px';_nb.textContent=v<2?'进下一幕':'看结案复盘';_nb.onclick=()=>{if(v<2){s.step=v+1;v=s.step;save();render()}else{render();$('ending')?.scrollIntoView({behavior:'smooth'})}};$('feedback').after(_nb);_nb.focus()");
   page=page.replace("button.onclick=()=>{st.disposition=i;",
     "button.onclick=()=>{if(button.dataset.mwArm!=='1'){button.dataset.mwArm='1';button.textContent='搭档也选这个？再点一次，就这么定';return}st.disposition=i;");
   return page.replace('</body>',MW_WAIT_SCRIPT+'</body>');
@@ -282,7 +269,11 @@ async function handleCasefilesCatalog(request,env,content,views) {
     return caseHTML(method==='HEAD'?null:mwWithBack(views.unlock('',next),'/','回首页'));
   }
   if(!authorized)return caseReply(null,303,{Location:CASE_CATALOG+'?next='+encodeURIComponent(p+mwRole(u))});
-  if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:mwWithBack(views.library(content.catalog),'/','回首页'),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
+  if(p===CASE_LIBRARY){let lib=views.library(content.catalog);
+    if(u.searchParams.get('top10')==='1'){const keep=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23'];
+      lib=lib.replace('二十四起悬案 · 两个人查','十案精选 · 两个人查').replace('今晚，查哪一桩？','先查这十桩')
+      .replace('</body>',`<script>(()=>{const keep=${JSON.stringify(keep)};for(const c of document.querySelectorAll('.casecard,.pick')){const href=c.getAttribute('href')||'';if(!keep.some(k=>href.includes('/'+k+'/')))c.remove();}const n=document.getElementById('count');if(n)n.textContent='10 案';const g=document.querySelector('.s-group');if(g)g.textContent='精选十案，最好玩的排最前';const rack=document.querySelector('.s-rack');if(rack){const cards=[...rack.querySelectorAll('.casecard')];cards.sort((x,y)=>keep.findIndex(k=>(x.getAttribute('href')||'').includes('/'+k+'/'))-keep.findIndex(k=>(y.getAttribute('href')||'').includes('/'+k+'/')));for(const c of cards)rack.append(c);}})();</script></body>`);}
+    return caseHTML(method==='HEAD'?null:mwWithBack(lib,'/','回首页'),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});}
   if(!target.file)return caseReply(null,303,{Location:target.root+'start.html'+mwRole(u)});
   if(method==='HEAD')return caseHTML(null);
   try {

@@ -99,12 +99,12 @@ assert.equal((await c(home+'unlock',{...post(key),body:new URLSearchParams({code
   const badRole=await c(home+'unlock',{method:'POST',headers:{Origin:host,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:key,next:home+'c02/start.html?role=x'})});
   assert.equal(badRole.headers.get('Location'),home+'c02/start.html');
   const startPage=await (await c(home+'c02/start.html?role=b',authenticated)).text();
-  assert.match(startPage,/邀搭档查乙本/);
+  assert.doesNotMatch(startPage,/邀搭档查乙本 · 发链接/);
   assert.doesNotMatch(startPage,/扫码|二维码/);
   const rolePage=await (await c(home+'c02/a.html',authenticated)).text();
   assert.match(rolePage,/就按这个往下查/);
   assert.match(rolePage,/方向对了，就差那条能钉住它的证物/);
-  assert.match(rolePage,/这一幕，你在现场/);
+  assert.doesNotMatch(rolePage,/这一幕，你在现场/);
   console.log('Remote invite role preservation and interaction layer passed.');
 }
 console.log('All 24 catalog entries: stable routes, two private roles, shared case-only cookie, no editor/raw assets, and no redirect to external hosts.');
