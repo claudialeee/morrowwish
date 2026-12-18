@@ -75,6 +75,7 @@ for(const entry of CASEFILES_CONTENT.catalog){
   for(const page of pages){assert.equal(page.status,200);assert.match(page.headers.get('Cache-Control'),/no-store/);}
   const [start,a,b]=await Promise.all(pages.map(x=>x.text()));
   assert.ok(start.includes('a.html')&&start.includes('b.html'));
+  assert.equal((start.match(/href="\/casefiles\/library\/"/g)||[]).length,1,'single case-library return');
   assert.match(a,/const DATA=/);
   assert.match(b,/const DATA=/);
   assert.notEqual(a,b);

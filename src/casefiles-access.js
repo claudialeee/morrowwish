@@ -108,11 +108,12 @@ async function caseCatalogPage(entry, file) {
   // Strip the legacy start-page notice and both role-template renderers; keep the
   // evidence, dialogue, role instructions, and game progression intact.
   page=page.replace(/<p class="mature">内容提示：[^<]*<\/p>/g,'')
-    .replace(/"notice":"(?:[^"\\]|\\.)*"/g,'"notice":"无"')
+    .replace(/"notice":"(?:[^"\\]|\\.)+"/g,'"notice":"无"')
     .replace("'+(d.notice!=='无'?'<p class=\"notice\">内容提示：'+esc(d.notice)+'</p>':'')+'",'')
     .replace(/<p class="small">'\+esc\(DATA\.notice\)\+'<\/p>/g,'')
     .replace(/　｜　'\+esc\(DATA\.notice\)\+'/g,'');
-  return file==='start.html' ? page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>') : page;
+  return file==='start.html' && !page.includes('href="/casefiles/library/"')
+    ? page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>') : page;
 }
 function caseCatalogTarget(path,content) {
   const m=/^\/casefiles\/(empty-wedding-boat|c\d{2})(?:\/(start\.html|a\.html|b\.html|unlock)?)?$/.exec(path);
@@ -172,5 +173,6 @@ async function handleCasefilesCatalog(request,env,content,views) {
     return page===null ? caseReply('案卷暂时无法打开',503) : caseHTML(page,200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
   } catch {return caseReply('案卷暂时无法打开',503);}
 }
+
 
 
