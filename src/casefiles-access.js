@@ -112,6 +112,16 @@ async function caseCatalogPage(entry, file) {
     .replace("'+(d.notice!=='无'?'<p class=\"notice\">内容提示：'+esc(d.notice)+'</p>':'')+'",'')
     .replace(/<p class="small">'\+esc\(DATA\.notice\)\+'<\/p>/g,'')
     .replace(/　｜　'\+esc\(DATA\.notice\)\+'/g,'');
+  // Dossier tasks use dark ink on a paper surface. The inherited dark panel
+  // background made their prompts nearly invisible on desktop and mobile.
+  if(file!=='start.html' && /<html\b[^>]*\bdata-format="dossier"[^>]*>/i.test(page)){
+    page=page.replace('</head>',`<style id="case-task-contrast">
+html[data-studio][data-format="dossier"] #task{background:#f1e3d2!important;color:#34251f!important;border-color:#be9b82!important}
+html[data-studio][data-format="dossier"] #task :is(h2,.phase,.phase span,.mini,.qtext,.hint,.hint p,.hintText,#hintText){color:#573b32!important}
+html[data-studio][data-format="dossier"] #task .hint{border-color:#c0a189!important}
+html[data-studio][data-format="dossier"] #task .feedback:not(.good):not(.bad){background:#e8d5c1!important;color:#4f332b!important;border-color:#c0a189!important}
+</style></head>`);
+  }
   return file==='start.html' ? page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>') : page;
 }
 function caseCatalogTarget(path,content) {
