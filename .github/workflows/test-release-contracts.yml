@@ -77,7 +77,9 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
           CASEFILES_BROWSER_QA=1 CASEFILES_SCREENSHOTS="$RUNNER_TEMP/casefiles-qa" node scripts/test-casefiles-access.mjs
+      # Screenshot storage is diagnostic; a quota failure must not block a green gameplay check.
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always() && steps.scope.outputs.casefilesBrowser == 'true'
         with:
           name: twelve-case-screen-review
