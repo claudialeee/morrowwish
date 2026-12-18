@@ -100,6 +100,8 @@ try{
 
  console.log('Opening '+url);
  await page.goto(url,{waitUntil:'load',timeout:40000});
+ // English assertions must opt into English; the live default is Chinese.
+ await page.evaluate(()=>window.MorrowwishI18n.set('en'));
  await page.waitForTimeout(850);
  const initial=await page.evaluate(()=>{
   const canvas=document.getElementById('board'),s=window.__PAWSIBLY_TEST__?.getState();
@@ -848,6 +850,7 @@ try{
  try{
   await waitPage.route('**/api/session',route=>route.fulfill({status:204,body:''}));
   await waitPage.goto(url,{waitUntil:'load',timeout:40000});
+  await waitPage.evaluate(()=>window.MorrowwishI18n.set('en'));
 
   // Both 390px and 320px layouts must keep the entire wait button and
   // all adjacent controls visible, readable and nonoverlapping.

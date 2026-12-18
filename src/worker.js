@@ -3,6 +3,7 @@ import {api} from "./analytics.js";
 import {handleVipRequest} from "./vip-access.js";
 import {handleCasefilesRequest} from "./casefiles-access.js";
 import {CASEFILES_CONTENT} from "./casefiles-content.js";
+import {CASEFILES_VIEWS} from "./casefiles-views.js";
 export default {async fetch(request,env,ctx){
   const url=new URL(request.url),p=url.pathname;
   // Gate VIP paths before public assets and analytics routing.
@@ -12,7 +13,7 @@ export default {async fetch(request,env,ctx){
   // Keep the production gate ahead of public asset and analytics routing.
   const vip=await handleVipRequest(request,env);
   if(vip)return vip;
-  const casefiles=await handleCasefilesRequest(request,env,CASEFILES_CONTENT);
+  const casefiles=await handleCasefilesRequest(request,env,CASEFILES_CONTENT,CASEFILES_VIEWS);
   if(casefiles)return casefiles;
   // The trial now uses static assets on the production Pages deployment.
   // Only the slash redirect and intentionally disabled trial APIs need a Worker.

@@ -37,3 +37,48 @@ for(const f of ['start','a','b']){
 assert.equal((await call(base+'start.html',{headers:{Cookie:cookie}},{...story,accessHash:hash('00000000000000000000000000000000')})).status,303);
 assert.equal((await call(base+'start.html',{headers:{Cookie:cookie}},story,{CASEFILES_ACCESS_SHA256:hash(key)})).status,200);
 console.log('casefiles authorization, isolation, cookies, rotation, form origin, no-store, and fail-closed tests passed');
+
+
+// Full catalog contract uses the packaged contents, not dummy role pages.
+const {CASEFILES_CONTENT}=await import('../src/casefiles-content.js');
+const {CASEFILES_VIEWS}=await import('../src/casefiles-views.js');
+const c=(p,opt={},env={CASEFILES_ACCESS_SHA256:hash(key)})=>serve(new Request(host+p,opt),env,CASEFILES_CONTENT,CASEFILES_VIEWS);
+const home='/casefiles/',library=home+'library/';
+assert.equal((await c('/vip/')),null);
+assert.equal((await c('/casefiles')).headers.get('Location'),home);
+const landing=await c(home);
+assert.equal(landing.status,200);assert.match(await landing.text(),/name="code"/);
+assert.equal((await c(library)).headers.get('Location'),home);
+assert.equal((await c(home+'unlock',post(key,{Origin:'https://other.example'}))).status,403);
+assert.equal((await c(home+'unlock',post('incorrect'))).status,401);
+assert.equal((await c(home+'unlock',post(key.toUpperCase()))).headers.get('Location'),library);
+const session=await c(home+'unlock',post(key)), ck=session.headers.get('Set-Cookie').split(';')[0];
+assert.match(session.headers.get('Set-Cookie'),/; Path=\/casefiles\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
+const authenticated={headers:{Cookie:ck}};
+const shelf=await c(library,authenticated);
+assert.equal(shelf.status,200);
+const shelfMarkup=await shelf.text();
+assert.equal(CASEFILES_CONTENT.catalog.length,24);
+assert.equal(new Set(CASEFILES_CONTENT.catalog.map(x=>x.slug)).size,24);
+for(const entry of CASEFILES_CONTENT.catalog){
+  assert.ok(shelfMarkup.includes(entry.title));
+  assert.ok(shelfMarkup.includes(entry.route));
+  const [noA,noB]=await Promise.all(['a.html','b.html'].map(f=>c(entry.route+f)));
+  assert.equal(noA.headers.get('Location'),home);
+  assert.equal(noB.headers.get('Location'),home);
+  assert.equal((await c(entry.route+'a.html',{headers:{Cookie:'vip_cookie='+key}})).headers.get('Location'),home);
+  assert.equal((await c(entry.route,authenticated)).headers.get('Location'),entry.route+'start.html');
+  const pages=await Promise.all(['start.html','a.html','b.html'].map(f=>c(entry.route+f,authenticated)));
+  for(const page of pages){assert.equal(page.status,200);assert.match(page.headers.get('Cache-Control'),/no-store/);}
+  const [start,a,b]=await Promise.all(pages.map(x=>x.text()));
+  assert.ok(start.includes('a.html')&&start.includes('b.html'));
+  assert.match(a,/const DATA=/);
+  assert.match(b,/const DATA=/);
+  assert.notEqual(a,b);
+  assert.equal((await c(entry.route+'read.html',authenticated)).status,404);
+}
+assert.equal((await c(base+'unlock',post(key))).headers.get('Location'),base+'start.html');
+assert.equal((await c('/casefiles/c99/a.html',authenticated)).status,404);
+assert.equal((await c('/casefiles/casefiles-payload-01.js')).status,404);
+assert.equal((await c(home+'unlock',{...post(key),body:new URLSearchParams({code:key,next:'https://another.example'})})).headers.get('Location'),library);
+console.log('All 24 catalog entries: stable routes, two private roles, shared case-only cookie, no editor/raw assets, and no redirect to external hosts.');

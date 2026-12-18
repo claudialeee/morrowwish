@@ -105,8 +105,11 @@ const router = fs.readFileSync(path.join(base, 'src', 'worker.js'), 'utf8')
 if (!analytics.includes('async function api') || !router.includes('ASSETS.fetch')) {
   throw new Error('Unexpected worker source: check the Pages build script before deploying.');
 }
-const casefilesSources = ['casefiles-access.js','casefiles-content.js'].map(name=>fs.readFileSync(path.join(base,'src',name),'utf8').replace(/^export /gm,'')).join('\n');
-const casefilesRouter = router.replace('import {handleCasefilesRequest} from "./casefiles-access.js";','').replace('import {CASEFILES_CONTENT} from "./casefiles-content.js";','');
+const casefilesDir=path.join(base,'src');
+const casefilesPayloads=fs.readdirSync(casefilesDir).filter(file=>/^casefiles-payload-[0-9]{2}\.js$/.test(file)).sort();
+if(!casefilesPayloads.length)throw Error('Missing protected casefiles payloads');
+const casefilesSources=['casefiles-access.js','casefiles-views.js',...casefilesPayloads,'casefiles-content.js'].map(name=>fs.readFileSync(path.join(casefilesDir,name),'utf8').replace(/^import [^\n]+;\s*$/gm,'').replace(/^export /gm,'')).join('\n');
+const casefilesRouter=router.replace('import {handleCasefilesRequest} from "./casefiles-access.js";','').replace('import {CASEFILES_CONTENT} from "./casefiles-content.js";','').replace('import {CASEFILES_VIEWS} from "./casefiles-views.js";','');
 fs.writeFileSync(path.join(out, '_worker.js'), analytics + '\n' + vipAccess + '\n' + casefilesSources + '\n' + casefilesRouter);
 if(workerOnly){console.log('Built protected Worker only, without game asset staging');process.exit(0);}
 
@@ -130,7 +133,7 @@ const invokes=p=>workerRoutes.include.some(r=>r.endsWith('*')?p.startsWith(r.sli
 for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/starbell/','/starbell/assets/a.webp','/starbell/js/main.js','/starbell/release-version.json','/release-version.json']){
  if(invokes(p))throw Error('Static route triggers Worker: '+p);
 }
-for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save','/vip/','/vip/auth','/vip/status','/vip/content/cat-bond/index.html','/casefiles','/casefiles/','/casefiles/empty-wedding-boat/','/casefiles/empty-wedding-boat/start.html','/casefiles/empty-wedding-boat/unlock','/casefiles/empty-wedding-boat/a.html','/casefiles/empty-wedding-boat/b.html']){
+for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save','/vip/','/vip/auth','/vip/status','/vip/content/cat-bond/index.html','/casefiles','/casefiles/','/casefiles/empty-wedding-boat/','/casefiles/empty-wedding-boat/start.html','/casefiles/empty-wedding-boat/unlock','/casefiles/empty-wedding-boat/a.html','/casefiles/empty-wedding-boat/b.html','/casefiles/unlock','/casefiles/library/','/casefiles/c24/a.html']){
  if(!invokes(p))throw Error('Required dynamic route bypasses Worker: '+p);
 }
 console.log('Built Cloudflare Pages assets; static routes do not invoke Worker.');
@@ -160,3 +163,4 @@ if(process.env.MW_GAME_SHAS&&['cat-bond','pawsibly-innocent'].some(g=>!(/^[0-9a-
 fs.writeFileSync(path.join(out,'release-version.json'),JSON.stringify({sha:siteSha,gameShas})+'\n');
 
 assertPagesAssetBudget(out);
+

@@ -44,8 +44,10 @@ try{
           await page.locator('#menuButton').tap();
           await page.locator('[data-game-tab="help"]').tap();
         }
-        const usesSettings=['pawsibly-innocent','elsewhere'].includes(game.slug);
-        const dock=page.locator(usesSettings?'#mw-game-settings':'#mw-audio-dock');
+        // The legacy dock may still be present but hidden by the shared live settings widget.
+        const dock=page.locator('#mw-game-settings:visible, #mw-audio-dock:visible');
+        assert.equal(await dock.count(),1,game.slug+' should show one unified audio dock');
+        const usesSettings=await dock.getAttribute('id')==='mw-game-settings';
         const audioButtons=dock.locator(usesSettings?'.mw-settings-music,.mw-settings-sfx':'button');
         assert.equal(await dock.count(),1,game.slug+' missing unified audio controls');
         assert.equal(await audioButtons.count(),2,game.slug+' should offer music and sound switches');
@@ -72,6 +74,23 @@ try{
           assert.equal(await music.getAttribute('aria-pressed'),musicPressed,'Mobile music button should restore');
           await page.locator('#menuClose').tap();
          }
+        if(['flip-dash','parcel-panic'].includes(game.slug)){
+          for(const selector of ['.mw-settings-music','.mw-settings-sfx']){
+            const button=dock.locator(selector);
+            const bounds=await button.boundingBox();
+            assert.ok(bounds&&bounds.x>=-2&&bounds.x+bounds.width<=width+2,
+              game.slug+' audio button must fit at '+width+'px: '+selector);
+            // A first music tap may ask the browser to unlock playback rather than
+            // toggle the preference; exercise the deterministic sound-effects toggle.
+            if(selector==='.mw-settings-sfx'){
+              const initial=await button.getAttribute('aria-pressed');
+              await button.tap();
+              assert.notEqual(await button.getAttribute('aria-pressed'),initial,game.slug+' sound switch should toggle');
+              await button.tap();
+              assert.equal(await button.getAttribute('aria-pressed'),initial,game.slug+' sound switch should restore');
+            }
+          }
+        }
         if(width!==390)continue;
         if(game.slug==='flip-dash'||game.slug==='parcel-panic'){
           const play=page.locator('#play-btn');assert.equal(await play.isVisible(),true,'PLAY NOW clipped');
