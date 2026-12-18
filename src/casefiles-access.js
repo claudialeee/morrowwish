@@ -304,6 +304,8 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
         html=html.replace(/(<div class="index">案卷 )\d{2}(<\/div>)/,
           (_,open,close)=>open+displayNumber(slug)+close);
       }
+      if(!/<link\b[^>]*\brel=["'](?:shortcut )?icon["']/i.test(html))
+        html=html.replace('</title>','</title><link rel="icon" type="image/svg+xml" href="/art/morrowwish-mark.svg">');
       body=html;
     }
     return new Response(body,{status:res.status,headers});
