@@ -141,7 +141,7 @@ console.log('Explicit revocation: old credentials/cookies refused, valid alias p
 {
 const candidate=true;
 const names=CASEFILES_CONTENT.catalog.map(x=>x.slug);
-const errors=[],warnings=[],summary={cases:0,pages:0,scripts:0,questions:0,hashMatches:0,codePairs:0,reviews:0};
+const errors=[],warnings=[],summary={cases:0,pages:0,scripts:0,questions:0,hashMatches:0,codePairs:0,reviews:0,noTypingRoles:0};
 const fail=(id,desc)=>errors.push(id+': '+desc);
 const warn=(id,desc)=>warnings.push(id+': '+desc);
 const check=(ok,id,desc)=>{if(!ok)fail(id,desc);return !!ok};
@@ -204,6 +204,14 @@ for(const name of names){
   check(Array.isArray(ea.review)&&ea.review.length===4,name,'review expected 4 entries');
   for(const [role,d,other,html,otherHtml] of [['A',A,B,pages['a.html'],pages['b.html']],['B',B,A,pages['b.html'],pages['a.html']]]){
     const id=name+'/'+role;
+    if(check(html.includes('id="keyform" hidden><input type="hidden"'),id,'partner handoff input must be hidden')){
+      const cfg=JSON.parse(html.match(/const cfg=(\{[^\n]+\}), opposite=/)[1]);
+      check(cfg.slug===name&&cfg.role===role.toLowerCase(),id,'wrong embedded link destination');
+      const outgoing=(d.rounds||d.stages).map(x=>!!x.send);
+      check(cfg.qr.length===3&&cfg.qr.every((matrix,i)=>!!matrix===outgoing[i]&&(!matrix||matrix.every(row=>row.length===matrix.length&&/^[01]+$/.test(row)))),id,'QR availability does not match valid outgoing turns');
+      check(html.includes("p.hash='mw='")&&html.includes('form.requestSubmit()'),id,'private link must call the regular receiver validator');
+      summary.noTypingRoles++;
+    }
     if(candidate)check((d.notice==='无'||!d.notice),id,'notice data not removed');
     if(ea.narrative){
       // Hidden fields must either be removed or actually consumed by the verdict renderer.
@@ -245,7 +253,7 @@ for(const name of names){
 
   assert.deepEqual(errors,[],errors.join('\n'));
   assert.deepEqual(warnings,[],warnings.join('\n'));
-  assert.deepEqual(summary,{cases:24,pages:72,scripts:60,questions:96,hashMatches:192,codePairs:96,reviews:96});
+  assert.deepEqual(summary,{cases:24,pages:72,scripts:108,questions:96,hashMatches:192,codePairs:96,reviews:96,noTypingRoles:48});
   console.log('All packaged puzzles, reveal parity, review explanations, progress reset, navigation and inline scripts verified.');
 }
 
