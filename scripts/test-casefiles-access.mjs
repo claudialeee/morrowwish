@@ -78,6 +78,11 @@ for(const entry of CASEFILES_CONTENT.catalog){
   assert.match(a,/const DATA=/);
   assert.match(b,/const DATA=/);
   assert.notEqual(a,b);
+  for(const rolePage of [a,b]){
+    if(entry.id==='01')assert.doesNotMatch(rolePage,/id="case-task-contrast"/);
+    else assert.match(rolePage,/id="case-task-contrast"/,'missing readable question panel style '+entry.slug);
+  }
+  assert.doesNotMatch(start,/id="case-task-contrast"/);
   for (const page of [start,a,b]) {
     assert.doesNotMatch(page,/内容提示|逼婚与债务胁迫|无需历史常识|无血腥/,'No spoiler notices: '+entry.slug);
   }
