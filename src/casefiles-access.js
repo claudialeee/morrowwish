@@ -169,6 +169,13 @@ leaf.prepend(tag);const a=leaf.querySelector('a');if(a)a.textContent=role==='a'?
 leaf.scrollIntoView({block:'center'});}})();</script>`;
 function mwInteraction(page,file){
   if(file==='start.html')return page.replace('</main>',MW_START+'</main>');
+  // Case 02 uses the older dossier renderer with per-stage scene fields.
+  // Supply safe fallbacks before that renderer starts; no change to unlock or navigation.
+  if(/"id"\s*:\s*"02"/.test(page)){
+    page=page.replace("'+d.illustration+'","'+(d.illustration||'')+'")
+      .replace('DATA.scene[docIndex]','(DATA.scene?.[docIndex]||DATA.stages[docIndex].scene||DATA.stages[docIndex].goal)');
+  }
+
   for(const [a,b] of MW_WORDS)page=page.split(a).join(b);
   page=page.replace(/if\(hash\(DATA\.id\+'\|'\+view\+'\|'\+DATA\.role\+'\|a\|'\+a\.value\)!==q\.checkA\|\|hash\(DATA\.id\+'\|'\+view\+'\|'\+DATA\.role\+'\|r\|'\+r\.value\)!==q\.checkR\)\{f\.className='feedback bad';f\.textContent='[^']*';return\}/,
   ()=>`{const _aOk=hash(DATA.id+'|'+view+'|'+DATA.role+'|a|'+a.value)===q.checkA,_rOk=hash(DATA.id+'|'+view+'|'+DATA.role+'|r|'+r.value)===q.checkR;if(!_aOk||!_rOk){f.className='feedback bad';window.__mwWrong=(window.__mwWrong||0)+1;if(window.__mwWrong>=3&&!window.__mwTalked){window.__mwTalked=1;f.textContent='先停一下：把你挑的那条证物读给搭档听，听完再点一次。';return}f.textContent=_aOk?'方向对了，就差那条能钉住它的证物——你挑的这条还撑不起它。把两边的证物再对一遍。':_rOk?'证物找对了，可它指向的不是这个说法。再看看这条证物到底排除了谁。':'这两样还拼不到一起。先别换选项——各自把手里最确定的一条说给对方听。';if(window.__mwWrong>=2){var _h=document.getElementById('hintBtn');if(_h&&!_h.dataset.mwHot){_h.dataset.mwHot='1';_h.textContent='先翻翻提示，再商量';_h.style.outline='2px solid currentColor';_h.style.fontWeight='700'}}return}}`);

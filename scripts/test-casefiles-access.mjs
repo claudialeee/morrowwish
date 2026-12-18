@@ -274,3 +274,11 @@ for(const name of names){
   console.log('All packaged puzzles, reveal parity, review explanations, progress reset, navigation and inline scripts verified.');
 }
 
+
+// Older dossier renderer must not throw when top-level scene/illustration are absent.
+for (const role of ['a','b']) {
+  const repaired=await (await c('/casefiles/c02/'+role+'.html',authenticated)).text();
+  assert.ok(repaired.includes("(DATA.scene?.[docIndex]||DATA.stages[docIndex].scene||DATA.stages[docIndex].goal)"));
+  assert.ok(repaired.includes("'+(d.illustration||'')+'"));
+}
+console.log('Case 02 legacy scene and illustration render fallbacks verified.');
