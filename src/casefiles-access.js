@@ -234,8 +234,8 @@ const mwRole=u=>{const r=u.searchParams.get('role');return r==='a'||r==='b'?'?ro
 const CASE_TOP12=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c16'];
 async function handleCasefilesCatalog(request,env,content,views) {
   const u0=new URL(request.url);
-  if(u0.pathname==='/casefiles10'||u0.pathname.startsWith('/casefiles10/')){
-    const inner=u0.pathname.replace('/casefiles10','/casefiles');
+  if(/^\/casefiles1[02](\/|$)/.test(u0.pathname)){
+    const inner=u0.pathname.replace(/^\/casefiles1[02]/,'/casefiles');
     const slug=(inner.match(/^\/casefiles\/(c\d{2}|empty-wedding-boat)/)||[])[1];
     if(slug&&!CASE_TOP12.includes(slug))return caseReply('未找到案卷',404);
     const mapped=new URL(request.url);mapped.pathname=inner;
