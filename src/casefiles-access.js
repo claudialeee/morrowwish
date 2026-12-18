@@ -293,6 +293,17 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
     if((headers.get('Content-Type')||'').includes('text/html')&&request.method!=='HEAD'){
       let html=await res.text();
       html=html.replace(/(^|[^A-Za-z0-9_\/-])\/casefiles\//g,'$1/casefiles12/').split('二十四案').join('十二案').split('24 案').join('12 案');
+      // Display order is independent of the stable case IDs used in URLs.
+      const displayNumber=caseSlug=>String(CASE_TOP12.indexOf(caseSlug)+1).padStart(2,'0');
+      if(inner===CASE_LIBRARY){
+        html=html.replace(/(<span>案卷 )(\d{2})(<\/span>)/g,
+          (match,open,id,close)=>CASE_TOP12.includes('c'+id)?open+displayNumber('c'+id)+close:match);
+        html=html.replace(/(data-find=")\d+ (\d{2}) /g,
+          (match,open,id)=>CASE_TOP12.includes('c'+id)?open+Number(displayNumber('c'+id))+' '+displayNumber('c'+id)+' ':match);
+      }else if(slug&&/\/start\.html$/.test(inner)){
+        html=html.replace(/(<div class="index">案卷 )\d{2}(<\/div>)/,
+          (_,open,close)=>open+displayNumber(slug)+close);
+      }
       body=html;
     }
     return new Response(body,{status:res.status,headers});
