@@ -180,7 +180,7 @@ function mwInteraction(page,file){
   "s.solved[v]=true;save();$('feedback').textContent='答对了。结论和证物都对上了。';var _nb=document.createElement('button');_nb.type='button';_nb.className='primary block';_nb.style.marginTop='10px';_nb.textContent=v<2?'进下一幕':'看结案复盘';_nb.onclick=()=>{if(v<2){s.step=v+1;v=s.step;save();render()}else{render();$('ending')?.scrollIntoView({behavior:'smooth'})}};$('feedback').after(_nb);_nb.focus()");
   page=page.replace("button.onclick=()=>{st.disposition=i;",
     "button.onclick=()=>{if(button.dataset.mwArm!=='1'){button.dataset.mwArm='1';button.textContent='搭档也选这个？再点一次，就这么定';return}st.disposition=i;");
-  return page.replace('</body>',MW_WAIT_SCRIPT+'</body>');
+  return page.replace('</body>','<style>.choice,.choices label,button.case-investigate{background:#fff6e8!important;color:#2b1a12!important;border:1.5px solid #a97c50!important;font-size:16px!important;font-weight:600!important}.choice *,button.case-investigate *{color:#2b1a12!important}.choice:has(input:checked){background:#ffe3b3!important;border-color:#c06a2e!important}</style>'+MW_WAIT_SCRIPT+'</body>');
 }
 
 
