@@ -56,7 +56,7 @@ assert.equal((await c(home+'unlock',post(key,{Origin:'https://other.example'})))
 assert.equal((await c(home+'unlock',post('incorrect'))).status,401);
 assert.equal((await c(home+'unlock',post(key.toUpperCase()))).headers.get('Location'),library);
 const session=await c(home+'unlock',post(key)), ck=session.headers.get('Set-Cookie').split(';')[0];
-assert.match(session.headers.get('Set-Cookie'),/; Path=\/casefiles\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
+assert.match(session.headers.get('Set-Cookie'),/; Path=\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
 const authenticated={headers:{Cookie:ck}};
 const shelf=await c(library,authenticated);
 assert.equal(shelf.status,200);
@@ -121,7 +121,7 @@ const shortResponse=await c(home+'unlock',post(testShort),aliasEnv);
 assert.equal(shortResponse.status,303);
 const shortSet=shortResponse.headers.get('Set-Cookie');
 assert.ok(!shortSet.includes(testShort),'short alias is never written to the cookie');
-assert.match(shortSet,/=v2\.\d+\.[a-f0-9]{64}; Path=\/casefiles\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
+assert.match(shortSet,/=v2\.\d+\.[a-f0-9]{64}; Path=\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
 const scoped=shortSet.split(';')[0], shortCookie={headers:{Cookie:scoped}};
 assert.equal((await c(library,shortCookie,aliasEnv)).status,200);
 assert.equal((await c('/casefiles/c24/a.html',shortCookie,aliasEnv)).status,200);

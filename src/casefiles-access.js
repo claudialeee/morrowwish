@@ -230,7 +230,31 @@ function caseCatalogReturn(raw,content) {
   return t.root+(t.file||'start.html')+(role==='a'||role==='b'?'?role='+role:'');
 }
 const mwRole=u=>{const r=u.searchParams.get('role');return r==='a'||r==='b'?'?role='+r:''};
+const CASE_TOP10=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23'];
 async function handleCasefilesCatalog(request,env,content,views) {
+  const u0=new URL(request.url);
+  if(u0.pathname==='/casefiles10'||u0.pathname.startsWith('/casefiles10/')){
+    const inner=u0.pathname.replace('/casefiles10','/casefiles');
+    const slug=(inner.match(/^\/casefiles\/(c\d{2}|empty-wedding-boat)/)||[])[1];
+    if(slug&&!CASE_TOP10.includes(slug))return caseReply('未找到案卷',404);
+    const mapped=new URL(request.url);mapped.pathname=inner;
+    const res=await handleCasefilesCatalog(new Request(mapped,request),env,content,views);
+    if(!res)return res;
+    const headers=new Headers(res.headers);
+    const loc=headers.get('Location');
+    if(loc&&loc.startsWith('/casefiles/'))headers.set('Location',loc.replace('/casefiles/','/casefiles10/'));
+    let body=res.body;
+    if((headers.get('Content-Type')||'').includes('text/html')&&request.method!=='HEAD'){
+      let html=await res.text();
+      html=html.split('/casefiles/').join('/casefiles10/');
+      if(inner==='/casefiles/library/'){
+        html=html.replace('二十四起悬案 · 两个人查','十案精选 · 两个人查').replace('今晚，查哪一桩？','先查这十桩')
+        .replace('</body>',`<script>(()=>{const keep=${JSON.stringify(CASE_TOP10)};for(const c of document.querySelectorAll('.casecard,.pick')){const href=c.getAttribute('href')||'';if(!keep.some(k=>href.includes('/'+k+'/')))c.remove();}const n=document.getElementById('count');if(n)n.textContent='10 案';const g=document.querySelector('.s-group');if(g)g.textContent='精选十案，最好玩的排最前';const rack=document.querySelector('.s-rack');if(rack){const cards=[...rack.querySelectorAll('.casecard')];cards.sort((x,y)=>keep.findIndex(k=>(x.getAttribute('href')||'').includes('/'+k+'/'))-keep.findIndex(k=>(y.getAttribute('href')||'').includes('/'+k+'/')));for(const c of cards)rack.append(c);}})();</script></body>`);
+      }
+      body=html;
+    }
+    return new Response(body,{status:res.status,headers});
+  }
   const u=new URL(request.url),p=u.pathname,method=request.method;
   const get=method==='GET'||method==='HEAD';
   if(p!=='/casefiles'&&!p.startsWith(CASE_CATALOG))return null;
@@ -259,7 +283,7 @@ async function handleCasefilesCatalog(request,env,content,views) {
     const grant=await caseGrant(form.get('code'),hash,shortVerifier);
     const dest=target ? target.root+'start.html'+mwRole(u) : caseCatalogReturn(form.get('next')||next,content);
     if(!grant)return caseHTML(mwWithBack(views.unlock('提取码不正确，请确认后再试。',dest),'/','回首页'),401);
-    return caseReply(null,303,{Location:dest,'Set-Cookie':CASE_COOKIE+'='+grant+'; Path=/casefiles/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict'});
+    return caseReply(null,303,{Location:dest,'Set-Cookie':CASE_COOKIE+'='+grant+'; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict'});
   }
   const candidates=(request.headers.get('Cookie')||'').split(';').map(v=>v.trim()).filter(v=>v.startsWith(CASE_COOKIE+'=')).slice(0,4);
   let authorized=false;
@@ -269,11 +293,7 @@ async function handleCasefilesCatalog(request,env,content,views) {
     return caseHTML(method==='HEAD'?null:mwWithBack(views.unlock('',next),'/','回首页'));
   }
   if(!authorized)return caseReply(null,303,{Location:CASE_CATALOG+'?next='+encodeURIComponent(p+mwRole(u))});
-  if(p===CASE_LIBRARY){let lib=views.library(content.catalog);
-    if(u.searchParams.get('top10')==='1'){const keep=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23'];
-      lib=lib.replace('二十四起悬案 · 两个人查','十案精选 · 两个人查').replace('今晚，查哪一桩？','先查这十桩')
-      .replace('</body>',`<script>(()=>{const keep=${JSON.stringify(keep)};for(const c of document.querySelectorAll('.casecard,.pick')){const href=c.getAttribute('href')||'';if(!keep.some(k=>href.includes('/'+k+'/')))c.remove();}const n=document.getElementById('count');if(n)n.textContent='10 案';const g=document.querySelector('.s-group');if(g)g.textContent='精选十案，最好玩的排最前';const rack=document.querySelector('.s-rack');if(rack){const cards=[...rack.querySelectorAll('.casecard')];cards.sort((x,y)=>keep.findIndex(k=>(x.getAttribute('href')||'').includes('/'+k+'/'))-keep.findIndex(k=>(y.getAttribute('href')||'').includes('/'+k+'/')));for(const c of cards)rack.append(c);}})();</script></body>`);}
-    return caseHTML(method==='HEAD'?null:mwWithBack(lib,'/','回首页'),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});}
+  if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:mwWithBack(views.library(content.catalog),'/','回首页'),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
   if(!target.file)return caseReply(null,303,{Location:target.root+'start.html'+mwRole(u)});
   if(method==='HEAD')return caseHTML(null);
   try {
