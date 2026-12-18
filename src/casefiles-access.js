@@ -231,7 +231,7 @@ function caseCatalogReturn(raw,content) {
 }
 const mwRole=u=>{const r=u.searchParams.get('role');return r==='a'||r==='b'?'?role='+r:''};
 // casefiles10 route: separate 10-case collection, isolated from the 24-case library
-const CASE_TOP10=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23'];
+const CASE_TOP10=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c16'];
 async function handleCasefilesCatalog(request,env,content,views) {
   const u0=new URL(request.url);
   if(u0.pathname==='/casefiles10'||u0.pathname.startsWith('/casefiles10/')){
@@ -247,10 +247,10 @@ async function handleCasefilesCatalog(request,env,content,views) {
     let body=res.body;
     if((headers.get('Content-Type')||'').includes('text/html')&&request.method!=='HEAD'){
       let html=await res.text();
-      html=html.split('/casefiles/').join('/casefiles10/').split('二十四案').join('十案').split('24 案').join('10 案');
+      html=html.split('/casefiles/').join('/casefiles10/').split('二十四案').join('十二案').split('24 案').join('12 案');
       if(inner==='/casefiles/library/'){
-        html=html.replace('二十四起悬案 · 两个人查','十案精选 · 两个人查').replace('今晚，查哪一桩？','先查这十桩')
-        .replace('</body>',`<script>(()=>{const keep=${JSON.stringify(CASE_TOP10)};for(const c of document.querySelectorAll('.casecard,.pick')){const href=c.getAttribute('href')||'';if(!keep.some(k=>href.includes('/'+k+'/')))c.remove();}const n=document.getElementById('count');if(n)n.textContent='10 案';const g=document.querySelector('.s-group');if(g)g.textContent='精选十案，最好玩的排最前';const rack=document.querySelector('.s-rack');if(rack){const cards=[...rack.querySelectorAll('.casecard')];cards.sort((x,y)=>keep.findIndex(k=>(x.getAttribute('href')||'').includes('/'+k+'/'))-keep.findIndex(k=>(y.getAttribute('href')||'').includes('/'+k+'/')));for(const c of cards)rack.append(c);}})();</script></body>`);
+        html=html.replace('二十四起悬案 · 两个人查','十二案精选 · 两个人查').replace('今晚，查哪一桩？','先查这十二桩')
+        .replace('</body>',`<script>(()=>{const keep=${JSON.stringify(CASE_TOP10)};for(const c of document.querySelectorAll('.casecard,.pick')){const href=c.getAttribute('href')||'';if(!keep.some(k=>href.includes('/'+k+'/')))c.remove();}const n=document.getElementById('count');if(n)n.textContent='12 案';const g=document.querySelector('.s-group');if(g)g.textContent='精选十二案，最好玩的排最前';const rack=document.querySelector('.s-rack');if(rack){const cards=[...rack.querySelectorAll('.casecard')];cards.sort((x,y)=>keep.findIndex(k=>(x.getAttribute('href')||'').includes('/'+k+'/'))-keep.findIndex(k=>(y.getAttribute('href')||'').includes('/'+k+'/')));for(const c of cards)rack.append(c);}})();</script></body>`);
       }
       body=html;
     }
