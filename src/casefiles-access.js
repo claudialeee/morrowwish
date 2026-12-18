@@ -22,7 +22,7 @@ const caseCodePattern=/^[0-9a-f]{16}$/;
 // Production fallback verifier only; the plaintext code never ships in source.
 const caseFallbackDigest='9e63fd7423b918384d54e8467067edc3f64cd2abdcfc2b14c8de4d815d62e9a3';
 async function caseAuthorized(code,hash) {
-  return typeof code==='string'&&caseCodePattern.test(code)&&caseSameHash(await caseDigest(code),hash);
+  return typeof hash==='string'&&caseVerifierPattern.test(hash)&&typeof code==='string'&&caseCodePattern.test(code)&&caseSameHash(await caseDigest(code),hash);
 }
 
 const caseShortPattern=/^[A-Za-z0-9]{8}$/;
@@ -67,10 +67,10 @@ export async function handleCasefilesRequest(request,env,content,views) {
   if(!p.startsWith(CASE_PREFIX))return caseReply('未找到案卷',404);
   const slug=p.slice(CASE_PREFIX.length);
   if(slug && slug!=='unlock'&&!CASE_ROUTES.has(slug))return caseReply('未找到案卷',404);
-  const hash=env.CASEFILES_ACCESS_SHA256||(content?.accessHash ? caseFallbackDigest : null);
-  if(typeof hash!=='string'||!/^[0-9a-f]{64}$/.test(hash)||![...CASE_ROUTES].every(key=>typeof content?.[key]==='string'&&content[key].startsWith('<')))
-    return caseHTML(method==='HEAD'?null:caseLanding('案卷还没有开放。'),503);
   const shortVerifier=caseShortVerifier(env);
+  const hash=env.CASEFILES_DISABLE_LEGACY==='1'?null:env.CASEFILES_ACCESS_SHA256||(content?.accessHash ? caseFallbackDigest : null);
+  if((!shortVerifier&&!caseVerifierPattern.test(hash||''))||![...CASE_ROUTES].every(key=>typeof content?.[key]==='string'&&content[key].startsWith('<')))
+    return caseHTML(method==='HEAD'?null:caseLanding('案卷还没有开放。'),503);
   if(slug==='unlock'){
     if(method!=='POST')return caseReply(null,405,{Allow:'POST'});
     const browserOrigin=request.headers.get('Origin');
@@ -128,10 +128,10 @@ async function handleCasefilesCatalog(request,env,content,views) {
   if(!unlock&&p!==CASE_CATALOG&&p!==CASE_LIBRARY&&!target)return caseReply('未找到案卷',404);
   if(!unlock&&!get)return caseReply(null,405,{Allow:'GET, HEAD'});
   if(target?.rootNeedsSlash&&get)return caseReply(null,308,{Location:target.root});
-  const hash=env.CASEFILES_ACCESS_SHA256||caseFallbackDigest;
-  if(!/^[0-9a-f]{64}$/.test(hash)||!Array.isArray(content.catalog)||!content.catalog.length)
-    return caseHTML(method==='HEAD'?null:views.unlock('案卷暂时无法打开。'),503);
   const shortVerifier=caseShortVerifier(env);
+  const hash=env.CASEFILES_DISABLE_LEGACY==='1'?null:env.CASEFILES_ACCESS_SHA256||caseFallbackDigest;
+  if((!shortVerifier&&!caseVerifierPattern.test(hash||''))||!Array.isArray(content.catalog)||!content.catalog.length)
+    return caseHTML(method==='HEAD'?null:views.unlock('案卷暂时无法打开。'),503);
   const next=caseCatalogReturn(u.searchParams.get('next'),content);
   if(unlock){
     if(method!=='POST')return caseReply(null,405,{Allow:'POST'});
@@ -164,4 +164,5 @@ async function handleCasefilesCatalog(request,env,content,views) {
     return page===null ? caseReply('案卷暂时无法打开',503) : caseHTML(page);
   } catch {return caseReply('案卷暂时无法打开',503);}
 }
+
 

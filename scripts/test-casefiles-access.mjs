@@ -112,3 +112,19 @@ assert.equal(legacyShort.status,303);
 assert.equal((await call(base+'a.html',{headers:{Cookie:legacyShort.headers.get('Set-Cookie').split(';')[0]}},story,aliasEnv)).status,200);
 console.log('Short-code alias binding, signed session, rotation, legacy redemption, wrong case and VIP isolation passed.');
 
+
+const revocationEnv={...aliasEnv,CASEFILES_DISABLE_LEGACY:'1'};
+assert.equal((await c(home+'unlock',post(key),revocationEnv)).status,401);
+assert.equal((await c(base+'unlock',post(key.toUpperCase()),revocationEnv)).status,401);
+assert.equal((await c('/casefiles/c24/a.html',authenticated,revocationEnv)).status,303);
+assert.equal((await c('/casefiles/c24/a.html',shortCookie,revocationEnv)).status,200);
+assert.equal((await c(home+'unlock',post(testShort),revocationEnv)).status,303);
+assert.equal((await c(base+'unlock',post(testShort),revocationEnv)).status,303);
+assert.equal((await c(home+'unlock',post(key),{...aliasEnv,CASEFILES_DISABLE_LEGACY:'true'})).status,303);
+assert.equal((await c(home+'unlock',post(key),{CASEFILES_DISABLE_LEGACY:'1'})).status,503);
+assert.equal((await call(base+'unlock',post(key),story,revocationEnv)).status,401);
+assert.equal((await call(base+'a.html',{headers:{Cookie:cookie}},story,revocationEnv)).status,303);
+assert.equal((await call(base+'a.html',{headers:{Cookie:legacyShort.headers.get('Set-Cookie').split(';')[0]}},story,revocationEnv)).status,200);
+assert.equal((await c('/vip/',shortCookie,revocationEnv)),null);
+console.log('Explicit revocation: old credentials/cookies refused, valid alias preserved, exact flag and fail-closed behavior verified.');
+
