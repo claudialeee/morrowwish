@@ -30,9 +30,9 @@ assert.equal((await worker.fetch(request('/vip/content/cat-bond/'),env,{})).stat
 assert.equal(await (await worker.fetch(request('/cat-bond/'),env,{})).text(),'static bytes');
 const locked=await worker.fetch(request('/casefiles/empty-wedding-boat/a.html'),env,{});
 assert.equal(locked.status,303);
-assert.equal(locked.headers.get('location'),'/casefiles/');
+assert.equal(locked.headers.get('location'),'/casefiles/?next=%2Fcasefiles%2Fempty-wedding-boat%2Fa.html');
 const caseLanding=await worker.fetch(request('/casefiles/'),env,{});
 assert.equal(caseLanding.status,200);
 assert.match(await caseLanding.text(),/name="code"/);
-assert.equal((await worker.fetch(request('/casefiles/c24/b.html'),env,{})).headers.get('location'),'/casefiles/');
+assert.equal((await worker.fetch(request('/casefiles/c24/b.html'),env,{})).headers.get('location'),'/casefiles/?next=%2Fcasefiles%2Fc24%2Fb.html');
 console.log('PASS: both official entries, static routing, legacy game and API isolation');

@@ -272,3 +272,5 @@ async function handleCasefilesCatalog(request,env,content,views) {
 
 
 
+
+// Invite links preserve the partner role through unlock (next=...).
