@@ -118,7 +118,7 @@ if(workerOnly){console.log('Built protected Worker only, without game asset stag
 // and the empty analytics shim are static; neither needs a Worker.
 const workerRoutes = {
   version: 1,
-  include: ['/api/*', '/go/*', '/starbell', '/starbell/_api', '/starbell/_api/*', '/vip/*', '/casefiles', '/casefiles/*'],
+  include: ['/api/*', '/go/*', '/starbell', '/starbell/_api', '/starbell/_api/*', '/vip/*', '/casefiles', '/casefiles/*', '/casefiles10', '/casefiles10/*'],
   exclude: []
 };
 fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify(workerRoutes, null, 2) + '\n');
@@ -133,7 +133,7 @@ const invokes=p=>workerRoutes.include.some(r=>r.endsWith('*')?p.startsWith(r.sli
 for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/starbell/','/starbell/assets/a.webp','/starbell/js/main.js','/starbell/release-version.json','/release-version.json']){
  if(invokes(p))throw Error('Static route triggers Worker: '+p);
 }
-for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save','/vip/','/vip/auth','/vip/status','/vip/content/cat-bond/index.html','/casefiles','/casefiles/','/casefiles/empty-wedding-boat/','/casefiles/empty-wedding-boat/start.html','/casefiles/empty-wedding-boat/unlock','/casefiles/empty-wedding-boat/a.html','/casefiles/empty-wedding-boat/b.html','/casefiles/unlock','/casefiles/library/','/casefiles/c24/a.html']){
+for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save','/vip/','/vip/auth','/vip/status','/vip/content/cat-bond/index.html','/casefiles','/casefiles/','/casefiles/empty-wedding-boat/','/casefiles/empty-wedding-boat/start.html','/casefiles/empty-wedding-boat/unlock','/casefiles/empty-wedding-boat/a.html','/casefiles/empty-wedding-boat/b.html','/casefiles/unlock','/casefiles/library/','/casefiles/c24/a.html','/casefiles10','/casefiles10/','/casefiles10/library/','/casefiles10/c22/a.html']){
  if(!invokes(p))throw Error('Required dynamic route bypasses Worker: '+p);
 }
 console.log('Built Cloudflare Pages assets; static routes do not invoke Worker.');
