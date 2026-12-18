@@ -259,6 +259,8 @@ async function handleCasefilesCatalog(request,env,content,views) {
     let body=res.body;
     if((headers.get('Content-Type')||'').includes('text/html')&&request.method!=='HEAD'){
       let html=await res.text();
+      // Keep the twelve-case collection's home navigation inside its own product.
+      html=html.replace(/(<a\b[^>]*\bhref=)(["'])\/\2/gi, '$1$2/casefiles12/$2');
       html=html.split('/casefiles/').join('/casefiles12/').split('二十四案').join('十二案').split('24 案').join('12 案');
       if(inner==='/casefiles/library/'){
         html=html.replace('二十四起悬案 · 两个人查','十二案精选 · 两个人查').replace('今晚，查哪一桩？','先查这十二桩')
