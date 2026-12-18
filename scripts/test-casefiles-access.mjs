@@ -282,3 +282,11 @@ for (const role of ['a','b']) {
   assert.ok(repaired.includes("'+(d.illustration||'')+'"));
 }
 console.log('Case 02 legacy scene and illustration render fallbacks verified.');
+
+for(const id of ['02','07','12','15'])for(const role of ['a','b']){
+  const html=await(await c('/casefiles/c'+id+'/'+role+'.html',authenticated)).text();
+  assert.ok(!html.includes('makeLab(p,DATA.id,DATA.role,docIndex);'), 'retired unrelated panel '+id+'/'+role);
+}
+const bellPage=await(await c('/casefiles/c03/b.html',authenticated)).text();
+assert.ok(bellPage.includes("'镜水':['闷','闷']"),'c03 audio simulation must match revised clue');
+console.log('Retired unrelated panels and snow-case audio mapping verified.');
