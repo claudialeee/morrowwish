@@ -245,7 +245,44 @@ function mwWithBack(html,href,label){
   return html.includes('</body>')?html.replace('</body>',nav+'</body>'):html+nav;
 }
 
-async function caseCatalogPage(entry, file, clean=false) {
+
+const CASE_SOURCE_CREDITS={
+  c02:'取材自南宋宋慈《洗冤集录》卷二〈疑难杂说下〉中的镰刀案。',
+  c04:'取材自阿瑟·柯南·道尔《蓝宝石案》（The Adventure of the Blue Carbuncle）。',
+  c12:'取材自清代蒲松龄《聊斋志异·胭脂》。',
+  c13:'取材自“乌盆诉冤”的公案故事，见元杂剧《玎玎珰珰盆儿鬼》及《三侠五义》第五回。',
+  c22:'取材自东晋干宝《搜神记》卷十一〈三王墓〉。柳生、许简及本案的查证过程为改编。'
+};
+const CASE22_REASON='送衣收条上的编号与辰时验明死者的记录一致';
+const CASE22_EXPLANATION='乙十七只是牢房号。送衣收条把眉间尺和这次入狱的编号“三十一”对上。狱卒与验工签名的记录又证明，三十一号囚犯在辰时已经死了。宫门簿记的是申时的事，他不可能午后闯宫。';
+function case22Editorial(page) {
+  return page.replace(/const DATA\s*=\s*(\{.+\});(?=\r?\n)/,(_,raw)=>{
+    const d=JSON.parse(raw);
+    if(d.id!=='22')return _;
+    const first=d.stages[0];
+    if(d.role==='A'){
+      d.identity='柳生｜你原是铸剑坊的账房。师父干将被杀后，你逃过一劫。今夜，师母拿着给儿子送衣的收条来找你。宫里贴了张告示，她儿子竟成了刺客。';
+      first.card.title='师母带来的收条';
+      first.card.body='楚王死讯刚传出来，师母就来找你了。三天前，官兵抓走了她的儿子眉间尺。她去牢门口给儿子送衣，守门人收下衣服，当面开了张收条：“眉间尺，乙十七牢，入狱第三十一号。”她一直留着那张纸，本想日后凭它问衣服送到没有。\n\n宫门口新贴的告示说，今天午后有两人闯宫，和楚王一起死了。画像上竟有眉间尺。师母抓住你的手：“他们还让我等回话。人怎么就成了刺客？”\n\n你带着收条去见许简。他能查到狱里那天究竟发生了什么。';
+      first.question.hint='把收条上的入狱编号告诉许简，问他那份记录是判了死刑，还是已经验明人死了。';
+      first.question.reasons.find(x=>x.id==='9212da9a').text=CASE22_REASON;
+      d.stages[1].card.body=d.stages[1].card.body.replace('认出乙十七后','确认眉间尺死在午前后');
+    }else if(d.role==='B'){
+      first.card.title='两个人签过字的死囚册';
+      first.card.body='你在内廷整理文书。午前，狱里送来两张纸。头一张是行刑记录，写着“乙十七牢，入狱第三十一号，辰时行刑”。后面另盖了验工的印，记着他亲眼验过，确认人已死。狱卒也在旁边签了字。第二张是交领单：同一个编号，首级已经交到外殿，由当值内侍签收。\n\n到了申时，宫里才报楚王死了。宫门簿上写着，午后只有一名外客进宫，拿的是楚王的召令。狱里的两张纸都没有写囚犯姓名。先问柳生：他手上的收条写的是谁，又是第几号？';
+    }
+    const end=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.reveal),c=>c.charCodeAt(0))));
+    end.review[0].reason=CASE22_REASON;
+    end.review[0].explain=end.review[0].explanation=CASE22_EXPLANATION;
+    end.ending=end.ending
+      .replace('师母手里的木简与死囚册上的编号完全相符。','师母手里的送衣收条写着姓名和入狱编号。狱卒与验工签过字的记录，以及外殿的交领单，都指向同一个编号。')
+      .replace('你们没有交出手里的原件。许简把合镬令的底联和验签存根抄给朝中主审官，柳生请幸存的匠人和眉间尺的母亲作证。内廷令终于承认他改写了册子。王室仍不肯把这桩丑事刻上王陵；首骨已经混在一起，无法让任何一家单独认领。朝议决定三墓并立、共葬首骨，后来的人把那三座坟叫作“三王墓”。','新王还没即位，宫里就催许简把旧册烧了。许简没有照办。他抄下行刑记录、验签和合镬令，一份交给柳生，一份夹回当日的宫门簿。王室最后没有撤掉告示，也没给眉间尺翻案。三人的首骨已经分不清，被分装葬在三个相邻的坟里。当地人后来管那里叫“三王墓”。')
+      .replace('她没有见到儿子最后一面，至少从今夜起，无人能再说他是闯宫行刺的贼。','她没能见儿子最后一面，也没等到一句平反。柳生把两边对过的时辰讲给她听。她这才知道，告示上那场行刺，根本没有她儿子。');
+    d.reveal=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(end))));
+    return 'const DATA='+JSON.stringify(d).replace(/</g,'\\u003c')+';';
+  });
+}
+async function caseCatalogPage(entry, file, clean=false, slug='') {
   if(typeof entry?.gzip!=='string')return null;
   const bytes=Uint8Array.from(atob(entry.gzip),ch=>ch.charCodeAt(0));
   const pages=JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
@@ -260,6 +297,12 @@ async function caseCatalogPage(entry, file, clean=false) {
     .replace(/<p class="small">'\+esc\(DATA\.notice\)\+'<\/p>/g,'')
     .replace(/　｜　'\+esc\(DATA\.notice\)\+'/g,'');
   page=mwInteraction(page,file,clean);
+  if(clean&&(file==='a.html'||file==='b.html')){
+    if(slug==='c22')page=case22Editorial(page);
+    const credit=CASE_SOURCE_CREDITS[slug];
+    if(credit)page=page.replace('v.replaceChildren(root);',
+      'root.append(elem("p","mini case-source","改编出处："+'+JSON.stringify(credit)+'));\n v.replaceChildren(root);');
+  }
   if(file==='start.html'&&!page.includes('href="/casefiles/library/"'))
     page=page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>');
   return clean?page:mwWithBack(page,file==='start.html'?'/casefiles/library':'start.html',file==='start.html'?'回案卷柜':'回选角色');
@@ -359,7 +402,7 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
   if(!target.file)return caseReply(null,303,{Location:target.root+'start.html'+mwRole(u)});
   if(method==='HEAD')return caseHTML(null);
   try {
-    const page=await caseCatalogPage(content.cases[target.slug],target.file,selected);
+    const page=await caseCatalogPage(content.cases[target.slug],target.file,selected,target.slug);
     return page===null ? caseReply('案卷暂时无法打开',503) : caseHTML(page,200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
   } catch {return caseReply('案卷暂时无法打开',503);}
 }
