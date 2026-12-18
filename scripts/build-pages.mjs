@@ -118,7 +118,7 @@ if(workerOnly){console.log('Built protected Worker only, without game asset stag
 // and the empty analytics shim are static; neither needs a Worker.
 const workerRoutes = {
   version: 1,
-  include: ['/api/*', '/go/*', '/starbell', '/starbell/_api', '/starbell/_api/*', '/vip/*', '/casefiles', '/casefiles/*', '/casefiles10', '/casefiles10/*'],
+  include: ['/api/*', '/go/*', '/starbell', '/starbell/_api', '/starbell/_api/*', '/vip/*', '/casefiles', '/casefiles/*', '/casefiles10', '/casefiles10/*', '/casefiles12', '/casefiles12/*'],
   exclude: []
 };
 fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify(workerRoutes, null, 2) + '\n');
