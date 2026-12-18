@@ -6,7 +6,7 @@ const caseHeaders = (extra={}) => ({
   'X-Robots-Tag':'noindex, nofollow, noarchive',
   'X-Content-Type-Options':'nosniff',
   'Referrer-Policy':'same-origin',
-  'Content-Security-Policy':"default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy':"default-src 'none'; img-src 'self' data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   ...extra
 });
 const caseReply=(body,status=200,extra={})=>new Response(body,{status,headers:caseHeaders(extra)});
@@ -201,6 +201,8 @@ function mwInteraction(page,file){
 // unlock/library -> site home, start -> library, role pages -> start.
 function mwWithBack(html,href,label){
   if(typeof html!=='string'||html.includes('id="mw-back"'))return html;
+  if(!html.includes('morrowwish-mark.svg'))
+    html=html.replace('</title>','</title><link rel="icon" type="image/svg+xml" href="/art/morrowwish-mark.svg">');
   const nav='<nav id="mw-back" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + .7rem);left:.7rem;z-index:9999">'
     +'<a href="'+href+'" style="display:inline-flex;align-items:center;gap:.35rem;min-height:44px;padding:.45rem .9rem;border-radius:999px;background:rgba(24,17,20,.82);color:#f9ede0;text-decoration:none;font:600 .95rem/1 system-ui,sans-serif;border:1px solid rgba(249,237,224,.35);backdrop-filter:blur(6px)">'
     +'<span aria-hidden="true">\u2190</span>'+label+'</a></nav>';
