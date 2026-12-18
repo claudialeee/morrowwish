@@ -216,7 +216,13 @@ function mwInteraction(page,file,clean=false){
   ()=>`{const _aOk=hash(DATA.role+'|'+v+'|a|'+a.value)===q.checkA,_rOk=hash(DATA.role+'|'+v+'|r|'+b.value)===q.checkR;if(!_aOk||!_rOk){window.__mwWrong=(window.__mwWrong||0)+1;$('feedback').textContent=_aOk?'方向对了，就差那条能钉住它的证物——你挑的这条还撑不起它。把两边的证物再对一遍。':_rOk?'证物找对了，可它指向的不是这个说法。再看看这条证物到底排除了谁。':'这两样还拼不到一起。先别换选项——各自把手里最确定的一条说给对方听。';if(window.__mwWrong>=2){var _h=document.getElementById('hint');if(_h&&!_h.dataset.mwHot){_h.dataset.mwHot='1';_h.textContent='先翻翻提示，再商量';_h.style.outline='2px solid currentColor';_h.style.fontWeight='700'}}return}}`);
   // The selected collection already has native task feedback, reset and navigation.
   // Do not inject a second replay button, a modal for every answer, or override paper ink.
-  if(clean)return page.replace('</body>',MW_READABLE_STYLE+'</body>');
+  if(clean){
+    // The start page already assigned each role. Help remains available on demand.
+    page=page.replace(/if\s*\(\s*!st\.seen\s*\)\s*guide\(true\);?/,'')
+      .replace('function guide(initial)','function guide()')
+      .replace(/m\.innerHTML=initial\?'[^']*一人选甲，一人选乙[^']*':/,'m.innerHTML=');
+    return page.replace('</body>',MW_READABLE_STYLE+'</body>');
+  }
   page=page.replace("st.solved[view]=true;if(view<2){st.unlocked=view+1;save();show(st.unlocked)}else{save();drawTask();$('verdict').scrollIntoView({behavior:'smooth'})}",
   "st.solved[view]=true;if(view<2)st.unlocked=view+1;save();f.className='feedback good';f.textContent='答对了。结论和证物都对上了。';var _nb=document.createElement('button');_nb.type='button';_nb.className='primary block';_nb.style.marginTop='10px';_nb.textContent=view<2?'进下一幕':'看结案复盘';_nb.onclick=()=>{if(view<2)show(st.unlocked);else{drawTask();$('verdict').scrollIntoView({behavior:'smooth'})}};f.after(_nb);_nb.focus()");
   page=page.replace("s.solved[v]=true;if(v<2){s.step=v+1;v=s.step;save();render()}else{save();render();$('ending')?.scrollIntoView({behavior:'smooth'})}",
