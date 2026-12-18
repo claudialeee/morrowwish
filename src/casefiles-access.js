@@ -156,7 +156,7 @@ function scan(){watchFb();
 const rev=document.querySelector('.reveal,.verdict');
 if(rev&&rev.offsetParent!==null&&!window.__mwDone){window.__mwDone=1;
 pop('done','结案了！','真相就在下面，慢慢看。看完可以换边再查一遍，或者去下一案。','看真相',()=>rev.scrollIntoView({behavior:'smooth'}));}
-if(document.querySelector('.feedback.good')){window.__mwWrong=0;window.__mwTalked=0;}const task=document.getElementById('task')||document.body;
+if(document.querySelector('.feedback.good')){window.__mwWrong=0;window.__mwTalked=0;}const task=document.getElementById('task')||document.body;}
 function replay(){if(!confirm('重玩本案？这一本的进度会清掉，从第一幕重新查。'))return;const slug=location.pathname.split('/').filter(Boolean).pop().replace('.html','');const dir=location.pathname.split('/').slice(-2,-1)[0];for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&(k.includes(dir)||k.includes('boat-account')))localStorage.removeItem(k);}location.reload();}
 if(!document.querySelector('.mw-replay')){const rb=document.createElement('button');rb.type='button';rb.className='mw-replay';rb.textContent='重玩本案';rb.style.cssText='position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;min-height:44px;padding:.55rem 1rem;font:inherit;font-weight:700;border-radius:999px;border:1px solid #a87561;background:rgba(28,20,24,.92);color:#f9ede0;cursor:pointer';rb.onclick=replay;document.body.append(rb);}
 new MutationObserver(scan).observe(document.body,{subtree:true,childList:true});scan();})();</script>`;
