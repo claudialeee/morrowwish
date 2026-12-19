@@ -671,6 +671,13 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
     const a=lum(getComputedStyle(el.querySelector('h2')).color),b=lum(getComputedStyle(el).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
   });
   const noOverflow=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+  // Card text against its paper, for every card on the page (a card kind must never pick up a page style).
+  const paperContrast=page=>page.locator('#task .paper').evaluateAll(els=>els.map(el=>{
+    const rgb=s=>(s.match(/[\d.]+/g)||[]).slice(0,3).map(Number).map(n=>{n/=255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4});
+    const lum=s=>rgb(s).reduce((v,n,i)=>v+n*[.2126,.7152,.0722][i],0);
+    const a=lum(getComputedStyle(el.querySelector('.paper-body p')||el).color),b=lum(getComputedStyle(el).backgroundColor);
+    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  }));
   const caseNumbersShown=async(page,slug,where)=>caseNumbers12(await page.evaluate(()=>document.title+'\n'+document.body.innerText),slug,where);
   const smallTargets=page=>page.evaluate(()=>[...document.querySelectorAll('button,a,label.choice,summary')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden')
     .map(e=>{const r=e.getBoundingClientRect();return {t:e.textContent.trim().slice(0,16),h:Math.round(r.height),w:Math.round(r.width)};}).filter(r=>r.h<44||r.w<44));
@@ -742,6 +749,8 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
             assert.ok(a>=0&&r>=0,id+' act'+(i+1)+' answer hashes');
             assert.equal((await page.locator('#task h2').innerText()).trim(),d.acts[i].title);
             assert.equal(await page.locator('#task > .paper').count(),1,id+' act'+(i+1)+' one open card');
+            const cardContrast=await paperContrast(page);
+            assert.ok(cardContrast.length&&cardContrast.every(x=>x>=4.5),id+' act'+(i+1)+' card text contrast '+cardContrast.map(x=>x.toFixed(2)).join('/'));
             assert.equal(await page.locator('#task .earlier details').count(),i,id+' act'+(i+1)+' earlier cards reachable');
             if(i===1){
               // Revisiting a solved act: no stale waiting note, just a way back.
