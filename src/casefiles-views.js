@@ -124,6 +124,7 @@ a{color:#f2c8a6}
 .case-directory{display:inline-flex;align-items:center;min-height:44px;color:#f3d3b6;font-size:15px;font-weight:650;text-decoration:none}
 .hero{position:relative;overflow:hidden;aspect-ratio:3/2;width:100%;border:1px solid #5d4540;border-radius:12px;background:#2d2225}
 .hero img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.case-head .hero{aspect-ratio:auto;height:clamp(170px,62vw,340px)}
 .genre{margin:0 0 2px;font-size:13px;letter-spacing:.14em;color:#f3d2b4}
 `);
 const ROLE_CSS=BASE_CSS+flat(`
@@ -230,7 +231,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 @media(min-width:960px){
 .wrap{max-width:76rem}
 .case-head{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:26px;align-items:stretch}
-.case-head .hero{aspect-ratio:auto;min-height:18rem}
+.case-head .hero{aspect-ratio:auto;height:auto;min-height:18rem}
 .head-text{align-self:center}
 .head-text .lead,.head-text .identity>p:not(.who){display:none}
 .brief-btn{display:none}
@@ -243,7 +244,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 .brief-body p{break-inside:avoid}
 .brief-body .brief-me{margin-top:0}
 .task-grid{grid-template-columns:minmax(0,7fr) minmax(0,6fr);gap:0 26px;align-items:start}
-.evidence,.ask{position:sticky;top:calc(var(--brief-h,56px) + 12px);max-height:calc(100vh - var(--brief-h,56px) - 24px);overflow:auto;overscroll-behavior:contain;padding:0 6px 4px 0}
+.evidence,.ask{position:sticky;top:calc(var(--brief-h,56px) + 12px);max-height:max(22rem,calc(100vh - var(--brief-h,56px) - var(--tail-h,0px) - 24px));overflow:auto;padding:0 6px 4px 0}
 .reveal{max-width:52rem;margin-left:auto;margin-right:auto}
 }
 `);
@@ -468,13 +469,16 @@ function drawReveal(){
   if(R.credit)root.append(el('p','credit',R.credit));
   v.append(root);
 }
-function render(){drawProgress();drawTask();drawReveal();}
+function render(){drawProgress();drawTask();drawReveal();fitCols();}
 // Case overview: a sticky bar on every width; phones open it with one tap, wide screens always show it.
 const brief=$('brief'),bb=$('briefBtn');
 bb.onclick=()=>{const o=!brief.classList.contains('open');brief.classList.toggle('open',o);bb.setAttribute('aria-expanded',String(o));};
-const fold=()=>{brief.classList.remove('open');bb.setAttribute('aria-expanded','false');};
+const fold=()=>{brief.classList.remove('open');bb.setAttribute('aria-expanded','false');briefH();};
 const briefH=()=>document.documentElement.style.setProperty('--brief-h',brief.offsetHeight+'px');
-if('ResizeObserver' in window)new ResizeObserver(briefH).observe(brief);
+// Wide screens cap both columns so that even at the bottom of the page the task sits below the bar.
+const fitCols=()=>{const g=document.querySelector('.task-grid'),w=document.querySelector('.wrap');if(g&&w)document.documentElement.style.setProperty('--tail-h',Math.max(0,Math.round(w.getBoundingClientRect().bottom-g.getBoundingClientRect().bottom))+'px');};
+if('ResizeObserver' in window){new ResizeObserver(briefH).observe(brief);new ResizeObserver(fitCols).observe(document.querySelector('.wrap'));}
+addEventListener('resize',()=>{briefH();fitCols();});
 const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};
 $('reset').onclick=()=>{
   if(!confirm('重玩这一本？你这边的进度和笔记会清空，搭档那边不受影响。'))return;

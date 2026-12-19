@@ -835,6 +835,12 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
             assert.ok(await lead.isVisible(),id+' desktop: case overview not shown after scrolling');
             const ev=await page.locator('#task .evidence').boundingBox(),qa=await page.locator('#task .ask').boundingBox();
             assert.ok(ev&&qa&&qa.x>=ev.x+ev.width-1,id+' desktop: questions are not to the right of the evidence');
+            // Mid-page and at the very bottom, both columns stay below the overview bar.
+            for(const y of [0.5,1]){
+              await page.evaluate(f=>window.scrollTo(0,(document.documentElement.scrollHeight-innerHeight)*f),y);await page.waitForTimeout(150);
+              const o=await page.evaluate(()=>({bar:document.querySelector('#brief').getBoundingClientRect().bottom,tops:[...document.querySelectorAll('#task .evidence,#task .ask')].map(e=>e.getBoundingClientRect().top)}));
+              assert.ok(o.tops.every(t=>t>=o.bar-1),id+' desktop: overview bar covers a column when scrolled '+y+': '+JSON.stringify(o));
+            }
             await page.evaluate(()=>window.scrollTo(0,0));
             const img=await page.locator('#caseHead .hero').boundingBox(),txt=await page.locator('#caseHead .head-text').boundingBox(),top=await page.locator('nav.top').boundingBox();
             assert.ok(Math.abs(img.x-top.x)<=1&&Math.abs(txt.x+txt.width-(top.x+top.width))<=1,id+' desktop: cover and text do not span the column');
@@ -898,7 +904,10 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               if(i<2){
                 assert.ok((await page.locator('#task').innerText()).includes('等搭档也答对，再一起进下一幕。'),id+' soft gate');
                 assert.equal(await page.locator('#openReveal').count(),0,id+' no recap button before act 3');
-                await page.locator('#next').click();
+                if(w<960&&i===0)await page.locator('#briefBtn').click();
+                await page.locator('#next').click();await page.waitForTimeout(200);
+                const jump=await page.evaluate(()=>({bar:document.querySelector('#brief').getBoundingClientRect().bottom,top:document.querySelector('#progress').getBoundingClientRect().top,open:document.querySelector('#brief').classList.contains('open')}));
+                assert.ok(!jump.open&&jump.top>=jump.bar-1&&jump.top<=jump.bar+80,id+' next act lands right under a folded overview: '+JSON.stringify(jump));
                 assert.equal((await page.locator('.progress button.active .n').innerText()).trim(),ACTS[i+1]);
                 assert.equal((await page.locator('#briefNow').innerText()).trim(),ACTS[i+1]+' · '+d.acts[i+1].title,id+' overview names the current act');
               }else{
