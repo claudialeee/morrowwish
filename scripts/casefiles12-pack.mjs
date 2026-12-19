@@ -69,6 +69,8 @@ export function validateCase(d,slug){
   need(SHELVES.includes(d.shelf),'shelf must be one of '+SHELVES);need(LEVELS.includes(d.difficulty),'difficulty must be one of '+LEVELS);
   warn(len(d.lead)>=70&&len(d.lead)<=130,'lead length '+len(d.lead)+' (70-130)');
   need(typeof d.credit==='string','credit must be a string (may be empty)');
+  // These five carried a source credit on the legacy pages; a packed rewrite must keep one.
+  need(!['c02','c04','c12','c13','c22'].includes(d.slug)||text(d.credit),'pack: '+d.slug+' needs its source credit');
   for(const r of ['A','B']){
     const x=d.roles?.[r];need(x&&x.name&&x.tag&&x.identity,'role '+r+' incomplete');
     if(x){need(!(x.name&&x.tag&&x.identity)||['name','tag','identity'].every(k=>text(x[k])),'pack: role '+r+' name/tag/identity must be text');warn(len(x.identity)>=60&&len(x.identity)<=140,'role '+r+' identity length '+len(x.identity));}

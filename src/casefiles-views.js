@@ -84,7 +84,8 @@ function recap(d){
 }
 function roleData(d,role){
   const other=role==='A'?'B':'A';
-  return {slug:d.slug,id:d.slug.slice(1),title:d.title,genre:d.genre,role,name:d.roles[role].name,tag:d.roles[role].tag,partner:d.roles[other].name,identity:d.roles[role].identity,
+  // v changes whenever the packed case changes, so a re-packed case never restores stale progress.
+  return {slug:d.slug,id:d.slug.slice(1),v:String(parseInt(fnv(JSON.stringify(d)),16)),title:d.title,genre:d.genre,role,name:d.roles[role].name,tag:d.roles[role].tag,partner:d.roles[other].name,identity:d.roles[role].identity,
     acts:d.acts.map((a,i)=>({title:a.title,scene:a.scene||'',card:{title:a[role].card.title,kind:a[role].card.kind,body:a[role].card.body},question:question(d.slug,i,role,a[role].question)})),
     reveal:recap(d)};
 }
@@ -212,7 +213,7 @@ const START_CSS=BASE_CSS+flat(`
 // In-page player. Kept as raw source text so the shipped page is byte-identical to the
 // tested one whatever the deploy bundler does with function bodies.
 const ROLE_JS=String.raw`(()=>{
-const KEY='mw12:'+DATA.slug+':r1:'+DATA.role;
+const KEY='mw12:'+DATA.id+':'+DATA.v+':'+DATA.role;
 const ACTS=DATA.acts,NUM=['第一幕','第二幕','第三幕'];
 const KIND={record:'记录',letter:'书信',testimony:'证词',note:'字条',object:'物证',ledger:'账页',map:'图',report:'报告'};
 const $=id=>document.getElementById(id);

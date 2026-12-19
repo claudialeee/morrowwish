@@ -322,7 +322,7 @@ async function caseCatalogPage(entry, file, clean=false, slug='') {
 // Twelve-case rewrites (content.selected, packed by scripts/casefiles12-pack.mjs) store
 // only the case JSON; start/a/b are rendered here by the shared renderer, with none of
 // the legacy page rewrites above.
-const caseSelectedData=new WeakMap();
+const caseSelectedData=new WeakMap(),caseCoverBytes=new Map();
 async function caseSelectedPage(entry, file, views) {
   if(typeof entry?.gzip!=='string'||typeof views?.selectedPage!=='function')return null;
   let data=caseSelectedData.get(entry);
@@ -436,8 +436,10 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
   if(coverSlug){
     const art=typeof views.cover==='function'?views.cover(coverSlug):null;
     if(!art)return caseReply('未找到案卷',404);
-    const body=method==='HEAD'?null:Uint8Array.from(atob(art.slice(art.indexOf(',')+1)),ch=>ch.charCodeAt(0));
-    return caseReply(body,200,{'Content-Type':'image/webp','Cache-Control':'private, max-age=3600'});
+    // Decode each painting once per isolate; the Response copies the bytes.
+    let bytes=caseCoverBytes.get(coverSlug);
+    if(!bytes){bytes=Uint8Array.from(atob(art.slice(art.indexOf(',')+1)),ch=>ch.charCodeAt(0));caseCoverBytes.set(coverSlug,bytes);}
+    return caseReply(method==='HEAD'?null:bytes,200,{'Content-Type':'image/webp','Cache-Control':'private, max-age=3600'});
   }
   if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:nav(views.library(content.catalog,selected?CASE_TOP12:null,selected?caseSelectedMeta(content):undefined)),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
   if(!target.file)return caseReply(null,303,{Location:target.root+'start.html'+mwRole(u)});

@@ -368,7 +368,7 @@ function packedContract(slug,json,pages){
     assert.equal((html.match(/localStorage/g)||[]).length,3,rid+' storage used only through KEY');
     const keys=[...html.matchAll(/const KEY=[^;\n]*;/g)].map(m=>m[0]);
     assert.equal(keys.length,1,rid+' one KEY');
-    assert.match(keys[0],/^const KEY='mw12:'\+DATA\.slug\+':r\d+:'\+DATA\.role;$/,rid+' versioned KEY');
+    assert.match(keys[0],/^const KEY='mw12:'\+DATA\.id\+':'\+DATA\.v\+':'\+DATA\.role;$/,rid+' versioned KEY without the case folder name');
     assert.equal((html.match(/id="reset"/g)||[]).length,1,rid+' one reset');
     assert.equal((html.match(/href="\/casefiles12\/library\/"/g)||[]).length,1,rid+' one directory link');
     assert.ok(html.includes('<span class="chip">'+BOOK[role]+' · '+escHTML(d.name)+'</span>'),rid+' role chip');
@@ -804,7 +804,8 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
       if(packedRun){
         assert.equal((await ends.a.locator('.progress button.active .n').innerText()).trim(),'第一幕');
         assert.equal(await ends.a.locator('.progress button:disabled').count(),2);
-        assert.deepEqual(await ends.a.evaluate(()=>Object.keys(localStorage).sort()),['mw12:'+slug+':r1:B'],label+' reset clears only this role');
+        const kept=await ends.a.evaluate(()=>Object.keys(localStorage).sort());
+        assert.equal(kept.length,1,label+' reset clears only this role');assert.match(kept[0],new RegExp('^mw12:'+slug.slice(1)+':[0-9]+:B$'),label+' B progress kept');assert.ok(!kept[0].includes(slug),label+' key avoids the folder name the legacy replay deletes');
       }
       await ends.b.reload();await ends.b.locator('.reveal').waitFor();
       assert.deepEqual(errors,[],label+' browser errors: '+errors.join('; '));
