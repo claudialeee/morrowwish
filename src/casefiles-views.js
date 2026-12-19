@@ -244,7 +244,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 .brief-body p{break-inside:avoid}
 .brief-body .brief-me{margin-top:0}
 .task-grid{grid-template-columns:minmax(0,7fr) minmax(0,6fr);gap:0 26px;align-items:start}
-.evidence,.ask{position:sticky;top:calc(var(--brief-h,56px) + 12px);max-height:max(22rem,calc(100vh - var(--brief-h,56px) - var(--tail-h,0px) - 24px));overflow:auto;padding:0 6px 4px 0}
+.evidence,.ask{position:sticky;top:calc(var(--brief-h,56px) + 12px);max-height:max(12rem,calc(100vh - var(--brief-h,56px) - var(--tail-h,0px) - 24px));overflow:auto;padding:0 6px 4px 0}
 .reveal{max-width:52rem;margin-left:auto;margin-right:auto}
 }
 `);
@@ -475,8 +475,8 @@ const brief=$('brief'),bb=$('briefBtn');
 bb.onclick=()=>{const o=!brief.classList.contains('open');brief.classList.toggle('open',o);bb.setAttribute('aria-expanded',String(o));};
 const fold=()=>{brief.classList.remove('open');bb.setAttribute('aria-expanded','false');briefH();};
 const briefH=()=>document.documentElement.style.setProperty('--brief-h',brief.offsetHeight+'px');
-// Wide screens cap both columns so that even at the bottom of the page the task sits below the bar.
-const fitCols=()=>{const g=document.querySelector('.task-grid'),w=document.querySelector('.wrap');if(g&&w)document.documentElement.style.setProperty('--tail-h',Math.max(0,Math.round(w.getBoundingClientRect().bottom-g.getBoundingClientRect().bottom))+'px');};
+// Wide screens cap both columns so that, scrolled to the bottom of the task (recap aside), it sits below the bar.
+const fitCols=()=>{const g=document.querySelector('.task-grid'),w=document.querySelector('.wrap'),v=$('verdict');if(g&&w)document.documentElement.style.setProperty('--tail-h',Math.max(0,Math.round(w.getBoundingClientRect().bottom-g.getBoundingClientRect().bottom-(v?v.offsetHeight:0)))+'px');};
 if('ResizeObserver' in window){new ResizeObserver(briefH).observe(brief);new ResizeObserver(fitCols).observe(document.querySelector('.wrap'));}
 addEventListener('resize',()=>{briefH();fitCols();});
 const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};

@@ -841,6 +841,11 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               const o=await page.evaluate(()=>({bar:document.querySelector('#brief').getBoundingClientRect().bottom,tops:[...document.querySelectorAll('#task .evidence,#task .ask')].map(e=>e.getBoundingClientRect().top)}));
               assert.ok(o.tops.every(t=>t>=o.bar-1),id+' desktop: overview bar covers a column when scrolled '+y+': '+JSON.stringify(o));
             }
+            await page.setViewportSize({width:1366,height:660});await page.waitForTimeout(200);
+            await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(150);
+            const low=await page.evaluate(()=>({bar:document.querySelector('#brief').getBoundingClientRect().bottom,tops:[...document.querySelectorAll('#task .evidence,#task .ask')].map(e=>e.getBoundingClientRect().top)}));
+            assert.ok(low.tops.every(t=>t>=low.bar-1),id+' short desktop: overview bar covers a column at the page bottom: '+JSON.stringify(low));
+            await page.setViewportSize(viewport);await page.waitForTimeout(200);
             await page.evaluate(()=>window.scrollTo(0,0));
             const img=await page.locator('#caseHead .hero').boundingBox(),txt=await page.locator('#caseHead .head-text').boundingBox(),top=await page.locator('nav.top').boundingBox();
             assert.ok(Math.abs(img.x-top.x)<=1&&Math.abs(txt.x+txt.width-(top.x+top.width))<=1,id+' desktop: cover and text do not span the column');
