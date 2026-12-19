@@ -43,7 +43,364 @@ const artCss=`.s-title{padding:28px 0 16px}.s-title .title{font-size:clamp(2.2re
 const formatId=i=>String(i+1).padStart(2,'0');
 const route=i=>'/casefiles/'+(i?'c'+formatId(i):'empty-wedding-boat')+'/';
 const art=(i,p)=>{const id=formatId(i),grad=p+id,u=readyArt[id];return '<div class="art" aria-hidden="true"><svg viewBox="0 0 240 144" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="'+grad+'"><stop stop-color="#ffd6a2" stop-opacity=".57"/><stop offset="1" stop-color="#241719" stop-opacity=".88"/></radialGradient></defs><rect width="240" height="144" fill="'+hues[i]+'"/><rect width="240" height="144" fill="url(#'+grad+')"/><path d="M0 125q36-10 67-5t62 1t70-9t41 1v31H0" fill="#201718" opacity=".63"/><ellipse cx="120" cy="72" rx="65" ry="52" fill="none" stroke="#edba8e" stroke-dasharray="2 5" stroke-opacity=".55"/><g transform="translate(73 23) scale(1.08)" stroke="#ffe2bd" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></g><path d="M9 12h22M9 12v16m222-16h-22m22 0v16M9 132h22m-22 0v-16m222 16h-22m22 0v-16" stroke="#eac5a3" stroke-opacity=".5"/></svg>'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy" decoding="async">':'')+'<i>'+id+'</i></div>';};
-const renderLibrary=(selected)=>{const entries=selected?selected.map(slug=>Number(slug.slice(1))-1):order;return wrap('对桌案卷｜案卷柜','<style>'+artCss+'</style><header class="s-title"><div class="mono">'+(selected?'十二案 · 双人推理':'二十四起悬案 · 两个人查')+'</div><h1 class="title">今晚，查哪一桩？</h1><p>同一个案子，你和搭档拿到的证物不一样。</p><small>选同一案，进门再分甲本和乙本。远程玩：把同一案的选角页链接发给搭档，各选一份。</small></header>'+(!selected?'<h2 class="s-group">第一次来，从这三案挑</h2><section class="picks" aria-label="编辑精选">'+[[21,'入门 · 先玩这案'],[10,'烧脑 · 戏散十年'],[3,'入门 · 蓝宝石']].map(([i,t])=>'<a class="pick" href="'+route(i)+'">'+art(i,'p')+'<span class="text"><small>'+t+'</small><b>'+esc(cases[i][0])+'</b></span><span class="go" aria-hidden="true">›</span></a>').join('')+'</section>':'')+'<section class="s-tools"><label for="s-search">全部案卷</label><input id="s-search" type="search" placeholder="搜案名或关键词，例如喜船、宝石、雪"><nav class="tagbar" aria-label="按兴趣筛选">'+['全部','诡谲民俗','限时调查','找人与救援','人情旧账','反常谜面'].map((x,i)=>'<button type="button" aria-pressed="'+(!i)+'" data-filter="'+x+'">'+x+'</button>').join('')+'</nav><nav class="tagbar" aria-label="按难度筛选">'+['全部难度','入门','进阶','烧脑'].map((x,i)=>'<button type="button" aria-pressed="'+(!i)+'" data-level="'+x+'">'+x+'</button>').join('')+'<span class="mono" id="count" aria-live="polite">'+entries.length+' 案</span></nav></section><section class="s-rack" aria-label="案卷目录">'+entries.map(i=>{const [t,g,h]=cases[i];return '<a class="card casecard" data-mood="'+shelves[i]+'" data-difficulty="'+difficulty[i]+'" data-find="'+esc([i+1,formatId(i),t,g,shelves[i],difficulty[i],h,lead[i],detail[i]].join(' '))+'" href="'+route(i)+'">'+art(i,'s')+'<div class="card-body"><span class="number"><span>案卷 '+formatId(i)+'</span><span>'+shelves[i]+' · <b class="difficulty">'+difficulty[i]+'</b></span></span><h2>'+esc(t)+'</h2><p><strong>'+esc(lead[i])+'</strong>'+(detail[i]?'<br>'+esc(detail[i]):'')+'</p><span class="arrow">打开案卷 →</span></div></a>';}).join('')+'</section><p class="s-empty" id="empty-shelf" hidden>找不到符合的案卷。换个关键词，或点「全部」。</p><script>const buttons=[...document.querySelectorAll("[data-filter]")],levels=[...document.querySelectorAll("[data-level]")],cards=[...document.querySelectorAll(".casecard")],search=document.getElementById("s-search");for(const img of document.querySelectorAll(".art img")){const show=()=>img.classList.add("loaded");if(img.complete&&img.naturalWidth)show();else img.addEventListener("load",show,{once:true})}let mood="全部",level="全部难度";const filter=()=>{const q=search.value.trim().toLowerCase().split(/\\s+/).filter(Boolean);let n=0;for(const c of cards){c.hidden=(mood!=="全部"&&c.dataset.mood!==mood)||(level!=="全部难度"&&c.dataset.difficulty!==level)||q.some(x=>!c.dataset.find.toLowerCase().includes(x));if(!c.hidden)n++}document.getElementById("count").textContent=n+" 案";document.getElementById("empty-shelf").hidden=n>0};for(const b of buttons)b.addEventListener("click",()=>{mood=b.dataset.filter;for(const a of buttons)a.setAttribute("aria-pressed",String(a===b));filter()});for(const b of levels)b.addEventListener("click",()=>{level=b.dataset.level;for(const a of levels)a.setAttribute("aria-pressed",String(a===b));filter()});search.addEventListener("input",filter)</script>');};
+// Card for a twelve-case entry rebuilt by scripts/casefiles12-pack.mjs (meta = shard.meta).
+const packedCard=(i,m)=>'<a class="card casecard" data-mood="'+esc(m.shelf)+'" data-difficulty="'+esc(m.difficulty)+'" data-find="'+esc([i+1,formatId(i),m.title,m.genre,m.shelf,m.difficulty,m.lead].join(' '))+'" href="'+route(i)+'">'+art(i,'s')+'<div class="card-body"><span class="number"><span>案卷 '+formatId(i)+'</span><span>'+esc(m.shelf)+' · <b class="difficulty">'+esc(m.difficulty)+'</b></span></span><h2>'+esc(m.title)+'</h2><p><strong>'+esc(m.lead)+'</strong></p><span class="arrow">打开案卷 →</span></div></a>';
+const renderLibrary=(selected,meta)=>{const entries=selected?selected.map(slug=>Number(slug.slice(1))-1):order;return wrap('对桌案卷｜案卷柜','<style>'+artCss+'</style><header class="s-title"><div class="mono">'+(selected?'十二案 · 双人推理':'二十四起悬案 · 两个人查')+'</div><h1 class="title">今晚，查哪一桩？</h1><p>同一个案子，你和搭档拿到的证物不一样。</p><small>选同一案，进门再分甲本和乙本。远程玩：把同一案的选角页链接发给搭档，各选一份。</small></header>'+(!selected?'<h2 class="s-group">第一次来，从这三案挑</h2><section class="picks" aria-label="编辑精选">'+[[21,'入门 · 先玩这案'],[10,'烧脑 · 戏散十年'],[3,'入门 · 蓝宝石']].map(([i,t])=>'<a class="pick" href="'+route(i)+'">'+art(i,'p')+'<span class="text"><small>'+t+'</small><b>'+esc(cases[i][0])+'</b></span><span class="go" aria-hidden="true">›</span></a>').join('')+'</section>':'')+'<section class="s-tools"><label for="s-search">全部案卷</label><input id="s-search" type="search" placeholder="搜案名或关键词，例如喜船、宝石、雪"><nav class="tagbar" aria-label="按兴趣筛选">'+['全部','诡谲民俗','限时调查','找人与救援','人情旧账','反常谜面'].map((x,i)=>'<button type="button" aria-pressed="'+(!i)+'" data-filter="'+x+'">'+x+'</button>').join('')+'</nav><nav class="tagbar" aria-label="按难度筛选">'+['全部难度','入门','进阶','烧脑'].map((x,i)=>'<button type="button" aria-pressed="'+(!i)+'" data-level="'+x+'">'+x+'</button>').join('')+'<span class="mono" id="count" aria-live="polite">'+entries.length+' 案</span></nav></section><section class="s-rack" aria-label="案卷目录">'+entries.map(i=>{const m=selected&&meta&&Object.hasOwn(meta,'c'+formatId(i))?meta['c'+formatId(i)]:null;if(m)return packedCard(i,m);const [t,g,h]=cases[i];return '<a class="card casecard" data-mood="'+shelves[i]+'" data-difficulty="'+difficulty[i]+'" data-find="'+esc([i+1,formatId(i),t,g,shelves[i],difficulty[i],h,lead[i],detail[i]].join(' '))+'" href="'+route(i)+'">'+art(i,'s')+'<div class="card-body"><span class="number"><span>案卷 '+formatId(i)+'</span><span>'+shelves[i]+' · <b class="difficulty">'+difficulty[i]+'</b></span></span><h2>'+esc(t)+'</h2><p><strong>'+esc(lead[i])+'</strong>'+(detail[i]?'<br>'+esc(detail[i]):'')+'</p><span class="arrow">打开案卷 →</span></div></a>';}).join('')+'</section><p class="s-empty" id="empty-shelf" hidden>找不到符合的案卷。换个关键词，或点「全部」。</p><script>const buttons=[...document.querySelectorAll("[data-filter]")],levels=[...document.querySelectorAll("[data-level]")],cards=[...document.querySelectorAll(".casecard")],search=document.getElementById("s-search");for(const img of document.querySelectorAll(".art img")){const show=()=>img.classList.add("loaded");if(img.complete&&img.naturalWidth)show();else img.addEventListener("load",show,{once:true})}let mood="全部",level="全部难度";const filter=()=>{const q=search.value.trim().toLowerCase().split(/\\s+/).filter(Boolean);let n=0;for(const c of cards){c.hidden=(mood!=="全部"&&c.dataset.mood!==mood)||(level!=="全部难度"&&c.dataset.difficulty!==level)||q.some(x=>!c.dataset.find.toLowerCase().includes(x));if(!c.hidden)n++}document.getElementById("count").textContent=n+" 案";document.getElementById("empty-shelf").hidden=n>0};for(const b of buttons)b.addEventListener("click",()=>{mood=b.dataset.filter;for(const a of buttons)a.setAttribute("aria-pressed",String(a===b));filter()});for(const b of levels)b.addEventListener("click",()=>{level=b.dataset.level;for(const a of levels)a.setAttribute("aria-pressed",String(a===b));filter()});search.addEventListener("input",filter)</script>');};
+
+// Twelve-case collection (/casefiles12/): the one renderer for start/a/b pages, run at
+// serve time on a packed case JSON (scripts/casefiles12-pack.mjs, schema .casework/SPEC.md).
+// A role page embeds only its own role's cards and questions plus the shared recap.
+const twelve=(()=>{
+const NUM=['第一幕','第二幕','第三幕'],BOOK={A:'甲本',B:'乙本'};
+const RULE='两人各拿一部手机，一人查一本，别看对方的屏幕。每一幕各答一题，答案要靠两人的证物对上。';
+const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(16).padStart(8,'0');};
+const optionId=(slug,act,role,kind,index,text)=>fnv([slug,act,role,kind,index,text].join('|'));
+const prng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o);};
+const json=v=>JSON.stringify(v).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+// Option ids hash slug|act|role|kind|index|text; order is a seeded shuffle of slug|act|role.
+function question(slug,act,role,q){
+  const rnd=prng(parseInt(fnv(slug+'|'+act+'|'+role),16)),pre=slug+'|'+act+'|'+role+'|';
+  const pick=kind=>{
+    const list=(kind==='a'?q.answers:q.reasons).map((o,i)=>({id:optionId(slug,act,role,kind,i,o.text),text:o.text,correct:o.correct===true}));
+    for(let i=list.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
+    const check=fnv(pre+kind+'|'+list.find(x=>x.correct).id);
+    if(new Set(list.map(x=>x.id)).size!==list.length||list.filter(x=>fnv(pre+kind+'|'+x.id)===check).length!==1)throw Error('option hash collision at '+pre+kind);
+    return {items:list.map(x=>({id:x.id,text:x.text})),check};
+  };
+  const a=pick('a'),r=pick('r');
+  return {prompt:q.prompt,why:q.why,answers:a.items,reasons:r.items,hints:q.hints.slice(0,2),checkA:a.check,checkR:r.check};
+}
+function recap(d){
+  const R=d.reveal,right=(q,k)=>q[k].find(x=>x.correct===true).text,review=[];
+  d.acts.forEach((a,i)=>{for(const r of ['A','B']){const q=a[r].question;review.push({label:NUM[i]+' · '+BOOK[r]+' · '+d.roles[r].name,prompt:q.prompt,answer:right(q,'answers'),reason:right(q,'reasons'),explain:q.explain});}});
+  return b64(JSON.stringify({ending:R.ending,relations:R.relations.map(x=>({who:x.who,text:x.text})),timeline:R.timeline.map(x=>({when:x.when,what:x.what})),motive:R.motive,
+    foreshadow:R.foreshadow.map(x=>({clue:x.clue,planted:x.planted,payoff:x.payoff})),review,credit:d.credit||''}));
+}
+function roleData(d,role){
+  const other=role==='A'?'B':'A';
+  return {slug:d.slug,id:d.slug.slice(1),title:d.title,genre:d.genre,role,name:d.roles[role].name,tag:d.roles[role].tag,partner:d.roles[other].name,identity:d.roles[role].identity,
+    acts:d.acts.map((a,i)=>({title:a.title,scene:a.scene||'',card:{title:a[role].card.title,kind:a[role].card.kind,body:a[role].card.body},question:question(d.slug,i,role,a[role].question)})),
+    reveal:recap(d)};
+}
+const SERIF='"Songti SC","Noto Serif CJK SC","Source Han Serif SC",STSong,SimSun,serif',SANS='system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+const flat=s=>s.replace(/\n\s*/g,'');
+const BASE_CSS=flat(`
+*{box-sizing:border-box}
+html{color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:#1b1618 radial-gradient(ellipse at 72% -140px,#4b2e2c,#1b161800 62%) no-repeat;color:#f3e6d8;font:16px/1.75 ${SANS};overflow-wrap:anywhere}
+.wrap{max-width:46rem;margin:0 auto;padding:4px max(14px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+h1,h2,h3,h4{margin:0;font-family:${SERIF};font-weight:700;letter-spacing:.02em}
+a{color:#f2c8a6}
+:focus-visible{outline:3px solid #f0a97c;outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:52px}
+.case-directory{display:inline-flex;align-items:center;min-height:44px;color:#f3d3b6;font-size:15px;font-weight:650;text-decoration:none}
+.hero{position:relative;overflow:hidden;aspect-ratio:3/2;min-height:170px;max-height:340px;border:1px solid #5d4540;border-radius:12px;background:#2d2225}
+.hero img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#120d0f00 38%,#120d0fe6 100%)}
+.hero-text{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:14px 16px 13px}
+.genre{margin:0 0 2px;font-size:13px;letter-spacing:.14em;color:#f3d2b4;text-shadow:0 1px 6px #000}
+.hero h1{font-size:clamp(1.55rem,6.6vw,2.5rem);line-height:1.22;color:#fff7ec;text-shadow:0 2px 14px #000c}
+`);
+const ROLE_CSS=BASE_CSS+flat(`
+.chip{margin-left:auto;padding:2px 11px;border:1px solid #8b6b5e;border-radius:999px;background:#2a2124;color:#f7e5d2;font-size:13px;white-space:nowrap}
+.swap{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;color:#e9b994;font-size:14px;text-underline-offset:3px}
+.identity{margin:14px 0 0;padding:12px 14px;border:1px solid #4f3c39;border-left:3px solid #c67b5e;border-radius:10px;background:#271f22}
+.identity p{margin:0}
+.identity .who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;margin-bottom:4px}
+.identity .who b{font-size:17px;color:#fbe7d2}
+.identity .who span{font-size:13px;color:#dcb79b}
+.progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0 12px;scroll-margin-top:8px}
+.progress button{min-width:0;min-height:58px;padding:7px 8px;border:1px solid #6b524c;border-radius:9px;background:#2a2124;color:#eedccd;font:inherit;line-height:1.3;text-align:left;cursor:pointer}
+.progress .n{display:block;font-size:12px;letter-spacing:.08em;color:#d9b597}
+.progress .t{display:block;margin-top:2px;font-size:13.5px}
+.progress .active{border-color:#e6ab88;background:#5d3934;color:#fff5e8}
+.progress .active .n{color:#ffd9bb}
+.progress .done .n:after{content:" ✓";color:#a9e0bd}
+.progress button:disabled{opacity:.5;cursor:not-allowed}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#task{padding:16px 14px 18px;border:1px solid #5b4440;border-radius:14px;background:#2a2023;scroll-margin-top:8px}
+.phase{margin:0;font-size:13px;letter-spacing:.08em;color:#e5bb99}
+#task h2{margin:2px 0 6px;font-size:1.42rem;line-height:1.35;color:#fcefdf}
+.scene{margin:0 0 6px;color:#e6d2c0;font-size:15px;line-height:1.7}
+.paper{margin:12px 0;border:1px solid #cfb08e;border-radius:6px;background:#f4e8d4;color:#2e231f;box-shadow:0 10px 24px #0007}
+.paper-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:11px 14px 9px;border-bottom:1px dashed #b8946f}
+.paper-head .kind{padding:0 6px;border:1px solid #b66d5c;border-radius:3px;color:#8a3d31;font-size:12px;line-height:1.6;letter-spacing:.1em}
+.paper-head h3{font-size:1.12rem;line-height:1.4;color:#33231e}
+.paper-body{padding:10px 14px 12px;font-size:16px;line-height:1.85}
+.paper-body p{margin:0 0 .8em}
+.paper-body>:last-child{margin-bottom:0}
+.paper-body table{width:100%;margin:.2em 0 .9em;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.5}
+.paper-body th,.paper-body td{padding:6px 7px;border:1px solid #c7a888;text-align:left;vertical-align:top}
+.paper-body th{background:#e7d3b9;color:#3b2a24}
+.paper-body tbody tr:nth-child(even) td{background:#efe0c9}
+.earlier{margin:14px 0 4px;padding-top:6px;border-top:1px solid #4d3a37}
+.earlier>p{margin:6px 0 2px;font-size:13px;letter-spacing:.06em;color:#d9b597}
+.earlier details{border-bottom:1px solid #3f302e}
+.earlier summary{display:flex;align-items:center;min-height:44px;color:#f2d6bd;font-size:15px;cursor:pointer}
+.note{margin:10px 0 0;color:#e8d3c1;font-size:15px}
+#quiz{margin:14px 0 0}
+#quiz fieldset{min-width:0;margin:0 0 12px;padding:0;border:0}
+#quiz legend{margin:0 0 8px;padding:0;color:#fbeedd;font-size:1.04rem;font-weight:700;line-height:1.5}
+.choice{display:flex;align-items:flex-start;gap:10px;min-height:48px;margin:0 0 8px;padding:11px 12px;border:1px solid #7a5e56;border-radius:9px;background:#352a2d;color:#f7e9da;line-height:1.55;cursor:pointer}
+.choice input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:#e3a07c}
+.choice:has(input:checked){border-color:#f1b38e;background:#4f3531;box-shadow:inset 3px 0 #f1b38e}
+.choice:focus-within{outline:2px solid #f0a97c;outline-offset:2px}
+.primary{display:block;width:100%;min-height:50px;margin:16px 0 0;padding:10px 14px;border:0;border-radius:10px;background:#d08061;color:#1e1210;font:inherit;font-size:17px;font-weight:750;cursor:pointer}
+.ghost{min-height:44px;padding:8px 14px;border:1px solid #8d6c60;border-radius:9px;background:#2f2528;color:#f2dccb;font:inherit;font-size:15px;cursor:pointer}
+.ghost:disabled{opacity:.6;cursor:default}
+.ghost.hot{border-color:#f5b583;background:#61402f;color:#fff3e4;font-weight:700;box-shadow:0 0 0 3px #f5b58340}
+.feedback{margin:12px 0 0}
+.feedback.bad,.feedback.good{padding:10px 12px;border-radius:9px}
+.feedback.bad{border:1px solid #a9594f;background:#4b2725;color:#ffdcd2}
+.feedback.good{border:1px solid #538d6b;background:#1f3a2c;color:#d6f3df;font-weight:700}
+.hint{margin:12px 0 0}
+.hint-text p{margin:8px 0 0;padding:9px 12px;border-radius:9px;background:#352a2d;color:#f4e3d0;font-size:15px}
+.mine{margin:10px 0 0;padding:10px 12px;border-radius:9px;background:#33272a}
+.kv{margin:4px 0}
+.kv b{display:inline-block;margin-right:8px;padding:0 6px;border-radius:4px;background:#5a3c35;color:#ffe9d6;font-size:13px}
+.reveal{margin:22px 0 0;padding:20px 16px 18px;border:1px solid #cfb08e;border-radius:14px;background:#f4e8d4;color:#2e231f;box-shadow:0 12px 30px #0008;scroll-margin-top:8px}
+.reveal h2{font-size:1.55rem;color:#4f2a22}
+.reveal h3{margin:20px 0 8px;padding-top:14px;border-top:1px solid #d6bc9e;font-size:1.15rem;color:#5b2f25}
+.reveal p{margin:0 0 .85em;line-height:1.85}
+.rv-ending p{white-space:pre-line}
+.reveal ul,.reveal ol{margin:0;padding:0;list-style:none}
+.reveal li{margin:0 0 10px;padding:0 0 10px;border-bottom:1px dashed #d3b797}
+.reveal li:last-child{margin-bottom:0;border-bottom:0}
+.reveal li b{display:block;color:#6b3226;font-size:15px}
+.reveal li span{display:block}
+.timeline{counter-reset:t}
+.timeline li{position:relative;padding-left:32px}
+.timeline li:before{counter-increment:t;content:counter(t);position:absolute;left:0;top:3px;width:22px;height:22px;border-radius:50%;background:#7b3e33;color:#fff1e3;font-size:12px;line-height:22px;text-align:center}
+.fore .planted{display:inline-block;margin:2px 0 4px;padding:0 7px;border-radius:4px;background:#ead6bb;color:#6d3a2d;font-size:12px}
+.review{margin:10px 0 0;padding:11px 12px;border:1px solid #d5b896;border-radius:9px;background:#ecdcc3}
+.review .label{margin:0;color:#7d3d30;font-size:12px;letter-spacing:.08em}
+.review h4{margin:3px 0 6px;color:#33231e;font-size:1.02rem;line-height:1.5}
+.review .kv{margin:3px 0}
+.review .kv b{background:#7b3e33}
+.review .reasoning{margin:8px 0 0;color:#3c2e28;line-height:1.8}
+.reveal .credit{margin:16px 0 0;color:#6d5246;font-size:13px}
+.foot{display:grid;gap:12px;margin:28px 0 0;padding-top:16px;border-top:1px solid #4a3835}
+.notes summary{display:flex;align-items:center;min-height:44px;color:#e9caae;cursor:pointer}
+.notes textarea{display:block;width:100%;min-height:110px;margin:4px 0 0;padding:10px 12px;border:1px solid #7c5f56;border-radius:9px;background:#231b1e;color:#f6e8da;font:inherit;font-size:16px;line-height:1.6;resize:vertical}
+#reset{justify-self:start}
+@media(min-width:760px){.wrap{padding-top:10px}#task{padding:20px 22px 22px}.reveal{padding:26px 26px 22px}}
+`);
+const START_CSS=BASE_CSS+flat(`
+.index{position:absolute;top:10px;right:10px;z-index:1;padding:3px 9px;border:1px solid #cc9b7e8c;border-radius:3px;background:#241a1fd9;color:#f7d8bb;font-size:12px;letter-spacing:.12em}
+.lead{margin:16px 0 0;color:#f4e6d8;font-size:17px;line-height:1.9}
+.invite{margin:16px 0 0;padding:10px 12px;border-radius:9px;background:#5d3934;color:#fff2e4;font-weight:700}
+.invite[hidden]{display:none}
+.pick{margin:22px 0 10px;color:#fbe9d6;font-size:1.25rem}
+.roles{display:grid;gap:10px}
+.role-card{display:block;padding:14px 14px 12px;border:1px solid #c9a888;border-radius:10px;background:#f2e4d0;color:#33251f;text-decoration:none;box-shadow:0 8px 22px #0006}
+.role-card .book{display:block;color:#8a3d31;font-size:12px;font-weight:700;letter-spacing:.14em}
+.role-card b{display:block;margin-top:2px;font-family:${SERIF};font-size:1.3rem;line-height:1.35}
+.role-card .tag{display:block;color:#6c4c40;font-size:14px}
+.role-card .id{display:block;margin-top:6px;color:#3c2c26;font-size:15px;line-height:1.7}
+.role-card .go{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:12px;border-radius:8px;background:#7f3f35;color:#fff3e5;font-weight:700}
+.role-card.invited{outline:3px solid #f0a97c;outline-offset:3px}
+.role-card.dim{opacity:.72}
+.rule{margin:18px 0 0;padding-top:12px;border-top:1px solid #4a3835;color:#dfc6b3;font-size:14px}
+@media(min-width:560px){.roles{grid-template-columns:1fr 1fr}}
+`);
+// In-page player. Kept as raw source text so the shipped page is byte-identical to the
+// tested one whatever the deploy bundler does with function bodies.
+const ROLE_JS=String.raw`(()=>{
+const KEY='mw12:'+DATA.slug+':r1:'+DATA.role;
+const ACTS=DATA.acts,NUM=['第一幕','第二幕','第三幕'];
+const KIND={record:'记录',letter:'书信',testimony:'证词',note:'字条',object:'物证',ledger:'账页',map:'图',report:'报告'};
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+const kv=(k,v)=>{const p=el('p','kv');p.append(el('b','',k),document.createTextNode(v));return p;};
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(16).padStart(8,'0');};
+const blank=()=>({v:1,unlocked:0,solved:[false,false,false],hints:[0,0,0],wrong:[0,0,0],reveal:false,notes:''});
+const int=(v,max)=>Math.max(0,Math.min(max,Math.floor(Number(v))||0));
+function load(){
+  const s=blank();let raw=null;
+  try{raw=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+  if(!raw||raw.v!==1)return s;
+  s.unlocked=int(raw.unlocked,2);
+  for(let i=0;i<3;i++){s.solved[i]=!!(raw.solved&&raw.solved[i]);s.hints[i]=int(raw.hints&&raw.hints[i],2);s.wrong[i]=int(raw.wrong&&raw.wrong[i],99);}
+  s.reveal=!!raw.reveal&&s.solved[2];
+  s.notes=typeof raw.notes==='string'?raw.notes.slice(0,4000):'';
+  return s;
+}
+let st=load(),view=st.unlocked;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+function rightText(i,kind){
+  const q=ACTS[i].question,pre=DATA.slug+'|'+i+'|'+DATA.role+'|'+kind+'|',check=kind==='a'?q.checkA:q.checkR;
+  const hit=(kind==='a'?q.answers:q.reasons).find(o=>hash(pre+o.id)===check);
+  return hit?hit.text:'';
+}
+function cells(line){let s=line.trim();if(s.startsWith('|'))s=s.slice(1);if(s.endsWith('|'))s=s.slice(0,-1);return s.split('|').map(c=>c.trim());}
+function table(rows){
+  rows=rows.filter(r=>!r.every(c=>/^:?-{2,}:?$/.test(c)));
+  const t=el('table'),head=el('thead'),body=el('tbody'),n=Math.max(1,...rows.map(r=>r.length));
+  rows.forEach((r,k)=>{const tr=el('tr');for(let c=0;c<n;c++)tr.append(el(k?'td':'th','',r[c]||''));(k?body:head).append(tr);});
+  t.append(head);if(body.children.length)t.append(body);
+  return t;
+}
+function paper(card){
+  const art=el('article','paper '+card.kind),head=el('header','paper-head'),body=el('div','paper-body');
+  head.append(el('span','kind',KIND[card.kind]||'记录'),el('h3','',card.title));
+  const lines=String(card.body).split(/\r?\n/);let para=[];
+  const flush=()=>{if(!para.length)return;const p=el('p');para.forEach((t,k)=>{if(k)p.append(el('br'));p.append(document.createTextNode(t));});body.append(p);para=[];};
+  for(let k=0;k<lines.length;){
+    if(/^\s*\|/.test(lines[k])){flush();const rows=[];while(k<lines.length&&/^\s*\|/.test(lines[k]))rows.push(cells(lines[k++]));body.append(table(rows));continue;}
+    if(lines[k].trim())para.push(lines[k].trim());else flush();
+    k++;
+  }
+  flush();art.append(head,body);
+  return art;
+}
+function go(i){st.unlocked=Math.max(st.unlocked,Math.min(2,i));view=Math.min(2,i);save();render();$('progress').scrollIntoView({block:'start'});}
+function drawProgress(){
+  const nav=$('progress');nav.replaceChildren();
+  ACTS.forEach((a,i)=>{
+    const b=el('button',(i===view?'active':'')+(st.solved[i]?' done':''));b.type='button';b.disabled=i>st.unlocked;
+    if(i===view)b.setAttribute('aria-current','step');
+    b.append(el('span','n',NUM[i]),el('span','t',a.title));
+    if(st.solved[i])b.append(el('span','sr','，已答对'));
+    b.onclick=()=>{view=i;render();};
+    nav.append(b);
+  });
+}
+function solved(t,i){
+  const ok=el('p','feedback good','答对了。');ok.id='solvedLine';ok.tabIndex=-1;
+  const mine=el('div','mine');mine.append(kv('结论',rightText(i,'a')),kv('理由',rightText(i,'r')));
+  t.append(ok,mine);
+  if(i<2&&st.unlocked>i){
+    const next=el('button','ghost','翻到'+NUM[i+1]);next.type='button';next.id='next';next.onclick=()=>go(i+1);
+    t.append(next);
+  }else if(i<2){
+    const next=el('button','primary','搭档也答对了 · 进下一幕');next.type='button';next.id='next';next.onclick=()=>go(i+1);
+    t.append(el('p','note','等搭档也答对，再一起进下一幕。'),next);
+  }else if(!st.reveal){
+    const open=el('button','primary','搭档也答对了 · 看结案复盘');open.type='button';open.id='openReveal';
+    open.onclick=()=>{st.reveal=true;save();render();const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
+    t.append(el('p','note','等搭档也答对，再一起看结案复盘。'),open);
+  }else{
+    const jump=el('button','ghost','翻到结案复盘');jump.type='button';
+    jump.onclick=()=>{const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
+    t.append(jump);
+  }
+}
+function ask(t,i,q){
+  if(st.solved[i]){solved(t,i);return;}
+  const form=el('form');form.id='quiz';form.noValidate=true;
+  const group=(id,name,label,items)=>{
+    const f=el('fieldset');f.id=id;f.append(el('legend','',label));
+    for(const o of items){const l=el('label','choice'),input=el('input');input.type='radio';input.name=name;input.value=o.id;l.append(input,el('span','',o.text));f.append(l);}
+    return f;
+  };
+  const submit=el('button','primary','就这么定');submit.type='submit';
+  form.append(group('answers','a',q.prompt,q.answers),group('reasons','r',q.why,q.reasons),submit);
+  const fb=el('p','feedback');fb.id='feedback';fb.setAttribute('role','status');fb.setAttribute('aria-live','polite');
+  const hint=el('div','hint'),hb=el('button','ghost');hb.type='button';hb.id='hintBtn';
+  const ht=el('div','hint-text');ht.id='hintText';hint.append(hb,ht);
+  t.append(form,fb,hint);
+  const drawHints=()=>{
+    const n=st.hints[i];
+    ht.replaceChildren(...q.hints.slice(0,n).map((h,k)=>el('p','',(k?'提示二：':'提示一：')+h)));
+    hb.textContent=n>=2?'两条提示都在这里了':n?'再看一条提示':st.wrong[i]>=2?'卡住了，先看看提示':'卡住了？看提示';
+    hb.disabled=n>=2;hb.classList.toggle('hot',st.wrong[i]>=2&&n<2);
+  };
+  hb.onclick=()=>{st.hints[i]=Math.min(2,st.hints[i]+1);save();drawHints();};
+  drawHints();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const pa=form.querySelector('input[name="a"]:checked'),pr=form.querySelector('input[name="r"]:checked');
+    if(!pa||!pr){fb.className='feedback bad';fb.textContent='先选一个结论，再选一条理由。';return;}
+    const pre=DATA.slug+'|'+i+'|'+DATA.role+'|',okA=hash(pre+'a|'+pa.value)===q.checkA,okR=hash(pre+'r|'+pr.value)===q.checkR;
+    if(okA&&okR){st.solved[i]=true;save();render();const s=$('solvedLine');if(s)s.focus();return;}
+    st.wrong[i]++;save();
+    fb.className='feedback bad';
+    fb.textContent=okA?'结论没错，理由不对。想想是哪两样东西对上了，才能把它坐实。'
+      :okR?'理由选对了，可它推不出这个结论。顺着这条理由再往下想一步。'
+      :'结论和理由都还不对。先别急着换，问问'+DATA.partner+'：那一页上有什么，是你这页没有的？';
+    drawHints();
+  };
+}
+function drawTask(){
+  const t=$('task'),a=ACTS[view];
+  t.replaceChildren(el('p','phase',NUM[view]+' · 你和'+DATA.partner+'各答一题'),el('h2','',a.title));
+  if(a.scene)t.append(el('p','scene',a.scene));
+  t.append(paper(a.card));
+  if(view>0){
+    const box=el('div','earlier');box.append(el('p','','前几幕的证物'));
+    for(let i=0;i<view;i++){const d=el('details');d.append(el('summary','',NUM[i]+' · '+ACTS[i].card.title),paper(ACTS[i].card));box.append(d);}
+    t.append(box);
+  }
+  ask(t,view,a.question);
+}
+function drawReveal(){
+  const v=$('verdict');v.replaceChildren();
+  if(!st.reveal||!st.solved[2])return;
+  let R;
+  try{R=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(DATA.reveal),c=>c.charCodeAt(0))));}
+  catch(e){v.append(el('p','feedback bad','复盘没能打开，刷新一下再试。'));return;}
+  const root=el('section','reveal');root.id='reveal';root.setAttribute('aria-label','结案复盘');
+  const part=(title,cls,nodes)=>{const s=el('section','rv '+cls);s.append(el('h3','',title),...nodes);root.append(s);};
+  const list=(tag,cls,items,fill)=>{const l=el(tag,cls);for(const x of items||[]){const li=el('li');fill(li,x);l.append(li);}return l;};
+  root.append(el('h2','','结案复盘'));
+  part('真相','rv-ending',String(R.ending||'').split(/\n\s*\n/).filter(p=>p.trim()).map(p=>el('p','',p.trim())));
+  part('人物关系','rv-rel',[list('ul','rel',R.relations,(li,x)=>li.append(el('b','',x.who),el('span','',x.text)))]);
+  part('真实时间线','rv-time',[list('ol','timeline',R.timeline,(li,x)=>li.append(el('b','',x.when),el('span','',x.what)))]);
+  part('动机','rv-motive',[el('p','',R.motive||'')]);
+  part('伏笔回收','rv-fore',[list('ul','fore',R.foreshadow,(li,x)=>li.append(el('b','',x.clue),el('span','planted',x.planted),el('span','',x.payoff)))]);
+  part('逐幕证据','rv-review',(R.review||[]).map(x=>{const s=el('section','review');s.append(el('p','label',x.label),el('h4','',x.prompt),kv('结论',x.answer),kv('依据',x.reason),el('p','reasoning',x.explain));return s;}));
+  if(R.credit)root.append(el('p','credit',R.credit));
+  v.append(root);
+}
+function render(){drawProgress();drawTask();drawReveal();}
+const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};
+$('reset').onclick=()=>{
+  if(!confirm('重玩这一本？你这边的进度和笔记会清空，搭档那边不受影响。'))return;
+  try{localStorage.removeItem(KEY);}catch(e){}
+  st=blank();view=0;notes.value='';render();window.scrollTo(0,0);
+};
+render();
+})();`;
+const START_JS=String.raw`(()=>{
+const r=new URLSearchParams(location.search).get('role');
+if(r!=='a'&&r!=='b')return;
+const book=r==='a'?'甲本':'乙本',mine=document.getElementById(r==='a'?'roleA':'roleB'),other=document.getElementById(r==='a'?'roleB':'roleA'),note=document.getElementById('invite');
+if(!mine||!other||!note)return;
+note.textContent='搭档邀你查'+book+'。';note.hidden=false;
+mine.classList.add('invited');other.classList.add('dim');
+const go=mine.querySelector('.go');if(go)go.textContent='就查'+book+' →';
+mine.scrollIntoView({block:'center'});
+})();`;
+const head=(title,style)=>'<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+'</title><link rel="icon" type="image/svg+xml" href="/art/morrowwish-mark.svg"><style>'+style+'</style></head>\n';
+const hero=(d,extra)=>'<header class="hero"><img src="cover.webp" alt="" width="720" height="480" decoding="async">'+(extra||'')+'<div class="hero-text"><p class="genre">'+esc(d.genre)+'</p><h1>'+esc(d.title)+'</h1></div></header>';
+const directory='<a class="case-directory" href="/casefiles12/library/">‹ 十二案目录</a>';
+function rolePage(D){
+  const book=BOOK[D.role];
+  return head(D.title+' · '+book,ROLE_CSS)+'<body><div class="wrap">'
+    +'<nav class="top" aria-label="案卷导航">'+directory+'<span class="chip">'+book+' · '+esc(D.name)+'</span><a class="swap" href="start.html">换一本</a></nav>'
+    +hero(D)
+    +'<section class="identity" aria-label="你的身份"><p class="who"><b>'+esc(D.name)+'</b><span>'+esc(D.tag)+'</span></p><p>'+esc(D.identity)+'</p></section>'
+    +'<nav class="progress" id="progress" aria-label="三幕进度"></nav>'
+    +'<section id="task" aria-label="这一幕"></section>'
+    +'<div id="verdict"></div>'
+    +'<footer class="foot"><details class="notes"><summary>我的笔记</summary><textarea id="notes" rows="4" maxlength="4000" aria-label="我的笔记" placeholder="想记就记，不记也不影响查案。"></textarea></details><button type="button" class="ghost" id="reset">重玩这一本</button></footer>'
+    +'</div>\n<script>\nconst DATA='+json(D)+';\n'+ROLE_JS+'\n</script>\n</body></html>\n';
+}
+function startPage(d){
+  const first=s=>{const m=/^[\s\S]*?[。！？!?]/.exec(s);return (m?m[0]:s).trim();};
+  const card=r=>{const x=d.roles[r],book=BOOK[r];return '<a class="role-card" id="role'+r+'" href="'+r.toLowerCase()+'.html"><span class="book">'+book+'</span><b>'+esc(x.name)+'</b><span class="tag">'+esc(x.tag)+'</span><span class="id">'+esc(first(x.identity))+'</span><span class="go">查'+book+' →</span></a>';};
+  return head(d.title+' · 对桌案卷',START_CSS)+'<body><main class="wrap">'
+    +'<nav class="top" aria-label="案卷导航">'+directory+'</nav>'
+    +hero(d,'<div class="index">案卷 '+esc(d.slug.slice(1))+'</div>')
+    +'<p class="lead">'+esc(d.lead)+'</p>'
+    +'<p class="invite" id="invite" role="status" hidden></p>'
+    +'<h2 class="pick">你查哪一本？</h2><div class="roles">'+card('A')+card('B')+'</div>'
+    +'<p class="rule">'+esc(RULE)+'</p>'
+    +'</main>\n<script>\n'+START_JS+'\n</script>\n</body></html>\n';
+}
+return {page(d,file){return file==='start.html'?startPage(d):file==='a.html'?rolePage(roleData(d,'A')):file==='b.html'?rolePage(roleData(d,'B')):null;}};
+})();
 
 return {
   unlock(error='',next='/casefiles/library/'){
@@ -52,7 +409,11 @@ return {
     return page.replace(/(<form\b[^>]*>)/i,'$1<input type="hidden" name="next" value="'+escaped+'">')
       .replace('</main>',`<script>(()=>{const n=document.querySelector('input[name=next]');if(!n)return;const m=/[?&]role=([ab])/.exec(n.value);if(!m)return;const p=document.createElement('p');p.style.cssText='font-weight:700;color:#753a34';p.textContent='搭档邀你查'+(m[1]==='a'?'甲':'乙')+'本。输完提取码，直接到那一案。';const t=document.querySelector('.ticket');if(t)t.prepend(p);})();</script></main>`);
   },
-  library(catalog,selected=null){return renderLibrary(selected);}
+  library(catalog,selected=null,meta){return renderLibrary(selected,meta);},
+  // start.html / a.html / b.html of a packed twelve-case case (null for any other file).
+  selectedPage(data,file){return twelve.page(data,file);},
+  // Library painting for /casefiles12/<slug>/cover.webp: a data:image/webp URI, or null.
+  cover(slug){const id=/^c(\d{2})$/.exec(String(slug))?.[1],u=id&&readyArt[id];return typeof u==='string'&&u.startsWith('data:image/webp;base64,')?u:null;}
 };
 
 })();
