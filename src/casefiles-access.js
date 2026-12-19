@@ -319,6 +319,24 @@ async function caseCatalogPage(entry, file, clean=false, slug='') {
     page=page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>');
   return clean?page:mwWithBack(page,file==='start.html'?'/casefiles/library':'start.html',file==='start.html'?'回案卷柜':'回选角色');
 }
+// Twelve-case rewrites (content.selected, packed by scripts/casefiles12-pack.mjs) store
+// only the case JSON; start/a/b are rendered here by the shared renderer, with none of
+// the legacy page rewrites above.
+const caseSelectedData=new WeakMap(),caseCoverBytes=new Map();
+async function caseSelectedPage(entry, file, views) {
+  if(typeof entry?.gzip!=='string'||typeof views?.selectedPage!=='function')return null;
+  let data=caseSelectedData.get(entry);
+  if(!data){
+    const bytes=Uint8Array.from(atob(entry.gzip),ch=>ch.charCodeAt(0));
+    data=JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+    caseSelectedData.set(entry,data);
+  }
+  const page=views.selectedPage(data,file);
+  return typeof page==='string'&&/^<!doctype html>/i.test(page)?page:null;
+}
+const caseSelectedEntry=(content,slug)=>Object.hasOwn(content?.selected||{},slug)?content.selected[slug]:null;
+// Library card text for the packed cases: {slug: {title,genre,lead,shelf,difficulty}}.
+const caseSelectedMeta=content=>Object.fromEntries(Object.entries(content?.selected||{}).filter(([,entry])=>entry?.meta).map(([slug,entry])=>[slug,entry.meta]));
 function caseCatalogTarget(path,content) {
   const m=/^\/casefiles\/(empty-wedding-boat|c\d{2})(?:\/(start\.html|a\.html|b\.html|unlock)?)?$/.exec(path);
   if(!m||!Object.hasOwn(content.cases,m[1]))return null;
@@ -353,7 +371,9 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
     let body=res.body;
     if((headers.get('Content-Type')||'').includes('text/html')&&request.method!=='HEAD'){
       let html=await res.text();
-      html=html.replace(/(^|[^A-Za-z0-9_\/-])\/casefiles\//g,'$1/casefiles12/').split('二十四案').join('十二案').split('24 案').join('12 案');
+      // Packed twelve-case pages are rendered for this route already; leave their text alone.
+      const packed=res.status===200&&caseSelectedEntry(content,slug)&&/^\/casefiles\/c\d{2}\/(start|a|b)\.html$/.test(inner);
+      if(!packed)html=html.replace(/(^|[^A-Za-z0-9_\/-])\/casefiles\//g,'$1/casefiles12/').split('二十四案').join('十二案').split('24 案').join('12 案');
       // Display order is independent of the stable case IDs used in URLs.
       const displayNumber=caseSlug=>String(CASE_TOP12.indexOf(caseSlug)+1).padStart(2,'0');
       if(inner===CASE_LIBRARY){
@@ -378,7 +398,10 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
   if(p==='/casefiles/library'&&get)return caseReply(null,308,{Location:CASE_LIBRARY});
   const target=caseCatalogTarget(p,content);
   const unlock=p===CASE_CATALOG+'unlock'||target?.file==='unlock';
-  if(!unlock&&p!==CASE_CATALOG&&p!==CASE_LIBRARY&&!target)return caseReply('未找到案卷',404);
+  // Twelve-case route only: a case's library painting, behind the same cookie as its pages.
+  const cover=selected&&!target?/^\/casefiles\/(c\d{2})\/cover\.webp$/.exec(p)?.[1]:null;
+  const coverSlug=cover&&CASE_TOP12.includes(cover)?cover:null;
+  if(!unlock&&p!==CASE_CATALOG&&p!==CASE_LIBRARY&&!target&&!coverSlug)return caseReply('未找到案卷',404);
   if(!unlock&&!get)return caseReply(null,405,{Allow:'GET, HEAD'});
   if(target?.rootNeedsSlash&&get)return caseReply(null,308,{Location:target.root+mwRole(u)});
   const shortVerifier=caseShortVerifier(env);
@@ -410,11 +433,20 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
     return caseHTML(method==='HEAD'?null:nav(views.unlock('',next)));
   }
   if(!authorized)return caseReply(null,303,{Location:CASE_CATALOG+'?next='+encodeURIComponent(p+mwRole(u))});
-  if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:nav(views.library(content.catalog,selected?CASE_TOP12:null)),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
+  if(coverSlug){
+    const art=typeof views.cover==='function'?views.cover(coverSlug):null;
+    if(!art)return caseReply('未找到案卷',404);
+    // Decode each painting once per isolate; the Response copies the bytes.
+    let bytes=caseCoverBytes.get(coverSlug);
+    if(!bytes){bytes=Uint8Array.from(atob(art.slice(art.indexOf(',')+1)),ch=>ch.charCodeAt(0));caseCoverBytes.set(coverSlug,bytes);}
+    return caseReply(method==='HEAD'?null:bytes,200,{'Content-Type':'image/webp','Cache-Control':'private, max-age=3600'});
+  }
+  if(p===CASE_LIBRARY)return caseHTML(method==='HEAD'?null:nav(views.library(content.catalog,selected?CASE_TOP12:null,selected?caseSelectedMeta(content):undefined)),200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
   if(!target.file)return caseReply(null,303,{Location:target.root+'start.html'+mwRole(u)});
   if(method==='HEAD')return caseHTML(null);
   try {
-    const page=await caseCatalogPage(content.cases[target.slug],target.file,selected,target.slug);
+    const packed=selected?caseSelectedEntry(content,target.slug):null;
+    const page=packed?await caseSelectedPage(packed,target.file,views):await caseCatalogPage(content.cases[target.slug],target.file,selected,target.slug);
     return page===null ? caseReply('案卷暂时无法打开',503) : caseHTML(page,200,{'Content-Security-Policy':caseHeaders()['Content-Security-Policy'].replace('img-src data:',"img-src 'self' data:")});
   } catch {return caseReply('案卷暂时无法打开',503);}
 }
