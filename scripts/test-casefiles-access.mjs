@@ -305,6 +305,12 @@ const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=
 const escHTML=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const inScript=s=>JSON.stringify(s).slice(1,-1).replace(/</g,'\\u003c');
 const display12=slug=>String(TOP12.indexOf(slug)+1).padStart(2,'0');
+// Player-visible numbers in the twelve-case collection are 1-12 display positions, never case IDs (c12, 案卷 22).
+const visible12=html=>html.replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ');
+const caseNumbers12=(text,slug,where)=>{
+  assert.doesNotMatch(text,/\bc\d{2}\b/i,where+' shows a case ID');
+  for(const m of text.matchAll(/案卷\s*(\d+)/g))assert.equal(m[1],display12(slug),where+' shows 案卷 '+m[1]+', not its display number');
+};
 const BOOK={A:'甲本',B:'乙本'},ACTS=['第一幕','第二幕','第三幕'];
 const rightText=(q,kind)=>q[kind].find(o=>o.correct===true).text;
 const PACKED_FORBIDDEN=/mw-back|mw-replay|mw-pop|mw-readable|回首页|内容提示|剧透|提取码|验证码|校验码|口令码|扫码|二维码|证物台|钉住它的证物|就按这个往下查|showModal|role="dialog"|id="(?:keyform|codeinput|key|guide|start)"|(?<![.\w])(?:alert|prompt)\(|\bsend\b|\breceive(?:Hash)?\b|DATA\.stages/;
@@ -416,6 +422,13 @@ function packedContract(slug,json,pages){
   const shelf=await(await c(root+'library/',authenticated)).text();
   assert.doesNotMatch(shelf,/id="mw-back"|回首页|class="pick"|\/art\/casefiles12\//);
   assert.deepEqual([...shelf.matchAll(/class="card casecard"[^>]+href="\/casefiles12\/(c\d{2})\//g)].map(m=>m[1]),selected);
+  const shelfCards=[...shelf.matchAll(/<a class="card casecard"[^>]*href="\/casefiles12\/(c\d{2})\/"[\s\S]*?<\/a>/g)];
+  assert.deepEqual(shelfCards.map(m=>m[1]),selected);
+  for(const [card,slug] of shelfCards){
+    assert.deepEqual([...card.matchAll(/<i>(\d+)<\/i>/g)].map(m=>m[1]),[display12(slug)],slug+' cover number is not its display number');
+    assert.deepEqual([...card.matchAll(/<span>案卷 (\d+)<\/span>/g)].map(m=>m[1]),[display12(slug)],slug+' card label is not its display number');
+  }
+  assert.doesNotMatch(visible12(shelf),/\bc\d{2}\b/i,'twelve-case library shows a case ID');
   const packed=CASEFILES_CONTENT.selected;
   assert.ok(packed&&typeof packed==='object'&&!Array.isArray(packed),'content.selected must be an object');
   for(const slug of Object.keys(packed))assert.ok(selected.includes(slug),'packed case outside the twelve: '+slug);
@@ -423,6 +436,7 @@ function packedContract(slug,json,pages){
     const start=await(await c(root+slug+'/start.html',authenticated)).text();
     assert.doesNotMatch(start,/id="mw-back"|回首页|\/art\/casefiles12\//);
     assert.equal((start.match(/href="\/casefiles12\/library\/"/g)||[]).length,1);
+    caseNumbers12(visible12(start),slug,slug+' start');
     if(Object.hasOwn(packed,slug)){
       const json=pack.unpackShard({slug,meta:packed[slug].meta,gzip:packed[slug].gzip});
       assert.deepEqual(pack.validateCase(json,slug).errors,[],slug+' packed case no longer validates');
@@ -430,6 +444,7 @@ function packedContract(slug,json,pages){
       for(const file of ['a.html','b.html'])pages[file]=await(await c(root+slug+'/'+file,authenticated)).text();
       assert.equal(start,built['start.html'].replace('<div class="index">案卷 '+slug.slice(1)+'</div>','<div class="index">案卷 '+display12(slug)+'</div>'),slug+' served start differs from the renderer');
       for(const file of ['a.html','b.html'])assert.equal(pages[file],built[file],slug+' served '+file+' differs from the renderer');
+      for(const file of ['a.html','b.html'])caseNumbers12(visible12(pages[file]),slug,slug+' '+file);
       packedContract(slug,json,pages);
       assert.ok(shelf.includes('<h2>'+escHTML(json.title)+'</h2>'),slug+' library card shows the packed title');
       continue;
@@ -441,6 +456,7 @@ function packedContract(slug,json,pages){
       assert.equal((text.match(/id="reset"/g)||[]).length,1,slug+' one native reset');
       assert.ok(text.includes('id="mw-readable"'));
       assert.equal((text.match(/href="\/casefiles12\/library\/"/g)||[]).length,1);
+      caseNumbers12(visible12(text),slug,slug+' '+role);
     }
   }
   console.log('Twelve-case route order, login+invite, isolation, single navigation/reset, no overlay duplicates verified.');
@@ -649,6 +665,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
     const a=lum(getComputedStyle(el.querySelector('h2')).color),b=lum(getComputedStyle(el).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
   });
   const noOverflow=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+  const caseNumbersShown=async(page,slug,where)=>caseNumbers12(await page.evaluate(()=>document.title+'\n'+document.body.innerText),slug,where);
   const smallTargets=page=>page.evaluate(()=>[...document.querySelectorAll('button,a,label.choice,summary')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden')
     .map(e=>{const r=e.getBoundingClientRect();return {t:e.textContent.trim().slice(0,16),h:Math.round(r.height),w:Math.round(r.width)};}).filter(r=>r.h<44||r.w<44));
   const runs=[];
@@ -676,6 +693,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
       const startPage=await context.newPage();startPage.on('pageerror',e=>errors.push('start: '+e.message));
       await startPage.goto(host+'/casefiles12/'+slug+'/start.html');
       assert.equal(await startPage.locator('a[href="/casefiles12/library/"]').count(),1,label+' start: one directory link');
+      await caseNumbersShown(startPage,slug,label+' start');
       assert.ok(await noOverflow(startPage),label+' start horizontal overflow');
       if(packedRun){
         await startPage.waitForFunction(()=>{const i=document.querySelector('.hero img');return i&&i.complete&&i.naturalWidth>0;});
@@ -696,6 +714,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
         if(await page.locator('#start').count())await page.locator('#start').click();
         assert.equal(await page.locator('#reset').count(),1);
         assert.equal(await page.locator('a.case-directory').getAttribute('href'),'/casefiles12/library/');
+        await caseNumbersShown(page,slug,label+' '+role+' act1');
         const textContrast=await contrastOf(page);assert.ok(textContrast>=4.5,label+' '+role+' task contrast '+textContrast);
         assert.ok(await noOverflow(page),label+' '+role+' horizontal overflow');
         await shot(page,label+'-'+role+'-'+w+'-act1');
@@ -764,6 +783,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           await page.locator('.reveal').waitFor();
           assert.equal(await page.locator('.review').count(),6,id+' recap survives reload');
           assert.ok(await noOverflow(page),id+' recap horizontal overflow');
+          await caseNumbersShown(page,slug,id+' recap');
           await shot(page,label+'-'+role+'-'+w+'-recap');
         }else{
           const d=JSON.parse(legacyPages(slug)[role+'.html'].match(/const DATA\s*=\s*(\{[\s\S]*?\});?\s*\n/)[1]);
@@ -794,6 +814,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           assert.equal(await page.locator('.review .reasoning').count(),4);
           assert.ok((await page.locator('.review .reasoning').allTextContents()).every(x=>x.trim().length>0));
           if(await page.locator('.rebuild-outcome').count())await page.locator('.rebuild-outcome').first().click();
+          await caseNumbersShown(page,slug,label+' '+role+' recap');
           await shot(page,label+'-'+role+'-'+w+'-recap');
         }
         ends[role]=page;

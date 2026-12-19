@@ -379,6 +379,9 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
       if(inner===CASE_LIBRARY){
         html=html.replace(/(<span>案卷 )(\d{2})(<\/span>)/g,
           (match,open,id,close)=>CASE_TOP12.includes('c'+id)?open+displayNumber('c'+id)+close:match);
+        // The number painted over each card's cover is the same display number, not the case ID.
+        html=html.replace(/(<i>)(\d{2})(<\/i><\/div><div class="card-body">)/g,
+          (match,open,id,close)=>CASE_TOP12.includes('c'+id)?open+displayNumber('c'+id)+close:match);
         html=html.replace(/(data-find=")\d+ (\d{2}) /g,
           (match,open,id)=>CASE_TOP12.includes('c'+id)?open+Number(displayNumber('c'+id))+' '+displayNumber('c'+id)+' ':match);
       }else if(slug&&/\/start\.html$/.test(inner)){
