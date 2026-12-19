@@ -63,8 +63,8 @@ const authenticated={headers:{Cookie:ck}};
 const shelf=await c(library,authenticated);
 assert.equal(shelf.status,200);
 const shelfMarkup=await shelf.text();
-assert.equal(CASEFILES_CONTENT.catalog.length,24);
-assert.equal(new Set(CASEFILES_CONTENT.catalog.map(x=>x.slug)).size,24);
+assert.ok(CASEFILES_CONTENT.catalog.length>=24,'catalog must keep the original library');
+assert.equal(new Set(CASEFILES_CONTENT.catalog.map(x=>x.slug)).size,CASEFILES_CONTENT.catalog.length);
 for(const entry of CASEFILES_CONTENT.catalog){
   assert.ok(shelfMarkup.includes(entry.title));
   assert.ok(shelfMarkup.includes(entry.route));
@@ -109,7 +109,7 @@ assert.equal((await c(home+'unlock',{...post(key),body:new URLSearchParams({code
   assert.doesNotMatch(rolePage,/这一幕，你在现场/);
   console.log('Remote invite role preservation and interaction layer passed.');
 }
-console.log('All 24 catalog entries: stable routes, two private roles, shared case-only cookie, no editor/raw assets, and no redirect to external hosts.');
+console.log('All '+CASEFILES_CONTENT.catalog.length+' catalog entries: stable routes, two private roles, shared case-only cookie, no editor/raw assets, and no redirect to external hosts.');
 
 const testShort='Test7qK2'; // Synthetic fixture, never deployed.
 const shortHash=value=>createHash('sha256').update('mw-casefiles-short-v2:'+value).digest('hex');
