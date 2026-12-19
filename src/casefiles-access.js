@@ -62,8 +62,9 @@ async function caseCookieAuthorized(value,originalVerifier,shortVerifier) {
   if(!token)return false;
   const [_,expiresRaw,provided]=token, now=Math.floor(Date.now()/1000),expires=Number(expiresRaw);
   if(!(expires>now&&expires<=now+28800))return false;
-  for(const key of [shortVerifier,CASE_DEV_DIGEST])if(key&&caseSameHash(provided,await caseAliasSignature(key,expiresRaw)))return true;
-  return false;
+  // caseGrant signs with the configured verifier when there is one, so only that key is accepted;
+  // the digest in source signs sessions only where no verifier is configured.
+  return caseSameHash(provided,await caseAliasSignature(shortVerifier||CASE_DEV_DIGEST,expiresRaw));
 }
 export async function handleCasefilesRequest(request,env,content,views) {
   if(content?.cases&&views)return handleCasefilesCatalog(request,env,content,views);
@@ -378,6 +379,9 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
       const displayNumber=caseSlug=>String(CASE_TOP12.indexOf(caseSlug)+1).padStart(2,'0');
       if(inner===CASE_LIBRARY){
         html=html.replace(/(<span>案卷 )(\d{2})(<\/span>)/g,
+          (match,open,id,close)=>CASE_TOP12.includes('c'+id)?open+displayNumber('c'+id)+close:match);
+        // The number painted over each card's cover is the same display number, not the case ID.
+        html=html.replace(/(<i>)(\d{2})(<\/i><\/div><div class="card-body">)/g,
           (match,open,id,close)=>CASE_TOP12.includes('c'+id)?open+displayNumber('c'+id)+close:match);
         html=html.replace(/(data-find=")\d+ (\d{2}) /g,
           (match,open,id)=>CASE_TOP12.includes('c'+id)?open+Number(displayNumber('c'+id))+' '+displayNumber('c'+id)+' ':match);
