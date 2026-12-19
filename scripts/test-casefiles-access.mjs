@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import {gunzipSync} from 'node:zlib';
 import {isDeepStrictEqual} from 'node:util';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {handleCasefilesRequest as serve} from '../src/casefiles-access.js';
@@ -133,6 +133,12 @@ assert.equal((await c('/casefiles/c24/a.html',{headers:{Cookie:scoped+'a'}},alia
 assert.equal((await c('/casefiles/c24/a.html',{headers:{Cookie:scoped.split('.')[0]+'.1.'+scoped.split('.')[2]}},aliasEnv)).status,303);
 assert.equal((await c('/casefiles/c24/a.html',{headers:{Cookie:scoped.split('=')[0]+'='+testShort}},aliasEnv)).status,303);
 assert.equal((await c('/casefiles/c24/a.html',authenticated,aliasEnv)).status,200);
+// Once a short verifier is configured, a session cookie signed with the digest that ships in source is refused.
+const sourceDigest=/const CASE_DEV_DIGEST='([0-9a-f]{64})'/.exec(readFileSync(new URL('../src/casefiles-access.js',import.meta.url),'utf8'))[1];
+const forgedAt=String(Math.floor(Date.now()/1000)+3600);
+const forged={headers:{Cookie:scoped.split('=')[0]+'=v2.'+forgedAt+'.'+createHmac('sha256',sourceDigest).update('mw-casefiles-cookie-v2:'+forgedAt).digest('hex')}};
+for(const p of ['/casefiles/c24/a.html','/casefiles/library/','/casefiles12/c12/a.html','/casefiles12/library/'])
+  assert.equal((await c(p,forged,aliasEnv)).status,303,p+' accepts a cookie signed with the in-source digest');
 assert.equal((await c(base+'unlock',post(key.toUpperCase()),aliasEnv)).status,303);
 assert.equal((await c(base+'unlock',post(testShort),aliasEnv)).headers.get('Location'),base+'start.html');
 const legacyShort=await call(base+'unlock',post(testShort),story,aliasEnv);

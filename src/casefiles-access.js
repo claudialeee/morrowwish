@@ -62,8 +62,9 @@ async function caseCookieAuthorized(value,originalVerifier,shortVerifier) {
   if(!token)return false;
   const [_,expiresRaw,provided]=token, now=Math.floor(Date.now()/1000),expires=Number(expiresRaw);
   if(!(expires>now&&expires<=now+28800))return false;
-  for(const key of [shortVerifier,CASE_DEV_DIGEST])if(key&&caseSameHash(provided,await caseAliasSignature(key,expiresRaw)))return true;
-  return false;
+  // caseGrant signs with the configured verifier when there is one, so only that key is accepted;
+  // the digest in source signs sessions only where no verifier is configured.
+  return caseSameHash(provided,await caseAliasSignature(shortVerifier||CASE_DEV_DIGEST,expiresRaw));
 }
 export async function handleCasefilesRequest(request,env,content,views) {
   if(content?.cases&&views)return handleCasefilesCatalog(request,env,content,views);
