@@ -317,7 +317,7 @@ async function caseCatalogPage(entry, file, clean=false, slug='') {
       'root.append(elem("p","mini case-source","改编出处："+'+JSON.stringify(credit)+'));\n v.replaceChildren(root);');
   }
   if(file==='start.html'&&!page.includes('href="/casefiles/library/"'))
-    page=page.replace('</main>','<p><a href="/casefiles/library/">返回 24 案目录</a></p></main>');
+    page=page.replace('</main>','<p><a href="/casefiles/library/">返回案卷目录</a></p></main>');
   return clean?page:mwWithBack(page,file==='start.html'?'/casefiles/library':'start.html',file==='start.html'?'回案卷柜':'回选角色');
 }
 // Twelve-case rewrites (content.selected, packed by scripts/casefiles12-pack.mjs) store
@@ -374,7 +374,7 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
       let html=await res.text();
       // Packed twelve-case pages are rendered for this route already; leave their text alone.
       const packed=res.status===200&&caseSelectedEntry(content,slug)&&/^\/casefiles\/c\d{2}\/(start|a|b)\.html$/.test(inner);
-      if(!packed)html=html.replace(/(^|[^A-Za-z0-9_\/-])\/casefiles\//g,'$1/casefiles12/').split('二十四案').join('十二案').split('24 案').join('12 案');
+      if(!packed)html=html.replace(/(^|[^A-Za-z0-9_\/-])\/casefiles\//g,'$1/casefiles12/').split('二十八案').join('十二案').split('24 案').join('12 案');
       // Display order is independent of the stable case IDs used in URLs.
       const displayNumber=caseSlug=>String(CASE_TOP12.indexOf(caseSlug)+1).padStart(2,'0');
       if(inner===CASE_LIBRARY){
