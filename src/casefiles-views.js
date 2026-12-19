@@ -252,7 +252,7 @@ function table(rows){
   return t;
 }
 function paper(card){
-  const art=el('article','paper '+card.kind),head=el('header','paper-head'),body=el('div','paper-body');
+  const art=el('article','paper kind-'+card.kind),head=el('header','paper-head'),body=el('div','paper-body');
   head.append(el('span','kind',KIND[card.kind]||'记录'),el('h3','',card.title));
   const lines=String(card.body).split(/\r?\n/);let para=[];
   const flush=()=>{if(!para.length)return;const p=el('p');para.forEach((t,k)=>{if(k)p.append(el('br'));p.append(document.createTextNode(t));});body.append(p);para=[];};
