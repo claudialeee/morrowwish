@@ -58,12 +58,17 @@ const optionId=(slug,act,role,kind,index,text)=>fnv([slug,act,role,kind,index,te
 const prng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o);};
 const json=v=>JSON.stringify(v).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+// Where the correct option lands on one role page: a seeded spread over its six option
+// lists, so no letter is right more than twice (a plain shuffle put c02's B answers all at A).
+const slots=(slug,role)=>{const r=prng(parseInt(fnv(slug+'|'+role+'|slots'),16)),s=[0,1,2,3,0,1,2,3];for(let i=s.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[s[i],s[j]]=[s[j],s[i]];}return s;};
 // Option ids hash slug|act|role|kind|index|text; order is a seeded shuffle of slug|act|role.
 function question(slug,act,role,q){
-  const rnd=prng(parseInt(fnv(slug+'|'+act+'|'+role),16)),pre=slug+'|'+act+'|'+role+'|';
+  const rnd=prng(parseInt(fnv(slug+'|'+act+'|'+role),16)),pre=slug+'|'+act+'|'+role+'|',spread=slots(slug,role);
   const pick=kind=>{
     const list=(kind==='a'?q.answers:q.reasons).map((o,i)=>({id:optionId(slug,act,role,kind,i,o.text),text:o.text,correct:o.correct===true}));
     for(let i=list.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
+    const want=spread[(act*2+(kind==='a'?0:1))%spread.length],at=list.findIndex(x=>x.correct);
+    if(at>=0&&want<list.length)[list[at],list[want]]=[list[want],list[at]];
     const check=fnv(pre+kind+'|'+list.find(x=>x.correct).id);
     if(new Set(list.map(x=>x.id)).size!==list.length||list.filter(x=>fnv(pre+kind+'|'+x.id)===check).length!==1)throw Error('option hash collision at '+pre+kind);
     return {items:list.map(x=>({id:x.id,text:x.text})),check};
