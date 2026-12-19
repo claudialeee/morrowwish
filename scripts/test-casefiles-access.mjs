@@ -350,10 +350,28 @@ function packedContract(slug,json,pages){
     assert.equal(d.slug,slug);assert.equal(d.id,slug.slice(1));assert.equal(d.role,role);assert.equal(d.title,json.title);assert.equal(d.genre,json.genre);
     assert.equal(d.name,json.roles[role].name);assert.equal(d.partner,json.roles[other].name);assert.equal(d.identity,json.roles[role].identity);
     assert.equal(d.acts.length,3,rid+' three acts');
+    const v2=pack.formatOf(json)===2;
+    assert.equal(d.fmt,v2?2:1,rid+' format flag');assert.equal(d.lead,json.lead,rid+' lead for the case overview');
     d.acts.forEach((a,i)=>{
-      const src=json.acts[i][role],q=a.question,pre=slug+'|'+i+'|'+role+'|',qid=rid+' act'+(i+1);
+      const src=json.acts[i][role],qid=rid+' act'+(i+1);
       assert.equal(a.title,json.acts[i].title);assert.equal(a.scene,json.acts[i].scene||'');
       assert.deepEqual(a.card,{title:src.card.title,kind:src.card.kind,body:src.card.body},qid+' card');
+      if(v2){
+        assert.ok(!('question' in a)&&Array.isArray(a.questions)&&a.questions.length===2,qid+' two questions');
+        a.questions.forEach((q,k)=>{
+          const s=src.questions[k],pre=slug+'|'+i+'|'+role+'|q'+k+'|',kid=qid+' q'+(k+1);
+          assert.deepEqual(Object.keys(q),['prompt','options','check'],kid+' carries no explain, needs or plaintext answer');
+          assert.equal(q.prompt,s.prompt,kid+' own prompt');
+          assert.equal(new Set(q.options.map(o=>o.id)).size,q.options.length,kid+' ids unique');
+          assert.deepEqual(q.options.map(o=>o.text).sort(),s.options.map(o=>o.text).sort(),kid+' option texts');
+          assert.ok(q.options.every(o=>Object.keys(o).join()==='id,text'),kid+' options carry no answer');
+          const hits=q.options.filter(o=>fnv(pre+o.id)===q.check);
+          assert.equal(hits.length,1,kid+' hash must match exactly one option');
+          assert.equal(hits[0].text,rightText(s,'options'),kid+' hash names the authored answer');
+        });
+        return;
+      }
+      const q=a.question,pre=slug+'|'+i+'|'+role+'|';
       assert.ok(q&&q.prompt===src.question.prompt&&q.why===src.question.why,qid+' own question');
       assert.deepEqual(q.hints,src.question.hints,qid+' two hints');
       for(const [kind,list,check] of [['a','answers','checkA'],['r','reasons','checkR']]){
@@ -368,12 +386,14 @@ function packedContract(slug,json,pages){
     // Only this role's material is readable in the page; the recap is base64.
     const own=JSON.stringify(json.acts.map(a=>a[role]));
     for(const a of json.acts){
-      const s=a[other],q=s.question;
-      for(const t of [s.card.title,s.card.body,q.prompt,q.why,q.explain,...q.hints,...q.answers.map(o=>o.text),...q.reasons.map(o=>o.text)]){
+      const s=a[other],texts=v2?[s.card.title,s.card.body,...s.questions.flatMap(q=>[q.prompt,q.explain,...q.needs,...q.options.map(o=>o.text)])]
+        :[s.card.title,s.card.body,s.question.prompt,s.question.why,s.question.explain,...s.question.hints,...s.question.answers.map(o=>o.text),...s.question.reasons.map(o=>o.text)];
+      for(const t of texts){
         if(own.includes(inScript(t))||own.includes(t))continue;
         assert.ok(!html.includes(t)&&!html.includes(inScript(t)),rid+' leaks partner text: '+t.slice(0,30));
       }
     }
+    if(v2)for(const a of json.acts)for(const q of a[role].questions)assert.ok(!html.includes(q.explain)&&!html.includes(inScript(q.explain)),rid+' explain must stay in the recap');
     const storage={getItem:[],setItem:[],removeItem:[]};
     for(const m of html.matchAll(/localStorage\.(getItem|setItem|removeItem)\(\s*([^,\n\)]+)/g))storage[m[1]].push(m[2].trim());
     assert.deepEqual(storage,{getItem:['KEY'],setItem:['KEY'],removeItem:['KEY']},rid+' one storage key');
@@ -386,20 +406,41 @@ function packedContract(slug,json,pages){
     assert.ok(html.includes('<span class="chip">'+BOOK[role]+' · '+escHTML(d.name)+'</span>'),rid+' role chip');
     assert.ok(html.includes('<a class="swap" href="start.html">换一本</a>'),rid+' swap link');
     assert.ok(html.includes('<img src="cover.webp"'),rid+' gated cover');
-    for(const s of ['id="progress"','id="task"','id="verdict"',"form.id='quiz'","'answers'","'reasons'","hb.id='hintBtn'","ht.id='hintText'","fb.id='feedback'","'aria-live'",'等搭档也答对，再一起进下一幕。',"open.id='openReveal'","next.id='next'","confirm("])
+    // The case overview (lead + own identity) is in the sticky brief on every role page.
+    assert.ok(html.includes('<p class="brief-lead">'+escHTML(json.lead)+'</p>')&&html.includes('<p class="brief-me"><b>'+BOOK[role]+' · '+escHTML(d.name)+'</b>'+escHTML(d.identity)+'</p>'),rid+' case overview in the sticky brief');
+    for(const s of ['id="progress"','id="task"','id="verdict"','id="brief"','id="briefBtn"','id="caseHead"',"form.id='quiz'","'answers'","'reasons'","hb.id='hintBtn'","ht.id='hintText'","fb.id='feedback'","'aria-live'",'等搭档也答对，再一起进下一幕。',"open.id='openReveal'","next.id='next'","confirm("])
       assert.ok(html.includes(s),rid+' missing '+s);
     assert.ok(!html.includes('class="rule"'),rid+' no rule text on role pages');
     assert.doesNotMatch(html,PACKED_FORBIDDEN,rid+' forbidden pattern');
   }
-  // Six questions: both roles answer their own, different question in every act.
-  for(let i=0;i<3;i++)assert.notEqual(data.A.acts[i].question.prompt,data.B.acts[i].question.prompt,id+' act'+(i+1)+' A and B ask the same question');
+  const v2=pack.formatOf(json)===2;
+  assert.ok(start.includes(v2?'每一幕各答两题':'每一幕各答一题'),id+' start: rule names the question count');
+  // Both roles answer their own, different questions in every act.
+  for(let i=0;i<3;i++){
+    const pa=v2?data.A.acts[i].questions.map(q=>q.prompt):[data.A.acts[i].question.prompt],pb=v2?data.B.acts[i].questions.map(q=>q.prompt):[data.B.acts[i].question.prompt];
+    for(const p of pa)assert.ok(!pb.includes(p),id+' act'+(i+1)+' A and B ask the same question');
+  }
   assert.equal(data.A.reveal,data.B.reveal,id+' A/B recap differ');
   const R=JSON.parse(Buffer.from(data.A.reveal,'base64').toString('utf8'));
+  const fore=(json.reveal.foreshadow||[]).map(x=>({clue:x.clue,planted:x.planted,payoff:x.payoff}));
+  if(v2){
+    // v2 recap: the story is one narrative; no separate relations / timeline / motive.
+    assert.deepEqual(Object.keys(R),['ending','foreshadow','review','credit'],id+' v2 recap fields');
+    assert.equal(R.ending,json.reveal.ending);assert.equal(R.credit,json.credit);assert.deepEqual(R.foreshadow,fore);
+    assert.equal(R.review.length,12,id+' twelve review entries');
+    let n=0;
+    for(let i=0;i<3;i++)for(const role of ['A','B'])json.acts[i][role].questions.forEach((q,k)=>{
+      const x=R.review[n++];
+      assert.equal(x.label,ACTS[i]+' · '+BOOK[role]+' · '+json.roles[role].name+' · '+['第一题','第二题'][k],id+' review order');
+      assert.equal(x.prompt,q.prompt);assert.equal(x.explain,q.explain);assert.equal(x.answer,rightText(q,'options'),id+' review answer verbatim');
+    });
+    return;
+  }
   assert.deepEqual(Object.keys(R),['ending','relations','timeline','motive','foreshadow','review','credit'],id+' recap fields');
   assert.equal(R.ending,json.reveal.ending);assert.equal(R.motive,json.reveal.motive);assert.equal(R.credit,json.credit);
   assert.deepEqual(R.relations,json.reveal.relations.map(x=>({who:x.who,text:x.text})));
   assert.deepEqual(R.timeline,json.reveal.timeline.map(x=>({when:x.when,what:x.what})));
-  assert.deepEqual(R.foreshadow,json.reveal.foreshadow.map(x=>({clue:x.clue,planted:x.planted,payoff:x.payoff})));
+  assert.deepEqual(R.foreshadow,fore);
   assert.equal(R.review.length,6,id+' six review entries');
   [[0,'A'],[0,'B'],[1,'A'],[1,'B'],[2,'A'],[2,'B']].forEach(([i,role],n)=>{
     const x=R.review[n],q=json.acts[i][role].question;
@@ -652,6 +693,45 @@ const cf=(p,opt={},env={CASEFILES_ACCESS_SHA256:hash(key)})=>serve(new Request(h
   console.log('Twelve-case packer: validation port, deterministic shard, lossless unpack, serve-time render, six own-role questions, shared six-entry recap and route isolation verified.');
 }
 
+// Format v2 validation (two questions per side per act, each tied to the partner's cards),
+// run on the packed c12 so the checks follow the real authored case.
+{
+  const sel=CASEFILES_CONTENT.selected.c12,C12=pack.unpackShard({slug:'c12',meta:sel.meta,gzip:sel.gzip});
+  assert.equal(pack.formatOf(C12),2,'c12 is a v2 case');
+  assert.deepEqual(pack.validateCase(C12,'c12').errors,[]);
+  assert.deepEqual(pack.unpackShard(pack.packCase(C12)),pack.canonicalCase(C12),'v2 pack -> unpack is lossless');
+  for(const a of C12.acts)for(const r of ['A','B']){
+    assert.equal(a[r].questions.length,2,'c12 two questions per side');
+    const other=r==='A'?'B':'A',upto=C12.acts.slice(0,C12.acts.indexOf(a)+1);
+    for(const q of a[r].questions){
+      assert.ok(q.needs.length>=1,'c12 question names the partner clue it needs: '+q.prompt);
+      for(const x of q.needs){
+        assert.ok(upto.some(b=>b[other].card.body.includes(x)),'c12 needs snippet missing from the partner cards: '+x);
+        assert.ok(!upto.some(b=>b[r].card.body.includes(x)),'c12 needs snippet sits on its own cards: '+x);
+      }
+    }
+  }
+  const rejects2=(edit,message)=>{
+    const d=structuredClone(C12);edit(d);
+    const {errors}=pack.validateCase(d,'c12');
+    assert.ok(errors.includes(message),'expected "'+message+'", got: '+errors.join(' | '));
+    assert.throws(()=>pack.packCase(d),/cannot be packed/);
+  };
+  rejects2(d=>{d.acts[0].A.questions.pop();},'act1.A needs exactly 2 questions');
+  rejects2(d=>{d.acts[1].B.questions.push(structuredClone(d.acts[1].B.questions[0]));},'act2.B needs exactly 2 questions');
+  rejects2(d=>{d.acts[2].B.questions[0].needs=[];},'act3.B.q1 needs: list the partner snippets it depends on');
+  rejects2(d=>{d.acts[0].A.questions[1].needs=['一段搭档页上没有的话'];},'act1.A.q2 needs snippet not on the partner\'s cards so far: 一段搭档页上没有的话');
+  rejects2(d=>{d.acts[0].B.questions[0].needs=['冯老汉倒在后墙根'];},'act1.B.q1 needs snippet is already on its own cards: 冯老汉倒在后墙根');
+  rejects2(d=>{d.acts[0].A.questions[0].needs=[d.acts[2].B.card.body.slice(0,12)];},'act1.A.q1 needs snippet not on the partner\'s cards so far: '+C12.acts[2].B.card.body.slice(0,12));
+  rejects2(d=>{d.acts[1].A.questions[0].options[1].correct=true;},'act2.A.q1 options needs exactly one correct');
+  rejects2(d=>{d.acts[2].A.questions[1].prompt=d.acts[0].B.questions[0].prompt;},'v2: all twelve questions must be different');
+  rejects2(d=>{d.acts[0].A.question=structuredClone(FIXTURE.acts[0].A.question);},'act1.A: v2 uses questions, not question');
+  rejects2(d=>{d.reveal.timeline=[{when:'昨夜',what:'出事'}];},'v2: reveal.timeline is not used; tell it inside reveal.ending');
+  rejects2(d=>{d.reveal.motive='为了银子';},'v2: reveal.motive is not used; tell it inside reveal.ending');
+  rejects2(d=>{d.reveal.ending=d.reveal.ending.replace(/\n\n/g,'');},'reveal.ending missing or single paragraph');
+  console.log('Twelve-case v2 format: two questions per side per act, each tied to a partner clue, story-only recap, rejects verified.');
+}
+
 // Optional real-input browser gate for runtime changes. Uses the actual Worker
 // response and isolated synthetic cookie; no public traffic or production data.
 // CASEFILES_BROWSER_CHANNEL=chrome uses an installed Google Chrome instead of the
@@ -684,6 +764,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
   const runs=[];
   for(const slug of TOP12)for(const width of [390,320])runs.push({slug,width,serve:c,label:slug});
   runs.push({slug:'c22',width:1150,height:900,serve:c,label:'c22'});
+  for(const slug of Object.keys(CASEFILES_CONTENT.selected))runs.push({slug,width:1280,height:900,serve:c,label:slug});
   for(const width of [390,320])runs.push({slug:'c16',width,serve:cf,label:'fixture-c16',packed:true});
   try{
     for(const run of runs){
@@ -737,66 +818,160 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           assert.deepEqual(await smallTargets(page),[],id+' touch targets under 44px');
           assert.equal(await page.locator('.progress button').count(),3);
           assert.equal(await page.locator('.progress button:disabled').count(),2);
-          const submit=async(ai,ri)=>{
-            if(ai>=0)await page.locator('#answers label').nth(ai).click();
-            if(ri>=0)await page.locator('#reasons label').nth(ri).click();
-            await page.locator('#quiz button[type=submit]').click();
-          };
-          const choose=async(ai,ri)=>{await submit(ai,ri);return (await page.locator('#feedback').innerText()).trim();};
-          for(let i=0;i<3;i++){
-            const q=d.acts[i].question,pre=d.slug+'|'+i+'|'+d.role+'|';
-            const a=q.answers.findIndex(x=>fnv(pre+'a|'+x.id)===q.checkA),r=q.reasons.findIndex(x=>fnv(pre+'r|'+x.id)===q.checkR);
-            assert.ok(a>=0&&r>=0,id+' act'+(i+1)+' answer hashes');
-            assert.equal((await page.locator('#task h2').innerText()).trim(),d.acts[i].title);
-            assert.equal(await page.locator('#task > .paper').count(),1,id+' act'+(i+1)+' one open card');
-            const cardContrast=await paperContrast(page);
-            assert.ok(cardContrast.length&&cardContrast.every(x=>x>=4.5),id+' act'+(i+1)+' card text contrast '+cardContrast.map(x=>x.toFixed(2)).join('/'));
-            assert.equal(await page.locator('#task .earlier details').count(),i,id+' act'+(i+1)+' earlier cards reachable');
-            if(i===1){
-              // Revisiting a solved act: no stale waiting note, just a way back.
-              await page.locator('.progress button').nth(0).click();
-              await page.locator('#solvedLine').waitFor();
-              assert.ok(!(await page.locator('#task').innerText()).includes('等搭档也答对'),id+' stale waiting note on a revisited act');
-              assert.equal((await page.locator('#next').innerText()).trim(),'翻到第二幕');
-              await page.locator('#next').click();
-              assert.equal((await page.locator('.progress button.active .n').innerText()).trim(),ACTS[1]);
-            }
-            if(i===0){
-              assert.equal(await choose(-1,-1),'先选一个结论，再选一条理由。');
-              const wa=(a+1)%q.answers.length,wr=(r+1)%q.reasons.length;
-              const layers=[await choose(a,wr),await choose(wa,r),await choose(wa,wr)];
-              assert.ok(layers.every(Boolean)&&new Set(layers).size===3,id+' layered wrong-answer feedback: '+layers.join(' / '));
-              assert.ok(layers[2].includes(d.partner),id+' both-wrong feedback sends you to your partner');
-              assert.ok(await page.locator('#hintBtn').evaluate(b=>b.classList.contains('hot')),id+' hint button highlighted after two wrong tries');
-              await page.locator('#hintBtn').click();assert.equal(await page.locator('#hintText p').count(),1);
-              await page.locator('#hintBtn').click();assert.equal(await page.locator('#hintText p').count(),2);
-              assert.ok(await page.locator('#hintBtn').isDisabled());
-              await page.reload();
-              assert.equal(await page.locator('#hintText p').count(),2,id+' hints survive reload');
-            }
-            await submit(a,r);
-            await page.locator('#solvedLine').waitFor();
-            assert.equal(await page.locator('#quiz').count(),0,id+' act'+(i+1)+' solved view replaces the form');
-            if(i<2){
-              assert.ok((await page.locator('#task').innerText()).includes('等搭档也答对，再一起进下一幕。'),id+' soft gate');
-              assert.equal(await page.locator('#openReveal').count(),0);
-              await page.locator('#next').click();
-              assert.equal((await page.locator('.progress button.active .n').innerText()).trim(),ACTS[i+1]);
-            }else{
-              assert.equal(await page.locator('#next').count(),0);
-              assert.equal(await page.locator('.reveal').count(),0,id+' recap waits for #openReveal');
-              await page.locator('#openReveal').click();
-            }
+          // Case overview: the sticky brief stays on screen once the header scrolls away;
+          // phones open it with one tap, wide screens show it without a tap.
+          await page.locator('#task').scrollIntoViewIfNeeded();await page.evaluate(()=>window.scrollBy(0,400));
+          const bar=await page.locator('#brief').boundingBox();
+          assert.ok(bar&&Math.abs(bar.y)<=1,id+' case overview bar is not pinned to the top: '+JSON.stringify(bar));
+          assert.ok(await page.evaluate(()=>{const p=getComputedStyle(document.querySelector('#brief')).backgroundColor.match(/[\d.]+/g).map(Number);return p.length===3||p[3]===1;}),id+' case overview bar must be opaque');
+          // Jumping to the task (as "next act" does) lands the act title, evidence and questions below the bar.
+          for(let n=0;n<2;n++){await page.evaluate(()=>document.querySelector('#task').scrollIntoView({block:'start'}));await page.waitForTimeout(150);}
+          const landed=await page.evaluate(()=>({bar:document.querySelector('#brief').getBoundingClientRect().bottom,top:Math.min(...[...document.querySelectorAll('#task h2,#task .evidence,#task .ask,#quiz legend')].map(e=>e.getBoundingClientRect().top))}));
+          assert.ok(landed.top>=landed.bar-1,id+' case overview bar covers the task after jumping to it: '+JSON.stringify(landed));
+          await page.evaluate(()=>window.scrollBy(0,400));
+          const lead=page.locator('#briefBody .brief-lead');
+          if(w>=960){
+            await lead.waitFor({state:'visible',timeout:3000}).catch(()=>{});
+            assert.ok(await lead.isVisible(),id+' desktop: case overview not shown after scrolling');
+            const ev=await page.locator('#task .evidence').boundingBox(),qa=await page.locator('#task .ask').boundingBox();
+            assert.ok(ev&&qa&&qa.x>=ev.x+ev.width-1,id+' desktop: questions are not to the right of the evidence');
+            await page.evaluate(()=>window.scrollTo(0,0));
+            const img=await page.locator('#caseHead .hero').boundingBox(),txt=await page.locator('#caseHead .head-text').boundingBox(),top=await page.locator('nav.top').boundingBox();
+            assert.ok(Math.abs(img.x-top.x)<=1&&Math.abs(txt.x+txt.width-(top.x+top.width))<=1,id+' desktop: cover and text do not span the column');
+            assert.ok(txt.y>=img.y-1&&txt.y+txt.height<=img.y+img.height+1,id+' desktop: text block sticks out of the cover row');
+          }else{
+            assert.ok(!(await lead.isVisible()),id+' phone: overview should start folded');
+            await page.locator('#briefBtn').click();
+            assert.ok(await lead.isVisible(),id+' phone: one tap opens the case overview');
+            assert.equal(await page.locator('#briefBtn').getAttribute('aria-expanded'),'true');
+            assert.ok(await noOverflow(page),id+' phone: open overview overflows');
+            await page.locator('#briefBtn').click();
+            assert.ok(!(await lead.isVisible()),id+' phone: second tap folds it');
+            const img=await page.locator('#caseHead .hero').boundingBox(),txt=await page.locator('#caseHead .head-text').boundingBox();
+            assert.ok(Math.abs(img.x-txt.x)<=1&&Math.abs(img.width-txt.width)<=1,id+' phone: cover and text are not aligned');
           }
-          await page.locator('.reveal').waitFor();
-          assert.deepEqual((await page.locator('.reveal h3').allTextContents()).map(x=>x.trim()),['真相','人物关系','真实时间线','动机','伏笔回收','逐幕证据']);
-          assert.ok(await page.locator('.reveal ol.timeline li').count()>=5);
-          assert.equal(await page.locator('.review').count(),6);
-          const reasonings=await page.locator('.review .reasoning').allTextContents();
-          assert.equal(reasonings.length,6);assert.ok(reasonings.every(x=>x.trim().length>0));
-          await page.reload();
-          await page.locator('.reveal').waitFor();
-          assert.equal(await page.locator('.review').count(),6,id+' recap survives reload');
+          await page.evaluate(()=>window.scrollTo(0,0));
+          if(d.fmt===2){
+            const pick=async(k,n)=>page.locator('#q'+k+' label').nth(n).click();
+            const send=async()=>{await page.locator('#quiz button[type=submit]').click();return (await page.locator('#feedback').innerText()).trim();};
+            for(let i=0;i<3;i++){
+              const qs=d.acts[i].questions,right=qs.map((q,k)=>q.options.findIndex(x=>fnv(d.slug+'|'+i+'|'+d.role+'|q'+k+'|'+x.id)===q.check));
+              assert.ok(right.every(n=>n>=0),id+' act'+(i+1)+' answer hashes');
+              assert.equal((await page.locator('#task h2').innerText()).trim(),d.acts[i].title);
+              assert.equal(await page.locator('#task .evidence > .paper').count(),1,id+' act'+(i+1)+' one open card');
+              assert.equal(await page.locator('#quiz fieldset.q').count(),2,id+' act'+(i+1)+' two questions');
+              const cardContrast=await paperContrast(page);
+              assert.ok(cardContrast.length&&cardContrast.every(x=>x>=4.5),id+' act'+(i+1)+' card text contrast '+cardContrast.map(x=>x.toFixed(2)).join('/'));
+              assert.equal(await page.locator('#task .earlier details').count(),i,id+' act'+(i+1)+' earlier cards reachable');
+              if(i===1){
+                await page.locator('.progress button').nth(0).click();
+                await page.locator('#solvedLine').waitFor();
+                assert.ok(!(await page.locator('#task').innerText()).includes('等搭档也答对'),id+' stale waiting note on a revisited act');
+                assert.equal((await page.locator('#next').innerText()).trim(),'翻到第二幕');
+                await page.locator('#next').click();
+              }
+              if(i===0){
+                assert.equal(await send(),'先把两道题都选上。');
+                await pick(0,right[0]);
+                assert.equal(await send(),'第二题还没选。');
+                const w1=(right[1]+1)%qs[1].options.length;
+                await pick(1,w1);
+                const first=await send();
+                assert.ok(first.startsWith('第一题答对了，第二题还不对。')&&first.includes(d.partner),id+' one-right feedback: '+first);
+                assert.equal(await page.locator('#q0 label.choice').count(),0,id+' a right answer stays locked in');
+                await pick(1,w1);
+                const second=await send();
+                assert.ok(second.includes('光凭你这几页定不下来')&&second.includes(d.partner),id+' second miss sends you to your partner: '+second);
+                await page.reload();
+                assert.equal(await page.locator('#q0 label.choice').count(),0,id+' locked answer survives reload');
+                assert.equal(await page.locator('#hintBtn').count(),0,id+' v2 has no hints');
+                await pick(1,right[1]);
+              }else{await pick(0,right[0]);await pick(1,right[1]);}
+              await page.locator('#quiz button[type=submit]').click();
+              await page.locator('#solvedLine').waitFor();
+              assert.equal((await page.locator('#solvedLine').innerText()).trim(),'两题都答对了。');
+              assert.equal(await page.locator('#quiz').count(),0,id+' act'+(i+1)+' solved view replaces the form');
+              if(i<2){
+                assert.ok((await page.locator('#task').innerText()).includes('等搭档也答对，再一起进下一幕。'),id+' soft gate');
+                await page.locator('#next').click();
+                assert.equal((await page.locator('.progress button.active .n').innerText()).trim(),ACTS[i+1]);
+                assert.equal((await page.locator('#briefNow').innerText()).trim(),ACTS[i+1]+' · '+d.acts[i+1].title,id+' overview names the current act');
+              }else{
+                assert.equal(await page.locator('.reveal').count(),0,id+' recap waits for #openReveal');
+                await page.locator('#openReveal').click();
+              }
+            }
+            await page.locator('.reveal').waitFor();
+            const sections=(await page.locator('.reveal h3').allTextContents()).map(x=>x.trim());
+            assert.deepEqual(sections.filter(x=>x!=='伏笔回收'),['真相','逐幕推理'],id+' v2 recap sections: '+sections.join('/'));
+            assert.equal(await page.locator('.review').count(),12);
+            assert.ok((await page.locator('.review .reasoning').allTextContents()).every(x=>x.trim().length>0));
+            await page.reload();
+            await page.locator('.reveal').waitFor();
+            assert.equal(await page.locator('.review').count(),12,id+' recap survives reload');
+          }else{
+            const submit=async(ai,ri)=>{
+              if(ai>=0)await page.locator('#answers label').nth(ai).click();
+              if(ri>=0)await page.locator('#reasons label').nth(ri).click();
+              await page.locator('#quiz button[type=submit]').click();
+            };
+            const choose=async(ai,ri)=>{await submit(ai,ri);return (await page.locator('#feedback').innerText()).trim();};
+            for(let i=0;i<3;i++){
+              const q=d.acts[i].question,pre=d.slug+'|'+i+'|'+d.role+'|';
+              const a=q.answers.findIndex(x=>fnv(pre+'a|'+x.id)===q.checkA),r=q.reasons.findIndex(x=>fnv(pre+'r|'+x.id)===q.checkR);
+              assert.ok(a>=0&&r>=0,id+' act'+(i+1)+' answer hashes');
+              assert.equal((await page.locator('#task h2').innerText()).trim(),d.acts[i].title);
+              assert.equal(await page.locator('#task .evidence > .paper').count(),1,id+' act'+(i+1)+' one open card');
+              const cardContrast=await paperContrast(page);
+              assert.ok(cardContrast.length&&cardContrast.every(x=>x>=4.5),id+' act'+(i+1)+' card text contrast '+cardContrast.map(x=>x.toFixed(2)).join('/'));
+              assert.equal(await page.locator('#task .earlier details').count(),i,id+' act'+(i+1)+' earlier cards reachable');
+              if(i===1){
+                // Revisiting a solved act: no stale waiting note, just a way back.
+                await page.locator('.progress button').nth(0).click();
+                await page.locator('#solvedLine').waitFor();
+                assert.ok(!(await page.locator('#task').innerText()).includes('等搭档也答对'),id+' stale waiting note on a revisited act');
+                assert.equal((await page.locator('#next').innerText()).trim(),'翻到第二幕');
+                await page.locator('#next').click();
+                assert.equal((await page.locator('.progress button.active .n').innerText()).trim(),ACTS[1]);
+              }
+              if(i===0){
+                assert.equal(await choose(-1,-1),'先选一个结论，再选一条理由。');
+                const wa=(a+1)%q.answers.length,wr=(r+1)%q.reasons.length;
+                const layers=[await choose(a,wr),await choose(wa,r),await choose(wa,wr)];
+                assert.ok(layers.every(Boolean)&&new Set(layers).size===3,id+' layered wrong-answer feedback: '+layers.join(' / '));
+                assert.ok(layers[2].includes(d.partner),id+' both-wrong feedback sends you to your partner');
+                assert.ok(await page.locator('#hintBtn').evaluate(b=>b.classList.contains('hot')),id+' hint button highlighted after two wrong tries');
+                await page.locator('#hintBtn').click();assert.equal(await page.locator('#hintText p').count(),1);
+                await page.locator('#hintBtn').click();assert.equal(await page.locator('#hintText p').count(),2);
+                assert.ok(await page.locator('#hintBtn').isDisabled());
+                await page.reload();
+                assert.equal(await page.locator('#hintText p').count(),2,id+' hints survive reload');
+              }
+              await submit(a,r);
+              await page.locator('#solvedLine').waitFor();
+              assert.equal(await page.locator('#quiz').count(),0,id+' act'+(i+1)+' solved view replaces the form');
+              if(i<2){
+                assert.ok((await page.locator('#task').innerText()).includes('等搭档也答对，再一起进下一幕。'),id+' soft gate');
+                assert.equal(await page.locator('#openReveal').count(),0);
+                await page.locator('#next').click();
+                assert.equal((await page.locator('.progress button.active .n').innerText()).trim(),ACTS[i+1]);
+              }else{
+                assert.equal(await page.locator('#next').count(),0);
+                assert.equal(await page.locator('.reveal').count(),0,id+' recap waits for #openReveal');
+                await page.locator('#openReveal').click();
+              }
+            }
+            await page.locator('.reveal').waitFor();
+            assert.deepEqual((await page.locator('.reveal h3').allTextContents()).map(x=>x.trim()),['真相','人物关系','真实时间线','动机','伏笔回收','逐幕证据']);
+            assert.ok((await page.locator('.reveal .rv-review').count())===1);
+            assert.ok(await page.locator('.reveal ol.timeline li').count()>=5);
+            assert.equal(await page.locator('.review').count(),6);
+            const reasonings=await page.locator('.review .reasoning').allTextContents();
+            assert.equal(reasonings.length,6);assert.ok(reasonings.every(x=>x.trim().length>0));
+            await page.reload();
+            await page.locator('.reveal').waitFor();
+            assert.equal(await page.locator('.review').count(),6,id+' recap survives reload');
+          }
           assert.ok(await noOverflow(page),id+' recap horizontal overflow');
           await caseNumbersShown(page,slug,id+' recap');
           await shot(page,label+'-'+role+'-'+w+'-recap');
@@ -845,7 +1020,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
       }
       await ends.b.reload();await ends.b.locator('.reveal').waitFor();
       assert.deepEqual(errors,[],label+' browser errors: '+errors.join('; '));
-      console.log(label,w,packedRun?'packed: both roles, six questions, layered feedback, hints, soft gate, recap, contrast, 44px targets and isolated replay PASS':'both roles, options, hint, complete review, contrast and isolated replay PASS');
+      console.log(label,w,packedRun?'packed: both roles, every act question, layered feedback, soft gate, overview bar, recap, contrast, 44px targets and isolated replay PASS':'both roles, options, hint, complete review, contrast and isolated replay PASS');
       await context.close();
     }
   }finally{await browser.close();}

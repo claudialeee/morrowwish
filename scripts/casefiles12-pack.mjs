@@ -4,7 +4,7 @@
 //   node scripts/casefiles12-pack.mjs --unpack <slug> [--to FILE] [--shard FILE]
 //
 // One authoring JSON (DIR/<slug>.json, default .casework/cases; schema in
-// .casework/SPEC.md) becomes one runtime shard src/casefiles-payload-NN.js:
+// .casework/SPEC.md, v2 below) becomes one runtime shard src/casefiles-payload-NN.js:
 //   export const CASEFILES12_PAYLOAD_C22 = {"slug":"c22","meta":{title,genre,lead,shelf,difficulty},"gzip":"..."};
 // gzip = base64(gzip(case JSON)). No HTML is stored: the Worker renders start.html,
 // a.html and b.html from the JSON at serve time with the one shared renderer,
@@ -30,6 +30,10 @@ export const PAGES=['start.html','a.html','b.html'];
 // ---------------------------------------------------------------- validation
 // Port of .casework/validate.mjs (same errors and warnings, same messages), plus the
 // few type checks the renderer relies on (prefixed "pack:").
+// Format v2 (a side carries `questions` instead of `question`): each side answers exactly
+// two plain questions per act, {prompt, options:[{text,correct}], explain, needs}, where
+// needs lists verbatim snippets of the partner's cards (this act or earlier) the answer
+// depends on; the recap is reveal.ending (one story) plus optional foreshadow.
 const SHELVES=['诡谲民俗','限时调查','找人与救援','人情旧账','反常谜面'],LEVELS=['入门','进阶','烧脑'];
 const KINDS=['record','letter','testimony','note','object','ledger','map','report'];
 const HARD=[/提取码|验证码|校验码|口令码|输入.{0,6}(代码|编号给)|扫码|二维码|内容提示|剧透|复述搭档|抄给搭档|念出代码/,/证物台|钉住它的证物|私密证物|本端|[AB]端|就按这个往下查/];
@@ -40,11 +44,27 @@ const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const SCHEMA={
   case:['slug','title','genre','shelf','difficulty','lead','credit','roles','acts','reveal'],roles:['A','B'],role:['name','tag','identity'],
   act:['title','scene','A','B'],side:['card','question'],card:['title','kind','body'],
-  question:['prompt','why','answers','reasons','hints','explain'],option:['text','correct'],
+  question:['prompt','why','answers','reasons','hints','explain'],option:['text','correct'],side2:['card','questions'],question2:['prompt','options','explain','needs'],reveal2:['ending','foreshadow'],
   reveal:['ending','relations','timeline','motive','foreshadow'],relations:['who','text'],timeline:['when','what'],foreshadow:['clue','planted','payoff']
 };
+export const formatOf=d=>(Array.isArray(d?.acts)?d.acts:[]).some(a=>a?.A?.questions!==undefined||a?.B?.questions!==undefined)?2:1;
 function unknownFields(d){
   const out=[],extra=(o,keys,path)=>{if(isObj(o))for(const k of Object.keys(o))if(!keys.includes(k))out.push(path+k);};
+  if(formatOf(d)===2){
+    extra(d,SCHEMA.case,'');extra(d.roles,SCHEMA.roles,'roles.');
+    for(const r of ['A','B'])extra(d.roles?.[r],SCHEMA.role,'roles.'+r+'.');
+    (Array.isArray(d.acts)?d.acts:[]).forEach((a,i)=>{
+      extra(a,SCHEMA.act,'acts['+i+'].');
+      for(const r of ['A','B']){
+        const s=a?.[r],p='acts['+i+'].'+r+'.';
+        extra(s,SCHEMA.side2,p);extra(s?.card,SCHEMA.card,p+'card.');
+        (Array.isArray(s?.questions)?s.questions:[]).forEach((q,k)=>{extra(q,SCHEMA.question2,p+'questions['+k+'].');(Array.isArray(q?.options)?q.options:[]).forEach((o,n)=>extra(o,SCHEMA.option,p+'questions['+k+'].options['+n+'].'));});
+      }
+    });
+    extra(d.reveal,SCHEMA.reveal2,'reveal.');
+    (Array.isArray(d.reveal?.foreshadow)?d.reveal.foreshadow:[]).forEach((x,n)=>extra(x,SCHEMA.foreshadow,'reveal.foreshadow['+n+'].'));
+    return out;
+  }
   extra(d,SCHEMA.case,'');extra(d.roles,SCHEMA.roles,'roles.');
   for(const r of ['A','B'])extra(d.roles?.[r],SCHEMA.role,'roles.'+r+'.');
   (Array.isArray(d.acts)?d.acts:[]).forEach((a,i)=>{
@@ -58,6 +78,46 @@ function unknownFields(d){
   extra(d.reveal,SCHEMA.reveal,'reveal.');
   for(const k of ['relations','timeline','foreshadow'])(Array.isArray(d.reveal?.[k])?d.reveal[k]:[]).forEach((x,n)=>extra(x,SCHEMA[k],'reveal.'+k+'['+n+'].'));
   return out;
+}
+function optionChecks(o,id,need,warn){
+  need(o.length>=3&&o.length<=4,id+' needs 3-4 options');
+  need(o.filter(x=>x?.correct===true).length===1,id+' needs exactly one correct');
+  need(new Set(o.map(x=>x?.text)).size===o.length,id+' duplicate option text');
+  need(o.every(x=>isObj(x)&&text(x.text)),'pack: '+id+' options need text');
+  need(o.every(x=>!isObj(x)||x.correct===undefined||typeof x.correct==='boolean'),'pack: '+id+' correct must be true or false');
+  for(const x of o)warn(len(x?.text)>=6&&len(x?.text)<=40,id+' option length '+len(x?.text)+': '+x?.text);
+  const c=o.find(x=>x?.correct);
+  if(c){const longest=Math.max(...o.map(x=>len(x?.text)));warn(len(c.text)<longest||o.filter(x=>len(x?.text)===longest).length>1,id+': correct option is the single longest (tell)');}
+}
+// One v2 act: two questions per side, each tied to the partner's cards by `needs`.
+function validateAct2(d,a,i,need,warn){
+  need(text(a.title)&&len(a.title)<=10,'act'+(i+1)+' title missing or >10 chars');
+  need(a.scene==null||typeof a.scene==='string','pack: act'+(i+1)+' scene must be text');
+  warn(!a.scene||len(a.scene)<=90,'act'+(i+1)+' scene >90 chars');
+  const bodies=r=>d.acts.slice(0,i+1).map(x=>String(x?.[r]?.card?.body||''));
+  for(const r of ['A','B']){
+    const s=a[r],id='act'+(i+1)+'.'+r,other=r==='A'?'B':'A';
+    need(s&&s.card&&s.card.title&&s.card.body,id+' card incomplete');if(!isObj(s))continue;
+    need(!(s.card?.title&&s.card?.body)||(text(s.card.title)&&text(s.card.body)),'pack: '+id+' card title/body must be text');
+    need(KINDS.includes(s.card?.kind),id+' card.kind invalid');
+    const n=len(String(s.card?.body||'').replace(/\s/g,''));warn(n>=180&&n<=450,id+' card body '+n+' chars (180-450)');
+    need(s.question===undefined,id+': v2 uses questions, not question');
+    need(Array.isArray(s.questions)&&s.questions.length===2,id+' needs exactly 2 questions');
+    (Array.isArray(s.questions)?s.questions:[]).forEach((q,k)=>{
+      const qid=id+'.q'+(k+1);
+      if(!isObj(q)){need(false,'pack: '+qid+' must be an object');return;}
+      need(text(q.prompt),qid+' prompt missing');
+      optionChecks(Array.isArray(q.options)?q.options:[],qid+' options',need,warn);
+      need(text(q.explain),qid+' explain missing');warn(len(q.explain)>=50&&len(q.explain)<=200,qid+' explain length '+len(q.explain));
+      const needs=Array.isArray(q.needs)?q.needs:[];
+      need(needs.length>=1&&needs.every(x=>text(x)&&len(x)>=4),qid+' needs: list the partner snippets it depends on');
+      for(const x of needs.filter(text)){
+        need(bodies(other).some(b=>b.includes(x)),qid+' needs snippet not on the partner\'s cards so far: '+x);
+        need(!bodies(r).some(b=>b.includes(x)),qid+' needs snippet is already on its own cards: '+x);
+      }
+    });
+    if(Array.isArray(s.questions)&&s.questions.length===2)need(s.questions[0]?.prompt!==s.questions[1]?.prompt,id+' two questions must differ');
+  }
 }
 export function validateCase(d,slug){
   const E=[],W=[],need=(c,m)=>{if(!c)E.push(m);},warn=(c,m)=>{if(!c)W.push(m);};
@@ -78,8 +138,10 @@ export function validateCase(d,slug){
   need(d.roles?.A?.name!==d.roles?.B?.name,'roles need different names');
   need(Array.isArray(d.acts)&&d.acts.length===3,'need exactly 3 acts');
   const acts=Array.isArray(d.acts)?d.acts:[];
+  const v2=formatOf(d)===2;
   acts.forEach((a,i)=>{
     if(!isObj(a)){E.push('pack: act'+(i+1)+' must be an object');return;}
+    if(v2){validateAct2(d,a,i,need,warn);return;}
     need(text(a.title)&&len(a.title)<=10,'act'+(i+1)+' title missing or >10 chars');
     need(a.scene==null||typeof a.scene==='string','pack: act'+(i+1)+' scene must be text');
     warn(!a.scene||len(a.scene)<=90,'act'+(i+1)+' scene >90 chars');
@@ -111,11 +173,19 @@ export function validateCase(d,slug){
   });
   acts.forEach((a,i)=>{if(a?.A?.question&&a?.B?.question)need(a.A.question.prompt!==a.B.question.prompt,'act'+(i+1)+' A and B must ask different questions');});
   const R=isObj(d.reveal)?d.reveal:{};
+  if(v2){
+    const prompts=acts.flatMap(a=>['A','B'].flatMap(r=>Array.isArray(a?.[r]?.questions)?a[r].questions.map(q=>q?.prompt):[]));
+    need(new Set(prompts).size===prompts.length,'v2: all twelve questions must be different');
+    need(text(R.ending)&&R.ending.includes('\n\n'),'reveal.ending missing or single paragraph');warn(len(R.ending)>=600&&len(R.ending)<=1600,'ending length '+len(R.ending));
+    for(const k of ['relations','timeline','motive'])need(R[k]===undefined,'v2: reveal.'+k+' is not used; tell it inside reveal.ending');
+    need(R.foreshadow===undefined||(Array.isArray(R.foreshadow)&&R.foreshadow.length<=6&&R.foreshadow.every(x=>text(x?.clue)&&text(x?.planted)&&text(x?.payoff))),'foreshadow 0-6 {clue,planted,payoff}');
+  }else{
   need(typeof R.ending==='string'&&R.ending.includes('\n\n'),'reveal.ending missing or single paragraph');warn(len(R.ending)>=600&&len(R.ending)<=1200,'ending length '+len(R.ending));
   need(Array.isArray(R.relations)&&R.relations.length>=3&&R.relations.length<=6&&R.relations.every(x=>text(x?.who)&&text(x?.text)),'relations 3-6 {who,text}');
   need(Array.isArray(R.timeline)&&R.timeline.length>=5&&R.timeline.length<=10&&R.timeline.every(x=>text(x?.when)&&text(x?.what)),'timeline 5-10 {when,what}');
   need(text(R.motive),'motive missing');
   need(Array.isArray(R.foreshadow)&&R.foreshadow.length>=3&&R.foreshadow.length<=6&&R.foreshadow.every(x=>text(x?.clue)&&text(x?.planted)&&text(x?.payoff)),'foreshadow 3-6 {clue,planted,payoff}');
+  }
   const all=JSON.stringify(d);
   for(const re of HARD){const m=all.match(re);if(m)E.push('forbidden wording: '+m[0]);}
   for(const p of SOFT)if(all.includes(p))W.push('AI/translation tell: '+p);
@@ -127,6 +197,15 @@ export function validateCase(d,slug){
 // exactly what --unpack returns.
 export function canonicalCase(d){
   const opt=o=>typeof o.correct==='boolean'?{text:o.text,correct:o.correct}:{text:o.text};
+  if(formatOf(d)===2){
+    const q2=q=>({prompt:q.prompt,options:q.options.map(opt),explain:q.explain,needs:[...q.needs]});
+    const side2=s=>({card:{title:s.card.title,kind:s.card.kind,body:s.card.body},questions:s.questions.map(q2)});
+    const role2=x=>({name:x.name,tag:x.tag,identity:x.identity});
+    return {slug:d.slug,title:d.title,genre:d.genre,shelf:d.shelf,difficulty:d.difficulty,lead:d.lead,credit:d.credit,
+      roles:{A:role2(d.roles.A),B:role2(d.roles.B)},
+      acts:d.acts.map(a=>Object.assign({title:a.title},typeof a.scene==='string'?{scene:a.scene}:{},{A:side2(a.A),B:side2(a.B)})),
+      reveal:Object.assign({ending:d.reveal.ending},Array.isArray(d.reveal.foreshadow)?{foreshadow:d.reveal.foreshadow.map(x=>({clue:x.clue,planted:x.planted,payoff:x.payoff}))}:{})};
+  }
   const question=q=>({prompt:q.prompt,why:q.why,answers:q.answers.map(opt),reasons:q.reasons.map(opt),hints:[...q.hints],explain:q.explain});
   const side=s=>({card:{title:s.card.title,kind:s.card.kind,body:s.card.body},question:question(s.question)});
   const role=x=>({name:x.name,tag:x.tag,identity:x.identity});
