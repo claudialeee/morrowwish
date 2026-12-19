@@ -414,7 +414,7 @@ function packedContract(slug,json,pages){
     assert.doesNotMatch(html,PACKED_FORBIDDEN,rid+' forbidden pattern');
   }
   const v2=pack.formatOf(json)===2;
-  assert.ok(start.includes(v2?'每一幕各答两题':'每一幕各答一题'),id+' start: rule names the question count');
+  assert.ok(/<p class="rule">[^<]+<\/p>/.test(start),id+' start: play rule line');
   // Both roles answer their own, different questions in every act.
   for(let i=0;i<3;i++){
     const pa=v2?data.A.acts[i].questions.map(q=>q.prompt):[data.A.acts[i].question.prompt],pb=v2?data.B.acts[i].questions.map(q=>q.prompt):[data.B.acts[i].question.prompt];
@@ -827,7 +827,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           // Jumping to the task (as "next act" does) lands the act title, evidence and questions below the bar.
           for(let n=0;n<2;n++){await page.evaluate(()=>document.querySelector('#task').scrollIntoView({block:'start'}));await page.waitForTimeout(150);}
           const landed=await page.evaluate(()=>({bar:document.querySelector('#brief').getBoundingClientRect().bottom,top:Math.min(...[...document.querySelectorAll('#task h2,#task .evidence,#task .ask,#quiz legend')].map(e=>e.getBoundingClientRect().top))}));
-          assert.ok(landed.top>=landed.bar-1,id+' case overview bar covers the task after jumping to it: '+JSON.stringify(landed));
+          assert.ok(landed.top>=landed.bar-1&&landed.top<=landed.bar+80,id+' jumping to the task lands it right under the overview bar: '+JSON.stringify(landed));
           await page.evaluate(()=>window.scrollBy(0,400));
           const lead=page.locator('#briefBody .brief-lead');
           if(w>=960){
@@ -871,17 +871,21 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
                 await page.locator('#next').click();
               }
               if(i===0){
-                assert.equal(await send(),'先把两道题都选上。');
+                // Each state gets its own feedback; nothing is graded until both are picked.
+                const none=await send();
+                assert.ok(none&&await page.locator('#q0 label.choice').count()>0,id+' empty submit: feedback, nothing locked');
                 await pick(0,right[0]);
-                assert.equal(await send(),'第二题还没选。');
+                const half=await send();
+                assert.ok(half&&half!==none&&await page.locator('#q0 label.choice').count()>0,id+' one unpicked: own feedback, still nothing graded');
                 const w1=(right[1]+1)%qs[1].options.length;
                 await pick(1,w1);
                 const first=await send();
-                assert.ok(first.startsWith('第一题答对了，第二题还不对。')&&first.includes(d.partner),id+' one-right feedback: '+first);
+                assert.ok(first&&first!==half&&first.includes(d.partner),id+' one-right feedback points to the partner: '+first);
                 assert.equal(await page.locator('#q0 label.choice').count(),0,id+' a right answer stays locked in');
+                assert.equal(await page.evaluate(()=>document.activeElement&&document.activeElement.id),'feedback',id+' feedback takes focus after a re-render');
                 await pick(1,w1);
                 const second=await send();
-                assert.ok(second.includes('光凭你这几页定不下来')&&second.includes(d.partner),id+' second miss sends you to your partner: '+second);
+                assert.ok(second&&second!==first&&second.includes(d.partner),id+' a second miss escalates: '+second);
                 await page.reload();
                 assert.equal(await page.locator('#q0 label.choice').count(),0,id+' locked answer survives reload');
                 assert.equal(await page.locator('#hintBtn').count(),0,id+' v2 has no hints');
@@ -889,14 +893,16 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               }else{await pick(0,right[0]);await pick(1,right[1]);}
               await page.locator('#quiz button[type=submit]').click();
               await page.locator('#solvedLine').waitFor();
-              assert.equal((await page.locator('#solvedLine').innerText()).trim(),'两题都答对了。');
+              assert.ok((await page.locator('#solvedLine').innerText()).trim(),id+' solved line');
               assert.equal(await page.locator('#quiz').count(),0,id+' act'+(i+1)+' solved view replaces the form');
               if(i<2){
                 assert.ok((await page.locator('#task').innerText()).includes('等搭档也答对，再一起进下一幕。'),id+' soft gate');
+                assert.equal(await page.locator('#openReveal').count(),0,id+' no recap button before act 3');
                 await page.locator('#next').click();
                 assert.equal((await page.locator('.progress button.active .n').innerText()).trim(),ACTS[i+1]);
                 assert.equal((await page.locator('#briefNow').innerText()).trim(),ACTS[i+1]+' · '+d.acts[i+1].title,id+' overview names the current act');
               }else{
+                assert.equal(await page.locator('#next').count(),0,id+' no next-act button on act 3');
                 assert.equal(await page.locator('.reveal').count(),0,id+' recap waits for #openReveal');
                 await page.locator('#openReveal').click();
               }

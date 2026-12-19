@@ -64,7 +64,7 @@ const optionId=(slug,act,role,kind,index,text)=>fnv([slug,act,role,kind,index,te
 const prng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o);};
 const json=v=>JSON.stringify(v).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
-const formatOf=d=>d.acts.some(a=>Array.isArray(a?.A?.questions))?2:1;
+const formatOf=d=>(Array.isArray(d?.acts)?d.acts:[]).some(a=>a?.A?.questions!==undefined||a?.B?.questions!==undefined)?2:1;
 // Where the correct option lands on one role page: a seeded spread over its six option
 // lists, so no letter is right more than twice (a plain shuffle put c02's B answers all at A).
 const slots=(slug,role)=>{const r=prng(parseInt(fnv(slug+'|'+role+'|slots'),16)),s=[0,1,2,3,0,1,2,3];for(let i=s.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[s[i],s[j]]=[s[j],s[i]];}return s;};
@@ -149,7 +149,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 .brief-body p{margin:0}
 .brief-body .brief-me{margin-top:6px;color:#e6d0bd}
 .brief-me b{margin-right:8px;color:#fbe7d2}
-.progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0;scroll-margin-top:calc(var(--brief-h,56px) + 8px)}
+.progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
 .progress button{min-width:0;min-height:58px;padding:7px 8px;border:1px solid #6b524c;border-radius:9px;background:#2a2124;color:#eedccd;font:inherit;line-height:1.3;text-align:left;cursor:pointer}
 .progress .n{display:block;font-size:12px;letter-spacing:.08em;color:#d9b597}
 .progress .t{display:block;margin-top:2px;font-size:13.5px}
@@ -158,7 +158,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 .progress .done .n:after{content:" ✓";color:#a9e0bd}
 .progress button:disabled{opacity:.5;cursor:not-allowed}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#task{padding:16px 14px 18px;border:1px solid #5b4440;border-radius:14px;background:#2a2023;scroll-margin-top:calc(var(--brief-h,56px) + 8px)}
+#task{padding:16px 14px 18px;border:1px solid #5b4440;border-radius:14px;background:#2a2023}
 .phase{margin:0;font-size:13px;letter-spacing:.08em;color:#e5bb99}
 #task h2{margin:2px 0 6px;font-size:1.42rem;line-height:1.35;color:#fcefdf}
 .scene{margin:0 0 6px;color:#e6d2c0;font-size:15px;line-height:1.7}
@@ -201,7 +201,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 .mine{margin:10px 0 0;padding:10px 12px;border-radius:9px;background:#33272a}
 .kv{margin:4px 0}
 .kv b{display:inline-block;margin-right:8px;padding:0 6px;border-radius:4px;background:#5a3c35;color:#ffe9d6;font-size:13px}
-.reveal{margin:22px 0 0;padding:20px 16px 18px;border:1px solid #cfb08e;border-radius:14px;background:#f4e8d4;color:#2e231f;box-shadow:0 12px 30px #0008;scroll-margin-top:calc(var(--brief-h,56px) + 8px)}
+.reveal{margin:22px 0 0;padding:20px 16px 18px;border:1px solid #cfb08e;border-radius:14px;background:#f4e8d4;color:#2e231f;box-shadow:0 12px 30px #0008}
 .reveal h2{font-size:1.55rem;color:#4f2a22}
 .reveal h3{margin:20px 0 8px;padding-top:14px;border-top:1px solid #d6bc9e;font-size:1.15rem;color:#5b2f25}
 .reveal p{margin:0 0 .85em;line-height:1.85}
@@ -232,12 +232,13 @@ const ROLE_CSS=BASE_CSS+flat(`
 .case-head{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:26px;align-items:stretch}
 .case-head .hero{aspect-ratio:auto;min-height:18rem}
 .head-text{align-self:center}
+.head-text .lead,.head-text .identity>p:not(.who){display:none}
 .brief-btn{display:none}
 .brief-label{display:block}
 .brief{display:grid;grid-template-columns:11rem minmax(0,1fr);column-gap:22px;align-items:start}
 .brief-bar{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:52px;padding:8px 0}
 .brief-now{white-space:normal}
-.brief.away .brief-body{display:block;max-height:none}
+.brief .brief-body{display:block;max-height:none}
 .brief-body{columns:2;column-gap:28px;padding:10px 0;font-size:14px;line-height:1.7}
 .brief-body p{break-inside:avoid}
 .brief-body .brief-me{margin-top:0}
@@ -247,6 +248,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 }
 `);
 const START_CSS=BASE_CSS+flat(`
+.hero{aspect-ratio:auto;height:clamp(170px,62vw,340px)}
 .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#120d0f00 38%,#120d0fe6 100%)}
 .hero-text{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:14px 16px 13px}
 .hero .genre{text-shadow:0 1px 6px #000}
@@ -324,7 +326,7 @@ function paper(card){
   flush();art.append(head,body);
   return art;
 }
-function go(i){st.unlocked=Math.max(st.unlocked,Math.min(2,i));view=Math.min(2,i);save();render();$('progress').scrollIntoView({block:'start'});}
+function go(i){st.unlocked=Math.max(st.unlocked,Math.min(2,i));view=Math.min(2,i);save();render();fold();$('progress').scrollIntoView({block:'start'});}
 function drawProgress(){
   const nav=$('progress');nav.replaceChildren();
   ACTS.forEach((a,i)=>{
@@ -346,11 +348,11 @@ function onward(t,i){
     t.append(el('p','note','等搭档也答对，再一起进下一幕。'),next);
   }else if(!st.reveal){
     const open=el('button','primary','搭档也答对了 · 看结案复盘');open.type='button';open.id='openReveal';
-    open.onclick=()=>{st.reveal=true;save();render();const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
+    open.onclick=()=>{st.reveal=true;save();render();fold();const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
     t.append(el('p','note','等搭档也答对，再一起看结案复盘。'),open);
   }else{
     const jump=el('button','ghost','翻到结案复盘');jump.type='button';
-    jump.onclick=()=>{const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
+    jump.onclick=()=>{fold();const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
     t.append(jump);
   }
 }
@@ -408,7 +410,7 @@ function ask2(t,i,qs){
     form.append(f);
   });
   const submit=el('button','primary','就这么定');submit.type='submit';form.append(submit);
-  const fb=el('p','feedback');fb.id='feedback';fb.setAttribute('role','status');fb.setAttribute('aria-live','polite');
+  const fb=el('p','feedback');fb.id='feedback';fb.tabIndex=-1;fb.setAttribute('role','status');fb.setAttribute('aria-live','polite');
   if(flash){fb.className='feedback bad';fb.textContent=flash;flash='';}
   t.append(form,fb);
   form.onsubmit=e=>{
@@ -416,14 +418,14 @@ function ask2(t,i,qs){
     const open=[0,1].filter(k=>!st.parts[i][k]),picked={};
     for(const k of open){const p=form.querySelector('input[name="q'+k+'"]:checked');if(p)picked[k]=p.value;}
     const missing=open.filter(k=>!(k in picked));
-    if(missing.length){fb.className='feedback bad';fb.textContent=(open.length>1&&missing.length===1?missing.map(k=>ORD[k]).join('')+'还没选。':'先把'+(open.length>1?'两道题':ORD[open[0]])+'都选上。');return;}
+    if(missing.length){fb.className='feedback bad';fb.textContent=open.length>1&&missing.length===1?ORD[missing[0]]+'还没选。':open.length>1?'先把两道题都选上。':'先把'+ORD[open[0]]+'选上。';return;}
     const bad=[];
     for(const k of open){if(hash(pre2(i,k)+picked[k])===qs[k].check)st.parts[i][k]=true;else{st.misses[i][k]++;bad.push(k);}}
     st.solved[i]=st.parts[i][0]&&st.parts[i][1];save();
     if(st.solved[i]){render();const s=$('solvedLine');if(s)s.focus();return;}
     const stuck=bad.some(k=>st.misses[i][k]>=2);
     flash=(bad.length>1?'两道题都还不对。':(open.length>1?ORD[1-bad[0]]+'答对了，':'')+ORD[bad[0]]+'还不对。')
-      +(stuck?'光凭你这几页定不下来，这一题要用上'+DATA.partner+'那页上的东西：问问'+DATA.partner+'那页上写了什么。':'先别急着换，跟'+DATA.partner+'对一对各自那一页。');
+      +(stuck?'光凭你这几页定不下来，'+(bad.length>1?'这两题':'这一题')+'要用上'+DATA.partner+'那页上的东西：问问'+DATA.partner+'那页上写了什么。':'先别急着换，跟'+DATA.partner+'对一对各自那一页。');
     render();const f=$('feedback');if(f)f.focus();
   };
 }
@@ -467,12 +469,11 @@ function drawReveal(){
   v.append(root);
 }
 function render(){drawProgress();drawTask();drawReveal();}
-// Case overview: a sticky bar on every width; phones open it with one tap, wide screens
-// show it whenever the page header has scrolled out of view.
+// Case overview: a sticky bar on every width; phones open it with one tap, wide screens always show it.
 const brief=$('brief'),bb=$('briefBtn');
 bb.onclick=()=>{const o=!brief.classList.contains('open');brief.classList.toggle('open',o);bb.setAttribute('aria-expanded',String(o));};
+const fold=()=>{brief.classList.remove('open');bb.setAttribute('aria-expanded','false');};
 const briefH=()=>document.documentElement.style.setProperty('--brief-h',brief.offsetHeight+'px');
-if('IntersectionObserver' in window)new IntersectionObserver(es=>{for(const e of es)brief.classList.toggle('away',!e.isIntersecting);briefH();}).observe($('caseHead'));
 if('ResizeObserver' in window)new ResizeObserver(briefH).observe(brief);
 const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};
 $('reset').onclick=()=>{
