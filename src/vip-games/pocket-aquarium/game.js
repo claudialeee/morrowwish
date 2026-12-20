@@ -45,18 +45,18 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',time:'T
  places:['Tide Pool','Kelp Garden','Coral Reef','Moonlit Deep'],
  placeRule:['Still, clear water. Learn what every badge means.','A current sways your food sideways. Watch the drifting motes.','Bubble vents puff food back up. Drop beside them, not into them.','Dark water. Fish show only near light; their badges always glow.'],
  menuKicker:'A KEEPER’S JOURNEY · 12 DAYS',menuTitle:'Pocket Aquarium',menuLead:'Fish ask for food with a badge. Pick that food, tap just ahead of the fish, and keep the sand clean.',
- next:'Next: Day {d} · {p}',goalLine:'Feed {g} fish in {t}s',startDay:'PLAY DAY {d}',replayAll:'PLAY DAY {d} AGAIN',
+ next:'Next: Day {d} · {p}',goalLine:'{g} feeds in {t}s',startDay:'PLAY DAY {d}',replayAll:'PLAY DAY {d} AGAIN',
  open:'Open Tank',daily:'Daily Tide',logbook:'Logbook',locked:'Clear Day 3 to unlock',openLead:'Endless: a new fish joins every 25 seconds. How long can you keep them all happy?',dailyLead:'One tide a day, the same for everyone today.',
  day:'Day {d}',starsTotal:'{n} / 36 stars',
  third:{nosulk:'No fish sulks',quick6:'6 Quick feeds',quick8:'8 Quick feeds',combo5:'Reach combo ×5',puffless:'The pufferfish never puffs',nosnatch:'The grouper never steals',water90:'Water 90% or more at the bell'},
- star1:'Feed {g} fish',star2:'Water 70% or more at the bell',
+ star1:'Feed the fish {g} times',star2:'Water 70% or more at the bell',
  clearTitle:'Day clear!',failWater:'The water turned murky',failHearts:'Too many fish sulked',failHint:'Waste less food and feed the fish whose badge is turning red first.',
  openEnd:'Open Tank closes',dailyEnd:'Tide’s out',
- resScore:'SCORE',resFed:'FED',resCombo:'BEST COMBO',
+ resScore:'SCORE',scoreWord:'Score',resFed:'FED',resCombo:'BEST COMBO',
  btnNext:'NEXT DAY',btnRetry:'TRY AGAIN',btnMap:'Journey map',btnBack:'Back',btnResume:'RESUME',btnRestartYes:'Restart the day',btnNo:'Keep playing',
  confirm:'Restart this day? Progress in this run is lost.',paused:'PAUSED',pausedLead:'The fish wait for you.',
  newBest:'New best!',festivalTitle:'The Moon Festival',festivalText:'Lanterns over the reef, every fish you met swimming together. Your pocket aquarium is complete — Open Tank and Daily Tide are always waiting.',
- coachFirst:'This fish wants {f}. Pick {f} below, then tap just in front of it.',coachSecond:'Feeding while the badge is fresh is Quick. Food that reaches the sand turns to sludge.',coachRed:'Red ring = about to sulk. Feed it first!',
+ coachFirst:'A fish showing {f} is hungry. Pick {f} below, then tap just in front of it.',coachSecond:'Feeding while the badge is fresh is Quick. Food that reaches the sand turns to sludge.',coachRed:'Red ring = about to sulk. Feed it first!',
  newFish:'New: {n}',
  quick:'Quick!',miss:'Sludge',sulk:'Sulking',snatched:'Snatched!',puffed:'Puffed!',course:'Second course!',
  codexTitle:'Logbook',codexUnknown:'Not met yet',bestOpen:'Open Tank best: {n}',bestDaily:'Today’s tide best: {n}',
@@ -68,18 +68,18 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',time
  places:['潮池','海藻林','珊瑚礁','月光深海'],
  placeRule:['水很平静，先认清每种气泡的意思。','有水流把鱼食往旁边带，留意漂动的小光点。','气泡口会把鱼食吹回上面，投在旁边，别投进去。','水很暗，鱼只在有光的地方看得见，头顶的气泡一直亮着。'],
  menuKicker:'饲养员的十二天',menuTitle:'口袋水族馆',menuLead:'鱼饿了，头顶会冒出想吃的东西。选对鱼食，点在鱼的前方，别让食物落在沙子上。',
- next:'下一站：第 {d} 天 · {p}',goalLine:'{t} 秒内喂饱 {g} 条鱼',startDay:'开始第 {d} 天',replayAll:'再玩第 {d} 天',
+ next:'下一站：第 {d} 天 · {p}',goalLine:'{t} 秒内喂食 {g} 次',startDay:'开始第 {d} 天',replayAll:'再玩第 {d} 天',
  open:'自由鱼缸',daily:'每日潮汐',logbook:'图鉴',locked:'通过第 3 天后解锁',openLead:'没有终点，每 25 秒来一条新鱼。你能让大家开心多久？',dailyLead:'每天一片潮水，今天所有人玩的都一样。',
  day:'第 {d} 天',starsTotal:'{n} / 36 颗星',
  third:{nosulk:'没有鱼闹脾气',quick6:'及时投喂 6 次',quick8:'及时投喂 8 次',combo5:'连击达到 ×5',puffless:'河豚一次都没鼓起来',nosnatch:'石斑鱼一粒都没抢到',water90:'收工时水质不低于 90%'},
- star1:'喂饱 {g} 条鱼',star2:'收工时水质不低于 70%',
+ star1:'喂食 {g} 次',star2:'收工时水质不低于 70%',
  clearTitle:'今天顺利收工！',failWater:'水变浑了',failHearts:'太多鱼闹脾气了',failHint:'少浪费鱼食，头顶气泡变红的鱼先喂。',
  openEnd:'自由鱼缸打烊了',dailyEnd:'潮水退了',
- resScore:'得分',resFed:'喂食',resCombo:'最高连击',
+ resScore:'得分',scoreWord:'得分',resFed:'喂食',resCombo:'最高连击',
  btnNext:'下一天',btnRetry:'再试一次',btnMap:'旅程地图',btnBack:'返回',btnResume:'继续',btnRestartYes:'重开这一天',btnNo:'继续玩',
  confirm:'要重开这一天吗？这一局的进度会清空。',paused:'已暂停',pausedLead:'鱼儿在等你回来。',
  newBest:'新纪录！',festivalTitle:'月光庆典',festivalText:'灯笼鱼照亮了珊瑚礁，一路认识的鱼都游到了一起。你的口袋水族馆已经圆满了。自由鱼缸和每日潮汐随时等你回来。',
- coachFirst:'这条鱼想吃{f}。先在下面选{f}，再点在它前面一点的位置。',coachSecond:'气泡刚冒出来就喂到，算“及时”。落到沙子上的鱼食会变成污泥。',coachRed:'圈变红，说明它快要闹脾气了，先喂它！',
+ coachFirst:'头顶冒出{f}的鱼饿了。先在下面选{f}，再点在它前方一点。',coachSecond:'气泡刚冒出来就喂到，算“及时”。落到沙子上的鱼食会变成污泥。',coachRed:'圈变红，说明它快要闹脾气了，先喂它！',
  newFish:'新朋友：{n}',
  quick:'及时！',miss:'污泥',sulk:'闹脾气',snatched:'被抢了！',puffed:'鼓起来了！',course:'第二道菜！',
  codexTitle:'图鉴',codexUnknown:'还没遇见',bestOpen:'自由鱼缸最高：{n}',bestDaily:'今日潮汐最高：{n}',
@@ -143,7 +143,7 @@ const ventXs=n=>n?Array.from({length:n},(_,i)=>W*(i+1)/(n+1)+(i?28:-28)):[];
 function makeFish(kind,i,enter){
  const sp=SPECIES[kind],left=R()<.5;
  const f={kind,sp,id:i,x:enter?(left?-30:W+30):rr(50,W-50),y:rr(top()+30,bottom()-10),vx:(left?1:-1)*sp.speed*rr(.7,1.1),vy:rr(-8,8),
-  content:enter?rr(1.5,3):1.2+i*1.5+rr(0,.8),hunger:-1,want:sp.food,course:0,sulk:0,puff:0,eatFlash:0,blink:rr(0,6),lastWarn:false,anchor:0,face:left?1:-1};
+  content:enter?rr(1.5,3):1.2+i*2*run.calm+rr(0,.8),hunger:-1,want:sp.food,course:0,sulk:0,puff:0,eatFlash:0,blink:rr(0,6),lastWarn:false,anchor:0,face:left?1:-1};
  if(kind==='seahorse'){f.anchor=rr(W*.12,W*.88);f.x=enter?f.anchor:f.anchor;f.y=rr(H*.45,bottom()-6);}
  if(kind==='angel')f.want=[Math.floor(R()*3),0];
  return f;
@@ -159,7 +159,7 @@ function newRun(mode,index){
  R=rng(seed);
  run={mode,index,cfg,calm:cfg.calm||1.5,fish:[],pellets:[],sludge:[],sparks:[],lights:[],score:0,fed:0,quick:0,combo:0,streak:0,maxCombo:1,hearts:3,water:100,
   stock:20,stockClock:2.5,time:cfg.time,t:0,sulks:0,snatches:0,puffs:0,ended:false,reason:'',vents:ventXs(cfg.vents||0),place:cfg.place,
-  nextJoin:25,joined:3,coachStep:mode==='day'&&index===0&&!save.days[1]?1:0,firstFeedSeen:false,newBest:false};
+  nextJoin:25,joined:3,coachStep:mode==='day'&&index===0&&!dayStars(0)?1:0,firstFeedSeen:false,newBest:false};
  run.fish=cfg.fish.map((k,i)=>makeFish(k,i,false));
  if(cfg.snail)run.snail={x:W*.2,dir:1};
  for(const k of cfg.fish)if(!save.met.includes(k))save.met.push(k);
@@ -169,7 +169,7 @@ function newRun(mode,index){
 // ---------- simulation ----------
 function wantsFood(f,type){if(f.sulk>0||f.hunger<0||f.kind==='grouper')return false;
  if(f.kind==='puffer')return f.puff<=0;if(f.kind==='angel')return f.want[f.course]===type;return f.want===type;}
-function sense(f){return f.sp.sense*(f.kind==='seahorse'?scale:Math.min(1,scale*1.1));}
+function sense(f){return f.sp.sense*Math.max(f.kind==='seahorse'?.85:.95,Math.min(1,scale));}
 function addPop(x,y,text,cls=''){const e=document.createElement('span');e.className='pop '+cls;e.style.left=x+'px';e.style.top=y+'px';e.textContent=text;tank.appendChild(e);setTimeout(()=>e.remove(),900);}
 function spark(x,y,color,n=9){if(reduceMotion)n=3;for(let i=0;i<n;i++)run.sparks.push({x,y,vx:vr(-60,60),vy:vr(-70,30),life:vr(.3,.7),r:vr(2,4.5),color});}
 function mult(){return Math.min(5,1+Math.floor(run.streak/3));}
@@ -337,11 +337,14 @@ function drawScene(){
   const sway=reduceMotion?0:Math.sin(t*.8+i)*14+(r?.current||0)*.25;ctx.bezierCurveTo(bx-14,sy-H*.25,bx+sway,sy-H*.45,bx+sway*1.3,sy-H*(.55+(i%3)*.08));ctx.stroke();}}
  if(r&&r.cfg.fish.includes('seahorse'))for(const f of r.fish)if(f.kind==='seahorse'){ctx.strokeStyle='#3d8b5c';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(f.anchor,sy);ctx.quadraticCurveTo(f.anchor-12,sy-H*.3,f.anchor+(reduceMotion?0:Math.sin(t+f.id)*8),sy-H*.55);ctx.stroke();}
  if(place===2){const corals=[['#ff8f8f',.1],['#ffb86b',.3],['#c58cf0',.62],['#ff7aa8',.85]];for(const[cl,px]of corals){const bx=W*px;ctx.strokeStyle=cl;ctx.lineWidth=6;ctx.lineCap='round';for(let j=-1;j<=1;j++){ctx.beginPath();ctx.moveTo(bx,sy);ctx.quadraticCurveTo(bx+j*10,sy-30,bx+j*22,sy-50-Math.abs(j)*-8);ctx.stroke();}}
-  for(const vx of r?.vents||[]){ctx.fillStyle='#5b6d7c';ctx.beginPath();ctx.ellipse(vx,sy+2,16,7,0,0,7);ctx.fill();if(r?.ventOn){ctx.fillStyle='#e7fbff33';ctx.fillRect(vx-20*scale,H*.3,40*scale,sy-H*.3);
-   for(let k=0;k<5;k++){const by=sy-((t*90+k*40)%(sy-H*.3));ctx.strokeStyle='#e7fbffaa';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(vx+Math.sin(by*.05+k)*8,by,3+k%3,0,7);ctx.stroke();}}}}
+}
  ctx.fillStyle=place===3?'#3b4056':'#d1c08f';ctx.beginPath();ctx.moveTo(0,sy);for(let x=0;x<=W+12;x+=12)ctx.lineTo(x,sy+Math.sin(x*.03)*3);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
  for(let i=0;i<8;i++){ctx.fillStyle=place===3?'#505670':i%2?'#a3a998':'#b8b6a0';ctx.beginPath();ctx.ellipse((i+.5)*W/8,sy+11,7+i%3*2,4,0,0,7);ctx.fill();}
  if(!r)return;
+ for(const vx of r.vents){ctx.fillStyle='#55626e';ctx.beginPath();ctx.moveTo(vx-22,sy+6);ctx.quadraticCurveTo(vx,sy-22,vx+22,sy+6);ctx.fill();ctx.fillStyle='#2c363f';ctx.beginPath();ctx.ellipse(vx,sy-9,6,3,0,0,7);ctx.fill();
+  if(r.ventOn){ctx.fillStyle='#e7fbff2e';ctx.fillRect(vx-24*scale,H*.3,48*scale,sy-9-H*.3);
+   for(let k=0;k<6;k++){const by=sy-9-((t*90+k*40)%(sy-9-H*.3));ctx.strokeStyle='#e7fbffbb';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(vx+Math.sin(by*.05+k)*8,by,3+k%3,0,7);ctx.stroke();}}
+  else if(!reduceMotion){const by=sy-14-((t*30)%20);ctx.strokeStyle='#e7fbff66';ctx.lineWidth=1;ctx.beginPath();ctx.arc(vx,by,2.5,0,7);ctx.stroke();}}
  for(const s of r.sludge){ctx.fillStyle='rgba(98,78,52,'+(.85-s.age/25*.5)+')';ctx.beginPath();ctx.ellipse(s.x,sy+1,s.r,s.r*.45,0,0,7);ctx.fill();}
  if(r.snail){const s=r.snail;ctx.save();ctx.translate(s.x,sy-4);ctx.scale(s.dir,1);ctx.fillStyle='#e9d6b0';ctx.beginPath();ctx.ellipse(4,3,13,4,0,0,7);ctx.fill();ctx.fillStyle='#c98f5a';ctx.beginPath();ctx.arc(0,-3,8,0,7);ctx.fill();ctx.strokeStyle='#8f5d34';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-3,4,0,5);ctx.stroke();ctx.strokeStyle='#e9d6b0';ctx.beginPath();ctx.moveTo(14,1);ctx.lineTo(18,-6);ctx.stroke();ctx.restore();}
  if(r.current){for(const m of motes){ctx.fillStyle='#ffffff40';ctx.beginPath();ctx.arc(m.x,m.y,1.6,0,7);ctx.fill();}}
@@ -380,11 +383,12 @@ function hud(){
  $('goalLbl').textContent=r&&r.cfg.open?l.score:l.goal;
  if(r&&!r.cfg.open){$('goalTxt').textContent=Math.min(r.fed,r.cfg.goal)+'/'+r.cfg.goal;$('goalFill').style.width=cap(r.fed/r.cfg.goal*100,0,100)+'%';}
  else{$('goalTxt').textContent=r?String(r.score):'—';$('goalFill').style.width='0%';}
- $('scoreLbl').textContent=r&&r.cfg.open?'×':l.score;$('score').textContent=r?(r.cfg.open?String(r.combo||1):String(r.score)):'0';
+ $('scoreLbl').textContent=r&&r.cfg.open?'×':l.scoreWord;$('score').textContent=r?(r.cfg.open?String(r.combo||1):String(r.score)):'0';
  $('timeLbl').textContent=l.time;$('time').textContent=r?(isFinite(r.time)?Math.ceil(r.time):Math.floor(r.t)):'—';
  const hearts=r?r.hearts:3;$('hearts').innerHTML=heartSvg.repeat(Math.max(0,hearts))+'<span style="opacity:.25">'+heartSvg.repeat(Math.max(0,3-hearts))+'</span>';$('hearts').setAttribute('aria-label',l.hearts+' '+hearts+'/3');
  $('heartsLbl').textContent=l.hearts;
  const w=r?Math.round(r.water):100;$('waterLbl').textContent=l.water;$('waterTxt').textContent=w+'%';$('waterFill').style.width=w+'%';$('waterFill').classList.toggle('low',w<40);
+ $('restart').hidden=!(r&&!r.ended&&(state==='playing'||state==='paused'));
  $('stock').textContent=tr(l.food,{n:r?r.stock:20,m:24})+(r&&r.combo>1?' · ×'+r.combo:'');
  $('best').textContent=String(best);$('bestLbl').textContent=tr(l.best,{n:''}).trim();
  const coach=$('coach');let msg='';
