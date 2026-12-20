@@ -36,3 +36,13 @@ Findings and what became of each:
 - Dialogue split into own paragraphs (卫士, "火再旺些", 官儿/猎户, 六七十里); court scenes told as "听殿上的人说"; "今早" at 四更 → "昨儿一早".
 - Minor taken: lead wording; 甲2-1 option C now also a message; 乙2-2 D, 乙3-2 D reworded; hair planted in act 1; 柳生 gets a closing beat; 廷理 accepts "煮化" because it echoes the hunter's words.
 - Minor left: 甲3-1 "出城报信的同伙" is refuted only by sense, not a card line; 甲's act-1 figurine memory is clue-dense. Non-blocking.
+
+## Round 3 (option rewrite only; asked for by the Project Agent after a length challenge) — FAIL (3 must-fix), all fixed
+Scope: the option texts changed to equal length in every question. Reviewed with the code review's text findings.
+- Form tells left after equalizing: 乙2-1 correct "常年抡锤打铁的" was the only option without a place + trade noun → "炉边抡锤的铁匠"; 乙2-2 correct was the only noun among action clauses and "从宫里库房偷的" did not answer "是谁" → all four now "<who> 的 <person>" (莫邪 / 柳生 / 猎户本人 / 宫里管库房的人), prompt drops "交给他"; 甲3-1 "就是师弟眉间尺" was the only "就是+name" → "师父家的小师弟".
+- 乙2-1 "平日" could not be decided (scars are permanent) → prompt asks "早先是干哪行的"; explain notes 柳生's own scars remain though he now fires a kiln.
+- Padding wording: 乙1-1 D "汤里漂上来的一块猪皮"; 乙1-2 C/D now noun phrases like the others; 甲2-2 correct "王这三天佩着的那把剑", D "佩剑" not "佩刀"; 甲1-2 "当是闹鬼"; 乙3-1 D "花钱买的死人头发"; 乙3-2 D "山里来的老猎户".
+- 乙1-1 explain now says one peeled skin of both coats, matching "一层漆".
+- Recap contradicted "nobody came near the pot" (张头儿 squeezed up to it) → the deal goes through the pot-carrying soldier who comes for hot water.
+- Credit restored "柳生、许简及本案的查证过程为改编。".
+- Left: 甲2-1 correct is the only option naming 南门; the act's two cards meet on that word, so it stays.
