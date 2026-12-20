@@ -121,7 +121,7 @@ export function spatialInput(p,a){
   p.patternRound++;p.moves++;p.discoveries.push("bell-pattern-"+p.patternRound);
   if(p.patternRound===bellPatterns.length){p.solved=true;p.route="restored-pattern";}
  }else if(a.type==="step"&&Number.isInteger(a.i)){
-  if(p.kind==="bridge"&&a.i>=0&&a.i<5){if(!bridgeReachable(p).includes(a.i)){p.warning=p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")?"rescue-first":"gap";if(p.warning==="gap")p.vipSlips=(p.vipSlips||0)+1;return false;}bridgeStep(p,a.i);}
+  if(p.kind==="bridge"&&a.i>=0&&a.i<5){if(a.i===p.node)return false;if(!bridgeReachable(p).includes(a.i)){p.warning=p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")?"rescue-first":"gap";if(p.warning==="gap")p.vipSlips=(p.vipSlips||0)+1;return false;}bridgeStep(p,a.i);}
   else if(p.kind==="stars"&&a.i>=0&&a.i<8)starStep(p,a.i);
   else return false;
  }else if(a.type==="rescue"&&p.operation==="puzzle:moonleaf-crossing"){if(p.node!==3||p.discoveries.includes("rescued-kitten"))return false;p.discoveries.push("rescued-kitten");}

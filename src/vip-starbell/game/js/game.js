@@ -1287,6 +1287,7 @@ class Game {
   }
 
   elemIcon(el) {
+    if(window.VipSkillIcons){const k=({fire:'flame',water:'drop',grass:'leaf',elec:'bolt',dark:'crescent',light:'sparkle'})[el]||'paw';return window.VipSkillIcons.icon(k,14).replace('class="vip-sk-ico vip-ui-ico"','class="vip-sk-ico vip-ui-ico" data-element="'+(el||'neutral')+'"');}
     return ({ fire: '🔥', water: '💧', grass: '🌿', elec: '⚡', dark: '🌑', light: '✨' })[el] || '🐾';
   }
   // distinct icon per skill id (so two fire skills don't both show 🔥)

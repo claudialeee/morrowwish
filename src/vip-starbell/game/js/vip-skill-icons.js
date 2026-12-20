@@ -15,6 +15,9 @@ const P={
  sprout:"M12 21v-9M12 12c0-4-3-6.5-7-6.5 0 4 3 6.5 7 6.5zM12 12c0-3.4 2.4-5.5 6.5-5.5 0 3.4-2.4 5.5-6.5 5.5zM7 21h10",
  bolt:"M13.5 2.5 5.5 13.5h6l-1.5 8 8.5-11.5h-6l1-7.5z",
  cloud:"M7 15.5a4 4 0 0 1 .6-8 5 5 0 0 1 9.6 1.4A3.4 3.4 0 0 1 17 15.5zM11.5 15.5l-2 3.5h3l-1.5 3",
+ auto:"M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4M12 8.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z",
+ hand:"M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11V5a1.5 1.5 0 0 1 3 0v6M14 11V6.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7-2.6 0-4-1.5-5.5-4L4 14.5a1.5 1.5 0 0 1 2.4-1.8L8 15",
+ yarn:c(12,12,8)+"M5.5 8.5c4 0 9 2.5 11.5 8M8 5.2c3.5 1.6 7 5.4 8 10.6M4.3 13c3 .2 6.5 2 8.2 6.8M20 19.5c-1 .8-2.4 1-3.5.5",
  crescent:"M15.5 3.5a8.5 8.5 0 1 0 5 14 7 7 0 0 1-5-14z",
  eye:"M2.5 12S6.5 6 12 6s9.5 6 9.5 6-4 6-9.5 6-9.5-6-9.5-6z"+c(12,12,2.8),
  vortex:"M12.5 12a1 1 0 1 1-1.8-.6 2.8 2.8 0 1 1 4.6 2.6 5 5 0 1 1-7.6-6.4 7.4 7.4 0 0 1 11 2",
@@ -58,6 +61,8 @@ const svg=d=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke
 window.VipSkillIcons={
  // Returns {key, element, html}; key changes only when the drawn icon changes.
  forSkill(sk,slotName){const name=(sk&&(byId[sk.id]||byElement[sk.element]))||slot[slotName]||"paw";return {key:name,element:sk?.element||"neutral",html:svg(P[name])};},
+ // Inline icon for UI glyphs that used emoji (mode choice, button guide).
+ icon(name,size=18){return P[name]?`<span class="vip-sk-ico vip-ui-ico" aria-hidden="true">${svg(P[name]).replace(/width="22" height="22"/,`width="${size}" height="${size}"`)}</span>`:"";},
  shapes:Object.keys(P)
 };
 })();

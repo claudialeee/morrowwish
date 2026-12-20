@@ -78,6 +78,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
 // Bridge: a gap step is a counted misstep; the solved crossing still yields a valid proof.
 {
   const p=S.newSpatial('puzzle:moonleaf-crossing');
+  assert.deepEqual(S.spatialTap(p,...S.spatialNodes(p)[0]),{type:'step',i:0});assert.equal(S.spatialInput(p,{type:'step',i:0}),false);assert.equal(p.vipSlips||0,0,'tapping your own landing is not a misstep');
   assert.equal(step(p,2),false);assert.equal(p.warning,'gap');assert.equal(p.vipSlips,1);
   assert.ok(step(p,1));
   S.spatialInput(p,{type:'leaf'});assert.equal(p.branch,1);

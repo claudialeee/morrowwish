@@ -28,3 +28,6 @@
 #stage #battle-ui.on .move-bar .move.vip-long-name .mv-k[data-generic]{display:none!important}}
 @media (max-width:600px){#stage #battle-ui .move .mv-icon svg{width:19px;height:19px}#stage #battle-ui .move .mv-icon:has(svg){min-height:19px}}
 @media (max-width:360px){#stage #battle-ui.on .move-bar .move .mv-name{margin-inline:-3px!important;width:calc(100% + 6px)!important;max-width:none!important;font-size:9.5px!important;font-weight:800!important;letter-spacing:-.02em!important}}
+/* Drawn icons in place of emoji on the battle mode choice and the button guide. */
+.vip-ui-ico{display:inline-flex;vertical-align:-3px;margin-right:5px}
+.vip-ui-ico svg{display:block}
