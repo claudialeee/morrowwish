@@ -937,7 +937,6 @@ class CaptureBattle {
       this.coach=this.initCoach();this.game.touchAutoFire=false;this.game.showFirstManualTutorial();
     }else if(this.autoMode){this.coach=null;this._coachHighlight=null;}
     else if(this.game.isTouch)this.game.touchAutoFire=true;
-    const en=window.MorrowwishI18n?.get?.()!=='zh';
     this.game.toast(this.autoMode?{en:'Auto battle · command your cats',zh:'自动战斗 · 指挥猫咪'}
       :{en:'Manual · move and use skills',zh:'手动战斗 · 移动与释放技能'});
     return this.autoMode;
@@ -3763,7 +3762,6 @@ class CaptureBattle {
   ultimate(){
     if(this.ultCd>0||this.ultCinematic||this._solarUlt){
       if(!this.autoMode&&this.ultCd>0&&this.t-(this._ultWarnAt??-999)>2.5){
-        const en=window.MorrowwishI18n?.get?.()!=='zh';
         this.game.toast({en:'Ultimate cooldown: '+Math.ceil(this.ultCd)+'s',zh:'必杀冷却中：'+Math.ceil(this.ultCd)+'秒'});
         this._ultWarnAt=this.t;
       }
@@ -4256,7 +4254,6 @@ class CaptureBattle {
     }
     if(this._ultReadyT>=9 && !this._ultAutoFired){          // failsafe auto-cast so the payoff is never missed
       this._ultAutoFired=true;
-      const en=window.MorrowwishI18n?.get?.()!=='zh';
       this.game.toast({en:'Auto-unleashing your ultimate!',zh:'自动释放必杀技！'});
       this.ultimate();
     }
@@ -5460,7 +5457,6 @@ class CaptureBattle {
       e.phase=nextPhase;e.specialMeter=Math.max(e.specialMeter||0,78);e.dodgeCd=0;   // phase change primes (not instant-fires) the next special
       this.vfx.ring(e.x,e.y,{r0:18,vr:540,life:.65,color:'#ffb370',width:7});
       this.vfx.burst(e.x,e.y,{count:17,color:'#ff9c82',speed:220,life:.6});
-      const en=window.MorrowwishI18n?.get?.()!=='zh';
       this.game.toast({en:e.sp.name+(nextPhase===2?' makes a final stand!':' changes tactics!'),
         zh:e.sp.name+(nextPhase===2?'进入最后反击！':'改变战术，开始反击！')});
     }
