@@ -336,7 +336,7 @@ class Game {
     if(d.taps<(d.count?7:3)||(d.count&&Date.now()-d.at<90000))return;
     d.pending={kind:d.count%7,uid:cat.uid};
     d.at=Date.now();d.count++;d.taps=0;
-    this.toast(window.MorrowwishI18n?.get?.()==='zh'?'✨ 猫咪有个小秘密！':'✨ Your kitten found a secret!');
+    this.toast({zh:'✨ 猫咪有个小秘密！',en:'✨ Your kitten found a secret!'});
     metric('bond_yard_surprise_found',{kind:d.pending.kind});
     this.refreshYardSurprise();
   }
@@ -1039,7 +1039,7 @@ class Game {
     State.S.petCount=(State.S.petCount||0)+1;
     this.completeFirstAdventureStep('pet');
     const closer=window.CatRelations?.pet(cat);
-    if(closer?.levelUp)this.toast(window.MorrowwishI18n?.get?.()==='zh'?'💞 双猫关系升级！':'💞 Your duo grew closer!');
+    if(closer?.levelUp)this.toast({zh:'💞 双猫关系升级！',en:'💞 Your duo grew closer!'});
     const quarrelPair=closer?.quirk==='sulky' ? (CatRelations.chosen()||[]) : null;
     if(quarrelPair?.length===2){
       quarrelPair.forEach(c=>this.yard.entities.find(e=>e.cat.uid===c.uid)?.emote('💢',2.5));
@@ -1051,8 +1051,7 @@ class Game {
     const rewards=this.grantBondingRewards();
     if(rewards.length){
       const coins=rewards.reduce((n,r)=>n+r.coins,0);
-      this.toast((window.MorrowwishI18n?.get?.()==='zh'
-        ?'💞 亲密互动奖励：+':'💞 Bonding reward: +')+coins+' 🪙');
+      this.toast({zh:'💞 亲密互动奖励：+'+coins+' 🪙',en:'💞 Bonding reward: +'+coins+' 🪙'});
       this.refreshHUD();
     }
     State.save();
@@ -1136,9 +1135,8 @@ class Game {
       `野生 ${GameData.speciesName(wildSpecies)} · Lv.${this.battle.wildLevel} · ${wildSpecies.rarity}`;
     this.buildTeamSlots();
     if(this.battle._firstDuoShowcase){
-      this.toast(window.MorrowwishI18n?.get?.()==='zh'
-        ?'💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！'
-        :'💞 Duo is ready! Press F or tap Duo for your first team move!');
+      this.toast({zh:'💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！',
+        en:'💞 Duo is ready! Press F or tap Duo for your first team move!'});
     }
     this._battleHoveredSkill=null;
     this.hideBattleSkillTooltip();
