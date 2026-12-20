@@ -3,10 +3,11 @@
 (()=>{"use strict";
 const Icons=window.VipSkillIcons;if(!Icons)return;
 const RE=/(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}]|\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic})\uFE0F?)*/gu;
-const NAMES={fish:"🐟🐠🎣",coin:"🪙💰",paw:"🐾😸😾🐈🐱😺",heart:"💞💗❤💚💖💕",medal:"🏅🏆",flame:"🔥",leaf:"🌿🍃",sprout:"🌱🍀",box:"🧰📦🛢💾🪵",lock:"🔒",yarn:"🧶",
- feather:"🪶",crescent:"🌙🌑💤😴",bug:"🐛",bowl:"🍖🍗",gift:"🎁🧧",egg:"🥚",sparkle:"🎉🌟✨⭐💫👍",book:"📖",drop:"💧🩸",swords:"⚔🗡💪",claw:"🪓",butterfly:"🦋",
- map:"🗺",auto:"🤖",hand:"🎮👋🤲",warn:"⚠🔻",crown:"👑",compass:"🧭",jet:"💨",burst:"💢",vortex:"🌪🌀",sun:"☀",wave:"🌊",bubbles:"🫧",bolt:"🔌⚡",note:"🎵🎶",
- flower:"🌼🌸🌷🪷",house:"🏠🏡🛖🗼",hammer:"🏗",cart:"🛒",target:"🎯",dot:"🟢🔴",snow:"❄",eye:"🔭",shell:"🐚",pool:"♨",shield:"🛡",ring:"⚙"};
+const NAMES={fish:"🐟🐠🎣",coin:"🪙💰",paw:"🐆🐾😸😾🐈🐱😺",heart:"🫶💛💞💗❤💚💖💕",medal:"🏅🏆",flame:"🔥",leaf:"🌿🍃",sprout:"🌵🌱🍀",box:"🧰📦🛢💾🪵",lock:"🔒",yarn:"🧶",
+ feather:"✏🪶",crescent:"🌙🌑💤😴",bug:"🐛",bowl:"🍖🍗",gift:"🎁🧧",egg:"🥚",sparkle:"🎉🌟✨⭐💫👍",book:"📖",drop:"💧🩸",swords:"⚔🗡💪",claw:"🪓",butterfly:"🦋",
+ map:"🗺",auto:"🤖",hand:"🎮👋🤲",warn:"⚠🔻",crown:"👑",compass:"🧭",jet:"💨",burst:"💥💢",vortex:"🕳🌪🌀",sun:"☀",wave:"🌊",bubbles:"⚗🫧",bolt:"🌩🔌⚡",note:"🎵🎶",
+ flower:"🌼🌸🌷🪷",house:"🏠🏡🛖🗼",hammer:"🏗",cart:"🛒",target:"🎯",dot:"🟢🔴",snow:"❄",eye:"🔭",shell:"🐚",pool:"♨",shield:"🛡",ring:"⚙",
+ orb:"🔮🌝",comet:"☄🌠",fang:"🦷",leap:"🏃",mirror:"🪞",cloud:"☁",check:"✅",question:"❓❔",bang:"❗",bell:"🔔",bulb:"💡",cap:"🎓",rainbow:"🌈",trash:"🗑",flag:"🏳",gem:"💎",rewind:"⏪",recycle:"♻",speaker:"🔊",mute:"🔇"};
 const byGlyph=new Map();for(const [name,list] of Object.entries(NAMES))for(const g of list)byGlyph.set(g,name);
 const nameOf=e=>byGlyph.get([...e][0])||"sparkle";
 const has=s=>{RE.lastIndex=0;return RE.test(s);};

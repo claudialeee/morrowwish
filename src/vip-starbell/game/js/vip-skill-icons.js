@@ -76,7 +76,21 @@ const P={
  dot:c(12,12,4),
  medal:c(12,15,5)+"M8.5 3.5l2 6.5M15.5 3.5l-2 6.5M12 13v4",
  butterfly:"M12 7.5V19M12 11C9 5 3.5 4.5 4 9s4 5 8 3M12 11c3-6 8.5-6.5 8-2s-4 5-8 3M12 13c-3 0-6 2.5-5 5s4 0 5-3M12 13c3 0 6 2.5 5 5s-4 0-5-3",
- shell:"M12 20.5 4 10.5a8 8 0 0 1 16 0zM12 20.5 8 7.5M12 20.5V4.5M12 20.5l4-13"
+ shell:"M12 20.5 4 10.5a8 8 0 0 1 16 0zM12 20.5 8 7.5M12 20.5V4.5M12 20.5l4-13",
+ check:"M5 12.5l4.5 4.5L19 7.5",
+ question:"M8.8 9a3.3 3.3 0 1 1 4.6 3c-.9.4-1.4 1.1-1.4 2.1v.9M12 18.6v.1",
+ bang:"M12 4.5v10M12 18.6v.1",
+ bell:"M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0M12 3v2",
+ bulb:"M9.5 17.5h5M10.5 20.5h3M8.5 13.5a5.5 5.5 0 1 1 7 0c-.8.7-1.5 1.6-1.5 2.5h-4c0-.9-.7-1.8-1.5-2.5z",
+ cap:"M2.5 9.5 12 5l9.5 4.5L12 14zM6.5 11.5v4c3 2.5 8 2.5 11 0v-4M21.5 9.5v5",
+ rainbow:"M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0",
+ trash:"M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 10.5v6M14 10.5v6",
+ flag:"M6 21V4M6 4.5h11l-2.5 4 2.5 4H6",
+ gem:"M6.5 4h11L21 9l-9 11L3 9zM3 9h18M12 20 8.5 9 10 4M12 20l3.5-11L14 4",
+ rewind:"M12 7 5 12l7 5zM19 7l-7 5 7 5z",
+ recycle:"M19 12a7 7 0 0 1-12 5M5 12a7 7 0 0 1 12-5M17 3.5V7h-3.5M7 20.5V17h3.5",
+ speaker:"M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11",
+ mute:"M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5"
 };
 const byId={emberClaw:"claw",fireballMeow:"flame",puffHiss:"hiss",flameSweep:"sweep",sunflare:"sun",frostClaw:"snow",waterLash:"wave",knockOff:"paw",grooming:"tongue",waterJet:"jet",tidalPulse:"ring",bubbleVeil:"bubbles",tidePool:"pool",vineMire:"mire",meteor:"meteor",glareField:"glare",guardStance:"shield",mirrorWall:"mirror",lickWound:"cross",tsunamiPaw:"wave",leafDart:"leaf",sporeBloom:"spore",homingSeed:"seed",thornCoil:"thorn",boxAmbush:"box",quakeStomp:"quake",photosynth:"sprout",knead:"knead",sunbloom:"sun",staticPounce:"bolt",boltArc:"bolt",lightningOrb:"orb",thunderStream:"cloud",magneticField:"magnet",thunderYowl:"cloud",shadowSwipe:"crescent",shadeLeap:"leap",arcanePulse:"burst",shadowTendrils:"vortex",batAround:"bat",hex:"eye",voidMaw:"vortex",prismBeam:"prism",highGround:"peak",blessFur:"sparkle",dawnHeal:"heart",moonlitHalo:"crescent",cometClaw:"comet",tidalBite:"fang",thornLash:"thorn",frostLance:"snow",crescentFan:"fan",voltRush:"swarm",boltSwarm:"swarm",prismSwarm:"sparkle",apexPounce:"leap",moonfang:"fang",veteranStrike:"swords",purrNova:"burst",tenderPaw:"paw"};
 const byElement={fire:"flame",water:"drop",grass:"leaf",elec:"bolt",dark:"crescent",light:"sparkle",neutral:"paw"};

@@ -25,7 +25,8 @@ function best(){
  if(!S.vipPuzzleBells||typeof S.vipPuzzleBells!=="object")S.vipPuzzleBells={};
  const claim=read(CLAIM);
  // A record migrated while no save existed goes to the first save played.
- if(claim&&!claim.save)claim.save=saveId(S);
+ // The choice is written at once, so a failed save cannot hand the same record to a second game.
+ if(claim&&!claim.save&&(claim.save=saveId(S)))try{localStorage.setItem(CLAIM,JSON.stringify(claim));}catch(_){}
  if(claim?.save&&claim.save===saveId(S)){
   maxInto(S.vipPuzzleBells,claim.bells);
   // Keep the earmark until the merged record is really saved.

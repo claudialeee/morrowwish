@@ -211,6 +211,12 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   saves.slot1=game('j5','c5');
   assert.match(cross(3).text[1],/best 2\/3$/,'the first game played gets the record');
   assert.ok(!store.has(CLAIM),'and the earmark is used up');
+  // If that first game's save fails, the record stays with it and never reaches a second game.
+  reset();saves.slot1={};saves.slot2={};slot='slot1';store.set(LEGACY,JSON.stringify({[op]:2}));W.claimDeviceBells();
+  saves.slot1=game('j6','c6');{const keep=State.save;State.save=()=>({ok:false});cross(3);State.save=keep;}
+  assert.equal(JSON.parse(store.get(CLAIM)).save,'j6|c6','the first game is written into the earmark at once');
+  slot='slot2';saves.slot2=game('j7','c7');
+  assert.doesNotMatch(cross(3).text[1],/best/,'a second game does not get the record after the first save failed');
   // An old cached tab writing the device key again is merged, not lost.
   reset();store.set(LEGACY,JSON.stringify({[op]:1}));slot='slot1';W.claimDeviceBells();
   store.set(LEGACY,JSON.stringify({'puzzle:shadow-bridge':3}));slot='slot2';W.claimDeviceBells();
@@ -229,6 +235,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   // Emoji never reach the screen as glyphs: the page and battle.js carry none, and the runtime net draws the rest as icons.
   const game=p=>fileURLToPath(new URL('../src/vip-starbell/game/'+p,import.meta.url));
   const EMOJI=/\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
+  const SPLIT_SRC='(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic}\\uFE0F)(?:\\uFE0F|[\\u{1F3FB}-\\u{1F3FF}]|\\u200D(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic})\\uFE0F?)*';
   const html=fs.readFileSync(game('index.html'),'utf8');
   assert.ok(!EMOJI.test(html),'index.html shows no emoji');
   const battleSrc=fs.readFileSync(game('js/battle.js'),'utf8');
@@ -245,6 +252,13 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   const names=[...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/(\w+):"[^"]+"/g)].map(m=>m[1]);
   assert.ok(names.length>40,'glyph map parsed');
   for(const n of names)assert.ok(win.VipSkillIcons.path(n),'glyph icon exists: '+n);
+  // Every emoji in the VIP sources has its own icon; none falls back to the generic sparkle.
+  const listed=new Set([...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/\w+:"([^"]+)"/g)].flatMap(m=>[...m[1]]));
+  const srcFiles=[];const walk=d=>{for(const f of fs.readdirSync(d,{withFileTypes:true})){const q=d+'/'+f.name;if(f.isDirectory()){if(!['art','audio','icons'].includes(f.name))walk(q);}else if(/\.(m?js|html)$/.test(f.name))srcFiles.push(q);}};
+  walk(game('js'));walk(game('_shared'));
+  const ALL=new RegExp(SPLIT_SRC,'gu'),unmapped=new Set();
+  for(const f of srcFiles)for(const m of fs.readFileSync(f,'utf8').matchAll(ALL))if(!listed.has([...m[0]][0]))unmapped.add([...m[0]][0]);
+  assert.deepEqual([...unmapped],[],'emoji without their own icon');
   const ctx=new Ctx();ctx.fillText('🔥 Fire Cat Lv.3',100,50);ctx.fillText('plain',0,0);
   assert.deepEqual(drawn,[' Fire Cat Lv.3','plain'],'canvas text keeps the words, drops the emoji');
   assert.equal(stroked.length,1,'the emoji is drawn as one icon');
