@@ -22,22 +22,22 @@ const rules={
   B('score400','Sky High','飞跃巅峰','best',400,2)
  ],
  'parcel-panic':[
-  B('first','First Delivery','首次配送','runs',1),
-  B('5','Parcel Rookie','配送新手','delivered',5),
-  B('15','Sorting Pro','分拣达人','delivered',15),
-  B('30','Dock Legend','码头传奇','delivered',30,1),
-  B('parcel50','Dispatch Chief','调度主管','delivered',50,1),
-  B('parcel75','Warehouse Hero','仓库英雄','delivered',75,2),
-  B('streak5','Five in a Row','连续五件','maxStreak',5),
-  B('streak10','Perfect Rhythm','分拣节奏','maxStreak',10,1),
-  B('streak20','Unbroken Chain','连锁高手','maxStreak',20,2),
-  B('clean5','Spotless Start','五件零失误','clean5',1),
-  B('clean10','Precision Ten','十件零失误','clean10',1,1),
-  B('score300','Fast Hands','闪电快手','best',300),
-  B('score800','Express Route','特快专线','best',800,1),
-  B('score1600','Sorting Titan','分拣巨匠','best',1600,2),
-  B('run5','Shift Regular','常驻值班','runs',5),
-  B('run15','Night Shift Legend','夜班传奇','runs',15,1)
+  B('first','First Shift','第一次上班','runs',1),
+  B('shift2','Loading Bay','进入装车时间','shiftReached',2),
+  B('shift3','Express Rush','撑到加急高峰','shiftReached',3),
+  B('shift4','Mystery Boxes','撑到盲盒到货','shiftReached',4,1),
+  B('shift5','Evening Peak','撑到晚高峰','shiftReached',5,1),
+  B('day','Day Done','干完一整天','dayDone',1,1),
+  B('stars3','Three-Star Desk','三星分拣台','stars',3,2),
+  B('perfect10','Gold Touch','金色手感','perfects',10),
+  B('perfect40','Perfect Rhythm','完美节奏','perfects',40,1),
+  B('trucks5','Five Trucks Out','送走五辆车','trucks',5),
+  B('trucks15','Fleet Manager','车队调度员','trucks',15,1),
+  B('holds5','Shelf Saver','暂存高手','holds',5),
+  B('express8','Express Lane','加急专线','express',8,1),
+  B('mystery8','Box Reader','盲盒识别员','mystery',8,1),
+  B('streak25','Unbroken Line','一气呵成','maxStreak',25,2),
+  B('overtime20','Overtime Hero','加班英雄','overtime',20,2)
  ],
  'pocket-aquarium':[
   B('first','First Feeding','初次喂鱼','runs',1),
@@ -61,7 +61,7 @@ const rules={
 const badges=rules[id];if(!badges)return;
 const key='mw:mini-achievements-v1:'+id;
 const priorKey=id==='pocket-aquarium'?'mw:pocket-aquarium:best-v2':'arcade-high-'+id;
-const fresh=()=>({runs:0,best:0,duration:0,delivered:0,fed:0,grade:0,dodges:0,flips:0,gems:0,maxStreak:0,maxCombo:0,clean5:0,clean10:0,clear80:0,clear95:0,festival:0,unlocked:{}});
+const fresh=()=>({shiftReached:0,dayDone:0,stars:0,perfects:0,trucks:0,holds:0,express:0,mystery:0,overtime:0,runs:0,best:0,duration:0,delivered:0,fed:0,grade:0,dodges:0,flips:0,gems:0,maxStreak:0,maxCombo:0,clean5:0,clean10:0,clear80:0,clear95:0,festival:0,unlocked:{}});
 let state=fresh(),last=null,card=null,teaser=null,expanded=false;
 try{
  const p=JSON.parse(localStorage.getItem(key)||'null');
@@ -90,6 +90,15 @@ function requirement(b){
  case 'maxStreak':return tr('单局连续分拣 '+b.goal+' 件','Sort '+b.goal+' parcels without a miss');
  case 'maxCombo':return tr('单局连续喂食 '+b.goal+' 次','Feed '+b.goal+' fish in a row');
  case 'grade':return tr('单局达到 '+(['','B','A','S'][b.goal])+' 评级','Earn grade '+(['','B','A','S'][b.goal])+' in one run');
+ case 'shiftReached':return tr('单局撑到第 '+b.goal+' 班','Reach shift '+b.goal+' in one run');
+ case 'dayDone':return tr('完成全部五个班次','Finish all five shifts');
+ case 'stars':return tr('拿到 '+b.goal+' 星评价','Earn '+b.goal+' stars for a day');
+ case 'perfects':return tr('单局 '+b.goal+' 次完美分拣','Sort '+b.goal+' PERFECTs in one run');
+ case 'trucks':return tr('单局送走 '+b.goal+' 辆货车','Send off '+b.goal+' trucks in one run');
+ case 'holds':return tr('单局用暂存架 '+b.goal+' 次','Use the shelf '+b.goal+' times in one run');
+ case 'express':return tr('单局送出 '+b.goal+' 件加急件','Deliver '+b.goal+' express parcels in one run');
+ case 'mystery':return tr('单局送对 '+b.goal+' 个盲盒','Deliver '+b.goal+' mystery boxes in one run');
+ case 'overtime':return tr('单局加班分拣 '+b.goal+' 件','Sort '+b.goal+' parcels in overtime');
  case 'clean5':return tr('前 5 件不失误','Sort the first 5 parcels without a miss');
  case 'clean10':return tr('前 10 件不失误','Sort the first 10 parcels without a miss');
  case 'clear80':return tr('喂食至少 10 次，结束时水质 ≥80%','Feed 10+ fish and finish with 80% clarity');
@@ -174,7 +183,7 @@ function render(){
 function completed(d){
  const score=Math.floor(number(d.score)),oldBest=number(state.best);
  state.runs++;state.best=Math.max(oldBest,score);
- for(const stat of ['duration','delivered','fed','dodges','flips','gems','maxStreak','maxCombo'])
+ for(const stat of ['duration','delivered','fed','dodges','flips','gems','maxStreak','maxCombo',...(id==='parcel-panic'?['shiftReached','dayDone','stars','perfects','trucks','holds','express','mystery','overtime']:[])])
   state[stat]=Math.max(number(state[stat]),number(d[stat]));
  const grade={S:3,A:2,B:1}[String(d.grade||'').toUpperCase()]||0;
  state.grade=Math.max(number(state.grade),grade);

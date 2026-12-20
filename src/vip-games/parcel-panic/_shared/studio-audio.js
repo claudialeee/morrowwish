@@ -265,8 +265,30 @@ function effect(kind='tap'){
  const [n,s]=mappings[kind]||mappings.tap;sfx(n,s);
 }
 function note(freq){if(enabled&&unlocked)sfx(69+12*Math.log2(Math.max(40,freq)/440),'pop')}
+// Parcel Panic depot kit: cardboard thunks, a chime for PERFECT, a horn for a departing truck.
+let parcelFlow=0;
+function noise(t,len,freq,level,type='lowpass'){
+ try{const b=ctx.createBuffer(1,Math.max(128,Math.floor(ctx.sampleRate*len)),ctx.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=b;f.type=type;f.frequency.value=freq;
+  g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);src.connect(f);f.connect(g);g.connect(master);src.start(t);src.stop(t+len+.01);}catch{}
+}
+function parcel(kind){
+ if(!enabled||!unlocked||!ctx)return;
+ const t=ctx.currentTime+.008;
+ if(kind==='sort'||kind==='perfect'){parcelFlow=Math.min(12,parcelFlow+1);noise(t,.07,520,.09);tone(45+parcelFlow,t,.09,'triangle',.05);
+  if(kind==='perfect'){tone(79+(parcelFlow%5),t+.02,.12,'sine',.03);tone(86+(parcelFlow%5),t+.08,.18,'sine',.022);}}
+ else if(kind==='wrong'){parcelFlow=0;tone(46,t,.2,'sawtooth',.03);tone(45,t+.05,.22,'square',.016);}
+ else if(kind==='drop'){parcelFlow=0;noise(t,.16,260,.14);tone(38,t,.18,'sine',.06);}
+ else if(kind==='hold'){noise(t,.12,1800,.035,'bandpass');tone(67,t+.03,.08,'triangle',.02);}
+ else if(kind==='truck'){tone(57,t,.16,'square',.018);tone(61,t+.17,.22,'square',.018);noise(t+.05,.45,140,.08);}
+ else if(kind==='shift'){[72,76,79,84].forEach((n,i)=>tone(n,t+i*.08,.16,'triangle',.03));}
+ else if(kind==='day'){[67,72,76,79,84,88].forEach((n,i)=>tone(n,t+i*.09,.22,'sine',.028));}
+ else if(kind==='tick')tone(93,t,.05,'square',.012);
+ effects++;
+}
 function status(){return{profile:route,enabled,unlocked,playing:false,backgroundMusic:false,oscillators:voices,loopSteps:0,effects,audioState:ctx?.state||'not-created',combatSounds:route==='cat-bond'?combatKinds.size:0,duoSignatureCount:route==='cat-bond'?Object.keys(duoSoundCatalog).length:0,duoSignatureEvents,lastSignature,skillSignatureEvents,lastSkillSignature}}
-window.MorrowwishAudio={start,stop,toggle,effect,note,status,sync,duoSignature,skillSignature,isEnabled:()=>enabled};
+window.MorrowwishAudio={start,stop,toggle,effect,note,parcel,status,sync,duoSignature,skillSignature,isEnabled:()=>enabled};
 // Browsers allow Web Audio only after a user gesture. Unlocking does NOT play a sound.
 function gesture(e){
  if(e.type==='keydown'&&['Tab','Escape','Shift','Alt','Control','Meta'].includes(e.key))return;
