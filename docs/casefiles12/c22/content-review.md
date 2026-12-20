@@ -76,3 +76,4 @@ Bar per question: every wrong option killed by a partner-card line; nothing on t
 - 3乙1 shared 3甲1's passage and died on 乙's own card → who supplied the sword (莫邪), with 甲's new "旁人照着学，深浅总不对" and "雌剑我献上去".
 - Also: 甲 act-3 "他背起铺盖进了山" pointed at 二师兄 → moved after 大师兄; recap's unpaid "一半赏钱" → "一包碎银子".
 - Checked: validator 0 warnings, check-casefiles12-content passes with 0 waivers, all needs on the partner's cards and none on the asker's own. Full rows: the audit kept beside the case work.
+- Follow-up after the CLAUDE.md supervisor (FAIL) and a 4th reviewer pass (lead and prompts re-scanned): 3甲2's obstacle decoys were contradicted by the lead ("回手又砍下自己的头") → all four are now witness reasons (许简 / 卫士 / 内侍 / 看稀罕的), the last three killed by "一哄而散，连卫士都吓跑了"; 3甲1's answer was the only case-tied fate → decoys are the boy's braid, the hunter's token, burning it; 2甲2 gains a second open route (王转手又赏了他) killed by "这三天剑不离身".
