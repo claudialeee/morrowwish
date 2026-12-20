@@ -4,7 +4,7 @@ import {validMirrorProof} from "./canon22-mirror.mjs";
 import {spatialKind,validSpatialProof} from "./canon22-spatial.mjs?v=vip-p2-1";
 import {validNeighborTrial} from "./canon22-neighbor-trial.mjs";
 import {validSkyFlightProof,skyLaunch,skyLanding,skyPartsReady,skySurvey,skySurveyCache} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-p2-1";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-5";
 import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=vip-p2-1";
 import {applySideEvent} from "./side-adventures.mjs?v=work-closure-20261127-r3";
 import {applyDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";

@@ -1,5 +1,5 @@
 import {campaign} from "./campaign.mjs?v=vip-story-5";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-p2-1";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-5";
 import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=narrative-continuity-20261128-r1";
 
 const language=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
