@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {workerRouteIncludes} from './stage-starbell-production.mjs';
 const config=JSON.parse(fs.readFileSync('vercel.json','utf8'));
 assert.deepEqual(config.rewrites,[{source:'/(.*)',destination:'https://morrowwish.pages.dev/$1'}]);
 const worker=fs.readFileSync('src/worker.js','utf8');
 assert.doesNotMatch(worker,/cat-bond-preview\.morrowwish\.pages\.dev|starbell-portrait-preview\.morrowwish\.pages\.dev/);
 const build=fs.readFileSync('scripts/build-pages.mjs','utf8');
-assert.match(build,/include: \['\/api\/\*', '\/go\/\*', '\/starbell', '\/starbell\/_api', '\/starbell\/_api\/\*', '\/vip\/\*', '\/casefiles', '\/casefiles\/\*', '\/casefiles10', '\/casefiles10\/\*', '\/casefiles12', '\/casefiles12\/\*'\]/);
+assert.match(build,/include: workerRouteIncludes/);
+assert.deepEqual(workerRouteIncludes,['/api/*','/go/*','/starbell','/starbell/_api','/starbell/_api/*','/v*','/V*','/%*','//*','/casefiles','/casefiles/*','/casefiles10','/casefiles10/*','/casefiles12','/casefiles12/*']);
 assert.match(build,/await stageStarbellProduction\(out\)/);
 console.log('PASS: fixed official domain, direct production CDN, isolated trial APIs');
