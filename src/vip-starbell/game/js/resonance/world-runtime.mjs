@@ -4,7 +4,7 @@ import { campaign } from "./campaign.mjs?v=guardian-jump-20261129";
 import {withForeground,depthScale} from "./exploration-depth.mjs";
 import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp,vipEchoRing,echoSearch} from "./canon22-spatial.mjs?v=vip-p2-1";
 import {chime,chord} from "./echo-audio.mjs?v=vip-echo-1";
-import {puzzleRating,compassPaint,hintKey,hintStep,lunaHint,mirrorHint,climbRung} from "./vip-wayfinding.mjs?v=vip-p3-1";
+import {puzzleRating,compassPaint,hintKey,hintStep,lunaHint,mirrorHint,climbRung} from "./vip-wayfinding.mjs?v=vip-p4-1";
 import {chaseArt,drawPortraitChase,portraitChaseTap} from "./portrait-chase.mjs";
 import {portraitAsset,projectPortrait,unprojectPortrait,projectFarwindLandscape,unprojectFarwindLandscape,projectWideGround,unprojectWideGround} from "./portrait-map.mjs?v=library-stairs-20261128";
 import {paintArt} from "./canon22-art.mjs";

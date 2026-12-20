@@ -1,7 +1,7 @@
 import "./narrative-host.mjs?v=vip-p2-1";
 import "./npc-world.mjs?v=durable-garden-invites-20261129";
 import "./ambient-play.mjs?v=garden-trust-20261129";
-import "./world-runtime.mjs?v=vip-p3-1";
+import "./world-runtime.mjs?v=vip-p4-1";
 import "./title-entry.mjs?v=vip-p2-1";
 // The prologue uses living discoveries instead of a standalone bell prop.
 import "./chapter-cinematics.mjs?v=vip-p2-1";

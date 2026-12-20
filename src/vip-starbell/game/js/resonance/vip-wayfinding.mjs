@@ -1,7 +1,24 @@
 // VIP Starbell wayfinding: the main-quest Starbell compass and bell ratings for the bridge and echo puzzles.
-const KEY="starbell_vip_puzzle_bells_v1";
+const LEGACY="starbell_vip_puzzle_bells_v1",CLAIM="starbell_vip_puzzle_bells_claim_v1";
 const names=["","一","二","三"];
-function best(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(_){return {};}}
+const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&typeof v==="object"?v:null;}catch(_){return null;}};
+// The old device-wide record is earmarked for the slot active when this build first runs (the last one played).
+export function claimDeviceBells(){
+ try{if(localStorage.getItem(LEGACY)===null||!globalThis.State?.activeSlot)return false;localStorage.setItem(CLAIM,JSON.stringify({slot:globalThis.State.activeSlot(),bells:read(LEGACY)||{}}));localStorage.removeItem(LEGACY);return true;}catch(_){return false;}
+}
+claimDeviceBells();
+// Best bells live in each slot's save, so another slot or a new game never shows them.
+function best(){
+ const st=globalThis.State,S=st?.S;if(!S)return {};
+ if(!S.vipPuzzleBells||typeof S.vipPuzzleBells!=="object")S.vipPuzzleBells={};
+ const all=S.vipPuzzleBells,claim=read(CLAIM);
+ if(claim&&claim.slot===st.activeSlot?.()){
+  for(const [op,n] of Object.entries(claim.bells||{}))if(Number.isInteger(n)&&n>(all[op]||0))all[op]=n;
+  // Keep the earmark until the merged record is really saved.
+  if(st.save?.()?.ok)try{localStorage.removeItem(CLAIM);}catch(_){}
+ }
+ return all;
+}
 // Bridges: three bells for no missteps and no help. Echo search: three bells for at most four empty rings.
 export function rateSpatial(sp){
  const helps=sp.vipHelps||0;
@@ -12,7 +29,7 @@ export function rateSpatial(sp){
 export function puzzleRating(sp){
  const r=rateSpatial(sp);if(!r)return null;
  const all=best(),prev=all[sp.operation]||0;
- if(r.bells>prev){all[sp.operation]=r.bells;try{localStorage.setItem(KEY,JSON.stringify(all));}catch(_){}}
+ if(r.bells>prev){all[sp.operation]=r.bells;globalThis.State?.save?.();}
  const top=Math.max(prev,r.bells);
  return {bells:r.bells,text:["星铃评价："+names[r.bells]+"铃 · "+r.unit[0]+" "+r.count+" 次"+(prev?" · 最佳 "+names[top]+"铃":""),"Starbell rating: "+r.bells+"/3 · "+r.count+" "+r.unit[1]+(prev?" · best "+top+"/3":"")]};
 }
