@@ -1,6 +1,6 @@
-/* VIP Starbell polish. Save picker: no fade-in (a slow phone caught it half transparent), a darker scrim
-   and a fully opaque card, so the title art never shows through the slot text. */
-#stage #intro #intro-slot-panel,#stage #intro #intro-slot-panel.is-open{animation:none!important;background:#2b2130d9!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* VIP Starbell polish. Save picker: no fade-in (a slow phone caught it half transparent) and a fully opaque
+   card, so slot text stays legible; the scrim stays public's so the title painting shows as in public. */
+#stage #intro #intro-slot-panel,#stage #intro #intro-slot-panel.is-open{animation:none!important}
 #stage #intro .cb-save-picker-card{opacity:1!important;background-color:#fbf1dc!important;box-shadow:0 18px 60px #0008!important}
 #stage #intro .cb-save-slot{opacity:1!important;background:#fbf3e2!important;border-color:#c8ad7c!important}
 #stage #intro .cb-save-slot.empty-slot{background:#f6ecd7!important}
