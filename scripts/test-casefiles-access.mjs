@@ -7,8 +7,10 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {handleCasefilesRequest as serve} from '../src/casefiles-access.js';
 import {runContentCheck} from './check-casefiles12-content.mjs';
+import {runSaveCheck} from './test-casefiles12-save.mjs';
 import {steadyViolations} from './casefiles-steady-check.mjs';
 runContentCheck(); // twelve-case content rules; exits non-zero on any flag
+runSaveCheck(); // twelve-case progress survives re-packs; exits non-zero on any failure
 const host='https://morrowwish.pages.dev', base='/casefiles/empty-wedding-boat/';
 const key='1234567890abcdef';
 const hash=code=>createHash('sha256').update('mw-casefiles-v1:empty-wedding-boat:'+code).digest('hex');
@@ -1066,8 +1068,12 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
       if(packedRun){
         assert.equal((await ends.a.locator('.progress button.active .n').innerText()).trim(),'第一幕');
         assert.equal(await ends.a.locator('.progress button:disabled').count(),2);
-        const kept=await ends.a.evaluate(()=>Object.keys(localStorage).sort());
-        assert.equal(kept.length,1,label+' reset clears only this role');assert.match(kept[0],new RegExp('^mw12:'+slug.slice(1)+':[0-9]+:B$'),label+' B progress kept');assert.ok(!kept[0].includes(slug),label+' key avoids the folder name the legacy replay deletes');
+        const kept=await ends.a.evaluate(()=>Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])));
+        const sa='mw12:'+slug.slice(1)+':A',sb='mw12:'+slug.slice(1)+':B',pa=JSON.parse(kept[sa]),pb=JSON.parse(kept[sb]);
+        assert.deepEqual(Object.keys(kept),[sa,sa+':notes',sb,sb+':notes'],label+' reset leaves A blank and B whole, under version-free keys');
+        assert.ok(pa.unlocked===0&&!pa.reveal&&Object.values(pa.q).every(x=>x.s===false)&&kept[sa+':notes']==='',label+' reset clears A progress and notes');
+        assert.ok(pb.reveal===true&&Object.values(pb.q).every(x=>x.s===true)&&kept[sb+':notes']==='笔记 b',label+' B progress and notes kept');
+        assert.ok(Object.keys(kept).every(k=>!k.includes(slug)),label+' keys avoid the folder name the legacy replay deletes');
       }
       await ends.b.reload();await ends.b.locator('.reveal').waitFor();
       assert.deepEqual(errors,[],label+' browser errors: '+errors.join('; '));

@@ -2,9 +2,12 @@
 // Runs the real in-page player (from CASEFILES_VIEWS.selectedPage) in a vm with a small
 // fake DOM and an in-memory localStorage, then re-packs the case with edits and reloads.
 //   node scripts/test-casefiles12-save.mjs
+// npm run check (and the PR merge-gate) run it through scripts/test-casefiles-access.mjs.
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import * as pack from './casefiles12-pack.mjs';
 import {CASEFILES_VIEWS} from '../src/casefiles-views.js';
 
@@ -39,15 +42,19 @@ class Node{
 const text=t=>({textContent:String(t)});
 
 // One page load of role `role` of case `d` against storage `ls` (a Map, shared across reloads).
-function load(d,role,ls){
+// broken: 'calls' makes every storage call throw; 'access' makes reading localStorage itself throw.
+function load(d,role,ls,broken){
   const html=CASEFILES_VIEWS.selectedPage(pack.canonicalCase(d),role==='A'?'a.html':'b.html');
   const src=/<script>\n([\s\S]*?)\n<\/script>/.exec(html)[1];
   const body=new Node('body'),mk=(tag,id,cls='')=>{const n=new Node(tag);n.id=id;n.className=cls;body.append(n);return n;};
   for(const [tag,id,cls] of [['nav','progress'],['section','task'],['section','ask'],['div','desk'],['div','verdict'],['textarea','notes'],['button','reset'],['div','','col-ev']])mk(tag,id,cls);
   const localStorage={getItem:k=>ls.has(k)?ls.get(k):null,setItem:(k,v)=>{ls.set(k,String(v));},removeItem:k=>{ls.delete(k);},key:n=>[...ls.keys()][n]??null,get length(){return ls.size;}};
   const document={getElementById:id=>body.walk(c=>c.id===id),querySelector:s=>body.querySelector(s),createElement:t=>new Node(t),createTextNode:text,documentElement:{scrollHeight:0}};
-  const ctx={document,localStorage,matchMedia:()=>({matches:false}),addEventListener(){},scrollY:0,innerHeight:800,scrollTo(){},confirm:()=>true,
+  const boom=()=>{throw Error('storage disabled');};
+  if(broken==='calls')Object.assign(localStorage,{getItem:boom,setItem:boom,removeItem:boom,key:boom});
+  const ctx={document,matchMedia:()=>({matches:false}),addEventListener(){},scrollY:0,innerHeight:800,scrollTo(){},confirm:()=>true,
     TextDecoder,atob,Uint8Array,URLSearchParams,console};
+  Object.defineProperty(ctx,'localStorage',broken==='access'?{get:boom}:{value:localStorage});
   ctx.window=ctx;vm.createContext(ctx);
   vm.runInContext(src,ctx,{filename:d.slug+'/'+role});
   const DATA=vm.runInContext('DATA',ctx),$=id=>document.getElementById(id);
@@ -104,6 +111,7 @@ function play(d){
   p.typeNotes('笔记：周嫂的话对不上');
   return ls;
 }
+export function runSaveCheck(){
 const results=[];
 const check=(name,f)=>{try{f();results.push(['PASS',name]);}catch(e){results.push(['FAIL',name+'\n      '+String(e.message).split('\n')[0]+(e.actual!==undefined?'  (got '+JSON.stringify(e.actual)+', want '+JSON.stringify(e.expected)+')':'')]);}};
 
@@ -159,25 +167,59 @@ for(const [fmt,base] of [['v2',v2case],['v1',v1case]]){
 
 // ---------------------------------------------------------------- migration from the per-version key
 const probe=load(v2case,'A',new Map()).DATA;
-const oldKey=v=>'mw12:'+probe.id+':'+v+':A';
-const oldBlob={v:1,unlocked:1,solved:[true,false,false],hints:[0,0,0],wrong:[0,0,0],parts:[[true,true],[true,false],[false,false]],misses:[[0,0],[0,1],[0,0]],reveal:false,notes:'旧笔记'};
-check('migration: an old save of this exact case carries over, then survives an edit',()=>{
+const oldKey=(v,r='A')=>'mw12:'+probe.id+':'+v+':'+r,newKey='mw12:'+probe.id+':A';
+// An old-format save: act 1 solved, act 2 half done (v2: first question right; v1: one hint open).
+const oldBlob={v:1,unlocked:1,solved:[true,false,false],hints:[0,1,0],wrong:[0,2,0],parts:[[true,true],[true,false],[false,false]],misses:[[0,0],[0,1],[0,0]],reveal:false,notes:'旧笔记'};
+const act2Kept=p=>p.DATA.fmt===2?p.answered(0)&&!p.answered(1):p.hintsShown()===1&&!p.solved();
+for(const [fmt,base] of [['v2',v2case],['v1',v1case]]){
+  const v=load(base,'A',new Map()).DATA.v;
+  check(fmt+' migration: an old save of this exact case carries over, then survives an edit',()=>{
+    const ls=new Map([[oldKey(v),JSON.stringify(oldBlob)]]);
+    let p=load(base,'A',ls);
+    assert.deepEqual(p.locked(),[false,false,true],'old save restored');assert.equal(p.active(),1);assert.ok(act2Kept(p),'act 2 state carried');assert.equal(p.notes(),'旧笔记');
+    assert.ok(!ls.has(oldKey(v)),'old key removed once migrated');
+    p=load(edit(base,unrelated),'A',ls);
+    assert.deepEqual(p.locked(),[false,false,true],'migrated progress survives an unrelated edit');assert.ok(act2Kept(p));assert.equal(p.notes(),'旧笔记','notes kept after an edit');
+    p=load(edit(base,q(1,0)),'A',ls);assert.ok(!act2Kept(p),'only the edited question resets');p.tab(0);assert.ok(p.solved());
+  });
+  check(fmt+' migration: an old save of an earlier version keeps its notes but not its answers',()=>{
+    const ls=new Map([[oldKey('123456'),JSON.stringify(oldBlob)]]);
+    const p=load(base,'A',ls);
+    assert.equal(p.notes(),'旧笔记','old notes carried over');assert.deepEqual(p.locked(),[false,true,true]);assert.ok(!p.solved());assert.ok(!ls.has(oldKey('123456')));
+  });
+}
+check('migration: runs once; an old-format key written later (an old open tab) is never merged',()=>{
   const ls=new Map([[oldKey(probe.v),JSON.stringify(oldBlob)]]);
-  let p=load(v2case,'A',ls);
-  assert.deepEqual(p.locked(),[false,false,true],'old save restored');assert.equal(p.active(),1);assert.ok(p.answered(0)&&!p.answered(1));assert.equal(p.notes(),'旧笔记');
-  p=load(edit(v2case,unrelated),'A',ls);
-  assert.deepEqual(p.locked(),[false,false,true],'migrated progress survives an unrelated edit');assert.ok(p.answered(0));assert.equal(p.notes(),'旧笔记','notes kept after an edit');
-  p=load(edit(v2case,q(1,0)),'A',ls);assert.ok(!p.answered(0),'only the edited question resets');p.tab(0);assert.ok(p.solved());
-});
-check('migration: an old save of an earlier version keeps its notes but not its answers',()=>{
-  const ls=new Map([[oldKey('123456'),JSON.stringify(oldBlob)]]);
-  const p=load(v2case,'A',ls);
-  assert.equal(p.notes(),'旧笔记','old notes carried over');assert.deepEqual(p.locked(),[false,true,true]);assert.ok(!p.solved());
-});
-check('migration: runs once (an old key left behind does not override newer progress)',()=>{
-  const ls=new Map([[oldKey(probe.v),JSON.stringify(oldBlob)]]);
-  let p=load(v2case,'A',ls);p.typeNotes('新笔记');p.reset();
+  let p=load(v2case,'A',ls);p.typeNotes('新笔记');
+  ls.set(oldKey(probe.v),JSON.stringify({...oldBlob,unlocked:2,parts:[[true,true],[true,true],[true,false]],notes:'旧标签页'}));
+  p=load(v2case,'A',ls);assert.equal(p.notes(),'新笔记','no re-merge of notes');assert.deepEqual(p.locked(),[false,false,true],'no re-merge of progress');
+  p.reset();assert.ok(!ls.has(oldKey(probe.v)),'reset clears old-format keys too');
   p=load(v2case,'A',ls);assert.equal(p.notes(),'');assert.deepEqual(p.locked(),[false,true,true]);
+});
+check('migration: book A\'s old save never feeds book B',()=>{
+  const ls=new Map([[oldKey(probe.v,'A'),JSON.stringify(oldBlob)],[oldKey('55','A'),JSON.stringify(oldBlob)]]);
+  const b=load(v2case,'B',ls);
+  assert.equal(b.notes(),'');assert.deepEqual(b.locked(),[false,true,true]);assert.ok(ls.has(oldKey(probe.v,'A')),'A\'s old save left for A');
+});
+check('reset leaves blank, version-free progress and notes keys',()=>{
+  const ls=play(v2case);load(v2case,'A',ls).reset();
+  assert.deepEqual([...ls.keys()].sort(),[newKey,newKey+':notes']);assert.equal(ls.get(newKey+':notes'),'');
+  const s=JSON.parse(ls.get(newKey));assert.ok(s.unlocked===0&&s.reveal===false&&Object.keys(s.q).length===6&&Object.values(s.q).every(x=>x.s===false&&x.m===0));
+});
+check('a reverted edit, or an older open tab, keeps answers given on the other version',()=>{
+  const ls=play(v2case);
+  let p=load(edit(v2case,q(1,0)),'A',ls);assert.ok(!p.answered(0));p.typeNotes('改版时的笔记');
+  p=load(v2case,'A',ls);assert.ok(p.answered(0),'answer restored when the edit is reverted');assert.equal(p.notes(),'改版时的笔记');
+  const old=load(v2case,'A',ls),fresh=load(edit(v2case,q(1,1)),'A',ls);
+  fresh.pick(1,1);fresh.submit();assert.ok(fresh.solved(),'new tab: act 2 solved on the edited question');
+  old.typeNotes('旧标签页还开着');
+  p=load(edit(v2case,q(1,1)),'A',ls);assert.ok(p.solved(),'the old tab saving did not wipe the new answer');assert.equal(p.notes(),'旧标签页还开着');
+});
+check('storage that throws, or is missing, never breaks the page',()=>{
+  for(const broken of ['calls','access']){
+    const p=load(v2case,'A',new Map(),broken);
+    assert.deepEqual(p.locked(),[false,true,true]);p.pick(0,0);p.pick(0,1);p.submit();assert.ok(p.solved(),broken+': still playable');p.typeNotes('x');p.reset();
+  }
 });
 check('migration: malformed old or new saves never break the page',()=>{
   const bad=['{bad','null','[]','"text"','7',JSON.stringify({v:1,unlocked:'9',parts:'x',misses:5,solved:{},hints:null,notes:7,reveal:'yes'}),JSON.stringify({v:2,q:[1,2],unlocked:-3}),JSON.stringify({v:2,q:{zz:null},notes:{}})];
@@ -189,7 +231,9 @@ check('migration: malformed old or new saves never break the page',()=>{
   }
 });
 
-for(const [r,n] of results)console.log(r+'  '+n);
+for(const [r,n] of results)if(r==='FAIL'||process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))console.log(r+'  '+n);
 const failed=results.filter(([r])=>r==='FAIL').length;
-console.log(failed?failed+' of '+results.length+' checks failed.':'All '+results.length+' save-keeping checks passed.');
+console.log(failed?'casefiles12 save: '+failed+' of '+results.length+' checks failed.':'casefiles12 save: all '+results.length+' progress-keeping checks pass (per-question keys, version-free notes, one-time migration, act and recap coherence, reset, broken storage).');
 if(failed)process.exit(1);
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))runSaveCheck();

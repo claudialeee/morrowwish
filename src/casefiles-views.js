@@ -316,16 +316,23 @@ function load(){
   const n=get(NOTES);s.notes=(n===null?s.notes:n).slice(0,4000);
   return s;
 }
-function save(){
-  const q={};
+// Entries for questions this page does not show (an edited question, a page from another packed version)
+// stay, so an older open tab or a reverted edit never wipes them; reset passes fresh to drop them.
+function save(fresh){
+  const q={},mine=QK.flat(),prev=fresh?null:obj(get(KEY));let n=0;
+  if(prev&&prev.q&&typeof prev.q==='object')for(const k of Object.keys(prev.q))if(/^[0-9a-f]{8}$/.test(k)&&!mine.includes(k)&&n++<60)q[k]=prev.q[k];
   for(let i=0;i<3;i++){
     if(V2)for(let k=0;k<2;k++)q[QK[i][k]]={s:st.parts[i][k],m:st.misses[i][k]};
     else q[QK[i][0]]={s:st.solved[i],h:st.hints[i],w:st.wrong[i]};
   }
   put(KEY,JSON.stringify({v:2,unlocked:st.unlocked,reveal:st.reveal,q}));put(NOTES,st.notes);
 }
+const drop=()=>{for(const k of legacy())try{localStorage.removeItem(k);}catch(e){}};
+const first=!obj(get(KEY));
 let st=load(),view=st.unlocked,flash='';
 save();
+// Migrated once: the old per-version saves go as soon as the new one is written.
+if(first&&obj(get(KEY)))drop();
 function rightText(i,kind){
   const q=ACTS[i].question,pre=DATA.slug+'|'+i+'|'+DATA.role+'|'+kind+'|',check=kind==='a'?q.checkA:q.checkR;
   const hit=(kind==='a'?q.answers:q.reasons).find(o=>hash(pre+o.id)===check);
@@ -522,8 +529,8 @@ if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(askBox);ro
 const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};
 $('reset').onclick=()=>{
   if(!confirm('重玩这一本？你这边的进度和笔记都会清空，搭档那边不受影响。'))return;
-  for(const k of legacy())try{localStorage.removeItem(k);}catch(e){}
-  st=blank();view=0;flash='';notes.value='';save();render();window.scrollTo(0,0);
+  drop();
+  st=blank();view=0;flash='';notes.value='';save(true);render();window.scrollTo(0,0);
 };
 render();fit();
 })();`;
