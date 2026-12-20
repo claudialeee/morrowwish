@@ -282,6 +282,7 @@ function legacy(){
   try{for(let n=0;n<localStorage.length;n++){const k=localStorage.key(n);if(k&&k.length>pre.length+suf.length&&k.startsWith(pre)&&k.endsWith(suf)&&/^\d+$/.test(k.slice(pre.length,-suf.length)))out.push(k);}}catch(e){}
   return out;
 }
+let cut=false; // migrated notes over the 4000-character box: keep the old saves that hold the rest
 const at=(a,i,k)=>Array.isArray(a)&&(k===undefined?a[i]:Array.isArray(a[i])&&a[i][k]);
 function load(){
   const s=blank();let raw=obj(get(KEY));
@@ -306,7 +307,7 @@ function load(){
     }
     if(get(NOTES)===null){
       const seen=[];for(const x of (same?[same]:[]).concat(old.filter(x=>x!==same))){const t=x[1].notes;if(typeof t==='string'&&t.trim()&&!seen.includes(t))seen.push(t);}
-      s.notes=seen.join('\n\n');
+      s.notes=seen.join('\n\n');cut=s.notes.length>4000;
     }
   }
   if(V2)for(let i=0;i<3;i++)s.solved[i]=s.parts[i][0]&&s.parts[i][1];
@@ -319,8 +320,9 @@ function load(){
 // Entries for questions this page does not show (an edited question, a page from another packed version)
 // stay, so an older open tab or a reverted edit never wipes them; reset passes fresh to drop them.
 function save(fresh){
-  const q={},mine=QK.flat(),prev=fresh?null:obj(get(KEY));let n=0;
-  if(prev&&prev.q&&typeof prev.q==='object')for(const k of Object.keys(prev.q))if(/^[0-9a-f]{8}$/.test(k)&&!mine.includes(k)&&n++<60)q[k]=prev.q[k];
+  const q={},mine=QK.flat(),prev=fresh?null:obj(get(KEY));
+  // At most 60, the most recently set aside, so a just-edited question's old answer is the last to go.
+  if(prev&&prev.q&&typeof prev.q==='object')for(const k of Object.keys(prev.q).filter(k=>/^[0-9a-f]{8}$/.test(k)&&!mine.includes(k)).slice(-60))q[k]=prev.q[k];
   for(let i=0;i<3;i++){
     if(V2)for(let k=0;k<2;k++)q[QK[i][k]]={s:st.parts[i][k],m:st.misses[i][k]};
     else q[QK[i][0]]={s:st.solved[i],h:st.hints[i],w:st.wrong[i]};
@@ -331,8 +333,8 @@ const drop=()=>{for(const k of legacy())try{localStorage.removeItem(k);}catch(e)
 const first=!obj(get(KEY));
 let st=load(),view=st.unlocked,flash='';
 save();
-// Migrated once: the old per-version saves go as soon as the new one is written.
-if(first&&obj(get(KEY)))drop();
+// Migrated once: the old per-version saves go once both new keys hold everything they carried.
+if(first&&!cut&&obj(get(KEY))&&get(NOTES)===st.notes)drop();
 function rightText(i,kind){
   const q=ACTS[i].question,pre=DATA.slug+'|'+i+'|'+DATA.role+'|'+kind+'|',check=kind==='a'?q.checkA:q.checkR;
   const hit=(kind==='a'?q.answers:q.reasons).find(o=>hash(pre+o.id)===check);

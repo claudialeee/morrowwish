@@ -42,7 +42,8 @@ class Node{
 const text=t=>({textContent:String(t)});
 
 // One page load of role `role` of case `d` against storage `ls` (a Map, shared across reloads).
-// broken: 'calls' makes every storage call throw; 'access' makes reading localStorage itself throw.
+// broken: 'calls' makes every storage call throw; 'access' makes reading localStorage itself throw;
+// 'notes' makes only writes of the notes key throw (a full quota hit between the two writes).
 function load(d,role,ls,broken){
   const html=CASEFILES_VIEWS.selectedPage(pack.canonicalCase(d),role==='A'?'a.html':'b.html');
   const src=/<script>\n([\s\S]*?)\n<\/script>/.exec(html)[1];
@@ -52,6 +53,7 @@ function load(d,role,ls,broken){
   const document={getElementById:id=>body.walk(c=>c.id===id),querySelector:s=>body.querySelector(s),createElement:t=>new Node(t),createTextNode:text,documentElement:{scrollHeight:0}};
   const boom=()=>{throw Error('storage disabled');};
   if(broken==='calls')Object.assign(localStorage,{getItem:boom,setItem:boom,removeItem:boom,key:boom});
+  if(broken==='notes'){const set=localStorage.setItem;localStorage.setItem=(k,v)=>k.endsWith(':notes')?boom():set(k,v);}
   const ctx={document,matchMedia:()=>({matches:false}),addEventListener(){},scrollY:0,innerHeight:800,scrollTo(){},confirm:()=>true,
     TextDecoder,atob,Uint8Array,URLSearchParams,console};
   Object.defineProperty(ctx,'localStorage',broken==='access'?{get:boom}:{value:localStorage});
@@ -214,6 +216,20 @@ check('a reverted edit, or an older open tab, keeps answers given on the other v
   fresh.pick(1,1);fresh.submit();assert.ok(fresh.solved(),'new tab: act 2 solved on the edited question');
   old.typeNotes('旧标签页还开着');
   p=load(edit(v2case,q(1,1)),'A',ls);assert.ok(p.solved(),'the old tab saving did not wipe the new answer');assert.equal(p.notes(),'旧标签页还开着');
+});
+check('migration keeps old saves whose notes do not fit, or could not be written',()=>{
+  const long=c=>({...oldBlob,notes:c.repeat(3000)}),ls=new Map([[oldKey(probe.v),JSON.stringify(long('甲'))],[oldKey('77'),JSON.stringify(long('乙'))]]);
+  let p=load(v2case,'A',ls);assert.equal(p.notes().length,4000);assert.ok(ls.has(oldKey(probe.v))&&ls.has(oldKey('77')),'over-long notes: old saves kept');
+  const ls2=new Map([[oldKey(probe.v),JSON.stringify(oldBlob)]]);
+  p=load(v2case,'A',ls2,'notes');assert.equal(p.notes(),'旧笔记');assert.ok(ls2.has(oldKey(probe.v)),'notes write failed: old save kept');
+});
+check('a reverted edit after 60 set-aside answers still restores the newest one',()=>{
+  const ls=play(v2case),k='mw12:'+probe.id+':A',s=JSON.parse(ls.get(k));
+  const older={};for(let i=0;i<70;i++)older['f'+i.toString(16).padStart(7,'0')]={s:true,m:0}; // set aside earlier, so stored first
+  ls.set(k,JSON.stringify({...s,q:{...older,...s.q}}));
+  let p=load(edit(v2case,q(1,0)),'A',ls);assert.ok(!p.answered(0));
+  p=load(v2case,'A',ls);assert.ok(p.answered(0),'newest set-aside answer kept under the cap');
+  assert.ok(Object.keys(JSON.parse(ls.get(k)).q).length<=66,'set-aside entries capped');
 });
 check('storage that throws, or is missing, never breaks the page',()=>{
   for(const broken of ['calls','access']){
