@@ -211,6 +211,25 @@ check('reset leaves blank, version-free progress and notes keys',()=>{
   assert.deepEqual([...ls.keys()].sort(),[newKey,newKey+':notes']);assert.equal(ls.get(newKey+':notes'),'');
   const s=JSON.parse(ls.get(newKey));assert.ok(s.unlocked===0&&s.reveal===false&&Object.keys(s.q).length===6&&Object.values(s.q).every(x=>x.s===false&&x.m===0));
 });
+// Saves of earlier live versions: answers carry wherever that version's question is unchanged.
+check('migration: an earlier live version\'s save carries exactly its unchanged questions, the rest kept aside',()=>{
+  const page=r=>load(v2case,r,new Map()).DATA,qkOf=D=>D.acts.flatMap(a=>a.questions.map(x=>fnv(JSON.stringify([x.prompt,x.options,x.check]))));
+  const pick=[];for(const r of ['A','B']){const D=page(r),qk=qkOf(D);for(const [v,t] of Object.entries(D.old)){const row=t.split(' '),keep=qk.map((h,j)=>row[j]===h);
+    if(v!==D.v&&keep.some(Boolean)&&!keep.every(Boolean))pick.push({r,v,row,qk,keep});}}
+  assert.ok(pick.length>0,'some earlier version of c22 changed only some questions');
+  for(const {r,v,row,qk,keep} of pick.slice(0,3)){
+    const all={v:1,unlocked:2,solved:[true,true,true],hints:[0,0,0],wrong:[0,0,0],parts:[[true,true],[true,true],[true,true]],misses:[[1,1],[1,1],[1,1]],reveal:true,notes:'旧'+v};
+    const blank={v:1,unlocked:0,parts:[[false,false],[false,false],[false,false]],misses:[[0,0],[0,0],[0,0]],notes:'今'};
+    const ls=new Map([[oldKey(probe.v,r),JSON.stringify(blank)],[oldKey(v,r),JSON.stringify(all)]]),p=load(v2case,r,ls),id=r+'@'+v;
+    const saved=JSON.parse(ls.get('mw12:'+probe.id+':'+r)).q;
+    assert.deepEqual(qk.map(h=>saved[h].s),keep,id+': exactly the unchanged questions are answered');
+    assert.ok(row.every((h,j)=>keep[j]||saved[h]&&saved[h].s===true),id+': answers to since-changed questions are kept aside');
+    const open=keep.findIndex((x,j)=>!(x&&keep[j^1])),act=open<0?3:open>>1;
+    assert.deepEqual(p.locked(),[0,1,2].map(i=>i>Math.min(act,2)),id+': acts open up to the first changed one');assert.equal(p.reveal(),act===3);
+    assert.equal(p.notes(),'今\n\n旧'+v,id+': this version\'s notes first');
+    assert.ok(!ls.has(oldKey(v,r))&&!ls.has(oldKey(probe.v,r)),id+': both converted saves removed');
+  }
+});
 check('a reverted edit, or an older open tab, keeps answers given on the other version',()=>{
   const ls=play(v2case);
   let p=load(edit(v2case,q(1,0)),'A',ls);assert.ok(!p.answered(0));p.typeNotes('改版时的笔记');
