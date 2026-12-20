@@ -6,7 +6,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {execFileSync,spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 
 
 // Cache only the exact accepted static bundle, never the preview Worker,
@@ -116,6 +116,7 @@ export async function stageStarbellProduction(out,options={}){
 // The bundle goes to a random top-level store named only in _worker.js, never
 // under vip/: Pages decodes /%76ip/ to /vip/ after the literal /vip/* route check.
 export const VIP_STORE_PATTERN=/^vipstore\/[0-9a-f]{32}$/;
+export const newVipStore=()=>'vipstore/'+randomBytes(16).toString('hex');
 export async function stageStarbellVip(out,store,options={}){
   if(!VIP_STORE_PATTERN.test(store??''))throw Error('VIP store must be a random vipstore/<32 hex> directory: '+store);
   const pin=options.pin??JSON.parse(fs.readFileSync(new URL('./starbell-vip-pin.json',import.meta.url),'utf8'));

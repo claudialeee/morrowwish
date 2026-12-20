@@ -4,8 +4,7 @@ import { generateDiscovery } from './discovery.mjs';
 import { stageCatMedia } from './stage-cat-media.mjs';
 import { generateSocialCards } from './render-social-cards.mjs';
 import { execFileSync } from 'node:child_process';
-import { stageStarbellProduction, stageStarbellVip, assertPagesAssetBudget, assertVipStaticIsolation } from './stage-starbell-production.mjs';
-import { randomBytes } from 'node:crypto';
+import { stageStarbellProduction, stageStarbellVip, assertPagesAssetBudget, assertVipStaticIsolation, newVipStore } from './stage-starbell-production.mjs';
 
 const base = process.cwd(),workerOnly=process.argv.includes('--worker-only');
 if (!workerOnly&&!fs.existsSync('public/audio/cat-happy-clappy.ogg'))
@@ -99,7 +98,7 @@ const analytics = 'const SOCIAL_CAMPAIGN='+JSON.stringify(social)+';\n'
     .replace('import {nativeInstagramSnapshot,nativeInstagramRoute} from "./instagram-native.js";','')
     .replace('export async function api', 'async function api');
 // Fresh unguessable VIP store per build: only _worker.js knows where the VIP bundle is.
-const vipStore = 'vipstore/' + randomBytes(16).toString('hex');
+const vipStore = newVipStore();
 const vipStorePlaceholder = 'const VIP_STARBELL_STORE = "/vipstore/unbuilt/";';
 const vipAccessSource = fs.readFileSync(path.join(base, 'src', 'vip-access.js'), 'utf8').replace(/^export /gm, '');
 if (vipAccessSource.split(vipStorePlaceholder).length !== 2) throw new Error('VIP store placeholder must appear exactly once in src/vip-access.js');
@@ -123,7 +122,7 @@ if(workerOnly){console.log('Built protected Worker only, without game asset stag
 // and the empty analytics shim are static; neither needs a Worker.
 const workerRoutes = {
   version: 1,
-  include: ['/api/*', '/go/*', '/starbell', '/starbell/_api', '/starbell/_api/*', '/vip/*', '/vipstore/*', '/casefiles', '/casefiles/*', '/casefiles10', '/casefiles10/*', '/casefiles12', '/casefiles12/*'],
+  include: ['/api/*', '/go/*', '/starbell', '/starbell/_api', '/starbell/_api/*', '/vip/*', '/vipstore', '/vipstore/*', '/casefiles', '/casefiles/*', '/casefiles10', '/casefiles10/*', '/casefiles12', '/casefiles12/*'],
   exclude: []
 };
 fs.writeFileSync(path.join(out, '_routes.json'), JSON.stringify(workerRoutes, null, 2) + '\n');
@@ -138,7 +137,7 @@ const invokes=p=>workerRoutes.include.some(r=>r.endsWith('*')?p.startsWith(r.sli
 for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/starbell/','/starbell/assets/a.webp','/starbell/js/main.js','/starbell/release-version.json','/release-version.json']){
  if(invokes(p))throw Error('Static route triggers Worker: '+p);
 }
-for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save','/vip/','/vip/auth','/vip/status','/vip/content/cat-bond/index.html','/vip/content/starbell/','/vip/_starbell/index.html','/vipstore/0123456789abcdef0123456789abcdef/index.html','/casefiles','/casefiles/','/casefiles/empty-wedding-boat/','/casefiles/empty-wedding-boat/start.html','/casefiles/empty-wedding-boat/unlock','/casefiles/empty-wedding-boat/a.html','/casefiles/empty-wedding-boat/b.html','/casefiles/unlock','/casefiles/library/','/casefiles/c24/a.html','/casefiles10','/casefiles10/','/casefiles10/library/','/casefiles10/c22/a.html']){
+for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save','/vip/','/vip/auth','/vip/status','/vip/content/cat-bond/index.html','/vip/content/starbell/','/vip/_starbell/index.html','/vipstore','/vipstore/0123456789abcdef0123456789abcdef/index.html','/casefiles','/casefiles/','/casefiles/empty-wedding-boat/','/casefiles/empty-wedding-boat/start.html','/casefiles/empty-wedding-boat/unlock','/casefiles/empty-wedding-boat/a.html','/casefiles/empty-wedding-boat/b.html','/casefiles/unlock','/casefiles/library/','/casefiles/c24/a.html','/casefiles10','/casefiles10/','/casefiles10/library/','/casefiles10/c22/a.html']){
  if(!invokes(p))throw Error('Required dynamic route bypasses Worker: '+p);
 }
 console.log('Built Cloudflare Pages assets; static routes do not invoke Worker.');

@@ -52,6 +52,17 @@ try{
   }
   assert.deepEqual(leaks.slice(0,5),[],leaks.length+" encoded /vip/ path(s) reach VIP files in the static output");
   starbellStage.assertVipStaticIsolation(stageRoot,store);
+  // Encoded spellings of the store itself: without its secret name, nothing is served.
+  const hex=store.slice("vipstore/".length),guess=randomBytes(16).toString("hex");
+  const storeAttacks=(name)=>encodedVipPaths({full:true,word:"vipstore",targets:[name+"/",name+"/index.html",name+"/release-version.json",name+"/assets/combat/ritual-luna-casting.webp","","index.html"]});
+  assert.ok(storeAttacks(guess).length>3000,"store spellings cover single-letter, mixed-case, double and full encodings");
+  const storeHits=name=>storeAttacks(name).flatMap(a=>[...staticCandidates(a)].map(d=>staticFile(stageRoot,d)).filter(s=>s&&s.startsWith("vipstore/")));
+  assert.deepEqual(storeHits(guess),[],"a guessed store name or the bare store prefix serves nothing");
+  // With the exact name the static handler would serve it: the 128-bit name is the
+  // only static protection, so it must be fresh per build and never leave _worker.js.
+  assert.ok(storeHits(hex).length>0);
+  const names=new Set(Array.from({length:1000},starbellStage.newVipStore));
+  assert.equal(names.size,1000);for(const n of names)assert.match(n,starbellStage.VIP_STORE_PATTERN);
   assert.equal(fs.readFileSync(path.join(stageRoot,store,"index.html"),"utf8"),fs.readFileSync(path.join(stageRoot,"starbell","index.html"),"utf8"));
   for(const bad of ["vip/_starbell","starbell","vipstore/0123","vipstore-"+"0".repeat(32),"../vipstore/"+"0".repeat(32)])
     await assert.rejects(starbellStage.stageStarbellVip(stageRoot,bad,{pin:vipPin,publicPin:vipPin}),/VIP store/,"guessable VIP store name refused: "+bad);

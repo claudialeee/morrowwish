@@ -4,26 +4,31 @@ import {pathToFileURL} from "node:url";
 // Request paths that a proxy or the Pages static handler may decode to /vip/...
 // while missing a literal "/vip/*" route match: encoded or double-encoded
 // letters, encoded slashes and backslashes, doubled slashes and dot segments.
-export function encodedVipPaths({full=false}={}){
-  const letters=[...("vip")].map(c=>{const hex=c.charCodeAt(0).toString(16);return [c,"%"+hex,"%25"+hex];});
-  const segments=[""];for(const options of letters)segments.splice(0,segments.length,...segments.flatMap(s=>options.map(o=>s+o)));
+export function encodedVipPaths({full=false,word="vip",targets=["_starbell/","_starbell/index.html","_starbell/release-version.json","%5Fstarbell/","%5fstarbell/index.html"]}={}){
+  const letters=[...word].map(c=>{const hex=c.charCodeAt(0).toString(16);return [c,"%"+hex,"%"+hex.toUpperCase(),"%25"+hex];});
+  // Every combination for short words; for longer ones, each single-letter encoding plus all-encoded forms.
+  let segments=[""];
+  if(word.length<=3)for(const options of letters)segments=[...new Set(segments.flatMap(s=>options.map(o=>s+o)))];
+  else segments=[...new Set([word,...letters.flatMap((options,i)=>options.map(o=>word.slice(0,i)+o+word.slice(i+1))),...[1,2,3].map(k=>letters.map(o=>o[k]).join(""))])];
+  const baseline="%"+word.charCodeAt(0).toString(16)+word.slice(1);
   const separators=["/","%2F","%2f","%252F","%5C","%5c","//"];
   const prefixes=["","/","/.","/%2e","/%2E","/x/..","/x/%2e%2e"];
-  const targets=["_starbell/","_starbell/index.html","_starbell/release-version.json","%5Fstarbell/","%5fstarbell/index.html"];
   const paths=new Set();
   for(const segment of segments)for(const separator of separators)for(const prefix of prefixes)for(const target of targets){
     // The bounded live sample varies one dimension at a time around /%76ip/_starbell/.
-    const varied=[segment!=="%76ip",separator!=="/",prefix!=="",target!=="_starbell/"].filter(Boolean).length;
+    const varied=[segment!==baseline,separator!=="/",prefix!=="",target!==targets[0]].filter(Boolean).length;
     if(full||varied<=1)paths.add(prefix+"/"+segment+separator+target);
   }
-  for(const path of paths)if(/^\/vip\//.test(path))paths.delete(path);
+  for(const path of paths)if(path.startsWith("/"+word+"/"))paths.delete(path);
   return [...paths];
 }
 
 // Anonymous probe: no encoded alias of the protected namespace may return content.
 async function probeEncodedPaths(origin){
-  const leaks=[];
+  const leaks=[],sent=new Set();
   for(const path of encodedVipPaths()){
+    // fetch() normalizes dot segments; probe each distinct request once.
+    const href=new URL(origin+path).href;if(sent.has(href))continue;sent.add(href);
     const response=await fetch(origin+path,{redirect:"manual",signal:AbortSignal.timeout(15000)});
     if(response.status<400)leaks.push(path+" HTTP "+response.status+" "+(response.headers.get("location")||response.headers.get("content-type")||""));
     await response.body?.cancel();
@@ -32,11 +37,11 @@ async function probeEncodedPaths(origin){
     for(const leak of leaks)console.error("VIP ENCODED PATH LEAK: "+leak);
     throw new Error(leaks.length+" encoded VIP path(s) served content without a session.");
   }
-  // The store is Worker-routed: even a literal store path gets the Worker's 404.
+  // The literal store route belongs to the Worker; encoded spellings need the secret name.
   const store=await fetch(origin+"/vipstore/"+crypto.randomUUID().replace(/-/g,"")+"/index.html",{redirect:"manual",signal:AbortSignal.timeout(15000)});
   await store.body?.cancel();
   if(store.status!==404||!/no-store/.test(store.headers.get("cache-control")||""))throw new Error("VIP store path is not refused by the Worker: HTTP "+store.status);
-  console.log("Anonymous encoded VIP paths refused: "+encodedVipPaths().length+" variants, all HTTP 4xx; store path refused by the Worker.");
+  console.log("Anonymous encoded VIP paths refused: "+sent.size+" distinct requests, all HTTP 4xx; literal store route refused by the Worker.");
 }
 
 async function main(){

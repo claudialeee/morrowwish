@@ -3,9 +3,9 @@ const VIP_COOKIE = "mw_vip";
 // Never use this verifier as the session signing secret; keep VIP_ACCESS_CODE unchanged.
 const VIP_DEV_CODE_SHA256 = "cc95bcd08ad826aca9fb8e03e6536915beb8ddaa7af6b91db4a50e5c70f2fdc4";
 const VIP_TTL = 30 * 24 * 60 * 60;
-// Static path of the VIP Starbell bundle. The build replaces this with a random
-// per-deployment directory that only this Worker knows; nothing under /vip/ in
-// the static output may hold VIP files, because Pages decodes /%76ip/ to /vip/.
+// Static path of the VIP Starbell bundle. The build replaces it with a random
+// 128-bit per-deployment directory named only in this Worker; that secret name is
+// the protection, because Pages decodes /%76ip/ to /vip/ after the route match.
 export const VIP_STARBELL_STORE = "/vipstore/unbuilt/";
 const VIP_ROOT_NAMES = [
   "starbell","cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium",
@@ -103,7 +103,7 @@ async function protectedAsset(request,env,url){
 }
 export async function handleVipRequest(request,env){
   const url=new URL(request.url),path=url.pathname;
-  // The store is reached only through ASSETS.fetch below; direct requests are refused.
+  // Literal store requests are refused; encoded spellings still need the secret name.
   if(path==="/vipstore"||path.startsWith("/vipstore/"))return new Response("Not found",{status:404,headers:noStore()});
   if(path!=="/vip"&&!path.startsWith("/vip/"))return null;
   if(path==="/vip/auth"){
