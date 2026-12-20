@@ -1222,7 +1222,7 @@ class Game {
       if(name&&name.textContent!==info.name)name.textContent=info.name;
       if(key&&key.textContent!==info.key)key.textContent=info.key;
       if(window.VipSkillIcons&&name&&btn.dataset.vipName!==info.name){btn.dataset.vipName=info.name;const w=[...info.name].reduce((n,ch)=>n+(ch.charCodeAt(0)>0x2e80?10.5:5.9),0);btn.classList.toggle('vip-long-name',w>46);}
-      if(window.VipSkillIcons&&key){const generic=['Tap','点按','点击'].includes(info.key);if(generic!==key.hasAttribute('data-generic'))key.toggleAttribute('data-generic',generic);}
+      if(window.VipSkillIcons&&key){const generic=btn.id!=='mv-basic'&&['Tap','点按','点击'].includes(info.key);if(generic!==key.hasAttribute('data-generic'))key.toggleAttribute('data-generic',generic);}
       const explanation=[info.name,info.desc,info.extra,info.key].filter(Boolean).join(' · ');
       btn.title=explanation;
       btn.setAttribute('aria-label',explanation);

@@ -83,12 +83,14 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   S.spatialInput(p,{type:'leaf'});assert.equal(p.branch,1);
   assert.ok(step(p,3));
   S.spatialInput(p,{type:'rescue'});assert.ok(p.discoveries.includes('rescued-kitten'));
+  assert.equal(step(p,0),false);assert.equal(p.warning,'gap','after the rescue a wrong landing is a misstep');assert.equal(p.vipSlips,2);
   assert.ok(step(p,4));assert.equal(p.solved,true);
   assert.ok(S.validSpatialProof(p.operation,S.spatialProof(p)),'VIP fields must not break the replayed proof');
   assert.deepEqual(rateSpatial(p).bells,2);
-  const first=puzzleRating(p);assert.match(first.text[1],/^Starbell rating: 2\/3 · 1 missteps$/);
+  const first=puzzleRating(p);assert.match(first.text[1],/^Starbell rating: 2\/3 · 2 missteps$/);
   const clean=S.newSpatial('puzzle:moonleaf-crossing');[1].forEach(i=>step(clean,i));S.spatialInput(clean,{type:'leaf'});step(clean,3);S.spatialInput(clean,{type:'rescue'});step(clean,4);
-  const best=puzzleRating(clean);assert.equal(best.bells,3);assert.match(best.text[0],/最佳 三铃/);
+  const best=puzzleRating(clean);
+  const loop=S.newSpatial('puzzle:moonleaf-loop');S.spatialInput(loop,{type:'leaf'});step(loop,3);assert.equal(loop.node,3);assert.equal(step(loop,0),false);assert.equal(loop.warning,'gap','the loop has no kitten to rescue');assert.equal(loop.vipSlips,1);assert.equal(best.bells,3);assert.match(best.text[0],/最佳 三铃/);
 }
 
 // Echo search: rings report distance, taps away from a cat ring, only a tap on its hiding spot finds it.

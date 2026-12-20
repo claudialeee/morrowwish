@@ -16,11 +16,14 @@ const T=DOMTokenList.prototype,add=T.add,rem=T.remove;
 T.add=function(...t){for(const x of t)if(!this.contains(x))return add.apply(this,t);};
 T.remove=function(...t){for(const x of t)if(this.contains(x))return rem.apply(this,t);};
 // Frame budget: when frames stay slow, canvases render at a lower backing scale (never below .5).
-const budget={scale:1,ema:16.7,slow:0,fast:0,last:0,raised:false,locked:false,fns:new Set()};
+// A drop that does not shorten frames (a 30 Hz display cap, or work that is not fill-bound) is undone and the scale is locked.
+const budget={scale:1,ema:16.7,slow:0,fast:0,last:0,raised:false,locked:false,held:false,probe:null,fns:new Set()};
 const notify=()=>{for(const fn of budget.fns)try{fn(budget.scale)}catch(e){console.warn(e)}};
-const tick=t=>{const d=t-budget.last;budget.last=t;if(d>0&&d<200&&!document.hidden){budget.ema+=(d-budget.ema)*.1;
+const tick=t=>{const d=t-budget.last;budget.last=t;if(d>0&&d<200&&!document.hidden){
+ const pr=budget.probe;if(pr){if((pr.skip-=d)<=0){pr.sum+=d;pr.n++;}if(pr.n>=45){budget.probe=null;if(pr.sum/pr.n>pr.before*.9){budget.scale=pr.from;budget.locked=budget.held=true;notify();}}}
+ budget.ema+=(d-budget.ema)*.1;
  if(budget.ema>24){budget.slow+=d;budget.fast=0;}else if(budget.ema<18){budget.fast+=d;budget.slow=0;}else budget.slow=budget.fast=0;
- if(budget.slow>1500&&budget.scale>.5){budget.scale=Math.max(.5,Math.round(budget.scale*80)/100);budget.slow=0;budget.ema=16.7;if(budget.raised)budget.locked=true;notify();}
+ if(budget.slow>1500&&budget.scale>.5&&!budget.held&&!budget.probe){budget.probe={from:budget.scale,before:budget.ema,skip:300,sum:0,n:0};budget.scale=Math.max(.5,Math.round(budget.scale*80)/100);budget.slow=0;budget.ema=16.7;if(budget.raised)budget.locked=true;notify();}
  else if(budget.fast>8000&&budget.scale<1&&!budget.locked){budget.scale=Math.min(1,Math.round(budget.scale/.008)/100);budget.fast=0;budget.raised=true;notify();}}
  requestAnimationFrame(tick);};
 requestAnimationFrame(tick);
