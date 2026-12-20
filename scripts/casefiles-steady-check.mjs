@@ -5,13 +5,20 @@
 export async function steadyViolations(page,{frames=20}={}){
   const v=[];
   const probe=()=>page.evaluate(()=>{
-    const ps=[...document.querySelectorAll('#brief p')];
-    return {y:Math.round(scrollY),shown:ps.length>0&&ps.every(p=>p.getBoundingClientRect().height>0&&getComputedStyle(p).visibility==='visible')};
+    const b=document.querySelector('#brief'),ps=b?[...b.querySelectorAll('p')]:[],st=b&&getComputedStyle(b);
+    // Shown in full: every paragraph laid out and visible, and the box neither clipped nor faded.
+    const shown=ps.length>0&&ps.every(p=>p.getBoundingClientRect().height>0&&getComputedStyle(p).visibility==='visible')
+      &&b.scrollHeight<=b.clientHeight+1&&st.opacity==='1'&&st.clipPath==='none'&&st.contentVisibility!=='hidden';
+    // #task's page offset catches content shifting under a still scroll position.
+    return {y:Math.round(scrollY),task:Math.round(document.querySelector('#task').getBoundingClientRect().top+scrollY),shown};
   });
   const settle=()=>page.evaluate(n=>new Promise(r=>{const f=k=>k?requestAnimationFrame(()=>f(k-1)):r();f(n);}),frames);
+  let task=null;
   const hold=async(what,y)=>{
     await settle();const s=await probe();
-    if(y!==null&&Math.abs(s.y-y)>1)v.push(what+': page moved on its own from '+y+' to '+s.y);
+    if(Math.abs(s.y-y)>1)v.push(what+': page moved on its own from '+y+' to '+s.y);
+    if(task!==null&&Math.abs(s.task-task)>1)v.push(what+': content shifted by '+(s.task-task)+'px');
+    task=s.task;
     if(!s.shown)v.push(what+': case overview folded');
   };
   const scrollAnd=async(what,f)=>hold(what,await page.evaluate(f));
@@ -29,8 +36,9 @@ export async function steadyViolations(page,{frames=20}={}){
   await tap('tap the clue text','#task .evidence .paper',false);
   await tap('fast double tap on the current act tab','.progress button[aria-current]',true);
   await scrollAnd('scroll back to the top',()=>{scrollTo(0,0);return Math.round(scrollY);});
+  // At the top a width change cannot clamp the scroll position, so it must stay 0; reflow moves #task.
   const vp=page.viewportSize();
-  await page.setViewportSize({width:vp.width===320?390:320,height:vp.height});await hold('width change',null);
-  await page.setViewportSize(vp);await hold('width restored',null);
+  task=null;await page.setViewportSize({width:vp.width===320?390:320,height:vp.height});await hold('width change',0);
+  task=null;await page.setViewportSize(vp);await hold('width restored',0);
   return v;
 }
