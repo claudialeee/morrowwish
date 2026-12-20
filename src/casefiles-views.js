@@ -310,7 +310,7 @@ function load(){
     }
   }
   if(n===null){
-    // Joined, this exact case's notes first; past the box's 4000 characters the oldest copies are cut.
+    // Joined, this exact case's notes first; past the box's 4000 characters the rest is cut.
     const seen=[];for(const x of (same?[same]:[]).concat(old.filter(x=>x!==same))){const t=x[1].notes;if(typeof t==='string'&&t.trim()&&!seen.includes(t))seen.push(t);}
     s.notes=seen.join('\n\n');
   }
@@ -336,7 +336,7 @@ function save(fresh){
 const drop=()=>{for(const k of legacy())try{localStorage.removeItem(k);}catch(e){}};
 let st=load(),view=st.unlocked,flash='';
 save();
-// Migrated once: the old per-version saves go as soon as both new keys are written.
+// Migrated once: the old per-version saves go when this load writes both new keys; reset also drops them.
 if(moved&&obj(get(KEY))&&get(NOTES)===st.notes)drop();
 function rightText(i,kind){
   const q=ACTS[i].question,pre=DATA.slug+'|'+i+'|'+DATA.role+'|'+kind+'|',check=kind==='a'?q.checkA:q.checkR;
