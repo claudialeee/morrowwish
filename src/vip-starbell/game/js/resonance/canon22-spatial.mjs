@@ -44,7 +44,19 @@ const hiddenShadows=[[.19,.48],[.51,.37],[.82,.60]];
 const shadowId=i=>"found-shadow-"+i;
 const shadowTargets=[.19,.51,.68,.82,.18];
 const shadowHints=[["左边传来窸窣声，照亮藏身处。","A rustle on the left. Light up its hiding place."],["第二只影子露出尾巴，跟上它！","A second tail appears. Follow it!"],["它跑向右边了，追上新的位置。","It darts right. Follow its new position."],["最后一只学着灯光移动，先照到它身上。","The last cat mimics the light. Shine on it first."],["留意影子留下的轨迹。","Watch the trail the shadow leaves behind."],["三只影子都找到了，跟它们去古铃。","All three shadows found. Follow them to the bell."]];
-export const shadowHint=p=>p.shadowRevision===3?(p.discoveries.length===3?["三只影子都找到了，点击前方的出口。","All three found. Tap the exit."]:["点击闪光的眼睛，找到藏起来的影子猫。","Tap the glimmering eyes to find the hidden cats."]):p.shadowPhase===4&&p.shadowMisses>=2?["它朝灯光的反方向跑，试着照向另一侧。","It runs opposite the light. Try the other side."]:shadowHints[Math.min(5,p.shadowPhase||0)];
+export const shadowHint=p=>p.shadowRevision===3?echoHint(p):p.shadowPhase===4&&p.shadowMisses>=2?["它朝灯光的反方向跑，试着照向另一侧。","It runs opposite the light. Try the other side."]:shadowHints[Math.min(5,p.shadowPhase||0)];
+// VIP echo search: hidden shadow cats show no eyes. A tap that misses rings the Starbell there and
+// the echo says how near the closest hidden cat is; after four quiet rings the nearest cat's eyes glimmer.
+const aspectDist=(a,b)=>Math.hypot((a[0]-b[0])*1.6,a[1]-b[1]);
+export function echoSearch(p){return p?.operation==="puzzle:shadow-bridge"&&p.shadowRevision===3;}
+export function vipEchoRing(p,x,y,now){
+ const left=hiddenShadows.filter((_,i)=>!p.discoveries.includes(shadowId(i)));if(!left.length)return null;
+ const d=Math.min(...left.map(q=>aspectDist(q,[x,y]))),heat=d<.24?2:d<.42?1:0;
+ p.vipRings=(p.vipRings||0)+1;p.vipQuiet=(p.vipQuiet||0)+1;p.vipFound=false;p.vipEcho=[...(p.vipEcho||[]).slice(-2),{x,y,heat,t:now}];
+ return heat;
+}
+const nearestHidden=p=>{const last=p.vipEcho?.at(-1)||{x:.5,y:.5};return hiddenShadows.map((q,i)=>({q,i})).filter(({i})=>!p.discoveries.includes(shadowId(i))).sort((a,b)=>aspectDist(a.q,[last.x,last.y])-aspectDist(b.q,[last.x,last.y]))[0]?.i;};
+const echoHint=p=>p.discoveries.length===3?["三只影子都找到了，点击前方的出口。","All three found. Tap the exit."]:p.vipFound?["找到一只！再摇铃找下一只。","Found one! Ring again for the next."]:[["没有回声。换个地方摇铃。","No echo. Ring somewhere else."],["有微弱的回声，影子猫就在附近。","A faint echo. A shadow cat is nearby."],["回声很响！就在这一带，点它藏身的地方。","A loud echo! Tap right where it hides."]][p.vipEcho?.at(-1)?.heat]||["轻点场景摇响星铃，听回声找影子猫：越近回声越响。","Tap the scene to ring the Starbell. The nearer a shadow cat, the louder the echo."];
 function advanceShadow(p,x){const phase=p.shadowPhase;if(phase>=5)return false;if(Math.abs(shadowTargets[phase]-x)>=.065){p.shadowMisses=(p.shadowMisses||0)+1;return false;}p.shadowMisses=0;p.shadowPhase++;if(phase===0)p.discoveries.push(shadowId(0));if(phase===2)p.discoveries.push(shadowId(1));if(phase===4)p.discoveries.push(shadowId(2));return true;}
 function starStep(p,i){
  if(!starEdges[p.node].includes(i)){p.warning="fall";return;}
@@ -109,12 +121,12 @@ export function spatialInput(p,a){
   p.patternRound++;p.moves++;p.discoveries.push("bell-pattern-"+p.patternRound);
   if(p.patternRound===bellPatterns.length){p.solved=true;p.route="restored-pattern";}
  }else if(a.type==="step"&&Number.isInteger(a.i)){
-  if(p.kind==="bridge"&&a.i>=0&&a.i<5){if(!bridgeReachable(p).includes(a.i)){p.warning=p.node===3?"rescue-first":"gap";return false;}bridgeStep(p,a.i);}
+  if(p.kind==="bridge"&&a.i>=0&&a.i<5){if(!bridgeReachable(p).includes(a.i)){p.warning=p.node===3?"rescue-first":"gap";if(p.warning==="gap")p.vipSlips=(p.vipSlips||0)+1;return false;}bridgeStep(p,a.i);}
   else if(p.kind==="stars"&&a.i>=0&&a.i<8)starStep(p,a.i);
   else return false;
  }else if(a.type==="rescue"&&p.operation==="puzzle:moonleaf-crossing"){if(p.node!==3||p.discoveries.includes("rescued-kitten"))return false;p.discoveries.push("rescued-kitten");}
  else if(a.type==="leaf"&&p.kind==="bridge"){if(p.node!==1&&p.node!==4){p.warning="leaf";return false;}p.branch=1-p.branch;}
- else if(a.type==="aim"&&p.kind==="light"&&Number.isFinite(a.x)&&a.x>=0&&a.x<=1){if(Math.abs(p.angle-a.x)>.025){p.moves++;p.audience++;}p.angle=a.x;if(p.operation==="puzzle:shadow-bridge"){if(p.shadowRevision===2){if(!advanceShadow(p,a.x))return false;}else{const before=p.discoveries.length;hiddenShadows.forEach(([x],i)=>{if(Math.abs(x-a.x)<(p.shadowRevision===3?.11:.085)&&!p.discoveries.includes(shadowId(i)))p.discoveries.push(shadowId(i));});if(p.discoveries.length===before)return false;}}}
+ else if(a.type==="aim"&&p.kind==="light"&&Number.isFinite(a.x)&&a.x>=0&&a.x<=1){if(Math.abs(p.angle-a.x)>.025){p.moves++;p.audience++;}p.angle=a.x;if(p.operation==="puzzle:shadow-bridge"){if(p.shadowRevision===2){if(!advanceShadow(p,a.x))return false;}else{const before=p.discoveries.length;hiddenShadows.forEach(([x],i)=>{if(Math.abs(x-a.x)<(p.shadowRevision===3?.11:.085)&&!p.discoveries.includes(shadowId(i)))p.discoveries.push(shadowId(i));});if(p.discoveries.length===before)return false;p.vipQuiet=0;p.vipFound=true;}}}
  else if(a.type==="shape"&&p.operation==="puzzle:lantern-show"&&Number.isInteger(a.i)&&a.i>=0&&a.i<3){p.shape=a.i;p.audience++;}
  else if(a.type==="cross"&&p.kind==="light"){
   if(p.operation==="puzzle:lantern-show"){p.solved=true;}
@@ -145,7 +157,7 @@ export function spatialTap(p,x,y,portrait=false){
  if(p.walk)return null;
  if(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")&&(()=>{const [kx,ky]=portrait?portraitKitten:kittenPoint;return Math.abs(x-kx)<.14&&Math.abs(y-ky)<.15;})())return {type:"rescue"};
  if(p.kind==="bridge"&&p.node===1&&Math.abs(x-.36)<.15&&Math.abs(y-.25)<.13)return {type:"leaf"};
- if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===3){if(p.discoveries.length===3)return y>=.72&&y<=.86&&Math.abs(x-.5)<.28?{type:"cross"}:null;const hit=hiddenShadows.findIndex(([a,b],i)=>!p.discoveries.includes(shadowId(i))&&Math.abs(a-x)<.13&&Math.abs(b-y)<.14);return hit<0?null:{type:"aim",x:hiddenShadows[hit][0]};}
+ if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===3){if(p.discoveries.length===3)return y>=.72&&y<=.86&&Math.abs(x-.5)<.28?{type:"cross"}:null;const hit=hiddenShadows.findIndex(([a,b],i)=>!p.discoveries.includes(shadowId(i))&&Math.abs(a-x)<.09&&Math.abs(b-y)<.10);return hit<0?(y<.86?{type:"echo",x,y}:null):{type:"aim",x:hiddenShadows[hit][0]};}
  if(p.kind==="light")return y>.79?null:{type:"aim",x:clamp(x,0,1)};
  const nodes=spatialDisplayNodes(p,portrait);
  if(p.kind==="stars"){
@@ -174,7 +186,7 @@ export function spatialHelp(p){
 }
 export function spatialControls(p){
  if(p.kind==="bellPattern")return bellNames.map(([zh,en],i)=>({label:[bellGlyphs[i]+" "+zh,bellGlyphs[i]+" "+en],action:{type:"bell-tile",i}}));
- if(p.kind==="bridge")return [...bridgeNodes.map((_,i)=>({label:[["起点","岔路","树冠","地下","对岸"][i],["Start","Fork","Canopy","Roots","Far bank"][i]],action:{type:"step",i},available:bridgeReachable(p).includes(i)})).filter(e=>e.available),...(p.node===1?[{label:["拨动月叶","Turn moonleaf"],action:{type:"leaf"}}]:[]),...(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")?[{label:["帮小猫离开根丛","Free the trapped kitten"],action:{type:"rescue"}}]:[])];
+ if(p.kind==="bridge")return [...bridgeNodes.map((_,i)=>({label:[["起点","岔路","树冠","地下","对岸"][i],["Start","Fork","Canopy","Roots","Far bank"][i]],action:{type:"step",i}})).filter((_,i)=>i!==p.node),...(p.node===1?[{label:["拨动月叶","Turn moonleaf"],action:{type:"leaf"}}]:[]),...(p.operation==="puzzle:moonleaf-crossing"&&p.node===3&&!p.discoveries.includes("rescued-kitten")?[{label:["帮小猫离开根丛","Free the trapped kitten"],action:{type:"rescue"}}]:[])];
  if(p.kind==="stars")return starEdges[p.node].filter(i=>!p.visited.includes(i)||starEdges[p.node].every(j=>p.visited.includes(j))).map(i=>({label:["跳向星石 "+(i+1),"Jump to stone "+(i+1)],action:{type:"step",i}}));
  if(p.operation==="puzzle:lantern-show")return [...["鱼","蝴蝶","猫"].map((x,i)=>({label:[x,["Fish","Butterfly","Cat"][i]],action:{type:"shape",i}})),{label:["结束表演","Finish the show"],action:{type:"cross"}}];
  if(p.operation==="puzzle:shadow-bridge"&&p.shadowRevision===3)return p.discoveries.length===3?[{label:["前往古铃","Continue to the ancient bell"],action:{type:"cross"}}]:[];
@@ -205,7 +217,7 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
    for(const [i,j] of routeSegments){c.save();c.shadowColor="#243c3566";c.shadowBlur=unit*.012;c.shadowOffsetY=unit*.009;paintBridge(c,"forest-root-bridge",nodes[i],nodes[j],W,H,height);c.restore();}
   }
   if(landingArt)for(const i of [0,1,2,3,4]){const [x,y]=pt(nodes[i]);c.save();if(i===3)c.filter="brightness(.82) saturate(.85)";paintArt(c,"forest-landing",x,y,unit*.24,unit*.13,.5,.20);c.restore();}
-  nodes.forEach((q,i)=>{if(!bridgeReachable(p).includes(i)&&i!==p.node)return;const [x,y]=pt(q),r=unit*.021,g=c.createRadialGradient(x,y,0,x,y,r*2.5);g.addColorStop(0,"#fff4c4b0");g.addColorStop(1,"#fff4c400");c.fillStyle=g;c.fillRect(x-r*2.5,y-r*2.5,r*5,r*5);c.strokeStyle=i===p.node?"#f5d28c":"#f5efc4";c.lineWidth=Math.max(1.5,unit*.003);c.beginPath();c.ellipse(x,y,r,r*.42,0,0,Math.PI*2);c.stroke();});
+  nodes.forEach((q,i)=>{if(i!==p.node)return;const [x,y]=pt(q),r=unit*.021,g=c.createRadialGradient(x,y,0,x,y,r*2.5);g.addColorStop(0,"#fff4c4b0");g.addColorStop(1,"#fff4c400");c.fillStyle=g;c.fillRect(x-r*2.5,y-r*2.5,r*5,r*5);c.strokeStyle=i===p.node?"#f5d28c":"#f5efc4";c.lineWidth=Math.max(1.5,unit*.003);c.beginPath();c.ellipse(x,y,r,r*.42,0,0,Math.PI*2);c.stroke();});
   if(p.node===1&&!p.walk){const x=W*.36,y=H*.25,r=unit*.10;c.save();c.fillStyle="#fff2c9ed";c.strokeStyle="#a36b22";c.lineWidth=3;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.stroke();c.globalAlpha=.65+.25*Math.sin(time*3);c.strokeStyle="#ffe58c";c.lineWidth=4;c.beginPath();c.arc(x,y,r+5,0,Math.PI*2);c.stroke();c.restore();}
   if(leafArt)paintArt(c,"forest-moonleaf-control",W*.36,H*.25,unit*.19,unit*.19,.5,.55,Math.sin(time*2)*.12);
   if(p.node===1)label(p.branch===0?tr("点按转动月叶","Tap to turn moonleaf"):tr("月叶已转动","Moonleaf turned"),[.36,.14],Math.max(20,unit*.045));
@@ -309,9 +321,9 @@ export function paintSpatial(c,p,W,H,lang,drawCat,drawNpc,time=0,nativeBackgroun
    for(const [i,[x,y]] of hiddenShadows.entries()){
     const found=p.discoveries.includes(shadowId(i)),pulse=.5+.5*Math.sin(time*4+i);
     if(found){const nearActive=p.shadowRevision===2&&p.shadowPhase<5&&Math.abs(shadowTargets[p.shadowPhase]-x)<.10;if(!nearActive){c.save();c.globalAlpha=.72;paintArt(c,"shadow-cat-listen",x*W,y*H,unit*.14,unit*.13,.5,.65);c.restore();}dot([x,y+.05],unit*.009,"#ffdf8d");}
-    else if(p.shadowRevision!==2){dot([x-.013,y],unit*.006,"#ffe6a2"+Math.round(120+pulse*100).toString(16));dot([x+.013,y],unit*.006,"#ffe6a2");}
+    else if(p.shadowRevision!==2&&!(echoSearch(p)&&((p.vipQuiet||0)<4||nearestHidden(p)!==i))){dot([x-.013,y],unit*.006,"#ffe6a2"+Math.round(120+pulse*100).toString(16));dot([x+.013,y],unit*.006,"#ffe6a2");}
    }
-   if(p.shadowRevision===2&&p.shadowPhase<5){const phase=p.shadowPhase,x=shadowTargets[phase],y=[.48,.37,.39,.60,.56][phase];c.save();c.globalAlpha=.64+.3*Math.sin(time*4)**2;const name=phase===0?"shadow-cat-crouch":phase<3?"shadow-cat":"shadow-cat-listen",running=phase===1||phase===2;const bob=running?Math.abs(Math.sin(time*4))*.018:0;c.translate(x*W,(y-bob)*H);if(phase===2||phase===4)c.scale(-1,1);if(!paintArt(c,name,0,0,unit*.21,unit*.17,.5,.5,running?Math.sin(time*3)*.06:0)){c.fillStyle="#ffe6a2";for(const dx of [-1,1]){c.beginPath();c.arc(dx*unit*.012,0,unit*.006,0,Math.PI*2);c.fill();}}c.restore();}if(p.shadowRevision===3){if(p.discoveries.length===3){c.save();c.fillStyle="#493548e8";c.strokeStyle="#ffe3a0";c.lineWidth=2;c.beginPath();c.roundRect(W*.25,H*.72,W*.5,H*.14,12);c.fill();c.stroke();c.restore();label(tr("前往古铃 →","Continue to the ancient bell →"),[.5,.79],Math.max(14,unit*.034));}else for(const [i,[x,y]] of hiddenShadows.entries()){if(p.discoveries.includes(shadowId(i)))continue;c.save();c.strokeStyle="#ffdda0";c.lineWidth=2;c.globalAlpha=.55+.4*Math.sin(time*3+i)**2;c.beginPath();c.ellipse(x*W,y*H,unit*.048,unit*.038,0,0,Math.PI*2);c.stroke();c.restore();} }label(shadowHint(p)[lang==="zh"?0:1],[.5,.08],Math.max(13,Math.min(20,unit*.035)));
+   if(p.shadowRevision===2&&p.shadowPhase<5){const phase=p.shadowPhase,x=shadowTargets[phase],y=[.48,.37,.39,.60,.56][phase];c.save();c.globalAlpha=.64+.3*Math.sin(time*4)**2;const name=phase===0?"shadow-cat-crouch":phase<3?"shadow-cat":"shadow-cat-listen",running=phase===1||phase===2;const bob=running?Math.abs(Math.sin(time*4))*.018:0;c.translate(x*W,(y-bob)*H);if(phase===2||phase===4)c.scale(-1,1);if(!paintArt(c,name,0,0,unit*.21,unit*.17,.5,.5,running?Math.sin(time*3)*.06:0)){c.fillStyle="#ffe6a2";for(const dx of [-1,1]){c.beginPath();c.arc(dx*unit*.012,0,unit*.006,0,Math.PI*2);c.fill();}}c.restore();}if(p.shadowRevision===3){if(p.discoveries.length===3){c.save();c.fillStyle="#493548e8";c.strokeStyle="#ffe3a0";c.lineWidth=2;c.beginPath();c.roundRect(W*.25,H*.72,W*.5,H*.14,12);c.fill();c.stroke();c.restore();label(tr("前往古铃 →","Continue to the ancient bell →"),[.5,.79],Math.max(14,unit*.034));}else if(echoSearch(p)){const now=performance.now()/1000;for(const e of p.vipEcho||[]){const age=now-e.t;if(age>1.6)continue;const k=age/1.6,col=["#a9c4d6","#ffe2a0","#ffd166"][e.heat];for(let j=0;j<3;j++){const r=unit*(.03+.16*Math.min(1,k+j*.16)*(1+e.heat*.25));c.save();c.globalAlpha=Math.max(0,(1-k)*(.85-j*.22));c.strokeStyle=col;c.lineWidth=Math.max(1.5,unit*(.004+.002*e.heat));c.beginPath();c.ellipse(e.x*W,e.y*H,r,r*.62,0,0,Math.PI*2);c.stroke();c.restore();}}}else for(const [i,[x,y]] of hiddenShadows.entries()){if(p.discoveries.includes(shadowId(i)))continue;c.save();c.strokeStyle="#ffdda0";c.lineWidth=2;c.globalAlpha=.55+.4*Math.sin(time*3+i)**2;c.beginPath();c.ellipse(x*W,y*H,unit*.048,unit*.038,0,0,Math.PI*2);c.stroke();c.restore();} }label(shadowHint(p)[lang==="zh"?0:1],[.5,.08],Math.max(13,Math.min(20,unit*.035)));
    label(tr("已找到 ","Found ")+p.discoveries.filter(x=>x.startsWith("found-shadow-")).length+"/3",[.5,.90],18);
   }
  }else{
