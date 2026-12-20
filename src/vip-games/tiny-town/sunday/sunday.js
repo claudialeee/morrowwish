@@ -16,7 +16,7 @@ const N=Math.floor((now.getTime()-now.getTimezoneOffset()*60000)/86400000);
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||"null");}catch(_){S=null;}
 if(!S||typeof S!=="object")S={};
 S.found=S.found&&typeof S.found==="object"?S.found:{};S.days=S.days&&typeof S.days==="object"?S.days:{};
-if(typeof S.sound!=="boolean")S.sound=true;
+if(typeof S.sound!=="boolean"){let on=true;try{const k=localStorage.getItem("morrowwish-audio-enabled");on=k===null?localStorage.getItem("lab-muted")!=="1":k==="1";}catch(_){}S.sound=on;}
 const firstVisit=!S.last,prevDay=S.last&&S.last<T?S.last:null;
 S.days[T]=S.days[T]||{taps:0,skips:0,naps:0,found:[]};
 const D=S.days[T];
@@ -147,7 +147,7 @@ function sceneSVG(){
 <g id="land">
 <path data-id="grass" role="button" tabindex="-1" d="M0 420 Q120 360 260 400 T540 392 T820 398 T1080 380 L1080 720 L0 720Z" fill="#d9ecd0"/>
 <path data-id="grass" role="button" tabindex="-1" d="M0 470 Q160 430 330 462 T640 450 Q700 448 760 470 L760 720 L0 720Z" fill="#b5dcae"/>
-<path data-id="waves" role="button" tabindex="-1" d="M745 452 Q900 440 1080 446 L1080 720 L760 720 Q722 600 745 452Z" fill="#a8dcea"/>
+<path data-id="waves" role="button" tabindex="0" d="M745 452 Q900 440 1080 446 L1080 720 L760 720 Q722 600 745 452Z" fill="#a8dcea"/>
 <path d="M752 470 Q900 462 1080 466" stroke="#c9ecf3" stroke-width="6" fill="none"/>
 <path data-id="grass" role="button" tabindex="-1" d="M0 600 Q200 580 400 612 T700 600 L728 720 L0 720Z" fill="#9fd2a0"/>
 ${g("lighthouse",1012,440,`<ellipse cx="0" cy="6" rx="58" ry="16" fill="#b9a7b8"/><path d="M-24 0 L-16 -170 H16 L24 0Z" fill="#fffbed"/><path d="M-22 -40 H22 L21 -70 H-21Z M-19 -110 H19 L18 -140 H-18Z" fill="#f2aac6"/><rect x="-20" y="-196" width="40" height="28" rx="6" fill="#fff1b8" stroke="#e7a6bf" stroke-width="3"/><path d="M-26 -196 L0 -222 L26 -196Z" fill="#ed9bc0"/><rect class="hit" x="-40" y="-226" width="80" height="240"/>`)}
@@ -159,7 +159,7 @@ ${g("log",800,652,`<rect x="-44" y="-22" width="88" height="40" rx="18" fill="#c
 <path id="sandHeart" class="hidden" d="M930 690 c-14 -16 -40 -6 -26 14 l26 20 26 -20 c14 -20 -12 -30 -26 -14z" fill="none" stroke="#e8b48f" stroke-width="4"/>
 ${g("shell0",872,690,`<path d="M-14 6 Q0 -22 14 6Z" fill="#ffd0dc"/><path d="M-6 6 L0 -10 L6 6" stroke="#ed9bc0" fill="none"/><rect class="hit" x="-30" y="-26" width="60" height="44"/>`)}
 ${g("shell1",1002,684,`<path d="M-12 6 Q0 -20 12 6Z" fill="#fff3b0"/><path d="M-5 6 L0 -9 L5 6" stroke="#f0c96b" fill="none"/><rect class="hit" x="-30" y="-26" width="60" height="44"/>`)}
-<g id="paperboat" data-id="paperboat" class="hidden" transform="translate(800 612)" role="button" tabindex="-1"><g class="m"><g class="a bob"><path d="M-16 0 h32 l-7 9 h-18z" fill="#fff"/><path d="M0 0 v-18 l11 16z" fill="#ffe3ef"/><rect class="hit" x="-30" y="-30" width="60" height="44"/></g></g></g>
+<g id="paperboat" data-id="paperboat" class="hidden" transform="translate(800 612)" role="button" tabindex="-1"><g class="m"><g class="a bob"><g id="boatCrab" class="hidden"><ellipse cx="-6" cy="-3" rx="8" ry="5" fill="#ff9f8a"/><circle cx="-9" cy="-8" r="1.6" fill="#5d4262"/><circle cx="-3" cy="-8" r="1.6" fill="#5d4262"/><path d="M-12 -4 l-5 -6" stroke="#ff9f8a" stroke-width="3" stroke-linecap="round"/></g><path d="M-16 0 h32 l-7 9 h-18z" fill="#fff"/><path d="M0 0 v-18 l11 16z" fill="#ffe3ef"/><rect class="hit" x="-30" y="-30" width="60" height="44"/></g></g></g>
 ${g("willow",72,470,`<path d="M-8 0 q-4 -60 6 -110 M6 0 q4 -50 -2 -100" stroke="#a8775f" stroke-width="12" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-120" rx="64" ry="40" fill="#9fcf9a"/>${strands}<rect class="hit" x="-66" y="-160" width="132" height="166"/>`)}
 <ellipse data-id="pond" role="button" tabindex="0" cx="200" cy="572" rx="142" ry="50" fill="#9fd6e6" stroke="#c9ecf3" stroke-width="5"/>
 <ellipse cx="170" cy="560" rx="60" ry="10" fill="#c9ecf3" opacity=".6" pointer-events="none"/>
@@ -196,7 +196,7 @@ ${VISITOR<2?VISITORS[VISITOR]():""}
 <path class="beam" pointer-events="none" d="M1012 262 L700 222 Q690 262 700 302Z" fill="url(#beamg)"/>
 ${g("owl",74,372,`<ellipse cx="0" cy="0" rx="14" ry="17" fill="#c9a98a"/><circle cx="-5" cy="-4" r="5" fill="#fff6c7"/><circle cx="5" cy="-4" r="5" fill="#fff6c7"/><circle cx="-5" cy="-4" r="2.2" fill="#3b2a4d"/><circle cx="5" cy="-4" r="2.2" fill="#3b2a4d"/><path d="M-2 2 l2 4 2 -4z" fill="#f0b46b"/><rect class="hit" x="-30" y="-30" width="60" height="56"/>`,"night-only")}
 <g class="night-only eyes" pointer-events="none"><circle cx="-26" cy="-14" r="2.6" fill="#d6ff8a" transform="translate(556 598)"/><circle cx="-18" cy="-14" r="2.6" fill="#d6ff8a" transform="translate(556 598)"/></g>
-${g("fireflies",420,520,[[0,0],[40,-20],[90,10],[140,-30],[-40,30],[200,0],[250,-26]].map(([x,y],i)=>`<g class="flit" style="animation-delay:-${i*1.3}s"><circle class="hit" cx="${x}" cy="${y}" r="24"/><circle cx="${x}" cy="${y}" r="9" fill="url(#fglow)"/><circle cx="${x}" cy="${y}" r="2.6" fill="#fff9a8"/></g>`).join(""),"night-only")}
+${g("fireflies",420,520,[[0,0],[40,-20],[90,10],[140,-30],[-40,30],[200,0],[250,-26]].map(([x,y],i)=>`<g class="flit" style="animation-delay:-${i*1.3}s"><circle class="hit" cx="${x}" cy="${y}" r="36"/><circle cx="${x}" cy="${y}" r="9" fill="url(#fglow)"/><circle cx="${x}" cy="${y}" r="2.6" fill="#fff9a8"/></g>`).join(""),"night-only")}
 <g id="lantern" class="hidden" transform="translate(650 392)" pointer-events="none"><circle r="26" fill="url(#fglow)"/><rect x="-9" y="-12" width="18" height="22" rx="6" fill="#fff9a8" stroke="#e8c38a"/></g>
 <g id="rainbow" class="hidden" pointer-events="none" fill="none" stroke-width="8" opacity=".7"><path d="M760 520 Q910 330 1070 520" stroke="#ffb4b5"/><path d="M770 520 Q910 344 1060 520" stroke="#ffe08a"/><path d="M780 520 Q910 358 1050 520" stroke="#b8e3c6"/><path d="M790 520 Q910 372 1040 520" stroke="#c9b8ff"/></g>
 <g id="pondbow" class="hidden" pointer-events="none" fill="none" stroke-width="6" opacity=".75"><path d="M60 640 Q200 470 340 640" stroke="#ffb4b5"/><path d="M70 640 Q200 484 330 640" stroke="#ffe08a"/><path d="M80 640 Q200 498 320 640" stroke="#b8e3c6"/></g>
@@ -281,7 +281,7 @@ function find(id){if(S.found[id])return false;S.found[id]=T;D.found.push(id);sav
   clearTimeout(find.t);find.t=later(()=>{toastEl.hidden=true;},3700);updateCount();return true;}
 function center(el){const r=el.getBoundingClientRect();return toSvg(r.left+r.width/2,r.top+r.height/2);}
 function toSvg(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;const q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:q.y};}
-function show(id,on){const e=svg.querySelector("#"+id);if(e){e.classList.toggle("hidden",!on);}}
+function show(id,on){const e=svg.querySelector("#"+id);if(e){e.classList.toggle("hidden",!on);if(e.hasAttribute("data-id"))e.setAttribute("tabindex",on?"0":"-1");}}
 const ICON={pebble:`<ellipse cx="18" cy="21" rx="11" ry="7" fill="#b9a7b8"/><ellipse cx="15" cy="18" rx="5" ry="2" fill="#d8cfd6"/>`,petal:`<ellipse cx="18" cy="18" rx="11" ry="6" fill="#f2aac6" transform="rotate(-25 18 18)"/>`,
   shell:`<path d="M6 24 Q18 -2 30 24Z" fill="#ffd0dc"/><path d="M13 24 L18 10 L23 24" stroke="#ed9bc0" fill="none"/>`,kite:`<path d="M18 4 l11 12 -11 16 -11 -16z" fill="#9fd3ea"/><path d="M18 32 q-3 3 2 4" stroke="#ed9bc0" fill="none"/>`};
 function setPocket(item){state.pocket=item;const p=$("#pocket");p.hidden=!item;if(item){p.querySelector("svg").innerHTML=ICON[item];p.querySelector(".nm").textContent=tr(ITEMS[item]);p.setAttribute("aria-label",tr(TX.pocket)+": "+tr(ITEMS[item])+" · "+tr(TX.tapUse));restart(p,"pop",450);}}
@@ -318,7 +318,7 @@ function act(id,pt,el){
     SFX.plop();ring(pt.x,pt.y,"#fff",22);later(()=>ring(pt.x,pt.y,"#e6f7fb",34),180);
     if(night()){find("moonpond");say(L("The moon wobbles in the pond, then settles back.","月亮在池塘里晃了晃，又静了下来。"));}
     else say(pick([L("Plip. The pond ripples and the ducks look over.","噗通。池塘泛起涟漪，小鸭都看了过来。"),L("A fish blows a bubble at you.","一条小鱼朝你吐了个泡泡。"),L("The pond holds the whole sky, upside down.","池塘把整片天空倒着装了进来。")]));break;}
-  case "pad":{if(it==="kite"){setPocket(null);find("boat");state.boatMade=true;SFX.tune([0,2,4,7]);burst(pt.x,pt.y,"spark",10,50,-30);say(L("You fold the old kite into a paper boat. It sails off on a breeze…","你把旧风筝折成了一只纸船。它随风漂走了……"));later(()=>{state.boatAtShore=true;show("paperboat",true);},5000);break;}
+  case "pad":{if(it==="kite"){setPocket(null);state.kiteFallen=false;show("treekite",true);find("boat");state.boatMade=true;SFX.tune([0,2,4,7]);burst(pt.x,pt.y,"spark",10,50,-30);say(L("You fold the old kite into a paper boat. It sails off on a breeze…","你把旧风筝折成了一只纸船。它随风漂走了……"));later(()=>{state.boatAtShore=true;show("paperboat",true);},5000);break;}
     SFX.plop();restart(a,"wob",620);if(night()){find("lotus");SFX.sparkle();burst(pt.x,pt.y-10,"glow",6,30,-30);say(L("A lotus opens on the lily pad, only for the night.","荷叶上开出一朵莲花，只在夜里开。"));}
     else say(pick([L("The lily pad wobbles. A drop of water rolls around on it.","荷叶晃了晃，上面的水珠滚来滚去。"),L("Boing. Lily pads are springier than you'd think.","嘣。荷叶比你想的更有弹性。")]));break;}
   case "frog":{SFX.frog(night());restart(a,"hop",520);bubble(pt.x,pt.y-36,lang()==="en"?"ribbit":"呱");
@@ -334,9 +334,9 @@ function act(id,pt,el){
   case "pebbles":take("pebble",pt);break;
   case "petals":take("petal",pt);break;
   case "shell":take("shell",pt);break;
-  case "kite":{state.kiteTaken=true;show("kiteDown",false);take("kite",pt);break;}
+  case "kite":{show("kiteDown",false);take("kite",pt);break;}
   case "tree":{SFX.swish();restart(a,"shake",520);burst(pt.x,pt.y,"petal",12,90,40);C.tree++;
-    if(C.tree>=5&&!state.kiteFallen&&!S.found.boat){state.kiteFallen=true;show("treekite",false);show("kiteDown",true);restart(svg.querySelector("#kiteDown .a"),"hop",520);SFX.plop();find("kite");say(L("An old kite tumbles out of the blossoms!","一只旧风筝从花丛里掉了下来！"));}
+    if(C.tree>=5&&!state.kiteFallen&&state.pocket!=="kite"){C.tree=0;state.kiteFallen=true;show("treekite",false);show("kiteDown",true);restart(svg.querySelector("#kiteDown .a"),"hop",520);SFX.plop();find("kite");say(L("An old kite tumbles out of the blossoms!","一只旧风筝从花丛里掉了下来！"));}
     else say(night()?L("Petals drift down in the moonlight.","花瓣在月光里慢慢飘落。"):pick([L("A shower of petals. Some land in your hair.","下起了花瓣雨，有几片落在你头发上。"),L("The tree shakes and giggles. Something up there rustles.","樱花树抖了抖，咯咯直笑。上面有什么东西沙沙响。")]));break;}
   case "chime":{const t=performance.now();C.chime=C.chime.filter(x=>t-x<3000);C.chime.push(t);SFX.chime(C.chime.length-1);restart(a,"sway",1500);burst(pt.x,pt.y+20,"note",2,30,-50);
     if(C.chime.length>=5){C.chime=[];later(()=>{SFX.tune([0,2,4,2,7],.24,"sine");beam();},500);find("chime");say(L("The chime plays its little song. Far away, the lighthouse blinks back.","风铃奏完了一首小曲。远处的灯塔眨眼回应。"));}
@@ -356,7 +356,7 @@ function act(id,pt,el){
   case "clover":{SFX.pluck();restart(a,"squash",500);C.clover++;burst(pt.x,pt.y,"leaf",4,30,-30);if(C.clover%25===0){find("clover");SFX.sparkle();burst(pt.x,pt.y,"spark",10,40,-40);say(L("A four-leaf clover! Lucky, for someone with nowhere to be.","一株四叶草！对一个哪儿也不用去的人来说，真幸运。"));}
     else say(pick([L("Three leaves. Still lovely.","三片叶子。也很好。"),L("You look through the clover. Plenty of time.","你在三叶草里慢慢找。时间多的是。")]));break;}
   case "butterflies":{SFX.chirp();restart(a,"hop",520);burst(pt.x,pt.y,"flower",6,60,-40);say(L("The butterflies scatter, then come back to see what you'll do.","蝴蝶飞散开，又飞回来看你要干什么。"));break;}
-  case "fireflies":{SFX.sparkle();burst(pt.x,pt.y,"glow",8,50,-30);C.ff++;if(C.ff>=12&&!S.found.lantern){find("lantern");show("lantern",true);say(L("The fireflies gather into a little lantern by the hammock.","萤火虫聚在吊床边，成了一盏小灯笼。"));}
+  case "fireflies":{SFX.sparkle();burst(pt.x,pt.y,"glow",8,50,-30);C.ff++;if(C.ff>=10&&!S.found.lantern){find("lantern");show("lantern",true);say(L("The fireflies gather into a little lantern by the hammock.","萤火虫聚在吊床边，成了一盏小灯笼。"));}
     else say(L("The fireflies swirl around your hand.","萤火虫绕着你的手打转。"));break;}
   case "waves":{if(it==="pebble"){setPocket(null);SFX.plop();ring(pt.x,pt.y,"#fff",20);say(L("The sea keeps your pebble. It says thanks.","大海收下了你的小石子，还说了声谢谢。"));break;}
     SFX.wave();burst(pt.x,pt.y,night()?"glow":"drop",8,50,-40);C.waves++;
@@ -366,8 +366,8 @@ function act(id,pt,el){
   case "sand":{SFX.pluck(2);const f=mk("ellipse",{cx:pt.x,cy:pt.y,rx:6,ry:3,fill:"#e8c4a6"},svg.querySelector("#land"));f.setAttribute("pointer-events","none");later(()=>f.remove(),20000);C.sand++;
     if(C.sand===3&&!state.crabDone){state.crabDone=true;show("sandHeart",true);show("crab",true);later(()=>{SFX.tune([7,4,7],.15);burst(900,640,"heart",6,30,-40);},700);find("crab");say(L("You doodle in the sand. A crab pops out and draws a heart back.","你在沙滩上涂画，一只螃蟹钻出来，回画了一颗爱心。"));later(()=>{show("crab",false);},9000);}
     else say(pick([L("A little doodle in the warm sand.","在暖暖的沙子上画了一笔。"),L("The sand is warm and in no hurry.","沙子暖暖的，一点也不着急。")]));break;}
-  case "paperboat":{if(!state.boatAtShore)break;state.boatAtShore=false;show("crab",true);const cr=svg.querySelector("#crab");cr.setAttribute("transform","translate(800 600)");SFX.tune([0,4,7,9],.18);
-    restart(svg.querySelector("#paperboat .m"),"away",5100);later(()=>{show("paperboat",false);show("crab",false);cr.setAttribute("transform","translate(900 652)");},5000);
+  case "paperboat":{if(!state.boatAtShore)break;state.boatAtShore=false;show("boatCrab",true);SFX.tune([0,4,7,9],.18);
+    restart(svg.querySelector("#paperboat .m"),"away",5100);later(()=>{show("paperboat",false);show("boatCrab",false);},5000);
     find("captain");say(L("A crab hops aboard the paper boat and sails off, saluting.","一只螃蟹跳上纸船，敬了个礼，扬帆远去。"));break;}
   case "boat":{toggleBoat();break;}
   case "lighthouse":{beam();SFX.chime(7);if(night()){find("beam");if(S.found.chime&&!S.found.duet){later(()=>SFX.tune([0,2,4,2,7],.24,"sine"),300);later(()=>SFX.tune([7,4,2,4,0],.24,"triangle"),1600);find("duet");say(L("The lighthouse sings the wind chime's song in rainbow light.","灯塔用彩虹光唱起了风铃的曲子。"));break;}
@@ -428,7 +428,7 @@ function startT(){const d=new Date();let h=d.getHours()+d.getMinutes()/60;if(h<5
   for(let i=1;i<P.length;i++)if(h<=P[i][0])return P[i-1][1]+(P[i][1]-P[i-1][1])*(h-P[i-1][0])/(P[i][0]-P[i-1][0]);return .3;}
 let tween=null;
 function jumpTo(target){const from=state.t;let to=target;if(to<=from)to+=1;tween={from,to,start:performance.now(),dur:1600};}
-function nextPhase(){const ph=[0,.12,.57,.72,1];const t=state.t%1;const nx=ph.find(p=>p>t+.005);jumpTo(nx===1?0:nx);}
+function nextPhase(){const ph=[0,.12,.57,.72,1];const t=state.t%1;const nx=ph.find(p=>p>t+.005)??1;jumpTo(nx===1?0:nx);}
 const painted={};
 function setA(sel,attr,val){const k=sel+attr;if(painted[k]===val)return;painted[k]=val;svg.querySelector(sel).setAttribute(attr,val);}
 function paint(){const t=state.t%1;let i=0;while(i<KF.length-2&&KF[i+1][0]<=t)i++;const A=KF[i],B=KF[i+1],k=(t-A[0])/(B[0]-A[0]||1);
@@ -481,7 +481,7 @@ function boot(){
   const host=$("#world");host.innerHTML=sceneSVG();svg=$("#scene");fx=svg.querySelector("#fx");sayEl=$("#say");toastEl=$("#toast");sc=$(".world-scroll");
   if(WEATHER==="drizzle"){show("rain",true);}
   if(S.found.lantern)show("lantern",true);
-  if(S.found.boat){show("treekite",false);}
+  if(S.found.boat&&!S.found.captain){state.boatAtShore=true;show("paperboat",true);}
   state.t=startT();paint();
   svg.addEventListener("click",onTap);
   svg.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest("[data-id]")){e.preventDefault();const el=e.target.closest("[data-id]");act(el.getAttribute("data-id"),center(el),el);}});

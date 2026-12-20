@@ -21,8 +21,8 @@ button:focus-visible,a:focus-visible,#scene [data-id]:focus-visible{outline:3px 
 #scene{display:block;border-radius:22px;height:100%;width:auto;aspect-ratio:3/2;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #scene [data-id]{cursor:pointer}
 #scene .hit{fill:transparent}
-.nooks{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;z-index:3;pointer-events:none}
-.nooks button{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:1px solid #ffffffb0;background:#fffdf8d9;color:#7a5d86;font-size:18px;font-weight:900;box-shadow:0 3px 10px #6a4eaa22}
+.nooks{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;z-index:3;pointer-events:none}
+.nooks button{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:1px solid #ffffffb0;background:#fffdf8d9;color:#7a5d86;font-size:18px;font-weight:900;box-shadow:0 3px 10px #6a4eaa22}
 .nooks .label{min-width:96px;white-space:nowrap;text-align:center;padding:6px 10px;border-radius:12px;background:#fffdf8c9;font-size:12px;font-weight:900;color:#6f5378}
 .wide .nooks{display:none}
 .under{display:flex;align-items:center;gap:8px;max-width:1180px;margin:6px auto 0;padding:0 10px;min-height:52px}
