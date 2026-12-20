@@ -26,32 +26,36 @@ async function caseAliasDigest(code) {
 }
 async function caseAliasSignature(verifier,expires) {
   const key=await crypto.subtle.importKey('raw',caseAliasEncoder.encode(verifier),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const sig=await crypto.subtle.sign('HMAC',key,caseAliasEncoder.encode('mw-casefiles-cookie-v2:'+expires));
+  const sig=await crypto.subtle.sign('HMAC',key,caseAliasEncoder.encode('mw-casefiles-cookie-v3:'+expires));
   return caseHex(new Uint8Array(sig));
 }
 function caseShortVerifier(env) {
   const v=env.CASEFILES_SHORT_ACCESS_SHA256;
   return typeof v==='string'&&caseVerifierPattern.test(v)?v:null;
 }
-async function caseGrant(raw,shortVerifier) {
-  if(typeof raw!=='string'||!shortVerifier)return null;
+function caseSessionKey(env) {
+  const v=env.CASEFILES_SESSION_KEY;
+  return typeof v==='string'&&caseVerifierPattern.test(v)?v:null;
+}
+async function caseGrant(raw,shortVerifier,sessionKey) {
+  if(typeof raw!=='string'||!shortVerifier||!sessionKey)return null;
   const code=raw.trim();
   if(!caseShortPattern.test(code))return null;
   const digest=await caseAliasDigest(code);
   const isDev=caseSameHash(digest,CASE_DEV_DIGEST);
   if(!isDev&&!caseSameHash(digest,shortVerifier))return null;
   const expires=Math.floor(Date.now()/1000)+28800;
-  return 'v2.'+expires+'.'+await caseAliasSignature(shortVerifier,expires);
+  return 'v3.'+expires+'.'+await caseAliasSignature(sessionKey,expires);
 }
-async function caseCookieAuthorized(value,shortVerifier) {
-  if(!shortVerifier)return false;
+async function caseCookieAuthorized(value,sessionKey) {
+  if(!sessionKey)return false;
   if(typeof value!=='string')return false;
-  const token=/^v2\.(\d{1,12})\.([a-f0-9]{64})$/.exec(value);
+  const token=/^v3\.(\d{1,12})\.([a-f0-9]{64})$/.exec(value);
   if(!token)return false;
   const [_,expiresRaw,provided]=token, now=Math.floor(Date.now()/1000),expires=Number(expiresRaw);
   if(!(expires>now&&expires<=now+28800))return false;
   // Only the configured secret binding signs or validates sessions.
-  return caseSameHash(provided,await caseAliasSignature(shortVerifier,expiresRaw));
+  return caseSameHash(provided,await caseAliasSignature(sessionKey,expiresRaw));
 }
 export async function handleCasefilesRequest(request,env,content,views) {
   if(content?.cases&&views)return handleCasefilesCatalog(request,env,content,views);
@@ -62,8 +66,8 @@ export async function handleCasefilesRequest(request,env,content,views) {
   if(!p.startsWith(CASE_PREFIX))return caseReply('未找到案卷',404);
   const slug=p.slice(CASE_PREFIX.length);
   if(slug && slug!=='unlock'&&!CASE_ROUTES.has(slug))return caseReply('未找到案卷',404);
-  const shortVerifier=caseShortVerifier(env);
-  if(!shortVerifier||![...CASE_ROUTES].every(key=>typeof content?.[key]==='string'&&content[key].startsWith('<')))
+  const shortVerifier=caseShortVerifier(env),sessionKey=caseSessionKey(env);
+  if(!shortVerifier||!sessionKey||![...CASE_ROUTES].every(key=>typeof content?.[key]==='string'&&content[key].startsWith('<')))
     return caseHTML(method==='HEAD'?null:caseLanding('案卷暂时无法打开，请联系发码方。'),503);
   if(slug==='unlock'){
     if(method!=='POST')return caseReply(null,405,{Allow:'POST'});
@@ -75,13 +79,13 @@ export async function handleCasefilesRequest(request,env,content,views) {
     if(!reader)return caseReply(null,400);
     for(;;){const {done,value}=await reader.read();if(done)break;count+=value.length;if(count>512){await reader.cancel();return caseReply(null,413);}raw+=decoder.decode(value,{stream:true});}
     raw+=decoder.decode();
-    const grant=await caseGrant(new URLSearchParams(raw).get('code'),shortVerifier);
+    const grant=await caseGrant(new URLSearchParams(raw).get('code'),shortVerifier,sessionKey);
     if(!grant)return caseHTML(caseLanding('请输入发货消息里的 8 位提取码，注意字母大小写。'),401);
     return caseReply(null,303,{Location:CASE_PREFIX+'start.html','Set-Cookie':`${CASE_COOKIE}=${grant}; Path=${CASE_PREFIX}; Max-Age=28800; HttpOnly; Secure; SameSite=Strict`});
   }
   if(method!=='GET'&&method!=='HEAD')return caseReply(null,405,{Allow:'GET, HEAD'});
   const cookie=request.headers.get('Cookie')?.split(';').map(part=>part.trim()).find(part=>part.startsWith(CASE_COOKIE+'='))?.slice(CASE_COOKIE.length+1);
-  if(!await caseCookieAuthorized(cookie,shortVerifier)){
+  if(!await caseCookieAuthorized(cookie,sessionKey)){
     if(slug)return caseReply(null,303,{Location:CASE_PREFIX});
     return caseHTML(method==='HEAD'?null:caseLanding());
   }
@@ -394,8 +398,8 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
   if(!unlock&&p!==CASE_CATALOG&&p!==CASE_LIBRARY&&!target&&!coverSlug)return caseReply('未找到案卷',404);
   if(!unlock&&!get)return caseReply(null,405,{Allow:'GET, HEAD'});
   if(target?.rootNeedsSlash&&get)return caseReply(null,308,{Location:target.root+mwRole(u)});
-  const shortVerifier=caseShortVerifier(env);
-  if(!shortVerifier||!Array.isArray(content.catalog)||!content.catalog.length)
+  const shortVerifier=caseShortVerifier(env),sessionKey=caseSessionKey(env);
+  if(!shortVerifier||!sessionKey||!Array.isArray(content.catalog)||!content.catalog.length)
     return caseHTML(method==='HEAD'?null:(selected?views.unlock('案卷暂时无法打开，请联系发码方。'):mwWithBack(views.unlock('案卷暂时无法打开，请联系发码方。'),'/','回首页')),503);
   const next=caseCatalogReturn(u.searchParams.get('next'),content,selected);
   const nav=(html)=>selected?html:mwWithBack(html,'/','回首页');
@@ -409,14 +413,14 @@ async function handleCasefilesCatalog(request,env,content,views,selected=false) 
     let count=0,raw='';const textDecoder=new TextDecoder();
     for(;;){const {done,value}=await reader.read();if(done)break;count+=value.length;if(count>512){await reader.cancel();return caseReply(null,413);}raw+=textDecoder.decode(value,{stream:true});}
     const form=new URLSearchParams(raw+textDecoder.decode());
-    const grant=await caseGrant(form.get('code'),shortVerifier);
+    const grant=await caseGrant(form.get('code'),shortVerifier,sessionKey);
     const dest=target ? target.root+'start.html'+mwRole(u) : caseCatalogReturn(form.get('next')||next,content,selected);
     if(!grant)return caseHTML(nav(views.unlock('请输入发货消息里的 8 位提取码，注意字母大小写。',dest)),401);
     return caseReply(null,303,{Location:dest,'Set-Cookie':CASE_COOKIE+'='+grant+'; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict'});
   }
   const candidates=(request.headers.get('Cookie')||'').split(';').map(v=>v.trim()).filter(v=>v.startsWith(CASE_COOKIE+'=')).slice(0,4);
   let authorized=false;
-  for(const v of candidates){if(await caseCookieAuthorized(v.slice(CASE_COOKIE.length+1),shortVerifier)){authorized=true;break;}}
+  for(const v of candidates){if(await caseCookieAuthorized(v.slice(CASE_COOKIE.length+1),sessionKey)){authorized=true;break;}}
   if(p===CASE_CATALOG){
     if(authorized)return caseReply(null,303,{Location:next});
     return caseHTML(method==='HEAD'?null:nav(views.unlock('',next)));

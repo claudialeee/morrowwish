@@ -12,7 +12,7 @@ runContentCheck(); // twelve-case content rules; exits non-zero on any flag
 const host='https://morrowwish.pages.dev', base='/casefiles/empty-wedding-boat/';
 const key='Fixture8'; // Synthetic fixture, never deployed.
 const hash=code=>createHash('sha256').update('mw-casefiles-short-v2:'+code).digest('hex');
-const envFor=(code=key)=>({CASEFILES_SHORT_ACCESS_SHA256:hash(code)});
+const envFor=(code=key)=>({CASEFILES_SHORT_ACCESS_SHA256:hash(code),CASEFILES_SESSION_KEY:hash('fixture-signing/'+code)});
 const story=Object.fromEntries(['start','a','b'].map(k=>[k+'.html','<h1>SECRET:'+k+'</h1>']));
 const call=(p,opt={},data=story,env=envFor())=>serve(new Request(host+p,opt),env,data);
 const post=(code,extra)=>({method:'POST',headers:{Origin:host,'Content-Type':'application/x-www-form-urlencoded',...extra},body:new URLSearchParams({code})});
@@ -126,7 +126,7 @@ const shortResponse=await c(home+'unlock',post(testShort),aliasEnv);
 assert.equal(shortResponse.status,303);
 const shortSet=shortResponse.headers.get('Set-Cookie');
 assert.ok(!shortSet.includes(testShort),'short alias is never written to the cookie');
-assert.match(shortSet,/=v2\.\d+\.[a-f0-9]{64}; Path=\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
+assert.match(shortSet,/=v3\.\d+\.[a-f0-9]{64}; Path=\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
 const scoped=shortSet.split(';')[0], shortCookie={headers:{Cookie:scoped}};
 assert.equal((await c(library,shortCookie,aliasEnv)).status,200);
 assert.equal((await c('/casefiles/c24/a.html',shortCookie,aliasEnv)).status,200);

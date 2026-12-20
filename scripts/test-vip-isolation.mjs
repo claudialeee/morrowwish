@@ -73,7 +73,7 @@ function stage(publicRoot,vipRoot,plan){
   fs.cpSync(publicRoot,out,{recursive:true});fs.mkdirSync(path.join(out,store),{recursive:true});
   writeVipGames(out,store,plan);assertVipGameBlobs(out,store,plan);
   const reads=[];
-  const env={VIP_ACCESS_CODE:secret,ASSETS:{async fetch(r){
+  const env={VIP_ACCESS_SHA256:createHash("sha256").update(secret).digest("hex"),VIP_SESSION_KEY:"7".repeat(64),ASSETS:{async fetch(r){
     const p=decodeURIComponent(new URL(r.url).pathname).replace(/\/{2,}/g,"/");reads.push(p);
     const f=path.join(out,p.endsWith("/")?p+"index.html":p);
     if(!fs.existsSync(f)||!fs.statSync(f).isFile())return new Response("nf",{status:404});

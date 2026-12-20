@@ -1,7 +1,8 @@
 const VIP_COOKIE = "mw_vip";
 // A private-repository verifier for the separate development extraction code.
-// Never use this verifier as the session signing secret; keep VIP_ACCESS_CODE unchanged.
+// Neither code verifier doubles as a session signing key.
 const VIP_DEV_CODE_SHA256 = "cc95bcd08ad826aca9fb8e03e6536915beb8ddaa7af6b91db4a50e5c70f2fdc4";
+const vipHexSecret=value=>typeof value==="string"&&/^[0-9a-f]{64}$/.test(value)?value:null;
 const VIP_TTL = 30 * 24 * 60 * 60;
 // Static path of the VIP Starbell bundle; the build sets a fresh random directory.
 // Every request spelling that can decode to /vip or /vipstore is routed here
@@ -38,10 +39,9 @@ function base64url(bytes){
   let s="";for(const b of bytes)s+=String.fromCharCode(b);
   return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
-async function isVipDevCode(code){
+async function vipCodeDigest(code){
   const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(code)));
-  const hex=Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
-  return bytesEqual(encoder.encode(hex),encoder.encode(VIP_DEV_CODE_SHA256));
+  return encoder.encode(Array.from(digest,b=>b.toString(16).padStart(2,"0")).join(""));
 }
 async function signature(secret,expires){
   const key=await crypto.subtle.importKey("raw",encoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -162,21 +162,22 @@ export async function handleVipRequest(request,env){
   }
   if(path==="/vip/auth"){
     if(request.method!=="POST")return new Response("Method not allowed",{status:405,headers:noStore({Allow:"POST"})});
-    const secret=env.VIP_ACCESS_CODE;
-    if(!secret)return Response.json({error:"VIP access is not configured yet."},{status:503,headers:noStore()});
+    const secret=vipHexSecret(env.VIP_SESSION_KEY), verifier=vipHexSecret(env.VIP_ACCESS_SHA256);
+    if(!secret||!verifier)return Response.json({error:"VIP access is not configured yet."},{status:503,headers:noStore()});
     let code="";
     try{const body=await request.json();code=String(body?.code??"").slice(0,200);}catch{}
-    if(!bytesEqual(encoder.encode(code),encoder.encode(secret))&&!await isVipDevCode(code))return Response.json({error:"提取码不正确，请再试一次。",message:"Incorrect access code."},{status:401,headers:noStore()});
+    const digest=await vipCodeDigest(code);
+    if(!bytesEqual(digest,encoder.encode(verifier))&&!bytesEqual(digest,encoder.encode(VIP_DEV_CODE_SHA256)))return Response.json({error:"提取码不正确，请再试一次。",message:"Incorrect access code."},{status:401,headers:noStore()});
     const expires=Math.floor(Date.now()/1000)+VIP_TTL;
     const token=expires+"."+await signature(secret,expires);
     return Response.json({ok:true},{headers:noStore({"Set-Cookie":VIP_COOKIE+"="+token+"; Path=/vip/; Max-Age="+VIP_TTL+"; HttpOnly; Secure; SameSite=Lax"})});
   }
-  if(path==="/vip/status")return Response.json({authorized:await hasVipAccess(request,env.VIP_ACCESS_CODE)},{headers:noStore()});
+  if(path==="/vip/status")return Response.json({authorized:await hasVipAccess(request,vipHexSecret(env.VIP_SESSION_KEY))},{headers:noStore()});
   if(path==="/vip/logout"){
     return new Response(null,{status:303,headers:noStore({Location:"/vip/","Set-Cookie":VIP_COOKIE+"=; Path=/vip/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"})});
   }
   if(path==="/vip/content"||path.startsWith("/vip/content/")){
-    if(!await hasVipAccess(request,env.VIP_ACCESS_CODE))return new Response("Access code required",{status:401,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});
+    if(!await hasVipAccess(request,vipHexSecret(env.VIP_SESSION_KEY)))return new Response("Access code required",{status:401,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});
     if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method not allowed",{status:405,headers:noStore({Allow:"GET, HEAD"})});
     if(path==="/vip/content/starbell")return new Response(null,{status:308,headers:noStore({Location:"/vip/content/starbell/"+url.search})});
     if(path==="/vip/content/starbell/_api"||path.startsWith("/vip/content/starbell/_api/"))return Response.json({error:"VIP: local saves only."},{status:403,headers:noStore()});
@@ -185,7 +186,7 @@ export async function handleVipRequest(request,env){
   // Retired Starbell entrance: same gate, then the canonical /vip/content/starbell/ path.
   // Matches the literal spelling only; any other spelling falls through to the final 404.
   if(path==="/vip/_starbell"||path.startsWith("/vip/_starbell/")){
-    if(!await hasVipAccess(request,env.VIP_ACCESS_CODE))return new Response("Access code required",{status:401,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});
+    if(!await hasVipAccess(request,vipHexSecret(env.VIP_SESSION_KEY)))return new Response("Access code required",{status:401,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});
     if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method not allowed",{status:405,headers:noStore({Allow:"GET, HEAD"})});
     const rest=path.slice("/vip/_starbell/".length);
     if(rest&&(!/^[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+)*\/?$/.test(rest)||/(^|\/)\.\.?(\/|$)/.test(rest)))return new Response("Not found",{status:404,headers:noStore()});
