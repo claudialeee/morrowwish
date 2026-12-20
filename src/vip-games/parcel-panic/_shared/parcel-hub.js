@@ -124,7 +124,7 @@ function createSim(seed){
    depart(i,true);return "send";
   },
   // A truck can go now and be back in time if no parcel of its colour is on the belt or shelf and its trip is shorter than one belt run.
-  clearRoad(i){const t=s.trucks[i];return cfg().trucks&&t.away<=0&&t.load>=MIN_SEND&&!s.parcels.some(p=>p.revealed&&p.kind!=="wild"&&p.color===i)&&!(s.shelf&&s.shelf.color===i&&s.shelf.kind!=="wild")&&!s.parcels.some(p=>!p.revealed)&&tripTime(t.load)<T();},
+  clearRoad(i){const t=s.trucks[i];return cfg().trucks&&t.away<=0&&t.load>=MIN_SEND&&!s.parcels.some(p=>p.revealed&&p.kind!=="wild"&&p.color===i)&&!(s.shelf&&s.shelf.color===i)&&!s.parcels.some(p=>!p.revealed)&&tripTime(t.load)<T();},
   pay:truckPay,trip:tripTime,MIN_SEND,
   take(){const e=s.events;s.events=[];return e;}
  };

@@ -43,7 +43,7 @@ const PAL_P={panel:"#342b56",edge:"#a98eaf",text:"#f6eeff",sub:"#ddcee9",dead:"#
 const PAL_D={panel:"#213c63",edge:"#557497",text:"#f2f5ff",sub:"#f6e4b4",dead:"#59718d",track:"#54708c",ink:"#223652",ink2:"#243755",
  bottom:"#e8efff",good:"#a6f5c5",bad:"#ff9aad",wait:"#e6f0ff",laneFill:"19",laneHot:"56",dockFill:"46",glow:"4e",pop:26};
 function createMode(api){
- let sim=null,pops=[],lastScore=0,hint=0,card=null,pressed=-1,pressT=0;
+ let sim=null,pops=[],lastScore=0,played=0,card=null,pressed=-1,pressT=0;
  const zh=()=>window.MorrowwishI18n?.get?.()==="zh"||document.documentElement.lang.startsWith("zh");
  const t=()=>zh()?T.zh:T.en;
  const P=()=>typeof portrait!=="undefined"&&portrait;
@@ -158,7 +158,7 @@ function createMode(api){
   if(cfg.trucks){drawShelf(g,s);for(let i=0;i<3;i++)drawTruck(g,i,s);}
   // Bottom line: first-minute coaching, then the key list for keyboard players.
   let tip="";
-  if(s.phase==="play"&&f&&s.shift===0&&hint<3)tip=t().tap(f.color+1,kb());
+  if(s.phase==="play"&&f&&s.shift===0&&played<3)tip=t().tap(f.color+1,kb());
   else if(s.phase==="play"&&s.shift===0&&s.inShift<7)tip=t().gold;
   else if(s.phase==="play"&&s.shift===1&&s.inShift<6)tip=t().road;
   else if(kb()&&!P()&&s.phase==="play")tip=t().keys;
@@ -185,11 +185,12 @@ function createMode(api){
    if(e.type==="sort"){
     const [tx,ty]=dockCenter(g,e.dock);
     pop((e.perfect?t().perfect+" ":"")+"+"+e.gain,tx,dt-22,true);
-    api.burst(tx,ty,e.perfect?COL[1]:COL[e.color],e.perfect?18:10);sfx(e.perfect?"perfect":"sort");api.vibrate(8);if(!e.auto)hint++;
+    api.burst(tx,ty,e.perfect?COL[1]:COL[e.color],e.perfect?18:10);sfx(e.perfect?"perfect":"sort");api.vibrate(8);if(!e.auto)played++;
     window.mwMiniDelivered=s.stats.delivered;
-    api.event("parcel_sorted",{input:e.auto?"auto":e.input||"click",color:e.dock,delivered:e.delivered,kind:e.kind,shift:Math.min(e.shift,4)+1});
-    if(e.delivered===10)api.event("parcel_ten_sorted");
-    if(e.streak&&e.streak%4===0)api.event("combo",{combo:e.streak});
+    // Analytics count only parcels the player sorted; self-landed parcels are not player input.
+    if(!e.auto){api.event("parcel_sorted",{input:e.input||"click",color:e.dock,delivered:e.delivered,kind:e.kind,shift:Math.min(e.shift,4)+1});
+     if(played===10)api.event("parcel_ten_sorted");
+     if(e.streak%4===0)api.event("combo",{combo:e.streak});}
    }else if(e.type==="miss"){
     const x=e.dock>=0?g.lane(e.dock):g.w/2;
     pop(e.cause==="wrong"?t().wrong:e.cause==="closed"?t().closed:t().drop,x,dt-22,false);
@@ -238,7 +239,7 @@ function createMode(api){
  }
  return{
   init(){
-   sim=HUB.createSim(api.seed);pops=[];card=null;hint=0;lastScore=0;pressed=-1;
+   sim=HUB.createSim(api.seed);pops=[];card=null;played=0;lastScore=0;pressed=-1;
    window.mwMiniDelivered=0;
    window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:1,dayDone:0,stars:0,overtime:0,early:0};
    api.info(zh()?"按颜色点装货口，或按 1、2、3":"Tap the matching dock, or press 1, 2, 3");
