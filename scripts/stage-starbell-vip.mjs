@@ -57,6 +57,9 @@ export async function stageStarbellVip(out,store,options={}){
 export function validateVipStage(dest){
   const entry=fs.readFileSync(path.join(dest,'index.html'),'utf8');
   if(!entry.includes('<body'))throw Error('VIP Starbell entry page is missing');
+  if(!entry.includes('starbell-preview-session'))throw Error('VIP Starbell analytics collector is missing');
+  const release=JSON.parse(fs.readFileSync(path.join(dest,'release-version.json'),'utf8'));
+  if(release.storage!=='local-only'||release.productionApis!==false)throw Error('VIP Starbell must keep local-only storage and no production APIs');
   const version=JSON.parse(fs.readFileSync(path.join(dest,'vip-version.json'),'utf8'));
   if(version.slug!=='starbell'||!/^[0-9a-f]{40}$/.test(version.seededFrom??''))throw Error('VIP Starbell version record is invalid');
   if(JSON.parse(fs.readFileSync(path.join(dest,'manifest.webmanifest'),'utf8')).scope!=='/starbell/')throw Error('VIP Starbell manifest scope changed');

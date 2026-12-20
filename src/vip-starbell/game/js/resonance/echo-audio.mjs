@@ -19,6 +19,7 @@ function voice(c,note,rate,volume,at){
 }
 export function chime(note,{rate=1,volume=.8,cracked=false,delay=0}={}){
  if(!enabled())return;const c=ensure();if(!c||c.state==="closed")return;
+ const fx=Number(window.MorrowwishAudio?.status?.()?.volume??1);out.gain.value=.55*Math.max(0,Math.min(1,fx));if(!out.gain.value)return;
  const at=c.currentTime+delay;
  voice(c,note,rate,volume,at);
  if(cracked)voice(c,note,rate*1.06,volume*.7,at+.012);

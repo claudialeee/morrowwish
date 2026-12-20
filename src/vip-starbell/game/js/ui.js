@@ -2768,12 +2768,12 @@ const UI = {
     let best=0;try{best=Number(JSON.parse(localStorage.getItem('starbell_vip_bells_v1')||'{}')?.[opts.guardianId])||0;}catch{}
     const echo=document.createElement('div');echo.className='cb-prep-echo';
     const bells=document.createElement('span');bells.className='cb-prep-bells';bells.setAttribute('aria-label',(en?'Best bell rating: ':'最佳星铃评价：')+best+'/3');bells.textContent='●'.repeat(best)+'○'.repeat(3-best);
-    const tip=document.createElement('span');tip.textContent=en?'Ring the Starbell (G) on the guardian\'s second chime to cancel its attack. Cracked bells must be dodged.':'守卫第二声铃响时敲响星铃（G 键）可抵消攻击；裂铃只能闪避。';
+    const tip=document.createElement('span');const key=window.__game?.isTouch?'':(en?' (G)':'（G 键）');tip.textContent=en?'Ring the Starbell'+key+' on the guardian\'s second chime to cancel its attack. Cracked bells must be dodged.':'守卫第二声铃响时敲响星铃'+key+'可抵消攻击；裂铃只能闪避。';
     echo.append(bells,tip);mode.before(echo);
     const more=document.createElement('details');more.className='prep-advanced prep-guardian-more';more.id='bp-guardian-more';
     more.innerHTML='<summary><strong>'+(en?'Team and skills':'队伍与技能')+'</strong><span>'+(en?'More':'更多')+'</span></summary>';
-    for(const el of [...mode.parentElement.querySelectorAll(':scope > p.sub:not(:first-of-type):not([data-guardian-clue]), :scope > #battle-team-details, :scope > .prebattle-quick-select, :scope > #battle-prep-skills')])more.append(el);
-    for(const p of more.querySelectorAll(':scope > p.sub'))if(p.textContent.trim()===(en?'Pick a control mode, then start.':'选好战斗方式就能开战。'))p.remove();
+    for(const el of [...mode.parentElement.querySelectorAll(':scope > #bp-duo-hint, :scope > #battle-team-details, :scope > .prebattle-quick-select, :scope > #battle-prep-skills')])more.append(el);
+    for(const p of mode.parentElement.querySelectorAll(':scope > p.sub'))if(p.textContent.trim()===(en?'Pick a control mode, then start.':'选好战斗方式就能开战。'))p.remove();
     mode.after(more);
   },
   battlePrepSkillCard(team,en){

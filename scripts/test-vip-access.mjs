@@ -46,7 +46,7 @@ try{
   // VIP Starbell stages from its own copy; unchanged media come from verified blobs of the seeded commit.
   const vipSrc=fs.mkdtempSync(path.join(os.tmpdir(),"mw-vip-src-")),gitDir=path.join(vipSrc,"repo");
   const own=(rel,body)=>{const file=path.join(vipSrc,"game",rel);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,body);};
-  own("index.html",'<body data-vip-copy="1"><script src="/starbell/_shared/telemetry.js"></script>');own("manifest.webmanifest",JSON.stringify({scope:"/starbell/"}));
+  own("index.html",'<body data-vip-copy="1"><script>"starbell-preview-session"</script><script src="/starbell/_shared/telemetry.js"></script>');own("release-version.json",JSON.stringify({storage:"local-only",productionApis:false}));own("manifest.webmanifest",JSON.stringify({scope:"/starbell/"}));
   own("vip-version.json",JSON.stringify({slug:"starbell",version:"vip-test",seededFrom:vipPin.sha}));own("assets/combat/ritual-luna-casting.webp","vip-own-art");
   fs.mkdirSync(path.join(gitDir,"public","cat-bond","assets"),{recursive:true});fs.mkdirSync(path.join(gitDir,"public","audio"),{recursive:true});
   fs.writeFileSync(path.join(gitDir,"public","cat-bond","assets","bg.webp"),"seeded-bg");fs.writeFileSync(path.join(gitDir,"public","audio","bell.ogg"),"seeded-bell");
@@ -58,7 +58,7 @@ try{
     "assets/combat/ritual-luna-casting.webp":{git:"public/cat-bond/assets/bg.webp",sha256:digest("seeded-bg"),bytes:9}};
   mediaFile(goodMedia);
   await stageStarbellVip(stageRoot,store,{root:vipSrc,gitDir});
-  assert.equal(fs.readFileSync(path.join(stageRoot,store,"index.html"),"utf8"),'<body data-vip-copy="1"><script src="/starbell/_shared/telemetry.js"></script>',"VIP code comes from the VIP copy");
+  assert.equal(fs.readFileSync(path.join(stageRoot,store,"index.html"),"utf8"),'<body data-vip-copy="1"><script>"starbell-preview-session"</script><script src="/starbell/_shared/telemetry.js"></script>',"VIP code comes from the VIP copy");
   assert.notEqual(fs.readFileSync(path.join(stageRoot,store,"index.html"),"utf8"),fs.readFileSync(path.join(stageRoot,"starbell","index.html"),"utf8"),"VIP Starbell never reuses public bytes");
   assert.equal(fs.readFileSync(path.join(stageRoot,store,"assets/combat/ritual-luna-casting.webp"),"utf8"),"vip-own-art","a file in the VIP copy overrides the seeded media");
   assert.equal(fs.readFileSync(path.join(stageRoot,store,"assets/bg.webp"),"utf8"),"seeded-bg");assert.equal(fs.readFileSync(path.join(stageRoot,store,"_shared/audio/bell.ogg"),"utf8"),"seeded-bell");

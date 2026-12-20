@@ -263,12 +263,12 @@ function install(){
  // Twin-Chime Echo (VIP): the guardian rings twice before a cast lands; answering the
  // second chime with the Starbell cancels the cast instead of dodging it. Marks are in
  // cast-remaining game seconds; judging is in wall-clock ms so frame rate cannot shift it.
- const ECHO1=1.40,ECHO2=.60,EARLY=.40,GOOD=150,LATE=40,PERFECT=70,LOCK=800,TEACH_MS=3500;
+ const ECHO1=1.40,ECHO2=.60,EARLY=.40,GOOD=150,LATE=40,PERFECT=70,TEACH_MS=3500;
  const ECHO_KEY="starbell_vip_echo_learned_v1",echoPitch={harbor:1,forest:.94,forge:1.06,sky:1.12,library:.89,starfall:1.19};
  let echoLearnedSession=false;
  const echoLearned=()=>{try{return echoLearnedSession||localStorage.getItem(ECHO_KEY)==="1";}catch{return echoLearnedSession;}};
  const markEchoLearned=()=>{echoLearnedSession=true;try{localStorage.setItem(ECHO_KEY,"1");}catch{}};
- const echoState=b=>{const r=b.regionalCombat;return r.echo||(r.echo={casts:0,hits:0,perfect:0,misses:0,chain:0,chords:0,assist:false,safetyUsed:false,lockUntil:0,flash:null,ding:0});};
+ const echoState=b=>{const r=b.regionalCombat;return r.echo||(r.echo={casts:0,hits:0,perfect:0,misses:0,chain:0,chords:0,assist:false,safetyUsed:false,flash:null,ding:0});};
  // Late side gets +40 ms for touch and audio output latency.
  const echoWindow=(b,late=true)=>GOOD*(echoState(b).assist?2:1)+(late?LATE:0);
  // Wall time per tick, so a chime crossing can be placed inside the frame.
@@ -297,16 +297,15 @@ function install(){
   if(x.done){if(x.chime2&&!x.cracked)echoFlash(b,"late");return;}
   if(!x.chime1)return;
   if(x.cracked){x.done=true;echoFlash(b,"cracked");chime("c5",{rate:.6,volume:.5,cracked:true});notice(b,"裂铃无法回响，快闪避！","A cracked bell can't be echoed. Dodge!");return;}
-  const s=echoState(b);if(t<s.lockUntil)return;
+  // One attempt per cast. Taps in the first half of the ring miss at once; later ones are judged at the second chime.
   if(x.chime2){echoJudge(b,r,t-x.chime2);return;}
-  // Taps in the first half of the ring are too early; later ones are judged at the second chime.
-  if(r.cast.remaining-ECHO2>EARLY){s.lockUntil=t+LOCK;echoFlash(b,"early",LOCK);return;}
+  if(r.cast.remaining-ECHO2>EARLY){echoJudge(b,r,-Infinity);return;}
   x.tap=t;
  }
  function echoJudge(b,r,delta){
   const x=r.cast.echo,s=echoState(b);x.done=true;x.tap=null;s.last=Math.round(delta);
   if(delta>=-echoWindow(b,false)&&delta<=echoWindow(b)){echoHit(b,r,Math.abs(delta)<=PERFECT*(s.assist?2:1));return;}
-  s.chain=0;s.misses++;echoFlash(b,"miss");chime("c5",{rate:.71,volume:.45,cracked:true});
+  s.chain=0;s.misses++;echoFlash(b,delta<0?"early":delta>echoWindow(b)?"late":"miss");chime("c5",{rate:.71,volume:.45,cracked:true});
   if(!s.assist&&s.misses>=2){s.assist=true;}
   if(!s.safetyUsed&&r.supportAvailable&&!r.supportUsed){s.safetyUsed=true;if(useSupport(b,["回响失准，地区伙伴替你挡下了这一击。","Echo missed: your local allies blocked this one."]))return;}
   notice(b,...(s.assist&&s.misses===2?["回响失准！判定已放宽，快闪避。","Echo missed! Timing window widened. Dodge now!"]:["回响失准！快闪避。","Echo missed! Dodge now!"]));paintHud(b);
@@ -354,9 +353,9 @@ function install(){
   btn.dataset.state=state;btn.dataset.cinematic=String(cinematicActive(b));btn.style.setProperty("--echo-ring",String(state==="armed"?2.3-1.3*p:1));
   btn.querySelector(".cb-echo-name").textContent=tr(echoCopy[state]||echoCopy.idle);
   btn.querySelector(".cb-echo-ding").textContent=ding?tr(["叮","Ding"]):"";
-  btn.setAttribute("aria-label",tr(["星铃回响：守卫第二声铃响时点击（G 键）","Starbell echo: tap on the guardian's second chime (G key)"]));
+  btn.setAttribute("aria-label",tr(b.game?.isTouch?["星铃回响：守卫第二声铃响时点击","Starbell echo: tap on the guardian's second chime"]:["星铃回响：守卫第二声铃响时按 G 键","Starbell echo: press G on the guardian's second chime"]));
  }
- window.addEventListener("keydown",e=>{if(e.repeat||e.key?.toLowerCase()!=="g")return;const g=window.__game,b=g?.battle;if(g?.scene!=="battle"||!b?.regionalCombat||document.querySelector("#panel.open"))return;e.preventDefault();echoTap(b,e.timeStamp||performance.now());});
+ window.addEventListener("keydown",e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.key?.toLowerCase()!=="g"||e.target?.closest?.("input,textarea,select,[contenteditable]"))return;const g=window.__game,b=g?.battle;if(g?.scene!=="battle"||!b?.regionalCombat||document.querySelector("#panel.open"))return;e.preventDefault();echoTap(b,e.timeStamp||performance.now());});
  window.addEventListener("pointerdown",()=>{if(window.__game?.battle?.regionalCombat)unlockEcho();},{capture:true,passive:true});
  // Bell Rating (VIP): 1-3 bells from echo accuracy and knockouts, never from clear time.
  const BELL_KEY="starbell_vip_bells_v1";
@@ -465,7 +464,7 @@ function install(){
  const capture=BP.startCaptureSeq;
  BP.startCaptureSeq=function(){if(this.libraryEncounter){if(this.done||this.liveEnemies().length)return;this.libraryEncounter.cleared=true;this.projectiles=[];this.enemyProjectiles=[];this.finish(true);return;}if(this.regionalCombat&&this.enemies.some(e=>e.regionalEnemy))this._lastDropped=this.enemies[0];return capture.call(this);};
  const update=BP.update;
- BP.update=function(dt){if(this.regionalCombat?.cast?.echo?.teach){teachTick(this);return;}const result=update.call(this,dt);if(this.regionalCombat){tick(this,Math.min(.06,Math.max(0,this.libraryEncounter?(this._lastDt??dt*(this.tempoScale??.64)):dt*(this.tempoScale??.64))));activateCompanionTalents(this);if(!this.duoCinematic&&!this.ultCinematic&&!this.duoRun&&!this.game.battleHelpOpen)applyRegionalKeepsake(this,window.State.S,"tick");}if(this.libraryEncounter&&!this.done&&this.t>100){this._timeCapLoss=true;this.finish(false);}return result;};
+ BP.update=function(dt){if(this.regionalCombat?.cast?.echo?.teach){if(this.game.battleHelpOpen)this.regionalCombat.cast.echo.teach=performance.now();else teachTick(this);return;}const result=update.call(this,dt);if(this.regionalCombat){tick(this,Math.min(.06,Math.max(0,this.libraryEncounter?(this._lastDt??dt*(this.tempoScale??.64)):dt*(this.tempoScale??.64))));activateCompanionTalents(this);if(!this.duoCinematic&&!this.ultCinematic&&!this.duoRun&&!this.game.battleHelpOpen)applyRegionalKeepsake(this,window.State.S,"tick");}if(this.libraryEncounter&&!this.done&&this.t>100){this._timeCapLoss=true;this.finish(false);}return result;};
  const playerProjectile=BP.spawnProj;
  BP.spawnProj=function(x,y,ang,spd,dmg,owner,color,r,kind,skill,life){if(this.libraryEncounter?.bossId==="library"&&owner==="me"&&skill&&!skill.isBasic){this.libraryEncounter.lastSkill={element:skill.element,color,spd,kind,homing:skill.homing,grow:skill.grow};}return playerProjectile.call(this,x,y,ang,spd,dmg,owner,color,r,kind,skill,life);};
  const enemyAI=BP.updateEnemyAI;
