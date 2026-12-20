@@ -6,9 +6,11 @@ import path from "node:path";
 import {createHmac,randomBytes} from "node:crypto";
 
 export const VIP_GAMES_PLACEHOLDER="const VIP_GAME_FILES = {};";
-// Games served only from their VIP copy. The build fails if a listed copy is missing or an unlisted one appears,
-// so a lost copy can never fall back to the public game.
-export const VIP_ISOLATED_GAMES=["cat-bond"];
+// Games served only from their VIP copy: one marker file per game in scripts/vip-isolated/<slug>, so per-game PRs
+// never edit a shared line. The build fails if a marked copy is missing or an unmarked one appears, so a lost
+// copy can never fall back to the public game.
+const MARKERS=new URL("./vip-isolated/",import.meta.url);
+export const VIP_ISOLATED_GAMES=fs.existsSync(MARKERS)?fs.readdirSync(MARKERS).filter(f=>/^[a-z0-9-]+$/.test(f)).sort():[];
 const TYPES={".html":"text/html; charset=utf-8",".js":"application/javascript",".mjs":"application/javascript",".css":"text/css",".json":"application/json",".webmanifest":"application/manifest+json",".svg":"image/svg+xml",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".avif":"image/avif",".gif":"image/gif",".ogg":"audio/ogg",".mp3":"audio/mpeg",".wav":"audio/wav",".woff2":"font/woff2",".mp4":"video/mp4",".txt":"text/plain; charset=utf-8",".md":"text/markdown; charset=utf-8",".xml":"application/xml"};
 const files=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(d,e.name)):[path.join(d,e.name)]);
 

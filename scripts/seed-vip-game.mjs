@@ -93,16 +93,17 @@ export function seedVipGame(slug,{root=VIP_GAMES_ROOT,reseed=false}={}){
   if(!VIP_GAME_SLUGS.includes(slug))throw Error("Not a VIP game: "+slug);
   const dest=path.join(root,slug);
   if(fs.existsSync(dest)&&!reseed)throw Error(dest+" exists; it is the VIP source now. Pass --reseed only to discard VIP edits.");
-  const {own,shared}=closure(slug);fs.rmSync(dest,{recursive:true,force:true});
+  const {own,shared}=closure(slug);
+  // Check every source before touching the current copy, so a failed reseed never leaves it half-written.
+  for(const s of shared)if(!fs.existsSync(path.join(PUB,s)))throw Error("Generated VIP dependency missing (run scripts/fetch-cat-music.sh): "+s);
+  fs.rmSync(dest,{recursive:true,force:true});
   const put=(src,rel)=>{
     const d=path.join(dest,rel);fs.mkdirSync(path.dirname(d),{recursive:true});
     if(TEXT.test(src))fs.writeFileSync(d,transform(fs.readFileSync(src,"utf8"),slug,shared,rel));else fs.copyFileSync(src,d);
   };
   for(const f of own)put(f,path.relative(path.join(PUB,slug),f));
   for(const s of shared){
-    const src=path.join(PUB,s);
-    if(!fs.existsSync(src))throw Error("Generated VIP dependency missing (run scripts/fetch-cat-music.sh): "+s);
-    put(src,"_shared/"+s);
+    put(path.join(PUB,s),"_shared/"+s);
   }
   const problems=lintVipTree(dest);
   if(problems.length){fs.rmSync(dest,{recursive:true,force:true});throw Error(problems.join("\n"));}

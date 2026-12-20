@@ -104,12 +104,15 @@ async function isolatedAsset(request,env,url,plain){
     if(VIP_GAME_FILES[plain+"/index.html"])return new Response(null,{status:308,headers:noStore({Location:"/vip/content"+plain+"/"+url.search})});
     return vipNotFound();
   }
-  // No client headers are forwarded: no Range or conditional request, so the blob always comes back whole as 200.
-  const upstream=await env.ASSETS.fetch(new Request(new URL(VIP_STARBELL_STORE+entry[0],request.url).toString(),{method:request.method==="HEAD"?"HEAD":"GET"}));
-  if(upstream.status!==200){await upstream.body?.cancel();return new Response("VIP asset unavailable",{status:502,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});}
+  // Only a media Range is forwarded (audio seeking); text is always fetched whole so references can be rewritten.
+  const text=/(text\/|javascript|json|xml)/i.test(entry[1]),range=!text&&request.headers.get("Range");
+  const upstream=await env.ASSETS.fetch(new Request(new URL(VIP_STARBELL_STORE+entry[0],request.url).toString(),{method:request.method==="HEAD"?"HEAD":"GET",headers:range?{Range:range}:{}}));
+  if(upstream.status!==200&&!(range&&upstream.status===206)){await upstream.body?.cancel();return new Response("VIP asset unavailable",{status:502,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});}
   const headers=noStore({"Content-Type":entry[1]});
+  if(!text)headers.set("Accept-Ranges","bytes");
+  if(upstream.status===206){headers.set("Content-Range",upstream.headers.get("Content-Range")||"");return new Response(request.method==="HEAD"?null:upstream.body,{status:206,headers});}
   if(request.method==="HEAD"){await upstream.body?.cancel();return new Response(null,{status:200,headers});}
-  if(!/(text\/|javascript|json|xml)/i.test(entry[1]))return new Response(upstream.body,{status:200,headers});
+  if(!text)return new Response(upstream.body,{status:200,headers});
   return new Response(rewriteVipReferences(await upstream.text(),plain),{status:200,headers});
 }
 async function protectedAsset(request,env,url){

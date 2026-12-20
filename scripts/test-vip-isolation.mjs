@@ -1,4 +1,4 @@
-// VIP / public isolation contract for the seven isolated games (Starbell has its own pin and tests).
+// VIP / public isolation contract for the games in VIP_ISOLATED_GAMES (Starbell has its own pin and tests).
 // 1. Each game owns a complete VIP copy in src/vip-games/<slug>/ that loads nothing from the public tree.
 // 2. Two-way: a public edit leaves every served VIP byte unchanged; a VIP edit changes only its own VIP entries
 //    and no public byte. Both are measured through the real Worker against a staged store.
@@ -13,6 +13,7 @@ import {createHash,randomBytes} from "node:crypto";
 import {pathToFileURL} from "node:url";
 
 const {VIP_ISOLATED_GAMES:SLUGS}=await import("./stage-vip-games.mjs");
+assert.ok(SLUGS.length>0,"no isolated VIP game is marked in scripts/vip-isolated/");
 const ROOT="src/vip-games";
 // A and B: the first and last isolated games; edits and routing probes use them so the test fits any staged subset.
 const A=SLUGS[0],B=SLUGS.at(-1);
@@ -72,7 +73,9 @@ function stage(publicRoot,vipRoot,plan){
   const env={VIP_ACCESS_CODE:secret,ASSETS:{async fetch(r){
     const p=decodeURIComponent(new URL(r.url).pathname).replace(/\/{2,}/g,"/");reads.push(p);
     const f=path.join(out,p.endsWith("/")?p+"index.html":p);
-    return fs.existsSync(f)&&fs.statSync(f).isFile()?new Response(fs.readFileSync(f),{status:200}):new Response("nf",{status:404});
+    if(!fs.existsSync(f)||!fs.statSync(f).isFile())return new Response("nf",{status:404});
+    const b=fs.readFileSync(f),m=/^bytes=(\d+)-(\d+)$/.exec(r.headers.get("Range")||"");
+    return m?new Response(b.subarray(+m[1],+m[2]+1),{status:206,headers:{"Content-Range":"bytes "+m[1]+"-"+m[2]+"/"+b.length}}):new Response(b,{status:200});
   }}};
   return {out,env,reads};
 }
@@ -96,7 +99,7 @@ async function served(mod,s,plan){
 }
 const changed=(a,b)=>Object.keys({...a,...b}).filter(k=>a[k]!==b[k]).sort();
 const work=path.join(tmp,"src");
-// The public side: the seven game directories and every root-level shared file (the rest of public/ is unrelated).
+// The public side: the isolated game directories and every root-level shared file (the rest of public/ is unrelated).
 for(const e of fs.readdirSync("public",{withFileTypes:true}))if(e.isFile()||SLUGS.includes(e.name))fs.cpSync(path.join("public",e.name),path.join(work,"public",e.name),{recursive:true});fs.cpSync(ROOT,path.join(work,"vip"),{recursive:true});
 try{
   const base=await worker(path.join(work,"vip")),s0=stage(path.join(work,"public"),path.join(work,"vip"),base.plan);
@@ -156,8 +159,14 @@ try{
   // Blobs are not routable through the Worker by any name; the store is refused before the gate.
   const blob=Object.values(base.plan.manifest)[0][0];
   for(const p of ["/"+store+"/"+blob,"/vip/content/"+store+"/"+blob,"/vip/content/"+store+"/","/vip/content/VIPSTORE/"+store.slice(9)+"/","/vip/content/vip/","/vip/_b/"+blob.slice(3)])assert.equal((await get(p)).status,404,p);
-  // Range and conditional headers are not forwarded: always a whole 200.
+  // Text ignores Range and conditionals (always a whole 200, so references are rewritten); media keeps byte ranges.
   let r=await get("/vip/content/"+A+"/",{headers:{...c.headers,Range:"bytes=0-9","If-None-Match":"*"}});assert.equal(r.status,200);assert.ok((await r.text()).length>100);
+  const media=Object.entries(base.plan.manifest).find(([,e])=>/^(audio|image)\//.test(e[1]));
+  if(media){
+    r=await get("/vip/content"+media[0],{headers:{...c.headers,Range:"bytes=2-9"}});
+    assert.equal(r.status,206,media[0]+" Range");assert.equal(r.headers.get("Accept-Ranges"),"bytes");assert.match(r.headers.get("Content-Range"),/^bytes 2-9\/\d+$/);
+    assert.deepEqual(Buffer.from(await r.arrayBuffer()),fs.readFileSync(path.join(ROOT,media[0])).subarray(2,10),"the range comes from the VIP copy");
+  }
   r=await get("/vip/content/"+A+"/",{method:"HEAD",headers:c.headers});assert.equal(r.status,200);assert.equal(r.headers.get("Content-Type"),"text/html; charset=utf-8");assert.equal(r.headers.get("Cache-Control"),"no-store, max-age=0");
   // A store miss is an error, never a fallback.
   fs.rmSync(path.join(s0.out,store,base.plan.manifest["/"+B+"/index.html"][0]),{recursive:true});
