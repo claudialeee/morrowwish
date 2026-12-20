@@ -134,6 +134,7 @@
   sync();return enabled;
  }
  function toggle(){
+  gestureSeen=true; // Only ever called from a player's tap on a music control.
   if(enabled&&(blocked||audio?.paused||!audio))return play();
   return setEnabled(!enabled);
  }
@@ -154,7 +155,7 @@
  }
  function unlock(evt){
   if(evt.type==='keydown'&&['Tab','Escape','Shift','Alt','Control','Meta'].includes(evt.key))return;
-  if(evt.target?.closest?.('[data-mw-music]'))return; // Prevent pointerdown + click double-toggle.
+  if(evt.target?.closest?.('[data-mw-music], .mw-settings-music'))return; // Prevent pointerdown + click double-toggle.
   gestureSeen=true;
   if(enabled&&(!audio||audio.paused))play();
  }
