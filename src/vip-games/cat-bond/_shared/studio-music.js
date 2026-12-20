@@ -42,7 +42,7 @@
  let scene='yard',duckTimer=null;
  // Bundled CC0 recording used when the streamed track errors or stalls; kept for the rest of the session.
  const localTrack={title:'Happy Clappy Loop',zh:'欢乐拍手',credit:'OwlishMedia · OpenGameArt CC0',url:'/cat-bond/_shared/audio/cat-happy-clappy.ogg'};
- let cdnFailed=false,stallTimer=null;
+ let cdnFailed=false,stallTimer=null,everPlayed=false; // everPlayed: the current source has started at least once
  const active=()=>slug==='cat-bond'&&scene==='battle'?combatTrack:track;
  const srcFor=()=>slug==='cat-bond'&&cdnFailed?localTrack.url:active().url;
  const KEY='morrowwish-music-enabled';
@@ -75,7 +75,7 @@
   audio.setAttribute('playsinline','');
   audio.setAttribute('aria-hidden','true');
   audio.src=srcFor();
-  audio.addEventListener('playing',()=>{clearTimeout(stallTimer);stallTimer=null;blocked=false;unavailable=false;sync()});
+  audio.addEventListener('playing',()=>{everPlayed=true;clearTimeout(stallTimer);stallTimer=null;blocked=false;unavailable=false;sync()});
   audio.addEventListener('pause',()=>{if(enabled&&!document.hidden&&!audio.ended){blocked=!audio.error;sync()}});
   audio.addEventListener('error',()=>{
    if(useLocalTrack())return;
@@ -125,7 +125,7 @@
   if(audio&&cdnFailed){audio.volume=active().volume;sync();if(enabled&&gestureSeen&&audio.paused)play();return true;}
   if(audio){
    audio.pause();clearTimeout(stallTimer);stallTimer=null;
-   audio.src=srcFor();audio.volume=active().volume;audio.load();
+   audio.src=srcFor();everPlayed=false;audio.volume=active().volume;audio.load();
   }
   unavailable=false;blocked=false;sync();
   if(enabled&&gestureSeen)play();
@@ -172,8 +172,9 @@
   if(evt.target?.closest?.('[data-mw-music]'))return; // Prevent pointerdown + click double-toggle.
   gestureSeen=true;
   if(enabled&&(!audio||audio.paused))play();
-  // A stream that hangs while "playing" never re-arms the stall timer; the first gesture falls back.
-  else if(enabled&&slug==='cat-bond'&&!cdnFailed&&!stallTimer&&audio.readyState<3)useLocalTrack();
+  // A stream that never started and has no stall timer left falls back on the next gesture; a brief rebuffer of a
+  // stream that already played does not.
+  else if(enabled&&slug==='cat-bond'&&!cdnFailed&&!stallTimer&&!everPlayed&&audio.readyState<3)useLocalTrack();
  }
  document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
  document.addEventListener('keydown',unlock,true);

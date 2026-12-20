@@ -307,6 +307,8 @@
     const visualScale=.86;
     const artW=92*visualScale,artH=105*visualScale;
     ctx.drawImage(jiafeiSprite,-artW/2,36-artH,artW,artH);
+    // VIP Journal charm on Pudding's chest.
+    if(o.charm&&window.CBBreedFeatures)window.CBBreedFeatures.charm(ctx,2,10,o.charm.shape,o.charm.color,1.3);
     if(growth?.gem){ctx.font='12px system-ui';ctx.fillStyle=growth.gemColor||'#e8bb68';ctx.fillText('✦',20,-47);}
     ctx.restore();
     return true;

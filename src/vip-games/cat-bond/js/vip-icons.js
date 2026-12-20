@@ -24,12 +24,14 @@ const style=document.createElement('style');style.id='cb-vip-icons';style.textCo
 const SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION','SELECT','TITLE','NOSCRIPT','CANVAS','svg','SVG']);
 function skip(node){
  for(let el=node.parentNode;el&&el.nodeType===1;el=el.parentNode){
-  if(SKIP.has(el.nodeName)||el.classList?.contains('cb-ico')||el.isContentEditable)return true;
+  if(SKIP.has(el.nodeName)||el.classList?.contains('cb-ico')||el.classList?.contains('cb-ico-run')||el.isContentEditable)return true;
  }
  return false;
 }
-function swapText(node){
- const text=node.nodeValue;if(!node.parentNode||!text||!ANY.test(text)||skip(node))return;
+// A split text node keeps its full string, in both languages, on the run wrapper. i18n would otherwise
+// translate the pieces one by one and lose phrases that start with a pictograph.
+const lang=()=>window.MorrowwishI18n?.get?.()==='zh'?'zh':'en';
+function fill(run,text){
  const frag=document.createDocumentFragment();
  for(const piece of text.split(SPLIT())){
   if(!piece)continue;
@@ -39,7 +41,15 @@ function swapText(node){
   span.className='cb-ico';span.dataset.ic=String(i);
   span.textContent=piece;frag.appendChild(span);
  }
- node.parentNode.replaceChild(frag,node);
+ run.replaceChildren(frag);run.dataset.shown=lang();
+}
+function swapText(node){
+ const text=node.nodeValue;if(!node.parentNode||!text||!ANY.test(text)||skip(node))return;
+ const run=document.createElement('span');run.className='cb-ico-run';
+ const I=window.CatBondI18n;
+ run.dataset.zh=I?.toChinese?I.toChinese(text):text;run.dataset.en=I?.toEnglish?I.toEnglish(text):text;
+ fill(run,run.dataset[lang()]||text);
+ node.parentNode.replaceChild(run,node);
 }
 function scan(root){
  if(!root)return;
@@ -50,15 +60,27 @@ function scan(root){
  const found=[];while(walker.nextNode())found.push(walker.currentNode);
  found.forEach(swapText);
 }
+// i18n translates text nodes one by one. When it rewrites a piece of a run, the run is rebuilt from its saved full
+// string in the current language; a rebuild that already matches is a no-op, so the two observers settle.
+function refill(runs){
+ const L=lang();
+ runs.forEach(run=>{const t=run.dataset[L];if(run.isConnected&&t&&run.textContent!==t)fill(run,t);});
+}
 const observer=new MutationObserver(list=>{
+ const touched=new Set();
  for(const m of list){
+  const host=(m.type==='characterData'?m.target.parentElement:m.target)?.closest?.('.cb-ico-run');
+  if(host){touched.add(host);continue;}
   if(m.type==='characterData')swapText(m.target);
   else m.addedNodes.forEach(scan);
  }
+ if(touched.size)refill(touched);
 });
-// Start after the page's scripts: i18n's observer then translates whole strings before icons split them.
+// Start before i18n mounts (this script loads first), so each run saves the page's own Chinese source string.
 function start(){scan(document.body);observer.observe(document.body,{childList:true,subtree:true,characterData:true});}
-if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+// Backstop after a language switch, for runs whose pieces i18n left unchanged.
+window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>setTimeout(()=>refill(document.querySelectorAll('.cb-ico-run')),0),0));
 
 // Canvas: draw icon images inline where a string contains a pictograph.
 const images=chars.map(c=>{const im=new Image();im.decoding='async';im.src=url(art.chars[c]);return im;});

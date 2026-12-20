@@ -13,7 +13,9 @@ const APPROACHES=[
  {id:'soothe',zh:'安抚',en:'Soothe',icon:'approach-soothe',key:'2'},
  {id:'treat',zh:'喂小鱼干',en:'Treat',icon:'approach-treat',key:'3',cost:1}
 ];
-const PICK_SECONDS=8;
+const PICK_SECONDS=8,INPUT_GUARD_MS=450;
+// Treat costs a fish; mastery rematches and an empty pantry make it free, so a Hungry read is always possible.
+const treatCost=b=>b?.masteryChallenge||(window.State?.S?.fish||0)<1?0:1;
 const en=()=>window.MorrowwishI18n?.get?.()!=='zh';
 function temperament(sp){
  const el=window.Skills?.elementOf?.(sp?.id)||'';
@@ -55,16 +57,18 @@ P.startCaptureSeq=function(){
 };
 function openPick(b){
  const tries=b._befriendTries||(b._befriendTries=[]);
- b.befriendPick={t:PICK_SECONDS,max:PICK_SECONDS,second:tries.length>0};
+ b.befriendPick={t:PICK_SECONDS,max:PICK_SECONDS,second:tries.length>0,openedAt:performance.now()};
  window.MorrowwishAudio?.effect?.('capture');
  renderPick(b);
 }
 function closePick(b){b.befriendPick=null;document.getElementById('cb-befriend')?.remove();document.removeEventListener('keydown',b._befriendKeys,true);}
 function choose(b,id,timeout=false){
  if(!b.befriendPick)return;
+ // Clicks and keys still flying from the fight must not pick for the player.
+ if(!timeout&&performance.now()-b.befriendPick.openedAt<INPUT_GUARD_MS)return;
  const m=b.vipMood,right=MOODS[m.mood].approach===id;
  const A=APPROACHES.find(a=>a.id===id);
- if(A?.cost&&!timeout){if((window.State?.S?.fish||0)<A.cost)return;window.State.S.fish-=A.cost;b.game?.refreshHUD?.();}
+ if(A?.cost&&!timeout&&treatCost(b)){window.State.S.fish-=1;b.game?.refreshHUD?.();}
  const second=b.befriendPick.second;
  closePick(b);
  if(timeout||right||second){
@@ -79,7 +83,13 @@ function choose(b,id,timeout=false){
  // Wrong first approach: the cat springs back a little and the fight goes on.
  b._befriendTries.push(id);
  const e=b._lastDropped||b.enemies?.[b.enemies.length-1];
- if(e){e.alive=true;e.captured=false;e.hp=Math.max(1,(e.maxhp||1)*.3);e.inv=1.2;e.pose='idle';}
+ if(e){
+  e.alive=true;e.captured=false;e.hp=Math.max(1,(e.maxhp||1)*.3);e.inv=1.2;e.pose='idle';e._befriendHopUntil=b.t+1.2;
+  // Hop a short way back from the nearest fighter, staying inside the arena.
+  const f=(b.team||[]).filter(x=>x.alive).sort((u,v)=>Math.hypot(u.x-e.x,u.y-e.y)-Math.hypot(v.x-e.x,v.y-e.y))[0];
+  if(f){const dx=e.x-f.x,dy=e.y-f.y,d=Math.hypot(dx,dy)||1,W=b.W||960,H=b.H||600;
+   e.x=Math.max(60,Math.min(W-60,e.x+dx/d*56));e.y=Math.max(H*.3,Math.min(H-90,e.y+dy/d*36));}
+ }
  b.captureReady=false;b._lastDropped=null;
  b.game?.toast?.(en()?'Not quite! It hops away. Look at its mood and try again.':'不太对！它跳开了。看看它的心情再试一次。');
  window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id,right:false});
@@ -92,25 +102,26 @@ function tickPick(b,dt){
 function renderPick(b){
  document.getElementById('cb-befriend')?.remove();
  const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries||[];
- const fish=window.State?.S?.fish||0,ic=n=>window.CBIcons?.html?.(n,'')||'',coarse=matchMedia('(pointer:coarse)').matches;
+ const ic=n=>window.CBIcons?.html?.(n,'')||'',coarse=matchMedia('(pointer:coarse)').matches,cost=treatCost(b);
  const box=document.createElement('div');box.id='cb-befriend';box.setAttribute('role','dialog');
  box.setAttribute('aria-label',E?'How will you befriend it?':'你要怎样和它交朋友？');
  const hint=p.second?(E?M.hintEn+'. Any approach works now.':M.hintZh+'。现在任何方式都可以。'):(E?M.hintEn:M.hintZh);
  box.innerHTML='<div class="cbb-card"><div class="cbb-mood" style="--mood:'+M.color+'">'+ic('mood-'+m.mood)+
   '<b>'+(E?'Mood: ':'心情：')+(E?M.en:M.zh)+'</b></div><p class="cbb-title">'+(E?'Its spirit is calm. How will you befriend it?':'它的斗志平静下来了。你要怎样和它交朋友？')+
   '</p><p class="cbb-hint">'+hint+'</p><div class="cbb-row">'+APPROACHES.map(a=>{
-   const off=tried.includes(a.id)||(a.cost&&fish<a.cost);
+   const off=tried.includes(a.id);
    return '<button type="button" data-approach="'+a.id+'"'+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+(E?a.en:a.zh)+
-    '</span><small>'+(a.cost?(E?'1 fish':'1 小鱼干'):coarse?(E?'free':'免费'):(E?'key ':'按键 ')+a.key)+'</small></button>';}).join('')+
+    '</span><small>'+(a.cost&&cost?(E?'1 fish':'1 小鱼干'):coarse||a.cost?(E?'free':'免费'):(E?'key ':'按键 ')+a.key)+'</small></button>';}).join('')+
   '</div><div class="cbb-timer" aria-hidden="true"><i></i></div><p class="cbb-foot">'+
-  (p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
+  (b.masteryChallenge?(E?'Rematch: the right read is needed for S. No coins or bond here.':'重赛：选对才能拿 S，不发金币和默契。')
+   :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
    :(E?'Right choice: +15 bond, +12 coins and an S grade is possible.':'选对了：默契 +15、金币 +12，并且可以拿到 S 评价。'))+'</p></div>';
  (document.getElementById('stage')||document.body).appendChild(box);
  box.querySelectorAll('[data-approach]').forEach(btn=>btn.addEventListener('click',ev=>{ev.stopPropagation();choose(b,btn.dataset.approach);}));
  b._befriendKeys=ev=>{const a=APPROACHES.find(x=>x.key===ev.key);if(!a||!b.befriendPick)return;
   const btn=box.querySelector('[data-approach="'+a.id+'"]');if(btn&&!btn.disabled){ev.preventDefault();ev.stopPropagation();choose(b,a.id);}};
  document.addEventListener('keydown',b._befriendKeys,true);
- box.querySelector('[data-approach]:not([disabled])')?.focus?.({preventScroll:true});
+ setTimeout(()=>{if(box.isConnected)box.querySelector('[data-approach]:not([disabled])')?.focus?.({preventScroll:true});},INPUT_GUARD_MS);
 }
 // Mood badge over the wild cat.
 const draw=P.draw;
@@ -128,6 +139,11 @@ P.draw=function(ctx){
  const label=en()?M.en:M.zh;ctx.strokeText(label,x,y+s*.72+12);ctx.fillText(label,x,y+s*.72+12);
  ctx.restore();return r;
 };
+// The wrong-pick hop is a real breather: nothing, including damage over time, lands during it.
+const hurt=P.hurtEnemy;
+if(hurt)P.hurtEnemy=function(e){if(e&&e._befriendHopUntil>this.t)return;return hurt.apply(this,arguments);};
+// The dialog is built per language, so a language switch rebuilds an open one.
+window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{const b=window.__game?.battle;if(b?.befriendPick)renderPick(b);},0));
 const finish=P.finish;
 P.finish=function(win){closePick(this);return finish.call(this,win);};
 // Grading and rewards in Game.
@@ -137,13 +153,17 @@ if(G){
  G.gradeBattle=function(b){
   const out=grade.call(this,b),res=b?.befriendResult||null;out.befriend=res;
   if(out.grade==='S'&&!res?.right){out.grade='A';out.bonusCoins=24;out.bonusFish=1;out.befriendCapped=true;}
-  if(res?.right&&!b._befriendPaid){b._befriendPaid=true;out.bonusCoins+=12;}
+  if(res&&b.masteryChallenge)res.practice=true;
+  if(res?.right&&!res.practice&&!b._befriendPaid){b._befriendPaid=true;out.bonusCoins+=12;}
   return out;
  };
  const mastery=G.recordBattleMastery;
  G.recordBattleMastery=function(wild,performance,cat){
-  if(performance?.befriend?.right&&cat)cat.affinity=Math.min(100,(cat.affinity||0)+15);
-  window.CBJournal?.recordBefriend?.(wild,performance,cat);
+  const r=performance?.befriend;
+  if(r&&!r.practice){
+   if(r.right&&cat)cat.affinity=Math.min(100,(cat.affinity||0)+15);
+   window.CBJournal?.recordBefriend?.(wild,performance,cat);
+  }
   return mastery.call(this,wild,performance,cat);
  };
 }
@@ -151,7 +171,9 @@ function resultLine(perf,E){
  const r=perf?.befriend;if(!r)return '';
  const M=MOODS[r.mood],A=APPROACHES.find(a=>a.id===r.approach);
  const how=r.timeout?(E?'you hesitated':'你犹豫了'):(E?A.en:A.zh);
- const text=r.right?(E?'Befriended: '+M.en+' cat × '+how+'. Perfect read! +12 coins, +15 bond':'交友：'+M.zh+'的猫 × '+how+'，读懂它了！金币 +12、默契 +15')
+ const text=r.practice?(r.right?(E?'Rematch read: '+M.en+' cat × '+how+'. Right!':'重赛读心：'+M.zh+'的猫 × '+how+'，选对了！')
+   :(E?'Rematch read: '+M.en+' cats want '+APPROACHES.find(a=>a.id===M.approach).en+'.':'重赛读心：'+M.zh+'的猫想要「'+APPROACHES.find(a=>a.id===M.approach).zh+'」。'))
+  :r.right?(E?'Befriended: '+M.en+' cat × '+how+'. Perfect read! +12 coins, +15 bond':'交友：'+M.zh+'的猫 × '+how+'，读懂它了！金币 +12、默契 +15')
   :(E?'Befriended: '+M.en+' cat × '+how+'. '+M.en+' cats want '+APPROACHES.find(a=>a.id===M.approach).en+'; S needs the right read':
    '交友：'+M.zh+'的猫 × '+how+'。'+M.zh+'的猫想要「'+APPROACHES.find(a=>a.id===M.approach).zh+'」；选对才能拿 S');
  return '<small class="grade-explain cbb-result'+(r.right?' right':'')+'">'+text+'</small>';

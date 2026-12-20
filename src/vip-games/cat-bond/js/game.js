@@ -28,7 +28,7 @@ class Game {
     this.touchAutoFire=false; // manual phone players can focus on moving and skill timing
     this._worldTouch = null; // map: tap to walk / drag to pan
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', () => {this.resize();if(this.battle)this.syncBattleControlHelp?.();});
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 100));
     window.addEventListener('morrowwish-language-change',()=>{
       if(this.scene==='battle'){

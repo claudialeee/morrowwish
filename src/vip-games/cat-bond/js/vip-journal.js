@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const en=()=>window.MorrowwishI18n?.get?.()!=='zh';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic=(n,l='')=>window.CBIcons?.html?.(n,l)||'';
 const CHARMS={
  moon:{shape:'moon',color:'#c3b2ea',zh:'月牙',en:'Moon'},
@@ -89,16 +90,16 @@ function catPage(cat,j){
  const story=info?(E?'Met as a '+M.en.toLowerCase()+' cat · '+(A?A.en:'shy hello')+(info.right?' · a perfect read':'')
   :'相遇时'+M.zh+' · '+(A?A.zh:'犹豫的招呼')+(info.right?' · 完美读心':'')):(E?'Joined before the Journal began':'在手账开始之前就加入了');
  return '<article class="cbj-cat" data-uid="'+cat.uid+'"><canvas width="84" height="84" data-journal-thumb="'+cat.uid+'"></canvas><div>'+
-  (()=>{const nm=window.State.catName?.(cat)||cat.name||'',br=sp?window.GameData.speciesName(sp):'';
+  (()=>{const nm=esc(window.State.catName?.(cat)||cat.name||''),br=sp?window.GameData.speciesName(sp):'';
    return '<h3>'+nm+(br&&br!==nm?' <small>'+br+'</small>':'')+'</h3>';})()+
-  '<p>'+story+'</p><p class="cbj-meta">'+(partner?(E?'Best partner: ':'最佳搭档：')+window.State.catName(partner)+' · '+(E?'trust ':'默契 ')+Math.round(best[1].value||0):(E?'No duo partner yet':'还没有双猫搭档'))+
+  '<p>'+story+'</p><p class="cbj-meta">'+(partner?(E?'Best partner: ':'最佳搭档：')+esc(window.State.catName(partner))+' · '+(E?'trust ':'默契 ')+Math.round(best[1].value||0):(E?'No duo partner yet':'还没有双猫搭档'))+
   (info?.fights?' · '+(E?'Journal fights: ':'手账战斗：')+info.fights:'')+'</p>'+
   (j.charms.length?'<div class="cbj-charms" role="group" aria-label="'+(E?'Collar charm':'项圈挂饰')+'">'+
    j.charms.map(id=>'<button type="button" data-wear="'+id+'" aria-pressed="'+(worn===id)+'" title="'+(E?CHARMS[id].en:CHARMS[id].zh)+'">'+ic('charm-'+id,E?CHARMS[id].en:CHARMS[id].zh)+'</button>').join('')+
    (worn?'<button type="button" data-wear="" class="cbj-off">'+(E?'Remove':'取下')+'</button>':'')+'</div>':'')+
   '</div></article>';
 }
-function open(){
+function open(rerender){
  const UI=window.UI;if(!UI?.panel)return;check();
  const j=J(),E=en(),cats=window.State?.S?.cats||[],done=QUESTS.filter(q=>j.done[q.id]).length;
  const quests=QUESTS.map(q=>{const ok=!!j.done[q.id],r=q.reward;
@@ -113,9 +114,11 @@ function open(){
  host?.querySelectorAll('canvas[data-journal-thumb]').forEach(cv=>{const cat=cats.find(c=>c.uid===cv.dataset.journalThumb);
   if(cat)window.CatArt?.renderCatThumb?.(cv,window.GameData.speciesById(cat.species),cat);});
  host?.querySelectorAll('[data-wear]').forEach(btn=>btn.addEventListener('click',()=>{
-  wear(btn.closest('[data-uid]')?.dataset.uid,btn.dataset.wear);open();}));
- window.arcadeMetric?.('vip_journal_open',{quests:done});
+  wear(btn.closest('[data-uid]')?.dataset.uid,btn.dataset.wear);open(true);}));
+ if(!rerender)window.arcadeMetric?.('vip_journal_open',{quests:done});
 }
+// The Journal builds its text per language, so a language switch redraws an open Journal.
+window.addEventListener('morrowwish-language-change',()=>setTimeout(()=>{if(document.querySelector('#panel.open .cbj-quests'))open(true);},0));
 function refreshDot(){
  const btn=document.querySelector('#tabbar [data-tab="journal"]');if(!btn)return;
  const j=J();btn.classList.toggle('cbj-new',!!j&&j.seen!==Object.keys(j.done).length);

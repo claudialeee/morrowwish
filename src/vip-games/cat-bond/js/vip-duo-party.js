@@ -6,7 +6,8 @@ const stage=new Image();stage.decoding='async';
 let ready=false;
 stage.onload=()=>{ready=stage.naturalWidth===3584&&stage.naturalHeight===2592;
  window.dispatchEvent(new Event(ready?'cat-bond-premium-art-ready':'cat-bond-premium-art-error'));};
-stage.onerror=()=>{ready=false;};
+let stageFailed=false;
+stage.onerror=()=>{ready=false;stageFailed=true;window.dispatchEvent(new Event('cat-bond-premium-art-error'));};
 const src=(window.CatBondDuoAssetBase||'assets/')+'duo-stage-clean-21x3-v1.webp?v=clean-21x3-v1';
 if(window.MWMedia)window.MWMedia.image(stage,src);else stage.src=src;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
@@ -80,4 +81,7 @@ Object.defineProperty(prem,'draw',{value:draw,writable:true,configurable:true});
 Object.defineProperty(prem,'ready',{get:()=>ready,configurable:true});
 Object.defineProperty(prem,'lastLayout',{get:()=>lastLayout,configurable:true});
 Object.defineProperty(prem,'partyCats',{value:true,configurable:true});
+// The portrait strike draws the same clean stage, so a cast waits on that image, not the unused portrait painting.
+Object.defineProperty(prem,'preparePortrait',{value:()=>({status:ready?'ready':stageFailed?'error':'loading'}),writable:true,configurable:true});
+Object.defineProperty(prem,'portraitReady',{value:()=>ready,writable:true,configurable:true});
 })();
