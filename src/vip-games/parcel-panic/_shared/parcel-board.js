@@ -4,7 +4,7 @@ const HUB=window.MWParcelHub;
 const COL=["#47ddfc","#ffcb68","#fd79a8"],INK="#20304a";
 const T={
  en:{shift:["MORNING SORT","LOADING BAY","EXPRESS RUSH","MYSTERY BOXES","EVENING PEAK"],ot:"OVERTIME",
-  rule:["Tap the dock that matches each parcel. Sort inside the gold zone for PERFECT ×2.",
+  rule:["Tap the dock that matches each parcel. Sort inside the gold zone for PERFECT ×2. Warm-up: mistakes here cannot end your day.",
    "Full trucks drive off for a moment. Park a parcel on the shelf, then tap the shelf to load it.",
    "Express parcels score triple, but a miss puts two parcels on the returns pile.",
    "Mystery boxes stay grey until they pass under the scanner light.",
@@ -18,7 +18,7 @@ const T={
   otPays:"Overtime pays ×2. Keep the line moving!",ready:"GET READY",waitTruck:"Truck not back yet",
   keys:"Keys 1 2 3 · Space = shelf"},
  zh:{shift:["早班分拣","装车时间","加急高峰","盲盒到货","晚高峰"],ot:"加班",
-  rule:["点和包裹同色的装货口。在金色区域里分拣，记「完美」，得分翻倍。",
+  rule:["点和包裹同色的装货口。在金色区域里分拣，记「完美」，得分翻倍。这是热身班，出错也不会让你提前收工。",
    "货车装满会开走一会儿。先把包裹放上暂存架，等车回来，再点暂存架装车。",
    "加急件得分三倍，但送错或掉落，会有两件进退货堆。",
    "盲盒一开始是灰色的，经过扫描灯才显出颜色。",

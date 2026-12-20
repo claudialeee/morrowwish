@@ -38,7 +38,7 @@ function createSim(seed){
  const front=()=>s.parcels.reduce((a,p)=>!a||p.p>a.p?p:a,null);
  function miss(p,cause,dock){
   s.parcels=s.parcels.filter(x=>x!==p);
-  const cost=p.kind==="express"?2:1;s.returns=Math.min(MAX_RETURNS,s.returns+cost);s.streak=0;s.stats.misses++;if(!s.dayDone)s.dayMisses++;
+  const cost=p.kind==="express"?2:1;s.returns=Math.min(s.shift===0?MAX_RETURNS-1:MAX_RETURNS,s.returns+cost);s.streak=0;s.stats.misses++;if(!s.dayDone)s.dayMisses++;
   emit({type:"miss",cause,dock,kind:p.kind,color:p.color,cost});
   if(s.returns>=MAX_RETURNS){s.phase="over";emit({type:"over"});}
  }
