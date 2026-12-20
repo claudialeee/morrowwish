@@ -1254,8 +1254,11 @@ class Game {
     if(basic&&this.isTouch)basic.textContent=english?'Tap':'点按';
     const helpBtn=document.getElementById('battle-help-toggle');
     if(helpBtn){
-      const label=english?'? Controls':'? 操作';
+      // Narrow phones keep only the "?" so the Manual/Auto toggle beside it has room; aria-label carries the meaning.
+      const narrow=window.innerWidth<=360;
+      const label=narrow?'?':(english?'? Controls':'? 操作');
       if(helpBtn.textContent!==label)helpBtn.textContent=label;
+      helpBtn.classList.toggle('cb-help-compact',narrow);
       helpBtn.setAttribute('aria-label',english?'Show battle controls':'查看手动战斗操作说明');
     }
     this.syncTouchBattleUI();

@@ -87,7 +87,8 @@
   if(slug!=='cat-bond'||cdnFailed||!audio)return false;
   cdnFailed=true;clearTimeout(stallTimer);stallTimer=null;
   audio.src=localTrack.url;audio.load();sync();
-  if(enabled&&gestureSeen)play();
+  // Autoplay may already be allowed; if it is refused, the next gesture plays the paused bundled track.
+  if(enabled)play();
   return true;
  }
  function play(){
@@ -100,7 +101,7 @@
    clearTimeout(stallTimer);
    stallTimer=setTimeout(()=>{
     stallTimer=null;
-    if(enabled&&gestureSeen&&!document.hidden&&player.readyState<3)useLocalTrack();
+    if(enabled&&!document.hidden&&player.readyState<3)useLocalTrack();
    },8000);
   }
   try{
@@ -120,6 +121,8 @@
   if(scene===desired)return true;
   scene=desired;
   if(duckTimer){clearTimeout(duckTimer);duckTimer=null;}
+  // The bundled fallback serves both scenes: keep it playing and only change the volume.
+  if(audio&&cdnFailed){audio.volume=active().volume;sync();if(enabled&&gestureSeen&&audio.paused)play();return true;}
   if(audio){
    audio.pause();clearTimeout(stallTimer);stallTimer=null;
    audio.src=srcFor();audio.volume=active().volume;audio.load();
@@ -169,6 +172,8 @@
   if(evt.target?.closest?.('[data-mw-music]'))return; // Prevent pointerdown + click double-toggle.
   gestureSeen=true;
   if(enabled&&(!audio||audio.paused))play();
+  // A stream that hangs while "playing" never re-arms the stall timer; the first gesture falls back.
+  else if(enabled&&slug==='cat-bond'&&!cdnFailed&&!stallTimer&&audio.readyState<3)useLocalTrack();
  }
  document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
  document.addEventListener('keydown',unlock,true);
