@@ -47,3 +47,8 @@ for(const p of ['public/art/casefiles/c00.webp','public/art/casefiles/c25.webp',
  assert.equal(prScope([p,'src/casefiles-views.js']).full,true,p);
 }
 console.log('Exact 24 casebook cover slots remain on the protected-route PR gate.');
+// A VIP game copy edit never pulls public game QA into scope.
+const vipCopy=prScope(['src/vip-games/cat-bond/js/battle.js']);
+assert.ok(!vipCopy.full&&vipCopy.cat==='none'&&vipCopy.paw==='none'&&!vipCopy.mini.length,'a VIP copy edit never widens public game QA');
+// Always-on: VIP copies stay self-contained and isolated from public on every PR (no dependencies needed).
+await import('./test-vip-isolation.mjs');

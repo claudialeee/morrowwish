@@ -279,3 +279,5 @@ console.log("VIP access tests passed: login, signed session, protected HTML/JS, 
 
 // VIP Starbell echo rules ride the same VIP gate.
 await import("./test-vip-starbell-echo.mjs");
+// Isolated VIP games: copies, two-way isolation, storage guard and Worker routing.
+await import("./test-vip-isolation.mjs");
