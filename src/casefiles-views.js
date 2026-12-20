@@ -54,50 +54,67 @@ const renderLibrary=(selected,meta)=>{const entries=selected?selected.map(slug=>
 // Twelve-case collection (/casefiles12/): the one renderer for start/a/b pages, run at
 // serve time on a packed case JSON (scripts/casefiles12-pack.mjs, schema .casework/SPEC.md).
 // A role page embeds only its own role's cards and questions plus the shared recap.
+// Two case formats: v1 (one question per side, a conclusion plus a reason) and v2
+// (two plain questions per side, story-only recap); both share one page layout.
 const twelve=(()=>{
-const NUM=['第一幕','第二幕','第三幕'],BOOK={A:'甲本',B:'乙本'};
-const RULE='两人各拿一部手机，一人查一本，别看对方的屏幕。每一幕各答一题，答案要靠两人的证物对上。';
+const NUM=['第一幕','第二幕','第三幕'],BOOK={A:'甲本',B:'乙本'},ORD=['第一题','第二题'];
+const RULE={1:'两人各拿一部手机，一人查一本，别看对方的屏幕。每一幕各答一题，答案要靠两人的证物对上。',2:'两人各拿一部手机，一人查一本，别看对方的屏幕。每一幕各答两题，答案要靠两人的证物对上。'};
 const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(16).padStart(8,'0');};
 const optionId=(slug,act,role,kind,index,text)=>fnv([slug,act,role,kind,index,text].join('|'));
 const prng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o);};
 const json=v=>JSON.stringify(v).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+const formatOf=d=>(Array.isArray(d?.acts)?d.acts:[]).some(a=>a?.A?.questions!==undefined||a?.B?.questions!==undefined)?2:1;
 // Where the correct option lands on one role page: a seeded spread over its six option
 // lists, so no letter is right more than twice (a plain shuffle put c02's B answers all at A).
 const slots=(slug,role)=>{const r=prng(parseInt(fnv(slug+'|'+role+'|slots'),16)),s=[0,1,2,3,0,1,2,3];for(let i=s.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[s[i],s[j]]=[s[j],s[i]];}return s;};
-// Option ids hash slug|act|role|kind|index|text; order is a seeded shuffle of slug|act|role.
+// Seeded shuffle of one option list; the correct option moves to spread[n]. check = hash(pre+correct id).
+function deal(options,ids,rnd,want,pre){
+  const list=options.map((o,i)=>({id:ids(i,o.text),text:o.text,correct:o.correct===true}));
+  for(let i=list.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
+  const at=list.findIndex(x=>x.correct);
+  if(at>=0&&want<list.length)[list[at],list[want]]=[list[want],list[at]];
+  const check=fnv(pre+list.find(x=>x.correct).id);
+  if(new Set(list.map(x=>x.id)).size!==list.length||list.filter(x=>fnv(pre+x.id)===check).length!==1)throw Error('option hash collision at '+pre);
+  return {items:list.map(x=>({id:x.id,text:x.text})),check};
+}
+// v1: option ids hash slug|act|role|kind|index|text; order is a seeded shuffle of slug|act|role.
 function question(slug,act,role,q){
   const rnd=prng(parseInt(fnv(slug+'|'+act+'|'+role),16)),pre=slug+'|'+act+'|'+role+'|',spread=slots(slug,role);
-  const pick=kind=>{
-    const list=(kind==='a'?q.answers:q.reasons).map((o,i)=>({id:optionId(slug,act,role,kind,i,o.text),text:o.text,correct:o.correct===true}));
-    for(let i=list.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
-    const want=spread[(act*2+(kind==='a'?0:1))%spread.length],at=list.findIndex(x=>x.correct);
-    if(at>=0&&want<list.length)[list[at],list[want]]=[list[want],list[at]];
-    const check=fnv(pre+kind+'|'+list.find(x=>x.correct).id);
-    if(new Set(list.map(x=>x.id)).size!==list.length||list.filter(x=>fnv(pre+kind+'|'+x.id)===check).length!==1)throw Error('option hash collision at '+pre+kind);
-    return {items:list.map(x=>({id:x.id,text:x.text})),check};
-  };
+  const pick=kind=>deal(kind==='a'?q.answers:q.reasons,(i,t)=>optionId(slug,act,role,kind,i,t),rnd,spread[(act*2+(kind==='a'?0:1))%spread.length],pre+kind+'|');
   const a=pick('a'),r=pick('r');
   return {prompt:q.prompt,why:q.why,answers:a.items,reasons:r.items,hints:q.hints.slice(0,2),checkA:a.check,checkR:r.check};
 }
+// v2: question k of an act; ids hash slug|act|role|qk|index|text, check = hash(slug|act|role|qk|id).
+function choice(slug,act,role,k,q){
+  const kind='q'+k,rnd=prng(parseInt(fnv(slug+'|'+act+'|'+role+'|'+kind),16)),spread=slots(slug,role);
+  const c=deal(q.options,(i,t)=>optionId(slug,act,role,kind,i,t),rnd,spread[(act*2+k)%spread.length],slug+'|'+act+'|'+role+'|'+kind+'|');
+  return {prompt:q.prompt,options:c.items,check:c.check};
+}
+const right=(list)=>list.find(x=>x.correct===true).text;
 function recap(d){
-  const R=d.reveal,right=(q,k)=>q[k].find(x=>x.correct===true).text,review=[];
-  d.acts.forEach((a,i)=>{for(const r of ['A','B']){const q=a[r].question;review.push({label:NUM[i]+' · '+BOOK[r]+' · '+d.roles[r].name,prompt:q.prompt,answer:right(q,'answers'),reason:right(q,'reasons'),explain:q.explain});}});
+  const R=d.reveal,review=[],fore=(R.foreshadow||[]).map(x=>({clue:x.clue,planted:x.planted,payoff:x.payoff}));
+  if(formatOf(d)===2){
+    d.acts.forEach((a,i)=>{for(const r of ['A','B'])a[r].questions.forEach((q,k)=>review.push({label:NUM[i]+' · '+BOOK[r]+' · '+d.roles[r].name+' · '+ORD[k],prompt:q.prompt,answer:right(q.options),explain:q.explain}));});
+    return b64(JSON.stringify({ending:R.ending,foreshadow:fore,review,credit:d.credit||''}));
+  }
+  d.acts.forEach((a,i)=>{for(const r of ['A','B']){const q=a[r].question;review.push({label:NUM[i]+' · '+BOOK[r]+' · '+d.roles[r].name,prompt:q.prompt,answer:right(q.answers),reason:right(q.reasons),explain:q.explain});}});
   return b64(JSON.stringify({ending:R.ending,relations:R.relations.map(x=>({who:x.who,text:x.text})),timeline:R.timeline.map(x=>({when:x.when,what:x.what})),motive:R.motive,
-    foreshadow:R.foreshadow.map(x=>({clue:x.clue,planted:x.planted,payoff:x.payoff})),review,credit:d.credit||''}));
+    foreshadow:fore,review,credit:d.credit||''}));
 }
 function roleData(d,role){
-  const other=role==='A'?'B':'A';
+  const other=role==='A'?'B':'A',fmt=formatOf(d);
   // v changes whenever the packed case changes, so a re-packed case never restores stale progress.
-  return {slug:d.slug,id:d.slug.slice(1),v:String(parseInt(fnv(JSON.stringify(d)),16)),title:d.title,genre:d.genre,role,name:d.roles[role].name,tag:d.roles[role].tag,partner:d.roles[other].name,identity:d.roles[role].identity,
-    acts:d.acts.map((a,i)=>({title:a.title,scene:a.scene||'',card:{title:a[role].card.title,kind:a[role].card.kind,body:a[role].card.body},question:question(d.slug,i,role,a[role].question)})),
+  return {slug:d.slug,id:d.slug.slice(1),v:String(parseInt(fnv(JSON.stringify(d)),16)),fmt,title:d.title,genre:d.genre,lead:d.lead,role,name:d.roles[role].name,tag:d.roles[role].tag,partner:d.roles[other].name,identity:d.roles[role].identity,
+    acts:d.acts.map((a,i)=>Object.assign({title:a.title,scene:a.scene||'',card:{title:a[role].card.title,kind:a[role].card.kind,body:a[role].card.body}},
+      fmt===2?{questions:a[role].questions.map((q,k)=>choice(d.slug,i,role,k,q))}:{question:question(d.slug,i,role,a[role].question)})),
     reveal:recap(d)};
 }
 const SERIF='"Songti SC","Noto Serif CJK SC","Source Han Serif SC",STSong,SimSun,serif',SANS='system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
 const flat=s=>s.replace(/\n\s*/g,'');
 const BASE_CSS=flat(`
 *{box-sizing:border-box}
-html{color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--brief-h,0px) + 8px)}
 body{margin:0;min-height:100vh;background:#1b1618 radial-gradient(ellipse at 72% -140px,#4b2e2c,#1b161800 62%) no-repeat;color:#f3e6d8;font:16px/1.75 ${SANS};overflow-wrap:anywhere}
 .wrap{max-width:46rem;margin:0 auto;padding:4px max(14px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 h1,h2,h3,h4{margin:0;font-family:${SERIF};font-weight:700;letter-spacing:.02em}
@@ -105,22 +122,35 @@ a{color:#f2c8a6}
 :focus-visible{outline:3px solid #f0a97c;outline-offset:2px}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:52px}
 .case-directory{display:inline-flex;align-items:center;min-height:44px;color:#f3d3b6;font-size:15px;font-weight:650;text-decoration:none}
-.hero{position:relative;overflow:hidden;aspect-ratio:3/2;min-height:170px;max-height:340px;border:1px solid #5d4540;border-radius:12px;background:#2d2225}
+.hero{position:relative;overflow:hidden;aspect-ratio:3/2;width:100%;border:1px solid #5d4540;border-radius:12px;background:#2d2225}
 .hero img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
-.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#120d0f00 38%,#120d0fe6 100%)}
-.hero-text{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:14px 16px 13px}
-.genre{margin:0 0 2px;font-size:13px;letter-spacing:.14em;color:#f3d2b4;text-shadow:0 1px 6px #000}
-.hero h1{font-size:clamp(1.55rem,6.6vw,2.5rem);line-height:1.22;color:#fff7ec;text-shadow:0 2px 14px #000c}
+.case-head .hero{aspect-ratio:auto;height:clamp(170px,62vw,340px)}
+.genre{margin:0 0 2px;font-size:13px;letter-spacing:.14em;color:#f3d2b4}
 `);
 const ROLE_CSS=BASE_CSS+flat(`
 .chip{margin-left:auto;padding:2px 11px;border:1px solid #8b6b5e;border-radius:999px;background:#2a2124;color:#f7e5d2;font-size:13px;white-space:nowrap}
-.swap{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;color:#e9b994;font-size:14px;text-underline-offset:3px}
-.identity{margin:14px 0 0;padding:12px 14px;border:1px solid #4f3c39;border-left:3px solid #c67b5e;border-radius:10px;background:#271f22}
+.swap{display:inline-flex;flex:none;align-items:center;min-width:44px;min-height:44px;padding:0 6px;color:#e9b994;font-size:14px;text-underline-offset:3px}
+.case-head{display:grid;gap:12px;margin:2px 0 0}
+.head-text h1{font-size:clamp(1.55rem,6.6vw,2.4rem);line-height:1.25;color:#fff7ec}
+.head-text .lead{margin:8px 0 0;color:#f0e0d0;font-size:16px;line-height:1.85}
+.identity{margin:12px 0 0;padding:12px 14px;border:1px solid #4f3c39;border-left:3px solid #c67b5e;border-radius:10px;background:#271f22}
 .identity p{margin:0}
-.identity .who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;margin-bottom:4px}
-.identity .who b{font-size:17px;color:#fbe7d2}
-.identity .who span{font-size:13px;color:#dcb79b}
-.progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0 12px;scroll-margin-top:8px}
+.who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;margin-bottom:4px}
+.who b{font-size:17px;color:#fbe7d2}
+.who span{font-size:13px;color:#dcb79b}
+.brief{position:sticky;top:0;z-index:5;margin:14px 0 0;border-bottom:1px solid #4a3835;background:#1d1719;box-shadow:0 8px 16px -12px #000}
+.brief-bar{display:flex;align-items:center;gap:10px;min-height:52px}
+.brief-btn{flex:none;min-height:44px;padding:6px 14px;border:1px solid #8d6c60;border-radius:999px;background:#2f2528;color:#f6dcc6;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.brief-btn:after{content:" ▾"}
+.brief-btn[aria-expanded="true"]:after{content:" ▴"}
+.brief-label{display:none;flex:none;color:#f3d2b4;font-size:13px;letter-spacing:.12em}
+.brief-now{min-width:0;overflow:hidden;color:#e8cdb6;font-size:14px;text-overflow:ellipsis;white-space:nowrap}
+.brief-body{display:none;max-height:min(60vh,26rem);overflow:auto;padding:0 2px 12px;color:#f0e0d0;font-size:15px;line-height:1.75;overscroll-behavior:contain}
+.brief.open .brief-body{display:block}
+.brief-body p{margin:0}
+.brief-body .brief-me{margin-top:6px;color:#e6d0bd}
+.brief-me b{margin-right:8px;color:#fbe7d2}
+.progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
 .progress button{min-width:0;min-height:58px;padding:7px 8px;border:1px solid #6b524c;border-radius:9px;background:#2a2124;color:#eedccd;font:inherit;line-height:1.3;text-align:left;cursor:pointer}
 .progress .n{display:block;font-size:12px;letter-spacing:.08em;color:#d9b597}
 .progress .t{display:block;margin-top:2px;font-size:13.5px}
@@ -129,11 +159,13 @@ const ROLE_CSS=BASE_CSS+flat(`
 .progress .done .n:after{content:" ✓";color:#a9e0bd}
 .progress button:disabled{opacity:.5;cursor:not-allowed}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#task{padding:16px 14px 18px;border:1px solid #5b4440;border-radius:14px;background:#2a2023;scroll-margin-top:8px}
+#task{padding:16px 14px 18px;border:1px solid #5b4440;border-radius:14px;background:#2a2023}
 .phase{margin:0;font-size:13px;letter-spacing:.08em;color:#e5bb99}
 #task h2{margin:2px 0 6px;font-size:1.42rem;line-height:1.35;color:#fcefdf}
 .scene{margin:0 0 6px;color:#e6d2c0;font-size:15px;line-height:1.7}
-.paper{margin:12px 0;border:1px solid #cfb08e;border-radius:6px;background:#f4e8d4;color:#2e231f;box-shadow:0 10px 24px #0007}
+.task-grid{display:grid;gap:4px}
+.col-label{margin:14px 0 0;font-size:13px;letter-spacing:.1em;color:#d9b597}
+.paper{margin:8px 0 12px;border:1px solid #cfb08e;border-radius:6px;background:#f4e8d4;color:#2e231f;box-shadow:0 10px 24px #0007}
 .paper-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:11px 14px 9px;border-bottom:1px dashed #b8946f}
 .paper-head .kind{padding:0 6px;border:1px solid #b66d5c;border-radius:3px;color:#8a3d31;font-size:12px;line-height:1.6;letter-spacing:.1em}
 .paper-head h3{font-size:1.12rem;line-height:1.4;color:#33231e}
@@ -144,14 +176,15 @@ const ROLE_CSS=BASE_CSS+flat(`
 .paper-body th,.paper-body td{padding:6px 7px;border:1px solid #c7a888;text-align:left;vertical-align:top}
 .paper-body th{background:#e7d3b9;color:#3b2a24}
 .paper-body tbody tr:nth-child(even) td{background:#efe0c9}
-.earlier{margin:14px 0 4px;padding-top:6px;border-top:1px solid #4d3a37}
+.earlier{margin:6px 0 4px;padding-top:6px;border-top:1px solid #4d3a37}
 .earlier>p{margin:6px 0 2px;font-size:13px;letter-spacing:.06em;color:#d9b597}
 .earlier details{border-bottom:1px solid #3f302e}
 .earlier summary{display:flex;align-items:center;min-height:44px;color:#f2d6bd;font-size:15px;cursor:pointer}
 .note{margin:10px 0 0;color:#e8d3c1;font-size:15px}
-#quiz{margin:14px 0 0}
+#quiz{margin:8px 0 0}
 #quiz fieldset{min-width:0;margin:0 0 12px;padding:0;border:0}
 #quiz legend{margin:0 0 8px;padding:0;color:#fbeedd;font-size:1.04rem;font-weight:700;line-height:1.5}
+#quiz fieldset.q+fieldset.q{margin-top:20px}
 .choice{display:flex;align-items:flex-start;gap:10px;min-height:48px;margin:0 0 8px;padding:11px 12px;border:1px solid #7a5e56;border-radius:9px;background:#352a2d;color:#f7e9da;line-height:1.55;cursor:pointer}
 .choice input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:#e3a07c}
 .choice:has(input:checked){border-color:#f1b38e;background:#4f3531;box-shadow:inset 3px 0 #f1b38e}
@@ -169,7 +202,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 .mine{margin:10px 0 0;padding:10px 12px;border-radius:9px;background:#33272a}
 .kv{margin:4px 0}
 .kv b{display:inline-block;margin-right:8px;padding:0 6px;border-radius:4px;background:#5a3c35;color:#ffe9d6;font-size:13px}
-.reveal{margin:22px 0 0;padding:20px 16px 18px;border:1px solid #cfb08e;border-radius:14px;background:#f4e8d4;color:#2e231f;box-shadow:0 12px 30px #0008;scroll-margin-top:8px}
+.reveal{margin:22px 0 0;padding:20px 16px 18px;border:1px solid #cfb08e;border-radius:14px;background:#f4e8d4;color:#2e231f;box-shadow:0 12px 30px #0008}
 .reveal h2{font-size:1.55rem;color:#4f2a22}
 .reveal h3{margin:20px 0 8px;padding-top:14px;border-top:1px solid #d6bc9e;font-size:1.15rem;color:#5b2f25}
 .reveal p{margin:0 0 .85em;line-height:1.85}
@@ -195,8 +228,32 @@ const ROLE_CSS=BASE_CSS+flat(`
 .notes textarea{display:block;width:100%;min-height:110px;margin:4px 0 0;padding:10px 12px;border:1px solid #7c5f56;border-radius:9px;background:#231b1e;color:#f6e8da;font:inherit;font-size:16px;line-height:1.6;resize:vertical}
 #reset{justify-self:start}
 @media(min-width:760px){.wrap{padding-top:10px}#task{padding:20px 22px 22px}.reveal{padding:26px 26px 22px}}
+@media(min-width:960px){
+.wrap{max-width:76rem}
+.case-head{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:26px;align-items:stretch}
+.case-head .hero{aspect-ratio:auto;height:auto;min-height:18rem}
+.head-text{align-self:center}
+.head-text .lead,.head-text .identity>p:not(.who){display:none}
+.brief-btn{display:none}
+.brief-label{display:block}
+.brief{display:grid;grid-template-columns:11rem minmax(0,1fr);column-gap:22px;align-items:start}
+.brief-bar{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:52px;padding:8px 0}
+.brief-now{white-space:normal}
+.brief .brief-body{display:block;max-height:none}
+.brief-body{columns:2;column-gap:28px;padding:10px 0;font-size:14px;line-height:1.7}
+.brief-body p{break-inside:avoid}
+.brief-body .brief-me{margin-top:0}
+.task-grid{grid-template-columns:minmax(0,7fr) minmax(0,6fr);gap:0 26px;align-items:start}
+.evidence,.ask{position:sticky;top:calc(var(--brief-h,56px) + 12px);max-height:max(12rem,calc(100vh - var(--brief-h,56px) - var(--tail-h,0px) - 24px));overflow:auto;padding:0 6px 4px 0}
+.reveal{max-width:52rem;margin-left:auto;margin-right:auto}
+}
 `);
 const START_CSS=BASE_CSS+flat(`
+.hero{aspect-ratio:auto;height:clamp(170px,62vw,340px)}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#120d0f00 38%,#120d0fe6 100%)}
+.hero-text{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:14px 16px 13px}
+.hero .genre{text-shadow:0 1px 6px #000}
+.hero h1{font-size:clamp(1.55rem,6.6vw,2.5rem);line-height:1.22;color:#fff7ec;text-shadow:0 2px 14px #000c}
 .index{position:absolute;top:10px;right:10px;z-index:1;padding:3px 9px;border:1px solid #cc9b7e8c;border-radius:3px;background:#241a1fd9;color:#f7d8bb;font-size:12px;letter-spacing:.12em}
 .lead{margin:16px 0 0;color:#f4e6d8;font-size:17px;line-height:1.9}
 .invite{margin:16px 0 0;padding:10px 12px;border-radius:9px;background:#5d3934;color:#fff2e4;font-weight:700}
@@ -218,31 +275,37 @@ const START_CSS=BASE_CSS+flat(`
 // tested one whatever the deploy bundler does with function bodies.
 const ROLE_JS=String.raw`(()=>{
 const KEY='mw12:'+DATA.id+':'+DATA.v+':'+DATA.role;
-const ACTS=DATA.acts,NUM=['第一幕','第二幕','第三幕'];
+const ACTS=DATA.acts,NUM=['第一幕','第二幕','第三幕'],ORD=['第一题','第二题'],V2=DATA.fmt===2;
 const KIND={record:'记录',letter:'书信',testimony:'证词',note:'字条',object:'物证',ledger:'账页',map:'图',report:'报告'};
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const kv=(k,v)=>{const p=el('p','kv');p.append(el('b','',k),document.createTextNode(v));return p;};
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(16).padStart(8,'0');};
-const blank=()=>({v:1,unlocked:0,solved:[false,false,false],hints:[0,0,0],wrong:[0,0,0],reveal:false,notes:''});
+const blank=()=>({v:1,unlocked:0,solved:[false,false,false],hints:[0,0,0],wrong:[0,0,0],parts:[[false,false],[false,false],[false,false]],misses:[[0,0],[0,0],[0,0]],reveal:false,notes:''});
 const int=(v,max)=>Math.max(0,Math.min(max,Math.floor(Number(v))||0));
 function load(){
   const s=blank();let raw=null;
   try{raw=JSON.parse(localStorage.getItem(KEY));}catch(e){}
   if(!raw||raw.v!==1)return s;
   s.unlocked=int(raw.unlocked,2);
-  for(let i=0;i<3;i++){s.solved[i]=!!(raw.solved&&raw.solved[i]);s.hints[i]=int(raw.hints&&raw.hints[i],2);s.wrong[i]=int(raw.wrong&&raw.wrong[i],99);}
+  for(let i=0;i<3;i++){
+    s.hints[i]=int(raw.hints&&raw.hints[i],2);s.wrong[i]=int(raw.wrong&&raw.wrong[i],99);
+    for(let k=0;k<2;k++){s.parts[i][k]=!!(raw.parts&&raw.parts[i]&&raw.parts[i][k]);s.misses[i][k]=int(raw.misses&&raw.misses[i]&&raw.misses[i][k],99);}
+    s.solved[i]=V2?s.parts[i][0]&&s.parts[i][1]:!!(raw.solved&&raw.solved[i]);
+  }
   s.reveal=!!raw.reveal&&s.solved[2];
   s.notes=typeof raw.notes==='string'?raw.notes.slice(0,4000):'';
   return s;
 }
-let st=load(),view=st.unlocked;
+let st=load(),view=st.unlocked,flash='';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
 function rightText(i,kind){
   const q=ACTS[i].question,pre=DATA.slug+'|'+i+'|'+DATA.role+'|'+kind+'|',check=kind==='a'?q.checkA:q.checkR;
   const hit=(kind==='a'?q.answers:q.reasons).find(o=>hash(pre+o.id)===check);
   return hit?hit.text:'';
 }
+const pre2=(i,k)=>DATA.slug+'|'+i+'|'+DATA.role+'|q'+k+'|';
+function rightText2(i,k){const q=ACTS[i].questions[k],hit=q.options.find(o=>hash(pre2(i,k)+o.id)===q.check);return hit?hit.text:'';}
 function cells(line){let s=line.trim();if(s.startsWith('|'))s=s.slice(1);if(s.endsWith('|'))s=s.slice(0,-1);return s.split('|').map(c=>c.trim());}
 function table(rows){
   rows=rows.filter(r=>!r.every(c=>/^:?-{2,}:?$/.test(c)));
@@ -264,7 +327,7 @@ function paper(card){
   flush();art.append(head,body);
   return art;
 }
-function go(i){st.unlocked=Math.max(st.unlocked,Math.min(2,i));view=Math.min(2,i);save();render();$('progress').scrollIntoView({block:'start'});}
+function go(i){st.unlocked=Math.max(st.unlocked,Math.min(2,i));view=Math.min(2,i);save();render();fold();$('progress').scrollIntoView({block:'start'});}
 function drawProgress(){
   const nav=$('progress');nav.replaceChildren();
   ACTS.forEach((a,i)=>{
@@ -275,11 +338,9 @@ function drawProgress(){
     b.onclick=()=>{view=i;render();};
     nav.append(b);
   });
+  $('briefNow').textContent=NUM[view]+' · '+ACTS[view].title;
 }
-function solved(t,i){
-  const ok=el('p','feedback good','答对了。');ok.id='solvedLine';ok.tabIndex=-1;
-  const mine=el('div','mine');mine.append(kv('结论',rightText(i,'a')),kv('理由',rightText(i,'r')));
-  t.append(ok,mine);
+function onward(t,i){
   if(i<2&&st.unlocked>i){
     const next=el('button','ghost','翻到'+NUM[i+1]);next.type='button';next.id='next';next.onclick=()=>go(i+1);
     t.append(next);
@@ -288,13 +349,20 @@ function solved(t,i){
     t.append(el('p','note','等搭档也答对，再一起进下一幕。'),next);
   }else if(!st.reveal){
     const open=el('button','primary','搭档也答对了 · 看结案复盘');open.type='button';open.id='openReveal';
-    open.onclick=()=>{st.reveal=true;save();render();const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
+    open.onclick=()=>{st.reveal=true;save();render();fold();const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
     t.append(el('p','note','等搭档也答对，再一起看结案复盘。'),open);
   }else{
     const jump=el('button','ghost','翻到结案复盘');jump.type='button';
-    jump.onclick=()=>{const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
+    jump.onclick=()=>{fold();const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
     t.append(jump);
   }
+}
+function solved(t,i){
+  const ok=el('p','feedback good',V2?'两题都答对了。':'答对了。');ok.id='solvedLine';ok.tabIndex=-1;
+  const mine=el('div','mine');
+  if(V2)ACTS[i].questions.forEach((q,k)=>mine.append(kv(ORD[k],rightText2(i,k))));
+  else mine.append(kv('结论',rightText(i,'a')),kv('理由',rightText(i,'r')));
+  t.append(ok,mine);onward(t,i);
 }
 function ask(t,i,q){
   if(st.solved[i]){solved(t,i);return;}
@@ -332,17 +400,49 @@ function ask(t,i,q){
     drawHints();
   };
 }
+// v2: two questions per act, each checked on its own; a right answer stays locked in.
+function ask2(t,i,qs){
+  if(st.solved[i]){solved(t,i);return;}
+  const form=el('form');form.id='quiz';form.noValidate=true;
+  qs.forEach((q,k)=>{
+    const f=el('fieldset','q');f.id='q'+k;f.append(el('legend','',ORD[k]+'　'+q.prompt));
+    if(st.parts[i][k])f.append(kv('答对了',rightText2(i,k)));
+    else for(const o of q.options){const l=el('label','choice'),input=el('input');input.type='radio';input.name='q'+k;input.value=o.id;l.append(input,el('span','',o.text));f.append(l);}
+    form.append(f);
+  });
+  const submit=el('button','primary','就这么定');submit.type='submit';form.append(submit);
+  const fb=el('p','feedback');fb.id='feedback';fb.tabIndex=-1;fb.setAttribute('role','status');fb.setAttribute('aria-live','polite');
+  if(flash){fb.className='feedback bad';fb.textContent=flash;flash='';}
+  t.append(form,fb);
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const open=[0,1].filter(k=>!st.parts[i][k]),picked={};
+    for(const k of open){const p=form.querySelector('input[name="q'+k+'"]:checked');if(p)picked[k]=p.value;}
+    const missing=open.filter(k=>!(k in picked));
+    if(missing.length){fb.className='feedback bad';fb.textContent=open.length>1&&missing.length===1?ORD[missing[0]]+'还没选。':open.length>1?'先把两道题都选上。':'先把'+ORD[open[0]]+'选上。';return;}
+    const bad=[];
+    for(const k of open){if(hash(pre2(i,k)+picked[k])===qs[k].check)st.parts[i][k]=true;else{st.misses[i][k]++;bad.push(k);}}
+    st.solved[i]=st.parts[i][0]&&st.parts[i][1];save();
+    if(st.solved[i]){render();const s=$('solvedLine');if(s)s.focus();return;}
+    const stuck=bad.some(k=>st.misses[i][k]>=2);
+    flash=(bad.length>1?'两道题都还不对。':(open.length>1?ORD[1-bad[0]]+'答对了，':'')+ORD[bad[0]]+'还不对。')
+      +(stuck?'光凭你这几页定不下来，'+(bad.length>1?'这两题':'这一题')+'要用上'+DATA.partner+'那页上的东西：问问'+DATA.partner+'那页上写了什么。':'先别急着换，跟'+DATA.partner+'对一对各自那一页。');
+    render();const f=$('feedback');if(f)f.focus();
+  };
+}
 function drawTask(){
-  const t=$('task'),a=ACTS[view];
-  t.replaceChildren(el('p','phase',NUM[view]+' · 你和'+DATA.partner+'各答一题'),el('h2','',a.title));
+  const t=$('task'),a=ACTS[view],grid=el('div','task-grid'),ev=el('div','evidence'),qa=el('div','ask');
+  t.replaceChildren(el('p','phase',NUM[view]+' · 你和'+DATA.partner+'各答'+(V2?'两':'一')+'题'),el('h2','',a.title));
   if(a.scene)t.append(el('p','scene',a.scene));
-  t.append(paper(a.card));
+  ev.append(el('p','col-label','证词和证物'),paper(a.card));
   if(view>0){
     const box=el('div','earlier');box.append(el('p','','前几幕的证物'));
     for(let i=0;i<view;i++){const d=el('details');d.append(el('summary','',NUM[i]+' · '+ACTS[i].card.title),paper(ACTS[i].card));box.append(d);}
-    t.append(box);
+    ev.append(box);
   }
-  ask(t,view,a.question);
+  qa.append(el('p','col-label',V2?'这一幕你要答的两题':'这一幕你要答的题'));
+  grid.append(ev,qa);t.append(grid);
+  if(V2)ask2(qa,view,a.questions);else ask(qa,view,a.question);
 }
 function drawReveal(){
   const v=$('verdict');v.replaceChildren();
@@ -353,24 +453,42 @@ function drawReveal(){
   const root=el('section','reveal');root.id='reveal';root.setAttribute('aria-label','结案复盘');
   const part=(title,cls,nodes)=>{const s=el('section','rv '+cls);s.append(el('h3','',title),...nodes);root.append(s);};
   const list=(tag,cls,items,fill)=>{const l=el(tag,cls);for(const x of items||[]){const li=el('li');fill(li,x);l.append(li);}return l;};
+  const fore=()=>part('伏笔回收','rv-fore',[list('ul','fore',R.foreshadow,(li,x)=>li.append(el('b','',x.clue),el('span','planted',x.planted),el('span','',x.payoff)))]);
   root.append(el('h2','','结案复盘'));
   part('真相','rv-ending',String(R.ending||'').split(/\n\s*\n/).filter(p=>p.trim()).map(p=>el('p','',p.trim())));
-  part('人物关系','rv-rel',[list('ul','rel',R.relations,(li,x)=>li.append(el('b','',x.who),el('span','',x.text)))]);
-  part('真实时间线','rv-time',[list('ol','timeline',R.timeline,(li,x)=>li.append(el('b','',x.when),el('span','',x.what)))]);
-  part('动机','rv-motive',[el('p','',R.motive||'')]);
-  part('伏笔回收','rv-fore',[list('ul','fore',R.foreshadow,(li,x)=>li.append(el('b','',x.clue),el('span','planted',x.planted),el('span','',x.payoff)))]);
-  part('逐幕证据','rv-review',(R.review||[]).map(x=>{const s=el('section','review');s.append(el('p','label',x.label),el('h4','',x.prompt),kv('结论',x.answer),kv('依据',x.reason),el('p','reasoning',x.explain));return s;}));
+  if(V2){
+    if((R.foreshadow||[]).length)fore();
+    part('逐幕推理','rv-review',(R.review||[]).map(x=>{const s=el('section','review');s.append(el('p','label',x.label),el('h4','',x.prompt),kv('答案',x.answer),el('p','reasoning',x.explain));return s;}));
+  }else{
+    part('人物关系','rv-rel',[list('ul','rel',R.relations,(li,x)=>li.append(el('b','',x.who),el('span','',x.text)))]);
+    part('真实时间线','rv-time',[list('ol','timeline',R.timeline,(li,x)=>li.append(el('b','',x.when),el('span','',x.what)))]);
+    part('动机','rv-motive',[el('p','',R.motive||'')]);
+    fore();
+    part('逐幕证据','rv-review',(R.review||[]).map(x=>{const s=el('section','review');s.append(el('p','label',x.label),el('h4','',x.prompt),kv('结论',x.answer),kv('依据',x.reason),el('p','reasoning',x.explain));return s;}));
+  }
   if(R.credit)root.append(el('p','credit',R.credit));
   v.append(root);
 }
-function render(){drawProgress();drawTask();drawReveal();}
+function render(){drawProgress();drawTask();drawReveal();fitCols();}
+// Case overview: a sticky bar on every width; phones open it with one tap, wide screens always show it.
+const brief=$('brief'),bb=$('briefBtn');
+let openedAt=0;
+bb.onclick=()=>{const o=!brief.classList.contains('open');brief.classList.toggle('open',o);bb.setAttribute('aria-expanded',String(o));openedAt=scrollY;};
+// An opened overview folds again once the page scrolls on, so it never sits over the evidence.
+addEventListener('scroll',()=>{if(brief.classList.contains('open')&&Math.abs(scrollY-openedAt)>60)fold();},{passive:true});
+const fold=()=>{brief.classList.remove('open');bb.setAttribute('aria-expanded','false');briefH();};
+const briefH=()=>document.documentElement.style.setProperty('--brief-h',brief.offsetHeight+'px');
+// Wide screens cap both columns so that, scrolled to the bottom of the task (recap aside), it sits below the bar.
+const fitCols=()=>{const g=document.querySelector('.task-grid'),w=document.querySelector('.wrap'),v=$('verdict');if(g&&w)document.documentElement.style.setProperty('--tail-h',Math.max(0,Math.round(w.getBoundingClientRect().bottom-g.getBoundingClientRect().bottom-(v?v.offsetHeight:0)))+'px');};
+if('ResizeObserver' in window){new ResizeObserver(briefH).observe(brief);new ResizeObserver(fitCols).observe(document.querySelector('.wrap'));}
+addEventListener('resize',()=>{briefH();fitCols();});
 const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};
 $('reset').onclick=()=>{
   if(!confirm('重玩这一本？你这边的进度和笔记会清空，搭档那边不受影响。'))return;
   try{localStorage.removeItem(KEY);}catch(e){}
-  st=blank();view=0;notes.value='';render();window.scrollTo(0,0);
+  st=blank();view=0;flash='';notes.value='';render();window.scrollTo(0,0);
 };
-render();
+render();briefH();
 })();`;
 const START_JS=String.raw`(()=>{
 const r=new URLSearchParams(location.search).get('role');
@@ -383,14 +501,16 @@ const go=mine.querySelector('.go');if(go)go.textContent='就查'+book+' →';
 mine.scrollIntoView({block:'center'});
 })();`;
 const head=(title,style)=>'<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+'</title><link rel="icon" type="image/svg+xml" href="/art/morrowwish-mark.svg"><style>'+style+'</style></head>\n';
-const hero=(d,extra)=>'<header class="hero"><img src="cover.webp" alt="" width="720" height="480" decoding="async">'+(extra||'')+'<div class="hero-text"><p class="genre">'+esc(d.genre)+'</p><h1>'+esc(d.title)+'</h1></div></header>';
+const cover='<img src="cover.webp" alt="" width="720" height="480" decoding="async">';
 const directory='<a class="case-directory" href="/casefiles12/library/">‹ 十二案目录</a>';
 function rolePage(D){
   const book=BOOK[D.role];
   return head(D.title+' · '+book,ROLE_CSS)+'<body><div class="wrap">'
     +'<nav class="top" aria-label="案卷导航">'+directory+'<span class="chip">'+book+' · '+esc(D.name)+'</span><a class="swap" href="start.html">换一本</a></nav>'
-    +hero(D)
-    +'<section class="identity" aria-label="你的身份"><p class="who"><b>'+esc(D.name)+'</b><span>'+esc(D.tag)+'</span></p><p>'+esc(D.identity)+'</p></section>'
+    +'<header class="case-head" id="caseHead"><div class="hero">'+cover+'</div><div class="head-text"><p class="genre">'+esc(D.genre)+'</p><h1>'+esc(D.title)+'</h1><p class="lead">'+esc(D.lead)+'</p>'
+    +'<section class="identity" aria-label="你的身份"><p class="who"><b>'+esc(D.name)+'</b><span>'+esc(D.tag)+'</span></p><p>'+esc(D.identity)+'</p></section></div></header>'
+    +'<div class="brief" id="brief"><div class="brief-bar"><button type="button" class="brief-btn" id="briefBtn" aria-expanded="false" aria-controls="briefBody">案件概要</button><span class="brief-label">案件概要</span><span class="brief-now" id="briefNow"></span></div>'
+    +'<div class="brief-body" id="briefBody" role="region" aria-label="案件概要"><p class="brief-lead">'+esc(D.lead)+'</p><p class="brief-me"><b>'+book+' · '+esc(D.name)+'</b>'+esc(D.identity)+'</p></div></div>'
     +'<nav class="progress" id="progress" aria-label="三幕进度"></nav>'
     +'<section id="task" aria-label="这一幕"></section>'
     +'<div id="verdict"></div>'
@@ -402,11 +522,11 @@ function startPage(d){
   const card=r=>{const x=d.roles[r],book=BOOK[r];return '<a class="role-card" id="role'+r+'" href="'+r.toLowerCase()+'.html"><span class="book">'+book+'</span><b>'+esc(x.name)+'</b><span class="tag">'+esc(x.tag)+'</span><span class="id">'+esc(first(x.identity))+'</span><span class="go">查'+book+' →</span></a>';};
   return head(d.title+' · 对桌案卷',START_CSS)+'<body><main class="wrap">'
     +'<nav class="top" aria-label="案卷导航">'+directory+'</nav>'
-    +hero(d,'<div class="index">案卷 '+esc(d.slug.slice(1))+'</div>')
+    +'<header class="hero">'+cover+'<div class="index">案卷 '+esc(d.slug.slice(1))+'</div><div class="hero-text"><p class="genre">'+esc(d.genre)+'</p><h1>'+esc(d.title)+'</h1></div></header>'
     +'<p class="lead">'+esc(d.lead)+'</p>'
     +'<p class="invite" id="invite" role="status" hidden></p>'
     +'<h2 class="pick">你查哪一本？</h2><div class="roles">'+card('A')+card('B')+'</div>'
-    +'<p class="rule">'+esc(RULE)+'</p>'
+    +'<p class="rule">'+esc(RULE[formatOf(d)])+'</p>'
     +'</main>\n<script>\n'+START_JS+'\n</script>\n</body></html>\n';
 }
 return {page(d,file){return file==='start.html'?startPage(d):file==='a.html'?rolePage(roleData(d,'A')):file==='b.html'?rolePage(roleData(d,'B')):null;}};
