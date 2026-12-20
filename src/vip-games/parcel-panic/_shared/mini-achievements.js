@@ -28,17 +28,18 @@ const rules={
   B('shift4','Mystery Boxes','撑到盲盒到货','shiftReached',4,1),
   B('shift5','Evening Peak','撑到晚高峰','shiftReached',5,1),
   B('day','Day Done','干完一整天','dayDone',1,1),
-  B('stars3','Three-Star Desk','三星分拣台','stars',3,2),
+  B('stars3','Three-Star Desk','三星分拣台','stars',3,1),
   B('perfect10','Gold Touch','金色手感','perfects',10),
-  B('perfect40','Perfect Rhythm','完美节奏','perfects',40,1),
+  B('perfect100','Perfect Rhythm','完美节奏','perfects',100,2),
   B('trucks5','Five Trucks Out','送走五辆车','trucks',5),
-  B('trucks15','Fleet Manager','车队调度员','trucks',15,1),
+  B('trucks30','Fleet Manager','车队调度员','trucks',30,2),
   B('holds5','Shelf Saver','暂存高手','holds',5),
   B('early5','Road Reader','看路发车','early',5,1),
-  B('express8','Express Lane','加急专线','express',8,1),
-  B('mystery8','Box Reader','盲盒识别员','mystery',8,1),
+  B('days5','Five-Day Week','上满五天班','daysTotal',5,1),
+  B('sorted1000','Thousand Parcels','分拣一千件','sortedTotal',1000,2),
   B('streak25','Unbroken Line','一气呵成','maxStreak',25,2),
-  B('overtime20','Overtime Hero','加班英雄','overtime',20,2)
+  B('stars3x3','Star Employee','金牌员工','stars3Days',3,2),
+  B('overtime50','Overtime Hero','加班英雄','overtime',50,2)
  ],
  'pocket-aquarium':[
   B('first','First Feeding','初次喂鱼','runs',1),
@@ -63,7 +64,7 @@ const badges=rules[id];if(!badges)return;
 // Parcel Panic's badges were rebuilt for the new rules, so records from the old rules start fresh.
 const key=(id==='parcel-panic'?'mw:mini-achievements-v2:':'mw:mini-achievements-v1:')+id;
 const priorKey=id==='pocket-aquarium'?'mw:pocket-aquarium:best-v2':'arcade-high-'+id;
-const fresh=()=>({shiftReached:0,dayDone:0,stars:0,perfects:0,trucks:0,holds:0,early:0,express:0,mystery:0,overtime:0,runs:0,best:0,duration:0,delivered:0,fed:0,grade:0,dodges:0,flips:0,gems:0,maxStreak:0,maxCombo:0,clean5:0,clean10:0,clear80:0,clear95:0,festival:0,unlocked:{}});
+const fresh=()=>({shiftReached:0,dayDone:0,stars:0,perfects:0,trucks:0,holds:0,early:0,express:0,mystery:0,overtime:0,daysTotal:0,sortedTotal:0,stars3Days:0,runs:0,best:0,duration:0,delivered:0,fed:0,grade:0,dodges:0,flips:0,gems:0,maxStreak:0,maxCombo:0,clean5:0,clean10:0,clear80:0,clear95:0,festival:0,unlocked:{}});
 let state=fresh(),last=null,card=null,teaser=null,expanded=false;
 try{
  const p=JSON.parse(localStorage.getItem(key)||'null');
@@ -101,6 +102,9 @@ function requirement(b){
  case 'holds':return tr('单局用暂存架 '+b.goal+' 次','Use the shelf '+b.goal+' times in one run');
  case 'express':return tr('单局送出 '+b.goal+' 件加急件','Deliver '+b.goal+' express parcels in one run');
  case 'mystery':return tr('单局送对 '+b.goal+' 个盲盒','Deliver '+b.goal+' mystery boxes in one run');
+ case 'daysTotal':return tr('累计干完 '+b.goal+' 天（已完成 '+Math.floor(v)+' 天）','Finish '+b.goal+' days in total ('+Math.floor(v)+' so far)');
+ case 'sortedTotal':return tr('累计分拣 '+b.goal+' 件（已分拣 '+Math.floor(v)+' 件）','Sort '+b.goal+' parcels in total ('+Math.floor(v)+' so far)');
+ case 'stars3Days':return tr('累计 '+b.goal+' 天拿到三星（已有 '+Math.floor(v)+' 天）','Earn three stars on '+b.goal+' days ('+Math.floor(v)+' so far)');
  case 'overtime':return tr('单局加班分拣 '+b.goal+' 件','Sort '+b.goal+' parcels in overtime');
  case 'clean5':return tr('前 5 件不失误','Sort the first 5 parcels without a miss');
  case 'clean10':return tr('前 10 件不失误','Sort the first 10 parcels without a miss');
@@ -188,6 +192,8 @@ function completed(d){
  state.runs++;state.best=Math.max(oldBest,score);
  for(const stat of ['duration','delivered','fed','dodges','flips','gems','maxStreak','maxCombo',...(id==='parcel-panic'?['shiftReached','dayDone','stars','perfects','trucks','holds','early','express','mystery','overtime']:[])])
   state[stat]=Math.max(number(state[stat]),number(d[stat]));
+ // Parcel Panic keeps lifetime totals so some badges take several days to earn.
+ if(id==='parcel-panic'){state.daysTotal=number(state.daysTotal)+(number(d.dayDone)>0?1:0);state.sortedTotal=number(state.sortedTotal)+Math.max(0,Math.floor(number(d.delivered)));state.stars3Days=number(state.stars3Days)+(number(d.stars)>=3?1:0);}
  const grade={S:3,A:2,B:1}[String(d.grade||'').toUpperCase()]||0;
  state.grade=Math.max(number(state.grade),grade);
  if(number(d.clean5)>0)state.clean5=1;

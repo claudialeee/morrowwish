@@ -285,6 +285,7 @@ function parcel(kind){
  else if(kind==='shift'){[72,76,79,84].forEach((n,i)=>tone(n,t+i*.08,.16,'triangle',.03));}
  else if(kind==='day'){[67,72,76,79,84,88].forEach((n,i)=>tone(n,t+i*.09,.22,'sine',.028));}
  else if(kind==='tick')tone(93,t,.05,'square',.012);
+ else if(kind==='over'){parcelFlow=0;[67,63,60,55].forEach((n,i)=>tone(n,t+i*.13,.24,'triangle',.03));noise(t+.52,.3,180,.07);}
  effects++;
 }
 function status(){return{profile:route,enabled,unlocked,playing:false,backgroundMusic:false,oscillators:voices,loopSteps:0,effects,audioState:ctx?.state||'not-created',combatSounds:route==='cat-bond'?combatKinds.size:0,duoSignatureCount:route==='cat-bond'?Object.keys(duoSoundCatalog).length:0,duoSignatureEvents,lastSignature,skillSignatureEvents,lastSkillSignature}}
