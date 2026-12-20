@@ -792,7 +792,8 @@ function endingText(){
  const trip=S.journeys.length?window.TownFreedom?.DATA?.[S.journeys.at(-1)]:null;
  const neighborEnding=S.neighborMoments.at(-1);
  $('endStory').textContent=t(happiest.name+' found their place here. '+(trip?'You also escaped to '+trip.en+'. ':'')+(neighborEnding?neighborEnding.en:(last?last.captionEn:'Life finally feels like your own.')),happiest.name+'在这里找到了喜欢的生活。'+(trip?'你还去过'+trip.zh+'。':'')+(neighborEnding?neighborEnding.zh:(last?last.captionZh:'每一天，都真正属于自己。')));$('endTitle').textContent=t(e[1],e[0]);$('endLine').textContent=t(e[3],e[2]);
- $('endDetail').textContent=t('7 wishes · ','7 个愿望 · ')+S.found.length+t(' discoveries · ',' 个惊喜 · ')+S.journeys.length+t(' adventures · ',' 段自由时光 · ')+S.legends.length+t(' wonders',' 座奇观');
+ const count=(n,one,many)=>n+' '+(n===1?one:many);
+ $('endDetail').textContent=t('7 wishes · '+count(S.found.length,'discovery','discoveries')+' · '+count(S.journeys.length,'adventure','adventures')+' · '+count(S.legends.length,'wonder','wonders'),'7 个愿望 · '+S.found.length+' 个惊喜 · '+S.journeys.length+' 段自由时光 · '+S.legends.length+' 座奇观');
  $('endGoal').textContent=goal()?t('✦ You found your own kind of freedom.','✦ 你创造了自己向往的生活。'):t('✦ Every kind of freedom deserves to be celebrated.','✦ 每一种自由，都值得好好庆祝。');
  $('endReason').textContent=t(...END_REASONS[S.ending]);
 }
