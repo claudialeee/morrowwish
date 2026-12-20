@@ -85,7 +85,7 @@ function createMode(api){
     const left=tr.away/cfg.away;
     c.strokeStyle=col;c.lineWidth=7;c.beginPath();c.arc(cx,ty+th/2,P()?42:34,-Math.PI/2,-Math.PI/2+Math.PI*2*left);c.stroke();
     txt(cx,ty+th/2,Math.ceil(tr.away*10)/10+"",P()?22:19,"#efe7ff");
-    txt(cx,ty+th+(P()?20:14),t().out(tr.away),P()?17:15,"#cfc4e6");
+    txt(cx,ty+th+(P()?22:14),t().out(tr.away),P()?19:15,"#cfc4e6");
    }
   }else{
    glow(cx,y+h*.36,w*.5,col+"33");
@@ -97,9 +97,9 @@ function createMode(api){
  function drawShelf(g,s){
   const [x,y,w,h]=g.shelf,held=s.shelf,tr=held&&held.kind!=="wild"?s.trucks[held.color]:null,blocked=tr&&tr.away>0,hot=pressed===3&&performance.now()-pressT<160;
   box(x,y,w,h,hot?"#ffffff30":"#ffffff14",16,"#cbb8e6aa");
-  txt(x+w/2,y+20,t().shelf,P()?18:17,"#f0e8ff");
-  if(held){drawParcel(g,held,x+w/2,y+h*.52,.72);txt(x+w/2,y+h-16,blocked?t().wait:t().load,P()?15:14,blocked?"#ffb3c1":"#b4ffd8");}
-  else txt(x+w/2,y+h*.58,t().park,P()?16:15,"#d9cdee");
+  txt(x+w/2,y+22,t().shelf,P()?21:17,"#f0e8ff");
+  if(held){drawParcel(g,held,x+w/2,y+h*.52,.72);txt(x+w/2,y+h-16,blocked?t().wait:t().load,P()?18:14,blocked?"#ffb3c1":"#b4ffd8");}
+  else txt(x+w/2,y+h*.58,t().park,P()?19:15,"#d9cdee");
  }
  function hud(g,s){
   const cfg=sim.cfg(),n=Math.min(s.shift,4),inOT=s.shift>=HUB.SHIFTS.length,name=inOT?t().ot:t().shift[n];
@@ -114,8 +114,8 @@ function createMode(api){
   box(qx,qy,qw,12,"#5a4d74",6);if(quota)box(qx,qy,qw*Math.min(1,done/quota),12,"#ffd36e",6);
   txt(qx+qw+12,qy+6,quota?done+"/"+quota:String(s.stats.overtime),P()?17:17,"#ffe7a8","left");
   const rx=P()?30:br+18,ry=P()?90:34;
-  txt(rx,ry,t().returns,P()?15:15,"#dccfee","left");
-  for(let k=0;k<HUB.MAX_RETURNS;k++)box(rx+(zh()?46:92)+k*24,ry-9,18,18,k<s.returns?"#ff6f8d":"#5a4d74",5);
+  txt(rx,ry,t().returns,P()?18:15,"#dccfee","left");
+  for(let k=0;k<HUB.MAX_RETURNS;k++)box(rx+(zh()?(P()?50:46):(P()?104:92))+k*24,ry-9,18,18,k<s.returns?"#ff6f8d":"#5a4d74",5);
   const f=sim.flow();
   txt(g.w-(P()?30:32),P()?90:62,t().flow+" ×"+f,P()?18:17,f>1?"#9ff7cf":"#cfc4e6","right");
  }
@@ -128,9 +128,9 @@ function createMode(api){
   const x0=g.bx-g.bw/2,top=g.by0-g.ph/2-6,bottom=g.by1+g.ph/2;
   box(x0-10,top,g.bw+20,bottom-top,"#2a2238",14,"#8a79a8");
   const gz=py(g,HUB.PERFECT);box(x0,gz-g.ph/2+6,g.bw,bottom-gz+g.ph/2-12,"#ffd36e2e",8,"#ffd36e99");
-  txt(g.bx,bottom-12,t().gold,P()?14:14,"#ffe7a8");
+  txt(g.bx,bottom-12,t().gold,P()?17:14,"#ffe7a8");
   for(let k=0;k<14;k++){const yy=top+((k*44+belt)%(bottom-top));line(x0+8,yy,x0+g.bw-8,yy,"#ffffff12",3);}
-  if(cfg.mystery||s.shift>=3){const sy=py(g,HUB.REVEAL);line(x0-14,sy,x0+g.bw+14,sy,"#9ff0ff88",4);txt(x0+g.bw+18,sy,t().scan,13,"#9ff0ffcc","left");}
+  if(cfg.mystery||s.shift>=3){const sy=py(g,HUB.REVEAL);line(x0-14,sy,x0+g.bw+14,sy,"#9ff0ff88",4);txt(x0+g.bw+18,sy,t().scan,P()?18:13,"#9ff0ffcc","left");}
   const f=sim.front();
   for(const p of [...s.parcels].sort((a,b)=>a.p-b.p))drawParcel(g,p,g.bx,py(g,p.p),1,p===f);
   if(cfg.trucks)drawShelf(g,s);
