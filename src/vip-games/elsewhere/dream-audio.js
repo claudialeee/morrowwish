@@ -11,10 +11,51 @@ const tracks={home:"carefree.mp3",amalfi:"bossa-antigua.mp3",paris:"easy-lemon.m
  maldives:"carefree.mp3",swiss:"bossa-antigua.mp3",moon:"porch-swing-days-slower.mp3",monday:"life-of-riley.mp3"};
 const read=(key,defaultOn)=>{try{let v=localStorage.getItem(key);return v===null?defaultOn:v==="1"}catch{return defaultOn}};
 let musicOn=read(KEY,true),fxOn=read(FX_KEY,true),world="home",blocked=false,unavailable=false,retried=false,retryTimer=0,ctx=null;
-const audio=new Audio();
-audio.loop=true;audio.autoplay=musicOn;audio.preload="none"; // the files are not cached; fetch only when music plays
-audio.volume=.12;
-audio.src=ROOT+tracks.home;
+// The host answers Range requests with a full 200, which iOS media elements reject, so each track is fetched whole
+// (after a tap, only while music is on), decoded, and looped through Web Audio.
+// Memory: up to three compressed files are kept (≤ 9 MB); one track decodes at a time and only the current
+// world's is kept (the longest, 283 s mono, is about 52 MB of PCM at 48 kHz).
+const raw=new Map(),pending={};
+let gestured=false,mctx=null,gain=null,source=null,current=null,decoded=null,decoding=null; // nothing loads before the first tap or key
+function musicCtx(){
+ if(!mctx){
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return null;
+  try{mctx=new AudioCtx()}catch{return null}
+  gain=mctx.createGain();gain.gain.value=.12;gain.connect(mctx.destination);
+ }
+ return mctx;
+}
+const playing=()=>mctx?.state==="running"&&!!source;
+function fetchTrack(file){
+ if(raw.has(file)){decodeTrack(file);return}
+ if(pending[file])return;
+ const ctl=new AbortController();pending[file]=ctl;
+ fetch(ROOT+file,{credentials:"same-origin",signal:ctl.signal}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
+  .then(data=>{
+   raw.set(file,data);
+   for(const f of raw.keys())if(raw.size>3&&f!==file)raw.delete(f);
+   if(tracks[world]===file)decodeTrack(file); // otherwise the player moved on while it downloaded
+  })
+  .catch(e=>{if(e?.name!=="AbortError"&&tracks[world]===file)failed()})
+  .finally(()=>{if(pending[file]===ctl)delete pending[file]});
+}
+function decodeTrack(file){
+ // One decode at a time across all tracks (quick world hops never hold several decoded); when it ends, the
+ // current world's track is decoded next if it is already downloaded.
+ if(decoding||decoded?.file===file)return;
+ const c=musicCtx();if(!c)return;
+ decoding=file;
+ // decodeAudioData detaches its input, so it gets a copy; old WebKit only has the callback form.
+ new Promise((ok,no)=>{const p=c.decodeAudioData(raw.get(file).slice(0),ok,no);p?.catch?.(()=>{})})
+  .then(buf=>{if(tracks[world]!==file)return;decoded={file,buf};if(musicOn)play()})
+  .catch(()=>{raw.delete(file);if(tracks[world]===file)failed()})
+  .finally(()=>{decoding=null;const f=tracks[world];if(f!==file&&musicOn&&raw.has(f))decodeTrack(f)});
+}
+function failed(){
+ // One retry (a dropped connection); after that, report it until the track changes.
+ if(!retried){retried=true;retryTimer=setTimeout(()=>{if(musicOn)play()},1500);return}
+ unavailable=true;blocked=false;sync();
+}
 const zh=()=>document.documentElement.lang.startsWith("zh");
 function controls(){
  return '<div class="dream-sound" role="group" aria-label="Music and effects"><button type="button" class="dream-sound-button" data-dream-music aria-pressed="'+musicOn+'"></button><button type="button" class="dream-sound-button" data-dream-fx aria-pressed="'+fxOn+'"></button></div>';
@@ -33,19 +74,38 @@ function sync(){
   b.classList.toggle("muted",!fxOn);
  });
 }
+function stopSource(){
+ if(!source)return;
+ try{source.stop()}catch{}
+ source.disconnect();source=null;current=null;
+}
 function play(){
  if(window.__MW_GAMEPIX_PAUSED__||!musicOn||document.hidden||unavailable)return;
- if(!audio.paused){blocked=false;sync();return}
- try{const p=audio.play();
-  if(p?.then)p.then(()=>{blocked=false;sync()}).catch(()=>{blocked=true;sync()});
- }catch{blocked=true;sync()}
+ if(!gestured){blocked=true;sync();return}
+ const c=musicCtx();if(!c){unavailable=true;sync();return}
+ // Resuming inside the tap is what unlocks audio on iOS; the track can start later on the running context.
+ // Always resume: a suspend() still in flight leaves the state reading "running".
+ try{c.resume().then(()=>{blocked=false;sync()},()=>{blocked=true;sync()})}catch{blocked=true;sync()}
+ const file=tracks[world],buf=decoded?.file===file?decoded.buf:null;
+ if(!buf){fetchTrack(file);return}
+ if(current!==file){
+  stopSource();
+  source=c.createBufferSource();source.buffer=buf;source.loop=true;source.connect(gain);source.start();current=file;
+  retried=false;
+ }
+ if(c.state==="running"){blocked=false;sync()}
 }
+function pause(){try{mctx?.suspend()?.catch?.(()=>{})}catch{}}
 function setWorld(id){
  const name=tracks[id]?id:"home";
  if(name!==world){
   const same=tracks[name]===tracks[world];world=name;
   // Worlds sharing a track keep playing instead of restarting and re-downloading it.
-  if(!same){clearTimeout(retryTimer);unavailable=false;retried=false;audio.pause();audio.src=ROOT+tracks[name];audio.load();}
+  if(!same){
+   clearTimeout(retryTimer);unavailable=false;retried=false;stopSource();decoded=null;
+   // Stop downloading tracks this world no longer needs.
+   for(const f of Object.keys(pending))if(f!==tracks[name]){pending[f].abort();delete pending[f]}
+  }
  }
  if(musicOn)play();sync();
 }
@@ -84,30 +144,38 @@ function fx(kind="tap"){
  }catch{}
 }
 function toggleMusic(){
- if(!musicOn){musicOn=true;unavailable=false;blocked=false;if(audio.error){retried=false;audio.load()}play()}else{musicOn=false;clearTimeout(retryTimer);audio.pause();blocked=false}
+ // The visible control is the settings dock's "Turn music off" button, so with music on a tap always mutes.
+ if(!musicOn){musicOn=true;unavailable=false;blocked=false;retried=false;play()}
+ else{
+  musicOn=false;clearTimeout(retryTimer);pause();blocked=false;
+  for(const f of Object.keys(pending)){pending[f].abort();delete pending[f]}
+ }
  try{localStorage.setItem(KEY,musicOn?"1":"0")}catch{}sync();
 }
 function toggleFX(){
  fxOn=!fxOn;try{localStorage.setItem(FX_KEY,fxOn?"1":"0")}catch{}
  if(fxOn)fx("secret");sync();
 }
-audio.addEventListener("playing",()=>{blocked=false;unavailable=false;retried=false;sync()});
-audio.addEventListener("error",()=>{
- // One retry of the same file (a dropped connection); after that, report it until the track changes.
- if(!retried){retried=true;retryTimer=setTimeout(()=>{audio.load();if(musicOn)play()},1500);return}
- unavailable=true;blocked=false;sync();
-});
+const quietKeys=["Tab","Shift","Control","Alt","Meta","Escape"];
 document.addEventListener("click",e=>{
+ gestured=true;
+ // The settings dock runs its own music toggle after this; starting music here would download a track it may mute.
+ if(e.target.closest?.("#mw-game-settings"))return;
  const el=e.target.closest?.("[data-dream-music],[data-dream-fx]");
- if(el?.matches("[data-dream-music]")){toggleMusic();return}
+ // The in-game button (shown only if the dock fails to load) reads "Tap to play" while blocked: that tap plays.
+ if(el?.matches("[data-dream-music]")){if(musicOn&&blocked)play();else toggleMusic();return}
  if(el?.matches("[data-dream-fx]")){toggleFX();return}
- if(musicOn&&audio.paused&&!unavailable)play();
+ if(musicOn&&!playing()&&!unavailable)play();
 },true);
 document.addEventListener("keydown",e=>{
- if(!["Tab","Shift","Control","Alt","Meta","Escape"].includes(e.key)&&musicOn&&audio.paused&&!unavailable)play();
+ if(quietKeys.includes(e.key))return;
+ gestured=true;
+ if(musicOn&&!playing()&&!unavailable)play();
 },true);
-document.addEventListener("visibilitychange",()=>{if(document.hidden)audio.pause();else if(musicOn)play()});
-window.addEventListener("pagehide",()=>audio.pause());
-window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{audio.pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:audio.paused,src:audio.currentSrc||audio.src})};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();else if(musicOn)play()});
+window.addEventListener("pagehide",pause);
+// A track that finished loading during a GamePix pause starts when the game resumes.
+window.addEventListener("mw-gamepix-resume",()=>{if(musicOn)play()});
+window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:!playing(),track:tracks[world],ready:decoded?.file===tracks[world],sampleRate:mctx?.sampleRate||0,engine:"webaudio",playingTrack:current,context:mctx?.state||"none"})};
 if(musicOn)play();
 })();

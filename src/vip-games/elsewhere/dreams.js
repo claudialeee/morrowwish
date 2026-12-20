@@ -45,7 +45,7 @@ const Q={
  recap:L("关键行动","DECISIVE ACTIONS"),replay:L("换一种打法","Try another approach"),
  another:L("体验另一段人生","Another life"),share:L("分享结局","Share this ending"),
  galleryNote:L("只记录这一版真实解锁的结局。","Only outcomes earned in this edition are counted."),
- collected:L("收藏了一张结局明信片","ENDING POSTCARD UNLOCKED"),partialDesc:L("这段人生仍有美好瞬间，但你最后倚靠的选择还不够有力。试试在前几幕多积累同一种收获，看看结局如何改变。","Your journey had its bright moments, but your final choice needed more support. Build that strength in earlier scenes to change your ending."),costBecause:L("另一组早期选择，可能让你在关键时刻拥有更多底气。","Different choices earlier in this life could give your final decision the strength it needs."),notCollected:L("再多一点线索，你就能彻底逆转","Find more evidence to earn a decisive ending"),goal:L("最后选择对应的证据、支援或筹码，累计至少 2 项才能彻底获胜","Your final action needs at least 2 in its resource to succeed decisively")
+ collected:L("收藏了一张结局明信片","ENDING POSTCARD UNLOCKED"),partialDesc:L("这段人生仍有美好瞬间，但你的收获分得太散。试试让同一种收获攒到 3 点，看看结局如何改变。","Your journey had its bright moments, but your strengths were spread thin. Build one of them to 3 to change your ending."),costBecause:L("如果更多选择汇向同一项收获，这一生就能走到它的结局。","If more of your choices gathered the same strength, this life could reach its ending."),notCollected:L("再多一点线索，你就能彻底逆转","Find more evidence to earn a decisive ending"),goal:L("整段人生攒得最多的那一项至少 3 点，才能彻底获胜","Your top strength across the whole life needs at least 3 to succeed decisively")
 };
 Object.assign(Q,{
  hero:L("醒来，活一种舍不得结束的人生。","Wake up to a life too good to end."),
@@ -73,16 +73,15 @@ Object.assign(Q,{
  collected:L("你解锁了这一生的结局","ENDING UNLOCKED"),
  notCollected:L("这张明信片还差一点","This postcard is almost yours"),
  none:L("你的第一张明信片，还在等你。","Your first postcard is waiting."),
- skipStar:L("。别去找 ✦，或让这一项停在 2 点，否则会再次成为传奇结局。",". Skip the ✦ or stop at 2, or it turns Legendary again."),
- atlasStar:L("已收下传奇结局：之后想收其他明信片，别去找 ✦，或让最后那一项停在 2 点。","Legendary collected: for the other postcards, skip the ✦ or keep your final strength at 2.")
+ skipStar:L("。别去找 ✦，或让这一项停在 3 点，否则会再次成为传奇结局。",". Skip the ✦ or stop at 3, or it turns Legendary again."),
+ atlasStar:L("已收下传奇结局：之后想收其他明信片，别去找 ✦，或让最多的那一项停在 3 点。","Legendary collected: for the other postcards, skip the ✦ or keep your top strength at 3.")
 });
 // Collector's Edition: make the strength rule and the 80-postcard collection visible.
 const V={
  kicker:L("平行人生 · 典藏版","ELSEWHERE · COLLECTOR'S EDITION"),
  atlas:L("人生图鉴","Life Atlas"),
  untouched:L("还没收下明信片：","No postcards yet: "),
- locked:L("开局「%o」· 最后「%f」（%r至少 2 点）","Opening “%o” · Finale “%f” (needs %r 2)"),
- lockedFree:L("开局「%o」· 最后「%f」","Opening “%o” · Finale “%f”"),
+ locked:L("开局「%o」· 让%r比另外两项都多","Opening “%o” · end with more %r than either other strength"),
  thisLife:L("这一生的明信片","THIS LIFE'S POSTCARDS"),
  isNew:L("新收下一张！","New postcard!"),
  isOld:L("这张已经收藏过","Already in your atlas"),
@@ -90,16 +89,24 @@ const V={
  nextTry:L("下一张可以试：","Try next: "),
  complete:L("这一生的 10 张明信片全部集齐。","All 10 postcards of this life collected."),
  almost:L("差一点：「%t」","Almost: “%t”"),
- shortBy:L("你最后选了「%c」，它需要%r至少 2 点，你只有 %m 点。前几幕标着「+1 %r」的选择会积累它。","Your final choice, “%c”, needed %r 2; you had %m. Earlier choices marked +1 %r build it."),
- legendNeed:L("传奇结局需要：最后那一项至少 3 点，并找到第 3–5 幕藏着的 ✦。","Legendary needs 3 of your final strength and the hidden ✦ in moments 3–5."),
- legendTokyo:L("传奇结局需要：最后选「%a」或「%b」，那一项至少 3 点、另一项至少 2 点，并找到第 3–5 幕藏着的 ✦。","Legendary needs a %a or %b finale with 3 of it, 2 of the other, and the hidden ✦ in moments 3–5."),
+ shortBy:L("这一生分得太散：攒得最多的%r也只有 %m 点，至少要 3 点才能收下它的明信片。多选几次同一种收获就能做到。","This life was spread thin: your top strength, %r, had only %m; its postcard needs 3. Choose the same kind more often."),
+ legendNeed:L("传奇结局需要：最多的那一项至少 4 点，并找到第 3–5 幕藏着的 ✦。","Legendary needs 4 of your top strength and the hidden ✦ in moments 3–5."),
+ legendTokyo:L("传奇结局需要：「%a」或「%b」成为最多的一项并至少 4 点、另一项至少 2 点，并找到第 3–5 幕藏着的 ✦。","Legendary needs %a or %b as your top strength at 4, 2 of the other, and the hidden ✦ in moments 3–5."),
  starHelps:L("第 3–5 幕藏着的 ✦ 也能让%r +1。"," The hidden ✦ in moments 3–5 also adds +1 %r."),
- rule:L("玩法：每个选择会让「%a / %b / %c」其中一项 +1。最后一幕你选哪一种，就需要它至少 2 点，才能收下这一生的结局明信片。","How it works: every choice adds +1 to %a, %b or %c. Your final choice needs 2 of its kind to earn this life's ending postcard."),
+ rule:L("玩法：每个选择会让「%a / %b / %c」其中一项 +1。结局跟随整段人生攒得最多的那一项（并列时看更晚的选择），它至少要 3 点，才能收下这一生的结局明信片。","How it works: every choice adds +1 to %a, %b or %c. Your ending follows the strength your whole life built most (a tie goes to your later choice), and it needs 3 to earn this life's postcard."),
  credits:L("音乐与授权","Music credits"),
  creditLine:L('《%t》 作者 <a href="https://incompetech.com/music/royalty-free/" target="_blank" rel="noopener noreferrer">Kevin MacLeod（incompetech.com）</a> · 采用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> 授权 · 本版已转码为单声道 96 kbps','“%t” by <a href="https://incompetech.com/music/royalty-free/" target="_blank" rel="noopener noreferrer">Kevin MacLeod (incompetech.com)</a> · Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · re-encoded to mono 96 kbps for this edition'),
  echoAhead:L("✧ 这一幕的选择，会在两幕之后回来找你。","✧ What you choose here comes back two moments later."),
+ lifeAhead:L("✧ 到目前为止，你这一生攒得最多的是%r（%m 点）。结局会跟随最后最多的那一项。","✧ So far your life holds the most %r (%m). Your ending follows whichever strength ends highest."),
+ leadsTo:L("通往%r结局","LEADS TO %r"),leadsLegend:L("通往传奇结局","LEADS TO LEGENDARY"),leadsAlmost:L("差一点","ALMOST"),
+ variant:L("结局变奏 · %s","ENDING VARIANT · %s"),variantNew:L("新变奏","NEW VARIANT"),variants:L("变奏","Variants"),
+ variantRule:L("每张明信片还有三种变奏，取决于你怎样走到它：「一心一意」（第 2–5 幕都选它）、「水到渠成」（最后一幕选了别的，它仍是最多的）、「绕路而归」（中途选过别的，最后一幕又回到它）。","Every postcard has three variants, set by how you reached it: Single-Hearted (moments 2–5 all chose it), Already Decided (your final pick went elsewhere, but it still led), The Long Way Round (you strayed in moments 2–4, then the finale came back to it)."),
+ sketchSaved:L("✎ 这张明信片的草稿已收进图鉴：下次让这一项攒到 3 点，就能把它画完。","✎ A sketch of this postcard is now in your atlas: build that strength to 3 next time to finish it."),
+ sketched:L("✎ 草稿","✎ SKETCH"),sketchNew:L("新草稿","NEW SKETCH"),sketchCount:L("✎ 草稿","✎ Sketches"),sketches:L("✎ 草稿：差一点抵达的明信片","✎ SKETCHES: POSTCARDS YOU NEARLY REACHED"),
+ sketchAgain:L("✎ 这张明信片的草稿已经在图鉴里了：让这一项攒到 3 点，就能把它画完。","✎ This postcard's sketch is already in your atlas: build that strength to 3 to finish it."),
+ inLife:L("平行人生里，你攒下的%r把你带到了这里：","In the life your %r built, this is where you arrived:"),
  echo:L("回响 · 第 %n 幕","ECHO · MOMENT %n"),
- ruleAmalfi:L("玩法：每个选择会让「%a / %b / %c」其中一项 +1。这一生没有失败结局，每条路都能收下明信片。","How it works: every choice adds +1 to %a, %b or %c. This life has no bad ending; every path earns a postcard.")
+ ruleAmalfi:L("玩法：每个选择会让「%a / %b / %c」其中一项 +1。结局跟随整段人生攒得最多的那一项（并列时看更晚的选择）。这一生没有失败结局，每条路都能收下明信片。","How it works: every choice adds +1 to %a, %b or %c. Your ending follows the strength your whole life built most (a tie goes to your later choice). This life has no bad ending; every path earns a postcard.")
 };
 // The five tracks dream-audio.js plays (files in music/); one attribution line each.
 const MUSIC=["Carefree","Bossa Antigua","Easy Lemon","Life of Riley","Porch Swing Days (slower)"];
@@ -114,6 +121,13 @@ const Qe=k=>esc(T(Q[k])), $=s=>document.querySelector(s);
 const STORAGE="elsewhere_life_gallery_v5";
 let gallery=(()=>{try{return JSON.parse(localStorage.getItem(STORAGE)||"{}")}catch{return {}}})();
 if(!gallery||typeof gallery!=="object"||Array.isArray(gallery))gallery={};
+// Variants and near-miss sketches have their own keys, so the v5 postcard save keeps its format.
+const VAR=window.ELSEWHERE_VARIANTS,VARIANT_STORAGE="elsewhere_life_variants_v1",SKETCH_STORAGE="elsewhere_life_sketches_v1";
+const loadMap=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch{return {}}};
+const variants=loadMap(VARIANT_STORAGE),sketches=loadMap(SKETCH_STORAGE);
+const listOf=(map,id,max)=>[...new Set(Array.isArray(map[id])?map[id]:[])].filter(x=>Number.isInteger(x)&&x>=0&&x<max);
+const variantsFound=id=>listOf(variants,id,30),sketchesFound=id=>listOf(sketches,id,9).filter(n=>VAR.sketches[id]?.[n]);
+function remember(map,key,id,code){const have=listOf(map,id,Infinity);if(have.includes(code))return false;map[id]=[...have,code];try{localStorage.setItem(key,JSON.stringify(map))}catch{}return true}
 let state=null,lastWorld=null;
 const uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random().toString(36).slice(2);
 const tracked=()=>false&&!window.MWGamePix&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=="1"&&!["qa","rpgDev","developer","autodev"].some(k=>new URLSearchParams(location.search).has(k));
@@ -138,20 +152,31 @@ function node(){
  if(!state)return null;
  const c=story(state.id);
  if(state.stage===0)return c.intro;
- if(state.stage===4)return {...c.finale,choices:c.finale.routeChoices?.[state.route]||c.finale.choices,order:c.finale.routeOrder?.[state.route]};
+ if(state.stage===4)return {...c.finale,choices:c.finale.routeChoices?.[state.route]||c.finale.choices};
  return c.paths[state.route][state.stage-1];
 }
+// Each life deals its own on-screen order for every scene, so no slot can be learned as a strength.
+function shuffled(){const o=[0,1,2];for(let k=2;k>0;k--){const j=Math.floor(Math.random()*(k+1));[o[k],o[j]]=[o[j],o[k]]}return o}
 function isDream(id=state?.id){return !!story(id)}
 function localResource(kind,id=state?.id){return window.ELSEWHERE_VIBES?.[id]?.stats?.[kind]||Q[kind]}
 const resName=(kind,id)=>esc(T(localResource(kind,id)));
 function found(id){return [...new Set(Array.isArray(gallery[id])?gallery[id]:[])].filter(x=>Number.isInteger(x)&&x>=0&&x<=9).sort((a,b)=>a-b)}
 function endingAt(id,n){return n===9?story(id).rare:window.ELSEWHERE_ROUTE_ENDINGS?.[id]?.[Math.floor(n/3)]?.[n%3]}
-// Postcard n (route*3+strength) is reached by opening with intro choice `route` and ending on the finale choice of that strength.
+// Postcard n (route*3+strength) is reached by opening with intro choice `route` and ending with that strength
+// strictly highest (with 5 picks that means at least 3, so the 3-point rule holds too).
 function slotHint(id,n,warn=true){
- const c=story(id),r=Math.floor(n/3),fin=(c.finale.routeChoices?.[r]||c.finale.choices).find(x=>x.gain===types[n%3]);
- // Amalfi has no 2-point rule. Once the Legendary is owned, 3 + ✦ would only repeat it (Tokyo: never on a leverage finale).
- const text=fill(T(id==="amalfi"?V.lockedFree:V.locked),{o:esc(T(c.intro.choices[r].title)),f:esc(T(fin.title)),r:resName(fin.gain,id)});
- return text+(warn&&found(id).includes(9)&&!(id==="tokyo"&&fin.gain==="leverage")?esc(T(Q.skipStar)):"");
+ const c=story(id),r=Math.floor(n/3),kind=types[n%3];
+ // Once the Legendary is owned, 4 + ✦ would only repeat it (Tokyo: never with a leverage top).
+ const text=fill(T(V.locked),{o:esc(T(c.intro.choices[r].title)),r:resName(kind,id)});
+ return text+(warn&&found(id).includes(9)&&!(id==="tokyo"&&kind==="leverage")?esc(T(Q.skipStar)):"");
+}
+// The ending follows the strength the whole life built most; a tie goes to the latest pick among the tied.
+function outcome(scores,gains,secret,id=state.id){
+ const max=Math.max(...types.map(t=>scores[t])),tied=types.filter(t=>scores[t]===max);
+ const kind=[...gains].reverse().find(g=>tied.includes(g))||tied[0],m=scores[kind];
+ const rare=m>=4&&secret&&(id!=="tokyo"||(scores.proof>=2&&scores.allies>=2));
+ // Amalfi explicitly promises a carefree life: never a losing ending.
+ return {kind,m,quality:rare?"perfect":(id==="amalfi"||m>=3)?"strong":"cost"};
 }
 function legendText(id){return id==="tokyo"?fill(T(V.legendTokyo),{a:resName("proof",id),b:resName("allies",id)}):esc(T(V.legendNeed))}
 function nextHint(id,route){
@@ -161,17 +186,35 @@ function nextHint(id,route){
 }
 function resolve(){
  if(!state||state.history.length!==5)return null;
- const last=state.history[4],kind=last.gain,choice=types.indexOf(kind),route=state.route;
+ const route=state.route;
+ const {kind,m:momentum,quality}=outcome(state.scores,state.history.map(c=>c.gain),state.secret),choice=types.indexOf(kind);
  const endings=window.ELSEWHERE_ROUTE_ENDINGS?.[state.id];
  if(!Array.isArray(endings?.[route])||!endings[route][choice])throw Error("Missing unique ending for "+state.id+"/"+route+"/"+choice);
- const momentum=state.scores[kind];
- const rare=momentum>=3&&state.secret&&(state.id!=="tokyo"||(state.scores.proof>=2&&state.scores.allies>=2));
- // Amalfi explicitly promises a carefree life: never turn it into a losing ending.
- const quality=rare?"perfect":(state.id==="amalfi"||momentum>=2)?"strong":"cost",n=rare?9:route*3+choice;
+ const rare=quality==="perfect",n=rare?9:route*3+choice;
  const entry=rare?story(state.id).rare:endings[route][choice];
  const vibe=window.ELSEWHERE_VIBES?.[state.id];
  const detail=quality==="cost"?Q.costBecause:quality==="perfect"?(vibe?.rare||Q.perfectBecause):(vibe?.quality||Q.strongBecause);
  return {n,kind,momentum,quality,entry,detail,route,choice};
+}
+// The variant is how the life reached postcard n's winning strength: moments 2–5 all on it, a final pick elsewhere,
+// or a stray in moments 2–4 before the finale came back to it. Each postcard has its own line for each.
+function variantOf(top,n){
+ const h=state.history,stray=h.slice(1,4).find(c=>c.gain!==top);
+ const kind=h[4].gain!==top?"destined":stray?"longway":"single";
+ const pick=kind==="single"?h[1]:kind==="destined"?h[4]:stray;
+ return {kind,index:VAR.kinds.indexOf(kind),line:fill(esc(T(VAR.worlds[state.id][n][kind])),{c:esc(T(pick.title))})};
+}
+// A near-miss earns the pencil sketch of the postcard it was reaching for: its own written card, kept in the atlas.
+const sketchText=(id,n)=>VAR.sketches[id]?.[n]?esc(T(VAR.sketches[id][n])):"";
+// Amalfi lives always earn a postcard, so it keeps no sketch count. Sketches stay in the collection after their
+// postcard is earned, and a postcard owned first never gets one, so the count has no fixed total.
+const sketchCount=id=>VAR.sketches[id]?' · '+esc(T(V.sketchCount))+' '+sketchesFound(id).length:'';
+function sketchCard(id,n,fresh){
+ return '<div class="sketch-card"><b>'+esc(T(V.sketched))+' · '+esc(T(endingAt(id,n)[0]))+(fresh?' · '+esc(T(V.sketchNew)):'')+'</b><p>'+sketchText(id,n)+'</p></div>';
+}
+function variantChips(id,n){
+ const have=variantsFound(id);
+ return '<p class="variant-chips">'+esc(T(V.variants))+' · '+VAR.kinds.map((k,s)=>have.includes(n*3+s)?'<b>'+esc(T(VAR.names[k]))+'</b>':'<span>'+(lang==="zh"?"？":"?")+'</span>').join(" · ")+'</p>';
 }
 function badge(kind){
  return '<span class="case-gain '+kind+'">'+esc(T(localResource(kind)))+" +1"+'</span>';
@@ -256,20 +299,23 @@ function renderHome(){
  const galleryHtml=META.map(m=>{
   const nums=found(m.id);
   if(!nums.length)return "";
-  return '<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+nums.length+' / 10</b></summary><div class="album-world-cards">'+(nums.includes(9)&&nums.length<10?'<p class="atlas-note">'+esc(T(Q.atlasStar))+'</p>':'')+Array.from({length:10},(_,n)=>{
+  return '<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+nums.length+' / 10 · '+esc(T(V.variants))+' '+variantsFound(m.id).length+' / 30'+sketchCount(m.id)+'</b></summary><div class="album-world-cards">'+(nums.includes(9)&&nums.length<10?'<p class="atlas-note">'+esc(T(Q.atlasStar))+'</p>':'')+Array.from({length:10},(_,n)=>{
    const ending=endingAt(m.id,n),label=esc(T(m.place))+' · '+(n===9?Qe("perfect"):('#'+String(n+1)));
-   if(nums.includes(n)&&ending)return '<div class="album-card"><span>'+label+'</span><strong>'+esc(T(ending[0]))+'</strong><p>'+esc(T(ending[1]))+'</p></div>';
-   return '<div class="album-slot is-locked"><span>'+label+'</span><small>'+(n===9?'✦ '+legendText(m.id):slotHint(m.id,n,false))+'</small></div>';
+   if(nums.includes(n)&&ending)return '<div class="album-card"><span>'+label+'</span><strong>'+esc(T(ending[0]))+'</strong><p>'+esc(T(ending[1]))+'</p>'+variantChips(m.id,n)+'</div>';
+   return '<div class="album-slot is-locked"><span>'+label+'</span>'+(sketchesFound(m.id).includes(n)&&ending?'<strong class="sketch-title">'+esc(T(V.sketched))+' · '+esc(T(ending[0]))+'</strong><em class="sketch-caption">'+sketchText(m.id,n)+'</em>':'')+'<small>'+(n===9?'✦ '+legendText(m.id):slotHint(m.id,n,false))+'</small></div>';
   }).join("")+'</div></details>';
  }).join("")+(unlocked&&untouched.length?'<p class="atlas-untouched">'+esc(T(V.untouched))+untouched.join(lang==="zh"?"、":", ")+'</p>':"");
- $("#home").innerHTML='<div class="intro"><span class="kicker">'+esc(T(V.kicker))+'</span><h1>'+Qe("hero")+'</h1><p>'+Qe("intro")+'</p><div class="intro-actions"><button class="big-btn" data-random>'+Qe("random")+' ↗</button><a class="soft-link" href="#lives">'+Qe("explore")+' ↓</a></div><small>'+Qe("tiny")+'</small><div class="home-audio">'+(window.DreamAudio?.controls()||"")+'</div></div><div class="life-grid" id="lives">'+META.map(m=>'<button type="button" class="life-card" data-world="'+m.id+'" style="--accent:'+m.color+'"><div class="card-image">'+art(m.id)+'</div><span class="place">'+esc(T(m.place))+'</span><strong>'+esc(T(m.name))+'</strong><span class="tease">'+esc(T(story(m.id).mystery))+'</span><span class="card-foot">'+esc(T(m.tag))+' <b>↗</b></span></button>').join("")+'</div><section class="album"><div class="album-head"><h2>'+esc(T(V.atlas))+'</h2><span>'+unlocked+' / 80 '+Qe("saved")+'</span></div><div class="album-cards">'+(unlocked?galleryHtml:'<p>'+Qe("none")+'</p>')+'</div><p class="case-gallery-note">'+Qe("galleryNote")+'</p></section><details class="vip-credits"><summary>'+esc(T(V.credits))+'</summary><p>'+creditsHtml()+'</p></details>';
+ // Sketches from worlds with no postcard yet (worlds with postcards show theirs in the slots above).
+ const sketchOnly=META.filter(m=>!found(m.id).length).flatMap(m=>sketchesFound(m.id).filter(n=>endingAt(m.id,n)).map(n=>'<p>'+esc(T(m.place))+' · '+esc(T(endingAt(m.id,n)[0]))+'<em class="sketch-caption">'+sketchText(m.id,n)+'</em><small>'+slotHint(m.id,n,false)+'</small></p>')).join("");
+ const sketchHtml=sketchOnly?'<div class="album-sketches"><strong>'+esc(T(V.sketches))+'</strong>'+sketchOnly+'</div>':'';
+ $("#home").innerHTML='<div class="intro"><span class="kicker">'+esc(T(V.kicker))+'</span><h1>'+Qe("hero")+'</h1><p>'+Qe("intro")+'</p><div class="intro-actions"><button class="big-btn" data-random>'+Qe("random")+' ↗</button><a class="soft-link" href="#lives">'+Qe("explore")+' ↓</a></div><small>'+Qe("tiny")+'</small><div class="home-audio">'+(window.DreamAudio?.controls()||"")+'</div></div><div class="life-grid" id="lives">'+META.map(m=>'<button type="button" class="life-card" data-world="'+m.id+'" style="--accent:'+m.color+'"><div class="card-image">'+art(m.id)+'</div><span class="place">'+esc(T(m.place))+'</span><strong>'+esc(T(m.name))+'</strong><span class="tease">'+esc(T(story(m.id).mystery))+'</span><span class="card-foot">'+esc(T(m.tag))+' <b>↗</b></span></button>').join("")+'</div><section class="album"><div class="album-head"><h2>'+esc(T(V.atlas))+'</h2><span>'+unlocked+' / 80 '+Qe("saved")+'</span></div><div class="album-cards">'+(unlocked?galleryHtml:'<p>'+Qe("none")+'</p>')+sketchHtml+'</div><p class="case-gallery-note">'+Qe("galleryNote")+'</p></section><details class="vip-credits"><summary>'+esc(T(V.credits))+'</summary><p>'+creditsHtml()+'</p></details>';
  document.title=lang==="zh"?"平行人生 — Morrow Wish":"Elsewhere — Morrow Wish";window.DreamAudio?.sync();if(window.MWGamePix)closeToTop();
 }
 function openWorld(id,retry=false,push=true){
  if(!story(id))return;
  window.MWGamePix?.start();
  lastWorld=id;
- state={id,route:null,stage:0,selected:null,history:[],scores:{proof:0,allies:0,leverage:0},secret:false,seen:{},revealed:{},completed:false,runId:uid(),session:uid()};
+ state={id,route:null,stage:0,selected:null,history:[],scores:{proof:0,allies:0,leverage:0},secret:false,seen:{},revealed:{},completed:false,runId:uid(),session:uid(),shuffle:[0,1,2,3,4].map(shuffled)};
  window.DreamAudio?.setWorld(id);
  if(retry)track("life_restarted",{world:id});
  track("world_open",{world:id,resume:false});
@@ -288,9 +334,11 @@ function choiceHint(action,stage){
  const projected=state.scores[action.gain]+1;
  const label=esc(T(localResource(action.gain)));
  if(stage===4){
-  const ready=state.id==="amalfi"||projected>=2; // Amalfi has no losing ending (see resolve)
-  const verdict=lang==="zh"?(ready?"结局准备充分":"仍需积累"):(ready?"ENDING READY":"NEEDS SUPPORT");
-  return '<small class="choice-impact '+(ready?'is-ready':'is-short')+'">'+verdict+(state.id==="amalfi"?'':' · '+projected+'/2')+' · '+label+'</small>';
+  // Preview where this final pick leads, given everything the life has built so far.
+  const sc={...state.scores,[action.gain]:projected},o=outcome(sc,[...state.history.map(c=>c.gain),action.gain],state.secret);
+  const top=esc(T(localResource(o.kind))),leads=o.quality==="perfect"?9:o.quality==="cost"?"almost":state.route*3+types.indexOf(o.kind);
+  const verdict=o.quality==="perfect"?esc(T(V.leadsLegend)):o.quality==="cost"?esc(T(V.leadsAlmost))+' · '+top+' '+o.m+'/3':fill(T(V.leadsTo),{r:top})+' · '+top+' '+o.m;
+  return '<small class="choice-impact '+(o.quality==="cost"?'is-short':o.kind===action.gain?'is-ready':'is-turn')+'" data-leads="'+leads+'">'+verdict+' · +1 '+label+'</small>';
  }
  return '<small class="choice-impact">+1 '+label+'</small>';
 }
@@ -298,6 +346,12 @@ function choiceHint(action,stage){
 function echoLine(i){
  const from=state.history[i-2],line=(i===3||i===4)&&from?window.ELSEWHERE_ECHOES?.[state.id]?.[state.route]?.[i-3]?.[from.index]:null;
  return line?'<p class="echo-line"><b>'+esc(fill(T(V.echo),{n:i-1}))+'</b> '+esc(T(line))+'</p>':'';
+}
+// Before the finale: name the strength the life leads with so far.
+function lifeAhead(i){
+ if(i!==4)return "";
+ const o=outcome(state.scores,state.history.map(c=>c.gain),state.secret);
+ return '<p class="turn-ahead">'+fill(T(V.lifeAhead),{r:esc(T(localResource(o.kind))),m:o.m})+'</p>';
 }
 function choiceTrail(){
  if(!state.history.length)return "";
@@ -308,7 +362,9 @@ function renderStage(){
  const m=meta(state.id),s=node(),i=state.stage,dream=isDream(),isTwist=[2,4].includes(i),sealed=isTwist&&!state.revealed[i]&&state.selected===null;
  const result=state.selected===null?null:s.choices[state.selected];
  const prior=state.history[i-1],controls=window.DreamAudio?.controls()||"";
- const chapterBody=i===4&&s.routeBodies?.[state.route]?s.routeBodies[state.route]:
+ // Moments 3–5 open on the body written for the pick just made.
+ const branch=i>=2&&prior?window.ELSEWHERE_SCENES?.[state.id]?.[state.route]?.[i-2]?.[prior.index]:null;
+ const chapterBody=branch?branch:i===4&&s.routeBodies?.[state.route]?s.routeBodies[state.route]:
   i>=2&&i<=3&&prior&&s.bodyByPrior?.[prior.index]?s.bodyByPrior[prior.index]:s.body;
  const continuity=prior?(s.links?.[prior.index]||prior.result):null;
  const storyBridge=!sealed&&continuity?'<p class="story-link life-causal-bridge"><b>'+(lang==='zh'?'你刚刚选择：':'YOUR LAST CHOICE:')+' '+esc(T(prior.title))+'</b> '+esc(T(continuity))+'</p>':'';
@@ -319,14 +375,14 @@ function renderStage(){
   '<div class="reveal-cta"><button class="big-btn" type="button" data-twist>'+Qe("reveal")+' ✧</button></div>':
   result?
    '<div class="impact"><span>'+Qe("result")+'</span><strong class="life-choice-made">'+esc(T(result.title))+'</strong><p>'+esc(T(result.result))+'</p>'+echoLine(i)+badge(result.gain)+'<button class="big-btn" type="button" data-continue>'+(i===4?Qe("endingNext"):Qe("next"))+' →</button></div>':
-   '<div class="choices-label life-specific-question">'+sceneQuestion+'</div>'+((i===1||i===2)&&window.ELSEWHERE_ECHOES?.[state.id]?.[state.route]?'<p class="echo-ahead">'+esc(T(V.echoAhead))+'</p>':'')+'<div class="choices">'+(s.order||[0,1,2]).map((n,slot)=>[s.choices[n],n,slot]).map(([a,n,slot])=>'<button class="choice" type="button" data-choice="'+n+'"><span class="choice-num">0'+(slot+1)+'</span><strong>'+esc(T(a.title))+choiceHint(a,i)+'</strong><span aria-hidden="true">↗</span>'+(i===4&&!dream?'<small class="case-demand '+(state.scores[a.gain]>=1?'is-ready':'is-short')+'">'+esc(T(localResource(a.gain)))+' '+(state.scores[a.gain]+1)+'/2</small>':'')+'</button>').join("")+'</div>';
+   '<div class="choices-label life-specific-question">'+sceneQuestion+'</div>'+((i===1||i===2)&&window.ELSEWHERE_ECHOES?.[state.id]?.[state.route]?'<p class="echo-ahead">'+esc(T(V.echoAhead))+'</p>':'')+lifeAhead(i)+'<div class="choices">'+state.shuffle[i].map((n,slot)=>[s.choices[n],n,slot]).map(([a,n,slot])=>'<button class="choice" type="button" data-choice="'+n+'"><span class="choice-num">0'+(slot+1)+'</span><strong>'+esc(T(a.title))+choiceHint(a,i)+'</strong><span aria-hidden="true">↗</span>'+'</button>').join("")+'</div>';
  const cover=sealed?'<button class="twist-curtain" type="button" data-twist aria-label="'+Qe("reveal")+'"><span class="curtain-eye">✧</span><small>'+Qe("twist")+'</small><strong>'+Qe("reveal")+'</strong><span aria-hidden="true">↗</span></button>':'';
  const secretButton=!sealed&&i>=2&&!(i===4&&state.selected!==null)?'<button class="secret-pin '+(state.secret?"is-found":"")+'" type="button" data-secret aria-label="'+Qe("findSecret")+'" title="'+Qe("findSecret")+'">✦</button>':'';
  const artTop='<div class="art-label"><span>'+esc(T(m.tag))+'</span><h2>'+esc(T(m.name))+'</h2></div>';
  const chapterLabels=[0,1,2,3,4].map(n=>'<span class="'+(n<i?"is-done":n===i?"is-current":"")+'"></span>').join("");
  parkSettings();
  $("#ending").replaceChildren();
- $("#game").innerHTML='<div class="game-top"><button class="ghost-btn" type="button" data-home>← '+Qe("home")+'</button><span class="game-place">'+esc(T(m.place))+'</span><div class="game-tools"><span class="count">'+(i+1)+' / 5</span>'+controls+'</div></div><div class="scene '+(isTwist?'surprise-stage':'')+(sealed?' scene-sealed':'')+'" style="--world-accent:'+m.color+'"><div class="scene-picture" data-phase="'+i+'">'+art(m.id)+(isTwist?particles():"")+secretButton+artTop+cover+'</div><div class="scene-body"><div class="progress-track"><span style="width:'+((i+1)*20)+'%"></span></div><div class="moment-pips" aria-hidden="true">'+chapterLabels+'</div>'+choiceTrail()+'<div class="case-topline"><span class="scene-kicker">'+(i+1)+' / 05 · '+esc(T(window.ELSEWHERE_VIBES?.[state.id]?.genre||m.tag))+'</span>'+counters()+'</div><p class="case-objective"><b>'+Qe("stake")+'</b> '+esc(T(story(state.id).objective))+'</p>'+(i===0?'<p class="vip-rule">'+fill(T(state.id==="amalfi"?V.ruleAmalfi:V.rule),{a:resName("proof"),b:resName("allies"),c:resName("leverage")})+' '+legendText(state.id)+'</p>':'')+'<h2>'+esc(T(sealed?Q.twist:s.title))+'</h2>'+storyBridge+'<p class="story-line">'+esc(T(sealed?(TEASE[state.id]?.[i]||Q.sealed):chapterBody))+'</p>'+clue+(i===4&&!dream&&!sealed&&state.selected===null?'<p class="case-goal">'+Qe("goal")+'</p>':"")+actions+'</div></div>';
+ $("#game").innerHTML='<div class="game-top"><button class="ghost-btn" type="button" data-home>← '+Qe("home")+'</button><span class="game-place">'+esc(T(m.place))+'</span><div class="game-tools"><span class="count">'+(i+1)+' / 5</span>'+controls+'</div></div><div class="scene '+(isTwist?'surprise-stage':'')+(sealed?' scene-sealed':'')+'" style="--world-accent:'+m.color+'"><div class="scene-picture" data-phase="'+i+'">'+art(m.id)+(isTwist?particles():"")+secretButton+artTop+cover+'</div><div class="scene-body"><div class="progress-track"><span style="width:'+((i+1)*20)+'%"></span></div><div class="moment-pips" aria-hidden="true">'+chapterLabels+'</div>'+choiceTrail()+'<div class="case-topline"><span class="scene-kicker">'+(i+1)+' / 05 · '+esc(T(window.ELSEWHERE_VIBES?.[state.id]?.genre||m.tag))+'</span>'+counters()+'</div><p class="case-objective"><b>'+Qe("stake")+'</b> '+esc(T(story(state.id).objective))+'</p>'+(i===0?'<p class="vip-rule">'+fill(T(state.id==="amalfi"?V.ruleAmalfi:V.rule),{a:resName("proof"),b:resName("allies"),c:resName("leverage")})+' '+legendText(state.id)+' '+esc(T(V.variantRule))+'</p>':'')+'<h2>'+esc(T(sealed?Q.twist:s.title))+'</h2>'+storyBridge+'<p class="story-line">'+esc(T(sealed?(TEASE[state.id]?.[i]||Q.sealed):chapterBody))+'</p>'+clue+(i===4&&!dream&&!sealed&&state.selected===null?'<p class="case-goal">'+Qe("goal")+'</p>':"")+actions+'</div></div>';
  placeStorySettings("#game");
  // Repeating the same lifelong mission on all five scenes made even
  // lighthearted routes read like a checklist. Show it only at the opening.
@@ -362,7 +418,7 @@ function advance(){
 }
 function strengthNote(decision){
  const title=lang==="zh"?"你的关键积累":"YOUR DECISIVE STRENGTH";
- const why=decision.quality==="cost"?(lang==="zh"?"至少需要 2 点才能解锁完整结局。":"Earn at least 2 to unlock a full ending."):(lang==="zh"?"前几幕的选择改变了最终结果。":"Your earlier choices changed your ending.");
+ const why=lang==="zh"?"整段人生的选择决定了这个结局。":"Your choices across this whole life decided this ending.";
  return '<p class="ending-momentum"><strong>'+title+': '+esc(T(localResource(decision.kind)))+' '+decision.momentum+'</strong> · '+why+'</p>';
 }
 function finish(){
@@ -373,7 +429,15 @@ function finish(){
  const past=Array.isArray(gallery[state.id])?gallery[state.id]:[];
  const fresh=winning&&!past.includes(decision.n);
  if(fresh){gallery[state.id]=[...past,decision.n];try{localStorage.setItem(STORAGE,JSON.stringify(gallery))}catch{}}
- const resultHtml=winning?esc(T(decision.entry[1])):fill(T(V.shortBy),{c:esc(T(state.history[4].title)),r:resName(key),m:decision.momentum})+(key==="proof"&&!state.secret?fill(T(V.starHelps),{r:resName(key)}):"");
+ const variant=variantOf(key,decision.n),vFresh=winning&&remember(variants,VARIANT_STORAGE,state.id,decision.n*3+variant.index);
+ // A near-miss keeps a sketch of the postcard it was reaching for.
+ const sketched=!winning&&!past.includes(decision.n),sFresh=sketched&&remember(sketches,SKETCH_STORAGE,state.id,decision.n);
+ // A re-render (language switch) keeps the first verdicts.
+ if(!state.completed){state.freshVariant=vFresh;state.freshSketch=sFresh}
+ const variantHtml=winning?'<div class="ending-variant"><b>'+esc(fill(T(V.variant),{s:T(VAR.names[variant.kind])}))+(state.freshVariant?' · '+esc(T(V.variantNew)):'')+'</b><p>'+variant.line+'</p></div>':sketched?sketchCard(state.id,decision.n,state.freshSketch)+'<p class="sketch-note">'+esc(T(state.freshSketch?V.sketchSaved:V.sketchAgain))+'</p>':'';
+ // When earlier choices outweighed the final pick, the ending is framed as the life they built.
+ const frame=winning&&variant.kind==="destined"?'<span class="life-frame">'+fill(T(V.inLife),{r:resName(key)})+'</span>':'';
+ const resultHtml=winning?frame+esc(T(decision.entry[1])):fill(T(V.shortBy),{c:esc(T(state.history[4].title)),r:resName(key),m:decision.momentum})+(key==="proof"&&!state.secret?fill(T(V.starHelps),{r:resName(key)}):"");
  if(!state.completed){
   state.completed=true;state.freshPostcard=fresh;
   track("life_completed",{world:state.id,routeVector:state.history.map(c=>c.index+1).join("-"),outcome:decision.quality});
@@ -390,11 +454,11 @@ function finish(){
  // nextHint already names the Legendary ending once the nine route postcards are in.
  const hintIsLegend=[0,1,2,3,4,5,6,7,8].every(n=>have.includes(n));
  const legend=!have.includes(9)&&decision.quality!=="perfect"&&!hintIsLegend?'<p class="atlas-legend">'+legendText(state.id)+'</p>':'';
- const progress='<div class="atlas-progress'+(state.freshPostcard?' is-new':'')+'"><strong>'+esc(T(V.thisLife))+' '+have.length+' / 10</strong><span>'+esc(T(status))+'</span><p>'+(hint?esc(T(V.nextTry))+hint:esc(T(V.complete)))+'</p>'+legend+'</div>';
+ const progress='<div class="atlas-progress'+(state.freshPostcard?' is-new':'')+'"><strong>'+esc(T(V.thisLife))+' '+have.length+' / 10 · '+esc(T(V.variants))+' '+variantsFound(state.id).length+' / 30'+sketchCount(state.id)+'</strong><span>'+esc(T(status))+'</span><p>'+(hint?esc(T(V.nextTry))+hint:esc(T(V.complete)))+'</p>'+legend+'</div>';
  parkSettings();
  $("#home").hidden=true;$("#game").hidden=true;$("#ending").hidden=false;
  $("#game").replaceChildren();
- $("#ending").innerHTML='<div class="game-top"><button class="ghost-btn" data-home>← '+Qe("home")+'</button><span>'+esc(T(m.place))+'</span><div class="game-tools"><span> '+esc(T(V.atlas))+' </span>'+(window.DreamAudio?.controls()||"")+'</div></div><div class="ending-art" style="--ending-accent:'+m.color+'">'+art(m.id)+'<span>'+(winning?Qe("collected"):Qe("notCollected"))+'</span></div><div class="ending-paper case-report"><span class="case-grade '+decision.quality+'">'+copies+'</span><span class="kicker">'+Qe("ending")+'</span><h1'+(winning?'':' class="ending-almost"')+'>'+(winning?esc(T(decision.entry[0])):fill(T(V.almost),{t:esc(T(decision.entry[0]))}))+'</h1><div class="ending-route-label">'+(lang==="zh"?"你选择的旅程 · ":"YOUR JOURNEY · ")+esc(T(pathTitle))+'</div><p>'+resultHtml+'</p>'+progress+(winning?strengthNote(decision):'')+personalEnding+(winning?'<div class="case-verdict">'+esc(T(decision.detail))+'</div>':'')+'<div class="case-summary"><strong>'+Qe("earned")+'</strong>'+counters()+'<div class="case-key-actions"><span>'+Qe("recap")+'</span>'+audit.map(c=>'<p>• '+esc(T(c.title))+' — '+esc(T(c.result))+'</p>').join("")+'</div></div><div class="end-actions"><button class="big-btn" data-retry>'+Qe("replay")+' ↺</button><button class="outline-btn" data-random>'+Qe("another")+' ↗</button><button class="outline-btn" data-share>'+Qe("share")+'</button></div></div>';
+ $("#ending").innerHTML='<div class="game-top"><button class="ghost-btn" data-home>← '+Qe("home")+'</button><span>'+esc(T(m.place))+'</span><div class="game-tools"><span> '+esc(T(V.atlas))+' </span>'+(window.DreamAudio?.controls()||"")+'</div></div><div class="ending-art" style="--ending-accent:'+m.color+'">'+art(m.id)+'<span>'+(winning?Qe("collected"):Qe("notCollected"))+'</span></div><div class="ending-paper case-report"><span class="case-grade '+decision.quality+'">'+copies+'</span><span class="kicker">'+Qe("ending")+'</span><h1'+(winning?'':' class="ending-almost"')+'>'+(winning?esc(T(decision.entry[0])):fill(T(V.almost),{t:esc(T(decision.entry[0]))}))+'</h1><div class="ending-route-label">'+(lang==="zh"?"你选择的旅程 · ":"YOUR JOURNEY · ")+esc(T(pathTitle))+'</div>'+'<p>'+resultHtml+'</p>'+variantHtml+progress+(winning?strengthNote(decision):'')+personalEnding+(winning?'<div class="case-verdict">'+esc(T(decision.detail))+'</div>':'')+'<div class="case-summary"><strong>'+Qe("earned")+'</strong>'+counters()+'<div class="case-key-actions"><span>'+Qe("recap")+'</span>'+audit.map(c=>'<p>• '+esc(T(c.title))+' — '+esc(T(c.result))+'</p>').join("")+'</div></div><div class="end-actions"><button class="big-btn" data-retry>'+Qe("replay")+' ↺</button><button class="outline-btn" data-random>'+Qe("another")+' ↗</button><button class="outline-btn" data-share>'+Qe("share")+'</button></div></div>';
  placeStorySettings("#ending");
  window.DreamAudio?.sync();closeToTop();
 }

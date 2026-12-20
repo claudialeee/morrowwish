@@ -411,3 +411,21 @@ html.mw-fs-active .scene-body{justify-content:flex-start}
 .vip-credits summary{cursor:pointer;font-weight:700}
 .vip-credits .music-track{display:block;margin-top:6px;line-height:1.55}
 .vip-credits a{color:#8e5261;text-decoration:underline;text-underline-offset:2px}
+.turn-ahead{margin:-4px 0 10px;padding:8px 11px;border-radius:10px;background:#f3eef9;font-size:12.5px;line-height:1.5;color:#5d4a78}
+.choice-impact.is-turn{color:#6a4f93}
+.ending-variant{max-width:650px;margin:0 auto 22px;padding:12px 15px;border-radius:14px;border:1px dashed #d6b9cf;background:#fffafc;text-align:left}
+.ending-variant b{display:block;font-size:11px;letter-spacing:.12em;color:#8a5a7e;margin-bottom:4px}
+.ending-variant p{margin:0;font-size:14.5px;line-height:1.65;color:#4d3f52}
+.variant-chips{margin:6px 0 0;font-size:11px;color:#9a8b9c}
+.variant-chips b{color:#8a5a7e}
+.ending-paper>p.sketch-note{font-size:14px;line-height:1.6;color:#6b5a72;background:#f6f2ea;border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.album-slot .sketch-title{display:block;font-size:12px;color:#7a6a5a;margin:2px 0 4px}
+.album-sketches{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px dashed #d8cbb6;background:#fbf8f1;font-size:13px;color:#6b5a4c}
+.album-sketches strong{display:block;font-size:11px;letter-spacing:.1em;margin-bottom:6px}
+.album-sketches p{margin:6px 0 0;line-height:1.5}
+.album-sketches small{display:block;color:#988a7a}
+.ending-paper>.sketch-card{margin:0 0 10px;padding:12px 14px;border:1px dashed #b9a98f;border-radius:12px;background:repeating-linear-gradient(0deg,#fbf8f1 0 23px,#efe7d8 23px 24px);color:#4f4436}
+.sketch-card b{display:block;font-size:12px;letter-spacing:.08em;color:#7a6a5a;margin-bottom:6px;overflow-wrap:anywhere}
+.sketch-card p{margin:0;font-size:14px;line-height:1.65;font-style:italic}
+.sketch-caption{display:block;font-size:12px;line-height:1.5;color:#6b5a4c;font-style:italic;margin:2px 0 4px}
+.life-frame{display:block;font-size:12.5px;letter-spacing:.04em;color:#8a5a7e;margin-bottom:6px}
