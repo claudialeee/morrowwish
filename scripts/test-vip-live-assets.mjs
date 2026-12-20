@@ -27,7 +27,20 @@ export function encodedVipPaths({full=false,word="vip",targets=["_starbell/","_s
 
 // Anonymous probe: every encoded alias of /vip and of the store must be refused by
 // the Worker itself (its text/plain 404), proving it was routed past the static handler.
+// The production alias switches seconds after "Deployment complete"; probe the new deployment, not the old one.
+async function waitForRelease(origin,sha,deadlineMs=240000){
+  if(!/^[0-9a-f]{40}$/.test(sha||""))return;
+  const end=Date.now()+deadlineMs;
+  for(;;){
+    const live=await fetch(origin+"/release-version.json?probe="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(15000)}).then(r=>r.ok?r.json():null).catch(()=>null);
+    if(live?.sha===sha){console.log("Live release "+sha.slice(0,8)+" is serving; probing it.");return;}
+    if(Date.now()>end){console.warn("Live release is "+(live?.sha||"unknown")+", expected "+sha+"; probing anyway.");return;}
+    await new Promise(resolve=>setTimeout(resolve,10000));
+  }
+}
+
 async function probeEncodedPaths(origin){
+  await waitForRelease(origin,process.env.GITHUB_SHA);
   const name=crypto.randomUUID().replace(/-/g,"");
   const paths=[...encodedVipPaths(),...encodedVipPaths({word:"vipstore",targets:[name+"/",name+"/index.html"]}),"/vipstore/"+name+"/"];
   const failures=[],sent=new Set();
@@ -45,7 +58,8 @@ async function probeEncodedPaths(origin){
   const raw=["/%2e/vipstore/"+name+"/","/%2e/%76ip/_starbell/","/%76ipstore/"+name+"/%","/%76ip/_starbell/index.html%zz"];
   for(const path of raw){
     const {status,type}=await rawGet(path);
-    if(status<400||!/^text\/plain/i.test(type))failures.push("raw "+path+" HTTP "+status+" "+type);
+    // The edge may reject malformed encoding with 400 before the Worker; that serves nothing.
+    if(status!==400&&(status<400||!/^text\/plain/i.test(type)))failures.push("raw "+path+" HTTP "+status+" "+type);
   }
   // "/\\..." is not Worker-routed; it is safe only while the static handler keeps "\\" literal.
   const canary=[await rawGet("/hub.css"),await rawGet("/\\hub.css")];
