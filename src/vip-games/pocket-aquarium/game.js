@@ -85,16 +85,17 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scor
  credit:'音乐：《Connecting Rainbows》· FreePD（CC0）',tankLabel:'鱼缸：点击投放鱼食'}};
 
 // ---------- save ----------
+function fin(v){v=typeof v==='number'||typeof v==='string'?Number(v):0;return Number.isFinite(v)&&v>0?Math.floor(v):0;}
 function loadSave(){
  const empty={v:1,days:{},open:0,daily:{date:'',best:0},met:[]};
  try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(!s||s.v!==1||!s.days||typeof s.days!=='object'||Array.isArray(s.days))return empty;
-  s.met=Array.isArray(s.met)?[...new Set(s.met.filter(x=>KINDS.includes(x)))]:[];s.open=Number(s.open)||0;
-  s.daily=s.daily&&typeof s.daily==='object'?{date:String(s.daily.date||''),best:Number(s.daily.best)||0}:{date:'',best:0};return s;}catch(e){return empty;}
+  s.met=Array.isArray(s.met)?[...new Set(s.met.filter(x=>KINDS.includes(x)))]:[];s.open=fin(s.open);
+  s.daily=s.daily&&typeof s.daily==='object'?{date:typeof s.daily.date==='string'?s.daily.date:'',best:fin(s.daily.best)}:{date:'',best:0};return s;}catch(e){return empty;}
 }
 let save=loadSave(),best=0;
-try{best=Number(localStorage.getItem(BEST))||0;}catch(e){}
+try{best=fin(localStorage.getItem(BEST));}catch(e){}
 function persist(){try{localStorage.setItem(SAVE,JSON.stringify(save));localStorage.setItem(BEST,String(best));}catch(e){}}
-const dayStars=i=>Math.max(0,Math.min(3,Math.floor(Number(save.days[i+1]?.stars)||0)));
+const dayStars=i=>Math.min(3,fin(save.days[i+1]?.stars));
 const totalStars=()=>DAYS.reduce((n,_,i)=>n+dayStars(i),0);
 const unlockedDay=()=>{let i=0;while(i<DAYS.length-1&&dayStars(i)>0)i++;return i;};
 const extrasUnlocked=()=>dayStars(2)>0;
@@ -315,7 +316,8 @@ function fishPortrait(type,met){
  const keep=ctx;try{ctxSwap(x);paintFish({type,x:46,y:24,vx:1,size:28,wait:1,blink:0,eatFlash:0});}finally{ctxSwap(keep);}
  return c;
 }
-function show(s){screen=s;overlay.hidden=false;s.render();overlay.scrollTop=0;overlay.querySelector('.play,button:not([disabled])')?.focus({preventScroll:true});}
+// The result card takes focus on its title, so a Space still held from play can't press Next or Try again unseen.
+function show(s){screen=s;overlay.hidden=false;s.render();overlay.scrollTop=0;overlay.querySelector(s===resultScreen?'h2':'.play,button:not([disabled])')?.focus({preventScroll:true});}
 function hide(){overlay.hidden=true;screen=null;}
 const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const menuScreen={render(){
@@ -358,7 +360,7 @@ const resultScreen={render(){
  const checks=r.mode==='open'?[]:[[tr(l.star1,{g:r.goal}),r.c1],[l.star2,r.c2],[l.third[r.third],r.c3]];
  overlay.replaceChildren(h('div',{class:'card'},
   h('div',{class:'fish-icon','aria-hidden':'true'},ICON[r.ending]),
-  h('div',{class:'kicker'},runTitle(r)),h('h2',{},title),
+  h('div',{class:'kicker'},runTitle(r)),h('h2',{tabindex:'-1'},title),
   h('div',{class:'actions'},...actions),
   r.mode!=='open'?h('div',{class:'stars',role:'img','aria-label':r.stars+'/3'},starText(r.stars)):null,
   h('div',{class:'stats'},h('div',{},h('small',{},l.resScore),h('b',{},r.score)),h('div',{},h('small',{},l.resFed),h('b',{},r.mode==='open'?r.fed:r.fed+'/'+r.goal)),h('div',{},h('small',{},l.resCombo),h('b',{},'×'+r.maxCombo))),
@@ -370,7 +372,7 @@ const resultScreen={render(){
 function runTitle(r=run){const l=L();if(!r)return'';if(r.mode==='open')return l.open;if(r.mode==='daily')return l.daily+' · '+l.places[r.place];return tr(l.day,{d:r.index+1})+' · '+l.places[DAYS[r.index].place];}
 
 // ---------- flow ----------
-function begin(){window.MorrowwishAudio?.start?.();state='playing';hide();previous=performance.now();coachTimer=0;
+function begin(){window.MorrowwishAudio?.start?.();state='playing';hide();canvas.focus({preventScroll:true});previous=performance.now();coachTimer=0;
  const r=run,fresh=r.mode==='day'&&r.index>0&&r.cfg.fish.some(k=>NEW_IN[k]===r.index),sameplace=r.mode==='day'&&r.index>0&&DAYS[r.index].place===DAYS[r.index-1].place;
  r.intro=r.coachStep?0:4;
  r.introText=()=>{const l=L();return fresh?l.fish[2][0]+' — '+l.fish[2][1]:sameplace?tr(l.goalLine,{g:r.cfg.goal,t:r.cfg.time})+' · '+l.third[r.cfg.third]:r.mode==='day'?l.placeRule[DAYS[r.index].place]:r.mode==='open'?l.openLead:l.dailyLead;};
@@ -380,14 +382,14 @@ function startDay(i){newRun('day',i);persist();choose(0);begin();}
 function startMode(m){if(!extrasUnlocked())return;newRun(m,0);persist();choose(0);begin();}
 function restartRun(){const r=run;if(r.mode==='day')startDay(r.index);else startMode(r.mode);}
 function pause(){if(state!=='playing')return;state='paused';show(pauseScreen);}
-function resume(){if(!run||run.ended){show(menuScreen);return;}state='playing';hide();previous=performance.now();}
+function resume(){if(!run||run.ended){show(menuScreen);return;}state='playing';hide();canvas.focus({preventScroll:true});previous=performance.now();}
 function askRestart(){if(state==='playing'){state='paused';show(confirmScreen);}else if(state==='paused'&&run)show(confirmScreen);}
 function end(reason){
  const r=run;if(r.ended)return;r.ended=true;r.reason=reason;state='result';
  const goal=r.cfg.goal,c1=reason==='time'&&r.fed>=goal,c2=c1&&r.water>=70;
  const thirdOk={nosulk:r.sulks===0,quick6:r.quick>=6,combo5:r.maxCombo>=5,water90:r.water>=90,nowaste:r.wasted===0}[r.cfg.third];
  const c3=c1&&!!thirdOk,st=r.mode==='open'?0:(c1?1:0)+(c2?1:0)+(c3?1:0);
- if(r.mode==='day'){const prev=Number(save.days[r.index+1]?.best)||0;save.days[r.index+1]={stars:Math.max(dayStars(r.index),st),best:Math.max(prev,r.score)};}
+ if(r.mode==='day'){const prev=fin(save.days[r.index+1]?.best);save.days[r.index+1]={stars:Math.max(dayStars(r.index),st),best:Math.max(prev,r.score)};}
  if(r.mode==='open')save.open=Math.max(save.open||0,r.score);
  if(r.mode==='daily'){if(save.daily?.date!==r.cfg.daily)save.daily={date:r.cfg.daily,best:0};save.daily.best=Math.max(save.daily.best,r.score);}
  if(r.score>best){best=r.score;r.newBest=true;}
@@ -418,13 +420,15 @@ $('pause').addEventListener('click',()=>state==='playing'?pause():state==='pause
 $('restart').addEventListener('click',askRestart);
 window.addEventListener('keydown',e=>{
  if(e.target.closest?.('input,textarea,select,[contenteditable],[role="dialog"],.mw-mini-aqua-top'))return;
+ // Game keys act from the tank, the page or a food button; other links and buttons keep their keys. P/Esc also work on the overlay cards.
+ const game=e.target===document.body||e.target===canvas||!!e.target.closest?.('.food');
+ if((e.key==='p'||e.key==='P'||e.key==='Escape')&&(game||e.target.closest?.('#overlay'))){if(state==='playing')pause();else if(state==='paused'&&screen===pauseScreen)resume();return;}
+ if(!game)return;
  if(['1','2','3'].includes(e.key)){choose(Number(e.key)-1);return;}
- if(e.key==='p'||e.key==='P'||e.key==='Escape'){if(state==='playing')pause();else if(state==='paused'&&screen===pauseScreen)resume();return;}
  if(state!=='playing')return;
- // Arrows and Space/Enter aim and drop only from the tank itself or a food button; links and other buttons keep their keys.
- if(!(e.target===document.body||e.target===canvas||e.target.closest?.('.food')))return;
  const step=e.shiftKey?40:16,k={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
  if(k){e.preventDefault();reticle.show=true;reticle.x=cap(reticle.x+k[0],8,W-8);reticle.y=cap(reticle.y+k[1],8,sandY()-8);return;}
+ // Space/Enter drop at the aim; on a food button they keep the button's own action.
  if((e.key===' '||e.key==='Enter')&&!e.target.closest?.('button')){e.preventDefault();reticle.show=true;drop(reticle.x,reticle.y);}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();previous=performance.now();});

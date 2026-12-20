@@ -56,8 +56,9 @@ try{
   if(view==="desktop"){
    // P13: keyboard play: 1/2/3 pick food, arrows aim, Space drops.
    await page.keyboard.press("3");const picked=await page.getAttribute(".food.active","data-food");
-   const pellets=()=>page.evaluate(()=>window.__PA_DEBUG__.peek().pellets.length);
-   await page.evaluate(()=>document.activeElement?.blur());const before=await pellets();
+   // A pellet is either still falling or already eaten, so count both.
+   const pellets=()=>page.evaluate(()=>{const p=window.__PA_DEBUG__.peek();return p.pellets.length+p.fed;});
+   const before=await pellets();
    await page.keyboard.press("ArrowDown");await page.keyboard.press("Space");
    const after=await pellets();
    check("P13 keyboard picks food and drops it",picked==="2"&&after>before,`food=${picked}, pellets ${before}→${after}`);
@@ -66,6 +67,8 @@ try{
    await page.focus("#restart");await page.keyboard.press("ArrowDown");
    const taken=await page.evaluate(()=>window.__arrowTaken);
    check("P13 arrow keys are left alone while a button has focus",taken===false,"defaultPrevented="+taken);
+   await page.keyboard.press("1");const food=await page.getAttribute(".food.active","data-food");
+   check("P13 number keys are left alone while a button has focus",food==="2","food="+food);
    await page.evaluate(()=>document.activeElement?.blur());
    // P8: pause key freezes the clock; restart asks first.
    await page.keyboard.press("p");const t1=await page.textContent("#time");await page.waitForTimeout(700);const t2=await page.textContent("#time");
@@ -78,11 +81,27 @@ try{
    await page.waitForSelector("#overlay:not([hidden]) #retry",{timeout:60000}).catch(()=>{});
    const title=await page.textContent("#overlay h2").catch(()=>"");
    check("P1/P2 an unfed tank fails the day",/sulked|murky|Not enough/.test(title||""),title||"no result");
+   // The result card takes focus on its title, so a Space still held from play doesn't press Try again unseen.
+   const onTitle=await page.evaluate(()=>document.activeElement?.tagName);await page.keyboard.press("Space");await page.waitForTimeout(200);
+   const stays=await page.locator("#overlay:not([hidden]) #retry").isVisible().catch(()=>false);
+   check("result card stays up when Space is pressed after the day ends",onTitle==="H2"&&stays,"focus="+onTitle);
   }
   check(`${view} no page errors`,!errors.length,errors[0]||"");
   check(`P17 ${view} no third-party requests`,!external.size,[...external].join(", "));
   await ctx.close();
  }
+
+ // A hostile save loads without errors and keeps its good fields.
+ const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage(),errors=[];
+ page.on("pageerror",e=>errors.push(String(e)));
+ await ctx.addInitScript(()=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");
+  localStorage.setItem("mwvip:mw:pocket-aquarium:journey-v1",'{"v":1,"days":{"1":{"stars":{"toString":1},"best":"x"},"2":{"stars":3,"best":"Infinity"},"3":"junk"},"open":"Infinity","daily":{"date":{"toString":1},"best":"NaN"},"met":["orange","<b>x</b>",null]}');
+  localStorage.setItem("mwvip:mw:pocket-aquarium:best-v2","Infinity");});
+ await page.goto(page0+"?lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(800);
+ const saved=await page.evaluate(()=>window.__PA_DEBUG__.save());const shown=await page.textContent("#best");
+ check("hostile save loads, keeps good days and shows finite bests",!errors.length&&saved.days?.["2"]?.stars===3&&saved.met.join()==="orange"&&shown==="0",
+  `errors=${errors.length} day2=${JSON.stringify(saved.days?.["2"])} best=${shown}`);
+ await ctx.close();
 }finally{await browser.close();}
 const failed=results.filter(r=>!r.ok);
 console.log(results.length+" checks, "+failed.length+" failed");
