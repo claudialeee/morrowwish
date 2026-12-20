@@ -225,7 +225,7 @@ function draw(ctx,W,H,seq){
   animatedEffects:!still,paintingDrawCount:1,actorLayerCount:0,camera:{zoom,panX:driftX,panY:driftY,rotationRadians:rotation},effectPhase:p,effectTier:tier};
  ctx.save();ctx.globalAlpha*=alpha;ctx.drawImage(stage,0,0,W,H);ctx.restore();return true;
 }
-window.CatBondPremiumCinematics={draw,keys,portraitFile,preparePortrait,portraitReady,regionFor:k=>regions[k],get ready(){return ready},get failed(){return failed},
+window.CatBondPremiumCinematics={draw,keys,effects:drawOriginalArtEffects,palettes,cellRect,portraitFile,preparePortrait,portraitReady,regionFor:k=>regions[k],get ready(){return ready},get failed(){return failed},
  wholeSceneCount:21,paintedFrameCount:63,skillVariants:21,tierVariants:3,get source(){return img.src},get originalPaintingSource(){return img.src},
  get originalPaintingDefault(){return true},get restoredOriginalFrameCount(){return 63},get fullBleedResponsive(){return true},
  get portraitComposition(){return 'native-portrait-art-only-no-extended-painting'},
