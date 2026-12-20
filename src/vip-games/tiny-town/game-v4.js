@@ -733,11 +733,14 @@ const LEGEND_UPKEEP=1;
 const upkeepNote=()=>t('🌙 Then harmony −'+LEGEND_UPKEEP+' every night','🌙 之后每晚 友爱 −'+LEGEND_UPKEEP);
 function nightlyUpkeep(){
  const built=S.places.filter(p=>LEGENDARY_WISHES.includes(p.id)).length,loss=Math.min(S.peace,built*LEGEND_UPKEEP);
- if(!loss)return;
+ if(!loss)return 0;
  S.peace-=loss;
  news('Crowds at your legendary builds kept the town up late. Harmony −'+loss+'.','传奇建筑吸引了通宵人潮，邻居睡不好。友爱 −'+loss+'。');
+ return loss;
 }
-function advance(){nightlyUpkeep();if(S.day===7){finish();return;}S.day++;unlockNextLegendary();render();}
+// The banner shows only the newest item, so a same-night unlock carries the night's cost in its own line.
+function advance(){const loss=nightlyUpkeep();if(S.day===7){finish();return;}S.day++;const top=S.news[0];unlockNextLegendary();
+ if(loss&&S.news[0]!==top){const u=S.news.splice(1,1)[0];S.news[0]={en:S.news[0].en+' '+u.en,zh:S.news[0].zh+u.zh};}render();}
 function finish(){
  if(S.ended)return;
  S.ended=true;S.ending=type();S.grade=S.legends.length>=2&&S.peace>=4?'S':S.legends.length>=1&&S.peace>=3?'A':S.found.length>=2?'B':'C';
