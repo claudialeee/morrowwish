@@ -572,7 +572,8 @@ if(window.MutationObserver&&$("visionTip"))new MutationObserver(fitHint).observe
 function toolLabel(icon,word,count){const t=$("tool");if(!t)return;if(!t.replaceChildren||!document.createElement){t.textContent=icon+word+count;return}const w=document.createElement("span");w.className="tool-word";w.textContent=word;t.replaceChildren(icon,w,count)}
 function updateRoomStrategy(){if(!s)return;$("stage")?.style?.setProperty?.("--room-wall",s.scene.wall);$("roomTag")?.setAttribute?.("data-motif",ROOM_MOTIF[s.scene.type]||"");if(TR&&strategyKey!==s.index+lang){strategyKey=s.index+lang;setTimeout(fitCanvasPixels,0)}const zh=lang==="zh",tip=STRATEGIES[s.index];if($("strategyTitle"))$("strategyTitle").textContent=(zh?"本关技巧 · ":"Room trick · ")+tip[lang];if($("strategyText"))$("strategyText").textContent=tip[zh?"zhText":"enText"];if($("strategyProgress"))$("strategyProgress").textContent=(zh?"目标：":"Goal: ")+s.got+"/"+NEED+(zh?" 条鱼 · ":" fish · ")+(s.got>=NEED?(zh?"猫门已开":"Exit open"):(zh?"猫门未开":"Exit locked"));}
 // Verified through real game turns, including the full moving-owner yarn animation.
-const FIRST_HEIST_ROUTES=["RURYDRRRRDDDLLLLRRRRRR","RURYDRRRRDDDLLLLRRRRRR"];
+// The route also picks up the room souvenir, so the first room shows every reward: 4 fish, the bonus vase and a keepsake.
+const FIRST_HEIST_ROUTES=["RURYDRRRRDDLLDLLRRRRRR","RURYDRRRRDDLLDLLRRRRRR"];
 const FIRST_HEIST_DELTA={R:[1,0],L:[-1,0],U:[0,-1],D:[0,1]};
 const FIRST_HEIST_YARN={x:9,y:0};
 function firstHeistActive(){return !!s&&!daily&&s.index===0&&!s.done&&!s.coachSkipped;}
@@ -589,7 +590,7 @@ function firstHeistLeg(){
   const delta=FIRST_HEIST_DELTA[actions[i]];if(!delta)break;
   p={x:p.x+delta[0],y:p.y+delta[1]};leg.push(p);
   if(equal(p,s.door)||s.fish.some(f=>equal(f,p)&&!s.taken.has(key(f)))||
-    (s.yarnBall&&equal(p,s.yarnBall)&&!s.itemsTaken.has("yarn"))||
+    (s.yarnBall&&equal(p,s.yarnBall)&&!s.itemsTaken.has("yarn"))||(s.relic&&equal(p,s.relic)&&!s.itemsTaken.has("relic"))||
     s.vases.some(v=>equal(v,p)&&!s.broken.has(key(v))))break;
  }
  return leg;
@@ -614,6 +615,7 @@ function guidedActionText(){
  if(s.got===0)return zh?"点发光的小鱼，小猫会自动走过去。偷够3条鱼，从猫门逃走！":"Tap the glowing fish to auto-walk. Steal 3 fish and escape through the cat flap!";
  if(cue&&s.yarnBall&&equal(cue,s.yarnBall)&&!s.itemsTaken.has("yarn"))return zh?"到手1条！避开粉色视野，点击发光的毛球拾取。":"One fish! Avoid pink sight tiles. Tap the glowing yarn to pick it up.";
  if(cue&&s.vases.some(v=>equal(v,cue)&&!s.broken.has(key(v))))return zh?"毛球已拾取！点发光花瓶，完成三星额外任务。":"Yarn collected! Tap the glowing vase to complete the three-star bonus.";
+ if(cue&&s.relic&&equal(cue,s.relic)&&!s.itemsTaken.has("relic")){const r=RELICS[s.index];return s.relicWasSaved?(zh?"点发光的「"+r.zh+"」：已经收藏过，逃脱再得75分。":"Tap the glowing "+r.en+": already in your album, escape for +75."):(zh?"发现秘密纪念品！点发光的「"+r.zh+"」，通关后就能收藏。":"A secret keepsake! Tap the glowing "+r.en+". Finish the room to keep it.")}
  if(cue&&equal(cue,s.door))return zh?"四条鱼齐了！直接点发光猫门，自动安全撤离。":"Four fish collected! Tap the glowing cat flap to escape.";
  if(s.got>=NEED&&s.got<s.fish.length)return zh?"猫门已开！直接点发光的第4条鱼，挑战三星。":"Exit open! Tap the glowing fourth fish for three stars.";
  return zh?"直接点发光的小鱼，小猫会沿安全路线自动走过去。":"Tap the glowing fish. Your cat will follow the safe route automatically.";
