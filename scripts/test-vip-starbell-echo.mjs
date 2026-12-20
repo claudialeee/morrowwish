@@ -27,8 +27,8 @@ function battle(){
   return b;
 }
 // Plays one cast at 50 fps game time and 20 ms wall frames; `tap` is ms after the second chime (null = no tap).
-function cast(b,tap,{cracked=false}={}){
-  const r=b.regionalCombat;r.cast={remaining:1.8,max:1.8,echo:{cracked,chime1:0,chime2:0,tap:null,done:false,teach:0}};
+function cast(b,tap,{cracked=false,decoy=false}={}){
+  const r=b.regionalCombat;r.cast={remaining:1.8,max:1.8,echo:{cracked,decoy,chime1:0,chime2:0,tap:null,done:false,teach:0}};
   let tapped=tap===null;
   while(r.cast&&r.cast.remaining>0){
     clock+=20;const before=r.cast.remaining;r.cast.remaining-=.02;api.echoClock(r);api.echoTick(b,r,before);
@@ -65,8 +65,21 @@ check('Cracked bells cannot be echoed and are not chances.',()=>{
 const b=battle();cast(b,0,{cracked:true});
 assert.deepEqual([stats(b).hits,stats(b).eligible],[0,0],'cracked bells are not echoes');
 });
+// Mockingtongue: a counterfeit chime rings 250 ms early; early tolerance on its casts is 100 ms.
+const mock=hp=>{const b=battle();b.libraryEncounter={bossId:'tidecave'};b.liveEnemies=()=>[{x:0,y:0,hp,maxhp:100,dmg:10,element:'water'}];return b;};
+check('Decoy casts: answering the counterfeit misses, 100 ms early still hits.',()=>{
+const b=mock(90);cast(b,-90,{decoy:true});assert.equal(stats(b).hits,1,'-90 ms on a decoy cast hits');
+cast(b,-120,{decoy:true});assert.equal(stats(b).misses,1,'-120 ms on a decoy cast misses');
+const n=battle();cast(n,-120);assert.equal(stats(n).hits,1,'-120 ms on a plain cast hits');
+cast(b,-250,{decoy:true});assert.equal(stats(b).stolen|0,0,'phase 1 steals no note');
+});
+check('From phase 2 the counterfeit steals a note; a perfect echo takes one back.',()=>{
+const b=mock(50);cast(b,-250,{decoy:true});cast(b,-250,{decoy:true});assert.equal(stats(b).stolen,2,'two counterfeit answers steal two notes');
+cast(b,0);assert.equal(stats(b).stolen,1,'a perfect echo takes one back');
+for(let i=0;i<5;i++)cast(b,-250,{decoy:true});assert.equal(stats(b).stolen,3,'at most three stolen notes');
+});
 if(failed.length){console.error('VIP Starbell echo rules failed:\n- '+failed.join('\n- '));process.exit(1);}
-console.log('VIP Starbell echo rules pass: on-time chord, late and early misses, ignored casts, cracked bells.');
+console.log('VIP Starbell echo rules pass: on-time chord, late and early misses, ignored casts, cracked bells, Mockingtongue decoys.');
 
 // VIP Starbell puzzles: bridge missteps, the echo search and the bell rating, run on the real VIP modules.
 const store=new Map();
@@ -309,5 +322,49 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   const polish=fs.readFileSync(game('css/vip-polish.css'),'utf8');
   assert.doesNotMatch(polish,/#intro-slot-panel[^{]*\{[^}]*(?:background|backdrop-filter)/,'the save-picker scrim stays public (#55405960, blur 4px)');
   assert.match(gameSrc,/label=\(named\.level\?\(en\?'Lv\.':'等级 '\)\+named\.level\+' · ':''\)\+named\.combatName\[en\?1:0\]/,'top bar leads with the boss level');
+}
+{
+  // VIP RPG loop: chimes pay improvements once, talents follow their gates, Bell Score spends with rollback and never names before M-03.
+  const C=await import(base+'vip-chimes.mjs?v=vip-story-5'),T=await import(base+'bell-talents.mjs?v=vip-story-5'),B=await import(base+'bell-score.mjs?v=vip-story-5');
+  store.clear();slot='slot3';saves.slot3={analyticsJourneyId:'j3',cats:[{uid:'c3',protagonist:true,level:1}],resonance:{completed:[]},vipPuzzleBells:{'puzzle:moonleaf-loop':2}};
+  const S3=saves.slot3;
+  assert.equal(C.syncChimes(),2,'existing puzzle bests pay once');assert.equal(C.syncChimes(),0,'and never twice');
+  assert.equal(C.recordGuardian('harbor',2),0);assert.equal(C.recordGuardian('harbor',1),2,'returns the previous best');
+  assert.equal(S3.vipChimes.bal,4,'a worse result pays nothing');
+  C.recordGuardian('harbor',3);assert.equal(S3.vipChimes.bal,5,'an improvement pays only the difference');
+  assert.equal(C.bonusChimes('tidecave',2),2);assert.equal(C.bonusChimes('tidecave',2),0,'a bonus pays once per save');
+  assert.equal(C.spendChimes(99),false,'a short balance cannot spend');
+  // Talents: level 1 has no points; each path opens in order at levels 2, 3, 5, 7.
+  assert.equal(T.points(S3),0);S3.cats[0].level=2;
+  assert.deepEqual(T.offers(S3).map(x=>x.id),['clear-note','shroud','two-voices'],'level 2 offers each path\'s first talent');
+  assert.equal(T.pick('riposte'),false,'a gated talent cannot be picked');assert.equal(T.pick('clear-note'),true);
+  S3.cats[0].level=3;assert.ok(T.offers(S3).some(x=>x.id==='lingering')&&!T.offers(S3).some(x=>x.id==='quick-chord'),'tier 2 opens at level 3, tier 3 waits');
+  S3.vipBellTalents.picks.push('bogus');T.talentState(S3);assert.deepEqual(S3.vipBellTalents.picks,['clear-note'],'unknown picks are dropped');
+  // Bell Score: echoes need their scene and 3 chimes; extra points cost 4 then 7, at most two.
+  const bal=S3.vipChimes.bal;
+  assert.equal(B.buyEcho('first-bell',S3),false,'an echo waits for its scene');
+  S3.resonance.completed.push('harbor:H-04','harbor:H-05');
+  assert.equal(B.buyEcho('first-bell',S3),true);assert.equal(S3.vipChimes.bal,bal-3);assert.equal(B.buyEcho('first-bell',S3),false,'an echo is bought once');
+  assert.equal(B.buyEcho('two-cans',S3),false,'#5 waits for M-03');
+  S3.vipChimes.bal=20;assert.equal(B.extraCost(S3),4);assert.equal(B.buyExtra(S3),true);assert.equal(B.extraCost(S3),7);assert.equal(B.buyExtra(S3),true);
+  assert.equal(B.extraCost(S3),null);assert.equal(B.buyExtra(S3),false,'at most two extra points');assert.equal(S3.vipChimes.bal,9);
+  assert.equal(T.points(S3),3,'level 3 plus two extras, one picked');
+  S3.vipChimes.extra=9;C.chimeState(S3);assert.equal(S3.vipChimes.extra,2,'extras are capped at two');
+  const save=globalThis.State.save;globalThis.State.save=()=>({ok:false});
+  assert.equal(B.buyEcho('tide-promise',S3),false,'a failed save rolls the purchase back');
+  globalThis.State.save=save;assert.equal(S3.vipChimes.bal,9);assert.ok(!S3.vipChimes.memories.includes('tide-promise'));
+  // Before M-03 nothing names either cat or ties them to the player.
+  const NAMES=/暮铃|Luna|小曦|Sunny|守铃者|Bellkeeper|小铃|little bell/i;
+  for(const v of B.VIGNETTES){
+    for(const l of B.echoLines(v,S3)){assert.ok(l.zh.length<=60,v.id+' zh line over 60: '+l.zh);if(B.VIGNETTES.indexOf(v)<4)assert.doesNotMatch(l.zh+' '+l.en,NAMES,v.id+' names a cat before M-03');}
+    for(const t of [...v.title,...v.hint])assert.doesNotMatch(t,/小曦|Sunny|守铃者|Bellkeeper/,v.id+' title or hint spoils the reveal');
+  }
+  assert.ok(B.VIGNETTES.slice(4).every(v=>['library:M-03','library:M-04','starfall:F-05','finale:B-04'].includes(v.scene)),'#5-#8 open only after M-03');
+  S3.resonance.completed.push('library:M-03');assert.match(B.echoLines(B.VIGNETTES[0],S3).map(l=>l.zh).join(''),/暮铃/,'names appear after M-03');
+  // Mockingtongue is wired into every id-keyed boss table.
+  const bosses=fs.readFileSync(fileURLToPath(new URL(base+'regional-bosses.mjs',import.meta.url)),'utf8');
+  const maps=bosses.match(/\{\s*harbor:[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g)||[];
+  assert.ok(maps.length>=5,'boss tables found');for(const m of maps)assert.match(m,/\btidecave:/,'tidecave missing from '+m.slice(0,60));
+  slot='slot1';
 }
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, no emoji glyphs, boss level in the phone top bar.');

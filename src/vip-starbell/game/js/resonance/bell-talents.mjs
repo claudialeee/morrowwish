@@ -23,7 +23,7 @@ const byId=Object.fromEntries(ALL.map(t=>[t.id,t]));
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
 const revealed=S=>(S?.resonance?.completed||[]).includes("library:M-03");
 // Drops unknown ids, out-of-order picks and picks whose level gate no longer holds; extra points are refunded by recount.
-export function talentState(S=window.State?.S){
+export function talentState(S=globalThis.State?.S){
  if(!S)return null;
  let t=S.vipBellTalents;
  if(!t||typeof t!=="object"||t.v!==1)t=S.vipBellTalents={v:1,picks:[],seen:hero(S)?.level||1,respecs:0};
@@ -33,17 +33,17 @@ export function talentState(S=window.State?.S){
  t.picks=kept.slice(0,cap);t.seen=Math.max(1,t.seen|0);t.respecs=t.respecs|0;
  return t;
 }
-export function points(S=window.State?.S){const t=talentState(S);if(!t)return 0;return Math.max(0,(hero(S)?.level||1)-1+(S.vipChimes?.extra|0)-t.picks.length);}
-export function offers(S=window.State?.S){
+export function points(S=globalThis.State?.S){const t=talentState(S);if(!t)return 0;return Math.max(0,(hero(S)?.level||1)-1+(S.vipChimes?.extra|0)-t.picks.length);}
+export function offers(S=globalThis.State?.S){
  const t=talentState(S);if(!t)return [];const level=hero(S)?.level||1;
  return PATHS.map(p=>p.talents.find(x=>!t.picks.includes(x.id))).filter(Boolean).map(x=>byId[x.id]).filter(x=>x.gate<=level);
 }
 export function pick(id){
- const st=window.State,S=st?.S;if(!points(S)||!offers(S).some(x=>x.id===id))return false;
+ const st=globalThis.State,S=st?.S;if(!points(S)||!offers(S).some(x=>x.id===id))return false;
  const t=talentState(S);t.picks.push(id);const r=st.save?.();if(r&&r.ok===false){t.picks.pop();return false;}return true;
 }
-export function respec(){const st=window.State,S=st?.S,t=talentState(S);if(!t||!t.picks.length)return false;const old=t.picks;t.picks=[];t.respecs++;const r=st.save?.();if(r&&r.ok===false){t.picks=old;t.respecs--;return false;}return true;}
-export function has(id,S=window.State?.S){return !!S?.vipBellTalents?.picks?.includes(id);}
+export function respec(){const st=globalThis.State,S=st?.S,t=talentState(S);if(!t||!t.picks.length)return false;const old=t.picks;t.picks=[];t.respecs++;const r=st.save?.();if(r&&r.ok===false){t.picks=old;t.respecs--;return false;}return true;}
+export function has(id,S=globalThis.State?.S){return !!S?.vipBellTalents?.picks?.includes(id);}
 // Talents act only in fights where the protagonist is on the field.
 const active=(b,id)=>has(id)&&b?.team?.some(f=>f.alive&&f.cat?.protagonist);
 export const effects=Object.freeze({
@@ -94,15 +94,15 @@ export function installBellTalents(BP){
 // ---- Picker: one card per path, opened when the protagonist has unspent points after a level-up.
 let open=null;
 function picker(){
- const S=window.State?.S,t=talentState(S);if(!t||open)return;
+ const S=globalThis.State?.S,t=talentState(S);if(!t||open)return;
  const shown=revealed(S)?1:0,first=!t.picks.length&&!t.respecs;
  const root=document.createElement("div");root.className="vip-talents";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");
  Object.assign(root.style,{position:"fixed",inset:"0",zIndex:"90",display:"grid",placeItems:"center",background:"rgba(20,16,34,.82)",padding:"12px",overflowY:"auto"});
  const panel=document.createElement("div");Object.assign(panel.style,{width:"min(560px,100%)",background:"#2b2140",color:"#f8efd8",borderRadius:"18px",padding:"16px",boxShadow:"0 10px 40px rgba(0,0,0,.4)"});
  root.append(panel);document.body.append(root);open=root;
- const close=()=>{t.seen=hero(S)?.level||1;window.State?.save?.();window.removeEventListener("morrowwish-language-change",render);root.remove();open=null;};
+ const close=()=>{t.seen=hero(S)?.level||1;globalThis.State?.save?.();window.removeEventListener("morrowwish-language-change",render);root.remove();open=null;window.dispatchEvent(new CustomEvent("starbell-vip-talents"));};
  function render(){
-  if(window.State?.S!==S){close();return;}
+  if(globalThis.State?.S!==S){close();return;}
   const list=offers(S),left=points(S);panel.replaceChildren();
   const h=document.createElement("h2");h.style.cssText="margin:0 0 6px;font-size:1.2rem;text-align:center";h.textContent=tr(["暮铃给小铃调音","Luna tunes your bell"]);panel.append(h);
   const intro=document.createElement("p");intro.style.cssText="margin:0 0 10px;text-align:center;line-height:1.5;opacity:.9";
@@ -124,7 +124,7 @@ function picker(){
 export function openTalentPicker(){picker();}
 // Checks after result cards and on the map or in the garden, so every XP path is covered.
 function check(){
- const S=window.State?.S,g=window.__game;if(!S||open||!g||!["map","yard"].includes(g.scene))return;
+ const S=globalThis.State?.S,g=window.__game;if(!S||open||!g||!["map","yard"].includes(g.scene))return;
  if(document.querySelector("#panel.open,.cb-story-overlay,.res-chapter-cinematic"))return;
  const t=talentState(S),level=hero(S)?.level||1;
  if(level>t.seen&&points(S)&&offers(S).length)picker();
