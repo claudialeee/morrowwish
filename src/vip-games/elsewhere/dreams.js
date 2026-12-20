@@ -449,8 +449,7 @@ function finish(){
   track("ending_view",{world:state.id,lifeDirection:decision.n,routeVector:state.history.map(c=>c.index+1).join("-"),outcome:decision.quality});
   window.DreamAudio?.fx("ending");
  }
- // A near-miss finale never happened, so its recap line doesn't print the success text.
- const audit=state.history.filter((c,i)=>i===0||i===4);
+ const audit=state.history.filter((c,i)=>i===0||i===4); // moments 1 and 5; a near-miss finale never happened, so its recap line omits the success text
  const livedMoments=state.history.slice(1,4).filter(Boolean);
  const personalEnding='<div class="life-ending-moments"><strong>'+(lang==='zh'?'只有你的选择，才有的这些瞬间':'THE MOMENTS YOUR CHOICES CREATED')+'</strong>'+
   livedMoments.map(c=>'<p>✦ '+esc(T(c.result))+'</p>').join('')+'</div>';
