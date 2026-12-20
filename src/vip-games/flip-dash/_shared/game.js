@@ -215,6 +215,10 @@ cv.addEventListener("pointerdown",e=>{
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  const p=point(e);mode.down?.(p.x,p.y);
 });
+document.addEventListener("pointerdown",e=>{
+ if(!running||e.target!==cv.parentElement||!document.documentElement.classList.contains("fd-inline-portrait"))return;
+ e.preventDefault();mode.down?.(0,0);
+});
 cv.addEventListener("pointermove",e=>{
  if(!running||!held)return;e.preventDefault();
  const p=point(e);mode.move?.(p.x,p.y);
