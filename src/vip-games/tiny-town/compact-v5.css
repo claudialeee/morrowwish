@@ -853,3 +853,20 @@ html.mw-fs-active[data-mw-fullscreen-game="tiny-town"] .app{overflow:hidden!impo
  .app .stat .label{font-size:7.5px;letter-spacing:0}
  .app .town-album .album-slots{grid-template-columns:repeat(3,1fr)}
 }
+/* VIP: short phones (e.g. 320x568, 375x667) scroll instead of squeezing the map to unusable 16px plots. */
+@media(max-width:700px) and (max-height:700px){
+ body:has(.app){overflow:visible}
+ .app{height:auto;min-height:calc(100dvh - 40px);overflow:visible}
+ .app .stage{flex:0 0 auto;overflow:visible;min-height:0}
+ .app .map-panel,.app .world{flex:0 0 auto}
+ .app .board{height:min(calc(100vw - 34px),330px)!important;width:min(calc(100vw - 34px),330px)!important}
+ .app .overlay,.app #freedomModal,.app .town-inspector{position:fixed}
+}
+/* VIP: the settings dock floats above everything; keep it off the open information panel. */
+body:has(#townInspector:not([hidden])) #mw-game-settings{visibility:hidden!important}
+/* VIP: on phones a plot gets focus on touch; a growing preview pushed the map down mid-tap and the tap
+   landed on the plot above. Keep the preview one fixed line; combo and next-door info sit on the plot badges. */
+@media(max-width:700px){
+ .app #preview{height:27px!important;min-height:27px!important;max-height:27px!important;overflow:hidden!important;flex-wrap:nowrap!important;white-space:nowrap}
+ .app #preview .preview-gain,.app #preview .preview-door{display:none!important}
+}
