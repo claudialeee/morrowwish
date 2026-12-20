@@ -89,7 +89,7 @@ function open(){
   const header=el('header');header.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between';
   header.append(el('strong',tr('回忆画廊','Memory Gallery')),button(tr('关闭','Close'),close,'galleryClose'));root.append(header);
   if(index===null){
-   const intro=el('p',tr('从旅程的序章到尾声，重新欣赏原画与故事镜头。旧序章原画也已收录。','Revisit paintings and cinematic shots from the beginning to the epilogue, including the original opening archive.'));intro.style.margin='0';root.append(intro);
+   const intro=el('p',tr('从旅程的序章到尾声，重新欣赏原画与故事镜头。旧序章的画也在这里。','Revisit the paintings and story scenes from the very beginning to the end. The old opening paintings are here too.'));intro.style.margin='0';root.append(intro);
    root.append(button(tr('浏览全部原画 · '+totalFrames+' 张','Browse all '+totalFrames+' paintings'),()=>{index=0;frame=0;portrait=tall();render()},'galleryAll'));
    const list=el('div');list.style.cssText='overflow:auto;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;align-content:start';
    storyGallery.forEach((g,i)=>{const b=button(g[lang()],()=>{index=i;frame=0;portrait=tall();render()},'galleryEntry');b.dataset.galleryEntry=g.id;b.style.textAlign='left';list.append(b)});root.append(list);return;

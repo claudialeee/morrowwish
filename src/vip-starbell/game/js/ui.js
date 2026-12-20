@@ -2351,7 +2351,7 @@ const UI = {
     const memoryName=memoryCat?String(State.catName(memoryCat)).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])):"";
     const memoryCard=memory?`<section class="cb-dex-story-record" data-library-catdex-memory="${memory.habit.toFixed(2)}"><span class="cb-dex-story-mark">✦</span><span><strong>${en?"Individual memory record":"个体记忆记录"}</strong><small>${memoryName||String(GameData.speciesName(GameData.speciesById(memory.species))||memory.species).replace(/[^\p{L}\p{N}\s-]/gu,"")} · ${memory.trait[en?1:0]} · ${memory.wins} ${en?"wins":"次胜利"} · ${memory.habit.toFixed(2)}s</small></span></section>`:"";
     const archiveProof=State.S.resonanceExploration?.interactions?.["library:M-02:puzzle:library-echo"];
-    const libraryRecord=verified||identity||betrayal?`<section class="cb-dex-story-record"><span class="cb-dex-story-mark">✦</span><span><strong>${en?"Moonmirror archive":"月镜档案"}</strong><small>${verified?(en?"Original memory verified":"真实记忆已核实")+(archiveProof?.species?` · ${String(GameData.speciesName(GameData.speciesById(archiveProof.species))||archiveProof.species).replace(/[^\p{L}\p{N}\s-]/gu,'')} · ${archiveProof.wins||0} ${en?"wins":"次胜利"}${Number.isFinite(archiveProof.habit)?` · ${archiveProof.habit.toFixed(2)}s`:""}`:""):""}${identity?(en?" · You are the first Bellkeeper":" · 你是第一任守铃者"):""}${betrayal?(en?" · Inward routing recorded":" · 中央路由篡改已记录"):""}</small></span><b>${en?"Verified":"已核实"}</b></section>`:"";
+    const libraryRecord=verified||identity||betrayal?`<section class="cb-dex-story-record"><span class="cb-dex-story-mark">✦</span><span><strong>${en?"Moonmirror archive":"月镜档案"}</strong><small>${verified?(en?"Remembered. It's real":"想起来了，是真的")+(archiveProof?.species?` · ${String(GameData.speciesName(GameData.speciesById(archiveProof.species))||archiveProof.species).replace(/[^\p{L}\p{N}\s-]/gu,'')} · ${archiveProof.wins||0} ${en?"wins":"次胜利"}${Number.isFinite(archiveProof.habit)?` · ${archiveProof.habit.toFixed(2)}s`:""}`:""):""}${identity?(en?" · You are the first Bellkeeper":" · 你是第一任守铃者"):""}${betrayal?(en?" · The seal was loosened. It's in the loan book":" · 封印被拉松过——借阅簿上记着"):""}</small></span><b>${en?"Verified":"已核实"}</b></section>`:"";
     const story=State.S.story;
     const recordCat=story?.playerRecorded
       ?State.S.cats.find(cat=>cat.uid===story.recordedUid):null;
@@ -2868,7 +2868,7 @@ const UI = {
     this.panel(`<span class="card-close">×</span>
       <h2>${label}</h2>
       <p class="sub" style="font-weight:750;color:#765e85">
-        ${opts.objectiveEncounter?(en?'Story objective · no collectible opponent':'剧情目标 · 非收服战斗'):opts.bossElement?((en?'Guardian battle · Element: ':'守卫战 · 属性：')+bossLabel+phaseLabel):`${opts.storyTitle?(en?'Story encounter':'剧情战斗'):(en?'Wild cat':'野生猫咪')} · Lv.${encounterLvl} · <span class="rarity-${wildSp.rarity}">${wildSp.rarity} · ${en?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):GameData.RARITY[wildSp.rarity].name}</span>`}
+        ${opts.objectiveEncounter?(en?'Story battle · This cat can\'t be befriended':'剧情战斗 · 这只猫不能结交'):opts.bossElement?((en?'Guardian battle · Element: ':'守卫战 · 属性：')+bossLabel+phaseLabel):`${opts.storyTitle?(en?'Story encounter':'剧情战斗'):(en?'Wild cat':'野生猫咪')} · Lv.${encounterLvl} · <span class="rarity-${wildSp.rarity}">${wildSp.rarity} · ${en?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):GameData.RARITY[wildSp.rarity].name}</span>`}
       </p>
       <div id="bp-matchup" ${opts.objectiveEncounter?"hidden":""}>${this.matchupWarning(selected.slice(0,2).map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),wildSp,en,opts.bossElement)}</div>
       ${opts.bossSecondElement?`<p class="sub">${en?'Dark attacks counter its opening phase. Bring a light attacker for the second phase.':'开场用暗系攻击克制守卫，转为暗相后再用光系攻击。'}</p>`:""}
@@ -3222,7 +3222,7 @@ const UI = {
     const title=sky?(sky.outcome==='retreat'?(en?'Retreated from the gale':'已从风切战斗撤退'):(en?'Squad defeated in the gale':'队伍在风切战斗中落败')):(en?'The wild cat got away':'野生猫猫跑掉了');
     const canRetry=!!sky&&exploring&&sky.owner===State.S&&window.WorldMap?.currentRegion==='sky';
     this.panel('<span class="card-close">×</span><h2 class="center">'+title+'</h2>'+
-      (sky?'<p class="sub">'+(en?'Your cats and story progress are safe. Change your party or retry when ready.':'猫咪及剧情进度已保留。可以调整队伍，再次迎战。')+'</p>':'')+
+      (sky?'<p class="sub">'+(en?'Your cats and story are safe. Swap your team and try again.':'猫咪和剧情都还在。换换队伍，再来一次吧。')+'</p>':'')+
       this.battleRecoveryMarkup(recovery)+
       '<div class="btn-row" style="justify-content:center">'+
       (canRetry?'<button type="button" class="btn gold" id="sky-retry-encounter">'+(en?'Retry encounter':'再次挑战')+'</button>':'')+

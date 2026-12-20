@@ -3,7 +3,7 @@
 export const regionalKeepsakes=Object.freeze({
  harbor:{label:["潮声庇护","Tidal ward"],description:["风铃镇战斗：首次危险预警时为上阵伙伴提供2.5秒护盾。","Windchime combat: shield active allies for 2.5 seconds at the first warning."]},
  forest:{label:["林间茶香","Forest remedy"],description:["眠根林战斗：首次有伙伴生命低于70%时，治疗其12%最大生命。","Rootsleep combat: heal the first ally below 70% HP for 12% max HP."]},
- forge:{label:["暖光延伸","Wider light"],description:["千灯城剪影兽战斗：灯光有效半径扩大15%。","Lantern City shadow-beast battle: the lit arena radius increases by 15%."]},
+ forge:{label:["暖光延伸","Wider light"],description:["千灯城和剪影兽打的时候，灯光多照亮15%的地方。","Against the Shadow Beast in Lantern City, your light reaches 15% farther."]},
  sky:{label:["稳定航向","Steady flight"],description:["云脊战斗：首轮风切预警免疫风力位移，仍需躲避伤害。","Skyspine combat: resist forced movement during the first gale warning; damage must still be avoided."]},
  library:{label:["真迹辨识","Original text"],description:["月镜战斗：首次镜影反击不复制玩家技能，也不会获得反射。","Moonmirror combat: the first mirror counter cannot copy your skill or gain reflection."]},
  starfall:{label:["星光回馈","Starlight"],description:["星坠原战斗：首次成功避开星轨预警时，大招能量+15。","Starfall combat: gain 15 ultimate charge after the first successfully evaded orbital warning."]}

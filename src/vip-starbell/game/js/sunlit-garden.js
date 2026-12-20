@@ -37,7 +37,7 @@
   function ringGardenCompass(x,y,message){gardenCompass={to:[x,y],started:performance.now(),owner:state()};window.MorrowwishAudio?.note?.(392,.24,.12);game.toast?.(message);return true;}
   function paintGardenCompass(ctx,width,height){const c=gardenCompass,cat=game?.yardPlayer?.(),paint=window.VipStarbellCompassPaint;if(!c)return;if(c.owner!==state()||!cat||!paint||!paint(ctx,[cat.x/width,cat.y/height],[c.to[0]/width,c.to[1]/height],width,height,(performance.now()-c.started)/1000,1.2))gardenCompass=null;}
   function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;return ringGardenCompass(p.x,p.y,{zh:'星铃指向花园出口。点地面走过去，再点「→ 风铃镇」。',en:'The Starbell points to the garden gate. Walk there, then tap "→ Windchime Town".'});}
-  function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(!hit||!game.yardExploreEnabled?.()||game.yardNear?.(hit.x,hit.groundY,.12)||window.CatBondResonance?.view?.()?.ending)return approachHomeNpc(id);return ringGardenCompass(hit.x,hit.groundY,{zh:'星铃指出了方向。点地面走过去，再点它对话。',en:'The Starbell points the way. Walk over, then tap them to talk.'});}
+  function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(!hit||!game.yardExploreEnabled?.()||game.yardNear?.(hit.x,hit.groundY,.12)||window.CatBondResonance?.view?.()?.ending)return approachHomeNpc(id);return ringGardenCompass(hit.x,hit.groundY,{zh:'小星铃往那边响了。走过去，再点它说话。',en:'Your little bell rings that way. Walk over, then tap them to talk.'});}
   function tryWalkExit(){const p=gardenExit(),cat=game?.yardPlayer?.();return !!(p&&cat&&Math.hypot(cat.x-p.x,cat.y-p.y)<12&&crossGardenExit());}
   function syncGardenExit(ctx,width,height){
     if(!exitMarker)return;

@@ -1,7 +1,7 @@
-import {mountTalentTrial} from "./adventure-play.mjs?v=regional-depth-20261127";
-import {regionalKeepsakes,hasRegionalKeepsake} from "./regional-keepsake-talents.mjs?v=work-closure-20261127-r3";
+import {mountTalentTrial} from "./adventure-play.mjs?v=vip-story-5";
+import {regionalKeepsakes,hasRegionalKeepsake} from "./regional-keepsake-talents.mjs?v=vip-story-5";
 import {companionTalents} from "./companion-talents.mjs";
-import {earnedKeepsakes} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
+import {earnedKeepsakes} from "./regional-discoveries.mjs?v=vip-story-5";
 // One presentation layer over the existing UI, State, Raising and CatRelations.
 // No cloned cats, separate inventory, storage, or narrative progress.
 import {recipes,craftSupply} from "./book-recipes.mjs";
@@ -149,7 +149,7 @@ function wishPull(owner){
 function wishes(result=null){
  const s=state(),host=shell();host.setAttribute("translate","no");
  const R=window.Raising,r=R?.init(),cap=R?.config?.PITY_CAP||40;
- host.append(node("h2","",tr("星铃祈愿","Starbell Wishes")),node("p","rb-rule",tr("向星铃许下心愿，也许会有意想不到的小伙伴回应。探索和战斗收服仍然独立可玩。","Make a wish at the Starbell. A surprising companion may answer! Exploring and befriending wild cats remain independent.")));
+ host.append(node("h2","",tr("星铃祈愿","Starbell Wishes")),node("p","rb-rule",tr("向星铃许下心愿，也许会有意想不到的小伙伴回应。在野外探索、战斗，也一样能结交新猫咪。","Make a wish at the Starbell. A surprising companion may answer! You can still befriend new cats while exploring and battling.")));
  if(!r||!(s.catchCount>0)){host.append(node("p","",tr("先通过战斗收服第一只野猫，再开启祈愿。","Befriend your first wild cat in battle to unlock wishes.")));return;}
  const free=r.wishDay!==wishDay(),count=Math.max(0,Number(r.pity.count)||0);
  const summary=node("div","rb-inventory");

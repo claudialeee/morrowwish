@@ -101,7 +101,7 @@ export function buildCanonicalScene({view,campaign,manifest,staging=false,openin
     // The player must examine the familiar crooked-ear lamp before the memory lapse.
     frames[0]={...frames[0],requireLamp:true,alt:{zh:'歪耳灯',en:'The crooked-ear lantern'}};
     const after=frames.findIndex(f=>/-line-0$/.test(f.id));
-    frames.splice(Math.max(1,after+1),0,{id:'starfall:F-05-lantern-memory',image:'assets/story-art/lantern-entrustment.jpg',alt:{zh:'小栗把歪耳灯交给伙伴的回忆',en:'Remembering Chestnut giving the crooked-ear lantern'},durationMs:2400,transitionMs:480,camera:{from:{x:0,y:0,scale:1},to:{x:0,y:0,scale:1}},effect:'memory'});
+    frames.splice(Math.max(1,after+1),0,{id:'starfall:F-05-lantern-memory',image:'assets/story-art/lantern-entrustment.jpg',alt:{zh:'小栗把歪耳灯交给伙伴的回忆',en:'Remembering Pip giving the crooked-ear lantern'},durationMs:2400,transitionMs:480,camera:{from:{x:0,y:0,scale:1},to:{x:0,y:0,scale:1}},effect:'memory'});
   }
   if(scene.id==='finale:B-04'){
     // The six bells are already restored at this checkpoint. Never show the old cracked map.

@@ -461,7 +461,7 @@ const STORY_SPECIES = Object.freeze({
     "name": "檐灯",
     "nameEn": "Alder",
     "element": "light",
-    "desc": "灯塔守望者。",
+    "desc": "镇上的修铃匠。",
     "rarity": "SR",
     "storyRole": "tank",
     "palette": "cream",
@@ -598,7 +598,7 @@ const STORY_SPECIES = Object.freeze({
   "story_baikan": {
     "id": "story_baikan",
     "storyActor": "baikan",
-    "name": "白羽",
+    "name": "白笺",
     "nameEn": "Ivy",
     "element": "light",
     "desc": "书库研究者。",

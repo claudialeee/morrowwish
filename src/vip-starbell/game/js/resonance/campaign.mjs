@@ -226,7 +226,7 @@ export const campaign = {
     "baikan": {
       "id": "baikan",
       "name": {
-        "zh": "白羽",
+        "zh": "白笺",
         "en": "Ivy"
       },
       "region": "library",
@@ -2656,8 +2656,8 @@ export const campaign = {
       "before": "library:M-04",
       "operation": "ambient:inspect-map",
       "text": {
-        "zh": "好啦，地图转个方向就对了！下次换你领路。",
-        "en": "There we go! The map was upside down. You can lead next time!"
+        "zh": "……原来拿反了。下次换你领路。",
+        "en": "…It was upside down. You lead next time."
       },
       "action": "check-map"
     },
@@ -2669,8 +2669,8 @@ export const campaign = {
       "before": "library:M-04",
       "operation": "ambient:share-cooked-meal",
       "text": {
-        "zh": "糟了！锅冒烟了！快把盖子拿来。",
-        "en": "Oh no, the pot's smoking! Quick, grab the lid."
+        "zh": "……锅冒烟了。盖子，快。",
+        "en": "…The pot's smoking. Lid. Quick."
       },
       "action": "burnt-meal"
     },

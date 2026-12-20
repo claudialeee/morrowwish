@@ -73,7 +73,7 @@ const gardenTrustReplies=Object.freeze({
  },
  "lingyu": {
   "2": [
-   "你不是从不害怕，只是学会了带着勇气飞翔。",
+   "你不是不怕，你是怕着也敢飞。",
    "You weren't born fearless. You learned to fly even when you were scared."
   ]
  },

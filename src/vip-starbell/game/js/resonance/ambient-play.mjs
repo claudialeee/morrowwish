@@ -2,7 +2,7 @@ const locale=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const t=(zh,en)=>locale()==="zh"?zh:en;
 export const activities={
  "muling:tea":{title:["花园罐罐时间","Garden snack time"],action:["一起吃罐罐","Share canned fish"],hint:["暮铃拿来两罐罐头，给你留了最喜欢的口味。","Luna brought two cans and saved you your favourite flavour."]},
- "muling:map":{title:["暮铃的地图","Luna’s map"],action:["帮暮铃转正地图","Turn the map around"],hint:["暮铃：奇怪，海怎么跑到山上去了？你来看看这张地图！","Luna: Strange, how did the sea end up on the mountain? Could you take a look at this map?"]},
+ "muling:map":{title:["暮铃的地图","Luna’s map"],action:["帮暮铃转正地图","Turn the map around"],hint:["暮铃：奇怪，海怎么跑到山上去了？你来看看这张地图。","Luna: Strange. How did the sea end up on the mountain? Take a look at this map."]},
  "muling:bells":{title:["修理旧铃","The old bell"],action:["帮暮铃修理","Help Luna repair it"],hint:["暮铃打开工具袋，请你帮忙扶稳旧铃。","Luna opens the toolbox and asks you to steady the old bell."]},
  "muling:cooking":{"title":["烟熏惊喜","A smoky surprise"],"action":["一起尝尝今天的料理","Taste today's cooking together"],"hint":["暮铃端来一盘微微焦黑的点心，偷偷看你的表情。","Luna brings over a slightly scorched snack and watches your expression."]},
  "muling:accountability":{"title":["一起决定","Decide together"],"action":["先听听大家的想法","Ask everyone what they think"],"hint":["暮铃带来了修花园铃铛的提议。这一次，她没有擅自开始。","Luna brings a proposal to repair the garden bell. This time, she hasn't started without asking."]},
@@ -15,7 +15,7 @@ export const activities={
  "lingyu:prepare-flight":{"title":["出发前的风","Wind before departure"],"action":["陪翎羽观察风向","Watch the wind with Wren"],"hint":["翎羽望着飘动的风标，准备下一趟飞行。","Wren watches the wind markers before the next flight."]},
  "yuanfan:deliver-cargo":{"title":["自己的路线","A route of my own"],"action":["听远帆讲讲新路线","Hear Finn's route"],"hint":["远帆指着自己画出的航线，眼里闪着期待。","Finn points to a route drawn in their own hand, eyes bright with anticipation."]},
  "moye:catalog-record":{"title":["档案的新规则","New archive rules"],"action":["看看档案的查阅说明","Read the archive guide"],"hint":["墨页正在整理新目录，把公共记录与私人记录分开。","Quill is sorting the new catalogue, separating public from personal records."]},
- "baikan:verify-document":{"title":["再核对一次","Check once more"],"action":["陪白羽比对原件","Compare the originals"],"hint":["白羽发现了另一份记录，想先把两份放在一起看看。","Ivy has found another record and wants to compare the originals first."]},
+ "baikan:verify-document":{"title":["再核对一次","Check once more"],"action":["陪白笺比对原件","Compare the originals"],"hint":["白笺发现了另一份记录，想先把两份放在一起看看。","Ivy has found another record and wants to compare the originals first."]},
  "xingya:align-observatory":{"title":["各地的星图","Each settlement's stars"],"action":["看看各地送来的观测记录","Review the settlements' readings"],"hint":["星芽桌上不再只有一张中央星图，而是六地送来的记录。","Nova's desk now holds readings from the six regions, rather than just one central star chart."]},
  "lichuan:guide-caravan":{"title":["有回信的旅程","A journey with replies"],"action":["听砾川说下一趟旅行","Hear about Flint's next journey"],"hint":["砾川整理着行囊，旁边放着写给风铃镇朋友的信。","Flint packs a bag beside a letter addressed to a friend in Windchime Town."]}
 };
