@@ -1,0 +1,74 @@
+/* Cat Bond · watercolor-safe growth forms for all 32 breeds.
+ *
+ * IMPORTANT: the previous "adult" implementation silently replaced the real
+ * painted kitten with a synthesized SVG. It elongated the body, changed eyes,
+ * and broke the look in the Moonshadow Ruins. Never replace a painted breed
+ * with a new vector cat just because its stage changes.
+ *
+ * Independent mature and awakened paintings are not present. Legacy stages
+ * retain the original watercolor breed, scale, coat and expression until
+ * individually approved art exists. This is not a new growth form.
+ */
+(function installWatercolorGrowthForms(){
+  'use strict';
+  if(!window.CatArt)return;
+  const originalDraw=window.CatArt.drawCat;
+  const originalThumb=window.CatArt.renderCatThumb;
+  const ids=(window.GameData?.SPECIES||[]).map(s=>s.id);
+  const activeThumbs=new Map();
+
+  // Keep the canonical original-watercolor renderer in charge of world,
+  // exploration, yard, battle, celebration and all other cat appearances.
+  // Retired stage visuals are deliberately neutral (see Growth.visual).
+  function drawAdult(ctx,x,y,opts={}){
+    return originalDraw(ctx,x,y,opts);
+  }
+
+  function drawThumb(canvas,species,cat){
+    if(!canvas||!species)return;
+    if(cat&&(Number(cat.stage)||0)>=1)activeThumbs.set(canvas,[species,cat]);
+    else activeThumbs.delete(canvas);
+    // Every legacy stage uses the exact same canonical thumb renderer, pose,
+    // facial expression, aspect, logical dimensions and decoder repaint path.
+    return originalThumb(canvas,species);
+  }
+
+  // AVIF/WebP atlas decoding can complete after portraits were first drawn.
+  // The canonical art-ready event repaints all mature thumbnails from the
+  // CURRENT watercolor original (never a stale vector or blank fallback).
+  function repaint(){
+    for(const [canvas,[species,cat]] of activeThumbs){
+      if(canvas.isConnected===false){activeThumbs.delete(canvas);continue;}
+      drawThumb(canvas,species,cat);
+    }
+    window.dispatchEvent?.(new Event('cat-bond-adult-art-ready'));
+  }
+  window.addEventListener('cat-bond-illustrations-ready',repaint);
+
+  // Do not replace CatArt.drawCat. Its illustrated renderer is authoritative.
+  // Only thumbnails need a stage-aware wrapper to compare growth forms.
+  window.CatArt.renderCatThumb=drawThumb;
+  window.CatBondAdultArt={
+    breedCount:ids.length,
+    speciesIds:ids,
+    sourceKind:'original-watercolor-atlas',
+    preservesOriginalProportions:true,
+    matureArtIsSeparateImage:false,
+    get loadedCount(){
+      // The 32-cell atlas and the independent 33rd watercolor must BOTH
+      // decode before the original-vs-grown visual proportions are audited.
+      // Otherwise a Jiafei kitten may still show the procedural fallback
+      // while its adult thumbnail already uses the real watercolor image.
+      const art=window.CatBondArtworkStatus;
+      return art?.breedsLoaded&&(!ids.includes('jiafei')||art?.jiafeiLoaded)
+        ?ids.length:0;
+    },
+    get failedCount(){
+      // Missing art should be reported by the source decoder, not claimed
+      // as a successfully decoded synthetic adult sprite.
+      return 0;
+    },
+    drawAdult,
+    preview(id){return window.GameData?.speciesById?.(id)||null;}
+  };
+})();

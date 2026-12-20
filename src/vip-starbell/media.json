@@ -1,0 +1,1700 @@
+{
+ "source": "e703210be2b4cdf6aa5dcc2233392b40eb0c054c",
+ "files": {
+  "_shared/art/cat-bond-cozy.webp": {
+   "git": "public/art/cat-bond-cozy.webp",
+   "sha256": "9cbf68e9c21c1be4094a0658b360af2b8373e50c476812e9de305b6f185e44d6",
+   "bytes": 7576
+  },
+  "_shared/art/cat-bond-editorial.webp": {
+   "git": "public/art/cat-bond-editorial.webp",
+   "sha256": "5d705e45208299429594a5f78cd362c421ac2da597c7fed176c85ee83aa60bae",
+   "bytes": 6584
+  },
+  "_shared/art/cat-bond-home.webp": {
+   "git": "public/art/cat-bond-home.webp",
+   "sha256": "5af75ee09a531ad7389b26d0879b970bdbf8e7c7006f6fc2874b16a20218b6e9",
+   "bytes": 5960
+  },
+  "_shared/art/morrowwish-ceo.webp": {
+   "git": "public/art/morrowwish-ceo.webp",
+   "sha256": "b54639b1d14f38748d744112bf282188885079f6bfdd1fc57c31ed064378e6d5",
+   "bytes": 6420
+  },
+  "_shared/art/pawsibly-editorial.webp": {
+   "git": "public/art/pawsibly-editorial.webp",
+   "sha256": "3ea1ff20145918a45e5c3196e05a2629c9c3d6ae4c187586660f90686fbf48d5",
+   "bytes": 5484
+  },
+  "_shared/art/pawsibly-hatted-muted.avif": {
+   "git": "public/art/pawsibly-hatted-muted.avif",
+   "sha256": "e39a3c55b8f8f6e447293a9db15e911226e21f2d87a0a4a2f50b118f3e1993c0",
+   "bytes": 6200
+  },
+  "assets/audio/atlas.mp3": {
+   "git": "public/cat-bond/assets/audio/atlas.mp3",
+   "sha256": "e8861104b885c4a64e9f426c729ff4acc66a1f380257a43154215bf090aa0376",
+   "bytes": 435454
+  },
+  "assets/audio/battle.mp3": {
+   "git": "public/cat-bond/assets/audio/battle.mp3",
+   "sha256": "df183ad401a4ae487ab0d61995d9b662803e61882702b241d357c66bb6cccc4a",
+   "bytes": 405047
+  },
+  "assets/audio/betrayal.mp3": {
+   "git": "public/cat-bond/assets/audio/betrayal.mp3",
+   "sha256": "8cce40450fe279666dc3e9ca9fe2ba195e8e6745808f4590f1d8f4c02daa97d5",
+   "bytes": 640776
+  },
+  "assets/audio/boss-forest.mp3": {
+   "git": "public/cat-bond/assets/audio/boss-forest.mp3",
+   "sha256": "105c35dbe74568ab6911df0ae002e8d8a3684c8ba94811319dae4ed06c0ea909",
+   "bytes": 349876
+  },
+  "assets/audio/boss-forge.mp3": {
+   "git": "public/cat-bond/assets/audio/boss-forge.mp3",
+   "sha256": "92ba12d194d89f1633eb72af6ee90455aac4fc2e22a4ddff9419f2dce26e0c83",
+   "bytes": 349876
+  },
+  "assets/audio/boss-harbor.mp3": {
+   "git": "public/cat-bond/assets/audio/boss-harbor.mp3",
+   "sha256": "573211fb9d2855fbdabd111efc1eaa1195dda2e7d8fffbe800a15e348a3533a9",
+   "bytes": 349876
+  },
+  "assets/audio/boss-library.mp3": {
+   "git": "public/cat-bond/assets/audio/boss-library.mp3",
+   "sha256": "9dd58263a3d5ecbc40682b80484c2be4f156fef264a5465c3da1e6ec834bd12c",
+   "bytes": 360848
+  },
+  "assets/audio/boss-sky.mp3": {
+   "git": "public/cat-bond/assets/audio/boss-sky.mp3",
+   "sha256": "64e4a66c5f56e8c8c14be6757b4316697d8fabaf2c9b41bb417725096d4067ef",
+   "bytes": 349876
+  },
+  "assets/audio/boss-starfall.mp3": {
+   "git": "public/cat-bond/assets/audio/boss-starfall.mp3",
+   "sha256": "31f40fad8650f58ddbbda8acef5afa4018d976ce0790343c3f8395c8d7860935",
+   "bytes": 349876
+  },
+  "assets/audio/ending.mp3": {
+   "git": "public/cat-bond/assets/audio/ending.mp3",
+   "sha256": "1b04da6efdc1f7d91a5c69509a0f0039c128a6e13b3c4a1a1dd89e976116aa0f",
+   "bytes": 922271
+  },
+  "assets/audio/finale1.mp3": {
+   "git": "public/cat-bond/assets/audio/finale1.mp3",
+   "sha256": "cfa8015f28d459f6de6486b06f26525484a93fa598b78ccbc4a785640feb3287",
+   "bytes": 398151
+  },
+  "assets/audio/finale2.mp3": {
+   "git": "public/cat-bond/assets/audio/finale2.mp3",
+   "sha256": "69d26a07744c6d4ab19fc26737581a16dd8d9a25dbc1d2a9bb38129652b3effa",
+   "bytes": 507238
+  },
+  "assets/audio/finale3.mp3": {
+   "git": "public/cat-bond/assets/audio/finale3.mp3",
+   "sha256": "4807f87abffeed93e1dc2ab1d6cd65ee8ae3c11c594d3c1511cc366fff0a1434",
+   "bytes": 854249
+  },
+  "assets/audio/forest.mp3": {
+   "git": "public/cat-bond/assets/audio/forest.mp3",
+   "sha256": "dc4bd6c655674b6070c90a1e27e74b8d8e4494d3b4bda70f0691adcc5d3e010a",
+   "bytes": 443917
+  },
+  "assets/audio/forge.mp3": {
+   "git": "public/cat-bond/assets/audio/forge.mp3",
+   "sha256": "427fe04ed938eb5e54265a73f9d360acf4c08b3ac5ce5abf26daf4ef083ee4a3",
+   "bytes": 427617
+  },
+  "assets/audio/garden.mp3": {
+   "git": "public/cat-bond/assets/audio/garden.mp3",
+   "sha256": "cdaba16912c49e5357ff0782ae2ca599639b893246ba2b5a220cf5f81b21cceb",
+   "bytes": 427617
+  },
+  "assets/audio/harbor.mp3": {
+   "git": "public/cat-bond/assets/audio/harbor.mp3",
+   "sha256": "03ca18a5c4d6bf61f8d71f174e923fe2c7566c2976fdcd9901bd46542a942b20",
+   "bytes": 452694
+  },
+  "assets/audio/identity.mp3": {
+   "git": "public/cat-bond/assets/audio/identity.mp3",
+   "sha256": "fedfe6250f4432f6280b481e2ad3f476d6d39747f19867e999fd14ed51b7de9d",
+   "bytes": 501596
+  },
+  "assets/audio/library.mp3": {
+   "git": "public/cat-bond/assets/audio/library.mp3",
+   "sha256": "c3e8a30dcca92f75313eb82390b5d343db44af6c3ce4a45ce06d74e84684032e",
+   "bytes": 480907
+  },
+  "assets/audio/muling.mp3": {
+   "git": "public/cat-bond/assets/audio/muling.mp3",
+   "sha256": "922866c92e40e0b6b8b335aa3f0022fc68bbd8d19094f66e6203f4797b775c9e",
+   "bytes": 490938
+  },
+  "assets/audio/opening.mp3": {
+   "git": "public/cat-bond/assets/audio/opening.mp3",
+   "sha256": "d12c1d400aa5433dcaa4429073df4ba7a2b0827b718faed6a60b9ae6333e9244",
+   "bytes": 904404
+  },
+  "assets/audio/postgarden.mp3": {
+   "git": "public/cat-bond/assets/audio/postgarden.mp3",
+   "sha256": "62be9e8cb98b36d1615484c13214cfe8747f0874be17c4ad8012749d93968b8a",
+   "bytes": 419780
+  },
+  "assets/audio/sky.mp3": {
+   "git": "public/cat-bond/assets/audio/sky.mp3",
+   "sha256": "a37c77b81f59bdfabea684e56b0dda532e16c3828e3d1846faf2709badee2bac",
+   "bytes": 435454
+  },
+  "assets/audio/song-forest.mp3": {
+   "git": "public/cat-bond/assets/audio/song-forest.mp3",
+   "sha256": "a769f7325618502163b6bafe9dfeba433c1b38c5500ce5200729f9f1bba9ba4c",
+   "bytes": 226683
+  },
+  "assets/audio/song-forge.mp3": {
+   "git": "public/cat-bond/assets/audio/song-forge.mp3",
+   "sha256": "5f50c835094af170c60afccf400d1c37ef7f828c58dca9ca27589bea7ecdde99",
+   "bytes": 226683
+  },
+  "assets/audio/song-harbor.mp3": {
+   "git": "public/cat-bond/assets/audio/song-harbor.mp3",
+   "sha256": "5e748d30757142c7b115f5e54075a9e16ecf87d3f07d70b1ff634cd556e18bc0",
+   "bytes": 226683
+  },
+  "assets/audio/song-library.mp3": {
+   "git": "public/cat-bond/assets/audio/song-library.mp3",
+   "sha256": "783d0904a802ea8f78402967c514c1e60f45a58b8770b7a41ac3b864104b37db",
+   "bytes": 240789
+  },
+  "assets/audio/song-sky.mp3": {
+   "git": "public/cat-bond/assets/audio/song-sky.mp3",
+   "sha256": "ace566dcbcf701b80569a5458ca762361cdf8c35ad9f929e402a83337b4bc31e",
+   "bytes": 226683
+  },
+  "assets/audio/song-starfall.mp3": {
+   "git": "public/cat-bond/assets/audio/song-starfall.mp3",
+   "sha256": "0582c1549541865b55b4f48bc4c679122cec62886e2b6d31e5e44b8745cd7477",
+   "bytes": 231071
+  },
+  "assets/audio/starfall.mp3": {
+   "git": "public/cat-bond/assets/audio/starfall.mp3",
+   "sha256": "6aba5a0a4e12f2a346d24b783d2ef11e8bac3deab954cb5ad1d76fd8519a8d9d",
+   "bytes": 461471
+  },
+  "assets/audio/title.mp3": {
+   "git": "public/cat-bond/assets/audio/title.mp3",
+   "sha256": "b36705b0e4231483f114426204951dfee7be83130a26108a722be2e129a890ca",
+   "bytes": 443917
+  },
+  "assets/canon22-final-art/forest-fork.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/forest-fork.webp",
+   "sha256": "0de444a17e03fbc38fa03dbb48986a688c4ae08d88a68d911e810b45b0a0cf2d",
+   "bytes": 312092
+  },
+  "assets/canon22-final-art/forest-landing.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/forest-landing.webp",
+   "sha256": "e5158c7cd0bb63d0729791bb7ad73cc343becf09bd250b4ee4710209614c1da3",
+   "bytes": 36552
+  },
+  "assets/canon22-final-art/forest-moonleaf-control.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/forest-moonleaf-control.webp",
+   "sha256": "df50bbdb37ae3a56d8743fd4c72700d6d0e215ec565fa26b33a698b0807a8370",
+   "bytes": 59356
+  },
+  "assets/canon22-final-art/forest-root-bridge.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/forest-root-bridge.webp",
+   "sha256": "682dd6f36fa39238ed310ce91d3894a3d5194ce59940a2fe13f8db03e88613e6",
+   "bytes": 72198
+  },
+  "assets/canon22-final-art/garden-lantern.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/garden-lantern.webp",
+   "sha256": "57d729263fd67eb7aa30237b4eb9a4eb68a448e4f842fb75c28106624f837590",
+   "bytes": 106742
+  },
+  "assets/canon22-final-art/garden-moonleaf-touch.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/garden-moonleaf-touch.webp",
+   "sha256": "e54eaccf9e5aa60712bb8418b3d3ff9f5e3195e7a3db6fb37bacd41991d0782b",
+   "bytes": 471224
+  },
+  "assets/canon22-final-art/garden-moonleaf.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/garden-moonleaf.webp",
+   "sha256": "4734f517c05b193c5275941439ebe0381a76becac4d6ff9daec26b0ee73d888e",
+   "bytes": 129426
+  },
+  "assets/canon22-final-art/garden-route-map.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/garden-route-map.webp",
+   "sha256": "d4801e8312986a5cadca689714c2d53d7d78c9e712eb34dcd756f1233f8f0fe1",
+   "bytes": 103066
+  },
+  "assets/canon22-final-art/garden-teacup.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/garden-teacup.webp",
+   "sha256": "916e9cd71847782a5a6f09a592deb316fbd0118546a2630bfd02a1c64b0708ee",
+   "bytes": 168292
+  },
+  "assets/canon22-final-art/history-impact.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/history-impact.webp",
+   "sha256": "c4e25a4969c88bc8b534222eec558575667b5bd6c4732a0fa87d04053367e193",
+   "bytes": 294452
+  },
+  "assets/canon22-final-art/lantern-stone-crossing.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/lantern-stone-crossing.webp",
+   "sha256": "4cca27bf7ed6d67bb8fd9bcd7c66708cbd896624fd29f57ec9114c7c1b6a072f",
+   "bytes": 76040
+  },
+  "assets/canon22-final-art/lantern-theater.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/lantern-theater.webp",
+   "sha256": "03e119979b1c75ba5a2f3f946d82c5356cea00f88644d7ed5669e6ef08c74aee",
+   "bytes": 472264
+  },
+  "assets/canon22-final-art/lantern-vault.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/lantern-vault.webp",
+   "sha256": "c0d206e3bbc1926361f8f965580a5b60226b9c45681fc64d2d2c8a56b21af1d0",
+   "bytes": 228726
+  },
+  "assets/canon22-final-art/shadow-beast.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/shadow-beast.webp",
+   "sha256": "3e98cae67e559bb1e187b0e8ef5d8133d0bc60956ef828768e7f5595d3587141",
+   "bytes": 57454
+  },
+  "assets/canon22-final-art/shadow-butterfly.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/shadow-butterfly.webp",
+   "sha256": "984bbd4914009a433ae768835a11084fdbc73dd55df806cb7ebe82011f7c8cb8",
+   "bytes": 32202
+  },
+  "assets/canon22-final-art/shadow-cat-crouch.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/shadow-cat-crouch.webp",
+   "sha256": "7f9541969e29ec8e40c7afd8eb4dbd409253313d962630de6c85e1036ec393a3",
+   "bytes": 21184
+  },
+  "assets/canon22-final-art/shadow-cat-listen.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/shadow-cat-listen.webp",
+   "sha256": "9f5548fce8ec232cb1eada729ca6482973a8d3ee3f8749374964a589e261eff0",
+   "bytes": 25720
+  },
+  "assets/canon22-final-art/shadow-cat.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/shadow-cat.webp",
+   "sha256": "f0be476ba38c09616adb7da031a5861d43811552d7b90b9c97408370d8689bd8",
+   "bytes": 63174
+  },
+  "assets/canon22-final-art/shadow-fish.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/shadow-fish.webp",
+   "sha256": "6c4e1d83ef55a556926b7e19a05fb8e40f1820099a3035d0dc990034d4168bcd",
+   "bytes": 24634
+  },
+  "assets/canon22-final-art/sky-cloudfall.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/sky-cloudfall.webp",
+   "sha256": "b1aaeb9c4308adfb170fb8842f565085c2701d3cf039253d65f74a2d02e138d5",
+   "bytes": 222418
+  },
+  "assets/canon22-final-art/sky-glider.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/sky-glider.webp",
+   "sha256": "3c1740b6a60bbc475181ae883f8bd10c32f3adf1ef34fd758658bac9a82db883",
+   "bytes": 41718
+  },
+  "assets/canon22-final-art/sky-safety-island.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/sky-safety-island.webp",
+   "sha256": "04195ace2ce9e83952b9e7dfa8192f75241821465f3718d6af0b482a3b8a71f5",
+   "bytes": 81776
+  },
+  "assets/canon22-final-art/star-step-stone.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/star-step-stone.webp",
+   "sha256": "6645a5f1a8f6e2fb11ce75cc44579cb5d501216fb1211bf77ce865d9f246197a",
+   "bytes": 34920
+  },
+  "assets/canon22-final-art/windchime-chase.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/windchime-chase.webp",
+   "sha256": "41dd04c203ec8d8518240769a6a4acc4a9843e1034dbe66279d4cfe4ccc3c191",
+   "bytes": 513364
+  },
+  "assets/canon22-final-art/windchime-wisp.webp": {
+   "git": "public/cat-bond/assets/canon22-final-art/windchime-wisp.webp",
+   "sha256": "76ee3abfa5ed6607c4aa56005e78c001aa2d092e16dbe142cfe48e1fe8730d74",
+   "bytes": 20386
+  },
+  "assets/cinematics/characters/muling/traveler-determined.webp": {
+   "git": "public/cat-bond/assets/cinematics/characters/muling/traveler-determined.webp",
+   "sha256": "ab8afb7e48cd5e173bdcdf1c4514609e5e75e41140f1b66794a86ac7bca6db21",
+   "bytes": 86368
+  },
+  "assets/cinematics/characters/muling/traveler-dry.webp": {
+   "git": "public/cat-bond/assets/cinematics/characters/muling/traveler-dry.webp",
+   "sha256": "7be1f2fa5842d08d042c9fdeedde33b0c9412b5b6df524de037e99555dd6f56a",
+   "bytes": 79516
+  },
+  "assets/cinematics/characters/muling/traveler-garden-sunlit.webp": {
+   "git": "public/cat-bond/assets/cinematics/characters/muling/traveler-garden-sunlit.webp",
+   "sha256": "9149d943773061a2a742432715c428c873a5904b94013acb139bcfe45ed98f9a",
+   "bytes": 97394
+  },
+  "assets/cinematics/characters/muling/traveler-nervous.webp": {
+   "git": "public/cat-bond/assets/cinematics/characters/muling/traveler-nervous.webp",
+   "sha256": "0dac4c29c28e8fdb633517747159309cfc617ca3cd0055ae089b85fae03b4957",
+   "bytes": 96428
+  },
+  "assets/cinematics/characters/muling/traveler-neutral.webp": {
+   "git": "public/cat-bond/assets/cinematics/characters/muling/traveler-neutral.webp",
+   "sha256": "f4352aa1842779329ba9ff39ea341f8c29d8f4dedb85abbacd98e66ec981f5b4",
+   "bytes": 76918
+  },
+  "assets/cinematics/characters/muling/traveler-silver-cream.webp": {
+   "git": "public/cat-bond/assets/cinematics/characters/muling/traveler-silver-cream.webp",
+   "sha256": "184b2d11a16f806bcea00becabdf122a32ab86f58653d38fcb4e7ce74295b5ae",
+   "bytes": 149874
+  },
+  "assets/cinematics/characters/muling/traveler-warm.webp": {
+   "git": "public/cat-bond/assets/cinematics/characters/muling/traveler-warm.webp",
+   "sha256": "8f059a17f7bd0aec3deeeee703641e8bee5c97156caaf68d4e2e2c882444d9ea",
+   "bytes": 75642
+  },
+  "assets/cinematics/characters/muling/traveler-worried.webp": {
+   "git": "public/cat-bond/assets/cinematics/characters/muling/traveler-worried.webp",
+   "sha256": "91b89513b0c8440bd92197af755dc6410bf03fca373c0178b6ec1d30bc2575ac",
+   "bytes": 73468
+  },
+  "assets/cinematics/closing/couriers-at-library.webp": {
+   "git": "public/cat-bond/assets/cinematics/closing/couriers-at-library.webp",
+   "sha256": "fd0742a8ee598bb692e9bd806de10e137848c26f1cb17d045844eedc1bfdbebe",
+   "bytes": 404306
+  },
+  "assets/cinematics/closing/final-note.webp": {
+   "git": "public/cat-bond/assets/cinematics/closing/final-note.webp",
+   "sha256": "a3021dbde2b2743675bef5d34f178b044755f4e2dcb29eb73938e9e0f835a251",
+   "bytes": 361134
+  },
+  "assets/cinematics/closing/harbor-forest-delivery.webp": {
+   "git": "public/cat-bond/assets/cinematics/closing/harbor-forest-delivery.webp",
+   "sha256": "136f189eb3483e91abdbbd524dcd03f1f95d2c40a7b1c11c4319ed45351eece2",
+   "bytes": 502018
+  },
+  "assets/cinematics/closing/inward-call.webp": {
+   "git": "public/cat-bond/assets/cinematics/closing/inward-call.webp",
+   "sha256": "0de2dd2fa5ba2a56a6b4f280dc57667c72b68f460b090c86bb9be5b4ac049c67",
+   "bytes": 369852
+  },
+  "assets/cinematics/closing/memories-return.webp": {
+   "git": "public/cat-bond/assets/cinematics/closing/memories-return.webp",
+   "sha256": "e0efc7ae5ba9fab087c543f6a08af4f35118e0924bba7ee60aff226c7f948971",
+   "bytes": 331142
+  },
+  "assets/cinematics/closing/pendant-signal.webp": {
+   "git": "public/cat-bond/assets/cinematics/closing/pendant-signal.webp",
+   "sha256": "3d0c386d68d152faeccdcd874ed18607f05aa29f2354cc3abd63a5bd3980216d",
+   "bytes": 330096
+  },
+  "assets/cinematics/prologue/broken-bell-tongue.webp": {
+   "git": "public/cat-bond/assets/cinematics/prologue/broken-bell-tongue.webp",
+   "sha256": "f5df4e8f11cfafa2623907958981a8ee28511acfc4c1cd007d7fc1db1851af39",
+   "bytes": 403628
+  },
+  "assets/cinematics/prologue/garden-at-dawn.webp": {
+   "git": "public/cat-bond/assets/cinematics/prologue/garden-at-dawn.webp",
+   "sha256": "2db431c21c385bb0a6b35cdd6f3e487426c8fc015741035369bfc7e0fa2437e1",
+   "bytes": 399516
+  },
+  "assets/cinematics/prologue/harbor-at-twilight.webp": {
+   "git": "public/cat-bond/assets/cinematics/prologue/harbor-at-twilight.webp",
+   "sha256": "7f82e072ee48f99d1213326ac93b1e0b682c1841d71dececadd805edbf1576dc",
+   "bytes": 451828
+  },
+  "assets/cinematics/prologue/keepers-choice.webp": {
+   "git": "public/cat-bond/assets/cinematics/prologue/keepers-choice.webp",
+   "sha256": "ae479c5be6ca84529956bc4973b115b4072f8848a4ad270dfd467b6749dbbffe",
+   "bytes": 433246
+  },
+  "assets/cinematics/prologue/star-bell.webp": {
+   "git": "public/cat-bond/assets/cinematics/prologue/star-bell.webp",
+   "sha256": "cb8dff19b66c234a0443fa364e5cb117775a80678a593de2e3c5f53a2ce53b24",
+   "bytes": 351012
+  },
+  "assets/cinematics/prologue/waiting-at-workbench.webp": {
+   "git": "public/cat-bond/assets/cinematics/prologue/waiting-at-workbench.webp",
+   "sha256": "f1744fd674658e313ea37408b9556a3736c4e0a1488ecae53daf1d85ac20a0eb",
+   "bytes": 418654
+  },
+  "assets/combat/emberforge-painted.webp": {
+   "git": "public/cat-bond/assets/combat/emberforge-painted.webp",
+   "sha256": "0e5af39b65610aca7405a27f9e7aff809a264bbc3c0606f064642dd6079463a7",
+   "bytes": 209710
+  },
+  "assets/combat/forest-arena.webp": {
+   "git": "public/cat-bond/assets/combat/forest-arena.webp",
+   "sha256": "2ca59d72ffbc1ce89956e70898e27e09b5f50033ff9038d12713dff3543b30df",
+   "bytes": 187274
+  },
+  "assets/combat/forge-guardian-painted.webp": {
+   "git": "public/cat-bond/assets/combat/forge-guardian-painted.webp",
+   "sha256": "031f0d8ec1d6f5dd09e4a4c09f8a9f4ee2cb7e332c6ab9e7624c81c3fd5de11b",
+   "bytes": 187076
+  },
+  "assets/combat/gale-wing-watercolor.webp": {
+   "git": "public/cat-bond/assets/combat/gale-wing-watercolor.webp",
+   "sha256": "d6e7339aeb00853c05f1ef65b2f476f91fec76f373afca6d4043daeac4699007",
+   "bytes": 68080
+  },
+  "assets/combat/harbor-arena.webp": {
+   "git": "public/cat-bond/assets/combat/harbor-arena.webp",
+   "sha256": "f18c86fd61e41bdb82ca215df56fdf2c0a79210d29d692d00f158d97d8b3b422",
+   "bytes": 334508
+  },
+  "assets/combat/library-arena.webp": {
+   "git": "public/cat-bond/assets/combat/library-arena.webp",
+   "sha256": "942bf7fc6073a0b7b6191c38dcbb56d181a2ad2fe1737435a95d55f583116c4f",
+   "bytes": 174308
+  },
+  "assets/combat/memory-devourer-attack.webp": {
+   "git": "public/cat-bond/assets/combat/memory-devourer-attack.webp",
+   "sha256": "9b9a46d9ea30354142eae3f7d467fbb4e1c8f5992cf1f282940788d9704cfe93",
+   "bytes": 474498
+  },
+  "assets/combat/memory-devourer-exposed.webp": {
+   "git": "public/cat-bond/assets/combat/memory-devourer-exposed.webp",
+   "sha256": "a1801f8e183cfdd162fe5e1285b74bed20f215a0dd2c4ab63e337a7e35ec2ad6",
+   "bytes": 493578
+  },
+  "assets/combat/memory-devourer-idle.webp": {
+   "git": "public/cat-bond/assets/combat/memory-devourer-idle.webp",
+   "sha256": "462c726371bf4857dd501c9d7ed5895b81241ccff4e05402f6017bedf8dccd4a",
+   "bytes": 409886
+  },
+  "assets/combat/mirror-sentinel-watercolor.webp": {
+   "git": "public/cat-bond/assets/combat/mirror-sentinel-watercolor.webp",
+   "sha256": "6e6e268513684dc18d339348d54398d9f8b7dcec48c4903f4962512b3d34e6b1",
+   "bytes": 70136
+  },
+  "assets/combat/orbit-dark-watercolor.webp": {
+   "git": "public/cat-bond/assets/combat/orbit-dark-watercolor.webp",
+   "sha256": "2a0ae2f2cff4861ad6d905d2249e2c47b4bcd2944a80c5b5fdf74946da57e628",
+   "bytes": 166052
+  },
+  "assets/combat/orbit-mastery-watercolor.webp": {
+   "git": "public/cat-bond/assets/combat/orbit-mastery-watercolor.webp",
+   "sha256": "430e1f4f7efb796e40ff0fe7a53404f3408646add130ea8e04a59d69f72ed21d",
+   "bytes": 135976
+  },
+  "assets/combat/orbit-sentinel-watercolor.webp": {
+   "git": "public/cat-bond/assets/combat/orbit-sentinel-watercolor.webp",
+   "sha256": "75bd6d5f606edcdc5f5723cd9b704361430afe7ffe8525b8fafbd44a2718d242",
+   "bytes": 65624
+  },
+  "assets/combat/ritual-luna-casting.webp": {
+   "git": "public/cat-bond/assets/combat/ritual-luna-casting.webp",
+   "sha256": "37f207162eb8510eb4f654440195612a37d2f5bbd1ef201d17aa5cd87aa01c03",
+   "bytes": 350934
+  },
+  "assets/combat/ritual-shield-idle.webp": {
+   "git": "public/cat-bond/assets/combat/ritual-shield-idle.webp",
+   "sha256": "7d080ef6893c236e17a75993f268d8af3ae797fd342a1688dffbaf0589df1785",
+   "bytes": 550112
+  },
+  "assets/combat/ritual-shield-pulse.webp": {
+   "git": "public/cat-bond/assets/combat/ritual-shield-pulse.webp",
+   "sha256": "d91c45fd412e04186af7b9e7d5c13ea80ffc168be761f4a0d42ce5dbdcd079ad",
+   "bytes": 490218
+  },
+  "assets/combat/rootbound-watercolor.webp": {
+   "git": "public/cat-bond/assets/combat/rootbound-watercolor.webp",
+   "sha256": "19e9a993cf8778c3614c8e05c9637f3de4ee01c262f623f40107384035ddb9cc",
+   "bytes": 81394
+  },
+  "assets/combat/sky-arena.webp": {
+   "git": "public/cat-bond/assets/combat/sky-arena.webp",
+   "sha256": "cfbc3514ec014fe84612abbae6d138666e8cc991ad02f55b7bd8f3ef61b58d21",
+   "bytes": 166268
+  },
+  "assets/combat/star-bell-arena-chorus-wide.webp": {
+   "git": "public/cat-bond/assets/combat/star-bell-arena-chorus-wide.webp",
+   "sha256": "87e8d7dc175707d6182458ce20687698047e443d6deb668835651f71cfc8a411",
+   "bytes": 662150
+  },
+  "assets/combat/star-bell-arena-lock-wide.webp": {
+   "git": "public/cat-bond/assets/combat/star-bell-arena-lock-wide.webp",
+   "sha256": "60f09b73f606980e4af14d189aad88b3c1f72342443e385bcb0bff0e6c59ab80",
+   "bytes": 623030
+  },
+  "assets/combat/star-bell-arena-portrait.webp": {
+   "git": "public/cat-bond/assets/combat/star-bell-arena-portrait.webp",
+   "sha256": "228eeff86f189124a876af8f2f963b402fadd1512abbb9f98a07822ea8d9354a",
+   "bytes": 178148
+  },
+  "assets/combat/star-bell-arena-wide.webp": {
+   "git": "public/cat-bond/assets/combat/star-bell-arena-wide.webp",
+   "sha256": "9c31169af956bf3834f8ff677c40c0f708e9d1b7164552018e1eaa6836862259",
+   "bytes": 644336
+  },
+  "assets/combat/starfall-arena.webp": {
+   "git": "public/cat-bond/assets/combat/starfall-arena.webp",
+   "sha256": "3d48945875b9328fb51805e73534116534fdb35be1e5094497fcb795ac35dad2",
+   "bytes": 145432
+  },
+  "assets/combat/tide-shell-watercolor.webp": {
+   "git": "public/cat-bond/assets/combat/tide-shell-watercolor.webp",
+   "sha256": "f280494b99ec2df21000fb72be6b40628a7e1f4569df0eba39f86959432fbc80",
+   "bytes": 81578
+  },
+  "assets/core-art-remaster/collectibles/aurora.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/aurora.webp",
+   "sha256": "52763f0a7ba435c36a9b8d1b83018cf236dc38475fa826e0ea33e895c30c2b68",
+   "bytes": 362390
+  },
+  "assets/core-art-remaster/collectibles/biscuit.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/biscuit.webp",
+   "sha256": "c878c341264379b2b18a89a7396d87e40d5941207b2e863b07a1a17500409670",
+   "bytes": 382808
+  },
+  "assets/core-art-remaster/collectibles/button.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/button.webp",
+   "sha256": "e5902587382cef1f8de63e1c68d848928ec54458eaec091485a02a956c404692",
+   "bytes": 315300
+  },
+  "assets/core-art-remaster/collectibles/cinder.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/cinder.webp",
+   "sha256": "383c1266fe648bd4c1d85965a3d17cddcf36c6d8f77cf5f67d2c72503392b25e",
+   "bytes": 398956
+  },
+  "assets/core-art-remaster/collectibles/clover.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/clover.webp",
+   "sha256": "7ef40b31181091e7dbd8171e8a2caec845ea6f74ee83e8487887dd2c3c892339",
+   "bytes": 338768
+  },
+  "assets/core-art-remaster/collectibles/emberwing.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/emberwing.webp",
+   "sha256": "6361b923a7ae3f34abe583447ac58bf993072faa3469652b6b48f5bc77d2d2ca",
+   "bytes": 461720
+  },
+  "assets/core-art-remaster/collectibles/fizz.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/fizz.webp",
+   "sha256": "859572294e1aaa1de4873940acb4e0fe684afb5641878f46ccdff6568223466f",
+   "bytes": 363474
+  },
+  "assets/core-art-remaster/collectibles/inkspot.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/inkspot.webp",
+   "sha256": "bc84a8672a881c2ea6ed9d859b7f96940000d50a3e61e2a06e84957cb356e1ba",
+   "bytes": 307940
+  },
+  "assets/core-art-remaster/collectibles/mossbell.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/mossbell.webp",
+   "sha256": "6e4edd74722ece17ceca8625fd3e79cf04ec7ce5e353550c8a78064f2861abff",
+   "bytes": 448690
+  },
+  "assets/core-art-remaster/collectibles/nightloom.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/nightloom.webp",
+   "sha256": "ad29c6fce123bc334f2e7566db82b96d4a56638b9d8c7e41cd45f29cc0311f9b",
+   "bytes": 345276
+  },
+  "assets/core-art-remaster/collectibles/puff.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/puff.webp",
+   "sha256": "c0e44b79a8602717fb516176fdb047790a529d61ec851e695d0a42f725ccc4a2",
+   "bytes": 308996
+  },
+  "assets/core-art-remaster/collectibles/ripplet.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/ripplet.webp",
+   "sha256": "0bd3554e82925e8dcf3fc8ad26c4f9b8d80366e730462294c82bd9ba9fd10156",
+   "bytes": 357456
+  },
+  "assets/core-art-remaster/collectibles/shell.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/shell.webp",
+   "sha256": "05ae628e152fada013b1cb10cb4690aad9431ccf0a7480bc3f7eb87aa3bce107",
+   "bytes": 439540
+  },
+  "assets/core-art-remaster/collectibles/sunlace.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/sunlace.webp",
+   "sha256": "aa6087992bed61d52da62c24aa9469e17b2c6491d37e12868f01b1054635374d",
+   "bytes": 427428
+  },
+  "assets/core-art-remaster/collectibles/tidemark.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/tidemark.webp",
+   "sha256": "e333072f042596b69e6bdca270f3a9ebc003d6eb1b74f9985e9a86b69cfd445a",
+   "bytes": 448818
+  },
+  "assets/core-art-remaster/collectibles/zest.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/collectibles/zest.webp",
+   "sha256": "6933d4af3dfe59b6d9182938d41e3ae8b6a31e3f72e29708d0f2132417d96ad1",
+   "bytes": 383328
+  },
+  "assets/core-art-remaster/leads/muling-uneasy.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/leads/muling-uneasy.webp",
+   "sha256": "07540c5fc4292400a412bfe8d194008e5d34822d36843d17602399169c8ce5d4",
+   "bytes": 327958
+  },
+  "assets/core-art-remaster/leads/muling.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/leads/muling.webp",
+   "sha256": "5cd27d00e984485f4d57026a7d5f57449f605c048a10183759c8e6c01efe4b60",
+   "bytes": 254080
+  },
+  "assets/core-art-remaster/leads/player-reveal.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/leads/player-reveal.webp",
+   "sha256": "2df04c66d44dc62764964e2ee6bd9e3a09e6410dc65e795c82c0ea2bc2ab7b13",
+   "bytes": 404594
+  },
+  "assets/core-art-remaster/leads/player.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/leads/player.webp",
+   "sha256": "d8fb00dd5905aab78d35f51ff861e44ae40437dab6cf97c345b6cc745bf10048",
+   "bytes": 386766
+  },
+  "assets/core-art-remaster/story/b04-reunion.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/story/b04-reunion.webp",
+   "sha256": "98f7334262b5e2faf9c730eaa4ce70e29d99e0c7753e4da2c5144cf6a8847b1d",
+   "bytes": 642312
+  },
+  "assets/core-art-remaster/story/e03-garden.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/story/e03-garden.webp",
+   "sha256": "ab286f3566edb44a73161943dfa0ba38492d42b3955e784e9fcd16d4b6e49d56",
+   "bytes": 624050
+  },
+  "assets/core-art-remaster/story/f02-history.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/story/f02-history.webp",
+   "sha256": "ea0d3b82bb9475eeb2033a40c694fb08295c8586654e6273278be1366bf1e51b",
+   "bytes": 629898
+  },
+  "assets/core-art-remaster/story/finale-luna-paw.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/story/finale-luna-paw.webp",
+   "sha256": "ddd9605e09b29268757b164c719b49d16ea8b65f7a78e361aeafc7010725fd54",
+   "bytes": 740420
+  },
+  "assets/core-art-remaster/story/finale-luna-release.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/story/finale-luna-release.webp",
+   "sha256": "ef4772502b4bb8b423e9532b578f62a79471104a23a4ef4c95999c5e3345c8fc",
+   "bytes": 570380
+  },
+  "assets/core-art-remaster/story/m03-reveal.webp": {
+   "git": "public/cat-bond/assets/core-art-remaster/story/m03-reveal.webp",
+   "sha256": "f748609fb21537f6960db31f7e3ee442c3695a1d7adf5a56dfee6a3580d2bc01",
+   "bytes": 740578
+  },
+  "assets/duo-storyboard-21x3-v3.webp": {
+   "git": "public/cat-bond/assets/duo-storyboard-21x3-v3.webp",
+   "sha256": "eeede253557a170db55a731ee874401e5de3251baf933cfb0090c0558f82075c",
+   "bytes": 2158484
+  },
+  "assets/fonts/Fraunces-Variable.ttf": {
+   "git": "public/cat-bond/assets/fonts/Fraunces-Variable.ttf",
+   "sha256": "177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb",
+   "bytes": 360440
+  },
+  "assets/fonts/Nunito-Variable.woff2": {
+   "git": "public/cat-bond/assets/fonts/Nunito-Variable.woff2",
+   "sha256": "ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793",
+   "bytes": 39128
+  },
+  "assets/fonts/Zcool-KuaiLe-SC.woff2": {
+   "git": "public/cat-bond/assets/fonts/Zcool-KuaiLe-SC.woff2",
+   "sha256": "843e756c6f01753694d4f5a4e1a91ab295848131e0ce971580dd876d035713fd",
+   "bytes": 726052
+  },
+  "assets/fonts/wenkai-gb/0.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/0.woff2",
+   "sha256": "f82df01423c5023aeed141222b2105a5bc10b665a8e0123940a9fc7d4acdc95a",
+   "bytes": 45716
+  },
+  "assets/fonts/wenkai-gb/10.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/10.woff2",
+   "sha256": "b2be1b5ef19b6b7428abc51e03925e336925183c37fbc8695e0d1036f7b060c7",
+   "bytes": 69220
+  },
+  "assets/fonts/wenkai-gb/11.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/11.woff2",
+   "sha256": "a54af49e1e951edb8bfcbf48ed9aeb08fc1decd57488588c740d21ac70bcacb5",
+   "bytes": 69028
+  },
+  "assets/fonts/wenkai-gb/12.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/12.woff2",
+   "sha256": "79fcb4d767d777754d4917f1dd1bab2492eb2cea680e9ecd0863b7bc800b8adb",
+   "bytes": 69608
+  },
+  "assets/fonts/wenkai-gb/123.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/123.woff2",
+   "sha256": "7a6805707a2c4d6683b4bc3f5c375cbd5731d47ed8e92fc8ff7999d9261ef138",
+   "bytes": 66080
+  },
+  "assets/fonts/wenkai-gb/13.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/13.woff2",
+   "sha256": "34a8c2d0edd9fbd0f51b72120c443beecf1b9091c376a087096ea7587f652b39",
+   "bytes": 68440
+  },
+  "assets/fonts/wenkai-gb/14.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/14.woff2",
+   "sha256": "572819cd64ac06443a40d91cc494fa705d0df64844bdc87ba2749a4757c1a8a5",
+   "bytes": 67796
+  },
+  "assets/fonts/wenkai-gb/15.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/15.woff2",
+   "sha256": "1a2107bb042476ba43fcd7ecc98b9233752275a5e38c93fa212017c9a71f9131",
+   "bytes": 67548
+  },
+  "assets/fonts/wenkai-gb/16.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/16.woff2",
+   "sha256": "4e132e79feb07c880ee6c448bd2d1440de61045f4af30487df6b448db81d67ae",
+   "bytes": 69736
+  },
+  "assets/fonts/wenkai-gb/17.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/17.woff2",
+   "sha256": "ac0e39ffee0a0614e7c32483a0fc322375af1016fedaa752bc78362135feb67f",
+   "bytes": 67968
+  },
+  "assets/fonts/wenkai-gb/170.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/170.woff2",
+   "sha256": "c4b21df7ff42356f7518888358f19b4190013bcb5c9fcf0a80a6c83745e7b17c",
+   "bytes": 21468
+  },
+  "assets/fonts/wenkai-gb/18.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/18.woff2",
+   "sha256": "71053838b65ef2fdc456aa45b9702bb8541824aa16a25381068d3d8274398046",
+   "bytes": 67004
+  },
+  "assets/fonts/wenkai-gb/19.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/19.woff2",
+   "sha256": "5e4811c80e7c4bbb8d3d19a353dcb8747e3392231908f4fdd21691624875dbbe",
+   "bytes": 66560
+  },
+  "assets/fonts/wenkai-gb/20.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/20.woff2",
+   "sha256": "c8d9eff2ad248cb6f1ee31d91fe083816dac6f0daaf5b3e6e13ba205444d18a5",
+   "bytes": 68184
+  },
+  "assets/fonts/wenkai-gb/207.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/207.woff2",
+   "sha256": "efe75878623eca3d23b5d4c164d5d6ea226e544edf9190d6fbe3b540136a4ae0",
+   "bytes": 64392
+  },
+  "assets/fonts/wenkai-gb/21.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/21.woff2",
+   "sha256": "b8b6d30a4be917652c06da5c19177b44f0cbb1e975c8772dc2a9b3152acd6516",
+   "bytes": 28308
+  },
+  "assets/fonts/wenkai-gb/22.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/22.woff2",
+   "sha256": "5f037a914ff30fc731f9ab031e6e56950c0b722257889872fde6c28677836685",
+   "bytes": 71800
+  },
+  "assets/fonts/wenkai-gb/23.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/23.woff2",
+   "sha256": "f44386aef9a0e777d79d4eaf02888f007374584dfab74f1cf8fb5c5fd9b88b22",
+   "bytes": 71776
+  },
+  "assets/fonts/wenkai-gb/24.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/24.woff2",
+   "sha256": "ea767301b6227141b081be652c85edeb7fa1dc5281c410f9178277187f613df0",
+   "bytes": 70804
+  },
+  "assets/fonts/wenkai-gb/25.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/25.woff2",
+   "sha256": "554d6c1414351218f16faae8ce2748edec16f2bb2f4e3b743bea2ec0466c0799",
+   "bytes": 70584
+  },
+  "assets/fonts/wenkai-gb/26.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/26.woff2",
+   "sha256": "3c602a8044654a6c7f40cb8c8a077d7186d98c37f6367e66e758c2d155d89c39",
+   "bytes": 69012
+  },
+  "assets/fonts/wenkai-gb/27.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/27.woff2",
+   "sha256": "50a389e92f1f55b491eef56fb5fba5a3fbae910967963f68302f51634f7fbbc3",
+   "bytes": 67952
+  },
+  "assets/fonts/wenkai-gb/28.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/28.woff2",
+   "sha256": "54fae2b49d4ab1f2681f821462ae9976da3335521b7b45df8294eded1a268b2f",
+   "bytes": 68816
+  },
+  "assets/fonts/wenkai-gb/29.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/29.woff2",
+   "sha256": "04b7c9db681034bb539924998e4c8659e2b78a5daf8fdbdb40c09fe9c9b61356",
+   "bytes": 67076
+  },
+  "assets/fonts/wenkai-gb/3.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/3.woff2",
+   "sha256": "939f804ce08fb4b7c3f0a0c11c13c3aa6c7fc1b6a691de68ea430a693798499c",
+   "bytes": 73016
+  },
+  "assets/fonts/wenkai-gb/30.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/30.woff2",
+   "sha256": "a16dc9e3ec92bbb3f7e2d0c1eb978e8f654e2df345149b9fe5cba2af4f48abcf",
+   "bytes": 67800
+  },
+  "assets/fonts/wenkai-gb/31.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/31.woff2",
+   "sha256": "73ffb7382a1dca414dfcd10d13c049fe21291473fb841be07935983fbb47bbd9",
+   "bytes": 67580
+  },
+  "assets/fonts/wenkai-gb/32.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/32.woff2",
+   "sha256": "7233c545c650fede2ff0c2ade1976526af80592f868dcb71254f44efde3472cc",
+   "bytes": 39516
+  },
+  "assets/fonts/wenkai-gb/33.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/33.woff2",
+   "sha256": "1e3c0e4da4bb2a45cfda9b50650d17555bd1e484d4113d3dc65f0362490128a7",
+   "bytes": 66924
+  },
+  "assets/fonts/wenkai-gb/34.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/34.woff2",
+   "sha256": "0dfed03fb9e6c78f48f386cdeac414a146eb82ad59aca45d5db64c674026889b",
+   "bytes": 67472
+  },
+  "assets/fonts/wenkai-gb/35.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/35.woff2",
+   "sha256": "a1d2f8d3007007f8cd012dadc45d0f333bb6c374c24eec6caf8f5ec209c3570f",
+   "bytes": 66396
+  },
+  "assets/fonts/wenkai-gb/4.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/4.woff2",
+   "sha256": "deb70c607f8504afb5f306b7b80f918462f43f888ad303cf8fcdb10b6bfc3fbf",
+   "bytes": 70968
+  },
+  "assets/fonts/wenkai-gb/5.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/5.woff2",
+   "sha256": "a16efc03620a910cf6020a1e0162ad9b97aba3a90b43ae6f0ff98ce3afaa6d21",
+   "bytes": 71108
+  },
+  "assets/fonts/wenkai-gb/58.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/58.woff2",
+   "sha256": "a774daeab10a12a0e48db605f36b772654d68c0e1f03e8ac2b3e01786631f4cd",
+   "bytes": 55668
+  },
+  "assets/fonts/wenkai-gb/6.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/6.woff2",
+   "sha256": "fa72fe225aed8547ed951603d16c99a84b3fe9e00eac4bee13ad42417423914e",
+   "bytes": 70000
+  },
+  "assets/fonts/wenkai-gb/7.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/7.woff2",
+   "sha256": "a3e1b4c0fa8362317324958d857b1352d4aea5d4542028fa2b5e7350cbb587da",
+   "bytes": 69220
+  },
+  "assets/fonts/wenkai-gb/8.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/8.woff2",
+   "sha256": "a93fba33dfe3b96330740d6936ccb7561fa1f59e9f3f0c84271d1139b1e8db7e",
+   "bytes": 69360
+  },
+  "assets/fonts/wenkai-gb/9.woff2": {
+   "git": "public/cat-bond/assets/fonts/wenkai-gb/9.woff2",
+   "sha256": "1eb22ee2cdafeac75746c7aa878a5d2da6b91fba1997b9db8148fa301832e87a",
+   "bytes": 68680
+  },
+  "assets/garden/old-garden-postcard.webp": {
+   "git": "public/cat-bond/assets/garden/old-garden-postcard.webp",
+   "sha256": "9dc2d0070d67e02c09fa790a72dad111887ba1037311b5c7365fa3f14beb3794",
+   "bytes": 2501422
+  },
+  "assets/garden/sunlit-garden-landscape.webp": {
+   "git": "public/cat-bond/assets/garden/sunlit-garden-landscape.webp",
+   "sha256": "ccb0c72bad2bf89fb3e4327535681d8f1691d420187c682a9eadd997dc780245",
+   "bytes": 370214
+  },
+  "assets/garden/sunlit-garden-portrait.webp": {
+   "git": "public/cat-bond/assets/garden/sunlit-garden-portrait.webp",
+   "sha256": "ea6624323ed818e1c09d513f7856f5379b7a6f2795e5df53cf4a4fe9d46cc083",
+   "bytes": 301636
+  },
+  "assets/garden/title-bell-sanctuary.webp": {
+   "git": "public/cat-bond/assets/garden/title-bell-sanctuary.webp",
+   "sha256": "563ebcb45a482cb2030d0c2ed27624be78c00178d7d0396fac3eab3054abd4fc",
+   "bytes": 391122
+  },
+  "assets/jiafei-watercolor-v2.webp": {
+   "git": "public/cat-bond/assets/jiafei-watercolor-v2.webp",
+   "sha256": "2ea82161553ef92732fb304dacc9c1aeabfbfeb27260cccf61c2281539cdd99c",
+   "bytes": 7630
+  },
+  "assets/mobile-portrait/atlas.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/atlas.webp",
+   "sha256": "48c8ffd4d71dcd59ed695d69c429ca04dbc52993d84113672b23fec78492af01",
+   "bytes": 647610
+  },
+  "assets/mobile-portrait/battle-finale-chorus.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/battle-finale-chorus.webp",
+   "sha256": "61dd7b032ea27503a2fc9fe70f420beb770d02ae8a7827d99afdfc59d6dfb30f",
+   "bytes": 503814
+  },
+  "assets/mobile-portrait/battle-finale-lock.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/battle-finale-lock.webp",
+   "sha256": "72bd2587e818a346669d4762314568de5af16b9825016256aa41116958fddd44",
+   "bytes": 409512
+  },
+  "assets/mobile-portrait/battle-finale.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/battle-finale.webp",
+   "sha256": "166e8d81f4fc655b4b705dc0f55eb9bdf8a7de3e950d5fa2d03e53b8b6964eb8",
+   "bytes": 420248
+  },
+  "assets/mobile-portrait/battle-forest.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/battle-forest.webp",
+   "sha256": "6349e44042999c95ff601f36267d87e414fad8ecae2aa21bd9f56c5e90b39276",
+   "bytes": 552512
+  },
+  "assets/mobile-portrait/battle-lantern.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/battle-lantern.webp",
+   "sha256": "cba89e5fb67a91586de87153b230e45dbad28115ded9a2b9b6db91944e2312fc",
+   "bytes": 375366
+  },
+  "assets/mobile-portrait/battle-library.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/battle-library.webp",
+   "sha256": "09ae3e1a65716300f55e2762ec75c1237bc473598045c17c776c6c253358b3a0",
+   "bytes": 328790
+  },
+  "assets/mobile-portrait/battle-sky.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/battle-sky.webp",
+   "sha256": "e16bb9eb98d46b80dd1a827c7ca81d6caabe6c748752fd4de396b5e72fc6c725",
+   "bytes": 347530
+  },
+  "assets/mobile-portrait/battle-starfall.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/battle-starfall.webp",
+   "sha256": "0da894e2f64663c403e2a2cb9dad6c6fa84366e4026d155a38db5e68f042986a",
+   "bytes": 392022
+  },
+  "assets/mobile-portrait/battle-windchime.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/battle-windchime.webp",
+   "sha256": "93ef24c7247d4702a5ba698ee4df9a1cabb8ba205a4f7936eee86fcbf7100003",
+   "bytes": 451748
+  },
+  "assets/mobile-portrait/duo/dark-dark-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-dark-tier-1.webp",
+   "sha256": "b04aef40044ef902054ccc2ac5ee81e5db5d3fa70c0d57fc483afc041dc97852",
+   "bytes": 516918
+  },
+  "assets/mobile-portrait/duo/dark-dark-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-dark-tier-2.webp",
+   "sha256": "599d5eb7ce39a2a6ccf433e46741616f2cd552b3046d1a0f98d953c780bc0028",
+   "bytes": 512836
+  },
+  "assets/mobile-portrait/duo/dark-dark-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-dark-tier-3.webp",
+   "sha256": "734273f87abf0c4e9b0cde0c194b8be70b80ebeabac962d4281c840e79dc6fa7",
+   "bytes": 569142
+  },
+  "assets/mobile-portrait/duo/dark-elec-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-elec-tier-1.webp",
+   "sha256": "80f22bb8ccd0a7228a91fbe412c200926b0a4ff0f5e94d43144c292405be6940",
+   "bytes": 566176
+  },
+  "assets/mobile-portrait/duo/dark-elec-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-elec-tier-2.webp",
+   "sha256": "fa677feea2a51d28eabb81f5fa80ecc74a833a665ad370f987d6343945d7f4a0",
+   "bytes": 468422
+  },
+  "assets/mobile-portrait/duo/dark-elec-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-elec-tier-3.webp",
+   "sha256": "5641e1fd63b4f10136cb8353ff159d1d07e993d1cb1768e5527fe5ed42912fe6",
+   "bytes": 497490
+  },
+  "assets/mobile-portrait/duo/dark-fire-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-fire-tier-1.webp",
+   "sha256": "ec38ae19516995d3ea7b63d823a97b0881867b54ff55eebcfce659d6b1a2a1bd",
+   "bytes": 490178
+  },
+  "assets/mobile-portrait/duo/dark-fire-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-fire-tier-2.webp",
+   "sha256": "1d94b1fe819c0a003dd43eb1e489a02adf86288dd464c8898ee4b3a2f3046b7b",
+   "bytes": 469050
+  },
+  "assets/mobile-portrait/duo/dark-fire-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-fire-tier-3.webp",
+   "sha256": "1facb5ba32daaa8bdbcf1ce88f1c27f4b1aab7b958fb11b13f25dfcc3de0ff7f",
+   "bytes": 566028
+  },
+  "assets/mobile-portrait/duo/dark-grass-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-grass-tier-1.webp",
+   "sha256": "afb658b5cf116075b950861c3f58f80cb827df8151aace2cf5b981fd92ca244e",
+   "bytes": 524630
+  },
+  "assets/mobile-portrait/duo/dark-grass-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-grass-tier-2.webp",
+   "sha256": "6745a1dcfddab5de2e7142e4dfef184e37fdf8dc17720a310df0bee8a08c9b08",
+   "bytes": 562762
+  },
+  "assets/mobile-portrait/duo/dark-grass-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-grass-tier-3.webp",
+   "sha256": "d581ab714c5904414ed69f819fb15fe660f418a34680b5746ea46306c50a6615",
+   "bytes": 494290
+  },
+  "assets/mobile-portrait/duo/dark-light-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-light-tier-1.webp",
+   "sha256": "964433d53c3e2224276ef87b04b97480c5ac2d05a0d31c2a7a96747ff2c95f98",
+   "bytes": 427254
+  },
+  "assets/mobile-portrait/duo/dark-light-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-light-tier-2.webp",
+   "sha256": "3d2792e948e1e1f704e73070defe753ceec8a642fd59277be7f614ffd8cc36c2",
+   "bytes": 601692
+  },
+  "assets/mobile-portrait/duo/dark-light-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-light-tier-3.webp",
+   "sha256": "e5376788f87ddd34f88e4b5fe6ecbcfba46a46d0de80b93468a9acd08ef98719",
+   "bytes": 494612
+  },
+  "assets/mobile-portrait/duo/dark-water-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-water-tier-1.webp",
+   "sha256": "1b604dff5ccb900d7d64807e46b2884afd1cd16f972f9044b23137a87dacac95",
+   "bytes": 494926
+  },
+  "assets/mobile-portrait/duo/dark-water-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-water-tier-2.webp",
+   "sha256": "bd79fb491b55370d703f564caeb0a4b8069879655bd79bd50cd062b75ae2438c",
+   "bytes": 555692
+  },
+  "assets/mobile-portrait/duo/dark-water-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/dark-water-tier-3.webp",
+   "sha256": "5c47ac201e80b24ec2583dc35695c134b50d72354ba8c102116829f6524f42bc",
+   "bytes": 503410
+  },
+  "assets/mobile-portrait/duo/elec-elec-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-elec-tier-1.webp",
+   "sha256": "471729fb94907df1b329c611cc4f20a5097ed2db9f0b3b675895a32d2f2ea1c0",
+   "bytes": 462364
+  },
+  "assets/mobile-portrait/duo/elec-elec-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-elec-tier-2.webp",
+   "sha256": "c7bc38267e9eaefa2db3bfd31bb2319a56f01022965b09d3999f554a7287e53d",
+   "bytes": 475344
+  },
+  "assets/mobile-portrait/duo/elec-elec-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-elec-tier-3.webp",
+   "sha256": "20d93d55ed3a0d9cba533ec94e917b965d9902bbafb9794c50ec1cd579f50638",
+   "bytes": 479816
+  },
+  "assets/mobile-portrait/duo/elec-fire-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-fire-tier-1.webp",
+   "sha256": "8d35178da9a46ea9ce031037f7757f0df44b4060242cc955caab27610e4a9802",
+   "bytes": 564934
+  },
+  "assets/mobile-portrait/duo/elec-fire-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-fire-tier-2.webp",
+   "sha256": "0151ec940192aba70a898978ed5f9c897bbba23fae574e1815d2b3dc473246ea",
+   "bytes": 480632
+  },
+  "assets/mobile-portrait/duo/elec-fire-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-fire-tier-3.webp",
+   "sha256": "7c9f2da96b08a3ef6cc0f804d73b718dd75af0611001ef595fc4ce752b35a570",
+   "bytes": 452488
+  },
+  "assets/mobile-portrait/duo/elec-grass-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-grass-tier-1.webp",
+   "sha256": "eb472bd2ae90ec4312c48b31d595f2d2aa415b126f264f9d91da25b2703b5b0e",
+   "bytes": 434630
+  },
+  "assets/mobile-portrait/duo/elec-grass-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-grass-tier-2.webp",
+   "sha256": "554da7838de4f14b117682896fb2596bf7647fec55427682dd977c3219d03e58",
+   "bytes": 507370
+  },
+  "assets/mobile-portrait/duo/elec-grass-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-grass-tier-3.webp",
+   "sha256": "caba19710541946b2146c4615d9f395a4b54c2f1b4fdb7ec7d64e38066c2050c",
+   "bytes": 525382
+  },
+  "assets/mobile-portrait/duo/elec-light-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-light-tier-1.webp",
+   "sha256": "0ee39386b6f8fa7d4e32f3cfd63c80e051c103e94e611875e2223f29ceb93ceb",
+   "bytes": 452344
+  },
+  "assets/mobile-portrait/duo/elec-light-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-light-tier-2.webp",
+   "sha256": "628331bf708063f3c0577eb9840c332972b62fd01be4c37669688c4fa614041b",
+   "bytes": 467856
+  },
+  "assets/mobile-portrait/duo/elec-light-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-light-tier-3.webp",
+   "sha256": "e01c12ba553159bad2a7c5b45308d181c17fae25b4108229c70f3219c2938818",
+   "bytes": 494474
+  },
+  "assets/mobile-portrait/duo/elec-water-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-water-tier-1.webp",
+   "sha256": "d8c1a96adeab245b4802b9beb8e497f39ba00b33e8ab3b24684ca2832b9ba8e8",
+   "bytes": 477044
+  },
+  "assets/mobile-portrait/duo/elec-water-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-water-tier-2.webp",
+   "sha256": "ebddddad693445ea2da84167ea618730a9d8b1cc663b2210840a19122196a2d8",
+   "bytes": 494748
+  },
+  "assets/mobile-portrait/duo/elec-water-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/elec-water-tier-3.webp",
+   "sha256": "82ccaafde94aaabf372d2adb59ef32c6c950ef6a372ba4889e5d62f85bd59f69",
+   "bytes": 551694
+  },
+  "assets/mobile-portrait/duo/fire-fire-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-fire-tier-1.webp",
+   "sha256": "4e878154a5ff11d6f3be9e69b9577bd6037b5e65c4517faeff33505727be0011",
+   "bytes": 533404
+  },
+  "assets/mobile-portrait/duo/fire-fire-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-fire-tier-2.webp",
+   "sha256": "3552dc41fc9fc4bbb215d1c0a579e76645972c255d5b434d101efb78ad6ace53",
+   "bytes": 439700
+  },
+  "assets/mobile-portrait/duo/fire-fire-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-fire-tier-3.webp",
+   "sha256": "163af966f472289ad6aa149bcce10c9f400e3f6a22bcdc0e74fb31dce7fe8fdc",
+   "bytes": 552620
+  },
+  "assets/mobile-portrait/duo/fire-grass-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-grass-tier-1.webp",
+   "sha256": "60a83d826e4608f573ad2e2a464f2a38569e2cdb5b9a04f6aa970d94f89282a0",
+   "bytes": 507804
+  },
+  "assets/mobile-portrait/duo/fire-grass-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-grass-tier-2.webp",
+   "sha256": "791786b4b19bfc8abe5ed60d4c3f7b2305187b7dcda0374d790c6a3e891dfcaa",
+   "bytes": 553512
+  },
+  "assets/mobile-portrait/duo/fire-grass-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-grass-tier-3.webp",
+   "sha256": "b5c1301230953a45e9b44accc568acfe9eb652186079e824a7aa519b7a2f514a",
+   "bytes": 537636
+  },
+  "assets/mobile-portrait/duo/fire-light-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-light-tier-1.webp",
+   "sha256": "81161eb57968a881777c420dc63883c243928a8f81f98f24762c08ab60d75f73",
+   "bytes": 480004
+  },
+  "assets/mobile-portrait/duo/fire-light-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-light-tier-2.webp",
+   "sha256": "ca772a424758b5e53fc039ff638ee1417ae7ca582ba99e6afe66c67302a768a3",
+   "bytes": 488910
+  },
+  "assets/mobile-portrait/duo/fire-light-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-light-tier-3.webp",
+   "sha256": "cd0e76edc57414a52096a8908ea88aced871f6d070344152ba61faab50edb77a",
+   "bytes": 470322
+  },
+  "assets/mobile-portrait/duo/fire-water-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-water-tier-1.webp",
+   "sha256": "2de0a17c08eb2666adf3dcac01ec731f197fc30eb71b38451b38f7e9985b5c19",
+   "bytes": 515564
+  },
+  "assets/mobile-portrait/duo/fire-water-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-water-tier-2.webp",
+   "sha256": "98b5e4abe4548ca1f9ef9a851b013e05839de2f75d4697586ffd5a267a2ed0e3",
+   "bytes": 549328
+  },
+  "assets/mobile-portrait/duo/fire-water-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/fire-water-tier-3.webp",
+   "sha256": "385f88eae7ce4b646c628afaf635d1341a4ef0c445d4cea4137e6cd6ac43362e",
+   "bytes": 485034
+  },
+  "assets/mobile-portrait/duo/grass-grass-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/grass-grass-tier-1.webp",
+   "sha256": "31cc6fbed48545f1efa299f54b643b492d82b9b75ac4ff214cd57d1470bc2d63",
+   "bytes": 520978
+  },
+  "assets/mobile-portrait/duo/grass-grass-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/grass-grass-tier-2.webp",
+   "sha256": "eb639404530d7a5994d83218427d4b40f5056affb07000b9d6b1b5ccd344c1d7",
+   "bytes": 465398
+  },
+  "assets/mobile-portrait/duo/grass-grass-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/grass-grass-tier-3.webp",
+   "sha256": "c6cdb586ac2c5446074c84862e040e2546302e09585330991691490997c2bbcf",
+   "bytes": 445222
+  },
+  "assets/mobile-portrait/duo/grass-light-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/grass-light-tier-1.webp",
+   "sha256": "a6383020bbd14c8980431a4cebd49007c20527b5937a4775c9ef8135147d737d",
+   "bytes": 481294
+  },
+  "assets/mobile-portrait/duo/grass-light-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/grass-light-tier-2.webp",
+   "sha256": "2422c053715a620dfb472d717f284380de1a2332e7e01a284ab20668458bd029",
+   "bytes": 561552
+  },
+  "assets/mobile-portrait/duo/grass-light-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/grass-light-tier-3.webp",
+   "sha256": "8a32fdc3fc84ae8fb9ab0591bb062c7d9ac2a989780092bf41561a4d7a07a0c7",
+   "bytes": 504372
+  },
+  "assets/mobile-portrait/duo/grass-water-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/grass-water-tier-1.webp",
+   "sha256": "cfc2dfaf97c21383a581ea73d7cc383c65a0c4eae099a066c92dad443b03a83d",
+   "bytes": 491176
+  },
+  "assets/mobile-portrait/duo/grass-water-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/grass-water-tier-2.webp",
+   "sha256": "6440763e6a744ba05a86a64ec01b9bfcd972dfb65eaa913f1d3497b9e6e8dedc",
+   "bytes": 504638
+  },
+  "assets/mobile-portrait/duo/grass-water-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/grass-water-tier-3.webp",
+   "sha256": "98dfe6800a2573cb4ecdd5f2ba6632409ec9af879456a5ac977b7adb88cbd4ca",
+   "bytes": 546884
+  },
+  "assets/mobile-portrait/duo/light-light-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/light-light-tier-1.webp",
+   "sha256": "c56076aa6c071a1564004ba26b9f132808883d6fade0b1f2d55af6ca081f7f65",
+   "bytes": 473750
+  },
+  "assets/mobile-portrait/duo/light-light-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/light-light-tier-2.webp",
+   "sha256": "d5c36639e6e1465bb8ed598b9991bae723fd8db1a9ba891ae6fb86794195d9fe",
+   "bytes": 490310
+  },
+  "assets/mobile-portrait/duo/light-light-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/light-light-tier-3.webp",
+   "sha256": "47c2c3826adb251750184caff67fdf45fca6e99fc16a2c6633688b37e23adedf",
+   "bytes": 413130
+  },
+  "assets/mobile-portrait/duo/light-water-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/light-water-tier-1.webp",
+   "sha256": "2ffa50cc7831a232d85b01df389e3b3b1a9f67be0bbc935e33fbae90c4de0198",
+   "bytes": 522228
+  },
+  "assets/mobile-portrait/duo/light-water-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/light-water-tier-2.webp",
+   "sha256": "4c95567793c09b2c5d806acad5516f807f2301d7708ee3c185fa8cf31a7e6ffc",
+   "bytes": 555984
+  },
+  "assets/mobile-portrait/duo/light-water-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/light-water-tier-3.webp",
+   "sha256": "5cc7ee71057448b10413b5fe6cf1ffbd65f5740c656aedeb67805639a21fde18",
+   "bytes": 535434
+  },
+  "assets/mobile-portrait/duo/water-water-tier-1.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/water-water-tier-1.webp",
+   "sha256": "b23d381ea4c30da712b690418bdb41dbb6ad994a534b57c35d0dcdc5fb94f8ce",
+   "bytes": 490908
+  },
+  "assets/mobile-portrait/duo/water-water-tier-2.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/water-water-tier-2.webp",
+   "sha256": "43fae570fa3e7221ffe6633a670ed386d892a4c9b1a4662ef5ab8885f32a62e8",
+   "bytes": 519482
+  },
+  "assets/mobile-portrait/duo/water-water-tier-3.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/duo/water-water-tier-3.webp",
+   "sha256": "e827dacf618dd3d3860e5f7c9b14ffafaaa8ea138800d9d3a4df538df8f18143",
+   "bytes": 506174
+  },
+  "assets/mobile-portrait/forest-moonleaf-bridge.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/forest-moonleaf-bridge.webp",
+   "sha256": "03a890a3ca4f197675e0586bb067ec2c375c37880153b9a21f489f1e1bf72401",
+   "bytes": 561368
+  },
+  "assets/mobile-portrait/harbor-ceremony-matched.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/harbor-ceremony-matched.webp",
+   "sha256": "050c1392c4e7018e20da9fbe66f0f2390b130f1f0903a3dbee5c0a6e65d7f34e",
+   "bytes": 655456
+  },
+  "assets/mobile-portrait/harbor-chase.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/harbor-chase.webp",
+   "sha256": "d8d7641a2bc57050408569ce170350b7b41ac36dae74336cac2d8afc626f3421",
+   "bytes": 452700
+  },
+  "assets/mobile-portrait/lantern-city.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/lantern-city.webp",
+   "sha256": "f5dc6144279df217c6f552212f6223d276bfb03d54174254f3b0d64b5a413901",
+   "bytes": 653054
+  },
+  "assets/mobile-portrait/lantern-shadow-square.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/lantern-shadow-square.webp",
+   "sha256": "aea97e598b7a137fa69056c4e3a77d1b88a4e5ff735c8bf4901f89aa6029269c",
+   "bytes": 404660
+  },
+  "assets/mobile-portrait/lantern-vault.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/lantern-vault.webp",
+   "sha256": "b82896c44786f4b82f95f526e7768b7497fed547c9e017e184a902df00fae9ed",
+   "bytes": 479132
+  },
+  "assets/mobile-portrait/moonmirror-library-tall.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/moonmirror-library-tall.webp",
+   "sha256": "1a7b0d61f39c250de28172adf896c63df0f22dd6af896755414c5061e353921d",
+   "bytes": 622650
+  },
+  "assets/mobile-portrait/prologue-garden.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/prologue-garden.webp",
+   "sha256": "3d3c8e8616a99787337d405d12964ead41ad4aa73659c9d04563310018f445ed",
+   "bytes": 472588
+  },
+  "assets/mobile-portrait/rootsleep-forest.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/rootsleep-forest.webp",
+   "sha256": "b5334b53f8d11cef13cbb38d2e2b0ee030f0eab767485e219ae3ef05567c0b8a",
+   "bytes": 601462
+  },
+  "assets/mobile-portrait/sky-farwind.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/sky-farwind.webp",
+   "sha256": "21a9bad3bd16c03c376775f2ed85b8fef216c10184033ba57c305552a887ab2f",
+   "bytes": 439624
+  },
+  "assets/mobile-portrait/sky-glide.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/sky-glide.webp",
+   "sha256": "315c0e9b6281ce18e615789a8c4191de995a07df3deb77d2a2712c73c0030550",
+   "bytes": 412082
+  },
+  "assets/mobile-portrait/skyspine-isles.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/skyspine-isles.webp",
+   "sha256": "5a48c2a096f1ac185d46da2e1a66e2dc3e6b7e54c053fe1b32c0f57b2eacb6f1",
+   "bytes": 504986
+  },
+  "assets/mobile-portrait/starfall-expanse.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/starfall-expanse.webp",
+   "sha256": "9bf74454c4734025a4bf8eb69e132c519e477f4832b20037cd7cd71a89abc554",
+   "bytes": 650176
+  },
+  "assets/mobile-portrait/story-b04-reunion.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/story-b04-reunion.webp",
+   "sha256": "7acaab726b793d5166a7a350bc74a2314fa7ea9c99901eab9514d0cfadb60105",
+   "bytes": 382844
+  },
+  "assets/mobile-portrait/story-broken-bell.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/story-broken-bell.webp",
+   "sha256": "3da9003ddf426c4e7d66e41bf2962524d98e60e01d40cd35cbc3a167b3d23b10",
+   "bytes": 388534
+  },
+  "assets/mobile-portrait/story-cloud-tea-seated.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/story-cloud-tea-seated.webp",
+   "sha256": "41cf424ad1c1a3a520c484b1059f6d0be97b53a4edb3b806f53f548155a84179",
+   "bytes": 690380
+  },
+  "assets/mobile-portrait/story-cloud-tea.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/story-cloud-tea.webp",
+   "sha256": "e1fbfcbb6d1c2f0f26389c860e489f165c6aa26dce375773defdf46483abf515",
+   "bytes": 564928
+  },
+  "assets/mobile-portrait/story-e03-garden.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/story-e03-garden.webp",
+   "sha256": "6d5409d4a851211532c1b122aa610a6a27718a004990376939b5c6335d46b405",
+   "bytes": 504672
+  },
+  "assets/mobile-portrait/story-f02-history.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/story-f02-history.webp",
+   "sha256": "c20a66351c73578e81f07e4cd35cbb585dad0120fef6a71fb3dd01dd293686d0",
+   "bytes": 399676
+  },
+  "assets/mobile-portrait/story-finale-luna-paw.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/story-finale-luna-paw.webp",
+   "sha256": "7ea4269e8db5bbc1865416b5ec5187508d81811a50bab373284e7d011cdc28ae",
+   "bytes": 669178
+  },
+  "assets/mobile-portrait/story-finale-luna-release.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/story-finale-luna-release.webp",
+   "sha256": "7639be85610b29113e27fe3a887b99125bbf589bf3b86b86f0c2170c881a3995",
+   "bytes": 588302
+  },
+  "assets/mobile-portrait/story-lantern-entrustment.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/story-lantern-entrustment.webp",
+   "sha256": "9794361577c03738be42517df7672e4df0b632c92d630c8c7146f1e0d107e57b",
+   "bytes": 836098
+  },
+  "assets/mobile-portrait/story-m03-reveal.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/story-m03-reveal.webp",
+   "sha256": "29f73eefd1e71e3d8365a0b5e4447a39aab94c168aa643d09a3fd80272c95536",
+   "bytes": 438146
+  },
+  "assets/mobile-portrait/title-bell-sanctuary.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/title-bell-sanctuary.webp",
+   "sha256": "3c7f4de89ed8e7bc9ed2ffaf073cdf919dcc8be3df17c99f80c0ec5f7e9c03d8",
+   "bytes": 315238
+  },
+  "assets/mobile-portrait/windchime-town-tall.webp": {
+   "git": "public/cat-bond/assets/mobile-portrait/windchime-town-tall.webp",
+   "sha256": "15b9ff9980b36cc031cd8a993669e7ef0ad280cd1f275336218145b108961587",
+   "bytes": 686164
+  },
+  "assets/npc/baikan-painted.webp": {
+   "git": "public/cat-bond/assets/npc/baikan-painted.webp",
+   "sha256": "e1229d6ab7177129f3ba37dc35f2e22cffbd4aea4fcd8c87f10e005b1cfc1d1b",
+   "bytes": 116752
+  },
+  "assets/npc/gran-painted.webp": {
+   "git": "public/cat-bond/assets/npc/gran-painted.webp",
+   "sha256": "e14c201a4539999d66f4b12b8088cd646cd04619c00b8f18df314e2ca31c188e",
+   "bytes": 213594
+  },
+  "assets/npc/jiedeng-painted.webp": {
+   "git": "public/cat-bond/assets/npc/jiedeng-painted.webp",
+   "sha256": "152ef6d804071b3e38eff6d6024eef27ef814e577eb092e7d0d5dab206276de9",
+   "bytes": 102778
+  },
+  "assets/npc/jinpo-painted.webp": {
+   "git": "public/cat-bond/assets/npc/jinpo-painted.webp",
+   "sha256": "f45ff980d5197496ba25a9d6bf09e13eb85014e3c9eec10e4577ec20f337f546",
+   "bytes": 125652
+  },
+  "assets/npc/lichuan-painted.webp": {
+   "git": "public/cat-bond/assets/npc/lichuan-painted.webp",
+   "sha256": "a0f34cce5a4bd4ba4870e15135af3f5871023bcfc868001e80af34d00a7e3727",
+   "bytes": 171012
+  },
+  "assets/npc/lingyu-painted.webp": {
+   "git": "public/cat-bond/assets/npc/lingyu-painted.webp",
+   "sha256": "04277d40195140c45d1ba008f05a66e60141c872a7418e26bf5cfd22373cdaf7",
+   "bytes": 120476
+  },
+  "assets/npc/moye-painted.webp": {
+   "git": "public/cat-bond/assets/npc/moye-painted.webp",
+   "sha256": "b332d312ff02b016104b4b967c78bb4037a3bc0bcbbe88eb1e86ca351c4e4c22",
+   "bytes": 120462
+  },
+  "assets/npc/props/bell-sunlit.webp": {
+   "git": "public/cat-bond/assets/npc/props/bell-sunlit.webp",
+   "sha256": "9749a4c9c587a5a7180db09db1942879470fa9e3f86e29a204fdbce24f400a30",
+   "bytes": 70938
+  },
+  "assets/npc/qilan-painted.webp": {
+   "git": "public/cat-bond/assets/npc/qilan-painted.webp",
+   "sha256": "e1cc471f9727d68d93f7eb9085f3454d48873c27e7739d42571b145baec42c3e",
+   "bytes": 80530
+  },
+  "assets/npc/xiaomao-painted.webp": {
+   "git": "public/cat-bond/assets/npc/xiaomao-painted.webp",
+   "sha256": "b586b6e782da6589436334a3bf74d10afb6ad1be2b1ad0a59d7eb902137dd2a1",
+   "bytes": 99072
+  },
+  "assets/npc/xingya-painted.webp": {
+   "git": "public/cat-bond/assets/npc/xingya-painted.webp",
+   "sha256": "3de4e152d23688a2a50894ce77348674b5ae483d14d0e7b6ef1d90df2db8f970",
+   "bytes": 127388
+  },
+  "assets/npc/yahe-painted.webp": {
+   "git": "public/cat-bond/assets/npc/yahe-painted.webp",
+   "sha256": "d41e5b9d39a28b15fece7f7fd118f48bf09d08e2012731e2e0bdffe9ddc0dbf5",
+   "bytes": 89274
+  },
+  "assets/npc/yuanfan-painted.webp": {
+   "git": "public/cat-bond/assets/npc/yuanfan-painted.webp",
+   "sha256": "0628efa3c8c874715063ce8c5d5a00e2c132fe712556b0dfc9bd63fe39714060",
+   "bytes": 110414
+  },
+  "assets/npc/yuchuan-painted.webp": {
+   "git": "public/cat-bond/assets/npc/yuchuan-painted.webp",
+   "sha256": "ab89ad40bdd80a304652616b73198bd92a16c43fd2baff319792a24e6728ca1d",
+   "bytes": 138198
+  },
+  "assets/player-portraits/jinjc.webp": {
+   "git": "public/cat-bond/assets/player-portraits/jinjc.webp",
+   "sha256": "2f20777938b3d8231d4982051985c21464df5bab7f6c834ca72ad70d1b5466c2",
+   "bytes": 106272
+  },
+  "assets/player-portraits/yunduo.webp": {
+   "git": "public/cat-bond/assets/player-portraits/yunduo.webp",
+   "sha256": "74899692d5d6654b2cf3f24a2c9d0b4ba7b6a5d95db632fc2f629419f950594c",
+   "bytes": 102466
+  },
+  "assets/quality-audio/bell-c5.ogg": {
+   "git": "public/cat-bond/assets/quality-audio/bell-c5.ogg",
+   "sha256": "fc577447a07d311f68f9c2c4c65687d1481677d02a446546a1ce28ebd4381e55",
+   "bytes": 8256
+  },
+  "assets/quality-audio/bell-e5.ogg": {
+   "git": "public/cat-bond/assets/quality-audio/bell-e5.ogg",
+   "sha256": "065e74a41026ce69548492d291dbe336028892cbd189c29050d8ff43b532e545",
+   "bytes": 8319
+  },
+  "assets/quality-audio/bell-g4.ogg": {
+   "git": "public/cat-bond/assets/quality-audio/bell-g4.ogg",
+   "sha256": "76c78d1f7d1f6c54261301ae88ee54cbe228ae8f814d066c9fa5519751ed0e87",
+   "bytes": 7790
+  },
+  "assets/quality-audio/enchanted-valley.ogg": {
+   "git": "public/cat-bond/assets/quality-audio/enchanted-valley.ogg",
+   "sha256": "59287278392ea951d0526f6041036d3f75075cf1076eaadb72b7aeac27541235",
+   "bytes": 2761355
+  },
+  "assets/quality-audio/premium-an-unexpected-party.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-an-unexpected-party.mp3",
+   "sha256": "d553473e5e28a2fd03bfb9c16822e688cc0c9420b3f0eae7a6739740ff4f2bdb",
+   "bytes": 1457049
+  },
+  "assets/quality-audio/premium-ascension.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-ascension.mp3",
+   "sha256": "4d5056a56d603868424b55bca892249861e4e296e2d1c38bccdc774abb9c8257",
+   "bytes": 8854927
+  },
+  "assets/quality-audio/premium-call-to-adventure.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-call-to-adventure.mp3",
+   "sha256": "8c6bc1a8bfc6a7919057659a73f85082b1f17145b097cd09deb53e85a45bbc69",
+   "bytes": 6181660
+  },
+  "assets/quality-audio/premium-castles-in-the-sky.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-castles-in-the-sky.mp3",
+   "sha256": "3ba836d4065fe89b9a1204ba5a2dae790e9bb2fb02ffac3001b61b1ea3ae0f18",
+   "bytes": 5383567
+  },
+  "assets/quality-audio/premium-childhood.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-childhood.mp3",
+   "sha256": "38bc84c4da246a020e8ecc008282b8e8e6f32257ae547081f50c75b8777fbd22",
+   "bytes": 3235048
+  },
+  "assets/quality-audio/premium-concerning-hobbits.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-concerning-hobbits.mp3",
+   "sha256": "93e7b630995b68974e2fcf7b0927d8f2aa5a5ee0fbb17ec8d515fb828707bf2f",
+   "bytes": 3738480
+  },
+  "assets/quality-audio/premium-discovery.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-discovery.mp3",
+   "sha256": "a986ac7bbf99215c9e9b8b241c5d5ad4e353b13a211196e571fe08fc4d5bc469",
+   "bytes": 5592337
+  },
+  "assets/quality-audio/premium-enchanted-valley.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-enchanted-valley.mp3",
+   "sha256": "8eb26c15a1f4baad144db2cd377d71cfade1725b55a6a71497f8f3ef35d970bf",
+   "bytes": 4510868
+  },
+  "assets/quality-audio/premium-golden-hour.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-golden-hour.mp3",
+   "sha256": "83d2f6117c4ad12dadf05e682db6778a61090ce0a0791a2d06d321f58169ab53",
+   "bytes": 7728318
+  },
+  "assets/quality-audio/premium-hunted.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-hunted.mp3",
+   "sha256": "68bfcaac5929fa8bf04029a93d86a93d6e28d32ac9e8e5c9df56979edcba8db3",
+   "bytes": 2510933
+  },
+  "assets/quality-audio/premium-into-the-wilds.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-into-the-wilds.mp3",
+   "sha256": "0f7ab184ffdd051096a511f8f140eaf805ab521303598e81c1a06713d402ab27",
+   "bytes": 5868191
+  },
+  "assets/quality-audio/premium-jade.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-jade.mp3",
+   "sha256": "5ce83fe51b5a5cd1692c72a7be7ed67c2d362ae5d21ec4a21c584daee019db76",
+   "bytes": 2992422
+  },
+  "assets/quality-audio/premium-jubilee.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-jubilee.mp3",
+   "sha256": "4505e67ff226d7ff452e384d36d98ca9811f8a83d32ca2ea59e22333acabe01b",
+   "bytes": 3155426
+  },
+  "assets/quality-audio/premium-katabasis-ii.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-katabasis-ii.mp3",
+   "sha256": "9c575b6de3896141a3d97d785cafc84e5d40ded6477587eb294782a8c55270e0",
+   "bytes": 9809128
+  },
+  "assets/quality-audio/premium-life-in-silico.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-life-in-silico.mp3",
+   "sha256": "b392ebb3c8759787f65572714bc08680c419ec533f06e34f6830ef6af2b3d881",
+   "bytes": 5616788
+  },
+  "assets/quality-audio/premium-quirky-lane.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-quirky-lane.mp3",
+   "sha256": "2545dab4cdfbdbe7f0e2f4512a1473dd6ee8d22533128338a604185b08f60363",
+   "bytes": 1904684
+  },
+  "assets/quality-audio/premium-reverie.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-reverie.mp3",
+   "sha256": "d1c68ab1be55031ef19891aebf52a6c9d0b9fe6075858355ee9e2e9634b346ad",
+   "bytes": 5313350
+  },
+  "assets/quality-audio/premium-solace.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-solace.mp3",
+   "sha256": "c4cd3ee536e7cb9f12b79d42bc99ad1833147628db80a1b0ad88cee60d09727b",
+   "bytes": 8497572
+  },
+  "assets/quality-audio/premium-the-climb.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-the-climb.mp3",
+   "sha256": "c61f3ca0cbcae51ef7d56b41ceb0e4f18efc331918696ea75aada6a3b302a344",
+   "bytes": 8275009
+  },
+  "assets/quality-audio/premium-the-illusionist.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-the-illusionist.mp3",
+   "sha256": "291a8ded2beed39ef18ae0acc10ffad9c5d1a446dff4f6b553b495bef381e88e",
+   "bytes": 5105833
+  },
+  "assets/quality-audio/premium-the-long-way-home.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-the-long-way-home.mp3",
+   "sha256": "4a5b2194cb4ef57c6de109bd61dfbf533f6a1318ba769b0cedaa2d444d40e50e",
+   "bytes": 4088938
+  },
+  "assets/quality-audio/premium-the-restoration.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-the-restoration.mp3",
+   "sha256": "7ba9da321a42f37faa4eda58bc01735e1eb63d6d796cd493d027f0748d9964f2",
+   "bytes": 4448801
+  },
+  "assets/quality-audio/premium-tomorrow.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-tomorrow.mp3",
+   "sha256": "a2cef1eb84c22f67296bee9dd6da0fe68336356dec6b59dd500dbf97b7def6bb",
+   "bytes": 3613092
+  },
+  "assets/quality-audio/premium-where-stars-fall.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-where-stars-fall.mp3",
+   "sha256": "9723783b685ce876bcce0877822b95dc4546ddb4a0d7a83c70c71595d6941392",
+   "bytes": 6441213
+  },
+  "assets/quality-audio/premium-within-our-nature.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-within-our-nature.mp3",
+   "sha256": "ddd629982acd764f325dbd642ce4d338c6699ad3ba3c0df7322eab1ffbdaf057",
+   "bytes": 9527632
+  },
+  "assets/quality-audio/premium-world-of-magic.mp3": {
+   "git": "public/cat-bond/assets/quality-audio/premium-world-of-magic.mp3",
+   "sha256": "2d4e0648bd43e8e142f88fd1885f8dbc46d65866d6aa5025c4dae988a4411ed6",
+   "bytes": 2280847
+  },
+  "assets/quality-audio/water-splash.ogg": {
+   "git": "public/cat-bond/assets/quality-audio/water-splash.ogg",
+   "sha256": "1cec4445858b1d7d1e0209ba331e01237683a7f3c868046461fa65a1348f0903",
+   "bytes": 18561
+  },
+  "assets/resonance-world-v2/atlas.webp": {
+   "git": "public/cat-bond/assets/resonance-world-v2/atlas.webp",
+   "sha256": "4ccb86f180c9a3d61f5d3f7d135b1cc94534adfd65e9641e1e016bff5d15b68c",
+   "bytes": 450958
+  },
+  "assets/resonance-world-v2/forest.webp": {
+   "git": "public/cat-bond/assets/resonance-world-v2/forest.webp",
+   "sha256": "696f411c572cdb794fc134b2819cca5fe52b5b0f60a8af591d0dd5495977fe92",
+   "bytes": 534152
+  },
+  "assets/resonance-world-v2/forge.webp": {
+   "git": "public/cat-bond/assets/resonance-world-v2/forge.webp",
+   "sha256": "5160759f21fa55cad87a8d33ee1ecddd7fc548834a4e283d4b435d9d022cbc73",
+   "bytes": 480518
+  },
+  "assets/resonance-world-v2/harbor-mist.webp": {
+   "git": "public/cat-bond/assets/resonance-world-v2/harbor-mist.webp",
+   "sha256": "64e7583b368bd1d22c0a15d8229c4a4d6b9992a243248111d518b5dfa8bc9251",
+   "bytes": 603042
+  },
+  "assets/resonance-world-v2/harbor.webp": {
+   "git": "public/cat-bond/assets/resonance-world-v2/harbor.webp",
+   "sha256": "64e7583b368bd1d22c0a15d8229c4a4d6b9992a243248111d518b5dfa8bc9251",
+   "bytes": 603042
+  },
+  "assets/resonance-world-v2/library.webp": {
+   "git": "public/cat-bond/assets/resonance-world-v2/library.webp",
+   "sha256": "353df07c99fcd53c806daed35b04e136c3a12af809c9dd5c64685d4b2342c724",
+   "bytes": 442894
+  },
+  "assets/resonance-world-v2/sky-farwind-wide.webp": {
+   "git": "public/cat-bond/assets/resonance-world-v2/sky-farwind-wide.webp",
+   "sha256": "e406dcd10c8895e4976ebde7cf31b751b65811ffd125a204de338949715e69dd",
+   "bytes": 508586
+  },
+  "assets/resonance-world-v2/sky.webp": {
+   "git": "public/cat-bond/assets/resonance-world-v2/sky.webp",
+   "sha256": "2d994ac65e54e582d4bb3bbb5f837cd09a8058e484fe4e6f78f1d5889414e0a7",
+   "bytes": 414274
+  },
+  "assets/resonance-world-v2/starfall.webp": {
+   "git": "public/cat-bond/assets/resonance-world-v2/starfall.webp",
+   "sha256": "3a8f36a40ec00c4edacaf6b3bc467e223964061844976c983dcf9f32a211ee33",
+   "bytes": 455982
+  },
+  "assets/starter-portraits/jinjc.webp": {
+   "git": "public/cat-bond/assets/starter-portraits/jinjc.webp",
+   "sha256": "03a1f2ce87841711836ec91e7104687a321de38f9d84bbc3ec39de5fdfc02277",
+   "bytes": 109642
+  },
+  "assets/starter-portraits/yunduo.webp": {
+   "git": "public/cat-bond/assets/starter-portraits/yunduo.webp",
+   "sha256": "90b29171c717b9de1472ec7c89b47e2691a79f5c4553ac49fdba16d7552f2a5e",
+   "bytes": 110658
+  },
+  "assets/story-art/cloud-lookout.jpg": {
+   "git": "public/cat-bond/assets/story-art/cloud-lookout.jpg",
+   "sha256": "1bf04703121f13cf5aa926c6a87b4f064182901379b106f0951c40fc91988ce0",
+   "bytes": 668176
+  },
+  "assets/story-art/lantern-entrustment.jpg": {
+   "git": "public/cat-bond/assets/story-art/lantern-entrustment.jpg",
+   "sha256": "8efe7fd34a2a552213098821aef224bb572bcf80522faafa68c8d7f0ec6b5456",
+   "bytes": 514779
+  },
+  "assets/story-art/library-shared-memories.jpg": {
+   "git": "public/cat-bond/assets/story-art/library-shared-memories.jpg",
+   "sha256": "768ee1659471b333a624c825b97f9eacd547046b07cdb9035e8d60f3bc4d981e",
+   "bytes": 521839
+  },
+  "assets/watercolor-cats-v2.webp": {
+   "git": "public/cat-bond/assets/watercolor-cats-v2.webp",
+   "sha256": "bdcff84f523c991c5f085d41397403b604646ee58f8f2392b4d6160ba1d4fbcf",
+   "bytes": 9400
+  }
+ }
+}

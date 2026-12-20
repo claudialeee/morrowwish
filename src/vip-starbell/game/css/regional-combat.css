@@ -1,0 +1,57 @@
+/* Region mechanic HUD: scoped to normal regional wild-cat battles. */
+.cb-region-combat{position:absolute;top:64px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:calc(100% - 32px);padding:6px 9px;background:rgba(23,37,50,.88);border:1px solid #b58c55;border-radius:9px;color:#e6d8bd;font:700 11px var(--cb-font-body);z-index:8;pointer-events:auto}
+.cb-region-combat button{min-height:34px;white-space:nowrap;border:1px solid #b58c55;background:#354957;color:#f1e4ca;border-radius:6px;padding:4px 8px;font:700 11px var(--cb-font-body)}
+.cb-region-combat button:disabled{opacity:.5}
+@media(max-width:600px){.cb-region-combat{top:60px;max-width:calc(100% - 20px);font-size:10px}.cb-region-combat button{font-size:10px;min-height:30px}}
+
+#battle-ui .cb-region-combat{top:var(--cb-rpg-hud-top,110px);pointer-events:none}.cb-region-combat button{pointer-events:auto}
+@media(max-width:600px){#battle-ui .cb-region-combat{left:auto;right:10px;transform:none;max-width:calc(100% - 92px)}}
+
+/* Authored Duo and ultimate artwork must not be obscured by regional attack controls. */
+#battle-ui .cb-region-combat[data-cinematic="true"],#battle-ui .cb-region-combat[data-cinematic="true"] button{visibility:hidden;pointer-events:none}
+
+#stage #battle-ui:has(.cb-region-combat[data-guardian="true"][data-cinematic="true"]) :is(.move-bar,#battle-skill-info-toggle,#battle-skill-tooltip){
+ visibility:hidden!important;
+ pointer-events:none!important;
+}
+
+/* Twin-Chime Echo bell (VIP): sits in the right-thumb zone above the move bar. */
+#battle-ui .cb-echo-bell{position:absolute;right:14px;bottom:var(--cb-echo-bottom,178px);width:66px;height:66px;border-radius:50%;border:2px solid #b58c55;background:radial-gradient(circle at 50% 38%,#3d5466,#1b2a36);color:#f3dc9a;display:grid;place-items:center;padding:0;z-index:9;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 3px 10px rgba(0,0,0,.35);transition:transform .08s}
+#battle-ui .cb-echo-bell .cb-echo-icon{width:28px;height:28px;fill:currentColor;margin-top:-10px}
+#battle-ui .cb-echo-bell .cb-echo-name{position:absolute;bottom:7px;left:0;right:0;font:800 10px/1 var(--cb-font-body);text-align:center;letter-spacing:.02em}
+#battle-ui .cb-echo-bell .cb-echo-key{position:absolute;top:-6px;right:-4px;min-width:16px;padding:1px 3px;border-radius:5px;background:#1b2a36;border:1px solid #b58c55;font:800 9px/1.2 var(--cb-font-body)}
+#battle-ui.touch-battle .cb-echo-bell .cb-echo-key{display:none}
+#battle-ui .cb-echo-bell .cb-echo-ding{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font:900 14px/1 var(--cb-font-body);color:#fff4cf;text-shadow:0 1px 3px #000;pointer-events:none}
+#battle-ui .cb-echo-bell .cb-echo-ring{position:absolute;inset:-3px;border-radius:50%;border:3px solid #f3dc9a;opacity:0;transform:scale(var(--echo-ring,1));pointer-events:none}
+#battle-ui .cb-echo-bell[data-state="idle"],#battle-ui .cb-echo-bell[data-state="spent"]{opacity:.62}
+#battle-ui .cb-echo-bell[data-state="armed"] .cb-echo-ring{opacity:.9}
+#battle-ui .cb-echo-bell:is([data-state="now"],[data-state="teach"]){transform:scale(1.14);border-color:#fff1c2;background:radial-gradient(circle at 50% 38%,#8a6b2e,#3a2a12)}
+#battle-ui .cb-echo-bell:is([data-state="now"],[data-state="teach"]) .cb-echo-ring{opacity:1;border-width:4px}
+#battle-ui .cb-echo-bell[data-state="teach"]{animation:cb-echo-pulse .7s ease-in-out infinite}
+#battle-ui .cb-echo-bell:is([data-state="hit"],[data-state="perfect"]){border-radius:14px;border-color:#fff1c2;background:#7a5d22;color:#fff}
+#battle-ui .cb-echo-bell[data-state="perfect"]{box-shadow:0 0 0 4px rgba(243,220,154,.55),0 0 18px #f3dc9a}
+#battle-ui .cb-echo-bell:is([data-state="miss"],[data-state="early"],[data-state="late"]){border-style:dashed;color:#e6b3a8;animation:cb-echo-shake .3s}
+#battle-ui .cb-echo-bell[data-state="cracked"]{border-style:dashed;border-color:#9b6a6a;color:#d8b1a6;background:repeating-linear-gradient(135deg,#2a2226 0 6px,#352a2e 6px 12px)}
+#battle-ui .cb-echo-bell[data-cinematic="true"]{visibility:hidden;pointer-events:none}
+@keyframes cb-echo-pulse{50%{transform:scale(1.24)}}
+@keyframes cb-echo-shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){#battle-ui .cb-echo-bell{animation:none!important;transition:none}}
+/* Bell Rating on the guardian result card. */
+.cb-bell-rating{margin:4px 0 8px;text-align:center}
+.cb-bell-rating .cb-bell-row{display:flex;justify-content:center;gap:10px}
+.cb-bell-rating .cb-bell svg{width:34px;height:34px;fill:none;stroke:#b58c55;stroke-width:1.4}
+.cb-bell-rating .cb-bell.on svg{fill:#e3b955;stroke:#8a6420}
+.cb-bell-rating .cb-bell.on{animation:cb-bell-in .5s ease-out both}
+.cb-bell-rating .cb-bell.on:nth-child(2){animation-delay:.12s}.cb-bell-rating .cb-bell.on:nth-child(3){animation-delay:.24s}
+.cb-bell-rating p{margin:4px 0 0}
+.cb-bell-rating .cb-bell-hint{font-size:12px;opacity:.85}
+@keyframes cb-bell-in{from{transform:scale(.4) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.cb-bell-rating .cb-bell.on{animation:none}}
+/* Desktop: beside the move bar, where the eye already is; G rings it. */
+#battle-ui:not(.touch-battle) .cb-echo-bell{right:auto;left:calc(50% + 172px);bottom:14px}
+/* Guardian prep (VIP): Starbell record + echo tip above the mode choice. */
+.cb-guardian-prep .cb-prep-echo{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border:1px solid #d9bf8a;border-radius:10px;background:#fbf3df;color:#5b4a35;font-size:12.5px;line-height:1.4}
+.cb-guardian-prep .cb-prep-bells{flex:none;font-size:15px;letter-spacing:2px;color:#b8862f}
+.cb-guardian-prep .prep-guardian-more summary{display:flex;justify-content:space-between;gap:8px}
+/* 320-360 px phones: 45 px skill buttons cannot hold icon, name and a "Tap" hint; keep icon + name. */
+@media (max-width:360px){#stage #battle-ui.on.touch-battle .move-bar :is(#mv-q,#mv-e,#mv-dodge,#ult-btn,#mv-lock) .mv-k{display:none!important}}

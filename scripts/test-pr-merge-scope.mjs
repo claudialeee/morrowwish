@@ -12,6 +12,9 @@ console.log('PR scope: independent game/site/dashboard/docs and shared runtime s
 // VIP-only changes protect the separate /vip namespace; unrelated game suites stay skipped.
 s=prScope(['.github/workflows/test-release-contracts.yml','docs/xhs-vip-access.md','package.json','public/vip/index.html','scripts/build-pages.mjs','scripts/test-vip-access.mjs','src/vip-access.js','src/worker.js']);
 assert.equal(s.full,false);assert.equal(s.cat,'none');assert.equal(s.paw,'none');assert.deepEqual(s.mini,[]);assert.equal(s.home,false);assert.equal(s.dashboard,false);assert.equal(s.policy,false);
+// The VIP Starbell copy and its stager are private-route changes, not public game or dashboard changes.
+s=prScope(['scripts/stage-starbell-vip.mjs','src/vip-starbell/game/js/resonance/regional-combat.mjs','src/vip-starbell/media.json']);
+assert.equal(s.full,false);assert.equal(s.cat,'none');assert.equal(s.paw,'none');assert.deepEqual(s.mini,[]);assert.equal(s.home,false);assert.equal(s.dashboard,false);assert.equal(s.policy,false);
 
 
 const {catBondQA}=await import('./cat-bond-qa-scope.mjs');
