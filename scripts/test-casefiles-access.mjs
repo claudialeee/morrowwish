@@ -7,8 +7,10 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {handleCasefilesRequest as serve} from '../src/casefiles-access.js';
 import {runContentCheck} from './check-casefiles12-content.mjs';
+import {runSaveCheck} from './test-casefiles12-save.mjs';
 import {steadyViolations} from './casefiles-steady-check.mjs';
 runContentCheck(); // twelve-case content rules; exits non-zero on any flag
+runSaveCheck(); // twelve-case progress survives re-packs; exits non-zero on any failure
 const host='https://morrowwish.pages.dev', base='/casefiles/empty-wedding-boat/';
 const key='Fixture8'; // Synthetic fixture, never deployed.
 const hash=code=>createHash('sha256').update('mw-casefiles-short-v2:'+code).digest('hex');
@@ -391,11 +393,13 @@ function packedContract(slug,json,pages){
     if(v2)for(const a of json.acts)for(const q of a[role].questions)assert.ok(!html.includes(q.explain)&&!html.includes(inScript(q.explain)),rid+' explain must stay in the recap');
     const storage={getItem:[],setItem:[],removeItem:[]};
     for(const m of html.matchAll(/localStorage\.(getItem|setItem|removeItem)\(\s*([^,\n\)]+)/g))storage[m[1]].push(m[2].trim());
-    assert.deepEqual(storage,{getItem:['KEY'],setItem:['KEY'],removeItem:['KEY']},rid+' one storage key');
-    assert.equal((html.match(/localStorage/g)||[]).length,3,rid+' storage used only through KEY');
+    assert.deepEqual(storage,{getItem:['k'],setItem:['k'],removeItem:['k']},rid+' storage only through get/put and the old-save cleanup');
+    assert.equal((html.match(/localStorage/g)||[]).length,5,rid+' storage used only through get, put and the old-save scan');
+    const used=new Set([...html.matchAll(/(?<![.\w])(get|put)\(([^,\)]+)/g)].map(m=>m[2].trim()));
+    assert.deepEqual([...used].sort(),['KEY','NOTES','k'],rid+' only the progress key, the notes key and old saves');
     const keys=[...html.matchAll(/const KEY=[^;\n]*;/g)].map(m=>m[0]);
     assert.equal(keys.length,1,rid+' one KEY');
-    assert.match(keys[0],/^const KEY='mw12:'\+DATA\.id\+':'\+DATA\.v\+':'\+DATA\.role;$/,rid+' versioned KEY without the case folder name');
+    assert.match(keys[0],/^const KEY='mw12:'\+DATA\.id\+':'\+DATA\.role,NOTES=KEY\+':notes';$/,rid+' version-free progress and notes keys without the case folder name');
     assert.equal((html.match(/id="reset"/g)||[]).length,1,rid+' one reset');
     assert.equal((html.match(/href="\/casefiles12\/library\/"/g)||[]).length,1,rid+' one directory link');
     assert.ok(html.includes('<span class="chip">'+BOOK[role]+' · '+escHTML(d.name)+'</span>'),rid+' role chip');
@@ -1067,8 +1071,12 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
       if(packedRun){
         assert.equal((await ends.a.locator('.progress button.active .n').innerText()).trim(),'第一幕');
         assert.equal(await ends.a.locator('.progress button:disabled').count(),2);
-        const kept=await ends.a.evaluate(()=>Object.keys(localStorage).sort());
-        assert.equal(kept.length,1,label+' reset clears only this role');assert.match(kept[0],new RegExp('^mw12:'+slug.slice(1)+':[0-9]+:B$'),label+' B progress kept');assert.ok(!kept[0].includes(slug),label+' key avoids the folder name the legacy replay deletes');
+        const kept=await ends.a.evaluate(()=>Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])));
+        const sa='mw12:'+slug.slice(1)+':A',sb='mw12:'+slug.slice(1)+':B',pa=JSON.parse(kept[sa]),pb=JSON.parse(kept[sb]);
+        assert.deepEqual(Object.keys(kept),[sa,sa+':notes',sb,sb+':notes'],label+' reset leaves A blank and B whole, under version-free keys');
+        assert.ok(pa.unlocked===0&&!pa.reveal&&Object.values(pa.q).every(x=>x.s===false)&&kept[sa+':notes']==='',label+' reset clears A progress and notes');
+        assert.ok(pb.reveal===true&&Object.values(pb.q).every(x=>x.s===true)&&kept[sb+':notes']==='笔记 b',label+' B progress and notes kept');
+        assert.ok(Object.keys(kept).every(k=>!k.includes(slug)),label+' keys avoid the folder name the legacy replay deletes');
       }
       await ends.b.reload();await ends.b.locator('.reveal').waitFor();
       assert.deepEqual(errors,[],label+' browser errors: '+errors.join('; '));
