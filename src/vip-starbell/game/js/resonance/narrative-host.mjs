@@ -4,7 +4,7 @@ import {campaign} from "./campaign.mjs?v=vip-story-5";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-5";
 import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-story-5";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
-import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=narrative-continuity-20261128-r1";
+import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=vip-story-5";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const portraitRoot=new URL("../../assets/npc/",import.meta.url);
 function portrait(id,scene,cursor){
@@ -13,6 +13,24 @@ function portrait(id,scene,cursor){
  if(id==="muling")return new URL("../core-art-remaster/leads/"+(["library:M-03","library:M-04"].includes(scene)?"muling-uneasy":"muling")+".webp",portraitRoot).href;
  if(campaign.regions.includes(campaign.cast[id]?.region))return new URL(id+"-painted.webp",portraitRoot).href;
  return null;
+}
+// F-04 opens on the six old bells answering one after another, before the dialogue.
+function showSixthBell(root){
+ if(!root||root.querySelector(".res-sixth-bell"))return;
+ const still=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+ const names=[["风铃镇","Windchime"],["眠根林","Rootsleep"],["千灯城","Lantern City"],["云脊群岛","Skyspine"],["月镜书库","Moonmirror"],["星坠原","Starfall"]];
+ const bell=(x,y,r,fill)=>`<path d="M${x-r} ${y+r*.7}Q${x-r} ${y-r} ${x} ${y-r}Q${x+r} ${y-r} ${x+r} ${y+r*.7}Z" fill="${fill}"/><circle cx="${x}" cy="${y+r*.95}" r="${r*.22}" fill="${fill}"/>`;
+ const small=names.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/3,x=110+78*Math.cos(a),y=110+78*Math.sin(a),t=(.35+i*.45).toFixed(2);
+  return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="19" fill="#ffd98a" opacity="${still?.55:0}">${still?"":`<animate attributeName="opacity" from="0" to=".55" begin="${t}s" dur=".5s" fill="freeze"/>`}</circle>${bell(x,y,11,"#f3e6c4")}</g>`}).join("");
+ const card=document.createElement("div");card.className="res-sixth-bell";
+ Object.assign(card.style,{position:"absolute",inset:"0",zIndex:"6",display:"grid",placeItems:"center",background:"rgba(18,15,36,.86)",padding:"16px"});
+ card.innerHTML=`<div style="max-width:420px;text-align:center;color:#f8efd8"><svg viewBox="0 0 220 220" width="200" height="200" aria-hidden="true">${small}<circle cx="110" cy="110" r="34" fill="#ffd98a" opacity="${still?.7:0}">${still?"":`<animate attributeName="opacity" from="0" to=".7" begin="3s" dur=".8s" fill="freeze"/>`}</circle>${bell(110,106,24,"#fff4d6")}</svg><h2 style="margin:6px 0 4px;font-size:1.25rem"></h2><p style="margin:0 0 14px;line-height:1.6"></p><button type="button" style="min-height:44px;padding:10px 32px;border:0;border-radius:999px;background:#ffd98a;color:#3a2a10;font:700 1rem/1 inherit;cursor:pointer"></button></div>`;
+ const [title,body,button]=[card.querySelector("h2"),card.querySelector("p"),card.querySelector("button")];
+ const paint=()=>{const zh=lang()==="zh";title.textContent=zh?"第六座古铃响了":"The sixth bell rings";body.textContent=zh?"风铃镇、眠根林、千灯城、云脊群岛、月镜书库、星坠原——六座古铃，一座接一座地回应。":"Windchime, Rootsleep, Lantern City, Skyspine, Moonmirror, Starfall: six old bells, answering one after another.";button.textContent=zh?"听":"Listen";};
+ const close=()=>{window.removeEventListener("morrowwish-language-change",paint);card.remove();};
+ button.onclick=close;window.addEventListener("morrowwish-language-change",paint);paint();root.append(card);button.focus();
+ const notes=[392,440,493.88,523.25,587.33,659.25],clock=window.StarbellGamePix?.clock||window;
+ notes.forEach((n,i)=>clock.setTimeout(()=>{if(card.isConnected)window.MorrowwishAudio?.note?.(n,.22,.1)},still?i*120:350+i*450));
 }
 function install(){
  const stage=document.getElementById("stage"),State=window.State;
@@ -31,14 +49,14 @@ function install(){
   // Reading their dialogue in the journal must never consume the cinematic cursor.
   if(v.current.id==="finale:B-04"&&game?.scene==="map"&&window.WorldMap?.currentRegion==="finale"){void window.CatBondChapterCinematics?.play?.("finale:B-04");return true;}
   if(v.current.chapter!=="prologue"&&v.current.requires.some(op=>op.startsWith("cinematic:"))&&v.objective.some(op=>op.startsWith("cinematic:"))){
-   game?.toast?.(v.current.chapter==="finale"?{zh:"前往中央星铃，选择观看剧情。",en:"Visit the Star Bell and choose Watch the story scene."}:{zh:"去星坠原遗迹吧，有一段回忆在等你。",en:"Head to the Starfall ruins. A memory is waiting for you there."});return false;
+   game?.toast?.(v.current.chapter==="finale"?{zh:"去中央星铃吧，暮铃在那儿。",en:"Go to the Star Bell. Luna is there."}:{zh:"去星坠原遗迹吧，有一段回忆在等你。",en:"Head to the Starfall ruins. A memory is waiting for you there."});return false;
   }
   if(v.current.chapter==="epilogue"&&game?.scene!=="yard"){
    game?.toast?.({zh:"回到阳光花园，与暮铃交谈。",en:"Return to Sunlit Garden and speak with Luna."});return false;
   }
-  if(v.current.chapter==="finale"&&(window.WorldMap?.currentRegion!=="finale"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往中央星铃继续终章。",en:"Travel to the Star Bell to continue the finale."});return false;}
-  if(v.current.chapter==="library"&&(window.WorldMap?.currentRegion!=="library"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往月镜书库继续剧情。",en:"Travel to Moonmirror Library to continue the story."});return false;}
-  if(v.current.chapter==="starfall"&&(window.WorldMap?.currentRegion!=="starfall"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"请前往星坠原继续剧情。",en:"Travel to Starfall to continue the story."});return false;}
+  if(v.current.chapter==="finale"&&(window.WorldMap?.currentRegion!=="finale"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"去中央星铃吧，终章在那儿等你。",en:"Head to the Star Bell. The finale is waiting."});return false;}
+  if(v.current.chapter==="library"&&(window.WorldMap?.currentRegion!=="library"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"去月镜书库吧，故事在那儿接着讲。",en:"Head to Moonmirror Library. The story picks up there."});return false;}
+  if(v.current.chapter==="starfall"&&(window.WorldMap?.currentRegion!=="starfall"||window.WorldMap?.mode!=="region")){game?.toast?.({zh:"去星坠原吧，故事在那儿接着讲。",en:"Head to Starfall. The story picks up there."});return false;}
   if(campaign.regions.includes(v.current.chapter)&&(game?.scene!=="map"||window.WorldMap?.mode!=="region"||window.WorldMap?.currentRegion!==v.current.chapter)){const name=v.current.chapter;game?.toast?.({zh:"主线在别的地方等你哦。",en:"The main story is waiting somewhere else."});return false;}
   if(awaitingGameplay(v)){if(root)close();return false;}
   if(slot===State.S&&openedScene===v.current.id&&(dialogue||keyExchange||accountability)){(dialogue||keyExchange||accountability).render();return true}
@@ -69,6 +87,7 @@ function install(){
   }
   const boundEngine={view:()=>runtime.isCurrentAction(action)?runtime.view():{current:null},choose:id=>runtime.choose(id,action),nextLine:()=>runtime.nextLine(action)};
   showReconciliationArt(v.cursor);
+  if(openedScene==="starfall:F-04"&&v.cursor===0&&v.lineReady)showSixthBell(root);
   dialogue=mountDialogue({root,engine:boundEngine,campaign,language:lang,resolvePortrait:portrait,canAdvance:reconciliationReady,onRender:(view,k)=>{showReconciliationArt(view.cursor);libraryReveal?.render(view,k);if(openedScene==="sky:S-03"&&view.cursor===2&&!root.dataset.sharedSignal){root.dataset.sharedSignal="true";window.MorrowwishAudio?.note?.(392,.24,.12);const owner=root;(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.12)},260);}if(openedScene==="harbor:H-03"&&view.cursor===1&&!root.dataset.bellResponse){root.dataset.bellResponse="true";const cue=document.createElement("div");cue.setAttribute("aria-hidden","true");cue.style.cssText="position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);width:clamp(100px,24vw,200px);aspect-ratio:1;pointer-events:none;z-index:0;border:3px solid #f9d788;border-radius:50%;box-shadow:0 0 48px #f8d77caa";root.prepend(cue);const a=cue.animate?.([{opacity:0,transform:"translate(-50%,-50%) scale(.5)"},{opacity:.9,transform:"translate(-50%,-50%) scale(1)"},{opacity:0,transform:"translate(-50%,-50%) scale(1.8)"}],{duration:900});a?.finished.then(()=>cue.remove(),()=>cue.remove());(window.StarbellGamePix?.clock||window).setTimeout(()=>cue.remove(),1000);window.MorrowwishAudio?.note?.(392,.24,.14);const owner=root;(window.StarbellGamePix?.clock||window).setTimeout(()=>{if(root===owner&&owner.isConnected)window.MorrowwishAudio?.note?.(523.25,.24,.14)},260);}},onPersist:()=>{},onClose:close,onLanguage:value=>window.MorrowwishI18n?.set?.(value),onAwaitAction:()=>{scheduleFinish()}});
   return true;
  }
@@ -81,7 +100,7 @@ function install(){
   const bell=document.createElement("img");bell.src=new URL("props/bell-sunlit.webp",portraitRoot).href;bell.alt="";bell.className="res-accountability-bell";
   const title=document.createElement("h2"),line=document.createElement("p"),button=document.createElement("button");button.type="button";button.dataset.accountabilityAction="true";panel.append(art,bell,title,line,button);root.append(panel);
   let step=0,disposed=false,failed=false;const choice=runtime.view().choice;
-  function render(){if(disposed)return;const zh=lang()==="zh";let copy=step===0?(zh?["暮铃","阿婆，对不起。我能帮您修好门铃吗？","敲门询问"] :["Luna","Gran, I'm sorry. May I mend your doorbell?","Ask Gran"]):step===1?(zh?["阿婆","我愿意。先把铃舌装回去吧。","修好门铃"]:["Gran","Yes, please. Let's put its clapper back first.","Mend the doorbell"]):(zh?["阿婆","听，是我家的门铃。谢谢你，暮铃。","回花园"]:["Gran","Listen. That's my doorbell again. Thank you, Luna.","Return to the garden"]);if(choice==="space"){const words=zh?[["暮铃","我把道歉信放在门边。等您愿意，我再来。","留下道歉信"],["暮铃","我把修铃的工具准备好了。不急，等阿婆开口。","准备工具"],["暮铃","她需要时间。我会尊重她的决定。","回花园"]]:[["Luna","I'll leave an apology by the door and return when you're ready.","Leave the apology"],["Luna","The tools are ready. No hurry; I'll wait until Gran asks.","Prepare the tools"],["Luna","She needs time. I'll respect her decision.","Return to the garden"]];copy=words[step];}title.textContent=copy[0];const speaker=copy[0]===(zh?"阿婆":"Gran")?"gran":"muling";const url=portrait(speaker);if(art.src!==url)art.src=url;art.hidden=false;art.style.display="";art.alt=copy[0];line.textContent=failed?(zh?"保存失败，请再试一次。":"Could not save. Please try again."):copy[1];button.textContent=copy[2];bell.dataset.repaired=String(step===2&&choice!=="space");bell.hidden=choice==="space"&&step===0;}
+  function render(){if(disposed)return;const zh=lang()==="zh";let copy=step===0?(zh?["暮铃","阿婆，对不起。我能帮您修好门铃吗？","敲门询问"] :["Luna","Gran, I'm sorry. May I mend your doorbell?","Ask Gran"]):step===1?(zh?["阿婆","我愿意。先把铃舌装回去吧。","修好门铃"]:["Gran","Yes, please. Let's put its clapper back first.","Mend the doorbell"]):(zh?["阿婆","听，是我家的门铃。谢谢你，暮铃。","回花园"]:["Gran","Listen. That's my doorbell again. Thank you, Luna.","Return to the garden"]);if(choice==="space"){const words=zh?[["暮铃","我把道歉信放在门边。等您愿意，我再来。","留下道歉信"],["暮铃","我把修铃的工具准备好了。不急，等阿婆开口。","准备工具"],["暮铃","阿婆还没想好。……我等她。","回花园"]]:[["Luna","I'll leave an apology by the door and return when you're ready.","Leave the apology"],["Luna","The tools are ready. No hurry; I'll wait until Gran asks.","Prepare the tools"],["Luna","She needs time. I'll respect her decision.","Return to the garden"]];copy=words[step];}title.textContent=copy[0];const speaker=copy[0]===(zh?"阿婆":"Gran")?"gran":"muling";const url=portrait(speaker);if(art.src!==url)art.src=url;art.hidden=false;art.style.display="";art.alt=copy[0];line.textContent=failed?(zh?"保存失败，请再试一次。":"Could not save. Please try again."):copy[1];button.textContent=copy[2];bell.dataset.repaired=String(step===2&&choice!=="space");bell.hidden=choice==="space"&&step===0;}
   button.onclick=()=>{if(disposed||!runtime.isCurrentAction(action)||window.__game?.scene!=="yard")return;if(step<2){step++;if(step===2&&choice!=="space"){window.MorrowwishAudio?.note?.(392,.3,.13);window.MorrowwishAudio?.note?.(523.25,.6,.12);bell.animate?.([{transform:"rotate(-12deg)"},{transform:"rotate(12deg)"},{transform:"rotate(0)"}],{duration:550});}render();return;}const r=runtime.completeNPCScene({sceneId:"epilogue:E-02",operation:"npc:public-accountability",npcId:"muling",region:"garden",verified:true,token:action});if(!r.ok){failed=true;render();return;}close();scheduleFinish();};
   const change=()=>render();window.addEventListener("morrowwish-language-change",change);accountability={render,dispose(){disposed=true;window.removeEventListener("morrowwish-language-change",change);panel.remove();}};render();button.focus();
  }

@@ -31,7 +31,7 @@ const LEGACY_SPECIES = [
   { id: 'zherdd',   name: '布丁',   palette: 'cream',       pattern: 'solid',   eyeColor: '#f2994a', rarity: 'R', ears: 'fold', desc: '折耳小团子，坐姿像佛系大师。',          base: { pow: 6, agi: 6, vit: 7, cha: 9 } },
   { id: 'qisi',     name: '芝士',   palette: 'cheese',      pattern: 'bicolor', eyeColor: '#f2994a', rarity: 'N', desc: '橘白相间的起司猫，贪吃界冠军。',       base: { pow: 6, agi: 5, vit: 8, cha: 6 } },
   { id: 'duanduan', name: '跳跳',   palette: 'apricot',     pattern: 'tabby',   eyeColor: '#f6b93b', rarity: 'R', short: true, desc: '曼基康矮脚猫，小短腿跑起来超可爱。',    base: { pow: 6, agi: 9, vit: 7, cha: 10 } },
-  { id: 'jinjc',    name: '金豆',   palette: 'goldShaded',  pattern: 'silver',  eyeColor: '#7ee7c4', rarity: 'R', desc: '金渐层，雍容华贵的小土豪。',           base: { pow: 7, agi: 6, vit: 9, cha: 10 } },
+  { id: 'jinjc',    name: '金豆',   palette: 'goldShaded',  pattern: 'silver',  eyeColor: '#7ee7c4', rarity: 'R', desc: '金渐层，毛色像晒过太阳的铃铛。',           base: { pow: 7, agi: 6, vit: 9, cha: 10 } },
 
   // ---------- SR (史诗) ----------
   // Exotic Shorthair (加菲猫): round, flat-faced plush kitten.
@@ -277,7 +277,7 @@ const SPECIES = [
   {
     "id": "sunlace",
     "name": "晴纱",
-    "nameEn": "Sunny",
+    "nameEn": "Gossamer",
     "rarity": "R",
     "element": "light",
     "role": "support",

@@ -18,26 +18,26 @@ const lines={
  muling:{normal:["钥匙在这儿，罐罐也准备好了。今天要不要在花园晒晒太阳？我给你留了最喜欢的口味。","I've got my key, and the canned fish is ready. Fancy a nap in the sun? I saved your favorite flavor."]}
 };
 const muling={
- anger:["今天我会去风铃镇修门铃。你想来的话，记得带上你喜欢的点心。","I'll help mend door chimes in Windchime Town today. If you'd like to come, bring your favorite snack."],
- distance:["我去整理花园的工具啦。你可以按自己的节奏四处逛逛，想聊天时来找我就好。","I'm going to tidy the garden tools. Explore at your own pace, and come find me whenever you'd like to talk."],
- understand:["谢谢你陪我走到这里。今天还有一点维修工作，做完我们去看看新开的花吧。","Thank you for coming this far with me. I've got a little repair work left today. Let's see the new flowers when it's done."]
+ anger:["今天去风铃镇修门铃。……想来就来，带点心。","Off to mend doorbells in Windchime today. …Come if you want. Bring snacks."],
+ distance:["我去收拾工具。你随便逛，想说话了就摇一下铃。","I'll go sort the tools. Wander wherever you like. Ring once when you want to talk."],
+ understand:["还有点活没干完。……干完了，一起去看新开的花？","Still a bit of work left. …After that, want to go see the new flowers?"]
 };
 
 // The player learns their name in library:M-03.
 const playerTitle=(zh,view)=>view?.completed?.includes("library:M-03")?(zh?"小曦":"Sunny"):(zh?"你":"You");
 export function skyChapterVisitors(view){return view&&!view.ending&&view.completed?.includes("sky:S-05")?["lingyu","yuanfan"]:[];}
  const skyVisit={
-  lingyu:{normal:["今天我让远帆独自送信，我留在码头等他回来。我在观风台记下的风向，花园的猫咪也用得上。","Today Finn delivers letters on his own. I wait at the dock for his return. The lookout data can help the garden cats."],alternate:["一起训练时，他告诉我什么时候需要帮助。现在我学会了先问，再伸手。","During our training he told me when he needed help. Now I ask before lending a paw."]},
-  yuanfan:{normal:["新航路的图我带来啦！下次去远风岛看看，听说老信使在那儿藏了补给。","I brought our new route chart! Let's visit Farwind Isle sometime. The old couriers left supplies there."],alternate:["谢谢你让我领飞。今天的信，我是自己送过来的。姐姐在码头等我。","Thank you for letting me lead. I delivered today's letters myself. My sister is waiting at the dock."]}
+  lingyu:{normal:["今天我让远帆独自送信，我留在码头等他回来。我在观风台记下的风向，花园的猫咪也用得上。","Today Finn delivers letters on his own. I wait at the dock for him. The wind notes I keep at the lookout help the garden cats too."],alternate:["一起训练时，他告诉我什么时候需要帮助。现在我学会了先问，再伸手。","During our training he told me when he needed help. Now I ask before lending a paw."]},
+  yuanfan:{normal:["我画了张新的风路图！下次去远风岛看看，听说老信使在那儿藏了补给。","I drew a new wind-route chart! Let's visit Farwind Isle sometime. They say the old couriers hid supplies there."],alternate:["谢谢你让我领飞。今天的信，我是自己送过来的。姐姐在码头等我。","Thank you for letting me lead. I delivered today's letters myself. My sister is waiting at the dock."]}
  };
 export function homeConversation(id,view,profile,snapshot){
  const q=lines[id];if(skyChapterVisitors(view).includes(id)){const visit=skyVisit[id];return profile?.methods?.includes(q.method)?visit.alternate:visit.normal;}if(!q||!view?.ending||(id!=="muling"&&!view.returned?.includes(id)))return null;
  if(id==="muling"){
   const c=snapshot?.choices||{},base=muling[c["library:M-04"]]||q.normal;
   const responses={
-   "sky:S-04":{joke:["那天你还想把两罐都吃掉呢。","That day you wanted to eat both cans, remember?"],company:["谢谢你那天安静地陪我坐着。","Thank you for sitting quietly beside me that day."],search:["那天在云海，你说等记起来了就回花园吃罐罐。今天终于等到了。","In the clouds, you promised we'd share canned fish in the garden when you remembered. Today's finally the day."]},
-   "library:M-03":{details:["你问过的事实，我都会如实告诉你。","I'll tell you the truth about everything you asked."],hurt:["那天你问我还有什么没说。以后我不会再瞒着你了。","You asked what else I was keeping from you. I won't hide things from you again."],space:["我会给你需要的时间。","I'll give you the time you need."]},
-   "finale:B-01":{stop:["谢谢你让我停下来听见大家。","Thank you for asking me to stop and listen."],challenge:["你提醒我不能替任何人决定。","You reminded me not to decide for anyone else."]},
+   "sky:S-04":{joke:["那天你还想把两罐都吃掉呢。","That day you wanted to eat both cans, remember?"],company:["谢谢你那天安静地陪我坐着。","Thank you for sitting quietly beside me that day."],search:["那天在云海，你说要帮我找那位朋友。你找到了。","That day above the clouds, you said you'd help me find that friend. You did."]},
+   "library:M-03":{details:["你问过的事实，我都会如实告诉你。","I'll tell you the truth about everything you asked."],hurt:["那天你问我为什么装作不认识你。以后不装了。","That day you asked why I pretended not to know you. No more pretending."],space:["我会给你需要的时间。","I'll give you the time you need."]},
+   "finale:B-01":{stop:["那天你叫我停下，我才听见你在说什么。","That day you told me to stop. Only then did I hear what you were saying."],challenge:["那天你说「这次我自己选」。我记住了。","That day you said, 'This time, I choose.' I haven't forgotten."]},
    "epilogue:E-02":{listen:["阿婆说门铃还有点歪，我明天再去看看。","Gran says her doorbell's a bit crooked. I'll check it tomorrow."],help:["谢谢你陪我完成第一次修复。","Thank you for joining my first repair."],space:["等阿婆愿意见我了，我再过去。","I'll visit Gran when she's ready to see me."]}
   };
   return [0,1].map(i=>[base[i],...Object.entries(responses).map(([scene,variants])=>variants[c[scene]]?.[i]).filter(Boolean)].join(i?" ":""));
