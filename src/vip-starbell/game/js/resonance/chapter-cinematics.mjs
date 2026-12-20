@@ -1,4 +1,4 @@
-import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
+import {campaign} from "./campaign.mjs?v=vip-story-5";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-p2-1";
 import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=narrative-continuity-20261128-r1";
 

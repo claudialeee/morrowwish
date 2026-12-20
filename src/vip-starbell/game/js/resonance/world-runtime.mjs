@@ -1,6 +1,6 @@
 import {REGIONAL_BOSSES,bossKey,optionalBossAvailable} from "./regional-bosses.mjs?v=guardian-jump-20261129";
 import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
-import { campaign } from "./campaign.mjs?v=guardian-jump-20261129";
+import { campaign } from "./campaign.mjs?v=vip-story-5";
 import {withForeground,depthScale} from "./exploration-depth.mjs";
 import {spatialControls,spatialTap,paintSpatial,chasePoint,shadowHint,spatialHelp,vipEchoRing,echoSearch} from "./canon22-spatial.mjs?v=vip-p2-1";
 import {chime,chord} from "./echo-audio.mjs?v=vip-echo-1";

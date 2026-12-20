@@ -1,5 +1,5 @@
 import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=guardian-jump-20261129";
-import { campaign } from "./campaign.mjs?v=guardian-jump-20261129";
+import { campaign } from "./campaign.mjs?v=vip-story-5";
 import {newNeighborTrial,advanceNeighborTrial,neighborTrialProof} from "./canon22-neighbor-trial.mjs";
 import {mirrorProof} from "./canon22-mirror.mjs";
 import {newSpatial,spatialInput,spatialProof,tickSpatial,spatialKind,startBridgeWalk,advanceBridgeWalk,animateStarPlatforms} from "./canon22-spatial.mjs?v=vip-p2-1";

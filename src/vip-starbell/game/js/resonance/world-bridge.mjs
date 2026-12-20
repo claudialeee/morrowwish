@@ -1,5 +1,5 @@
 // Chat 3 physical-world adapter. Chat 4 owns the sole narrative mutation path.
-import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
+import {campaign} from "./campaign.mjs?v=vip-story-5";
 import {validMirrorProof} from "./canon22-mirror.mjs";
 import {spatialKind,validSpatialProof} from "./canon22-spatial.mjs?v=vip-p2-1";
 import {validNeighborTrial} from "./canon22-neighbor-trial.mjs";

@@ -354,50 +354,50 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "请问，你认识我吗？我在附近的花园醒来，什么都不记得了。",
-            "en": "Excuse me, do you know me? I woke up in a garden nearby and can't remember a thing."
+            "zh": "打扰一下……你认识我吗？我在花园醒来，什么都想不起来了。",
+            "en": "Sorry to bother you… do you know me? I woke up in a garden and can't remember a thing."
           }
         },
         {
           "speaker": "qilan",
           "text": {
-            "zh": "抱歉，我没见过你。哎，阿婆！您家在这边，怎么又往别处走？",
-            "en": "Sorry, I haven't seen you before. Oh, Gran! Your home is this way. Where are you going?"
+            "zh": "没见过你呢——哎，阿婆！您家在这边，怎么又往码头走了？",
+            "en": "Never seen you before — oh, Gran! Your house is this way. Why are you heading for the docks again?"
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "她也忘记了？",
-            "en": "She's forgotten too?"
+            "zh": "阿婆也……忘了回家的路？",
+            "en": "Gran's forgotten… her way home too?"
           }
         },
         {
           "speaker": "qilan",
           "text": {
-            "zh": "自从旧铃房的古铃不响了，镇上就开始有人忘事。檐灯正在那儿检查古铃。",
-            "en": "Cats started forgetting things when the old bell fell silent. Alder is checking it in the bell house."
+            "zh": "古铃一停，镇上的猫就开始忘回家的路。檐灯在旧铃房查着呢。",
+            "en": "Ever since the old bell stopped, cats here keep forgetting the way home. Alder's checking it in the bell house."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "我们去看看。也许能弄清楚发生了什么。",
-            "en": "Let's take a look. Maybe we can find out what's happening."
+            "zh": "……我也去。顺路。",
+            "en": "…I'll come too. It's on my way."
           }
         },
         {
           "speaker": "qilan",
           "text": {
-            "zh": "旧铃房就在前面。我留在这里照看阿婆。",
-            "en": "The bell house is just ahead. I'll stay with Gran."
+            "zh": "旧铃房就在前面。我先陪着阿婆，别让她又走丢了。",
+            "en": "The bell house is just ahead. I'll stay with Gran so she doesn't wander off again."
           }
         },
         {
           "speaker": "player",
           "text": {
             "zh": "好，我们去找檐灯。",
-            "en": "Okay, let's find Alder."
+            "en": "Okay. Let's go find Alder."
           }
         }
       ],
@@ -438,29 +438,29 @@ export const campaign = {
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "镇上的铃都是我修的。可这座古铃明明没坏，却怎么敲都不响。",
-            "en": "I mend the town's bells, but this ancient one isn't broken. It just won't ring."
+            "zh": "铃不会撒谎，会撒谎的是敲铃的。可这口古铃没裂没锈，就是不肯响。",
+            "en": "Bells don't lie. The ones ringing them might. But this one isn't cracked or rusted. It just won't ring."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "我还没碰它！刚才那两声，和花园里的小铃一样。",
-            "en": "I haven’t touched it! Those two notes sound just like the little bell in the garden."
+            "zh": "我还没碰它呢！……一呼一应，跟花园里那两声一模一样。",
+            "en": "I haven't even touched it! …A call and an answer, just like the two notes in the garden."
           }
         },
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "我试了一整天，它都没响。你一靠近，它就自己响了……这可不是普通的巧合。",
-            "en": "It hasn't made a sound all day. As soon as you came near, it rang on its own. That cannot be an ordinary coincidence."
+            "zh": "我敲了一整天，它一声不吭。你一进门，它自己就应了。这铃认得你。",
+            "en": "I struck it all day and got nothing. You walk in and it answers on its own. This bell knows you."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "又是这两声……当心！铃边的黑雾聚起来了！",
-            "en": "Those two notes again… Watch out! The mist is gathering around the bell!"
+            "zh": "……当心。雾聚过来了。",
+            "en": "…Careful. The mist is gathering."
           }
         }
       ],
@@ -486,22 +486,29 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "听，铃响了！",
-            "en": "Listen. The bell is ringing!"
+            "zh": "听……铃响了。",
+            "en": "Listen… the bell's ringing."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "阿婆刚才走的是另一条路。",
-            "en": "Gran was walking the other way before."
+            "zh": "你怎么知道要等它响完再答？",
+            "en": "How did you know to wait for it to finish before answering?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "走，我们去看看她。",
-            "en": "Come on. Let's see how she's doing."
+            "zh": "……猜的。修铃的猫，耳朵好。",
+            "en": "…A guess. Bell-menders have good ears."
+          }
+        },
+        {
+          "speaker": "player",
+          "text": {
+            "zh": "阿婆还在找回家的路……我们回去看看她吧。",
+            "en": "Gran's still looking for her way home… let's go check on her."
           }
         }
       ],
@@ -519,58 +526,58 @@ export const campaign = {
       "id": "harbor:H-05",
       "chapter": "harbor",
       "title": {
-        "zh": "寻找失忆的原因",
-        "en": "A clue to the forgetting"
+        "zh": "小铃往北颤",
+        "en": "The bell trembles north"
       },
       "previous": "harbor:H-04",
       "lines": [
         {
           "speaker": "qilan",
           "text": {
-            "zh": "阿婆到家了！",
-            "en": "Gran's home!"
+            "zh": "阿婆到家啦！我把她回家的路画下来了：左转三次，看见风铃就到！",
+            "en": "Gran's home! I drew her way back: three lefts, then look for the chimes!"
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "古铃为什么会对我有反应？我还是一点都想不起来。",
-            "en": "Why did the bell respond to me? I still cannot remember anything."
+            "zh": "古铃为什么会应我？我还是什么都想不起来。",
+            "en": "Why did the bell answer me? I still can't remember a thing."
           }
         },
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "我也不清楚。不过，眠根林的古铃前几天也响过同样的两声。去那里看看吧。",
-            "en": "I don't know either. But the bell in Rootsleep Forest rang those same two notes a few days ago. Try there."
+            "zh": "你的小铃在往北颤——眠根林的古铃在叫它。潮音洞里，还有东西在学铃声。",
+            "en": "Your little bell is trembling north. The ancient bell in Rootsleep Forest is calling it. And something in the Tide Cave is copying bells."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "如果那里的古铃也认得我，说不定能找到原因。",
-            "en": "If that bell recognizes me too, maybe we'll find out why."
+            "zh": "那就去问问那座古铃。",
+            "en": "Then let's go ask that bell."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "那就去看看吧。",
-            "en": "Then let's go."
+            "zh": "……去眠根林。",
+            "en": "…Rootsleep, then."
           }
         },
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "沿镇北的小路走。这张地图拿着，森林里容易迷路。",
-            "en": "Take the trail north of town. Bring this map; it's easy to get lost in the forest."
+            "zh": "地图拿着，林子里容易迷路。阿婆门铃的铃舌也被雾卷走了，我慢慢找。",
+            "en": "Take this map. It's easy to get lost in the woods. The mist took the tongue of Gran's doorbell too. I'll keep looking."
           }
         },
         {
           "speaker": "qilan",
           "text": {
-            "zh": "我也想去看看！我熟悉镇外的小路。",
-            "en": "I'd love to come! I know the trails outside town."
+            "zh": "我也去！路我来画——这回保证不绕。大概。",
+            "en": "I'm coming too! I'll draw the road. No wrong turns this time. Probably."
           }
         }
       ],
@@ -2759,5 +2766,18 @@ export const campaign = {
   "runtimeRevision": "starbell-story-causality-v3",
   "eventTimingRevision": 1,
   "storyRevision": 3,
-  "narrativeRevision": 4
+  "narrativeRevision": 5,
+  "narrativeRevisedScenes": [
+    "harbor:H-04",
+    "forest:R-03",
+    "forge:E-03",
+    "sky:S-02",
+    "starfall:F-02",
+    "starfall:F-03",
+    "starfall:F-04",
+    "starfall:F-05",
+    "finale:B-01",
+    "finale:B-04",
+    "epilogue:E-03"
+  ]
 };

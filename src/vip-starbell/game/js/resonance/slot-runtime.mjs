@@ -1,5 +1,5 @@
-import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
-import {makeEngine} from "./engine.mjs?v=garden-trust-20261129";
+import {campaign} from "./campaign.mjs?v=vip-story-5";
+import {makeEngine} from "./engine.mjs?v=vip-story-5";
 import {layouts,storyNpcPoint} from "./world-exploration.mjs?v=vip-p2-1";
 import {storyPartyPatch} from "./story-party.mjs";
 import {validReplyProof} from "./canon22-finale-replies.mjs";
