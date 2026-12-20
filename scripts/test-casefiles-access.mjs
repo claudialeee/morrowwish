@@ -399,11 +399,13 @@ function packedContract(slug,json,pages){
     if(v2)for(const a of json.acts)for(const q of a[role].questions)assert.ok(!html.includes(q.explain)&&!html.includes(inScript(q.explain)),rid+' explain must stay in the recap');
     const storage={getItem:[],setItem:[],removeItem:[]};
     for(const m of html.matchAll(/localStorage\.(getItem|setItem|removeItem)\(\s*([^,\n\)]+)/g))storage[m[1]].push(m[2].trim());
-    assert.deepEqual(storage,{getItem:['KEY'],setItem:['KEY'],removeItem:['KEY']},rid+' one storage key');
-    assert.equal((html.match(/localStorage/g)||[]).length,3,rid+' storage used only through KEY');
+    assert.deepEqual(storage,{getItem:['k'],setItem:['k'],removeItem:['k']},rid+' storage only through get/put and the old-save cleanup');
+    assert.equal((html.match(/localStorage/g)||[]).length,5,rid+' storage used only through get, put and the old-save scan');
+    const used=new Set([...html.matchAll(/(?<![.\w])(get|put)\(([^,\)]+)/g)].map(m=>m[2].trim()));
+    assert.deepEqual([...used].sort(),['KEY','NOTES','k'],rid+' only the progress key, the notes key and old saves');
     const keys=[...html.matchAll(/const KEY=[^;\n]*;/g)].map(m=>m[0]);
     assert.equal(keys.length,1,rid+' one KEY');
-    assert.match(keys[0],/^const KEY='mw12:'\+DATA\.id\+':'\+DATA\.v\+':'\+DATA\.role;$/,rid+' versioned KEY without the case folder name');
+    assert.match(keys[0],/^const KEY='mw12:'\+DATA\.id\+':'\+DATA\.role,NOTES=KEY\+':notes';$/,rid+' version-free progress and notes keys without the case folder name');
     assert.equal((html.match(/id="reset"/g)||[]).length,1,rid+' one reset');
     assert.equal((html.match(/href="\/casefiles12\/library\/"/g)||[]).length,1,rid+' one directory link');
     assert.ok(html.includes('<span class="chip">'+BOOK[role]+' · '+escHTML(d.name)+'</span>'),rid+' role chip');

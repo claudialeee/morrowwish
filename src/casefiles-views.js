@@ -104,7 +104,7 @@ function recap(d){
 }
 function roleData(d,role){
   const other=role==='A'?'B':'A',fmt=formatOf(d);
-  // v changes whenever the packed case changes, so a re-packed case never restores stale progress.
+  // v changes whenever the packed case changes; the player uses it only to find a save made before progress was kept per question.
   return {slug:d.slug,id:d.slug.slice(1),v:String(parseInt(fnv(JSON.stringify(d)),16)),fmt,title:d.title,genre:d.genre,lead:d.lead,role,name:d.roles[role].name,tag:d.roles[role].tag,partner:d.roles[other].name,identity:d.roles[role].identity,
     acts:d.acts.map((a,i)=>Object.assign({title:a.title,scene:a.scene||'',card:{title:a[role].card.title,kind:a[role].card.kind,body:a[role].card.body}},
       fmt===2?{questions:a[role].questions.map((q,k)=>choice(d.slug,i,role,k,q))}:{question:question(d.slug,i,role,a[role].question)})),
@@ -261,31 +261,71 @@ const START_CSS=BASE_CSS+flat(`
 // In-page player. Kept as raw source text so the shipped page is byte-identical to the
 // tested one whatever the deploy bundler does with function bodies.
 const ROLE_JS=String.raw`(()=>{
-const KEY='mw12:'+DATA.id+':'+DATA.v+':'+DATA.role;
+const KEY='mw12:'+DATA.id+':'+DATA.role,NOTES=KEY+':notes';
 const ACTS=DATA.acts,NUM=['第一幕','第二幕','第三幕'],ORD=['第一题','第二题'],V2=DATA.fmt===2;
 const KIND={record:'记录',letter:'书信',testimony:'证词',note:'字条',object:'物证',ledger:'账页',map:'图',report:'报告'};
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const kv=(k,v)=>{const p=el('p','kv');p.append(el('b','',k),document.createTextNode(v));return p;};
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(16).padStart(8,'0');};
-const blank=()=>({v:1,unlocked:0,solved:[false,false,false],hints:[0,0,0],wrong:[0,0,0],parts:[[false,false],[false,false],[false,false]],misses:[[0,0],[0,0],[0,0]],reveal:false,notes:''});
+const blank=()=>({unlocked:0,solved:[false,false,false],hints:[0,0,0],wrong:[0,0,0],parts:[[false,false],[false,false],[false,false]],misses:[[0,0],[0,0],[0,0]],reveal:false,notes:''});
 const int=(v,max)=>Math.max(0,Math.min(max,Math.floor(Number(v))||0));
+const get=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+const put=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+const obj=t=>{try{const o=JSON.parse(t);return o&&typeof o==='object'&&!Array.isArray(o)?o:null;}catch(e){return null;}};
+// Each question's progress is keyed by its own content (prompt, options, answer check), so a re-packed
+// case resets only the questions it changed; option ids already carry the act, role and text.
+const QK=ACTS.map(a=>V2?a.questions.map(q=>hash(JSON.stringify([q.prompt,q.options,q.check]))):[hash(JSON.stringify([a.question.prompt,a.question.why,a.question.answers,a.question.reasons,a.question.checkA,a.question.checkR]))]);
+// Saves from before that sat under one key per packed version, mw12:<id>:<DATA.v>:<role>.
+function legacy(){
+  const pre='mw12:'+DATA.id+':',suf=':'+DATA.role,out=[];
+  try{for(let n=0;n<localStorage.length;n++){const k=localStorage.key(n);if(k&&k.length>pre.length+suf.length&&k.startsWith(pre)&&k.endsWith(suf)&&/^\d+$/.test(k.slice(pre.length,-suf.length)))out.push(k);}}catch(e){}
+  return out;
+}
+const at=(a,i,k)=>Array.isArray(a)&&(k===undefined?a[i]:Array.isArray(a[i])&&a[i][k]);
 function load(){
-  const s=blank();let raw=null;
-  try{raw=JSON.parse(localStorage.getItem(KEY));}catch(e){}
-  if(!raw||raw.v!==1)return s;
-  s.unlocked=int(raw.unlocked,2);
-  for(let i=0;i<3;i++){
-    s.hints[i]=int(raw.hints&&raw.hints[i],2);s.wrong[i]=int(raw.wrong&&raw.wrong[i],99);
-    for(let k=0;k<2;k++){s.parts[i][k]=!!(raw.parts&&raw.parts[i]&&raw.parts[i][k]);s.misses[i][k]=int(raw.misses&&raw.misses[i]&&raw.misses[i][k],99);}
-    s.solved[i]=V2?s.parts[i][0]&&s.parts[i][1]:!!(raw.solved&&raw.solved[i]);
+  const s=blank();let raw=obj(get(KEY));
+  if(raw){
+    const q=raw.q&&typeof raw.q==='object'?raw.q:{},one=k=>{const r=Object.prototype.hasOwnProperty.call(q,k)&&q[k];return r&&typeof r==='object'?r:{};};
+    s.unlocked=int(raw.unlocked,2);s.reveal=raw.reveal===true;
+    for(let i=0;i<3;i++){
+      if(V2)for(let k=0;k<2;k++){const r=one(QK[i][k]);s.parts[i][k]=r.s===true;s.misses[i][k]=int(r.m,99);}
+      else{const r=one(QK[i][0]);s.solved[i]=r.s===true;s.hints[i]=int(r.h,2);s.wrong[i]=int(r.w,99);}
+    }
+  }else{
+    // First visit since progress moved here: carry over the old save of this exact packed case
+    // (the only one whose questions are known to match), and the notes of every old save.
+    const old=legacy().map(k=>[k,obj(get(k))]).filter(x=>x[1]&&x[1].v===1),same=old.find(x=>x[0]==='mw12:'+DATA.id+':'+DATA.v+':'+DATA.role);
+    const r=same&&same[1];
+    if(r){
+      s.unlocked=int(r.unlocked,2);s.reveal=r.reveal===true;
+      for(let i=0;i<3;i++){
+        s.hints[i]=int(at(r.hints,i),2);s.wrong[i]=int(at(r.wrong,i),99);s.solved[i]=at(r.solved,i)===true;
+        for(let k=0;k<2;k++){s.parts[i][k]=at(r.parts,i,k)===true;s.misses[i][k]=int(at(r.misses,i,k),99);}
+      }
+    }
+    if(get(NOTES)===null){
+      const seen=[];for(const x of (same?[same]:[]).concat(old.filter(x=>x!==same))){const t=x[1].notes;if(typeof t==='string'&&t.trim()&&!seen.includes(t))seen.push(t);}
+      s.notes=seen.join('\n\n');
+    }
   }
-  s.reveal=!!raw.reveal&&s.solved[2];
-  s.notes=typeof raw.notes==='string'?raw.notes.slice(0,4000):'';
+  if(V2)for(let i=0;i<3;i++)s.solved[i]=s.parts[i][0]&&s.parts[i][1];
+  // A later act stays open only while every act before it is answered; the recap only with all three.
+  const open=s.solved.indexOf(false);
+  s.unlocked=Math.min(s.unlocked,open<0?2:open);s.reveal=s.reveal&&open<0;
+  const n=get(NOTES);s.notes=(n===null?s.notes:n).slice(0,4000);
   return s;
 }
+function save(){
+  const q={};
+  for(let i=0;i<3;i++){
+    if(V2)for(let k=0;k<2;k++)q[QK[i][k]]={s:st.parts[i][k],m:st.misses[i][k]};
+    else q[QK[i][0]]={s:st.solved[i],h:st.hints[i],w:st.wrong[i]};
+  }
+  put(KEY,JSON.stringify({v:2,unlocked:st.unlocked,reveal:st.reveal,q}));put(NOTES,st.notes);
+}
 let st=load(),view=st.unlocked,flash='';
-function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+save();
 function rightText(i,kind){
   const q=ACTS[i].question,pre=DATA.slug+'|'+i+'|'+DATA.role+'|'+kind+'|',check=kind==='a'?q.checkA:q.checkR;
   const hit=(kind==='a'?q.answers:q.reasons).find(o=>hash(pre+o.id)===check);
@@ -482,8 +522,8 @@ if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(askBox);ro
 const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};
 $('reset').onclick=()=>{
   if(!confirm('重玩这一本？你这边的进度和笔记都会清空，搭档那边不受影响。'))return;
-  try{localStorage.removeItem(KEY);}catch(e){}
-  st=blank();view=0;flash='';notes.value='';render();window.scrollTo(0,0);
+  for(const k of legacy())try{localStorage.removeItem(k);}catch(e){}
+  st=blank();view=0;flash='';notes.value='';save();render();window.scrollTo(0,0);
 };
 render();fit();
 })();`;
