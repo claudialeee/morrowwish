@@ -107,8 +107,15 @@ try{
             assert.ok(Number(await page.locator('#score').textContent())>0,'Tap lane did not sort parcel');
           }
         }else if(game.slug==='pocket-aquarium'){
-          await page.locator('#zh').tap();
-          assert.equal(await page.locator('.heading h1').textContent(),'口袋水族馆','Chinese aquarium title missing');
+          // The in-game EN/中文 pair is hidden; players switch with the shared settings button.
+          const langButton=dock.locator('.mw-settings-language');
+          const heading=page.locator('.heading h1');
+          assert.ok(await langButton.isVisible(),'Aquarium language switch must be visible on the phone');
+          const before=await heading.textContent();
+          await langButton.tap();
+          assert.notEqual(await heading.textContent(),before,'Language switch did not change the aquarium title');
+          if(await heading.textContent()!=='口袋水族馆')await langButton.tap();
+          assert.equal(await heading.textContent(),'口袋水族馆','Chinese aquarium title missing');
           assert.match(await page.title(),/口袋水族馆/,'Aquarium tab title must be localized');
           await page.locator('#start').tap();
           assert.equal(await page.locator('#overlay').isVisible(),false);
