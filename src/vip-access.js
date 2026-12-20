@@ -147,13 +147,13 @@ export async function handleVipRequest(request,env){
     return protectedAsset(request,env,url);
   }
   // Retired Starbell entrance: same gate, then the canonical /vip/content/starbell/ path.
-  // Only the literal spelling arrives here; encoded aliases were refused above.
+  // Matches the literal spelling only; any other spelling falls through to the final 404.
   if(path==="/vip/_starbell"||path.startsWith("/vip/_starbell/")){
     if(!await hasVipAccess(request,env.VIP_ACCESS_CODE))return new Response("Access code required",{status:401,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});
     if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method not allowed",{status:405,headers:noStore({Allow:"GET, HEAD"})});
     const rest=path.slice("/vip/_starbell/".length);
-    const keep=/^[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+)*\/?$/.test(rest)&&!/(^|\/)\.\.?(\/|$)/.test(rest);
-    return new Response(null,{status:308,headers:noStore({Location:"/vip/content/starbell/"+(keep?rest:"")+url.search})});
+    if(rest&&(!/^[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+)*\/?$/.test(rest)||/(^|\/)\.\.?(\/|$)/.test(rest)))return new Response("Not found",{status:404,headers:noStore()});
+    return new Response(null,{status:308,headers:noStore({Location:"/vip/content/starbell/"+rest+url.search})});
   }
   if(path==="/vip"||path==="/vip/"){
     const response=await env.ASSETS.fetch(new Request(new URL("/vip/"+url.search,request.url),request));

@@ -169,12 +169,15 @@ assert.equal((await handleVipRequest(req("/vip/content/starbell/",{headers:{Cook
 assert.equal((await handleVipRequest(req("/vip/content/starbell/",{headers:{Cookie:cookieHeader}}),env)).status,200);
 // Old links keep working behind the same gate.
 for(const [p,to] of [["/vip/_starbell","/vip/content/starbell/"],["/vip/_starbell/","/vip/content/starbell/"],["/vip/_starbell/?mode=portrait&lang=zh","/vip/content/starbell/?mode=portrait&lang=zh"],
-  ["/vip/_starbell/index.html?mode=portrait","/vip/content/starbell/index.html?mode=portrait"],["/vip/_starbell/js/main.js","/vip/content/starbell/js/main.js"],["/vip/_starbell/a%2F..%2Fb","/vip/content/starbell/"],["/vip/_starbell/a//b","/vip/content/starbell/"]]){
+  ["/vip/_starbell/index.html?mode=portrait","/vip/content/starbell/index.html?mode=portrait"],["/vip/_starbell/js/main.js","/vip/content/starbell/js/main.js"]]){
   const r=await handleVipRequest(req(p,{headers:{Cookie:cookieHeader}}),env);
   assert.equal(r.status,308,"old Starbell link redirects: "+p);assert.equal(r.headers.get("Location"),to,"old Starbell link target: "+p);
   assert.equal((await handleVipRequest(req(p),env)).status,401,"old Starbell link is gated: "+p);
 }
 assert.equal((await handleVipRequest(req("/vip/_starbell/",{method:"POST",headers:{Cookie:cookieHeader}}),env)).status,405);
+for(const p of ["/vip/_starbell/a%2F..%2Fb","/vip/_starbell/a//b","/vip/_starbell/%E6%98%9F.webp"])assert.equal((await handleVipRequest(req(p,{headers:{Cookie:cookieHeader}}),env)).status,404,"odd old-link sub-path is refused, not redirected: "+p);
+assert.equal((await handleVipRequest(req("/vip/_starbell/",{headers:{Cookie:cookieHeader}}),otherCode)).status,401,"old link refuses a session from another code");
+assert.equal((await handleVipRequest(req("/vip/_starbell/",{method:"POST"}),env)).status,401,"gate comes before the method check");
 for(const p of [STORE,STORE+"index.html",STORE+"release-version.json","/vipstore/","/vipstore"])for(const headers of [{},{Cookie:cookieHeader}])
   assert.equal((await handleVipRequest(req(p,{headers}),env)).status,404,"direct request to the VIP store is refused: "+p);
 for(const p of ["/vip/%5Fstarbell/","/vip/content%2Fstarbell/","/vip/%63ontent/starbell/","/vip"+STORE])
