@@ -111,4 +111,14 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.equal(rateSpatial(p).bells,3);
   p.vipRings=12;assert.equal(rateSpatial(p).bells,1);
 }
-console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating.');
+{
+  // The quest button points in every mode: it never enters a region, walks to an exit or leaves for the garden.
+  const rt=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/resonance/world-runtime.mjs',import.meta.url)),'utf8');
+  const body=rt.slice(rt.indexOf(' function addNextSceneControl('),rt.indexOf(' function point(e)'));
+  assert.ok(body.length>500,'addNextSceneControl not found');
+  for(const call of ['enterRegion(','walkChapterExit(','exitToYard','crossChapterExit('])assert.ok(!body.includes(call),'quest button still calls '+call);
+  assert.match(body,/if\(travel\)\{if\(pointTravel\(destination,note\)\)/);
+  const pt=rt.slice(rt.indexOf(' function pointTravel('),rt.indexOf(' function go(p,fn)'));
+  for(const call of ['enterRegion(','walkChapterExit(','exitToYard','enterMap('])assert.ok(!pt.includes(call),'pointTravel must only point, found '+call);
+}
+console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, quest button points only.');
