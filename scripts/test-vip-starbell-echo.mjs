@@ -8,10 +8,12 @@ const src=fs.readFileSync(file,'utf8');
 const start=src.indexOf(' // Twin-Chime Echo (VIP)'),end=src.indexOf(' // Bell Rating (VIP)');
 assert.ok(start>0&&end>start,'echo block markers are missing');
 let clock=0;
-const api=new Function('env',`const {notice,paintHud,useSupport,cinematicActive,chime,chord,unlockEcho,applyRegionalKeepsake,living,clamp,tr,window,document,performance,localStorage,navigator}=env;
+const api=new Function('env',`const {notice,paintHud,useSupport,cinematicActive,chime,chord,unlockEcho,applyRegionalKeepsake,living,clamp,tr,window,document,performance,localStorage,navigator,bellTalents}=env;
 ${src.slice(start,end)}
 return {echoState,echoClock,echoTick,echoTap};`)({
   notice(){},paintHud(){},cinematicActive:()=>false,chime(){},chord(){},unlockEcho(){},applyRegionalKeepsake(){},
+  // No talents picked: the base echo rules.
+  bellTalents:{echoUlt:()=>0,perfectPct:()=>.03,lateWiden:()=>0,chordAt:()=>3,chordUlt:()=>100,onEcho(){},onChord(){}},
   useSupport(b){const r=b.regionalCombat;if(!r.supportAvailable||r.supportUsed||!r.cast)return false;r.supportUsed=true;r.cast=null;return true;},
   living:b=>b.team,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),tr:x=>x[1],
   window:{addEventListener(){},State:{S:{}}},document:{getElementById:()=>null},performance:{now:()=>clock},

@@ -1,4 +1,5 @@
 import {recordGuardian} from "./vip-chimes.mjs?v=vip-story-5";
+import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-5";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
 import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=chapter-pressure-20261129";
 import {activateCompanionTalents} from "./companion-talents.mjs";
@@ -171,6 +172,7 @@ export function guardianSteer(b,f){
 function install(){
  const BP=window.Battle?.CaptureBattle?.prototype,GP=window.Game?.prototype;
  if(!BP||!GP||window.CatBondRegionalArt)return;
+ installBellTalents(BP);
  loadArt();
  const ruinsTask={id:"postgame:ruins",operation:"postgame:ruins-victory"};
  function ruinsAvailable(game){
@@ -271,7 +273,7 @@ function install(){
  const markEchoLearned=()=>{echoLearnedSession=true;try{localStorage.setItem(ECHO_KEY,"1");}catch{}};
  const echoState=b=>{const r=b.regionalCombat;return r.echo||(r.echo={casts:0,eligible:0,hits:0,perfect:0,misses:0,chain:0,chords:0,assist:false,safetyUsed:false,flash:null,ding:0});};
  // Late side gets +40 ms for touch and audio output latency.
- const echoWindow=(b,late=true)=>GOOD*(echoState(b).assist?2:1)+(late?LATE:0);
+ const echoWindow=(b,late=true)=>GOOD*(echoState(b).assist?2:1)+(late?LATE+bellTalents.lateWiden(b):0);
  // Wall time per tick, so a chime crossing can be placed inside the frame.
  function echoClock(r){const now=performance.now();r._echoPrev=now-clamp(now-(r._echoWall??now-16),1,100);r._echoWall=now;}
  function echoFlash(b,kind,ms=650){echoState(b).flash={kind,until:performance.now()+ms};paintEcho(b);}
@@ -314,15 +316,15 @@ function install(){
  function echoHit(b,r,perfect,line,free=false){
   const s=echoState(b),e=b.liveEnemies()[0],master=b.libraryEncounter?.bossId==="mastery";
   if(free)s.eligible--;else{s.hits++;s.chain++;if(perfect)s.perfect++;}
-  if(perfect&&e)b.hurtEnemy(e,e.maxhp*.03,e.x,e.y,true);
+  if(perfect&&e)b.hurtEnemy(e,e.maxhp*bellTalents.perfectPct(b),e.x,e.y,true);
   r.cast=null;r.next=(r.balance?.period??r.kit.period)*(master&&e?.element==="dark"?.82:1);
   if(r.balance)r.recoveryUntil=b.t+3.2;
-  b.gainUlt(10);applyRegionalKeepsake(b,window.State.S,"evade");
+  b.gainUlt(10+bellTalents.echoUlt(b));applyRegionalKeepsake(b,window.State.S,"evade");bellTalents.onEcho(b,r,perfect,e);
   chime("e5",{rate:echoPitch[r.region]||1});
   for(const f of living(b))b.vfx.ring(f.x,f.y,{r0:14,vr:200,life:.6,color:"#f3dc9a",width:4});
   if(e)b.vfx.ring(e.x,e.y,{r0:20,vr:260,life:.7,color:"#f3dc9a",width:perfect?7:5});
   echoFlash(b,perfect?"perfect":"hit");
-  if(s.chain>=3){s.chain=0;s.chords++;b.gainUlt(100);chord(echoPitch[r.region]||1);notice(b,"星铃和弦！必杀已充满。","Starbell Chord! Ultimate fully charged.");}
+  if(s.chain>=bellTalents.chordAt(b)){s.chain=0;s.chords++;b.gainUlt(bellTalents.chordUlt(b));bellTalents.onChord(b);chord(echoPitch[r.region]||1);notice(b,"星铃和弦！必杀已充满。","Starbell Chord! Ultimate fully charged.");}
   else notice(b,...(line||(perfect?["完美回响！攻击被抵消。","Perfect echo! The attack is cancelled."]:r.balance?["回响成功！守卫露出破绽。","Echo landed! The guardian is open."]:["回响成功！攻击被抵消。","Echo landed! The attack is cancelled."])));
   paintHud(b);
  }
