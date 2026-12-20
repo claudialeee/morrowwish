@@ -512,7 +512,7 @@ class CaptureBattle {
     this.vfx.burst(r.x,r.y,{count:14,color:'#ffd36b',speed:200,life:.45,r:3});
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     this.vfx.text(r.x,r.y-46,en?'REINFORCEMENT!':'羁绊支援!','#ffd36b',16);
-    this.game.toast(en?(State.catName?State.catName(pick):'A friend')+' joins the fight!':(State.catName?State.catName(pick):'伙伴')+' 加入战斗！');
+    this.game.toast({en:(State.catName?State.catName(pick):'A friend')+' joins the fight!',zh:(State.catName?State.catName(pick):'伙伴')+' 加入战斗！'});
     return true;
   }
   // The timed reinforcement withdraws: fade it out and drop it from the field. If
@@ -937,9 +937,8 @@ class CaptureBattle {
       this.coach=this.initCoach();this.game.touchAutoFire=false;this.game.showFirstManualTutorial();
     }else if(this.autoMode){this.coach=null;this._coachHighlight=null;}
     else if(this.game.isTouch)this.game.touchAutoFire=true;
-    const en=window.MorrowwishI18n?.get?.()!=='zh';
-    this.game.toast(this.autoMode?(en?'Auto battle · command your cats':'自动战斗 · 指挥猫咪')
-      :(en?'Manual · move and use skills':'手动战斗 · 移动与释放技能'));
+    this.game.toast(this.autoMode?{en:'Auto battle · command your cats',zh:'自动战斗 · 指挥猫咪'}
+      :{en:'Manual · move and use skills',zh:'手动战斗 · 移动与释放技能'});
     return this.autoMode;
   }
 
@@ -3763,14 +3762,13 @@ class CaptureBattle {
   ultimate(){
     if(this.ultCd>0||this.ultCinematic||this._solarUlt){
       if(!this.autoMode&&this.ultCd>0&&this.t-(this._ultWarnAt??-999)>2.5){
-        const en=window.MorrowwishI18n?.get?.()!=='zh';
-        this.game.toast(en?'Ultimate cooldown: '+Math.ceil(this.ultCd)+'s':'必杀冷却中：'+Math.ceil(this.ultCd)+'秒');
+        this.game.toast({en:'Ultimate cooldown: '+Math.ceil(this.ultCd)+'s',zh:'必杀冷却中：'+Math.ceil(this.ultCd)+'秒'});
         this._ultWarnAt=this.t;
       }
       return false;
     }
     if(this.ult<100){
-      this.game.toast(window.MorrowwishI18n?.get?.()==='zh'?'必杀能量不足':'Not enough ultimate energy');
+      this.game.toast({zh:'必杀能量不足',en:'Not enough ultimate energy'});
       return false;
     }
     const f=this.me(),skill=f.ultSkill;
@@ -3927,8 +3925,8 @@ class CaptureBattle {
       window.MorrowwishAudio?.effect?.('combat_heal');
       this.skillStrokes.push({kind:'ultimate',skillId:skill.id,x:f.x,y:f.y,element:skill.element,color,
         angle:f===this.me()?this.aim:(f._aim||0),targets:[],life:1.4,max:1.4});
-      const zhHeal=window.MorrowwishI18n?.get?.()==='zh';
-      this.game.toast(this.elemSymbol(skill.element)+' '+(zhHeal?'必杀 · ':'Ultimate · ')+(window.CatBondI18n?.translate?.(skill.name)||skill.name)+(zhHeal?`！全体回血`:'! Team heal'));
+      const healMark=this.elemSymbol(skill.element)+' ',healName=window.CatBondI18n?.translate?.(skill.name)||skill.name;
+      this.game.toast({zh:healMark+'必杀 · '+healName+'！全体回血',en:healMark+'Ultimate · '+healName+'! Team heal'});
       return;
     }
     if(skill&&skill.ultCost>0){
@@ -3948,7 +3946,8 @@ class CaptureBattle {
         reach:skill.id==='sunbloom'?this.solarGeometry(f,skill._solarAim??0).reach:undefined,
         width:skill.id==='sunbloom'?36:undefined,life:duration,max:duration});
       this.vfx.text(f.x,f.y-48,this.elemSymbol(skill.element),color,11);
-      this.game.toast(this.elemSymbol(skill.element)+' '+(window.MorrowwishI18n?.get?.()==='zh'?'必杀 · ':'Ultimate · ')+(window.CatBondI18n?.translate?.(skill.name)||skill.name)+(window.MorrowwishI18n?.get?.()==='zh'?'！':'!'));
+      const ultMark=this.elemSymbol(skill.element)+' ',ultName=window.CatBondI18n?.translate?.(skill.name)||skill.name;
+      this.game.toast({zh:ultMark+'必杀 · '+ultName+'！',en:ultMark+'Ultimate · '+ultName+'!'});
       this.lastUltimate={skill:skill.id,element:skill.element,hits};
       this.markMoveSeen(f,skill);
       window.arcadeMetric?.('bond_signature_ultimate',{skill:skill.id,rarity:GameData.speciesById(f.cat.species).rarity});
@@ -3967,7 +3966,7 @@ class CaptureBattle {
       this.skillStrokes.push({kind:'furStorm',x:f.x,y:f.y,
         color:'#f7d6a2',life:.7,max:.7});
       this.vfx.burst(f.x,f.y,{count:9,color:'#ffedca',speed:185,life:.35,r:2});
-      this.game.toast(window.MorrowwishI18n?.get?.()==='zh'?'必杀 · 喵爪旋风！':'Ultimate · Claw Cyclone!');
+      this.game.toast({zh:'必杀 · 喵爪旋风！',en:'Ultimate · Claw Cyclone!'});
       this._ultConsequence(f,{name:'喵爪旋风'},'#f7d6a2',total,kos,targets.length);
       this.lastUltimate={skill:'basicCatStorm',element:'neutral',hits:targets.length};
     }
@@ -4186,10 +4185,9 @@ class CaptureBattle {
     if(this.active>=this.FIELD_CAP)return false; // temporary reinforcement stays temporary
     const pick=this.reserve[index],out=this.me();
     if(!pick||!out||!out.alive)return false;
-    const english=window.MorrowwishI18n?.get?.()!=='zh';
     const wait=(this.reserveSwapReadyAt-Date.now())/1000;
     if(wait>0){
-      this.game.toast(english?'Switch ready in '+Math.ceil(wait)+'s':'换猫还需 '+Math.ceil(wait)+' 秒');
+      this.game.toast({en:'Switch ready in '+Math.ceil(wait)+'s',zh:'换猫还需 '+Math.ceil(wait)+' 秒'});
       return false;
     }
     const incoming=this._benchFighters.get(pick.uid)||this.makeFighter(pick,this.active);
@@ -4207,7 +4205,7 @@ class CaptureBattle {
     this.vfx.ring(incoming.x,incoming.y,{r0:9,vr:270,life:.38,color:'#b6e3bf',width:4});
     this.game.buildTeamSlots?.();
     this.game.updateSkillLabels?.();
-    this.game.toast(english?State.catName(incoming.cat)+' joins the duo!':State.catName(incoming.cat)+' 换上场！');
+    this.game.toast({en:State.catName(incoming.cat)+' joins the duo!',zh:State.catName(incoming.cat)+' 换上场！'});
     window.arcadeMetric?.('bond_tactical_swap',{});
     return true;
   }
@@ -4222,7 +4220,7 @@ class CaptureBattle {
     this.active = i;
     this.vfx.ring(nf.x, nf.y, { r0: 8, vr: 280, life: 0.35, color: '#9be7c4', width: 3 });
     this.vfx.burst(nf.x, nf.y, { count: 10, color: '#9be7c4', speed: 180, life: 0.4 });
-    this.game.toast((window.MorrowwishI18n?.get?.()==='zh'?'切换到 ':'Switched to ')+State.catName(nf.cat)+'！');
+    this.game.toast({zh:'切换到 '+State.catName(nf.cat)+'！',en:'Switched to '+State.catName(nf.cat)+'！'});
     // IMMEDIATELY refresh the move-bar to the new cat's Q/E/basic/ult — do not wait for the
     // per-frame safety net (game.js updateBattleUI _lastActiveIdx check), which left the bottom
     // skill labels showing the PREVIOUS cat's moves after a swap (owner-reported). Keep the frame
@@ -4256,8 +4254,7 @@ class CaptureBattle {
     }
     if(this._ultReadyT>=9 && !this._ultAutoFired){          // failsafe auto-cast so the payoff is never missed
       this._ultAutoFired=true;
-      const en=window.MorrowwishI18n?.get?.()!=='zh';
-      this.game.toast(en?'Auto-unleashing your ultimate!':'自动释放必杀技！');
+      this.game.toast({en:'Auto-unleashing your ultimate!',zh:'自动释放必杀技！'});
       this.ultimate();
     }
   }
@@ -5460,9 +5457,8 @@ class CaptureBattle {
       e.phase=nextPhase;e.specialMeter=Math.max(e.specialMeter||0,78);e.dodgeCd=0;   // phase change primes (not instant-fires) the next special
       this.vfx.ring(e.x,e.y,{r0:18,vr:540,life:.65,color:'#ffb370',width:7});
       this.vfx.burst(e.x,e.y,{count:17,color:'#ff9c82',speed:220,life:.6});
-      const en=window.MorrowwishI18n?.get?.()!=='zh';
-      this.game.toast(en?(e.sp.name+(nextPhase===2?' makes a final stand!':' changes tactics!'))
-        :(e.sp.name+(nextPhase===2?'进入最后反击！':'改变战术，开始反击！')));
+      this.game.toast({en:e.sp.name+(nextPhase===2?' makes a final stand!':' changes tactics!'),
+        zh:e.sp.name+(nextPhase===2?'进入最后反击！':'改变战术，开始反击！')});
     }
 
     // reactive dodge of the nearest incoming player shot
@@ -5646,9 +5642,9 @@ class CaptureBattle {
         e.castDmgBudget = e.maxhp * ultBudgetFrac;
         e.castDmgTaken = 0;
         e.telegraphAim = this.leadAngle(e, me, 300);          // predictive lead (see leadAngle)
-        if (kind === 'enemyUlt') this.game.toast(window.MorrowwishI18n?.get?.()==='zh'?'野猫蓄力必杀 — 打断它！':'Wild cat charging its ULTIMATE — interrupt it!');
+        if (kind === 'enemyUlt') this.game.toast({zh:'野猫蓄力必杀 — 打断它！',en:'Wild cat charging its ULTIMATE — interrupt it!'});
         else if (kind === 'nova') this.game.toast('野猫在蓄力大招！');
-        else if (kind === 'smash') this.game.toast(window.MorrowwishI18n?.get?.()==='zh'?'重击来袭 — 离开红圈！':'Heavy smash — leave the red circle!');
+        else if (kind === 'smash') this.game.toast({zh:'重击来袭 — 离开红圈！',en:'Heavy smash — leave the red circle!'});
         return;
       }
     }
@@ -5820,7 +5816,7 @@ class CaptureBattle {
     this.vfx.text(e.x, e.y - 46, en ? 'INTERRUPTED!' : '打断!', '#ffd36b', 16);
     this.shakeT = Math.max(this.shakeT, 0.22); this.hitstop = Math.max(this.hitstop, 0.07);
     window.MorrowwishAudio?.effect?.('crash');
-    this.game.toast(en ? 'Cast interrupted!' : '蓄力被打断！');
+    this.game.toast({en:'Cast interrupted!',zh:'蓄力被打断！'});
   }
 
   unleashEnemySpecial(e, me) {
@@ -6732,8 +6728,8 @@ class CaptureBattle {
     this.vfx.burst(sub.x, sub.y, { count: 12, color: '#9be7c4', speed: 190, life: 0.45, r: 3 });
     const en = window.MorrowwishI18n?.get?.() !== 'zh';
     this.vfx.text(sub.x, sub.y - 46, en ? 'SUB IN!' : '替补上场!', '#9be7c4', 15);
-    this.game.toast(en ? (State.catName(pick)) + ' subs in for ' + State.catName(f.cat) + '!'
-                       : State.catName(f.cat) + ' 倒下，' + State.catName(pick) + ' 替补上场！');
+    this.game.toast({en:State.catName(pick) + ' subs in for ' + State.catName(f.cat) + '!',
+                     zh:State.catName(f.cat) + ' 倒下，' + State.catName(pick) + ' 替补上场！'});
     window.arcadeMetric?.('bond_reserve_sub', {});
     return true;
   }
@@ -6812,7 +6808,7 @@ class CaptureBattle {
       const text = header + '\n' + rows.map(r => [r.t, r.who, r.skill, r.kind, r.element, r.raw, r.dealt, r.elemMult, r.lvlSuppress, r.tgtHp].join('\t')).join('\n');
       window.CatBondDebugText = text;               // plain-text form, also grabbable via copy(CatBondDebugText)
       try { navigator.clipboard?.writeText(text); } catch (_) {}
-      this.game?.toast?.(window.MorrowwishI18n?.get?.()==='zh'?'战斗日志已复制到剪贴板':'Fight log copied to clipboard');
+      this.game?.toast?.({zh:'战斗日志已复制到剪贴板',en:'Fight log copied to clipboard'});
     } catch (_) {}
   }
   finish(win) {

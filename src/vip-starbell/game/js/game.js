@@ -336,7 +336,7 @@ class Game {
     if(d.taps<(d.count?7:3)||(d.count&&Date.now()-d.at<90000))return;
     d.pending={kind:d.count%7,uid:cat.uid};
     d.at=Date.now();d.count++;d.taps=0;
-    this.toast(window.MorrowwishI18n?.get?.()==='zh'?'✨ 猫咪有个小秘密！':'✨ Your kitten found a secret!');
+    this.toast({zh:'✨ 猫咪有个小秘密！',en:'✨ Your kitten found a secret!'});
     metric('bond_yard_surprise_found',{kind:d.pending.kind});
     this.refreshYardSurprise();
   }
@@ -1039,7 +1039,7 @@ class Game {
     State.S.petCount=(State.S.petCount||0)+1;
     this.completeFirstAdventureStep('pet');
     const closer=window.CatRelations?.pet(cat);
-    if(closer?.levelUp)this.toast(window.MorrowwishI18n?.get?.()==='zh'?'💞 双猫关系升级！':'💞 Your duo grew closer!');
+    if(closer?.levelUp)this.toast({zh:'💞 双猫关系升级！',en:'💞 Your duo grew closer!'});
     const quarrelPair=closer?.quirk==='sulky' ? (CatRelations.chosen()||[]) : null;
     if(quarrelPair?.length===2){
       quarrelPair.forEach(c=>this.yard.entities.find(e=>e.cat.uid===c.uid)?.emote('💢',2.5));
@@ -1051,8 +1051,7 @@ class Game {
     const rewards=this.grantBondingRewards();
     if(rewards.length){
       const coins=rewards.reduce((n,r)=>n+r.coins,0);
-      this.toast((window.MorrowwishI18n?.get?.()==='zh'
-        ?'💞 亲密互动奖励：+':'💞 Bonding reward: +')+coins+' 🪙');
+      this.toast({zh:'💞 亲密互动奖励：+'+coins+' 🪙',en:'💞 Bonding reward: +'+coins+' 🪙'});
       this.refreshHUD();
     }
     State.save();
@@ -1136,9 +1135,8 @@ class Game {
       `野生 ${GameData.speciesName(wildSpecies)} · Lv.${this.battle.wildLevel} · ${wildSpecies.rarity}`;
     this.buildTeamSlots();
     if(this.battle._firstDuoShowcase){
-      this.toast(window.MorrowwishI18n?.get?.()==='zh'
-        ?'💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！'
-        :'💞 Duo is ready! Press F or tap Duo for your first team move!');
+      this.toast({zh:'💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！',
+        en:'💞 Duo is ready! Press F or tap Duo for your first team move!'});
     }
     this._battleHoveredSkill=null;
     this.hideBattleSkillTooltip();
@@ -2017,8 +2015,10 @@ class Game {
     if(battle){
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
-      const routine=/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(message);
-      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|ULTIMATE|重击|蓄力|[Hh]eavy smash|[Cc]harging|反击|[Cc]ounterattack|[Ff]inal stand|fights back|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下/.test(message);
+      // A localized toast is judged on both texts, so its priority never depends on the language.
+      const texts=localized?[msg.zh,msg.en].filter(t=>t!=null).map(String):[message];
+      const routine=texts.some(t=>/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(t));
+      const important=texts.some(t=>/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|ULTIMATE|重击|蓄力(?!被打断)|[Hh]eavy smash|[Cc]harging|反击|[Cc]ounterattack|[Ff]inal stand|fights back|changes tactics|out of morale|subs in|counter during openings|手动战斗|换猫|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下/.test(t));
       if(routine&&!important)return;
       const now=performance.now();
       if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;

@@ -246,7 +246,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
     fs.readFileSync(game('js/vip-skill-icons.js'),'utf8')+'\n'+fs.readFileSync(game('js/vip-glyphs.js'),'utf8'));
   const drawn=[],stroked=[];
   function Ctx(){this.font='13px sans-serif';this.textAlign='center';this.textBaseline='alphabetic';this.fillStyle='#123';this.direction='ltr';}
-  Object.assign(Ctx.prototype,{fillText(t){drawn.push(String(t));},strokeText(t){drawn.push(String(t));},measureText:t=>({width:t.length*6}),
+  const at=[];Object.assign(Ctx.prototype,{fillText(t,x){drawn.push(String(t));at.push([String(t),x]);},strokeText(t){drawn.push(String(t));},measureText:t=>({width:t.length*6}),
     save(){},restore(){},translate(){},scale(){},stroke(p){stroked.push(p.d);}});
   sandbox(win,{body:null,addEventListener(){}},Ctx,function(d){this.d=d;},{SHOW_TEXT:4},function(){});
   const names=[...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/(\w+):"[^"]+"/g)].map(m=>m[1]);
@@ -263,6 +263,33 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.deepEqual(drawn,[' Fire Cat Lv.3','plain'],'canvas text keeps the words, drops the emoji');
   assert.equal(stroked.length,1,'the emoji is drawn as one icon');
   assert.equal(stroked[0],win.VipSkillIcons.path('flame'),'fire maps to the flame icon');
+  // An icon keeps the same gap from its words whether or not the source put a space there.
+  const seg=win.VipGlyphs.segments;
+  assert.deepEqual(seg('✨稀客!').map(p=>typeof p==='string'?p:[p.before,p.after]),[[false,true],'稀客!'],'no space after the icon: a gap on the right');
+  assert.deepEqual(seg('用⚡电系').map(p=>typeof p==='string'?p:[p.before,p.after]),['用',[true,true],'电系'],'text on both sides: a gap on both sides');
+  assert.deepEqual(seg('🐾 Bonding').map(p=>typeof p==='string'?p:[p.before,p.after]),[[false,false],' Bonding'],'a real space needs no extra gap');
+  assert.deepEqual(seg('✨','','Rare').map(p=>[p.before,p.after]),[[false,true]],'a neighbouring node counts as touching text');
+  const placed=text=>{at.length=0;const c=new Ctx();c.textAlign='left';c.font='20px sans-serif';c.fillText(text,0,0);return at.map(a=>a[1]);};
+  const [, tightX]=placed('A✨B'),[, spacedX]=placed('A ✨ B');
+  assert.ok(Math.abs((tightX-6)-(20*1.1+2*20*win.VipGlyphs.GAP))<1e-9,'canvas: text after a flush icon starts one icon plus two gaps later');
+  assert.ok(Math.abs((spacedX-12)-20*1.1)<1e-9,'canvas: spaces already in the text add no gap');
+  // Battle toasts: a zh message and its en counterpart get the same priority.
+  // The real toast() decision, run in each language: a localized toast gets one priority whatever the language.
+  const toastSrc=fs.readFileSync(game('js/game.js'),'utf8');
+  const decide=new Function('msg','window','document',toastSrc.slice(toastSrc.indexOf('const localized='),toastSrc.indexOf('if(routine&&!important)return;')+'if(routine&&!important)return;'.length)+"\nreturn important?'important':'normal';}");
+  const priority=(msg,lang)=>decide.call({scene:'battle'},msg,{MorrowwishI18n:{get:()=>lang}},{documentElement:{lang}})||'dropped';
+  for(const [zh,en] of [['蓄力被打断！','Cast interrupted!'],['野猫蓄力必杀 — 打断它！','Wild cat charging its ULTIMATE — interrupt it!'],['野猫在蓄力大招！','The wild cat is charging a big move!'],['重击来袭 — 离开红圈！','Heavy smash — leave the red circle!'],['手动战斗 · 移动与释放技能','Manual · move and use skills'],['自动战斗 · 指挥猫咪','Auto battle · command your cats'],['换猫还需 3 秒','Switch ready in 3s'],['古根巨兽改变战术，开始反击！','Ancient Root Beast changes tactics!'],['古根巨兽进入最后反击！','Ancient Root Beast makes a final stand!'],['古根巨兽 斗志耗尽！','Ancient Root Beast is out of morale!'],['小橘 倒下，暮铃 替补上场！','Luna subs in for Goldie!'],['古铃回响会持续消耗体力，抓住破绽尽快反击！','Lingering echoes wear down your team; counter during openings!'],['地区伙伴已解除本次危险。','Local allies have cleared this hazard.'],['成功避开攻击！趁破绽反击。','Attack evaded! Counter while the guardian is open.'],['镜影即将反击，躲开标记！','Mirror counter incoming: dodge the marked areas!'],['栖蓝 · 顺风领航，大招能量 +12','Skye · Tailwind, ultimate charge +12'],['技能：毛球散射','Skill activated'],['危险','calm']])
+    assert.equal(priority({zh,en},'zh'),priority({zh,en},'en'),'same toast priority: '+zh+' / '+en);
+  // The interrupt notice is routine like the en text was; a real warning stays important.
+  for(const lang of ['zh','en']){
+    assert.equal(priority({zh:'蓄力被打断！',en:'Cast interrupted!'},lang),'normal','蓄力被打断！ is routine like Cast interrupted! ('+lang+')');
+    assert.equal(priority({zh:'野猫蓄力必杀 — 打断它！',en:'Wild cat charging its ULTIMATE — interrupt it!'},lang),'important','an enemy ultimate warning stays important ('+lang+')');
+  }
+  // Battle toasts hand both texts to toast(); a string picked by language would be judged in one language only.
+  for(const file of ['js/battle.js','js/duo-bond.js','js/game.js']){
+    const lines=fs.readFileSync(game(file),'utf8').split('\n'),picked=lines.map((l,i)=>l+(lines[i+1]?.trim().startsWith('?')?' ?':'')).filter(l=>/(?:toast\?*\.?\(|bondMoment\('\w+',)[^;]*?(?:\ben\(?\)?|english|zhHeal|get\?\.\(\)[!=]==?'zh')\s*\?/.test(l));
+    assert.deepEqual(picked,[],file+': no battle toast picks its text by language');
+  }
   // vip-glyphs splits emoji out of DOM text before i18n sees it, so every piece between emoji must still translate.
   const noop=()=>{},node={addEventListener:noop,setAttribute:noop,classList:{add:noop,remove:noop,toggle:noop},style:{},appendChild:noop};
   const iw={addEventListener:noop,MorrowwishI18n:{get:()=>'en'},location:{search:''}};

@@ -48,6 +48,7 @@
 /* Emoji UI glyphs drawn as line icons (js/vip-glyphs.js): they take the text colour and size. */
 .vip-glyph{color:inherit;vertical-align:-.13em;margin-right:0}
 .vip-glyph .vip-sk-ico{color:inherit;vertical-align:baseline;margin:0}
+.vip-glyph.vip-glyph-gap-l{margin-left:.25em}.vip-glyph.vip-glyph-gap-r{margin-right:.25em}
 .vip-glyph svg{width:1em;height:1em;display:inline-block}
 .vip-glyph-src{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 /* Dodge and lock draw their engraved icon as a mask; the emoji the label code writes there stays hidden. */
