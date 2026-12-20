@@ -879,8 +879,6 @@ body:has(#townInspector:not([hidden])) #mw-game-settings{visibility:hidden!impor
 #mapWrap.world .tile.built .tile-name{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.08;overflow-wrap:anywhere;word-break:normal}
 /* VIP: on phones the settings dock sits over the ending's top lines; the ending has its own actions. */
 @media(max-width:700px){body:has(#end.show) #mw-game-settings{visibility:hidden!important}}
-/* VIP: the wonder scene fills its frame (the generic story-image cap left an empty band under it). */
-.story-image:has(svg) .wonder-film svg{max-height:none}
 /* The legendary nightly harmony cost stays visible on every phone size. */
 .app .wish-copy small.legend-upkeep{color:#7a4f8f;font-weight:800}
 @media(max-width:700px) and (max-height:650px){.app .wish-copy small.legend-upkeep{display:-webkit-box}}
