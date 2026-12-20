@@ -315,7 +315,7 @@ function fishPortrait(type,met){
  const keep=ctx;try{ctxSwap(x);paintFish({type,x:46,y:24,vx:1,size:28,wait:1,blink:0,eatFlash:0});}finally{ctxSwap(keep);}
  return c;
 }
-function show(s){screen=s;overlay.hidden=false;s.render();overlay.querySelector('.play,button:not([disabled])')?.focus({preventScroll:true});}
+function show(s){screen=s;overlay.hidden=false;s.render();overlay.scrollTop=0;overlay.querySelector('.play,button:not([disabled])')?.focus({preventScroll:true});}
 function hide(){overlay.hidden=true;screen=null;}
 const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const menuScreen={render(){

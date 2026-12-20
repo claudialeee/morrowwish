@@ -28,6 +28,14 @@ try{
   page.on("request",r=>{const u=new URL(r.url());if(u.origin!==origin)external.add(u.origin);});
   await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});
   await page.waitForTimeout(800);
+  if(view==="320"){
+   // A new screen opens at its top, even when the previous one was scrolled (a result card used to open mid-way).
+   await page.evaluate(()=>{const o=document.querySelector("#overlay");o.scrollTop=o.scrollHeight;});
+   await page.evaluate(()=>document.querySelector("#logBtn").click());await page.waitForTimeout(100);
+   const top=await page.evaluate(()=>document.querySelector("#overlay").scrollTop);
+   check("320 a new screen opens scrolled to its top",top===0,"scrollTop="+top);
+   await page.evaluate(()=>document.querySelector("#overlay .play").click());await page.waitForTimeout(100);
+  }
   const start=page.locator("#start");
   await (touch?start.tap():start.click());
   await page.waitForTimeout(1500);
