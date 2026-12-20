@@ -564,7 +564,7 @@ function actEnd(){return !daily&&(s.index===7||s.index===15)}
 function roomName(i){return i<8?(lang==="zh"?"第 "+(i+1)+" 关":"Room "+(i+1)):(lang==="zh"?"第二天第 "+(i-7)+" 关":"Day 2 · Room "+(i-7))}
 let strategyKey="";
 // Portrait hint bars have a fixed height; step the font down (then allow a 4th line) until the current hint fits.
-const hintFits=e=>e.scrollHeight<=e.clientHeight+1;
+const hintFits=e=>{if(e.scrollHeight>e.clientHeight+1)return false;if(!document.documentElement.classList.contains("pi-squat"))return true;const a=document.querySelector(".in-game-actions")?.getBoundingClientRect(),t=document.querySelector(".in-game-top")?.getBoundingClientRect();return !a||!t||(a.right<=t.right+1&&a.bottom<=t.bottom+1)};
 function fitHint(){const e=$("visionTip"),cl=document.documentElement?.classList;if(!e?.style?.removeProperty||!cl)return true;for(const k of ["font-size","line-height","-webkit-line-clamp"])e.style.removeProperty(k);if(!cl.contains("pi-tall")&&!cl.contains("pi-squat"))return true;
  for(const [f,lh,n] of cl.contains("pi-squat")?[[12,1.2,7],[11,1.2,8],[10,1.15,9]]:cl.contains("pi-short")?[[11,1.2,3],[10.5,1.2,3],[10,1.05,4]]:[[13,1.3,3],[12,1.3,3],[11,1.25,4]]){if(hintFits(e))return true;e.style.setProperty("font-size",f+"px","important");e.style.setProperty("line-height",String(lh),"important");e.style.setProperty("-webkit-line-clamp",String(n),"important")}return hintFits(e)}
 if(window.MutationObserver&&$("visionTip"))new MutationObserver(fitHint).observe($("visionTip"),{childList:true,characterData:true,subtree:true});
@@ -657,9 +657,9 @@ function contextualHint(){
 }
 function tipText(){const base=contextualHint();if(currentToastKey===null)return base;const t=currentToastKey==="route-danger"&&s.routePause==="danger"?(lang==="zh"?"点安全地板或纸箱。":"Tap a safe tile or box."):toastText(currentToastKey);return (s.exposure>0&&visible())||guidedActionText()?base+" · "+t:t}
 // The full hint goes to the help button's label; if it cannot fit the bar at the smallest font, drop trailing " · " parts.
-function placeHint(full,body,force){const tip=$("visionTip");if(!tip)return;if(!force&&tip.dataset&&tip.dataset.full===full)return;if(tip.dataset)tip.dataset.full=full;
+function placeHint(full,body,force){const tip=$("visionTip");if(!tip)return;if(!force&&tip.dataset&&tip.dataset.full===full&&tip.textContent===tip.dataset.shown)return;if(tip.dataset)tip.dataset.full=full;
  const parts=body.split(" · "),tries=[full];for(let k=parts.length;k>0;k--)tries.push(parts.slice(0,k).join(" · "));
- for(const t of tries){if(tip.textContent!==t)tip.textContent=t;if(fitHint())break}}
+ for(const t of tries){if(tip.textContent!==t)tip.textContent=t;if(fitHint())break}if(tip.dataset)tip.dataset.shown=tip.textContent}
 function paintTip(force){if(!$("visionTip")||!s)return "";const body=tipText(),full=(firstHeistActive()?(lang==="zh"?"教学 · ":"TUTORIAL · "):"")+body;placeHint(full,body,force);
  $("guideHelp")?.classList.toggle("flash",currentToastKey!==null&&body!==contextualHint());return full}
 function syncUI(){const hint=paintTip();const help=$("guideHelp");if(help){help.title=lang==="zh"?"查看玩法与操作":"How to play and controls";help.setAttribute("aria-label",hint+(lang==="zh"?"。打开玩法帮助":" Open gameplay help."));}
@@ -732,7 +732,7 @@ function openMenu(tab="rooms"){
 function closeMenu(){
  if(!menuOpen)return;
  if($("resetConfirm"))$("resetConfirm").hidden=true;
- menuOpen=false;$("gameMenu").hidden=true;
+ menuOpen=false;$("gameMenu").hidden=true;if(s)paintTip(true);
  if(pausedYarn&&s?.yarnAnimating){yarnChaseTimer=setInterval(advanceYarnChase,470)}
  pausedYarn=false;updateCoach();
  $("menuButton")?.focus?.({preventScroll:true});
