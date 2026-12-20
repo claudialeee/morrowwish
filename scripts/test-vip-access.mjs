@@ -55,11 +55,11 @@ try{
   // Request-level model of Pages, matched to the live probes of 2026-12-20: the edge
   // resolves literal dot segments, then _routes is matched on the raw path; the static
   // handler decodes (modelled up to 4 rounds, plus lower case), merges "//", but never
-  // resolves dot segments (live-traversal-probe). Anonymous requests only.
+  // resolves dot segments or turns "\\" into "/" (live traversal and backslash probes).
   const staticKeys=raw=>{
     const keys=new Set();let current=raw.split(/[?#]/)[0];
     for(let round=0;round<4;round++){
-      for(const v of [current,current.toLowerCase()]){const k=v.replace(/\\/g,"/").replace(/\/{2,}/g,"/");if(!/\/\.{1,2}(?:\/|$)/.test(k))keys.add(k);}
+      for(const v of [current,current.toLowerCase()]){const k=v.replace(/\/{2,}/g,"/");if(!/\/\.{1,2}(?:\/|$)/.test(k))keys.add(k);}
       let next;try{next=decodeURIComponent(current);}catch{break;}
       if(next===current)break;current=next;
     }
@@ -85,7 +85,8 @@ try{
   const storeAttacks=encodedVipPaths({full:true,word:"vipstore",targets:[hex+"/",hex+"/index.html",hex+"/release-version.json",hex+"/assets/combat/ritual-luna-casting.webp","","index.html"]});
   assert.ok(storeAttacks.length>3000,"store spellings cover single-letter, mixed-case, double and full encodings");
   const served=[];
-  for(const raw of [...attacks,...storeAttacks,"/"+store+"/","/"+store+"/index.html","/"+store+"/release-version.json"]){
+  const rawOdd=["/\\vipstore/"+hex+"/","/\\vip/_starbell/","/%76ipstore/"+hex+"/%","/%76ipstore/"+hex+"/index.html%zz","/vipstore/"+hex+"/%E0%A4%A"];
+  for(const raw of [...attacks,...storeAttacks,...rawOdd,"/"+store+"/","/"+store+"/index.html","/"+store+"/release-version.json"]){
     const r=await anonymousRequest(raw);
     if(vipBytes(r.file)||r.status<400)served.push(raw+" -> "+r.status+" "+r.file);
   }

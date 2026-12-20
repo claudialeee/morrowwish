@@ -9,15 +9,15 @@ const VIP_TTL = 30 * 24 * 60 * 60;
 export const VIP_STARBELL_STORE = "/vipstore/unbuilt/";
 // Pages serves the decoded path, so judge every decoded and normalized form.
 function pathForms(path){
-  const forms=new Set();let current=path;
+  const forms=new Set();let current=path;forms.malformed=false;
   for(let round=0;round<4;round++){
     const flat=current.replace(/\\/g,"/").replace(/\/{2,}/g,"/");
     forms.add(flat.toLowerCase());
     try{forms.add(new URL(flat,"https://pages.invalid").pathname.toLowerCase());}catch{}
-    let next;try{next=decodeURIComponent(current);}catch{break;}
+    let next;try{next=decodeURIComponent(current);}catch{forms.malformed=true;break;}
     if(next===current)break;current=next;
   }
-  return [...forms];
+  return Object.assign([...forms],{malformed:forms.malformed});
 }
 const inNamespace=(form,root)=>form===root||form.startsWith(root+"/");
 const VIP_ROOT_NAMES = [
@@ -119,8 +119,11 @@ export async function handleVipRequest(request,env){
   // The store is read only through ASSETS.fetch; no request spelling reaches it.
   const forms=pathForms(path);
   if(forms.some(form=>inNamespace(form,"/vipstore")))return new Response("Not found",{status:404,headers:noStore()});
-  if(path!=="/vip"&&!path.startsWith("/vip/"))
-    return forms.some(form=>inNamespace(form,"/vip"))?new Response("Not found",{status:404,headers:noStore()}):null;
+  if(path!=="/vip"&&!path.startsWith("/vip/")){
+    // Fail closed on undecodable spellings of the Worker-owned /v*, /V*, /%*, //* routes.
+    const refuse=forms.some(form=>inNamespace(form,"/vip"))||(forms.malformed&&/^\/(?:[vV%]|\/)/.test(path));
+    return refuse?new Response("Not found",{status:404,headers:noStore()}):null;
+  }
   if(path==="/vip/auth"){
     if(request.method!=="POST")return new Response("Method not allowed",{status:405,headers:noStore({Allow:"POST"})});
     const secret=env.VIP_ACCESS_CODE;
