@@ -3249,7 +3249,7 @@ const UI = {
       ${duoUnlock?'<div class="duo-unlock"><b>💞 '+(english?'FIRST DUO UNLOCKED!':'第一对双猫搭档！')+'</b><p>'
         +(english?('Your cats unlocked '+duoUnlock.name+'! Bring them both into the next battle.')
           :('两只猫建立了纽带，解锁「'+duoUnlock.name+'」！下一场组队战斗就能使用合击。'))+'</p></div>':''}
-      ${firstAdventure?'<p class="first-adventure-tip">'+(english
+      ${firstAdventure&&!duoUnlock?'<p class="first-adventure-tip">'+(english
         ?'Your duo is ready! Bring both cats to the next hunt to build Duo energy and unleash a special team move.'
         :'双猫搭档已经准备好！下一场带上两只猫一起战斗，积攒合击能量，释放它们的专属合击。')+'</p>':''}
       <div class="btn-row" style="justify-content:center">
