@@ -881,3 +881,6 @@ body:has(#townInspector:not([hidden])) #mw-game-settings{visibility:hidden!impor
 @media(max-width:700px){body:has(#end.show) #mw-game-settings{visibility:hidden!important}}
 /* VIP: the wonder scene fills its frame (the generic story-image cap left an empty band under it). */
 .story-image:has(svg) .wonder-film svg{max-height:none}
+/* The legendary nightly harmony cost stays visible on every phone size. */
+.app .wish-copy small.legend-upkeep{color:#7a4f8f;font-weight:800}
+@media(max-width:700px) and (max-height:650px){.app .wish-copy small.legend-upkeep{display:-webkit-box}}

@@ -102,7 +102,7 @@ function legendaryPanel(v){
   const note=unlockedOne?t('Unlocked!','已解锁！'):index===unlocked?t('Next in line','下一个解锁目标'):t('Unlock the previous tier first','需先解锁前一项');
   return '<article class="legend-wish '+(built?'built':'')+(active?' active':'')+(!unlockedOne?' locked':'')+'">'+
    '<div class="legend-wish-symbol">'+c.icon+'</div><div class="legend-wish-copy"><strong>'+quote(t(c.en,c.zh))+'</strong>'+
-   '<p>'+quote(t(c.descEn,c.descZh))+'</p><p class="legend-power-detail">✦ '+quote(t(power.en,power.zh))+'</p><small class="legend-power-stats">'+t('Build effect: imagination +','建造效果：想象力 +')+(c.joy+power.wonder)+' · '+t('harmony ','友爱 ')+(c.peace+power.peace>=0?'+':'')+(c.peace+power.peace)+'</small><small class="legend-tier-label">'+quote(note)+'</small></div>'+
+   '<p>'+quote(t(c.descEn,c.descZh))+'</p><p class="legend-power-detail">✦ '+quote(t(power.en,power.zh))+'</p><small class="legend-power-stats">'+t('Build effect: imagination +','建造效果：想象力 +')+(c.joy+power.wonder)+' · '+t('harmony ','友爱 ')+(c.peace+power.peace>=0?'+':'')+(c.peace+power.peace)+' · '+t('then harmony −1 every night','之后每晚友爱 −1')+'</small><small class="legend-tier-label">'+quote(note)+'</small></div>'+
    '<div class="legend-requirements">'+goals.map(([met,label])=>'<span class="'+(met?'met':'pending')+'">'+(met?'✓ ':'○ ')+quote(label)+'</span>').join('')+'</div>'+
    '<button type="button" class="legend-wish-action" data-legend-wish="'+rule.id+'" '+(disabled?'disabled aria-disabled="true"':'')+'>'+status+'</button></article>';
  }).join('')+'</div>'+
@@ -144,7 +144,7 @@ function inspect(){
  }else{
   content.innerHTML='<div class="inspect-mechanics">'+
    '<section><strong>✨ '+t('Imagination','想象力')+' · '+S.wonder+'</strong><p>'+t('Imagination advances the legendary collection. Each wish has its own milestone; combos and epic wonders unlock later tiers.','想象力可以推进传奇愿望图鉴，每项有独立门槛；后期还需要发现建筑组合与大型奇观。')+'</p></section>'+
-   '<section><strong>♥ '+t('Harmony','友爱')+' · '+S.peace+'/10</strong><p>'+t('Preferences affect residents’ moods, and each neighbour who dislikes a wish costs harmony (up to 2; legendary wishes cost harmony too). Low harmony (3 or less) can start a town dispute, which you can resolve or embrace.','居民喜好影响心情，每位不喜欢这个愿望的邻居都会让友爱下降（最多 2 点；传奇愿望也会消耗友爱）。友爱降至 3 或以下时，可能出现居民争议，你可以协调，也可以任由小镇放飞。')+'</p></section>'+
+   '<section><strong>♥ '+t('Harmony','友爱')+' · '+S.peace+'/10</strong><p>'+t('Preferences affect residents’ moods, and each neighbour who dislikes a wish costs harmony (up to 2; legendary wishes cost harmony too). Every legendary build also costs 1 harmony each night after, so chasing them all wears the town down. Low harmony (3 or less) can start a town dispute, which you can resolve or embrace.','居民喜好影响心情，每位不喜欢这个愿望的邻居都会让友爱下降（最多 2 点；传奇愿望也会消耗友爱）。每座传奇建筑之后每晚还会让友爱 −1，全都追着建，小镇会吃不消。友爱降至 3 或以下时，可能出现居民争议，你可以协调，也可以任由小镇放飞。')+'</p></section>'+
    '<section><strong>✦ '+t('Discoveries','发现')+' · '+S.found.length+'</strong><p>'+t('Two related neighboring wishes produce a combination. Three connected wishes can create a town-wide spectacle.','相邻的两个相关愿望触发组合；三个连成一片的相关愿望可能创造整个城市的奇观。')+'</p></section>'+
    '</div><h3>'+t('Found combinations','已发现的组合')+'</h3>'+
    (S.found.length?'<div class="inspect-found">'+S.found.map(c=>'<span>✦ '+quote(t(c.en,c.zh))+'</span>').join('')+'</div>':'<div class="inspect-empty">'+t('Nothing yet. Try placing two related wishes side by side.','还没有。试试把两个相关的愿望建在一起。')+'</div>')+
