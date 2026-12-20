@@ -2766,7 +2766,7 @@ const UI = {
   condenseGuardianPrep(opts,en){
     const card=document.querySelector('#panel .card');const mode=card?.querySelector('.capture-mode-picker');if(!card||!mode)return;
     card.classList.add('cb-guardian-prep');
-    let best=0;try{best=Number(JSON.parse(localStorage.getItem('starbell_vip_bells_v1')||'{}')?.[opts.guardianId])||0;}catch{}
+    const best=window.StarbellVipChimes?.guardianBest?.(opts.guardianId)||0;
     const echo=document.createElement('div');echo.className='cb-prep-echo';
     const bells=document.createElement('span');bells.className='cb-prep-bells';bells.setAttribute('aria-label',(en?'Best bell rating: ':'最佳星铃评价：')+best+'/3');bells.textContent='●'.repeat(best)+'○'.repeat(3-best);
     const tip=document.createElement('span');const key=window.__game?.isTouch?'':(en?' (G)':'（G 键）');tip.textContent=en?'Ring the Starbell'+key+' on the guardian\'s second chime to cancel its attack. Cracked bells must be dodged.':'守卫第二声铃响时敲响星铃'+key+'可抵消攻击；裂铃只能闪避。';

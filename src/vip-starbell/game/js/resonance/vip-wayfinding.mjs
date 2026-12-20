@@ -1,4 +1,5 @@
 // VIP Starbell wayfinding: the main-quest Starbell compass and bell ratings for the bridge and echo puzzles.
+import {syncChimes} from "./vip-chimes.mjs?v=vip-story-5";
 const LEGACY="starbell_vip_puzzle_bells_v1",CLAIM="starbell_vip_puzzle_bells_claim_v1";
 const names=["","一","二","三"];
 const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&typeof v==="object"?v:null;}catch(_){return null;}};
@@ -44,7 +45,7 @@ export function rateSpatial(sp){
 export function puzzleRating(sp){
  const r=rateSpatial(sp);if(!r)return null;
  const all=best(),prev=all[sp.operation]||0;
- if(r.bells>prev){all[sp.operation]=r.bells;globalThis.State?.save?.();}
+ if(r.bells>prev){all[sp.operation]=r.bells;globalThis.State?.save?.();syncChimes();}
  const top=Math.max(prev,r.bells);
  return {bells:r.bells,text:["星铃评价："+names[r.bells]+"铃 · "+r.unit[0]+" "+r.count+" 次"+(prev?" · 最佳 "+names[top]+"铃":""),"Starbell rating: "+r.bells+"/3 · "+r.count+" "+(r.count===1?r.unit[1].replace(/s$/,""):r.unit[1])+(prev?" · best "+top+"/3":"")]};
 }

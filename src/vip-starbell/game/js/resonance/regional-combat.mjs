@@ -1,3 +1,4 @@
+import {recordGuardian} from "./vip-chimes.mjs?v=vip-story-5";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
 import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=chapter-pressure-20261129";
 import {activateCompanionTalents} from "./companion-talents.mjs";
@@ -358,12 +359,10 @@ function install(){
  window.addEventListener("keydown",e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.key?.toLowerCase()!=="g"||e.target?.closest?.("input,textarea,select,[contenteditable]"))return;const g=window.__game,b=g?.battle;if(g?.scene!=="battle"||!b?.regionalCombat||document.querySelector("#panel.open"))return;e.preventDefault();echoTap(b,e.timeStamp||performance.now());});
  window.addEventListener("pointerdown",()=>{if(window.__game?.battle?.regionalCombat)unlockEcho();},{capture:true,passive:true});
  // Bell Rating (VIP): 1-3 bells from echo accuracy and knockouts, never from clear time.
- const BELL_KEY="starbell_vip_bells_v1";
  function bellRating(b,id){
   const s=b.regionalCombat?.echo||{},eligible=s.eligible||0,hits=s.hits||0,ko=(b.team||[]).some(f=>!f.alive),ratio=eligible?hits/eligible:0;
   const count=!ko&&eligible>=2&&ratio>=.8?3:!ko||ratio>=.5?2:1;
-  let best={};try{best=JSON.parse(localStorage.getItem(BELL_KEY)||"{}")||{};}catch{}
-  const before=Number(best[id])||0;if(count>before){best[id]=count;try{localStorage.setItem(BELL_KEY,JSON.stringify(best));}catch{}}
+  const before=recordGuardian(id,count);
   return {count,hits,eligible,ko,record:count>before&&before>0,best:Math.max(before,count),chords:s.chords||0};
  }
  const bellSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1.6 1.6 0 0 1 1.6 1.6v.5a6 6 0 0 1 4.4 5.8v3.6l1.7 2.6H4.3L6 14.5v-3.6a6 6 0 0 1 4.4-5.8v-.5A1.6 1.6 0 0 1 12 3Zm-2.3 15.2h4.6a2.3 2.3 0 0 1-4.6 0Z"/></svg>';
