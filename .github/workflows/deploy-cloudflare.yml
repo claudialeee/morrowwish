@@ -14,6 +14,7 @@ on:
       - 'scripts/stage-starbell-production.mjs'
       - 'scripts/starbell-production-pin.json'
       - 'scripts/starbell-vip-pin.json'
+      - 'scripts/stage-starbell-vip.mjs'
       - 'scripts/fetch-cat-music.sh'
       - 'scripts/discovery.mjs'
       - 'cloudflare-pages/wrangler.jsonc'
