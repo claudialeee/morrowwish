@@ -2670,13 +2670,19 @@ const UI = {
     return (en?'Starting: ':'首发：')+starters+bench;
   },
   battlePrepSkillMarkup(team,en){
+    // Same E label as the battle button: an empty slot still fires the starter pounce.
+    const lead=(team||[])[0];
+    let eSkill=null;
+    try{if(lead&&window.Skills?.ensureLoadout){Skills.ensureLoadout(lead);eSkill=Skills.skillById?.(lead.loadout?.[2])||null;}}catch(e){}
+    const eName=eSkill?(en?(window.CatBondI18n?.translate?.(eSkill.name)||eSkill.name):eSkill.name):(en?'Dash Pounce':'疾扑冲刺');
     const controls=[
       ['🧶',en?'Basic · click/J':'普攻 · 左键/J',
         en?'Fluffy yarn balls build ultimate charge.':'投掷毛线球攻击，积攒必杀能量。'],
       ['🧶',en?'Q · Skill 1':'Q · 技能一',
         en?'Use the active cat’s first equipped skill.':'使用当前猫咪装备的第一个技能。'],
-      ['💨',en?'E · Skill 2':'E · 技能二',
-        en?'Use the active cat’s second equipped skill.':'使用当前猫咪装备的第二个技能。'],
+      ['💨','E · '+eName,
+        eSkill?(en?'Use the active cat’s second equipped skill.':'使用当前猫咪装备的第二个技能。')
+          :(en?'A quick lunge that hits the wild cat and slips past attacks.':'快速扑向野猫造成伤害，并短暂闪过攻击。')],
       ['◎',en?'Lock target':'锁定目标',
         en?'Lock onto or switch the wild-cat target.':'锁定或切换要攻击的野猫。'],
       ['🌀',en?'Dodge · Space':'闪避 · 空格',
@@ -3221,6 +3227,7 @@ const UI = {
       <p class="sub center">${totalText} · ${goalText}</p>
       ${(firstAdventure||wildSp.rarity==='SSR')?'<details class="prep-advanced first-capture-rewards"><summary><strong>'+(english?'Battle rewards & stats':'战斗奖励与详情')+'</strong><span>'+(english?'Expand':'展开')+'</span></summary>':''}
       ${performance?'<div class="battle-grade grade-'+grade+'"><b>'+grade+'</b><div><strong>'+gradeLabel+'</strong><small>'+battleResult+' · '+performance.combo+' '+(english?'best combo':'最高连击')+'</small>'
+         +(window.CBBefriend?.resultLine?.(performance,english)||'')
          +(missed.length?'<small class="grade-explain">'+(english?'For S: ':'距离S级：')+missed.slice(0,2).join(' · ')+'</small>':'')+(performance.autoUsed?'<small class="grade-explain">'+(performance.autoExceptional
            ?(english?'Exceptional automatic performance!':'自动战斗发挥出色！')
            :this.rankSHelp(wildSp.rarity,true))+'</small>':'')+'</div></div>':''}
