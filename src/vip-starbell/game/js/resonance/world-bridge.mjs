@@ -8,7 +8,7 @@ import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-5";
 import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=vip-story-5";
 import {applySideEvent} from "./side-adventures.mjs?v=work-closure-20261127-r3";
 import {applyDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
-import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=boss-dialogue-assets-20261129";
+import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-5";
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 const fail=reason=>({ok:false,reason}),stages=["sendA","receiveB","sendB","receiveA"];
 const scentTrail=Object.freeze([

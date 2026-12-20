@@ -33,7 +33,7 @@ export function homeConversation(id,view,profile,snapshot){
  if(id==="muling"){
   const c=snapshot?.choices||{},base=muling[c["library:M-04"]]||q.normal;
   const responses={
-   "sky:S-04":{joke:["那天你还想把两罐罐罐都吃掉呢。","I haven't forgotten what you said about eating both cans!"],company:["谢谢你那天安静地陪我坐着。","Thank you for sitting quietly beside me that day."],search:["那天在云海，你说等记起来了就回花园吃罐罐。今天终于等到了。","In the clouds, you promised we'd share canned fish in the garden when you remembered. Today's finally the day."]},
+   "sky:S-04":{joke:["那天你还想把两罐都吃掉呢。","That day you wanted to eat both cans, remember?"],company:["谢谢你那天安静地陪我坐着。","Thank you for sitting quietly beside me that day."],search:["那天在云海，你说等记起来了就回花园吃罐罐。今天终于等到了。","In the clouds, you promised we'd share canned fish in the garden when you remembered. Today's finally the day."]},
    "library:M-03":{details:["你问过的事实，我都会如实告诉你。","I'll tell you the truth about everything you asked."],hurt:["那天你问我还有什么没说。以后我不会再瞒着你了。","You asked what else I was keeping from you. I won't hide things from you again."],space:["我会给你需要的时间。","I'll give you the time you need."]},
    "finale:B-01":{stop:["谢谢你让我停下来听见大家。","Thank you for asking me to stop and listen."],challenge:["你提醒我不能替任何人决定。","You reminded me not to decide for anyone else."]},
    "epilogue:E-02":{listen:["阿婆说门铃还有点歪，我明天再去看看。","Gran says her doorbell's a bit crooked. I'll check it tomorrow."],help:["谢谢你陪我完成第一次修复。","Thank you for joining my first repair."],space:["等阿婆愿意见我了，我再过去。","I'll visit Gran when she's ready to see me."]}

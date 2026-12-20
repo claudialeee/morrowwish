@@ -1033,29 +1033,29 @@ export const campaign = {
         {
           "speaker": "yuanfan",
           "text": {
-            "zh": "去月镜书库？月门就在两座高岛中间。最近的风向有些古怪。",
-            "en": "Going to Moonmirror Library? The moon gate is between those high islands, but the winds have been strange lately."
+            "zh": "去月镜书库？月门就在那两座高岛中间！我能行！这股风我认识！",
+            "en": "The Moonmirror Library? The moon gate's between those two high islands! I can do it! I know this wind!"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "真的非得飞过去吗？",
-            "en": "Do we really have to fly there?"
+            "zh": "……真的非得飞过去吗？",
+            "en": "…Do we really have to fly?"
           }
         },
         {
           "speaker": "lingyu",
           "text": {
-            "zh": "两座岛之间没有桥，只能滑翔。先练习一下，我会带你们走今天安全的风路。",
-            "en": "There's no bridge between the islands, so we have to glide. Practice first; I'll show you today's safe wind route."
+            "zh": "两座岛之间没有桥，只能滑翔。先练两圈，今天哪股风踩得住，我带你们走。",
+            "en": "There's no bridge between the islands, so we glide. Two practice laps first. I'll take you along whichever wind holds today."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "好。你们飞慢一点。",
-            "en": "Okay. Just don't fly too fast."
+            "zh": "……好。你们飞慢一点。",
+            "en": "…Okay. Just fly slowly."
           }
         }
       ],
@@ -1081,22 +1081,29 @@ export const campaign = {
         {
           "speaker": "lingyu",
           "text": {
-            "zh": "月牙岩那边的风比较稳。",
-            "en": "The wind near the crescent rock is steadier."
+            "zh": "远帆，跟紧我。月牙岩那边风稳。",
+            "en": "Finn, stay close. The wind's steady by the crescent rock."
           }
         },
         {
           "speaker": "yuanfan",
           "text": {
-            "zh": "月门就在后面！可云瀑挡住了路。古铃也在那里。",
-            "en": "The moon gate is beyond it! The cloudfall blocks the way, and the bell is there too."
+            "zh": "月门就在云瀑后面！古铃也在那儿——就是过不去。",
+            "en": "The moon gate's right behind the cloudfall! The bell's there too. We just can't get through."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "我们先飞到那边看看。",
-            "en": "Let's fly over and see."
+            "zh": "先飞过去看看——慢慢来。",
+            "en": "Let's fly over and take a look. Slowly."
+          }
+        },
+        {
+          "speaker": "yuanfan",
+          "text": {
+            "zh": "姐，你总替我决定往哪飞。",
+            "en": "Sis, you always decide where I fly."
           }
         }
       ],
@@ -1116,7 +1123,7 @@ export const campaign = {
         {
           "id": "train",
           "label": {
-            "zh": "让翎羽陪同飞行",
+            "zh": "让翎羽陪着飞",
             "en": "Glide with Wren"
           },
           "npc": "lingyu",
@@ -1140,8 +1147,8 @@ export const campaign = {
         {
           "speaker": "yuanfan",
           "text": {
-            "zh": "我们安全降落了！沿前面的石路往月门走。古铃旁还有一团回响挡着路。",
-            "en": "We landed safely! Follow the stone path toward the moon gate. An echo is blocking the bell."
+            "zh": "落地啦！沿石路往月门走。古铃旁边还有团回响挡着。",
+            "en": "We landed! Follow the stone path to the moon gate. There's an echo blocking the bell."
           }
         },
         {
@@ -1154,21 +1161,21 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "……我还在发抖。刚才听见你摇铃，我就知道你还在。谢谢你没有丢下我。",
-            "en": "…I'm still shaking. When I heard your bell, I knew you were still there. Thank you for not leaving me."
+            "zh": "……还在抖。刚才听见你摇铃，我就知道你还在。",
+            "en": "…Still shaking. When I heard your bell, I knew you were still there."
           }
         },
         {
           "speaker": "lingyu",
+          "text": {
+            "zh": "风路安全了。……远帆，下次你挑风。",
+            "en": "The wind route's safe. …Finn, next time you pick the wind."
+          },
           "afterOperations": [
             "battle:gale-guardian",
             "repair:sky",
             "melody:sky"
-          ],
-          "text": {
-            "zh": "古铃已经恢复，风路安全了。先去观景台歇会儿吧。",
-            "en": "The bell is restored and the wind route is safe. Rest at the lookout first."
-          }
+          ]
         }
       ],
       "requires": [
@@ -1188,44 +1195,44 @@ export const campaign = {
       "id": "sky:S-04",
       "chapter": "sky",
       "title": {
-        "zh": "留给你的那罐罐罐",
-        "en": "A can saved for someone"
+        "zh": "留给谁的那一罐？",
+        "en": "Who Is the Extra Can For?"
       },
       "previous": "sky:S-03",
       "lines": [
         {
           "speaker": "muling",
           "text": {
-            "zh": "以前有只猫答应我，忙完就回花园一起吃罐罐。",
-            "en": "A cat once promised to come home and share some canned fish when our work was done."
+            "zh": "以前有只猫答应我，忙完就回花园，一起吃罐头。",
+            "en": "A cat once promised me they'd come back to the garden when the work was done, and we'd eat together."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "另一罐是给它留的？",
-            "en": "Is that why you brought two cans?"
+            "zh": "所以你总多带一罐？",
+            "en": "So that's why you always bring an extra can?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "嗯。一直都留着。",
-            "en": "Yes. I always kept one ready."
+            "zh": "嗯。一直留着。",
+            "en": "Mm. I've kept one ever since."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "那今天就一起吃罐罐吧。别让你一个猫等着。",
-            "en": "Then let's share them today. You don't have to wait alone."
+            "zh": "今天一起吃。你别再一只猫干等了。",
+            "en": "Let's eat together today. Don't wait around alone anymore."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "……好。你先挑喜欢的。",
-            "en": "…Okay. Pick whichever you like."
+            "zh": "……好。你先挑。",
+            "en": "…Okay. You pick first."
           }
         }
       ],
@@ -1247,8 +1254,8 @@ export const campaign = {
           "npc": "muling",
           "method": "tea-company",
           "label": {
-            "zh": "陪她吃罐罐",
-            "en": "Share some canned fish"
+            "zh": "陪她吃罐头",
+            "en": "Eat with her"
           }
         },
         {
@@ -1256,8 +1263,8 @@ export const campaign = {
           "npc": "muling",
           "method": "tea-search",
           "label": {
-            "zh": "答应帮她找朋友",
-            "en": "Offer to find her friend"
+            "zh": "答应帮她找那位朋友",
+            "en": "Offer to find that friend"
           }
         }
       ],
@@ -1271,15 +1278,15 @@ export const campaign = {
           {
             "speaker": "player",
             "text": {
-              "zh": "那我把两罐都吃掉，你明天就可以少带一罐啦！",
-              "en": "Then I'll eat both, and tomorrow you'll only have to bring one!"
+              "zh": "那我两罐都吃了，你明天就少背一罐啦！",
+              "en": "Then I'll eat both, and tomorrow you'll have one less to carry!"
             }
           },
           {
             "speaker": "muling",
             "text": {
-              "zh": "噗……还是给我留一罐吧。",
-              "en": "Pfft… leave me one, would you?"
+              "zh": "噗……（轻点两下铃坠）还是给我留一罐吧。",
+              "en": "Pfft… (two taps on her pendant) Leave me one, would you?"
             }
           }
         ],
@@ -1294,8 +1301,8 @@ export const campaign = {
           {
             "speaker": "muling",
             "text": {
-              "zh": "好。慢慢吃。",
-              "en": "Okay. Take your time."
+              "zh": "……（轻点两下铃坠）嗯。慢慢吃。",
+              "en": "…(two taps on her pendant) Mm. Take your time."
             }
           }
         ],
@@ -1303,15 +1310,15 @@ export const campaign = {
           {
             "speaker": "player",
             "text": {
-              "zh": "等找到解决灾难的办法，我们也帮你找找它吧。",
-              "en": "Once we find a way to stop the disaster, let's look for your friend too."
+              "zh": "等事情过去，我帮你找那位朋友。",
+              "en": "When this is over, I'll help you find that friend."
             }
           },
           {
             "speaker": "muling",
             "text": {
-              "zh": "……好。",
-              "en": "…Okay."
+              "zh": "……（轻点两下铃坠）好。……它很挑的。",
+              "en": "…(two taps on her pendant) Okay. …It's picky, you know."
             }
           }
         ]
@@ -1329,29 +1336,29 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "请问，书库有当年星铃灾难的记录吗？",
-            "en": "Excuse me, does the library have records of the old Star Bell disaster?"
+            "zh": "我的同伴在外面等……千灯城的烬婆说，那只提灯的猫在这儿借过书？",
+            "en": "My companion's waiting outside… Ember in Lantern City said the cat with the lamp borrowed a book here?"
           }
         },
         {
           "speaker": "baikan",
           "text": {
-            "zh": "有呀。前些天也有只猫来查过，还问我怎么打开星铃的封印。",
-            "en": "Yes. Someone came to read them recently and asked how to open the Star Bell's seal."
+            "zh": "借阅簿上写着：七个冬天前，两只猫借了同一本封印旧谱。前些天，又有只披斗篷的猫借了它。",
+            "en": "The ledger says: seven winters ago, two cats borrowed the same old seal score. A few days ago, a cloaked cat borrowed it again."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "封印？这次的灾难难道不是意外？",
-            "en": "A seal? Could the new disaster be something other than an accident?"
+            "zh": "封印？……所以这次的黑雾，不是自己冒出来的？",
+            "en": "A seal? …So this mist didn't just appear on its own?"
           }
         },
         {
           "speaker": "baikan",
           "text": {
-            "zh": "我也不确定。书库里留着当年的记录和借阅簿，进去看看吧。",
-            "en": "I'm not sure either. The library keeps the old records and the borrowing ledger. Let's look inside."
+            "zh": "进来吧。书库规定：先擦爪子。",
+            "en": "Come in. Library rule: wipe your paws first."
           }
         }
       ],
@@ -1372,29 +1379,29 @@ export const campaign = {
         {
           "speaker": "baikan",
           "text": {
-            "zh": "欢迎！当年的记录在镜廊里面。",
-            "en": "Welcome! The records from those days are in the mirror gallery."
+            "zh": "欢迎。当年的记录都在镜廊里头。",
+            "en": "Welcome. The records from those days are all in the mirror gallery."
           }
         },
         {
           "speaker": "moye",
           "text": {
-            "zh": "这些镜子能保存过去发生的事。最近它们却总照出不该有的东西。",
-            "en": "These mirrors preserve scenes from the past. Lately they've been showing things that shouldn't be there."
+            "zh": "镜子不会说谎，但会挑着说。最近它们老照出不该有的东西。",
+            "en": "Mirrors never lie. They just pick what to say. Lately they keep showing things that shouldn't be there."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "我们想知道上次灾难是怎么结束的。",
-            "en": "We want to learn how the last disaster ended."
+            "zh": "（小声）你干嘛把兜帽拉起来？……算了。我们想知道上次是怎么结束的。",
+            "en": "(whispering) Why'd you pull your hood up? …Never mind. We want to know how it ended last time."
           }
         },
         {
           "speaker": "baikan",
           "text": {
-            "zh": "沿镜廊往里走，小心别跟错了影子。",
-            "en": "Follow the gallery, and be careful not to follow the wrong reflection."
+            "zh": "沿着镜廊往里走，别跟错了影子。",
+            "en": "Follow the gallery in, and don't follow the wrong reflection."
           }
         }
       ],
@@ -1420,29 +1427,29 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "刚才那两个暮铃一模一样！",
-            "en": "Those two Lunas looked exactly alike!"
+            "zh": "刚才镜子里那两个你，一模一样！",
+            "en": "Those two of you in the mirror looked exactly alike!"
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "我换了位置，你就转过来了。另一个却没动。",
-            "en": "I moved, and you turned toward me. The other one didn't."
+            "zh": "我一摇铃，你就回头了。另一个却没动。",
+            "en": "When I rang, you turned around. The other one didn't move."
           }
         },
         {
           "speaker": "moye",
           "text": {
-            "zh": "镜中那个假影不会回应铃声。里面还有黑雾，堵住了古铃和档案室的路。",
-            "en": "The false image in the mirror didn't answer the bell. There's still mist inside, blocking the bell and the archive."
+            "zh": "假影不会应铃。里头还有黑雾，把古铃和档案室都堵住了。",
+            "en": "A false reflection doesn't answer the bell. There's still mist inside, blocking the bell and the archive."
           }
         },
         {
           "speaker": "baikan",
           "text": {
-            "zh": "镜子恢复正常了！现在可以看看真正的旧记录。",
-            "en": "The mirrors are back to normal! Now we can see the real records."
+            "zh": "镜子正常了！这下能看真正的旧记录了。",
+            "en": "The mirrors are back to normal! Now we can read the real records."
           },
           "afterOperations": [
             "battle:mirror-guardian"
@@ -1474,57 +1481,57 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "暮铃！画里的两只猫……是我们吗？",
-            "en": "Luna! The two cats in this painting… are they us?"
+            "zh": "画里的两只猫……是我们吗？",
+            "en": "The two cats in this painting… is that us?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "嗯。以前我们一起守护星铃，晚上就回花园吃罐罐。",
-            "en": "Yes. We used to look after the Star Bell together and share canned fish in the garden every evening."
+            "zh": "嗯。（摘下兜帽）……你叫小曦。以前我们一起守星铃。",
+            "en": "Mm. (She lowers her hood.) …Your name is Sunny. We used to keep the Star Bell together."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "那我怎么什么都不记得了？",
-            "en": "Then why can't I remember any of it?"
+            "zh": "小曦……那我怎么什么都不记得？",
+            "en": "Sunny… then why can't I remember anything?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "那天陨星砸碎了星铃，六座古铃也全坏了。黑雾里跑出来一只噬忆兽，到处吞食记忆。",
-            "en": "A fallen star shattered the Star Bell and damaged all six ancient bells. The Memory Devourer emerged from the mist and began swallowing memories."
+            "zh": "七年前，一颗落星砸裂了星铃，铃舌碎成了两半。",
+            "en": "Seven years ago a falling star cracked the Star Bell, and its tongue broke in two."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "本来，六座古铃一起响就能对付它。可当时黑雾已经涌进城镇，根本来不及修铃。",
-            "en": "Normally, the six bells ringing together could stop it. But the mist had already reached the towns. There was no time to restore them."
+            "zh": "裂缝里钻出一只噬忆兽，专吃猫的记忆。六座古铃全哑了，来不及修。",
+            "en": "A Memory Devourer crawled out of the crack and ate cats' memories. All six bells went silent. There was no time to mend them."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "你只好把自己的记忆封进星铃，困住了噬忆兽。临走前还说，要我给你留一罐最喜欢的罐罐……",
-            "en": "You sealed your own memories inside the Star Bell to trap the Devourer. Before you left, you asked me to save you a can of your favorite fish…"
+            "zh": "你拿自己的记忆当锁，把它关进了星铃。走之前说，给你留一罐最爱吃的。",
+            "en": "You used your own memories as the lock and shut it inside the Star Bell. Before you went, you said: save me a can of my favourite."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "原来那罐罐罐，是给我留的呀。可是，我怎么从星铃里出来的？我的记忆为什么没回来？",
-            "en": "So that can was waiting for me. But how did I get out of the Star Bell? Why didn't my memories come back?"
+            "zh": "原来那一罐……是给我留的。可我是怎么出来的？",
+            "en": "So that can… was for me. But how did I get out?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "你的记忆还在星铃里。我们去看看书库的记录吧。",
-            "en": "Your memories are still inside the Star Bell. Let's look at the library records."
+            "zh": "……先看记录。",
+            "en": "…Let's look at the records first."
           }
         },
         {
@@ -1560,8 +1567,8 @@ export const campaign = {
           "npc": "muling",
           "method": "identity-hurt",
           "label": {
-            "zh": "想知道更多关于星铃的事",
-            "en": "Learn more about the Star Bell"
+            "zh": "你为什么一直装作不认识我？",
+            "en": "Why did you pretend not to know me?"
           }
         },
         {
@@ -1600,15 +1607,15 @@ export const campaign = {
           {
             "speaker": "player",
             "text": {
-              "zh": "也许记录里有我回来的线索。",
-              "en": "Maybe the records have a clue about how I came back."
+              "zh": "你为什么一直装作不认识我？",
+              "en": "Why did you keep pretending you didn't know me?"
             }
           },
           {
             "speaker": "muling",
             "text": {
-              "zh": "嗯，去看看吧。",
-              "en": "Mm. Let's look."
+              "zh": "……你醒来什么都不记得。我不想吓着你。",
+              "en": "…You woke up remembering nothing. I didn't want to frighten you."
             }
           }
         ],
@@ -1617,14 +1624,14 @@ export const campaign = {
             "speaker": "player",
             "text": {
               "zh": "让我自己待一会儿。等会儿再去看记录。",
-              "en": "I need a moment alone. I'll look at the record in a bit."
+              "en": "I need a moment alone. I'll look at the records in a bit."
             }
           },
           {
             "speaker": "muling",
             "text": {
-              "zh": "好，我在附近等你。",
-              "en": "Okay. I'll wait nearby."
+              "zh": "好。我就在附近。",
+              "en": "Okay. I'll be nearby."
             }
           }
         ]
@@ -1642,71 +1649,71 @@ export const campaign = {
         {
           "speaker": "baikan",
           "text": {
-            "zh": "暮铃，你终于又来啦！你上次在这里一待就是好多天，连古铃旧谱都翻了个遍。",
-            "en": "Luna, you're back! Last time you spent days here, reading every old book about the bells."
+            "zh": "……暮铃？原来是你。斗篷换了，铃坠没换。",
+            "en": "…Luna? So it was you. New cloak, same pendant."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "原来你早就在找我的记忆了。",
-            "en": "So you've been looking for my memories all this time."
+            "zh": "前些天借封印旧谱的，是你？",
+            "en": "You were the one who borrowed the seal score?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "嗯。我想让你记起以前的事。",
-            "en": "Yes. I wanted you to remember our life before."
+            "zh": "……嗯。我想让你记起来。",
+            "en": "…Mm. I wanted you to remember."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "奇怪……日志说，我回来的那天，六地又出现了黑雾。为什么偏偏是那一天呢？",
-            "en": "Strange… The log says the mist returned to all six regions on the day I came back. Why that very day?"
+            "zh": "日志上写着，我回来那天，六地又起了黑雾。怎么偏偏是那天？",
+            "en": "The log says the mist came back to all six lands on the day I returned. Why that day of all days?"
           }
         },
         {
           "speaker": "baikan",
           "text": {
-            "zh": "那天星铃的封印松动了。你的记忆应该还留在里面。",
-            "en": "The Star Bell's seal loosened that day. Your memories should still be inside."
+            "zh": "那天星铃的封印松了一道缝。我只管记，从不问为什么。这次我该问的。",
+            "en": "The Star Bell's seal cracked open that day. I only record, I never ask why. This time I should have."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "难怪我能唤醒古铃，却什么都不记得。可是封印为什么会松动呢？",
-            "en": "No wonder I can awaken the bells but can't remember anything. But why did the seal loosen?"
+            "zh": "封印怎么会自己松？……暮铃？",
+            "en": "How does a seal loosen on its own? …Luna?"
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "先把最后一座古铃修好吧。等到了中央星铃，我们就能找到答案了。",
-            "en": "Let's restore the last bell first. Once we reach the Star Bell, we'll find the answer."
+            "zh": "……（轻点两下铃坠）先把最后一座古铃修好。到了星铃那儿，我都告诉你。",
+            "en": "…(two taps on her pendant) Let's mend the last bell first. At the Star Bell, I'll tell you everything."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "好！先帮大家把记忆找回来。",
-            "en": "Okay! Let's help everyone get their memories back first."
+            "zh": "……好。可是到了星铃那儿，你得把话说完。",
+            "en": "…Okay. But at the Star Bell, you finish what you started saying."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "我们去找墨页吧。",
-            "en": "Let's find Quill."
+            "zh": "走吧，去找墨页。",
+            "en": "Come on, let's find Quill."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "好。",
-            "en": "Okay."
+            "zh": "嗯。",
+            "en": "Mm."
           }
         }
       ],
@@ -1717,8 +1724,8 @@ export const campaign = {
         {
           "id": "anger",
           "label": {
-            "zh": "先帮助大家",
-            "en": "Help everyone first"
+            "zh": "你为什么不早告诉我？",
+            "en": "Why didn't you tell me sooner?"
           },
           "npc": "muling",
           "method": "anger"
@@ -1726,8 +1733,8 @@ export const campaign = {
         {
           "id": "distance",
           "label": {
-            "zh": "再想想这些线索",
-            "en": "Think about the clues"
+            "zh": "先自己想一想",
+            "en": "Think it over alone"
           },
           "npc": "muling",
           "method": "distance"
@@ -1735,8 +1742,8 @@ export const campaign = {
         {
           "id": "understand",
           "label": {
-            "zh": "谢谢暮铃一直陪伴",
-            "en": "Thank Luna for being here"
+            "zh": "谢谢你一直陪着我",
+            "en": "Thank you for staying with me"
           },
           "npc": "muling",
           "method": "understand"
@@ -1752,15 +1759,15 @@ export const campaign = {
           {
             "speaker": "player",
             "text": {
-              "zh": "只剩一座古铃了，我们加油！",
-              "en": "Just one bell left. We can do it!"
+              "zh": "你为什么不早告诉我？",
+              "en": "Why didn't you tell me sooner?"
             }
           },
           {
             "speaker": "muling",
             "text": {
-              "zh": "嗯。",
-              "en": "Mm."
+              "zh": "……我怕你又一个人去做决定。",
+              "en": "…I was afraid you'd decide alone again."
             }
           }
         ],
@@ -1768,15 +1775,15 @@ export const campaign = {
           {
             "speaker": "player",
             "text": {
-              "zh": "我想再理一理这些线索。",
-              "en": "I want to think these clues over."
+              "zh": "我想自己理一理。",
+              "en": "I need to sort this out on my own."
             }
           },
           {
             "speaker": "muling",
             "text": {
-              "zh": "好，我等你。",
-              "en": "Okay. I'll wait for you."
+              "zh": "好。我在门口等你。",
+              "en": "Okay. I'll wait by the door."
             }
           }
         ],
@@ -1784,15 +1791,15 @@ export const campaign = {
           {
             "speaker": "player",
             "text": {
-              "zh": "谢谢你一直陪我。",
-              "en": "Thank you for staying with me."
+              "zh": "不管怎样，谢谢你一直陪着我。",
+              "en": "Whatever happened, thank you for staying with me."
             }
           },
           {
             "speaker": "muling",
             "text": {
-              "zh": "……我也很高兴能和你一起走。",
-              "en": "…I'm happy to be here with you, too."
+              "zh": "……该说谢谢的是我。",
+              "en": "…I'm the one who should be thanking you."
             }
           }
         ]
@@ -1810,36 +1817,36 @@ export const campaign = {
         {
           "speaker": "moye",
           "text": {
-            "zh": "好消息！五座古铃都恢复了。那些地方的猫也慢慢想起了自己的家。",
-            "en": "Good news! Five ancient bells are restored, and the cats in those places are remembering their homes."
+            "zh": "好消息！五座古铃都响了，那些地方的猫也慢慢想起了家。",
+            "en": "Good news! Five ancient bells are ringing, and cats in those places are remembering their homes."
           }
         },
         {
           "speaker": "moye",
           "text": {
-            "zh": "只剩最后一座。六座都响起来，就能打开通往中央星铃的路。",
-            "en": "Only one bell remains. When all six ring, the way to the Star Bell will open."
+            "zh": "只差最后一座。六座都响，通往中央星铃的路就开了。",
+            "en": "Just one to go. When all six ring, the road to the Star Bell will open."
           }
         },
         {
           "speaker": "baikan",
           "text": {
-            "zh": "最后一座就在星坠原。",
-            "en": "The last bell is in Starfall."
+            "zh": "最后一座在星坠原。还有——旧谱缺了一页，被谁撕走了。",
+            "en": "The last one is in Starfall. And one more thing: a page is missing from the old score. Someone tore it out."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "太好了！暮铃，我们再帮最后一个地方。",
-            "en": "Great! Luna, let's help one last place."
+            "zh": "暮铃，最后一个地方了，我们一起去。",
+            "en": "Luna, it's the last place. Let's go together."
           }
         },
         {
           "speaker": "muling",
           "text": {
             "zh": "……嗯。就差最后一座了。",
-            "en": "…Yes. Just one more."
+            "en": "…Mm. Just one more."
           }
         }
       ],

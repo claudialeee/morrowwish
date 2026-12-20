@@ -60,7 +60,7 @@ function appendArchive(card){
  card.querySelector(".rb-dex-archive")?.remove();
  const s=state(),p=s.resonance,completed=new Set(p?.completed||[]);
  const entries=[
-  ["library:M-02",["镜厅记录","Mirror room records"],["已辨认镜面中的记录；真实记忆与影像必须交叉验证。","Mirror records examined. Memories and images must be cross-checked."]],
+  ["library:M-02",["镜厅记录","Mirror room records"],["镜子会挑着照。看到的，要和记得的对一对。","Mirrors pick what to show. Check what you see against what you remember."]],
   ["library:M-03",["身份揭晓","Identity revealed"],["暮铃确认曾认识旅行者；旅行者曾将自己留在星铃中。","Luna confirmed knowing the traveler, who once left themself inside the Star Bell."]],
   ["starfall:F-02",["星坠记录","Starfall records"],["已调查星图与灾变记录。","Star map and catastrophe records investigated."]],
   ["starfall:F-03",["中央星铃计划","The central bell plan"],["暮铃想借众猫的记忆让旅行者归来。","Luna intended to use every cat's memories to bring the traveler back."]],
@@ -73,7 +73,7 @@ function appendArchive(card){
  for(const [id,label,description] of entries){const row=node("div","rb-dex-entry");row.dataset.archiveScene=id;row.append(node("strong","",tr(...label)),node("p","",tr(...description)));archive.append(row);}
  if(completed.has("library:M-02")){
   const notes=node("details","rb-dex-rhythms");notes.append(node("summary","",tr("伙伴的回应节拍","Companion reply rhythms")));
-  notes.append(node("p","",tr("每只已收录猫咪的习惯节拍，取自真实战斗判别规则。","Each recorded companion's rhythm uses the actual battle identification rule.")));
+  notes.append(node("p","",tr("每只猫打架时的节拍，都记在这儿。","Every cat's rhythm in a fight is written down here.")));
   for(const cat of s.cats.filter(x=>s.dex?.[x.species]>0))notes.append(stat(window.State.catName(cat),echoHabit(cat).toFixed(2)+" s"));
   archive.append(notes);
  }
@@ -187,9 +187,9 @@ function records(){
  ["forest:R-04","第二座古铃","The second bell","眠根林的古铃也认得你。暮铃说六座古铃都连着中央星铃，话说到一半就停了。小铃又往千灯城颤。","Rootsleep's bell knew you too. Luna said all six bells are tied to the Star Bell, then stopped mid-sentence. Your little bell now trembles toward Lantern City."],
  ["forge:E-04","提灯的猫","The cat with the lamp","烬婆说，七年前也闹过影子。有只提灯的猫把影子叫了回来，离城前在月镜书库借过书。书库的入口在云脊群岛。","Ember says the shadows ran loose seven years ago too. A cat with a lamp called them home, and borrowed a book from the Moonmirror Library before leaving. The library's entrance is in the Skyspine Isles."],
  ["sky:S-04","留给谁的那一罐？","Who is the extra can for?","暮铃总多摆一罐。她说，是留给一位约好回花园的朋友。","Luna always sets out an extra can. She says it's for a friend who promised to come back to the garden."],
- ["library:M-03","第一位守铃人","The first Bellkeeper","当年星铃被落星砸碎，你自愿留下记忆阻止灾难。","When the Star Bell was shattered, you gave up your own memories to stop the disaster."],
- ["library:M-04","谁松开了锁","Who loosened the lock","暮铃为了唤醒你松开了锁，放出回响，使遗忘再次发生。","Luna loosened the lock to wake you, releasing echoes and causing the forgetting to return."],
- ["library:M-05","另一种办法","Another way","六座古铃恢复后可以共同压制中央回响，不必用其他猫的记忆交换。","With all six bells restored, they can hold back the central echo without trading anyone's memories."],
+ ["library:M-03","守铃者小曦","Sunny the Bellkeeper","你叫小曦，曾和暮铃一起守星铃。七年前落星砸裂星铃，你拿自己的记忆当锁，把噬忆兽关了进去。","Your name is Sunny, and you kept the Star Bell with Luna. Seven years ago a falling star cracked it, and you used your own memories as the lock to shut the Memory Devourer inside."],
+ ["library:M-04","没署名的借阅","An unsigned loan","前些天借走封印旧谱的，是暮铃。你回来那天，封印松了一道缝。她说，到了星铃那儿再说。","Luna was the one who borrowed the seal score a few days ago. On the day you came back, the seal cracked open. She says she'll explain at the Star Bell."],
+ ["library:M-05","旧谱缺了一页","A missing page","五座古铃都响了，只差星坠原。封印旧谱缺了一页，不知被谁撕走了。","Five bells ring again; only Starfall is left. A page has been torn out of the seal score."],
  ["finale:B-04","找回过去","Your memories","你找回过去的记忆，也没有忘记现在的伙伴。","You recovered the past without forgetting the friends made along the way."]
  ].filter(([id])=>completed.has(id));if(clues.length||s.sunlitGarden?.exploration?.nameplate||s.resonance?.openingMet){host.append(node("h3","",tr("旅途线索","Journey clues")));if(s.sunlitGarden?.exploration?.nameplate||s.resonance?.openingMet){const row=node("section","rb-dex-entry");row.append(node("strong","",tr("旧门牌","The old door sign")),node("p","",tr("花园旧门牌上只有磨损的爪印，无法辨认原来的主人。","Only worn paw marks remain on the old garden sign; the original owner is unknown.")));host.append(row);}for(const [id,zh,en,detailZh,detailEn] of clues){const row=node("section","rb-dex-entry");row.dataset.identityClue=id;row.append(node("strong","",tr(zh,en)),node("p","",tr(detailZh,detailEn)));if(id==="harbor:H-05"){const route=node("p","",tr("已知路线：风铃镇 → 眠根林。沿镇北的小路就能抵达。","Known route: Windchime Town → Rootsleep Forest. Follow the trail north of town."));route.style.fontSize="0.92em";row.append(route);}host.append(row);}}
  const keeps=earnedKeepsakes(s.resonanceExploration?.interactions),gardenNames={"ear-flower":["耳尖的小花","Little flower"],"golden-seed":["浅金色种子","Golden seed"],"fish-cake":["鱼饼","Fish cake"],"old-garden-postcard":["旧花园明信片","Old garden postcard"],"windblown-chart":["风中的航图","Windblown chart"],"revisit-qilan":["栖蓝的新航图","Skye’s new route chart"],"revisit-yahe":["芽禾的月叶新芽","Fern’s moonleaf sprout"],"revisit-xiaomao":["小栗的歪耳灯","Pip’s crooked-ear lantern"]};

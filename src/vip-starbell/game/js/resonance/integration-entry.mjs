@@ -1,6 +1,6 @@
 import "./narrative-host.mjs?v=vip-story-5";
 import "./npc-world.mjs?v=vip-story-5";
-import "./ambient-play.mjs?v=garden-trust-20261129";
+import "./ambient-play.mjs?v=vip-story-5";
 import "./world-runtime.mjs?v=vip-story-5";
 import "./title-entry.mjs?v=vip-story-5";
 // The prologue uses living discoveries instead of a standalone bell prop.
