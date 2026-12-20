@@ -870,3 +870,7 @@ body:has(#townInspector:not([hidden])) #mw-game-settings{visibility:hidden!impor
  .app #preview{height:27px!important;min-height:27px!important;max-height:27px!important;overflow:hidden!important;flex-wrap:nowrap!important;white-space:nowrap}
  .app #preview .preview-gain,.app #preview .preview-door{display:none!important}
 }
+/* VIP: built wish names wrap onto two lines instead of being cut to "Cat Freed…". */
+#mapWrap.world .tile.built .tile-name{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.08;overflow-wrap:anywhere;word-break:normal}
+/* VIP: on phones the settings dock sits over the ending's top lines; the ending has its own actions. */
+@media(max-width:700px){body:has(#end.show) #mw-game-settings{visibility:hidden!important}}

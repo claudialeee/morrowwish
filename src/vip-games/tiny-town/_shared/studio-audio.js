@@ -295,7 +295,7 @@ if(typeof originalMetric==='function')window.arcadeMetric=function(name,...args)
 document.addEventListener('pointerdown',e=>{
  if(!enabled||!unlocked)return;
  const target=e.target;
- if(target.closest?.('[data-mw-audio], [data-mw-music], #sound, .lab-mute, #board'))return;
+ if(target.closest?.('[data-mw-audio], [data-mw-music], #sound, .lab-mute, #board, .freedom-collect'))return;
  if(target.closest?.('canvas')){if(route==='cat-bond')return;effect(route==='flip-dash'?'flip':route==='parcel-panic'?'sort':'bubble');return}
  if(target.closest?.('button,[role="button"]'))effect(route==='elsewhere'?'page':route==='tiny-town'?'build':'tap');
 },false);

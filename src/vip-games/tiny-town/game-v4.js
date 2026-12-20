@@ -11,10 +11,10 @@ const LEGENDARY_RULES=[
 ];
 const LEGENDARY_WISHES=LEGENDARY_RULES.map(rule=>rule.id);
 const LEGENDARY_POWERS={
- star:{wonder:30,peace:2,mood:[3],boost:2,scene:'stars',theme:'sky',en:'The whole town gathers under a dazzling starry sky. Nora cheers up!',zh:'全城一起看流星雨，Nora 的心情大幅提升！'},
- night:{wonder:35,peace:2,mood:[1,4],boost:3,scene:'festival',theme:'party',en:'An all-night festival lights up the town. Leo and Kai are delighted!',zh:'整条街变成不打烊的夜市，Leo 和 Kai 开心极了！'},
- tower:{wonder:45,peace:3,mood:'all',boost:1,scene:'train',theme:'sky',en:'The town floats higher. Every resident feels a little lighter!',zh:'小镇飘向云端，全体居民心情 +1！'},
- flight:{wonder:65,peace:3,mood:'all',boost:2,scene:'train',theme:'sky',en:'Everyone takes flight, and a special sky-city ending awaits!',zh:'全体居民飞上天空，获得专属的「天空自由城」结局！'}
+ star:{wonder:20,peace:0,mood:[3],boost:2,scene:'stars',theme:'sky',en:'The whole town gathers under a dazzling starry sky. Nora cheers up!',zh:'全城一起看流星雨，Nora 的心情大幅提升！'},
+ night:{wonder:24,peace:-1,mood:[1,4],boost:3,scene:'festival',theme:'party',en:'An all-night festival lights up the town. Leo and Kai are delighted!',zh:'整条街变成不打烊的夜市，Leo 和 Kai 开心极了！'},
+ tower:{wonder:30,peace:-1,mood:'all',boost:1,scene:'train',theme:'sky',en:'The town floats higher. Every resident feels a little lighter!',zh:'小镇飘向云端，全体居民心情 +1！'},
+ flight:{wonder:42,peace:-1,mood:'all',boost:2,scene:'train',theme:'sky',en:'Everyone takes flight, and a special sky-city ending awaits!',zh:'全体居民飞上天空，获得专属的「天空自由城」结局！'}
 };
 
 function legendaryRule(id){return LEGENDARY_RULES.find(rule=>rule.id===id);}
@@ -329,7 +329,7 @@ function renderPeople(){
  $('legendCount').textContent=S.legends.length+'/'+legends.length;
 }
 function runAnomaly(){
- if(S.peace>2||S.hadRevolt||S.day<3)return;
+ if(S.peace>3||S.hadRevolt||S.day<3)return;
  S.hadRevolt=true;overlays.push({kind:'revolt'});send('town_social_crisis',{week:S.day});
 }
 function relocate(pos){
@@ -436,7 +436,9 @@ function wishEffect(card){
   const bold=!isLegendary&&S.law==='wonder'&&card.peace<0;
  const cozy=S.law==='care'&&card.peace>0&&S.lastComfortDay!==S.day;
  const power=LEGENDARY_POWERS[card.id],variety=wonderStyleBonus(card);
- return {wonder:card.joy+(bold?6:0)+(cozy?4:0)+(power?.wonder||0)+variety.extra,peace:(isLegendary?Math.max(0,card.peace):card.peace)-(bold?1:0)+(cozy?1:0)+(power?.peace||0),cozy,power,variety};
+ // Every neighbour who dislikes the wish makes the town a little less harmonious (shown on the card).
+ const critics=Math.min(2,residents.filter(r=>r.dislikes.includes(card.id)).length);
+ return {wonder:card.joy+(bold?6:0)+(cozy?4:0)+(power?.wonder||0)+variety.extra,peace:card.peace-critics-(bold?1:0)+(cozy?1:0)+(power?.peace||0),cozy,power,variety};
 }
 function activateLegendaryPower(card,power,effect){
  if(!power)return;
@@ -688,7 +690,9 @@ function showOverlay(){
  }else if(o.kind==='legend'){
   const l=o.legend;$('storyKicker').textContent=t('A CITY-SIZED MIRACLE!','城市级奇观诞生！');$('storyTitle').textContent=t(l.en,l.zh);
   $('storyBody').textContent=t(l.captionEn,l.captionZh)+'  +'+(65+(S.law==='dream'?30:0))+' '+t('imagination','想象力');
-  const scene={cat:'meadow',sky:'train',party:'festival',art:'meadow',calm:'sea',chaos:'stars'}[l.vibe]||'meadow';
+  // Scene per wonder: the galaxy and the flying town must not reuse the railway picture.
+  const own={'garden+star+pond':'stars','garden+tower+star':'mountain','flight+garden+tower':'mountain','park+pond+library':'meadow','beach+park+pond':'sea'}[l.ids.join('+')];
+  const scene=own||{cat:'meadow',sky:'train',party:'festival',art:'meadow',calm:'sea',chaos:'stars'}[l.vibe]||'meadow';
   $('storyImage').innerHTML='<div class="wonder-film" data-vibe="'+l.vibe+'">'+(window.TownFreedom?.svg?.(scene)||illustrate(l.vibe))+
   '<span class="wonder-super-icon">'+l.icon+'</span><div class="wonder-particles" aria-hidden="true">✧ ✦ ✧ ✦</div></div>';
   button(t('Explore the transformed town','探索全新小镇'),nextOverlay);
