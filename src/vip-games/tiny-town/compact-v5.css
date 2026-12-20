@@ -861,7 +861,8 @@ html.mw-fs-active[data-mw-fullscreen-game="tiny-town"] .app{overflow:hidden!impo
  html:not(.mw-fs-active) .app .map-panel,html:not(.mw-fs-active) .app .world{flex:0 0 auto}
  html:not(.mw-fs-active) .app .board{height:min(calc(100vw - 34px),330px)!important;width:min(calc(100vw - 34px),330px)!important}
  html:not(.mw-fs-active) .app .overlay,html:not(.mw-fs-active) .app #freedomModal,html:not(.mw-fs-active) .app .town-inspector{position:fixed}
- /* In studio fullscreen the play area already scrolls; keep the map at a tappable size there too. */
+ /* In studio fullscreen the stage becomes the scroll area, so a tappable-size map never pushes rows or the neighbours off-screen. */
+ html.mw-fs-active[data-mw-fullscreen-game="tiny-town"] .app .stage{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
  html.mw-fs-active .app .map-panel,html.mw-fs-active .app .world{flex:0 0 auto!important;min-height:0}
  html.mw-fs-active .app .board{height:min(calc(100vw - 40px),300px)!important;width:min(calc(100vw - 40px),300px)!important}
 }
