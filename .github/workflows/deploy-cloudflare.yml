@@ -635,7 +635,7 @@ jobs:
           done
           # The code lives only in the Cloudflare Pages secret; the authorized half needs a matching GitHub secret.
           if [ -z "$VIP_ACCESS_CODE" ]; then
-            echo "::notice::GitHub secret VIP_ACCESS_CODE is not set; skipped the authorized VIP probe. Anonymous and public checks ran."
+            echo "::warning::GitHub secret VIP_ACCESS_CODE is not set; skipped the authorized VIP probe. Anonymous and public checks ran."
           else
             jar="$RUNNER_TEMP/mw-vip-cookie.txt"
             accepted=$(curl -sS --max-time 20 -c "$jar" -o "$RUNNER_TEMP/mw-vip-auth.json" -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data "{\"code\":\"$VIP_ACCESS_CODE\"}" "$origin/vip/auth")
@@ -665,8 +665,13 @@ jobs:
       - name: Verify all eight VIP games render in real Chromium
         env:
           VIP_ACCESS_CODE: ${{ secrets.VIP_ACCESS_CODE }}
+          VIP_ONLY: ${{ steps.scope.outputs.vip_only }}
         run: |
-          if [ -z "$VIP_ACCESS_CODE" ]; then echo "::notice::GitHub secret VIP_ACCESS_CODE is not set; skipped the authorized VIP render check."; exit 0; fi
+          # A VIP-only release relies on this check, so it fails without the secret instead of passing unchecked.
+          if [ -z "$VIP_ACCESS_CODE" ]; then
+            if [ "$VIP_ONLY" = true ]; then echo "::error::VIP-only release needs GitHub secret VIP_ACCESS_CODE to run the VIP render check."; exit 1; fi
+            echo "::warning::GitHub secret VIP_ACCESS_CODE is not set; skipped the authorized VIP render check."; exit 0
+          fi
           echo "::add-mask::$VIP_ACCESS_CODE"
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
