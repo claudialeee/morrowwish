@@ -87,6 +87,12 @@ function rand(seed){let n=seed>>>0;return ()=>{n=(n+0x6d2b79f5)>>>0;let v=n;v=Ma
 function sample(arr,seed){let a=[...arr],r=rand(seed);for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function adjacent(a,b){return Math.abs(a%5-b%5)+Math.abs(Math.floor(a/5)-Math.floor(b/5))===1;}
 function pair(a,b){return combinations.find(x=>x.key===[a,b].sort().join('+'));}
+const sfx=kind=>{try{window.MorrowwishAudio?.effect?.(kind);}catch{}};
+// Residents whose home touches this plot react to the wish built there.
+function nextDoor(id,pos){
+ const near=HOME.map((h,k)=>adjacent(pos,h)?S.homeResidents[k]:-1).filter(i=>i>=0);
+ return {fans:near.filter(i=>residents[i].likes.includes(id)),critics:near.filter(i=>residents[i].dislikes.includes(id))};
+}
 
 /* Wish Cascade 4.5: dramatic triplet wonders, citizens, meaningful town charter,
    daily promises, one repair move, and consequences beyond arbitrary points. */
@@ -253,9 +259,9 @@ function showNeighborStory(day){
 }
 
 const petitions={
- 2:{zh:'Mia 想看看某种新奇的组合',en:'Mia hopes to see an unexpected combination',passes:()=>S.found.length>=1},
- 4:{zh:'Leo 想举办更有趣的活动',en:'Leo dreams of two surprising discoveries',passes:()=>S.found.length>=2},
- 6:{zh:'Nora 想看看一座真正的奇观',en:'Nora hopes to witness a breathtaking wonder',passes:()=>S.legends.length>=1}
+ 2:{zh:'Mia 想看到一个奇妙组合',en:'Mia hopes to see one combination',passes:()=>S.found.length>=1},
+ 4:{zh:'Leo 想看到两个奇妙组合',en:'Leo dreams of two combinations',passes:()=>S.found.length>=2},
+ 6:{zh:'Nora 想亲眼看到一座大型奇观',en:'Nora hopes to see one epic wonder',passes:()=>S.legends.length>=1}
 };
 function shouldPromise(day){return petitions[day]||null;}
 function connectedLegend(legend){
@@ -297,7 +303,7 @@ function processResidents(card){
 function updatePromise(day){
  const p=shouldPromise(day);if(!p)return;
  const success=p.passes();S.promiseHistory.push({day,success});
- if(success){S.wonder+=17;S.peace=Math.min(10,S.peace+1);news('The town kept its promise. +17 wonder!','兑现了全体居民的小愿望！奇想 +17。');send('town_petition_met',{week:day});}
+ if(success){S.wonder+=17;S.peace=Math.min(10,S.peace+1);news('The town kept its promise. Imagination +17, harmony +1!','兑现了邻居的心愿！想象力 +17、友爱 +1。');send('town_petition_met',{week:day});}
  else{news('A dream for another day. Tomorrow is still yours.','没实现也没关系。自由的日子还有很多。');send('town_petition_missed',{week:day});}
 }
 function renderPeople(){
@@ -309,6 +315,8 @@ function renderPeople(){
  }).join('');
  const p=shouldPromise(S.day);
  $('petition').innerHTML=p?'<b>💌 '+t('A neighbor has a dream','邻居的自由心愿')+'</b><span>'+t(p.en,p.zh)+'</span><small>'+t('Make it happen for a bonus. Or follow your own dream.','实现会有额外惊喜；不做也没关系。')+'</small>':'<b>✨ '+t('Build a town with personality','打造有自己性格的小镇')+'</b><span>'+t('Your neighbors have feelings and opinions.','居民会对每个愿望做出不同反应。')+'</span>';
+ const request=$('requestNotice');
+ if(request){request.hidden=!p||S.ended||!S.started;if(p)request.textContent='💌 '+t(p.en,p.zh)+' · '+t('do it today: imagination +17, harmony +1','今天做到：想象力 +17、友爱 +1');}
  $('moveWish').hidden=S.day<3||S.ended||S.relocateUsed;
  $('moveWish').textContent=S.relocateFrom===null?t('↔ Move one building (once per town)','↔ 免费搬迁一次建筑'):t('Choose an empty plot to move here','点击空地完成搬迁');
  $('moveWish').classList.toggle('chosen',selected==='relocate');
@@ -351,6 +359,39 @@ function finalLayers(){
  return collections+scenic;
 }
 
+const ALBUM_KEY='tiny-town-album-v1',GRADES=['C','B','A','S'];
+const comboKeys=new Set(combinations.map(c=>c.key)),wonderKeys=new Set(legends.map(l=>l.ids.join('+')));
+function loadAlbum(){
+ let a={};try{a=JSON.parse(localStorage.getItem(ALBUM_KEY)||'{}')||{};}catch{a={};}
+ const keep=(list,ok)=>Array.isArray(list)?[...new Set(list.filter(x=>typeof x==='string'&&ok(x)))]:[];
+ return {endings:keep(a.endings,k=>Object.hasOwn(endings,k)),wonders:keep(a.wonders,k=>wonderKeys.has(k)),combos:keep(a.combos,k=>comboKeys.has(k)),
+  towns:Number.isSafeInteger(a.towns)&&a.towns>0?a.towns:0,best:GRADES.includes(a.best)?a.best:''};
+}
+function recordAlbum(){
+ const a=loadAlbum(),wonders=S.legends.map(l=>l.ids.join('+')),combos=S.found.map(c=>c.key);
+ const added={ending:!a.endings.includes(S.ending),wonders:wonders.filter(k=>!a.wonders.includes(k)),combos:combos.filter(k=>!a.combos.includes(k))};
+ a.endings=[...new Set([...a.endings,S.ending])];a.wonders=[...new Set([...a.wonders,...wonders])];a.combos=[...new Set([...a.combos,...combos])];
+ a.towns+=1;if(GRADES.indexOf(S.grade)>GRADES.indexOf(a.best))a.best=S.grade;
+ try{localStorage.setItem(ALBUM_KEY,JSON.stringify(a));}catch{}
+ return {album:a,fresh:added};
+}
+const ENDING_ICONS={cat:'🐈',sky:'🏝️',party:'🎆',art:'🎨',calm:'🌺',coast:'🏖️',roaming:'🚂',flight:'🪽',chaos:'🌈'};
+function albumLine(a){return t('Endings '+a.endings.length+'/'+Object.keys(endings).length+' · Wonders '+a.wonders.length+'/'+legends.length+' · Combos '+a.combos.length+'/'+combinations.length,'结局 '+a.endings.length+'/'+Object.keys(endings).length+' · 奇观 '+a.wonders.length+'/'+legends.length+' · 组合 '+a.combos.length+'/'+combinations.length);}
+function albumMarkup(record){
+ const a=record.album,f=record.fresh,news=[];
+ if(f.ending)news.push(t('a new ending','新结局 1 个'));
+ if(f.wonders.length)news.push(t(f.wonders.length+' new wonder'+(f.wonders.length>1?'s':''),'新奇观 '+f.wonders.length+' 座'));
+ if(f.combos.length)news.push(t(f.combos.length+' new combo'+(f.combos.length>1?'s':''),'新组合 '+f.combos.length+' 个'));
+ const slots=Object.keys(endings).map(k=>a.endings.includes(k)?'<span class="album-slot found'+(k===S.ending?' current':'')+'" title="'+esc(t(endings[k][1],endings[k][0]))+'"><b>'+ENDING_ICONS[k]+'</b><small>'+esc(t(endings[k][1],endings[k][0]))+'</small></span>':'<span class="album-slot locked" title="'+esc(t('Not found yet','尚未解锁'))+'"><b>?</b><small>'+t('Not found yet','尚未解锁')+'</small></span>').join('');
+ return '<section class="town-album" aria-label="'+esc(t('Town album','小镇相册'))+'"><header><strong>📖 '+t('Town album','小镇相册')+'</strong><span>'+t(a.towns+' towns · best grade '+a.best,'已建 '+a.towns+' 座小镇 · 最佳评级 '+a.best)+'</span></header>'+
+  '<p class="album-progress">'+albumLine(a)+'</p>'+
+  '<p class="album-new">'+(news.length?t('New this town: ','本局新收录：')+news.join(t(', ','、')):t('Nothing new this time. Different neighbours and wishes lead to other endings.','这次没有新收录。换一种愿望和邻居组合，会走向别的结局。'))+'</p>'+
+  '<div class="album-slots">'+slots+'</div></section>';
+}
+function renderAlbumIntro(){
+ const el=$('albumIntro');if(!el)return;const a=loadAlbum();
+ el.hidden=!a.towns;if(a.towns)el.textContent='📖 '+t('Your album','你的小镇相册')+' · '+albumLine(a);
+}
 function fresh(){const seed=(Date.now()^Math.floor(Math.random()*1000000000))>>>0;const homeResidents=randomizeNeighbors(seed);return {seed,homeResidents,day:1,places:[],found:[],legends:[],wonder:0,peace:6,news:[],events:[],mutation:'',celebration:'',lastBuilt:-1,highlight:-1,journeys:[],memories:[],legendaryUnlocked:[],lastLegendDay:-1,scenic:'meadow',moods:residents.map(()=>4),tensions:0,law:'care',lastComboDay:-1,lastComfortDay:-1,promiseHistory:[],neighborArc:null,neighborChoice:null,neighborMoments:[],relocateUsed:false,relocateFrom:null,hadRevolt:false,advanceAfterOverlay:false,ended:false,started:false,ending:''};}
 function offers(){
  if(S.day===1){
@@ -399,7 +440,7 @@ function activateLegendaryPower(card,power,effect){
  indexes.forEach(i=>{S.moods[i]=Math.min(6,S.moods[i]+power.boost);});
  S.mutation=power.theme;S.celebration=card.icon;S.scenic=power.scene;
  news(power.en,power.zh);
- overlays.push({kind:'legendaryBuild',card,power,effect});
+ overlays.push({kind:'legendaryBuild',card,power,effect});setTimeout(()=>sfx('discover'),200);
  send('town_legendary_power_used',{wish:card.id,week:S.day,bonus_wonder:power.wonder,bonus_harmony:power.peace});
 }
 function newPairs(id,pos){return S.places.filter(p=>adjacent(pos,p.pos)).map(p=>pair(id,p.id)).filter(c=>c&&!S.found.some(f=>f.key===c.key));}
@@ -465,14 +506,14 @@ function renderBoard(){
  const board=$('board');board.innerHTML='';
  const placed=new Map(S.places.map(p=>[p.pos,byId[p.id]]));
  for(let p=0;p<25;p++){
-  const home=HOME.includes(p),residentIndex=home?S.homeResidents[HOME.indexOf(p)]:null,tenant=residentIndex!==null?residents[residentIndex]:null,center=p===CENTER,building=placed.get(p),moving=selected==='relocate',free=!!selected&&!home&&!center&&!building&&(!moving||S.relocateFrom!==null),combos=free&&!moving?newPairs(selected,p):[];
+  const home=HOME.includes(p),residentIndex=home?S.homeResidents[HOME.indexOf(p)]:null,tenant=residentIndex!==null?residents[residentIndex]:null,center=p===CENTER,building=placed.get(p),moving=selected==='relocate',free=!!selected&&!home&&!center&&!building&&(!moving||S.relocateFrom!==null),combos=free&&!moving?newPairs(selected,p):[],door=free&&!moving?nextDoor(selected,p):{fans:[],critics:[]};
   const tile=document.createElement('button');tile.type='button';tile.dataset.pos=p;
-  tile.className='tile'+(home?' house resident-home':'')+(center?' plaza':'')+(building?' built':'')+(free?' target':'')+(combos.length?' jackpot':'')+(moving&&building?' movable':'')+(p===S.lastBuilt?' just-built':'')+(p===S.highlight?' combo-spark':'');
+  tile.className='tile'+(home?' house resident-home':'')+(center?' plaza':'')+(building?' built':'')+(free?' target':'')+(combos.length?' jackpot':'')+(door.critics.length?' door-critic':door.fans.length?' door-fan':'')+(moving&&building?' movable':'')+(p===S.lastBuilt?' just-built':'')+(p===S.highlight?' combo-spark':'');
    if(tenant)tile.dataset.resident=residentIndex;
    if(building)tile.dataset.building=building.id;
   tile.disabled=!free&&!(moving&&building)&&!home;tile.setAttribute('aria-label',tenant?tenant.name+t("'s home. View resident profile.",'的家，点击查看居民档案。'):center?t('Town square','广场'):building?t(building.en,building.zh):t('Empty plot','空地'));
   let icon=home?'🏠':center?'⛲':building?building.icon:free?combos.length?'✦':'+':'·';
-  tile.innerHTML='<span class="tile-icon">'+icon+'</span>'+(home||center||building?'<span class="tile-name">'+(tenant?esc(tenant.name):center?t('Square','广场'):t(building.en,building.zh))+'</span>':'')+(tenant?'<span class="home-face">'+tenant.face+'</span>':'')+(building?'<span class="tile-people">'+residents.filter(r=>r.likes.includes(building.id)).slice(0,2).map(r=>r.face).join('')+'</span>':'')+(combos.length?'<span class="combo-dot">+'+combos.reduce((n,c)=>n+c.bonus,0)+'</span>':'');
+  tile.innerHTML='<span class="tile-icon">'+icon+'</span>'+(home||center||building?'<span class="tile-name">'+(tenant?esc(tenant.name):center?t('Square','广场'):t(building.en,building.zh))+'</span>':'')+(tenant?'<span class="home-face">'+tenant.face+'</span>':'')+(building?'<span class="tile-people">'+residents.filter(r=>r.likes.includes(building.id)).slice(0,2).map(r=>r.face).join('')+'</span>':'')+(combos.length?'<span class="combo-dot">+'+combos.reduce((n,c)=>n+c.bonus,0)+'</span>':'')+(door.critics.length?'<span class="door-note critic" title="'+esc(door.critics.map(i=>residents[i].name).join(', '))+'">😣'+door.critics.map(i=>residents[i].face).join('')+'</span>':door.fans.length?'<span class="door-note fan" title="'+esc(door.fans.map(i=>residents[i].name).join(', '))+'">♥'+door.fans.map(i=>residents[i].face).join('')+'</span>':'');
   if(tenant){tile.onclick=()=>window.TownV5?.openResident?.(residentIndex,'house');}
    else if(free||moving&&building){tile.onclick=()=>moving?relocate(p):place(p);if(!moving){tile.onmouseenter=()=>preview(p);tile.onfocus=()=>preview(p);}}
   board.appendChild(tile);
@@ -548,8 +589,8 @@ function renderNews(){
  $('discoveries').innerHTML=S.found.length?S.found.slice(-3).reverse().map(c=>'<span class="discovery">✦ '+esc(t(c.en,c.zh))+'</span>').join(''):'<span class="discover-empty">'+t('Secret combinations are hiding everywhere…','奇妙组合藏在地图的每个角落…')+'</span>';
 }
 function preview(pos){
- if(!selected||!byId[selected])return;const c=byId[selected],effect=wishEffect(c),extra=pos<0?[]:newPairs(selected,pos),gain=extra.reduce((n,q)=>n+q.bonus,0);
- $('preview').innerHTML='<b>'+c.icon+' '+esc(t(c.en,c.zh))+'</b><span>+'+effect.wonder+' '+t('imagination','想象力')+' · '+(effect.peace>=0?'+':'')+effect.peace+' '+t('harmony','友爱')+'</span>'+(gain?'<strong class="preview-gain">✦ '+extra.map(x=>esc(t(x.en,x.zh))).join('、')+' +'+gain+'</strong>':'');
+ if(!selected||!byId[selected])return;const c=byId[selected],effect=wishEffect(c),extra=pos<0?[]:newPairs(selected,pos),door=pos<0?{fans:[],critics:[]}:nextDoor(selected,pos),gain=extra.reduce((n,q)=>n+q.bonus,0);
+ $('preview').innerHTML='<b>'+c.icon+' '+esc(t(c.en,c.zh))+'</b><span>+'+effect.wonder+' '+t('imagination','想象力')+' · '+(effect.peace>=0?'+':'')+effect.peace+' '+t('harmony','友爱')+'</span>'+(gain?'<strong class="preview-gain">✦ '+extra.map(x=>esc(t(x.en,x.zh))).join('、')+' +'+gain+'</strong>':'')+(door.critics.length?'<strong class="preview-door critic">😣 '+esc(door.critics.map(i=>residents[i].name).join('、'))+' '+t('next door: harmony −'+door.critics.length,'住隔壁：友爱 −'+door.critics.length)+'</strong>':door.fans.length?'<strong class="preview-door fan">♥ '+esc(door.fans.map(i=>residents[i].name).join('、'))+' '+t('next door: imagination +'+4*door.fans.length,'住隔壁：想象力 +'+4*door.fans.length)+'</strong>':'');
 }
 function news(en,zh){S.news.unshift({en,zh});S.news=S.news.slice(0,2);}
 function place(pos){
@@ -560,6 +601,11 @@ function place(pos){
  S.peace=Math.min(10,Math.max(0,S.peace+effect.peace));
  if(effect.cozy)S.lastComfortDay=S.day;
  processResidents(card);
+ const door=nextDoor(card.id,pos);
+ door.fans.forEach(i=>{S.moods[i]=Math.min(6,S.moods[i]+1);S.wonder+=4;});
+ door.critics.forEach(i=>{S.moods[i]=Math.max(0,S.moods[i]-1);S.peace=Math.max(0,S.peace-1);});
+ sfx(matches.length?'combo':'build');
+ if(door.critics.length)setTimeout(()=>sfx('bad'),220);
  activateLegendaryPower(card,effect.power,effect);
  if(S.day===1)send('town_started',{week:1});
  send('town_week-'+S.day,{week:S.day,score:S.wonder});
@@ -582,7 +628,10 @@ function place(pos){
   const line=scenes[card.id]||[card.en+' found its place in town.',card.zh+'在小镇有了自己的位置。'];
   news((happy?happy.face+' ':'')+line[0],(happy?happy.face+' ':'')+line[1]);
  }
+ if(door.critics.length){const r=residents[door.critics[0]];news(r.face+' '+r.name+' can’t relax: '+card.en+' is right next door. Harmony −'+door.critics.length+'.',r.face+' '+r.name+' 没法安心：'+card.zh+'就建在家门口。友爱 −'+door.critics.length+'。');}
+ else if(door.fans.length){const r=residents[door.fans[0]];news(r.face+' '+r.name+' loves having '+card.en+' next door! Imagination +'+4*door.fans.length+'.',r.face+' '+r.name+' 超喜欢家门口的'+card.zh+'！想象力 +'+4*door.fans.length+'。');}
  const gained=discoverLegends();
+ if(gained.length)setTimeout(()=>sfx('discover'),260);
  gained.forEach(l=>overlays.push({kind:'legend',legend:l}));
  updatePromise(S.day);
  if(S.day===3||S.day===5)overlays.push({kind:'event',day:S.day});
@@ -633,7 +682,7 @@ function showOverlay(){
   button(t('Back to my amazing town','回去看看我的小镇'),nextOverlay);
  }else if(o.kind==='legend'){
   const l=o.legend;$('storyKicker').textContent=t('A CITY-SIZED MIRACLE!','城市级奇观诞生！');$('storyTitle').textContent=t(l.en,l.zh);
-  $('storyBody').textContent=t(l.captionEn,l.captionZh)+'  +'+(65+(S.law==='dream'?30:0))+' '+t('wonder','奇想');
+  $('storyBody').textContent=t(l.captionEn,l.captionZh)+'  +'+(65+(S.law==='dream'?30:0))+' '+t('imagination','想象力');
   const scene={cat:'meadow',sky:'train',party:'festival',art:'meadow',calm:'sea',chaos:'stars'}[l.vibe]||'meadow';
   $('storyImage').innerHTML='<div class="wonder-film" data-vibe="'+l.vibe+'">'+(window.TownFreedom?.svg?.(scene)||illustrate(l.vibe))+
   '<span class="wonder-super-icon">'+l.icon+'</span><div class="wonder-particles" aria-hidden="true">✧ ✦ ✧ ✦</div></div>';
@@ -642,11 +691,11 @@ function showOverlay(){
   $('storyKicker').textContent=t('CITY HALL EMERGENCY','市政厅紧急会议');$('storyTitle').textContent=t('The town is dividing!','居民开始争论不休！');
   $('storyBody').textContent=t('You have granted incredible freedom, but some people feel left out. Make a genuine tradeoff.','你让城市变得不可思议，但有居民觉得自己被忽视。现在必须做出取舍。');
   $('storyImage').innerHTML='<div class="event-picture">⚡　🏛️　💬</div>';
-  button(t('Protect shared spaces · harmony +4, wonder −12','保留公共空间 · 和谐 +4、奇想 −12'),()=>{S.peace=Math.min(10,S.peace+4);S.wonder=Math.max(0,S.wonder-12);S.events.push('reconcile');nextOverlay();});
-  button(t('Let the city run wild · wonder +35, harmony −1','让城市彻底放飞 · 奇想 +35、和谐 −1'),()=>{S.wonder+=35;S.peace=Math.max(0,S.peace-1);S.events.push('revolt');S.mutation='chaos';nextOverlay();},true);
+  button(t('Protect shared spaces · harmony +4, imagination −12','保留公共空间 · 友爱 +4、想象力 −12'),()=>{S.peace=Math.min(10,S.peace+4);S.wonder=Math.max(0,S.wonder-12);S.events.push('reconcile');nextOverlay();});
+  button(t('Let the city run wild · imagination +35, harmony −1','让城市彻底放飞 · 想象力 +35、友爱 −1'),()=>{S.wonder+=35;S.peace=Math.max(0,S.peace-1);S.events.push('revolt');S.mutation='chaos';nextOverlay();},true);
  }else if(o.kind==='combo'){
   const c=o.match;$('storyKicker').textContent=t('SECRET COMBINATION!','发现隐藏组合！');$('storyTitle').textContent=t(c.en,c.zh);
-  $('storyBody').textContent=t('Two little wishes made something much bigger. Wonder +'+c.bonus+'!','两个普通愿望竟碰出了新的奇迹！奇想 +'+c.bonus+'！');
+  $('storyBody').textContent=t('Two little wishes made something much bigger. Imagination +'+c.bonus+'!','两个普通愿望竟碰出了新的奇迹！想象力 +'+c.bonus+'！');
   $('storyImage').innerHTML='<div class="combination-reveal">'+byId[c.a].icon+' <span>＋</span> '+byId[c.b].icon+' <span>＝</span> ✦</div>';
   button(t('Amazing!','太妙了！'),nextOverlay);
  }else if(o.kind==='mutation'){
@@ -661,8 +710,8 @@ function showOverlay(){
   $('storyTitle').textContent=o.day===3?(quiet?t('Too much freedom?','自由是不是太吵了？'):t('Who owns the town square?','广场应该属于谁？')):t('Who decides what fun means?','谁来决定什么才叫好玩？');
   $('storyBody').textContent=unhappy.face+' '+unhappy.name+'：'+t(unhappy.en+' has started a petition. Some want a quiet corner, others want bigger celebrations. Choose a lasting direction.','「'+unhappy.zh+'」发起了请愿：有人想安静，有人想彻底放飞。你必须决定小镇未来的方向。');
   $('storyImage').innerHTML='<div class="event-picture">'+(o.day===3?'🌿　🏘️　🎶':'🎈　🎉　🌙')+'</div>';
-  button(t('Make room for everyone · harmony +2','照顾每个人 · 和谐 +2'),()=>chooseEvent('care'));
-  button(t('Go all out · wonder +24, harmony −2','玩个痛快 · 奇想 +24，和谐 −2'),()=>chooseEvent('wild'),true);
+  button(t('Make room for everyone · harmony +2, imagination +6','照顾每个人 · 友爱 +2、想象力 +6'),()=>chooseEvent('care'));
+  button(t('Go all out · imagination +24, harmony −2','玩个痛快 · 想象力 +24、友爱 −2'),()=>chooseEvent('wild'),true);
  }
 }
 function chooseEvent(decision){
@@ -684,7 +733,7 @@ function finish(){
  '<span class="end-centerpiece">'+(['flight','coast','roaming'].includes(S.ending)?eicon:(S.celebration||eicon))+'</span><div class="end-stamp">NO<br>MORE<br>MONDAYS</div><div class="end-memories">'+
  S.journeys.map(j=>'<span>'+(window.TownFreedom?.DATA?.[j]?.icon||'✦')+' '+esc(t(window.TownFreedom?.DATA?.[j]?.en||j,window.TownFreedom?.DATA?.[j]?.zh||j))+'</span>').concat(S.memories.map(m=>'<span>'+m.icon+'</span>')).join('')+'</div><div class="end-sky-portal">'+(window.TownFreedom?.svg?.(({flight:'train',coast:'sea',roaming:'train'})[S.ending]||S.scenic)||'')+'</div>'+endingDiorama()+'</div>'+
  '<div hidden>'+illustrate(S.ending)+'</div>';
- endingText();$('endLegacy').innerHTML=endingAchievements();$('end').classList.add('show');
+ endingText();S.albumRecord=recordAlbum();$('endLegacy').innerHTML=endingAchievements()+albumMarkup(S.albumRecord);$('end').classList.add('show');renderAlbumIntro();
  $('feedbackQuestion').hidden=false;$('feedbackThanks').hidden=true;render();
 }
 
@@ -833,7 +882,8 @@ function boot(){
  for(const [id,value] of [['feedbackFun','fun'],['feedbackConfusing','confusing'],['feedbackNotFun','not-fun']]){
   $(id).onclick=()=>{send('town_feedback-'+value);$('feedbackQuestion').hidden=true;$('feedbackThanks').hidden=false;};
  }
- window.addEventListener('morrowwish-language-change',()=>{render();endingText();if(overlays.length)showOverlay();});
+ window.addEventListener('morrowwish-language-change',()=>{render();endingText();renderAlbumIntro();if(S?.ended&&S.albumRecord)$('endLegacy').innerHTML=endingAchievements()+albumMarkup(S.albumRecord);if(overlays.length)showOverlay();});
+ renderAlbumIntro();
  window.addEventListener('pagehide',()=>{if(S?.started&&!S.ended)send('town_exit-week-'+S.day,{week:S.day});});
  render();
 }
