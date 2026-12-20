@@ -76,10 +76,18 @@
   audio.addEventListener('pause',()=>{if(enabled&&!document.hidden&&!audio.ended){blocked=!audio.error;sync()}});
   audio.addEventListener('error',()=>{
    if(audio.src.startsWith('blob:')){
-    // Only a stored copy that will not decode is dropped for the network copy. An aborted or interrupted load
-    // (e.g. iOS suspending media) keeps it; the next play() reloads it. play() also waits for a visible tab.
-    if(audio.error?.code===3||audio.error?.code===4){caches.delete(CACHE).catch(()=>{});setSrc(audio,track.url);if(enabled&&gestureSeen)play();}
-    else{blocked=true;sync();}
+    // iOS can interrupt a stored copy with any error code, so the first error only reloads it (play() waits for a
+    // visible tab). A repeated decode error drops the copy and fetches a fresh one, once per page; if that copy
+    // fails too it is streamed. Other repeated errors wait for the player's next tap, so nothing loops.
+    blobErrors++;blocked=true;sync();
+    const decode=audio.error?.code===3||audio.error?.code===4;
+    if(blobErrors===1){if(enabled&&gestureSeen)play();return}
+    if(decode&&!refetched){
+     refetched=true;
+     (window.caches?caches.delete(CACHE).catch(()=>{}):Promise.resolve()).then(()=>{clearSrc(audio);if(enabled&&gestureSeen)play()});
+     return;
+    }
+    if(decode){setSrc(audio,track.url);if(enabled&&gestureSeen)play();}
     return;
    }
    // Optional local recorded-CC0 fallback for Cat Bond if the CDN is offline.
@@ -94,27 +102,33 @@
   return audio;
  }
  // VIP: the Worker sends no-store, so the track is kept in Cache Storage after the first fetch.
- // Later visits play it from there; any storage failure falls back to the network URL.
+ // Later visits play it from there; without storage the track is still fetched whole and played from memory.
  const CACHE='mwvip-tiny-town-music-'+new URL(track.url,location.href).searchParams.get('h');
- let sourcing=null;
+ let sourcing=null,blobErrors=0,refetched=false;
  function setSrc(player,src){
   const old=player.getAttribute('src');
   if(old&&old!==src&&old.startsWith('blob:'))URL.revokeObjectURL(old);
   player.src=src;
  }
+ function clearSrc(player){
+  const old=player.getAttribute('src');
+  if(old?.startsWith('blob:'))URL.revokeObjectURL(old);
+  player.removeAttribute('src');player.load();sourcing=null;
+ }
  function resolveSource(){
   const net=track.url;
-  if(!window.caches||!window.isSecureContext)return Promise.resolve(net);
-  return caches.open(CACHE).then(async cache=>{
-   let res=await cache.match(net);
+  const open=window.caches&&window.isSecureContext?caches.open(CACHE).catch(()=>null):Promise.resolve(null);
+  return open.then(async cache=>{
+   let res=cache&&await cache.match(net).catch(()=>null);
    if(!res){
     res=await fetch(net,{credentials:'same-origin'});
     if(res.status!==200)return net; // Leave errors (e.g. an expired VIP session) to the audio element.
-    try{
+    if(cache)try{
      await cache.put(net,res.clone());
      for(const name of await caches.keys())if(name.startsWith('mwvip-tiny-town-music-')&&name!==CACHE)caches.delete(name);
     }catch{}
    }
+   // A whole-file blob plays without Range requests, which the Pages asset server answers with 200, not 206.
    return URL.createObjectURL(await res.blob());
   }).catch(()=>net);
  }
@@ -123,7 +137,7 @@
    const result=player.play();
    if(result&&typeof result.then==='function'){
     result.then(()=>{blocked=false;unavailable=false;sync()}).catch(e=>{
-     if(enabled){blocked=e?.name==='NotAllowedError'||e?.name==='AbortError';sync()}
+     if(enabled){blocked=['NotAllowedError','AbortError','NotSupportedError'].includes(e?.name);sync()}
     });
    }else{blocked=false;sync()}
   }catch{blocked=true;sync();return false}
@@ -140,8 +154,9 @@
    try{player.play()?.catch?.(()=>{})}catch{}
    return true;
   }
+  // After an error paused can still be false, so reload first; only a tap, a visible tab or pageshow gets here.
+  if(player.error){player.load();return start(player)}
   if(!player.paused){blocked=false;sync();return true}
-  if(player.error)player.load(); // Retry an interrupted load only on a tap, a visible tab or pageshow.
   return start(player);
  }
  function switchScene(next){
@@ -177,7 +192,7 @@
  }
  function toggle(){
   gestureSeen=true; // Only ever called from a player's tap on a music control.
-  if(enabled&&(blocked||audio?.paused||!audio))return play();
+  if(enabled&&(blocked||audio?.paused||!audio||audio?.error))return play();
   return setEnabled(!enabled);
  }
  function mount(){
@@ -199,7 +214,7 @@
   if(evt.type==='keydown'&&['Tab','Escape','Shift','Alt','Control','Meta'].includes(evt.key))return;
   if(evt.target?.closest?.('[data-mw-music], .mw-settings-music'))return; // Prevent pointerdown + click double-toggle.
   gestureSeen=true;
-  if(enabled&&(!audio||audio.paused))play();
+  if(enabled&&(!audio||audio.paused||audio.error))play();
  }
  document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
  document.addEventListener('keydown',unlock,true);
