@@ -861,13 +861,17 @@ html.mw-fs-active[data-mw-fullscreen-game="tiny-town"] .app{overflow:hidden!impo
  html:not(.mw-fs-active) .app .map-panel,html:not(.mw-fs-active) .app .world{flex:0 0 auto}
  html:not(.mw-fs-active) .app .board{height:min(calc(100vw - 34px),330px)!important;width:min(calc(100vw - 34px),330px)!important}
  html:not(.mw-fs-active) .app .overlay,html:not(.mw-fs-active) .app #freedomModal,html:not(.mw-fs-active) .app .town-inspector{position:fixed}
+ /* In studio fullscreen the play area already scrolls; keep the map at a tappable size there too. */
+ html.mw-fs-active .app .map-panel,html.mw-fs-active .app .world{flex:0 0 auto!important;min-height:0}
+ html.mw-fs-active .app .board{height:min(calc(100vw - 40px),300px)!important;width:min(calc(100vw - 40px),300px)!important}
 }
 /* VIP: the settings dock floats above everything; keep it off the open information panel. */
 body:has(#townInspector:not([hidden])) #mw-game-settings{visibility:hidden!important}
 /* VIP: on phones a plot gets focus on touch; a growing preview pushed the map down mid-tap and the tap
    landed on the plot above. Keep the preview one fixed line; combo and next-door info sit on the plot badges. */
 @media(max-width:700px){
- .app #preview{height:27px!important;min-height:27px!important;max-height:27px!important;overflow:hidden!important;flex-wrap:nowrap!important;white-space:nowrap}
+ .app .town-prompts #preview,.app #preview{height:27px!important;min-height:27px!important;max-height:27px!important;overflow:hidden!important;flex-wrap:nowrap!important;white-space:nowrap;min-width:0;max-width:100%}
+ .app .town-prompts #preview>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
  .app #preview .preview-gain,.app #preview .preview-door{display:none!important}
 }
 /* VIP: built wish names wrap onto two lines instead of being cut to "Cat Freed…". */
