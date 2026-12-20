@@ -32,6 +32,12 @@
   }
   function crossGardenExit(){if(!gardenExit())return false;return game.openWorldMap('harbor')===true;}
   function walkGardenExit(){const p=gardenExit();if(!p)return false;return game.yardWalkTo(p.x,p.y,crossGardenExit);}
+  // VIP: quest buttons ring a Starbell trail instead of walking; the player walks and taps the gate or the cat.
+  let gardenCompass=null;
+  function ringGardenCompass(x,y,message){gardenCompass={to:[x,y],started:performance.now(),owner:state()};window.MorrowwishAudio?.note?.(392,.24,.12);game.toast?.(message);return true;}
+  function paintGardenCompass(ctx,width,height){const c=gardenCompass,cat=game?.yardPlayer?.(),paint=window.VipStarbellCompassPaint;if(!c)return;if(c.owner!==state()||!cat||!paint||!paint(ctx,[cat.x/width,cat.y/height],[c.to[0]/width,c.to[1]/height],width,height,(performance.now()-c.started)/1000,1.2))gardenCompass=null;}
+  function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;return ringGardenCompass(p.x,p.y,{zh:'星铃指向花园出口。点地面走过去，再点「→ 风铃镇」。',en:'The Starbell points to the garden gate. Walk there, then tap "→ Windchime Town".'});}
+  function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(!hit||!game.yardExploreEnabled?.()||game.yardNear?.(hit.x,hit.groundY,.12)||window.CatBondResonance?.view?.()?.ending)return approachHomeNpc(id);return ringGardenCompass(hit.x,hit.groundY,{zh:'星铃指出了方向。点地面走过去，再点它对话。',en:'The Starbell points the way. Walk over, then tap them to talk.'});}
   function tryWalkExit(){const p=gardenExit(),cat=game?.yardPlayer?.();return !!(p&&cat&&Math.hypot(cat.x-p.x,cat.y-p.y)<12&&crossGardenExit());}
   function syncGardenExit(ctx,width,height){
     if(!exitMarker)return;
@@ -106,7 +112,7 @@
     if(ending){guide.style.setProperty('top','12px');guide.style.setProperty('bottom','auto');guide.style.setProperty('padding','4px');guide.style.setProperty('width','max-content');guide.style.setProperty('max-width','calc(100% - 24px)');guide.style.setProperty('background','transparent');guide.style.setProperty('box-shadow','none');guide.style.setProperty('border','0');}else{for(const prop of ['top','bottom','padding','width','max-width','background','box-shadow','border'])guide.style.removeProperty(prop);title.textContent=(en?'Main quest next: ':'主线下一步：')+(departure?(en?'Go to Windchime Town':'前往风铃镇'):talk?(en?'Talk to Luna':'与暮铃交谈'):(en?'Check the garden bell':'查看花园小铃'));guide.append(title);}
     const row=document.createElement('div');guide.append(row);
     const add=(zh,enText,action)=>{const b=document.createElement('button');b.type='button';b.textContent=en?enText:zh;b.onclick=()=>{if(active&&state()===visitedState)action()};row.append(b)};
-    if(talk){add('与暮铃交谈','Talk to Luna',()=>approachHomeNpc('muling'));row.lastElementChild.classList.add('sg-main-continue');}
+    if(talk){add('与暮铃交谈','Talk to Luna',()=>pointHomeNpc('muling'));row.lastElementChild.classList.add('sg-main-continue');}
     if(!epilogue&&!ending&&next&&talk&&!departure){
       hint.textContent=en?'Talk to Luna to continue the story. Optional: explore '+next[2]+'.':'与暮铃交谈推进主线。也可以查看'+next[1]+'（可选）。';
       // Optional book exploration stays in the book menu, not the quest bar.
@@ -115,7 +121,7 @@
     if(departure){
       title.textContent=en?'Main quest next: Go to Windchime Town':'主线下一步：前往风铃镇';
       guide.classList.add('sg-minimal-opening');
-      add('下一场景 · 风铃镇','Next scene · Windchime Town',()=>{game.openWorldMap();if(game.scene==='map')window.WorldMap?.enterRegion?.('harbor')});
+      add('下一场景 · 风铃镇','Next scene · Windchime Town',pointGardenExit);
       row.firstElementChild.classList.add('sg-main-continue');
       
 
@@ -141,10 +147,10 @@
     }[phase];
     title.textContent=copy[en?1:0];hint.textContent=copy[en?3:2];
     const close=()=>{openingQuestOpen=false;detail.hidden=true;toggle.setAttribute('aria-expanded','false');};
-    toggle.onclick=()=>{if(active&&state()===visitedState){if(met){walkGardenExit();}else approachHomeNpc('muling');}};toggle.removeAttribute('aria-expanded');toggle.removeAttribute('aria-controls');
+    toggle.onclick=()=>{if(active&&state()===visitedState){if(met){pointGardenExit();}else pointHomeNpc('muling');}};toggle.removeAttribute('aria-expanded');toggle.removeAttribute('aria-controls');
     const add=(zh,english,action,primary=true)=>{const b=document.createElement('button');b.type='button';b.textContent=en?english:zh;if(primary)b.className='sg-main-continue';b.onclick=()=>{if(active&&game?.scene==='yard'&&state()===visitedState){close();action();}};row.append(b);};
-    const travel=walkGardenExit;
-    if(phase==='meet'||phase==='return')add('与陌生猫交谈','Talk to the stranger',()=>approachHomeNpc('muling'));
+    const travel=pointGardenExit;
+    if(phase==='meet'||phase==='return')add('与陌生猫交谈','Talk to the stranger',()=>pointHomeNpc('muling'));
     if(phase==='chart'||phase==='bell')add('回到花园探索','Return to garden exploration',()=>{});
     if(phase==='depart')add('下一场景 · 风铃镇','Next scene · Windchime Town',travel);
     // Preserve the existing optional encounter, but never advertise departure as the current quest.
@@ -160,7 +166,7 @@
       ['编队与合击','Party & duo moves','星月之书 → 队伍／双猫羁绊；调整出战伙伴和双猫组合。','Resonance Book → Party / Duo Bonds: select fighters and duo partners.','party'],
       ['图鉴、道具和家园','Catdex, items & home','星月之书 → 图鉴／背包／工坊；菜单 → 花园活动 → 家园布置。','Resonance Book → Catdex / Inventory / Workshop; Menu → Garden activities → Garden design.','dex']
     ];
-    const search=document.createElement('button');search.type='button';search.dataset.gardenWildGuide='true';search.textContent=en?'Find a wild cat now':'现在寻找野猫';search.onclick=()=>{if(active&&state()===visitedState&&game.scene==='yard'&&!game.worldDialogueOpen?.()){const yard=game.yard;if(!yard?.bushes?.length)return;if(!yard.hide)yard.startHideAndSeek();const spot=yard.hide?.spot;if(spot&&game.yardWalkTo(spot.x,spot.y,()=>game.discoverYardWild()))help.open=false;}};
+    const search=document.createElement('button');search.type='button';search.dataset.gardenWildGuide='true';search.textContent=en?'Find a wild cat now':'现在寻找野猫';search.onclick=()=>{if(active&&state()===visitedState&&game.scene==='yard'&&!game.worldDialogueOpen?.()){const yard=game.yard;if(!yard?.bushes?.length)return;if(!yard.hide)yard.startHideAndSeek();const spot=yard.hide?.spot;if(spot&&ringGardenCompass(spot.x,spot.y,{zh:'星铃指向一丛灌木。走过去，点灌木找出野猫。',en:'The Starbell points to a bush. Walk over and tap it to find the wild cat.'}))help.open=false;}};
     for(const [zh,enTitle,zhCopy,enCopy,tab] of entries){const section=document.createElement('section'),title=document.createElement('strong'),copy=document.createElement('p');title.textContent=en?enTitle:zh;copy.textContent=en?enCopy:zhCopy;section.append(title,copy);if(tab==='wild'){section.append(search);}else if(tab){const button=document.createElement('button');button.type='button';button.dataset.guideBook=tab;button.textContent=en?'Open '+enTitle:'打开'+zh;button.onclick=()=>{if(active&&state()===visitedState&&window.ResonanceBook?.open?.(tab))help.open=false;};section.append(button);}help.append(section);}
     const foot=document.createElement('p');foot.textContent=en?'All optional. The next main quest is always shown at the top left. Later regions have more wild cats, treasures and discoveries.':'以上均为可选玩法。左上角一直显示主线下一步，后续地区还有更多野猫、宝藏与探索内容。';
     help.append(foot);guide.append(help);
@@ -297,7 +303,8 @@
     root.dataset.guestLayout=JSON.stringify({page:guestPage,pageSize:guestsPerPage(),pages:Math.max(1,Math.ceil(ids.length/guestsPerPage())),visible,total:residents.length,pets});
     window.GardenExploration?.draw?.(root,ctx,width,height,npcRects.map(b=>({left:b.left/kx,top:b.top/ky,right:b.right/kx,bottom:b.bottom/ky})));
   }
-  function draw(ctx,width,height,time,{projects=true,residents=true}={}){
+  function draw(ctx,width,height,time,opts){drawGarden(ctx,width,height,time,opts);if(active&&game?.scene==='yard'&&opts?.projects===false)paintGardenCompass(ctx,width,height);}
+  function drawGarden(ctx,width,height,time,{projects=true,residents=true}={}){
     if(!active||game?.scene!=='yard')return;
     if(visitedState!==state())enter();
     root?.classList.toggle('is-placing',!!game.yard?.placement);refreshGuide();syncGardenExit(ctx,width,height);
