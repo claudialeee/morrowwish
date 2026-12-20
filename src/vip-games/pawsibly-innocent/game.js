@@ -100,25 +100,30 @@ const entryParams=new URLSearchParams(location.search),entryRoomRaw=Number(entry
 const c=$("board"),ctx=c.getContext("2d"),today=new Date().toISOString().slice(0,10),dpr=Math.min(2,window.devicePixelRatio||1);
 c.width=840*dpr;c.height=588*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
 let guideFont=16;
-const BAND=24,CH=588+BAND;
+// Short landscape phones (pi-squat) drop the wall band so tiles stay >= 44 CSS px.
+let BAND=24;const CH=()=>588+BAND;
 // Portrait phones draw the 10×7 room transposed (7 columns × 10 rows) so each tile is >= 44 CSS px.
 // TR = transposed layout; MIR = the context is currently mirrored about the diagonal (world space).
 let TR=false,MIR=false,tagFont=13,keyBoard=false;
-const SW=()=>TR?588:840,SH=()=>TR?840:CH;
+const SW=()=>TR?588:840,SH=()=>TR?840:CH();
 // Portal iframes (cg-embedded / cg-play) own their layout and keep the landscape board, and so does a player
 // who steers with direction keys (big tap targets do not matter to them and arrows then match the screen).
 function wantTall(){if(keyBoard)return false;const w=window.innerWidth||0,h=window.innerHeight||0,cl=document.documentElement?.classList;return w>0&&w<=600&&h>w*1.2&&!cl?.contains("cg-embedded")&&!cl?.contains("cg-play")}
 function fitCanvasPixels(){
  const tall=wantTall(),root=document.documentElement;if(tall!==TR){TR=tall;root.classList.toggle("pi-tall",TR);if(s)updateCoach()}
- root?.classList?.toggle("pi-touch",TR||!!window.matchMedia?.("(orientation:landscape) and (min-width:500px) and (max-height:500px)")?.matches);
+ const land=!!window.matchMedia?.("(orientation:landscape) and (min-width:500px) and (max-height:500px)")?.matches;
+ root?.classList?.toggle("pi-touch",TR||land);
+ // Short landscape: switch to the band-less compact HUD only when the normal one leaves tiles under 44 px.
+ root?.classList?.remove("pi-squat");BAND=24;
+ if(!TR&&land&&!root.classList.contains("cg-embedded")&&!root.classList.contains("cg-play")&&c.getBoundingClientRect().width/W<44){root.classList.add("pi-squat");BAND=0}
  if(TR){
   // Cap the board by the height left under the HUD; use the compact HUD only when the normal one leaves tiles under 44 px;
   // drop the strategy card if the page would still scroll.
   const chrome=()=>Math.ceil((document.querySelector(".in-game-top")?.getBoundingClientRect().height||190)+14);
   root.classList.remove("pi-short");if((window.innerHeight-chrome())/10<44)root.classList.add("pi-short");
-  root.style.setProperty("--pi-chrome",chrome()+"px");fitHint();
+  root.style.setProperty("--pi-chrome",chrome()+"px");paintTip(true);
   root.classList.remove("pi-tight");if(root.scrollHeight>window.innerHeight+1)root.classList.add("pi-tight");
- }else{root?.classList?.remove("pi-tight");root?.classList?.remove("pi-short");fitHint()}
+ }else{root?.classList?.remove("pi-tight");root?.classList?.remove("pi-short");paintTip(true)}
  const rect=c.getBoundingClientRect();
  const cssWidth=Number(rect?.width)||SW();
  guideFont=Math.min(38,Math.max(16,Math.round(11*SW()/cssWidth)));
@@ -352,7 +357,7 @@ const ids={back:"back",eyebrow:"eyebrow",subtitle:"subtitle",missionLabel:"missi
  if($("waitLabel"))$("waitLabel").textContent=lang==="zh"?"等待 · 巡逻一步":"Wait · patrol moves";
  if($("restart")){const tip=lang==="zh"?"重玩选项：重玩本关或从头重玩游戏":"Replay options: retry this room or restart the whole game";$("restart").setAttribute("aria-label",tip);$("restart").title=tip;}
  if($("resetGameQuick")){const tip=lang==="zh"?"重玩游戏：清空全部游戏进度并从第一关重新开始（需要确认）":"Restart entire game: erase all progress and begin at Room 1 (confirmation required)";$("resetGameQuick").setAttribute("aria-label",tip);$("resetGameQuick").title=tip;}
-$("howBody").textContent=tr("howBody");if($("visionTip"))$("visionTip").textContent=YARN_LEGEND[lang].vision;if($("yarnAimBanner"))$("yarnAimBanner").textContent=YARN_LEGEND[lang].aim;c.setAttribute("aria-label",lang==="zh"?"猫猫捣蛋游戏。点击地板移动，收集三条鱼，猫门变绿后即可逃走。":"Cat stealth adventure. Tap a floor tile to move. Collect three fish to turn the cat flap green and escape.");if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistAction()==="Y"&&!aimingYarn&&!s.yarnAnimating);toolLabel(...(aimingYarn?["✕ ",lang==="zh"?"取消投掷":"Cancel",""]:s.yarn>0?["🧶 ",lang==="zh"?"扔毛球 ":"Toss yarn ",String(s.yarn)]:["🧶 ",lang==="zh"?"无毛球":"No yarn",""]));$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("collectionHint"))$("collectionHint").textContent=lang==="zh"?"每个房间都藏着一件纪念品，成功逃脱才能收藏。":"Each room hides a souvenir. Escape to add it to your album.";
+$("howBody").textContent=tr("howBody");if(s)paintTip(true);else if($("visionTip"))$("visionTip").textContent=YARN_LEGEND[lang].vision;if($("yarnAimBanner"))$("yarnAimBanner").textContent=YARN_LEGEND[lang].aim;c.setAttribute("aria-label",lang==="zh"?"猫猫捣蛋游戏。点击地板移动，收集三条鱼，猫门变绿后即可逃走。":"Cat stealth adventure. Tap a floor tile to move. Collect three fish to turn the cat flap green and escape.");if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistAction()==="Y"&&!aimingYarn&&!s.yarnAnimating);toolLabel(...(aimingYarn?["✕ ",lang==="zh"?"取消投掷":"Cancel",""]:s.yarn>0?["🧶 ",lang==="zh"?"扔毛球 ":"Toss yarn ",String(s.yarn)]:["🧶 ",lang==="zh"?"无毛球":"No yarn",""]));$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("collectionHint"))$("collectionHint").textContent=lang==="zh"?"每个房间都藏着一件纪念品，成功逃脱才能收藏。":"Each room hides a souvenir. Escape to add it to your album.";
  if($("starRuleHelp"))$("starRuleHelp").textContent=lang==="zh"?"★ 偷到 3 条鱼逃脱即通关  ·  ★★ 偷齐 4 条鱼或完成额外任务  ·  ★★★ 4 条鱼＋额外任务＋全程未被抓＋步数达标":"★ Escape with 3 fish  ·  ★★ Collect all 4 fish or complete the bonus quest  ·  ★★★ All 4 fish + bonus + no captures + efficient steps";if($("ability"))$("ability").textContent=et("ability")[save.cat];const total=allStars(),nextCat=fur.findIndex((f,i)=>i>0&&total<f[3]);if($("skinHint"))$("skinHint").textContent=nextCat<0?(lang==="zh"?"全部 5 只小猫已解锁！":"All 5 cats unlocked!"):(lang==="zh"?"累计 "+total+" 星 · 再得 "+(fur[nextCat][3]-total)+" 星解锁「"+TX.zh.skinNames[nextCat]+"」":total+" stars · "+(fur[nextCat][3]-total)+" more to unlock "+TX.en.skinNames[nextCat]);if($("tool"))$("tool").setAttribute("aria-label",aimingYarn?YARN_LEGEND[lang].cancel:YARN_LEGEND[lang].tool);$("sound").textContent=tr(window.MorrowwishAudio?.isEnabled?.()?"soundOn":"soundOff");
 if($("stageHome")){
  const homeText=lang==="zh"?"返回主页":"Home";
@@ -559,8 +564,9 @@ function actEnd(){return !daily&&(s.index===7||s.index===15)}
 function roomName(i){return i<8?(lang==="zh"?"第 "+(i+1)+" 关":"Room "+(i+1)):(lang==="zh"?"第二天第 "+(i-7)+" 关":"Day 2 · Room "+(i-7))}
 let strategyKey="";
 // Portrait hint bars have a fixed height; step the font down (then allow a 4th line) until the current hint fits.
-function fitHint(){const e=$("visionTip"),cl=document.documentElement?.classList;if(!e?.style?.removeProperty||!cl)return;for(const k of ["font-size","line-height","-webkit-line-clamp"])e.style.removeProperty(k);if(!cl.contains("pi-tall"))return;
- for(const [f,lh,n] of cl.contains("pi-short")?[[11,1.2,3],[10.5,1.2,3],[10,1.05,4]]:[[13,1.3,3],[12,1.3,3],[11,1.25,4]]){if(e.scrollHeight<=e.clientHeight+1)return;e.style.setProperty("font-size",f+"px","important");e.style.setProperty("line-height",String(lh),"important");e.style.setProperty("-webkit-line-clamp",String(n),"important")}}
+const hintFits=e=>{if(e.scrollHeight>e.clientHeight+1)return false;if(!document.documentElement.classList.contains("pi-squat"))return true;const a=document.querySelector(".in-game-actions")?.getBoundingClientRect(),t=document.querySelector(".in-game-top")?.getBoundingClientRect();return !a||!t||(a.right<=t.right+1&&a.bottom<=t.bottom+1)};
+function fitHint(){const e=$("visionTip"),cl=document.documentElement?.classList;if(!e?.style?.removeProperty||!cl)return true;for(const k of ["font-size","line-height","-webkit-line-clamp"])e.style.removeProperty(k);if(!cl.contains("pi-tall")&&!cl.contains("pi-squat"))return true;
+ for(const [f,lh,n] of cl.contains("pi-squat")?[[12,1.2,7],[11,1.2,8],[10,1.15,9]]:cl.contains("pi-short")?[[11,1.2,3],[10.5,1.2,3],[10,1.05,4]]:[[13,1.3,3],[12,1.3,3],[11,1.25,4]]){if(hintFits(e))return true;e.style.setProperty("font-size",f+"px","important");e.style.setProperty("line-height",String(lh),"important");e.style.setProperty("-webkit-line-clamp",String(n),"important")}return hintFits(e)}
 if(window.MutationObserver&&$("visionTip"))new MutationObserver(fitHint).observe($("visionTip"),{childList:true,characterData:true,subtree:true});
 // Yarn button text as icon + word + count; the compact portrait HUD hides the word.
 function toolLabel(icon,word,count){const t=$("tool");if(!t)return;if(!t.replaceChildren||!document.createElement){t.textContent=icon+word+count;return}const w=document.createElement("span");w.className="tool-word";w.textContent=word;t.replaceChildren(icon,w,count)}
@@ -649,9 +655,14 @@ function contextualHint(){
  if(s.mi>=3&&s.got>=2)return lang==="zh"?"鱼少了！主人变警觉，尽快找机会从猫门溜走。":"Missing fish! The human is more watchful. Plan your escape.";
  return YARN_LEGEND[lang].vision;
 }
-function tipText(){const base=contextualHint();if(currentToastKey===null)return base;const t=toastText(currentToastKey);return (s.exposure>0&&visible())||guidedActionText()?base+" · "+t:t}
-function paintTip(){const tip=$("visionTip");if(!tip||!s)return "";const hint=(firstHeistActive()?(lang==="zh"?"教学 · ":"TUTORIAL · "):"")+tipText();if(tip.textContent!==hint)tip.textContent=hint;$("guideHelp")?.classList.toggle("flash",currentToastKey!==null&&hint.endsWith(toastText(currentToastKey)));return hint}
-function syncUI(){const hint=paintTip();const help=$("guideHelp");if(help){help.title=lang==="zh"?"查看玩法与操作":"How to play and controls";help.setAttribute("aria-label",hint+(lang==="zh"?"。打开玩法帮助":" Open gameplay help."));}
+function tipText(){const base=contextualHint();if(currentToastKey===null)return base;const t=currentToastKey==="route-danger"&&s.routePause==="danger"?(lang==="zh"?"点安全地板或纸箱。":"Tap a safe tile or box."):toastText(currentToastKey);return (s.exposure>0&&visible())||guidedActionText()?base+" · "+t:t}
+// The full hint goes to the help button's label; if it cannot fit the bar at the smallest font, drop trailing " · " parts.
+function placeHint(full,body,force){const tip=$("visionTip");if(!tip)return;if(!force&&tip.dataset&&tip.dataset.full===full&&tip.textContent===tip.dataset.shown)return;if(tip.dataset)tip.dataset.full=full;
+ const parts=body.split(" · "),tries=[full];for(let k=parts.length;k>0;k--)tries.push(parts.slice(0,k).join(" · "));
+ for(const t of tries){if(tip.textContent!==t)tip.textContent=t;if(fitHint())break}if(tip.dataset)tip.dataset.shown=tip.textContent}
+function paintTip(force){if(!$("visionTip")||!s)return "";const body=tipText(),full=(firstHeistActive()?(lang==="zh"?"教学 · ":"TUTORIAL · "):"")+body;placeHint(full,body,force);
+ const help=$("guideHelp");if(help){help.classList.toggle("flash",currentToastKey!==null&&body!==contextualHint());help.setAttribute("aria-label",full+(lang==="zh"?"。打开玩法帮助":" Open gameplay help."))}return full}
+function syncUI(){paintTip();const help=$("guideHelp");if(help)help.title=lang==="zh"?"查看玩法与操作":"How to play and controls";
  updateCoach();updateRoomStrategy();
  if($("stage"))$("stage").classList.toggle("owner-following-yarn",!!s.yarnAnimating);
  if($("guardIntent"))$("guardIntent").textContent=guardLabel();
@@ -667,7 +678,7 @@ function updateCoach(){
  s.coachTile=tile?{...tile}:null;
  el.classList.toggle("active",!!tile);
  if($("wait"))$("wait").classList.toggle("teach-wait",false);
- if(tile){el.style.left=(TR?(tile.y+.5)/H:(tile.x+.5)/W)*100+"%";el.style.top=(TR?(tile.x+.5)/W:(BAND+(tile.y+.5)*T)/CH)*100+"%";}
+ if(tile){el.style.left=(TR?(tile.y+.5)/H:(tile.x+.5)/W)*100+"%";el.style.top=(TR?(tile.x+.5)/W:(BAND+(tile.y+.5)*T)/CH())*100+"%";}
 
 }
 function setMenuTab(name){
@@ -721,7 +732,7 @@ function openMenu(tab="rooms"){
 function closeMenu(){
  if(!menuOpen)return;
  if($("resetConfirm"))$("resetConfirm").hidden=true;
- menuOpen=false;$("gameMenu").hidden=true;
+ menuOpen=false;$("gameMenu").hidden=true;if(s)paintTip(true);
  if(pausedYarn&&s?.yarnAnimating){yarnChaseTimer=setInterval(advanceYarnChase,470)}
  pausedYarn=false;updateCoach();
  $("menuButton")?.focus?.({preventScroll:true});
@@ -1309,7 +1320,7 @@ if(night){round(0,0,840,588,0,"#6463a319");for(let i=0;i<12;i++){let x=30+i*67,y
 }
 function guideTag(tile,text,offset=34,tint="#674962"){scr((tile.x+.5)*T,(tile.y+.5)*T,(x,cy,SWd,SHd)=>guideTagAt(x,cy,SWd,SHd,text,offset,tint))}
 function guideTagAt(x,cy,SWd,SHd,text,offset,tint){const h=guideFont+10,y=Math.max(8,Math.min(SHd-h-5,cy+offset));const font="800 "+guideFont+"px Nunito,system-ui";ctx.font=font;const measured=ctx.measureText(text)?.width||[...text].reduce((a,ch)=>a+(/[\u3400-\u9fff]/.test(ch)?guideFont:guideFont*.62),0);const w=Math.min(250,Math.max(56,measured+16));const cx=Math.max(w/2+5,Math.min(SWd-5-w/2,x));round(cx-w/2,y,w,h,9,"#fffaf5f5");label(text,cx,y+guideFont+2,font,tint);}
-function draw(time){if(!s)return;ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}else{paintBand(time);ctx.translate(0,BAND)}drawFrame(time)}finally{MIR=false;ctx.restore()}}
+function draw(time){if(!s)return;ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}else{if(BAND)paintBand(time);ctx.translate(0,BAND)}drawFrame(time)}finally{MIR=false;ctx.restore()}}
 // The outro is a landscape scene; a transposed board letterboxes it upright.
 function outroFrame(time){if(!MIR)return drawOutro(time);ctx.save();ctx.transform(0,1,1,0,0,0);MIR=false;try{ctx.fillStyle="#fbe7dc";ctx.fillRect(0,0,588,840);const k=588/840;ctx.translate(0,(840-588*k)/2);ctx.scale(k,k);drawOutro(time)}finally{MIR=true;ctx.restore()}}
 function paintBand(time){const theme=s.scene;ctx.fillStyle="#fff8ef";ctx.fillRect(0,0,840,BAND);round(4,3,832,BAND-5,8,theme.wall);for(let i=0;i<8;i++)shape(38+i*106,BAND/2+Math.sin(time*.001+i),1.8,"#fff9eeee");
@@ -1454,7 +1465,7 @@ if(firstHeistActive()&&!menuOpen&&aimingYarn&&equal(s.coachTile,FIRST_HEIST_YARN
  if(firstHeistActive()&&!menuOpen&&!aimingYarn&&!s.yarnAnimating){if(!s.started){guideTag(s.cat,lang==="zh"?"你的小猫":"Your cat",TR?-66:38);guideTag(s.human,lang==="zh"?"主人":"Owner",36,"#9b415f");guideTag(s.door,lang==="zh"?"猫门 · 需3条鱼":"Exit · 3 fish",-69);}else if(s.got>=NEED&&s.exposure===0&&equal(s.coachTile,s.door)){guideTag(s.door,lang==="zh"?"从这里逃走！":"Escape here!",-69,"#376a48");}}
 if(!s.started&&!s.done&&!firstHeistActive())scr((s.cat.x+.5)*T,(s.cat.y+.5)*T,(sx,sy,w)=>{const f=Math.max(15,tagFont),font="bold "+f+"px Nunito, system-ui";ctx.font=font;const bw=Math.max(225,(ctx.measureText(tr("startHint"))?.width||0)+24),bh=Math.max(38,f+22);const x=Math.min(w-bw-5,Math.max(6,sx-62));let y=Math.max(MIR?8:65,sy-141);if(MIR&&sy-141<8)y=sy+50;round(x,y,bw,bh,14,"#fffdf5ef");label(tr("startHint"),x+bw/2,y+bh/2+6,font,"#8a5773");});
 for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=MIR?p.dy:p.dx;p.y+=MIR?p.dx:p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}requestAnimationFrame(draw)}
-function canvasTile(e){const rect=c.getBoundingClientRect(),fx=(e.clientX-rect.left)/rect.width,fy=(e.clientY-rect.top)/rect.height;if(TR)return {x:Math.floor(fy*840/T),y:Math.floor(fx*588/T)};return {x:Math.floor(fx*W),y:Math.floor((fy*CH-BAND)/T)}}
+function canvasTile(e){const rect=c.getBoundingClientRect(),fx=(e.clientX-rect.left)/rect.width,fy=(e.clientY-rect.top)/rect.height;if(TR)return {x:Math.floor(fy*840/T),y:Math.floor(fx*588/T)};return {x:Math.floor(fx*W),y:Math.floor((fy*CH()-BAND)/T)}}
 // Arrow keys follow the screen, so a transposed board swaps their axes.
 const screenDir=v=>v&&TR?[v[1],v[0]]:v;
 function onClick(e){if(s?.outro){endOutro();return}if(s.done||menuOpen)return;const p=canvasTile(e);if(p.x<0||p.x>=W||p.y<0||p.y>=H)return;if(aimingYarn)throwYarnTo(p);else command(p.x,p.y)}
@@ -1548,7 +1559,7 @@ $("sound").onclick=()=>{window.MorrowwishAudio?.toggle?.();$("sound").textConten
 window.addEventListener("morrowwish-language-change",e=>{lang=e.detail.lang==="zh"?"zh":"en";translateUI();syncUI();refreshToasts();if(s.done)finishOverlayTranslate()});
 function finishOverlayTranslate(){syncResultActions();renderNewCatUnlocks();$("resultTitle").textContent=resultHeading();$("resultDesc").textContent=resultDescription();renderResultBreakdown();$("resultScore").textContent=resultLine();$("resultStarGuide").textContent=resultStarGuide();if($("resultUnlocks"))$("resultUnlocks").textContent=resultLoot();$("retryResult").textContent=tr("tryAgain");$("nextResult").textContent=nextResultLabel();$("shareResult").textContent=tr("share");$("closeResult").setAttribute("aria-label",lang==="zh"?"关闭结算":"Close results");$("closeResult").title=lang==="zh"?"关闭结算":"Close results"}
 const resumeRoom=!entryParams.has("room")&&!entryDaily&&Number.isInteger(save.last)&&save.last>=0?Math.min(save.last,save.unlocked,ROOMS.length-1):entryRoom;
-if(!window.PawsiblyGamePixHosted)window.__PAWSIBLY_TEST__={paw,isTall:()=>TR,getState:()=>s,move:single,choose:init,throwYarn,throwYarnTo,advanceYarnChase,isChasing:()=>yarnChaseTimer!==null,isAiming:()=>aimingYarn,dailyLayoutFor:date=>{const x=dailyLayoutFor(date);return {id:x.id,room:x.room,fish:x.fish.map(p=>[...p])}},rooms:ROOMS};
+if(!window.PawsiblyGamePixHosted)window.__PAWSIBLY_TEST__={paw,isTall:()=>TR,placeHint:t=>placeHint(t,t.replace(/^(TUTORIAL|教学) · /,""),true),getState:()=>s,move:single,choose:init,throwYarn,throwYarnTo,advanceYarnChase,isChasing:()=>yarnChaseTimer!==null,isAiming:()=>aimingYarn,dailyLayoutFor:date=>{const x=dailyLayoutFor(date);return {id:x.id,room:x.room,fish:x.fish.map(p=>[...p])}},rooms:ROOMS};
 window.addEventListener('pawsibly-hosted-resume',e=>{const elapsed=e.detail||0;if(s?.outro)s.outro.startedAt+=elapsed;if(s?.startedAt)s.startedAt+=elapsed;fingerTap=null;});
 window.addEventListener('pawsibly-hosted-pause',()=>{fingerTap=null;});
 window.addEventListener("resize",fitCanvasPixels);window.addEventListener("orientationchange",fitCanvasPixels);
