@@ -663,7 +663,7 @@ class CaptureBattle {
   computeWildLevel(teamOrCat) {
     // Owner 2026-11-28: avg over the FULL 出击 roster (bring-5 model, field + reserve),
     // not just the 2 field cats, so bench picks matter for difficulty scaling.
-    // Casual: lvl = round(avg) + rand(-2..+2). Hardcore: lvl = round(avg) + rand(+1..+3).
+    // Casual: lvl = round(avg) + rand(-2..+2), SSR rand(0..+2). Hardcore: lvl = round(avg) + rand(+1..+3).
     // Regional floor/cap still apply as intro-gate (lifts once team clears cap+3).
     const field = Array.isArray(teamOrCat) ? teamOrCat : [teamOrCat];
     const reserve = (this.reserve && Array.isArray(this.reserve)) ? this.reserve : [];
@@ -682,7 +682,7 @@ class CaptureBattle {
     if (diffName === 'hardcore') {
       lvl += 1 + Math.floor(r * 3);              // +1, +2, or +3
     } else if (this.rarIdx >= 3) {
-      lvl += Math.floor(r * 3);                  // casual legendary: 0..+2, never below the team
+      lvl += Math.floor(r * 3);                  // casual legendary: 0..+2 (the region cap below still applies)
     } else {
       lvl += -2 + Math.floor(r * 5);             // -2..+2 (5 outcomes)
     }
