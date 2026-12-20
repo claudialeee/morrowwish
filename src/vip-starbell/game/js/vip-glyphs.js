@@ -22,10 +22,9 @@ function fixText(node){
 }
 function fixTree(root){
  if(root.nodeType===3)return fixText(root);if(root.nodeType!==1||SKIP.has(root.nodeName)||root.closest?.(".vip-glyph"))return;
- if(root.title&&has(root.title))root.title=root.title.replace(RE,"").trim();
+ for(const el of [root,...root.querySelectorAll("[title]")])if(el.title&&has(el.title))el.title=el.title.replace(RE,"").trim();
  if(!has(root.textContent||""))return;
  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[];let n;while((n=w.nextNode()))if(has(n.data))list.push(n);list.forEach(fixText);
- for(const el of root.querySelectorAll("[title]"))if(has(el.title))el.title=el.title.replace(RE,"").trim();
 }
 function start(){
  fixTree(document.body);
@@ -43,7 +42,7 @@ function draw(ctx,orig,text,x,y,maxWidth,icons){
  const widths=parts.map(p=>typeof p==="string"?ctx.measureText(p).width:size*1.1),total=widths.reduce((a,b)=>a+b,0);
  const k=maxWidth>0&&total>maxWidth?maxWidth/total:1,rtl=ctx.direction==="rtl";let align=ctx.textAlign;
  if(align==="start")align=rtl?"right":"left";else if(align==="end")align=rtl?"left":"right";
- const base=ctx.textBaseline,top=base==="middle"?y-size*.5:base==="top"||base==="hanging"?y:y-size*.82;
+ const base=ctx.textBaseline,top=base==="middle"?y-size*.5:base==="top"||base==="hanging"?y:base==="bottom"||base==="ideographic"?y-size:y-size*.82;
  ctx.save();ctx.textAlign="left";ctx.translate(x,0);ctx.scale(k,1);
  let cx=align==="center"?-total/2:align==="right"?-total:0;
  parts.forEach((p,i)=>{

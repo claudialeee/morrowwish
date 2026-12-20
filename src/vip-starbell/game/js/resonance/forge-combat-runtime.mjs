@@ -246,7 +246,7 @@ function renderHud(game,b){
   syncCinematicHud(p,b);
   const set=(sel,value)=>{const n=p.querySelector(sel);if(n&&n.textContent!==value)n.textContent=value;};
   set("[data-forge-title]",en?"EMBERFORGE · E-03":"赤炉环城 · E-03");
-  const enemyLabel=document.getElementById("wild-name");if(enemyLabel)enemyLabel.textContent=en?"FURNACE GUARDIAN":"熔炉机械守卫";
+  const enemyLabel=document.getElementById("wild-name"),boss=(b.enemies||[]).find(e=>e.isBoss),lv=boss?.level?(en?"Lv.":"等级 ")+boss.level+" · ":"",enemyText=lv+(en?"FURNACE GUARDIAN":"熔炉机械守卫");if(enemyLabel&&enemyLabel.textContent!==enemyText)enemyLabel.textContent=enemyText;
   set("[data-forge-phase]",en?["I · HEAT TEST","II · OVERDRIVE","III · CRITICAL"][s.phase]:["一 · 热压测试","二 · 超载","三 · 临界"][s.phase]);
   set("[data-forge-objective]",en?"Vent the core, then strike while exposed.":"先泄压，再攻击暴露的炉心。");
   set("[data-forge-heat-label]",en?"CORE HEAT":"炉心温度");

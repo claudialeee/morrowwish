@@ -24,6 +24,8 @@ function best(){
  const st=globalThis.State,S=st?.S;if(!S)return {};
  if(!S.vipPuzzleBells||typeof S.vipPuzzleBells!=="object")S.vipPuzzleBells={};
  const claim=read(CLAIM);
+ // A record migrated while no save existed goes to the first save played.
+ if(claim&&!claim.save)claim.save=saveId(S);
  if(claim?.save&&claim.save===saveId(S)){
   maxInto(S.vipPuzzleBells,claim.bells);
   // Keep the earmark until the merged record is really saved.

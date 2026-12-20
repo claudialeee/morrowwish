@@ -1605,7 +1605,7 @@ class Game {
     const b = this.battle; if (!b) return;
     this.syncBattleModeUI();
     const named=(b.enemies||[]).find(e=>e.alive&&e.combatName)||(b.enemies||[]).find(e=>e.combatName),wildName=document.getElementById('wild-name');
-    if(named&&wildName&&(b.storyEncounter||b.libraryEncounter||b.resonanceFinale||b.forgeState)&&!b.resonanceFinale){const en=window.MorrowwishI18n?.get?.()!=='zh',label=(named.level?(en?'Lv.':'等级 ')+named.level+' · ':'')+named.combatName[en?1:0];if(wildName.textContent!==label)wildName.textContent=label;}
+    if(named&&wildName&&(b.storyEncounter||b.libraryEncounter)&&!b.forgeState&&!b.resonanceFinale){const en=window.MorrowwishI18n?.get?.()!=='zh',label=(named.level?(en?'Lv.':'等级 ')+named.level+' · ':'')+named.combatName[en?1:0];if(wildName.textContent!==label)wildName.textContent=label;}
     const debug=document.getElementById('btn-debug');if(debug&&!window.__STARBELL_DEVELOPER__)debug.hidden=true;
     // wild HP + player active HP shown on canvas; here we update the control bar
     // Always-visible, compact ENEMY health bar. Canvas world HP floats with
@@ -2018,7 +2018,7 @@ class Game {
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
       const routine=/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(message);
-      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下/.test(message);
+      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|ULTIMATE|重击|蓄力|[Hh]eavy smash|[Cc]harging|反击|[Cc]ounterattack|[Ff]inal stand|fights back|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下/.test(message);
       if(routine&&!important)return;
       const now=performance.now();
       if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;

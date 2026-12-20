@@ -46,8 +46,8 @@
 @media (max-width:600px){#stage #battle-ui .move#mv-basic .mv-icon svg{width:15px;height:15px}#stage #battle-ui .move#mv-basic .mv-icon:has(svg){min-height:15px}#stage #battle-ui .move#mv-basic .mv-name{line-height:1.02!important}#stage #battle-ui .move#mv-basic .mv-k{line-height:1!important;margin-top:1px!important}}
 @media (max-width:360px){#stage #battle-ui .move#mv-basic .mv-icon{display:none!important}}
 /* Emoji UI glyphs drawn as line icons (js/vip-glyphs.js): they take the text colour and size. */
-.vip-glyph,.vip-glyph .vip-sk-ico{color:inherit;vertical-align:-.13em;margin-right:.22em}
-.vip-glyph .vip-sk-ico{margin-right:0}
+.vip-glyph{color:inherit;vertical-align:-.13em;margin-right:0}
+.vip-glyph .vip-sk-ico{color:inherit;vertical-align:baseline;margin:0}
 .vip-glyph svg{width:1em;height:1em;display:inline-block}
 .vip-glyph-src{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 /* Dodge and lock draw their engraved icon as a mask; the emoji the label code writes there stays hidden. */

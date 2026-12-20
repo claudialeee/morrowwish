@@ -202,6 +202,12 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   // An empty active slot hands the record to the most recently saved game.
   reset();State.save();slot='slot2';State.save();slot='slot3';store.set(LEGACY,JSON.stringify({[op]:2}));W.claimDeviceBells();
   slot='slot2';assert.match(cross(3).text[1],/best 2\/3$/,'the latest saved game gets the record when the active slot is empty');
+  // With no save at all when it moves, the record goes to the first game played.
+  reset();saves.slot1={};saves.slot2={};slot='slot1';store.set(LEGACY,JSON.stringify({[op]:2}));W.claimDeviceBells();
+  assert.equal(JSON.parse(store.get(CLAIM)).save,null,'no save to earmark yet');
+  saves.slot1=game('j5','c5');
+  assert.match(cross(3).text[1],/best 2\/3$/,'the first game played gets the record');
+  assert.ok(!store.has(CLAIM),'and the earmark is used up');
   // An old cached tab writing the device key again is merged, not lost.
   reset();store.set(LEGACY,JSON.stringify({[op]:1}));slot='slot1';W.claimDeviceBells();
   store.set(LEGACY,JSON.stringify({'puzzle:shadow-bridge':3}));slot='slot2';W.claimDeviceBells();
@@ -240,6 +246,16 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.deepEqual(drawn,[' Fire Cat Lv.3','plain'],'canvas text keeps the words, drops the emoji');
   assert.equal(stroked.length,1,'the emoji is drawn as one icon');
   assert.equal(stroked[0],win.VipSkillIcons.path('flame'),'fire maps to the flame icon');
+  // vip-glyphs splits emoji out of DOM text before i18n sees it, so every piece between emoji must still translate.
+  const noop=()=>{},node={addEventListener:noop,setAttribute:noop,classList:{add:noop,remove:noop,toggle:noop},style:{},appendChild:noop};
+  const iw={addEventListener:noop,MorrowwishI18n:{get:()=>'en'},location:{search:''}};
+  new Function('window','document','localStorage','MutationObserver','CanvasRenderingContext2D','Node','NodeFilter',fs.readFileSync(game('js/i18n.js'),'utf8'))(
+    iw,{readyState:'complete',addEventListener:noop,documentElement:{lang:'en',setAttribute:noop},querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,createElement:()=>node,body:null,head:node},
+    {getItem:()=>null,setItem:noop},function(){return {observe:noop};},undefined,{TEXT_NODE:3},{SHOW_TEXT:4});
+  const SPLIT=/(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}]|\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic})\uFE0F?)*/u;
+  const untranslated=Object.keys(iw.CatBondI18n.dict).filter(k=>SPLIT.test(k)).filter(k=>k.split(new RegExp(SPLIT.source,'gu')).some(p=>/[\u4e00-\u9fff]/.test(iw.CatBondI18n.toEnglish(p))));
+  assert.deepEqual(untranslated,[],'every emoji-split piece of a dictionary key translates to English');
+  assert.equal(iw.CatBondI18n.toEnglish(' 找到了一只野生猫猫！'),' Found a wild cat!','the text after an icon translates');
   // Phones: no boss tag over the sprite; the boss level sits first in the top bar so truncation keeps it.
   assert.match(battleSrc,/const bossOnPhone=this\.W<600&&e\.isBoss;/,'every boss hides its arena tag on phones');
   const gameSrc=fs.readFileSync(game('js/game.js'),'utf8');
