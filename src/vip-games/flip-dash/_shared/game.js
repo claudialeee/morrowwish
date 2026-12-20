@@ -21,12 +21,18 @@ function setArcadePortrait(next){
  if(portrait===next&&cv.width===w&&cv.height===h)return;
  portrait=next;cv.width=w;cv.height=h;
 }
+// On a portrait phone page the in-page board also uses the upright 540x960 course.
+function inlinePortrait(){
+ const on=GAME==="flip-dash"&&!document.documentElement.classList.contains("mw-mini-fullscreen-on")&&
+  window.innerWidth<=640&&window.innerHeight>window.innerWidth*1.2;
+ document.documentElement.classList.toggle("fd-inline-portrait",on);return on;
+}
 function syncCanvasViewport(){
  const next=document.documentElement.classList.contains("mw-mini-fullscreen-on")&&
   !!document.querySelector(".mw-mini-arcade-frame.mw-mini-portrait");
- setArcadePortrait(next);
+ setArcadePortrait(next||inlinePortrait());
 }
-window.MorrowwishArcadeViewport={setPortrait:setArcadePortrait,sync:syncCanvasViewport,
+window.MorrowwishArcadeViewport={setPortrait:p=>setArcadePortrait(p||inlinePortrait()),sync:syncCanvasViewport,
  get state(){return {portrait,width:cv.width,height:cv.height}}};
 window.addEventListener("morrowwish-mini-viewport-change",syncCanvasViewport);
 window.addEventListener("resize",syncCanvasViewport);

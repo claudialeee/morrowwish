@@ -14,11 +14,15 @@ function winEffect(x,y){combo++;burst(x,y,colors[combo%6],15);tone(350+Math.min(
 const previousStart=window.start,previousFinish=window.finish,previousTrack=window.track,overPanel=over.querySelector(".overlay-panel");
 let extras=document.createElement("div");extras.className="lab-extra";extras.hidden=true;extras.innerHTML='<div class="lab-meta" id="lab-meta"></div><div class="lab-buttons"><button class="lab-primary" id="lab-again">↻ INSTANT REPLAY</button></div><div id="lab-share" class="lab-social-options"></div><div id="lab-next"></div><div id="lab-copy" role="status"></div>';overPanel.appendChild(extras);
 const replay=extras.querySelector("#lab-again");
-const goal=document.createElement("div");goal.className="lab-daily";goal.innerHTML='<span>DAILY UTC SEED: <strong>'+seed+'</strong></span><span>'+((beat)?"BEAT "+beat+" POINTS":"BEAT YOUR PERSONAL BEST")+'</span>';document.querySelector(".game-frame").before(goal);if(!["flip-dash","parcel-panic"].includes(id)){goal.innerHTML="<span>EXPERIMENTAL GAME</span><span>SHARE YOUR SCORE</span>";}
+const goal=document.createElement("div");goal.className="lab-daily";document.querySelector(".game-frame").before(goal);
+function renderGoal(){const z=language()==="zh",strong=document.createElement("strong");strong.textContent=seed;
+ const a=document.createElement("span"),b=document.createElement("span");a.append(z?"今日赛道种子：":"DAILY UTC SEED: ",strong);
+ b.textContent=beat?(z?"目标 "+beat+" 分":"BEAT "+beat+" POINTS"):(z?"突破个人纪录":"BEAT YOUR PERSONAL BEST");goal.replaceChildren(a,b);}
 const shareTop=document.createElement("button");shareTop.className="icon-btn lab-top-share";shareTop.textContent="SHARE";document.getElementById("help").before(shareTop);
 const mute=document.createElement("button");mute.className="icon-btn lab-mute";mute.textContent=muted?"🔇":"🔊";mute.title="Toggle sound effects";document.getElementById("help").before(mute);mute.onclick=()=>{muted=!muted;localStorage.setItem("lab-muted",muted?"1":"0");mute.textContent=muted?"🔇":"♫";if(!muted)tone(650);};
 function getLink(){const u=new URL(location.href);u.search="";if(["flip-dash","parcel-panic"].includes(id))u.searchParams.set("seed",seed);u.searchParams.set("beat",String(Math.floor(score)));return u.toString();}
 const language=()=>window.MorrowwishI18n?.get?.()==="zh"||document.documentElement.lang.startsWith("zh")?"zh":"en";
+renderGoal();window.addEventListener("morrowwish-language-change",renderGoal);
 function shareOptions(){return{title:names[id],score:Math.floor(score),url:getLink(),language:language()};}
 shareTop.onclick=()=>window.MorrowwishSocialShare?.open(shareOptions());
 function refreshShare(){if(window.MWGamePix)return;window.MorrowwishSocialShare?.render(extras.querySelector("#lab-share"),shareOptions());}
@@ -35,7 +39,8 @@ extras.querySelector("#lab-meta").textContent=resultZh
 if(resultZh){
  document.getElementById("overlay-kicker").textContent=w?"挑战完成":"本局结束";
  overTitle.textContent=w?"漂亮！":id==="parcel-panic"?"快递分拣结束":"再挑战一次？";
- overDesc.textContent=id==="parcel-panic"?"成功送达 "+(window.mwMiniDelivered||0)+" 件 · 得分 "+Math.floor(score):"坚持 "+seconds+" 秒 · 得分 "+Math.floor(score);
+ const fr=window.mwFlipRun;
+ overDesc.textContent=id==="parcel-panic"?"成功送达 "+(window.mwMiniDelivered||0)+" 件 · 得分 "+Math.floor(score):(id==="flip-dash"&&fr?"抵达第 "+fr.sector+" 区「"+fr.cnName+"」· ":"")+"坚持 "+seconds+" 秒 · 得分 "+Math.floor(score);
 }
 replay.textContent=resultZh?(w&&nextLevel?"下一关":"↻ 再玩一次"):(w&&nextLevel?"NEXT LEVEL":"↻ RETRY INSTANTLY");replay.onclick=()=>{event("instant_replay");if(w&&nextLevel){goBtn.onclick?.();enter();}else start();};burst(480,225,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
 window.addEventListener("keydown",e=>{if(!running&&!extras.hidden&&(e.key===" "||e.key==="Enter")&&e.target?.tagName!=="BUTTON"){e.preventDefault();replay.click();}});
@@ -43,59 +48,165 @@ over.addEventListener("pointerdown",e=>{if(!running&&!extras.hidden&&e.target===
 if(!first)localStorage.setItem("lab-first-"+id,dt);else if(first!==dt){const days=Math.round((Date.parse(dt)-Date.parse(first))/86400000);if(days===1&&!localStorage.getItem("lab-day1-"+id)){localStorage.setItem("lab-day1-"+id,"yes");event("day1_return");}event("return_visit");}
 if(beat)event("friend_challenge_open");
 G["flip-dash"]=()=>{
-let rnd=seeded(seed+"gravity");const tutorial=[0,1,0,1];let sec=0,side=0,py=410,haz=[],stars=[],sp=.8,k=0,lastHazSide=1;
-function switchLane(){side=1-side;if(window.mwMiniStats)window.mwMiniStats.flips++;burst(223,py,"#76eaff",8);shake=4;vibrate(9);tone(side?590:465);}
-return{init(){rnd=seeded(seed+"gravity");sec=0;side=0;py=410;haz=[];stars=[];sp=.8;k=0;lastHazSide=1;combo=0;window.mwMiniStats={flips:0,dodges:0,gems:0};info("TAP OR SPACE TO FLIP");},
+// VIP sectors: seeded, escalating patterns scheduled by the time they reach the player.
+// Every required flip is at least MIN_GAP after the previous one; no block passes during a laser.
+const L=(en,cn)=>language()==="zh"?cn:en;
+const LANE=[410,126],PX=225,ENTRY=1040,SECTOR_LEN=20,MIN_GAP=.42,WARN=.9,FIRE=.45;
+const SECTORS=[
+ {en:"DRIFT",cn:"漂流",gap:.95,bg:["#101137","#202d5b"]},
+ {en:"PULSE",cn:"脉冲",gap:.80,bg:["#1b1145","#3d2465"]},
+ {en:"LASER GRID",cn:"激光阵",gap:.72,bg:["#0c1d3c","#134457"]},
+ {en:"STORM",cn:"风暴",gap:.62,bg:["#2a0f33","#521a45"]},
+ {en:"OVERDRIVE",cn:"超载",gap:.55,bg:["#24100f","#4d2614"]}];
+const ROMAN=["","II","III","IV","V","VI","VII","VIII","IX","X"];
+const WEIGHTS=[{single:1},{single:45,stay:20,zig:20,risk:15},{single:30,stay:15,zig:20,risk:15,laser:20},
+ {single:20,stay:15,zig:25,risk:15,laser:25},{single:15,stay:10,zig:30,risk:15,laser:20,double:10}];
+const TUTORIAL=[0,1,0,1];
+let rnd,sec,side,py,events,blocks,stars,shields,lasers,pops,cursor,last,k,genSector,chain,shield,invuln,sector,banner,flipAt,fromSide,dead,run,laserHints;
+const sectorOf=t=>Math.floor(t/SECTOR_LEN);
+const gapOf=n=>n<SECTORS.length?SECTORS[n].gap:Math.max(MIN_GAP,.55-(n-4)*.03);
+const speed=t=>340+Math.min(300,t*7)+Math.max(0,t-60)*2.5;
+const mult=()=>1+Math.min(4,Math.floor(chain/3));
+function sectorInfo(n){const s=SECTORS[Math.min(n,SECTORS.length-1)],over=n-SECTORS.length+1,tag=over>0?" "+(ROMAN[over]||over+1):"";
+ return{...s,name:L(s.en,s.cn)+tag,enName:s.en+tag,cnName:s.cn+tag};}
+function push(t,kind,s,extra){events.push({t,kind,side:s,...extra});}
+function pick(n){const w=WEIGHTS[Math.min(n,WEIGHTS.length-1)];let r=rnd()*Object.values(w).reduce((a,b)=>a+b,0);
+ for(const [key,v] of Object.entries(w)){r-=v;if(r<0)return key;}return "single";}
+function laser(s,fire){push(fire-WARN,"laser",s,{fire,end:fire+FIRE});}
+function pattern(){
+ let n=sectorOf(cursor);
+ if(n>genSector){genSector=n;cursor+=1;if(n>=1)push(cursor,"shield",1-last);n=sectorOf(cursor);}
+ const g=gapOf(n),z=Math.max(MIN_GAP,g*.62),c=cursor+g,kind=k<TUTORIAL.length?"single":pick(n);k++;
+ if(kind==="single"){
+  const s=k<=TUTORIAL.length?TUTORIAL[k-1]:(rnd()<.75?1-last:last);
+  push(c,"block",s);if(rnd()<(n?.35:.5))push(c,"star",1-s);last=s;cursor=c;
+ }else if(kind==="stay"){
+  const s=1-last;push(c,"block",s);push(c+z/2,"star",1-s);push(c+z,"block",s);last=s;cursor=c+z;
+ }else if(kind==="zig"){
+  const s=1-last;push(c,"block",s);push(c+z,"block",1-s);push(c+2*z,"block",s);last=s;cursor=c+2*z;
+ }else if(kind==="risk"){
+  // Optional risk: the star sits in the danger lane between two blocks.
+  const s=1-last,d=Math.max(MIN_GAP,.46);push(c,"block",s);push(c+d,"star",s);push(c+2*d,"block",s);last=s;cursor=c+2*d;
+ }else if(kind==="laser"){
+  const s=rnd()<.5?0:1,fire=c+.5;laser(s,fire);push(fire+.2,"star",1-s);last=s;cursor=fire+FIRE+.15;
+ }else{
+  const s=rnd()<.5?0:1,f1=c+.5,f2=f1+FIRE+.45;laser(s,f1);laser(1-s,f2);last=1-s;cursor=f2+FIRE+.15;
+ }
+}
+function pop(text,color="#fff4b8",size=20){const p=typeof portrait!=="undefined"&&portrait;pops.push({text,color,size,life:1,x:p?0:PX+40,y:py});}
+function useShield(){shield=0;invuln=.6;flash=.8;shake=8;run.shields++;burst(PX,py,"#8fe3ff",24);pop(L("SHIELD SAVED YOU","护盾抵挡！"),"#bff2ff",22);tone(820);vibrate(25);}
+function die(cause){
+ const s=sectorInfo(sector);dead={cause};shake=11;flash=1;
+ Object.assign(run,{sector:sector+1,seconds:Math.floor(sec),cause,enName:s.enName,cnName:s.cnName});
+ finish(false,"Reached sector "+(sector+1)+" · "+s.enName+" in "+Math.floor(sec)+"s. Chase the next sector!");
+}
+function hit(cause){if(invuln>0)return false;if(shield){useShield();return false;}die(cause);return true;}
+function switchLane(){fromSide=side;flipAt=sec;side=1-side;window.mwMiniStats.flips++;burst(PX,py,"#76eaff",8);shake=Math.max(shake,3);vibrate(9);tone(side?590:465);}
+function status(){const m=mult();info(L(Math.floor(sec)+"s  ·  SECTOR "+(sector+1)+"  ·  x"+m+(shield?"  ·  SHIELD":""),
+ Math.floor(sec)+" 秒  ·  第 "+(sector+1)+" 区  ·  倍率 x"+m+(shield?"  ·  护盾":"")));}
+window.__flipDash={get state(){return{sec,sector:sector+1,mult:mult(),chain,shield,speed:speed(sec),side,dead:!!dead,lasers:lasers.length}}};
+return{init(){
+ rnd=seeded(seed+"gravity");sec=0;side=0;py=410;events=[];blocks=[];stars=[];shields=[];lasers=[];pops=[];
+ cursor=2.2;last=1;k=0;genSector=0;chain=0;shield=0;invuln=0;sector=0;banner=null;flipAt=-9;fromSide=0;dead=null;laserHints=0;combo=0;
+ window.mwMiniStats={flips:0,dodges:0,gems:0};run=window.mwFlipRun={sector:1,seconds:0,near:0,lasers:0,shields:0,maxMult:1};
+ status();
+},
 tick(dt){
-  sec+=dt;
-  // Not a 20-second warm-up: the first obstruction arrives within roughly
-  // three seconds and the rhythm tightens as the player survives.
-  const speed=345+Math.min(375,Math.max(0,sec-4)*13);
-  sp-=dt;
-  py+=(side?126-py:410-py)*Math.min(1,dt*16);
-  if(sp<=0){
-    // Four readable teaching beats, then mostly alternating threats with
-    // occasional repeats. Blindly tapping on every beat is NOT a strategy.
-    const which=k<tutorial.length?tutorial[k]:(rnd()<.72?1-lastHazSide:lastHazSide);
-    lastHazSide=which;
-    haz.push({x:1040,side:which,passed:false});
-    if(k%2===0||(k>=9&&k%3===1))stars.push({x:1145,side:1-which,got:false});
-    const baseGap=Math.max(.52,1.02-Math.max(0,sec-5)*.016);
-    // Short two-beat bursts raise difficulty without an impossible wall:
-    // obstacle gaps never fall below .43 seconds.
-    const doubleBeat=k>=5&&(k%9===5||k%9===6);
-    sp=Math.max(.43,(doubleBeat?baseGap*.70:baseGap)+(rnd()-.5)*.06);
-    k++;
-  }for(const p of haz){p.x-=speed*dt;if(!p.passed&&p.x<225){p.passed=true;if(Math.abs(py-(p.side?126:410))<78){shake=11;flash=1;finish(false,"You reached "+Math.floor(sec)+" seconds. Learn the pattern, then beat it.");return;}add(4);window.mwMiniStats.dodges++;combo++;if(combo%4===0)winEffect(225,py);}}for(const g of stars){g.x-=speed*dt;if(!g.got&&Math.abs(g.x-225)<30&&Math.abs(py-(g.side?126:410))<50){g.got=true;window.mwMiniStats.gems++;add(22);winEffect(225,py);}}haz=haz.filter(v=>v.x>-60);stars=stars.filter(v=>v.x>-50&&!v.got);if(Math.floor(sec*3)>Math.floor((sec-dt)*3))add(1);info(Math.floor(sec)+"s  ·  STREAK "+combo+"  ·  SPEED "+Math.floor(speed)+(sec>=14?"  ·  RUSH":""));},
-down(){switchLane();},key(key){if([" ","ArrowUp","ArrowDown"].includes(key))switchLane();},
-draw(){if(typeof portrait!=="undefined"&&portrait){
- // Upgrade mode replaces the base renderer: draw BOTH lanes in 540x960.
- const g=c.createLinearGradient(0,0,0,960);
- g.addColorStop(0,"#352c63");g.addColorStop(1,"#7a5688");
- c.fillStyle=g;c.fillRect(0,0,540,960);
- const lx=145,rx=395,mapY=v=>lx+(v-126)*(rx-lx)/284;
- glow(270,482,370,"#c7a9ef23");
- for(const x of [lx,rx]){
-  box(x-57,91,114,794,x===lx?"#d18bb725":"#7bbde425",18,"#cbb7df66");
-  for(let i=0;i<15;i++){
-   const y=120+((i*55+sec*155)%755+755)%755;
-   line(x-42,y,x+42,y,"#ffffff1b",2);
+ sec+=dt;invuln=Math.max(0,invuln-dt);
+ const v=speed(sec);
+ while(cursor<sec+4)pattern();
+ const n=sectorOf(sec);
+ if(n!==sector){sector=n;run.sector=n+1;const bonus=50*n;add(bonus);banner={n,life:2.2,bonus};flash=Math.max(flash,.5);burst(480,268,"#ffe38a",30);tone(660);setTimeout(()=>tone(880),120);}
+ py+=(LANE[side]-py)*Math.min(1,dt*16);
+ for(let i=events.length-1;i>=0;i--){
+  const e=events[i];
+  if(e.kind==="laser"){if(sec>=e.t){lasers.push({side:e.side,warn:e.t,fire:e.fire,end:e.end,done:false});events.splice(i,1);}continue;}
+  if(sec>=e.t-(ENTRY-PX)/v){const o={x:PX+(e.t-sec)*v,side:e.side};(e.kind==="block"?blocks:e.kind==="star"?stars:shields).push(o);events.splice(i,1);}
+ }
+ for(const o of blocks){
+  o.x-=v*dt;
+  if(!o.passed&&o.x<PX){
+   o.passed=true;
+   if(Math.abs(py-LANE[o.side])<78){o.broken=true;if(hit("block"))return;continue;}
+   window.mwMiniStats.dodges++;add(5*mult());
+   if(o.side===fromSide&&sec-flipAt<.2){chain++;run.near++;const pts=10*mult();add(pts);pop(L("CLOSE! +","险过！+")+pts,"#9ff8ff",21);tone(940);}
   }
  }
- for(const o of haz){
-  const x=o.side?lx:rx,y=960-o.x;
-  if(y>-80&&y<1020){glow(x,y,58,"#fb648845");box(x-34,y-32,68,64,"#fe7297",10,"#ffb6c8");txt(x,y,"✦",28,"#4c163d");}
+ for(const s of stars){
+  s.x-=v*dt;if(s.got||s.missed)continue;
+  if(Math.abs(s.x-PX)<30&&Math.abs(py-LANE[s.side])<50){s.got=true;chain++;window.mwMiniStats.gems++;const pts=20*mult();add(pts);winEffect(PX,py);pop("+"+pts);}
+  else if(s.x<PX-30){s.missed=true;if(chain>=3)pop(L("CHAIN LOST","连击中断"),"#ffb2c4",17);chain=0;}
  }
- for(const star of stars){
-  const x=star.side?lx:rx,y=960-star.x;
-  if(y>-40&&y<1000){glow(x,y,32,"#ffe88a44");circ(x,y,15,"#ffce65");txt(x,y,"✧",24,"#fff");}
+ for(const s of shields){
+  s.x-=v*dt;if(s.got)continue;
+  if(Math.abs(s.x-PX)<34&&Math.abs(py-LANE[s.side])<55){s.got=true;shield=1;burst(PX,py,"#8fe3ff",16);pop(L("SHIELD READY","护盾就绪"),"#bff2ff");tone(720);}
  }
- const px=mapY(py);glow(px,750,73,"#4ce8fd55");
- circ(px,750,22,"#70fff0");circ(px+8,745,5,"#142c51");
- for(let i=0;i<3;i++)circ(px-28-i*15,750+(i%2?5:-5),4.5-i,"#65d9ff");
- txt(270,46,sec<6?"TAP TO SWITCH LANES":combo>3?"STREAK x"+combo:"KEEP MOVING",19,"#f2eaff");
- return;
-}bg("#101137","#202d5b");glow(490,265,320,"#676eff22");box(0,77,960,15,"#79ecff",6);box(0,455,960,15,"#79ecff",6);for(let i=0;i<17;i++){const x=(i*88-sec*140%1000+1000)%1000;line(x,97,x+40,97,"#85e9ff35",4);line(x,450,x+40,450,"#85e9ff35",4);}for(const o of haz){const y=o.side?126:410;glow(o.x,y,61,"#fb648850");box(o.x-27,y-43,54,86,"#fe7297",12,"#ffb6c8");txt(o.x,y,"✦",24,"#4c163d");}for(const g of stars){const y=g.side?126:410;glow(g.x,y,34,"#ffe88a44");circ(g.x,y,14,"#ffce65");txt(g.x,y,"✧",24,"#fff");}glow(225,py,78,"#4ce8fd66");circ(225,py,22,"#70fff0");circ(232,py-6,5,"#142c51");for(let i=0;i<4;i++)circ(180-i*14,py+(i%2?5:-5),5-i,"#65d9ff");txt(480,36,sec<6?"TAP TO FLIP GRAVITY":combo>3?"STREAK x"+combo:"KEEP MOVING",20,"#e0faff");if(sec<6)txt(480,268,"AVOID PINK BLOCKS",23,"#ffffff88");}
+ for(const l of lasers){
+  if(sec>=l.fire&&sec<=l.end&&Math.abs(py-LANE[l.side])<70){if(hit("laser"))return;}
+  if(!l.done&&sec>l.end){l.done=true;run.lasers++;const pts=15*mult();add(pts);pop(L("LASER DODGED +","躲过激光 +")+pts,"#ffd0dc",18);}
+ }
+ run.maxMult=Math.max(run.maxMult,mult());
+ for(const p of pops){p.life-=dt*1.1;}
+ if(banner){banner.life-=dt;if(banner.life<=0)banner=null;}
+ blocks=blocks.filter(o=>o.x>-60&&!o.broken);stars=stars.filter(s=>s.x>-50&&!s.got);shields=shields.filter(s=>s.x>-50&&!s.got);
+ lasers=lasers.filter(l=>sec<l.end+.3);pops=pops.filter(p=>p.life>0);
+ if(Math.floor(sec*2)>Math.floor((sec-dt)*2))add(1);
+ status();
+},
+down(){switchLane();},key(key){if([" ","ArrowUp","ArrowDown"].includes(key))switchLane();},
+draw(){
+ const P=typeof portrait!=="undefined"&&portrait,SW=P?540:960,SH=P?960:540,info_=sectorInfo(sector),lx=145,rx=395;
+ const at=(x,s)=>P?[s?lx:rx,960-x]:[x,LANE[s]];
+ const g=c.createLinearGradient(0,0,0,SH);g.addColorStop(0,info_.bg[0]);g.addColorStop(1,info_.bg[1]);c.fillStyle=g;c.fillRect(0,0,SW,SH);
+ for(let i=0;i<24;i++)circ((i*167+53)%SW,((i*131+27)+sec*(18+i%3*14))%SH,1+(i%3),"#ffffff14");
+ glow(SW/2,SH/2,P?370:330,"#c7a9ef1c");
+ // Lanes and rails.
+ if(P){for(const x of [lx,rx]){box(x-57,91,114,794,x===lx?"#d18bb722":"#7bbde422",18,"#cbb7df55");
+  for(let i=0;i<15;i++){const y=120+((i*55+sec*speed(sec))%755+755)%755;line(x-42,y,x+42,y,"#ffffff1b",2);}}}
+ else{box(0,77,960,15,"#79ecff",6);box(0,455,960,15,"#79ecff",6);
+  for(let i=0;i<17;i++){const x=((i*88-sec*speed(sec)*.4)%1000+1000)%1000;line(x,97,x+40,97,"#85e9ff35",4);line(x,450,x+40,450,"#85e9ff35",4);}}
+ // Lasers: a flashing warning, then a lane-wide beam.
+ for(const l of lasers){
+  const firing=sec>=l.fire&&sec<=l.end,left=Math.max(0,(l.fire-sec)/WARN),[cx,cy]=at(480,l.side);
+  c.save();
+  if(firing){c.globalAlpha=.88;if(P){box(cx-46,91,92,794,"#ff4f74",20);box(cx-9,91,18,794,"#fff0f4",9);}else{box(0,cy-40,960,80,"#ff4f74",20);box(0,cy-8,960,16,"#fff0f4",8);}}
+  else if(sec<l.fire){c.globalAlpha=.22+.2*Math.abs(Math.sin(sec*14));
+   if(P)box(cx-46,91,92,794,"#ff4f74",20);else box(0,cy-40,960,80,"#ff4f74",20);
+   c.globalAlpha=1;
+   if(P){txt(cx,120,"!",34,"#ffe1e8");box(cx-40,140,80*left,6,"#ffd0dc",3);}
+   else{txt(918,cy,"!",36,"#ffe1e8");box(860,cy+30,80*left,6,"#ffd0dc",3);}}
+  c.restore();
+ }
+ for(const o of blocks){const [x,y]=at(o.x,o.side);if(P){if(y<-80||y>1020)continue;glow(x,y,58,"#fb648845");box(x-34,y-32,68,64,"#fe7297",10,"#ffb6c8");}
+  else{glow(x,y,61,"#fb648850");box(x-27,y-43,54,86,"#fe7297",12,"#ffb6c8");}txt(x,y,"✦",26,"#4c163d");}
+ for(const s of stars){const [x,y]=at(s.x,s.side);c.globalAlpha=s.missed?.3:1;glow(x,y,34,"#ffe88a44");circ(x,y,15,"#ffce65");txt(x,y,"✧",24,"#fff");c.globalAlpha=1;}
+ for(const s of shields){const [x,y]=at(s.x,s.side);glow(x,y,40,"#8fe3ff55");c.lineWidth=4;c.strokeStyle="#bff2ff";c.beginPath();c.arc(x,y,17,0,TAU);c.stroke();circ(x,y,9,"#8fe3ff");}
+ // Player.
+ const [px,pyS]=P?[lx+(py-126)*(rx-lx)/284,960-PX]:[PX,py];
+ c.save();if(invuln>0)c.globalAlpha=.45+.45*Math.abs(Math.sin(sec*28));
+ glow(px,pyS,76,"#4ce8fd5c");circ(px,pyS,22,"#70fff0");
+ if(P){circ(px+7,pyS-7,5,"#142c51");for(let i=0;i<3;i++)circ(px+(i%2?5:-5),pyS+28+i*14,4.5-i,"#65d9ff");}
+ else{circ(PX+7,py-6,5,"#142c51");for(let i=0;i<4;i++)circ(PX-45-i*14,py+(i%2?5:-5),5-i,"#65d9ff");}
+ if(shield){c.lineWidth=3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
+ c.restore();
+ for(const p of pops){const yy=(P?pyS-40:p.y-36)-(1-p.life)*40,xx=P?px:p.x+20;c.globalAlpha=Math.min(1,p.life*1.6);txt(xx,yy,p.text,p.size,p.color);c.globalAlpha=1;}
+ // HUD: sector + progress, multiplier + chain pips, shield.
+ const m=mult(),frac=(sec%SECTOR_LEN)/SECTOR_LEN,hx=P?270:480,hy=P?34:30;
+ txt(hx,hy,L("SECTOR ","第 ")+(sector+1)+L(" · "," 区 · ")+info_.name,P?18:17,"#f2eaff");
+ box(hx-100,hy+16,200,6,"#ffffff26",3);box(hx-100,hy+16,200*frac,6,"#ffe38a",3);
+ const mx=P?488:905,my=P?40:36;txt(mx,my,"x"+m,26,m>=5?"#ffe38a":m>1?"#9ff8ff":"#d8d2f0");
+ if(m<5)for(let i=0;i<3;i++)circ(mx-14+i*14,my+24,4,i<chain%3?"#ffe38a":"#ffffff33");
+ if(shield){const sx=P?52:780;c.lineWidth=3;c.strokeStyle="#bff2ff";c.beginPath();c.arc(sx,my,11,0,TAU);c.stroke();circ(sx,my,5,"#8fe3ff");}
+ // Teaching lines, shown only when a new idea appears.
+ const hint=sec<6?L("TAP TO FLIP · AVOID PINK BLOCKS","点击翻转 · 避开粉色方块")
+  :sector===1&&sec<SECTOR_LEN+5?L("GRAB STARS TO RAISE YOUR MULTIPLIER","收集星星，提升倍率")
+  :lasers.some(l=>sec<l.fire)&&run.lasers<2?L("FLASHING LANE = LASER · SWITCH AWAY","闪烁跑道 = 激光 · 立刻换道"):"";
+ if(hint&&!banner){if(P)txt(270,925,hint,17,"#ffffffcc");else txt(480,268,hint,22,"#ffffffa8");}
+ if(banner){const a=Math.min(1,banner.life*1.5),s=sectorInfo(banner.n);c.globalAlpha=a;
+  box(SW/2-190,SH/2-70,380,128,"#140c2ccc",20,"#ffe38a88");
+  txt(SW/2,SH/2-34,L("SECTOR ","第 ")+(banner.n+1)+L(""," 区"),20,"#ffe38a");
+  txt(SW/2,SH/2+4,s.name,36,"#ffffff");txt(SW/2,SH/2+40,L("BONUS +","奖励 +")+banner.bonus,16,"#cfe9ff");c.globalAlpha=1;}
+}
 };};
 G["parcel-panic"]=()=>{
 let rnd=seeded(seed+"parcels");
@@ -285,7 +396,7 @@ function showReadyScreen(){
  overTitle.textContent=names[id]||document.querySelector(".game-title")?.textContent||id;
  overDesc.textContent=zh?
   (id==="parcel-panic"?"按颜色点击对应通道（或按 1、2、3）。注意下一件提示：加急包裹更快，奖励包裹加分。每送达 8 件完成一个班次，获得积分并恢复一次机会。":
-   id==="flip-dash"?"点击画面或按空格键切换重力，避开粉色障碍。坚持越久，得分越高。":document.body.dataset.instructions):
+   id==="flip-dash"?"点击画面或按空格键切换跑道。避开粉色方块和红色激光，连续收集星星提升倍率，闯过一个又一个区域。":document.body.dataset.instructions):
   document.body.dataset.instructions;
  goBtn.textContent=zh?"开始游戏":"START GAME";
  goBtn.style.display="";
