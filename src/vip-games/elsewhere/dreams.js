@@ -126,7 +126,7 @@ const VAR=window.ELSEWHERE_VARIANTS,VARIANT_STORAGE="elsewhere_life_variants_v1"
 const loadMap=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch{return {}}};
 const variants=loadMap(VARIANT_STORAGE),sketches=loadMap(SKETCH_STORAGE);
 const listOf=(map,id,max)=>[...new Set(Array.isArray(map[id])?map[id]:[])].filter(x=>Number.isInteger(x)&&x>=0&&x<max);
-const variantsFound=id=>listOf(variants,id,30),sketchesFound=id=>listOf(sketches,id,9);
+const variantsFound=id=>listOf(variants,id,30),sketchesFound=id=>listOf(sketches,id,9).filter(n=>VAR.sketches[id]?.[n]);
 function remember(map,key,id,code){const have=listOf(map,id,Infinity);if(have.includes(code))return false;map[id]=[...have,code];try{localStorage.setItem(key,JSON.stringify(map))}catch{}return true}
 let state=null,lastWorld=null;
 const uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random().toString(36).slice(2);
@@ -205,9 +205,10 @@ function variantOf(top,n){
  return {kind,index:VAR.kinds.indexOf(kind),line:fill(esc(T(VAR.worlds[state.id][n][kind])),{c:esc(T(pick.title))})};
 }
 // A near-miss earns the pencil sketch of the postcard it was reaching for: its own written card, kept in the atlas.
-const sketchText=(id,n)=>esc(T(VAR.sketches[id][n]));
-// Amalfi lives always earn a postcard, so it keeps no sketch count.
-const sketchCount=id=>VAR.sketches[id]?' · '+esc(T(V.sketchCount))+' '+sketchesFound(id).length+' / 9':'';
+const sketchText=(id,n)=>VAR.sketches[id]?.[n]?esc(T(VAR.sketches[id][n])):"";
+// Amalfi lives always earn a postcard, so it keeps no sketch count. Sketches stay in the collection after their
+// postcard is earned, and a postcard owned first never gets one, so the count has no fixed total.
+const sketchCount=id=>VAR.sketches[id]?' · '+esc(T(V.sketchCount))+' '+sketchesFound(id).length:'';
 function sketchCard(id,n,fresh){
  return '<div class="sketch-card"><b>'+esc(T(V.sketched))+' · '+esc(T(endingAt(id,n)[0]))+(fresh?' · '+esc(T(V.sketchNew)):'')+'</b><p>'+sketchText(id,n)+'</p></div>';
 }

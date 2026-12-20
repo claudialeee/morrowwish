@@ -13,30 +13,41 @@ const read=(key,defaultOn)=>{try{let v=localStorage.getItem(key);return v===null
 let musicOn=read(KEY,true),fxOn=read(FX_KEY,true),world="home",blocked=false,unavailable=false,retried=false,retryTimer=0,ctx=null;
 // The host answers Range requests with a full 200, which iOS media elements reject, so each track is fetched whole
 // (after a tap, only while music is on), decoded, and looped through Web Audio.
-const buffers=new Map(),pending={};
-let gestured=false,mctx=null,gain=null,source=null,current=null; // nothing is downloaded before the first tap or key
+// Memory: up to three compressed files are kept (≤ 9 MB), but only the current world's track is decoded, at 32 kHz
+// (a 283 s track is about 36 MB of PCM instead of 52 MB at 48 kHz).
+const raw=new Map(),pending={};
+let gestured=false,mctx=null,gain=null,source=null,current=null,decoded=null,decoding=null; // nothing loads before the first tap or key
 function musicCtx(){
  if(!mctx){
   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return null;
-  try{mctx=new AudioCtx();gain=mctx.createGain();gain.gain.value=.12;gain.connect(mctx.destination)}catch{mctx=null;return null}
+  try{mctx=new AudioCtx({sampleRate:32000})}catch{try{mctx=new AudioCtx()}catch{return null}}
+  gain=mctx.createGain();gain.gain.value=.12;gain.connect(mctx.destination);
  }
  return mctx;
 }
 const playing=()=>mctx?.state==="running"&&!!source;
 function fetchTrack(file){
- if(buffers.has(file)||pending[file])return;
+ if(raw.has(file)){decodeTrack(file);return}
+ if(pending[file])return;
  const ctl=new AbortController();pending[file]=ctl;
  fetch(ROOT+file,{credentials:"same-origin",signal:ctl.signal}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
-  .then(data=>new Promise((ok,no)=>musicCtx().decodeAudioData(data,ok,no)))
-  .then(buf=>{
-   if(tracks[world]!==file)return; // the player moved on while it downloaded
-   buffers.set(file,buf);
-   // Keep at most two decoded tracks; release the oldest that is not the current world's.
-   for(const f of buffers.keys())if(buffers.size>2&&f!==file)buffers.delete(f);
-   if(musicOn)play();
+  .then(data=>{
+   raw.set(file,data);
+   for(const f of raw.keys())if(raw.size>3&&f!==file)raw.delete(f);
+   if(tracks[world]===file)decodeTrack(file); // otherwise the player moved on while it downloaded
   })
   .catch(e=>{if(e?.name!=="AbortError"&&tracks[world]===file)failed()})
   .finally(()=>{if(pending[file]===ctl)delete pending[file]});
+}
+function decodeTrack(file){
+ if(decoding===file)return;
+ const c=musicCtx();if(!c)return;
+ decoding=file;
+ // decodeAudioData detaches its input, so it gets a copy; old WebKit only has the callback form.
+ new Promise((ok,no)=>{const p=c.decodeAudioData(raw.get(file).slice(0),ok,no);p?.catch?.(()=>{})})
+  .then(buf=>{if(tracks[world]!==file)return;decoded={file,buf};if(musicOn)play()})
+  .catch(()=>{raw.delete(file);if(tracks[world]===file)failed()})
+  .finally(()=>{if(decoding===file)decoding=null});
 }
 function failed(){
  // One retry (a dropped connection); after that, report it until the track changes.
@@ -71,10 +82,9 @@ function play(){
  if(!gestured){blocked=true;sync();return}
  const c=musicCtx();if(!c){unavailable=true;sync();return}
  // Resuming inside the tap is what unlocks audio on iOS; the track can start later on the running context.
- if(c.state!=="running"){
-  try{c.resume().then(()=>{blocked=false;sync()},()=>{blocked=true;sync()})}catch{blocked=true;sync()}
- }
- const file=tracks[world],buf=buffers.get(file);
+ // Always resume: a suspend() still in flight leaves the state reading "running".
+ try{c.resume().then(()=>{blocked=false;sync()},()=>{blocked=true;sync()})}catch{blocked=true;sync()}
+ const file=tracks[world],buf=decoded?.file===file?decoded.buf:null;
  if(!buf){fetchTrack(file);return}
  if(current!==file){
   stopSource();
@@ -90,7 +100,7 @@ function setWorld(id){
   const same=tracks[name]===tracks[world];world=name;
   // Worlds sharing a track keep playing instead of restarting and re-downloading it.
   if(!same){
-   clearTimeout(retryTimer);unavailable=false;retried=false;stopSource();
+   clearTimeout(retryTimer);unavailable=false;retried=false;stopSource();decoded=null;
    // Stop downloading tracks this world no longer needs.
    for(const f of Object.keys(pending))if(f!==tracks[name]){pending[f].abort();delete pending[f]}
   }
@@ -134,7 +144,10 @@ function fx(kind="tap"){
 function toggleMusic(){
  // The visible control is the settings dock's "Turn music off" button, so with music on a tap always mutes.
  if(!musicOn){musicOn=true;unavailable=false;blocked=false;retried=false;play()}
- else{musicOn=false;clearTimeout(retryTimer);pause();blocked=false}
+ else{
+  musicOn=false;clearTimeout(retryTimer);pause();blocked=false;
+  for(const f of Object.keys(pending)){pending[f].abort();delete pending[f]}
+ }
  try{localStorage.setItem(KEY,musicOn?"1":"0")}catch{}sync();
 }
 function toggleFX(){
@@ -144,8 +157,11 @@ function toggleFX(){
 const quietKeys=["Tab","Shift","Control","Alt","Meta","Escape"];
 document.addEventListener("click",e=>{
  gestured=true;
+ // The settings dock runs its own music toggle after this; starting music here would download a track it may mute.
+ if(e.target.closest?.("#mw-game-settings"))return;
  const el=e.target.closest?.("[data-dream-music],[data-dream-fx]");
- if(el?.matches("[data-dream-music]")){toggleMusic();return}
+ // The in-game button (shown only if the dock fails to load) reads "Tap to play" while blocked: that tap plays.
+ if(el?.matches("[data-dream-music]")){if(musicOn&&blocked)play();else toggleMusic();return}
  if(el?.matches("[data-dream-fx]")){toggleFX();return}
  if(musicOn&&!playing()&&!unavailable)play();
 },true);
@@ -156,6 +172,8 @@ document.addEventListener("keydown",e=>{
 },true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();else if(musicOn)play()});
 window.addEventListener("pagehide",pause);
-window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:!playing(),track:tracks[world],ready:buffers.has(tracks[world]),engine:"webaudio",playingTrack:current,context:mctx?.state||"none"})};
+// A track that finished loading during a GamePix pause starts when the game resumes.
+window.addEventListener("mw-gamepix-resume",()=>{if(musicOn)play()});
+window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:!playing(),track:tracks[world],ready:decoded?.file===tracks[world],sampleRate:mctx?.sampleRate||0,engine:"webaudio",playingTrack:current,context:mctx?.state||"none"})};
 if(musicOn)play();
 })();
