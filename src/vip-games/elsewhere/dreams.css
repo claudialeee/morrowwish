@@ -399,3 +399,15 @@ html.mw-fs-active .scene-body{justify-content:flex-start}
 @media(max-width:420px){#ending .game-tools>span:first-child{display:none}}
 #ending .ending-paper h1.ending-almost{font-size:clamp(23px,5.6vw,34px);line-height:1.25}
 .album-world-cards>.atlas-note{grid-column:1/-1;margin:0;font-size:11px;line-height:1.5;color:#7a6a92}
+
+/* VIP 3: inline fullscreen icon, echoes. */
+.elsewhere-fullscreen-toggle svg{display:block;width:20px;height:20px;pointer-events:none}
+.impact p.echo-line{margin:2px 0 14px;font-weight:400;padding:9px 12px;border-left:3px solid var(--world-accent,#be7591);border-radius:0 10px 10px 0;background:#fbf3f6;color:#4d3f52;font-size:14px;line-height:1.55}
+.impact p.echo-line b{display:block;font-weight:700;margin-bottom:2px;font-size:10px;letter-spacing:.12em;color:#8a6a86}
+.echo-ahead{margin:-4px 0 10px;font-size:12px;color:#8a6a86}
+.music-credit .music-credit-title{display:block;font-weight:700;letter-spacing:.08em}
+.music-credit .music-track{display:block;line-height:1.6}
+.vip-credits{margin:18px 0 4px;font-size:12px;color:#7a6a7c}
+.vip-credits summary{cursor:pointer;font-weight:700}
+.vip-credits .music-track{display:block;margin-top:6px;line-height:1.55}
+.vip-credits a{color:#8e5261;text-decoration:underline;text-underline-offset:2px}

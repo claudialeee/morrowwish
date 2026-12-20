@@ -1,19 +1,20 @@
 /* Elsewhere soundscape: licensed recorded music + short original event-triggered SFX.
- * Music: Kevin MacLeod (incompetech.com), CC BY 4.0.
+ * Music: Kevin MacLeod (incompetech.com), CC BY 4.0, self-hosted in music/, re-encoded to mono 96 kbps (credited per
+ * track in the footer and the home-screen Music credits panel).
  * https://incompetech.com/music/royalty-free/ | https://creativecommons.org/licenses/by/4.0/
  * Never claim autoplay works when browsers require an interaction. */
 (()=>{"use strict";
 const KEY="elsewhere.music.enabled",FX_KEY="elsewhere.effects.enabled";
-const ROOT="https://incompetech.com/music/royalty-free/mp3-royaltyfree/";
-const FALLBACK="https://static.incompetech.com/music/royalty-free/mp3-royaltyfree/";
-const tracks={home:"Carefree.mp3",amalfi:"Bossa Antigua.mp3",paris:"Easy Lemon.mp3",
- tokyo:"Life of Riley.mp3",iceland:"Porch Swing Days - slower.mp3",
- maldives:"Carefree.mp3",swiss:"Bossa Antigua.mp3",moon:"Porch Swing Days - slower.mp3",monday:"Life of Riley.mp3"};
+const ROOT="/elsewhere/music/";
+const tracks={home:"carefree.mp3",amalfi:"bossa-antigua.mp3",paris:"easy-lemon.mp3",
+ tokyo:"life-of-riley.mp3",iceland:"porch-swing-days-slower.mp3",
+ maldives:"carefree.mp3",swiss:"bossa-antigua.mp3",moon:"porch-swing-days-slower.mp3",monday:"life-of-riley.mp3"};
 const read=(key,defaultOn)=>{try{let v=localStorage.getItem(key);return v===null?defaultOn:v==="1"}catch{return defaultOn}};
-let musicOn=read(KEY,true),fxOn=read(FX_KEY,true),world="home",blocked=false,unavailable=false,usingFallback=false,ctx=null;
+let musicOn=read(KEY,true),fxOn=read(FX_KEY,true),world="home",blocked=false,unavailable=false,retried=false,retryTimer=0,ctx=null;
 const audio=new Audio();
-audio.loop=true;audio.autoplay=musicOn;audio.preload="auto";audio.volume=.12;
-audio.src=ROOT+encodeURIComponent(tracks.home);
+audio.loop=true;audio.autoplay=musicOn;audio.preload="none"; // the files are not cached; fetch only when music plays
+audio.volume=.12;
+audio.src=ROOT+tracks.home;
 const zh=()=>document.documentElement.lang.startsWith("zh");
 function controls(){
  return '<div class="dream-sound" role="group" aria-label="Music and effects"><button type="button" class="dream-sound-button" data-dream-music aria-pressed="'+musicOn+'"></button><button type="button" class="dream-sound-button" data-dream-fx aria-pressed="'+fxOn+'"></button></div>';
@@ -42,8 +43,9 @@ function play(){
 function setWorld(id){
  const name=tracks[id]?id:"home";
  if(name!==world){
-  world=name;usingFallback=false;unavailable=false;audio.pause();
-  audio.src=ROOT+encodeURIComponent(tracks[name]);audio.load();
+  const same=tracks[name]===tracks[world];world=name;
+  // Worlds sharing a track keep playing instead of restarting and re-downloading it.
+  if(!same){clearTimeout(retryTimer);unavailable=false;retried=false;audio.pause();audio.src=ROOT+tracks[name];audio.load();}
  }
  if(musicOn)play();sync();
 }
@@ -82,17 +84,18 @@ function fx(kind="tap"){
  }catch{}
 }
 function toggleMusic(){
- if(!musicOn){musicOn=true;unavailable=false;blocked=false;play()}else{musicOn=false;audio.pause();blocked=false}
+ if(!musicOn){musicOn=true;unavailable=false;blocked=false;if(audio.error){retried=false;audio.load()}play()}else{musicOn=false;clearTimeout(retryTimer);audio.pause();blocked=false}
  try{localStorage.setItem(KEY,musicOn?"1":"0")}catch{}sync();
 }
 function toggleFX(){
  fxOn=!fxOn;try{localStorage.setItem(FX_KEY,fxOn?"1":"0")}catch{}
  if(fxOn)fx("secret");sync();
 }
-audio.addEventListener("playing",()=>{blocked=false;unavailable=false;sync()});
+audio.addEventListener("playing",()=>{blocked=false;unavailable=false;retried=false;sync()});
 audio.addEventListener("error",()=>{
- if(!usingFallback){usingFallback=true;audio.src=FALLBACK+encodeURIComponent(tracks[world]);audio.load();if(musicOn)play()}
- else{unavailable=true;blocked=false;sync()}
+ // One retry of the same file (a dropped connection); after that, report it until the track changes.
+ if(!retried){retried=true;retryTimer=setTimeout(()=>{audio.load();if(musicOn)play()},1500);return}
+ unavailable=true;blocked=false;sync();
 });
 document.addEventListener("click",e=>{
  const el=e.target.closest?.("[data-dream-music],[data-dream-fx]");
