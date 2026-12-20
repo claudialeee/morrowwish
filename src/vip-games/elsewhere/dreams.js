@@ -82,7 +82,6 @@ const V={
  atlas:L("人生图鉴","Life Atlas"),
  untouched:L("还没收下明信片：","No postcards yet: "),
  locked:L("开局「%o」· 让%r比另外两项都多","Opening “%o” · end with more %r than either other strength"),
- lockedFree:L("开局「%o」· 让%r比另外两项都多","Opening “%o” · end with more %r than either other strength"),
  thisLife:L("这一生的明信片","THIS LIFE'S POSTCARDS"),
  isNew:L("新收下一张！","New postcard!"),
  isOld:L("这张已经收藏过","Already in your atlas"),
@@ -166,7 +165,7 @@ function endingAt(id,n){return n===9?story(id).rare:window.ELSEWHERE_ROUTE_ENDIN
 function slotHint(id,n,warn=true){
  const c=story(id),r=Math.floor(n/3),kind=types[n%3];
  // Once the Legendary is owned, 4 + ✦ would only repeat it (Tokyo: never with a leverage top).
- const text=fill(T(id==="amalfi"?V.lockedFree:V.locked),{o:esc(T(c.intro.choices[r].title)),r:resName(kind,id)});
+ const text=fill(T(V.locked),{o:esc(T(c.intro.choices[r].title)),r:resName(kind,id)});
  return text+(warn&&found(id).includes(9)&&!(id==="tokyo"&&kind==="leverage")?esc(T(Q.skipStar)):"");
 }
 // The ending follows the strength the whole life built most; a tie goes to the latest pick among the tied.
@@ -195,13 +194,13 @@ function resolve(){
  const detail=quality==="cost"?Q.costBecause:quality==="perfect"?(vibe?.rare||Q.perfectBecause):(vibe?.quality||Q.strongBecause);
  return {n,kind,momentum,quality,entry,detail,route,choice};
 }
-// The variant is how the life reached its winning strength: moments 2–5 all on it, a final pick elsewhere, or a
-// stray in moments 2–4 before the finale came back to it.
-function variantOf(top){
+// The variant is how the life reached postcard n's winning strength: moments 2–5 all on it, a final pick elsewhere,
+// or a stray in moments 2–4 before the finale came back to it. Each postcard has its own line for each.
+function variantOf(top,n){
  const h=state.history,stray=h.slice(1,4).find(c=>c.gain!==top);
  const kind=h[4].gain!==top?"destined":stray?"longway":"single";
  const pick=kind==="single"?h[1]:kind==="destined"?h[4]:stray;
- return {kind,index:VAR.kinds.indexOf(kind),line:fill(esc(T(VAR.worlds[state.id][kind])),{c:esc(T(pick.title)),r:esc(T(localResource(top)))})};
+ return {kind,index:VAR.kinds.indexOf(kind),line:fill(esc(T(VAR.worlds[state.id][n][kind])),{c:esc(T(pick.title))})};
 }
 function variantChips(id,n){
  const have=variantsFound(id);
@@ -418,7 +417,7 @@ function finish(){
  const past=Array.isArray(gallery[state.id])?gallery[state.id]:[];
  const fresh=winning&&!past.includes(decision.n);
  if(fresh){gallery[state.id]=[...past,decision.n];try{localStorage.setItem(STORAGE,JSON.stringify(gallery))}catch{}}
- const variant=variantOf(key),vFresh=winning&&remember(variants,VARIANT_STORAGE,state.id,decision.n*3+variant.index);
+ const variant=variantOf(key,decision.n),vFresh=winning&&remember(variants,VARIANT_STORAGE,state.id,decision.n*3+variant.index);
  // A near-miss keeps a sketch of the postcard it was reaching for.
  const sketched=!winning&&!past.includes(decision.n),sFresh=sketched&&remember(sketches,SKETCH_STORAGE,state.id,decision.n);
  // A re-render (language switch) keeps the first verdicts.

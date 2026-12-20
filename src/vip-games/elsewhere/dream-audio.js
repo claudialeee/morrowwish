@@ -18,14 +18,16 @@ audio.loop=true;audio.volume=.12;
 // whole (after a tap, only when music plays) and played from a blob URL.
 function fetchTrack(file){
  if(blobs.has(file)||pending[file])return;
- pending[file]=fetch(ROOT+file,{credentials:"same-origin"}).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()})
+ const ctl=new AbortController();pending[file]=ctl;
+ fetch(ROOT+file,{credentials:"same-origin",signal:ctl.signal}).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()})
   .then(b=>{
+   if(tracks[world]!==file)return; // the player moved on while it downloaded
    blobs.set(file,URL.createObjectURL(b));
    // Keep at most two tracks in memory; release the oldest that is not the current world's.
    for(const [f,u] of blobs)if(blobs.size>2&&f!==tracks[world]){URL.revokeObjectURL(u);blobs.delete(f)}
    if(tracks[world]===file&&musicOn)play();
   })
-  .catch(()=>{if(tracks[world]===file)failed()}).finally(()=>{delete pending[file]});
+  .catch(()=>{if(tracks[world]===file)failed()}).finally(()=>{if(pending[file]===ctl)delete pending[file]});
 }
 function failed(){
  // One retry (a dropped connection); after that, report it until the track changes.
@@ -72,7 +74,11 @@ function setWorld(id){
  if(name!==world){
   const same=tracks[name]===tracks[world];world=name;
   // Worlds sharing a track keep playing instead of restarting and re-downloading it.
-  if(!same){clearTimeout(retryTimer);unavailable=false;retried=false;audio.pause();audio.removeAttribute("src");audio.load();}
+  if(!same){
+   clearTimeout(retryTimer);unavailable=false;retried=false;audio.pause();audio.removeAttribute("src");audio.load();
+   // Stop downloading tracks this world no longer needs.
+   for(const f of Object.keys(pending))if(f!==tracks[name]){pending[f].abort();delete pending[f]}
+  }
  }
  if(musicOn)play();sync();
 }
@@ -111,9 +117,8 @@ function fx(kind="tap"){
  }catch{}
 }
 function toggleMusic(){
- // "Tap to play" means music is on but waiting for a tap: that tap plays it rather than turning it off.
+ // The visible control is the settings dock's "Turn music off" button, so with music on a tap always mutes.
  if(!musicOn){musicOn=true;unavailable=false;blocked=false;retried=false;play()}
- else if(blocked){blocked=false;play()}
  else{musicOn=false;clearTimeout(retryTimer);audio.pause();blocked=false}
  try{localStorage.setItem(KEY,musicOn?"1":"0")}catch{}sync();
 }
