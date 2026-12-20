@@ -410,12 +410,17 @@ function packedContract(slug,json,pages){
     assert.ok(html.includes('<a class="swap" href="start.html">换一本</a>'),rid+' swap link');
     assert.ok(html.includes('<img src="cover.webp"'),rid+' gated cover');
     // Title, then the cover, then the full case overview (lead + own identity), all in the page flow.
-    assert.ok(html.includes('<h1>'+escHTML(json.title)+'</h1><div class="hero"><img src="cover.webp"'),rid+' title sits above the cover');
+    assert.ok(html.includes('<h1>'+escHTML(json.title)+'</h1></header><div class="desk" id="desk"><div class="col-ev"><div class="hero"><img src="cover.webp"'),rid+' title sits above the cover, which opens the evidence column');
     assert.ok(html.includes('<h2 class="label" id="briefTitle">案件概要</h2><p class="lead">'+escHTML(json.lead)+'</p>')&&html.includes('<p class="who"><b>'+escHTML(d.name)+'</b><span>'+BOOK[role]+' · '+escHTML(json.roles[role].tag)+'</span></p><p>'+escHTML(d.identity)+'</p>'),rid+' full case overview under the cover');
     assert.ok(html.includes('<label for="notes">我的笔记</label>')&&/<textarea id="notes"[^>]*maxlength="4000"/.test(html)&&!/<details class="notes"/.test(html),rid+' notes are an always-open writable box');
-    assert.doesNotMatch(html,/position:\s*(?:sticky|fixed)|overflow(?:-y)?:\s*(?:auto|scroll)|max-height|briefBtn|task-grid|各答|两题/,rid+' no pinned bars, inner scroll areas, height caps or question counts');
+    // The only pinned element is the desktop question column; phones get none.
+    const desk=(html.match(/@media\(min-width:960px\)\{[\s\S]*?\}\}/)||[''])[0];
+    assert.ok(/#ask\{position:sticky;/.test(desk)&&/grid-template-columns:/.test(desk),rid+' desktop: two columns with a sticky question column');
+    assert.equal((html.match(/position:\s*(?:sticky|fixed)/g)||[]).length,1,rid+' one pinned element, desktop only');
+    assert.doesNotMatch(html.replace(desk,''),/position:\s*(?:sticky|fixed)/,rid+' nothing pinned on phones');
+    assert.doesNotMatch(html,/overflow(?:-y)?:\s*(?:auto|scroll)|max-height|briefBtn|task-grid|各答|两题/,rid+' no inner scroll areas, height caps or question counts');
     assert.ok(html.includes("'这一幕你要答的题'"),rid+' plain question heading');
-    for(const s of ['id="progress"','id="task"','id="verdict"','id="brief"','id="caseHead"',"form.id='quiz'","'answers'","'reasons'","hb.id='hintBtn'","ht.id='hintText'","fb.id='feedback'","'aria-live'",'等搭档也答对，再一起进下一幕。',"open.id='openReveal'","next.id='next'","confirm("])
+    for(const s of ['id="progress"','id="task"','id="ask"','id="askCol"','id="desk"','id="verdict"','id="brief"','id="caseHead"',"form.id='quiz'","'answers'","'reasons'","hb.id='hintBtn'","ht.id='hintText'","fb.id='feedback'","'aria-live'",'等搭档也答对，再一起进下一幕。',"open.id='openReveal'","next.id='next'","confirm("])
       assert.ok(html.includes(s),rid+' missing '+s);
     assert.ok(!html.includes('class="rule"'),rid+' no rule text on role pages');
     assert.doesNotMatch(html,PACKED_FORBIDDEN,rid+' forbidden pattern');
@@ -827,30 +832,48 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           assert.deepEqual(await smallTargets(page),[],id+' touch targets under 44px');
           assert.equal(await page.locator('.progress button').count(),3);
           assert.equal(await page.locator('.progress button:disabled').count(),2);
-          // One column in the page flow: title, cover, full overview, then the act; nothing pinned,
-          // no inner scroll area, no height cap, and the cover spans the text column at 3:2.
+          // Phones: one column, title, cover, full overview, acts, this act's clue, its questions, earlier clues, notes; nothing pinned.
+          // Desktop: evidence column (cover, overview, acts, clues) on the left; notes, then the questions, on the right; only the questions pinned.
+          // Never an inner scroll area or a height cap, and the cover spans its column at 3:2.
           const flow=await page.evaluate(()=>{
             const r=s=>document.querySelector(s).getBoundingClientRect();
             const all=[...document.querySelectorAll('body *')];
-            return {h1:r('.case-head h1'),hero:r('.case-head .hero'),brief:r('#brief'),progress:r('#progress'),task:r('#task'),notes:r('#notes'),
-              pinned:all.filter(e=>/sticky|fixed/.test(getComputedStyle(e).position)).length,
+            return {h1:r('.case-head h1'),hero:r('.hero'),brief:r('#brief'),progress:r('#progress'),task:r('#task .phase'),clue:r('#task .evidence'),ask:r('#ask'),askCol:r('#askCol'),notes:r('#notes'),
+              pinned:all.filter(e=>/sticky|fixed/.test(getComputedStyle(e).position)).map(e=>e.id),
               scrollers:all.filter(e=>e.tagName!=='TEXTAREA'&&/(auto|scroll)/.test(getComputedStyle(e).overflowY)).length,
               capped:all.filter(e=>getComputedStyle(e).maxHeight!=='none').length,
               taskBox:getComputedStyle(document.querySelector('#task')).borderTopWidth+' '+getComputedStyle(document.querySelector('#task')).backgroundColor};
           });
-          assert.ok(flow.h1.bottom<=flow.hero.top+1&&flow.hero.bottom<=flow.brief.top+1&&flow.brief.bottom<=flow.progress.top+1&&flow.progress.bottom<=flow.task.top+1&&flow.task.bottom<=flow.notes.top+1,id+' order is title, cover, overview, acts, notes: '+JSON.stringify(flow));
-          assert.equal(flow.pinned+flow.scrollers+flow.capped,0,id+' pinned bars, inner scroll areas or height caps: '+JSON.stringify(flow));
+          assert.ok(flow.h1.bottom<=flow.hero.top+1&&flow.hero.bottom<=flow.brief.top+1&&flow.brief.bottom<=flow.progress.top+1&&flow.progress.bottom<=flow.task.top+1&&flow.task.bottom<=flow.clue.top+1,id+' order is title, cover, overview, acts, clue: '+JSON.stringify(flow));
+          if(w<960)assert.ok(flow.clue.bottom<=flow.ask.top+1&&flow.ask.bottom<=flow.notes.top+1,id+' phone: clue, questions, notes in one column: '+JSON.stringify(flow));
+          else assert.ok(flow.askCol.left>=flow.clue.right+24&&flow.askCol.top<=flow.hero.top+1&&flow.notes.bottom<=flow.ask.top+1,id+' desktop: notes, then the questions, in a right column beside the evidence: '+JSON.stringify(flow));
+          assert.deepEqual(flow.pinned,w<960?[]:['ask'],id+' pinned elements');
+          assert.equal(flow.scrollers+flow.capped,0,id+' inner scroll areas or height caps: '+JSON.stringify(flow));
           assert.equal(flow.taskBox,'0px rgba(0, 0, 0, 0)',id+' the act sits in no box');
-          assert.ok(Math.abs(flow.hero.width-flow.task.width)<=1&&Math.abs(flow.hero.width/flow.hero.height-1.5)<.02,id+' cover spans the column at 3:2: '+JSON.stringify(flow.hero));
+          assert.ok(Math.abs(flow.hero.width-flow.clue.width)<=1&&Math.abs(flow.hero.width/flow.hero.height-1.5)<.02,id+' cover spans the column at 3:2: '+JSON.stringify(flow.hero));
           assert.ok(w<960||flow.hero.width<=700,id+' desktop cover keeps a reading-column width');
           assert.ok(await page.locator('#brief .lead').isVisible()&&await page.locator('#brief .identity').isVisible(),id+' case overview shown in full without a tap');
           assert.ok(await page.locator('#notes').isVisible()&&await page.locator('#notes').isEditable(),id+' notes box is visible and writable');
           if(w<960)assert.deepEqual(await steadyViolations(page),[],id+' phone: nothing folds or moves on its own');
+          else{
+            // Reading the clue, the questions stay beside it, from its first line to its last; nothing is out of reach.
+            const view=async()=>page.evaluate(()=>{const v=s=>{const b=document.querySelector(s).getBoundingClientRect();return {top:Math.round(b.top),bottom:Math.round(b.bottom)};};return {clue:v('#task .evidence .paper-body'),ask:v('#ask'),notes:v('#notes'),h:innerHeight};});
+            const to=async f=>{await page.evaluate(f);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return view();};
+            let v=await to(()=>{const b=document.querySelector('#task .evidence .paper-body').getBoundingClientRect();window.scrollBy(0,b.top-40);});
+            assert.ok(v.clue.top<v.h&&v.ask.top>=-1&&v.ask.bottom<=v.h+1,id+' desktop: clue start and the whole question block on screen together: '+JSON.stringify(v));
+            v=await to(()=>{const b=document.querySelector('#task .evidence .paper-body').getBoundingClientRect();window.scrollBy(0,b.bottom-innerHeight+40);});
+            assert.ok(v.clue.bottom<=v.h&&v.clue.bottom>0&&v.ask.top>=-1&&v.ask.bottom<=v.h+1,id+' desktop: clue end and the whole question block on screen together: '+JSON.stringify(v));
+            v=await to(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+            assert.ok(v.ask.top>=-1&&v.ask.bottom<=v.h+1,id+' desktop: page end, the whole question block still on screen: '+JSON.stringify(v));
+            v=await to(()=>window.scrollTo(0,0));
+            assert.ok(v.notes.top>=0&&v.notes.bottom<=v.h,id+' desktop: notes box at the top of the right column: '+JSON.stringify(v));
+            await page.evaluate(()=>window.scrollTo(0,0));
+          }
           // Notes stay on this device, per case and per book: B starts empty after A wrote, and a reload keeps them.
           assert.equal(await page.locator('#notes').inputValue(),'',id+' notes start empty (the other book never shares them)');
           await page.locator('#notes').fill('笔记 '+role);await page.reload();
           assert.equal(await page.locator('#notes').inputValue(),'笔记 '+role,id+' notes survive a reload');
-          assert.deepEqual(await page.locator('#task .ask > .label').allTextContents(),['这一幕你要答的题'],id+' plain question heading');
+          assert.deepEqual(await page.locator('#ask > .label').allTextContents(),['这一幕你要答的题'],id+' plain question heading');
           await page.locator('#task .to-brief').click();
           await page.waitForFunction(()=>Math.abs(document.querySelector('#brief').getBoundingClientRect().y)<=2,null,{timeout:3000}).catch(()=>{});
           assert.ok(Math.abs((await page.locator('#brief').boundingBox()).y)<=2,id+' act links back to the case overview');
@@ -870,7 +893,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               if(i===1){
                 await page.locator('.progress button').nth(0).click();
                 await page.locator('#solvedLine').waitFor();
-                assert.ok(!(await page.locator('#task').innerText()).includes('等搭档也答对'),id+' stale waiting note on a revisited act');
+                assert.ok(!(await page.locator('#ask').innerText()).includes('等搭档也答对'),id+' stale waiting note on a revisited act');
                 assert.equal((await page.locator('#next').innerText()).trim(),'翻到第二幕');
                 await page.locator('#next').click();
               }
@@ -900,7 +923,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               assert.ok((await page.locator('#solvedLine').innerText()).trim(),id+' solved line');
               assert.equal(await page.locator('#quiz').count(),0,id+' act'+(i+1)+' solved view replaces the form');
               if(i<2){
-                assert.ok((await page.locator('#task').innerText()).includes('等搭档也答对，再一起进下一幕。'),id+' soft gate');
+                assert.ok((await page.locator('#ask').innerText()).includes('等搭档也答对，再一起进下一幕。'),id+' soft gate');
                 assert.equal(await page.locator('#openReveal').count(),0,id+' no recap button before act 3');
                 await page.locator('#next').click();
                 await page.waitForFunction(()=>Math.abs(document.querySelector('#progress').getBoundingClientRect().top)<=2,null,{timeout:3000}).catch(()=>{});
@@ -942,7 +965,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
                 // Revisiting a solved act: no stale waiting note, just a way back.
                 await page.locator('.progress button').nth(0).click();
                 await page.locator('#solvedLine').waitFor();
-                assert.ok(!(await page.locator('#task').innerText()).includes('等搭档也答对'),id+' stale waiting note on a revisited act');
+                assert.ok(!(await page.locator('#ask').innerText()).includes('等搭档也答对'),id+' stale waiting note on a revisited act');
                 assert.equal((await page.locator('#next').innerText()).trim(),'翻到第二幕');
                 await page.locator('#next').click();
                 assert.equal((await page.locator('.progress button.active .n').innerText()).trim(),ACTS[1]);
@@ -964,7 +987,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               await page.locator('#solvedLine').waitFor();
               assert.equal(await page.locator('#quiz').count(),0,id+' act'+(i+1)+' solved view replaces the form');
               if(i<2){
-                assert.ok((await page.locator('#task').innerText()).includes('等搭档也答对，再一起进下一幕。'),id+' soft gate');
+                assert.ok((await page.locator('#ask').innerText()).includes('等搭档也答对，再一起进下一幕。'),id+' soft gate');
                 assert.equal(await page.locator('#openReveal').count(),0);
                 await page.locator('#next').click();
                 assert.equal((await page.locator('.progress button.active .n').innerText()).trim(),ACTS[i+1]);

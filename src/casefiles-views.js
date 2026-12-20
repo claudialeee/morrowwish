@@ -148,7 +148,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 .progress .done .n:after{content:" ✓";color:#a9e0bd}
 .progress button:disabled{opacity:.45;cursor:not-allowed}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#task{margin:34px 0 0}
+#task>.phase{margin-top:34px}
 .phase{margin:0;font-size:13px;letter-spacing:.16em;color:#d9ab8b}
 #task h2{margin:4px 0 0;font-size:clamp(1.45rem,5.4vw,1.9rem);line-height:1.3;color:#fff4e8}
 .scene{margin:12px 0 0;color:#dcc7b5}
@@ -215,6 +215,28 @@ const ROLE_CSS=BASE_CSS+flat(`
 .review .reasoning{margin:8px 0 0;color:#e3d2c2}
 .reveal .credit{margin:28px 0 0;color:#bfa898;font-size:14px}
 @media(min-width:760px){.top{margin-bottom:36px}.case-head h1{font-size:2.5rem}}
+.desk{display:flex;flex-direction:column}
+.col-ev,.col-ask,.ask-track,#task{display:contents}
+#task>.to-brief{align-self:flex-start}
+#ask{order:1}
+#task>.earlier{order:2}
+.col-ask>.notes{order:3}
+@media(min-width:960px){
+.wrap{max-width:76rem;padding-left:32px;padding-right:32px}
+.desk{display:grid;grid-template-columns:minmax(0,3fr) minmax(19rem,2fr);gap:0 48px;align-items:start}
+.col-ev,#task{display:block}
+.col-ask{display:flex;flex-direction:column;align-self:stretch;padding-top:22px}
+.ask-track{display:block;flex:1 0 auto}
+#ask{position:sticky;top:16px;margin:0}
+.col-ask>.notes{order:-1;margin:0 0 36px;padding:0;border:0}
+.col-ask .notes textarea{min-height:7.5rem}
+.col-ask #quiz legend .ord{display:inline;margin-right:.6em}
+.col-ask .choice{min-height:44px;padding:8px 12px;font-size:16px;line-height:1.5}
+.col-ask #quiz legend{line-height:1.5}
+.col-ask .feedback{font-size:15px}
+.col-ask #quiz fieldset+fieldset{margin-top:22px}
+.col-ask .primary{margin-top:16px}
+}
 `);
 const START_CSS=BASE_CSS+flat(`
 .start-head h1{font-size:clamp(1.8rem,7vw,2.7rem);line-height:1.22;color:#fff4e8}
@@ -396,16 +418,17 @@ function ask2(t,i,qs){
     render();const f=$('feedback');if(f)f.focus();
   };
 }
-// One act, top to bottom: number and title, scene, this act's clue, its questions, then the earlier clues in full.
+// The act's evidence goes to #task (left column on desktop); its questions go to #ask (right column).
+// On phones CSS orders them: this act's clue, the questions, then the earlier clues in full.
 function drawTask(){
-  const t=$('task'),a=ACTS[view],ev=el('section','block evidence'),qa=el('section','block ask');
+  const t=$('task'),a=ACTS[view],ev=el('section','block evidence'),qa=$('ask');
   const back=el('a','to-brief','回看案件概要');back.href='#brief';
   t.replaceChildren(el('p','phase',NUM[view]),el('h2','',a.title));
   if(a.scene)t.append(el('p','scene',a.scene));
   t.append(back);
   ev.append(el('h3','label','这一幕的线索'),paper(a.card));
-  qa.append(el('h3','label','这一幕你要答的题'));
-  t.append(ev,qa);
+  qa.replaceChildren(el('h3','label','这一幕你要答的题'));
+  t.append(ev);
   if(V2)ask2(qa,view,a.questions);else ask(qa,view,a.question);
   if(view>0){
     const box=el('section','block earlier');box.append(el('h3','label','前几幕的线索'));
@@ -439,13 +462,30 @@ function drawReveal(){
   v.append(root);
 }
 function render(){drawProgress();drawTask();drawReveal();}
+// Desktop: the questions stay beside the clues while the evidence column scrolls. Taller than the window,
+// they move with the page until an edge reaches the window, so every part stays reachable. The evidence
+// column gets just enough room at its end that the questions still fit beside its last lines.
+const askBox=$('ask'),desk=$('desk'),ev=document.querySelector('.col-ev'),wide=matchMedia('(min-width:960px)');
+let pinTop=16,lastY=scrollY;
+const pin=()=>{
+  const dy=scrollY-lastY;lastY=scrollY;
+  if(!wide.matches){askBox.style.top='';return;}
+  pinTop=Math.max(Math.min(16,innerHeight-askBox.offsetHeight-16),Math.min(16,pinTop-dy));
+  askBox.style.top=pinTop+'px';
+};
+const fit=()=>{
+  const after=document.documentElement.scrollHeight-(desk.getBoundingClientRect().bottom+scrollY);
+  ev.style.paddingBottom=wide.matches?Math.max(0,askBox.offsetHeight+32+after-innerHeight)+'px':'';pin();
+};
+addEventListener('scroll',pin,{passive:true});addEventListener('resize',fit);
+if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(askBox);ro.observe($('verdict'));}
 const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};
 $('reset').onclick=()=>{
   if(!confirm('重玩这一本？你这边的进度和笔记都会清空，搭档那边不受影响。'))return;
   try{localStorage.removeItem(KEY);}catch(e){}
   st=blank();view=0;flash='';notes.value='';render();window.scrollTo(0,0);
 };
-render();
+render();fit();
 })();`;
 const START_JS=String.raw`(()=>{
 const r=new URLSearchParams(location.search).get('role');
@@ -464,13 +504,15 @@ function rolePage(D){
   const book=BOOK[D.role];
   return head(D.title+' · '+book,ROLE_CSS)+'<body><div class="wrap">'
     +'<nav class="top" aria-label="案卷导航">'+directory+'<span class="chip">'+book+' · '+esc(D.name)+'</span><a class="swap" href="start.html">换一本</a></nav>'
-    +'<header class="case-head" id="caseHead"><p class="genre">'+esc(D.genre)+'</p><h1>'+esc(D.title)+'</h1><div class="hero">'+cover+'</div>'
+    +'<header class="case-head" id="caseHead"><p class="genre">'+esc(D.genre)+'</p><h1>'+esc(D.title)+'</h1></header>'
+    +'<div class="desk" id="desk"><div class="col-ev"><div class="hero">'+cover+'</div>'
     +'<section class="overview" id="brief" aria-labelledby="briefTitle"><h2 class="label" id="briefTitle">案件概要</h2><p class="lead">'+esc(D.lead)+'</p>'
-    +'<div class="identity"><p class="who"><b>'+esc(D.name)+'</b><span>'+book+' · '+esc(D.tag)+'</span></p><p>'+esc(D.identity)+'</p></div></section></header>'
+    +'<div class="identity"><p class="who"><b>'+esc(D.name)+'</b><span>'+book+' · '+esc(D.tag)+'</span></p><p>'+esc(D.identity)+'</p></div></section>'
     +'<nav class="progress" id="progress" aria-label="三幕"></nav>'
-    +'<section id="task" aria-label="这一幕"></section>'
+    +'<section id="task" aria-label="这一幕的线索"></section></div>'
+    +'<aside class="col-ask" id="askCol" aria-label="答题和笔记"><div class="ask-track"><section class="block ask" id="ask" aria-label="这一幕你要答的题"></section></div>'
     +'<section class="notes" aria-labelledby="notesTitle"><h2 id="notesTitle"><label for="notes">我的笔记</label></h2><p class="tip" id="notesTip">只存在你这台设备里，不会发给别人。</p>'
-    +'<textarea id="notes" rows="6" maxlength="4000" aria-describedby="notesTip" placeholder="想到什么就记下来，比如谁的话跟谁对不上。"></textarea></section>'
+    +'<textarea id="notes" rows="6" maxlength="4000" aria-describedby="notesTip" placeholder="想到什么就记下来，比如谁的话跟谁对不上。"></textarea></section></aside></div>'
     +'<div id="verdict"></div>'
     +'<footer class="foot"><button type="button" class="ghost" id="reset">重玩这一本</button></footer>'
     +'</div>\n<script>\nconst DATA='+json(D)+';\n'+ROLE_JS+'\n</script>\n</body></html>\n';
