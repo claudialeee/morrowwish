@@ -690,9 +690,7 @@ function showOverlay(){
  }else if(o.kind==='legend'){
   const l=o.legend;$('storyKicker').textContent=t('A CITY-SIZED MIRACLE!','城市级奇观诞生！');$('storyTitle').textContent=t(l.en,l.zh);
   $('storyBody').textContent=t(l.captionEn,l.captionZh)+'  +'+(65+(S.law==='dream'?30:0))+' '+t('imagination','想象力');
-  // Sky wonders that are not about the railway show an existing scene, unchanged, instead of reusing the train picture.
-  const own={'garden+star+pond':'stars','garden+tower+star':'mountain','flight+garden+tower':'mountain'}[l.ids.join('+')];
-  const scene=own||{cat:'meadow',sky:'train',party:'festival',art:'meadow',calm:'sea',chaos:'stars'}[l.vibe]||'meadow';
+  const scene={cat:'meadow',sky:'train',party:'festival',art:'meadow',calm:'sea',chaos:'stars'}[l.vibe]||'meadow';
   $('storyImage').innerHTML='<div class="wonder-film" data-vibe="'+l.vibe+'">'+(window.TownFreedom?.svg?.(scene)||illustrate(l.vibe))+
   '<span class="wonder-super-icon">'+l.icon+'</span><div class="wonder-particles" aria-hidden="true">✧ ✦ ✧ ✦</div></div>';
   button(t('Explore the transformed town','探索全新小镇'),nextOverlay);
