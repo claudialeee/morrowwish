@@ -46,11 +46,11 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',time:'T
  placeRule:['Still, clear water. Learn what every badge means.','A current sways your food sideways. Watch the drifting motes.','Bubble vents puff food back up. Drop beside them, not into them.','Dark water. Fish show only near light; their badges always glow.'],
  menuKicker:'A KEEPER’S JOURNEY · 12 DAYS',menuTitle:'Pocket Aquarium',menuLead:'Fish ask for food with a badge. Pick that food, tap just ahead of the fish, and keep the sand clean.',
  next:'Next: Day {d} · {p}',goalLine:'{g} feeds in {t}s',startDay:'PLAY DAY {d}',replayAll:'PLAY DAY {d} AGAIN',
- open:'Open Tank',daily:'Daily Tide',logbook:'Logbook',locked:'Clear Day 3 to unlock',openLead:'Endless: a new fish joins every 25 seconds. How long can you keep them all happy?',dailyLead:'One tide a day, the same for everyone today.',
+ open:'Open Tank',daily:'Daily Tide',logbook:'Logbook',locked:'Clear Day 3 to unlock',openLead:'Endless: a new fish joins every 25 seconds and the tank drifts through all four places. How long can you keep them all happy?',dailyLead:'One tide a day, the same for everyone today.',
  day:'Day {d}',starsTotal:'{n} / 36 stars',
  third:{nosulk:'No fish sulks',quick6:'6 Quick feeds',quick8:'8 Quick feeds',combo5:'Reach combo ×5',puffless:'The pufferfish never puffs',nosnatch:'The grouper never steals',water90:'Water 90% or more at the bell'},
  star1:'Feed the fish {g} times',star2:'Water 70% or more at the bell',
- clearTitle:'Day clear!',failWater:'The water turned murky',failHearts:'Too many fish sulked',failHint:'Waste less food and feed the fish whose badge is turning red first.',
+ clearTitle:'Day clear!',failWater:'The water turned murky',failHearts:'Too many fish sulked',failTime:'Not enough feeds by the bell',failHint:'Waste less food and feed the fish whose badge is turning red first.',
  openEnd:'Open Tank closes',dailyEnd:'Tide’s out',
  resScore:'SCORE',scoreWord:'Score',resFed:'FED',resCombo:'BEST COMBO',
  btnNext:'NEXT DAY',btnRetry:'TRY AGAIN',btnMap:'Journey map',btnBack:'Back',btnResume:'RESUME',btnRestartYes:'Restart the day',btnNo:'Keep playing',
@@ -69,11 +69,11 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',time
  placeRule:['水很平静，先认清每种气泡的意思。','有水流把鱼食往旁边带，留意漂动的小光点。','气泡口会把鱼食吹回上面，投在旁边，别投进去。','水很暗，鱼只在有光的地方看得见，头顶的气泡一直亮着。'],
  menuKicker:'饲养员的十二天',menuTitle:'口袋水族馆',menuLead:'鱼饿了，头顶会冒出想吃的东西。选对鱼食，点在鱼的前方，别让食物落在沙子上。',
  next:'下一站：第 {d} 天 · {p}',goalLine:'{t} 秒内喂食 {g} 次',startDay:'开始第 {d} 天',replayAll:'再玩第 {d} 天',
- open:'自由鱼缸',daily:'每日潮汐',logbook:'图鉴',locked:'通过第 3 天后解锁',openLead:'没有终点，每 25 秒来一条新鱼。你能让大家开心多久？',dailyLead:'每天一片潮水，今天所有人玩的都一样。',
+ open:'自由鱼缸',daily:'每日潮汐',logbook:'图鉴',locked:'通过第 3 天后解锁',openLead:'没有终点，每 25 秒来一条新鱼，鱼缸还会轮流来到四个地方。你能让大家开心多久？',dailyLead:'每天一片潮水，今天所有人玩的都一样。',
  day:'第 {d} 天',starsTotal:'{n} / 36 颗星',
  third:{nosulk:'没有鱼闹脾气',quick6:'及时投喂 6 次',quick8:'及时投喂 8 次',combo5:'连击达到 ×5',puffless:'河豚一次都没鼓起来',nosnatch:'石斑鱼一粒都没抢到',water90:'收工时水质不低于 90%'},
  star1:'喂食 {g} 次',star2:'收工时水质不低于 70%',
- clearTitle:'今天顺利收工！',failWater:'水变浑了',failHearts:'太多鱼闹脾气了',failHint:'少浪费鱼食，头顶气泡变红的鱼先喂。',
+ clearTitle:'今天顺利收工！',failWater:'水变浑了',failHearts:'太多鱼闹脾气了',failTime:'收工时喂食次数不够',failHint:'少浪费鱼食，头顶气泡变红的鱼先喂。',
  openEnd:'自由鱼缸打烊了',dailyEnd:'潮水退了',
  resScore:'得分',scoreWord:'得分',resFed:'喂食',resCombo:'最高连击',
  btnNext:'下一天',btnRetry:'再试一次',btnMap:'旅程地图',btnBack:'返回',btnResume:'继续',btnRestartYes:'重开这一天',btnNo:'继续玩',
@@ -90,13 +90,13 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',time
 // ---------- save ----------
 function loadSave(){
  const empty={v:1,days:{},open:0,daily:{date:'',best:0},met:[]};
- try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(!s||s.v!==1||typeof s.days!=='object')return empty;
-  s.met=Array.isArray(s.met)?s.met.filter(x=>SPECIES[x]):[];s.open=Number(s.open)||0;s.daily=s.daily&&typeof s.daily==='object'?s.daily:{date:'',best:0};return s;}catch(e){return empty;}
+ try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(!s||s.v!==1||!s.days||typeof s.days!=='object'||Array.isArray(s.days))return empty;
+  s.met=Array.isArray(s.met)?[...new Set(s.met.filter(x=>typeof x==='string'&&Object.hasOwn(SPECIES,x)))]:[];s.open=Number(s.open)||0;s.daily=s.daily&&typeof s.daily==='object'?{date:String(s.daily.date||''),best:Number(s.daily.best)||0}:{date:'',best:0};return s;}catch(e){return empty;}
 }
 let save=loadSave(),best=0;
 try{best=Number(localStorage.getItem(BEST))||0;}catch(e){}
 function persist(){try{localStorage.setItem(SAVE,JSON.stringify(save));localStorage.setItem(BEST,String(best));}catch(e){}}
-const dayStars=i=>Number(save.days[i+1]?.stars)||0;
+const dayStars=i=>Math.max(0,Math.min(3,Math.floor(Number(save.days[i+1]?.stars)||0)));
 const totalStars=()=>DAYS.reduce((n,_,i)=>n+dayStars(i),0);
 const unlockedDay=()=>{let i=0;while(i<DAYS.length-1&&dayStars(i)>0)i++;return i;};
 const extrasUnlocked=()=>dayStars(2)>0;
@@ -135,7 +135,7 @@ function size(){
  const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
  scale=cap(Math.min(W,H*1.3)/560,.68,1.08);
  if(run&&oW>0&&oH>0){for(const f of run.fish){f.x=cap(f.x*W/oW,30,W-30);f.y=cap(f.y*H/oH,top(),bottom());if(f.anchor)f.anchor*=W/oW;}
-  for(const p of run.pellets){p.x*=W/oW;p.y*=H/oH;}for(const s of run.sludge)s.x*=W/oW;if(run.snail)run.snail.x*=W/oW;run.vents=ventXs(run.cfg.vents||0);}
+  for(const p of run.pellets){p.x*=W/oW;p.y*=H/oH;}for(const s of run.sludge)s.x*=W/oW;if(run.snail)run.snail.x*=W/oW;run.vents=ventXs(run.cfg.open?(run.place===2?2:0):(run.cfg.vents||0));}
  reticle.x=cap(reticle.x,10,W-10);reticle.y=cap(reticle.y,10,H-30);
 }
 const sandY=()=>H-24,top=()=>34,bottom=()=>H-46;
@@ -207,8 +207,15 @@ function update(dt){
  if(isFinite(r.time))r.time=Math.max(0,r.time-dt);
  r.stockClock-=dt;if(r.stockClock<=0){r.stockClock+=2.5;r.stock=Math.min(24,r.stock+1);}
  const murky=r.water<30?1.35:1,openRamp=cfg.open?1+r.t/240:1;
- if(cfg.open&&r.t>=r.nextJoin&&r.fish.length<11){const k=OPEN_ORDER[r.joined%OPEN_ORDER.length];r.joined++;r.nextJoin+=25;r.fish.push(makeFish(k,r.fish.length,true));if(!save.met.includes(k))save.met.push(k);addPop(W/2,top()+16,tr(L().newFish,{n:L().fish[k][0]}),'big');sfx('aq_join');
-  if(r.joined%4===0){r.place=(r.place+1)%4;r.vents=ventXs(r.place===2?2:0);}}
+ if(cfg.open){
+  const place=Math.floor(r.t/50)%4;if(place!==r.place){r.place=place;r.vents=ventXs(place===2?2:0);}
+  if(r.t>=r.nextJoin){
+   // A full tank swaps a fed, resting fish for the newcomer so the tank keeps changing.
+   const leave=r.fish.length<10?-1:r.fish.findIndex(f=>f.hunger<0&&f.sulk<=0);
+   if(r.fish.length<10||leave>=0){if(leave>=0)r.fish.splice(leave,1);const k=OPEN_ORDER[r.joined%OPEN_ORDER.length];r.joined++;r.nextJoin+=25;r.fish.push(makeFish(k,r.joined,true));if(!save.met.includes(k))save.met.push(k);addPop(W/2,top()+16,tr(L().newFish,{n:L().fish[k][0]}),'big');sfx('aq_join');}
+   else r.nextJoin+=3;
+  }
+ }
  const current=(cfg.open?[0,32,0,18][r.place]:cfg.current||0),dark=cfg.open?r.place===3:cfg.dark,ventOn=(r.t%5)<3;
  r.dark=dark;r.current=current;r.ventOn=ventOn;
  // fish
@@ -222,7 +229,7 @@ function update(dt){
     if(f.kind==='angel'&&f.course===1){f.secondClock-=dt;if(f.secondClock<=0){f.course=0;f.hunger=-1;f.content=rr(...f.sp.content)*run.calm;f.want=[Math.floor(R()*3),Math.floor(R()*3)];}}
     else{
      if(!f.lastWarn&&f.hunger>=f.sp.peck){f.lastWarn=true;sfx('aq_warn');}
-     if(f.hunger>=f.sp.peck+f.sp.starve){f.sulk=8;f.hunger=-1;r.hearts--;r.sulks++;breakCombo();addPop(f.x,f.y-20,L().sulk,'bad');sfx('aq_sulk');}
+     if(f.hunger>=f.sp.peck+f.sp.starve){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-1);r.sulks++;breakCombo();addPop(f.x,f.y-20,L().sulk,'bad');sfx('aq_sulk');}
     }
    }
   }
@@ -335,7 +342,7 @@ function drawScene(){
  const sy=sandY();
  if(place===1||place===3){for(let i=0;i<7;i++){const bx=(i+.5)*W/7;ctx.strokeStyle=place===3?'#1d4a46':'#2f7d55';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(bx,sy);
   const sway=reduceMotion?0:Math.sin(t*.8+i)*14+(r?.current||0)*.25;ctx.bezierCurveTo(bx-14,sy-H*.25,bx+sway,sy-H*.45,bx+sway*1.3,sy-H*(.55+(i%3)*.08));ctx.stroke();}}
- if(r&&r.cfg.fish.includes('seahorse'))for(const f of r.fish)if(f.kind==='seahorse'){ctx.strokeStyle='#3d8b5c';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(f.anchor,sy);ctx.quadraticCurveTo(f.anchor-12,sy-H*.3,f.anchor+(reduceMotion?0:Math.sin(t+f.id)*8),sy-H*.55);ctx.stroke();}
+ if(r)for(const f of r.fish)if(f.kind==='seahorse'){ctx.strokeStyle='#3d8b5c';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(f.anchor,sy);ctx.quadraticCurveTo(f.anchor-12,sy-H*.3,f.anchor+(reduceMotion?0:Math.sin(t+f.id)*8),sy-H*.55);ctx.stroke();}
  if(place===2){const corals=[['#ff8f8f',.1],['#ffb86b',.3],['#c58cf0',.62],['#ff7aa8',.85]];for(const[cl,px]of corals){const bx=W*px;ctx.strokeStyle=cl;ctx.lineWidth=6;ctx.lineCap='round';for(let j=-1;j<=1;j++){ctx.beginPath();ctx.moveTo(bx,sy);ctx.quadraticCurveTo(bx+j*10,sy-30,bx+j*22,sy-50-Math.abs(j)*-8);ctx.stroke();}}
 }
  ctx.fillStyle=place===3?'#3b4056':'#d1c08f';ctx.beginPath();ctx.moveTo(0,sy);for(let x=0;x<=W+12;x+=12)ctx.lineTo(x,sy+Math.sin(x*.03)*3);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
@@ -385,7 +392,7 @@ function hud(){
  else{$('goalTxt').textContent=r?String(r.score):'—';$('goalFill').style.width='0%';}
  $('scoreLbl').textContent=r&&r.cfg.open?'×':l.scoreWord;$('score').textContent=r?(r.cfg.open?String(r.combo||1):String(r.score)):'0';
  $('timeLbl').textContent=l.time;$('time').textContent=r?(isFinite(r.time)?Math.ceil(r.time):Math.floor(r.t)):'—';
- const hearts=r?r.hearts:3;$('hearts').innerHTML=heartSvg.repeat(Math.max(0,hearts))+'<span style="opacity:.25">'+heartSvg.repeat(Math.max(0,3-hearts))+'</span>';$('hearts').setAttribute('aria-label',l.hearts+' '+hearts+'/3');
+ const hearts=r?r.hearts:3,hk=hearts+lang;if(hud.hk!==hk){hud.hk=hk;$('hearts').innerHTML=heartSvg.repeat(Math.max(0,hearts))+'<span style="opacity:.25">'+heartSvg.repeat(Math.max(0,3-hearts))+'</span>';$('hearts').setAttribute('aria-label',l.hearts+' '+hearts+'/3');}
  $('heartsLbl').textContent=l.hearts;
  const w=r?Math.round(r.water):100;$('waterLbl').textContent=l.water;$('waterTxt').textContent=w+'%';$('waterFill').style.width=w+'%';$('waterFill').classList.toggle('low',w<40);
  $('restart').hidden=!(r&&!r.ended&&(state==='playing'||state==='paused'));
@@ -395,7 +402,7 @@ function hud(){
  if(r&&state==='playing'){
   if(r.coachStep===1){const h=r.fish.find(f=>f.hunger>=0&&f.sulk<=0);if(h){const name=l[FOODS[h.want].id];msg=h.hunger>=h.sp.peck?l.coachRed:tr(l.coachFirst,{f:name});}}
   else if(r.coachStep===2)msg=l.coachSecond;
-  else if(r.intro>0)msg=r.introText;
+  else if(r.intro>0)msg=r.introText();
  }
  coach.hidden=!msg;if(coach.textContent!==msg)coach.textContent=msg;
 }
@@ -414,7 +421,7 @@ function h(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k
 const starSvg=on=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML='<path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2 6.1 20.4l1.3-6.5L2.5 9.3l6.6-.8z" fill="'+(on?'#f7c777':'none')+'" stroke="#f7c777" stroke-width="1.6"/>';return s;};
 const checkSvg=on=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 20 20');s.setAttribute('aria-hidden','true');s.innerHTML=on?'<circle cx="10" cy="10" r="9" fill="#5fcf86"/><path d="M5.5 10.3l3 3 6-6.3" stroke="#fff" stroke-width="2.2" fill="none"/>':'<circle cx="10" cy="10" r="8.5" fill="none" stroke="#ffffff88" stroke-width="1.6"/>';return s;};
 function fishPortrait(kind,w=84,hgt=56,grey=false){const c=h('canvas',{width:w*2,height:hgt*2,'aria-hidden':'true'});const x=c.getContext('2d');x.scale(2,2);paintFish(x,{kind,sp:SPECIES[kind],face:1,blink:0,eatFlash:0,puff:0,id:0},w/2-(kind==='seahorse'?6:4),hgt/2+(kind==='seahorse'?0:2),kind==='grouper'?hgt*.4:kind==='seahorse'?hgt*.42:hgt*.5,{grey});return c;}
-function show(s){screen=s;overlay.hidden=false;s.render();const first=overlay.querySelector('.play,button');}
+function show(s){screen=s;overlay.hidden=false;s.render();overlay.querySelector('.play,button:not([disabled])')?.focus({preventScroll:true});}
 function hide(){overlay.hidden=true;screen=null;}
 function stars(n){return h('div',{class:'stars',role:'img','aria-label':n+'/3'},starSvg(n>0),starSvg(n>1),starSvg(n>2));}
 const menuScreen={render(){
@@ -450,7 +457,7 @@ const resultScreen={render(){
   actions.push(h('button',{class:r.stars>0&&r.index<DAYS.length-1?'ghost':'play',type:'button',id:'retry',on:()=>{metric('game_retry');startDay(r.index);}},l.btnRetry));
  }else actions.push(h('button',{class:'play',type:'button',id:'retry',on:()=>{metric('game_retry');startMode(r.mode);}},l.btnRetry));
  actions.push(h('button',{class:'ghost',type:'button',id:'toMap',on:()=>show(menuScreen)},l.btnMap));
- const title=r.mode==='open'?l.openEnd:r.mode==='daily'&&r.reason==='time'?l.dailyEnd:r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:r.festival&&r.stars>0?l.festivalTitle:l.clearTitle;
+ const title=r.mode==='open'?l.openEnd:r.mode==='daily'&&r.reason==='time'?l.dailyEnd:r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:r.mode==='day'&&r.stars===0?l.failTime:r.festival&&r.stars>0?l.festivalTitle:l.clearTitle;
  const checks=r.mode==='open'?[]:[[tr(l.star1,{g:r.goal}),r.c1],[l.star2,r.c2],[l.third[r.third],r.c3]];
  overlay.replaceChildren(h('div',{class:'card'},
   h('div',{class:'kicker'},runTitle(r)),h('h2',{},title),
@@ -459,7 +466,7 @@ const resultScreen={render(){
   h('div',{class:'stats'},h('div',{},h('small',{},l.resScore),h('b',{},r.score)),h('div',{},h('small',{},l.resFed),h('b',{},r.mode==='open'?r.fed:r.fed+'/'+r.goal)),h('div',{},h('small',{},l.resCombo),h('b',{},'×'+r.maxCombo))),
   r.newBest?h('p',{class:'small'},l.newBest):null,
   checks.length?h('ul',{class:'checks'},...checks.map(([t,ok])=>h('li',{class:ok?'done':''},checkSvg(ok),h('span',{},t)))):null,
-  r.reason==='water'||r.reason==='hearts'?h('p',{},l.failHint):null,
+  r.reason==='water'||r.reason==='hearts'||r.mode==='day'&&r.stars===0?h('p',{},l.failHint):null,
   r.festival&&r.stars>0?h('p',{},l.festivalText):null));
 }};
 function runTitle(r=run){const l=L();if(!r)return'';if(r.mode==='open')return l.open;if(r.mode==='daily')return l.daily+' · '+l.places[r.cfg?.place??r.place];return tr(l.day,{d:r.index+1})+' · '+l.places[DAYS[r.index].place];}
@@ -467,8 +474,8 @@ function runTitle(r=run){const l=L();if(!r)return'';if(r.mode==='open')return l.
 // ---------- flow ----------
 function begin(){window.MorrowwishAudio?.start?.();state='playing';hide();previous=performance.now();coachTimer=0;
  const r=run,l=L(),fresh=r.cfg.fish.filter(k=>r.mode==='day'&&NEW_IN[k]===r.index&&r.index>0);
- r.intro=r.coachStep?0:4;r.introText=fresh.length?[...new Set(fresh)].map(k=>tr(l.newFish,{n:l.fish[k][0]})+' — '+l.fish[k][1]).join(' '):(r.mode==='day'?l.placeRule[DAYS[r.index].place]:r.mode==='open'?l.openLead:l.dailyLead);
- if(r.mode==='day'&&r.index>0&&!fresh.length&&DAYS[r.index].place===DAYS[r.index-1].place)r.introText=tr(l.goalLine,{g:r.cfg.goal,t:r.cfg.time})+' · '+l.third[r.cfg.third];
+ const sameplace=r.mode==='day'&&r.index>0&&DAYS[r.index].place===DAYS[r.index-1].place;
+ r.intro=r.coachStep?0:4;r.introText=()=>{const l=L();return fresh.length?[...new Set(fresh)].map(k=>tr(l.newFish,{n:l.fish[k][0]})+' — '+l.fish[k][1]).join(' '):sameplace?tr(l.goalLine,{g:r.cfg.goal,t:r.cfg.time})+' · '+l.third[r.cfg.third]:r.mode==='day'?l.placeRule[DAYS[r.index].place]:r.mode==='open'?l.openLead:l.dailyLead;};
  metric('game_start',{lang});hud();
 }
 function startDay(i){newRun('day',i);persist();choose(0);begin();}
@@ -483,14 +490,16 @@ function end(reason){
  const c1=alive&&r.fed>=goal,c2=c1&&r.water>=70;
  const thirdOk={nosulk:r.sulks===0,quick6:r.quick>=6,quick8:r.quick>=8,combo5:r.maxCombo>=5,puffless:r.puffs===0,nosnatch:r.snatches===0,water90:r.water>=90}[r.cfg.third];
  const c3=c1&&!!thirdOk,st=r.mode==='open'?0:(c1?1:0)+(c2?1:0)+(c3?1:0);
- if(r.mode==='day'){const prev=save.days[r.index+1]||{stars:0,best:0};save.days[r.index+1]={stars:Math.max(prev.stars,st),best:Math.max(prev.best||0,r.score)};}
+ if(r.mode==='day'){const prev=Number(save.days[r.index+1]?.best)||0;save.days[r.index+1]={stars:Math.max(dayStars(r.index),st),best:Math.max(prev,r.score)};}
  if(r.mode==='open')save.open=Math.max(save.open||0,r.score);
  if(r.mode==='daily'){if(save.daily?.date!==r.cfg.daily)save.daily={date:r.cfg.daily,best:0};save.daily.best=Math.max(save.daily.best,r.score);}
  if(r.score>best){best=r.score;r.newBest=true;}
  persist();
- result={mode:r.mode,index:r.index,stars:st,c1,c2,c3,goal,third:r.cfg.third,score:r.score,fed:r.fed,maxCombo:r.maxCombo,reason,newBest:r.newBest,festival:!!r.cfg.festival};
+ result={mode:r.mode,index:r.index,place:r.place,stars:st,c1,c2,c3,goal,third:r.cfg.third,score:r.score,fed:r.fed,maxCombo:r.maxCombo,reason,newBest:r.newBest,festival:!!r.cfg.festival};
  const grade=r.mode==='open'?(r.score>=1500?'S':r.score>=800?'A':r.score>=300?'B':'C'):['D','B','A','S'][st];
- metric('game_complete',{score:r.score,best,grade,fed:r.fed,maxCombo:r.maxCombo,quality:Math.round(r.water),duration:Math.round(r.t),reason,ending:r.mode==='day'?'day-'+(r.index+1):r.mode});
+ // Same names, keys and value sets as the public trial's game_complete.
+ const ending=r.mode!=='day'?'calm':st===0?'rest':r.cfg.festival&&st===3?'festival':st>=2?'clear':'friends';
+ metric('game_complete',{score:r.score,best,grade,fed:r.fed,maxCombo:r.maxCombo,quality:Math.round(r.water),duration:Math.round(r.t),reason:reason==='water'?'dirty':'time',ending});
  sfx(st>0||r.mode==='open'&&reason!=='time'?'aq_clear':'aq_fail',st);
  hud();show(resultScreen);
 }
@@ -520,13 +529,13 @@ window.addEventListener('keydown',e=>{
  if(state!=='playing')return;
  const step=e.shiftKey?40:16,k={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
  if(k){e.preventDefault();reticle.show=true;reticle.x=cap(reticle.x+k[0],8,W-8);reticle.y=cap(reticle.y+k[1],8,sandY()-8);return;}
- if((e.key===' '||e.key==='Enter')&&(document.activeElement===canvas||document.activeElement===document.body||reticle.show)){e.preventDefault();reticle.show=true;drop(reticle.x,reticle.y);}
+ if((e.key===' '||e.key==='Enter')&&!e.target.closest?.('button,a')&&(document.activeElement===canvas||document.activeElement===document.body)){e.preventDefault();reticle.show=true;drop(reticle.x,reticle.y);}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();previous=performance.now();});
 window.addEventListener('blur',pause);
 window.addEventListener('resize',size);
 window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang==='en'?'en':'zh';if(n!==lang)setLang(n,true);});
-if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,index:run.index,W,H,score:run.score,fed:run.fed,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,dark:!!run.dark,
+if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,dark:!!run.dark,
  fish:run.fish.map(f=>({kind:f.kind,x:f.x,y:f.y,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:f.puff,want:f.kind==='angel'?f.want[f.course]:f.want,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:run.vents,current:run.current,ventOn:run.ventOn}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 

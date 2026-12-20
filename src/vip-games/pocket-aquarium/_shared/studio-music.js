@@ -159,7 +159,6 @@
  window.addEventListener('pageshow',()=>{if(enabled)play()});
  window.addEventListener('pagehide',()=>{audio?.pause()});
  window.addEventListener('morrowwish-language-change',()=>setTimeout(sync,0));
- window.addEventListener('morrowwish-language-change',()=>setTimeout(sync,0));
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  if(enabled)play(); // Attempt immediately; browsers may require first user gesture.
  window.MorrowwishMusic={start:play,stop:pause,toggle,sync,switchScene,duckFor,status:()=>({scene,volume:audio?.volume??active().volume,
