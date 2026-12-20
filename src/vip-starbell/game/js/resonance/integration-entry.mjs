@@ -6,8 +6,8 @@ import "./title-entry.mjs?v=vip-story-5";
 // The prologue uses living discoveries instead of a standalone bell prop.
 import "./chapter-cinematics.mjs?v=vip-story-5";
 import "./forge-combat-runtime.mjs?v=vip-story-5";
-import "./regional-combat.mjs?v=vip-echo-1";
-import "./finale-combat.mjs?v=hp-resonance-20261129";
+import "./regional-combat.mjs?v=vip-story-5";
+import "./finale-combat.mjs?v=vip-story-5";
 import "./resonance-book.mjs?v=vip-story-5";
 
 window.__CAT_BOND_CANONICAL_RELEASE__ = true;

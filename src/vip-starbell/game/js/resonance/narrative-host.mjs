@@ -2,7 +2,7 @@ import "./adventure-play.mjs?v=regional-depth-20261127";
 import {companionTalents} from "./companion-talents.mjs";
 import {campaign} from "./campaign.mjs?v=vip-story-5";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-5";
-import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=live-portrait-readiness-20261129";
+import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-story-5";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
 import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=narrative-continuity-20261128-r1";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
@@ -31,7 +31,7 @@ function install(){
   // Reading their dialogue in the journal must never consume the cinematic cursor.
   if(v.current.id==="finale:B-04"&&game?.scene==="map"&&window.WorldMap?.currentRegion==="finale"){void window.CatBondChapterCinematics?.play?.("finale:B-04");return true;}
   if(v.current.chapter!=="prologue"&&v.current.requires.some(op=>op.startsWith("cinematic:"))&&v.objective.some(op=>op.startsWith("cinematic:"))){
-   game?.toast?.(v.current.chapter==="finale"?{zh:"前往中央星铃，选择观看剧情。",en:"Visit the Star Bell and choose Watch the story scene."}:{zh:"前往星坠原遗迹，选择观看剧情。",en:"Visit the ruins in Starfall and choose Watch the story scene."});return false;
+   game?.toast?.(v.current.chapter==="finale"?{zh:"前往中央星铃，选择观看剧情。",en:"Visit the Star Bell and choose Watch the story scene."}:{zh:"去星坠原遗迹吧，有一段回忆在等你。",en:"Head to the Starfall ruins. A memory is waiting for you there."});return false;
   }
   if(v.current.chapter==="epilogue"&&game?.scene!=="yard"){
    game?.toast?.({zh:"回到阳光花园，与暮铃交谈。",en:"Return to Sunlit Garden and speak with Luna."});return false;
