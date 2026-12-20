@@ -2017,8 +2017,10 @@ class Game {
     if(battle){
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
-      const routine=/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(message);
-      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|ULTIMATE|重击|蓄力(?!被打断)|[Hh]eavy smash|[Cc]harging|反击|[Cc]ounterattack|[Ff]inal stand|fights back|changes tactics|out of morale|subs in|counter during openings|手动战斗|换猫|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下/.test(message);
+      // A localized toast is judged on both texts, so its priority never depends on the language.
+      const texts=localized?[msg.zh,msg.en].filter(t=>t!=null).map(String):[message];
+      const routine=texts.some(t=>/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(t));
+      const important=texts.some(t=>/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|ULTIMATE|重击|蓄力(?!被打断)|[Hh]eavy smash|[Cc]harging|反击|[Cc]ounterattack|[Ff]inal stand|fights back|changes tactics|out of morale|subs in|counter during openings|手动战斗|换猫|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下/.test(t));
       if(routine&&!important)return;
       const now=performance.now();
       if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;

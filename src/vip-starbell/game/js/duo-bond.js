@@ -68,7 +68,7 @@ P.bondMoment=function(kind,label){
    this.duo.value=result.value;
    const before=this.duo.tier;
    this.duo.tier=window.CatRelations.effectiveTier(result.value);
-   if(this.duo.tier>before)this.game.toast(en()?'New duo move awakened!':'双猫默契提升！解锁新的合击动作！');
+   if(this.duo.tier>before)this.game.toast({en:'New duo move awakened!',zh:'双猫默契提升！解锁新的合击动作！'});
   }
  }
 };
@@ -85,8 +85,8 @@ P.hurtMe=function(damage,x,y,cat){
    damage*=1-cap(.32+this.duo.tier*.07,.3,.56);
    this.vfx.beam(friend.x,friend.y,target.x,target.y,'#b2eed5');
    this.vfx.ring(target.x,target.y,{r0:12,vr:230,life:.6,color:'#bbf1d7',width:5});
-   this.bondMoment('guard',en()?State.catName(friend.cat)+' protects '+State.catName(target.cat):
-      State.catName(friend.cat)+' 挡在 '+State.catName(target.cat)+' 身前！');
+   this.bondMoment('guard',{en:State.catName(friend.cat)+' protects '+State.catName(target.cat),
+      zh:State.catName(friend.cat)+' 挡在 '+State.catName(target.cat)+' 身前！'});
    if(needsCourage){
     this._bondFollowups??=[];
     this._bondFollowups.push({kind:'courage',at:this.t+.64,uid:target.cat.uid,
@@ -137,7 +137,7 @@ P.tickBondStory=function(){
    lead.inv=Math.max(lead.inv,.55);
    this.vfx.ring(lead.x,lead.y,{r0:13,vr:180,life:.65,color:'#f3d092',width:4});
    this._bondFollowups.push({kind:'ambush',at:this.t+.82,uid:ally.cat.uid,enemyId:foe.i});
-   this.bondMoment('feint',en()?'Look here! A surprise attack!':'调皮猫诱敌，搭档准备偷袭！');
+   this.bondMoment('feint',{en:'Look here! A surprise attack!',zh:'调皮猫诱敌，搭档准备偷袭！'});
    this._bondNextFeint=this.t+Math.max(12,21-this.duo.tier*2);
   }else this._bondNextFeint=this.t+3;
  }
@@ -149,7 +149,7 @@ P.tickBondStory=function(){
    this._bondLazyUsed=true;
    friend.shieldT=Math.max(friend.shieldT,2);
    this.vfx.ring(friend.x,friend.y,{r0:9,vr:215,life:.55,color:'#efdbff',width:4});
-   this.bondMoment('lazy',en()?'Sleepy cat wakes to help!':'慵懒猫为伙伴惊醒守护！');
+   this.bondMoment('lazy',{en:'Sleepy cat wakes to help!',zh:'慵懒猫为伙伴惊醒守护！'});
   }
  }
  // A well-fed foodie occasionally contributes a burst of energy to the pair.
@@ -238,15 +238,15 @@ P.castDuo=function(){
   this._duoRelease=null;
   const before=this.duo.tier,rel=window.CatRelations?.pair(this.duo.a,this.duo.b),old=rel?.value;
   const growth=window.CatRelations?.grow(this.duo.a,this.duo.b,5);
-  if(growth){let saved=false;try{saved=State.save()?.ok===true}catch{}if(!saved){rel.value=old;}else{this.duo.value=growth.value;this.duo.tier=window.CatRelations.effectiveTier(growth.value);if(this.duo.tier>before)this.game?.toast?.(en()?'Duo upgraded to Lv.'+this.duo.tier:'合击升级至 Lv.'+this.duo.tier);}}
+  if(growth){let saved=false;try{saved=State.save()?.ok===true}catch{}if(!saved){rel.value=old;}else{this.duo.value=growth.value;this.duo.tier=window.CatRelations.effectiveTier(growth.value);if(this.duo.tier>before)this.game?.toast?.({en:'Duo upgraded to Lv.'+this.duo.tier,zh:'合击升级至 Lv.'+this.duo.tier});}}
   // Preserve the whole entrance/exit and the in-arena audio tail instead
   // of restoring full-volume background music before the impact arrives.
   window.MorrowwishMusic?.duckFor?.(3800);
   // Earn the first-strike memory only by actually casting a charged duo move.
   if(this.duo?.a&&this.duo?.b&&window.CatRelations?.remember){
     const memory=CatRelations.remember(this.duo.a,this.duo.b,'duo-strike');
-    if(memory.ok)this.game?.toast?.(en()?'✨ Duo memory unlocked: First Twin Strike':
-      '✨ 解锁双猫回忆：第一次并肩出击');
+    if(memory.ok)this.game?.toast?.({en:'✨ Duo memory unlocked: First Twin Strike',
+      zh:'✨ 解锁双猫回忆：第一次并肩出击'});
   }
  }
  return ok;
