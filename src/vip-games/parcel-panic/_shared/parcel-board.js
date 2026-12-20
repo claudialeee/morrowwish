@@ -67,7 +67,7 @@ function createMode(api){
  const sfx=k=>{window.MorrowwishAudio?.parcel?window.MorrowwishAudio.parcel(k):api.tone({sort:520,perfect:780,wrong:200,drop:170,hold:430,truck:330,shift:660,day:880,tick:990}[k]||400);};
  function pop(text,x,y,good){pops.push({text,x,y,good,life:1});if(pops.length>6)pops.shift();}
  function wrap(str,maxW,size){
-  c.font="700 "+size+"px system-ui,Segoe UI,sans-serif";const out=[];let line="";
+  c.font="800 "+size+"px system-ui,Segoe UI,sans-serif";const out=[];let line="";
   const parts=zh()?[...str]:str.split(" ").map((w,i)=>(i?" ":"")+w);
   // Chinese line breaking: closing punctuation never starts a line, an opening bracket never ends one.
   const closeP="，。、；：！？」）》…",openP="「（《";
@@ -174,7 +174,7 @@ function createMode(api){
   txt(g.w/2,y,card?card.title:t().ready,P()?26:30,pl.good);y+=36;
   if(card&&card.sub){txt(g.w/2,y,card.sub,P()?17:19,pl.good);y+=30;}
   txt(g.w/2,y,next>=HUB.SHIFTS.length?t().ot:t().shiftOf(next+1,HUB.SHIFTS.length)+" · "+t().shift[next],P()?20:22,pl.text);y+=36;
-  for(const l of lines){txt(g.w/2,y,l,P()?17:19,pl.wait,undefined,700);y+=P()?25:27;}
+  for(const l of lines){txt(g.w/2,y,l,P()?17:19,pl.wait);y+=P()?25:27;}
  }
  function handle(events){
   const g=G(),s=sim.state,dt=dockTop(g);
@@ -182,7 +182,7 @@ function createMode(api){
    if(e.type==="sort"){
     const [tx,ty]=dockCenter(g,e.dock);
     pop((e.perfect?t().perfect+" ":"")+"+"+e.gain,tx,dt-22,true);
-    api.burst(tx,ty,e.perfect?"#ffe58a":COL[e.color],e.perfect?18:10);sfx(e.perfect?"perfect":"sort");api.vibrate(8);if(!e.auto)hint++;
+    api.burst(tx,ty,e.perfect?COL[1]:COL[e.color],e.perfect?18:10);sfx(e.perfect?"perfect":"sort");api.vibrate(8);if(!e.auto)hint++;
     window.mwMiniDelivered=s.stats.delivered;
     api.event("parcel_sorted",{input:e.auto?"auto":e.input||"click",color:e.dock,delivered:s.stats.delivered,kind:e.kind,shift:Math.min(s.shift,4)+1});
     if(s.stats.delivered===10)api.event("parcel_ten_sorted");
@@ -192,11 +192,11 @@ function createMode(api){
     api.burst(x,dt,"#f67f97",14);api.shake(9);api.vibrate(26);sfx(e.cause==="drop"?"drop":"wrong");
     api.event("parcel_missed",{cause:e.cause==="wrong"?"wrong_lane":e.cause==="drop"?"timeout":"truck_away",color:e.color,kind:e.kind});
    }else if(e.type==="truck"){
-    pop(e.early?t().early(e.bonus):e.clean?t().clean(e.bonus):t().truck(e.bonus),g.lane(e.dock),g.cardY-8,true);sfx("truck");api.burst(g.lane(e.dock),g.cardY+20,"#fff3c4",16);
+    pop(e.early?t().early(e.bonus):e.clean?t().clean(e.bonus):t().truck(e.bonus),g.lane(e.dock),g.cardY-8,true);sfx("truck");api.burst(g.lane(e.dock),g.cardY+20,COL[e.dock],16);
    }else if(e.type==="shiftClear"||e.type==="dayComplete"){
     card=e.type==="dayComplete"?{title:t().dayDone+" "+"★".repeat(e.stars)+"☆".repeat(3-e.stars),sub:"+"+e.bonus+(e.healed?" · "+t().heal:"")}
      :{title:t().clear(e.bonus),sub:e.healed?t().heal:""};
-    sfx(e.type==="dayComplete"?"day":"shift");api.flash(.8);api.burst(g.w/2,g.h*.4,"#ffe58a",34);
+    sfx(e.type==="dayComplete"?"day":"shift");api.flash(.8);api.burst(g.w/2,g.h*.4,"#a4ffde",34);
     api.event("parcel_shift_clear",{shift:e.shift===undefined?5:e.shift+1,restoredLife:e.healed?1:0});
     if(e.type==="dayComplete")saveStars(e.stars);
    }else if(e.type==="shiftStart"){card=null;}
