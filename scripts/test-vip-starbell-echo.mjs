@@ -128,6 +128,9 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   for(const call of ['enterRegion(','walkChapterExit(','exitToYard','enterMap('])assert.ok(!pt.includes(call),'pointTravel must only point, found '+call);
   const journey=rt.slice(rt.indexOf('tr("继续旅程 · "'),rt.indexOf('journey.classList.add'));
   assert.ok(journey.includes('pointTravel(')&&!/enterRegion\(|walkChapterExit\(/.test(journey),'the Continue journey button must point, not travel');
+  const css=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/css/vip-polish.css',import.meta.url)),'utf8');
+  assert.ok(!rt.includes('cueNav("atlas"')&&!/kind==="atlas"/.test(rt)&&!css.includes('data-vip-nav-cue="atlas"'),'the unreachable World atlas menu cue is gone');
+  assert.ok(pt.includes('  return false;\n }\n function mapCompass('),'a travel goal with no exit to point at points nowhere');
 }
 {
   // The Sunlit Garden quest bar points too: no button walks to the gate or a cat, or enters Windchime Town.
