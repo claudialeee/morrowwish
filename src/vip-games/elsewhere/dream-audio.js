@@ -11,14 +11,20 @@ const tracks={home:"carefree.mp3",amalfi:"bossa-antigua.mp3",paris:"easy-lemon.m
  maldives:"carefree.mp3",swiss:"bossa-antigua.mp3",moon:"porch-swing-days-slower.mp3",monday:"life-of-riley.mp3"};
 const read=(key,defaultOn)=>{try{let v=localStorage.getItem(key);return v===null?defaultOn:v==="1"}catch{return defaultOn}};
 let musicOn=read(KEY,true),fxOn=read(FX_KEY,true),world="home",blocked=false,unavailable=false,retried=false,retryTimer=0,ctx=null;
-const audio=new Audio(),blobs={},pending={};
+const audio=new Audio(),blobs=new Map(),pending={};
+let gestured=false; // nothing is downloaded before the player's first tap or key
 audio.loop=true;audio.volume=.12;
 // The host answers Range requests with a full 200, which iOS media playback rejects, so each track is fetched
-// whole (only when music plays) and played from a blob URL.
+// whole (after a tap, only when music plays) and played from a blob URL.
 function fetchTrack(file){
- if(blobs[file]||pending[file])return;
+ if(blobs.has(file)||pending[file])return;
  pending[file]=fetch(ROOT+file,{credentials:"same-origin"}).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()})
-  .then(b=>{blobs[file]=URL.createObjectURL(b);if(tracks[world]===file&&musicOn)play()})
+  .then(b=>{
+   blobs.set(file,URL.createObjectURL(b));
+   // Keep at most two tracks in memory; release the oldest that is not the current world's.
+   for(const [f,u] of blobs)if(blobs.size>2&&f!==tracks[world]){URL.revokeObjectURL(u);blobs.delete(f)}
+   if(tracks[world]===file&&musicOn)play();
+  })
   .catch(()=>{if(tracks[world]===file)failed()}).finally(()=>{delete pending[file]});
 }
 function failed(){
@@ -46,11 +52,17 @@ function sync(){
 }
 function play(){
  if(window.__MW_GAMEPIX_PAUSED__||!musicOn||document.hidden||unavailable)return;
- const src=blobs[tracks[world]];
- // Before the track arrives, an empty play() during a tap unlocks the element on iOS; setting src later aborts it.
- if(!src){fetchTrack(tracks[world]);try{audio.play()?.catch?.(()=>{})}catch{}return}
- if(audio.src!==src)audio.src=src;
- if(!audio.paused){blocked=false;sync();return}
+ const src=blobs.get(tracks[world]);
+ if(!src){
+  if(!gestured){blocked=true;sync();return}
+  fetchTrack(tracks[world]);
+  // From a tap, a play() with no source yet records the play intent and the iOS user-gesture unlock;
+  // the arrival handler then sets the source and calls play() again, handling its result.
+  try{audio.play()?.catch?.(()=>{})}catch{}
+  return;
+ }
+ const fresh=audio.src!==src;if(fresh)audio.src=src;
+ if(!fresh&&!audio.paused){blocked=false;sync();return}
  try{const p=audio.play();
   if(p?.then)p.then(()=>{blocked=false;sync()}).catch(()=>{blocked=true;sync()});
  }catch{blocked=true;sync()}
@@ -99,7 +111,10 @@ function fx(kind="tap"){
  }catch{}
 }
 function toggleMusic(){
- if(!musicOn){musicOn=true;unavailable=false;blocked=false;retried=false;play()}else{musicOn=false;clearTimeout(retryTimer);audio.pause();blocked=false}
+ // "Tap to play" means music is on but waiting for a tap: that tap plays it rather than turning it off.
+ if(!musicOn){musicOn=true;unavailable=false;blocked=false;retried=false;play()}
+ else if(blocked){blocked=false;play()}
+ else{musicOn=false;clearTimeout(retryTimer);audio.pause();blocked=false}
  try{localStorage.setItem(KEY,musicOn?"1":"0")}catch{}sync();
 }
 function toggleFX(){
@@ -109,19 +124,21 @@ function toggleFX(){
 audio.addEventListener("playing",()=>{blocked=false;unavailable=false;retried=false;sync()});
 audio.addEventListener("error",()=>{
  if(!audio.getAttribute("src"))return;
- const file=tracks[world];URL.revokeObjectURL(blobs[file]);delete blobs[file];failed();
+ const file=tracks[world];if(blobs.has(file))URL.revokeObjectURL(blobs.get(file));blobs.delete(file);failed();
 });
 document.addEventListener("click",e=>{
+ gestured=true;
  const el=e.target.closest?.("[data-dream-music],[data-dream-fx]");
  if(el?.matches("[data-dream-music]")){toggleMusic();return}
  if(el?.matches("[data-dream-fx]")){toggleFX();return}
  if(musicOn&&audio.paused&&!unavailable)play();
 },true);
 document.addEventListener("keydown",e=>{
+ if(!["Tab","Shift","Control","Alt","Meta","Escape"].includes(e.key))gestured=true;
  if(!["Tab","Shift","Control","Alt","Meta","Escape"].includes(e.key)&&musicOn&&audio.paused&&!unavailable)play();
 },true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)audio.pause();else if(musicOn)play()});
 window.addEventListener("pagehide",()=>audio.pause());
-window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{audio.pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:audio.paused,track:tracks[world],ready:!!blobs[tracks[world]],src:audio.currentSrc||audio.src})};
+window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{audio.pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:audio.paused,track:tracks[world],ready:blobs.has(tracks[world]),src:audio.currentSrc||audio.src})};
 if(musicOn)play();
 })();
