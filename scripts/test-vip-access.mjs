@@ -52,15 +52,45 @@ try{
   }
   assert.deepEqual(leaks.slice(0,5),[],leaks.length+" encoded /vip/ path(s) reach VIP files in the static output");
   starbellStage.assertVipStaticIsolation(stageRoot,store);
-  // Encoded spellings of the store itself: without its secret name, nothing is served.
-  const hex=store.slice("vipstore/".length),guess=randomBytes(16).toString("hex");
-  const storeAttacks=(name)=>encodedVipPaths({full:true,word:"vipstore",targets:[name+"/",name+"/index.html",name+"/release-version.json",name+"/assets/combat/ritual-luna-casting.webp","","index.html"]});
-  assert.ok(storeAttacks(guess).length>3000,"store spellings cover single-letter, mixed-case, double and full encodings");
-  const storeHits=name=>storeAttacks(name).flatMap(a=>[...staticCandidates(a)].map(d=>staticFile(stageRoot,d)).filter(s=>s&&s.startsWith("vipstore/")));
-  assert.deepEqual(storeHits(guess),[],"a guessed store name or the bare store prefix serves nothing");
-  // With the exact name the static handler would serve it: the 128-bit name is the
-  // only static protection, so it must be fresh per build and never leave _worker.js.
-  assert.ok(storeHits(hex).length>0);
+  // Request-level model of Pages, matched to the live probes of 2026-12-20: the edge
+  // resolves literal dot segments, then _routes is matched on the raw path; the static
+  // handler decodes (modelled up to 4 rounds, plus lower case), merges "//", but never
+  // resolves dot segments (live-traversal-probe). Anonymous requests only.
+  const staticKeys=raw=>{
+    const keys=new Set();let current=raw.split(/[?#]/)[0];
+    for(let round=0;round<4;round++){
+      for(const v of [current,current.toLowerCase()]){const k=v.replace(/\\/g,"/").replace(/\/{2,}/g,"/");if(!/\/\.{1,2}(?:\/|$)/.test(k))keys.add(k);}
+      let next;try{next=decodeURIComponent(current);}catch{break;}
+      if(next===current)break;current=next;
+    }
+    return keys;
+  };
+  const assets={async fetch(request){for(const k of staticKeys(new URL(request.url).pathname)){const f=staticFile(stageRoot,k);if(f)return new Response(fs.readFileSync(path.join(stageRoot,f)),{headers:{"X-File":f}});}return new Response("missing",{status:404});}};
+  const vipBytes=f=>f&&((f.startsWith("vip/")&&f!=="vip/index.html")||f.startsWith("vipstore/"));
+  // Literal "." and ".." segments only; %2e is left alone before routing (live probe).
+  const edgePath=raw=>{
+    const segments=[];for(const s of raw.split(/[?#]/)[0].split("/").slice(1)){if(s===".")continue;if(s===".."){segments.pop();continue;}segments.push(s);}
+    return "/"+segments.join("/")+(/\/\.{1,2}$/.test(raw)?"/":"");
+  };
+  async function anonymousRequest(raw){
+    const edge=edgePath(raw);
+    if(starbellStage.routeInvokesWorker(edge)){
+      const handled=await handleVipRequest(new Request("https://morrowwish.pages.dev"+edge),{VIP_ACCESS_CODE:"fixture",ASSETS:assets});
+      if(handled)return {status:handled.status,file:handled.headers.get("X-File")};
+    }
+    for(const k of staticKeys(edge)){const f=staticFile(stageRoot,k);if(f)return {status:200,file:f};}
+    return {status:404,file:null};
+  }
+  const hex=store.slice("vipstore/".length);
+  const storeAttacks=encodedVipPaths({full:true,word:"vipstore",targets:[hex+"/",hex+"/index.html",hex+"/release-version.json",hex+"/assets/combat/ritual-luna-casting.webp","","index.html"]});
+  assert.ok(storeAttacks.length>3000,"store spellings cover single-letter, mixed-case, double and full encodings");
+  const served=[];
+  for(const raw of [...attacks,...storeAttacks,"/"+store+"/","/"+store+"/index.html","/"+store+"/release-version.json"]){
+    const r=await anonymousRequest(raw);
+    if(vipBytes(r.file)||r.status<400)served.push(raw+" -> "+r.status+" "+r.file);
+  }
+  assert.deepEqual(served.slice(0,5),[],served.length+" anonymous request(s), including the exact store name, were not refused");
+  assert.equal((await anonymousRequest("/starbell/index.html")).file,"starbell/index.html","public Starbell stays static");
   const names=new Set(Array.from({length:1000},starbellStage.newVipStore));
   assert.equal(names.size,1000);for(const n of names)assert.match(n,starbellStage.VIP_STORE_PATTERN);
   assert.equal(fs.readFileSync(path.join(stageRoot,store,"index.html"),"utf8"),fs.readFileSync(path.join(stageRoot,"starbell","index.html"),"utf8"));

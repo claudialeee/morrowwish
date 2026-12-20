@@ -3,10 +3,23 @@ const VIP_COOKIE = "mw_vip";
 // Never use this verifier as the session signing secret; keep VIP_ACCESS_CODE unchanged.
 const VIP_DEV_CODE_SHA256 = "cc95bcd08ad826aca9fb8e03e6536915beb8ddaa7af6b91db4a50e5c70f2fdc4";
 const VIP_TTL = 30 * 24 * 60 * 60;
-// Static path of the VIP Starbell bundle. The build replaces it with a random
-// 128-bit per-deployment directory named only in this Worker; that secret name is
-// the protection, because Pages decodes /%76ip/ to /vip/ after the route match.
+// Static path of the VIP Starbell bundle; the build sets a fresh random directory.
+// Every request spelling that can decode to /vip or /vipstore is routed here
+// (_routes: /v*, /V*, /%*, //*) and refused below unless it is the literal, gated form.
 export const VIP_STARBELL_STORE = "/vipstore/unbuilt/";
+// Pages serves the decoded path, so judge every decoded and normalized form.
+function pathForms(path){
+  const forms=new Set();let current=path;
+  for(let round=0;round<4;round++){
+    const flat=current.replace(/\\/g,"/").replace(/\/{2,}/g,"/");
+    forms.add(flat.toLowerCase());
+    try{forms.add(new URL(flat,"https://pages.invalid").pathname.toLowerCase());}catch{}
+    let next;try{next=decodeURIComponent(current);}catch{break;}
+    if(next===current)break;current=next;
+  }
+  return [...forms];
+}
+const inNamespace=(form,root)=>form===root||form.startsWith(root+"/");
 const VIP_ROOT_NAMES = [
   "starbell","cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium",
   "art","audio","icons","fonts","lang.js","zh-site.js","zh-stories.js","zh-polish.js","zh-mini.js",
@@ -103,9 +116,11 @@ async function protectedAsset(request,env,url){
 }
 export async function handleVipRequest(request,env){
   const url=new URL(request.url),path=url.pathname;
-  // Literal store requests are refused; encoded spellings still need the secret name.
-  if(path==="/vipstore"||path.startsWith("/vipstore/"))return new Response("Not found",{status:404,headers:noStore()});
-  if(path!=="/vip"&&!path.startsWith("/vip/"))return null;
+  // The store is read only through ASSETS.fetch; no request spelling reaches it.
+  const forms=pathForms(path);
+  if(forms.some(form=>inNamespace(form,"/vipstore")))return new Response("Not found",{status:404,headers:noStore()});
+  if(path!=="/vip"&&!path.startsWith("/vip/"))
+    return forms.some(form=>inNamespace(form,"/vip"))?new Response("Not found",{status:404,headers:noStore()}):null;
   if(path==="/vip/auth"){
     if(request.method!=="POST")return new Response("Method not allowed",{status:405,headers:noStore({Allow:"POST"})});
     const secret=env.VIP_ACCESS_CODE;

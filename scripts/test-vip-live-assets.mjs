@@ -23,25 +23,25 @@ export function encodedVipPaths({full=false,word="vip",targets=["_starbell/","_s
   return [...paths];
 }
 
-// Anonymous probe: no encoded alias of the protected namespace may return content.
+// Anonymous probe: every encoded alias of /vip and of the store must be refused by
+// the Worker itself (its text/plain 404), proving it was routed past the static handler.
 async function probeEncodedPaths(origin){
-  const leaks=[],sent=new Set();
-  for(const path of encodedVipPaths()){
+  const name=crypto.randomUUID().replace(/-/g,"");
+  const paths=[...encodedVipPaths(),...encodedVipPaths({word:"vipstore",targets:[name+"/",name+"/index.html"]}),"/vipstore/"+name+"/"];
+  const failures=[],sent=new Set();
+  for(const path of paths){
     // fetch() normalizes dot segments; probe each distinct request once.
     const href=new URL(origin+path).href;if(sent.has(href))continue;sent.add(href);
-    const response=await fetch(origin+path,{redirect:"manual",signal:AbortSignal.timeout(15000)});
-    if(response.status<400)leaks.push(path+" HTTP "+response.status+" "+(response.headers.get("location")||response.headers.get("content-type")||""));
+    const response=await fetch(href,{signal:AbortSignal.timeout(15000)});
+    const type=response.headers.get("content-type")||"";
+    if(response.status<400||!/^text\/plain/i.test(type))failures.push(path+" HTTP "+response.status+" "+type);
     await response.body?.cancel();
   }
-  if(leaks.length){
-    for(const leak of leaks)console.error("VIP ENCODED PATH LEAK: "+leak);
-    throw new Error(leaks.length+" encoded VIP path(s) served content without a session.");
+  if(failures.length){
+    for(const failure of failures)console.error("VIP ENCODED PATH NOT REFUSED BY WORKER: "+failure);
+    throw new Error(failures.length+" encoded VIP path(s) were not refused by the Worker.");
   }
-  // The literal store route belongs to the Worker; encoded spellings need the secret name.
-  const store=await fetch(origin+"/vipstore/"+crypto.randomUUID().replace(/-/g,"")+"/index.html",{redirect:"manual",signal:AbortSignal.timeout(15000)});
-  await store.body?.cancel();
-  if(store.status!==404||!/no-store/.test(store.headers.get("cache-control")||""))throw new Error("VIP store path is not refused by the Worker: HTTP "+store.status);
-  console.log("Anonymous encoded VIP paths refused: "+sent.size+" distinct requests, all HTTP 4xx; literal store route refused by the Worker.");
+  console.log("Anonymous encoded /vip and store paths refused by the Worker: "+sent.size+" distinct requests.");
 }
 
 async function main(){
