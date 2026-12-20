@@ -268,7 +268,7 @@ function install(){
  let echoLearnedSession=false;
  const echoLearned=()=>{try{return echoLearnedSession||localStorage.getItem(ECHO_KEY)==="1";}catch{return echoLearnedSession;}};
  const markEchoLearned=()=>{echoLearnedSession=true;try{localStorage.setItem(ECHO_KEY,"1");}catch{}};
- const echoState=b=>{const r=b.regionalCombat;return r.echo||(r.echo={casts:0,hits:0,perfect:0,misses:0,chain:0,chords:0,assist:false,safetyUsed:false,flash:null,ding:0});};
+ const echoState=b=>{const r=b.regionalCombat;return r.echo||(r.echo={casts:0,eligible:0,hits:0,perfect:0,misses:0,chain:0,chords:0,assist:false,safetyUsed:false,flash:null,ding:0});};
  // Late side gets +40 ms for touch and audio output latency.
  const echoWindow=(b,late=true)=>GOOD*(echoState(b).assist?2:1)+(late?LATE:0);
  // Wall time per tick, so a chime crossing can be placed inside the frame.
@@ -282,37 +282,37 @@ function install(){
  function echoTick(b,r,before){
   const c=r.cast,x=c?.echo;if(!x||x.done)return false;
   const now=r._echoWall??performance.now(),step=before-c.remaining,at=mark=>step>0?now-(mark-c.remaining)/step*(now-r._echoPrev):now;
-  if(!x.chime1&&c.remaining<=ECHO1){x.chime1=at(ECHO1);ringChime(b,r,"g4",x.cracked);}
+  if(!x.chime1&&c.remaining<=ECHO1){x.chime1=at(ECHO1);ringChime(b,r,"g4",x.cracked);if(!x.cracked)echoState(b).eligible++;}
   if(!x.chime2&&c.remaining<=ECHO2){
-   x.chime2=at(ECHO2);ringChime(b,r,"c5",x.cracked);if(!x.cracked)echoState(b).eligible=(echoState(b).eligible||0)+1;
+   x.chime2=at(ECHO2);ringChime(b,r,"c5",x.cracked);
    if(!x.cracked&&!b.autoMode&&!echoLearned()){x.teach=performance.now();notice(b,"回响！现在敲响星铃。","Ring back! Tap the Starbell now.");paintEcho(b);return true;}
   }
-  if(x.chime2&&!x.cracked){if(x.tap!=null){echoJudge(b,r,x.tap-x.chime2);return !r.cast;}if(now-x.chime2>echoWindow(b)){x.done=true;paintEcho(b);}}
+  if(x.chime2&&!x.cracked){if(x.tap!=null){echoJudge(b,r,x.tap-x.chime2);return !r.cast;}if(now-x.chime2>echoWindow(b)){x.done=x.expired=true;echoState(b).chain=0;paintEcho(b);}}
   return false;
  }
  function echoTap(b,t){
   const r=b.regionalCombat,x=r?.cast?.echo;unlockEcho();
   if(!x||b.done||cinematicActive(b)||b.game.battleHelpOpen)return;
   if(x.teach){teachDone(b,true);return;}
-  if(x.done){if(x.chime2&&!x.cracked)echoFlash(b,"late");return;}
+  if(x.done){if(x.expired&&!x.judged)echoJudge(b,r,t-x.chime2);else if(x.chime2&&!x.cracked)echoFlash(b,"late");return;}
   if(!x.chime1)return;
   if(x.cracked){x.done=true;echoFlash(b,"cracked");chime("c5",{rate:.6,volume:.5,cracked:true});notice(b,"裂铃无法回响，快闪避！","A cracked bell can't be echoed. Dodge!");return;}
   // One attempt per cast. Taps in the first half of the ring miss at once; later ones are judged at the second chime.
-  if(x.chime2){if(t-x.chime2>echoWindow(b)){x.done=true;echoFlash(b,"late");return;}echoJudge(b,r,t-x.chime2);return;}
+  if(x.chime2){echoJudge(b,r,t-x.chime2);return;}
   if(r.cast.remaining-ECHO2>EARLY){echoJudge(b,r,-Infinity);return;}
   x.tap=t;
  }
  function echoJudge(b,r,delta){
-  const x=r.cast.echo,s=echoState(b);x.done=true;x.tap=null;s.last=Math.round(delta);
+  const x=r.cast.echo,s=echoState(b);x.done=x.judged=true;x.tap=null;s.last=Math.round(delta);
   if(delta>=-echoWindow(b,false)&&delta<=echoWindow(b)){echoHit(b,r,Math.abs(delta)<=PERFECT*(s.assist?2:1));return;}
   s.chain=0;s.misses++;echoFlash(b,delta<0?"early":delta>echoWindow(b)?"late":"miss");chime("c5",{rate:.71,volume:.45,cracked:true});
   if(!s.assist&&s.misses>=2){s.assist=true;}
   if(!s.safetyUsed&&r.supportAvailable&&!r.supportUsed){s.safetyUsed=true;if(useSupport(b,["回响失准，地区伙伴替你挡下了这一击。","Echo missed: your local allies blocked this one."]))return;}
   notice(b,...(s.assist&&s.misses===2?["回响失准！判定已放宽，快闪避。","Echo missed! Timing window widened. Dodge now!"]:["回响失准！快闪避。","Echo missed! Dodge now!"]));paintHud(b);
  }
- function echoHit(b,r,perfect,line){
+ function echoHit(b,r,perfect,line,free=false){
   const s=echoState(b),e=b.liveEnemies()[0],master=b.libraryEncounter?.bossId==="mastery";
-  s.hits++;s.chain++;if(perfect)s.perfect++;
+  if(free)s.eligible--;else{s.hits++;s.chain++;if(perfect)s.perfect++;}
   if(perfect&&e)b.hurtEnemy(e,e.maxhp*.03,e.x,e.y,true);
   r.cast=null;r.next=(r.balance?.period??r.kit.period)*(master&&e?.element==="dark"?.82:1);
   if(r.balance)r.recoveryUntil=b.t+3.2;
@@ -329,7 +329,7 @@ function install(){
  // the player taps, or Luna rings it for them.
  function teachDone(b,tapped){
   const r=b.regionalCombat,x=r?.cast?.echo;if(!x?.teach)return;x.teach=0;x.done=true;markEchoLearned();
-  echoHit(b,r,false,tapped?["暮铃：就是这样！星铃会替你回应守卫的铃声。","Luna: That's it! The Starbell answers the guardian's chime."]:["暮铃：听见第二声铃响了吗？那一刻敲响星铃，就能抵消攻击。","Luna: Hear the second chime? Ring the Starbell right then to cancel the attack."]);
+  echoHit(b,r,false,tapped?["暮铃：就是这样！星铃会替你回应守卫的铃声。","Luna: That's it! The Starbell answers the guardian's chime."]:["暮铃：听见第二声铃响了吗？那一刻敲响星铃，就能抵消攻击。","Luna: Hear the second chime? Ring the Starbell right then to cancel the attack."],!tapped);
  }
  function teachTick(b){if(performance.now()-b.regionalCombat.cast.echo.teach>TEACH_MS)teachDone(b,false);paintEcho(b);}
  const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],spent:["星铃","Starbell"],hit:["回响","Echo"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["太晚","Too late"]};

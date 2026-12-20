@@ -53,3 +53,5 @@
 .cb-guardian-prep .cb-prep-echo{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border:1px solid #d9bf8a;border-radius:10px;background:#fbf3df;color:#5b4a35;font-size:12.5px;line-height:1.4}
 .cb-guardian-prep .cb-prep-bells{flex:none;font-size:15px;letter-spacing:2px;color:#b8862f}
 .cb-guardian-prep .prep-guardian-more summary{display:flex;justify-content:space-between;gap:8px}
+/* 320-360 px phones: 45 px skill buttons cannot hold icon, name and a "Tap" hint; keep icon + name. */
+@media (max-width:360px){#stage #battle-ui.on.touch-battle .move-bar :is(#mv-q,#mv-e,#mv-dodge,#ult-btn,#mv-lock) .mv-k{display:none!important}}

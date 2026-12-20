@@ -276,3 +276,6 @@ for(const [file,routeName] of [["studio-audio.js","route"],["studio-music.js","s
   }
 }
 console.log("VIP access tests passed: login, signed session, protected HTML/JS, path rewriting, cache headers, and fail-closed configuration.");
+
+// VIP Starbell echo rules ride the same VIP gate.
+await import("./test-vip-starbell-echo.mjs");
