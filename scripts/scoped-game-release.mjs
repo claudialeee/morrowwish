@@ -10,7 +10,7 @@ import {equalPublishedAsset} from './release-asset-integrity.mjs';
 import {dashboardInput,selectTarget,sitePresentationPush} from './release-scope-policy.mjs';
 import {homepageGameSlugs,catalogRetirement} from './game-catalog.mjs';
 const games=['cat-bond','pawsibly-innocent'];
-const siteInputs=['public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','scripts/stage-cat-media.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json','scripts/starbell-vip-pin.json','scripts/discovery.mjs','scripts/render-social-cards.mjs','scripts/fetch-cat-music.sh','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json'];
+const siteInputs=['public','src','promotion/social-metrics-snapshot.json','scripts/build-pages.mjs','scripts/stage-cat-media.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-production-pin.json','scripts/starbell-vip-pin.json','scripts/stage-starbell-vip.mjs','scripts/discovery.mjs','scripts/render-social-cards.mjs','scripts/fetch-cat-music.sh','cloudflare-pages/wrangler.jsonc','package.json','package-lock.json'];
 const isSitePath=p=>!games.some(g=>p.startsWith('public/'+g+'/'));
 const origin='https://morrowwish.pages.dev',proxy='https://morrowwish.vercel.app';
 const shaOK=s=>typeof s==='string'&&/^[0-9a-f]{40}$/.test(s);

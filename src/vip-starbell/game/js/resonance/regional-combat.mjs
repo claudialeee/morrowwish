@@ -285,7 +285,7 @@ function install(){
   if(!x.chime1&&c.remaining<=ECHO1){x.chime1=at(ECHO1);ringChime(b,r,"g4",x.cracked);}
   if(!x.chime2&&c.remaining<=ECHO2){
    x.chime2=at(ECHO2);ringChime(b,r,"c5",x.cracked);if(!x.cracked)echoState(b).eligible=(echoState(b).eligible||0)+1;
-   if(!x.cracked&&!echoLearned()){x.teach=performance.now();notice(b,"回响！现在敲响星铃。","Ring back! Tap the Starbell now.");paintEcho(b);return true;}
+   if(!x.cracked&&!b.autoMode&&!echoLearned()){x.teach=performance.now();notice(b,"回响！现在敲响星铃。","Ring back! Tap the Starbell now.");paintEcho(b);return true;}
   }
   if(x.chime2&&!x.cracked){if(x.tap!=null){echoJudge(b,r,x.tap-x.chime2);return !r.cast;}if(now-x.chime2>echoWindow(b)){x.done=true;paintEcho(b);}}
   return false;
@@ -298,7 +298,7 @@ function install(){
   if(!x.chime1)return;
   if(x.cracked){x.done=true;echoFlash(b,"cracked");chime("c5",{rate:.6,volume:.5,cracked:true});notice(b,"裂铃无法回响，快闪避！","A cracked bell can't be echoed. Dodge!");return;}
   // One attempt per cast. Taps in the first half of the ring miss at once; later ones are judged at the second chime.
-  if(x.chime2){echoJudge(b,r,t-x.chime2);return;}
+  if(x.chime2){if(t-x.chime2>echoWindow(b)){x.done=true;echoFlash(b,"late");return;}echoJudge(b,r,t-x.chime2);return;}
   if(r.cast.remaining-ECHO2>EARLY){echoJudge(b,r,-Infinity);return;}
   x.tap=t;
  }
