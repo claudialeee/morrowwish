@@ -1,4 +1,4 @@
-/* Ending variants: the shape of moments 2–4 gives every ending one of three variants.
+/* The shape of a life: moments 2–4 add one closing line to every earned ending.
  * steady = all three picks the same strength (%c = moment-2 pick, %r = that strength);
  * lean = two the same (%c = the odd pick, %r = the repeated strength); every = all different (%c = moment-3 pick). */
 (()=>{"use strict";

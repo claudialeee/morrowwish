@@ -415,7 +415,4 @@ html.mw-fs-active .scene-body{justify-content:flex-start}
 .choice-impact.is-turn{color:#6a4f93}
 .ending-variant{max-width:650px;margin:0 auto 22px;padding:12px 15px;border-radius:14px;border:1px dashed #d6b9cf;background:#fffafc;text-align:left}
 .ending-variant b{display:block;font-size:11px;letter-spacing:.12em;color:#8a5a7e;margin-bottom:4px}
-.ending-variant p{margin:0;font-size:14.5px;line-height:1.65;color:#4d3f52}
-.variant-chips{margin:6px 0 0;font-size:11px;color:#9a8b9c}
-.variant-chips b{color:#8a5a7e}
-.ending-paper>p.turn-line{font-size:14px;line-height:1.6;color:#5d4a78;background:#f3eef9;border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.ending-variant p{margin:0;font-size:14.5px;line-height:1.65;color:#4d3f52}.ending-paper>p.turn-line{font-size:14px;line-height:1.6;color:#5d4a78;background:#f3eef9;border-radius:12px;padding:10px 14px;margin-bottom:14px}
