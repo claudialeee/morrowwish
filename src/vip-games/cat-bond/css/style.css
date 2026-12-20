@@ -5038,7 +5038,7 @@ html.cb-cg #intro #intro-reset{min-height:28px!important;padding:3px 8px!importa
  #stage:has(#battle-ui.on) #toasts{
   top:calc(env(safe-area-inset-top,0px) + 140px)!important;
   left:auto!important;right:6px!important;transform:none!important;
-  width:min(calc(100% - 86px),300px)!important;max-height:36px!important;
+  width:min(calc(100% - 86px),300px)!important;max-height:40px!important;
  }
- #stage:has(#battle-ui.on) .toast-battle{white-space:normal!important;text-overflow:clip!important;max-height:36px!important}
+ #stage:has(#battle-ui.on) .toast-battle{white-space:normal!important;text-overflow:clip!important;max-height:40px!important}
 }

@@ -94,11 +94,15 @@
   if(window.__CAT_BOND_HOSTED_PAUSED__||!enabled||document.hidden||unavailable)return false;
   const player=ensureAudio();
   if(!player.paused){blocked=false;sync();return true}
-  // A host that hangs instead of failing never fires 'error'; give it 8 s to start.
-  if(slug==='cat-bond'&&!cdnFailed&&!stallTimer)stallTimer=setTimeout(()=>{
-   stallTimer=null;
-   if(enabled&&!blocked&&!document.hidden&&player.readyState<3)useLocalTrack();
-  },8000);
+  // A host that hangs instead of failing never fires 'error'. Each play attempt (including the
+  // first tap after a blocked autoplay) gets 8 s to start before the bundled track takes over.
+  if(slug==='cat-bond'&&!cdnFailed){
+   clearTimeout(stallTimer);
+   stallTimer=setTimeout(()=>{
+    stallTimer=null;
+    if(enabled&&gestureSeen&&!document.hidden&&player.readyState<3)useLocalTrack();
+   },8000);
+  }
   try{
    const result=player.play();
    if(result&&typeof result.then==='function'){

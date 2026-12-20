@@ -44,8 +44,9 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   window.CatBondBindResetButton=bindResetButton;
   const introReset=document.getElementById('intro-reset');
-  // Starting over only means something once a save exists (a corrupt save still counts).
-  let hasSave=false;try{hasSave=localStorage.getItem('catbond_save_v1')!==null}catch(e){}
+  // Starting over only means something once a cat has been adopted; an unreadable save still counts.
+  let hasSave=false;
+  try{const raw=localStorage.getItem('catbond_save_v1');if(raw!==null){try{const s=JSON.parse(raw);hasSave=!Array.isArray(s?.cats)||s.cats.length>0}catch(e){hasSave=true}}}catch(e){}
   if(introReset&&!hasSave)introReset.style.display='none';
   bindResetButton(introReset);
 
