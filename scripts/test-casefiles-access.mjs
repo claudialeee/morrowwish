@@ -779,6 +779,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
   for(const slug of TOP12)for(const width of [390,320])runs.push({slug,width,serve:c,label:slug});
   runs.push({slug:'c22',width:1150,height:900,serve:c,label:'c22'});
   for(const slug of Object.keys(CASEFILES_CONTENT.selected))runs.push({slug,width:1280,height:900,serve:c,label:slug});
+  runs.push({slug:'c12',width:1024,height:640,serve:c,label:'c12-short'});
   for(const width of [390,320])runs.push({slug:'c25',width,serve:cf,label:'fixture-c25',packed:true});
   try{
     for(const run of runs){
@@ -859,12 +860,16 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
             // Reading the clue, the questions stay beside it, from its first line to its last; nothing is out of reach.
             const view=async()=>page.evaluate(()=>{const v=s=>{const b=document.querySelector(s).getBoundingClientRect();return {top:Math.round(b.top),bottom:Math.round(b.bottom)};};return {clue:v('#task .evidence .paper-body'),ask:v('#ask'),notes:v('#notes'),h:innerHeight};});
             const to=async f=>{await page.evaluate(f);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return view();};
+            // A block that fits stays whole on screen; a taller one keeps most of itself on screen with one edge at the window.
+            const beside=v=>v.ask.bottom-v.ask.top<=v.h-32?v.ask.top>=-1&&v.ask.bottom<=v.h+1:v.ask.top<v.h/2&&v.ask.bottom>v.h/2&&(v.ask.top>=-1||v.ask.bottom<=v.h+1);
             let v=await to(()=>{const b=document.querySelector('#task .evidence .paper-body').getBoundingClientRect();window.scrollBy(0,b.top-40);});
-            assert.ok(v.clue.top<v.h&&v.ask.top>=-1&&v.ask.bottom<=v.h+1,id+' desktop: clue start and the whole question block on screen together: '+JSON.stringify(v));
+            assert.ok(v.clue.top<v.h&&beside(v),id+' desktop: clue start and the question block on screen together: '+JSON.stringify(v));
             v=await to(()=>{const b=document.querySelector('#task .evidence .paper-body').getBoundingClientRect();window.scrollBy(0,b.bottom-innerHeight+40);});
-            assert.ok(v.clue.bottom<=v.h&&v.clue.bottom>0&&v.ask.top>=-1&&v.ask.bottom<=v.h+1,id+' desktop: clue end and the whole question block on screen together: '+JSON.stringify(v));
+            assert.ok(v.clue.bottom<=v.h&&v.clue.bottom>0&&beside(v),id+' desktop: clue end and the question block on screen together: '+JSON.stringify(v));
             v=await to(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-            assert.ok(v.ask.top>=-1&&v.ask.bottom<=v.h+1,id+' desktop: page end, the whole question block still on screen: '+JSON.stringify(v));
+            assert.ok(beside(v),id+' desktop: page end, the question block still on screen: '+JSON.stringify(v));
+            v=await to(()=>window.scrollBy(0,-400));
+            assert.ok(v.ask.top>=-1,id+' desktop: scrolling back up brings the top of the question block into view: '+JSON.stringify(v));
             v=await to(()=>window.scrollTo(0,0));
             assert.ok(v.notes.top>=0&&v.notes.bottom<=v.h,id+' desktop: notes box at the top of the right column: '+JSON.stringify(v));
             await page.evaluate(()=>window.scrollTo(0,0));
@@ -890,6 +895,8 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               const cardContrast=await paperContrast(page);
               assert.ok(cardContrast.length&&cardContrast.every(x=>x>=4.5),id+' act'+(i+1)+' card text contrast '+cardContrast.map(x=>x.toFixed(2)).join('/'));
               assert.equal(await page.locator('#task .earlier .paper').count(),i,id+' act'+(i+1)+' earlier cards shown in full');
+              if(i>0&&w<960){const o=await page.evaluate(()=>['#ask','#task .earlier','.col-ask>.notes'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom];}));
+                assert.ok(o[0][1]<=o[1][0]+1&&o[1][1]<=o[2][0]+1,id+' act'+(i+1)+' phone: questions, earlier clues, notes: '+JSON.stringify(o));}
               if(i===1){
                 await page.locator('.progress button').nth(0).click();
                 await page.locator('#solvedLine').waitFor();
@@ -961,6 +968,8 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               const cardContrast=await paperContrast(page);
               assert.ok(cardContrast.length&&cardContrast.every(x=>x>=4.5),id+' act'+(i+1)+' card text contrast '+cardContrast.map(x=>x.toFixed(2)).join('/'));
               assert.equal(await page.locator('#task .earlier .paper').count(),i,id+' act'+(i+1)+' earlier cards shown in full');
+              if(i>0&&w<960){const o=await page.evaluate(()=>['#ask','#task .earlier','.col-ask>.notes'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom];}));
+                assert.ok(o[0][1]<=o[1][0]+1&&o[1][1]<=o[2][0]+1,id+' act'+(i+1)+' phone: questions, earlier clues, notes: '+JSON.stringify(o));}
               if(i===1){
                 // Revisiting a solved act: no stale waiting note, just a way back.
                 await page.locator('.progress button').nth(0).click();
@@ -1009,6 +1018,10 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
             assert.equal(await page.locator('.review').count(),6,id+' recap survives reload');
           }
           assert.ok(await noOverflow(page),id+' recap horizontal overflow');
+          if(w>=960){
+            const g=await page.evaluate(()=>({pad:getComputedStyle(document.querySelector('.col-ev')).paddingBottom,gap:document.querySelector('.reveal').getBoundingClientRect().top-document.querySelector('#desk').getBoundingClientRect().bottom,width:document.querySelector('.reveal').getBoundingClientRect().width}));
+            assert.ok(g.pad==='0px'&&g.gap<120&&g.width<=740,id+' desktop recap follows the acts with no gap, at reading width: '+JSON.stringify(g));
+          }
           await caseNumbersShown(page,slug,id+' recap');
           await shot(page,label+'-'+role+'-'+w+'-recap');
         }else{

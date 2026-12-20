@@ -189,7 +189,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 .mine{margin:12px 0 0}
 .kv{margin:4px 0}
 .kv b{display:inline-block;margin-right:8px;padding:0 7px;border-radius:4px;background:#4b3330;color:#ffe9d6;font-size:13px;font-weight:650}
-#task .ghost,#task .primary{margin-top:16px}
+#ask .ghost,#ask .primary{margin-top:16px}
 .notes{margin:52px 0 0;padding-top:28px;border-top:1px solid #362b2d}
 .notes h2{font-size:1.2rem;color:#fbeee0}
 .notes .tip{margin:2px 0 12px;color:#bfa898;font-size:14px}
@@ -223,6 +223,7 @@ const ROLE_CSS=BASE_CSS+flat(`
 .col-ask>.notes{order:3}
 @media(min-width:960px){
 .wrap{max-width:76rem;padding-left:32px;padding-right:32px}
+#verdict,.foot{max-width:46rem}
 .desk{display:grid;grid-template-columns:minmax(0,3fr) minmax(19rem,2fr);gap:0 48px;align-items:start}
 .col-ev,#task{display:block}
 .col-ask{display:flex;flex-direction:column;align-self:stretch;padding-top:22px}
@@ -235,7 +236,6 @@ const ROLE_CSS=BASE_CSS+flat(`
 .col-ask #quiz legend{line-height:1.5}
 .col-ask .feedback{font-size:15px}
 .col-ask #quiz fieldset+fieldset{margin-top:22px}
-.col-ask .primary{margin-top:16px}
 }
 `);
 const START_CSS=BASE_CSS+flat(`
@@ -474,8 +474,8 @@ const pin=()=>{
   askBox.style.top=pinTop+'px';
 };
 const fit=()=>{
-  const after=document.documentElement.scrollHeight-(desk.getBoundingClientRect().bottom+scrollY);
-  ev.style.paddingBottom=wide.matches?Math.max(0,askBox.offsetHeight+32+after-innerHeight)+'px':'';pin();
+  const open=$('verdict').childElementCount>0,after=document.documentElement.scrollHeight-(desk.getBoundingClientRect().bottom+scrollY);
+  ev.style.paddingBottom=wide.matches&&!open?Math.max(0,askBox.offsetHeight+32+after-innerHeight)+'px':'';pin();
 };
 addEventListener('scroll',pin,{passive:true});addEventListener('resize',fit);
 if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(askBox);ro.observe($('verdict'));}
