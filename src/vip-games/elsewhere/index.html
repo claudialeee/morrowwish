@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><script>(()=>{const P="mwvip:",K=new Set(["morrowwish.language","mw:lang"]),S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;const k=x=>{x=String(x);return K.has(x)||x.startsWith(P)?x:P+x};S.getItem=function(x){return g.call(this,k(x))};S.setItem=function(x,v){return s.call(this,k(x),v)};S.removeItem=function(x){return r.call(this,k(x))};})();</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f4ef">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="What if you woke up living your dream life? Eight dream lives, from sweet romance to absurd comedy: new romance in Paris, carefree Amalfi luxury, Tokyo superstardom and floating-island adventures. An interactive browser adventure.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Elsewhere — A life beyond your wildest dreams">
+  <meta property="og:description" content="Find a new love in Paris, enjoy a carefree Amalfi villa, or live as a Tokyo star. Eight interactive dreams and 80 endings.">
+  <meta property="og:image" content="https://morrowwish.vercel.app/social/share-20261120/elsewhere.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="https://morrowwish.vercel.app/social/share-20261120/elsewhere.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="/elsewhere/_shared/art/morrowwish-mark.svg">
+  <link rel="canonical" href="https://morrowwish.vercel.app/elsewhere/">
+  <link rel="manifest" href="/elsewhere/manifest.webmanifest">
+  <link rel="stylesheet" href="/elsewhere/dreams.css?v=gamepix-scroll-20261130-4">
+  <title>Elsewhere — Live your dream life · Morrow Wish</title>
+  <script defer src="/elsewhere/_shared/telemetry.js"></script>
+  <script defer src="/elsewhere/_shared/social-share.js?v=full-share-yarn-20261121-2"></script>
+  <script defer src="/elsewhere/casefiles-a.js"></script>
+  <script defer src="/elsewhere/casefiles-b.js"></script>
+  <script defer src="/elsewhere/dream-lives.js"></script>
+  <script defer src="/elsewhere/fresh-start.js"></script>
+  <script defer src="/elsewhere/absurd-worlds.js"></script>
+  <script defer src="/elsewhere/route-endings.js"></script>
+  <script defer src="/elsewhere/story-polish.js?v=story-continuity-20261121"></script>
+  <script defer src="/elsewhere/dream-audio.js?v=gamepix-scroll-20261130-3"></script>
+  <script defer src="/elsewhere/dreams.js?v=gamepix-scroll-20261130-4"></script>
+<script id="elsewhere-hosted-touch-scroll">
+/* The arcade SDK can cancel native touch scrolling. Own vertical swipes only
+   inside this game's scrollable content, before the SDK installs listeners. */
+(()=>{
+ const q=new URLSearchParams(location.search);
+ if(q.get('platform')!=='gamepix'||q.get('delivery')!=='hosted')return;
+ let gesture=null, suppressUntil=0;
+ const opts={capture:true,passive:false};
+ window.addEventListener('touchstart',e=>{
+  gesture=null;suppressUntil=0;
+  if(window.__MW_GAMEPIX_PAUSED__||e.touches.length!==1)return;
+  const t=e.touches[0],main=e.target.closest?.('main');
+  if(!main)return;
+  let panel=e.target.closest?.('.scene-body');
+  if(!panel||panel.scrollHeight<=panel.clientHeight+1)panel=main;
+  gesture={panel,id:t.identifier,x:t.clientX,y:t.clientY,lastY:t.clientY,active:false};
+ },opts);
+ window.addEventListener('touchmove',e=>{
+  if(!gesture||window.__MW_GAMEPIX_PAUSED__||e.touches.length!==1){gesture=null;return;}
+  const t=e.touches[0];if(t.identifier!==gesture.id)return;
+  const dy=t.clientY-gesture.y,dx=t.clientX-gesture.x;
+  if(!gesture.active){
+   if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){gesture=null;return;}
+   if(Math.abs(dy)<6||Math.abs(dy)<Math.abs(dx))return;
+   gesture.active=true;
+  }
+  if(e.cancelable)e.preventDefault();
+  e.stopImmediatePropagation();
+  gesture.panel.scrollTop+=gesture.lastY-t.clientY;
+  gesture.lastY=t.clientY;
+ },opts);
+ for(const type of ['touchend','touchcancel'])window.addEventListener(type,e=>{
+  if(gesture?.active){
+   if(e.cancelable)e.preventDefault();
+   e.stopImmediatePropagation();suppressUntil=performance.now()+400;
+  }
+  gesture=null;
+ },opts);
+ window.addEventListener('click',e=>{
+  if(performance.now()<suppressUntil&&e.sourceCapabilities?.firesTouchEvents&&e.target.closest?.('main')){
+   e.preventDefault();e.stopImmediatePropagation();
+  }
+ },true);
+})();
+</script>
+<script src="/elsewhere/_shared/gamepix-hosted.js?v=20261130-1"></script><link rel="stylesheet" href="/elsewhere/_shared/gamepix-hosted.css?v=20261130-2">
+<style id="elsewhere-hosted-scroll">
+/* Keep native scrolling inside the iframe, independent of the host page. */
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] {
+  height:100%; overflow:hidden!important; touch-action:pan-y!important;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body {
+  display:flex!important; flex-direction:column!important;
+  height:100vh!important; height:100dvh!important; min-height:0!important;
+  overflow:hidden!important; touch-action:pan-y!important;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body > .top {
+  flex:0 0 auto; height:36px; min-height:36px;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body > main {
+  flex:1 1 0!important; min-height:0!important; width:100%!important;
+  margin:0!important; overflow-y:auto!important; overflow-x:hidden!important;
+  overscroll-behavior-y:contain; touch-action:pan-x!important;
+  -webkit-overflow-scrolling:touch; scrollbar-width:auto;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body > .footer {
+  flex:0 0 auto; padding:4px 8px; font-size:10px;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] :is(.life-card,.card-image,.scene-body,.choice) {
+  touch-action:pan-x!important;
+}
+html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] .scene-body {
+  justify-content:flex-start;
+}
+@media (orientation:landscape) and (max-height:550px){
+  html.mw-gamepix-hosted[data-mw-gamepix="elsewhere"] body:has(#game:not([hidden])) > main {
+    height:auto!important;
+  }
+}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand-area">
+      <a class="home-link" href="/" aria-label="Back to Morrow Wish home">← Morrow Wish</a>
+      <span class="brand-divider" aria-hidden="true"></span>
+      <a class="brand" href="/elsewhere/">Elsewhere<i>.</i></a>
+    </div>
+    <div class="top-right">
+      <span>A MORROW WISH ADVENTURE</span>
+      <div class="language-switch" role="group" style="display:none!important" aria-label="Language selection">
+        <button type="button" class="language-option" data-language="zh" lang="zh-CN" aria-pressed="false">中文</button>
+        <button type="button" class="language-option" data-language="en" lang="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section id="home" aria-label="Choose another life"></section>
+    <section id="game" hidden aria-label="Playable story"></section>
+    <section id="ending" hidden aria-label="Your alternate life ending"></section>
+    <noscript><p>Enable JavaScript to play Elsewhere.</p></noscript>
+  </main>
+  <div id="toast" hidden role="status" aria-live="polite"></div>
+  <footer class="footer"><span class="footer-title">ELSEWHERE · MORROW WISH</span><span class="music-credit">Music by <a href="https://incompetech.com/music/royalty-free/" target="_blank" rel="noopener noreferrer">Kevin MacLeod</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></span></footer>
+<script src="/elsewhere/_shared/game-settings.js?v=gamepix-hosted-20261130-1" defer></script><script defer src="/elsewhere/fullscreen.js?v=20261130-1"></script></body>
+</html>
