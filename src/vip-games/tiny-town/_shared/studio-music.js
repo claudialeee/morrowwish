@@ -70,8 +70,7 @@
   audio.preload='none';audio.loop=true;audio.volume=active().volume;
   audio.setAttribute('playsinline','');
   audio.setAttribute('aria-hidden','true');
-  audio.src=track.url;
-  if(slug==='cat-bond'&&scene==='battle')audio.src=active().url;
+  // VIP: the source is set by play() once resolveSource() has found the stored copy or fetched it.
   audio.addEventListener('playing',()=>{blocked=false;unavailable=false;sync()});
   audio.addEventListener('pause',()=>{if(enabled&&!document.hidden&&!audio.ended){blocked=!audio.error;sync()}});
   audio.addEventListener('error',()=>{
@@ -86,12 +85,27 @@
   });
   return audio;
  }
- function play(){
-  if(window.__CAT_BOND_HOSTED_PAUSED__||!enabled||document.hidden||unavailable)return false;
-  // VIP: nothing is fetched until the player's first tap or key press starts the music.
-  if(!gestureSeen)return false;
-  const player=ensureAudio();
-  if(!player.paused){blocked=false;sync();return true}
+ // VIP: the Worker sends no-store, so the track is kept in Cache Storage after the first fetch.
+ // Later visits play it from there; any storage failure falls back to the network URL.
+ const CACHE='mwvip-tiny-town-music-v1';
+ let sourcing=null;
+ function resolveSource(){
+  const net=track.url;
+  if(!window.caches||!window.isSecureContext)return Promise.resolve(net);
+  return caches.open(CACHE).then(async cache=>{
+   let res=await cache.match(net);
+   if(!res){
+    res=await fetch(net,{credentials:'same-origin'});
+    if(res.status!==200)return net; // Leave errors (e.g. an expired VIP session) to the audio element.
+    try{
+     await cache.put(net,res.clone());
+     for(const name of await caches.keys())if(name.startsWith('mwvip-tiny-town-music-')&&name!==CACHE)caches.delete(name);
+    }catch{}
+   }
+   return URL.createObjectURL(await res.blob());
+  }).catch(()=>net);
+ }
+ function start(player){
   try{
    const result=player.play();
    if(result&&typeof result.then==='function'){
@@ -101,6 +115,20 @@
    }else{blocked=false;sync()}
   }catch{blocked=true;sync();return false}
   return true;
+ }
+ function play(){
+  if(window.__CAT_BOND_HOSTED_PAUSED__||!enabled||document.hidden||unavailable)return false;
+  // VIP: nothing is fetched until the player's first tap or key press starts the music.
+  if(!gestureSeen)return false;
+  const player=ensureAudio();
+  if(!player.getAttribute('src')){
+   if(!sourcing)sourcing=resolveSource().then(src=>{player.src=src;if(enabled&&!document.hidden)start(player)});
+   // A play() inside the tap unlocks the element on iOS for the play() that follows once the source is ready.
+   try{player.play()?.catch?.(()=>{})}catch{}
+   return true;
+  }
+  if(!player.paused){blocked=false;sync();return true}
+  return start(player);
  }
  function switchScene(next){
   if(slug!=='cat-bond')return false;
