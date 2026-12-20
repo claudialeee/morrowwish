@@ -275,7 +275,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.ok(Math.abs((spacedX-12)-20*1.1)<1e-9,'canvas: spaces already in the text add no gap');
   // Battle toasts: a zh message and its en counterpart get the same priority.
   const pri=new RegExp(fs.readFileSync(game('js/game.js'),'utf8').match(/const important=\/(.+?)\/\.test\(message\)/)[1]);
-  for(const [zh,en] of [['蓄力被打断！','Cast interrupted!'],['野猫蓄力必杀 — 打断它！','Wild cat charging its ULTIMATE — interrupt it!'],['野猫在蓄力大招！','The wild cat is charging a big move!'],['重击来袭 — 离开红圈！','Heavy smash — leave the red circle!']])
+  for(const [zh,en] of [['蓄力被打断！','Cast interrupted!'],['野猫蓄力必杀 — 打断它！','Wild cat charging its ULTIMATE — interrupt it!'],['野猫在蓄力大招！','The wild cat is charging a big move!'],['重击来袭 — 离开红圈！','Heavy smash — leave the red circle!'],['手动战斗 · 移动与释放技能','Manual · move and use skills'],['自动战斗 · 指挥猫咪','Auto battle · command your cats'],['换猫还需 3 秒','Switch ready in 3s'],['古根巨兽改变战术，开始反击！','Ancient Root Beast changes tactics!'],['古根巨兽进入最后反击！','Ancient Root Beast makes a final stand!'],['古根巨兽 斗志耗尽！','Ancient Root Beast is out of morale!'],['小橘 倒下，暮铃 替补上场！','Luna subs in for Goldie!'],['古铃回响会持续消耗体力，抓住破绽尽快反击！','Lingering echoes wear down your team; counter during openings!']])
     assert.equal(pri.test(zh),pri.test(en),'same toast priority: '+zh+' / '+en);
   // vip-glyphs splits emoji out of DOM text before i18n sees it, so every piece between emoji must still translate.
   const noop=()=>{},node={addEventListener:noop,setAttribute:noop,classList:{add:noop,remove:noop,toggle:noop},style:{},appendChild:noop};
