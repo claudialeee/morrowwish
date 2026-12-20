@@ -232,7 +232,8 @@ function createMode(api){
  function hit(x,y){
   const g=G(),[sx,sy,sw,sh]=g.shelf,trucks=sim.cfg().trucks;
   if(trucks&&x>=sx-6&&x<=sx+sw+6&&y>=sy-6&&y<=sy+sh+6)return 3;
-  if(trucks)for(let i=0;i<3;i++){const [px,py0,pw,ph]=sendBox(g,i);if(x>=px-6&&x<=px+pw+6&&y>=py0-4&&y<=py0+ph+4)return 10+i;}
+  // SEND and the truck card under it form one target, so it stays at least 40 px tall on a 320 px phone.
+  if(trucks)for(let i=0;i<3;i++){const [px,py0,pw]=sendBox(g,i);if(x>=px-6&&x<=px+pw+6&&y>=py0-4&&y<=g.cardY+g.cardH+4)return 10+i;}
   // Anywhere else in a lane column (lane, dock box or truck card) routes to that dock, as the original lanes did.
   if(y>=g.laneTop-6)return x<g.cuts[0]?0:x<g.cuts[1]?1:2;
   return -1;
