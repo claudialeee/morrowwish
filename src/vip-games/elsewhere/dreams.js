@@ -102,7 +102,7 @@ const V={
  variant:L("结局变奏 · %s","ENDING VARIANT · %s"),variantNew:L("新变奏","NEW VARIANT"),variants:L("变奏","Variants"),
  variantRule:L("每张明信片还有三种变奏，取决于你怎样走到它：「一心一意」（第 2–5 幕都选它）、「水到渠成」（最后一幕选了别的，它仍是最多的）、「绕路而归」（中途选过别的，最后一幕又回到它）。","Every postcard has three variants, set by how you reached it: Single-Hearted (moments 2–5 all chose it), Already Decided (your final pick went elsewhere, but it still led), The Long Way Round (you strayed in moments 2–4, then the finale came back to it)."),
  sketchSaved:L("✎ 这张明信片的草稿已收进图鉴：下次让这一项攒到 3 点，就能把它画完。","✎ A sketch of this postcard is now in your atlas: build that strength to 3 next time to finish it."),
- sketched:L("✎ 草稿","✎ SKETCH"),sketches:L("✎ 草稿：差一点抵达的明信片","✎ SKETCHES: POSTCARDS YOU NEARLY REACHED"),
+ sketched:L("✎ 草稿","✎ SKETCH"),sketchNew:L("新草稿","NEW SKETCH"),sketchCount:L("✎ 草稿","✎ Sketches"),sketches:L("✎ 草稿：差一点抵达的明信片","✎ SKETCHES: POSTCARDS YOU NEARLY REACHED"),
  sketchAgain:L("✎ 这张明信片的草稿已经在图鉴里了：让这一项攒到 3 点，就能把它画完。","✎ This postcard's sketch is already in your atlas: build that strength to 3 to finish it."),
  inLife:L("平行人生里，你攒下的%r把你带到了这里：","In the life your %r built, this is where you arrived:"),
  echo:L("回响 · 第 %n 幕","ECHO · MOMENT %n"),
@@ -202,6 +202,13 @@ function variantOf(top,n){
  const pick=kind==="single"?h[1]:kind==="destined"?h[4]:stray;
  return {kind,index:VAR.kinds.indexOf(kind),line:fill(esc(T(VAR.worlds[state.id][n][kind])),{c:esc(T(pick.title))})};
 }
+// A near-miss earns the pencil sketch of the postcard it was reaching for: its own written card, kept in the atlas.
+const sketchText=(id,n)=>esc(T(VAR.sketches[id][n]));
+// Amalfi lives always earn a postcard, so it keeps no sketch count.
+const sketchCount=id=>VAR.sketches[id]?' · '+esc(T(V.sketchCount))+' '+sketchesFound(id).length+' / 9':'';
+function sketchCard(id,n,fresh){
+ return '<div class="sketch-card"><b>'+esc(T(V.sketched))+' · '+esc(T(endingAt(id,n)[0]))+(fresh?' · '+esc(T(V.sketchNew)):'')+'</b><p>'+sketchText(id,n)+'</p></div>';
+}
 function variantChips(id,n){
  const have=variantsFound(id);
  return '<p class="variant-chips">'+esc(T(V.variants))+' · '+VAR.kinds.map((k,s)=>have.includes(n*3+s)?'<b>'+esc(T(VAR.names[k]))+'</b>':'<span>'+(lang==="zh"?"？":"?")+'</span>').join(" · ")+'</p>';
@@ -289,14 +296,14 @@ function renderHome(){
  const galleryHtml=META.map(m=>{
   const nums=found(m.id);
   if(!nums.length)return "";
-  return '<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+nums.length+' / 10 · '+esc(T(V.variants))+' '+variantsFound(m.id).length+' / 30</b></summary><div class="album-world-cards">'+(nums.includes(9)&&nums.length<10?'<p class="atlas-note">'+esc(T(Q.atlasStar))+'</p>':'')+Array.from({length:10},(_,n)=>{
+  return '<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+nums.length+' / 10 · '+esc(T(V.variants))+' '+variantsFound(m.id).length+' / 30'+sketchCount(m.id)+'</b></summary><div class="album-world-cards">'+(nums.includes(9)&&nums.length<10?'<p class="atlas-note">'+esc(T(Q.atlasStar))+'</p>':'')+Array.from({length:10},(_,n)=>{
    const ending=endingAt(m.id,n),label=esc(T(m.place))+' · '+(n===9?Qe("perfect"):('#'+String(n+1)));
    if(nums.includes(n)&&ending)return '<div class="album-card"><span>'+label+'</span><strong>'+esc(T(ending[0]))+'</strong><p>'+esc(T(ending[1]))+'</p>'+variantChips(m.id,n)+'</div>';
-   return '<div class="album-slot is-locked"><span>'+label+'</span>'+(sketchesFound(m.id).includes(n)&&ending?'<strong class="sketch-title">'+esc(T(V.sketched))+' · '+esc(T(ending[0]))+'</strong>':'')+'<small>'+(n===9?'✦ '+legendText(m.id):slotHint(m.id,n,false))+'</small></div>';
+   return '<div class="album-slot is-locked"><span>'+label+'</span>'+(sketchesFound(m.id).includes(n)&&ending?'<strong class="sketch-title">'+esc(T(V.sketched))+' · '+esc(T(ending[0]))+'</strong><em class="sketch-caption">'+sketchText(m.id,n)+'</em>':'')+'<small>'+(n===9?'✦ '+legendText(m.id):slotHint(m.id,n,false))+'</small></div>';
   }).join("")+'</div></details>';
  }).join("")+(unlocked&&untouched.length?'<p class="atlas-untouched">'+esc(T(V.untouched))+untouched.join(lang==="zh"?"、":", ")+'</p>':"");
  // Sketches from worlds with no postcard yet (worlds with postcards show theirs in the slots above).
- const sketchOnly=META.filter(m=>!found(m.id).length).flatMap(m=>sketchesFound(m.id).filter(n=>endingAt(m.id,n)).map(n=>'<p>'+esc(T(m.place))+' · '+esc(T(endingAt(m.id,n)[0]))+'<small>'+slotHint(m.id,n,false)+'</small></p>')).join("");
+ const sketchOnly=META.filter(m=>!found(m.id).length).flatMap(m=>sketchesFound(m.id).filter(n=>endingAt(m.id,n)).map(n=>'<p>'+esc(T(m.place))+' · '+esc(T(endingAt(m.id,n)[0]))+'<em class="sketch-caption">'+sketchText(m.id,n)+'</em><small>'+slotHint(m.id,n,false)+'</small></p>')).join("");
  const sketchHtml=sketchOnly?'<div class="album-sketches"><strong>'+esc(T(V.sketches))+'</strong>'+sketchOnly+'</div>':'';
  $("#home").innerHTML='<div class="intro"><span class="kicker">'+esc(T(V.kicker))+'</span><h1>'+Qe("hero")+'</h1><p>'+Qe("intro")+'</p><div class="intro-actions"><button class="big-btn" data-random>'+Qe("random")+' ↗</button><a class="soft-link" href="#lives">'+Qe("explore")+' ↓</a></div><small>'+Qe("tiny")+'</small><div class="home-audio">'+(window.DreamAudio?.controls()||"")+'</div></div><div class="life-grid" id="lives">'+META.map(m=>'<button type="button" class="life-card" data-world="'+m.id+'" style="--accent:'+m.color+'"><div class="card-image">'+art(m.id)+'</div><span class="place">'+esc(T(m.place))+'</span><strong>'+esc(T(m.name))+'</strong><span class="tease">'+esc(T(story(m.id).mystery))+'</span><span class="card-foot">'+esc(T(m.tag))+' <b>↗</b></span></button>').join("")+'</div><section class="album"><div class="album-head"><h2>'+esc(T(V.atlas))+'</h2><span>'+unlocked+' / 80 '+Qe("saved")+'</span></div><div class="album-cards">'+(unlocked?galleryHtml:'<p>'+Qe("none")+'</p>')+sketchHtml+'</div><p class="case-gallery-note">'+Qe("galleryNote")+'</p></section><details class="vip-credits"><summary>'+esc(T(V.credits))+'</summary><p>'+creditsHtml()+'</p></details>';
  document.title=lang==="zh"?"平行人生 — Morrow Wish":"Elsewhere — Morrow Wish";window.DreamAudio?.sync();if(window.MWGamePix)closeToTop();
@@ -422,7 +429,7 @@ function finish(){
  const sketched=!winning&&!past.includes(decision.n),sFresh=sketched&&remember(sketches,SKETCH_STORAGE,state.id,decision.n);
  // A re-render (language switch) keeps the first verdicts.
  if(!state.completed){state.freshVariant=vFresh;state.freshSketch=sFresh}
- const variantHtml=winning?'<div class="ending-variant"><b>'+esc(fill(T(V.variant),{s:T(VAR.names[variant.kind])}))+(state.freshVariant?' · '+esc(T(V.variantNew)):'')+'</b><p>'+variant.line+'</p></div>':sketched?'<p class="sketch-note">'+esc(T(state.freshSketch?V.sketchSaved:V.sketchAgain))+'</p>':'';
+ const variantHtml=winning?'<div class="ending-variant"><b>'+esc(fill(T(V.variant),{s:T(VAR.names[variant.kind])}))+(state.freshVariant?' · '+esc(T(V.variantNew)):'')+'</b><p>'+variant.line+'</p></div>':sketched?sketchCard(state.id,decision.n,state.freshSketch)+'<p class="sketch-note">'+esc(T(state.freshSketch?V.sketchSaved:V.sketchAgain))+'</p>':'';
  // When earlier choices outweighed the final pick, the ending is framed as the life they built.
  const frame=winning&&variant.kind==="destined"?'<span class="life-frame">'+fill(T(V.inLife),{r:resName(key)})+'</span>':'';
  const resultHtml=winning?frame+esc(T(decision.entry[1])):fill(T(V.shortBy),{c:esc(T(state.history[4].title)),r:resName(key),m:decision.momentum})+(key==="proof"&&!state.secret?fill(T(V.starHelps),{r:resName(key)}):"");
@@ -442,7 +449,7 @@ function finish(){
  // nextHint already names the Legendary ending once the nine route postcards are in.
  const hintIsLegend=[0,1,2,3,4,5,6,7,8].every(n=>have.includes(n));
  const legend=!have.includes(9)&&decision.quality!=="perfect"&&!hintIsLegend?'<p class="atlas-legend">'+legendText(state.id)+'</p>':'';
- const progress='<div class="atlas-progress'+(state.freshPostcard?' is-new':'')+'"><strong>'+esc(T(V.thisLife))+' '+have.length+' / 10 · '+esc(T(V.variants))+' '+variantsFound(state.id).length+' / 30</strong><span>'+esc(T(status))+'</span><p>'+(hint?esc(T(V.nextTry))+hint:esc(T(V.complete)))+'</p>'+legend+'</div>';
+ const progress='<div class="atlas-progress'+(state.freshPostcard?' is-new':'')+'"><strong>'+esc(T(V.thisLife))+' '+have.length+' / 10 · '+esc(T(V.variants))+' '+variantsFound(state.id).length+' / 30'+sketchCount(state.id)+'</strong><span>'+esc(T(status))+'</span><p>'+(hint?esc(T(V.nextTry))+hint:esc(T(V.complete)))+'</p>'+legend+'</div>';
  parkSettings();
  $("#home").hidden=true;$("#game").hidden=true;$("#ending").hidden=false;
  $("#game").replaceChildren();

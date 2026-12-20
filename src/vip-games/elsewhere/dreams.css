@@ -424,4 +424,8 @@ html.mw-fs-active .scene-body{justify-content:flex-start}
 .album-sketches strong{display:block;font-size:11px;letter-spacing:.1em;margin-bottom:6px}
 .album-sketches p{margin:6px 0 0;line-height:1.5}
 .album-sketches small{display:block;color:#988a7a}
+.ending-paper>.sketch-card{margin:0 0 10px;padding:12px 14px;border:1px dashed #b9a98f;border-radius:12px;background:repeating-linear-gradient(0deg,#fbf8f1 0 23px,#efe7d8 23px 24px);color:#4f4436}
+.sketch-card b{display:block;font-size:12px;letter-spacing:.08em;color:#7a6a5a;margin-bottom:6px;overflow-wrap:anywhere}
+.sketch-card p{margin:0;font-size:14px;line-height:1.65;font-style:italic}
+.sketch-caption{display:block;font-size:12px;line-height:1.5;color:#6b5a4c;font-style:italic;margin:2px 0 4px}
 .life-frame{display:block;font-size:12.5px;letter-spacing:.04em;color:#8a5a7e;margin-bottom:6px}
