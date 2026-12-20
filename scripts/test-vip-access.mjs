@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import fs,{readFileSync} from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {randomBytes} from "node:crypto";
+import {randomBytes,createHash} from "node:crypto";
 import * as vipAccess from "../src/vip-access.js";
 import * as starbellStage from "./stage-starbell-production.mjs";
+import {stageStarbellVip} from "./stage-starbell-vip.mjs";
+import {execFileSync} from "node:child_process";
 import {encodedVipPaths} from "./test-vip-live-assets.mjs";
 const {handleVipRequest}=vipAccess;
 
@@ -41,7 +43,32 @@ try{
   write("starbell/release-version.json",version);write("starbell/preview-version.json",version);
   write("vip/index.html","<h1>VIP login</h1>");
   const store="vipstore/"+randomBytes(16).toString("hex");
-  await starbellStage.stageStarbellVip(stageRoot,store,{pin:vipPin,publicPin:vipPin});
+  // VIP Starbell stages from its own copy; unchanged media come from verified blobs of the seeded commit.
+  const vipSrc=fs.mkdtempSync(path.join(os.tmpdir(),"mw-vip-src-")),gitDir=path.join(vipSrc,"repo");
+  const own=(rel,body)=>{const file=path.join(vipSrc,"game",rel);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,body);};
+  own("index.html",'<body data-vip-copy="1"><script src="/starbell/_shared/telemetry.js"></script>');own("manifest.webmanifest",JSON.stringify({scope:"/starbell/"}));
+  own("vip-version.json",JSON.stringify({slug:"starbell",version:"vip-test",seededFrom:vipPin.sha}));own("assets/combat/ritual-luna-casting.webp","vip-own-art");
+  fs.mkdirSync(path.join(gitDir,"public","cat-bond","assets"),{recursive:true});fs.mkdirSync(path.join(gitDir,"public","audio"),{recursive:true});
+  fs.writeFileSync(path.join(gitDir,"public","cat-bond","assets","bg.webp"),"seeded-bg");fs.writeFileSync(path.join(gitDir,"public","audio","bell.ogg"),"seeded-bell");
+  const g=(...a)=>execFileSync("git",["-C",gitDir,...a],{encoding:"utf8"}).trim();
+  g("init","-q");g("add","-A");g("-c","user.name=t","-c","user.email=t@t","commit","-qm","seed");const seeded=g("rev-parse","HEAD");
+  const digest=b=>createHash("sha256").update(b).digest("hex");
+  const mediaFile=files=>fs.writeFileSync(path.join(vipSrc,"media.json"),JSON.stringify({source:seeded,files}));
+  const goodMedia={"assets/bg.webp":{git:"public/cat-bond/assets/bg.webp",sha256:digest("seeded-bg"),bytes:9},"_shared/audio/bell.ogg":{git:"public/audio/bell.ogg",sha256:digest("seeded-bell"),bytes:11},
+    "assets/combat/ritual-luna-casting.webp":{git:"public/cat-bond/assets/bg.webp",sha256:digest("seeded-bg"),bytes:9}};
+  mediaFile(goodMedia);
+  await stageStarbellVip(stageRoot,store,{root:vipSrc,gitDir});
+  assert.equal(fs.readFileSync(path.join(stageRoot,store,"index.html"),"utf8"),'<body data-vip-copy="1"><script src="/starbell/_shared/telemetry.js"></script>',"VIP code comes from the VIP copy");
+  assert.notEqual(fs.readFileSync(path.join(stageRoot,store,"index.html"),"utf8"),fs.readFileSync(path.join(stageRoot,"starbell","index.html"),"utf8"),"VIP Starbell never reuses public bytes");
+  assert.equal(fs.readFileSync(path.join(stageRoot,store,"assets/combat/ritual-luna-casting.webp"),"utf8"),"vip-own-art","a file in the VIP copy overrides the seeded media");
+  assert.equal(fs.readFileSync(path.join(stageRoot,store,"assets/bg.webp"),"utf8"),"seeded-bg");assert.equal(fs.readFileSync(path.join(stageRoot,store,"_shared/audio/bell.ogg"),"utf8"),"seeded-bell");
+  mediaFile({...goodMedia,"assets/bg.webp":{...goodMedia["assets/bg.webp"],sha256:digest("other")}});
+  await assert.rejects(stageStarbellVip(stageRoot,store,{root:vipSrc,gitDir}),/media changed/,"a media blob that does not match its checksum fails the build");
+  for(const bad of [{"../x.webp":goodMedia["assets/bg.webp"]},{"x.webp":{...goodMedia["assets/bg.webp"],git:"scripts/secret.txt"}}]){
+    mediaFile(bad);await assert.rejects(stageStarbellVip(stageRoot,store,{root:vipSrc,gitDir}),/Unexpected VIP Starbell media/,"unsafe media entry refused: "+JSON.stringify(bad));
+  }
+  mediaFile(goodMedia);await stageStarbellVip(stageRoot,store,{root:vipSrc,gitDir});
+  fs.rmSync(vipSrc,{recursive:true,force:true});
   const attacks=encodedVipPaths({full:true});
   assert.ok(attacks.length>1000,"the encoded-path model covers every combination");
   assert.ok(staticCandidates("/%76ip/_starbell/").has("/vip/_starbell/"),"the static model decodes like Pages");
@@ -94,9 +121,8 @@ try{
   assert.equal((await anonymousRequest("/starbell/index.html")).file,"starbell/index.html","public Starbell stays static");
   const names=new Set(Array.from({length:1000},starbellStage.newVipStore));
   assert.equal(names.size,1000);for(const n of names)assert.match(n,starbellStage.VIP_STORE_PATTERN);
-  assert.equal(fs.readFileSync(path.join(stageRoot,store,"index.html"),"utf8"),fs.readFileSync(path.join(stageRoot,"starbell","index.html"),"utf8"));
   for(const bad of ["vip/_starbell","starbell","vipstore/0123","vipstore-"+"0".repeat(32),"../vipstore/"+"0".repeat(32)])
-    await assert.rejects(starbellStage.stageStarbellVip(stageRoot,bad,{pin:vipPin,publicPin:vipPin}),/VIP store/,"guessable VIP store name refused: "+bad);
+    await assert.rejects(stageStarbellVip(stageRoot,bad),/VIP store/,"guessable VIP store name refused: "+bad);
   write("vip/_starbell/index.html","leak");
   assert.throws(()=>starbellStage.assertVipStaticIsolation(stageRoot,store),/static VIP namespace/,"any extra file under out/vip/ fails the build");
   fs.rmSync(path.join(stageRoot,"vip","_starbell"),{recursive:true});

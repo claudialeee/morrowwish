@@ -1,0 +1,1211 @@
+{
+  "schemaVersion": 2,
+  "project": "Cat Bond — The Last Resonance",
+  "branch": "rpg/cinematic-integration-v2",
+  "sourceCanon": "Canon 1.2 — Full Player-First Campaign",
+  "status": "integration-review-only; no production release",
+  "reviewStatus": "Painted opening and closing sequences are staged for independent review. Production approval remains pending.",
+  "assets": [
+    {
+      "id": "opening-star-bell",
+      "kind": "cinematic-key-art",
+      "sceneKey": "prologue:P-01",
+      "path": "assets/cinematics/prologue/star-bell.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "opening-harbor-at-twilight",
+      "kind": "cinematic-key-art",
+      "sceneKey": "prologue:P-01",
+      "path": "assets/cinematics/prologue/harbor-at-twilight.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "opening-keepers-choice",
+      "kind": "cinematic-key-art",
+      "sceneKey": "prologue:P-02",
+      "path": "assets/cinematics/prologue/keepers-choice.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "opening-broken-bell-tongue",
+      "kind": "cinematic-key-art",
+      "sceneKey": "prologue:P-02",
+      "path": "assets/cinematics/prologue/broken-bell-tongue.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "opening-waiting-at-workbench",
+      "kind": "cinematic-key-art",
+      "sceneKey": "prologue:P-03",
+      "path": "assets/cinematics/prologue/waiting-at-workbench.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "opening-garden-at-dawn",
+      "kind": "cinematic-key-art",
+      "sceneKey": "prologue:P-03",
+      "path": "assets/cinematics/prologue/garden-at-dawn.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "closing-inward-call",
+      "kind": "cinematic-key-art",
+      "sceneKey": "starfall:F-05",
+      "path": "assets/cinematics/closing/inward-call.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "closing-pendant-signal",
+      "kind": "cinematic-key-art",
+      "sceneKey": "starfall:F-05",
+      "path": "assets/cinematics/closing/pendant-signal.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "closing-final-note",
+      "kind": "cinematic-key-art",
+      "sceneKey": "finale:B-04",
+      "path": "assets/cinematics/closing/final-note.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "closing-memories-return",
+      "kind": "cinematic-key-art",
+      "sceneKey": "finale:B-04",
+      "path": "assets/cinematics/closing/memories-return.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "closing-harbor-forest-delivery",
+      "kind": "cinematic-key-art",
+      "sceneKey": "epilogue:E-01",
+      "path": "assets/cinematics/closing/harbor-forest-delivery.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "closing-couriers-at-library",
+      "kind": "cinematic-key-art",
+      "sceneKey": "epilogue:E-01",
+      "path": "assets/cinematics/closing/couriers-at-library.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "original raster painting produced for this integration",
+      "canvas": "1672x941"
+    },
+    {
+      "id": "baikan-painted",
+      "kind": "character-portrait",
+      "characterId": "baikan",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/baikan-painted.webp",
+      "format": "webp",
+      "canvas": "474x564",
+      "bytes": 116752,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "jiedeng-painted",
+      "kind": "character-portrait",
+      "characterId": "jiedeng",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/jiedeng-painted.webp",
+      "format": "webp",
+      "canvas": "428x531",
+      "bytes": 102778,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "jinpo-painted",
+      "kind": "character-portrait",
+      "characterId": "jinpo",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/jinpo-painted.webp",
+      "format": "webp",
+      "canvas": "500x574",
+      "bytes": 125652,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "lichuan-painted",
+      "kind": "character-portrait",
+      "characterId": "lichuan",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/lichuan-painted.webp",
+      "format": "webp",
+      "canvas": "546x563",
+      "bytes": 171012,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "lingyu-painted",
+      "kind": "character-portrait",
+      "characterId": "lingyu",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/lingyu-painted.webp",
+      "format": "webp",
+      "canvas": "491x546",
+      "bytes": 120476,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "moye-painted",
+      "kind": "character-portrait",
+      "characterId": "moye",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/moye-painted.webp",
+      "format": "webp",
+      "canvas": "498x547",
+      "bytes": 120462,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "qilan-painted",
+      "kind": "character-portrait",
+      "characterId": "qilan",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/qilan-painted.webp",
+      "format": "webp",
+      "canvas": "358x492",
+      "bytes": 80530,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "xiaomao-painted",
+      "kind": "character-portrait",
+      "characterId": "xiaomao",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/xiaomao-painted.webp",
+      "format": "webp",
+      "canvas": "415x574",
+      "bytes": 99072,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "xingya-painted",
+      "kind": "character-portrait",
+      "characterId": "xingya",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/xingya-painted.webp",
+      "format": "webp",
+      "canvas": "456x563",
+      "bytes": 127388,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "yahe-painted",
+      "kind": "character-portrait",
+      "characterId": "yahe",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/yahe-painted.webp",
+      "format": "webp",
+      "canvas": "345x523",
+      "bytes": 89274,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "yuanfan-painted",
+      "kind": "character-portrait",
+      "characterId": "yuanfan",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/yuanfan-painted.webp",
+      "format": "webp",
+      "canvas": "448x546",
+      "bytes": 110414,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "yuchuan-painted",
+      "kind": "character-portrait",
+      "characterId": "yuchuan",
+      "phase": "regional-resident",
+      "expression": "daily",
+      "path": "assets/npc/yuchuan-painted.webp",
+      "format": "webp",
+      "canvas": "511x580",
+      "bytes": 138198,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "muling-traveler-determined",
+      "kind": "character-portrait",
+      "characterId": "muling",
+      "phase": "companion",
+      "expression": "determined",
+      "path": "assets/cinematics/characters/muling/traveler-determined.webp",
+      "format": "webp",
+      "canvas": "705x750",
+      "bytes": 86368,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "muling-traveler-dry",
+      "kind": "character-portrait",
+      "characterId": "muling",
+      "phase": "companion",
+      "expression": "dry",
+      "path": "assets/cinematics/characters/muling/traveler-dry.webp",
+      "format": "webp",
+      "canvas": "705x750",
+      "bytes": 79516,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "muling-traveler-nervous",
+      "kind": "character-portrait",
+      "characterId": "muling",
+      "phase": "companion",
+      "expression": "nervous",
+      "path": "assets/cinematics/characters/muling/traveler-nervous.webp",
+      "format": "webp",
+      "canvas": "705x750",
+      "bytes": 96428,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "muling-traveler-neutral",
+      "kind": "character-portrait",
+      "characterId": "muling",
+      "phase": "companion",
+      "expression": "neutral",
+      "path": "assets/cinematics/characters/muling/traveler-neutral.webp",
+      "format": "webp",
+      "canvas": "705x750",
+      "bytes": 76918,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "muling-traveler-warm",
+      "kind": "character-portrait",
+      "characterId": "muling",
+      "phase": "companion",
+      "expression": "warm",
+      "path": "assets/cinematics/characters/muling/traveler-warm.webp",
+      "format": "webp",
+      "canvas": "705x750",
+      "bytes": 75642,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "muling-traveler-worried",
+      "kind": "character-portrait",
+      "characterId": "muling",
+      "phase": "companion",
+      "expression": "worried",
+      "path": "assets/cinematics/characters/muling/traveler-worried.webp",
+      "format": "webp",
+      "canvas": "705x750",
+      "bytes": 73468,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "original luminous fantasy painting; cleaned alpha WebP",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "muling-traveler-silver-cream",
+      "kind": "character-portrait",
+      "characterId": "muling",
+      "phase": "companion",
+      "expression": "neutral",
+      "path": "assets/cinematics/characters/muling/traveler-silver-cream.webp",
+      "format": "webp",
+      "canvas": "960x887",
+      "bytes": 149874,
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "dialogueRuntimeAllowed": true,
+      "source": "Owner-selected cream silver shaded watercolor portrait",
+      "reviewReason": "Integrated in character dialogue/resident/encounter presentation. Portrait asset verification does not grant independent cinematic shot approval."
+    },
+    {
+      "id": "remaster-f02",
+      "kind": "cinematic-key-art",
+      "sceneKey": "starfall:F-02",
+      "path": "assets/core-art-remaster/story/f02-history.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "Work remaster or existing region painting; review branch only"
+    },
+    {
+      "id": "remaster-f02-atlas",
+      "kind": "cinematic-key-art",
+      "sceneKey": "starfall:F-02",
+      "path": "assets/resonance-world-v2/atlas.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "Work remaster or existing region painting; review branch only"
+    },
+    {
+      "id": "remaster-f05-starfall",
+      "kind": "cinematic-key-art",
+      "sceneKey": "starfall:F-05",
+      "path": "assets/resonance-world-v2/starfall.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "Work remaster or existing region painting; review branch only"
+    },
+    {
+      "id": "remaster-f05-atlas",
+      "kind": "cinematic-key-art",
+      "sceneKey": "starfall:F-05",
+      "path": "assets/resonance-world-v2/atlas.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "Work remaster or existing region painting; review branch only"
+    },
+    {
+      "id": "remaster-b04",
+      "kind": "cinematic-key-art",
+      "sceneKey": "finale:B-04",
+      "path": "assets/core-art-remaster/story/b04-reunion.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "Work remaster or existing region painting; review branch only"
+    },
+    {
+      "id": "remaster-b04-starfall",
+      "kind": "cinematic-key-art",
+      "sceneKey": "finale:B-04",
+      "path": "assets/resonance-world-v2/starfall.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "Work remaster or existing region painting; review branch only"
+    },
+    {
+      "id": "remaster-e01-harbor",
+      "kind": "cinematic-key-art",
+      "sceneKey": "epilogue:E-01",
+      "path": "assets/resonance-world-v2/harbor.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "Work remaster or existing region painting; review branch only"
+    },
+    {
+      "id": "remaster-e01-sky",
+      "kind": "cinematic-key-art",
+      "sceneKey": "epilogue:E-01",
+      "path": "assets/resonance-world-v2/sky.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "Work remaster or existing region painting; review branch only"
+    },
+    {
+      "id": "canon22-history-impact",
+      "kind": "cinematic-key-art",
+      "sceneKey": "starfall:F-02",
+      "path": "assets/canon22-final-art/history-impact.webp",
+      "status": "candidate",
+      "runtimeAllowed": false,
+      "stagingAllowed": true,
+      "format": "webp",
+      "source": "Canon 2.2 final art handoff; preview composition pending"
+    }
+  ],
+  "sceneKeys": [
+    "prologue:P-01",
+    "prologue:P-02",
+    "prologue:P-03",
+    "prologue:P-04",
+    "prologue:P-05",
+    "finale:B-03",
+    "epilogue:E-01",
+    "epilogue:E-03"
+  ],
+  "characters": [
+    "岬灯",
+    "栖蓝",
+    "芽禾",
+    "榆川",
+    "烬婆",
+    "小铆",
+    "翎羽",
+    "远帆",
+    "墨页",
+    "白栞",
+    "星芽",
+    "砾川"
+  ],
+  "preservation": [
+    "Existing 63 duo-bond original frames are not modified.",
+    "Existing CatArt species/breed assets are not modified.",
+    "Legacy five-region painted-regions.js is not relabeled as the six-region canon set."
+  ],
+  "rejectedAssets": [
+    {
+      "id": "player-keeper-visual-kit",
+      "reason": "Rejected: primitive geometric placeholder, not production character art."
+    },
+    {
+      "id": "muling-turnaround",
+      "reason": "Rejected: primitive geometric placeholder, no acceptable character modeling or material detail."
+    },
+    {
+      "id": "regional-npc-roster",
+      "reason": "Rejected: generic low-detail vector cats, insufficient individual identity."
+    }
+  ],
+  "approvedShots": {},
+  "canonicalSceneIdFormat": "chapter:sourceSceneId",
+  "storyAuthority": "Chat 4 engine and campaign; no independent cinematic narrative state.",
+  "stagingShots": {
+    "prologue:P-01": [
+      {
+        "assetId": "opening-star-bell",
+        "alt": {
+          "zh": "星铃与六座圣所",
+          "en": "The Star Bell above the six sanctuaries"
+        },
+        "durationMs": 4000,
+        "transitionMs": 720,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": []
+      },
+      {
+        "assetId": "opening-harbor-at-twilight",
+        "alt": {
+          "zh": "暮色中的港口听见星铃",
+          "en": "The harbor hears the Star Bell at twilight"
+        },
+        "durationMs": 4000,
+        "transitionMs": 720,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": -2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": []
+      }
+    ],
+    "prologue:P-02": [
+      {
+        "assetId": "opening-keepers-choice",
+        "alt": {
+          "zh": "守铃者走向应急锚室",
+          "en": "The Bellkeeper reaches for the emergency anchor"
+        },
+        "durationMs": 4000,
+        "transitionMs": 720,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "assetId": "opening-broken-bell-tongue",
+        "alt": {
+          "zh": "碎裂的铃舌与守铃者的爪",
+          "en": "The broken bell tongue beside the Bellkeeper’s paw"
+        },
+        "durationMs": 4000,
+        "transitionMs": 720,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": -2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": [
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ]
+      }
+    ],
+    "prologue:P-03": [
+      {
+        "assetId": "opening-waiting-at-workbench",
+        "alt": {
+          "zh": "暮铃在雨夜修铃",
+          "en": "Muling repairs a bell on a rainy night"
+        },
+        "durationMs": 4000,
+        "transitionMs": 720,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": []
+      },
+      {
+        "assetId": "opening-garden-at-dawn",
+        "alt": {
+          "zh": "暮铃在晨光中把旧铃留在花园",
+          "en": "Muling leaves the old bell in Sunlit Garden at dawn"
+        },
+        "durationMs": 4000,
+        "transitionMs": 720,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": -2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": []
+      }
+    ],
+    "starfall:F-05": [
+      {
+        "assetId": "remaster-f05-starfall",
+        "alt": {
+          "zh": "星坠原",
+          "en": "Starfall Expanse"
+        },
+        "durationMs": 4000,
+        "transitionMs": 680,
+        "lines": [
+          0,
+          1
+        ],
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.08
+          }
+        }
+      },
+      {
+        "assetId": "remaster-f05-atlas",
+        "alt": {
+          "zh": "暮铃的研究指向中央星铃",
+          "en": "Luna's research points to the Star Bell"
+        },
+        "durationMs": 4000,
+        "transitionMs": 680,
+        "lines": [
+          2,
+          3,
+          4
+        ],
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.08
+          }
+        }
+      }
+    ],
+    "finale:B-04": [
+      {
+        "assetId": "remaster-b04-starfall",
+        "alt": {
+          "zh": "星铃重新响了",
+          "en": "The Star Bell rings again"
+        },
+        "durationMs": 4000,
+        "transitionMs": 680,
+        "lines": [
+          0,
+          1
+        ],
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.08
+          }
+        }
+      },
+      {
+        "assetId": "remaster-b04",
+        "alt": {
+          "zh": "重逢",
+          "en": "Reunion"
+        },
+        "durationMs": 4000,
+        "transitionMs": 680,
+        "lines": [
+          2,
+          3
+        ],
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.08
+          }
+        }
+      }
+    ],
+    "epilogue:E-01": [
+      {
+        "assetId": "remaster-e01-harbor",
+        "alt": {
+          "zh": "港口伙伴",
+          "en": "Harbor companions"
+        },
+        "durationMs": 4000,
+        "transitionMs": 680,
+        "lines": [
+          0
+        ],
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.08
+          }
+        }
+      },
+      {
+        "assetId": "remaster-e01-sky",
+        "alt": {
+          "zh": "云脊信使",
+          "en": "Skyspine couriers"
+        },
+        "durationMs": 4000,
+        "transitionMs": 680,
+        "lines": [
+          1
+        ],
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.08
+          }
+        }
+      }
+    ],
+    "starfall:F-02": [
+      {
+        "assetId": "remaster-f02-atlas",
+        "alt": {
+          "zh": "六地共鸣",
+          "en": "Six regions resonate"
+        },
+        "durationMs": 4000,
+        "transitionMs": 680,
+        "lines": [
+          0,
+          1
+        ],
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.08
+          }
+        }
+      },
+      {
+        "assetId": "remaster-f02",
+        "alt": {
+          "zh": "星铃破碎的那一天",
+          "en": "The day the Star Bell shattered"
+        },
+        "durationMs": 4000,
+        "transitionMs": 680,
+        "lines": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.08
+          }
+        }
+      }
+    ]
+  },
+  "prologueReleaseShots": {
+    "prologue:P-01": [
+      {
+        "assetId": "opening-star-bell",
+        "alt": {
+          "zh": "星铃与六座圣所",
+          "en": "The Star Bell above the six sanctuaries"
+        },
+        "durationMs": 8500,
+        "transitionMs": 900,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": [],
+        "effect": "impact",
+        "focus": "50% 50%"
+      },
+      {
+        "assetId": "opening-harbor-at-twilight",
+        "alt": {
+          "zh": "暮色中的港口听见星铃",
+          "en": "The harbor hears the Star Bell at twilight"
+        },
+        "durationMs": 6500,
+        "transitionMs": 900,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": -2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": [],
+        "effect": "blackout",
+        "focus": "50% 50%"
+      }
+    ],
+    "prologue:P-02": [
+      {
+        "assetId": "opening-keepers-choice",
+        "alt": {
+          "zh": "陌生的猫走向应急锚室",
+          "en": "An unknown cat approaches the emergency anchor"
+        },
+        "durationMs": 4000,
+        "transitionMs": 900,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "effect": "storm",
+        "focus": "50% 50%"
+      },
+      {
+        "assetId": "opening-broken-bell-tongue",
+        "alt": {
+          "zh": "碎裂的铃舌与伸出的猫爪",
+          "en": "A paw reaches toward the broken bell tongue"
+        },
+        "durationMs": 4000,
+        "transitionMs": 900,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": -2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": [
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "effect": "seal",
+        "focus": "68% 52%"
+      }
+    ],
+    "prologue:P-03": [
+      {
+        "assetId": "opening-waiting-at-workbench",
+        "alt": {
+          "zh": "暮铃在雨夜修铃",
+          "en": "Muling repairs a bell on a rainy night"
+        },
+        "durationMs": 6500,
+        "transitionMs": 900,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": 2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": [],
+        "effect": "rain",
+        "focus": "50% 50%"
+      },
+      {
+        "assetId": "opening-garden-at-dawn",
+        "alt": {
+          "zh": "暮铃在晨光中把旧铃留在花园",
+          "en": "Muling leaves the old bell in Sunlit Garden at dawn"
+        },
+        "durationMs": 7000,
+        "transitionMs": 900,
+        "camera": {
+          "from": {
+            "x": 0,
+            "y": 0,
+            "scale": 1.02
+          },
+          "to": {
+            "x": -2,
+            "y": 0,
+            "scale": 1.13
+          }
+        },
+        "lines": [],
+        "effect": "seasons",
+        "focus": "50% 50%"
+      }
+    ]
+  },
+  "prologueReleaseAuthorization": {
+    "scope": "Six existing opening raster paintings only, explicitly requested for reuse in the release-prologue task; no independent runtime visual review claimed.",
+    "assets": [
+      "opening-star-bell",
+      "opening-harbor-at-twilight",
+      "opening-keepers-choice",
+      "opening-broken-bell-tongue",
+      "opening-waiting-at-workbench",
+      "opening-garden-at-dawn"
+    ]
+  },
+  "openingRegionMontage": [
+    {
+      "id": "harbor",
+      "image": "assets/resonance-world-v2/harbor.webp",
+      "title": {
+        "zh": "霁潮港",
+        "en": "Misttide Harbor"
+      },
+      "durationMs": 1800,
+      "note": 261.63
+    },
+    {
+      "id": "forest",
+      "image": "assets/resonance-world-v2/forest.webp",
+      "title": {
+        "zh": "眠根林",
+        "en": "Rootsleep Forest"
+      },
+      "durationMs": 1800,
+      "note": 329.63
+    },
+    {
+      "id": "forge",
+      "image": "assets/resonance-world-v2/forge.webp",
+      "title": {
+        "zh": "赤炉环城",
+        "en": "Emberforge City"
+      },
+      "durationMs": 1800,
+      "note": 392
+    },
+    {
+      "id": "sky",
+      "image": "assets/resonance-world-v2/sky.webp",
+      "title": {
+        "zh": "云脊群岛",
+        "en": "Skyspine Isles"
+      },
+      "durationMs": 1800,
+      "note": 523.25
+    },
+    {
+      "id": "library",
+      "image": "assets/resonance-world-v2/library.webp",
+      "title": {
+        "zh": "月镜书库",
+        "en": "Moonmirror Library"
+      },
+      "durationMs": 1800,
+      "note": 587.33
+    },
+    {
+      "id": "starfall",
+      "image": "assets/resonance-world-v2/starfall.webp",
+      "title": {
+        "zh": "星坠原",
+        "en": "Starfall Expanse"
+      },
+      "durationMs": 1800,
+      "note": 659.25
+    }
+  ]
+}

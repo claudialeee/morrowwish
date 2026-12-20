@@ -1,0 +1,4 @@
+html.starbell-gamepix-hosted :is(#cb-home,.mw-settings-share,#mw-fullscreen-toggle,[data-system="share"],[data-system="fullscreen"],[data-system="leisure"],#fab-debug-unlock,#btn-debug),html.starbell-gamepix-hosted a[href]:not([href^="#"]){display:none!important}
+html.starbell-gamepix-hosted.starbell-gamepix-paused *{animation-play-state:paused!important}
+html.starbell-gamepix-hosted,html.starbell-gamepix-hosted body{margin:0!important;overflow:hidden!important;max-width:100vw!important}
+html.starbell-gamepix-hosted #stage{max-width:100vw!important;max-height:100dvh!important}

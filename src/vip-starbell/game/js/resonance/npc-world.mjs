@@ -1,0 +1,85 @@
+// Canonical NPC presence and companion presentation adapter.
+// Does not duplicate quest, trust, region progression, or the Luna arc.
+import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
+import {hasPendingDialogue} from "./dialogue-ui.mjs?v=live-portrait-readiness-20261129";
+import {homeConversation,mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=private-replies-20261129";
+import {gardenTrustReady,gardenFeaturedVisitor,gardenTrustEligible,gardenSmallTalk} from "./garden-trust.mjs";
+const root=new URL("../../assets/npc/",import.meta.url);
+const load=name=>{const img=new Image();img.src=new URL(name,root).href;return img};
+const residentImages=new Map();
+const mulingGarden=load('../core-art-remaster/leads/muling.webp');
+function residentImage(id){
+ if(!campaign.regions.includes(campaign.cast[id]?.region))return null;
+ if(!residentImages.has(id))residentImages.set(id,load(id+"-painted.webp"));
+ return residentImages.get(id);
+}
+function drawResident(ctx,id,{x,y,scale=1,time=0,uniformHeight=false}){
+ // The dialogue portrait owns the speaking actor while the modal is visible.
+ const dialogue=document.querySelector(".res-host .res-dialogue:not([hidden])"),portrait=dialogue?.querySelector(".res-portrait:not([hidden])");if(dialogue?.dataset.speaker===id&&portrait?.complete&&portrait.naturalWidth&&portrait.getClientRects().length&&getComputedStyle(portrait).visibility!=="hidden")return false;
+ if(uniformHeight){const image=id==='muling'?mulingGarden:residentImage(id);if(!image?.complete||!image.naturalWidth)return false;const h=84*scale,w=h*image.naturalWidth/image.naturalHeight;ctx.save();ctx.translate(x,y);ctx.fillStyle='#20272b25';ctx.beginPath();ctx.ellipse(0,0,w*.36,3*scale,0,0,Math.PI*2);ctx.fill();ctx.drawImage(image,-w/2,-h,w,h);ctx.restore();return true;}
+ if(id==='muling'){if(!mulingGarden.complete||!mulingGarden.naturalWidth)return false;const fit=Math.min(92*scale/mulingGarden.naturalWidth,84*scale/mulingGarden.naturalHeight),w=mulingGarden.naturalWidth*fit,h=mulingGarden.naturalHeight*fit;ctx.save();ctx.translate(x,y);ctx.save();ctx.scale(1,.22);const shadow=ctx.createRadialGradient(0,0,0,0,0,Math.max(1,w*.46));shadow.addColorStop(0,"#20272b44");shadow.addColorStop(1,"#20272b00");ctx.fillStyle=shadow;ctx.fillRect(-w/2,-w/2,w,w);ctx.restore();ctx.drawImage(mulingGarden,-w/2,-h,w,h);ctx.restore();return true;}
+ const image=residentImage(id);
+ if(!image?.complete||!image.naturalWidth)return false;
+ const height=84*scale,width=height*image.naturalWidth/image.naturalHeight;
+ ctx.drawImage(image,x-width/2,y-height,width,height);
+ return true;
+}
+function openingEncounter(api){
+ const owner=window.State.S,token=api.captureAction(),stage=document.getElementById("stage");if(!stage||api.view().current?.id!=="prologue:P-05"||api.view().openingMet||window.__game?.scene!=="yard")return false;
+ if(document.getElementById("cb-traveler-encounter"))return true;
+ const root=document.createElement("div");root.id="cb-traveler-encounter";root.className="cb-story-overlay is-visible res-host res-home-conversation";root.dataset.scene="prologue:P-05";
+ const panel=document.createElement("section");panel.className="res-dialogue";panel.dataset.speaker="muling";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");const art=document.createElement("img");art.className="res-portrait";art.alt="";art.src=mulingGarden.src;
+ const body=document.createElement("div"),name=document.createElement("h2"),copy=document.createElement("p"),controls=document.createElement("div"),next=document.createElement("button"),close=document.createElement("button");body.className="res-body";name.className="res-speaker";copy.className="res-line";controls.className="res-controls cb-encounter-controls";
+ for(const b of [next,close])b.type="button";next.className="cb-encounter-next res-visible-next";close.className="cb-encounter-leave";copy.setAttribute("aria-live","polite");
+ controls.append(next,close);body.append(name,copy,controls);panel.append(art,body);root.append(panel);const skip=document.createElement("button");skip.type="button";skip.className="res-skip-top";root.append(skip);let step=0;
+ const lines=[
+ ["陌生猫","Stranger","你还好吗？","Are you all right?","继续","Continue"],
+ ["你","You","我连自己的名字都想不起来了。你认识我吗？","I cannot even remember my name. Do you know me?","继续","Continue"],
+ ["暮铃","Luna","……我叫暮铃。附近有个小镇，我们去问问吧。","…I'm Luna. There is a town nearby. Let’s ask around.","继续","Continue"],
+ ["暮铃","Luna","风铃镇就在山谷另一边。说不定有人认识你。","Windchime Town is just across the valley. Maybe someone knows you.","继续","Continue"],
+ ["你","You","好，总比待在这里什么都不知道强。","Okay. Better than staying here without any answers.","继续","Continue"],
+ ["暮铃","Luna","花园里有块鱼饼，出发前可以带上。我在镇上等你。","There’s a fish cake in the garden. Take it for the road if you like. I’ll meet you in town.","告别","Say goodbye"]
+ ];
+
+ const letter=document.createElement("blockquote");letter.className="cb-opening-letter-inline";Object.assign(letter.style,{margin:"4px 0",padding:"8px 10px",background:"#fff3d9",color:"#563d29",border:"1px solid #c9a974",borderRadius:"5px",fontSize:"clamp(13px,2vmin,17px)",lineHeight:"1.45"});body.insertBefore(letter,controls);
+
+ function dispose(){root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);}
+ function render(){if(owner!==window.State.S||window.__game?.scene!=="yard"){dispose();return}const zh=window.MorrowwishI18n?.get?.()==="zh",i=zh?0:1,l=lines[step];const player=l[0]==="你";panel.dataset.speaker=player?"player":"muling";const url=player?new URL("../../assets/core-art-remaster/leads/player.webp",import.meta.url).href:mulingGarden.src;if(art.src!==url)art.src=url;name.textContent=l[i];copy.textContent=step===lines.length-1&&window.GardenExploration?.read?.(owner)?.snack?(zh?"好，路上小心。我在镇上等你。":"All right. Take care on the road. I’ll meet you in town."):l[2+i];letter.hidden=true;letter.textContent="";next.textContent=l[4+i];close.textContent=zh?"返回花园":"Back to garden";skip.textContent=zh?"跳过对白":"Skip dialogue";}
+ function advance(){if(owner!==window.State.S||window.__game?.scene!=="yard"||api.view().current?.id!=="prologue:P-05"){dispose();return}if(step<lines.length-1){step++;render();return}const r=api.meetTraveler(token);if(r.ok||api.view().openingMet)dispose();else copy.textContent=window.MorrowwishI18n?.get?.()==="zh"?"无法保存，请重试。也可以暂时离开。":"Unable to save. Retry or leave for now.";}
+ skip.onclick=()=>{step=lines.length-1;advance();};next.onclick=advance;body.addEventListener("click",e=>{if(!e.target.closest("button,select,a,input"))advance()});close.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose()}else if((e.key==="Enter"||e.key===" ")&&!e.target.closest("button,select,a,input")){e.preventDefault();advance()}};stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();next.focus();return true;
+}
+function install(){
+ const api=window.CatBondResonance;if(!api)return;
+ let visitOwner=null,visitCount=null,featured=null;
+ function featuredVisitor(v){if(!v.ending&&v.current?.chapter==="epilogue")return null;const owner=window.State.S,count=owner?.sunlitGarden?.visits||0;if(owner!==visitOwner||count!==visitCount){visitOwner=owner;visitCount=count;featured=gardenFeaturedVisitor(campaign,v,count);}return featured&&gardenTrustReady(campaign,v,featured)?featured:null;}
+ window.addEventListener("cat-bond-garden-entered",()=>{visitOwner=null;visitCount=null;featured=null;api.syncGardenTrust?.();});
+ // The invitation is durable. Returning to a region is not a prerequisite.
+ const invited=(v,id)=>Object.hasOwn(gardenSmallTalk,id)&&(v.gardenInvited?.includes(id)||gardenTrustReady(campaign,v,id));
+ const postgameGuests=v=>[...new Set(["muling",...(v.returned||[]),...(v.gardenInvited||[]),...gardenTrustEligible(campaign,v)])].filter(id=>campaign.cast[id]&&(homeConversation(id,v,null,null)||invited(v,id)));
+ function talk(id,region,requestedScene){
+  const v=api.view();if(requestedScene&&requestedScene!==v.current?.id)return false;
+  if(region==="garden"&&id==="muling"&&v.current?.id==="prologue:P-05"&&!v.openingMet)return openingEncounter(api);
+  // Completed-story residents always open their own ending conversation, even after a revisit.
+  if(region==="garden"&&v.ending&&postgameGuests(v).includes(id)){
+   if(id==="muling"||v.returned?.includes(id))return mountHomeConversation(id,api);
+   if(gardenTrustReady(campaign,v,id)&&!v.gardenSecrets?.includes(id))return mountTrustConversation(id,api);
+   return mountHomeConversation(id,api,{trustVisit:true});
+  }
+  if(region==="garden"&&v.current?.chapter!=="epilogue"&&gardenTrustReady(campaign,v,id)&&(featuredVisitor(v)===id||api.residents("garden").some(n=>n.id===id)||skyChapterVisitors(v).includes(id))){
+   if(!v.gardenSecrets?.includes(id))return mountTrustConversation(id,api);
+   return mountHomeConversation(id,api,{trustVisit:true});
+  }
+  if(region==="garden"&&skyChapterVisitors(v).includes(id)&&!api.ambientAvailable(region).some(a=>a.npc===id))return mountHomeConversation(id,api);
+  const r=v.current?api.recordNPC({sceneId:v.current.id,npcId:id,region,token:api.captureAction()}):{ok:false};
+  const storyPending=v.current&&(v.objective.some(o=>o.startsWith("npc:"))||hasPendingDialogue(v));
+  if(r.ok&&(!r.dialogueOnly||storyPending)){if(v.current.id==="epilogue:E-01"){window.__game?.toast?.({zh:"亲眼看见伙伴的新生活。可以回顾旅程了。",en:"You have seen your friends’ new lives. You can revisit the journey now."});return true;}api.showCurrent();return true}
+  const p=api.npcProfile(id);
+  if(p){const a=api.ambientAvailable(region).filter(a=>a.npc===id);if(a.length){window.dispatchEvent(new CustomEvent("cat-bond-resonance-npc-profile",{detail:{...p,ambient:a}}));return true}}
+  if(region==="garden"&&(v.ending||skyChapterVisitors(v).includes(id)))return mountHomeConversation(id,api);
+  return false;
+ }
+ const gardenAdapter={getHomeNpcs:()=>{const v=api.view(),featured=featuredVisitor(v),existing=api.residents("garden"),ids=v.ending?postgameGuests(v):[...new Set([...existing.map(n=>n.id),...skyChapterVisitors(v),...(featured?[featured]:[])])];return ids.map(id=>{const p=existing.find(n=>n.id===id)||api.npcProfile(id);return p?{...p,visiting:!existing.some(n=>n.id===id),trustVisit:id===featured||(v.ending&&invited(v,id)),postgameTalk:!!v.ending,privateTalk:gardenTrustReady(campaign,v,id)&&!v.gardenSecrets?.includes(id)&&v.current?.chapter!=="epilogue"}:null}).filter(Boolean);},drawHomeNpc(ctx,npc,position){return drawResident(ctx,npc.id,position)},interactHomeNpc:id=>talk(id,"garden")};
+ window.SunlitGarden?.registerNarrativeAdapter?.(gardenAdapter);
+ window.CatBondResonanceNPC=Object.freeze({residents:api.residents,profile:api.npcProfile,talk,drawResident,gardenAdapter});
+}
+if(document.readyState==="complete")install();else document.addEventListener("DOMContentLoaded",install,{once:true});

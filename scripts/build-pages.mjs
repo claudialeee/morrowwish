@@ -4,7 +4,8 @@ import { generateDiscovery } from './discovery.mjs';
 import { stageCatMedia } from './stage-cat-media.mjs';
 import { generateSocialCards } from './render-social-cards.mjs';
 import { execFileSync } from 'node:child_process';
-import { stageStarbellProduction, stageStarbellVip, assertPagesAssetBudget, assertVipStaticIsolation, newVipStore, workerRouteIncludes, routeInvokesWorker } from './stage-starbell-production.mjs';
+import { stageStarbellVip } from './stage-starbell-vip.mjs';
+import { stageStarbellProduction, assertPagesAssetBudget, assertVipStaticIsolation, newVipStore, workerRouteIncludes, routeInvokesWorker } from './stage-starbell-production.mjs';
 
 const base = process.cwd(),workerOnly=process.argv.includes('--worker-only');
 if (!workerOnly&&!fs.existsSync('public/audio/cat-happy-clappy.ogg'))
