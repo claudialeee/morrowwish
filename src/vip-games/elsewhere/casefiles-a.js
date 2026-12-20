@@ -248,8 +248,8 @@ W.tokyo={
  ]
  ],
  finale:S("第一首歌响起，十万人等你开口","THE STADIUM IS WAITING FOR YOUR VOICE",
- "公司以为你只能服从。但你现在有原始音轨、乐队和合同把柄。今晚究竟由谁写下最后一句歌词？",
- "The label thought you had no choice. Now you have masters, allies and leverage. Who gets to write the final chorus tonight?",
+ "公司以为你只能服从。可今晚你一路攒下的一切，现在都握在自己手里。最后一句歌词，由谁来写？",
+ "The label thought you had no choice. Whatever you gathered tonight is in your hands now. Who gets to write the final chorus?",
  C("用证据揭穿AI替唱骗局","Expose the AI replacement plot","巨幕显示原始音轨和公司计划，全场哗然。","The original masters and label's plan fill the screens.","proof"),
  C("和乐队完成真正的万人大合唱","Lead a real anthem with the band","舞台灯光亮起，你的歌声由万人接力唱下去。","The lights blaze as thousands carry your song together.","allies"),
  C("当场宣布独立，拿回音乐控制权","Declare independence and reclaim the masters","你撕掉买断合同，乐队在背后为你奏响新的序曲。","You tear up the buyout, and the band strikes up your new overture.","leverage")),

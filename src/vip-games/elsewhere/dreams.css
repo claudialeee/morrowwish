@@ -381,3 +381,21 @@ html.mw-fs-active .game-top{position:sticky;top:0;background:#f8f4ef;z-index:8;m
 html.mw-fs-active .scene-body{justify-content:flex-start}
 @media(max-width:700px){.game-tools:has(.elsewhere-fullscreen-toggle){gap:3px}.game-top:has(.elsewhere-fullscreen-toggle){gap:4px}.game-top:has(.elsewhere-fullscreen-toggle) .game-place{min-width:0;overflow:hidden;text-overflow:ellipsis}.game-top:has(.elsewhere-fullscreen-toggle) .ghost-btn{white-space:nowrap;flex:0 0 auto}.game-top:has(.elsewhere-fullscreen-toggle) #mw-game-settings{gap:2px!important}}
 @media(min-width:701px){html.mw-fs-active #game .scene{height:calc(100dvh - 76px);min-height:0;max-height:none}}
+/* Collector's Edition: rule card, life atlas and postcard progress */
+.vip-rule{margin:0 0 12px;padding:9px 11px;border-radius:10px;background:#f6f1fb;border:1px solid #e6dcf0;color:#5d5470;font-size:12px;line-height:1.5}
+.album-card p{margin:8px 0 0;font-size:11px;line-height:1.5;color:#6f7480}
+.album-slot{border:1px dashed #e2d6dc;border-radius:12px;padding:10px 13px;background:#fbf8f5}
+.album-slot span{display:block;font-size:10px;letter-spacing:.06em;color:#b9a7a5}
+.album-slot small{display:block;margin-top:9px;font-size:11px;line-height:1.45;color:#8a8590}
+.album-cards>p.atlas-untouched{grid-column:1/-1;margin:12px 0 0;font-size:12px;line-height:1.5;color:#7d8288}
+.atlas-progress{margin:16px 0;padding:13px 15px;border-radius:12px;background:#fbf6ee;border:1px solid #eadfcd;text-align:left}
+.atlas-progress.is-new{background:#f2f8f1;border-color:#cfe3cc}
+.atlas-progress strong{display:block;font-size:12px;letter-spacing:.04em;color:#5b5f6b}
+.atlas-progress span{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;color:#9a6a7f}
+.atlas-progress.is-new span{color:#3f7d4a}
+.atlas-progress p{margin:6px 0 0;font-size:12px;line-height:1.5;color:#6b6f79}
+.atlas-progress .atlas-legend{color:#7a6a92}
+@media(max-width:600px){.album-world-cards{grid-template-columns:1fr}}
+@media(max-width:420px){#ending .game-tools>span:first-child{display:none}}
+#ending .ending-paper h1.ending-almost{font-size:clamp(23px,5.6vw,34px);line-height:1.25}
+.album-world-cards>.atlas-note{grid-column:1/-1;margin:0;font-size:11px;line-height:1.5;color:#7a6a92}
