@@ -217,11 +217,14 @@ check('a reverted edit, or an older open tab, keeps answers given on the other v
   old.typeNotes('旧标签页还开着');
   p=load(edit(v2case,q(1,1)),'A',ls);assert.ok(p.solved(),'the old tab saving did not wipe the new answer');assert.equal(p.notes(),'旧标签页还开着');
 });
-check('migration keeps old saves whose notes do not fit, or could not be written',()=>{
-  const long=c=>({...oldBlob,notes:c.repeat(3000)}),ls=new Map([[oldKey(probe.v),JSON.stringify(long('甲'))],[oldKey('77'),JSON.stringify(long('乙'))]]);
-  let p=load(v2case,'A',ls);assert.equal(p.notes().length,4000);assert.ok(ls.has(oldKey(probe.v))&&ls.has(oldKey('77')),'over-long notes: old saves kept');
+check('migrated notes: this case first within the box, and a failed notes write retries next visit',()=>{
+  const long=c=>({...oldBlob,notes:c.repeat(3000)}),ls=new Map([[oldKey('77'),JSON.stringify(long('乙'))],[oldKey(probe.v),JSON.stringify(long('甲'))]]);
+  let p=load(v2case,'A',ls);assert.equal(p.notes(),'甲'.repeat(3000)+'\n\n'+'乙'.repeat(998),'this exact case first, cut at 4000');
   const ls2=new Map([[oldKey(probe.v),JSON.stringify(oldBlob)]]);
   p=load(v2case,'A',ls2,'notes');assert.equal(p.notes(),'旧笔记');assert.ok(ls2.has(oldKey(probe.v)),'notes write failed: old save kept');
+  assert.ok(ls2.has('mw12:'+probe.id+':A')&&!ls2.has('mw12:'+probe.id+':A:notes'));
+  p=load(v2case,'A',ls2);assert.equal(p.notes(),'旧笔记','notes come back on the next visit');assert.deepEqual(p.locked(),[false,false,true],'progress kept');
+  assert.ok(!ls2.has(oldKey(probe.v))&&ls2.get('mw12:'+probe.id+':A:notes')==='旧笔记','then migrated and the old save removed');
 });
 check('a reverted edit after 60 set-aside answers still restores the newest one',()=>{
   const ls=play(v2case),k='mw12:'+probe.id+':A',s=JSON.parse(ls.get(k));

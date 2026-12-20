@@ -282,7 +282,7 @@ function legacy(){
   try{for(let n=0;n<localStorage.length;n++){const k=localStorage.key(n);if(k&&k.length>pre.length+suf.length&&k.startsWith(pre)&&k.endsWith(suf)&&/^\d+$/.test(k.slice(pre.length,-suf.length)))out.push(k);}}catch(e){}
   return out;
 }
-let cut=false; // migrated notes over the 4000-character box: keep the old saves that hold the rest
+let moved=false; // this load read old per-version saves
 const at=(a,i,k)=>Array.isArray(a)&&(k===undefined?a[i]:Array.isArray(a[i])&&a[i][k]);
 function load(){
   const s=blank();let raw=obj(get(KEY));
@@ -293,10 +293,13 @@ function load(){
       if(V2)for(let k=0;k<2;k++){const r=one(QK[i][k]);s.parts[i][k]=r.s===true;s.misses[i][k]=int(r.m,99);}
       else{const r=one(QK[i][0]);s.solved[i]=r.s===true;s.hints[i]=int(r.h,2);s.wrong[i]=int(r.w,99);}
     }
-  }else{
-    // First visit since progress moved here: carry over the old save of this exact packed case
-    // (the only one whose questions are known to match), and the notes of every old save.
-    const old=legacy().map(k=>[k,obj(get(k))]).filter(x=>x[1]&&x[1].v===1),same=old.find(x=>x[0]==='mw12:'+DATA.id+':'+DATA.v+':'+DATA.role);
+  }
+  // Until both new keys exist, carry over from the old saves: answers only from the save of this exact
+  // packed case (the only one whose questions are known to match), notes from every old save.
+  const n=get(NOTES),old=raw&&n!==null?[]:legacy().map(k=>[k,obj(get(k))]).filter(x=>x[1]&&x[1].v===1);
+  const same=old.find(x=>x[0]==='mw12:'+DATA.id+':'+DATA.v+':'+DATA.role);
+  moved=old.length>0;
+  if(!raw){
     const r=same&&same[1];
     if(r){
       s.unlocked=int(r.unlocked,2);s.reveal=r.reveal===true;
@@ -305,16 +308,17 @@ function load(){
         for(let k=0;k<2;k++){s.parts[i][k]=at(r.parts,i,k)===true;s.misses[i][k]=int(at(r.misses,i,k),99);}
       }
     }
-    if(get(NOTES)===null){
-      const seen=[];for(const x of (same?[same]:[]).concat(old.filter(x=>x!==same))){const t=x[1].notes;if(typeof t==='string'&&t.trim()&&!seen.includes(t))seen.push(t);}
-      s.notes=seen.join('\n\n');cut=s.notes.length>4000;
-    }
+  }
+  if(n===null){
+    // Joined, this exact case's notes first; past the box's 4000 characters the oldest copies are cut.
+    const seen=[];for(const x of (same?[same]:[]).concat(old.filter(x=>x!==same))){const t=x[1].notes;if(typeof t==='string'&&t.trim()&&!seen.includes(t))seen.push(t);}
+    s.notes=seen.join('\n\n');
   }
   if(V2)for(let i=0;i<3;i++)s.solved[i]=s.parts[i][0]&&s.parts[i][1];
   // A later act stays open only while every act before it is answered; the recap only with all three.
   const open=s.solved.indexOf(false);
   s.unlocked=Math.min(s.unlocked,open<0?2:open);s.reveal=s.reveal&&open<0;
-  const n=get(NOTES);s.notes=(n===null?s.notes:n).slice(0,4000);
+  s.notes=(n===null?s.notes:n).slice(0,4000);
   return s;
 }
 // Entries for questions this page does not show (an edited question, a page from another packed version)
@@ -330,11 +334,10 @@ function save(fresh){
   put(KEY,JSON.stringify({v:2,unlocked:st.unlocked,reveal:st.reveal,q}));put(NOTES,st.notes);
 }
 const drop=()=>{for(const k of legacy())try{localStorage.removeItem(k);}catch(e){}};
-const first=!obj(get(KEY));
 let st=load(),view=st.unlocked,flash='';
 save();
-// Migrated once: the old per-version saves go once both new keys hold everything they carried.
-if(first&&!cut&&obj(get(KEY))&&get(NOTES)===st.notes)drop();
+// Migrated once: the old per-version saves go as soon as both new keys are written.
+if(moved&&obj(get(KEY))&&get(NOTES)===st.notes)drop();
 function rightText(i,kind){
   const q=ACTS[i].question,pre=DATA.slug+'|'+i+'|'+DATA.role+'|'+kind+'|',check=kind==='a'?q.checkA:q.checkR;
   const hit=(kind==='a'?q.answers:q.reasons).find(o=>hash(pre+o.id)===check);
