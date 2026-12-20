@@ -230,6 +230,13 @@ check('migration: an earlier live version\'s save carries exactly its unchanged 
     assert.ok(!ls.has(oldKey(v,r))&&!ls.has(oldKey(probe.v,r)),id+': both converted saves removed');
   }
 });
+check('migration: a converted save whose notes did not fit the box is kept',()=>{
+  const D=load(v2case,'A',new Map()).DATA,v=Object.keys(D.old).find(x=>x!==D.v);assert.ok(v,'an earlier live version exists');
+  const ls=new Map([[oldKey(probe.v),JSON.stringify({...oldBlob,notes:'甲'.repeat(3000)})],[oldKey(v),JSON.stringify({...oldBlob,notes:'乙'.repeat(2000)})]]);
+  const p=load(v2case,'A',ls);assert.equal(p.notes().length,4000);
+  assert.ok(!ls.has(oldKey(probe.v)),'the save whose notes fit is removed');assert.ok(ls.has(oldKey(v)),'the one cut short stays');
+  assert.equal(load(v2case,'A',ls).notes(),p.notes(),'and is not merged again');
+});
 check('a reverted edit, or an older open tab, keeps answers given on the other version',()=>{
   const ls=play(v2case);
   let p=load(edit(v2case,q(1,0)),'A',ls);assert.ok(!p.answered(0));p.typeNotes('改版时的笔记');

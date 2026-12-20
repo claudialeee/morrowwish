@@ -10,6 +10,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const root=new URL('..',import.meta.url).pathname,ref=process.env.CASEFILES12_MAIN_REF||'origin/main';
+if(ref.startsWith('-'))throw Error('CASEFILES12_MAIN_REF must be a ref, not an option: '+ref);
 const git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8',maxBuffer:1<<28});
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(16).padStart(8,'0');};
 const OLD_KEY="const KEY='mw12:'+DATA.id+':'+DATA.v+':'+DATA.role";
@@ -26,7 +27,7 @@ for(const c of commits){
     const pack=await import(pathToFileURL(join(dir,'scripts/casefiles12-pack.mjs')).href);
     const {CASEFILES_VIEWS}=await import(pathToFileURL(join(dir,'src/casefiles-views.js')).href);
     for(const slug of pack.CASEFILES12_ORDER){
-      let d;try{d=pack.unpackShard(readFileSync(join(dir,pack.shardFile(slug)),'utf8'));}catch(e){continue;} // not packed yet
+      let d;try{d=pack.unpackShard(readFileSync(join(dir,pack.shardFile(slug)),'utf8'));}catch(e){if(/empty placeholder/.test(e.message))continue;throw e;} // not packed yet
       for(const role of ['A','B']){
         const D=JSON.parse(/\nconst DATA=(\{.*\});\n/.exec(CASEFILES_VIEWS.selectedPage(pack.canonicalCase(d),role==='A'?'a.html':'b.html'))[1]);
         ((table[D.id]??={})[role]??={})[D.v]=keysOf(D).join(' ');

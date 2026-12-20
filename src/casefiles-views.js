@@ -345,9 +345,9 @@ function save(fresh){
 const drop=ks=>{for(const k of ks)try{localStorage.removeItem(k);}catch(e){}};
 let st=load(),view=st.unlocked,flash='';
 save();
-// Migrated once: the converted saves go when this load writes both new keys. Saves of unknown versions
-// stay (never read again once both keys exist); reset drops them all.
-if(moved.length&&obj(get(KEY))&&get(NOTES)===st.notes)drop(moved);
+// Migrated once: the converted saves go when this load writes both new keys, except one whose notes did not
+// fit the box. Saves of unknown versions stay too (never read again once both keys exist); reset drops them all.
+if(moved.length&&obj(get(KEY))&&get(NOTES)===st.notes)drop(moved.filter(k=>{const t=(obj(get(k))||{}).notes;return typeof t!=='string'||!t.trim()||st.notes.includes(t);}));
 function rightText(i,kind){
   const q=ACTS[i].question,pre=DATA.slug+'|'+i+'|'+DATA.role+'|'+kind+'|',check=kind==='a'?q.checkA:q.checkR;
   const hit=(kind==='a'?q.answers:q.reasons).find(o=>hash(pre+o.id)===check);
