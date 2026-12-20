@@ -5,3 +5,26 @@
 #stage #intro .cb-save-slot{opacity:1!important;background:#fbf3e2!important;border-color:#c8ad7c!important}
 #stage #intro .cb-save-slot.empty-slot{background:#f6ecd7!important}
 #stage #intro .cb-save-slot-actions button:disabled{background:#efe3c9!important;color:#8a7a5f!important;border:1px dashed #c3a876!important}
+/* Skill icons: engraved SVG line icons (js/vip-skill-icons.js) tinted by element instead of emoji. */
+#stage #battle-ui .move .mv-icon svg{display:block;width:22px;height:22px;margin:0 auto}
+#stage #battle-ui .move .mv-icon:has(svg){font-size:0!important;line-height:0!important;min-height:22px}
+.vip-sk-ico{display:inline-grid;place-items:center;vertical-align:-5px;color:var(--vip-el,#6f6455)}
+.vip-sk-ico svg{width:20px;height:20px}
+#stage #battle-ui .move[data-element] .mv-icon{color:var(--vip-el,currentColor)}
+:is(#battle-ui .move,.vip-sk-ico)[data-element=fire]{--vip-el:#c4542a}
+:is(#battle-ui .move,.vip-sk-ico)[data-element=water]{--vip-el:#2f7ea3}
+:is(#battle-ui .move,.vip-sk-ico)[data-element=grass]{--vip-el:#4a8536}
+:is(#battle-ui .move,.vip-sk-ico)[data-element=elec]{--vip-el:#a87d0e}
+:is(#battle-ui .move,.vip-sk-ico)[data-element=dark]{--vip-el:#6b4b8c}
+:is(#battle-ui .move,.vip-sk-ico)[data-element=light]{--vip-el:#b07b1c}
+:is(#battle-ui .move,.vip-sk-ico)[data-element=neutral]{--vip-el:#6f6455}
+/* Battle tools: SVG glyphs for retreat and the auto/manual switch instead of emoji. */
+#stage #battle-ui #btn-flee .vip-tool-ico,#stage #battle-ui #btn-auto::before{content:"";display:inline-block;width:17px;height:17px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--vip-tool) center/contain no-repeat;mask:var(--vip-tool) center/contain no-repeat}
+#stage #battle-ui #btn-flee .vip-tool-ico{--vip-tool:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%2021V4M6%204h11l-2.5%204L17%2012H6%22/%3E%3C/svg%3E")}
+#stage #battle-ui #btn-auto::before{--vip-tool:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%2013V6.5a1.5%201.5%200%200%201%203%200V12M11%2011V5a1.5%201.5%200%200%201%203%200v6M14%2011.5V7a1.5%201.5%200%200%201%203%200v6c0%204-2.5%207-6%207-2.5%200-4-1-5.5-3L3.8%2013.6a1.5%201.5%200%200%201%202.4-1.8L8%2014%22/%3E%3C/svg%3E");margin-right:4px}
+#stage #battle-ui #btn-auto.is-auto::before{--vip-tool:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2012a8%208%200%201%201-2.3-5.7M20%204v4h-4M12%208.5l1%202.5%202.5%201-2.5%201-1%202.5-1-2.5-2.5-1%202.5-1z%22/%3E%3C/svg%3E")}
+/* Phone skill names: up to two full lines instead of a clipped first word; the generic "Tap" hint gives way. */
+@media (max-width:600px){#stage #battle-ui.on .move-bar .move .mv-name{display:block!important;flex:0 0 auto!important;height:auto!important;max-height:2.2em!important;letter-spacing:0!important;font-size:10.5px!important;line-height:1.08!important;white-space:normal!important;overflow-wrap:normal!important;word-break:keep-all;overflow:hidden!important;text-overflow:clip!important}
+#stage #battle-ui.on .move-bar .move.vip-long-name .mv-k[data-generic]{display:none!important}}
+@media (max-width:600px){#stage #battle-ui .move .mv-icon svg{width:19px;height:19px}#stage #battle-ui .move .mv-icon:has(svg){min-height:19px}}
+@media (max-width:360px){#stage #battle-ui.on .move-bar .move .mv-name{margin-inline:-3px!important;width:calc(100% + 6px)!important;max-width:none!important;font-size:9.5px!important;font-weight:800!important;letter-spacing:-.02em!important}}

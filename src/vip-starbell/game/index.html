@@ -123,7 +123,7 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
           <div class="battle-tools" role="group" aria-label="战斗操作">
             <button class="btn ghost tiny-btn battle-help-trigger" id="battle-help-toggle" type="button" aria-label="查看手动战斗操作说明" aria-expanded="false" title="查看战斗操作说明">?<span class="battle-top-label"> 操作</span></button>
             <button class="btn ghost tiny-btn" id="btn-auto" type="button" aria-pressed="false" title="自动控制移动、攻击、技能及闪避">🤖 自动战斗：关</button>
-            <button class="btn ghost tiny-btn" id="btn-flee" title="撤退">🏳️<span class="battle-top-label"> 撤退</span></button>
+            <button class="btn ghost tiny-btn" id="btn-flee" title="撤退"><span class="vip-tool-ico" aria-hidden="true"></span><span class="battle-top-label"> 撤退</span></button>
             <!-- DEBUG 🐛 damage-log button: hidden unless Developer mode and ?debug=1 are both enabled (revealed by game.js). First tap records this fight's damage breakdown; a later tap copies the log. Never shown to normal players. -->
             <button class="btn ghost tiny-btn" id="btn-debug" type="button" hidden aria-pressed="false" title="记录本场伤害明细（调试）">🐛<span class="battle-top-label"> 调试</span></button>
           </div>
@@ -260,6 +260,7 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
   <script src="js/battle.js?v=vip-echo-1"></script>
   <script src="js/duo-bond.js?v=starbell-unified-20261126"></script>
   <script src="js/ui.js?v=vip-echo-1"></script>
+  <script src="js/vip-skill-icons.js?v=vip-icons-1"></script>
   <script src="js/game.js?v=vip-p2-1"></script>
   <script src="js/garden-projects.js?v=garden-real-hit-20261128"></script>
   <script src="js/garden-exploration.js?v=postgame-memory-hint-20261129"></script>
