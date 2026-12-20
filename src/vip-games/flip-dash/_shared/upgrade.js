@@ -2,7 +2,7 @@
 "use strict";
 (()=>{
 const params=new URLSearchParams(location.search),id=GAME,dt=new Date().toISOString().slice(0,10),seed=(params.get("seed")||dt).slice(0,32),beat=Math.max(0,parseInt(params.get("beat")||0)||0),names={"flip-dash":"Flip Dash","parcel-panic":"Parcel Panic","tiny-town":"No More Mondays: Tiny Town","pocket-aquarium":"Pocket Aquarium"},ids=Object.keys(names),next=ids[(ids.indexOf(id)+1)%ids.length],dailyKey="lab-daily-"+id+"-"+seed,reduce=matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-let attempts=0,runAt=0,combo=0,particles=[],flash=0,shake=0,muted=localStorage.getItem("lab-muted")==="1",audio=null,first=localStorage.getItem("lab-first-"+id);
+let paintResult=null,attempts=0,runAt=0,combo=0,particles=[],flash=0,shake=0,muted=localStorage.getItem("lab-muted")==="1",audio=null,first=localStorage.getItem("lab-first-"+id);
 function seeded(s){let n=2166136261;for(const ch of s)n=Math.imul(n^ch.charCodeAt(0),16777619);return()=>{n+=0x6d2b79f5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 function event(name,fields={}){if(window.MWGamePix)return;window.arcadeMetric?.(name,fields);try{window.va?.("event",{name:"lab_"+name,game:id,...fields});}catch{}}
 function tone(freq=400){if(window.MorrowwishAudio){window.MorrowwishAudio.note(freq);return;}if(muted)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume?.();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;o.type="sine";g.gain.setValueAtTime(.042,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.12);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.14);}catch{}}
@@ -26,23 +26,27 @@ renderGoal();window.addEventListener("morrowwish-language-change",renderGoal);
 function shareOptions(){return{title:names[id],score:Math.floor(score),url:getLink(),language:language()};}
 shareTop.onclick=()=>window.MorrowwishSocialShare?.open(shareOptions());
 function refreshShare(){if(window.MWGamePix)return;window.MorrowwishSocialShare?.render(extras.querySelector("#lab-share"),shareOptions());}
-window.addEventListener("morrowwish-language-change",()=>{if(!extras.hidden)refreshShare();});
+window.addEventListener("morrowwish-language-change",()=>{if(!extras.hidden){refreshShare();paintResult?.();}});
 if(!window.MWGamePix&&self===top){extras.querySelector("#lab-next").innerHTML='<a href="/vip/content/'+next+'/" class="lab-next">TRY NEXT: '+names[next].toUpperCase()+' →</a>';extras.querySelector(".lab-next").onclick=()=>event("next_game_click");}
 const prevAdd=window.add;window.add=function(n){prevAdd(n);document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),Math.floor(score));};window.track=function(name,props){previousTrack(name,props);if(name==="restart")event("restart_button");};
 function enter(){attempts++;window.__MWMiniActive=true;runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
-window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";const resultZh=language()==="zh";
+window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";
+const finalScore=Math.floor(score);paintResult=()=>{const resultZh=language()==="zh",score=finalScore;
 extras.querySelector("#lab-meta").textContent=resultZh
  ?seconds+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"本局挑战")
  :seconds+"s PLAYED  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):"TODAY'S CHALLENGE");
-if(resultZh){
+if(!resultZh){
+ document.getElementById("overlay-kicker").textContent=w?"LEVEL COMPLETE":"GAME OVER";
+ overTitle.textContent=w?"Nice work!":"One more try?";overDesc.textContent=msg+"  •  Score: "+score;
+}else{
  document.getElementById("overlay-kicker").textContent=w?"挑战完成":"本局结束";
  overTitle.textContent=w?"漂亮！":id==="parcel-panic"?"快递分拣结束":"再挑战一次？";
  const fr=window.mwFlipRun;
- overDesc.textContent=id==="parcel-panic"?"成功送达 "+(window.mwMiniDelivered||0)+" 件 · 得分 "+Math.floor(score):(id==="flip-dash"&&fr?"抵达第 "+fr.sector+" 区「"+fr.cnName+"」· ":"")+"坚持 "+seconds+" 秒 · 得分 "+Math.floor(score);
+ overDesc.textContent=id==="parcel-panic"?"成功送达 "+(window.mwMiniDelivered||0)+" 件 · 得分 "+Math.floor(score):(id==="flip-dash"&&fr?"抵达第 "+fr.sector+" 区「"+fr.cnName+"」· 得分 "+score:"坚持 "+seconds+" 秒 · 得分 "+score);
 }
-replay.textContent=resultZh?(w&&nextLevel?"下一关":"↻ 再玩一次"):(w&&nextLevel?"NEXT LEVEL":"↻ RETRY INSTANTLY");replay.onclick=()=>{event("instant_replay");if(w&&nextLevel){goBtn.onclick?.();enter();}else start();};burst(480,225,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
+replay.textContent=resultZh?(w&&nextLevel?"下一关":"↻ 再玩一次"):(w&&nextLevel?"NEXT LEVEL":"↻ RETRY INSTANTLY");};paintResult();replay.onclick=()=>{event("instant_replay");if(w&&nextLevel){goBtn.onclick?.();enter();}else start();};burst(480,225,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
 window.addEventListener("keydown",e=>{if(!running&&!extras.hidden&&(e.key===" "||e.key==="Enter")&&e.target?.tagName!=="BUTTON"){e.preventDefault();replay.click();}});
 over.addEventListener("pointerdown",e=>{if(!running&&!extras.hidden&&e.target===over)replay.click();});
 if(!first)localStorage.setItem("lab-first-"+id,dt);else if(first!==dt){const days=Math.round((Date.parse(dt)-Date.parse(first))/86400000);if(days===1&&!localStorage.getItem("lab-day1-"+id)){localStorage.setItem("lab-day1-"+id,"yes");event("day1_return");}event("return_visit");}
@@ -66,7 +70,7 @@ let rnd,sec,dist,side,py,events,blocks,stars,shields,lasers,pops,cursor,last,k,g
 const sectorOf=t=>Math.floor(t/SECTOR_LEN);
 const gapOf=n=>n<SECTORS.length?SECTORS[n].gap:Math.max(MIN_GAP,.55-(n-4)*.03);
 const speed=t=>Math.min(1100,340+Math.min(300,t*7)+Math.max(0,t-60)*2.5);
-const mult=()=>1+Math.min(4,Math.floor(chain/3));
+const CHAIN_MAX=12,mult=()=>1+Math.min(4,Math.floor(chain/3)),grow=()=>{chain=Math.min(CHAIN_MAX,chain+1);};
 function sectorInfo(n){const s=SECTORS[Math.min(n,SECTORS.length-1)],over=n-SECTORS.length+1,tag=over>0?" "+(ROMAN[over]||over+1):"";
  return{...s,name:L(s.en,s.cn)+tag,enName:s.en+tag,cnName:s.cn+tag};}
 function push(t,kind,s,extra){events.push({t,kind,side:s,...extra});}
@@ -130,13 +134,13 @@ tick(dt){
    o.passed=true;
    if(Math.abs(py-LANE[o.side])<78){o.broken=true;if(hit("block"))return;continue;}
    window.mwMiniStats.dodges++;add(5*mult());
-   if(o.side===fromSide&&sec-flipAt<.2){chain++;run.near++;const pts=10*mult();add(pts);pop(L("CLOSE! +","险过！+")+pts,"#9ff8ff",21);tone(940);}
+   if(o.side===fromSide&&sec-flipAt<.2){grow();run.near++;const pts=10*mult();add(pts);pop(L("CLOSE! +","险过！+")+pts,"#9ff8ff",21);tone(940);}
   }
  }
  for(const s of stars){
   s.x-=v*dt;if(s.got||s.missed)continue;
-  if(Math.abs(s.x-PX)<30&&Math.abs(py-LANE[s.side])<50){s.got=true;chain++;window.mwMiniStats.gems++;const pts=20*mult();add(pts);winEffect(PX,py);pop("+"+pts);}
-  else if(s.x<PX-30){s.missed=true;if(chain>=3)pop(L("MULTIPLIER -1","倍率 -1"),"#ffb2c4",17);chain=Math.max(0,chain-3);}
+  if(Math.abs(s.x-PX)<30&&Math.abs(py-LANE[s.side])<50){s.got=true;grow();window.mwMiniStats.gems++;const pts=20*mult();add(pts);winEffect(PX,py);pop("+"+pts);}
+  else if(s.x<PX-30){s.missed=true;const before=mult();chain=Math.max(0,chain-3);if(mult()<before)pop(L("MULTIPLIER -1","倍率 -1"),"#ffb2c4",17);}
  }
  for(const s of shields){
   s.x-=v*dt;if(s.got)continue;

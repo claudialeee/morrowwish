@@ -152,7 +152,7 @@ function toggleEffects(){
 }
 function gameTapSound(event){
  if(fxAPI()||!fallbackFxEnabled||event.target.closest?.('#mw-game-settings'))return;
- if(!event.target.closest?.('canvas,button,[role="button"]'))return;
+ if(!event.target.closest?.('canvas,button,[role="button"]')&&!(document.documentElement.classList.contains('fd-inline-portrait')&&event.target===document.getElementById('game')?.parentElement))return;
  try{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass)return;
