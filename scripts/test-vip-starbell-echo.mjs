@@ -1,4 +1,4 @@
-// VIP Starbell Twin-Chime Echo rules, run on the real echo block from the VIP copy with DOM and battle stubs.
+// VIP Starbell Twin-Chime Echo rules and puzzle ratings, run on the real echo block from the VIP copy with DOM and battle stubs.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -65,3 +65,50 @@ assert.deepEqual([stats(b).hits,stats(b).eligible],[0,0],'cracked bells are not 
 });
 if(failed.length){console.error('VIP Starbell echo rules failed:\n- '+failed.join('\n- '));process.exit(1);}
 console.log('VIP Starbell echo rules pass: on-time chord, late and early misses, ignored casts, cracked bells.');
+
+// VIP Starbell puzzles: bridge missteps, the echo search and the bell rating, run on the real VIP modules.
+const store=new Map();
+globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))};
+const base='../src/vip-starbell/game/js/resonance/';
+const S=await import(base+'canon22-spatial.mjs');
+const {rateSpatial,puzzleRating}=await import(base+'vip-wayfinding.mjs');
+
+function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.advanceBridgeWalk(p,.1);return ok;}
+
+// Bridge: a gap step is a counted misstep; the solved crossing still yields a valid proof.
+{
+  const p=S.newSpatial('puzzle:moonleaf-crossing');
+  assert.deepEqual(S.spatialTap(p,...S.spatialNodes(p)[0]),{type:'step',i:0});assert.equal(S.spatialInput(p,{type:'step',i:0}),false);assert.equal(p.vipSlips||0,0,'tapping your own landing is not a misstep');
+  assert.equal(step(p,2),false);assert.equal(p.warning,'gap');assert.equal(p.vipSlips,1);
+  assert.ok(step(p,1));
+  S.spatialInput(p,{type:'leaf'});assert.equal(p.branch,1);
+  assert.ok(step(p,3));
+  S.spatialInput(p,{type:'rescue'});assert.ok(p.discoveries.includes('rescued-kitten'));
+  assert.equal(step(p,0),false);assert.equal(p.warning,'gap','after the rescue a wrong landing is a misstep');assert.equal(p.vipSlips,2);
+  assert.ok(step(p,4));assert.equal(p.solved,true);
+  assert.ok(S.validSpatialProof(p.operation,S.spatialProof(p)),'VIP fields must not break the replayed proof');
+  assert.deepEqual(rateSpatial(p).bells,2);
+  const first=puzzleRating(p);assert.match(first.text[1],/^Starbell rating: 2\/3 · 2 missteps$/);
+  const clean=S.newSpatial('puzzle:moonleaf-crossing');[1].forEach(i=>step(clean,i));S.spatialInput(clean,{type:'leaf'});step(clean,3);S.spatialInput(clean,{type:'rescue'});step(clean,4);
+  const best=puzzleRating(clean);
+  const loop=S.newSpatial('puzzle:moonleaf-loop');S.spatialInput(loop,{type:'leaf'});step(loop,3);assert.equal(loop.node,3);assert.equal(step(loop,0),false);assert.equal(loop.warning,'gap','the loop has no kitten to rescue');assert.equal(loop.vipSlips,1);assert.equal(best.bells,3);assert.match(best.text[0],/最佳 三铃/);
+}
+
+// Echo search: rings report distance, taps away from a cat ring, only a tap on its hiding spot finds it.
+{
+  const p=S.newSpatial('puzzle:shadow-bridge');
+  assert.ok(S.echoSearch(p));
+  assert.equal(S.vipEchoRing(p,.51,.40,0),2,'next to a cat the echo is loud');
+  assert.equal(S.vipEchoRing(p,.51,.80,0),0,'far away there is no echo');
+  assert.equal(p.vipRings,2);
+  assert.equal(S.spatialTap(p,.62,.37).type,'echo','a near miss rings instead of finding');
+  const hit=S.spatialTap(p,.52,.38);assert.equal(hit.type,'aim');
+  S.spatialInput(p,hit);assert.equal(p.discoveries.length,1);assert.equal(p.vipFound,true);assert.equal(p.vipQuiet,0);
+  S.vipEchoRing(p,.2,.5,1);assert.equal(p.vipFound,false);
+  for(const [x,y] of [[.19,.48],[.82,.60]])S.spatialInput(p,S.spatialTap(p,x,y));
+  assert.equal(p.discoveries.length,3);assert.equal(S.vipEchoRing(p,.5,.5,2),null,'no rings once all are found');
+  assert.ok(S.spatialInput(p,{type:'cross'}));assert.ok(S.validSpatialProof(p.operation,S.spatialProof(p)));
+  assert.equal(rateSpatial(p).bells,3);
+  p.vipRings=12;assert.equal(rateSpatial(p).bells,1);
+}
+console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating.');

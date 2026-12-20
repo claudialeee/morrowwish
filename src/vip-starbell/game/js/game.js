@@ -29,6 +29,7 @@ class Game {
     this._worldTouch = null; // map: tap to walk / drag to pan
     this.resize();
     this._resizeFrame=0;
+    window.VipFrameBudget?.on(()=>this.resize());
     const scheduleResize=()=>{if(this._resizeFrame)return;this._resizeFrame=requestAnimationFrame(()=>{this._resizeFrame=0;this.resize();});};
     if(typeof window.ResizeObserver==='function'){
       this._sceneResizeObserver=new window.ResizeObserver(scheduleResize);
@@ -59,7 +60,7 @@ class Game {
     const pixels=Math.max(1,rect.width*rect.height);
     // Cap total backing-store pixels so the larger desktop stage doesn't tank the
     // frame rate (a slow frame makes the dt-clamped sim crawl → enemies look frozen).
-    const dpr=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt(2800000/pixels));
+    const full=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt(2800000/pixels)),dpr=Math.max(Math.min(full,1),full*(window.VipFrameBudget?.scale||1));
     this.W=rect.width;this.H=rect.height;
     this.canvas.width=Math.max(1,Math.round(this.W*dpr));
     this.canvas.height=Math.max(1,Math.round(this.H*dpr));
@@ -716,6 +717,9 @@ class Game {
 
   draw() {
     const ctx = this.ctx;
+    // The canonical world paints its own canvas; clear this one once instead of re-uploading it every frame.
+    if(this.scene==='map'&&window.WorldMap&&window.WorldMap===window.CatBondCanonicalWorld){if(!this._mapCleared){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,this.canvas.width,this.canvas.height);ctx.restore();this._mapCleared=true;}WorldMap.draw(ctx);return;}
+    this._mapCleared=false;
     // Battle cut-ins use additive blending, flashes, canvas filters and alpha.
     // ClearRect does NOT reset any of those drawing-state properties. Every
     // scene starts from an opaque source-over layer to prevent a washed-out
@@ -1198,7 +1202,8 @@ class Game {
     const extra=sk?(sk.ultCost>0?(en?'Ultimate · charge to 100%':'必杀技 · 蓄满能量'):
       (en?'Base cooldown ':'基础冷却 ')+(Number(sk.cd)||0).toFixed(1)+'s · '+
       (en?'affected by bond':'受亲密度影响')):data.extra;
-    return {name,desc,extra,key:data.key,icon:sk?this.skillIcon(sk):data.icon,skill:sk,slot};
+    const vipIcon=window.VipSkillIcons&&slot!=='dodge'&&slot!=='lock'?window.VipSkillIcons.forSkill(sk,slot):null;
+    return {name,desc,extra,key:data.key,icon:vipIcon?'':sk?this.skillIcon(sk):data.icon,vipIcon,skill:sk,slot};
   }
 
   updateSkillLabels(){
@@ -1212,9 +1217,12 @@ class Game {
       const name=btn.querySelector('.mv-name');
       const key=btn.querySelector('.mv-k');
       if(slot==='e'){btn.hidden=!info.skill;btn.disabled=!info.skill;}
-      if(icon&&icon.textContent!==info.icon)icon.textContent=info.icon;
+      if(icon&&info.vipIcon){if(icon.dataset.vipIcon!==info.vipIcon.key){icon.innerHTML=info.vipIcon.html;icon.dataset.vipIcon=info.vipIcon.key;}if(btn.dataset.element!==info.vipIcon.element)btn.dataset.element=info.vipIcon.element;}
+      else if(icon&&icon.textContent!==info.icon)icon.textContent=info.icon;
       if(name&&name.textContent!==info.name)name.textContent=info.name;
       if(key&&key.textContent!==info.key)key.textContent=info.key;
+      if(window.VipSkillIcons&&name&&btn.dataset.vipName!==info.name){btn.dataset.vipName=info.name;const w=[...info.name].reduce((n,ch)=>n+(ch.charCodeAt(0)>0x2e80?10.5:5.9),0);btn.classList.toggle('vip-long-name',w>46);}
+      if(window.VipSkillIcons&&key){const generic=btn.id!=='mv-basic'&&['Tap','点按','点击'].includes(info.key);if(generic!==key.hasAttribute('data-generic'))key.toggleAttribute('data-generic',generic);}
       const explanation=[info.name,info.desc,info.extra,info.key].filter(Boolean).join(' · ');
       btn.title=explanation;
       btn.setAttribute('aria-label',explanation);
@@ -1237,7 +1245,7 @@ class Game {
     this._battleHoveredSkill=slot;
     box.replaceChildren();
     const heading=document.createElement('strong');
-    heading.textContent=info.icon+' '+info.name+' · '+info.key;
+    heading.textContent=(info.icon?info.icon+' ':'')+info.name+' · '+info.key;
     const desc=document.createElement('p');desc.textContent=info.desc;
     const detail=document.createElement('small');detail.textContent=info.extra;
     box.append(heading,desc,detail);
@@ -1262,7 +1270,7 @@ class Game {
       if(slot==='lock'&&!this.isTouch)continue;
       const info=this.battleSkillInfo(slot);
       const row=document.createElement('div');row.className='battle-skill-guide-row';
-      const label=document.createElement('strong');label.textContent=info.icon+' '+info.name+' ('+info.key+')';
+      const label=document.createElement('strong');label.textContent=(info.icon?info.icon+' ':'')+info.name+' ('+info.key+')';
       const desc=document.createElement('p');desc.textContent=info.desc;
       const detail=document.createElement('small');detail.textContent=info.extra;
       row.append(label,desc,detail);body.appendChild(row);
@@ -1279,10 +1287,12 @@ class Game {
   }
 
   elemIcon(el) {
+    if(window.VipSkillIcons){const k=({fire:'flame',water:'drop',grass:'leaf',elec:'bolt',dark:'crescent',light:'sparkle'})[el]||'paw';return window.VipSkillIcons.icon(k,14).replace('class="vip-sk-ico vip-ui-ico"','class="vip-sk-ico vip-ui-ico" data-element="'+(el||'neutral')+'"');}
     return ({ fire: '🔥', water: '💧', grass: '🌿', elec: '⚡', dark: '🌑', light: '✨' })[el] || '🐾';
   }
   // distinct icon per skill id (so two fire skills don't both show 🔥)
   skillIcon(sk) {
+    if(window.VipSkillIcons){const v=window.VipSkillIcons.forSkill(sk);return '<span class="vip-sk-ico" data-element="'+v.element+'">'+v.html+'</span>';}
     const byId = {
       emberClaw: '🐾', fireballMeow: '🔥', sunflare: '☀️',
       waterLash: '🌊', bubbleVeil: '🫧', tsunamiPaw: '💧',
@@ -1524,7 +1534,7 @@ class Game {
         const info=this.battleSkillInfo(slot);
         const row=document.createElement('div');row.className='battle-help-skill-row';
         const label=document.createElement('strong');
-        label.textContent=info.icon+' '+info.name+' ('+info.key+')';
+        label.textContent=(info.icon?info.icon+' ':'')+info.name+' ('+info.key+')';
         const desc=document.createElement('p');desc.textContent=info.desc;
         row.appendChild(label);row.appendChild(desc);details.appendChild(row);
       }
@@ -1579,7 +1589,7 @@ class Game {
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     // The compact phone HUD names the ACTIVE mode. Full explanation remains
     // in the accessible label, and players can switch without opening a menu.
-    const label=en?(on?'🤖 Auto':'🎮 Manual'):(on?'🤖 自动':'🎮 手动');
+    const label=en?(on?'Auto':'Manual'):(on?'自动':'手动');
     if(btn.textContent!==label)btn.textContent=label;
     btn.setAttribute('aria-pressed',String(on));
     btn.setAttribute('aria-label',en?(on?'Disable automatic battle':'Enable automatic battle')

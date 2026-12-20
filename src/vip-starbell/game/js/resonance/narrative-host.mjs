@@ -1,7 +1,7 @@
 import "./adventure-play.mjs?v=regional-depth-20261127";
 import {companionTalents} from "./companion-talents.mjs";
 import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=guardian-jump-20261129";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-p2-1";
 import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=live-portrait-readiness-20261129";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
 import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=narrative-continuity-20261128-r1";

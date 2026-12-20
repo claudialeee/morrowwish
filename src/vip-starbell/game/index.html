@@ -27,6 +27,7 @@
   <meta property="og:description" content="Explore a watercolor fantasy world, befriend companions, and uncover the mystery of the Starbell." />
   <meta property="og:image" content="https://morrowwish.vercel.app/social/share-20261120/cat-bond.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="https://morrowwish.vercel.app/social/share-20261120/cat-bond.png">
   <link rel="icon" type="image/svg+xml" href="/starbell/_shared/icons/cat-bond.svg" />
+  <script src="js/vip-perf.js?v=vip-perf-1"></script>
   <script src="js/platform.js?v=starbell-gamepix-hosted-20261130"></script>
   <script src="js/starbell-gamepix-hosted.js?v=20261130-1"></script>
   <link rel="stylesheet" href="css/starbell-gamepix-hosted.css?v=20261130-1">
@@ -44,6 +45,7 @@
   <link rel="stylesheet" href="css/rpg-fullbleed.css?v=postgame-bubbles-20261129">
   <link rel="stylesheet" href="css/rpg-storybook-type.css?v=2">
   <link rel="stylesheet" href="css/rpg-portrait.css?v=compact-prologue-20261130">
+  <link rel="stylesheet" href="css/vip-polish.css?v=vip-polish-1">
   <script src="/starbell/_shared/lang.js" defer></script>
   <script src="/starbell/_shared/studio-audio.js?v=starbell-gamepix-hosted-20261130" defer></script>
   <script src="js/rpg-audio-score.js?v=bright-orchestration-v2" defer></script>
@@ -121,7 +123,7 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
           <div class="battle-tools" role="group" aria-label="战斗操作">
             <button class="btn ghost tiny-btn battle-help-trigger" id="battle-help-toggle" type="button" aria-label="查看手动战斗操作说明" aria-expanded="false" title="查看战斗操作说明">?<span class="battle-top-label"> 操作</span></button>
             <button class="btn ghost tiny-btn" id="btn-auto" type="button" aria-pressed="false" title="自动控制移动、攻击、技能及闪避">🤖 自动战斗：关</button>
-            <button class="btn ghost tiny-btn" id="btn-flee" title="撤退">🏳️<span class="battle-top-label"> 撤退</span></button>
+            <button class="btn ghost tiny-btn" id="btn-flee" title="撤退"><span class="vip-tool-ico" aria-hidden="true"></span><span class="battle-top-label"> 撤退</span></button>
             <!-- DEBUG 🐛 damage-log button: hidden unless Developer mode and ?debug=1 are both enabled (revealed by game.js). First tap records this fight's damage breakdown; a later tap copies the log. Never shown to normal players. -->
             <button class="btn ghost tiny-btn" id="btn-debug" type="button" hidden aria-pressed="false" title="记录本场伤害明细（调试）">🐛<span class="battle-top-label"> 调试</span></button>
           </div>
@@ -257,8 +259,9 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
   <script src="js/skill-fx.js?v=starbell-combat-20261126-v1"></script>
   <script src="js/battle.js?v=vip-echo-1"></script>
   <script src="js/duo-bond.js?v=starbell-unified-20261126"></script>
-  <script src="js/ui.js?v=vip-echo-1"></script>
-  <script src="js/game.js?v=starbell-gamepix-hosted-20261130"></script>
+  <script src="js/ui.js?v=vip-p2-1"></script>
+  <script src="js/vip-skill-icons.js?v=vip-icons-1"></script>
+  <script src="js/game.js?v=vip-p2-1"></script>
   <script src="js/garden-projects.js?v=garden-real-hit-20261128"></script>
   <script src="js/garden-exploration.js?v=postgame-memory-hint-20261129"></script>
   <script src="js/sunlit-garden.js?v=shared-map-policy-20261129"></script>
@@ -269,7 +272,7 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
   <!-- Morrow Wish bilingual display layer (ZH->EN); loads after game so it can translate rendered text. -->
   <script src="js/i18n.js?v=starbell-locale-p1-5"></script>
   <script src="js/story-cloud.js?v=global-player-regression-20261128-r3"></script>
-  <script type="module" src="js/resonance/integration-entry.mjs?v=vip-echo-1"></script>
+  <script type="module" src="js/resonance/integration-entry.mjs?v=vip-p2-2"></script>
   <!-- Canonical unified analytics. Auto-detects the "cat-bond" route; respects Do Not Track / GPC. -->
   <script src="/starbell/_shared/telemetry.js?v=e703210be2b4cdf6aa5dcc2233392b40eb0c054c" defer></script>
 <script src="/starbell/_shared/game-fullscreen.js?v=skills-in-controls-20261122-v1" defer></script><script src="/starbell/_shared/game-settings.js?v=starbell-gamepix-hosted-20261130" defer></script><!-- Last Page RPG production release trigger 2026-11-23; Cloudflare Pages release verification 2026-11-24. -->
