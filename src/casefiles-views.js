@@ -479,6 +479,8 @@ const fit=()=>{
 };
 addEventListener('scroll',pin,{passive:true});addEventListener('resize',fit);
 if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(askBox);ro.observe($('verdict'));}
+// Leaving the overview drops #brief from the address, so a reload resumes the act instead of the overview.
+if(window.IntersectionObserver)new IntersectionObserver(es=>{if(!es[0].isIntersecting&&location.hash==='#brief')history.replaceState(history.state,'',location.pathname+location.search);}).observe($('brief'));
 const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};
 $('reset').onclick=()=>{
   if(!confirm('重玩这一本？你这边的进度和笔记都会清空，搭档那边不受影响。'))return;
