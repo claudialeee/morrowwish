@@ -45,7 +45,7 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWo
  placeRule:['Still water. Learn what each bubble means.','A current carries food sideways. Drop it upstream of the fish.','Shy fish only notice food dropped close to them.','Fish get hungry in waves. Keep some food in hand.'],
  menuKicker:'A KEEPER’S JOURNEY · 12 DAYS',menuTitle:'Pocket Aquarium',menuLead:'A fish with a coloured bubble is hungry. Pick the food of that colour and tap just ahead of the fish. Food that reaches the sand is wasted.',
  next:'Next: Day {d} · {p}',goalLine:'{g} feeds in {t}s',startDay:'PLAY DAY {d}',replayAll:'PLAY DAY {d} AGAIN',
- open:'Open Tank',daily:'Daily Tide',logbook:'Logbook',locked:'Clear Day 3 to unlock',openLead:'Endless: a new fish joins every 25 seconds and the water changes every 50. How long can you keep them all happy?',dailyLead:'One tide a day, the same for everyone today.',
+ open:'Open Tank',daily:'Daily Tide',logbook:'Logbook',locked:'Clear Day 3 to unlock',openLead:'Endless: a new fish joins every 25 seconds and the water changes every 30. How long can you keep them all happy?',dailyLead:'One tide a day, the same for everyone today.',
  day:'Day {d}',starsTotal:'{n} / 36 stars',
  third:{nosulk:'No fish sulks',quick6:'6 Quick feeds',combo5:'Reach combo ×5',water90:'Water 90% or more at the bell',nowaste:'No food wasted'},
  star1:'Feed the fish {g} times',star2:'Water 70% or more at the bell',
@@ -67,7 +67,7 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scor
  placeRule:['水很平静，先认清每种气泡的意思。','水流会把鱼食往旁边带，要投在鱼的上游。','这里的鱼胆子小，鱼食要投在它身边才会发现。','鱼会一阵一阵地一起饿，手里留点鱼食。'],
  menuKicker:'饲养员的十二天',menuTitle:'口袋水族馆',menuLead:'鱼头顶冒出彩色气泡，就是饿了。选同色的鱼食，点在鱼的前方。落到沙子上的鱼食就浪费了。',
  next:'下一站：第 {d} 天 · {p}',goalLine:'{t} 秒内喂食 {g} 次',startDay:'开始第 {d} 天',replayAll:'再玩第 {d} 天',
- open:'自由鱼缸',daily:'每日潮汐',logbook:'图鉴',locked:'通过第 3 天后解锁',openLead:'没有终点，每 25 秒来一条新鱼，每 50 秒换一种水况。你能让大家开心多久？',dailyLead:'每天一片潮水，今天所有人玩的都一样。',
+ open:'自由鱼缸',daily:'每日潮汐',logbook:'图鉴',locked:'通过第 3 天后解锁',openLead:'没有终点，每 25 秒来一条新鱼，每 30 秒换一种水况。你能让大家开心多久？',dailyLead:'每天一片潮水，今天所有人玩的都一样。',
  day:'第 {d} 天',starsTotal:'{n} / 36 颗星',
  third:{nosulk:'没有鱼闹脾气',quick6:'及时投喂 6 次',combo5:'连击达到 ×5',water90:'收工时水质不低于 90%',nowaste:'一粒鱼食都没浪费'},
  star1:'喂食 {g} 次',star2:'收工时水质不低于 70%',
@@ -132,7 +132,7 @@ const reticle={x:400,y:200,show:false};
 // Names the copied public drawing code reads.
 let fish=[],pellets=[],sparks=[],quality=100;
 const bubbles=[];
-const sandY=()=>H-27,top=()=>40,bottom=()=>H-52;
+const sandY=()=>H-27,top=()=>66,bottom=()=>H-52;
 function size(){
  const r=tank.getBoundingClientRect(),oW=W,oH=H;W=Math.max(240,r.width);H=Math.max(220,r.height);
  const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -198,7 +198,7 @@ function update(dt){
  r.stockClock-=dt;if(r.stockClock<=0){r.stockClock+=2.5;r.stock=Math.min(24,r.stock+1);}
  const murky=r.water<30?1.35:1,openRamp=cfg.open?1+r.t/240:1;
  if(cfg.open){
-  const place=Math.floor(r.t/50)%4;if(place!==r.place){r.place=place;r.rules=placeRules(place);}
+  const place=Math.floor(r.t/30)%4;if(place!==r.place){r.place=place;r.rules=placeRules(place);r.nextWave=r.t+6;}
   if(r.t>=r.nextJoin){
    // A full tank swaps a fed, resting fish for the newcomer so the tank keeps changing.
    const leave=r.fish.length<10?-1:r.fish.findIndex(f=>f.hunger<0&&f.sulk<=0);
@@ -354,7 +354,7 @@ const resultScreen={render(){
  }else actions.push(h('button',{class:'play',type:'button',id:'retry',on:()=>{metric('game_retry');startMode(r.mode);}},l.btnRetry));
  actions.push(h('button',{class:'ghost',type:'button',id:'toMap',on:()=>show(menuScreen)},l.btnMap));
  const failed=r.mode==='day'&&r.stars===0;
- const title=r.mode==='open'?l.openEnd:r.mode==='daily'&&r.reason==='time'?l.dailyEnd:r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:failed?l.failTime:r.festival&&r.stars>0?l.festivalTitle:l.clearTitle;
+ const title=r.mode==='open'?l.openEnd:r.mode==='daily'&&r.reason==='time'?l.dailyEnd:r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:failed?l.failTime:r.festival&&r.stars===3?l.festivalTitle:l.clearTitle;
  const checks=r.mode==='open'?[]:[[tr(l.star1,{g:r.goal}),r.c1],[l.star2,r.c2],[l.third[r.third],r.c3]];
  overlay.replaceChildren(h('div',{class:'card'},
   h('div',{class:'fish-icon','aria-hidden':'true'},ICON[r.ending]),
@@ -365,7 +365,7 @@ const resultScreen={render(){
   r.newBest?h('p',{class:'small'},l.newBest):null,
   checks.length?h('ul',{class:'checks'},...checks.map(([t,ok])=>h('li',{class:ok?'done':''},h('span',{class:'mark','aria-hidden':'true'},ok?'✓':'○'),h('span',{},t)))):null,
   r.reason!=='time'||failed?h('p',{},l.failHint):null,
-  r.festival&&r.stars>0?h('p',{},l.festivalText):null));
+  r.festival&&r.stars===3?h('p',{},l.festivalText):null));
 }};
 function runTitle(r=run){const l=L();if(!r)return'';if(r.mode==='open')return l.open;if(r.mode==='daily')return l.daily+' · '+l.places[r.place];return tr(l.day,{d:r.index+1})+' · '+l.places[DAYS[r.index].place];}
 
@@ -417,13 +417,15 @@ document.querySelectorAll('.food').forEach(b=>b.addEventListener('click',()=>{ch
 $('pause').addEventListener('click',()=>state==='playing'?pause():state==='paused'?resume():null);
 $('restart').addEventListener('click',askRestart);
 window.addEventListener('keydown',e=>{
- if(e.target.closest?.('input,textarea'))return;
+ if(e.target.closest?.('input,textarea,select,[contenteditable],[role="dialog"],.mw-mini-aqua-top'))return;
  if(['1','2','3'].includes(e.key)){choose(Number(e.key)-1);return;}
  if(e.key==='p'||e.key==='P'||e.key==='Escape'){if(state==='playing')pause();else if(state==='paused'&&screen===pauseScreen)resume();return;}
  if(state!=='playing')return;
+ // Arrows and Space/Enter aim and drop only from the tank itself or a food button; links and other buttons keep their keys.
+ if(!(e.target===document.body||e.target===canvas||e.target.closest?.('.food')))return;
  const step=e.shiftKey?40:16,k={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
  if(k){e.preventDefault();reticle.show=true;reticle.x=cap(reticle.x+k[0],8,W-8);reticle.y=cap(reticle.y+k[1],8,sandY()-8);return;}
- if((e.key===' '||e.key==='Enter')&&!e.target.closest?.('button,a')&&(document.activeElement===canvas||document.activeElement===document.body)){e.preventDefault();reticle.show=true;drop(reticle.x,reticle.y);}
+ if((e.key===' '||e.key==='Enter')&&!e.target.closest?.('button')){e.preventDefault();reticle.show=true;drop(reticle.x,reticle.y);}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();previous=performance.now();});
 window.addEventListener('blur',pause);

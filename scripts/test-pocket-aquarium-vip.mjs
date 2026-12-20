@@ -56,9 +56,17 @@ try{
   if(view==="desktop"){
    // P13: keyboard play: 1/2/3 pick food, arrows aim, Space drops.
    await page.keyboard.press("3");const picked=await page.getAttribute(".food.active","data-food");
-   const stockBefore=await page.textContent("#stock");await page.locator("#sea").focus().catch(()=>{});
-   await page.keyboard.press("ArrowDown");await page.keyboard.press("Space");await page.waitForTimeout(150);
-   check("P13 keyboard picks food and drops it",picked==="2"&&(await page.textContent("#stock"))!==stockBefore,`food=${picked}`);
+   const pellets=()=>page.evaluate(()=>window.__PA_DEBUG__.peek().pellets.length);
+   await page.evaluate(()=>document.activeElement?.blur());const before=await pellets();
+   await page.keyboard.press("ArrowDown");await page.keyboard.press("Space");
+   const after=await pellets();
+   check("P13 keyboard picks food and drops it",picked==="2"&&after>before,`food=${picked}, pellets ${before}→${after}`);
+   // Arrow keys stay with a focused link or non-food button instead of being taken for aiming.
+   await page.evaluate(()=>{window.__arrowTaken=null;window.addEventListener("keydown",e=>{if(e.key==="ArrowDown")window.__arrowTaken=e.defaultPrevented;});});
+   await page.focus("#restart");await page.keyboard.press("ArrowDown");
+   const taken=await page.evaluate(()=>window.__arrowTaken);
+   check("P13 arrow keys are left alone while a button has focus",taken===false,"defaultPrevented="+taken);
+   await page.evaluate(()=>document.activeElement?.blur());
    // P8: pause key freezes the clock; restart asks first.
    await page.keyboard.press("p");const t1=await page.textContent("#time");await page.waitForTimeout(700);const t2=await page.textContent("#time");
    const paused=await page.locator("#resume").isVisible().catch(()=>false);
