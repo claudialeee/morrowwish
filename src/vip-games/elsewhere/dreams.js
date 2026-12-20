@@ -89,6 +89,7 @@ const V={
  nextTry:L("下一张可以试：","Try next: "),
  complete:L("这一生的 10 张明信片全部集齐。","All 10 postcards of this life collected."),
  almost:L("差一点：「%t」","Almost: “%t”"),
+ recapAlmost:L("这一生差一点就走到了这一步","This life fell just short of it"),
  shortBy:L("这一生分得太散：攒得最多的%r也只有 %m 点，至少要 3 点才能收下它的明信片。多选几次同一种收获就能做到。","This life was spread thin: your top strength, %r, had only %m; its postcard needs 3. Choose the same kind more often."),
  legendNeed:L("传奇结局需要：最多的那一项至少 4 点，并找到第 3–5 幕藏着的 ✦。","Legendary needs 4 of your top strength and the hidden ✦ in moments 3–5."),
  legendTokyo:L("传奇结局需要：「%a」或「%b」成为最多的一项并至少 4 点、另一项至少 2 点，并找到第 3–5 幕藏着的 ✦。","Legendary needs %a or %b as your top strength at 4, 2 of the other, and the hidden ✦ in moments 3–5."),
@@ -444,6 +445,7 @@ function finish(){
   track("ending_view",{world:state.id,lifeDirection:decision.n,routeVector:state.history.map(c=>c.index+1).join("-"),outcome:decision.quality});
   window.DreamAudio?.fx("ending");
  }
+ // A near-miss finale never happened, so its recap line doesn't print the success text.
  const audit=state.history.filter((c,i)=>i===0||i===4);
  const livedMoments=state.history.slice(1,4).filter(Boolean);
  const personalEnding='<div class="life-ending-moments"><strong>'+(lang==='zh'?'只有你的选择，才有的这些瞬间':'THE MOMENTS YOUR CHOICES CREATED')+'</strong>'+
@@ -458,7 +460,7 @@ function finish(){
  parkSettings();
  $("#home").hidden=true;$("#game").hidden=true;$("#ending").hidden=false;
  $("#game").replaceChildren();
- $("#ending").innerHTML='<div class="game-top"><button class="ghost-btn" data-home>← '+Qe("home")+'</button><span>'+esc(T(m.place))+'</span><div class="game-tools"><span> '+esc(T(V.atlas))+' </span>'+(window.DreamAudio?.controls()||"")+'</div></div><div class="ending-art" style="--ending-accent:'+m.color+'">'+art(m.id)+'<span>'+(winning?Qe("collected"):Qe("notCollected"))+'</span></div><div class="ending-paper case-report"><span class="case-grade '+decision.quality+'">'+copies+'</span><span class="kicker">'+Qe("ending")+'</span><h1'+(winning?'':' class="ending-almost"')+'>'+(winning?esc(T(decision.entry[0])):fill(T(V.almost),{t:esc(T(decision.entry[0]))}))+'</h1><div class="ending-route-label">'+(lang==="zh"?"你选择的旅程 · ":"YOUR JOURNEY · ")+esc(T(pathTitle))+'</div>'+'<p>'+resultHtml+'</p>'+variantHtml+progress+(winning?strengthNote(decision):'')+personalEnding+(winning?'<div class="case-verdict">'+esc(T(decision.detail))+'</div>':'')+'<div class="case-summary"><strong>'+Qe("earned")+'</strong>'+counters()+'<div class="case-key-actions"><span>'+Qe("recap")+'</span>'+audit.map(c=>'<p>• '+esc(T(c.title))+' — '+esc(T(c.result))+'</p>').join("")+'</div></div><div class="end-actions"><button class="big-btn" data-retry>'+Qe("replay")+' ↺</button><button class="outline-btn" data-random>'+Qe("another")+' ↗</button><button class="outline-btn" data-share>'+Qe("share")+'</button></div></div>';
+ $("#ending").innerHTML='<div class="game-top"><button class="ghost-btn" data-home>← '+Qe("home")+'</button><span>'+esc(T(m.place))+'</span><div class="game-tools"><span> '+esc(T(V.atlas))+' </span>'+(window.DreamAudio?.controls()||"")+'</div></div><div class="ending-art" style="--ending-accent:'+m.color+'">'+art(m.id)+'<span>'+(winning?Qe("collected"):Qe("notCollected"))+'</span></div><div class="ending-paper case-report"><span class="case-grade '+decision.quality+'">'+copies+'</span><span class="kicker">'+Qe("ending")+'</span><h1'+(winning?'':' class="ending-almost"')+'>'+(winning?esc(T(decision.entry[0])):fill(T(V.almost),{t:esc(T(decision.entry[0]))}))+'</h1><div class="ending-route-label">'+(lang==="zh"?"你选择的旅程 · ":"YOUR JOURNEY · ")+esc(T(pathTitle))+'</div>'+'<p>'+resultHtml+'</p>'+variantHtml+progress+(winning?strengthNote(decision):'')+personalEnding+(winning?'<div class="case-verdict">'+esc(T(decision.detail))+'</div>':'')+'<div class="case-summary"><strong>'+Qe("earned")+'</strong>'+counters()+'<div class="case-key-actions"><span>'+Qe("recap")+'</span>'+audit.map((c,i)=>'<p>• '+esc(T(c.title))+' — '+esc(T(i===1&&!winning?V.recapAlmost:c.result))+'</p>').join("")+'</div></div><div class="end-actions"><button class="big-btn" data-retry>'+Qe("replay")+' ↺</button><button class="outline-btn" data-random>'+Qe("another")+' ↗</button><button class="outline-btn" data-share>'+Qe("share")+'</button></div></div>';
  placeStorySettings("#ending");
  window.DreamAudio?.sync();closeToTop();
 }
