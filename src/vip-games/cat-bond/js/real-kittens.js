@@ -394,6 +394,12 @@
     }else{
       ctx.drawImage(art.image,art.sx,art.sy,art.sw,art.sh,...dest);
     }
+    // VIP Journal charm hangs from this cat's collar.
+    if(o.charm&&breedLoaded&&window.CBBreedFeatures){
+      const neck=window.CBBreedFeatures.neck((BREED_LOOKS[o.species?.id]||BREED_LOOKS.tangyuan)[0]);
+      if(neck)window.CBBreedFeatures.charm(ctx,dest[0]+(neck[0]+4)/110*dest[2],dest[1]+(neck[1]+7)/130*dest[3],
+        o.charm.shape,o.charm.color,Math.max(1.1,dest[2]/110*1.7));
+    }
     // No floating emoji hearts around running world cats. Affection
     // is communicated by physical body motion instead of sticker overlays.
     if(gr?.gem){

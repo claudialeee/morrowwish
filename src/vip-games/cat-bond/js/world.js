@@ -191,7 +191,7 @@ class CatEntity {
       stride: playful?this.stride+this.t*4:this.stride,
       pose: atPlay?(use?use.pose:(sleepy?'sleep':'play')):this.pose,
       mood: atPlay?(sleepy?'sleepy':'happy'):this.mood(),
-      growth: growthForm,
+      growth: growthForm, charm: window.CBJournal?.charmOf?.(this.cat),
     });
     // name + level tag
     ctx.save();

@@ -7540,7 +7540,7 @@ class CaptureBattle {
         species:sp2,scale:this.catScale(isMe?'active':'ally')*(tf.cat?.species==='senlin'?1.4:1),face:visualFace,t:tf.t||this.t,
         pose:visualPose,motion:route?1:(tf.moving?.86:0),
         stride:route?this.duoRun.age*26:tf.t*13,mood:'happy',
-        growth:window.Growth?.visual(tf.cat)||null
+        growth:window.Growth?.visual(tf.cat)||null,charm:window.CBJournal?.charmOf?.(tf.cat)
       });
       if (tf.inv > 0) {
         // Invulnerability cue is OUTSIDE the cat face: no ghosting/dark mask.
