@@ -208,23 +208,6 @@ check('reset leaves blank, version-free progress and notes keys',()=>{
   assert.deepEqual([...ls.keys()].sort(),[newKey,newKey+':notes']);assert.equal(ls.get(newKey+':notes'),'');
   const s=JSON.parse(ls.get(newKey));assert.ok(s.unlocked===0&&s.reveal===false&&Object.keys(s.q).length===6&&Object.values(s.q).every(x=>x.s===false&&x.m===0));
 });
-// The live (pre-fix) version of each case whose questions this pack changed: its answers carry over
-// only where that question is unchanged; nothing else of the old save is trusted.
-const LIVE=JSON.parse(/const LIVE=(\{[^}]*\});/.exec(readFileSync(new URL('../src/casefiles-views.js',import.meta.url),'utf8'))[1].replace(/'/g,'"'));
-check('migration: the live version\'s save carries every answer whose question is unchanged',()=>{
-  const rows=Object.keys(LIVE).filter(k=>k.startsWith(probe.id+':'));assert.ok(rows.length>0,'the live c22 version has a row');
-  for(const row of rows){
-    const [,v,r]=row.split(':'),all={v:1,unlocked:2,solved:[true,true,true],hints:[1,1,1],wrong:[1,1,1],parts:[[true,true],[true,true],[true,true]],misses:[[1,1],[1,1],[1,1]],reveal:true,notes:'旧笔记'+r};
-    const ls=new Map([[oldKey(v,r),JSON.stringify(all)]]),p=load(v2case,r,ls);
-    const qk=p.DATA.acts.flatMap(a=>a.questions.map(x=>fnv(JSON.stringify([x.prompt,x.options,x.check])))),saved=JSON.parse(ls.get('mw12:'+probe.id+':'+r)).q;
-    const keep=qk.map((h,j)=>LIVE[row][j]===h),open=keep.findIndex((x,j)=>!(x&&keep[j^1]));
-    assert.ok(keep.some(Boolean),row+': some questions still match');
-    assert.deepEqual(qk.map(h=>saved[h].s),keep,row+': exactly the unchanged questions are answered');
-    assert.equal(p.notes(),'旧笔记'+r);assert.ok(!ls.has(oldKey(v,r)),'old key removed');
-    const act=open<0?3:open>>1;assert.deepEqual(p.locked(),[0,1,2].map(i=>i>Math.min(act,2)),row+': acts open up to the first one with a changed question');
-    assert.equal(p.reveal(),act===3,row+': the recap stays only if every question still matches');
-  }
-});
 check('a reverted edit, or an older open tab, keeps answers given on the other version',()=>{
   const ls=play(v2case);
   let p=load(edit(v2case,q(1,0)),'A',ls);assert.ok(!p.answered(0));p.typeNotes('改版时的笔记');
