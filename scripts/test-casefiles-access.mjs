@@ -305,7 +305,7 @@ console.log('Retired unrelated panels and snow-case audio mapping verified.');
 // duplicate of the 24-case shelf. It must never link back to its own gate.
 // A case packed by scripts/casefiles12-pack.mjs (content.selected) is rendered at
 // serve time by the shared renderer; any other case keeps its legacy pages.
-const TOP12=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c16'];
+const TOP12=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c25'];
 const pack=await import('./casefiles12-pack.mjs');
 const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,'0')};
 const escHTML=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -545,7 +545,7 @@ function packedContract(slug,json,pages){
 // Twelve-case packer on a synthetic fixture (never deployed): validation port,
 // deterministic shard, lossless unpack, serve-time render and isolation.
 const FIXTURE={
-  slug:'c16',title:'钟楼少敲了一下',genre:'民国｜测试样卷',shelf:'反常谜面',difficulty:'入门',
+  slug:'c25',title:'钟楼少敲了一下',genre:'民国｜测试样卷',shelf:'反常谜面',difficulty:'入门',
   lead:'九月十五日夜里，镇上当铺的后窗被人砸开，柜里少了一只金怀表。韩掌柜一口咬定，他是听见钟楼敲足十二下才下楼的。可那天夜里，看钟人的孙女在墙上只划了十一道。',
   credit:'',
   roles:{
@@ -617,21 +617,21 @@ const FIXTURE={
   }
 };
 const fixtureShard=pack.readShard(pack.packCase(FIXTURE));
-const fixtureContent={...CASEFILES_CONTENT,selected:{...CASEFILES_CONTENT.selected,c16:{title:fixtureShard.meta.title,meta:fixtureShard.meta,gzip:fixtureShard.gzip}}};
+const fixtureContent={...CASEFILES_CONTENT,selected:{...CASEFILES_CONTENT.selected,c25:{title:fixtureShard.meta.title,meta:fixtureShard.meta,gzip:fixtureShard.gzip}}};
 const cf=(p,opt={},env={CASEFILES_ACCESS_SHA256:hash(key)})=>serve(new Request(host+p,opt),env,fixtureContent,CASEFILES_VIEWS);
 {
-  assert.deepEqual(pack.validateCase(FIXTURE,'c16'),{errors:[],warnings:[]});
+  assert.deepEqual(pack.validateCase(FIXTURE,'c25'),{errors:[],warnings:[]});
   const source=pack.packCase(FIXTURE);
   assert.equal(source,pack.packCase(structuredClone(FIXTURE)),'packing is deterministic');
-  assert.match(source,/^export const CASEFILES12_PAYLOAD_C16 = \{"slug":"c16","meta":\{[^\n]*\},"gzip":"[A-Za-z0-9+\/]+=*"\};\n$/);
+  assert.match(source,/^export const CASEFILES12_PAYLOAD_C25 = \{"slug":"c25","meta":\{[^\n]*\},"gzip":"[A-Za-z0-9+\/]+=*"\};\n$/);
   assert.deepEqual(fixtureShard.meta,{title:FIXTURE.title,genre:FIXTURE.genre,lead:FIXTURE.lead,shelf:FIXTURE.shelf,difficulty:FIXTURE.difficulty});
   const gz=Buffer.from(fixtureShard.gzip,'base64');
   assert.deepEqual([...gz.subarray(0,2),...gz.subarray(4,8),gz[9]],[0x1f,0x8b,0,0,0,0,3],'gzip header carries no timestamp');
   assert.deepEqual(pack.unpackShard(source),FIXTURE,'pack -> unpack is lossless');
   assert.deepEqual(pack.unpackShard(source),pack.canonicalCase(FIXTURE));
   assert.ok(!gunzipSync(gz).toString('utf8').includes('<'),'shard stores case JSON, not HTML');
-  assert.equal(pack.readShard('export const CASEFILES12_PAYLOAD_C16 = null;\n'),null);
-  assert.throws(()=>pack.unpackShard('export const CASEFILES12_PAYLOAD_C16 = null;\n'),/placeholder/);
+  assert.equal(pack.readShard('export const CASEFILES12_PAYLOAD_C25 = null;\n'),null);
+  assert.throws(()=>pack.unpackShard('export const CASEFILES12_PAYLOAD_C25 = null;\n'),/placeholder/);
   assert.throws(()=>pack.readShard('export const CASEFILES12_PAYLOAD_C22 = '+JSON.stringify({...fixtureShard})+';\n'),/malformed/);
   TOP12.forEach((slug,i)=>{
     const file='src/casefiles-payload-'+(15+i)+'.js',shard=pack.readShard(readFileSync(new URL('../'+file,import.meta.url),'utf8'));
@@ -641,7 +641,7 @@ const cf=(p,opt={},env={CASEFILES_ACCESS_SHA256:hash(key)})=>serve(new Request(h
   });
   const rejects=(edit,message)=>{
     const d=structuredClone(FIXTURE);edit(d);
-    const {errors}=pack.validateCase(d,'c16');
+    const {errors}=pack.validateCase(d,'c25');
     assert.ok(errors.includes(message),'expected "'+message+'", got: '+errors.join(' | '));
     assert.throws(()=>pack.packCase(d),/cannot be packed/);
   };
@@ -658,11 +658,11 @@ const cf=(p,opt={},env={CASEFILES_ACCESS_SHA256:hash(key)})=>serve(new Request(h
   rejects(d=>{d.roles.B.name=d.roles.A.name;},'roles need different names');
   rejects(d=>{d.reveal.ending=d.reveal.ending.replace(/\n\n/g,'');},'reveal.ending missing or single paragraph');
   rejects(d=>{d.reveal.timeline.length=4;},'timeline 5-10 {when,what}');
-  assert.ok(pack.validateCase({...structuredClone(FIXTURE),notes:'x'},'c16').warnings.includes('pack: unknown field notes is not packed'));
+  assert.ok(pack.validateCase({...structuredClone(FIXTURE),notes:'x'},'c25').warnings.includes('pack: unknown field notes is not packed'));
 
   const built=pack.buildCase(FIXTURE).pages,served={};
   for(const file of ['start.html','a.html','b.html']){
-    const p='/casefiles12/c16/'+file,res=await cf(p,authenticated);
+    const p='/casefiles12/c25/'+file,res=await cf(p,authenticated);
     assert.equal(res.status,200,p);
     assert.equal(res.headers.get('Content-Type'),'text/html; charset=utf-8');
     assert.match(res.headers.get('Cache-Control'),/no-store/);
@@ -674,25 +674,25 @@ const cf=(p,opt={},env={CASEFILES_ACCESS_SHA256:hash(key)})=>serve(new Request(h
   }
   assert.equal(served['a.html'],built['a.html'],'served A page is the renderer output');
   assert.equal(served['b.html'],built['b.html'],'served B page is the renderer output');
-  assert.equal(served['start.html'],built['start.html'].replace('<div class="index">案卷 16</div>','<div class="index">案卷 12</div>'));
-  packedContract('c16',FIXTURE,served);
-  assert.equal((await cf('/casefiles12/c16/',authenticated)).headers.get('Location'),'/casefiles12/c16/start.html');
-  assert.equal((await cf('/casefiles12/c16/start.html?role=b',authenticated)).status,200);
-  assert.equal((await cf('/casefiles12/c16/read.html',authenticated)).status,404);
+  assert.equal(served['start.html'],built['start.html'].replace('<div class="index">案卷 25</div>','<div class="index">案卷 12</div>'));
+  packedContract('c25',FIXTURE,served);
+  assert.equal((await cf('/casefiles12/c25/',authenticated)).headers.get('Location'),'/casefiles12/c25/start.html');
+  assert.equal((await cf('/casefiles12/c25/start.html?role=b',authenticated)).status,200);
+  assert.equal((await cf('/casefiles12/c25/read.html',authenticated)).status,404);
   assert.equal(CASEFILES_VIEWS.selectedPage(pack.canonicalCase(FIXTURE),'read.html'),null);
   // The 24-case route and the other eleven twelve-case pages never see the rewrite.
   for(const file of ['start.html','a.html','b.html'])
-    assert.equal(await(await cf('/casefiles/c16/'+file,authenticated)).text(),await(await c('/casefiles/c16/'+file,authenticated)).text());
+    assert.equal(await(await cf('/casefiles/c25/'+file,authenticated)).text(),await(await c('/casefiles/c25/'+file,authenticated)).text());
   assert.equal(await(await cf('/casefiles/library/',authenticated)).text(),await(await c('/casefiles/library/',authenticated)).text());
   for(const file of ['start.html','a.html'])
     assert.equal(await(await cf('/casefiles12/c22/'+file,authenticated)).text(),await(await c('/casefiles12/c22/'+file,authenticated)).text());
   // Library card comes from the shard meta; order and display numbering are unchanged.
   const shelf12=await(await cf('/casefiles12/library/',authenticated)).text();
   assert.deepEqual([...shelf12.matchAll(/class="card casecard"[^>]+href="\/casefiles12\/(c\d{2})\//g)].map(m=>m[1]),TOP12);
-  const card=(shelf12.match(/<a class="card casecard"[^>]*href="\/casefiles12\/c16\/">[\s\S]*?<\/a>/)||[''])[0];
+  const card=(shelf12.match(/<a class="card casecard"[^>]*href="\/casefiles12\/c25\/">[\s\S]*?<\/a>/)||[''])[0];
   for(const s of ['data-mood="反常谜面"','data-difficulty="入门"','data-find="12 12 '+FIXTURE.title,'<span>案卷 12</span>','<h2>'+FIXTURE.title+'</h2>','<strong>'+FIXTURE.lead+'</strong>'])
     assert.ok(card.includes(s),'fixture library card missing '+s);
-  assert.equal(CASEFILES_VIEWS.library(CASEFILES_CONTENT.catalog,null,{c16:fixtureShard.meta}),CASEFILES_VIEWS.library(CASEFILES_CONTENT.catalog,null),'meta never touches the 24-case library');
+  assert.equal(CASEFILES_VIEWS.library(CASEFILES_CONTENT.catalog,null,{c25:fixtureShard.meta}),CASEFILES_VIEWS.library(CASEFILES_CONTENT.catalog,null),'meta never touches the 24-case library');
   assert.equal(CASEFILES_VIEWS.library(CASEFILES_CONTENT.catalog,TOP12,{}),CASEFILES_VIEWS.library(CASEFILES_CONTENT.catalog,TOP12),'no packed meta keeps the twelve-case library');
   console.log('Twelve-case packer: validation port, deterministic shard, lossless unpack, serve-time render, six own-role questions, shared six-entry recap and route isolation verified.');
 }
@@ -771,7 +771,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
   for(const slug of TOP12)for(const width of [390,320])runs.push({slug,width,serve:c,label:slug});
   runs.push({slug:'c22',width:1150,height:900,serve:c,label:'c22'});
   for(const slug of Object.keys(CASEFILES_CONTENT.selected))runs.push({slug,width:1280,height:900,serve:c,label:slug});
-  for(const width of [390,320])runs.push({slug:'c16',width,serve:cf,label:'fixture-c16',packed:true});
+  for(const width of [390,320])runs.push({slug:'c25',width,serve:cf,label:'fixture-c25',packed:true});
   try{
     for(const run of runs){
       const {slug,label}=run,viewport={width:run.width,height:run.height||844};
