@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {handleCasefilesRequest as serve} from '../src/casefiles-access.js';
 import {runContentCheck} from './check-casefiles12-content.mjs';
+import {steadyViolations} from './casefiles-steady-check.mjs';
 runContentCheck(); // twelve-case content rules; exits non-zero on any flag
 const host='https://morrowwish.pages.dev', base='/casefiles/empty-wedding-boat/';
 const key='1234567890abcdef';
@@ -844,12 +845,14 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           assert.ok(w<960||flow.hero.width<=700,id+' desktop cover keeps a reading-column width');
           assert.ok(await page.locator('#brief .lead').isVisible()&&await page.locator('#brief .identity').isVisible(),id+' case overview shown in full without a tap');
           assert.ok(await page.locator('#notes').isVisible()&&await page.locator('#notes').isEditable(),id+' notes box is visible and writable');
+          if(w<960)assert.deepEqual(await steadyViolations(page),[],id+' phone: nothing folds or moves on its own');
           // Notes stay on this device, per case and per book: B starts empty after A wrote, and a reload keeps them.
           assert.equal(await page.locator('#notes').inputValue(),'',id+' notes start empty (the other book never shares them)');
           await page.locator('#notes').fill('笔记 '+role);await page.reload();
           assert.equal(await page.locator('#notes').inputValue(),'笔记 '+role,id+' notes survive a reload');
           assert.deepEqual(await page.locator('#task .ask > .label').allTextContents(),['这一幕你要答的题'],id+' plain question heading');
-          await page.locator('#task .to-brief').click();await page.waitForTimeout(150);
+          await page.locator('#task .to-brief').click();
+          await page.waitForFunction(()=>Math.abs(document.querySelector('#brief').getBoundingClientRect().y)<=2,null,{timeout:3000}).catch(()=>{});
           assert.ok(Math.abs((await page.locator('#brief').boundingBox()).y)<=2,id+' act links back to the case overview');
           await page.evaluate(()=>window.scrollTo(0,0));
           if(d.fmt===2){
@@ -899,7 +902,8 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
               if(i<2){
                 assert.ok((await page.locator('#task').innerText()).includes('等搭档也答对，再一起进下一幕。'),id+' soft gate');
                 assert.equal(await page.locator('#openReveal').count(),0,id+' no recap button before act 3');
-                await page.locator('#next').click();await page.waitForTimeout(200);
+                await page.locator('#next').click();
+                await page.waitForFunction(()=>Math.abs(document.querySelector('#progress').getBoundingClientRect().top)<=2,null,{timeout:3000}).catch(()=>{});
                 const top=await page.evaluate(()=>document.querySelector('#progress').getBoundingClientRect().top);
                 assert.ok(Math.abs(top)<=2,id+' next act scrolls to the act tabs: '+top);
                 assert.equal((await page.locator('.progress button.active .n').innerText()).trim(),ACTS[i+1]);
