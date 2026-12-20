@@ -298,7 +298,7 @@ function load(){
   // packed case (the only one whose questions are known to match), notes from every old save.
   const n=get(NOTES),old=raw&&n!==null?[]:legacy().map(k=>[k,obj(get(k))]).filter(x=>x[1]&&x[1].v===1);
   const same=old.find(x=>x[0]==='mw12:'+DATA.id+':'+DATA.v+':'+DATA.role);
-  moved=same?same[0]:null;
+  moved=same&&!raw?same[0]:null;
   if(!raw){
     const r=same&&same[1];
     if(r){

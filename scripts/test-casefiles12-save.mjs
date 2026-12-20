@@ -227,7 +227,7 @@ check('migrated notes: this case first within the box, and a failed notes write 
   p=load(v2case,'A',ls2,'notes');assert.equal(p.notes(),'旧笔记');assert.ok(ls2.has(oldKey(probe.v)),'notes write failed: old save kept');
   assert.ok(ls2.has('mw12:'+probe.id+':A')&&!ls2.has('mw12:'+probe.id+':A:notes'));
   p=load(v2case,'A',ls2);assert.equal(p.notes(),'旧笔记','notes come back on the next visit');assert.deepEqual(p.locked(),[false,false,true],'progress kept');
-  assert.ok(!ls2.has(oldKey(probe.v))&&ls2.get('mw12:'+probe.id+':A:notes')==='旧笔记','then migrated and the old save removed');
+  assert.equal(ls2.get('mw12:'+probe.id+':A:notes'),'旧笔记','then migrated');assert.ok(ls2.has(oldKey(probe.v)),'the old save stays: this visit did not use its answers');
 });
 check('a reverted edit after 60 set-aside answers still restores the newest one',()=>{
   const ls=play(v2case),k='mw12:'+probe.id+':A',s=JSON.parse(ls.get(k));
