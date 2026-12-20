@@ -1,8 +1,68 @@
 import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
+import {pathToFileURL} from "node:url";
 
+// Request paths that a proxy or the Pages static handler may decode to /vip/...
+// while missing a literal "/vip/*" route match: encoded or double-encoded
+// letters, encoded slashes and backslashes, doubled slashes and dot segments.
+export function encodedVipPaths({full=false,word="vip",targets=["_starbell/","_starbell/index.html","_starbell/release-version.json","%5Fstarbell/","%5fstarbell/index.html"]}={}){
+  const letters=[...word].map(c=>{const hex=c.charCodeAt(0).toString(16);return [c,"%"+hex,"%"+hex.toUpperCase(),"%25"+hex];});
+  // Every combination for short words; for longer ones, each single-letter encoding plus all-encoded forms.
+  let segments=[""];
+  if(word.length<=3)for(const options of letters)segments=[...new Set(segments.flatMap(s=>options.map(o=>s+o)))];
+  else segments=[...new Set([word,...letters.flatMap((options,i)=>options.map(o=>word.slice(0,i)+o+word.slice(i+1))),...[1,2,3].map(k=>letters.map(o=>o[k]).join(""))])];
+  const baseline="%"+word.charCodeAt(0).toString(16)+word.slice(1);
+  const separators=["/","%2F","%2f","%252F","%5C","%5c","//"];
+  const prefixes=["","/","/.","/%2e","/%2E","/x/..","/x/%2e%2e"];
+  const paths=new Set();
+  for(const segment of segments)for(const separator of separators)for(const prefix of prefixes)for(const target of targets){
+    // The bounded live sample varies one dimension at a time around /%76ip/_starbell/.
+    const varied=[segment!==baseline,separator!=="/",prefix!=="",target!==targets[0]].filter(Boolean).length;
+    if(full||varied<=1)paths.add(prefix+"/"+segment+separator+target);
+  }
+  for(const path of paths)if(path.startsWith("/"+word+"/"))paths.delete(path);
+  return [...paths];
+}
+
+// Anonymous probe: every encoded alias of /vip and of the store must be refused by
+// the Worker itself (its text/plain 404), proving it was routed past the static handler.
+async function probeEncodedPaths(origin){
+  const name=crypto.randomUUID().replace(/-/g,"");
+  const paths=[...encodedVipPaths(),...encodedVipPaths({word:"vipstore",targets:[name+"/",name+"/index.html"]}),"/vipstore/"+name+"/"];
+  const failures=[],sent=new Set();
+  for(const path of paths){
+    // fetch() normalizes dot segments; probe each distinct request once.
+    const href=new URL(origin+path).href;if(sent.has(href))continue;sent.add(href);
+    const response=await fetch(href,{signal:AbortSignal.timeout(15000)});
+    const type=response.headers.get("content-type")||"";
+    if(response.status<400||!/^text\/plain/i.test(type))failures.push(path+" HTTP "+response.status+" "+type);
+    await response.body?.cancel();
+  }
+  // fetch() rewrites "\\" and %2e segments; send these bytes as-is.
+  const url=new URL(origin),client=url.protocol==="https:"?https:http;
+  const rawGet=path=>new Promise((resolve,reject)=>{const r=client.request({host:url.hostname.replace(/^\[|\]$/g,""),port:url.port||undefined,path,method:"GET",timeout:15000},res=>{res.resume();resolve({status:res.statusCode,type:res.headers["content-type"]||""});});r.on("timeout",()=>r.destroy(new Error("timeout")));r.on("error",reject);r.end();});
+  const raw=["/%2e/vipstore/"+name+"/","/%2e/%76ip/_starbell/","/%76ipstore/"+name+"/%","/%76ip/_starbell/index.html%zz"];
+  for(const path of raw){
+    const {status,type}=await rawGet(path);
+    if(status<400||!/^text\/plain/i.test(type))failures.push("raw "+path+" HTTP "+status+" "+type);
+  }
+  // "/\\..." is not Worker-routed; it is safe only while the static handler keeps "\\" literal.
+  const canary=[await rawGet("/hub.css"),await rawGet("/\\hub.css")];
+  if(canary[0].status!==200||canary[1].status<400)failures.push("static handler folds \\ into / (/hub.css "+canary[0].status+", /\\hub.css "+canary[1].status+")");
+  if(failures.length){
+    for(const failure of failures)console.error("VIP ENCODED PATH NOT REFUSED BY WORKER: "+failure);
+    throw new Error(failures.length+" encoded VIP path(s) were not refused by the Worker.");
+  }
+  console.log("Anonymous encoded /vip and store paths refused by the Worker: "+sent.size+" distinct requests; "+raw.length+" raw-byte spellings refused; static handler keeps \\ literal.");
+}
+
+async function main(){
 const [originArg, cookieFile] = process.argv.slice(2);
-if (!originArg || !cookieFile) throw new Error("Usage: node scripts/test-vip-live-assets.mjs <origin> <curl-cookie-jar>");
+if (!originArg || !cookieFile) throw new Error("Usage: node scripts/test-vip-live-assets.mjs <origin> <curl-cookie-jar|--encoded-only>");
 const origin = new URL(originArg).origin;
+await probeEncodedPaths(origin);
+if (cookieFile === "--encoded-only") return;
 const jar = fs.readFileSync(cookieFile, "utf8").split(/\r?\n/);
 const cookieLine = jar.find(line => line && (!line.startsWith("#") || line.startsWith("#HttpOnly_")) && line.split("\t").at(-2) === "mw_vip");
 if (!cookieLine) throw new Error("VIP session cookie was not found in the curl cookie jar.");
@@ -67,3 +127,5 @@ if (failures.length) {
   throw new Error(failures.length + " VIP game asset request(s) failed.");
 }
 console.log("VIP live asset verification passed for all eight games (" + checked.size + " unique resource URLs).");
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

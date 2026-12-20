@@ -6,7 +6,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {execFileSync,spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 
 
 // Cache only the exact accepted static bundle, never the preview Worker,
@@ -112,17 +112,45 @@ export async function stageStarbellProduction(out,options={}){
 }
 
 // Independent VIP source pin. When both versions use the same accepted commit,
- // reuse the verified public build bytes instead of rebuilding the game twice.
-export async function stageStarbellVip(out){
-  const pin=JSON.parse(fs.readFileSync(new URL('./starbell-vip-pin.json',import.meta.url),'utf8'));
-  const publicPin=JSON.parse(fs.readFileSync(new URL('./starbell-production-pin.json',import.meta.url),'utf8'));
-  const dest=path.join(out,'vip','_starbell');
+// reuse the verified public build bytes instead of rebuilding the game twice.
+// The bundle goes to a random top-level store named only in _worker.js, never
+// under vip/: Pages decodes /%76ip/ to /vip/ after the literal /vip/* route check.
+export const VIP_STORE_PATTERN=/^vipstore\/[0-9a-f]{32}$/;
+export const newVipStore=()=>'vipstore/'+randomBytes(16).toString('hex');
+// Pages matches these against the raw path but serves the decoded one. /v*, /V*, /%*
+// and //* send every spelling that could decode to /vip or /vipstore to the Worker.
+export const workerRouteIncludes=['/api/*','/go/*','/starbell','/starbell/_api','/starbell/_api/*','/v*','/V*','/%*','//*','/casefiles','/casefiles/*','/casefiles10','/casefiles10/*','/casefiles12','/casefiles12/*'];
+export const routeInvokesWorker=raw=>workerRouteIncludes.some(r=>r.endsWith('*')?raw.startsWith(r.slice(0,-1)):raw===r);
+export async function stageStarbellVip(out,store,options={}){
+  if(!VIP_STORE_PATTERN.test(store??''))throw Error('VIP store must be a random vipstore/<32 hex> directory: '+store);
+  const pin=options.pin??JSON.parse(fs.readFileSync(new URL('./starbell-vip-pin.json',import.meta.url),'utf8'));
+  const publicPin=options.publicPin??JSON.parse(fs.readFileSync(new URL('./starbell-production-pin.json',import.meta.url),'utf8'));
+  const dest=path.join(out,store);
   if(JSON.stringify(pin)===JSON.stringify(publicPin)){
     validateStage(path.join(out,'starbell'),pin);
     fs.rmSync(dest,{recursive:true,force:true});
     fs.cpSync(path.join(out,'starbell'),dest,{recursive:true});
   }else await stageStarbellProduction(out,{pin,dest});
   validateStage(dest,pin);
+}
+// Fail the build if VIP files sit under the decodable vip/ namespace, or if any
+// static file other than the Worker names the store.
+export function assertVipStaticIsolation(out,store){
+  const files=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.join(dir,e.name)]);
+  const vipFiles=fs.existsSync(path.join(out,'vip'))?files(path.join(out,'vip')).map(f=>path.relative(out,f).split(path.sep).join('/')):[];
+  const extra=vipFiles.filter(f=>f!=='vip/index.html');
+  const workerOnly=fs.readdirSync(out).filter(n=>/^[vV%]/.test(n)&&n!=='vip'&&n!=='vipstore');
+  if(workerOnly.length)throw Error('Static entries under the Worker-owned /v* or /%* routes would bypass the CDN: '+workerOnly.join(', '));
+  if(extra.length)throw Error('Only the public login page may be in the static VIP namespace: '+extra.slice(0,3).join(', '));
+  const storeFiles=files(path.join(out,'vipstore')).map(f=>path.relative(out,f).split(path.sep).join('/'));
+  if(storeFiles.some(f=>!f.startsWith(store+'/')))throw Error('Only the current VIP store may be in vipstore/');
+  const name=Buffer.from(store.slice('vipstore/'.length));
+  for(const file of files(out)){
+    const rel=path.relative(out,file).split(path.sep).join('/');
+    if(rel.startsWith(store+'/')||rel==='_worker.js')continue;
+    if(/\.(?:html?|js|mjs|css|json|webmanifest|xml|txt|svg|map)$|(?:^|\/)_(?:headers|redirects|routes\.json)$/i.test(file)&&fs.readFileSync(file).includes(name))
+      throw Error('A static file outside _worker.js names the VIP store name: '+path.relative(out,file));
+  }
 }
 export function assertPagesAssetBudget(root){
   let count=0;

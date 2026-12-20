@@ -1,6 +1,113 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {handleVipRequest} from "../src/vip-access.js";
+import fs,{readFileSync} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {randomBytes} from "node:crypto";
+import * as vipAccess from "../src/vip-access.js";
+import * as starbellStage from "./stage-starbell-production.mjs";
+import {encodedVipPaths} from "./test-vip-live-assets.mjs";
+const {handleVipRequest}=vipAccess;
+
+// Static output isolation: Pages matches _routes.json against the raw path, but its
+// static handler decodes it, so /%76ip/... skips the Worker and reads out/vip/.
+// Model every such decoding and require that no VIP bundle file is reachable.
+function staticCandidates(raw){
+  const found=new Set();let current=raw.split(/[?#]/)[0];
+  for(let round=0;round<4;round++){
+    for(const variant of [current,current.toLowerCase()]){
+      try{found.add(decodeURIComponent(new URL(variant.replace(/\\/g,"/").replace(/\/{2,}/g,"/"),"https://pages.invalid").pathname));}catch{}
+    }
+    let next;try{next=decodeURIComponent(current);}catch{break;}
+    if(next===current)break;current=next;
+  }
+  return found;
+}
+function staticFile(root,decoded){
+  const rel=decoded.replace(/^\/+/,"");
+  for(const name of decoded.endsWith("/")?[rel+"index.html"]:[rel,rel+"/index.html",rel+".html"]){
+    const file=path.resolve(root,name);
+    if(file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())return path.relative(root,file).split(path.sep).join("/");
+  }
+  return null;
+}
+const vipPin=JSON.parse(readFileSync(new URL("./starbell-vip-pin.json",import.meta.url),"utf8"));
+const stageRoot=fs.mkdtempSync(path.join(os.tmpdir(),"mw-vip-stage-"));
+try{
+  const write=(rel,body)=>{const file=path.join(stageRoot,rel);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,body);};
+  write("starbell/index.html",'<body data-source-sha="'+vipPin.sha+'" data-release-environment="production"><script>"starbell-preview-session"</script><script src="/starbell/_shared/telemetry.js?v='+vipPin.sha+'"></script>');
+  write("starbell/assets/combat/ritual-luna-casting.webp","webp");
+  write("starbell/manifest.webmanifest",JSON.stringify({scope:"/starbell/"}));
+  const version=JSON.stringify({sha:vipPin.sha,verifiedPreviewRun:vipPin.previewRun,latestEquivalentSource:vipPin.latestEquivalentSource,latestAcceptanceRun:vipPin.latestAcceptanceRun,storage:"local-only",productionApis:false})+"\n";
+  write("starbell/release-version.json",version);write("starbell/preview-version.json",version);
+  write("vip/index.html","<h1>VIP login</h1>");
+  const store="vipstore/"+randomBytes(16).toString("hex");
+  await starbellStage.stageStarbellVip(stageRoot,store,{pin:vipPin,publicPin:vipPin});
+  const attacks=encodedVipPaths({full:true});
+  assert.ok(attacks.length>1000,"the encoded-path model covers every combination");
+  assert.ok(staticCandidates("/%76ip/_starbell/").has("/vip/_starbell/"),"the static model decodes like Pages");
+  const leaks=[];
+  for(const attack of attacks)for(const decoded of staticCandidates(attack)){
+    const served=staticFile(stageRoot,decoded);
+    if(served&&((served.startsWith("vip/")&&served!=="vip/index.html")||served.startsWith(store+"/")))leaks.push(attack+" -> "+served);
+  }
+  assert.deepEqual(leaks.slice(0,5),[],leaks.length+" encoded /vip/ path(s) reach VIP files in the static output");
+  starbellStage.assertVipStaticIsolation(stageRoot,store);
+  // Request-level model of Pages, matched to the live probes of 2026-12-20: the edge
+  // resolves literal dot segments, then _routes is matched on the raw path; the static
+  // handler decodes (modelled up to 4 rounds, plus lower case), merges "//", but never
+  // resolves dot segments or turns "\\" into "/" (live traversal and backslash probes).
+  const staticKeys=raw=>{
+    const keys=new Set();let current=raw.split(/[?#]/)[0];
+    for(let round=0;round<4;round++){
+      for(const v of [current,current.toLowerCase()]){const k=v.replace(/\/{2,}/g,"/");if(!/\/\.{1,2}(?:\/|$)/.test(k))keys.add(k);}
+      let next;try{next=decodeURIComponent(current);}catch{break;}
+      if(next===current)break;current=next;
+    }
+    return keys;
+  };
+  const assets={async fetch(request){for(const k of staticKeys(new URL(request.url).pathname)){const f=staticFile(stageRoot,k);if(f)return new Response(fs.readFileSync(path.join(stageRoot,f)),{headers:{"X-File":f}});}return new Response("missing",{status:404});}};
+  const vipBytes=f=>f&&((f.startsWith("vip/")&&f!=="vip/index.html")||f.startsWith("vipstore/"));
+  // Literal "." and ".." segments only; %2e is left alone before routing (live probe).
+  const edgePath=raw=>{
+    const segments=[];for(const s of raw.split(/[?#]/)[0].split("/").slice(1)){if(s===".")continue;if(s===".."){segments.pop();continue;}segments.push(s);}
+    return "/"+segments.join("/")+(/\/\.{1,2}$/.test(raw)?"/":"");
+  };
+  async function anonymousRequest(raw){
+    const edge=edgePath(raw);
+    if(starbellStage.routeInvokesWorker(edge)){
+      const handled=await handleVipRequest(new Request("https://morrowwish.pages.dev"+edge),{VIP_ACCESS_CODE:"fixture",ASSETS:assets});
+      if(handled)return {status:handled.status,file:handled.headers.get("X-File")};
+    }
+    for(const k of staticKeys(edge)){const f=staticFile(stageRoot,k);if(f)return {status:200,file:f};}
+    return {status:404,file:null};
+  }
+  const hex=store.slice("vipstore/".length);
+  const storeAttacks=encodedVipPaths({full:true,word:"vipstore",targets:[hex+"/",hex+"/index.html",hex+"/release-version.json",hex+"/assets/combat/ritual-luna-casting.webp","","index.html"]});
+  assert.ok(storeAttacks.length>3000,"store spellings cover single-letter, mixed-case, double and full encodings");
+  const served=[];
+  const rawOdd=["/\\vipstore/"+hex+"/","/\\vip/_starbell/","/%76ipstore/"+hex+"/%","/%76ipstore/"+hex+"/index.html%zz","/vipstore/"+hex+"/%E0%A4%A"];
+  for(const raw of [...attacks,...storeAttacks,...rawOdd,"/"+store+"/","/"+store+"/index.html","/"+store+"/release-version.json"]){
+    const r=await anonymousRequest(raw);
+    if(vipBytes(r.file)||r.status<400)served.push(raw+" -> "+r.status+" "+r.file);
+  }
+  assert.deepEqual(served.slice(0,5),[],served.length+" anonymous request(s), including the exact store name, were not refused");
+  assert.equal((await anonymousRequest("/starbell/index.html")).file,"starbell/index.html","public Starbell stays static");
+  const names=new Set(Array.from({length:1000},starbellStage.newVipStore));
+  assert.equal(names.size,1000);for(const n of names)assert.match(n,starbellStage.VIP_STORE_PATTERN);
+  assert.equal(fs.readFileSync(path.join(stageRoot,store,"index.html"),"utf8"),fs.readFileSync(path.join(stageRoot,"starbell","index.html"),"utf8"));
+  for(const bad of ["vip/_starbell","starbell","vipstore/0123","vipstore-"+"0".repeat(32),"../vipstore/"+"0".repeat(32)])
+    await assert.rejects(starbellStage.stageStarbellVip(stageRoot,bad,{pin:vipPin,publicPin:vipPin}),/VIP store/,"guessable VIP store name refused: "+bad);
+  write("vip/_starbell/index.html","leak");
+  assert.throws(()=>starbellStage.assertVipStaticIsolation(stageRoot,store),/static VIP namespace/,"any extra file under out/vip/ fails the build");
+  fs.rmSync(path.join(stageRoot,"vip","_starbell"),{recursive:true});
+  write("hub.css","a{background:url(/"+store+"/x.webp)}");
+  assert.throws(()=>starbellStage.assertVipStaticIsolation(stageRoot,store),/store name/,"a static file naming the store fails the build");
+  fs.rmSync(path.join(stageRoot,"hub.css"));
+  write("vipstore/"+"f".repeat(32)+"/index.html","stale");
+  assert.throws(()=>starbellStage.assertVipStaticIsolation(stageRoot,store),/current VIP store/,"a stale or extra store fails the build");
+}finally{fs.rmSync(stageRoot,{recursive:true,force:true});}
+const STORE=vipAccess.VIP_STARBELL_STORE;
+assert.match(STORE,/^\/vipstore\/[0-9a-z]+\/$/);
 
 const secret="test-code-for-vip";
 const files=new Map([
@@ -10,11 +117,11 @@ const files=new Map([
  ["/game-fullscreen.js",new Response("window.fullscreen=true;",{headers:{"Content-Type":"application/javascript"}})],
  ["/cat-bond/manifest.webmanifest",new Response('{"start_url":"/cat-bond/"}',{headers:{"Content-Type":"application/manifest+json"}})]
 ]);
-const env={VIP_ACCESS_CODE:secret,ASSETS:{async fetch(request){const path=new URL(request.url).pathname;return files.get(path)||new Response("missing",{status:404});}}};
-files.set("/vip/_starbell/",new Response('<a href="/">Home</a><script src="/starbell/_shared/telemetry.js"></script><script>const save="starbell_web_catbond_save_v1";const official="https://morrowwish.vercel.app/starbell/";</script>',{headers:{"Content-Type":"text/html"}}));
-files.set("/vip/_starbell/_shared/telemetry.js",new Response('const route="/starbell/_api/preview-disabled";',{headers:{"Content-Type":"application/javascript"}}));
+const env={VIP_ACCESS_CODE:secret,ASSETS:{async fetch(request){const path=new URL(request.url).pathname;return files.get(path)?.clone()||new Response("missing",{status:404});}}};
+files.set(STORE,new Response('<a href="/">Home</a><script src="/starbell/_shared/telemetry.js"></script><script>const save="starbell_web_catbond_save_v1";const official="https://morrowwish.vercel.app/starbell/";</script>',{headers:{"Content-Type":"text/html"}}));
+files.set(STORE+"_shared/telemetry.js",new Response('const route="/starbell/_api/preview-disabled";',{headers:{"Content-Type":"application/javascript"}}));
 files.set("/starbell/",new Response("PUBLIC STARBELL"));
-files.set("/vip/_starbell/index.html",new Response(null,{status:308,headers:{Location:"/vip/_starbell/?mode=portrait"}}));
+files.set(STORE+"index.html",new Response(null,{status:308,headers:{Location:STORE+"?mode=portrait"}}));
 const req=(path,init={})=>new Request("https://morrowwish.pages.dev"+path,init);
 const originalCrazyGames=String.raw`const fromCrazyGames = /(^|\.)crazygames\.com$/.test("x");`;
 const originalEmbed=String.raw`const cgEmbed=/(?:^|\/\/)(?:[^/]*\.)?crazygames\.com(?:\/|$)/i.test("x");`;
@@ -45,6 +152,18 @@ assert.equal(await handleVipRequest(req("/starbell/"),env),null,"public Starbell
 assert.equal((await handleVipRequest(req("/vip/content/starbell/"),env)).status,401);
 assert.equal((await handleVipRequest(req("/vip/_starbell/"),env)).status,404);
 assert.equal((await handleVipRequest(req("/vip/_starbell/",{headers:{Cookie:cookieHeader}}),env)).status,404);
+for(const p of [STORE,STORE+"index.html",STORE+"release-version.json","/vipstore/","/vipstore"])for(const headers of [{},{Cookie:cookieHeader}])
+  assert.equal((await handleVipRequest(req(p,{headers}),env)).status,404,"direct request to the VIP store is refused: "+p);
+for(const p of ["/vip/%5Fstarbell/","/vip/content%2Fstarbell/","/vip/%63ontent/starbell/","/vip"+STORE])
+  assert.ok([401,404].includes((await handleVipRequest(req(p),env)).status),"encoded VIP alias reaching the Worker fails closed: "+p);
+// A lenient static decoder could still map these to VIP files; only the malformed rule refuses them.
+for(const p of ["/%76ipstore/"+STORE.slice(10)+"%","/%76ip/_starbell/index.html%zz","/vi%70/%E0%A4%A","//vip/%zz"])
+  assert.equal((await handleVipRequest(req(p),env))?.status,404,"undecodable spelling of a Worker-owned route fails closed: "+p);
+for(const p of ["/starbell/%zz","/casefiles/%zz"])assert.equal(await handleVipRequest(req(p),env),null,"undecodable public path is left to its own handler: "+p);
+for(const p of ["/vip/content/starbell/","/vip/content/starbell/index.html","/vip/content/starbell/_shared/telemetry.js"]){
+  const r=await handleVipRequest(req(p,{headers:{Cookie:cookieHeader}}),env);
+  assert.ok(![...r.headers.values()].some(v=>v.includes(STORE.slice(10,-1)))&&!(await r.text()).includes(STORE.slice(10,-1)),"store location never reaches the browser: "+p);
+}
 let star=await handleVipRequest(req("/vip/content/starbell/?mode=portrait",{headers:{Cookie:cookieHeader}}),env);
 assert.equal(star.status,200);
 const starHtml=await star.text();
