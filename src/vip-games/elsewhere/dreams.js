@@ -152,9 +152,11 @@ function node(){
  if(!state)return null;
  const c=story(state.id);
  if(state.stage===0)return c.intro;
- if(state.stage===4)return {...c.finale,choices:c.finale.routeChoices?.[state.route]||c.finale.choices,order:c.finale.routeOrder?.[state.route]};
+ if(state.stage===4)return {...c.finale,choices:c.finale.routeChoices?.[state.route]||c.finale.choices};
  return c.paths[state.route][state.stage-1];
 }
+// Each life deals its own on-screen order for every scene, so no slot can be learned as a strength.
+function shuffled(){const o=[0,1,2];for(let k=2;k>0;k--){const j=Math.floor(Math.random()*(k+1));[o[k],o[j]]=[o[j],o[k]]}return o}
 function isDream(id=state?.id){return !!story(id)}
 function localResource(kind,id=state?.id){return window.ELSEWHERE_VIBES?.[id]?.stats?.[kind]||Q[kind]}
 const resName=(kind,id)=>esc(T(localResource(kind,id)));
@@ -312,7 +314,7 @@ function openWorld(id,retry=false,push=true){
  if(!story(id))return;
  window.MWGamePix?.start();
  lastWorld=id;
- state={id,route:null,stage:0,selected:null,history:[],scores:{proof:0,allies:0,leverage:0},secret:false,seen:{},revealed:{},completed:false,runId:uid(),session:uid()};
+ state={id,route:null,stage:0,selected:null,history:[],scores:{proof:0,allies:0,leverage:0},secret:false,seen:{},revealed:{},completed:false,runId:uid(),session:uid(),shuffle:[0,1,2,3,4].map(shuffled)};
  window.DreamAudio?.setWorld(id);
  if(retry)track("life_restarted",{world:id});
  track("world_open",{world:id,resume:false});
@@ -359,7 +361,9 @@ function renderStage(){
  const m=meta(state.id),s=node(),i=state.stage,dream=isDream(),isTwist=[2,4].includes(i),sealed=isTwist&&!state.revealed[i]&&state.selected===null;
  const result=state.selected===null?null:s.choices[state.selected];
  const prior=state.history[i-1],controls=window.DreamAudio?.controls()||"";
- const chapterBody=i===4&&s.routeBodies?.[state.route]?s.routeBodies[state.route]:
+ // Moments 3–5 open on the body written for the pick just made.
+ const branch=i>=2&&prior?window.ELSEWHERE_SCENES?.[state.id]?.[state.route]?.[i-2]?.[prior.index]:null;
+ const chapterBody=branch?branch:i===4&&s.routeBodies?.[state.route]?s.routeBodies[state.route]:
   i>=2&&i<=3&&prior&&s.bodyByPrior?.[prior.index]?s.bodyByPrior[prior.index]:s.body;
  const continuity=prior?(s.links?.[prior.index]||prior.result):null;
  const storyBridge=!sealed&&continuity?'<p class="story-link life-causal-bridge"><b>'+(lang==='zh'?'你刚刚选择：':'YOUR LAST CHOICE:')+' '+esc(T(prior.title))+'</b> '+esc(T(continuity))+'</p>':'';
@@ -370,7 +374,7 @@ function renderStage(){
   '<div class="reveal-cta"><button class="big-btn" type="button" data-twist>'+Qe("reveal")+' ✧</button></div>':
   result?
    '<div class="impact"><span>'+Qe("result")+'</span><strong class="life-choice-made">'+esc(T(result.title))+'</strong><p>'+esc(T(result.result))+'</p>'+echoLine(i)+badge(result.gain)+'<button class="big-btn" type="button" data-continue>'+(i===4?Qe("endingNext"):Qe("next"))+' →</button></div>':
-   '<div class="choices-label life-specific-question">'+sceneQuestion+'</div>'+((i===1||i===2)&&window.ELSEWHERE_ECHOES?.[state.id]?.[state.route]?'<p class="echo-ahead">'+esc(T(V.echoAhead))+'</p>':'')+lifeAhead(i)+'<div class="choices">'+(s.order||[0,1,2]).map((n,slot)=>[s.choices[n],n,slot]).map(([a,n,slot])=>'<button class="choice" type="button" data-choice="'+n+'"><span class="choice-num">0'+(slot+1)+'</span><strong>'+esc(T(a.title))+choiceHint(a,i)+'</strong><span aria-hidden="true">↗</span>'+'</button>').join("")+'</div>';
+   '<div class="choices-label life-specific-question">'+sceneQuestion+'</div>'+((i===1||i===2)&&window.ELSEWHERE_ECHOES?.[state.id]?.[state.route]?'<p class="echo-ahead">'+esc(T(V.echoAhead))+'</p>':'')+lifeAhead(i)+'<div class="choices">'+state.shuffle[i].map((n,slot)=>[s.choices[n],n,slot]).map(([a,n,slot])=>'<button class="choice" type="button" data-choice="'+n+'"><span class="choice-num">0'+(slot+1)+'</span><strong>'+esc(T(a.title))+choiceHint(a,i)+'</strong><span aria-hidden="true">↗</span>'+'</button>').join("")+'</div>';
  const cover=sealed?'<button class="twist-curtain" type="button" data-twist aria-label="'+Qe("reveal")+'"><span class="curtain-eye">✧</span><small>'+Qe("twist")+'</small><strong>'+Qe("reveal")+'</strong><span aria-hidden="true">↗</span></button>':'';
  const secretButton=!sealed&&i>=2&&!(i===4&&state.selected!==null)?'<button class="secret-pin '+(state.secret?"is-found":"")+'" type="button" data-secret aria-label="'+Qe("findSecret")+'" title="'+Qe("findSecret")+'">✦</button>':'';
  const artTop='<div class="art-label"><span>'+esc(T(m.tag))+'</span><h2>'+esc(T(m.name))+'</h2></div>';
