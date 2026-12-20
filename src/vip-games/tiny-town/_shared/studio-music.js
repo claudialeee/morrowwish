@@ -11,7 +11,8 @@
    'tiny-town': {
      title:'Happy Whistling Ukulele',zh:'开心的口哨与尤克里里',genre:'bright acoustic',
      // VIP: bundled mono 80 kbps copy of the same CC0 recording (1.2 MB), so the paid game never depends on the third-party host.
-     url:'/tiny-town/_shared/audio/happy-whistling-ukulele-mono.mp3',
+     // h= is the file's sha256 prefix: it keys the browser copy, so update it whenever the mp3 changes.
+     url:'/tiny-town/_shared/audio/happy-whistling-ukulele-mono.mp3?h=3569b16887c59584',
      volume:.14
    },
    'flip-dash': {
@@ -74,10 +75,12 @@
   audio.addEventListener('playing',()=>{blocked=false;unavailable=false;sync()});
   audio.addEventListener('pause',()=>{if(enabled&&!document.hidden&&!audio.ended){blocked=!audio.error;sync()}});
   audio.addEventListener('error',()=>{
+   // A stored copy that will not decode is dropped and the network copy is used instead.
+   if(audio.src.startsWith('blob:')){caches.delete(CACHE).catch(()=>{});setSrc(audio,track.url);if(enabled&&gestureSeen)start(audio);return}
    // Optional local recorded-CC0 fallback for Cat Bond if the CDN is offline.
    if(slug==='cat-bond'&&!audio.dataset.catBondFallback){
      audio.dataset.catBondFallback='1';
-     audio.src=scene==='battle'?catalog['flip-dash'].url:catalog['tiny-town'].url;
+     setSrc(audio,scene==='battle'?catalog['flip-dash'].url:catalog['tiny-town'].url);
      audio.load();if(enabled&&gestureSeen)play();
      return;
    }
@@ -87,8 +90,13 @@
  }
  // VIP: the Worker sends no-store, so the track is kept in Cache Storage after the first fetch.
  // Later visits play it from there; any storage failure falls back to the network URL.
- const CACHE='mwvip-tiny-town-music-v1';
+ const CACHE='mwvip-tiny-town-music-'+new URL(track.url,location.href).searchParams.get('h');
  let sourcing=null;
+ function setSrc(player,src){
+  const old=player.getAttribute('src');
+  if(old&&old!==src&&old.startsWith('blob:'))URL.revokeObjectURL(old);
+  player.src=src;
+ }
  function resolveSource(){
   const net=track.url;
   if(!window.caches||!window.isSecureContext)return Promise.resolve(net);
@@ -122,7 +130,7 @@
   if(!gestureSeen)return false;
   const player=ensureAudio();
   if(!player.getAttribute('src')){
-   if(!sourcing)sourcing=resolveSource().then(src=>{player.src=src;if(enabled&&!document.hidden)start(player)});
+   if(!sourcing)sourcing=resolveSource().then(src=>{setSrc(player,src);if(enabled&&!document.hidden)start(player)});
    // A play() inside the tap unlocks the element on iOS for the play() that follows once the source is ready.
    try{player.play()?.catch?.(()=>{})}catch{}
    return true;
@@ -138,7 +146,7 @@
   if(duckTimer){clearTimeout(duckTimer);duckTimer=null;}
   if(audio){
    audio.pause();audio.dataset.catBondFallback='';
-   audio.src=active().url;audio.volume=active().volume;audio.load();
+   setSrc(audio,active().url);audio.volume=active().volume;audio.load();
   }
   unavailable=false;blocked=false;sync();
   if(enabled&&gestureSeen)play();
