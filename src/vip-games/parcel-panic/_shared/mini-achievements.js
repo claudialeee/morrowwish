@@ -34,6 +34,7 @@ const rules={
   B('trucks5','Five Trucks Out','送走五辆车','trucks',5),
   B('trucks15','Fleet Manager','车队调度员','trucks',15,1),
   B('holds5','Shelf Saver','暂存高手','holds',5),
+  B('early5','Road Reader','看路发车','early',5,1),
   B('express8','Express Lane','加急专线','express',8,1),
   B('mystery8','Box Reader','盲盒识别员','mystery',8,1),
   B('streak25','Unbroken Line','一气呵成','maxStreak',25,2),
@@ -61,7 +62,7 @@ const rules={
 const badges=rules[id];if(!badges)return;
 const key='mw:mini-achievements-v1:'+id;
 const priorKey=id==='pocket-aquarium'?'mw:pocket-aquarium:best-v2':'arcade-high-'+id;
-const fresh=()=>({shiftReached:0,dayDone:0,stars:0,perfects:0,trucks:0,holds:0,express:0,mystery:0,overtime:0,runs:0,best:0,duration:0,delivered:0,fed:0,grade:0,dodges:0,flips:0,gems:0,maxStreak:0,maxCombo:0,clean5:0,clean10:0,clear80:0,clear95:0,festival:0,unlocked:{}});
+const fresh=()=>({shiftReached:0,dayDone:0,stars:0,perfects:0,trucks:0,holds:0,early:0,express:0,mystery:0,overtime:0,runs:0,best:0,duration:0,delivered:0,fed:0,grade:0,dodges:0,flips:0,gems:0,maxStreak:0,maxCombo:0,clean5:0,clean10:0,clear80:0,clear95:0,festival:0,unlocked:{}});
 let state=fresh(),last=null,card=null,teaser=null,expanded=false;
 try{
  const p=JSON.parse(localStorage.getItem(key)||'null');
@@ -95,6 +96,7 @@ function requirement(b){
  case 'stars':return tr('拿到 '+b.goal+' 星评价','Earn '+b.goal+' stars for a day');
  case 'perfects':return tr('单局 '+b.goal+' 次完美分拣','Sort '+b.goal+' PERFECTs in one run');
  case 'trucks':return tr('单局送走 '+b.goal+' 辆货车','Send off '+b.goal+' trucks in one run');
+ case 'early':return tr('单局提前发车 '+b.goal+' 次','Send '+b.goal+' trucks early in one run');
  case 'holds':return tr('单局用暂存架 '+b.goal+' 次','Use the shelf '+b.goal+' times in one run');
  case 'express':return tr('单局送出 '+b.goal+' 件加急件','Deliver '+b.goal+' express parcels in one run');
  case 'mystery':return tr('单局送对 '+b.goal+' 个盲盒','Deliver '+b.goal+' mystery boxes in one run');
@@ -183,7 +185,7 @@ function render(){
 function completed(d){
  const score=Math.floor(number(d.score)),oldBest=number(state.best);
  state.runs++;state.best=Math.max(oldBest,score);
- for(const stat of ['duration','delivered','fed','dodges','flips','gems','maxStreak','maxCombo',...(id==='parcel-panic'?['shiftReached','dayDone','stars','perfects','trucks','holds','express','mystery','overtime']:[])])
+ for(const stat of ['duration','delivered','fed','dodges','flips','gems','maxStreak','maxCombo',...(id==='parcel-panic'?['shiftReached','dayDone','stars','perfects','trucks','holds','early','express','mystery','overtime']:[])])
   state[stat]=Math.max(number(state[stat]),number(d[stat]));
  const grade={S:3,A:2,B:1}[String(d.grade||'').toUpperCase()]||0;
  state.grade=Math.max(number(state.grade),grade);

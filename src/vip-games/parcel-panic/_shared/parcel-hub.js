@@ -2,27 +2,32 @@
 (()=>{"use strict";
 const SHIFTS=[
  {id:"morning",quota:10,T:3.3,I:1.3,trucks:false,express:0,mystery:0,wild:0},
- {id:"trucks",quota:14,T:3.0,I:1.1,trucks:true,capMin:4,capMax:6,away:2.1,express:0,mystery:0,wild:0},
- {id:"express",quota:16,T:2.5,I:.9,trucks:true,capMin:5,capMax:7,away:2.1,express:.2,mystery:0,wild:0},
- {id:"mystery",quota:18,T:2.25,I:.82,trucks:true,capMin:5,capMax:7,away:2.1,express:.12,mystery:.25,wild:0},
- {id:"peak",quota:20,T:2.05,I:.74,trucks:true,capMin:5,capMax:8,away:2.1,express:.12,mystery:.18,wild:.12}
+ {id:"trucks",quota:14,T:3.0,I:1.1,trucks:true,capMin:4,capMax:6,express:0,mystery:0,wild:0},
+ {id:"express",quota:16,T:2.5,I:.9,trucks:true,capMin:5,capMax:7,express:.2,mystery:0,wild:0},
+ {id:"mystery",quota:18,T:2.25,I:.82,trucks:true,capMin:5,capMax:7,express:.12,mystery:.25,wild:0},
+ {id:"peak",quota:20,T:2.05,I:.74,trucks:true,capMin:5,capMax:8,express:.12,mystery:.18,wild:.12}
 ];
-const OVERTIME={id:"overtime",quota:Infinity,T:2.0,I:.72,trucks:true,capMin:5,capMax:8,away:2.1,express:.14,mystery:.2,wild:.1};
+const OVERTIME={id:"overtime",quota:Infinity,T:2.0,I:.72,trucks:true,capMin:5,capMax:8,express:.14,mystery:.2,wild:.1};
 const PERFECT=.78,REVEAL=.55,DANGER=.93,MAX_RETURNS=5,BREAK=2.4,FIRST_INTRO=1.4;
+// Trucks: pay grows with the square of the load (x2 if every parcel was PERFECT); the trip grows with the load.
+const MIN_SEND=2,PAY=4,TRIP0=.9,TRIP1=.3;
+const truckPay=t=>PAY*t.load*t.load*(t.clean?2:1),tripTime=load=>TRIP0+TRIP1*load;
 const FLOW=[[30,3],[20,2.5],[12,2],[6,1.5],[0,1]];
 function rng(seed){let n=2166136261;for(const ch of String(seed))n=Math.imul(n^ch.charCodeAt(0),16777619);
  return()=>{n+=0x6d2b79f5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 function createSim(seed){
  const r=rng(seed+"|parcel-hub");
  const s={phase:"intro",timer:FIRST_INTRO,shift:0,inShift:0,parcels:[],shelf:null,returns:0,score:0,streak:0,time:0,spawn:0,made:0,
-  trucks:[0,1,2].map(()=>({cap:0,load:0,away:0,clean:true})),stars:0,dayDone:false,dayMisses:0,dayPerfects:0,dayDelivered:0,
-  stats:{delivered:0,perfects:0,misses:0,trucks:0,holds:0,express:0,mystery:0,wild:0,maxStreak:0,shiftReached:1,overtime:0,stars:0},events:[]};
+  trucks:[0,1,2].map(()=>({cap:0,load:0,away:0,trip:0,clean:true})),stars:0,dayDone:false,dayMisses:0,dayPerfects:0,dayDelivered:0,
+  stats:{delivered:0,perfects:0,misses:0,trucks:0,holds:0,express:0,mystery:0,wild:0,maxStreak:0,shiftReached:1,overtime:0,stars:0,early:0},events:[]};
  const emit=e=>s.events.push(e);
  const cfg=()=>s.shift<SHIFTS.length?SHIFTS[s.shift]:OVERTIME;
  const otSteps=()=>s.shift<SHIFTS.length?0:Math.floor(s.stats.overtime/10);
  const T=()=>Math.max(1.45,cfg().T*Math.pow(.95,otSteps())),I=()=>Math.max(.52,cfg().I*Math.pow(.95,otSteps()));
  const flow=()=>FLOW.find(([n])=>s.streak>=n)[1];
- function newTruck(i,first){const c=cfg(),t=s.trucks[i];t.cap=c.capMin+Math.floor(r()*(c.capMax-c.capMin+1));t.load=first?Math.min(t.cap-2,i):0;t.away=0;t.clean=true;}
+ function newTruck(i,first){const c=cfg(),t=s.trucks[i];t.cap=c.capMin+Math.floor(r()*(c.capMax-c.capMin+1));t.load=first?Math.min(t.cap-2,i):0;t.away=0;t.trip=0;t.clean=true;}
+ function depart(i,early){const t=s.trucks[i],bonus=truckPay(t);s.score+=bonus;s.stats.trucks++;if(early)s.stats.early++;
+  t.trip=t.away=tripTime(t.load);emit({type:"truck",dock:i,load:t.load,cap:t.cap,clean:t.clean,bonus,early:!!early,trip:t.trip});}
  function startShift(){
   const c=cfg();s.phase="play";s.inShift=0;s.parcels=[];s.spawn=0;
   if(c.trucks)for(let i=0;i<3;i++)if(!s.trucks[i].cap||s.shift===1)newTruck(i,s.shift===1);
@@ -53,7 +58,7 @@ function createSim(seed){
   if(s.shift>=SHIFTS.length)s.stats.overtime++;else{s.dayDelivered++;if(perfect)s.dayPerfects++;}
   emit({type:"sort",dock:i,perfect,gain,kind:p.kind,color:p.color,flow:flow(),fromShelf:!!fromShelf});
   if(c.trucks){t.load++;if(!perfect)t.clean=false;
-   if(t.load>=t.cap){const bonus=10*t.cap*(t.clean?2:1);s.score+=bonus;s.stats.trucks++;t.away=c.away;emit({type:"truck",dock:i,cap:t.cap,clean:t.clean,bonus});}}
+   if(t.load>=t.cap)depart(i,false);}
   if(s.inShift>=c.quota)clearShift();
  }
  function clearShift(){
@@ -105,9 +110,18 @@ function createSim(seed){
    s.parcels=s.parcels.filter(x=>x!==p);p.revealed=true;p.danger=false;s.shelf=p;s.stats.holds++;
    emit({type:"hold",color:p.color,kind:p.kind});return "hold";
   },
+  // Send a present truck before it is full (needs MIN_SEND parcels aboard).
+  send(i){
+   if(s.phase!=="play"||!cfg().trucks)return null;const t=s.trucks[i];
+   if(t.away>0||t.load<MIN_SEND){emit({type:"sendNo",dock:i,away:t.away>0});return null;}
+   depart(i,true);return "send";
+  },
+  // A truck can go now and be back in time if no parcel of its colour is on the belt or shelf and its trip is shorter than one belt run.
+  clearRoad(i){const t=s.trucks[i];return cfg().trucks&&t.away<=0&&t.load>=MIN_SEND&&!s.parcels.some(p=>p.revealed&&p.kind!=="wild"&&p.color===i)&&!(s.shelf&&s.shelf.color===i&&s.shelf.kind!=="wild")&&!s.parcels.some(p=>!p.revealed)&&tripTime(t.load)<T();},
+  pay:truckPay,trip:tripTime,MIN_SEND,
   take(){const e=s.events;s.events=[];return e;}
  };
  return sim;
 }
-window.MWParcelHub={createSim,SHIFTS,OVERTIME,PERFECT,REVEAL,DANGER,MAX_RETURNS};
+window.MWParcelHub={createSim,SHIFTS,OVERTIME,PERFECT,REVEAL,DANGER,MAX_RETURNS,MIN_SEND};
 })();
