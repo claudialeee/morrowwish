@@ -411,7 +411,7 @@ function packedContract(slug,json,pages){
     assert.ok(html.includes('<h2 class="label" id="briefTitle">案件概要</h2><p class="lead">'+escHTML(json.lead)+'</p>')&&html.includes('<p class="who"><b>'+escHTML(d.name)+'</b><span>'+BOOK[role]+' · '+escHTML(json.roles[role].tag)+'</span></p><p>'+escHTML(d.identity)+'</p>'),rid+' full case overview under the cover');
     assert.ok(html.includes('<label for="notes">我的笔记</label>')&&/<textarea id="notes"[^>]*maxlength="4000"/.test(html)&&!/<details class="notes"/.test(html),rid+' notes are an always-open writable box');
     assert.doesNotMatch(html,/position:\s*(?:sticky|fixed)|overflow(?:-y)?:\s*(?:auto|scroll)|max-height|briefBtn|task-grid|各答|两题/,rid+' no pinned bars, inner scroll areas, height caps or question counts');
-    assert.ok(html.includes("'本幕问题'"),rid+' plain question heading');
+    assert.ok(html.includes("'这一幕你要答的题'"),rid+' plain question heading');
     for(const s of ['id="progress"','id="task"','id="verdict"','id="brief"','id="caseHead"',"form.id='quiz'","'answers'","'reasons'","hb.id='hintBtn'","ht.id='hintText'","fb.id='feedback'","'aria-live'",'等搭档也答对，再一起进下一幕。',"open.id='openReveal'","next.id='next'","confirm("])
       assert.ok(html.includes(s),rid+' missing '+s);
     assert.ok(!html.includes('class="rule"'),rid+' no rule text on role pages');
@@ -846,7 +846,7 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           assert.equal(await page.locator('#notes').inputValue(),'',id+' notes start empty (the other book never shares them)');
           await page.locator('#notes').fill('笔记 '+role);await page.reload();
           assert.equal(await page.locator('#notes').inputValue(),'笔记 '+role,id+' notes survive a reload');
-          assert.deepEqual(await page.locator('#task .ask > .label').allTextContents(),['本幕问题'],id+' plain question heading');
+          assert.deepEqual(await page.locator('#task .ask > .label').allTextContents(),['这一幕你要答的题'],id+' plain question heading');
           await page.locator('#task .to-brief').click();await page.waitForTimeout(150);
           assert.ok(Math.abs((await page.locator('#brief').boundingBox()).y)<=2,id+' act links back to the case overview');
           await page.evaluate(()=>window.scrollTo(0,0));

@@ -404,7 +404,7 @@ function drawTask(){
   if(a.scene)t.append(el('p','scene',a.scene));
   t.append(back);
   ev.append(el('h3','label','这一幕的线索'),paper(a.card));
-  qa.append(el('h3','label','本幕问题'));
+  qa.append(el('h3','label','这一幕你要答的题'));
   t.append(ev,qa);
   if(V2)ask2(qa,view,a.questions);else ask(qa,view,a.question);
   if(view>0){
