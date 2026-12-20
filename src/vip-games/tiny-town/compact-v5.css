@@ -853,15 +853,14 @@ html.mw-fs-active[data-mw-fullscreen-game="tiny-town"] .app{overflow:hidden!impo
  .app .stat .label{font-size:7.5px;letter-spacing:0}
  .app .town-album .album-slots{grid-template-columns:repeat(3,1fr)}
 }
-/* VIP: short phones (e.g. 320x568, 375x667) scroll instead of squeezing the map to unusable 16px plots. */
+/* VIP: short phones (e.g. 320x568, 375x667) scroll instead (fullscreen keeps its own fit-to-screen layout) of squeezing the map to unusable 16px plots. */
 @media(max-width:700px) and (max-height:700px){
- body:has(.app){overflow:visible}
- .app{height:auto;min-height:calc(100dvh - 40px);overflow:visible}
- .app .stage{flex:0 0 auto;overflow:visible;min-height:0}
- .app .map-panel,.app .world{flex:0 0 auto}
- .app .board{height:min(calc(100vw - 34px),330px)!important;width:min(calc(100vw - 34px),330px)!important}
- .app .overlay,.app #freedomModal,.app .town-inspector{position:fixed}
- html.mw-fs-active[data-mw-fullscreen-game="tiny-town"] .app{overflow-y:auto!important}
+ html:not(.mw-fs-active) body:has(.app){overflow:visible}
+ html:not(.mw-fs-active) .app{height:auto;min-height:calc(100dvh - 40px);overflow:visible}
+ html:not(.mw-fs-active) .app .stage{flex:0 0 auto;overflow:visible;min-height:0}
+ html:not(.mw-fs-active) .app .map-panel,html:not(.mw-fs-active) .app .world{flex:0 0 auto}
+ html:not(.mw-fs-active) .app .board{height:min(calc(100vw - 34px),330px)!important;width:min(calc(100vw - 34px),330px)!important}
+ html:not(.mw-fs-active) .app .overlay,html:not(.mw-fs-active) .app #freedomModal,html:not(.mw-fs-active) .app .town-inspector{position:fixed}
 }
 /* VIP: the settings dock floats above everything; keep it off the open information panel. */
 body:has(#townInspector:not([hidden])) #mw-game-settings{visibility:hidden!important}
