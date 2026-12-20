@@ -45,7 +45,9 @@ function feather(g,W,H){
 img.onload=()=>{ready=img.naturalWidth===3584&&img.naturalHeight===2592;failed=!ready;window.dispatchEvent(new Event(ready?'cat-bond-premium-art-ready':'cat-bond-premium-art-error'));};
 img.onerror=()=>{ready=false;failed=true;window.dispatchEvent(new Event('cat-bond-premium-art-error'));};
 const originalSheet=(window.CatBondDuoAssetBase||'assets/')+'duo-storyboard-21x3-v3.webp?v=original-63-poses-20261122';
-if(window.MWMedia)window.MWMedia.image(img,originalSheet);else img.src=originalSheet;
+// VIP: vip-duo-party.js draws the party's cats on the clean stage, so this sheet loads only without it.
+const loadSheet=()=>{if(window.CatBondPremiumCinematics?.partyCats)return;if(window.MWMedia)window.MWMedia.image(img,originalSheet);else img.src=originalSheet;};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadSheet,{once:true});else setTimeout(loadSheet,0);
 function drawOriginalArtEffects(g,x,y,w,h,p,key,tier){
  const ink={dark:'#cbb6e8',elec:'#e9d58e',fire:'#f1b39b',
   grass:'#b7d9ad',light:'#fff0bd',water:'#a7d8e8'};
@@ -225,7 +227,7 @@ function draw(ctx,W,H,seq){
   animatedEffects:!still,paintingDrawCount:1,actorLayerCount:0,camera:{zoom,panX:driftX,panY:driftY,rotationRadians:rotation},effectPhase:p,effectTier:tier};
  ctx.save();ctx.globalAlpha*=alpha;ctx.drawImage(stage,0,0,W,H);ctx.restore();return true;
 }
-window.CatBondPremiumCinematics={draw,keys,portraitFile,preparePortrait,portraitReady,regionFor:k=>regions[k],get ready(){return ready},get failed(){return failed},
+window.CatBondPremiumCinematics={draw,keys,effects:drawOriginalArtEffects,palettes,cellRect,portraitFile,preparePortrait,portraitReady,regionFor:k=>regions[k],get ready(){return ready},get failed(){return failed},
  wholeSceneCount:21,paintedFrameCount:63,skillVariants:21,tierVariants:3,get source(){return img.src},get originalPaintingSource(){return img.src},
  get originalPaintingDefault(){return true},get restoredOriginalFrameCount(){return 63},get fullBleedResponsive(){return true},
  get portraitComposition(){return 'native-portrait-art-only-no-extended-painting'},

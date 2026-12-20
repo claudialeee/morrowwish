@@ -2670,13 +2670,19 @@ const UI = {
     return (en?'Starting: ':'首发：')+starters+bench;
   },
   battlePrepSkillMarkup(team,en){
+    // Same E label as the battle button: an empty slot still fires the starter pounce.
+    const lead=(team||[])[0];
+    let eSkill=null;
+    try{if(lead&&window.Skills?.ensureLoadout){Skills.ensureLoadout(lead);eSkill=Skills.skillById?.(lead.loadout?.[2])||null;}}catch(e){}
+    const eName=eSkill?(en?(window.CatBondI18n?.translate?.(eSkill.name)||eSkill.name):eSkill.name):(en?'Dash Pounce':'疾扑冲刺');
     const controls=[
       ['🧶',en?'Basic · click/J':'普攻 · 左键/J',
         en?'Fluffy yarn balls build ultimate charge.':'投掷毛线球攻击，积攒必杀能量。'],
       ['🧶',en?'Q · Skill 1':'Q · 技能一',
         en?'Use the active cat’s first equipped skill.':'使用当前猫咪装备的第一个技能。'],
-      ['💨',en?'E · Skill 2':'E · 技能二',
-        en?'Use the active cat’s second equipped skill.':'使用当前猫咪装备的第二个技能。'],
+      ['💨','E · '+eName,
+        eSkill?(en?'Use the active cat’s second equipped skill.':'使用当前猫咪装备的第二个技能。')
+          :(en?'A quick lunge that hits the wild cat and slips past attacks.':'快速扑向野猫造成伤害，并短暂闪过攻击。')],
       ['◎',en?'Lock target':'锁定目标',
         en?'Lock onto or switch the wild-cat target.':'锁定或切换要攻击的野猫。'],
       ['🌀',en?'Dodge · Space':'闪避 · 空格',
@@ -3146,6 +3152,7 @@ const UI = {
           · ${en?'Medals':'金爪徽章'} ${this.game.masteryStatus().medals}/${GameData.SPECIES.length}</small></div>
       </div>
       ${this.battleRecoveryMarkup()}
+      ${won?(window.CBBefriend?.resultLine?.(performance,en)||''):''}
       <p class="center mastery-challenge-note">${note}</p>
       ${won&&performance?.autoUsed?'<p class="center mastery-grade-hint">'+(performance.autoExceptional
         ?(en?'Exceptional auto run!':'自动战斗发挥出色！')
@@ -3221,6 +3228,7 @@ const UI = {
       <p class="sub center">${totalText} · ${goalText}</p>
       ${(firstAdventure||wildSp.rarity==='SSR')?'<details class="prep-advanced first-capture-rewards"><summary><strong>'+(english?'Battle rewards & stats':'战斗奖励与详情')+'</strong><span>'+(english?'Expand':'展开')+'</span></summary>':''}
       ${performance?'<div class="battle-grade grade-'+grade+'"><b>'+grade+'</b><div><strong>'+gradeLabel+'</strong><small>'+battleResult+' · '+performance.combo+' '+(english?'best combo':'最高连击')+'</small>'
+         +(window.CBBefriend?.resultLine?.(performance,english)||'')
          +(missed.length?'<small class="grade-explain">'+(english?'For S: ':'距离S级：')+missed.slice(0,2).join(' · ')+'</small>':'')+(performance.autoUsed?'<small class="grade-explain">'+(performance.autoExceptional
            ?(english?'Exceptional automatic performance!':'自动战斗发挥出色！')
            :this.rankSHelp(wildSp.rarity,true))+'</small>':'')+'</div></div>':''}
@@ -3242,7 +3250,7 @@ const UI = {
       ${duoUnlock?'<div class="duo-unlock"><b>💞 '+(english?'FIRST DUO UNLOCKED!':'第一对双猫搭档！')+'</b><p>'
         +(english?('Your cats unlocked '+duoUnlock.name+'! Bring them both into the next battle.')
           :('两只猫建立了纽带，解锁「'+duoUnlock.name+'」！下一场组队战斗就能使用合击。'))+'</p></div>':''}
-      ${firstAdventure?'<p class="first-adventure-tip">'+(english
+      ${firstAdventure&&!duoUnlock?'<p class="first-adventure-tip">'+(english
         ?'Your duo is ready! Bring both cats to the next hunt to build Duo energy and unleash a special team move.'
         :'双猫搭档已经准备好！下一场带上两只猫一起战斗，积攒合击能量，释放它们的专属合击。')+'</p>':''}
       <div class="btn-row" style="justify-content:center">

@@ -42,7 +42,7 @@
  let scene='yard',duckTimer=null;
  // Bundled CC0 recording used when the streamed track errors or stalls; kept for the rest of the session.
  const localTrack={title:'Happy Clappy Loop',zh:'欢乐拍手',credit:'OwlishMedia · OpenGameArt CC0',url:'/cat-bond/_shared/audio/cat-happy-clappy.ogg'};
- let cdnFailed=false,stallTimer=null;
+ let cdnFailed=false,stallTimer=null,everPlayed=false; // everPlayed: the current source has started at least once
  const active=()=>slug==='cat-bond'&&scene==='battle'?combatTrack:track;
  const srcFor=()=>slug==='cat-bond'&&cdnFailed?localTrack.url:active().url;
  const KEY='morrowwish-music-enabled';
@@ -75,7 +75,11 @@
   audio.setAttribute('playsinline','');
   audio.setAttribute('aria-hidden','true');
   audio.src=srcFor();
-  audio.addEventListener('playing',()=>{clearTimeout(stallTimer);stallTimer=null;blocked=false;unavailable=false;sync()});
+  audio.addEventListener('playing',()=>{everPlayed=true;clearTimeout(stallTimer);stallTimer=null;blocked=false;unavailable=false;sync()});
+  // A stream that started and then hangs (waiting/stalled for 8 s) also falls back; a short rebuffer does not.
+  const armStall=()=>{if(slug!=='cat-bond'||cdnFailed||stallTimer||!enabled)return;
+   stallTimer=setTimeout(()=>{stallTimer=null;if(enabled&&!document.hidden&&!audio.paused&&audio.readyState<3)useLocalTrack();},8000);};
+  audio.addEventListener('waiting',armStall);audio.addEventListener('stalled',armStall);
   audio.addEventListener('pause',()=>{if(enabled&&!document.hidden&&!audio.ended){blocked=!audio.error;sync()}});
   audio.addEventListener('error',()=>{
    if(useLocalTrack())return;
@@ -87,7 +91,8 @@
   if(slug!=='cat-bond'||cdnFailed||!audio)return false;
   cdnFailed=true;clearTimeout(stallTimer);stallTimer=null;
   audio.src=localTrack.url;audio.load();sync();
-  if(enabled&&gestureSeen)play();
+  // Autoplay may already be allowed; if it is refused, the next gesture plays the paused bundled track.
+  if(enabled)play();
   return true;
  }
  function play(){
@@ -100,7 +105,7 @@
    clearTimeout(stallTimer);
    stallTimer=setTimeout(()=>{
     stallTimer=null;
-    if(enabled&&gestureSeen&&!document.hidden&&player.readyState<3)useLocalTrack();
+    if(enabled&&!document.hidden&&player.readyState<3)useLocalTrack();
    },8000);
   }
   try{
@@ -120,9 +125,11 @@
   if(scene===desired)return true;
   scene=desired;
   if(duckTimer){clearTimeout(duckTimer);duckTimer=null;}
+  // The bundled fallback serves both scenes: keep it playing and only change the volume.
+  if(audio&&cdnFailed){audio.volume=active().volume;sync();if(enabled&&gestureSeen&&audio.paused)play();return true;}
   if(audio){
    audio.pause();clearTimeout(stallTimer);stallTimer=null;
-   audio.src=srcFor();audio.volume=active().volume;audio.load();
+   audio.src=srcFor();everPlayed=false;audio.volume=active().volume;audio.load();
   }
   unavailable=false;blocked=false;sync();
   if(enabled&&gestureSeen)play();
@@ -169,6 +176,9 @@
   if(evt.target?.closest?.('[data-mw-music]'))return; // Prevent pointerdown + click double-toggle.
   gestureSeen=true;
   if(enabled&&(!audio||audio.paused))play();
+  // A stream that never started and has no stall timer left falls back on the next gesture; a brief rebuffer of a
+  // stream that already played does not.
+  else if(enabled&&slug==='cat-bond'&&!cdnFailed&&!stallTimer&&!everPlayed&&audio.readyState<3)useLocalTrack();
  }
  document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
  document.addEventListener('keydown',unlock,true);

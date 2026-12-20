@@ -5042,3 +5042,45 @@ html.cb-cg #intro #intro-reset{min-height:28px!important;padding:3px 8px!importa
  }
  #stage:has(#battle-ui.on) .toast-battle{white-space:normal!important;text-overflow:clip!important;max-height:40px!important}
 }
+/* VIP vip-3: Befriend Moment, Bond Journal, drawn icons */
+#cb-befriend{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(43,32,52,.32);padding:12px}
+#cb-befriend .cbb-card{background:#fffaf0;border:2px solid #e9d3c0;border-radius:18px;box-shadow:0 10px 30px #3b28463a;max-width:460px;width:100%;padding:14px 16px 12px;color:#4a3c52;text-align:center}
+#cb-befriend .cbb-mood{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--mood) 30%,#fff);border:1.5px solid var(--mood);font-size:14px}
+#cb-befriend .cbb-mood .cb-ico-named{width:26px;height:26px}
+#cb-befriend .cbb-title{font-weight:850;font-size:16px;margin:10px 0 2px}
+#cb-befriend .cbb-hint{font-size:13px;margin:0 0 10px;color:#6c5077}
+#cb-befriend .cbb-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#cb-befriend .cbb-row button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border-radius:14px;border:1.5px solid #e3cbb8;background:#fff4dc;color:#4a3c52;font:800 14px system-ui,sans-serif;cursor:pointer;min-height:84px}
+#cb-befriend .cbb-row button .cb-ico-named{width:34px;height:34px}
+#cb-befriend .cbb-row button small{font-weight:650;font-size:11px;color:#8a6f7a}
+#cb-befriend .cbb-row button:hover:not([disabled]),#cb-befriend .cbb-row button:focus-visible{background:#ffe9c4;outline:2px solid #f0a46c}
+#cb-befriend .cbb-row button[disabled]{opacity:.42;cursor:not-allowed}
+#cb-befriend .cbb-timer{height:5px;border-radius:9px;background:#f1e2d4;margin:10px 0 6px;overflow:hidden}
+#cb-befriend .cbb-timer i{display:block;height:100%;width:100%;background:#f0a46c;transition:width .1s linear}
+#cb-befriend .cbb-foot{font-size:11.5px;margin:0;color:#8a6f7a}
+.cbb-result{display:block;color:#8a6f7a}.cbb-result.right{color:#3f8f6a;font-weight:750}
+@media(max-width:400px){#cb-befriend .cbb-card{padding:12px 10px 10px}#cb-befriend .cbb-title{font-size:14.5px}#cb-befriend .cbb-row{gap:6px}#cb-befriend .cbb-row button{font-size:13px;min-height:76px}}
+#tabbar .tab .ico .cb-ico-named{width:22px;height:22px}
+#tabbar .tab.cbj-new .ico{animation:cbj-pulse 1.1s ease-in-out 4}
+#tabbar .tab.cbj-new .ico::after{content:"";position:absolute;top:-2px;right:-4px;width:8px;height:8px;border-radius:50%;background:#ff7a7a}
+#tabbar .tab .ico{position:relative}
+@keyframes cbj-pulse{50%{transform:scale(1.18)}}
+#panel .cbj-quests ol{list-style:none;padding:0;margin:6px 0 14px;display:grid;gap:6px}
+#panel .cbj-quests li{display:grid;gap:1px;padding:8px 10px;border-radius:12px;background:#fff8ec;border:1px solid #eedcc8}
+#panel .cbj-quests li.done{background:#eef7e9;border-color:#bfdcb1}
+#panel .cbj-quests li span{font-size:12.5px}#panel .cbj-quests li small{font-size:11.5px;color:#8a6f7a}
+#panel .cbj-quests li small .cb-ico-named{width:16px;height:16px}
+#panel .cbj-cat{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:14px;background:#fffaf2;border:1px solid #efdfcf;margin-bottom:8px}
+#panel .cbj-cat canvas{width:84px;height:84px;flex:none;border-radius:12px;background:#f6ecdf}
+#panel .cbj-cat h3{margin:0;font-size:15px}#panel .cbj-cat h3 small{font-weight:600;color:#8a6f7a}
+#panel .cbj-cat p{margin:3px 0;font-size:12.5px}#panel .cbj-cat .cbj-meta{color:#8a6f7a;font-size:11.5px}
+#panel .cbj-charms{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+#panel .cbj-charms button{border:1.5px solid #e3cbb8;background:#fff;border-radius:10px;padding:3px 5px;cursor:pointer;font:700 11px system-ui}
+#panel .cbj-charms button[aria-pressed="true"]{background:#ffe9c4;border-color:#f0a46c}
+#panel .cbj-charms .cb-ico-named{width:22px;height:22px}
+h2 .cb-ico-named{width:1.1em;height:1.1em}
+#tabbar{flex-wrap:nowrap}
+@media(max-width:360px){#tabbar .tab{font-size:10.5px;padding-left:2px;padding-right:2px;min-width:0}}
+/* Six tabs stay on one row; tabs held back for the first visit really disappear. */
+#tabbar .tab[hidden]{display:none!important}
+@media(max-width:700px){#tabbar{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}

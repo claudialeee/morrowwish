@@ -711,6 +711,7 @@
     '猫猫': 'Cats',
     '工坊': 'Workshop',
     '图鉴': 'Catdex',
+    '手账': 'Journal',
     '签到': 'Daily',
     '商店': 'Shop',
     '探索世界': 'Explore the world',

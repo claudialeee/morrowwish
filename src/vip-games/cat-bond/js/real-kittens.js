@@ -243,6 +243,11 @@
       }
       ctx.putImageData(image,0,0);
     }
+    // VIP: breed features (ears, tail, coat, ruff, collar) replace the old shared stroke marks.
+    if(window.CBBreedFeatures?.paint(ctx,id,base,framedBreed(base))){
+      breedCache[id]=canvas;
+      return {image:canvas,sx:0,sy:0,sw:canvas.width,sh:canvas.height};
+    }
     if(['bengal-rosettes','maine-coon','norwegian-forest','brown-tabby','american-swirl','abyssinian-ticked'].includes(kind)){
       ctx.save();ctx.globalCompositeOperation='source-atop';
       ctx.strokeStyle=kind==='bengal-rosettes'?'#79533f80':kind==='american-swirl'?'#61778f77':'#97785b55';
@@ -302,6 +307,8 @@
     const visualScale=.86;
     const artW=92*visualScale,artH=105*visualScale;
     ctx.drawImage(jiafeiSprite,-artW/2,36-artH,artW,artH);
+    // VIP Journal charm on Pudding's chest.
+    if(o.charm&&window.CBBreedFeatures)window.CBBreedFeatures.charm(ctx,2,10,o.charm.shape,o.charm.color,1.3);
     if(growth?.gem){ctx.font='12px system-ui';ctx.fillStyle=growth.gemColor||'#e8bb68';ctx.fillText('✦',20,-47);}
     ctx.restore();
     return true;
@@ -367,13 +374,13 @@
     // Mild breed silhouettes; retain the illustrated face, texture, and
     // foot anchoring so existing movement and collision remain unchanged.
     const build=BREED_LOOKS[o.species?.id]?.[3]||'';
-    const originalDest=build==='short-legged'?[-30,-46,60,79]:
+    const originalDest=window.CBBreedFeatures?.build(o.species?.id)||(build==='short-legged'?[-30,-46,60,79]:
       build==='seal-point'?[-27,-55,54,90]:
       build==='british-blue'?[-33,-53,66,86]:
       build==='maine-coon'?[-33,-57,66,92]:
       build==='norwegian-forest'?[-32,-56,64,91]:
       build==='folded-cream'?[-30,-52,60,87]:
-      [-30,-55,60,90];
+      [-30,-55,60,90]);
     // The complete watercolor is wider than the cropped historical sprite.
     // Preserve its painted proportions instead of squeezing a whole cat into
     // the old, narrow half-cat rectangle. Keep feet planted at +35 and limit
@@ -388,6 +395,12 @@
       paintArticulatedCat(ctx,art,dest,o,movement,phase);
     }else{
       ctx.drawImage(art.image,art.sx,art.sy,art.sw,art.sh,...dest);
+    }
+    // VIP Journal charm hangs from this cat's collar.
+    if(o.charm&&breedLoaded&&window.CBBreedFeatures){
+      const neck=window.CBBreedFeatures.neck((BREED_LOOKS[o.species?.id]||BREED_LOOKS.tangyuan)[0]);
+      if(neck)window.CBBreedFeatures.charm(ctx,dest[0]+(neck[0]+4)/110*dest[2],dest[1]+(neck[1]+7)/130*dest[3],
+        o.charm.shape,o.charm.color,Math.max(1.1,dest[2]/110*1.7));
     }
     // No floating emoji hearts around running world cats. Affection
     // is communicated by physical body motion instead of sticker overlays.

@@ -427,8 +427,7 @@ class CaptureBattle {
     // and the arena un-freezes so the skill's hit VFX animate in the revealed arena —
     // "先显示合体大图，然后消失，然后发出技能". duo-bond.js's crossed-claw paw-impact is gated to this
     // same strikeAt beat so the big hit + slashes read as ONE connect once the art clears.
-    // Owner-approved 63 original painted full-scene frames are the LIVE
-    // battle finisher. Do not substitute the alternate breed-actor composites.
+    // VIP: vip-duo-party.js draws the party's own two cats on the painted stage for this finisher.
     this.duoCinematic={t:3.2,max:3.2,strikeAt:3.0,name:d.name,x,y,first:firstColor,second:secondColor,elements:mix,originalArt:true};
     // Two actual fighters sprint toward the enemy, cross paths and sprint home.
     // Positions are visual only, leaving actual combat collision and saves intact.
@@ -664,7 +663,7 @@ class CaptureBattle {
   computeWildLevel(teamOrCat) {
     // Owner 2026-11-28: avg over the FULL 出击 roster (bring-5 model, field + reserve),
     // not just the 2 field cats, so bench picks matter for difficulty scaling.
-    // Casual: lvl = round(avg) + rand(-2..+2). Hardcore: lvl = round(avg) + rand(+1..+3).
+    // Casual: lvl = round(avg) + rand(-2..+2), SSR rand(0..+2). Hardcore: lvl = round(avg) + rand(+1..+3).
     // Regional floor/cap still apply as intro-gate (lifts once team clears cap+3).
     const field = Array.isArray(teamOrCat) ? teamOrCat : [teamOrCat];
     const reserve = (this.reserve && Array.isArray(this.reserve)) ? this.reserve : [];
@@ -682,6 +681,8 @@ class CaptureBattle {
     let lvl = Math.round(avg);
     if (diffName === 'hardcore') {
       lvl += 1 + Math.floor(r * 3);              // +1, +2, or +3
+    } else if (this.rarIdx >= 3) {
+      lvl += Math.floor(r * 3);                  // casual legendary: 0..+2 (the region cap below still applies)
     } else {
       lvl += -2 + Math.floor(r * 5);             // -2..+2 (5 outcomes)
     }
@@ -704,6 +705,20 @@ class CaptureBattle {
       species.push(pool.length ? pool[Math.floor(this.rng() * pool.length)] : lead);
     }
     const enemies = species.map((sp, i) => this.makeEnemy(sp, i, species.length));
+    // Pack HP budget, so a worst-roll pack still resolves by combat inside the 85s flee cap (measured in play).
+    // Hardcore: the whole pack may total 1.35x the lead's HP on a near-level roll (enemyHpScaleGap ~1.16), tightening
+    // to ~0.93x at the worst +3 roll (~1.33), about what a worst-roll solo lead needs. Casual: companions share at most
+    // half the lead's HP. Extra cats add threat, not a longer HP sponge.
+    if (enemies.length > 1) {
+      const lead = enemies[0].maxhp, all = enemies.reduce((a, e) => a + e.maxhp, 0), rest = all - lead;
+      if (window.State?.difficulty?.() === 'hardcore') {
+        const f = clamp(1.5 - 2.5 * ((this.enemyHpScaleGap || 1.1) - 1.1), 0.9, 1.5);
+        const k = Math.min(1, lead * f / all);
+        for (const e of enemies) e.hp = e.maxhp = Math.max(1, Math.round(e.maxhp * k));
+      } else if (rest > lead * 0.5) {
+        for (const e of enemies.slice(1)) e.hp = e.maxhp = Math.max(1, Math.round(e.maxhp * lead * 0.5 / rest));
+      }
+    }
     return enemies;
   }
 
@@ -7541,7 +7556,7 @@ class CaptureBattle {
         species:sp2,scale:this.catScale(isMe?'active':'ally')*(tf.cat?.species==='senlin'?1.4:1),face:visualFace,t:tf.t||this.t,
         pose:visualPose,motion:route?1:(tf.moving?.86:0),
         stride:route?this.duoRun.age*26:tf.t*13,mood:'happy',
-        growth:window.Growth?.visual(tf.cat)||null
+        growth:window.Growth?.visual(tf.cat)||null,charm:window.CBJournal?.charmOf?.(tf.cat)
       });
       if (tf.inv > 0) {
         // Invulnerability cue is OUTSIDE the cat face: no ghosting/dark mask.
