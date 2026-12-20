@@ -13,10 +13,10 @@ const read=(key,defaultOn)=>{try{let v=localStorage.getItem(key);return v===null
 let musicOn=read(KEY,true),fxOn=read(FX_KEY,true),world="home",blocked=false,unavailable=false,retried=false,retryTimer=0,ctx=null;
 // The host answers Range requests with a full 200, which iOS media elements reject, so each track is fetched whole
 // (after a tap, only while music is on), decoded, and looped through Web Audio.
-// Memory: up to three compressed files are kept (≤ 9 MB), but only the current world's track is decoded
-// (the longest, 283 s mono, is about 52 MB of PCM at 48 kHz).
-const raw=new Map(),pending={},decoding=new Set();
-let gestured=false,mctx=null,gain=null,source=null,current=null,decoded=null; // nothing loads before the first tap or key
+// Memory: up to three compressed files are kept (≤ 9 MB); one track decodes at a time and only the current
+// world's is kept (the longest, 283 s mono, is about 52 MB of PCM at 48 kHz).
+const raw=new Map(),pending={};
+let gestured=false,mctx=null,gain=null,source=null,current=null,decoded=null,decoding=null; // nothing loads before the first tap or key
 function musicCtx(){
  if(!mctx){
   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return null;
@@ -40,15 +40,16 @@ function fetchTrack(file){
   .finally(()=>{if(pending[file]===ctl)delete pending[file]});
 }
 function decodeTrack(file){
- // One decode per file at a time, so a quick A→B→A trip never holds the same track decoded twice.
- if(decoding.has(file)||decoded?.file===file)return;
+ // One decode at a time across all tracks (quick world hops never hold several decoded); when it ends, the
+ // current world's track is decoded next if it is already downloaded.
+ if(decoding||decoded?.file===file)return;
  const c=musicCtx();if(!c)return;
- decoding.add(file);
+ decoding=file;
  // decodeAudioData detaches its input, so it gets a copy; old WebKit only has the callback form.
  new Promise((ok,no)=>{const p=c.decodeAudioData(raw.get(file).slice(0),ok,no);p?.catch?.(()=>{})})
   .then(buf=>{if(tracks[world]!==file)return;decoded={file,buf};if(musicOn)play()})
   .catch(()=>{raw.delete(file);if(tracks[world]===file)failed()})
-  .finally(()=>decoding.delete(file));
+  .finally(()=>{decoding=null;const f=tracks[world];if(f!==file&&musicOn&&raw.has(f))decodeTrack(f)});
 }
 function failed(){
  // One retry (a dropped connection); after that, report it until the track changes.
