@@ -23,6 +23,7 @@ try{
  for(const [view,vp] of [["320",{width:320,height:640}],["390",{width:390,height:844}],["desktop",{width:1280,height:900}]]){
   const touch=view!=="desktop";
   const ctx=await browser.newContext({viewport:vp,hasTouch:touch,isMobile:touch});
+  await ctx.addInitScript(()=>{window.__pops=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList?.contains("pop"))window.__pops.push(n.textContent);}).observe(document,{childList:true,subtree:true});});
   const page=await ctx.newPage(),errors=[],external=new Set();
   page.on("pageerror",e=>errors.push(String(e)));
   page.on("request",r=>{const u=new URL(r.url());if(u.origin!==origin)external.add(u.origin);});
@@ -53,6 +54,14 @@ try{
   check(`P9 ${view} HUD items do not overlap or clip`,!hudClash&&!clipped,`${hudClash} overlaps, ${clipped} values outside their box`);
   check(`P10/P12 ${view} nothing covers the tank during play`,!boxes.on.length,boxes.on.map(b=>b.name).slice(0,4).join(", "));
   check(`${view} no horizontal overflow`,!boxes.overflow);
+  if(view==="390"){
+   // P4: an emptying tray is flagged on the stock line, and tapping with none left says so in words.
+   // One burst of taps on the tank: at 8x speed a slow tapper would cloud the water before the tray empties.
+   await page.evaluate(()=>{const c=document.querySelector("#sea"),b=c.getBoundingClientRect();for(let i=0;i<30;i++)c.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:b.x+40+(i%8)*35,clientY:b.y+30,pointerType:"touch"}));});
+   await page.waitForTimeout(50);const low=await page.evaluate(()=>document.querySelector("#stock").classList.contains("low"));
+   const out=await page.evaluate(()=>window.__pops.includes("Out of food!"));
+   check("P4 low food is flagged and an empty tray says so",low&&out,`low=${low} empty pop=${out}`);
+  }
   if(view==="desktop"){
    // P13: keyboard play: 1/2/3 pick food, arrows aim, Space drops.
    await page.keyboard.press("3");const picked=await page.getAttribute(".food.active","data-food");
@@ -77,6 +86,10 @@ try{
    await page.click("#restart");const asks=await page.locator("#confirmYes").isVisible().catch(()=>false);
    check("P8 pause freezes the clock and restart asks to confirm",paused&&t1===t2&&asks);
    if(asks)await page.locator("#overlay .ghost").click();
+   // P5: while a fish is about to sulk, the coach line says which food it needs, and the hungry pop names it too.
+   const urgent=await page.waitForFunction(()=>{const c=document.querySelector("#coach");return c.classList.contains("urgent")&&c.textContent;},null,{timeout:30000}).then(h=>h.jsonValue()).catch(()=>"");
+   const named=await page.evaluate(()=>window.__pops.some(t=>/^Hungry! (Shrimp|Algae|Plankton)!$/.test(t)));
+   check("P5 the coach names the food an about-to-sulk fish needs, and so does its pop",/wants (Shrimp|Algae|Plankton) now/.test(urgent)&&named,urgent||"no urgent coach line");
    // P1/P2: a keeper who never feeds fails the day instead of collecting a soft ending.
    await page.waitForSelector("#overlay:not([hidden]) #retry",{timeout:60000}).catch(()=>{});
    const title=await page.textContent("#overlay h2").catch(()=>"");

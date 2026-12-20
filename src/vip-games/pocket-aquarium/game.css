@@ -28,7 +28,7 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 .foods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 5px}.food{display:flex;align-items:center;justify-content:center;gap:9px;border:2px solid #e2e8df;border-radius:15px;padding:12px 4px;background:white;color:#496b61;font-weight:900;min-height:48px;min-width:0}.food.active{background:#edf9f0;border-color:#36877a;box-shadow:0 3px #a8cebb}.dot{width:18px;height:18px;border-radius:50%;flex:0 0 auto;box-shadow:inset -3px -3px #0002,0 0 0 3px #fff}.shortcut{font-size:10px;opacity:.6}
 .food-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .under{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;color:#6f877d;font-size:12px;font-weight:800;flex-wrap:wrap}
-.stock-dots{font-variant-numeric:tabular-nums}
+.stock-dots{font-variant-numeric:tabular-nums}.stock-dots.low{color:#b4442f;font-weight:950}.hint.urgent{color:#b4442f}
 .linkbtn[hidden]{display:none}
 .linkbtn{border:0;background:none;text-decoration:underline;color:#4f7b71;font-size:12px;font-weight:800;min-height:40px;padding:0 4px}
 .overlay{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;background:linear-gradient(150deg,#0e3843ef,#195f5fe8);backdrop-filter:blur(3px);color:#fff;padding:12px;overflow-y:auto;overscroll-behavior:contain;z-index:5}
