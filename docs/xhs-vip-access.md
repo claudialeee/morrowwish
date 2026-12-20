@@ -28,3 +28,9 @@ After deployment, verify:
 5. The original public homepage and original free game URLs remain unchanged.
 
 The shared code is intentionally reusable and is not bound to individual orders or devices. A buyer can share it; this is a lightweight purchase gate, not DRM.
+
+## Development access and Starbell isolation
+
+The development extraction code has a separate server-side SHA-256 verifier in `src/vip-access.js`; it grants the same limited VIP session, but is not a signing key and does not change the buyer code. Do not publish the development code or put it in client JavaScript. Rotate the verifier when development access is no longer needed.
+
+Starbell's paid entry is `/vip/content/starbell/?mode=portrait&lang=zh`. It uses `scripts/starbell-vip-pin.json` (an accepted canonical Starbell source revision), independently of `scripts/starbell-production-pin.json` for public `/starbell/`. To change the VIP gameplay without changing the public game, make the Starbell source change in an independent branch, pass its exact acceptance workflow, and update only the VIP pin. The build stages the VIP bundle into a backing directory under the Worker-protected `/vip/` namespace; only authenticated content URLs can access it. Never edit generated files. VIP Starbell saves use a distinct local namespace; previously saved public playtest progress is left untouched.

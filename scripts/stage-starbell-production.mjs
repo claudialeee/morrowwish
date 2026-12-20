@@ -39,14 +39,14 @@ function validateStage(dest,pin){
   assert.equal(version.storage,'local-only');assert.equal(version.productionApis,false);
   assert.equal(fs.readFileSync(path.join(dest,'release-version.json'),'utf8'),fs.readFileSync(path.join(dest,'preview-version.json'),'utf8'));
 }
-export async function stageStarbellProduction(out){
-  const pin=JSON.parse(fs.readFileSync(new URL('./starbell-production-pin.json',import.meta.url),'utf8'));
+export async function stageStarbellProduction(out,options={}){
+  const pin=options.pin??JSON.parse(fs.readFileSync(new URL('./starbell-production-pin.json',import.meta.url),'utf8'));
   assert.match(pin.sha,/^[0-9a-f]{40}$/);
   // An exact accepted source can go straight to production without publishing a preview.
   assert.ok(pin.previewRun===null||Number.isSafeInteger(pin.previewRun));
   assert.equal(pin.latestEquivalentSource,pin.sha);
   assert.ok(Number.isSafeInteger(pin.latestAcceptanceRun));
-  const dest=path.join(out,'starbell'),cache=process.env.MW_STARBELL_STAGE_CACHE;
+  const dest=options.dest??path.join(out,'starbell'),cache=options.dest?null:process.env.MW_STARBELL_STAGE_CACHE;
   const key=createHash('sha256').update(JSON.stringify(pin)).update(fs.readFileSync(new URL(import.meta.url))).digest('hex');
   if(cache){
     try{
@@ -111,6 +111,19 @@ export async function stageStarbellProduction(out){
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 }
 
+// Independent VIP source pin. When both versions use the same accepted commit,
+ // reuse the verified public build bytes instead of rebuilding the game twice.
+export async function stageStarbellVip(out){
+  const pin=JSON.parse(fs.readFileSync(new URL('./starbell-vip-pin.json',import.meta.url),'utf8'));
+  const publicPin=JSON.parse(fs.readFileSync(new URL('./starbell-production-pin.json',import.meta.url),'utf8'));
+  const dest=path.join(out,'vip','_starbell');
+  if(JSON.stringify(pin)===JSON.stringify(publicPin)){
+    validateStage(path.join(out,'starbell'),pin);
+    fs.rmSync(dest,{recursive:true,force:true});
+    fs.cpSync(path.join(out,'starbell'),dest,{recursive:true});
+  }else await stageStarbellProduction(out,{pin,dest});
+  validateStage(dest,pin);
+}
 export function assertPagesAssetBudget(root){
   let count=0;
   function walk(dir){

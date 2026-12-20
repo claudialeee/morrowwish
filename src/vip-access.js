@@ -1,7 +1,10 @@
 const VIP_COOKIE = "mw_vip";
+// A private-repository verifier for the separate development extraction code.
+// Never use this verifier as the session signing secret; keep VIP_ACCESS_CODE unchanged.
+const VIP_DEV_CODE_SHA256 = "cc95bcd08ad826aca9fb8e03e6536915beb8ddaa7af6b91db4a50e5c70f2fdc4";
 const VIP_TTL = 30 * 24 * 60 * 60;
 const VIP_ROOT_NAMES = [
-  "cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium",
+  "starbell","cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium",
   "art","audio","icons","fonts","lang.js","zh-site.js","zh-stories.js","zh-polish.js","zh-mini.js",
   "telemetry.js","social-share.js","styles.css","upgrade.css","mini-frame-fullscreen.css",
   "gamepix-hosted.js","gamepix-hosted.css","studio-audio.js","studio-music.js","game-settings.js",
@@ -17,6 +20,11 @@ function bytesEqual(a,b){
 function base64url(bytes){
   let s="";for(const b of bytes)s+=String.fromCharCode(b);
   return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+async function isVipDevCode(code){
+  const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(code)));
+  const hex=Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
+  return bytesEqual(encoder.encode(hex),encoder.encode(VIP_DEV_CODE_SHA256));
 }
 async function signature(secret,expires){
   const key=await crypto.subtle.importKey("raw",encoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -49,6 +57,14 @@ function rewriteVipReferences(source,path){
     source=source.replace(/\blocation\.pathname\.split\((["'])\/\1\)\.filter\(Boolean\)/g,
       String.raw`(location.pathname.replace(/^\/vip\/content(?=\/)/,'').match(/[^/]+/g)||[])`);
   }
+  if(path.startsWith("/starbell/")){
+    // The official-path bundle uses absolute first-party links and a local-only
+    // save namespace. Keep all VIP navigation, resources and saves independent.
+    source=source.replace(/https:\/\/(?:morrowwish\.vercel\.app|morrowwish\.pages\.dev)\/starbell\//g,"/starbell/")
+      .replace(/starbell_web_catbond_/g,"starbell_vip_catbond_")
+      .replace(/starbell-web-rpg-audio-v1/g,"starbell-vip-rpg-audio-v1")
+      .replace(/https:\/\/morrowwish\.pages\.dev\/api\/starbell-preview-session/g,"/starbell/_api/preview-disabled");
+  }
   const names=VIP_ROOT_NAMES.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
   const quotedPath=new RegExp("([\"'`])/("+names+")(?=/|[?#\"'`])","g");
   const cssPath=new RegExp("(url\\(\\s*)/("+names+")(?=/|[?#)\\s])","gi");
@@ -60,9 +76,19 @@ function rewriteVipReferences(source,path){
 }
 async function protectedAsset(request,env,url){
   const suffix=url.pathname.slice("/vip/content".length)||"/";
-  const origin=new URL(request.url);origin.pathname=suffix;origin.search=url.search;
+  const origin=new URL(request.url);origin.pathname=suffix.startsWith("/starbell/")?"/vip/_starbell/"+suffix.slice("/starbell/".length):suffix;origin.search=url.search;
   const upstream=await env.ASSETS.fetch(new Request(origin.toString(),request));
-  if(!upstream.ok)return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers:noStore(upstream.headers)});
+  if(!upstream.ok){
+    const headers=noStore(upstream.headers),location=headers.get("Location");
+    // Pages can canonicalize index.html or slash paths. Never expose the
+    // backing asset location to a browser (it is intentionally not routable).
+    if(suffix.startsWith("/starbell/")&&location){
+      const target=new URL(location,origin);
+      if(target.origin===origin.origin&&target.pathname.startsWith("/vip/_starbell/"))
+        headers.set("Location","/vip/content/starbell/"+target.pathname.slice("/vip/_starbell/".length)+target.search+target.hash);
+    }
+    return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers});
+  }
   const type=upstream.headers.get("Content-Type")||"";
   if(request.method==="HEAD")return new Response(null,{status:upstream.status,headers:noStore(upstream.headers)});
   if(!/(text\/|javascript|json|xml)/i.test(type))return new Response(upstream.body,{status:upstream.status,headers:noStore(upstream.headers)});
@@ -79,7 +105,7 @@ export async function handleVipRequest(request,env){
     if(!secret)return Response.json({error:"VIP access is not configured yet."},{status:503,headers:noStore()});
     let code="";
     try{const body=await request.json();code=String(body?.code??"").slice(0,200);}catch{}
-    if(!bytesEqual(encoder.encode(code),encoder.encode(secret)))return Response.json({error:"提取码不正确，请再试一次。",message:"Incorrect access code."},{status:401,headers:noStore()});
+    if(!bytesEqual(encoder.encode(code),encoder.encode(secret))&&!await isVipDevCode(code))return Response.json({error:"提取码不正确，请再试一次。",message:"Incorrect access code."},{status:401,headers:noStore()});
     const expires=Math.floor(Date.now()/1000)+VIP_TTL;
     const token=expires+"."+await signature(secret,expires);
     return Response.json({ok:true},{headers:noStore({"Set-Cookie":VIP_COOKIE+"="+token+"; Path=/vip/; Max-Age="+VIP_TTL+"; HttpOnly; Secure; SameSite=Lax"})});
@@ -91,6 +117,8 @@ export async function handleVipRequest(request,env){
   if(path==="/vip/content"||path.startsWith("/vip/content/")){
     if(!await hasVipAccess(request,env.VIP_ACCESS_CODE))return new Response("Access code required",{status:401,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});
     if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method not allowed",{status:405,headers:noStore({Allow:"GET, HEAD"})});
+    if(path==="/vip/content/starbell")return new Response(null,{status:308,headers:noStore({Location:"/vip/content/starbell/"+url.search})});
+    if(path==="/vip/content/starbell/_api"||path.startsWith("/vip/content/starbell/_api/"))return Response.json({error:"VIP: local saves only."},{status:403,headers:noStore()});
     return protectedAsset(request,env,url);
   }
   if(path==="/vip"||path==="/vip/"){
