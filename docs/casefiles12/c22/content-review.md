@@ -65,3 +65,14 @@ Goal: short spoken sentences in each speaker's voice, scattered lines joined int
 - Rewrote every card, prompt, explanation, the lead, both identities and the recap. Options changed: 甲3-2 "怕活着落网" → "怕叫人拿住" (落网 is newspaper Chinese); all four still 10 characters.
 - After-review: FIX for 3 regressions the polish introduced, all fixed. 乙2-1's "他改行烧窑" read as the hunter → "柳生自己改行"; 甲3-2's "真怕…一剑就砸了，可他没砸" contradicted itself → "要真怕…一剑就能砸了", plus why he couldn't flee (城门早落了锁); 乙's "那后生的尸首" had no referent → "眉间尺的尸首". Also: 既然…是泥头, 正好 for 偏偏, 捎话 not 捎信, the floating/staring line split, lead names both heads.
 - Checked by script after the fixes: all 27 needs snippets on the partner's cards and none on the answerer's own; every question's options equal length; lead 130, recap 1401 characters; validator 0 warnings.
+
+## Round 6 (question audit; the reviewer reopened six questions) — FAIL on 9 of 12, all fixed; independent re-derivation FIX (8 items), FIX (2 items), then PASS
+Bar per question: every wrong option killed by a partner-card line; nothing on the asker's own cards, scene or lead kills an option; the answer does not echo the asker's card; no form tell; four different facts per act on different passages.
+- 1甲1 echoed 甲's recipe → asks the head's 来路; 甲's card now gives 师父's method too (师兄们 carve solid 桐木, 琉璃珠 eyes), so two makers stay live.
+- 1乙1 / 1乙2 decoys died on 乙's own card or on cook knowledge → coatings (桑皮纸/油绢/釉, killed by 甲's new "不糊纸，不蒙绢，也不上釉") and eyes (琉璃珠/石子/冤魂).
+- 2甲1 named 南门 from 甲's own act-1 card → now the unpaid bounty; the south gate moved to 乙 (2乙1, answered by 甲's kettle line).
+- Act 2 had three sword questions → one (2甲2, 卫士 decoy that 甲's own card killed replaced); 2乙2 is the hunter's spark scars (甲's new 皱皮 / 小白点 line).
+- 3甲2 decoys were implausible → guards, a sunk head, a slipped sword, each killed by 乙's lines.
+- 3乙1 shared 3甲1's passage and died on 乙's own card → who supplied the sword (莫邪), with 甲's new "旁人照着学，深浅总不对" and "雌剑我献上去".
+- Also: 甲 act-3 "他背起铺盖进了山" pointed at 二师兄 → moved after 大师兄; recap's unpaid "一半赏钱" → "一包碎银子".
+- Checked: validator 0 warnings, check-casefiles12-content passes with 0 waivers, all needs on the partner's cards and none on the asker's own. Full rows: the audit kept beside the case work.
