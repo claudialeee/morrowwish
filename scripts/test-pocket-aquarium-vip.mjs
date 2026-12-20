@@ -1,0 +1,73 @@
+// Pocket Aquarium VIP copy: checks for the diagnosed play, layout and isolation problems, with real input.
+// Usage: PA_ORIGIN=http://127.0.0.1:PORT node scripts/test-pocket-aquarium-vip.mjs
+//   PA_ORIGIN serves src/vip-games/ statically (…/pocket-aquarium/ is the VIP page). Prints one line per check.
+import {chromium} from "playwright";
+import fs from "node:fs";
+const origin=(process.env.PA_ORIGIN||"http://127.0.0.1:18744").replace(/\/$/,"");
+const page0=origin+"/pocket-aquarium/";
+const results=[];const check=(id,ok,detail="")=>{results.push({id,ok:!!ok});console.log((ok?"PASS ":"FAIL ")+id+(detail?" — "+detail:""));};
+const html=await (await fetch(page0)).text();
+
+// P19: the home link must go to the VIP shelf (the Worker rewrites href="/" to /vip/), not "../" (= /vip/content/).
+check("P19 home link targets the VIP shelf",/<a id="home"[^>]*href="\/"/.test(html),(html.match(/<a id="home"[^>]*>/)||[""])[0]);
+// P20: no portal wrapper, playtest pulse or trial badges in the paid copy.
+check("P20 no portal/trial scripts",!/gamepix-hosted|playtest-pulse|mini-achievements|mini-frame-fullscreen/.test(html));
+// Art: the drawing code is the public trial's own, unchanged.
+const pub=fs.readFileSync("public/pocket-aquarium/index.html","utf8"),vipjs=await (await fetch(page0+"game.js")).text().catch(()=>"" );
+const art=pub.slice(pub.indexOf("function paintFish(f){"),pub.indexOf("function animate(now)")).trim();
+check("ART public paintFish()/draw() copied unchanged",art.length>1000&&vipjs.includes(art));
+
+const browser=await chromium.launch({headless:true});
+const overlap=(a,b)=>a&&b&&a.x<b.x+b.width-1&&b.x<a.x+a.width-1&&a.y<b.y+b.height-1&&b.y<a.y+a.height-1;
+try{
+ for(const [view,vp] of [["320",{width:320,height:640}],["390",{width:390,height:844}],["desktop",{width:1280,height:900}]]){
+  const touch=view!=="desktop";
+  const ctx=await browser.newContext({viewport:vp,hasTouch:touch,isMobile:touch});
+  const page=await ctx.newPage(),errors=[],external=new Set();
+  page.on("pageerror",e=>errors.push(String(e)));
+  page.on("request",r=>{const u=new URL(r.url());if(u.origin!==origin)external.add(u.origin);});
+  await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});
+  await page.waitForTimeout(800);
+  const start=page.locator("#start");
+  await (touch?start.tap():start.click());
+  await page.waitForTimeout(1500);
+  // P9/P10/P12: during play the HUD does not overlap itself, and nothing but the tank's own feedback sits on the tank.
+  const boxes=await page.evaluate(()=>{const tank=document.querySelector("#sea")?.getBoundingClientRect();const r=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,name:(e.id||e.className||e.tagName)+""};};
+   const vis=e=>{const s=getComputedStyle(e);const b=e.getBoundingClientRect();return s.display!=="none"&&s.visibility!=="hidden"&&b.width>0&&b.height>0&&Number(s.opacity)>0.05;};
+   const hud=[...document.querySelectorAll(".hud>*,.scores>*")].filter(vis).map(r);
+   const on=[...document.querySelectorAll("body *")].filter(e=>vis(e)&&e.id!=="sea"&&!e.closest("#overlay")&&!e.classList.contains("pop")&&!e.contains(document.querySelector("#sea"))).map(r)
+    .filter(b=>tank&&b.x<tank.x+tank.width-1&&tank.x<b.x+b.width-1&&b.y<tank.y+tank.height-1&&tank.y<b.y+b.height-1);
+   // A value whose text runs past its own box (narrow pillars overlapping digits) counts as clipped.
+   const stats=[...document.querySelectorAll(".hud b,.scores strong")].filter(vis).map(e=>{const box=e.parentElement.getBoundingClientRect(),rg=document.createRange();rg.selectNodeContents(e);const t=rg.getBoundingClientRect();return {out:t.right>box.right+1||t.left<box.left-1};});
+   return {hud,on,stats,overflow:document.documentElement.scrollWidth>innerWidth+1};});
+  let hudClash=0;for(let i=0;i<boxes.hud.length;i++)for(let j=i+1;j<boxes.hud.length;j++)if(overlap(boxes.hud[i],boxes.hud[j]))hudClash++;
+  const clipped=boxes.stats.filter(s=>s.out).length;
+  check(`P9 ${view} HUD items do not overlap or clip`,!hudClash&&!clipped,`${hudClash} overlaps, ${clipped} values outside their box`);
+  check(`P10/P12 ${view} nothing covers the tank during play`,!boxes.on.length,boxes.on.map(b=>b.name).slice(0,4).join(", "));
+  check(`${view} no horizontal overflow`,!boxes.overflow);
+  if(view==="desktop"){
+   // P13: keyboard play: 1/2/3 pick food, arrows aim, Space drops.
+   await page.keyboard.press("3");const picked=await page.getAttribute(".food.active","data-food");
+   const stockBefore=await page.textContent("#stock");await page.locator("#sea").focus().catch(()=>{});
+   await page.keyboard.press("ArrowDown");await page.keyboard.press("Space");await page.waitForTimeout(150);
+   check("P13 keyboard picks food and drops it",picked==="2"&&(await page.textContent("#stock"))!==stockBefore,`food=${picked}`);
+   // P8: pause key freezes the clock; restart asks first.
+   await page.keyboard.press("p");const t1=await page.textContent("#time");await page.waitForTimeout(700);const t2=await page.textContent("#time");
+   const paused=await page.locator("#resume").isVisible().catch(()=>false);
+   await page.keyboard.press("p");
+   await page.click("#restart");const asks=await page.locator("#confirmYes").isVisible().catch(()=>false);
+   check("P8 pause freezes the clock and restart asks to confirm",paused&&t1===t2&&asks);
+   if(asks)await page.locator("#overlay .ghost").click();
+   // P1/P2: a keeper who never feeds fails the day instead of collecting a soft ending.
+   await page.waitForSelector("#overlay:not([hidden]) #retry",{timeout:60000}).catch(()=>{});
+   const title=await page.textContent("#overlay h2").catch(()=>"");
+   check("P1/P2 an unfed tank fails the day",/sulked|murky|Not enough/.test(title||""),title||"no result");
+  }
+  check(`${view} no page errors`,!errors.length,errors[0]||"");
+  check(`P17 ${view} no third-party requests`,!external.size,[...external].join(", "));
+  await ctx.close();
+ }
+}finally{await browser.close();}
+const failed=results.filter(r=>!r.ok);
+console.log(results.length+" checks, "+failed.length+" failed");
+if(failed.length)process.exitCode=1;

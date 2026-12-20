@@ -251,11 +251,7 @@ function aquarium(kind,p){
  case 'aq_hungry':tone(79,t,.07,'sine',.009);tone(84,t+.06,.09,'sine',.008);break;
  case 'aq_warn':tone(76,t,.08,'triangle',.014);tone(71,t+.09,.12,'triangle',.013);break;
  case 'aq_sulk':tone(62,t,.14,'triangle',.02);tone(57,t+.11,.24,'sine',.017);break;
- case 'aq_puff':noise(t,.22,600,.06);tone(48,t,.16,'sine',.02);tone(55,t+.08,.12,'sine',.012);break;
- case 'aq_snatch':noise(t,.08,1800,.035,'highpass');tone(52,t+.02,.1,'triangle',.022);break;
- case 'aq_course':tone(79,t,.08,'sine',.016);tone(83,t+.06,.09,'sine',.015);tone(86,t+.12,.16,'triangle',.013);break;
  case 'aq_join':tone(72,t,.1,'sine',.013);tone(76,t+.08,.1,'sine',.012);tone(79,t+.16,.18,'triangle',.011);break;
- case 'aq_munch':noise(t,.05,500,.02);break;
  case 'aq_empty':tone(57,t,.07,'triangle',.012);break;
  case 'aq_clear':[72,76,79,84].forEach((m,i)=>tone(m,t+i*.09,.18,'sine',.02));for(let i=0;i<n;i++)tone(91+i*2,t+.45+i*.16,.2,'triangle',.014);break;
  case 'aq_fail':tone(67,t,.13,'triangle',.022);tone(63,t+.1,.17,'sine',.02);tone(58,t+.24,.3,'sine',.018);break;
