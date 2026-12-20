@@ -1261,7 +1261,8 @@
     ctx.font=compact?'700 14px system-ui,sans-serif':'700 18px system-ui,sans-serif';ctx.fillStyle='#fff';
     ctx.fillText(window.MorrowwishI18n?.get?.()==='zh'?w.region.name:w.region.sub,hx+12,hy+6);
     ctx.font=compact?'10px system-ui,sans-serif':'12px system-ui,sans-serif';ctx.fillStyle=w.region.theme.accent;
-    ctx.fillText(w.region.sub+' · '+'★'.repeat(w.region.difficulty),hx+12,hy+(compact?28:30),hw-20);
+    // English already shows the English name as the title; keep only the difficulty stars there.
+    ctx.fillText((window.MorrowwishI18n?.get?.()==='zh'?w.region.sub+' · ':'')+'★'.repeat(w.region.difficulty),hx+12,hy+(compact?28:30),hw-20);
     var bx=hx+12,by=hy+hh+8,bw=hw-24;
     ctx.fillStyle = 'rgba(0,0,0,0.4)'; roundRect(ctx, bx, by, bw, 10, 5); ctx.fill();
     ctx.fillStyle = w.region.theme.accent;
@@ -1272,11 +1273,12 @@
     const target=legendaryTarget();if(target){const trail=legendaryTrail(),angle=Math.atan2(target.y-w.py,target.x-w.px),arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(angle/(Math.PI/4))+8)%8];ctx.fillStyle='#fff0a8';ctx.font='bold 12px system-ui';ctx.fillText('★ '+(zh?'传说寻踪 ':'Legendary trail ')+trail.clues.filter(Boolean).length+'/3  '+arrow,bx,by+31,bw);}
 
     // Keyboard help is not useful on phones and overlapped the controls.
-    if(!game.isTouch&&game.H>=530){
+    // Shown after the first-visit hint fades, so the two never stack.
+    if(!game.isTouch&&game.H>=530&&w.t>=12){
       ctx.textAlign='center';ctx.fillStyle='rgba(27,16,38,0.6)';
       roundRect(ctx,W/2-170,game.H-46,340,32,10);ctx.fill();
       ctx.fillStyle='rgba(255,255,255,0.85)';ctx.font='13px system-ui,sans-serif';ctx.textBaseline='middle';
-      ctx.fillText('点击行走 · 按住鼠标拖拽视角 · WASD也可移动',W/2,game.H-30);
+      ctx.fillText(window.MorrowwishI18n?.get?.()==='zh'?'点击行走 · 按住鼠标拖拽视角 · WASD也可移动':'Click to walk · Drag to look around · WASD also moves',W/2,game.H-30,324);
     }
     // Keep the legacy canvas control only as a standalone fallback.
     if (!globalThis.document?.getElementById('cb-yard-return')) {

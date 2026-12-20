@@ -1022,9 +1022,9 @@ class Game {
       q: {skill:fighter?.qSkill,icon:'🧶',fallback:en?'Skill 1':'技能一',
         desc:en?'Equip a skill in Cats → Skills to use this slot.':'前往猫咪 → 技能搭配装备技能。',
         key:'Q',extra:en?'Skill 1':'技能一'},
-      e: {skill:fighter?.eSkill,icon:'💨',fallback:en?'Skill 2':'技能二',
-        desc:en?'Equip a skill in Cats → Skills to use this slot.':'前往猫咪 → 技能搭配装备技能。',
-        key:'E',extra:en?'Skill 2':'技能二'},
+      e: {skill:fighter?.eSkill,icon:'💨',fallback:en?'Pounce Dash':'疾扑冲刺',
+        desc:en?'A quick lunge that hits the wild cat and slips past attacks. Equip a skill in Cats → Skills to replace it.':'快速扑向野猫造成伤害，并短暂闪过攻击。可在猫咪 → 技能搭配中换成其他技能。',
+        key:'E',extra:en?'Starter move':'初始招式'},
       ult: {skill:fighter?.ultSkill,icon:'🌪️',fallback:en?'Ultimate':'必杀技',
         desc:en?'Build ultimate energy by attacking, then unleash a powerful move.':
           '通过攻击积攒必杀能量，满能量后释放强力技能。',

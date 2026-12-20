@@ -1,7 +1,6 @@
 // main.js — boot sequence, intro screen, first-run starter, idle report.
 
 window.addEventListener('DOMContentLoaded', () => {
-  console.log('Cat Bond build v36 — reset save from the intro if a battle cannot start');
   // The published intro must follow the canonical playable species catalogue.
   // Keep Chinese as the source: the Cat Bond i18n layer translates it on mount
   // and on all later language changes without diverging the two labels.
@@ -44,7 +43,11 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   };
   window.CatBondBindResetButton=bindResetButton;
-  bindResetButton(document.getElementById('intro-reset'));
+  const introReset=document.getElementById('intro-reset');
+  // Starting over only means something once a save exists (a corrupt save still counts).
+  let hasSave=false;try{hasSave=localStorage.getItem('catbond_save_v1')!==null}catch(e){}
+  if(introReset&&!hasSave)introReset.style.display='none';
+  bindResetButton(introReset);
 
   // Bind Start before any optional decorations, so mobile GPU issues cannot block play.
   let starting=false;

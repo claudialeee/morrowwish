@@ -654,7 +654,7 @@
     '💡 点猫=撸猫 · 🌿=找野猫 · 战斗：WASD移动 · 鼠标瞄准 · Q/E技能 · 空格闪避 · R必杀':
       '💡 Tap a cat = pet it · 🌿 = find wild cats · Battle: WASD move · aim with mouse · Q/E skills · Space dodge · R ultimate',
     '开始冒险 🐱': 'Start the adventure 🐱',
-    '🗑️ 重置存档（出问题点这里）': '🗑️ Reset save (tap here if stuck)',
+    '🔄 重新开始': '🔄 Start over',
     // 30-second onboarding guide
     '30 秒上手': '30-SECOND GUIDE',
     '① 撸猫 & 找野猫': '① Pet & find wild cats',
