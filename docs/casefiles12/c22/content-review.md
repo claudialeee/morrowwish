@@ -55,5 +55,6 @@ Rule: the right option must not share a telling word with its own prompt, a neig
 - 甲2-1 right option named "南门" from 甲's own card → "猎户等到有人来捎一句话" (the kettle is still the link).
 - 甲2-2 right option echoed 乙's "这三天" and 甲2-1's prompt → "王腰上挂着的那把宝剑".
 - 乙2-2 right option "干将的女人莫邪" copied 乙's own card → no names: 干将留下的遗孀 / 干将收的小徒弟 / 干将旧宅的邻居 / 宫里管库房的人.
-- 甲3-1 "师父家的小师弟" echoed 甲's card → "干将家的亲儿子"; 乙3-2 "干将收的大徒弟" echoed both cards → "铸剑时掌钳的人".
+- 甲3-1 "师父家的小师弟" echoed 甲's card → "干将家的亲儿子"; 乙3-2 "干将收的大徒弟" echoed both cards → "柳生当年的师哥" (a check of this round rejected "铸剑时掌钳的人": in a forge the master holds the tongs, so it pointed at 干将). 乙2-2 right option is "干将生前的妻子".
+- Left: 甲2-1's right option is the only one with a vague subject (有人), because naming the soldier would echo a card; 甲3-2's "供出别人" sits close to 甲's own "没有不招的", but B and C still need 乙's card.
 - Left: 甲1-1 "空心" and 乙3-1 "头发"/"莫邪" are shared by wrong options too (桐木, 眉间尺, 猎户), so they don't single out the answer.
