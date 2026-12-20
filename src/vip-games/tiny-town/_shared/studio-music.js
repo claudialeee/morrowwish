@@ -10,8 +10,8 @@
  const catalog={
    'tiny-town': {
      title:'Happy Whistling Ukulele',zh:'开心的口哨与尤克里里',genre:'bright acoustic',
-     // VIP: bundled copy of the same CC0 recording, so the paid game never depends on the third-party host.
-     url:'/tiny-town/_shared/audio/happy-whistling-ukulele.mp3',
+     // VIP: bundled mono 80 kbps copy of the same CC0 recording (1.2 MB), so the paid game never depends on the third-party host.
+     url:'/tiny-town/_shared/audio/happy-whistling-ukulele-mono.mp3',
      volume:.14
    },
    'flip-dash': {
@@ -67,7 +67,7 @@
   // HTMLMediaElement handles browser sleep, uninterrupted playback and looping
   // natively; the old Web Audio scheduler could get stuck after suspension.
   audio=document.createElement('audio');
-  audio.preload='auto';audio.loop=true;audio.volume=active().volume;
+  audio.preload='none';audio.loop=true;audio.volume=active().volume;
   audio.setAttribute('playsinline','');
   audio.setAttribute('aria-hidden','true');
   audio.src=track.url;
@@ -88,6 +88,8 @@
  }
  function play(){
   if(window.__CAT_BOND_HOSTED_PAUSED__||!enabled||document.hidden||unavailable)return false;
+  // VIP: nothing is fetched until the player's first tap or key press starts the music.
+  if(!gestureSeen)return false;
   const player=ensureAudio();
   if(!player.paused){blocked=false;sync();return true}
   try{
