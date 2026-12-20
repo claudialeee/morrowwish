@@ -49,6 +49,7 @@ const TX={
   nooks:[L("Lily Pond","莲花池"),L("Hammock Hill","吊床山坡"),L("Pink Shore","粉色海岸")],
   weather:{sun:L("Clear and warm today.","今天晴朗又暖和。"),wind:L("A breezy day today.","今天有点风。"),drizzle:L("A soft drizzle today.","今天下着毛毛雨。"),fog:L("A foggy, dreamy day.","今天雾蒙蒙的，像在做梦。"),snow:L("It snowed overnight!","昨晚下雪啦！")}
 };
+const an=w=>(/^[aeiou]/i.test(w)?"an ":"a ")+w.toLowerCase(),cap=w=>w[0].toUpperCase()+w.slice(1);
 const ITEMS={pebble:L("Pebble","小石子"),petal:L("Cherry petal","樱花瓣"),shell:L("Shell","贝壳"),kite:L("Old kite","旧风筝")};
 const M=[ // id, section, title, hint
  ["hello","first",L("Hello, hill","你好呀，小山坡"),L("Poke anything.","随便戳点什么。")],
@@ -171,7 +172,7 @@ ${g("pebbles",350,640,`<ellipse cx="-8" cy="0" rx="8" ry="5" fill="#b9a7b8"/><el
 ${g("tree",470,474,`<path d="M-10 0 q-6 -70 4 -130 M8 0 q8 -60 -2 -126 M0 -100 q-40 -10 -60 -30 M2 -110 q30 -14 46 -36" stroke="#a8775f" stroke-width="14" fill="none" stroke-linecap="round"/>${blossoms}<g id="treekite"><path d="M52 -170 l14 16 -14 20 -14 -20z" fill="#9fd3ea"/><path d="M52 -134 q-4 10 4 16" stroke="#ed9bc0" stroke-width="2" fill="none"/></g><rect class="hit" x="-100" y="-210" width="196" height="214"/>`)}
 ${g("chime",402,382,`<path d="M0 -24 v18 M-22 -6 h44" stroke="#a8775f" stroke-width="3"/>${[-18,-9,0,9,18].map((x,i)=>`<path d="M${x} -6 v6" stroke="#cbb7cf"/><rect x="${x-3}" y="0" width="6" height="${30+i*5}" rx="3" fill="#e9e1f2" stroke="#c9b8ff"/>`).join("")}<circle cx="0" cy="56" r="6" fill="#ffd0dc"/><rect class="hit" x="-34" y="-28" width="68" height="94"/>`)}
 ${g("petals",428,488,`<ellipse cx="-10" cy="0" rx="7" ry="4" fill="#f2aac6"/><ellipse cx="6" cy="3" rx="6" ry="3.5" fill="#f7c6d9"/><ellipse cx="0" cy="-5" rx="6" ry="3.5" fill="#ffd0dc"/><rect class="hit" x="-30" y="-26" width="60" height="40"/>`)}
-<g id="kiteDown" data-id="kite" class="hidden" transform="translate(456 552)" role="button" tabindex="-1"><g class="m"><g class="a"><path d="M0 -18 l14 16 -14 20 -14 -20z" fill="#9fd3ea"/><path d="M0 18 q-4 10 4 16" stroke="#ed9bc0" stroke-width="2" fill="none"/><rect class="hit" x="-28" y="-28" width="56" height="64"/></g></g></g>
+<g id="kiteDown" data-id="kite" class="hidden" transform="translate(456 552)" role="button" tabindex="-1"><g class="m"><g class="a"><path d="M0 -18 l14 16 -14 20 -14 -20z" fill="#9fd3ea"/><path d="M0 18 q-4 10 4 16" stroke="#ed9bc0" stroke-width="2" fill="none"/><rect class="hit" x="-36" y="-36" width="72" height="76"/></g></g></g>
 ${g("hammock",566,440,`<rect x="80" y="-40" width="9" height="84" rx="3" fill="#a8775f"/><path d="M-84 -26 Q0 46 84 -26" stroke="#ffb4b5" stroke-width="7" fill="none"/><path d="M-84 -26 Q0 30 84 -26" stroke="#ffd0dc" stroke-width="3" fill="none"/><path d="M-60 -4 l10 10 M-30 10 l8 10 M0 16 l2 8 M30 10 l-6 10 M60 -4 l-10 10" stroke="#ffd0dc" stroke-width="2"/>${you("hammock").replace('class="you hammock"','class="you hammock" transform="translate(0 2)"')}<g id="birds" class="hidden"><path d="M-30 -20 q6 -8 12 0 q-6 -3 -12 0z" fill="#7b6aa8"/><path d="M40 -24 q6 -8 12 0 q-6 -3 -12 0z" fill="#7b6aa8"/></g><rect class="hit" x="-90" y="-46" width="182" height="80"/>`)}
 <path d="M520 586 L640 586 L660 626 L500 626Z" fill="#ffd0dc" pointer-events="none"/><path d="M540 586 L530 626 M580 586 L580 626 M620 586 L630 626 M512 606 H650" stroke="#fff" stroke-width="7" opacity=".8" pointer-events="none"/>
 ${g("cup",628,604,`<path d="M-11 -12 h22 l-3 16 h-16z" fill="#fffbed" stroke="#e7a6bf" stroke-width="2"/><path d="M11 -8 q8 2 0 8" stroke="#e7a6bf" stroke-width="2" fill="none"/><ellipse id="teaTop" cx="0" cy="-12" rx="11" ry="3" fill="#e8c4a6"/><rect class="hit" x="-28" y="-40" width="56" height="54"/>`)}
@@ -287,7 +288,7 @@ const ICON={pebble:`<ellipse cx="18" cy="21" rx="11" ry="7" fill="#b9a7b8"/><ell
 function setPocket(item){state.pocket=item;const p=$("#pocket");p.hidden=!item;if(item){p.querySelector("svg").innerHTML=ICON[item];p.querySelector(".nm").textContent=tr(ITEMS[item]);p.setAttribute("aria-label",tr(TX.pocket)+": "+tr(ITEMS[item])+" · "+tr(TX.tapUse));restart(p,"pop",450);}}
 function take(item,pt){if(state.pocket===item){setPocket(null);say(L("You put it back where it was.","你把它放回了原处。"));SFX.pluck(1);return;}
   const had=state.pocket;if(had==="kite"){show("kiteDown",true);}setPocket(item);SFX.pluck(4);burst(pt.x,pt.y,"spark",4,20,-20);
-  say(had?L(`You swap the ${ITEMS[had].en.toLowerCase()} for a ${ITEMS[item].en.toLowerCase()}.`,`你把${ITEMS[had].zh}换成了${ITEMS[item].zh}。`):L(`A ${ITEMS[item].en.toLowerCase()} goes in your pocket. Try it on things.`,`${ITEMS[item].zh}放进了口袋。拿它去碰碰别的东西吧。`));}
+  say(had?L(`You swap the ${ITEMS[had].en.toLowerCase()} for ${an(ITEMS[item].en)}.`,`你把${ITEMS[had].zh}换成了${ITEMS[item].zh}。`):L(`${cap(an(ITEMS[item].en))} goes in your pocket. Try it on things.`,`${ITEMS[item].zh}放进了口袋。拿它去碰碰别的东西吧。`));}
 
 // ---------- reactions ----------
 const night=()=>state.night;
