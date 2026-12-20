@@ -775,6 +775,10 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
   runs.push({slug:'c22',width:1150,height:900,serve:c,label:'c22'});
   for(const slug of Object.keys(CASEFILES_CONTENT.selected))runs.push({slug,width:1280,height:900,serve:c,label:slug});
   for(const width of [390,320])runs.push({slug:'c25',width,serve:cf,label:'fixture-c25',packed:true});
+  // CI narrows a payload-only PR to its cases; the renderer fixture always runs.
+  const only=(process.env.CASEFILES_BROWSER_CASES||'').split(',').filter(Boolean);
+  for(const slug of only)assert.ok(runs.some(r=>r.slug===slug&&!r.packed),'CASEFILES_BROWSER_CASES names a case with no browser run: '+slug);
+  if(only.length)runs.splice(0,runs.length,...runs.filter(r=>r.packed||only.includes(r.slug)));
   try{
     for(const run of runs){
       const {slug,label}=run,viewport={width:run.width,height:run.height||844};

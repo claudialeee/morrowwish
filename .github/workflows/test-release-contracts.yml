@@ -10,6 +10,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   merge-gate:
+    # Drafts wait; ready_for_review starts the gate on the same head.
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -39,6 +41,10 @@ jobs:
           const s=prScope(paths,qa);
           s.casefiles=paths.some(p=>/^public\/art\/casefiles\/c(0[1-9]|1[0-9]|2[0-4])\.webp$/.test(p)||/^src\/casefiles-(access|content|views|payload-[0-9]{2})\.js$/.test(p)||p==='scripts/test-casefiles-access.mjs'||p==='scripts/casefiles-steady-check.mjs'||p==='scripts/test-vercel-static-routing.mjs'||p==='scripts/test-starbell-site-entry.mjs'||p==='scripts/test-attribution-links.mjs');
           s.casefilesBrowser=paths.some(p=>/^src\/casefiles-(access|content|views|payload-[0-9]{2})\.js$/.test(p)||p==='scripts/test-casefiles-access.mjs'||p==='scripts/casefiles-steady-check.mjs');
+          // A PR that changes only twelve-case payloads replays just those cases; any shared renderer, access or test edit replays all.
+          const caseOf=p=>{const m=/^src\/casefiles-payload-[0-9]{2}\.js$/.test(p)&&fs.existsSync(p)&&/^export const CASEFILES12_PAYLOAD_(C[0-9]{2}) /.exec(fs.readFileSync(p,'utf8').slice(0,200));return m?m[1].toLowerCase():null;};
+          const browserCases=paths.filter(p=>/^src\/casefiles-(access|content|views|payload-[0-9]{2})\.js$/.test(p)||p==='scripts/test-casefiles-access.mjs'||p==='scripts/casefiles-steady-check.mjs').map(caseOf);
+          s.casefilesCases=browserCases.length&&browserCases.every(Boolean)?[...new Set(browserCases)]:[];
           s.vip=s.casefiles||paths.some(p=>p==='src/vip-access.js'||p==='scripts/test-vip-access.mjs'||p==='public/vip/index.html');
           // Narrow browser QA belongs to the release gate, which tests the
           // exact accumulated candidate against live shared dependencies.
@@ -73,10 +79,12 @@ jobs:
           node scripts/test-attribution-links.mjs
       - name: Actual twelve-case player flow on mobile and desktop
         if: steps.scope.outputs.casefilesBrowser == 'true'
+        env:
+          CASES: ${{ steps.scope.outputs.casefilesCases }}
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
-          CASEFILES_BROWSER_QA=1 CASEFILES_SCREENSHOTS="$RUNNER_TEMP/casefiles-qa" node scripts/test-casefiles-access.mjs
+          CASEFILES_BROWSER_QA=1 CASEFILES_BROWSER_CASES="$CASES" CASEFILES_SCREENSHOTS="$RUNNER_TEMP/casefiles-qa" node scripts/test-casefiles-access.mjs
       # Screenshot storage is diagnostic; a quota failure must not block a green gameplay check.
       - uses: actions/upload-artifact@v4
         continue-on-error: true
