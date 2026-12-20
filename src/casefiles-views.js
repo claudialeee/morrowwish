@@ -472,7 +472,10 @@ function drawReveal(){
 function render(){drawProgress();drawTask();drawReveal();fitCols();}
 // Case overview: a sticky bar on every width; phones open it with one tap, wide screens always show it.
 const brief=$('brief'),bb=$('briefBtn');
-bb.onclick=()=>{const o=!brief.classList.contains('open');brief.classList.toggle('open',o);bb.setAttribute('aria-expanded',String(o));};
+let openedAt=0;
+bb.onclick=()=>{const o=!brief.classList.contains('open');brief.classList.toggle('open',o);bb.setAttribute('aria-expanded',String(o));openedAt=scrollY;};
+// An opened overview folds again once the page scrolls on, so it never sits over the evidence.
+addEventListener('scroll',()=>{if(brief.classList.contains('open')&&Math.abs(scrollY-openedAt)>60)fold();},{passive:true});
 const fold=()=>{brief.classList.remove('open');bb.setAttribute('aria-expanded','false');briefH();};
 const briefH=()=>document.documentElement.style.setProperty('--brief-h',brief.offsetHeight+'px');
 // Wide screens cap both columns so that, scrolled to the bottom of the task (recap aside), it sits below the bar.

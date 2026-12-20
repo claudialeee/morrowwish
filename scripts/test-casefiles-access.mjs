@@ -858,6 +858,8 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
             assert.ok(await noOverflow(page),id+' phone: open overview overflows');
             await page.locator('#briefBtn').click();
             assert.ok(!(await lead.isVisible()),id+' phone: second tap folds it');
+            await page.locator('#briefBtn').click();await page.evaluate(()=>window.scrollBy(0,300));await page.waitForTimeout(150);
+            assert.ok(!(await lead.isVisible())&&await page.locator('#briefBtn').getAttribute('aria-expanded')==='false',id+' phone: an opened overview folds once the page scrolls on');
             const img=await page.locator('#caseHead .hero').boundingBox(),txt=await page.locator('#caseHead .head-text').boundingBox();
             assert.ok(Math.abs(img.x-txt.x)<=1&&Math.abs(img.width-txt.width)<=1,id+' phone: cover and text are not aligned');
           }
