@@ -2426,7 +2426,7 @@ export const campaign = {
           "speaker": "player",
           "text": {
             "zh": "都记得。七年前那晚，铃舌碎成两半。我把一半装进你给我做的小铃，一半按进你的铃坠。我说：一人一半，走散了也找得到。",
-            "en": "All of it. That night the tongue broke in two. I put one half in the little bell you made me and pressed the other into your pendant. I said: one each, so we can always find each other."
+            "en": "All of it. That night seven years ago, the tongue broke in two. I put one half in the little bell you made me and pressed the other into your pendant. I said: one each, so we can always find each other."
           }
         },
         {
