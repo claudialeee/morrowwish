@@ -35,3 +35,5 @@ export function compassPaint(c,from,to,W,H,t,bold=1){
  c.beginPath();c.moveTo(tip[0]+dir[0]*u*.022,tip[1]+dir[1]*u*.022);c.lineTo(tip[0]+side[0]*u*.016,tip[1]+side[1]*u*.016);c.lineTo(tip[0]-side[0]*u*.016,tip[1]-side[1]*u*.016);c.closePath();c.fill();
  c.restore();return true;
 }
+// The Sunlit Garden is a classic script; it reaches the same trail through this global.
+if(typeof window!=='undefined')window.VipStarbellCompassPaint=compassPaint;

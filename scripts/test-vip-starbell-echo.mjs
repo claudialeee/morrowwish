@@ -123,4 +123,13 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   const journey=rt.slice(rt.indexOf('tr("继续旅程 · "'),rt.indexOf('journey.classList.add'));
   assert.ok(journey.includes('pointTravel(')&&!/enterRegion\(|walkChapterExit\(/.test(journey),'the Continue journey button must point, not travel');
 }
-console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, quest button points only.');
+{
+  // The Sunlit Garden quest bar points too: no button walks to the gate or a cat, or enters Windchime Town.
+  const sg=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/sunlit-garden.js',import.meta.url)),'utf8');
+  const quest=sg.slice(sg.indexOf('  function refreshGuide('),sg.indexOf('  function approachHomeNpc('));
+  assert.ok(quest.length>2000,'garden quest bar not found');
+  for(const call of ['walkGardenExit','enterRegion','yardWalkTo(','approachHomeNpc(','openWorldMap('])assert.ok(!quest.includes(call),'garden quest bar still calls '+call);
+  const ring=sg.slice(sg.indexOf('  function ringGardenCompass('),sg.indexOf('  function syncGardenExit('));
+  assert.ok(ring.includes('pointGardenExit')&&ring.includes('pointHomeNpc')&&!/yardWalkTo\(|walkGardenExit\(\)|openWorldMap\(/.test(ring),'garden pointing helpers must only point');
+}
+console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, quest button and garden quest bar point only.');
