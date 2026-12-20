@@ -705,12 +705,19 @@ class CaptureBattle {
       species.push(pool.length ? pool[Math.floor(this.rng() * pool.length)] : lead);
     }
     const enemies = species.map((sp, i) => this.makeEnemy(sp, i, species.length));
-    // Hardcore pack budget: companions share at most half the lead's HP, so a +3 pack still resolves
-    // by combat inside the 85s flee cap instead of always ending as "got away".
-    if (enemies.length > 1 && window.State?.difficulty?.() === 'hardcore') {
-      const lead = enemies[0].maxhp, rest = enemies.slice(1), sum = rest.reduce((a, e) => a + e.maxhp, 0);
-      const k = sum > lead * 0.5 ? lead * 0.5 / sum : 1;
-      for (const e of rest) e.hp = e.maxhp = Math.max(1, Math.round(e.maxhp * k));
+    // Pack HP budget, so a worst-roll pack still resolves by combat inside the 85s flee cap (measured in play).
+    // Hardcore: the whole pack may total 1.35x the lead's HP on a near-level roll (enemyHpScaleGap ~1.16), tightening
+    // to ~0.93x at the worst +3 roll (~1.33), about what a worst-roll solo lead needs. Casual: companions share at most
+    // half the lead's HP. Extra cats add threat, not a longer HP sponge.
+    if (enemies.length > 1) {
+      const lead = enemies[0].maxhp, all = enemies.reduce((a, e) => a + e.maxhp, 0), rest = all - lead;
+      if (window.State?.difficulty?.() === 'hardcore') {
+        const f = clamp(1.5 - 2.5 * ((this.enemyHpScaleGap || 1.1) - 1.1), 0.9, 1.5);
+        const k = Math.min(1, lead * f / all);
+        for (const e of enemies) e.hp = e.maxhp = Math.max(1, Math.round(e.maxhp * k));
+      } else if (rest > lead * 0.5) {
+        for (const e of enemies.slice(1)) e.hp = e.maxhp = Math.max(1, Math.round(e.maxhp * lead * 0.5 / rest));
+      }
     }
     return enemies;
   }

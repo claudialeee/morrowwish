@@ -177,6 +177,8 @@ function resultLine(perf,E){
  const how=r.timeout?(E?'you hesitated':'你犹豫了'):(E?A.en:A.zh);
  const text=r.practice?(r.right?(E?'Rematch read: '+M.en+' cat × '+how+'. Right!':'重赛读心：'+M.zh+'的猫 × '+how+'，选对了！')
    :(E?'Rematch read: '+M.en+' cats want '+APPROACHES.find(a=>a.id===M.approach).en+'.':'重赛读心：'+M.zh+'的猫想要「'+APPROACHES.find(a=>a.id===M.approach).zh+'」。'))
+  :!r.firstTry&&!r.timeout?(E?'Befriended on the second try: '+M.en+' cat × '+how+'. Only a right first read earns S':
+   '第二次才交上朋友：'+M.zh+'的猫 × '+how+'。第一次就选对才能拿 S')
   :r.right?(E?'Befriended: '+M.en+' cat × '+how+'. Perfect read! +12 coins, +15 bond':'交友：'+M.zh+'的猫 × '+how+'，读懂它了！金币 +12、默契 +15')
   :(E?'Befriended: '+M.en+' cat × '+how+'. '+M.en+' cats want '+APPROACHES.find(a=>a.id===M.approach).en+'; S needs the right read':
    '交友：'+M.zh+'的猫 × '+how+'。'+M.zh+'的猫想要「'+APPROACHES.find(a=>a.id===M.approach).zh+'」；选对才能拿 S');
