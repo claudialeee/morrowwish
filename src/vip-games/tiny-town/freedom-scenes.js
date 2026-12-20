@@ -70,7 +70,7 @@ function play(opts,onDone){
   pane.querySelectorAll('[data-memory]').forEach(button=>button.addEventListener('click',()=>{
    const i=Number(button.dataset.memory);
    if(taken.has(i))return;
-   taken.add(i);button.classList.add('found');button.setAttribute('aria-pressed','true');
+   taken.add(i);button.classList.add('found');try{window.MorrowwishAudio?.effect?.('souvenir');}catch{}button.setAttribute('aria-pressed','true');
    pane.querySelector('#foundCount').textContent=txt(taken.size+' souvenirs','已获得 '+taken.size+' 份纪念');
    pane.querySelector('#foundMessage').textContent=txt(travel.hintsEn[i],travel.hintsZh[i])+' · '+benefits[i];
    pane.querySelector('.freedom-finish').textContent=txt('Bring '+taken.size+' memories home','带着 '+taken.size+' 份纪念回小镇');

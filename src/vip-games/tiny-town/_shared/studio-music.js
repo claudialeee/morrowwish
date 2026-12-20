@@ -1,6 +1,6 @@
 /* Morrow Wish: four distinct bright CC0 game recordings.
  * Replaces overly bass-heavy, similar-sounding Lo-fi with lighter genres.
- * Source: FreePD (public-domain music), available via its FreePD mirror.
+ * Source: FreePD (public-domain music). The VIP Tiny Town track is bundled under _shared/audio/.
  * https://en.freepd.cn/music — CC0 / commercial use permitted.
  * Existing game sound effects are separate; no synthesised one-note music. */
 (()=>{'use strict';
@@ -10,7 +10,8 @@
  const catalog={
    'tiny-town': {
      title:'Happy Whistling Ukulele',zh:'开心的口哨与尤克里里',genre:'bright acoustic',
-     url:'https://en.freepd.cn/api/music/5570626561742f48617070792057686973746c696e6720556b756c656c652e6d7033',
+     // VIP: bundled copy of the same CC0 recording, so the paid game never depends on the third-party host.
+     url:'/tiny-town/_shared/audio/happy-whistling-ukulele.mp3',
      volume:.14
    },
    'flip-dash': {
