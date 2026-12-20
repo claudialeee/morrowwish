@@ -83,3 +83,7 @@
 - 话合不合利益：秦氏"灯倒了"遮吊痕；孙掌柜"一步没出门"怕疑他进门；许成"包包过了秤，东家看都不用看"遮偷米；沈宁"一步没出门"怕被疑；张举"没拿黑钱"遮纸包。
 - 线索时机：卧房灯和床底麻绳是张举验尸前进卧房看见的；米仓是知县叫沈宁去看、不许碰；斗底鞋印要翻过来迎光才看得出，张举午后为写详文才上米仓；伙计碰斗前被沈宁拽开，印没被破坏。
 - 亲属 + 仵作的搭配跟 c02、c25 重复：烧猪是仵作的戏，鞋、族谱、按手印都压在亲属身上，换搭配要重写大半线索，这次不换（见 DECISIONS.md）。
+
+## 2026-12-20 audit revision
+
+The case JSON beside this card is authoritative where they differ. Per-item changes are listed in the batch evidence (BEFORE-AFTER.md).
