@@ -17,6 +17,7 @@ const VIEWS={desktop:{width:1280,height:860},"390":{width:390,height:844,isMobil
 const views=list(process.env.PLAY_VIEWS,"desktop,390,320");
 const out=process.env.PLAY_OUT||"test-results/vip-play";fs.mkdirSync(out,{recursive:true});
 const SHARED=new Set(["morrowwish.language","mw:lang"]),SENTINEL="PUBLIC-SENTINEL";
+const VIP_SAVE_KEYS={"tiny-town":"tiny-town-sunday-v1"};
 const SAVE_KEYS={"cat-bond":"catbond_save_v1","pawsibly-innocent":"pawsibly-innocent-save-v1","elsewhere":"elsewhere_life_gallery_v5",
   "flip-dash":"arcade-high-flip-dash","parcel-panic":"arcade-high-parcel-panic","pocket-aquarium":"mw:pocket-aquarium:best-v2","tiny-town":"morrowwish-audio-enabled"};
 const PUBLIC_SENTINELS=[...new Set([...Object.values(SAVE_KEYS),"elsewhere.music.enabled","elsewhere.effects.enabled","mw:mini-achievements-v1:flip-dash","mw:mini-achievements-v1:pocket-aquarium","morrowwish-audio-enabled","morrowwish-music-enabled","morrowwish-universal-music","morrowwish-cat-music-enabled","arcade-visitor-v2","arcade-metrics-flip-dash","lab-muted"])];
@@ -67,6 +68,13 @@ const PLAY={
     }};
   },
   async "tiny-town"(page,touch){
+    // The VIP entry is Forever Sunday (the town game is its classic page); public is still the town game.
+    if(await page.evaluate(()=>!!window.__SUNDAY__)){
+      if(await page.locator("#sheet .big").first().isVisible())await tap(page,page.locator("#sheet .big").first(),touch);
+      await tap(page,page.locator('#scene [data-id="frog0"]'),touch);await tap(page,page.locator('#scene [data-id="cat"]'),touch);
+      const found=await page.evaluate(()=>window.__SUNDAY__.state().found);
+      return {progress:{found},async restored(p){await p.waitForFunction(()=>!!window.__SUNDAY__,null,{timeout:20000});return found>=1&&await p.evaluate(()=>window.__SUNDAY__.state().found)===found;}};
+    }
     await tap(page,page.locator("#introStart"),touch);
     await tap(page,page.locator("#cards button").first(),touch);
     await tap(page,page.locator("#board .tile.target").first(),touch);
@@ -173,7 +181,7 @@ try{
       res.htmlLang=await page.evaluate(()=>document.documentElement.lang);
       const played=await PLAY[slug](page,touch);res.progress=played.progress;
       await page.waitForTimeout(600);
-      const key=(mode==="vip"?"mwvip:":"")+SAVE_KEYS[slug];
+      const key=mode==="vip"?"mwvip:"+(VIP_SAVE_KEYS[slug]||SAVE_KEYS[slug]):SAVE_KEYS[slug];
       const raw=await page.evaluate(k=>window.__mwRaw.get.call(localStorage,k),key);res.savedKey=key;res.savedBytes=raw?.length||0;
       await page.screenshot({path:path.join(out,label+".png")});
       await page.reload({waitUntil:"domcontentloaded",timeout:45000});await page.waitForTimeout(1500);
