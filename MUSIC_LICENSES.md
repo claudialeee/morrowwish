@@ -11,7 +11,7 @@ Library and licensing: https://en.freepd.cn/music (CC0, including commercial gam
 | Parcel Panic | Funshine | Upbeat | https://en.freepd.cn/api/music/5570626561742f46756e7368696e652e6d7033 |
 | Pocket Aquarium | Connecting Rainbows | World | https://en.freepd.cn/api/music/576f726c642f436f6e6e656374696e67205261696e626f77732e6d7033 |
 
-The selected files are served as `audio/mpeg` by FreePD's download endpoint. All four game pages preload their respective recording. Each game attempts autoplay and loops the chosen track through a native HTML audio element, honoring the browser's autoplay rules and the independent music switch.
+The selected files are served as `audio/mpeg` by FreePD's download endpoint. The paid VIP copy of Pocket Aquarium serves the same CC0 recording from its own folder (`src/vip-games/pocket-aquarium/music/connecting-rainbows.mp3`, unchanged FreePD file, sha256 `85f77462…efb81a`), so it has no third-party request. All four game pages preload their respective recording. Each game attempts autoplay and loops the chosen track through a native HTML audio element, honoring the browser's autoplay rules and the independent music switch.
 
 Earlier AERIS Lo-fi selections were retired because they were too similar and bass-forward. They must not be used as a silent fallback.
 
