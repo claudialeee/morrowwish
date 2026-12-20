@@ -19,7 +19,7 @@ const source=fs.readFileSync('src/worker.js','utf8')
 assert.doesNotMatch(source,/^import \{handleVipRequest\}/m);
 assert.match(source,/const vip=await handleVipRequest\(request,env\);/);
 const worker=new Function('handleCasefilesRequest','CASEFILES_CONTENT','CASEFILES_VIEWS',source.replace('export default','return '))(handleCasefilesRequest,CASEFILES_CONTENT,CASEFILES_VIEWS);
-const env={ASSETS:{fetch:async()=>new Response('static bytes')}};
+const env={CASEFILES_SHORT_ACCESS_SHA256:'a'.repeat(64),CASEFILES_SESSION_KEY:'b'.repeat(64),ASSETS:{fetch:async()=>new Response('static bytes')}};
 const request=p=>new Request('https://morrowwish.pages.dev'+p);
 assert.equal(await (await worker.fetch(request('/starbell/?mode=portrait'),env,{})).text(),'static bytes');
 assert.equal(await (await worker.fetch(request('/starbell/assets/a.webp'),env,{})).text(),'static bytes');

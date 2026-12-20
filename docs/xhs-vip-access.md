@@ -9,15 +9,16 @@ The Pages Worker validates a shared extraction code, issues a signed HttpOnly/Se
 
 ## Required production setting
 
-Before selling access, add a Cloudflare Pages production secret:
+In **morrowwish → Settings → Variables and Secrets → Production**, both gates use two Secret bindings:
 
-- Project: `morrowwish`
-- Setting: **Settings → Variables and Secrets → Production**
-- Name: `VIP_ACCESS_CODE`
-- Value: the single extraction code to send to every buyer
-- Mark it as a **Secret**, then deploy the reviewed change to production.
+| Entry | Verifier | Independent session key |
+| --- | --- | --- |
+| Games `/vip/` | `VIP_ACCESS_SHA256` | `VIP_SESSION_KEY` |
+| Casefiles `/casefiles/` and `/casefiles12/` | `CASEFILES_SHORT_ACCESS_SHA256` | `CASEFILES_SESSION_KEY` |
 
-Do not put the code in Git, HTML, a public variable, or a build argument. If the secret is missing, the VIP login endpoint fails closed with HTTP 503.
+Verifier values are 64 lowercase hex characters. VIP hashes the exact code; Casefiles hashes the existing `mw-casefiles-short-v2:` prefix followed by the exact eight-character code. Session keys are independently generated 32-byte random values encoded as 64 lowercase hex characters. Never reuse codes or verifiers as session keys. Change each verifier only when rotating that buyer code; changing a session key signs out existing players. Both gates reject login if required configuration is missing. The old casefile long code cannot be used.
+
+No buyer code belongs in Git, client assets, build arguments or public settings. The deploy workflow reads the existing protected GitHub Actions `VIP_SMOKE_CODE` credential only for live checks; it does not set Pages code secrets at deployment.
 
 After deployment, verify:
 

@@ -6,7 +6,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import {randomBytes} from "node:crypto";
+import {createHash,randomBytes} from "node:crypto";
 import {pathToFileURL} from "node:url";
 
 const root=path.resolve(process.argv[2]||"cloudflare-pages/public"),port=Number(process.argv[3]||8791);
@@ -31,7 +31,7 @@ function staticAsset(request){
 }
 const local=process.env.VIP_LOCAL_CODE;
 if(local!==undefined&&local.length<16)throw Error("VIP_LOCAL_CODE must be a local-only value of at least 16 characters");
-const env={VIP_ACCESS_CODE:local||randomBytes(24).toString("hex"),ASSETS:{fetch:async r=>staticAsset(r)}};
+const env={VIP_ACCESS_SHA256:createHash("sha256").update(local||randomBytes(24).toString("hex")).digest("hex"),VIP_SESSION_KEY:randomBytes(32).toString("hex"),ASSETS:{fetch:async r=>staticAsset(r)}};
 const pgid=process.pid;
 http.createServer(async(req,res)=>{
   try{
