@@ -52,7 +52,31 @@ const P={
  ring:c(12,12,8)+c(12,12,4.5)+"M12 2v2.5M12 19.5V22",
  hiss:"M4 12c1.5-2 3-2 4.5 0S11.5 14 13 12s3-2 4.5 0M18 9l3 3-3 3M6 7l2-2M6 17l2 2",
  sweep:"M3 17c3-8 9-12 18-12M3 17c4-5 9-7.5 14-7.5M3 17h6",
- mire:"M3 18c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M7 14c0-4 1.5-7 5-9M12 14c0-3 1-5 3-6.5M16.5 14c0-2 .5-3.5 1.5-4.5"
+ mire:"M3 18c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M7 14c0-4 1.5-7 5-9M12 14c0-3 1-5 3-6.5M16.5 14c0-2 .5-3.5 1.5-4.5",
+ // UI glyphs that used to be emoji.
+ fish:"M3 12c3-4.5 9-5.5 13 0-4 5.5-10 4.5-13 0zM16 12l5-4v8zM8.5 11.2v.1",
+ coin:c(12,12,8.5)+"M14.5 9.2c-.6-.8-1.5-1.2-2.6-1.2-1.5 0-2.5.8-2.5 2 0 2.6 5.3 1.4 5.3 4 0 1.2-1.1 2-2.7 2-1.2 0-2.2-.5-2.8-1.3M12 6.5V8M12 16v1.5",
+ lock:"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2.5",
+ feather:"M19.5 4C11.5 4 6 9.5 6 16.5V21M6 16.5c5.5 0 11-3.5 13.5-12.5M9.5 12.5h5M8 16.5h4",
+ bug:c(12,13.5,4.5)+"M12 9v9M9.5 6.5l1.2 1.8M14.5 6.5l-1.2 1.8M3.5 11.5h4M16.5 11.5h4M4.5 17.5h3M16.5 17.5h3",
+ bowl:"M3.5 12.5h17a8.5 7 0 0 1-17 0zM8.5 9.5c0-2 1.5-3 1.5-5M13 9.5c0-2 1.5-3 1.5-5",
+ gift:"M4 10h16v4H4zM5.5 14h13v6.5h-13zM12 10v10.5M12 10c-2-4-6.5-4-6.5-1.5S10 10 12 10zM12 10c2-4 6.5-4 6.5-1.5S14 10 12 10z",
+ egg:"M12 3c3.5 0 6.5 5.5 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.5 8.5 3 12 3z",
+ book:"M3.5 5.5c2.7-1.1 5.5-1 8.5 1 3-2 5.8-2.1 8.5-1V19c-2.7-1.1-5.5-1-8.5 1-3-2-5.8-2.1-8.5-1zM12 6.5V20",
+ map:"M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13",
+ warn:"M12 3.5 21.5 20h-19zM12 10v4.5M12 17.4v.1",
+ crown:"M4 18.5h16M4.5 15.5 3.5 7l5 4 3.5-6 3.5 6 5-4-1 8.5z",
+ compass:c(12,12,8.5)+"M15.5 8.5l-2 5-5 2 2-5z",
+ note:"M9 18V5.5l10-2V16M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z",
+ flower:c(12,12,2.2)+"M12 9.8C10 6 10 3.5 12 3.5s2 2.5 0 6.3M14.2 12c3.8-2 6.3-2 6.3 0s-2.5 2-6.3 0M12 14.2c2 3.8 2 6.3 0 6.3s-2-2.5 0-6.3M9.8 12C6 14 3.5 14 3.5 12S6 10 9.8 12",
+ house:"M3.5 11.5 12 4.5l8.5 7M6 10v10h12V10M10 20v-5h4v5",
+ hammer:"M13.5 3.5l7 7-2.5 2.5-7-7zM12.5 8.5 4 17l3 3 8.5-8.5",
+ cart:"M3 4.5h2.5L8 15h10l2-7.5H6.5M9.5 19.5v.1M16.5 19.5v.1",
+ target:c(12,12,8.5)+c(12,12,4.5)+c(12,12,1.2),
+ dot:c(12,12,4),
+ medal:c(12,15,5)+"M8.5 3.5l2 6.5M15.5 3.5l-2 6.5M12 13v4",
+ butterfly:"M12 7.5V19M12 11C9 5 3.5 4.5 4 9s4 5 8 3M12 11c3-6 8.5-6.5 8-2s-4 5-8 3M12 13c-3 0-6 2.5-5 5s4 0 5-3M12 13c3 0 6 2.5 5 5s-4 0-5-3",
+ shell:"M12 20.5 4 10.5a8 8 0 0 1 16 0zM12 20.5 8 7.5M12 20.5V4.5M12 20.5l4-13"
 };
 const byId={emberClaw:"claw",fireballMeow:"flame",puffHiss:"hiss",flameSweep:"sweep",sunflare:"sun",frostClaw:"snow",waterLash:"wave",knockOff:"paw",grooming:"tongue",waterJet:"jet",tidalPulse:"ring",bubbleVeil:"bubbles",tidePool:"pool",vineMire:"mire",meteor:"meteor",glareField:"glare",guardStance:"shield",mirrorWall:"mirror",lickWound:"cross",tsunamiPaw:"wave",leafDart:"leaf",sporeBloom:"spore",homingSeed:"seed",thornCoil:"thorn",boxAmbush:"box",quakeStomp:"quake",photosynth:"sprout",knead:"knead",sunbloom:"sun",staticPounce:"bolt",boltArc:"bolt",lightningOrb:"orb",thunderStream:"cloud",magneticField:"magnet",thunderYowl:"cloud",shadowSwipe:"crescent",shadeLeap:"leap",arcanePulse:"burst",shadowTendrils:"vortex",batAround:"bat",hex:"eye",voidMaw:"vortex",prismBeam:"prism",highGround:"peak",blessFur:"sparkle",dawnHeal:"heart",moonlitHalo:"crescent",cometClaw:"comet",tidalBite:"fang",thornLash:"thorn",frostLance:"snow",crescentFan:"fan",voltRush:"swarm",boltSwarm:"swarm",prismSwarm:"sparkle",apexPounce:"leap",moonfang:"fang",veteranStrike:"swords",purrNova:"burst",tenderPaw:"paw"};
 const byElement={fire:"flame",water:"drop",grass:"leaf",elec:"bolt",dark:"crescent",light:"sparkle",neutral:"paw"};
@@ -63,6 +87,8 @@ window.VipSkillIcons={
  forSkill(sk,slotName){const name=(sk&&(byId[sk.id]||byElement[sk.element]))||slot[slotName]||"paw";return {key:name,element:sk?.element||"neutral",html:svg(P[name])};},
  // Inline icon for UI glyphs that used emoji (mode choice, button guide).
  icon(name,size=18){return P[name]?`<span class="vip-sk-ico vip-ui-ico" aria-hidden="true">${svg(P[name]).replace(/width="22" height="22"/,`width="${size}" height="${size}"`)}</span>`:"";},
+ // Raw 24x24 path data, for canvas text that used an emoji.
+ path:name=>P[name]||null,
  shapes:Object.keys(P)
 };
 })();

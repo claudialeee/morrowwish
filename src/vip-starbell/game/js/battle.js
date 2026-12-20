@@ -938,8 +938,8 @@ class CaptureBattle {
     }else if(this.autoMode){this.coach=null;this._coachHighlight=null;}
     else if(this.game.isTouch)this.game.touchAutoFire=true;
     const en=window.MorrowwishI18n?.get?.()!=='zh';
-    this.game.toast(this.autoMode?(en?'🤖 Auto battle · command your cats':'🤖 自动战斗 · 指挥猫咪')
-      :(en?'🎮 Manual · move and use skills':'🎮 手动战斗 · 移动与释放技能'));
+    this.game.toast(this.autoMode?(en?'Auto battle · command your cats':'自动战斗 · 指挥猫咪')
+      :(en?'Manual · move and use skills':'手动战斗 · 移动与释放技能'));
     return this.autoMode;
   }
 
@@ -6041,7 +6041,8 @@ class CaptureBattle {
     return ({ fire: '#ff7a3c', water: '#56ccf2', grass: '#7ee787', elec: '#ffe08a', dark: '#b18cff', light: '#fff1a8' })[el] || '#ffd36b';
   }
   elemSymbol(el) {
-    return ({ fire: '🔥', water: '💧', grass: '🌿', elec: '⚡', dark: '🌑', light: '✨' })[el] || '';
+    // Standard-font marks, not emoji, so they never render as empty boxes.
+    return ({ fire: '▲', water: '●', grass: '♣\uFE0E', elec: 'ϟ', dark: '☾', light: '✦' })[el] || '';
   }
   // pick a signature skill from an element pool for a given rarity
   // Pick a wild cat's signature skill from the SHARED skills.js library through the SAME
@@ -7283,16 +7284,16 @@ class CaptureBattle {
         ctx.globalAlpha = pulse; ctx.strokeStyle = '#ff5a7a'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(e.x, e.y, 34 + 3 * Math.sin(this.t * 5), 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = pulse; ctx.fillStyle = '#ff5a7a'; ctx.font = 'bold 13px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('🎯 集火', e.x, e.y - 98);
+        ctx.fillText(window.MorrowwishI18n?.get?.()==='zh'?'◎ 集火':'◎ Focus', e.x, e.y - 98);
         ctx.restore();
       }
       const elemSym = this.elemSymbol(e.element);
       const isZh=window.MorrowwishI18n?.get?.()==="zh";
       const combatLabel=e.combatName?e.combatName[isZh?0:1]:(GameData.speciesName?.(e.sp)||e.sp.name);
       const tagOffset=e.visualKind==="forge-guardian"?Math.min(118,Math.max(88,this.H*.23)):Math.max(94,Math.round(this.catScale('enemy')*99)+(e.regionalEnemy?10:0));
-      // Phones: a guardian's name, HP and poise already sit in the top bar; the arena tag only collides with the HUD.
-      const guardianOnPhone=this.W<600&&e.isBoss&&this.regionalCombat?.balance;
-      if(!e.finaleActor&&!guardianOnPhone)this.hpTag(ctx, e.x, Math.max(26,e.y-tagOffset), e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
+      // Phones: a boss's name, level, HP and poise already sit in the top bar; the arena tag would cover the sprite.
+      const bossOnPhone=this.W<600&&e.isBoss;
+      if(!e.finaleActor&&!bossOnPhone)this.hpTag(ctx, e.x, Math.max(26,e.y-tagOffset), e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
         `${elemSym} ${combatLabel} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering});
       // Finale locks, shields and copied memories use the dedicated objective HUD, not collectible-cat labels.
       // Compact status grid BELOW the HP + poise card. Lift the card to reserve

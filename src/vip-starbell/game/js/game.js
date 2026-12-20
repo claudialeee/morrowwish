@@ -1605,7 +1605,7 @@ class Game {
     const b = this.battle; if (!b) return;
     this.syncBattleModeUI();
     const named=(b.enemies||[]).find(e=>e.alive&&e.combatName)||(b.enemies||[]).find(e=>e.combatName),wildName=document.getElementById('wild-name');
-    if(named&&wildName&&(b.storyEncounter||b.libraryEncounter||b.resonanceFinale||b.forgeState)&&!b.resonanceFinale){const en=window.MorrowwishI18n?.get?.()!=='zh',label=named.combatName[en?1:0];if(wildName.textContent!==label)wildName.textContent=label;}
+    if(named&&wildName&&(b.storyEncounter||b.libraryEncounter||b.resonanceFinale||b.forgeState)&&!b.resonanceFinale){const en=window.MorrowwishI18n?.get?.()!=='zh',label=(named.level?(en?'Lv.':'等级 ')+named.level+' · ':'')+named.combatName[en?1:0];if(wildName.textContent!==label)wildName.textContent=label;}
     const debug=document.getElementById('btn-debug');if(debug&&!window.__STARBELL_DEVELOPER__)debug.hidden=true;
     // wild HP + player active HP shown on canvas; here we update the control bar
     // Always-visible, compact ENEMY health bar. Canvas world HP floats with
