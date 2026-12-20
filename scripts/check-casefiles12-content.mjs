@@ -1,4 +1,5 @@
-// Content checks over the twelve live /casefiles12/ shards (run by npm run check).
+// Content checks over the twelve live /casefiles12/ shards. npm run check (and the PR
+// merge-gate) runs them through scripts/test-casefiles-access.mjs.
 //
 //   node scripts/check-casefiles12-content.mjs
 //
@@ -87,7 +88,7 @@ function selfTest(){
   const got=new Set(checkCase('t',d,undefined).map(x=>x.key.split(' ').slice(1).join(' ')));
   for(const k of ['docs docs','act1.A.q1 card-run','act3.A.q1 options','act2.B.q1+B.q2 same-answer','act1.A.card inline-quote','ending inline-quote'])if(!got.has(k))throw Error('self-test: '+k+' did not fire');
 }
-function main(){
+export function runContentCheck(){
   selfTest();
   const flags=[];
   for(const slug of CASEFILES12_ORDER){
@@ -103,4 +104,4 @@ function main(){
   if(fails.length||bad.length){console.error('casefiles12 content: '+fails.length+' flags, '+bad.length+' bad waivers');process.exit(1);}
   console.log('casefiles12 content: all 12 shards pass options, card-run, same-answer, docs and inline-quote checks ('+WAIVERS.length+' card-run waivers)');
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main();
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))runContentCheck();

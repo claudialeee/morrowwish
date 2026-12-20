@@ -6,6 +6,8 @@ import {createHash,createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {handleCasefilesRequest as serve} from '../src/casefiles-access.js';
+import {runContentCheck} from './check-casefiles12-content.mjs';
+runContentCheck(); // twelve-case content rules; exits non-zero on any flag
 const host='https://morrowwish.pages.dev', base='/casefiles/empty-wedding-boat/';
 const key='1234567890abcdef';
 const hash=code=>createHash('sha256').update('mw-casefiles-v1:empty-wedding-boat:'+code).digest('hex');
