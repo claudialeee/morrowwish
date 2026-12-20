@@ -11,6 +11,10 @@ const source=chars.slice().sort((a,b)=>b.length-a.length).map(esc).join('|');
 const ANY=new RegExp('(?:'+source+')\\uFE0F?','u');
 const SPLIT=()=>new RegExp('((?:'+source+')\\uFE0F?)','gu');
 const keyOf=m=>m.replace(/\uFE0F/g,'');
+// gold-coins.js already draws 🪙 in the DOM, so DOM runs leave it as text for that script (canvas still draws it).
+const DOM_OWNED=new Set(['🪙']);
+const domIcon=piece=>{const i=index.get(keyOf(piece));return i===undefined||DOM_OWNED.has(keyOf(piece))?undefined:i;};
+const hasDomIcon=text=>{for(const m of text.matchAll(SPLIT()))if(domIcon(m[1])!==undefined)return true;return false;};
 
 // One stylesheet rule per icon keeps the DOM small; the glyph stays in the text for textContent and screen readers.
 const css=['.cb-ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:center/contain no-repeat;',
@@ -35,7 +39,7 @@ function fill(run,text){
  const frag=document.createDocumentFragment();
  for(const piece of text.split(SPLIT())){
   if(!piece)continue;
-  const i=index.get(keyOf(piece));
+  const i=domIcon(piece);
   if(i===undefined){frag.appendChild(document.createTextNode(piece));continue;}
   const span=document.createElement('span');
   span.className='cb-ico';span.dataset.ic=String(i);
@@ -44,7 +48,7 @@ function fill(run,text){
  run.replaceChildren(frag);run.dataset.shown=lang();
 }
 function swapText(node){
- const text=node.nodeValue;if(!node.parentNode||!text||!ANY.test(text)||skip(node))return;
+ const text=node.nodeValue;if(!node.parentNode||!text||!ANY.test(text)||skip(node)||!hasDomIcon(text))return;
  const run=document.createElement('span');run.className='cb-ico-run';
  const I=window.CatBondI18n;
  run.dataset.zh=I?.toChinese?I.toChinese(text):text;run.dataset.en=I?.toEnglish?I.toEnglish(text):text;
@@ -64,7 +68,9 @@ function scan(root){
 // string in the current language; a rebuild that already matches is a no-op, so the two observers settle.
 function refill(runs){
  const L=lang();
- runs.forEach(run=>{const t=run.dataset[L];if(run.isConnected&&t&&run.textContent!==t)fill(run,t);});
+ // gold-coins swaps 🪙 for an <img> with no text, so it is left out of the comparison.
+ const bare=s=>s.replace(/🪙/g,'');
+ runs.forEach(run=>{const t=run.dataset[L];if(run.isConnected&&t&&bare(run.textContent)!==bare(t))fill(run,t);});
 }
 const observer=new MutationObserver(list=>{
  const touched=new Set();

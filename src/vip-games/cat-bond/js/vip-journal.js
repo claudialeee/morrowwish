@@ -109,7 +109,7 @@ function open(rerender){
   '<p class="sub">'+(E?'Read each wild cat\'s mood, choose how to befriend it, and fill your journal. Charms you earn can be worn by any cat.'
    :'读懂野猫的心情，选择交朋友的方式，写满你的手账。获得的挂饰可以给任何一只猫戴上。')+'</p>'+
   '<section class="cbj-quests"><h3>'+(E?'Bond Quests':'羁绊任务')+' <span class="tiny">'+done+'/'+QUESTS.length+'</span></h3><ol>'+quests+'</ol></section>'+
-  '<section class="cbj-pages"><h3>'+(E?'Cat pages':'猫咪档案')+'</h3>'+(cats.length?cats.map(c=>catPage(c,j)).join(''):'<p>'+(E?'Befriend your first cat to start the Journal.':'交到第一位猫朋友后，手账就开始了。')+'</p>')+'</section>');
+  '<section class="cbj-pages"><h3>'+(E?'Cat pages':'猫咪档案')+'</h3>'+(cats.length?cats.map(c=>catPage(c,j)).join(''):'<p>'+(E?'Befriend your first cat to start the Journal.':'交到第一位猫朋友后，手账就开始了。')+'</p>')+'</section>',!!rerender);
  const host=document.getElementById('panel');
  host?.querySelectorAll('canvas[data-journal-thumb]').forEach(cv=>{const cat=cats.find(c=>c.uid===cv.dataset.journalThumb);
   if(cat)window.CatArt?.renderCatThumb?.(cv,window.GameData.speciesById(cat.species),cat);});

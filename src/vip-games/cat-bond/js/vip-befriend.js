@@ -85,10 +85,13 @@ function choose(b,id,timeout=false){
  const e=b._lastDropped||b.enemies?.[b.enemies.length-1];
  if(e){
   e.alive=true;e.captured=false;e.hp=Math.max(1,(e.maxhp||1)*.3);e.inv=1.2;e.pose='idle';e._befriendHopUntil=b.t+1.2;
+  // Burns and other statuses end, and the HP history clears, so nothing (rewind included) drops it straight back.
+  if(e.status){for(const tg of Object.keys(e.status))e.tags=(e.tags||[]).filter(t=>t!==tg);e.status={};}
+  if(Array.isArray(e._hpHist))e._hpHist.length=0;
   // Hop a short way back from the nearest fighter, staying inside the arena.
   const f=(b.team||[]).filter(x=>x.alive).sort((u,v)=>Math.hypot(u.x-e.x,u.y-e.y)-Math.hypot(v.x-e.x,v.y-e.y))[0];
-  if(f){const dx=e.x-f.x,dy=e.y-f.y,d=Math.hypot(dx,dy)||1,W=b.W||960,H=b.H||600;
-   e.x=Math.max(60,Math.min(W-60,e.x+dx/d*56));e.y=Math.max(H*.3,Math.min(H-90,e.y+dy/d*36));}
+  if(f){const dx=e.x-f.x,dy=e.y-f.y,d=Math.hypot(dx,dy)||1,W=b.W||960,H=b.H||600,top=b.topMargin??H*.3,bottom=H-(b.bottomMargin??90);
+   e.x=Math.max(60,Math.min(W-60,e.x+dx/d*56));e.y=Math.max(top,Math.min(bottom,e.y+dy/d*36));}
  }
  b.captureReady=false;b._lastDropped=null;
  b.game?.toast?.(en()?'Not quite! It hops away. Look at its mood and try again.':'不太对！它跳开了。看看它的心情再试一次。');
@@ -101,6 +104,7 @@ function tickPick(b,dt){
 }
 function renderPick(b){
  document.getElementById('cb-befriend')?.remove();
+ if(b._befriendKeys)document.removeEventListener('keydown',b._befriendKeys,true);
  const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries||[];
  const ic=n=>window.CBIcons?.html?.(n,'')||'',coarse=matchMedia('(pointer:coarse)').matches,cost=treatCost(b);
  const box=document.createElement('div');box.id='cb-befriend';box.setAttribute('role','dialog');
@@ -139,7 +143,7 @@ P.draw=function(ctx){
  const label=en()?M.en:M.zh;ctx.strokeText(label,x,y+s*.72+12);ctx.fillText(label,x,y+s*.72+12);
  ctx.restore();return r;
 };
-// The wrong-pick hop is a real breather: nothing, including damage over time, lands during it.
+// The wrong-pick hop is a real breather: no hit lands during it (statuses were cleared at the revive).
 const hurt=P.hurtEnemy;
 if(hurt)P.hurtEnemy=function(e){if(e&&e._befriendHopUntil>this.t)return;return hurt.apply(this,arguments);};
 // The dialog is built per language, so a language switch rebuilds an open one.

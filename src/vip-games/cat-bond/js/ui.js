@@ -3152,6 +3152,7 @@ const UI = {
           · ${en?'Medals':'金爪徽章'} ${this.game.masteryStatus().medals}/${GameData.SPECIES.length}</small></div>
       </div>
       ${this.battleRecoveryMarkup()}
+      ${won?(window.CBBefriend?.resultLine?.(performance,en)||''):''}
       <p class="center mastery-challenge-note">${note}</p>
       ${won&&performance?.autoUsed?'<p class="center mastery-grade-hint">'+(performance.autoExceptional
         ?(en?'Exceptional auto run!':'自动战斗发挥出色！')

@@ -76,6 +76,10 @@
   audio.setAttribute('aria-hidden','true');
   audio.src=srcFor();
   audio.addEventListener('playing',()=>{everPlayed=true;clearTimeout(stallTimer);stallTimer=null;blocked=false;unavailable=false;sync()});
+  // A stream that started and then hangs (waiting/stalled for 8 s) also falls back; a short rebuffer does not.
+  const armStall=()=>{if(slug!=='cat-bond'||cdnFailed||stallTimer||!enabled)return;
+   stallTimer=setTimeout(()=>{stallTimer=null;if(enabled&&!document.hidden&&!audio.paused&&audio.readyState<3)useLocalTrack();},8000);};
+  audio.addEventListener('waiting',armStall);audio.addEventListener('stalled',armStall);
   audio.addEventListener('pause',()=>{if(enabled&&!document.hidden&&!audio.ended){blocked=!audio.error;sync()}});
   audio.addEventListener('error',()=>{
    if(useLocalTrack())return;

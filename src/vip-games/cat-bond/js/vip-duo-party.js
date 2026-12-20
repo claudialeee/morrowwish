@@ -3,10 +3,9 @@
 'use strict';
 const prem=window.CatBondPremiumCinematics;if(!prem)return;
 const stage=new Image();stage.decoding='async';
-let ready=false;
-stage.onload=()=>{ready=stage.naturalWidth===3584&&stage.naturalHeight===2592;
+let ready=false,stageFailed=false;
+stage.onload=()=>{ready=stage.naturalWidth===3584&&stage.naturalHeight===2592;stageFailed=!ready;
  window.dispatchEvent(new Event(ready?'cat-bond-premium-art-ready':'cat-bond-premium-art-error'));};
-let stageFailed=false;
 stage.onerror=()=>{ready=false;stageFailed=true;window.dispatchEvent(new Event('cat-bond-premium-art-error'));};
 const src=(window.CatBondDuoAssetBase||'assets/')+'duo-stage-clean-21x3-v1.webp?v=clean-21x3-v1';
 if(window.MWMedia)window.MWMedia.image(stage,src);else stage.src=src;
