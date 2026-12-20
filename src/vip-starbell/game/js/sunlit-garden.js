@@ -303,7 +303,7 @@
     root.dataset.guestLayout=JSON.stringify({page:guestPage,pageSize:guestsPerPage(),pages:Math.max(1,Math.ceil(ids.length/guestsPerPage())),visible,total:residents.length,pets});
     window.GardenExploration?.draw?.(root,ctx,width,height,npcRects.map(b=>({left:b.left/kx,top:b.top/ky,right:b.right/kx,bottom:b.bottom/ky})));
   }
-  function draw(ctx,width,height,time,opts){drawGarden(ctx,width,height,time,opts);if(active&&game?.scene==='yard')paintGardenCompass(ctx,width,height);}
+  function draw(ctx,width,height,time,opts){drawGarden(ctx,width,height,time,opts);if(active&&game?.scene==='yard'&&opts?.projects===false)paintGardenCompass(ctx,width,height);}
   function drawGarden(ctx,width,height,time,{projects=true,residents=true}={}){
     if(!active||game?.scene!=='yard')return;
     if(visitedState!==state())enter();

@@ -41,11 +41,18 @@ export function hintKey(sp,action){
  if(action.type==="aim")return "aim:"+(sp.shadowRevision===3?"echo":action.x<(sp.angle??.5)?"L":"R");
  return action.type+(action.i!==undefined?":"+action.i:"");
 }
+// Asking again at the same step climbs a rung; any other step starts over.
+export function climbRung(prev,step,owner){const same=prev?.owner===owner&&prev.step===step;return {same,tier:same?Math.min(3,prev.tier+1):1};}
 export function hintStep(sp,help){return [sp.operation,hintKey(sp,help),sp.node,sp.branch,sp.discoveries?.length||0,sp.shadowPhase??""].join("|");}
 const say=(zh,en)=>[zh,en];
 export function lunaHint(sp,help,tier){
  const glow=hintKey(sp,help),point=say("亮起的就是现在该按的那一步，由你来按。","The glowing control is the next step. Press it yourself.");
- if(help.type==="cross")return {text:say("这里都完成了，可以继续前进。","Everything here is done. You can move on."),glow};
+ // Nothing is left to solve here, so this hint is free; the echo search never glows.
+ if(help.type==="cross"){
+  if(tier===1)return {text:say("这里都完成了，可以继续前进。","Everything here is done. You can move on."),free:true};
+  if(tier===2||sp.shadowRevision===3)return {text:say("用下方继续前进的按钮离开这里。","Use the move-on button below to leave."),free:true};
+  return {text:point,glow,free:true};
+ }
  if(help.type==="bell-tile"){
   if(tier===1)return {text:say("看上方的图案按什么顺序重复，缺口处就是下一个。","Watch the order the symbols above repeat in. The gap is the next one in that order.")};
   if(tier===2)return {text:say("数出一组有几个图案，从缺口往前数同样多格，那里的图案就是答案。","Count how many symbols make one group, step back that many from the gap, and read the symbol there.")};
@@ -59,7 +66,7 @@ export function lunaHint(sp,help,tier){
  }
  if(help.type==="aim"){
   if(tier===1)return {text:say("移动灯光，让影子落到光圈里。","Move the light until the shadow lands in the ring.")};
-  if(tier===2)return {text:glow==="aim:L"?say("灯光要往左。","The light needs to go left."):say("灯光要往右。","The light needs to go right.")};
+  if(tier===2)return {text:glow==="aim:L"?say("要找的位置在灯光左边，把灯光往左扫。","The spot you need is left of the light. Sweep it left."):say("要找的位置在灯光右边，把灯光往右扫。","The spot you need is right of the light. Sweep it right.")};
   return {text:point,glow};
  }
  if(sp.kind==="stars"){
@@ -71,11 +78,17 @@ export function lunaHint(sp,help,tier){
  if(tier===2)return {text:help.type==="leaf"?say("从这里没有桥通向对岸时，在岔路拨动月叶能转动桥。","When no bridge from here leads on, turning the moonleaf at the fork swings them."):help.type==="rescue"?say("根丛里有动静，先看看那只被困的小猫。","Something stirs in the roots. Check on the trapped kitten first."):say("走连着的那座桥，让你离对岸更近。","Take the connected bridge that brings you closer to the far bank.")};
  return {text:point,glow};
 }
-// The library mirror: try a reply first, then the right answer glows.
+// The library mirror: concept, then what to watch, then the next control glows.
 export function mirrorHint(mirror,tier){
- const side=mirror.faces.findIndex(x=>x===mirror.position),glow="op:"+(!mirror.changes?1:side===0?0:2);
- if(tier===1)return {text:say("先回应一次，看镜子学的是你哪一面。","Reply once and watch which side the mirror copies.")};
- return {text:say("亮起的回应能让镜子停下，由你来选。","The glowing reply settles the mirror. The choice is yours."),glow};
+ const moved=mirror.changes>0,glow="op:"+(!moved?1:mirror.faces.findIndex(x=>x===mirror.position)===0?0:2);
+ if(!moved){
+  if(tier===1)return {text:say("镜中两只暮铃只有一只真的回应你。先换个位置摇一次铃。","Only one of the two Lunas in the mirror really answers you. Move and ring once first.")};
+  if(tier===2)return {text:say("摇铃后看谁转身朝向你，没动的那只只是倒影。","After you ring, watch who turns to face you. The one that stays still is only a reflection.")};
+ }else{
+  if(tier===1)return {text:say("刚才摇铃时，有一只暮铃转身朝向了你。","When you rang, one Luna turned to face you.")};
+  if(tier===2)return {text:say("没有转身的那只只是倒影。没看清就再换位置摇一次。","The one that didn't turn is only a reflection. If you missed it, move and ring again.")};
+ }
+ return {text:say("亮起的就是现在该按的那一步，由你来按。","The glowing control is the next step. Press it yourself."),glow};
 }
 // The Sunlit Garden is a classic script; it reaches the same trail through this global.
 if(typeof window!=='undefined')window.VipStarbellCompassPaint=compassPaint;

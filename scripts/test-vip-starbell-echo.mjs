@@ -133,21 +133,42 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.ok(ring.includes('pointGardenExit')&&ring.includes('pointHomeNpc')&&!/yardWalkTo\(|walkGardenExit\(\)|openWorldMap\(/.test(ring),'garden pointing helpers must only point');
 }
 {
-  // Luna's hint ladder: three rungs per step that never carry an action and never change the puzzle.
-  const {lunaHint,hintStep,mirrorHint}=await import(base+'vip-wayfinding.mjs');
-  for(const op of ['puzzle:moonleaf-crossing','puzzle:moonleaf-loop','puzzle:star-steps','puzzle:shadow-bridge']){
-    const p=S.newSpatial(op);if(op==='puzzle:shadow-bridge')p.shadowRevision=3;
-    const help=S.spatialHelp(p);if(!help)continue;
-    const before=JSON.stringify(S.spatialProof(p)),seen=new Set();
-    for(const tier of [1,2,3]){const r=lunaHint(p,help,tier);assert.ok(Array.isArray(r.text)&&r.text.length===2&&r.text.every(t=>t.length>8),op+' rung '+tier+' needs zh and en text');assert.ok(!('type' in r),'a rung is not an action');seen.add(r.text[1]);}
-    assert.equal(seen.size,3,op+': each rung says something new');
-    assert.equal(JSON.stringify(S.spatialProof(p)),before,op+': asking Luna changes nothing');
-    assert.equal(hintStep(p,help),hintStep(p,S.spatialHelp(p)),'same step, same ladder');
+  // Luna's hint ladder: concept, method, then the next control glows (never in the echo search). It never acts.
+  const {lunaHint,hintStep,hintKey,mirrorHint,climbRung}=await import(base+'vip-wayfinding.mjs');
+  const rungs=(p,help,label)=>{const seen=new Set();return [1,2,3].map(tier=>{const r=lunaHint(p,help,tier);assert.ok(Array.isArray(r.text)&&r.text.length===2&&r.text.every(t=>t.length>8),label+' rung '+tier+' needs zh and en text');assert.ok(!('type' in r)&&!('i' in r),'a rung is not an action');seen.add(r.text[1]);if(tier<3)assert.ok(!r.glow,label+': only rung 3 may glow');return r;}).concat([seen.size]);};
+  const puzzles=[['puzzle:moonleaf-crossing'],['puzzle:moonleaf-loop'],['puzzle:star-steps'],['puzzle:chime-chase'],['puzzle:shadow-bridge',2]];
+  let walked=0;
+  for(const [op,rev] of puzzles){
+    const p=S.newSpatial(op);if(rev)p.shadowRevision=rev;
+    for(let n=0;n<24;n++){
+      const help=S.spatialHelp(p);if(!help)break;const label=op+' step '+n,before=JSON.stringify(p);
+      const [, , r3,distinct]=rungs(p,help,label);
+      assert.equal(distinct,3,label+': each rung says something new');
+      assert.equal(JSON.stringify(p),before,label+': asking Luna changes nothing');
+      if(help.type==='cross')assert.ok([1,2,3].every(t=>lunaHint(p,help,t).free),label+': nothing left to solve, so the hint is free');
+      else assert.ok(r3.glow&&S.spatialControls(p).some(c=>hintKey(p,c.action)===r3.glow),label+': the rung-3 glow is a real control');
+      if(help.type==='cross')break;
+      S.spatialInput(p,help);for(let k=0;p.walk&&k<200;k++)S.advanceBridgeWalk(p,.1);walked++;
+    }
   }
-  const m={changes:1,position:0,faces:[0,1]};assert.ok(!mirrorHint(m,1).glow&&mirrorHint(m,2).glow==='op:0','mirror: try first, then the answer glows');
+  assert.ok(walked>=10,'the ladder was checked along every puzzle route');
+  const echo=S.newSpatial('puzzle:shadow-bridge');echo.shadowRevision=3;
+  assert.ok(rungs(echo,S.spatialHelp(echo),'echo').slice(0,3).every(r=>!r.glow),'the echo search never glows');
+  assert.ok([1,2,3].every(t=>!lunaHint(echo,{type:'cross'},t).glow),'echo: the finished search never glows either');
+  // Same step climbs, any new step restarts, only a fresh ladder costs a bell.
+  const o={},a=climbRung(null,'s',o),b=climbRung({step:'s',tier:1,owner:o},'s',o),c=climbRung({step:'s',tier:3,owner:o},'s',o),d=climbRung({step:'s',tier:2,owner:o},'t',o),e=climbRung({step:'s',tier:2,owner:{}},'s',o);
+  assert.deepEqual([a,b,c,d,e].map(x=>[x.same,x.tier]),[[false,1],[true,2],[true,3],[false,1],[false,1]]);
+  for(const m of [{changes:0,position:0,faces:[0,0]},{changes:1,position:1,faces:[0,1]},{changes:1,position:1,faces:[1,0]}]){
+    const r=[1,2,3].map(t=>mirrorHint(m,t));assert.ok(!r[0].glow&&!r[1].glow&&new Set(r.map(x=>x.text[1])).size===3,'mirror: two hints before any glow');
+    assert.equal(r[2].glow,!m.changes?'op:1':m.faces[0]===m.position?'op:0':'op:2','mirror: rung 3 lights the control that is right now');
+  }
   const rt=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/resonance/world-runtime.mjs',import.meta.url)),'utf8');
-  for(const m of rt.matchAll(/B\(tr\("请暮铃提示","Ask Luna for a hint"\)[^]*?assist\.dataset\.storyAssist/g))assert.ok(m[0].includes('askLuna(')&&!/spatialAct\(|operate\(/.test(m[0]),'Ask Luna must hint, not act');
-  assert.equal([...rt.matchAll(/Ask Luna for a hint/g)].length,2,'both Luna buttons are hint ladders');
+  const buttons=[...rt.matchAll(/B\(tr\("请暮铃提示","Ask Luna for a hint"\)[^]*?assist\.dataset\.storyAssist/g)];
+  assert.equal(buttons.length,2,'both Luna buttons are hint ladders');
+  for(const m of buttons)assert.ok(m[0].includes('askLuna(')&&!/spatialAct\(|operate\(/.test(m[0]),'Ask Luna must hint, not act');
+  const ask=rt.slice(rt.indexOf('function askLuna('),rt.indexOf('function spatialAct('));
+  assert.ok(ask.includes('climbRung(')&&/if\(!same&&live&&!r\.free\)/.test(ask)&&!/spatialAct\(|operate\(|explorer\./.test(ask),'askLuna charges only a fresh, non-free ladder and never acts');
+  assert.ok(/r=explorer\?\.spatialAct\(action\);if\(!r\)return;lunaRung=null;/.test(rt)&&/function operate\(i\)\{[^}]*return;lunaRung=null;/.test(rt),'any move resets the ladder');
   assert.ok(!rt.includes('Ask Luna to help')&&!rt.includes('Ask Luna for another reply'),'the old solving helpers are gone');
 }
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only.');
