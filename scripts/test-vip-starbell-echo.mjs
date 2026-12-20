@@ -246,7 +246,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
     fs.readFileSync(game('js/vip-skill-icons.js'),'utf8')+'\n'+fs.readFileSync(game('js/vip-glyphs.js'),'utf8'));
   const drawn=[],stroked=[];
   function Ctx(){this.font='13px sans-serif';this.textAlign='center';this.textBaseline='alphabetic';this.fillStyle='#123';this.direction='ltr';}
-  Object.assign(Ctx.prototype,{fillText(t){drawn.push(String(t));},strokeText(t){drawn.push(String(t));},measureText:t=>({width:t.length*6}),
+  const at=[];Object.assign(Ctx.prototype,{fillText(t,x){drawn.push(String(t));at.push([String(t),x]);},strokeText(t){drawn.push(String(t));},measureText:t=>({width:t.length*6}),
     save(){},restore(){},translate(){},scale(){},stroke(p){stroked.push(p.d);}});
   sandbox(win,{body:null,addEventListener(){}},Ctx,function(d){this.d=d;},{SHOW_TEXT:4},function(){});
   const names=[...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/(\w+):"[^"]+"/g)].map(m=>m[1]);
@@ -263,6 +263,20 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.deepEqual(drawn,[' Fire Cat Lv.3','plain'],'canvas text keeps the words, drops the emoji');
   assert.equal(stroked.length,1,'the emoji is drawn as one icon');
   assert.equal(stroked[0],win.VipSkillIcons.path('flame'),'fire maps to the flame icon');
+  // An icon keeps the same gap from its words whether or not the source put a space there.
+  const seg=win.VipGlyphs.segments;
+  assert.deepEqual(seg('✨稀客!').map(p=>typeof p==='string'?p:[p.before,p.after]),[[false,true],'稀客!'],'no space after the icon: a gap on the right');
+  assert.deepEqual(seg('用⚡电系').map(p=>typeof p==='string'?p:[p.before,p.after]),['用',[true,true],'电系'],'text on both sides: a gap on both sides');
+  assert.deepEqual(seg('🐾 Bonding').map(p=>typeof p==='string'?p:[p.before,p.after]),[[false,false],' Bonding'],'a real space needs no extra gap');
+  assert.deepEqual(seg('✨','','Rare').map(p=>[p.before,p.after]),[[false,true]],'a neighbouring node counts as touching text');
+  const placed=text=>{at.length=0;const c=new Ctx();c.textAlign='left';c.font='20px sans-serif';c.fillText(text,0,0);return at.map(a=>a[1]);};
+  const [, tightX]=placed('A✨B'),[, spacedX]=placed('A ✨ B');
+  assert.ok(Math.abs((tightX-6)-(20*1.1+2*20*win.VipGlyphs.GAP))<1e-9,'canvas: text after a flush icon starts one icon plus two gaps later');
+  assert.ok(Math.abs((spacedX-12)-20*1.1)<1e-9,'canvas: spaces already in the text add no gap');
+  // Battle toasts: a zh message and its en counterpart get the same priority.
+  const pri=new RegExp(fs.readFileSync(game('js/game.js'),'utf8').match(/const important=\/(.+?)\/\.test\(message\)/)[1]);
+  for(const [zh,en] of [['蓄力被打断！','Cast interrupted!'],['野猫蓄力必杀 — 打断它！','Wild cat charging its ULTIMATE — interrupt it!'],['野猫在蓄力大招！','The wild cat is charging a big move!'],['重击来袭 — 离开红圈！','Heavy smash — leave the red circle!']])
+    assert.equal(pri.test(zh),pri.test(en),'same toast priority: '+zh+' / '+en);
   // vip-glyphs splits emoji out of DOM text before i18n sees it, so every piece between emoji must still translate.
   const noop=()=>{},node={addEventListener:noop,setAttribute:noop,classList:{add:noop,remove:noop,toggle:noop},style:{},appendChild:noop};
   const iw={addEventListener:noop,MorrowwishI18n:{get:()=>'en'},location:{search:''}};

@@ -2018,7 +2018,7 @@ class Game {
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
       const routine=/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(message);
-      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|ULTIMATE|重击|蓄力|[Hh]eavy smash|[Cc]harging|反击|[Cc]ounterattack|[Ff]inal stand|fights back|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下/.test(message);
+      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|ULTIMATE|重击|蓄力(?!被打断)|[Hh]eavy smash|[Cc]harging|反击|[Cc]ounterattack|[Ff]inal stand|fights back|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下/.test(message);
       if(routine&&!important)return;
       const now=performance.now();
       if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;
