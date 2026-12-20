@@ -2,22 +2,34 @@
 const LEGACY="starbell_vip_puzzle_bells_v1",CLAIM="starbell_vip_puzzle_bells_claim_v1";
 const names=["","一","二","三"];
 const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&typeof v==="object"?v:null;}catch(_){return null;}};
-// The old device-wide record is earmarked for the slot active when this build first runs (the last one played).
+// A save is identified by its journey id and hero, so a new game in the same slot is a different save.
+const saveId=S=>S&&Array.isArray(S.cats)&&S.cats.length?[S.analyticsJourneyId||"",(S.cats.find(c=>c?.protagonist)||S.cats[0])?.uid||""].join("|"):null;
+const slotState=id=>{const d=globalThis.State?.getSaveSlot?.(id)?.data;return d?.snapshotVersion===1?d.state:d;};
+const maxInto=(to,from)=>{for(const [op,n] of Object.entries(from||{}))if(Number.isInteger(n)&&n>(to[op]||0))to[op]=n;return to;};
+// The old device-wide record is earmarked for the save in the active slot, or the latest saved one if that slot is empty.
 export function claimDeviceBells(){
- try{if(localStorage.getItem(LEGACY)===null||!globalThis.State?.activeSlot)return false;localStorage.setItem(CLAIM,JSON.stringify({slot:globalThis.State.activeSlot(),bells:read(LEGACY)||{}}));localStorage.removeItem(LEGACY);return true;}catch(_){return false;}
+ try{
+  const st=globalThis.State,old=localStorage.getItem(LEGACY);if(old===null||!st?.SAVE_SLOT_IDS)return false;
+  let claim=read(CLAIM);
+  if(!claim){
+   const ids=[st.activeSlot(),...[...st.SAVE_SLOT_IDS].sort((a,b)=>(st.getSaveSlot(b)?.savedAt||0)-(st.getSaveSlot(a)?.savedAt||0))];
+   claim={save:ids.map(id=>saveId(slotState(id))).find(Boolean)||null,bells:{}};
+  }
+  maxInto(claim.bells,read(LEGACY));localStorage.setItem(CLAIM,JSON.stringify(claim));localStorage.removeItem(LEGACY);return true;
+ }catch(_){return false;}
 }
 claimDeviceBells();
-// Best bells live in each slot's save, so another slot or a new game never shows them.
+// Best bells live in each save, so another slot or a new game never shows them.
 function best(){
  const st=globalThis.State,S=st?.S;if(!S)return {};
  if(!S.vipPuzzleBells||typeof S.vipPuzzleBells!=="object")S.vipPuzzleBells={};
- const all=S.vipPuzzleBells,claim=read(CLAIM);
- if(claim&&claim.slot===st.activeSlot?.()){
-  for(const [op,n] of Object.entries(claim.bells||{}))if(Number.isInteger(n)&&n>(all[op]||0))all[op]=n;
+ const claim=read(CLAIM);
+ if(claim?.save&&claim.save===saveId(S)){
+  maxInto(S.vipPuzzleBells,claim.bells);
   // Keep the earmark until the merged record is really saved.
   if(st.save?.()?.ok)try{localStorage.removeItem(CLAIM);}catch(_){}
  }
- return all;
+ return S.vipPuzzleBells;
 }
 // Bridges: three bells for no missteps and no help. Echo search: three bells for at most four empty rings.
 export function rateSpatial(sp){

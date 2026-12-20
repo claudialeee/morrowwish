@@ -70,8 +70,10 @@ console.log('VIP Starbell echo rules pass: on-time chord, late and early misses,
 const store=new Map();
 globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
 // Three save slots behind the same State surface the game exposes.
-const saves={slot1:{},slot2:{},slot3:{}};let slot='slot1',saved=0;
-globalThis.State={get S(){return saves[slot];},activeSlot:()=>slot,save(){saved++;return {ok:true};}};
+const saves={slot1:{},slot2:{},slot3:{}},stamps={};let slot='slot1',saved=0;
+globalThis.State={get S(){return saves[slot];},activeSlot:()=>slot,SAVE_SLOT_IDS:['slot1','slot2','slot3'],save(){saved++;stamps[slot]=saved;return {ok:true};},
+  getSaveSlot:id=>saves[id]?.cats?{savedAt:stamps[id]||0,data:{snapshotVersion:1,state:JSON.parse(JSON.stringify(saves[id]))}}:null};
+const game=(journey,uid)=>({analyticsJourneyId:journey,cats:[{uid,protagonist:true}]});
 const base='../src/vip-starbell/game/js/resonance/';
 const S=await import(base+'canon22-spatial.mjs');
 const {rateSpatial,puzzleRating}=await import(base+'vip-wayfinding.mjs');
@@ -175,37 +177,42 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.ok(!rt.includes('Ask Luna to help')&&!rt.includes('Ask Luna for another reply'),'the old solving helpers are gone');
 }
 {
-  // Bell records belong to the save slot; the old device-wide record moves into the slot active when this build first runs.
-  const W=await import(base+'vip-wayfinding.mjs'),LEGACY='starbell_vip_puzzle_bells_v1',op='puzzle:moonleaf-crossing';
+  // Bell records belong to the save; the old device-wide record moves into the save that was active, never into a new game.
+  const W=await import(base+'vip-wayfinding.mjs'),LEGACY='starbell_vip_puzzle_bells_v1',CLAIM='starbell_vip_puzzle_bells_claim_v1',op='puzzle:moonleaf-crossing';
   const cross=slips=>W.puzzleRating({kind:'bridge',operation:op,vipSlips:slips,vipHelps:0});
-  for(const k of Object.keys(saves))saves[k]={};store.clear();
-  slot='slot1';cross(1);slot='slot2';
+  const reset=()=>{saves.slot1=game('j1','c1');saves.slot2=game('j2','c2');saves.slot3={};for(const k in stamps)delete stamps[k];store.clear();};
+  reset();slot='slot1';cross(1);slot='slot2';
   assert.doesNotMatch(cross(3).text[1],/best/,'slot 2 must not show the bells slot 1 just earned');
-  for(const k of Object.keys(saves))saves[k]={};store.clear();
-  store.set(LEGACY,JSON.stringify({[op]:2}));slot='slot1';
-  assert.equal(typeof W.claimDeviceBells,'function','the device record can be claimed by a slot');
+  reset();store.set(LEGACY,JSON.stringify({[op]:2}));slot='slot1';
+  assert.equal(typeof W.claimDeviceBells,'function','the device record can be claimed');
   W.claimDeviceBells();
-  assert.equal(store.has(LEGACY),false,'the device-wide record is retired');
-  slot='slot2';
-  assert.doesNotMatch(cross(3).text[1],/best/,'a second slot never shows the first slot\'s bells');
-  assert.equal(saves.slot2.vipPuzzleBells[op],1,'slot 2 keeps its own record');
-  slot='slot1';
-  assert.match(cross(3).text[1],/best 2\/3$/,'slot 1 kept the migrated 2 bells');
+  assert.ok(!store.has(LEGACY)&&store.has(CLAIM),'the device-wide record becomes an earmark');
+  slot='slot2';assert.doesNotMatch(cross(3).text[1],/best/,'another save never gets it');
+  slot='slot1';assert.match(cross(3).text[1],/best 2\/3$/,'the save that was active keeps its 2 bells');
+  assert.ok(!store.has(CLAIM),'the earmark is used up once saved');
   const before=saved;cross(0);
-  assert.deepEqual([saves.slot1.vipPuzzleBells[op],saves.slot2.vipPuzzleBells[op]],[3,1],'a new best lands only in the active slot');
+  assert.deepEqual([saves.slot1.vipPuzzleBells[op],saves.slot2.vipPuzzleBells[op]],[3,1],'a new best lands only in the active save');
   assert.ok(saved>before,'a new best is saved with the slot');
-  W.claimDeviceBells();slot='slot2';
-  assert.equal(saves.slot2.vipPuzzleBells[op],1,'claiming again moves nothing');
-  saves.slot1={};slot='slot1';
-  assert.doesNotMatch(cross(3).text[1],/best/,'a new game in a slot starts with no bells');
+  // A new game started in the earmarked slot is a different save and starts with no bells.
+  reset();store.set(LEGACY,JSON.stringify({[op]:2}));slot='slot1';W.claimDeviceBells();
+  saves.slot1=game('j9','c9');
+  assert.doesNotMatch(cross(3).text[1],/best/,'a new game in that slot does not inherit the old bells');
+  assert.ok(store.has(CLAIM),'the earmark waits for its own save');
+  // An empty active slot hands the record to the most recently saved game.
+  reset();State.save();slot='slot2';State.save();slot='slot3';store.set(LEGACY,JSON.stringify({[op]:2}));W.claimDeviceBells();
+  slot='slot2';assert.match(cross(3).text[1],/best 2\/3$/,'the latest saved game gets the record when the active slot is empty');
+  // An old cached tab writing the device key again is merged, not lost.
+  reset();store.set(LEGACY,JSON.stringify({[op]:1}));slot='slot1';W.claimDeviceBells();
+  store.set(LEGACY,JSON.stringify({'puzzle:shadow-bridge':3}));slot='slot2';W.claimDeviceBells();
+  assert.deepEqual(JSON.parse(store.get(CLAIM)),{save:'j1|c1',bells:{[op]:1,'puzzle:shadow-bridge':3}},'a later device write merges into the same earmark');
   // A save that fails (title screen, slot conflict) keeps the earmark for the next try.
-  store.set(LEGACY,JSON.stringify({[op]:3}));slot='slot3';W.claimDeviceBells();
-  const save=globalThis.State.save;globalThis.State.save=()=>({ok:false});cross(3);
-  assert.ok(store.has('starbell_vip_puzzle_bells_claim_v1'),'a failed save keeps the earmark');
-  globalThis.State.save=save;cross(3);
-  assert.ok(!store.has('starbell_vip_puzzle_bells_claim_v1')&&saves.slot3.vipPuzzleBells[op]===3,'the next saved rating completes the move');
-  const fs2=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/resonance/vip-wayfinding.mjs',import.meta.url)),'utf8');
-  const rate=fs2.slice(fs2.indexOf('export function puzzleRating'));
+  const save=State.save;State.save=()=>({ok:false});slot='slot1';cross(3);
+  assert.ok(store.has(CLAIM),'a failed save keeps the earmark');
+  State.save=save;cross(3);
+  assert.ok(!store.has(CLAIM)&&saves.slot1.vipPuzzleBells[op]===1,'the next saved rating completes the move');
+  assert.equal(saves.slot1.vipPuzzleBells['puzzle:shadow-bridge'],3);
+  const src=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/resonance/vip-wayfinding.mjs',import.meta.url)),'utf8');
+  const rate=src.slice(src.indexOf('export function puzzleRating'));
   assert.ok(!/localStorage/.test(rate.slice(0,rate.indexOf('\n}'))),'ratings are never written device-wide again');
 }
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot.');
