@@ -10,6 +10,9 @@
 //               entries in WAIVERS below
 //   same-answer two questions in one act with the same answer, or the same lead-in
 //               before the first "，" (e.g. three answers all "温东家，…")
+//   form        the correct option is the only one carrying a negation (不/没/未/非), or
+//               the only one whose lead-in (first 2 characters; 是… and 不是… count as one
+//               form each) is not shared by another option
 //   docs        docs/casefiles12/<slug>/<slug>.json missing or not equal to the decoded shard
 //   inline-quote a spoken line (opening a paragraph or after "：") followed by more
 //               narration in the same paragraph (cards, scenes, ending)
@@ -39,6 +42,16 @@ function longestRun(a,b){
   }
   return best;
 }
+const NEG=/[不没未非]/;
+const opening=t=>t.startsWith('不是')?'不是':t.startsWith('是')?'是':[...squeeze(t)].slice(0,2).join('');
+// Why a question's correct option stands out by form alone, or null.
+export function formTell(options){
+  const ok=options.find(o=>o.correct)?.text||'',wrong=options.filter(o=>!o.correct).map(o=>o.text);
+  if(NEG.test(ok)&&!wrong.some(w=>NEG.test(w)))return 'only the correct option carries a negation';
+  const heads=options.map(o=>opening(o.text)),count=h=>heads.filter(x=>x===h).length,mine=opening(ok);
+  if(count(mine)===1&&wrong.every(w=>count(opening(w))>1))return 'only the correct option opens with "'+mine+'"';
+  return null;
+}
 const lead=t=>{const i=t.indexOf('，');return i>=2?t.slice(0,i):null;};
 
 // Spoken lines that are followed by narration in the same paragraph.
@@ -66,6 +79,7 @@ export function checkCase(slug,d,docs){
     for(const r of ['A','B'])a[r].questions.forEach((q,k)=>{
       const id=act+'.'+r+'.q'+(k+1),ok=q.options.find(o=>o.correct)?.text||'';
       if(q.options.length!==4)flag(id,'options',q.options.length+' options');
+      const tell=formTell(q.options);if(tell)flag(id,'form',tell+': "'+ok+'"');
       const run=cards.map(c=>longestRun(squeeze(ok),c)).sort((x,y)=>y.length-x.length)[0];
       if(run.length>=RUN)flag(id,'card-run','"'+ok+'" shares "'+run+'" with a card',run);
       answers.push({id,ok});
@@ -86,6 +100,9 @@ function selfTest(){
   const side=(body,ok,n=4,extra={})=>({card:{title:'卡',kind:'note',body},questions:[0,1].map(k=>Object.assign({prompt:'问'+k,options:[{text:ok+k,correct:true},...Array.from({length:n-1},(_,j)=>({text:'别的选项'+k+j}))],explain:'',needs:[]},k?{}:extra))});
   const d={acts:[0,1,2].map(i=>({title:'幕',A:side(i?'平常的一段话。':'他说：“走吧。”就走了。','甲乙丙丁戊己庚',i===2?3:4),B:side('他手里攥着甲乙丙丁戊己那张纸。',i===1?'温东家，':'子丑寅卯辰',4,{})})),reveal:{ending:'“好。”她说。'}};
   const got=new Set(checkCase('t',d,undefined).map(x=>x.key.split(' ').slice(1).join(' ')));
+  if(!formTell([{text:'不是，有人喂的',correct:true},{text:'是，他自己喝的'},{text:'是，他睡着喝的'},{text:'是，他醒着喝的'}]))throw Error('self-test: form (是/不是) did not fire');
+  if(!formTell([{text:'他没去过',correct:true},{text:'他去过一回'},{text:'他去过两回'},{text:'他天天去'}]))throw Error('self-test: form (negation) did not fire');
+  if(formTell([{text:'二铃那根',correct:true},{text:'三铃那根'},{text:'头铃那根'},{text:'西沟标杆'}]))throw Error('self-test: form fired on distinct openings');
   for(const k of ['docs docs','act1.A.q1 card-run','act3.A.q1 options','act2.B.q1+B.q2 same-answer','act1.A.card inline-quote','ending inline-quote'])if(!got.has(k))throw Error('self-test: '+k+' did not fire');
 }
 export function runContentCheck(){
@@ -102,6 +119,6 @@ export function runContentCheck(){
   for(const x of fails)console.error('FAIL '+x.key+': '+x.detail);
   for(const m of bad)console.error(m);
   if(fails.length||bad.length){console.error('casefiles12 content: '+fails.length+' flags, '+bad.length+' bad waivers');process.exit(1);}
-  console.log('casefiles12 content: all 12 shards pass options, card-run, same-answer, docs and inline-quote checks ('+WAIVERS.length+' card-run waivers)');
+  console.log('casefiles12 content: all 12 shards pass options, form, card-run, same-answer, docs and inline-quote checks ('+WAIVERS.length+' card-run waivers)');
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))runContentCheck();
