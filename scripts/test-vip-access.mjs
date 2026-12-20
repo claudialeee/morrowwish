@@ -1,3 +1,5 @@
+// Workflows must never hold the VIP code or overwrite its Cloudflare secret.
+import "./test-workflow-vip-secret.mjs";
 import assert from "node:assert/strict";
 import fs,{readFileSync} from "node:fs";
 import os from "node:os";

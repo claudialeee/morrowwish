@@ -52,3 +52,12 @@ const vipCopy=prScope(['src/vip-games/cat-bond/js/battle.js']);
 assert.ok(!vipCopy.full&&vipCopy.cat==='none'&&vipCopy.paw==='none'&&!vipCopy.mini.length,'a VIP copy edit never widens public game QA');
 // Always-on: VIP copies stay self-contained and isolated from public on every PR (no dependencies needed).
 await import('./test-vip-isolation.mjs');
+// Casefiles browser QA narrows to changed twelve-case payloads only; shared files, art, renames and legacy payloads replay all.
+const {casefilesCases}=await import('./casefiles-pr-cases.mjs');
+const files={'src/casefiles-payload-15.js':{head:'export const CASEFILES12_PAYLOAD_C22 = 1',base:'export const CASEFILES12_PAYLOAD_C22 = 0'},'src/casefiles-payload-26.js':{head:'export const CASEFILES12_PAYLOAD_C25 = 1',base:''},'src/casefiles-payload-16.js':{head:'export const CASEFILES12_PAYLOAD_C05 = 1',base:'export const CASEFILES12_PAYLOAD_C13 = 1'},'src/casefiles-payload-03.js':{head:'export default 1',base:'export default 0'}};
+const read=(side,p)=>files[p]?.[side]||'';
+assert.deepEqual(casefilesCases(['src/casefiles-payload-15.js','docs/casefiles12/c22/c22.json'],read),['c22']);
+assert.deepEqual(casefilesCases(['src/casefiles-payload-15.js','src/casefiles-payload-26.js'],read),['c22','c25']);
+for(const extra of ['src/casefiles-views.js','public/art/casefiles/c13.webp','scripts/casefiles-steady-check.mjs','src/casefiles-payload-16.js','src/casefiles-payload-03.js'])assert.deepEqual(casefilesCases(['src/casefiles-payload-15.js',extra],read),[],extra+' replays every case');
+assert.deepEqual(casefilesCases(['README.md'],read),[]);
+console.log('Casefiles browser QA case narrowing passed.');
