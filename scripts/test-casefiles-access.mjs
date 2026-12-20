@@ -842,6 +842,10 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           assert.ok(w<960||flow.hero.width<=700,id+' desktop cover keeps a reading-column width');
           assert.ok(await page.locator('#brief .lead').isVisible()&&await page.locator('#brief .identity').isVisible(),id+' case overview shown in full without a tap');
           assert.ok(await page.locator('#notes').isVisible()&&await page.locator('#notes').isEditable(),id+' notes box is visible and writable');
+          // Notes stay on this device, per case and per book: B starts empty after A wrote, and a reload keeps them.
+          assert.equal(await page.locator('#notes').inputValue(),'',id+' notes start empty (the other book never shares them)');
+          await page.locator('#notes').fill('笔记 '+role);await page.reload();
+          assert.equal(await page.locator('#notes').inputValue(),'笔记 '+role,id+' notes survive a reload');
           assert.deepEqual(await page.locator('#task .ask > .label').allTextContents(),['本幕问题'],id+' plain question heading');
           await page.locator('#task .to-brief').click();await page.waitForTimeout(150);
           assert.ok(Math.abs((await page.locator('#brief').boundingBox()).y)<=2,id+' act links back to the case overview');
