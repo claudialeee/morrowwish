@@ -681,6 +681,8 @@ class CaptureBattle {
     let lvl = Math.round(avg);
     if (diffName === 'hardcore') {
       lvl += 1 + Math.floor(r * 3);              // +1, +2, or +3
+    } else if (this.rarIdx >= 3) {
+      lvl += Math.floor(r * 3);                  // casual legendary: 0..+2, never below the team
     } else {
       lvl += -2 + Math.floor(r * 5);             // -2..+2 (5 outcomes)
     }
@@ -703,6 +705,13 @@ class CaptureBattle {
       species.push(pool.length ? pool[Math.floor(this.rng() * pool.length)] : lead);
     }
     const enemies = species.map((sp, i) => this.makeEnemy(sp, i, species.length));
+    // Hardcore pack budget: companions share at most half the lead's HP, so a +3 pack still resolves
+    // by combat inside the 85s flee cap instead of always ending as "got away".
+    if (enemies.length > 1 && window.State?.difficulty?.() === 'hardcore') {
+      const lead = enemies[0].maxhp, rest = enemies.slice(1), sum = rest.reduce((a, e) => a + e.maxhp, 0);
+      const k = sum > lead * 0.5 ? lead * 0.5 / sum : 1;
+      for (const e of rest) e.hp = e.maxhp = Math.max(1, Math.round(e.maxhp * k));
+    }
     return enemies;
   }
 
