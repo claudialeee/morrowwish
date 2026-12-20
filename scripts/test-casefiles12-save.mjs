@@ -184,10 +184,13 @@ for(const [fmt,base] of [['v2',v2case],['v1',v1case]]){
     assert.deepEqual(p.locked(),[false,false,true],'migrated progress survives an unrelated edit');assert.ok(act2Kept(p));assert.equal(p.notes(),'旧笔记','notes kept after an edit');
     p=load(edit(base,q(1,0)),'A',ls);assert.ok(!act2Kept(p),'only the edited question resets');p.tab(0);assert.ok(p.solved());
   });
-  check(fmt+' migration: an old save of an earlier version keeps its notes but not its answers',()=>{
+  check(fmt+' migration: an old save of an earlier version gives its notes, keeps its answers stored, and is never merged again',()=>{
     const ls=new Map([[oldKey('123456'),JSON.stringify(oldBlob)]]);
     const p=load(base,'A',ls);
-    assert.equal(p.notes(),'旧笔记','old notes carried over');assert.deepEqual(p.locked(),[false,true,true]);assert.ok(!p.solved());assert.ok(!ls.has(oldKey('123456')));
+    assert.equal(p.notes(),'旧笔记','old notes carried over');assert.deepEqual(p.locked(),[false,true,true]);assert.ok(!p.solved());
+    assert.ok(ls.has(oldKey('123456')),'an earlier version\'s save is kept, not deleted');p.typeNotes('新笔记');
+    const again=load(base,'A',ls);assert.equal(again.notes(),'新笔记','and never merged again');assert.deepEqual(again.locked(),[false,true,true]);
+    again.reset();assert.ok(!ls.has(oldKey('123456')),'reset drops it');
   });
 }
 check('migration: runs once; an old-format key written later (an old open tab) is never merged',()=>{
