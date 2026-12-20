@@ -1,5 +1,5 @@
 import "./narrative-host.mjs?v=vip-p2-1";
-import "./npc-world.mjs?v=durable-garden-invites-20261129";
+import "./npc-world.mjs?v=vip-story-5";
 import "./ambient-play.mjs?v=garden-trust-20261129";
 import "./world-runtime.mjs?v=vip-p4-1";
 import "./title-entry.mjs?v=vip-story-5";
@@ -8,7 +8,7 @@ import "./chapter-cinematics.mjs?v=vip-p2-1";
 import "./forge-combat-runtime.mjs?v=vip-p4-1";
 import "./regional-combat.mjs?v=vip-echo-1";
 import "./finale-combat.mjs?v=hp-resonance-20261129";
-import "./resonance-book.mjs?v=work-closure-20261127-r3";
+import "./resonance-book.mjs?v=vip-story-5";
 
 window.__CAT_BOND_CANONICAL_RELEASE__ = true;
 // Production entry may use approved shots or the explicitly authorized opening

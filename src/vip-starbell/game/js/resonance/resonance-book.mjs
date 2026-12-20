@@ -182,11 +182,11 @@ function records(){
  for(const [zh,en,v] of [["发现品种","Breeds discovered",discovered+"/"+window.GameData.SPECIES.length],["金爪徽章","Golden Paw medals",Object.values(s.masteryBadges||{}).filter(Boolean).length],["捕捉次数","Captures",s.catchCount||0],["猫咪互动","Cat interactions",s.petCount||0],["恢复圣所","Restored sanctuaries",(s.resonance?.sanctuaries?.length||0)+"/6"],["古铃已恢复","Bells restored",(s.resonance?.melodies?.length||0)+"/6"]])rows.append(stat(tr(zh,en),v));
  host.append(rows,node("p","",tr("品种与战斗评级奖励仍可在图鉴查看和领取。","Collection and battle-grade rewards remain available in Catdex.")),button(tr("查看图鉴","Open Catdex"),()=>select("dex")));
  const completed=new Set(s.resonance?.completed||[]),clues=[
- ["harbor:H-03","古铃的异常反应","The bell responds","古铃没有损坏，却只有你靠近时才会响。","The old bell was intact, but it rang only when you approached."],
- ["harbor:H-05","眠根林的消息","News from Rootsleep","打败回响后，镇民恢复了记忆；你的记忆仍未回来。檐灯说眠根林也出现了异常。","After the echo was defeated, the townsfolk remembered again. Your memories did not return. Alder reported trouble in Rootsleep too."],
+ ["harbor:H-03","会应声的古铃","A bell that answers","古铃没坏，却只在你靠近时自己应声。一呼一应，和花园里那两声一样。","The ancient bell wasn't broken, yet it answered only when you came near: a call and an answer, like the two notes in the garden."],
+ ["harbor:H-05","小铃往北颤","The bell trembles north","雾散了，镇上的猫想起了回家的路，你却还是什么都想不起来。小铃往北颤：眠根林的古铃在叫它。","The mist cleared and the town remembered its way home, but you still remember nothing. Your little bell trembles north: Rootsleep's bell is calling it."],
  ["forest:R-04","蔓延的灾难","The spreading disaster","第二座古铃也对你有反应。千灯城同样发生怪事，可能与中央星铃有关。","The second bell recognized you too. Lantern City is also affected, possibly because of the Star Bell."],
  ["forge:E-04","当年的灾难","The old disaster","烬婆说多年以前也发生过同样的灾难。月镜书库保存着历史记录，入口在云脊群岛。","Ember recalls a similar disaster long ago. The Moonmirror Library holds records of it, and its entrance is in Skyspine Isles."],
- ["sky:S-04","两罐罐罐","Two cans of fish","暮铃曾和一位故人约好回花园吃罐罐。她一直在等那位朋友。","Luna promised an old friend that they would share canned fish in the garden. She is still waiting for them."],
+ ["sky:S-04","留给谁的那一罐？","Who is the extra can for?","暮铃总多摆一罐。她说，是留给一位约好回花园的朋友。","Luna always sets out an extra can. She says it's for a friend who promised to come back to the garden."],
  ["library:M-03","第一位守铃人","The first Bellkeeper","当年星铃被落星砸碎，你自愿留下记忆阻止灾难。","When the Star Bell was shattered, you gave up your own memories to stop the disaster."],
  ["library:M-04","谁松开了锁","Who loosened the lock","暮铃为了唤醒你松开了锁，放出回响，使遗忘再次发生。","Luna loosened the lock to wake you, releasing echoes and causing the forgetting to return."],
  ["library:M-05","另一种办法","Another way","六座古铃恢复后可以共同压制中央回响，不必用其他猫的记忆交换。","With all six bells restored, they can hold back the central echo without trading anyone's memories."],
