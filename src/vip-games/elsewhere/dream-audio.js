@@ -11,10 +11,21 @@ const tracks={home:"carefree.mp3",amalfi:"bossa-antigua.mp3",paris:"easy-lemon.m
  maldives:"carefree.mp3",swiss:"bossa-antigua.mp3",moon:"porch-swing-days-slower.mp3",monday:"life-of-riley.mp3"};
 const read=(key,defaultOn)=>{try{let v=localStorage.getItem(key);return v===null?defaultOn:v==="1"}catch{return defaultOn}};
 let musicOn=read(KEY,true),fxOn=read(FX_KEY,true),world="home",blocked=false,unavailable=false,retried=false,retryTimer=0,ctx=null;
-const audio=new Audio();
-audio.loop=true;audio.autoplay=musicOn;audio.preload="none"; // the files are not cached; fetch only when music plays
-audio.volume=.12;
-audio.src=ROOT+tracks.home;
+const audio=new Audio(),blobs={},pending={};
+audio.loop=true;audio.volume=.12;
+// The host answers Range requests with a full 200, which iOS media playback rejects, so each track is fetched
+// whole (only when music plays) and played from a blob URL.
+function fetchTrack(file){
+ if(blobs[file]||pending[file])return;
+ pending[file]=fetch(ROOT+file,{credentials:"same-origin"}).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()})
+  .then(b=>{blobs[file]=URL.createObjectURL(b);if(tracks[world]===file&&musicOn)play()})
+  .catch(()=>{if(tracks[world]===file)failed()}).finally(()=>{delete pending[file]});
+}
+function failed(){
+ // One retry (a dropped connection); after that, report it until the track changes.
+ if(!retried){retried=true;retryTimer=setTimeout(()=>{if(musicOn)play()},1500);return}
+ unavailable=true;blocked=false;sync();
+}
 const zh=()=>document.documentElement.lang.startsWith("zh");
 function controls(){
  return '<div class="dream-sound" role="group" aria-label="Music and effects"><button type="button" class="dream-sound-button" data-dream-music aria-pressed="'+musicOn+'"></button><button type="button" class="dream-sound-button" data-dream-fx aria-pressed="'+fxOn+'"></button></div>';
@@ -35,6 +46,10 @@ function sync(){
 }
 function play(){
  if(window.__MW_GAMEPIX_PAUSED__||!musicOn||document.hidden||unavailable)return;
+ const src=blobs[tracks[world]];
+ // Before the track arrives, an empty play() during a tap unlocks the element on iOS; setting src later aborts it.
+ if(!src){fetchTrack(tracks[world]);try{audio.play()?.catch?.(()=>{})}catch{}return}
+ if(audio.src!==src)audio.src=src;
  if(!audio.paused){blocked=false;sync();return}
  try{const p=audio.play();
   if(p?.then)p.then(()=>{blocked=false;sync()}).catch(()=>{blocked=true;sync()});
@@ -45,7 +60,7 @@ function setWorld(id){
  if(name!==world){
   const same=tracks[name]===tracks[world];world=name;
   // Worlds sharing a track keep playing instead of restarting and re-downloading it.
-  if(!same){clearTimeout(retryTimer);unavailable=false;retried=false;audio.pause();audio.src=ROOT+tracks[name];audio.load();}
+  if(!same){clearTimeout(retryTimer);unavailable=false;retried=false;audio.pause();audio.removeAttribute("src");audio.load();}
  }
  if(musicOn)play();sync();
 }
@@ -84,7 +99,7 @@ function fx(kind="tap"){
  }catch{}
 }
 function toggleMusic(){
- if(!musicOn){musicOn=true;unavailable=false;blocked=false;if(audio.error){retried=false;audio.load()}play()}else{musicOn=false;clearTimeout(retryTimer);audio.pause();blocked=false}
+ if(!musicOn){musicOn=true;unavailable=false;blocked=false;retried=false;play()}else{musicOn=false;clearTimeout(retryTimer);audio.pause();blocked=false}
  try{localStorage.setItem(KEY,musicOn?"1":"0")}catch{}sync();
 }
 function toggleFX(){
@@ -93,9 +108,8 @@ function toggleFX(){
 }
 audio.addEventListener("playing",()=>{blocked=false;unavailable=false;retried=false;sync()});
 audio.addEventListener("error",()=>{
- // One retry of the same file (a dropped connection); after that, report it until the track changes.
- if(!retried){retried=true;retryTimer=setTimeout(()=>{audio.load();if(musicOn)play()},1500);return}
- unavailable=true;blocked=false;sync();
+ if(!audio.getAttribute("src"))return;
+ const file=tracks[world];URL.revokeObjectURL(blobs[file]);delete blobs[file];failed();
 });
 document.addEventListener("click",e=>{
  const el=e.target.closest?.("[data-dream-music],[data-dream-fx]");
@@ -108,6 +122,6 @@ document.addEventListener("keydown",e=>{
 },true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)audio.pause();else if(musicOn)play()});
 window.addEventListener("pagehide",()=>audio.pause());
-window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{audio.pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:audio.paused,src:audio.currentSrc||audio.src})};
+window.DreamAudio={controls,sync,setWorld,fx,toggleMusic,toggleFX,start:play,stop:()=>{audio.pause();ctx?.suspend()?.catch?.(()=>{})},status:()=>({world,musicOn,fxOn,blocked,unavailable,paused:audio.paused,track:tracks[world],ready:!!blobs[tracks[world]],src:audio.currentSrc||audio.src})};
 if(musicOn)play();
 })();
