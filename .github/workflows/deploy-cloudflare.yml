@@ -366,8 +366,8 @@ jobs:
               fi
             fi
           fi
-          # VIP-only releases are checked by the post-deploy VIP gate and render check, not the homepage smoke.
-          if [ "$scope" = site ] && [ -s /tmp/mw-release-paths ] && ! grep -Ev '^(src/vip-(games|starbell)/.*|public/vip/.*|scripts/stage-(starbell-vip|vip-games)\.mjs)$' /tmp/mw-release-paths; then echo "vip_only=true" >> "$GITHUB_OUTPUT"; fi
+          # VIP-only releases (judged on every changed path) are checked by the post-deploy VIP gate and render check, not the homepage smoke.
+          if [ "$scope" = site ] && [ -s /tmp/mw-release-paths-all ] && ! grep -Ev '^(src/vip-(games|starbell)/.*|public/vip/.*|scripts/stage-(starbell-vip|vip-games)\.mjs)$' /tmp/mw-release-paths-all; then echo "vip_only=true" >> "$GITHUB_OUTPUT"; fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "Release QA scope: $scope"
       - name: Set up Node.js
