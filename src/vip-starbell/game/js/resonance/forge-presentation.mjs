@@ -1,5 +1,5 @@
 import {paintArt} from "./canon22-art.mjs";
-// Lighting and cinematic treatment over the existing original Emberforge painting.
+// Lighting and cinematic treatment over the existing original Lantern City painting.
 const W=960,H=540;
 const local=(l,zh,en)=>l==="zh"?zh:en;
 export function forgeObjective(v,explorer,l){
@@ -95,7 +95,7 @@ function forgeRouteDiagram(c,l){
  forgeText(c,local(l,"圣所路由图","Sanctuary routing"),786,42,14);
  const a=[693,101],b=[868,72],d=[868,132];forgeLine(c,[a,b],"#e0c18a",3);c.setLineDash([7,5]);forgeLine(c,[a,d],"#a3d9cc",3);c.setLineDash([]);
  for(const [i,p] of [a,b,d].entries()){c.beginPath();c.arc(p[0],p[1],6,0,Math.PI*2);c.fillStyle=i===2?"#a3d9cc":"#e0c18a";c.fill();}
- forgeText(c,local(l,"赤炉","Forge"),a[0],a[1]+21,12);
+ forgeText(c,local(l,"千灯","Lantern"),a[0],a[1]+21,12);
  forgeText(c,local(l,"中央路径","Central route"),b[0],b[1]-15,12);
  forgeText(c,local(l,"相邻路径（中断）","Neighbor route · broken"),820,151,12,"#b4dacf");
 }

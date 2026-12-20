@@ -5,7 +5,7 @@ import {spatialKind,validSpatialProof} from "./canon22-spatial.mjs?v=vip-p2-1";
 import {validNeighborTrial} from "./canon22-neighbor-trial.mjs";
 import {validSkyFlightProof,skyLaunch,skyLanding,skyPartsReady,skySurvey,skySurveyCache} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-5";
-import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=vip-p2-1";
+import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=vip-story-5";
 import {applySideEvent} from "./side-adventures.mjs?v=work-closure-20261127-r3";
 import {applyDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
 import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=boss-dialogue-assets-20261129";
