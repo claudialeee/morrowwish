@@ -150,8 +150,31 @@ if(process.env.VIP_TEST_DEV_CODE){
 }
 assert.equal(await handleVipRequest(req("/starbell/"),env),null,"public Starbell remains untouched");
 assert.equal((await handleVipRequest(req("/vip/content/starbell/"),env)).status,401);
-assert.equal((await handleVipRequest(req("/vip/_starbell/"),env)).status,404);
-assert.equal((await handleVipRequest(req("/vip/_starbell/",{headers:{Cookie:cookieHeader}}),env)).status,404);
+// Starbell gate: no spelling the Worker can receive (encoded, doubled slash, case, old entrance) gets a
+// Starbell VIP response without a session.
+const starTargets=["content/starbell/","content/starbell/index.html","content/starbell/_shared/telemetry.js","_starbell/","_starbell/index.html"];
+const starSpellings=new Set([...encodedVipPaths({full:true,targets:starTargets})]);
+for(const t of starTargets)for(const p of ["/vip/"+t,"/VIP/"+t,"/Vip/"+t,"/vIP/"+t,"/vip/"+t.toUpperCase(),"/vip/"+t.replace("starbell","Starbell"),
+  "//vip/"+t,"/vip//"+t,"///vip/"+t,"/vip/"+t.replace(/\//g,"%2F"),"/vip/"+t.replace(/\//g,"%5C"),"/vip/"+t.replace("starbell","%73tarbell"),
+  "/vip/"+t.replace("_","%5F"),"/vip/"+t.replace("content","%63ontent"),"/vip/"+t.replace("content","Content"),"/vip/./"+t,"/x/../vip/"+t,"/vip%2F"+t,"/%76ip/"+t,"/%2576ip/"+t])starSpellings.add(p);
+for(const p of starSpellings)for(const headers of [{},{Cookie:"mw_vip=1.invalid"}]){
+  const r=await handleVipRequest(req(p,{headers}),env);
+  assert.ok(r&&[401,404].includes(r.status),"no Starbell VIP response without a session: "+p+" -> "+r?.status);
+  assert.ok(!r.headers.get("Location"),"no redirect without a session: "+p);
+}
+// /vip/content/starbell/ serves only with a session signed by the current code.
+const otherCode={...env,VIP_ACCESS_CODE:"rotated-code"};
+assert.equal((await handleVipRequest(req("/vip/content/starbell/",{headers:{Cookie:cookieHeader}}),otherCode)).status,401,"a session from another code is refused");
+assert.equal((await handleVipRequest(req("/vip/content/starbell/",{headers:{Cookie:cookieHeader}}),{ASSETS:env.ASSETS})).status,401,"no configured code serves nothing");
+assert.equal((await handleVipRequest(req("/vip/content/starbell/",{headers:{Cookie:cookieHeader}}),env)).status,200);
+// Old links keep working behind the same gate.
+for(const [p,to] of [["/vip/_starbell","/vip/content/starbell/"],["/vip/_starbell/","/vip/content/starbell/"],["/vip/_starbell/?mode=portrait&lang=zh","/vip/content/starbell/?mode=portrait&lang=zh"],
+  ["/vip/_starbell/index.html?mode=portrait","/vip/content/starbell/index.html?mode=portrait"],["/vip/_starbell/js/main.js","/vip/content/starbell/js/main.js"],["/vip/_starbell/a%2F..%2Fb","/vip/content/starbell/"],["/vip/_starbell/a//b","/vip/content/starbell/"]]){
+  const r=await handleVipRequest(req(p,{headers:{Cookie:cookieHeader}}),env);
+  assert.equal(r.status,308,"old Starbell link redirects: "+p);assert.equal(r.headers.get("Location"),to,"old Starbell link target: "+p);
+  assert.equal((await handleVipRequest(req(p),env)).status,401,"old Starbell link is gated: "+p);
+}
+assert.equal((await handleVipRequest(req("/vip/_starbell/",{method:"POST",headers:{Cookie:cookieHeader}}),env)).status,405);
 for(const p of [STORE,STORE+"index.html",STORE+"release-version.json","/vipstore/","/vipstore"])for(const headers of [{},{Cookie:cookieHeader}])
   assert.equal((await handleVipRequest(req(p,{headers}),env)).status,404,"direct request to the VIP store is refused: "+p);
 for(const p of ["/vip/%5Fstarbell/","/vip/content%2Fstarbell/","/vip/%63ontent/starbell/","/vip"+STORE])
