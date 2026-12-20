@@ -62,8 +62,10 @@ export function recordGuardian(id,count){
 export function syncChimes(){const st=globalThis.State,S=st?.S;if(!S)return 0;guardianBells(S);const gain=pending(S);if(gain){st.save?.();announce(gain);}return gain;}
 // One-off bonus keyed by name, paid at most once per save.
 export function bonusChimes(key,n){const st=globalThis.State,S=st?.S;if(!S)return 0;const gain=credit(S,"bonus:"+key,n);if(gain){st.save?.();announce(gain);}return gain;}
+// Unlocks an Echoes of Before vignette without spending chimes (Mockingtongue gives the first one).
+export function grantMemory(id){const st=globalThis.State,S=st?.S,c=chimeState(S);if(!c||c.memories.includes(id))return false;c.memories.push(id);st.save?.();return true;}
 export function spendChimes(n){const st=globalThis.State,S=st?.S,c=chimeState(S);if(!c||c.bal<n)return false;c.bal-=n;const r=st.save?.();if(r&&r.ok===false){c.bal+=n;return false;}return true;}
-globalThis.StarbellVipChimes=Object.freeze({guardianBest,recordGuardian,syncChimes,bonusChimes,spendChimes,chimeState});
+globalThis.StarbellVipChimes=Object.freeze({guardianBest,recordGuardian,syncChimes,bonusChimes,grantMemory,spendChimes,chimeState});
 // Existing bests pay once, including bests earned before chimes existed.
 globalThis.addEventListener?.("cat-bond-active-save-changed",()=>queueMicrotask(syncChimes));
 queueMicrotask(syncChimes);

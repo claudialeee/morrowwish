@@ -1,4 +1,4 @@
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable} from "./regional-bosses.mjs?v=guardian-jump-20261129";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable} from "./regional-bosses.mjs?v=vip-story-5";
 import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
 import { campaign } from "./campaign.mjs?v=vip-story-5";
 import {withForeground,depthScale} from "./exploration-depth.mjs";

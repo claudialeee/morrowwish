@@ -1,4 +1,4 @@
-import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=guardian-jump-20261129";
+import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-5";
 import { campaign } from "./campaign.mjs?v=vip-story-5";
 import {newNeighborTrial,advanceNeighborTrial,neighborTrialProof} from "./canon22-neighbor-trial.mjs";
 import {mirrorProof} from "./canon22-mirror.mjs";

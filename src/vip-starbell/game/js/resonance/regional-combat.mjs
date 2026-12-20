@@ -1,7 +1,7 @@
-import {recordGuardian} from "./vip-chimes.mjs?v=vip-story-5";
+import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-5";
 import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-5";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=chapter-pressure-20261129";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-5";
 import {activateCompanionTalents} from "./companion-talents.mjs";
 import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-5";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
@@ -274,6 +274,19 @@ function install(){
  const echoState=b=>{const r=b.regionalCombat;return r.echo||(r.echo={casts:0,eligible:0,hits:0,perfect:0,misses:0,chain:0,chords:0,assist:false,safetyUsed:false,flash:null,ding:0});};
  // Late side gets +40 ms for touch and audio output latency.
  const echoWindow=(b,late=true)=>GOOD*(echoState(b).assist?2:1)+(late?LATE+bellTalents.lateWiden(b):0);
+ // Mockingtongue (VIP): a grey, lower counterfeit chime closes 250 ms (assist 350 ms) before the true one.
+ // Early tolerance on decoy casts is capped at 100 ms, so answering the counterfeit always misses.
+ const DECOY_EARLY=100;
+ const mockPhase=b=>{if(b.libraryEncounter?.bossId!=="tidecave")return 0;const e=b.liveEnemies()[0];const f=e&&e.maxhp?e.hp/e.maxhp:1;return f>.6?1:f>.25?2:3;};
+ const decoyFor=(b,cycle)=>{const p=mockPhase(b);return p===1?cycle%3===2:p===2?cycle%2===1:p===3;};
+ const decoyLead=b=>(echoState(b).assist?.35:.25);
+ function stolenNote(b,delta){
+  const s=echoState(b),e=b.liveEnemies()[0];if(!e)return;
+  if(e._mockBase==null)e._mockBase=e.dmg;
+  s.stolen=Math.max(0,Math.min(3,(s.stolen|0)+delta));e.dmg=e._mockBase*(1+.1*s.stolen);
+  if(delta>0)notice(b,"学舌 ×"+s.stolen+"——它偷走了一个音！","Stolen Note ×"+s.stolen+": it took one of your notes!");
+  else if(delta<0)notice(b,"夺回一个音！学舌 ×"+s.stolen,"Note taken back! Stolen Note ×"+s.stolen);
+ }
  // Wall time per tick, so a chime crossing can be placed inside the frame.
  function echoClock(r){const now=performance.now();r._echoPrev=now-clamp(now-(r._echoWall??now-16),1,100);r._echoWall=now;}
  function echoFlash(b,kind,ms=650){echoState(b).flash={kind,until:performance.now()+ms};paintEcho(b);}
@@ -286,6 +299,11 @@ function install(){
   const c=r.cast,x=c?.echo;if(!x||x.done)return false;
   const now=r._echoWall??performance.now(),step=before-c.remaining,at=mark=>step>0?now-(mark-c.remaining)/step*(now-r._echoPrev):now;
   if(!x.chime1&&c.remaining<=ECHO1){x.chime1=at(ECHO1);ringChime(b,r,"g4",x.cracked);if(!x.cracked)echoState(b).eligible++;}
+  if(x.decoy&&!x.decoyRung&&x.chime1&&c.remaining<=ECHO2+decoyLead(b)){
+   x.decoyRung=true;chime("c5",{rate:.84*(echoPitch[r.region]||1),volume:.7});echoState(b).ding=performance.now()+300;
+   const e=b.liveEnemies()[0];if(e)b.vfx.ring(e.x,e.y,{r0:14,vr:170,life:.5,color:"#8f96a3",width:3});
+   if(!r.decoyTold){r.decoyTold=true;notice(b,"它在学你的铃——等金色的那一声再答。","It's mimicking your bell. Wait for the gold one.");}
+  }
   if(!x.chime2&&c.remaining<=ECHO2){
    x.chime2=at(ECHO2);ringChime(b,r,"c5",x.cracked);
    if(!x.cracked&&!b.autoMode&&!echoLearned()){x.teach=performance.now();notice(b,"回响！现在敲响星铃。","Ring back! Tap the Starbell now.");paintEcho(b);return true;}
@@ -307,7 +325,9 @@ function install(){
  }
  function echoJudge(b,r,delta){
   const x=r.cast.echo,s=echoState(b);x.done=x.judged=true;x.tap=null;s.last=Math.round(delta);
-  if(delta>=-echoWindow(b,false)&&delta<=echoWindow(b)){echoHit(b,r,Math.abs(delta)<=PERFECT*(s.assist?2:1));return;}
+  const early=x.decoy?Math.min(DECOY_EARLY,echoWindow(b,false)):echoWindow(b,false);
+  if(delta>=-early&&delta<=echoWindow(b)){const perfect=Math.abs(delta)<=PERFECT*(s.assist?2:1);if(perfect&&s.stolen)stolenNote(b,-1);echoHit(b,r,perfect);return;}
+  if(x.decoy&&delta<-early&&delta>-Infinity&&mockPhase(b)>=2)stolenNote(b,1);
   s.chain=0;s.misses++;echoFlash(b,delta<0?"early":delta>echoWindow(b)?"late":"miss");chime("c5",{rate:.71,volume:.45,cracked:true});
   if(!s.assist&&s.misses>=2){s.assist=true;}
   if(!s.safetyUsed&&r.supportAvailable&&!r.supportUsed){s.safetyUsed=true;if(useSupport(b,["回响失准，地区伙伴替你挡下了这一击。","Echo missed: your local allies blocked this one."]))return;}
@@ -394,11 +414,11 @@ function install(){
     if(r.cast.remaining<=0){resolve(b,r,r.cast);r.cast=null;r.next=(r.balance?.period??r.kit.period)*(b.libraryEncounter?.bossId==="mastery"&&b.liveEnemies()[0]?.element==="dark"?.82:1);paintHud(b);}
     return;
   }
-  r.next-=dt;
+  r.next-=dt*(mockPhase(b)===3?1/.75:1);
   if(r.next<=0){
    const t=target(b);if(!t)return;
    const master=b.libraryEncounter?.bossId==="mastery",element=r.kit.kind==="orbit"?(b.liveEnemies()[0]?.element||r.kit.element):r.kit.element,cycle=r.cycle++,warning=master?2.15:r.region==='harbor'&&window.State.difficulty()==='casual'?2.0:b.game?.isTouch?2.15:1.8;
-   r.hudSecond=null;r.cast={remaining:warning,max:warning,element,patterns:master?buildMasteryPattern(b.W,b.H,b.topMargin,b.bottomMargin,cycle,element):buildPattern(r.kit.kind,b.W,b.H,b.topMargin,b.bottomMargin,t,cycle),echo:{cracked:r.region!=="harbor"&&cycle%4===3,chime1:0,chime2:0,tap:null,done:false,teach:0}};echoState(b).casts++;
+   r.hudSecond=null;r.cast={remaining:warning,max:warning,element,patterns:master?buildMasteryPattern(b.W,b.H,b.topMargin,b.bottomMargin,cycle,element):buildPattern(r.kit.kind,b.W,b.H,b.topMargin,b.bottomMargin,t,cycle),echo:{cracked:r.region!=="harbor"&&cycle%4===3,decoy:decoyFor(b,cycle),chime1:0,chime2:0,tap:null,done:false,teach:0}};echoState(b).casts++;
    applyRegionalKeepsake(b,window.State.S,"warning");
    const line=master?(element==="dark"?["暗相横向封锁！进入未标记的安全带。","Dark horizontal seal! Move into the unmarked lane."]:["光相纵向封锁！进入未标记的安全带。","Light vertical seal! Move into the unmarked lane."]):b.libraryEncounter?.bossId==="library"?["镜影即将反击，躲开标记！","Mirror counter incoming: dodge the marked areas!"]:labels[r.kit.kind];notice(b,line[0],line[1]);paintHud(b);
   }
@@ -570,7 +590,7 @@ function install(){
     }catch(err){root.coins=oldCoins;root.fish=oldFish;root.firstDuoShowcasePending=oldShowcase;root.resonanceExploration=oldWorld;for(const [c,old] of oldCats){for(const k of Object.keys(c))if(!(k in old))delete c[k];Object.assign(c,old);}console.error(err);}
    }
    document.getElementById("cb-region-combat")?.remove();document.getElementById("cb-echo-bell")?.remove();document.getElementById("battle-ui")?.classList.remove("on");const duo=document.getElementById("duo-burst");if(duo)duo.hidden=true;this.setBattleHelpVisible?.(false);this.battle=null;this._returnScene=null;this.scene="map";document.body.classList.add("cb-exploring");this.refreshHUD?.();window.WorldMap?.resumeRegion?.(false);
-   window.MorrowwishMusic?.switchScene?.("map");if(valid){const team=b.team||[],max=team.reduce((n,c)=>n+(Number(c.maxhp)||0),0),hp=max?100*team.reduce((n,c)=>n+(c.alive?Math.max(0,Number(c.hp)||0):0),0)/max:undefined;window.arcadeMetric?.(win&&saved?"game_complete":"game_over",{region:f.region,outcome:!saved?"save-failed":win?"win":b._voluntaryFlee?"retreat":"defeat",duration:b.t,hp});if(win&&saved){f.bells=bellRating(b,f.bossId||f.region);if(f.bells.count===3)chord(echoPitch[f.region]||1);window.MorrowwishAudio?.effect?.("combat_win");if(!f.optional)window.MorrowwishAudio?.note?.(523.25,.42,.15);}showLibraryResult(this,root,recovery,saved?(win?"win":b._voluntaryFlee?"retreat":"defeat"):"save-failed",f.region,f);}return;
+   window.MorrowwishMusic?.switchScene?.("map");if(valid){const team=b.team||[],max=team.reduce((n,c)=>n+(Number(c.maxhp)||0),0),hp=max?100*team.reduce((n,c)=>n+(c.alive?Math.max(0,Number(c.hp)||0):0),0)/max:undefined;window.arcadeMetric?.(win&&saved?"game_complete":"game_over",{region:f.region,outcome:!saved?"save-failed":win?"win":b._voluntaryFlee?"retreat":"defeat",duration:b.t,hp});if(win&&saved){f.bells=bellRating(b,f.bossId||f.region);if(f.bossId==="tidecave"){grantMemory("first-bell");bonusChimes("tidecave",2);}if(f.bells.count===3)chord(echoPitch[f.region]||1);window.MorrowwishAudio?.effect?.("combat_win");if(!f.optional)window.MorrowwishAudio?.note?.(523.25,.42,.15);}showLibraryResult(this,root,recovery,saved?(win?"win":b._voluntaryFlee?"retreat":"defeat"):"save-failed",f.region,f);}return;
   }
   let committed=null;
   if(ruins&&b.done&&b.result==="win"&&ruins.root===window.State.S&&host?.isCurrentAction?.(ruins.token) ){
