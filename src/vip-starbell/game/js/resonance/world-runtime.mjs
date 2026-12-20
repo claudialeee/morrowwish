@@ -11,7 +11,7 @@ import {mirrorInputAt} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
 import { openFinaleLatch } from "./finale-latch.mjs";
 import { createWorldBridge } from "./world-bridge.mjs?v=bidirectional-exits-20261129";
 import {availableDiscoveries,layoutDiscoveries,paintDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
-import {markerMetrics,layoutMarkerLabels,layoutVisibleMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=visible-labels-20261128";
+import {markerMetrics,layoutMarkerLabels,layoutVisibleMarkerLabels,pickMarker,discoveryNames} from "./map-affordances.mjs?v=vip-p2-1";
 import { createExplorer,layouts,distance } from "./world-exploration.mjs?v=guardian-jump-20261129";
 import {paintHarborEnvironment,paintHarborPuzzle,harborObjective,harborPuzzleHint,paintHarborCeremony,paintHarborPortraitCeremony} from "./harbor-presentation.mjs";
 import {paintForgeEnvironment,paintForgeCeremony,forgeObjective,paintForgePuzzle} from "./forge-presentation.mjs";
@@ -678,7 +678,7 @@ function install(){
   for(const m of [...placed].sort((a,b)=>Number(a.main)-Number(b.main))){if(!m.rect||m.bubble)continue;const {x,y,w,h}=m.rect;
    ctx.save();ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(Math.max(x,Math.min(x+w,m.x)),Math.max(y,Math.min(y+h,m.y)));ctx.strokeStyle=m.main?"#a77b35":"#89766177";ctx.lineWidth=(m.main?1.5:.7)/metrics.scale;ctx.stroke();
    ctx.beginPath();ctx.roundRect(x,y,w,h,6/metrics.scale);ctx.fillStyle=m.main?"#fff1ca":"#fbf5e9";ctx.fill();ctx.strokeStyle=m.main?"#b17d28":"#b4a58c";ctx.lineWidth=(m.main?2:0.8)/metrics.scale;ctx.stroke();
-   ctx.font=(m.main?"800 ":"650 ")+(m.labelFont||font)+"px "+family;ctx.fillStyle=m.main?"#5c3a16":"#716858";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(m.t,x+w/2,y+h/2,w-6/metrics.scale);if(m.main&&m.k!=="bell"&&!fixedFinale()){const u=1/metrics.scale;ctx.translate(m.x,m.y-m.r-7*u);ctx.rotate(Math.PI/4);ctx.fillStyle="#e9b955";ctx.strokeStyle="#875e27";ctx.lineWidth=u;ctx.fillRect(-5*u,-5*u,10*u,10*u);ctx.strokeRect(-5*u,-5*u,10*u,10*u);}ctx.restore();
+   ctx.font=(m.main?"800 ":"650 ")+(m.labelFont||font)+"px "+family;ctx.fillStyle=m.main?"#5c3a16":"#54493a";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(m.t,x+w/2,y+h/2,w-6/metrics.scale);if(m.main&&m.k!=="bell"&&!fixedFinale()){const u=1/metrics.scale;ctx.translate(m.x,m.y-m.r-7*u);ctx.rotate(Math.PI/4);ctx.fillStyle="#e9b955";ctx.strokeStyle="#875e27";ctx.lineWidth=u;ctx.fillRect(-5*u,-5*u,10*u,10*u);ctx.strokeRect(-5*u,-5*u,10*u,10*u);}ctx.restore();
   }
   // Canvas equivalent of .sg-npc-talk-marker in rpg-fullbleed.css:
   // same cream fill, gold outline, rounded body, speech glyph and tail.
@@ -692,7 +692,7 @@ function install(){
    const labelWidth=Math.min(ctx.measureText(m.t).width,Math.max(1,w-(m.main?36:23)*u)),left=cx-(g+5*u+labelWidth)/2;
    if(m.main){ctx.save();ctx.font="900 "+Math.max(15*u,g*1.3)+"px "+family;ctx.fillStyle="#9c5d0b";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("!",left+g/2,cy);ctx.restore();}else{ctx.save();ctx.translate(left,cy-g/2);ctx.scale(g/24,g/24);ctx.strokeStyle="#654923";ctx.lineWidth=1.7;ctx.lineJoin="round";
    ctx.beginPath();ctx.moveTo(4,4);ctx.lineTo(20,4);ctx.lineTo(20,16);ctx.lineTo(9,16);ctx.lineTo(4,20);ctx.closePath();ctx.stroke();ctx.lineWidth=2.5;ctx.lineCap="round";for(const dx of [8,12,16]){ctx.beginPath();ctx.moveTo(dx,10);ctx.lineTo(dx+.1,10);ctx.stroke();}ctx.restore();}
-   ctx.fillStyle=m.main?"#654923":"#716858";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(m.t,left+g+5*u,cy,labelWidth);ctx.restore();
+   ctx.fillStyle=m.main?"#654923":"#54493a";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(m.t,left+g+5*u,cy,labelWidth);ctx.restore();
   }
  }
 

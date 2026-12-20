@@ -9,7 +9,7 @@ const overlaps=(a,b,p=3)=>a.x<b.x+b.w+p&&a.x+a.w+p>b.x&&a.y<b.y+b.h+p&&a.y+a.h+p
 export function layoutMarkerLabels(items,metrics,measure,W=960,H=540,avoid=[]){
  const {r:baseR,font:baseFont,scale}=metrics,icons=[],placed=[];
  const unit=1/scale;
- const size=m=>({r:(m.main?20:m.secondary?11:15)*unit,font:(m.main?18:m.secondary?11.5:14)*unit});
+ const size=m=>({r:(m.main?20:m.secondary?14:16)*unit,font:(m.main?18:m.secondary?13.5:15)*unit});
  const iconRect=(x,y,r)=>({x:x-r,y:y-r,w:2*r,h:2*r});
  // Keep interactive art off painted faces. A moved marker retains its true
  // interaction target and a short visual tether to the original location.
@@ -18,8 +18,8 @@ export function layoutMarkerLabels(items,metrics,measure,W=960,H=540,avoid=[]){
   if(m.k==="npc"){
    // Match the opening Luna speech marker: one 44 CSS-pixel cream bubble,
    // not a separate icon and label. Reserve the full pill plus its tail.
-   const compact=scale<.5,unit=1/scale,bh=(m.main?45:m.secondary?28:36)*unit,fs=(m.main?18:m.secondary?11.5:14)*unit;
-   const bw=Math.min(W-8,Math.max((m.main?84:m.secondary?46:64)*unit,measure(m.t,fs)+(m.main?42:m.secondary?26:36)*unit));
+   const compact=scale<.5,unit=1/scale,bh=(m.main?45:m.secondary?33:38)*unit,fs=(m.main?18:m.secondary?13.5:15)*unit;
+   const bw=Math.min(W-8,Math.max((m.main?84:m.secondary?52:66)*unit,measure(m.t,fs)+(m.main?42:m.secondary?26:36)*unit));
    const tail=5*unit, step=bh+tail+6*unit;
    const rectAt=(x,y)=>({x:clamp(x-bw/2,4,W-bw-4),y:clamp(y-bh/2,4,H-bh-tail-4),w:bw,h:bh});
    const candidates=[];
@@ -40,7 +40,7 @@ export function layoutMarkerLabels(items,metrics,measure,W=960,H=540,avoid=[]){
  return positioned.filter(Boolean).map(m=>{
   const {r,font}=size(m),h=font+(m.main?12:7)*unit;
   if(m.bubble)return {...m,rect:m.bubble,r:Math.min(r,m.bubble.h/2),hit:metrics.hit};
-  const w=Math.min(W-8, (m.main?300:175)*unit,Math.max((m.main?64:36)*unit,measure(m.t,font)+(m.main?20:10)*unit)),cx=clamp(m.x-w/2,4,W-w-4),c=[];
+  const w=Math.min(W-8, (m.main?300:210)*unit,Math.max((m.main?64:36)*unit,measure(m.t,font)+(m.main?20:10)*unit)),cx=clamp(m.x-w/2,4,W-w-4),c=[];
   for(let i=0;i<5;i++){const d=r+7+i*(h+5);c.push([cx,m.y-d-h],[cx,m.y+d+(m.labelDy||0)],[clamp(m.x+r+8+i*18,4,W-w-4),m.y-h/2+i*(h+4)],[clamp(m.x-r-8-w-i*18,4,W-w-4),m.y-h/2-i*(h+4)]);}
   const candidates=c.map(([x,y])=>({x,y,w,h}));
   // Reserve space for the primary objective before secondary labels. If the
