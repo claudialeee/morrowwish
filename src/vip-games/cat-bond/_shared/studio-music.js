@@ -107,6 +107,7 @@
    const result=player.play();
    if(result&&typeof result.then==='function'){
     result.then(()=>{blocked=false;unavailable=false;sync()}).catch(e=>{
+     if(e?.name==='NotAllowedError'){clearTimeout(stallTimer);stallTimer=null;} // refused, not stalled
      if(enabled){blocked=e?.name==='NotAllowedError'||e?.name==='AbortError';sync()}
     });
    }else{blocked=false;sync()}
