@@ -68,7 +68,12 @@ console.log('VIP Starbell echo rules pass: on-time chord, late and early misses,
 
 // VIP Starbell puzzles: bridge missteps, the echo search and the bell rating, run on the real VIP modules.
 const store=new Map();
-globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))};
+globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+// Three save slots behind the same State surface the game exposes.
+const saves={slot1:{},slot2:{},slot3:{}},stamps={};let slot='slot1',saved=0;
+globalThis.State={get S(){return saves[slot];},activeSlot:()=>slot,SAVE_SLOT_IDS:['slot1','slot2','slot3'],save(){saved++;stamps[slot]=saved;return {ok:true};},
+  getSaveSlot:id=>saves[id]?.cats?{savedAt:stamps[id]||0,data:{snapshotVersion:1,state:JSON.parse(JSON.stringify(saves[id]))}}:null};
+const game=(journey,uid)=>({analyticsJourneyId:journey,cats:[{uid,protagonist:true}]});
 const base='../src/vip-starbell/game/js/resonance/';
 const S=await import(base+'canon22-spatial.mjs');
 const {rateSpatial,puzzleRating}=await import(base+'vip-wayfinding.mjs');
@@ -91,6 +96,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   const first=puzzleRating(p);assert.match(first.text[1],/^Starbell rating: 2\/3 · 2 missteps$/);
   const clean=S.newSpatial('puzzle:moonleaf-crossing');[1].forEach(i=>step(clean,i));S.spatialInput(clean,{type:'leaf'});step(clean,3);S.spatialInput(clean,{type:'rescue'});step(clean,4);
   const best=puzzleRating(clean);
+  assert.equal(puzzleRating({kind:'bridge',operation:'puzzle:one-slip',vipSlips:1,vipHelps:0}).text[1],'Starbell rating: 2/3 · 1 misstep','one misstep reads singular');
   const loop=S.newSpatial('puzzle:moonleaf-loop');S.spatialInput(loop,{type:'leaf'});step(loop,3);assert.equal(loop.node,3);assert.equal(step(loop,0),false);assert.equal(loop.warning,'gap','the loop has no kitten to rescue');assert.equal(loop.vipSlips,1);assert.equal(best.bells,3);assert.match(best.text[0],/最佳 三铃/);
 }
 
@@ -122,6 +128,9 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   for(const call of ['enterRegion(','walkChapterExit(','exitToYard','enterMap('])assert.ok(!pt.includes(call),'pointTravel must only point, found '+call);
   const journey=rt.slice(rt.indexOf('tr("继续旅程 · "'),rt.indexOf('journey.classList.add'));
   assert.ok(journey.includes('pointTravel(')&&!/enterRegion\(|walkChapterExit\(/.test(journey),'the Continue journey button must point, not travel');
+  const css=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/css/vip-polish.css',import.meta.url)),'utf8');
+  assert.ok(!rt.includes('cueNav("atlas"')&&!/kind==="atlas"/.test(rt)&&!css.includes('data-vip-nav-cue="atlas"'),'the unreachable World atlas menu cue is gone');
+  assert.ok(pt.includes('  return false;\n }\n function mapCompass('),'a travel goal with no exit to point at points nowhere');
 }
 {
   // The Sunlit Garden quest bar points too: no button walks to the gate or a cat, or enters Windchime Town.
@@ -171,4 +180,102 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.ok(/r=explorer\?\.spatialAct\(action\);if\(!r\)return;lunaRung=null;/.test(rt)&&/function operate\(i\)\{[^}]*return;lunaRung=null;/.test(rt),'any move resets the ladder');
   assert.ok(!rt.includes('Ask Luna to help')&&!rt.includes('Ask Luna for another reply'),'the old solving helpers are gone');
 }
-console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only.');
+{
+  // Bell records belong to the save; the old device-wide record moves into the save that was active, never into a new game.
+  const W=await import(base+'vip-wayfinding.mjs'),LEGACY='starbell_vip_puzzle_bells_v1',CLAIM='starbell_vip_puzzle_bells_claim_v1',op='puzzle:moonleaf-crossing';
+  const cross=slips=>W.puzzleRating({kind:'bridge',operation:op,vipSlips:slips,vipHelps:0});
+  const reset=()=>{saves.slot1=game('j1','c1');saves.slot2=game('j2','c2');saves.slot3={};for(const k in stamps)delete stamps[k];store.clear();};
+  reset();slot='slot1';cross(1);slot='slot2';
+  assert.doesNotMatch(cross(3).text[1],/best/,'slot 2 must not show the bells slot 1 just earned');
+  reset();store.set(LEGACY,JSON.stringify({[op]:2}));slot='slot1';
+  assert.equal(typeof W.claimDeviceBells,'function','the device record can be claimed');
+  W.claimDeviceBells();
+  assert.ok(!store.has(LEGACY)&&store.has(CLAIM),'the device-wide record becomes an earmark');
+  slot='slot2';assert.doesNotMatch(cross(3).text[1],/best/,'another save never gets it');
+  slot='slot1';assert.match(cross(3).text[1],/best 2\/3$/,'the save that was active keeps its 2 bells');
+  assert.ok(!store.has(CLAIM),'the earmark is used up once saved');
+  const before=saved;cross(0);
+  assert.deepEqual([saves.slot1.vipPuzzleBells[op],saves.slot2.vipPuzzleBells[op]],[3,1],'a new best lands only in the active save');
+  assert.ok(saved>before,'a new best is saved with the slot');
+  // A new game started in the earmarked slot is a different save and starts with no bells.
+  reset();store.set(LEGACY,JSON.stringify({[op]:2}));slot='slot1';W.claimDeviceBells();
+  saves.slot1=game('j9','c9');
+  assert.doesNotMatch(cross(3).text[1],/best/,'a new game in that slot does not inherit the old bells');
+  assert.ok(store.has(CLAIM),'the earmark waits for its own save');
+  // An empty active slot hands the record to the most recently saved game.
+  reset();State.save();slot='slot2';State.save();slot='slot3';store.set(LEGACY,JSON.stringify({[op]:2}));W.claimDeviceBells();
+  slot='slot2';assert.match(cross(3).text[1],/best 2\/3$/,'the latest saved game gets the record when the active slot is empty');
+  // With no save at all when it moves, the record goes to the first game played.
+  reset();saves.slot1={};saves.slot2={};slot='slot1';store.set(LEGACY,JSON.stringify({[op]:2}));W.claimDeviceBells();
+  assert.equal(JSON.parse(store.get(CLAIM)).save,null,'no save to earmark yet');
+  saves.slot1=game('j5','c5');
+  assert.match(cross(3).text[1],/best 2\/3$/,'the first game played gets the record');
+  assert.ok(!store.has(CLAIM),'and the earmark is used up');
+  // If that first game's save fails, the record stays with it and never reaches a second game.
+  reset();saves.slot1={};saves.slot2={};slot='slot1';store.set(LEGACY,JSON.stringify({[op]:2}));W.claimDeviceBells();
+  saves.slot1=game('j6','c6');{const keep=State.save;State.save=()=>({ok:false});cross(3);State.save=keep;}
+  assert.equal(JSON.parse(store.get(CLAIM)).save,'j6|c6','the first game is written into the earmark at once');
+  slot='slot2';saves.slot2=game('j7','c7');
+  assert.doesNotMatch(cross(3).text[1],/best/,'a second game does not get the record after the first save failed');
+  // An old cached tab writing the device key again is merged, not lost.
+  reset();store.set(LEGACY,JSON.stringify({[op]:1}));slot='slot1';W.claimDeviceBells();
+  store.set(LEGACY,JSON.stringify({'puzzle:shadow-bridge':3}));slot='slot2';W.claimDeviceBells();
+  assert.deepEqual(JSON.parse(store.get(CLAIM)),{save:'j1|c1',bells:{[op]:1,'puzzle:shadow-bridge':3}},'a later device write merges into the same earmark');
+  // A save that fails (title screen, slot conflict) keeps the earmark for the next try.
+  const save=State.save;State.save=()=>({ok:false});slot='slot1';cross(3);
+  assert.ok(store.has(CLAIM),'a failed save keeps the earmark');
+  State.save=save;cross(3);
+  assert.ok(!store.has(CLAIM)&&saves.slot1.vipPuzzleBells[op]===1,'the next saved rating completes the move');
+  assert.equal(saves.slot1.vipPuzzleBells['puzzle:shadow-bridge'],3);
+  const src=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/resonance/vip-wayfinding.mjs',import.meta.url)),'utf8');
+  const rate=src.slice(src.indexOf('export function puzzleRating'));
+  assert.ok(!/localStorage/.test(rate.slice(0,rate.indexOf('\n}'))),'ratings are never written device-wide again');
+}
+{
+  // Emoji never reach the screen as glyphs: the page and battle.js carry none, and the runtime net draws the rest as icons.
+  const game=p=>fileURLToPath(new URL('../src/vip-starbell/game/'+p,import.meta.url));
+  const EMOJI=/\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
+  const SPLIT_SRC='(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic}\\uFE0F)(?:\\uFE0F|[\\u{1F3FB}-\\u{1F3FF}]|\\u200D(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic})\\uFE0F?)*';
+  const html=fs.readFileSync(game('index.html'),'utf8');
+  assert.ok(!EMOJI.test(html),'index.html shows no emoji');
+  const battleSrc=fs.readFileSync(game('js/battle.js'),'utf8');
+  assert.ok(!EMOJI.test(battleSrc),'battle.js draws no emoji');
+  const icons=html.indexOf('js/vip-skill-icons.js'),glyphs=html.indexOf('js/vip-glyphs.js'),i18n=html.indexOf('js/i18n.js');
+  assert.ok(icons>0&&glyphs>icons&&i18n>glyphs,'vip-glyphs loads after the icons and before i18n');
+  const win={};const sandbox=new Function('window','document','CanvasRenderingContext2D','Path2D','NodeFilter','MutationObserver',
+    fs.readFileSync(game('js/vip-skill-icons.js'),'utf8')+'\n'+fs.readFileSync(game('js/vip-glyphs.js'),'utf8'));
+  const drawn=[],stroked=[];
+  function Ctx(){this.font='13px sans-serif';this.textAlign='center';this.textBaseline='alphabetic';this.fillStyle='#123';this.direction='ltr';}
+  Object.assign(Ctx.prototype,{fillText(t){drawn.push(String(t));},strokeText(t){drawn.push(String(t));},measureText:t=>({width:t.length*6}),
+    save(){},restore(){},translate(){},scale(){},stroke(p){stroked.push(p.d);}});
+  sandbox(win,{body:null,addEventListener(){}},Ctx,function(d){this.d=d;},{SHOW_TEXT:4},function(){});
+  const names=[...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/(\w+):"[^"]+"/g)].map(m=>m[1]);
+  assert.ok(names.length>40,'glyph map parsed');
+  for(const n of names)assert.ok(win.VipSkillIcons.path(n),'glyph icon exists: '+n);
+  // Every emoji in the VIP sources has its own icon; none falls back to the generic sparkle.
+  const listed=new Set([...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/\w+:"([^"]+)"/g)].flatMap(m=>[...m[1]]));
+  const srcFiles=[];const walk=d=>{for(const f of fs.readdirSync(d,{withFileTypes:true})){const q=d+'/'+f.name;if(f.isDirectory()){if(!['art','audio','icons'].includes(f.name))walk(q);}else if(/\.(m?js|html)$/.test(f.name))srcFiles.push(q);}};
+  walk(game('js'));walk(game('_shared'));
+  const ALL=new RegExp(SPLIT_SRC,'gu'),unmapped=new Set();
+  for(const f of srcFiles)for(const m of fs.readFileSync(f,'utf8').matchAll(ALL))if(!listed.has([...m[0]][0]))unmapped.add([...m[0]][0]);
+  assert.deepEqual([...unmapped],[],'emoji without their own icon');
+  const ctx=new Ctx();ctx.fillText('🔥 Fire Cat Lv.3',100,50);ctx.fillText('plain',0,0);
+  assert.deepEqual(drawn,[' Fire Cat Lv.3','plain'],'canvas text keeps the words, drops the emoji');
+  assert.equal(stroked.length,1,'the emoji is drawn as one icon');
+  assert.equal(stroked[0],win.VipSkillIcons.path('flame'),'fire maps to the flame icon');
+  // vip-glyphs splits emoji out of DOM text before i18n sees it, so every piece between emoji must still translate.
+  const noop=()=>{},node={addEventListener:noop,setAttribute:noop,classList:{add:noop,remove:noop,toggle:noop},style:{},appendChild:noop};
+  const iw={addEventListener:noop,MorrowwishI18n:{get:()=>'en'},location:{search:''}};
+  new Function('window','document','localStorage','MutationObserver','CanvasRenderingContext2D','Node','NodeFilter',fs.readFileSync(game('js/i18n.js'),'utf8'))(
+    iw,{readyState:'complete',addEventListener:noop,documentElement:{lang:'en',setAttribute:noop},querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,createElement:()=>node,body:null,head:node},
+    {getItem:()=>null,setItem:noop},function(){return {observe:noop};},undefined,{TEXT_NODE:3},{SHOW_TEXT:4});
+  const SPLIT=/(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}]|\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic})\uFE0F?)*/u;
+  const untranslated=Object.keys(iw.CatBondI18n.dict).filter(k=>SPLIT.test(k)).filter(k=>k.split(new RegExp(SPLIT.source,'gu')).some(p=>/[\u4e00-\u9fff]/.test(iw.CatBondI18n.toEnglish(p))));
+  assert.deepEqual(untranslated,[],'every emoji-split piece of a dictionary key translates to English');
+  assert.equal(iw.CatBondI18n.toEnglish(' 找到了一只野生猫猫！'),' Found a wild cat!','the text after an icon translates');
+  // Phones: no boss tag over the sprite; the boss level sits first in the top bar so truncation keeps it.
+  assert.match(battleSrc,/const bossOnPhone=this\.W<600&&e\.isBoss;/,'every boss hides its arena tag on phones');
+  const gameSrc=fs.readFileSync(game('js/game.js'),'utf8');
+  assert.match(gameSrc,/label=\(named\.level\?\(en\?'Lv\.':'等级 '\)\+named\.level\+' · ':''\)\+named\.combatName\[en\?1:0\]/,'top bar leads with the boss level');
+}
+console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, no emoji glyphs, boss level in the phone top bar.');

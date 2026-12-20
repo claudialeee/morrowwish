@@ -1,7 +1,39 @@
 // VIP Starbell wayfinding: the main-quest Starbell compass and bell ratings for the bridge and echo puzzles.
-const KEY="starbell_vip_puzzle_bells_v1";
+const LEGACY="starbell_vip_puzzle_bells_v1",CLAIM="starbell_vip_puzzle_bells_claim_v1";
 const names=["","一","二","三"];
-function best(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(_){return {};}}
+const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&typeof v==="object"?v:null;}catch(_){return null;}};
+// A save is identified by its journey id and hero, so a new game in the same slot is a different save.
+const saveId=S=>S&&Array.isArray(S.cats)&&S.cats.length?[S.analyticsJourneyId||"",(S.cats.find(c=>c?.protagonist)||S.cats[0])?.uid||""].join("|"):null;
+const slotState=id=>{const d=globalThis.State?.getSaveSlot?.(id)?.data;return d?.snapshotVersion===1?d.state:d;};
+const maxInto=(to,from)=>{for(const [op,n] of Object.entries(from||{}))if(Number.isInteger(n)&&n>(to[op]||0))to[op]=n;return to;};
+// The old device-wide record is earmarked for the save in the active slot, or the latest saved one if that slot is empty.
+export function claimDeviceBells(){
+ try{
+  const st=globalThis.State,old=localStorage.getItem(LEGACY);if(old===null||!st?.SAVE_SLOT_IDS)return false;
+  let claim=read(CLAIM);
+  if(!claim){
+   const ids=[st.activeSlot(),...[...st.SAVE_SLOT_IDS].sort((a,b)=>(st.getSaveSlot(b)?.savedAt||0)-(st.getSaveSlot(a)?.savedAt||0))];
+   claim={save:ids.map(id=>saveId(slotState(id))).find(Boolean)||null,bells:{}};
+  }
+  maxInto(claim.bells,read(LEGACY));localStorage.setItem(CLAIM,JSON.stringify(claim));localStorage.removeItem(LEGACY);return true;
+ }catch(_){return false;}
+}
+claimDeviceBells();
+// Best bells live in each save, so another slot or a new game never shows them.
+function best(){
+ const st=globalThis.State,S=st?.S;if(!S)return {};
+ if(!S.vipPuzzleBells||typeof S.vipPuzzleBells!=="object")S.vipPuzzleBells={};
+ const claim=read(CLAIM);
+ // A record migrated while no save existed goes to the first save played.
+ // The choice is written at once, so a failed save cannot hand the same record to a second game.
+ if(claim&&!claim.save&&(claim.save=saveId(S)))try{localStorage.setItem(CLAIM,JSON.stringify(claim));}catch(_){}
+ if(claim?.save&&claim.save===saveId(S)){
+  maxInto(S.vipPuzzleBells,claim.bells);
+  // Keep the earmark until the merged record is really saved.
+  if(st.save?.()?.ok)try{localStorage.removeItem(CLAIM);}catch(_){}
+ }
+ return S.vipPuzzleBells;
+}
 // Bridges: three bells for no missteps and no help. Echo search: three bells for at most four empty rings.
 export function rateSpatial(sp){
  const helps=sp.vipHelps||0;
@@ -12,9 +44,9 @@ export function rateSpatial(sp){
 export function puzzleRating(sp){
  const r=rateSpatial(sp);if(!r)return null;
  const all=best(),prev=all[sp.operation]||0;
- if(r.bells>prev){all[sp.operation]=r.bells;try{localStorage.setItem(KEY,JSON.stringify(all));}catch(_){}}
+ if(r.bells>prev){all[sp.operation]=r.bells;globalThis.State?.save?.();}
  const top=Math.max(prev,r.bells);
- return {bells:r.bells,text:["星铃评价："+names[r.bells]+"铃 · "+r.unit[0]+" "+r.count+" 次"+(prev?" · 最佳 "+names[top]+"铃":""),"Starbell rating: "+r.bells+"/3 · "+r.count+" "+r.unit[1]+(prev?" · best "+top+"/3":"")]};
+ return {bells:r.bells,text:["星铃评价："+names[r.bells]+"铃 · "+r.unit[0]+" "+r.count+" 次"+(prev?" · 最佳 "+names[top]+"铃":""),"Starbell rating: "+r.bells+"/3 · "+r.count+" "+(r.count===1?r.unit[1].replace(/s$/,""):r.unit[1])+(prev?" · best "+top+"/3":"")]};
 }
 // Golden echo from the hero toward the objective: a dotted trail, a travelling spark and rings on the target.
 // bold thickens the trail where the art is busy and seen small, such as the atlas on a phone.

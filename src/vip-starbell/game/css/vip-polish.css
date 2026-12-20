@@ -32,7 +32,7 @@
 .vip-ui-ico{display:inline-flex;vertical-align:-3px;margin-right:5px}
 .vip-ui-ico svg{display:block}
 /* Menu and header buttons the Starbell points to when the quest leads out of the scene. */
-.rw-head button.vip-nav-cue,html[data-vip-nav-cue] #map-menu,html[data-vip-nav-cue="atlas"] [data-system="world-atlas"],html[data-vip-nav-cue="garden"] [data-system="world-garden"]{outline:2px solid #ffe7a3;outline-offset:2px;box-shadow:0 0 14px #ffd77a;animation:vip-nav-cue 1.1s ease-in-out infinite}
+.rw-head button.vip-nav-cue,html[data-vip-nav-cue] #map-menu,html[data-vip-nav-cue="garden"] [data-system="world-garden"]{outline:2px solid #ffe7a3;outline-offset:2px;box-shadow:0 0 14px #ffd77a;animation:vip-nav-cue 1.1s ease-in-out infinite}
 @keyframes vip-nav-cue{50%{box-shadow:0 0 4px #ffd77a;outline-color:#c98f2a}}
 @media (prefers-reduced-motion:reduce){.rw-head button.vip-nav-cue,html[data-vip-nav-cue] #map-menu,html[data-vip-nav-cue] [data-system^="world-"]{animation:none}}
 /* Atlas notices sit under the quest button, or above the region list on phones, instead of behind the header. */
@@ -45,3 +45,10 @@
 /* Phones: a two-line basic-attack name ("Fluff Attack") keeps its ON/OFF key inside the button. */
 @media (max-width:600px){#stage #battle-ui .move#mv-basic .mv-icon svg{width:15px;height:15px}#stage #battle-ui .move#mv-basic .mv-icon:has(svg){min-height:15px}#stage #battle-ui .move#mv-basic .mv-name{line-height:1.02!important}#stage #battle-ui .move#mv-basic .mv-k{line-height:1!important;margin-top:1px!important}}
 @media (max-width:360px){#stage #battle-ui .move#mv-basic .mv-icon{display:none!important}}
+/* Emoji UI glyphs drawn as line icons (js/vip-glyphs.js): they take the text colour and size. */
+.vip-glyph{color:inherit;vertical-align:-.13em;margin-right:0}
+.vip-glyph .vip-sk-ico{color:inherit;vertical-align:baseline;margin:0}
+.vip-glyph svg{width:1em;height:1em;display:inline-block}
+.vip-glyph-src{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* Dodge and lock draw their engraved icon as a mask; the emoji the label code writes there stays hidden. */
+#stage #battle-ui :is(#mv-dodge,#mv-lock) .mv-icon .vip-glyph{display:none}

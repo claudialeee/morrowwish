@@ -45,7 +45,7 @@
   <link rel="stylesheet" href="css/rpg-fullbleed.css?v=postgame-bubbles-20261129">
   <link rel="stylesheet" href="css/rpg-storybook-type.css?v=2">
   <link rel="stylesheet" href="css/rpg-portrait.css?v=compact-prologue-20261130">
-  <link rel="stylesheet" href="css/vip-polish.css?v=vip-polish-2">
+  <link rel="stylesheet" href="css/vip-polish.css?v=vip-polish-3">
   <script src="/starbell/_shared/lang.js" defer></script>
   <script src="/starbell/_shared/studio-audio.js?v=starbell-gamepix-hosted-20261130" defer></script>
   <script src="js/rpg-audio-score.js?v=bright-orchestration-v2" defer></script>
@@ -73,9 +73,9 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
       <!-- Top HUD -->
       <div id="hud">
         <div class="hud-pill" aria-label="Coin balance"><span class="ico"><img class="cb-gold-coin" src="/starbell/assets/gold-coin.svg?v=gold-currency-20261122" alt="" width="16" height="16"></span><span id="coins">0</span></div>
-        <div class="hud-pill"><span class="ico">🐠</span><span id="fish">0</span></div>
+        <div class="hud-pill"><span class="ico"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12c3-4.5 9-5.5 13 0-4 5.5-10 4.5-13 0zM16 12l5-4v8zM8.5 11.2v.1"/></svg></span></span><span id="fish">0</span></div>
         <div class="hud-spacer"></div>
-        <div class="scene-title">🏡 庭院</div>
+        <div class="scene-title"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 11.5 12 4.5l8.5 7M6 10v10h12V10M10 20v-5h4v5"/></svg></span> 庭院</div>
       </div>
 
       <!-- Toasts -->
@@ -85,8 +85,8 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
       <button id="yard-surprise" type="button" hidden></button>
       <!-- Compact exploration action buttons aligned below the top-right utilities. -->
       <nav id="map-actions" hidden aria-label="兼容旧地图入口（统一由顶部菜单访问）">
-        <button id="map-squad" type="button" hidden aria-label="选择出战队伍">🐾 出战队伍</button>
-        <button id="map-index" type="button" hidden>🗺️ 世界目录</button>
+        <button id="map-squad" type="button" hidden aria-label="选择出战队伍"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 12.5c-3.2 0-5.5 2.8-5.5 5 0 1.8 2.2 2.5 5.5 2.5s5.5-.7 5.5-2.5c0-2.2-2.3-5-5.5-5zM7.6 9.5a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0M11.5 6a1.7 1.7 0 1 1-3.4 0a1.7 1.7 0 1 1 3.4 0M15.899999999999999 6a1.7 1.7 0 1 1-3.4 0a1.7 1.7 0 1 1 3.4 0M19.6 9.5a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0"/></svg></span> 出战队伍</button>
+        <button id="map-index" type="button" hidden><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13"/></svg></span> 世界目录</button>
         <button id="map-menu" type="button" hidden aria-label="打开探险管理菜单" aria-haspopup="dialog" aria-controls="panel" aria-expanded="false">☰ 菜单</button>
       </nav>
       <button id="collection-goal" type="button" aria-label="打开猫猫冒险目标" hidden></button>
@@ -94,11 +94,11 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
 
       <!-- Yard floating actions -->
       <div id="yard-actions">
-        <button class="fab map-fab" id="fab-map" title="查看五个探索地区" aria-label="探索五张地图">🗺️<small>地图</small></button>
-        <button class="fab" id="fab-build" title="庭院建造" aria-label="庭院建造游乐设施">🏗️</button>
-        <button class="fab" id="fab-seek" title="主动寻找野猫（不会自动刷新）" aria-label="主动寻找野猫">🌿</button>
-        <button class="fab" id="fab-play" title="逗猫">🪶</button>
-        <button class="fab" id="fab-feed" title="喂食">🍖</button>
+        <button class="fab map-fab" id="fab-map" title="查看五个探索地区" aria-label="探索五张地图"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13"/></svg></span><small>地图</small></button>
+        <button class="fab" id="fab-build" title="庭院建造" aria-label="庭院建造游乐设施"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 3.5l7 7-2.5 2.5-7-7zM12.5 8.5 4 17l3 3 8.5-8.5"/></svg></span></button>
+        <button class="fab" id="fab-seek" title="主动寻找野猫（不会自动刷新）" aria-label="主动寻找野猫"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19C5 10.5 10.5 5 19 5c0 8.5-5.5 14-14 14zM5 19l8.5-8.5"/></svg></span></button>
+        <button class="fab" id="fab-play" title="逗猫"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19.5 4C11.5 4 6 9.5 6 16.5V21M6 16.5c5.5 0 11-3.5 13.5-12.5M9.5 12.5h5M8 16.5h4"/></svg></span></button>
+        <button class="fab" id="fab-feed" title="喂食"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 12.5h17a8.5 7 0 0 1-17 0zM8.5 9.5c0-2 1.5-3 1.5-5M13 9.5c0-2 1.5-3 1.5-5"/></svg></span></button>
       </div>
 
      <div id="yard-placement-dock" hidden role="group" aria-label="庭院设施放置">
@@ -122,10 +122,10 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
           </div>
           <div class="battle-tools" role="group" aria-label="战斗操作">
             <button class="btn ghost tiny-btn battle-help-trigger" id="battle-help-toggle" type="button" aria-label="查看手动战斗操作说明" aria-expanded="false" title="查看战斗操作说明">?<span class="battle-top-label"> 操作</span></button>
-            <button class="btn ghost tiny-btn" id="btn-auto" type="button" aria-pressed="false" title="自动控制移动、攻击、技能及闪避">🤖 自动战斗：关</button>
+            <button class="btn ghost tiny-btn" id="btn-auto" type="button" aria-pressed="false" title="自动控制移动、攻击、技能及闪避"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4M12 8.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg></span> 自动战斗：关</button>
             <button class="btn ghost tiny-btn" id="btn-flee" title="撤退"><span class="vip-tool-ico" aria-hidden="true"></span><span class="battle-top-label"> 撤退</span></button>
-            <!-- DEBUG 🐛 damage-log button: hidden unless Developer mode and ?debug=1 are both enabled (revealed by game.js). First tap records this fight's damage breakdown; a later tap copies the log. Never shown to normal players. -->
-            <button class="btn ghost tiny-btn" id="btn-debug" type="button" hidden aria-pressed="false" title="记录本场伤害明细（调试）">🐛<span class="battle-top-label"> 调试</span></button>
+            <!-- DEBUG damage-log button: hidden unless Developer mode and ?debug=1 are both enabled (revealed by game.js). First tap records this fight's damage breakdown; a later tap copies the log. Never shown to normal players. -->
+            <button class="btn ghost tiny-btn" id="btn-debug" type="button" hidden aria-pressed="false" title="记录本场伤害明细（调试）"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.5 13.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0M12 9v9M9.5 6.5l1.2 1.8M14.5 6.5l-1.2 1.8M3.5 11.5h4M16.5 11.5h4M4.5 17.5h3M16.5 17.5h3"/></svg></span><span class="battle-top-label"> 调试</span></button>
           </div>
         </div>
         <div class="battle-hint" id="battle-hint">WASD 移动 · 鼠标瞄准 · 左键攻击 · 空格键闪避</div>
@@ -168,28 +168,28 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
         </section>
         <!-- move bar (bottom) -->
         <div class="move-bar">
-          <button class="move" id="mv-basic" data-move="basic"><span class="mv-icon">🧶</span><span class="mv-name">毛球出击</span><span class="mv-k">左键/J</span></button>
-          <button class="move" id="mv-q" data-move="q"><span class="mv-icon">🧶</span><span class="mv-name">技能一</span><span class="mv-k">Q</span></button>
-          <button class="move" id="mv-e" data-move="e"><span class="mv-icon">💨</span><span class="mv-name">技能二</span><span class="mv-k">E</span></button>
+          <button class="move" id="mv-basic" data-move="basic"><span class="mv-icon"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0M5.5 8.5c4 0 9 2.5 11.5 8M8 5.2c3.5 1.6 7 5.4 8 10.6M4.3 13c3 .2 6.5 2 8.2 6.8M20 19.5c-1 .8-2.4 1-3.5.5"/></svg></span></span><span class="mv-name">毛球出击</span><span class="mv-k">左键/J</span></button>
+          <button class="move" id="mv-q" data-move="q"><span class="mv-icon"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0M5.5 8.5c4 0 9 2.5 11.5 8M8 5.2c3.5 1.6 7 5.4 8 10.6M4.3 13c3 .2 6.5 2 8.2 6.8M20 19.5c-1 .8-2.4 1-3.5.5"/></svg></span></span><span class="mv-name">技能一</span><span class="mv-k">Q</span></button>
+          <button class="move" id="mv-e" data-move="e"><span class="mv-icon"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12h10M3 8h7M3 16h7M13 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0"/></svg></span></span><span class="mv-name">技能二</span><span class="mv-k">E</span></button>
           <button class="move" id="mv-lock" type="button" data-move="lock" aria-label="锁定野猫"><span class="mv-icon">◎</span><span class="mv-name">锁定</span><span class="mv-k">切换</span></button>
-          <button class="move" id="mv-dodge" data-move="dodge" title="闪避伤害，短暂无敌（空格键）" aria-label="闪避伤害，短暂无敌（空格键）"><span class="mv-icon">🌀</span><span class="mv-name">闪避</span><span class="mv-k">空格键</span></button>
-          <button class="move ult" id="ult-btn" data-move="ult" title="必杀技"><span class="mv-icon">🌪️</span><span class="mv-name">喵之怒涛</span><span class="mv-k">R</span></button>
+          <button class="move" id="mv-dodge" data-move="dodge" title="闪避伤害，短暂无敌（空格键）" aria-label="闪避伤害，短暂无敌（空格键）"><span class="mv-icon"></span><span class="mv-name">闪避</span><span class="mv-k">空格键</span></button>
+          <button class="move ult" id="ult-btn" data-move="ult" title="必杀技"><span class="mv-icon"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.5 12a1 1 0 1 1-1.8-.6 2.8 2.8 0 1 1 4.6 2.6 5 5 0 1 1-7.6-6.4 7.4 7.4 0 0 1 11 2"/></svg></span></span><span class="mv-name">喵之怒涛</span><span class="mv-k">R</span></button>
         </div>
       </div>
 
       <!-- Bottom tabs -->
       <div id="tabbar">
-        <button class="tab" data-tab="cats"><span class="ico" style="position:relative">🐾<span id="cat-duo-dot" hidden aria-hidden="true"></span></span><span class="nav-caption">猫咪</span></button>
-        <button class="tab" data-tab="work"><span class="ico">🧶</span><span class="nav-caption">工坊</span></button>
-        <button class="tab" data-tab="dex"><span class="ico">📖</span>图鉴</button>
-        <button class="tab" data-tab="daily"><span class="ico" style="position:relative">🎁<span id="daily-dot" class="hidden" style="position:absolute;top:-2px;right:-4px;width:8px;height:8px;background:#ff5a5a;border-radius:50%"></span></span>签到</button>
-        <button class="tab" data-tab="shop"><span class="ico">🛒</span>商店</button>
+        <button class="tab" data-tab="cats"><span class="ico" style="position:relative"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 12.5c-3.2 0-5.5 2.8-5.5 5 0 1.8 2.2 2.5 5.5 2.5s5.5-.7 5.5-2.5c0-2.2-2.3-5-5.5-5zM7.6 9.5a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0M11.5 6a1.7 1.7 0 1 1-3.4 0a1.7 1.7 0 1 1 3.4 0M15.899999999999999 6a1.7 1.7 0 1 1-3.4 0a1.7 1.7 0 1 1 3.4 0M19.6 9.5a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0"/></svg></span><span id="cat-duo-dot" hidden aria-hidden="true"></span></span><span class="nav-caption">猫咪</span></button>
+        <button class="tab" data-tab="work"><span class="ico"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0M5.5 8.5c4 0 9 2.5 11.5 8M8 5.2c3.5 1.6 7 5.4 8 10.6M4.3 13c3 .2 6.5 2 8.2 6.8M20 19.5c-1 .8-2.4 1-3.5.5"/></svg></span></span><span class="nav-caption">工坊</span></button>
+        <button class="tab" data-tab="dex"><span class="ico"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 5.5c2.7-1.1 5.5-1 8.5 1 3-2 5.8-2.1 8.5-1V19c-2.7-1.1-5.5-1-8.5 1-3-2-5.8-2.1-8.5-1zM12 6.5V20"/></svg></span></span>图鉴</button>
+        <button class="tab" data-tab="daily"><span class="ico" style="position:relative"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h16v4H4zM5.5 14h13v6.5h-13zM12 10v10.5M12 10c-2-4-6.5-4-6.5-1.5S10 10 12 10zM12 10c2-4 6.5-4 6.5-1.5S14 10 12 10z"/></svg></span><span id="daily-dot" class="hidden" style="position:absolute;top:-2px;right:-4px;width:8px;height:8px;background:#ff5a5a;border-radius:50%"></span></span>签到</button>
+        <button class="tab" data-tab="shop"><span class="ico"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4.5h2.5L8 15h10l2-7.5H6.5M9.5 19.5v.1M16.5 19.5v.1"/></svg></span></span>商店</button>
       </div>
 
       <!-- Overlay panel host -->
       <div id="panel" class="panel"></div>
 
-      <div class="studio-stamp">🌙 MORROW·WISH</div>
+      <div class="studio-stamp"><span class="vip-sk-ico vip-ui-ico vip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 14 7 7 0 0 1-5-14z"/></svg></span> MORROW·WISH</div>
 
       <!-- Title screen: independent from gameplay HUD and legacy single-button CSS. -->
       <div id="intro" class="cb-rpg-intro">
@@ -257,11 +257,12 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
   <script src="js/moon-fx.js?v=starbell-combat-20261126-v1"></script>
   <script src="js/ult-vfx.js?v=starbell-combat-20261126-v1"></script>
   <script src="js/skill-fx.js?v=starbell-combat-20261126-v1"></script>
-  <script src="js/battle.js?v=vip-echo-1"></script>
+  <script src="js/battle.js?v=vip-p4-1"></script>
   <script src="js/duo-bond.js?v=starbell-unified-20261126"></script>
   <script src="js/ui.js?v=vip-p2-1"></script>
-  <script src="js/vip-skill-icons.js?v=vip-icons-1"></script>
-  <script src="js/game.js?v=vip-p2-1"></script>
+  <script src="js/vip-skill-icons.js?v=vip-icons-2"></script>
+  <script src="js/vip-glyphs.js?v=vip-p4-1"></script>
+  <script src="js/game.js?v=vip-p4-1"></script>
   <script src="js/garden-projects.js?v=garden-real-hit-20261128"></script>
   <script src="js/garden-exploration.js?v=postgame-memory-hint-20261129"></script>
   <script src="js/sunlit-garden.js?v=vip-p3-1"></script>
@@ -270,9 +271,9 @@ html[data-mw-fullscreen-game="cat-bond"] #stage:has(#battle-ui.on) #cb-header-ac
   <script src="js/main.js?v=starbell-gamepix-hosted-20261130"></script>
   <script src="js/gold-coins.js?v=starbell-locale-p1-20261126-v3"></script>
   <!-- Morrow Wish bilingual display layer (ZH->EN); loads after game so it can translate rendered text. -->
-  <script src="js/i18n.js?v=starbell-locale-p1-5"></script>
+  <script src="js/i18n.js?v=starbell-locale-p4-1"></script>
   <script src="js/story-cloud.js?v=global-player-regression-20261128-r3"></script>
-  <script type="module" src="js/resonance/integration-entry.mjs?v=vip-p3-1"></script>
+  <script type="module" src="js/resonance/integration-entry.mjs?v=vip-p4-1"></script>
   <!-- Canonical unified analytics. Auto-detects the "cat-bond" route; respects Do Not Track / GPC. -->
   <script src="/starbell/_shared/telemetry.js?v=e703210be2b4cdf6aa5dcc2233392b40eb0c054c" defer></script>
 <script src="/starbell/_shared/game-fullscreen.js?v=skills-in-controls-20261122-v1" defer></script><script src="/starbell/_shared/game-settings.js?v=starbell-gamepix-hosted-20261130" defer></script><!-- Last Page RPG production release trigger 2026-11-23; Cloudflare Pages release verification 2026-11-24. -->

@@ -1396,6 +1396,13 @@
     // ==== v36 additions: melee/ranged combat, combos, skill loadout, rename, awaken ====
     // combat feedback
     '✨ 完美闪避！子弹时间 + 充能': '✨ Perfect dodge! Bullet time + charge',
+    // Battle text without emoji glyphs (VIP battle.js draws no emoji).
+    '完美闪避！子弹时间 + 充能': 'Perfect dodge! Bullet time + charge',
+    '智能自动 · 自动放技能、闪避、必杀 · 点击集火': 'Smart auto · auto skills, dodge, ultimate · tap to focus-fire',
+    '智能自动 · ': 'Smart auto · ',
+    '野猫在蓄力大招！': 'The wild cat is charging a big move!',
+    '纽带之力！': 'Power of the bond!',
+    '« 回溯 -': '« Rewind -',
     '完美闪避！': 'Perfect dodge!',
     '完美闪避!': 'Perfect dodge!',
     '连击！伤害 ×': 'Combo! Damage ×',
@@ -1900,6 +1907,8 @@
     "展开泡泡护盾，减伤 45%，持续约 5 秒——前排的持续减伤罩。": "Raise a bubble shield that cuts damage by 45% for about 5 seconds — a frontliner's steady guard.",
     "潮汐池": "Tidal Pool",
     "抛出一片潮汐水域：站在其中持续淋湿；用⚡电系技能打入水域可引爆「元素反应」，范围内全体过载！": "Create a wet tidal pool. Electrify it with a lightning skill to trigger an overload affecting everyone inside!",
+    "抛出一片潮汐水域：站在其中持续淋湿；用": "Create a wet tidal pool. Electrify it with a",
+    "电系技能打入水域可引爆「元素反应」，范围内全体过载！": "lightning skill to trigger an overload affecting everyone inside!",
     "藤蔓沼泽": "Vine Mire",
     "长时间吟唱后抛出一片缠绕藤蔓的沼泽：站在其中的敌人被持续束缚、难以移动；吟唱期间可被打断，是草系控制流的领域技。": "After a long channel, cast a vine-tangled mire. Enemies inside are continually Bound and struggle to move; the channel can be interrupted — a grass control-field skill.",
     "陨石术": "Meteor",
@@ -2259,6 +2268,23 @@
     "段记忆": "MEMORIES"
   });
   DICT['地图'] = 'Map'; // Prevent a stray Chinese map label on the English home screen.
+  // VIP: js/vip-glyphs.js draws emoji as icons and splits them out of the text node first, so every
+  // emoji-bearing key also gets its text-only form, and each piece between emoji gets the matching value piece.
+  (function () {
+    var EMO = /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}]|\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic})\uFE0F?)*/gu;
+    var HAS = /[\u4e00-\u9fff]/, add = {};
+    Object.keys(DICT).forEach(function (k) {
+      if (!k.match(EMO)) return;
+      var v = String(DICT[k]), kp = k.split(EMO), vp = v.split(EMO);
+      var whole = kp.join(' ').replace(/\s+/g, ' ').trim();
+      if (HAS.test(whole) && !(whole in DICT)) add[whole] = vp.join(' ').replace(/\s+/g, ' ').trim();
+      if (kp.length > 1 && kp.length === vp.length) kp.forEach(function (piece, i) {
+        var t = piece.trim();
+        if (HAS.test(t) && !(t in DICT) && !(t in add)) add[t] = vp[i].trim();
+      });
+    });
+    Object.keys(add).forEach(function (k) { DICT[k] = add[k]; });
+  })();
   var KEYS = Object.keys(DICT).sort(function (a, b) { return b.length - a.length; });
   // Han ideographs + CJK symbols/punctuation + fullwidth forms.
   var CJK = /[一-鿿　-〿＀-￯]/;
