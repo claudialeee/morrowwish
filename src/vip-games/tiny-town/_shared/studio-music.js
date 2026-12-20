@@ -75,8 +75,13 @@
   audio.addEventListener('playing',()=>{blocked=false;unavailable=false;sync()});
   audio.addEventListener('pause',()=>{if(enabled&&!document.hidden&&!audio.ended){blocked=!audio.error;sync()}});
   audio.addEventListener('error',()=>{
-   // A stored copy that will not decode is dropped and the network copy is used instead.
-   if(audio.src.startsWith('blob:')){caches.delete(CACHE).catch(()=>{});setSrc(audio,track.url);if(enabled&&gestureSeen)start(audio);return}
+   if(audio.src.startsWith('blob:')){
+    // Only a stored copy that will not decode is dropped for the network copy. An aborted or interrupted load
+    // (e.g. iOS suspending media) keeps it; the next play() reloads it. play() also waits for a visible tab.
+    if(audio.error?.code===3||audio.error?.code===4){caches.delete(CACHE).catch(()=>{});setSrc(audio,track.url);if(enabled&&gestureSeen)play();}
+    else{blocked=true;sync();}
+    return;
+   }
    // Optional local recorded-CC0 fallback for Cat Bond if the CDN is offline.
    if(slug==='cat-bond'&&!audio.dataset.catBondFallback){
      audio.dataset.catBondFallback='1';
@@ -136,6 +141,7 @@
    return true;
   }
   if(!player.paused){blocked=false;sync();return true}
+  if(player.error)player.load(); // Retry an interrupted load only on a tap, a visible tab or pageshow.
   return start(player);
  }
  function switchScene(next){
