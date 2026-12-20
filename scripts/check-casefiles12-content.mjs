@@ -13,6 +13,8 @@
 //   form        the correct option is the only one carrying a negation (不/没/未/非), or
 //               the only one whose lead-in (first 2 characters; 是… and 不是… count as one
 //               form each) is not shared by another option
+//   length      the correct option is the only shortest or the only longest of the four
+//               (characters, punctuation included, whitespace ignored)
 //   docs        docs/casefiles12/<slug>/<slug>.json missing or not equal to the decoded shard
 //   inline-quote a spoken line (opening a paragraph or after "：") followed by more
 //               narration in the same paragraph (cards, scenes, ending)
@@ -52,6 +54,14 @@ export function formTell(options){
   if(count(mine)===1&&wrong.every(w=>count(opening(w))>1))return 'only the correct option opens with "'+mine+'"';
   return null;
 }
+// Why the correct option stands out by length alone, or null.
+export function lengthTell(options){
+  const len=t=>[...squeeze(t)].length,lens=options.map(o=>len(o.text)),mine=len(options.find(o=>o.correct)?.text);
+  const alone=v=>lens.filter(x=>x===v).length===1;
+  if(mine===Math.min(...lens)&&alone(mine))return 'only the shortest option ('+mine+' vs '+lens.join('/')+')';
+  if(mine===Math.max(...lens)&&alone(mine))return 'only the longest option ('+mine+' vs '+lens.join('/')+')';
+  return null;
+}
 const lead=t=>{const i=t.indexOf('，');return i>=2?t.slice(0,i):null;};
 
 // Spoken lines that are followed by narration in the same paragraph.
@@ -80,6 +90,7 @@ export function checkCase(slug,d,docs){
       const id=act+'.'+r+'.q'+(k+1),ok=q.options.find(o=>o.correct)?.text||'';
       if(q.options.length!==4)flag(id,'options',q.options.length+' options');
       const tell=formTell(q.options);if(tell)flag(id,'form',tell+': "'+ok+'"');
+      const size=lengthTell(q.options);if(size)flag(id,'length',size+': "'+ok+'"');
       const run=cards.map(c=>longestRun(squeeze(ok),c)).sort((x,y)=>y.length-x.length)[0];
       if(run.length>=RUN)flag(id,'card-run','"'+ok+'" shares "'+run+'" with a card',run);
       answers.push({id,ok});
@@ -103,6 +114,9 @@ function selfTest(){
   if(!formTell([{text:'不是，有人喂的',correct:true},{text:'是，他自己喝的'},{text:'是，他睡着喝的'},{text:'是，他醒着喝的'}]))throw Error('self-test: form (是/不是) did not fire');
   if(!formTell([{text:'他没去过',correct:true},{text:'他去过一回'},{text:'他去过两回'},{text:'他天天去'}]))throw Error('self-test: form (negation) did not fire');
   if(formTell([{text:'二铃那根',correct:true},{text:'三铃那根'},{text:'头铃那根'},{text:'西沟标杆'}]))throw Error('self-test: form fired on distinct openings');
+  if(!lengthTell([{text:'没出大门，一直待在楼里',correct:true},{text:'出过大门，后半夜才回来了'},{text:'出过大门，天亮前溜回来了'},{text:'出过大门，从后门翻进来了'}]))throw Error('self-test: length (shortest) did not fire');
+  if(!lengthTell([{text:'他一个人从后门走的',correct:true},{text:'他从前门走的'},{text:'她从前门走的'},{text:'他们一起走的'}]))throw Error('self-test: length (longest) did not fire');
+  if(lengthTell([{text:'二铃那根',correct:true},{text:'三铃那根'},{text:'西沟的标杆'},{text:'头铃'}]))throw Error('self-test: length fired on a tied length');
   for(const k of ['docs docs','act1.A.q1 card-run','act3.A.q1 options','act2.B.q1+B.q2 same-answer','act1.A.card inline-quote','ending inline-quote'])if(!got.has(k))throw Error('self-test: '+k+' did not fire');
 }
 export function runContentCheck(){
@@ -119,6 +133,6 @@ export function runContentCheck(){
   for(const x of fails)console.error('FAIL '+x.key+': '+x.detail);
   for(const m of bad)console.error(m);
   if(fails.length||bad.length){console.error('casefiles12 content: '+fails.length+' flags, '+bad.length+' bad waivers');process.exit(1);}
-  console.log('casefiles12 content: all 12 shards pass options, form, card-run, same-answer, docs and inline-quote checks ('+WAIVERS.length+' card-run waivers)');
+  console.log('casefiles12 content: all 12 shards pass options, form, length, card-run, same-answer, docs and inline-quote checks ('+WAIVERS.length+' card-run waivers)');
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))runContentCheck();
