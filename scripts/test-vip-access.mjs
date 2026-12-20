@@ -156,6 +156,10 @@ for(const p of [STORE,STORE+"index.html",STORE+"release-version.json","/vipstore
   assert.equal((await handleVipRequest(req(p,{headers}),env)).status,404,"direct request to the VIP store is refused: "+p);
 for(const p of ["/vip/%5Fstarbell/","/vip/content%2Fstarbell/","/vip/%63ontent/starbell/","/vip"+STORE])
   assert.ok([401,404].includes((await handleVipRequest(req(p),env)).status),"encoded VIP alias reaching the Worker fails closed: "+p);
+// A lenient static decoder could still map these to VIP files; only the malformed rule refuses them.
+for(const p of ["/%76ipstore/"+STORE.slice(10)+"%","/%76ip/_starbell/index.html%zz","/vi%70/%E0%A4%A","//vip/%zz"])
+  assert.equal((await handleVipRequest(req(p),env))?.status,404,"undecodable spelling of a Worker-owned route fails closed: "+p);
+for(const p of ["/starbell/%zz","/casefiles/%zz"])assert.equal(await handleVipRequest(req(p),env),null,"undecodable public path is left to its own handler: "+p);
 for(const p of ["/vip/content/starbell/","/vip/content/starbell/index.html","/vip/content/starbell/_shared/telemetry.js"]){
   const r=await handleVipRequest(req(p,{headers:{Cookie:cookieHeader}}),env);
   assert.ok(![...r.headers.values()].some(v=>v.includes(STORE.slice(10,-1)))&&!(await r.text()).includes(STORE.slice(10,-1)),"store location never reaches the browser: "+p);

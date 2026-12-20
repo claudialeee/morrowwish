@@ -40,17 +40,21 @@ async function probeEncodedPaths(origin){
     await response.body?.cancel();
   }
   // fetch() rewrites "\\" and %2e segments; send these bytes as-is.
-  const raw=["/\\vipstore/"+name+"/","/\\vip/_starbell/","/%2e/vipstore/"+name+"/","/%2e/%76ip/_starbell/","/%76ipstore/"+name+"/%"];
+  const url=new URL(origin),client=url.protocol==="https:"?https:http;
+  const rawGet=path=>new Promise((resolve,reject)=>{const r=client.request({host:url.hostname.replace(/^\[|\]$/g,""),port:url.port||undefined,path,method:"GET",timeout:15000},res=>{res.resume();resolve({status:res.statusCode,type:res.headers["content-type"]||""});});r.on("timeout",()=>r.destroy(new Error("timeout")));r.on("error",reject);r.end();});
+  const raw=["/%2e/vipstore/"+name+"/","/%2e/%76ip/_starbell/","/%76ipstore/"+name+"/%","/%76ip/_starbell/index.html%zz"];
   for(const path of raw){
-    const url=new URL(origin),client=url.protocol==="https:"?https:http;
-    const status=await new Promise((resolve,reject)=>{const r=client.request({host:url.hostname,port:url.port||undefined,path,method:"GET",timeout:15000},res=>{res.resume();resolve(res.statusCode);});r.on("timeout",()=>r.destroy(new Error("timeout")));r.on("error",reject);r.end();});
-    if(status<400)failures.push("raw "+path+" HTTP "+status);
+    const {status,type}=await rawGet(path);
+    if(status<400||!/^text\/plain/i.test(type))failures.push("raw "+path+" HTTP "+status+" "+type);
   }
+  // "/\\..." is not Worker-routed; it is safe only while the static handler keeps "\\" literal.
+  const canary=[await rawGet("/hub.css"),await rawGet("/\\hub.css")];
+  if(canary[0].status!==200||canary[1].status<400)failures.push("static handler folds \\ into / (/hub.css "+canary[0].status+", /\\hub.css "+canary[1].status+")");
   if(failures.length){
     for(const failure of failures)console.error("VIP ENCODED PATH NOT REFUSED BY WORKER: "+failure);
     throw new Error(failures.length+" encoded VIP path(s) were not refused by the Worker.");
   }
-  console.log("Anonymous encoded /vip and store paths refused by the Worker: "+sent.size+" distinct requests; "+raw.length+" raw-byte spellings refused.");
+  console.log("Anonymous encoded /vip and store paths refused by the Worker: "+sent.size+" distinct requests; "+raw.length+" raw-byte spellings refused; static handler keeps \\ literal.");
 }
 
 async function main(){
