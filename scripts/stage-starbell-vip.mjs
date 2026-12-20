@@ -7,6 +7,7 @@ import path from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {VIP_STORE_PATTERN} from './stage-starbell-production.mjs';
+import {stageVipGames} from './stage-vip-games.mjs';
 
 const root=new URL('../src/vip-starbell/',import.meta.url).pathname;
 const files=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.join(dir,e.name)]);
@@ -52,6 +53,8 @@ export async function stageStarbellVip(out,store,options={}){
   }
   validateVipStage(dest);
   console.log('VIP Starbell staged from its own copy:',own.size,'files +',pending.length,'media blobs of',media.source.slice(0,12));
+  // The other isolated VIP games share this store; fixture runs (options.root) stage Starbell only.
+  if(!options.root)stageVipGames(out,store);
 }
 
 export function validateVipStage(dest){

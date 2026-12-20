@@ -1,0 +1,197 @@
+// Real play of the VIP and public versions of the isolated games: each run plays until the game itself saves
+// progress, reloads, and checks the game restored it. VIP runs also prove isolation: every storage call reaching
+// Web Storage is mwvip: (or a shared language key), pre-seeded public saves stay untouched, nothing loads from
+// outside /vip/content/<slug>/, and nothing is posted to /api/.
+// Env: PLAY_ORIGIN (default http://127.0.0.1:8791), MW_VIP_DEV_CODE or, locally, VIP_LOCAL_CODE (VIP login; never printed),
+// PLAY_MODES=vip,public  PLAY_GAMES=<slugs>  PLAY_VIEWS=desktop,390,320  PLAY_LANGS=en,zh  PLAY_OUT=test-results/vip-play
+import fs from "node:fs";
+import path from "node:path";
+import {chromium} from "playwright";
+
+const origin=(process.env.PLAY_ORIGIN||"http://127.0.0.1:8791").replace(/\/$/,"");
+const list=(v,d)=>(v||d).split(",").filter(Boolean);
+const modes=list(process.env.PLAY_MODES,"vip,public"),langs=list(process.env.PLAY_LANGS,"en,zh");
+const {VIP_ISOLATED_GAMES}=await import("./stage-vip-games.mjs");
+const games=list(process.env.PLAY_GAMES,VIP_ISOLATED_GAMES.join(","));
+const VIEWS={desktop:{width:1280,height:860},"390":{width:390,height:844,isMobile:true,hasTouch:true},"320":{width:320,height:640,isMobile:true,hasTouch:true}};
+const views=list(process.env.PLAY_VIEWS,"desktop,390,320");
+const out=process.env.PLAY_OUT||"test-results/vip-play";fs.mkdirSync(out,{recursive:true});
+const SHARED=new Set(["morrowwish.language","mw:lang"]),SENTINEL="PUBLIC-SENTINEL";
+const SAVE_KEYS={"cat-bond":"catbond_save_v1","pawsibly-innocent":"pawsibly-innocent-save-v1","elsewhere":"elsewhere_life_gallery_v5",
+  "flip-dash":"arcade-high-flip-dash","parcel-panic":"arcade-high-parcel-panic","pocket-aquarium":"mw:pocket-aquarium:best-v2","tiny-town":"morrowwish-audio-enabled"};
+const PUBLIC_SENTINELS=[...new Set([...Object.values(SAVE_KEYS),"elsewhere.music.enabled","elsewhere.effects.enabled","mw:mini-achievements-v1:flip-dash","mw:mini-achievements-v1:pocket-aquarium","morrowwish-audio-enabled","morrowwish-music-enabled","morrowwish-universal-music","morrowwish-cat-music-enabled","arcade-visitor-v2","arcade-metrics-flip-dash","lab-muted"])];
+const SESSION_SENTINELS=["mw:play-feedback-session:flip-dash","morrowwish-session-campaign","elsewhere_session_v1"];
+
+const tap=async(page,loc,touch)=>{await loc.waitFor({state:"visible",timeout:20000});await (touch?loc.tap():loc.click());};
+// Game-specific play: drive real UI input until the game writes its own save, and a reload check that the
+// game read it back. Read-only page state is used only to locate targets and verify outcomes.
+const PLAY={
+  async "cat-bond"(page,touch){
+    await page.waitForFunction(()=>!!window.__game&&!!window.State,null,{timeout:30000});
+    await tap(page,page.locator("#intro-start"),touch);await tap(page,page.locator("#panel.open .dex-cell:first-of-type"),touch);
+    await page.waitForFunction(()=>!!__game.yard.hide,null,{timeout:20000});
+    const pt=await page.evaluate(()=>{const r=document.querySelector("#scene").getBoundingClientRect(),g=__game,p=g.yard.hide.spot;return {x:r.left+p.x*r.width/g.W,y:r.top+p.y*r.height/g.H};});
+    if(touch)await page.touchscreen.tap(pt.x,pt.y);else await page.mouse.click(pt.x,pt.y);
+    await tap(page,page.locator('#panel [data-battle-auto="true"]'),touch);await tap(page,page.locator("#cp-go"),touch);
+    await page.waitForFunction(()=>__game.scene==="battle",null,{timeout:20000});
+    if(await page.locator("#battle-help").isVisible()){
+      if(await page.locator("#battle-tutorial-skip").isVisible())await tap(page,page.locator("#battle-tutorial-skip"),touch);
+      else await tap(page,page.locator("#battle-help-start"),touch);
+    }
+    await page.waitForFunction(()=>__game.scene!=="battle"&&!__game.battle,null,{timeout:240000});
+    await tap(page,page.locator("#cr-ok"),touch);
+    const before=await page.evaluate(()=>({cats:State.S.cats.map(c=>c.uid),count:State.S.catchCount||0}));
+    return {progress:before,async restored(p){
+      await p.waitForFunction(()=>!!window.__game&&!!window.State,null,{timeout:30000});
+      await tap(p,p.locator("#intro-start"),touch);
+      if(await p.locator("#panel.open .panel-dismiss").isVisible())await tap(p,p.locator("#panel.open .panel-dismiss"),touch);
+      const now=await p.evaluate(()=>({cats:State.S.cats.map(c=>c.uid),count:State.S.catchCount||0}));
+      return before.cats.length>=2&&JSON.stringify(now)===JSON.stringify(before);
+    }};
+  },
+  async "pawsibly-innocent"(page){
+    await page.waitForFunction(()=>!!window.__PAWSIBLY_TEST__,null,{timeout:30000});
+    const keys=["ArrowRight","ArrowRight","ArrowUp","ArrowLeft","ArrowDown","ArrowDown","ArrowDown","ArrowDown","ArrowRight","ArrowRight","ArrowRight","ArrowRight","ArrowRight","ArrowUp","ArrowDown","ArrowRight","ArrowRight"];
+    for(const k of keys){
+      if(await page.evaluate(()=>window.__PAWSIBLY_TEST__.getState().done))break;
+      await page.keyboard.press(k);
+      await page.waitForTimeout(120);
+    }
+    const won=await page.evaluate(()=>window.__PAWSIBLY_TEST__.getState().winning);
+    return {progress:{won},async restored(p,raw){
+      await p.waitForFunction(()=>!!window.__PAWSIBLY_TEST__,null,{timeout:30000});
+      const saved=JSON.parse(raw||"{}");
+      // The reloaded game unlocks the level buttons it saved (a fresh game enables only room 1).
+      const levels=await p.evaluate(()=>[...document.querySelectorAll(".level-btn")].slice(0,8).map(b=>b.disabled));
+      return won&&saved.unlocked>=1&&levels[saved.unlocked]===false&&(saved.unlocked>=7||levels[saved.unlocked+1]===true);
+    }};
+  },
+  async "tiny-town"(page,touch){
+    await tap(page,page.locator("#introStart"),touch);
+    await tap(page,page.locator("#cards button").first(),touch);
+    await tap(page,page.locator("#board .tile.target").first(),touch);
+    const sfx=page.locator(".mw-settings-sfx").first();await sfx.waitFor({state:"visible",timeout:15000});
+    const was=await sfx.getAttribute("aria-pressed");await tap(page,sfx,touch);
+    const now=await sfx.getAttribute("aria-pressed");
+    return {progress:{sfx:now,was},async restored(p){
+      const b=p.locator(".mw-settings-sfx").first();await b.waitFor({state:"visible",timeout:15000});
+      return now!==was&&await b.getAttribute("aria-pressed")===now;
+    }};
+  },
+  async elsewhere(page,touch){
+    await page.locator("#home [data-world]").first().waitFor({timeout:20000});
+    for(let attempt=0;attempt<3;attempt++){
+      if(attempt===0)await tap(page,page.locator("#home [data-world]").first(),touch);
+      else await tap(page,page.locator("[data-retry]").first(),touch);
+      for(let stage=0;stage<5;stage++){
+        // Chapters 3 and 5 hide their choices until the twist is revealed.
+        const choice=page.locator('#game [data-choice="'+attempt+'"]').first(),twist=page.locator("#game [data-twist]").first();
+        await choice.or(twist).first().waitFor({state:"visible",timeout:20000});
+        if(await twist.isVisible().catch(()=>false)){await tap(page,twist,touch);await page.waitForTimeout(800);}
+        await tap(page,choice,touch);
+        await tap(page,page.locator("#game [data-continue]").first(),touch);
+        await page.waitForTimeout(800);
+      }
+      await page.locator("#ending").waitFor({state:"visible",timeout:15000});
+      // Read through the page's own storage API (inside VIP the guard maps it to the mwvip: key).
+      if(Object.keys(JSON.parse(await page.evaluate(()=>localStorage.getItem("elsewhere_life_gallery_v5"))||"{}")).length)break;
+    }
+    const before=JSON.parse(await page.evaluate(()=>localStorage.getItem("elsewhere_life_gallery_v5"))||"{}");
+    return {progress:{gallery:before},async restored(p){
+      // The reloaded home page lists one album entry per world with a saved ending (none for a fresh game).
+      // The reload keeps ?world= in the URL and reopens that life; go back to the home page as a player would.
+      const home=p.locator("[data-home]").first();if(await home.isVisible().catch(()=>false))await tap(p,home,touch);
+      await p.locator("#home [data-world]").first().waitFor({timeout:20000});
+      const worlds=Object.keys(before).length;
+      return worlds>0&&await p.locator("#home .album-world").count()===worlds;
+    }};
+  },
+  async "flip-dash"(page,touch){return arcade(page,touch,"flip-dash");},
+  async "parcel-panic"(page,touch){return arcade(page,touch,"parcel-panic");},
+  async "pocket-aquarium"(page,touch){
+    await tap(page,page.locator("#start"),touch);
+    const end=Date.now()+150000;
+    while(Date.now()<end&&await page.locator("#overlay").isHidden()){
+      const food=page.locator(".food");if(await food.count())await (touch?food.nth(1).tap():food.nth(1).click()).catch(()=>{});
+      await (touch?page.locator("#sea").tap({position:{x:60+Math.random()*120,y:80+Math.random()*90}}):page.locator("#sea").click({position:{x:60+Math.random()*120,y:80+Math.random()*90}})).catch(()=>{});
+      await page.waitForTimeout(250);
+    }
+    const best=Number(await page.locator("#best").textContent());
+    return {progress:{best},async restored(p){await p.waitForTimeout(800);return best>0&&Number(await p.locator("#best").textContent())===best;}};
+  }
+};
+async function arcade(page,touch,slug){
+  // Up to three rounds: a round can end with no points (Parcel Panic lanes are picked without reading colours).
+  for(let round=0;round<3;round++){
+    await tap(page,page.locator(round?"#restart":"#play-btn"),touch);
+    const canvas=page.locator("#game"),b=await canvas.boundingBox(),end=Date.now()+150000;
+    while(Date.now()<end&&!await page.locator("#overlay").isVisible()){
+      if(slug==="parcel-panic")await page.keyboard.press(String(1+Math.floor(Math.random()*3)));
+      else{const x=b.x+b.width*0.3,y=b.y+b.height*0.3;if(touch)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);}
+      await page.waitForTimeout(slug==="parcel-panic"?700:420);
+    }
+    if(Number(await page.locator("#best").textContent())>0)break;
+  }
+  const best=Number(await page.locator("#best").textContent());
+  return {progress:{best},async restored(p){await p.locator("#best").waitFor({timeout:15000});return best>0&&Number(await p.locator("#best").textContent())===best;}};
+}
+
+let login=null;
+async function vipCookie(){
+  if(login)return login;
+  const code=process.env.MW_VIP_DEV_CODE||process.env.VIP_LOCAL_CODE;if(!code)throw Error("MW_VIP_DEV_CODE (or VIP_LOCAL_CODE for the local harness) is required for VIP runs");
+  const r=await fetch(origin+"/vip/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});
+  if(!r.ok)throw Error("VIP login failed: HTTP "+r.status);
+  const [name,...v]=(r.headers.getSetCookie?.()[0]||"").split(";")[0].split("=");
+  if(name!=="mw_vip")throw Error("VIP login returned no session cookie");
+  const u=new URL(origin);return login={name,value:v.join("="),domain:u.hostname,path:"/vip/",httpOnly:true,secure:u.protocol==="https:",sameSite:"Lax"};
+}
+const browser=await chromium.launch({headless:true});
+const results=[],failures=[];
+try{
+  for(const mode of modes)for(const slug of games)for(const view of views)for(const lang of langs){
+    const label=[mode,slug,view,lang].join("-"),vp=VIEWS[view],touch=!!vp.hasTouch;
+    const ctx=await browser.newContext({viewport:{width:vp.width,height:vp.height},isMobile:!!vp.isMobile,hasTouch:touch,deviceScaleFactor:1,locale:lang==="zh"?"zh-CN":"en-US"});
+    if(mode==="vip")await ctx.addCookies([await vipCookie()]);
+    // Installed before page scripts; the VIP guard wraps it, so it sees the key that actually reaches storage.
+    await ctx.addInitScript(()=>{const S=Storage.prototype,log=window.__mwStorageLog=[];window.__mwRaw={get:S.getItem,set:S.setItem};
+      for(const m of ["getItem","setItem","removeItem"]){const o=S[m];S[m]=function(k,...a){log.push((this===sessionStorage?"session:":"local:")+m+":"+k);return o.call(this,k,...a);};}});
+    const page=await ctx.newPage(),errors=[],escapes=[],api=[],external=new Set();
+    page.on("pageerror",e=>errors.push(String(e.message||e).slice(0,240)));
+    page.on("request",r=>{const u=new URL(r.url());if(u.origin!==origin){if(/^https?:/.test(u.protocol))external.add(u.origin);return;}
+      if(u.pathname.startsWith("/api/")){api.push(u.pathname);return;}
+      if(mode==="vip"&&!(u.pathname.startsWith("/vip/content/"+slug+"/")||["/vip/","/vip/status","/_vercel/insights/script.js"].includes(u.pathname)))escapes.push(u.pathname);});
+    page.on("response",r=>{const u=new URL(r.url());if(u.origin===origin&&r.status()>=400&&!u.pathname.startsWith("/api/"))errors.push("HTTP "+r.status()+" "+u.pathname);});
+    const res={label,mode,slug,view,lang};
+    try{
+      const base=mode==="vip"?origin+"/vip/content/"+slug+"/":origin+"/"+slug+"/";
+      if(mode==="vip"){await page.goto(origin+"/vip/");await page.evaluate(([l,s,v])=>{for(const k of l)localStorage.setItem(k,v);for(const k of s)sessionStorage.setItem(k,v);},[PUBLIC_SENTINELS,SESSION_SENTINELS,SENTINEL]);
+        // Count only what the game page itself loads, not the landing page used to seed the sentinels.
+        errors.length=0;escapes.length=0;api.length=0;external.clear();}
+      const resp=await page.goto(base+"?lang="+lang,{waitUntil:"domcontentloaded",timeout:45000});res.status=resp?.status();
+      await page.waitForTimeout(1500);
+      res.htmlLang=await page.evaluate(()=>document.documentElement.lang);
+      const played=await PLAY[slug](page,touch);res.progress=played.progress;
+      await page.waitForTimeout(600);
+      const key=(mode==="vip"?"mwvip:":"")+SAVE_KEYS[slug];
+      const raw=await page.evaluate(k=>window.__mwRaw.get.call(localStorage,k),key);res.savedKey=key;res.savedBytes=raw?.length||0;
+      await page.screenshot({path:path.join(out,label+".png")});
+      await page.reload({waitUntil:"domcontentloaded",timeout:45000});await page.waitForTimeout(1500);
+      res.restored=await played.restored(page,raw);
+      const trace=await page.evaluate(()=>[...new Set(window.__mwStorageLog)]);
+      const keyOf=t=>t.split(":").slice(2).join(":");
+      res.storageKeys=[...new Set(trace.map(keyOf))].sort();
+      if(mode==="vip"){
+        res.unprefixed=res.storageKeys.filter(k=>!k.startsWith("mwvip:")&&!SHARED.has(k));
+        res.publicChanged=await page.evaluate(([l,s,v])=>[...l.filter(k=>window.__mwRaw.get.call(localStorage,k)!==v),...s.filter(k=>window.__mwRaw.get.call(sessionStorage,k)!==v).map(k=>"session:"+k)],[PUBLIC_SENTINELS,SESSION_SENTINELS,SENTINEL]);
+      }else res.vipKeys=res.storageKeys.filter(k=>k.startsWith("mwvip:"));
+    }catch(e){errors.push("play: "+String(e.message||e).split("\n")[0].slice(0,240));await page.screenshot({path:path.join(out,label+"-fail.png")}).catch(()=>{});}
+    Object.assign(res,{errors,escapes:[...new Set(escapes)],api:[...new Set(api)],external:[...external]});
+    const ok=res.status===200&&res.restored===true&&res.savedBytes>0&&!errors.length&&(mode==="vip"?!res.escapes.length&&!res.api.length&&!res.unprefixed?.length&&!res.publicChanged?.length:!res.vipKeys?.length)&&String(res.htmlLang||"").startsWith(lang);
+    res.pass=ok;results.push(res);console.log((ok?"PASS ":"FAIL ")+JSON.stringify(res));if(!ok)failures.push(label);
+    await ctx.close();
+  }
+}finally{await browser.close();}
+fs.writeFileSync(path.join(out,"results.json"),JSON.stringify(results,null,1));
+console.log(results.length+" runs, "+failures.length+" failed"+(failures.length?": "+failures.join(", "):""));
+if(failures.length)process.exitCode=1;

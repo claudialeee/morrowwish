@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><script>(()=>{const P="mwvip:",K=new Set(["morrowwish.language","mw:lang"]),S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;const k=x=>{x=String(x);return K.has(x)||x.startsWith(P)?x:P+x};S.getItem=function(x){return g.call(this,k(x))};S.setItem=function(x,v){return s.call(this,k(x),v)};S.removeItem=function(x){return r.call(this,k(x))};})();</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Unlocked Duo Move | Cat Bond</title>
+<script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('duo-embedded');</script>
+<style>
+:root{font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;color:#344e55;background:#f8f5ee}
+*{box-sizing:border-box}body{margin:0;padding:clamp(14px,3vw,28px)}
+main{max-width:900px;margin:auto}header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(20px,4vw,30px);margin:0}a{color:#376b5d;text-decoration:none;font-weight:700}
+p{color:#62757b}.viewer{background:#edf5ef;border:2px solid #d9e9dd;border-radius:16px;padding:6px;overflow:hidden}
+canvas{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:12px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+button{background:#fff;border:1px solid #b6c5c4;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;color:#35544e;font:700 14px system-ui}
+button:hover{background:#f1faf6}#locked{margin:28px 0;padding:25px;background:#fff;border:1px solid #d9ddd9;border-radius:16px}
+#skill-title{color:#415d64;font-weight:800}
+[hidden]{display:none!important}
+@media(max-width:550px){canvas{aspect-ratio:16/9;max-height:42dvh}}
+
+/* When opened from an unlocked duo card, play in the game's closable modal. */
+html.duo-embedded body{margin:0;padding:7px 8px 10px;overflow:auto}
+html.duo-embedded main{width:100%;max-width:none}
+html.duo-embedded header{display:none}
+html.duo-embedded .viewer{display:block;min-width:0;padding:0;border:0;border-radius:0;background:transparent;overflow:visible;box-shadow:none}
+/* Preserve the artwork aspect ratio when constrained by iframe height:
+   limiting canvas height alone while width stays at 100% squashes and crops cats. */
+html.duo-embedded .viewer{display:block;min-width:0}
+html.duo-embedded #duo-canvas{display:block;width:100%!important;height:auto!important;max-width:100%;max-height:42dvh;aspect-ratio:16/9!important;object-fit:contain;border-radius:0}
+/* Parent dialog supplies the only skill heading. */
+html.duo-embedded #skill-title{display:none!important}
+html.duo-embedded #trust-note{margin:5px 7px;font-size:clamp(11px,1.5vw,13px);
+ color:#786b80;line-height:1.4}
+html.duo-embedded .controls{margin:8px 0;justify-content:center}
+html.duo-embedded .controls button{border-color:#dbc5e5;background:#f6e9f9;color:#694e77;
+ border-radius:14px;min-height:42px}
+html.duo-embedded #locked{margin:6px 0 0}
+@media(max-width:550px){
+ html.duo-embedded body{padding:5px 4px}
+ html.duo-embedded #duo-canvas{width:100%!important;height:auto!important;max-height:40dvh;aspect-ratio:16/9!important}
+ html.duo-embedded .controls{margin:6px 0}
+}
+</style>
+</head>
+<body><main>
+<header><h1 id="page-title">已解锁的双猫合击</h1><a href="./" id="back">返回《猫猫纽带》</a></header>
+<section id="locked"><h2 id="locked-title">🔒 合击尚未解锁</h2>
+<p id="locked-body">让这对猫咪培养默契，到达 20 后才能解锁对应技能。本页没有全部技能总览。</p></section>
+<section id="unlocked" hidden>
+<p id="skill-title" aria-live="polite"></p>
+<div class="viewer"><canvas id="duo-canvas" width="960" height="540" aria-label="已解锁双猫动态合击演出"></canvas></div>
+<div class="controls"><button id="replay">重新观看</button><button id="pause" aria-pressed="false">暂停</button></div>
+<p id="trust-note"></p></section>
+</main>
+<script>window.MorrowwishI18n={get:()=>new URLSearchParams(location.search).get('lang')==='en'?'en':'zh'};</script>
+<script src="js/data.js"></script>
+<script src="js/skills.js?v=staggered-unlocks-20261122-v2"></script>
+<script src="js/state.js"></script>
+<script src="js/cat-relationships.js"></script>
+<script src="js/catart.js"></script>
+<script src="js/real-kittens.js?v=jiafei-approved-flatface-20261122-v4"></script>
+<script src="js/duo-portraits.js?v=32-breeds-21-poses-3-tiers-20261122"></script>
+<script src="js/duo-artwork.js?v=32-breeds-pastel-20261122"></script>
+<script src="js/duo-signatures.js"></script>
+<script src="js/duo-director.js?v=three-tiers-21-cameras-20261122"></script>
+<script src="js/duo-summons.js?v=cinematic-spirit-20261121"></script>
+<script src="js/duo-finale.js?v=cinematic-v5-20261121"></script>
+<script src="js/duo-premium.js?v=native-portrait-20261127"></script>
+  <script src="js/duo-hero.js?v=original-63-only-20261123-v1"></script>
+<script>
+(function(){'use strict';
+ const english=MorrowwishI18n.get()==='en';
+ const msg=(id,cn,en)=>document.getElementById(id).textContent=english?en:cn;
+ msg('page-title','已解锁的双猫合击','Your Unlocked Duo Move');
+ msg('back','返回《猫猫纽带》','Back to Cat Bond');
+ msg('locked-title','🔒 合击尚未解锁','🔒 Duo move locked');
+ msg('locked-body','需要先在游戏中培养两只猫的默契，达到20后解锁对应的合击。没有公开的全部技能总览。',
+    'Grow trust between your two cats to 20 to unlock their duo technique. No complete move gallery is available.');
+ msg('replay','重新观看','Replay');
+ msg('pause','暂停','Pause');
+ if(!State.load())return;
+ const q=new URLSearchParams(location.search);
+ const roster=State.S.cats||[],active=State.S.duoRelations?.active||[];
+ const uidA=q.get('a')||active[0],uidB=q.get('b')||active[1];
+ const catA=roster.find(c=>c.uid===uidA),catB=roster.find(c=>c.uid===uidB);
+ if(!catA||!catB||catA.uid===catB.uid)return;
+ const key=[catA.uid,catB.uid].sort().join(':');
+ const rel=State.S.duoRelations?.pairs?.[key];
+ if(!rel||rel.value<20)return;
+ const trust=rel.value,tier=trust>=90?3:trust>=60?2:1;
+ const duo=CatRelations.title(catA,catB);
+ if(!duo||!window.CatBondDuoHero)return;
+ document.getElementById('locked').hidden=true;
+ document.getElementById('unlocked').hidden=false;
+ msg('trust-note','默契 '+trust+'/100 · 已解锁等级 '+tier+' · 继续一起冒险才能解锁更高级动作',
+   'Trust '+trust+'/100 · Unlocked tier '+tier+' · Grow closer to unlock later stages');
+ document.getElementById('skill-title').textContent=duo.name+' · '+State.catName(catA)+' × '+State.catName(catB);
+ const cv=document.getElementById('duo-canvas'),ctx=cv.getContext('2d');
+ const lookup=uid=>uid===catA.uid?catA:uid===catB.uid?catB:null;
+ const duration=2.75,colors={dark:'#bba5df',elec:'#d9b2f4',fire:'#ffa77c',
+  grass:'#8ccb9f',light:'#fff1bc',water:'#9cd7f7'};
+ const first=Skills.elementOf(catA.species),second=Skills.elementOf(catB.species);
+ let start=performance.now(),paused=false,held=0;
+ function render(ms){
+  const rect=cv.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height);
+  const pixel=Math.min(2,window.devicePixelRatio||1),pw=Math.round(w*pixel),ph=Math.round(h*pixel);
+  if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
+  ctx.setTransform(pixel,0,0,pixel,0,0);
+  ctx.clearRect(0,0,w,h);
+  if(!CatBondDuoHero.assetReady){
+   ctx.fillStyle='#e8e2f1';ctx.fillRect(0,0,w,h);return;
+  }
+  const elapsed=(ms/1000)%duration;
+  CatBondDuoHero.draw(ctx,w,h,{
+   max:duration,t:duration-Math.max(.01,elapsed),strikeAt:.78,
+   catUids:[catA.uid,catB.uid],name:duo.name,elements:duo.elementPair,tier,
+   galleryPreview:true,originalArt:true,hideCaptions:q.get('embedded')==='1',
+   first:colors[first],second:colors[second]
+  },lookup);
+ }
+ function frame(now){render(paused?held:now-start);requestAnimationFrame(frame);}
+ document.getElementById('replay').onclick=()=>{start=performance.now();held=0;paused=false;
+   document.getElementById('pause').setAttribute('aria-pressed','false');};
+ document.getElementById('pause').onclick=()=>{
+   paused=!paused;if(paused)held=performance.now()-start;else start=performance.now()-held;
+   document.getElementById('pause').setAttribute('aria-pressed',String(paused));
+ };
+ window.__duoPreviewReady=true;
+ requestAnimationFrame(frame);
+})();
+</script></body></html>
