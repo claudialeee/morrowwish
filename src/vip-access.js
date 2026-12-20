@@ -78,7 +78,17 @@ async function protectedAsset(request,env,url){
   const suffix=url.pathname.slice("/vip/content".length)||"/";
   const origin=new URL(request.url);origin.pathname=suffix.startsWith("/starbell/")?"/vip/_starbell/"+suffix.slice("/starbell/".length):suffix;origin.search=url.search;
   const upstream=await env.ASSETS.fetch(new Request(origin.toString(),request));
-  if(!upstream.ok)return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers:noStore(upstream.headers)});
+  if(!upstream.ok){
+    const headers=noStore(upstream.headers),location=headers.get("Location");
+    // Pages can canonicalize index.html or slash paths. Never expose the
+    // backing asset location to a browser (it is intentionally not routable).
+    if(suffix.startsWith("/starbell/")&&location){
+      const target=new URL(location,origin);
+      if(target.origin===origin.origin&&target.pathname.startsWith("/vip/_starbell/"))
+        headers.set("Location","/vip/content/starbell/"+target.pathname.slice("/vip/_starbell/".length)+target.search+target.hash);
+    }
+    return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers});
+  }
   const type=upstream.headers.get("Content-Type")||"";
   if(request.method==="HEAD")return new Response(null,{status:upstream.status,headers:noStore(upstream.headers)});
   if(!/(text\/|javascript|json|xml)/i.test(type))return new Response(upstream.body,{status:upstream.status,headers:noStore(upstream.headers)});

@@ -14,6 +14,7 @@ const env={VIP_ACCESS_CODE:secret,ASSETS:{async fetch(request){const path=new UR
 files.set("/vip/_starbell/",new Response('<a href="/">Home</a><script src="/starbell/_shared/telemetry.js"></script><script>const save="starbell_web_catbond_save_v1";const official="https://morrowwish.vercel.app/starbell/";</script>',{headers:{"Content-Type":"text/html"}}));
 files.set("/vip/_starbell/_shared/telemetry.js",new Response('const route="/starbell/_api/preview-disabled";',{headers:{"Content-Type":"application/javascript"}}));
 files.set("/starbell/",new Response("PUBLIC STARBELL"));
+files.set("/vip/_starbell/index.html",new Response(null,{status:308,headers:{Location:"/vip/_starbell/?mode=portrait"}}));
 const req=(path,init={})=>new Request("https://morrowwish.pages.dev"+path,init);
 const originalCrazyGames=String.raw`const fromCrazyGames = /(^|\.)crazygames\.com$/.test("x");`;
 const originalEmbed=String.raw`const cgEmbed=/(?:^|\/\/)(?:[^/]*\.)?crazygames\.com(?:\/|$)/i.test("x");`;
@@ -53,6 +54,7 @@ assert.ok(starHtml.includes("starbell_vip_catbond_save_v1"));
 assert.ok(!starHtml.includes("https://morrowwish.vercel.app/starbell/"));
 star=await handleVipRequest(req("/vip/content/starbell/_shared/telemetry.js",{headers:{Cookie:cookieHeader}}),env);
 assert.equal(star.status,200);assert.match(await star.text(),/\/vip\/content\/starbell\/_api\/preview-disabled/);
+assert.equal((await handleVipRequest(req("/vip/content/starbell/index.html",{headers:{Cookie:cookieHeader}}),env)).headers.get("Location"),"/vip/content/starbell/?mode=portrait");
 assert.equal((await handleVipRequest(req("/vip/content/starbell/_api/preview-disabled",{headers:{Cookie:cookieHeader}}),env)).status,403);
 const vipPage=readFileSync(new URL("../public/vip/index.html",import.meta.url),"utf8");
 assert.equal((vipPage.match(/href="\/vip\/content\/starbell\//g)||[]).length,2,"both default and language-change links are VIP");
