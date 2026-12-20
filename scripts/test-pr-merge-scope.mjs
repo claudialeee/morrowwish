@@ -46,5 +46,9 @@ for(const p of ['public/art/casefiles/c00.webp','public/art/casefiles/c25.webp',
 console.log('Exact 24 casebook cover slots remain on the protected-route PR gate.');
 const vipCopy=prScope(['src/vip-games/cat-bond/js/battle.js']);
 assert.ok(!vipCopy.full&&!vipCopy.dashboard&&vipCopy.cat==='none'&&!vipCopy.mini.length,'a VIP copy edit never widens public game QA');
+const vipIsolationPr=prScope(['scripts/build-pages.mjs','src/vip-access.js','scripts/seed-vip-game.mjs','scripts/stage-vip-games.mjs','scripts/vip-isolated/cat-bond','src/vip-games/cat-bond/index.html','docs/vip-isolation/ISOLATION-PATTERN.md']);
+assert.ok(!vipIsolationPr.full&&!vipIsolationPr.home&&vipIsolationPr.cat==='none'&&!vipIsolationPr.mini.length,'a VIP isolation release is a protected-route release');
+const vipWithPublic=prScope(['scripts/stage-vip-games.mjs','public/tiny-town/game-v4.js']);
+assert.ok(vipWithPublic.full||vipWithPublic.mini.includes('tiny-town'),'a public edit inside a VIP isolation PR still runs its game QA');
 // Always-on: VIP copies stay self-contained and isolated from public on every PR (no dependencies needed).
 await import('./test-vip-isolation.mjs');

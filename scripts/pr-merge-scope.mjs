@@ -27,7 +27,9 @@ export function prScope(paths,catQA=null){
  // Protected-route releases change private catalogs, not the public games.
  // Keep their premerge gate focused on syntax, the VIP regression, and build routing.
  const vipFiles=new Set(['.github/workflows/test-release-contracts.yml','docs/xhs-vip-access.md','.github/workflows/deploy-cloudflare.yml','package.json','public/vip/index.html','scripts/build-pages.mjs','scripts/stage-starbell-production.mjs','scripts/starbell-vip-pin.json','scripts/release-scope-policy.mjs','scripts/scoped-game-release.mjs','scripts/test-vip-live-assets.mjs','scripts/test-vip-browser-render.mjs','scripts/pr-merge-scope.mjs','scripts/test-pr-merge-scope.mjs','scripts/test-vip-access.mjs','src/vip-access.js','src/worker.js','src/casefiles-access.js','src/casefiles-content.js','scripts/test-casefiles-access.mjs','scripts/casefiles12-pack.mjs','scripts/test-vercel-static-routing.mjs','scripts/test-starbell-site-entry.mjs','scripts/test-attribution-links.mjs']);
- const privateRoute=p=>vipFiles.has(p)||/^public\/art\/casefiles\/c(0[1-9]|1[0-9]|2[0-4])\.webp$/.test(p)||/^src\/casefiles-(views|payload-[0-9]{2})\.js$/.test(p);
+ // VIP game isolation: the copies, their markers, the seed/stage/test tooling and its doc change no public byte.
+ const vipIsolation=p=>/^(src\/vip-games\/|scripts\/vip-isolated\/|docs\/vip-isolation\/)/.test(p)||/^scripts\/(seed-vip-game|stage-vip-games|test-vip-isolation|test-vip-play|local-vip-server|vip-public-fingerprint)\.mjs$/.test(p);
+ const privateRoute=p=>vipFiles.has(p)||vipIsolation(p)||/^public\/art\/casefiles\/c(0[1-9]|1[0-9]|2[0-4])\.webp$/.test(p)||/^src\/casefiles-(views|payload-[0-9]{2})\.js$/.test(p);
  const caseMixed=p=>/^public\/(flip-dash|parcel-panic)\//.test(p)||p==='scripts/browser-test-pawsibly.mjs'||p==='scripts/mobile-playtest.mjs';
  if(paths.length&&paths.every(privateRoute)){
   out.home=out.dashboard=out.analytics=out.policy=out.full=false;
