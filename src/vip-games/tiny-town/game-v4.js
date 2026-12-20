@@ -584,7 +584,7 @@ function renderCards(){
  for(const id of shown){
   const c=byId[id],b=document.createElement('button');b.type='button';b.className='wish-card'+(id===selected?' selected':'')+(LEGENDARY_WISHES.includes(id)?' legendary-card':'');b.setAttribute('aria-pressed',String(id===selected));
   const fans=residents.filter(r=>r.likes.includes(id)),critics=residents.filter(r=>r.dislikes.includes(id)),effect=wishEffect(c);
-  b.innerHTML='<span class="wish-icon">'+c.icon+'</span><span class="wish-copy"><b>'+t(c.en,c.zh)+'</b>'+(LEGENDARY_WISHES.includes(id)?'<small class="rare-mark">'+t('✦ LEGENDARY','✦ 传奇')+'</small>':'')+'<small>'+t(c.descEn,c.descZh)+'</small><span class="wish-variety">'+(effect.variety.newVibe?t('✦ New lifestyle +8','✦ 新生活方式 +8')+' ':'')+(effect.variety.spotlight?t('☀ Today’s spark +7','☀ 今日灵感 +7'):'')+'</span><em>'+t('Imagination +'+effect.wonder+' · Harmony '+(effect.peace>=0?'+':'')+effect.peace,'想象力 +'+effect.wonder+' · 友爱 '+(effect.peace>=0?'+':'')+effect.peace)+'</em><span class="wish-reactions">'+(fans.length?'<span class="fan">♥ '+fans.map(x=>x.name).join('、')+'</span>':'')+(critics.length?'<span class="critic">− '+critics.map(x=>x.name).join('、')+'</span>':'')+'</span></span><span class="wish-next">›</span>';
+  b.innerHTML='<span class="wish-icon">'+c.icon+'</span><span class="wish-copy"><b>'+t(c.en,c.zh)+'</b>'+(LEGENDARY_WISHES.includes(id)?'<small class="rare-mark">'+t('✦ LEGENDARY','✦ 传奇')+'</small>':'')+'<small>'+t(c.descEn,c.descZh)+'</small><span class="wish-variety">'+(effect.variety.newVibe?t('✦ New lifestyle +8','✦ 新生活方式 +8')+' ':'')+(effect.variety.spotlight?t('☀ Today’s spark +7','☀ 今日灵感 +7'):'')+'</span><em>'+t('Imagination +'+effect.wonder+' · Harmony '+(effect.peace>=0?'+':'')+effect.peace,'想象力 +'+effect.wonder+' · 友爱 '+(effect.peace>=0?'+':'')+effect.peace)+'</em>'+(LEGENDARY_WISHES.includes(id)?'<small class="legend-upkeep">'+upkeepNote()+'</small>':'')+'<span class="wish-reactions">'+(fans.length?'<span class="fan">♥ '+fans.map(x=>x.name).join('、')+'</span>':'')+(critics.length?'<span class="critic">− '+critics.map(x=>x.name).join('、')+'</span>':'')+'</span></span><span class="wish-next">›</span>';
   b.onclick=()=>selectWish(id);
   el.appendChild(b);
  }
@@ -596,7 +596,7 @@ function renderNews(){
 }
 function preview(pos){
  if(!selected||!byId[selected])return;const c=byId[selected],effect=wishEffect(c),extra=pos<0?[]:newPairs(selected,pos),door=pos<0?{fans:[],critics:[]}:nextDoor(selected,pos),gain=extra.reduce((n,q)=>n+q.bonus,0),doorLoss=Math.min(door.critics.length,Math.min(10,Math.max(0,S.peace+effect.peace)));
- $('preview').innerHTML='<b>'+c.icon+' '+esc(t(c.en,c.zh))+'</b><span>+'+effect.wonder+' '+t('imagination','想象力')+' · '+(effect.peace>=0?'+':'')+effect.peace+' '+t('harmony','友爱')+'</span>'+(gain?'<strong class="preview-gain">✦ '+extra.map(x=>esc(t(x.en,x.zh))).join('、')+' +'+gain+'</strong>':'')+(door.critics.length?'<strong class="preview-door critic">😣 '+esc(door.critics.map(i=>residents[i].name).join('、'))+' '+(doorLoss?t('next door: harmony −'+doorLoss,'住隔壁：友爱 −'+doorLoss):t('next door','住隔壁'))+'</strong>':door.fans.length?'<strong class="preview-door fan">♥ '+esc(door.fans.map(i=>residents[i].name).join('、'))+' '+t('next door: imagination +'+4*door.fans.length,'住隔壁：想象力 +'+4*door.fans.length)+'</strong>':'');
+ $('preview').innerHTML='<b>'+c.icon+' '+esc(t(c.en,c.zh))+'</b><span>+'+effect.wonder+' '+t('imagination','想象力')+' · '+(effect.peace>=0?'+':'')+effect.peace+' '+t('harmony','友爱')+(LEGENDARY_WISHES.includes(c.id)?' · 🌙 −'+LEGEND_UPKEEP+t('/night','/晚'):'')+'</span>'+(gain?'<strong class="preview-gain">✦ '+extra.map(x=>esc(t(x.en,x.zh))).join('、')+' +'+gain+'</strong>':'')+(door.critics.length?'<strong class="preview-door critic">😣 '+esc(door.critics.map(i=>residents[i].name).join('、'))+' '+(doorLoss?t('next door: harmony −'+doorLoss,'住隔壁：友爱 −'+doorLoss):t('next door','住隔壁'))+'</strong>':door.fans.length?'<strong class="preview-door fan">♥ '+esc(door.fans.map(i=>residents[i].name).join('、'))+' '+t('next door: imagination +'+4*door.fans.length,'住隔壁：想象力 +'+4*door.fans.length)+'</strong>':'');
 }
 function news(en,zh){S.news.unshift({en,zh});S.news=S.news.slice(0,2);}
 function place(pos){
@@ -684,7 +684,7 @@ function showOverlay(){
   const p=o.power,c=o.card;
   $('storyKicker').textContent=t('LEGENDARY WISH COMES ALIVE!','传奇愿望成真！');
   $('storyTitle').textContent=t(c.en,c.zh);
-  $('storyBody').textContent=t(p.en,p.zh)+'  '+t('Imagination','想象力')+' +'+o.effect.wonder+' · '+t('Harmony','友爱')+' '+(o.effect.peace>=0?'+':'')+o.effect.peace;
+  $('storyBody').textContent=t(p.en,p.zh)+'  '+t('Imagination','想象力')+' +'+o.effect.wonder+' · '+t('Harmony','友爱')+' '+(o.effect.peace>=0?'+':'')+o.effect.peace+'  '+upkeepNote();
   $('storyImage').innerHTML='<div class="wonder-film legend-power-film" data-vibe="'+p.theme+'">'+(window.TownFreedom?.svg?.(p.scene)||illustrate(p.theme))+'<span class="wonder-super-icon">'+c.icon+'</span></div>';
   button(t('Back to my amazing town','回去看看我的小镇'),nextOverlay);
  }else if(o.kind==='legend'){
@@ -730,7 +730,16 @@ function chooseEvent(decision){
  send('town_event_decided',{week:S.day});nextOverlay();
 }
 function nextOverlay(){overlays.shift();$('storyModal').classList.remove('show');if(overlays.length)showOverlay();else if(S.advanceAfterOverlay){S.advanceAfterOverlay=false;advance();}else render();}
-function advance(){if(S.day===7){finish();return;}S.day++;unlockNextLegendary();render();}
+// Legendary builds draw crowds: each one costs harmony every night after it is built (shown on the card).
+const LEGEND_UPKEEP=1;
+const upkeepNote=()=>t('🌙 Then harmony −'+LEGEND_UPKEEP+' every night','🌙 之后每晚 友爱 −'+LEGEND_UPKEEP);
+function nightlyUpkeep(){
+ const built=S.places.filter(p=>LEGENDARY_WISHES.includes(p.id)).length,loss=Math.min(S.peace,built*LEGEND_UPKEEP);
+ if(!loss)return;
+ S.peace-=loss;
+ news('Crowds at your legendary builds kept the town up late. Harmony −'+loss+'.','传奇建筑吸引了通宵人潮，邻居睡不好。友爱 −'+loss+'。');
+}
+function advance(){nightlyUpkeep();if(S.day===7){finish();return;}S.day++;unlockNextLegendary();render();}
 function finish(){
  if(S.ended)return;
  S.ended=true;S.ending=type();S.grade=S.legends.length>=2&&S.peace>=4?'S':S.legends.length>=1&&S.peace>=3?'A':S.found.length>=2?'B':'C';
