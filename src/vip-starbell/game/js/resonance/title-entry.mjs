@@ -30,7 +30,7 @@ function openContext(owner){
  const glint=document.createElement("span");glint.setAttribute("aria-hidden","true");glint.textContent="✦";glint.style.cssText="color:#f3d38a;font-size:13px;margin-left:-4px";bell.after(glint);
  function render(){
   const card=answered?3:step;
-  title.textContent=[tr("很久以前","Long ago"),tr("铃舌碎了","The tongue broke"),tr("爪子里的小铃","The bell in my paw"),tr("有谁回应了我","Something answered")][card];
+  title.textContent=[tr("很久以前","Long ago"),tr("后来","And then"),tr("爪子里的小铃","The bell in my paw"),tr("有谁回应了我","Something answered")][card];
   body.textContent=[tr("很久以前，中央星铃响一声，六地的猫就记得回家的路。","Long ago, one toll of the Star Bell reminded every cat in six lands of the way home."),tr("后来，它的铃舌碎成了两半。","Then its tongue broke in two."),tr("爪子里攥着一只小铃，铃舌亮得像一粒星星。我不记得它是谁的了。","A tiny bell in my paw, its tongue glinting like a star. I don't remember whose it is."),tr("我只摇了一下，却听见了两声。第二声，从花园另一头传来。","I rang once and heard two notes. The second came from across the garden.")][card];
   label.textContent=[tr("后来呢？","And then?"),tr("睁开眼睛","Open your eyes"),tr("摇一下小铃","Ring the little bell"),tr("去找回铃的猫","Find who rang back")][card];
   skip.textContent=tr("跳过介绍","Skip introduction");bell.hidden=glint.hidden=card!==2;art.hidden=card>1;

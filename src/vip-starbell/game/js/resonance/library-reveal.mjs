@@ -11,10 +11,10 @@ export function revealShot(id,c,choice=null){
   return shot(library,"present",["player","muling"],"月镜书库 · 现实","Moonmirror Library · Present");
  }
  if(id==="library:M-04"){
-  if(c<2)return shot(library,"ledger",["baikan"],"借阅簿 · 还不知道是谁","The loan book · Not sure who yet");
+  if(c<2)return shot(library,"ledger",["baikan"],"借阅簿 · 还没有名字","The ledger · No name yet");
   return shot(library,"fracture",["player","muling"],"月镜书库 · 信任的裂痕","Moonmirror Library · Trust fractured");
  }
- if(c<3)return shot(library,"routes",["moye","baikan"],"六座古铃 · 共同压制回响","Six bells · Holding back the echoes");
+ if(c<3)return shot(library,"routes",["moye","baikan"],"六座古铃 · 一起把回响按住","Six bells · Holding the echoes down together");
  if(c<5)return shot(library,"present",["player","muling"],"谁也不能替谁选","No one chooses for anyone else");
  return shot(library,"present",["player","muling"],"一起前往第六座古铃","Together toward the sixth bell");
 }

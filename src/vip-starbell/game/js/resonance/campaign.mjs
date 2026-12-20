@@ -773,8 +773,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "六座古铃都连着中央星铃。以前它们一呼一应，从没断过——……没什么。",
-            "en": "All six bells are tied to the Star Bell. Before, they always called and answered, never once—… never mind."
+            "zh": "六座古铃都连着中央星铃。以前它们一呼一应，直到七年前那晚——……没什么。",
+            "en": "All six bells are tied to the Star Bell. They always called and answered, until that night seven years ago—… never mind."
           }
         },
         {
@@ -1879,8 +1879,8 @@ export const campaign = {
         {
           "speaker": "xingya",
           "text": {
-            "zh": "看脚下——亮金圈的星石才踩得住。上面那条近，下面那条有块老路标。",
-            "en": "Watch your feet. Only the stones with gold rings will hold you. The upper path is shorter; the lower one has an old signpost."
+            "zh": "看脚下，亮金圈的星石才踩得住。上面那条近，下面有块老路标。头顶那颗叫鱼干星，跟着它走。",
+            "en": "Watch your feet. Only the stones with gold rings will hold you. The upper path is shorter; the lower one has an old signpost. That star up there is Dried Fish Star. Follow it."
           },
           "afterOperations": [
             "npc:central-dispute"
@@ -2024,22 +2024,22 @@ export const campaign = {
         {
           "speaker": "xingya",
           "text": {
-            "zh": "看——第六座古铃也亮了！六座都在响！",
-            "en": "Look, the sixth bell is lit! All six are ringing!"
+            "zh": "看——鱼干星底下那座，也亮了！",
+            "en": "Look — the one under Dried Fish Star is lit too!"
           }
         },
         {
           "speaker": "qilan",
           "text": {
-            "zh": "听！风铃镇也在回！是阿婆家的门铃，我听得出来！",
-            "en": "Listen! Windchime's answering too! That's Gran's doorbell. I'd know it anywhere!"
+            "zh": "听！风铃镇也在回——是旧铃房那口，我听得出来！……大概。",
+            "en": "Listen! Windchime's answering too — that's the old bell house. I'd know it anywhere! …Probably."
           }
         },
         {
           "speaker": "baikan",
           "text": {
-            "zh": "这一声我记下了。……暮铃，你的铃坠为什么在发光？",
-            "en": "I've written that one down. …Luna, why is your pendant glowing?"
+            "zh": "这一声我记下了——日期写今天。",
+            "en": "I've recorded that one. Dated today."
           }
         },
         {
@@ -2097,8 +2097,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "是小栗。……它在吃你最新的记忆了。",
-            "en": "It was Pip. …It's eating your newest memories now."
+            "zh": "是小栗。……噬忆兽在吃你这一路的记忆了。",
+            "en": "It was Pip. …The Devourer is eating the memories from this journey."
           }
         },
         {
@@ -2118,7 +2118,7 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "暮铃？……人呢？只剩下她的笔记。",
+            "zh": "暮铃？……她去哪儿了？只剩下她的笔记。",
             "en": "Luna? …Where did she go? Only her notes are left."
           }
         },
@@ -2411,8 +2411,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "暮铃！我想起来了——小栗的歪耳灯，你留的那一罐。",
-            "en": "Luna! I remember — Pip's crooked-ear lantern, and the can you saved me."
+            "zh": "暮铃！我摸了摸歪耳朵——想起来了：小栗的歪耳灯，你留的那一罐。",
+            "en": "Luna! I touched the crooked ear — and I remember: Pip's lantern, and the can you saved me."
           }
         },
         {
@@ -2425,8 +2425,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "都记得。七年前那晚，我把铃舌掰成两半，一半装进你给我做的小铃，一半按进你的铃坠。我说：一人一半，走散了也找得到。",
-            "en": "All of it. That night seven years ago, I split the tongue: one half in the little bell you made me, one in your pendant. I said: one each, so we can always find each other."
+            "zh": "都记得。七年前那晚，铃舌碎成两半。我把一半装进你给我做的小铃，一半按进你的铃坠。我说：一人一半，走散了也找得到。",
+            "en": "All of it. That night the tongue broke in two. I put one half in the little bell you made me and pressed the other into your pendant. I said: one each, so we can always find each other."
           }
         },
         {

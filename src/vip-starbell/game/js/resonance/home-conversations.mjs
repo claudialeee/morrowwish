@@ -36,11 +36,13 @@ export function homeConversation(id,view,profile,snapshot){
   const c=snapshot?.choices||{},base=muling[c["library:M-04"]]||q.normal;
   const responses={
    "sky:S-04":{joke:["那天你还想把两罐都吃掉呢。","That day you wanted to eat both cans, remember?"],company:["谢谢你那天安静地陪我坐着。","Thank you for sitting quietly beside me that day."],search:["那天在云海，你说要帮我找那位朋友。你找到了。","That day above the clouds, you said you'd help me find that friend. You did."]},
-   "library:M-03":{details:["你问过的事实，我都会如实告诉你。","I'll tell you the truth about everything you asked."],hurt:["那天你问我为什么装作不认识你。以后不装了。","That day you asked why I pretended not to know you. No more pretending."],space:["我会给你需要的时间。","I'll give you the time you need."]},
+   "library:M-03":{details:["你问的，我都照实说。","Whatever you ask, I'll tell you straight."],hurt:["那天你问我为什么装作不认识你。以后不装了。","That day you asked why I pretended not to know you. No more pretending."],space:["我会给你需要的时间。","I'll give you the time you need."]},
    "finale:B-01":{stop:["那天你叫我停下，我才听见你在说什么。","That day you told me to stop. Only then did I hear what you were saying."],challenge:["那天你说「这次我自己选」。我记住了。","That day you said, 'This time, I choose.' I haven't forgotten."]},
-   "epilogue:E-02":{listen:["阿婆说门铃还有点歪，我明天再去看看。","Gran says her doorbell's a bit crooked. I'll check it tomorrow."],help:["谢谢你陪我完成第一次修复。","Thank you for joining my first repair."],space:["等阿婆愿意见我了，我再过去。","I'll visit Gran when she's ready to see me."]}
+   "epilogue:E-02":{listen:["阿婆说门铃还有点歪，我明天再去看看。","Gran says her doorbell's a bit crooked. I'll check it tomorrow."],help:["谢谢你那天给我递工具。","Thanks for passing me the tools that day."],space:["等阿婆愿意见我了，我再过去。","I'll visit Gran when she's ready to see me."]}
   };
-  return [0,1].map(i=>[base[i],...Object.entries(responses).map(([scene,variants])=>variants[c[scene]]?.[i]).filter(Boolean)].join(i?" ":""));
+  // One memory per day, so Luna does not recite every choice at once.
+  const said=Object.entries(responses).map(([scene,variants])=>variants[c[scene]]).filter(Boolean),pick=said.length?said[Math.floor(Date.now()/864e5)%said.length]:null;
+  return [0,1].map(i=>[base[i],pick?.[i]].filter(Boolean).join(i?" ":""));
  }
  return q.alternate&&profile?.methods?.includes(q.method)?q.alternate:q.normal;
 }
