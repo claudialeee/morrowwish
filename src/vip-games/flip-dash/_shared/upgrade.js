@@ -30,14 +30,14 @@ window.addEventListener("morrowwish-language-change",()=>{if(!extras.hidden){ref
 if(!window.MWGamePix&&self===top){extras.querySelector("#lab-next").innerHTML='<a href="/vip/content/'+next+'/" class="lab-next"></a>';const nextLink=extras.querySelector(".lab-next"),zhNames={"parcel-panic":"包裹分拣","tiny-town":"自由小镇","pocket-aquarium":"口袋水族箱","flip-dash":"翻转冲刺"};
  const paintNext=()=>{nextLink.textContent=language()==="zh"?"下一款："+(zhNames[next]||names[next])+" →":"TRY NEXT: "+names[next].toUpperCase()+" →";};paintNext();window.addEventListener("morrowwish-language-change",paintNext);nextLink.onclick=()=>event("next_game_click");}
 const prevAdd=window.add;window.add=function(n){prevAdd(n);document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),Math.floor(score));};window.track=function(name,props){previousTrack(name,props);if(name==="restart")event("restart_button");};
-function enter(){attempts++;window.__MWMiniActive=true;runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
+function enter(){attempts++;window.__MWMiniActive=true;document.documentElement.classList.add("fd-running");runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
-window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";
-const finalScore=Math.floor(score);paintResult=()=>{const resultZh=language()==="zh",score=finalScore;
+window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;document.documentElement.classList.remove("fd-running");const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";
+const finalScore=Math.floor(score),played=id==="flip-dash"&&window.mwFlipRun?window.mwFlipRun.seconds:seconds;paintResult=()=>{const resultZh=language()==="zh",score=finalScore;
 extras.querySelector("#lab-meta").textContent=resultZh
- ?seconds+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"本局挑战")
- :seconds+"s PLAYED  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):"TODAY'S CHALLENGE");
+ ?played+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"本局挑战")
+ :played+"s PLAYED  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):"TODAY'S CHALLENGE");
 if(!resultZh){
  document.getElementById("overlay-kicker").textContent=w?"LEVEL COMPLETE":"GAME OVER";
  overTitle.textContent=w?"Nice work!":"One more try?";overDesc.textContent=msg+"  •  Score: "+score;
@@ -71,7 +71,7 @@ let rnd,sec,dist,side,py,events,blocks,stars,shields,lasers,pops,cursor,last,k,g
 const sectorOf=t=>Math.floor(t/SECTOR_LEN);
 const gapOf=n=>n<SECTORS.length?SECTORS[n].gap:Math.max(MIN_GAP,.55-(n-4)*.03);
 const speed=t=>Math.min(1100,340+Math.min(300,t*7)+Math.max(0,t-60)*2.5);
-const CHAIN_MAX=12,mult=()=>1+Math.min(4,Math.floor(chain/3)),grow=()=>{chain=Math.min(CHAIN_MAX,chain+1);};
+const STEP=4,CHAIN_MAX=16,mult=()=>1+Math.min(4,Math.floor(chain/STEP)),grow=()=>{chain=Math.min(CHAIN_MAX,chain+1);};
 function sectorInfo(n){const s=SECTORS[Math.min(n,SECTORS.length-1)],over=n-SECTORS.length+1,tag=over>0?" "+(ROMAN[over]||over+1):"";
  return{...s,name:L(s.en,s.cn)+tag,enName:s.en+tag,cnName:s.cn+tag};}
 function push(t,kind,s,extra){events.push({t,kind,side:s,...extra});}
@@ -98,7 +98,7 @@ function pattern(){
   const s=rnd()<.5?0:1,f1=c+.5,f2=f1+FIRE+.45;laser(s,f1);laser(1-s,f2);last=1-s;cursor=f2+FIRE+.15;
  }
 }
-function pop(text,color="#fff4b8",size=20){const p=typeof portrait!=="undefined"&&portrait;pops.push({text,color,size,life:1,x:p?0:PX+40,y:py});}
+function pop(text,color="#fff4b8",size=20){const p=typeof portrait!=="undefined"&&portrait;pops.push({text,color,size,life:1,x:p?0:PX+40,y:py,top:side===1});}
 function useShield(){shield=0;invuln=.6;flash=.8;shake=8;run.shields++;burst(PX,py,"#8fe3ff",24);pop(L("SHIELD SAVED YOU","护盾抵挡！"),"#bff2ff",22);tone(820);vibrate(25);}
 function die(cause){
  const s=sectorInfo(sector);dead={cause};shake=11;flash=1;
@@ -141,11 +141,13 @@ tick(dt){
  for(const s of stars){
   s.x-=v*dt;if(s.got||s.missed)continue;
   if(Math.abs(s.x-PX)<30&&Math.abs(py-LANE[s.side])<50){s.got=true;grow();window.mwMiniStats.gems++;const pts=20*mult();add(pts);winEffect(PX,py);pop("+"+pts);}
-  else if(s.x<PX-30){s.missed=true;const before=mult();chain=Math.max(0,chain-3);if(mult()<before)pop(L("MULTIPLIER -1","倍率 -1"),"#ffb2c4",17);}
+  else if(s.x<PX-30){s.missed=true;const before=mult();chain=Math.max(0,chain-STEP);if(mult()<before)pop(L("MULTIPLIER -1","倍率 -1"),"#ffb2c4",17);}
  }
  for(const s of shields){
   s.x-=v*dt;if(s.got)continue;
-  if(Math.abs(s.x-PX)<34&&Math.abs(py-LANE[s.side])<55){s.got=true;shield=1;burst(PX,py,"#8fe3ff",16);pop(L("SHIELD READY","护盾就绪"),"#bff2ff");tone(720);}
+  if(Math.abs(s.x-PX)<34&&Math.abs(py-LANE[s.side])<55){s.got=true;burst(PX,py,"#8fe3ff",16);tone(720);
+   // Only one shield can be held; a spare one pays out instead.
+   if(shield){const pts=25*mult();add(pts);pop(L("SPARE SHIELD +","备用护盾 +")+pts,"#bff2ff");}else{shield=1;pop(L("SHIELD READY","护盾就绪"),"#bff2ff");}}
  }
  for(const l of lasers){
   if(sec>=l.fire&&sec<=l.end&&Math.abs(py-LANE[l.side])<70){l.soaked=true;if(hit("laser"))return;}
@@ -195,13 +197,14 @@ draw(){
  else{circ(PX+7,py-6,5,"#142c51");for(let i=0;i<4;i++)circ(PX-45-i*14,py+(i%2?5:-5),5-i,"#65d9ff");}
  if(shield){c.lineWidth=3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
  c.restore();
- for(const p of pops){const yy=(P?pyS-40:p.y-36)-(1-p.life)*40,xx=P?px:p.x+20;c.globalAlpha=Math.min(1,p.life*1.6);txt(xx,yy,p.text,p.size,p.color);c.globalAlpha=1;}
+ // Top-lane pops go below the player so they do not run into the rail.
+ for(const p of pops){const yy=P?pyS-40-(1-p.life)*40:p.top?LANE[1]+62+(1-p.life)*24:p.y-36-(1-p.life)*40,xx=P?px:p.x+20;c.globalAlpha=Math.min(1,p.life*1.6);txt(xx,yy,p.text,p.size,p.color);c.globalAlpha=1;}
  // HUD: sector + progress, multiplier + chain pips, shield.
  const m=mult(),frac=(sec%SECTOR_LEN)/SECTOR_LEN,hx=P?270:480,hy=P?34:30;
  txt(hx,hy,L("SECTOR ","第 ")+(sector+1)+L(" · "," 区 · ")+info_.name,P?18:17,"#f2eaff");
  box(hx-100,hy+16,200,6,"#ffffff26",3);box(hx-100,hy+16,200*frac,6,"#ffe38a",3);
  const mx=P?488:905,my=P?40:36;txt(mx,my,"x"+m,26,m>=5?"#ffe38a":m>1?"#9ff8ff":"#d8d2f0");
- if(m<5)for(let i=0;i<3;i++)circ(mx-14+i*14,my+24,4,i<chain%3?"#ffe38a":"#ffffff33");
+ if(m<5)for(let i=0;i<STEP;i++)circ(mx-21+i*14,my+24,4,i<chain%STEP?"#ffe38a":"#ffffff33");
  if(shield){const sx=P?52:780;c.lineWidth=3;c.strokeStyle="#bff2ff";c.beginPath();c.arc(sx,my,11,0,TAU);c.stroke();circ(sx,my,5,"#8fe3ff");}
  // Teaching lines, shown only when a new idea appears.
  const hint=sec<6?L("TAP TO FLIP · AVOID PINK BLOCKS","点击翻转 · 避开粉色方块")
