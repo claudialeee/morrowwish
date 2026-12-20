@@ -82,7 +82,7 @@ const V={
  atlas:L("人生图鉴","Life Atlas"),
  untouched:L("还没收下明信片：","No postcards yet: "),
  locked:L("开局「%o」· 最后「%f」（%r至少 2 点）","Opening “%o” · Finale “%f” (needs %r 2)"),
- lockedFree:L("开局「%o」· 最后「%f」","Opening “%o” · Finale “%f”"),
+ lockedFree:L("开局「%o」· 最后「%f」（%r至少 2 点，或别让另一项先攒到 3 点）","Opening “%o” · Finale “%f” (needs %r 2, or no other strength at 3)"),
  thisLife:L("这一生的明信片","THIS LIFE'S POSTCARDS"),
  isNew:L("新收下一张！","New postcard!"),
  isOld:L("这张已经收藏过","Already in your atlas"),
@@ -94,10 +94,13 @@ const V={
  legendNeed:L("传奇结局需要：最后那一项至少 3 点，并找到第 3–5 幕藏着的 ✦。","Legendary needs 3 of your final strength and the hidden ✦ in moments 3–5."),
  legendTokyo:L("传奇结局需要：最后选「%a」或「%b」，那一项至少 3 点、另一项至少 2 点，并找到第 3–5 幕藏着的 ✦。","Legendary needs a %a or %b finale with 3 of it, 2 of the other, and the hidden ✦ in moments 3–5."),
  starHelps:L("第 3–5 幕藏着的 ✦ 也能让%r +1。"," The hidden ✦ in moments 3–5 also adds +1 %r."),
- rule:L("玩法：每个选择会让「%a / %b / %c」其中一项 +1。最后一幕你选哪一种，就需要它至少 2 点，才能收下这一生的结局明信片。","How it works: every choice adds +1 to %a, %b or %c. Your final choice needs 2 of its kind to earn this life's ending postcard."),
+ rule:L("玩法：每个选择会让「%a / %b / %c」其中一项 +1。最后一幕你选哪一种，就需要它至少 2 点，才能收下这一生的结局明信片。如果它不足 2 点，但另一项已攒到 3 点，这一生会转向那一项的结局。","How it works: every choice adds +1 to %a, %b or %c. Your final choice needs 2 of its kind to earn this life's ending postcard. If it falls short but another strength reached 3, the life turns to that strength's ending."),
  credits:L("音乐与授权","Music credits"),
  creditLine:L('《%t》 作者 <a href="https://incompetech.com/music/royalty-free/" target="_blank" rel="noopener noreferrer">Kevin MacLeod（incompetech.com）</a> · 采用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> 授权 · 本版已转码为单声道 96 kbps','“%t” by <a href="https://incompetech.com/music/royalty-free/" target="_blank" rel="noopener noreferrer">Kevin MacLeod (incompetech.com)</a> · Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · re-encoded to mono 96 kbps for this edition'),
  echoAhead:L("✧ 这一幕的选择，会在两幕之后回来找你。","✧ What you choose here comes back two moments later."),
+ turnAhead:L("✧ 你已攒下 3 点%r：最后若选一项不足 2 点的，这一生会转向%r的结局。","✧ You have built %r to 3: a final pick that falls short of 2 turns this life toward the %r ending."),
+ turnsTo:L("转向%r","TURNS TO %r"),
+ turned:L("你最后选了「%c」，可%f只有 %m 点；是前几幕攒下的%r，把这一生带到了这里。","You ended on “%c” with only %m %f, but the %r you built earlier carried this life here."),
  echo:L("回响 · 第 %n 幕","ECHO · MOMENT %n"),
  ruleAmalfi:L("玩法：每个选择会让「%a / %b / %c」其中一项 +1。这一生没有失败结局，每条路都能收下明信片。","How it works: every choice adds +1 to %a, %b or %c. This life has no bad ending; every path earns a postcard.")
 };
@@ -161,18 +164,22 @@ function nextHint(id,route){
 }
 function resolve(){
  if(!state||state.history.length!==5)return null;
- const last=state.history[4],kind=last.gain,choice=types.indexOf(kind),route=state.route;
+ const last=state.history[4],picked=last.gain,route=state.route;
+ // A final pick short of 2 is carried by a strength built to 3 earlier: the life turns to that strength's ending.
+ const turned=turnTarget(picked,state.scores[picked]),kind=turned||picked,choice=types.indexOf(kind);
  const endings=window.ELSEWHERE_ROUTE_ENDINGS?.[state.id];
  if(!Array.isArray(endings?.[route])||!endings[route][choice])throw Error("Missing unique ending for "+state.id+"/"+route+"/"+choice);
  const momentum=state.scores[kind];
- const rare=momentum>=3&&state.secret&&(state.id!=="tokyo"||(state.scores.proof>=2&&state.scores.allies>=2));
+ const rare=!turned&&momentum>=3&&state.secret&&(state.id!=="tokyo"||(state.scores.proof>=2&&state.scores.allies>=2));
  // Amalfi explicitly promises a carefree life: never turn it into a losing ending.
- const quality=rare?"perfect":(state.id==="amalfi"||momentum>=2)?"strong":"cost",n=rare?9:route*3+choice;
+ const quality=rare?"perfect":(turned||state.id==="amalfi"||momentum>=2)?"strong":"cost",n=rare?9:route*3+choice;
  const entry=rare?story(state.id).rare:endings[route][choice];
  const vibe=window.ELSEWHERE_VIBES?.[state.id];
  const detail=quality==="cost"?Q.costBecause:quality==="perfect"?(vibe?.rare||Q.perfectBecause):(vibe?.quality||Q.strongBecause);
- return {n,kind,momentum,quality,entry,detail,route,choice};
+ return {n,kind,momentum,quality,entry,detail,route,choice,turned:!!turned,picked,pickedMomentum:state.scores[picked]};
 }
+// The other strength at 3+ that carries a final pick ending below 2 (at most one can exist), else null.
+function turnTarget(gain,final){return final<2?types.find(t=>t!==gain&&state.scores[t]>=3)||null:null}
 function badge(kind){
  return '<span class="case-gain '+kind+'">'+esc(T(localResource(kind)))+" +1"+'</span>';
 }
@@ -288,6 +295,8 @@ function choiceHint(action,stage){
  const projected=state.scores[action.gain]+1;
  const label=esc(T(localResource(action.gain)));
  if(stage===4){
+  const turn=turnTarget(action.gain,projected);
+  if(turn)return '<small class="choice-impact is-turn">'+fill(T(V.turnsTo),{r:esc(T(localResource(turn)))})+' · '+projected+'/2 · '+label+'</small>';
   const ready=state.id==="amalfi"||projected>=2; // Amalfi has no losing ending (see resolve)
   const verdict=lang==="zh"?(ready?"结局准备充分":"仍需积累"):(ready?"ENDING READY":"NEEDS SUPPORT");
   return '<small class="choice-impact '+(ready?'is-ready':'is-short')+'">'+verdict+(state.id==="amalfi"?'':' · '+projected+'/2')+' · '+label+'</small>';
@@ -298,6 +307,11 @@ function choiceHint(action,stage){
 function echoLine(i){
  const from=state.history[i-2],line=(i===3||i===4)&&from?window.ELSEWHERE_ECHOES?.[state.id]?.[state.route]?.[i-3]?.[from.index]:null;
  return line?'<p class="echo-line"><b>'+esc(fill(T(V.echo),{n:i-1}))+'</b> '+esc(T(line))+'</p>':'';
+}
+// Before the finale: name the strength already built to 3, which will carry any final pick that falls short.
+function turnAhead(i){
+ const t=i===4?types.find(x=>state.scores[x]>=3):null;
+ return t?'<p class="turn-ahead">'+fill(T(V.turnAhead),{r:esc(T(localResource(t)))})+'</p>':'';
 }
 function choiceTrail(){
  if(!state.history.length)return "";
@@ -319,7 +333,7 @@ function renderStage(){
   '<div class="reveal-cta"><button class="big-btn" type="button" data-twist>'+Qe("reveal")+' ✧</button></div>':
   result?
    '<div class="impact"><span>'+Qe("result")+'</span><strong class="life-choice-made">'+esc(T(result.title))+'</strong><p>'+esc(T(result.result))+'</p>'+echoLine(i)+badge(result.gain)+'<button class="big-btn" type="button" data-continue>'+(i===4?Qe("endingNext"):Qe("next"))+' →</button></div>':
-   '<div class="choices-label life-specific-question">'+sceneQuestion+'</div>'+((i===1||i===2)&&window.ELSEWHERE_ECHOES?.[state.id]?.[state.route]?'<p class="echo-ahead">'+esc(T(V.echoAhead))+'</p>':'')+'<div class="choices">'+(s.order||[0,1,2]).map((n,slot)=>[s.choices[n],n,slot]).map(([a,n,slot])=>'<button class="choice" type="button" data-choice="'+n+'"><span class="choice-num">0'+(slot+1)+'</span><strong>'+esc(T(a.title))+choiceHint(a,i)+'</strong><span aria-hidden="true">↗</span>'+(i===4&&!dream?'<small class="case-demand '+(state.scores[a.gain]>=1?'is-ready':'is-short')+'">'+esc(T(localResource(a.gain)))+' '+(state.scores[a.gain]+1)+'/2</small>':'')+'</button>').join("")+'</div>';
+   '<div class="choices-label life-specific-question">'+sceneQuestion+'</div>'+((i===1||i===2)&&window.ELSEWHERE_ECHOES?.[state.id]?.[state.route]?'<p class="echo-ahead">'+esc(T(V.echoAhead))+'</p>':'')+turnAhead(i)+'<div class="choices">'+(s.order||[0,1,2]).map((n,slot)=>[s.choices[n],n,slot]).map(([a,n,slot])=>'<button class="choice" type="button" data-choice="'+n+'"><span class="choice-num">0'+(slot+1)+'</span><strong>'+esc(T(a.title))+choiceHint(a,i)+'</strong><span aria-hidden="true">↗</span>'+(i===4&&!dream?'<small class="case-demand '+(state.scores[a.gain]>=1?'is-ready':'is-short')+'">'+esc(T(localResource(a.gain)))+' '+(state.scores[a.gain]+1)+'/2</small>':'')+'</button>').join("")+'</div>';
  const cover=sealed?'<button class="twist-curtain" type="button" data-twist aria-label="'+Qe("reveal")+'"><span class="curtain-eye">✧</span><small>'+Qe("twist")+'</small><strong>'+Qe("reveal")+'</strong><span aria-hidden="true">↗</span></button>':'';
  const secretButton=!sealed&&i>=2&&!(i===4&&state.selected!==null)?'<button class="secret-pin '+(state.secret?"is-found":"")+'" type="button" data-secret aria-label="'+Qe("findSecret")+'" title="'+Qe("findSecret")+'">✦</button>':'';
  const artTop='<div class="art-label"><span>'+esc(T(m.tag))+'</span><h2>'+esc(T(m.name))+'</h2></div>';
@@ -394,7 +408,7 @@ function finish(){
  parkSettings();
  $("#home").hidden=true;$("#game").hidden=true;$("#ending").hidden=false;
  $("#game").replaceChildren();
- $("#ending").innerHTML='<div class="game-top"><button class="ghost-btn" data-home>← '+Qe("home")+'</button><span>'+esc(T(m.place))+'</span><div class="game-tools"><span> '+esc(T(V.atlas))+' </span>'+(window.DreamAudio?.controls()||"")+'</div></div><div class="ending-art" style="--ending-accent:'+m.color+'">'+art(m.id)+'<span>'+(winning?Qe("collected"):Qe("notCollected"))+'</span></div><div class="ending-paper case-report"><span class="case-grade '+decision.quality+'">'+copies+'</span><span class="kicker">'+Qe("ending")+'</span><h1'+(winning?'':' class="ending-almost"')+'>'+(winning?esc(T(decision.entry[0])):fill(T(V.almost),{t:esc(T(decision.entry[0]))}))+'</h1><div class="ending-route-label">'+(lang==="zh"?"你选择的旅程 · ":"YOUR JOURNEY · ")+esc(T(pathTitle))+'</div><p>'+resultHtml+'</p>'+progress+(winning?strengthNote(decision):'')+personalEnding+(winning?'<div class="case-verdict">'+esc(T(decision.detail))+'</div>':'')+'<div class="case-summary"><strong>'+Qe("earned")+'</strong>'+counters()+'<div class="case-key-actions"><span>'+Qe("recap")+'</span>'+audit.map(c=>'<p>• '+esc(T(c.title))+' — '+esc(T(c.result))+'</p>').join("")+'</div></div><div class="end-actions"><button class="big-btn" data-retry>'+Qe("replay")+' ↺</button><button class="outline-btn" data-random>'+Qe("another")+' ↗</button><button class="outline-btn" data-share>'+Qe("share")+'</button></div></div>';
+ $("#ending").innerHTML='<div class="game-top"><button class="ghost-btn" data-home>← '+Qe("home")+'</button><span>'+esc(T(m.place))+'</span><div class="game-tools"><span> '+esc(T(V.atlas))+' </span>'+(window.DreamAudio?.controls()||"")+'</div></div><div class="ending-art" style="--ending-accent:'+m.color+'">'+art(m.id)+'<span>'+(winning?Qe("collected"):Qe("notCollected"))+'</span></div><div class="ending-paper case-report"><span class="case-grade '+decision.quality+'">'+copies+'</span><span class="kicker">'+Qe("ending")+'</span><h1'+(winning?'':' class="ending-almost"')+'>'+(winning?esc(T(decision.entry[0])):fill(T(V.almost),{t:esc(T(decision.entry[0]))}))+'</h1><div class="ending-route-label">'+(lang==="zh"?"你选择的旅程 · ":"YOUR JOURNEY · ")+esc(T(pathTitle))+'</div>'+(decision.turned?'<p class="turn-line">'+fill(T(V.turned),{c:esc(T(state.history[4].title)),f:resName(decision.picked),m:decision.pickedMomentum,r:resName(key)})+'</p>':'')+'<p>'+resultHtml+'</p>'+progress+(winning?strengthNote(decision):'')+personalEnding+(winning?'<div class="case-verdict">'+esc(T(decision.detail))+'</div>':'')+'<div class="case-summary"><strong>'+Qe("earned")+'</strong>'+counters()+'<div class="case-key-actions"><span>'+Qe("recap")+'</span>'+audit.map(c=>'<p>• '+esc(T(c.title))+' — '+esc(T(c.result))+'</p>').join("")+'</div></div><div class="end-actions"><button class="big-btn" data-retry>'+Qe("replay")+' ↺</button><button class="outline-btn" data-random>'+Qe("another")+' ↗</button><button class="outline-btn" data-share>'+Qe("share")+'</button></div></div>';
  placeStorySettings("#ending");
  window.DreamAudio?.sync();closeToTop();
 }
