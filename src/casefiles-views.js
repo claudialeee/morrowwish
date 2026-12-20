@@ -282,6 +282,9 @@ function legacy(){
   try{for(let n=0;n<localStorage.length;n++){const k=localStorage.key(n);if(k&&k.length>pre.length+suf.length&&k.startsWith(pre)&&k.endsWith(suf)&&/^\d+$/.test(k.slice(pre.length,-suf.length)))out.push(k);}}catch(e){}
   return out;
 }
+// Question keys of live versions saved before this layout whose questions a later pack changed, in
+// act order, so their still-matching answers carry over too. Only versions that were live need a row.
+const LIVE={'22:934800104:A':['83b961e0','2107f808','5d2e2196','ee5a8551','7a755006','20927daa'],'22:934800104:B':['6871b171','d0759d0c','b4a46b73','12b6113d','2dd1ba14','a9891720']};
 let moved=false; // this load read old per-version saves
 const at=(a,i,k)=>Array.isArray(a)&&(k===undefined?a[i]:Array.isArray(a[i])&&a[i][k]);
 function load(){
@@ -294,23 +297,21 @@ function load(){
       else{const r=one(QK[i][0]);s.solved[i]=r.s===true;s.hints[i]=int(r.h,2);s.wrong[i]=int(r.w,99);}
     }
   }
-  // Until both new keys exist, carry over from the old saves: answers only from the save of this exact
-  // packed case (the only one whose questions are known to match), notes from every old save.
+  // Until both new keys exist, carry over from the old saves: answers only from a save whose questions
+  // are known (this exact packed case, or a LIVE row) and only where they still match, notes from all.
   const n=get(NOTES),old=raw&&n!==null?[]:legacy().map(k=>[k,obj(get(k))]).filter(x=>x[1]&&x[1].v===1);
-  const same=old.find(x=>x[0]==='mw12:'+DATA.id+':'+DATA.v+':'+DATA.role);
+  const name=x=>x[0].slice(5),same=old.find(x=>name(x)===DATA.id+':'+DATA.v+':'+DATA.role)||old.find(x=>LIVE[name(x)]);
   moved=old.length>0;
-  if(!raw){
-    const r=same&&same[1];
-    if(r){
-      s.unlocked=int(r.unlocked,2);s.reveal=r.reveal===true;
-      for(let i=0;i<3;i++){
-        s.hints[i]=int(at(r.hints,i),2);s.wrong[i]=int(at(r.wrong,i),99);s.solved[i]=at(r.solved,i)===true;
-        for(let k=0;k<2;k++){s.parts[i][k]=at(r.parts,i,k)===true;s.misses[i][k]=int(at(r.misses,i,k),99);}
-      }
+  if(!raw&&same){
+    const r=same[1],was=LIVE[name(same)],ok=(i,k)=>!was||was[V2?i*2+k:i]===QK[i][k];
+    s.unlocked=int(r.unlocked,2);s.reveal=r.reveal===true;
+    for(let i=0;i<3;i++){
+      if(ok(i,0)){s.hints[i]=int(at(r.hints,i),2);s.wrong[i]=int(at(r.wrong,i),99);s.solved[i]=at(r.solved,i)===true;}
+      if(V2)for(let k=0;k<2;k++)if(ok(i,k)){s.parts[i][k]=at(r.parts,i,k)===true;s.misses[i][k]=int(at(r.misses,i,k),99);}
     }
   }
   if(n===null){
-    // Joined, this exact case's notes first; past the box's 4000 characters the rest is cut.
+    // Joined, the answer source's notes first; past the box's 4000 characters the rest is cut.
     const seen=[];for(const x of (same?[same]:[]).concat(old.filter(x=>x!==same))){const t=x[1].notes;if(typeof t==='string'&&t.trim()&&!seen.includes(t))seen.push(t);}
     s.notes=seen.join('\n\n');
   }
