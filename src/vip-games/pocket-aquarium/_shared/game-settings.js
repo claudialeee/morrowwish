@@ -7,12 +7,8 @@ const KEY='morrowwish.language';
 const $=s=>document.querySelector(s);
 const lang=()=>window.MorrowwishI18n?.get?.()||(document.documentElement.lang.toLowerCase().startsWith('zh')?'zh':'en');
 const zh=()=>lang()==='zh';
-const ensureLanguage=()=>{
- if(window.MorrowwishI18n||route==='elsewhere')return;
- if(!document.querySelector('script[src^="/pocket-aquarium/_shared/lang.js"]')){
-  const script=document.createElement('script');script.src='/pocket-aquarium/_shared/lang.js';document.head.appendChild(script);
- }
-};
+// The aquarium's game.js provides window.MorrowwishI18n itself.
+const ensureLanguage=()=>{};
 const CSS=`
 #mw-game-settings{position:relative!important;inset:auto!important;transform:none!important;z-index:2147483000!important;display:inline-flex!important;align-items:center!important;gap:3px!important;padding:1px!important;margin:0 0 0 auto!important;flex:0 0 auto!important;width:auto!important;height:auto!important;background:transparent!important;border:0!important;box-shadow:none!important;pointer-events:auto!important}
 #mw-game-settings button{position:relative!important;inset:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:32px!important;min-width:32px!important;height:34px!important;min-height:34px!important;margin:0!important;padding:0!important;border:1px solid #e3d5df!important;border-radius:9px!important;background:#fffaf7!important;color:#624765!important;box-shadow:0 1px 4px #40304019!important;font:800 12px/1 system-ui,sans-serif!important;opacity:1!important;cursor:pointer!important;touch-action:manipulation!important}
@@ -100,7 +96,7 @@ let fallbackMusic=null,fallbackEnabled=false,fallbackFxEnabled=true,fallbackFxCt
 try{fallbackFxEnabled=localStorage.getItem('morrowwish-universal-fx')!=='0';fallbackEnabled=localStorage.getItem('morrowwish-universal-music')==='1'}catch(_){}
 function recordedFallback(){
  if(!fallbackMusic){
-  fallbackMusic=new Audio('/pocket-aquarium/_shared/audio/cat-happy-clappy.ogg');
+  fallbackMusic=new Audio('/pocket-aquarium/music/connecting-rainbows.mp3');
   fallbackMusic.loop=true;fallbackMusic.preload='auto';fallbackMusic.volume=.12;
  }
  return fallbackMusic;
@@ -198,7 +194,8 @@ function openShare(){
   'tiny-town':['自由小镇','Tiny Town'],
   'elsewhere':['平行人生','Elsewhere'],
   'flip-dash':['反转冲刺','Flip Dash'],
-  'parcel-panic':['包裹分拣','Parcel Panic']
+  'parcel-panic':['包裹分拣','Parcel Panic'],
+  'pocket-aquarium':['口袋水族馆','Pocket Aquarium']
  };
  const title=niceNames[route]?.[chinese?0:1]||document.title.split(/[|—]/)[0].trim();
  // Never share a transient fullscreen/query-state URL, only the game link.

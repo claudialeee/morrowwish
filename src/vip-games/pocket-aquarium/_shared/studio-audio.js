@@ -10,7 +10,7 @@ const KEY='morrowwish-audio-enabled';
 let enabled=true;
 try{const stored=localStorage.getItem(KEY);enabled=stored===null?localStorage.getItem('lab-muted')!=='1':stored==='1'}catch{}
 let ctx=null,master=null,unlocked=false,voices=0,effects=0,control=null;
-const lang=()=>route==='pocket-aquarium'?(document.querySelector('.languages button.active')?.id==='zh'?'zh':'en'):(window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh')?'zh':'en');
+const lang=()=>window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh')?'zh':'en';
 const copy=()=>lang()==='zh'?(enabled?'音效：开':'音效：关'):(enabled?'Sound effects: On':'Sound effects: Off');
 function sync(){
  if(!control)return;
@@ -228,7 +228,43 @@ const mappings={
  // soft channel hiss — previously these keys fell through to the quiet UI blip.
  ultimate:[48,'crash'],ready:[84,'success'],beam:[66,'quiet'],charge:[60,'bounce']
 };
-function effect(kind='tap'){
+// Pocket Aquarium foley: water plops, gulps that climb with the combo, a sludge thud.
+function noise(t,duration,frequency,level,type='lowpass'){
+ try{
+  const length=Math.max(1,Math.floor(ctx.sampleRate*duration)),buffer=ctx.createBuffer(1,length,ctx.sampleRate),arr=buffer.getChannelData(0);
+  for(let i=0;i<length;i++)arr[i]=Math.random()*2-1;
+  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  src.buffer=buffer;filter.type=type;filter.frequency.value=frequency;
+  gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(level,t+.01);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t);src.stop(t+duration+.005);
+ }catch{}
+}
+function aquarium(kind,p){
+ if(!enabled||!unlocked||!ctx)return;
+ const t=ctx.currentTime+.008,n=Number(p)||0;
+ switch(kind){
+ case 'aq_pick':tone(72+n*3,t,.06,'sine',.012);break;
+ case 'aq_drop':noise(t,.07,900+n*260,.03,'bandpass');tone(77+n*2,t+.01,.06,'sine',.010);break;
+ case 'aq_gulp':tone(60+n*2,t,.07,'triangle',.022);tone(67+n*2,t+.05,.11,'sine',.018);break;
+ case 'aq_quick':tone(88,t,.07,'sine',.012);tone(93,t+.05,.1,'sine',.010);break;
+ case 'aq_sludge':noise(t,.16,240,.05);tone(43,t,.14,'sine',.02);break;
+ case 'aq_hungry':tone(79,t,.07,'sine',.009);tone(84,t+.06,.09,'sine',.008);break;
+ case 'aq_warn':tone(76,t,.08,'triangle',.014);tone(71,t+.09,.12,'triangle',.013);break;
+ case 'aq_sulk':tone(62,t,.14,'triangle',.02);tone(57,t+.11,.24,'sine',.017);break;
+ case 'aq_puff':noise(t,.22,600,.06);tone(48,t,.16,'sine',.02);tone(55,t+.08,.12,'sine',.012);break;
+ case 'aq_snatch':noise(t,.08,1800,.035,'highpass');tone(52,t+.02,.1,'triangle',.022);break;
+ case 'aq_course':tone(79,t,.08,'sine',.016);tone(83,t+.06,.09,'sine',.015);tone(86,t+.12,.16,'triangle',.013);break;
+ case 'aq_join':tone(72,t,.1,'sine',.013);tone(76,t+.08,.1,'sine',.012);tone(79,t+.16,.18,'triangle',.011);break;
+ case 'aq_munch':noise(t,.05,500,.02);break;
+ case 'aq_empty':tone(57,t,.07,'triangle',.012);break;
+ case 'aq_clear':[72,76,79,84].forEach((m,i)=>tone(m,t+i*.09,.18,'sine',.02));for(let i=0;i<n;i++)tone(91+i*2,t+.45+i*.16,.2,'triangle',.014);break;
+ case 'aq_fail':tone(67,t,.13,'triangle',.022);tone(63,t+.1,.17,'sine',.02);tone(58,t+.24,.3,'sine',.018);break;
+ default:return;
+ }
+ effects++;
+}
+function effect(kind='tap',p){
+ if(String(kind).startsWith('aq_')){aquarium(kind,p);return;}
  if(combatKinds.has(kind)){combatSound(kind);return;}
  // Cat Bond's gentle layered gestures avoid beeps on every canvas movement.
  if(route==='cat-bond'&&['pet','rustle','paw','discover'].includes(kind)){
@@ -278,6 +314,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){stop()}els
 window.addEventListener('pagehide',stop);
 window.addEventListener('morrowwish-language-change',()=>setTimeout(sync,0));
 function onMetric(name,data){
+ // The aquarium plays its own feed, clear and fail sounds.
+ if(route==='pocket-aquarium'&&['feed_success','game_complete'].includes(name))return;
  switch(String(name||'').toLowerCase()){
  case 'game_complete':effect(route==='cat-bond'?'capture':(data?.reason==='dirty'||data?.grade==='D'?'end_fail':'complete'));break;
  case 'level_complete':case 'town_completed-win':case 'town_grade-a':case 'town_grade-s':effect('complete');break;
@@ -296,6 +334,7 @@ document.addEventListener('pointerdown',e=>{
  if(!enabled||!unlocked)return;
  const target=e.target;
  if(target.closest?.('[data-mw-audio], [data-mw-music], #sound, .lab-mute, #board'))return;
+ if(route==='pocket-aquarium'&&target.closest?.('canvas,.food'))return;
  if(target.closest?.('canvas')){if(route==='cat-bond')return;effect(route==='flip-dash'?'flip':route==='parcel-panic'?'sort':'bubble');return}
  if(target.closest?.('button,[role="button"]'))effect(route==='elsewhere'?'page':route==='tiny-town'?'build':'tap');
 },false);
@@ -317,7 +356,6 @@ function mount(){
     route==='pocket-aquarium'?document.querySelector('header'):route==='tiny-town'||route==='elsewhere'?document.querySelector('.top-actions'):document.querySelector('.scoreboard');
  if(holder)holder.appendChild(control);
  else{control.classList.add('mw-audio-fixed');css.textContent+='.mw-audio-fixed{position:fixed;right:14px;bottom:58px;z-index:9999}';document.body.appendChild(control)}
- if(route==='pocket-aquarium')document.querySelectorAll('.languages button').forEach(b=>b.addEventListener('click',()=>setTimeout(sync,0)));
-}
+ }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();

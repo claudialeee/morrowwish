@@ -31,7 +31,7 @@
    },
    'pocket-aquarium': {
      title:'Connecting Rainbows',zh:'彩虹相连',genre:'gentle world music',
-     url:'https://en.freepd.cn/api/music/576f726c642f436f6e6e656374696e67205261696e626f77732e6d7033',
+     url:'/pocket-aquarium/music/connecting-rainbows.mp3',
      volume:.11
    }
  };
@@ -44,9 +44,7 @@
  const KEY='morrowwish-music-enabled';
  let enabled=true;try{enabled=localStorage.getItem(KEY)!=='0'}catch{}
  let audio=null,button=null,gestureSeen=false,blocked=false,unavailable=false;
- const zh=()=>slug==='pocket-aquarium'?
-  (document.querySelector('.languages button.active')?.id==='zh'):
-  (window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh'));
+ const zh=()=>(window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh'));
  const label=()=>{
   if(!enabled)return zh()?'♫ 音乐：关':'♫ Music: Off';
   if(unavailable)return zh()?'♫ 音乐暂不可用':'♫ Music unavailable';
@@ -161,7 +159,7 @@
  window.addEventListener('pageshow',()=>{if(enabled)play()});
  window.addEventListener('pagehide',()=>{audio?.pause()});
  window.addEventListener('morrowwish-language-change',()=>setTimeout(sync,0));
- if(slug==='pocket-aquarium')document.addEventListener('click',e=>{if(e.target.closest?.('.languages'))setTimeout(sync,0)});
+ window.addEventListener('morrowwish-language-change',()=>setTimeout(sync,0));
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  if(enabled)play(); // Attempt immediately; browsers may require first user gesture.
  window.MorrowwishMusic={start:play,stop:pause,toggle,sync,switchScene,duckFor,status:()=>({scene,volume:audio?.volume??active().volume,
