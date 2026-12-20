@@ -38,7 +38,9 @@ function createSim(seed){
   // The first three parcels of the day teach one dock each, in order.
   let color=k<3?k:Math.floor(r()*3),kind="normal";const roll=r();
   if(k>=3){if(roll<c.wild)kind="wild";else if(roll<c.wild+c.express)kind="express";else if(roll<c.wild+c.express+c.mystery)kind="mystery";}
-  return {id:k,color,kind,p:0,revealed:kind!=="mystery",danger:false};
+  // The lane it falls down: left alone, it lands in that lane's dock. The first three start one lane off, so each needs a tap.
+  const chute=k<3?(k+1)%3:Math.floor(r()*3);
+  return {id:k,color,kind,chute,p:0,revealed:kind!=="mystery",danger:false};
  }
  const front=()=>s.parcels.reduce((a,p)=>!a||p.p>a.p?p:a,null);
  function miss(p,cause,dock){
@@ -47,8 +49,8 @@ function createSim(seed){
   emit({type:"miss",cause,dock,kind:p.kind,color:p.color,cost});
   if(s.returns>=MAX_RETURNS){s.phase="over";emit({type:"over"});}
  }
- function deliver(p,i,fromShelf){
-  const c=cfg(),perfect=p.p>=PERFECT,t=s.trucks[i];
+ function deliver(p,i,fromShelf,auto){
+  const c=cfg(),perfect=!auto&&!fromShelf&&p.p>=PERFECT,t=s.trucks[i];
   s.parcels=s.parcels.filter(x=>x!==p);
   s.streak++;s.stats.maxStreak=Math.max(s.stats.maxStreak,s.streak);
   const base=p.kind==="express"?30:p.kind==="normal"?10:15,mult=flow()*(perfect?2:1)*(s.shift>=SHIFTS.length?2:1);
@@ -56,11 +58,15 @@ function createSim(seed){
   s.stats.delivered++;s.inShift++;if(perfect)s.stats.perfects++;
   if(p.kind!=="normal")s.stats[p.kind]++;
   if(s.shift>=SHIFTS.length)s.stats.overtime++;else{s.dayDelivered++;if(perfect)s.dayPerfects++;}
-  emit({type:"sort",dock:i,perfect,gain,kind:p.kind,color:p.color,flow:flow(),fromShelf:!!fromShelf});
+  emit({type:"sort",dock:i,perfect,gain,kind:p.kind,color:p.color,flow:flow(),fromShelf:!!fromShelf,auto:!!auto});
   if(c.trucks){t.load++;if(!perfect)t.clean=false;
    if(t.load>=t.cap)depart(i,false);}
   if(s.inShift>=c.quota)clearShift();
  }
+ // A parcel nobody routed lands in the dock under its lane: right colour (or ★) is a plain delivery, otherwise a miss.
+ function land(p){const i=p.chute;p.revealed=true;
+  if(cfg().trucks&&s.trucks[i].away>0){miss(p,"closed",i);return;}
+  if(p.kind==="wild"||p.color===i)deliver(p,i,false,true);else miss(p,"drop",i);}
  function clearShift(){
   const bonus=100*(s.shift+1);s.score+=bonus;const healed=s.returns>0;s.returns=Math.max(0,s.returns-1);
   s.parcels=[];s.shelf=null;
@@ -86,7 +92,7 @@ function createSim(seed){
     p.p+=v*dt;
     if(!p.revealed&&p.p>=REVEAL){p.revealed=true;emit({type:"reveal",color:p.color});}
     if(!p.danger&&p.p>=DANGER){p.danger=true;if(p===front())emit({type:"danger"});}
-    if(p.p>=1){miss(p,"drop",-1);if(s.phase!=="play")return;}
+    if(p.p>=1){land(p);if(s.phase!=="play")return;}
    }
   },
   route(i){

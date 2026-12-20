@@ -126,7 +126,7 @@ const factory=G[id];G[id]=()=>{const m=factory();return{init(l){m.init(l);},tick
     }
     fxDraw();c.restore();
   }else fxDraw();
-  if(shake)c.restore();},down(x,y){m.down?.(x,y);},up(x,y){m.up?.(x,y);},move(x,y){m.move?.(x,y);},key(k){m.key?.(k);},get sim(){return m.sim;}};};
+  if(shake)c.restore();},down(x,y){m.down?.(x,y);},up(x,y){m.up?.(x,y);},move(x,y){m.move?.(x,y);},key(k){m.key?.(k);},get sim(){return m.sim;},get layout(){return m.layout;}};};
 mode=G[id]();mode.init(1);document.getElementById("best").textContent=localStorage.getItem("arcade-high-"+id)||"0";document.querySelector(".score-chip:last-of-type span")?.textContent;
 // Always show the instructions first, even for returning players.
  // No countdown, falling parcels or hazards are advanced until START is clicked.
@@ -136,9 +136,9 @@ function showReadyScreen(){
  document.getElementById("overlay-kicker").textContent=zh?"玩法说明":"HOW TO PLAY";
  overTitle.textContent=names[id]||document.querySelector(".game-title")?.textContent||id;
  overDesc.textContent=zh?
-  (id==="parcel-panic"?"包裹沿传送带滑下来，点和它同色的装货口"+(matchMedia("(pointer:coarse)").matches?"":"（或按 1、2、3）")+"。在金色区域里分拣记「完美」。今天有五个班次，退货堆满就收工。":
+  (id==="parcel-panic"?"包裹顺着通道滑下来，没人管就会落进下面的装货口。点和包裹同色的装货口"+(matchMedia("(pointer:coarse)").matches?"":"（或按 1、2、3）")+"，把它送对地方。在金色标记之间分拣记「完美」。今天有五个班次，退货堆满就收工。":
    id==="flip-dash"?"点击画面或按空格键切换重力，避开粉色障碍。坚持越久，得分越高。":document.body.dataset.instructions):
-  (id==="parcel-panic"?"Parcels ride the belt. Tap the dock with the same colour"+(matchMedia("(pointer:coarse)").matches?"":" (or press 1, 2, 3)")+". Sort inside the gold zone for PERFECT. Five shifts today; a full returns pile ends the run.":document.body.dataset.instructions);
+  (id==="parcel-panic"?"Parcels slide down the lanes and land in the dock below if left alone. Tap the dock with the parcel's colour"+(matchMedia("(pointer:coarse)").matches?"":" (or press 1, 2, 3)")+" to send it there. Sort between the gold marks for PERFECT. Five shifts today; a full returns pile ends the run.":document.body.dataset.instructions);
  goBtn.textContent=zh?"开始上班":"START SHIFT";
  goBtn.style.display="";
  goBtn.onclick=()=>window.start();
