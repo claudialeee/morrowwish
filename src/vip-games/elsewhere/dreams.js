@@ -89,6 +89,7 @@ const V={
  nextTry:L("下一张可以试：","Try next: "),
  complete:L("这一生的 10 张明信片全部集齐。","All 10 postcards of this life collected."),
  almost:L("差一点：「%t」","Almost: “%t”"),
+ finaleShort:L("你伸手去够它，可这一生攒下的%r还不够，这一幕停在了半路。","You reach for it, but this life hasn't built enough %r yet, and the moment stops halfway."),
  recapAlmost:L("这一生差一点就走到了这一步","This life fell just short of it"),
  shortBy:L("这一生分得太散：攒得最多的%r也只有 %m 点，至少要 3 点才能收下它的明信片。多选几次同一种收获就能做到。","This life was spread thin: your top strength, %r, had only %m; its postcard needs 3. Choose the same kind more often."),
  legendNeed:L("传奇结局需要：最多的那一项至少 4 点，并找到第 3–5 幕藏着的 ✦。","Legendary needs 4 of your top strength and the hidden ✦ in moments 3–5."),
@@ -372,10 +373,13 @@ function renderStage(){
  const sceneQuestion=esc(T(s.prompt||Q.choice));
  const clue=state.secret?'<span class="case-secret-found">'+Qe("secret")+' · '+esc(T(story(state.id).secret))+'</span>':'';
  const historyHint=''; // One causal bridge supersedes repetitive recaps
+ // A final pick that falls short must not narrate the win the ending then denies.
+ const short=i===4&&result?outcome(state.scores,state.history.map(c=>c.gain),state.secret):null;
+ const resultText=short?.quality==="cost"?fill(T(V.finaleShort),{r:esc(T(localResource(short.kind)))}):result?esc(T(result.result)):"";
  const actions=sealed?
   '<div class="reveal-cta"><button class="big-btn" type="button" data-twist>'+Qe("reveal")+' ✧</button></div>':
   result?
-   '<div class="impact"><span>'+Qe("result")+'</span><strong class="life-choice-made">'+esc(T(result.title))+'</strong><p>'+esc(T(result.result))+'</p>'+echoLine(i)+badge(result.gain)+'<button class="big-btn" type="button" data-continue>'+(i===4?Qe("endingNext"):Qe("next"))+' →</button></div>':
+   '<div class="impact"><span>'+Qe("result")+'</span><strong class="life-choice-made">'+esc(T(result.title))+'</strong><p>'+resultText+'</p>'+echoLine(i)+badge(result.gain)+'<button class="big-btn" type="button" data-continue>'+(i===4?Qe("endingNext"):Qe("next"))+' →</button></div>':
    '<div class="choices-label life-specific-question">'+sceneQuestion+'</div>'+((i===1||i===2)&&window.ELSEWHERE_ECHOES?.[state.id]?.[state.route]?'<p class="echo-ahead">'+esc(T(V.echoAhead))+'</p>':'')+lifeAhead(i)+'<div class="choices">'+state.shuffle[i].map((n,slot)=>[s.choices[n],n,slot]).map(([a,n,slot])=>'<button class="choice" type="button" data-choice="'+n+'"><span class="choice-num">0'+(slot+1)+'</span><strong>'+esc(T(a.title))+choiceHint(a,i)+'</strong><span aria-hidden="true">↗</span>'+'</button>').join("")+'</div>';
  const cover=sealed?'<button class="twist-curtain" type="button" data-twist aria-label="'+Qe("reveal")+'"><span class="curtain-eye">✧</span><small>'+Qe("twist")+'</small><strong>'+Qe("reveal")+'</strong><span aria-hidden="true">↗</span></button>':'';
  const secretButton=!sealed&&i>=2&&!(i===4&&state.selected!==null)?'<button class="secret-pin '+(state.secret?"is-found":"")+'" type="button" data-secret aria-label="'+Qe("findSecret")+'" title="'+Qe("findSecret")+'">✦</button>':'';
