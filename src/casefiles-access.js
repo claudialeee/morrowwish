@@ -356,7 +356,7 @@ function caseCatalogReturn(raw,content,selected=false) {
 }
 const mwRole=u=>{const r=u.searchParams.get('role');return r==='a'||r==='b'?'?role='+r:''};
 // casefiles12 route: separate 12-case collection, isolated from the 24-case library
-const CASE_TOP12=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c16'];
+const CASE_TOP12=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c25'];
 async function handleCasefilesCatalog(request,env,content,views,selected=false) {
   const u0=new URL(request.url);
   if(/^\/casefiles1[02](\/|$)/.test(u0.pathname)){

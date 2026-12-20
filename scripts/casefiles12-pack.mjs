@@ -18,7 +18,7 @@ import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {CASEFILES_VIEWS} from '../src/casefiles-views.js';
 
-export const CASEFILES12_ORDER=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c16'];
+export const CASEFILES12_ORDER=['c22','c13','c12','c02','c07','c15','c11','c04','c03','c23','c09','c25'];
 export const shardFile=slug=>{
   const i=CASEFILES12_ORDER.indexOf(slug);
   if(i<0)throw Error('not a twelve-case slug: '+slug);
