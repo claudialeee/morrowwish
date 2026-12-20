@@ -861,6 +861,7 @@ html.mw-fs-active[data-mw-fullscreen-game="tiny-town"] .app{overflow:hidden!impo
  .app .map-panel,.app .world{flex:0 0 auto}
  .app .board{height:min(calc(100vw - 34px),330px)!important;width:min(calc(100vw - 34px),330px)!important}
  .app .overlay,.app #freedomModal,.app .town-inspector{position:fixed}
+ html.mw-fs-active[data-mw-fullscreen-game="tiny-town"] .app{overflow-y:auto!important}
 }
 /* VIP: the settings dock floats above everything; keep it off the open information panel. */
 body:has(#townInspector:not([hidden])) #mw-game-settings{visibility:hidden!important}

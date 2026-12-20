@@ -316,7 +316,11 @@ function renderPeople(){
  const p=shouldPromise(S.day);
  $('petition').innerHTML=p?'<b>💌 '+t('A neighbor has a dream','邻居的自由心愿')+'</b><span>'+t(p.en,p.zh)+'</span><small>'+t('Make it happen for a bonus. Or follow your own dream.','实现会有额外惊喜；不做也没关系。')+'</small>':'<b>✨ '+t('Build a town with personality','打造有自己性格的小镇')+'</b><span>'+t('Your neighbors have feelings and opinions.','居民会对每个愿望做出不同反应。')+'</span>';
  const request=$('requestNotice');
- if(request){request.hidden=!p||S.ended||!S.started;if(p)request.textContent='💌 '+t(p.en,p.zh)+' · '+t('do it today: imagination +17, harmony +1','今天做到：想象力 +17、友爱 +1');}
+ if(request){
+  const kept=p&&S.promiseHistory.find(h=>h.day===S.day);
+  request.hidden=!p||S.ended||!S.started||(kept&&!kept.success);
+  if(p)request.textContent='💌 '+t(p.en,p.zh)+' · '+(kept?t('✓ kept: imagination +17, harmony +1','✓ 已兑现：想象力 +17、友爱 +1'):p.passes()?t('✓ already true, counts tonight: imagination +17, harmony +1','✓ 已经做到，今天结算：想象力 +17、友爱 +1'):t('town total by tonight: imagination +17, harmony +1','今天结束前全镇做到：想象力 +17、友爱 +1'));
+ }
  $('moveWish').hidden=S.day<3||S.ended||S.relocateUsed;
  $('moveWish').textContent=S.relocateFrom===null?t('↔ Move one building (once per town)','↔ 免费搬迁一次建筑'):t('Choose an empty plot to move here','点击空地完成搬迁');
  $('moveWish').classList.toggle('chosen',selected==='relocate');
@@ -600,11 +604,12 @@ function place(pos){
  S.wonder+=effect.wonder;
  S.peace=Math.min(10,Math.max(0,S.peace+effect.peace));
  if(effect.cozy)S.lastComfortDay=S.day;
- processResidents(card);
- const door=nextDoor(card.id,pos);
+ const door=nextDoor(card.id,pos);let doorLoss=0;
  door.fans.forEach(i=>{S.moods[i]=Math.min(6,S.moods[i]+1);S.wonder+=4;});
- door.critics.forEach(i=>{S.moods[i]=Math.max(0,S.moods[i]-1);S.peace=Math.max(0,S.peace-1);});
- sfx(matches.length?'combo':'build');
+ door.critics.forEach(i=>{S.moods[i]=Math.max(0,S.moods[i]-1);if(S.peace>0){S.peace--;doorLoss++;}});
+ processResidents(card);
+ // The first combination's chime comes from the town_first-club metric hook in studio-audio.
+ if(!matches.length)sfx('build');else if(S.found.length)sfx('combo');
  if(door.critics.length)setTimeout(()=>sfx('bad'),220);
  activateLegendaryPower(card,effect.power,effect);
  if(S.day===1)send('town_started',{week:1});
@@ -628,10 +633,10 @@ function place(pos){
   const line=scenes[card.id]||[card.en+' found its place in town.',card.zh+'在小镇有了自己的位置。'];
   news((happy?happy.face+' ':'')+line[0],(happy?happy.face+' ':'')+line[1]);
  }
- if(door.critics.length){const r=residents[door.critics[0]];news(r.face+' '+r.name+' can’t relax: '+card.en+' is right next door. Harmony −'+door.critics.length+'.',r.face+' '+r.name+' 没法安心：'+card.zh+'就建在家门口。友爱 −'+door.critics.length+'。');}
+ if(door.critics.length){const r=residents[door.critics[0]];news(r.face+' '+r.name+' can’t relax: '+card.en+' is right next door.'+(doorLoss?' Harmony −'+doorLoss+'.':''),r.face+' '+r.name+' 没法安心：'+card.zh+'就建在家门口。'+(doorLoss?'友爱 −'+doorLoss+'。':''));}
  else if(door.fans.length){const r=residents[door.fans[0]];news(r.face+' '+r.name+' loves having '+card.en+' next door! Imagination +'+4*door.fans.length+'.',r.face+' '+r.name+' 超喜欢家门口的'+card.zh+'！想象力 +'+4*door.fans.length+'。');}
  const gained=discoverLegends();
- if(gained.length)setTimeout(()=>sfx('discover'),260);
+ if(gained.length&&!overlays.some(o=>o.kind==='legendaryBuild'&&o.card===card))setTimeout(()=>sfx('discover'),260);
  gained.forEach(l=>overlays.push({kind:'legend',legend:l}));
  updatePromise(S.day);
  if(S.day===3||S.day===5)overlays.push({kind:'event',day:S.day});
