@@ -58,7 +58,7 @@ const renderLibrary=(selected,meta)=>{const entries=selected?selected.map(slug=>
 // (two plain questions per side, story-only recap); both share one page layout.
 const twelve=(()=>{
 const NUM=['第一幕','第二幕','第三幕'],BOOK={A:'甲本',B:'乙本'},ORD=['第一题','第二题'];
-const RULE={1:'两人各拿一部手机，一人查一本，别看对方的屏幕。每一幕各答一题，答案要靠两人的证物对上。',2:'两人各拿一部手机，一人查一本，别看对方的屏幕。每一幕各答两题，答案要靠两人的证物对上。'};
+const RULE={1:'两个人各拿一部手机，一人一本，别看对方的屏幕。每一幕都有题要答，光看自己那本答不出来，得跟搭档对一对。',2:'两个人各拿一部手机，一人一本，别看对方的屏幕。每一幕都有题要答，光看自己那本答不出来，得跟搭档对一对。'};
 const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(16).padStart(8,'0');};
 const optionId=(slug,act,role,kind,index,text)=>fnv([slug,act,role,kind,index,text].join('|'));
 const prng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -114,161 +114,126 @@ const SERIF='"Songti SC","Noto Serif CJK SC","Source Han Serif SC",STSong,SimSun
 const flat=s=>s.replace(/\n\s*/g,'');
 const BASE_CSS=flat(`
 *{box-sizing:border-box}
-html{color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--brief-h,0px) + 8px)}
-body{margin:0;min-height:100vh;background:#1b1618 radial-gradient(ellipse at 72% -140px,#4b2e2c,#1b161800 62%) no-repeat;color:#f3e6d8;font:16px/1.75 ${SANS};overflow-wrap:anywhere}
-.wrap{max-width:46rem;margin:0 auto;padding:4px max(14px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+html{color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:#1b1618;color:#eee0d2;font:17px/1.85 ${SANS};overflow-wrap:anywhere}
+.wrap{max-width:42rem;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 h1,h2,h3,h4{margin:0;font-family:${SERIF};font-weight:700;letter-spacing:.02em}
-a{color:#f2c8a6}
+a{color:#efc29f}
 :focus-visible{outline:3px solid #f0a97c;outline-offset:2px}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:52px}
-.case-directory{display:inline-flex;align-items:center;min-height:44px;color:#f3d3b6;font-size:15px;font-weight:650;text-decoration:none}
-.hero{position:relative;overflow:hidden;aspect-ratio:3/2;width:100%;border:1px solid #5d4540;border-radius:12px;background:#2d2225}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:60px;margin:0 0 28px;border-bottom:1px solid #362b2d}
+.case-directory{display:inline-flex;align-items:center;min-height:44px;color:#e8c6a9;font-size:15px;text-decoration:none}
+.genre{margin:0 0 6px;font-size:13px;letter-spacing:.16em;color:#d9ab8b}
+.hero{position:relative;overflow:hidden;aspect-ratio:3/2;width:100%;margin:22px 0 0;border-radius:10px;background:#2a2124}
 .hero img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
-.case-head .hero{aspect-ratio:auto;height:clamp(170px,62vw,340px)}
-.genre{margin:0 0 2px;font-size:13px;letter-spacing:.14em;color:#f3d2b4}
+.label{margin:0 0 10px;font-family:${SANS};font-size:13px;font-weight:650;letter-spacing:.16em;color:#d9ab8b}
+@media(max-width:359px){.wrap{padding-left:14px;padding-right:14px}body{font-size:16px}}
 `);
 const ROLE_CSS=BASE_CSS+flat(`
-.chip{margin-left:auto;padding:2px 11px;border:1px solid #8b6b5e;border-radius:999px;background:#2a2124;color:#f7e5d2;font-size:13px;white-space:nowrap}
-.swap{display:inline-flex;flex:none;align-items:center;min-width:44px;min-height:44px;padding:0 6px;color:#e9b994;font-size:14px;text-underline-offset:3px}
-.case-head{display:grid;gap:12px;margin:2px 0 0}
-.head-text h1{font-size:clamp(1.55rem,6.6vw,2.4rem);line-height:1.25;color:#fff7ec}
-.head-text .lead{margin:8px 0 0;color:#f0e0d0;font-size:16px;line-height:1.85}
-.identity{margin:12px 0 0;padding:12px 14px;border:1px solid #4f3c39;border-left:3px solid #c67b5e;border-radius:10px;background:#271f22}
+.chip{margin-left:auto;color:#f0d8c2;font-size:14px;white-space:nowrap}
+.swap{display:inline-flex;flex:none;align-items:center;min-width:44px;min-height:44px;color:#e3b28f;font-size:14px;text-underline-offset:3px}
+.case-head h1{font-size:clamp(1.7rem,6.4vw,2.5rem);line-height:1.25;color:#fff4e8}
+.overview{margin:26px 0 0}
+.overview .lead{margin:0}
+.identity{margin:20px 0 0;padding:2px 0 2px 16px;border-left:2px solid #b8705a}
 .identity p{margin:0}
 .who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;margin-bottom:4px}
 .who b{font-size:17px;color:#fbe7d2}
-.who span{font-size:13px;color:#dcb79b}
-.brief{position:sticky;top:0;z-index:5;margin:14px 0 0;border-bottom:1px solid #4a3835;background:#1d1719;box-shadow:0 8px 16px -12px #000}
-.brief-bar{display:flex;align-items:center;gap:10px;min-height:52px}
-.brief-btn{flex:none;min-height:44px;padding:6px 14px;border:1px solid #8d6c60;border-radius:999px;background:#2f2528;color:#f6dcc6;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
-.brief-btn:after{content:" ▾"}
-.brief-btn[aria-expanded="true"]:after{content:" ▴"}
-.brief-label{display:none;flex:none;color:#f3d2b4;font-size:13px;letter-spacing:.12em}
-.brief-now{min-width:0;overflow:hidden;color:#e8cdb6;font-size:14px;text-overflow:ellipsis;white-space:nowrap}
-.brief-body{display:none;max-height:min(60vh,26rem);overflow:auto;padding:0 2px 12px;color:#f0e0d0;font-size:15px;line-height:1.75;overscroll-behavior:contain}
-.brief.open .brief-body{display:block}
-.brief-body p{margin:0}
-.brief-body .brief-me{margin-top:6px;color:#e6d0bd}
-.brief-me b{margin-right:8px;color:#fbe7d2}
-.progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
-.progress button{min-width:0;min-height:58px;padding:7px 8px;border:1px solid #6b524c;border-radius:9px;background:#2a2124;color:#eedccd;font:inherit;line-height:1.3;text-align:left;cursor:pointer}
-.progress .n{display:block;font-size:12px;letter-spacing:.08em;color:#d9b597}
-.progress .t{display:block;margin-top:2px;font-size:13.5px}
-.progress .active{border-color:#e6ab88;background:#5d3934;color:#fff5e8}
-.progress .active .n{color:#ffd9bb}
+.who span{font-size:14px;color:#cdb3a0}
+.progress{display:flex;margin:44px 0 0;border-bottom:1px solid #3a2e30}
+.progress button{flex:1 1 0;min-width:0;min-height:58px;margin:0 0 -1px;padding:8px 6px 10px 0;border:0;border-bottom:2px solid transparent;background:none;color:#cbb3a1;font:inherit;line-height:1.35;text-align:left;cursor:pointer}
+.progress .n{display:block;font-size:12px;letter-spacing:.12em}
+.progress .t{display:block;margin-top:2px;font-size:15px;color:#e6d4c3}
+.progress .active{border-bottom-color:#e0a07e;color:#ffd6b6}
+.progress .active .t{color:#fff4e8;font-weight:650}
 .progress .done .n:after{content:" ✓";color:#a9e0bd}
-.progress button:disabled{opacity:.5;cursor:not-allowed}
+.progress button:disabled{opacity:.45;cursor:not-allowed}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#task{padding:16px 14px 18px;border:1px solid #5b4440;border-radius:14px;background:#2a2023}
-.phase{margin:0;font-size:13px;letter-spacing:.08em;color:#e5bb99}
-#task h2{margin:2px 0 6px;font-size:1.42rem;line-height:1.35;color:#fcefdf}
-.scene{margin:0 0 6px;color:#e6d2c0;font-size:15px;line-height:1.7}
-.task-grid{display:grid;gap:4px}
-.col-label{margin:14px 0 0;font-size:13px;letter-spacing:.1em;color:#d9b597}
-.paper{margin:8px 0 12px;border:1px solid #cfb08e;border-radius:6px;background:#f4e8d4;color:#2e231f;box-shadow:0 10px 24px #0007}
-.paper-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:11px 14px 9px;border-bottom:1px dashed #b8946f}
-.paper-head .kind{padding:0 6px;border:1px solid #b66d5c;border-radius:3px;color:#8a3d31;font-size:12px;line-height:1.6;letter-spacing:.1em}
-.paper-head h3{font-size:1.12rem;line-height:1.4;color:#33231e}
-.paper-body{padding:10px 14px 12px;font-size:16px;line-height:1.85}
-.paper-body p{margin:0 0 .8em}
+#task{margin:34px 0 0}
+.phase{margin:0;font-size:13px;letter-spacing:.16em;color:#d9ab8b}
+#task h2{margin:4px 0 0;font-size:clamp(1.45rem,5.4vw,1.9rem);line-height:1.3;color:#fff4e8}
+.scene{margin:12px 0 0;color:#dcc7b5}
+.to-brief{display:inline-flex;align-items:center;min-height:44px;color:#dfa887;font-size:14px;text-underline-offset:3px}
+.block{margin:34px 0 0}
+.paper+.paper{margin-top:30px}
+.paper-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 10px}
+.paper-head .kind{padding:0 6px;border:1px solid #8a5a4b;border-radius:3px;color:#e3a98a;font-size:12px;line-height:1.7;letter-spacing:.1em}
+.paper-head .from{color:#bfa492;font-size:13px}
+.paper-head h3{font-size:1.18rem;line-height:1.45;color:#fbeee0}
+.paper-body{padding:0 0 0 16px;border-left:2px solid #4b3b3b}
+.paper-body p{margin:0 0 1em}
 .paper-body>:last-child{margin-bottom:0}
-.paper-body table{width:100%;margin:.2em 0 .9em;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.5}
-.paper-body th,.paper-body td{padding:6px 7px;border:1px solid #c7a888;text-align:left;vertical-align:top}
-.paper-body th{background:#e7d3b9;color:#3b2a24}
-.paper-body tbody tr:nth-child(even) td{background:#efe0c9}
-.earlier{margin:6px 0 4px;padding-top:6px;border-top:1px solid #4d3a37}
-.earlier>p{margin:6px 0 2px;font-size:13px;letter-spacing:.06em;color:#d9b597}
-.earlier details{border-bottom:1px solid #3f302e}
-.earlier summary{display:flex;align-items:center;min-height:44px;color:#f2d6bd;font-size:15px;cursor:pointer}
-.note{margin:10px 0 0;color:#e8d3c1;font-size:15px}
-#quiz{margin:8px 0 0}
-#quiz fieldset{min-width:0;margin:0 0 12px;padding:0;border:0}
-#quiz legend{margin:0 0 8px;padding:0;color:#fbeedd;font-size:1.04rem;font-weight:700;line-height:1.5}
-#quiz fieldset.q+fieldset.q{margin-top:20px}
-.choice{display:flex;align-items:flex-start;gap:10px;min-height:48px;margin:0 0 8px;padding:11px 12px;border:1px solid #7a5e56;border-radius:9px;background:#352a2d;color:#f7e9da;line-height:1.55;cursor:pointer}
-.choice input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:#e3a07c}
-.choice:has(input:checked){border-color:#f1b38e;background:#4f3531;box-shadow:inset 3px 0 #f1b38e}
+.paper-body table{width:100%;margin:.2em 0 1em;border-collapse:collapse;table-layout:fixed;font-size:15px;line-height:1.55}
+.paper-body th,.paper-body td{padding:7px 8px;border:1px solid #4b3b3b;text-align:left;vertical-align:top}
+.paper-body th{background:#2a2124;color:#fbeee0}
+#quiz{margin:0}
+#quiz fieldset{min-width:0;margin:0;padding:0;border:0}
+#quiz fieldset+fieldset{margin-top:30px}
+#quiz legend{margin:0 0 10px;padding:0;color:#fbeee0;font-weight:650;line-height:1.6}
+#quiz legend .ord{display:block;color:#d9ab8b;font-size:12px;font-weight:650;letter-spacing:.14em}
+.choice{display:flex;align-items:flex-start;gap:12px;min-height:48px;margin:0 0 8px;padding:11px 14px;border:1px solid #4b3b3b;border-radius:8px;color:#eee0d2;line-height:1.6;cursor:pointer}
+.choice:hover{border-color:#7a5e56}
+.choice input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:#e3a07c}
+.choice:has(input:checked){border-color:#e0a07e;background:#2b2023}
 .choice:focus-within{outline:2px solid #f0a97c;outline-offset:2px}
-.primary{display:block;width:100%;min-height:50px;margin:16px 0 0;padding:10px 14px;border:0;border-radius:10px;background:#d08061;color:#1e1210;font:inherit;font-size:17px;font-weight:750;cursor:pointer}
-.ghost{min-height:44px;padding:8px 14px;border:1px solid #8d6c60;border-radius:9px;background:#2f2528;color:#f2dccb;font:inherit;font-size:15px;cursor:pointer}
+.primary{display:block;width:100%;min-height:50px;margin:22px 0 0;padding:10px 24px;border:0;border-radius:8px;background:#cf8463;color:#1e1210;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.ghost{min-height:44px;padding:8px 16px;border:1px solid #6b5048;border-radius:8px;background:none;color:#f0dccb;font:inherit;font-size:15px;cursor:pointer}
 .ghost:disabled{opacity:.6;cursor:default}
-.ghost.hot{border-color:#f5b583;background:#61402f;color:#fff3e4;font-weight:700;box-shadow:0 0 0 3px #f5b58340}
-.feedback{margin:12px 0 0}
-.feedback.bad,.feedback.good{padding:10px 12px;border-radius:9px}
-.feedback.bad{border:1px solid #a9594f;background:#4b2725;color:#ffdcd2}
-.feedback.good{border:1px solid #538d6b;background:#1f3a2c;color:#d6f3df;font-weight:700}
-.hint{margin:12px 0 0}
-.hint-text p{margin:8px 0 0;padding:9px 12px;border-radius:9px;background:#352a2d;color:#f4e3d0;font-size:15px}
-.mine{margin:10px 0 0;padding:10px 12px;border-radius:9px;background:#33272a}
+.ghost.hot{border-color:#f5b583;color:#fff3e4;font-weight:700;box-shadow:0 0 0 3px #f5b58340}
+.feedback{margin:14px 0 0}
+.feedback.bad,.feedback.good{padding:10px 14px;border-left:3px solid}
+.feedback.bad{border-color:#c46a5c;background:#2e1d1d;color:#ffd9cf}
+.feedback.good{border-color:#5fa57c;background:#1c2a22;color:#d6f3df;font-weight:700}
+.note{margin:14px 0 0;color:#d9c4b2;font-size:15px}
+.hint{margin:14px 0 0}
+.hint-text p{margin:10px 0 0;padding:2px 0 2px 14px;border-left:2px solid #6b5048;color:#efdfcf;font-size:16px}
+.mine{margin:12px 0 0}
 .kv{margin:4px 0}
-.kv b{display:inline-block;margin-right:8px;padding:0 6px;border-radius:4px;background:#5a3c35;color:#ffe9d6;font-size:13px}
-.reveal{margin:22px 0 0;padding:20px 16px 18px;border:1px solid #cfb08e;border-radius:14px;background:#f4e8d4;color:#2e231f;box-shadow:0 12px 30px #0008}
-.reveal h2{font-size:1.55rem;color:#4f2a22}
-.reveal h3{margin:20px 0 8px;padding-top:14px;border-top:1px solid #d6bc9e;font-size:1.15rem;color:#5b2f25}
-.reveal p{margin:0 0 .85em;line-height:1.85}
-.rv-ending p{white-space:pre-line}
+.kv b{display:inline-block;margin-right:8px;padding:0 7px;border-radius:4px;background:#4b3330;color:#ffe9d6;font-size:13px;font-weight:650}
+#task .ghost,#task .primary{margin-top:16px}
+.notes{margin:52px 0 0;padding-top:28px;border-top:1px solid #362b2d}
+.notes h2{font-size:1.2rem;color:#fbeee0}
+.notes .tip{margin:2px 0 12px;color:#bfa898;font-size:14px}
+.notes textarea{display:block;width:100%;min-height:10rem;padding:12px 14px;border:1px solid #6b5048;border-radius:8px;background:#221b1d;color:#f6e8da;font:inherit;font-size:16px;line-height:1.75;resize:vertical}
+.notes textarea::placeholder{color:#9c8677}
+.notes textarea:focus{border-color:#e0a07e;outline:0;box-shadow:0 0 0 3px #e0a07e40}
+.foot{margin:28px 0 0}
+.reveal{margin:56px 0 0;padding-top:34px;border-top:1px solid #4b3b3b}
+.reveal h2{font-size:1.75rem;color:#fff4e8}
+.reveal h3{margin:36px 0 12px;font-size:1.2rem;color:#f0c3a0}
+.reveal p{margin:0 0 1em}
 .reveal ul,.reveal ol{margin:0;padding:0;list-style:none}
-.reveal li{margin:0 0 10px;padding:0 0 10px;border-bottom:1px dashed #d3b797}
-.reveal li:last-child{margin-bottom:0;border-bottom:0}
-.reveal li b{display:block;color:#6b3226;font-size:15px}
+.reveal li{margin:0;padding:12px 0;border-top:1px solid #362b2d}
+.reveal li b{display:block;color:#fbe7d2}
 .reveal li span{display:block}
 .timeline{counter-reset:t}
-.timeline li{position:relative;padding-left:32px}
-.timeline li:before{counter-increment:t;content:counter(t);position:absolute;left:0;top:3px;width:22px;height:22px;border-radius:50%;background:#7b3e33;color:#fff1e3;font-size:12px;line-height:22px;text-align:center}
-.fore .planted{display:inline-block;margin:2px 0 4px;padding:0 7px;border-radius:4px;background:#ead6bb;color:#6d3a2d;font-size:12px}
-.review{margin:10px 0 0;padding:11px 12px;border:1px solid #d5b896;border-radius:9px;background:#ecdcc3}
-.review .label{margin:0;color:#7d3d30;font-size:12px;letter-spacing:.08em}
-.review h4{margin:3px 0 6px;color:#33231e;font-size:1.02rem;line-height:1.5}
-.review .kv{margin:3px 0}
-.review .kv b{background:#7b3e33}
-.review .reasoning{margin:8px 0 0;color:#3c2e28;line-height:1.8}
-.reveal .credit{margin:16px 0 0;color:#6d5246;font-size:13px}
-.foot{display:grid;gap:12px;margin:28px 0 0;padding-top:16px;border-top:1px solid #4a3835}
-.notes summary{display:flex;align-items:center;min-height:44px;color:#e9caae;cursor:pointer}
-.notes textarea{display:block;width:100%;min-height:110px;margin:4px 0 0;padding:10px 12px;border:1px solid #7c5f56;border-radius:9px;background:#231b1e;color:#f6e8da;font:inherit;font-size:16px;line-height:1.6;resize:vertical}
-#reset{justify-self:start}
-@media(min-width:760px){.wrap{padding-top:10px}#task{padding:20px 22px 22px}.reveal{padding:26px 26px 22px}}
-@media(min-width:960px){
-.wrap{max-width:76rem}
-.case-head{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:26px;align-items:stretch}
-.case-head .hero{aspect-ratio:auto;height:auto;min-height:18rem}
-.head-text{align-self:center}
-.head-text .lead,.head-text .identity>p:not(.who){display:none}
-.brief-btn{display:none}
-.brief-label{display:block}
-.brief{display:grid;grid-template-columns:11rem minmax(0,1fr);column-gap:22px;align-items:start}
-.brief-bar{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:52px;padding:8px 0}
-.brief-now{white-space:normal}
-.brief .brief-body{display:block;max-height:none}
-.brief-body{columns:2;column-gap:28px;padding:10px 0;font-size:14px;line-height:1.7}
-.brief-body p{break-inside:avoid}
-.brief-body .brief-me{margin-top:0}
-.task-grid{grid-template-columns:minmax(0,7fr) minmax(0,6fr);gap:0 26px;align-items:start}
-.evidence,.ask{position:sticky;top:calc(var(--brief-h,56px) + 12px);max-height:max(12rem,calc(100vh - var(--brief-h,56px) - var(--tail-h,0px) - 24px));overflow:auto;padding:0 6px 4px 0}
-.reveal{max-width:52rem;margin-left:auto;margin-right:auto}
-}
+.timeline li{position:relative;padding-left:34px}
+.timeline li:before{counter-increment:t;content:counter(t);position:absolute;left:0;top:16px;width:22px;height:22px;border-radius:50%;background:#7b3e33;color:#fff1e3;font-size:12px;line-height:22px;text-align:center}
+.fore .planted{display:inline-block;margin:2px 0 4px;color:#d9ab8b;font-size:13px}
+.review{padding:18px 0;border-top:1px solid #362b2d}
+.review .label{margin:0 0 4px;font-size:12px}
+.review h4{margin:0 0 8px;color:#fbeee0;font-size:1.05rem;line-height:1.55}
+.review .reasoning{margin:8px 0 0;color:#e3d2c2}
+.reveal .credit{margin:28px 0 0;color:#bfa898;font-size:14px}
+@media(min-width:760px){.top{margin-bottom:36px}.case-head h1{font-size:2.5rem}}
 `);
 const START_CSS=BASE_CSS+flat(`
-.hero{aspect-ratio:auto;height:clamp(170px,62vw,340px)}
-.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#120d0f00 38%,#120d0fe6 100%)}
-.hero-text{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:14px 16px 13px}
-.hero .genre{text-shadow:0 1px 6px #000}
-.hero h1{font-size:clamp(1.55rem,6.6vw,2.5rem);line-height:1.22;color:#fff7ec;text-shadow:0 2px 14px #000c}
-.index{position:absolute;top:10px;right:10px;z-index:1;padding:3px 9px;border:1px solid #cc9b7e8c;border-radius:3px;background:#241a1fd9;color:#f7d8bb;font-size:12px;letter-spacing:.12em}
-.lead{margin:16px 0 0;color:#f4e6d8;font-size:17px;line-height:1.9}
-.invite{margin:16px 0 0;padding:10px 12px;border-radius:9px;background:#5d3934;color:#fff2e4;font-weight:700}
+.start-head h1{font-size:clamp(1.8rem,7vw,2.7rem);line-height:1.22;color:#fff4e8}
+.index{position:absolute;top:12px;right:12px;z-index:1;padding:2px 10px;border-radius:3px;background:#1b1618cc;color:#f7d8bb;font-size:12px;letter-spacing:.12em}
+.lead{margin:24px 0 0}
+.invite{margin:20px 0 0;padding:10px 14px;border-left:3px solid #e0a07e;background:#2b2023;color:#fff2e4;font-weight:700}
 .invite[hidden]{display:none}
-.pick{margin:22px 0 10px;color:#fbe9d6;font-size:1.25rem}
-.roles{display:grid;gap:10px}
-.role-card{display:block;padding:14px 14px 12px;border:1px solid #c9a888;border-radius:10px;background:#f2e4d0;color:#33251f;text-decoration:none;box-shadow:0 8px 22px #0006}
-.role-card .book{display:block;color:#8a3d31;font-size:12px;font-weight:700;letter-spacing:.14em}
-.role-card b{display:block;margin-top:2px;font-family:${SERIF};font-size:1.3rem;line-height:1.35}
-.role-card .tag{display:block;color:#6c4c40;font-size:14px}
-.role-card .id{display:block;margin-top:6px;color:#3c2c26;font-size:15px;line-height:1.7}
-.role-card .go{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:12px;border-radius:8px;background:#7f3f35;color:#fff3e5;font-weight:700}
-.role-card.invited{outline:3px solid #f0a97c;outline-offset:3px}
-.role-card.dim{opacity:.72}
-.rule{margin:18px 0 0;padding-top:12px;border-top:1px solid #4a3835;color:#dfc6b3;font-size:14px}
+.pick{margin:44px 0 14px;color:#fbe9d6;font-size:1.3rem}
+.roles{display:grid;gap:14px}
+.role-card{display:flex;flex-direction:column;padding:18px 18px 16px;border:1px solid #4b3b3b;border-radius:10px;color:#eee0d2;text-decoration:none}
+.role-card:hover{border-color:#8a5a4b}
+.role-card .book{display:block;color:#d9ab8b;font-size:12px;font-weight:650;letter-spacing:.16em}
+.role-card b{display:block;margin-top:4px;font-family:${SERIF};font-size:1.35rem;line-height:1.35;color:#fff4e8}
+.role-card .tag{display:block;color:#cdb3a0;font-size:14px}
+.role-card .id{display:block;flex:1;margin-top:8px;font-size:15px;line-height:1.75}
+.role-card .go{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:14px;border-radius:8px;background:#cf8463;color:#1e1210;font-weight:700}
+.role-card.invited{border-color:#e0a07e;box-shadow:0 0 0 3px #e0a07e40}
+.role-card.dim{opacity:.7}
+.rule{margin:34px 0 0;padding-top:16px;border-top:1px solid #362b2d;color:#cdb3a0;font-size:15px}
 @media(min-width:560px){.roles{grid-template-columns:1fr 1fr}}
 `);
 // In-page player. Kept as raw source text so the shipped page is byte-identical to the
@@ -314,9 +279,11 @@ function table(rows){
   t.append(head);if(body.children.length)t.append(body);
   return t;
 }
-function paper(card){
+function paper(card,from){
   const art=el('article','paper kind-'+card.kind),head=el('header','paper-head'),body=el('div','paper-body');
-  head.append(el('span','kind',KIND[card.kind]||'记录'),el('h3','',card.title));
+  head.append(el('span','kind',KIND[card.kind]||'记录'));
+  if(from)head.append(el('span','from',from));
+  head.append(el('h3','',card.title));
   const lines=String(card.body).split(/\r?\n/);let para=[];
   const flush=()=>{if(!para.length)return;const p=el('p');para.forEach((t,k)=>{if(k)p.append(el('br'));p.append(document.createTextNode(t));});body.append(p);para=[];};
   for(let k=0;k<lines.length;){
@@ -327,7 +294,7 @@ function paper(card){
   flush();art.append(head,body);
   return art;
 }
-function go(i){st.unlocked=Math.max(st.unlocked,Math.min(2,i));view=Math.min(2,i);save();render();fold();$('progress').scrollIntoView({block:'start'});}
+function go(i){st.unlocked=Math.max(st.unlocked,Math.min(2,i));view=Math.min(2,i);save();render();$('progress').scrollIntoView({block:'start'});}
 function drawProgress(){
   const nav=$('progress');nav.replaceChildren();
   ACTS.forEach((a,i)=>{
@@ -338,27 +305,26 @@ function drawProgress(){
     b.onclick=()=>{view=i;render();};
     nav.append(b);
   });
-  $('briefNow').textContent=NUM[view]+' · '+ACTS[view].title;
 }
+const toReveal=()=>{const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
 function onward(t,i){
   if(i<2&&st.unlocked>i){
     const next=el('button','ghost','翻到'+NUM[i+1]);next.type='button';next.id='next';next.onclick=()=>go(i+1);
     t.append(next);
   }else if(i<2){
-    const next=el('button','primary','搭档也答对了 · 进下一幕');next.type='button';next.id='next';next.onclick=()=>go(i+1);
+    const next=el('button','primary','搭档也答对了，进下一幕');next.type='button';next.id='next';next.onclick=()=>go(i+1);
     t.append(el('p','note','等搭档也答对，再一起进下一幕。'),next);
   }else if(!st.reveal){
-    const open=el('button','primary','搭档也答对了 · 看结案复盘');open.type='button';open.id='openReveal';
-    open.onclick=()=>{st.reveal=true;save();render();fold();const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
+    const open=el('button','primary','搭档也答对了，看结案复盘');open.type='button';open.id='openReveal';
+    open.onclick=()=>{st.reveal=true;save();render();toReveal();};
     t.append(el('p','note','等搭档也答对，再一起看结案复盘。'),open);
   }else{
-    const jump=el('button','ghost','翻到结案复盘');jump.type='button';
-    jump.onclick=()=>{fold();const r=$('reveal');if(r)r.scrollIntoView({block:'start'});};
+    const jump=el('button','ghost','看结案复盘');jump.type='button';jump.onclick=toReveal;
     t.append(jump);
   }
 }
 function solved(t,i){
-  const ok=el('p','feedback good',V2?'两题都答对了。':'答对了。');ok.id='solvedLine';ok.tabIndex=-1;
+  const ok=el('p','feedback good','都答对了。');ok.id='solvedLine';ok.tabIndex=-1;
   const mine=el('div','mine');
   if(V2)ACTS[i].questions.forEach((q,k)=>mine.append(kv(ORD[k],rightText2(i,k))));
   else mine.append(kv('结论',rightText(i,'a')),kv('理由',rightText(i,'r')));
@@ -381,7 +347,7 @@ function ask(t,i,q){
   const drawHints=()=>{
     const n=st.hints[i];
     ht.replaceChildren(...q.hints.slice(0,n).map((h,k)=>el('p','',(k?'提示二：':'提示一：')+h)));
-    hb.textContent=n>=2?'两条提示都在这里了':n?'再看一条提示':st.wrong[i]>=2?'卡住了，先看看提示':'卡住了？看提示';
+    hb.textContent=n>=2?'提示就这两条':n?'再看一条提示':st.wrong[i]>=2?'卡住了，看看提示吧':'卡住了？看提示';
     hb.disabled=n>=2;hb.classList.toggle('hot',st.wrong[i]>=2&&n<2);
   };
   hb.onclick=()=>{st.hints[i]=Math.min(2,st.hints[i]+1);save();drawHints();};
@@ -394,9 +360,9 @@ function ask(t,i,q){
     if(okA&&okR){st.solved[i]=true;save();render();const s=$('solvedLine');if(s)s.focus();return;}
     st.wrong[i]++;save();
     fb.className='feedback bad';
-    fb.textContent=okA?'结论没错，理由不对。想想是哪两样东西对上了，才能把它坐实。'
-      :okR?'理由选对了，可它推不出这个结论。顺着这条理由再往下想一步。'
-      :'结论和理由都还不对。先别急着换，问问'+DATA.partner+'：那一页上有什么，是你这页没有的？';
+    fb.textContent=okA?'结论对了，理由不对。想想是哪两样东西对上了，这结论才坐得实。'
+      :okR?'理由选对了，可推不出这个结论。顺着这条理由再往下想一步。'
+      :'结论和理由都不对。先别急着改，问问'+DATA.partner+'：那页上多了什么？';
     drawHints();
   };
 }
@@ -405,7 +371,7 @@ function ask2(t,i,qs){
   if(st.solved[i]){solved(t,i);return;}
   const form=el('form');form.id='quiz';form.noValidate=true;
   qs.forEach((q,k)=>{
-    const f=el('fieldset','q');f.id='q'+k;f.append(el('legend','',ORD[k]+'　'+q.prompt));
+    const f=el('fieldset','q');f.id='q'+k;const lg=el('legend');lg.append(el('span','ord',ORD[k]),document.createTextNode(q.prompt));f.append(lg);
     if(st.parts[i][k])f.append(kv('答对了',rightText2(i,k)));
     else for(const o of q.options){const l=el('label','choice'),input=el('input');input.type='radio';input.name='q'+k;input.value=o.id;l.append(input,el('span','',o.text));f.append(l);}
     form.append(f);
@@ -419,37 +385,40 @@ function ask2(t,i,qs){
     const open=[0,1].filter(k=>!st.parts[i][k]),picked={};
     for(const k of open){const p=form.querySelector('input[name="q'+k+'"]:checked');if(p)picked[k]=p.value;}
     const missing=open.filter(k=>!(k in picked));
-    if(missing.length){fb.className='feedback bad';fb.textContent=open.length>1&&missing.length===1?ORD[missing[0]]+'还没选。':open.length>1?'先把两道题都选上。':'先把'+ORD[open[0]]+'选上。';return;}
+    if(missing.length){fb.className='feedback bad';fb.textContent=open.length>1&&missing.length===1?ORD[missing[0]]+'还没选。':open.length>1?'两道题都选好了再交。':'先把'+ORD[open[0]]+'选上。';return;}
     const bad=[];
     for(const k of open){if(hash(pre2(i,k)+picked[k])===qs[k].check)st.parts[i][k]=true;else{st.misses[i][k]++;bad.push(k);}}
     st.solved[i]=st.parts[i][0]&&st.parts[i][1];save();
     if(st.solved[i]){render();const s=$('solvedLine');if(s)s.focus();return;}
     const stuck=bad.some(k=>st.misses[i][k]>=2);
-    flash=(bad.length>1?'两道题都还不对。':(open.length>1?ORD[1-bad[0]]+'答对了，':'')+ORD[bad[0]]+'还不对。')
-      +(stuck?'光凭你这几页定不下来，'+(bad.length>1?'这两题':'这一题')+'要用上'+DATA.partner+'那页上的东西：问问'+DATA.partner+'那页上写了什么。':'先别急着换，跟'+DATA.partner+'对一对各自那一页。');
+    flash=(bad.length>1?'两道题都不对。':(open.length>1?ORD[1-bad[0]]+'对了，':'')+ORD[bad[0]]+'不对。')
+      +(stuck?'光看你这本定不下来，得问问'+DATA.partner+'：这一幕的线索里写了什么？':'先别急着改，跟'+DATA.partner+'对一对手上的线索。');
     render();const f=$('feedback');if(f)f.focus();
   };
 }
+// One act, top to bottom: number and title, scene, this act's clue, its questions, then the earlier clues in full.
 function drawTask(){
-  const t=$('task'),a=ACTS[view],grid=el('div','task-grid'),ev=el('div','evidence'),qa=el('div','ask');
-  t.replaceChildren(el('p','phase',NUM[view]+' · 你和'+DATA.partner+'各答'+(V2?'两':'一')+'题'),el('h2','',a.title));
+  const t=$('task'),a=ACTS[view],ev=el('section','block evidence'),qa=el('section','block ask');
+  const back=el('a','to-brief','回看案件概要');back.href='#brief';
+  t.replaceChildren(el('p','phase',NUM[view]),el('h2','',a.title));
   if(a.scene)t.append(el('p','scene',a.scene));
-  ev.append(el('p','col-label','证词和证物'),paper(a.card));
-  if(view>0){
-    const box=el('div','earlier');box.append(el('p','','前几幕的证物'));
-    for(let i=0;i<view;i++){const d=el('details');d.append(el('summary','',NUM[i]+' · '+ACTS[i].card.title),paper(ACTS[i].card));box.append(d);}
-    ev.append(box);
-  }
-  qa.append(el('p','col-label',V2?'这一幕你要答的两题':'这一幕你要答的题'));
-  grid.append(ev,qa);t.append(grid);
+  t.append(back);
+  ev.append(el('h3','label','这一幕的线索'),paper(a.card));
+  qa.append(el('h3','label','本幕问题'));
+  t.append(ev,qa);
   if(V2)ask2(qa,view,a.questions);else ask(qa,view,a.question);
+  if(view>0){
+    const box=el('section','block earlier');box.append(el('h3','label','前几幕的线索'));
+    for(let i=0;i<view;i++)box.append(paper(ACTS[i].card,NUM[i]));
+    t.append(box);
+  }
 }
 function drawReveal(){
   const v=$('verdict');v.replaceChildren();
   if(!st.reveal||!st.solved[2])return;
   let R;
   try{R=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(DATA.reveal),c=>c.charCodeAt(0))));}
-  catch(e){v.append(el('p','feedback bad','复盘没能打开，刷新一下再试。'));return;}
+  catch(e){v.append(el('p','feedback bad','复盘没打开，刷新一下再试。'));return;}
   const root=el('section','reveal');root.id='reveal';root.setAttribute('aria-label','结案复盘');
   const part=(title,cls,nodes)=>{const s=el('section','rv '+cls);s.append(el('h3','',title),...nodes);root.append(s);};
   const list=(tag,cls,items,fill)=>{const l=el(tag,cls);for(const x of items||[]){const li=el('li');fill(li,x);l.append(li);}return l;};
@@ -469,26 +438,14 @@ function drawReveal(){
   if(R.credit)root.append(el('p','credit',R.credit));
   v.append(root);
 }
-function render(){drawProgress();drawTask();drawReveal();fitCols();}
-// Case overview: a sticky bar on every width; phones open it with one tap, wide screens always show it.
-const brief=$('brief'),bb=$('briefBtn');
-let openedAt=0;
-bb.onclick=()=>{const o=!brief.classList.contains('open');brief.classList.toggle('open',o);bb.setAttribute('aria-expanded',String(o));openedAt=scrollY;};
-// An opened overview folds again once the page scrolls on, so it never sits over the evidence.
-addEventListener('scroll',()=>{if(brief.classList.contains('open')&&Math.abs(scrollY-openedAt)>60)fold();},{passive:true});
-const fold=()=>{brief.classList.remove('open');bb.setAttribute('aria-expanded','false');briefH();};
-const briefH=()=>document.documentElement.style.setProperty('--brief-h',brief.offsetHeight+'px');
-// Wide screens cap both columns so that, scrolled to the bottom of the task (recap aside), it sits below the bar.
-const fitCols=()=>{const g=document.querySelector('.task-grid'),w=document.querySelector('.wrap'),v=$('verdict');if(g&&w)document.documentElement.style.setProperty('--tail-h',Math.max(0,Math.round(w.getBoundingClientRect().bottom-g.getBoundingClientRect().bottom-(v?v.offsetHeight:0)))+'px');};
-if('ResizeObserver' in window){new ResizeObserver(briefH).observe(brief);new ResizeObserver(fitCols).observe(document.querySelector('.wrap'));}
-addEventListener('resize',()=>{briefH();fitCols();});
+function render(){drawProgress();drawTask();drawReveal();}
 const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};
 $('reset').onclick=()=>{
-  if(!confirm('重玩这一本？你这边的进度和笔记会清空，搭档那边不受影响。'))return;
+  if(!confirm('重玩这一本？你这边的进度和笔记都会清空，搭档那边不受影响。'))return;
   try{localStorage.removeItem(KEY);}catch(e){}
   st=blank();view=0;flash='';notes.value='';render();window.scrollTo(0,0);
 };
-render();briefH();
+render();
 })();`;
 const START_JS=String.raw`(()=>{
 const r=new URLSearchParams(location.search).get('role');
@@ -507,14 +464,15 @@ function rolePage(D){
   const book=BOOK[D.role];
   return head(D.title+' · '+book,ROLE_CSS)+'<body><div class="wrap">'
     +'<nav class="top" aria-label="案卷导航">'+directory+'<span class="chip">'+book+' · '+esc(D.name)+'</span><a class="swap" href="start.html">换一本</a></nav>'
-    +'<header class="case-head" id="caseHead"><div class="hero">'+cover+'</div><div class="head-text"><p class="genre">'+esc(D.genre)+'</p><h1>'+esc(D.title)+'</h1><p class="lead">'+esc(D.lead)+'</p>'
-    +'<section class="identity" aria-label="你的身份"><p class="who"><b>'+esc(D.name)+'</b><span>'+esc(D.tag)+'</span></p><p>'+esc(D.identity)+'</p></section></div></header>'
-    +'<div class="brief" id="brief"><div class="brief-bar"><button type="button" class="brief-btn" id="briefBtn" aria-expanded="false" aria-controls="briefBody">案件概要</button><span class="brief-label">案件概要</span><span class="brief-now" id="briefNow"></span></div>'
-    +'<div class="brief-body" id="briefBody" role="region" aria-label="案件概要"><p class="brief-lead">'+esc(D.lead)+'</p><p class="brief-me"><b>'+book+' · '+esc(D.name)+'</b>'+esc(D.identity)+'</p></div></div>'
-    +'<nav class="progress" id="progress" aria-label="三幕进度"></nav>'
+    +'<header class="case-head" id="caseHead"><p class="genre">'+esc(D.genre)+'</p><h1>'+esc(D.title)+'</h1><div class="hero">'+cover+'</div>'
+    +'<section class="overview" id="brief" aria-labelledby="briefTitle"><h2 class="label" id="briefTitle">案件概要</h2><p class="lead">'+esc(D.lead)+'</p>'
+    +'<div class="identity"><p class="who"><b>'+esc(D.name)+'</b><span>'+book+' · '+esc(D.tag)+'</span></p><p>'+esc(D.identity)+'</p></div></section></header>'
+    +'<nav class="progress" id="progress" aria-label="三幕"></nav>'
     +'<section id="task" aria-label="这一幕"></section>'
+    +'<section class="notes" aria-labelledby="notesTitle"><h2 id="notesTitle"><label for="notes">我的笔记</label></h2><p class="tip" id="notesTip">只存在你这台设备里，不会发给别人。</p>'
+    +'<textarea id="notes" rows="6" maxlength="4000" aria-describedby="notesTip" placeholder="想到什么就记下来，比如谁的话跟谁对不上。"></textarea></section>'
     +'<div id="verdict"></div>'
-    +'<footer class="foot"><details class="notes"><summary>我的笔记</summary><textarea id="notes" rows="4" maxlength="4000" aria-label="我的笔记" placeholder="想记就记，不记也不影响查案。"></textarea></details><button type="button" class="ghost" id="reset">重玩这一本</button></footer>'
+    +'<footer class="foot"><button type="button" class="ghost" id="reset">重玩这一本</button></footer>'
     +'</div>\n<script>\nconst DATA='+json(D)+';\n'+ROLE_JS+'\n</script>\n</body></html>\n';
 }
 function startPage(d){
@@ -522,7 +480,7 @@ function startPage(d){
   const card=r=>{const x=d.roles[r],book=BOOK[r];return '<a class="role-card" id="role'+r+'" href="'+r.toLowerCase()+'.html"><span class="book">'+book+'</span><b>'+esc(x.name)+'</b><span class="tag">'+esc(x.tag)+'</span><span class="id">'+esc(first(x.identity))+'</span><span class="go">查'+book+' →</span></a>';};
   return head(d.title+' · 对桌案卷',START_CSS)+'<body><main class="wrap">'
     +'<nav class="top" aria-label="案卷导航">'+directory+'</nav>'
-    +'<header class="hero">'+cover+'<div class="index">案卷 '+esc(d.slug.slice(1))+'</div><div class="hero-text"><p class="genre">'+esc(d.genre)+'</p><h1>'+esc(d.title)+'</h1></div></header>'
+    +'<header class="start-head"><p class="genre">'+esc(d.genre)+'</p><h1>'+esc(d.title)+'</h1><div class="hero">'+cover+'<div class="index">案卷 '+esc(d.slug.slice(1))+'</div></div></header>'
     +'<p class="lead">'+esc(d.lead)+'</p>'
     +'<p class="invite" id="invite" role="status" hidden></p>'
     +'<h2 class="pick">你查哪一本？</h2><div class="roles">'+card('A')+card('B')+'</div>'
