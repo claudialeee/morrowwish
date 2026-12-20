@@ -82,6 +82,7 @@ const V={
  atlas:L("人生图鉴","Life Atlas"),
  untouched:L("还没收下明信片：","No postcards yet: "),
  locked:L("开局「%o」· 最后「%f」（%r至少 2 点）","Opening “%o” · Finale “%f” (needs %r 2)"),
+ lockedFree:L("开局「%o」· 最后「%f」","Opening “%o” · Finale “%f”"),
  thisLife:L("这一生的明信片","THIS LIFE'S POSTCARDS"),
  isNew:L("新收下一张！","New postcard!"),
  isOld:L("这张已经收藏过","Already in your atlas"),
@@ -141,8 +142,9 @@ function endingAt(id,n){return n===9?story(id).rare:window.ELSEWHERE_ROUTE_ENDIN
 // Postcard n (route*3+strength) is reached by opening with intro choice `route` and ending on the finale choice of that strength.
 function slotHint(id,n,warn=true){
  const c=story(id),r=Math.floor(n/3),fin=(c.finale.routeChoices?.[r]||c.finale.choices).find(x=>x.gain===types[n%3]);
- // Once the Legendary is owned, 3 + ✦ on the same path would only repeat it.
- return fill(T(V.locked),{o:esc(T(c.intro.choices[r].title)),f:esc(T(fin.title)),r:resName(fin.gain,id)})+(warn&&found(id).includes(9)?esc(T(Q.skipStar)):"");
+ // Amalfi has no 2-point rule. Once the Legendary is owned, 3 + ✦ would only repeat it (Tokyo: never on a leverage finale).
+ const text=fill(T(id==="amalfi"?V.lockedFree:V.locked),{o:esc(T(c.intro.choices[r].title)),f:esc(T(fin.title)),r:resName(fin.gain,id)});
+ return text+(warn&&found(id).includes(9)&&!(id==="tokyo"&&fin.gain==="leverage")?esc(T(Q.skipStar)):"");
 }
 function legendText(id){return id==="tokyo"?fill(T(V.legendTokyo),{a:resName("proof",id),b:resName("allies",id)}):esc(T(V.legendNeed))}
 function nextHint(id,route){
@@ -247,7 +249,7 @@ function renderHome(){
  const galleryHtml=META.map(m=>{
   const nums=found(m.id);
   if(!nums.length)return "";
-  return '<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+nums.length+' / 10</b></summary><div class="album-world-cards">'+(nums.includes(9)?'<p class="atlas-note">'+esc(T(Q.atlasStar))+'</p>':'')+Array.from({length:10},(_,n)=>{
+  return '<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+nums.length+' / 10</b></summary><div class="album-world-cards">'+(nums.includes(9)&&nums.length<10?'<p class="atlas-note">'+esc(T(Q.atlasStar))+'</p>':'')+Array.from({length:10},(_,n)=>{
    const ending=endingAt(m.id,n),label=esc(T(m.place))+' · '+(n===9?Qe("perfect"):('#'+String(n+1)));
    if(nums.includes(n)&&ending)return '<div class="album-card"><span>'+label+'</span><strong>'+esc(T(ending[0]))+'</strong><p>'+esc(T(ending[1]))+'</p></div>';
    return '<div class="album-slot is-locked"><span>'+label+'</span><small>'+(n===9?'✦ '+legendText(m.id):slotHint(m.id,n,false))+'</small></div>';
