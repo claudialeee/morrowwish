@@ -23,7 +23,7 @@ parallel PRs stay independently mergeable. Gameplay does not change in the isola
 - Media is copied into the copy and committed (Cat Bond's is 38.8 MB). Generated files such as
   `public/audio/cat-happy-clappy.ogg` (from `scripts/fetch-cat-music.sh`) must exist before seeding; the seed
   checks for them before it touches anything.
-- At build time, `scripts/stage-vip-games.mjs` stages every copied file as an HMAC-keyed blob in the Worker-only
+- At build time, `stageVipGames` (scripts/stage-vip-games.mjs, called from the VIP store stager `scripts/stage-starbell-vip.mjs`) stages every copied file as an HMAC-keyed blob in the Worker-only
   VIP store (`vipstore/<random>/_b/<hmac><ext>`, with a fresh key every build). There are no slug paths in the
   store. The path → blob manifest exists only inside `_worker.js`.
 
@@ -48,6 +48,8 @@ parallel PRs stay independently mergeable. Gameplay does not change in the isola
   - a missing file → 404, with no public fallback;
   - a store error → 502;
   - non-canonical spellings → 404 (`%63at-bond`, `//cat-bond`, `Cat-Bond`, `cat-bond.`).
+- Do not touch `scripts/build-pages.mjs`, `scripts/pr-merge-scope.mjs` or any public file. A game's isolation PR is
+  just `src/vip-games/<slug>/` plus its marker, so the merge gate never pulls other games' public QA into it.
 - `_routes.json` and `.github/workflows/` stay untouched. `src/vip-games/**` is already a deploy trigger.
 
 ## 6. Public byte hash check
