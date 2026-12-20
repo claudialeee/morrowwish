@@ -4,7 +4,7 @@ import { generateDiscovery } from './discovery.mjs';
 import { stageCatMedia } from './stage-cat-media.mjs';
 import { generateSocialCards } from './render-social-cards.mjs';
 import { execFileSync } from 'node:child_process';
-import { stageStarbellProduction, assertPagesAssetBudget } from './stage-starbell-production.mjs';
+import { stageStarbellProduction, stageStarbellVip, assertPagesAssetBudget } from './stage-starbell-production.mjs';
 
 const base = process.cwd(),workerOnly=process.argv.includes('--worker-only');
 if (!workerOnly&&!fs.existsSync('public/audio/cat-happy-clappy.ogg'))
@@ -133,12 +133,13 @@ const invokes=p=>workerRoutes.include.some(r=>r.endsWith('*')?p.startsWith(r.sli
 for(const p of ['/','/index.html','/zh-site.js','/_vercel/insights/script.js','/hub.css','/telemetry.js','/cat-bond/assets/a.webp','/pawsibly-innocent/game.js','/starbell/','/starbell/assets/a.webp','/starbell/js/main.js','/starbell/release-version.json','/release-version.json']){
  if(invokes(p))throw Error('Static route triggers Worker: '+p);
 }
-for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save','/vip/','/vip/auth','/vip/status','/vip/content/cat-bond/index.html','/casefiles','/casefiles/','/casefiles/empty-wedding-boat/','/casefiles/empty-wedding-boat/start.html','/casefiles/empty-wedding-boat/unlock','/casefiles/empty-wedding-boat/a.html','/casefiles/empty-wedding-boat/b.html','/casefiles/unlock','/casefiles/library/','/casefiles/c24/a.html','/casefiles10','/casefiles10/','/casefiles10/library/','/casefiles10/c22/a.html']){
+for(const p of ['/api/session','/api/summary','/go/youtube','/starbell','/starbell/_api/cloud-save','/vip/','/vip/auth','/vip/status','/vip/content/cat-bond/index.html','/vip/content/starbell/','/vip/_starbell/index.html','/casefiles','/casefiles/','/casefiles/empty-wedding-boat/','/casefiles/empty-wedding-boat/start.html','/casefiles/empty-wedding-boat/unlock','/casefiles/empty-wedding-boat/a.html','/casefiles/empty-wedding-boat/b.html','/casefiles/unlock','/casefiles/library/','/casefiles/c24/a.html','/casefiles10','/casefiles10/','/casefiles10/library/','/casefiles10/c22/a.html']){
  if(!invokes(p))throw Error('Required dynamic route bypasses Worker: '+p);
 }
 console.log('Built Cloudflare Pages assets; static routes do not invoke Worker.');
 
 await stageStarbellProduction(out);
+await stageStarbellVip(out);
 // Trial remains a public, local-save playtest; media stays CDN-cacheable.
 const trialHeaders=['/starbell/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-cache',
   ...['webp','png','jpg','jpeg','gif','avif','svg','ogg','mp3','wav','woff2'].map(ext=>'/starbell/*.'+ext+'\n  ! Cache-Control\n  Cache-Control: public, max-age=300'),

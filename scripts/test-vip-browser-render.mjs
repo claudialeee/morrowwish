@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 const origin = "https://morrowwish.pages.dev";
 const accessCode = process.env.VIP_ACCESS_CODE;
 if (!accessCode) throw new Error("VIP_ACCESS_CODE is required for the live browser verification.");
-const games = ["cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium"];
+const games = ["starbell","cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium"];
 const auth = await fetch(origin + "/vip/auth", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -25,14 +25,15 @@ try {
   for (const game of games) {
     const page = await context.newPage(), pageErrors = [], failedRequests = [];
     page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+    page.on("request", request => { if(game==="starbell" && new URL(request.url()).pathname.startsWith("/starbell/")) failedRequests.push("Escaped VIP: "+request.url()); });
     page.on("requestfailed", request => {
       try { const url = new URL(request.url()); if (url.origin === origin && url.pathname.startsWith("/vip/content/")) failedRequests.push(url.pathname + " (" + (request.failure()?.errorText || "request failed") + ")"); } catch {}
     });
     page.on("response", response => {
-      try { const url = new URL(response.url()); if (url.origin === origin && url.pathname.startsWith("/vip/content/") && response.status() >= 400) failedRequests.push(url.pathname + " (HTTP " + response.status() + ")"); } catch {}
+      try { const url = new URL(response.url()); if (url.origin === origin && url.pathname.startsWith("/vip/content/") && !url.pathname.startsWith("/vip/content/starbell/_api/") && response.status() >= 400) failedRequests.push(url.pathname + " (HTTP " + response.status() + ")"); } catch {}
     });
     let navigationStatus = 0;
-    try { const response = await page.goto(origin + "/vip/content/" + game + "/", { waitUntil: "domcontentloaded", timeout: 30000 }); navigationStatus = response?.status() || 0; await page.waitForTimeout(3000); }
+    try { const response = await page.goto(origin + "/vip/content/" + game + "/" + (game==="starbell"?"?mode=portrait&qa=1":""), { waitUntil: "domcontentloaded", timeout: 30000 }); navigationStatus = response?.status() || 0; await page.waitForTimeout(3000); }
     catch (error) { pageErrors.push("Navigation: " + error.message); }
     const state = await page.evaluate(() => {
       const visible = element => { const rect = element.getBoundingClientRect(), style = getComputedStyle(element); return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden"; };
@@ -50,4 +51,4 @@ try {
 } finally { await browser.close(); }
 fs.writeFileSync("test-results/vip-browser-render.json", JSON.stringify(results, null, 2));
 if (failures.length) throw new Error("VIP browser render failures: " + failures.join(", "));
-console.log("All seven VIP games rendered in Chromium with no page errors or failed protected assets.");
+console.log("All eight VIP games rendered in Chromium with no page errors or failed protected assets.");

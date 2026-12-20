@@ -7,7 +7,7 @@ const jar = fs.readFileSync(cookieFile, "utf8").split(/\r?\n/);
 const cookieLine = jar.find(line => line && (!line.startsWith("#") || line.startsWith("#HttpOnly_")) && line.split("\t").at(-2) === "mw_vip");
 if (!cookieLine) throw new Error("VIP session cookie was not found in the curl cookie jar.");
 const cookie = "mw_vip=" + cookieLine.split("\t").at(-1);
-const games = ["cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium"];
+const games = ["starbell","cat-bond","pawsibly-innocent","tiny-town","elsewhere","flip-dash","parcel-panic","pocket-aquarium"];
 const checked = new Set();
 const failures = [];
 
@@ -66,4 +66,4 @@ if (failures.length) {
   for (const failure of failures) console.error("VIP ASSET FAILURE: " + failure);
   throw new Error(failures.length + " VIP game asset request(s) failed.");
 }
-console.log("VIP live asset verification passed for all seven games (" + checked.size + " unique resource URLs).");
+console.log("VIP live asset verification passed for all eight games (" + checked.size + " unique resource URLs).");
