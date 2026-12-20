@@ -120,5 +120,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.match(body,/if\(travel\)\{if\(pointTravel\(destination,note\)\)/);
   const pt=rt.slice(rt.indexOf(' function pointTravel('),rt.indexOf(' function go(p,fn)'));
   for(const call of ['enterRegion(','walkChapterExit(','exitToYard','enterMap('])assert.ok(!pt.includes(call),'pointTravel must only point, found '+call);
+  const journey=rt.slice(rt.indexOf('tr("继续旅程 · "'),rt.indexOf('journey.classList.add'));
+  assert.ok(journey.includes('pointTravel(')&&!/enterRegion\(|walkChapterExit\(/.test(journey),'the Continue journey button must point, not travel');
 }
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, quest button points only.');
