@@ -303,6 +303,9 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   // Phones: no boss tag over the sprite; the boss level sits first in the top bar so truncation keeps it.
   assert.match(battleSrc,/const bossOnPhone=this\.W<600&&e\.isBoss;/,'every boss hides its arena tag on phones');
   const gameSrc=fs.readFileSync(game('js/game.js'),'utf8');
+  // Original art stays as public: VIP CSS never restyles the save-picker scrim over the title painting.
+  const polish=fs.readFileSync(game('css/vip-polish.css'),'utf8');
+  assert.doesNotMatch(polish,/#intro-slot-panel[^{]*\{[^}]*(?:background|backdrop-filter)/,'the save-picker scrim stays public (#55405960, blur 4px)');
   assert.match(gameSrc,/label=\(named\.level\?\(en\?'Lv\.':'等级 '\)\+named\.level\+' · ':''\)\+named\.combatName\[en\?1:0\]/,'top bar leads with the boss level');
 }
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, no emoji glyphs, boss level in the phone top bar.');
