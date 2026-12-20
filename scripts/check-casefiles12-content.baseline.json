@@ -1,0 +1,20 @@
+{
+  "_note": "Flags that predate the content check, owned by each case's worker. Fix the case, then delete its line here; a line that no longer fires fails the check.",
+
+  "c02": [
+    "c02 docs docs"
+  ],
+
+  "c13": [
+    "c13 docs docs"
+  ],
+
+  "c07": [
+    "c07 act3.A.q1 card-run"
+  ],
+
+  "c04": [
+    "c04 act1.A.q2 card-run",
+    "c04 act2.B.card inline-quote"
+  ]
+}

@@ -44,7 +44,7 @@ const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const SCHEMA={
   case:['slug','title','genre','shelf','difficulty','lead','credit','roles','acts','reveal'],roles:['A','B'],role:['name','tag','identity'],
   act:['title','scene','A','B'],side:['card','question'],card:['title','kind','body'],
-  question:['prompt','why','answers','reasons','hints','explain'],option:['text','correct'],side2:['card','questions'],question2:['prompt','options','explain','needs'],reveal2:['ending','foreshadow'],
+  question:['prompt','why','answers','reasons','hints','explain'],option:['text','correct'],side2:['card','questions'],question2:['prompt','options','explain','needs','waive'],reveal2:['ending','foreshadow'],
   reveal:['ending','relations','timeline','motive','foreshadow'],relations:['who','text'],timeline:['when','what'],foreshadow:['clue','planted','payoff']
 };
 export const formatOf=d=>(Array.isArray(d?.acts)?d.acts:[]).some(a=>a?.A?.questions!==undefined||a?.B?.questions!==undefined)?2:1;
@@ -111,6 +111,8 @@ function validateAct2(d,a,i,need,warn){
       need(text(q.explain),qid+' explain missing');warn(len(q.explain)>=50&&len(q.explain)<=200,qid+' explain length '+len(q.explain));
       const needs=Array.isArray(q.needs)?q.needs:[];
       need(needs.length>=1&&needs.every(x=>text(x)&&len(x)>=4),qid+' needs: list the partner snippets it depends on');
+      // waive: {check-id: reason} silences one scripts/check-casefiles12-content.mjs check for this question.
+      need(q.waive===undefined||(isObj(q.waive)&&Object.entries(q.waive).every(([k,v])=>['card-run'].includes(k)&&text(v))),qid+' waive must map card-run to a reason');
       for(const x of needs.filter(text)){
         need(bodies(other).some(b=>b.includes(x)),qid+' needs snippet not on the partner\'s cards so far: '+x);
         need(!bodies(r).some(b=>b.includes(x)),qid+' needs snippet is already on its own cards: '+x);
@@ -198,7 +200,7 @@ export function validateCase(d,slug){
 export function canonicalCase(d){
   const opt=o=>typeof o.correct==='boolean'?{text:o.text,correct:o.correct}:{text:o.text};
   if(formatOf(d)===2){
-    const q2=q=>({prompt:q.prompt,options:q.options.map(opt),explain:q.explain,needs:[...q.needs]});
+    const q2=q=>Object.assign({prompt:q.prompt,options:q.options.map(opt),explain:q.explain,needs:[...q.needs]},isObj(q.waive)?{waive:{...q.waive}}:{});
     const side2=s=>({card:{title:s.card.title,kind:s.card.kind,body:s.card.body},questions:s.questions.map(q2)});
     const role2=x=>({name:x.name,tag:x.tag,identity:x.identity});
     return {slug:d.slug,title:d.title,genre:d.genre,shelf:d.shelf,difficulty:d.difficulty,lead:d.lead,credit:d.credit,
