@@ -662,7 +662,7 @@ const UI = {
     if(!selected.length){this.game.toast(en?'Adopt a kitten first':'请先领养一只小猫');return;}
     this.panel('<span class="card-close">×</span><h2>'+(en?'🐾 Battle team':'🐾 出战队伍')+'</h2>'
       +'<p class="sub">'+(en?'Pick up to 5; 2 fight on the field, the rest are bench subs that tag in when a cat faints (a bond ult can also call one in). The first is your leader.':'最多挑 5 只：场上出战 2 只，其余在后备席，场上猫倒下时自动替补上场（羁绊必杀也能临时召唤一只）。第一只是领队。')+'</p>'
-      +'<div class="prebattle-quick-select"><button id="map-squad-best" type="button" class="btn ghost">'+(en?'⚡ Auto-pick strongest':'⚡ 一键最强上阵')+'</button></div>'
+      +'<div class="prebattle-quick-select"'+(State.S.cats.length<2?' hidden':'')+'><button id="map-squad-best" type="button" class="btn ghost">'+(en?'⚡ Auto-pick strongest':'⚡ 一键最强上阵')+'</button></div>'
       +this.squadPickerMarkup(selected)
       +'<div class="btn-row"><button id="map-squad-save" type="button" class="btn gold">'+(en?'Save team':'保存队伍')+'</button>'
       +'<button id="map-squad-cancel" type="button" class="btn ghost">'+(en?'Cancel':'取消')+'</button></div>');
@@ -2780,7 +2780,7 @@ const UI = {
       <div id="bp-matchup">${this.matchupWarning(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),wildSp,en)}</div>
       <p class="sub">${en?'Pick a control mode, then start.':'选好战斗方式就能开战。'}</p>
       ${squadMarkup}
-      <div class="prebattle-quick-select"><button id="bp-best-team" type="button" class="btn ghost">${en?'⚡ Auto-pick strongest':'⚡ 一键最强上阵'}</button></div>
+      <div class="prebattle-quick-select"${State.S.cats.length<2?' hidden':''}><button id="bp-best-team" type="button" class="btn ghost">${en?'⚡ Auto-pick strongest':'⚡ 一键最强上阵'}</button></div>
       ${this.battlePrepSkillCard(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),en)}
       <fieldset class="capture-mode-picker">
         <legend>${en?'Control mode':'战斗方式'}</legend>
@@ -2941,7 +2941,7 @@ const UI = {
       <h2>${english?'Wild ':'发现野生 '}<span class="rarity-${wildSp.rarity}">${GameData.speciesName(wildSp)}</span></h2>
       <p class="sub">${wildSp.desc}</p>
       <canvas id="cp-wild" width="160" height="120" style="display:block;width:128px;height:96px;margin:2px auto;background:rgba(255,255,255,0.04);border-radius:12px"></canvas>
-      <p class="center tiny">${english?'Wild level':'野猫等级'} <b id="cp-level">Lv.${window.Battle?.CaptureBattle?.previewWildLevel?.(wildSp,'yard',this.teamUids.map(uid=>cats.find(c=>c.uid===uid)).filter(Boolean))||1}</b>
+      <p class="center tiny">${english?'Wild cat':'野猫'} <b id="cp-level">Lv.${window.Battle?.CaptureBattle?.previewWildLevel?.(wildSp,'yard',this.teamUids.map(uid=>cats.find(c=>c.uid===uid)).filter(Boolean))||1}</b>
           · ${english?'Rarity':'稀有度'} <span class="rarity-${wildSp.rarity}">◆${wildSp.rarity} · ${english?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):rar.name}</span></p>
       ${skillPreview||!firstCapture?'<details class="prep-advanced prep-rewards"><summary><strong>'+(english?'Rewards & challenges':'奖励与挑战')+'</strong><span>'+(english?'Details':'展开')+'</span></summary>'+
         (skillPreview?'<p class="center tiny skill-discovery">'+(english?'Elemental ultimate to unlock: ':'可培养解锁元素必杀：')+skillPreview+'</p>':'')+
@@ -2954,7 +2954,7 @@ const UI = {
         ${this.squadOrderMarkup()}
         <div class="roster" id="cp-roster" style="${firstCapture?'display:none':''}">${chips}</div>
       </details>
-      <div class="prebattle-quick-select"><button id="cp-best-team" type="button" class="btn ghost">${english?'⚡ Auto-pick strongest':'⚡ 一键最强上阵'}</button></div>
+      <div class="prebattle-quick-select"${cats.length<2?' hidden':''}><button id="cp-best-team" type="button" class="btn ghost">${english?'⚡ Auto-pick strongest':'⚡ 一键最强上阵'}</button></div>
       ${this.battlePrepSkillCard(this.teamUids.map(uid=>cats.find(c=>c.uid===uid)).filter(Boolean),english)}
       <fieldset class="capture-mode-picker" aria-label="${english?'Battle control':'选择战斗方式'}">
         <legend>${english?'How would you like to fight?':'这场战斗怎么打？'}</legend>

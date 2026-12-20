@@ -40,7 +40,11 @@
  const combatTrack={title:'Jungle Mission',zh:'猫猫战斗',genre:'playful pursuit',
   url:'https://en.freepd.cn/api/music/436f6d6564792f4a756e676c65204d697373696f6e2e6d7033',volume:.042};
  let scene='yard',duckTimer=null;
+ // Bundled CC0 recording used when the streamed track errors or stalls; kept for the rest of the session.
+ const localTrack={title:'Happy Clappy Loop',zh:'欢乐拍手',credit:'OwlishMedia · OpenGameArt CC0',url:'/cat-bond/_shared/audio/cat-happy-clappy.ogg'};
+ let cdnFailed=false,stallTimer=null;
  const active=()=>slug==='cat-bond'&&scene==='battle'?combatTrack:track;
+ const srcFor=()=>slug==='cat-bond'&&cdnFailed?localTrack.url:active().url;
  const KEY='morrowwish-music-enabled';
  let enabled=true;try{enabled=localStorage.getItem(KEY)!=='0'}catch{}
  let audio=null,button=null,gestureSeen=false,blocked=false,unavailable=false;
@@ -56,7 +60,8 @@
  function sync(){
   if(!button)return;
   button.textContent=label();
-  button.title=(zh()?'轻盈配乐：':'Light background music: ')+(zh()?active().zh:active().title)+' · FreePD CC0';
+  const now=slug==='cat-bond'&&cdnFailed?localTrack:active();
+  button.title=(zh()?'轻盈配乐：':'Light background music: ')+(zh()?now.zh:now.title)+' · '+(now.credit||'FreePD CC0');
   button.setAttribute('aria-label',label());
   button.setAttribute('aria-pressed',String(enabled));
   button.classList.toggle('mw-music-off',!enabled);
@@ -69,30 +74,40 @@
   audio.preload='auto';audio.loop=true;audio.volume=active().volume;
   audio.setAttribute('playsinline','');
   audio.setAttribute('aria-hidden','true');
-  audio.src=track.url;
-  if(slug==='cat-bond'&&scene==='battle')audio.src=active().url;
-  audio.addEventListener('playing',()=>{blocked=false;unavailable=false;sync()});
+  audio.src=srcFor();
+  audio.addEventListener('playing',()=>{clearTimeout(stallTimer);stallTimer=null;blocked=false;unavailable=false;sync()});
   audio.addEventListener('pause',()=>{if(enabled&&!document.hidden&&!audio.ended){blocked=!audio.error;sync()}});
   audio.addEventListener('error',()=>{
-   // Optional local recorded-CC0 fallback for Cat Bond if the CDN is offline.
-   if(slug==='cat-bond'&&!audio.dataset.catBondFallback){
-     audio.dataset.catBondFallback='1';
-     audio.src=scene==='battle'?catalog['flip-dash'].url:catalog['tiny-town'].url;
-     audio.load();if(enabled&&gestureSeen)play();
-     return;
-   }
+   if(useLocalTrack())return;
    unavailable=true;blocked=false;sync();
   });
   return audio;
+ }
+ function useLocalTrack(){
+  if(slug!=='cat-bond'||cdnFailed||!audio)return false;
+  cdnFailed=true;clearTimeout(stallTimer);stallTimer=null;
+  audio.src=localTrack.url;audio.load();sync();
+  if(enabled&&gestureSeen)play();
+  return true;
  }
  function play(){
   if(window.__CAT_BOND_HOSTED_PAUSED__||!enabled||document.hidden||unavailable)return false;
   const player=ensureAudio();
   if(!player.paused){blocked=false;sync();return true}
+  // A host that hangs instead of failing never fires 'error'. Each play attempt (including the
+  // first tap after a blocked autoplay) gets 8 s to start before the bundled track takes over.
+  if(slug==='cat-bond'&&!cdnFailed){
+   clearTimeout(stallTimer);
+   stallTimer=setTimeout(()=>{
+    stallTimer=null;
+    if(enabled&&gestureSeen&&!document.hidden&&player.readyState<3)useLocalTrack();
+   },8000);
+  }
   try{
    const result=player.play();
    if(result&&typeof result.then==='function'){
     result.then(()=>{blocked=false;unavailable=false;sync()}).catch(e=>{
+     if(e?.name==='NotAllowedError'){clearTimeout(stallTimer);stallTimer=null;} // refused, not stalled
      if(enabled){blocked=e?.name==='NotAllowedError'||e?.name==='AbortError';sync()}
     });
    }else{blocked=false;sync()}
@@ -106,8 +121,8 @@
   scene=desired;
   if(duckTimer){clearTimeout(duckTimer);duckTimer=null;}
   if(audio){
-   audio.pause();audio.dataset.catBondFallback='';
-   audio.src=active().url;audio.volume=active().volume;audio.load();
+   audio.pause();clearTimeout(stallTimer);stallTimer=null;
+   audio.src=srcFor();audio.volume=active().volume;audio.load();
   }
   unavailable=false;blocked=false;sync();
   if(enabled&&gestureSeen)play();
