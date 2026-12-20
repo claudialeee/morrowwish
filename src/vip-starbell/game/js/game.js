@@ -29,6 +29,7 @@ class Game {
     this._worldTouch = null; // map: tap to walk / drag to pan
     this.resize();
     this._resizeFrame=0;
+    window.VipFrameBudget?.on(()=>this.resize());
     const scheduleResize=()=>{if(this._resizeFrame)return;this._resizeFrame=requestAnimationFrame(()=>{this._resizeFrame=0;this.resize();});};
     if(typeof window.ResizeObserver==='function'){
       this._sceneResizeObserver=new window.ResizeObserver(scheduleResize);
@@ -59,7 +60,7 @@ class Game {
     const pixels=Math.max(1,rect.width*rect.height);
     // Cap total backing-store pixels so the larger desktop stage doesn't tank the
     // frame rate (a slow frame makes the dt-clamped sim crawl → enemies look frozen).
-    const dpr=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt(2800000/pixels));
+    const full=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt(2800000/pixels)),dpr=Math.max(Math.min(full,1),full*(window.VipFrameBudget?.scale||1));
     this.W=rect.width;this.H=rect.height;
     this.canvas.width=Math.max(1,Math.round(this.W*dpr));
     this.canvas.height=Math.max(1,Math.round(this.H*dpr));
@@ -716,6 +717,9 @@ class Game {
 
   draw() {
     const ctx = this.ctx;
+    // The canonical world paints its own canvas; clear this one once instead of re-uploading it every frame.
+    if(this.scene==='map'&&window.WorldMap&&window.WorldMap===window.CatBondCanonicalWorld){if(!this._mapCleared){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,this.canvas.width,this.canvas.height);ctx.restore();this._mapCleared=true;}WorldMap.draw(ctx);return;}
+    this._mapCleared=false;
     // Battle cut-ins use additive blending, flashes, canvas filters and alpha.
     // ClearRect does NOT reset any of those drawing-state properties. Every
     // scene starts from an opaque source-over layer to prevent a washed-out
