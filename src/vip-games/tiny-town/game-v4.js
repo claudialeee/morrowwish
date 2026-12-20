@@ -319,7 +319,7 @@ function renderPeople(){
  if(request){
   const kept=p&&S.promiseHistory.find(h=>h.day===S.day);
   request.hidden=!p||S.ended||!S.started||(kept&&!kept.success);
-  if(p)request.textContent='💌 '+t(p.en,p.zh)+' · '+(kept?t('✓ kept: imagination +17, harmony +1','✓ 已兑现：想象力 +17、友爱 +1'):p.passes()?t('✓ already true, counts tonight: imagination +17, harmony +1','✓ 已经做到，今天结算：想象力 +17、友爱 +1'):t('town total by tonight: imagination +17, harmony +1','今天结束前全镇做到：想象力 +17、友爱 +1'));
+  if(p)request.textContent='💌 '+t(p.en,p.zh)+' · '+(kept?t('✓ kept: imagination +17, harmony +1','✓ 已兑现：想象力 +17、友爱 +1'):p.passes()?t('✓ already true, counts tonight: imagination +17, harmony +1','✓ 已经做到，今天结算：想象力 +17、友爱 +1'):t('have it in town before today ends: imagination +17, harmony +1','今天结束前全镇做到：想象力 +17、友爱 +1'));
  }
  $('moveWish').hidden=S.day<3||S.ended||S.relocateUsed;
  $('moveWish').textContent=S.relocateFrom===null?t('↔ Move one building (once per town)','↔ 免费搬迁一次建筑'):t('Choose an empty plot to move here','点击空地完成搬迁');
@@ -593,8 +593,8 @@ function renderNews(){
  $('discoveries').innerHTML=S.found.length?S.found.slice(-3).reverse().map(c=>'<span class="discovery">✦ '+esc(t(c.en,c.zh))+'</span>').join(''):'<span class="discover-empty">'+t('Secret combinations are hiding everywhere…','奇妙组合藏在地图的每个角落…')+'</span>';
 }
 function preview(pos){
- if(!selected||!byId[selected])return;const c=byId[selected],effect=wishEffect(c),extra=pos<0?[]:newPairs(selected,pos),door=pos<0?{fans:[],critics:[]}:nextDoor(selected,pos),gain=extra.reduce((n,q)=>n+q.bonus,0);
- $('preview').innerHTML='<b>'+c.icon+' '+esc(t(c.en,c.zh))+'</b><span>+'+effect.wonder+' '+t('imagination','想象力')+' · '+(effect.peace>=0?'+':'')+effect.peace+' '+t('harmony','友爱')+'</span>'+(gain?'<strong class="preview-gain">✦ '+extra.map(x=>esc(t(x.en,x.zh))).join('、')+' +'+gain+'</strong>':'')+(door.critics.length?'<strong class="preview-door critic">😣 '+esc(door.critics.map(i=>residents[i].name).join('、'))+' '+t('next door: harmony −'+door.critics.length,'住隔壁：友爱 −'+door.critics.length)+'</strong>':door.fans.length?'<strong class="preview-door fan">♥ '+esc(door.fans.map(i=>residents[i].name).join('、'))+' '+t('next door: imagination +'+4*door.fans.length,'住隔壁：想象力 +'+4*door.fans.length)+'</strong>':'');
+ if(!selected||!byId[selected])return;const c=byId[selected],effect=wishEffect(c),extra=pos<0?[]:newPairs(selected,pos),door=pos<0?{fans:[],critics:[]}:nextDoor(selected,pos),gain=extra.reduce((n,q)=>n+q.bonus,0),doorLoss=Math.min(door.critics.length,Math.min(10,Math.max(0,S.peace+effect.peace)));
+ $('preview').innerHTML='<b>'+c.icon+' '+esc(t(c.en,c.zh))+'</b><span>+'+effect.wonder+' '+t('imagination','想象力')+' · '+(effect.peace>=0?'+':'')+effect.peace+' '+t('harmony','友爱')+'</span>'+(gain?'<strong class="preview-gain">✦ '+extra.map(x=>esc(t(x.en,x.zh))).join('、')+' +'+gain+'</strong>':'')+(door.critics.length?'<strong class="preview-door critic">😣 '+esc(door.critics.map(i=>residents[i].name).join('、'))+' '+(doorLoss?t('next door: harmony −'+doorLoss,'住隔壁：友爱 −'+doorLoss):t('next door','住隔壁'))+'</strong>':door.fans.length?'<strong class="preview-door fan">♥ '+esc(door.fans.map(i=>residents[i].name).join('、'))+' '+t('next door: imagination +'+4*door.fans.length,'住隔壁：想象力 +'+4*door.fans.length)+'</strong>':'');
 }
 function news(en,zh){S.news.unshift({en,zh});S.news=S.news.slice(0,2);}
 function place(pos){
