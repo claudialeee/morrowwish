@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import {gunzipSync} from 'node:zlib';
 import {isDeepStrictEqual} from 'node:util';
 import assert from 'node:assert/strict';
-import {createHash,createHmac} from 'node:crypto';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {handleCasefilesRequest as serve} from '../src/casefiles-access.js';
@@ -10,16 +10,17 @@ import {runContentCheck} from './check-casefiles12-content.mjs';
 import {steadyViolations} from './casefiles-steady-check.mjs';
 runContentCheck(); // twelve-case content rules; exits non-zero on any flag
 const host='https://morrowwish.pages.dev', base='/casefiles/empty-wedding-boat/';
-const key='1234567890abcdef';
-const hash=code=>createHash('sha256').update('mw-casefiles-v1:empty-wedding-boat:'+code).digest('hex');
+const key='Fixture8'; // Synthetic fixture, never deployed.
+const hash=code=>createHash('sha256').update('mw-casefiles-short-v2:'+code).digest('hex');
+const envFor=(code=key)=>({CASEFILES_SHORT_ACCESS_SHA256:hash(code),CASEFILES_SESSION_KEY:hash('fixture-signing/'+code)});
 const story=Object.fromEntries(['start','a','b'].map(k=>[k+'.html','<h1>SECRET:'+k+'</h1>']));
-const call=(p,opt={},data={...story,accessHash:hash(key)},env={CASEFILES_ACCESS_SHA256:data.accessHash})=>serve(new Request(host+p,opt),env,data);
+const call=(p,opt={},data=story,env=envFor())=>serve(new Request(host+p,opt),env,data);
 const post=(code,extra)=>({method:'POST',headers:{Origin:host,'Content-Type':'application/x-www-form-urlencoded',...extra},body:new URLSearchParams({code})});
 for(const p of ['/', '/vip/', '/vip/auth', '/vip/content/a.js', '/api/session','/casefiles-other/'])assert.equal(await call(p),null);
 for(const p of ['/casefiles','/casefiles/',base.slice(0,-1)])assert.equal((await call(p)).headers.get('Location'),base);
 assert.equal((await call('/casefiles/other/')).status,404);
 assert.equal((await call(base+'wrong.html')).status,404);
-assert.equal((await call(base+'unlock',post(key),story)).status,503);
+assert.equal((await call(base+'unlock',post(key),story,{})).status,503);
 assert.match(await (await call(base)).text(),/提取码/);
 for(const name of ['start.html','a.html','b.html']){
   const no=await call(base+name);assert.equal(no.status,303);assert.equal(no.headers.get('Location'),base);
@@ -27,12 +28,12 @@ for(const name of ['start.html','a.html','b.html']){
 }
 assert.equal((await call(base+'unlock')).status,405);
 assert.equal((await call(base+'unlock',post(key+key))).status,401);
-assert.equal((await call(base+'unlock',post('0000000000000000'))).status,401);
+assert.equal((await call(base+'unlock',post('0123456789abcdef'))).status,401);
 assert.equal((await call(base+'unlock',post(''))).status,401);
 assert.equal((await call(base+'unlock',post('0'.repeat(650)))).status,413);
 assert.equal((await call(base+'unlock',post(key,{Origin:'https://other.example'}))).status,403);
 assert.equal((await call(base+'unlock',post(key,{Origin:'https://morrowwish.vercel.app'}))).status,303);
-const login=await call(base+'unlock',post(key.toUpperCase()));
+const login=await call(base+'unlock',post(key));
 assert.equal(login.status,303);assert.equal(login.headers.get('Location'),base+'start.html');
 assert.match(login.headers.get('Set-Cookie'),/; Path=\/casefiles\/empty-wedding-boat\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
 const cookie=login.headers.get('Set-Cookie').split(';')[0];
@@ -42,15 +43,15 @@ for(const f of ['start','a','b']){
   assert.match(yes.headers.get('Cache-Control'),/no-store/);assert.match(yes.headers.get('X-Robots-Tag'),/noindex/);
   const head=await call(base+f+'.html',{method:'HEAD',headers:{Cookie:cookie}});assert.equal(await head.text(),'');
 }
-assert.equal((await call(base+'start.html',{headers:{Cookie:cookie}},{...story,accessHash:hash('00000000000000000000000000000000')})).status,303);
-assert.equal((await call(base+'start.html',{headers:{Cookie:cookie}},story,{CASEFILES_ACCESS_SHA256:hash(key)})).status,200);
+assert.equal((await call(base+'start.html',{headers:{Cookie:cookie}},story,envFor('Rotated8'))).status,303);
+assert.equal((await call(base+'start.html',{headers:{Cookie:cookie}},story,envFor())).status,200);
 console.log('casefiles authorization, isolation, cookies, rotation, form origin, no-store, and fail-closed tests passed');
 
 
 // Full catalog contract uses the packaged contents, not dummy role pages.
 const {CASEFILES_CONTENT}=await import('../src/casefiles-content.js');
 const {CASEFILES_VIEWS}=await import('../src/casefiles-views.js');
-const c=(p,opt={},env={CASEFILES_ACCESS_SHA256:hash(key)})=>serve(new Request(host+p,opt),env,CASEFILES_CONTENT,CASEFILES_VIEWS);
+const c=(p,opt={},env=envFor())=>serve(new Request(host+p,opt),env,CASEFILES_CONTENT,CASEFILES_VIEWS);
 const home='/casefiles/',library=home+'library/';
 assert.equal((await c('/vip/')),null);
 assert.equal((await c('/casefiles')).headers.get('Location'),home);
@@ -59,7 +60,7 @@ assert.equal(landing.status,200);assert.match(await landing.text(),/name="code"/
 assert.equal((await c(library)).headers.get('Location'),home+'?next='+encodeURIComponent(library));
 assert.equal((await c(home+'unlock',post(key,{Origin:'https://other.example'}))).status,403);
 assert.equal((await c(home+'unlock',post('incorrect'))).status,401);
-assert.equal((await c(home+'unlock',post(key.toUpperCase()))).headers.get('Location'),library);
+assert.equal((await c(home+'unlock',post(key.toUpperCase()))).status,401);
 const session=await c(home+'unlock',post(key)), ck=session.headers.get('Set-Cookie').split(';')[0];
 assert.match(session.headers.get('Set-Cookie'),/; Path=\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
 const authenticated={headers:{Cookie:ck}};
@@ -115,56 +116,47 @@ assert.equal((await c(home+'unlock',{...post(key),body:new URLSearchParams({code
 console.log('All '+CASEFILES_CONTENT.catalog.length+' catalog entries: stable routes, two private roles, shared case-only cookie, no editor/raw assets, and no redirect to external hosts.');
 
 const testShort='Test7qK2'; // Synthetic fixture, never deployed.
-const shortHash=value=>createHash('sha256').update('mw-casefiles-short-v2:'+value).digest('hex');
-const aliasEnv={CASEFILES_ACCESS_SHA256:hash(key),CASEFILES_SHORT_ACCESS_SHA256:shortHash(testShort)};
+const aliasEnv=envFor(testShort);
 assert.equal((await c(home+'unlock',post(testShort))).status,401);
 assert.equal((await c(home+'unlock',post(testShort.toLowerCase()),aliasEnv)).status,401);
 assert.equal((await c(home+'unlock',post(testShort+'!'),aliasEnv)).status,401);
-assert.equal((await c(home+'unlock',post(testShort),{...aliasEnv,CASEFILES_SHORT_ACCESS_SHA256:'invalid'})).status,401);
+assert.equal((await c(home+'unlock',post(testShort),{CASEFILES_SHORT_ACCESS_SHA256:'invalid'})).status,503);
 assert.equal((await c(home+'unlock',post(testShort,{Origin:'https://another.example'}),aliasEnv)).status,403);
 const shortResponse=await c(home+'unlock',post(testShort),aliasEnv);
 assert.equal(shortResponse.status,303);
 const shortSet=shortResponse.headers.get('Set-Cookie');
 assert.ok(!shortSet.includes(testShort),'short alias is never written to the cookie');
-assert.match(shortSet,/=v2\.\d+\.[a-f0-9]{64}; Path=\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
+assert.match(shortSet,/=v3\.\d+\.[a-f0-9]{64}; Path=\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
 const scoped=shortSet.split(';')[0], shortCookie={headers:{Cookie:scoped}};
 assert.equal((await c(library,shortCookie,aliasEnv)).status,200);
 assert.equal((await c('/casefiles/c24/a.html',shortCookie,aliasEnv)).status,200);
 assert.equal((await c('/vip/',shortCookie,aliasEnv)),null);
-assert.equal((await c('/casefiles/c24/a.html',shortCookie)).status,303);
+assert.equal((await c('/casefiles/c24/a.html',shortCookie,{})).status,503);
 assert.equal((await c('/casefiles/c24/a.html',{headers:{Cookie:scoped+'a'}},aliasEnv)).status,303);
 assert.equal((await c('/casefiles/c24/a.html',{headers:{Cookie:scoped.split('.')[0]+'.1.'+scoped.split('.')[2]}},aliasEnv)).status,303);
 assert.equal((await c('/casefiles/c24/a.html',{headers:{Cookie:scoped.split('=')[0]+'='+testShort}},aliasEnv)).status,303);
-assert.equal((await c('/casefiles/c24/a.html',authenticated,aliasEnv)).status,200);
-// Once a short verifier is configured, a session cookie signed with the digest that ships in source is refused.
-const sourceDigest=/const CASE_DEV_DIGEST='([0-9a-f]{64})'/.exec(readFileSync(new URL('../src/casefiles-access.js',import.meta.url),'utf8'))[1];
-const forgedAt=String(Math.floor(Date.now()/1000)+3600);
-const forged={headers:{Cookie:scoped.split('=')[0]+'=v2.'+forgedAt+'.'+createHmac('sha256',sourceDigest).update('mw-casefiles-cookie-v2:'+forgedAt).digest('hex')}};
-for(const p of ['/casefiles/c24/a.html','/casefiles/library/','/casefiles12/c12/a.html','/casefiles12/library/'])
-  assert.equal((await c(p,forged,aliasEnv)).status,303,p+' accepts a cookie signed with the in-source digest');
-assert.equal((await c(base+'unlock',post(key.toUpperCase()),aliasEnv)).status,303);
+assert.equal((await c('/casefiles/c24/a.html',authenticated,aliasEnv)).status,303);
+assert.equal((await c(base+'unlock',post(key.toUpperCase()),aliasEnv)).status,401);
 assert.equal((await c(base+'unlock',post(testShort),aliasEnv)).headers.get('Location'),base+'start.html');
 const legacyShort=await call(base+'unlock',post(testShort),story,aliasEnv);
 assert.equal(legacyShort.status,303);
 assert.equal((await call(base+'a.html',{headers:{Cookie:legacyShort.headers.get('Set-Cookie').split(';')[0]}},story,aliasEnv)).status,200);
-console.log('Short-code alias binding, signed session, rotation, legacy redemption, wrong case and VIP isolation passed.');
+console.log('Short-code alias binding, signed session, rotation, single-case redemption, wrong case and VIP isolation passed.');
 
 
-const revocationEnv={...aliasEnv,CASEFILES_DISABLE_LEGACY:'1'};
-assert.equal((await c(home+'unlock',post(key),revocationEnv)).status,401);
-assert.equal((await c(base+'unlock',post(key.toUpperCase()),revocationEnv)).status,401);
-assert.equal((await c('/casefiles/c24/a.html',authenticated,revocationEnv)).status,303);
-assert.equal((await c('/casefiles/c24/a.html',shortCookie,revocationEnv)).status,200);
-assert.equal((await c(home+'unlock',post(testShort),revocationEnv)).status,303);
-assert.equal((await c(base+'unlock',post(testShort),revocationEnv)).status,303);
-assert.equal((await c(home+'unlock',post(key),{...aliasEnv,CASEFILES_DISABLE_LEGACY:'true'})).status,303);
-assert.equal((await c(home+'unlock',post(key),{CASEFILES_DISABLE_LEGACY:'1'})).status,503);
-assert.equal((await call(base+'unlock',post(key),story,revocationEnv)).status,401);
-assert.equal((await call(base+'a.html',{headers:{Cookie:cookie}},story,revocationEnv)).status,303);
-assert.equal((await call(base+'a.html',{headers:{Cookie:legacyShort.headers.get('Set-Cookie').split(';')[0]}},story,revocationEnv)).status,200);
-assert.equal((await c('/vip/',shortCookie,revocationEnv)),null);
-console.log('Explicit revocation: old credentials/cookies refused, valid alias preserved, exact flag and fail-closed behavior verified.');
-
+// The obsolete binding cannot enable long-code logins or legacy sessions.
+const obsoleteLong='0123456789abcdef';
+const obsoleteBinding={CASEFILES_ACCESS_SHA256:hash(obsoleteLong)};
+for(const path of [home,'/casefiles12/',base]){
+  assert.equal((await c(path+'unlock',post(obsoleteLong),{...aliasEnv,...obsoleteBinding})).status,401,path);
+  assert.equal((await c(path+'unlock',post(testShort),{...aliasEnv,...obsoleteBinding})).status,303,path);
+  assert.equal((await c(path+'unlock',post(testShort),obsoleteBinding)).status,503,path);
+}
+const oldCookie={headers:{Cookie:scoped.split('=')[0]+'='+obsoleteLong}};
+assert.equal((await c('/casefiles/c24/a.html',oldCookie,aliasEnv)).status,303);
+assert.equal((await c('/casefiles12/library/',oldCookie,aliasEnv)).status,303);
+assert.equal((await call(base+'a.html',oldCookie,story,aliasEnv)).status,303);
+console.log('Short-only access: long codes and legacy sessions refused on all casefiles entries.');
 
 // Actual paid puzzle contract: every answer, reason, reciprocal code and review is playable.
 {
@@ -621,7 +613,7 @@ const FIXTURE={
 };
 const fixtureShard=pack.readShard(pack.packCase(FIXTURE));
 const fixtureContent={...CASEFILES_CONTENT,selected:{...CASEFILES_CONTENT.selected,c25:{title:fixtureShard.meta.title,meta:fixtureShard.meta,gzip:fixtureShard.gzip}}};
-const cf=(p,opt={},env={CASEFILES_ACCESS_SHA256:hash(key)})=>serve(new Request(host+p,opt),env,fixtureContent,CASEFILES_VIEWS);
+const cf=(p,opt={},env=envFor())=>serve(new Request(host+p,opt),env,fixtureContent,CASEFILES_VIEWS);
 {
   assert.deepEqual(pack.validateCase(FIXTURE,'c25'),{errors:[],warnings:[]});
   const source=pack.packCase(FIXTURE);

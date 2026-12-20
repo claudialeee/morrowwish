@@ -104,7 +104,7 @@ try{
   async function anonymousRequest(raw){
     const edge=edgePath(raw);
     if(starbellStage.routeInvokesWorker(edge)){
-      const handled=await handleVipRequest(new Request("https://morrowwish.pages.dev"+edge),{VIP_ACCESS_CODE:"fixture",ASSETS:assets});
+      const handled=await handleVipRequest(new Request("https://morrowwish.pages.dev"+edge),{VIP_ACCESS_SHA256:"f".repeat(64),VIP_SESSION_KEY:"7".repeat(64),ASSETS:assets});
       if(handled)return {status:handled.status,file:handled.headers.get("X-File")};
     }
     for(const k of staticKeys(edge)){const f=staticFile(stageRoot,k);if(f)return {status:200,file:f};}
@@ -145,7 +145,7 @@ const files=new Map([
  ["/game-fullscreen.js",new Response("window.fullscreen=true;",{headers:{"Content-Type":"application/javascript"}})],
  ["/cat-bond/manifest.webmanifest",new Response('{"start_url":"/cat-bond/"}',{headers:{"Content-Type":"application/manifest+json"}})]
 ]);
-const env={VIP_ACCESS_CODE:secret,ASSETS:{async fetch(request){const path=new URL(request.url).pathname;return files.get(path)?.clone()||new Response("missing",{status:404});}}};
+const env={VIP_ACCESS_SHA256:createHash("sha256").update(secret).digest("hex"),VIP_SESSION_KEY:"7".repeat(64),ASSETS:{async fetch(request){const path=new URL(request.url).pathname;return files.get(path)?.clone()||new Response("missing",{status:404});}}};
 files.set(STORE,new Response('<a href="/">Home</a><script src="/starbell/_shared/telemetry.js"></script><script>const save="starbell_web_catbond_save_v1";const official="https://morrowwish.vercel.app/starbell/";</script>',{headers:{"Content-Type":"text/html"}}));
 files.set(STORE+"_shared/telemetry.js",new Response('const route="/starbell/_api/preview-disabled";',{headers:{"Content-Type":"application/javascript"}}));
 files.set("/starbell/",new Response("PUBLIC STARBELL"));
@@ -191,7 +191,7 @@ for(const p of starSpellings)for(const headers of [{},{Cookie:"mw_vip=1.invalid"
   assert.ok(!r.headers.get("Location"),"no redirect without a session: "+p);
 }
 // /vip/content/starbell/ serves only with a session signed by the current code.
-const otherCode={...env,VIP_ACCESS_CODE:"rotated-code"};
+const otherCode={...env,VIP_SESSION_KEY:"a".repeat(64)};
 assert.equal((await handleVipRequest(req("/vip/content/starbell/",{headers:{Cookie:cookieHeader}}),otherCode)).status,401,"a session from another code is refused");
 assert.equal((await handleVipRequest(req("/vip/content/starbell/",{headers:{Cookie:cookieHeader}}),{ASSETS:env.ASSETS})).status,401,"no configured code serves nothing");
 assert.equal((await handleVipRequest(req("/vip/content/starbell/",{headers:{Cookie:cookieHeader}}),env)).status,200);
