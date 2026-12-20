@@ -27,7 +27,7 @@ Findings and what became of each:
 - Not taken: an untimed shared choice at the end (renderer change, out of scope for a case worker).
 
 ## Round 2 — logic FAIL (2 blocking), editor FAIL (8 must-fix), judge FAIL (2 must-fix); all fixed, review stops at the two-round cap
-- 乙1-1 distractors refuted by 乙's own card → now "外头蒙上去的一张人皮" / "头上糊的一层彩纸"; only 甲's two lacquer coats separate them.
+- 乙1-1 distractors refuted by 乙's own card → now "外头蒙上去的一张人皮" / "头上糊的一层彩纸" (later reworded in round 3). Note: 乙 can still rule out the human skin from his own card (three days, no rot), so this question leans on 甲 for confirmation more than for elimination.
 - 甲3-2 option B overlapped the recap ("横竖逃不掉") → "大仇报了，再没牵挂", refuted by 乙's "一天能走多远" (he still cared about the road); recap sentence reworded.
 - 甲3-1 solo-solvable via "花白的" → removed from 甲's sighting; the hair link now needs 乙's long half-white hair.
 - Sword male vs female → 甲 knows 雄剑 is heavier and longer; 乙 adds "这三天剑不离身".
@@ -37,7 +37,7 @@ Findings and what became of each:
 - Minor taken: lead wording; 甲2-1 option C now also a message; 乙2-2 D, 乙3-2 D reworded; hair planted in act 1; 柳生 gets a closing beat; 廷理 accepts "煮化" because it echoes the hunter's words.
 - Minor left: 甲3-1 "出城报信的同伙" is refuted only by sense, not a card line; 甲's act-1 figurine memory is clue-dense. Non-blocking.
 
-## Round 3 (option rewrite only; asked for by the Project Agent after a length challenge) — FAIL (3 must-fix), all fixed; the fixes were re-checked by code review round 2, which caught two more (below)
+## Round 3 (option rewrite only; asked for by the Project Agent after a length challenge) — FAIL (3 must-fix), all fixed; the fixes were re-checked by code review round 2, which caught four more items (last line below)
 Scope: the option texts changed to equal length in every question. Reviewed with the code review's text findings.
 - Form tells left after equalizing: 乙2-1 correct "常年抡锤打铁的" was the only option without a place + trade noun → "炉边抡锤的铁匠"; 乙2-2 correct was the only noun among action clauses and "从宫里库房偷的" did not answer "是谁" → all four now "<who> 的 <person>" (莫邪 / 柳生 / 猎户本人 / 宫里管库房的人), prompt drops "交给他"; 甲3-1 "就是师弟眉间尺" was the only "就是+name" → "师父家的小师弟".
 - 乙2-1 "平日" could not be decided (scars are permanent) → prompt asks "早先是干哪行的"; explain notes 柳生's own scars remain though he now fires a kiln.
@@ -47,3 +47,13 @@ Scope: the option texts changed to equal length in every question. Reviewed with
 - Credit restored "柳生、许简及本案的查证过程为改编。".
 - Left: 甲2-1 correct is the only option naming 南门; the act's two cards meet on that word, so it stays.
 - Code review round 2 on these fixes: 乙1-1 correct became the only "从…下来" option → now "头上剥下来的一层漆皮" beside "头上揭下来的一张人皮" (two 下来, two 上); 乙2-2 without "交给他" let the hunter dig it himself → prompt restored, C now "干将旧宅的邻居" (refuted by "只跟你师娘说了"); 乙3-2 D "山里来的老猎户" was partly true → "宫里退下的老兵"; the recap's "常来讨热水" soldier clashed with 乙's card → he came once on the first night while 许简 dozed.
+
+## Round 4 (shared-word tells; requested by the Project Agent after an independent challenger) — fixed
+Rule: the right option must not share a telling word with its own prompt, a neighbouring prompt, or either clue card, unless the wrong options share as much. Scanned all 12 with a bigram script (.casework/tellscan.py).
+- 甲3-2 right option "怕上刑招出往南去的人" echoed 甲3-1's prompt and both cards ("往南去") → "怕活着落网，供出别人".
+- 乙1-2 right option repeated the prompt's "眼珠" and 甲's "拿黑漆点" → "画上去的一对黑眼仁"; prompt now "那双眼".
+- 甲2-1 right option named "南门" from 甲's own card → "猎户等到有人来捎一句话" (the kettle is still the link).
+- 甲2-2 right option echoed 乙's "这三天" and 甲2-1's prompt → "王腰上挂着的那把宝剑".
+- 乙2-2 right option "干将的女人莫邪" copied 乙's own card → no names: 干将留下的遗孀 / 干将收的小徒弟 / 干将旧宅的邻居 / 宫里管库房的人.
+- 甲3-1 "师父家的小师弟" echoed 甲's card → "干将家的亲儿子"; 乙3-2 "干将收的大徒弟" echoed both cards → "铸剑时掌钳的人".
+- Left: 甲1-1 "空心" and 乙3-1 "头发"/"莫邪" are shared by wrong options too (桐木, 眉间尺, 猎户), so they don't single out the answer.
