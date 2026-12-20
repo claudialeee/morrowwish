@@ -1,0 +1,38 @@
+# c22 content review (logic / Chinese read-aloud / paying player)
+
+Bar: 逻辑自洽即可 — unique answer, no contradiction, culprit pinned, readable, fun. Max two rounds.
+
+## Round 1 — all three FAIL (on the first v2 draft)
+Findings and what became of each:
+- Lead leaked answers ("火一旺就浮上来瞪人", "拔出王腰间的剑") → lead rewritten; neither phrase appears.
+- Solo-solvable questions (logic: 9/12; judge: 5/12) → every question rebuilt so the answerer's card leaves 2+ options open and the deciding fact sits on the partner's card:
+  - 甲1-1 now hinges on 乙's "咚的一声，空空的" + "火小了，又沉下去"; 乙's "脆，一捏就裂" removed.
+  - 甲1-2 correct option is now the motive ("没人敢凑近"), not the phenomenon.
+  - 甲2-1: 乙 no longer says "南门"; the soldier is identified only by the spoutless copper pot, which 甲 knows (planted in act 1).
+  - 甲2-2: 乙 no longer says "从王腰间拔"; the flame mark on both cards links gift sword and murder sword.
+  - 乙2-2 changed from "who is behind him" (settled by act 1) to "who dug the sword out" (needs 甲's secret).
+  - 甲3-1 now needs 乙's "赶着驴往南走" line; 甲's sighting no longer shows the gate.
+  - 甲3-2 prompt no longer contains "明明走得脱"; four options.
+  - 乙3-1 four options incl. "买来的死人的头发", which only 甲's short-haired woman refutes.
+- Act 1 "two ends of one fact" → act 1 asks four parts: body (hollow clay), skin (two lacquer coats), eyes (painted), fire (motive). Act 1 no longer names 莫邪.
+- All-A answers → declined: the v2 renderer deals the correct option across positions with a seeded spread (c12 worker's casefiles-views.js `deal`).
+- Sheepskin contradiction → "你要还他，他摆摆手没接".
+- White hair on a 16-year-old's head → 莫邪 blackened her cut hair with soot; it washes out in the pot (乙3 card, recap).
+- Captain's interest → recap: the "hunter" is the king's new favourite with 千金 pending; the captain sells him a paid favour.
+- Plan self-defeating (fake head found at dawn) → recap: the head only had to hold three days; he bets on the old cook he once covered with a sheepskin.
+- Timing (一更 arrest vs scene) → act scenes now 二更 / 三更 / 四更.
+- 廷理's odd question "今早天不亮" → "这两夜你在哪儿".
+- Chinese: dialogue split into its own paragraphs on every card; "对齐", "值门", "城门扳下巴", "隔着匣子看", "王守了三天", "外罩漆" and the other must-fix lines rewritten as suggested.
+- Recap read like a lecture → opens with the reveal in two sentences, then the story in order.
+- Not taken: an untimed shared choice at the end (renderer change, out of scope for a case worker).
+
+## Round 2 — logic FAIL (2 blocking), editor FAIL (8 must-fix), judge FAIL (2 must-fix); all fixed, review stops at the two-round cap
+- 乙1-1 distractors refuted by 乙's own card → now "外头蒙上去的一张人皮" / "头上糊的一层彩纸"; only 甲's two lacquer coats separate them.
+- 甲3-2 option B overlapped the recap ("横竖逃不掉") → "大仇报了，再没牵挂", refuted by 乙's "一天能走多远" (he still cared about the road); recap sentence reworded.
+- 甲3-1 solo-solvable via "花白的" → removed from 甲's sighting; the hair link now needs 乙's long half-white hair.
+- Sword male vs female → 甲 knows 雄剑 is heavier and longer; 乙 adds "这三天剑不离身".
+- Why not smash the head himself → recap: smashing in front of 许简 risks an outcry tonight; he saw 许简 hide the skin silently and bets on him.
+- Why bribe if the king believed → the gate order was never lifted; the captain deal is made on day one at the pot, paid in a promised share of the reward.
+- Dialogue split into own paragraphs (卫士, "火再旺些", 官儿/猎户, 六七十里); court scenes told as "听殿上的人说"; "今早" at 四更 → "昨儿一早".
+- Minor taken: lead wording; 甲2-1 option C now also a message; 乙2-2 D, 乙3-2 D reworded; hair planted in act 1; 柳生 gets a closing beat; 廷理 accepts "煮化" because it echoes the hunter's words.
+- Minor left: 甲3-1 "出城报信的同伙" is refuted only by sense, not a card line; 甲's act-1 figurine memory is clue-dense. Non-blocking.
