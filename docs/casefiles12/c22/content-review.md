@@ -58,3 +58,10 @@ Rule: the right option must not share a telling word with its own prompt, a neig
 - 甲3-1 "师父家的小师弟" echoed 甲's card → "干将家的亲儿子"; 乙3-2 "干将收的大徒弟" echoed both cards → "柳生当年的师哥" (a check of this round rejected "铸剑时掌钳的人": in a forge the master holds the tongs, so it pointed at 干将). 乙2-2 right option is "干将生前的妻子".
 - Left: 甲2-1's right option is the only one with a vague subject (有人), because naming the soldier would echo a card; 甲3-2's "供出别人" sits close to 甲's own "没有不招的", but B and C still need 乙's card.
 - Left: 甲1-1 "空心" and 乙3-1 "头发"/"莫邪" are shared by wrong options too (桐木, 眉间尺, 猎户), so they don't single out the answer.
+
+## Round 5 (whole-text polish; jxianhua: the text read scattered, stiff and translated) — read-aloud review before and after, FIX → all fixed
+Goal: short spoken sentences in each speaker's voice, scattered lines joined into paragraphs, no 被/进行/stacked 的/long modifiers/inversions. Meaning, clues, reasoning, needs snippets and equal-length options unchanged.
+- Before-review (about 44 notes): explanations read like checklists and the recap like a chronicle; lines misheard aloud (天天不亮, 三天王); 乙1-2's explanation had the painted eyes "turn", which backs the ghost option; the recap's last "他" pointed at 许简 instead of 柳生; lines with no speaker ("老实待着…"); 献 five times in 甲2-2's explanation.
+- Rewrote every card, prompt, explanation, the lead, both identities and the recap. Options changed: 甲3-2 "怕活着落网" → "怕叫人拿住" (落网 is newspaper Chinese); all four still 10 characters.
+- After-review: FIX for 3 regressions the polish introduced, all fixed. 乙2-1's "他改行烧窑" read as the hunter → "柳生自己改行"; 甲3-2's "真怕…一剑就砸了，可他没砸" contradicted itself → "要真怕…一剑就能砸了", plus why he couldn't flee (城门早落了锁); 乙's "那后生的尸首" had no referent → "眉间尺的尸首". Also: 既然…是泥头, 正好 for 偏偏, 捎话 not 捎信, the floating/staring line split, lead names both heads.
+- Checked by script after the fixes: all 27 needs snippets on the partner's cards and none on the answerer's own; every question's options equal length; lead 130, recap 1401 characters; validator 0 warnings.
