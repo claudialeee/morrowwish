@@ -49,3 +49,7 @@
 @media (prefers-reduced-motion:reduce){.cb-bell-rating .cb-bell.on{animation:none}}
 /* Desktop: beside the move bar, where the eye already is; G rings it. */
 #battle-ui:not(.touch-battle) .cb-echo-bell{right:auto;left:calc(50% + 172px);bottom:14px}
+/* Guardian prep (VIP): Starbell record + echo tip above the mode choice. */
+.cb-guardian-prep .cb-prep-echo{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border:1px solid #d9bf8a;border-radius:10px;background:#fbf3df;color:#5b4a35;font-size:12.5px;line-height:1.4}
+.cb-guardian-prep .cb-prep-bells{flex:none;font-size:15px;letter-spacing:2px;color:#b8862f}
+.cb-guardian-prep .prep-guardian-more summary{display:flex;justify-content:space-between;gap:8px}

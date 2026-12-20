@@ -7290,7 +7290,9 @@ class CaptureBattle {
       const isZh=window.MorrowwishI18n?.get?.()==="zh";
       const combatLabel=e.combatName?e.combatName[isZh?0:1]:(GameData.speciesName?.(e.sp)||e.sp.name);
       const tagOffset=e.visualKind==="forge-guardian"?Math.min(118,Math.max(88,this.H*.23)):Math.max(94,Math.round(this.catScale('enemy')*99)+(e.regionalEnemy?10:0));
-      if(!e.finaleActor)this.hpTag(ctx, e.x, Math.max(26,e.y-tagOffset), e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
+      // Phones: a guardian's name, HP and poise already sit in the top bar; the arena tag only collides with the HUD.
+      const guardianOnPhone=this.W<600&&e.isBoss&&this.regionalCombat?.balance;
+      if(!e.finaleActor&&!guardianOnPhone)this.hpTag(ctx, e.x, Math.max(26,e.y-tagOffset), e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
         `${elemSym} ${combatLabel} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering});
       // Finale locks, shields and copied memories use the dedicated objective HUD, not collectible-cat labels.
       // Compact status grid BELOW the HP + poise card. Lift the card to reserve

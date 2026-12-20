@@ -2761,6 +2761,21 @@ const UI = {
     return '<div class="prebattle-control-grid">'+controls.map(([icon,key,desc])=>
       '<div class="prebattle-control-item"><b>'+icon+' '+key+'</b><span>'+desc+'</span></div>').join('')+'</div>';
   },
+  // VIP guardian prep: clue, Starbell record and mode choice first; team and skills fold into "More".
+  condenseGuardianPrep(opts,en){
+    const card=document.querySelector('#panel .card');const mode=card?.querySelector('.capture-mode-picker');if(!card||!mode)return;
+    card.classList.add('cb-guardian-prep');
+    let best=0;try{best=Number(JSON.parse(localStorage.getItem('starbell_vip_bells_v1')||'{}')?.[opts.guardianId])||0;}catch{}
+    const echo=document.createElement('div');echo.className='cb-prep-echo';
+    const bells=document.createElement('span');bells.className='cb-prep-bells';bells.setAttribute('aria-label',(en?'Best bell rating: ':'最佳星铃评价：')+best+'/3');bells.textContent='●'.repeat(best)+'○'.repeat(3-best);
+    const tip=document.createElement('span');tip.textContent=en?'Ring the Starbell (G) on the guardian\'s second chime to cancel its attack. Cracked bells must be dodged.':'守卫第二声铃响时敲响星铃（G 键）可抵消攻击；裂铃只能闪避。';
+    echo.append(bells,tip);mode.before(echo);
+    const more=document.createElement('details');more.className='prep-advanced prep-guardian-more';more.id='bp-guardian-more';
+    more.innerHTML='<summary><strong>'+(en?'Team and skills':'队伍与技能')+'</strong><span>'+(en?'More':'更多')+'</span></summary>';
+    for(const el of [...mode.parentElement.querySelectorAll(':scope > p.sub:not(:first-of-type):not([data-guardian-clue]), :scope > #battle-team-details, :scope > .prebattle-quick-select, :scope > #battle-prep-skills')])more.append(el);
+    for(const p of more.querySelectorAll(':scope > p.sub'))if(p.textContent.trim()===(en?'Pick a control mode, then start.':'选好战斗方式就能开战。'))p.remove();
+    mode.after(more);
+  },
   battlePrepSkillCard(team,en){
     return '<details id="battle-prep-skills" class="prebattle-skills">'+
       '<summary><span>ⓘ '+(en?'Battle buttons · Basic / Q / E / R / Dodge':'战斗按钮说明 · 普攻 / Q / E / R / 闪避')+'</span>'+
@@ -2898,6 +2913,7 @@ const UI = {
       <div class="btn-row prebattle-actions"><button class="btn gold" id="bp-go">${en?'Start battle':'开始战斗'}</button>
       <button class="btn ghost" id="bp-cancel">${en?'Not now':'暂不出战'}</button></div>`);
     this.setupPrebattleDialog();
+    if(opts.regionalGuardian)this.condenseGuardianPrep(opts,en);
     const refreshMatchup=roster=>{const hint=document.getElementById("bp-matchup");if(!hint)return;const field=roster.slice(0,2);hint.innerHTML=this.matchupWarning(field,wildSp,en,opts.bossElement);if(opts.regionalGuardian){const t=window.CatBondTalentPractice?.talents||{};for(const cat of field){const talent=t[cat.storyActor];if(!talent)continue;const row=document.createElement("p");row.className="tiny";row.textContent=State.catName(cat)+" · "+talent.name[en?1:0]+" · "+(en?"Rank ":"阶级 ")+(window.CatBondTalentPractice.rank(cat)||1);hint.append(row);}const pair=window.CatRelations?.chosen?.()||[];if(pair.length===2&&pair.every(c=>field.some(f=>f.uid===c.uid))){const row=document.createElement("p");row.className="tiny";row.textContent=en?"Chosen duo starts together: resonance can trigger once charged and unlocked.":"选定搭档同时首发：解锁且能量充满后可释放合击。";hint.append(row);}}};
     this.bindSquadPicker(selected,refreshMatchup);
     this.refreshBattlePrepSkills(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),en);

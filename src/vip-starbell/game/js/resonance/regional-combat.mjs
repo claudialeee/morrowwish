@@ -531,7 +531,7 @@ function install(){
   if(!libraryAvailable(game,id,optional))return false;
   const d=optional?REGIONAL_BOSSES[id]:storyEcho[id],region=d.region||id,root=window.State.S,host=window.CatBondResonance,team=window.UI.getPreferredBattleTeam();
   if(!team.length)return false;const sp=window.GameData.speciesById(bossTemplates[id]);if(!sp)return false;const creature=region==="forge"?canonArt("shadow-beast"):art[region]?.enemy;if(!imageReady(creature)||(region==="starfall"&&!imageReady(orbitalArt[id==="mastery"?"mastery":"dark"]))){game.toast?.({zh:"守卫原画尚未加载，请稍后再次挑战。",en:"Guardian artwork is not ready. Please try again."});return false;}host.close?.();
-  window.UI.openBattleModePrompt(team,sp,{origin:"map",storyTitle:d.title||d.name,bossElement:REGION_KITS[region].element,regionalGuardian:true,
+  window.UI.openBattleModePrompt(team,sp,{origin:"map",guardianId:id,storyTitle:d.title||d.name,bossElement:REGION_KITS[region].element,regionalGuardian:true,
    bossSecondElement:region==="starfall"?"dark":null,bossClue:[(!optional?guardianMotives[region]?.[0]+" ":"")+d.clue[0]+" 避开预警攻击后抓住短暂破绽反击。"+(id!=="mastery"&&hasRegionalKeepsake(root,region)?" "+regionalKeepsakes[region].description[0]:""),(!optional?guardianMotives[region]?.[1]+" ":"")+d.clue[1]+" Evade the marked attack, then counter during the brief opening."+(id!=="mastery"&&hasRegionalKeepsake(root,region)?" "+regionalKeepsakes[region].description[1]:"")],onStart:fighters=>{
    if(root!==window.State.S||!libraryAvailable(game,id,optional)||!fighters.length)return;
    const token=host.captureAction(),base={...sp,encounterLevel:regionalBossLevel(id,fighters)};
