@@ -9,7 +9,7 @@ function tone(freq=400){if(window.MorrowwishAudio){window.MorrowwishAudio.note(f
 function vibrate(ms){if(!reduce)try{navigator.vibrate?.(ms);}catch{}}
 function burst(x,y,col="#93f8ea",n=14){if(reduce)return;for(let i=0;i<n;i++){let a=Math.random()*6.283,v=75+Math.random()*175;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.3,color:col});}}
 function fxTick(dt){flash=Math.max(0,flash-dt*2);shake=Math.max(0,shake-dt*17);for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=210*dt;}particles=particles.filter(p=>p.life>0).slice(-190);}
-function fxDraw(){for(const p of particles){c.globalAlpha=Math.min(1,p.life*2);circ(p.x,p.y,3,p.color);}c.globalAlpha=1;if(flash){c.fillStyle="rgba(255,247,255,"+(flash*.09)+")";c.fillRect(0,0,W,H);}}
+function fxDraw(){for(const p of particles){c.globalAlpha=Math.min(1,p.life*2);circ(p.x,p.y,3,p.color);}c.globalAlpha=1;if(flash){c.fillStyle="rgba(255,247,255,"+(flash*.09)+")";c.fillRect(0,0,cv.width,cv.height);}}
 function winEffect(x,y){combo++;burst(x,y,colors[combo%6],15);tone(350+Math.min(12,combo)*52);vibrate(10);if(combo%4===0){flash=.7;event("combo",{combo});}}
 const previousStart=window.start,previousFinish=window.finish,previousTrack=window.track,overPanel=over.querySelector(".overlay-panel");
 let extras=document.createElement("div");extras.className="lab-extra";extras.hidden=true;extras.innerHTML='<div class="lab-meta" id="lab-meta"></div><div class="lab-buttons"><button class="lab-primary" id="lab-again">↻ INSTANT REPLAY</button></div><div id="lab-share" class="lab-social-options"></div><div id="lab-next"></div><div id="lab-copy" role="status"></div>';overPanel.appendChild(extras);
@@ -19,7 +19,7 @@ const goal=document.createElement("div");goal.className="lab-daily";document.que
 // Built from text nodes: ?seed= and ?beat= come from the URL and must never become markup.
 function paintGoal(){const zh=language()==="zh",a=document.createElement("span"),b=document.createElement("span"),strong=document.createElement("strong");
  strong.textContent=seed;a.append(zh?"今日班表 · ":"TODAY'S ROSTER · ",strong);
- const stars=+(localStorage.getItem("pp-day-stars-"+seed)||0);
+ const stars=Math.max(0,Math.min(3,Math.floor(+localStorage.getItem("pp-day-stars-"+seed)||0)));
  b.textContent=beat?(zh?"目标："+beat+" 分":"BEAT "+beat+" POINTS"):stars?(zh?"今日最佳 ":"TODAY'S BEST ")+"★".repeat(stars)+"☆".repeat(3-stars):(zh?"完成今天的五个班次":"FINISH TODAY'S FIVE SHIFTS");
  goal.replaceChildren(a,b);}
 const shareTop=document.createElement("button");shareTop.className="icon-btn lab-top-share";shareTop.textContent="SHARE";document.getElementById("help").before(shareTop);
@@ -51,7 +51,7 @@ function paintResult(){
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastSeconds=seconds;lastWin=w;overAt=performance.now();
  // A tap meant for a dock as the run ends must not land on a result-card button.
  const ov=document.getElementById("overlay");ov.style.pointerEvents="none";setTimeout(()=>{ov.style.pointerEvents="";},650);paintResult();paintGoal();
-replayLabel();replay.onclick=()=>{event("instant_replay");start();};burst(480,225,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
+replayLabel();replay.onclick=()=>{event("instant_replay");start();};burst(cv.width/2,cv.height*.32,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
 // A key pressed while the last parcel lands must not skip the result card.
 window.addEventListener("keydown",e=>{if(!running&&!extras.hidden&&(e.key===" "||e.key==="Enter")&&e.target?.tagName!=="BUTTON"){e.preventDefault();if(performance.now()-overAt>700)replay.click();}});
 if(!first)localStorage.setItem("lab-first-"+id,dt);else if(first!==dt){const days=Math.round((Date.parse(dt)-Date.parse(first))/86400000);if(days===1&&!localStorage.getItem("lab-day1-"+id)){localStorage.setItem("lab-day1-"+id,"yes");event("day1_return");}event("return_visit");}

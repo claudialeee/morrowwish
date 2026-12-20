@@ -58,7 +58,7 @@ function createSim(seed){
   s.stats.delivered++;s.inShift++;if(perfect)s.stats.perfects++;
   if(p.kind!=="normal")s.stats[p.kind]++;
   if(s.shift>=SHIFTS.length)s.stats.overtime++;else{s.dayDelivered++;if(perfect)s.dayPerfects++;}
-  emit({type:"sort",dock:i,perfect,gain,kind:p.kind,color:p.color,flow:flow(),fromShelf:!!fromShelf,auto:!!auto});
+  emit({type:"sort",dock:i,perfect,gain,kind:p.kind,color:p.color,flow:flow(),fromShelf:!!fromShelf,auto:!!auto,shift:s.shift,delivered:s.stats.delivered,streak:s.streak});
   if(c.trucks){t.load++;if(!perfect)t.clean=false;
    if(t.load>=t.cap)depart(i,false);}
   if(s.inShift>=c.quota)clearShift();
@@ -77,7 +77,7 @@ function createSim(seed){
    emit({type:"dayComplete",stars:s.stars,bonus:bonus+dayBonus,healed});
   }else emit({type:"shiftClear",shift:s.shift,bonus,healed});
   s.shift++;s.stats.shiftReached=Math.min(SHIFTS.length,s.shift+1);s.phase="break";s.timer=BREAK;
-  for(const t of s.trucks)if(t.away>0){t.away=0;t.load=0;}
+  s.trucks.forEach((t,i)=>{if(t.away>0)newTruck(i);});
  }
  const sim={state:s,SHIFTS,OVERTIME,PERFECT,REVEAL,DANGER,MAX_RETURNS,cfg,flow,front,
   speed:()=>1/T(),
@@ -87,7 +87,7 @@ function createSim(seed){
    if(s.phase!=="play"){s.timer-=dt;if(s.timer<=0)startShift();return;}
    const c=cfg(),v=1/T();
    if(c.trucks)s.trucks.forEach((t,i)=>{if(t.away>0){t.away-=dt;if(t.away<=0){newTruck(i);emit({type:"truckBack",dock:i});}}});
-   s.spawn-=dt;if(s.spawn<=0){s.parcels.push(makeParcel());s.spawn+=I();}
+   s.spawn-=dt;if(s.spawn<=0){const np=makeParcel();s.parcels.push(np);emit({type:"spawn",kind:np.kind,color:np.color});s.spawn+=I();}
    for(const p of [...s.parcels]){
     p.p+=v*dt;
     if(!p.revealed&&p.p>=REVEAL){p.revealed=true;emit({type:"reveal",color:p.color});}
@@ -102,17 +102,18 @@ function createSim(seed){
    if(p.kind!=="wild"&&p.color!==i){p.revealed=true;miss(p,"wrong",i);return "wrong";}
    deliver(p,i);return "sort";
   },
-  // One shelf button: park the front parcel when empty; when full, load the parked parcel into its own dock.
+  // One shelf button: park the front parcel (only while its truck is out); when full, load the parked parcel into its own dock.
   hold(){
    if(s.phase!=="play"||!cfg().trucks)return null;
    const held=s.shelf;
    if(held){
-    const open=[0,1,2].filter(i=>s.trucks[i].away<=0);
-    const i=held.kind==="wild"?open.sort((a,z)=>s.trucks[z].load/s.trucks[z].cap-s.trucks[a].load/s.trucks[a].cap)[0]:held.color;
-    if(i===undefined||s.trucks[i].away>0){emit({type:"shelfWait",dock:i??-1});return "wait";}
+    const i=held.color;
+    if(s.trucks[i].away>0){emit({type:"shelfWait",dock:i});return "wait";}
     s.shelf=null;held.p=0;deliver(held,i,true);return "unpark";
    }
    const p=front();if(!p)return null;
+   // Parking is only for a parcel whose own truck is out; otherwise the shelf would sort every parcel for the player.
+   if(!p.revealed||p.kind==="wild"||s.trucks[p.color].away<=0){emit({type:"shelfNo",color:p.color});return "no";}
    s.parcels=s.parcels.filter(x=>x!==p);p.revealed=true;p.danger=false;s.shelf=p;s.stats.holds++;
    emit({type:"hold",color:p.color,kind:p.kind});return "hold";
   },

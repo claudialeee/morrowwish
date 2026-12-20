@@ -60,7 +60,8 @@ const rules={
  ]
 };
 const badges=rules[id];if(!badges)return;
-const key='mw:mini-achievements-v1:'+id;
+// Parcel Panic's badges were rebuilt for the new rules, so records from the old rules start fresh.
+const key=(id==='parcel-panic'?'mw:mini-achievements-v2:':'mw:mini-achievements-v1:')+id;
 const priorKey=id==='pocket-aquarium'?'mw:pocket-aquarium:best-v2':'arcade-high-'+id;
 const fresh=()=>({shiftReached:0,dayDone:0,stars:0,perfects:0,trucks:0,holds:0,early:0,express:0,mystery:0,overtime:0,runs:0,best:0,duration:0,delivered:0,fed:0,grade:0,dodges:0,flips:0,gems:0,maxStreak:0,maxCombo:0,clean5:0,clean10:0,clear80:0,clear95:0,festival:0,unlocked:{}});
 let state=fresh(),last=null,card=null,teaser=null,expanded=false;

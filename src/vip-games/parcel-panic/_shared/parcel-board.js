@@ -14,7 +14,7 @@ const T={
    "Overtime: points ×2 and the parcels keep speeding up."],
   dock:["CYAN","GOLD","PINK"],click:"CLICK",shiftOf:(n,m)=>"SHIFT "+n+"/"+m,returns:"RETURNS",flow:"FLOW",perfect:"PERFECT",
   kind:{normal:"PARCEL",express:"EXPRESS",mystery:"MYSTERY",wild:"WILD"},any:"ANY",
-  shelf:"SHELF",park:"TAP TO PARK",load:"TAP TO LOAD",wait:"TRUCK AWAY",keyShelf:"SPACE",keyLoad:"LOAD",keyWait:"WAIT",
+  shelf:"SHELF",park:"TAP TO PARK",load:"TAP TO LOAD",wait:"TRUCK AWAY",keyShelf:"SPACE",keyTap:"TAP",keyLoad:"LOAD",keyWait:"WAIT",onlyAway:"Only while its truck is out",
   out:s=>"OUT "+s.toFixed(1)+"s",wrong:"WRONG DOCK",closed:"TRUCK AWAY!",drop:"MISSORTED",sorted:n=>n+" SORTED",
   truck:b=>"TRUCK OUT +"+b,clean:b=>"CLEAN TRUCK +"+b,clear:b=>"SHIFT CLEAR +"+b,heal:"RETURNS −1",
   tap:(n,kb)=>(kb?"PRESS ":"TAP ")+n+" · "+["CYAN","GOLD","PINK"][n-1],dayDone:"DAY COMPLETE",
@@ -30,7 +30,7 @@ const T={
    "加班时间：得分翻倍，包裹越来越快。"],
   dock:["青色","黄色","粉色"],click:"点击",shiftOf:(n,m)=>"第 "+n+"/"+m+" 班",returns:"退货",flow:"连击",perfect:"完美",
   kind:{normal:"包裹",express:"加急",mystery:"盲盒",wild:"万能"},any:"任意",
-  shelf:"暂存架",park:"点这里暂存",load:"点这里装车",wait:"车还没回来",keyShelf:"空格",keyLoad:"装车",keyWait:"等车",
+  shelf:"暂存架",park:"点这里暂存",load:"点这里装车",wait:"车还没回来",keyShelf:"空格",keyTap:"点按",keyLoad:"装车",keyWait:"等车",onlyAway:"车不在时才能暂存",
   out:s=>"发车中 "+s.toFixed(1)+" 秒",wrong:"送错了",closed:"车不在！",drop:"落错口了",sorted:n=>"已分拣 "+n+" 件",
   truck:b=>"发车 +"+b,clean:b=>"整车完美 +"+b,clear:b=>"本班完成 +"+b,heal:"退货 −1",
   tap:(n,kb)=>(kb?"按 ":"点 ")+n+" 号口 · "+["青色","黄色","粉色"][n-1],dayDone:"今天的活干完了",
@@ -125,7 +125,7 @@ function createMode(api){
   if(held)drawParcel(g,held,slotX,slotY,false);
   else{const q=g.parcel;box(slotX-q.w/2,slotY-q.h/2,q.w,q.h,"#ffffff10",q.r,pl.edge+"77");}
   if(P()){txt(x+22,y+27,t().shelf,20,pl.text,"left");txt(x+22,y+55,held?(blocked?t().wait:t().load):t().park,17,held&&!blocked?pl.good:pl.sub,"left");}
-  else{const k=!kb();txt(x+42,y+32,t().shelf,14,pl.text);txt(x+42,y+58,held?(blocked?t().keyWait:t().keyLoad):k?"TAP":t().keyShelf,13,held&&!blocked?pl.good:pl.sub);}
+  else{const k=!kb();txt(x+42,y+32,t().shelf,14,pl.text);txt(x+42,y+58,held?(blocked?t().keyWait:t().keyLoad):k?t().keyTap:t().keyShelf,13,held&&!blocked?pl.good:pl.sub);}
  }
  function hud(g,s){
   const cfg=sim.cfg(),pl=pal(),n=Math.min(s.shift,4),inOT=s.shift>=HUB.SHIFTS.length,[hx,hy,hw,hh,hr]=g.header;
@@ -171,8 +171,11 @@ function createMode(api){
  function breakText(g,s){
   const pl=pal(),next=Math.min(s.shift,HUB.SHIFTS.length),mid=(g.laneTop+dockTop(g))/2,w=g.w-(P()?80:300);
   const lines=wrap(rule(next),w,P()?17:19);let y=mid-(lines.length*26+90)/2;
-  txt(g.w/2,y,card?card.title:t().ready,P()?26:30,pl.good);y+=36;
-  if(card&&card.sub){txt(g.w/2,y,card.sub,P()?17:19,pl.good);y+=30;}
+  // Built every frame so a language switch during the pause repaints it.
+  const title=!card?t().ready:card.day?t().dayDone+" "+"★".repeat(card.stars)+"☆".repeat(3-card.stars):t().clear(card.bonus);
+  const sub=!card?"":card.day?"+"+card.bonus+(card.healed?" · "+t().heal:""):card.healed?t().heal:"";
+  txt(g.w/2,y,title,P()?26:30,pl.good);y+=36;
+  if(sub){txt(g.w/2,y,sub,P()?17:19,pl.good);y+=30;}
   txt(g.w/2,y,next>=HUB.SHIFTS.length?t().ot:t().shiftOf(next+1,HUB.SHIFTS.length)+" · "+t().shift[next],P()?20:22,pl.text);y+=36;
   for(const l of lines){txt(g.w/2,y,l,P()?17:19,pl.wait);y+=P()?25:27;}
  }
@@ -184,8 +187,9 @@ function createMode(api){
     pop((e.perfect?t().perfect+" ":"")+"+"+e.gain,tx,dt-22,true);
     api.burst(tx,ty,e.perfect?COL[1]:COL[e.color],e.perfect?18:10);sfx(e.perfect?"perfect":"sort");api.vibrate(8);if(!e.auto)hint++;
     window.mwMiniDelivered=s.stats.delivered;
-    api.event("parcel_sorted",{input:e.auto?"auto":e.input||"click",color:e.dock,delivered:s.stats.delivered,kind:e.kind,shift:Math.min(s.shift,4)+1});
-    if(s.stats.delivered===10)api.event("parcel_ten_sorted");
+    api.event("parcel_sorted",{input:e.auto?"auto":e.input||"click",color:e.dock,delivered:e.delivered,kind:e.kind,shift:Math.min(e.shift,4)+1});
+    if(e.delivered===10)api.event("parcel_ten_sorted");
+    if(e.streak&&e.streak%4===0)api.event("combo",{combo:e.streak});
    }else if(e.type==="miss"){
     const x=e.dock>=0?g.lane(e.dock):g.w/2;
     pop(e.cause==="wrong"?t().wrong:e.cause==="closed"?t().closed:t().drop,x,dt-22,false);
@@ -194,13 +198,14 @@ function createMode(api){
    }else if(e.type==="truck"){
     pop(e.early?t().early(e.bonus):e.clean?t().clean(e.bonus):t().truck(e.bonus),g.lane(e.dock),g.cardY-8,true);sfx("truck");api.burst(g.lane(e.dock),g.cardY+20,COL[e.dock],16);
    }else if(e.type==="shiftClear"||e.type==="dayComplete"){
-    card=e.type==="dayComplete"?{title:t().dayDone+" "+"★".repeat(e.stars)+"☆".repeat(3-e.stars),sub:"+"+e.bonus+(e.healed?" · "+t().heal:"")}
-     :{title:t().clear(e.bonus),sub:e.healed?t().heal:""};
+    card={day:e.type==="dayComplete",stars:e.stars,bonus:e.bonus,healed:e.healed};
     sfx(e.type==="dayComplete"?"day":"shift");api.flash(.8);api.burst(g.w/2,g.h*.4,"#a4ffde",34);
     api.event("parcel_shift_clear",{shift:e.shift===undefined?5:e.shift+1,restoredLife:e.healed?1:0});
     if(e.type==="dayComplete")saveStars(e.stars);
    }else if(e.type==="shiftStart"){card=null;}
    else if(e.type==="hold")sfx("hold");
+   else if(e.type==="spawn")api.event("parcel_spawned",{kind:e.kind,color:e.color});
+   else if(e.type==="shelfNo")pop(t().onlyAway,g.shelf[0]+g.shelf[2]/2,g.shelf[1]+g.shelf[3]+16,false);
    else if(e.type==="sendNo"){if(!e.away)pop(t().needs,g.lane(e.dock),g.sendY-14,false);}
    else if(e.type==="shelfWait"){pop(t().waitTruck,g.shelf[0]+g.shelf[2]/2,g.shelf[1]+g.shelf[3]+16,false);}
    else if(e.type==="danger"){sfx("tick");}
@@ -242,8 +247,9 @@ function createMode(api){
    if(!sim)return;
    const s=sim.state;
    sim.step(dt);
-   handle(sim.take());
+   const ev=sim.take();
    if(s.score!==lastScore){api.add(s.score-lastScore);lastScore=s.score;}
+   handle(ev);
    const m=window.mwMiniStats;if(m){m.delivered=s.stats.delivered;m.streak=s.streak;m.maxStreak=s.stats.maxStreak;m.misses=s.stats.misses;
     if(s.stats.delivered>=5&&s.stats.misses===0)m.clean5=1;if(s.stats.delivered>=10&&s.stats.misses===0)m.clean10=1;}
    for(const q of pops)q.life-=dt*1.1;pops=pops.filter(q=>q.life>0);
