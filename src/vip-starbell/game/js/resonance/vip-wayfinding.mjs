@@ -43,7 +43,7 @@ export function puzzleRating(sp){
  const all=best(),prev=all[sp.operation]||0;
  if(r.bells>prev){all[sp.operation]=r.bells;globalThis.State?.save?.();}
  const top=Math.max(prev,r.bells);
- return {bells:r.bells,text:["星铃评价："+names[r.bells]+"铃 · "+r.unit[0]+" "+r.count+" 次"+(prev?" · 最佳 "+names[top]+"铃":""),"Starbell rating: "+r.bells+"/3 · "+r.count+" "+r.unit[1]+(prev?" · best "+top+"/3":"")]};
+ return {bells:r.bells,text:["星铃评价："+names[r.bells]+"铃 · "+r.unit[0]+" "+r.count+" 次"+(prev?" · 最佳 "+names[top]+"铃":""),"Starbell rating: "+r.bells+"/3 · "+r.count+" "+(r.count===1?r.unit[1].replace(/s$/,""):r.unit[1])+(prev?" · best "+top+"/3":"")]};
 }
 // Golden echo from the hero toward the objective: a dotted trail, a travelling spark and rings on the target.
 // bold thickens the trail where the art is busy and seen small, such as the atlas on a phone.

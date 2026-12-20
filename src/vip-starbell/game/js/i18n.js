@@ -1396,6 +1396,13 @@
     // ==== v36 additions: melee/ranged combat, combos, skill loadout, rename, awaken ====
     // combat feedback
     '✨ 完美闪避！子弹时间 + 充能': '✨ Perfect dodge! Bullet time + charge',
+    // Battle text without emoji glyphs (VIP battle.js draws no emoji).
+    '完美闪避！子弹时间 + 充能': 'Perfect dodge! Bullet time + charge',
+    '智能自动 · 自动放技能、闪避、必杀 · 点击集火': 'Smart auto · auto skills, dodge, ultimate · tap to focus-fire',
+    '智能自动 · ': 'Smart auto · ',
+    '野猫在蓄力大招！': 'The wild cat is charging a big move!',
+    '纽带之力！': 'Power of the bond!',
+    '« 回溯 -': '« Rewind -',
     '完美闪避！': 'Perfect dodge!',
     '完美闪避!': 'Perfect dodge!',
     '连击！伤害 ×': 'Combo! Damage ×',

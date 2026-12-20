@@ -96,6 +96,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   const first=puzzleRating(p);assert.match(first.text[1],/^Starbell rating: 2\/3 · 2 missteps$/);
   const clean=S.newSpatial('puzzle:moonleaf-crossing');[1].forEach(i=>step(clean,i));S.spatialInput(clean,{type:'leaf'});step(clean,3);S.spatialInput(clean,{type:'rescue'});step(clean,4);
   const best=puzzleRating(clean);
+  assert.equal(puzzleRating({kind:'bridge',operation:'puzzle:one-slip',vipSlips:1,vipHelps:0}).text[1],'Starbell rating: 2/3 · 1 misstep','one misstep reads singular');
   const loop=S.newSpatial('puzzle:moonleaf-loop');S.spatialInput(loop,{type:'leaf'});step(loop,3);assert.equal(loop.node,3);assert.equal(step(loop,0),false);assert.equal(loop.warning,'gap','the loop has no kitten to rescue');assert.equal(loop.vipSlips,1);assert.equal(best.bells,3);assert.match(best.text[0],/最佳 三铃/);
 }
 
@@ -215,4 +216,33 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   const rate=src.slice(src.indexOf('export function puzzleRating'));
   assert.ok(!/localStorage/.test(rate.slice(0,rate.indexOf('\n}'))),'ratings are never written device-wide again');
 }
-console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot.');
+{
+  // Emoji never reach the screen as glyphs: the page and battle.js carry none, and the runtime net draws the rest as icons.
+  const game=p=>fileURLToPath(new URL('../src/vip-starbell/game/'+p,import.meta.url));
+  const EMOJI=/\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
+  const html=fs.readFileSync(game('index.html'),'utf8');
+  assert.ok(!EMOJI.test(html),'index.html shows no emoji');
+  const battleSrc=fs.readFileSync(game('js/battle.js'),'utf8');
+  assert.ok(!EMOJI.test(battleSrc),'battle.js draws no emoji');
+  const icons=html.indexOf('js/vip-skill-icons.js'),glyphs=html.indexOf('js/vip-glyphs.js'),i18n=html.indexOf('js/i18n.js');
+  assert.ok(icons>0&&glyphs>icons&&i18n>glyphs,'vip-glyphs loads after the icons and before i18n');
+  const win={};const sandbox=new Function('window','document','CanvasRenderingContext2D','Path2D','NodeFilter','MutationObserver',
+    fs.readFileSync(game('js/vip-skill-icons.js'),'utf8')+'\n'+fs.readFileSync(game('js/vip-glyphs.js'),'utf8'));
+  const drawn=[],stroked=[];
+  function Ctx(){this.font='13px sans-serif';this.textAlign='center';this.textBaseline='alphabetic';this.fillStyle='#123';this.direction='ltr';}
+  Object.assign(Ctx.prototype,{fillText(t){drawn.push(String(t));},strokeText(t){drawn.push(String(t));},measureText:t=>({width:t.length*6}),
+    save(){},restore(){},translate(){},scale(){},stroke(p){stroked.push(p.d);}});
+  sandbox(win,{body:null,addEventListener(){}},Ctx,function(d){this.d=d;},{SHOW_TEXT:4},function(){});
+  const names=[...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/(\w+):"[^"]+"/g)].map(m=>m[1]);
+  assert.ok(names.length>40,'glyph map parsed');
+  for(const n of names)assert.ok(win.VipSkillIcons.path(n),'glyph icon exists: '+n);
+  const ctx=new Ctx();ctx.fillText('🔥 Fire Cat Lv.3',100,50);ctx.fillText('plain',0,0);
+  assert.deepEqual(drawn,[' Fire Cat Lv.3','plain'],'canvas text keeps the words, drops the emoji');
+  assert.equal(stroked.length,1,'the emoji is drawn as one icon');
+  assert.equal(stroked[0],win.VipSkillIcons.path('flame'),'fire maps to the flame icon');
+  // Phones: no boss tag over the sprite; the boss level sits first in the top bar so truncation keeps it.
+  assert.match(battleSrc,/const bossOnPhone=this\.W<600&&e\.isBoss;/,'every boss hides its arena tag on phones');
+  const gameSrc=fs.readFileSync(game('js/game.js'),'utf8');
+  assert.match(gameSrc,/label=\(named\.level\?\(en\?'Lv\.':'等级 '\)\+named\.level\+' · ':''\)\+named\.combatName\[en\?1:0\]/,'top bar leads with the boss level');
+}
+console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, no emoji glyphs, boss level in the phone top bar.');
