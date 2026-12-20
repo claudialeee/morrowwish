@@ -132,4 +132,22 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   const ring=sg.slice(sg.indexOf('  function ringGardenCompass('),sg.indexOf('  function syncGardenExit('));
   assert.ok(ring.includes('pointGardenExit')&&ring.includes('pointHomeNpc')&&!/yardWalkTo\(|walkGardenExit\(\)|openWorldMap\(/.test(ring),'garden pointing helpers must only point');
 }
-console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, quest button and garden quest bar point only.');
+{
+  // Luna's hint ladder: three rungs per step that never carry an action and never change the puzzle.
+  const {lunaHint,hintStep,mirrorHint}=await import(base+'vip-wayfinding.mjs');
+  for(const op of ['puzzle:moonleaf-crossing','puzzle:moonleaf-loop','puzzle:star-steps','puzzle:shadow-bridge']){
+    const p=S.newSpatial(op);if(op==='puzzle:shadow-bridge')p.shadowRevision=3;
+    const help=S.spatialHelp(p);if(!help)continue;
+    const before=JSON.stringify(S.spatialProof(p)),seen=new Set();
+    for(const tier of [1,2,3]){const r=lunaHint(p,help,tier);assert.ok(Array.isArray(r.text)&&r.text.length===2&&r.text.every(t=>t.length>8),op+' rung '+tier+' needs zh and en text');assert.ok(!('type' in r),'a rung is not an action');seen.add(r.text[1]);}
+    assert.equal(seen.size,3,op+': each rung says something new');
+    assert.equal(JSON.stringify(S.spatialProof(p)),before,op+': asking Luna changes nothing');
+    assert.equal(hintStep(p,help),hintStep(p,S.spatialHelp(p)),'same step, same ladder');
+  }
+  const m={changes:1,position:0,faces:[0,1]};assert.ok(!mirrorHint(m,1).glow&&mirrorHint(m,2).glow==='op:0','mirror: try first, then the answer glows');
+  const rt=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/resonance/world-runtime.mjs',import.meta.url)),'utf8');
+  for(const m of rt.matchAll(/B\(tr\("请暮铃提示","Ask Luna for a hint"\)[^]*?assist\.dataset\.storyAssist/g))assert.ok(m[0].includes('askLuna(')&&!/spatialAct\(|operate\(/.test(m[0]),'Ask Luna must hint, not act');
+  assert.equal([...rt.matchAll(/Ask Luna for a hint/g)].length,2,'both Luna buttons are hint ladders');
+  assert.ok(!rt.includes('Ask Luna to help')&&!rt.includes('Ask Luna for another reply'),'the old solving helpers are gone');
+}
+console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only.');

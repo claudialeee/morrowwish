@@ -37,3 +37,11 @@
 @media (prefers-reduced-motion:reduce){.rw-head button.vip-nav-cue,html[data-vip-nav-cue] #map-menu,html[data-vip-nav-cue] [data-system^="world-"]{animation:none}}
 /* Atlas notices sit under the quest button, or above the region list on phones, instead of behind the header. */
 #stage .rw-world.rw-atlas-mode>.rw-notice.vip-atlas-notice{position:absolute;z-index:6;left:8px;top:92px;margin:0;max-width:min(440px,calc(100% - 16px));background:rgba(24,44,58,.92);color:#f3e6c8;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
+/* Luna's last hint rung lights the next control; the player still presses it. */
+#stage .rw-world button.vip-hint-glow{outline:2px solid #ffe7a3;outline-offset:2px;box-shadow:0 0 14px #ffd77a;animation:vip-nav-cue 1.1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#stage .rw-world button.vip-hint-glow{animation:none}}
+/* Phones: the save picker starts below the round home button instead of under it. */
+@media (max-width:480px){#stage #intro #intro-slot-panel.cb-save-picker.is-open{padding-top:52px!important;box-sizing:border-box}}
+/* Phones: a two-line basic-attack name ("Fluff Attack") keeps its ON/OFF key inside the button. */
+@media (max-width:600px){#stage #battle-ui .move#mv-basic .mv-icon svg{width:15px;height:15px}#stage #battle-ui .move#mv-basic .mv-icon:has(svg){min-height:15px}#stage #battle-ui .move#mv-basic .mv-name{line-height:1.02!important}#stage #battle-ui .move#mv-basic .mv-k{line-height:1!important;margin-top:1px!important}}
+@media (max-width:360px){#stage #battle-ui .move#mv-basic .mv-icon{display:none!important}}

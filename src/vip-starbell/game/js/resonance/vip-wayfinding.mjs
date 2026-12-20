@@ -35,5 +35,47 @@ export function compassPaint(c,from,to,W,H,t,bold=1){
  c.beginPath();c.moveTo(tip[0]+dir[0]*u*.022,tip[1]+dir[1]*u*.022);c.lineTo(tip[0]+side[0]*u*.016,tip[1]+side[1]*u*.016);c.lineTo(tip[0]-side[0]*u*.016,tip[1]-side[1]*u*.016);c.closePath();c.fill();
  c.restore();return true;
 }
+// Luna's hint ladder: concept, then method, then a glowing control. It never acts for the player.
+export function hintKey(sp,action){
+ if(!action)return "";
+ if(action.type==="aim")return "aim:"+(sp.shadowRevision===3?"echo":action.x<(sp.angle??.5)?"L":"R");
+ return action.type+(action.i!==undefined?":"+action.i:"");
+}
+export function hintStep(sp,help){return [sp.operation,hintKey(sp,help),sp.node,sp.branch,sp.discoveries?.length||0,sp.shadowPhase??""].join("|");}
+const say=(zh,en)=>[zh,en];
+export function lunaHint(sp,help,tier){
+ const glow=hintKey(sp,help),point=say("亮起的就是现在该按的那一步，由你来按。","The glowing control is the next step. Press it yourself.");
+ if(help.type==="cross")return {text:say("这里都完成了，可以继续前进。","Everything here is done. You can move on."),glow};
+ if(help.type==="bell-tile"){
+  if(tier===1)return {text:say("看上方的图案按什么顺序重复，缺口处就是下一个。","Watch the order the symbols above repeat in. The gap is the next one in that order.")};
+  if(tier===2)return {text:say("数出一组有几个图案，从缺口往前数同样多格，那里的图案就是答案。","Count how many symbols make one group, step back that many from the gap, and read the symbol there.")};
+  return {text:point,glow};
+ }
+ if(help.type==="aim"&&sp.shadowRevision===3){
+  const x=help.x,side=x<.38?say("左边","left"):x>.62?say("右边","right"):say("中间","middle");
+  if(tier===1)return {text:say("点画面摇铃：回声越响，影子猫越近。","Tap the scene to ring. The louder the echo, the closer the shadow cat.")};
+  if(tier===2)return {text:say("下一只藏在画面"+side[0]+"。","The next one hides on the "+side[1]+" of the scene.")};
+  return {text:say("在"+side[0]+"多摇几次，跟着最响的回声走；空铃多了，猫眼会闪一下。","Ring a few times on the "+side[1]+" and follow the loudest echo. After a few empty rings its eyes glint.")};
+ }
+ if(help.type==="aim"){
+  if(tier===1)return {text:say("移动灯光，让影子落到光圈里。","Move the light until the shadow lands in the ring.")};
+  if(tier===2)return {text:glow==="aim:L"?say("灯光要往左。","The light needs to go left."):say("灯光要往右。","The light needs to go right.")};
+  return {text:point,glow};
+ }
+ if(sp.kind==="stars"){
+  if(tier===1)return {text:say("只能跳向相邻的星石，上方的路更短。","You can only jump to a neighbouring stone. The upper route is shorter.")};
+  if(tier===2)return {text:say("在相邻的星石里，选离对岸最近的那颗。","Of the neighbouring stones, pick the one closest to the far side.")};
+  return {text:point,glow};
+ }
+ if(tier===1)return {text:say("先看清脚下的树根桥连向哪里：没连上的桥会踩空。","First read where the root bridges from your spot connect. A span that isn't connected drops you.")};
+ if(tier===2)return {text:help.type==="leaf"?say("从这里没有桥通向对岸时，在岔路拨动月叶能转动桥。","When no bridge from here leads on, turning the moonleaf at the fork swings them."):help.type==="rescue"?say("根丛里有动静，先看看那只被困的小猫。","Something stirs in the roots. Check on the trapped kitten first."):say("走连着的那座桥，让你离对岸更近。","Take the connected bridge that brings you closer to the far bank.")};
+ return {text:point,glow};
+}
+// The library mirror: try a reply first, then the right answer glows.
+export function mirrorHint(mirror,tier){
+ const side=mirror.faces.findIndex(x=>x===mirror.position),glow="op:"+(!mirror.changes?1:side===0?0:2);
+ if(tier===1)return {text:say("先回应一次，看镜子学的是你哪一面。","Reply once and watch which side the mirror copies.")};
+ return {text:say("亮起的回应能让镜子停下，由你来选。","The glowing reply settles the mirror. The choice is yours."),glow};
+}
 // The Sunlit Garden is a classic script; it reaches the same trail through this global.
 if(typeof window!=='undefined')window.VipStarbellCompassPaint=compassPaint;
