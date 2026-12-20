@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>口袋水族馆 | Morrow Wish</title>
 <meta name="description" content="A twelve-day reef-keeping journey: read each fish's hunger badge, drop the right food in its path and keep the water clear.">
-<link rel="stylesheet" href="/pocket-aquarium/game.css?v=vip-2e">
+<link rel="stylesheet" href="/pocket-aquarium/game.css?v=vip-3">
 </head>
 <body>
 <header class="pa-top"><a id="home" class="brand" href="/">MORROW WISH</a><h1 class="pa-title" id="paTitle">口袋水族馆</h1><div class="mw-mini-aqua-top"></div></header>
@@ -14,20 +14,20 @@
  <section class="shell" aria-label="Pocket Aquarium">
   <div class="hud">
    <div class="chip goal"><small id="goalLbl">目标</small><b id="goalTxt">—</b><div class="goal-track" aria-hidden="true"><div class="goal-fill" id="goalFill"></div></div></div>
-   <div class="chip"><small id="heartsLbl">心情</small><b class="hearts" id="hearts" role="img"></b></div>
+   <div class="chip"><small id="heartsLbl">心情</small><b class="hearts" id="hearts" role="img">♥♥♥</b></div>
    <div class="chip"><small id="timeLbl">时间</small><b id="time">—</b></div>
    <div class="chip water"><small><span id="waterLbl">水质</span> <span id="waterTxt">100%</span></small><div class="water-track" aria-hidden="true"><div class="water-fill" id="waterFill"></div></div></div>
    <button class="iconbtn" id="pause" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3.4" height="12" rx="1.2" fill="currentColor"/><rect x="11.6" y="4" width="3.4" height="12" rx="1.2" fill="currentColor"/></svg></button>
   </div>
   <div class="tank" id="tank">
    <canvas id="sea" tabindex="0"></canvas>
-   <div class="coach" id="coach" role="status" aria-live="polite" hidden></div>
    <div class="overlay" id="overlay"></div>
   </div>
-  <div class="tray" role="group" aria-label="Food">
-   <button class="food active" type="button" data-food="0" aria-pressed="true"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M7.1 3.5A8 8 0 1 1 6.4-7.1L1.9-2.6A3.8 3.8 0 1 0 3.2 1.9Z" fill="#ff9a52" stroke="#c4612a" stroke-width="1.2"/><path d="M-3.6 1.9-6.4 3.4M-1.6 3.5-2.5 6.6M1.2 3.6 2 6.7" stroke="#fff" stroke-opacity=".6" stroke-width="1.1"/></svg><span class="lbl">虾粒</span><kbd>1</kbd></button>
-   <button class="food" type="button" data-food="1" aria-pressed="false"><svg viewBox="-12 -12 24 24" aria-hidden="true"><g transform="rotate(-34)"><path d="M0-10Q8 0 0 10Q-8 0 0-10Z" fill="#5fcf86" stroke="#2f8f58" stroke-width="1.2"/><path d="M0-7V8" stroke="#fff" stroke-opacity=".65" stroke-width="1.1"/></g></svg><span class="lbl">海藻</span><kbd>2</kbd></button>
-   <button class="food" type="button" data-food="2" aria-pressed="false"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 2.6-3.6 9.5-3.1 4.2 1.4 5.9 8.1 0 4.4-5.9 8.1-4.2 1.4-9.5-3.1-2.6-3.6Z" fill="#b991ff" stroke="#7b56c9" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="lbl">浮游生物</span><kbd>3</kbd></button>
+  <div class="hint" id="coach" role="status" aria-live="polite"></div>
+  <div class="foods tray" role="group" aria-label="Food">
+   <button class="food active" data-food="0" type="button" aria-pressed="true"><span class="dot" style="background:#ffaf76"></span><span class="food-label">虾粒</span><span class="shortcut">1</span></button>
+   <button class="food" data-food="1" type="button" aria-pressed="false"><span class="dot" style="background:#91ddae"></span><span class="food-label">海藻</span><span class="shortcut">2</span></button>
+   <button class="food" data-food="2" type="button" aria-pressed="false"><span class="dot" style="background:#ff9dbd"></span><span class="food-label">浮游生物</span><span class="shortcut">3</span></button>
   </div>
   <div class="under">
    <span class="stock-dots" id="stock"></span>
@@ -40,8 +40,8 @@
 <noscript><p style="text-align:center">口袋水族馆需要开启 JavaScript。Pocket Aquarium needs JavaScript.</p></noscript>
 <script src="/pocket-aquarium/_shared/telemetry.js"></script>
 <script src="/pocket-aquarium/_shared/studio-audio.js"></script>
-<script src="/pocket-aquarium/game.js?v=vip-2e"></script>
+<script src="/pocket-aquarium/game.js?v=vip-3"></script>
 <script src="/pocket-aquarium/_shared/studio-music.js"></script>
 <script src="/pocket-aquarium/_shared/social-share.js?v=full-share-yarn-20261121-2"></script>
-<script src="/pocket-aquarium/_shared/game-settings.js?v=vip-2e" defer></script>
+<script src="/pocket-aquarium/_shared/game-settings.js?v=vip-3" defer></script>
 </body></html>
