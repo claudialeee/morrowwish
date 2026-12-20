@@ -11,6 +11,8 @@ export function prScope(paths,catQA=null){
   if(m){mini.add(m);continue;}
   if(/^(public\/(index\.html|hub\.css)|scripts\/language-browser-smoke\.mjs)$/.test(p)){out.home=true;continue;}
   if(/^(public\/studio-insights\/|scripts\/test-dashboard-)/.test(p)){out.dashboard=true;continue;}
+  // VIP game copies: their isolation test runs in the always-on scope contract (test-pr-merge-scope.mjs).
+  if(p.startsWith('src/vip-games/'))continue;
   if(/^(src\/|public\/telemetry\.js$|promotion\/social-metrics-snapshot\.json$|scripts\/test-(analytics|promotion-metrics|social-refresh|social-overlay-count|youtube-native|instagram-native|tiktok-native|bluesky-native))/.test(p)){out.dashboard=out.analytics=true;continue;}
   if(/^(public\/|package(-lock)?\.json$|scripts\/(build-pages|stage-cat-media|stage-starbell-production|discovery|fetch-cat-music|render-social-cards)\.|scripts\/starbell-production-pin\.json$|cloudflare-pages\/wrangler\.jsonc$)/.test(p)){out.full=true;continue;}
   if(/^scripts\/(cat-bond-|check-cat-bond|test-cat-bond)/.test(p)){out.policy=true;continue;}

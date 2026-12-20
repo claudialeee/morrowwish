@@ -91,8 +91,41 @@ function rewriteVipReferences(source,path){
   const withHome=source.replace(homeLink,"$1$2/vip/$2").replace(homeNavigation,"$1$2/vip/$2").replace(/url\(\s*\/\s*\)/gi,"url(/vip/)");
   return withHome.replace(quotedPath,"$1/vip/content/$2").replace(cssPath,"$1/vip/content/$2");
 }
+// Isolated VIP games: "/<slug>/<file>" -> [blob path inside the VIP store, content type]. Filled by the build
+// from src/vip-games/; an isolated game is served only from its own copy and never falls back to a public file.
+const VIP_GAME_FILES = {};
+const VIP_GAME_SLUGS=new Set(Object.keys(VIP_GAME_FILES).map(p=>p.split("/")[1]));
+const VIP_LOOKALIKE_GUARD=new Set([...VIP_GAME_SLUGS,"starbell"]);
+const vipNotFound=()=>new Response("Not found",{status:404,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});
+async function isolatedAsset(request,env,url,plain){
+  if(plain.endsWith("/index.html"))return new Response(null,{status:308,headers:noStore({Location:"/vip/content"+plain.slice(0,-10)+url.search})});
+  const key=plain.endsWith("/")?plain+"index.html":plain,entry=VIP_GAME_FILES[key];
+  if(!entry){
+    if(VIP_GAME_FILES[plain+"/index.html"])return new Response(null,{status:308,headers:noStore({Location:"/vip/content"+plain+"/"+url.search})});
+    return vipNotFound();
+  }
+  // No client headers are forwarded: no Range or conditional request, so the blob always comes back whole as 200.
+  const upstream=await env.ASSETS.fetch(new Request(new URL(VIP_STARBELL_STORE+entry[0],request.url).toString(),{method:request.method==="HEAD"?"HEAD":"GET"}));
+  if(upstream.status!==200){await upstream.body?.cancel();return new Response("VIP asset unavailable",{status:502,headers:noStore({"Content-Type":"text/plain; charset=utf-8"})});}
+  const headers=noStore({"Content-Type":entry[1]});
+  if(request.method==="HEAD"){await upstream.body?.cancel();return new Response(null,{status:200,headers});}
+  if(!/(text\/|javascript|json|xml)/i.test(entry[1]))return new Response(upstream.body,{status:200,headers});
+  return new Response(rewriteVipReferences(await upstream.text(),plain),{status:200,headers});
+}
 async function protectedAsset(request,env,url){
   const suffix=url.pathname.slice("/vip/content".length)||"/";
+  // Serve only canonical paths, judged on the decoded form. Any other spelling (%63at-bond, //cat-bond, %2F) could
+  // reach a public copy of an isolated game through the static handler's decoding and slash folding.
+  let plain=null;try{plain=decodeURIComponent(suffix);}catch{}
+  if(plain===null||/%2f|%5c/i.test(suffix)||!/^(\/[A-Za-z0-9._~@+,=-]+)*\/?$/.test(plain)||/\/\.\.?(\/|$)/.test(plain))return vipNotFound();
+  // Look-alikes of an isolated slug (Cat-Bond, cat-bond., cat-bond-, cat-bond.html) are refused here.
+  const first=plain.split("/")[1]||"",base=first.toLowerCase().replace(/[._~@+,=-]+$/,"").split(".")[0];
+  if(VIP_LOOKALIKE_GUARD.has(base)&&first!==base)return vipNotFound();
+  // The store (and /vip itself) is read only through a manifest or the Starbell mapping, never as a content path.
+  if(base==="vip"||first.toLowerCase().startsWith("vipstore"))return vipNotFound();
+  if(VIP_GAME_SLUGS.has(first))return isolatedAsset(request,env,url,plain);
+  // The VIP game blobs share the store directory; they are reachable only through their manifest entry.
+  if(plain==="/starbell/_b"||plain.startsWith("/starbell/_b/"))return vipNotFound();
   const origin=new URL(request.url);origin.pathname=suffix.startsWith("/starbell/")?VIP_STARBELL_STORE+suffix.slice("/starbell/".length):suffix;origin.search=url.search;
   const upstream=await env.ASSETS.fetch(new Request(origin.toString(),request));
   if(!upstream.ok){

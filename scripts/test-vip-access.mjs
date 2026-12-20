@@ -250,3 +250,5 @@ for(const [file,routeName] of [["studio-audio.js","route"],["studio-music.js","s
   }
 }
 console.log("VIP access tests passed: login, signed session, protected HTML/JS, path rewriting, cache headers, and fail-closed configuration.");
+// Isolated VIP games: copies, two-way isolation, storage guard and Worker routing.
+await import("./test-vip-isolation.mjs");

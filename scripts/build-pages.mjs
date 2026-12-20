@@ -4,6 +4,7 @@ import { generateDiscovery } from './discovery.mjs';
 import { stageCatMedia } from './stage-cat-media.mjs';
 import { generateSocialCards } from './render-social-cards.mjs';
 import { execFileSync } from 'node:child_process';
+import { planVipGames, embedVipGames, writeVipGames, assertVipGameBlobs } from './stage-vip-games.mjs';
 import { stageStarbellProduction, stageStarbellVip, assertPagesAssetBudget, assertVipStaticIsolation, newVipStore, workerRouteIncludes, routeInvokesWorker } from './stage-starbell-production.mjs';
 
 const base = process.cwd(),workerOnly=process.argv.includes('--worker-only');
@@ -102,7 +103,9 @@ const vipStore = newVipStore();
 const vipStorePlaceholder = 'const VIP_STARBELL_STORE = "/vipstore/unbuilt/";';
 const vipAccessSource = fs.readFileSync(path.join(base, 'src', 'vip-access.js'), 'utf8').replace(/^export /gm, '');
 if (vipAccessSource.split(vipStorePlaceholder).length !== 2) throw new Error('VIP store placeholder must appear exactly once in src/vip-access.js');
-const vipAccess = vipAccessSource.replace(vipStorePlaceholder, 'const VIP_STARBELL_STORE = ' + JSON.stringify('/' + vipStore + '/') + ';');
+// Isolated VIP game copies: keyed blobs in the same store, mapped only inside _worker.js.
+const vipGames = planVipGames(path.join(base, 'src', 'vip-games'));
+const vipAccess = embedVipGames(vipAccessSource.replace(vipStorePlaceholder, 'const VIP_STARBELL_STORE = ' + JSON.stringify('/' + vipStore + '/') + ';'), vipGames);
 const router = fs.readFileSync(path.join(base, 'src', 'worker.js'), 'utf8')
   .replace('import {api} from "./analytics.js";', '')
   .replace('import {handleVipRequest} from "./vip-access.js";', '');
@@ -144,6 +147,7 @@ console.log('Built Cloudflare Pages assets; static routes do not invoke Worker.'
 
 await stageStarbellProduction(out);
 await stageStarbellVip(out, vipStore);
+writeVipGames(out, vipStore, vipGames);
 // Trial remains a public, local-save playtest; media stays CDN-cacheable.
 const trialHeaders=['/starbell/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-cache',
   ...['webp','png','jpg','jpeg','gif','avif','svg','ogg','mp3','wav','woff2'].map(ext=>'/starbell/*.'+ext+'\n  ! Cache-Control\n  Cache-Control: public, max-age=300'),
@@ -168,5 +172,6 @@ if(process.env.MW_GAME_SHAS&&['cat-bond','pawsibly-innocent'].some(g=>!(/^[0-9a-
 fs.writeFileSync(path.join(out,'release-version.json'),JSON.stringify({sha:siteSha,gameShas})+'\n');
 
 assertVipStaticIsolation(out, vipStore);
+assertVipGameBlobs(out, vipStore, vipGames);
 assertPagesAssetBudget(out);
 
