@@ -30,10 +30,10 @@ window.addEventListener("morrowwish-language-change",()=>{if(!extras.hidden){ref
 if(!window.MWGamePix&&self===top){extras.querySelector("#lab-next").innerHTML='<a href="/vip/content/'+next+'/" class="lab-next"></a>';const nextLink=extras.querySelector(".lab-next"),zhNames={"parcel-panic":"包裹分拣","tiny-town":"自由小镇","pocket-aquarium":"口袋水族箱","flip-dash":"翻转冲刺"};
  const paintNext=()=>{nextLink.textContent=language()==="zh"?"下一款："+(zhNames[next]||names[next])+" →":"TRY NEXT: "+names[next].toUpperCase()+" →";};paintNext();window.addEventListener("morrowwish-language-change",paintNext);nextLink.onclick=()=>event("next_game_click");}
 const prevAdd=window.add;window.add=function(n){prevAdd(n);document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),Math.floor(score));};window.track=function(name,props){previousTrack(name,props);if(name==="restart")event("restart_button");};
-function enter(){attempts++;window.__MWMiniActive=true;runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
+function enter(){attempts++;window.__MWMiniActive=true;document.documentElement.classList.add("fd-running");runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
-window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";
+window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;document.documentElement.classList.remove("fd-running");const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";
 const finalScore=Math.floor(score),played=id==="flip-dash"&&window.mwFlipRun?window.mwFlipRun.seconds:seconds;paintResult=()=>{const resultZh=language()==="zh",score=finalScore;
 extras.querySelector("#lab-meta").textContent=resultZh
  ?played+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"本局挑战")
@@ -98,7 +98,7 @@ function pattern(){
   const s=rnd()<.5?0:1,f1=c+.5,f2=f1+FIRE+.45;laser(s,f1);laser(1-s,f2);last=1-s;cursor=f2+FIRE+.15;
  }
 }
-function pop(text,color="#fff4b8",size=20){const p=typeof portrait!=="undefined"&&portrait;pops.push({text,color,size,life:1,x:p?0:PX+40,y:py});}
+function pop(text,color="#fff4b8",size=20){const p=typeof portrait!=="undefined"&&portrait;pops.push({text,color,size,life:1,x:p?0:PX+40,y:py,top:side===1});}
 function useShield(){shield=0;invuln=.6;flash=.8;shake=8;run.shields++;burst(PX,py,"#8fe3ff",24);pop(L("SHIELD SAVED YOU","护盾抵挡！"),"#bff2ff",22);tone(820);vibrate(25);}
 function die(cause){
  const s=sectorInfo(sector);dead={cause};shake=11;flash=1;
@@ -198,7 +198,7 @@ draw(){
  if(shield){c.lineWidth=3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
  c.restore();
  // Top-lane pops go below the player so they do not run into the rail.
- for(const p of pops){const yy=P?pyS-40-(1-p.life)*40:p.y<LANE[0]-100?p.y+62+(1-p.life)*24:p.y-36-(1-p.life)*40,xx=P?px:p.x+20;c.globalAlpha=Math.min(1,p.life*1.6);txt(xx,yy,p.text,p.size,p.color);c.globalAlpha=1;}
+ for(const p of pops){const yy=P?pyS-40-(1-p.life)*40:p.top?LANE[1]+62+(1-p.life)*24:p.y-36-(1-p.life)*40,xx=P?px:p.x+20;c.globalAlpha=Math.min(1,p.life*1.6);txt(xx,yy,p.text,p.size,p.color);c.globalAlpha=1;}
  // HUD: sector + progress, multiplier + chain pips, shield.
  const m=mult(),frac=(sec%SECTOR_LEN)/SECTOR_LEN,hx=P?270:480,hy=P?34:30;
  txt(hx,hy,L("SECTOR ","第 ")+(sector+1)+L(" · "," 区 · ")+info_.name,P?18:17,"#f2eaff");
