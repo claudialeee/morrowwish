@@ -63,12 +63,11 @@ check('innocent within 0.4 s: slow rise, no +30',()=>{
  {const r=g.test.cfg.riseSit;assert.ok(Math.abs(s.susp-r)<2,'innocent rise about '+r+'/s: '+s.susp.toFixed(2))}
 });
 
-check('late: one-time +30 Caught in the act, then fast rise while moving (with cfg.strikes 2, so the strike does not end the run)',()=>{
- const g=boot();const s=g.s();start(g);g.test.cfg.strikes=2;pin(g,2.5,0.5,0);place(g,4.5,0.5);
- g.test.input.drag(4.9,0.5);g.test.step(.58);assert.equal(s.susp,0,'still in grace at 0.58 s');g.test.step(.04);
- assert.equal(s.jumped,true);assert.ok(s.susp>=30&&s.susp<32,'+30 at 0.6 s: '+s.susp.toFixed(2));
- assert.ok(s.events.some(e=>e.type==='inTheAct'));g.test.step(.5);assert.ok(s.susp>50&&s.susp<55,'about 45/s after: '+s.susp.toFixed(2));
- g.test.input.release();g.test.input.drag(4.8,0.5);g.test.step(.5);assert.equal(s.events.filter(e=>e.type==='inTheAct').length,1,'the +30 is once per sighting');
+check('late: still moving at the end of the 0.6 s grace is caught in the act at once',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);
+ g.test.input.drag(4.9,0.5);g.test.step(.58);assert.equal(s.susp,0,'still in grace at 0.58 s');assert.equal(s.done,false);g.test.step(.04);
+ assert.ok(s.events.some(e=>e.type==='inTheAct'));assert.equal(s.done,true);assert.equal(s.result.kind,'caught');assert.equal(s.strikes,1);
+ assert.ok(s.pops.some(p=>p.text==='Caught in the act!'));
 });
 
 check('the 0.6 s grace counts from the sighting: dashing out of the cone still costs +30; a seen moving cat is stared at',()=>{
@@ -150,23 +149,14 @@ check('the cat flap ends the run with x1.5',()=>{
 });
 
 check('careless loses: keeping on moving through a sighting is caught at once, even at low suspicion',()=>{
- const f=boot();const u=f.s();start(f);assert.equal(f.test.cfg.strikes,1);u.susp=0;pin(f,2.5,0.5,0);place(f,4.5,0.5);f.test.input.drag(6.5,0.5);
+ const f=boot();const u=f.s();start(f);u.susp=0;pin(f,2.5,0.5,0);place(f,4.5,0.5);f.test.input.drag(6.5,0.5);
  for(let i=0;i<60&&!u.done;i++)f.test.step(1/60);assert.equal(u.done,true);assert.equal(u.result.kind,'caught');assert.equal(u.strikes,1);assert.equal(u.result.recap.moving,true);
- // With cfg.strikes 2 (kept as a setting): the first warns, the second is caught.
- const g=boot();const s=g.s();start(g);const C=g.test.cfg;C.strikes=2;
- // Sighting 1: seen while walking, never lets go -> in the act (+jump), and a warning.
- pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.drag(6.5,0.5);for(let i=0;i<60&&!s.events.some(e=>e.type==='inTheAct');i++)g.test.step(1/60);
- assert.equal(s.strikes,1);assert.equal(s.done,false);assert.ok(s.pops.some(p=>/Once more and you're caught/.test(p.text)),'warns after the first');
- // Out of sight long enough to re-arm, suspicion drained to a low level; then seen moving again.
- pin(g,9.5,6.5,90);place(g,0.5,0.5);g.test.input.release();g.test.step(1);s.susp=5;
- pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.drag(6.5,0.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);
- assert.equal(s.done,true);assert.equal(s.result.kind,'caught','the second in-the-act is caught');assert.equal(s.result.recap.moving,true);
 });
 
 check('a flick is not innocence: a 0.1 s lift then moving on is a strike; the sighting clears only after 0.3 s sat still',()=>{
  const g=boot();const s=g.s();start(g);assert.equal(g.test.cfg.sitHold,.3);
  pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.drag(6.5,0.5);g.test.step(.2);assert.equal(s.seen,true);
- g.test.input.release();g.test.step(.1);g.test.input.drag(6.5,0.5);g.test.step(.4);assert.equal(s.strikes,1,'flick then go: struck');assert.equal(s.trusted,false);
+ g.test.input.release();g.test.step(.1);g.test.input.drag(6.5,0.5);g.test.step(.4);assert.equal(s.strikes,1,'flick then go: struck');assert.equal(s.result.kind,'caught');
  const h=boot();const t=h.s();start(h);pin(h,2.5,0.5,0);place(h,4.5,0.5);h.test.input.drag(6.5,0.5);h.test.step(.5);h.test.input.release();h.test.step(.3);
  assert.equal(t.pending,null,'sat 0.3 s, past the grace: cleared');h.test.input.drag(6.5,0.5);h.test.step(.3);assert.equal(t.strikes,0,'moving after a real sit is no strike');
  const k=boot();const u=k.s();start(k);pin(k,2.5,0.5,0);place(k,4.5,0.5);k.test.input.drag(6.5,0.5);k.test.step(.5);k.test.input.release();k.test.step(.2);k.test.input.drag(6.5,0.5);k.test.step(.05);
@@ -178,13 +168,6 @@ check('the 0.3 s sit is visible: a pending sighting tags the cat "Let go!" while
  g.test.input.release();g.test.step(.1);assert.notEqual(s.pending,null,'0.1 s sat: still pending');assert.equal(g.test.catTag(),'holdStill');
  assert.equal(g.test.strings.en.holdStill,'Hold still…');assert.equal(g.test.strings.zh.holdStill,'别动…');assert.equal(g.test.strings.zh.letGo,'快松手！');
  g.test.step(.25);assert.equal(s.pending,null,'cleared after 0.3 s');assert.equal(g.test.catTag(),'innocent');
-});
-check('after a strike the flap opens only once the owner believes the cat again (seen sitting through a doubt)',()=>{
- const g=boot();const s=g.s();start(g);const C=g.test.cfg;s.got=3;s.score=1600;s.strikes=1;s.trusted=false;s.susp=0;pin(g,0.5,0.5,180);place(g,9.5,6.5);g.test.step(.5);
- assert.equal(s.done,false,'struck: shut even when calm');assert.ok(s.pops.some(p=>p.text==='Caught in the act: act innocent in front of the owner first'));
- place(g,4.5,0.5);pin(g,2.5,0.5,0);g.test.step(.4);g.test.step(C.doubt+.2);assert.equal(s.trusted,true,'believed again');
- pin(g,0.5,0.5,180);s.susp=0;place(g,9.5,6.5);g.test.step(.4);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.strikes,1);
- const z=boot({lang:'zh',storedLang:'zh'}),t=z.s();start(z);t.got=3;t.score=1600;t.trusted=false;pin(z,0.5,0.5,180);place(z,9.5,6.5);z.test.step(.2);assert.ok(t.pops.some(p=>p.text==='刚被抓现行：先在主人面前装一次无辜'));
 });
 check('careful play is not struck: letting go 0.5 s after a sighting (a human reaction) costs no strike',()=>{
  assert.equal(boot().test.cfg.grace,.6);
@@ -203,19 +186,24 @@ check('the cat flap stays shut while the owner is suspicious or watching, then o
  const h=boot();const t=h.s();start(h);pin(h,9.5,4.5,90);t.got=3;t.score=1600;t.susp=0;place(h,9.5,6.5);h.test.step(.1);assert.equal(t.seen,true);
  assert.equal(t.done,false,'seen on the flap: shut');pin(h,0.5,0.5,180);h.test.step(.1);assert.equal(t.done,false,'the sighting is not cleared yet (0.3 s sit)');h.test.step(.25);assert.equal(t.done,true,'out of sight, calm, sat still: through');
  // Spotted moving, then onto the flap out of sight inside the grace: shut, and still moving at the end of the grace is a strike.
- const d=boot();const u=d.s();start(d);u.got=3;u.score=1600;u.susp=0;u.strikes=1;pin(d,2.5,0.5,0);place(d,4.5,0.5);d.test.input.drag(4.9,0.5);d.test.step(.1);assert.equal(u.seen,true);
+ const d=boot();const u=d.s();start(d);u.got=3;u.score=1600;u.susp=0;pin(d,2.5,0.5,0);place(d,4.5,0.5);d.test.input.drag(4.9,0.5);d.test.step(.1);assert.equal(u.seen,true);
  pin(d,0.5,0.5,180);place(d,9.5,6.5);d.test.input.drag(9.5,6.4);d.test.step(.1);assert.equal(u.seen,false);assert.notEqual(u.pending,null);assert.equal(u.done,false,'in the grace: shut');
- for(let i=0;i<60&&!u.done;i++)d.test.step(1/60);assert.equal(u.result.kind,'caught','kept moving: the second strike');
+ for(let i=0;i<60&&!u.done;i++)d.test.step(1/60);assert.equal(u.result.kind,'caught','kept moving: caught in the act');
  // The same, but letting go on the flap: the grace clears and the cat slips out.
- const e=boot();const v=e.s();start(e);v.got=3;v.score=1600;v.susp=0;v.strikes=1;pin(e,2.5,0.5,0);place(e,4.5,0.5);e.test.input.drag(4.9,0.5);e.test.step(.1);
+ const e=boot();const v=e.s();start(e);v.got=3;v.score=1600;v.susp=0;pin(e,2.5,0.5,0);place(e,4.5,0.5);e.test.input.drag(4.9,0.5);e.test.step(.1);
  pin(e,0.5,0.5,180);place(e,9.5,6.5);e.test.input.release();e.test.step(.35);assert.equal(v.done,true);assert.equal(v.result.kind,'escape');
+});
+
+check('no dead copy: the two-strike warning, the "barely" title and the trust-again flap line are gone (one strike is out)',()=>{
+ const g=boot();for(const l of ['en','zh'])for(const k of ['strike','titleBarely','flapTrust'])assert.equal(g.test.strings[l][k],undefined,l+'.'+k);
+ assert.equal(g.test.cfg.strikes,undefined);
 });
 
 check('the result title never says "Clean getaway!" after a sighting or a caught-in-the-act',()=>{
  const run=(sightings,strikes,lang)=>{const g=boot({lang,storedLang:lang});const s=g.s();start(g);pin(g,0.5,0.5,180);s.got=3;s.score=1600;s.sightings=sightings;s.strikes=strikes;place(g,8.6,6.5);
   g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);assert.equal(s.result.kind,'escape');return g.nodes.get('resultTitle').textContent};
- assert.equal(run(0,0,'en'),'Clean getaway!');assert.equal(run(2,0,'en'),'Out the cat flap!');assert.equal(run(2,1,'en'),'Got away… barely');
- assert.equal(run(0,0,'zh'),'完美开溜！');assert.equal(run(2,0,'zh'),'从猫门溜走！');assert.equal(run(2,1,'zh'),'险险溜走…');
+ assert.equal(run(0,0,'en'),'Clean getaway!');assert.equal(run(2,0,'en'),'Out the cat flap!');
+ assert.equal(run(0,0,'zh'),'完美开溜！');assert.equal(run(2,0,'zh'),'从猫门溜走！');
 });
 
 // Boot straight into stage i (0-7) with everything unlocked.
@@ -315,7 +303,7 @@ check('a caught or out-of-time card carries one tip (moving / sitting / next to 
   if(moving)g.test.input.drag(s.cat.x+3,s.cat.y);s.susp=99.9;g.test.step(.6);assert.equal(s.result.kind,'caught');return g};
  const a=caught(true,false);assert.equal(a.nodes.get('resultHint').hidden,false);assert.match(a.nodes.get('resultHint').textContent,/^Tip: let go the moment/);
  // The tip matches the rule: one in-the-act (strikes 1) is out, after the grace; no "twice".
- assert.equal(a.test.cfg.strikes,1);assert.equal(a.nodes.get('resultHint').textContent,'Tip: let go the moment the cone reaches you. Still moving '+a.test.cfg.grace+' s after being seen is out.');
+ assert.equal(a.nodes.get('resultHint').textContent,'Tip: let go the moment the cone reaches you. Still moving '+a.test.cfg.grace+' s after being seen is out.');
  assert.equal(a.test.strings.zh.tipMoving,'提示：视野一扫到你就松手。被看见后 {g} 秒还在走动就出局。');
  assert.match(caught(false,false).nodes.get('resultHint').textContent,/sitting in view still adds suspicion/);
  assert.match(caught(false,true).nodes.get('resultHint').textContent,/next to something you just broke/);
