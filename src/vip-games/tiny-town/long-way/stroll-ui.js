@@ -301,8 +301,12 @@ function tileInner(tl,pl){
   const a=terrainArt(tl);return a?cropHTML(a,Math.round(tile*(a.indexOf('flower')===0&&a!=='flowers'?.4:.78)),'tr'):'';
 }
 // Q2: on a place tile the walker is drawn smaller in the tile's top part, so the place name below stays readable
-function walkerArt(gaze,onPlace){if(!el.walkerFig)return;const g=!!(gaze&&SLOTS.walker_gaze);const k='cat'+tile+(g?'g':'')+(onPlace?'p':'')+(SLOTS.walker||'');if(el.walkerFig.dataset.k===k)return;el.walkerFig.dataset.k=k;
-  const bx=Math.round(tile*(onPlace?.56:.92));el.walkerFig.innerHTML=g?slotImg(SLOTS.walker_gaze,bx,'walk'):SLOTS.walker?slotImg(SLOTS.walker,bx,'walk'):cropHTML('cat',bx,'walk')}
+let hereTile=null;
+function walkerArt(gaze,onPlace,nh){if(!el.walkerFig)return;const g=!!(gaze&&SLOTS.walker_gaze);
+  // Q2b: on a place tile the walker fits in the space above the place name (nh = the name's height in px)
+  const bx=onPlace?Math.min(Math.round(tile*.56),Math.max(16,Math.round(tile-(nh||0)-4))):Math.round(tile*.92);
+  const k='cat'+bx+(g?'g':'')+(onPlace?'p':'')+(SLOTS.walker||'');if(el.walkerFig.dataset.k===k)return;el.walkerFig.dataset.k=k;
+  el.walkerFig.innerHTML=g?slotImg(SLOTS.walker_gaze,bx,'walk'):SLOTS.walker?slotImg(SLOTS.walker,bx,'walk'):cropHTML('cat',bx,'walk')}
 function tilesHTML(){
   const open=openZoneSet(),b=openBounds();let h='';
   for(const tl of map.tiles){
@@ -425,7 +429,13 @@ function frameView(dt){
   el.walker.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0)';
   el.walker.classList.toggle('gazing',v.gazing&&!v.moving);
   el.walker.classList.toggle('moving',v.moving);
-  const wt=!v.moving&&tileAt(v.pos.x,v.pos.y),onPl=!!(wt&&wt.place);el.walker.classList.toggle('onplace',onPl);walkerArt(v.gazing&&!v.moving,onPl);
+  const wt=!v.moving&&tileAt(v.pos.x,v.pos.y),onPl=!!(wt&&wt.place);el.walker.classList.toggle('onplace',onPl);
+  // Q2b: the tile under a resting walker drops its name to the bottom edge, and the walker sits above the name
+  const te=onPl?el.view.querySelector('.nz-tile.place[data-x="'+v.pos.x+'"][data-y="'+v.pos.y+'"]'):null;
+  if(te!==hereTile){if(hereTile)hereTile.classList.remove('here');if(te)te.classList.add('here');hereTile=te}
+  const nmEl=te&&te.querySelector('.nm'),nh=nmEl?Math.ceil(nmEl.getBoundingClientRect().height):0;
+  if(el.walker._nh!==nh){el.walker._nh=nh;el.walker.style.setProperty('--nmh',nh+'px')}
+  walkerArt(v.gazing&&!v.moving,onPl,nh);
   el.walkerFig.style.transform=face>0?'scaleX(-1)':'';
   // savour ring: four border quarters light up as it fills
   const sv=v.savour;let q=0;if(sv&&sv.id){const need=+sv.need||(MOM[sv.id]||{}).stay||40;q=Math.min(4,Math.floor(((+sv.got||0)/need)*4+0.001))}
