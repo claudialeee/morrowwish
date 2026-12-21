@@ -105,8 +105,8 @@ function createMode(api){
  }
  // "Tap: next now" beside each chute while parcels are still to come (text only).
  function drawChutes(g){
-  // Day 1 teaches the switch only; the label starts on day 2 (the chute still answers a tap on day 1).
-  const s=sim.state;if(sel()<1||s.phase!=="play"||(s.spawned|0)>=(s.total|0))return;
+  // Day 1 teaches the switch first: its label shows from 15 s on, so the first early call is a choice inside 30 s.
+  const s=sim.state;if((sel()<1&&s.t<15)||s.phase!=="play"||(s.spawned|0)>=(s.total|0))return;
   // At least the HUD text size (20 on the phone board, 15 on desktop): a short label where the long one
   // would not fit at that size, on whichever side of the chute has the room (not across a neighbouring chute).
   const size=Math.max(g.P?20:15,Math.round(g.cell*.22)),xs=spIds.map(id=>node(id).x),L0=g.area.x+4,R0=Math.min(g.w-6,g.area.x+g.area.w);
