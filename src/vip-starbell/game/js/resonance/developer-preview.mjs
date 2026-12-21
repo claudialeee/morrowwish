@@ -35,16 +35,17 @@ if(typeof window!=='undefined'&&window.__STARBELL_DEVELOPER__){
   game.rebuildYard();game.refreshHUD();window.CatBondOpeningCover?.hide();
   if(a[0]==='garden'){game.scene='yard';game.showYardChrome();window.dispatchEvent(new Event('cat-bond-garden-entered'));}
   else{game.openWorldMap();window.WorldMap?.enterRegion?.(a[0]);}
-  const panel=document.createElement('details');panel.id='starbell-developer-menu';panel.style.cssText='position:fixed;top:58px;left:10px;z-index:10000;max-width:min(240px,75vw);background:#fff1d2;color:#654923;border:1px solid #aa844c;border-radius:10px;padding:8px;font:700 14px var(--cb-font-body,system-ui);';
+  const panel=document.createElement('details');panel.id='starbell-developer-menu';panel.style.cssText='position:fixed;top:58px;left:10px;z-index:10000;max-width:min(240px,75vw);background:#fff1d2;color:#654923;border:1px solid #aa844c;border-radius:10px;padding:4px 8px;font:700 14px var(--cb-font-body,system-ui);';
   const summary=document.createElement('summary');summary.style.cssText='cursor:pointer;min-height:30px';panel.append(summary);
   const select=document.createElement('select');select.style.cssText='display:block;width:100%;min-height:44px;margin:6px 0;background:#fffaf0;color:#654923';panel.append(select);
   const reset=document.createElement('button');reset.style.cssText='min-height:44px;width:100%;background:#ecd4a5;color:#654923;border:1px solid #aa844c;border-radius:6px';panel.append(reset);
-  function locale(){const zh=window.MorrowwishI18n?.get?.()==='zh';summary.textContent=zh?'开发者 · 地图跳转':'Developer · Map jump';select.replaceChildren(...areas.map(a=>{const o=document.createElement('option');o.value=a[0];o.textContent=a[zh?1:2];return o}));select.value=selected()[0];reset.textContent=zh?'重置当前章节':'Reset this chapter';}
+  function locale(){const zh=window.MorrowwishI18n?.get?.()==='zh';summary.textContent=panel.open?(zh?'开发者 · 地图跳转':'Developer · Map jump'):'DEV';summary.title=zh?'开发者 · 地图跳转':'Developer · Map jump';select.replaceChildren(...areas.map(a=>{const o=document.createElement('option');o.value=a[0];o.textContent=a[zh?1:2];return o}));select.value=selected()[0];reset.textContent=zh?'重置当前章节':'Reset this chapter';}
   function jump(region){const url=new URL(location.href);url.searchParams.set('region',region);url.searchParams.set('reset','1');location.assign(url.href);}
-  select.onchange=()=>jump(select.value);reset.onclick=()=>jump(select.value);locale();window.addEventListener('morrowwish-language-change',locale);document.body.append(panel);
-  // Keep the developer-only menu clear of the top-left main quest and region title in every
-  // viewport, portrait phones included: it sits bottom-left. Puzzle controls sit on the right.
-  panel.style.top='auto';panel.style.bottom='max(8px, env(safe-area-inset-bottom, 0px))';
+  panel.addEventListener('toggle',()=>locale());select.onchange=()=>jump(select.value);reset.onclick=()=>jump(select.value);locale();window.addEventListener('morrowwish-language-change',locale);document.body.append(panel);
+  // Keep the developer-only menu clear of player UI in every viewport, portrait phones included:
+  // the quest card and region title sit on top, the side-quest list and puzzle controls along the
+  // bottom and right. Closed, it is a small DEV chip at the middle of the left edge.
+  panel.style.top='50%';panel.style.left='4px';panel.style.transform='translateY(-50%)';
   // A player surface always wins: the menu shows only on the world map and in the garden, and steps
   // aside while a dialog (talent picker, story card, the Book and other tab panels) is open, so it
   // never covers a dialog title or a battle control on a 320 px phone.
