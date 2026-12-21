@@ -128,6 +128,8 @@ a{color:#efc29f}
 .genre{margin:0 0 6px;font-size:13px;letter-spacing:.16em;color:#d9ab8b}
 .hero{position:relative;overflow:hidden;aspect-ratio:3/2;width:100%;margin:22px 0 0;border-radius:10px;background:#2a2124}
 .hero img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+/* Chinese reading text is justified so its full lines end on the cover's edge; other languages (a translated page) stay left-aligned. */
+:is(.lead,.identity>p:not(.who),.scene,.paper-body p,.rule,.rv p,.rv li>span):lang(zh){text-align:justify}
 .label{margin:0 0 10px;font-family:${SANS};font-size:13px;font-weight:650;letter-spacing:.16em;color:#d9ab8b}
 @media(max-width:359px){.wrap{padding-left:14px;padding-right:14px}body{font-size:16px}}
 `);
@@ -226,7 +228,10 @@ const ROLE_CSS=BASE_CSS+flat(`
 .col-ask>.notes{order:3}
 @media(min-width:960px){
 .wrap{max-width:76rem;padding-left:32px;padding-right:32px}
-#verdict,.foot{max-width:46rem}
+/* The recap and the footer below the desk keep the evidence column's width, so the recap is never wider than the cover. */
+#verdict,.foot{display:grid;grid-template-columns:minmax(0,3fr) minmax(19rem,2fr);gap:0 48px}
+#verdict>*,.foot>*{grid-column:1;min-width:0}
+.foot>*{justify-self:start}
 .desk{display:grid;grid-template-columns:minmax(0,3fr) minmax(19rem,2fr);gap:0 48px;align-items:start}
 .col-ev,#task{display:block}
 .col-ask{display:flex;flex-direction:column;align-self:stretch;padding-top:22px}
