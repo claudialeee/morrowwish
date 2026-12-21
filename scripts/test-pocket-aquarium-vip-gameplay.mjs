@@ -160,6 +160,15 @@ try{
    check(`feast: ${mode==="open"?"Open Tank":"Daily Tide"} has Feast`,b.mode===mode&&a.pellets.length-b2.pellets.length>=5&&a.stock>=b2.stock&&!errors.length,`mode=${b.mode} pellets ${b2.pellets.length}->${a.pellets.length} errors=${errors.length}`);
    await ctx.close();}
  }
+ // Playtest finding: Feast food no fish catches must not count as waste, cloud the water or break the combo.
+ {const {ctx,page,errors,peek}=await newPage({query:"&pa_speed=2"});
+  await page.click("#start");await page.waitForTimeout(300);
+  await page.evaluate(()=>window.__PA_FEAT__.feast.fill());const p0=await peek();
+  await page.click(`.food[data-food="${p0.choice}"]`);const box=await page.locator("#sea").boundingBox();
+  await page.mouse.click(box.x+30,box.y+20);const p1=await peek();
+  let p2=p1;for(let i=0;i<40;i++){await page.waitForTimeout(150);p2=await peek();if(!p2.pellets.length)break;}
+  check("feast: Feast food that reaches the sand is not wasted and does not cloud the water",p1.pellets.length>=5&&!p2.pellets.length&&p2.wasted===p0.wasted&&p2.water>=99&&!errors.length,`pellets ${p1.pellets.length}->${p2.pellets.length} wasted ${p0.wasted}->${p2.wasted} water=${Math.round(p2.water)}`);
+  await ctx.close();}
  // ---- end feature: feast ----
  // ---- feature: specials ----
  {const SV={v:1,days:{},open:0,daily:{date:'',best:0},met:[],shells:0,x:{}};for(let i=1;i<=6;i++)SV.days[i]={stars:1,best:0};

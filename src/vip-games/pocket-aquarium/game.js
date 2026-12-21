@@ -245,6 +245,8 @@ function feed(f,p){
  fireHooks('fed',f,p,pts,quick);
 }
 function waste(p){
+ // Feast food is a gift: what no fish catches dissolves on the sand without clouding the water or breaking the combo.
+ if(p.feast)return;
  const r=run;r.wasted++;r.sludge.push(0);breakCombo();addPop(p.x,sandY()-18,L().miss,true);sfx('aq_sludge');
  for(let i=0;i<7;i++)r.sparks.push({x:p.x,y:p.y,vx:rand(-38,38),vy:rand(-25,15),life:rand(.3,.65),r:rand(2,5),color:'#a5c3b3'});
  fireHooks('waste',p);
@@ -275,7 +277,7 @@ function update(dt){
    if(f.hunger>=f.sp.peck+f.sp.starve*r.patience&&!vetoed('sulk',f)){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-1);r.sulks++;if(r.stock<=0||r.t-(r.dryAt??-99)<4)r.drySulks=(r.drySulks||0)+1;breakCombo();addPop(f.x,f.y-20,L().sulk,true);sfx('aq_sulk');}
   }
   let target=null,near=Infinity;
-  for(const p of r.pellets){if(!wants(f,p.type))continue;const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<sense(f)&&d<near){near=d;target=p;}}
+  for(const p of r.pellets){if(!wants(f,p.type))continue;const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<sense(f)*(p.feast?2:1)&&d<near){near=d;target=p;}}
   const sp=f.sp.speed*(r.water<30?.8:1)*(f.sulk>0?.6:1)*Math.max(.8,scale);
   if(target){const dx=target.x-f.x,dy=target.y-f.y,d=Math.hypot(dx,dy)||1;f.vx+=(dx/d*sp*2.6-f.vx)*Math.min(1,dt*3);f.vy+=(dy/d*sp*2.6-f.vy)*Math.min(1,dt*3);}
   else if(f.sulk>0){const edge=f.x<W/2?40:W-40;f.vx+=((edge-f.x)*.6-f.vx)*Math.min(1,dt*1.5);f.vy+=((bottom()-f.y)*.4-f.vy)*Math.min(1,dt);}
@@ -591,9 +593,9 @@ hook('update',(dt,r)=>{const g=r.ext.gear;if(!g||!g.on.includes('auto')||r.ended
 // When it is full, pressing the food you hold again (button, its number key, or F) arms Feast; the next drop is a fan of
 // 5 pellets of that food that costs no stock. Feast pellets that reach the sand are wasted as usual. Text only, no art.
 Object.assign(T.en,{feastWord:'Feast!',feastMeter:'Feast {n}%',feastReadyLine:'Feast ready',feastArmedLine:'Feast: tap the tank',
- feastHow:'Feast ready! Tap the food you hold again, then tap the tank.',feastArmed:'Feast armed: tap the tank to drop 5 at once (no food used). Tap the food again to cancel.',feastPop:'Feast ready!',feastGo:'Feast!'});
+ feastHow:'Feast ready! Tap the food you hold again, then tap the tank.',feastArmed:'Feast armed: tap the tank for 5 free pellets that never cloud the water. Tap the food again to cancel.',feastPop:'Feast ready!',feastGo:'Feast!'});
 Object.assign(T.zh,{feastWord:'盛宴！',feastMeter:'盛宴 {n}%',feastReadyLine:'盛宴就绪',feastArmedLine:'盛宴：点鱼缸',
- feastHow:'盛宴就绪！再点一次手里的鱼食，然后点鱼缸。',feastArmed:'盛宴已备好：点鱼缸一次撒 5 粒，不耗鱼食。再点鱼食可取消。',feastPop:'盛宴就绪！',feastGo:'盛宴！'});
+ feastHow:'盛宴就绪！再点一次手里的鱼食，然后点鱼缸。',feastArmed:'盛宴已备好：点鱼缸撒 5 粒免费鱼食，落到沙上也不弄浑水。再点鱼食可取消。',feastPop:'盛宴就绪！',feastGo:'盛宴！'});
 const FEAST={max:100,feed:12,quick:8,fan:[-48,-24,0,24,48],tell:6};
 const feastState=()=>run&&run.ext.feast;
 const feastReady=()=>{const s=feastState();return !!s&&s.meter>=FEAST.max;};
