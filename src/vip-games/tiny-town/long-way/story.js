@@ -36,8 +36,8 @@ var LongWayStoryApi = (function () {
       '眼睛还没睁开，手就先去摸手机。上面没有一件非看不可的事。'),
     L('You slept until the light woke you. Nobody noticed. Nobody needed to.',
       '一觉睡到天光把你叫醒。没人发现，也没人需要发现。'),
-    L('From the pier the Outer Isles look close enough to touch. Bo says they are not going anywhere.',
-      '站在栈桥上，外海小岛近得像伸手就能摸到。阿波说，它们又不会跑。'),
+    L('From the pier the Outer Isles look close enough to touch. Bo says his old rowboat is still yours, whenever you like.',
+      '站在栈桥上，外海小岛近得像伸手就能摸到。阿波说那条旧划艇还给你留着，随时来拿。'),
     L('Iris says the tunnel is clear now. Past it, the Hills Beyond: more room than any office ever had.',
       '艾芮说隧道那头已经能走了。穿过去就是后山，比哪间办公室都宽敞。'),
     L('Up in the hills the wind does not care what your job title was.',
@@ -250,13 +250,14 @@ var LongWayStoryApi = (function () {
      Definitions come from LongWayWorld.quests when present (array or map); this table is the fallback.
      from / due are dayIndex (0-based); the text says "day due+1". */
   var QUESTS_LOCAL = [
-    { id: 'ada_loaf', person: 'baker', from: 0, due: 2, places: ['garden', 'orchard', 'beach'] },
-    { id: 'iris_colours', person: 'painter', from: 3, due: 5, places: ['shell_beach', 'windmill', 'hilltop'] },
-    { id: 'tam_quiet', person: 'fisherman', from: 6, due: 8, places: ['heronpool', 'reeds', 'starfield'] }
+    { id: 'ada_loaf', person: 'baker', from: 0, due: 2, places: ['garden', 'cafe', 'beach'] },
+    { id: 'iris_colours', person: 'painter', from: 3, due: 5, places: ['shell_beach', 'orchard', 'meadow_bench'] },
+    { id: 'tam_quiet', person: 'fisherman', from: 6, due: 8, places: ['pier', 'oldbridge', 'heronpool'] }
   ];
   // What a quest wants from a place. A place not listed reads as "something from the <place>".
   var ITEMS = {
-    ada_loaf: { garden: L('lavender', '薰衣草'), orchard: L('honey', '蜂蜜'), beach: L('a shell', '一枚贝壳'),
+    ada_loaf: { garden: L('lavender', '薰衣草'), cafe: L('a pot of cream', '一罐奶油'), orchard: L('honey', '蜂蜜'),
+      beach: { en: 'a shell', zh: '一枚贝壳', zhFrom: '沙滩上的一枚贝壳' },
       cove: L('sea salt', '海盐'), mill: L('fresh flour', '新磨的面粉'), spring: L('spring water', '山泉水') },
     iris_colours: { shell_beach: L('shell pink', '贝壳粉'), seal_rocks: L('seal grey', '海豹灰'), isle_chapel: L('chapel white', '教堂白'),
       lighthouse_isle: L('lamp gold', '灯光金'), isle_dock: L('harbour green', '码头绿'), windmill: L('sail white', '风帆白'),
@@ -273,11 +274,12 @@ var LongWayStoryApi = (function () {
       need: L('She needs {items}. Only if your nose takes you that way.', '她需要{items}。顺路的话就带来。'),
       dueOpen: L('Festival day. Ada is still hoping for {left}, if you pass that way.', '今天过节。阿朵还盼着{left}，顺路就好。'),
       dueDone: L('Festival day. The big loaf is rising under a cloth, with everything you brought in it.', '今天过节。大面包盖着布在发，里面有你带来的每一样。'),
+      waiting: L('Ada has put everything you brought in a tin marked FESTIVAL. She keeps lifting the lid to look.', '阿朵把你带来的东西都收进一个写着“过节”的铁盒，时不时掀开盖子看一眼。'),
       done: L('Ada has everything now: {items}. She hugged you, flour and all.', '阿朵东西都齐了：{items}。她一把抱住你，蹭了你一身面粉。'),
       held: L('At sundown Ada cut the festival loaf on the square. The whole town got a slice, and you got the first.',
         '日落时，阿朵在广场上切开了节日面包。全镇人都分到一块，第一块给了你。'),
-      doneEcho: L('The square still smells of lavender and honey. People keep stopping Ada to ask for the recipe.',
-        '广场上还飘着薰衣草和蜂蜜的香。大家一直拦着阿朵要方子。'),
+      doneEcho: L('The square still smells of the festival loaf. People keep stopping Ada to ask for the recipe.',
+        '广场上还飘着节日面包的香。大家一直拦着阿朵要方子。'),
       missed: L('Sundown came first, so Ada baked a plain loaf. It was still good, and she saved you a slice.',
         '日落先到了，阿朵就烤了个普通面包。也挺好吃，她还给你留了一块。'),
       missedEcho: L('Nobody talks about the plain loaf. Ada says the big one will be back next year, and your name is in her recipe book.',
@@ -286,10 +288,11 @@ var LongWayStoryApi = (function () {
     iris_colours: {
       unit: L('', '种'), short: L('Iris\u2019s painting', '艾芮的画'), title: L('Iris\u2019s three colours', '艾芮的三种颜色'),
       ask: L('"Six years of the same hill," Iris laughs. "By day {d} I want to paint something new, in three new colours."',
-        '“同一座山画了六年，”艾芮笑着说，“第 {d} 天前，我想用三种新颜色画点新的。”'),
+        '“同一座山画了六年，”艾芮笑着说，“最晚第 {d} 天，我想用三种新颜色画点新的。”'),
       need: L('She wants {items}, whenever you pass.', '她想要{items}，路过时带给她就好。'),
       dueOpen: L('Last day for Iris\u2019s painting. She is still hoping for {left}.', '艾芮的画今天就要画完。她还盼着{left}。'),
       dueDone: L('Iris has her three colours. She has been at the easel since first light.', '艾芮三种颜色都齐了，天一亮就坐到了画架前。'),
+      waiting: L('Iris has mixed your colours into little jars on her windowsill. The light keeps changing them.', '艾芮把你找来的颜色调进窗台上的小罐子里。光一变，颜色也跟着变。'),
       done: L('Iris has her colours: {items}. She started painting before you finished saying hello.', '艾芮的颜色齐了：{items}。你还没打完招呼，她已经画起来了。'),
       held: L('Iris finished the new painting at sundown: the isles and the hills together, for the first time.',
         '日落时艾芮画完了新画：小岛和后山第一次画在了一起。'),
@@ -307,13 +310,14 @@ var LongWayStoryApi = (function () {
       need: L('He would like three places: {items}. Sit a while at each and tell him what you heard.', '他想要三个地方：{items}。每处坐一会儿，回来告诉他听到了什么。'),
       dueOpen: L('Tam\u2019s daughter comes tonight. He is still hoping to show her {left}.', '老谭的女儿今晚就到。他还想带她去{left}。'),
       dueDone: L('Tam\u2019s daughter comes tonight. He has swept the bench at the pier twice already.', '老谭的女儿今晚就到。栈桥边的长椅他已经擦了两遍。'),
+      waiting: L('Tam has written your three quiet places on a card and propped it by his kettle.', '老谭把你找到的三个安静地方写在卡片上，立在了水壶旁边。'),
       done: L('Tam has his three quiet places: {items}. He wrote them on his hand so he would not forget.', '老谭的三个安静地方齐了：{items}。他写在手心上，怕忘了。'),
-      held: L('Tam took his daughter to {first} at sundown. Her phone stayed in her bag the whole time.',
-        '日落时老谭带女儿去了{first}。她的手机一直放在包里没拿出来。'),
+      held: L('Tam took his daughter to {last} at sundown. Her phone stayed in her bag the whole time.',
+        '日落时老谭带女儿去了{last}。她的手机一直放在包里没拿出来。'),
       doneEcho: L('Tam\u2019s daughter rang her office this morning and asked for another week off. Tam is trying not to grin.',
         '老谭的女儿今早给公司打电话，又请了一周假。老谭憋着不笑出来。'),
-      missed: L('Tam showed his daughter the pier, the one quiet place he was sure of. She spent the evening on her phone.',
-        '老谭只带女儿去了栈桥，那是他唯一有把握的地方。她一晚上都在看手机。'),
+      missed: L('Tam had nowhere new to show his daughter, so they sat in his kitchen. She spent the evening on her phone.',
+        '老谭没找到新地方带女儿去，两人就坐在他家厨房里。她一晚上都在看手机。'),
       missedEcho: L('A postcard from Tam\u2019s daughter: "Next time, show me more." Tam has started a list, and you are on it.',
         '老谭女儿寄来明信片：“下回多带我看看。”老谭开始列清单了，你也在上面。')
     }
@@ -323,27 +327,29 @@ var LongWayStoryApi = (function () {
     some: L('{n} of {t} for {q}. Still to find: {left}. {when}', '{q}：{t}{u}里有了{n}{u}，还差{left}。{when}'),
     one: L('{n} of {t} for {q}. {left} is left. {when}', '{q}：{t}{u}里有了{n}{u}，只差{left}了。{when}'),
     none: L('Nothing yet for {q}: {left}. {when}', '{q}还一{u}都没有：{left}。{when}'),
-    last: L('Tomorrow is the day.', '明天就是日子了。'),
+    last: L('Tomorrow is the day.', '明天就到日子了。'),
     more: L('{k} days to go.', '还有 {k} 天。')
   };
   var NUM = { en: ['None', 'One', 'Two', 'Three', 'Four', 'Five'], zh: ['零', '一', '两', '三', '四', '五'] };
   var PLACE_LOCAL = {
-    garden: L('Garden', '社区花园'), orchard: L('Orchard', '果园'), beach: L('Beach', '沙滩'),
-    shell_beach: L('Shell Beach', '贝壳滩'), windmill: L('Windmill', '老风车'), hilltop: L('Hilltop', '山顶'),
-    heronpool: L('Heron Pool', '鹭鸶潭'), reeds: L('Reed Beds', '芦苇荡'), starfield: L('Star Field', '观星坡')
+    garden: L('Garden', '社区花园'), cafe: L('Caf\u00e9', '咖啡馆'), beach: L('Beach', '沙滩'), pier: L('Pier', '栈桥'),
+    shell_beach: L('Shell Beach', '贝壳滩'), orchard: L('Orchard', '果园'), meadow_bench: L('Meadow Bench', '草坡长椅'),
+    oldbridge: L('Old Bridge', '老石桥'), heronpool: L('Heron Pool', '鹭鸶潭'), windmill: L('Windmill', '老风车'),
+    hilltop: L('Hilltop', '山顶'), reeds: L('Reed Beds', '芦苇荡'), starfield: L('Star Field', '观星坡')
   };
 
   // UI helper words (goal line, quest line).
   var UIW = {
-    moments: L('Moments found {g} / {t}', '小时刻 {g} / {t}'),
-    best: L('best day \u2605 {b}', '最好的一天 \u2605 {b}'),
+    moments: L('Moments found {g} / {t}', '已找到小时刻 {g} / {t}'),
+    best: L('best day \u2605 {b}', '单日最高 \u2605 {b}'),
     newBest: L('a new best day \u2605 {b}', '新纪录 \u2605 {b}'),
     onDay: L('day {d}: {x}', '第 {d} 天：{x}'),
     tomorrow: L('tomorrow: {x}', '明天：{x}'),
     chapterX: L('Chapter {n}, {c}', '第 {n} 章 · {c}'),
-    by: L('by day {d}', '第 {d} 天前'),
+    by: L('by day {d}', '最晚第 {d} 天'),
     allFound: L('all found \u2713', '全齐了 \u2713'),
-    cameFirst: L('day {d} came first', '第 {d} 天先到了')
+    cameFirst: L('day {d} came first', '第 {d} 天先到了'),
+    boatOffer: L('Bo\u2019s rowboat, for the Outer Isles', '阿波的划艇，去外海小岛')
   };
   var ZONE_OPEN = {
     isles: L('the Outer Isles open', '外海小岛开放'), islands: L('the Outer Isles open', '外海小岛开放'),
@@ -362,9 +368,8 @@ var LongWayStoryApi = (function () {
   /* ---------- quest helpers ---------- */
   var MAPC = null;
   function mapc() {
-    if (MAPC === null) {
-      MAPC = false;
-      try { var M = G().LongWayMap; if (M && M.create) MAPC = M.create(); } catch (_) { MAPC = false; }
+    if (!MAPC) {
+      try { var M = G().LongWayMap; MAPC = M && M.create ? M.create() : null; } catch (_) { MAPC = null; }
     }
     return MAPC;
   }
@@ -405,7 +410,7 @@ var LongWayStoryApi = (function () {
   function itemLong(qid, pid) {
     var it = (ITEMS[qid] || {})[pid], pl = withThe(placeName(pid));
     if (qid === 'tam_quiet') return pl;
-    return it ? { en: it.en + ' from ' + pl.en, zh: pl.zh + '的' + it.zh } : { en: 'something from ' + pl.en, zh: pl.zh + '的一样东西' };
+    return it ? { en: it.en + ' from ' + pl.en, zh: it.zhFrom || pl.zh + '的' + it.zh } : { en: 'something from ' + pl.en, zh: pl.zh + '的一样东西' };
   }
   function itemShort(qid, pid) {
     var it = (ITEMS[qid] || {})[pid], pl = withThe(placeName(pid));
@@ -428,7 +433,7 @@ var LongWayStoryApi = (function () {
       done: list(def.places.map(function (p) { return itemShort(def.id, p); })),
       left: list(left.map(function (p) { return itemShort(def.id, p); })),
       leftPlaces: list(left.map(function (p) { return withThe(placeName(p)); })),
-      first: withThe(placeName(def.places[0])),
+      first: withThe(placeName(def.places[0])), last: withThe(placeName(def.places[def.places.length - 1])),
       n: left.length, t: def.places.length
     };
   }
@@ -449,10 +454,12 @@ var LongWayStoryApi = (function () {
     var d = nn(P.dayIndex), Q = (P.quests && typeof P.quests === 'object') ? P.quests : {}, out = [];
     questDefs().forEach(function (def) {
       var st = Q[def.id] || {}, state = st.state || 'open', T = QTEXT[def.id];
+      if (state === 'open' && d > def.due) state = 'missed'; // unresolved past its day reads as missed
       if (d === def.due + 1 && state === 'done') out.push(T.doneEcho);
       else if (d === def.due + 1 && state === 'missed') out.push(T.missedEcho);
       else if (d === def.due && d > def.from && state === 'open') out.push(fill(T.dueOpen, { left: questVals(def, st.got).left }));
       else if (d === def.due && d > def.from && state === 'done') out.push(T.dueDone);
+      else if (d > def.from && d < def.due && state === 'done') out.push(T.waiting);
     });
     questDefs().forEach(function (def) {
       var st = Q[def.id] || {}, state = st.state || 'open';
@@ -467,9 +474,10 @@ var LongWayStoryApi = (function () {
     var def = questDef(q.id) || normQuest(q);
     if (!def || !def.places.length) return [];
     var T = QTEXT[def.id], v = questVals(def, q.got), out = [];
-    if (q.justMissed || q.state === 'missed') { if (q.justMissed || d === def.due) out.push(T.missed); return out; }
+    var missed = q.justMissed || q.state === 'missed' || (q.state !== 'done' && !q.justDone && d >= def.due);
+    if (missed) { if (q.justMissed || d === def.due) out.push(T.missed); return out; }
     if (q.justDone) out.push(fill(T.done, { items: v.done }));
-    if (q.state === 'done' && d === def.due) out.push(fill(T.held, { first: v.first }));
+    if (q.state === 'done' && d === def.due) out.push(fill(T.held, { first: v.first, last: v.last }));
     if (q.state !== 'done' && !q.justDone && d >= def.from && d < def.due) out.push(questProgress(def, q.got, d));
     return out;
   }
@@ -542,8 +550,10 @@ var LongWayStoryApi = (function () {
     }
     var ql = questEvening(sum);
     // a long evening (an opening and a quest payoff) drops the how-the-day-went line
-    if (ql.length && lines.length + ql.length > 5) lines.splice(lines.indexOf(react), 1);
+    if (lines.length + ql.length > 5) lines.splice(lines.indexOf(react), 1);
+    if (lines.length + ql.length > 5) lines.shift();
     lines = lines.concat(ql);
+    if (lines.length > 5) lines = lines.slice(lines.length - 5);
     return { chapter: chapter(d), lines: lines };
   }
 
@@ -556,7 +566,7 @@ var LongWayStoryApi = (function () {
     if (!places.length) return null;
     var due = def ? def.due : nn(q.due), got = arr(q.got), dd = str(due + 1);
     var parts = places.map(function (p) {
-      var n = placeName(p), tick = got.indexOf(p) >= 0 ? ' \u2713' : '';
+      var n = placeName(p), tick = got.indexOf(p) >= 0 || q.state === 'done' ? ' \u2713' : '';
       return { en: n.en + tick, zh: n.zh + tick };
     });
     parts.push(q.state === 'done' ? UIW.allFound : q.state === 'missed' ? fill(UIW.cameFirst, { d: dd }) : fill(UIW.by, { d: dd }));
@@ -582,9 +592,11 @@ var LongWayStoryApi = (function () {
       else if (Math.max(best, pts) > 0) parts.push(fill(UIW.best, { b: str(Math.max(best, pts)) }));
     }
     var tomorrow = d + 2; // 1-based number of the next day
-    var no = sum.nextOpen, x = no && no.zone ? zoneOpen(no.zone) : null;
-    if (x && nn(no.day)) {
-      parts.push(nn(no.day) === tomorrow ? fill(UIW.tomorrow, { x: x }) : fill(UIW.onDay, { d: str(nn(no.day)), x: x }));
+    var no = sum.nextOpen, x = no && no.zone ? zoneOpen(no.zone) : null, on = no ? nn(no.day) : 0;
+    // the isles come with Bo's offer (via: 'ferry'): name the offer and its day, not an opening that may not happen
+    if (x && no.via && nn(no.inviteDay)) { x = UIW.boatOffer; on = nn(no.inviteDay); }
+    if (x && on) {
+      parts.push(on === tomorrow ? fill(UIW.tomorrow, { x: x }) : fill(UIW.onDay, { d: str(on), x: x }));
     } else {
       for (var i = 0; i < CHAPTERS.length; i++) {
         if (CHAPTERS[i].from >= d + 1) {
@@ -624,7 +636,7 @@ var LongWayStoryApi = (function () {
     Object.keys(QPROGRESS).forEach(function (k) { add(QPROGRESS[k]); });
     Object.keys(UIW).forEach(function (k) { add(UIW[k]); });
     Object.keys(ZONE_OPEN).forEach(function (k) { if (k !== 'islands') add(ZONE_OPEN[k]); });
-    Object.keys(ITEMS).forEach(function (k) { Object.keys(ITEMS[k]).forEach(function (p) { add(ITEMS[k][p]); }); });
+    Object.keys(ITEMS).forEach(function (k) { Object.keys(ITEMS[k]).forEach(function (p) { add(L(ITEMS[k][p].en, ITEMS[k][p].zh)); }); });
     return out;
   }
 
