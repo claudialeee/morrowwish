@@ -263,9 +263,10 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.match(battleSrc,/const icons=\{burn:'🔥',soak:'💧',shock:'⚡',oil:'🛢️',chill:'❄️',/,'canvas status marks are the original emoji');
   for(const f of ['js/battle.js','js/game.js','js/ui.js','css/vip-polish.css'])assert.doesNotMatch(fs.readFileSync(game(f),'utf8'),/VipSkillIcons|VipGlyphs|vip-sk-ico|vip-tool-ico/,f+' uses no drawn icon');
   const type=fs.readFileSync(game('css/rpg-storybook-type.css'),'utf8');
-  assert.match(type,/--cb-font-body:[^;]*"Noto Color Emoji",system-ui,sans-serif;/,'body font stack falls back to a colour-emoji font');
+  assert.match(type,/--cb-font-body:[^;]*system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji";/,'body font stack ends with colour-emoji fonts, after the text fonts');
   const canvasFonts=[...battleSrc.matchAll(/ctx\.font\s*=\s*([^;]+)/g)].map(m=>m[1]).filter(f=>/Noto Sans CJK SC/.test(f));
-  assert.ok(canvasFonts.length>10&&canvasFonts.every(f=>/Noto Color Emoji, sans-serif/.test(f)),'canvas text falls back to a colour-emoji font');
+  assert.ok(canvasFonts.length>10&&canvasFonts.every(f=>/sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji/.test(f)),'canvas text ends with colour-emoji fonts, after the text fonts');
+  assert.match(fs.readFileSync(game('css/vip-polish.css'),'utf8'),/#btn-flee \.battle-top-label\{display:inline!important\}/,'phones show the retreat word beside its flag');
   // Battle toasts: a zh message and its en counterpart get the same priority.
   // The real toast() decision, run in each language: a localized toast gets one priority whatever the language.
   const toastSrc=fs.readFileSync(game('js/game.js'),'utf8');
@@ -409,6 +410,9 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   }
   const combat=fs.readFileSync(fileURLToPath(new URL(base+'regional-combat.mjs',import.meta.url)),'utf8');
   assert.doesNotMatch(combat,/#8f96a3/,'the decoy has no drawn ring; the button label carries it');
+  assert.match(combat,/x\.chime2=at\(ECHO2\);ringChime\(b,r,"c5",x\.cracked\);\n\s*if\(echoState\(b\)\.flash\?\.kind==="decoy"\)\{echoState\(b\)\.flash=null;/,'the true chime clears a Fake label left by a late frame');
+  const intro=fs.readFileSync(fileURLToPath(new URL(base+'title-entry.mjs',import.meta.url)),'utf8');
+  assert.match(intro,/a\.style\.display=card===i\?"block":"none"/,'a painted opening slot shows only on its own card (slotImage sets display inline)');
   console.log('VIP Starbell art slots: no code-drawn art in the VIP story cards.');
 }
 // The battle ticker is one line (about 216px on a 320px phone). Echo and promise notices must fit it,

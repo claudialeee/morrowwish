@@ -307,6 +307,7 @@ function install(){
   }
   if(!x.chime2&&c.remaining<=ECHO2){
    x.chime2=at(ECHO2);ringChime(b,r,"c5",x.cracked);
+   if(echoState(b).flash?.kind==="decoy"){echoState(b).flash=null;paintEcho(b);} // a late frame never leaves "Fake" on the true chime
    if(!x.cracked&&!b.autoMode&&!echoLearned()){x.teach=performance.now();notice(b,"回响！现在敲响星铃。","Ring back! Tap the Starbell now.");paintEcho(b);return true;}
   }
   if(x.chime2&&!x.cracked){if(x.tap!=null){echoJudge(b,r,x.tap-x.chime2);return !r.cast;}if(now-x.chime2>echoWindow(b)){x.done=x.expired=true;echoState(b).chain=0;paintEcho(b);}}
