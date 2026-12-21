@@ -224,6 +224,18 @@ try{
    const p2=await page.evaluate(()=>window.__PA_DEBUG__.peek()),r2=await GD(page,"roles");
    check("grow days: two feeds turn the bonus fish Rare and it stops being marked",p2.fish[b].stage===3&&!r2.some(x=>x.kind==="bonus"),JSON.stringify({st:p2.fish[b].stage,g:p2.fish[b].growth}));
    check("grow days: no page errors on Day 4",!errors.length,errors.join("|"));});
+  await sec("no classic leftovers in Grow & Show",async keep=>{const {ctx,page,errors}=await newPage({viewport:{width:390,height:844}});keep(ctx);page.setDefaultTimeout(4000);
+   const ui=async()=>page.evaluate(()=>({hearts:getComputedStyle(document.querySelector(".hearts-chip")).display!=="none",score:getComputedStyle(document.querySelector(".score-best")).display!=="none",
+    lbl:document.getElementById("goalLbl").textContent,goal:document.getElementById("goalTxt").textContent,time:document.getElementById("time").textContent,stock:document.getElementById("stock").textContent,coach:document.getElementById("coach").textContent}));
+   const m=await ui();check("grow days: the Grow & Show map shows no mood chip, no score/best, no tray count; the HUD shows the next order and its length; the coach line is the grow hint",!m.hearts&&!m.score&&/order/i.test(m.lbl)&&/2 adult oranges/.test(m.goal)&&m.time==="80"&&m.stock===""&&/marked →/.test(m.coach),JSON.stringify(m));
+   await page.click("#growStart");await page.waitForTimeout(300);const g=await ui();check("grow days: a grow run has no mood chip and no score/best line",!g.hearts&&!g.score,JSON.stringify(g));
+   await page.click("#pause");await page.waitForTimeout(200);const pz=await ui();check("grow days: pausing a grow run keeps the grow HUD",!pz.hearts,JSON.stringify(pz));
+   await page.evaluate(()=>window.__PA_FEAT__.growDays.bell());
+   await page.waitForTimeout(300);
+   const c0=await newPage({query:"&pa_mode=classic"});try{const c=await c0.page.evaluate(()=>({hearts:getComputedStyle(document.querySelector(".hearts-chip")).display!=="none",coach:document.getElementById("coach").textContent}));
+    await c0.page.click("#start");await c0.page.waitForTimeout(300);const c2=await c0.page.evaluate(()=>getComputedStyle(document.querySelector(".hearts-chip")).display!=="none");
+    check("grow days: Classic keeps its mood chip and its own coach line (map and run)",c.hearts&&c2&&/bubble/.test(c.coach),JSON.stringify({c,c2}));}finally{await c0.ctx.close();}
+   check("grow days: no page errors in the leftovers check",!errors.length,errors.join("|"));});
   await sec("unfilled, failed and water/bonus stars",async keep=>{const {ctx,page,errors}=await newPage({save:GS([2]),query:"&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await GD(page,"setRun",{bell:true});await page.waitForSelector("#growRetry",{timeout:5000}).catch(()=>{});const st=await page.evaluate(()=>window.__PA_DEBUG__.state());const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: Day 1 ending at the bell with the order unfilled gives 0 stars and says Not yet",st==="result"&&/0 \/ 3 stars/.test(card)&&/Not yet/.test(card),`state=${st} ${card.slice(0,120)}`);

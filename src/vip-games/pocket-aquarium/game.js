@@ -366,7 +366,7 @@ function hud(){
  $('restart').hidden=!(r&&!r.ended&&(state==='playing'||state==='paused'));
  $('stock').textContent=tr(l.food,{n:r?r.stock:20,m:r?r.stockMax:24})+(r&&r.combo>1&&!r.cfg.open?' · ×'+r.combo:'');$('stock').classList.toggle('low',!!r&&r.stock<=3);
  $('best').textContent=String(!r?best:r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0);$('bestLbl').textContent=l.best;
- let msg=r&&r.noRefill?l.gHint:l.hint,urgent=false;
+ let msg=(r&&r.noRefill)||(!r&&document.body.classList.contains('grow-ui'))?l.gHint:l.hint,urgent=false;
  if(r&&state==='playing'){
   if(r.coachStep===1){const f=r.fish.find(f=>f.hunger>=0&&f.sulk<=0);if(f){urgent=f.hunger>=f.sp.peck;msg=urgent?tr(l.coachUrgent,{f:l.foods[f.type]}):tr(l.coachFirst,{c:l.colorA[f.type],m:String(f.type+1),f:l.foods[f.type]});}}
   else if(r.coachStep===2)msg=l.coachSecond;
@@ -405,9 +405,11 @@ function guardCard(){const g=!!screen?.guard,on=g&&performance.now()<guardUntil;
  overlay.querySelectorAll('button').forEach(b=>{if(on&&!b.disabled){b.disabled=true;b.dataset.guard='1';b.classList.add('guarded');}else if(!on&&b.dataset.guard){b.disabled=false;delete b.dataset.guard;b.classList.remove('guarded');}});}
 function guardTick(){const left=guardUntil-performance.now();if(left>0){guardTimer=setTimeout(guardTick,left+5);return;}guardCard();}
 new MutationObserver(()=>{if(screen?.guard&&performance.now()<guardUntil)guardCard();}).observe(overlay,{childList:true,subtree:true});
-function show(s){screen=s;overlay.hidden=false;if(s.guard){guardUntil=performance.now()+GUARD_MS;clearTimeout(guardTimer);guardTimer=setTimeout(guardTick,GUARD_MS+5);}
+function show(s){screen=s;overlay.hidden=false;growUi(!!s.grow||(!!run&&run.mode==='grow'&&!run.ended));if(s.guard){guardUntil=performance.now()+GUARD_MS;clearTimeout(guardTimer);guardTimer=setTimeout(guardTick,GUARD_MS+5);}
  s.render();guardCard();overlay.scrollTop=0;overlay.querySelector(s.guard||s===resultScreen?'h2':'.play,button:not([disabled])')?.focus({preventScroll:true});}
-function hide(){overlay.hidden=true;screen=null;}
+function hide(){overlay.hidden=true;screen=null;growUi(!!run&&run.mode==='grow');}
+// Grow & Show screens and runs hide the classic-only HUD bits (mood, score/best) and relabel the rest (see the days hud hook).
+function growUi(on){if(document.body.classList.contains('grow-ui')===on)return;document.body.classList.toggle('grow-ui',on);hud();}
 const starText=n=>tr(L().starsOf,{n});
 const menuScreen={render(){
  const l=L(),u=unlockedDay(),cleared=dayStars(DAYS.length-1)>0,d=DAYS[u],ex=extrasUnlocked();
@@ -756,7 +758,11 @@ showBtn.addEventListener('click',()=>{const r=run;if(!r||r.mode!=='grow'||r.ende
  r.ext.growDays.shown=true;r.time=Math.min(r.time,.001);});
 $('tradeBtn').after(showBtn);
 hook('hud',r=>{
- const grow=!!r&&r.mode==='grow'&&!!r.ext.growDays,gt=$('goalTxt');gt.classList.toggle('g-order',grow);if(!grow){showBtn.hidden=true;return;}
+ const grow=!!r&&r.mode==='grow'&&!!r.ext.growDays,gt=$('goalTxt');gt.classList.toggle('g-order',grow);if(!grow){showBtn.hidden=true;
+  // On the Grow & Show map (no run): the HUD shows the next day's order and length, not the classic goal and tray.
+  if(!r&&document.body.classList.contains('grow-ui')){const l=L(),g=growData(),cfg=growDay(gNextDay(g));$('goalLbl').textContent=l.gOrder;gt.textContent=gOrderText(cfg);
+   gt.classList.add('g-order');$('goalFill').style.width='0%';$('time').textContent=String(cfg.time);$('stock').textContent='';}
+  return;}
  const l=L(),e=r.ext.growDays,s=gOrderState(r),o=r.cfg.order;
  if(!e.intro){e.intro=true;r.intro=6;}
  r.introText=()=>{const v=gVisitor(r.cfg);return e.told?tr(L().gShowHow,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax});};
@@ -793,7 +799,7 @@ growEnd=(r,reason)=>{
  sfx(st>0?'aq_clear':'aq_fail',st);
  hud();show(growResultScreen);overlay.querySelector('h2')?.focus({preventScroll:true});
 };
-const growResultScreen={guard:true,render(){
+const growResultScreen={guard:true,grow:true,render(){
  const l=L(),r=result,cfg=r.cfg,v=gVisitor(cfg),last=r.index>=GROW_DAYS_N-1,lock=last?'':gLock(r.index+1),canNext=r.stars>0&&!last&&!lock;
  const title=r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:r.c1?l.gFilled:l.gNotFilled;
  const lines=cfg.order.fish.map((o,i)=>[gLineText(o),r.order.got[i]>=o.n]);
@@ -812,7 +818,7 @@ const growResultScreen={guard:true,render(){
   r.stars>0&&lock?h('p',{class:'small'},tr(l.gNextLock,{d:r.index+2,r:lock})):null,
   h('p',{class:'small shells-won'},tr(l.gShells,{n:r.shells,m:save.shells}))));
 }};
-const growAlbumScreen={render(){
+const growAlbumScreen={grow:true,render(){
  const l=L(),g=growData();
  overlay.replaceChildren(h('div',{class:'card'},h('div',{class:'kicker'},l.gTitle),h('h2',{},l.gAlbumTitle),
   h('p',{class:'small'},tr(l.gAlbumCount,{n:g.album.length})),h('p',{class:'small'},l.gAlbumLead),
@@ -821,7 +827,7 @@ const growAlbumScreen={render(){
   h('p',{class:'small'},l.gAlbumPink),
   h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'growAlbumBack',on:()=>show(growMapScreen)},l.gBack))));
 }};
-const growMapScreen={render(){
+const growMapScreen={grow:true,render(){
  const l=L(),g=growData(),n=gNextDay(g),cfg=growDay(n),v=gVisitor(cfg),total=g.days.reduce((a,b)=>a+b,0);
  const firstLock=g.days.findIndex((_,i)=>!!gLock(i,g));
  overlay.replaceChildren(h('div',{class:'card g-map'},
