@@ -397,7 +397,13 @@ const tText=t=>(Math.ceil(t*10-1e-6)/10).toFixed(1);
 function status(){if(!S)return;info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+"s",
  "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+" 秒"));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&S&&window.__fdModeName?.()==="levels")status();});
-function say(en,cn){toast={en,cn,life:1.4};}
+// A notice (1.4 s unless life says otherwise); then: an optional notice shown when this one ends.
+function say(en,cn,life,then){toast={en,cn,life:life||1.4,then:then||null};}
+// Boss taunts by level id: [id, at the boss's start, at half health (its halfway gate)], each [en, zh].
+const TAUNTS=[["L05",["THE WARDEN SHUTS EVERY GATE","守门者：一道门都别想过"],["HALF MY GATES ARE GONE?!","守门者：门已经倒了一半？！"]],
+ ["L10",["TWO EYES · ONE IS ALWAYS ON YOU","双子眼：总有一只眼盯着你"],["YOU CAN'T DODGE BOTH","双子眼：两只眼你躲不全"]],
+ ["L15",["THE CORE SETS THE BEAT","核心：节拍由我来定"],["KEEP UP OR FALL","核心：跟不上就掉下去"]]];
+const tauntOf=()=>TAUNTS.find(a=>a[0]===W.lv.id)||null;
 // Effects: the shared burst / winEffect / flash / shake, tone and vibrate, as the classic VIP game uses them.
 function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,y=S.y;
  for(const e of list){
@@ -406,10 +412,11 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say("SHIELD READY · STAR 2 LOST","护盾就绪 · 失去第 2 颗星");}
   else if(e==="saved"){flash=.8;shake=8;burst(HXe,y,"#8fe3ff",24);tone(820);vibrate(25);say("SHIELD SAVED YOU","护盾抵挡！");}
   else if(e==="boost"){tone(1040);vibrate(12);say("BOOST x2","加速 x2");}
-  else if(e==="boss"){flash=Math.max(flash,.5);tone(660);say("LASER BOSS","激光首领");}
+  else if(e==="boss"){flash=Math.max(flash,.5);tone(660);const tn=tauntOf();if(tn)say(tn[1][0],tn[1][1],2.2);else say("LASER BOSS","激光首领");}
   else if(e==="gate")tone(880);
   // Boss levels: the halfway gate stores the checkpoint a death card can resume from (the time star is lost there).
-  else if(e==="half"&&W.lv.boss){cpSave={idx,S:clone(S)};say("CHECKPOINT","检查点");}
+  // Half health: CHECKPOINT first, then the boss's half-health taunt.
+  else if(e==="half"&&W.lv.boss){cpSave={idx,S:clone(S)};const tn=tauntOf();say("CHECKPOINT","检查点",1.1,tn?{en:tn[2][0],cn:tn[2][1],life:2}:null);}
   else if(e==="boss-clear"){burst(480,268,"#ffe38a",30);flash=Math.max(flash,.5);tone(990);say("BOSS CLEARED","首领击破！");}
   // A crash shakes and flashes here; its sound plays from finish() (the result card code above): studio audio's
   // game-over notes through run_end, or tone(230) without studio audio, the same calls as a CLASSIC death.
@@ -454,7 +461,7 @@ tick(dt){
  if(!S||ended)return;acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;const f=pending>0;if(f)pending--;ev.length=0;step(S,W,STEP,f,ev);effects(ev);if(S.dead||S.cleared)end();}
- if(toast){toast.life-=dt;if(toast.life<=0)toast=null;}
+ if(toast){toast.life-=dt;if(toast.life<=0)toast=toast.then||null;}
  status();
 },
 down(){flipNow();},key(k){if([" ","ArrowUp","ArrowDown"].includes(k))flipNow();},

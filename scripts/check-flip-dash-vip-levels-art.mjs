@@ -20,7 +20,8 @@ import fs from 'node:fs';
 // Reviewed window properties and names for the levels factory, beyond what the public factory and the reviewed
 // classic VIP code use. Seeded with the contract names (GRAVITY-SPEC.md, Engine API); grow it after review.
 // Boss checkpoint: bh cp cpSave resumeNext hasCheckpoint resumeCheckpoint fromCheckpoint checkpoint canResume (a stored
-// clone of the sim state after a boss's halfway gate; a resumed run loses the time star; no drawing).
+// clone of the sim state after a boss's halfway gate; a resumed run loses the time star; no drawing). Boss taunts:
+// TAUNTS tauntOf tn then (notices through say(), the second chained after CHECKPOINT; no new text style).
 // Reviewed later: tText / timeText (the one rounded level time shown on every surface; text only); TOP NEAR textW
 // charCodeAt ch ahead lab Yt (labels stop before the runner, upright pieces culled or shortened at the lane frames' top);
 // BOT Ye labels (upright pieces also culled or shortened at the frames' bottom; labels drawn after the pieces); MC MW
@@ -37,7 +38,8 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  ground hg hi hurt hypot idx isArray isFinite join laserPhase lastIdx lastWant levels limit list lo lower lv
  mapX maxW mid nameLine nameOf next num pct pending ph platY plats prep prevY rectGap say sg sim sk slice sort
  stars3 starsOf step sxOf t0 t1 tStr texts toast top0 top1 u view want x0 x1 yc stLine
- bh cp cpSave resumeNext hasCheckpoint resumeCheckpoint fromCheckpoint checkpoint canResume`;
+ bh cp cpSave resumeNext hasCheckpoint resumeCheckpoint fromCheckpoint checkpoint canResume
+ TAUNTS tauntOf tn then`;
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
 // The levels status line, drawn in the public status slot (same place and style as the public status line).
