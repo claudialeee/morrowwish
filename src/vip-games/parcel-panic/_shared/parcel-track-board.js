@@ -111,7 +111,12 @@ function createMode(api){
  function drawTrucks(g){
   const s=sim.state,pl=g.pl,cell=g.cell,th=.98*cell;
   for(const id of trIds){const [x,y]=at(g,id),tr=s.trucks[id]||{},ci=tr.colour!=null?tr.colour:node(id).colour,col=COL[ci]||COL[0],w=truckW(g,id),away=tr.away>0;
-   box(x-w/2,y-th/2,w,th,col+(away?"1e":"48"),15,col);
+   box(x-w/2,y-th/2,w,th,col+(away?"1e":"48"),15,col);}
+ }
+ // Truck names and counts draw after the parcels, so a parcel arriving at a truck never hides its count.
+ function drawTruckLabels(g){
+  const s=sim.state,pl=g.pl,cell=g.cell,th=.98*cell;
+  for(const id of trIds){const [x,y]=at(g,id),tr=s.trucks[id]||{},ci=tr.colour!=null?tr.colour:node(id).colour,w=truckW(g,id),away=tr.away>0;
    fit(x,y-th*.22,t().colour[ci]||"",Math.max(15,Math.round(cell*.25)),away?pl.sub:pl.text,w-8);
    fit(x,y+th*.2,away?t().out(Math.ceil(tr.away)):(tr.load|0)+"/"+(tr.cap!=null?tr.cap:node(id).cap),Math.max(18,Math.round(cell*(away?.26:.36))),away?pl.sub:pl.text,w-8);}
  }
@@ -177,7 +182,7 @@ function createMode(api){
   if(!sim)return;
   const g=G();
   bg();
-  drawBelts(g);drawScans(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawParcels(g);drawArrows(g);hud(g);drawHint(g);
+  drawBelts(g);drawScans(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawParcels(g);drawArrows(g);drawTruckLabels(g);hud(g);drawHint(g);
   for(const q of pops){const size=g.pl.pop;c.font=font(size);const hw=c.measureText(q.text).width/2+8,x=Math.max(hw,Math.min(g.w-hw,q.x));
    txt(x,q.y-(1-q.life)*27,q.text,size,q.col);}
  }
