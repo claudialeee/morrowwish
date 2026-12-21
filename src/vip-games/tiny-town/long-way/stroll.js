@@ -257,6 +257,22 @@ var LongWayStrollApi = (function () {
     return makeInvite(P, pool[Math.min(i, pool.length - 1)].id, ctx, zones);
   }
 
+  /* ---------- quests ---------- */
+  // A resident with a want and a deadline per chapter (world.js quests). from/due are dayIndex; progress in P.quests[id].
+  function questDefs() { return WD().quests || []; }
+  function questFor(d) { var q = questDefs(); for (var i = 0; i < q.length; i++) if (d >= q[i].from && d <= q[i].due) return q[i]; return null; }
+  function questRec(P, q) {
+    P.quests = P.quests || {};
+    return P.quests[q.id] || (P.quests[q.id] = { got: [], state: 'open' });
+  }
+  // the quest open today still needs a moment at placeId
+  function questWants(S, P, placeId) {
+    var q = questFor(S.dayIndex);
+    if (!q || !has(q.places, placeId)) return false;
+    var r = (P.quests || {})[q.id] || { got: [], state: 'open' };
+    return r.state === 'open' && !has(r.got, placeId);
+  }
+
   /* ---------- day ---------- */
   function newDay(P) {
     norm(P);
@@ -700,10 +716,36 @@ var LongWayStrollApi = (function () {
       var pi = (here.x === pl.x && here.y === pl.y) ? { len: 0, first: null } : pathInfo(S, P, pl);
       c.reachable = !!pi; c.dist = pi ? pi.len : manhattan(here, pl); c.dir = pi && pi.first ? compass(here, pi.first) : compass(here, pl);
       if (known) { c.name = clone(m.name); c.icon = m.icon; }
+      // appeal (choices): what else each way is worth besides the chain. tags: 'new' (never savoured), 'quest' (counts
+      // toward the open quest); person: a resident who is there while the moment can be savoured (story value)
+      c.tags = [];
+      if (P.moments[m.id] == null) c.tags.push('new');
+      if (questWants(S, P, m.place)) c.tags.push('quest');
+      var who = personAt(S, P, m.place, Math.max(t, w[0]), w[1]);
+      if (who) c.person = who;
       out.push(c);
     }
     out.sort(function (a, b) { return (b.focus ? 1 : 0) - (a.focus ? 1 : 0) || b.strength - a.strength || a.dist - b.dist || (a.id < b.id ? -1 : 1); });
     return out;
+  }
+  // A resident at placeId some time in [a, b] today (schedule, weekday, weather), not yet met today; the open invitation counts.
+  function personAt(S, P, placeId, a, b) {
+    var iv = S.invite;
+    if (iv && !S.inviteDone && iv.place === placeId && iv.from < b && iv.to > a) return iv.person;
+    var ps = WD().people || [];
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      if (has(S.met, p.id)) continue;
+      var sc = p.schedule || [];
+      for (var j = 0; j < sc.length; j++) {
+        var e = sc[j];
+        if (e.place !== placeId || e.from >= b || e.to <= a) continue;
+        if (e.weekday && !has(e.weekday, S.ctx.weekday)) continue;
+        if (e.weather && !has(e.weather, MO().weatherAt(S.ctx, Math.max(a, e.from)))) continue;
+        return p.id;
+      }
+    }
+    return null;
   }
   var TRAIL = {}, TRAIL_N = 0;
   function trail(S, P, id, n) {
