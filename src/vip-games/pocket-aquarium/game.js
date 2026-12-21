@@ -402,7 +402,7 @@ function runTitle(r=run){const l=L();if(!r)return'';if(r.mode==='open')return l.
 function begin(){window.MorrowwishAudio?.start?.();state='playing';hide();canvas.focus({preventScroll:true});previous=performance.now();coachTimer=0;
  const r=run,fresh=r.mode==='day'&&r.index>0&&r.cfg.fish.some(k=>NEW_IN[k]===r.index),sameplace=r.mode==='day'&&r.index>0&&DAYS[r.index].place===DAYS[r.index-1].place;
  r.intro=r.coachStep?0:4;r.patience=r.mode==='daily'?1:patienceFor();
- r.introText=()=>{const l=L();return fresh?l.fish[2][0]+' — '+l.fish[2][1]:sameplace?(r.cfg.current&&!DAYS[r.index-1].current?l.currentBack+' ':'')+tr(l.goalLine,{g:r.cfg.goal,t:r.cfg.time})+' · '+l.third[r.cfg.third]+(r.cfg.festival?' '+l.saveFood:''):r.mode==='day'?l.placeRule[DAYS[r.index].place]:r.mode==='open'?l.openLead:l.dailyLead;};
+ r.introText=()=>{const l=L();return fresh?l.fish[2][0]+' — '+l.fish[2][1]:sameplace?(r.cfg.current&&!DAYS[r.index-1].current?l.currentBack+' ':'')+tr(l.goalLine,{g:r.cfg.goal,t:r.cfg.time})+' · '+l.third[r.cfg.third]+(r.cfg.festival?' · '+l.saveFood:''):r.mode==='day'?l.placeRule[DAYS[r.index].place]:r.mode==='open'?l.openLead:l.dailyLead;};
  metric('game_start',{lang});hud();
 }
 function startDay(i){newRun('day',i);persist();choose(0);begin();}
@@ -411,7 +411,7 @@ function restartRun(){const r=run;if(r.mode==='day')startDay(r.index);else start
 function pause(){if(state!=='playing')return;state='paused';show(pauseScreen);}
 function resume(){if(!run||run.ended){show(menuScreen);return;}state='playing';hide();canvas.focus({preventScroll:true});previous=performance.now();}
 let confirmFromPause=false;
-function askRestart(){if(state==='playing'){confirmFromPause=false;state='paused';show(confirmScreen);}else if(state==='paused'&&run){confirmFromPause=screen===pauseScreen;show(confirmScreen);}}
+function askRestart(){if(state==='playing'){confirmFromPause=false;state='paused';show(confirmScreen);}else if(state==='paused'&&run&&screen!==confirmScreen){confirmFromPause=screen===pauseScreen;show(confirmScreen);}}
 function end(reason){
  const r=run;if(r.ended)return;r.ended=true;r.reason=reason;state='result';
  const goal=r.cfg.goal,c1=reason==='time'&&r.fed>=goal,c2=c1&&r.water>=70;

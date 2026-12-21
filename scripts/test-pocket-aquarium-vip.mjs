@@ -98,7 +98,7 @@ try{
    const stays=await page.locator("#overlay:not([hidden]) #retry").isVisible().catch(()=>false);
    check("result card stays up when Space is pressed after the day ends",onTitle==="H2"&&stays,"focus="+onTitle);
    // P15: no emoji or symbol glyph on the result card (stars and checks are words); its picture slot stays empty until jxianhua's art is in.
-   const card=await page.evaluate(()=>{const o=document.querySelector("#overlay");return {sym:(o.textContent.match(/[\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u{1F300}-\u{1FAFF}]/gu)||[""])[0],stars:o.querySelector(".stars")?.textContent,picture:(()=>{const f=o.querySelector(".fish-icon");return !f?"empty":f.querySelector("canvas,svg")?"drawn":"image";})()};});
+   const card=await page.evaluate(()=>{const o=document.querySelector("#overlay");return {sym:(o.textContent.match(/[\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u{1F300}-\u{1FAFF}]/gu)||[""])[0],stars:o.querySelector(".stars")?.textContent,picture:(()=>{const f=o.querySelector(".fish-icon");return !f?"empty":f.children.length===1&&f.firstElementChild.matches("img[src]")&&!f.textContent.trim()?"image":"drawn";})()};});
    check("P15 result card has words, no emoji or symbol glyphs, and a slot that is empty or a commissioned image",!card.sym&&/^0 \/ 3 stars$/.test(card.stars||"")&&card.picture!=="drawn",JSON.stringify(card));
   }
   const cutPops=await page.evaluate(()=>window.__clipped||[]);
@@ -170,7 +170,7 @@ try{
  // P14: each hunger bubble has its food's key number beside it, matching the number on the food button.
  {const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();
   await page.goto(page0+"?lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(600);
-  const menu=await page.evaluate(()=>({sym:(document.body.textContent.match(/[\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u{1F300}-\u{1FAFF}]/gu)||[""])[0],picture:(()=>{const f=document.querySelector("#overlay .fish-icon");return !f?"empty":f.querySelector("canvas,svg")?"drawn":"image";})(),hearts:document.querySelector("#hearts").textContent}));
+  const menu=await page.evaluate(()=>({sym:(document.body.textContent.match(/[\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u{1F300}-\u{1FAFF}]/gu)||[""])[0],picture:(()=>{const f=document.querySelector("#overlay .fish-icon");return !f?"empty":f.children.length===1&&f.firstElementChild.matches("img[src]")&&!f.textContent.trim()?"image":"drawn";})(),hearts:document.querySelector("#hearts").textContent}));
   check("P15 no emoji or symbol glyph in the page, hearts as words, menu picture slot empty or a commissioned image",!menu.sym&&menu.hearts==="3/3"&&menu.picture!=="drawn",JSON.stringify(menu));
   // P14: each food button shows its key number, the same number written beside the hungry fish's bubble.
   const keys=await page.evaluate(()=>[...document.querySelectorAll(".food .shortcut")].map(e=>getComputedStyle(e).display!=="none"?e.textContent:""));
@@ -193,17 +193,18 @@ try{
   await ctx.close();}
  // The play screen (tank, coach line, food tray and stock line) fits on common phone screens without scrolling; touch targets hold at 320.
  for(const [w,h] of [[320,568],[360,640],[390,664],[1280,900]]){const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<500,isMobile:w<500}),page=await ctx.newPage();
-  await page.goto(page0+"?lang=en",{waitUntil:"load"});await page.waitForTimeout(700);
+  await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=3",{waitUntil:"load"});await page.waitForTimeout(700);
   const small=await page.evaluate(()=>[...document.querySelectorAll("button,a")].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.height<44;}).map(e=>(e.id||e.className)+":"+Math.round(e.getBoundingClientRect().height)));
-  await page.evaluate(()=>document.querySelector("#start").click());await page.waitForTimeout(400);
-  const fit=await page.evaluate(()=>({under:Math.round(document.querySelector(".under").getBoundingClientRect().bottom),h:innerHeight,dock:Math.round(document.querySelector(".pa-top").getBoundingClientRect().height)}));
+  // Measured over the first seconds of a new player's Day 1, while the longest coach lines (tutorial) are showing.
+  await page.evaluate(()=>document.querySelector("#start").click());const fit={under:0,h:0,dock:0};
+  for(let i=0;i<40;i++){const m=await page.evaluate(()=>({under:Math.round(document.querySelector(".under").getBoundingClientRect().bottom),h:innerHeight,dock:Math.round(document.querySelector(".pa-top").getBoundingClientRect().height),coach:document.querySelector("#coach").getBoundingClientRect().height}));if(m.under>fit.under)Object.assign(fit,m);await page.waitForTimeout(150);}
   check(`${w}x${h} play screen fits without scrolling, buttons at least 44 px`,fit.under<=fit.h&&!small.length,JSON.stringify(fit)+(small.length?" small: "+small.slice(0,3).join(", "):""));
   await ctx.close();}
  // Restart confirm opened from the pause card goes back to the pause card on "Keep playing".
  {const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();
   await page.goto(page0+"?lang=en",{waitUntil:"load"});await page.waitForTimeout(600);await page.click("#start");await page.waitForTimeout(300);
-  await page.keyboard.press("p");await page.click("#restart");await page.locator("#overlay .ghost").click();await page.waitForTimeout(100);
-  check("P8 Keep playing from a paused restart returns to the pause card",await page.locator("#resume").isVisible(),"");await ctx.close();}
+  await page.keyboard.press("p");await page.click("#restart");await page.click("#restart");await page.locator("#overlay .ghost").click();await page.waitForTimeout(100);
+  check("P8 Keep playing from a paused restart (Restart tapped twice) returns to the pause card",await page.locator("#resume").isVisible(),"");await ctx.close();}
  // Day 12 on a 320 px phone: the crowded tank gives hungry fish more patience; desktop and 390 tanks keep the normal rule.
  {const pat={};for(const [view,vp] of [["320",{width:320,height:640}],["390",{width:390,height:844}],["desktop",{width:1280,height:900}]]){
   const ctx=await browser.newContext({viewport:vp,hasTouch:view!=="desktop",isMobile:view!=="desktop"}),page=await ctx.newPage();

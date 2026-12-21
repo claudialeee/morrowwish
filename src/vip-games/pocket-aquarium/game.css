@@ -82,6 +82,7 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 }
 @media(max-width:480px){.pa-title{display:none}.pa-top{justify-content:space-between;gap:4px}.brand{font-size:10px;letter-spacing:.08em}.tank{height:clamp(200px,calc(100dvh - 345px),560px)}}
 @media(max-width:360px){
+ .hint{min-height:48px}.tank{height:clamp(200px,calc(100dvh - 361px),560px)}
  .food{gap:4px;padding:10px 2px}
  .food .food-label{font-size:11px}
  .chip small{font-size:9px;letter-spacing:.04em}
