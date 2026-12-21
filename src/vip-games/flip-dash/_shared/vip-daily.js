@@ -181,7 +181,7 @@ function paintResult(){
  setRows(resultUI,rows);
 }
 // The bar above the canvas: in Daily, a Gauntlet line replaces upgrade.js's seed row, which is hidden, not removed.
-// Endless shows the original bar. Other children of the bar are left alone.
+// Endless says it is a fresh course; a friend link shows the original bar. Other children of the bar are left alone.
 const bar=el("span");bar.id="fd-daily-bar";
 function paintBar(){
  const g=document.querySelector(".lab-daily");if(!g)return;
@@ -190,6 +190,11 @@ function paintBar(){
   const d=daily(),inRun=cur&&cur.mode==="daily";
   const practice=inRun?!cur.scored:d.used>=MAX,n=inRun?cur.attempt:d.used+1;
   bar.textContent=L("DAILY GAUNTLET","每日挑战")+" · "+(practice?L("PRACTICE ("+MAX+"/"+MAX+" USED)","练习（"+MAX+"/"+MAX+" 次已用）"):L("ATTEMPT "+n+"/"+MAX,"第 "+n+"/"+MAX+" 次"))+" · "+L("BEST ","最佳 ")+d.best;
+  if(bar.parentNode!==g){if(seedRow)seedRow.before(bar);else g.prepend(bar);}
+  if(seedRow)seedRow.hidden=true;
+ }else if(!friend){
+  // Endless plays a fresh course each run, so the bar must not claim the daily seed.
+  bar.textContent=L("ENDLESS · A FRESH COURSE EVERY RUN","无尽模式 · 每局新赛道");
   if(bar.parentNode!==g){if(seedRow)seedRow.before(bar);else g.prepend(bar);}
   if(seedRow)seedRow.hidden=true;
  }else{

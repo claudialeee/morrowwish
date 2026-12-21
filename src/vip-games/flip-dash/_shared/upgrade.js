@@ -102,7 +102,8 @@ function pattern(){
   const s=rnd()<.5?0:1,f1=c+.5,f2=f1+FIRE+.45;laser(s,f1);laser(1-s,f2);last=1-s;cursor=f2+FIRE+.15;
  }
 }
-function pop(text,color="#fff4b8",size=20){const p=typeof portrait!=="undefined"&&portrait;pops.push({text,color,size,life:1,x:p?0:PX+40,y:py,top:side===1});}
+// Upright board: every pop sits at the player, so a new one replaces the old instead of printing over it.
+function pop(text,color="#fff4b8",size=20){const p=typeof portrait!=="undefined"&&portrait;if(p)pops.length=0;pops.push({text,color,size,life:1,x:p?0:PX+40,y:py,top:side===1});}
 function useShield(){shield=0;invuln=.6;flash=.8;shake=8;run.shields++;emit("shield-used",{});burst(PX,py,"#8fe3ff",24);pop(L("SHIELD SAVED YOU","护盾抵挡！"),"#bff2ff",22);tone(820);vibrate(25);}
 function die(cause){
  const s=sectorInfo(sector);dead={cause};shake=11;flash=1;
