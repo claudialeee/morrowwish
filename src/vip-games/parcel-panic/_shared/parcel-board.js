@@ -85,6 +85,20 @@ function createMode(api){
   txt(x,y+q.ky,t().kind[p.kind]||t().kind.normal,q.ks,pl.ink);
   txt(x,y+q.wy,p.kind==="wild"?t().any:p.revealed?t().dock[p.color]:"?",q.ws,pl.ink2);
  }
+ // New piece (phones only): a larger type badge beside each special parcel, in the original header and special-parcel colours;
+ // the parcel's own small label is left as it was. Drawn above the parcel, or below it near the top of the lane.
+ function drawKindBadge(g,p,x,y){
+  const q=g.parcel,label=t().kind[p.kind],size=22,h=36,gold="#fff1ae";
+  c.font="800 "+size+"px system-ui,Segoe UI,sans-serif";
+  const w=Math.min(g.lw-4,c.measureText(label).width+52);
+  let cy=y-q.h/2-h/2-6;if(cy-h/2<g.laneTop+2)cy=y+q.h/2+h/2+6;
+  box(x-w/2,cy-h/2,w,h,"#342b56",h/2,gold);
+  const ix=x-w/2+20;
+  if(p.kind==="express"){for(const d of [-6,3])for(const s of [-1,1])line(ix+d,cy+s*7,ix+d+6,cy,gold,3);}
+  else if(p.kind==="wild"){c.fillStyle=gold;c.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?4.5:10;c.lineTo(ix+r*Math.cos(a),cy+r*Math.sin(a));}c.closePath();c.fill();}
+  else txt(ix,cy+1,"?",24,gold);
+  txt(ix+16,cy+1,label,size,"#f6eeff","left");
+ }
  function drawLane(g,i){
   const x=g.lane(i),col=COL[i],pl=pal(),hot=pressed===i&&performance.now()-pressT<160,dt=dockTop(g);
   box(x-g.lw/2,g.laneTop,g.lw,g.laneBot-g.laneTop,col+(hot?pl.laneHot:pl.laneFill),g.lr,P()?col+"ae":hot?col:col+"79");
@@ -155,6 +169,7 @@ function createMode(api){
   marks(g,s,cfg);
   const f=sim.front();
   for(const p of [...s.parcels].sort((a,b)=>a.p-b.p))drawParcel(g,p,g.lane(p.chute),py(g,p.p),p===f);
+  if(P())for(const p of s.parcels)if(p.kind!=="normal")drawKindBadge(g,p,g.lane(p.chute),py(g,p.p));
   if(cfg.trucks){drawShelf(g,s);for(let i=0;i<3;i++)drawTruck(g,i,s);}
   // Bottom line: first-minute coaching, then the key list for keyboard players.
   let tip="";

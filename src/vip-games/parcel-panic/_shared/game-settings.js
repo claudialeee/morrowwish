@@ -55,6 +55,7 @@ html[data-mw-settings-game="elsewhere"] .top .brand{font-size:20px!important}
 .mw-mini-arcade-frame>.mw-mini-frame-hud{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:3px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none}
 .mw-mini-arcade-frame>.mw-mini-frame-hud::-webkit-scrollbar{display:none}
 .mw-mini-arcade-frame .mw-mini-fullscreen-button{margin-left:0!important}
+.mw-mini-fullscreen-button .mw-fs-icon{display:inline-block;vertical-align:-4px;flex:none}
 html.mw-fs-active #mw-game-settings,html.mw-mini-fullscreen-on #mw-game-settings{display:inline-flex!important;pointer-events:auto!important}
 @media(max-width:700px){
 #mw-game-settings{gap:2px!important;padding:0!important}
