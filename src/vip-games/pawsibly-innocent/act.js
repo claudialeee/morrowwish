@@ -54,7 +54,7 @@ let STAGE=0,ROOM=1,CHORES=STAGES[0].chores,SHELF=STAGES[0].shelf,FLOOR_ITEMS=STA
 // Tuning (all of it wants a real playtest; see the report).
 const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:15,riseMove:45,jump:30,drain:6.5,
  time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2400,3600,5000],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,wary:.2,waryMax:2,evidence:1.3,evidenceMul:2,strikes:2,flapCalm:40,
- timeBonus:10,vacSpeed:1.1,vacR:.62,hum:2.2,bumpCool:1.5,creakCool:1.2,wakeNear:1.1};
+ timeBonus:10,lift:44,vacSpeed:1.1,vacR:.62,hum:2.2,bumpCool:1.5,creakCool:1.2,wakeNear:1.1};
 const BASE_CFG={...CFG};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
@@ -459,10 +459,10 @@ function setText(id,v){if(hudCache[id]===v)return;hudCache[id]=v;const el=$(id);
 function hud(){if(!s)return;setText("hudScore",String(s.score));setText("hudCombo","×"+s.combo);setText("hudTime",clock(CFG.time-s.time));
  const f=$("suspFill"),w=Math.round(s.susp)+"%";if(f&&hudCache.susp!==w){hudCache.susp=w;f.style.width=w;$("susp")?.setAttribute?.("aria-valuenow",String(Math.round(s.susp)))}
  const hot=s.seen?"1":"0";if(hudCache.hot!==hot){hudCache.hot=hot;$("susp")?.classList?.toggle?.("seen",s.seen)}
- // Coach: the goal and the controls until the first move; then, in a room with a twist (or on Day 2), its hint for
- // CFG.coach s; otherwise it fades out.
+ // Coach, until the first move only (then it fades, so it never covers the room in play): the goal, and the controls
+ // in the first room, or the room's twist (Day 2: the warier owner) elsewhere.
  const coach=$("coach");if(coach){const txt=s.done?"":coachText();if(txt)setText("coach",txt);const off=!txt;if(hudCache.coachOff!==off){hudCache.coachOff=off;coach.classList?.toggle?.("off",off);coach.setAttribute?.("aria-hidden",String(off))}}}
-function coachText(){if(!s.started)return tr("goal")+"\n"+tr("coach");if(s.time>=CFG.coach)return "";const st=STAGES[STAGE];return st.day===2?tr("hintDay2"):st.twist?tr("hint_"+st.twist):""}
+function coachText(){if(s.started)return "";const st=STAGES[STAGE];return tr("goal")+"\n"+tr(st.day===2?"hintDay2":st.twist?"hint_"+st.twist:"coach")}
 function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh-CN":"en";
  const set=(id,k)=>{const el=$(id);if(el)el.textContent=tr(k)};
  set("menuButtonLabel","menu");set("menuResume","resume");set("menuRestart","restart");set("menuClassic","classic");set("resultClassic","classic");
@@ -493,7 +493,10 @@ $("menuRestart")&&($("menuRestart").onclick=restart);
 $("menuResume")&&($("menuResume").onclick=()=>setMenu(false));
 $("menuButton")&&($("menuButton").onclick=()=>setMenu(!menuOpen));
 $("sound")&&($("sound").onclick=()=>{window.MorrowwishAudio?.toggle?.();$("sound").textContent=tr(window.MorrowwishAudio?.isEnabled?.()?"soundOn":"soundOff")});
-function worldAt(e){const r=c.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;return TR?{x:fy*840/T,y:fx*588/T}:{x:fx*840/T,y:fy*588/T}}
+// On touch the target sits CFG.lift CSS px above the finger, so the cat stays visible above it (less near the board's
+// bottom edge, so the bottom row can still be reached).
+function worldAt(e){const r=c.getBoundingClientRect(),lift=e.pointerType==="touch"?CFG.lift*Math.max(0,Math.min(1,(r.top+r.height-e.clientY)/(CFG.lift*1.5))):0;
+ const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-lift-r.top)/r.height;return TR?{x:fy*840/T,y:fx*588/T}:{x:fx*840/T,y:fy*588/T}}
 let pointer=null;
 c.addEventListener?.("pointerdown",e=>{if(menuOpen||s.done)return;pointer=e.pointerId;try{c.setPointerCapture?.(e.pointerId)}catch{}const p=worldAt(e);act.drag(p.x,p.y);e.preventDefault?.()});
 c.addEventListener?.("pointermove",e=>{if(pointer!==e.pointerId||!input.drag)return;const p=worldAt(e);act.drag(p.x,p.y)});

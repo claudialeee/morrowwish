@@ -228,13 +228,23 @@ check('creaky floorboards: stepping on one is heard every time (not while standi
  g.test.input.drag(b.x-.5,b.y+.5);g.test.step(.6);g.test.input.drag(b.x+.5,b.y+.5);g.test.step(.6);assert.equal(s.events.filter(e=>e.type==='creak').length,2,'stepping on again: heard again');
 });
 
-check('the goal is on screen in the opening; after the first move the coach fades, or shows the room twist for a few seconds',()=>{
+check('the goal is on screen in the opening, with the controls (first room) or the room twist; it fades on the first move',()=>{
  const g=boot();const s=g.s();const coach=g.nodes.get('coach');const cls=new Set();coach.classList={toggle:(c,on)=>{if(on)cls.add(c);else cls.delete(c)},add(){},remove(){},contains:c=>cls.has(c)};
  g.test.step(1);assert.match(coach.textContent,/^Steal 3 fish, then leave by the cat flap/,'before the first move');assert.equal(cls.has('off'),false);
  start(g);g.test.step(.1);assert.equal(cls.has('off'),true,'Kitchen: fades after the first move');
  const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
- start(h);h.test.step(.1);assert.match(c2.textContent,/The owner is napping/);assert.equal(k.has('off'),false);h.test.step(h.test.cfg.coach);assert.equal(k.has('off'),true,'then fades');
- const d=bootStage(5);start(d);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Day 2: the owner is warier/);
+ h.test.step(.1);assert.equal(c2.textContent,'Steal 3 fish, then leave by the cat flap\nThe owner is napping. A crash, or brushing past, wakes them.');assert.equal(k.has('off'),false);
+ start(h);h.test.step(.1);assert.equal(k.has('off'),true,'then fades on the first move');
+ const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/\nDay 2: the owner is warier/);
+});
+
+check('touch: the drag target sits 44 CSS px above the finger (less at the bottom edge); a mouse drags to the pointer',()=>{
+ // Where the cat heads on the first step tells where the target is (board CSS px = world px here: 840x588).
+ const at=(type,x,y,catDy)=>{const h=boot(),t=h.s();place(h,x/84,(y-catDy)/84);h.listeners['board:pointerdown']({pointerId:1,pointerType:type,clientX:x,clientY:y});const y0=t.cat.y;h.test.step(1/60);return t.cat.y-y0};
+ assert.ok(at('touch',630,300,30)<0,'touch: a cat 30 px above the finger is still below the target (44 px up): it moves up');
+ assert.ok(at('mouse',630,300,30)>0,'mouse: the target is the pointer: it moves down to it');
+ assert.ok(at('touch',630,300,60)>0,'touch: a cat 60 px above the finger is above the target: it moves down');
+ assert.ok(at('touch',630,586,40)>0,'at the bottom edge the lift shrinks, so the bottom row is reachable');
 });
 
 check('the timer matters: out of time is a loss (no stars, no Next) whatever the score',()=>{

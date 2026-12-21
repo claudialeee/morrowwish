@@ -5,11 +5,11 @@ html{background:var(--cream)}
 body{margin:0;color:var(--ink);font-family:Nunito,system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;background:radial-gradient(ellipse 65% 45% at 10% 5%,#ffeadf,transparent),radial-gradient(ellipse 55% 44% at 90% 12%,#e6f7dd,transparent),#fff8ef;min-height:100vh;min-height:100dvh;overflow-x:hidden}
 button,a{font:inherit}button{cursor:pointer}
 .act-wrap{display:flex;justify-content:center;align-items:flex-start;padding:10px 10px 12px;min-height:100vh;min-height:100dvh}
-/* Board width follows the height left under the HUD (bar 42px + gap + paddings), so the whole game fits without scrolling. */
-.act-stage{position:relative;width:min(100%,1180px,calc((100vh - 84px)*10/7));width:min(100%,1180px,calc((100dvh - 84px)*10/7));display:flex;flex-direction:column;gap:7px}
+/* Board width follows the height left under the HUD (bar 50px + gap + paddings), so the whole game fits without scrolling. */
+.act-stage{position:relative;width:min(100%,1180px,calc((100vh - 92px)*10/7));width:min(100%,1180px,calc((100dvh - 92px)*10/7));display:flex;flex-direction:column;gap:7px}
 html.pi-tall .act-wrap{padding:6px 6px 8px}
-html.pi-tall .act-stage{width:min(100%,calc((100vh - 70px)*7/10));width:min(100%,calc((100dvh - 70px)*7/10))}
-.act-hud{display:flex;align-items:center;gap:10px;height:42px;padding:0 6px 0 12px;background:#fffcf7;border:2px solid #f0dfd9;border-radius:14px;box-shadow:0 3px 0 #f4e6dd;white-space:nowrap}
+html.pi-tall .act-stage{width:min(100%,calc((100vh - 80px)*7/10));width:min(100%,calc((100dvh - 80px)*7/10))}
+.act-hud{display:flex;align-items:center;gap:10px;height:50px;padding:0 6px 0 12px;background:#fffcf7;border:2px solid #f0dfd9;border-radius:14px;box-shadow:0 3px 0 #f4e6dd;white-space:nowrap}
 .act-stat{display:flex;align-items:baseline;gap:5px;min-width:0}
 .act-stat small,.act-susp span{font-size:10px;letter-spacing:.08em;color:#ac8490;font-weight:900;text-transform:uppercase}
 .act-stat b{font:700 20px/1 Fredoka,system-ui,sans-serif;color:#ed788e;font-variant-numeric:tabular-nums}
@@ -18,7 +18,7 @@ html.pi-tall .act-stage{width:min(100%,calc((100vh - 70px)*7/10));width:min(100%
 .act-susp-track{flex:1;height:12px;background:#faebde;border:2px solid #f4e2d5;border-radius:99px;overflow:hidden}
 .act-susp-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbc80,#f68b9c);border-radius:99px}
 .act-susp.seen .act-susp-track{border-color:#e76e7a}
-.act-menu-btn{border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:11px;height:32px;padding:0 10px;font-weight:900;font-size:13px;box-shadow:0 2px 0 #ecded9}
+.act-menu-btn{border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:11px;height:44px;min-width:44px;padding:0 10px;font-weight:900;font-size:13px;box-shadow:0 2px 0 #ecded9}
 .act-field{position:relative;border:5px solid #fffcf6;border-radius:20px;overflow:hidden;background:#f6c9b4;box-shadow:0 8px 0 #eed1ca,0 18px 36px #a9767530}
 .act-field canvas{display:block;width:100%;height:auto;aspect-ratio:840/588;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.pi-tall .act-field canvas{aspect-ratio:588/840}
@@ -52,7 +52,7 @@ html[lang="zh-CN"] .modal h2{font-family:system-ui,-apple-system,"PingFang SC","
 .music-permission[hidden]{display:none}
 button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #b67bd4;outline-offset:2px}
 @media(max-width:560px){
- .act-hud{gap:7px;height:38px;padding:0 4px 0 9px;border-radius:12px}
+ .act-hud{gap:7px;height:48px;padding:0 4px 0 9px;border-radius:12px}
  .act-stat small,.act-susp span,#menuButtonLabel{display:none}
  .act-stat b,.act-combo{font-size:17px}
  .act-field{border-width:3px;border-radius:14px;box-shadow:0 5px 0 #eed1ca}
@@ -69,3 +69,11 @@ html.pi-tall .act-coach{top:4px;bottom:auto;white-space:pre-line;font-size:11px;
 .act-room-btn.current{border-color:#f68d99;color:#b85571}
 .act-room-btn:disabled{opacity:.5}
 .button[hidden]{display:none}
+/* Phone comfort: 44 px targets for the Classic links; a smaller music pill that keeps clear of the board's middle. */
+.act-classic{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px}
+.music-permission{padding:8px 14px;font-size:12px;min-height:44px}
+html:not(.pi-tall) .music-permission{left:max(10px,env(safe-area-inset-left));transform:none}
+/* Menu: the shared settings row, the music credit and the home link at 44 px too (the shared sizes are !important). */
+#gameMenu .act-settings button,#gameMenu .act-settings a{min-width:44px!important;min-height:44px!important;height:auto!important;width:auto!important}
+#gameMenu .music-credit a{display:inline-flex;align-items:center;min-height:44px}
+#gameMenu .back{min-height:44px;display:inline-flex;align-items:center}
