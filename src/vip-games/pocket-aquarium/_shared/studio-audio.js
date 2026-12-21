@@ -14,8 +14,7 @@ const lang=()=>window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.l
 const copy=()=>lang()==='zh'?(enabled?'音效：开':'音效：关'):(enabled?'Sound effects: On':'Sound effects: Off');
 function sync(){
  if(!control)return;
- const compact=control.classList.contains('lab-mute');
- control.textContent=compact?(enabled?'🔊':'🔇'):((enabled?'🔊 ':'🔇 ')+copy());
+ control.textContent=copy();// words only: no emoji in the paid copy (P15)
  control.setAttribute('aria-label',copy());
  control.setAttribute('aria-pressed',String(enabled));
  control.title=lang()==='zh'?'开启或关闭音效（背景音乐可单独控制）':'Turn sound effects on or off (music has a separate control)';

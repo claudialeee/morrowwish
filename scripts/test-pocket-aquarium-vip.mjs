@@ -16,6 +16,8 @@ check("P20 no portal/trial scripts",!/gamepix-hosted|playtest-pulse|mini-achieve
 const pub=fs.readFileSync("public/pocket-aquarium/index.html","utf8"),vipjs=await (await fetch(page0+"game.js")).text().catch(()=>"" );
 const art=pub.slice(pub.indexOf("function paintFish(f){"),pub.indexOf("function animate(now)")).trim();
 check("ART public paintFish()/draw() copied unchanged",art.length>1000&&vipjs.includes(art));
+// ART rule: no new art drawn by an agent: no SVG and no Path2D shapes in the VIP page or script.
+check("ART no agent-drawn SVG or Path2D in the VIP copy",!/<svg|createElementNS|Path2D/i.test(html+vipjs),(html+vipjs).match(/<svg|createElementNS|Path2D/i)?.[0]||"");
 
 const browser=await chromium.launch({headless:true});
 const overlap=(a,b)=>a&&b&&a.x<b.x+b.width-1&&b.x<a.x+a.width-1&&a.y<b.y+b.height-1&&b.y<a.y+a.height-1;
@@ -90,6 +92,9 @@ try{
    const onTitle=await page.evaluate(()=>document.activeElement?.tagName);await page.keyboard.press("Space");await page.waitForTimeout(200);
    const stays=await page.locator("#overlay:not([hidden]) #retry").isVisible().catch(()=>false);
    check("result card stays up when Space is pressed after the day ends",onTitle==="H2"&&stays,"focus="+onTitle);
+   // P15: no emoji or symbol glyph on the result card (stars and checks are words); its picture slot stays empty until jxianhua's art is in.
+   const card=await page.evaluate(()=>{const o=document.querySelector("#overlay");return {sym:(o.textContent.match(/[\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u{1F300}-\u{1FAFF}]/gu)||[""])[0],stars:o.querySelector(".stars")?.textContent,picture:!!o.querySelector(".fish-icon")};});
+   check("P15 result card has words, no emoji or symbol glyphs, and an empty picture slot",!card.sym&&/^0 \/ 3 stars$/.test(card.stars||"")&&!card.picture,JSON.stringify(card));
   }
   const cutPops=await page.evaluate(()=>window.__clipped||[]);
   check(`${view} pops stay inside the tank`,!cutPops.length,cutPops.slice(0,3).join(", "));
@@ -154,18 +159,23 @@ try{
   const daily=await runFail("#dailyBtn");
   check("a failed Daily Tide is not recorded or called New best",daily.scored>0&&!/New best/.test(daily.card)&&!(daily.save.daily.best>0)&&/sulked|murky/.test(daily.card),`scored ${daily.scored}, saved daily best=${daily.save.daily.best}`);
   await ctx.close();}
- // P15: ending and menu icons are drawn (SVG), not emoji that turn into boxes without an emoji font.
- // P14: each hunger bubble has a white shape mark beside it, and the food buttons carry the same marks.
+ // P15: no emoji or symbol glyphs that turn into boxes without an emoji font; picture slots wait for commissioned art.
+ // P14: each hunger bubble has its food's key number beside it, matching the number on the food button.
  {const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();
   await page.goto(page0+"?lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(600);
-  const menu=await page.evaluate(()=>({svg:!!document.querySelector("#overlay .end-icon"),emoji:/[\u{1F300}-\u{1FAFF}]/u.test(document.querySelector("#overlay").textContent)}));
-  check("P15 menu icon is drawn, no emoji glyphs",menu.svg&&!menu.emoji,JSON.stringify(menu));
-  const marks=await page.evaluate(()=>[...document.querySelectorAll(".food svg.mark path")].map(p=>p.getAttribute("d")));
-  check("P14 food buttons carry three different shape marks",marks.length===3&&new Set(marks).size===3,marks.length+" marks");
+  const menu=await page.evaluate(()=>({sym:(document.body.textContent.match(/[\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u{1F300}-\u{1FAFF}]/gu)||[""])[0],picture:!!document.querySelector("#overlay .fish-icon"),hearts:document.querySelector("#hearts").textContent}));
+  check("P15 no emoji or symbol glyph in the page, hearts as words, menu picture slot empty",!menu.sym&&menu.hearts==="3/3"&&!menu.picture,JSON.stringify(menu));
+  // P14: each food button shows its key number, the same number written beside the hungry fish's bubble.
+  const keys=await page.evaluate(()=>[...document.querySelectorAll(".food .shortcut")].map(e=>getComputedStyle(e).display!=="none"?e.textContent:""));
+  check("P14 food buttons show their numbers 1, 2, 3",keys.join()==="1,2,3",keys.join());
+  // Touch targets: every visible button and link on the menu is at least 44 px tall.
+  const small=await page.evaluate(()=>[...document.querySelectorAll("button,a")].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.height<44;}).map(e=>(e.id||e.className)+":"+Math.round(e.getBoundingClientRect().height)));
+  check("touch targets on the menu are at least 44 px tall",!small.length,small.slice(0,4).join(", "));
   await page.click("#start");
   const seen=await page.waitForFunction(()=>{const p=window.__PA_DEBUG__.peek();const f=p?.fish.find(f=>f.wait<=0&&f.x<p.W-60);if(!f)return false;
-   const c=document.querySelector("#sea"),k=c.width/c.clientWidth,d=c.getContext("2d").getImageData(Math.round((f.x+28)*k),Math.round((f.y-f.size-18)*k),1,1).data;return {kind:f.kind,rgb:[d[0],d[1],d[2]]};},null,{timeout:20000,polling:16}).then(h=>h.jsonValue()).catch(()=>null);
-  check("P14 a hungry fish shows a white mark beside its bubble",!!seen&&seen.rgb.every(v=>v>235),JSON.stringify(seen));
+   const c=document.querySelector("#sea"),k=c.width/c.clientWidth,n=Math.round(12*k),d=c.getContext("2d").getImageData(Math.round((f.x+28)*k)-n/2,Math.round((f.y-f.size-18)*k)-n/2,n,n).data;
+   let white=0;for(let i=0;i<d.length;i+=4)if(d[i]>235&&d[i+1]>235&&d[i+2]>235)white++;return white>=6?{kind:f.kind,white}:false;},null,{timeout:20000,polling:16}).then(h=>h.jsonValue()).catch(()=>null);
+  check("P14 a hungry fish has its food number written beside its bubble",!!seen,JSON.stringify(seen));
   await ctx.close();}
  // P18: with reduced motion the original art holds one frame (the top strip has rays and bubbles but no fish).
  for(const motion of ["reduce","no-preference"]){const ctx=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:motion}),page=await ctx.newPage();
