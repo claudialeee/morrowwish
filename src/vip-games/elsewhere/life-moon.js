@@ -71,7 +71,7 @@ const SCENES={
    {t:L("我很忙。晚上见。","I'm busy. See you tonight."),do:s=>{s.f.lobby=true},
     res:[["crane",L("当然。我去跟客人们打个招呼。","Of course. I'll go say hello to the guests.")]]}],
   next:"dome"},
- dome:{place:"dome",time:"17:00",act:1,timer:15,timeout:-1,
+ dome:{place:s=>s.res&&s.f.override?"dome":"domeShut",time:"17:00",act:1,timer:15,timeout:-1,
   lines:[["hale",L("这是地球观景穹顶，今晚的重头戏。那位是天文学家艾拉。","This is the Earth Dome, tonight's centrepiece. That's Ella, our astronomer.")],
    [N,L("艾拉背对着你，盯着望远镜，嘴里念叨着什么。地球正从地平线上升起——","Ella has her back to you, muttering into a telescope. Earth is rising over the horizon—")],
    [N,L("哐！所有百叶窗同时砸下来。穹顶一片漆黑。","CLANG. Every shutter slams down at once. The dome goes dark.")],
@@ -139,7 +139,7 @@ const SCENES={
    {t:L("先去向艾拉道歉","First, go apologise to Ella"),if:s=>s.f.hurt&&!s.f.sorry,do:s=>{s.f.sorry=true;s.f.ella=true},clue:"c5",go:"gala",
     res:[["ella",L("……好吧。你来看看这个。","…Fine. Come and look at this.")],[N,L("望远镜里，一小团模糊的东西在星星之间移动，比下午更近了。","In the eyepiece, a faint smudge creeps between the stars, closer than this afternoon.")]]}],
   next:"nine"},
- nine:{place:s=>s.f.venue==="dome"?"dome":"ballroom",time:"21:00",act:3,
+ nine:{place:s=>s.f.venue==="dome"?"domeShut":"ballroom",time:"21:00",act:3,
   lines:s=>{const v=s.f.venue;
    if(v==="dome")return [[N,L("九点整。百叶窗「哐」地落下，穹顶一片漆黑。","Nine sharp. CLANG—the shutters drop and the dome goes dark.")],["kiki",L("又坏了？！","Broken again?!")],
     [N,L("头顶传来细密的噼啪声，像有人往铁皮上撒米。百叶窗一动不动。","Overhead, a fine pattering, like rice thrown on a tin roof. The shutters don't budge.")],
@@ -209,9 +209,18 @@ function epilogue(s,id){const out=[];
   L("你现在是矿区礼品店的经理。生意……还行。","You now manage the mine's gift shop. Business is… fine."));
  if(s.f.override&&!s.f.released&&id!=="mine")out.push(L("那把金钥匙，你再也没用它关过安全锁。","You never used the golden key on a safety lock again."));
  return out}
+// Shown after every ending, so a player who never caught Crane still learns the truth, and sees which clues pointed to it.
+const TRUTH=[
+ [L("一股彗星尘埃流，九点整扫过酒店。玻璃穹顶会裂，岩层下的宴会厅不会。","A comet-dust swarm crossed the hotel at nine. The glass dome could crack; the ballroom under the rock could not."),"c7"],
+ [L("克兰的卫星早上五点半就看见了它，然后「维护」到十点，所以预报一直是「晴」。","Crane's satellite saw it at 5:30 a.m., then went into “maintenance” until ten, so the forecast stayed “clear”."),"c4"],
+ [L("第七条：出一次安全事故，酒店就归他。他需要客人坐在打开的玻璃下面。","Clause 7: one safety incident and the hotel was his. He needed guests under open glass."),"c6"],
+ [L("所以他订了唯一没有窗的房间，还带了防尘头盔。","So he booked the only room with no window, and packed a dust visor."),"c2"],
+ [L("下午五点，第一批尘埃落下，玛戈的传感器关上了百叶窗。那不是破坏，是酒店在保护你。","At five the first dust fell and Margot's sensors shut the windows. Not sabotage: the hotel protecting you."),"c8"],
+ [L("克兰说是艾拉干的，劝你用金钥匙打开它们。艾拉一直看着那团尘埃，只是没人问她。","Crane blamed Ella and urged you to use the golden key. Ella had been watching the dust all along; nobody asked her."),"c5"],
+ [L("「如果窗户关上了，相信它们。」玛戈说的就是字面意思。","“If the windows close, trust them.” Margot meant it literally."),"c1"]];
 window.ELSEWHERE_LIVES=window.ELSEWHERE_LIVES||{};
 window.ELSEWHERE_LIVES.moon={id:"moon",start:"wake",title:L("你是月球第一家五星级酒店的主人。今晚开业。","You own the Moon's first five-star hotel. It opens tonight."),
- kicker:L("平行人生 · 第一段","PARALLEL LIFE · ONE"),people:PEOPLE,clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,ending,epilogue,
+ kicker:L("平行人生 · 第一段","PARALLEL LIFE · ONE"),people:PEOPLE,clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,truth:TRUTH,ending,epilogue,
  places:{dock:L("码头","the dock"),screen:L("大堂屏幕","the lobby screen"),office:L("玛戈的办公室","Margot's office")},
- art:{suite:"moon-suite",dome:"moon-dome",dock:"moon-dock",lobby:"moon-lobby",office:"moon-office",ballroom:"moon-ballroom"},need};
+ art:{suite:"moon-suite",dome:"moon-dome",domeShut:"moon-dome-shut",dock:"moon-dock",lobby:"moon-lobby",office:"moon-office",ballroom:"moon-ballroom"},need};
 })();
