@@ -87,10 +87,14 @@ var LongWayMomentsApi = (function () {
   var NOT_RAIN = ["sun", "cloud", "fog", "wind"];
   var CLEAR = ["sun", "cloud", "wind"];
 
+  var STAY_PAD = 30;
+
   function mo(id, sense, place, from, to, icon, en, zh, ten, tzh, extra) {
     var m = { id: id, name: { en: en, zh: zh }, text: { en: ten, zh: tzh }, icon: icon, sense: sense,
       place: place, from: from, to: to, stay: 10 };
     if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) m[k] = extra[k];
+    /* balance: every moment takes a real half hour more than its base stay, so a day holds 4-7 moments */
+    m.stay += (m.pad != null ? m.pad : STAY_PAD); delete m.pad;
     return m;
   }
 
@@ -131,7 +135,7 @@ var LongWayMomentsApi = (function () {
     mo("old_map", "sight", "square", 540, 690, "🗺️", "A torn old map", "旧地图残页",
       "A stall sells you half a map for a smile.", "摊主用一个微笑换给你半张地图。", { weekday: [5], grants: { gear: "mappiece" } }),
     mo("noon_bell", "sound", "square", 705, 735, "🔔", "The noon bell", "正午钟声",
-      "Twelve slow notes. Nobody checks a watch.", "十二声慢钟。没人看表。"),
+      "Twelve slow notes. Nobody checks a watch.", "十二声慢钟。没人看表。", { pad: 0 }),
     mo("chess_players", "people", "square", 840, 1020, "♟️", "Old men at chess", "老人下棋",
       "They argue about a move from last week.", "他们还在争上礼拜的一步棋。", { weekday: [0, 2, 4], stay: 20 }),
     mo("wedding", "people", "square", 780, 900, "💐", "A wedding in the square", "广场上的婚礼",
@@ -163,7 +167,7 @@ var LongWayMomentsApi = (function () {
       "Every wave breaks blue light.", "每一道浪都碎成蓝光。", { rare: { every: 3, offset: 1 }, needs: { gear: ["lantern"] } }),
     mo("lamp_lit", "sight", "lighthouse", 1110, 1200, "🗼", "The lamp is lit", "灯塔亮灯",
       "The first sweep of light across the water.", "第一道光扫过海面。"),
-    mo("foghorn", "sound", "lighthouse", 300, 1260, "📯", "The foghorn", "雾笛",
+    mo("foghorn", "sound", "lighthouse", 300, 660, "📯", "The foghorn", "雾笛",
       "One deep note, felt in your boots.", "一声低鸣，震到脚底。", { weather: ["fog"] }),
     mo("sea_glass", "sight", "cove", 300, 1260, "💎", "Sea glass in the cove", "海玻璃",
       "Green, smooth, older than the town.", "绿色，光滑，比小镇还老。", { tide: "low" }),
@@ -294,7 +298,7 @@ var LongWayMomentsApi = (function () {
     mo("shell_lunch", "taste", "shell_beach", 690, 840, "🥪", "Lunch on the shell beach", "贝壳滩午餐",
       "Sand in the sandwich. Still the best one.", "三明治里有沙，还是最好吃的。"),
     mo("sun_sleep", "quiet", "shell_beach", 780, 960, "😴", "Asleep in the sun", "在阳光下睡着",
-      "Hat over your face, waves keeping time.", "草帽盖着脸，海浪替你数拍子。", { weather: ["sun"], needs: { gear: ["hat"] }, stay: 40 }),
+      "Hat over your face, waves keeping time.", "草帽盖着脸，海浪替你数拍子。", { weather: ["sun"], needs: { gear: ["hat"] }, stay: 40, pad: 0 }),
     mo("keeper_stories", "people", "lighthouse_isle", 840, 1020, "👴", "The last keeper's stories", "最后的守塔人",
       "Storms, ships, and one very brave cat.", "风暴，船，还有一只很勇敢的猫。", { stay: 20 }),
     mo("hale_seventh_beam", "sight", "lighthouse_isle", 1140, 1260, "🌟", "The seventh beam", "第七道光",
@@ -302,7 +306,7 @@ var LongWayMomentsApi = (function () {
     mo("two_lights", "sight", "lighthouse_isle", 1140, 1230, "💡", "Both lighthouses at once", "双塔同亮",
       "Town's light and the island's, nodding to each other.", "小镇的灯和岛上的灯，互相点头。", { needs: { gear: ["lantern"] } }),
     mo("chapel_bell", "sound", "isle_chapel", 705, 750, "🔔", "The chapel bell", "小教堂的钟",
-      "Rung by hand, a little off-beat.", "手敲的钟，节拍有点乱。"),
+      "Rung by hand, a little off-beat.", "手敲的钟，节拍有点乱。", { pad: 0 }),
     mo("chapel_pew", "quiet", "isle_chapel", 600, 1080, "🕯️", "A pew to yourself", "独享一排长椅",
       "Cool stone, warm light, no one asks anything.", "石头凉，光很暖，没人问你什么。", { weather: ["rain", "fog", "cloud"], stay: 30 }),
     mo("choir", "sound", "isle_chapel", 1020, 1110, "🎼", "Choir practice", "唱诗班练习",
