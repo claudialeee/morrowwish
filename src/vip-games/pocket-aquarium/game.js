@@ -397,7 +397,15 @@ function fishPortrait(type,met){
  return c;
 }
 // The result card takes focus on its title, so a Space still held from play can't press Next or Try again unseen.
-function show(s){screen=s;overlay.hidden=false;s.render();overlay.scrollTop=0;overlay.querySelector(s===resultScreen?'h2':'.play,button:not([disabled])')?.focus({preventScroll:true});}
+// Misclick guard: a screen with guard:true (result cards) shows while the player may still be tapping the tank, so its
+// buttons stay disabled (dimmed) for GUARD_MS, also across re-renders (language switch), then take taps and keys.
+const GUARD_MS=700;let guardUntil=0,guardTimer=0;
+function guardCard(){const g=!!screen?.guard,on=g&&performance.now()<guardUntil;overlay.classList.toggle('res',g);
+ overlay.querySelectorAll('button').forEach(b=>{if(on&&!b.disabled){b.disabled=true;b.dataset.guard='1';b.classList.add('guarded');}else if(!on&&b.dataset.guard){b.disabled=false;delete b.dataset.guard;b.classList.remove('guarded');}});}
+function guardTick(){const left=guardUntil-performance.now();if(left>0){guardTimer=setTimeout(guardTick,left+5);return;}guardCard();}
+new MutationObserver(()=>{if(screen?.guard&&performance.now()<guardUntil)guardCard();}).observe(overlay,{childList:true,subtree:true});
+function show(s){screen=s;overlay.hidden=false;if(s.guard){guardUntil=performance.now()+GUARD_MS;clearTimeout(guardTimer);guardTimer=setTimeout(guardTick,GUARD_MS+5);}
+ s.render();guardCard();overlay.scrollTop=0;overlay.querySelector(s.guard||s===resultScreen?'h2':'.play,button:not([disabled])')?.focus({preventScroll:true});}
 function hide(){overlay.hidden=true;screen=null;}
 const starText=n=>tr(L().starsOf,{n});
 const menuScreen={render(){
@@ -453,6 +461,7 @@ const resultScreen={render(){
   r.reason!=='time'||failed?h('p',{},r.drySulks>0&&r.reason==='hearts'?l.failHintFood:r.wasted===0?l.failHintSulk:l.failHint):null,
   r.festival&&r.stars===3?h('p',{},l.festivalText):last&&r.stars>0?h('p',{},l.journeyText):null));
 }};
+resultScreen.guard=true;
 function runTitle(r=run){const l=L();if(!r)return'';if(r.mode==='open')return l.open+' · '+l.places[r.place];if(r.mode==='daily')return l.daily+' · '+l.places[r.place];return tr(l.day,{d:r.index+1})+' · '+l.places[DAYS[r.index].place];}
 
 // ---------- flow ----------

@@ -184,8 +184,21 @@ try{
  // P14: each hunger bubble has its food's key number beside it, matching the number on the food button.
  {const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();
   await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(600);
-  const menu=await page.evaluate(()=>({sym:(document.body.textContent.match(/[\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u{1F300}-\u{1FAFF}]/gu)||[""])[0],picture:(()=>{const f=document.querySelector("#overlay .fish-icon");return !f?"empty":f.children.length===1&&f.firstElementChild.matches("img[src]")&&!f.textContent.trim()?"image":"drawn";})(),hearts:document.querySelector("#hearts").textContent}));
-  check("P15 no emoji or symbol glyph in the page, hearts as words, menu picture slot empty or a commissioned image",!menu.sym&&menu.hearts==="3/3"&&menu.picture!=="drawn",JSON.stringify(menu));
+  // The settings row (.mw-mini-aqua-top) is the public trial's own and may show exactly its glyphs (♫ ♪ ◖)) ◖ ↗); the public scripts'
+  // duplicate music/sound controls in the header stay hidden (display:none, as in the public trial) and are not counted. Everything else: no glyphs.
+  const menu=await page.evaluate(()=>{const re=/[\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u{1F300}-\u{1FAFF}]/gu,rowRe=/[\u2190-\u21FF\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u{1F300}-\u{1FAFF}]/gu;
+   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let out="",row="";
+   for(let n;(n=w.nextNode());){const e=n.parentElement;if(e.closest(".mw-mini-aqua-top")){row+=n.data;continue;}const dup=e.closest("[data-mw-audio],[data-mw-music]");if(dup&&!dup.checkVisibility())continue;out+=n.data;}
+   const rowSym=(row.match(rowRe)||[]).filter(c=>!"♫♪◖↗".includes(c));
+   return {sym:(out.match(re)||[""])[0]+rowSym.join(""),picture:(()=>{const f=document.querySelector("#overlay .fish-icon");return !f?"empty":f.children.length===1&&f.firstElementChild.matches("img[src]")&&!f.textContent.trim()?"image":"drawn";})(),hearts:document.querySelector("#hearts").textContent};});
+  check("P15 no emoji or symbol glyph in the page outside the public settings row (which has only the public glyphs), hearts as words, menu picture slot empty or a commissioned image",!menu.sym&&menu.hearts==="3/3"&&menu.picture!=="drawn",JSON.stringify(menu));
+  {const PUB="http://public.mw.test",pctx=await browser.newContext({viewport:{width:1280,height:900}});
+   await pctx.route("**/*",route=>{const u=new URL(route.request().url());if(u.origin!==PUB)return route.abort();let f="public"+decodeURIComponent(u.pathname);if(f.endsWith("/"))f+="index.html";
+    return fs.existsSync(f)&&fs.statSync(f).isFile()?route.fulfill({path:f}):route.fulfill({status:404,body:""});});
+   const pub=await pctx.newPage();await pub.goto(PUB+"/pocket-aquarium/?lang=en",{waitUntil:"load"});await pub.waitForTimeout(1500);
+   const row=p=>p.evaluate(()=>[...document.querySelectorAll(".mw-mini-aqua-top #mw-game-settings button")].map(b=>b.textContent+"|"+b.getAttribute("aria-label")).join(" "));
+   const [a,b]=[await row(page),await row(pub)];await pctx.close();
+   check("P15 the settings row matches the public trial's row (glyphs and names)",!!a&&a===b,`vip=${a} public=${b}`);}
   // P14: each food button shows its key number, the same number written beside the hungry fish's bubble.
   const keys=await page.evaluate(()=>[...document.querySelectorAll(".food .shortcut")].map(e=>getComputedStyle(e).display!=="none"?e.textContent:""));
   check("P14 food buttons show their numbers 1, 2, 3",keys.join()==="1,2,3",keys.join());

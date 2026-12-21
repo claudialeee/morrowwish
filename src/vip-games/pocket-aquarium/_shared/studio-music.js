@@ -46,10 +46,10 @@
  let audio=null,button=null,gestureSeen=false,blocked=false,unavailable=false;
  const zh=()=>(window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.startsWith('zh'));
  const label=()=>{
-  if(!enabled)return zh()?'音乐：关':'Music: Off';
-  if(unavailable)return zh()?'音乐暂不可用':'Music unavailable';
-  if(blocked)return zh()?'点击播放音乐':'Tap to play music';
-  return zh()?'音乐：开':'Music: On';
+  if(!enabled)return zh()?'♫ 音乐：关':'♫ Music: Off';
+  if(unavailable)return zh()?'♫ 音乐暂不可用':'♫ Music unavailable';
+  if(blocked)return zh()?'♫ 点击播放音乐':'♫ Tap to play music';
+  return zh()?'♫ 音乐：开':'♫ Music: On';
  };
  function sync(){
   if(!button)return;

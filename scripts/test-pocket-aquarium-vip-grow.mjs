@@ -2,6 +2,7 @@
 // Usage: PA_ORIGIN=http://127.0.0.1:PORT node scripts/test-pocket-aquarium-vip-grow.mjs   (PA_ORIGIN serves src/vip-games/)
 // Each part adds its own section below between its markers. Helpers: newPage(), playDay(), feedOnce().
 import {chromium} from "playwright";
+import fs from "node:fs";
 const origin=(process.env.PA_ORIGIN||"http://127.0.0.1:18744").replace(/\/$/,"");
 const page0=origin+"/pocket-aquarium/";
 const results=[];const check=(id,ok,detail="")=>{results.push({id,ok:!!ok});console.log((ok?"PASS ":"FAIL ")+id+(detail?" — "+detail:""));};
@@ -238,6 +239,49 @@ try{
  }
  // ---- end grow: days ----
  // ---- fixes ----
+ // Fix 1: the settings row shows the public trial's glyphs (♫ ◖)) ↗), with the same names, at 44 px.
+ // The public page is served from public/ on disk through a route (no server, no network); everything else it asks for is aborted.
+ {const PUB="http://public.mw.test";
+  const rowOf=page=>page.evaluate(()=>{const d=document.querySelector(".mw-mini-aqua-top #mw-game-settings");if(!d)return null;
+   return {text:d.textContent,buttons:[...d.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect();return {cls:b.className,text:b.textContent,label:b.getAttribute("aria-label")||"",title:b.title,w:Math.round(r.width),h:Math.round(r.height)};})};});
+  const flip=async page=>{await page.click("#mw-game-settings .mw-settings-language");await page.waitForTimeout(400);};
+  const pctx=await browser.newContext({viewport:{width:1280,height:900}});
+  await pctx.route("**/*",route=>{const u=new URL(route.request().url());if(u.origin!==PUB)return route.abort();
+   let f="public"+decodeURIComponent(u.pathname);if(f.endsWith("/"))f+="index.html";
+   return fs.existsSync(f)&&fs.statSync(f).isFile()?route.fulfill({path:f}):route.fulfill({status:404,body:""});});
+  const pub=await pctx.newPage();await pub.goto(PUB+"/pocket-aquarium/?lang=en",{waitUntil:"load"});await pub.waitForTimeout(1500);
+  const {ctx,page}=await newPage();await page.waitForTimeout(1000);
+  for(const lng of ["en","zh"]){
+   if(lng==="zh"){await flip(pub);await flip(page);}
+   const a=await rowOf(page),b=await rowOf(pub);
+   const same=!!a&&!!b&&a.text===b.text&&a.buttons.length===b.buttons.length&&a.buttons.every((x,i)=>x.cls===b.buttons[i].cls&&x.text===b.buttons[i].text&&x.label===b.buttons[i].label&&x.title===b.buttons[i].title);
+   check(`fixes: settings row (${lng}) shows the public trial's text, labels and titles`,same,`vip=${JSON.stringify(a?.buttons.map(x=>[x.text,x.label]))} public=${JSON.stringify(b?.buttons.map(x=>[x.text,x.label]))}`);
+   const ok=!!a&&a.buttons.length>=4&&a.buttons.every(x=>x.w>=44&&x.h>=44&&x.label.trim()&&x.title.trim());
+   check(`fixes: settings row (${lng}) buttons are at least 44x44 px and each has an accessible name`,ok,JSON.stringify(a?.buttons.map(x=>`${x.cls}:${x.w}x${x.h}:${x.label}`)));}
+  await ctx.close();await pctx.close();}
+ // Fix 2: the result card ignores taps for its first moments (misclick guard), and at 320 its buttons sit at the bottom edge of the tank.
+ {const {ctx,page}=await newPage({query:"&pa_speed=8",viewport:{width:320,height:460}});
+  await page.evaluate(()=>{window.__cardAt=0;new MutationObserver(()=>{if(!window.__cardAt&&document.querySelector("#overlay:not([hidden]) #retry"))window.__cardAt=performance.now();}).observe(document.querySelector("#overlay"),{childList:true,subtree:true,attributes:true});
+   document.addEventListener("pointerdown",()=>{window.__downAt=performance.now();},true);});
+  await page.click("#start");
+  // An unfed Day 1 fails; the card appears while the player may still be tapping.
+  const box=await page.waitForFunction(()=>{const b=document.querySelector("#overlay:not([hidden]) #retry");if(!b)return false;const r=b.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,focus:document.activeElement?.tagName};},null,{timeout:90000,polling:"raf"}).then(h=>h.jsonValue());
+  await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+  const early=await page.evaluate(()=>({dt:Math.round(window.__downAt-window.__cardAt),st:window.__PA_DEBUG__.state()}));
+  await page.waitForTimeout(150);const stEarly=await page.evaluate(()=>window.__PA_DEBUG__.state());
+  check("fixes: a tap on a result button within 300 ms of the card appearing does nothing",early.dt>=0&&early.dt<300&&stEarly==="result",`tap at ${early.dt} ms, state after=${stEarly}`);
+  if(stEarly!=="result"){await page.waitForSelector("#overlay:not([hidden]) #retry",{timeout:90000});await page.evaluate(()=>{window.__cardAt=performance.now();});}
+  const geo=await page.evaluate(()=>{const t=document.querySelector("#tank").getBoundingClientRect();const third=[t.top+t.height/3,t.top+t.height*2/3];
+   return {third:third.map(Math.round),tank:[Math.round(t.top),Math.round(t.bottom)],buttons:[...document.querySelectorAll("#overlay .actions button")].map(b=>{const r=b.getBoundingClientRect();return {id:b.id,top:Math.round(r.top),bottom:Math.round(r.bottom),h:Math.round(r.height),mid:Math.round(r.top+r.height/2)};})};});
+  await page.waitForFunction(()=>performance.now()-window.__cardAt>=900);
+  const box2=await page.locator("#retry").boundingBox();
+  await page.mouse.click(box2.x+box2.width/2,box2.y+box2.height/2);await page.waitForTimeout(200);
+  const stLate=await page.evaluate(()=>window.__PA_DEBUG__.state());
+  check("fixes: the same tap 900 ms after the card appears works (Try again starts the day)",stLate==="playing",`state=${stLate}`);
+  // Geometry: at 320x460 every result button is inside the tank, 44 px tall, and its centre is not in the tank's middle third.
+  const placed=geo.buttons.length>0&&geo.buttons.every(b=>b.h>=44&&b.top>=geo.tank[0]-1&&b.bottom<=geo.tank[1]+1&&(b.mid<geo.third[0]||b.mid>geo.third[1]));
+  check("fixes: at 320x460 the result buttons sit inside the tank, out of its middle third, 44 px tall; focus on the title",placed&&box.focus==="H2",JSON.stringify({...geo,focus:box.focus}));
+  await ctx.close();}
  // ---- end fixes ----
 }finally{await browser.close();}
 const failed=results.filter(r=>!r.ok);

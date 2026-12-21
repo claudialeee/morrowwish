@@ -138,4 +138,13 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 .galbum li{padding:3px 4px;border-radius:8px;color:#d6e9e3;opacity:.6}.galbum li.met{opacity:1;color:#fff;background:#ffffff12}
 /* ==== end grow: days ==== */
 /* ==== fixes ==== */
+/* Result cards (overlay.res, screens with guard:true): buttons are dimmed while the misclick guard holds them (~0.7 s).
+   At phone widths their buttons sit at the bottom edge of the tank, away from where the player was tapping at the bell:
+   the card fills the tank as a column and its .actions row comes last, sticky to the bottom while the card scrolls. */
+.overlay .card button.guarded{opacity:.55;cursor:default}
+@media(max-width:480px){
+ .overlay.res .card{display:flex;flex-direction:column;min-height:100%;margin:0 auto}
+ .overlay.res .card>*{width:100%;box-sizing:border-box}
+ .overlay.res .card>.actions{order:9;position:sticky;bottom:-12px;margin:auto 0 -12px;padding:8px 0 12px;background:linear-gradient(#123f4800,#123f48f2 10px)}
+}
 /* ==== end fixes ==== */
