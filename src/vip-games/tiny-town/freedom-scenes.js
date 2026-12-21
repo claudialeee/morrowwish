@@ -83,7 +83,7 @@ function play(opts,onDone){
 }
 // Image slots for jxianhua's art (prompts and target files: PROMPTS.md in the Tiny Town evidence). An empty slot
 // renders nothing. To fill one, add the image file at its path and list it here, e.g.
-//   'band-train':'/tiny-town/_shared/art/wonder-band-train.webp'
+//   band-train, with the new file's site path (the game folder, then _shared, art, file name) as a quoted string.
 // Slots: band-<scene> (meadow, train, festival, sea, stars) fills the band under a wonder picture;
 // galaxy is the galaxy wonder's own picture, shown beside (below) its original train picture.
 const SLOTS={};
