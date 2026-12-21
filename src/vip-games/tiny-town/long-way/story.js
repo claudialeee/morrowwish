@@ -36,8 +36,8 @@ var LongWayStoryApi = (function () {
       '眼睛还没睁开，手就先去摸手机。上面没有一件非看不可的事。'),
     L('You slept until the light woke you. Nobody noticed. Nobody needed to.',
       '一觉睡到天光把你叫醒。没人发现，也没人需要发现。'),
-    L('From the pier the Outer Isles look close enough to touch. Bo says his old rowboat is still yours, whenever you like.',
-      '站在栈桥上，外海小岛近得像伸手就能摸到。阿波说那条旧划艇还给你留着，随时来拿。'),
+    L('From the pier the Outer Isles look close enough to touch. Bo says the rowboat is waiting; he will ask you again.',
+      '站在栈桥上，外海小岛近得像伸手就能摸到。阿波说那条划艇还给你留着，回头还会再叫你。'),
     L('Iris says the tunnel is clear now. Past it, the Hills Beyond: more room than any office ever had.',
       '艾芮说隧道那头已经能走了。穿过去就是后山，比哪间办公室都宽敞。'),
     L('Up in the hills the wind does not care what your job title was.',
@@ -282,13 +282,15 @@ var LongWayStoryApi = (function () {
         '广场上还飘着节日面包的香。大家一直拦着阿朵要方子。'),
       missed: L('Sundown came first, so Ada baked a plain loaf. It was still good, and she saved you a slice.',
         '日落先到了，阿朵就烤了个普通面包。也挺好吃，她还给你留了一块。'),
+      missedSome: L('Sundown came before {left}, so Ada baked a plain loaf with what she had. It was still good, and she saved you a slice.',
+        '日落前还差{left}，阿朵就用手头的东西烤了个普通面包。也挺好吃，还给你留了一块。'),
       missedEcho: L('Nobody talks about the plain loaf. Ada says the big one will be back next year, and your name is in her recipe book.',
         '没人提那个普通面包。阿朵说大面包明年再烤，她已经把你的名字写进了方子本。')
     },
     iris_colours: {
       unit: L('', '种'), short: L('Iris\u2019s painting', '艾芮的画'), title: L('Iris\u2019s three colours', '艾芮的三种颜色'),
       ask: L('"Six years of the same hill," Iris laughs. "By day {d} I want to paint something new, in three new colours."',
-        '“同一座山画了六年，”艾芮笑着说，“最晚第 {d} 天，我想用三种新颜色画点新的。”'),
+        '“同一座山画了六年，”艾芮笑着说，“第 {d} 天结束前，我想用三种新颜色画点新的。”'),
       need: L('She wants {items}, whenever you pass.', '她想要{items}，路过时带给她就好。'),
       dueOpen: L('Last day for Iris\u2019s painting. She is still hoping for {left}.', '艾芮的画今天就要画完。她还盼着{left}。'),
       dueDone: L('Iris has her three colours. She has been at the easel since first light.', '艾芮三种颜色都齐了，天一亮就坐到了画架前。'),
@@ -300,6 +302,8 @@ var LongWayStoryApi = (function () {
         '艾芮的新画挂进了咖啡馆。大家站在画前看，咖啡都凉了。'),
       missed: L('Iris painted her hill again, with the colours she had. It was lovely, and a little grey.',
         '艾芮又画了那座山，用的是手头的颜色。很好看，只是有点灰。'),
+      missedSome: L('Iris painted with the colours you found, but without {left} half the picture stayed grey. She likes it anyway.',
+        '艾芮用你找来的颜色画了，可少了{left}，画面一半还是灰的。她还是挺喜欢。'),
       missedEcho: L('The new painting can wait, Iris says. She has pinned an empty canvas by the door for next time.',
         '艾芮说新画不急。她在门边钉了块空画布，留着下回用。')
     },
@@ -318,6 +322,8 @@ var LongWayStoryApi = (function () {
         '老谭的女儿今早给公司打电话，又请了一周假。老谭憋着不笑出来。'),
       missed: L('Tam had nowhere new to show his daughter, so they sat in his kitchen. She spent the evening on her phone.',
         '老谭没找到新地方带女儿去，两人就坐在他家厨房里。她一晚上都在看手机。'),
+      missedSome: L('Tam showed his daughter {got}, but not {left}. She was quiet for a while, then back on her phone.',
+        '老谭带女儿去了{got}，没去成{left}。她安静了一会儿，又拿起了手机。'),
       missedEcho: L('A postcard from Tam\u2019s daughter: "Next time, show me more." Tam has started a list, and you are on it.',
         '老谭女儿寄来明信片：“下回多带我看看。”老谭开始列清单了，你也在上面。')
     }
@@ -475,7 +481,15 @@ var LongWayStoryApi = (function () {
     if (!def || !def.places.length) return [];
     var T = QTEXT[def.id], v = questVals(def, q.got), out = [];
     var missed = q.justMissed || q.state === 'missed' || (q.state !== 'done' && !q.justDone && d >= def.due);
-    if (missed) { if (q.justMissed || d === def.due) out.push(T.missed); return out; }
+    if (missed) {
+      if (q.justMissed || d === def.due) {
+        var gotHere = def.places.filter(function (p) { return arr(q.got).indexOf(p) >= 0; });
+        out.push(gotHere.length && T.missedSome
+          ? fill(T.missedSome, { left: v.left, got: list(gotHere.map(function (p) { return withThe(placeName(p)); })) })
+          : T.missed);
+      }
+      return out;
+    }
     if (q.justDone) out.push(fill(T.done, { items: v.done }));
     if (q.state === 'done' && d === def.due) out.push(fill(T.held, { first: v.first, last: v.last }));
     if (q.state !== 'done' && !q.justDone && d >= def.from && d < def.due) out.push(questProgress(def, q.got, d));
