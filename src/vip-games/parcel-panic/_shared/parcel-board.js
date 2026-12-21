@@ -229,8 +229,10 @@ function createMode(api){
  }
  function hit(x,y){
   const g=G(),[sx,sy,sw,sh]=g.shelf,trucks=sim.cfg().trucks;
-  // Phones: the shelf target is the whole band between the lives row and the lanes (100 px, 45 CSS px on a 375x667 phone).
-  const [sy0,sy1]=P()?[92,g.laneTop-2]:[sy-6,sy+sh+6];
+  // The shelf target is at least 44 CSS px tall at any board scale: on phones the band from the lives row down to the lanes,
+  // and on a board drawn smaller than that it reaches into the empty top of the lanes (parcels start 50 px lower).
+  const sc=(cv.getBoundingClientRect().height||cv.height)/cv.height,need=44/sc;
+  let [sy0,sy1]=P()?[92,g.laneTop-2]:[sy-6,sy+sh+6];sy1=Math.min(g.laneTop+40,Math.max(sy1,sy0+need));
   if(trucks&&x>=sx-6&&x<=sx+sw+6&&y>=sy0&&y<=sy1)return 3;
   // The two truck lines under a dock are one SEND target (68 CSS px tall on a 320 px phone); it starts halfway across the gap under the dock, so a tap on the dock box still sorts.
   if(trucks)for(let i=0;i<3;i++){const [px,py0,pw]=sendBox(g,i);if(x>=px-6&&x<=px+pw+6&&y>=(g.laneBot+py0)/2&&y<=g.cardY+g.cardH+4)return 10+i;}

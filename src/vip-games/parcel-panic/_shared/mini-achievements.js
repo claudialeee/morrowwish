@@ -196,7 +196,9 @@ function completed(d){
  // Day badges count distinct daily rosters (UTC date seeds), so replaying one day, or a shared ?seed= link, counts once.
  if(id==='parcel-panic'){state.sortedTotal=number(state.sortedTotal)+Math.max(0,Math.floor(number(d.delivered)));
   const day=String(window.mwParcelResult?.seed||''),days=state.days&&typeof state.days==='object'?state.days:{};
-  if(number(d.dayDone)>0&&/^\d{4}-\d{2}-\d{2}$/.test(day))days[day]=Math.max(number(days[day]),Math.min(3,number(d.stars)));
+  const today=new Date(),iso=t=>new Date(t).toISOString().slice(0,10);
+  // Only today's roster (or yesterday's, for a run that crossed midnight UTC) counts; a dated ?seed= link cannot farm days.
+  if(number(d.dayDone)>0&&(day===iso(today)||day===iso(today-86400000)))days[day]=Math.max(number(days[day]),Math.min(3,number(d.stars)));
   state.days=days;state.daysTotal=Object.keys(days).length;state.stars3Days=Object.values(days).filter(v=>v>=3).length;}
  const grade={S:3,A:2,B:1}[String(d.grade||'').toUpperCase()]||0;
  state.grade=Math.max(number(state.grade),grade);
