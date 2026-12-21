@@ -78,6 +78,13 @@ export function verseFoe(foe,tier,i,n){
  const name=Array.isArray(foe?.name)?foe.name:[String(foe?.name||""),String(foe?.name||"")];
  return {...foe,name:[name[0]+" · 第 "+(i+1)+"/"+n+" 场",name[1]+" · duel "+(i+1)+" of "+n],hp:VERSE_HP[tier]};
 }
+// Won verses stay won: if a player loses verse 2 or 3 and presses Continue, the next try at that guardian starts at the
+// lost verse (memory only, per save object; nothing is written to the save). A full win clears it.
+const verseProgress=new WeakMap();
+export function verseResume(S,key,verses){const r=S&&typeof S==="object"?verseProgress.get(S)?.[key]:null;
+ return r&&r.verses===verses.join(">")&&r.i>0&&r.i<verses.length?{i:r.i,parts:r.parts.slice()}:null;}
+function keepVerses(S,key,verses,i,parts){if(!S||typeof S!=="object")return;let m=verseProgress.get(S);if(!m){m={};verseProgress.set(S,m);}
+ if(i>0&&i<verses.length)m[key]={i,parts:parts.slice(),verses:verses.join(">")};else delete m[key];}
 export function mergeVerses(parts){
  const stats={};let t0=0;const chordAt=[];
  for(const r of parts){for(const [k,v] of Object.entries(r?.stats||{}))if(typeof v==="number")stats[k]=(stats[k]||0)+v;
@@ -236,13 +243,16 @@ export async function runBattleDuel(game,b,deps){
  let setup=null;try{setup=deps.setup?.(plan,S)||null;}catch(e){console.warn("Ring Back bell setup skipped",e);}
  const echo=isEchoFinale(plan),tones=echo?(setup?.echo?[...setup.tones]:[]):(deps.loadout?.()||[]);
  const extra=echo?{toneCap:6,once:true}:{};
- const verses=Array.isArray(plan.verses)&&plan.verses.length?plan.verses:[plan.tier],parts=[];
+ const verses=Array.isArray(plan.verses)&&plan.verses.length?plan.verses:[plan.tier];
+ const resume=verses.length>1?verseResume(S,plan.key,verses):null,first=resume?.i||0,parts=resume?.parts||[];
+ if(resume)plan.resumedAt=first;
  const startVerse=i=>{const tier=verses[i];
-  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===0?setup:null,...extra,
+  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,...extra,
    onEnd:res=>{if(ended)return;parts.push(res||{});
-    if(res?.win&&i<verses.length-1){try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}
+    if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}
+    if(res?.win&&verses.length>1)keepVerses(S,plan.key,verses,0,[]);
     onEnd(verses.length>1?mergeVerses(parts):res);}});};
- try{ctl=b.__duelCtl=startVerse(0);}
+ try{ctl=b.__duelCtl=startVerse(first);}
  catch(e){console.error("Ring Back duel failed to start; playing the arena fight",e);return bail();}
  // Leave through the Menu: stop the duel, then end the real battle the way the classic 撤退 button does.
  const leave=()=>{if(ended)return;ended=true;unwatch();try{ctl?.stop?.();}catch{}
