@@ -490,10 +490,10 @@ check('sound: classic foley table with the act cues',()=>{
  const g=boot();const cues=g.test.cues();for(const k of ['step','vase','fish','pickup','spotted','meow','caught','escape','win','heard'])assert.ok(cues.includes(k),k);
 });
 
-check('Day 2 twists of their own: lights out, arms full, last seen, over the shoulder; Day 1 has none; coach and room name say it',()=>{
- const S=boot().test.stages;assert.deepEqual(plain(S.slice(0,8).map(s=>s.day===2?s.d2:'')),['','','','','dark','basket','lastseen','glance']);
+check('Day 2 twists of their own: lights out, arms full, a dog, over the shoulder; Day 1 has none; coach and room name say it',()=>{
+ const S=boot().test.stages;assert.deepEqual(plain(S.slice(0,8).map(s=>s.day===2?s.d2:'')),['','','','','dark','basket','dog','glance']);
  for(const i of [0,1,2,3]){const s=bootStage(i,{rules:'room'}).s();assert.equal(s.d2,'');assert.equal(s.night,false)}
- for(const [i,re] of [[4,/Lights out/],[5,/Arms full/],[6,/last saw you/],[7,/glances back/]]){const z=bootStage(i,{rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,re)}
+ for(const [i,re] of [[4,/Lights out/],[5,/Arms full/],[6,/A dog on patrol/],[7,/glances back/]]){const z=bootStage(i,{rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,re)}
  // Lights out: in the dark the owner sees only darkRange; when the lamp clicks on (tick first, then "Lamp on!") the full range.
  {const g=bootStage(4,{rules:'room'}),s=g.s(),C=g.test.cfg;start(g);pin(g,1.5,0.5,0);place(g,1.5+3,0.5);g.test.step(1/60);
   assert.ok(C.darkRange<3&&C.range>3.5);assert.equal(g.test.sees(),false,'3 tiles away in the dark: unseen');
@@ -502,8 +502,8 @@ check('Day 2 twists of their own: lights out, arms full, last seen, over the sho
  // Arms full: the basket blocks one half of the cone.
  {const g=bootStage(5,{rules:'room'}),s=g.s();start(g);pin(g,6.5,1.5,0);
   place(g,8.5,1.0);const a=g.test.sees();place(g,8.5,2.0);const b=g.test.sees();assert.ok(a!==b,'one side seen, the other blocked: '+a+' '+b)}
- // Last seen: any sighting, however calm, sends the owner back to check that spot.
- {const g=bootStage(6,{rules:'room'});assert.equal(g.test.cfg.search,0)}
+ // Last seen (now only in the daily room's pool): any sighting, however calm, sends the owner back to check that spot.
+ {const g=boot();const q=g.test.dailyStage(20261221);for(let k=0;k<40&&q.d2!=='lastseen';k++)Object.assign(q,g.test.dailyStage(20261221+k));assert.equal(q.d2,'lastseen');assert.equal(q.tune.search,0)}
  // Over the shoulder: dwelling, the owner turns to face behind for glanceFor s every glanceEvery s.
  {const g=bootStage(7,{rules:'room'}),s=g.s(),C=g.test.cfg;start(g);const o=s.owner;o.mode='dwell';o.t=1e9;o.base=0;o.ang=0;o.path=[];o.phase=0;
   g.test.step(C.glanceEvery-C.glanceFor+.8);assert.ok(Math.abs(Math.cos(o.ang)+1)<.2,'faces behind: '+o.ang.toFixed(2));g.test.step(C.glanceFor);assert.ok(Math.cos(o.ang)>.5,'back to the chore')}
@@ -536,7 +536,7 @@ check('cats: badges unlock the classic cats one by one, each trait changes the r
 
 check('daily room: unlocked by the finale, seeded by the UTC date (layout, a twist not its own, route order), best kept per date',()=>{
  const g=boot(),S=g.test.stages,d=S[8];assert.ok(d.daily>20260000&&d.day===2);assert.notEqual(d.d2,boot().test.stages[4+d.room-1].d2,'a twist the layout does not have on Day 2');
- assert.ok(['dark','basket','lastseen','glance'].includes(d.d2));
+ assert.ok(['dark','basket','lastseen','glance','dog'].includes(d.d2));
  const h=boot({seed:{act:{unlocked:7,stage:8}}});assert.notEqual(h.test.stage,8,'locked until the finale is cleared');
  assert.equal(boot({seed:{act:{unlocked:7,stage:8,best:{'day2-room-4':{score:9000,stars:2}}}}}).test.stage,8,'a finale cleared before the daily existed opens it');
  const z=boot({seed:{act:{unlocked:8,stage:8}}});assert.equal(z.test.stage,8);z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/\nDaily room · /);assert.match(z.nodes.get('roomTag').textContent,/^Daily room · /);
@@ -544,6 +544,37 @@ check('daily room: unlocked by the finale, seeded by the UTC date (layout, a twi
  assert.equal(s.result.kind,'escape');assert.ok(JSON.parse(z.saved['pawsibly-innocent-save-v1']).act.best['daily-'+d.daily],'best under daily-YYYYMMDD');
  // Different dates give different rooms over a week.
  const fin=new Set();for(let k=0;k<7;k++){const q=g.test.dailyStage(20261221+k);fin.add(q.room+q.d2+q.chores[0].x)}assert.ok(fin.size>=4,'varies by date: '+fin.size);
+});
+
+check('dog (Day 2 Bedroom): patrols, ignores a still cat, barks at a moving one (wakes the owner, sends them, no x2), runs to a crash and sniffs',()=>{
+ for(let i=0;i<8;i++)assert.equal(!!bootStage(i,{rules:'room'}).s().dog,i===6,'dog only in Day 2 Bedroom: '+i);
+ const g=bootStage(6,{rules:'room'}),s=g.s(),C=g.test.cfg,d=s.dog;start(g);assert.equal(s.owner.mode,'nap','the Bedroom owner starts napping');
+ assert.ok(C.dogRun>C.hurry&&C.dogSniffNose>C.dogNose);
+ const x0=d.x;g.test.step(.5);assert.ok(d.x>x0,'walks its loop');
+ place(g,d.x,d.y+1.1);g.test.step(1);assert.equal(s.barks,0,'a cat sitting still inside its nose: no bark');assert.equal(s.owner.mode,'nap');
+ place(g,d.x,d.y+1.1);g.test.input.drag(d.x+2.5,d.y+1.1);g.test.step(.3);assert.equal(s.barks,1,'a moving cat: woof');
+ assert.ok(s.events.some(e=>e.type==='bark')&&s.events.some(e=>e.type==='wake'),'the bark wakes the owner');assert.equal(s.owner.mode,'investigate');assert.equal(s.owner.lure,false,'a bark is not a decoy');
+ assert.ok(s.pops.some(p=>p.text==='Woof!'));g.test.step(1);assert.equal(s.barks,1,'once per dogCool');g.test.input.release();
+ // A crash brings the dog running, faster than the owner, to sniff there with a wider nose, then back to its loop.
+ const h=bootStage(6,{rules:'room'}),t=h.s(),e=t.dog;start(h);h.test.noise(1.5,6.5);assert.equal(e.mode,'run');h.test.step(1.6);
+ assert.ok(Math.hypot(e.x-1.5,e.y-6.5)<1.2&&e.mode==='sniff','at the crash, sniffing: '+e.mode+' '+e.x.toFixed(1)+','+e.y.toFixed(1));assert.equal(h.test.dogNose(),h.test.cfg.dogSniffNose);
+ h.test.step(h.test.cfg.dogSniff+.1);assert.equal(e.mode,'back');h.test.step(6);assert.equal(e.mode,'patrol');
+ // The board shows it in both languages; walls block its nose.
+ assert.equal(h.test.strings.zh.woof,'汪！');assert.match(h.test.strings.zh.d2_dog,/狗狗/);
+});
+
+check('locked door (Day 2 Library): walls off the right side, blocks the cat, the owner and their view, until the vase on its frame breaks',()=>{
+ const one=bootStage(3,{rules:'room'}).s();assert.equal(one.gate,null);assert.equal(one.grid[4][8],'.','Day 1 Library unchanged');
+ const g=bootStage(7,{rules:'room'}),s=g.s();assert.ok(s.gate&&!s.gate.open);assert.equal(s.grid[4][8],'D');assert.equal(s.grid[4][7],'#');assert.equal(s.grid[4][9],'#');
+ assert.ok(s.gate.key&&s.items.includes(s.gate.key)&&s.gate.key.shelf,'the key vase sits on the frame');
+ g.test.step(.1);assert.match(g.nodes.get('coach').textContent,/knock it down and the door swings open/);
+ const closed=g.test.path({x:8,y:3},{x:8,y:5}).length;start(g);pin(g,8.5,5.5,270);place(g,8.5,3.5);assert.equal(g.test.sees(),false,'the door blocks the view');
+ // Knock the vase: it falls, breaks, is heard, and the door opens for good.
+ place(g,9.5,3.4);g.test.input.drag(9.5,4.6);g.test.step(.25);g.test.input.release();place(g,1.5,1.5);g.test.step(1.2);
+ assert.equal(s.gate.key.state,'broken');assert.equal(s.gate.open,true);assert.equal(s.grid[4][8],'.');assert.ok(s.events.some(e=>e.type==='door')&&s.events.some(e=>e.type==='noise'),'opened, and the crash was heard');
+ const open=g.test.path({x:8,y:3},{x:8,y:5}).length;assert.ok(open===3&&closed>=7,'a shortcut: '+closed+' -> '+open);
+ pin(g,8.5,5.5,270);place(g,8.5,3.5);assert.equal(g.test.sees(),true,'and the owner can see through it now');
+ assert.match(g.test.strings.zh.hint_door,/门/);
 });
 
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
