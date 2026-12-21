@@ -547,7 +547,7 @@ function fillResult(){const r=s.result;
  // "Clean" only when never seen; an escape after a caught-in-the-act strike is "barely".
  setText("resultTitle",tr(r.kind==="escape"?(r.sightings?"titleSlip":"titleEscape"):r.kind==="caught"?"titleCaught":"titleTime"));setText("resultScore",String(r.score));
  const st=$("resultStars");if(st){st.textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);st.setAttribute?.("aria-label",tr("stars",{n:r.stars}))}
- setText("resultRecap",recapText(r.recap));{const bl=$("resultBadges"),t=badgeLine(r);if(bl){bl.hidden=!t;const[items,next]=t?t.split("\n"):["",""];bl.replaceChildren(...(t?[...items.split("   ").flatMap((x,i)=>{const e=document.createElement("span");e.className="act-badge";e.textContent=x;return i?[document.createTextNode("   "),e]:[e]}),document.createTextNode("\n"+next)]:[]))}}
+ setText("resultRecap",recapText(r.recap));{const bl=$("resultBadges"),t=badgeLine(r);if(bl){bl.hidden=!t;const[items,next]=t?t.split("\n"):["",""];if(!bl.replaceChildren||!document.createTextNode)setText("resultBadges",t);else bl.replaceChildren(...(t?[...items.split("   ").flatMap((x,i)=>{const e=document.createElement("span");e.className="act-badge";e.textContent=x;return i?[document.createTextNode("   "),e]:[e]}),document.createTextNode("\n"+next)]:[]))}}
  // A caught or out-of-time run gets one tip for next time.
  const tip=r.kind==="time"?"tipTime":r.kind!=="caught"?"":r.recap.moving||r.strikes?"tipMoving":r.evidence&&CFG.evidenceMul>1?"tipEvidence":"tipSitting";
  const th=$("resultHint");if(th){th.hidden=!tip;setText("resultHint",tip?tr(tip,{g:CFG.grace}):"")}
