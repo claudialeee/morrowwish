@@ -1,14 +1,14 @@
-import "./narrative-host.mjs?v=vip-story-13";
-import "./npc-world.mjs?v=vip-story-13";
-import "./ambient-play.mjs?v=vip-story-13";
-import "./world-runtime.mjs?v=vip-story-13";
-import "./title-entry.mjs?v=vip-story-13";
+import "./narrative-host.mjs?v=vip-story-14";
+import "./npc-world.mjs?v=vip-story-14";
+import "./ambient-play.mjs?v=vip-story-14";
+import "./world-runtime.mjs?v=vip-story-14";
+import "./title-entry.mjs?v=vip-story-14";
 // The prologue uses living discoveries instead of a standalone bell prop.
-import "./chapter-cinematics.mjs?v=vip-story-13";
-import "./forge-combat-runtime.mjs?v=vip-story-13";
-import "./regional-combat.mjs?v=vip-story-13";
-import "./finale-combat.mjs?v=vip-story-13";
-import "./resonance-book.mjs?v=vip-story-13";
+import "./chapter-cinematics.mjs?v=vip-story-14";
+import "./forge-combat-runtime.mjs?v=vip-story-14";
+import "./regional-combat.mjs?v=vip-story-14";
+import "./finale-combat.mjs?v=vip-story-14";
+import "./resonance-book.mjs?v=vip-story-14";
 
 window.__CAT_BOND_CANONICAL_RELEASE__ = true;
 // Production entry may use approved shots or the explicitly authorized opening
@@ -16,6 +16,6 @@ window.__CAT_BOND_CANONICAL_RELEASE__ = true;
 window.__CAT_BOND_INTEGRATION_ART__ = false;
 window.WorldMap = window.CatBondCanonicalWorld;
 
-import "./developer-preview.mjs?v=vip-story-13";
+import "./developer-preview.mjs?v=vip-story-14";
 
-import "./story-gallery.mjs?v=vip-story-13";
+import "./story-gallery.mjs?v=vip-story-14";

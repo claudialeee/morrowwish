@@ -1,13 +1,13 @@
-import {mountTalentTrial} from "./adventure-play.mjs?v=vip-story-13";
-import {regionalKeepsakes,hasRegionalKeepsake} from "./regional-keepsake-talents.mjs?v=vip-story-13";
+import {mountTalentTrial} from "./adventure-play.mjs?v=vip-story-14";
+import {regionalKeepsakes,hasRegionalKeepsake} from "./regional-keepsake-talents.mjs?v=vip-story-14";
 import {companionTalents} from "./companion-talents.mjs";
-import {earnedKeepsakes} from "./regional-discoveries.mjs?v=vip-story-13";
+import {earnedKeepsakes} from "./regional-discoveries.mjs?v=vip-story-14";
 // One presentation layer over the existing UI, State, Raising and CatRelations.
 // No cloned cats, separate inventory, storage, or narrative progress.
 import {recipes,craftSupply} from "./book-recipes.mjs";
-import {echoHabit} from "./finale-combat.mjs?v=vip-story-13";
-import {renderBellScore,unseen,markSeen} from "./bell-score.mjs?v=vip-story-13";
-import {renderRequests,unseen as requestsUnseen} from "./land-requests.mjs?v=vip-story-13";
+import {echoHabit} from "./finale-combat.mjs?v=vip-story-14";
+import {renderBellScore,unseen,markSeen} from "./bell-score.mjs?v=vip-story-14";
+import {renderRequests,unseen as requestsUnseen} from "./land-requests.mjs?v=vip-story-14";
 const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;
 const panel=()=>document.getElementById("panel");
 const game=()=>window.__game;
