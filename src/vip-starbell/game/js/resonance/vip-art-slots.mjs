@@ -12,7 +12,13 @@ export const ART_SLOTS=Object.freeze({
  "echo-two-cans":null,         // assets/vip-art/echo-two-cans.webp        #5
  "echo-ledger-names":null,     // assets/vip-art/echo-ledger-names.webp    #6
  "echo-star-night":null,       // assets/vip-art/echo-star-night.webp      #7
- "echo-bell-tongue":null       // assets/vip-art/echo-bell-tongue.webp     #8
+ "echo-bell-tongue":null,      // assets/vip-art/echo-bell-tongue.webp     #8
+ "letter-harbor":null,        // assets/vip-art/letter-harbor.webp  Six-Land Letters header
+ "letter-forest":null,        // assets/vip-art/letter-forest.webp  Six-Land Letters header
+ "letter-forge":null,         // assets/vip-art/letter-forge.webp  Six-Land Letters header
+ "letter-sky":null,           // assets/vip-art/letter-sky.webp  Six-Land Letters header
+ "letter-library":null,       // assets/vip-art/letter-library.webp  Six-Land Letters header
+ "letter-starfall":null      // assets/vip-art/letter-starfall.webp  Six-Land Letters header
 });
 // Returns an <img> for a filled slot, or null while the slot is empty.
 export function slotImage(id,css=""){

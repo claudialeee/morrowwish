@@ -684,6 +684,31 @@ All are created lazily on the save object `S`, so a new game resets them. They a
 
 ---
 
+### 4.7 铃音调式 Bell Tones (`js/resonance/bell-tones.mjs`)
+- Each guardian beaten (best ≥1 bell in `vipGuardianBells`) gives its land's tone: Belltongue Beast → 潮音 Tide, Mockingtongue → 镜音 Mirror, Ancient Root Beast → 根音 Root, Shadow Beast → 灯音 Lantern, Riftwind Wyrm → 风音 Gale, Mirror/Eclipse Wraith or the Orbital Master Trial → 星音 Star.
+- On the guardian prep card the player equips 2 tones (3 from protagonist level 5). Until the player first changes the loadout, the first owned tones are equipped. Tones act only in guardian fights and only change what a landed Starbell echo does:
+  - Tide: a perfect echo heals both cats 6%.
+  - Mirror: landing the true chime of a decoy cast gives +1 toward the Starbell Chord and +8 ultimate (only the Mockingtongue and Mimic Choir trials have Fake chimes).
+  - Root: each echo delays the guardian's next cast by 0.8 s.
+  - Lantern: after an echo, the next 3 non-DoT hits on the guardian deal +25%.
+  - Gale: an echo resets the dodge cooldown.
+  - Star: every 3rd echo in a row also deals 5% of the guardian's HP (not +ult: the 3rd echo already fills the ultimate through the Chord).
+- Chords show as ??? until they first sound, then stay in `vipTones.chords`: 深根 Deep Roots (Tide+Root, Root's delay doubles while both cats are above half HP); 灯随风 Windlit (Lantern+Gale, a dodge during Lantern refreshes it to 3 hits, once per echo); 回声镜 Echo Mirror (Mirror+Star, a skipped Fake counts toward Star's run).
+- Save: `State.S.vipTones={v:1,equip,chords,touched}`; per-fight state on `b.regionalCombat.tones`. Test: `scripts/test-vip-starbell-tones.mjs`.
+
+### 4.8 守卫试炼 Guardian Trials (`js/resonance/guardian-trials.mjs`, Book tab 铃谱)
+- A guardian already beaten reopens as a Trial: the same fight with one rule, rotating daily by local date and guardian; any rule cleared before can be picked again.
+- Rules: 急铃 Swift Bells (judged echo window −25%, latency pad kept; casts 15% faster); 裂铃合唱 Cracked Chorus (every second cast is a cracked bell); 学舌合唱 Mimic Choir (a 假铃 Fake chime before every cast); 独行 No Ally (no regional support call).
+- Results use the normal 1–3 bell rating. Bests per guardian+rule live in `State.S.vipTrials`, never in `vipGuardianBells`. Trials pay no coins, fish, XP, boss flags or story evidence; they pay 1 铃音 per bell via `bonusChimes("trial:<guardian>:<rule>:<YYYY-MM-DD>")`, so each day pays again. A 3-bell clear earns one 试炼印 Trial Seal per guardian+rule per day.
+- Start: world map → 星月之书 → 铃谱 → 守卫试炼 → 挑战. Test: `scripts/test-vip-starbell-trials.mjs`.
+
+### 4.9 六地委托 Six-Land Requests and 来信 Letters (`js/resonance/land-requests.mjs`, Book tab 委托)
+- Each land's residents ask three things the save already proves: 18 requests, shown once the story reaches the land; unreached lands are only counted, never named.
+- Goals: guardian bells only for refightable fights (forest, sky at 3 bells; `tidecave`, `mastery` won), map discoveries (`resonanceExploration.interactions`), chats (`resonance.ambientDone`), an Echo of Before (`vipChimes.memories`), `catchCount` ≥ 8.
+- A claim pays 1–3 铃音 once via `bonusChimes("request:<id>",n)` (33 total), stored in `State.S.vipRequests={v:1,claimed,read}`; a failed save rolls both back.
+- A letter (5 lines from that land's people) needs all three claims and the land's last chapter scene; facts stop at that chapter. After the ending, 六地记得你 / What the six lands remember collects the earned letters.
+- The Book tab shows 新/New while something can be claimed or a letter is unread. Letter header art slots `letter-<region>` in `vip-art-slots.mjs` stay empty until painted. Test: `scripts/test-vip-starbell-requests.mjs`.
+
 ## 5. Implementation plan
 
 ### 5.1 Files (under `src/vip-starbell/game/js/`)

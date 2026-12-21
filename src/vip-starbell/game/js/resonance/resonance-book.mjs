@@ -7,6 +7,7 @@ import {earnedKeepsakes} from "./regional-discoveries.mjs?v=vip-story-5";
 import {recipes,craftSupply} from "./book-recipes.mjs";
 import {echoHabit} from "./finale-combat.mjs";
 import {renderBellScore,unseen,markSeen} from "./bell-score.mjs?v=vip-story-5";
+import {renderRequests,unseen as requestsUnseen} from "./land-requests.mjs?v=vip-story-5";
 const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;
 const panel=()=>document.getElementById("panel");
 const game=()=>window.__game;
@@ -23,7 +24,8 @@ const tabs=[
  ["shop","商店","Shop","openShop",[]],
  ["daily","签到","Daily","openDaily",[]],
  ["records","成就","Records"],
- ["bellscore","铃谱","Bell Score"]
+ ["bellscore","铃谱","Bell Score"],
+ ["requests","委托","Requests"]
 ];
 const node=(tag,cl,txt)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(txt!==undefined)e.textContent=txt;return e};
 let active=null,installed=false,oldFocus=null,worldLock=null;
@@ -50,7 +52,7 @@ function attach(){
  const close=button(tr("关闭","Close"),dismiss,"rb-close");close.setAttribute("aria-label",tr("关闭星月之书","Close Resonance Book"));
  mast.append(book,home,close);n.append(mast);const wallet=node("div","rb-wallet");wallet.append(stat(tr("金币","Coins"),Math.max(0,Number(state().coins)||0)),stat(tr("小鱼干","Fish"),Math.max(0,Number(state().fish)||0)));n.append(wallet);
  const nav=node("nav","rb-tabs");nav.setAttribute("aria-label",tr("养成分类","Companion categories"));
- for(const [id,zh,en] of tabs){const b=button(tr(zh,en),()=>select(id),"rb-tab");b.dataset.bookTab=id;if(id==="bellscore"&&active.tab!==id){const n=unseen();if(n){const badge=node("span","rb-badge","+"+n);badge.setAttribute("aria-label",tr(n+" 个新铃音",n+" new chimes"));b.append(badge)}}b.setAttribute("aria-current",active.tab===id?"page":"false");nav.append(b)}
+ for(const [id,zh,en] of tabs){const b=button(tr(zh,en),()=>select(id),"rb-tab");b.dataset.bookTab=id;if(id==="bellscore"&&active.tab!==id){const n=unseen();if(n){const badge=node("span","rb-badge","+"+n);badge.setAttribute("aria-label",tr(n+" 个新铃音",n+" new chimes"));b.append(badge)}}if(id==="requests"&&active.tab!==id&&requestsUnseen()){const badge=node("span","rb-badge",tr("新","New"));badge.setAttribute("aria-label",tr("有新委托或来信","New requests or letters"));b.append(badge)}b.setAttribute("aria-current",active.tab===id?"page":"false");nav.append(b)}
  n.append(nav);card.prepend(n);
  if(active.tab==="dex"&&card.querySelector(".mastery-summary"))appendArchive(card);
  if(active.tab==="workshop"&&card.querySelector(".st-list")){
@@ -179,6 +181,8 @@ function wishes(result=null){
 }
 
 function bellScore(){markSeen();const host=shell();host.setAttribute("translate","no");renderBellScore(host,{node,button,stat,tr,refresh:()=>{if(alive()&&active.tab==="bellscore")bellScore()}})}
+// 六地委托: redraws keep the scroll position, so claiming low in the list doesn't jump to the top.
+function requests(){const host=shell();host.setAttribute("translate","no");renderRequests(host,{node,button,stat,tr,refresh:()=>{if(!alive()||active.tab!=="requests")return;const y=panel()?.querySelector(".card")?.scrollTop||0;requests();const c=panel()?.querySelector(".card");if(c)c.scrollTop=y}})}
 function records(){
  const s=state(),host=shell();host.setAttribute("translate","no");host.append(node("h2","",tr("冒险成就","Adventure records")));
  const rows=node("div","rb-inventory"),discovered=Object.values(s.dex||{}).filter(n=>n>0).length;
@@ -206,7 +210,7 @@ function records(){
 function select(id,focusCraft=false){
  if(!alive())return false;const tab=tabs.find(t=>t[0]===id);if(!tab)return false;
  active.tab=id;window.UI.resetNavigation();
- const run=()=>{if(!alive())return false;if(id==="bag")inventory(focusCraft);else if(id==="records")records();else if(id==="wishes")wishes();else if(id==="bellscore")bellScore();else window.UI[tab[3]](...tab[4]);return true};
+ const run=()=>{if(!alive())return false;if(id==="bag")inventory(focusCraft);else if(id==="records")records();else if(id==="wishes")wishes();else if(id==="bellscore")bellScore();else if(id==="requests")requests();else window.UI[tab[3]](...tab[4]);return true};
  window.UI._navCurrent=run;run();attach();if(alive()&&panel()?.classList.contains('open'))window.SunlitGarden?.noteBookVisit?.(id);return true
 }
 function open(id="cats"){
@@ -227,7 +231,7 @@ function install(){
  ui.openExploreMenu=function(...args){if(active)return select("cats");if(stage()?.classList.contains("rb-canonical"))return open();return oldExplore.apply(this,args)};
  document.getElementById("map-menu")?.addEventListener("click",e=>{if(!window.CatBondSystemMenu)return;e.stopImmediatePropagation();window.CatBondSystemMenu.open()},true);
  window.addEventListener("cat-bond-active-save-changed",()=>{if(active){ui.closeAll();panel()?.replaceChildren()}});
- window.addEventListener("morrowwish-language-change",()=>{if(!alive())return;if(active.tab==="bag"&&panel()?.querySelector(".rb-content"))inventory();else if(active.tab==="records")records();else if(active.tab==="bellscore")bellScore();else if(active.tab==="wishes"){wishes();attach();}else attach();});
+ window.addEventListener("morrowwish-language-change",()=>{if(!alive())return;if(active.tab==="bag"&&panel()?.querySelector(".rb-content"))inventory();else if(active.tab==="records")records();else if(active.tab==="bellscore")bellScore();else if(active.tab==="requests")requests();else if(active.tab==="wishes"){wishes();attach();}else attach();});
  for(const ev of ["starbell-vip-chimes","starbell-vip-talents"])window.addEventListener(ev,()=>{if(alive()&&active.tab==="bellscore"&&panel()?.classList.contains("open"))bellScore()});
  window.addEventListener("cat-bond-resonance-changed",()=>{if(active&&!alive())ui.closeAll()});
  const guard=new MutationObserver(()=>{if(active&&!alive())ui.closeAll()});
