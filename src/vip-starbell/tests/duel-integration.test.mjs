@@ -1,0 +1,121 @@
+// VIP Starbell Ring Back integration: classic switch, duel tiers, save record, and a fake-engine
+// end-to-end run of the battle hold and resolve on battle stubs (no browser, no real engine).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {fileURLToPath} from 'node:url';
+
+const D=await import(new URL('../game/js/duel/duel-integration.mjs',import.meta.url).href);
+const failed=[];let passed=0;
+async function check(name,fn){try{await fn();passed++;}catch(e){failed.push(name+': '+e.message.split('\n')[0]);}}
+const store=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),m};};
+
+await check('Classic switch: ?classic=1 turns it on and remembers it, ?classic=0 turns it off, default is duel mode.',()=>{
+ const s=store();
+ assert.equal(D.readClassic('',s),false,'default is the Ring Back duel build');
+ assert.equal(D.readClassic('?classic=1',s),true);assert.equal(s.getItem(D.CLASSIC_KEY),'1');
+ assert.equal(D.readClassic('?lang=en',s),true,'remembered without the query');
+ assert.equal(D.readClassic('?classic=0',s),false);assert.equal(s.getItem(D.CLASSIC_KEY),null);
+ assert.equal(D.readClassic('',s),false);
+ assert.equal(D.readClassic('?classic=1',{getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}}),true,'blocked storage still honours the query');
+ assert.equal(D.readClassic('',null),false);
+ assert.equal(D.toggleHref('https://x.test/vip/starbell/?classic=1&lang=zh',false),'https://x.test/vip/starbell/?classic=0&lang=zh');
+ assert.equal(D.toggleHref('https://x.test/vip/starbell/',true),'https://x.test/vip/starbell/?classic=1');
+});
+await check('Tiers: opening 0, first wild duel of a region 1, later wild duels 2, guardians 3.',()=>{
+ assert.equal(D.duelTier('opening'),0);assert.equal(D.duelTier('wild',0),1);assert.equal(D.duelTier('wild',1),2);
+ assert.equal(D.duelTier('wild',7),2);assert.equal(D.duelTier('guardian',0),3);
+ const S={};
+ const wild={wild:{name:'金豆',nameEn:'Goldie'},_analyticsRegion:'harbor',enemies:[{}]};
+ let p=D.planDuel(wild,S);assert.equal(p.kind,'wild');assert.equal(p.tier,1);assert.equal(p.region,'harbor');assert.deepEqual(p.foe.name,['金豆','Goldie']);
+ D.recordDuel(S,p,true,2);
+ p=D.planDuel(wild,S);assert.equal(p.tier,2,'the second wild duel in a region rises');
+ assert.equal(D.planDuel({...wild,_analyticsRegion:'forest'},S).tier,1,'counters are per region');
+ const guardian={wild:{name:'x'},libraryEncounter:{region:'harbor',bossId:'harbor'},enemies:[{combatName:['铃舌兽','Belltongue Beast']}]};
+ p=D.planDuel(guardian,S);assert.equal(p.kind,'guardian');assert.equal(p.tier,3);assert.equal(p.key,'guardian:harbor');assert.deepEqual(p.foe.name,['铃舌兽','Belltongue Beast']);
+ assert.equal(D.planDuel({resonanceFinale:{}},S),null,'proof-checked finale fights stay arena fights');
+});
+await check('Save record: vipDuels v1, max bells per key, wins counted, losses ignored, bad state replaced.',()=>{
+ const S={vipDuels:{v:0,junk:1}};
+ assert.deepEqual(D.duelState(S),{v:1,won:{},bells:{}});
+ const plan={kind:'wild',region:'harbor',key:'wild:harbor:1',tier:1};
+ D.recordDuel(S,plan,true,3);D.recordDuel(S,plan,true,1);D.recordDuel(S,plan,false,3);
+ assert.equal(S.vipDuels.bells['wild:harbor:1'],3);assert.equal(S.vipDuels.won.harbor,2);
+ D.recordDuel(S,{kind:'opening',key:'opening'},true,0);assert.equal(S.vipDuels.bells.opening,1,'a win is at least one bell');
+ assert.equal(D.duelState(null),null);
+});
+
+// Battle stub with the real end contract: finish(win) sets done/result and a voluntary flee
+// when a cat still stands; the game loop calls update() then endBattle() once done.
+function battleStub(extra={}){
+ const proto={update(){this.ticks++;},finish(win){this.done=true;this.result=win?'win':'flee';if(!win)this._voluntaryFlee=!this._timeCapLoss&&this.team.some(f=>f.alive);}};
+ return Object.assign(Object.create(proto),{ticks:0,done:false,result:null,t:0,wild:{name:'金豆',nameEn:'Goldie'},_analyticsRegion:'harbor',
+  enemies:[{hp:50,maxhp:50,alive:true}],team:[{hp:30,maxhp:30,alive:true},{hp:20,maxhp:20,alive:true}],projectiles:[1],enemyProjectiles:[2]},extra);
+}
+function fakeEngine(){const calls=[];return {calls,startDuel(opts){calls.push(opts);return {stop(){},state:{}};}};}
+const tick=()=>new Promise(r=>setImmediate(r));
+
+await check('Hold: a held battle does not tick; release restores the prototype update.',()=>{
+ const b=battleStub();D.holdBattle(b);b.update(1);b.update(1);assert.equal(b.ticks,0);
+ D.releaseBattle(b);b.update(1);assert.equal(b.ticks,1);assert.equal(Object.prototype.hasOwnProperty.call(b,'update'),false);
+});
+await check('Fake engine, wild win: duel opens on the stage with tier/foe/loadout, then the real battle ends as a win (not a flee).',async()=>{
+ const S={},State={S,saves:0,save(){this.saves++;return {ok:true};}},eng=fakeEngine(),live=[];
+ const b=battleStub(),game={battle:b,keys:{w:true},mouse:{down:true},battleHelpOpen:true,_storyBossPause:true,setBattleHelpVisible(){}};
+ D.holdBattle(b);
+ const plan=await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>'STAGE',State,loadout:()=>['tide','root'],setLive:on=>live.push(on)});
+ assert.equal(eng.calls.length,1);const o=eng.calls[0];
+ assert.equal(o.host,'STAGE');assert.equal(o.tier,1);assert.equal(o.region,'harbor');assert.deepEqual(o.loadout,['tide','root']);assert.deepEqual(o.foe.name,['金豆','Goldie']);
+ assert.equal(plan.key,'wild:harbor:1');
+ b.update(1);assert.equal(b.ticks,0,'still held during the duel');assert.equal(b.done,false);
+ o.onEnd({win:true,bells:3,stats:{}});
+ assert.equal(b.done,true);assert.equal(b.result,'win');assert.ok(b.enemies.every(e=>!e.alive&&e.hp===0));
+ assert.equal(b.__duelHold,false);assert.deepEqual(game.keys,{});assert.equal(game.battleHelpOpen,false);assert.equal(game._storyBossPause,false);
+ assert.equal(S.vipDuels.bells['wild:harbor:1'],3);assert.equal(S.vipDuels.won.harbor,1);assert.ok(State.saves>=1);
+ assert.deepEqual(live,[false]);
+ o.onEnd({win:false});assert.equal(b.result,'win','a second onEnd is ignored');
+});
+await check('Fake engine, loss: the team falls and the battle ends as a defeat, not a voluntary retreat.',async()=>{
+ const S={},eng=fakeEngine(),b=battleStub(),game={battle:b};
+ D.holdBattle(b);await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
+ eng.calls[0].onEnd({win:false,bells:0});
+ assert.equal(b.done,true);assert.equal(b.result,'flee');assert.equal(b._voluntaryFlee,false);assert.ok(b.team.every(f=>!f.alive));
+ assert.equal(S.vipDuels?.won?.harbor,undefined,'a loss records nothing');
+});
+await check('Fake engine, guardian win: library encounter is cleared and its own bell rating gets the duel accuracy.',async()=>{
+ const S={},eng=fakeEngine();
+ const b=battleStub({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false},regionalCombat:{region:'harbor'},enemies:[{hp:900,maxhp:900,alive:true,combatName:['铃舌兽','Belltongue Beast']}]});
+ const game={battle:b};D.holdBattle(b);await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
+ assert.equal(eng.calls[0].tier,3);
+ eng.calls[0].onEnd({win:true,bells:2,stats:{perfect:5,good:3,miss:2,chords:2}});
+ assert.equal(b.result,'win');assert.equal(b.libraryEncounter.cleared,true);
+ assert.deepEqual([b.regionalCombat.echo.eligible,b.regionalCombat.echo.hits,b.regionalCombat.echo.chords],[10,8,2]);
+ assert.equal(S.vipDuels.bells['guardian:harbor'],2);
+});
+await check('No engine, a finale fight, or a replaced battle: the arena fight is released and plays as before.',async()=>{
+ for(const [b,engine,swap] of [[battleStub(),null,false],[battleStub({resonanceFinale:{}}),fakeEngine(),false],[battleStub(),fakeEngine(),true]]){
+  const game={battle:b};D.holdBattle(b);const live=[];
+  const p=D.runBattleDuel(game,b,{getEngine:async()=>{if(swap)game.battle={};return engine;},host:()=>null,State:{S:{}},setLive:on=>live.push(on)});
+  await p;assert.equal(b.__duelHold,false);assert.equal(b.done,false);assert.deepEqual(live,[false]);
+  if(engine)assert.equal(engine.calls.length,0);
+ }
+ const b=battleStub(),game={battle:b},err=console.error;D.holdBattle(b);console.error=()=>{};
+ try{await D.runBattleDuel(game,b,{getEngine:async()=>({startDuel(){throw Error('boom');}}),host:()=>null,State:{S:{}}});}finally{console.error=err;}
+ assert.equal(b.__duelHold,false,'an engine that throws releases the arena fight');
+});
+await check('Engine is looked up at call time from window.StarbellRingBack first.',async()=>{
+ const eng=fakeEngine();globalThis.StarbellRingBack=eng;assert.equal(await D.loadEngine(),eng);delete globalThis.StarbellRingBack;
+ globalThis.StarbellBellTones={equipped:()=>['tide','root','gale']};assert.deepEqual(D.loadout(),['tide','root']);delete globalThis.StarbellBellTones;
+ assert.deepEqual(D.loadout(),[]);
+});
+await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
+ const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
+ const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-1'),j=html.indexOf('js/resonance/integration-entry.mjs');
+ assert.ok(i>0&&j>0&&i>j,'module tag after integration-entry');
+ const src=fs.readFileSync(fileURLToPath(new URL('../game/js/duel/duel-integration.mjs',import.meta.url)),'utf8');
+ assert.doesNotMatch(src,/^import\s/m,'the engine is never statically imported');
+ assert.doesNotMatch(src,/<svg|gradient\(|box-shadow|text-shadow|[;{]filter:|getContext\(/i,'no drawn art');
+ assert.match(src,/min-height:44px/,'the title toggle is a 44px target');
+});
+
+if(failed.length){console.error('VIP Starbell Ring Back integration: '+failed.length+' failed\n - '+failed.join('\n - '));process.exit(1);}
+console.log('VIP Starbell Ring Back integration tests passed ('+passed+'): classic switch, tiers, save record, battle hold and win/loss/guardian resolve on a fake engine, safe fallbacks.');

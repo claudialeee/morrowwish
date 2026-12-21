@@ -1,0 +1,166 @@
+// VIP Starbell "Ring Back" echo duel: phrase generation per tier, timing judge, bells, and simulated duels
+// driven through the pure state machine (createDuel/tick/press) with no DOM.
+import assert from 'node:assert/strict';
+
+const R=await import(new URL('../game/js/duel/ring-back.mjs',import.meta.url));
+const failed=[];let passed=0;
+function check(name,fn){try{fn();passed++;}catch(e){failed.push(name+': '+e.message.split('\n')[0]);}}
+const many=(tier,from=0,count=400)=>{const out=[];for(let seed=1;seed<=count;seed++){const rng=R.makeRng(seed);for(let i=0;i<from;i++)R.generatePhrase(tier,rng,i);out.push(R.generatePhrase(tier,rng,from));}return out;};
+const kinds=p=>p.map(x=>x.kind);
+
+check('API surface matches the integration contract.',()=>{
+ for(const k of['startDuel','isDuelOpen','generatePhrase','judge','bellsFor'])assert.equal(typeof R[k],'function',k);
+ assert.equal(R.isDuelOpen(),false);
+});
+check('Tier lengths: 3-4 for tier 0/1, 4-5 for tier 2, 5-6 for tier 3.',()=>{
+ const want={0:[3,4],1:[3,4],2:[4,5],3:[5,6]};
+ for(const t of[0,1,2,3])for(let i=0;i<8;i++)for(const p of many(t,i,60)){assert.ok(p.length>=want[t][0]&&p.length<=want[t][1],`tier ${t} index ${i} length ${p.length}`);
+  for(const x of p){assert.ok(x.rail>=0&&x.rail<=3);assert.ok(['note','fake','crack'].includes(x.kind));}}
+ const l1=new Set(many(1).map(p=>p.length));assert.deepEqual([...l1].sort(),[3,4],'tier 1 uses both lengths');
+});
+check('Tier 0: no tricks; its first phrase only uses rails 0-1, later phrases reach all 4.',()=>{
+ for(const p of many(0,0))assert.ok(p.every(x=>x.kind==='note'&&x.rail<=1&&!x.speed));
+ for(let i=1;i<6;i++)for(const p of many(0,i,80))assert.ok(p.every(x=>x.kind==='note'&&!x.speed));
+ assert.ok(many(0,1).some(p=>p.some(x=>x.rail>=2)),'phrase 2 opens rails 2-3');
+});
+check('Tier 1 has no fakes, cracks or speed-ups.',()=>{for(let i=0;i<10;i++)for(const p of many(1,i,80))assert.ok(p.every(x=>x.kind==='note'&&!x.speed));});
+check('Tier 2 adds cracks only (never fakes), never on the first beat or in its first phrase.',()=>{
+ for(const p of many(2,0))assert.ok(p.every(x=>x.kind==='note'));
+ const ps=many(2,2);assert.ok(ps.some(p=>kinds(p).includes('crack')));
+ for(const p of ps){assert.ok(!kinds(p).includes('fake'));assert.equal(p[0].kind,'note');assert.ok(kinds(p).filter(k=>k==='crack').length<=1);}
+});
+check('Tier 3 mixes fakes, cracks and speed-ups and keeps at least 3 real notes.',()=>{
+ const ps=many(3,1);
+ assert.ok(ps.some(p=>kinds(p).includes('fake')));assert.ok(ps.some(p=>kinds(p).includes('crack')));assert.ok(ps.some(p=>p.some(x=>x.speed)));
+ for(const p of ps){assert.equal(p[0].kind,'note');assert.ok(kinds(p).filter(k=>k==='note').length>=3);
+  for(const x of p)if(x.speed)assert.equal(x.kind,'note','speed rides a real note');}
+});
+check('No rail repeats 3 times in a row.',()=>{for(const t of[1,2,3])for(const p of many(t,1))for(let i=2;i<p.length;i++)assert.ok(!(p[i].rail===p[i-1].rail&&p[i].rail===p[i-2].rail));});
+check('Same seed, same phrases.',()=>{assert.deepEqual(many(3,2,5),many(3,2,5));});
+check('judge thresholds: <=70 perfect, <=150 good, else miss; sign does not matter.',()=>{
+ assert.equal(R.judge(0),'perfect');assert.equal(R.judge(70),'perfect');assert.equal(R.judge(-70),'perfect');
+ assert.equal(R.judge(71),'good');assert.equal(R.judge(150),'good');assert.equal(R.judge(-150),'good');
+ assert.equal(R.judge(151),'miss');assert.equal(R.judge(-400),'miss');assert.equal(R.judge(NaN),'miss');
+});
+check('bellsFor: lose 0, win 1, >=70% 2, >=90% with cat above half 3.',()=>{
+ const st=(p,m,hp,extra={})=>({perfect:p,good:0,miss:m,chords:0,fakesSkipped:0,fakesHit:0,cracksSkipped:0,cracksHit:0,hpLeftPct:hp,...extra});
+ assert.equal(R.bellsFor(st(10,0,100),false),0);
+ assert.equal(R.bellsFor(st(6,4,80),true),1);
+ assert.equal(R.bellsFor(st(7,3,80),true),2);
+ assert.equal(R.bellsFor(st(9,1,51),true),3);
+ assert.equal(R.bellsFor(st(9,1,50),true),2,'cat at exactly half: not 3');
+ assert.equal(R.bellsFor(st(8,0,90,{fakesHit:2}),true),2,'hitting fakes counts against the rate');
+ assert.equal(R.bellsFor(st(8,1,90,{cracksSkipped:2}),true),3,'skipping tricks counts for it');
+});
+
+// ---------- simulated duels
+// bot: per response note it plays offset ms off the beat (or skips); on trick beats it presses if hitTricks.
+function run({tier=1,loadout=[],seed=3,offset=()=>0,hitTricks=false,wrong=()=>false,foeHp,maxMs=600000}={}){
+ const s=R.createDuel({tier,loadout,seed,foeHp,now:0});const log=[];let t=0;const step=8;const plan=new Map();
+ while(!s.over&&t<maxMs){
+  for(const e of R.tick(s,t)){log.push(e);}
+  const p=s.phrase;
+  if(p&&p.called===p.n)for(let i=0;i<p.n;i++){
+   const key=p.index+':'+i,x=p.notes[i];
+   if(!plan.has(key))plan.set(key,x.kind!=='note'?(hitTricks?0:null):offset(p.index,i)); // decided once per beat
+   const off=plan.get(key);if(off==null||off==='done')continue;
+   const at=R.beatTime(p,i)+off;
+   if(t>=at){plan.set(key,'done');const rail=wrong(p.index,i)?(x.rail+1)%4:x.rail;for(const e of R.press(s,rail,t))log.push(e);}
+  }
+  t+=step;
+ }
+ return {s,log,t,res:R.resultOf(s)};
+}
+check('Perfect player wins tier 0 in about 3 phrases with 3 bells.',()=>{
+ const {s,res,t}=run({tier:0});
+ assert.equal(res.win,true);assert.equal(res.bells,3);assert.equal(s.stats.miss,0);
+ assert.ok(s.index+1<=3,'phrases '+(s.index+1));assert.ok(t<25000,'tier 0 lasts '+t);
+});
+check('Doing nothing in tier 0 still takes a while to lose (half miss damage), and gives 0 bells.',()=>{
+ const {res,s,t}=run({tier:0,offset:()=>null});
+ assert.equal(res.win,false);assert.equal(res.bells,0);assert.ok(s.index>=4,'survived phrases '+(s.index+1));assert.ok(t>20000);
+});
+check('Tier 1 lasts about a minute for a decent player (mixed perfect/good, ~1 in 10 missed).',()=>{
+ const times=[];
+ for(let seed=1;seed<=20;seed++){
+  const rng=R.makeRng(seed*31);
+  const {res,t}=run({tier:1,seed,offset:()=>{const r=rng();return r<.1?null:r<.55?(rng()*120-60):(rng()*180-90)>0?110:-110;}});
+  assert.equal(res.win,true,'seed '+seed);times.push(t);
+ }
+ const avg=times.reduce((a,b)=>a+b,0)/times.length;
+ assert.ok(avg>45000&&avg<80000,'average tier 1 duel '+Math.round(avg)+' ms');
+});
+check('Tier 2-3 decent duels land in 45-90 s.',()=>{
+ for(const tier of[2,3]){const times=[];
+  for(let seed=1;seed<=12;seed++){const rng=R.makeRng(seed*17+tier);
+   const {res,t}=run({tier,seed,offset:()=>{const r=rng();return r<.08?null:r<.6?0:110;}});assert.equal(res.win,true,`tier ${tier} seed ${seed}`);times.push(t);}
+  const avg=times.reduce((a,b)=>a+b,0)/times.length;assert.ok(avg>45000&&avg<90000,`tier ${tier} average ${Math.round(avg)} ms`);}
+});
+check('Judging: timing offsets map to perfect/good/miss and damage; late notes auto-miss.',()=>{
+ const {log}=run({tier:1,offset:(ph,i)=>[0,100,180,null][i%4],foeHp:9999,maxMs:30000});
+ const j=log.filter(e=>e.type==='judge');
+ assert.ok(j.some(e=>e.result==='perfect'&&e.dmg===10));assert.ok(j.some(e=>e.result==='good'&&e.dmg===6));
+ assert.ok(j.filter(e=>e.result==='miss').every(e=>e.hurt===12));
+});
+check('Wrong rail is a miss; a stray tap far from any beat is ignored.',()=>{
+ const {s,log}=run({tier:1,wrong:(ph,i)=>i===0,foeHp:9999,maxMs:20000});
+ assert.ok(log.some(e=>e.type==='judge'&&e.result==='miss'));
+ const d=R.createDuel({tier:1,seed:1,now:0});R.tick(d,1700);const p=d.phrase;R.tick(d,p.respT0-p.beat*.5);
+ assert.deepEqual(R.press(d,0,p.respT0-p.beat*.5).map(e=>e.type),['tap']);
+ assert.deepEqual(R.press(d,0,p.t0+10).map(e=>e.type),['tap'],'taps during the call are ignored');
+ assert.ok(s.stats.miss>0);
+});
+check('Chord: a clean phrase lands +15 and the chord count; a miss breaks it.',()=>{
+ const {log,s}=run({tier:1,foeHp:9999,maxMs:40000,offset:(ph,i)=>ph===1&&i===0?null:0});
+ const ends=log.filter(e=>e.type==='phraseEnd');
+ assert.equal(ends.find(e=>e.index===0).chord,true);assert.equal(ends.find(e=>e.index===1).chord,false);
+ assert.ok(log.filter(e=>e.type==='chord').every(e=>e.dmg===15));assert.ok(s.stats.chords>=2);
+});
+check('Fakes and cracks: hitting heals the foe / hurts the cat; skipping counts as skipped.',()=>{
+ const hit=run({tier:3,hitTricks:true,foeHp:99999,maxMs:90000});
+ assert.ok(hit.s.stats.fakesHit>0&&hit.s.stats.cracksHit>0);
+ assert.ok(hit.log.some(e=>e.type==='fakeHit'&&e.heal===8));assert.ok(hit.log.some(e=>e.type==='crackHit'&&e.hurt===15));
+ const phr=hit.log.filter(e=>e.type==='phraseEnd');assert.ok(phr.length>0);
+ const skip=run({tier:3,foeHp:99999,maxMs:90000});
+ assert.ok(skip.s.stats.fakesSkipped>0&&skip.s.stats.cracksSkipped>0);assert.equal(skip.s.stats.fakesHit+skip.s.stats.cracksHit,0);
+ assert.equal(skip.s.catHp,100,'a perfect skipper never takes damage');
+});
+check('Speed-up makes the next phrase 12% faster; Root slows the phrase after a chord by 10%.',()=>{
+ const s=R.createDuel({tier:3,seed:5,now:0});const base=R.beatMs(s,0);
+ s.speedNext=true;assert.ok(Math.abs(R.beatMs(s,0)-base/1.12)<1e-6);
+ s.speedNext=false;s.rootNext=true;assert.ok(Math.abs(R.beatMs(s,0)-base/.9)<1e-6);
+ const {log}=run({tier:1,loadout:['root'],foeHp:9999,maxMs:20000});
+ const ph=log.filter(e=>e.type==='phrase');assert.ok(ph.length>=2);
+ const d=R.createDuel({tier:1,loadout:['root'],seed:3,now:0});assert.ok(d.loadout.has('root'));
+});
+check('Loadout: Tide heals on perfect, Lantern chord x1.5, Gale forgives one miss per phrase, Mirror pays for skipped fakes, Star doubles every 3rd chord.',()=>{
+ const tide=run({tier:1,loadout:['tide'],foeHp:9999,maxMs:30000,offset:(ph,i)=>ph===0&&i===0?null:0});
+ assert.ok(tide.log.some(e=>e.type==='judge'&&e.heal===3));assert.equal(tide.s.catHp,100,'healed back after the miss');
+ const lan=run({tier:1,loadout:['lantern'],foeHp:9999,maxMs:20000});assert.ok(lan.log.filter(e=>e.type==='chord').every(e=>e.dmg===23));
+ const gale=run({tier:1,loadout:['gale'],foeHp:9999,maxMs:30000,offset:(ph,i)=>i===0?null:0});
+ assert.ok(gale.log.some(e=>e.result==='forgiven'));assert.equal(gale.s.stats.miss,0);assert.equal(gale.s.catHp,100);
+ assert.ok(gale.log.filter(e=>e.type==='phraseEnd').every(e=>e.chord),'a forgiven miss keeps the chord');
+ const gale2=run({tier:1,loadout:['gale'],foeHp:9999,maxMs:30000,offset:(ph,i)=>i<2?null:0});assert.ok(gale2.s.stats.miss>0,'only one per phrase');
+ const mir=run({tier:3,loadout:['mirror'],foeHp:9999,maxMs:60000});assert.ok(mir.log.some(e=>e.type==='fakeSkip'&&e.dmg===4));
+ const star=run({tier:1,loadout:['star'],foeHp:9999,maxMs:40000});const ch=star.log.filter(e=>e.type==='chord');
+ assert.ok(ch.length>=3);assert.equal(ch[2].dmg,30);assert.equal(ch[0].dmg,15);
+ assert.equal(R.createDuel({loadout:['tide','bogus','gale']}).loadout.size,2,'unknown tones dropped');
+});
+check('Duel ends: win when the foe empties, lose when the cat empties; no events after the end.',()=>{
+ const w=run({tier:1});assert.equal(w.s.win,true);assert.equal(w.s.foeHp,0);assert.equal(w.log.filter(e=>e.type==='end').length,1);
+ const l=run({tier:2,offset:()=>null});assert.equal(l.s.win,false);assert.equal(l.s.catHp,0);
+ assert.deepEqual(R.tick(l.s,l.t+5000),[]);assert.equal(R.press(l.s,0,l.t+5000)[0].type,'tap');
+ assert.equal(R.resultOf(l.s).bells,0);assert.equal(R.resultOf(w.s).bells,3);
+});
+check('shiftTime pauses: a 10 s stall does not turn into misses.',()=>{
+ const s=R.createDuel({tier:1,seed:2,now:0});R.tick(s,1700);const p=s.phrase;const before=p.respT0;
+ R.shiftTime(s,10000);assert.equal(p.respT0,before+10000);
+ const ev=R.tick(s,1700+5000);assert.ok(!ev.some(e=>e.type==='judge'));
+});
+check('Default foe HP per tier and foe.hp override.',()=>{
+ assert.deepEqual([0,1,2,3].map(t=>R.createDuel({tier:t}).foeMax),[...R.FOE_HP]);
+ assert.equal(R.createDuel({tier:1,foeHp:150}).foeMax,150);
+});
+
+console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
+if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

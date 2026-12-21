@@ -1,0 +1,218 @@
+// VIP Starbell "Ring Back" integration: every fight becomes an echo duel (GAMEPLAY.md, G1).
+// The duel engine lives in ./ring-back.mjs (another builder). This module only:
+//  - reads the classic switch (?classic=1 / ?classic=0, remembered) and adds a title link to toggle it;
+//  - auto-starts the pre-battle panel (no option wall);
+//  - holds every real battle, runs a duel over it, then resolves the battle through its own end path;
+//  - starts a tier-0 duel when a new game opens, and shows the opening story cards after the win.
+// In classic mode only the title link is mounted; nothing else here runs.
+// No art: text, borders and layout only.
+
+export const CLASSIC_KEY="sb-vip-classic";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-1";
+export const OPENING_FOE=Object.freeze({name:["星铃的回声","The Starbell's echo"]});
+export const OPENING_LINE=Object.freeze(["铃响了，把它敲回去。","The bell rings. Ring it back."]);
+
+const lang=()=>globalThis.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
+const tr=pair=>lang()==="zh"?pair[0]:pair[1];
+
+// ---------- classic switch ----------
+export function readClassic(search,storage){
+ let q=null;try{q=new URLSearchParams(search||"").get("classic");}catch{}
+ try{
+  if(q==="1"){storage?.setItem?.(CLASSIC_KEY,"1");return true;}
+  if(q==="0"){storage?.removeItem?.(CLASSIC_KEY);return false;}
+  return storage?.getItem?.(CLASSIC_KEY)==="1";
+ }catch{return q==="1";}
+}
+export function toggleHref(href,toClassic){const u=new URL(href);u.searchParams.set("classic",toClassic?"1":"0");return u.href;}
+
+// ---------- save state ----------
+export function duelState(S){
+ if(!S||typeof S!=="object")return null;
+ const d=S.vipDuels;
+ if(!d||typeof d!=="object"||d.v!==1||typeof d.won!=="object"||typeof d.bells!=="object"||!d.won||!d.bells)S.vipDuels={v:1,won:{},bells:{}};
+ return S.vipDuels;
+}
+// Tier 0: the opening echo. Wild fights: tier 1 for a region's first duel, then 2. Guardians: 3.
+export function duelTier(kind,wonInRegion=0){
+ if(kind==="opening")return 0;
+ if(kind==="guardian")return 3;
+ return (wonInRegion|0)>=1?2:1;
+}
+const clampBells=n=>Math.max(0,Math.min(3,Math.round(Number(n)||0)));
+export function recordDuel(S,plan,win,bells){
+ const d=duelState(S);if(!d||!plan||!win)return d;
+ if(plan.kind==="wild")d.won[plan.region]=(d.won[plan.region]|0)+1;
+ else d.won[plan.key]=(d.won[plan.key]|0)+1;
+ d.bells[plan.key]=Math.max(d.bells[plan.key]|0,Math.max(1,clampBells(bells)));
+ return d;
+}
+
+// ---------- what a battle becomes ----------
+const pairName=(n,fallback)=>Array.isArray(n)&&n.length>=2?[String(n[0]),String(n[1])]:typeof n==="string"?[n,n]:fallback;
+export function foeFor(b){
+ const sp=b?.wild||{},kitten=["猫猫","Kitten"];
+ const species=sp.name?[sp.name,sp.nameEn||sp.name]:kitten;
+ const lead=(b?.enemies||[])[0];
+ const guardian=b?.libraryEncounter||b?.forgeState||b?.storyBoss;
+ const name=guardian?pairName(lead?.combatName,species):species;
+ const foe={name};
+ if(!guardian&&typeof sp.storyArt==="string")foe.portrait=sp.storyArt;
+ return foe;
+}
+// Returns null when this battle should stay a classic arena fight (the finale's proof-checked fights).
+export function planDuel(b,S){
+ if(!b||b.resonanceFinale)return null;
+ const d=duelState(S)||{won:{},bells:{}};
+ const guardian=!!(b.libraryEncounter||b.forgeState||b.storyBoss);
+ const region=String(b.libraryEncounter?.region||b.regionalCombat?.region||b._analyticsRegion||"yard");
+ if(guardian){const id=b.libraryEncounter?.bossId||(b.forgeState?"forge":b.storyBoss?"story-boss":region);return {kind:"guardian",region,key:"guardian:"+id,tier:3,foe:foeFor(b)};}
+ const tier=duelTier("wild",d.won?.[region]|0);
+ return {kind:"wild",region,key:"wild:"+region+":"+tier,tier,foe:foeFor(b)};
+}
+
+// ---------- hold and resolve the real battle ----------
+// The game loop calls b.update(dt) and then endBattle() once b.done. An own no-op update
+// overrides every prototype wrapper (regional, forge, finale, tones), so nothing ticks while held.
+export function holdBattle(b){
+ if(!b||b.__duelHold)return;
+ b.__duelHold=true;
+ b.__duelOwnUpdate=Object.prototype.hasOwnProperty.call(b,"update")?b.update:null;
+ b.update=function(){};
+}
+export function releaseBattle(b){
+ if(!b||!b.__duelHold)return;
+ b.__duelHold=false;
+ if(b.__duelOwnUpdate)b.update=b.__duelOwnUpdate;else delete b.update;
+ delete b.__duelOwnUpdate;
+}
+// Feed a guardian's own bell rating (regional-combat bellRating reads regionalCombat.echo).
+function feedGuardianEcho(b,res){
+ const r=b.regionalCombat;if(!r)return;
+ // Engine stats: {perfect,good,miss,chords,...} (ring-back.mjs resultOf).
+ const st=res?.stats||{},bells=clampBells(res?.bells);
+ const rung=(st.perfect|0)+(st.good|0),played=rung+(st.miss|0);
+ const eligible=played||10,hits=played?rung:Math.round(10*(bells>=3?1:bells===2?.6:.3));
+ r.echo={...(r.echo||{}),eligible,hits:Math.min(eligible,hits),chords:Number(st.chords)||r.echo?.chords||0};
+}
+export function resolveBattle(game,b,win,res={}){
+ releaseBattle(b);
+ if(!b||b.done)return false;
+ if(game){game.keys={};if(game.mouse)game.mouse.down=false;game.battleHelpOpen=false;game._storyBossPause=false;game.setBattleHelpVisible?.(false);}
+ b.projectiles=[];b.enemyProjectiles=[];b.captureSeq=null;
+ if(win){
+  for(const e of b.enemies||[]){e.hp=0;e.alive=false;}
+  b.captureReady=false;
+  if(b.libraryEncounter){b.libraryEncounter.cleared=true;feedGuardianEcho(b,res);}
+  b._timeCapLoss=false;
+  b.finish(true);
+ }else{
+  for(const f of b.team||[]){f.hp=0;f.alive=false;}
+  b._timeCapLoss=false;
+  b.finish(false);
+ }
+ return true;
+}
+
+// ---------- engine lookup (at call time, so load order never matters) ----------
+export async function loadEngine(){
+ const g=globalThis.StarbellRingBack;if(typeof g?.startDuel==="function")return g;
+ try{const m=await import(ENGINE_URL);return typeof m?.startDuel==="function"?m:(typeof m?.default?.startDuel==="function"?m.default:null);}catch(e){console.warn("Ring Back engine not loaded",e);return null;}
+}
+export function loadout(){const eq=globalThis.StarbellBellTones?.equipped?.();return Array.isArray(eq)?eq.slice(0,2):[];}
+
+// Run one duel over a held battle (the engine injects its own css/ring-back.css). deps: {getEngine, host, State, loadout, setLive}
+export async function runBattleDuel(game,b,deps){
+ const S=deps.State?.S,live=on=>deps.setLive?.(on);
+ const bail=()=>{releaseBattle(b);live(false);};
+ if(!b||game?.battle!==b||b.done)return bail();
+ const plan=planDuel(b,S);if(!plan)return bail();
+ const engine=await deps.getEngine();
+ if(!engine||game.battle!==b||b.done)return bail();
+ let ended=false;
+ const onEnd=(res={})=>{
+  if(ended)return;ended=true;
+  const win=!!res.win;
+  if(win&&deps.State?.S===S){recordDuel(S,plan,true,res.bells);try{deps.State.save?.();}catch{}}
+  b.__duelResult={win,bells:clampBells(res.bells),tier:plan.tier,key:plan.key};
+  if(game.battle===b)resolveBattle(game,b,win,res);else releaseBattle(b);
+  deps.later?deps.later(()=>live(false),160):live(false);
+ };
+ try{b.__duelCtl=engine.startDuel({host:deps.host(),foe:plan.foe,tier:plan.tier,region:plan.region,loadout:deps.loadout?.()||[],onEnd});}
+ catch(e){console.error("Ring Back duel failed to start; playing the arena fight",e);return bail();}
+ return plan;
+}
+
+// ---------- browser wiring ----------
+const CSS=`
+html.sb-duel #cb-player-first-intro:not([data-sb-duel-ok]){display:none!important}
+html.sb-duel #panel:has(.prebattle-actions > #bp-go),html.sb-duel #panel:has(.prebattle-actions > #cp-go){visibility:hidden!important}
+html.sb-duel-live #battle-ui,html.sb-duel-live #duo-burst,html.sb-duel-live #scene,html.sb-duel-live #battle-help,html.sb-duel-live #battle-coach-card{visibility:hidden!important}
+html.sb-duel-live #battle-ui .battle-tools,html.sb-duel-live #btn-auto,html.sb-duel-live #btn-flee,html.sb-duel-live #battle-help-toggle{display:none!important}
+#sb-duel-classic-toggle{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;min-width:44px;margin:10px auto 0;padding:8px 16px;border:1px solid #bba780;border-radius:10px;background:#fff8e9;color:#443b2d;font:inherit;font-size:15px;line-height:1.25;cursor:pointer}
+#sb-duel-opening-line{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;box-sizing:border-box;width:min(92%,440px);padding:18px 16px;border:1px solid #cdbb96;border-radius:16px;background:#2c2635;color:#f6ecd8;text-align:center;font-size:clamp(18px,3.4vmin,26px);line-height:1.4}
+`;
+function mountToggle(doc,classic,win){
+ const host=doc.querySelector("#intro .cb-title-content")||doc.getElementById("intro");if(!host||doc.getElementById("sb-duel-classic-toggle"))return;
+ const btn=doc.createElement("button");btn.type="button";btn.id="sb-duel-classic-toggle";
+ const paint=()=>{btn.textContent=classic?tr(["回响对决版 Ring Back","Ring Back · 回响对决版"]):tr(["经典版 Classic","Classic · 经典版"]);btn.setAttribute("aria-label",classic?tr(["切换到回响对决版","Switch to the Ring Back version"]):tr(["切换到经典版","Switch to the classic version"]));};
+ btn.onclick=()=>{try{classic?win.localStorage.removeItem(CLASSIC_KEY):win.localStorage.setItem(CLASSIC_KEY,"1");}catch{}win.location.href=toggleHref(win.location.href,!classic);};
+ paint();win.addEventListener("morrowwish-language-change",()=>setTimeout(paint,0));
+ const actions=host.querySelector(".cb-intro-actions");if(actions)actions.after(btn);else host.append(btn);
+}
+function install(win){
+ const doc=win.document;
+ let storage=null;try{storage=win.localStorage;}catch{}
+ const classic=readClassic(win.location.search,storage);
+ const startToggle=()=>mountToggle(doc,classic,win);
+ if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",startToggle,{once:true});else startToggle();
+ const style=doc.createElement("style");style.id="sb-duel-integration-css";style.textContent=CSS;
+ if(classic){style.textContent=CSS.split("\n").filter(l=>l.startsWith("#sb-duel-classic-toggle")).join("\n");doc.head.append(style);return;}
+ doc.documentElement.classList.add("sb-duel");doc.head.append(style);
+ const setLive=on=>doc.documentElement.classList.toggle("sb-duel-live",!!on);
+ const host=()=>doc.getElementById("stage")||doc.body;
+ const deps={getEngine:loadEngine,host,get State(){return win.State;},loadout,setLive,later:(fn,ms)=>win.setTimeout(fn,ms)};
+ // 1. Every battle is a duel: hold at creation, plan once the caller has finished setting the battle up.
+ const GP=win.Game?.prototype;
+ if(GP&&!GP.__duelWrapped){
+  const start=GP.startBattle;GP.__duelWrapped=true;
+  GP.startBattle=function(...args){
+   const r=start.apply(this,args),b=this.battle;
+   if(b&&!b.__duelHooked){b.__duelHooked=true;holdBattle(b);setLive(true);Promise.resolve().then(()=>runBattleDuel(this,b,deps)).catch(e=>{console.error(e);releaseBattle(b);setLive(false);});}
+   return r;
+  };
+ }
+ // 2. No pre-fight modal: press its Start button the moment it is mounted (before paint).
+ const panel=doc.getElementById("panel");
+ if(panel)new win.MutationObserver(()=>{
+  const go=panel.querySelector(".prebattle-actions > #bp-go, .prebattle-actions > #cp-go");
+  if(go&&panel.classList.contains("open")&&!go.dataset.sbDuelPressed){go.dataset.sbDuelPressed="1";go.click();}
+ }).observe(panel,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+ // 3. A new game opens on a tier-0 duel; the opening cards wait for the win.
+ const stage=doc.getElementById("stage");
+ if(stage)new win.MutationObserver(()=>{
+  const intro=doc.getElementById("cb-player-first-intro");
+  if(!intro||intro.dataset.sbDuelOk||intro.dataset.sbDuelPending)return;
+  if(duelState(win.State?.S)?.bells?.opening){intro.dataset.sbDuelOk="1";return;}
+  intro.dataset.sbDuelPending="1";openingDuel(win,intro,deps);
+ }).observe(stage,{childList:true});
+}
+async function openingDuel(win,intro,deps){
+ const doc=win.document,owner=win.State?.S;
+ const show=()=>{intro.dataset.sbDuelOk="1";delete intro.dataset.sbDuelPending;intro.querySelector("button")?.focus?.();};
+ const line=doc.createElement("div");line.id="sb-duel-opening-line";line.setAttribute("role","status");line.textContent=tr(OPENING_LINE);
+ deps.host().append(line);
+ const [engine]=await Promise.all([deps.getEngine(),new Promise(r=>win.setTimeout(r,1500))]);
+ line.remove();
+ if(!engine||!intro.isConnected||win.State?.S!==owner)return show();
+ let ended=false;
+ const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],onEnd:(res={})=>{
+  if(ended)return;ended=true;
+  if(win.State?.S!==owner)return;
+  if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}if(intro.isConnected)show();return;}
+  // The engine offers Retry itself; "Continue" after a loss rings the opening again (the story never starts on a loss).
+  win.setTimeout(run,300);
+ }});}catch(e){console.error("Ring Back opening duel failed; showing the story cards",e);show();}};
+ run();
+}
+if(typeof window!=="undefined"&&window.document)install(window);

@@ -1,0 +1,400 @@
+// VIP Starbell 星铃回响 — "Ring Back" echo duel (GAMEPLAY.md, G1 core).
+// The foe sings a phrase on 4 bell rails; the player rings it back on the beat.
+// Layout: pure logic first (generatePhrase, judge, bellsFor, createDuel/tick/press — no DOM, node-testable),
+// then the DOM view + input + audio (startDuel). Timing is all performance.now() milliseconds.
+
+// ---------------------------------------------------------------- constants
+export const RAILS=Object.freeze([
+ {key:"Q",alt:"1",note:"g4",rate:1,name:"G4"},
+ {key:"W",alt:"2",note:"c5",rate:1,name:"C5"},
+ {key:"E",alt:"3",note:"e5",rate:1,name:"E5"},
+ {key:"R",alt:"4",note:"c5",rate:1.4983,name:"G5"}
+]);
+export const BPM=Object.freeze([90,92,100,110]);           // per tier
+export const FOE_HP=Object.freeze([100,320,360,400]);      // tuned for ~60 s at tier 1-3 (tier 0 ~3 phrases)
+export const CAT_HP=100;
+export const WINDOW=Object.freeze({perfect:70,good:150,ignore:200});
+export const DMG=Object.freeze({perfect:10,good:6,chord:15,miss:12,crack:15,fake:8,tide:3,mirror:4});
+export const TONE_IDS=Object.freeze(["tide","root","lantern","gale","mirror","star"]);
+const LEN=[[3,3],[3,4],[4,5],[5,6]];
+const SPEED_UP=1.12,ROOT_SLOW=.9;
+
+// Small seeded PRNG so a duel (and a retry with the same seed) is reproducible.
+export function makeRng(seed=1){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+
+// ---------------------------------------------------------------- pure rules
+export function judge(offsetMs){const d=Math.abs(Number(offsetMs));if(!(d<=WINDOW.good))return"miss";return d<=WINDOW.perfect?"perfect":"good";}
+
+// [{rail:0..3, kind:"note"|"fake"|"crack", speed?:true}]
+// tier 0: 3 notes, phrase 0 on rails 0-1 only, no tricks. tier 1: 3-4 notes, no tricks.
+// tier 2: 4-5 notes, at most one cracked note (from phrase 1). tier 3: 5-6 notes, fakes, cracks, speed-ups.
+export function generatePhrase(tier,rng=Math.random,index=0){
+ tier=Math.max(0,Math.min(3,tier|0));
+ const [lo,hi]=tier===0&&index>=3?[3,4]:LEN[tier];
+ const n=lo+Math.floor(rng()*(hi-lo+1));
+ const rails=tier===0&&index===0?2:4;
+ const out=[];
+ for(let i=0;i<n;i++){
+  let r=Math.floor(rng()*rails);
+  if(i>=2&&out[i-1].rail===r&&out[i-2].rail===r)r=(r+1+Math.floor(rng()*(rails-1)))%rails; // no 3 in a row
+  out.push({rail:r,kind:"note"});
+ }
+ const slots=[];for(let i=1;i<n;i++)slots.push(i); // a trick is never the first beat
+ const take=()=>slots.splice(Math.floor(rng()*slots.length),1)[0];
+ if(tier===2&&index>=1&&rng()<.7)out[take()].kind="crack";
+ if(tier===3){
+  if(rng()<.75)out[take()].kind="fake";
+  if(rng()<.45)out[take()].kind="crack";
+  if(rng()<.4){const real=out.map((x,i)=>x.kind==="note"?i:-1).filter(i=>i>0);if(real.length)out[real[real.length-1]].speed=true;}
+ }
+ return out;
+}
+
+// 0 on a loss; a win gives 1; hit rate >= 70% gives 2; >= 90% with the cat above half HP gives 3.
+// Hit rate counts every beat that was answered right: hit notes and skipped fakes/cracks.
+export function hitRate(st){
+ const ok=(st.perfect|0)+(st.good|0)+(st.fakesSkipped|0)+(st.cracksSkipped|0);
+ const all=ok+(st.miss|0)+(st.fakesHit|0)+(st.cracksHit|0);
+ return all?ok/all:1;
+}
+export function bellsFor(stats,win){
+ if(!win)return 0;const r=hitRate(stats||{});
+ if(r>=.9&&Number(stats?.hpLeftPct)>50)return 3;
+ return r>=.7?2:1;
+}
+
+// ---------------------------------------------------------------- pure duel state machine
+// createDuel → state. tick(state,now) and press(state,rail,now) mutate it and return events for the view:
+// {type:"phrase",index,notes} {type:"call",i,note} {type:"countin"} {type:"beat",i,note}
+// {type:"judge",i,rail,result:"perfect"|"good"|"miss"|"forgiven",dmg?,heal?} {type:"fakeHit"|"crackHit"|"fakeSkip"|"crackSkip",i,rail}
+// {type:"tap",rail,ignored:true} {type:"chord",dmg} {type:"phraseEnd",chord} {type:"end",win}
+export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600}={}){
+ tier=Math.max(0,Math.min(3,tier|0));
+ const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
+ const s={tier,loadout:new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)).slice(0,3)),rng:makeRng(seed),
+  foeMax,foeHp:foeMax,catMax:CAT_HP,catHp:CAT_HP,index:-1,phrase:null,nextT0:now+lead,
+  speedNext:false,rootNext:false,chords:0,over:false,win:null,
+  stats:{perfect:0,good:0,miss:0,chords:0,fakesSkipped:0,fakesHit:0,cracksSkipped:0,cracksHit:0,hpLeftPct:100}};
+ return s;
+}
+const has=(s,t)=>s.loadout.has(t);
+export function beatMs(s,index){
+ let mul=s.tier>=1?1+Math.min(.12,index*.015):1;  // the duel tightens a little each phrase
+ if(s.speedNext)mul*=SPEED_UP;
+ if(s.rootNext)mul*=ROOT_SLOW;
+ return 60000/(BPM[s.tier]*mul);
+}
+function newPhrase(s,t0){
+ const index=s.index+1,notes=generatePhrase(s.tier,s.rng,index),beat=beatMs(s,index),n=notes.length;
+ s.speedNext=false;s.rootNext=false;s.index=index;
+ const respT0=t0+(n+1)*beat;                       // n call beats, one count-in beat, then the response
+ s.phrase={index,notes,n,beat,t0,respT0,endT:respT0+n*beat,called:0,countIn:false,ticked:0,
+  results:new Array(n).fill(null),forgiven:false,clean:true};
+ return {type:"phrase",index,notes};
+}
+export const beatTime=(p,i)=>p.respT0+i*p.beat;
+export function phaseOf(s,now){
+ const p=s.phrase;if(s.over)return"over";if(!p||now<p.t0)return"lead";
+ if(now<p.t0+p.n*p.beat)return"call";if(now<p.respT0-p.beat*.25)return"count";return"response";
+}
+// A hidden tab or a stalled frame should not turn into a burst of misses: push the timeline forward.
+export function shiftTime(s,dt){s.nextT0+=dt;const p=s.phrase;if(p){p.t0+=dt;p.respT0+=dt;p.endT+=dt;}}
+
+function hurtCat(s,v,ev){s.catHp=Math.max(0,s.catHp-v);s.stats.hpLeftPct=Math.round(s.catHp/s.catMax*100);checkEnd(s,ev);}
+function healCat(s,v){s.catHp=Math.min(s.catMax,s.catHp+v);s.stats.hpLeftPct=Math.round(s.catHp/s.catMax*100);}
+function hitFoe(s,v,ev){s.foeHp=Math.max(0,s.foeHp-v);checkEnd(s,ev);}
+function checkEnd(s,ev){
+ if(s.over)return;
+ if(s.foeHp<=0){s.over=true;s.win=true;}else if(s.catHp<=0){s.over=true;s.win=false;}
+ if(s.over)ev.push({type:"end",win:s.win});
+}
+function miss(s,i,ev){
+ const p=s.phrase,rail=p.notes[i].rail;
+ if(has(s,"gale")&&!p.forgiven){p.forgiven=true;p.results[i]="forgiven";ev.push({type:"judge",i,rail,result:"forgiven"});return;}
+ p.results[i]="miss";p.clean=false;s.stats.miss++;
+ const dmg=s.tier===0?DMG.miss/2:DMG.miss;
+ ev.push({type:"judge",i,rail,result:"miss",hurt:dmg});hurtCat(s,dmg,ev);
+}
+function resolveTrick(s,i,hit,ev){
+ const p=s.phrase,x=p.notes[i];
+ if(x.kind==="fake"){
+  p.results[i]=hit?"fakeHit":"fakeSkip";
+  if(hit){p.clean=false;s.stats.fakesHit++;s.foeHp=Math.min(s.foeMax,s.foeHp+DMG.fake);ev.push({type:"fakeHit",i,rail:x.rail,heal:DMG.fake});}
+  else{s.stats.fakesSkipped++;const dmg=has(s,"mirror")?DMG.mirror:0;ev.push({type:"fakeSkip",i,rail:x.rail,dmg});if(dmg)hitFoe(s,dmg,ev);}
+ }else{
+  p.results[i]=hit?"crackHit":"crackSkip";
+  if(hit){p.clean=false;s.stats.cracksHit++;ev.push({type:"crackHit",i,rail:x.rail,hurt:DMG.crack});hurtCat(s,DMG.crack,ev);}
+  else{s.stats.cracksSkipped++;ev.push({type:"crackSkip",i,rail:x.rail});}
+ }
+}
+function endPhrase(s,ev){
+ const p=s.phrase,chord=p.clean&&p.notes.every((x,i)=>x.kind!=="note"||["perfect","good","forgiven"].includes(p.results[i]));
+ if(chord){
+  s.chords++;s.stats.chords++;
+  let dmg=DMG.chord;if(has(s,"lantern"))dmg*=1.5;if(has(s,"star")&&s.chords%3===0)dmg*=2;dmg=Math.round(dmg);
+  ev.push({type:"chord",dmg,count:s.chords});hitFoe(s,dmg,ev);
+  if(has(s,"root"))s.rootNext=true;
+ }
+ if(p.notes.some(x=>x.speed))s.speedNext=true;
+ ev.push({type:"phraseEnd",chord,index:p.index});
+ s.nextT0=p.endT+p.beat;s.phrase=null;
+}
+export function tick(s,now){
+ const ev=[];if(s.over)return ev;
+ if(!s.phrase){if(now<s.nextT0)return ev;ev.push(newPhrase(s,s.nextT0));}
+ const p=s.phrase;
+ while(p.called<p.n&&now>=p.t0+p.called*p.beat){ev.push({type:"call",i:p.called,note:p.notes[p.called]});p.called++;}
+ if(!p.countIn&&now>=p.t0+p.n*p.beat){p.countIn=true;ev.push({type:"countin"});}
+ while(p.ticked<p.n&&now>=beatTime(p,p.ticked)){ev.push({type:"beat",i:p.ticked,note:p.notes[p.ticked]});p.ticked++;}
+ for(let i=0;i<p.n&&!s.over;i++){
+  if(p.results[i])continue;const x=p.notes[i],late=now-beatTime(p,i);
+  if(x.kind==="note"){if(late>WINDOW.good)miss(s,i,ev);}
+  else if(late>WINDOW.ignore)resolveTrick(s,i,false,ev);
+ }
+ if(!s.over&&now>=p.endT&&p.results.every(Boolean))endPhrase(s,ev);
+ return ev;
+}
+export function press(s,rail,now){
+ const ev=[],p=s.phrase;
+ if(s.over||!p||p.called<p.n)return[{type:"tap",rail,ignored:true}];
+ // the nearest response beat (answered or not); taps far from every beat are ignored
+ let best=-1,bd=Infinity;for(let i=0;i<p.n;i++){const d=Math.abs(now-beatTime(p,i));if(d<bd){bd=d;best=i;}}
+ if(best<0||bd>WINDOW.ignore||p.results[best])return[{type:"tap",rail,ignored:true}];
+ const x=p.notes[best];
+ if(x.kind!=="note"){
+  if(x.rail!==rail)return[{type:"tap",rail,ignored:true}]; // a different rail on a trick beat: forgiven silently
+  resolveTrick(s,best,true,ev);return ev;
+ }
+ const r=x.rail===rail?judge(now-beatTime(p,best)):"miss";
+ if(r==="miss"){miss(s,best,ev);return ev;}
+ p.results[best]=r;s.stats[r]++;
+ const dmg=DMG[r],heal=r==="perfect"&&has(s,"tide")?DMG.tide:0;
+ ev.push({type:"judge",i:best,rail,result:r,dmg,heal});
+ if(heal)healCat(s,heal);
+ hitFoe(s,dmg,ev);
+ return ev;
+}
+export function resultOf(s){return{win:!!s.win,bells:bellsFor(s.stats,!!s.win),stats:{...s.stats}};}
+
+// ---------------------------------------------------------------- view (browser only below)
+const zh=()=>globalThis.window?.MorrowwishI18n?.get?.()==="zh";
+const T={
+ line:["听它唱，然后按节拍敲回去","Listen, then ring it back on the beat"],
+ listen:["听……","Listen…"],turn:["到你了！","Your turn!"],ready:["准备……","Get ready…"],
+ cat:["你的猫","Your cat"],phrase:["第 {n} 句","Phrase {n}"],
+ perfect:["完美","Perfect"],good:["不错","Good"],miss:["失误","Miss"],forgiven:["风音护住","Gale forgives"],
+ chord:["和弦！","Chord!"],fake:["假","Fake"],crack:["裂","Cracked"],speed:["加速","Faster"],
+ fakeHit:["假音！它回血了","Fake! It healed"],crackHit:["裂音！好疼","Cracked! Ouch"],skipped:["躲开","Dodged"],
+ hintFake:["低沉的假音别跟着敲","Don't follow the low fake note"],hintCrack:["裂音别敲，跳过它","Skip the cracked note"],
+ hintSpeed:["这句之后会加快","The next phrase is faster"],
+ win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],retry:["再试","Retry"],
+ stats:["完美 {p} · 不错 {g} · 失误 {m} · 和弦 {c}","Perfect {p} · Good {g} · Miss {m} · Chords {c}"],
+ bells:["铃","bells"],
+ tones:{tide:["潮音","Tide"],root:["根音","Root"],lantern:["灯音","Lantern"],gale:["风音","Gale"],mirror:["镜音","Mirror"],star:["星音","Star"]}
+};
+const tr=(pair,vars)=>{let t=pair[zh()?0:1];for(const k in vars||{})t=t.replace("{"+k+"}",vars[k]);return t;};
+
+let current=null,cssDone=false,audio=null;
+export function isDuelOpen(){return!!current;}
+
+async function loadAudio(){
+ if(audio)return audio;
+ try{audio=await import("../resonance/echo-audio.mjs?v=vip-story-5");}catch{audio={chime(){},chord(){},unlockEcho(){}};}
+ return audio;
+}
+function ring(rail,{fake=false,cracked=false,volume=.8}={}){
+ const r=RAILS[rail];if(!r||!audio)return;
+ audio.chime(r.note,{rate:r.rate*(fake?.75:1),cracked,volume:fake?volume*.7:volume});
+}
+function tickSound(){audio?.chime?.("e5",{rate:2,volume:.07});}
+function injectCss(){
+ if(cssDone||typeof document==="undefined")return;cssDone=true;
+ if(document.querySelector("link[data-sb-duel-css]"))return;
+ const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-1",import.meta.url).href;document.head.appendChild(l);
+}
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+
+export function startDuel(opts={}){
+ if(current)current.stop();
+ injectCss();loadAudio();
+ const host=opts.host||document.getElementById("stage")||document.body;
+ const foe=opts.foe||{name:["回声","Echo"]};
+ const foeName=Array.isArray(foe.name)?tr(foe.name):String(foe.name||"");
+ const tier=Math.max(0,Math.min(3,opts.tier|0));
+ let seed=Number.isFinite(opts.seed)?opts.seed:(Date.now()&0xffffff),attempts=1;
+ let s,last=0,raf=0,ended=false,unlocked=false,seenTricks=new Set();
+ const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
+
+ // ---- DOM
+ const root=el("div","sbd");root.id="sb-duel";root.dataset.tier=String(tier);if(opts.region)root.dataset.region=opts.region;
+ root.setAttribute("role","application");root.setAttribute("aria-label",foeName);
+ const top=el("div","sbd-top");
+ const foeBox=el("div","sbd-foe");
+ if(foe.portrait){const img=el("img","sbd-portrait");img.src=foe.portrait;img.alt="";foeBox.appendChild(img);}
+ const foeInfo=el("div","sbd-info");const foeLabel=el("div","sbd-name",foeName);
+ const foeBar=el("div","sbd-bar sbd-bar-foe");const foeFill=el("div","sbd-fill");foeBar.appendChild(foeFill);
+ foeInfo.append(foeLabel,foeBar);foeBox.appendChild(foeInfo);
+ const catBox=el("div","sbd-cat");const catLabel=el("div","sbd-name",tr(T.cat));
+ const catBar=el("div","sbd-bar sbd-bar-cat");const catFill=el("div","sbd-fill");catBar.appendChild(catFill);
+ const meta=el("div","sbd-meta");const counter=el("span","sbd-count");const chips=el("span","sbd-tones");
+ meta.append(counter,chips);catBox.append(catLabel,catBar,meta);
+ top.append(foeBox,catBox);
+ const line=el("div","sbd-line",tr(T.line));
+ const status=el("div","sbd-status",tr(T.ready));
+ const dots=el("div","sbd-dots");
+ const railsBox=el("div","sbd-rails");
+ const rails=RAILS.map((r,i)=>{
+  const d=el("div","sbd-rail");d.dataset.rail=String(i);
+  const word=el("div","sbd-word");const tag=el("div","sbd-tag");const name=el("div","sbd-note",r.name);
+  const pad=el("button","sbd-pad");pad.type="button";pad.tabIndex=-1;pad.textContent=r.key;pad.setAttribute("aria-label",r.key+" "+r.name);
+  d.append(word,tag,name,pad);railsBox.appendChild(d);
+  d.addEventListener("pointerdown",e=>{e.preventDefault();input(i,e.timeStamp);});
+  return{d,word,tag,pad};
+ });
+ const banner=el("div","sbd-banner");
+ const endCard=el("div","sbd-end");
+ root.append(top,line,status,dots,railsBox,banner,endCard);
+ host.appendChild(root);
+
+ const pct=(v,m)=>Math.max(0,Math.min(100,v/m*100))+"%";
+ let shown="";
+ function bars(){const k=s.foeHp+"/"+s.catHp;if(k===shown)return;shown=k;
+  foeFill.style.width=pct(s.foeHp,s.foeMax);catFill.style.width=pct(s.catHp,s.catMax);catBar.classList.toggle("low",s.catHp<=30);}
+ function flash(cls,ms=260){return(elm)=>{elm.classList.remove(cls);void elm.offsetWidth;elm.classList.add(cls);later(()=>elm.classList.remove(cls),ms);};}
+ const lit=flash("lit",280),pulse=flash("cue",300),hit=flash("hit",200),dotOn=flash("now",240);
+ function word(rail,text,kind){const w=rails[rail]?.word;if(!w)return;w.textContent=text;w.className="sbd-word show "+kind;later(()=>{if(w.textContent===text)w.className="sbd-word";},650);}
+ function showBanner(text,kind){banner.textContent=text;banner.className="sbd-banner show "+(kind||"");later(()=>{banner.className="sbd-banner";},900);}
+ function setStatus(t,kind){status.textContent=t;status.className="sbd-status "+(kind||"");}
+ function renderChips(){chips.replaceChildren(...[...s.loadout].map(t=>el("span","sbd-chip",tr(T.tones[t]))));}
+ function buildDots(notes){
+  const showAhead=s.loadout.has("mirror");
+  dots.replaceChildren(...notes.map(x=>{const d=el("span","sbd-dot");if(showAhead&&x.kind==="fake"){d.classList.add("fake");d.textContent=tr(T.fake);}return d;}));
+  rails.forEach(r=>{r.tag.textContent="";r.d.classList.remove("fake","crack");});
+ }
+ // tier 0-1 keep the called keys visible during the response; tier 2-3 hide them (memory), tricks stay marked.
+ function dotCall(i,x){
+  const d=dots.children[i];if(!d)return;dotOn(d);
+  d.classList.add("called");
+  if(x.kind==="fake"){d.classList.add("fake");d.textContent=tr(T.fake);}
+  else if(x.kind==="crack"){d.classList.add("crack");d.textContent=tr(T.crack);}
+  else d.textContent=RAILS[x.rail].key;
+  if(x.speed)d.classList.add("speed");
+ }
+ function dotsForResponse(){
+  [...dots.children].forEach((d,i)=>{const x=s.phrase?.notes[i];d.classList.remove("ok","bad");if(tier>=2&&x?.kind==="note")d.textContent="";});
+ }
+ function dotResult(i,good){const d=dots.children[i];if(d)d.classList.add(good?"ok":"bad");}
+
+ function handle(evs){
+  for(const e of evs){
+   switch(e.type){
+    case"phrase":{
+     counter.textContent=tr(T.phrase,{n:e.index+1});buildDots(e.notes);
+     root.classList.toggle("two",tier===0&&e.index===0);
+     setStatus(tr(T.listen),"listen");
+     const hints=[];
+     for(const k of["fake","crack"])if(e.notes.some(x=>x.kind===k)&&!seenTricks.has(k)){seenTricks.add(k);hints.push(tr(k==="fake"?T.hintFake:T.hintCrack));}
+     if(e.notes.some(x=>x.speed)&&!seenTricks.has("speed")){seenTricks.add("speed");hints.push(tr(T.hintSpeed));}
+     line.textContent=hints.length?hints.join(" · "):tr(T.line);line.classList.toggle("hint",!!hints.length);
+     break;}
+    case"call":{
+     const x=e.note,r=rails[x.rail];lit(r.d);dotCall(e.i,x);
+     r.d.classList.toggle("fake",x.kind==="fake");r.d.classList.toggle("crack",x.kind==="crack");
+     r.tag.textContent=x.kind==="fake"?tr(T.fake):x.kind==="crack"?tr(T.crack):x.speed?tr(T.speed):"";
+     ring(x.rail,{fake:x.kind==="fake",cracked:x.kind==="crack"});
+     later(()=>{r.d.classList.remove("fake","crack");r.tag.textContent="";},s.phrase?s.phrase.beat*.9:500);
+     break;}
+    case"countin":setStatus(tr(T.turn),"turn");dotsForResponse();tickSound();break;
+    case"beat":{
+     const d=dots.children[e.i];if(d)dotOn(d);
+     if(tier===0&&e.note.kind==="note")pulse(rails[e.note.rail].d);
+     tickSound();break;}
+    case"judge":{
+     const good=e.result!=="miss";word(e.rail,tr(T[e.result]),e.result);dotResult(e.i,good);
+     if(e.result==="miss")hit(catBar);else if(e.result!=="forgiven")hit(foeBar);
+     break;}
+    case"fakeHit":word(e.rail,tr(T.fakeHit),"miss");dotResult(e.i,false);break;
+    case"crackHit":word(e.rail,tr(T.crackHit),"miss");dotResult(e.i,false);hit(catBar);break;
+    case"fakeSkip":case"crackSkip":word(e.rail,tr(T.skipped),"skip");dotResult(e.i,true);break;
+    case"chord":showBanner(tr(T.chord)+" +"+e.dmg,"chord");audio?.chord?.();hit(foeBar);break;
+    case"phraseEnd":if(!s.over)setStatus(tr(T.listen),"listen");break;
+    case"end":later(()=>showEnd(),650);break;
+   }
+  }
+  bars();
+ }
+ function input(rail,stamp){
+  if(ended||!s)return;
+  if(!unlocked){unlocked=true;audio?.unlockEcho?.();loadAudio().then(a=>a.unlockEcho?.());}
+  const now=performance.now(),t=Number.isFinite(stamp)&&stamp>0&&Math.abs(stamp-now)<500?stamp:now;
+  if(s.over)return;
+  const evs=press(s,rail,t);
+  const trick=evs.find(e=>e.type==="crackHit");
+  ring(rail,{cracked:!!trick});
+  pulse(rails[rail].d);
+  handle(evs.filter(e=>e.type!=="tap"));
+ }
+ function onKey(e){
+  if(!current||current.root!==root)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=(e.key||"").toLowerCase();
+  const i=["q","w","e","r"].indexOf(k)>=0?["q","w","e","r"].indexOf(k):["1","2","3","4"].indexOf(k);
+  if(e.key==="Tab")return;
+  e.stopPropagation();e.stopImmediatePropagation?.();
+  if(i<0)return; // other keys stay silent for the game but keep their default (Enter/Space on end buttons)
+  e.preventDefault();if(e.repeat)return;
+  input(i,e.timeStamp);
+ }
+ function onKeyUp(e){
+  if(!current||current.root!==root||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(["q","w","e","r","1","2","3","4"].includes((e.key||"").toLowerCase())){e.stopPropagation();e.stopImmediatePropagation?.();e.preventDefault();}
+ }
+ function frame(){
+  raf=requestAnimationFrame(frame);
+  const now=performance.now();
+  if(last&&now-last>250)shiftTime(s,now-last-16); // tab hidden or a long stall: pause, don't punish
+  last=now;
+  if(!s.over)handle(tick(s,now));
+ }
+ function showEnd(){
+  if(!s.over)return;
+  const res=resultOf(s);
+  endCard.replaceChildren();
+  const h=el("div","sbd-end-title",res.win?tr(T.win)+" · "+"●".repeat(res.bells)+"○".repeat(3-res.bells):tr(T.lose));
+  const st=el("div","sbd-end-stats",tr(T.stats,{p:s.stats.perfect,g:s.stats.good,m:s.stats.miss,c:s.stats.chords}));
+  const row=el("div","sbd-end-row");
+  if(!res.win){const rb=el("button","sbd-btn sbd-retry",tr(T.retry));rb.type="button";rb.addEventListener("click",retry);row.appendChild(rb);}
+  const cb=el("button","sbd-btn sbd-continue",tr(T.cont));cb.type="button";cb.addEventListener("click",()=>finish(res));row.appendChild(cb);
+  endCard.append(h,st,row);endCard.classList.add("show");root.classList.add("ended");
+  setStatus("", "");
+  (res.win?cb:row.firstChild).focus?.({preventScroll:true});
+ }
+ function begin(){
+  s=createDuel({tier,loadout:opts.loadout,seed,foeHp:foe.hp,now:performance.now()});
+  seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two");
+  dots.replaceChildren();counter.textContent="";setStatus(tr(T.ready),"");line.textContent=tr(T.line);line.classList.remove("hint");
+  renderChips();bars();
+  if(handleObj)handleObj.state=s;
+ }
+ function retry(){attempts++;seed=(seed+7919)>>>0;begin();}
+ function finish(res){
+  if(ended)return;
+  const out={...res,retry:attempts>1};
+  cleanup();
+  try{opts.onEnd?.(out);}catch(err){console.error(err);}
+ }
+ function cleanup(){
+  ended=true;cancelAnimationFrame(raf);for(const t of timers)clearTimeout(t);timers.clear();
+  window.removeEventListener("keydown",onKey,true);window.removeEventListener("keyup",onKeyUp,true);
+  root.remove();if(current&&current.root===root)current=null;
+ }
+ const handleObj={stop(){if(!ended)cleanup();},state:null};
+ begin();
+ window.addEventListener("keydown",onKey,true);window.addEventListener("keyup",onKeyUp,true);
+ current={root,stop:handleObj.stop};
+ raf=requestAnimationFrame(frame);
+ return handleObj;
+}
+
+if(typeof window!=="undefined")window.StarbellRingBack={startDuel,isDuelOpen};
