@@ -124,6 +124,27 @@ export async function loadEngine(){
  const g=globalThis.StarbellRingBack;if(typeof g?.startDuel==="function")return g;
  try{const m=await import(ENGINE_URL);return typeof m?.startDuel==="function"?m:(typeof m?.default?.startDuel==="function"?m.default:null);}catch(e){console.warn("Ring Back engine not loaded",e);return null;}
 }
+// ---------- the game Menu during a duel ----------
+// Opening the Menu pauses the beat. In a battle the Menu has no Retreat/Title rows, so a duel adds its own
+// "Leave the duel" row (the classic 撤退: the battle ends as a voluntary retreat). Closing the Menu resumes.
+export const LEAVE_LABEL=Object.freeze(["离开对决（撤退）","Leave the duel (retreat)"]);
+export function watchMenu(doc,ctl,onLeave){
+ const menu=doc?.getElementById?.("cb-system-menu");if(!menu||!ctl)return()=>{};
+ const sync=()=>{
+  const open=!menu.hidden;
+  if(open){ctl.pause?.();
+   const card=menu.querySelector(".cb-system-card");
+   if(card&&!card.querySelector("[data-sb-duel-leave]")){
+    const b=doc.createElement("button");b.type="button";b.dataset.sbDuelLeave="1";b.className="sb-duel-leave";b.textContent=tr(LEAVE_LABEL);
+    b.onclick=()=>{menu.querySelector('[data-system="close"]')?.click();if(!menu.hidden)menu.hidden=true;onLeave();};
+    const head=card.querySelector("header");if(head)head.after(b);else card.prepend(b);
+   }
+  }else ctl.resume?.();
+ };
+ const mo=new (doc.defaultView?.MutationObserver||globalThis.MutationObserver)(sync);
+ mo.observe(menu,{attributes:true,attributeFilter:["hidden"],childList:true,subtree:true});sync();
+ return()=>{mo.disconnect();menu.querySelectorAll("[data-sb-duel-leave]").forEach(e=>e.remove());};
+}
 export function loadout(){const eq=globalThis.StarbellBellTones?.equipped?.();return Array.isArray(eq)?eq.slice(0,2):[];}
 
 // Run one duel over a held battle (the engine injects its own css/ring-back.css). deps: {getEngine, host, State, loadout, setLive}
@@ -134,17 +155,26 @@ export async function runBattleDuel(game,b,deps){
  const plan=planDuel(b,S);if(!plan)return bail();
  const engine=await deps.getEngine();
  if(!engine||game.battle!==b||b.done)return bail();
- let ended=false;
+ let ended=false,unwatch=()=>{},ctl=null;
  const onEnd=(res={})=>{
-  if(ended)return;ended=true;
+  if(ended)return;ended=true;unwatch();
   const win=!!res.win;
   if(win&&deps.State?.S===S){recordDuel(S,plan,true,res.bells);try{deps.State.save?.();}catch{}}
   b.__duelResult={win,bells:clampBells(res.bells),tier:plan.tier,key:plan.key};
   if(game.battle===b)resolveBattle(game,b,win,res);else releaseBattle(b);
   deps.later?deps.later(()=>live(false),160):live(false);
  };
- try{b.__duelCtl=engine.startDuel({host:deps.host(),foe:plan.foe,tier:plan.tier,region:plan.region,loadout:deps.loadout?.()||[],onEnd});}
+ try{ctl=b.__duelCtl=engine.startDuel({host:deps.host(),foe:plan.foe,tier:plan.tier,region:plan.region,loadout:deps.loadout?.()||[],onEnd});}
  catch(e){console.error("Ring Back duel failed to start; playing the arena fight",e);return bail();}
+ // Leave through the Menu: stop the duel, then end the real battle the way the classic 撤退 button does.
+ const leave=()=>{if(ended)return;ended=true;unwatch();try{ctl?.stop?.();}catch{}
+  releaseBattle(b);b.__duelResult={win:false,left:true,tier:plan.tier,key:plan.key};
+  if(game.battle===b&&!b.done){if(game){game.keys={};game._storyBossPause=false;}b.finish(false);}
+  live(false);};
+ unwatch=watchMenu(deps.doc,ctl,leave);
+ // The battle vanished under the duel (slot change, reload path): drop the overlay too.
+ const guard=()=>{if(ended)return;if(game.battle!==b||b.done){ended=true;unwatch();try{ctl?.stop?.();}catch{}releaseBattle(b);live(false);return;}deps.later(guard,500);};
+ if(deps.doc&&deps.later)deps.later(guard,500);
  return plan;
 }
 
@@ -154,6 +184,8 @@ html.sb-duel #cb-player-first-intro:not([data-sb-duel-ok]){display:none!importan
 html.sb-duel #panel:has(.prebattle-actions > #bp-go),html.sb-duel #panel:has(.prebattle-actions > #cp-go){visibility:hidden!important}
 html.sb-duel-live #battle-ui,html.sb-duel-live #duo-burst,html.sb-duel-live #scene,html.sb-duel-live #battle-help,html.sb-duel-live #battle-coach-card{visibility:hidden!important}
 html.sb-duel-live .toast-battle{display:none!important}
+html.sb-duel-live #cb-system-menu [data-system="skills"]{display:none!important}
+#cb-system-menu .sb-duel-leave{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% - 24px);min-height:48px;margin:8px 12px;padding:8px 14px;border:2px solid #8a3b2b;border-radius:12px;background:#fff3dc;color:#7a2e20;font:inherit;font-weight:800;cursor:pointer}
 html.sb-duel-live #battle-ui .battle-tools,html.sb-duel-live #btn-auto,html.sb-duel-live #btn-flee,html.sb-duel-live #battle-help-toggle{display:none!important}
 #sb-duel-classic-toggle{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;min-width:44px;margin:10px auto 0;padding:8px 16px;border:1px solid #bba780;border-radius:10px;background:#fff8e9;color:#443b2d;font:inherit;font-size:15px;line-height:1.25;cursor:pointer}
 #sb-duel-opening-line{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;box-sizing:border-box;width:min(92%,440px);padding:18px 16px;border:1px solid #cdbb96;border-radius:16px;background:#2c2635;color:#f6ecd8;text-align:center;font-size:clamp(18px,3.4vmin,26px);line-height:1.4}
@@ -177,7 +209,7 @@ function install(win){
  doc.documentElement.classList.add("sb-duel");doc.head.append(style);
  const setLive=on=>doc.documentElement.classList.toggle("sb-duel-live",!!on);
  const host=()=>doc.getElementById("stage")||doc.body;
- const deps={getEngine:loadEngine,host,get State(){return win.State;},loadout,setLive,later:(fn,ms)=>win.setTimeout(fn,ms)};
+ const deps={getEngine:loadEngine,host,doc,get State(){return win.State;},loadout,setLive,later:(fn,ms)=>win.setTimeout(fn,ms)};
  // 1. Every battle is a duel: hold at creation, plan once the caller has finished setting the battle up.
  const GP=win.Game?.prototype;
  if(GP&&!GP.__duelWrapped){
