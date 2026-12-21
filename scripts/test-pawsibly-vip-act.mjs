@@ -17,10 +17,10 @@ function boot({windup=false,rules='base',seed=null,lang='en',width=0,height=0,re
  const nop=()=>{},nodes=new Map(),listeners={},saved={},metrics=[],timers=[];
  if(seed)saved[SAVE]=JSON.stringify(seed);if(storedLang)saved['morrowwish.language']=storedLang;
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
- function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,textContent:'',appendChild:nop,
+ function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
   setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
   addEventListener(type,callback){listeners[id+':'+type]=callback},getContext:()=>ctx,width:840,height:588,getBoundingClientRect:()=>rect}}
- const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id)},createElement:element,querySelector:()=>null,querySelectorAll:()=>[],documentElement:element('html')};
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id)},createElement:element,createTextNode:t=>({textContent:t}),querySelector:()=>null,querySelectorAll:()=>[],documentElement:element('html')};
  let current=lang;const i18n={get:()=>current,set:l=>{current=l;i18n.setTo=l}};
  const window={MorrowwishI18n:i18n,arcadeMetric:(name,payload)=>metrics.push([name,payload]),innerWidth:width,innerHeight:height,addEventListener(name,handler){listeners[name]=handler}};
  let frames=0;
