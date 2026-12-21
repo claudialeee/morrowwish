@@ -63,7 +63,7 @@ TRACK.MAPS=[
   edges:[["A","S1"],["S1","P1"],["P1","SC"],["SC","P2"],["P2","J"],
    ["S1","F1",{fast:true}],["F1","F2",{fast:true}],["F2","J",{fast:true}],
    ["J","S2"],["S2","L2"],["L2","T0"],["S2","S3"],["S3","T1"],["S3","R3"],["R3","T2"]],
-  parcels:{count:28,gap:2.6,colours:[0,1,2],express:0.2,mystery:0.04,expressTime:15},spawns:["A"]},
+  parcels:{count:28,gap:2.5,colours:[0,1,2],express:0.2,mystery:0.04,expressTime:15},spawns:["A"]},
 
  {id:"m7",target:1150,name:{en:"Two Chutes",zh:"双入口"},
   tip:{en:"Two chutes feed one belt. Watch both before you flip.",zh:"两个入口汇入同一条传送带，两边都看好再拨。"},
