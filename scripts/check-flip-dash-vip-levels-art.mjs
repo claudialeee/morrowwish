@@ -141,8 +141,13 @@ export function runLevelsPass(d){
   return {...best,sims,ms:Date.now()-t0};}
 
  // One frame: backdrop first, then only allowed pieces.
+ // The original labels a levels text or bar may not overlap: the status line, and upright the BEST GHOST label.
+ // Sideways the BEST GHOST slot (170,37) is free in LEVELS: ghost.js wraps the draw() of the classic mode object only
+ // (the mode at its load), and FDVIP.ghostOff() is true in LEVELS, so the ghost and its label never show on a level
+ // run. The sideways levels HUD uses that top-left slot, because the bottom row (y~496-512) was below the fold on a
+ // 1280x860 desktop (Q1 fix list item 4). Upright the levels HUD does not use the slot, so it stays reserved.
  const RESERVED=P=>[{...boxOf({fn:'txt',args:P?[270,46,'TAP TO SWITCH LANES',19]:[480,36,'TAP TO FLIP GRAVITY',20]}),what:'status line'},
-  {...boxOf({fn:'txt',args:P?[270,105,'最佳纪录残影',13]:[170,37,'最佳纪录残影',13]}),what:'BEST GHOST'}];
+  ...(P?[{...boxOf({fn:'txt',args:[270,105,'最佳纪录残影',13]}),what:'BEST GHOST'}]:[])];
  const sum={frames:0,groups:{},pieces:new Set(),fx:{},runnerSkins:new Set(),styles:new Set()};
  const COLOR_ARG={glow:[3],box:[4,6],circ:[3],txt:[4],line:[4]};
  function check(g,pub,P,lang,where){

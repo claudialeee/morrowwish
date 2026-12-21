@@ -487,16 +487,18 @@ draw(){
  const stLine=sec<6?L("TAP TO FLIP GRAVITY","点击翻转重力"):L("KEEP MOVING","继续前进");
  if(P)txt(270,46,stLine,19,"#f2eaff");
  else txt(480,36,stLine,20,"#e0faff");
- // HUD, text and the classic HUD bar only, clear of the status line and the ghost label. Sideways: stars and time
- // at the top right, level + progress at the bottom centre, boss meter bottom left, notices bottom right. Upright:
- // stars top left, time top right, then level, bar and boss meter in three separate rows under the lanes.
+ // HUD, text and the classic HUD bar only, clear of the status line. Sideways, all in the top band above the top rail
+ // (y < 77), so a 1280x860 desktop shows it all: level + progress bar and the boss meter top left (the BEST GHOST slot:
+ // ghost.js wraps only the classic mode object, so the ghost never shows in LEVELS), time and stars top right, notices
+ // under them. Upright (clear of the ghost label): stars top left, time top right, then level, bar and boss meter in
+ // three separate rows under the lanes.
  const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
- const hx=P?270:480,hy=P?905:496,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
+ const hx=P?270:180,hy=P?905:22,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
  txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
  txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");
- if(S.ba>=0)txt(P?270:150,P?946:500,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
- if(toast){c.globalAlpha=Math.min(1,toast.life*2);txt(P?270:800,P?858:500,L(toast.en,toast.cn),P?18:17,"#bff2ff");c.globalAlpha=1;}
+ if(S.ba>=0)txt(P?270:180,P?946:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
+ if(toast){c.globalAlpha=Math.min(1,toast.life*2);txt(P?270:800,P?858:60,L(toast.en,toast.cn),P?18:17,"#bff2ff");c.globalAlpha=1;}
 }
 };};
 G["parcel-panic"]=()=>{
