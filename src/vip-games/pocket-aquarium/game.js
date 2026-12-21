@@ -143,6 +143,16 @@ const collectHooks=(k,...a)=>HOOKS[k].flatMap(fn=>[].concat(fn(...a)??[])).filte
 // Shells: the keeper's currency. Earned during a run (run.shells) and banked into save.shells when it ends.
 function addShells(n){n=Math.floor(n);if(!run||!(n>0))return;run.shells+=n;}
 
+// ---------- grow mode contract (Grow & Show, the VIP core) ----------
+// Mode 'grow': feeding grows fish. Stage 0 fry, 1 juvenile, 2 adult, 3 rare. f.growth counts the feeds a fish has eaten;
+// f.stage = the highest stage whose GROW_AT is reached. Size comes from GROW_SIZE (the public paintFish at other sizes).
+// The grow blocks below fill these in: growDay(i) returns a day config {place,fish:[{type,stage}],time,order,...},
+// growEnd(run,reason) ends a grow run (save, result card), growHome() returns the Grow & Show map screen.
+const GROW_AT=[0,2,5,9],GROW_SIZE=[17,23,30,37],GROW_DAYS_N=12;
+const stageOf=g=>g>=GROW_AT[3]?3:g>=GROW_AT[2]?2:g>=GROW_AT[1]?1:0;
+let growDay=null,growEnd=null,growHome=null;
+const homeFor=mode=>mode==='grow'&&growHome?growHome():menuScreen;
+
 // ---------- language ----------
 let lang='zh';
 try{lang=q.get('lang')||localStorage.getItem('morrowwish.language')||localStorage.getItem('mw:lang')||'zh';}catch(e){}
@@ -195,6 +205,7 @@ function makeFish(type,i,enter){
 function newRun(mode,index){
  let cfg,seed;
  if(mode==='day'){cfg=DAYS[index];seed=1000+index*97;}
+ else if(mode==='grow'){cfg=growDay(index);seed=5000+index*131;}
  else if(mode==='open'){cfg={calm:1.6,place:0,fish:[0,1,2],goal:0,time:Infinity,open:true};seed=Date.now()&0xffffff;}
  else{const d=today(),h=hashStr(d),rg=rng(h),place=Math.floor(rg()*4),fishList=[0,1,2];while(fishList.length<6)fishList.push(Math.floor(rg()*3));
   cfg={calm:1.6,place,fish:fishList,goal:16,time:60,...placeRules(place),third:'combo5',daily:d};seed=h;}
@@ -204,8 +215,9 @@ function newRun(mode,index){
   nextJoin:25,nextWave:6,joined:3,coachStep:mode==='day'&&index===0&&!dayStars(0)?1:0,newBest:false,
   // Tuning fields features may change in their newRun hook.
   stockMax:24,refill:2.5,sink:1,settle:25,hungerMul:[1,1,1],ptsMul:[1,1,1],shells:0,ext:{}};
- run.fish=cfg.fish.map((k,i)=>makeFish(k,i,false));
- for(const k of cfg.fish)meet(k);
+ run.fish=cfg.fish.map((k,i)=>{const t=typeof k==='object'?k.type:k,f=makeFish(t,i,false);
+  if(mode==='grow'){f.stage=k.stage||0;f.growth=GROW_AT[f.stage];f.size=GROW_SIZE[f.stage];}return f;});
+ for(const k of cfg.fish)meet(typeof k==='object'?k.type:k);
  fireHooks('newRun',run);
  return run;
 }
@@ -414,7 +426,7 @@ const logScreen={render(){
   h('div',{class:'actions'},h('button',{class:'play',type:'button',on:()=>show(menuScreen)},l.btnBack))));
 }};
 const pauseScreen={render(){const l=L();overlay.replaceChildren(h('div',{class:'card'},h('div',{class:'kicker'},l.paused),h('h2',{},runTitle()),h('p',{},l.pausedLead),
- h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'resume',on:resume},l.btnResume),h('button',{class:'ghost',type:'button',on:()=>{state='menu';run=null;show(menuScreen);hud();pauseLabel();}},l.btnMap))));}};
+ h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'resume',on:resume},l.btnResume),h('button',{class:'ghost',type:'button',on:()=>{const m=run?.mode;state='menu';run=null;show(homeFor(m));hud();pauseLabel();}},l.btnMap))));}};
 const confirmScreen={render(){const l=L();overlay.replaceChildren(h('div',{class:'card'},h('h2',{},runTitle()),h('p',{},l.confirm),
  h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'confirmYes',on:()=>{metric('game_retry');restartRun();}},l.btnRestartYes),h('button',{class:'ghost',type:'button',on:()=>confirmFromPause?show(pauseScreen):resume()},l.btnNo))));}};
 let result=null;
@@ -452,14 +464,17 @@ function begin(){window.MorrowwishAudio?.start?.();state='playing';pauseLabel();
 }
 function startDay(i){newRun('day',i);persist();choose(0);begin();}
 function startMode(m){if(!extrasUnlocked())return;newRun(m,0);persist();choose(0);begin();}
-function restartRun(){const r=run;if(r.mode==='day')startDay(r.index);else startMode(r.mode);}
+function startGrow(i){newRun('grow',i);persist();choose(0);begin();}
+function restartRun(){const r=run;if(r.mode==='day')startDay(r.index);else if(r.mode==='grow')startGrow(r.index);else startMode(r.mode);}
 function pauseLabel(){const l=L(),t=state==='paused'?l.resume:l.pause,b=$('pause');if(b.textContent!==t){b.textContent=t;b.title=t;}}
 function pause(){if(state!=='playing')return;state='paused';show(pauseScreen);pauseLabel();}
-function resume(){if(!run||run.ended){show(menuScreen);return;}state='playing';pauseLabel();hide();canvas.focus({preventScroll:true});previous=performance.now();}
+function resume(){if(!run||run.ended){show(homeFor(run?.mode));return;}state='playing';pauseLabel();hide();canvas.focus({preventScroll:true});previous=performance.now();}
 let confirmFromPause=false;
 function askRestart(){if(state==='playing'){confirmFromPause=false;state='paused';show(confirmScreen);pauseLabel();}else if(state==='paused'&&run&&screen!==confirmScreen){confirmFromPause=screen===pauseScreen;show(confirmScreen);}}
 function end(reason){
- const r=run;if(r.ended)return;r.ended=true;r.reason=reason;state='result';
+ const r=run;if(r.ended)return;
+ if(r.mode==='grow'&&growEnd){r.ended=true;r.reason=reason;state='result';growEnd(r,reason);return;}
+ r.ended=true;r.reason=reason;state='result';
  const goal=r.cfg.goal,c1=reason==='time'&&r.fed>=goal,c2=c1&&r.water>=70;
  const thirdOk={nosulk:r.sulks===0,quick6:r.quick>=6,combo5:r.maxCombo>=5,water90:r.water>=90,nowaste:r.wasted===0}[r.cfg.third];
  const c3=c1&&!!thirdOk,st=r.mode==='open'?0:(c1?1:0)+(c2?1:0)+(c3?1:0);
@@ -515,6 +530,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();pre
 window.addEventListener('blur',pause);
 window.addEventListener('resize',size);
 window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang==='en'?'en':'zh';if(n!==lang)setLang(n,true);});
+// ======== grow: core (growth, overfeeding, trades) ========
+// ======== end grow: core ========
+// ======== grow: days (visitors, orders, stars, map, album, unlocks) ========
+// ======== end grow: days ========
 // ======== feature: gear (Shells and Tank Care) ========
 // Tank Care: spend shells on gear for the tank, then upgrade it to Level 2 and 3 (2.5x and 5x the price) for a lasting
 // shell sink. 2 gear slots, 3 once Day 6 is cleared. Gear works in Days and Open Tank; Daily Tide ignores it (the tide is
@@ -593,7 +612,7 @@ const gearScreen={render(){
 hook('menu',()=>{const l=L(),on=gearData().on;return[
  h('p',{class:'small',id:'gearSummary'},tr(l.gearSummary,{g:on.length?on.map(gearName).join(l.gearJoin):l.gearNone})),
  h('div',{class:'actions'},h('button',{class:'ghost',type:'button',id:'gearBtn',on:()=>{gearNote='';show(gearScreen);}},l.gearBtn))];});
-hook('newRun',r=>{const g=gearData(),on=r.mode==='daily'?[]:g.on,lv={};for(const id of on)lv[id]=g.lv[id]||1;
+hook('newRun',r=>{const g=gearData(),on=r.mode==='daily'||r.mode==='grow'?[]:g.on,lv={};for(const id of on)lv[id]=g.lv[id]||1;
  r.ext.gear={on:[...on],lv,clock:8,drops:0,every:on.includes('auto')?gearItem('auto').v[lv.auto-1]:8};r.ext.gear.clock=r.ext.gear.every;for(const id of on)gearItem(id).apply(r,lv[id]);});
 // Auto-feeder: every 8 s of play (6 s at Level 2, 4.5 s at Level 3), one pellet of the held food just above the hungriest fish that wants it (1 food).
 // Nobody wants it, or the tray is empty: it looks again a second later instead of waiting another 8 s.
@@ -619,7 +638,7 @@ function feastFill(n){const s=feastState();if(!s)return;const was=s.meter>=FEAST
  if(!was&&s.meter>=FEAST.max){sfx('aq_quick');addPop(W/2,top()+24,L().feastPop);if(!s.told){s.told=true;s.tell=FEAST.tell;}}}
 // Arm (or cancel) Feast. Returns true when the press was taken.
 function feastToggle(){const s=feastState();if(state!=='playing'||!s||run.ended||!feastReady())return false;s.armed=!s.armed;sfx('aq_pick',choice);hud();return true;}
-hook('newRun',r=>{r.ext.feast={meter:0,armed:false,told:false,tell:0,shown:false,used:0};});
+hook('newRun',r=>{if(r.mode==='grow')return;r.ext.feast={meter:0,armed:false,told:false,tell:0,shown:false,used:0};});
 hook('fed',(f,p,pts,quick)=>{if(p&&p.feast)return;feastFill((FEAST.feed+(quick?FEAST.quick:0))*(run.feastRate||1));});
 hook('pick',i=>{if(i===choice&&feastToggle())return false;});
 hook('drop',(x,y)=>{const s=feastState();if(!s||!s.armed||!feastReady())return;
@@ -844,8 +863,8 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{tide:{
 // ======== end feature: tide ========
 
 if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.shells,stockMax:run.stockMax,sink:run.sink,settle:run.settle,refill:run.refill,ext:JSON.parse(JSON.stringify(run.ext)),index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,wasted:run.wasted,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,
- patience:run.patience,fish:run.fish.map(f=>({kind:KINDS[f.type],x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
+ patience:run.patience,fish:run.fish.map(f=>({kind:KINDS[f.type],stage:f.stage,growth:f.growth,x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
-size();setLang(lang,true);choose(0);show(menuScreen);hud();previous=performance.now();requestAnimationFrame(animate);
+size();setLang(lang,true);choose(0);show(homeFor('grow'));hud();previous=performance.now();requestAnimationFrame(animate);
 })();
