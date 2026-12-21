@@ -11,8 +11,10 @@
 //      least --min-gap s apart (default 0.35 s, so no flip inside 0.35 s of the previous one is ever forced).
 // Both found paths are replayed through the real factory object (init/tick/down, as game.js calls it) and must end
 // with the same result ("level-end" event).
+//  (e) with --timing: the human timing check (scripts/check-flip-dash-level-timing.mjs): every level still clears
+//      with each tap pressed +-3 ticks (L01-L05) or +-2 ticks (L06-L15) off while the player re-plans the rest.
 // Usage: node scripts/check-flip-dash-levels.mjs [levels.js] [--upgrade=path] [--min-gap=0.35] [--beam=1000]
-//        [--decide=3] [--only=L03]   (exit 1 on any failure; FD_DEBUG=1 prints search sizes)
+//        [--decide=3] [--only=L03] [--timing]   (exit 1 on any failure; FD_DEBUG=1 prints search sizes)
 import fs from 'node:fs';
 
 const args=process.argv.slice(2),opt=k=>{const a=args.find(x=>x.startsWith('--'+k+'='));return a?a.slice(k.length+3):null;};
@@ -179,6 +181,11 @@ for(let i=0;i<levels.length;i++){
  console.log(' '+id.padEnd(5)+' cleared '+(row.clear?'yes':'NO ')+'  3-star '+(row.three?'yes':'NO ')+'  plain '+row.plain.toFixed(1)+' s, limit '+row.limit+' s, '+row.stars+' stars'+
   ' | clear run: '+f(row.clear)+' | 3-star run: '+f(row.three)+' | '+(row.ms/1000).toFixed(1)+' s'+(row.ok?'':'  << FAIL'));
 }
+// The human timing rule (the solver proves a path exists; this proves a player who presses each tap a little off
+// and re-plans can still clear). Only the rule runs here; the seeded player sweep is in the timing script itself.
+if(args.includes('--timing')&&!usingDemo){const {timingCheck}=await import('./check-flip-dash-level-timing.mjs');
+ const res=await timingCheck(levels,{levelsFile,upgradeFile,only:ONLY,sweep:false,log:s=>console.log(' timing'+s.replace(/^ ?/,' '))});
+ for(const p of res.problems)problems.push('timing '+p);}
 // FD_PATHS=file writes the found 3-star flip ticks per level (for browser playtests).
 if(process.env.FD_PATHS)fs.writeFileSync(process.env.FD_PATHS,JSON.stringify(globalThis.__paths||{}));
 const secs=((Date.now()-T0)/1000).toFixed(1);
