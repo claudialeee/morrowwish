@@ -42,3 +42,11 @@ html[data-mw-fullscreen-game] body #cb-header #cb-home,html body #stage #cb-home
 html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!important;box-sizing:border-box}
 /* rpg-title.css sets the title and battle system menu to 40px with (3,1,2) selectors; these outrank them. */
 :root body #stage:has(#intro:not(.hide)) #cb-system-toggle,:root body #stage:has(#battle-ui.on) #cb-system-toggle,:root body #stage #cb-system-toggle{min-height:44px!important;min-width:44px!important}
+/* Garden hotspots: when the garden layer is inactive (map, battle) its hidden buttons drop out of layout instead of
+   sitting past the phone edge, and the facility button's art-anchored x (world.js, up to ~91% on a cropped
+   portrait garden) is clamped so the whole button and its label stay on screen. Wide screens are unchanged. */
+#stage .sg-hotspots:not(.is-active) .sg-hotspot{display:none!important}
+#stage .sg-hotspots .sg-hotspot{max-width:calc(100% - 16px);box-sizing:border-box}
+#stage .sg-hotspots .sg-hotspot-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#stage .sg-hotspots .sg-hotspot-facilities{left:clamp(80px,var(--sg-facility-x,29%),calc(100% - 80px))!important}
+@media (max-width:430px){#stage .sg-hotspots .sg-hotspot-facilities{left:clamp(60px,var(--sg-facility-x,29%),calc(100% - 60px))!important}}
