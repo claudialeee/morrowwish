@@ -224,6 +224,21 @@ try{
      hidden:els.filter(e=>R(e).bottom>ac.top+.5||R(e).top<R(ov).top).map(e=>e.className+":"+e.textContent.slice(0,24)),
      underTop:[...document.querySelectorAll("#overlay .kicker, #overlay h2")].filter(e=>[...document.querySelectorAll(".mw-mini-aqua-top button, .mw-mini-aqua-top a")].some(b=>{const x=R(b),y=R(e);return x.width>0&&x.bottom>y.top&&x.top<y.bottom&&x.right>y.left&&x.left<y.right;})).length,btnRows:new Set([...document.querySelectorAll("#overlay .card>.actions button")].map(b=>Math.round(b.getBoundingClientRect().top))).size};});
    check(`grow days: at ${vw}x${vh} ${lg} the Day 12 result card shows every line (${"stars, why, order and bonus rows, shells"}) above its buttons without scrolling, and its title clear of the settings buttons`,m.rows>=5&&m.why&&m.hidden.length===0&&m.underTop===0&&m.scroll<=1&&m.lang===(lg==="zh"?"zh-CN":"en"),JSON.stringify(m));});
+  // Day twists: Day 3 "extra" (a friend adds a line and food mid-day), Day 7 "delivery" (held-back food arrives).
+  await sec("day twists",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   const {ctx,page}=await newPage({save:GS([1,1,0,0,0,0,0,0,0,0,0,0],alb)});keep(ctx);page.setDefaultTimeout(5000);
+   const mapTwist=await page.locator("#overlay .g-twist").textContent().catch(()=>"");
+   await page.click("#growStart");await page.waitForTimeout(300);const p0=await page.evaluate(()=>window.__PA_DEBUG__.peek()),c0=await GD(page,"cfg",2);
+   await GD(page,"setRun",{time:c0.time-30.5});await page.waitForTimeout(400);
+   const a=await page.evaluate(()=>({p:window.__PA_DEBUG__.peek(),o:window.__PA_FEAT__.growDays.order(),r:window.__PA_FEAT__.growDays.roles(),coach:document.getElementById("coach").textContent,goal:document.getElementById("goalTxt").textContent}));
+   const needOr=a.r.filter((x,i)=>x.kind!=="spare"&&a.p.fish[i].kind==="orange").length;
+   check("grow days: Day 3's twist is named on the map, and at 30 s a friend adds 1 adult orange and 5 food; the coach says so and a spare orange joins the order",
+    /Twist: at 30 s/.test(mapTwist)&&a.p.stock===p0.stock+5&&a.p.stockMax===p0.stockMax+5&&/friend asks for 1 adult orange too/.test(a.coach)&&needOr>=2&&/adult orange/.test(a.goal),JSON.stringify({mapTwist,s0:p0.stock,s1:a.p.stock,coach:a.coach,needOr,goal:a.goal}));
+   const d=await newPage({save:GS([1,1,1,1,1,1,0,0,0,0,0,0],alb)});try{const pg=d.page;pg.setDefaultTimeout(5000);
+    await pg.click("#overlay .gday[data-i='6']");await pg.waitForTimeout(300);const q0=await pg.evaluate(()=>window.__PA_DEBUG__.peek()),c6=await pg.evaluate(()=>window.__PA_FEAT__.growDays.cfg(6));
+    await pg.evaluate(t=>window.__PA_FEAT__.growDays.setRun({time:t}),c6.time-35.5);await pg.waitForTimeout(400);const q1=await pg.evaluate(()=>window.__PA_DEBUG__.peek()),coach=await pg.textContent("#coach");
+    check("grow days: Day 7 starts with 22 of its 30 food; the other 8 arrive at 35 s and the coach says so",q0.stockMax===22&&q1.stock===q0.stock+8&&q1.stockMax===30&&/Food delivery: \+8 food/.test(coach),JSON.stringify({s0:q0.stock,m0:q0.stockMax,s1:q1.stock,m1:q1.stockMax,coach}));
+   }finally{await d.ctx.close();}});
   await sec("tags stay with their own fish when fish crowd",async keep=>{const {ctx,page}=await newPage({viewport:{width:320,height:460},lang:"zh"});keep(ctx);page.setDefaultTimeout(4000);
    await page.goto(page0+"?lang=zh&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(400);await page.click("#growStart");await page.waitForTimeout(300);
    const res=await page.evaluate(async()=>{const C=window.__PA_FEAT__.growCore,P=()=>window.__PA_DEBUG__.peek();const p=P(),cx=p.W/2,cy=p.H/2;
