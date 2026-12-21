@@ -65,6 +65,7 @@ const T={
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
+  steerSoon:{en:'here, soon',zh:'就在这儿，快了'},steerHere:{en:'right here',zh:'就在这儿'},
   cueOr:{en:'or {g} {p} {a}',zh:'或者 {g} {p} {a}'},chainKeep:{en:'keeps the chain ×{n}',zh:'连击 ×{n}'},chainSame:{en:'same sense: the chain ends',zh:'同一种感觉，连击会断'},
   cueSoon:{en:'{h}. It starts soon here: hold Sit and gaze.',zh:'{h}。就快开始了：按住“坐下看看”。'},
   cueHere:{en:'Right here. Stand still to savour it.',zh:'就在这儿。站着别动，慢慢品。'},
@@ -421,11 +422,17 @@ function renderCueLine(){
   if(v.savour&&v.savour.id){const need=+v.savour.need||(MOM[v.savour.id]||{}).stay||40,f=Math.min(1,(+v.savour.got||0)/need);lineSteer=bar(f);
     const c=cueList.find(x=>x.id===v.savour.id);const nm=c&&c.known&&c.name?tr(c.name):(c?tr(c.hint):'');
     html='<span class="nz-cue-g">'+(CUE_GLYPH[(MOM[v.savour.id]||{}).sense]||'✨')+'</span><span class="nz-cue-t"><b>'+esc(t('savouring'))+'</b> <span class="nz-bar" aria-label="'+Math.round(f*100)+'%">'+bar(f)+'</span> <small>'+esc(t('stayStill'))+'</small>'+(nm?'<br><small>'+esc(nm)+'</small>':'')+'</span>';}
-  else if(lastCaught&&performance.now()-lastCaught.at<4500)html='<span class="nz-cue-g">★</span><span class="nz-cue-t"><b>'+esc(fmt('caught',{m:mName(lastCaught.id)}))+'</b></span>';
+  else if(lastCaught&&performance.now()-lastCaught.at<4500){
+    // the savoured toast keeps steering: where the next moment is, or that it is right here
+    const hc=cueList.find(c=>c.x===pos.x&&c.y===pos.y&&c.catchable!==false),tc=hc?null:topCue();
+    lineSteer=hc?(CUE_GLYPH[hc.sense]||'')+' '+t(hc.phase==='coming'?'steerSoon':'steerHere'):tc?(CUE_GLYPH[tc.sense]||'')+' '+(ARROW[tc.dir]||'')+' '+(tc.dist===1?t('tile1'):fmt('tiles',{n:tc.dist})):'';
+    html='<span class="nz-cue-g">★</span><span class="nz-cue-t"><b>'+esc(fmt('caught',{m:mName(lastCaught.id)}))+'</b></span>';}
   else if(v.t>=sunset&&!isHome()){const d=Math.abs(map.home.x-pos.x)+Math.abs(map.home.y-pos.y);const a=ARROW[dir8(pos,map.home)]||'';lineSteer='🏠 '+a+' '+(d===1?t('tile1'):fmt('tiles',{n:d}));
     html='<span class="nz-cue-t"><b>'+esc(fmt(v.t>=sunset+90?'homeCueOut':'homeCue',{a,n:d===1?t('tile1'):fmt('tiles',{n:d})}))+'</b></span>';}
   else{
     const here=cueList.find(c=>c.x===pos.x&&c.y===pos.y);
+    // the toast chip still steers when the next moment is on this very tile: it says so instead of an arrow
+    if(here)lineSteer=(CUE_GLYPH[here.sense]||'')+' '+t(here.phase==='coming'?'steerSoon':'steerHere');
     if(here&&here.phase==='coming')html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(fmt('cueSoon',{h:tr(here.hint)}))+'</span>';
     else if(here)html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(t('cueHere'))+'</span>';
     else{const c=topCue();
