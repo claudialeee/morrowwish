@@ -4,7 +4,7 @@ export const REGIONAL_BOSSES=Object.freeze({
  sky:{region:"sky",point:[.67,.50],optional:true,ending:true,name:["裂风幻兽","Riftwind Wyrm"],clue:["云海有异常风声。留意侧风与预警光带。","A strange wind stirs above the clouds. Watch the crosswind and marked lanes."],reward:[75,4,50],hp:1.14},
  library:{region:"library",point:[.76,.40],scene:"library:M-02",op:"battle:mirror-guardian",name:["镜中幻灵","Mirror Wraith"],clue:["它会复制投射技能的属性与弹道。改变招式，避开镜影反击。","It copies projectile skill elements and trajectories. Change attacks and dodge the mirrored strike."],reward:[55,3,38],hp:1.02},
  starfall:{region:"starfall",point:[.84,.33],scene:"starfall:F-04",op:"battle:star-guardian",name:["星蚀幻灵","Eclipse Wraith"],clue:["前半场使用光系，生命值降至一半时转为暗系。暗系克制光相，光系克制暗相。避开星轨标记。","It starts in light and shifts to dark below half health. Dark counters light, and light counters dark. Dodge the marked orbits."],reward:[80,5,55],hp:1.16},
- tidecave:{region:"harbor",point:[.837,.61],optional:true,ending:false,name:["学舌兽","Mockingtongue"],clue:["它会学你的铃声。先响的灰色假铃别答，等金色的那一声。","It mimics your bell. Ignore the grey fake that rings first; answer the gold one."],reward:[70,4,50],hp:1.9},
+ tidecave:{region:"harbor",point:[.80,.682],optional:true,ending:false,name:["学舌兽","Mockingtongue"],clue:["它会学你的铃声。先响的灰色假铃别答，等金色的那一声。","It mimics your bell. Ignore the grey fake that rings first; answer the gold one."],reward:[70,4,50],hp:1.9},
  mastery:{region:"starfall",point:[.41,.58],optional:true,ending:true,name:["星轨大师试炼","Orbital Master Trial"],clue:["终局试炼：光相封锁纵向星轨，暗相封锁横向星轨。进入未标记的安全带，抓住破绽反击。","Postgame trial: light seals vertical lanes; dark seals horizontal lanes. Move into the unmarked safe lane, then counter."],reward:[150,8,90],hp:1.65}
 });
 // Authored chapter pacing. HP scales with active party health; later chapters

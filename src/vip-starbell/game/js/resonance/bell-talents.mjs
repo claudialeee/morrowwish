@@ -15,7 +15,7 @@ export const PATHS=Object.freeze([
  {id:"harmony",name:["合铃","Harmony"],color:"#c7b4f0",talents:[
   {id:"two-voices",name:["双声","Two Voices"],text:["伙伴专长每场能用两次（原来一次）；回响后，下一下攻击多 40% 伤害。","Companion talents fire twice per battle (was once); the next hit after an echo deals +40%."],luna:[["一只铃响不远，两只就不一样了。","One bell doesn't carry far. Two is different."],["一人一半，所以要两声。","One each. That's why it takes two."]]},
   {id:"in-tune",name:["同频","In Tune"],text:["场上两只猫生命都在一半以上时，伤害 +12%。","While both cats on the field are above half HP, they deal 12% more."],luna:[["音对上了，力气也对上了。","When the notes match, so does the strength."],["我们以前就是这样，一个眼神就够。","That's how we were. One look was enough."]]},
-  {id:"chorus",name:["合鸣","Chorus"],text:["和弦时，伙伴专长再触发一次，两只猫各回 10% 生命。","A chord re-fires the companions' talents and heals the pair 10%."],luna:[["大家一起响，才叫合鸣。","It's only a chorus when everyone rings."],["六座古铃一起响的那天，你笑了。","The day all six bells rang together, you laughed."]]},
+  {id:"chorus",name:["合鸣","Chorus"],text:["和弦时，伙伴专长可以再用一次，两只猫各回 10% 生命。","A chord lets companion talents fire again and heals the pair 10%."],luna:[["大家一起响，才叫合鸣。","It's only a chorus when everyone rings."],["六座古铃一起响的那天，你笑了。","The day all six bells rang together, you laughed."]]},
   {id:"one-heart",name:["双铃一心","One Heart"],text:["每场第一次有伙伴倒下，它会带着 30% 生命站起来。","The first partner knocked out each battle gets back up with 30% HP."],luna:[["两只铃，一颗心。","Two bells. One heart."],["你倒下的时候，我就在你旁边。这次也是。","When you fell, I was right beside you. This time too."]]}]}
 ]);
 const ALL=PATHS.flatMap(p=>p.talents.map((t,i)=>({...t,path:p.id,tier:i,gate:GATES[i]})));
@@ -26,7 +26,7 @@ const revealed=S=>(S?.resonance?.completed||[]).includes("library:M-03");
 export function talentState(S=globalThis.State?.S){
  if(!S)return null;
  let t=S.vipBellTalents;
- if(!t||typeof t!=="object"||t.v!==1)t=S.vipBellTalents={v:1,picks:[],seen:hero(S)?.level||1,respecs:0};
+ if(!t||typeof t!=="object"||t.v!==1)t=S.vipBellTalents={v:1,picks:[],seen:1,respecs:0};
  const level=hero(S)?.level||1,kept=[],tierOf={};
  for(const id of Array.isArray(t.picks)?t.picks:[]){const x=byId[id];if(!x||kept.includes(id)||x.gate>level||(tierOf[x.path]|0)!==x.tier)continue;kept.push(id);tierOf[x.path]=x.tier+1;}
  const cap=Math.max(0,level-1)+(S.vipChimes?.extra|0);
@@ -64,7 +64,7 @@ export const effects=Object.freeze({
  },
  onChord(b){
   if(!active(b,"chorus"))return;
-  b.companionTalentUses={};for(const f of b.team.filter(f=>f.alive))b.healUnit(f,f.maxhp*.10);
+  b.companionTalentUses={};b.companionTalentAt={};for(const f of b.team.filter(f=>f.alive))b.healUnit(f,f.maxhp*.10);
  }
 });
 // Battle prototype patches: damage multipliers, the ordinary-fight ult trickle, and the two KO saves.
@@ -85,8 +85,8 @@ export function installBellTalents(BP){
  BP.onFaint=function(f,...rest){
   f=f||this.me();
   if(f&&f.cat&&this.team?.includes(f)){
-   if(active(this,"last-toll")&&!f._lastToll){f._lastToll=true;f.alive=true;f.hp=1;f.inv=Math.max(f.inv||0,1.5);this.vfx?.ring?.(f.x,f.y,{r0:6,vr:300,life:.45,color:"#9fd6c8",width:5});this.game?.toast?.({zh:"守铃！还撑得住。",en:"Last Toll! Still standing."});return;}
-   if(active(this,"one-heart")&&!f.cat.protagonist&&!this._oneHeart){this._oneHeart=true;f.alive=true;f.hp=f.maxhp*.3;f.inv=Math.max(f.inv||0,1);this.vfx?.ring?.(f.x,f.y,{r0:6,vr:300,life:.45,color:"#c7b4f0",width:5});this.game?.toast?.({zh:"双铃一心！伙伴站起来了。",en:"One Heart! Your partner gets back up."});return;}
+   if(active(this,"last-toll")&&!f._lastToll){f._lastToll=true;f.alive=true;f.hp=1;f.status={};f.tags=[];f.inv=Math.max(f.inv||0,1.5);this.vfx?.ring?.(f.x,f.y,{r0:6,vr:300,life:.45,color:"#9fd6c8",width:5});this.game?.toast?.({zh:"守铃！还撑得住。",en:"Last Toll! Still standing."});return;}
+   if(active(this,"one-heart")&&!f.cat.protagonist&&!this._oneHeart){this._oneHeart=true;f.alive=true;f.hp=f.maxhp*.3;f.status={};f.tags=[];f.inv=Math.max(f.inv||0,1);this.vfx?.ring?.(f.x,f.y,{r0:6,vr:300,life:.45,color:"#c7b4f0",width:5});this.game?.toast?.({zh:"双铃一心！伙伴站起来了。",en:"One Heart! Your partner gets back up."});return;}
   }
   return faint.call(this,f,...rest);
  };
@@ -100,7 +100,9 @@ function picker(){
  Object.assign(root.style,{position:"fixed",inset:"0",zIndex:"90",display:"grid",placeItems:"center",background:"rgba(20,16,34,.82)",padding:"12px",overflowY:"auto"});
  const panel=document.createElement("div");Object.assign(panel.style,{width:"min(560px,100%)",background:"#2b2140",color:"#f8efd8",borderRadius:"18px",padding:"16px",boxShadow:"0 10px 40px rgba(0,0,0,.4)"});
  root.append(panel);document.body.append(root);open=root;
- const close=()=>{t.seen=hero(S)?.level||1;globalThis.State?.save?.();window.removeEventListener("morrowwish-language-change",render);root.remove();open=null;window.dispatchEvent(new CustomEvent("starbell-vip-talents"));};
+ const drop=()=>{window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",drop);root.remove();open=null;window.dispatchEvent(new CustomEvent("starbell-vip-talents"));};
+ const close=()=>{if(globalThis.State?.S===S){t.seen=hero(S)?.level||1;globalThis.State.save?.();}drop();};
+ root.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();}});
  function render(){
   if(globalThis.State?.S!==S){close();return;}
   const list=offers(S),left=points(S);panel.replaceChildren();
@@ -113,19 +115,19 @@ function picker(){
    card.style.cssText=`text-align:left;border:2px solid ${p.color};border-radius:14px;background:#3a2d55;color:inherit;padding:10px;min-height:44px;cursor:pointer;font:inherit`;
    card.innerHTML='<small></small><b style="display:block;font-size:1.05rem;margin:2px 0 4px"></b><span style="display:block;font-size:.88rem;line-height:1.45"></span><i style="display:block;margin-top:6px;font-size:.82rem;opacity:.85"></i>';
    card.querySelector("small").textContent=tr(p.name)+" · "+tr(["第","Tier "])+(x.tier+1)+tr(["阶",""]);card.querySelector("b").textContent=tr(x.name);card.querySelector("span").textContent=tr(x.text);card.querySelector("i").textContent=tr(["暮铃：","Luna: "])+tr(x.luna[shown]);
-   card.onclick=()=>{if(pick(x.id)){window.__game?.toast?.({zh:"铃纹：「"+x.name[0]+"」",en:"Bell talent: "+x.name[1]});if(!points(S)||!offers(S).length)close();else render();}};
+   card.onclick=()=>{if(globalThis.State?.S!==S){drop();return;}if(pick(x.id)){window.__game?.toast?.({zh:"铃纹：「"+x.name[0]+"」",en:"Bell talent: "+x.name[1]});if(!points(S)||!offers(S).length)close();else render();}};
    grid.append(card);
   }
   const later=document.createElement("button");later.type="button";later.style.cssText="display:block;margin:12px auto 0;min-height:44px;padding:8px 24px;border-radius:999px;border:1px solid #f8efd8;background:transparent;color:inherit;font:inherit;cursor:pointer";
   later.textContent=left&&list.length?tr(["以后再选","Decide later"]):tr(["好","OK"]);later.onclick=close;panel.append(later);
  }
- window.addEventListener("morrowwish-language-change",render);render();panel.querySelector("button")?.focus();
+ window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",drop);render();panel.querySelector("button")?.focus();
 }
 export function openTalentPicker(){picker();}
 // Checks after result cards and on the map or in the garden, so every XP path is covered.
 function check(){
  const S=globalThis.State?.S,g=window.__game;if(!S||open||!g||!["map","yard"].includes(g.scene))return;
- if(document.querySelector("#panel.open,.cb-story-overlay,.res-chapter-cinematic"))return;
+ if(document.querySelector("#panel.open,.cb-story-overlay,.res-chapter-cinematic")||window.ResonanceBook?.canOpen?.()===false)return;
  const t=talentState(S),level=hero(S)?.level||1;
  if(level>t.seen&&points(S)&&offers(S).length)picker();
  else if(level>t.seen)t.seen=level;

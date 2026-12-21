@@ -8,17 +8,19 @@ const src=fs.readFileSync(file,'utf8');
 const start=src.indexOf(' // Twin-Chime Echo (VIP)'),end=src.indexOf(' // Bell Rating (VIP)');
 assert.ok(start>0&&end>start,'echo block markers are missing');
 let clock=0;
-const api=new Function('env',`const {notice,paintHud,useSupport,cinematicActive,chime,chord,unlockEcho,applyRegionalKeepsake,living,clamp,tr,window,document,performance,localStorage,navigator,bellTalents}=env;
+const BASE_TALENTS={echoUlt:()=>0,perfectPct:()=>.03,lateWiden:()=>0,chordAt:()=>3,chordUlt:()=>100,onEcho(){},onChord(){}};
+const makeApi=bellTalents=>new Function('env',`const {notice,paintHud,useSupport,cinematicActive,chime,chord,unlockEcho,applyRegionalKeepsake,living,clamp,tr,window,document,performance,localStorage,navigator,bellTalents}=env;
 ${src.slice(start,end)}
 return {echoState,echoClock,echoTick,echoTap};`)({
   notice(){},paintHud(){},cinematicActive:()=>false,chime(){},chord(){},unlockEcho(){},applyRegionalKeepsake(){},
-  // No talents picked: the base echo rules.
-  bellTalents:{echoUlt:()=>0,perfectPct:()=>.03,lateWiden:()=>0,chordAt:()=>3,chordUlt:()=>100,onEcho(){},onChord(){}},
+  bellTalents,
   useSupport(b){const r=b.regionalCombat;if(!r.supportAvailable||r.supportUsed||!r.cast)return false;r.supportUsed=true;r.cast=null;return true;},
   living:b=>b.team,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),tr:x=>x[1],
   window:{addEventListener(){},State:{S:{}}},document:{getElementById:()=>null},performance:{now:()=>clock},
   localStorage:{getItem:()=>'1',setItem(){}},navigator:{}
 });
+// No talents picked: the base echo rules. The real talent effects are run further down.
+let api=makeApi(BASE_TALENTS);
 
 function battle(){
   const b={t:0,done:false,autoMode:false,game:{battleHelpOpen:false},team:[{x:0,y:0}],ult:0,gainUlt(n){this.ult=Math.min(100,this.ult+n);},
@@ -66,7 +68,7 @@ const b=battle();cast(b,0,{cracked:true});
 assert.deepEqual([stats(b).hits,stats(b).eligible],[0,0],'cracked bells are not echoes');
 });
 // Mockingtongue: a counterfeit chime rings 250 ms early; early tolerance on its casts is 100 ms.
-const mock=hp=>{const b=battle();b.libraryEncounter={bossId:'tidecave'};b.liveEnemies=()=>[{x:0,y:0,hp,maxhp:100,dmg:10,element:'water'}];return b;};
+const mock=hp=>{const b=battle(),e={x:0,y:0,hp,maxhp:100,dmg:10,element:'water'};b.libraryEncounter={bossId:'tidecave'};b.liveEnemies=()=>[e];b.enemy=e;return b;};
 check('Decoy casts: answering the counterfeit misses, 100 ms early still hits.',()=>{
 const b=mock(90);cast(b,-90,{decoy:true});assert.equal(stats(b).hits,1,'-90 ms on a decoy cast hits');
 cast(b,-120,{decoy:true});assert.equal(stats(b).misses,1,'-120 ms on a decoy cast misses');
@@ -77,6 +79,7 @@ check('From phase 2 the counterfeit steals a note; a perfect echo takes one back
 const b=mock(50);cast(b,-250,{decoy:true});cast(b,-250,{decoy:true});assert.equal(stats(b).stolen,2,'two counterfeit answers steal two notes');
 cast(b,0);assert.equal(stats(b).stolen,1,'a perfect echo takes one back');
 for(let i=0;i<5;i++)cast(b,-250,{decoy:true});assert.equal(stats(b).stolen,3,'at most three stolen notes');
+assert.ok(Math.abs(b.enemy.dmg-13)<1e-9,'three stolen notes give the guardian +30% damage');
 });
 if(failed.length){console.error('VIP Starbell echo rules failed:\n- '+failed.join('\n- '));process.exit(1);}
 console.log('VIP Starbell echo rules pass: on-time chord, late and early misses, ignored casts, cracked bells, Mockingtongue decoys.');
@@ -342,17 +345,20 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   S3.vipBellTalents.picks.push('bogus');T.talentState(S3);assert.deepEqual(S3.vipBellTalents.picks,['clear-note'],'unknown picks are dropped');
   // Bell Score: echoes need their scene and 3 chimes; extra points cost 4 then 7, at most two.
   const bal=S3.vipChimes.bal;
-  assert.equal(B.buyEcho('first-bell',S3),false,'an echo waits for its scene');
+  assert.equal(B.buyEcho('tide-promise',S3),false,'an echo waits for its scene');
   S3.resonance.completed.push('harbor:H-04','harbor:H-05');
-  assert.equal(B.buyEcho('first-bell',S3),true);assert.equal(S3.vipChimes.bal,bal-3);assert.equal(B.buyEcho('first-bell',S3),false,'an echo is bought once');
+  assert.equal(B.buyEcho('first-bell',S3),false,'#1 is Mockingtongue\'s gift, never sold');
+  assert.equal(C.grantMemory('first-bell'),true);assert.equal(C.grantMemory('first-bell'),false,'the gift is given once');
+  assert.equal(B.buyEcho('tide-promise',S3),true);assert.equal(S3.vipChimes.bal,bal-3);assert.equal(B.buyEcho('tide-promise',S3),false,'an echo is bought once');
   assert.equal(B.buyEcho('two-cans',S3),false,'#5 waits for M-03');
   S3.vipChimes.bal=20;assert.equal(B.extraCost(S3),4);assert.equal(B.buyExtra(S3),true);assert.equal(B.extraCost(S3),7);assert.equal(B.buyExtra(S3),true);
   assert.equal(B.extraCost(S3),null);assert.equal(B.buyExtra(S3),false,'at most two extra points');assert.equal(S3.vipChimes.bal,9);
   assert.equal(T.points(S3),3,'level 3 plus two extras, one picked');
   S3.vipChimes.extra=9;C.chimeState(S3);assert.equal(S3.vipChimes.extra,2,'extras are capped at two');
   const save=globalThis.State.save;globalThis.State.save=()=>({ok:false});
-  assert.equal(B.buyEcho('tide-promise',S3),false,'a failed save rolls the purchase back');
-  globalThis.State.save=save;assert.equal(S3.vipChimes.bal,9);assert.ok(!S3.vipChimes.memories.includes('tide-promise'));
+  assert.equal(B.buyEcho('root-nap',S3),false,'a failed save rolls the purchase back');
+  S3.vipChimes.credited={};const total=S3.vipChimes.total;assert.equal(C.bonusChimes('again',2),0,'a failed save rolls a bonus back');
+  globalThis.State.save=save;assert.equal(S3.vipChimes.bal,9);assert.equal(S3.vipChimes.total,total);assert.ok(!S3.vipChimes.memories.includes('root-nap')&&!('bonus:again' in S3.vipChimes.credited));
   // Before M-03 nothing names either cat or ties them to the player.
   const NAMES=/暮铃|Luna|小曦|Sunny|守铃者|Bellkeeper|小铃|little bell/i;
   for(const v of B.VIGNETTES){
@@ -361,6 +367,18 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   }
   assert.ok(B.VIGNETTES.slice(4).every(v=>['library:M-03','library:M-04','starfall:F-05','finale:B-04'].includes(v.scene)),'#5-#8 open only after M-03');
   S3.resonance.completed.push('library:M-03');assert.match(B.echoLines(B.VIGNETTES[0],S3).map(l=>l.zh).join(''),/暮铃/,'names appear after M-03');
+  // The echo block runs with the real talent effects: Clear Note, Quick Chord and Steady Ear change what the player feels.
+  assert.deepEqual(Object.keys(BASE_TALENTS).filter(k=>typeof T.effects[k]!=='function'),[],'the test stub mirrors real effect names');
+  api=makeApi(T.effects);
+  const hero=()=>{const b=battle();b.team=[{x:0,y:0,alive:true,hp:100,maxhp:100,cat:{protagonist:true}}];b.healUnit=()=>{};b.hits=[];b.hurtEnemy=(e,d)=>b.hits.push(d);return b;};
+  S3.cats[0].level=7;S3.vipBellTalents.picks=['clear-note','lingering','quick-chord'];
+  let h=hero();cast(h,0);assert.equal(h.ult,20,'Clear Note: an echo gives 20 ult');assert.deepEqual(h.hits,[6],'Clear Note: a perfect echo deals 6% max HP');
+  cast(h,30);assert.equal(stats(h).chords,1,'Quick Chord: two echoes ring the chord');
+  S3.vipBellTalents.picks=['shroud','steady-ear'];
+  h=hero();cast(h,220);assert.equal(stats(h).hits,1,'Steady Ear: +220 ms late still answers');
+  S3.vipBellTalents.picks=[];h=hero();cast(h,220);assert.equal(stats(h).hits,0,'without Steady Ear +220 ms is late');
+  h=hero();h.team[0].cat.protagonist=false;S3.vipBellTalents.picks=['clear-note'];cast(h,0);assert.equal(h.ult,10,'talents need the protagonist on the field');
+  api=makeApi(BASE_TALENTS);
   // Mockingtongue is wired into every id-keyed boss table.
   const bosses=fs.readFileSync(fileURLToPath(new URL(base+'regional-bosses.mjs',import.meta.url)),'utf8');
   const maps=bosses.match(/\{\s*harbor:[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g)||[];

@@ -50,7 +50,7 @@ function attach(){
  const close=button(tr("关闭","Close"),dismiss,"rb-close");close.setAttribute("aria-label",tr("关闭星月之书","Close Resonance Book"));
  mast.append(book,home,close);n.append(mast);const wallet=node("div","rb-wallet");wallet.append(stat(tr("金币","Coins"),Math.max(0,Number(state().coins)||0)),stat(tr("小鱼干","Fish"),Math.max(0,Number(state().fish)||0)));n.append(wallet);
  const nav=node("nav","rb-tabs");nav.setAttribute("aria-label",tr("养成分类","Companion categories"));
- for(const [id,zh,en] of tabs){const b=button(tr(zh,en),()=>select(id),"rb-tab");b.dataset.bookTab=id;if(id==="bellscore"&&active.tab!==id){const n=unseen();if(n)b.append(node("span","rb-badge",tr(" +"+n+" 铃音"," +"+n)))}b.setAttribute("aria-current",active.tab===id?"page":"false");nav.append(b)}
+ for(const [id,zh,en] of tabs){const b=button(tr(zh,en),()=>select(id),"rb-tab");b.dataset.bookTab=id;if(id==="bellscore"&&active.tab!==id){const n=unseen();if(n){const badge=node("span","rb-badge","+"+n);badge.setAttribute("aria-label",tr(n+" 个新铃音",n+" new chimes"));b.append(badge)}}b.setAttribute("aria-current",active.tab===id?"page":"false");nav.append(b)}
  n.append(nav);card.prepend(n);
  if(active.tab==="dex"&&card.querySelector(".mastery-summary"))appendArchive(card);
  if(active.tab==="workshop"&&card.querySelector(".st-list")){

@@ -163,6 +163,7 @@ html.cb-cg #stage.rb-canonical.cb-sunlit-garden #cg-yard-dock #sg-book-entry{
 }
 
 /* VIP Bell Score */
+@media(min-width:701px) and (max-width:980px) and (min-height:501px){.rb-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .rb-badge{display:inline-block;margin-left:3px;padding:0 5px;border-radius:999px;background:#e2c487;color:#18303b;font-size:10px;line-height:16px;white-space:nowrap}
 .rb-note{margin:4px 0 8px;color:#6b5d48;font-size:13px;line-height:1.5}
 .rb-bell-talents{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-bottom:8px}

@@ -6,7 +6,7 @@ export const revealed=S=>done(S,"library:M-03");
 export const ECHO_COST=3,EXTRA_COSTS=[4,7];
 const L=(zh,en,anon)=>anon?{zh,en,anon:{zh:anon[0],en:anon[1]}}:{zh,en};
 export const VIGNETTES=[
- {id:"first-bell",scene:"harbor:H-04",hue:"#d98f5c",title:["第一只铃","The first bell"],hint:["在风铃镇驱散铃房的黑雾后","After clearing the mist at Windchime's bell house"],lines:[
+ {id:"first-bell",scene:"harbor:H-05",gift:true,hue:"#d98f5c",title:["第一只铃","The first bell"],hint:["打败潮音洞里的学舌兽","Defeat the Mockingtongue in the Tide Cave"],lines:[
   L("那年春天，暮铃在旧铃房后面捡到一块碎铜。","That spring, Luna found a scrap of bronze behind the old bell house.",["那年春天，一只猫在旧铃房后面捡到一块碎铜。","That spring, a cat found a scrap of bronze behind the old bell house."]),
   L("她磨了三个晚上，磨出一只巴掌大的小铃，送给小曦。","She filed it for three nights into a bell no bigger than a paw, and gave it to Sunny.",["她磨了三个晚上，磨出一只巴掌大的铜铃，送给另一只猫。","She filed it for three nights into a bell no bigger than a paw, and gave it to another cat."]),
   L("小曦摇了一下。屋顶上，暮铃轻轻回了一声。","Sunny gave it a shake. From the roof, Luna rang back, softly.",["铜铃摇了一下。屋顶上，有谁轻轻回了一声。","The bell gave a shake. From the roof, someone rang back, softly."]),
@@ -58,7 +58,7 @@ export function echoLines(v,S){const named=revealed(S);return v.lines.map(l=>nam
 function commit(S,apply,undo){const st=globalThis.State;apply();const r=st?.save?.();if(r&&r.ok===false){undo();return false;}return true;}
 export function buyEcho(id,S=globalThis.State?.S){
  const c=chimeState(S),v=VIGNETTES.find(x=>x.id===id);
- if(!c||!v||c.memories.includes(id)||!reached(v,S)||c.bal<ECHO_COST)return false;
+ if(!c||!v||v.gift||c.memories.includes(id)||!reached(v,S)||c.bal<ECHO_COST)return false;
  return commit(S,()=>{c.bal-=ECHO_COST;c.memories.push(id);},()=>{c.bal+=ECHO_COST;c.memories=c.memories.filter(x=>x!==id);});
 }
 export const extraCost=(S=globalThis.State?.S)=>{const c=chimeState(S);return c?EXTRA_COSTS[c.extra]??null:null;};
@@ -93,7 +93,7 @@ export function renderBellScore(host,{node,button,stat,tr,refresh}){
   const owned=c.memories.includes(v.id),open=reached(v,S),card=node("article","rb-echo"+(owned?" is-owned":""));
   card.insertAdjacentHTML("afterbegin",bellsSvg(v.hue,owned));
   if(owned){card.append(node("h4","",tr(...v.title)));const text=node("div","rb-echo-lines");for(const l of echoLines(v,S))text.append(node("p","",tr(l.zh,l.en)));card.append(text);}
-  else if(open){card.append(node("h4","",tr(...v.title)));const b=button(tr("聆听 · "+ECHO_COST+" 铃音","Listen · "+ECHO_COST+" chimes"),()=>{if(buyEcho(v.id,S))refresh();});b.disabled=c.bal<ECHO_COST;card.append(b);}
+  else if(open&&!v.gift){card.append(node("h4","",tr(...v.title)));const b=button(tr("聆听 · "+ECHO_COST+" 铃音","Listen · "+ECHO_COST+" chimes"),()=>{if(buyEcho(v.id,S))refresh();});b.disabled=c.bal<ECHO_COST;card.append(b);}
   else card.append(node("h4","",tr("还没听见","Not heard yet")),node("p","rb-note",tr(...v.hint)));
   grid.append(card);
  }

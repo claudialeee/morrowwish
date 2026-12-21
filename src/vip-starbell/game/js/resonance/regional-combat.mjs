@@ -344,7 +344,7 @@ function install(){
   for(const f of living(b))b.vfx.ring(f.x,f.y,{r0:14,vr:200,life:.6,color:"#f3dc9a",width:4});
   if(e)b.vfx.ring(e.x,e.y,{r0:20,vr:260,life:.7,color:"#f3dc9a",width:perfect?7:5});
   echoFlash(b,perfect?"perfect":"hit");
-  if(s.chain>=bellTalents.chordAt(b)){s.chain=0;s.chords++;b.gainUlt(bellTalents.chordUlt(b));bellTalents.onChord(b);chord(echoPitch[r.region]||1);notice(b,"星铃和弦！必杀已充满。","Starbell Chord! Ultimate fully charged.");}
+  if(s.chain>=bellTalents.chordAt(b)){s.chain=0;s.chords++;const gain=bellTalents.chordUlt(b);b.gainUlt(gain);bellTalents.onChord(b);chord(echoPitch[r.region]||1);if(gain>=100)notice(b,"星铃和弦！必杀已充满。","Starbell Chord! Ultimate fully charged.");else notice(b,"星铃和弦！必杀能量 +"+gain+"。","Starbell Chord! Ultimate charge +"+gain+".");}
   else notice(b,...(line||(perfect?["完美回响！攻击被抵消。","Perfect echo! The attack is cancelled."]:r.balance?["回响成功！守卫露出破绽。","Echo landed! The guardian is open."]:["回响成功！攻击被抵消。","Echo landed! The attack is cancelled."])));
   paintHud(b);
  }
@@ -403,7 +403,7 @@ function install(){
   if((r.hazardEnabled===false&&!b.postgameRuins)||!living(b).length||!b.liveEnemies().length)return;
   // A lingering arena echo exerts sustained pressure independent of the
   // automatic dodge targeting. Use ordinary damage, not an HP cap or victory gate.
-  if(r.balance?.pressure){r.pressureClock=(r.pressureClock||0)+dt;if(r.pressureClock>=3.1){r.pressureClock-=3.1;for(const f of living(b)){const low=Math.max(.35,Math.min(1,f.hp/f.maxhp/.40));b.hurtMe(f.maxhp*r.balance.pressure*low,f.x,f.y,f);b.vfx.ring(f.x,f.y,{r0:12,vr:95,life:.45,color:r.kit.color,width:3});}}}
+  if(r.balance?.pressure){r.pressureClock=(r.pressureClock||0)+dt;if(r.pressureClock>=3.1){r.pressureClock-=3.1;for(const f of living(b)){if((f.inv||0)>0)continue;const low=Math.max(.35,Math.min(1,f.hp/f.maxhp/.40));b.hurtMe(f.maxhp*r.balance.pressure*low,f.x,f.y,f);b.vfx.ring(f.x,f.y,{r0:12,vr:95,life:.45,color:r.kit.color,width:3});}}}
   if(r.recoveryUntil&&b.t>=r.recoveryUntil){r.recoveryUntil=0;paintHud(b);}
   if(r.cast){
     if(r.kit.kind==="gale"&&r.keepsakeGaleCast!==r.cast){const direction=r.cycle%2?1:-1;for(const f of living(b)){if((f.inv||0)>0)continue;f.x=clamp(f.x+direction*22*Math.min(.05,dt),32,b.W-32);}}
