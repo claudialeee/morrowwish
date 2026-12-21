@@ -282,7 +282,7 @@ var LongWayStoryApi = (function () {
         '广场上还飘着节日面包的香。大家一直拦着阿朵要方子。'),
       missed: L('Sundown came first, so Ada baked a plain loaf. It was still good, and she saved you a slice.',
         '日落先到了，阿朵就烤了个普通面包。也挺好吃，她还给你留了一块。'),
-      missedSome: L('Sundown came before {left}, so Ada baked a plain loaf with what she had. It was still good, and she saved you a slice.',
+      missedSome: L('Ada was still missing {left} at sundown, so she baked a plain loaf. It was still good, and she saved you a slice.',
         '日落前还差{left}，阿朵就用手头的东西烤了个普通面包。也挺好吃，还给你留了一块。'),
       missedEcho: L('Nobody talks about the plain loaf. Ada says the big one will be back next year, and your name is in her recipe book.',
         '没人提那个普通面包。阿朵说大面包明年再烤，她已经把你的名字写进了方子本。')
@@ -302,7 +302,7 @@ var LongWayStoryApi = (function () {
         '艾芮的新画挂进了咖啡馆。大家站在画前看，咖啡都凉了。'),
       missed: L('Iris painted her hill again, with the colours she had. It was lovely, and a little grey.',
         '艾芮又画了那座山，用的是手头的颜色。很好看，只是有点灰。'),
-      missedSome: L('Iris painted with the colours you found, but without {left} half the picture stayed grey. She likes it anyway.',
+      missedSome: L('Iris painted with the colours you found, but without {left}, half the picture stayed grey. She likes it anyway.',
         '艾芮用你找来的颜色画了，可少了{left}，画面一半还是灰的。她还是挺喜欢。'),
       missedEcho: L('The new painting can wait, Iris says. She has pinned an empty canvas by the door for next time.',
         '艾芮说新画不急。她在门边钉了块空画布，留着下回用。')
@@ -322,8 +322,8 @@ var LongWayStoryApi = (function () {
         '老谭的女儿今早给公司打电话，又请了一周假。老谭憋着不笑出来。'),
       missed: L('Tam had nowhere new to show his daughter, so they sat in his kitchen. She spent the evening on her phone.',
         '老谭没找到新地方带女儿去，两人就坐在他家厨房里。她一晚上都在看手机。'),
-      missedSome: L('Tam showed his daughter {got}, but not {left}. She was quiet for a while, then back on her phone.',
-        '老谭带女儿去了{got}，没去成{left}。她安静了一会儿，又拿起了手机。'),
+      missedSome: L('Tam showed his daughter {got}, but not {leftOr}. She was quiet for a while, then back on her phone.',
+        '老谭带女儿去了{got}，没去成{leftOr}。她安静了一会儿，又拿起了手机。'),
       missedEcho: L('A postcard from Tam\u2019s daughter: "Next time, show me more." Tam has started a list, and you are on it.',
         '老谭女儿寄来明信片：“下回多带我看看。”老谭开始列清单了，你也在上面。')
     }
@@ -406,11 +406,11 @@ var LongWayStoryApi = (function () {
   }
   function questDef(id) { var d = questDefs(); for (var i = 0; i < d.length; i++) if (d[i].id === id) return d[i]; return null; }
   function withThe(p) { return /^(the |a |an )/i.test(p.en) ? p : { en: 'the ' + p.en, zh: p.zh }; }
-  function list(parts) { // [{en,zh}] -> "a, b and c" / "a、b和c"
+  function list(parts, or) { // [{en,zh}] -> "a, b and c" (or: "a, b or c") / "a、b和c"
     if (!parts.length) return { en: '', zh: '' };
     var en = parts.map(function (p) { return p.en; }), zh = parts.map(function (p) { return p.zh; });
     var last = parts.length - 1;
-    return { en: last ? en.slice(0, last).join(', ') + ' and ' + en[last] : en[0], zh: last ? zh.slice(0, last).join('、') + '和' + zh[last] : zh[0] };
+    return { en: last ? en.slice(0, last).join(', ') + (or ? ' or ' : ' and ') + en[last] : en[0], zh: last ? zh.slice(0, last).join('、') + '和' + zh[last] : zh[0] };
   }
   // the long form ("lavender from the Garden") for asks and payoffs; the short form for what is left
   function itemLong(qid, pid) {
@@ -485,7 +485,7 @@ var LongWayStoryApi = (function () {
       if (q.justMissed || d === def.due) {
         var gotHere = def.places.filter(function (p) { return arr(q.got).indexOf(p) >= 0; });
         out.push(gotHere.length && T.missedSome
-          ? fill(T.missedSome, { left: v.left, got: list(gotHere.map(function (p) { return withThe(placeName(p)); })) })
+          ? fill(T.missedSome, { left: v.left, leftOr: list(def.places.filter(function (p) { return arr(q.got).indexOf(p) < 0; }).map(function (p) { return itemShort(def.id, p); }), true), got: list(gotHere.map(function (p) { return withThe(placeName(p)); })) })
           : T.missed);
       }
       return out;
