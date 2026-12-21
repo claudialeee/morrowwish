@@ -34,7 +34,7 @@ TRACK.MAPS=[
  {id:"m4",target:1050,name:{en:"Mystery Boxes",zh:"神秘包裹"},
   tip:{en:"A ? box shows its colour at SCAN. Set the switches after that.",zh:"问号包裹经过扫描点才显示颜色，之后再拨道岔。"},
   grid:[7,11],speed:1.22,
-  nodes:{A:{x:3,y:0,type:"spawn"},SC:{x:3,y:3,type:"scan"},
+  nodes:{A:{x:3,y:0,type:"spawn"},SC:{x:3,y:2,type:"scan"},
    S1:{x:3,y:4,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:4},
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},

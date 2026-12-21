@@ -111,7 +111,12 @@ function createMode(api){
   for(const id of Object.keys(map.nodes)){const n=map.nodes[id];if(n.type!=="scan")continue;const [x,y]=g.toPx(n.x,n.y);
    const e=edges.find(q=>q.to===id)||edges.find(q=>q.from===id),vert=e&&e.x1===e.x2;
    if(vert)line(x-bw/2+3,y,x+bw/2-3,y,STRIPE_HOT,4);else line(x,y-bw/2+3,x,y+bw/2-3,STRIPE_HOT,4);
-   txt(x,y,t().scan,Math.max(13,Math.round(cell*.24)),pl.sub);}
+  }
+ }
+ // SCAN labels draw after the parcels, so a parcel on the scan point never hides it.
+ function drawScanLabels(g){
+  for(const id of Object.keys(map.nodes)){if(map.nodes[id].type!=="scan")continue;const [x,y]=g.toPx(map.nodes[id].x,map.nodes[id].y);
+   txt(x,y,t().scan,Math.max(13,Math.round(g.cell*.24)),g.pl.sub);}
  }
  function drawSwitches(g){
   const pl=g.pl,cell=g.cell,sz=.9*cell;
@@ -210,7 +215,7 @@ function createMode(api){
   if(!sim)return;
   const g=G();
   bg();
-  drawBelts(g);drawScans(g);drawChutes(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawParcels(g);drawArrows(g);drawTruckLabels(g);hud(g);drawHint(g);
+  drawBelts(g);drawScans(g);drawChutes(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawParcels(g);drawArrows(g);drawTruckLabels(g);drawScanLabels(g);hud(g);drawHint(g);
   for(const q of pops){const size=g.pl.pop;c.font=font(size);const hw=c.measureText(q.text).width/2+8,x=Math.max(hw,Math.min(g.w-hw,q.x));
    txt(x,q.y-(1-q.life)*27,q.text,size,q.col);}
  }
