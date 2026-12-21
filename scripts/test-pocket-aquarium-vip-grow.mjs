@@ -235,6 +235,32 @@ try{
      hidden:els.filter(e=>R(e).bottom>ac.top+.5||R(e).top<R(ov).top).map(e=>e.className+":"+e.textContent.slice(0,24)),
      underTop:[...document.querySelectorAll("#overlay .kicker, #overlay h2")].filter(e=>[...document.querySelectorAll(".mw-mini-aqua-top button, .mw-mini-aqua-top a")].some(b=>{const x=R(b),y=R(e);return x.width>0&&x.bottom>y.top&&x.top<y.bottom&&x.right>y.left&&x.left<y.right;})).length,btnRows:new Set([...document.querySelectorAll("#overlay .card>.actions button")].map(b=>Math.round(b.getBoundingClientRect().top))).size};});
    check(`grow days: at ${vw}x${vh} ${lg} the Day 12 result card shows every line (${"stars, why, order and bonus rows, shells"}) above its buttons without scrolling, and its title clear of the settings buttons`,m.rows>=5&&m.why&&m.hidden.length===0&&m.underTop===0&&m.scroll<=1&&m.lang===(lg==="zh"?"zh-CN":"en"),JSON.stringify(m));});
+  // Shell helpers and per-day best (APPEAL item 5): shells buy one-day helpers on the map; a 3-star day records its food left.
+  await sec("shell helpers and best",async keep=>{const {ctx,page,errors}=await newPage({save:{...GS([0]),shells:12}});keep(ctx);page.setDefaultTimeout(5000);
+   const btn=id=>page.evaluate(id=>{const b=document.getElementById(id);return b?{dis:b.disabled,on:b.getAttribute("aria-pressed"),h:Math.round(b.getBoundingClientRect().height),t:b.textContent}:null;},id);
+   const all=async()=>({scoop:await btn("gHelp-scoop"),trade:await btn("gHelp-trade"),calm:await btn("gHelp-calm")});
+   const s0=await all();
+   check("grow days: with 12 shells the map offers one-day helpers: Extra scoop (10 shells) can be picked, Extra trade (15) and Calm water (20) are disabled, all at least 44 px tall",
+    !!s0.scoop&&!s0.scoop.dis&&s0.scoop.t==="Extra scoop: +2 food · 10 shells"&&s0.trade?.dis===true&&s0.trade.t==="Extra trade · 15 shells"&&s0.calm?.dis===true&&s0.calm.t==="Calm water: sulks come slower · 20 shells"&&[s0.scoop,s0.trade,s0.calm].every(b=>b.h>=44),JSON.stringify(s0));
+   await page.click("#gHelp-scoop");const s1=await btn("gHelp-scoop"),sh1=(await page.evaluate(()=>window.__PA_DEBUG__.save())).shells;
+   const c=await GD(page,"cfg",0);await page.click("#growStart");await page.waitForTimeout(300);
+   const p=await page.evaluate(()=>window.__PA_DEBUG__.peek()),sv=await page.evaluate(()=>window.__PA_DEBUG__.save());
+   check("grow days: a picked helper costs its shells only when the day starts: Extra scoop takes 10 shells and gives Day 1 +2 food",
+    s1.on==="true"&&sh1===12&&sv.shells===2&&Number.isFinite(c.food)&&p.stock===c.food+2&&p.stockMax===c.food+2,JSON.stringify({s1,sh1,after:sv.shells,food:c.food,stock:p.stock,max:p.stockMax}));
+   await fillDay1(page);await GD(page,"setRun",{stock:5});await ringBell(page);const b1=await page.locator("#overlay .g-best").textContent().catch(()=>"");
+   await page.click("#growRetry");await page.waitForTimeout(300);const p2=await page.evaluate(()=>window.__PA_DEBUG__.peek());
+   await fillDay1(page);await GD(page,"setRun",{stock:7});await ringBell(page);const b2=await page.locator("#overlay .g-best").textContent().catch(()=>"");
+   await page.click("#growToMap");await page.waitForTimeout(300);const mb=await page.locator("#overlay .g-best").textContent().catch(()=>""),s2=await all(),best=(await page.evaluate(()=>window.__PA_DEBUG__.save())).x.grow.best;
+   check("grow days: helpers last one day (the retry has its own food), and a 3-star day records the food left, the scoop's 2 not counted: Best 3, then New best 7 on the card and the map",
+    p2.stockMax===c.food&&b1==="Best: 3 food left"&&b2==="New best! Best: 7 food left"&&/Day 1 · 7/.test(mb)&&best?.[0]===7&&s2.scoop?.on==="false"&&!errors.length,JSON.stringify({max2:p2.stockMax,b1,b2,mb,best,s2:s2.scoop,errors}));
+   const z=await newPage({save:{...GS([0]),shells:50},lang:"zh"});try{const zp=z.page;zp.setDefaultTimeout(5000);
+    const zt=await zp.evaluate(()=>["scoop","trade","calm"].map(k=>document.getElementById("gHelp-"+k)?.textContent||""));
+    await zp.click("#gHelp-trade");await zp.click("#gHelp-calm");    await zp.click("#growStart");await zp.waitForTimeout(300);const q=await zp.evaluate(()=>window.__PA_DEBUG__.peek()),zs=await zp.evaluate(()=>window.__PA_DEBUG__.save());
+    const n0=await newPage({save:{...GS([0]),shells:50}});let base=null;try{await n0.page.click("#growStart");await n0.page.waitForTimeout(300);base=await n0.page.evaluate(()=>window.__PA_DEBUG__.peek());}finally{await n0.ctx.close();}
+    check("grow days: zh helpers read 多一勺：鱼食 +2 · 10 枚贝壳 / 多换一次 · 15 枚贝壳 / 静水：鱼更晚闹脾气 · 20 枚贝壳; Extra trade + Calm water cost 35 shells, add 1 trade and 25% patience",
+     zt[0]==="多一勺：鱼食 +2 · 10 枚贝壳"&&zt[1]==="多换一次 · 15 枚贝壳"&&zt[2]==="静水：鱼更晚闹脾气 · 20 枚贝壳"&&zs.shells===15&&q.ext.grow.trades===c.trades+1&&Math.abs(q.patience-base.patience*1.25)<1e-6&&base.ext.grow.trades===c.trades,
+     JSON.stringify({zt,shells:zs.shells,tr:q.ext.grow.trades,base:base?.ext?.grow?.trades,pat:q.patience,bpat:base?.patience}));
+   }finally{await z.ctx.close();}});
   // Day twists: Day 3 "extra" (a friend adds a line and food mid-day), Day 7 "delivery" (held-back food arrives).
   await sec("day twists",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    const {ctx,page}=await newPage({save:GS([1,1,0,0,0,0,0,0,0,0,0,0],alb)});keep(ctx);page.setDefaultTimeout(5000);
