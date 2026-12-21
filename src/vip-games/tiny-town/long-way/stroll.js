@@ -826,7 +826,7 @@ var LongWayStrollApi = (function () {
       .sort(function (a, b) { return (S.seen[a] - S.seen[b]) || (a < b ? -1 : a > b ? 1 : 0); }).slice(0, TOMORROW_MAX).sort();
     var senses = {};
     S.caught.forEach(function (id) { var m = momc().byId[id]; if (m) senses[m.sense] = (senses[m.sense] || 0) + 1; });
-    var home = isHome(S), postcard = null;
+    var home = isHome(S), postcard = null, bestBefore = P.best || 0;
     var q = questFor(S.dayIndex);
     if (q) { var qr = questRec(P, q); if (qr.state === 'open' && S.dayIndex >= q.due) { qr.state = 'missed'; S.questMissed = q.id; } }
     if (S.caught.length >= DAY_POSTCARD_MIN && S.lanternHome) {
@@ -841,7 +841,7 @@ var LongWayStrollApi = (function () {
       invite: { done: S.inviteDone, grants: clone(S.inviteGrants || []), person: S.invite ? S.invite.person : null, answer: S.inviteAnswer || null },
       tomorrow: tomorrow, postcard: postcard, met: S.met.slice(), weather: S.ctx.weather,
       journal: { got: Object.keys(P.moments).length, total: momc().list.length },
-      quest: questView(S, P)
+      quest: questView(S, P), best: bestBefore
     };
     P.yesterday = tomorrow.slice();
     P.journal.push({ day: S.dayIndex, caught: S.caught.slice(), firsts: S.firsts.slice(), points: S.points, bestCombo: S.bestCombo,
