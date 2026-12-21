@@ -513,6 +513,77 @@ window.addEventListener('blur',pause);
 window.addEventListener('resize',size);
 window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang==='en'?'en':'zh';if(n!==lang)setLang(n,true);});
 // ======== feature: gear (Shells and Tank Care) ========
+// Tank Care: spend shells on gear for the tank. 2 gear slots, 3 once Day 6 is cleared. Gear works in Days and Open Tank;
+// Daily Tide ignores it (the tide is the same for everyone). Saved as save.x.gear={own:[id],on:[id]}, checked on every read.
+Object.assign(T.en,{gearBtn:'Tank Care',gearTitle:'Tank Care',gearSummary:'Gear: {g}',gearNone:'none',gearJoin:', ',
+ gearLead:'Spend shells on gear for your tank. Gear helps in Days and Open Tank. Daily Tide ignores it: the tide is the same for everyone.',
+ gearSlots:'Slots used: {n}/{m}.',gearSlot3:'Clear Day 6 for a third slot.',gearPrice:'{n} shells',gearOwned:'Owned',gearOn:'Equipped',
+ gearBuy:'Buy',gearEquip:'Equip',gearUnequip:'Unequip',gearAria:'{v}: {g}',
+ gearPoor:'Not enough shells: {g} costs {n}.',gearFull:'All {m} slots are in use. Unequip something first.',
+ gearBought:'Bought {g}.',gearBoughtOn:'Bought and equipped {g}.',gearDidOn:'{g} equipped.',gearDidOff:'{g} unequipped.',gearAutoPop:'Auto-feeder',
+ gearItems:{tray:['Bigger tray','Holds 30 food instead of 24 and starts with 4 more.'],refill:['Faster refill','Food comes back every 1.9 s instead of 2.5 s.'],
+  filter:['Filter','Wasted food clouds the water for 12 s instead of 25 s.'],sink:['Slow-sink food','Food sinks 30% slower, so fish have longer to reach it.'],
+  auto:['Auto-feeder','Every 8 s it drops the food you hold for the hungriest fish that wants it. Uses 1 food.']}});
+Object.assign(T.zh,{gearBtn:'鱼缸养护',gearTitle:'鱼缸养护',gearSummary:'装备：{g}',gearNone:'无',gearJoin:'、',
+ gearLead:'用贝壳给鱼缸添置装备。装备在旅程和自由鱼缸里生效；每日潮汐对大家都一样，不用装备。',
+ gearSlots:'已用槽位：{n}/{m}。',gearSlot3:'通关第 6 天可解锁第三个槽位。',gearPrice:'{n} 枚贝壳',gearOwned:'已拥有',gearOn:'已装备',
+ gearBuy:'购买',gearEquip:'装上',gearUnequip:'卸下',gearAria:'{v}：{g}',
+ gearPoor:'贝壳不够：{g}要 {n} 枚。',gearFull:'{m} 个槽位都满了，先卸下一件。',
+ gearBought:'买下了{g}。',gearBoughtOn:'买下并装上了{g}。',gearDidOn:'装上了{g}。',gearDidOff:'卸下了{g}。',gearAutoPop:'自动喂食',
+ gearItems:{tray:['大号食盘','能装 30 颗鱼食（原来 24 颗），开局多 4 颗。'],refill:['快速补给','每 1.9 秒补一颗鱼食（原来 2.5 秒）。'],
+  filter:['过滤器','浪费的鱼食只让水浑 12 秒（原来 25 秒）。'],sink:['缓沉鱼食','鱼食下沉慢三成，鱼有更多时间吃到。'],
+  auto:['自动喂食器','每 8 秒把你手上的鱼食投给最饿、想吃它的鱼，每次用 1 颗。']}});
+const GEAR=[
+ {id:'tray',price:30,apply:r=>{r.stockMax=30;r.stock=Math.min(r.stockMax,r.stock+4);}},
+ {id:'refill',price:45,apply:r=>{r.refill=1.9;}},
+ {id:'filter',price:40,apply:r=>{r.settle=12;}},
+ {id:'sink',price:50,apply:r=>{r.sink=.7;}},
+ {id:'auto',price:80,apply:()=>{}}];
+const GEAR_IDS=GEAR.map(g=>g.id),gearItem=id=>GEAR.find(g=>g.id===id),gearName=id=>L().gearItems[id][0];
+const gearSlots=()=>dayStars(5)>0?3:2;
+// Whatever is saved: only known ids, no repeats, equipped gear must be owned and fit the slots.
+function gearData(){
+ const raw=save.x.gear,o=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+ const ids=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&GEAR_IDS.includes(x)))]:[];
+ const own=ids(o.own),on=ids(o.on).filter(x=>own.includes(x)).slice(0,gearSlots());
+ return save.x.gear={own,on};
+}
+gearData();
+let gearNote='';
+function gearAct(id){
+ const l=L(),g=gearData(),it=gearItem(id),name=gearName(id);
+ if(!g.own.includes(id)){
+  if(save.shells<it.price)gearNote=tr(l.gearPoor,{g:name,n:it.price});
+  else{save.shells-=it.price;g.own.push(id);const fits=g.on.length<gearSlots();if(fits)g.on.push(id);gearNote=tr(fits?l.gearBoughtOn:l.gearBought,{g:name});}
+ }else if(g.on.includes(id)){g.on.splice(g.on.indexOf(id),1);gearNote=tr(l.gearDidOff,{g:name});}
+ else if(g.on.length>=gearSlots())gearNote=tr(l.gearFull,{m:gearSlots()});
+ else{g.on.push(id);gearNote=tr(l.gearDidOn,{g:name});}
+ persist();gearScreen.render();$('gear-'+id)?.focus({preventScroll:true});
+}
+const gearScreen={render(){
+ const l=L(),g=gearData(),slots=gearSlots();
+ overlay.replaceChildren(h('div',{class:'card'},
+  h('div',{class:'kicker'},tr(l.shellsHave,{n:save.shells})),h('h2',{},l.gearTitle),h('p',{},l.gearLead),
+  h('p',{class:'small'},tr(l.gearSlots,{n:g.on.length,m:slots})+(slots<3?' '+l.gearSlot3:'')),
+  h('ul',{class:'checks gear-list'},...GEAR.map(it=>{const own=g.own.includes(it.id),on=g.on.includes(it.id),[name,effect]=l.gearItems[it.id],verb=on?l.gearUnequip:own?l.gearEquip:l.gearBuy;
+   return h('li',{class:on?'done':''},h('span',{class:'mark'},on?l.gearOn:own?l.gearOwned:tr(l.gearPrice,{n:it.price})),
+    h('span',{class:'gear-text'},h('b',{},name),' ',effect),
+    h('button',{class:'ghost',type:'button',id:'gear-'+it.id,'aria-label':tr(l.gearAria,{v:verb,g:name}),on:()=>gearAct(it.id)},verb));})),
+  h('p',{class:'small gear-msg',id:'gearMsg',role:'status','aria-live':'polite'},gearNote),
+  h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'gearBack',on:()=>{gearNote='';show(menuScreen);}},l.btnBack))));
+}};
+hook('menu',()=>{const l=L(),on=gearData().on;return[
+ h('p',{class:'small',id:'gearSummary'},tr(l.gearSummary,{g:on.length?on.map(gearName).join(l.gearJoin):l.gearNone})),
+ h('div',{class:'actions'},h('button',{class:'ghost',type:'button',id:'gearBtn',on:()=>{gearNote='';show(gearScreen);}},l.gearBtn))];});
+hook('newRun',r=>{const on=r.mode==='daily'?[]:gearData().on;r.ext.gear={on:[...on],clock:8,drops:0};for(const id of on)gearItem(id).apply(r);});
+// Auto-feeder: every 8 s of play, one pellet of the held food just above the hungriest fish that wants it (1 food).
+// Nobody wants it, or the tray is empty: it looks again a second later instead of waiting another 8 s.
+hook('update',(dt,r)=>{const g=r.ext.gear;if(!g||!g.on.includes('auto')||r.ended)return;g.clock-=dt;if(g.clock>0)return;
+ let f=null;for(const x of r.fish)if(wants(x,choice)&&(!f||x.hunger>f.hunger))f=x;
+ if(!f||r.stock<=0){g.clock=1;return;}
+ g.clock=8;g.drops++;r.stock--;if(r.stock<=0)r.dryAt=r.t;
+ const x=cap(f.x,8,W-8),y=cap(f.y-f.size-10,12,sandY()-8);
+ r.pellets.push({x,y,vx:0,vy:20,type:choice,r:5});addPop(x,y-16,L().gearAutoPop);sfx('aq_drop',choice);});
 // ======== end feature: gear ========
 // ======== feature: feast (Feast ability) ========
 // Feeding fills a Feast meter (0-100): +12 a feed, +8 more for a Quick feed, times run.feastRate (set by other features).

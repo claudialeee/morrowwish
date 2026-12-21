@@ -40,6 +40,67 @@ try{
   check("shells: the map card shows the shells you have",menu.includes("Shells: "+won),menu.match(/Shells: \d+/)?.[0]||"none");
   await ctx.close();}
  // ---- feature: gear ----
+ {const G=(own=[],on=[])=>({own,on});
+  const base=(days,shells,gear)=>({v:1,days,open:0,daily:{date:"",best:0},met:[],shells,x:gear===undefined?{}:{gear}});
+  const d3={1:{stars:3,best:100},2:{stars:1,best:80},3:{stars:1,best:80}};
+  const d6={...d3,4:{stars:1,best:80},5:{stars:1,best:80},6:{stars:1,best:80}};
+  // Short waits so a missing control fails fast; a section that throws is one FAIL and the rest still run.
+  const gearPage=async o=>{const r=await newPage(o);r.page.setDefaultTimeout(4000);return r;};
+  const sec=async(name,fn)=>{let c=null;try{await fn(x=>c=x);}catch(e){check("gear: "+name,false,String(e).split("\n")[0]);}finally{await c?.close().catch(()=>{});}};
+  // Buying deducts shells, persists across a reload and keeps focus on the same control.
+  await sec("buy, persist and focus",async keep=>{const {ctx,page,saved}=await gearPage({save:base(d3,200)});keep(ctx);
+   const menu=await page.textContent("#overlay");
+   await page.click("#gearBtn");const card=await page.textContent("#overlay");
+   check("gear: the map card has a Tank Care button and a gear summary line",/Gear: none/.test(menu)&&/Tank Care/.test(card),menu.match(/Gear: [^·]*/)?.[0]||"no summary");
+   check("gear: the Tank Care card lists shells, each item with price, and says gear is off in Daily Tide",card.includes("Shells: 200")&&/Bigger tray/.test(card)&&/Auto-feeder/.test(card)&&/80/.test(card)&&/Daily Tide/.test(card),card.slice(0,160));
+   await page.click("#gear-tray");const s=await saved();const focus=await page.evaluate(()=>document.activeElement?.id);
+   const card2=await page.textContent("#overlay");
+   check("gear: buying the Bigger tray costs 30 shells, owns and equips it, and keeps focus on its button",s.shells===170&&s.x?.gear?.own?.includes("tray")&&s.x.gear.on.includes("tray")&&card2.includes("Shells: 170")&&focus==="gear-tray",`shells=${s.shells} gear=${JSON.stringify(s.x?.gear)} focus=${focus}`);
+   await page.click("#gearBack");const menu2=await page.textContent("#overlay");
+   check("gear: Back returns to the map, whose summary names the equipped gear",/Gear: Bigger tray/.test(menu2)&&await page.locator("#start").count()===1,menu2.match(/Gear: [^·]*/)?.[0]||"none");
+   await page.reload({waitUntil:"load"});await page.waitForTimeout(400);const s2=await saved();
+   check("gear: the purchase persists after a reload",s2.shells===170&&s2.x?.gear?.own?.includes("tray"),JSON.stringify(s2.x));});
+  await sec("too few shells",async keep=>{const {ctx,page,saved}=await gearPage({save:base(d3,20)});keep(ctx);
+   await page.click("#gearBtn");await page.click("#gear-tray");const s=await saved();const msg=await page.textContent("#gearMsg");
+   check("gear: buying without enough shells is refused with a message",s.shells===20&&!(s.x?.gear?.own||[]).length&&/shells/i.test(msg),`shells=${s.shells} msg=${msg}`);});
+  // Slots: 2 before Day 6 is cleared, 3 after.
+  await sec("2 slots",async keep=>{const {ctx,page,saved}=await gearPage({save:base(d3,0,G(["tray","refill","filter","sink"],[]))});keep(ctx);
+   await page.click("#gearBtn");for(const id of ["tray","refill","filter"])await page.click("#gear-"+id);
+   const s=await saved();const msg=await page.textContent("#gearMsg");
+   check("gear: only 2 gear slots before Day 6; a third equip is refused with a message",JSON.stringify(s.x.gear.on)==='["tray","refill"]'&&/slot/i.test(msg),`on=${JSON.stringify(s.x.gear.on)} msg=${msg}`);
+   await page.click("#gear-tray");const s2=await saved();
+   check("gear: Unequip frees a slot",JSON.stringify(s2.x.gear.on)==='["refill"]',JSON.stringify(s2.x.gear.on));});
+  await sec("3 slots",async keep=>{const {ctx,page,saved}=await gearPage({save:base(d6,0,G(["tray","refill","filter","sink"],[]))});keep(ctx);
+   await page.click("#gearBtn");const card=await page.textContent("#overlay");
+   for(const id of ["tray","refill","filter","sink"])await page.click("#gear-"+id);
+   const s=await saved();
+   check("gear: 3 gear slots once Day 6 is cleared; a fourth is refused",s.x.gear.on.length===3&&!s.x.gear.on.includes("sink")&&/3/.test(card.match(/Slots[^.]*/)?.[0]||""),`on=${JSON.stringify(s.x.gear.on)} ${card.match(/Slots[^.]*/)?.[0]}`);});
+  // Equipped gear really changes a Day and an Open Tank run; Daily Tide ignores it.
+  await sec("gear changes runs",async keep=>{const {ctx,page,errors,peek}=await gearPage({save:base(d6,0,G(["tray","filter","refill","sink"],["tray","filter","refill"]))});keep(ctx);
+   await page.click("#start");const p=await peek();
+   check("gear: in a Day the Bigger tray, Filter and Faster refill change the run (stockMax 30, stock 24, settle 12, refill 1.9)",p.stockMax===30&&p.stock>=24&&p.settle===12&&p.refill===1.9&&p.sink===1,`stockMax=${p.stockMax} stock=${p.stock} settle=${p.settle} refill=${p.refill} sink=${p.sink}`);
+   await page.keyboard.press("Escape");await page.getByRole("button",{name:"Journey map"}).click();
+   await page.click("#gearBtn");await page.click("#gear-refill");await page.click("#gear-sink");await page.click("#gearBack");
+   await page.click("#openBtn");const o=await peek();
+   check("gear: in Open Tank the Slow-sink food changes the run (sink 0.7)",o.mode==="open"&&o.sink===0.7&&o.stockMax===30&&o.refill===2.5,`mode=${o.mode} sink=${o.sink} stockMax=${o.stockMax} refill=${o.refill}`);
+   await page.keyboard.press("Escape");await page.getByRole("button",{name:"Journey map"}).click();
+   await page.click("#dailyBtn");const d=await peek();
+   check("gear: Daily Tide ignores gear (stockMax 24, sink 1, settle 25, refill 2.5)",d.mode==="daily"&&d.stockMax===24&&d.sink===1&&d.settle===25&&d.refill===2.5&&d.stock<=20,`mode=${d.mode} stockMax=${d.stockMax} sink=${d.sink} settle=${d.settle} refill=${d.refill}`);
+   check("gear: no page errors while switching gear and modes",!errors.length,errors.join(" | "));});
+  // The Auto-feeder drops food with no taps; without it nothing is dropped.
+  await sec("auto-feeder",async keep=>{const {ctx,page,errors,peek}=await gearPage({save:base(d3,0,G(["auto"],["auto"])),query:"&pa_speed=4"});keep(ctx);
+   await page.click("#start");await page.waitForTimeout(14000);const p=await peek();
+   check("gear: the Auto-feeder drops food for a hungry fish with no taps",(p.ext.gear?.drops||0)>=2&&p.fed>=1&&!errors.length,`state=${p.state} t=${p.t?.toFixed(1)} drops=${p.ext.gear?.drops} fed=${p.fed} stock=${p.stock} errors=${errors.length}`);});
+  await sec("no auto-feeder",async keep=>{const {ctx,page,peek}=await gearPage({save:base(d3,0,G(["tray"],["tray"])),query:"&pa_speed=4"});keep(ctx);
+   await page.click("#start");await page.waitForTimeout(9000);const p=await peek();
+   check("gear: without the Auto-feeder nothing is dropped untapped",p.fed===0&&!(p.ext.gear?.drops>0),`fed=${p.fed} drops=${p.ext.gear?.drops}`);});
+  // Hostile saved gear loads without errors and is cleaned.
+  for(const bad of [5,"x",null,[],{own:"tray",on:{}},{own:[1,null,{},"__proto__","constructor","tray","tray"],on:["tray","nope",7]},{own:["tray","refill","filter","sink","auto"],on:["tray","refill","filter","sink","auto"]},{own:["tray"],on:["auto"]}])
+   await sec("hostile saved gear "+JSON.stringify(bad),async keep=>{const {ctx,page,errors,saved,peek}=await gearPage({save:base(d3,"12",bad)});keep(ctx);
+    await page.click("#gearBtn");await page.click("#gearBack");await page.click("#start");const p=await peek();const s=await saved();const g=s.x.gear;
+    const ok=!errors.length&&p&&p.state==="playing"&&g&&Array.isArray(g.own)&&Array.isArray(g.on)&&g.on.length<=2&&g.on.every(i=>g.own.includes(i))&&new Set(g.own).size===g.own.length&&g.own.every(i=>["tray","refill","filter","sink","auto"].includes(i));
+    check("gear: hostile saved gear "+JSON.stringify(bad)+" loads cleanly",ok,`errors=${errors.join("|")} gear=${JSON.stringify(g)}`);});
+ }
  // ---- end feature: gear ----
  // ---- feature: feast ----
  {const feastOf=p=>p&&p.ext&&p.ext.feast||{};

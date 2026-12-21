@@ -105,6 +105,11 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 }
 @media(prefers-reduced-motion:reduce){.pop{animation:fade .9s ease-out forwards}@keyframes fade{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}}
 /* ==== feature: gear ==== */
+/* Each item: its name and effect on one row, then its state and its button. */
+.gear-list li{flex-wrap:wrap;align-items:center;padding:6px 0}
+.gear-list .gear-text{order:-1;flex:1 1 100%}
+.gear-list button{flex:0 0 auto;margin-left:auto;min-height:44px;padding:8px 16px}
+.gear-msg{min-height:1.5em}
 /* ==== end feature: gear ==== */
 /* ==== feature: feast ==== */
 /* Feast: the held food's button reads "Feast!" in place of its name while the meter is full (text only). */
