@@ -138,7 +138,7 @@ export function createExplorer(bridge,region,{deferForestMelody=false,deferHarbo
  function traceTide(index){const step=bridge.tideStep();if(!step||step.index!==index||!near(step.point)||puzzle)return {ok:false,reason:"walk-to-tide"};return bridge.traceTide(index,bridge.capture());}
  function traceScent(index){const step=bridge.scentStep();if(!step||step.index!==index||!near(step.point))return {ok:false,reason:"walk-to-scent"};return bridge.traceScent(index,bridge.capture());}
  function startHomeRepair(){
-  const q=bridge.homeQuest(region);if(!q||q.repaired||!near(q.point)||puzzle)return {ok:false,reason:"postgame-repair-unavailable"};
+  const q=bridge.homeQuest(region);if(q?.held)return {ok:false,reason:"gran-needs-time"};if(!q||q.repaired||!near(q.point)||puzzle)return {ok:false,reason:"postgame-repair-unavailable"};
   active={homeRepair:true,token:bridge.capture(),adventureAction:adventureActions};if(adventureActions)return complete();puzzle=createPuzzle("repair:"+region);return puzzle?{ok:true,puzzle:true}:{ok:false,reason:"unimplemented"};
  }
  function meetHomeResident(id){

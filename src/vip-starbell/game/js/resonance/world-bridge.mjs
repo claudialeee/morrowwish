@@ -42,6 +42,12 @@ const homeLetters={
  starfall:{point:[.92,.30],letter:["星芽、砾川：以前我只信星铃。现在我想帮六个地方的古铃一起调音，让每个地方都能自己回应。", "Nova, Flint: I used to trust only the Star Bell. Now I want to help tune the old bells in all six lands, so each place can answer for itself."],reply:[["星芽：每次调音，都要告诉邻居一声。", "Nova: Every time we tune, we tell the neighbours."],["砾川：我会带商队路过花园。到时见！", "Flint: I'll bring the caravan past the garden. See you there!"]]}
 };
 const homeVisitKey=(region,id)=>"postgame:visit:"+region+":"+id;
+// Gran's letter (E-02). "space": the engine holds it (gran-needs-time) until another region's postgame step, so the harbor
+// repair refuses before its puzzle opens. "help": the engine records it the moment the story ends, so the repair and its
+// root-save reward never happen in the world; the 25 coins and 2 fish are paid once, on the next region entry.
+// GRAN_PAID marks the reward paid on either path, so it is never given twice.
+export const GRAN_PAID="postgame:letter-harbor:paid";
+const paidGran=w=>({...w,interactions:{...(w.interactions||{}),[GRAN_PAID]:true}});
 export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(State)}={}){
  let cachedRoot,cachedStory,cachedApi,cachedView;
  function view(){const api=resolveNarrative();if(!api?.view)throw Error("Canonical narrative host not mounted");const root=State.S;if(cachedRoot===root&&cachedStory===root.resonance&&cachedApi===api&&cachedView)return cachedView;cachedRoot=root;cachedStory=root.resonance;cachedApi=api;return cachedView=api.view();}
@@ -54,6 +60,7 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
   if(!r?.ok||State.S!==root){if(old===undefined)delete root.resonanceExploration;else root.resonanceExploration=old;root.coins=coins;root.fish=fish;cachedRoot=null;return fail(r?.reason||"slot-changed");}
   cachedRoot=null;return {...r,ok:true,reward};
  }
+ function granGift(story){return story.ending&&story.postgame?.includes("postgame:letter-harbor")&&State.S.resonance?.choices?.["epilogue:E-02"]==="help"&&!world().interactions[GRAN_PAID]?{coins:25,fish:2}:null;}
  function enter(region,arrival=null){
   const story=view();
   if(arrival!==null&&(!Array.isArray(arrival)||arrival.length!==2||arrival.some(n=>!Number.isFinite(n)||n<0||n>1)))return fail("invalid-position");
@@ -62,7 +69,7 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
   if(!campaign.regions.includes(region)||!story.regions.includes(region))return fail("region-locked");
   if(globalThis.window?.__STARBELL_DEVELOPER__&&story.current?.id==="prologue:P-05")return physical(arrive);
   const departure=region==="harbor"&&story.current?.id==="prologue:P-05"&&story.objective.includes("travel:harbor");
-  if(!departure)return physical(arrive);
+  if(!departure){const gift=granGift(story);return gift?physical(w=>paidGran(arrive(w)),gift):physical(arrive);}
   if(story.cursor<story.current.lines.length)return fail("departure-dialogue-pending");
   const api=resolveNarrative();
   return api.evidence({sceneId:story.current.id,operation:"travel:harbor",region,verified:true,token:api.capture()},
@@ -100,14 +107,15 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
   const letter=campaign.side.find(q=>q.id==="postgame:letter-"+region),reunion=campaign.side.find(q=>q.id==="postgame:reunion-"+region);
   if(v.postgame.includes(reunion.id))return null;
   const actors=Object.values(campaign.cast).filter(n=>n.region===region).map((n,i)=>({id:n.id,reply:spec.reply[i],visited:!!w.interactions[homeVisitKey(region,n.id)]}));
-  return {...clone(spec),letterText:clone(spec.letter),region,letter,reunion,actors,repaired:v.postgame.includes(letter.id)};
+  return {...clone(spec),letterText:clone(spec.letter),region,letter,reunion,actors,repaired:v.postgame.includes(letter.id),held:!!v.postgameHeld?.includes(letter.id)};
  }
  function finishHomeRepair(region,token,proof){
   const q=homeQuest(region),w=world(),pos=w.positions[region],api=resolveNarrative();
+  if(q?.held)return fail("gran-needs-time");
   if(!q||q.repaired||!token||!api.isCurrentAction(token)||!pos||Math.hypot(pos.x-q.point[0],pos.y-q.point[1])>=.072)return fail("postgame-repair-unavailable");
   const operation="repair:"+region,goal=libraryPuzzle(operation,null)?.goal||puzzleSpecs[operation]?.goal;
   if(!proof?.adventureAction&&(region==="sky"?!validSkyFlightProof(operation,null,proof?.flightProof):!goal||!Array.isArray(proof?.values)||proof.values.length!==goal.length||!goal.every((n,i)=>proof.values[i]===n)))return fail("postgame-mechanism-incomplete");
-  const reward={coins:25,fish:2},r=api.postgame({...q.letter,verified:true,token},patch(x=>x,reward));cachedRoot=null;
+  const reward={coins:25,fish:2},r=api.postgame({...q.letter,verified:true,token},patch(x=>region==="harbor"?paidGran(x):x,reward));cachedRoot=null;
   return r.ok?{...r,reward}:r;
  }
  function meetHomeResident(region,id,point,token){

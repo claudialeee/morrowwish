@@ -136,28 +136,47 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   p.vipRings=12;assert.equal(rateSpatial(p).bells,1);
 }
 {
-  // The quest button points in every mode: it never enters a region, walks to an exit or leaves for the garden.
+  // The quest button walks the cat to the target and then acts (appeal §4: new players stalled at the garden gate
+  // when the bar only pointed). This replaces the point-only contract of c169f9e2/284eaf12.
   const rt=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/resonance/world-runtime.mjs',import.meta.url)),'utf8');
   const body=rt.slice(rt.indexOf(' function addNextSceneControl('),rt.indexOf(' function point(e)'));
   assert.ok(body.length>500,'addNextSceneControl not found');
-  for(const call of ['enterRegion(','walkChapterExit(','exitToYard','crossChapterExit('])assert.ok(!body.includes(call),'quest button still calls '+call);
-  assert.match(body,/if\(travel\)\{if\(pointTravel\(destination,note\)\)/);
+  assert.match(body,/if\(travel\)\{travelTo\(destination\);return;\}\n   action\(\);/,'the quest button travels or runs the next step');
+  assert.match(body,/dialoguePaused\(\)\|\|game\.battle\|\|/,'no quest walk while a dialogue or a duel is open');
+  const travel=rt.slice(rt.indexOf(' function travelTo('),rt.indexOf(' const chainScenes='));
+  assert.ok(travel.includes('exitToYard()')&&travel.includes('enterRegion(destination)')&&travel.includes('walkChapterExit(route)'),'travel goes home, into the region, or out through the exit');
+  assert.ok(travel.includes('return pointTravel(destination,"g4");\n }'),'with no open way the Starbell still points');
   const pt=rt.slice(rt.indexOf(' function pointTravel('),rt.indexOf(' function go(p,fn)'));
-  for(const call of ['enterRegion(','walkChapterExit(','exitToYard','enterMap('])assert.ok(!pt.includes(call),'pointTravel must only point, found '+call);
+  for(const call of ['enterRegion(','walkChapterExit(','exitToYard','enterMap('])assert.ok(!pt.includes(call),'pointTravel itself only points, found '+call);
+  assert.ok(pt.includes('  return false;\n }\n function mapCompass('),'a travel goal with no exit to point at points nowhere');
+  const go=rt.slice(rt.indexOf(' function go(p,fn)'),rt.indexOf(' function askLuna('));
+  assert.match(go,/^ function go\(p,fn\)\{if\(dialoguePaused\(\)\|\|game\?\.battle\)return;/,'go() never walks while a dialogue or a duel is open');
+  assert.match(go,/distance\(\[saved\.x,saved\.y\],p\)<\.072\)\{fn\(\);return;\}/,'beside the target a press acts at once');
+  assert.match(go,/const quick=!mapTap;/,'a ground tap walks at the tap pace; a button walks briskly');
+  assert.match(go,/if\(quick\)\{compass=\{target:\[\.\.\.p\]/,'the Starbell trail still shows the way on a quest walk');
+  assert.ok(!go.includes('pointCompass(p)'),'buttons no longer stop at pointing');
+  assert.match(rt,/explorer\.tick\(dt,z,metric,\(portraitLayout\(\)\?140:245\)\*\(pending\?\.quick\?QUICK_WALK_SPEED:1\)\)/,'manual walks keep their pace');
+  assert.match(rt,/pending\?\.quick&&explorer\.moving[^;]*>=QUICK_WALK_MS\)explorer\.finishWalk\(\);/,'a quest walk is capped');
+  assert.match(rt,/function tap\(x,y\)\{mapTap=true;/,'map taps still walk by hand');
   const journey=rt.slice(rt.indexOf('tr("继续旅程 · "'),rt.indexOf('journey.classList.add'));
-  assert.ok(journey.includes('pointTravel(')&&!/enterRegion\(|walkChapterExit\(/.test(journey),'the Continue journey button must point, not travel');
+  assert.ok(journey.includes('travelTo(upcoming)'),'the Continue journey button travels too');
   const css=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/css/vip-polish.css',import.meta.url)),'utf8');
   assert.ok(!rt.includes('cueNav("atlas"')&&!/kind==="atlas"/.test(rt)&&!css.includes('data-vip-nav-cue="atlas"'),'the unreachable World atlas menu cue is gone');
-  assert.ok(pt.includes('  return false;\n }\n function mapCompass('),'a travel goal with no exit to point at points nowhere');
 }
 {
-  // The Sunlit Garden quest bar points too: no button walks to the gate or a cat, or enters Windchime Town.
+  // The Sunlit Garden quest bar walks too: to the gate and through to Windchime Town, or to the cat to talk.
+  // The pinned refreshGuide block is unchanged; only the helpers it calls now walk.
   const sg=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/sunlit-garden.js',import.meta.url)),'utf8');
   const quest=sg.slice(sg.indexOf('  function refreshGuide('),sg.indexOf('  function approachHomeNpc('));
   assert.ok(quest.length>2000,'garden quest bar not found');
-  for(const call of ['walkGardenExit','enterRegion','yardWalkTo(','approachHomeNpc(','openWorldMap('])assert.ok(!quest.includes(call),'garden quest bar still calls '+call);
+  for(const call of ['walkGardenExit','enterRegion','yardWalkTo(','approachHomeNpc(','openWorldMap('])assert.ok(!quest.includes(call),'the pinned garden quest bar calls only the helpers, found '+call);
+  assert.ok(quest.includes('pointGardenExit')&&quest.includes("pointHomeNpc('muling')"),'the garden quest bar uses the walking helpers');
   const ring=sg.slice(sg.indexOf('  function ringGardenCompass('),sg.indexOf('  function syncGardenExit('));
-  assert.ok(ring.includes('pointGardenExit')&&ring.includes('pointHomeNpc')&&!/yardWalkTo\(|walkGardenExit\(\)|openWorldMap\(/.test(ring),'garden pointing helpers must only point');
+  const exit=ring.slice(ring.indexOf('  function pointGardenExit('),ring.indexOf('  function pointHomeNpc('));
+  assert.ok(exit.includes('ringGardenCompass(p.x,p.y)')&&exit.includes('if(tryWalkExit())return true;')&&/if\(game\.worldDialogueOpen\?\.\(\)\)return false;if\(!walkGardenExit\(\)\)return crossGardenExit\(\);/.test(exit),'the gate tap shows the trail, walks, then crosses; beside the gate it crosses at once; never during dialogue');
+  assert.ok(/game\._yardArrival\?\.callback===crossGardenExit&&!game\.worldDialogueOpen\?\.\(\)\)\{game\._yardArrival=null;crossGardenExit\(\);\}\},GATE_WALK_MS\)/.test(ring),'a long gate walk is cut short');
+  assert.ok(/function pointHomeNpc\(id\)\{[^\n]*ringGardenCompass\(hit\.x,hit\.groundY\);return approachHomeNpc\(id\);\}/.test(ring),'the talk tap shows the trail and walks to the cat');
+  assert.ok(/b\.onclick=\(\)=>approachHomeNpc\(npc\.id\)/.test(sg)&&/exitMarker\.onclick=walkGardenExit/.test(sg),'tapping the cat or the gate by hand still works');
 }
 {
   // Luna's hint ladder: concept, method, then the next control glows (never in the echo search). It never acts.
@@ -467,6 +486,6 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.match(css,/#cb-player-first-intro h2\{[^}]*color:#352b20!important/,'phones give the opening title a dark colour on the cream card');
   console.log('VIP Starbell opening card title stays readable on phones.');
 }
-console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, original emoji with no drawn icons, boss level in the phone top bar.');
+console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar walk then act, bell records per save slot, original emoji with no drawn icons, boss level in the phone top bar.');
 // VIP gameplay upgrades (Bell Tones, Guardian Trials, Six-Land Requests) ride the same VIP gate.
-if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','story-edges','garden-layout','book-tabs','choice-echoes','story-beats'])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);
+if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','story-edges','garden-layout','book-tabs','choice-echoes','story-beats','quest-walk'])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);

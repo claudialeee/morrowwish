@@ -16,7 +16,7 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;};
   ok(/const exitReserved='[^']*#map-menu[^']*'/.test(sg)&&sync.includes('[guide,...document.querySelectorAll(exitReserved)]'),'the edge marker avoids the Menu button and the quest bar');
   ok(/exitMarker\.onclick=walkGardenExit/.test(sg)&&/function walkGardenExit\(\)\{[^}]*yardWalkTo\([^}]*crossGardenExit/.test(sg),'tapping the marker walks the cat through the gate');
   const point=sg.slice(sg.indexOf('  function pointGardenExit('),sg.indexOf('  function pointHomeNpc('));
-  ok(point.includes('exitOffscreen')&&!/walkGardenExit\(|yardWalkTo\(/.test(point),'the quest tap names the edge marker but still only points');
+  ok(point.includes('walkGardenExit()')&&point.includes('crossGardenExit()'),'the quest tap walks the cat to the gate (on or off screen) and through it');
 }
 {
   // 390x844: the facility hotspot is anchored to the cropped portrait art (~91% x); off-garden it kept a layout box past the edge.
