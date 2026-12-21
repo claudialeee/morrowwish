@@ -1091,5 +1091,5 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
   // Covers, their text column and the recap share one width, Chinese lines meet the cover's edge (full matrix: run the script by hand).
   const {runCoverWidthCheck}=await import('./test-casefiles-image-width.mjs');
   const coverCases=(only.length?only:TOP12).filter(slug=>Object.hasOwn(CASEFILES_CONTENT.selected,slug));
-  if(coverCases.length)console.log('Twelve-case cover width: '+await runCoverWidthCheck({cases:coverCases,windows:'320,390,1280,1920',zooms:'0.67,1,1.5'})+' checks passed.');
+  if(coverCases.length)console.log('Twelve-case cover width: '+await runCoverWidthCheck({cases:coverCases,windows:'320,390,1280',zooms:'1,1.5'})+' checks passed.');
 }

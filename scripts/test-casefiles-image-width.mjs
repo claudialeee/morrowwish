@@ -22,6 +22,8 @@ const hash=code=>createHash('sha256').update('mw-casefiles-short-v2:'+code).dige
 const env={CASEFILES_SHORT_ACCESS_SHA256:hash(key),CASEFILES_SESSION_KEY:hash('fixture-signing/'+key)};
 const c=(p,opt={})=>serve(new Request(host+p,opt),env,CASEFILES_CONTENT,CASEFILES_VIEWS);
 const all=()=>Object.keys(CASEFILES_CONTENT.selected);
+// The Chinese reading text the page justifies (the :is() list in BASE_CSS, src/casefiles-views.js).
+const READING='.lead,.identity>p:not(.who),.scene,.paper-body p,.hint-text p,.rule,.reveal p,.reveal li>span';
 const list=v=>String(v).split(',').filter(Boolean);
 const FULL={windows:'280,320,360,375,390,414,600,760,959,960,1024,1150,1280,1366,1440,1920,2560',zooms:'0.5,0.67,0.75,0.8,0.9,1,1.1,1.25,1.5,1.75,2'};
 export async function runCoverWidthCheck({cases=all(),windows=FULL.windows,zooms=FULL.zooms,screenshots}={}){
@@ -32,14 +34,15 @@ if(!pick.length)throw Error('no twelve-case pages packed');
 for(const slug of pick)if(!Object.hasOwn(CASEFILES_CONTENT.selected,slug))throw Error('not a packed twelve-case case: '+slug);
 const {chromium}=createRequire(import.meta.url)('playwright');
 // Chromium gets no LD_LIBRARY_PATH: a node build that sets one to its own older libstdc++ breaks the browser's GPU libraries.
-const browser=await chromium.launch({headless:true,env:Object.fromEntries(Object.entries(process.env).filter(([k])=>k!=='LD_LIBRARY_PATH'))});
+const channel=process.env.CASEFILES_BROWSER_CHANNEL;
+const browser=await chromium.launch({headless:true,...(channel?{channel}:{}),env:Object.fromEntries(Object.entries(process.env).filter(([k])=>k!=='LD_LIBRARY_PATH'))});
 const dir=screenshots;if(dir)await mkdir(dir,{recursive:true});
 // A window W device px wide at zoom z lays out W/z CSS px at devicePixelRatio z (what Chrome's zoom does).
 const fails=[],served=new Set();let checks=0;
 // The cover, its image, the content box of the column it sits in, every text block that reads with it
 // (the overview, acts, clue, roles and, once opened, the end-of-case recap below the desk), and every
 // full line of Chinese text in those blocks.
-const measure=()=>{
+const measure=reading=>{
   const out=[],px=v=>parseFloat(v)||0,box=e=>{const b=e.getBoundingClientRect();return {s:(e.id?'#'+e.id:'')+(e.className?'.'+String(e.className).split(' ')[0]:'')||e.tagName.toLowerCase(),l:b.left,r:b.right};};
   for(const hero of document.querySelectorAll('.hero')){
     const img=hero.querySelector('img'),h=hero.getBoundingClientRect(),i=img.getBoundingClientRect();
@@ -53,7 +56,8 @@ const measure=()=>{
     const inner=[...col.querySelectorAll('p,h2,h3,li,table'),...document.querySelectorAll('#verdict p,#verdict h2,#verdict h3,#verdict h4,#verdict li')].filter(shown).map(box);
     // Chinese full lines: each runs to the column's right edge (a block's last line and a line before a hard break end where they end).
     const lines=[];
-    for(const p of [...col.querySelectorAll('.lead,.identity>p:not(.who),.scene,#task .paper-body p,.rule'),...document.querySelectorAll('#verdict .rv p:not(.label),#verdict li>span:not(.planted)')]){
+    for(const p of document.querySelectorAll(reading)){
+      if(!col.contains(p)&&!p.closest('#verdict'))continue;
       if(!shown(p)||!p.matches(':lang(zh)'))continue;
       const segs=[[]],walk=document.createTreeWalker(p,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
       for(let n=walk.nextNode();n;n=walk.nextNode()){
@@ -68,7 +72,7 @@ const measure=()=>{
       }
     }
     out.push({span,inner,lines,hero:{l:h.left,r:h.right,w:h.width,h:h.height,ar:getComputedStyle(hero).aspectRatio},img:{l:i.left,r:i.right,w:i.width,h:i.height,nw:img.naturalWidth,nh:img.naturalHeight},col:{l:left,r:right},
-      recap:!!document.querySelector('#verdict .reveal'),scroll:document.documentElement.scrollWidth-innerWidth});
+      recap:!!document.querySelector('#verdict .reveal'),scroll:document.documentElement.scrollWidth-document.documentElement.clientWidth});
   }
   return out;
 };
@@ -80,7 +84,7 @@ const solveAll=()=>{
   localStorage.setItem('mw12:'+DATA.id+':'+DATA.role,JSON.stringify({v:2,unlocked:2,reveal:true,q}));
 };
 // English (what a translated page reports): reading text stays left-aligned.
-const englishAlign=()=>{const h=document.documentElement,was=h.lang;h.lang='en';const out=[...document.querySelectorAll('.lead,.identity>p:not(.who),.scene,.paper-body p,.rule,#verdict .rv p,#verdict li>span')].map(e=>getComputedStyle(e).textAlign).filter(a=>a==='justify');h.lang=was;return out.length;};
+const englishAlign=reading=>{const h=document.documentElement,was=h.lang,els=[...document.querySelectorAll(reading)];if(getComputedStyle(els[0]||h).textAlign!=='justify')return {n:els.length,justified:-1};h.lang='en';const justified=els.filter(e=>getComputedStyle(e).textAlign==='justify').length;h.lang=was;return {n:els.length,justified};};
 // Screenshot from the top of the page down to the end of the given block.
 const shoot=async(page,name,until)=>{
   const {w,h}=await page.evaluate(sel=>{const e=document.querySelector(sel)||document.querySelector('.wrap>.lead');return {w:innerWidth,h:Math.ceil(e.getBoundingClientRect().bottom+scrollY+24)};},until);
@@ -113,11 +117,12 @@ try{
     if(await page.locator('#start').count())await page.locator('#start').click();
     await page.waitForFunction(()=>[...document.querySelectorAll('.hero img')].every(i=>i.complete&&i.naturalWidth>0));
     const id=slug+' '+file+' window '+W+' zoom '+z+' (css '+vw+')';
-    const judge=async(phase)=>{for(const m of await page.evaluate(measure)){
+    const judge=async(phase)=>{for(const m of await page.evaluate(measure,READING)){
       checks++;
       const bad=[],near=(a,b)=>Math.abs(a-b)<=0.5,f=x=>x.toFixed(1);
       if(!near(m.hero.l,m.col.l)||!near(m.hero.r,m.col.r))bad.push('cover edges '+f(m.hero.l)+'..'+f(m.hero.r)+' vs column '+f(m.col.l)+'..'+f(m.col.r));
       if(m.span.length<2)bad.push('no text blocks found in the cover column');
+      if(!m.lines.length)bad.push('no full Chinese lines measured');
       if(phase==='recap'&&!m.recap)bad.push('the recap did not open');
       for(const t of m.span)if(!near(t.l,m.hero.l)||!near(t.r,m.hero.r))bad.push('text block '+t.s+' '+f(t.l)+'..'+f(t.r)+' vs cover '+f(m.hero.l)+'..'+f(m.hero.r));
       const wide=m.inner.filter(t=>t.l<m.hero.l-0.5||t.r>m.hero.r+0.5);
@@ -133,13 +138,13 @@ try{
       if(m.scroll>1)bad.push('horizontal scroll '+m.scroll+'px');
       if(bad.length)fails.push(id+' '+phase+': '+bad.join('; '));
     }};
-    await judge('open');
-    const en=await page.evaluate(englishAlign);if(en)fails.push(id+': '+en+' English text blocks are justified');
+    const english=async phase=>{const r=await page.evaluate(englishAlign,READING);if(!r.n||r.justified)fails.push(id+' '+phase+': English check '+(r.justified<0?'found the Chinese text not justified':r.n?r.justified+' of '+r.n+' English text blocks justified':'matched no text'));};
+    await judge('open');await english('open');
     if(dir)await shoot(page,slug+'-'+file.replace('.html','')+'-'+W+'-z'+z,'#brief');
     if(file!=='start.html'){
       await page.evaluate(solveAll);await page.reload({waitUntil:'load'});
       await page.waitForFunction(()=>[...document.querySelectorAll('.hero img')].every(i=>i.complete&&i.naturalWidth>0));
-      await judge('recap');
+      await judge('recap');await english('recap');
     }
     await ctx.close();
   }

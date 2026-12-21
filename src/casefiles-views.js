@@ -128,8 +128,9 @@ a{color:#efc29f}
 .genre{margin:0 0 6px;font-size:13px;letter-spacing:.16em;color:#d9ab8b}
 .hero{position:relative;overflow:hidden;aspect-ratio:3/2;width:100%;margin:22px 0 0;border-radius:10px;background:#2a2124}
 .hero img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
-/* Chinese reading text is justified so its full lines end on the cover's edge; other languages (a translated page) stay left-aligned. */
-:is(.lead,.identity>p:not(.who),.scene,.paper-body p,.rule,.rv p,.rv li>span):lang(zh){text-align:justify}
+/* Chinese reading text is justified so its full lines end on the cover's edge; other languages (a translated page) stay left-aligned.
+   scripts/test-casefiles-image-width.mjs measures this same list (READING). */
+:is(.lead,.identity>p:not(.who),.scene,.paper-body p,.hint-text p,.rule,.reveal p,.reveal li>span):lang(zh){text-align:justify}
 .label{margin:0 0 10px;font-family:${SANS};font-size:13px;font-weight:650;letter-spacing:.16em;color:#d9ab8b}
 @media(max-width:359px){.wrap{padding-left:14px;padding-right:14px}body{font-size:16px}}
 `);
