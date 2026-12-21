@@ -299,6 +299,8 @@ function install(){
   const c=r.cast,x=c?.echo;if(!x||x.done)return false;
   const now=r._echoWall??performance.now(),step=before-c.remaining,at=mark=>step>0?now-(mark-c.remaining)/step*(now-r._echoPrev):now;
   if(!x.chime1&&c.remaining<=ECHO1){x.chime1=at(ECHO1);ringChime(b,r,"g4",x.cracked);if(!x.cracked)echoState(b).eligible++;}
+  // One long frame can cross the decoy point and the true chime together: then the decoy stays silent.
+  if(x.decoy&&!x.decoyRung&&x.chime1&&c.remaining<=ECHO2)x.decoyRung=true;
   if(x.decoy&&!x.decoyRung&&x.chime1&&c.remaining<=ECHO2+decoyLead(b)){
    x.decoyRung=true;chime("c5",{rate:.84*(echoPitch[r.region]||1),volume:.7});echoState(b).ding=performance.now()+300;
    // No drawn effect: the Starbell button says "Fake" until just before the true chime.

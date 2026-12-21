@@ -125,3 +125,12 @@ export function mirrorHint(mirror,tier){
 }
 // The Sunlit Garden is a classic script; it reaches the same trail through this global.
 if(typeof window!=='undefined')window.VipStarbellCompassPaint=compassPaint;
+// Toasts outside battle sit just under the main-quest bar, never over its text (a two-line bar on a 390px phone
+// reached past the old fixed toast line). Layout only: the bar's bottom edge becomes a CSS variable.
+export function questBarBottom(stage){
+ const bar=[...stage.querySelectorAll(".rw-head .rw-button,.sg-quest-toggle")].find(e=>(e.checkVisibility?.()??!!e.offsetParent)&&/^(主线|Main quest)/.test((e.textContent||"").trim()));
+ if(!bar)return 0;const r=bar.getBoundingClientRect(),s=stage.getBoundingClientRect();return Math.max(0,Math.round(r.bottom-s.top));
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+ let last=-1;setInterval(()=>{const stage=document.getElementById("stage");if(!stage)return;const y=questBarBottom(stage);if(y!==last){last=y;stage.style.setProperty("--vip-quest-bottom",y+"px");}},250);
+}

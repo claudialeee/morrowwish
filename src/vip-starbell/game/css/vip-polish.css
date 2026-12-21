@@ -27,3 +27,5 @@
    without that emoji still reads the button; the basic-attack emoji shrinks so the key stays inside. */
 @media (max-width:520px){#stage #battle-ui .battle-tools #btn-flee .battle-top-label{display:inline!important}}
 @media (max-width:360px){#stage #battle-ui .move#mv-basic .mv-icon{font-size:12px!important;line-height:1!important;min-height:0!important}}
+/* Exploration toasts start below the main-quest bar (vip-wayfinding.mjs measures it), never over its text. */
+#stage:not(:has(#battle-ui.on)) #toasts{top:max(64px,calc(env(safe-area-inset-top,0px) + 48px),calc(var(--vip-quest-bottom,0px) + 6px))!important}

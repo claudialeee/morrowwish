@@ -262,6 +262,25 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.match(battleSrc,/\{ fire: '🔥', water: '💧', grass: '🌿', elec: '⚡', dark: '🌑', light: '✨' \}/,'canvas element marks are the original emoji');
   assert.match(battleSrc,/const icons=\{burn:'🔥',soak:'💧',shock:'⚡',oil:'🛢️',chill:'❄️',/,'canvas status marks are the original emoji');
   for(const f of ['js/battle.js','js/game.js','js/ui.js','css/vip-polish.css'])assert.doesNotMatch(fs.readFileSync(game(f),'utf8'),/VipSkillIcons|VipGlyphs|vip-sk-ico|vip-tool-ico/,f+' uses no drawn icon');
+  // A device without a font for an emoji leaves it out of the text instead of showing an empty box; nothing is drawn.
+  const fb=fs.readFileSync(game('js/vip-emoji-fallback.js'),'utf8');
+  assert.ok(html.indexOf('js/vip-emoji-fallback.js')>0&&html.indexOf('js/vip-emoji-fallback.js')<html.indexOf('js/data.js'),'the emoji fallback loads before any game script');
+  const known=new Set(['🐾','❤','A']);let drawnCh='';
+  const probeCtx={clearRect(){},fillText(ch){drawnCh=ch;},getImageData(){const d=new Uint8ClampedArray(40*40*4);if(known.has(drawnCh))for(let i=3;i<d.length;i+=40)d[i]=255;return {data:d};}};
+  const fwin={};new Function('window','document','CanvasRenderingContext2D','NodeFilter','MutationObserver',fb)(fwin,{body:null,addEventListener(){},createElement:()=>({getContext:()=>probeCtx})},undefined,{SHOW_TEXT:4},function(){});
+  const clean=fwin.VipEmojiFallback.clean;
+  assert.equal(clean('🐾 出战队伍'),'🐾 出战队伍','an emoji the device can show stays');
+  assert.equal(clean('🪶 逗猫'),'逗猫','a missing emoji and its own space go');
+  assert.equal(clean('喂食 🍖'),'喂食','a trailing missing emoji goes');
+  assert.equal(clean('用 ⚡ 电系'),'用 电系','words an emoji separated keep one space');
+  assert.equal(clean('🤖 智能自动 · ❤ 纽带'),'智能自动 · ❤ 纽带','each emoji is judged on its own');
+  assert.doesNotMatch(fb,/\.fillRect\(|\.arc\(|<svg|createElementNS|Gradient\(/,'the fallback draws nothing');
+  // Exploration toasts start under the main-quest bar (a two-line bar on a 390px phone reached the old toast line).
+  const way=fs.readFileSync(game('js/resonance/vip-wayfinding.mjs'),'utf8');
+  assert.match(way,/\.rw-head \.rw-button,\.sg-quest-toggle/,'the quest bar is measured in the world and the garden');
+  assert.match(fs.readFileSync(game('css/vip-polish.css'),'utf8'),/#toasts\{top:max\(64px,[^}]*var\(--vip-quest-bottom,0px\) \+ 6px\)\)!important\}/,'toasts sit below the measured quest bar');
+  const combatSrc=fs.readFileSync(game('js/resonance/regional-combat.mjs'),'utf8');
+  assert.match(combatSrc,/if\(x\.decoy&&!x\.decoyRung&&x\.chime1&&c\.remaining<=ECHO2\)x\.decoyRung=true;/,'a frame that crosses the decoy and the true chime together stays silent on the decoy');
   const type=fs.readFileSync(game('css/rpg-storybook-type.css'),'utf8');
   assert.match(type,/--cb-font-body:[^;]*system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji";/,'body font stack ends with colour-emoji fonts, after the text fonts');
   const canvasFonts=[...battleSrc.matchAll(/ctx\.font\s*=\s*([^;]+)/g)].map(m=>m[1]).filter(f=>/Noto Sans CJK SC/.test(f));
