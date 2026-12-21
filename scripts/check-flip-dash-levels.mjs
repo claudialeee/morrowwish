@@ -122,7 +122,7 @@ function search(W,goal,BEAM){
    }
    if(S.cleared){if(goal==='clear'||S.got===total&&!S.shieldTouched&&S.t<=W.limit+1e-9)return{S,path,steps,peak};continue;}
    far=Math.max(far,S.dist);
-   const key=Math.round(S.y/3)+'|'+Math.round(S.vy/40)+'|'+S.dir+'|'+S.g+'|'+Math.round(S.dist/4)+'|'+Math.ceil(S.boostT*10)+'|'+S.shield+'|'+(S.invuln>0?1:0)+'|'+S.got+'|'+(cd>=GAP?'r':Math.floor(cd/6));
+   const key=Math.round(S.y/3)+'|'+Math.round(S.vy/40)+'|'+S.dir+'|'+S.g+S.gp+'|'+Math.round(S.dist/4)+'|'+Math.ceil(S.boostT*10)+'|'+S.shield+'|'+(S.invuln>0?1:0)+'|'+S.got+'|'+(cd>=GAP?'r':Math.floor(cd/6));
    const score=(goal==='three'?S.got*1e6:S.shield*400)+S.dist-S.flips*3+jitter(key)*1e3;
    const old=next.get(key);if(!old||score>old.score)next.set(key,{S,cd,path,sp,score});
   }

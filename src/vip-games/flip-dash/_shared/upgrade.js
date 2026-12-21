@@ -301,14 +301,14 @@ const DEMO=[
   {t:"shield",x:7700,y:126},{t:"block",x:8300,y:410},{t:"star",x:8300,y:126},
   {t:"wall",x:9200,from:"floor",n:1},{t:"wall",x:9200,from:"ceil",n:1},{t:"star",x:9200,y:268}]}];
 const levels=()=>{const a=window.FD_LEVELS;return Array.isArray(a)&&a.length?a:DEMO;};
-const num=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;
+const num=(v,d)=>Number.isFinite(v)?v:d;
 const byX=(a,b)=>a.x-b.x;
 // The level as collision geometry (world x, landscape y), each kind sorted by x.
 function prep(lv){
  const W={lv,speed:Math.max(60,num(lv.speed,320)),length:Math.max(200,num(lv.length,9600)),limit:num(lv.timeLimit,0),
   blocks:[],plats:[],stars:[],shields:[],lasers:[],boosts:[],texts:[],bosses:[],maxW:{plats:0,lasers:0,boosts:0}};
  for(const o of Array.isArray(lv.objects)?lv.objects:[]){
-  if(!o||typeof o.t!=="string")continue;const x=num(o.x,0);
+  if(!o)continue;const x=num(o.x,0);
   if(o.t==="block")W.blocks.push({x,y:num(o.y,FLOOR)});
   else if(o.t==="wall"){const n=Math.max(1,Math.min(4,Math.floor(num(o.n,1))));for(let i=0;i<n;i++)W.blocks.push({x,y:o.from==="ceil"?CEIL+i*86:FLOOR-i*86});}
   else if(o.t==="plat")W.plats.push({x,y:num(o.y,268),w:Math.max(20,num(o.w,200)),dy:Math.max(0,num(o.dy,0)),period:Math.max(0,num(o.period,0))});
@@ -324,7 +324,7 @@ function prep(lv){
  // A boss counts the n laser gates at or after its marker.
  for(const b of W.bosses){b.gates=W.lasers.filter(l=>l.x>=b.x).slice(0,b.n);b.n=b.gates.length||b.n;}
  return W;}
-function fresh(W){return{t:0,dist:0,y:FLOOR,vy:0,dir:1,g:"f",boostT:0,shield:0,invuln:0,sg:W.stars.map(()=>0),hg:W.shields.map(()=>0),
+function fresh(W){return{t:0,dist:0,y:FLOOR,vy:0,dir:1,g:"f",gp:-1,boostT:0,shield:0,invuln:0,sg:W.stars.map(()=>0),hg:W.shields.map(()=>0),
  got:0,shieldTouched:false,dead:"",cleared:false,flips:0,ba:-1,bl:0,bd:0};}
 function clone(S){return{...S,sg:S.sg.slice(),hg:S.hg.slice()};}
 // First index whose x is at least v (arrays are sorted by x).
@@ -341,7 +341,7 @@ function step(S,W,dt,flip,ev){
  const t0=S.t,t1=S.t+dt;S.t=t1;S.invuln=Math.max(0,S.invuln-dt);S.boostT=Math.max(0,S.boostT-dt);
  S.dist+=W.speed*(S.boostT>0?2:1)*dt;const RX=PX+S.dist,prevY=S.y;
  // Standing on a platform: follow it while it is under (or over) the runner, else fall.
- if(typeof S.g==="number"){const p=W.plats[S.g];
+ if(S.g==="p"){const p=W.plats[S.gp];
   if(p&&RX>=p.x-EDGE&&RX<=p.x+p.w+EDGE){const c=platY(p,t1);S.y=S.dir>0?c-PH-R:c+PH+R;S.vy=0;}else S.g="";}
  if(S.g==="f"){S.y=FLOOR;S.vy=0;}else if(S.g==="c"){S.y=CEIL;S.vy=0;}
  else if(S.g===""){
@@ -349,8 +349,8 @@ function step(S,W,dt,flip,ev){
   for(let i=lower(W.plats,RX-EDGE-W.maxW.plats);i<W.plats.length;i++){const p=W.plats[i];if(p.x-EDGE>RX)break;if(RX>p.x+p.w+EDGE)continue;
    const c0=platY(p,t0),c1=platY(p,t1),top0=c0-PH,top1=c1-PH,bot0=c0+PH,bot1=c1+PH;
    const fromAbove=prevY+R<=top0+1&&S.y+R>top1,fromBelow=prevY-R>=bot0-1&&S.y-R<bot1;
-   if(fromAbove||(!fromBelow&&Math.abs(S.y-c1)<R+PH&&S.y<c1)){S.y=top1-R;if(S.vy>0)S.vy=0;if(S.dir>0){S.g=i;S.vy=0;if(ev)ev.push("land");}}
-   else if(fromBelow||Math.abs(S.y-c1)<R+PH){S.y=bot1+R;if(S.vy<0)S.vy=0;if(S.dir<0){S.g=i;S.vy=0;if(ev)ev.push("land");}}
+   if(fromAbove||(!fromBelow&&Math.abs(S.y-c1)<R+PH&&S.y<c1)){S.y=top1-R;if(S.vy>0)S.vy=0;if(S.dir>0){S.g="p";S.gp=i;S.vy=0;if(ev)ev.push("land");}}
+   else if(fromBelow||Math.abs(S.y-c1)<R+PH){S.y=bot1+R;if(S.vy<0)S.vy=0;if(S.dir<0){S.g="p";S.gp=i;S.vy=0;if(ev)ev.push("land");}}
   }
  }
  if(S.y>=FLOOR){S.y=FLOOR;if(S.vy>0)S.vy=0;if(S.dir>0&&S.g===""){S.g="f";if(ev)ev.push("land");}}
@@ -377,8 +377,9 @@ function step(S,W,dt,flip,ev){
 // Stars of a run: all stars, no shield touched, time limit; earned only by clearing.
 const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,S.t<=W.limit+1e-9?1:0]:[0,0,0];
 let W=null,S=null,idx=0,lastIdx=-1,lastWant=null,acc=0,pending=0,ended=false,toast=null,ev=[];
-function skin(){const s=hub()?.skin?.(),id=s&&typeof s==="object"?s.id:s;
- return FDGRAVITY_SKINS.find(k=>k.id===id)||(s&&typeof s==="object"&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye))||FDGRAVITY_SKINS[0];}
+// FDVIP.skin() gives a scheme from FDGRAVITY_SKINS (or its id); anything else is the default.
+function skin(){const s=hub()?.skin?.(),id=s&&s.id||s;
+ return FDGRAVITY_SKINS.find(k=>k.id===id)||s&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye)||FDGRAVITY_SKINS[0];}
 const nameOf=()=>W?L(W.lv.name?.en||W.lv.id||"LEVEL",W.lv.name?.cn||W.lv.name?.en||W.lv.id||"关卡"):"";
 const stars3=a=>a.map(v=>v?"★":"☆").join("");
 function status(){if(!S)return;info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+S.t.toFixed(1)+"s",
