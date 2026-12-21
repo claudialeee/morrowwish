@@ -192,7 +192,7 @@ try{
    const bb=await sb.boundingBox();check("grow days: the Show button is at least 44 px tall",bb&&bb.height>=44,JSON.stringify(bb));
    const t0=(await peek()).time;await sb.click();await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(200);
    const card=await page.textContent("#overlay");check("grow days: Show ends the day at once and the card grades it (order filled, the sulk breaks the no-sulk bonus: 2 stars)",t0>20&&/2 \/ 3 stars/.test(card),`timeLeft=${Math.round(t0)} card=${card.slice(0,160)}`);
-   const why2=await page.locator("#overlay .g-why").textContent().catch(()=>"");check("grow days: a missed bonus says why (sulks, feed spares just before they sulk)",/Bonus missed: \d+ sulks/.test(why2),why2);
+   const why2=await page.locator("#overlay .g-why").textContent().catch(()=>"");check("grow days: a missed bonus says why (sulks, feed spares just before they sulk)",/Bonus missed: (1 sulk\.|\d+ sulks)/.test(why2)&&!/\b1 sulks\b/.test(why2),why2);
    await page.click("#growToMap");await page.waitForTimeout(250);await page.click("#classicBtn");await page.waitForTimeout(250);await page.click("#start");await page.waitForTimeout(400);
    check("grow days: after leaving a grow day, no Show button lingers in a classic run",await page.locator("#showBtn").isHidden(),String(await page.locator("#showBtn").isVisible()));
    check("grow days: no page errors in the budget/Show run",!errors.length,errors.join("|"));});

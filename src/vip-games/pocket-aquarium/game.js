@@ -783,6 +783,8 @@ hook('hud',r=>{
 });
 const gEntryName=k=>{const [t,s]=k.split('-').map(Number),l=L();return tr(l.gEntry,{s:l.gStageCap[s],c:l.gNoun[t]})+' · '+l.places[Number(k.split('-')[2])];};
 // One plain line on why a day missed a star: where the food went, what clouded the water, or what the bonus lacked.
+// en singular: '1 sulks' -> '1 sulk' (also overfeeds, missed pellets); zh counts take no plural
+const gOne=t=>lang==='en'?t.replace(/\b1 (sulk|overfeed|missed pellet)s\b/g,'1 $1'):t;
 function gWhy(r,{c1,c2,c3,bell,e}){const l=L(),fb=e.fedBy||{need:0,ready:0,spare:0},g=r.ext.grow||{overfed:0},mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  if(!c1){if(!bell)return r.water<=.5?tr(l.gWhyMud,{w:0,k:r.sulks,o:g.overfed,m:r.wasted}):'';let left=0;growRoles(r).forEach((ro,i)=>{if(ro.kind==='need')left+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
   const away=fb.spare+fb.ready;
@@ -802,7 +804,7 @@ growEnd=(r,reason)=>{
  const fresh=[];for(const f of r.fish)if(f.stage>=2)for(const sg of f.stage>=3?[2,3]:[2]){const k=f.type+'-'+sg+'-'+r.cfg.place;if(!g.album.includes(k)){g.album.push(k);fresh.push(k);}}
  addShells(st*5);save.shells+=r.shells;persist();
  result={mode:'grow',index:r.index,place:r.cfg.place,stars:st,c1,c2,c3,reason,order:s,water:gWaterNow(r),fresh,shells:r.shells,cfg:r.cfg,
-  why:gWhy(r,{c1,c2,c3,bell,e})};
+  why:gOne(gWhy(r,{c1,c2,c3,bell,e}))};
  sfx(st>0?'aq_clear':'aq_fail',st);
  hud();show(growResultScreen);overlay.querySelector('h2')?.focus({preventScroll:true});
 };
