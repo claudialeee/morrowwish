@@ -51,8 +51,9 @@ paintNext();
 const prevAdd=window.add;window.add=function(n){prevAdd(n);document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),Math.floor(score));};window.track=function(name,props){previousTrack(name,props);if(name==="restart")event("restart_button");};
 function enter(){
  // Landscape phones: the board fills the window height, so bring the board itself (not the HUD above it) into view.
- const shortTouch=matchMedia?.("(pointer:coarse) and (max-height:500px)")?.matches;
- (shortTouch?document.getElementById("game"):document.querySelector(".mw-mini-arcade-frame,.game-frame"))?.scrollIntoView({block:shortTouch?"center":"start",behavior:reduce?"auto":"smooth"});attempts++;window.__MWMiniActive=true;runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";if(mapBox)mapBox.hidden=true;if(modeBox)modeBox.hidden=true;localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
+ // Short portrait phones (600 px tall or less): the board is as tall as the window, so its top goes to the top.
+ const shortTouch=matchMedia?.("(pointer:coarse) and (max-height:500px)")?.matches,shortPortrait=document.documentElement.classList.contains("pp-inline-portrait")&&innerHeight<=600;
+ (shortTouch||shortPortrait?document.getElementById("game"):document.querySelector(".mw-mini-arcade-frame,.game-frame"))?.scrollIntoView({block:shortTouch&&!shortPortrait?"center":"start",behavior:reduce?"auto":"smooth"});attempts++;window.__MWMiniActive=true;runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";if(mapBox)mapBox.hidden=true;if(modeBox)modeBox.hidden=true;localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
 let lastSeconds=0;
