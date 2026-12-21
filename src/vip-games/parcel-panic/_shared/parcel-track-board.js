@@ -97,7 +97,12 @@ function createMode(api){
  function drawChutes(g){
   // Day 1 teaches the switch only; the label starts on day 2 (the chute still answers a tap on day 1).
   const s=sim.state;if(sel()<1||s.phase!=="play"||(s.spawned|0)>=(s.total|0))return;
-  for(const id of spIds){const [x,y]=at(g,id),x0=x+g.cell*.42;fit(x0,y,t().call,Math.max(13,Math.round(g.cell*.2)),g.pl.sub,Math.max(40,g.w-x0-8),"left");}
+  const size=Math.max(13,Math.round(g.cell*.2)),xs=spIds.map(id=>node(id).x);
+  for(const id of spIds){const [x,y]=at(g,id),n=node(id);
+   // Beside the chute, on the right; a chute with another chute close on its right puts its label on the left.
+   const right=Math.min(...xs.filter(v=>v>n.x),Infinity),crowded=right-n.x<3.5,left=!crowded||!xs.some(v=>v<n.x&&n.x-v<3.5);
+   if(crowded&&left){const x0=x-g.cell*.42;fit(x0,y,t().call,size,g.pl.sub,Math.max(40,x0-g.area.x),"right");}
+   else{const x0=x+g.cell*.42;fit(x0,y,t().call,size,g.pl.sub,Math.max(40,Math.min(g.w-8,g.area.x+g.area.w)-x0),"left");}}
  }
  function drawScans(g){
   const pl=g.pl,cell=g.cell,bw=.56*cell;
