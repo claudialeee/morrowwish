@@ -899,3 +899,9 @@ body:has(#townInspector:not([hidden])) #mw-game-settings{visibility:hidden!impor
  /* A scrolling page keeps pop-ups and the info drawer on screen, not centred in the whole tall page. */
  html:not(.mw-fs-active) .app .overlay,html:not(.mw-fs-active) .app #freedomModal,html:not(.mw-fs-active) .app .town-inspector{position:fixed}
 }
+/* VIP: the public fullscreen glyph ⛶ with explicit symbol-font fallbacks; a text label only where no font has the glyph. */
+html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle::after{font-family:system-ui,"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2","Noto Sans Symbols",sans-serif}
+html.mw-no-fs-glyph[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle::after{content:'Full';font:800 11px/1 system-ui,sans-serif}
+html.mw-no-fs-glyph[data-mw-settings-game="tiny-town"][lang^="zh"] .top-actions #mw-fullscreen-toggle::after{content:'全屏'}
+html.mw-no-fs-glyph[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle[aria-pressed=true]::after{content:'Exit'}
+html.mw-no-fs-glyph[data-mw-settings-game="tiny-town"][lang^="zh"] .top-actions #mw-fullscreen-toggle[aria-pressed=true]::after{content:'退出'}
