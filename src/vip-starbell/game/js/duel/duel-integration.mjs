@@ -352,7 +352,8 @@ export async function runBattleDuel(game,b,deps){
  const persist=()=>{if(deps.State?.S===S)try{deps.State.save?.();}catch{}};
  const startVerse=i=>{const tier=verses[i];
   const mk=plan.key+"#"+i;
-  const goal=hasGoal(plan)?{...(i===verses.length-1?{goal:{...GUARDIAN_GOAL,have:echoesIn(parts)}}:{}),...(i===first?{goalCard:true}:{})}:{};
+  // goalCard: the goal is named on the setup card (first verse) or the opening line and the HUD chip (every verse).
+  const goal=hasGoal(plan)?{goalCard:true,...(i===verses.length-1?{goal:{...GUARDIAN_GOAL,have:echoesIn(parts)}}:{})}:{};
   // Each guardian's first verse opens with one slow demo phrase of its twist (not in a Trial replay).
   const demo=plan.kind==="guardian"&&!plan.trial&&plan.twist&&i===0?{demo:true}:{};
   return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,

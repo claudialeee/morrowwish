@@ -253,7 +253,8 @@ export function bellsFor(stats,win,goal=null){
 export function goalMet(stats,goal){if(!goal||!(Number(goal.need)>0))return true;return (Number(stats?.echoes)|0)+(Number(goal.have)|0)>=Number(goal.need);}
 export const GOAL_TEXT=Object.freeze({
  card:Object.freeze(["第三个铃：至少敲中一次回声 ×2（有假音的句子，最后一拍再敲假音那条轨）","3rd bell: land at least one echo x2 (on a phrase with a fake, ring the fake's rail on the extra last beat)"]),
- missed:Object.freeze(["差一次回声 ×2，第三个铃没响","No echo x2 landed, so the 3rd bell stayed silent"])
+ missed:Object.freeze(["差一次回声 ×2，第三个铃没响","No echo x2 landed, so the 3rd bell stayed silent"]),
+ chip:Object.freeze(["第三铃：回声×2","Bell 3: echo x2"])
 });
 
 // ---------------------------------------------------------------- pure duel state machine
@@ -315,8 +316,10 @@ function newPhrase(s,t0){
  // every real note Perfect plus the chord), and once she has joined she stays.
  const late=!demo&&!(s.edge?.duet|0)&&(s.edge?.duetEnd|0)>0&&(s.lunaJoined||s.foeHp<=phraseMax(s,notes)),joins=late&&!s.lunaJoined;if(late)s.lunaJoined=true;
  const luna=demo?[]:realAt(notes,0).slice(0,duetCount(n,late?s.edge.duetEnd|0:s.edge?.duet|0)).filter((i,k)=>i===k);  // only a leading run
+ // A bell goal must be reachable: until the fight has offered one echo, a real phrase without a fake gets one.
+ if(!demo&&s.goal&&!s.goalChance&&s.tier>=1&&index>=1&&!notes.some(x=>x.kind==="fake")){const at=realAt(notes).filter(i=>!notes[i].gap&&!notes[i].shadow&&!notes[i].speed);if(at.length&&notes.filter(x=>x.kind==="note").length>=3){const i=at[Math.floor(s.rng()*at.length)];notes[i]={rail:notes[i].rail,kind:"fake"};}}
  const fakes=notes.map((x,i)=>x.kind==="fake"?i:-1).filter(i=>i>=0);
- const echo=!demo&&s.tier>=1&&fakes.length?{rail:notes[fakes[fakes.length-1]].rail,done:false,ok:null}:null;
+ const echo=!demo&&s.tier>=1&&fakes.length?{rail:notes[fakes[fakes.length-1]].rail,done:false,ok:null}:null;if(echo)s.goalChance=true;
  const respT0=t0+(n+1)*beat;                       // n call beats, one count-in beat, then the response
  s.phrase={index,notes,n,beat,drift,t0,respT0,endT:respT0+n*(beat+drift),called:0,countIn:false,ticked:0,reverse,swap,reflect,luna,echo,echoTicked:false,demo,
   results:new Array(n).fill(null),forgiven:false,clean:true};
@@ -325,7 +328,7 @@ function newPhrase(s,t0){
 // Response beat i (a Crosswind phrase drifts each beat by p.drift ms). beatTime(p,n) is the echo-note slot.
 export const beatTime=(p,i)=>p.respT0+i*(p.beat+(p.drift||0));
 // Tiers 2-3 hide the called keys while you answer (memory); a showKeys edge keeps them for the first phrases.
-export const keysShown=(s,index)=>s.tier<2||index<(s.edge?.showKeys|0);
+export const keysShown=(s,index)=>s.tier<2||index-(s.demo?1:0)<(s.edge?.showKeys|0); // the demo phrase does not use up a showKeys phrase
 export function phaseOf(s,now){
  const p=s.phrase;if(s.over)return"over";if(!p||now<p.t0)return"lead";
  if(now<p.t0+p.n*p.beat)return"call";if(now<p.respT0-p.beat*.25)return"count";return"response";
@@ -398,7 +401,7 @@ export function tick(s,now){
  while(p.called<p.n&&now>=p.t0+p.called*p.beat){
   if(p.swap&&!p.swap.done&&p.called===p.swap.at){p.swap.done=true;const [a,b]=p.swap.pos,L=s.layout;[L[a],L[b]]=[L[b],L[a]];ev.push({type:"swap",pos:[a,b],layout:[...L]});}
   const i=p.reverse?p.n-1-p.called:p.called;ev.push({type:"call",i,note:p.notes[i]});p.called++;}
- if(!p.countIn&&now>=p.t0+p.n*p.beat){p.countIn=true;const keep=s.tier>=2&&keysShown(s,p.index);ev.push({type:"countin",...(keep?{keys:true}:{}),...(p.drift?{drift:Math.sign(p.drift)}:{})});
+ if(!p.countIn&&now>=p.t0+p.n*p.beat){p.countIn=true;const keep=s.tier>=2&&!p.demo&&keysShown(s,p.index);ev.push({type:"countin",...(keep?{keys:true}:{}),...(p.drift?{drift:Math.sign(p.drift)}:{})});
   if(keep&&!s.marked){s.marked=true;ev.push({type:"edge",id:edgeFor(s,"showKeys"),effect:"showKeys"});}}
  // keys:true = a showKeys edge keeps the called keys on the dots this phrase (cued once per duel)
  while(p.ticked<p.n&&now>=beatTime(p,p.ticked)){const i=p.ticked;ev.push({type:"beat",i,note:p.notes[i]});
@@ -564,6 +567,7 @@ export function startDuel(opts={}){
  function setStatus(t,kind){status.textContent=t;status.className="sbd-status "+(kind||"");}
  function renderChips(){chips.replaceChildren(...(ruleLabel?[(c=>{c.dataset.rule="1";return c;})(el("span","sbd-chip sbd-chip-rule",tr(ruleLabel)))]:[]),
   ...(twistT?[(c=>{c.dataset.twist=twist;c.title=tr(twistT.text);return c;})(el("span","sbd-chip sbd-chip-twist",tr(twistT.label)))]:[]),
+  ...(opts.goal||opts.goalCard?[(c=>{c.dataset.goal="echo";c.title=tr(GOAL_TEXT.card);return c;})(el("span","sbd-chip sbd-chip-goal",tr(GOAL_TEXT.chip)))]:[]),
   ...edges.map(e=>{const c=el("span","sbd-chip sbd-chip-edge",tr(e.label));c.dataset.edge=e.id;c.title=tr(e.text);return c;}),
   ...[...s.loadout].map(t=>{const c=el("span","sbd-chip",tr(T.tones[t]));c.dataset.tone=t;return c;}));}
  const chipFlash=flash("fire",700);

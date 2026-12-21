@@ -658,6 +658,18 @@ check('Demo phrase: off without demo, in a light dose, at tier 0, and its beat i
  const a=R.createDuel({tier:1,seed:4,now:0,twist:'gap',demo:true}),b=R.createDuel({tier:1,seed:4,now:0,twist:'gap'});R.tick(a,a.nextT0);R.tick(b,b.nextT0);
  assert.ok(Math.abs(a.phrase.beat/b.phrase.beat-R.DEMO_SLOW)<1e-9);
 });
+check('Bell goal is always reachable: with a goal, phrase 2 offers an echo (a fake) when none came yet; no goal adds none.',()=>{
+ for(let seed=1;seed<=60;seed++)for(const tier of[1,2,3]){const s=R.createDuel({tier,seed,now:0,goal:{need:1}});R.tick(s,s.nextT0);const first=!!s.phrase.echo;s.phrase=null;s.nextT0=0;R.tick(s,0);
+  assert.ok(first||s.phrase.echo||s.phrase.n<3,'seed '+seed+' tier '+tier);}
+ let extra=0;for(let seed=1;seed<=60;seed++){const a=R.createDuel({tier:1,seed,now:0});R.tick(a,a.nextT0);a.phrase=null;a.nextT0=0;R.tick(a,0);if(a.phrase.echo)extra++;}
+ assert.equal(extra,0,'tier 1 without a goal has no fakes');
+});
+check('Demo does not use up a showKeys story edge: the keys stay for the first 2 real phrases, and the cue is not spent in the demo.',()=>{
+ const s=R.createDuel({tier:2,seed:3,now:0,twist:'gap',demo:true});s.edge={...s.edge,showKeys:2};
+ assert.deepEqual([0,1,2,3].map(i=>R.keysShown(s,i)),[true,true,true,false]);
+ const ev=[];for(let t=0;s.index<1||s.phrase?.demo;t+=10)ev.push(...R.tick(s,t));
+ assert.ok(!ev.some(e=>e.type==='edge'&&e.effect==='showKeys'),'no showKeys cue during the demo');
+});
 if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

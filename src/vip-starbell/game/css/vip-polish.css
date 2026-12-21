@@ -51,4 +51,6 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #stage .sg-hotspots .sg-hotspot-facilities{left:clamp(80px,var(--sg-facility-x,29%),calc(100% - 80px))!important}
 @media (max-width:430px){#stage .sg-hotspots .sg-hotspot-facilities{left:clamp(60px,var(--sg-facility-x,29%),calc(100% - 60px))!important}}
 /* 44 px tap targets (appeal re-score): the garden postcard and snack choices, the forge result buttons */
-.sg-discovery-choice button,.cb-forge-result-card button{min-height:44px}
+#stage .sg-discovery-choice button,.cb-forge-result-card button{min-height:44px} /* #stage: beats rpg-fullbleed.css:170 (40px), which loads earlier */
+/* the guardian/encounter result pair (Retry encounter · Continue exploring), regional-combat.mjs:590 and ui.js */
+#stage .cb-result-actions .btn,#library-retry-encounter,#library-battle-ok,#sky-retry-encounter,#battle-recovery-ok{min-height:44px!important}
