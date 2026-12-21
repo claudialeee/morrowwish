@@ -14,13 +14,25 @@ function winEffect(x,y){combo++;burst(x,y,colors[combo%6],15);tone(350+Math.min(
 const previousStart=window.start,previousFinish=window.finish,previousTrack=window.track,overPanel=over.querySelector(".overlay-panel");
 let extras=document.createElement("div");extras.className="lab-extra";extras.hidden=true;extras.innerHTML='<div class="lab-meta" id="lab-meta"></div><div class="lab-buttons"><button class="lab-primary" id="lab-again">↻ INSTANT REPLAY</button></div><div id="lab-share" class="lab-social-options"></div><div id="lab-next"></div><div id="lab-copy" role="status"></div>';overPanel.appendChild(extras);
 const replay=extras.querySelector("#lab-again");let lastWin=false,overAt=0;
+// Switch-track mode (parcel-track-*.js) unless classic is chosen (?classic=1 or the saved "pp-mode"); classic is the previous VIP build.
+const TRACK=id==="parcel-panic"?window.MWParcelTrack:null,hasTrack=!!(TRACK&&typeof TRACK.createMode==="function"&&typeof TRACK.renderMapList==="function"),trackOn=hasTrack&&!TRACK.classic();
+// Phones force overlay buttons to display:inline-flex!important, which beats [hidden]; hide them with an inline !important.
+function showEl(el,on){if(!el)return;el.hidden=!on;if(on)el.style.removeProperty("display");else el.style.setProperty("display","none","important");}
+let nextDay=null,allDays=null;
+if(trackOn){const row=extras.querySelector(".lab-buttons");
+ nextDay=document.createElement("button");nextDay.type="button";nextDay.className="lab-secondary pp-track-btn";nextDay.id="pp-next-day";showEl(nextDay,false);
+ nextDay.onclick=()=>{if(!TRACK.hasNext())return;TRACK.selected=(TRACK.selected||0)+1;start();};
+ allDays=document.createElement("button");allDays.type="button";allDays.className="lab-secondary pp-track-btn";allDays.id="pp-all-days";
+ allDays.onclick=()=>{extras.hidden=true;const ach=document.querySelector(".mw-achievements");if(ach)ach.hidden=true;over.classList.remove("mw-ach-open");showReadyScreen();};
+ row.append(nextDay,allDays);}
+function paintTrackButtons(){if(!trackOn)return;const l=TRACK.labels(language());nextDay.textContent=l.next;showEl(nextDay,TRACK.hasNext());allDays.textContent=l.all;}
 function replayLabel(){replay.textContent=language()==="zh"?"↻ 再玩一次":"↻ PLAY AGAIN";}
 const goal=document.createElement("div");goal.className="lab-daily";document.querySelector(".game-frame").before(goal);
 // Built from text nodes: ?seed= and ?beat= come from the URL and must never become markup.
 function paintGoal(){const zh=language()==="zh",a=document.createElement("span"),b=document.createElement("span"),strong=document.createElement("strong");
  strong.textContent=seed;a.append(zh?"今日班表 · ":"TODAY'S ROSTER · ",strong);
  const stars=Math.max(0,Math.min(3,Math.floor(+localStorage.getItem("pp-day-stars-"+seed)||0)));
- b.textContent=beat?(zh?"目标："+beat+" 分":"BEAT "+beat+" POINTS"):stars?(zh?"今日最佳 "+stars+"/3 星":"TODAY'S BEST "+stars+"/3 STARS"):(zh?"完成今天的五个班次":"FINISH TODAY'S FIVE SHIFTS");
+ b.textContent=beat?(zh?"目标："+beat+" 分":"BEAT "+beat+" POINTS"):trackOn?TRACK.goalText(zh?"zh":"en"):stars?(zh?"今日最佳 "+stars+"/3 星":"TODAY'S BEST "+stars+"/3 STARS"):(zh?"完成今天的五个班次":"FINISH TODAY'S FIVE SHIFTS");
  goal.replaceChildren(a,b);}
 const shareTop=document.createElement("button");shareTop.className="icon-btn lab-top-share";shareTop.textContent="SHARE";document.getElementById("help").before(shareTop);
 const mute=document.createElement("button");mute.className="icon-btn lab-mute";mute.textContent=muted?"🔇":"🔊";mute.title="Toggle sound effects";document.getElementById("help").before(mute);mute.onclick=()=>{muted=!muted;localStorage.setItem("lab-muted",muted?"1":"0");mute.textContent=muted?"🔇":"♫";if(!muted)tone(650);};
@@ -40,12 +52,12 @@ const prevAdd=window.add;window.add=function(n){prevAdd(n);document.getElementBy
 function enter(){
  // Landscape phones: the board fills the window height, so bring the board itself (not the HUD above it) into view.
  const shortTouch=matchMedia?.("(pointer:coarse) and (max-height:500px)")?.matches;
- (shortTouch?document.getElementById("game"):document.querySelector(".mw-mini-arcade-frame,.game-frame"))?.scrollIntoView({block:shortTouch?"center":"start",behavior:reduce?"auto":"smooth"});attempts++;window.__MWMiniActive=true;runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
+ (shortTouch?document.getElementById("game"):document.querySelector(".mw-mini-arcade-frame,.game-frame"))?.scrollIntoView({block:shortTouch?"center":"start",behavior:reduce?"auto":"smooth"});attempts++;window.__MWMiniActive=true;runAt=performance.now();particles=[];flash=0;shake=0;combo=0;extras.hidden=true;goBtn.style.display="";if(mapBox)mapBox.hidden=true;if(modeBox)modeBox.hidden=true;localStorage.setItem("lab-seen-"+id,"1");event("run_start",{attempt:attempts});}
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
 let lastSeconds=0;
 function paintResult(){
- const zh=language()==="zh",r=window.MWParcelHub?.resultText?.(zh?"zh":"en");
+ const zh=language()==="zh",r=trackOn?TRACK.resultText(zh?"zh":"en"):window.MWParcelHub?.resultText?.(zh?"zh":"en");paintTrackButtons();
  extras.querySelector("#lab-meta").textContent=zh
   ?lastSeconds+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"今日班表")
   :lastSeconds+"s  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):"TODAY'S ROSTER");
@@ -114,7 +126,7 @@ draw(){if(typeof portrait!=="undefined"&&portrait){
  return;
 }bg("#101137","#202d5b");glow(490,265,320,"#676eff22");box(0,77,960,15,"#79ecff",6);box(0,455,960,15,"#79ecff",6);for(let i=0;i<17;i++){const x=(i*88-sec*140%1000+1000)%1000;line(x,97,x+40,97,"#85e9ff35",4);line(x,450,x+40,450,"#85e9ff35",4);}for(const o of haz){const y=o.side?126:410;glow(o.x,y,61,"#fb648850");box(o.x-27,y-43,54,86,"#fe7297",12,"#ffb6c8");txt(o.x,y,"✦",24,"#4c163d");}for(const g of stars){const y=g.side?126:410;glow(g.x,y,34,"#ffe88a44");circ(g.x,y,14,"#ffce65");txt(g.x,y,"✧",24,"#fff");}glow(225,py,78,"#4ce8fd66");circ(225,py,22,"#70fff0");circ(232,py-6,5,"#142c51");for(let i=0;i<4;i++)circ(180-i*14,py+(i%2?5:-5),5-i,"#65d9ff");txt(480,36,sec<6?"TAP TO FLIP GRAVITY":combo>3?"STREAK x"+combo:"KEEP MOVING",20,"#e0faff");if(sec<6)txt(480,268,"AVOID PINK BLOCKS",23,"#ffffff88");}
 };};
-G["parcel-panic"]=()=>window.MWParcelHub.createMode({seed,event,tone,vibrate,burst,finish:w=>window.finish(w,""),add:n=>window.add(n),info,
+G["parcel-panic"]=()=>(trackOn?TRACK:window.MWParcelHub).createMode({seed,event,tone,vibrate,burst,finish:w=>window.finish(w,""),add:n=>window.add(n),info,
  shake:v=>{if(!reduce)shake=Math.max(shake,v);},flash:v=>{if(!reduce)flash=Math.max(flash,v);}});
 const factory=G[id];G[id]=()=>{const m=factory();return{init(l){m.init(l);},tick(d){fxTick(d);m.tick(d);},draw(){if(shake){c.save();c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);}m.draw();
   if(typeof portrait!=="undefined"&&portrait&&id==="flip-dash"){
@@ -133,8 +145,27 @@ const factory=G[id];G[id]=()=>{const m=factory();return{init(l){m.init(l);},tick
 mode=G[id]();mode.init(1);document.getElementById("best").textContent=localStorage.getItem("arcade-high-"+id)||"0";document.querySelector(".score-chip:last-of-type span")?.textContent;
 // Always show the instructions first, even for returning players.
  // No countdown, falling parcels or hazards are advanced until START is clicked.
+// Ready-card extras: the map list (switch-track) and the button that switches between switch-track and classic.
+let mapBox=null,modeBox=null,modeBtn=null;
+if(trackOn){mapBox=document.createElement("div");mapBox.className="pp-track-maps";mapBox.id="pp-track-maps";overDesc.after(mapBox);}
+if(hasTrack){modeBox=document.createElement("div");modeBtn=document.createElement("button");modeBtn.type="button";modeBtn.className="lab-secondary pp-track-mode";modeBtn.id="pp-track-mode";
+ modeBox.append(modeBtn);goBtn.after(modeBox);modeBtn.onclick=()=>TRACK.setClassic(trackOn);}
+// The ? card explains the mode being played.
+if(trackOn)document.getElementById("help").onclick=()=>{const was=running;showInfo();overDesc.textContent=TRACK.ready(language()).desc;if(was){mapBox.hidden=true;modeBox.hidden=true;}};
+function showTrackReady(){
+ const lang=language(),r=TRACK.ready(lang);
+ running=false;window.__MWMiniActive=false;over.hidden=false;overPanel.classList.remove("lab-completed");
+ document.getElementById("overlay-kicker").textContent=r.kicker;
+ overTitle.textContent=lang==="zh"?zhNames[id]:names[id];
+ overDesc.textContent=r.desc;
+ TRACK.renderMapList(mapBox,lang,i=>{TRACK.selected=i;window.start();});mapBox.hidden=false;
+ goBtn.textContent=r.start;goBtn.style.display="";goBtn.onclick=()=>window.start();
+ modeBtn.textContent=r.classic;modeBox.hidden=false;
+}
 function showReadyScreen(){
+ if(trackOn)return showTrackReady();
  const zh=language()==="zh";
+ if(modeBtn){modeBtn.textContent=TRACK.ready(zh?"zh":"en").track;modeBox.hidden=false;}
  running=false;window.__MWMiniActive=false;over.hidden=false;overPanel.classList.remove("lab-completed");
  document.getElementById("overlay-kicker").textContent=zh?"玩法说明":"HOW TO PLAY";
  overTitle.textContent=names[id]||document.querySelector(".game-title")?.textContent||id;

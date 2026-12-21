@@ -1,0 +1,115 @@
+/* Parcel Panic VIP, switch-track mode: the page side. Saved stars per route map (TRACK.store), the selected map,
+   the classic switch, the map list on the ready card and the result-card text. The ready and result cards
+   themselves are drawn by upgrade.js with the existing overlay elements; this file only supplies data, text and
+   the buttons. Saved data lives under "pp-track-v1" (the page's storage guard adds the VIP prefix). */
+(()=>{"use strict";
+const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
+const KEY="pp-track-v1",MODE_KEY="pp-mode";
+const maps=()=>Array.isArray(TRACK.MAPS)?TRACK.MAPS:[];
+const zh=lang=>lang?lang==="zh":window.MorrowwishI18n?.get?.()==="zh"||document.documentElement.lang.startsWith("zh");
+const clampStars=v=>Math.max(0,Math.min(3,Math.floor(+v||0)));
+
+// ---- Saved stars: {v:1, stars:{mapId:n}, plays:n} ----
+function read(){
+ try{const d=JSON.parse(localStorage.getItem(KEY)||"null");
+  if(d&&typeof d==="object"&&d.stars&&typeof d.stars==="object")return {v:1,stars:d.stars,plays:Math.max(0,Math.floor(+d.plays||0))};}catch{}
+ return {v:1,stars:{},plays:0};
+}
+function write(d){try{localStorage.setItem(KEY,JSON.stringify(d));}catch{}}
+const idOf=i=>maps()[i]?.id;
+const store={
+ get:read,
+ stars(id){return clampStars(read().stars[id]);},
+ unlocked(i){if(i<=0)return true;if(i>=maps().length)return false;const prev=idOf(i-1);return !!prev&&store.stars(prev)>=1;},
+ // The first unlocked map that still lacks 3 stars; with every map at 3 stars, the last map.
+ nextIndex(){const n=maps().length;for(let i=0;i<n;i++){if(!store.unlocked(i))break;if(store.stars(idOf(i))<3)return i;}return Math.max(0,n-1);},
+ // Keeps the best stars per map. Also notes what this run changed, for the result card.
+ record(r){
+  if(!r||!r.mapId)return null;
+  const d=read(),index=maps().findIndex(m=>m.id===r.mapId),before=clampStars(d.stars[r.mapId]),stars=r.done?clampStars(r.stars):0;
+  d.plays++;if(stars>before)d.stars[r.mapId]=stars;write(d);
+  const last={mapId:r.mapId,index,stars,before,best:Math.max(before,stars),
+   newlyUnlocked:index>=0&&index+1<maps().length&&before<1&&stars>=1};
+  store.last=last;return last;
+ },
+ total(){const d=read();return maps().reduce((a,m)=>a+clampStars(d.stars[m.id]),0);},
+ last:null
+};
+TRACK.store=store;
+if(!Number.isInteger(TRACK.selected))TRACK.selected=store.nextIndex();
+
+// ---- Classic switch ----
+TRACK.classic=()=>{try{if(new URLSearchParams(location.search).get("classic")==="1")return true;}catch{}
+ try{return localStorage.getItem(MODE_KEY)==="classic";}catch{return false;}};
+TRACK.setClassic=on=>{
+ try{if(on)localStorage.setItem(MODE_KEY,"classic");else localStorage.removeItem(MODE_KEY);}catch{}
+ // Leaving classic must also drop ?classic=1, or the reload would land in classic again.
+ const u=new URL(location.href);if(!on)u.searchParams.delete("classic");
+ if(u.href===location.href)location.reload();else location.href=u.href;
+};
+
+// ---- Text ----
+const T={
+ en:{day:n=>"DAY "+n,stars:n=>n+"/3 STARS",locked:"LOCKED",start:n=>"START DAY "+n,classic:"Classic mode",track:"Switch-track mode",
+  next:"NEXT DAY →",all:"ALL DAYS",kicker:"HOW TO PLAY",
+  desc:kb=>"Parcels ride the belt to the trucks. Tap a switch to flip it: the next parcel to reach it goes the other way, and so does every parcel behind it."+(kb?" Keys 1–9 flip the switches; Space releases the siding.":"")+
+   " Send each parcel to the truck of its colour. Full trucks drive off for a few seconds; five returns end the day.",
+  done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",
+  delivered:(a,b)=>a+"/"+b+" delivered",returns:n=>n===1?"1 return":n+" returns",express:(a,b)=>"express on time "+a+"/"+b,
+  unlocked:n=>"NEXT: DAY "+n+" UNLOCKED",best:n=>"best "+n+"/3",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
+ zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",classic:"经典模式",track:"道岔模式",
+  next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
+  desc:kb=>"包裹顺着传送带开往货车。点道岔切换方向：下一件到达的包裹会走另一边，后面的包裹也一样。"+(kb?"按数字键 1–9 切换道岔，空格键放行暂存线。":"")+
+   "把每件包裹送进同色的货车。装满的货车会开走几秒；退货满五件就收工。",
+  done:n=>"第 "+n+" 天完成",over:"退货堆满了",
+  delivered:(a,b)=>"送达 "+a+"/"+b+" 件",returns:n=>"退货 "+n+" 件",express:(a,b)=>"加急准时 "+a+"/"+b,
+  unlocked:n=>"已解锁第 "+n+" 天",best:n=>"最佳 "+n+"/3",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
+};
+const L=lang=>T[zh(lang)?"zh":"en"];
+const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
+const mapName=(m,lang)=>m?.name?.[zh(lang)?"zh":"en"]||m?.name?.en||m?.id||"";
+TRACK.TEXT=T;
+TRACK.ready=lang=>{const t=L(lang),kb=!matchMedia?.("(pointer:coarse)")?.matches;return {kicker:t.kicker,desc:t.desc(kb),start:t.start((TRACK.selected||0)+1),classic:t.classic,track:t.track};};
+TRACK.goalText=lang=>L(lang).goal(store.total(),maps().length*3);
+TRACK.labels=lang=>{const t=L(lang);return {next:t.next,all:t.all};};
+
+// ---- Map list: one entry per map, for the ready card ----
+TRACK.mapList=lang=>{const t=L(lang),sel=TRACK.selected||0;
+ return maps().map((m,i)=>{const open=store.unlocked(i),s=store.stars(m.id);
+  return {index:i,id:m.id,unlocked:open,stars:s,selected:i===sel,day:t.day(i+1),name:mapName(m,lang),mark:open?starGlyphs(s):t.locked,
+   label:t.day(i+1)+" · "+mapName(m,lang)+" "+(open?starGlyphs(s):"· "+t.locked)};});};
+TRACK.hasNext=()=>{const i=(TRACK.selected||0)+1;return i<maps().length&&store.unlocked(i);};
+
+// Buttons are real <button>s with the overlay's own classes; this style only sets sizes (44 px or more) and the grid.
+const css=document.createElement("style");
+css.textContent=".pp-track-maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 auto 14px;max-width:420px}"+
+ ".pp-track-maps button,.pp-track-mode,.pp-track-btn{min-height:44px;min-width:44px;border-radius:14px;border:1px solid transparent;padding:6px 8px;font-weight:900;font-size:12px;line-height:1.25;cursor:pointer}"+
+ ".pp-track-maps button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}"+
+ ".pp-track-maps button[disabled]{opacity:.55;cursor:default}.pp-track-maps .pp-day{font-size:10px;letter-spacing:.06em}.pp-track-maps .pp-mark{letter-spacing:.08em}"+
+ ".pp-track-mode{display:block;margin:12px auto 0;border-radius:999px;padding:8px 16px;font-size:11px}"+
+ ".pp-track-btn{border-radius:999px}";
+document.head.append(css);
+
+// Fills `box` with the map buttons; pick(i) is called with the chosen map index.
+TRACK.renderMapList=(box,lang,pick)=>{
+ const items=TRACK.mapList(lang);box.replaceChildren();
+ for(const it of items){
+  const b=document.createElement("button");b.type="button";b.className=it.selected?"lab-primary":"lab-secondary";
+  b.disabled=!it.unlocked;b.setAttribute("aria-label",it.label);if(it.selected)b.setAttribute("aria-pressed","true");
+  const d=document.createElement("span");d.className="pp-day";d.textContent=it.day+(it.unlocked?" · "+it.mark:"");
+  const n=document.createElement("span");n.className="pp-name";n.textContent=it.unlocked?it.name:it.name+" · "+it.mark;
+  b.append(d,n);if(it.unlocked)b.onclick=()=>pick(it.index);box.append(b);
+ }
+ box.hidden=!items.length;
+};
+
+// ---- Result card text ----
+TRACK.resultText=lang=>{
+ const r=window.mwTrackResult;if(!r)return null;const t=L(lang),m=maps().find(x=>x.id===r.mapId),i=Math.max(0,maps().indexOf(m)),last=store.last&&store.last.mapId===r.mapId?store.last:null;
+ const stars=r.done?clampStars(r.stars):0,parts=[t.delivered(r.delivered||0,r.total||0),t.returns(r.returns||0)];
+ const ex=(r.expressOk||0)+(r.expressLate||0);if(ex)parts.push(t.express(r.expressOk||0,ex));
+ if(last&&last.best>stars)parts.push(t.best(last.best));
+ if(last&&last.newlyUnlocked)parts.push(t.unlocked(i+2));
+ return {kicker:r.done?t.done(i+1):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
+};
+})();
