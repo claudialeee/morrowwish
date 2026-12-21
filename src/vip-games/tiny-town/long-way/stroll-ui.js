@@ -441,8 +441,9 @@ function frameView(dt){
   // centre on the open land when it fits, but never show space past the map's own edge
   const fit=(t0,b0,bs,ms,vs)=>{if(ms<=vs)return (ms-vs)/2;let t1=bs<=vs?b0+(bs-vs)/2:Math.max(b0,Math.min(b0+bs-vs,t0));return Math.max(0,Math.min(ms-vs,t1))};
   tx=fit(tx,bx0,bw,mw,W2);ty=fit(ty,by0,bh,mh,H2);
-  // Q2: rest on whole columns, so the right column is never cut (only the few px of slack fall on the left)
-  if(mw>W2){const lo=bw>W2?bx0:0,hi=bw>W2?bx0+bw-W2:mw-W2;tx=Math.max(lo,Math.min(hi,Math.round(tx/tile)*tile))}
+  // Q2 (phones): rest on whole columns with the view's right edge on a tile edge, so the right column is never cut;
+  // the few px of slack (view width minus whole columns) fall on the left
+  if(mw>W2&&innerWidth<800){const sl=W2-Math.floor(W2/tile)*tile,lo=(bw>W2?bx0:0)-sl,hi=bw>W2?bx0+bw-W2:mw-W2;tx=Math.max(lo,Math.min(hi,Math.round((tx+sl)/tile)*tile-sl))}
   if(!camInit||reduced()){camX=tx;camY=ty;camInit=true}
   else{const k=Math.min(1,dt/180);camX+=(tx-camX)*k;camY+=(ty-camY)*k;if(Math.abs(tx-camX)<0.3)camX=tx;if(Math.abs(ty-camY)<0.3)camY=ty}
   el.world.style.transform='translate3d('+(-camX).toFixed(1)+'px,'+(-camY).toFixed(1)+'px,0)';
@@ -517,7 +518,7 @@ function hold(k,on){
   if(k==='gaze'){gazeBtn=on;applyGaze();if(on)noteGaze();return}
   const i=heldDirs.indexOf(k);if(i>=0)heldDirs.splice(i,1);if(on)heldDirs.push(k);applyDir();if(on)noteWalk();
 }
-function releaseAll(){heldDirs.length=0;gazeKey=false;gazeBtn=false;document.querySelectorAll('[data-hold].held').forEach(b=>b.classList.remove('held'));if(S){try{ST.setDir(S,null)}catch(_){}try{ST.setGaze(S,false)}catch(_){}}}
+function releaseAll(){heldDirs.length=0;gazeKey=false;gazeBtn=false;gazeLock=false;document.querySelectorAll('[data-hold].held').forEach(b=>b.classList.remove('held'));if(S){try{ST.setDir(S,null)}catch(_){}try{ST.setGaze(S,false)}catch(_){}}}
 const KEYDIR={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',W:'up',s:'down',S:'down',a:'left',A:'left',d:'right',D:'right'};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&modal&&modal.type!=='evening'){closeModal();return}
