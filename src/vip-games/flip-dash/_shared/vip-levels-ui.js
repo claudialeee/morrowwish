@@ -69,8 +69,13 @@ const start0=window.start;
 if(typeof start0==="function")window.start=function(){
  replayView="";
  if(view()==="levels"){base=want!=null?want:F.running()?playing():resultShown()&&last?last.index:pick();want=null;}
- return start0.apply(this,arguments);
+ const out=start0.apply(this,arguments);fitBoard();return out;
 };
+// Desktop (mouse) fit: when a run starts, scroll just enough that the whole board is on screen (Q1 item 4: at
+// 1280x860 the board's bottom rail sat below the fold). Phones keep their own layout.
+function fitBoard(){try{if(!window.matchMedia||!window.matchMedia("(pointer:fine)").matches)return;
+ setTimeout(()=>{const cv=document.getElementById("game");if(!cv)return;const r=cv.getBoundingClientRect(),vh=window.innerHeight;
+  if(r.height>vh)return;const need=r.bottom>vh-6?r.bottom-vh+6:r.top<0?r.top-6:0;if(need)window.scrollBy(0,need);},40);}catch(e){}}
 // Show the chosen level (and skin) behind the start card: the engine restarts it at level 1.
 function toEngine(){
  if(F.running()||!engineOk())return;
