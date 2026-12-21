@@ -107,6 +107,8 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 /* ==== feature: gear ==== */
 /* ==== end feature: gear ==== */
 /* ==== feature: feast ==== */
+/* Feast: the held food's button reads "Feast!" in place of its name while the meter is full (text only). */
+.feast-word{display:none}.food.feast-ready .food-label{display:none}.food.feast-ready .feast-word{display:inline;color:#b4532a;white-space:nowrap}.food.feast-armed .feast-word{color:#8a2f6e;text-decoration:underline}
 /* ==== end feature: feast ==== */
 /* ==== feature: specials ==== */
 /* ==== end feature: specials ==== */

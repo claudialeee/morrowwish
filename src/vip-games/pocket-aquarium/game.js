@@ -130,11 +130,12 @@ function meet(t){const k=KINDS[t];if(!save.met.includes(k))save.met.push(k);}
 //  waste(pellet)          a pellet reached the sand
 //  sulk(fish)             a fish is about to sulk; return false to stop it
 //  pick(food)             a food button or key 1/2/3; return false to take the press (the food is not re-chosen)
+//  drop(x,y)              a tap or Space/Enter drops food at x,y; return false to take the drop (no stock used)
 //  end(run,stars,reason)  the run ended, before the save is written (add shells here)
 //  draw(ctx)              after the tank art and number labels: text only, no drawn shapes
 //  hud(run)               after the HUD is refreshed
 //  menu() / result(result) return extra elements for the map card / result card
-const HOOKS={newRun:[],update:[],eat:[],fed:[],waste:[],sulk:[],pick:[],end:[],draw:[],hud:[],menu:[],result:[]};
+const HOOKS={newRun:[],update:[],eat:[],fed:[],waste:[],sulk:[],pick:[],drop:[],end:[],draw:[],hud:[],menu:[],result:[]};
 const hook=(k,fn)=>{HOOKS[k].push(fn);};
 const fireHooks=(k,...a)=>{for(const fn of HOOKS[k])fn(...a);};
 const vetoed=(k,...a)=>{let no=false;for(const fn of HOOKS[k])if(fn(...a)===false)no=true;return no;};
@@ -223,6 +224,7 @@ const mult=()=>Math.min(5,1+Math.floor(run.streak/3));
 function breakCombo(){run.streak=0;run.combo=0;}
 function drop(x,y){
  if(state!=='playing'||!run||run.ended)return;
+ if(vetoed('drop',x,y))return;
  if(run.stock<=0){run.dryAt=run.t;addPop(x,y,L().emptyPop,true);sfx('aq_empty');return;}
  run.stock--;if(run.stock<=0)run.dryAt=run.t;run.pellets.push({x,y:Math.max(y,12),vx:0,vy:20,type:choice,r:5});
  sfx('aq_drop',choice);metric('feed_drop',{food:choice});
@@ -359,6 +361,7 @@ function hud(){
    if(u){msg=tr(l.coachUrgent,{f:l.foods[u.type]});urgent=true;}else if(r.stock<=3)msg=l.coachLow;}
  }
  const coach=$('coach');if(coach.textContent!==msg)coach.textContent=msg;coach.classList.toggle('urgent',urgent);
+ fireHooks('hud',r);
 }
 function staticText(){
  const l=L();$('paTitle').textContent=l.title;$('home').textContent=l.home;$('credit').textContent=l.credit;
@@ -499,6 +502,7 @@ window.addEventListener('keydown',e=>{
  if(!game)return;
  if(['1','2','3'].includes(e.key)){const i=Number(e.key)-1;if(!vetoed('pick',i))choose(i);return;}
  if(state!=='playing')return;
+ if(e.key==='f'||e.key==='F'){feastToggle();return;}
  const step=e.shiftKey?40:16,k={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
  if(k){e.preventDefault();reticle.show=true;reticle.x=cap(reticle.x+k[0],8,W-8);reticle.y=cap(reticle.y+k[1],8,sandY()-8);return;}
  // Space/Enter drop at the aim; on a food button they keep the button's own action.
@@ -511,6 +515,44 @@ window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang=
 // ======== feature: gear (Shells and Tank Care) ========
 // ======== end feature: gear ========
 // ======== feature: feast (Feast ability) ========
+// Feeding fills a Feast meter (0-100): +12 a feed, +8 more for a Quick feed, times run.feastRate (set by other features).
+// When it is full, pressing the food you hold again (button, its number key, or F) arms Feast; the next drop is a fan of
+// 5 pellets of that food that costs no stock. Feast pellets that reach the sand are wasted as usual. Text only, no art.
+Object.assign(T.en,{feastWord:'Feast!',feastMeter:'Feast {n}%',feastReadyLine:'Feast ready',feastArmedLine:'Feast: tap the tank',
+ feastHow:'Feast ready! Tap the food you hold again, then tap the tank.',feastArmed:'Feast armed: tap the tank to drop 5 at once (no food used). Tap the food again to cancel.',feastPop:'Feast ready!',feastGo:'Feast!'});
+Object.assign(T.zh,{feastWord:'盛宴！',feastMeter:'盛宴 {n}%',feastReadyLine:'盛宴就绪',feastArmedLine:'盛宴：点鱼缸',
+ feastHow:'盛宴就绪！再点一次手里的鱼食，然后点鱼缸。',feastArmed:'盛宴已备好：点鱼缸一次撒 5 粒，不耗鱼食。再点鱼食可取消。',feastPop:'盛宴就绪！',feastGo:'盛宴！'});
+const FEAST={max:100,feed:12,quick:8,fan:[-48,-24,0,24,48],tell:6};
+const feastState=()=>run&&run.ext.feast;
+const feastReady=()=>{const s=feastState();return !!s&&s.meter>=FEAST.max;};
+function feastFill(n){const s=feastState();if(!s)return;const was=s.meter>=FEAST.max;s.meter=cap(s.meter+n,0,FEAST.max);
+ if(!was&&s.meter>=FEAST.max){sfx('aq_quick');addPop(W/2,top()+24,L().feastPop);if(!s.told){s.told=true;s.tell=FEAST.tell;}}}
+// Arm (or cancel) Feast. Returns true when the press was taken.
+function feastToggle(){const s=feastState();if(state!=='playing'||!s||run.ended||!feastReady())return false;s.armed=!s.armed;sfx('aq_pick',choice);hud();return true;}
+hook('newRun',r=>{r.ext.feast={meter:0,armed:false,told:false,tell:0,shown:false,used:0};});
+hook('fed',(f,p,pts,quick)=>{if(p&&p.feast)return;feastFill((FEAST.feed+(quick?FEAST.quick:0))*(run.feastRate||1));});
+hook('pick',i=>{if(i===choice&&feastToggle())return false;});
+hook('drop',(x,y)=>{const s=feastState();if(!s||!s.armed||!feastReady())return;
+ s.armed=false;s.meter=0;s.used++;y=Math.max(y,12);
+ for(const dx of FEAST.fan)run.pellets.push({x:cap(x+dx,6,W-6),y,vx:0,vy:20,type:choice,r:5,feast:true});
+ addPop(x,y,L().feastGo);sfx('aq_drop',choice);return false;});
+// The how-to line counts down only while it is actually on the coach line (an urgent fish takes the line first).
+hook('update',dt=>{const s=feastState();if(s&&s.tell>0&&s.shown)s.tell-=dt;});
+// The meter is plain text in the tank's top-right corner (above where fish swim), so the food tray and stock line keep
+// their size at 320 px wide. Same outlined-text style as the keyboard aim's "+".
+const feastLine=()=>{const s=feastState(),l=L();if(!s)return'';return s.armed?l.feastArmedLine:s.meter>=FEAST.max?l.feastReadyLine:tr(l.feastMeter,{n:Math.floor(s.meter)});};
+hook('draw',c=>{const s=feastState();if(!s||state==='menu')return;const t=feastLine();
+ c.save();c.font='900 14px ui-rounded,system-ui,sans-serif';c.textAlign='right';c.textBaseline='top';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#073b45';c.strokeText(t,W-14,8);
+ c.fillStyle=s.armed?'#ffd1f0':s.meter>=FEAST.max?'#ffe08a':'#fff';c.fillText(t,W-14,8);c.restore();});
+hook('hud',r=>{const l=L(),s=r&&r.ext.feast,on=!!s&&state==='playing'&&!r.ended,ready=on&&s.meter>=FEAST.max;
+ document.querySelectorAll('.food').forEach(b=>{let w=b.querySelector('.feast-word');if(!w){w=h('span',{class:'feast-word'});b.querySelector('.food-label').after(w);}
+  const mine=ready&&Number(b.dataset.food)===choice;if(w.textContent!==l.feastWord)w.textContent=l.feastWord;
+  b.classList.toggle('feast-ready',mine);b.classList.toggle('feast-armed',mine&&s.armed);
+  const al=l.foods[Number(b.dataset.food)]+' ('+(Number(b.dataset.food)+1)+')'+(mine?' · '+l.feastWord:'');if(b.getAttribute('aria-label')!==al)b.setAttribute('aria-label',al);});
+ if(!on)return;
+ const coach=$('coach');s.shown=false;if(coach.classList.contains('urgent')||r.coachStep)return;
+ const msg=s.armed?l.feastArmed:ready&&s.tell>0?l.feastHow:'';s.shown=!!msg&&!s.armed;if(msg&&coach.textContent!==msg)coach.textContent=msg;});
+if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{feast:{fill:()=>{const s=feastState();if(s){s.meter=0;feastFill(FEAST.max);}hud();},state:()=>feastState()&&{...feastState()},text:feastLine}});
 // ======== end feature: feast ========
 // ======== feature: specials (special fish) ========
 // ======== end feature: specials ========
