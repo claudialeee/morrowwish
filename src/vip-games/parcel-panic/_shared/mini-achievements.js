@@ -106,7 +106,7 @@ function requirement(b){
  case 'mystery':return tr('单局送对 '+b.goal+' 个盲盒','Deliver '+b.goal+' mystery boxes in one run');
  case 'daysTotal':return tr('累计干完 '+b.goal+' 天（已完成 '+Math.floor(v)+' 天）','Finish '+b.goal+' days in total ('+Math.floor(v)+' so far)');
  case 'sortedTotal':return tr('累计分拣 '+b.goal+' 件（已分拣 '+Math.floor(v)+' 件）','Sort '+b.goal+' parcels in total ('+Math.floor(v)+' so far)');
- case 'stars3Days':return tr('累计 '+b.goal+' 天拿到三星（已有 '+Math.floor(v)+' 天）','Earn three stars on '+b.goal+' days ('+Math.floor(v)+' so far)');
+ case 'stars3Days':return tr('在 '+b.goal+' 个不同日期拿到三星（已有 '+Math.floor(v)+' 个日期）','Get three stars on '+b.goal+' different dates ('+Math.floor(v)+' so far)');
  case 'overtime':return tr('单局加班分拣 '+b.goal+' 件','Sort '+b.goal+' parcels in overtime');
  case 'clean5':return tr('前 5 件不失误','Sort the first 5 parcels without a miss');
  case 'clean10':return tr('前 10 件不失误','Sort the first 10 parcels without a miss');
