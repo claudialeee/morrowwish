@@ -73,6 +73,7 @@ try{
 }catch{}
 const isZh=()=>id==='pocket-aquarium'?document.getElementById('zh')?.classList.contains('active'):(window.MorrowwishI18n?.get?.()==='zh'||document.documentElement.lang.toLowerCase().startsWith('zh'));
 const tr=(cn,en)=>isZh()?cn:en;
+const trackMode=()=>{const T=window.MWParcelTrack;return !!(T&&typeof T.classic==='function'&&typeof T.createMode==='function'&&!T.classic());};
 const name=b=>isZh()?b.cn:b.en;
 const count=()=>badges.filter(b=>state.unlocked[b.id]).length;
 const number=v=>Math.max(0,Number(v)||0);
@@ -93,13 +94,14 @@ function requirement(b){
  case 'maxStreak':return tr('单局连续分拣 '+b.goal+' 件','Sort '+b.goal+' parcels without a miss');
  case 'maxCombo':return tr('单局连续喂食 '+b.goal+' 次','Feed '+b.goal+' fish in a row');
  case 'grade':return tr('单局达到 '+(['','B','A','S'][b.goal])+' 评级','Earn grade '+(['','B','A','S'][b.goal])+' in one run');
- case 'shiftReached':return tr('单局撑到第 '+b.goal+' 班','Reach shift '+b.goal+' in one run');
- case 'dayDone':return tr('完成全部五个班次','Finish all five shifts');
+ // Switch-track mode (the default VIP game) has days on a route map, not five shifts; classic keeps its own wording.
+ case 'shiftReached':return trackMode()?tr('打通第 '+b.goal+' 天的线路','Reach day '+b.goal+' on the route maps'):tr('单局撑到第 '+b.goal+' 班','Reach shift '+b.goal+' in one run');
+ case 'dayDone':return trackMode()?tr('跑完一天的线路图，不超过 4 件退货','Finish a day\'s route map with 4 returns or fewer'):tr('完成全部五个班次','Finish all five shifts');
  case 'stars':return tr('拿到 '+b.goal+' 星评价','Earn '+b.goal+' stars for a day');
  case 'perfects':return tr('单局 '+b.goal+' 次完美分拣','Sort '+b.goal+' PERFECTs in one run');
  case 'trucks':return tr('单局送走 '+b.goal+' 辆货车','Send off '+b.goal+' trucks in one run');
  case 'early':return tr('单局提前发车 '+b.goal+' 次','Send '+b.goal+' trucks early in one run');
- case 'holds':return tr('单局用暂存架 '+b.goal+' 次','Use the shelf '+b.goal+' times in one run');
+ case 'holds':return trackMode()?tr('单局用暂存支线 '+b.goal+' 次','Park '+b.goal+' parcels on the siding in one run'):tr('单局用暂存架 '+b.goal+' 次','Use the shelf '+b.goal+' times in one run');
  case 'express':return tr('单局送出 '+b.goal+' 件加急件','Deliver '+b.goal+' express parcels in one run');
  case 'mystery':return tr('单局送对 '+b.goal+' 个盲盒','Deliver '+b.goal+' mystery boxes in one run');
  case 'daysTotal':return tr('累计干完 '+b.goal+' 天（已完成 '+Math.floor(v)+' 天）','Finish '+b.goal+' days in total ('+Math.floor(v)+' so far)');
