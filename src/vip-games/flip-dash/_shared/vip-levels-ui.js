@@ -3,7 +3,8 @@
 // Built on window.FDVIP (vip-meta.js). Text panels with the game's existing classes (lab-buttons, lab-primary,
 // lab-secondary, lab-meta) and real buttons of 44 px or more; inline CSS is layout only. It draws nothing.
 // Progress: FDVIP.profile().levels = {best:{L01:[s1,s2,s3,cleared]}, time:{L01:38.7}, skin, view, pick}; stars are
-// kept per star, the best across tries; time is the fastest clear (as level-end gives it, rounded up to 0.1 s). It consumes window.FD_LEVELS, window.__fdMode / __fdModeName, window.__flipDashLevels
+// kept per star, the best across tries; time is the fastest clear (as level-end gives it, rounded up to 0.1 s).
+// DAILY LEVEL: profile.levels.daily = {day, id (today's pick), last (UTC day of the last daily clear), streak}. It consumes window.FD_LEVELS, window.__fdMode / __fdModeName, window.__flipDashLevels
 // and the "level-end" event; it provides FDVIP.levelStart(), FDVIP.skin() and FDVIP.levelsUI.
 (()=>{
 const F=window.FDVIP;if(!F)return;
@@ -36,6 +37,9 @@ function prog(){
  if(!VIEWS.includes(s.view))s.view="levels";
  if(typeof s.skin!=="string")s.skin="";
  s.pick=Math.max(0,Math.floor(+s.pick)||0);
+ if(!isObj(s.daily))s.daily={};const d=s.daily;
+ for(const k of ["day","id","last"])if(typeof d[k]!=="string")d[k]="";
+ d.streak=Math.max(0,Math.floor(+d.streak)||0);
  return s;
 }
 const bestOf=id=>prog().best[id]||[false,false,false,false];
@@ -62,6 +66,21 @@ function skinList(){const t=total(),cur=prog().skin,out=[];
  let on=null;for(const x of out)if(x.open&&x.id===cur){on=x;break;}
  if(!on&&out.length)on=out[0];if(on)on.on=true;
  return out;}
+// DAILY LEVEL: one unlocked level per UTC day, the same pick for players with the same levels open (a hash of the
+// date over the unlocked levels), kept for the whole day once picked. Its run is that level at speed x1.1, and a
+// clear earns the daily star (once a day) and grows the daily streak (consecutive UTC days with a daily clear).
+// A daily run leaves the level's own stars, best time and the map pick as they were.
+const DAY=86400000,DAILY_SPEED=1.1;
+const dayOf=t=>new Date(t).toISOString().slice(0,10);
+const today=()=>dayOf(Date.now()),yesterday=()=>dayOf(Date.now()-DAY);
+function hashDay(t){let h=2166136261;for(let k=0;k<t.length;k++){h^=t.charCodeAt(k);h=Math.imul(h,16777619);}return h>>>0;}
+function daily(){const n=levels().length;if(!n)return null;
+ const d=prog().daily,t=today();let i=d.day===t&&d.id?levels().findIndex(v=>v&&v.id===d.id):-1;
+ if(i<0||!unlocked(i)){const open=[];for(let k=0;k<n;k++)if(unlocked(k))open.push(k);
+  i=open[hashDay(t)%open.length];d.day=t;d.id=idOf(i);F.save();}
+ return{index:i,id:idOf(i),done:d.last===t,streak:d.last===t||d.last===yesterday()?d.streak:0};}
+// The daily run's level: a copy of the level with the speed twist (the level data itself is not changed).
+const dailyCopy=v=>Object.assign({},v,{speed:Math.round((isFinite(+v.speed)&&+v.speed>0?+v.speed:320)*DAILY_SPEED*10)/10});
 const view=()=>prog().view;
 // Panels follow the chosen view only when the level engine is there; without it PLAY still plays CLASSIC.
 const shownView=()=>view()==="levels"&&ready()?"levels":"classic";
@@ -69,16 +88,25 @@ const shownView=()=>view()==="levels"&&ready()?"levels":"classic";
 // The level a run plays: the engine plays FD_LEVELS[levelStart()+(l-1)], and game.js's NEXT LEVEL raises l without
 // calling start(). So every start() (level 1 again) sets the base: the chosen level from the start card, the level
 // just played on RETRY, the level being played on a restart mid-run, or a level picked on the result card.
-let base=pick(),want=null,last=null;
+// dailyWant: the pending start is the daily run; dailyLive: the run under way (until its level-end) is the daily one.
+let base=pick(),want=null,last=null,dailyWant=false,dailyLive=false;
 const resultShown=()=>{const ex=document.querySelector(".lab-extra");return !!ex&&!ex.hidden;};
 function playing(){try{const s=window.__flipDashLevels&&window.__flipDashLevels.state;if(s&&Number.isInteger(s.index))return s.index;}catch(e){}return base;}
 F.levelStart=()=>{const n=levels().length;return n?Math.min(Math.max(0,base),n-1):0;};
 F.skin=()=>{const on=skinList().find(x=>x.on);return on?on.k:null;};
+// A daily run starts the same way with one change: while start() runs (the engine reads window.FD_LEVELS when the run
+// starts, at level 1), FD_LEVELS is a copy whose daily entry is the x1.1 speed copy; the real list is back right after.
 const start0=window.start;
 if(typeof start0==="function")window.start=function(){
- replayView="";
- if(view()==="levels"){base=want!=null?want:F.running()?playing():resultShown()&&last?last.index:pick();want=null;}
- const out=start0.apply(this,arguments);fitBoard();return out;
+ replayView="";let dl=false;
+ if(view()==="levels"){
+  if(want!=null){base=want;dl=dailyWant;}else if(F.running()){base=playing();dl=dailyLive;}
+  else if(resultShown()&&last){base=last.index;dl=!!last.daily;}else base=pick();
+  want=null;dailyWant=false;}
+ const list=window.FD_LEVELS;dailyLive=dl&&ready()&&base>=0&&base<list.length&&isObj(list[base]);
+ if(dailyLive){const copy=list.slice();copy[base]=dailyCopy(list[base]);window.FD_LEVELS=copy;}
+ let out;try{out=start0.apply(this,arguments);}finally{if(dailyLive)window.FD_LEVELS=list;}
+ fitBoard();return out;
 };
 // Desktop (mouse) fit: when a run starts, scroll just enough that the whole board is on screen (Q1 item 4: at
 // 1280x860 the board's bottom rail sat below the fold). Phones keep their own layout.
@@ -123,7 +151,9 @@ function selectSkin(id){
 let replayView="";
 function replayAs(v){const r=document.getElementById("lab-again");if(!r)return;
  replayView=v;if(v==="levels")want=pick();r.onclick=()=>window.start();paintReplay();}
-function paintReplay(){const r=document.getElementById("lab-again");if(!r||!replayView)return;
+// After a daily run the replay button plays the daily level again (never NEXT LEVEL: the next level may still be locked).
+function paintReplay(){const r=document.getElementById("lab-again");if(!r)return;
+ if(!replayView){if(last&&last.daily&&resultShown()&&shownView()==="levels"){setText(r,L("↻ DAILY AGAIN","↻ 再玩每日关卡"));r.onclick=()=>window.start();}return;}
  r.textContent=replayView==="levels"?L("▶ PLAY LEVEL "+(pick()+1),"▶ 开始第 "+(pick()+1)+" 关"):L("▶ PLAY CLASSIC","▶ 开始经典模式");}
 
 // Results: best per star across tries; stars count only on a run that reaches the finish.
@@ -132,7 +162,8 @@ F.on("level-end",d=>{
  const list=levels();let i=-1;
  if(typeof d.id==="string")for(let k=0;k<list.length;k++)if(list[k]&&list[k].id===d.id){i=k;break;}
  if(i<0&&Number.isInteger(d.index)&&d.index>=0&&d.index<list.length)i=d.index;
- const id=typeof d.id==="string"&&d.id?d.id:idOf(i);if(!id||i<0)return;
+ const id=typeof d.id==="string"&&d.id?d.id:idOf(i);const wasDaily=dailyLive;dailyLive=false;if(!id||i<0)return;
+ if(wasDaily){endDaily(d,i,id);return;}
  const totalBefore=total(),openBefore=skinList().map(x=>x.open),nextBefore=i+1<list.length&&unlocked(i+1);
  const before=bestOf(id).slice(),cleared=!!d.cleared,st=Array.isArray(d.stars)?d.stars:[];
  const got=[0,1,2].map(k=>cleared&&!!st[k]);
@@ -148,6 +179,16 @@ F.on("level-end",d=>{
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
  replayView="";render();
 });
+
+function endDaily(d,i,id){
+ const list=levels(),cleared=!!d.cleared,st=Array.isArray(d.stars)?d.stars:[],dd=prog().daily,t=today();let first=false;
+ if(cleared&&dd.last!==t){dd.streak=dd.last===yesterday()?dd.streak+1:1;dd.last=t;first=true;F.save();}
+ const b=bestOf(id).slice(),x=daily();
+ last={index:i,id,cleared,daily:true,dailyFirst:first,streak:x?x.streak:0,got:[0,1,2].map(k=>cleared&&!!st[k]),before:b,after:b,
+  time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),
+  shieldTouched:!!d.shieldTouched,newBest:false,totalBefore:total(),total:total(),nextOpened:false,hasNext:i+1<list.length,newSkins:[]};
+ replayView="";render();
+}
 
 // DOM: built once, then only texts and states change (focus stays put).
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
@@ -191,6 +232,19 @@ function paintGrid(o){
 function goals(i){const v=levels()[i]||{};
  return[L("COLLECT ALL "+starsIn(v)+" STARS","收集全部 "+starsIn(v)+" 颗星星"),L("NEVER TOUCH A SHIELD","不碰护盾"),
   L("FINISH WITHIN "+secs(v.timeLimit)+" S","在 "+secs(v.timeLimit)+" 秒内到达终点")];}
+// DAILY LEVEL entry at the top of a level map: one button (with today's daily star and the streak) and one info line.
+function makeDaily(host){const w=el("div"),bw=el("div","lab-buttons");bw.setAttribute("style",WRAP);
+ const b=btn("lab-secondary","flex:1 1 100%;line-height:1.25");b.dataset.daily="1";b.onclick=playDaily;
+ const info=el("div");info.setAttribute("style","margin:3px 0;line-height:1.35");bw.append(b);w.append(bw,info);host.append(w);return{w,b,info};}
+function playDaily(){if(F.running()||!ready())return;const x=daily();if(!x)return;
+ want=x.index;dailyWant=true;replayView="";window.start&&window.start();}
+function paintDaily(o){const x=ready()?daily():null;o.w.hidden=!x;if(!x)return;
+ setText(o.b,L("▶ DAILY LEVEL","▶ 每日关卡")+(x.done?" · "+L("★ today","今日 ★"):"")+(x.streak?" · "+L("streak "+x.streak,"连续 "+x.streak+" 天"):""));
+ o.b.disabled=F.running();
+ o.b.setAttribute("aria-label",L("Daily level: level "+(x.index+1)+" "+nameOf(x.index)+" at speed x1.1","每日关卡：第 "+(x.index+1)+" 关 "+nameOf(x.index)+"，速度 x1.1")
+  +(x.done?L(", daily star earned today","，今日之星已获得"):"")+(x.streak?L(", streak "+x.streak,"，连续 "+x.streak+" 天"):""));
+ setText(o.info,L("LEVEL "+(x.index+1)+" · ","第 "+(x.index+1)+" 关 · ")+nameOf(x.index)+" · "+L("SPEED x1.1","速度 x1.1")+" · "
+  +(x.done?L("cleared today, a new one tomorrow","今日已通过，明天换新关卡"):L("clear it for today's ★","通过即得今日 ★")));}
 function makeSkins(host){const w=el("div","lab-buttons");w.setAttribute("role","group");w.setAttribute("style",WRAP);host.append(w);return{w,btns:[],ids:""};}
 function paintSkins(o){
  const list=skinList(),busy=F.running(),ids=list.map(x=>x.id).join(" ");
@@ -219,12 +273,12 @@ function build(){
   gw.append(u.goBtn);u.goRow.append(gw);u.vs.append(u.goRow);
   u.note=el("div");u.vs.append(u.note);
   u.st=F.panel("start","fd-levels",5);u.stHead=el("div");u.st.append(u.stHead);
-  u.grid=makeGrid(u.st);u.stInfo=el("div");u.st.append(u.stInfo);
+  u.dl=makeDaily(u.st);u.grid=makeGrid(u.st);u.stInfo=el("div");u.st.append(u.stInfo);
   u.skHead=el("div");u.st.append(u.skHead);u.sk=makeSkins(u.st);
   u.rs=F.panel("result","fd-levels-result",5);u.rsRows=el("div");u.rs.append(u.rsRows);
   const tw=el("div","lab-buttons");tw.setAttribute("style",WRAP);u.mapBtn=btn("lab-secondary","flex:1 1 40%");u.mapBtn.onclick=()=>{u.open=!u.open;render();};
   tw.append(u.mapBtn);u.rs.append(tw);
-  u.map=el("div");u.gridR=makeGrid(u.map);u.mapInfo=el("div");u.map.append(u.mapInfo);
+  u.map=el("div");u.dlR=makeDaily(u.map);u.gridR=makeGrid(u.map);u.mapInfo=el("div");u.map.append(u.mapInfo);
   const pw=el("div","lab-buttons");pw.setAttribute("style",WRAP);u.playBtn=btn("lab-primary","flex:1 1 40%");
   u.playBtn.onclick=()=>{if(F.running()||!ready())return;want=pick();replayView="";window.start&&window.start();};
   pw.append(u.playBtn);u.map.append(pw);u.rs.append(u.map);u.open=false;
@@ -241,6 +295,15 @@ function startRows(){
 function resultRows(){
  const r=last;if(!r)return[L("LEVELS","关卡模式"),L("Pick a level below and play it for 3 stars.","在下方选择关卡，争取 3 颗星。")];
  const n=r.index+1,g=goals(r.index),out=[];
+ if(r.daily){
+  out.push((r.cleared?L("DAILY LEVEL CLEARED · ","每日关卡通过 · "):L("DAILY LEVEL NOT CLEARED · ","每日关卡未通过 · "))+L("LEVEL "+n+" · ","第 "+n+" 关 · ")+nameOf(r.index));
+  out.push(L("SPEED x1.1","速度 x1.1")+(isFinite(r.time)&&r.cleared?" · "+runSecs(r.time)+L(" S"," 秒"):""));
+  if(r.cleared)out.push(r.dailyFirst?L("★ DAILY STAR EARNED · streak "+r.streak,"★ 获得今日之星 · 连续 "+r.streak+" 天")
+   :L("★ today (already earned) · streak "+r.streak,"今日 ★（已获得）· 连续 "+r.streak+" 天"));
+  else out.push(L("Reach the finish today for the daily star.","今天跑到终点即可获得今日之星。"));
+  out.push(L("Daily runs leave your level stars and best times as they are.","每日关卡不影响各关的星星和最佳时间。"));
+  out.push(L("DAILY AGAIN plays it once more; a new daily level comes each UTC day.","点「再玩每日关卡」再来一次；每个 UTC 日换一个新关卡。"));
+  return out;}
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
  out.push((r.got[0]?"★ ":"☆ ")+g[0]+" ("+r.starsGot+"/"+r.starsTotal+")");
  out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
@@ -275,6 +338,7 @@ function render(){
  u.goRow.hidden=shownView()!=="levels";
  if(ok){const i=pick();setText(u.goBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));}u.goBtn.disabled=F.running();
  rows(u.stHead,[L("LEVELS · ★ ","关卡 · ★ ")+total()+"/"+maxStars(),L("TAP TO FLIP GRAVITY · TAP AGAIN IN THE AIR TO TURN BACK","点击翻转重力 · 空中再点一次可折返")]);
+ paintDaily(u.dl);paintDaily(u.dlR);
  if(ok){paintGrid(u.grid);rows(u.stInfo,startRows());}
  rows(u.skHead,skins().length?[L("RUNNER COLOURS","跑者配色")]:[]);paintSkins(u.sk);
  rows(u.rsRows,resultRows());
@@ -304,7 +368,8 @@ const hid=new Set();let watched=null;
 function barText(){
  if(!ready())return L("LEVELS LOADING","关卡加载中");
  const i=F.running()?playing():resultShown()&&last?last.index:pick();
- return L("LEVEL ","第 ")+(i+1)+L(""," 关")+" · "+nameOf(i)+" · ★ "+total()+"/"+maxStars();
+ const dl=F.running()?dailyLive:resultShown()&&last&&last.daily;
+ return (dl?L("DAILY · ","每日 · "):"")+L("LEVEL ","第 ")+(i+1)+L(""," 关")+" · "+nameOf(i)+" · ★ "+total()+"/"+maxStars();
 }
 function restoreBar(){const g=document.querySelector(".lab-daily");if(barEl.parentNode)barEl.remove();
  for(const k of hid)if(g&&k.parentNode===g)k.hidden=false;hid.clear();}
@@ -334,7 +399,7 @@ function paintLeftovers(){
  const n=levels().length;setText(subEl,L("Flip gravity. Clear "+n+" levels. Earn 3 stars on each.","翻转重力，闯过 "+n+" 关，每关争取 3 颗星。"));
 }
 
-F.levelsUI={view,setView,select,selectSkin,pick,total,best:bestOf,unlocked,skins:skinList,last:()=>last,render};
+F.levelsUI={view,setView,select,selectSkin,pick,total,best:bestOf,time:timeOf,unlocked,skins:skinList,daily,playDaily,last:()=>last,render};
 F.on("panels",()=>{if(!building)render();});
 F.on("language",()=>{render();setTimeout(render,0);});
 window.addEventListener("morrowwish-language-change",()=>setTimeout(render,0));
