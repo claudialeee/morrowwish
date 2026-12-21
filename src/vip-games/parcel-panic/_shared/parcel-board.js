@@ -53,14 +53,14 @@ function createMode(api){
  const rule=n=>{const r=t().rule[n];return typeof r==="function"?r(kb()):r;};
  const pal=()=>P()?PAL_P:PAL_D;
  // Original geometry (lane centres and widths, dock boxes, parcel boxes); the lanes are shorter to leave room for the truck
- // text. hitBot is the bottom of the SEND tap area under each dock (nothing is drawn there but the truck text).
+ // text.
  const G=()=>P()
   ?{w:540,h:960,lane:i=>100+i*170,lw:144,lr:17,laneTop:194,laneBot:800,dw:146,dh:118,dr:15,cuts:[185,355],marks:[14,185,355,526],
-    shelf:[30,108,480,78],sendY:806,sendH:46,hitBot:924,truckText:[834,872],bottomY:942,bottomSize:17,
+    shelf:[30,108,480,78],sendY:806,sendH:46,truckText:[834,872],bottomY:942,bottomSize:17,
     header:[30,18,480,61,15],line1:[270,43,20],line2:[270,67,13],lives:[36,95,17],bar:[112,84,316,7,4],
     parcel:{w:78,h:68,r:12,inner:[-25,-19,50,35,6],ky:-8,ks:11,wy:15,ws:16,glow:59},num:[46,30],label:[80,17]}
   :{w:960,h:720,lane:i=>190+i*290,lw:216,lr:20,laneTop:98,laneBot:549,dw:198,dh:113,dr:15,cuts:[335,625],marks:[41,335,625,919],
-    shelf:[758,4,198,90],sendY:556,sendH:38,hitBot:672,truckText:[582,620],bottomY:698,bottomSize:14,
+    shelf:[758,4,198,90],sendY:556,sendH:38,truckText:[582,620],bottomY:698,bottomSize:14,
     header:[206,12,548,60,15],line1:[480,35,18],line2:[480,55,14],lives:[34,38,22],bar:[323,81,314,9,5],
     parcel:{w:104,h:78,r:15,inner:[-30,-20,60,40,7],ky:-2,ks:13,wy:18,ws:20,glow:64},num:[35,29],label:[71,20],click:[95,13]};
  const dockTop=g=>g.laneBot-g.dh;
@@ -240,16 +240,20 @@ function createMode(api){
   if(i===3)sim.hold();else if(i>=10)sim.send(i-10);else sim.route(i);
   for(const e of sim.state.events.slice(before))if(e.type==="sort")e.input=input;
  }
+ // Tap zones for the shelf and each SEND, in canvas px, sized so each is at least 44 CSS px tall at the board's drawn
+ // scale. The shelf: on phones the whole band from the header down to the lanes (174 px); on the landscape board its
+ // corner box, reaching down as far as 44 CSS px needs (on a very small board that is the top few pixels of lane 3's
+ // column, inside the shelf's own width). SEND: the two truck lines under a dock, from halfway across the gap under the
+ // dock (so a tap on the dock box still sorts) down to the board's bottom edge, or further if 44 CSS px needs it.
+ function zones(g){
+  const [sx,sy,sw,sh]=g.shelf,min=44/((cv.getBoundingClientRect().height||cv.height)/cv.height);
+  const s0=P()?18:sy-6,s1=Math.max(P()?g.laneTop-2:sy+sh+6,s0+min);
+  return{shelf:[sx-6,s0,sx+sw+6,s1],send:[0,1,2].map(i=>{const [px,py0,pw]=sendBox(g,i),y0=(g.laneBot+py0)/2;return[px-6,y0,px+pw+6,Math.max(g.h,y0+min)];})};
+ }
  function hit(x,y){
-  const g=G(),[sx,sy,sw,sh]=g.shelf,trucks=sim.cfg().trucks;
-  // The shelf target only takes space nothing else uses, never a lane: on phones the whole band from the header down to
-  // the lanes (174 px, 44 CSS px down to a 0.25 board scale); on the landscape board its corner box, reaching down only to
-  // just above where a new parcel's box starts, when the board is drawn small.
-  const sc=(cv.getBoundingClientRect().height||cv.height)/cv.height,top=g.laneTop+50-g.parcel.h/2-2;
-  let [sy0,sy1]=P()?[18,g.laneTop-2]:[sy-6,sy+sh+6];if(!P())sy1=Math.min(top,Math.max(sy1,sy0+44/sc));
-  if(trucks&&x>=sx-6&&x<=sx+sw+6&&y>=sy0&&y<=sy1)return 3;
-  // The two truck lines under a dock are one SEND target (68 CSS px tall on a 320 px phone); it starts halfway across the gap under the dock, so a tap on the dock box still sorts.
-  if(trucks)for(let i=0;i<3;i++){const [px,py0,pw]=sendBox(g,i);if(x>=px-6&&x<=px+pw+6&&y>=(g.laneBot+py0)/2&&y<=g.hitBot+4)return 10+i;}
+  const g=G(),trucks=sim.cfg().trucks,z=zones(g),inz=r=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3];
+  if(trucks&&inz(z.shelf))return 3;
+  if(trucks)for(let i=0;i<3;i++)if(inz(z.send[i]))return 10+i;
   // Anywhere else in a lane column (lane or dock box) routes to that dock, as the original lanes did.
   if(y>=g.laneTop-6)return x<g.cuts[0]?0:x<g.cuts[1]?1:2;
   return -1;
@@ -282,7 +286,7 @@ function createMode(api){
   },
   get sim(){return sim;},
   // Tap points in canvas pixels, for the play tests.
-  get layout(){const g=G();return{w:g.w,h:g.h,dock:[0,1,2].map(i=>dockCenter(g,i)),shelf:[g.shelf[0]+g.shelf[2]/2,g.shelf[1]+g.shelf[3]/2],send:[0,1,2].map(i=>{const b=sendBox(g,i);return[b[0]+b[2]/2,b[1]+b[3]/2];})};}
+  get layout(){const g=G();return{w:g.w,h:g.h,dock:[0,1,2].map(i=>dockCenter(g,i)),shelf:[g.shelf[0]+g.shelf[2]/2,g.shelf[1]+g.shelf[3]/2],send:[0,1,2].map(i=>{const b=sendBox(g,i);return[b[0]+b[2]/2,b[1]+b[3]/2];}),zones:zones(g)};}
  };
 }
 function resultText(lang){
