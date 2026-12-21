@@ -102,6 +102,19 @@ try{
     const ok=!errors.length&&p&&p.state==="playing"&&g&&Array.isArray(g.own)&&Array.isArray(g.on)&&g.on.length<=2&&g.on.every(i=>g.own.includes(i))&&new Set(g.own).size===g.own.length&&g.own.every(i=>["tray","refill","filter","sink","auto"].includes(i));
     check("gear: hostile saved gear "+JSON.stringify(bad)+" loads cleanly",ok,`errors=${errors.join("|")} gear=${JSON.stringify(g)}`);});
  }
+ // Lasting shell sink (supervisor round 1): every item upgrades to Level 2 and 3 at 2.5x and 5x its price, with a stronger effect.
+ {const base={v:1,days:{"1":{stars:1,best:0}},open:0,daily:{date:"",best:0},met:[],shells:1000,x:{gear:{own:["tray","auto"],on:["tray","auto"],lv:{tray:"9",auto:-4}}}};
+  const {ctx,page,errors,peek,saved}=await newPage({save:base,query:"&pa_speed=2"});
+  const s0=await saved();
+  check("gear levels: a hostile saved level is clamped to 1-3",s0.x?.gear?.lv?.tray===3&&s0.x?.gear?.lv?.auto===1,JSON.stringify(s0.x?.gear?.lv));
+  await page.click("#gearBtn");await page.click("#gearup-auto",{timeout:3000}).catch(()=>{});const s1=await saved();
+  const t1=await page.textContent("#overlay");
+  await page.click("#gearup-auto",{timeout:3000}).catch(()=>{});const s2=await saved();const t2=await page.textContent("#overlay");
+  check("gear levels: Auto-feeder upgrades to Level 2 for 200 and Level 3 for 400 shells, then shows Top level",s1.shells===800&&s1.x?.gear?.lv?.auto===2&&s2.shells===400&&s2.x?.gear?.lv?.auto===3&&/Level 3\/3/.test(t2)&&/Top level/.test(t2)&&!(await page.$("#gearup-auto")),`shells ${s0.shells}->${s1.shells}->${s2.shells} lv=${JSON.stringify(s2.x?.gear?.lv)}`);
+  check("gear levels: the card shows the stronger effect for the level",/Every 6 s/.test(t1)&&/Every 4.5 s/.test(t2)&&/Holds 38 food/.test(t2),"");
+  await page.click("#gearBack");await page.click("#start");const p=await peek();
+  check("gear levels: a Level 3 Bigger tray and Level 3 Auto-feeder change the run (stockMax 38, stock 28, every 4.5 s)",p.stockMax===38&&p.stock===28&&p.ext?.gear?.every===4.5&&!errors.length,`stockMax=${p.stockMax} stock=${p.stock} every=${p.ext?.gear?.every} errors=${errors.length}`);
+  await ctx.close();}
  // ---- end feature: gear ----
  // ---- feature: feast ----
  {const feastOf=p=>p&&p.ext&&p.ext.feast||{};

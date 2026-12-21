@@ -108,7 +108,9 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 /* Each item: its name and effect on one row, then its state and its button. */
 .gear-list li{flex-wrap:wrap;align-items:center;padding:6px 0}
 .gear-list .gear-text{order:-1;flex:1 1 100%}
-.gear-list button{flex:0 0 auto;margin-left:auto;min-height:44px;padding:8px 16px}
+.gear-list .gear-btns{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+.gear-list button{flex:0 0 auto;min-height:44px;padding:8px 16px}
+.gear-art{width:40px;height:40px;vertical-align:middle;margin-right:6px}
 .gear-msg{min-height:1.5em}
 /* ==== end feature: gear ==== */
 /* ==== feature: feast ==== */
