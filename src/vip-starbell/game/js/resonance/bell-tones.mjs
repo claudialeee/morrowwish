@@ -1,4 +1,5 @@
 import {beaten} from "./guardian-trials.mjs?v=vip-story-5";
+import {chimeState} from "./vip-chimes.mjs?v=vip-story-5";
 // VIP Starbell 铃音调式 Bell Tones: each beaten guardian grants its land's tone. Equip 2 before a guardian
 // fight (3 from protagonist level 5). A tone changes what a landed echo does; some pairs ring a named Chord,
 // shown as ??? until it first sounds, then remembered in the save (State.S.vipTones.chords).
@@ -41,21 +42,30 @@ export function toneState(S=globalThis.State?.S){
  t.equip=equip.slice(0,cap);
  t.chords=[...new Set(Array.isArray(t.chords)?t.chords:[])].filter(id=>chordById[id]);
  t.touched=!!t.touched;
+ t.worn=[...new Set([...(Array.isArray(t.worn)?t.worn:[]),...t.equip])].filter(id=>toneById[id]);
  return t;
 }
+// Changing tones: taking one off is free, and so is the first time a tone is ever worn. Putting a tone back on
+// after it came off costs SWAP_COST 铃音, so trying a new tone is free and swapping back and forth costs a little.
+export const SWAP_COST=1;
+export function toneCost(id,S=globalThis.State?.S){const t=toneState(S);if(!t||!toneById[id]||t.equip.includes(id))return 0;return t.worn.includes(id)?SWAP_COST:0;}
 export function equipped(S=globalThis.State?.S){return toneState(S)?.equip||[];}
 export function discovered(id,S=globalThis.State?.S){return !!S?.vipTones?.chords?.includes(id);}
 // Returns {ok, reason}: reason is "locked" (not owned) or "full" (every slot used) or "save".
 export function toggle(id,S=globalThis.State?.S){
  const st=globalThis.State,t=toneState(S);if(!t||!toneById[id])return {ok:false,reason:"locked"};
  if(!owned(S).includes(id))return {ok:false,reason:"locked"};
- const old=[...t.equip],wasTouched=t.touched;
- if(t.equip.includes(id))t.equip=t.equip.filter(x=>x!==id);
- else if(t.equip.length>=slots(S))return {ok:false,reason:"full"};
- else t.equip=[...t.equip,id];
+ const old=[...t.equip],wasTouched=t.touched,oldWorn=[...t.worn];let cost=0,c=null;
+ if(old.includes(id))t.equip=old.filter(x=>x!==id);
+ else{
+  if(old.length>=slots(S))return {ok:false,reason:"full"};
+  cost=t.worn.includes(id)?SWAP_COST:0;
+  if(cost){c=chimeState(S);if(!c||c.bal<cost)return {ok:false,reason:"chimes",cost};c.bal-=cost;}
+  t.equip=[...old,id];if(!t.worn.includes(id))t.worn.push(id);
+ }
  t.touched=true;
- const r=S===st?.S?st.save?.():null;if(r&&r.ok===false){t.equip=old;t.touched=wasTouched;return {ok:false,reason:"save"};}
- return {ok:true};
+ const r=S===st?.S?st.save?.():null;if(r&&r.ok===false){t.equip=old;t.touched=wasTouched;t.worn=oldWorn;if(c)c.bal+=cost;return {ok:false,reason:"save"};}
+ return {ok:true,cost};
 }
 // ---- In battle. Per-fight state lives on b.regionalCombat.tones, so a new fight always starts clean.
 export function startFight(b){
@@ -148,10 +158,10 @@ export function prepRow(opts,en=!zh()){
    const have=own.includes(x.id),on=t.equip.includes(x.id),btn=document.createElement("button");btn.type="button";btn.dataset.tone=x.id;
    btn.style.cssText=BTN+(on?";background:#b8862f;color:#fff":";background:transparent;color:inherit")+(have?"":";opacity:.55;cursor:default");
    btn.setAttribute("aria-pressed",String(on));btn.disabled=!have;
-   const b=document.createElement("b");b.style.display="block";b.textContent=L(x.name)+(on?L([" · 已带"," · on"]):"");
+   const fee=have&&!on?toneCost(x.id,S):0,b=document.createElement("b");b.style.display="block";b.textContent=L(x.name)+(on?L([" · 已带"," · on"]):fee?L([" · 换上 "+fee+" 铃音"," · "+fee+" chime to wear"]):"");
    const s=document.createElement("small");s.style.display="block";s.textContent=have?L(x.text):L(["打赢"+x.source[0]+"后获得","Earned by beating "+x.source[1]]);
    btn.append(b,s);
-   btn.onclick=()=>{const r=toggle(x.id,S);status=r.ok?"":r.reason==="full"?L(["格子满了，先卸下一个","All slots used: remove one first"]):r.reason==="save"?L(["没能保存，请再试一次","Could not save. Try again."]):"";render();row.querySelector('[data-tone="'+x.id+'"]')?.focus();};
+   btn.onclick=()=>{const r=toggle(x.id,S);status=r.ok?"":r.reason==="full"?L(["格子满了，先卸下一个","All slots used: remove one first"]):r.reason==="save"?L(["没能保存，请再试一次","Could not save. Try again."]):r.reason==="chimes"?L(["铃音不够：再换上要 "+r.cost+" 铃音","Not enough chimes: wearing it again costs "+r.cost]):"";render();row.querySelector('[data-tone="'+x.id+'"]')?.focus();};
    grid.append(btn);
   }
   const chords=document.createElement("div");chords.style.cssText="margin-top:6px";
@@ -166,4 +176,4 @@ export function prepRow(opts,en=!zh()){
  }
  render();return row;
 }
-if(typeof window!=="undefined")window.StarbellBellTones=Object.freeze({TONES,CHORDS,owned,slots,equipped,toggle,discovered,state:toneState,startFight,prepRow,...effects});
+if(typeof window!=="undefined")window.StarbellBellTones=Object.freeze({TONES,CHORDS,owned,slots,equipped,toggle,toneCost,SWAP_COST,discovered,state:toneState,startFight,prepRow,...effects});

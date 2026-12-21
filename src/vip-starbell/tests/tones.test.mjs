@@ -133,6 +133,21 @@ class El{constructor(tag){this.tagName=tag;this.children=[];this.style={};this.d
  all(){return [this,...this.children.flatMap(c=>c.all())];}
  querySelector(sel){const m=/data-tone="([^"]+)"/.exec(sel);return this.all().find(e=>m&&e.dataset.tone===m[1])||null;} focus(){}}
 globalThis.document={createElement:t=>new El(t)};
+check('Swap cost: taking a tone off is free, the first wear is free, wearing a dropped tone again costs 1 chime (rolled back on a failed save).',()=>{
+ const S=save({harbor:1,forest:1,forge:1},1,{vipChimes:{v:1,bal:1,total:1,credited:{},memories:[],extra:0}});State.S=S;
+ assert.deepEqual(T.equipped(S),['tide','root'],'untouched: first owned tones are on (and count as worn)');
+ assert.equal(T.toneCost('lantern',S),0,'never worn: free');assert.equal(T.toneCost('tide',S),0,'already on: nothing to pay');
+ assert.deepEqual(T.toggle('root',S),{ok:true,cost:0},'off is free');assert.equal(S.vipChimes.bal,1);
+ assert.deepEqual(T.toggle('lantern',S),{ok:true,cost:0},'first wear of lantern is free');assert.equal(S.vipChimes.bal,1);
+ assert.deepEqual(T.toggle('lantern',S),{ok:true,cost:0});assert.equal(T.toneCost('root',S),T.SWAP_COST);
+ saveOk=false;assert.deepEqual(T.toggle('root',S),{ok:false,reason:'save'});saveOk=true;
+ assert.equal(S.vipChimes.bal,1,'a failed save refunds');assert.deepEqual(T.equipped(S),['tide']);
+ assert.deepEqual(T.toggle('root',S),{ok:true,cost:1});assert.equal(S.vipChimes.bal,0);assert.deepEqual(T.equipped(S),['tide','root']);
+ assert.deepEqual(T.toggle('root',S),{ok:true,cost:0});
+ assert.deepEqual(T.toggle('root',S),{ok:false,reason:'chimes',cost:1},'no chimes: the dropped tone stays off');assert.deepEqual(T.equipped(S),['tide']);
+ assert.deepEqual(T.toggle('lantern',S),{ok:false,reason:'chimes',cost:1});
+ const old=save({harbor:1},1,{vipTones:{v:1,equip:['tide'],chords:[],touched:true}});assert.deepEqual(T.toneState(old)?.worn||T.state?.(old)?.worn||old.vipTones.worn,['tide'],'older saves: what is on counts as worn');
+});
 check('Prep row: toggles are 44 px buttons, locked tones say their guardian, chords hide as ??? until found.',()=>{
  const S=save({harbor:1,forest:1,forge:1},2,{vipTones:{v:1,equip:['tide','root'],chords:['deep-roots'],touched:true}});State.S=S;
  const row=T.prepRow({},true),buttons=row.all().filter(e=>e.tagName==='button');

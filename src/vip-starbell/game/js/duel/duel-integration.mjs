@@ -225,7 +225,7 @@ export function setupFor(plan,tones,S){
  const own=tones.owned(S);if(!Array.isArray(own)||!own.length)return null;
  if(isEchoFinale(plan))return {echo:true,tones:[...own]};
  if(typeof tones.toggle!=="function")return null;
- return {slots:Number(tones.slots?.(S))||2,tones:[...own],picked:()=>[...(tones.equipped?.(S)||[])],toggle:id=>tones.toggle(id,S)};
+ return {slots:Number(tones.slots?.(S))||2,tones:[...own],picked:()=>[...(tones.equipped?.(S)||[])],toggle:id=>tones.toggle(id,S),cost:id=>Number(tones.toneCost?.(id,S))||0};
 }
 
 // Run one duel over a held battle (the engine injects its own css/ring-back.css). deps: {getEngine, host, State, loadout, setLive, setup(plan,S)}

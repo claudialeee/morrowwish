@@ -43,7 +43,9 @@ export const DUEL_TEXT=Object.freeze({
 });
 export const SETUP_TEXT=Object.freeze({
  slots:Object.freeze(["带上铃音 {n}/{max}","Bell tones {n}/{max}"]),
- tap:Object.freeze(["点一下带上或取下，下次会记住","Tap to take or drop. Kept for next time."]),
+ tap:Object.freeze(["点一下带上或取下，下次会记住。取下的再带回要 1 铃音","Tap to take or drop; kept for next time. Wearing a dropped tone again costs 1 chime."]),
+ cost:Object.freeze(["{n} 铃音","{n} chime"]),
+ chimes:Object.freeze(["铃音不够：再带回要 {n} 铃音","Not enough chimes: wearing it again costs {n}"]),
  lv5:Object.freeze(["主角 5 级开第 3 格","3rd slot at hero Lv 5"]),
  full:Object.freeze(["格子满了，先取下一个","All slots used: drop one first"]),
  save:Object.freeze(["没能保存，请再试一次","Could not save. Try again."]),
@@ -475,7 +477,7 @@ export function startDuel(opts={}){
   window.removeEventListener("keydown",onKey,true);window.removeEventListener("keyup",onKeyUp,true);
   root.remove();if(current&&current.root===root)current=null;
  }
- // ---- bell setup card (opts.setup: {slots, tones:[owned ids], picked()->ids, toggle(id)->{ok,reason}})
+ // ---- bell setup card (opts.setup: {slots, tones:[owned ids], picked()->ids, toggle(id)->{ok,reason,cost}, cost(id)->chimes})
  // or, for the finale's last fight, the echo card (opts.setup: {echo:true, tones:[every owned id]}): one line, no choices.
  const setup=opts.setup&&typeof opts.setup==="object"?opts.setup:null;
  let card=null;
@@ -497,9 +499,10 @@ export function startDuel(opts={}){
    slotsEl.textContent=slotLine(n,max,zh())+(max<3?" · "+tr(SETUP_TEXT.lv5):"");
    list.replaceChildren(...rows.map(r=>{
     const b=el("button","sbd-tone"+(r.on?" on":""));b.type="button";b.dataset.tone=r.id;b.setAttribute("aria-pressed",String(r.on));
-    b.append(el("span","sbd-tone-name",tr(r.name)+" · "+tr(r.on?SETUP_TEXT.on:SETUP_TEXT.off)),el("span","sbd-tone-text",tr(r.duel)));
+    const fee=r.on?0:Number(setup.cost?.(r.id))|0;
+    b.append(el("span","sbd-tone-name",tr(r.name)+" · "+tr(r.on?SETUP_TEXT.on:SETUP_TEXT.off)+(fee?" · "+tr(SETUP_TEXT.cost,{n:fee}):"")),el("span","sbd-tone-text",tr(r.duel)));
     b.addEventListener("click",()=>{const res=setup.toggle?.(r.id)||{ok:false};
-     paint(res.ok?"":res.reason==="full"?tr(SETUP_TEXT.full):res.reason==="save"?tr(SETUP_TEXT.save):"");
+     paint(res.ok?"":res.reason==="full"?tr(SETUP_TEXT.full):res.reason==="save"?tr(SETUP_TEXT.save):res.reason==="chimes"?tr(SETUP_TEXT.chimes,{n:res.cost|0||1}):"");
      list.querySelector('[data-tone="'+r.id+'"]')?.focus?.({preventScroll:true});});
     return b;}));
    note.textContent=msg||tr(SETUP_TEXT.tap);
