@@ -35,12 +35,25 @@ const DAYS=[
 ];
 const NEW_IN=[0,0,1];
 const placeRules=p=>({current:p===1?32:0,shy:p===2,waves:p===3});
-// The public trial's ending icons and keys, reused for the result card and game_complete.
-const ICON={festival:'🪸',clear:'🐬',friends:'🐟',rest:'🫧',calm:'🐠'};
+// Hand-drawn ending icons (SVG) in place of the public trial's emoji, which show as boxes without an emoji font.
+const SVGNS='http://www.w3.org/2000/svg';
+const fishIcon=(body,tail)=>[['path',{d:'M14 32 L3 21 L3 43Z',fill:tail}],['path',{d:'M27 22 L33 13 L38 23Z',fill:tail}],['ellipse',{cx:33,cy:32,rx:19,ry:12,fill:body}],['path',{d:'M26 22 Q31 32 26 42',stroke:'#ffffffb0','stroke-width':3,fill:'none'}],['circle',{cx:43,cy:29,r:3.2,fill:'#fff'}],['circle',{cx:44,cy:29,r:1.6,fill:'#285357'}]];
+const ICON={calm:fishIcon('#ffaf76','#df856e'),friends:fishIcon('#91ddae','#3d9493'),
+ clear:[['path',{d:'M6 40 Q16 20 40 21 Q53 22 60 30 L52 33 Q47 42 33 43 Q18 45 6 40Z',fill:'#8fc9d6'}],['path',{d:'M30 22 L37 11 L41 23Z',fill:'#5f9fb0'}],['path',{d:'M7 40 L2 31 M7 40 L3 49',stroke:'#5f9fb0','stroke-width':4,'stroke-linecap':'round'}],['path',{d:'M22 40 Q34 44 46 37',stroke:'#e9f7f6','stroke-width':3,fill:'none','stroke-linecap':'round'}],['circle',{cx:48,cy:28,r:2,fill:'#173f47'}]],
+ festival:[['path',{d:'M32 60 V32 M32 42 L20 30 V17 M32 37 L45 25 V14 M20 30 L11 24 M45 25 L54 21 M26 50 L16 46',stroke:'#ff9dbd','stroke-width':5,'stroke-linecap':'round',fill:'none'}],['circle',{cx:20,cy:14,r:3,fill:'#ffc3d7'}],['circle',{cx:45,cy:11,r:3,fill:'#ffc3d7'}],['circle',{cx:55,cy:19,r:2.5,fill:'#ffc3d7'}],['circle',{cx:10,cy:22,r:2.5,fill:'#ffc3d7'}]],
+ rest:[['circle',{cx:25,cy:40,r:13,stroke:'#d7fff1','stroke-width':3,fill:'#ffffff14'}],['circle',{cx:43,cy:23,r:8,stroke:'#d7fff1','stroke-width':3,fill:'#ffffff14'}],['circle',{cx:47,cy:45,r:5,stroke:'#d7fff1','stroke-width':2.5,fill:'none'}],['path',{d:'M18 34 Q20 30 24 29',stroke:'#fff','stroke-width':2.5,fill:'none','stroke-linecap':'round'}]]};
+function iconSvg(spec){const s=document.createElementNS(SVGNS,'svg');s.setAttribute('viewBox','0 0 64 64');s.setAttribute('class','end-icon');for(const[tag,attrs]of spec){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);s.appendChild(e);}return s;}
+// Shape marks beside each hunger bubble and on the food buttons, so foods differ by shape as well as colour.
+const MARK=['M0 -6.5 L6.5 5.5 L-6.5 5.5Z','M-5.5 -5.5 H5.5 V5.5 H-5.5Z','M0 -7 L6.5 0 L0 7 L-6.5 0Z'];
+function drawMarks(){for(const f of fish){if(f.wait>0)continue;const by=f.y-f.size-18,side=f.x>W-52?-1:1;
+ ctx.save();ctx.translate(f.x+side*28,by);ctx.fillStyle='#fff';ctx.strokeStyle='#073b45';ctx.lineWidth=2.2;const p=new Path2D(MARK[f.type]);ctx.fill(p);ctx.stroke(p);ctx.restore();}}
+// Reduced motion: the original art is drawn exactly as is, frozen on one frame (light rays, seagrass, tails, bubbles).
+const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');let still=motionQuery.matches;motionQuery.addEventListener?.('change',e=>{still=e.matches;});
+function stillBubbles(){if(bubbles.length<12)for(let i=0;i<24;i++)bubbles.push({x:rand(15,W-15),y:rand(10,H-36),r:rand(1,4),v:rand(9,26)});}
 
 const T={
 en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWord:'Score',time:'TIME',hearts:'HEARTS',water:'WATER',best:'Best',food:'Food {n}/{m}',restart:'Restart',pause:'Pause',
- foods:['Shrimp','Algae','Plankton'],colorA:['an orange','a green','a pink'],
+ foods:['Shrimp','Algae','Plankton'],colorA:['an orange','a green','a pink'],markName:['triangle','square','diamond'],
  places:['Tide Pool','Kelp Current','Shy Shallows','Spring Tide'],
  placeRule:['Still water. Learn what each bubble means.','A current carries food sideways. Drop it upstream of the fish.','Shy fish only notice food dropped close to them.','Fish get hungry in waves. Keep some food in hand.'],
  menuKicker:'A KEEPER’S JOURNEY · 12 DAYS',menuTitle:'Pocket Aquarium',menuLead:'A fish with a coloured bubble is hungry. Pick the food of that colour and tap just ahead of the fish. Food that reaches the sand is wasted.',
@@ -55,14 +68,14 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWo
  btnNext:'NEXT DAY',btnRetry:'TRY AGAIN',btnMap:'Journey map',btnBack:'Back',btnResume:'RESUME',btnRestartYes:'Restart the day',btnNo:'Keep playing',
  confirm:'Restart this day? Progress in this run is lost.',paused:'PAUSED',pausedLead:'The fish wait for you.',
  newBest:'New best!',festivalTitle:'The Reef Is Celebrating!',festivalText:'Every fish in the tank is fed and happy. Your pocket aquarium is complete — Open Tank and Daily Tide are always waiting.',
- coachFirst:'A fish with {c} bubble is hungry. Pick {f} below, then tap just in front of it.',coachSecond:'Feeding right after the bubble appears is Quick. Food that reaches the sand is wasted and clouds the water.',
- hint:'Pick a food → find its colour bubble → tap just ahead of that fish',
+ coachFirst:'A fish with {c} bubble and a {m} beside it is hungry. Pick {f} below, then tap just in front of it.',coachSecond:'Feeding right after the bubble appears is Quick. Food that reaches the sand is wasted and clouds the water.',
+ hint:'Pick a food → find its bubble and mark → tap just ahead of that fish',
  hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'Now: {p}.',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
  codexTitle:'Logbook',codexUnknown:'Not met yet',bestOpen:'Open Tank best: {n}',bestDaily:'Today’s tide best: {n}',
  fish:[['Orange fish','Steady swimmer. Eats shrimp.'],['Green fish','Slow grazer that stays full longer. Eats algae.'],['Pink fish','Quick, and soon hungry again. Eats plankton.']],
  credit:'Music: Connecting Rainbows · FreePD (CC0)',tankLabel:'Aquarium: tap to drop food'},
 zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scoreWord:'得分',time:'时间',hearts:'心情',water:'水质',best:'最高',food:'鱼食 {n}/{m}',restart:'重开本天',pause:'暂停',
- foods:['虾粒','海藻','浮游生物'],colorA:['橙色','绿色','粉色'],
+ foods:['虾粒','海藻','浮游生物'],colorA:['橙色','绿色','粉色'],markName:['三角','方块','菱形'],
  places:['潮池','海藻流','浅滩','大潮'],
  placeRule:['水很平静，先认清每种气泡的意思。','水流会把鱼食往旁边带，要投在鱼的上游。','这里的鱼胆子小，鱼食要投在它身边才会发现。','鱼会一阵一阵地一起饿，手里留点鱼食。'],
  menuKicker:'饲养员的十二天',menuTitle:'口袋水族馆',menuLead:'鱼头顶冒出彩色气泡，就是饿了。选同色的鱼食，点在鱼的前方。落到沙子上的鱼食就浪费了。',
@@ -77,8 +90,8 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scor
  btnNext:'下一天',btnRetry:'再试一次',btnMap:'旅程地图',btnBack:'返回',btnResume:'继续',btnRestartYes:'重开这一天',btnNo:'继续玩',
  confirm:'要重开这一天吗？这一局的进度会清空。',paused:'已暂停',pausedLead:'鱼儿在等你回来。',
  newBest:'新纪录！',festivalTitle:'海底庆典！',festivalText:'鱼缸里每条鱼都吃得饱饱的，开开心心。你的口袋水族馆已经圆满了。自由鱼缸和每日潮汐随时等你回来。',
- coachFirst:'头顶冒出{c}气泡的鱼饿了。先在下面选{f}，再点在它前方一点。',coachSecond:'气泡刚冒出来就喂到，算“及时”。落到沙子上的鱼食会浪费，还会把水弄浑。',
- hint:'选鱼食 → 找同色气泡 → 点在那条鱼的前方',
+ coachFirst:'头顶冒出{c}气泡、旁边带{m}记号的鱼饿了。先在下面选{f}，再点在它前方一点。',coachSecond:'气泡刚冒出来就喂到，算“及时”。落到沙子上的鱼食会浪费，还会把水弄浑。',
+ hint:'选鱼食 → 找同色气泡和同样的记号 → 点在那条鱼的前方',
  hungry:'饿坏了！',quick:'及时！',miss:'浪费了',sulk:'闹脾气',wave:'开饭啦！',newFish:'来了一条新鱼！',hungryFood:'饿坏了！要{f}',emptyPop:'鱼食用完了！',coachUrgent:'有条鱼急着要{f}，快喂，不然要闹脾气了！',coachLow:'鱼食快没了，补得很慢，每一颗都要投准。',placeNow:'现在是{p}。',currentBack:'水流又来了。',failHintFood:'鱼食用光了，饿着的鱼没得吃。鱼食补得很慢，先留给喊“饿坏了”的鱼。',journeyTitle:'十二天旅程完成！',journeyText:'这十二天你都把鱼缸照顾好了。第 12 天拿到三颗星，还能看到海底庆典。自由鱼缸和每日潮汐随时等你。',foodGroup:'鱼食',
  codexTitle:'图鉴',codexUnknown:'还没遇见',bestOpen:'自由鱼缸最高：{n}',bestDaily:'今日潮汐最高：{n}',
  fish:[['橙色小鱼','游得稳稳当当，爱吃虾粒。'],['绿色小鱼','慢悠悠的，吃饱能撑很久，爱吃海藻。'],['粉色小鱼','游得快，饿得也快，爱吃浮游生物。']],
@@ -248,6 +261,7 @@ function update(dt){
 function ambient(dt){
  // The public trial's rising bubbles; a current carries them sideways too.
  const drift=run&&state==='playing'?run.rules.current*.6:0;
+ if(still){stillBubbles();return;}
  if(Math.random()<dt*3)bubbles.push({x:rand(15,W-15),y:H+6,r:rand(1,4),v:rand(9,26)});
  for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.y-=b.v*dt;b.x+=drift*Math.sin(elapsed*.35+b.y*.004)*dt;if(b.y<-8)bubbles.splice(i,1);}
 }
@@ -273,7 +287,8 @@ function render(){
  if(!run&&!idleFish.length)for(let i=0;i<5;i++)idleFish.push({type:i%3,x:rand(58,W-58),y:rand(90,H-65),vx:rand(25,58)*(Math.random()<.5?-1:1),vy:rand(-14,14),size:rand(24,33),wait:1,blink:rand(0,7),eatFlash:0});
  if(run){for(const f of run.fish)f.wait=f.hunger>=0&&f.sulk<=0?0:1;fish=run.fish;pellets=run.pellets;sparks=run.sparks;quality=run.water;}
  else{fish=idleFish;pellets=[];sparks=[];quality=100;}
- draw();
+ if(still){const keep=elapsed;elapsed=0;fish=fish.map(f=>({...f,blink:0}));try{draw();}finally{elapsed=keep;}}else draw();
+ drawMarks();
  if(reticle.show&&state==='playing'){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(reticle.x,reticle.y,14,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
 }
 function idle(dt){for(const f of idleFish){f.blink+=dt*7;f.x=cap(f.x+f.vx*dt,42,W-42);f.y=cap(f.y+f.vy*dt,83,H-52);if(f.x<=42)f.vx=Math.abs(f.vx);if(f.x>=W-42)f.vx=-Math.abs(f.vx);if(f.y<=83)f.vy=Math.abs(f.vy);if(f.y>=H-52)f.vy=-Math.abs(f.vy);}}
@@ -294,7 +309,7 @@ function hud(){
  $('best').textContent=String(!r?best:r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0);$('bestLbl').textContent=l.best;
  let msg=l.hint,urgent=false;
  if(r&&state==='playing'){
-  if(r.coachStep===1){const f=r.fish.find(f=>f.hunger>=0&&f.sulk<=0);if(f){urgent=f.hunger>=f.sp.peck;msg=urgent?tr(l.coachUrgent,{f:l.foods[f.type]}):tr(l.coachFirst,{c:l.colorA[f.type],f:l.foods[f.type]});}}
+  if(r.coachStep===1){const f=r.fish.find(f=>f.hunger>=0&&f.sulk<=0);if(f){urgent=f.hunger>=f.sp.peck;msg=urgent?tr(l.coachUrgent,{f:l.foods[f.type]}):tr(l.coachFirst,{c:l.colorA[f.type],m:l.markName[f.type],f:l.foods[f.type]});}}
   else if(r.coachStep===2)msg=l.coachSecond;
   else if(r.intro>0)msg=r.introText();
   else if(r.placeNote>0)msg=tr(l.placeNow,{p:l.places[r.place]})+' '+l.placeRule[r.place];
@@ -329,7 +344,7 @@ const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const menuScreen={render(){
  const l=L(),u=unlockedDay(),cleared=dayStars(DAYS.length-1)>0,d=DAYS[u],ex=extrasUnlocked();
  overlay.replaceChildren(h('div',{class:'card'},
-  h('div',{class:'fish-icon','aria-hidden':'true'},ICON.calm),
+  h('div',{class:'fish-icon','aria-hidden':'true'},iconSvg(ICON.calm)),
   h('div',{class:'kicker'},l.menuKicker),h('h2',{},l.menuTitle),h('p',{},l.menuLead),
   h('p',{class:'small'},tr(l.next,{d:u+1,p:l.places[d.place]})+' · '+tr(l.goalLine,{g:d.goal,t:d.time})),
   h('div',{class:'actions'},h('button',{class:'play',id:'start',type:'button',on:()=>startDay(u)},tr(cleared&&u===DAYS.length-1?l.replayAll:l.startDay,{d:u+1}))),
@@ -365,7 +380,7 @@ const resultScreen={render(){
  const title=r.mode==='open'?l.openEnd:r.mode==='daily'&&r.reason==='time'?l.dailyEnd:r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:failed?l.failTime:r.festival&&r.stars===3?l.festivalTitle:last&&r.stars>0?l.journeyTitle:l.clearTitle;
  const checks=r.mode==='open'?[]:[[tr(l.star1,{g:r.goal}),r.c1],[l.star2,r.c2],[l.third[r.third],r.c3]];
  overlay.replaceChildren(h('div',{class:'card'},
-  h('div',{class:'fish-icon','aria-hidden':'true'},ICON[r.ending]),
+  h('div',{class:'fish-icon','aria-hidden':'true'},iconSvg(ICON[r.ending])),
   h('div',{class:'kicker'},runTitle(r)),h('h2',{tabindex:'-1'},title),
   h('div',{class:'actions'},...actions),
   r.mode!=='open'?h('div',{class:'stars',role:'img','aria-label':r.stars+'/3'},starText(r.stars)):null,
@@ -445,7 +460,7 @@ window.addEventListener('blur',pause);
 window.addEventListener('resize',size);
 window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang==='en'?'en':'zh';if(n!==lang)setLang(n,true);});
 if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,
- fish:run.fish.map(f=>({kind:KINDS[f.type],x:f.x,y:f.y,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
+ fish:run.fish.map(f=>({kind:KINDS[f.type],x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
 size();setLang(lang,true);choose(0);show(menuScreen);hud();previous=performance.now();requestAnimationFrame(animate);

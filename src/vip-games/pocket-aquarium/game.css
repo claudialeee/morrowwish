@@ -43,7 +43,7 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 .ghost{border:2px solid #ffffff55;background:#ffffff14;color:#fff;border-radius:99px;padding:10px 18px;min-height:48px;font-weight:900}
 .ghost[disabled]{opacity:.45;cursor:not-allowed}
 .stars{font-size:30px;letter-spacing:4px;color:#f7c777;margin:2px 0}
-.fish-icon{font-size:53px;line-height:1.1}
+.fish-icon{line-height:0}.end-icon{width:56px;height:56px;display:block;margin:0 auto 2px}.food .mark{width:15px;height:15px;flex:0 0 auto;fill:#fff;stroke:#073b45;stroke-width:2.2}.card h2[tabindex="-1"]:focus{outline:none}@media(max-width:420px){.food{flex-wrap:wrap;gap:3px 6px;padding:7px 3px;align-content:center}.food-label{flex-basis:100%;text-align:center;line-height:1.15}}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:420px;margin:8px auto}
 .stats div{background:#ffffff14;border-radius:12px;padding:6px 4px}
 .stats small{display:block;font-size:10px;letter-spacing:.08em;opacity:.8;font-weight:900}

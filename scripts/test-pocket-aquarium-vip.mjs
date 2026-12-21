@@ -154,6 +154,26 @@ try{
   const daily=await runFail("#dailyBtn");
   check("a failed Daily Tide is not recorded or called New best",daily.scored>0&&!/New best/.test(daily.card)&&!(daily.save.daily.best>0)&&/sulked|murky/.test(daily.card),`scored ${daily.scored}, saved daily best=${daily.save.daily.best}`);
   await ctx.close();}
+ // P15: ending and menu icons are drawn (SVG), not emoji that turn into boxes without an emoji font.
+ // P14: each hunger bubble has a white shape mark beside it, and the food buttons carry the same marks.
+ {const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();
+  await page.goto(page0+"?lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(600);
+  const menu=await page.evaluate(()=>({svg:!!document.querySelector("#overlay .end-icon"),emoji:/[\u{1F300}-\u{1FAFF}]/u.test(document.querySelector("#overlay").textContent)}));
+  check("P15 menu icon is drawn, no emoji glyphs",menu.svg&&!menu.emoji,JSON.stringify(menu));
+  const marks=await page.evaluate(()=>[...document.querySelectorAll(".food svg.mark path")].map(p=>p.getAttribute("d")));
+  check("P14 food buttons carry three different shape marks",marks.length===3&&new Set(marks).size===3,marks.length+" marks");
+  await page.click("#start");
+  const seen=await page.waitForFunction(()=>{const p=window.__PA_DEBUG__.peek();const f=p?.fish.find(f=>f.wait<=0&&f.x<p.W-60);if(!f)return false;
+   const c=document.querySelector("#sea"),k=c.width/c.clientWidth,d=c.getContext("2d").getImageData(Math.round((f.x+28)*k),Math.round((f.y-f.size-18)*k),1,1).data;return {kind:f.kind,rgb:[d[0],d[1],d[2]]};},null,{timeout:20000,polling:16}).then(h=>h.jsonValue()).catch(()=>null);
+  check("P14 a hungry fish shows a white mark beside its bubble",!!seen&&seen.rgb.every(v=>v>235),JSON.stringify(seen));
+  await ctx.close();}
+ // P18: with reduced motion the original art holds one frame (the top strip has rays and bubbles but no fish).
+ for(const motion of ["reduce","no-preference"]){const ctx=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:motion}),page=await ctx.newPage();
+  await page.goto(page0+"?lang=en",{waitUntil:"load"});await page.waitForTimeout(800);
+  const strip=()=>page.evaluate(()=>{const c=document.querySelector("#sea"),k=c.width/c.clientWidth;return Array.from(c.getContext("2d").getImageData(0,0,c.width,Math.round(40*k)).data).join(",");});
+  const a=await strip();await page.waitForTimeout(700);const b=await strip();
+  check(`P18 ${motion}: the art ${motion==="reduce"?"holds still":"keeps moving"}`,motion==="reduce"?a===b:a!==b);
+  await ctx.close();}
  // A hostile save loads without errors and keeps its good fields.
  const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage(),errors=[];
  page.on("pageerror",e=>errors.push(String(e)));
