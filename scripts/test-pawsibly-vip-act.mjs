@@ -216,8 +216,20 @@ check('content: two days x four classic rooms, each with its own chore route and
  const routes=new Set(S.map(s=>JSON.stringify(s.chores.map(c=>[c.x,c.y]))));assert.equal(routes.size,8,'every stage has its own route');
  for(let i=0;i<8;i++){const h=bootStage(i),s=h.s();assert.equal(h.test.stage,i);
   for(const c of S[i].chores)assert.ok(s.grid[c.y][c.x]!=='#'&&s.grid[c.y][c.x]!=='S','stop on the floor');
-  assert.ok(h.test.route().line.length>=1);h.test.draw(1000);assert.equal(s.fish.length>=4,true);
-  const C=h.test.cfg;if(S[i].day===2){assert.ok(C.cone>70&&C.range>3.6&&C.ownerSpeed>2&&C.doubt>1.2,'warier');assert.equal(C.time,85);assert.equal(C.doubt,S[i].twist==='vacuum'?1.3:1.4,'Day 2 Laundry stares a little less')}else{assert.equal(C.cone,70);assert.equal(C.time,90);assert.equal(C.doubt,1.2)}}
+  assert.ok(h.test.route().line.length>=1);h.test.draw(1000);assert.equal(s.fish.length+s.queue.length>=4,true);
+  const C=h.test.cfg;if(S[i].day===2){assert.ok(C.cone>70&&C.range>3.6&&C.ownerSpeed>2&&C.doubt>1.2,'warier');assert.equal(C.time,140,'Day 2: longer wave rooms');assert.equal(C.doubt,S[i].twist==='vacuum'?1.3:1.4,'Day 2 Laundry stares a little less')}else{assert.equal(C.cone,70);assert.equal(C.time,i<2?90:150);assert.equal(C.doubt,1.2)}}
+});
+
+check('rooms 3-8 are longer: 2 fish out at a time, each one taken brings the next out across the room; 6 of 8 open the flap; rooms 1-2 keep 3 fish',()=>{
+ for(const i of [0,1]){const h=bootStage(i,{rules:'room'}),s=h.s();assert.equal(h.test.cfg.need,3);assert.equal(s.queue.length,0);assert.equal(h.test.cfg.out,undefined)}
+ const g=bootStage(2,{rules:'room'}),s=g.s(),C=g.test.cfg;assert.equal(C.need,6);assert.equal(C.out,2);assert.equal(s.fish.length,2);assert.equal(s.queue.length,6);assert.deepEqual([...C.stars],[3000,5600,8400]);
+ start(g);s.owner.mode='nap';s.owner.t=1e9;const f=s.fish[0];place(g,f.x,f.y);g.test.step(1/60);assert.equal(f.taken,true);assert.equal(s.fish.length,3,'the next fish came out');assert.equal(s.queue.length,5);
+ const n=s.fish[2],d=Math.hypot(n.x-s.cat.x,n.y-s.cat.y);for(const q of s.queue)assert.ok(Math.hypot(q.x-s.cat.x,q.y-s.cat.y)<=d+1e-9,'it is the farthest queued spot');
+ assert.ok(s.events.some(e=>e.type==='fishOut'));
+ // 5 fish and plenty of points: still shut; the 6th opens it.
+ s.got=5;s.score=5000;s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.1);assert.equal(s.done,false);assert.ok(s.pops.some(p=>p.text==='6 fish open the cat flap'));
+ s.got=6;g.test.step(.1);assert.equal(s.result?.kind,'escape');
+ g.test.step(0);const z=bootStage(6,{lang:'zh',storedLang:'zh',rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/^6 条鱼 \+ 2000 分打开猫门/);
 });
 
 check('Next room: an escape unlocks and offers the next stage; a caught run does not',()=>{
@@ -260,7 +272,7 @@ check('the goal is on screen in the opening, with the controls (first room) or t
  g.test.step(1);assert.match(coach.textContent,/^3 fish \+ 1600 points open the cat flap/,'before the first move');assert.equal(cls.has('off'),false);
  start(g);g.test.step(.1);assert.equal(cls.has('off'),true,'Kitchen: fades after the first move');
  const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
- h.test.step(.1);assert.equal(c2.textContent,'3 fish + 1600 points open the cat flap\nThe owner is napping. A crash, or brushing past, wakes them.\nNew: sitting next to something you just broke looks twice as guilty.');assert.equal(k.has('off'),false);
+ h.test.step(.1);assert.equal(c2.textContent,'6 fish + 2000 points open the cat flap\nThe owner is napping. A crash, or brushing past, wakes them.\nNew: sitting next to something you just broke looks twice as guilty.');assert.equal(k.has('off'),false);
  start(h);h.test.step(.1);assert.equal(k.has('off'),true,'then fades on the first move');
  const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/\nDay 2: the owner is warier/);
 });
