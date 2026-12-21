@@ -75,7 +75,7 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWo
  newBest:'New best!',festivalTitle:'The Reef Is Celebrating!',festivalText:'Every fish in the tank is fed and happy. Your pocket aquarium is complete — Open Tank and Daily Tide are always waiting.',
  coachFirst:'A fish with {c} bubble and a {m} beside it is hungry. Pick {f} ({m}) below, then tap just in front of it.',coachSecond:'Feeding right after the bubble appears is Quick. Food that reaches the sand is wasted and clouds the water.',
  hint:'Pick a food → find its bubble and number → tap just ahead of that fish',
- hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',saveFood:'Food is short today: feed the fish shouting “Hungry!” first.',combo:'Combo',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'Now: {p}.',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
+ shellsWon:'+{n} shells',shellsHave:'Shells: {n}',hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',saveFood:'Food is short today: feed the fish shouting “Hungry!” first.',combo:'Combo',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'Now: {p}.',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
  codexTitle:'Logbook',codexUnknown:'Not met yet',bestOpen:'Open Tank best: {n}',bestDaily:'Today’s tide best: {n}',
  fish:[['Orange fish','Steady swimmer. Eats shrimp.'],['Green fish','Slow grazer that stays full longer. Eats algae.'],['Pink fish','Quick, and soon hungry again. Eats plankton.']],
  credit:'Music: Connecting Rainbows · FreePD (CC0)',tankLabel:'Aquarium: tap to drop food'},
@@ -97,7 +97,7 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scor
  newBest:'新纪录！',festivalTitle:'海底庆典！',festivalText:'鱼缸里每条鱼都吃得饱饱的，开开心心。你的口袋水族馆已经圆满了。自由鱼缸和每日潮汐随时等你回来。',
  coachFirst:'头顶冒出{c}气泡、旁边标着 {m} 的鱼饿了。先在下面选{f}（{m}），再点在它前方一点。',coachSecond:'气泡刚冒出来就喂到，算“及时”。落到沙子上的鱼食会浪费，还会把水弄浑。',
  hint:'选鱼食 → 找同色气泡和同样的数字 → 点在那条鱼的前方',
- hungry:'饿坏了！',quick:'及时！',miss:'浪费了',sulk:'闹脾气',wave:'开饭啦！',newFish:'来了一条新鱼！',hungryFood:'饿坏了！要{f}',saveFood:'今天鱼食紧张：先喂喊“饿坏了”的鱼。',combo:'连击',emptyPop:'鱼食用完了！',coachUrgent:'有条鱼急着要{f}，快喂，不然要闹脾气了！',coachLow:'鱼食快没了，补得很慢，每一颗都要投准。',placeNow:'现在是{p}。',currentBack:'水流又来了。',failHintFood:'鱼食用光了，饿着的鱼没得吃。鱼食补得很慢，先留给喊“饿坏了”的鱼。',journeyTitle:'十二天旅程完成！',journeyText:'这十二天你都把鱼缸照顾好了。第 12 天拿到三颗星，还能看到海底庆典。自由鱼缸和每日潮汐随时等你。',foodGroup:'鱼食',
+ shellsWon:'+{n} 枚贝壳',shellsHave:'贝壳：{n}',hungry:'饿坏了！',quick:'及时！',miss:'浪费了',sulk:'闹脾气',wave:'开饭啦！',newFish:'来了一条新鱼！',hungryFood:'饿坏了！要{f}',saveFood:'今天鱼食紧张：先喂喊“饿坏了”的鱼。',combo:'连击',emptyPop:'鱼食用完了！',coachUrgent:'有条鱼急着要{f}，快喂，不然要闹脾气了！',coachLow:'鱼食快没了，补得很慢，每一颗都要投准。',placeNow:'现在是{p}。',currentBack:'水流又来了。',failHintFood:'鱼食用光了，饿着的鱼没得吃。鱼食补得很慢，先留给喊“饿坏了”的鱼。',journeyTitle:'十二天旅程完成！',journeyText:'这十二天你都把鱼缸照顾好了。第 12 天拿到三颗星，还能看到海底庆典。自由鱼缸和每日潮汐随时等你。',foodGroup:'鱼食',
  codexTitle:'图鉴',codexUnknown:'还没遇见',bestOpen:'自由鱼缸最高：{n}',bestDaily:'今日潮汐最高：{n}',
  fish:[['橙色小鱼','游得稳稳当当，爱吃虾粒。'],['绿色小鱼','慢悠悠的，吃饱能撑很久，爱吃海藻。'],['粉色小鱼','游得快，饿得也快，爱吃浮游生物。']],
  credit:'音乐：《Connecting Rainbows》· FreePD（CC0）',tankLabel:'鱼缸：点击投放鱼食'}};
@@ -105,9 +105,11 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scor
 // ---------- save ----------
 function fin(v){v=typeof v==='number'||typeof v==='string'?Number(v):0;return Number.isFinite(v)&&v>0?Math.floor(v):0;}
 function loadSave(){
- const empty={v:1,days:{},open:0,daily:{date:'',best:0},met:[]};
+ const empty={v:1,days:{},open:0,daily:{date:'',best:0},met:[],shells:0,x:{}};
  try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(!s||s.v!==1||!s.days||typeof s.days!=='object'||Array.isArray(s.days))return empty;
-  s.met=Array.isArray(s.met)?[...new Set(s.met.filter(x=>KINDS.includes(x)))]:[];s.open=fin(s.open);
+  s.met=Array.isArray(s.met)?[...new Set(s.met.filter(x=>KINDS.includes(x)))]:[];s.open=fin(s.open);s.shells=fin(s.shells);
+  // Each gameplay feature keeps its own saved data under s.x.<feature> and checks it itself (see the feature blocks).
+  s.x=s.x&&typeof s.x==='object'&&!Array.isArray(s.x)?s.x:{};
   s.daily=s.daily&&typeof s.daily==='object'?{date:typeof s.daily.date==='string'?s.daily.date:'',best:fin(s.daily.best)}:{date:'',best:0};return s;}catch(e){return empty;}
 }
 let save=loadSave(),best=0;
@@ -118,6 +120,27 @@ const totalStars=()=>DAYS.reduce((n,_,i)=>n+dayStars(i),0);
 const unlockedDay=()=>{let i=0;while(i<DAYS.length-1&&dayStars(i)>0)i++;return i;};
 const extrasUnlocked=()=>dayStars(2)>0;
 function meet(t){const k=KINDS[t];if(!save.met.includes(k))save.met.push(k);}
+
+// ---------- gameplay feature hooks ----------
+// Each gameplay upgrade lives in its own block near the end of this file and plugs in through these hooks.
+//  newRun(run)            after a run is set up (tune run.* fields, add fish, set run.ext.<feature>)
+//  update(dt,run)         every simulated step, before the end checks
+//  eat(fish,pellet)       a fish reached a pellet it wants; return false to keep it hungry (pellet is still used)
+//  fed(fish,pellet,pts,quick) after a feed is scored
+//  waste(pellet)          a pellet reached the sand
+//  sulk(fish)             a fish is about to sulk; return false to stop it
+//  pick(food)             a food button or key 1/2/3; return false to take the press (the food is not re-chosen)
+//  end(run,stars,reason)  the run ended, before the save is written (add shells here)
+//  draw(ctx)              after the tank art and number labels: text only, no drawn shapes
+//  hud(run)               after the HUD is refreshed
+//  menu() / result(result) return extra elements for the map card / result card
+const HOOKS={newRun:[],update:[],eat:[],fed:[],waste:[],sulk:[],pick:[],end:[],draw:[],hud:[],menu:[],result:[]};
+const hook=(k,fn)=>{HOOKS[k].push(fn);};
+const fireHooks=(k,...a)=>{for(const fn of HOOKS[k])fn(...a);};
+const vetoed=(k,...a)=>{let no=false;for(const fn of HOOKS[k])if(fn(...a)===false)no=true;return no;};
+const collectHooks=(k,...a)=>HOOKS[k].flatMap(fn=>[].concat(fn(...a)??[])).filter(Boolean);
+// Shells: the keeper's currency. Earned during a run (run.shells) and banked into save.shells when it ends.
+function addShells(n){n=Math.floor(n);if(!run||!(n>0))return;run.shells+=n;}
 
 // ---------- language ----------
 let lang='zh';
@@ -177,9 +200,12 @@ function newRun(mode,index){
  R=rng(seed);
  run={mode,index,cfg,calm:cfg.calm||1.5,fish:[],pellets:[],sludge:[],sparks:[],score:0,fed:0,quick:0,wasted:0,combo:0,streak:0,maxCombo:1,hearts:3,water:100,
   stock:20,stockClock:2.5,time:cfg.time,t:0,sulks:0,ended:false,reason:'',place:cfg.place,rules:cfg.open?placeRules(0):{current:cfg.current||0,shy:!!cfg.shy,waves:!!cfg.waves},
-  nextJoin:25,nextWave:6,joined:3,coachStep:mode==='day'&&index===0&&!dayStars(0)?1:0,newBest:false};
+  nextJoin:25,nextWave:6,joined:3,coachStep:mode==='day'&&index===0&&!dayStars(0)?1:0,newBest:false,
+  // Tuning fields features may change in their newRun hook.
+  stockMax:24,refill:2.5,sink:1,settle:25,hungerMul:[1,1,1],ptsMul:[1,1,1],shells:0,ext:{}};
  run.fish=cfg.fish.map((k,i)=>makeFish(k,i,false));
  for(const k of cfg.fish)meet(k);
+ fireHooks('newRun',run);
  return run;
 }
 
@@ -202,9 +228,10 @@ function drop(x,y){
  sfx('aq_drop',choice);metric('feed_drop',{food:choice});
 }
 function feed(f,p){
+ if(vetoed('eat',f,p))return;
  const r=run,quick=f.hunger<2;
  r.fed++;r.streak++;r.combo=mult();r.maxCombo=Math.max(r.maxCombo,r.combo);
- const pts=f.sp.pts*r.combo+(quick?5:0);
+ const pts=Math.round(f.sp.pts*r.combo*r.ptsMul[f.type])+(quick?5:0);
  if(quick)r.quick++;
  r.score+=pts;f.hunger=-1;f.content=rr(...f.sp.content)*r.calm;f.eatFlash=.28;f.warned=false;
  addPop(f.x,f.y-f.size-12,(quick?L().quick+' ':'')+'+'+pts);
@@ -212,15 +239,18 @@ function feed(f,p){
  if(quick)sfx('aq_quick');sfx('aq_gulp',r.combo);
  if(r.coachStep===1){r.coachStep=2;coachTimer=6;}
  metric('feed_success',{score:r.score,points:pts,combo:r.combo});
+ addShells(quick?2:1);
+ fireHooks('fed',f,p,pts,quick);
 }
 function waste(p){
  const r=run;r.wasted++;r.sludge.push(0);breakCombo();addPop(p.x,sandY()-18,L().miss,true);sfx('aq_sludge');
  for(let i=0;i<7;i++)r.sparks.push({x:p.x,y:p.y,vx:rand(-38,38),vy:rand(-25,15),life:rand(.3,.65),r:rand(2,5),color:'#a5c3b3'});
+ fireHooks('waste',p);
 }
 function update(dt){
  const r=run,cfg=r.cfg;r.t+=dt;elapsed+=dt;
  if(isFinite(r.time))r.time=Math.max(0,r.time-dt);
- r.stockClock-=dt;if(r.stockClock<=0){r.stockClock+=2.5;r.stock=Math.min(24,r.stock+1);}
+ r.stockClock-=dt;if(r.stockClock<=0){r.stockClock+=r.refill;r.stock=Math.min(r.stockMax,r.stock+1);}
  const murky=r.water<30?1.35:1,openRamp=cfg.open?1+r.t/240:1;
  if(cfg.open){
   const place=Math.floor(r.t/30)%4;if(place!==r.place){r.place=place;r.rules=placeRules(place);r.nextWave=r.t+6;r.placeNote=5;addPop(W/2,top()+24,L().places[place]);sfx('aq_join');}
@@ -238,9 +268,9 @@ function update(dt){
   if(f.sulk>0){f.sulk-=dt;if(f.sulk<=0){f.content=rr(2,4);f.hunger=-1;}}
   else if(f.hunger<0){f.content-=dt;if(f.content<=0){f.hunger=0;f.warned=false;sfx('aq_hungry');}}
   else{
-   f.hunger+=dt*murky*openRamp;
+   f.hunger+=dt*murky*openRamp*r.hungerMul[f.type];
    if(!f.warned&&f.hunger>=f.sp.peck){f.warned=true;addPop(f.x,f.y-f.size-12,tr(L().hungryFood,{f:L().foods[f.type]}),true);sfx('aq_warn');}
-   if(f.hunger>=f.sp.peck+f.sp.starve*r.patience){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-1);r.sulks++;if(r.stock<=0||r.t-(r.dryAt??-99)<4)r.drySulks=(r.drySulks||0)+1;breakCombo();addPop(f.x,f.y-20,L().sulk,true);sfx('aq_sulk');}
+   if(f.hunger>=f.sp.peck+f.sp.starve*r.patience&&!vetoed('sulk',f)){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-1);r.sulks++;if(r.stock<=0||r.t-(r.dryAt??-99)<4)r.drySulks=(r.drySulks||0)+1;breakCombo();addPop(f.x,f.y-20,L().sulk,true);sfx('aq_sulk');}
   }
   let target=null,near=Infinity;
   for(const p of r.pellets){if(!wants(f,p.type))continue;const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<sense(f)&&d<near){near=d;target=p;}}
@@ -254,17 +284,18 @@ function update(dt){
   if(target&&Math.hypot(f.x-target.x,f.y-target.y)<f.size*.85+7){r.pellets.splice(r.pellets.indexOf(target),1);feed(f,target);}
  }
  for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];
-  p.vy+=(52*Math.max(.85,scale)-p.vy)*Math.min(1,dt*2.4);p.vx+=((current?current*Math.sin(r.t*.35+p.y*.004):0)-p.vx)*Math.min(1,dt*1.6);
+  p.vy+=(52*r.sink*Math.max(.85,scale)-p.vy)*Math.min(1,dt*2.4);p.vx+=((current?current*Math.sin(r.t*.35+p.y*.004):0)-p.vx)*Math.min(1,dt*1.6);
   p.x+=p.vx*dt;p.y+=p.vy*dt;
   if(p.x<6||p.x>W-6){p.x=cap(p.x,6,W-6);p.vx*=-.4;}
   if(p.y>=sandY()){r.pellets.splice(i,1);waste(p);}
  }
- // Wasted food clouds the water until it settles (25 s each).
- for(let i=r.sludge.length-1;i>=0;i--){r.sludge[i]+=dt;if(r.sludge[i]>25)r.sludge.splice(i,1);}
+ // Wasted food clouds the water until it settles (run.settle, 25 s each by default).
+ for(let i=r.sludge.length-1;i>=0;i--){r.sludge[i]+=dt;if(r.sludge[i]>r.settle)r.sludge.splice(i,1);}
  const target=Math.max(0,100-7*r.sludge.length);r.water+=target<r.water?Math.max(target-r.water,-4*dt):Math.min(target-r.water,2*dt);
  for(let i=r.sparks.length-1;i>=0;i--){const p=r.sparks[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)r.sparks.splice(i,1);}
  if(r.placeNote>0)r.placeNote-=dt;
  if(coachTimer>0){coachTimer-=dt;if(coachTimer<=0&&r.coachStep===2)r.coachStep=0;}
+ fireHooks('update',dt,r);
  if(r.hearts<=0)return end('hearts');if(r.water<=.5)return end('water');if(r.time<=0)return end('time');
 }
 function ambient(dt){
@@ -298,6 +329,7 @@ function render(){
  else{fish=idleFish;pellets=[];sparks=[];quality=100;}
  if(still){const keep=elapsed;elapsed=0;fish=fish.map(f=>({...f,blink:0}));try{draw();}finally{elapsed=keep;}}else draw();
  drawKeys();
+ if(run&&state!=='menu')fireHooks('draw',ctx);
  // Keyboard aim: a plain text "+" at the drop point (no drawn shape).
  if(reticle.show&&state==='playing'){ctx.save();ctx.font='900 26px ui-rounded,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#073b45';ctx.strokeText('+',reticle.x,reticle.y);ctx.fillStyle='#fff';ctx.fillText('+',reticle.x,reticle.y);ctx.restore();}
 }
@@ -315,7 +347,7 @@ function hud(){
  if(hud.hk!==hk){hud.hk=hk;$('hearts').textContent=hearts+'/3';$('heartsLbl').textContent=l.hearts;}
  const w=r?Math.round(r.water):100;$('waterLbl').textContent=l.water;$('waterTxt').textContent=w+'%';$('waterFill').style.width=w+'%';$('waterFill').classList.toggle('warning',w<40);
  $('restart').hidden=!(r&&!r.ended&&(state==='playing'||state==='paused'));
- $('stock').textContent=tr(l.food,{n:r?r.stock:20,m:24})+(r&&r.combo>1&&!r.cfg.open?' · ×'+r.combo:'');$('stock').classList.toggle('low',!!r&&r.stock<=3);
+ $('stock').textContent=tr(l.food,{n:r?r.stock:20,m:r?r.stockMax:24})+(r&&r.combo>1&&!r.cfg.open?' · ×'+r.combo:'');$('stock').classList.toggle('low',!!r&&r.stock<=3);
  $('best').textContent=String(!r?best:r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0);$('bestLbl').textContent=l.best;
  let msg=l.hint,urgent=false;
  if(r&&state==='playing'){
@@ -360,7 +392,8 @@ const menuScreen={render(){
   h('div',{class:'actions'},h('button',{class:'play',id:'start',type:'button',on:()=>startDay(u)},tr(cleared&&u===DAYS.length-1?l.replayAll:l.startDay,{d:u+1}))),
   h('div',{class:'map'},...[0,1,2,3].map(pi=>h('div',{class:'place'},h('h3',{},l.places[pi]),...DAYS.map((dd,di)=>dd.place!==pi?null:
    h('button',{class:'day'+(di===u?' next':''),type:'button',disabled:di>u,'aria-label':tr(l.day,{d:di+1})+' · '+dayStars(di)+'/3',on:()=>startDay(di)},h('span',{},tr(l.day,{d:di+1})),h('span',{class:'ds'},dayStars(di)+'/3')))))),
-  h('p',{class:'small'},tr(l.starsTotal,{n:totalStars()})),
+  h('p',{class:'small'},tr(l.starsTotal,{n:totalStars()})+' · '+tr(l.shellsHave,{n:save.shells})),
+  ...collectHooks('menu'),
   h('div',{class:'modes'},
    h('button',{class:'ghost',type:'button',id:'openBtn',disabled:!ex,title:ex?l.openLead:l.locked,on:()=>startMode('open')},l.open),
    h('button',{class:'ghost',type:'button',id:'dailyBtn',disabled:!ex,title:ex?l.dailyLead:l.locked,on:()=>startMode('daily')},l.daily),
@@ -395,6 +428,8 @@ const resultScreen={render(){
   h('div',{class:'actions'},...actions),
   r.mode!=='open'?h('div',{class:'stars'},starText(r.stars)):null,
   h('div',{class:'stats'},h('div',{},h('small',{},l.resScore),h('b',{},r.score)),h('div',{},h('small',{},l.resFed),h('b',{},r.mode==='open'?r.fed:r.fed+'/'+r.goal)),h('div',{},h('small',{},l.resCombo),h('b',{},'×'+r.maxCombo))),
+  h('p',{class:'small shells-won'},tr(l.shellsWon,{n:r.shells})+' · '+tr(l.shellsHave,{n:save.shells})),
+  ...collectHooks('result',r),
   r.newBest?h('p',{class:'small'},l.newBest):null,
   checks.length?h('ul',{class:'checks'},...checks.map(([t,ok])=>h('li',{class:ok?'done':''},h('span',{class:'mark'},ok?L().done:L().notYet),h('span',{},t)))):null,
   r.reason!=='time'||failed?h('p',{},r.drySulks>0&&r.reason==='hearts'?l.failHintFood:r.wasted===0?l.failHintSulk:l.failHint):null,
@@ -429,11 +464,13 @@ function end(reason){
  if(r.mode==='open')save.open=Math.max(save.open||0,r.score);
  if(r.mode==='daily'){if(save.daily?.date!==r.cfg.daily)save.daily={date:r.cfg.daily,best:0};if(record)save.daily.best=Math.max(fin(save.daily.best),r.score);}
  if(record&&r.score>best)best=r.score;
+ // Stars pay a shell bonus; earned shells are kept even when the day fails.
+ addShells(st*5);fireHooks('end',r,st,reason);save.shells+=r.shells;
  persist();
  // Same event names, keys and value sets as the public trial's game_complete.
  const ending=r.mode!=='day'?'calm':st===0?'rest':r.cfg.festival&&st===3?'festival':st>=2?'clear':'friends';
  const grade=r.mode==='open'?(r.score>=1500?'S':r.score>=800?'A':r.score>=300?'B':'C'):['D','B','A','S'][st];
- result={drySulks:r.drySulks||0,wasted:r.wasted,mode:r.mode,index:r.index,place:r.place,stars:st,c1,c2,c3,goal,third:r.cfg.third,score:r.score,fed:r.fed,maxCombo:r.maxCombo,reason,newBest:r.newBest,festival:!!r.cfg.festival,ending};
+ result={shells:r.shells,drySulks:r.drySulks||0,wasted:r.wasted,mode:r.mode,index:r.index,place:r.place,stars:st,c1,c2,c3,goal,third:r.cfg.third,score:r.score,fed:r.fed,maxCombo:r.maxCombo,reason,newBest:r.newBest,festival:!!r.cfg.festival,ending};
  metric('game_complete',{score:r.score,best,grade,fed:r.fed,maxCombo:r.maxCombo,quality:Math.round(r.water),duration:Math.round(r.t),reason:reason==='water'?'dirty':'time',ending});
  sfx(st>0||r.mode!=='day'&&reason==='time'?'aq_clear':'aq_fail',st);
  hud();show(resultScreen);
@@ -451,7 +488,7 @@ function animate(now){
 
 // ---------- input ----------
 canvas.addEventListener('pointerdown',e=>{if(state!=='playing')return;e.preventDefault();const b=canvas.getBoundingClientRect();const x=cap(e.clientX-b.left,8,W-8),y=cap(e.clientY-b.top,8,sandY()-8);reticle.x=x;reticle.y=y;reticle.show=false;drop(x,y);});
-document.querySelectorAll('.food').forEach(b=>b.addEventListener('click',()=>{choose(Number(b.dataset.food));sfx('aq_pick',Number(b.dataset.food));}));
+document.querySelectorAll('.food').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.food);if(vetoed('pick',i))return;choose(i);sfx('aq_pick',i);}));
 $('pause').addEventListener('click',()=>state==='playing'?pause():state==='paused'?resume():null);
 $('restart').addEventListener('click',askRestart);
 window.addEventListener('keydown',e=>{
@@ -460,7 +497,7 @@ window.addEventListener('keydown',e=>{
  const game=e.target===document.body||e.target===canvas||!!e.target.closest?.('.food');
  if((e.key==='p'||e.key==='P'||e.key==='Escape')&&(game||e.target.closest?.('#overlay'))){if(state==='playing')pause();else if(state==='paused'&&screen===pauseScreen)resume();return;}
  if(!game)return;
- if(['1','2','3'].includes(e.key)){choose(Number(e.key)-1);return;}
+ if(['1','2','3'].includes(e.key)){const i=Number(e.key)-1;if(!vetoed('pick',i))choose(i);return;}
  if(state!=='playing')return;
  const step=e.shiftKey?40:16,k={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
  if(k){e.preventDefault();reticle.show=true;reticle.x=cap(reticle.x+k[0],8,W-8);reticle.y=cap(reticle.y+k[1],8,sandY()-8);return;}
@@ -471,7 +508,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();pre
 window.addEventListener('blur',pause);
 window.addEventListener('resize',size);
 window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang==='en'?'en':'zh';if(n!==lang)setLang(n,true);});
-if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,wasted:run.wasted,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,
+// ======== feature: gear (Shells and Tank Care) ========
+// ======== end feature: gear ========
+// ======== feature: feast (Feast ability) ========
+// ======== end feature: feast ========
+// ======== feature: specials (special fish) ========
+// ======== end feature: specials ========
+// ======== feature: tide (Daily Tide rules and Keeper's requests) ========
+// ======== end feature: tide ========
+
+if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.shells,stockMax:run.stockMax,sink:run.sink,settle:run.settle,refill:run.refill,ext:JSON.parse(JSON.stringify(run.ext)),index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,wasted:run.wasted,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,
  patience:run.patience,fish:run.fish.map(f=>({kind:KINDS[f.type],x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
