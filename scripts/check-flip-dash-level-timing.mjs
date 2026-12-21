@@ -17,11 +17,11 @@
 //  (2) the same shifts on the screen-only good player (reported, not a gate): its planner with every tap pressed
 //      M ticks off: all early, all late, alternating both ways, 4 seeded random patterns in -M..+M; it re-plans
 //      after every tap (a planned follow-up tap may come 200 ms later).
-//  (3) the seeded offline sweep (reported; --min-good=L01-L05:6,L06-L15:4 and --min-sloppy=L01:2 turn it into
-//      gates): good player 8 runs per level, sloppy player 4 runs on L01-L03; clears, stars and how often star 3
-//      (the time limit) is earned.
+//  (3) the seeded offline sweep, gated by default (--min-good=L01-L05:6,L06-L15:4, --min-sloppy=L01:2; --no-gates
+//      only reports): good player 8 runs per level, sloppy player 4 runs on L01-L03; clears, stars and how often star 3
+//      (the time limit) is earned; and goodB, the same good player who also goes for boosts it sees (star 3), 8 runs.
 // Usage: node scripts/check-flip-dash-level-timing.mjs [levels.js] [--upgrade=path] [--only=L01,L02] [--runs=8]
-//        [--sloppy-runs=4] [--seed=1] [--no-sweep] [--no-rule] [--min-good=...] [--min-sloppy=...] [--workers=6] [--verbose]
+//        [--sloppy-runs=4] [--seed=1] [--no-sweep] [--no-rule] [--no-bot] [--min-good=...] [--min-sloppy=...] [--no-gates] [--workers=6] [--verbose]
 // Exported: timingCheck(levels,{...}) for scripts/check-flip-dash-levels.mjs --timing.
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -43,22 +43,25 @@ export function loadLevels(file){const window={};new Function('window','"use str
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const SKILLS={
  good:{react:.25,rj:r=>(r()-.5)*.06,ej:r=>(r()-.5)*.05,starW:60,shieldW:45,distW:.03,margin:3},
+ // goodB: the good player who also goes for star 3: a boost on screen that its current path misses is a reason to
+ // plan, as a missed star is (the boost's extra distance is what it scores).
+ goodB:{react:.25,rj:r=>(r()-.5)*.06,ej:r=>(r()-.5)*.05,starW:60,shieldW:45,distW:.03,margin:3,boosts:true,boostW:40},
  sloppy:{react:.6,rj:r=>-.08+r()*.33,ej:r=>(r()-.5)*.2,starW:12,shieldW:-6,distW:0,margin:3}
 };
 const VIEW=735,CHAIN_REACT=.2; // px of course visible ahead of the runner (960-wide board, runner at x 225)
 
 export {playJob,context};
 export function makePlayer(sim){
- const {STEP,PX}=sim;
- // Run a tap list (ticks from now) over the visible stretch only.
+ const {STEP,PX}=sim,BT=sim.BOOST_T-1e-9;
+ // Run a tap list (bx marks a run that touched a boost) (ticks from now) over the visible stretch only.
  function run(S0,W,flips,n,edge){const S=sim.clone(S0);let j=0;
-  for(let k=0;k<n;k++){const f=j<flips.length&&flips[j]===k;if(f)j++;sim.step(S,W,STEP,f,null);
+  for(let k=0;k<n;k++){const f=j<flips.length&&flips[j]===k;if(f)j++;sim.step(S,W,STEP,f,null);if(S.boostT>=BT)S.bx=1;
    if(S.dead)return{dead:true,at:k,S};if(S.cleared||PX+S.dist>edge)return{dead:false,at:k,S};}
   return{dead:false,at:n,S};}
  // The same, continued from a recorded trajectory: tr[k] is the state before tick k; one flip at tick k0, then none.
  // With rec (a set of tick offsets), the new trajectory is recorded there too (so a chain shares its prefix instead of re-running it).
  function runOn(tr,W,k0,n,edge,rec){const S=sim.clone(tr[k0]),out=rec?[]:null;
-  for(let k=k0;k<n;k++){if(rec&&rec.has(k-k0))out[k]=sim.clone(S);sim.step(S,W,STEP,k===k0,null);
+  for(let k=k0;k<n;k++){if(rec&&rec.has(k-k0))out[k]=sim.clone(S);sim.step(S,W,STEP,k===k0,null);if(S.boostT>=BT)S.bx=1;
    if(S.dead)return{dead:true,at:k,S,tr:out};if(S.cleared||PX+S.dist>edge)return{dead:false,at:k,S,tr:out};}
   return{dead:false,at:n,S,tr:out};}
  // One plan from what is visible now (the auditor's planner). M: margin in ticks the chosen taps must survive;
@@ -68,11 +71,13 @@ export function makePlayer(sim){
  function plan(S,W,sk,M,corners,react=sk.react,prefer=null){
   const H=Math.round(Math.min(2.3,760/W.speed)/STEP),r=Math.max(1,Math.round(react/STEP)),RX=PX+S.dist,edge=RX+VIEW;
   let visStars=0;for(let i=0;i<W.stars.length;i++){const s=W.stars[i];if(!S.sg[i]&&s.x>RX-10&&s.x<Math.min(edge,RX+W.speed*H*STEP-80))visStars++;}
-  const score=res=>res.dead?-1e6+res.at*10:(res.S.got-S.got)*sk.starW-(res.S.shieldTouched&&!S.shieldTouched?sk.shieldW:0)+res.S.dist*sk.distW+(res.S.cleared?500:0);
+  const score=res=>res.dead?-1e6+res.at*10:(res.S.got-S.got)*sk.starW-(res.S.shieldTouched&&!S.shieldTouched?sk.shieldW:0)+res.S.dist*sk.distW+(res.S.cleared?500:0)+(sk.boostW&&res.S.bx?sk.boostW:0);
   const B=[],bS=sim.clone(S);let base={dead:false,at:H,S:bS};
-  for(let k=0;k<H;k++){B[k]=sim.clone(bS);sim.step(bS,W,STEP,false,null);if(bS.dead){base={dead:true,at:k,S:bS};break;}if(bS.cleared||PX+bS.dist>edge){base={dead:false,at:k,S:bS};break;}}
+  let bBoost=false;
+  for(let k=0;k<H;k++){B[k]=sim.clone(bS);sim.step(bS,W,STEP,false,null);if(bS.boostT>=BT){bBoost=true;bS.bx=1;}if(bS.dead){base={dead:true,at:k,S:bS};break;}if(bS.cleared||PX+bS.dist>edge){base={dead:false,at:k,S:bS};break;}}
   const baseSc=score(base);
-  const need=base.dead||(base.S.got-S.got)<visStars||(sk.shieldW>0&&base.S.shieldTouched&&!S.shieldTouched);
+  let visBoost=false;if(sk.boosts&&!(S.boostT>0))for(const b of W.boosts)if(b.x+b.w>RX+20&&b.x<edge-60){visBoost=true;break;}
+  const need=base.dead||(base.S.got-S.got)<visStars||(sk.shieldW>0&&base.S.shieldTouched&&!S.shieldTouched)||(visBoost&&!bBoost&&!base.S.cleared);
   if(!need)return null;
   const D2=[12,15,18,22,26,30,36,44,54],D3=[12,18,26,36],R2=new Set(D2),R3=new Set(D3);let best={sc:baseSc,flips:[]};
   const shifts=n=>{if(!corners)return [[-M],[M],[0,-M],[0,M]].map(sh=>Array.from({length:n},(_,i)=>i===0?sh[0]:(sh.length>1?sh[1]:sh[0])));
@@ -156,7 +161,7 @@ function playJob(ctx,{i,kind,n,seed,trace}){
   if(name==='early')f=()=>-M;else if(name==='late')f=()=>M;else if(name==='alt-')f=k=>k%2?M:-M;else if(name==='alt+')f=k=>k%2?-M:M;
   else{const rr=rng(seed*104729+i*31+n),memo=[];f=k=>{while(memo.length<=k)memo.push(Math.floor(rr()*(2*M+1))-M);return memo[k];};}
   return{name,...P.play(W,SKILLS.good,{err:k=>f(k)*STEP,M,closed:true,trace})};}
- const sk=SKILLS[kind],rr=rng(kind==='good'?seed*1000003+i*97+n:seed*7777+i*13+n);
+ const sk=SKILLS[kind],rr=rng(kind==='good'||kind==='goodB'?seed*1000003+i*97+n:seed*7777+i*13+n);
  return P.play(W,sk,{err:(k,ch)=>ch?sk.ej(rr):sk.rj(rr),trace});
 }
 function context(upgradeFile,levels){const sim=loadSim(upgradeFile,levels);return{sim,P:makePlayer(sim),levels,W:[]};}
@@ -171,31 +176,33 @@ async function runJobs(jobs,{upgradeFile,levelsFile,levels,workers}){
  return out;
 }
 export async function timingCheck(levels,{levelsFile='src/vip-games/flip-dash/_shared/vip-levels.js',upgradeFile='src/vip-games/flip-dash/_shared/upgrade.js',
- only=null,runs=8,sloppyRuns=4,seed=1,sweep=true,rule=true,minGood=null,minSloppy=null,verbose=false,workers=6,log=console.log}={}){
+ only=null,runs=8,sloppyRuns=4,seed=1,sweep=true,rule=true,bot=true,minGood=null,minSloppy=null,verbose=false,workers=6,log=console.log}={}){
  const problems=[],rows=[],T0=Date.now(),pick=only?new Set(String(only).split(',')):null,jobs=[];
  log('Flip Dash level timing check: '+levels.length+' levels. Rule: every tap pressed +-3 ticks (50 ms) off on L01-L05 and +-2 ticks (33 ms) on L06-L15,'+
   ' proven by an AND-OR strategy search (next tap committed 200 ms after the last lands); the screen-only good bot (sees '+VIEW+' px ahead) is also shown under 8 shift patterns.'+
   (sweep?' Sweep: good '+runs+' runs per level, sloppy '+sloppyRuns+' runs on L01-L03, seed '+seed+'.':''));
  for(let i=0;i<levels.length;i++){if(pick&&!pick.has(levels[i].id))continue;
-  if(rule){jobs.push({i,kind:'robust',n:0,seed});for(let n=0;n<RULES.length;n++)jobs.push({i,kind:'rule',n,seed});}
-  if(sweep){for(let n=0;n<runs;n++)jobs.push({i,kind:'good',n,seed});if(i<3)for(let n=0;n<sloppyRuns;n++)jobs.push({i,kind:'sloppy',n,seed});}}
+  if(rule){jobs.push({i,kind:'robust',n:0,seed});if(bot)for(let n=0;n<RULES.length;n++)jobs.push({i,kind:'rule',n,seed});}
+  if(sweep){for(let n=0;n<runs;n++)jobs.push({i,kind:'good',n,seed});for(let n=0;n<runs;n++)jobs.push({i,kind:'goodB',n,seed});if(i<3)for(let n=0;n<sloppyRuns;n++)jobs.push({i,kind:'sloppy',n,seed});}}
  const res=await runJobs(jobs,{upgradeFile,levelsFile,levels,workers});
- log(' id    M  rule     bot +-M patterns          | good clears  ★1 ★2 ★3  times (s)              | sloppy   deaths at');
+ log(' id    M  rule     bot +-M patterns           | good clears  ★1 ★2 ★3  times (s)              | goodB ★3 times     | sloppy   deaths');
  for(let i=0;i<levels.length;i++){const lv=levels[i];if(pick&&!pick.has(lv.id))continue;
   const mine=k=>jobs.map((j,x)=>j.i===i&&j.kind===k?res[x]:null).filter(Boolean),row={id:lv.id,M:ruleM(i),limit:lv.timeLimit};
   if(rule){row.robust=mine('robust')[0];row.rule=mine('rule');row.ruleOk=row.robust.ok;
    if(!row.ruleOk)problems.push(lv.id+': no strategy clears it with every tap +-'+row.M+' ticks off'+(row.robust.budget?' (none found in the search budget)':'')+
     '; a robust strategy reaches only x '+row.robust.reach+' ('+row.robust.pct+'%), so the obstacle after it is too tight');}
-  if(sweep){row.good=mine('good');if(i<3&&sloppyRuns>0)row.sloppy=mine('sloppy');}
+  if(sweep){row.good=mine('good');row.goodB=mine('goodB');if(i<3&&sloppyRuns>0)row.sloppy=mine('sloppy');}
   rows.push(row);
   const gc=row.good?row.good.filter(x=>x.cleared):[],cnt=k=>gc.filter(x=>x.stars[k]).length;
-  const rs=row.rule?(row.ruleOk?'PASS':'FAIL@'+row.robust.pct+'%').padEnd(9)+'bot '+row.rule.filter(x=>x.cleared).length+'/'+row.rule.length+
+  const rs=row.rule?(row.ruleOk?'PASS':'FAIL@'+row.robust.pct+'%').padEnd(9)+(row.rule.length?'bot '+row.rule.filter(x=>x.cleared).length+'/'+row.rule.length:'')+
    (row.rule.some(x=>!x.cleared)?' '+row.rule.filter(x=>!x.cleared).map(x=>x.name+'@'+x.pct+'%').join(' '):''):'-';
   const gs=row.good?(gc.length+'/'+row.good.length).padEnd(13)+String(cnt(0)).padEnd(3)+String(cnt(1)).padEnd(3)+String(cnt(2)).padEnd(3)+
    (gc.map(x=>x.t.toFixed(1)).join(' ')+(row.good.length>gc.length?' died '+row.good.filter(x=>!x.cleared).map(x=>x.pct+'%').join(','):'')).padEnd(23):'-'.padEnd(45);
+  const bc=row.goodB?row.goodB.filter(x=>x.cleared):[],bs=row.goodB?((bc.length+'/'+row.goodB.length).padEnd(5)+String(bc.filter(x=>x.stars[2]).length).padEnd(3)+
+   (bc.length?Math.min(...bc.map(x=>x.t)).toFixed(1)+'-'+Math.max(...bc.map(x=>x.t)).toFixed(1):'-')).padEnd(20):'';
   const ss=row.sloppy?(row.sloppy.filter(x=>x.cleared).length+'/'+row.sloppy.length).padEnd(9)+row.sloppy.filter(x=>!x.cleared).map(x=>x.pct+'%').join(','):'';
-  log(' '+lv.id.padEnd(5)+' '+String(row.M).padEnd(2)+' '+rs.slice(0,44).padEnd(34)+' | '+gs+' | '+ss+'  (limit '+lv.timeLimit+' s)');
-  if(verbose)for(const x of [...(row.rule||[]),...(row.good||[]),...(row.sloppy||[])])log('    '+JSON.stringify(x));
+  log(' '+lv.id.padEnd(5)+' '+String(row.M).padEnd(2)+' '+rs.slice(0,44).padEnd(34)+' | '+gs+' | '+bs+'| '+ss.padEnd(16)+' plain '+(lv.length/lv.speed).toFixed(1)+' limit '+lv.timeLimit+' s');
+  if(verbose)for(const x of [...(row.rule||[]),...(row.good||[]),...(row.goodB||[]),...(row.sloppy||[])])log('    '+JSON.stringify(x));
  }
  // Optional gates on the sweep, e.g. --min-good=L01-L05:6,L06-L15:4 --min-sloppy=L01:2.
  const gate=(spec,key)=>{if(!spec)return;for(const part of String(spec).split(',')){const [range,n]=part.split(':'),[a,b]=range.split('-');
@@ -203,7 +210,9 @@ export async function timingCheck(levels,{levelsFile='src/vip-games/flip-dash/_s
    if(c<+n)problems.push(row.id+': '+key+' player cleared '+c+'/'+row[key].length+' (needs '+n+')');}}};
  gate(minGood,'good');gate(minSloppy,'sloppy');
  if(sweep){const cl=rs=>rs.flatMap(r=>(r.good||[]).filter(x=>x.cleared)),e=cl(rows.filter(r=>r.id<='L05')),a=cl(rows);
-  log(' star 3 (time) earned on '+e.filter(x=>x.stars[2]).length+' of '+e.length+' good clears on L01-L05, '+a.filter(x=>x.stars[2]).length+' of '+a.length+' on all levels run.');}
+  log(' star 3 (time) earned on '+e.filter(x=>x.stars[2]).length+' of '+e.length+' good clears on L01-L05, '+a.filter(x=>x.stars[2]).length+' of '+a.length+' on all levels run.');
+  const clB=rs=>rs.flatMap(r=>(r.goodB||[]).filter(x=>x.cleared)),eB=clB(rows.filter(r=>r.id<='L05')),aB=clB(rows);
+  log(' goodB (the good player going for the boosts): star 3 on '+eB.filter(x=>x.stars[2]).length+' of '+eB.length+' clears on L01-L05, '+aB.filter(x=>x.stars[2]).length+' of '+aB.length+' on all levels run.');}
  return{problems,rows,secs:(Date.now()-T0)/1000};
 }
 
@@ -215,7 +224,7 @@ if(!isMainThread&&workerData&&workerData.upgradeFile){
  const levelsFile=args.find(a=>!a.startsWith('--'))||'src/vip-games/flip-dash/_shared/vip-levels.js';
  let levels;try{levels=loadLevels(levelsFile);}catch(e){console.error('FLIP DASH LEVEL TIMING: FAIL. Could not load '+levelsFile+': '+e.message);process.exit(1);}
  const res=await timingCheck(levels,{levelsFile,upgradeFile:opt('upgrade')||undefined,only:opt('only'),runs:+(opt('runs')??8),sloppyRuns:+(opt('sloppy-runs')??4),
-  seed:+(opt('seed')??1),sweep:!has('no-sweep'),rule:!has('no-rule'),minGood:opt('min-good'),minSloppy:opt('min-sloppy'),verbose:has('verbose'),workers:+(opt('workers')??6)});
+  seed:+(opt('seed')??1),sweep:!has('no-sweep'),rule:!has('no-rule'),bot:!has('no-bot'),minGood:has('no-gates')?null:opt('min-good')??'L01-L05:6,L06-L15:4',minSloppy:has('no-gates')?null:opt('min-sloppy')??'L01:2',verbose:has('verbose'),workers:+(opt('workers')??6)});
  if(res.problems.length){console.error('FLIP DASH LEVEL TIMING: FAIL ('+res.problems.length+' problems, '+res.secs.toFixed(1)+' s)\n - '+res.problems.join('\n - '));process.exit(1);}
  console.log('FLIP DASH LEVEL TIMING: PASS. '+res.rows.length+' levels: a re-planning player clears each with every tap +-3 ticks (L01-L05) / +-2 ticks (L06-L15) off ('+res.secs.toFixed(1)+' s).');
 }

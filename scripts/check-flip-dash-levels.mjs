@@ -13,10 +13,10 @@
 // with the same result ("level-end" event).
 //  (e) levels with airTwice:true: a restricted search (at most one airborne flip per air phase, any flip gap, every
 //      tick) finds no clear, so some laser gate there really needs two flips in mid-air;
-//  (f) with --timing: the human timing check (scripts/check-flip-dash-level-timing.mjs): every level still clears
+//  (f) the human timing check (scripts/check-flip-dash-level-timing.mjs): every level still clears
 //      with each tap pressed +-3 ticks (L01-L05) or +-2 ticks (L06-L15) off while the player re-plans the rest.
 // Usage: node scripts/check-flip-dash-levels.mjs [levels.js] [--upgrade=path] [--min-gap=0.35] [--beam=1000]
-//        [--decide=3] [--only=L03] [--beam-restricted=4000] [--restricted-all] [--timing]   (exit 1 on any failure; FD_DEBUG=1 prints search sizes)
+//        [--decide=3] [--only=L03] [--beam-restricted=4000] [--restricted-all] [--no-timing]   (exit 1 on any failure; FD_DEBUG=1 prints search sizes)
 import fs from 'node:fs';
 
 const args=process.argv.slice(2),opt=k=>{const a=args.find(x=>x.startsWith('--'+k+'='));return a?a.slice(k.length+3):null;};
@@ -200,11 +200,11 @@ for(let i=0;i<levels.length;i++){
 }
 // The human timing rule (the solver proves a path exists; this proves a player who presses each tap a little off
 // and re-plans can still clear). Only the rule runs here; the seeded player sweep is in the timing script itself.
-if(args.includes('--timing')&&!usingDemo){const {timingCheck}=await import('./check-flip-dash-level-timing.mjs');
- const res=await timingCheck(levels,{levelsFile,upgradeFile,only:ONLY,sweep:false,log:s=>console.log(' timing'+s.replace(/^ ?/,' '))});
+if(!args.includes('--no-timing')&&!usingDemo){const {timingCheck}=await import('./check-flip-dash-level-timing.mjs');
+ const res=await timingCheck(levels,{levelsFile,upgradeFile,only:ONLY,sweep:false,bot:false,log:s=>console.log(' timing'+s.replace(/^ ?/,' '))});
  for(const p of res.problems)problems.push('timing '+p);}
 // FD_PATHS=file writes the found 3-star flip ticks per level (for browser playtests).
 if(process.env.FD_PATHS)fs.writeFileSync(process.env.FD_PATHS,JSON.stringify(globalThis.__paths||{}));
 const secs=((Date.now()-T0)/1000).toFixed(1);
 if(problems.length){console.error('FLIP DASH LEVELS: FAIL ('+problems.length+' problems, '+secs+' s)\n - '+problems.join('\n - '));process.exit(1);}
-console.log('FLIP DASH LEVELS: PASS. '+rows.length+' levels: every one can be cleared and fully starred in one run, plain runs 30-60 s, gaps >= 84 px, first 3 s empty, flips >= '+MIN_GAP+' s apart ('+secs+' s).');
+console.log('FLIP DASH LEVELS: PASS. '+rows.length+' levels: every one can be cleared and fully starred in one run, plain runs 30-60 s, gaps >= 84 px, first 3 s empty, flips >= '+MIN_GAP+' s apart'+(args.includes('--no-timing')?'':', and a re-planning player still clears each with every tap +-3 ticks (L01-L05) / +-2 ticks (L06-L15) off')+(levels.some(l=>l&&l.airTwice===true)?', airTwice gates need two airborne flips':'')+' ('+secs+' s).');
