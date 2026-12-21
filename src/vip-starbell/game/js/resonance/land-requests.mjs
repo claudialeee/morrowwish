@@ -2,13 +2,13 @@
 // Each land's two residents ask a few small things the save can already prove. A finished request pays 铃音 once
 // through vipChimes' bonus ledger; all of a land's requests, plus its chapter, bring a letter. After the ending, the
 // "六地记得你" page collects them. Claims and read letters live per save in State.S.vipRequests.
-import {campaign} from "./campaign.mjs?v=vip-story-10";
-import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-10";
-import {progress as discoveryProgress,discoveries} from "./regional-discoveries.mjs?v=vip-story-10";
-import {VIGNETTES,reached as echoReached} from "./bell-score.mjs?v=vip-story-10";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-10";
-import {beaten,trialsFinished} from "./guardian-trials.mjs?v=vip-story-10";
-import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-10";
+import {campaign} from "./campaign.mjs?v=vip-story-11";
+import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-11";
+import {progress as discoveryProgress,discoveries} from "./regional-discoveries.mjs?v=vip-story-11";
+import {VIGNETTES,reached as echoReached} from "./bell-score.mjs?v=vip-story-11";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-11";
+import {beaten,trialsFinished} from "./guardian-trials.mjs?v=vip-story-11";
+import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-11";
 
 const order=campaign.scenes.map(s=>s.id);
 const chapterOf=r=>campaign.scenes.filter(s=>s.chapter===r).map(s=>s.id);
