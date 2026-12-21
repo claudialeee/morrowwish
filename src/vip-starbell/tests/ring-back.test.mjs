@@ -377,6 +377,64 @@ check('Trial rules: No Ally keeps mercy at zero; bad rule values are clamped.',(
  const r=R.duelRule({window:5,pace:9,crackEvery:-2,decoy:1});assert.deepEqual({...r},{window:1,pace:1,crackEvery:0,decoy:true,noMercy:false});
  assert.equal(R.duelRule('swift'),R.NO_RULE);
 });
+// ---------- guardian twists (opts.twist): each guardian's own phrase shape
+const twisted=(twist,tier,count=8,seed=7)=>{const d=R.createDuel({tier,seed,now:0,foeHp:99999,twist});const out=[];let t=0;
+ while(out.length<count){for(const e of R.tick(d,t))if(e.type==='phrase')out.push(e.notes.map(x=>({...x})));if(d.phrase&&t>=d.phrase.respT0)for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]??='perfect';t+=50;}
+ return out;};
+check('Twists: no twist (or an unknown one) leaves the phrases exactly as before.',()=>{
+ for(const tier of[1,2,3]){assert.deepEqual(twisted(null,tier),twisted('nope',tier));}
+ assert.equal(R.twistId('nope'),null);assert.deepEqual([...R.TWIST_IDS].sort(),Object.keys(R.TWIST_TEXT).sort());
+ for(const id of R.TWIST_IDS){const t=R.TWIST_TEXT[id];for(const p of[t.label,t.text]){assert.ok(/[\u3400-\u9fff]/.test(p[0])&&!/[\u3400-\u9fff]/.test(p[1]),id);}
+  assert.ok([...t.label[0]].length<=4&&t.label[1].length<=12,id+' chip fits');assert.ok([...t.text[0]].length<=26&&t.text[1].length<=72,id+' card line fits');}
+ const plain=R.createDuel({tier:0,twist:'mirror'});let t=0,ph=[];for(;ph.length<4;t+=50)for(const e of R.tick(plain,t))if(e.type==='phrase'){ph.push(e.notes);for(let i=0;i<plain.phrase.n;i++)plain.phrase.results[i]='perfect';}
+ assert.ok(ph.every(p=>p.every(x=>x.kind==='note')),'the tier-0 opening never twists');
+});
+check('Twist echo (harbor): each phrase ends on its first two notes again.',()=>{
+ for(const tier of[1,2,3])for(const p of twisted('echo',tier)){const n=p.length;if(n>=4)assert.deepEqual([p[n-2].rail,p[n-1].rail],[p[0].rail,p[1].rail]);else assert.equal(p[n-1].rail,p[0].rail);}
+});
+check('Twist mimic (tidecave): from phrase 2 a fake copies the rail of the real note just before it; 2+ real notes stay.',()=>{
+ for(const tier of[1,2,3]){const ps=twisted('mimic',tier,10);assert.ok(ps[0].every(x=>x.kind==='note')||tier===3,'phrase 1 is plain');
+  let copies=0;for(const p of ps.slice(1)){for(let i=1;i<p.length;i++)if(p[i].kind==='fake'&&p[i-1].kind==='note'&&p[i].rail===p[i-1].rail)copies++;assert.ok(p.filter(x=>x.kind==='note').length>=2);}
+  assert.ok(copies>=8,'tier '+tier+' mimic copies '+copies);}
+});
+check('Twist root (forest): every other note is the root rail; the notes between are not.',()=>{
+ for(const tier of[1,2,3])for(const p of twisted('root',tier))p.forEach((x,i)=>i%2===0?assert.equal(x.rail,p[0].rail):assert.notEqual(x.rail,p[0].rail));
+});
+check('Twist hot (forge): a cracked note only ever falls last; every phrase from phrase 2 at tiers 2-3, every 2nd at tier 1.',()=>{
+ for(const tier of[1,2,3]){const ps=twisted('hot',tier,10);
+  for(const p of ps)p.forEach((x,i)=>{if(x.kind==='crack')assert.equal(i,p.length-1,'crack only last');});
+  const lastCracks=ps.map(p=>p[p.length-1].kind==='crack');
+  if(tier===1)assert.deepEqual(lastCracks.slice(0,6),[false,true,false,true,false,true]);
+  else assert.ok(lastCracks.slice(1).filter(Boolean).length>=7,'tier '+tier+' '+lastCracks);}
+});
+check('Twist gust (sky): odd phrases sweep across neighbouring rails at x1.08 tempo; even ones are slower (x.94).',()=>{
+ for(const tier of[1,2,3])twisted('gust',tier).forEach((p,i)=>{if(i%2===1)for(let k=1;k<p.length;k++)assert.equal(Math.abs(p[k].rail-p[k-1].rail),1,'sweep steps one rail');});
+ const d=R.createDuel({tier:2,twist:'gust'}),base=R.createDuel({tier:2});
+ assert.ok(Math.abs(R.beatMs(d,1)-R.beatMs(base,1)/1.08)<1e-6);assert.ok(Math.abs(R.beatMs(d,2)-R.beatMs(base,2)/.94)<1e-6);
+});
+check('Twist mirror (library): every 2nd phrase is the one before, flipped (rail r -> 3-r), tricks and all.',()=>{
+ for(const tier of[1,2,3]){const ps=twisted('mirror',tier);for(let i=1;i<ps.length;i+=2)assert.deepEqual(ps[i],ps[i-1].map(x=>({...x,rail:3-x.rail})));}
+});
+check('Twist eclipse (starfall): above half HP the call runs left to right; at half HP and below it runs right to left.',()=>{
+ const d=R.createDuel({tier:2,seed:3,now:0,foeHp:200,twist:'eclipse'});let t=0;const turned=[],calls=[];
+ const step=()=>{for(const e of R.tick(d,t))if(e.type==='call')calls.push(e.i);else if(e.type==='twist')turned.push(e.id);t+=20;};
+ const order=()=>{calls.length=0;while(!d.phrase||d.phrase.called<d.phrase.n)step();return [...calls];};
+ const a=order();assert.deepEqual(a,[...a].sort((x,y)=>x-y),'left to right');assert.deepEqual(turned,[]);
+ d.foeHp=100;for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]='perfect';t=d.phrase.endT+1;step();
+ const r=order();assert.ok(d.phrase.reverse);assert.deepEqual(r,[...r].sort((x,y)=>y-x),'right to left');
+ assert.deepEqual(turned,['eclipse'],'one cue when it turns');
+ const {log}=run({tier:3,seed:4});assert.ok(!log.some(e=>e.type==='twist'),'no twist: never reversed');
+});
+check('Twisted guardians stay fair: a decent player still wins every twist at tiers 1-3 in 40-100 s on average.',()=>{
+ const runT=(twist,tier,seed,rng)=>{const s=R.createDuel({tier,seed,now:0,twist});const done=new Map();let t=0;
+  while(!s.over&&t<300000){R.tick(s,t);const p=s.phrase;
+   if(p&&p.called===p.n)for(let i=0;i<p.n;i++){const k=p.index+':'+i,x=p.notes[i];if(!done.has(k))done.set(k,x.kind!=='note'?null:(()=>{const r=rng();return r<.08?null:r<.6?0:110;})());
+    const off=done.get(k);if(off==null||off==='x')continue;if(t>=R.beatTime(p,i)+off){done.set(k,'x');R.press(s,x.rail,t);}}t+=8;}
+  return {win:!!s.win,t};};
+ for(const twist of R.TWIST_IDS)for(const tier of[1,2,3]){const times=[];
+  for(let seed=1;seed<=8;seed++){const r=runT(twist,tier,seed,R.makeRng(seed*13+tier));assert.equal(r.win,true,`${twist} tier ${tier} seed ${seed}`);times.push(r.t);}
+  const avg=times.reduce((a,b)=>a+b,0)/times.length;assert.ok(avg>40000&&avg<100000,`${twist} tier ${tier} average ${Math.round(avg)} ms`);}
+});
 if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

@@ -132,6 +132,46 @@ const NEUTRAL=Object.freeze({window:1,pace:1,chordMul:1});
 const edgeFor=(s,key)=>s.edges.find(e=>Number.isFinite(Number(e.fx[key]))&&Number(e.fx[key])!==(NEUTRAL[key]??0))?.id||null;
 const winScale=s=>(s.rule?.window||1)*(s.edge?.window||1);
 
+// Guardian twists (opts.twist, one per guardian, duel-integration GUARDIAN_TWISTS): each guardian sings its phrases in
+// its own shape, so the six fights ask for different listening. Applied after generatePhrase, before a trial rule.
+//  echo    (harbor)   a phrase ends on its first two notes again (one note on a 3-note phrase): listen for the return.
+//  mimic   (tidecave) from phrase 2, one fake copies the rail of the real note just before it: the second ring is the lie.
+//  root    (forest)   every other note goes back to one root rail; the notes between move around it.
+//  hot     (forge)    a cracked note only ever falls on the last beat (every phrase from phrase 2; every 2nd at tier 1).
+//  gust    (sky)      phrases take turns: a fast sweep across the rails (x1.08 tempo), then a slower random one (x.94).
+//  mirror  (library)  every 2nd phrase is the one before it, mirrored (rail 1 <-> 4, 2 <-> 3), tricks and all.
+//  eclipse (starfall) once it is below half HP it sings right to left: the call lights the dots from the right, and you
+//                     still ring them back left to right (the last note you heard is the first you ring).
+export const TWIST_IDS=Object.freeze(["echo","mimic","root","hot","gust","mirror","eclipse"]);
+export const TWIST_TEXT=Object.freeze({
+ echo:Object.freeze({label:Object.freeze(["潮回","Tide return"]),text:Object.freeze(["潮回：每句结尾会回到开头那两声","Tide return: each phrase ends on its first two notes again"])}),
+ mimic:Object.freeze({label:Object.freeze(["学舌","Mimic"]),text:Object.freeze(["学舌：它会把前一声再学一遍——第二声是假音","Mimic: it repeats the note before — the copy is a fake"])}),
+ root:Object.freeze({label:Object.freeze(["根脉","Roots"]),text:Object.freeze(["根脉：每隔一声回到同一条根","Roots: every other note returns to one root rail"])}),
+ hot:Object.freeze({label:Object.freeze(["炉口","Hot end"]),text:Object.freeze(["炉口：裂音只会落在一句的最后一声","Hot end: a cracked note only ever falls last"])}),
+ gust:Object.freeze({label:Object.freeze(["阵风","Gusts"]),text:Object.freeze(["阵风：一句快速顺扫，一句慢速乱飞，轮流来","Gusts: a fast sweep, then a slow scatter, in turns"])}),
+ mirror:Object.freeze({label:Object.freeze(["镜像","Mirrored"]),text:Object.freeze(["镜像：每第 2 句是上一句左右翻过来","Mirrored: every 2nd phrase is the last one flipped"])}),
+ eclipse:Object.freeze({label:Object.freeze(["星蚀","Eclipse"]),text:Object.freeze(["星蚀：它半血后从右往左唱，你仍从左往右敲","Eclipse: below half HP it sings right to left; ring back left to right"])})
+});
+export const twistId=t=>TWIST_IDS.includes(t)?t:null;
+const sweep=(n,rng)=>{const seq=[0,1,2,3,2,1];const start=Math.floor(rng()*6);return Array.from({length:n},(_,i)=>seq[(start+i)%6]);};
+// notes: a generated phrase (mutated and returned); prev: the phrase before (for mirror). Deterministic for one rng.
+export function applyTwist(notes,twist,index,rng=Math.random,{tier=1,prev=null}={}){
+ const t=twistId(twist);if(!t||!Array.isArray(notes)||!notes.length)return notes;const n=notes.length;
+ if(t==="echo"){if(n>=4){notes[n-2].rail=notes[0].rail;notes[n-1].rail=notes[1].rail;}else if(n>=2)notes[n-1].rail=notes[0].rail;}
+ else if(t==="root"){const root=notes[0].rail;for(let i=0;i<n;i++){if(i%2===0)notes[i].rail=root;else if(notes[i].rail===root)notes[i].rail=(root+1+Math.floor(rng()*3))%4;}}
+ else if(t==="gust"){if(index%2===1){const r=sweep(n,rng);notes.forEach((x,i)=>{x.rail=r[i];});}}
+ else if(t==="mirror"){if(index%2===1&&Array.isArray(prev)&&prev.length)return prev.map(x=>({rail:3-x.rail,kind:x.kind,...(x.speed?{speed:true}:{})}));}
+ else if(t==="mimic"){if(index>=1){const at=notes.map((x,i)=>i>=1&&x.kind==="note"&&!x.speed&&notes[i-1].kind==="note"?i:-1).filter(i=>i>0);
+  const real=notes.filter(x=>x.kind==="note").length;if(at.length&&real>=3){const i=at[Math.floor(rng()*at.length)];notes[i]={rail:notes[i-1].rail,kind:"fake"};}}}
+ else if(t==="hot"){for(let i=0;i<n-1;i++)if(notes[i].kind==="crack")notes[i].kind="note";
+  if(index>=1&&(tier>=2||index%2===1)&&notes[n-1].kind==="note"&&notes.filter(x=>x.kind==="note").length>=3){delete notes[n-1].speed;notes[n-1].kind="crack";}}
+ return notes;
+}
+// Gusts: the fast sweep and the slow scatter take turns.
+export const twistPace=(twist,index)=>twist==="gust"?(index%2===1?1.08:.94):1;
+// Eclipse: below half HP the call runs right to left.
+export const twistReverse=(s)=>s.twist==="eclipse"&&s.foeHp<=s.foeMax/2;
+
 // [{rail:0..3, kind:"note"|"fake"|"crack", speed?:true}]
 // tier 0: 3 notes, phrase 0 on rails 0-1 only, no tricks. tier 1: 3-4 notes, no tricks.
 // tier 2: 4-5 notes, at most one cracked note (from phrase 1). tier 3: 5-6 notes, fakes, cracks, speed-ups.
@@ -177,12 +217,13 @@ export function bellsFor(stats,win){
 // {type:"tap",rail,ignored:true} {type:"chord",dmg} {type:"phraseEnd",chord} {type:"end",win}
 // {type:"tone",tone,value?,once?} whenever an equipped tone actually changes something (the view's cue).
 // opts.toneCap lifts the 3-tone cap (finale only); opts.once makes every tone fire at most once in the duel.
-export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null}={}){
+export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null,twist=null}={}){
  tier=Math.max(0,Math.min(3,tier|0));const rl=duelRule(rule);if(rl.noMercy)mercy=0;
  const edgeL=edgeList(edges),edge=duelEdge(edgeL),catMax=CAT_HP+edge.catHp;
  const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
  const cap=toneCap==null||!Number.isFinite(Number(toneCap))?3:Math.max(0,Math.min(TONE_IDS.length,Number(toneCap)|0));
  const s={tier,rule:rl,mercy:Math.max(0,mercy|0),loadout:new Set([...new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)))].slice(0,cap)),once:!!once,spent:new Set(),rng:makeRng(seed),
+  twist:twistId(twist),prevNotes:null,eclipsed:false,
   edges:edgeL,edge,forgiveLeft:edge.forgive,shieldLeft:edge.crackShield,marked:false,
   foeMax,foeHp:foeMax,catMax,catHp:catMax,index:-1,phrase:null,nextT0:now+lead,
   speedNext:false,rootNext:false,chords:0,over:false,win:null,startT:now,lastT:now,chordAt:[],
@@ -199,15 +240,18 @@ export function beatMs(s,index){
  if(s.rootNext)mul*=ROOT_SLOW;
  mul*=s.rule?.pace||1;
  mul*=s.edge?.pace||1;
+ mul*=twistPace(s.twist,index);
  return 60000/(BPM[s.tier]*mul);
 }
 function newPhrase(s,t0){
- const index=s.index+1,notes=applyRule(generatePhrase(s.tier,s.rng,index),s.rule,index,s.rng),beat=beatMs(s,index),n=notes.length;
+ const index=s.index+1,raw=generatePhrase(s.tier,s.rng,index),shaped=s.tier>=1&&s.twist?applyTwist(raw,s.twist,index,s.rng,{tier:s.tier,prev:s.prevNotes}):raw;
+ const notes=applyRule(shaped,s.rule,index,s.rng),beat=beatMs(s,index),n=notes.length,reverse=s.tier>=1&&twistReverse(s);
+ s.prevNotes=notes.map(x=>({...x}));
  s.speedNext=false;s.rootNext=false;s.index=index;
  const respT0=t0+(n+1)*beat;                       // n call beats, one count-in beat, then the response
- s.phrase={index,notes,n,beat,t0,respT0,endT:respT0+n*beat,called:0,countIn:false,ticked:0,
+ s.phrase={index,notes,n,beat,t0,respT0,endT:respT0+n*beat,called:0,countIn:false,ticked:0,reverse,
   results:new Array(n).fill(null),forgiven:false,clean:true};
- return {type:"phrase",index,notes};
+ return {type:"phrase",index,notes,...(reverse?{reverse:true}:{})};
 }
 export const beatTime=(p,i)=>p.respT0+i*p.beat;
 // Tiers 2-3 hide the called keys while you answer (memory); a showKeys edge keeps them for the first phrases.
@@ -268,9 +312,10 @@ function endPhrase(s,ev){
 }
 export function tick(s,now){
  const ev=[];if(s.over)return ev;s.lastT=Math.max(s.lastT||0,now);
- if(!s.phrase){if(now<s.nextT0)return ev;ev.push(newPhrase(s,s.nextT0));}
+ if(!s.phrase){if(now<s.nextT0)return ev;ev.push(newPhrase(s,s.nextT0));if(s.phrase.reverse&&!s.eclipsed){s.eclipsed=true;ev.push({type:"twist",id:"eclipse"});}}
  const p=s.phrase;
- while(p.called<p.n&&now>=p.t0+p.called*p.beat){ev.push({type:"call",i:p.called,note:p.notes[p.called]});p.called++;}
+ // eclipse: the call lights the dots from the right (i counts down); the response still runs left to right.
+ while(p.called<p.n&&now>=p.t0+p.called*p.beat){const i=p.reverse?p.n-1-p.called:p.called;ev.push({type:"call",i,note:p.notes[i]});p.called++;}
  if(!p.countIn&&now>=p.t0+p.n*p.beat){p.countIn=true;const keep=s.tier>=2&&keysShown(s,p.index);ev.push({type:"countin",...(keep?{keys:true}:{})});
   if(keep&&!s.marked){s.marked=true;ev.push({type:"edge",id:edgeFor(s,"showKeys"),effect:"showKeys"});}}
  // keys:true = a showKeys edge keeps the called keys on the dots this phrase (cued once per duel)
@@ -305,7 +350,7 @@ export function press(s,rail,now){
  hitFoe(s,dmg,ev);
  return ev;
 }
-export function resultOf(s){return{win:!!s.win,mercy:s.mercy|0,...(s.edges?.length?{edges:s.edges.map(e=>e.id)}:{}),bells:bellsFor(s.stats,!!s.win),stats:{...s.stats},chordAt:[...(s.chordAt||[])],elapsed:Math.max(0,((s.lastT||0)-(s.startT||0))/1000)};}
+export function resultOf(s){return{win:!!s.win,mercy:s.mercy|0,...(s.twist?{twist:s.twist}:{}),...(s.edges?.length?{edges:s.edges.map(e=>e.id)}:{}),bells:bellsFor(s.stats,!!s.win),stats:{...s.stats},chordAt:[...(s.chordAt||[])],elapsed:Math.max(0,((s.lastT||0)-(s.startT||0))/1000)};}
 
 // ---------------------------------------------------------------- view (browser only below)
 const zh=()=>globalThis.window?.MorrowwishI18n?.get?.()==="zh";
@@ -318,6 +363,7 @@ const T={
  fakeHit:["假音！它回血了","Fake! It healed"],crackHit:["裂音！好疼","Cracked! Ouch"],skipped:["躲开","Dodged"],
  hintFake:["低沉的假音别跟着敲","Don't follow the low fake note"],hintCrack:["裂音别敲，跳过它","Skip the cracked note"],
  hintSpeed:["这句之后会加快","The next phrase is faster"],
+ hintReverse:["星蚀！它从右往左唱了——你仍从左往右敲","Eclipse! It sings right to left now — still ring left to right"],
  win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],retry:["再试","Retry"],gentle:["再试时铃声会放轻：失误伤害 {a} → {b}","Next try is gentler: a miss hurts {a} → {b}"],paused:["暂停中","Paused"],
  stats:["完美 {p} · 不错 {g} · 失误 {m} · 和弦 {c}","Perfect {p} · Good {g} · Miss {m} · Chords {c}"],
  bells:["铃","bells"],
@@ -356,6 +402,7 @@ export function startDuel(opts={}){
  const tier=Math.max(0,Math.min(3,opts.tier|0));
  let seed=Number.isFinite(opts.seed)?opts.seed:(Date.now()&0xffffff),attempts=1,rule=duelRule(opts.rule),ruleLabel=Array.isArray(opts.rule?.label)?opts.rule.label:null,mercy=rule.noMercy?0:Math.max(0,opts.mercy|0);
  let s=null,last=0,raf=0,ended=false,unlocked=false,paused=false,seenTricks=new Set(),loadout=opts.loadout||[],setupOpen=false;
+ const twist=twistId(opts.twist),twistT=twist?TWIST_TEXT[twist]:null;
  const edges=edgeList(opts.edges);let edgeCard=false; // edgeCard: the setup card already showed the ally edges
  const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
 
@@ -401,6 +448,7 @@ export function startDuel(opts={}){
  function showBanner(text,kind){banner.textContent=text;banner.className="sbd-banner show "+(kind||"");later(()=>{banner.className="sbd-banner";},900);}
  function setStatus(t,kind){status.textContent=t;status.className="sbd-status "+(kind||"");}
  function renderChips(){chips.replaceChildren(...(ruleLabel?[(c=>{c.dataset.rule="1";return c;})(el("span","sbd-chip sbd-chip-rule",tr(ruleLabel)))]:[]),
+  ...(twistT?[(c=>{c.dataset.twist=twist;c.title=tr(twistT.text);return c;})(el("span","sbd-chip sbd-chip-twist",tr(twistT.label)))]:[]),
   ...edges.map(e=>{const c=el("span","sbd-chip sbd-chip-edge",tr(e.label));c.dataset.edge=e.id;c.title=tr(e.text);return c;}),
   ...[...s.loadout].map(t=>{const c=el("span","sbd-chip",tr(T.tones[t]));c.dataset.tone=t;return c;}));}
  const chipFlash=flash("fire",700);
@@ -440,6 +488,7 @@ export function startDuel(opts={}){
      const hints=[];
      for(const k of["fake","crack"])if(e.notes.some(x=>x.kind===k)&&!seenTricks.has(k)){seenTricks.add(k);hints.push(tr(k==="fake"?T.hintFake:T.hintCrack));}
      if(e.notes.some(x=>x.speed)&&!seenTricks.has("speed")){seenTricks.add("speed");hints.push(tr(T.hintSpeed));}
+     if(e.reverse&&!seenTricks.has("reverse")){seenTricks.add("reverse");hints.unshift(tr(T.hintReverse));root.classList.add("reverse");}
      line.textContent=hints.length?hints.join(" · "):tr(T.line);line.classList.toggle("hint",!!hints.length);
      break;}
     case"call":{
@@ -522,9 +571,10 @@ export function startDuel(opts={}){
  }
  function begin(){
   // No card showed the ally edges (no tones owned): say them on the duel line, with a longer lead to read them.
-  const say=edges.length&&!edgeCard?edgeLines(edges,zh()).join(" · "):"";
-  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,...(say?{lead:3600}:{})});
-  seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two");
+  // Same for a guardian's twist: it is said once before the first phrase.
+  const say=(twistT||edges.length)&&!edgeCard?[...(twistT?[tr(twistT.text)]:[]),...edgeLines(edges,zh())].join(" · "):"";
+  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,...(say?{lead:3600}:{})});
+  seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");
   dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=say||tr(T.line);line.classList.toggle("hint",!!say);
   if(say)edgeCard=true; // once per duel: a retry starts on the usual line
   renderChips();bars();
@@ -555,7 +605,7 @@ export function startDuel(opts={}){
   const start=el("button","sbd-btn sbd-start",tr(SETUP_TEXT.start));start.type="button";start.addEventListener("click",startFromSetup);
   // Ally edges from earlier story choices: one bordered line each, under the foe name.
   const edgeEl=edges.length?(()=>{const w=el("div","sbd-setup-edges");w.append(el("div","sbd-setup-edges-head",tr(EDGE_TEXT.head)),...edges.map(e=>{const d=el("div","sbd-setup-edge",tr(e.text));d.dataset.edge=e.id;return d;}));edgeCard=true;return w;})():null;
-  const edgeBox=edgeEl?[edgeEl]:[];
+  const edgeBox=edgeEl?[edgeEl]:[];if(twistT&&!setup.echo)edgeCard=true;
   if(setup.echo){
    card.classList.add("sbd-echo");
    box.append(head,...edgeBox,el("div","sbd-echo-line",echoLine(setup.tones,zh())),el("div","sbd-setup-note",tr(ECHO_TEXT.once)),start);
@@ -577,7 +627,8 @@ export function startDuel(opts={}){
   }
   paint("");
   const ruleEl=Array.isArray(opts.rule?.text)?el("div","sbd-setup-rule",tr(opts.rule.text)):null;
-  box.append(head,...(ruleEl?[ruleEl]:[]),...edgeBox,slotsEl,list,note,start);card.appendChild(box);root.appendChild(card);
+  const twistEl=twistT?(()=>{const d=el("div","sbd-setup-twist",tr(twistT.text));d.dataset.twist=twist;return d;})():null;
+  box.append(head,...(twistEl?[twistEl]:[]),...(ruleEl?[ruleEl]:[]),...edgeBox,slotsEl,list,note,start);card.appendChild(box);root.appendChild(card);
   start.focus?.({preventScroll:true});
  }
  function startFromSetup(){

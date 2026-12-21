@@ -100,6 +100,8 @@ export function mergeVerses(parts){
  const last=parts[parts.length-1]||{};if(typeof last.stats?.hpLeftPct==="number")stats.hpLeftPct=last.stats.hpLeftPct;
  return {...last,win:!!last.win,bells:Math.min(...parts.map(r=>clampBells(r?.bells))),stats,chordAt,elapsed:t0};
 }
+// Each guardian sings in its own shape (ring-back applyTwist), on every verse and in its Guardian Trial too.
+export const GUARDIAN_TWISTS=Object.freeze({harbor:"echo",tidecave:"mimic",forest:"root",forge:"hot",sky:"gust",library:"mirror",starfall:"eclipse",mastery:"eclipse"});
 // The finale's three fights are duels too (tier 3). Their foes, by scene:
 export const FINALE_FOES=Object.freeze({
  "finale:B-01":Object.freeze({name:["暮铃的记忆交换","Luna's memory exchange"],hp:400}),
@@ -161,7 +163,8 @@ export function planDuel(b,S){
   const tier=duelTier(hard?"hard":"guardian",won);
   // A Guardian Trial keeps its rule in the duel (guardian-trials duelRule, read through the global: no static import).
   const rule=hard?trialRule(b.libraryEncounter.trial):null;
-  return {kind:"guardian",region,key:"guardian:"+id,tier,verses:risingVerses(tier),foe:foeFor(b),...(rule?{rule}:{})};}
+  const twist=GUARDIAN_TWISTS[id]||null;
+  return {kind:"guardian",region,key:"guardian:"+id,tier,verses:risingVerses(tier),foe:foeFor(b),...(rule?{rule}:{}),...(twist?{twist}:{})};}
  const tier=duelTier("wild",won);
  return {kind:"wild",region,key:"wild:"+region+":"+tier,tier,foe:foeFor(b)};
 }
@@ -300,7 +303,7 @@ export async function runBattleDuel(game,b,deps){
  const persist=()=>{if(deps.State?.S===S)try{deps.State.save?.();}catch{}};
  const startVerse=i=>{const tier=verses[i];
   const mk=plan.key+"#"+i;
-  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...extra,
+  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist}:{}),...extra,
    onEnd:res=>{if(ended)return;parts.push(res||{});
     if(res?.win)setMercy(S,mk,0);else if(!res?.skipped)setMercy(S,mk,(Number(res?.mercy)|0)+1);
     if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);persist();try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}

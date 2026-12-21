@@ -240,6 +240,24 @@ await check('Finale callback: the last fight (B-03) hears every owned tone once,
  await D.runBattleDuel(g2,b2,{getEngine:async()=>e2,host:()=>null,State:{S,save(){}},loadout:()=>['tide'],setup:(p,x)=>D.setupFor(p,tones,x)});
  assert.deepEqual(e2.calls[0].loadout,['tide']);assert.equal(e2.calls[0].once,undefined);assert.equal(e2.calls[0].toneCap,undefined);
 });
+await check('Guardian twists: each guardian (and its trial) carries its own twist to every verse; wild and finale duels have none.',async()=>{
+ const RB=await import(new URL('../game/js/duel/ring-back.mjs',import.meta.url).href);
+ assert.deepEqual(Object.entries(D.GUARDIAN_TWISTS).filter(([,t])=>!RB.TWIST_IDS.includes(t)),[],'every twist exists in the engine');
+ for(const region of ['harbor','forest','sky','library','starfall'])assert.ok(D.GUARDIAN_TWISTS[region],region);
+ assert.equal(new Set(['harbor','tidecave','forest','forge','sky','library','starfall'].map(k=>D.GUARDIAN_TWISTS[k])).size,7,'the seven story guardians all differ');
+ const S={};
+ const g=id=>D.planDuel({libraryEncounter:{region:'sky',bossId:id},regionalCombat:{region:'sky'},enemies:[{combatName:['x','x']}]},S);
+ assert.equal(g('sky').twist,'gust');assert.equal(g('library').twist,'mirror');assert.equal(g('tidecave').twist,'mimic');
+ assert.equal(D.planDuel({forgeState:{},_analyticsRegion:'forge',enemies:[{}]},S).twist,'hot');
+ assert.equal(D.planDuel({storyBoss:true,enemies:[{}]},S).twist,undefined,'the cloud story boss keeps plain phrases');
+ assert.equal(D.planDuel({wild:{name:'a'},_analyticsRegion:'sky',enemies:[{}]},S).twist,undefined);
+ assert.equal(D.planDuel({resonanceFinale:{id:'finale:B-02'},enemies:[{}]},S).twist,undefined);
+ const eng=fakeEngine(),b=battleStub({libraryEncounter:{region:'library',bossId:'library',cleared:false},regionalCombat:{region:'library'},enemies:[{hp:9,maxhp:9,alive:true,combatName:['镜中幻灵','Mirror Wraith']}]}),game={battle:b};
+ D.holdBattle(b);await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
+ assert.equal(eng.calls[0].twist,'mirror');eng.calls[0].onEnd({win:true,bells:2,stats:{}});
+ assert.equal(eng.calls.length,2,'verse 2 starts');assert.equal(eng.calls[1].twist,'mirror','every verse keeps the twist');
+ const t=D.planDuel({libraryEncounter:{region:'harbor',bossId:'harbor',trial:{id:'swift'}},regionalCombat:{region:'harbor'},enemies:[{}]},S);assert.equal(t.twist,'echo','a Guardian Trial keeps its guardian\'s twist');
+});
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
  const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-5'),j=html.indexOf('js/resonance/integration-entry.mjs');
