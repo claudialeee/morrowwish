@@ -28,7 +28,10 @@ const touchy=()=>{try{return G.matchMedia('(pointer: coarse)').matches}catch(_){
 /* ---------- language ---------- */
 const lang=()=>G.MorrowwishI18n&&G.MorrowwishI18n.get&&G.MorrowwishI18n.get()==='zh'?'zh':'en';
 const tr=x=>{if(x==null)return '';if(typeof x==='string'||typeof x==='number')return String(x);const l=lang();return x[l]!=null?x[l]:(x.en!=null?x.en:(x.zh||''))};
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+// no colour-emoji font: strip emoji (and their joiners and variation selectors) from every rendered string
+const EMO_RE=/(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF]\uFE0F|[\u2615\u26F2\u26EA\u26F4\u26F0\u2693\u2728\u23E9\u231B\u23F3\u26A1\u26C4\u26C5\u2614\u2B50\u2705\u274C\u2753\u2754\u2755\u2795])\uFE0F?(?:\u200D(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF])\uFE0F?)*|\uFE0F|\u200D/gu;
+function deEmoji(x){return String(x==null?'':x).replace(EMO_RE,'').replace(/^\s+/,'').replace(/[ \t]{2,}/g,' ')}
+const esc=s=>(typeof EMOJI!=='undefined'&&!EMOJI?deEmoji(s):String(s==null?'':s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const t=key=>tr(T[key])||key;
 const fmt=(key,vars)=>t(key).replace(/\{(\w+)\}/g,(_,k)=>vars[k]!=null?vars[k]:'');
 const T={
@@ -57,7 +60,7 @@ const T={
   // pad and controls
   up:{en:'Walk north',zh:'向北走'},down:{en:'Walk south',zh:'向南走'},left:{en:'Walk west',zh:'向西走'},right:{en:'Walk east',zh:'向东走'},
   gaze:{en:'Sit and gaze',zh:'坐下看看'},gazeSub:{en:'hold · time flows',zh:'按住 · 时间流过'},gazing:{en:'Gazing… ×{n}',zh:'看着看着… ×{n}'},
-  endDay:{en:'🏠 End the day',zh:'🏠 结束今天'},endQ:{en:'End the day before sunset?',zh:'太阳还没落山，现在就结束？'},endQText:{en:'Lanterns light at {t}. Come home while they are lit, with two moments savoured, for the lantern bonus. Ending now skips the evening.',zh:'灯笼 {t} 亮起。灯笼亮着时回家、今天品味过两个时刻，才有灯笼奖励。现在结束就错过今晚了。'},endKeep:{en:'Keep strolling',zh:'再逛逛'},endAnyway:{en:'End anyway',zh:'还是结束'},endShort:{en:'End day',zh:'结束'},
+  endDay:{en:'🏠 End the day',zh:'🏠 结束今天'},endQ:{en:'End the day before sunset?',zh:'太阳还没落山，现在就结束？'},endQText:{en:'Lanterns light at {t}. Come home while they are lit, with two moments savoured, for the lantern bonus. Ending now skips the evening.',zh:'灯笼 {t} 亮起。灯笼亮着时回家、今天品味过两个时刻，才有灯笼奖励。现在结束就错过今晚了。'},endKeep:{en:'Keep strolling',zh:'再逛逛'},endQAway:{en:'End the day away from home?',zh:'还没到家就结束？'},endQAwayText:{en:'The lanterns are lit until {t}. Get home before then, with two moments savoured, for the lantern bonus. Ending here gives it up.',zh:'灯笼一直亮到 {t}。在那之前到家、今天品味过两个时刻，才有灯笼奖励。在这儿结束就没有了。'},endAnyway:{en:'End anyway',zh:'还是结束'},endShort:{en:'End day',zh:'结束'},
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
@@ -82,7 +85,7 @@ const T={
   inviteGoal:{en:'Be there and stay a little.',zh:'到那里待一会儿。'},
   rw_zone:{en:'Opens {z}',zh:'开放：{z}'},rw_gear:{en:'Gives {g}',zh:'送你：{g}'},rw_postcard:{en:'A postcard',zh:'一张明信片'},rw_favour:{en:'A favour',zh:'一个人情'},rw_reveal:{en:'Shows you a hidden way',zh:'带你发现一条隐藏的路'},rw_secret:{en:'Shares a secret moment',zh:'分享一个秘密时刻'},
   // toasts
-  tSavoured:{en:'★ {m} +{p}',zh:'★ {m} +{p}'},tCombo:{en:'×{n} combo',zh:'连击 ×{n}'},tNew:{en:'new',zh:'新'},
+  tSavoured:{en:'★ {m} +{p}',zh:'★ {m} +{p}'},tCombo:{en:'×{n} combo',zh:'连击 ×{n}'},tComboTip:{en:'Same sense again: the combo starts over. Follow a different sense next to chain it.',zh:'又是同一种感觉，连击重新开始。下一个换一种感觉，才能连起来。'},tNew:{en:'new',zh:'新'},
   tLost:{en:'You walked away from {m}',zh:'你走开了，错过了{m}'},aMoment:{en:'the moment',zh:'那个时刻'},
   tMeet:{en:'🤝 You met {p}',zh:'🤝 遇见了{p}'},tInviteDone:{en:'💬 {p}: so glad you came!',zh:'💬 {p}：你来啦，真好！'},
   tGear:{en:'{i} New: {g}',zh:'{i} 获得：{g}'},tZone:{en:'🗺️ {z} is open',zh:'🗺️ {z}开放了'},tReveal:{en:'🗺️ A hidden way opens',zh:'🗺️ 发现了一条隐藏的路'},
@@ -207,11 +210,17 @@ function rewardText(r){
 /* ---------- toasts: a column under the HUD, two at a time, the rest wait ---------- */
 const toastQ=[];let toastLive=0;
 function toast(text,cls){if(!toastRoot||!text)return;toastQ.push({text,cls});if(toastQ.length>4)toastQ.splice(0,toastQ.length-4);pumpToasts()}
+let lineSteer='';const TOAST_MS=2200;
+// a toast in the cue-line slot keeps the steering (arrow and tiles, or the savour bar) visible on its right
+function steerToast(){if(!toastRoot||!toastRoot.classList.contains('inline'))return;const txt=EMOJI?lineSteer:deEmoji(lineSteer);
+  toastRoot.querySelectorAll('.nz-tsteer').forEach(e=>{if(e.textContent!==txt)e.textContent=txt;e.hidden=!txt})}
 function toastInline(){return !!document.getElementById('nzCue')}
 function placeToasts(){
   if(!toastRoot)return;const cue=document.getElementById('nzCue');
   if(cue&&cue.getBoundingClientRect().height>0){const r=cue.getBoundingClientRect();
-    toastRoot.classList.add('inline');toastRoot.style.top=Math.round(r.top)+'px';toastRoot.style.left=Math.round(r.left+r.width/2)+'px';toastRoot.style.width=Math.round(r.width)+'px';toastRoot.style.setProperty('--cueh',Math.round(r.height)+'px');return}
+    // leave the End button uncovered
+    const eb=cue.querySelector('.nz-end'),er=eb&&eb.getBoundingClientRect(),w=er&&er.width?Math.max(120,er.left-r.left-6):r.width;
+    toastRoot.classList.add('inline');toastRoot.style.top=Math.round(r.top)+'px';toastRoot.style.left=Math.round(r.left+w/2)+'px';toastRoot.style.width=Math.round(w)+'px';toastRoot.style.setProperty('--cueh',Math.round(r.height)+'px');return}
   toastRoot.classList.remove('inline');toastRoot.style.left='';toastRoot.style.width='';
   const hud=document.querySelector('.nz-hud');
   let top=8;if(hud){const r=hud.getBoundingClientRect();if(r.bottom>0)top=Math.max(8,Math.round(r.bottom+4))}
@@ -222,8 +231,10 @@ function pumpToasts(){
   const cap=toastInline()||innerHeight<700?1:2;
   while(toastLive<cap&&toastQ.length){
     const {text,cls}=toastQ.shift();toastLive++;
-    const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'');el.textContent=text;toastRoot.appendChild(el);
-    setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)},2600);
+    const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'');
+    const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);
+    const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv);toastRoot.appendChild(el);steerToast();
+    setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)},TOAST_MS);
   }
 }
 
@@ -234,7 +245,7 @@ function doneHint(n){if(!n)return;U.hints[n]=1;if(hintNow===n){hintNow=0;renderH
 function hintText(n){return n===1?t(touchy()||innerWidth<800?'hint1t':'hint1'):t('hint'+n)}
 function renderHint(){const el=document.getElementById('nzHint');if(!el)return;
   if(!hintNow){el.hidden=true;el.innerHTML='';return}
-  el.hidden=false;el.innerHTML='<p>💡 '+esc(hintText(hintNow))+'</p><button type="button" class="lw-btn small" data-act="hintClose" aria-label="'+esc(t('hintClose'))+'">✕</button>';}
+  el.hidden=false;el.innerHTML='<p>'+glyph('💡 ','')+esc(hintText(hintNow))+'</p><button type="button" class="lw-btn small" data-act="hintClose" aria-label="'+esc(t('hintClose'))+'">✕</button>';}
 
 /* ---------- the map view ---------- */
 let tile=44,camX=0,camY=0,camInit=false,lastNext=null,fogKey='',zoneKey='',cueTimer=0,cueList=[],lastCaught=null,blockedAt=0;
@@ -256,33 +267,46 @@ function fitHeight(){
    picture stay null and fall back to the text glyph; their prompts live in PROMPTS.md. */
 const CROPS={house_big:[330,160,140,152],house_l:[118,152,98,104],house_r:[466,150,96,106],
   tree:[624,208,118,168],tree_l:[2,214,98,172],tree_s:[538,222,62,90],flowers:[24,340,114,88],
-  bench:[268,308,80,44],cat:[470,312,96,84],sun:[558,30,130,110]};
-const PLACE_ART={home:'house_big',food:'house_l',people:'house_r',quiet:'house_l',nature:'flowers',view:'sun'};
-const PLACE_ART_ID={meadow_bench:'bench',orchard:'tree_s',garden:'flowers',postoffice:'house_r',library:'house_r',spring:'tree_s',windmill:null,lighthouse:null,lighthouse_isle:null,isle_chapel:'house_r'};
+  bench:[268,308,80,44],cat:[470,312,96,84],sun:[558,30,130,110],flower1:[172,358,30,32],flower2:[158,392,36,36],flower3:[452,342,34,34]};
+// What each place shows: c:<crop of tiny-town-scene.svg> or s:<scene from the town's own freedom-scenes.js>
+const KIND_PICK={home:'c:house_big',food:'c:house_l',people:'c:house_r',quiet:'c:house_l',nature:'c:flowers',view:'c:sun',shore:'s:sea',crossing:'s:sea'};
+const ID_PICK={meadow_bench:'c:bench',orchard:'c:tree_s',garden:'c:flowers',postoffice:'c:house_r',library:'c:house_r',spring:'c:tree_s',isle_chapel:'c:house_r',mill:'c:house_r',
+  windmill:'s:meadow',lighthouse:'s:sea',lighthouse_isle:'s:sea',tunnel:'s:train',hilltop:'s:mountain',cliff:'s:mountain',starfield:'s:stars',seal_rocks:'s:sea'};
+const SCENE_URI={};
+function sceneURI(n){if(n in SCENE_URI)return SCENE_URI[n];let u=null;try{const F=G.TownFreedom;if(F&&F.svg&&F.DATA&&F.DATA[n])u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(F.svg(n))}catch(_){u=null}return SCENE_URI[n]=u}
+function placePick(pl){return ID_PICK[pl.id]||KIND_PICK[pl.kind]||null}
 const SLOTS={}; // filled slots map a slot key (see PROMPTS.md) to a file under _shared/art; empty = glyph fallback, no request.
+// slot keys: place_<group>, tile_<terrain>, cue_<sense>, walker, walker_gaze. A filled slot wins over a scene crop.
+const PLACE_SLOT_ID={lighthouse:'lighthouse',lighthouse_isle:'lighthouse',windmill:'windmill',mill:'mill',isle_chapel:'chapel',seal_rocks:'seals'};
+const placeSlot=pl=>SLOTS['place_'+(PLACE_SLOT_ID[pl.id]||pl.kind)]||null;
+const slotImg=(src,box,cls)=>'<img class="nz-art'+(cls?' '+cls:'')+'" src="'+esc(src)+'" alt="" aria-hidden="true" width="'+box+'" height="'+box+'" decoding="async">';
 function cropHTML(key,box,cls){const c=CROPS[key];if(!c)return '';const sc=box/Math.max(c[2],c[3]);
   return '<span class="nz-art'+(cls?' '+cls:'')+'" aria-hidden="true" style="width:'+(c[2]*sc).toFixed(1)+'px;height:'+(c[3]*sc).toFixed(1)+'px;background-image:url('+SCENE+');background-size:'+(760*sc).toFixed(1)+'px '+(440*sc).toFixed(1)+'px;background-position:'+(-c[0]*sc).toFixed(1)+'px '+(-c[1]*sc).toFixed(1)+'px"></span>'}
-function placeArt(pl){if(Object.prototype.hasOwnProperty.call(PLACE_ART_ID,pl.id))return PLACE_ART_ID[pl.id];return PLACE_ART[pl.kind]||null}
 function terrainArt(tl){const h=(tl.x*7+tl.y*13)%6;const t=tl.t;
   if(t==='forest')return h%3===0?'tree_l':h%3===1?'tree':'tree_s';
-  if(t==='meadow'&&h===0)return 'flowers';if(t==='hill'&&h<2)return 'tree_s';return null}
+  if(t==='meadow')return h===0?'flowers':h===3?'flower1':h===5?'flower2':null;
+  if(t==='hill')return h<2?'tree_s':h===4?'flower3':null;if(t==='path'&&h===2)return 'flower1';return null}
 function tileInner(tl,pl){
-  if(pl){const a=placeArt(pl);
-    const slot=SLOTS['place_'+pl.kind];
-    return (a?cropHTML(a,Math.round(tile*.56),'pl'):slot?'<img class="nz-art pl" src="'+esc(slot)+'" alt="" width="'+Math.round(tile*.56)+'" height="'+Math.round(tile*.56)+'">':(EMOJI?'<span class="ic">'+esc(pl.icon||'•')+'</span>':''))+'<span class="nm">'+esc(tr(pl.name))+'</span>'}
-  const a=terrainArt(tl);return a?cropHTML(a,Math.round(tile*.78),'tr'):'';
+  if(pl){const pk=placePick(pl)||'',slot=placeSlot(pl),bx=Math.round(tile*.56);
+    const a=pk.slice(0,2)==='c:'?pk.slice(2):null,sc=pk.slice(0,2)==='s:'?sceneURI(pk.slice(2)):null;
+    return (slot?slotImg(slot,bx,'pl'):a?cropHTML(a,bx,'pl'):sc?'<img class="nz-art pl sc" src="'+sc+'" alt="" aria-hidden="true" width="'+Math.round(bx*1.3)+'" height="'+bx+'">':(EMOJI?'<span class="ic">'+esc(pl.icon||'•')+'</span>':''))+'<span class="nm">'+esc(tr(pl.name))+'</span>'}
+  const a=terrainArt(tl);return a?cropHTML(a,Math.round(tile*(a.indexOf('flower')===0&&a!=='flowers'?.4:.78)),'tr'):'';
 }
-function walkerArt(){if(!el.walkerFig)return;const k='cat'+tile;if(el.walkerFig.dataset.k===k)return;el.walkerFig.dataset.k=k;el.walkerFig.innerHTML=cropHTML('cat',Math.round(tile*.92),'walk')}
+function walkerArt(gaze){if(!el.walkerFig)return;const g=!!(gaze&&SLOTS.walker_gaze);const k='cat'+tile+(g?'g':'')+(SLOTS.walker||'');if(el.walkerFig.dataset.k===k)return;el.walkerFig.dataset.k=k;
+  const bx=Math.round(tile*.92);el.walkerFig.innerHTML=g?slotImg(SLOTS.walker_gaze,bx,'walk'):SLOTS.walker?slotImg(SLOTS.walker,bx,'walk'):cropHTML('cat',bx,'walk')}
 function tilesHTML(){
-  const open=openZoneSet();let h='';
+  const open=openZoneSet(),b=openBounds();let h='';
   for(const tl of map.tiles){
     const fog=fogged(tl.x,tl.y),isOpen=open.has(tl.zone),pl=tl.place&&placeById(tl.place);
     let cls='nz-tile t-'+(tl.t||'meadow');
     if(!isOpen)cls+=' closed';
+    // beyond the one-tile teaser ring round the open land: faint, so the open town carries the screen
+    if(tl.x<b.x0||tl.x>b.x1||tl.y<b.y0||tl.y>b.y1)cls+=' far';
     if(pl)cls+=' place';
     // fog no longer hides what is there: the art and the place name show dimmed
     if(fog)cls+=' fog';
-    h+='<div class="'+cls+'" style="left:'+(tl.x*tile)+'px;top:'+(tl.y*tile)+'px" data-x="'+tl.x+'" data-y="'+tl.y+'">'+tileInner(tl,pl)+'</div>';
+    const ts=!pl&&SLOTS['tile_'+tl.t];
+    h+='<div class="'+cls+'" style="left:'+(tl.x*tile)+'px;top:'+(tl.y*tile)+'px'+(ts?';background-image:url('+esc(ts)+');background-size:cover':'')+'" data-x="'+tl.x+'" data-y="'+tl.y+'">'+tileInner(tl,pl)+'</div>';
   }
   return h;
 }
@@ -302,7 +326,7 @@ function zoneLabels(){
     out.push({id:z.id,x:Math.round((L+R)/2),y:Math.round((Tp+B)/2),w:Math.min(R-L-8,220),name:tr(z.name),how:t('z_'+z.id)||t('z_other')});
   }
   const key=out.map(o=>o.id+o.x+','+o.y).join('|')+lang();if(key===zoneKey)return;zoneKey=key;
-  el.zones.innerHTML=out.map(o=>'<div class="nz-zone" style="left:'+o.x+'px;top:'+o.y+'px;max-width:'+o.w+'px"><b>🔒 '+esc(o.name)+'</b><small>'+esc(o.how)+'</small></div>').join('');
+  el.zones.innerHTML=out.map(o=>'<div class="nz-zone" style="left:'+o.x+'px;top:'+o.y+'px;max-width:'+o.w+'px"><b>'+glyph('🔒 ','')+esc(o.name)+'</b><small>'+esc(o.how)+'</small></div>').join('');
 }
 function renderCues(){
   if(!el.cues)return;renderTiles();cueList=cuesNow();
@@ -315,10 +339,10 @@ function renderCues(){
   const byTile={};
   for(const c of vis){const k=c.x+','+c.y;if(byTile[k])continue;byTile[k]=1;
     const s=Math.max(0,Math.min(1,+c.strength||0)),fs=Math.round(tile*(0.32+0.38*s));
-    h+='<span class="nz-cue '+esc(c.phase||'')+(c.yesterday?' yday':'')+'" data-id="'+esc(c.id)+'" style="left:'+(c.x*tile)+'px;top:'+(c.y*tile)+'px;font-size:'+fs+'px;opacity:'+(0.35+0.65*s).toFixed(2)+'">'+(CUE_GLYPH[c.sense]||'✨')+'</span>';}
+    h+='<span class="nz-cue '+esc(c.phase||'')+(c.yesterday?' yday':'')+'" data-id="'+esc(c.id)+'" style="left:'+(c.x*tile)+'px;top:'+(c.y*tile)+'px;font-size:'+fs+'px;opacity:'+(0.35+0.65*s).toFixed(2)+'">'+(SLOTS['cue_'+c.sense]?slotImg(SLOTS['cue_'+c.sense],fs,'cue'):(CUE_GLYPH[c.sense]||'✨'))+'</span>';}
   // target of a tap-to-go walk
   const path=arr(S.path);if(path.length){const p=path[path.length-1];h+='<span class="nz-target" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px"></span>'}
-  el.cues.innerHTML=h;
+  el.cues.innerHTML=EMOJI?h:deEmoji(h);
   renderCueLine();
 }
 function edgeChips(){
@@ -329,7 +353,7 @@ function edgeChips(){
     const ex=Math.max(24,Math.min(W2-24,cx)),ey=Math.max(18,Math.min(H2-18,cy));const k=Math.round(ex/40)+','+Math.round(ey/30);if(used.has(k))continue;used.add(k);
     h+='<span class="nz-edge'+(c.phase==='live'?' live':'')+'" style="left:'+Math.round(ex)+'px;top:'+Math.round(ey)+'px;opacity:'+(0.5+0.5*c.strength).toFixed(2)+'">'+(CUE_GLYPH[c.sense]||'✨')+(ARROW[c.dir]||'')+'</span>';
     if(used.size>=4)break;}
-  if(el.edges._h!==h){el.edges.innerHTML=h;el.edges._h=h}
+  if(el.edges._h!==h){el.edges.innerHTML=EMOJI?h:deEmoji(h);el.edges._h=h}
 }
 function pull(c){return (+c.strength||0)*(1-Math.min(c.dist||0,14)/20)+(c.phase==='live'?0.05:0)}
 function topCue(){
@@ -344,25 +368,26 @@ function topCue(){
 function bar(f){const n=8,k=Math.max(0,Math.min(n,Math.round(f*n)));return '▰'.repeat(k)+'▱'.repeat(n-k)}
 function renderCueLine(){
   const line=document.getElementById('nzCue');if(!line)return;
-  const v=vw(),pos=v.pos;let html='';
+  const v=vw(),pos=v.pos;let html='';lineSteer='';
   const ctx=S.ctx||{},sunset=ctx.sunset||1170;
-  if(v.savour&&v.savour.id){const need=+v.savour.need||(MOM[v.savour.id]||{}).stay||40,f=Math.min(1,(+v.savour.got||0)/need);
+  if(v.savour&&v.savour.id){const need=+v.savour.need||(MOM[v.savour.id]||{}).stay||40,f=Math.min(1,(+v.savour.got||0)/need);lineSteer=bar(f);
     const c=cueList.find(x=>x.id===v.savour.id);const nm=c&&c.known&&c.name?tr(c.name):(c?tr(c.hint):'');
     html='<span class="nz-cue-g">'+(CUE_GLYPH[(MOM[v.savour.id]||{}).sense]||'✨')+'</span><span class="nz-cue-t"><b>'+esc(t('savouring'))+'</b> <span class="nz-bar" aria-label="'+Math.round(f*100)+'%">'+bar(f)+'</span> <small>'+esc(t('stayStill'))+'</small>'+(nm?'<br><small>'+esc(nm)+'</small>':'')+'</span>';}
   else if(lastCaught&&performance.now()-lastCaught.at<4500)html='<span class="nz-cue-g">★</span><span class="nz-cue-t"><b>'+esc(fmt('caught',{m:mName(lastCaught.id)}))+'</b></span>';
-  else if(v.t>=sunset&&!isHome()){const d=Math.abs(map.home.x-pos.x)+Math.abs(map.home.y-pos.y);const a=ARROW[dir8(pos,map.home)]||'';
+  else if(v.t>=sunset&&!isHome()){const d=Math.abs(map.home.x-pos.x)+Math.abs(map.home.y-pos.y);const a=ARROW[dir8(pos,map.home)]||'';lineSteer='🏠 '+a+' '+(d===1?t('tile1'):fmt('tiles',{n:d}));
     html='<span class="nz-cue-t"><b>'+esc(fmt(v.t>=sunset+90?'homeCueOut':'homeCue',{a,n:d===1?t('tile1'):fmt('tiles',{n:d})}))+'</b></span>';}
   else{
     const here=cueList.find(c=>c.x===pos.x&&c.y===pos.y);
     if(here&&here.phase==='coming')html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(fmt('cueSoon',{h:tr(here.hint)}))+'</span>';
     else if(here)html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(t('cueHere'))+'</span>';
     else{const c=topCue();
+      if(c)lineSteer=(CUE_GLYPH[c.sense]||'')+' '+(ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist}));
       if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc((ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist})))+'</b>'+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+'</span>';
       else html='<span class="nz-cue-t">'+esc(t('quiet'))+'</span>';}
   }
-  const end=canEnd();
+  const end=canEnd();steerToast();
   const key=html+(end?'E':'')+lang();if(line._k===key)return;line._k=key;
-  line.innerHTML='<div class="nz-cue-in">'+html+'</div>'+(end?'<button type="button" class="lw-btn primary nz-end" data-act="end">'+esc(innerWidth<360?t('endShort'):t('endDay'))+'</button>':'');
+  line.innerHTML='<div class="nz-cue-in">'+(EMOJI?html:deEmoji(html))+'</div>'+(end?'<button type="button" class="lw-btn primary nz-end" data-act="end">'+esc(innerWidth<360?t('endShort'):t('endDay'))+'</button>':'');
 }
 function dir8(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(!dx&&!dy)return '';const ang=Math.atan2(dx,-dy);return ['N','NE','E','SE','S','SW','W','NW'][(Math.round(ang/(Math.PI/4))+8)%8]}
 const DV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
@@ -390,7 +415,7 @@ function frameView(dt){
   const px=w.x*tile,py=w.y*tile;
   el.walker.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0)';
   el.walker.classList.toggle('gazing',v.gazing&&!v.moving);
-  el.walker.classList.toggle('moving',v.moving);
+  el.walker.classList.toggle('moving',v.moving);walkerArt(v.gazing&&!v.moving);
   el.walkerFig.style.transform=face>0?'scaleX(-1)':'';
   // savour ring: four border quarters light up as it fills
   const sv=v.savour;let q=0;if(sv&&sv.id){const need=+sv.need||(MOM[sv.id]||{}).stay||40;q=Math.min(4,Math.floor(((+sv.got||0)/need)*4+0.001))}
@@ -416,12 +441,12 @@ function frameView(dt){
 function clockGlyph(tm){const c=S.ctx||{};if(tm<(c.sunrise||350))return glyph('🌅','◒');if(tm<(c.sunset||1170))return glyph('☀️','☼');if(tm<(c.sunset||1170)+90)return glyph('🏮','✶');return glyph('🌙','☾')}
 function updateHUD(){
   const h=document.querySelector('.nz-hud');if(!h)return;const v=vw(),c=S.ctx||{};
-  const set=(sel,txt)=>{const e=h.querySelector(sel);if(e&&e.textContent!==txt)e.textContent=txt};
+  const set=(sel,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=h.querySelector(sel);if(e&&e.textContent!==txt)e.textContent=txt};
   set('.nz-clock-g',clockGlyph(v.t));set('.nz-clock-t',hm(v.t));
   set('.nz-ff',v.gazing&&!v.moving?'⏩×'+(ST.GAZE_BLANKET&&arr(P.gear).includes('blanket')?ST.GAZE_BLANKET:arr(P.gear).includes('blanket')?9:ST.GAZE||6):'');
   set('.nz-pts','★ '+Math.round(v.points));set('.nz-combo',v.combo>1?'×'+v.combo:'');
   h.classList.toggle('night',v.t>=(c.sunset||1170));
-  const ic=h.querySelector('[data-act="invite"]');if(ic){const done=!!S.inviteDone;ic.classList.toggle('done',done);const txt=(S.invite?(personById(S.invite.person)||{}).icon||'💬':'💬')+(done?'✓':'');if(ic.firstChild&&ic.firstChild.textContent!==txt)ic.firstChild.textContent=txt}
+  const ic=h.querySelector('[data-act="invite"]');if(ic){const done=!!S.inviteDone;ic.classList.toggle('done',done);let txt=(S.invite?(personById(S.invite.person)||{}).icon||'💬':'💬')+(done?'✓':'');if(!EMOJI)txt=deEmoji(txt)||'“'+(done?'✓':'');if(ic.firstChild&&ic.firstChild.textContent!==txt)ic.firstChild.textContent=txt}
   document.body.classList.toggle('nz-night',v.t>=(c.sunset||1170)+90);
 }
 function hudHTML(){
@@ -448,7 +473,7 @@ function renderGame(){
   return '<div class="nz-game">'+hudHTML()+
     '<div class="nz-view" id="nzView" role="application" aria-label="'+esc(t('mapLabel'))+'">'+
       '<div class="nz-world" id="nzWorld"><div class="nz-tiles" id="nzTiles"></div><div class="nz-cues" id="nzCues"></div>'+
-      '<div class="nz-walker" id="nzWalker"><span class="nz-ring"></span><span class="nz-fig"></span></div></div>'+
+      '<div class="nz-walker" id="nzWalker"><span class="nz-ring"></span><span class="nz-fig"></span><span class="nz-gz" aria-hidden="true">'+glyph('🧘','◎')+'</span></div></div>'+
       '<div class="nz-zones" id="nzZones"></div><div class="nz-edges" id="nzEdges"></div>'+
       '<div class="nz-hint" id="nzHint" hidden></div>'+
     '</div>'+
@@ -533,11 +558,12 @@ function onEvent(e){
       if(!U.hints[2]&&U.hints[1]!==undefined&&hintNow===0){const c=cueList.find(c2=>c2.x===e.x&&c2.y===e.y);if(c)showHint(2)}
       break;
     case 'blocked':{const n=performance.now();if(n-blockedAt>1400){blockedAt=n;toast(tr(e.reason)||t('noWay'),'warn')}break}
-    case 'cueNew':{const c=cuesNow().find(x=>x.id===e.id);if(c&&c.strength>=0.2&&!(c.x===S.pos.x&&c.y===S.pos.y)){toast(fmt('tCue',{g:CUE_GLYPH[c.sense]||'✨',h:tr(c.hint)}),'cue');const r=SENSE_NOTE[c.sense]||523.25;tone([r,r*1.5])}break}
+    case 'cueNew':{const c=cuesNow().find(x=>x.id===e.id);if(c&&c.strength>=0.2&&!(c.x===S.pos.x&&c.y===S.pos.y)){const r=SENSE_NOTE[c.sense]||523.25;tone([r,r*1.5])}break}
     case 'focus':{const r=SENSE_NOTE[e.sense||senseOf(e.id)]||523.25;tone([r*0.75,r],160);break}
     case 'savourStart':{const r=SENSE_NOTE[senseOf(e.id)]||523.25;tone([r,r*1.25],120,true);ringQ=0}if(!U.hints[2])showHint(2);break;
     case 'savourLost':toast(fmt('tLost',{m:MOM[e.id]&&P.moments[e.id]!=null?mName(e.id):t('aMoment')}),'warn');break;
     case 'savoured':{lastCaught={id:e.id,at:performance.now()};sfx('combo');
+      if(e.combo===1&&S.caught.length>1&&!U.hints.combo){U.hints.combo=1;persist();setTimeout(()=>toast(t('tComboTip')),2400)}
       toast(fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''})+(e.combo>1?' · '+fmt('tCombo',{n:e.combo}):'')+(e.first?' · '+t('tNew'):''),'catch');
       if(hintNow===2)doneHint(2);if(!U.hints[3])setTimeout(()=>showHint(3),1200);break}
     case 'grant':{const s=grantText(e.grant);if(s)toast(s,'grant');renderTiles();break}
@@ -555,7 +581,10 @@ function onEvent(e){
 /* ---------- day end ---------- */
 function doEnd(force){if(!S||!canEnd())return;
   const sunset=(S.ctx&&S.ctx.sunset)||1170;
-  if(!force&&vw().t<sunset){openModal({type:'endConfirm'});return}
+  const lm=ST.LANTERN_MIN||90,tt=vw().t;
+  if(!force&&tt<sunset){openModal({type:'endConfirm'});return}
+  // after sunset, away from home, lanterns still lit: ending here forfeits the lantern bonus, so ask too
+  if(!force&&!isHome()&&!S.lanternHome&&tt<sunset+lm){openModal({type:'endConfirm',away:true});return}
   modal=null;finishDay()}
 function finishDay(){
   if(!S)return;releaseAll();
@@ -679,12 +708,12 @@ function renderModal(){
     if(modal.type==='menu')h=dialog(menuHTML(),t('menuLabel'));
     else if(modal.type==='howto')h=dialog(howHTML(),t('howTo'));
     else if(modal.type==='restart')h=dialog('<h2>'+esc(t('restartQ'))+'</h2><p>'+esc(t('restartText'))+'</p><div class="lw-row end">'+btn('closeModal',t('cancel'))+btn('wipe',t('restartYes'),'warn')+'</div>',t('restartQ'));
-    else if(modal.type==='endConfirm')h=S?dialog('<h2>'+esc(t('endQ'))+'</h2><p>'+esc(fmt('endQText',{t:hm((S.ctx&&S.ctx.sunset)||1170)}))+'</p><div class="lw-row end">'+btn('closeModal',t('endKeep'),'primary')+btn('endAnyway',t('endAnyway'),'warn')+'</div>',t('endQ'),'endq'):'';
+    else if(modal.type==='endConfirm')h=S?dialog('<h2>'+esc(t(modal.away?'endQAway':'endQ'))+'</h2><p>'+esc(modal.away?fmt('endQAwayText',{t:hm(((S.ctx&&S.ctx.sunset)||1170)+(ST.LANTERN_MIN||90))}):fmt('endQText',{t:hm((S.ctx&&S.ctx.sunset)||1170)}))+'</p><div class="lw-row end">'+btn('closeModal',t('endKeep'),'primary')+btn('endAnyway',t('endAnyway'),'warn')+'</div>',t(modal.away?'endQAway':'endQ'),'endq'):'';
     else if(modal.type==='invite')h=S&&S.invite?dialog(inviteHTML(),t('inviteTitle'),'invite'):'';
     else if(modal.type==='evening')h=dialog(eveningHTML(),fmt('eveTitle',{d:((eve&&eve.day)||0)+1}),'evening');
     if(!h)modal=null;
   }
-  modalRoot.innerHTML=h;
+  modalRoot.innerHTML=EMOJI?h:deEmoji(h);
   document.body.classList.toggle('lw-modal-open',!!h);
   if(h){const f=modalRoot.querySelector('.lw-dialog .lw-btn.primary')||modalRoot.querySelector('button');if(f)try{f.focus({preventScroll:true})}catch(_){}}
 }
@@ -693,11 +722,11 @@ function renderModal(){
 function renderTitle(){
   return '<section class="lw-panel lw-hero nz-hero"><img class="lw-backdrop" src="'+SCENE+'" alt="" aria-hidden="true"><div class="lw-hero-in">'+
     '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc(t('heroText'))+'</p>'+
-    '<ul class="lw-how"><li>'+esc('👃 🎵 ✨ '+(lang()==='zh'?'地图上的线索会慢慢变浓。':'Cues grow on the map. Follow one.'))+'</li><li>'+esc('🧘 '+(lang()==='zh'?'站着不动，或坐下看看，就能品味那一刻。':'Stand still, or sit and gaze, to savour a moment.'))+'</li><li>'+esc('🏮 '+(lang()==='zh'?'灯笼亮着的时候回家。':'Get home while the lanterns are lit.'))+'</li></ul>'+
+    '<ul class="lw-how"><li>'+esc('👃 🎵 ✨ '+(lang()==='zh'?'地图上的线索会慢慢变浓。':'Cues grow on the map. Follow one.'))+'</li><li>'+esc('🧘 '+(lang()==='zh'?'站着不动，或坐下看看，就能品味那一刻。':'Stand still, or sit and gaze, to savour a moment.'))+'</li><li>'+esc('🏮 '+(lang()==='zh'?'灯笼亮着的时候回家。':'Get home while the lanterns are lit.'))+'</li><li>'+esc('×2 '+(lang()==='zh'?'品味完一个，赶紧去品味另一种感觉（一小时内开始），连击就会涨。':'Savour a different sense next, starting within an hour, and the combo grows.'))+'</li></ul>'+
     '<div class="lw-actions">'+btn('start',P?fmt('cont',{d:P.dayIndex+1}):t('start'),'primary')+(P?btn('journal',t('journalBtn')):'')+'</div></div></section>';
 }
 function setChrome(){
-  const set=(id,txt)=>{const e=document.getElementById(id);if(e&&e.textContent!==txt)e.textContent=txt};
+  const set=(id,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=document.getElementById(id);if(e&&e.textContent!==txt)e.textContent=txt};
   set('lwTitle',t('title'));set('lwSub',t('sub'));set('lwClassicLink',t('classic'));set('lwSundayLink',t('sunday'));
   document.title=t('title')+' · '+(lang()==='en'?'Tiny Town':'自由小镇');
 }
@@ -705,9 +734,10 @@ let parked=null;
 function render(){
   setChrome();
   document.body.classList.toggle('lw-in-game',view==='game');document.body.classList.toggle('nz-in-game',view==='game');
-  if(view==='journal')root.innerHTML=renderJournal();
-  else if(view==='game'&&S&&P){root.innerHTML=renderGame();bindGame();}
-  else root.innerHTML=renderTitle();
+  const D=x=>EMOJI?x:deEmoji(x);
+  if(view==='journal')root.innerHTML=D(renderJournal());
+  else if(view==='game'&&S&&P){root.innerHTML=D(renderGame());bindGame();}
+  else root.innerHTML=D(renderTitle());
   if(view!=='game'){el.walker=null;el.view=null}
   renderModal();
   schedule();
@@ -746,6 +776,8 @@ G.addEventListener('pagehide',()=>persist());
 /* ---------- boot ---------- */
 try{boot()}catch(_){P=null;S=null;view='title'}
 render();
-return {render,get state(){return S},get progress(){return P},get map(){return map},get view(){return view},get modal(){return modal&&modal.type},get tile(){return tile},get cam(){return {x:camX,y:camY}},get hint(){return hintNow},cues:()=>cueList.slice(),topCue:()=>topCue(),persist};
+return {render,get state(){return S},get progress(){return P},get map(){return map},get view(){return view},get modal(){return modal&&modal.type},get tile(){return tile},get cam(){return {x:camX,y:camY}},get hint(){return hintNow},cues:()=>cueList.slice(),topCue:()=>topCue(),persist,
+  // art slots (PROMPTS.md): fill one with a file path; tests use it to prove every slot is wired
+  slots:SLOTS,refreshArt(){fogKey='';if(el.tiles){renderTiles(true);if(el.walkerFig)el.walkerFig.dataset.k='';walkerArt();renderCues()}}};
 })();
 (typeof window!=="undefined"?window:globalThis).LongWayStrollUI=LongWayStrollUIApi;
