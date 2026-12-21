@@ -355,14 +355,14 @@ async function openingDuel(win,intro,deps){
  const [engine]=await Promise.all([deps.getEngine(),new Promise(r=>win.setTimeout(r,1500))]);
  line.remove();
  if(!engine||!intro.isConnected||win.State?.S!==owner)return show();
- let ended=false;
- const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],skip:[...OPENING_SKIP],onEnd:(res={})=>{
+ let ended=false,mercy=0;
+ const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],skip:[...OPENING_SKIP],mercy,onEnd:(res={})=>{
   if(ended)return;ended=true;
   if(win.State?.S!==owner){deps.guard?.(false);return;}
   if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}show();return;}
   // A loss offers Retry (engine, same duel), Continue (rings the opening again) and Skip to the story.
   if(res.skipped){show();return;}
-  win.setTimeout(run,300);
+  mercy=Math.min(9,(Number(res.mercy)|0)+1);win.setTimeout(run,300);
  }});}catch(e){console.error("Ring Back opening duel failed; showing the story cards",e);show();}};
  run();
 }
