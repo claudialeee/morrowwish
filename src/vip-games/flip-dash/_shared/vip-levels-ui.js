@@ -236,7 +236,7 @@ function render(){
  u.map.hidden=!u.open;
  if(ok){paintGrid(u.gridR);const i=pick();rows(u.mapInfo,[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+" · "+starText(bestOf(idOf(i)))]);
   setText(u.playBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));u.playBtn.disabled=F.running();}
- paintReplay();paintBar();
+ paintReplay();paintBar();paintLeftovers();
 }
 
 // The bar above the board: in LEVELS one line replaces its other children (hidden, not removed); CLASSIC gets them back.
@@ -257,6 +257,22 @@ function paintBar(){
  if(barEl.parentNode!==g)g.prepend(barEl);
  if(barEl.hidden)barEl.hidden=false;
  for(const k of [...g.children])if(k!==barEl&&!k.hidden){k.hidden=true;hid.add(k);}
+}
+
+// Classic leftovers around a level run (Q1 item 6). In LEVELS the page root gets the class fd-view-levels, and the
+// index.html rules for it hide the SCORE/BEST chips (a level has no score), the badge teaser and the badge card
+// (classic-run badges and its "Run 0 pts · Personal best 0" line), and the classic subtitle ("Beat the daily
+// challenge"); CLASSIC shows them as before. The classic subtitle is hidden, not changed (lang.js keeps translating
+// it): a level-aware one (#fd-levels-sub) stands beside it in LEVELS only. Shared scripts are not edited, and their
+// own hidden states are left alone (CSS hides their nodes whenever they are added).
+const subEl=el("div","game-sub");subEl.id="fd-levels-sub";
+function paintLeftovers(){
+ const lv=shownView()==="levels",root=document.documentElement;
+ if(root.classList.contains("fd-view-levels")!==lv){if(lv)root.classList.add("fd-view-levels");else root.classList.remove("fd-view-levels");}
+ const sub=[...document.querySelectorAll(".game-sub")].find(e=>e!==subEl);
+ if(!lv||!sub){if(subEl.parentNode)subEl.remove();return;}
+ if(sub.nextElementSibling!==subEl)sub.after(subEl);
+ const n=levels().length;setText(subEl,L("Flip gravity. Clear "+n+" levels. Earn 3 stars on each.","翻转重力，闯过 "+n+" 关，每关争取 3 颗星。"));
 }
 
 F.levelsUI={view,setView,select,selectSkin,pick,total,best:bestOf,unlocked,skins:skinList,last:()=>last,render};
