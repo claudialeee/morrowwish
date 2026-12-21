@@ -9,9 +9,13 @@
 
 export const CLASSIC_KEY="sb-vip-classic";
 export const ENGINE_URL="./ring-back.mjs?v=vip-duel-6";
-export const OPENING_FOE=Object.freeze({name:["星铃的回声","The Starbell's echo"]});
+// The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
+export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"]});
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
-export const OPENING_LINE=Object.freeze(["铃响了，把它敲回去。","The bell rings. Ring it back."]);
+export const OPENING_VOICE=Object.freeze(["远处有个声音","A voice, far off"]);
+export const OPENING_LINE=Object.freeze(["……听得见的话，就摇一下。","…Ring once if you can hear me."]);
+// After the last phrase: the pendant answers, unasked (the "I rang once, but it rang twice" mystery).
+export const OPENING_CODA=Object.freeze(["……叮。你没敲的一声，在远处回了你。","…Ding. A note you didn't ring answers from somewhere."]);
 
 const lang=()=>globalThis.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=pair=>lang()==="zh"?pair[0]:pair[1];
@@ -101,7 +105,8 @@ export function mergeVerses(parts){
  return {...last,win:!!last.win,bells:Math.min(...parts.map(r=>clampBells(r?.bells))),stats,chordAt,elapsed:t0};
 }
 // Each guardian sings in its own shape (ring-back applyTwist), on every verse and in its Guardian Trial too.
-export const GUARDIAN_TWISTS=Object.freeze({harbor:"echo",tidecave:"mimic",forest:"root",forge:"hot",sky:"gust",library:"mirror",starfall:"eclipse",mastery:"eclipse"});
+// Windchime (harbor) stays a plain call and answer; every later region's guardian brings its own story's rule.
+export const GUARDIAN_TWISTS=Object.freeze({tidecave:"mimic",forest:"swap",forge:"shadow",sky:"wind",library:"mirror",starfall:"gap",mastery:"gap"});
 // The finale's three fights are duels too (tier 3). Their foes, by scene:
 export const FINALE_FOES=Object.freeze({
  "finale:B-01":Object.freeze({name:["暮铃的记忆交换","Luna's memory exchange"],hp:400}),
@@ -114,7 +119,8 @@ export const ECHO_FINALE="finale:B-03";
 // the ally and the choice, on the setup card and as a duel chip. Every branch of a choice gives something (a different
 // kind of help, or a trade-off), so no pick is "wrong". A save without the choice gets no edge; an old save that finished sky:S-02 before that choice existed reads as Wren (engine.mjs fills "train", as the story and classic mode do).
 // [from scene, pick, edge]. fx keys: ring-back duelEdge.
-const E=(from,pick,id,label,text,fx,cue)=>Object.freeze({from,pick,edge:Object.freeze({id,label:Object.freeze(label),text:Object.freeze(text),...(cue?{cue:Object.freeze(cue)}:{}),fx:Object.freeze(fx)})});
+// hpMul (optional): the choice also changes the foe's HP in that duel (B-01 "stop" lets Luna let go early).
+const E=(from,pick,id,label,text,fx,cue,hpMul)=>Object.freeze({from,pick,...(hpMul?{hpMul}:{}),edge:Object.freeze({id,label:Object.freeze(label),text:Object.freeze(text),...(cue?{cue:Object.freeze(cue)}:{}),fx:Object.freeze(fx)})});
 const FINN=E("sky:S-02","lead","s02-lead",["远帆的风路","Finn's wind route"],["远帆的风路：你让他自己挑风 · 判定稍宽","Finn's wind route — you let him pick: wider timing"],{window:1.15});
 const WREN=E("sky:S-02","train","s02-train",["翎羽的稳风","Wren's steady wind"],["翎羽的稳风：你跟着她飞 · 原谅一次失误","Wren's steady wind — you flew behind her: one miss forgiven"],{forgive:1},["翎羽稳住了这次失误","Wren steadies that miss"]);
 export const STORY_EDGES=Object.freeze({
@@ -126,8 +132,11 @@ export const STORY_EDGES=Object.freeze({
   E("library:M-03","hurt","m03-hurt",["说出口的委屈","Hurt said aloud"],["说出口的委屈：你问暮铃为什么装作不认识 · 和弦伤害 +20%","Hurt said aloud — you asked Luna why she hid it: chords +20%"],{chordMul:1.2},["委屈化成和弦 +20%","Hurt rings out: chord +20%"]),
   E("library:M-03","space","m03-space",["暮铃就在附近","Luna stays near"],["暮铃就在附近：你要一个人待会儿 · 原谅一次失误","Luna stays near — you asked for a moment: one miss forgiven"],{forgive:1},["暮铃在附近接住了","Luna catches that miss"])
  ]),
- // Luna's memory exchange: how you answered Luna in the library (M-04) decides how she sings against you.
+ // Luna's memory exchange: what you told her at the gates (B-01, chosen just before this fight) sets the shield,
+ // and how you answered her in the library (M-04) decides how she sings against you.
  "finale:B-01":Object.freeze([
+  E("finale:B-01","stop","b01-stop-shield",["暮铃松了手","Luna lets go"],["暮铃松了手：你先让她停下听你说 · 护罩弱了一截","Luna lets go — you made her stop and listen: the shield is weaker"],{},null,.7),
+  E("finale:B-01","challenge","b01-challenge-shield",["独自破盾","The shield alone"],["独自破盾：你说「这次我自己选」 · 护罩满血，全靠你","The shield alone — \u201cThis time, I choose\u201d: full shield, all on you"],{}),
   E("library:M-04","understand","m04-understand",["暮铃的迟疑","Luna hesitates"],["暮铃的迟疑：你谢过她一路陪着你 · 她的铃声慢了一点","Luna hesitates — you thanked her for staying: her bells come a little slower"],{pace:.94}),
   E("library:M-04","distance","m04-distance",["想清楚了","A clear head"],["想清楚了：你先独自想过一遍 · 你的猫多 10 点生命","A clear head — you thought it over alone first: your cat has +10 HP"],{catHp:10}),
   E("library:M-04","anger","m04-anger",["那次的火气","That anger"],["那次的火气：你怪暮铃没早说 · 她唱得更急，你的和弦更重","That anger — you blamed Luna for not telling you: she sings faster, your chords hit harder"],{pace:1.05,chordMul:1.25},["火气：和弦更重","Anger: heavier chord"])
@@ -141,7 +150,7 @@ export const STORY_EDGES=Object.freeze({
  ]),
  // The Memory Devourer: what you told Luna at the gates (B-01) is the plan you fight it with.
  "finale:B-03":Object.freeze([
-  E("finale:B-01","stop","b01-stop",["两半铃坠","Two pendant halves"],["两半铃坠：你先让暮铃停下听你说 · 她替你挡下 2 个裂音","Two pendant halves — you made Luna stop and listen: she blocks 2 cracked notes"],{crackShield:2},["暮铃挡下了裂音","Luna blocks the crack"]),
+  E("finale:B-01","stop","b01-stop",["二重唱","Duet"],["二重唱：你先让暮铃停下听你说 · 她的铃先答每句开头，噬忆兽更弱","Duet — you made Luna stop and listen: her bell opens each phrase; the Devourer is weaker"],{duet:2},null,.875),
   E("finale:B-01","challenge","b01-challenge",["你自己选的路","Your own choice"],["你自己选的路：你说「这次我自己选」 · 和弦伤害 +20%","Your own choice — \u201cThis time, I choose\u201d: chords +20%"],{chordMul:1.2},["你自己选：和弦 +20%","Your choice: chord +20%"])
  ])
 });
@@ -156,15 +165,17 @@ export function storyChoices(S,win=globalThis){
 // The edges one finale duel gets from those choices (copies, safe to hand to the engine).
 export function edgesFor(key,choices){
  const list=STORY_EDGES[key];if(!list||!choices||typeof choices!=="object")return [];
- return list.filter(x=>choices[x.from]===x.pick).map(({edge:e})=>({id:e.id,label:[...e.label],text:[...e.text],...(e.cue?{cue:[...e.cue]}:{}),fx:{...e.fx}}));
+ return list.filter(x=>choices[x.from]===x.pick).map(({edge:e,hpMul})=>({id:e.id,label:[...e.label],text:[...e.text],...(e.cue?{cue:[...e.cue]}:{}),fx:{...e.fx},...(hpMul?{hpMul}:{})}));
 }
+// The foe HP after the choices' hpMul (rounded to 10s; never below half).
+export const edgeHp=(hp,edges)=>{const m=(edges||[]).reduce((k,e)=>k*(Number(e?.hpMul)>0?Number(e.hpMul):1),1);return Math.round(hp*Math.max(.5,Math.min(1,m))/10)*10;};
 export const isEchoFinale=plan=>plan?.kind==="finale"&&plan.key===ECHO_FINALE;
 export function planDuel(b,S){
  if(!b)return null;
  if(b.resonanceFinale){const id=String(b.resonanceFinale.id||""),foe=FINALE_FOES[id];if(!foe)return null;
   // The last fight is the ending callback: every earned tone answers once (ring-back opts.once, cap lifted).
   const edges=edgesFor(id,storyChoices(S));
-  return {kind:"finale",region:"finale",key:id,tier:3,foe:{name:[...foe.name],hp:foe.hp},...(id===ECHO_FINALE?{echo:true}:{}),...(edges.length?{edges}:{})};}
+  return {kind:"finale",region:"finale",key:id,tier:3,foe:{name:[...foe.name],hp:edgeHp(foe.hp,edges)},...(id===ECHO_FINALE?{echo:true}:{}),...(edges.length?{edges}:{})};}
  const d=duelState(S)||{won:{},bells:{}};
  const guardian=!!(b.libraryEncounter||b.forgeState||b.storyBoss);
  const region=String(b.libraryEncounter?.region||b.regionalCombat?.region||b._analyticsRegion||"yard");
@@ -364,6 +375,7 @@ html.sb-duel-live #battle-ui .battle-tools,html.sb-duel-live #btn-auto,html.sb-d
 #sb-title-pills>#sb-duel-classic-toggle,#sb-title-pills>#sb-title-lang{margin:0}
 #sb-duel-classic-toggle{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;min-width:44px;margin:10px auto 0;padding:8px 16px;border:1px solid #bba780;border-radius:10px;background:#fff8e9;color:#443b2d;font:inherit;font-size:15px;line-height:1.25;cursor:pointer}
 #sb-title-lang{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;min-width:44px;margin:10px auto 0;padding:8px 16px;border:1px solid #bba780;border-radius:10px;background:#fff8e9;color:#443b2d;font:inherit;font-size:15px;line-height:1.25;cursor:pointer}
+#sb-duel-opening-line .sb-duel-opening-voice{font-size:.7em;color:#cdbb96;margin-bottom:6px}
 #sb-duel-opening-line{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;box-sizing:border-box;width:min(92%,440px);padding:18px 16px;border:1px solid #cdbb96;border-radius:16px;background:#2c2635;color:#f6ecd8;text-align:center;font-size:clamp(18px,3.4vmin,26px);line-height:1.4}
 `;
 function mountToggle(doc,classic,win){
@@ -429,13 +441,15 @@ async function openingDuel(win,intro,deps){
  const doc=win.document,owner=win.State?.S;
  const show=()=>{const g=win.__game;if(g){g.keys={};if(g.mouse)g.mouse.down=false;} // duel keys never leak into garden walking
   deps.guard?.(false);intro.inert=false;intro.dataset.sbDuelOk="1";delete intro.dataset.sbDuelPending;intro.querySelector("button")?.focus?.();};
- const line=doc.createElement("div");line.id="sb-duel-opening-line";line.setAttribute("role","status");line.textContent=tr(OPENING_LINE);
+ const line=doc.createElement("div");line.id="sb-duel-opening-line";line.setAttribute("role","status");
+ const who=doc.createElement("div");who.className="sb-duel-opening-voice";who.textContent=tr(OPENING_VOICE);
+ const said=doc.createElement("div");said.textContent=tr(OPENING_LINE);line.append(who,said);
  deps.host().append(line);deps.guard?.(true);
- const [engine]=await Promise.all([deps.getEngine(),new Promise(r=>win.setTimeout(r,1500))]);
+ const [engine]=await Promise.all([deps.getEngine(),new Promise(r=>win.setTimeout(r,2400))]);
  line.remove();
  if(!engine||!intro.isConnected||win.State?.S!==owner)return show();
  let ended=false,mercy=0;
- const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],skip:[...OPENING_SKIP],mercy,onEnd:(res={})=>{
+ const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],skip:[...OPENING_SKIP],coda:[...OPENING_CODA],mercy,onEnd:(res={})=>{
   if(ended)return;ended=true;
   if(win.State?.S!==owner){deps.guard?.(false);return;}
   if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}show();return;}

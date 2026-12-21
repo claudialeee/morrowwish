@@ -33,7 +33,8 @@ await check('No edges (old saves, every non-finale duel): the duel is exactly wh
 });
 await check('Edge values are clamped one by one and in sum: small boons only.',()=>{
  const e=R.duelEdge([edge('a',{window:9,pace:.1,forgive:9,catHp:99,chordHeal:99,crackShield:9,chordMul:9,showKeys:9}),edge('b',{window:1.2,forgive:2,catHp:20})]);
- assert.deepEqual({...e},{window:1.25,pace:.9,forgive:2,showKeys:3,chordMul:1.5,catHp:20,chordHeal:5,crackShield:2});
+ assert.deepEqual({...e},{window:1.25,pace:.9,forgive:2,showKeys:3,duet:0,chordMul:1.5,catHp:20,chordHeal:5,crackShield:2});
+ assert.equal(R.duelEdge([edge('d',{duet:9})]).duet,2,'duet is clamped too');
  const n=R.duelEdge([edge('a',{window:.5,pace:'x',forgive:-3,chordMul:.2})]);assert.equal(n.window,1);assert.equal(n.pace,1);assert.equal(n.forgive,0);assert.equal(n.chordMul,1);
  assert.equal(R.edgeList([edge('a',{}),edge('a',{catHp:5})]).length,1,'one edge per id');
 });
@@ -113,7 +114,7 @@ await check('Edge text is natural zh/en, names the ally and fits: chips <= 7 zh 
   assert.ok([...e.label[0]].length<=7&&e.label[1].length<=20,e.id+' chip fits');
   assert.ok([...e.text[0]].length<=40&&e.text[1].length<=90,e.id+' card line fits');
   assert.ok(e.text[0].startsWith(e.label[0])&&e.text[1].startsWith(e.label[1]),e.id+' card line starts with the chip name');
-  assert.ok(/暮铃|远帆|翎羽/.test(e.text[0]+e.label[0])||e.id==='b01-challenge'||e.id==='m04-distance','zh names the ally: '+e.id);
+  assert.ok(/暮铃|远帆|翎羽/.test(e.text[0]+e.label[0])||['b01-challenge','b01-challenge-shield','m04-distance'].includes(e.id),'zh names the ally: '+e.id);
   assert.ok(/你/.test(e.text[0])&&/\byou\b|\bI choose\b/i.test(e.text[1]),e.id+' says what you chose');
   assert.deepEqual({...R.duelEdge([e])},{...R.duelEdge([{...e,fx:{...e.fx}}])});
   for(const [k,v] of Object.entries(e.fx))assert.ok(k in R.NO_EDGE&&typeof v===typeof R.NO_EDGE[k],e.id+' fx '+k);
@@ -143,14 +144,27 @@ await check('Browser path: the story runtime snapshot of an old save (S-02 done 
 });
 await check('edgesFor: each finale duel reads its own earlier choices; missing choices (old saves) give nothing.',()=>{
  const c={'library:M-04':'understand','sky:S-02':'lead','sky:S-04':'search','finale:B-01':'challenge'};
- assert.deepEqual(D.edgesFor('finale:B-01',c).map(e=>e.id),['m04-understand']);
+ assert.deepEqual(D.edgesFor('finale:B-01',c).map(e=>e.id),['b01-challenge-shield','m04-understand']);
  assert.deepEqual(D.edgesFor('finale:B-02',c).map(e=>e.id),['s02-lead','s04-search']);
  assert.deepEqual(D.edgesFor('finale:B-03',c).map(e=>e.id),['b01-challenge']);
  assert.deepEqual(D.edgesFor('finale:B-02',{'sky:S-02':'train','sky:S-04':'company'}).map(e=>e.id),['s02-train','s04-company']);
- assert.deepEqual(D.edgesFor('finale:B-03',{'finale:B-01':'stop'})[0].fx,{crackShield:2});
+ assert.deepEqual(D.edgesFor('finale:B-03',{'finale:B-01':'stop'})[0].fx,{duet:2});
  for(const key of Object.keys(D.FINALE_FOES)){assert.deepEqual(D.edgesFor(key,{}),[]);assert.deepEqual(D.edgesFor(key,null),[]);assert.deepEqual(D.edgesFor(key,{'sky:S-02':'nope'}),[]);}
  assert.deepEqual(D.edgesFor('guardian:sky',c).map(e=>e.id),['s02-lead']);assert.deepEqual(D.edgesFor('guardian:forest',c),[]);
  const a=D.edgesFor('finale:B-03',c);a[0].fx.chordMul=9;a[0].label[0]='x';assert.equal(D.STORY_EDGES['finale:B-03'][1].edge.fx.chordMul,1.2,'copies, not the table');
+});
+await check('B-01 changes the finale fight (appeal §6.1): stop = weaker shield and a duet in B-03; challenge = full shield, no duet; no choice = as before.',()=>{
+ const fin=(id,c)=>D.planDuel({resonanceFinale:{id},enemies:[{}]},{resonance:{choices:c}});
+ const stop={'finale:B-01':'stop'},ch={'finale:B-01':'challenge'};
+ assert.deepEqual([fin('finale:B-01',stop).foe.hp,fin('finale:B-01',ch).foe.hp,fin('finale:B-01',{}).foe.hp],[280,400,400],'B-01 shield HP');
+ assert.deepEqual([fin('finale:B-03',stop).foe.hp,fin('finale:B-03',ch).foe.hp,fin('finale:B-03',{}).foe.hp],[420,480,480],'B-03 Devourer HP');
+ assert.equal(fin('finale:B-03',stop).edges[0].fx.duet,2);assert.equal(fin('finale:B-03',ch).edges.some(e=>e.fx.duet),false);assert.equal(fin('finale:B-03',{}).edges,undefined);
+ assert.deepEqual(fin('finale:B-01',stop).edges.map(e=>e.id),['b01-stop-shield']);assert.deepEqual(fin('finale:B-01',ch).edges.map(e=>e.id),['b01-challenge-shield']);
+ const duet=D.STORY_EDGES['finale:B-03'].find(x=>x.pick==='stop').edge;assert.equal(duet.text[0],'二重唱：你先让暮铃停下听你说 · 她的铃先答每句开头，噬忆兽更弱');
+ assert.equal(D.edgeHp(400,[{hpMul:.1}]),200,'never below half');assert.equal(D.edgeHp(480,[]),480);
+ // The duet the engine runs from that plan: Luna rings the start of each phrase.
+ const d=R.createDuel({tier:3,seed:2,now:0,foeHp:fin('finale:B-03',stop).foe.hp,edges:fin('finale:B-03',stop).edges});let t=0,duets=0;
+ while(t<20000){for(const e of R.tick(d,t))if(e.type==='duet')duets++;t+=10;}assert.ok(duets>=1);assert.equal(d.foeMax,420);
 });
 await check('Guardians: the sky and starfall guardians read the choice made just before them; a No Ally trial drops it.',async()=>{
  const S={resonance:{choices:{'sky:S-02':'lead','library:M-03':'space'}}};
@@ -172,7 +186,7 @@ await check('planDuel and runBattleDuel: finale duels carry the edges to the eng
  const calls=[],eng={startDuel(o){calls.push(o);return {stop(){}};}};
  for(const id of ['finale:B-01','finale:B-03']){const b=stub({id,nodes:[],elapsed:0}),game={battle:b};D.holdBattle(b);
   await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}},loadout:()=>[]});}
- assert.deepEqual(calls.map(o=>o.edges.map(e=>e.id)),[['m04-anger'],['b01-stop']]);
+ assert.deepEqual(calls.map(o=>o.edges.map(e=>e.id)),[['b01-stop-shield','m04-anger'],['b01-stop']]);
  assert.equal(calls[1].once,true,'B-03 is still the one-time echo duel');
  const c2=[],b=stub({id:'finale:B-02',nodes:[],elapsed:0}),game={battle:b};D.holdBattle(b);
  await D.runBattleDuel(game,b,{getEngine:async()=>({startDuel(o){c2.push(o);return {stop(){}};}}),host:()=>null,State:{S:{},save(){}},loadout:()=>[]});

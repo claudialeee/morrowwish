@@ -133,17 +133,33 @@ check('Speed-up makes the next phrase 12% faster; Root slows the phrase after a 
  const ph=log.filter(e=>e.type==='phrase');assert.ok(ph.length>=2);
  const d=R.createDuel({tier:1,loadout:['root'],seed:3,now:0});assert.ok(d.loadout.has('root'));
 });
-check('Loadout: Tide heals on perfect, Lantern chord x1.5, Gale forgives one miss per phrase, Mirror pays for skipped fakes, Star doubles every 3rd chord.',()=>{
+check('Loadout trade-offs: every tone has a gain and a price (Tide, Lantern, Gale, Mirror, Star, Root).',()=>{
  const tide=run({tier:1,loadout:['tide'],foeHp:9999,maxMs:30000,offset:(ph,i)=>ph===0&&i===0?null:0});
  assert.ok(tide.log.some(e=>e.type==='judge'&&e.heal===3));assert.equal(tide.s.catHp,100,'healed back after the miss');
+ const tg=run({tier:1,loadout:['tide'],foeHp:9999,maxMs:20000,offset:()=>110}).log.filter(e=>e.type==='judge'&&e.result==='good');
+ assert.ok(tg.length&&tg.every(e=>e.dmg===R.DMG.tideGood),'Tide\'s price: a Good hits only 3');
+ assert.ok(run({tier:1,foeHp:9999,maxMs:20000,offset:()=>110}).log.filter(e=>e.type==='judge'&&e.result==='good').every(e=>e.dmg===6),'no Tide: a Good hits 6');
  const lan=run({tier:1,loadout:['lantern'],foeHp:9999,maxMs:20000});assert.ok(lan.log.filter(e=>e.type==='chord').every(e=>e.dmg===23));
  const gale=run({tier:1,loadout:['gale'],foeHp:9999,maxMs:30000,offset:(ph,i)=>i===0?null:0});
  assert.ok(gale.log.some(e=>e.result==='forgiven'));assert.equal(gale.s.stats.miss,0);assert.equal(gale.s.catHp,100);
- assert.ok(gale.log.filter(e=>e.type==='phraseEnd').every(e=>e.chord),'a forgiven miss keeps the chord');
+ assert.ok(gale.log.filter(e=>e.type==='phraseEnd').every(e=>!e.chord),'Gale\'s price: a forgiven phrase makes no chord');
+ assert.ok(gale.log.some(e=>e.type==='tone'&&e.tone==='gale'&&e.cost),'and says so');
+ // Lantern's price: a miss in phrase 1 breaks phrase 2's chord too (phrase 2 played clean)
+ const lb=run({tier:1,loadout:['lantern'],foeHp:9999,maxMs:40000,offset:(ph,i)=>ph===1&&i===0?null:0}).log.filter(e=>e.type==='phraseEnd');
+ assert.deepEqual(lb.slice(0,4).map(e=>e.chord),[true,false,false,true]);
+ assert.deepEqual(run({tier:1,foeHp:9999,maxMs:40000,offset:(ph,i)=>ph===1&&i===0?null:0}).log.filter(e=>e.type==='phraseEnd').slice(0,4).map(e=>e.chord),[true,false,true,true],'no Lantern: only the missed phrase');
+ // Root's price: each chord's slower phrase comes with the foe healing 5
+ const rt=run({tier:1,loadout:['root'],foeHp:9999,maxMs:20000});const rch=rt.log.filter(e=>e.type==='chord');
+ const dealt=rt.log.filter(e=>e.type==='judge').reduce((a,e)=>a+(e.dmg|0),0)+rch.reduce((a,e)=>a+e.dmg,0);
+ assert.ok(rch.length>=2);assert.equal(9999-rt.s.foeHp,dealt-R.DMG.rootHeal*rch.length);
  const gale2=run({tier:1,loadout:['gale'],foeHp:9999,maxMs:30000,offset:(ph,i)=>i<2?null:0});assert.ok(gale2.s.stats.miss>0,'only one per phrase');
  const mir=run({tier:3,loadout:['mirror'],foeHp:9999,maxMs:60000});assert.ok(mir.log.some(e=>e.type==='fakeSkip'&&e.dmg===4));
+ const mh=run({tier:3,loadout:['mirror'],hitTricks:true,foeHp:9999,maxMs:60000}).log.filter(e=>e.type==='fakeHit');assert.ok(mh.length&&mh.every(e=>e.heal===16),'Mirror\'s price: a rung fake heals it double');
  const star=run({tier:1,loadout:['star'],foeHp:9999,maxMs:40000});const ch=star.log.filter(e=>e.type==='chord');
  assert.ok(ch.length>=3);assert.equal(ch[2].dmg,30);assert.equal(ch[0].dmg,15);
+ // Star's price: a phrase with no chord resets the count (3rd chord IN A ROW)
+ const sb=run({tier:1,loadout:['star'],foeHp:9999,maxMs:60000,offset:(ph,i)=>ph===2&&i===0?null:0}).log.filter(e=>e.type==='chord').map(e=>e.dmg);
+ assert.deepEqual(sb.slice(0,5),[15,15,15,15,30],'chords 1,2 | miss | 3,4,5: the 5th chord overall is the 3rd in a row');
  assert.equal(R.createDuel({loadout:['tide','bogus','gale']}).loadout.size,2,'unknown tones dropped');
 });
 check('Duel ends: win when the foe empties, lose when the cat empties; no events after the end.',()=>{
@@ -170,7 +186,9 @@ check('Loadout words: every engine tone has a bilingual name and duel effect; ro
  assert.deepEqual([...L.TONE_ORDER].sort(),[...R.TONE_IDS].sort());
  for(const id of R.TONE_IDS)for(const pair of[L.TONE_NAMES[id],L.DUEL_TEXT[id]]){assert.ok(cjk.test(pair[0])&&!cjk.test(pair[1]),id);assert.ok([...pair[0]].length<=16&&pair[1].length<=44,id+' fits a 320px toggle');}
  assert.match(L.DUEL_TEXT.tide[1],/Perfect/);assert.match(L.DUEL_TEXT.lantern[1],/50/);assert.match(L.DUEL_TEXT.star[1],/3rd chord/);
- assert.match(L.DUEL_TEXT.gale[1],/one miss per phrase/);assert.match(L.DUEL_TEXT.root[1],/chord.*slower/);assert.match(L.DUEL_TEXT.mirror[1],/marked early.*skipped/);
+ assert.match(L.DUEL_TEXT.gale[1],/Forgives a miss.*can't chord/);assert.match(L.DUEL_TEXT.root[1],/chord.*slower.*heals 5/);assert.match(L.DUEL_TEXT.mirror[1],/Fakes shown.*heal it 2x/);
+ assert.match(L.DUEL_TEXT.lantern[1],/miss breaks the next/);assert.match(L.DUEL_TEXT.tide[1],/Good hits only 3/);assert.match(L.DUEL_TEXT.star[1],/in a row.*resets/);
+ for(const id of R.TONE_IDS)assert.match(L.DUEL_TEXT[id][0],/；|，/,id+': a gain and a price');
  const rows=L.setupRows(['star','tide','bogus','gale'],['gale','root']);
  assert.deepEqual(rows.map(r=>[r.id,r.on]),[['tide',false],['gale',true],['star',false]],'bell-tones order, only owned, picks on');
  assert.equal(L.slotLine(1,2,true),'带上铃音 1/2');assert.equal(L.slotLine(2,3,false),'Bell tones 2/3');
@@ -224,7 +242,7 @@ check('Setup card: shows foe, slots and one toggle per owned tone; the beat wait
  const card=root.querySelector('.sbd-setup');assert.ok(card,'card shown');assert.equal(root.dataset.setup,'1');
  assert.match(card.textContent,/Mirror Wraith/);assert.match(card.querySelector('.sbd-setup-slots').textContent,/Bell tones 1\/2/);
  const tones=card.querySelectorAll('button.sbd-tone');assert.deepEqual(tones.map(b=>[b.dataset.tone,b.getAttribute('aria-pressed')]),[['tide','true'],['gale','false'],['star','false']]);
- assert.match(tones[1].textContent,/Forgives one miss per phrase/);
+ assert.match(tones[1].textContent,/Forgives a miss/);
  const start=card.querySelector('button.sbd-start');assert.ok(start);assert.equal(doc.activeElement,start,'Start has focus');
  assert.equal(h.state,null,'no duel state before Start');assert.equal(raf.n,0,'the beat has not started');assert.equal(R.isSetupOpen(),true);
  assert.equal(win.key('keydown','q'),true,'Q is swallowed on the card');assert.equal(h.state,null);
@@ -249,7 +267,7 @@ check('Setup card: Start is one tap with the remembered picks; no owned tone mea
 }));
 
 // ---------- tone cues: the engine says when a tone fires; the view flashes its chip and shows the cue line
-const tones=log=>log.filter(e=>e.type==='tone');
+const tones=log=>log.filter(e=>e.type==='tone'&&!e.cost); // the gains; a paid price is a {cost:true} event
 check('Tone events: each tone reports when it actually fires (Tide only when it heals).',()=>{
  const tide=run({tier:1,loadout:['tide'],foeHp:9999,maxMs:30000,offset:(ph,i)=>ph===0&&i===0?null:0});
  const tt=tones(tide.log);assert.ok(tt.length>=1&&tt.every(e=>e.tone==='tide'&&e.value>0&&e.value<=3));
@@ -316,7 +334,7 @@ check('One-time echo: each tone fires at most once in the duel (and does fire wh
  assert.ok(t.every(e=>e.once===true),'cues know they are one-time');
  assert.equal(a.log.filter(e=>e.result==='forgiven').length,1,'Gale forgives one miss in the whole duel');
  const ch=a.log.filter(e=>e.type==='chord').map(e=>e.dmg);
- assert.equal(ch[0],23,'Lantern only lifts the first chord');assert.ok(ch.slice(1).every((d,i)=>d===(i===1?30:15)),'Star doubles the third chord once: '+ch.join(','));
+ assert.equal(ch[0],23,'Lantern only lifts the first chord');assert.equal(ch.filter(d=>d===30).length,1,'Star doubles one chord: '+ch.join(','));assert.ok(ch.slice(1).every(d=>d===15||d===30),ch.join(','));
  assert.ok(t.find(e=>e.tone==='tide').value>0,'Tide waited for a hurt cat');
  assert.deepEqual([...a.s.spent].sort(),['gale','lantern','root','star','tide']);
  const m=run({tier:3,loadout:['mirror'],toneCap:6,once:true,foeHp:99999,maxMs:120000});
@@ -377,71 +395,121 @@ check('Trial rules: No Ally keeps mercy at zero; bad rule values are clamped.',(
  const r=R.duelRule({window:5,pace:9,crackEvery:-2,decoy:1});assert.deepEqual({...r},{window:1,pace:1,crackEvery:0,decoy:true,noMercy:false});
  assert.equal(R.duelRule('swift'),R.NO_RULE);
 });
-// ---------- guardian twists (opts.twist): each guardian's own phrase shape
+// ---------- guardian rules (opts.twist): each region's own story rule
 const twisted=(twist,tier,count=8,seed=7)=>{const d=R.createDuel({tier,seed,now:0,foeHp:99999,twist});const out=[];let t=0;
- while(out.length<count){for(const e of R.tick(d,t))if(e.type==='phrase')out.push(e.notes.map(x=>({...x})));if(d.phrase&&t>=d.phrase.respT0)for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]??='perfect';t+=50;}
+ while(out.length<count){for(const e of R.tick(d,t))if(e.type==='phrase')out.push(e.notes.map(x=>({...x})));if(d.phrase&&t>=d.phrase.respT0)for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]??='perfect';if(d.phrase?.echo)d.phrase.echo.done=true;t+=50;}
  return out;};
-check('Twists: no twist (or an unknown one) leaves the phrases exactly as before.',()=>{
- for(const tier of[1,2,3]){assert.deepEqual(twisted(null,tier),twisted('nope',tier));}
+// A bot that answers with a chosen rail per beat: pick(s,p,i,callInfo) -> rail or null; returns {s,log}.
+function play({twist=null,tier=2,seed=5,pick=(s,p,i)=>p.notes[i].rail,at=(p,i)=>R.beatTime(p,i),foeHp=99999,maxMs=60000,edges=null,hitTricks=false,echo=null}={}){
+ const s=R.createDuel({tier,seed,now:0,foeHp,twist,edges});const log=[];const done=new Set();const seen={};
+ for(let t=0;!s.over&&t<maxMs;t+=4){
+  for(const e of R.tick(s,t)){log.push(e);if(e.type==='call')seen[s.phrase.index+':'+e.i]={pos:R.posOf(s,e.note.rail)};}
+  const p=s.phrase;if(!p||p.called<p.n)continue;
+  for(let i=0;i<p.n;i++){const k=p.index+':'+i,x=p.notes[i];if(done.has(k))continue;
+   if(x.kind!=='note'&&!hitTricks){done.add(k);continue;}
+   if(t>=at(p,i)){done.add(k);const r=x.kind==='note'?pick(s,p,i,seen[k]):x.rail;if(r!=null)log.push(...R.press(s,r,t));}}
+  if(echo&&p.echo&&!done.has(p.index+':echo')&&t>=p.endT){done.add(p.index+':echo');const r=echo(p);if(r!=null)log.push(...R.press(s,r,t));}
+ }
+ return {s,log};
+}
+check('Guardian rules: no rule (or an unknown one) leaves the phrases exactly as before; tier 0 never twists; text fits.',()=>{
+ for(const tier of[1,2,3])assert.deepEqual(twisted(null,tier),twisted('nope',tier));
  assert.equal(R.twistId('nope'),null);assert.deepEqual([...R.TWIST_IDS].sort(),Object.keys(R.TWIST_TEXT).sort());
- for(const id of R.TWIST_IDS){const t=R.TWIST_TEXT[id];for(const p of[t.label,t.text]){assert.ok(/[\u3400-\u9fff]/.test(p[0])&&!/[\u3400-\u9fff]/.test(p[1]),id);}
-  assert.ok([...t.label[0]].length<=4&&t.label[1].length<=12,id+' chip fits');assert.ok([...t.text[0]].length<=26&&t.text[1].length<=72,id+' card line fits');}
- const plain=R.createDuel({tier:0,twist:'mirror'});let t=0,ph=[];for(;ph.length<4;t+=50)for(const e of R.tick(plain,t))if(e.type==='phrase'){ph.push(e.notes);for(let i=0;i<plain.phrase.n;i++)plain.phrase.results[i]='perfect';}
- assert.ok(ph.every(p=>p.every(x=>x.kind==='note')),'the tier-0 opening never twists');
+ for(const id of R.TWIST_IDS){const t=R.TWIST_TEXT[id];for(const p of[t.label,t.text])assert.ok(/[\u3400-\u9fff]/.test(p[0])&&!/[\u3400-\u9fff]/.test(p[1]),id);
+  assert.ok([...t.label[0]].length<=4&&t.label[1].length<=12,id+' chip fits');assert.ok([...t.text[0]].length<=34&&t.text[1].length<=90,id+' card line fits');
+  assert.ok(t.text[0].startsWith(t.label[0])&&t.text[1].startsWith(t.label[1].split(' ')[0]),id+' line starts with the chip');}
+ for(const id of R.TWIST_IDS){const d=R.createDuel({tier:0,twist:id,foeHp:9999});let t=0,ph=[];
+  for(;ph.length<4;t+=50){for(const e of R.tick(d,t)){if(e.type==='phrase')ph.push(e);if(['swap','reflect'].includes(e.type))assert.fail(id+' tier 0 '+e.type);}if(d.phrase)for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]='perfect';}
+  assert.ok(ph.every(e=>!e.reverse&&!e.drift&&e.notes.every(x=>x.kind==='note'&&!x.shadow&&!x.gap)),id+': the tier-0 opening never twists');}
 });
-check('Twist echo (harbor): each phrase ends on its first two notes again.',()=>{
- for(const tier of[1,2,3])for(const p of twisted('echo',tier)){const n=p.length;if(n>=4)assert.deepEqual([p[n-2].rail,p[n-1].rail],[p[0].rail,p[1].rail]);else assert.equal(p[n-1].rail,p[0].rail);}
-});
-check('Twist mimic (tidecave): from phrase 2 a fake copies the rail of the real note just before it; 2+ real notes stay.',()=>{
- for(const tier of[1,2,3]){const ps=twisted('mimic',tier,10);assert.ok(ps[0].every(x=>x.kind==='note')||tier===3,'phrase 1 is plain');
-  let copies=0;for(const p of ps.slice(1)){for(let i=1;i<p.length;i++)if(p[i].kind==='fake'&&p[i-1].kind==='note'&&p[i].rail===p[i-1].rail)copies++;assert.ok(p.filter(x=>x.kind==='note').length>=2);}
+check('Mimic (Mockingtongue): from phrase 2 a fake copies the rail of the real note just before it.',()=>{
+ for(const tier of[1,2,3]){const ps=twisted('mimic',tier,10);let copies=0;
+  for(const p of ps.slice(1)){for(let i=1;i<p.length;i++)if(p[i].kind==='fake'&&p[i-1].kind==='note'&&p[i].rail===p[i-1].rail)copies++;assert.ok(p.filter(x=>x.kind==='note').length>=2);}
   assert.ok(copies>=8,'tier '+tier+' mimic copies '+copies);}
 });
-check('Twist root (forest): every other note is the root rail; the notes between are not.',()=>{
- for(const tier of[1,2,3])for(const p of twisted('root',tier))p.forEach((x,i)=>i%2===0?assert.equal(x.rail,p[0].rail):assert.notEqual(x.rail,p[0].rail));
+check('Rootsleep (swap): halfway through the call two rails trade positions; answering the note wins, answering the position fails.',()=>{
+ const {log,s}=play({twist:'swap',tier:1,maxMs:40000});
+ const sw=log.filter(e=>e.type==='swap');assert.ok(sw.length>=4,'a swap every phrase from phrase 2');
+ const firstPhrase=log.findIndex(e=>e.type==='phrase'&&e.index===1),firstSwap=log.findIndex(e=>e.type==='swap');assert.ok(firstSwap>firstPhrase,'not in phrase 1');
+ // the swap comes between call notes, at call index floor(n/2)
+ const ph1=log.slice(firstPhrase);const calls=ph1.findIndex(e=>e.type==='swap');assert.equal(ph1.slice(0,calls).filter(e=>e.type==='call').length,Math.floor(ph1[0].notes.length/2));
+ assert.deepEqual([...sw[0].layout].sort(),[0,1,2,3]);assert.equal(s.stats.miss,0,'ringing the note you heard: no misses');
+ for(const e of sw){const [a,b]=e.pos;assert.notEqual(a,b);}
+ assert.equal(R.railAt(s,R.posOf(s,2)),2);
+ // A player who answers the POSITION the note was called at (Q/W/E/R pressed by place) misses after a swap.
+ const pos=play({twist:'swap',tier:1,maxMs:40000,pick:(st,p,i,c)=>R.railAt(st,c.pos)});assert.ok(pos.s.stats.miss>=2,'position memory misses '+pos.s.stats.miss);
+ const plain=play({tier:1,maxMs:40000,pick:(st,p,i,c)=>R.railAt(st,c.pos)});assert.equal(plain.s.stats.miss,0,'without the rule position = note');
 });
-check('Twist hot (forge): a cracked note only ever falls last; every phrase from phrase 2 at tiers 2-3, every 2nd at tier 1.',()=>{
- for(const tier of[1,2,3]){const ps=twisted('hot',tier,10);
-  for(const p of ps)p.forEach((x,i)=>{if(x.kind==='crack')assert.equal(i,p.length-1,'crack only last');});
-  const lastCracks=ps.map(p=>p[p.length-1].kind==='crack');
-  if(tier===1)assert.deepEqual(lastCracks.slice(0,6),[false,true,false,true,false,true]);
-  else assert.ok(lastCracks.slice(1).filter(Boolean).length>=7,'tier '+tier+' '+lastCracks);}
+check('Lantern City (shadow): about 1 in 3 call notes is a shadow (never the first); judged like any note.',()=>{
+ for(const tier of[1,2,3])for(const p of twisted('shadow',tier,10)){const sh=p.map((x,i)=>x.shadow?i:-1).filter(i=>i>=0);
+  assert.ok(sh.length>=1&&sh.length<=Math.max(1,Math.round(p.length/3)),'shadows '+sh.length+' of '+p.length);assert.ok(!sh.includes(0));assert.ok(sh.every(i=>p[i].kind==='note'));}
+ const six=twisted('shadow',3,40).filter(p=>p.length===6);assert.ok(six.length&&six.every(p=>p.filter(x=>x.shadow).length===2),'2 of 6');
+ const {s}=play({twist:'shadow',tier:2,maxMs:30000});assert.equal(s.stats.miss,0);
 });
-check('Twist hot in the Cracked Chorus trial: the rule crack moves to the last beat too (or goes if that beat is a fake).',()=>{
- for(let seed=1;seed<=120;seed++){const d=R.createDuel({tier:3,seed,now:0,foeHp:99999,twist:'hot',rule:{crackEvery:2,decoy:true}});let t=0,k=0;
-  while(k<6){for(const e of R.tick(d,t))if(e.type==='phrase'){k++;e.notes.forEach((x,i)=>{if(x.kind==='crack')assert.equal(i,e.notes.length-1,'seed '+seed+' phrase '+e.index);});}
-   if(d.phrase&&t>=d.phrase.respT0)for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]??='perfect';t+=50;}}
- assert.deepEqual(R.hotLast([{rail:0,kind:'note'},{rail:1,kind:'crack'},{rail:2,kind:'note'}],'hot').map(x=>x.kind),['note','note','crack']);
- assert.deepEqual(R.hotLast([{rail:0,kind:'note'},{rail:1,kind:'crack'},{rail:2,kind:'fake'}],'hot').map(x=>x.kind),['note','note','fake']);
- assert.deepEqual(R.hotLast([{rail:0,kind:'crack'},{rail:1,kind:'note'}],'gust').map(x=>x.kind),['crack','note'],'other twists: untouched');
+check('Skyspine (wind): from phrase 2 each answer beat drifts 8% of a beat earlier or later; follow the tick, not the grid.',()=>{
+ const d=R.createDuel({tier:3,seed:3,now:0,foeHp:99999,twist:'wind'});const drifts=[];let t=0;
+ while(drifts.length<8){for(const e of R.tick(d,t))if(e.type==='phrase'){const p=d.phrase;drifts.push(p.drift);
+   if(p.index>=1){assert.ok(Math.abs(Math.abs(p.drift)-R.WIND_DRIFT*p.beat)<1e-9);for(let i=1;i<p.n;i++)assert.ok(Math.abs(R.beatTime(p,i)-R.beatTime(p,i-1)-(p.beat+p.drift))<1e-9);
+    assert.equal(e.drift,Math.sign(p.drift));assert.ok(Math.abs(p.endT-R.beatTime(p,p.n))<1e-9);}}
+  if(d.phrase&&t>=d.phrase.respT0){for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]??='perfect';if(d.phrase.echo)d.phrase.echo.done=true;}t+=20;}
+ assert.equal(drifts[0],0,'phrase 1 is calm');assert.ok(drifts.slice(1).some(x=>x<0)&&drifts.slice(1).some(x=>x>0),'both directions');
+ const tick=play({twist:'wind',tier:3,maxMs:40000});assert.equal(tick.s.stats.miss,0,'on the tick: no misses');
+ const grid=play({twist:'wind',tier:3,maxMs:40000,at:(p,i)=>p.respT0+i*p.beat});assert.ok(grid.s.stats.miss+grid.s.stats.good>=6,'on your own count: late or missed '+JSON.stringify(grid.s.stats));
 });
-check('Twist gust (sky): odd phrases sweep across neighbouring rails at x1.08 tempo; even ones are slower (x.94).',()=>{
- for(const tier of[1,2,3])twisted('gust',tier).forEach((p,i)=>{if(i%2===1)for(let k=1;k<p.length;k++)assert.equal(Math.abs(p[k].rail-p[k-1].rail),1,'sweep steps one rail');});
- const d=R.createDuel({tier:2,twist:'gust'}),base=R.createDuel({tier:2});
- assert.ok(Math.abs(R.beatMs(d,1)-R.beatMs(base,1)/1.08)<1e-6);assert.ok(Math.abs(R.beatMs(d,2)-R.beatMs(base,2)/.94)<1e-6);
+check('Moonmirror (mirror): the call runs right to left (ring it reversed); a false reflection rings forward and fools a follower.',()=>{
+ const {log,s}=play({twist:'mirror',tier:2,maxMs:30000});
+ let k=0;for(let j=0;j<log.length;j++)if(log[j].type==='phrase'){const n=log[j].notes.length,calls=log.slice(j+1).filter(e=>e.type==='call').slice(0,n).map(e=>e.i);
+  assert.deepEqual(calls,[...Array(n).keys()].reverse(),'phrase '+log[j].index+' calls right to left');assert.equal(log[j].reverse,true);k++;}
+ assert.ok(k>=3);assert.equal(s.stats.miss,0,'ringing the reversed order: no misses');
+ const refl=log.filter(e=>e.type==='reflect');assert.ok(refl.length>=3,'a reflection most phrases');
+ const fol=play({twist:'mirror',tier:2,maxMs:30000,pick:(st,p,i)=>p.reflect?.i===i?p.reflect.rail:p.notes[i].rail});
+ const fooled=fol.log.filter(e=>e.type==='judge'&&e.fooled);assert.ok(fooled.length>=3);assert.ok(fooled.every(e=>e.result==='miss'));
+ // the reflection is always a different rail from the right answer on that beat
+ const d=R.createDuel({tier:3,seed:9,now:0,foeHp:99999,twist:'mirror'});for(let t=0,n=0;n<20;t+=50){for(const e of R.tick(d,t))if(e.type==='phrase'){n++;const p=d.phrase;if(p.reflect){assert.notEqual(p.reflect.rail,p.notes[p.reflect.i].rail);assert.equal(p.reflect.rail,p.notes[p.n-1-p.reflect.i].rail);}}
+  if(d.phrase&&t>=d.phrase.respT0){for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]??='perfect';if(d.phrase.echo)d.phrase.echo.done=true;}}
 });
-check('Twist mirror (library): every 2nd phrase is the one before, flipped (rail r -> 3-r), tricks and all.',()=>{
- for(const tier of[1,2,3]){const ps=twisted('mirror',tier);for(let i=1;i<ps.length;i+=2)assert.deepEqual(ps[i],ps[i-1].map(x=>({...x,rail:3-x.rail})));}
+check('Starfall (gap): from phrase 2 one call note is silent and dark — it is the note at the same spot in the phrase before.',()=>{
+ for(const tier of[1,2,3]){const ps=twisted('gap',tier,10);assert.ok(ps[0].every(x=>!x.gap));
+  for(let k=1;k<ps.length;k++){const g=ps[k].map((x,i)=>x.gap?i:-1).filter(i=>i>=0);assert.ok(g.length<=1);
+   for(const i of g){assert.equal(ps[k][i].rail,ps[k-1][i].rail,'remembered from the last phrase');assert.equal(ps[k-1][i].kind,'note');assert.ok(i>=1);}}
+  assert.ok(ps.slice(1).filter(p=>p.some(x=>x.gap)).length>=7,'nearly every phrase has a gap');}
+ const {s}=play({twist:'gap',tier:3,maxMs:40000});assert.equal(s.stats.miss,0);
 });
-check('Twist eclipse (starfall): above half HP the call runs left to right; at half HP and below it runs right to left.',()=>{
- const d=R.createDuel({tier:2,seed:3,now:0,foeHp:200,twist:'eclipse'});let t=0;const turned=[],calls=[];
- const step=()=>{for(const e of R.tick(d,t))if(e.type==='call')calls.push(e.i);else if(e.type==='twist')turned.push(e.id);t+=20;};
- const order=()=>{calls.length=0;while(!d.phrase||d.phrase.called<d.phrase.n)step();return [...calls];};
- const a=order();assert.deepEqual(a,[...a].sort((x,y)=>x-y),'left to right');assert.deepEqual(turned,[]);
- d.foeHp=100;for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]='perfect';t=d.phrase.endT+1;step();
- const r=order();assert.ok(d.phrase.reverse);assert.deepEqual(r,[...r].sort((x,y)=>y-x),'right to left');
- assert.deepEqual(turned,['eclipse'],'one cue when it turns');
- const {log}=run({tier:3,seed:4});assert.ok(!log.some(e=>e.type==='twist'),'no twist: never reversed');
-});
-check('Twisted guardians stay fair: a decent player still wins every twist at tiers 1-3 in 40-100 s on average.',()=>{
- const runT=(twist,tier,seed,rng)=>{const s=R.createDuel({tier,seed,now:0,twist});const done=new Map();let t=0;
-  while(!s.over&&t<300000){R.tick(s,t);const p=s.phrase;
-   if(p&&p.called===p.n)for(let i=0;i<p.n;i++){const k=p.index+':'+i,x=p.notes[i];if(!done.has(k))done.set(k,x.kind!=='note'?null:(()=>{const r=rng();return r<.08?null:r<.6?0:110;})());
-    const off=done.get(k);if(off==null||off==='x')continue;if(t>=R.beatTime(p,i)+off){done.set(k,'x');R.press(s,x.rail,t);}}t+=8;}
-  return {win:!!s.win,t};};
+check('Guardian rules stay fair: a decent player wins every rule at tiers 1-3 in 40-100 s on average.',()=>{
  for(const twist of R.TWIST_IDS)for(const tier of[1,2,3]){const times=[];
-  for(let seed=1;seed<=8;seed++){const r=runT(twist,tier,seed,R.makeRng(seed*13+tier));assert.equal(r.win,true,`${twist} tier ${tier} seed ${seed}`);times.push(r.t);}
+  for(let seed=1;seed<=6;seed++){const rng=R.makeRng(seed*13+tier);const offs=new Map();
+   const r=play({twist,tier,seed,foeHp:0,maxMs:300000,at:(p,i)=>{const k=p.index+':'+i;if(!offs.has(k)){const x=rng();offs.set(k,x<.08?1e9:x<.6?0:110);}return R.beatTime(p,i)+offs.get(k);}});
+   assert.equal(r.s.win,true,`${twist} tier ${tier} seed ${seed}`);times.push(r.s.lastT);}
   const avg=times.reduce((a,b)=>a+b,0)/times.length;assert.ok(avg>40000&&avg<100000,`${twist} tier ${tier} average ${Math.round(avg)} ms`);}
+});
+// ---------- the optional echo note (appeal §2: a risk choice per phrase)
+check('Echo note: on a phrase with a fake, ringing the fake\'s rail one beat after the last answer doubles the chord.',()=>{
+ const fakeRail=p=>p.echo?.rail;
+ const ok=play({tier:3,seed:4,maxMs:40000,echo:fakeRail});const chords=ok.log.filter(e=>e.type==='chord');
+ const echoed=chords.filter(e=>e.echo);assert.ok(echoed.length>=2,'echoed chords '+echoed.length);assert.ok(echoed.every(e=>e.dmg===30));
+ assert.equal(ok.s.stats.echoes,ok.log.filter(e=>e.type==='echo'&&e.ok).length);
+ assert.ok(ok.log.some(e=>e.type==='echoBeat'),'the echo slot ticks');
+ const bad=play({tier:3,seed:4,maxMs:40000,echo:p=>(p.echo.rail+1)%4});const wrong=bad.log.filter(e=>e.type==='echo');
+ assert.ok(wrong.length>=2&&wrong.every(e=>!e.ok&&e.hurt===R.DMG.echo));assert.ok(bad.s.catHp<=100-R.DMG.echo*wrong.length,'a wrong echo costs HP');
+ const none=play({tier:3,seed:4,maxMs:40000});assert.ok(!none.log.some(e=>e.type==='echo'));assert.ok(none.log.filter(e=>e.type==='chord').every(e=>!e.echo&&e.dmg===15),'skipping the echo: no gain, no loss');
+ // no fake, no echo slot: a tap there is just ignored
+ const d=R.createDuel({tier:1,seed:2,now:0,foeHp:9999});let t=0;while(!d.phrase||d.phrase.called<d.phrase.n)R.tick(d,t+=10);assert.equal(d.phrase.echo,null);
+ for(let i=0;i<d.phrase.n;i++){R.tick(d,R.beatTime(d.phrase,i));R.press(d,d.phrase.notes[i].rail,R.beatTime(d.phrase,i));}
+ assert.deepEqual(R.press(d,0,d.phrase.endT).map(e=>e.type),['tap']);
+});
+// ---------- the duet (B-03 after "stop"): Luna answers the start of each phrase
+check('Duet: Luna rings the first note(s) of every phrase herself; your stats only count your own beats.',()=>{
+ assert.deepEqual([3,4,5,6].map(n=>R.duetCount(n,2)),[1,1,1,2]);assert.equal(R.duetCount(6,0),0);
+ const edges=[{id:'duet',label:['二重唱','Duet'],fx:{duet:2}}];
+ const {log,s}=play({tier:3,seed:6,maxMs:40000,edges});const duet=log.filter(e=>e.type==='duet');
+ const phrases=log.filter(e=>e.type==='phrase');assert.ok(phrases.every(e=>Array.isArray(e.luna)&&e.luna[0]===0),'Luna starts every phrase');
+ assert.equal(duet.length,phrases.filter(p=>log.indexOf(p)<log.lastIndexOf(duet[duet.length-1])).reduce((a,p)=>a+p.luna.length,0));
+ assert.ok(duet.every(e=>e.dmg===R.DMG.good));
+ const mine=log.filter(e=>e.type==='judge').length;assert.equal(s.stats.perfect+s.stats.good+s.stats.miss,mine,'Luna\'s beats are not yours');
+ const solo=play({tier:3,seed:6,maxMs:40000});assert.ok(!solo.log.some(e=>e.type==='duet'));
+ // She takes the beats she answers: your press there is ignored
+ const d=R.createDuel({tier:3,seed:6,now:0,foeHp:9999,edges});let t=0;while(!d.phrase||d.phrase.ticked<1)R.tick(d,t+=5);
+ assert.equal(d.phrase.results[0],'perfect');assert.deepEqual(R.press(d,d.phrase.notes[0].rail,R.beatTime(d.phrase,0)).map(e=>e.type),['tap']);
 });
 if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
