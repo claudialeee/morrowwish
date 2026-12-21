@@ -1,6 +1,7 @@
 /* Parcel Panic VIP: board renderer, input and feedback for the sorting-hub rules in parcel-hub.js.
    The original Parcel Panic art (background, lanes, docks, parcel boxes, header, lives, progress bar, feedback text) is drawn
-   exactly as before; only positions and heights move. Trucks, SEND and the shelf are new pieces in the original palette. */
+   exactly as before; only positions and heights move. Trucks, SEND, the shelf and the lane marks are plain controls (panels,
+   bars and words drawn with the original box/text helpers and colours); this file draws no new pictures, icons or effects. */
 (()=>{"use strict";
 const HUB=window.MWParcelHub;
 const COL=["#47ddfc","#ffcb68","#fd79a8"],GREEN="#91efae";
@@ -85,19 +86,12 @@ function createMode(api){
   txt(x,y+q.ky,t().kind[p.kind]||t().kind.normal,q.ks,pl.ink);
   txt(x,y+q.wy,p.kind==="wild"?t().any:p.revealed?t().dock[p.color]:"?",q.ws,pl.ink2);
  }
- // New piece (phones only): a larger type badge beside each special parcel, in the original header and special-parcel colours;
- // the parcel's own small label is left as it was. Drawn above the parcel, or below it near the top of the lane.
- function drawKindBadge(g,p,x,y){
-  const q=g.parcel,label=t().kind[p.kind],size=22,h=36,gold="#fff1ae";
-  c.font="800 "+size+"px system-ui,Segoe UI,sans-serif";
-  const w=Math.min(g.lw-4,c.measureText(label).width+52);
+ // Phones only: the parcel's kind as a larger word beside it (text only, no drawn badge or icon), in the original
+ // special-parcel gold; the parcel's own small label is left as it was. Above the parcel, or below it near the top of the lane.
+ function drawKindLabel(g,p,x,y){
+  const q=g.parcel,h=36;
   let cy=y-q.h/2-h/2-6;if(cy-h/2<g.laneTop+2)cy=y+q.h/2+h/2+6;
-  box(x-w/2,cy-h/2,w,h,"#342b56",h/2,gold);
-  const ix=x-w/2+20;
-  if(p.kind==="express"){for(const d of [-6,3])for(const s of [-1,1])line(ix+d,cy+s*7,ix+d+6,cy,gold,3);}
-  else if(p.kind==="wild"){c.fillStyle=gold;c.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?4.5:10;c.lineTo(ix+r*Math.cos(a),cy+r*Math.sin(a));}c.closePath();c.fill();}
-  else txt(ix,cy+1,"?",24,gold);
-  txt(ix+16,cy+1,label,size,"#f6eeff","left");
+  txt(x,cy+1,t().kind[p.kind],22,"#fff1ae");
  }
  function drawLane(g,i){
   const x=g.lane(i),col=COL[i],pl=pal(),hot=pressed===i&&performance.now()-pressT<160,dt=dockTop(g);
@@ -169,7 +163,7 @@ function createMode(api){
   marks(g,s,cfg);
   const f=sim.front();
   for(const p of [...s.parcels].sort((a,b)=>a.p-b.p))drawParcel(g,p,g.lane(p.chute),py(g,p.p),p===f);
-  if(P())for(const p of s.parcels)if(p.kind!=="normal")drawKindBadge(g,p,g.lane(p.chute),py(g,p.p));
+  if(P())for(const p of s.parcels)if(p.kind!=="normal")drawKindLabel(g,p,g.lane(p.chute),py(g,p.p));
   if(cfg.trucks){drawShelf(g,s);for(let i=0;i<3;i++)drawTruck(g,i,s);}
   // Bottom line: first-minute coaching, then the key list for keyboard players.
   let tip="";
@@ -200,7 +194,8 @@ function createMode(api){
    if(e.type==="sort"){
     const [tx,ty]=dockCenter(g,e.dock);
     pop((e.perfect?t().perfect+" ":"")+"+"+e.gain,tx,dt-22,true);
-    api.burst(tx,ty,e.perfect?COL[1]:COL[e.color],e.perfect?18:10);sfx(e.perfect?"perfect":"sort");api.vibrate(8);if(!e.auto)played++;
+    // Only the original effects: the sort burst (15 sparks cycling the original six colours) and the flash every fourth in a row.
+    api.burst(tx,ty,colors[e.streak%6],15);if(e.streak%4===0)api.flash(.7);sfx(e.perfect?"perfect":"sort");api.vibrate(8);if(!e.auto)played++;
     window.mwMiniDelivered=s.stats.delivered;
     // Analytics count only parcels the player sorted; self-landed parcels are not player input.
     if(!e.auto){api.event("parcel_sorted",{input:e.input||"click",color:e.dock,delivered:e.delivered,kind:e.kind,shift:Math.min(e.shift,4)+1});
@@ -209,13 +204,13 @@ function createMode(api){
    }else if(e.type==="miss"){
     const x=e.dock>=0?g.lane(e.dock):g.w/2;
     pop(e.cause==="wrong"?t().wrong:e.cause==="closed"?t().closed:t().drop,x,dt-22,false);
-    api.burst(x,dt,"#f67f97",14);api.shake(9);api.vibrate(26);sfx(e.cause==="drop"?"drop":"wrong");
+    api.burst(x,dt,"#f67f97",13);api.shake(8);api.vibrate(26);sfx(e.cause==="drop"?"drop":"wrong");
     api.event("parcel_missed",{cause:e.cause==="wrong"?"wrong_lane":e.cause==="drop"?"timeout":"truck_away",color:e.color,kind:e.kind});
    }else if(e.type==="truck"){
-    pop(e.early?t().early(e.bonus):e.clean?t().clean(e.bonus):t().truck(e.bonus),g.lane(e.dock),g.cardY-8,true);sfx("truck");api.burst(g.lane(e.dock),g.cardY+20,COL[e.dock],16);
+    pop(e.early?t().early(e.bonus):e.clean?t().clean(e.bonus):t().truck(e.bonus),g.lane(e.dock),g.cardY-8,true);sfx("truck");
    }else if(e.type==="shiftClear"||e.type==="dayComplete"){
     card={day:e.type==="dayComplete",stars:e.stars,bonus:e.bonus,healed:e.healed};
-    sfx(e.type==="dayComplete"?"day":"shift");api.flash(.8);api.burst(g.w/2,g.h*.4,"#a4ffde",34);
+    sfx(e.type==="dayComplete"?"day":"shift");
     api.event("parcel_shift_clear",{shift:e.shift===undefined?5:e.shift+1,restoredLife:e.healed?1:0});
     if(e.type==="dayComplete")saveStars(e.stars);
    }else if(e.type==="shiftStart"){card=null;}
