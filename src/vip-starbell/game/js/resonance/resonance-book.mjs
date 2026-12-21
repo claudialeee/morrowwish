@@ -1,13 +1,13 @@
-import {mountTalentTrial} from "./adventure-play.mjs?v=vip-story-5";
-import {regionalKeepsakes,hasRegionalKeepsake} from "./regional-keepsake-talents.mjs?v=vip-story-5";
+import {mountTalentTrial} from "./adventure-play.mjs?v=vip-story-6";
+import {regionalKeepsakes,hasRegionalKeepsake} from "./regional-keepsake-talents.mjs?v=vip-story-6";
 import {companionTalents} from "./companion-talents.mjs";
-import {earnedKeepsakes} from "./regional-discoveries.mjs?v=vip-story-5";
+import {earnedKeepsakes} from "./regional-discoveries.mjs?v=vip-story-6";
 // One presentation layer over the existing UI, State, Raising and CatRelations.
 // No cloned cats, separate inventory, storage, or narrative progress.
 import {recipes,craftSupply} from "./book-recipes.mjs";
 import {echoHabit} from "./finale-combat.mjs";
-import {renderBellScore,unseen,markSeen} from "./bell-score.mjs?v=vip-story-5";
-import {renderRequests,unseen as requestsUnseen} from "./land-requests.mjs?v=vip-story-5";
+import {renderBellScore,unseen,markSeen} from "./bell-score.mjs?v=vip-story-6";
+import {renderRequests,unseen as requestsUnseen} from "./land-requests.mjs?v=vip-story-6";
 const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;
 const panel=()=>document.getElementById("panel");
 const game=()=>window.__game;
@@ -221,7 +221,7 @@ function open(id="cats"){
 }
 function install(){
  if(installed||!window.UI||!panel())return;installed=true;
- const css=node("link");css.rel="stylesheet";css.href=new URL("../../css/resonance-book.css",import.meta.url).href;document.head.append(css);
+ const css=node("link");css.rel="stylesheet";css.href=new URL("../../css/resonance-book.css"+new URL(import.meta.url).search,import.meta.url).href;document.head.append(css);
  stage()?.classList.add("rb-canonical");
  const ui=window.UI,originalPanel=ui.panel,originalClose=ui.closeAll;
  ui.panel=function(...args){const result=originalPanel.apply(this,args);if(active){if(alive())attach();else clear()}return result};
