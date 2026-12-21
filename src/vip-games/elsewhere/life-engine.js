@@ -104,7 +104,7 @@ function endHtml(){
   (s.secret?'<p class="lf-line is-clue"><b>'+esc(U("secret"))+'</b> '+esc(T(life.secret.t))+'</p>':'')+'</div>'+
   '<div class="lf-gallery"><p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:total}))+'</p><ul>'+gallery+'</ul>'+
   '<p class="lf-meta">'+esc(U("clues",{f:s.clues.length,t:clueTotal}))+(missed.length?' '+esc(U("missed",{p:missed.join(lang()==="zh"?"、":", ")})):'')+'</p></div>'+
-  (life.truth?'<details class="lf-notes lf-truth"><summary>'+esc(U("truth"))+'</summary><ul>'+life.truth.map(([t,c])=>'<li>'+esc(T(t))+(c&&!s.clues.includes(c)?' <em>'+esc(U("missedClue"))+'</em>':'')+'</li>').join("")+'</ul></details>':'')+
+  (life.truth?'<details class="lf-notes lf-truth" open><summary>'+esc(U("truth"))+'</summary><ul>'+life.truth.map(([t,c])=>'<li>'+esc(T(t))+(c&&!s.clues.includes(c)?' <em>'+esc(U("missedClue"))+'</em>':'')+'</li>').join("")+'</ul></details>':'')+
   '<div class="lf-actions">'+btn("again",U("again"),"big-btn")+'<button type="button" class="lf-quiet" data-home>'+esc(U("lives"))+'</button></div></div>'}
 function titleHtml(){
  const run=saveData.run;
@@ -114,9 +114,9 @@ function titleHtml(){
 let view="title";
 function render(){
  if(!root||!life)return;clearTimeout(timer);watch?.disconnect();
- const notesOpen=!!root.querySelector(".lf-notes[open]");
+ const notesOpen=!!root.querySelector(".lf-notes:not(.lf-truth)[open]");
  root.innerHTML=view==="title"?titleHtml():scene().kind==="end"?endHtml():sceneHtml();
- if(notesOpen)root.querySelector(".lf-notes")?.setAttribute("open","");
+ if(notesOpen)root.querySelector(".lf-notes:not(.lf-truth)")?.setAttribute("open","");
  const fade=root.querySelector(".lf-res")||root.querySelector(".lf-body");if(fade){fade.classList.add("is-pre");requestAnimationFrame(()=>requestAnimationFrame(()=>fade.classList.remove("is-pre")))}
  const sc=view==="play"&&scene();
  if(sc&&sc.timer&&sc.choices&&!s.res){
