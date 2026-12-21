@@ -25,7 +25,7 @@ var LongWayStrollApi = (function () {
   var CUE_LEAD = 60, CUE_LEAD_Y = 120, CUE_FADE = 0.2, CUE_MIN = 0.2, CUE_Y_BOOST = 0.2;
   // A cue counts as seen-but-skipped only if you came within SEEN_R tiles while it was live; tomorrow keeps the nearest TOMORROW_MAX.
   var SEEN_R = 2, SIGHT_R = 7, TOMORROW_MAX = 3;
-  // The lantern bonus needs a real day out: walk in through the door while the lanterns are lit, with LANTERN_MIN_SAVOURS savoured.
+  // The lantern bonus needs a real day out: home while the lanterns are lit, with LANTERN_MIN_SAVOURS or more moments savoured.
   var LANTERN_MIN_SAVOURS = 2;
   var INVITE_STAY = 20, DAY_POSTCARD_MIN = 5;
   var ZONE_BY_DAY = { hills: 6, river: 9 }; // dayIndex 6 = day 7, dayIndex 9 = day 10
@@ -183,8 +183,8 @@ var LongWayStrollApi = (function () {
   };
   function timeWord(t) {
     if (t < 420) return T('at dawn', '清晨');
-    if (t < 660) return T('this morning', '上午');
-    if (t < 840) return T('around noon', '中午');
+    if (t < 690) return T('this morning', '上午');
+    if (t < 810) return T('around noon', '中午');
     if (t < 1020) return T('this afternoon', '下午');
     return T('toward evening', '傍晚');
   }
@@ -458,17 +458,18 @@ var LongWayStrollApi = (function () {
   function clockEvents(S, P, out) {
     if (!S.sunsetFired && S.t >= S.ctx.sunset) {
       S.sunsetFired = true; emit(S, out, { kind: 'sunset' });
-      if (isHome(S) && !S.ended) arriveHome(S, P, out, false); // already home when the lanterns come on: the day ends, no bonus
+      if (isHome(S) && !S.ended) arriveHome(S, P, out); // already home when the lanterns come on: bonus only after a real day out
     }
     if (!S.outFired && S.t >= S.ctx.sunset + LANTERN_MIN) { S.outFired = true; emit(S, out, { kind: 'lanternsOut' }); }
     if (!S.ended && S.t >= endLimit(S, P)) finish(S, 'late', out);
   }
-  function arriveHome(S, P, out, walkedIn) {
+  function arriveHome(S, P, out) {
     if (S.t < NOON) return;
-    var lit = lanternsLit(S);
+    var lit = lanternsLit(S), award = lit && !S.lanternHome && S.caught.length >= LANTERN_MIN_SAVOURS;
     S.homeAt = S.t;
-    emit(S, out, { kind: 'home', lantern: lit });
-    if (lit && walkedIn !== false && !S.lanternHome && S.caught.length >= LANTERN_MIN_SAVOURS) { S.lanternHome = true; S.points += LANTERN_BONUS; }
+    if (award) { S.lanternHome = true; S.points += LANTERN_BONUS; }
+    // lantern: true only when the bonus was awarded now; lit: the lanterns are on; short: lit but fewer than the needed savours
+    emit(S, out, { kind: 'home', lantern: !!award, lit: lit, short: lit && !award && !S.lanternHome, need: LANTERN_MIN_SAVOURS });
     if (S.t >= S.ctx.sunset) finish(S, 'home', out);
   }
   // Advance the clock by dm minutes while standing still.
@@ -521,7 +522,7 @@ var LongWayStrollApi = (function () {
     P.fog = MP().reveal(mapc().map, P.fog, st.x, st.y, 1);
     emit(S, out, { kind: 'step', x: st.x, y: st.y });
     var h = mapc().home;
-    if (st.x === h.x && st.y === h.y) arriveHome(S, P, out, true);
+    if (st.x === h.x && st.y === h.y) arriveHome(S, P, out);
   }
   function cueScan(S, P, out) {
     var list = cues(S, P);

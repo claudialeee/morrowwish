@@ -66,11 +66,11 @@ const T={
   hint1:{en:'Follow a cue: walk with the arrow keys.',zh:'跟着线索走：用方向键走路。'},
   hint1t:{en:'Follow a cue: walk with the pad below.',zh:'跟着线索走：用下面的方向键走路。'},
   hint2:{en:'Stand still on it to savour. Hold Sit and gaze to let time pass.',zh:'站在那儿别动就能品味。按住“坐下看看”，时间会流过去。'},
-  hint3:{en:'Home while the lanterns are lit. After sunset they burn for about an hour and a half.',zh:'趁灯笼亮着回家。日落后它们大约亮一个半小时。'},
+  hint3:{en:'Home while the lanterns are lit (about an hour and a half after sunset), with at least two moments savoured.',zh:'趁灯笼亮着回家（日落后约一个半小时），今天至少品味过两个时刻。'},tHomeShort:{en:'Home under the lanterns, but only {n} moment(s) today: no lantern bonus',zh:'踩着灯笼光到家，可今天只品味了 {n} 个：没有灯笼奖励'},
   hintClose:{en:'Hide tip',zh:'收起提示'},
   // invite
   inviteTitle:{en:'An invitation',zh:'一份邀请'},inviteYes:{en:'I’ll try',zh:'我去看看'},inviteNo:{en:'Maybe not',zh:'再说吧'},
-  inviteWhen:{en:'{p} · {w}',zh:'{p} · {w}'},pod0:{en:'at dawn',zh:'天刚亮'},pod1:{en:'in the morning',zh:'上午'},pod2:{en:'around midday',zh:'中午前后'},pod3:{en:'in the afternoon',zh:'下午'},pod4:{en:'towards evening',zh:'傍晚'},pod5:{en:'after dark',zh:'天黑以后'},inviteChip:{en:'Invitation',zh:'邀请'},inviteDoneChip:{en:'Invitation done',zh:'邀请完成'},
+  inviteWhen:{en:'{p} · {w}',zh:'{p} · {w}'},pod0:{en:'at dawn',zh:'清晨'},pod1:{en:'this morning',zh:'上午'},pod2:{en:'around noon',zh:'中午'},pod3:{en:'this afternoon',zh:'下午'},pod4:{en:'toward evening',zh:'傍晚'},inviteChip:{en:'Invitation',zh:'邀请'},inviteDoneChip:{en:'Invitation done',zh:'邀请完成'},
   inviteNote:{en:'Going is optional. Stand there for a while in that time.',zh:'去不去都行。那段时间在那儿待一会儿就好。'},
   inviteGoal:{en:'Be there and stay a little.',zh:'到那里待一会儿。'},
   rw_zone:{en:'Opens {z}',zh:'开放：{z}'},rw_gear:{en:'Gives {g}',zh:'送你：{g}'},rw_postcard:{en:'A postcard',zh:'一张明信片'},rw_favour:{en:'A favour',zh:'一个人情'},rw_reveal:{en:'Shows you a hidden way',zh:'带你发现一条隐藏的路'},rw_secret:{en:'Shares a secret moment',zh:'分享一个秘密时刻'},
@@ -116,7 +116,8 @@ const gearById=id=>GEAR.find(g=>g.id===id)||null;
 const personById=id=>PEOPLE.find(p=>p.id===id)||null;
 const placeById=id=>map.places&&map.places[id]||null;
 // An invitation names a time of day, never a clock window (no timetables).
-const partOfDay=m=>m<420?0:m<690?1:m<810?2:m<1020?3:m<1200?4:5;
+// Same thresholds as the engine's invitation text (stroll.js timeWord), keyed on the window start.
+const partOfDay=m=>m<420?0:m<690?1:m<810?2:m<1020?3:4;
 const tileAt=(x,y)=>x>=0&&y>=0&&x<map.w&&y<map.h?map.tiles[y*map.w+x]:null;
 const zoneById=id=>arr(map.zones).find(z=>z.id===id)||null;
 const favourById=id=>W.favours&&W.favours[id]||null;
@@ -484,7 +485,7 @@ function onEvent(e){
     case 'inviteDone':{const inv=e.invite||S.invite;toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>{const s=grantText(g);if(s)toast(s,'grant')});renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
     case 'sunset':toast(t('tSunset'),'sunset');if(!U.hints[3])showHint(3);break;
     case 'lanternsOut':toast(t('tOut'),'warn');break;
-    case 'home':toast(e.lantern?t('tHomeLantern'):t('tHome'),e.lantern?'catch':'');if(hintNow===3)doneHint(3);break;
+    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?fmt('tHomeShort',{n:S.caught.length}):t('tHome'),e.lantern?'catch':'');if(hintNow===3)doneHint(3);break;
     case 'dayEnd':finishDay();break;
   }
 }
@@ -579,7 +580,7 @@ function inviteHTML(){
   return '<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'💬')+'</div><div>'+
     '<p class="lw-eyebrow">'+esc(t('inviteTitle'))+'</p><h2>'+esc(tr(pe.name)||'')+'</h2>'+
     '<p class="nz-inv-text">'+esc(stripName(tr(inv.text),tr(pe.name)))+'</p>'+
-    '<p class="nz-inv-when"><b>'+esc(fmt('inviteWhen',{p:(pl.icon||'')+' '+tr(pl.name),w:t('pod'+partOfDay((inv.from+inv.to)/2))}))+'</b>'+(rw?' · '+esc(rw):'')+'</p>'+
+    '<p class="nz-inv-when"><b>'+esc(fmt('inviteWhen',{p:(pl.icon||'')+' '+tr(pl.name),w:t('pod'+partOfDay(inv.from))}))+'</b>'+(rw?' · '+esc(rw):'')+'</p>'+
     '<p class="lw-muted">'+esc(S.inviteDone?t('inviteDoneChip')+' ✓':t('inviteNote'))+'</p></div></div>'+
     '<div class="lw-row end">'+btn('closeModal',t('inviteNo'))+btn('closeModal',t('inviteYes'),'primary')+'</div>';
 }
