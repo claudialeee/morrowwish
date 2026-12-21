@@ -37,5 +37,6 @@ function run(width,height,lang){
  assert.fail(`${lang} ${width}x${height}: no blocked yarn cursor drew the grey dashed ring with "×" (#8a7f93)`);
 }
 const seen=[];
-for(const [w,h] of [[1280,860],[390,844]])for(const lang of ['en','zh'])seen.push(`${w}x${h} ${lang} ${run(w,h,lang)}`);
+// Keyboard aiming always gets the landscape board (a key press turns the portrait layout off), so both viewports are landscape boards.
+for(const [w,h] of [[1280,860],[390,844]])for(const lang of ['en','zh'])seen.push(`${w}x${h} landscape board ${lang} ${run(w,h,lang)}`);
 console.log(`VIP Pawsibly yarn cursor test passed: blocked cursor shows the grey dashed ring and "×" (${seen.join(', ')}).`);

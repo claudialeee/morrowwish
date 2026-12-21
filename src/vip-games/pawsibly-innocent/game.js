@@ -1300,14 +1300,18 @@ else scr(0,0,(sx,sy,w)=>{round(12,9,w-24,48,13,theme.wall);const n=Math.floor((w
 /* No decorative central rug: it looked like a target despite having no effect. */
 if(night){round(0,0,840,588,0,"#6463a319");for(let i=0;i<12;i++){let x=30+i*67,y=110+(i*61)%440;shape(x,y,1.5+Math.sin(time*.002+i), "#fff9d1aa")}}
 }
-function guideTag(tile,text,offset=34,tint="#674962"){scr((tile.x+.5)*T,(tile.y+.5)*T,(x,cy,SWd,SHd)=>guideTagAt(x,cy,SWd,SHd,text,offset,tint))}
-// Portrait (transposed) board: the coach ring around a target is 13% of the board width, so a tag at the public offset sits under it
-// (and a corner target clamps the tag further in). There the tag keeps clear of a 0.52-tile circle, flipping above/below if clamped.
-// Landscape keeps the public placement exactly.
-function guideTagAt(x,cy,SWd,SHd,text,offset,tint){const h=guideFont+10;const font="800 "+guideFont+"px Nunito,system-ui";ctx.font=font;const measured=ctx.measureText(text)?.width||[...text].reduce((a,ch)=>a+(/[\u3400-\u9fff]/.test(ch)?guideFont:guideFont*.62),0);const w=Math.min(250,Math.max(56,measured+16));const cx=Math.max(w/2+5,Math.min(SWd-5-w/2,x));
+function guideTag(tile,text,offset=34,tint="#674962"){const ring=equal(tile,s.coachTile),cat=ring&&s.cat&&!equal(tile,s.cat)?(MIR?{x:(s.cat.y+.5)*T,y:(s.cat.x+.5)*T}:{x:(s.cat.x+.5)*T,y:(s.cat.y+.5)*T}):null;scr((tile.x+.5)*T,(tile.y+.5)*T,(x,cy,SWd,SHd)=>guideTagAt(x,cy,SWd,SHd,text,offset,tint,ring?coachRingR(SWd):0,cat))}
+// Outer radius of the #coachSpot ring in board units (screen orientation): its measured box plus the 2px ring shadow and 1px slack,
+// scaled by board units per CSS px. Falls back to 0.52 tile when the page has not laid out.
+function coachRingR(SWd){const r=$("coachSpot")?.getBoundingClientRect?.(),b=c?.getBoundingClientRect?.();return r&&b&&r.width>0&&b.width>0?(r.width/2+3)*SWd/b.width:T*.52}
+// A tag on the coached tile sits at the public offset unless that puts it under the coach ring (or a corner target clamps it there);
+// then it keeps clear of the ring, above or below, preferring the side the public offset points to and a side that is not on the
+// cat (the cat is drawn after the tags and would hide the label). Tags on other tiles keep the public placement exactly.
+function guideTagAt(x,cy,SWd,SHd,text,offset,tint,R=0,cat=null){const h=guideFont+10;const font="800 "+guideFont+"px Nunito,system-ui";ctx.font=font;const measured=ctx.measureText(text)?.width||[...text].reduce((a,ch)=>a+(/[\u3400-\u9fff]/.test(ch)?guideFont:guideFont*.62),0);const w=Math.min(250,Math.max(56,measured+16));const cx=Math.max(w/2+5,Math.min(SWd-5-w/2,x));
  const fit=yy=>Math.max(8,Math.min(SHd-h-5,yy));let y=fit(cy+offset);
- if(TR){const R=T*.52,gap=yy=>{const nx=Math.max(cx-w/2,Math.min(x,cx+w/2)),ny=Math.max(yy,Math.min(cy,yy+h));return Math.hypot(nx-x,ny-cy)};
-  if(gap(y)<R){const below=fit(cy+R+2),above=fit(cy-R-2-h),order=offset>=0?[below,above]:[above,below];y=order.find(yy=>gap(yy)>=R)??y}}
+ if(R>0){const gap=yy=>{const nx=Math.max(cx-w/2,Math.min(x,cx+w/2)),ny=Math.max(yy,Math.min(cy,yy+h));return Math.hypot(nx-x,ny-cy)};
+  if(gap(y)<R){const below=fit(cy+R+2),above=fit(cy-R-2-h),order=offset>=0?[below,above]:[above,below],free=yy=>!cat||cat.x+T*.42<cx-w/2||cat.x-T*.42>cx+w/2||cat.y+T*.42<yy||cat.y-T*.42>yy+h;
+  y=order.find(yy=>gap(yy)>=R&&free(yy))??order.find(yy=>gap(yy)>=R)??y}}
  round(cx-w/2,y,w,h,9,"#fffaf5f5");label(text,cx,y+guideFont+2,font,tint);}
 function draw(time){if(!s)return;ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}drawFrame(time)}finally{MIR=false;ctx.restore()}}
 // The outro is a landscape scene; a transposed board letterboxes it upright.
@@ -1360,7 +1364,9 @@ if(s.relic&&!s.itemsTaken.has("relic"))relicDraw((s.relic.x+.5)*T,(s.relic.y+.5)
 if(s.light&&!s.itemsTaken.has("light"))lampDraw((s.light.x+.5)*T,(s.light.y+.5)*T,false,time);
 if(s.milk&&!s.itemsTaken.has("milk"))milkDraw((s.milk.x+.5)*T,(s.milk.y+.5)*T);
 if(s.vacuum){const vx=s.vacuum.x*T,vy=s.vacuum.y*T;round(vx+5,vy+6,T-10,T-12,12,"#eb869d44");vacuumDraw((s.vacuum.x+.5)*T,(s.vacuum.y+.5)*T,time);}
-// Pounce landing tiles reuse the public game's own aim marks (no new art): the route dot, plus the yarn-preview dashed ring while aiming.
+// Pounce landing tiles reuse the public game's own aim marks as they are (no new art). The dot is public game.js:1142's route-step draw,
+// shape(..,5,"#c07fa8aa"): a landing tile is the cat's next step, which is what a route dot means. While aiming, the ring is public
+// game.js:1141's yarn-preview dashed ring (#ad4ec9, width 4, dash 7/6, radius 30+sin).
 {const show=pounceAim||(pounceIntro()&&!route.length);if(show)for(const t of pounceTargets()){const px=(t.x+.5)*T,py=(t.y+.5)*T;if(pounceAim){ctx.save();ctx.strokeStyle="#ad4ec9";ctx.lineWidth=4;ctx.setLineDash([7,6]);ctx.beginPath();ctx.arc(px,py,30+Math.sin(time*.008)*3,0,Math.PI*2);ctx.stroke();ctx.restore()}shape(px,py,5,"#c07fa8aa")}}
 if(aimingYarn){for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(yarnTarget({x,y}))shape((x+.5)*T,(y+.5)*T,4,"#a367c999");if(yarnCursor&&!yarnTarget(yarnCursor)){const px=(yarnCursor.x+.5)*T,py=(yarnCursor.y+.5)*T;ctx.save();ctx.strokeStyle="#8a7f93";ctx.lineWidth=3;ctx.setLineDash([5,6]);ctx.beginPath();ctx.arc(px,py,28,0,Math.PI*2);ctx.stroke();ctx.restore();label("×",...off(px,py,0,9),"bold 26px system-ui","#8a7f93")}if(yarnPreview&&yarnTarget(yarnPreview)){const px=(yarnPreview.x+.5)*T,py=(yarnPreview.y+.5)*T;ctx.save();ctx.strokeStyle="#ad4ec9";ctx.lineWidth=4;ctx.setLineDash([7,6]);ctx.beginPath();ctx.arc(px,py,30+Math.sin(time*.008)*3,0,Math.PI*2);ctx.stroke();ctx.restore();yarnDraw(px,py,time)}}
 if(route.length){for(const p of route.slice(0,12))shape((p.x+.5)*T,(p.y+.5)*T,5,"#c07fa8aa")}
