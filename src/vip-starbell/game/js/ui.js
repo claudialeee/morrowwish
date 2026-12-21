@@ -2022,7 +2022,7 @@ const UI = {
     const basicOpts = (S.basicChoices ? S.basicChoices(cat) : []);
     const curBasic = cat.loadout[0] ? S.skillById(cat.loadout[0]) : null;
     const toyOn = !curBasic ? 'on' : '';
-    const toyChip = `<button class="sk-chip ${toyOn}" data-slot="0" data-sk="__toy__" title="${en0?'Innate fluff attack':'固有毛球攻击'}">${window.VipSkillIcons?.icon('yarn',16)||'🧶'} ${en0?'Fluff Attack':'毛球出击'}<span class="tiny">${en0?'innate':'固有'}</span></button>`;
+    const toyChip = `<button class="sk-chip ${toyOn}" data-slot="0" data-sk="__toy__" title="${en0?'Innate fluff attack':'固有毛球攻击'}">🧶 ${en0?'Fluff Attack':'毛球出击'}<span class="tiny">${en0?'innate':'固有'}</span></button>`;
     const basicChips = toyChip + basicOpts.map(s => {
       const on = curBasic && s.id === curBasic.id ? 'on' : '';
       return `<button class="sk-chip ${on}" data-slot="0" data-sk="${s.id}" title="${s.desc || ''}">${icon0(s)} ${s.name}<span class="tiny">${kindName0[s.kind] || ''}·${this.game.elemIcon(s.element)}</span></button>`;
@@ -2742,7 +2742,7 @@ const UI = {
     const controls=[
       ['🧶',en?'Basic · click/J':'普攻 · 左键/J',
         en?'Fluffy yarn balls build ultimate charge.':'投掷毛线球攻击，积攒必杀能量。'],
-      ['✨',en?'Q · Skill 1':'Q · 技能一',
+      ['🧶',en?'Q · Skill 1':'Q · 技能一',
         en?'Use the active cat’s first equipped skill.':'使用当前猫咪装备的第一个技能。'],
       ['💨',en?'E · Skill 2':'E · 技能二',
         en?'Use the active cat’s second equipped skill.':'使用当前猫咪装备的第二个技能。'],
@@ -2758,9 +2758,8 @@ const UI = {
       controls.push(['✦',en?'Duo combo':'双猫合击',
         en?'Tap when the bond meter is ready.':'默契能量攒满后点击，发动双猫合击。']);
     }
-    const vipGuide={'🧶':'yarn','✨':'sparkle','💨':'jet','◎':'ring','🌀':'vortex','🌪️':'burst','✦':'sparkle'};
     return '<div class="prebattle-control-grid">'+controls.map(([icon,key,desc])=>
-      '<div class="prebattle-control-item"><b>'+(window.VipSkillIcons?.icon(vipGuide[icon]||'')||icon)+' '+key+'</b><span>'+desc+'</span></div>').join('')+'</div>';
+      '<div class="prebattle-control-item"><b>'+icon+' '+key+'</b><span>'+desc+'</span></div>').join('')+'</div>';
   },
   // VIP guardian prep: clue, Starbell record and mode choice first; team and skills fold into "More".
   condenseGuardianPrep(opts,en){
@@ -2883,11 +2882,11 @@ const UI = {
         <legend>${en?'Control mode':'战斗方式'}</legend>
         <div class="capture-mode-options" role="radiogroup" aria-label="${en?'Battle mode':'战斗模式'}">
           <button type="button" class="capture-mode-option ${auto?'selected':''}" role="radio" data-battle-auto="true" aria-checked="${auto}">
-            <strong>${window.VipSkillIcons?.icon('auto')||''}${en?'Auto battle':'自动战斗'}</strong>
+            <strong>${en?'🤖 Auto battle':'🤖 自动战斗'}</strong>
             <span>${en?'Cats move, attack, use skills and dodge for you.':'猫咪自动移动、攻击、释放技能和闪避。'}</span>
           </button>
           <button type="button" class="capture-mode-option ${auto?'':'selected'}" role="radio" data-battle-auto="false" aria-checked="${!auto}">
-            <strong>${window.VipSkillIcons?.icon('hand')||''}${en?'Manual control':'手动操作'}</strong>
+            <strong>${en?'🎮 Manual control':'🎮 手动操作'}</strong>
             <span>${en?'Phone: drag, tap skills. PC: WASD + mouse. A short tutorial comes first.':'自己操控；手机可拖动移动、点技能，电脑使用 WASD / 鼠标。开战前先看教程。'}</span>
           </button>
         </div>
@@ -3064,11 +3063,11 @@ const UI = {
         <legend>${english?'How would you like to fight?':'这场战斗怎么打？'}</legend>
         <div class="capture-mode-options" role="radiogroup" aria-label="${english?'Battle control':'战斗方式'}">
           <button type="button" role="radio" class="capture-mode-option ${initialAuto?'selected':''}" data-battle-auto="true" aria-checked="${initialAuto}">
-            <strong>${window.VipSkillIcons?.icon('auto')||''}${english?'Auto battle':'自动战斗'}</strong>
+            <strong>${english?'🤖 Auto battle':'🤖 自动战斗'}</strong>
             <span>${english?'Cats move, attack and dodge for you.':'猫咪自动移动、攻击、放技能和闪避。'}</span>
           </button>
           <button type="button" role="radio" class="capture-mode-option ${initialAuto?'':'selected'}" data-battle-auto="false" aria-checked="${!initialAuto}">
-            <strong>${window.VipSkillIcons?.icon('hand')||''}${english?'Manual control':'手动操作'} <small>${firstCapture?(english?'Recommended':'推荐'):''}</small></strong>
+            <strong>${english?'🎮 Manual control':'🎮 手动操作'} <small>${firstCapture?(english?'Recommended':'推荐'):''}</small></strong>
             <span>${english?(this.game.isTouch?'Drag left to move; tap Claw to toggle continuous attacks.':'WASD to move, mouse/J to attack.'):(this.game.isTouch?'左侧滑动控制移动，右下猫爪可开启持续攻击。':'WASD 移动，鼠标或 J 键攻击。')}</span>
           </button>
         </div>

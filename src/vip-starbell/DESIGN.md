@@ -813,7 +813,7 @@ All are created lazily on the save object `S`, so a new game resets them. They a
 18. Mockingtongue 50 XP — guarantees Lv3 on first clear.
 19. Chimes only on best-bell improvement, spent on vignettes/points — no grind, bounded sink.
 20. Bells into the save via the puzzle claim pattern, pure modules — proven, testable.
-21. No new emoji — avoids `vip-glyphs.js` work.
+21. No new emoji and no drawn icons. The seeded game's emoji stay as they were (jxianhua, 2026-12-21); phones without an emoji font fall back through the font stack.
 22. Cache-busters keep module identity (one new URL per old URL) — a version bump must not merge or split module instances; behaviour stays byte-for-byte except the edits.
 23. The F-04 sixth-bell card hooks `narrative-host` at cursor 0, not `chapter-cinematics` — the cinematic path needs a `cinematic:*` op, and adding one would change `requires`.
 24. Pre-M-03 vignettes stay anonymous, and #5 is gated to M-03 — the reward loop must not spoil the reveal.

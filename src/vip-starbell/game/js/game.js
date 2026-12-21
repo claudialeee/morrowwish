@@ -1200,8 +1200,7 @@ class Game {
     const extra=sk?(sk.ultCost>0?(en?'Ultimate · charge to 100%':'必杀技 · 蓄满能量'):
       (en?'Base cooldown ':'基础冷却 ')+(Number(sk.cd)||0).toFixed(1)+'s · '+
       (en?'affected by bond':'受亲密度影响')):data.extra;
-    const vipIcon=window.VipSkillIcons&&slot!=='dodge'&&slot!=='lock'?window.VipSkillIcons.forSkill(sk,slot):null;
-    return {name,desc,extra,key:data.key,icon:vipIcon?'':sk?this.skillIcon(sk):data.icon,vipIcon,skill:sk,slot};
+    return {name,desc,extra,key:data.key,icon:sk?this.skillIcon(sk):data.icon,skill:sk,slot};
   }
 
   updateSkillLabels(){
@@ -1215,12 +1214,11 @@ class Game {
       const name=btn.querySelector('.mv-name');
       const key=btn.querySelector('.mv-k');
       if(slot==='e'){btn.hidden=!info.skill;btn.disabled=!info.skill;}
-      if(icon&&info.vipIcon){if(icon.dataset.vipIcon!==info.vipIcon.key){icon.innerHTML=info.vipIcon.html;icon.dataset.vipIcon=info.vipIcon.key;}if(btn.dataset.element!==info.vipIcon.element)btn.dataset.element=info.vipIcon.element;}
-      else if(icon&&icon.textContent!==info.icon)icon.textContent=info.icon;
+      if(icon&&icon.textContent!==info.icon)icon.textContent=info.icon;
       if(name&&name.textContent!==info.name)name.textContent=info.name;
       if(key&&key.textContent!==info.key)key.textContent=info.key;
-      if(window.VipSkillIcons&&name&&btn.dataset.vipName!==info.name){btn.dataset.vipName=info.name;const w=[...info.name].reduce((n,ch)=>n+(ch.charCodeAt(0)>0x2e80?10.5:5.9),0);btn.classList.toggle('vip-long-name',w>46);}
-      if(window.VipSkillIcons&&key){const generic=btn.id!=='mv-basic'&&['Tap','点按','点击'].includes(info.key);if(generic!==key.hasAttribute('data-generic'))key.toggleAttribute('data-generic',generic);}
+      if(name&&btn.dataset.vipName!==info.name){btn.dataset.vipName=info.name;const w=[...info.name].reduce((n,ch)=>n+(ch.charCodeAt(0)>0x2e80?10.5:5.9),0);btn.classList.toggle('vip-long-name',w>46);}
+      if(key){const generic=btn.id!=='mv-basic'&&['Tap','点按','点击'].includes(info.key);if(generic!==key.hasAttribute('data-generic'))key.toggleAttribute('data-generic',generic);}
       const explanation=[info.name,info.desc,info.extra,info.key].filter(Boolean).join(' · ');
       btn.title=explanation;
       btn.setAttribute('aria-label',explanation);
@@ -1285,12 +1283,10 @@ class Game {
   }
 
   elemIcon(el) {
-    if(window.VipSkillIcons){const k=({fire:'flame',water:'drop',grass:'leaf',elec:'bolt',dark:'crescent',light:'sparkle'})[el]||'paw';return window.VipSkillIcons.icon(k,14).replace('class="vip-sk-ico vip-ui-ico"','class="vip-sk-ico vip-ui-ico" data-element="'+(el||'neutral')+'"');}
     return ({ fire: '🔥', water: '💧', grass: '🌿', elec: '⚡', dark: '🌑', light: '✨' })[el] || '🐾';
   }
   // distinct icon per skill id (so two fire skills don't both show 🔥)
   skillIcon(sk) {
-    if(window.VipSkillIcons){const v=window.VipSkillIcons.forSkill(sk);return '<span class="vip-sk-ico" data-element="'+v.element+'">'+v.html+'</span>';}
     const byId = {
       emberClaw: '🐾', fireballMeow: '🔥', sunflare: '☀️',
       waterLash: '🌊', bubbleVeil: '🫧', tsunamiPaw: '💧',
@@ -1587,7 +1583,7 @@ class Game {
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     // The compact phone HUD names the ACTIVE mode. Full explanation remains
     // in the accessible label, and players can switch without opening a menu.
-    const label=en?(on?'Auto':'Manual'):(on?'自动':'手动');
+    const label=en?(on?'🤖 Auto':'🎮 Manual'):(on?'🤖 自动':'🎮 手动');
     if(btn.textContent!==label)btn.textContent=label;
     btn.setAttribute('aria-pressed',String(on));
     btn.setAttribute('aria-label',en?(on?'Disable automatic battle':'Enable automatic battle')

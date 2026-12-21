@@ -250,47 +250,22 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.ok(!/localStorage/.test(rate.slice(0,rate.indexOf('\n}'))),'ratings are never written device-wide again');
 }
 {
-  // Emoji never reach the screen as glyphs: the page and battle.js carry none, and the runtime net draws the rest as icons.
+  // jxianhua: agents never draw icons. The emoji the seeded game showed (e295dc03) are back; no drawn replacement,
+  // and phones without a colour-emoji font get one from the font stack, never from a drawing.
   const game=p=>fileURLToPath(new URL('../src/vip-starbell/game/'+p,import.meta.url));
-  const EMOJI=/\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
-  const SPLIT_SRC='(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic}\\uFE0F)(?:\\uFE0F|[\\u{1F3FB}-\\u{1F3FF}]|\\u200D(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic})\\uFE0F?)*';
   const html=fs.readFileSync(game('index.html'),'utf8');
-  assert.ok(!EMOJI.test(html),'index.html shows no emoji');
+  for(const e of ['🐠','🏡','🐾','🗺️','🏗️','🌿','🪶','🍖','🤖','🏳️','🐛','🧶','💨','🌀','🌪️','📖','🎁','🛒','🌙'])
+    assert.ok(html.includes(e),'index.html shows its original emoji '+e);
+  assert.doesNotMatch(html,/vip-sk-ico|vip-glyph|vip-tool-ico|vip-skill-icons\.js|vip-glyphs\.js/,'index.html loads no drawn icon set');
+  for(const f of ['js/vip-glyphs.js','js/vip-skill-icons.js'])assert.ok(!fs.existsSync(game(f)),f+' is gone');
   const battleSrc=fs.readFileSync(game('js/battle.js'),'utf8');
-  assert.ok(!EMOJI.test(battleSrc),'battle.js draws no emoji');
-  const icons=html.indexOf('js/vip-skill-icons.js'),glyphs=html.indexOf('js/vip-glyphs.js'),i18n=html.indexOf('js/i18n.js');
-  assert.ok(icons>0&&glyphs>icons&&i18n>glyphs,'vip-glyphs loads after the icons and before i18n');
-  const win={};const sandbox=new Function('window','document','CanvasRenderingContext2D','Path2D','NodeFilter','MutationObserver',
-    fs.readFileSync(game('js/vip-skill-icons.js'),'utf8')+'\n'+fs.readFileSync(game('js/vip-glyphs.js'),'utf8'));
-  const drawn=[],stroked=[];
-  function Ctx(){this.font='13px sans-serif';this.textAlign='center';this.textBaseline='alphabetic';this.fillStyle='#123';this.direction='ltr';}
-  const at=[];Object.assign(Ctx.prototype,{fillText(t,x){drawn.push(String(t));at.push([String(t),x]);},strokeText(t){drawn.push(String(t));},measureText:t=>({width:t.length*6}),
-    save(){},restore(){},translate(){},scale(){},stroke(p){stroked.push(p.d);}});
-  sandbox(win,{body:null,addEventListener(){}},Ctx,function(d){this.d=d;},{SHOW_TEXT:4},function(){});
-  const names=[...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/(\w+):"[^"]+"/g)].map(m=>m[1]);
-  assert.ok(names.length>40,'glyph map parsed');
-  for(const n of names)assert.ok(win.VipSkillIcons.path(n),'glyph icon exists: '+n);
-  // Every emoji in the VIP sources has its own icon; none falls back to the generic sparkle.
-  const listed=new Set([...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/\w+:"([^"]+)"/g)].flatMap(m=>[...m[1]]));
-  const srcFiles=[];const walk=d=>{for(const f of fs.readdirSync(d,{withFileTypes:true})){const q=d+'/'+f.name;if(f.isDirectory()){if(!['art','audio','icons'].includes(f.name))walk(q);}else if(/\.(m?js|html)$/.test(f.name))srcFiles.push(q);}};
-  walk(game('js'));walk(game('_shared'));
-  const ALL=new RegExp(SPLIT_SRC,'gu'),unmapped=new Set();
-  for(const f of srcFiles)for(const m of fs.readFileSync(f,'utf8').matchAll(ALL))if(!listed.has([...m[0]][0]))unmapped.add([...m[0]][0]);
-  assert.deepEqual([...unmapped],[],'emoji without their own icon');
-  const ctx=new Ctx();ctx.fillText('🔥 Fire Cat Lv.3',100,50);ctx.fillText('plain',0,0);
-  assert.deepEqual(drawn,[' Fire Cat Lv.3','plain'],'canvas text keeps the words, drops the emoji');
-  assert.equal(stroked.length,1,'the emoji is drawn as one icon');
-  assert.equal(stroked[0],win.VipSkillIcons.path('flame'),'fire maps to the flame icon');
-  // An icon keeps the same gap from its words whether or not the source put a space there.
-  const seg=win.VipGlyphs.segments;
-  assert.deepEqual(seg('✨稀客!').map(p=>typeof p==='string'?p:[p.before,p.after]),[[false,true],'稀客!'],'no space after the icon: a gap on the right');
-  assert.deepEqual(seg('用⚡电系').map(p=>typeof p==='string'?p:[p.before,p.after]),['用',[true,true],'电系'],'text on both sides: a gap on both sides');
-  assert.deepEqual(seg('🐾 Bonding').map(p=>typeof p==='string'?p:[p.before,p.after]),[[false,false],' Bonding'],'a real space needs no extra gap');
-  assert.deepEqual(seg('✨','','Rare').map(p=>[p.before,p.after]),[[false,true]],'a neighbouring node counts as touching text');
-  const placed=text=>{at.length=0;const c=new Ctx();c.textAlign='left';c.font='20px sans-serif';c.fillText(text,0,0);return at.map(a=>a[1]);};
-  const [, tightX]=placed('A✨B'),[, spacedX]=placed('A ✨ B');
-  assert.ok(Math.abs((tightX-6)-(20*1.1+2*20*win.VipGlyphs.GAP))<1e-9,'canvas: text after a flush icon starts one icon plus two gaps later');
-  assert.ok(Math.abs((spacedX-12)-20*1.1)<1e-9,'canvas: spaces already in the text add no gap');
+  assert.match(battleSrc,/\{ fire: '🔥', water: '💧', grass: '🌿', elec: '⚡', dark: '🌑', light: '✨' \}/,'canvas element marks are the original emoji');
+  assert.match(battleSrc,/const icons=\{burn:'🔥',soak:'💧',shock:'⚡',oil:'🛢️',chill:'❄️',/,'canvas status marks are the original emoji');
+  for(const f of ['js/battle.js','js/game.js','js/ui.js','css/vip-polish.css'])assert.doesNotMatch(fs.readFileSync(game(f),'utf8'),/VipSkillIcons|VipGlyphs|vip-sk-ico|vip-tool-ico/,f+' uses no drawn icon');
+  const type=fs.readFileSync(game('css/rpg-storybook-type.css'),'utf8');
+  assert.match(type,/--cb-font-body:[^;]*"Noto Color Emoji",system-ui,sans-serif;/,'body font stack falls back to a colour-emoji font');
+  const canvasFonts=[...battleSrc.matchAll(/ctx\.font\s*=\s*([^;]+)/g)].map(m=>m[1]).filter(f=>/Noto Sans CJK SC/.test(f));
+  assert.ok(canvasFonts.length>10&&canvasFonts.every(f=>/Noto Color Emoji, sans-serif/.test(f)),'canvas text falls back to a colour-emoji font');
   // Battle toasts: a zh message and its en counterpart get the same priority.
   // The real toast() decision, run in each language: a localized toast gets one priority whatever the language.
   const toastSrc=fs.readFileSync(game('js/game.js'),'utf8');
@@ -308,7 +283,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
     const lines=fs.readFileSync(game(file),'utf8').split('\n'),picked=lines.map((l,i)=>l+(lines[i+1]?.trim().startsWith('?')?' ?':'')).filter(l=>/(?:toast\?*\.?\(|bondMoment\('\w+',)[^;]*?(?:\ben\(?\)?|english|zhHeal|get\?\.\(\)[!=]==?'zh')\s*\?/.test(l));
     assert.deepEqual(picked,[],file+': no battle toast picks its text by language');
   }
-  // vip-glyphs splits emoji out of DOM text before i18n sees it, so every piece between emoji must still translate.
+  // Text can reach i18n without its emoji, so every piece between emoji must still translate.
   const noop=()=>{},node={addEventListener:noop,setAttribute:noop,classList:{add:noop,remove:noop,toggle:noop},style:{},appendChild:noop};
   const iw={addEventListener:noop,MorrowwishI18n:{get:()=>'en'},location:{search:''}};
   new Function('window','document','localStorage','MutationObserver','CanvasRenderingContext2D','Node','NodeFilter',fs.readFileSync(game('js/i18n.js'),'utf8'))(
@@ -458,4 +433,4 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.match(css,/#cb-player-first-intro h2\{[^}]*color:#352b20!important/,'phones give the opening title a dark colour on the cream card');
   console.log('VIP Starbell opening card title stays readable on phones.');
 }
-console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, no emoji glyphs, boss level in the phone top bar.');
+console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, original emoji with no drawn icons, boss level in the phone top bar.');

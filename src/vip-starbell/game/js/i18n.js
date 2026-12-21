@@ -2268,8 +2268,8 @@
     "段记忆": "MEMORIES"
   });
   DICT['地图'] = 'Map'; // Prevent a stray Chinese map label on the English home screen.
-  // VIP: js/vip-glyphs.js draws emoji as icons and splits them out of the text node first, so every
-  // emoji-bearing key also gets its text-only form, and each piece between emoji gets the matching value piece.
+  // VIP: every emoji-bearing key also gets its text-only form, and each piece between emoji gets the
+  // matching value piece, so text that reaches the translator without its emoji still translates.
   (function () {
     var EMO = /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}]|\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic})\uFE0F?)*/gu;
     var HAS = /[\u4e00-\u9fff]/, add = {};
