@@ -20,6 +20,8 @@ export const SKIP_AFTER=2;
 export const canSkip=plan=>!!plan&&(plan.kind==="finale"||(plan.kind==="guardian"&&!plan.trial));
 export const OPENING_VOICE=Object.freeze(["远处有个声音","A voice, far off"]);
 export const OPENING_LINE=Object.freeze(["……听得见的话，就摇一下。","…Ring once if you can hear me."]);
+// The player's first answer is answered: the voice heard it, and keeps calling until the duel is won.
+export const OPENING_REPLY=Object.freeze(["……你听见了！别停，跟着我的铃声，我就能找到你。","…You heard me! Don't stop. Follow my bell, and I can find you."]);
 // After the last phrase: the pendant answers, unasked (the "I rang once, but it rang twice" mystery).
 export const OPENING_CODA=Object.freeze(["……叮。你没敲的一声，在远处回了你。","…Ding. A note you didn't ring answers from somewhere."]);
 
@@ -481,7 +483,7 @@ async function openingDuel(win,intro,deps){
  line.remove();
  if(!engine||!intro.isConnected||win.State?.S!==owner)return show();
  let ended=false,mercy=0;
- const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],pin:{who:[...OPENING_VOICE],line:[...OPENING_LINE]},skip:[...OPENING_SKIP],coda:[...OPENING_CODA],mercy,onEnd:(res={})=>{
+ const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],pin:{who:[...OPENING_VOICE],line:[...OPENING_LINE],reply:[...OPENING_REPLY]},skip:[...OPENING_SKIP],coda:[...OPENING_CODA],mercy,onEnd:(res={})=>{
   if(ended)return;ended=true;
   if(win.State?.S!==owner){deps.guard?.(false);return;}
   if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}show();return;}

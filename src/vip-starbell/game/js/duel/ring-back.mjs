@@ -522,7 +522,8 @@ export function startDuel(opts={}){
  const foeInfo=el("div","sbd-info");const foeLabel=el("div","sbd-name",foeName);
  const foeBar=el("div","sbd-bar sbd-bar-foe");const foeFill=el("div","sbd-fill");foeBar.appendChild(foeFill);
  foeInfo.append(foeLabel,foeBar);foeBox.appendChild(foeInfo);
- // opts.pin {who,line}: a line pinned under the foe bar until the player's first answer (the opening's far-off voice).
+ // opts.pin {who,line,reply?}: a line pinned under the foe bar until the player's first answer (the opening's far-off voice).
+ // With reply, the first answer is answered back: the pin then shows the reply until the duel ends.
  let pinEl=null;
  if(opts.pin&&Array.isArray(opts.pin.line)){pinEl=el("div","sbd-pin");pinEl.setAttribute("role","status");
   if(Array.isArray(opts.pin.who))pinEl.appendChild(el("span","sbd-pin-who",tr(opts.pin.who)+(zh()?"：":": ")));pinEl.appendChild(el("span","sbd-pin-line",tr(opts.pin.line)));foeInfo.appendChild(pinEl);}
@@ -664,7 +665,8 @@ export function startDuel(opts={}){
   const now=performance.now(),t=Number.isFinite(stamp)&&stamp>0&&Math.abs(stamp-now)<500?stamp:now;
   if(s.over)return;
   const evs=press(s,rail,t);
-  if(pinEl&&evs.some(e=>e.type!=="tap")){pinEl.remove();pinEl=null;}
+  if(pinEl&&evs.some(e=>e.type!=="tap")){const rep=opts.pin.reply;
+   if(Array.isArray(rep)){const l=pinEl.querySelector(".sbd-pin-line");if(l)l.textContent=tr(rep);pinEl.classList.add("replied");}else pinEl.remove();pinEl=null;}
   const trick=evs.find(e=>e.type==="crackHit");
   ring(rail,{cracked:!!trick});
   pulse(rails[rail].d);
