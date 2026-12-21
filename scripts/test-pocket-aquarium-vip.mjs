@@ -22,6 +22,16 @@ check("ART no agent-drawn SVG or Path2D in the VIP copy",!/<svg|createElementNS|
 const own=vipjs.replace(art,"");const shapes=own.match(/\.(arc|ellipse|lineTo|moveTo|quadraticCurveTo|bezierCurveTo|rect|fillRect|strokeRect|roundRect|setLineDash|createLinearGradient|createRadialGradient)\(/g)||[];
 check("ART no canvas shapes drawn outside the copied public art",!shapes.length,shapes.slice(0,4).join(" "));
 
+// P14 number labels: two hungry fish in the same spot never stack their numbers (drawKeys run on a recording canvas).
+{const src=(vipjs.match(/function drawKeys\(\)\{[\s\S]*?\n ctx\.restore\(\);\}/)||[""])[0];let labels=[];
+ const rec={save(){},restore(){},strokeText(){},drawImage(){},fillText(t,x,y){labels.push({t,x,y});}};
+ const run=fishList=>{labels=[];try{new Function("ctx","fish","W","foodImg",src+";drawKeys();")(rec,fishList,800,[null,null,null]);}catch(e){labels=[{t:"error "+e.message}];}return labels;};
+ const f=(type,x,y)=>({type,x,y,size:30,wait:0});
+ const same=run([f(0,300,200),f(0,304,203)]),diff=run([f(0,300,200),f(2,304,203)]);
+ const high=run([f(0,300,66),f(2,304,68)]);
+ const apart=diff.length===2&&Math.abs(diff[0].y-diff[1].y)>=18&&high.length===2&&Math.abs(high[0].y-high[1].y)>=18&&high.every(l=>l.y>=10);
+ check("P14 overlapping hungry fish: one label for the same food, two separate labels inside the tank for different foods",src&&same.length===1&&apart,JSON.stringify({same,diff,high}));}
+
 const browser=await chromium.launch({headless:true});
 const overlap=(a,b)=>a&&b&&a.x<b.x+b.width-1&&b.x<a.x+a.width-1&&a.y<b.y+b.height-1&&b.y<a.y+a.height-1;
 try{

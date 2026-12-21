@@ -43,8 +43,12 @@ const FOOD_ART=['','',''];
 const foodImg=FOOD_ART.map(src=>{if(!src)return null;const i=new Image();i.src=src;return i;});
 function endingPicture(kind){return ENDING_ART[kind]?h('div',{class:'fish-icon','aria-hidden':'true'},h('img',{class:'end-art',src:ENDING_ART[kind],alt:'',width:192,height:108})):null;}
 // Colour-blind cue: the food's own key number (as on its food button) is written beside each hunger bubble.
+// Labels of fish that swim over each other never stack: the same number is written once, a different one moves a line up (down near the top of the tank).
 function drawKeys(){ctx.save();ctx.font='900 16px ui-rounded,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
- for(const f of fish){if(f.wait>0)continue;const by=f.y-f.size-18,side=f.x>W-52?-1:1,x=f.x+side*28;
+ const placed=[];
+ for(const f of fish){if(f.wait>0)continue;const side=f.x>W-52?-1:1,x=f.x+side*28,key=f.type;let by=f.y-f.size-18,same=false;const step=by>80?-20:20;
+  for(let n=0;n<4;n++){const hit=placed.find(p=>Math.abs(p.x-x)<18&&Math.abs(p.y-by)<18);if(!hit)break;if(hit.key===key){same=true;break;}by+=step;}
+  if(same)continue;placed.push({x,y:by,key});
   const img=foodImg[f.type];if(img&&img.complete&&img.naturalWidth){ctx.drawImage(img,x-11,by-11,22,22);continue;}
   ctx.lineWidth=4;ctx.strokeStyle='#073b45';ctx.strokeText(String(f.type+1),x,by);ctx.fillStyle='#fff';ctx.fillText(String(f.type+1),x,by);}
  ctx.restore();}
