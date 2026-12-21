@@ -1,6 +1,8 @@
 // Spoiler-free title handoff. Opening history assets are never played here.
-// VIP hook: two code-drawn cards (the Star Bell, then its split tongue), then the player rings once and hears two notes.
+// VIP hook: two story cards (the Star Bell, then its split tongue), then the player rings once and hears two notes.
+// Their pictures are painted slots (vip-art-slots.mjs); until jxianhua adds them the cards are text only.
 import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-5";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-5";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=(zh,en)=>lang()==="zh"?zh:en;
 function syncHomeLink(){const a=document.getElementById('cb-home');if(!a)return;const label=tr('返回 Morrow Wish','Back to Morrow Wish');a.textContent=tr('← Morrow Wish 首页','← Morrow Wish');a.setAttribute('aria-label',label);}
@@ -19,23 +21,19 @@ function openContext(owner){
  row.style.cssText="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap";
  for(const b of [play,skip]){b.type="button";b.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;min-height:44px;padding:5px 10px;border:1px solid #bba780;border-radius:9px;font:inherit;font-size:14px;line-height:1.25;color:#443b2d;background:#fff3dc;max-width:100%;white-space:normal";}
  play.style.background="#536b4d";play.style.color="#fff";row.append(play,skip);
- // New code-drawn art: the Star Bell silhouette with its tongue slot, shown beside the card text, never over the garden.
- const art=document.createElement("figure");art.setAttribute("aria-hidden","true");art.style.cssText="margin:2px auto 0;width:64px;height:58px";
- art.innerHTML='<svg viewBox="0 0 64 58" width="64" height="58"><path d="M32 4c-2 0-3 1-3 3v2C17 11 13 22 13 33c0 6-3 9-7 12h52c-4-3-7-6-7-12 0-11-4-22-16-24V7c0-2-1-3-3-3z" fill="#3b3346" stroke="#c9a45c" stroke-width="2"/><circle cx="32" cy="50" r="4" fill="none" stroke="#c9a45c" stroke-width="1.6" stroke-dasharray="2 2"/><g class="tongue"><path d="M29 44l3-6 3 6z" fill="#f3d38a"/><path d="M29 47l3 6 3-6z" fill="#f3d38a"/></g></svg>';
- const tongue=art.querySelector(".tongue");root.append(title,art,body,row);
+ const arts=["opening-star-bell","opening-split-tongue"].map(id=>slotImage(id,"width:min(220px,60vw);margin:4px auto 0;border-radius:10px"));
+ root.append(title,...arts.filter(Boolean),body,row);
  const bell=document.createElement("img");bell.src=new URL("../../assets/npc/props/bell-sunlit.webp",import.meta.url).href;bell.alt="";bell.style.cssText="width:26px;height:28px;max-width:26px;max-height:28px;flex:none;object-fit:contain;pointer-events:none";play.prepend(bell);
  const label=document.createElement("span");play.append(label);
  let step=0,answered=false,busy=false,disposed=false,timers=[];
  const later=(fn,ms)=>timers.push((window.StarbellGamePix?.clock||window).setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
- const glint=document.createElement("span");glint.setAttribute("aria-hidden","true");glint.textContent="✦";glint.style.cssText="color:#f3d38a;font-size:13px;margin-left:-4px";bell.after(glint);
  function render(){
   const card=answered?3:step;
   title.textContent=[tr("很久以前","Long ago"),tr("后来","And then"),tr("爪子里的小铃","The bell in my paw"),tr("有谁回应了我","Something answered")][card];
   body.textContent=[tr("很久以前，中央星铃响一声，六地的猫就记得回家的路。","Long ago, one toll of the Star Bell reminded every cat in six lands of the way home."),tr("后来，它的铃舌碎成了两半。","Then its tongue broke in two."),tr("爪子里攥着一只小铃，铃舌亮得像一粒星星。我不记得它是谁的了。","A tiny bell in my paw, its tongue glinting like a star. I don't remember whose it is."),tr("我只摇了一下，却听见了两声。第二声，从花园另一头传来。","I rang once and heard two notes. The second came from across the garden.")][card];
   label.textContent=[tr("后来呢？","And then?"),tr("睁开眼睛","Open your eyes"),tr("摇一下小铃","Ring the little bell"),tr("去找回铃的猫","Find who rang back")][card];
-  skip.textContent=tr("跳过介绍","Skip introduction");bell.hidden=glint.hidden=card!==2;art.hidden=card>1;
-  root.style.background=card<2?"#2c2635f5":"#fff8e9f5";root.style.color=title.style.color=body.style.color=card<2?"#f6ecd8":"#443b2d";
-  tongue.querySelectorAll("path").forEach((t,i)=>t.setAttribute("transform",card===1?(i?"translate(5 2) rotate(18 32 50)":"translate(-5 -2) rotate(-18 32 41)"):""));}
+  skip.textContent=tr("跳过介绍","Skip introduction");bell.hidden=card!==2;arts.forEach((a,i)=>{if(a)a.hidden=card!==i;});
+  root.style.background=card<2?"#2c2635f5":"#fff8e9f5";root.style.color=title.style.color=body.style.color=card<2?"#f6ecd8":"#443b2d";}
  function dispose(){if(disposed)return;disposed=true;timers.forEach(clearTimeout);root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);if(active?.dispose===dispose)active=null;}
  function pulse(x,y,colour){const p=document.createElement("div");p.setAttribute("aria-hidden","true");p.style.cssText="position:absolute;left:"+x+"%;top:"+y+"%;width:40px;height:40px;border:3px solid "+colour+";border-radius:50%;pointer-events:none;z-index:59;transform:translate(-50%,-50%)";stage.append(p);const a=p.animate?.([{opacity:1,transform:"translate(-50%,-50%) scale(.5)"},{opacity:0,transform:"translate(-50%,-50%) scale(3)"}],{duration:650});if(a)a.finished.then(()=>p.remove(),()=>p.remove());else p.remove();later(()=>p.remove(),800);}
  play.onclick=()=>{if(answered){dispose();return;}if(busy||disposed)return;

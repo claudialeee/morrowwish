@@ -274,7 +274,7 @@ function install(){
  const echoState=b=>{const r=b.regionalCombat;return r.echo||(r.echo={casts:0,eligible:0,hits:0,perfect:0,misses:0,chain:0,chords:0,assist:false,safetyUsed:false,flash:null,ding:0});};
  // Late side gets +40 ms for touch and audio output latency.
  const echoWindow=(b,late=true)=>GOOD*(echoState(b).assist?2:1)+(late?LATE+bellTalents.lateWiden(b):0);
- // Mockingtongue (VIP): a grey, lower counterfeit chime closes 250 ms (assist 350 ms) before the true one.
+ // Mockingtongue (VIP): a lower counterfeit chime, labelled Fake on the Starbell button, closes 250 ms (assist 350 ms) before the true one.
  // Early tolerance on decoy casts is capped at 100 ms, so answering the counterfeit always misses.
  const DECOY_EARLY=100;
  const mockPhase=b=>{if(b.libraryEncounter?.bossId!=="tidecave")return 0;const e=b.liveEnemies()[0];const f=e&&e.maxhp?e.hp/e.maxhp:1;return f>.6?1:f>.25?2:3;};
@@ -301,8 +301,9 @@ function install(){
   if(!x.chime1&&c.remaining<=ECHO1){x.chime1=at(ECHO1);ringChime(b,r,"g4",x.cracked);if(!x.cracked)echoState(b).eligible++;}
   if(x.decoy&&!x.decoyRung&&x.chime1&&c.remaining<=ECHO2+decoyLead(b)){
    x.decoyRung=true;chime("c5",{rate:.84*(echoPitch[r.region]||1),volume:.7});echoState(b).ding=performance.now()+300;
-   const e=b.liveEnemies()[0];if(e)b.vfx.ring(e.x,e.y,{r0:14,vr:170,life:.5,color:"#8f96a3",width:3});
-   if(!r.decoyTold){r.decoyTold=true;notice(b,"它在学你的铃——等金色的那一声再答。","It's mimicking your bell. Wait for the gold one.");}
+   // No drawn effect: the Starbell button says "Fake" until just before the true chime.
+   echoFlash(b,"decoy",decoyLead(b)*1000-40);
+   if(!r.decoyTold){r.decoyTold=true;notice(b,"它在学你的铃——按钮显示「假铃」时别答，等下一声。","It's mimicking your bell. When the button says Fake, wait for the next chime.");}
   }
   if(!x.chime2&&c.remaining<=ECHO2){
    x.chime2=at(ECHO2);ringChime(b,r,"c5",x.cracked);
@@ -355,7 +356,7 @@ function install(){
   echoHit(b,r,false,tapped?["暮铃：……就是这样。小铃会替你回应守卫的铃声。","Luna: …That's it. Your little bell answers the guardian's chime for you."]:["暮铃：听见第二声铃响了吗？那一刻敲响星铃，就能抵消攻击。","Luna: Hear the second chime? Ring the Starbell right then to cancel the attack."],!tapped);
  }
  function teachTick(b){if(performance.now()-b.regionalCombat.cast.echo.teach>TEACH_MS)teachDone(b,false);paintEcho(b);}
- const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],spent:["星铃","Starbell"],hit:["回响","Echo"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["太晚","Too late"]};
+ const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],decoy:["假铃","Fake"],spent:["星铃","Starbell"],hit:["回响","Echo"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["太晚","Too late"]};
  function mountEcho(b){
   document.getElementById("cb-echo-bell")?.remove();const host=document.getElementById("battle-ui"),r=b.regionalCombat;if(!host||!r)return;
   if(r.hazardEnabled===false&&!b.postgameRuins)return;

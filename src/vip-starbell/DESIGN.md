@@ -19,7 +19,7 @@
 4. **ZH-only sources** (`data.js`, `raising.js`, `world.js`, ZH-keyed `i18n.js` entries; `worldmap.js` is dead §14 code and is not touched) change their dictionary key in the same commit as the ZH.
 5. **Pinned literals stay byte-identical:** `Starbell rating: 2/3 · 2 missteps`, `最佳 三铃`, `tr("继续旅程 · "`, `请暮铃提示`/`Ask Luna for a hint` (2 buttons), world-runtime function names, the sunlit-garden `refreshGuide(`…`approachHomeNpc(` block (>2000 chars) with `ringGardenCompass`/`syncGardenExit`, `{zh,en}` toasts, and the echo-slice markers and injected env.
 6. **Off-limits:** only `src/vip-starbell/` and `scripts/test-vip-starbell-echo.mjs` change. Never touch public Starbell, the pins, `.github/workflows`, `src/vip-access.js` or the telemetry name `starbell-preview`.
-7. **Art:** paintings stay byte-identical (no overlay, recolour, crop or replacement). New art is code-drawn canvas/SVG in its own element. No painted opening film.
+7. **Art:** paintings stay byte-identical (no overlay, recolour, crop or replacement). Agents never draw new art (no SVG, canvas or CSS art, no generated images; jxianhua rule, 2026-12-21). New art is a painted slot in `js/resonance/vip-art-slots.mjs` that jxianhua fills; until then the card shows text. No painted opening film.
 
 ---
 
@@ -199,7 +199,7 @@
 ## 2. Story bible
 
 ### 2.1 Hook in the first minute, and its payoff
-All in `title-entry.mjs openContext` as code-drawn SVG cards, 0:10–0:50.
+All in `title-entry.mjs openContext` as text cards with painted art slots (`opening-star-bell`, `opening-split-tongue`), 0:10–0:50.
 
 **Card A (dark).** A great bell silhouette with an empty tongue slot.
 - "很久以前，中央星铃响一声，六地的猫就记得回家的路。" / "Long ago, one toll of the Star Bell reminded every cat in six lands of the way home."
@@ -489,11 +489,11 @@ Line counts are old → new; "=" means unchanged. Speakers are kept per index. Y
 - **epilogue:E-02** (6 =; choiceAt 4): Luna owns it. [2] "门铃的铃舌被雾卷走了。我会做一个新的。" Responses polished.
 - **epilogue:E-03** (4 → 5; overrides at [0],[2]): L [4] *(new)* the two-note answer (§2.1).
 
-### 2.7 Key cinematics (text + code-drawn only)
+### 2.7 Key cinematics (text, plus painted art slots)
 1. Opening cards A–C.
 2. H-04 echo toast: "它在学你的铃声。等它响完，再答一声。" / "It's copying your bell. Let it finish, then answer."
 3. M-03: the painting untouched, the text shortened.
-4. F-04/F-05 cards. New F-04 cursor-0 card. This is a code-drawn SVG overlay mounted from `narrative-host`'s dialogue `onRender` when `openedScene==="starfall:F-04"&&view.cursor===0`, guarded by `root.dataset.sixthBell`, the same pattern as the S-03 `sharedSignal` hook at narrative-host:72. `chapter-cinematics` is not used, because its `play()` needs a pending `cinematic:*` op and F-04 has none; adding one would change F-04's `requires`. The card shows five lit bells on the Starfall horizon, then the sixth lights last, so the player sees it instead of hearing Nova report it. Then the pendant rings alone; the lantern; the notes with the second page.
+4. F-04/F-05 cards. New F-04 cursor-0 card. This is a text card with the painted `starfall-sixth-bell` slot, mounted from `narrative-host`'s dialogue `onRender` when `openedScene==="starfall:F-04"&&view.cursor===0`, guarded by `root.dataset.sixthBell`, the same pattern as the S-03 `sharedSignal` hook at narrative-host:72. `chapter-cinematics` is not used, because its `play()` needs a pending `cinematic:*` op and F-04 has none; adding one would change F-04's `requires`. The card shows five lit bells on the Starfall horizon, then the sixth lights last, so the player sees it instead of hearing Nova report it. Then the pendant rings alone; the lantern; the notes with the second page.
 5. The B-01 → B-02 → B-04 cards.
 6. The ending film (`narrative-host` E-02 panel + `starbellEndingFilm`): six region cards, each ending "叮——叮。"
 7. E-03: the two-note answer, then the title.
@@ -577,21 +577,21 @@ if(data.narrativeRevision>=5&&(s.narrativeRevision|0)<5){
 - Config: `region:"harbor"`, `optional:true`, `ending:false`.
 - Point: harbour path vertex [.837,.61]. Check for collisions in `world-exploration.mjs`; fallback [.80,.682].
 - Opens after melody:harbor when no cargo is carried, about 9:00–9:30.
-- The body is code-drawn on the battle canvas (a cracked bronze bell with a mist tongue) over the unaltered harbour arena.
+- As built it reuses the harbour Belltongue Beast art unchanged (see §4.6); nothing is drawn in code.
 
 **Mechanic: the counterfeit call**
-- On a decoy cast, a grey, dashed, lower-pitched chime (rate .84) closes its ring **250 ms** before the true gold chime (350 ms in assist mode).
+- On a decoy cast, a lower-pitched chime (rate .84) rings **250 ms** before the true chime (350 ms in assist mode). The Starbell button reads 假铃 / Fake until just before the true chime; no effect is drawn.
 - **Judging rule:** a tap earlier than `trueChime − 100 ms` has "answered the counterfeit". It is a miss, and in P2–P3 it also adds a Stolen Note.
 - **Early tolerance on decoy casts is capped at 100 ms in every mode.** Assist and `bellWiden` widen only the late side.
 - **What this does:** timing the decoy's ring lands at −250 or −350 ms, always a miss with ≥150 ms margin. Waiting for the gold ring is judged normally.
 - **What it does not do:** a slow reaction to the decoy's *sound* that lands within 100 ms of the true chime still counts as a hit. That player effectively waited, which is intended.
 
 **Phases (by HP)**
-- **P1, 100–60%:** a decoy every 3rd cast. One-time toast: "它在学你的铃——等金色的那一声再答。" / "It's mimicking your bell — wait for the gold one."
+- **P1, 100–60%:** a decoy every 3rd cast. One-time toast: "它在学你的铃——按钮显示「假铃」时别答，等下一声。" / "It's mimicking your bell. When the button says Fake, wait for the next chime."
 - **P2, 60–25%:** a decoy every 2nd cast. Each miss adds a **学舌 / Stolen Note** stack (+10% boss damage, max 3), and each perfect echo removes one. The HUD shows "学舌 ×n".
 - **P3, <25%:** a decoy on every cast, period ×0.75, plus the `buildMasteryPattern` corridor (not built: see §4.6).
 
-**Counterplay:** ring colour and pitch. Auto mode still dodges lanes. Ward B1/B2, Pip's shield and the A4 stun all help.
+**Counterplay:** the button's Fake label and the lower pitch. Auto mode still dodges lanes. Ward B1/B2, Pip's shield and the A4 stun all help.
 
 **Foreshadowing:** Alder at H-05[2]; the marker appears after H-05; the harbour compass trembles toward it once.
 
@@ -632,7 +632,7 @@ if(data.narrativeRevision>=5&&(s.narrativeRevision|0)<5){
 - A typical mainline player averages about 2.3 bells × 11 sources ≈ 25, plus the +2, which buys all 7 paid vignettes and the first extra point (25).
 
 **Spend** (Book VIP tab **铃谱 / Bell Score**, also reachable from the garden altar)
-1. **旧日回声 / Echoes of Before:** 8 vignettes at 3 chimes each. Each is a code-drawn SVG two-bell card with 4–6 bilingual lines from the Bellkeeper's and Luna's past, gated by region reached. **No spoilers before M-03:** until M-03 completes, unlocked vignettes show "两只猫 / two cats" with no names and nothing tying either cat to the player; names, the Bellkeeper role and the full captions appear after M-03 (the same switch as the talent lines). #5 is gated to M-03 because it pays off the S-04 can.
+1. **旧日回声 / Echoes of Before:** 8 vignettes at 3 chimes each. Each is a text card (its painted `echo-<id>` slot shows once filled) with 4–6 bilingual lines from the Bellkeeper's and Luna's past, gated by region reached. **No spoilers before M-03:** until M-03 completes, unlocked vignettes show "两只猫 / two cats" with no names and nothing tying either cat to the player; names, the Bellkeeper role and the full captions appear after M-03 (the same switch as the talent lines). #5 is gated to M-03 because it pays off the S-04 can.
    - #1 第一只铃 (free from Mockingtongue)
    - #2 潮音洞的约定
    - #3 根桥下的午睡
@@ -691,7 +691,7 @@ All are created lazily on the save object `S`, so a new game resets them. They a
 |---|---|
 | `resonance/campaign.mjs` | Chunks 1–4; the 11 line changes; `narrativeRevision:5`, `narrativeRevisedScenes`; labels; S-04 title |
 | `resonance/engine.mjs` | Migration blocks (§3.3); override texts |
-| `resonance/title-entry.mjs` | Cards A–C as inline SVG; keep the P-01..P-04 0-line guard and the `old-opening-data` abort |
+| `resonance/title-entry.mjs` | Cards A–C as text cards with painted art slots; keep the P-01..P-04 0-line guard and the `old-opening-data` abort |
 | `resonance/regional-bosses.mjs` | Add `tidecave` to every map |
 | `resonance/regional-combat.mjs` | (1) In the slice, property access only (`b.bellTalents?.x`, `r.bellWiden`, `x.decoy`/`x.decoyAt`): decoy judging in `echoJudge` (:290–308), talent ult/perfect/chord/riposte, Stolen Note via `paintHud`. (2) Tick :400: decoy cadence per phase. (3) `bellRating` → `vip-chimes`. (4) Battle start: `b.bellTalents=talentEffects(S.vipBellTalents)`. (5) Frame site :467: B1, B3, C2, C4, Luna +40%. (6) Mockingtongue body and result title. |
 | `resonance/companion-talents.mjs` | `used` Set → count Map; limit is `b.bellTalents?.talentUses`, else 1 |

@@ -421,4 +421,19 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.equal(d.view().ending,true,'a finished v4 save is still finished');assert.equal(d.snapshot().cursor,byId[d.snapshot().scene].lines.length,'a finished save rests at the end of its last scene');
   console.log('VIP Starbell narrative v5 migration tests passed.');
 }
+// Agents never draw art: new VIP art comes only through painted slots (vip-art-slots.mjs) that jxianhua fills.
+{
+  const {ART_SLOTS}=await import(base+'vip-art-slots.mjs');
+  const game=fileURLToPath(new URL('../src/vip-starbell/game/',import.meta.url));
+  for(const [id,rel] of Object.entries(ART_SLOTS)){
+    assert.ok(rel===null||(/^assets\/vip-art\/[a-z0-9-]+\.(webp|png|jpg)$/.test(rel)&&fs.existsSync(game+rel)),'art slot '+id+' is empty or names a committed painted file');
+  }
+  for(const f of ['title-entry.mjs','narrative-host.mjs','bell-score.mjs']){
+    const src=fs.readFileSync(fileURLToPath(new URL(base+f,import.meta.url)),'utf8');
+    assert.doesNotMatch(src,/<svg\b|createElementNS\(|getContext\(/,f+' draws no art in code');
+  }
+  const combat=fs.readFileSync(fileURLToPath(new URL(base+'regional-combat.mjs',import.meta.url)),'utf8');
+  assert.doesNotMatch(combat,/#8f96a3/,'the decoy has no drawn ring; the button label carries it');
+  console.log('VIP Starbell art slots: no code-drawn art in the VIP story cards.');
+}
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, no emoji glyphs, boss level in the phone top bar.');

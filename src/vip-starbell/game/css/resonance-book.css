@@ -171,7 +171,7 @@ html.cb-cg #stage.rb-canonical.cb-sunlit-garden #cg-yard-dock #sg-book-entry{
 .rb-bell-actions .rb-action{padding:6px 14px}
 .rb-echoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
 .rb-echo{display:grid;align-content:start;justify-items:center;gap:6px;padding:12px;border:1px solid #c9ad74;border-radius:10px;background:#fffaf0;text-align:center}
-.rb-echo.is-owned{background:linear-gradient(#fff7e6,#fbefd6);border-color:#b89651}
+.rb-echo.is-owned{background:#fff5e2;border-color:#b89651}
 .rb-echo h4{margin:0;font:700 15px/1.3 var(--cb-font-display);color:#3a2f22}
 .rb-echo-lines{display:grid;gap:5px;text-align:left}
 .rb-echo-lines p{margin:0;font-size:13px;line-height:1.55;color:#3b3328}

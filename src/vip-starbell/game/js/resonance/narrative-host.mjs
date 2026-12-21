@@ -2,6 +2,7 @@ import "./adventure-play.mjs?v=vip-story-5";
 import {companionTalents} from "./companion-talents.mjs";
 import {campaign} from "./campaign.mjs?v=vip-story-5";
 import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-5";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-5";
 import {mountDialogue,awaitingGameplay} from "./dialogue-ui.mjs?v=vip-story-5";
 import {mountKeyExchange} from "./key-exchange.mjs?v=homecoming-20261128";
 import {isLibraryReveal,mountLibraryReveal} from "./library-reveal.mjs?v=vip-story-5";
@@ -18,14 +19,12 @@ function portrait(id,scene,cursor){
 function showSixthBell(root){
  if(!root||root.querySelector(".res-sixth-bell"))return;
  const still=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
- const names=[["风铃镇","Windchime"],["眠根林","Rootsleep"],["千灯城","Lantern City"],["云脊群岛","Skyspine"],["月镜书库","Moonmirror"],["星坠原","Starfall"]];
- const bell=(x,y,r,fill)=>`<path d="M${x-r} ${y+r*.7}Q${x-r} ${y-r} ${x} ${y-r}Q${x+r} ${y-r} ${x+r} ${y+r*.7}Z" fill="${fill}"/><circle cx="${x}" cy="${y+r*.95}" r="${r*.22}" fill="${fill}"/>`;
- const small=names.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/3,x=110+78*Math.cos(a),y=110+78*Math.sin(a),t=(.35+i*.45).toFixed(2);
-  return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="19" fill="#ffd98a" opacity="${still?.55:0}">${still?"":`<animate attributeName="opacity" from="0" to=".55" begin="${t}s" dur=".5s" fill="freeze"/>`}</circle>${bell(x,y,11,"#f3e6c4")}</g>`}).join("");
  const card=document.createElement("div");card.className="res-sixth-bell";
  Object.assign(card.style,{position:"absolute",inset:"0",zIndex:"6",display:"grid",placeItems:"center",background:"rgba(18,15,36,.86)",padding:"16px"});
- card.innerHTML=`<div style="max-width:420px;text-align:center;color:#f8efd8"><svg viewBox="0 0 220 220" width="200" height="200" aria-hidden="true">${small}<circle cx="110" cy="110" r="34" fill="#ffd98a" opacity="${still?.7:0}">${still?"":`<animate attributeName="opacity" from="0" to=".7" begin="3s" dur=".8s" fill="freeze"/>`}</circle>${bell(110,106,24,"#fff4d6")}</svg><h2 style="margin:6px 0 4px;font-size:1.25rem"></h2><p style="margin:0 0 14px;line-height:1.6"></p><button type="button" style="min-height:44px;padding:10px 32px;border:0;border-radius:999px;background:#ffd98a;color:#3a2a10;font:700 1rem/1 inherit;cursor:pointer"></button></div>`;
+ card.innerHTML=`<div style="max-width:420px;text-align:center;color:#f8efd8"><h2 style="margin:6px 0 4px;font-size:1.25rem"></h2><p style="margin:0 0 14px;line-height:1.6"></p><button type="button" style="min-height:44px;padding:10px 32px;border:0;border-radius:999px;background:#ffd98a;color:#3a2a10;font:700 1rem/1 inherit;cursor:pointer"></button></div>`;
  const [title,body,button]=[card.querySelector("h2"),card.querySelector("p"),card.querySelector("button")];
+ // Painted art only: the sixth-bell picture appears once jxianhua adds it (vip-art-slots.mjs); until then the card is text.
+ const art=slotImage("starfall-sixth-bell","width:min(260px,70vw);margin:0 auto 8px;border-radius:12px");if(art)title.before(art);
  const paint=()=>{const zh=lang()==="zh";title.textContent=zh?"第六座古铃响了":"The sixth bell rings";body.textContent=zh?"风铃镇、眠根林、千灯城、云脊群岛、月镜书库、星坠原——六座古铃，一座接一座地回应。":"Windchime, Rootsleep, Lantern City, Skyspine, Moonmirror, Starfall: six old bells, answering one after another.";button.textContent=zh?"听":"Listen";};
  const close=()=>{window.removeEventListener("morrowwish-language-change",paint);card.remove();};
  button.onclick=close;window.addEventListener("morrowwish-language-change",paint);paint();root.append(card);button.focus();
