@@ -131,6 +131,24 @@ await check('Engine is looked up at call time from window.StarbellRingBack first
  globalThis.StarbellBellTones={equipped:()=>['tide','root','gale']};assert.deepEqual(D.loadout(),['tide','root']);delete globalThis.StarbellBellTones;
  assert.deepEqual(D.loadout(),[]);
 });
+await check('Bell setup: story duels get the setup card (owned tones, slots, picks via bell-tones toggle); opening and no tones get none.',async()=>{
+ const S={id:'slot'},calls=[];let eq=['tide'];
+ const tones={owned:x=>{calls.push(['owned',x]);return ['tide','gale'];},slots:x=>x===S?3:2,equipped:x=>x===S?[...eq]:[],toggle:(id,x)=>{calls.push(['toggle',id,x]);eq=[...eq,id];return {ok:true};}};
+ const plan={kind:'wild',region:'harbor',key:'wild:harbor:1',tier:1};
+ const st=D.setupFor(plan,tones,S);
+ assert.equal(st.slots,3);assert.deepEqual(st.tones,['tide','gale']);assert.deepEqual(st.picked(),['tide']);
+ assert.deepEqual(st.toggle('gale'),{ok:true});assert.deepEqual(calls.at(-1),['toggle','gale',S],'toggle saves on this save');assert.deepEqual(st.picked(),['tide','gale'],'the next card reads the same picks');
+ assert.equal(D.setupFor({kind:'opening',key:'opening'},tones,S),null,'the opening duel has no card');
+ assert.equal(D.setupFor(plan,{...tones,owned:()=>[]},S),null,'no owned tone: start directly');
+ assert.equal(D.setupFor(plan,null,S),null);assert.equal(D.setupFor(null,tones,S),null);
+ const eng=fakeEngine(),b=battleStub(),game={battle:b};D.holdBattle(b);
+ await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}},loadout:()=>['tide'],setup:(p,x)=>D.setupFor(p,tones,x)});
+ const o=eng.calls[0];assert.ok(o.setup,'the engine gets the setup');assert.deepEqual(o.setup.tones,['tide','gale']);assert.deepEqual(o.loadout,['tide']);
+ const b2=battleStub(),g2={battle:b2},e2=fakeEngine();D.holdBattle(b2);const warn=console.warn;console.warn=()=>{};
+ try{await D.runBattleDuel(g2,b2,{getEngine:async()=>e2,host:()=>null,State:{S},setup:()=>{throw Error('x');}});}finally{console.warn=warn;}
+ assert.equal(e2.calls.length,1,'a broken setup still runs the duel');assert.equal(e2.calls[0].setup,null);
+ globalThis.StarbellBellTones={equipped:()=>['tide','root','gale'],slots:()=>3};assert.deepEqual(D.loadout(),['tide','root','gale'],'3 slots from Lv 5');delete globalThis.StarbellBellTones;
+});
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
  const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-1'),j=html.indexOf('js/resonance/integration-entry.mjs');

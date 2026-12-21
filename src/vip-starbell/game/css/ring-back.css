@@ -100,6 +100,29 @@
  #sb-duel .sbd-word{font-size:.92rem}
  #sb-duel .sbd-meta{font-size:.75rem}
 }
+/* bell setup card (before a story duel): foe, slots, one toggle per owned tone, one Start button */
+#sb-duel .sbd-setup{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;
+ padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));background:#1c1630;overflow-y:auto}
+#sb-duel .sbd-setup-box{width:100%;max-width:560px;display:flex;flex-direction:column;gap:10px}
+#sb-duel .sbd-setup-foe{font-size:1.3rem;font-weight:900;color:#ffd65c;padding-right:60px;overflow-wrap:anywhere} /* clears the game's Menu button */
+#sb-duel .sbd-setup-slots{font-size:.95rem;font-weight:700;color:#d9d0ef}
+#sb-duel .sbd-setup-list{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+#sb-duel .sbd-tone{min-height:48px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:5px 10px;
+ border:2px solid #574a7a;border-radius:12px;background:#2a2244;color:#f6efdc;font:inherit;text-align:left;cursor:pointer}
+#sb-duel .sbd-tone.on{border-color:#ffd65c;background:#3a3060}
+#sb-duel .sbd-tone-name{font-weight:800;font-size:.98rem}
+#sb-duel .sbd-tone.on .sbd-tone-name{color:#ffd65c}
+#sb-duel .sbd-tone-text{font-size:.82rem;line-height:1.25;color:#d9d0ef;overflow-wrap:anywhere}
+#sb-duel .sbd-tone:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
+#sb-duel .sbd-setup-note{font-size:.85rem;color:#b9acdf;min-height:1.3em}
+#sb-duel .sbd-start{align-self:center;min-height:52px;min-width:180px;background:#f0c75e;color:#1c1630;border-color:#f0c75e;font-size:1.25rem}
+@media (max-width:360px){
+ #sb-duel .sbd-setup{padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))}
+ #sb-duel .sbd-setup-box{gap:7px}
+ #sb-duel .sbd-setup-foe{font-size:1.1rem;padding-right:52px}
+ #sb-duel .sbd-tone{padding:4px 8px}
+ #sb-duel .sbd-tone-text{font-size:.78rem}
+}
 @media (prefers-reduced-motion:reduce){#sb-duel .sbd-fill,#sb-duel .sbd-rail,#sb-duel .sbd-dot{transition:none}}
 #sb-duel.paused .sbd-rails{opacity:.45}
 #sb-duel .sbd-status.paused{color:#9fd0ff}

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 const R=await import(new URL('../game/js/duel/ring-back.mjs',import.meta.url));
 const failed=[];let passed=0;
-function check(name,fn){try{fn();passed++;}catch(e){failed.push(name+': '+e.message.split('\n')[0]);}}
+function check(name,fn){try{fn();passed++;}catch(e){failed.push(name+': '+e.message.split('\n')[0]+(process.env.DEBUG?e.stack:''));}}
 const many=(tier,from=0,count=400)=>{const out=[];for(let seed=1;seed<=count;seed++){const rng=R.makeRng(seed);for(let i=0;i<from;i++)R.generatePhrase(tier,rng,i);out.push(R.generatePhrase(tier,rng,from));}return out;};
 const kinds=p=>p.map(x=>x.kind);
 
@@ -162,5 +162,90 @@ check('Default foe HP per tier and foe.hp override.',()=>{
  assert.equal(R.createDuel({tier:1,foeHp:150}).foeMax,150);
 });
 
+
+// ---------- loadout words and the bell setup card on a tiny fake DOM (no browser)
+const L=R;
+const cjk=/[\u4e00-\u9fff]/;
+check('Loadout words: every engine tone has a bilingual name and duel effect; rows follow owned order and picks.',()=>{
+ assert.deepEqual([...L.TONE_ORDER].sort(),[...R.TONE_IDS].sort());
+ for(const id of R.TONE_IDS)for(const pair of[L.TONE_NAMES[id],L.DUEL_TEXT[id]]){assert.ok(cjk.test(pair[0])&&!cjk.test(pair[1]),id);assert.ok([...pair[0]].length<=16&&pair[1].length<=44,id+' fits a 320px toggle');}
+ assert.match(L.DUEL_TEXT.tide[1],/Perfect/);assert.match(L.DUEL_TEXT.lantern[1],/50/);assert.match(L.DUEL_TEXT.star[1],/3rd chord/);
+ assert.match(L.DUEL_TEXT.gale[1],/one miss per phrase/);assert.match(L.DUEL_TEXT.root[1],/chord.*slower/);assert.match(L.DUEL_TEXT.mirror[1],/marked early.*skipped/);
+ const rows=L.setupRows(['star','tide','bogus','gale'],['gale','root']);
+ assert.deepEqual(rows.map(r=>[r.id,r.on]),[['tide',false],['gale',true],['star',false]],'bell-tones order, only owned, picks on');
+ assert.equal(L.slotLine(1,2,true),'带上铃音 1/2');assert.equal(L.slotLine(2,3,false),'Bell tones 2/3');
+});
+function fakeDom(){
+ const camel=k=>k.replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
+ const matchOne=(e,sel)=>{
+  if(sel[0]==='#')return e.id===sel.slice(1);
+  const m=sel.match(/^([a-z]*)((?:\.[\w-]+)*)(?:\[([\w-]+)="([^"]*)"\])?$/i);if(!m)return false;
+  if(m[1]&&e.tagName!==m[1].toUpperCase())return false;
+  for(const c of m[2].split('.').filter(Boolean))if(!e.classList.contains(c))return false;
+  if(m[3]){const k=m[3];const v=k.startsWith('data-')?e.dataset[camel(k.slice(5))]:e.attrs[k];if(v!==m[4])return false;}
+  return true;
+ };
+ const matches=(e,sel)=>{const parts=sel.trim().split(/\s+/);if(!matchOne(e,parts.pop()))return false;let p=e.parent;
+  while(parts.length&&p){if(matchOne(p,parts[parts.length-1]))parts.pop();p=p.parent;}return!parts.length;};
+ class El{
+  constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.parent=null;this.dataset={};this.attrs={};this.on={};this.style={};this.cls=new Set();this.text='';
+   const self=this;this.classList={add:(...c)=>c.forEach(x=>self.cls.add(x)),remove:(...c)=>c.forEach(x=>self.cls.delete(x)),contains:c=>self.cls.has(c),toggle:(c,f)=>{const on=f===undefined?!self.cls.has(c):!!f;on?self.cls.add(c):self.cls.delete(c);return on;}};}
+  get className(){return[...this.cls].join(' ');} set className(v){this.cls=new Set(String(v).split(/\s+/).filter(Boolean));}
+  get textContent(){return this.text+this.children.map(c=>c.textContent).join('');} set textContent(v){this.children.forEach(c=>c.parent=null);this.children=[];this.text=String(v);}
+  get offsetWidth(){return 0;} get isConnected(){let e=this;while(e.parent)e=e.parent;return e===doc.root;}
+  append(...n){for(const c of n){if(typeof c==='string'){this.text+=c;continue;}c.remove();c.parent=this;this.children.push(c);}}
+  appendChild(c){this.append(c);return c;} replaceChildren(...n){this.children.forEach(c=>c.parent=null);this.children=[];this.text='';this.append(...n);}
+  remove(){if(this.parent){this.parent.children=this.parent.children.filter(c=>c!==this);this.parent=null;}}
+  setAttribute(k,v){this.attrs[k]=String(v);} getAttribute(k){return k in this.attrs?this.attrs[k]:null;}
+  addEventListener(t,fn){(this.on[t]||=[]).push(fn);} removeEventListener(){}
+  fire(t,ev={}){for(const fn of this.on[t]||[])fn({preventDefault(){},stopPropagation(){},timeStamp:0,target:this,...ev});}
+  click(){this.fire('click');} focus(){doc.activeElement=this;}
+  all(){return this.children.flatMap(c=>[c,...c.all()]);}
+  querySelectorAll(sel){return this.all().filter(e=>matches(e,sel));} querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+  closest(sel){let e=this;while(e){if(matches(e,sel))return e;e=e.parent;}return null;}
+ }
+ const doc={root:new El('html'),activeElement:null,createElement:t=>new El(t),getElementById:id=>doc.root.all().find(e=>e.id===id)||null,querySelector:sel=>doc.root.querySelector(sel)};
+ doc.head=new El('head');doc.body=new El('body');doc.root.append(doc.head,doc.body);
+ const win={keys:{},addEventListener(t,fn){(this.keys[t]||=[]).push(fn);},removeEventListener(t,fn){this.keys[t]=(this.keys[t]||[]).filter(f=>f!==fn);},
+  key(type,key,target=doc.body){let prevented=false;const ev={key,target,repeat:false,timeStamp:0,preventDefault(){prevented=true;},stopPropagation(){},stopImmediatePropagation(){}};for(const fn of[...(this.keys[type]||[])])fn(ev);return prevented;}};
+ const raf={n:0};
+ return {doc,win,raf,install(){globalThis.document=doc;globalThis.window=win;globalThis.requestAnimationFrame=()=>++raf.n;globalThis.cancelAnimationFrame=()=>{};},
+  uninstall(){delete globalThis.document;delete globalThis.window;delete globalThis.requestAnimationFrame;delete globalThis.cancelAnimationFrame;}};
+}
+function withDom(fn){const f=fakeDom();f.install();try{return fn(f);}finally{f.uninstall();}}
+function fakeTones(owned,equip,slots=2){
+ const log=[];let eq=[...equip];
+ return {log,slots,tones:owned,picked:()=>[...eq],toggle(id){log.push(id);if(eq.includes(id)){eq=eq.filter(x=>x!==id);return{ok:true};}if(eq.length>=slots)return{ok:false,reason:'full'};eq.push(id);return{ok:true};}};
+}
+check('Setup card: shows foe, slots and one toggle per owned tone; the beat waits; picks go through toggle(); Start runs the picked tones.',()=>withDom(({doc,win,raf})=>{
+ const setup=fakeTones(['tide','gale','star'],['tide']);let ended=null;
+ const h=R.startDuel({host:doc.body,foe:{name:['镜中幻灵','Mirror Wraith']},tier:2,loadout:['root'],setup,onEnd:r=>ended=r});
+ const root=doc.querySelector('#sb-duel');assert.ok(root&&root.dataset.tier==='2');assert.equal(root.querySelectorAll('.sbd-rail').length,4,'rails stay mounted for the bot');
+ const card=root.querySelector('.sbd-setup');assert.ok(card,'card shown');assert.equal(root.dataset.setup,'1');
+ assert.match(card.textContent,/Mirror Wraith/);assert.match(card.querySelector('.sbd-setup-slots').textContent,/Bell tones 1\/2/);
+ const tones=card.querySelectorAll('button.sbd-tone');assert.deepEqual(tones.map(b=>[b.dataset.tone,b.getAttribute('aria-pressed')]),[['tide','true'],['gale','false'],['star','false']]);
+ assert.match(tones[1].textContent,/Forgives one miss per phrase/);
+ const start=card.querySelector('button.sbd-start');assert.ok(start);assert.equal(doc.activeElement,start,'Start has focus');
+ assert.equal(h.state,null,'no duel state before Start');assert.equal(raf.n,0,'the beat has not started');assert.equal(R.isSetupOpen(),true);
+ assert.equal(win.key('keydown','q'),true,'Q is swallowed on the card');assert.equal(h.state,null);
+ card.querySelector('[data-tone="gale"]').click();assert.deepEqual(setup.log,['gale']);
+ assert.equal(root.querySelector('[data-tone="gale"]').getAttribute('aria-pressed'),'true');assert.match(root.querySelector('.sbd-setup-slots').textContent,/2\/2/);
+ root.querySelector('[data-tone="star"]').click();assert.match(root.querySelector('.sbd-setup-note').textContent,/All slots used/);
+ assert.equal(root.querySelector('[data-tone="star"]').getAttribute('aria-pressed'),'false');
+ assert.equal(win.key('keydown','Enter',root.querySelector('[data-tone="tide"]')),false,'Enter on a focused toggle keeps its own click');assert.equal(h.state,null);
+ assert.equal(win.key('keydown','Enter'),true,'Enter elsewhere starts');
+ assert.ok(h.state,'duel state after Start');assert.deepEqual([...h.state.loadout].sort(),['gale','tide'],'the picked tones, not opts.loadout');
+ assert.equal(root.querySelector('.sbd-setup'),null);assert.equal(root.dataset.setup,undefined);assert.equal(raf.n,1,'the beat starts now');assert.equal(R.isSetupOpen(),false);
+ assert.ok(root.querySelectorAll('.sbd-chip').length===2);
+ h.stop();assert.equal(R.isDuelOpen(),false);assert.equal(ended,null);
+}));
+check('Setup card: Start is one tap with the remembered picks; no owned tone means no card.',()=>withDom(({doc,raf})=>{
+ const setup=fakeTones(['tide','mirror'],['mirror']);
+ let h=R.startDuel({host:doc.body,tier:1,setup});doc.querySelector('.sbd-start').click();
+ assert.deepEqual([...h.state.loadout],['mirror']);assert.equal(setup.log.length,0);h.stop();
+ h=R.startDuel({host:doc.body,tier:1,loadout:['tide'],setup:{slots:2,tones:[],picked:()=>[],toggle(){}}});
+ assert.equal(doc.querySelector('.sbd-setup'),null);assert.ok(h.state,'starts at once');assert.deepEqual([...h.state.loadout],['tide']);h.stop();
+ h=R.startDuel({host:doc.body,tier:0,loadout:[]});assert.equal(doc.querySelector('.sbd-setup'),null);assert.ok(h.state);assert.ok(raf.n>=2);h.stop();
+}));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

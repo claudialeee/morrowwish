@@ -2,6 +2,7 @@
 // The foe sings a phrase on 4 bell rails; the player rings it back on the beat.
 // Layout: pure logic first (generatePhrase, judge, bellsFor, createDuel/tick/press — no DOM, node-testable),
 // then the DOM view + input + audio (startDuel). Timing is all performance.now() milliseconds.
+// Before a story duel, opts.setup shows the two-slot bell setup card (loadout words below); the beat waits for Start.
 
 // ---------------------------------------------------------------- constants
 export const RAILS=Object.freeze([
@@ -18,6 +19,44 @@ export const DMG=Object.freeze({perfect:10,good:6,chord:15,miss:12,crack:15,fake
 export const TONE_IDS=Object.freeze(["tide","root","lantern","gale","mirror","star"]);
 const LEN=[[3,3],[3,4],[4,5],[5,6]];
 const SPEED_UP=1.12,ROOT_SLOW=.9;
+
+// ---------------------------------------------------------------- loadout words (GAMEPLAY.md "Loadout")
+// Each line says what the tone does to NOTES in a duel (createDuel/press/tick below), not its arena effect in bell-tones.mjs.
+export const TONE_ORDER=Object.freeze(["tide","mirror","root","lantern","gale","star"]); // bell-tones TONES order
+export const TONE_NAMES=Object.freeze({
+ tide:Object.freeze(["潮音","Tide"]),root:Object.freeze(["根音","Root"]),lantern:Object.freeze(["灯音","Lantern"]),
+ gale:Object.freeze(["风音","Gale"]),mirror:Object.freeze(["镜音","Mirror"]),star:Object.freeze(["星音","Star"])
+});
+export const DUEL_TEXT=Object.freeze({
+ tide:Object.freeze(["完美时，你的猫回 3 点生命","A Perfect heals your cat 3"]),
+ root:Object.freeze(["打出和弦后，下一句放慢","After a chord, the next phrase is slower"]),
+ lantern:Object.freeze(["和弦伤害 +50%","Chords deal +50%"]),
+ gale:Object.freeze(["每句原谅一次失误","Forgives one miss per phrase"]),
+ mirror:Object.freeze(["假音提前标出，躲开还会反伤","Fakes are marked early and pay when skipped"]),
+ star:Object.freeze(["每第 3 个和弦伤害翻倍","Every 3rd chord counts double"])
+});
+export const SETUP_TEXT=Object.freeze({
+ slots:Object.freeze(["带上铃音 {n}/{max}","Bell tones {n}/{max}"]),
+ tap:Object.freeze(["点一下带上或取下，下次会记住","Tap to take or drop. Kept for next time."]),
+ lv5:Object.freeze(["主角 5 级开第 3 格","3rd slot at hero Lv 5"]),
+ full:Object.freeze(["格子满了，先取下一个","All slots used: drop one first"]),
+ save:Object.freeze(["没能保存，请再试一次","Could not save. Try again."]),
+ start:Object.freeze(["开始！","Ring!"]),
+ on:Object.freeze(["已带","On"]),
+ off:Object.freeze(["未带","Off"])
+});
+
+const pick=(pair,zh)=>pair[zh?0:1];
+const fill=(t,vars)=>{for(const k in vars||{})t=t.split("{"+k+"}").join(String(vars[k]));return t;};
+export const knownTones=ids=>[...new Set(Array.isArray(ids)?ids:[])].filter(id=>TONE_ORDER.includes(id));
+export const toneName=(id,zh)=>TONE_NAMES[id]?pick(TONE_NAMES[id],zh):String(id);
+
+// The setup card's model: one row per owned tone (bell-tones order), on when it is picked.
+export function setupRows(owned,picked){
+ const own=knownTones(owned),on=new Set(knownTones(picked));
+ return TONE_ORDER.filter(id=>own.includes(id)).map(id=>({id,on:on.has(id),name:TONE_NAMES[id],duel:DUEL_TEXT[id]}));
+}
+export const slotLine=(n,max,zh)=>fill(pick(SETUP_TEXT.slots,zh),{n,max});
 
 // Small seeded PRNG so a duel (and a retry with the same seed) is reproducible.
 export function makeRng(seed=1){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
@@ -191,12 +230,13 @@ const T={
  win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],retry:["再试","Retry"],paused:["暂停中","Paused"],
  stats:["完美 {p} · 不错 {g} · 失误 {m} · 和弦 {c}","Perfect {p} · Good {g} · Miss {m} · Chords {c}"],
  bells:["铃","bells"],
- tones:{tide:["潮音","Tide"],root:["根音","Root"],lantern:["灯音","Lantern"],gale:["风音","Gale"],mirror:["镜音","Mirror"],star:["星音","Star"]}
+ tones:TONE_NAMES
 };
 const tr=(pair,vars)=>{let t=pair[zh()?0:1];for(const k in vars||{})t=t.replace("{"+k+"}",vars[k]);return t;};
 
 let current=null,cssDone=false,audio=null;
 export function isDuelOpen(){return!!current;}
+export function isSetupOpen(){return!!current?.handle?.setupOpen;}
 
 async function loadAudio(){
  if(audio)return audio;
@@ -212,7 +252,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-1",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-2",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
@@ -224,7 +264,7 @@ export function startDuel(opts={}){
  const foeName=Array.isArray(foe.name)?tr(foe.name):String(foe.name||"");
  const tier=Math.max(0,Math.min(3,opts.tier|0));
  let seed=Number.isFinite(opts.seed)?opts.seed:(Date.now()&0xffffff),attempts=1;
- let s,last=0,raf=0,ended=false,unlocked=false,paused=false,seenTricks=new Set();
+ let s=null,last=0,raf=0,ended=false,unlocked=false,paused=false,seenTricks=new Set(),loadout=opts.loadout||[],setupOpen=false;
  const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
 
  // ---- DOM
@@ -326,7 +366,7 @@ export function startDuel(opts={}){
   bars();
  }
  function input(rail,stamp){
-  if(ended||!s||paused)return;
+  if(ended||!s||paused||setupOpen)return;
   if(!unlocked){unlocked=true;audio?.unlockEcho?.();loadAudio().then(a=>a.unlockEcho?.());}
   const now=performance.now(),t=Number.isFinite(stamp)&&stamp>0&&Math.abs(stamp-now)<500?stamp:now;
   if(s.over)return;
@@ -343,6 +383,8 @@ export function startDuel(opts={}){
   const i=["q","w","e","r"].indexOf(k)>=0?["q","w","e","r"].indexOf(k):["1","2","3","4"].indexOf(k);
   if(e.key==="Tab")return;
   e.stopPropagation();e.stopImmediatePropagation?.();
+  // the setup card: Enter/Space start the duel unless a card button has focus (its own click does it)
+  if(setupOpen&&(e.key==="Enter"||e.key===" ")&&!(e.target?.closest?.(".sbd-setup button"))){e.preventDefault();if(!e.repeat)startFromSetup();return;}
   if(i<0)return; // other keys stay silent for the game but keep their default (Enter/Space on end buttons)
   e.preventDefault();if(e.repeat)return;
   input(i,e.timeStamp);
@@ -374,7 +416,7 @@ export function startDuel(opts={}){
   (res.win?cb:row.firstChild).focus?.({preventScroll:true});
  }
  function begin(){
-  s=createDuel({tier,loadout:opts.loadout,seed,foeHp:foe.hp,now:performance.now()});
+  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now()});
   seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two");
   dots.replaceChildren();counter.textContent="";setStatus(tr(T.ready),"");line.textContent=tr(T.line);line.classList.remove("hint");
   renderChips();bars();
@@ -392,16 +434,49 @@ export function startDuel(opts={}){
   window.removeEventListener("keydown",onKey,true);window.removeEventListener("keyup",onKeyUp,true);
   root.remove();if(current&&current.root===root)current=null;
  }
+ // ---- bell setup card (opts.setup: {slots, tones:[owned ids], picked()->ids, toggle(id)->{ok,reason}})
+ const setup=opts.setup&&typeof opts.setup==="object"?opts.setup:null;
+ let card=null;
+ function showSetup(){
+  setupOpen=true;root.dataset.setup="1";
+  card=el("div","sbd-setup");card.setAttribute("role","dialog");card.setAttribute("aria-label",foeName);
+  const box=el("div","sbd-setup-box");
+  const head=el("div","sbd-setup-foe",foeName);const slotsEl=el("div","sbd-setup-slots");
+  const list=el("div","sbd-setup-list");const note=el("div","sbd-setup-note");note.setAttribute("aria-live","polite");
+  const start=el("button","sbd-btn sbd-start",tr(SETUP_TEXT.start));start.type="button";start.addEventListener("click",startFromSetup);
+  const max=Math.max(1,setup.slots|0||2);
+  function paint(msg){
+   const rows=setupRows(setup.tones,setup.picked?.()||[]),n=rows.filter(r=>r.on).length;
+   slotsEl.textContent=slotLine(n,max,zh())+(max<3?" · "+tr(SETUP_TEXT.lv5):"");
+   list.replaceChildren(...rows.map(r=>{
+    const b=el("button","sbd-tone"+(r.on?" on":""));b.type="button";b.dataset.tone=r.id;b.setAttribute("aria-pressed",String(r.on));
+    b.append(el("span","sbd-tone-name",tr(r.name)+" · "+tr(r.on?SETUP_TEXT.on:SETUP_TEXT.off)),el("span","sbd-tone-text",tr(r.duel)));
+    b.addEventListener("click",()=>{const res=setup.toggle?.(r.id)||{ok:false};
+     paint(res.ok?"":res.reason==="full"?tr(SETUP_TEXT.full):res.reason==="save"?tr(SETUP_TEXT.save):"");
+     list.querySelector('[data-tone="'+r.id+'"]')?.focus?.({preventScroll:true});});
+    return b;}));
+   note.textContent=msg||tr(SETUP_TEXT.tap);
+  }
+  paint("");
+  box.append(head,slotsEl,list,note,start);card.appendChild(box);root.appendChild(card);
+  start.focus?.({preventScroll:true});
+ }
+ function startFromSetup(){
+  if(!setupOpen||ended)return;
+  setupOpen=false;delete root.dataset.setup;
+  const picks=setup?.picked?.();if(Array.isArray(picks))loadout=picks.slice();
+  card?.remove();card=null;go();
+ }
+ function go(){begin();raf=requestAnimationFrame(frame);}
  let pauseText="";
- const handleObj={stop(){if(!ended)cleanup();},state:null,
+ const handleObj={stop(){if(!ended)cleanup();},state:null,get setupOpen(){return setupOpen;},
   pause(){if(ended||paused||s?.over)return;paused=true;root.classList.add("paused");pauseText=status.textContent;setStatus(tr(T.paused),"paused");},
   resume(){if(!paused)return;paused=false;root.classList.remove("paused");if(!ended&&!s?.over)setStatus(pauseText||tr(T.listen),"listen");},
   get paused(){return paused;}};
- begin();
  window.addEventListener("keydown",onKey,true);window.addEventListener("keyup",onKeyUp,true);
  current={root,stop:handleObj.stop,handle:handleObj};
- raf=requestAnimationFrame(frame);
+ if(setup&&Array.isArray(setup.tones)&&setup.tones.length)showSetup();else go();
  return handleObj;
 }
 
-if(typeof window!=="undefined")window.StarbellRingBack={startDuel,isDuelOpen,beatTime,state:()=>current?.handle?.state||null,paused:()=>!!current?.handle?.paused};
+if(typeof window!=="undefined")window.StarbellRingBack={startDuel,isDuelOpen,isSetupOpen,beatTime,state:()=>current?.handle?.state||null,paused:()=>!!current?.handle?.paused};

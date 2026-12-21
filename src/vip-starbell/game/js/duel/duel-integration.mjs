@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-1";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-2";
 export const OPENING_FOE=Object.freeze({name:["星铃的回声","The Starbell's echo"]});
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
 export const OPENING_LINE=Object.freeze(["铃响了，把它敲回去。","The bell rings. Ring it back."]);
@@ -183,9 +183,16 @@ export function watchMenu(doc,ctl,onLeave){
  mo.observe(menu,{attributes:true,attributeFilter:["hidden"],childList:true,subtree:true});sync();
  return()=>{mo.disconnect();menu.querySelectorAll("[data-sb-duel-leave]").forEach(e=>e.remove());};
 }
-export function loadout(){const eq=globalThis.StarbellBellTones?.equipped?.();return Array.isArray(eq)?eq.slice(0,2):[];}
+export function loadout(){const B=globalThis.StarbellBellTones,eq=B?.equipped?.();return Array.isArray(eq)?eq.slice(0,Math.max(2,Number(B?.slots?.())||2)):[];}
+// The two-slot bell setup card before a story duel (ring-back.mjs opts.setup). Picks go through bell-tones
+// toggle(), so they save and come back pre-selected next time. No owned tone (or no tones module): no card.
+export function setupFor(plan,tones,S){
+ if(!plan||plan.kind==="opening"||!tones||typeof tones.owned!=="function"||typeof tones.toggle!=="function")return null;
+ const own=tones.owned(S);if(!Array.isArray(own)||!own.length)return null;
+ return {slots:Number(tones.slots?.(S))||2,tones:[...own],picked:()=>[...(tones.equipped?.(S)||[])],toggle:id=>tones.toggle(id,S)};
+}
 
-// Run one duel over a held battle (the engine injects its own css/ring-back.css). deps: {getEngine, host, State, loadout, setLive}
+// Run one duel over a held battle (the engine injects its own css/ring-back.css). deps: {getEngine, host, State, loadout, setLive, setup(plan,S)}
 export async function runBattleDuel(game,b,deps){
  const S=deps.State?.S,live=on=>deps.setLive?.(on);
  const bail=()=>{releaseBattle(b);live(false);};
@@ -202,7 +209,8 @@ export async function runBattleDuel(game,b,deps){
   if(game.battle===b)resolveBattle(game,b,win,res);else releaseBattle(b);
   deps.later?deps.later(()=>live(false),160):live(false);
  };
- try{ctl=b.__duelCtl=engine.startDuel({host:deps.host(),foe:plan.foe,tier:plan.tier,region:plan.region,loadout:deps.loadout?.()||[],onEnd});}
+ let setup=null;try{setup=deps.setup?.(plan,S)||null;}catch(e){console.warn("Ring Back bell setup skipped",e);}
+ try{ctl=b.__duelCtl=engine.startDuel({host:deps.host(),foe:plan.foe,tier:plan.tier,region:plan.region,loadout:deps.loadout?.()||[],setup,onEnd});}
  catch(e){console.error("Ring Back duel failed to start; playing the arena fight",e);return bail();}
  // Leave through the Menu: stop the duel, then end the real battle the way the classic 撤退 button does.
  const leave=()=>{if(ended)return;ended=true;unwatch();try{ctl?.stop?.();}catch{}
@@ -248,7 +256,8 @@ function install(win){
  doc.documentElement.classList.add("sb-duel");doc.head.append(style);
  const setLive=on=>doc.documentElement.classList.toggle("sb-duel-live",!!on);
  const host=()=>doc.getElementById("stage")||doc.body;
- const deps={getEngine:loadEngine,host,doc,get State(){return win.State;},loadout,setLive,later:(fn,ms)=>win.setTimeout(fn,ms)};
+ const deps={getEngine:loadEngine,host,doc,get State(){return win.State;},loadout,setLive,later:(fn,ms)=>win.setTimeout(fn,ms),
+  setup:(plan,S)=>setupFor(plan,win.StarbellBellTones,S)};
  // 1. Every battle is a duel: hold at creation, plan once the caller has finished setting the battle up.
  const GP=win.Game?.prototype;
  if(GP&&!GP.__duelWrapped){
