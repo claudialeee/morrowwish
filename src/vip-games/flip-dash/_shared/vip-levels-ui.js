@@ -76,6 +76,15 @@ if(typeof start0==="function")window.start=function(){
 function fitBoard(){try{if(!window.matchMedia||!window.matchMedia("(pointer:fine)").matches)return;
  setTimeout(()=>{const cv=document.getElementById("game");if(!cv)return;const r=cv.getBoundingClientRect(),vh=window.innerHeight;
   if(r.height>vh)return;const need=r.bottom>vh-6?r.bottom-vh+6:r.top<0?r.top-6:0;if(need)window.scrollBy(0,need);},40);}catch(e){}}
+// Desktop: the capped canvas leaves empty play area at its sides. A mouse press there is passed on to
+// the canvas (clamped to its edge), so the whole play area still flips as before the cap. Phones keep their own path.
+(function(){let fwd=false;const cvOf=()=>document.getElementById("game"),fine=()=>window.matchMedia&&window.matchMedia("(pointer:fine)").matches;
+ const pass=(type,e)=>{const cv=cvOf();if(!cv)return;const r=cv.getBoundingClientRect();
+  try{cv.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:true,button:e.button,buttons:e.buttons,
+   clientX:Math.max(r.left+1,Math.min(r.right-1,e.clientX)),clientY:Math.max(r.top+1,Math.min(r.bottom-1,e.clientY))}));}catch(_){}};
+ document.addEventListener("pointerdown",e=>{const cv=cvOf();if(!cv||e.target!==cv.parentElement||!fine()||!F.running()||document.documentElement.classList.contains("fd-inline-portrait"))return;
+  e.preventDefault();fwd=true;pass("pointerdown",e);});
+ window.addEventListener("pointerup",e=>{if(!fwd)return;fwd=false;pass("pointerup",e);});})();
 // Show the chosen level (and skin) behind the start card: the engine restarts it at level 1.
 function toEngine(){
  if(F.running()||!engineOk())return;
