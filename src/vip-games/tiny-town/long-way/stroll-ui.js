@@ -39,7 +39,8 @@ const T={
   sub:{en:'Nobody needs you anywhere, ever again.',zh:'再也没人需要你去哪儿了。'},
   classic:{en:'Classic town',zh:'经典小镇'},sunday:{en:'Forever Sunday',zh:'永远的星期天'},
   heroTitle:{en:'Step outside and follow your nose',zh:'出门走走，跟着鼻子走'},
-  heroText:{en:'Nobody in this little seaside town works any more. Smell the bread, hear the gulls, follow whatever pulls you, stay as long as you like, and walk home under the lanterns.',zh:'这个海边小镇已经没人上班了。闻着面包香，听着海鸥叫，被什么吸引就往哪儿走，想待多久就待多久，再踩着灯笼的光回家。'},
+  heroText:{en:'You quit. You took the slow train to the sea, to a little town where nobody works any more. Smell the bread, hear the gulls, follow whatever pulls you, stay as long as you like, and walk home under the lanterns.',zh:'你辞职了，坐慢车来到海边。这个小镇已经没人上班了。闻着面包香，听着海鸥叫，被什么吸引就往哪儿走，想待多久就待多久，再踩着灯笼的光回家。'},
+  heroBack:{en:'The town kept your step warm.',zh:'小镇给你留着台阶上那块暖和的地方。'},
   start:{en:'Step outside',zh:'出门走走'},cont:{en:'Continue · day {d}',zh:'继续 · 第 {d} 天'},
   journal:{en:'📖',zh:'📖'},journalLabel:{en:'Journal',zh:'手记'},journalBtn:{en:'📖 Journal',zh:'📖 手记'},
   menu:{en:'☰',zh:'☰'},menuLabel:{en:'Menu',zh:'菜单'},
@@ -98,7 +99,7 @@ const T={
   tCue:{en:'{g} {h}',zh:'{g} {h}'},
   loadError:{en:'Something went wrong. Reload to continue.',zh:'出了点问题，刷新一下就好。'},
   // evening
-  eveTitle:{en:'Evening · day {d}',zh:'傍晚 · 第 {d} 天'},
+  eveTitle:{en:'Evening · day {d}',zh:'傍晚 · 第 {d} 天'},storyCh:{en:'Chapter {n} · {c}',zh:'第 {n} 章 · {c}'},storyMorning:{en:'Morning · day {d}',zh:'早晨 · 第 {d} 天'},
   eveHomeL:{en:'Home under the lanterns ✓',zh:'踩着灯笼光到家 ✓'},eveHomeNo:{en:'Not home under the lanterns ✗',zh:'没赶上灯笼光 ✗'},eveHomeShort:{en:'Home under the lanterns, but no bonus: savour {n} moments first',zh:'踩着灯笼光到家，但没有奖励：先品味 {n} 个时刻'},
   eveLate:{en:'The night caught you out. You doze off where you are.',zh:'夜深了，你就地打了个盹。'},
   points:{en:'points',zh:'分'},eveSavoured:{en:'Savoured today',zh:'今天品味到的'},eveNone:{en:'Nothing savoured today. Tomorrow smells different.',zh:'今天什么也没品到。明天的味道会不一样。'},
@@ -738,11 +739,17 @@ function clearToasts(){toastQ.length=0;if(toastRoot)toastRoot.innerHTML='';toast
 function openModal(m){releaseAll();clearToasts();modal=m;renderModal();}
 function closeModal(){const was=modal;modal=null;renderModal();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1])showHint(1)}
 function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(name.length).replace(/^\s*[:：]\s*/,'');return txt}
+/* story (story.js): a short chapter tag and one to four short lines; text only */
+function storyOf(kind,a,b){const Y=G.LongWayStory;if(!Y)return null;try{return kind==='morning'?Y.morning(a):Y.evening(a,b)}catch(_){return null}}
+function storyHTML(sy){if(!sy||!arr(sy.lines).length)return '';
+  return '<div class="nz-story" style="margin:0 0 10px">'+(sy.chapter?'<p class="lw-muted" style="margin:0 0 4px;font-weight:700">'+esc(fmt('storyCh',{n:sy.chapter.n,c:tr(sy.chapter.name)}))+'</p>':'')+
+    arr(sy.lines).map((l,i)=>'<p style="margin:0 0 4px;line-height:1.4'+(i?'':';font-size:16px')+'">'+esc(tr(l))+'</p>').join('')+'</div>'}
 function inviteHTML(){
   const inv=S&&S.invite;if(!inv)return '';
+  const am=modal&&modal.first?storyHTML(storyOf('morning',P)):'';
   const pe=personById(inv.person)||{},pl=placeById(inv.place)||{};
   const rw=rewardText(inv.reward);
-  return '<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'💬')+'</div><div>'+
+  return (am?'<p class="lw-eyebrow">'+esc(fmt('storyMorning',{d:((S.dayIndex!=null?S.dayIndex:P.dayIndex)||0)+1}))+'</p>'+am:'')+'<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'💬')+'</div><div>'+
     '<p class="lw-eyebrow">'+esc(t('inviteTitle'))+'</p><h2>'+esc(tr(pe.name)||'')+'</h2>'+
     '<p class="nz-inv-text">'+esc(stripName(tr(inv.text),tr(pe.name)))+'</p>'+
     '<p class="nz-inv-when"><b>'+esc(fmt('inviteWhen',{p:(pl.icon||'')+' '+tr(pl.name),w:t('pod'+partOfDay(inv.from))}))+'</b>'+(rw?' · '+esc(rw):'')+'</p>'+
@@ -751,7 +758,7 @@ function inviteHTML(){
 }
 function eveningHTML(){
   const m=eve||{};const firsts=new Set(arr(m.firsts).map(idOf));const sav=arr(m.savoured).map(idOf);
-  let h='<p class="lw-eyebrow">'+esc(fmt('eveTitle',{d:(+m.day||0)+1}))+'</p>'+
+  let h='<p class="lw-eyebrow">'+esc(fmt('eveTitle',{d:(+m.day||0)+1}))+'</p>'+storyHTML(storyOf('evening',Object.assign({dayIndex:+m.day||0},m),P))+
     '<div class="lw-score"><strong>★ '+esc(m.points!=null?Math.round(m.points):0)+'</strong> '+esc(t('points'))+'</div>';
   h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):m.homeShort?fmt('eveHomeShort',{n:m.needSavours||2}):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
     '<li>'+esc(fmt('eveCombo',{n:m.bestCombo||0}))+'</li><li>'+esc(m.invite&&m.invite.done?t('eveInviteOk'):t('eveInviteNo'))+'</li></ul>';
@@ -792,7 +799,8 @@ function renderModal(){
 /* ---------- screens ---------- */
 function renderTitle(){
   return '<section class="lw-panel lw-hero nz-hero"><img class="lw-backdrop" src="'+SCENE+'" alt="" aria-hidden="true"><div class="lw-hero-in">'+
-    '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc(t('heroText'))+'</p>'+
+    (P&&G.LongWayStory?'<p class="lw-eyebrow">'+esc(tr(G.LongWayStory.title(P)))+'</p>':'')+
+    '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc(t('heroText'))+'</p>'+(P?'<p>'+esc(t('heroBack'))+'</p>':'')+
     '<ul class="lw-how"><li>'+esc('👃 🎵 ✨ '+(lang()==='zh'?'地图上的线索会慢慢变浓。':'Cues grow on the map. Follow one.'))+'</li><li>'+esc('🧘 '+(lang()==='zh'?'站着不动，或坐下看看，就能品味那一刻。':'Stand still, or sit and gaze, to savour a moment.'))+'</li><li>'+esc('🏮 '+(lang()==='zh'?'灯笼亮着的时候回家。':'Get home while the lanterns are lit.'))+'</li><li>'+esc('×2 '+(lang()==='zh'?'品味完一个，一个半小时内去品味另一种感觉，连击就会涨。分数旁的小标签会倒计时。':'Savour a different sense next, starting within an hour and a half, and the combo grows. The chip by your score counts down.'))+'</li></ul>'+
     '<div class="lw-actions">'+btn('start',P?fmt('cont',{d:P.dayIndex+1}):t('start'),'primary')+(P?btn('journal',t('journalBtn')):'')+'</div></div></section>';
 }
