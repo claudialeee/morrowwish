@@ -722,8 +722,8 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
   ['阿涛','渡船船长','阿涛咧嘴笑：“乘客们要围着看了！”','阿涛压了压帽檐：“我下趟船再来。”'],
   ['林姐','咖啡馆老板','林姐眉开眼笑：“放在店里窗边正合适。”','林姐笑着说：“窗边的位置给你留着。”'],
   ['艾薇','港口画家','艾薇拿起画笔：“大家别动哦！”','艾薇合上画本：“那改天吧。”']]});
-Object.assign(T.en,{gSwapNow:'Out of food! A passer-by will swap {n} food for a spare fish: tap a spare.',gSwapTag:'Swap: +{n} food?',gSwapDone:'Swapped: +{n} food. Feed the fish marked →.',gSwapPop:'+{n} food'});
-Object.assign(T.zh,{gSwapNow:'鱼食用完了！路过的人愿意拿 {n} 颗鱼食换一条备用鱼：点一条备用鱼。',gSwapTag:'换 {n} 颗鱼食？',gSwapDone:'换好了：鱼食 +{n}。先喂标着 → 的鱼。',gSwapPop:'鱼食 +{n}'});
+Object.assign(T.en,{gWhySwap:'Rescued with a food swap: 1 star at most. Save food for the fish marked → to earn more.',gSwapNow:'Out of food! A passer-by will swap {n} food for a spare fish (1 star at most): tap a spare.',gSwapTag:'Swap: +{n} food?',gSwapDone:'Swapped: +{n} food. Feed the fish marked →.',gSwapPop:'+{n} food'});
+Object.assign(T.zh,{gWhySwap:'靠换鱼食救了场：最多 1 星。把鱼食留给标着 → 的鱼，才能拿更多星。',gSwapNow:'鱼食用完了！路过的人愿意拿 {n} 颗鱼食换一条备用鱼（最多 1 星）：点一条备用鱼。',gSwapTag:'换 {n} 颗鱼食？',gSwapDone:'换好了：鱼食 +{n}。先喂标着 → 的鱼。',gSwapPop:'鱼食 +{n}'});
 Object.assign(T.en,{gRush:'Last 20 s: the fish get hungry faster!',gRushPop:'Hungry rush!',gFinale:'High tide! Every fish is hungry at once!',gFinalePop:'High tide!'});
 Object.assign(T.zh,{gRush:'最后 20 秒：鱼饿得更快了！',gRushPop:'饿得更快了！',gFinale:'大潮来了！所有鱼一下子都饿了！',gFinalePop:'大潮！'});
 Object.assign(T.en,{gBudget:'needs {k} · {s} spare',gBudgetShort:'needs {k} · short {n}',gBudgetN:'{s} spare',gBudgetShortN:'short {n}'});
@@ -906,14 +906,15 @@ function gWhy(r,{c1,c2,c3,bell,e}){const l=L(),fb=e.fedBy||{need:0,ready:0,spare
   if(e.dryT!=null)return tr(l.gWhyFood,{t:mmss(e.dryT),a:away,w:r.wasted,o:g.overfed,n:left});
   if(r.cfg.order.water&&!gOrderState(r).waterOk&&!left)return tr(l.gWhyMud,{w:gWaterNow(r),k:r.sulks,o:g.overfed,m:r.wasted});
   return tr(l.gWhyTime,{n:left});}
+ if(!c2&&e.swaps)return l.gWhySwap;
  if(!c2)return tr(l.gWhyMud,{w:gWaterNow(r),k:r.sulks,o:g.overfed,m:r.wasted});
  if(!c3)return tr(l.gWhyBonus[r.cfg.bonus],{k:r.sulks,t:Math.max(0,Math.floor(e.filledLeft)),w:gWaterNow(r)});
  return '';}
 growEnd=(r,reason)=>{
  const g=growData(),s=gOrderState(r),e=r.ext.growDays||{filledLeft:-1},bell=reason==='time';
- const c1=bell&&s.filled,c2=c1&&gWaterNow(r)>=70;
+ const c1=bell&&s.filled,c2=c1&&!e.swaps&&gWaterNow(r)>=70;// a day rescued by a food swap earns 1 star at most
  const bonusOk={nosulk:r.sulks===0,spare:e.filledLeft>=G_SPARE,water90:gWaterNow(r)>=90,rare:r.fish.some(f=>f.stage>=3)}[r.cfg.bonus];
- const c3=c1&&!!bonusOk,st=(c1?1:0)+(c2?1:0)+(c3?1:0);
+ const c3=c1&&!e.swaps&&!!bonusOk,st=(c1?1:0)+(c2?1:0)+(c3?1:0);
  g.days[r.index]=Math.max(g.days[r.index],st);
  const bst=gBestRecord(r,g,st);
  const fresh=[];for(const f of r.fish)if(f.stage>=2)for(const sg of f.stage>=3?[2,3]:[2]){const k=f.type+'-'+sg+'-'+r.cfg.place;if(!g.album.includes(k)){g.album.push(k);fresh.push(k);}}
