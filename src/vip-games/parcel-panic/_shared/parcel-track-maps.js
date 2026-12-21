@@ -18,7 +18,7 @@ TRACK.MAPS=[
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:2.1,colours:[0,1,2],express:0.1,mystery:0,expressTime:14},spawns:["A"]},
+  parcels:{count:26,gap:2.6,colours:[0,1,2],express:0.1,mystery:0,expressTime:14},spawns:["A"]},
 
  {id:"m3",target:1100,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},
@@ -63,7 +63,7 @@ TRACK.MAPS=[
   edges:[["A","S1"],["S1","P1"],["P1","SC"],["SC","P2"],["P2","J"],
    ["S1","F1",{fast:true}],["F1","F2",{fast:true}],["F2","J",{fast:true}],
    ["J","S2"],["S2","L2"],["L2","T0"],["S2","S3"],["S3","T1"],["S3","R3"],["R3","T2"]],
-  parcels:{count:28,gap:2.2,colours:[0,1,2],express:0.2,mystery:0.15,expressTime:15},spawns:["A"]},
+  parcels:{count:28,gap:2.6,colours:[0,1,2],express:0.2,mystery:0.04,expressTime:15},spawns:["A"]},
 
  {id:"m7",target:1150,name:{en:"Two Chutes",zh:"双入口"},
   tip:{en:"Two chutes feed one belt. Watch both before you flip.",zh:"两个入口汇入同一条传送带，两边都看好再拨。"},
@@ -75,7 +75,7 @@ TRACK.MAPS=[
    T0:truck(1,11,0,4,5),T1:truck(3,11,1,4,5),T2:truck(5,11,2,4,5)},
   edges:[["A","S1"],["S1","N1"],["N1","T0"],["S1","J"],["B","S2"],["S2","J"],["S2","N2"],["J","S3"],
    ["S3","N2"],["N2","T2"],["S3","S4"],["S4","N1"],["S4","T1"]],
-  parcels:{count:30,gap:1.9,colours:[0,1,2],express:0.12,mystery:0,expressTime:15},spawns:["A","B"]},
+  parcels:{count:30,gap:2.15,colours:[0,1,2],express:0.12,mystery:0,expressTime:15},spawns:["A","B"]},
 
  {id:"m8",target:1050,name:{en:"Rush Hour",zh:"高峰时段"},
   tip:{en:"Everything at once. Plan two boxes ahead.",zh:"所有机关一起上，提前想好后面两个包裹。"},
