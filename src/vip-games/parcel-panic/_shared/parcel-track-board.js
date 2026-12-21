@@ -156,14 +156,14 @@ function createMode(api){
   return !g.P?t().keys:t().flip;
  }
  function hud(g){
-  const s=sim.state,pl=g.pl,head=dayLabel()+" · "+L(map.name)+" · "+(s.delivered|0)+"/"+(s.total|0);
+  const s=sim.state,pl=g.pl,head=dayLabel()+" · "+L(map.baseName||map.name)+" · "+(s.delivered|0)+"/"+(s.total|0);
   const sub=t().returns+" "+(s.returns|0)+"/"+(s.maxReturns||5)+" · "+t().score+" "+Math.floor(s.score||0)+(map.target?" · "+t().target+" "+map.target:"");
   if(g.P){box(30,18,480,61,pl.head,15,pl.headEdge);fit(270,40,head,20,pl.text,456);fit(270,64,sub,14,pl.sub,456);
    fit(270,930,status(g),17,pl.sub,500);return;}
   // Side columns, public parcel boxes and text only. Left: the next parcels to enter, then returns, streak, express and score.
   // Right: the day header, the truck list, the sidings and the current hint.
   const rx=855;box(764,12,184,128,pl.head,15,pl.headEdge);
-  fit(rx,34,dayLabel(),15,pl.sub,168);fit(rx,60,L(map.name),20,pl.text,168);fit(rx,96,(s.delivered|0)+"/"+(s.total|0),30,pl.text,168);
+  fit(rx,34,dayLabel(),15,pl.sub,168);fit(rx,60,L(map.baseName||map.name),20,pl.text,168);fit(rx,96,(s.delivered|0)+"/"+(s.total|0),30,pl.text,168);
   fit(rx,124,t().delivered,13,pl.sub,168);
   let y=34;const lx=105,next=sim.upcoming?sim.upcoming(4):[],more=Math.max(0,(s.total|0)-(s.spawned|0)-next.length);
   txt(lx,y,t().next,15,pl.sub);y+=40;

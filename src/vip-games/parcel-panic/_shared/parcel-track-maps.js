@@ -101,7 +101,7 @@ TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let s
  return sc;};
 TRACK.dailyMap=seed=>{const str=String(seed||"");let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
  const base=TRACK.MAPS[2+h%6],P=base.parcels,count=P.count+6;
- const m={...base,id:"daily-"+str,daily:true,base:base.id,name:{en:"Daily Route · "+base.name.en,zh:"每日线路 · "+base.name.zh},
+ const m={...base,id:"daily-"+str,daily:true,base:base.id,baseName:base.name,name:{en:"Daily Route · "+base.name.en,zh:"每日线路 · "+base.name.zh},
   parcels:{...P,count,gap:+(P.gap*0.92).toFixed(2),express:Math.max(P.express||0,0.12)}};
  // The target sits as far above a perfect no-early-call day as the base day's target does.
  m.target=Math.ceil((TRACK.perfectScore(m)+base.target-TRACK.perfectScore(base))/10)*10;return m;};
