@@ -614,7 +614,9 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   const nearest=(x,y,k)=>{const d=Math.hypot(fs[k].x-x,fs[k].y-y);return fs.every((g,j)=>j===k||Math.hypot(g.x-x,g.y-y)>d);};
   // free: clear of every tag/pop already placed and off every other fish's body (so a tag never sits on a neighbour)
   const onBody=(x,y,hw,k)=>fs.some((g,j)=>j!==k&&Math.abs(g.x-x)<hw+g.size*.8&&Math.abs(g.y-y)<g.size*.45+6);
-  const free=(x,y,hw,k)=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13)&&(k==null||!onBody(x,y,hw,k));
+  // and off every hunger bubble on show (drawn by the shared fish art about size+10 px above the fish, its number to the right)
+  const bub=fs.map(f=>f.wait===0?{x:f.x+8,y:f.y-f.size-10,hw:28}:null).filter(Boolean);
+  const free=(x,y,hw,k)=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13)&&!bub.some(b=>Math.abs(b.x-x)<b.hw+hw&&Math.abs(b.y-y)<20)&&(k==null||!onBody(x,y,hw,k));
   for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){const f=fs[k],ro=roles&&roles[k];
    const role=ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'',full=tagText(f)+role,s0=f.stage||0;
    const short=ro&&ro.kind==='need'?tr(l.growTagFmt,{s:'',n:f.growth||0,m:GROW_AT[s0+1]}).trim()+role:ro&&ro.kind==='ready'?role.replace(/^\s*·\s*/,''):s0>=3?l.growTags[3]:'';
@@ -625,7 +627,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
     if(done)break;}
    // An order fish always keeps its tag: with no clear spot it goes on the fish itself, which no neighbour is nearer to.
    if(!done&&ro&&ro.kind==='need'){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),y=f.y;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=rc.need;c.fillText(t,x,y);}}
-  lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));
+  lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));lastBub=bub.map(b=>({x:Math.round(b.x),y:Math.round(b.y),hw:b.hw}));
   // A fish's pop ("Hungry! Algae!", "Young!", "Sulking") follows its fish for 0.9 s and takes the first spot clear of every tag
   // and earlier pop (above the fish, higher, then beside); with no clear spot it waits a frame rather than print over a tag.
   const now=performance.now();gPops=gPops.filter(q=>now-q.t0<900&&fs[q.k]);lastPops=[];c.font='900 14px ui-rounded,system-ui,sans-serif';
@@ -635,7 +637,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
     lastPops.push({t:q.text,k:q.k,x:Math.round(x),y:Math.round(y),hw:Math.round(hw)});break;}}
   c.restore();});
  // addPop's fish pops in a grow run: tie the pop to the fish it was raised over (within 70 px), else leave it to the tank.
- let gPops=[],lastPops=[];
+ let gPops=[],lastPops=[],lastBub=[];
  growPop=(x,y,text,bad)=>{const fs=run.fish;let k=-1,d=70;fs.forEach((f,i)=>{const e=Math.hypot(f.x-x,f.y-f.size-y);if(e<d){d=e;k=i;}});
   if(k<0)return false;gPops=gPops.filter(q=>q.k!==k);gPops.push({k,text,bad,t0:performance.now()});return true;};
  if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growCore:{
@@ -647,7 +649,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   feedFish:i=>{const f=run?.fish[i];if(!f||state!=='playing')return false;feed(f,{x:f.x,y:f.y,type:f.type});return true;},
   trade:()=>tradeToggle(),
   state:()=>{const g=G();return {armed:!!g&&g.armed,trades:g?g.trades:0,traded:g?g.traded:0,left:g?tradesLeft(g):0,overfed:g?g.overfed:0,
-   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags],placed:lastPlaced.map(q=>({...q})),pops:lastPops.map(q=>({...q}))};}}});
+   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags],placed:lastPlaced.map(q=>({...q})),pops:lastPops.map(q=>({...q})),bubbles:lastBub.map(q=>({...q}))};}}});
 }
 // ======== end grow: core ========
 // ======== grow: days (visitors, orders, stars, map, album, unlocks) ========
