@@ -33,9 +33,9 @@ function openingEncounter(api){
  for(const b of [next,close])b.type="button";next.className="cb-encounter-next res-visible-next";close.className="cb-encounter-leave";copy.setAttribute("aria-live","polite");
  controls.append(next,close);body.append(name,copy,controls);panel.append(art,body);root.append(panel);const skip=document.createElement("button");skip.type="button";skip.className="res-skip-top";root.append(skip);let step=0;
  const lines=[
- ["陌生猫","Stranger","……你醒了。","…You're awake.","继续","Continue"],
  ["你","You","刚才是你回的铃吗？我只摇了一下，却响了两声。","Was that you ringing back? I rang once, but it rang twice.","继续","Continue"],
- ["暮铃","Luna","……风吹的吧。我叫暮铃，路过这里。","…Probably the wind. I'm Luna. Just passing through.","继续","Continue"],
+ ["陌生猫","Stranger","……你醒了。……风吹的吧。","…You're awake. …Probably the wind.","继续","Continue"],
+ ["暮铃","Luna","我叫暮铃，路过这里。","I'm Luna. Just passing through.","继续","Continue"],
  ["你","You","我在这儿醒来，连自己是谁都想不起来。你认识我吗？","I woke up here and can't even remember who I am. Do you know me?","继续","Continue"],
  ["暮铃","Luna","……（轻点两下铃坠）不认识。山谷那边是风铃镇，那儿也许有猫认得你。","…(two taps on her pendant) No. Windchime Town is across the valley. Someone there might know you.","继续","Continue"],
  ["暮铃","Luna","我也往那边走。顺路。花园里有块鱼饼，带上吧。","I'm heading that way too. It's on my way. There's a fish cake in the garden. Take it.","告别","Say goodbye"]
