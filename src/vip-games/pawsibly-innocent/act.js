@@ -36,8 +36,8 @@ const CHORES=[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dw
 const SHELF=[[3,3],[4,3],[6,4],[2,1]]; // two on the counter (#), one on each sofa arm (S); plus the room's own vase on the floor
 const FLOOR_ITEMS=[[8,0],[4,6]]; // two more floor vases (existing vaseDraw), so a room has 11 mischief targets
 // Tuning (all of it wants a real playtest; see the report).
-const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:20,riseMove:45,jump:30,drain:6.5,
- time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2000,3200,4400],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,doubtRearm:3,evidence:1.3,evidenceMul:2};
+const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:15,riseMove:45,jump:30,drain:6.5,
+ time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2000,3200,4400],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,wary:.2,waryMax:2,evidence:1.3,evidenceMul:2};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
 en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct:"Caught in the act!",evidence:"Right next to the mess!",score:"Score",suspicion:"Suspicion",time:"Time",
@@ -226,7 +226,7 @@ function fresh(){
  const o={...human,ang:CHORES[0].face*DEG,mode:"walk",stop:0,path:[],t:0,phase:0,base:0,noise:null};
  s={room,index:ROOM,scene:SCENES[ROOM],grid,night:false,lightTurns:0,cat:{...cat,vx:0,vy:0},start:{...cat},owner:o,items,fish,boxes,door,
   susp:0,seen:false,pending:null,unseenT:9,jumped:false,bang:-9,combo:1,clean:true,score:0,time:0,started:false,done:false,result:null,
-  noises:[],pops:[],spot:null,doubt:0,evidenceSaid:false,searched:false,broken:0,got:0,walked:0,stepT:0,innocentSince:0,wasInnocent:true,events:[]};
+  noises:[],pops:[],spot:null,doubt:0,sightings:0,evidenceSaid:false,searched:false,broken:0,got:0,walked:0,stepT:0,innocentSince:0,wasInnocent:true,events:[]};
  o.path=bfs(tileOf(o),CHORES[0]);input.drag=null;input.keys.clear();fx=[];
  return s;
 }
@@ -312,9 +312,8 @@ function landmark(p){let best=null,bd=1.6;const consider=(x,y,key)=>{const d=Mat
  for(const b of s.boxes)consider(b.x+.5,b.y+.5,"box");consider(s.door.x+.5,s.door.y+.5,"door");
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(s.grid[y][x]==="S")consider(x+.5,y+.5,"sofa");if(s.grid[y][x]==="#")consider(x+.5,y+.5,"counter")}return best}
 function nearEvidence(){return s.items.some(it=>(it.state==="broken"||it.state==="fall")&&Math.hypot(it.x-s.cat.x,it.y-s.cat.y)<CFG.evidence)}
-// The doubt starts over only after the cat has been out of sight for CFG.doubtRearm s: a look-around sweep that flicks across a
-// sitting cat is one doubt, not one per pass.
-function spotted(){if(s.unseenT>CFG.doubtRearm)s.doubt=0;s.searched=false;s.evidenceSaid=false;s.combo=1;s.clean=false;s.bang=s.time;s.pending=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};audio("spotted");s.events.push({type:"spotted",t:s.time})}
+// Every sighting is a new doubt, and the owner grows warier: each sighting raises the sitting rise by CFG.wary (up to CFG.waryMax x).
+function spotted(){s.sightings++;s.doubt=0;s.searched=false;s.evidenceSaid=false;s.combo=1;s.clean=false;s.bang=s.time;s.pending=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};audio("spotted");s.events.push({type:"spotted",t:s.time})}
 function update(dt){if(!s||s.done)return;
  for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);for(const p of s.pops)p.t+=dt;s.pops=s.pops.filter(p=>p.t<1.1);
  if(!s.started)return;
@@ -336,8 +335,10 @@ function update(dt){if(!s||s.done)return;
  if(!seen&&s.seen&&s.susp>=CFG.search&&s.lastSeen&&!s.searched){s.searched=true;search(s.lastSeen.x,s.lastSeen.y)}if(seen)s.lastSeen={x:s.cat.x,y:s.cat.y};s.unseenT=seen?0:s.unseenT+dt;s.seen=seen;
  if(s.pending!==null){if(sit)s.pending=null;else{s.pending+=dt;if(s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.susp+=CFG.jump;addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time})}}}
  // Sitting innocently next to a broken (or falling) item is not very convincing: suspicion rises CFG.evidenceMul times faster.
- // Once the doubt is over the owner believes the sitting cat (no more rise until the next sighting).
- if(seen){if(sit){const ev=nearEvidence();if(s.doubt<CFG.doubt)s.susp+=CFG.riseSit*(ev?CFG.evidenceMul:1)*dt;if(ev&&!s.evidenceSaid){s.evidenceSaid=true;addPop(s.cat.x,s.cat.y-.6,tr("evidence"),"#ae3e60");s.events.push({type:"evidence",t:s.time})}if(!s.wasInnocent)audio("meow")}else if(s.pending===null)s.susp+=CFG.riseMove*dt}
+ // Sitting seen: suspicion rises during the doubt (CFG.evidenceMul times faster next to a broken item), then the owner
+ // believes the cat until the next sighting. The evidence line shows only while that faster rise applies.
+ if(seen){if(sit){const ev=nearEvidence(),wary=Math.min(CFG.waryMax,1+CFG.wary*Math.max(0,s.sightings-1));
+  const doubting=s.doubt<CFG.doubt;if(doubting)s.susp+=CFG.riseSit*wary*(ev?CFG.evidenceMul:1)*dt;if(ev&&doubting&&!s.evidenceSaid){s.evidenceSaid=true;addPop(s.cat.x,s.cat.y-.6,tr("evidence"),"#ae3e60");s.events.push({type:"evidence",t:s.time})}if(!s.wasInnocent)audio("meow")}else if(s.pending===null)s.susp+=CFG.riseMove*dt}
  else s.susp=Math.max(0,s.susp-CFG.drain*dt);
  s.wasInnocent=sit;if(seen&&s.spot)s.spot.moving=!sit;
  if(s.susp>=100){s.susp=100;finish("caught");return}

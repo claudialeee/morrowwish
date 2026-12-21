@@ -184,10 +184,22 @@ check('the doubt: seen sitting, the owner stops and stares for cfg.doubt s while
  const after=s.susp;assert.ok(Math.abs(after-C.riseSit*C.doubt)<2,'about riseSit x doubt during the stare: '+after.toFixed(1));
  assert.equal(o.watch,false,'then the owner shrugs');g.test.step(2);assert.ok(s.seen,'still in the cone');assert.ok(Math.abs(s.susp-after)<.01,'and believed: no further rise while sitting: '+s.susp.toFixed(1));
 });
-check('one doubt per look-around: a sitting cat seen again within cfg.doubtRearm s is not doubted again; after a longer break it is',()=>{
- const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(C.doubt+.3);const a=s.susp;
- place(g,9.5,6.5);g.test.step(1);place(g,4.5,0.5);g.test.step(1);assert.ok(s.susp<=a+.01,'flicked out for 1 s and back: no new doubt ('+a.toFixed(1)+' -> '+s.susp.toFixed(1)+')');
- place(g,9.5,6.5);g.test.step(C.doubtRearm+.5);const b=s.susp;place(g,4.5,0.5);g.test.step(.6);assert.ok(s.susp>b+5,'after '+(C.doubtRearm+.5)+' s away the owner doubts again ('+b.toFixed(1)+' -> '+s.susp.toFixed(1)+')');
+check('the owner grows warier: every sighting is a new doubt, and each one rises cfg.wary faster (up to cfg.waryMax), so freezing on sight is not free',()=>{
+ const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,2.5,0.5,0);const cost=[];
+ for(let i=0;i<8;i++){place(g,9.5,6.5);g.test.step(C.rearm+.2);s.susp=0;place(g,4.5,0.5);g.test.step(C.doubt+.3);cost.push(s.susp)}
+ const want=k=>C.riseSit*C.doubt*Math.min(C.waryMax,1+C.wary*k);
+ for(let k=0;k<cost.length;k++)assert.ok(Math.abs(cost[k]-want(k))<2.5,'sighting '+(k+1)+' costs '+cost[k].toFixed(1)+', want about '+want(k).toFixed(1));
+ assert.ok(cost[3]>cost[0]*1.4,'the 4th sighting costs clearly more than the 1st');
+ const h=boot();const t2=h.s();start(h);pin(h,2.5,0.5,0);for(let i=0;i<8&&!t2.done;i++){place(h,9.5,6.5);h.test.step(C.rearm+.2);place(h,4.5,0.5);h.test.step(C.doubt+.3)}
+ assert.equal(t2.done,true,'eight quick freezes in view, back to back, get the cat caught');
+});
+check('the evidence line shows only while the faster rise applies (not once the owner believes the cat)',()=>{
+ const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,2.5,0.5,0);const it=s.items[0];it.state='broken';it.x=5;it.y=.6;
+ place(g,4.5,0.5);g.test.step(C.doubt+.5);assert.equal(s.events.filter(e=>e.type==='evidence').length,1,'one line during the doubt');
+ const a=s.susp;g.test.step(1);assert.ok(Math.abs(s.susp-a)<.01,'believed: no rise after the doubt even by the mess');assert.equal(s.events.filter(e=>e.type==='evidence').length,1,'and no new line');
+ // seen again soon after (out of view for 0.7 s): every evidence line must come with a real rise
+ for(let i=0;i<3;i++){place(g,9.5,6.5);g.test.step(.7);const b=s.susp,n=s.events.filter(e=>e.type==='evidence').length;s.susp=Math.min(s.susp,40);const b2=s.susp;place(g,4.5,0.5);g.test.step(.5);
+  const said=s.events.filter(e=>e.type==='evidence').length>n;if(said)assert.ok(s.susp>b2+5,'an evidence line on re-sighting '+(i+1)+' but suspicion '+b2.toFixed(1)+' -> '+s.susp.toFixed(1))}
 });
 check('evidence: sitting seen next to a broken item rises cfg.evidenceMul times faster and says so',()=>{
  const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,2.5,0.5,0);place(g,4.5,0.5);
