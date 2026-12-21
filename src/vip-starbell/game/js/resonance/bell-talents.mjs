@@ -8,15 +8,15 @@ export const PATHS=Object.freeze([
   {id:"quick-chord",name:["连响","Quick Chord"],text:["连续 2 次回响就成和弦（原来 3 次），和弦给 70 点必杀能量。","A chord after 2 chained echoes (was 3); a chord gives 70 ultimate."],luna:[["两声就够了，别贪。","Two is enough. Don't be greedy."],["我们以前一呼一应，两声就够。","We only ever needed two notes: one call, one answer."]]},
   {id:"riposte",name:["回响反击","Echo Riposte"],text:["完美回响再打掉守卫 12% 生命，并让它的下一招晚 1.2 秒。冷却 10 秒。","A perfect echo also deals 12% of the guardian's HP and delays its next attack by 1.2 s. 10 s cooldown."],luna:[["它怎么打过来，就怎么还回去。","Send it back the way it came."],["这一招，还是你教我的。","You're the one who taught me this."]]}]},
  {id:"ward",name:["护铃","Ward"],color:"#9fd6c8",talents:[
-  {id:"shroud",name:["铃罩","Bell Shroud"],text:["回响后，场上两只猫得到 3 秒护罩。冷却 6 秒。","After an echo, both cats on the field get a 3 s ward. 6 s cooldown."],luna:[["铃响的地方，坏东西靠不近。","Where the bell rings, bad things keep away."],["那只铃，我是照着护身符做的。","I made that bell like a charm, to keep you safe."]]},
-  {id:"steady-ear",name:["稳音","Steady Ear"],text:["回响判定晚一点也算，多出 50 毫秒。","Echoes count a little later: +50 ms on the late side."],luna:[["别急，听完再答。","Don't rush. Hear it out, then answer."],["你总是答得太急。我就把它调慢了一点。","You always answered too fast. So I tuned it a touch slower."]]},
-  {id:"last-toll",name:["守铃","Last Toll"],text:["每只猫每场一次：倒下时留 1 点生命，并无敌 1.5 秒。","Once per cat per battle: a knockout leaves 1 HP and 1.5 s of invulnerability."],luna:[["铃还在响，就别倒下。","While the bell still rings, don't fall."],["我说过，铃响一天，我就守一天。","I said it: as long as the bell rings, I'll keep watch."]]},
-  {id:"soothing",name:["安魂","Soothing Peal"],text:["每次回响，场上两只猫各回 5% 生命。","Each echo heals both cats on the field for 5%."],luna:[["好听的铃声，能让人喘口气。","A good ring lets you catch your breath."],["你累的时候，我就摇这一声。","When you were tired, I rang this one for you."]]}]},
+  {id:"shroud",name:["铃罩","Bell Shroud"],text:["回响后，场上两只猫得到 3 秒护罩。冷却 6 秒。","After an echo, both cats on the field get a 3 s ward. 6 s cooldown."],luna:[["铃响的地方，坏东西靠不近。","Where the bell rings, bad things keep away."],["这只铃，我是照着护身符做的。","I made this bell like a charm, to keep you safe."]]},
+  {id:"steady-ear",name:["稳音","Steady Ear"],text:["回响判定晚一点也算，多出 50 毫秒。","Echoes count a little later: +50 ms on the late side."],luna:[["别急，听完再答。","Don't rush. Hear it out, then answer."],["你摇铃总是太急。我就教你，先听完再摇。","You always rang too fast. So I taught you to hear it out first."]]},
+  {id:"last-toll",name:["守铃","Bellwatch"],text:["每只猫每场一次：倒下时留 1 点生命，并无敌 1.5 秒。","Once per cat per battle: a knockout leaves 1 HP and 1.5 s of invulnerability."],luna:[["铃还在响，就别倒下。","While the bell still rings, don't fall."],["我说过，铃响一天，我就守一天。","I told you: as long as the bell rings, I'll keep watch."]]},
+  {id:"soothing",name:["抚音","Soothing Peal"],text:["每次回响，场上两只猫各回 5% 生命。","Each echo heals both cats on the field for 5%."],luna:[["好听的铃声，能让你喘口气。","A good ring lets you catch your breath."],["你累的时候，我就回这一声。","When you were tired, I answered with this one."]]}]},
  {id:"harmony",name:["合铃","Harmony"],color:"#c7b4f0",talents:[
   {id:"two-voices",name:["双声","Two Voices"],text:["伙伴专长每场能用两次；回响后，下一下攻击多 40% 伤害。","Companion talents can fire twice per battle; the next hit after an echo deals +40%."],luna:[["一只铃响不远，两只就不一样了。","One bell doesn't carry far. Two is different."],["以前我们俩，总是一个摇、一个答。","Back then, one of us rang and the other answered."]]},
   {id:"in-tune",name:["同频","In Tune"],text:["场上两只猫生命都在一半以上时，伤害 +12%。","While both cats on the field are above half HP, they deal 12% more."],luna:[["音对上了，力气也对上了。","When the notes match, so does the strength."],["我们以前就是这样，一个眼神就够。","That's how we were. One look was enough."]]},
-  {id:"chorus",name:["合鸣","Chorus"],text:["和弦时，伙伴专长可以再用一次，两只猫各回 10% 生命。","A chord lets companion talents fire again and heals the pair 10%."],luna:[["大家一起响，才叫合鸣。","It's only a chorus when everyone rings."],["六座古铃一起响的那天，你笑了。","The day all six bells rang together, you laughed."]]},
-  {id:"one-heart",name:["双铃一心","One Heart"],text:["每场第一次有伙伴倒下，它会带着 30% 生命站起来。","The first partner knocked out each battle gets back up with 30% HP."],luna:[["两只铃，一颗心。","Two bells. One heart."],["上次你自己扛，我没赶上。这次我就在你旁边。","Last time you carried it alone, and I was too late. This time I'm right beside you."]]}]}
+  {id:"chorus",name:["合鸣","Chorus"],text:["和弦时，伙伴专长可以再用一次，两只猫各回 10% 生命。","A chord lets companion talents fire again and heals the pair 10%."],luna:[["大家一起响，才叫合鸣。","It's only a chorus when everyone rings."],["以前六座古铃一呼一应的时候，你总是笑。","Back when the six bells called and answered, you were always laughing."]]},
+  {id:"one-heart",name:["双铃一心","One Heart"],text:["每场第一次有伙伴倒下，它会带着 30% 生命站起来。","The first partner knocked out each battle gets back up with 30% HP."],luna:[["两只铃，一颗心。","Two bells. One heart."],["上次你一个人扛，我没拦住。这次我就在你旁边。","Last time you carried it alone, and I couldn't stop you. This time I'm right beside you."]]}]}
 ]);
 const ALL=PATHS.flatMap(p=>p.talents.map((t,i)=>({...t,path:p.id,tier:i,gate:GATES[i]})));
 const byId=Object.fromEntries(ALL.map(t=>[t.id,t]));
@@ -85,7 +85,7 @@ export function installBellTalents(BP){
  BP.onFaint=function(f,...rest){
   f=f||this.me();
   if(f&&f.cat&&this.team?.includes(f)){
-   if(active(this,"last-toll")&&!f._lastToll){f._lastToll=true;f.alive=true;f.hp=1;f.status={};f.tags=[];f.inv=Math.max(f.inv||0,1.5);this.vfx?.ring?.(f.x,f.y,{r0:6,vr:300,life:.45,color:"#9fd6c8",width:5});this.game?.toast?.({zh:"守铃！还撑得住。",en:"Last Toll! Still standing."});return;}
+   if(active(this,"last-toll")&&!f._lastToll){f._lastToll=true;f.alive=true;f.hp=1;f.status={};f.tags=[];f.inv=Math.max(f.inv||0,1.5);this.vfx?.ring?.(f.x,f.y,{r0:6,vr:300,life:.45,color:"#9fd6c8",width:5});this.game?.toast?.({zh:"守铃！还撑得住。",en:"Bellwatch! Still standing."});return;}
    if(active(this,"one-heart")&&!f.cat.protagonist&&!this._oneHeart){this._oneHeart=true;f.alive=true;f.hp=f.maxhp*.3;f.status={};f.tags=[];f.inv=Math.max(f.inv||0,1);this.vfx?.ring?.(f.x,f.y,{r0:6,vr:300,life:.45,color:"#c7b4f0",width:5});this.game?.toast?.({zh:"双铃一心！伙伴站起来了。",en:"One Heart! Your partner gets back up."});return;}
   }
   return faint.call(this,f,...rest);

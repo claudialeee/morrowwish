@@ -284,8 +284,8 @@ function install(){
   const s=echoState(b),e=b.liveEnemies()[0];if(!e)return;
   if(e._mockBase==null)e._mockBase=e.dmg;
   s.stolen=Math.max(0,Math.min(3,(s.stolen|0)+delta));e.dmg=e._mockBase*(1+.1*s.stolen);
-  if(delta>0)notice(b,"学舌 ×"+s.stolen+"——它偷走了一个音！","Stolen Note ×"+s.stolen+": it took one of your notes!");
-  else if(delta<0)notice(b,"夺回一个音！学舌 ×"+s.stolen,"Note taken back! Stolen Note ×"+s.stolen);
+  if(delta>0)notice(b,"偷音 ×"+s.stolen+"——它偷走了你一个音！","Stolen Note ×"+s.stolen+": it took one of your notes!");
+  else if(delta<0)notice(b,"夺回一个音！偷音 ×"+s.stolen,"Note taken back! Stolen Note ×"+s.stolen);
  }
  // Wall time per tick, so a chime crossing can be placed inside the frame.
  function echoClock(r){const now=performance.now();r._echoPrev=now-clamp(now-(r._echoWall??now-16),1,100);r._echoWall=now;}

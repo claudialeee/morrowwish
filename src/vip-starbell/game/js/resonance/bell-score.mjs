@@ -8,11 +8,11 @@ const L=(zh,en,anon)=>anon?{zh,en,anon:{zh:anon[0],en:anon[1]}}:{zh,en};
 export const VIGNETTES=[
  {id:"first-bell",scene:"harbor:H-05",gift:true,hue:"#d98f5c",title:["第一只铃","The first bell"],hint:["打败潮音洞里的学舌兽","Defeat the Mockingtongue in the Tide Cave"],lines:[
   L("那年春天，暮铃在旧铃房后面捡到一块碎铜。","That spring, Luna found a scrap of bronze behind the old bell house.",["那年春天，一只猫在旧铃房后面捡到一块碎铜。","That spring, a cat found a scrap of bronze behind the old bell house."]),
-  L("她磨了三个晚上，磨出一只巴掌大的小铃，送给小曦。","She filed it for three nights into a bell no bigger than a paw, and gave it to Sunny.",["她磨了三个晚上，磨出一只巴掌大的铜铃，送给另一只猫。","She filed it for three nights into a bell no bigger than a paw, and gave it to another cat."]),
+  L("她磨了三个晚上，磨出一只爪子大小的小铃，送给小曦。","She filed it for three nights into a bell no bigger than a paw, and gave it to Sunny.",["那只猫磨了三个晚上，磨出一只爪子大小的铜铃，送给了同伴。","That cat filed it for three nights into a bell no bigger than a paw, and gave it to a friend."]),
   L("小曦摇了一下。屋顶上，暮铃轻轻回了一声。","Sunny gave it a shake. From the roof, Luna rang back, softly.",["铜铃摇了一下。屋顶上，有谁轻轻回了一声。","The bell gave a shake. From the roof, someone rang back, softly."]),
-  L("「以后你摇，我就答。走散了也找得到。」","\"You ring, and I'll answer. Then we can't lose each other.\"")]},
- {id:"tide-promise",scene:"harbor:H-05",hue:"#5c9fc0",title:["潮音洞的约定","The Tide Cave promise"],hint:["风铃镇的古铃响起后","After Windchime's bell rings again"],lines:[
-  L("潮音洞里住着学舌兽，什么声音都学，就是学不像铃。","A Mockingtongue lived in the Tide Cave. It copied every sound, but never quite a bell."),
+  L("「以后你摇，我就答。」","\"You ring, and I'll answer.\"")]},
+ {id:"tide-promise",scene:"harbor:H-05",hue:"#5c9fc0",title:["潮音洞的约定","The Tide Cave promise"],hint:["离开风铃镇之前","Before leaving Windchime"],lines:[
+  L("潮音洞里住着学舌兽，什么声音都学，学铃也学得像，只是总比真的早一点。","A Mockingtongue lived in the Tide Cave. It copied every sound, even bells, though always a beat too early."),
   L("小曦非要进去听。暮铃在洞口急得直甩尾巴。","Sunny insisted on going in to listen. Luna paced the mouth of the cave, tail lashing.",["一只猫非要进去听。另一只在洞口急得直甩尾巴。","One cat insisted on going in to listen. The other paced the mouth of the cave, tail lashing."]),
   L("「它学的是假的。真的那一声，你听得出来吗？」","\"What it makes is fake. Can you tell the real one?\""),
   L("「听得出来。真的那一声，总是你。」","\"I can. The real one is always you.\""),
@@ -21,18 +21,18 @@ export const VIGNETTES=[
   L("眠根林的根桥一天转三回。两只猫偏要睡在桥底下。","The root bridges of Rootsleep turn three times a day. Two cats insisted on napping right under one."),
   L("桥转过来，把太阳挡住；转过去，又把太阳还回来。","The bridge swung over and hid the sun, then swung back and returned it."),
   L("「小曦，醒醒，桥要转了。」「……再睡一圈。」","\"Sunny, wake up. The bridge is turning.\" \"…One more turn.\"",["「醒醒，桥要转了。」「……再睡一圈。」","\"Wake up. The bridge is turning.\" \"…One more turn.\""]),
-  L("那天以后，暮铃学会了听根桥转动的声音，好让小曦多睡一会儿。","After that, Luna learned to hear the bridge before it turned, so Sunny could sleep a little longer.",["那天以后，另一只猫学会了听根桥转动的声音，好让同伴多睡一会儿。","After that, the other cat learned to hear the bridge before it turned, so its friend could sleep a little longer."])]},
+  L("那天以后，暮铃学会了提前听出根桥要转，好让小曦多睡一会儿。","After that, Luna learned to hear the bridge before it turned, so Sunny could sleep a little longer.",["那天以后，其中一只猫学会了提前听出根桥要转，好让同伴多睡一会儿。","After that, one of them learned to hear the bridge before it turned, so the other could sleep a little longer."])]},
  {id:"lantern-night",scene:"forge:E-01",hue:"#e0a43c",title:["千灯夜","Night of a Thousand Lanterns"],hint:["走进千灯城后","After entering Lantern City"],lines:[
   L("千灯城的灯火节，全城的灯要一起点亮。","At Lantern City's festival, every lantern is lit at once."),
   L("两只猫只买得起一盏灯。暮铃把小铃系在灯柄上。","The two cats could only afford one lantern. Luna tied the little bell to its handle.",["两只猫只买得起一盏灯。一只把铜铃系在灯柄上。","The two cats could only afford one lantern. One tied a bronze bell to its handle."]),
   L("「这样灯一晃，我就知道你走到哪儿了。」","\"Now whenever it swings, I'll know where you are.\""),
   L("小曦提着叮当响的灯走在前面，暮铃跟在后面数灯。","Sunny went ahead with the chiming lantern. Luna followed, counting lights.",["一只提着叮当响的灯走在前面，另一只跟在后面数灯。","One went ahead with the chiming lantern. The other followed, counting lights."]),
   L("「数到一千盏了吗？」「……还差你手里那盏。」","\"Did you reach a thousand?\" \"…Just the one in your paw left.\"")]},
- {id:"two-cans",scene:"library:M-03",hue:"#8fb3d9",title:["风脊上的两罐","Two cans on the wind ridge"],hint:["在月镜书库看过那幅旧画后","After seeing the old painting in the Moonmirror Library"],lines:[
-  L("风脊上风大，罐头一打开，香味就被吹进云里。","Up on the wind ridge, the smell of an opened can blew straight into the clouds."),
+ {id:"two-cans",scene:"library:M-03",hue:"#8fb3d9",title:["月牙岩上的两罐","Two cans on the crescent rock"],hint:["在月镜书库看过那幅旧画后","After seeing the old painting in the Moonmirror Library"],lines:[
+  L("月牙岩上风大，罐头一打开，香味就被吹进云里。","Up on the crescent rock, the smell of an opened can blew straight into the clouds."),
   L("小曦把两罐都护在怀里：「一罐现在吃，一罐留着。」","Sunny hugged both cans close. \"One now, one for later.\""),
   L("「留给什么时候？」「留给忙完的那天。」","\"Later when?\" \"The day we're done.\""),
-  L("忙完的那天迟迟没来。暮铃就一直多带一罐。","That day was slow to come. So Luna always carried an extra can.")]},
+  L("忙完的那天还没到，小曦就先走了。暮铃从此一直多带一罐。","Sunny left before that day came. Ever since, Luna has carried an extra can.")]},
  {id:"ledger-names",scene:"library:M-04",hue:"#a68ad0",title:["借阅簿上的两个名字","Two names in the ledger"],hint:["查过借阅记录后","After reading the borrowing records"],lines:[
   L("七个冬天前，两只猫来月镜书库借一本封印旧谱。","Seven winters ago, two cats came to the Moonmirror Library for an old seal score."),
   L("借阅簿要签名。小曦没写字，画了一只铃。","The ledger wanted a signature. Sunny wrote no name and drew a bell."),
@@ -40,16 +40,16 @@ export const VIGNETTES=[
   L("白笺只记下日期，什么也没问。","Ivy wrote down the date and asked nothing."),
   L("「两只铃，就是我们两个的名字。」","\"Two bells. That's both our names.\"")]},
  {id:"star-night",scene:"starfall:F-05",hue:"#6f7fd6",title:["坠星那晚","The night the star fell"],hint:["走完星坠原的旅程后","At the end of the road through Starfall"],lines:[
-  L("七年前那晚，一颗落星砸在星铃上，铃舌碎成两半。","Seven years ago that night, a falling star struck the Star Bell and broke its tongue in two."),
+  L("七年前那晚，一颗落星砸在星铃上，铃舌碎成两半。","That night seven years ago, a falling star struck the Star Bell and broke its tongue in two."),
   L("裂缝里钻出一只噬忆兽。六座古铃一下子全哑了。","The Memory Devourer crawled out of the crack. All six bells went quiet at once."),
   L("小曦回头说：「给我留一罐最爱吃的。我会回来。」","Sunny looked back. \"Save me a can of my favourite. I'll be back.\""),
-  L("星铃合上了。暮铃在铃下一直坐到天亮。","The Star Bell closed. Luna sat beneath it until dawn."),
+  L("后来，封印合上了。暮铃在星铃下一直坐到天亮。","Later, the seal closed. Luna sat beneath the Star Bell until dawn."),
   L("那以后，她的铃坠七年没响过。","After that, her pendant didn't ring for seven years.")]},
  {id:"bell-tongue",scene:"finale:B-04",hue:"#e6c35c",title:["铃舌","The bell tongue"],hint:["星铃回应之后","After the Star Bell replies"],lines:[
   L("两半铃舌，一半在小铃里，一半在铃坠里。","Two halves of one tongue: one in the little bell, one in the pendant."),
   L("走散的七年里，它们谁也没响。","Through seven years apart, neither rang."),
   L("直到那天在花园里，小铃摇了一下——铃坠回了一声。","Until that day in the garden, when the little bell shook, and the pendant answered."),
-  L("「一人一半，走散了也找得到。」","\"Half each. Even apart, we'll find each other.\""),
+  L("「一人一半，走散了也找得到。」","\"One each, so we can always find each other.\""),
   L("现在暮铃还是多带一罐。不过，那一罐有猫吃了。","Luna still packs an extra can. Only now, someone eats it.")]}
 ];
 export const reached=(v,S)=>done(S,v.scene);
