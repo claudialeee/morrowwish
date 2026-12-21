@@ -89,4 +89,18 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
  .card p{font-size:13px}
  .play,.ghost{padding:10px 14px}
 }
+/* Short phones (320x460, 320x568): the tank keeps its 200 px floor and the whole play screen fits without page scroll.
+   Layout only: tighter spacing, the water meter on one line, food labels on one line, a three-line coach box. */
+@media(max-width:480px) and (max-height:620px){
+ .pa-top{padding-top:0;padding-bottom:0}
+ .shell{padding:3px 7px 5px}
+ .hud{gap:4px;margin-bottom:4px}
+ .chip{padding:2px 6px}.chip b{font-size:15px;line-height:1.15}.goal-track{margin-top:2px}
+ .hud .water{flex-direction:row;align-items:center;gap:6px;padding:2px 8px}.hud .water small{flex:0 0 auto}.hud .water .water-track{flex:1;margin-top:0}
+ .tank{height:clamp(200px,calc(100dvh - 260px),560px)}
+ .hint{font-size:11px;line-height:1.25;min-height:42px;margin:3px 4px 0}
+ .foods{gap:5px;margin:3px 0 0}
+ .food{flex-wrap:nowrap;gap:4px;padding:0 3px;min-height:44px}.food .food-label{flex-basis:auto;font-size:11px}.food .dot{width:13px;height:13px}
+ .under{margin-top:3px}
+}
 @media(prefers-reduced-motion:reduce){.pop{animation:fade .9s ease-out forwards}@keyframes fade{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}}

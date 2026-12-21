@@ -195,14 +195,15 @@ try{
   const a=await strip();await page.waitForTimeout(700);const b=await strip();
   check(`P18 ${motion}: the art ${motion==="reduce"?"holds still":"keeps moving"}`,motion==="reduce"?a===b:a!==b);
   await ctx.close();}
- // The play screen (tank, coach line, food tray and stock line) fits on common phone screens without scrolling; touch targets hold at 320.
- for(const [w,h] of [[320,568],[360,640],[390,664],[1280,900]]){const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<500,isMobile:w<500}),page=await ctx.newPage();
+ // The play screen (tank, coach line, food tray and stock line) fits on common phone screens, down to 320x460, without scrolling; touch targets hold at 320.
+ for(const [w,h] of [[320,460],[320,568],[360,640],[390,664],[1280,900]]){const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<500,isMobile:w<500}),page=await ctx.newPage();
   await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=3",{waitUntil:"load"});await page.waitForTimeout(700);
   const small=await page.evaluate(()=>[...document.querySelectorAll("button,a")].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.height<44;}).map(e=>(e.id||e.className)+":"+Math.round(e.getBoundingClientRect().height)));
   // Measured over the first seconds of a new player's Day 1, while the longest coach lines (tutorial) are showing.
-  await page.evaluate(()=>document.querySelector("#start").click());const fit={under:0,h:0,dock:0};
-  for(let i=0;i<40;i++){const m=await page.evaluate(()=>({under:Math.round(document.querySelector(".under").getBoundingClientRect().bottom),h:innerHeight,dock:Math.round(document.querySelector(".pa-top").getBoundingClientRect().height),coach:document.querySelector("#coach").getBoundingClientRect().height}));if(m.under>fit.under)Object.assign(fit,m);await page.waitForTimeout(150);}
-  check(`${w}x${h} play screen fits without scrolling, buttons at least 44 px`,fit.under<=fit.h&&!small.length,JSON.stringify(fit)+(small.length?" small: "+small.slice(0,3).join(", "):""));
+  await page.evaluate(()=>document.querySelector("#start").click());const fit={under:0,h:0,dock:0,tank:0,scroll:0};
+  for(let i=0;i<40;i++){const m=await page.evaluate(()=>({under:Math.round(document.querySelector(".under").getBoundingClientRect().bottom),h:innerHeight,dock:Math.round(document.querySelector(".pa-top").getBoundingClientRect().height),coach:document.querySelector("#coach").getBoundingClientRect().height,tank:Math.round(document.querySelector("#tank").getBoundingClientRect().height),scroll:Math.round(scrollY)}));if(m.under>fit.under)Object.assign(fit,m);await page.waitForTimeout(150);}
+  // The tank keeps at least 200 px so the swim band (66 px top, 52 px bottom) still has room for a full-size fish and its bubble.
+  check(`${w}x${h} play screen fits without scrolling, tank at least 200 px, buttons at least 44 px`,fit.under<=fit.h&&fit.scroll===0&&fit.tank>=200&&!small.length,JSON.stringify(fit)+(small.length?" small: "+small.slice(0,3).join(", "):""));
   await ctx.close();}
  // Restart confirm opened from the pause card goes back to the pause card on "Keep playing".
  {const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();
