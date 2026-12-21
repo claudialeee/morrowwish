@@ -50,7 +50,7 @@ const T={
   // pad and controls
   up:{en:'Walk north',zh:'向北走'},down:{en:'Walk south',zh:'向南走'},left:{en:'Walk west',zh:'向西走'},right:{en:'Walk east',zh:'向东走'},
   gaze:{en:'Sit and gaze',zh:'坐下看看'},gazeSub:{en:'hold · time flows',zh:'按住 · 时间流过'},gazing:{en:'Gazing… ×{n}',zh:'看着看着… ×{n}'},
-  endDay:{en:'🏠 End the day',zh:'🏠 结束今天'},endShort:{en:'End day',zh:'结束'},
+  endDay:{en:'🏠 End the day',zh:'🏠 结束今天'},endQ:{en:'End the day before sunset?',zh:'太阳还没落山，现在就结束？'},endQText:{en:'Lanterns light at {t}. Come home while they are lit, with two moments savoured, for the lantern bonus. Ending now skips the evening.',zh:'灯笼 {t} 亮起。灯笼亮着时回家、今天品味过两个时刻，才有灯笼奖励。现在结束就错过今晚了。'},endKeep:{en:'Keep strolling',zh:'再逛逛'},endAnyway:{en:'End anyway',zh:'还是结束'},endShort:{en:'End day',zh:'结束'},
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
@@ -193,14 +193,19 @@ function rewardText(r){
 /* ---------- toasts: a column under the HUD, two at a time, the rest wait ---------- */
 const toastQ=[];let toastLive=0;
 function toast(text,cls){if(!toastRoot||!text)return;toastQ.push({text,cls});if(toastQ.length>4)toastQ.splice(0,toastQ.length-4);pumpToasts()}
+function toastInline(){return innerWidth<800&&!!document.getElementById('nzCue')}
 function placeToasts(){
-  if(!toastRoot)return;const hud=document.querySelector('.nz-hud');
+  if(!toastRoot)return;const cue=document.getElementById('nzCue');
+  if(innerWidth<800&&cue){const r=cue.getBoundingClientRect();
+    toastRoot.classList.add('inline');toastRoot.style.top=Math.round(r.top)+'px';toastRoot.style.left=Math.round(r.left+r.width/2)+'px';toastRoot.style.width=Math.round(r.width)+'px';toastRoot.style.setProperty('--cueh',Math.round(r.height)+'px');return}
+  toastRoot.classList.remove('inline');toastRoot.style.left='';toastRoot.style.width='';
+  const hud=document.querySelector('.nz-hud');
   let top=8;if(hud){const r=hud.getBoundingClientRect();if(r.bottom>0)top=Math.max(8,Math.round(r.bottom+4))}
   toastRoot.style.top=top+'px';
 }
 function pumpToasts(){
   placeToasts();
-  const cap=innerHeight<700?1:2;
+  const cap=toastInline()||innerHeight<700?1:2;
   while(toastLive<cap&&toastQ.length){
     const {text,cls}=toastQ.shift();toastLive++;
     const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'');el.textContent=text;toastRoot.appendChild(el);
@@ -526,7 +531,10 @@ function onEvent(e){
 }
 
 /* ---------- day end ---------- */
-function doEnd(){if(!S||!canEnd())return;finishDay()}
+function doEnd(force){if(!S||!canEnd())return;
+  const sunset=(S.ctx&&S.ctx.sunset)||1170;
+  if(!force&&vw().t<sunset){openModal({type:'endConfirm'});return}
+  modal=null;finishDay()}
 function finishDay(){
   if(!S)return;releaseAll();
   const day=S.dayIndex!=null?S.dayIndex:S.ctx.dayIndex;let sum;
@@ -649,6 +657,7 @@ function renderModal(){
     if(modal.type==='menu')h=dialog(menuHTML(),t('menuLabel'));
     else if(modal.type==='howto')h=dialog(howHTML(),t('howTo'));
     else if(modal.type==='restart')h=dialog('<h2>'+esc(t('restartQ'))+'</h2><p>'+esc(t('restartText'))+'</p><div class="lw-row end">'+btn('closeModal',t('cancel'))+btn('wipe',t('restartYes'),'warn')+'</div>',t('restartQ'));
+    else if(modal.type==='endConfirm')h=S?dialog('<h2>'+esc(t('endQ'))+'</h2><p>'+esc(fmt('endQText',{t:hm((S.ctx&&S.ctx.sunset)||1170)}))+'</p><div class="lw-row end">'+btn('closeModal',t('endKeep'),'primary')+btn('endAnyway',t('endAnyway'),'warn')+'</div>',t('endQ'),'endq'):'';
     else if(modal.type==='invite')h=S&&S.invite?dialog(inviteHTML(),t('inviteTitle'),'invite'):'';
     else if(modal.type==='evening')h=dialog(eveningHTML(),fmt('eveTitle',{d:((eve&&eve.day)||0)+1}),'evening');
     if(!h)modal=null;
@@ -689,6 +698,7 @@ function onClick(ev){
   switch(act){
     case 'start':if(eve){nextDay();break}startGame();break;
     case 'end':doEnd();break;
+    case 'endAnyway':doEnd(true);break;
     case 'next':nextDay();break;
     case 'invite':openModal({type:'invite'});break;
     case 'journal':parked=modal&&modal.type==='evening'?modal:null;releaseAll();modal=null;view='journal';render();try{G.scrollTo({top:0})}catch(_){}break;
@@ -706,6 +716,7 @@ function onClick(ev){
 document.addEventListener('click',onClick);
 G.addEventListener('morrowwish-language-change',()=>render());
 G.addEventListener('resize',()=>{if(view==='game'&&el.view){fitHeight();const old=tile;layoutTile();if(old!==tile)renderTiles(true);camInit=false;frameView(16);renderCues();line0()}placeToasts()});
+G.addEventListener('scroll',()=>{if(toastLive)placeToasts()},{passive:true});
 function line0(){const l=document.getElementById('nzCue');if(l)l._k=''}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();persist()}else{lastFrame=0;schedule()}});
 G.addEventListener('pagehide',()=>persist());
