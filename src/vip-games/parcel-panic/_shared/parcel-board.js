@@ -124,6 +124,7 @@ function createMode(api){
  // task's image prompts (target src/vip-games/parcel-panic/_shared/art/truck-<cyan|gold|pink>-<idle|away>.png).
  function drawTruck(g,i,s){
   const x=g.lane(i),col=COL[i],pl=pal(),tr=s.trucks[i],away=tr.away>0;
+  if(!tr.cap)return; // no truck yet (the break before the first truck shift)
   const ready=!away&&tr.load>=HUB.MIN_SEND,sent=pressed===10+i&&performance.now()-pressT<160;
   const road=ready&&s.shift===1&&sim.clearRoad(i),[y1,y2]=g.truckText;
   txt(x,y1,away?t().truckOut:t().truckLoad(tr.load,tr.cap),P()?20:18,away?pl.sub:col);
