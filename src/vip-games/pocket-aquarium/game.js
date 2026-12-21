@@ -883,6 +883,8 @@ hook('hud',r=>{
   const sp=r.stock-need,nar=innerWidth<=360,t=$('stock').textContent+' · '+tr(sp>=0?(nar?l.gBudgetN:l.gBudget):(nar?l.gBudgetShortN:l.gBudgetShort),{k:need,s:sp,n:-sp});if($('stock').textContent!==t)$('stock').textContent=t;}
  r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?tr(L().gShowHow,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax});};
  if(state==='playing'&&r.intro>0){const c=$('coach'),m=r.introText();if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
+ // The out-of-food swap offer wins over every other coach line (a hungry-fish alert or a first-day tip would hide it).
+ if(state==='playing'&&e.swapOffer){const c=$('coach'),m=tr(l.gSwapNow,{n:G_SWAP_FOOD});if(c.textContent!==m)c.textContent=m;c.classList.add('urgent');}
  const can=!r.ended&&(state==='playing'||state==='paused')&&o.fish.length>0&&s.filled;if(showBtn.hidden!==!can)showBtn.hidden=!can;
  if(can){$('tradeBtn').hidden=true;const t=tr(l.gShow,{v:gVisitor(r.cfg)[0]});if(showBtn.textContent!==t)showBtn.textContent=t;
   if(!e.told&&state==='playing'){e.told=true;r.intro=6;}}
