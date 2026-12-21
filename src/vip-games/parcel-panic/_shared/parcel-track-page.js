@@ -64,22 +64,22 @@ const T={
   next:"NEXT DAY →",all:"ALL DAYS",kicker:"HOW TO PLAY",
   desc:kb=>"Parcels ride the belt to the trucks. Tap a switch to flip it: the next parcel to reach it goes the other way, and so does every parcel behind it."+(kb?" Keys 1–9 flip the switches; Space releases the siding.":"")+
    " Send each parcel to the truck of its colour. Full trucks drive off for a few seconds; five returns end the day."+
-   " Tap a chute"+(kb?" (or press Enter)":"")+" to drop the next parcel early: the time saved scores points toward the day's target.",
+   " Tap a chute"+(kb?" (or press Enter)":"")+" to drop the next parcel early: the time saved scores points. Three stars: no returns and the day's target reached.",
   done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",
   delivered:(a,b)=>a+"/"+b+" delivered",returns:n=>n===1?"1 return":n+" returns",express:(a,b)=>"express on time "+a+"/"+b,
   unlocked:n=>"NEXT: DAY "+n+" UNLOCKED",best:n=>"best "+n+"/3",
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
-  listBest:(a,b)=>a?"best "+a+" / "+b:"target "+b,goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
+  listBest:(a,b)=>a?"best "+a+" / "+b:"target "+b,short:n=>"no returns! "+n+" more points for the 3rd star: drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
  zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",startDaily:"开始每日线路",daily:"每日线路",dailyDone:"每日线路完成",classic:"经典模式",track:"道岔模式",
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
   desc:kb=>"包裹顺着传送带开往货车。点道岔切换方向：下一件到达的包裹会走另一边，后面的包裹也一样。"+(kb?"按数字键 1–9 切换道岔，空格键放行暂存线。":"")+
    "把每件包裹送进同色的货车。装满的货车会开走几秒；退货满五件就收工。"+
-   "点入口"+(kb?"（或按回车）":"")+"可以提前放下一件包裹：省下的时间会加分，冲击当天的目标分。",
+   "点入口"+(kb?"（或按回车）":"")+"可以提前放下一件包裹，省下的时间会加分。三星：零退货，并达到当天的目标分。",
   done:n=>"第 "+n+" 天完成",over:"退货堆满了",
   delivered:(a,b)=>"送达 "+a+"/"+b+" 件",returns:n=>"退货 "+n+" 件",express:(a,b)=>"加急准时 "+a+"/"+b,
   unlocked:n=>"已解锁第 "+n+" 天",best:n=>"最佳 "+n+"/3",
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
-  listBest:(a,b)=>a?"最高 "+a+" / "+b:"目标 "+b,goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
+  listBest:(a,b)=>a?"最高 "+a+" / "+b:"目标 "+b,short:n=>"零退货！再得 "+n+" 分拿第三颗星：提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
 };
 const L=lang=>T[zh(lang)?"zh":"en"];
 const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
@@ -126,10 +126,10 @@ TRACK.renderMapList=(box,lang,pick)=>{
  box.hidden=!items.length;
 };
 
-// The result card's meta line in switch-track mode: the day's score target and whether this run met it.
+// The result card's meta line in switch-track mode: the day's score target (needed for the third star) and whether this run met it.
 TRACK.metaText=lang=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),z=zh(lang);
  if(!m||!m.target)return z?"道岔调度":"SWITCH YARD";const sc=Math.floor(+r.score||0);
- return r.done&&sc>=m.target?(z?"达成目标 "+m.target+" 分":"TARGET "+m.target+" BEATEN"):(z?"目标 "+m.target+" 分":"TARGET "+m.target);};
+ return r.done&&sc>=m.target?(z?"达成目标 "+m.target+" 分":"TARGET "+m.target+" BEATEN"):(z?"三星目标 "+m.target+" 分":"3-STAR TARGET "+m.target);};
 // ---- Result card text ----
 TRACK.resultText=lang=>{
  const r=window.mwTrackResult;if(!r)return null;const t=L(lang),m=mapById(r.mapId),i=Math.max(0,maps().indexOf(m)),last=store.last&&store.last.mapId===r.mapId?store.last:null;
@@ -138,7 +138,9 @@ TRACK.resultText=lang=>{
  if(last&&last.best>stars)parts.push(t.best(last.best));
  // The score target itself is on the meta line (TRACK.metaText); here a new best, or the best to beat.
  if(r.done&&m&&m.target){const sc=Math.floor(+r.score||0);
-  if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));}
+  if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));
+  // A clean day under the target: say what the third star still needs.
+  if(stars<3&&!(r.returns>0)&&!(r.expressLate>0)&&sc<m.target)parts.push(t.short(m.target-sc));}
  if(last&&last.newlyUnlocked)parts.push(t.unlocked(i+2));
  return {kicker:r.done?(m&&m.daily?t.dailyDone:t.done(i+1)):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
 };

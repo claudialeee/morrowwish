@@ -3,7 +3,7 @@
 (()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
 const truck=(x,y,colour,cap,away)=>({x,y,type:"truck",colour,cap,away});
 TRACK.MAPS=[
- {id:"m1",target:750,name:{en:"First Switch",zh:"第一个道岔"},
+ {id:"m1",target:630,name:{en:"First Switch",zh:"第一个道岔"},
   tip:{en:"Tap the switch to send each box to the truck of its colour.",zh:"点道岔，把每个包裹送进同色的货车。"},
   grid:[5,10],speed:1,
   nodes:{A:{x:2,y:0,type:"spawn"},S1:{x:2,y:4,type:"switch",out:["L1","R1"],start:0},
@@ -11,7 +11,7 @@ TRACK.MAPS=[
   edges:[["A","S1"],["S1","L1"],["S1","R1"],["L1","T0"],["R1","T1"]],
   parcels:{count:20,gap:2.6,colours:[0,1],express:0,mystery:0,expressTime:14},spawns:["A"]},
 
- {id:"m2",target:1050,name:{en:"Three Bays",zh:"三个车位"},
+ {id:"m2",target:940,name:{en:"Three Bays",zh:"三个车位"},
   tip:{en:"A switch only decides for the next box that reaches it.",zh:"道岔只决定下一个到达的包裹，留意先后顺序。"},
   grid:[7,11],speed:1.2,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
@@ -20,7 +20,7 @@ TRACK.MAPS=[
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
   parcels:{count:26,gap:2.6,colours:[0,1,2],express:0.1,mystery:0,expressTime:14},spawns:["A"]},
 
- {id:"m3",target:1100,name:{en:"The Siding",zh:"暂存支线"},
+ {id:"m3",target:960,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},
   grid:[7,12],speed:1.1,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
@@ -31,7 +31,7 @@ TRACK.MAPS=[
    ["S3","T1"],["S3","R3"],["R3","T2"]],
   parcels:{count:26,gap:3,colours:[0,1,2],express:0.1,mystery:0,expressTime:16},spawns:["A"]},
 
- {id:"m4",target:1050,name:{en:"Mystery Boxes",zh:"神秘包裹"},
+ {id:"m4",target:940,name:{en:"Mystery Boxes",zh:"神秘包裹"},
   tip:{en:"A ? box shows its colour at SCAN. Set the switches after that.",zh:"问号包裹经过扫描点才显示颜色，之后再拨道岔。"},
   grid:[7,11],speed:1.22,
   nodes:{A:{x:3,y:0,type:"spawn"},SC:{x:3,y:2,type:"scan"},
@@ -41,7 +41,7 @@ TRACK.MAPS=[
   edges:[["A","SC"],["SC","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
   parcels:{count:26,gap:2.5,colours:[0,1,2],express:0.1,mystery:0.35,expressTime:14},spawns:["A"]},
 
- {id:"m5",target:900,name:{en:"The Loop",zh:"环形线"},
+ {id:"m5",target:910,name:{en:"The Loop",zh:"环形线"},
   tip:{en:"The loop carries a box back to the top. ? boxes are scanned on it.",zh:"环线把包裹送回上游，问号包裹在环线上扫描。"},
   grid:[7,12],speed:1.0,
   nodes:{A:{x:3,y:0,type:"spawn"},M:{x:3,y:2,gap:2},S1:{x:3,y:4,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:4},
@@ -52,7 +52,7 @@ TRACK.MAPS=[
    ["S3","U1"],["U1","SC"],["SC","U2"],["U2","M"]],
   parcels:{count:26,gap:2.8,colours:[0,1,2],express:0.08,mystery:0.3,expressTime:16},spawns:["A"]},
 
- {id:"m6",target:1100,name:{en:"Express Lane",zh:"快速通道"},
+ {id:"m6",target:1090,name:{en:"Express Lane",zh:"快速通道"},
   tip:{en:"Send express boxes down ». Boxes take turns at the join.",zh:"加急包裹在倒计时，走 » 快速带。两条带汇合处，包裹轮流通过。"},
   grid:[7,12],speed:1.25,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:2,type:"switch",out:["P1","F1"],start:0},
@@ -65,7 +65,7 @@ TRACK.MAPS=[
    ["J","S2"],["S2","L2"],["L2","T0"],["S2","S3"],["S3","T1"],["S3","R3"],["R3","T2"]],
   parcels:{count:28,gap:2.5,colours:[0,1,2],express:0.2,mystery:0.04,expressTime:15},spawns:["A"]},
 
- {id:"m7",target:1150,name:{en:"Two Chutes",zh:"双入口"},
+ {id:"m7",target:1080,name:{en:"Two Chutes",zh:"双入口"},
   tip:{en:"Two chutes feed one belt. Watch both before you flip.",zh:"两个入口汇入同一条传送带，两边都看好再拨。"},
   grid:[7,12],speed:1.25,
   nodes:{A:{x:1,y:0,type:"spawn"},B:{x:5,y:0,type:"spawn"},
@@ -77,7 +77,7 @@ TRACK.MAPS=[
    ["S3","N2"],["N2","T2"],["S3","S4"],["S4","N1"],["S4","T1"]],
   parcels:{count:30,gap:2.15,colours:[0,1,2],express:0.12,mystery:0,expressTime:15},spawns:["A","B"]},
 
- {id:"m8",target:1050,name:{en:"Rush Hour",zh:"高峰时段"},
+ {id:"m8",target:970,name:{en:"Rush Hour",zh:"高峰时段"},
   tip:{en:"Everything at once. Plan two boxes ahead.",zh:"所有机关一起上，提前想好后面两个包裹。"},
   grid:[7,12],speed:0.9,
   nodes:{A:{x:2,y:0,type:"spawn"},B:{x:4,y:0,type:"spawn"},M:{x:2,y:1},N:{x:4,y:1},U2:{x:6,y:1},
@@ -92,8 +92,9 @@ TRACK.MAPS=[
   parcels:{count:26,gap:3.2,colours:[0,1,2],express:0.15,mystery:0.1,expressTime:19},spawns:["A","B"]}
 ];
 // The daily route: one of days 3-8 picked by the date seed, with six more parcels, a tighter gap and more express parcels.
-// The gap is 0.75 x the base day's, so the daily route stays harder than day 8 for every player.
+// The gap is 0.75 x the base day's, so the daily route is harder than day 8 for most players (not for a very quick one).
 // The same seed always gives the same route (a shared ?seed= link plays the same daily route).
+// Each day's target (the third star) is a perfect day's score plus 40, about 4 s of parcels called early (day 7, with its short gap: 30).
 // Score of a perfect day without calling any parcel early (the sim's scoring: 10 + 2 x streak up to 10 per parcel, 30 per
 // express, 20 per full truck; the colour bag is split evenly).
 TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let sc=0;for(let i=1;i<=n;i++)sc+=10+2*Math.min(i,10);
@@ -104,6 +105,6 @@ TRACK.dailyMap=seed=>{const str=String(seed||"");let h=2166136261;for(const ch o
  const base=TRACK.MAPS[2+h%6],P=base.parcels,count=P.count+6;
  const m={...base,id:"daily-"+str,daily:true,base:base.id,baseName:base.name,name:{en:"Daily Route · "+base.name.en,zh:"每日线路 · "+base.name.zh},
   parcels:{...P,count,gap:+(P.gap*0.75).toFixed(2),express:Math.max(P.express||0,0.12)}};
- // The target sits as far above a perfect no-early-call day as the base day's target does.
- m.target=Math.ceil((TRACK.perfectScore(m)+base.target-TRACK.perfectScore(base))/10)*10;return m;};
+ // The target is 30 points over a perfect day without early calls (days 1-8: 40), as the tighter gap leaves less time to save.
+ m.target=Math.ceil((TRACK.perfectScore(m)+30)/10)*10;return m;};
 })();

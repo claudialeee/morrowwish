@@ -62,7 +62,8 @@ TRACK.createSim=({map,seed})=>{
  const clear=e=>!s.parcels.some(q=>onEdge(q,e)&&q.d<GAP);
  const enter=(p,a,b)=>{const e=b!=null&&g.edge(a,b);if(!e||!clear(e))return false;p.from=a;p.to=b;p.d=0;p.len=e.len;p.waiting=false;return true;};
  const remove=p=>{const i=s.parcels.indexOf(p);if(i>=0)s.parcels.splice(i,1);};
- const stars=()=>s.phase!=="done"?0:s.returns===0&&s.expressLate===0?3:s.returns<=1?2:1;
+ // Three stars: a clean day (no returns, no late express) that also reaches the score target, so it takes calling parcels early.
+ const stars=()=>s.phase!=="done"?0:s.returns===0&&s.expressLate===0&&s.score>=(map.target||0)?3:s.returns<=1?2:1;
  const result=()=>({mapId:map.id,done:s.phase==="done",stars:stars(),delivered:s.delivered,total:n,returns:s.returns,
   expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t,rushes:s.rushes,early:s.early,target:map.target||0});
  // A parcel at the end of its edge: true when it left that edge (entered the next one, parked, or reached a truck).
