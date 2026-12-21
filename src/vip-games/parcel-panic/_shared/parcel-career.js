@@ -1,5 +1,5 @@
 /* Parcel Panic VIP upgrade: Career and hub level. Registers in MWParcelHub.MODS (see the mod notes at the top of parcel-hub.js). */
-/* Every run, finished or failed, earns hub XP (stored in localStorage "pp-career-v1"). Hub levels unlock features: other
+/* Every run, finished or failed, earns hub XP (saved under the Web Storage key "pp-career-v1"; the page guard adds the mwvip: prefix). Hub levels unlock features: other
    upgrades gate themselves on opts.level (the board passes HUB.career.level() to createSim); this file owns the unlock
    table, the XP curve, the district days (from level 5 each run gets a twist picked from the run seed) and their display.
    API: HUB.career = {level(), xp(), next(), add(run), district(seed, level), unlocks, ...}. Text only, no new art. */
@@ -38,9 +38,9 @@ const pool=L=>DISTRICTS.filter(d=>L>=d.min);
 const district=(seed,L)=>{L=L==null?career.level():L;if(!(L>=DISTRICT_LEVEL)||seed==null)return null;const p=pool(L);return p[hash(seed+"|district")%p.length];};
 // Storage: plain key (the page prefixes it); every access in try/catch, and a corrupt or missing store starts a fresh career.
 const fresh=()=>({v:1,xp:0,runs:0,days:0});
-function read(){try{const ls=window.localStorage,raw=ls&&ls.getItem(KEY);if(!raw)return fresh();const o=JSON.parse(raw);
+function read(){try{const raw=localStorage.getItem(KEY);if(!raw)return fresh();const o=JSON.parse(raw);
   if(!o||typeof o!=="object"||!Number.isFinite(o.xp)||o.xp<0)return fresh();return{v:1,xp:Math.floor(o.xp),runs:num(o.runs),days:num(o.days)};}catch{return fresh();}}
-function write(c){try{window.localStorage&&window.localStorage.setItem(KEY,JSON.stringify(c));}catch{}}
+function write(c){try{localStorage.setItem(KEY,JSON.stringify(c));}catch{}}
 let cur=read(),last=null;
 const career={
  KEY,DISTRICTS,DISTRICT_LEVEL,unlocks,xpAt,levelOf,xpFor,runOf,pool,
