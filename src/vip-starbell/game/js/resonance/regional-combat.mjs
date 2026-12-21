@@ -199,7 +199,7 @@ function install(){
    if(!profile)return;
    const lead={...wild,encounterLevel:profile.level};
    game.startBattle(fighters,lead,{pack:[lead,...companions.slice(0,profile.escorts)]});
-   if(game.battle){const b=game.battle,p=b.duo;const promised=!!(p&&window.CatRelations?.memoryList?.(p.a,p.b)?.includes("sakura"));b.postgameRuins={root,token,mode,promised,attemptId:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`};if(b.regionalCombat)b.regionalCombat.next=2.6;if(promised&&(duoMode||window.State.difficulty()!=="hardcore")){b.duoCharge=100;notice(b,"你们约好的双猫合击，准备好了！","The duo strike you two promised is ready!");}if(duoMode&&!promised)notice(b,"这次没带约好的搭档。还能结交新猫，但拿不到约定奖励。","Your promised partner isn't here this time. You can still befriend new cats, but there's no promise reward.");}
+   if(game.battle){const b=game.battle,p=b.duo;const promised=!!(p&&window.CatRelations?.memoryList?.(p.a,p.b)?.includes("sakura"));b.postgameRuins={root,token,mode,promised,attemptId:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`};if(b.regionalCombat)b.regionalCombat.next=2.6;if(promised&&(duoMode||window.State.difficulty()!=="hardcore")){b.duoCharge=100;notice(b,"你们约好的双猫合击，准备好了！","Promised duo strike ready!");}if(duoMode&&!promised)notice(b,"约好的搭档没来，拿不到约定奖励","No promised partner: no bonus");}
   }});
   return true;
  }
@@ -303,7 +303,7 @@ function install(){
    x.decoyRung=true;chime("c5",{rate:.84*(echoPitch[r.region]||1),volume:.7});echoState(b).ding=performance.now()+300;
    // No drawn effect: the Starbell button says "Fake" until just before the true chime.
    echoFlash(b,"decoy",decoyLead(b)*1000-40);
-   if(!r.decoyTold){r.decoyTold=true;notice(b,"它在学你的铃——按钮显示「假铃」时别答，等下一声。","It's mimicking your bell. When the button says Fake, wait for the next chime.");}
+   if(!r.decoyTold){r.decoyTold=true;notice(b,"它在学铃：「假铃」别答，等下一声","It mimics! Skip Fake chimes.");}
   }
   if(!x.chime2&&c.remaining<=ECHO2){
    x.chime2=at(ECHO2);ringChime(b,r,"c5",x.cracked);
@@ -332,7 +332,7 @@ function install(){
   s.chain=0;s.misses++;echoFlash(b,delta<0?"early":delta>echoWindow(b)?"late":"miss");chime("c5",{rate:.71,volume:.45,cracked:true});
   if(!s.assist&&s.misses>=2){s.assist=true;}
   if(!s.safetyUsed&&r.supportAvailable&&!r.supportUsed){s.safetyUsed=true;if(useSupport(b,["回响失准，地区伙伴替你挡下了这一击。","Echo missed: your local allies blocked this one."]))return;}
-  notice(b,...(s.assist&&s.misses===2?["没答上！下次时机放宽一点，快躲开！","Missed the answer! The timing will be a little looser next time. Dodge!"]:["回响失准！快闪避。","Echo missed! Dodge now!"]));paintHud(b);
+  notice(b,...(s.assist&&s.misses===2?["没答上！下次时机放宽一点，快躲开！","Missed! Timing eased. Dodge!"]:["回响失准！快闪避。","Echo missed! Dodge now!"]));paintHud(b);
  }
  function echoHit(b,r,perfect,line,free=false){
   const s=echoState(b),e=b.liveEnemies()[0],master=b.libraryEncounter?.bossId==="mastery";
@@ -345,7 +345,7 @@ function install(){
   for(const f of living(b))b.vfx.ring(f.x,f.y,{r0:14,vr:200,life:.6,color:"#f3dc9a",width:4});
   if(e)b.vfx.ring(e.x,e.y,{r0:20,vr:260,life:.7,color:"#f3dc9a",width:perfect?7:5});
   echoFlash(b,perfect?"perfect":"hit");
-  if(s.chain>=bellTalents.chordAt(b)){s.chain=0;s.chords++;const gain=bellTalents.chordUlt(b);b.gainUlt(gain);bellTalents.onChord(b);chord(echoPitch[r.region]||1);if(gain>=100)notice(b,"星铃和弦！必杀已充满。","Starbell Chord! Ultimate fully charged.");else notice(b,"星铃和弦！必杀能量 +"+gain+"。","Starbell Chord! Ultimate charge +"+gain+".");}
+  if(s.chain>=bellTalents.chordAt(b)){s.chain=0;s.chords++;const gain=bellTalents.chordUlt(b);b.gainUlt(gain);bellTalents.onChord(b);chord(echoPitch[r.region]||1);if(gain>=100)notice(b,"星铃和弦！必杀已充满。","Starbell Chord! Ultimate full.");else notice(b,"星铃和弦！必杀能量 +"+gain+"。","Starbell Chord! Ultimate charge +"+gain+".");}
   else notice(b,...(line||(perfect?["完美回响！攻击被抵消。","Perfect echo! The attack is cancelled."]:r.balance?["回响成功！守卫露出破绽。","Echo landed! The guardian is open."]:["回响成功！攻击被抵消。","Echo landed! The attack is cancelled."])));
   paintHud(b);
  }

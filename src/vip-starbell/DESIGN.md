@@ -140,7 +140,7 @@
 | SCRIPT:3369 | 这是可选探索，主线进度不受影响。 | 这是额外的小冒险，不耽误主线。回地图继续上面的任务就好。 |
 | SCRIPT:3385 | 首次奖励已领取 | 再赢一次！首胜奖励之前领过啦 |
 | SCRIPT:3409 | 已完成的双猫约定让合击准备就绪。 | 你们约好的双猫合击，准备好了！ |
-| SCRIPT:3410 | 本次未携带已完成约定的双猫；仍可捕捉，不能获得约定奖励。 | 这次没带约好的搭档。还能结交新猫，但拿不到约定奖励。 |
+| SCRIPT:3410 | 本次未携带已完成约定的双猫；仍可捕捉，不能获得约定奖励。 | 约好的搭档没来，拿不到约定奖励（战斗提示只有一行，须放得下） |
 | SCRIPT:3411 | 探索奖励已保存。 | 星铃废墟挑战完成，奖励收好了。 |
 | SCRIPT:3413 | 挑战未获胜，队伍与任务进度已保留。 | 没赢也没关系，队伍和进度都还在。调整一下再来。 |
 | SCRIPT:4225 | 猫咪及剧情进度已保留。可以调整队伍，再次迎战。 | 猫咪和剧情都还在。换换队伍，再来一次吧。 |
@@ -587,7 +587,7 @@ if(data.narrativeRevision>=5&&(s.narrativeRevision|0)<5){
 - **What it does not do:** a slow reaction to the decoy's *sound* that lands within 100 ms of the true chime still counts as a hit. That player effectively waited, which is intended.
 
 **Phases (by HP)**
-- **P1, 100–60%:** a decoy every 3rd cast. One-time toast: "它在学你的铃——按钮显示「假铃」时别答，等下一声。" / "It's mimicking your bell. When the button says Fake, wait for the next chime."
+- **P1, 100–60%:** a decoy every 3rd cast. One-time toast (must fit the single-line battle ticker): "它在学铃：「假铃」别答，等下一声" / "It mimics! Skip Fake chimes."
 - **P2, 60–25%:** a decoy every 2nd cast. Each miss adds a **学舌 / Stolen Note** stack (+10% boss damage, max 3), and each perfect echo removes one. The HUD shows "学舌 ×n".
 - **P3, <25%:** a decoy on every cast, period ×0.75, plus the `buildMasteryPattern` corridor (not built: see §4.6).
 

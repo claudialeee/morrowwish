@@ -436,4 +436,17 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.doesNotMatch(combat,/#8f96a3/,'the decoy has no drawn ring; the button label carries it');
   console.log('VIP Starbell art slots: no code-drawn art in the VIP story cards.');
 }
+// The battle ticker is one line (about 216px on a 320px phone). Echo and promise notices must fit it,
+// or the key word ("Fake", "Dodge") is cut off. Limits measured in the real CSS: 38 en / 17 zh characters.
+{
+  const combat=fs.readFileSync(fileURLToPath(new URL(base+'regional-combat.mjs',import.meta.url)),'utf8');
+  const owned=['它在学','回响！现在','裂铃无法回响','星铃和弦','没答上','回响失准！','完美回响','回响成功','双猫合击','约好的搭档'];
+  const pairs=[...combat.matchAll(/\["([^"]+)","([^"]+)"\]|notice\(b,"([^"]+)","([^"]+)"\)/g)].map(m=>[m[1]??m[3],m[2]??m[4]]).filter(([zh])=>owned.some(k=>zh.includes(k)));
+  for(const k of owned)assert.ok(pairs.some(([zh])=>zh.includes(k)),'battle notice found: '+k);
+  for(const [zh,en] of pairs){
+    assert.ok([...zh].length<=17,'zh battle notice fits the ticker: '+zh);
+    assert.ok(en.length<=38,'en battle notice fits the ticker: '+en);
+  }
+  console.log('VIP Starbell battle notices fit the one-line ticker on 320px phones.');
+}
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, no emoji glyphs, boss level in the phone top bar.');
