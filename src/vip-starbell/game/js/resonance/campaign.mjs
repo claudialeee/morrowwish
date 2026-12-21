@@ -2505,8 +2505,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "别的猫也是，我一家一家去说对不起。",
-            "en": "The other cats too. I'll go door to door and say sorry."
+            "zh": "芽禾、小栗、烬婆……别的猫也是，我一家一家去说对不起。",
+            "en": "Fern, Pip, Ember… all the others too. I'll go door to door and say sorry to every one of them."
           }
         },
         {
@@ -2802,8 +2802,8 @@ export const campaign = {
       "after": "harbor:H-05",
       "operation": "ambient:maintain-lighthouse",
       "text": {
-        "zh": "家铃都好好的。你呀，想去哪儿就去哪儿，记得回来看看。",
-        "en": "The house bells are fine. Go wherever you like, but come visit."
+        "zh": "家家的门铃都好好的。栖蓝画的地图，现在全镇都在用。你呀，想去哪儿就去哪儿，记得回来看看。",
+        "en": "Every doorbell in town rings true. And the whole town uses Skye's maps now. Go wherever you like, but come back and visit."
       },
       "action": "maintain-lighthouse"
     },
@@ -2826,8 +2826,8 @@ export const campaign = {
       "after": "forest:R-04",
       "operation": "ambient:plant-herbs",
       "text": {
-        "zh": "先看看水够不够，再种点薄荷吧。",
-        "en": "Let's check the water, then plant some mint."
+        "zh": "榆川现在天天来问我，哪片叶子叫什么。先看看水够不够，再种点薄荷吧。",
+        "en": "Rowan comes by every day now to ask what each leaf is called. Let's check the water, then plant some mint."
       },
       "action": "plant-herbs"
     },
@@ -2850,8 +2850,8 @@ export const campaign = {
       "after": "forge:E-04",
       "operation": "ambient:test-safety",
       "text": {
-        "zh": "小栗又想了个新花样，说要让影子转圈呢。",
-        "en": "Pip's got a new idea. Spinning shadows this time!"
+        "zh": "小栗又想了个新花样，说要让影子转圈呢。哼，随他试。",
+        "en": "Pip's got a new idea. Spinning shadows this time! Hmph. Let him try."
       },
       "action": "test-safety"
     },
