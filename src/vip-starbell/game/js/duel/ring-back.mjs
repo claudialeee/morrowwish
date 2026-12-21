@@ -73,7 +73,7 @@ export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600}={}){
  const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
  const s={tier,loadout:new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)).slice(0,3)),rng:makeRng(seed),
   foeMax,foeHp:foeMax,catMax:CAT_HP,catHp:CAT_HP,index:-1,phrase:null,nextT0:now+lead,
-  speedNext:false,rootNext:false,chords:0,over:false,win:null,
+  speedNext:false,rootNext:false,chords:0,over:false,win:null,startT:now,lastT:now,chordAt:[],
   stats:{perfect:0,good:0,miss:0,chords:0,fakesSkipped:0,fakesHit:0,cracksSkipped:0,cracksHit:0,hpLeftPct:100}};
  return s;
 }
@@ -132,6 +132,7 @@ function endPhrase(s,ev){
  if(chord){
   s.chords++;s.stats.chords++;
   let dmg=DMG.chord;if(has(s,"lantern"))dmg*=1.5;if(has(s,"star")&&s.chords%3===0)dmg*=2;dmg=Math.round(dmg);
+  s.chordAt.push(Math.max(0,(p.endT-s.startT)/1000));
   ev.push({type:"chord",dmg,count:s.chords});hitFoe(s,dmg,ev);
   if(has(s,"root"))s.rootNext=true;
  }
@@ -140,7 +141,7 @@ function endPhrase(s,ev){
  s.nextT0=p.endT+p.beat;s.phrase=null;
 }
 export function tick(s,now){
- const ev=[];if(s.over)return ev;
+ const ev=[];if(s.over)return ev;s.lastT=Math.max(s.lastT||0,now);
  if(!s.phrase){if(now<s.nextT0)return ev;ev.push(newPhrase(s,s.nextT0));}
  const p=s.phrase;
  while(p.called<p.n&&now>=p.t0+p.called*p.beat){ev.push({type:"call",i:p.called,note:p.notes[p.called]});p.called++;}
@@ -174,7 +175,7 @@ export function press(s,rail,now){
  hitFoe(s,dmg,ev);
  return ev;
 }
-export function resultOf(s){return{win:!!s.win,bells:bellsFor(s.stats,!!s.win),stats:{...s.stats}};}
+export function resultOf(s){return{win:!!s.win,bells:bellsFor(s.stats,!!s.win),stats:{...s.stats},chordAt:[...(s.chordAt||[])],elapsed:Math.max(0,((s.lastT||0)-(s.startT||0))/1000)};}
 
 // ---------------------------------------------------------------- view (browser only below)
 const zh=()=>globalThis.window?.MorrowwishI18n?.get?.()==="zh";
@@ -187,7 +188,7 @@ const T={
  fakeHit:["假音！它回血了","Fake! It healed"],crackHit:["裂音！好疼","Cracked! Ouch"],skipped:["躲开","Dodged"],
  hintFake:["低沉的假音别跟着敲","Don't follow the low fake note"],hintCrack:["裂音别敲，跳过它","Skip the cracked note"],
  hintSpeed:["这句之后会加快","The next phrase is faster"],
- win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],retry:["再试","Retry"],
+ win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],retry:["再试","Retry"],paused:["暂停中","Paused"],
  stats:["完美 {p} · 不错 {g} · 失误 {m} · 和弦 {c}","Perfect {p} · Good {g} · Miss {m} · Chords {c}"],
  bells:["铃","bells"],
  tones:{tide:["潮音","Tide"],root:["根音","Root"],lantern:["灯音","Lantern"],gale:["风音","Gale"],mirror:["镜音","Mirror"],star:["星音","Star"]}
@@ -223,7 +224,7 @@ export function startDuel(opts={}){
  const foeName=Array.isArray(foe.name)?tr(foe.name):String(foe.name||"");
  const tier=Math.max(0,Math.min(3,opts.tier|0));
  let seed=Number.isFinite(opts.seed)?opts.seed:(Date.now()&0xffffff),attempts=1;
- let s,last=0,raf=0,ended=false,unlocked=false,seenTricks=new Set();
+ let s,last=0,raf=0,ended=false,unlocked=false,paused=false,seenTricks=new Set();
  const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
 
  // ---- DOM
@@ -325,7 +326,7 @@ export function startDuel(opts={}){
   bars();
  }
  function input(rail,stamp){
-  if(ended||!s)return;
+  if(ended||!s||paused)return;
   if(!unlocked){unlocked=true;audio?.unlockEcho?.();loadAudio().then(a=>a.unlockEcho?.());}
   const now=performance.now(),t=Number.isFinite(stamp)&&stamp>0&&Math.abs(stamp-now)<500?stamp:now;
   if(s.over)return;
@@ -353,6 +354,7 @@ export function startDuel(opts={}){
  function frame(){
   raf=requestAnimationFrame(frame);
   const now=performance.now();
+  if(paused){if(last)shiftTime(s,now-last);last=now;return;} // menu open: the beat waits
   if(last&&now-last>250)shiftTime(s,now-last-16); // tab hidden or a long stall: pause, don't punish
   last=now;
   if(!s.over)handle(tick(s,now));
@@ -365,6 +367,7 @@ export function startDuel(opts={}){
   const st=el("div","sbd-end-stats",tr(T.stats,{p:s.stats.perfect,g:s.stats.good,m:s.stats.miss,c:s.stats.chords}));
   const row=el("div","sbd-end-row");
   if(!res.win){const rb=el("button","sbd-btn sbd-retry",tr(T.retry));rb.type="button";rb.addEventListener("click",retry);row.appendChild(rb);}
+  if(!res.win&&Array.isArray(opts.skip)){const sb=el("button","sbd-btn sbd-skip",tr(opts.skip));sb.type="button";sb.addEventListener("click",()=>finish({...res,skipped:true}));row.appendChild(sb);}
   const cb=el("button","sbd-btn sbd-continue",tr(T.cont));cb.type="button";cb.addEventListener("click",()=>finish(res));row.appendChild(cb);
   endCard.append(h,st,row);endCard.classList.add("show");root.classList.add("ended");
   setStatus("", "");
@@ -389,7 +392,11 @@ export function startDuel(opts={}){
   window.removeEventListener("keydown",onKey,true);window.removeEventListener("keyup",onKeyUp,true);
   root.remove();if(current&&current.root===root)current=null;
  }
- const handleObj={stop(){if(!ended)cleanup();},state:null};
+ let pauseText="";
+ const handleObj={stop(){if(!ended)cleanup();},state:null,
+  pause(){if(ended||paused||s?.over)return;paused=true;root.classList.add("paused");pauseText=status.textContent;setStatus(tr(T.paused),"paused");},
+  resume(){if(!paused)return;paused=false;root.classList.remove("paused");if(!ended&&!s?.over)setStatus(pauseText||tr(T.listen),"listen");},
+  get paused(){return paused;}};
  begin();
  window.addEventListener("keydown",onKey,true);window.addEventListener("keyup",onKeyUp,true);
  current={root,stop:handleObj.stop,handle:handleObj};
@@ -397,4 +404,4 @@ export function startDuel(opts={}){
  return handleObj;
 }
 
-if(typeof window!=="undefined")window.StarbellRingBack={startDuel,isDuelOpen,beatTime,state:()=>current?.handle?.state||null};
+if(typeof window!=="undefined")window.StarbellRingBack={startDuel,isDuelOpen,beatTime,state:()=>current?.handle?.state||null,paused:()=>!!current?.handle?.paused};

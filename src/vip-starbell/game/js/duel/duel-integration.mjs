@@ -10,6 +10,7 @@
 export const CLASSIC_KEY="sb-vip-classic";
 export const ENGINE_URL="./ring-back.mjs?v=vip-duel-1";
 export const OPENING_FOE=Object.freeze({name:["星铃的回声","The Starbell's echo"]});
+export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
 export const OPENING_LINE=Object.freeze(["铃响了，把它敲回去。","The bell rings. Ring it back."]);
 
 const lang=()=>globalThis.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
@@ -212,11 +213,12 @@ async function openingDuel(win,intro,deps){
  line.remove();
  if(!engine||!intro.isConnected||win.State?.S!==owner)return show();
  let ended=false;
- const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],onEnd:(res={})=>{
+ const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],skip:[...OPENING_SKIP],onEnd:(res={})=>{
   if(ended)return;ended=true;
   if(win.State?.S!==owner)return;
   if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}if(intro.isConnected)show();return;}
-  // The engine offers Retry itself; "Continue" after a loss rings the opening again (the story never starts on a loss).
+  // A loss offers Retry (engine, same duel), Continue (rings the opening again) and Skip to the story.
+  if(res.skipped){if(intro.isConnected)show();return;}
   win.setTimeout(run,300);
  }});}catch(e){console.error("Ring Back opening duel failed; showing the story cards",e);show();}};
  run();
