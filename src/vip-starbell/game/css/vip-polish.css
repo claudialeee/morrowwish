@@ -50,3 +50,6 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #stage .sg-hotspots .sg-hotspot-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #stage .sg-hotspots .sg-hotspot-facilities{left:clamp(80px,var(--sg-facility-x,29%),calc(100% - 80px))!important}
 @media (max-width:430px){#stage .sg-hotspots .sg-hotspot-facilities{left:clamp(60px,var(--sg-facility-x,29%),calc(100% - 60px))!important}}
+/* R12: the story-scene button under the quest line is for phones; desktop keeps it in the action list. */
+#stage .rw-world .rw-cinematic-now{display:none}
+@media (max-width:760px),(pointer:coarse){#stage .rw-world .rw-objective .rw-cinematic-now{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;min-width:44px;margin:6px 0 0;padding:8px 14px;border:2px solid #7b5a2c;border-radius:12px;background:#fff3dc;color:#3f3424;font:inherit;font-weight:800}}
