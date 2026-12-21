@@ -99,3 +99,4 @@ html[data-mw-fullscreen-game] .mw-fullscreen-toggle[data-short]{width:auto!impor
 /* Result card: this room's three badges and the next one to try for (text only). */
 .act-badges{white-space:pre-line;font-weight:900;color:#2c7753;font-size:13px;line-height:1.5;margin:-8px 0 14px}
 .act-badges[hidden]{display:none}
+.act-badge{white-space:nowrap}
