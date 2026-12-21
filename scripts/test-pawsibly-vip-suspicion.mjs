@@ -131,6 +131,14 @@ g.lang('en');
 assert.match(g.meter().textContent,/^Suspicion [▮▯]{5}$/,'en meter');
 for(let i=0;i<6;i++){g.wait();s=g.s;assert.notEqual(s.grid[s.human.y][s.human.x],'E','the owner never stands on the flap')}
 assert.equal(S.state().guard,false,'the flap guard also ends');
+// A guard that started at the flap and moves to a fish (a capture dropped one) re-announces the fish, never a stale flap hint.
+s=arena(g,{cat:[0,3],human:[5,3],boxes:[[0,3]],fish:[[7,3],[2,6],[9,0]],patrol:[[5,3],[5,1]]});
+s.got=3;for(const f of [[2,6],[9,0],[7,3]])s.taken.add(f.join(','));S.emit('suspicion',100);g.wait();
+assert.equal(S.state().postKind,'door');assert.match(g.toast(),/guards the cat flap/,'flap guard announced');
+s=g.s;s.got=2;s.taken.delete('7,3');g.wait();
+assert.equal(S.state().postKind,'fish','the post moved to the dropped fish');
+assert.match(g.intent(),/fish/i,'owner status names the fish');
+assert.match(g.toast(),/guards a fish/,'the hint follows the post: fish, not the flap');
 
 // 4. Rewards: escaping under 30 earns +60 and says so. Same route twice, once with suspicion at 30.
 function cleanRun(extra){s=arena(g,{cat:[0,1],human:[9,6],door:{x:9,y:0},fish:[[1,1],[2,1],[3,1]],patrol:[[9,6]]});if(extra)S.emit('suspicion',extra);

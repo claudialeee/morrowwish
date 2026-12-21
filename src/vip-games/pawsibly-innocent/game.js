@@ -1743,7 +1743,9 @@ vipOn("footsteps",()=>susAdd(SUS.GAIN.footsteps,"footsteps"));
 vipOn("suspicion",n=>susAdd(Number(n),"external"));
 // One owner turn (not the yarn walk, which moves the owner several tiles in one player turn).
 vipOn("ownerTurn",()=>{if(!susOn()||s.yarnAnimating)return;const u=susU();if(!u.guard)return;if(u.guardUsed>=SUS.GUARD_TURNS)susEndGuard();else u.guardUsed++});
-vipOn("guardTarget",()=>{if(!susOn())return;const u=susU();if(!u.guard)return;u.post=susPost()||u.post;return u.post?{...u.post.tile}:undefined});
+// The post can move (a capture drops a fish, so a flap guard becomes a fish guard): re-announce it so the hint never goes stale.
+vipOn("guardTarget",()=>{if(!susOn())return;const u=susU();if(!u.guard)return;const was=u.post?.kind;u.post=susPost()||u.post;
+ if(u.post&&was&&u.post.kind!==was)u.toast=u.post.kind==="fish"?"sus-guard-fish":"sus-guard-door";return u.post?{...u.post.tile}:undefined});
 vipOn("patrolTarget",()=>{if(!susOn())return;const u=susU();if(!u.stops.length)return;
  const reg=s.room.patrol.map(([x,y])=>({x,y})),list=[];reg.forEach((p,i)=>{list.push(p);if(u.stops[i])list.push(u.stops[i])});for(let i=reg.length;i<u.stops.length;i++)list.push(u.stops[i]);
  if(!u.pt)u.pt=reg[s.patrol%reg.length];
