@@ -184,6 +184,11 @@ check('the doubt: seen sitting, the owner stops and stares for cfg.doubt s while
  const after=s.susp;assert.ok(Math.abs(after-C.riseSit*C.doubt)<2,'about riseSit x doubt during the stare: '+after.toFixed(1));
  assert.equal(o.watch,false,'then the owner shrugs');g.test.step(2);assert.ok(s.seen,'still in the cone');assert.ok(Math.abs(s.susp-after)<.01,'and believed: no further rise while sitting: '+s.susp.toFixed(1));
 });
+check('one doubt per look-around: a sitting cat seen again within cfg.doubtRearm s is not doubted again; after a longer break it is',()=>{
+ const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(C.doubt+.3);const a=s.susp;
+ place(g,9.5,6.5);g.test.step(1);place(g,4.5,0.5);g.test.step(1);assert.ok(s.susp<=a+.01,'flicked out for 1 s and back: no new doubt ('+a.toFixed(1)+' -> '+s.susp.toFixed(1)+')');
+ place(g,9.5,6.5);g.test.step(C.doubtRearm+.5);const b=s.susp;place(g,4.5,0.5);g.test.step(.6);assert.ok(s.susp>b+5,'after '+(C.doubtRearm+.5)+' s away the owner doubts again ('+b.toFixed(1)+' -> '+s.susp.toFixed(1)+')');
+});
 check('evidence: sitting seen next to a broken item rises cfg.evidenceMul times faster and says so',()=>{
  const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,2.5,0.5,0);place(g,4.5,0.5);
  const it=s.items[0];it.state='broken';it.x=5;it.y=.6;g.test.step(.5);

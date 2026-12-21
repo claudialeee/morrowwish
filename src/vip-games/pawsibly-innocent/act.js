@@ -37,7 +37,7 @@ const SHELF=[[3,3],[4,3],[6,4],[2,1]]; // two on the counter (#), one on each so
 const FLOOR_ITEMS=[[8,0],[4,6]]; // two more floor vases (existing vaseDraw), so a room has 11 mischief targets
 // Tuning (all of it wants a real playtest; see the report).
 const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:20,riseMove:45,jump:30,drain:6.5,
- time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2000,3200,4400],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,evidence:1.3,evidenceMul:2};
+ time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2000,3200,4400],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,doubtRearm:3,evidence:1.3,evidenceMul:2};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
 en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct:"Caught in the act!",evidence:"Right next to the mess!",score:"Score",suspicion:"Suspicion",time:"Time",
@@ -312,7 +312,9 @@ function landmark(p){let best=null,bd=1.6;const consider=(x,y,key)=>{const d=Mat
  for(const b of s.boxes)consider(b.x+.5,b.y+.5,"box");consider(s.door.x+.5,s.door.y+.5,"door");
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(s.grid[y][x]==="S")consider(x+.5,y+.5,"sofa");if(s.grid[y][x]==="#")consider(x+.5,y+.5,"counter")}return best}
 function nearEvidence(){return s.items.some(it=>(it.state==="broken"||it.state==="fall")&&Math.hypot(it.x-s.cat.x,it.y-s.cat.y)<CFG.evidence)}
-function spotted(){s.doubt=0;s.searched=false;s.evidenceSaid=false;s.combo=1;s.clean=false;s.bang=s.time;s.pending=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};audio("spotted");s.events.push({type:"spotted",t:s.time})}
+// The doubt starts over only after the cat has been out of sight for CFG.doubtRearm s: a look-around sweep that flicks across a
+// sitting cat is one doubt, not one per pass.
+function spotted(){if(s.unseenT>CFG.doubtRearm)s.doubt=0;s.searched=false;s.evidenceSaid=false;s.combo=1;s.clean=false;s.bang=s.time;s.pending=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};audio("spotted");s.events.push({type:"spotted",t:s.time})}
 function update(dt){if(!s||s.done)return;
  for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);for(const p of s.pops)p.t+=dt;s.pops=s.pops.filter(p=>p.t<1.1);
  if(!s.started)return;
