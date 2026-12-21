@@ -54,6 +54,10 @@ TRACK.createSim=({map,seed})=>{
   if(v.type==="siding")s.sidings[id]={held:[],cap:v.cap||2};}
  const fns=[],emit=e=>{for(const f of fns.slice())f(e);};
  let nextAt=1.2,uid=0,lastSpawn=-9;
+ // Two chutes: each chute's ride to its first switch. A parcel from the quicker chute waits the difference, so the gap
+ // between two parcels holds where their belts meet, not only at the chutes.
+ const lead={};for(const sp of spawns){let id=sp,t=0;for(let k=0;k<20&&N[id].type!=="switch";k++){const e=g.outs[id][0];if(!e)break;
+  t+=e.len/(map.speed*(e.fast?FAST:1));id=e.to;}lead[sp]=t;}
  const onEdge=(p,e)=>p.from===e.from&&p.to===e.to&&p.from!==p.to;
  const clear=e=>!s.parcels.some(q=>onEdge(q,e)&&q.d<GAP);
  const enter=(p,a,b)=>{const e=b!=null&&g.edge(a,b);if(!e||!clear(e))return false;p.from=a;p.to=b;p.d=0;p.len=e.len;p.waiting=false;return true;};
@@ -86,7 +90,7 @@ TRACK.createSim=({map,seed})=>{
   if(s.spawned<n&&s.t>=nextAt){const q=plan[s.spawned],e=g.outs[q.spawn][0];
    if(clear(e)){const p={id:++uid,colour:q.colour,kind:q.kind,revealed:q.kind!=="mystery",from:q.spawn,to:e.to,d:0,len:e.len,
      waiting:false,deadline:q.kind==="express"?s.t+P.expressTime:null,born:s.t};
-    s.parcels.push(p);s.spawned++;lastSpawn=s.t;nextAt=s.t+q.gap;emit({type:"spawn",p});}}
+    s.parcels.push(p);s.spawned++;lastSpawn=s.t;const nx=plan[s.spawned];nextAt=s.t+q.gap+(nx?Math.max(0,lead[q.spawn]-lead[nx.spawn]):0);emit({type:"spawn",p});}}
   // Move the parcel nearest its node first, so the ones behind see where it went. Spacing: GAP cells along a belt, and
   // also around a node: a parcel waits for one that is closer to the same node on another belt (zipper merge) or just left it.
   const mv=s.parcels.filter(p=>p.from!==p.to).sort((a,b)=>(a.len-a.d)-(b.len-b.d)||a.id-b.id);

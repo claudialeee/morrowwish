@@ -43,14 +43,14 @@ TRACK.MAPS=[
 
  {id:"m5",target:900,name:{en:"The Loop",zh:"环形线"},
   tip:{en:"The loop carries a box back to the top. ? boxes are scanned on it.",zh:"环线把包裹送回上游，问号包裹在环线上扫描。"},
-  grid:[7,12],speed:1.2,
+  grid:[7,12],speed:1.0,
   nodes:{A:{x:3,y:0,type:"spawn"},M:{x:3,y:2},S1:{x:3,y:4,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:4},
    S2:{x:3,y:7,type:"switch",out:["T1","S3"],start:0},S3:{x:5,y:7,type:"switch",out:["T2","U1"],start:0},
    U1:{x:6,y:7},SC:{x:6,y:4,type:"scan"},U2:{x:6,y:2},
    T0:truck(1,11,0,4,5),T1:truck(3,11,1,4,5),T2:truck(5,11,2,4,5)},
   edges:[["A","M"],["M","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","S3"],["S3","T2"],
    ["S3","U1"],["U1","SC"],["SC","U2"],["U2","M"]],
-  parcels:{count:26,gap:2.2,colours:[0,1,2],express:0.08,mystery:0.25,expressTime:16},spawns:["A"]},
+  parcels:{count:26,gap:2.8,colours:[0,1,2],express:0.08,mystery:0.12,expressTime:16},spawns:["A"]},
 
  {id:"m6",target:1150,name:{en:"Express Lane",zh:"快速通道"},
   tip:{en:"Express boxes count down. Send them down the » fast belt.",zh:"加急包裹在倒计时，走 » 快速带。"},
@@ -77,19 +77,19 @@ TRACK.MAPS=[
    ["S3","N2"],["N2","T2"],["S3","S4"],["S4","N1"],["S4","T1"]],
   parcels:{count:30,gap:1.9,colours:[0,1,2],express:0.12,mystery:0,expressTime:15},spawns:["A","B"]},
 
- {id:"m8",target:1200,name:{en:"Rush Hour",zh:"高峰时段"},
+ {id:"m8",target:1050,name:{en:"Rush Hour",zh:"高峰时段"},
   tip:{en:"Everything at once. Plan two boxes ahead.",zh:"所有机关一起上，提前想好后面两个包裹。"},
-  grid:[7,12],speed:1.1,
+  grid:[7,12],speed:0.9,
   nodes:{A:{x:2,y:0,type:"spawn"},B:{x:4,y:0,type:"spawn"},M:{x:2,y:1},N:{x:4,y:1},U2:{x:6,y:1},
    S1:{x:2,y:3,type:"switch",out:["S2","H"],start:0},H:{x:0,y:3,type:"siding",cap:2,out:"Q"},Q:{x:0,y:5},
    S2:{x:2,y:5,type:"switch",out:["S3","R"],start:0},R:{x:4,y:5},SC:{x:4,y:7,type:"scan"},
    S3:{x:2,y:8,type:"switch",out:["L","T1"],start:1},L:{x:0,y:8},
    S4:{x:4,y:9,type:"switch",out:["T2","U"],start:0},U:{x:6,y:9},
-   T0:truck(0,11,0,4,6),T1:truck(2,11,1,4,6),T2:truck(4,11,2,4,6)},
+   T0:truck(0,11,0,4,5),T1:truck(2,11,1,4,5),T2:truck(4,11,2,4,5)},
   edges:[["A","M"],["B","N"],["N","M",{fast:true}],["U2","N",{fast:true}],["M","S1"],
    ["S1","H"],["H","Q"],["Q","S2"],["S1","S2"],["S2","S3"],["S2","R",{fast:true}],
    ["S3","L"],["L","T0"],["S3","T1"],["R","SC"],["SC","S4"],["S4","T2"],["S4","U"],["U","U2",{fast:true}]],
-  parcels:{count:30,gap:2.4,colours:[0,1,2],express:0.15,mystery:0.2,expressTime:17},spawns:["A","B"]}
+  parcels:{count:26,gap:3.2,colours:[0,1,2],express:0.15,mystery:0.1,expressTime:19},spawns:["A","B"]}
 ];
 // The daily route: one of days 3-8 picked by the date seed, with six more parcels, a tighter gap and more express parcels.
 // The same seed always gives the same route (a shared ?seed= link plays the same daily route).
