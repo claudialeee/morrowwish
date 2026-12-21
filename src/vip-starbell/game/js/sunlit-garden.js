@@ -36,17 +36,36 @@
   let gardenCompass=null;
   function ringGardenCompass(x,y,message){gardenCompass={to:[x,y],started:performance.now(),owner:state()};window.MorrowwishAudio?.note?.(392,.24,.12);game.toast?.(message);return true;}
   function paintGardenCompass(ctx,width,height){const c=gardenCompass,cat=game?.yardPlayer?.(),paint=window.VipStarbellCompassPaint;if(!c)return;if(c.owner!==state()||!cat||!paint||!paint(ctx,[cat.x/width,cat.y/height],[c.to[0]/width,c.to[1]/height],width,height,(performance.now()-c.started)/1000,1.2))gardenCompass=null;}
-  function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;return ringGardenCompass(p.x,p.y,{zh:'星铃指向花园出口。点地面走过去，再点「→ 风铃镇」。',en:'The Starbell points to the garden gate. Walk there, then tap "→ Windchime Town".'});}
+  // The quest tap still only points; when the gate is past the screen edge it names the edge marker to tap.
+  function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;if(exitOffscreen)return ringGardenCompass(p.x,p.y,{zh:'星铃指向花园出口。点屏幕边上的「'+(exitMarker?.textContent||'→ 风铃镇')+'」走过去。',en:'The Starbell points to the garden gate. Tap "'+(exitMarker?.textContent||'→ Windchime Town')+'" at the screen edge to walk there.'});return ringGardenCompass(p.x,p.y,{zh:'星铃指向花园出口。点地面走过去，再点「→ 风铃镇」。',en:'The Starbell points to the garden gate. Walk there, then tap "→ Windchime Town".'});}
   function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(!hit||!game.yardExploreEnabled?.()||game.yardNear?.(hit.x,hit.groundY,.12)||window.CatBondResonance?.view?.()?.ending)return approachHomeNpc(id);return ringGardenCompass(hit.x,hit.groundY,{zh:'小星铃往那边响了。走过去，再点它说话。',en:'Your little bell rings that way. Walk over, then tap them to talk.'});}
   function tryWalkExit(){const p=gardenExit(),cat=game?.yardPlayer?.();return !!(p&&cat&&Math.hypot(cat.x-p.x,cat.y-p.y)<12&&crossGardenExit());}
+  // When the camera follows the cat on a phone, the gate can be past the screen edge. The marker then
+  // waits at that edge with an arrow toward the gate (text only), clear of the quest bar and menus, and a
+  // tap still walks the cat to the gate. On-screen placement is unchanged.
+  let exitOffscreen=false;
+  const exitReserved='#map-menu,#cb-system-toggle,#cb-header-actions,#yard-actions,#tabbar,#yard-cat-switch';
   function syncGardenExit(ctx,width,height){
     if(!exitMarker)return;
-    const p=gardenExit();exitMarker.hidden=true;if(!p)return;
+    const p=gardenExit();exitMarker.hidden=true;exitOffscreen=false;if(!p)return;
     const a=game.yardViewportRect?.()||ctx.canvas.getBoundingClientRect(),r=root.getBoundingClientRect();
     const x=a.left-r.left+p.x/width*a.width,y=a.top-r.top+p.y/height*a.height;
-    if(x<0||x>r.width||y<0||y>r.height)return;
-    exitMarker.textContent=isEnglish()?'→ Windchime Town':'→ 风铃镇';exitMarker.hidden=false;
-    const half=exitMarker.offsetWidth/2+6;exitMarker.style.left=Math.max(half,Math.min(r.width-half,x))+'px';exitMarker.style.top=Math.max(exitMarker.offsetHeight+4,y)+'px';
+    const off=x<0||x>r.width||y<0||y>r.height,en=isEnglish();
+    let arrow='→';
+    if(off){const dx=x-Math.max(0,Math.min(r.width,x)),dy=y-Math.max(0,Math.min(r.height,y));arrow=Math.abs(dx)>=Math.abs(dy)?(dx<0?'←':'→'):(dy<0?'↑':'↓');}
+    exitMarker.textContent=arrow+(en?' Windchime Town':' 风铃镇');exitMarker.hidden=false;exitOffscreen=off;
+    exitMarker.classList.toggle('sg-chapter-exit-edge',off);exitMarker.setAttribute('aria-label',en?'Walk to Windchime Town':'走去风铃镇');
+    const w=exitMarker.offsetWidth,h=exitMarker.offsetHeight,half=w/2+6,left=Math.max(half,Math.min(r.width-half,x));
+    let bottom=Math.max(h+4,y);
+    if(off){
+      bottom=Math.min(r.height-4,bottom);
+      const boxes=[guide,...document.querySelectorAll(exitReserved)].filter(el=>el&&!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none').map(el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>({left:b.left-r.left-4,right:b.right-r.left+4,top:b.top-r.top-4,bottom:b.bottom-r.top+4}));
+      for(let i=0;i<boxes.length*2;i++){
+        const hit=boxes.find(b=>left-w/2<b.right&&left+w/2>b.left&&bottom-h<b.bottom&&bottom>b.top);if(!hit)break;
+        bottom=hit.bottom+h<=r.height-4&&(hit.top<r.height/2||hit.top-h<4)?hit.bottom+h:hit.top;
+      }
+    }
+    exitMarker.style.left=left+'px';exitMarker.style.top=bottom+'px';
   }
   let guestPage=0,guestRosterKey='';
   // Keep the fixed resident and at most one visitor on narrow screens, two on wide screens.
