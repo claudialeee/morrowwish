@@ -98,7 +98,28 @@ var LongWayMomentsApi = (function () {
     return m;
   }
 
+  /* Hook: one short "first light" moment a day, live the minute you step out (5:00-6:00), a few tiles from home,
+     a different place and sense each weekday (day 1 is always a Monday). Ring = 5 + 20 = 25 game min, about 8 s
+     standing; it hands over to the regular dawn moments (First loaves from 6:00) inside the 90-min combo gap. */
+  function opener(wd) { return { weekday: [wd], stay: 5, pad: 0 }; }
+
   var MOMENTS = [
+    /* ---------------- first light: one a weekday (7) ---------------- */
+    mo("bus_skipped", "sound", "bakery", 300, 360, "🚌", "The bus you skipped", "没上的那班车",
+      "The first bus sighs past the bakery. You are not on it.", "头班车叹着气开过面包房。你不在车上。", opener(0)),
+    mo("sea_at_five", "sight", "beach", 300, 360, "🏖️", "The sea at five", "五点的海",
+      "An empty beach, and nobody expecting you anywhere.", "空空的海滩，也没有人在哪儿等你。", opener(1)),
+    mo("first_steam", "quiet", "bathhouse", 300, 360, "💨", "First steam from the chimney", "头一缕热气",
+      "Someone is warming the water. You sit and watch it rise.", "有人在烧水。你坐下，看热气慢慢升起。", opener(2)),
+    mo("sweeper_nod", "people", "square", 300, 360, "🧹", "The sweeper's nod", "扫街人的点头",
+      "He leans on his broom: \"Day off?\" \"Every day.\"", "他拄着扫帚：“今天休息？”“天天休息。”", opener(3)),
+    mo("boats_out", "sight", "pier", 300, 360, "⛵", "Boats going out", "出港的渔船",
+      "The boats slide out past the light. Nobody is waiting on you.", "渔船一条条滑出港口。没有谁在等你。", opener(4)),
+    mo("early_train", "sound", "station", 300, 360, "🚉", "The early train", "早班车",
+      "The 5:40 pulls out without you. The platform is all yours.", "五点四十那班开走了，站台归你了。", opener(5)),
+    mo("cafe_toast", "taste", "cafe", 300, 360, "🧈", "Toast before opening", "开门前的吐司",
+      "The café isn't open yet. She slides you a slice anyway.", "咖啡馆还没开门，她还是递给你一片吐司。", opener(6)),
+
     /* ---------------- town (34) ---------------- */
     mo("first_loaves", "taste", "bakery", 360, 480, "🍞", "First loaves", "第一炉面包",
       "The baker hands you the first warm loaf.", "面包师递来刚出炉的第一个面包。"),
@@ -190,7 +211,7 @@ var LongWayMomentsApi = (function () {
       "Soup, a spoon, and the street going quiet.", "一碗汤，一把勺，街上慢慢安静。", { stay: 20 }),
     // homeOk: the one home moment you may savour before going out (staying in IS the moment)
     mo("rain_roof", "sound", "home", 300, 600, "☔", "Rain on the roof", "雨打屋顶",
-      "You stay in. The day can wait.", "你待在家里，这一天可以等。", { weather: ["rain"], stay: 30, homeOk: true }),
+      "You stay in. The day can wait.", "你待在家里，这一天可以等。", { weather: ["rain"], stay: 15, pad: 0, homeOk: true }),
 
     /* ---------------- hills (16) ---------------- */
     mo("tunnel_echo", "sound", "tunnel", 420, 600, "🗣️", "Echo in the tunnel", "隧道回声",
