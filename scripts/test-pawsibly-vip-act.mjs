@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const FILE='src/vip-games/pawsibly-innocent/act.js';
+const FILE=process.env.PAWSIBLY_ACT_FILE||'src/vip-games/pawsibly-innocent/act.js';
 const source=fs.readFileSync(FILE,'utf8');
 new vm.Script(source,{filename:'act.js'});
 const SAVE='pawsibly-innocent-save-v1';
@@ -73,7 +73,7 @@ check('the 0.4 s counts from the sighting: dashing out of the cone still costs +
  const o=s.owner;assert.equal(o.watch,true,'the owner stares');const ang=o.ang;place(g,4.5,1.6);g.test.step(.05);assert.ok(o.ang>ang,'the cone follows the cat');
  place(g,9.5,6.5);g.test.input.drag(9.5,6.4);s.door={x:-5,y:-5};g.test.step(.1);assert.equal(s.seen,false,'out of view');g.test.step(.3);
  assert.equal(s.jumped,true,'not innocent within 0.4 s of the sighting: +30 anyway');assert.ok(s.susp>=27,'+30, minus the unseen drain: '+s.susp);
- g.test.input.release();pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(1);assert.equal(o.watch,false,'an innocent cat is not stared at');
+ g.test.input.release();pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(g.test.cfg.doubt+.3);assert.equal(o.watch,false,'an innocent cat is stared at only for the doubt');
 });
 
 check('suspicion only rises while seen and drains when unseen; boxes hide, walls block the cone',()=>{
@@ -137,12 +137,12 @@ check('the cat flap stays shut until 3 fish (classic rule)',()=>{
 });
 
 check('the cat flap ends the run with x1.5',()=>{
- const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=1000;s.got=3;place(g,8.6,6.5);
- g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.score,1500);
- assert.ok(g.metrics.some(([n,p])=>n==='cat_level_won'&&p.score===1500));assert.ok(g.metrics.some(([n,p])=>n==='game_complete'&&p.score===1500&&p.stars===1));
- assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*1000 × 1\.5/);
+ const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=1400;s.got=3;place(g,8.6,6.5);
+ g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.score,2100);
+ assert.ok(g.metrics.some(([n,p])=>n==='cat_level_won'&&p.score===2100));assert.ok(g.metrics.some(([n,p])=>n==='game_complete'&&p.score===2100&&p.stars===1));
+ assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*1400 × 1\.5/);
  const st=JSON.parse(g.saved[SAVE]);assert.equal(st.cat,2);assert.equal(st.unlocked,5);assert.deepEqual(st.best,{'room-0':{stars:3}});assert.deepEqual(st.stats,{fish:7});
- assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(st.act.best['room-1'],{score:1500,stars:1},'save.act.best[room]');
+ assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(st.act.best['room-1'],{score:2100,stars:1},'save.act.best[room]');
  g.nodes.get('retryResult').onclick();assert.equal(g.s().done,false,'Retry starts a fresh run');assert.ok(g.metrics.some(([n])=>n==='game_retry'));
 });
 
@@ -177,6 +177,27 @@ check('the chore route is visible: every stop, the next stop, and a path line fr
   const last=r.line[r.line.length-1];assert.ok(Math.abs(last.x-(r.next.x+.5))<.01&&Math.abs(last.y-(r.next.y+.5))<.01,'the line ends at the marked next stop');
   if(o.mode==='dwell'){dwellSeen++;assert.ok(Math.hypot(r.next.x+.5-o.x,r.next.y+.5-o.y)>.5,'while dwelling the marked stop is the one after, not under the owner')}}
  assert.ok(dwellSeen>0,'the run included dwells');g.test.draw(1500);
+});
+check('the doubt: seen sitting, the owner stops and stares for cfg.doubt s while suspicion rises, then believes the cat',()=>{
+ const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(.5);assert.equal(s.seen,true);
+ const o=s.owner;assert.equal(o.watch,true,'an innocent cat is stared at too (the doubt)');g.test.step(C.doubt);
+ const after=s.susp;assert.ok(Math.abs(after-C.riseSit*C.doubt)<2,'about riseSit x doubt during the stare: '+after.toFixed(1));
+ assert.equal(o.watch,false,'then the owner shrugs');g.test.step(2);assert.ok(s.seen,'still in the cone');assert.ok(Math.abs(s.susp-after)<.01,'and believed: no further rise while sitting: '+s.susp.toFixed(1));
+});
+check('evidence: sitting seen next to a broken item rises cfg.evidenceMul times faster and says so',()=>{
+ const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,2.5,0.5,0);place(g,4.5,0.5);
+ const it=s.items[0];it.state='broken';it.x=5;it.y=.6;g.test.step(.5);
+ assert.ok(Math.abs(s.susp-C.riseSit*C.evidenceMul*.5)<2,'evidence rise: '+s.susp.toFixed(1));assert.ok(s.events.some(e=>e.type==='evidence'),'an evidence pop');
+ assert.ok(g.test.strings.en.evidence&&g.test.strings.zh.evidence,'zh and en text');
+});
+check('the smarter owner searches the last-seen spot once per sighting, not on every flicker',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);s.susp=60;g.test.step(.2);
+ for(let i=0;i<6;i++){place(g,i%2?4.5:9.5,i%2?0.5:6.5);g.test.step(.1)}
+ assert.equal(s.events.filter(e=>e.type==='search').length,1,'one search for one sighting');
+});
+check('stars need mischief: a fish-only escape stays below one star unless it is flawless',()=>{
+ const g=boot();const C=g.test.cfg;const fishOnly=C.fish*(1+2+3+4)*C.flap,trivial=C.fish*(1+1+2+3)*C.flap;
+ assert.ok(trivial<C.stars[0],'a fish run with one sighting earns no star: '+trivial+' < '+C.stars[0]);assert.ok(fishOnly<C.stars[1],'even a flawless fish-only run is at most one star');
 });
 check('portrait phones: transposed board, pointer mapped back to world tiles; draws in both orientations',()=>{
  const g=boot({width:390,height:844,rect:{left:0,top:0,width:382,height:546}});g.test.draw(1500);
