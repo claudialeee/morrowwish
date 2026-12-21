@@ -296,6 +296,7 @@ function renderHome(){
  parkSettings();
  $("#home").hidden=false;$("#game").hidden=true;$("#ending").hidden=true;
  $("#game").replaceChildren();$("#ending").replaceChildren();
+ window.ElsewhereLife?.close();const lifeEl=$("#life");if(lifeEl){lifeEl.hidden=true;lifeEl.replaceChildren()}
  const unlocked=META.reduce((n,m)=>n+found(m.id).length,0);
  const untouched=META.filter(m=>!found(m.id).length).map(m=>esc(T(m.name)));
  const galleryHtml=META.map(m=>{
@@ -323,6 +324,9 @@ function openWorld(id,retry=false,push=true){
  track("world_open",{world:id,resume:false});
  $("#home").hidden=true;$("#game").hidden=false;$("#ending").hidden=true;
  if(push)history.pushState({world:id},"","/elsewhere/?world="+encodeURIComponent(id)+(window.MWGamePix?"&platform=gamepix&delivery=hosted&lang="+lang:(lang==="zh"?"&lang=zh":"")));
+ // Lives rebuilt as played stories (the Moon first) run in their own section; the dream-life flow stays for the rest.
+ const lifeEl=$("#life");
+ if(lifeEl&&window.ElsewhereLife?.has(id)){state.life=true;$("#game").hidden=true;lifeEl.hidden=false;window.ElsewhereLife.open(id,lifeEl,{lang:()=>lang,track,art});closeToTop();document.title=T(meta(id).name)+" — Elsewhere";return}
  renderStage();closeToTop();document.title=T(meta(id).name)+" — Elsewhere";
 }
 function randomWorld(){
@@ -359,6 +363,7 @@ function choiceTrail(){
  if(!state.history.length)return "";
  return '<div class="choice-trail" aria-label="'+(lang==="zh"?"你走过的路":"The path you chose")+'"><span class="trail-heading">'+(lang==="zh"?"你的故事":"YOUR STORY")+'</span>'+state.history.map((h,n)=>'<span class="trail-step"><b>'+(n+1)+'</b>'+esc(T(h.title))+'</span>').join("")+'</div>';
 }
+window.ElsewhereArt=art;
 function renderStage(){
  if(!state)return;
  const m=meta(state.id),s=node(),i=state.stage,dream=isDream(),isTwist=[2,4].includes(i),sealed=isTwist&&!state.revealed[i]&&state.selected===null;
@@ -496,7 +501,7 @@ function setLanguage(l){
  $(".top-right span").textContent=l==="zh"?"MORROW WISH · 平行人生":"A MORROW WISH ADVENTURE";
  $(".footer-title").textContent=l==="zh"?"平行人生 · MORROW WISH":"ELSEWHERE · MORROW WISH";
  const credit=$(".music-credit");if(credit)credit.innerHTML='<span class="music-credit-title">'+esc(T(V.credits))+'</span>'+creditsHtml();
- if(!state)renderHome();else if($("#ending").hidden)renderStage();else finish();
+ if(!state)renderHome();else if(state.life)window.ElsewhereLife?.render();else if($("#ending").hidden)renderStage();else finish();
  window.DreamAudio?.sync();
 }
 document.addEventListener("click",e=>{
