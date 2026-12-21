@@ -1,6 +1,9 @@
 /* Pawsibly Innocent! — original Morrow Wish cat stealth-puzzle game. No dependencies. */
 (()=>{"use strict";
 const W=10,H=7,T=84,NEED=3,$=id=>document.getElementById(id);
+// VIP gameplay modules (tricks, suspicion, nine lives, ...) plug into the core through this hook bus. vipOn(name,fn) registers;
+// vipHook(name,...args) calls every handler in order and returns the last non-undefined result. VIPT is exposed to tests.
+const VIPX={},VIPT={};function vipOn(k,f){(VIPX[k]||(VIPX[k]=[])).push(f)}function vipHook(k,...a){let r;for(const f of VIPX[k]||[]){const v=f(...a);if(v!==undefined)r=v}return r}
 const ROOMS=[
 {en:"The Sunny Lounge",zh:"阳光客厅",enSub:"Take the nearby fish. The human chases only when they spot you.",zhSub:"先偷旁边的小鱼。主人看见猫才会追过来。",goal:29,patrol:[[7,2],[8,2],[8,1],[7,1]],rows:["..........",".....S....","...V......",".CF....F..","...S..H...","....B..F..","...F.....E"]},
 {en:"Kitchen Caper",zh:"厨房偷吃计划",enSub:"Four fish in the kitchen. Can you steal every last one?",zhSub:"厨房里有四条鱼。你敢全部偷走吗？",goal:30,patrol:[[7,1],[9,1],[9,2],[7,2]],rows:["..........","..S...H...",".C...V...F","...##.....","..F...S...","..B...F..F",".........E"]},
@@ -336,7 +339,7 @@ function readRoom(){const dailyLayout=daily?dailyLayoutFor():null,index=dailyLay
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=grid[y][x];if(t==="C"){cat={x,y};grid[y][x]="."}if(t==="H"){human={x,y};grid[y][x]="."}if(t==="F"){fish.push({x,y});grid[y][x]="."}if(t==="V"){vases.push({x,y});grid[y][x]="."}if(t==="B"){boxes.push({x,y});grid[y][x]="."}if(t==="E")door={x,y}}
 if(dailyLayout){fish.splice(0,fish.length,...dailyLayout.fish.map(([x,y])=>({x,y})));}
 return{pounce:1,room,index,mi,leafTiles:room.leaves||(mi===5?GARDEN_LEAVES:null),coverTiles:room.cover||(mi===6?MIDNIGHT_COVER:null),creakAlways:room.creakAlways??mi===4,finale:room.finale??mi===7,fastVacuum:room.fastVacuum??(mi===2||mi===7),night:room.night??mi===6,extras,dailyLayoutId:dailyLayout?.id??null,routePause:null,routeTarget:null,routeStop:null,gardenRustles:new Set(),shadowVisits:new Set(),relicWasSaved:!!save.souvenirs[index],scene:SCENES[mi],yarnBall:P(extras.yarn),relic:P(extras.relic),light:P(extras.light),milk:P(extras.milk),vacuum:P(extras.robot),vacuumDir:1,itemsTaken:new Set(),yarn:save.cat===0?1:0,lightTurns:(room.night??mi===6)?8:0,hasRelic:false,blockedTarget:null,room,grid,cat:{...cat},start:{...cat},human:{...human},humanStart:{...human},door,fish,vases,boxes,got:0,taken:new Set(),fishHaul:[],broken:new Set(),lives:3,caughtCount:0,steps:0,score:0,patrol:0,noise:null,throwTrail:null,alert:0,lastSeen:null,guardMode:(room.nap??mi===3)?"sleep":"patrol",guardTarget:null,searchTurns:0,curiosityCooldown:0,reaction:"",reactionUntil:0,reactionAt:0,distractionTurns:0,yarnAnimating:false,yarnDestination:null,sleepTurns:(room.nap??mi===3)?(room.napTurns||9):0,creak:P(room.creak||CREAKY_TILES[index]),creakTriggered:false,finalAlert:false,pressure:false,started:false,done:false,winning:false,invincible:0,exposure:0,everSpotted:false,dangerActive:false,nearMisses:0,yarnThrows:0,dareAnnounced:false,outro:null,newBadges:[],newCats:[],spottedCount:0,startedAt:0,catFrom:{...cat},humanFrom:{...human},movedAt:0,humanMovedAt:0};}
-function init(index=0,isDaily=false,forceTutorial=false){menuOpen=false;pausedYarn=false;if($("gameMenu"))$("gameMenu").hidden=true;clearTimeout(msgTimer);clearTimeout(badgeTimer);clearTimeout(badgeCollectTimer);if($("achievementToast")){$("achievementToast").hidden=true;$("achievementToast").classList.remove("collecting")}if($("resetConfirm"))$("resetConfirm").hidden=true;badgeToastIds=[];currentToastKey=null;stopYarnChase();if(movingTimer){clearInterval(movingTimer);movingTimer=null}route=[];fx=[];aimingYarn=false;pounceAim=false;yarnPreview=null;yarnTargets.clear();daily=isDaily;stage=index;s=readRoom();if(!daily&&save.last!==index){save.last=index;saveGame()}s.coachForced=!!forceTutorial&&!daily&&index===0;$("stage").classList.remove("yarn-aiming");$("stage").classList.remove("victory");$("stage").classList.remove("outro-active");if($("yarnAimBanner"))$("yarnAimBanner").hidden=true;$("overlay").hidden=true;$("toast").classList.remove("on");translateUI();syncUI();}
+function init(index=0,isDaily=false,forceTutorial=false){menuOpen=false;pausedYarn=false;if($("gameMenu"))$("gameMenu").hidden=true;clearTimeout(msgTimer);clearTimeout(badgeTimer);clearTimeout(badgeCollectTimer);if($("achievementToast")){$("achievementToast").hidden=true;$("achievementToast").classList.remove("collecting")}if($("resetConfirm"))$("resetConfirm").hidden=true;badgeToastIds=[];currentToastKey=null;stopYarnChase();if(movingTimer){clearInterval(movingTimer);movingTimer=null}route=[];fx=[];aimingYarn=false;pounceAim=false;yarnPreview=null;yarnTargets.clear();daily=isDaily;stage=index;s=readRoom();if(!daily&&save.last!==index){save.last=index;saveGame()}s.coachForced=!!forceTutorial&&!daily&&index===0;$("stage").classList.remove("yarn-aiming");$("stage").classList.remove("victory");$("stage").classList.remove("outro-active");if($("yarnAimBanner"))$("yarnAimBanner").hidden=true;$("overlay").hidden=true;$("toast").classList.remove("on");vipHook("roomStart");translateUI();syncUI();}
 // Landscape phones put the yarn button in a column left of the board; desktop and portrait put it above. Measured, not guessed.
 function toolBeside(){const t=$("tool")?.getBoundingClientRect?.(),b=c?.getBoundingClientRect?.();return !!(t&&b&&t.width>0&&t.right<=b.left+1)}
 function translateUI(){
@@ -664,7 +667,7 @@ function syncUI(){paintTip();const help=$("guideHelp");if(help)help.title=lang==
  if($("stage"))$("stage").classList.toggle("owner-following-yarn",!!s.yarnAnimating);
  if($("guardIntent"))$("guardIntent").textContent=guardLabel();
  if($("guardStatus"))$("guardStatus").setAttribute("data-mode",s?.guardMode||"patrol");
- renderCollections();updateDare();updateStealthHUD();const fishProgress=Math.min(NEED,s.got);$("fishCount").textContent=fishProgress+" / "+NEED+(s.got>NEED?(lang==="zh"?" · 额外鱼 ✓":" · bonus fish ✓"):"");$("meterFill").style.width=Math.min(100,100*s.got/NEED)+"%";if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistAction()==="Y"&&!aimingYarn&&!s.yarnAnimating);toolLabel(...(aimingYarn?["✕ ",lang==="zh"?"取消投掷":"Cancel",""]:s.yarn>0?["🧶 ",lang==="zh"?"扔毛球 ":"Toss yarn ",String(s.yarn)]:["🧶 ",lang==="zh"?"无毛球":"No yarn",""]));$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":toolBeside()?"emptySide":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("wait"))$("wait").disabled=!!s.done||aimingYarn||s.yarnAnimating;$("score").textContent=s.score;$("moves").textContent=s.steps;$("starTotal").textContent=allStars();$("hearts").setAttribute("aria-label",lang==="zh"?"剩余 "+s.lives+" 颗心":s.lives+" hearts left");$("hearts").innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i>=s.lives?"empty":"")+'">♥</span>').join("");if($("heistStatus"))$("heistStatus").textContent="🐟 "+Math.min(s.got,NEED)+"/"+NEED+(s.got>NEED?" ★":"")+" · "+"♥".repeat(s.lives)+"♡".repeat(3-s.lives);}
+ renderCollections();updateDare();updateStealthHUD();const fishProgress=Math.min(NEED,s.got);$("fishCount").textContent=fishProgress+" / "+NEED+(s.got>NEED?(lang==="zh"?" · 额外鱼 ✓":" · bonus fish ✓"):"");$("meterFill").style.width=Math.min(100,100*s.got/NEED)+"%";if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistAction()==="Y"&&!aimingYarn&&!s.yarnAnimating);toolLabel(...(aimingYarn?["✕ ",lang==="zh"?"取消投掷":"Cancel",""]:s.yarn>0?["🧶 ",lang==="zh"?"扔毛球 ":"Toss yarn ",String(s.yarn)]:["🧶 ",lang==="zh"?"无毛球":"No yarn",""]));$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":toolBeside()?"emptySide":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("wait"))$("wait").disabled=!!s.done||aimingYarn||s.yarnAnimating;$("score").textContent=s.score;$("moves").textContent=s.steps;$("starTotal").textContent=allStars();$("hearts").setAttribute("aria-label",lang==="zh"?"剩余 "+s.lives+" 颗心":s.lives+" hearts left");$("hearts").innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i>=s.lives?"empty":"")+'">♥</span>').join("");if($("heistStatus"))$("heistStatus").textContent="🐟 "+Math.min(s.got,NEED)+"/"+NEED+(s.got>NEED?" ★":"")+" · "+"♥".repeat(s.lives)+"♡".repeat(3-s.lives);vipHook("ui");}
 const MENU_TEXT={
  en:{rooms:"Rooms",album:"Album",badges:"Badges",cats:"Cats",help:"Help",open:"Open game menu",close:"Close game menu",how:"How to play"},
  zh:{rooms:"关卡",album:"图鉴",badges:"成就",cats:"小猫",help:"帮助",open:"打开游戏菜单",close:"关闭菜单",how:"游戏玩法"}
@@ -796,18 +799,18 @@ function catPathTo(from,to){
 const hidden=p=>s.boxes.some(b=>equal(b,p));
 function isMoonShadow(p){return !!s.coverTiles&&s.coverTiles.some(([x,y])=>p.x===x&&p.y===y)}
 function isGardenLeaf(p){return !!s.leafTiles&&s.leafTiles.some(([x,y])=>p.x===x&&p.y===y)}
-function visible(p=s.cat){if(s.sleepTurns>0||hidden(p))return false;
+function visible(p=s.cat){if(s.sleepTurns>0||hidden(p))return false;if(vipHook("visible",p)===false)return false;
  if(isMoonShadow(p)&&ownerDistance(p)>1)return false;
  // An investigating OR temporarily distracted owner can still notice a cat
  // right beside them; a thrown yarn ball is a lure, not magical invisibility.
  if((s.yarnAnimating||s.guardMode==="distracted")&&Math.abs(s.human.x-p.x)+Math.abs(s.human.y-p.y)>1)return false;
- let a=s.human,b=p,d=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);const sight=Math.max(1,3+(s.mi>=3?1:0)+((s.mi>=5&&s.got>=2)||s.pressure?1:0)-(save.cat===1?1:0)-(s.lightTurns>0?(save.cat===2?2:1):0));if(d>sight)return false;if(d<=1)return true;if(a.x===b.x){for(let y=Math.min(a.y,b.y)+1;y<Math.max(a.y,b.y);y++)if(s.grid[y][a.x]==="#"||s.grid[y][a.x]==="S")return false;return true}if(a.y===b.y){for(let x=Math.min(a.x,b.x)+1;x<Math.max(a.x,b.x);x++)if(s.grid[a.y][x]==="#"||s.grid[a.y][x]==="S")return false;return true}if(d===2&&Math.abs(a.x-b.x)===1&&Math.abs(a.y-b.y)===1){
+ let a=s.human,b=p,d=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);const sight=Math.max(1,3+(s.mi>=3?1:0)+((s.mi>=5&&s.got>=2)||s.pressure?1:0)-(save.cat===1?1:0)-(s.lightTurns>0?(save.cat===2?2:1):0)+(s.vipSight||0));if(d>sight)return false;if(d<=1)return true;if(a.x===b.x){for(let y=Math.min(a.y,b.y)+1;y<Math.max(a.y,b.y);y++)if(s.grid[y][a.x]==="#"||s.grid[y][a.x]==="S")return false;return true}if(a.y===b.y){for(let x=Math.min(a.x,b.x)+1;x<Math.max(a.x,b.x);x++)if(s.grid[a.y][x]==="#"||s.grid[a.y][x]==="S")return false;return true}if(d===2&&Math.abs(a.x-b.x)===1&&Math.abs(a.y-b.y)===1){
  // No diagonal sight through the corner of a wall or sofa.
  const blocked=(x,y)=>["#","S"].includes(s.grid[y][x]);
  return !blocked(a.x,b.y)&&!blocked(b.x,a.y);
  }return false}
 function throwStars(p,color){for(let i=0;i<9;i++)fx.push({x:(p.x+.5)*T,y:(p.y+.5)*T,dx:(Math.random()-.5)*4,dy:-Math.random()*3-1,life:30,col:color});}
-function hurt(){if(s.invincible>0)return;stopYarnChase();s.caughtCount++;s.lives--;s.score=Math.max(0,s.score-30);
+function hurt(){if(s.invincible>0)return;if(vipHook("beforeHurt")===true)return;stopYarnChase();s.caughtCount++;s.lives--;s.score=Math.max(0,s.score-30);
  // A capture costs the most recently stolen fish, rather than merely teleporting
  // the player with the full haul intact. Fish stay on their original reachable tiles.
  const dropped=s.fishHaul.pop();
@@ -967,6 +970,7 @@ function updateStealthHUD(){
 }
 function resolveDetection(){
  if(s.done)return;
+ vipHook("turnEnd");
  if(hidden(s.cat)||!visible()){
   if(s.dangerActive){s.dangerActive=false;if(s.invincible===0&&s.nearMisses<2){s.nearMisses++;addStat("nearMisses");s.score+=40;throwStars(s.cat,"#8ddbbc");audio("closecall");popup("closeCall");metric("cat_close_call",{level:s.index+1,score:s.score});}}
   // Breaking sight clears the alert, so the next sighting starts fresh.
@@ -1003,7 +1007,7 @@ if(firstHeistActive()){
  if(!delta||p.x-s.cat.x!==delta[0]||p.y-s.cat.y!==delta[1])s.coachDeviated=true;
 }
 s.routePause=null;s.blockedTarget=null;s.catFrom={...s.cat};s.cat={...p};s.movedAt=performance.now();s.steps+=leap?2:1;audio("step");if(leap){s.pounce--;s.leapAt=s.movedAt;if(!save.pounceSeen){save.pounceSeen=true;saveGame()}}else s.leapAt=0;s.invincible=Math.max(0,s.invincible-1);
-const fishIndex=s.fish.findIndex(f=>equal(f,p)&&!s.taken.has(key(f)));if(fishIndex>=0){s.taken.add(key(p));s.got++;addStat("fish");const fishValue=save.cat===4?135:100; s.score+=fishValue;
+const fishIndex=s.fish.findIndex(f=>equal(f,p)&&!s.taken.has(key(f)));if(fishIndex>=0){s.taken.add(key(p));s.got++;vipHook("fish",p);addStat("fish");const fishValue=save.cat===4?135:100; s.score+=fishValue;
  const combo=!!(s.guardMode==="distracted"||s.guardMode==="investigate")&&!visible(p);
  if(combo){
   s.score+=60;addStat("combos");
@@ -1025,7 +1029,7 @@ if(isGardenLeaf(p)){
  audio("creak");throwStars(p,"#ffd89e");popup("creak");metric("cat_noisy_floor",{level:s.index+1});
 }
 if(isMoonShadow(p)&&ownerDistance(p)>1&&!s.shadowVisits.has(key(p))){s.shadowVisits.add(key(p));throwStars(p,"#a6b6ef");popup("shadow-cover");metric("cat_shadow_cover",{level:s.index+1,tiles:s.shadowVisits.size});}
-const vase=s.vases.find(v=>equal(v,p));if(vase&&!s.broken.has(key(vase))){s.broken.add(key(vase));addStat("vases");s.score+=35;guardReaction("vase",2);s.noise={...p};s.alert=save.cat===3?11:6;s.lastSeen=null;audio("vase");throwStars(p,"#d4a8dc");popup("vase");metric("cat_vase",{level:daily?9:stage+1})}
+const vase=s.vases.find(v=>equal(v,p));if(vase&&!s.broken.has(key(vase))){s.broken.add(key(vase));vipHook("vase",vase);addStat("vases");s.score+=35;guardReaction("vase",2);s.noise={...p};s.alert=save.cat===3?11:6;s.lastSeen=null;audio("vase");throwStars(p,"#d4a8dc");popup("vase");metric("cat_vase",{level:daily?9:stage+1})}
 if(s.yarnBall&&equal(p,s.yarnBall)&&!s.itemsTaken.has("yarn")){s.itemsTaken.add("yarn");s.yarn++;s.score+=25;popup("yarn");audio("pickup");metric("cat_yarn",{level:s.index+1})}
 if(s.relic&&equal(p,s.relic)&&!s.itemsTaken.has("relic")){s.itemsTaken.add("relic");s.hasRelic=true;s.score+=90;
  popup("relic-named");audio("souvenir");throwStars(p,"#aeb0ee");metric("cat_souvenir",{level:s.index+1})}
@@ -1557,8 +1561,26 @@ $("tool")&&($("tool").onclick=throwYarn);
 $("sound").onclick=()=>{window.MorrowwishAudio?.toggle?.();$("sound").textContent=tr(window.MorrowwishAudio?.isEnabled?.()?"soundOn":"soundOff")};
 window.addEventListener("morrowwish-language-change",e=>{lang=e.detail.lang==="zh"?"zh":"en";translateUI();syncUI();refreshToasts();if(s.done)finishOverlayTranslate()});
 function finishOverlayTranslate(){syncResultActions();renderNewCatUnlocks();$("resultTitle").textContent=resultHeading();$("resultDesc").textContent=resultDescription();renderResultBreakdown();$("resultScore").textContent=resultLine();$("resultStarGuide").textContent=resultStarGuide();if($("resultUnlocks"))$("resultUnlocks").textContent=resultLoot();$("retryResult").textContent=tr("tryAgain");$("nextResult").textContent=nextResultLabel();$("shareResult").textContent=tr("share");$("closeResult").setAttribute("aria-label",lang==="zh"?"关闭结算":"Close results");$("closeResult").title=lang==="zh"?"关闭结算":"Close results"}
+/* ==== VIP module: tricks (猫猫小把戏) — owner: tricks builder ==== */
+
+/* ==== end tricks ==== */
+// ----
+// ----
+/* ==== VIP module: suspicion (主人起疑) — owner: suspicion builder ==== */
+
+/* ==== end suspicion ==== */
+// ----
+// ----
+/* ==== VIP module: nine lives night (九条命之夜) — owner: run-mode builder ==== */
+
+/* ==== end nine lives ==== */
+// ----
+// ----
+/* ==== VIP module: mischief rank (捣蛋等级) ==== */
+
+/* ==== end mischief rank ==== */
 const resumeRoom=!entryParams.has("room")&&!entryDaily&&Number.isInteger(save.last)&&save.last>=0?Math.min(save.last,save.unlocked,ROOMS.length-1):entryRoom;
-if(!window.PawsiblyGamePixHosted)window.__PAWSIBLY_TEST__={paw,isTall:()=>TR,placeHint:t=>placeHint(t,t.replace(/^(TUTORIAL|教学) · /,""),true),getState:()=>s,move:single,choose:init,throwYarn,throwYarnTo,advanceYarnChase,isChasing:()=>yarnChaseTimer!==null,isAiming:()=>aimingYarn,pounceTargets,isPounceAim:()=>pounceAim,placeMusicPrompt,dailyLayoutFor:date=>{const x=dailyLayoutFor(date);return {id:x.id,room:x.room,fish:x.fish.map(p=>[...p])}},rooms:ROOMS};
+if(!window.PawsiblyGamePixHosted)window.__PAWSIBLY_TEST__={paw,vip:VIPT,isTall:()=>TR,placeHint:t=>placeHint(t,t.replace(/^(TUTORIAL|教学) · /,""),true),getState:()=>s,move:single,choose:init,throwYarn,throwYarnTo,advanceYarnChase,isChasing:()=>yarnChaseTimer!==null,isAiming:()=>aimingYarn,pounceTargets,isPounceAim:()=>pounceAim,placeMusicPrompt,dailyLayoutFor:date=>{const x=dailyLayoutFor(date);return {id:x.id,room:x.room,fish:x.fish.map(p=>[...p])}},rooms:ROOMS};
 window.addEventListener('pawsibly-hosted-resume',e=>{const elapsed=e.detail||0;if(s?.outro)s.outro.startedAt+=elapsed;if(s?.startedAt)s.startedAt+=elapsed;fingerTap=null;});
 window.addEventListener('pawsibly-hosted-pause',()=>{fingerTap=null;});
 window.addEventListener("resize",fitCanvasPixels);window.addEventListener("orientationchange",fitCanvasPixels);
