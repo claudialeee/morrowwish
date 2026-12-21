@@ -143,7 +143,7 @@ html.cb-cg #stage.rb-canonical.cb-sunlit-garden #cg-yard-dock #sg-book-entry{
 /* Actual 320px screenshot revealed broken English category labels. */
 @media(max-width:360px){
  .rb-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
- .rb-tab{min-height:32px;font-size:11px;overflow-wrap:normal;word-break:normal;white-space:normal;padding:4px 3px}
+ .rb-tab{min-height:44px;font-size:11px;overflow-wrap:normal;word-break:normal;white-space:normal;padding:4px 3px} /* 44px touch target; the bar scrolls with the page here */
  .rb-brand strong{font-size:20px}
  .rb-brand small{letter-spacing:.05em}
 }

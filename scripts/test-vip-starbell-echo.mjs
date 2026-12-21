@@ -469,4 +469,4 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
 }
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, original emoji with no drawn icons, boss level in the phone top bar.');
 // VIP gameplay upgrades (Bell Tones, Guardian Trials, Six-Land Requests) ride the same VIP gate.
-if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','garden-layout'])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);
+if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','garden-layout','book-tabs'])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);
