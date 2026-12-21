@@ -8,14 +8,14 @@ const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
 // Belt and switch tiles (art/, placeholders until the final art: PROMPTS.md P6-P7). Until all seven load (or with no
 // DOM, as in the node tests) the board draws its plain belts and panel switches instead.
 const ART=(()=>{if(typeof Image==="undefined"||typeof document==="undefined"||!document.currentScript||!document.currentScript.src)return null;
- const base=new URL("art/",document.currentScript.src).href,names={v:"belt-straight-v",h:"belt-straight-h",corner:"belt-corner",fast:"belt-fast",left:"switch-left",right:"switch-right",down:"switch-down"};
- const A={};let n=0;const all=Object.keys(names).length;for(const [k,f] of Object.entries(names)){const im=new Image();im.onload=()=>{n++;};im.src=base+f+".png";A[k]=im;}
+ const src=new URL(document.currentScript.src),base=new URL("art/",src).href,ver=src.search||"",names={v:"belt-straight-v",h:"belt-straight-h",corner:"belt-corner",fast:"belt-fast",left:"switch-left",right:"switch-right",down:"switch-down"};
+ const A={};let n=0;const all=Object.keys(names).length;for(const [k,f] of Object.entries(names)){const im=new Image();im.onload=()=>{n++;};im.src=base+f+".png"+ver;A[k]=im;}
  A.ok=()=>n===all;return A;})();
 const COL=["#47ddfc","#ffcb68","#fd79a8"];
 const T={
  en:{colour:["CYAN","GOLD","PINK"],letter:["C","G","P"],day:n=>"DAY "+n,returns:"RETURNS",score:"SCORE",streak:"STREAK",express:"EXPRESS",
   late:"LATE",trucks:"TRUCKS",delivered:"DELIVERED",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
-  wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",shipped:"SENT EARLY",
+  wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",shipped:b=>"SENT EARLY +"+b,
   hint:"← TAP THE SWITCH",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
   keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT PARCEL NOW",call:"TAP: NEXT NOW",callShort:"TAP: NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"TARGET",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
   daily:"DAILY ROUTE",overtime:"OVERTIME",just:"JUST IN TIME",peak:n=>"RUSH! LAST "+n+" PARCELS",locked:s=>"LOCKED "+s+"s",belt:"BELT",
@@ -23,7 +23,7 @@ const T={
   infoOT:(x,st)=>"Overtime · delivered "+x+" · "+st+"/3 stars",infoOTLive:(x,r,m)=>"Overtime · delivered "+x+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",delivered:"已送达",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
-  wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",shipped:"提前发车",
+  wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",shipped:b=>"提前发车 +"+b,
   hint:"← 点道岔切换方向",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
   keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callShort:"点：提前",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"目标",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
   daily:"每日线路",overtime:"加班",just:"刚刚好",peak:n=>"冲刺！最后 "+n+" 件",locked:s=>"锁住 "+s+" 秒",belt:"带速",
@@ -122,6 +122,9 @@ function createMode(api){
   const tile=(im,x,y,r)=>{c.save();c.translate(x,y);if(r)c.rotate(r);c.drawImage(im,-cell/2,-cell/2,cell,cell);c.restore();};
   qs.forEach((q,i)=>{if(!q.len)return;const n=Math.max(1,Math.round(q.len/cell)),vert=Math.abs(q.x2-q.x1)<1,fast=edges[i].fast;
    for(let k=0;k<=n;k++){const x=q.x1+(q.x2-q.x1)*k/n,y=q.y1+(q.y2-q.y1)*k/n,kk=key(x,y),e=ends[kk];if(sw.has(kk)||(e&&corner(e)!=null))continue;
+    // A join of three or more belt ends: only a belt on the through line draws the join's tile, so the belt that ends
+    // there stops at its edge instead of poking half a cell past it.
+    if(e&&e.d.length>=3&&e.d.filter(d=>vert?d[1]:d[0]).length<2)continue;
     tile(fast?ART.fast:vert?ART.v:ART.h,x,y,fast&&!vert?(q.x2>q.x1?-1:1)*Math.PI/2:fast&&q.y2<q.y1?Math.PI:0);}});
   for(const e of Object.values(ends)){const r=corner(e);if(r!=null&&!sw.has(key(e.x,e.y)))tile(ART.corner,e.x,e.y,r*Math.PI/180);}
  }
@@ -305,7 +308,7 @@ function createMode(api){
     api.event("parcel_missed",{cause:"wrong_lane",color:p.colour,kind:TK(p.kind)});break;}
    case"late":{const q=sim.pos(p),[x,y]=q?g.toPx(q.x,q.y):[g.w/2,g.h/2];pop(t().lateP,x,y-g.cell*.6,BAD);sfx("drop");
     api.event("parcel_missed",{cause:"timeout",color:p.colour,kind:"express"});break;}
-   case"truckOut":{if(!e.shipped)truckOuts++;const [x,y]=at(g,e.id);pop(e.shipped?t().shipped:t().truckOut(e.bonus!=null?e.bonus:20),x,y-g.cell*1.1,COL[s.trucks[e.id]?.colour]||g.pl.text);sfx("truck");break;}
+   case"truckOut":{if(!e.shipped)truckOuts++;const [x,y]=at(g,e.id);pop(e.shipped?t().shipped(e.bonus|0):t().truckOut(e.bonus!=null?e.bonus:20),x,y-g.cell*1.1,COL[s.trucks[e.id]?.colour]||g.pl.text);sfx("truck");break;}
    case"truckBack":{const [x,y]=at(g,e.id);pop(t().back,x,y-g.cell*.75,g.pl.text);break;}
    case"park":holds++;sfx("hold");break;
    case"rush":{const [x,y]=at(g,spIds[0]||swIds[0]);pop(t().early(e.points|0),x,y+g.cell*.7,g.pl.text);sfx("tick");break;}

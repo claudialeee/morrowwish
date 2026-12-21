@@ -2,11 +2,11 @@
    Rules: TRACK-SPEC.md "Sim API". All randomness comes from a seeded rng of (seed + map id), and the whole run's parcels
    are drawn up front, so the same seed gives the same parcels whatever the player does. */
 (()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
-const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10;
-// Belt speed within a day: +1.5% per parcel of streak (up to +18%, back to normal on a return), and +10% for 6 s after
+const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10,FULL_PTS=20,SHIP_PTS=4;
+// Belt speed within a day: +2% per parcel of streak (up to +24%, back to normal on a return), and +10% for 6 s after
 // each early call (calls stack). A calm map (day 1) keeps its speed. A flip lands "just in time" when a parcel is under
 // JUST s from the switch.
-const STREAK_UP=0.015,STREAK_CAP=12,SURGE=0.1,SURGE_T=6,JUST=0.3;
+const STREAK_UP=0.02,STREAK_CAP=12,SURGE=0.1,SURGE_T=6,JUST=0.3;
 function rngOf(str){let h=1779033703^str.length;
  for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
  h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);let a=(h^h>>>16)>>>0;
@@ -46,6 +46,11 @@ TRACK.createSim=({map,seed})=>{
  const spawns=map.spawns||Object.keys(N).filter(k=>N[k].type==="spawn"),n=P.count,cols=P.colours||[0,1,2];
  // The run's parcels: a shuffled bag of equal colour counts; express/mystery on random slots after the first two.
  const bag=shuffle(Array.from({length:n},(_,i)=>cols[i%cols.length]),rng),kinds=Array(n).fill("normal");
+ // Day 1 ends on a squeeze (P.squeeze, two colours): one colour's truck fills with the fourth box from the end, so its
+ // last three boxes queue on the belt behind it while it is away.
+ if(P.squeeze&&cols.length===2&&n%2===0){const X=cols[Math.floor(rng()*2)],Y=X===cols[0]?cols[1]:cols[0],
+   tv=Object.values(N).find(v=>v.type==="truck"&&v.colour===X),cap=tv?tv.cap:3,half=n/2;
+  if(half>cap){const head=shuffle([...Array(half-cap-1).fill(X),...Array(half).fill(Y)],rng);bag.splice(0,n,...head,...Array(cap+1).fill(X));}}
  const slots=shuffle(Array.from({length:Math.max(0,n-2)},(_,i)=>i+2),rng);let k=0;
  for(let i=Math.round(n*(P.express||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="express";
  for(let i=Math.round(n*(P.mystery||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="mystery";
@@ -83,7 +88,7 @@ TRACK.createSim=({map,seed})=>{
    if(p.colour!==tr.colour){s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:id});return true;}
    const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;
    emit({type:"deliver",p,truck:id,streak:s.streak,express:ex});
-   if(++tr.load>=tr.cap){tr.load=0;tr.away=v.away;s.score+=20;emit({type:"truckOut",id,bonus:20});}
+   if(++tr.load>=tr.cap){tr.load=0;tr.away=v.away;s.score+=FULL_PTS;emit({type:"truckOut",id,bonus:FULL_PTS});}
    return true;}
   if(v.type==="siding"){const sd=s.sidings[id];if(sd.held.length>=sd.cap)return false;
    sd.held.push(p.id);p.from=p.to=id;p.d=p.len=0;p.waiting=true;emit({type:"park",p,id});return true;}
@@ -136,10 +141,10 @@ TRACK.createSim=({map,seed})=>{
   rush(){if(s.phase!=="play"||s.spawned>=n)return 0;const at=Math.max(s.t,lastSpawn+RUSH_GAP),early=nextAt-at;
    if(early<0.25)return 0;nextAt=at;s.rushes++;s.early+=early;s.surges.push(s.t+SURGE_T);const pts=Math.round(early*RUSH_PTS);s.score+=pts;
    emit({type:"rush",early,points:pts});return pts;},
-  // Ship a truck now (a tap, from day 2): it drives off with what it has, without the full-truck bonus, so it is back
-  // sooner for the next run of its colour. Full trucks still leave by themselves.
+  // Ship a truck now (a tap, from day 2): it drives off with what it has and pays SHIP_PTS a box instead of the full
+  // truck's FULL_PTS, so it is back sooner for the next run of its colour. Full trucks still leave by themselves.
   ship(id){const tr=s.trucks[id];if(!tr||map.calm||s.phase!=="play"||tr.away>0||!tr.load)return false;
-   tr.load=0;tr.away=N[id].away;s.ships=(s.ships||0)+1;emit({type:"truckOut",id,bonus:0,shipped:true});return true;},
+   const b=SHIP_PTS*tr.load;tr.load=0;tr.away=N[id].away;s.score+=b;s.ships=(s.ships||0)+1;emit({type:"truckOut",id,bonus:b,shipped:true});return true;},
   release(id){const sd=s.sidings[id];if(!sd||!sd.held.length||s.phase!=="play")return false;
    const p=s.parcels.find(q=>q.id===sd.held[0]);if(!p||!enter(p,id,N[id].out))return false;
    sd.held.shift();emit({type:"release",p,id});return true;},
