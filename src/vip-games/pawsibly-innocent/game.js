@@ -1301,9 +1301,10 @@ else scr(0,0,(sx,sy,w)=>{round(12,9,w-24,48,13,theme.wall);const n=Math.floor((w
 if(night){round(0,0,840,588,0,"#6463a319");for(let i=0;i<12;i++){let x=30+i*67,y=110+(i*61)%440;shape(x,y,1.5+Math.sin(time*.002+i), "#fff9d1aa")}}
 }
 function guideTag(tile,text,offset=34,tint="#674962"){const ring=equal(tile,s.coachTile),cat=ring&&s.cat&&!equal(tile,s.cat)?(MIR?{x:(s.cat.y+.5)*T,y:(s.cat.x+.5)*T}:{x:(s.cat.x+.5)*T,y:(s.cat.y+.5)*T}):null;scr((tile.x+.5)*T,(tile.y+.5)*T,(x,cy,SWd,SHd)=>guideTagAt(x,cy,SWd,SHd,text,offset,tint,ring?coachRingR(SWd):0,cat))}
-// Outer radius of the #coachSpot ring in board units (screen orientation): its measured box plus the 2px ring shadow and 1px slack,
-// scaled by board units per CSS px. Falls back to 0.52 tile when the page has not laid out.
-function coachRingR(SWd){const r=$("coachSpot")?.getBoundingClientRect?.(),b=c?.getBoundingClientRect?.();return r&&b&&r.width>0&&b.width>0?(r.width/2+3)*SWd/b.width:T*.52}
+// Largest outer radius of the #coachSpot ring in board units (screen orientation): its layout box (offsetWidth, border included,
+// untouched by the pulse transform) plus the 2px ring shadow, at the pulse's peak scale(1.12) (paws-coach keyframes), plus 1px slack,
+// scaled by board units per CSS px. Using the peak keeps the tag still while the ring pulses. Falls back to 0.6 tile before layout.
+function coachRingR(SWd){const ow=$("coachSpot")?.offsetWidth,b=c?.getBoundingClientRect?.();return ow>0&&b&&b.width>0?((ow/2+2)*1.12+1)*SWd/b.width:T*.6}
 // A tag on the coached tile sits at the public offset unless that puts it under the coach ring (or a corner target clamps it there);
 // then it keeps clear of the ring, above or below, preferring the side the public offset points to and a side that is not on the
 // cat (the cat is drawn after the tags and would hide the label). Tags on other tiles keep the public placement exactly.
