@@ -1,6 +1,7 @@
 // VIP 铃谱 Bell Score: spend 铃音 on Echoes of Before vignettes and extra bell-talent points.
 import {chimeState} from "./vip-chimes.mjs?v=vip-story-5";
 import {slotImage} from "./vip-art-slots.mjs?v=vip-story-5";
+import {renderTrials} from "./guardian-trials.mjs?v=vip-story-5";
 const done=(S,id)=>(S?.resonance?.completed||[]).includes(id);
 // Names, the Bellkeeper role and anything tying the two cats to the player appear only after library:M-03.
 export const revealed=S=>done(S,"library:M-03");
@@ -76,6 +77,7 @@ export function renderBellScore(host,{node,button,stat,tr,refresh}){
  const S=globalThis.State?.S,c=chimeState(S),talents=globalThis.StarbellBellTalents;if(!c)return;
  host.append(node("h2","",tr("铃谱","Bell Score")),node("p","rb-rule",tr("和守护古铃的家伙交手时，每多亮一只小星铃，就得到 1 铃音；解谜拿到更好的评价也算。同一处只算进步的部分。","Each extra star bell you earn against a guardian gives 1 chime, and so does a better puzzle rating. Only improvements count.")));
  const wallet=node("div","rb-inventory");wallet.append(stat(tr("铃音","Chimes"),c.bal),stat(tr("累计获得","Earned in total"),c.total));host.append(wallet);
+ renderTrials(host,{node,button,stat,tr});
  host.append(node("h3","",tr("铃纹","Bell talents")));
  const tal=node("div","rb-bell-talents"),pts=talents?.points?.()||0,picks=talents?.state?.()?.picks?.length||0;
  tal.append(stat(tr("可用铃纹点","Talent points to spend"),pts),stat(tr("已选铃纹","Talents chosen"),picks));
