@@ -165,17 +165,17 @@ check('careful play is not struck: letting go within the 0.4 s grace costs no st
 });
 
 check('the cat flap stays shut while the owner is suspicious or watching, then opens',()=>{
- const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,0.5,0.5,180);s.got=3;s.susp=C.flapCalm+15;place(g,8.6,6.5);
+ const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,0.5,0.5,180);s.got=3;s.score=1600;s.susp=C.flapCalm+15;place(g,8.6,6.5);
  g.test.input.drag(9.6,6.5);g.test.step(.5);assert.equal(s.done,false,'too suspicious: shut');
  assert.ok(s.pops.some(p=>/Too suspicious: the flap stays shut/.test(p.text)),'and says so');
  g.test.input.release();for(let i=0;i<60*8&&!s.done;i++)g.test.step(1/60);assert.equal(s.done,true,'opens once suspicion drains');assert.equal(s.result.kind,'escape');
  assert.ok(s.result.recap.t>=2,'not before the drain');
- const h=boot();const t=h.s();start(h);pin(h,9.5,4.5,90);t.got=3;t.susp=0;place(h,9.5,6.5);h.test.step(.1);assert.equal(t.seen,true);
+ const h=boot();const t=h.s();start(h);pin(h,9.5,4.5,90);t.got=3;t.score=1600;t.susp=0;place(h,9.5,6.5);h.test.step(.1);assert.equal(t.seen,true);
  assert.equal(t.done,false,'seen on the flap: shut');pin(h,0.5,0.5,180);h.test.step(.1);assert.equal(t.done,true,'out of sight and calm: through');
 });
 
 check('the result title never says "Clean getaway!" after a sighting or a caught-in-the-act',()=>{
- const run=(sightings,strikes,lang)=>{const g=boot({lang,storedLang:lang});const s=g.s();start(g);pin(g,0.5,0.5,180);s.got=3;s.sightings=sightings;s.strikes=strikes;place(g,8.6,6.5);
+ const run=(sightings,strikes,lang)=>{const g=boot({lang,storedLang:lang});const s=g.s();start(g);pin(g,0.5,0.5,180);s.got=3;s.score=1600;s.sightings=sightings;s.strikes=strikes;place(g,8.6,6.5);
   g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);assert.equal(s.result.kind,'escape');return g.nodes.get('resultTitle').textContent};
  assert.equal(run(0,0,'en'),'Clean getaway!');assert.equal(run(2,0,'en'),'Out the cat flap!');assert.equal(run(2,1,'en'),'Got away… barely');
  assert.equal(run(0,0,'zh'),'完美开溜！');assert.equal(run(2,0,'zh'),'从猫门溜走！');assert.equal(run(2,1,'zh'),'险险溜走…');
@@ -194,7 +194,7 @@ check('content: two days x four classic rooms, each with its own chore route and
 });
 
 check('Next room: an escape unlocks and offers the next stage; a caught run does not',()=>{
- const g=boot();let s=g.s();start(g);assert.equal(g.test.unlocked(),0);pin(g,0.5,0.5,180);s.got=3;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);
+ const g=boot();let s=g.s();start(g);assert.equal(g.test.unlocked(),0);pin(g,0.5,0.5,180);s.got=3;s.score=1600;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);
  for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);assert.equal(s.result.kind,'escape');assert.equal(g.nodes.get('nextResult').hidden,false,'Next shown');
  assert.equal(g.test.unlocked(),1);assert.equal(JSON.parse(g.saved[SAVE]).act.unlocked,1,'saved');
  g.nodes.get('nextResult').onclick();assert.equal(g.test.stage,1);s=g.s();assert.equal(s.done,false);assert.equal(s.twist,'vacuum');assert.equal(JSON.parse(g.saved[SAVE]).act.stage,1);
@@ -230,10 +230,10 @@ check('creaky floorboards: stepping on one is heard every time (not while standi
 
 check('the goal is on screen in the opening, with the controls (first room) or the room twist; it fades on the first move',()=>{
  const g=boot();const s=g.s();const coach=g.nodes.get('coach');const cls=new Set();coach.classList={toggle:(c,on)=>{if(on)cls.add(c);else cls.delete(c)},add(){},remove(){},contains:c=>cls.has(c)};
- g.test.step(1);assert.match(coach.textContent,/^Steal 3 fish, then leave by the cat flap/,'before the first move');assert.equal(cls.has('off'),false);
+ g.test.step(1);assert.match(coach.textContent,/^3 fish \+ 1600 points open the cat flap/,'before the first move');assert.equal(cls.has('off'),false);
  start(g);g.test.step(.1);assert.equal(cls.has('off'),true,'Kitchen: fades after the first move');
  const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
- h.test.step(.1);assert.equal(c2.textContent,'Steal 3 fish, then leave by the cat flap\nThe owner is napping. A crash, or brushing past, wakes them.');assert.equal(k.has('off'),false);
+ h.test.step(.1);assert.equal(c2.textContent,'3 fish + 1600 points open the cat flap\nThe owner is napping. A crash, or brushing past, wakes them.');assert.equal(k.has('off'),false);
  start(h);h.test.step(.1);assert.equal(k.has('off'),true,'then fades on the first move');
  const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/\nDay 2: the owner is warier/);
 });
@@ -254,7 +254,7 @@ check('a caught or out-of-time card carries one tip (moving / sitting / next to 
  assert.match(caught(false,false).nodes.get('resultHint').textContent,/sitting in view still adds suspicion/);
  assert.match(caught(false,true).nodes.get('resultHint').textContent,/next to something you just broke/);
  const z=caught(false,false);z.setLang('zh');assert.match(z.nodes.get('resultHint').textContent,/^提示：/);
- const e=boot();const s=e.s();start(e);pin(e,0.5,0.5,180);s.got=3;place(e,8.6,6.5);e.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)e.test.step(1/60);
+ const e=boot();const s=e.s();start(e);pin(e,0.5,0.5,180);s.got=3;s.score=1600;place(e,8.6,6.5);e.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)e.test.step(1/60);
  assert.equal(s.result.kind,'escape');assert.equal(e.nodes.get('resultHint').hidden,true);
 });
 
@@ -278,7 +278,7 @@ check('every string has en and zh; telemetry uses only existing event names',()=
  const g=boot();const {en,zh}=g.test.strings;assert.deepEqual(Object.keys(en).sort(),Object.keys(zh).sort());
  for(const k of Object.keys(en)){assert.ok(en[k].trim(),'en '+k);assert.ok(zh[k].trim(),'zh '+k)}
  for(const k of Object.keys(en))if(!['flap','back'].includes(k))assert.notEqual(en[k],zh[k],'zh is translated: '+k);
- g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'Steal 3 fish, then leave by the cat flap\nDrag to sneak · Let go to act innocent');g.setLang('zh');g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'偷 3 条鱼，再从猫门溜走\n拖动潜行 · 松手装无辜');
+ g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'3 fish + 1600 points open the cat flap\nDrag to sneak · Let go to act innocent');g.setLang('zh');g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'3 条鱼 + 1600 分打开猫门\n拖动潜行 · 松手装无辜');
  assert.equal(g.nodes.get('resultClassic').textContent,'经典版');
  const names=source.match(/metric\("([a-z_]+)"/g).map(m=>m.slice(8,-1));for(const n of names)assert.ok(ALLOWED.has(n),'event '+n);
  assert.ok(!/[▮▯]/.test(source),'no box glyphs');
@@ -337,9 +337,20 @@ check('the smarter owner searches the last-seen spot once per sighting, not on e
  for(let i=0;i<6;i++){place(g,i%2?4.5:9.5,i%2?0.5:6.5);g.test.step(.1)}
  assert.equal(s.events.filter(e=>e.type==='search').length,1,'one search for one sighting');
 });
-check('stars need mischief: a fish-only escape stays below one star unless it is flawless',()=>{
+check('stars need mischief: even a flawless fish-only run is short of a star, so its flap stays shut',()=>{
  const g=boot();const C=g.test.cfg;const fishOnly=C.fish*(1+2+3+4)*C.flap,trivial=C.fish*(1+1+2+3)*C.flap;
- assert.ok(trivial<C.stars[0],'a fish run with one sighting earns no star: '+trivial+' < '+C.stars[0]);assert.ok(fishOnly<C.stars[1],'even a flawless fish-only run is at most one star');
+ assert.ok(trivial<C.stars[0],'a fish run with one sighting: '+trivial+' < '+C.stars[0]);assert.ok(fishOnly<C.stars[0],'a flawless fish-only run: '+fishOnly+' < '+C.stars[0]);
+});
+check('the flap opens only for a run that clears the room: 3 fish and enough points for a star; short, it says how many points are missing',()=>{
+ const g=boot();const s=g.s();start(g);const C=g.test.cfg,need=Math.ceil(C.stars[0]/C.flap);assert.equal(need,1600);
+ pin(g,0.5,0.5,180);s.got=3;s.score=1000;s.susp=0;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);g.test.step(.5);assert.ok(s.pops.some(p=>p.text==='Not enough mischief: 600 more points'),'says how many: '+s.pops.map(p=>p.text).join('|'));
+ g.test.input.release();g.test.step(1);assert.equal(s.done,false,'3 fish but short of a star: shut');
+ s.score=need-1;g.test.step(.5);assert.equal(s.done,false,'one point short: still shut');
+ s.score=need;g.test.step(.1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,1,'every escape is at least one star');assert.equal(g.test.unlocked(),1);
+ const z=boot({lang:'zh',storedLang:'zh'}),t=z.s();start(z);pin(z,0.5,0.5,180);t.got=3;t.score=1500;place(z,9.5,6.5);z.test.step(.2);assert.ok(t.pops.some(p=>p.text==='捣乱还不够：还差 100 分'));
+ const w=boot();const u=w.s();start(w);pin(w,0.5,0.5,180);u.got=3;for(const f of u.fish)f.taken=true;for(const i of u.items)i.state='broken';u.score=1000;u.time=C.time-61;place(w,9.5,6.5);w.test.step(.1);
+ assert.equal(u.done,true,'a full sweep counts its time bonus toward the star');assert.equal(u.result.bonus,600);assert.ok(u.result.stars>=1);
+ const k=boot();k.test.step(.1);assert.match(k.nodes.get('coach').textContent,/^3 fish \+ 1600 points open the cat flap/);
 });
 check('route stops stay readable at 320 px: every stop dot at least 3.4 CSS px, the next stop 5.5, the path line 2',()=>{
  const g=boot({width:320,height:568,rect:{left:0,top:0,width:302,height:431}});g.test.draw(1500);const r=g.test.route();
