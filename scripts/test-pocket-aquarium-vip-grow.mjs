@@ -240,7 +240,7 @@ try{
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await GD(page,"setRun",{bell:true});await page.waitForSelector("#growRetry",{timeout:5000}).catch(()=>{});const st=await page.evaluate(()=>window.__PA_DEBUG__.state());const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: Day 1 ending at the bell with the order unfilled gives 0 stars and says Not yet",st==="result"&&/0 \/ 3 stars/.test(card)&&/Not yet/.test(card),`state=${st} ${card.slice(0,120)}`);
    const why=await page.locator("#overlay .g-why").textContent().catch(()=>"");
-   check("grow days: the failed card says why in one line (the bell rang with 8 feeds still to go on the fish marked →)",/bell rang with 8 feeds still to go/.test(why),why);
+   check("grow days: the failed card says why in one line (the bell rang before the fish marked → were grown, short by 8)",/bell rang before the fish marked → were grown \(short by 8\)/.test(why),why);
    check("grow days: a failed day never lowers the saved result",s.x?.grow?.days?.[0]===2,JSON.stringify(s.x?.grow?.days));
    await page.click("#growRetry");await page.waitForTimeout(200);await fillDay1(page);await GD(page,"setRun",{hearts:0});
    await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});const c2=await ovl(page);
