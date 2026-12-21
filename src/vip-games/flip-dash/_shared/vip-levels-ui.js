@@ -2,8 +2,8 @@
 // Flip Dash VIP gravity core: level select, view switch (LEVELS / CLASSIC), skins, level result card.
 // Built on window.FDVIP (vip-meta.js). Text panels with the game's existing classes (lab-buttons, lab-primary,
 // lab-secondary, lab-meta) and real buttons of 44 px or more; inline CSS is layout only. It draws nothing.
-// Progress: FDVIP.profile().levels = {best:{L01:[s1,s2,s3,cleared]}, skin, view, pick}; stars are kept per star,
-// the best across tries. It consumes window.FD_LEVELS, window.__fdMode / __fdModeName, window.__flipDashLevels
+// Progress: FDVIP.profile().levels = {best:{L01:[s1,s2,s3,cleared]}, time:{L01:38.7}, skin, view, pick}; stars are
+// kept per star, the best across tries; time is the fastest clear (as level-end gives it, rounded up to 0.1 s). It consumes window.FD_LEVELS, window.__fdMode / __fdModeName, window.__flipDashLevels
 // and the "level-end" event; it provides FDVIP.levelStart(), FDVIP.skin() and FDVIP.levelsUI.
 (()=>{
 const F=window.FDVIP;if(!F)return;
@@ -31,12 +31,21 @@ function prog(){
  const s=p.levels;if(!isObj(s.best))s.best={};
  for(const k of Object.keys(s.best)){const v=Array.isArray(s.best[k])?s.best[k]:[];
   const b=[!!v[0],!!v[1],!!v[2],!!v[3]];if(b[0]||b[1]||b[2])b[3]=true;s.best[k]=b;}
+ if(!isObj(s.time))s.time={};
+ for(const k of Object.keys(s.time)){const v=+s.time[k];if(isFinite(v)&&v>0)s.time[k]=v;else delete s.time[k];}
  if(!VIEWS.includes(s.view))s.view="levels";
  if(typeof s.skin!=="string")s.skin="";
  s.pick=Math.max(0,Math.floor(+s.pick)||0);
  return s;
 }
 const bestOf=id=>prog().best[id]||[false,false,false,false];
+const timeOf=id=>prog().time[id]||0;
+// Best clear time and the time-star target: "best 38.7 s · target 37.7 s"; before a first clear only the target.
+function timeParts(i){const v=levels()[i]||{},bt=timeOf(idOf(i)),lim=+v.timeLimit,out=[];
+ if(bt>0)out.push(L("best "+runSecs(bt)+" s","最佳 "+runSecs(bt)+" 秒"));
+ if(isFinite(lim)&&lim>0)out.push(L("target "+secs(lim)+" s","目标 "+secs(lim)+" 秒"));
+ return out;}
+const timeLine=i=>timeParts(i).join(" · ");
 const countOf=b=>(b[0]?1:0)+(b[1]?1:0)+(b[2]?1:0);
 function total(){const list=levels(),best=prog().best;let n=0;
  if(list.length){for(let i=0;i<list.length;i++)n+=countOf(best[idOf(i)]||[]);}
@@ -128,7 +137,9 @@ F.on("level-end",d=>{
  const before=bestOf(id).slice(),cleared=!!d.cleared,st=Array.isArray(d.stars)?d.stars:[];
  const got=[0,1,2].map(k=>cleared&&!!st[k]);
  const after=[before[0]||got[0],before[1]||got[1],before[2]||got[2],before[3]||cleared];
- const s=prog();s.best[id]=after;s.pick=cleared&&i+1<list.length?i+1:i;F.save();
+ const s=prog();s.best[id]=after;s.pick=cleared&&i+1<list.length?i+1:i;
+ const tm=+d.time;if(cleared&&isFinite(tm)&&tm>0&&!(s.time[id]>0&&s.time[id]<=tm))s.time[id]=tm;
+ F.save();
  const newSkins=[];skinList().forEach((x,k)=>{if(x.open&&!openBefore[k])newSkins.push(x.k);});
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
   starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,
@@ -162,16 +173,20 @@ function paintSwitch(s){
 function makeGrid(host){const g=el("div","lab-buttons");g.setAttribute("role","group");g.setAttribute("style",GRID);host.append(g);return{g,btns:[]};}
 function paintGrid(o){
  const n=levels().length,cur=pick(),busy=F.running();
- if(o.btns.length!==n){o.btns=[];for(let i=0;i<n;i++){const b=btn("","padding:6px 2px;line-height:1.2");b.dataset.level=String(i);
-  b.onclick=()=>select(i);b.append(el("strong"),el("br"),el("small"));o.btns.push(b);}o.g.replaceChildren(...o.btns);}
+ if(o.btns.length!==n){o.btns=[];for(let i=0;i<n;i++){const b=btn("","padding:6px 2px;line-height:1.2;overflow-wrap:anywhere");b.dataset.level=String(i);
+  // number, stars, then best time and target as two short lines that wrap inside the tile (it never widens).
+  b.onclick=()=>select(i);b.append(el("strong"),el("br"),el("small"),el("br"),el("small"),el("br"),el("small"));o.btns.push(b);}o.g.replaceChildren(...o.btns);}
  o.g.setAttribute("aria-label",L("Levels","关卡"));
  o.btns.forEach((b,i)=>{const open=unlocked(i),bs=bestOf(idOf(i)),boss=!!(levels()[i]&&levels()[i].boss);
   setText(b.children[0],String(i+1)+(boss?" "+L("BOSS","首领"):""));
   setText(b.children[2],open?starText(bs):L("LOCKED","未解锁"));
+  const tp=open?timeParts(i):[];
+  for(let k=0;k<2;k++){const br=b.children[3+2*k],sm=b.children[4+2*k],on=k<tp.length;setText(sm,on?tp[k]:"");
+   if(br.hidden===on)br.hidden=!on;if(sm.hidden===on)sm.hidden=!on;}
   b.className=i===cur?"lab-primary":"lab-secondary";b.disabled=busy||!open;
   b.setAttribute("aria-pressed",i===cur?"true":"false");
   b.setAttribute("aria-label",L("Level "+(i+1)+" "+nameOf(i)+", ","第 "+(i+1)+" 关 "+nameOf(i)+"，")
-   +(open?L(countOf(bs)+" of 3 stars",countOf(bs)+"/3 星"):L("locked","未解锁")));});
+   +(open?L(countOf(bs)+" of 3 stars",countOf(bs)+"/3 星")+(tp.length?L(", ","，")+tp.join(" · "):""):L("locked","未解锁")));});
 }
 function goals(i){const v=levels()[i]||{};
  return[L("COLLECT ALL "+starsIn(v)+" STARS","收集全部 "+starsIn(v)+" 颗星星"),L("NEVER TOUCH A SHIELD","不碰护盾"),
@@ -219,9 +234,9 @@ function build(){
 function startRows(){
  const i=pick(),v=levels()[i]||{},b=bestOf(idOf(i)),g=goals(i);
  return[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+(v.boss?" · "+L("LASER BOSS","激光首领关"):""),
-  (b[0]?"★ ":"☆ ")+g[0],(b[1]?"★ ":"☆ ")+g[1],(b[2]?"★ ":"☆ ")+g[2],
+  (b[0]?"★ ":"☆ ")+g[0],(b[1]?"★ ":"☆ ")+g[1],(b[2]?"★ ":"☆ ")+g[2],timeLine(i),
   b[3]?L("CLEARED · REPLAY IT FOR THE STARS YOU MISSED","已通过 · 可重玩补齐星星"):L("NOT CLEARED YET","尚未通过"),
-  L("START GAME PLAYS LEVEL "+(i+1),"点「开始游戏」进入第 "+(i+1)+" 关")];
+  L("START GAME PLAYS LEVEL "+(i+1),"点「开始游戏」进入第 "+(i+1)+" 关")].filter(x=>x!=="");
 }
 function resultRows(){
  const r=last;if(!r)return[L("LEVELS","关卡模式"),L("Pick a level below and play it for 3 stars.","在下方选择关卡，争取 3 颗星。")];
