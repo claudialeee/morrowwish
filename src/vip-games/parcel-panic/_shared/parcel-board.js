@@ -1,16 +1,17 @@
 /* Parcel Panic VIP: board renderer, input and feedback for the sorting-hub rules in parcel-hub.js.
    The original Parcel Panic art (background, lanes, docks, parcel boxes, header, lives, progress bar, feedback text) is drawn
-   exactly as before; only positions and heights move. Trucks, SEND, the shelf and the lane marks are plain controls (panels,
-   bars and words drawn with the original box/text helpers and colours); this file draws no new pictures, icons or effects. */
+   exactly as before; only positions and heights move. Everything new (trucks, SEND, the shelf, the PERFECT and reveal signs,
+   kind words) is plain text in the original colours; the only shapes drawn are the original ones. Spaces where a real
+   picture would help are left as art slots (see the comments at drawTruck and drawShelf). */
 (()=>{"use strict";
 const HUB=window.MWParcelHub;
 const COL=["#47ddfc","#ffcb68","#fd79a8"],GREEN="#91efae";
 const T={
  en:{shift:["MORNING SORT","LOADING BAY","EXPRESS RUSH","MYSTERY BOXES","EVENING PEAK"],ot:"OVERTIME",
-  rule:["A parcel left alone lands in the dock under its lane. Tap the dock with the parcel's colour to send it there. Sort between the gold marks for PERFECT ×2. Warm-up: mistakes here cannot end your day.",
+  rule:["A parcel left alone lands in the dock under its lane. Tap the dock with the parcel's colour to send it there. Sort below the gold ×2 signs for PERFECT ×2. Warm-up: mistakes here cannot end your day.",
    kb=>"Full trucks drive off on their own. Tap SEND"+(kb?" (or Q W E)":"")+" to send one sooner: a fuller truck pays far more but is away longer. While a truck is out, park its parcels on the shelf. A green SEND means the road is clear.",
    "Express parcels score triple, but a miss costs two chances.",
-   "Mystery boxes stay grey until they pass the white marks.",
+   "Mystery boxes stay grey until they pass the white ? signs.",
    "WILD parcels fit any open truck. Use them to fill the truck that is nearly full.",
    "Overtime: points ×2 and the parcels keep speeding up."],
   dock:["CYAN","GOLD","PINK"],click:"CLICK",shiftOf:(n,m)=>"SHIFT "+n+"/"+m,returns:"RETURNS",flow:"FLOW",perfect:"PERFECT",
@@ -19,14 +20,14 @@ const T={
   out:s=>"OUT "+s.toFixed(1)+"s",wrong:"WRONG DOCK",closed:"TRUCK AWAY!",drop:"MISSORTED",sorted:n=>n+" SORTED",
   truck:b=>"TRUCK OUT +"+b,clean:b=>"CLEAN TRUCK +"+b,clear:b=>"SHIFT CLEAR +"+b,heal:"RETURNS −1",
   tap:(n,kb)=>(kb?"PRESS ":"TAP ")+n+" · "+["CYAN","GOLD","PINK"][n-1],dayDone:"DAY COMPLETE",
-  ready:"GET READY",waitTruck:"Truck not back yet",gold:"Sort between the gold marks for PERFECT ×2",
-  keys:"KEYS 1 2 3 · SPACE SHELF · Q W E SEND",send:"SEND",needs:"Load 2 first",road:"SEND turns green when the road is clear",
+  ready:"GET READY",waitTruck:"Truck not back yet",gold:"Sort below the gold ×2 signs for PERFECT ×2",
+  keys:"KEYS 1 2 3 · SPACE SHELF · Q W E SEND",send:"SEND",needs:"Load 2 first",truckLoad:(l,c)=>"TRUCK "+l+"/"+c,truckOut:"TRUCK OUT",road:"SEND turns green when the road is clear",
   early:b=>"SENT EARLY +"+b},
  zh:{shift:["早班分拣","装车时间","加急高峰","盲盒到货","晚高峰"],ot:"加班",
-  rule:["包裹没人管，就会落进它所在通道的装货口。点和包裹同色的装货口，把它送过去。在两侧金色标记之间分拣记「完美」，得分翻倍。这是热身班，出错也不会让你提前收工。",
+  rule:["包裹没人管，就会落进它所在通道的装货口。点和包裹同色的装货口，把它送过去。包裹过了两侧金色「×2」标记再分拣，记「完美」，得分翻倍。这是热身班，出错也不会让你提前收工。",
    kb=>"货车装满会自动发车。点「发车」"+(kb?"（或按 Q W E）":"")+"可以提前发车：装得越满赚得越多，但出车也越久。车不在时，先把它的包裹放上暂存架。「发车」变绿，说明路上空了。",
    "加急件得分三倍，但送错会扣两次机会。",
-   "盲盒一开始是灰色的，经过白色标记才显出颜色。",
+   "盲盒一开始是灰色的，经过白色「?」标记才显出颜色。",
    "万能件能装进任何一辆在场的货车，拿它把快装满的那辆补满。",
    "加班时间：得分翻倍，包裹越来越快。"],
   dock:["青色","黄色","粉色"],click:"点击",shiftOf:(n,m)=>"第 "+n+"/"+m+" 班",returns:"退货",flow:"连击",perfect:"完美",
@@ -35,8 +36,8 @@ const T={
   out:s=>"发车中 "+s.toFixed(1)+" 秒",wrong:"送错了",closed:"车不在！",drop:"落错口了",sorted:n=>"已分拣 "+n+" 件",
   truck:b=>"发车 +"+b,clean:b=>"整车完美 +"+b,clear:b=>"本班完成 +"+b,heal:"退货 −1",
   tap:(n,kb)=>(kb?"按 ":"点 ")+n+" 号口 · "+["青色","黄色","粉色"][n-1],dayDone:"今天的活干完了",
-  ready:"准备开工",waitTruck:"车还没回来",gold:"在两侧金色标记之间分拣，得分翻倍",
-  keys:"键盘 1 2 3 · 空格暂存 · Q W E 发车",send:"发车",needs:"先装 2 件",road:"路上空了，「发车」会变绿",
+  ready:"准备开工",waitTruck:"车还没回来",gold:"包裹过了金色「×2」标记再分拣，得分翻倍",
+  keys:"键盘 1 2 3 · 空格暂存 · Q W E 发车",send:"发车",needs:"先装 2 件",truckLoad:(l,c)=>"卡车 "+l+"/"+c,truckOut:"卡车出车中",road:"路上空了，「发车」会变绿",
   early:b=>"提前发车 +"+b}};
 // Original palettes: phones use the portrait board's, desktop the landscape board's.
 const PAL_P={panel:"#342b56",edge:"#a98eaf",text:"#f6eeff",sub:"#ddcee9",dead:"#735c83",track:"#796b86",ink:"#24364c",ink2:"#24364c",
@@ -54,11 +55,11 @@ function createMode(api){
  // Original geometry (lane centres and widths, dock boxes, parcel boxes); the lanes are shorter to leave room for the trucks.
  const G=()=>P()
   ?{w:540,h:960,lane:i=>100+i*170,lw:144,lr:17,laneTop:194,laneBot:800,dw:146,dh:118,dr:15,cuts:[185,355],marks:[14,185,355,526],markW:6,
-    shelf:[30,108,480,78],sendY:806,sendH:46,cardY:858,cardH:66,bottomY:942,bottomSize:17,
+    shelf:[30,108,480,78],sendY:806,sendH:46,cardY:858,cardH:66,truckText:[834,872],bottomY:942,bottomSize:17,
     header:[30,18,480,61,15],line1:[270,43,20],line2:[270,67,13],lives:[36,95,17],bar:[112,84,316,7,4],
     parcel:{w:78,h:68,r:12,inner:[-25,-19,50,35,6],ky:-8,ks:11,wy:15,ws:16,glow:59},num:[46,30],label:[80,17]}
   :{w:960,h:720,lane:i=>190+i*290,lw:216,lr:20,laneTop:98,laneBot:549,dw:198,dh:113,dr:15,cuts:[335,625],marks:[41,335,625,919],markW:8,
-    shelf:[758,4,198,90],sendY:556,sendH:38,cardY:600,cardH:72,bottomY:698,bottomSize:14,
+    shelf:[758,4,198,90],sendY:556,sendH:38,cardY:600,cardH:72,truckText:[582,620],bottomY:698,bottomSize:14,
     header:[206,12,548,60,15],line1:[480,35,18],line2:[480,55,14],lives:[34,38,22],bar:[323,81,314,9,5],
     parcel:{w:104,h:78,r:15,inner:[-30,-20,60,40,7],ky:-2,ks:13,wy:18,ws:20,glow:64},num:[35,29],label:[71,20],click:[95,13]};
  const dockTop=g=>g.laneBot-g.dh;
@@ -103,35 +104,22 @@ function createMode(api){
   txt(x,dt+g.label[0],t().dock[i],g.label[1],col);
   if(g.click)txt(x,dt+g.click[0],t().click,g.click[1],"#e8efff");
  }
- // New piece: truck card under each dock (load cells, or a countdown bar while it is out) and its SEND strip.
+ // Trucks, as plain text under each dock (no drawn card, bar or cells): "TRUCK 3/6" and "SEND +36", or "TRUCK OUT" and
+ // "OUT 1.5s". The text sits in the dock's SEND target. Art slot: a truck picture for this space is written up in the
+ // task's image prompts (target src/vip-games/parcel-panic/_shared/art/truck-<cyan|gold|pink>-<idle|away>.png).
  function drawTruck(g,i,s){
-  const x=g.lane(i),col=COL[i],pl=pal(),tr=s.trucks[i],away=tr.away>0,cx=x-g.dw/2;
-  const [sx,sy,sw,sh]=sendBox(g,i),ready=!away&&tr.load>=HUB.MIN_SEND,sent=pressed===10+i&&performance.now()-pressT<160;
-  const road=ready&&s.shift===1&&sim.clearRoad(i);
-  if(!away){
-   box(sx,sy,sw,sh,sent?col:ready?(road?GREEN+"cc":col+pl.dockFill):pl.panel,12,ready?(road?GREEN:col):pl.edge+"77");
-   const key=kb()?"QWE"[i]+" · ":"";
-   txt(sx+sw/2,sy+sh/2+1,ready?key+t().send+" +"+sim.pay(tr):key+t().send,P()?17:15,ready?(road?pl.ink:"#ffffff"):pl.dead);
-  }
-  const y=g.cardY,h=g.cardH;
-  box(cx,y,g.dw,h,away?pl.panel:col+pl.laneFill,g.dr,away?pl.edge+"77":col+"ae");
-  if(!away){
-   txt(x,y+(P()?20:22),tr.load+"/"+tr.cap,P()?20:20,pl.text);
-   const n=tr.cap,cw=(g.dw-20)/n;
-   for(let k=0;k<n;k++)box(cx+10+k*cw,y+h-(P()?26:30),cw-4,P()?16:18,k<tr.load?col:pl.dead,4);
-  }else{
-   txt(x,y+(P()?20:22),t().out(tr.away),P()?17:16,pl.sub);
-   const [bx,bw]=[cx+14,g.dw-28],left=tr.away/(tr.trip||1);
-   box(bx,y+h-(P()?24:28),bw,P()?7:9,pl.track,4);box(bx,y+h-(P()?24:28),bw*left,P()?7:9,col,4);
-  }
+  const x=g.lane(i),col=COL[i],pl=pal(),tr=s.trucks[i],away=tr.away>0;
+  const ready=!away&&tr.load>=HUB.MIN_SEND,sent=pressed===10+i&&performance.now()-pressT<160;
+  const road=ready&&s.shift===1&&sim.clearRoad(i),[y1,y2]=g.truckText;
+  txt(x,y1,away?t().truckOut:t().truckLoad(tr.load,tr.cap),P()?20:18,away?pl.sub:col);
+  const key=kb()?"QWE"[i]+" · ":"";
+  txt(x,y2,away?t().out(tr.away):key+t().send+(ready?" +"+sim.pay(tr):""),P()?18:16,away?pl.sub:sent?col:ready?(road?GREEN:"#ffffff"):pl.dead);
  }
- // New piece: the one-slot shelf, in space that had no art (a strip under the phone header, the desktop's top-right corner).
+ // The one-slot shelf, as plain text (no drawn panel or empty-slot frame); a parked parcel is the original parcel box.
+ // Art slot: a shelf picture for this space is written up in the image prompts (target .../_shared/art/shelf.png).
  function drawShelf(g,s){
-  const [x,y,w,h]=g.shelf,pl=pal(),held=s.shelf,tr=held&&held.kind!=="wild"?s.trucks[held.color]:null,blocked=tr&&tr.away>0,hot=pressed===3&&performance.now()-pressT<160;
-  box(x,y,w,h,hot?pl.edge+"55":pl.panel,15,pl.edge);
-  const slotX=x+w-(P()?50:60),slotY=y+h/2;
-  if(held)drawParcel(g,held,slotX,slotY,false);
-  else{const q=g.parcel;box(slotX-q.w/2,slotY-q.h/2,q.w,q.h,"#ffffff10",q.r,pl.edge+"77");}
+  const [x,y,w,h]=g.shelf,pl=pal(),held=s.shelf,tr=held&&held.kind!=="wild"?s.trucks[held.color]:null,blocked=tr&&tr.away>0;
+  if(held)drawParcel(g,held,x+w-(P()?50:60),y+h/2,false);
   if(P()){txt(x+22,y+27,t().shelf,20,pl.text,"left");txt(x+22,y+55,held?(blocked?t().wait:t().load):t().park,17,held&&!blocked?pl.good:pl.sub,"left");}
   else{const k=!kb();txt(x+42,y+32,t().shelf,14,pl.text);txt(x+42,y+58,held?(blocked?t().keyWait:t().keyLoad):k?t().keyTap:t().keyShelf,13,held&&!blocked?pl.good:pl.sub);}
  }
@@ -146,12 +134,12 @@ function createMode(api){
   const f=sim.front(),[bx,by,bw,bh,br]=g.bar;
   if(f&&s.phase==="play"){box(bx,by,bw,bh,pl.track,br);box(bx,by,bw*Math.max(0,1-f.p),bh,f.kind==="wild"?pl.text:f.revealed?COL[f.color]:pl.dead,br);}
  }
- // New piece: gold marks in the gaps between lanes show the PERFECT stretch; white marks show where mystery boxes reveal.
+ // Text signs in the gaps between lanes (no drawn bars): gold "×2" where the PERFECT stretch starts, a white "?" where
+ // mystery boxes reveal their colour.
  function marks(g,s,cfg){
-  const y0=py(g,HUB.PERFECT)-g.parcel.h/2,y1=dockTop(g)-4;
-  for(const mx of g.marks)box(mx-g.markW/2,y0,g.markW,y1-y0,COL[1]+"cc",3);
-  if(!P())for(const mx of g.cuts)txt(mx,y0-12,"×2",14,COL[1]);
-  if(cfg.mystery||s.shift>=3){const ry=py(g,HUB.REVEAL);for(const mx of g.marks)box(mx-g.markW/2,ry-3,g.markW,6,"#ffffffcc",3);}
+  const y0=py(g,HUB.PERFECT)-g.parcel.h/2,size=P()?18:16;
+  for(const mx of g.marks)txt(mx,y0,"×2",size,COL[1]);
+  if(cfg.mystery||s.shift>=3){const ry=py(g,HUB.REVEAL);for(const mx of g.marks)txt(mx,ry,"?",size+2,"#ffffff");}
  }
  function draw(){
   if(!sim)return;
@@ -207,7 +195,7 @@ function createMode(api){
     api.burst(x,dt,"#f67f97",13);api.shake(8);api.vibrate(26);sfx(e.cause==="drop"?"drop":"wrong");
     api.event("parcel_missed",{cause:e.cause==="wrong"?"wrong_lane":e.cause==="drop"?"timeout":"truck_away",color:e.color,kind:e.kind});
    }else if(e.type==="truck"){
-    pop(e.early?t().early(e.bonus):e.clean?t().clean(e.bonus):t().truck(e.bonus),g.lane(e.dock),g.cardY-8,true);sfx("truck");
+    pop(e.early?t().early(e.bonus):e.clean?t().clean(e.bonus):t().truck(e.bonus),g.lane(e.dock),g.truckText[1]+40,true);sfx("truck");
    }else if(e.type==="shiftClear"||e.type==="dayComplete"){
     card={day:e.type==="dayComplete",stars:e.stars,bonus:e.bonus,healed:e.healed};
     sfx(e.type==="dayComplete"?"day":"shift");
@@ -217,7 +205,7 @@ function createMode(api){
    else if(e.type==="hold")sfx("hold");
    else if(e.type==="spawn")api.event("parcel_spawned",{kind:e.kind,color:e.color});
    else if(e.type==="shelfNo")pop(t().onlyAway,g.shelf[0]+g.shelf[2]/2,g.shelf[1]+g.shelf[3]+16,false);
-   else if(e.type==="sendNo"){if(!e.away)pop(t().needs,g.lane(e.dock),g.sendY-14,false);}
+   else if(e.type==="sendNo"){if(!e.away)pop(t().needs,g.lane(e.dock),g.truckText[1]+40,false);}
    else if(e.type==="shelfWait"){pop(t().waitTruck,g.shelf[0]+g.shelf[2]/2,g.shelf[1]+g.shelf[3]+16,false);}
    else if(e.type==="danger"){sfx("tick");}
    else if(e.type==="over"){
@@ -242,7 +230,7 @@ function createMode(api){
  function hit(x,y){
   const g=G(),[sx,sy,sw,sh]=g.shelf,trucks=sim.cfg().trucks;
   if(trucks&&x>=sx-6&&x<=sx+sw+6&&y>=sy-6&&y<=sy+sh+6)return 3;
-  // SEND and the truck card under it form one target (at least 40 px tall on a 320 px phone); it starts halfway across the gap under the dock, so a tap on the dock box still sorts.
+  // The two truck lines under a dock are one SEND target (68 CSS px tall on a 320 px phone); it starts halfway across the gap under the dock, so a tap on the dock box still sorts.
   if(trucks)for(let i=0;i<3;i++){const [px,py0,pw]=sendBox(g,i);if(x>=px-6&&x<=px+pw+6&&y>=(g.laneBot+py0)/2&&y<=g.cardY+g.cardH+4)return 10+i;}
   // Anywhere else in a lane column (lane or dock box) routes to that dock, as the original lanes did.
   if(y>=g.laneTop-6)return x<g.cuts[0]?0:x<g.cuts[1]?1:2;
