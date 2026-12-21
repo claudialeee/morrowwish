@@ -63,6 +63,16 @@ for(const [scene,key,,lines] of STORY_BEATS){
  ok(new Set(t).size===3&&t.every(x=>x!==plain('starfall:F-03')[2].text.en),'each S-04 pick changes F-03 line 2');
  ok(at('starfall:F-03',{'library:M-04':'distance','sky:S-04':'company'}).lines[2].narration===true,'the M-04 distance beat wins over S-04');
 }
+// S-02: Finn lands remembering who led.
+{
+ const t=['lead','train'].map(p=>at('sky:S-03',{'sky:S-02':p}).lines[0].text.en);
+ ok(new Set(t).size===2&&t.every(x=>x!==plain('sky:S-03')[0].text.en),'each S-02 pick changes S-03 line 0');
+}
+// B-01: each pick gives its own last promise in B-04.
+{
+ const t=['stop','challenge'].map(p=>at('finale:B-04',{'finale:B-01':p}).lines[4].text.en);
+ ok(new Set(t).size===2&&t.every(x=>x!==plain('finale:B-04')[4].text.en),'each B-01 pick changes B-04 line 4');
+}
 // Guardian bells: three bells change the memory beats; fewer, or none, keep the default text.
 {
  const f2=at('starfall:F-02',{},{forest:3}),f2low=at('starfall:F-02',{},{forest:2}),f2none=at('starfall:F-02');

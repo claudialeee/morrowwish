@@ -19,6 +19,9 @@ export const CHOICE_ECHOES=[
 const T=(zh,en,narration)=>narration?{text:{zh,en},narration:true}:{text:{zh,en}};
 const keptLibraryCamp=c=>!["distance","anger"].includes(c["library:M-04"]);
 export const STORY_BEATS=[
+ // S-02: whoever led the flight, Finn lands saying so (S-03 line 0; line 3 is Wren's answer in view()).
+ ["sky:S-03","sky:S-02:lead",c=>c["sky:S-02"]==="lead",{0:T("落地啦！我挑的风，没错吧？沿石路往月门走。古铃旁边还有团回响挡着。","We landed! Told you I know this wind. Follow the stone path to the moon gate. There's an echo blocking the bell.")}],
+ ["sky:S-03","sky:S-02:train",c=>c["sky:S-02"]==="train",{0:T("落地啦！……好吧，跟着姐飞是稳。沿石路往月门走。古铃旁边还有团回响挡着。","We landed! …Fine, Sis's way was steady. Follow the stone path to the moon gate. There's an echo blocking the bell.")}],
  // S-04: the can they shared on the clouds comes back at the Starfall camp (only when Luna is at camp and nothing else is said).
  ["starfall:F-03","sky:S-04:joke",c=>c["sky:S-04"]==="joke"&&keptLibraryCamp(c),{2:T("等了七个冬天。……等你回家吃罐头。这回，可不许你两罐都吃了。","Seven winters of it. …Waiting for you to come home and eat with me. And no, you don't get both cans.")}],
  ["starfall:F-03","sky:S-04:company",c=>c["sky:S-04"]==="company"&&keptLibraryCamp(c),{2:T("等了七个冬天。……在云上你陪我吃了一罐，我才敢信，你是真的回来了。","Seven winters of it. …Up on the clouds you sat and ate with me, and only then did I dare believe you were really back.")}],
@@ -37,6 +40,9 @@ export const STORY_BEATS=[
   1:T("……在书库，我不该冲你发火。","…I shouldn't have snapped at you in the library."),
   2:T("你该发火的。我等了七个冬天，等你回家吃罐头，却一直没跟你说实话。","You had every right. Seven winters I waited for you to come home and eat with me, and I never once told you the truth.")}],
  ["starfall:F-05","library:M-04:anger",c=>c["library:M-04"]==="anger",{4:T("暮铃？……她去哪儿了？昨晚我才跟她道了歉……只剩下她的笔记。","Luna? …Where did she go? I only said sorry to her last night… Only her notes are left.")}],
+ // B-01: how Sunny stopped Luna comes back in the last promise (B-04 line 4).
+ ["finale:B-04","finale:B-01:stop",c=>c["finale:B-01"]==="stop",{4:T("当然可以。你肯停下来听我说完，以后我也停下来听你。谁都不替谁选。","Of course. You stopped and heard me out, so I'll always stop and hear you. Neither of us chooses for the other.")}],
+ ["finale:B-04","finale:B-01:challenge",c=>c["finale:B-01"]==="challenge",{4:T("当然可以。那一仗是我自己选的。以后的路，我们一起选。","Of course. I chose that fight myself. Whatever comes next, we choose together.")}],
  // Three bells against a region's guardian: Sunny holds on to that region's cat a little longer when memories start to go.
  ["starfall:F-02","bells:forest",(c,b)=>b.forest>=3,{
   1:T("我们去叫醒它！……对了，芽禾，转转还好吗？有那么一下，我差点想不起你的名字。","Let's wake it! …Oh, Fern, how's Twirly? For a second there, I almost lost your name."),
