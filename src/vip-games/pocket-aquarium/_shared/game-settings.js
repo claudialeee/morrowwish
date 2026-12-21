@@ -13,6 +13,7 @@ const CSS=`
 #mw-game-settings{position:relative!important;inset:auto!important;transform:none!important;z-index:2147483000!important;display:inline-flex!important;align-items:center!important;gap:3px!important;padding:1px!important;margin:0 0 0 auto!important;flex:0 0 auto!important;width:auto!important;height:auto!important;background:transparent!important;border:0!important;box-shadow:none!important;pointer-events:auto!important}
 #mw-game-settings button{position:relative!important;inset:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0 8px!important;border:1px solid #e3d5df!important;border-radius:9px!important;background:#fffaf7!important;color:#624765!important;box-shadow:0 1px 4px #40304019!important;font:800 12px/1 system-ui,sans-serif!important;opacity:1!important;cursor:pointer!important;touch-action:manipulation!important}
 #mw-game-settings button[aria-pressed="true"]{background:#f2e1f2!important;border-color:#c4a4c7!important}
+#mw-game-settings button.mw-off{text-decoration:line-through!important;opacity:.75!important}
 #mw-game-settings button:focus-visible{outline:3px solid #aa80c4!important}
 #mw-game-settings .mw-settings-language{font-size:11px!important}
 #mw-language,#mw-audio-dock,.mw-language-float{display:none!important}
@@ -32,12 +33,9 @@ html[data-mw-settings-game="tiny-town"] .header{flex-direction:column!important;
 html[data-mw-settings-game="tiny-town"] .top-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:nowrap!important;gap:4px!important;width:100%!important}
 html[data-mw-settings-game="tiny-town"] .top-actions .button{padding:6px!important;font-size:11px!important;min-height:32px!important}
 html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle{font-size:0!important;min-width:32px!important;width:32px!important;min-height:32px!important;padding:0!important}
-html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle::after{content:'⛶';font:800 19px/1 system-ui}
-html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle[aria-pressed=true]::after{content:'↙'}
 html[data-mw-settings-game="elsewhere"] .top .brand-divider{display:none!important}
 html[data-mw-settings-game="elsewhere"] .top .brand-area{gap:5px!important}
 html[data-mw-settings-game="elsewhere"] .top .home-link{font-size:0!important;min-width:24px!important}
-html[data-mw-settings-game="elsewhere"] .top .home-link::before{content:'←';font:800 18px/1 system-ui}
 html[data-mw-settings-game="elsewhere"] .top .brand{font-size:20px!important}
 
 }
@@ -65,12 +63,8 @@ html[data-mw-settings-game="pawsibly-innocent"] .in-game-controls .hud-icon,html
 .mw-mini-arcade-frame .mw-mini-frame-hud .score-chip{min-width:43px!important;padding:3px 4px!important;font-size:13px!important}
 .mw-mini-arcade-frame .mw-mini-frame-hud .icon-btn{min-width:29px!important;width:29px!important;min-height:32px!important;height:32px!important;padding:0!important}
 .mw-mini-arcade-frame .mw-mini-fullscreen-button{font-size:0!important;min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;padding:0!important}
-.mw-mini-arcade-frame .mw-mini-fullscreen-button::after{content:'⛶';font:800 20px/1 system-ui}
-.mw-mini-arcade-frame .mw-mini-fullscreen-button[aria-pressed="true"]::after{content:'↙'}
 .mw-mini-aquarium-frame .mw-mini-aqua-top{flex-wrap:nowrap!important;gap:3px!important}
 .mw-mini-aquarium-frame .mw-mini-aqua-top .mw-mini-fullscreen-button{font-size:0!important;min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;padding:0!important}
-.mw-mini-aquarium-frame .mw-mini-aqua-top .mw-mini-fullscreen-button::after{content:'⛶';font:800 19px/1 system-ui}
-.mw-mini-aquarium-frame .mw-mini-aqua-top .mw-mini-fullscreen-button[aria-pressed="true"]::after{content:'↙'}
 }
 
 
@@ -168,13 +162,13 @@ function sync(){
  btnLang.setAttribute('aria-label',btnLang.title);
  const api=musicAPI(),status=api?.status?.();
  const on=status?.musicOn??status?.enabled??fallbackEnabled;
- btnMusic.textContent=chinese?(on?'音乐开':'音乐关'):(on?'Music on':'Music off');
+ btnMusic.textContent=chinese?'音乐':'Music';btnMusic.classList.toggle('mw-off',!on);
  btnMusic.setAttribute('aria-pressed',String(!!on));
  btnMusic.title=chinese?(on?'关闭音乐':'播放音乐'):(on?'Turn music off':'Play music');
  btnMusic.setAttribute('aria-label',btnMusic.title);
  const fx=fxAPI(),fs=fx?.status?.();
  const fxOn=route==='elsewhere'?(fs?.fxOn!==false):(fx?.isEnabled?.()??fs?.enabled??fallbackFxEnabled);
- btnSfx.textContent=chinese?(fxOn?'音效开':'音效关'):(fxOn?'Sound on':'Sound off');
+ btnSfx.textContent=chinese?'音效':'Sound';btnSfx.classList.toggle('mw-off',!fxOn);
  btnSfx.setAttribute('aria-pressed',String(!!fxOn));
  btnSfx.title=chinese?(fxOn?'关闭音效':'开启音效'):(fxOn?'Turn sound effects off':'Turn sound effects on');
  btnSfx.setAttribute('aria-label',btnSfx.title);

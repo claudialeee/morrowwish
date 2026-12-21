@@ -71,7 +71,7 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWo
  newBest:'New best!',festivalTitle:'The Reef Is Celebrating!',festivalText:'Every fish in the tank is fed and happy. Your pocket aquarium is complete — Open Tank and Daily Tide are always waiting.',
  coachFirst:'A fish with {c} bubble and a {m} beside it is hungry. Pick {f} ({m}) below, then tap just in front of it.',coachSecond:'Feeding right after the bubble appears is Quick. Food that reaches the sand is wasted and clouds the water.',
  hint:'Pick a food → find its bubble and number → tap just ahead of that fish',
- hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'Now: {p}.',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
+ hungry:'Hungry!',quick:'Quick!',miss:'Wasted',sulk:'Sulking',wave:'Feeding time!',newFish:'A new fish joins!',hungryFood:'Hungry! {f}!',saveFood:'Food is short today: feed the fish shouting “Hungry!” first.',combo:'Combo',emptyPop:'Out of food!',coachUrgent:'A fish wants {f} now. Feed it before it sulks!',coachLow:'Food is running low and refills slowly. Make each drop count.',placeNow:'Now: {p}.',currentBack:'The current is back.',failHintFood:'The tray ran empty, so hungry fish went without. Food refills slowly: save it for the fish shouting “Hungry!”.',journeyTitle:'Journey complete!',journeyText:'You looked after the tank for all twelve days. Three stars on Day 12 brings the reef festival. Open Tank and Daily Tide are always waiting.',foodGroup:'Food',
  codexTitle:'Logbook',codexUnknown:'Not met yet',bestOpen:'Open Tank best: {n}',bestDaily:'Today’s tide best: {n}',
  fish:[['Orange fish','Steady swimmer. Eats shrimp.'],['Green fish','Slow grazer that stays full longer. Eats algae.'],['Pink fish','Quick, and soon hungry again. Eats plankton.']],
  credit:'Music: Connecting Rainbows · FreePD (CC0)',tankLabel:'Aquarium: tap to drop food'},
@@ -93,7 +93,7 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scor
  newBest:'新纪录！',festivalTitle:'海底庆典！',festivalText:'鱼缸里每条鱼都吃得饱饱的，开开心心。你的口袋水族馆已经圆满了。自由鱼缸和每日潮汐随时等你回来。',
  coachFirst:'头顶冒出{c}气泡、旁边标着 {m} 的鱼饿了。先在下面选{f}（{m}），再点在它前方一点。',coachSecond:'气泡刚冒出来就喂到，算“及时”。落到沙子上的鱼食会浪费，还会把水弄浑。',
  hint:'选鱼食 → 找同色气泡和同样的数字 → 点在那条鱼的前方',
- hungry:'饿坏了！',quick:'及时！',miss:'浪费了',sulk:'闹脾气',wave:'开饭啦！',newFish:'来了一条新鱼！',hungryFood:'饿坏了！要{f}',emptyPop:'鱼食用完了！',coachUrgent:'有条鱼急着要{f}，快喂，不然要闹脾气了！',coachLow:'鱼食快没了，补得很慢，每一颗都要投准。',placeNow:'现在是{p}。',currentBack:'水流又来了。',failHintFood:'鱼食用光了，饿着的鱼没得吃。鱼食补得很慢，先留给喊“饿坏了”的鱼。',journeyTitle:'十二天旅程完成！',journeyText:'这十二天你都把鱼缸照顾好了。第 12 天拿到三颗星，还能看到海底庆典。自由鱼缸和每日潮汐随时等你。',foodGroup:'鱼食',
+ hungry:'饿坏了！',quick:'及时！',miss:'浪费了',sulk:'闹脾气',wave:'开饭啦！',newFish:'来了一条新鱼！',hungryFood:'饿坏了！要{f}',saveFood:'今天鱼食紧张：先喂喊“饿坏了”的鱼。',combo:'连击',emptyPop:'鱼食用完了！',coachUrgent:'有条鱼急着要{f}，快喂，不然要闹脾气了！',coachLow:'鱼食快没了，补得很慢，每一颗都要投准。',placeNow:'现在是{p}。',currentBack:'水流又来了。',failHintFood:'鱼食用光了，饿着的鱼没得吃。鱼食补得很慢，先留给喊“饿坏了”的鱼。',journeyTitle:'十二天旅程完成！',journeyText:'这十二天你都把鱼缸照顾好了。第 12 天拿到三颗星，还能看到海底庆典。自由鱼缸和每日潮汐随时等你。',foodGroup:'鱼食',
  codexTitle:'图鉴',codexUnknown:'还没遇见',bestOpen:'自由鱼缸最高：{n}',bestDaily:'今日潮汐最高：{n}',
  fish:[['橙色小鱼','游得稳稳当当，爱吃虾粒。'],['绿色小鱼','慢悠悠的，吃饱能撑很久，爱吃海藻。'],['粉色小鱼','游得快，饿得也快，爱吃浮游生物。']],
  credit:'音乐：《Connecting Rainbows》· FreePD（CC0）',tankLabel:'鱼缸：点击投放鱼食'}};
@@ -181,9 +181,10 @@ function newRun(mode,index){
 
 // ---------- simulation ----------
 const wants=(f,type)=>f.sulk<=0&&f.hunger>=0&&f.type===type;
-// A crowded small tank (320 px phones) gives a hungry fish more patience before it sulks: up to 60% more when each
-// fish has under 12000 px² of water. Desktop and 390 px tanks are roomy enough and stay at 1.
-const patience=()=>cap(12000/(Math.max(1,(W-84)*(bottom()-top()))/Math.max(1,run.fish.length)),1,1.6);
+// A crowded small tank (phones) gives a hungry fish more patience before it sulks: up to 60% more when each fish has
+// under 12000 px² of water. Set when a run starts (and when an Open Tank fish joins), so resizing mid-run never jumps it.
+// Daily Tide keeps 1: the tide is the same for everyone. Full-size desktop tanks are roomy enough and get 1 anyway.
+const patienceFor=()=>cap(12000/(Math.max(1,(W-84)*(bottom()-top()))/Math.max(1,run.fish.length)),1,1.6);
 const sense=f=>f.sp.sense*Math.max(.95,Math.min(1,scale))*(run.rules.shy?.5:1);
 function addPop(x,y,text,bad){const e=document.createElement('span');e.className='pop'+(bad?' bad':'');e.style.top=y+'px';e.textContent=text;tank.appendChild(e);
  // Keep the whole label inside the tank, whatever its length in either language.
@@ -222,7 +223,7 @@ function update(dt){
   if(r.t>=r.nextJoin){
    // A full tank swaps a fed, resting fish for the newcomer so the tank keeps changing.
    const leave=r.fish.length<10?-1:r.fish.findIndex(f=>f.hunger<0&&f.sulk<=0);
-   if(r.fish.length<10||leave>=0){if(leave>=0)r.fish.splice(leave,1);const k=r.joined%3;r.joined++;r.nextJoin+=25;r.fish.push(makeFish(k,r.joined,true));addPop(W/2,top(),L().newFish);sfx('aq_join');}
+   if(r.fish.length<10||leave>=0){if(leave>=0)r.fish.splice(leave,1);const k=r.joined%3;r.joined++;r.nextJoin+=25;r.fish.push(makeFish(k,r.joined,true));r.patience=patienceFor();addPop(W/2,top(),L().newFish);sfx('aq_join');}
    else r.nextJoin+=3;
   }
  }
@@ -235,7 +236,7 @@ function update(dt){
   else{
    f.hunger+=dt*murky*openRamp;
    if(!f.warned&&f.hunger>=f.sp.peck){f.warned=true;addPop(f.x,f.y-f.size-12,tr(L().hungryFood,{f:L().foods[f.type]}),true);sfx('aq_warn');}
-   if(f.hunger>=f.sp.peck+f.sp.starve*patience()){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-1);r.sulks++;if(r.stock<=0||r.t-(r.dryAt??-99)<4)r.drySulks=(r.drySulks||0)+1;breakCombo();addPop(f.x,f.y-20,L().sulk,true);sfx('aq_sulk');}
+   if(f.hunger>=f.sp.peck+f.sp.starve*r.patience){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-1);r.sulks++;if(r.stock<=0||r.t-(r.dryAt??-99)<4)r.drySulks=(r.drySulks||0)+1;breakCombo();addPop(f.x,f.y-20,L().sulk,true);sfx('aq_sulk');}
   }
   let target=null,near=Infinity;
   for(const p of r.pellets){if(!wants(f,p.type))continue;const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<sense(f)&&d<near){near=d;target=p;}}
@@ -293,7 +294,8 @@ function render(){
  else{fish=idleFish;pellets=[];sparks=[];quality=100;}
  if(still){const keep=elapsed;elapsed=0;fish=fish.map(f=>({...f,blink:0}));try{draw();}finally{elapsed=keep;}}else draw();
  drawKeys();
- if(reticle.show&&state==='playing'){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(reticle.x,reticle.y,14,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
+ // Keyboard aim: a plain text "+" at the drop point (no drawn shape).
+ if(reticle.show&&state==='playing'){ctx.save();ctx.font='900 26px ui-rounded,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#073b45';ctx.strokeText('+',reticle.x,reticle.y);ctx.fillStyle='#fff';ctx.fillText('+',reticle.x,reticle.y);ctx.restore();}
 }
 function idle(dt){for(const f of idleFish){f.blink+=dt*7;f.x=cap(f.x+f.vx*dt,42,W-42);f.y=cap(f.y+f.vy*dt,83,H-52);if(f.x<=42)f.vx=Math.abs(f.vx);if(f.x>=W-42)f.vx=-Math.abs(f.vx);if(f.y<=83)f.vy=Math.abs(f.vy);if(f.y>=H-52)f.vy=-Math.abs(f.vy);}}
 
@@ -303,13 +305,13 @@ function hud(){
  $('goalLbl').textContent=r&&r.cfg.open?l.score:l.goal;
  if(r&&!r.cfg.open){$('goalTxt').textContent=Math.min(r.fed,r.cfg.goal)+'/'+r.cfg.goal;$('goalFill').style.width=cap(r.fed/r.cfg.goal*100,0,100)+'%';}
  else{$('goalTxt').textContent=r?String(r.score):'—';$('goalFill').style.width='0%';}
- $('scoreLbl').textContent=r&&r.cfg.open?'×':l.scoreWord;$('score').textContent=r?(r.cfg.open?String(r.combo||1):String(r.score)):'0';
+ $('scoreLbl').textContent=r&&r.cfg.open?l.combo:l.scoreWord;$('score').textContent=r?(r.cfg.open?'×'+(r.combo||1):String(r.score)):'0';
  $('timeLbl').textContent=l.time;$('time').textContent=r?(isFinite(r.time)?Math.ceil(r.time):Math.floor(r.t)):'—';
  const hearts=r?r.hearts:3,hk=hearts+lang;
  if(hud.hk!==hk){hud.hk=hk;$('hearts').textContent=hearts+'/3';$('heartsLbl').textContent=l.hearts;}
  const w=r?Math.round(r.water):100;$('waterLbl').textContent=l.water;$('waterTxt').textContent=w+'%';$('waterFill').style.width=w+'%';$('waterFill').classList.toggle('warning',w<40);
  $('restart').hidden=!(r&&!r.ended&&(state==='playing'||state==='paused'));
- $('stock').textContent=tr(l.food,{n:r?r.stock:20,m:24})+(r&&r.combo>1?' · ×'+r.combo:'');$('stock').classList.toggle('low',!!r&&r.stock<=3);
+ $('stock').textContent=tr(l.food,{n:r?r.stock:20,m:24})+(r&&r.combo>1&&!r.cfg.open?' · ×'+r.combo:'');$('stock').classList.toggle('low',!!r&&r.stock<=3);
  $('best').textContent=String(!r?best:r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0);$('bestLbl').textContent=l.best;
  let msg=l.hint,urgent=false;
  if(r&&state==='playing'){
@@ -371,7 +373,7 @@ const logScreen={render(){
 const pauseScreen={render(){const l=L();overlay.replaceChildren(h('div',{class:'card'},h('div',{class:'kicker'},l.paused),h('h2',{},runTitle()),h('p',{},l.pausedLead),
  h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'resume',on:resume},l.btnResume),h('button',{class:'ghost',type:'button',on:()=>{state='menu';run=null;show(menuScreen);hud();}},l.btnMap))));}};
 const confirmScreen={render(){const l=L();overlay.replaceChildren(h('div',{class:'card'},h('h2',{},runTitle()),h('p',{},l.confirm),
- h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'confirmYes',on:()=>{metric('game_retry');restartRun();}},l.btnRestartYes),h('button',{class:'ghost',type:'button',on:resume},l.btnNo))));}};
+ h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'confirmYes',on:()=>{metric('game_retry');restartRun();}},l.btnRestartYes),h('button',{class:'ghost',type:'button',on:()=>confirmFromPause?show(pauseScreen):resume()},l.btnNo))));}};
 let result=null;
 const resultScreen={render(){
  const l=L(),r=result,actions=[],last=r.index>=DAYS.length-1;
@@ -399,8 +401,8 @@ function runTitle(r=run){const l=L();if(!r)return'';if(r.mode==='open')return l.
 // ---------- flow ----------
 function begin(){window.MorrowwishAudio?.start?.();state='playing';hide();canvas.focus({preventScroll:true});previous=performance.now();coachTimer=0;
  const r=run,fresh=r.mode==='day'&&r.index>0&&r.cfg.fish.some(k=>NEW_IN[k]===r.index),sameplace=r.mode==='day'&&r.index>0&&DAYS[r.index].place===DAYS[r.index-1].place;
- r.intro=r.coachStep?0:4;
- r.introText=()=>{const l=L();return fresh?l.fish[2][0]+' — '+l.fish[2][1]:sameplace?(r.cfg.current&&!DAYS[r.index-1].current?l.currentBack+' ':'')+tr(l.goalLine,{g:r.cfg.goal,t:r.cfg.time})+' · '+l.third[r.cfg.third]:r.mode==='day'?l.placeRule[DAYS[r.index].place]:r.mode==='open'?l.openLead:l.dailyLead;};
+ r.intro=r.coachStep?0:4;r.patience=r.mode==='daily'?1:patienceFor();
+ r.introText=()=>{const l=L();return fresh?l.fish[2][0]+' — '+l.fish[2][1]:sameplace?(r.cfg.current&&!DAYS[r.index-1].current?l.currentBack+' ':'')+tr(l.goalLine,{g:r.cfg.goal,t:r.cfg.time})+' · '+l.third[r.cfg.third]+(r.cfg.festival?' '+l.saveFood:''):r.mode==='day'?l.placeRule[DAYS[r.index].place]:r.mode==='open'?l.openLead:l.dailyLead;};
  metric('game_start',{lang});hud();
 }
 function startDay(i){newRun('day',i);persist();choose(0);begin();}
@@ -408,7 +410,8 @@ function startMode(m){if(!extrasUnlocked())return;newRun(m,0);persist();choose(0
 function restartRun(){const r=run;if(r.mode==='day')startDay(r.index);else startMode(r.mode);}
 function pause(){if(state!=='playing')return;state='paused';show(pauseScreen);}
 function resume(){if(!run||run.ended){show(menuScreen);return;}state='playing';hide();canvas.focus({preventScroll:true});previous=performance.now();}
-function askRestart(){if(state==='playing'){state='paused';show(confirmScreen);}else if(state==='paused'&&run)show(confirmScreen);}
+let confirmFromPause=false;
+function askRestart(){if(state==='playing'){confirmFromPause=false;state='paused';show(confirmScreen);}else if(state==='paused'&&run){confirmFromPause=screen===pauseScreen;show(confirmScreen);}}
 function end(reason){
  const r=run;if(r.ended)return;r.ended=true;r.reason=reason;state='result';
  const goal=r.cfg.goal,c1=reason==='time'&&r.fed>=goal,c2=c1&&r.water>=70;
@@ -464,7 +467,7 @@ window.addEventListener('blur',pause);
 window.addEventListener('resize',size);
 window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang==='en'?'en':'zh';if(n!==lang)setLang(n,true);});
 if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,
- patience:patience(),fish:run.fish.map(f=>({kind:KINDS[f.type],x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
+ patience:run.patience,fish:run.fish.map(f=>({kind:KINDS[f.type],x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
 size();setLang(lang,true);choose(0);show(menuScreen);hud();previous=performance.now();requestAnimationFrame(animate);
