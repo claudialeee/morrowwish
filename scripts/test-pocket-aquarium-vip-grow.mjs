@@ -178,9 +178,9 @@ try{
    check("grow days: Next day starts Day 2",p2?.mode==="grow"&&p2.index===1&&!errors.length,`mode=${p2?.mode} index=${p2?.index} errors=${errors.join("|")}`);});
   await sec("food budget, sulks and Show",async keep=>{const {ctx,page,errors,peek}=await newPage({});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#growStart");await page.waitForTimeout(250);const p0=await peek(),coach=await page.textContent("#coach");
-   check("grow days: Day 1 has a fixed food budget (8 order feeds + 2 + 2 per spare = 14) and the coach names it",p0.stock===14&&p0.stockMax===14&&/Food today: 14, no refills/.test(coach),`stock=${p0.stock}/${p0.stockMax} coach=${coach}`);
+   check("grow days: Day 1 has a fixed food budget (fixed at 15 so feeding everyone runs dry) and the coach names it",p0.stock===15&&p0.stockMax===15&&/Food today: 15, no refills/.test(coach),`stock=${p0.stock}/${p0.stockMax} coach=${coach}`);
    await page.click(`.food[data-food="0"]`);const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+40,box.y+60);await page.waitForTimeout(3500);
-   const p1=await peek();check("grow days: the tray never refills in a grow day",p1.stock===13,`stock=${p1.stock}`);
+   const p1=await peek();check("grow days: the tray never refills in a grow day",p1.stock===14,`stock=${p1.stock}`);
    check("grow days: no Show button before the order is filled",await page.locator("#showBtn").isHidden()&&await page.locator("#tradeBtn").isVisible());
    const before=await page.evaluate(()=>({h:window.__PA_DEBUG__.peek().hearts,m:window.__PA_FEAT__.growCore.state().sludge}));
    await page.evaluate(()=>{const f=window.__PA_DEBUG__.peek().fish;window.__PA_FEAT__.growCore.hungry(2);});

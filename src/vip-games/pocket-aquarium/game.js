@@ -287,7 +287,7 @@ function update(dt){
   else{
    f.hunger+=dt*murky*openRamp*r.hungerMul[f.type];
    if(!f.warned&&f.hunger>=f.sp.peck){f.warned=true;addPop(f.x,f.y-f.size-12,tr(L().hungryFood,{f:L().foods[f.type]}),true);sfx('aq_warn');}
-   if(f.hunger>=f.sp.peck+f.sp.starve*r.patience&&!vetoed('sulk',f)){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-(r.sulkHeart??1));for(let k=0;k<(r.sulkMud|0);k++)r.sludge.push(0);r.sulks++;if(r.stock<=0||r.t-(r.dryAt??-99)<4)r.drySulks=(r.drySulks||0)+1;breakCombo();addPop(f.x,f.y-20,L().sulk,true);sfx('aq_sulk');}
+   if(f.hunger>=f.sp.peck+f.sp.starve*r.patience&&!vetoed('sulk',f)){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-(r.sulkHeart??1));for(let k=0;k<(r.sulkMud|0);k++)r.sludge.push(Math.max(0,r.settle-(r.sulkMudFor??r.settle)));r.sulks++;if(r.stock<=0||r.t-(r.dryAt??-99)<4)r.drySulks=(r.drySulks||0)+1;breakCombo();addPop(f.x,f.y-20,L().sulk,true);sfx('aq_sulk');}
   }
   let target=null,near=Infinity;
   for(const p of r.pellets){if(!wants(f,p.type))continue;const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<sense(f)*(p.feast?2:1)&&d<near){near=d;target=p;}}
@@ -645,18 +645,18 @@ const G_GATE=[0,2,5,9],G_SPARE=15,G_ALBUM=[];for(let p=0;p<4;p++)for(let t=0;t<3
 const fy=(type,stage=0,growth)=>growth==null?{type,stage}:{type,stage,growth},ord=(...a)=>a.map(([n,type,stage])=>({n,type,stage}));
 // visitor: 0 Mina, 1 Mr Hale, 2 Granny Pearl, 3 Teo, 4 Lin, 5 Ivy. bonus: nosulk | spare (filled with 15 s left) | water90 | rare.
 const G_DAYS=[
- {visitor:0,fish:[fy(0,1),fy(0),fy(1),fy(1,1)],order:{fish:ord([2,0,2])},time:80,calm:1.4,trades:2,bonus:'nosulk'},
+ {visitor:0,fish:[fy(0,1),fy(0),fy(1),fy(1,1)],order:{fish:ord([2,0,2])},time:80,calm:1.4,trades:2,bonus:'nosulk',food:15},// food 15: feeding everyone runs dry on Day 1
  {visitor:1,fish:[fy(0),fy(1,1),fy(1),fy(0,1),fy(1)],order:{fish:ord([2,1,2],[1,0,2])},time:85,calm:1.35,trades:2,bonus:'spare',food:19},// food 19 (formula 15): three greens crowd, so a pellet for one is often snapped up by a full one
  {visitor:2,fish:[fy(0,1),fy(0,1),fy(1),fy(1,1),fy(0)],order:{fish:ord([1,0,3],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'water90'},
  {visitor:3,fish:[fy(1,1),fy(1,1),fy(0,2,7),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:85,calm:1.4,trades:2,bonus:'rare'},
- {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:80},time:85,calm:1.45,trades:2,bonus:'nosulk',food:17},// food 17 (formula 19): its pinks are both the hungriest fish and the order, so 19 let feed-everyone win
- {visitor:5,fish:[fy(1,1),fy(1,1),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:90,calm:1.45,trades:3,bonus:'spare',current:40},
- {visitor:0,fish:[fy(0,1),fy(0),fy(2),fy(2,1),fy(1,2,7),fy(1)],order:{fish:ord([2,0,2],[2,2,2])},time:85,calm:1.35,trades:2,bonus:'rare',food:28},// food 28 (formula 24): two fast pinks make pellets land on full fish
+ {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:80},time:85,calm:1.45,trades:2,bonus:'nosulk',food:20},// food 20 (formula 22): its pinks are both the hungriest fish and the order
+ {visitor:5,fish:[fy(1,1),fy(1,1),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:90,calm:1.45,trades:3,bonus:'spare',current:40,food:29},// food 29 (formula 26): the strong current carries pellets onto full fish
+ {visitor:0,fish:[fy(0,1),fy(0),fy(2),fy(2,1),fy(1,2,7),fy(1)],order:{fish:ord([2,0,2],[2,2,2])},time:85,calm:1.35,trades:2,bonus:'rare',food:26},// food 26: two fast pinks make pellets land on full fish; 28 let feed-everyone win
  {visitor:2,fish:[fy(2,1),fy(2),fy(1,1),fy(0,1),fy(0)],order:{fish:ord([1,2,3],[1,1,2]),water:80},time:85,calm:1.4,trades:2,bonus:'nosulk'},
  {visitor:1,fish:[fy(1,1),fy(1),fy(1),fy(0,1),fy(0),fy(2,1),fy(2)],order:{fish:ord([3,1,2],[1,0,3])},time:90,calm:1.45,trades:3,bonus:'water90',current:22},
- {visitor:3,fish:[fy(2,1),fy(2),fy(0,1),fy(0),fy(1,1)],order:{fish:ord([1,2,3],[2,0,2])},time:85,calm:1.3,trades:2,bonus:'spare'},
+ {visitor:3,fish:[fy(2,1),fy(2),fy(0,1),fy(0),fy(1,1)],order:{fish:ord([1,2,3],[2,0,2])},time:85,calm:1.3,trades:2,bonus:'spare',food:27},// food 27 (formula 23): Spring Tide waves make every fish hungry at once
  {visitor:4,fish:[fy(0,1),fy(0,1),fy(0),fy(2,1),fy(1,1),fy(1)],order:{fish:ord([3,0,2],[1,2,3])},time:90,calm:1.45,trades:3,bonus:'nosulk',current:26},
- {visitor:5,fish:[fy(0,1),fy(2,1),fy(1,1),fy(1),fy(0),fy(2),fy(1,1)],order:{fish:ord([1,0,3],[1,2,3],[2,1,2]),water:90},time:90,calm:1.5,trades:3,bonus:'nosulk',current:22}];
+ {visitor:5,fish:[fy(0,1),fy(2,1),fy(1,1),fy(1),fy(0),fy(2),fy(1,1)],order:{fish:ord([1,0,3],[1,2,3],[2,1,2]),water:80},time:90,calm:1.5,trades:3,bonus:'nosulk',current:22}];
 growDay=i=>{const d=G_DAYS[i],place=Math.floor(i/3),pr=placeRules(place);
  return {...d,place,fish:d.fish.map(f=>({...f})),order:{fish:d.order.fish.map(o=>({...o})),water:d.order.water||0},
   goal:d.order.fish.reduce((n,o)=>n+o.n,0),current:place===1?d.current||pr.current:d.current||0,shy:pr.shy,waves:pr.waves};};
@@ -666,7 +666,7 @@ Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gL
  gLockPrev:'Clear Day {d} first.',gLockAlbum:'Needs {n} album entries ({h}/{n}).',gLocked:'Locked',
  gStage:['fry','young','adult','rare'],gNoun:['orange','green','pink'],gNouns:['oranges','greens','pinks'],gLine:'{n} {s} {c}',gWater:'water {w}% or more',gAnd:' and ',gComma:', ',
  gOrder:'ORDER',gReady:'Ready!',gWhyFood:'Food ran out at {t} with {n} feeds still to go: {a} went to spare or ready fish, {w} missed, {o} overfed.',
- gWhyTime:'The bell rang with {n} feeds still to go on the fish marked →.',gWhyMud:'Water {w}%: {k} sulks, {o} overfeeds and {m} missed pellets clouded it.',
+ gWhyWaterOrd:'The fish were ready, but the order asks for water {n}%.',gWhyTime:'The bell rang with {n} feeds still to go on the fish marked →.',gWhyMud:'Water {w}%: {k} sulks, {o} overfeeds and {m} missed pellets clouded it.',
  gWhyBonus:{nosulk:'Bonus missed: {k} sulks. Feed spares just before they sulk.',spare:'Bonus missed: filled with {t} s left (needs 15).',water90:'Bonus missed: water {w}% (needs 90%).',rare:'Bonus missed: no rare fish. Feed the fish marked (bonus) until it turns Rare.'},gShow:'Show {v} now',gShowHow:'Order ready! Show {v} now, or keep growing for the bonus. Water and sulks count when you show.',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',
  gBonus:{nosulk:'Bonus: no fish sulks',spare:'Bonus: order filled with 15 s to spare',water90:'Bonus: water 90% or more at the bell',rare:'Bonus: a rare fish of any colour'},
  gStar2:'Water 70% or more at the bell',gFilled:'Order filled!',gNotFilled:'The order wasn’t ready',gStarsOf:'{n} / 3 stars',
@@ -683,7 +683,7 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
  gLockPrev:'先通过第 {d} 天。',gLockAlbum:'鱼册需要 {n} 条记录（{h}/{n}）。',gLocked:'未解锁',
  gStage:['鱼苗','小','成年','稀有'],gNoun:['橙鱼','绿鱼','粉鱼'],gNouns:['橙鱼','绿鱼','粉鱼'],gLine:'{n} 条{s}{c}',gWater:'水质不低于 {w}%',gAnd:'和',gComma:'、',
  gOrder:'订单',gReady:'备齐了！',gWhyFood:'{t} 鱼食用完了，还差 {n} 口：{a} 颗喂给了备用或已够的鱼，{w} 颗没喂中，{o} 颗喂撑了。',
- gWhyTime:'收工铃响时，标着 → 的鱼还差 {n} 口。',gWhyMud:'水质 {w}%：{k} 次闹脾气、{o} 次喂撑、{m} 颗没喂中，把水弄浑了。',
+ gWhyWaterOrd:'鱼都养好了，但订单要水质 {n}%。',gWhyTime:'收工铃响时，标着 → 的鱼还差 {n} 口。',gWhyMud:'水质 {w}%：{k} 次闹脾气、{o} 次喂撑、{m} 颗没喂中，把水弄浑了。',
  gWhyBonus:{nosulk:'奖励星没拿到：闹了 {k} 次脾气。备用的鱼在快闹脾气前再喂。',spare:'奖励星没拿到：备齐时只剩 {t} 秒（要 15 秒）。',water90:'奖励星没拿到：水质 {w}%（要 90%）。',rare:'奖励星没拿到：没有稀有鱼。把标着（奖励）的鱼喂到稀有。'},gShow:'现在给{v}看',gShowHow:'订单备齐了！现在就给{v}看，或者继续养鱼拿奖励星。水质和闹脾气都按展示那一刻算。',gHudLine:'{s}{c} {h}/{n}',gHudWater:'水质 {h}/{w}%',
  gBonus:{nosulk:'加分：没有鱼闹脾气',spare:'加分：离收工还有 15 秒就备齐',water90:'加分：收工时水质不低于 90%',rare:'加分：缸里有一条稀有色的鱼'},
  gStar2:'收工时水质不低于 70%',gFilled:'订单备齐了！',gNotFilled:'订单还没备齐',gStarsOf:'{n} / 3 颗星',
@@ -737,14 +737,15 @@ growQuiet=r=>{if(r.mode!=='grow'||!r.cfg.order?.fish?.length)return null;const r
 // Days 4 and 7 start one adult at 7/9) plus 2 for aim, plus G_SLACK and G_PER_SPARE per spare fish (one more on a no-sulk day). Feeding a spare spends the order's food; leaving it hungry makes it
 // sulk: no heart lost in a grow run, but the sulking fish stirs the sand (G_SULK_MUD sludge, clouding the water until it
 // settles) and breaks a no-sulk bonus. cfg.food overrides the budget.
-const G_SLACK=2,G_PER_SPARE=1,G_SULK_MUD=1;
+const G_SLACK=6,G_PER_SPARE=1,G_SULK_MUD=1,G_SULK_MUD_S=10;// slack 6: a player's misses and pellets snapped up by full fish cost 5-8 a day;
+// a sulk's stirred sand settles in 10 s (wasted food takes the usual 25 s)
 const gFoodFor=r=>{if(Number.isFinite(r.cfg.food))return r.cfg.food;const roles=growRoles(r);let need=0,spare=0;
  roles.forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));if(ro.kind==='spare'||ro.kind==='bonus')spare++;});
  const per=r.cfg.bonus==='nosulk'?G_PER_SPARE+1:G_PER_SPARE;
  const rare=r.cfg.bonus!=='rare'?0:Math.min(GROW_AT[3]-GROW_AT[2],...r.fish.filter(f=>(f.stage|0)>=2).map(f=>GROW_AT[3]-(f.growth|0)))+2;
  return need+rare+G_SLACK+per*spare;};
 hook('newRun',r=>{if(r.mode!=='grow')return;r.ext.growDays={filledLeft:-1,intro:false};if(r.index%3===0&&r.index>0)r.placeNote=11;
- if(!r.cfg.order?.fish?.length)return;r.sulkHeart=0;r.sulkMud=G_SULK_MUD;r.noRefill=true;r.refill=Infinity;r.stockClock=Infinity;r.stock=r.stockMax=gFoodFor(r);});
+ if(!r.cfg.order?.fish?.length)return;r.sulkHeart=0;r.sulkMud=G_SULK_MUD;r.sulkMudFor=G_SULK_MUD_S;r.noRefill=true;r.refill=Infinity;r.stockClock=Infinity;r.stock=r.stockMax=gFoodFor(r);});
 hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
  // Where the food went, for the result card's "why": the role each fish had a frame before it ate, and when the tray ran dry.
  if(r.cfg.order?.fish?.length){e.roleNow=growRoles(r).map(ro=>ro.kind);if(r.stock<=0&&e.dryT==null)e.dryT=r.cfg.time-r.time;}
@@ -780,6 +781,7 @@ const gEntryName=k=>{const [t,s]=k.split('-').map(Number),l=L();return tr(l.gEnt
 function gWhy(r,{c1,c2,c3,bell,e}){const l=L(),fb=e.fedBy||{need:0,ready:0,spare:0},g=r.ext.grow||{overfed:0},mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  if(!c1){if(!bell)return '';let left=0;growRoles(r).forEach((ro,i)=>{if(ro.kind==='need')left+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
   const away=fb.spare+fb.ready;
+  if(!left&&r.cfg.order.water&&!gOrderState(r).waterOk)return tr(l.gWhyWaterOrd,{w:gWaterNow(r),n:r.cfg.order.water})+' '+tr(l.gWhyMud,{w:gWaterNow(r),k:r.sulks,o:g.overfed,m:r.wasted});
   if(e.dryT!=null)return tr(l.gWhyFood,{t:mmss(e.dryT),a:away,w:r.wasted,o:g.overfed,n:left});
   if(r.cfg.order.water&&!gOrderState(r).waterOk&&!left)return tr(l.gWhyMud,{w:gWaterNow(r),k:r.sulks,o:g.overfed,m:r.wasted});
   return tr(l.gWhyTime,{n:left});}
