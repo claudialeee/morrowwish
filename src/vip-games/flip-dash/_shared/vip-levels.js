@@ -4,7 +4,7 @@
 // Per level: speed px/s, timeLimit s (star 3), length = finish x. Tune a level on its header line, objects one per line.
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
- {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:32.8,length:10800,boss:false,objects:[
+ {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:32.9,length:10800,boss:false,objects:[
   {t:"text",x:495,y:250,en:"TAP TO FLIP GRAVITY",cn:"点一下，翻转重力"},
   {t:"text",x:1125,y:200,en:"FLIP OVER THE BLOCK",cn:"翻上去，躲开方块"},
   {t:"star",x:1485,y:126},
@@ -87,7 +87,7 @@ window.FD_LEVELS=[
   {t:"block",x:10950,y:450},
   {t:"wall",x:11350,from:"floor",n:1}
  ]},
- {id:"L03",name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:33.6,length:12160,boss:false,objects:[
+ {id:"L03",name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:34.8,length:12160,boss:false,objects:[
   {t:"text",x:545,y:250,en:"BLOCKS FLOAT NOW · HANG IN THE MIDDLE",cn:"方块会悬空 · 学会在中间停留"},
   {t:"block",x:1441,y:268},
   {t:"star",x:1441,y:126},
@@ -134,7 +134,7 @@ window.FD_LEVELS=[
   {t:"block",x:11105,y:106},
   {t:"block",x:11105,y:430}
  ]},
- {id:"L04",name:{en:"Rail Rider",cn:"滑轨骑士"},speed:330,timeLimit:37.6,length:13200,boss:false,objects:[
+ {id:"L04",name:{en:"Rail Rider",cn:"滑轨骑士"},speed:330,timeLimit:37.7,length:13200,boss:false,objects:[
   {t:"text",x:555,y:250,en:"LAND ON THE RAIL AND RIDE IT",cn:"落到滑轨上，跟着走"},
   {t:"plat",x:1413,y:268,w:990,dy:0,period:0},
   {t:"star",x:1875,y:238},
@@ -180,7 +180,7 @@ window.FD_LEVELS=[
   {t:"block",x:11709,y:100},
   {t:"block",x:11709,y:436}
  ]},
- {id:"L05",name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},speed:340,timeLimit:43.9,length:16320,boss:true,objects:[
+ {id:"L05",name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},speed:340,timeLimit:45,length:16320,boss:true,objects:[
   {t:"text",x:565,y:250,en:"LASER BOSS · GET THROUGH EVERY GATE",cn:"激光首领 · 冲过每一道门"},
   {t:"wall",x:1517,from:"floor",n:1},
   {t:"star",x:1993,y:410},
@@ -239,7 +239,7 @@ window.FD_LEVELS=[
   {t:"star",x:14641,y:410},
   {t:"text",x:14845,y:250,en:"WARDEN DOWN!",cn:"守门者倒下！"}
  ]},
- {id:"L06",name:{en:"Double Tap",cn:"双击"},speed:350,timeLimit:35.9,length:14000,boss:false,airTwice:true,objects:[
+ {id:"L06",name:{en:"Double Tap",cn:"双击"},speed:350,timeLimit:37.4,length:14000,boss:false,airTwice:true,objects:[
   {t:"text",x:575,y:250,en:"LONG GATES: FLIP TWICE IN THE AIR",cn:"长光门：空中连翻两次"},
   {t:"laser",x:1555,w:70,y0:84,y1:160,on:0,off:0,phase:0},
   {t:"laser",x:1555,w:70,y0:376,y1:452,on:0,off:0,phase:0},
@@ -334,7 +334,7 @@ window.FD_LEVELS=[
   {t:"block",x:12321,y:392},
   {t:"wall",x:12825,from:"ceil",n:1}
  ]},
- {id:"L08",name:{en:"Strobe Lanes",cn:"频闪轨道"},speed:370,timeLimit:38,length:15540,boss:false,airTwice:true,objects:[
+ {id:"L08",name:{en:"Strobe Lanes",cn:"频闪轨道"},speed:370,timeLimit:39.3,length:15540,boss:false,airTwice:true,objects:[
   {t:"text",x:595,y:250,en:"BEAMS TAKE TURNS · BE ON THE DARK SIDE",cn:"光束轮流开火 · 待在没光的一边"},
   {t:"laser",x:1631,w:444,y0:84,y1:236,on:0.4,off:0.8,phase:0},
   {t:"laser",x:1631,w:444,y0:300,y1:452,on:0.4,off:0.8,phase:0.6},
@@ -382,7 +382,7 @@ window.FD_LEVELS=[
   {t:"wall",x:13397,from:"ceil",n:1},
   {t:"boost",x:13700,w:370}
  ]},
- {id:"L09",name:{en:"Thread the Needle",cn:"穿针引线"},speed:380,timeLimit:40.1,length:16728,boss:false,objects:[
+ {id:"L09",name:{en:"Thread the Needle",cn:"穿针引线"},speed:380,timeLimit:41,length:16728,boss:false,objects:[
   {t:"text",x:605,y:250,en:"STARS SIT IN THE HARD SPOTS",cn:"星星都在难的地方"},
   {t:"block",x:1696,y:106},
   {t:"block",x:1696,y:430},
@@ -434,7 +434,7 @@ window.FD_LEVELS=[
   {t:"block",x:13677,y:430},
   {t:"wall",x:14209,from:"ceil",n:1}
  ]},
- {id:"L10",name:{en:"Laser Boss: Twin Eyes",cn:"激光首领：双眼"},speed:390,timeLimit:46.1,length:19500,boss:true,airTwice:true,objects:[
+ {id:"L10",name:{en:"Laser Boss: Twin Eyes",cn:"激光首领：双眼"},speed:390,timeLimit:47,length:19500,boss:true,airTwice:true,objects:[
   {t:"text",x:615,y:250,en:"LASER BOSS 2 · TWO BEAMS, ONE ANSWER",cn:"激光首领2 · 两道光，一个解"},
   {t:"wall",x:1707,from:"floor",n:1},
   {t:"wall",x:2175,from:"ceil",n:1},
@@ -548,7 +548,7 @@ window.FD_LEVELS=[
   {t:"block",x:14682,y:106},
   {t:"block",x:14682,y:430}
  ]},
- {id:"L12",name:{en:"Pulse Runner",cn:"脉冲疾跑"},speed:400,timeLimit:40.2,length:17600,boss:false,objects:[
+ {id:"L12",name:{en:"Pulse Runner",cn:"脉冲疾跑"},speed:400,timeLimit:41,length:17600,boss:false,objects:[
   {t:"text",x:625,y:250,en:"READ THE PULSE, THEN COMMIT",cn:"看准节奏，再出手"},
   {t:"laser",x:1745,w:560,y0:84,y1:236,on:0.4,off:0.8,phase:0},
   {t:"laser",x:1745,w:560,y0:300,y1:452,on:0.4,off:0.8,phase:0.6},
@@ -599,7 +599,7 @@ window.FD_LEVELS=[
   {t:"laser",x:14865,w:34,y0:376,y1:452,on:0,off:0,phase:0},
   {t:"wall",x:15425,from:"ceil",n:1}
  ]},
- {id:"L13",name:{en:"Block Maze",cn:"方块迷宫"},speed:405,timeLimit:38.5,length:17820,boss:false,objects:[
+ {id:"L13",name:{en:"Block Maze",cn:"方块迷宫"},speed:405,timeLimit:39.4,length:17820,boss:false,objects:[
   {t:"text",x:630,y:250,en:"TWO ROADS · THE STARS PICK ONE",cn:"两条路 · 星星选一条"},
   {t:"block",x:1764,y:268},
   {t:"block",x:1821,y:268},
