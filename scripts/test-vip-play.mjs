@@ -78,9 +78,14 @@ const PLAY={
       // Follow Your Nose: start, close the morning invitation, tap the bakery tile and let the walker go.
       const start=page.locator('[data-act="start"]').first();
       if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
-      const close=page.locator('[data-act="closeModal"].primary,[data-act="closeModal"]').first();
+      // the invitation records the answer now (I'll try / Maybe not); older builds used a plain close
+      const close=page.locator('[data-act="inviteYes"],[data-act="closeModal"].primary,[data-act="closeModal"]').first();
       if(await close.isVisible({timeout:3000}).catch(()=>false))await tap(page,close,touch);
-      await tap(page,page.locator(".nz-tile").filter({hasText:/Bakery|面包/}).first(),touch);
+      // the camera keeps the walker centred, so at 320 only the lower edge of the bakery (its name) shows under the HUD: tap there
+      const bakery=page.locator(".nz-tile").filter({hasText:/Bakery|面包/}).first();
+      await bakery.waitFor({state:"visible",timeout:20000});
+      const bb=await bakery.boundingBox();const at={position:{x:bb.width/2,y:Math.max(4,bb.height-8)}};
+      await (touch?bakery.tap(at):bakery.click(at));
       await page.waitForTimeout(1500);
     }else{
       const start=page.locator('[data-act="start"]').first();
