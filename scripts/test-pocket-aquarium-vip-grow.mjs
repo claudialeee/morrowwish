@@ -260,7 +260,7 @@ try{
    const all=async()=>({scoop:await btn("gHelp-scoop"),trade:await btn("gHelp-trade"),calm:await btn("gHelp-calm")});
    const s0=await all();
    check("grow days: with 12 shells the map offers one-day helpers: Extra scoop (10 shells) can be picked, Extra trade (15) and Calm water (20) are disabled, all at least 44 px tall",
-    !!s0.scoop&&!s0.scoop.dis&&s0.scoop.t==="Extra scoop: +2 food · 10 shells"&&s0.trade?.dis===true&&s0.trade.t==="Extra trade · 15 shells"&&s0.calm?.dis===true&&s0.calm.t==="Calm water: sulks come slower · 20 shells"&&[s0.scoop,s0.trade,s0.calm].every(b=>b.h>=44),JSON.stringify(s0));
+    !!s0.scoop&&!s0.scoop.dis&&s0.scoop.t==="Scoop: +2 food · 10 shells"&&s0.trade?.dis===true&&s0.trade.t==="+1 trade · 15 shells"&&s0.calm?.dis===true&&s0.calm.t==="Calm: slower sulks · 20 shells"&&[s0.scoop,s0.trade,s0.calm].every(b=>b.h>=44),JSON.stringify(s0));
    await page.click("#gHelp-scoop");const s1=await btn("gHelp-scoop"),sh1=(await page.evaluate(()=>window.__PA_DEBUG__.save())).shells;
    const c=await GD(page,"cfg",0);await page.click("#growStart");await page.waitForTimeout(300);
    const p=await page.evaluate(()=>window.__PA_DEBUG__.peek()),sv=await page.evaluate(()=>window.__PA_DEBUG__.save());
@@ -276,8 +276,8 @@ try{
     const zt=await zp.evaluate(()=>["scoop","trade","calm"].map(k=>document.getElementById("gHelp-"+k)?.textContent||""));
     await zp.click("#gHelp-trade");await zp.click("#gHelp-calm");    await zp.click("#growStart");await zp.waitForTimeout(300);const q=await zp.evaluate(()=>window.__PA_DEBUG__.peek()),zs=await zp.evaluate(()=>window.__PA_DEBUG__.save());
     const n0=await newPage({save:{...GS([0]),shells:50}});let base=null;try{await n0.page.click("#growStart");await n0.page.waitForTimeout(300);base=await n0.page.evaluate(()=>window.__PA_DEBUG__.peek());}finally{await n0.ctx.close();}
-    check("grow days: zh helpers read 多一勺：鱼食 +2 · 10 枚贝壳 / 多换一次 · 15 枚贝壳 / 静水：鱼更晚闹脾气 · 20 枚贝壳; Extra trade + Calm water cost 35 shells, add 1 trade and 25% patience",
-     zt[0]==="多一勺：鱼食 +2 · 10 枚贝壳"&&zt[1]==="多换一次 · 15 枚贝壳"&&zt[2]==="静水：鱼更晚闹脾气 · 20 枚贝壳"&&zs.shells===15&&q.ext.grow.trades===c.trades+1&&Math.abs(q.patience-base.patience*1.25)<1e-6&&base.ext.grow.trades===c.trades,
+    check("grow days: zh helpers read 多一勺：+2 鱼食 · 10 枚贝壳 / 多换 1 次 · 15 枚贝壳 / 静水：晚点闹脾气 · 20 枚贝壳; Extra trade + Calm water cost 35 shells, add 1 trade and 25% patience",
+     zt[0]==="多一勺：+2 鱼食 · 10 枚贝壳"&&zt[1]==="多换 1 次 · 15 枚贝壳"&&zt[2]==="静水：晚点闹脾气 · 20 枚贝壳"&&zs.shells===15&&q.ext.grow.trades===c.trades+1&&Math.abs(q.patience-base.patience*1.25)<1e-6&&base.ext.grow.trades===c.trades,
      JSON.stringify({zt,shells:zs.shells,tr:q.ext.grow.trades,base:base?.ext?.grow?.trades,pat:q.patience,bpat:base?.patience}));
    }finally{await z.ctx.close();}});
   // Day twists: Day 3 "extra" (a friend adds a line and food mid-day), Day 7 "delivery" (held-back food arrives).
@@ -293,7 +293,7 @@ try{
    const d=await newPage({save:GS([1,1,1,1,1,1,0,0,0,0,0,0],alb)});try{const pg=d.page;pg.setDefaultTimeout(5000);
     await pg.click("#overlay .gday[data-i='6']");await pg.waitForTimeout(300);const q0=await pg.evaluate(()=>window.__PA_DEBUG__.peek()),c6=await pg.evaluate(()=>window.__PA_FEAT__.growDays.cfg(6));
     await pg.evaluate(t=>window.__PA_FEAT__.growDays.setRun({time:t}),c6.time-35.5);await pg.waitForTimeout(400);const q1=await pg.evaluate(()=>window.__PA_DEBUG__.peek()),coach=await pg.textContent("#coach");
-    check("grow days: Day 7 starts with 19 of its 27 food; the other 8 arrive at 35 s and the coach says so",q0.stockMax===19&&q1.stock===q0.stock+8&&q1.stockMax===27&&/Food delivery: \+8 food/.test(coach),JSON.stringify({s0:q0.stock,m0:q0.stockMax,s1:q1.stock,m1:q1.stockMax,coach}));
+    check("grow days: Day 7 starts with 17 of its 25 food; the other 8 arrive at 35 s and the coach says so",q0.stockMax===17&&q1.stock===q0.stock+8&&q1.stockMax===25&&/Food delivery: \+8 food/.test(coach),JSON.stringify({s0:q0.stock,m0:q0.stockMax,s1:q1.stock,m1:q1.stockMax,coach}));
    }finally{await d.ctx.close();}});
   // Story: each day's map card says why the visitor wants the fish; a visitor's second visit has its own reaction; food 0 says Out of food.
   await sec("story lines",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];

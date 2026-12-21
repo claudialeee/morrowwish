@@ -678,7 +678,7 @@ const G_DAYS=[
  {visitor:3,fish:[fy(1,1),fy(1,1),fy(0,2,7),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:85,calm:1.4,trades:2,bonus:'rare'},
  {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:75},time:85,calm:1.45,trades:2,bonus:'spare',food:24},// food 24; bonus 'spare': with six fish on a budget no player kept them all from sulking
  {visitor:5,fish:[fy(1,1),fy(0),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:90,calm:1.45,patience:1.3,trades:3,bonus:'water90',current:20,food:40},// food 40, patience 1.3, current 20, bonus water-90, one green swapped for an orange fry: with the 15-s-spare bonus and twin greens, never feeding spares out-scored attentive play
- {visitor:0,fish:[fy(0,1),fy(0),fy(2),fy(2,1),fy(1,2,7),fy(1)],order:{fish:ord([2,0,2],[2,2,2])},time:85,calm:1.35,patience:1.6,settle:16,trades:2,bonus:'rare',food:27,twist:{kind:'delivery',at:35,food:8}},// food 27 = 19 now + 8 delivered at 35 s; settle 16 and patience 1.6 (shy fish miss pellets, which cloud the water): ration the start, then spend on spares and the rare bonus
+ {visitor:0,fish:[fy(0,1),fy(0),fy(2),fy(2,1),fy(1,2,7),fy(1)],order:{fish:ord([2,0,2],[2,2,2])},time:85,calm:1.35,patience:1.6,settle:16,trades:2,bonus:'rare',food:25,twist:{kind:'delivery',at:35,food:8}},// food 25 = 17 now + 8 delivered at 35 s; settle 16 and patience 1.6 (shy fish miss pellets, which cloud the water): ration the start, then spend on spares and the rare bonus
  {visitor:2,fish:[fy(2,1),fy(2),fy(1,1),fy(0,1),fy(0)],order:{fish:ord([1,2,3],[1,1,2]),water:70},time:85,calm:1.4,patience:1.4,trades:2,bonus:'water90',twist:{kind:'extra',at:35,line:[1,0,2],food:5}},// twist: at 35 s a friend adds 1 adult orange
  {visitor:1,fish:[fy(1,1),fy(1),fy(1),fy(0,1),fy(0),fy(2,1),fy(2)],order:{fish:ord([3,1,2],[1,0,3])},time:90,calm:1.45,patience:1.6,settle:16,trades:3,bonus:'water90',current:14,food:38},// food 38 (was 42: coached play ended with 6+ left once full fish swim aside), patience 1.6, settle 16, current 14
  {visitor:3,fish:[fy(2,1),fy(2),fy(0,1),fy(0),fy(1,1)],order:{fish:ord([1,2,3],[2,0,2])},time:85,calm:1.3,settle:16,trades:2,bonus:'nosulk',food:24,twist:{kind:'extra',at:30,line:[1,1,2],food:5}},// twist: at 30 s a friend adds 1 adult green; food 24+5, no-sulk bonus (the 15-s-to-spare bonus paid for ignoring spares), settle 16
@@ -996,9 +996,9 @@ function gHelpUi(){const l=L(),spent=gHelpCost();if(save.shells<G_HELP[0].cost&&
     on:()=>{if(gHelpPick.has(x.id))gHelpPick.delete(x.id);else if(save.shells>=gHelpCost()+x.cost)gHelpPick.add(x.id);growMapScreen.render();document.getElementById('gHelp-'+x.id)?.focus({preventScroll:true});}},l.gHelp[x.id]);}));}
 function gBestLine(g){const l=L(),b=g.best.map((n,i)=>[n,i]).filter(([n])=>n>=0);
  return b.length?h('p',{class:'small g-best'},tr(l.gBestMap,{list:b.map(([n,i])=>tr(l.gBestDay,{d:i+1,n})).join(l.gComma)})):null;}
-Object.assign(T.en,{gHelpLead:'Spend shells on a helper for the next day you play:',gHelp:{scoop:'Extra scoop: +2 food · 10 shells',trade:'Extra trade · 15 shells',calm:'Calm water: sulks come slower · 20 shells'},
+Object.assign(T.en,{gHelpLead:'Shells buy a helper for your next day:',gHelp:{scoop:'Scoop: +2 food · 10 shells',trade:'+1 trade · 15 shells',calm:'Calm: slower sulks · 20 shells'},
  gHelpPoor:'Not enough shells: this costs {n}.',gBest:'Best: {n} food left',gNewBest:'New best!',gBestMap:'Most food left on a 3-star day: {list}',gBestDay:'Day {d} · {n}'});
-Object.assign(T.zh,{gHelpLead:'花贝壳，给接下来玩的那一天请个帮手：',gHelp:{scoop:'多一勺：鱼食 +2 · 10 枚贝壳',trade:'多换一次 · 15 枚贝壳',calm:'静水：鱼更晚闹脾气 · 20 枚贝壳'},
+Object.assign(T.zh,{gHelpLead:'花贝壳，为下一天请个帮手：',gHelp:{scoop:'多一勺：+2 鱼食 · 10 枚贝壳',trade:'多换 1 次 · 15 枚贝壳',calm:'静水：晚点闹脾气 · 20 枚贝壳'},
  gHelpPoor:'贝壳不够：要 {n} 枚。',gBest:'最好成绩：剩 {n} 颗鱼食',gNewBest:'新纪录！',gBestMap:'三星时剩下最多的鱼食：{list}',gBestDay:'第 {d} 天 · {n} 颗'});
 // ?pa_mode=classic boots once into the classic map (the classic checks use it); afterwards grow runs return to this map.
 let gBootClassic=q.get('pa_mode')==='classic';
