@@ -2,13 +2,13 @@ import {gardenTrustReady,gardenTrustEligible} from "./garden-trust.mjs";
 // Slot-local story core. No DOM, storage, map or combat ownership.
 // Earlier choices come back later: [scene, line, earlier scene, choice, text]. Same speaker and line count, so cursors stay valid.
 export const CHOICE_ECHOES=[
- ["finale:B-01",7,"library:M-04","anger",{zh:"一开始是。你在书库冲我发火，我才发现，早就不是了。……刚才你连小栗都忘了。",en:"At first, yes. When you snapped at me in the library, I realised it hadn't been for a long time. …Just now, you forgot Pip."}],
- ["finale:B-01",7,"library:M-04","distance",{zh:"一开始是。你在书库一个人想事情，我在门口站了很久。早就不是了。……刚才你连小栗都忘了。",en:"At first, yes. While you sat alone in the library, I stood by the door a long time. It stopped being that long ago. …Just now, you forgot Pip."}],
- ["finale:B-01",7,"library:M-04","understand",{zh:"一开始是。你在书库谢我的时候，我差点全说了。早就不是了。……刚才你连小栗都忘了。",en:"At first, yes. When you thanked me in the library, I nearly told you everything. It stopped being that long ago. …Just now, you forgot Pip."}],
- ["finale:B-02",2,"finale:B-01","stop",{zh:"那我们就再认识一次呀。刚才你停下来听我说了，现在换我说：你叫暮铃，总给我多留一罐。",en:"Then we'll meet all over again. You stopped and heard me out, so now it's my turn: you're Luna, and you always save me an extra can."}],
+ ["finale:B-01",7,"library:M-04","anger",{zh:"一开始是。你在书库冲我发火，我才发现，早就不是了。……刚才你连小栗都忘了。",en:"At first, yes. When you snapped at me in the library, I realised it hasn't been about that for a long time. …Just now, you forgot Pip."}],
+ ["finale:B-01",7,"library:M-04","distance",{zh:"一开始是。你在书库一个人想事情，我在门口站了很久。早就不是了。……刚才你连小栗都忘了。",en:"At first, yes. While you sat alone in the library, I stood by the door for ages. It hasn't been about that for a long time. …Just now, you forgot Pip."}],
+ ["finale:B-01",7,"library:M-04","understand",{zh:"一开始是。你在书库谢我的时候，我差点全说了。早就不是了。……刚才你连小栗都忘了。",en:"At first, yes. When you thanked me in the library, I nearly told you everything. It hasn't been about that for a long time. …Just now, you forgot Pip."}],
+ ["finale:B-02",2,"finale:B-01","stop",{zh:"那我们就再认识一次呀。这回你停下来了，就听我说完：你叫暮铃，总给我多留一罐。",en:"Then we'll meet all over again. You stopped this time, so hear the rest: you're Luna, and you always save me an extra can."}],
  ["finale:B-02",2,"finale:B-01","challenge",{zh:"那我就再选你一次。这回是我自己选的。你叫暮铃，总给我多留一罐。",en:"Then I'll choose you again. My own choice, this time. You're Luna, and you always save me an extra can."}],
  ["finale:B-04",3,"library:M-03","hurt",{zh:"对不起。在书库你问我为什么装作不认识你——我怕你想起来，又一个人走。这次，你来摇，我来答。可以吗？",en:"I'm sorry. In the library you asked why I pretended not to know you. I was scared you'd remember and leave alone again. This time you ring, and I'll answer. Is that okay?"}],
- ["finale:B-04",3,"library:M-03","space",{zh:"对不起。在书库你想一个人待会儿，我就在附近等。以后也会等。这次，你来摇，我来答。可以吗？",en:"I'm sorry. In the library you needed a moment, and I waited nearby. I always will. This time you ring, and I'll answer. Is that okay?"}]
+ ["finale:B-04",3,"library:M-03","space",{zh:"对不起。在书库你想一个人待会儿，我只敢在附近等，不敢把话说完。这次，你来摇，我来答。可以吗？",en:"I'm sorry. In the library you needed a moment, and I only waited nearby instead of telling you everything. This time you ring, and I'll answer. Is that okay?"}]
 ];
 export function makeEngine(data,initial){
  const copy=x=>JSON.parse(JSON.stringify(x)), add=(a,x)=>{if(!a.includes(x))a.push(x)};
