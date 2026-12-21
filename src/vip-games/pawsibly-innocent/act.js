@@ -74,14 +74,18 @@ const DAY2_TUNE={};
 // It is 90 s on both days now: the twist-aware sim bot still escapes 6/11 in rooms 3, 4, Day 2 Laundry and the Day 2 finale
 // (q3-clock90.txt; up to 5 of 11 slow planners time out). Rooms 1-2 keep 90 s.
 const WAVE={need:6,out:2,time:90,drain:9,wary:.05,waryMax:1.3,stars:[3000,5600,8400]},WAVE2={...WAVE};
-const STAGES=[...LAYOUTS.map((l,i)=>({...l,day:1,tune:i<2?l.easy||null:WAVE})),...LAYOUTS.map(l=>({...l,day:2,chores:backwards(l),tune:{...WAVE2,...(DAY2_TUNE[l.twist]||{}),...(l.d2==="lastseen"?{search:0}:{})}}))];
+// Per-twist tuning on top of WAVE2 (Day 2 and the daily room): last seen searches on any sighting; the dog and the locked
+// door rooms get their own (D49, D50), tuned so a careful player clears most runs while the bold route stays the fast one.
+const DOG_TUNE={time:110,doubt:1.2},DOOR_TUNE={time:110,cone:70,range:3.6,doubt:1.2};
+function twistTune(d2,l){return {...(d2==="lastseen"?{search:0}:{}),...(d2==="dog"?DOG_TUNE:{}),...(l.door2?DOOR_TUNE:{})}}
+const STAGES=[...LAYOUTS.map((l,i)=>({...l,day:1,tune:i<2?l.easy||null:WAVE})),...LAYOUTS.map(l=>({...l,day:2,chores:backwards(l),tune:{...WAVE2,...(DAY2_TUNE[l.twist]||{}),...twistTune(l.d2,l)}}))];
 // Daily room (Q3 appeal, replay: something after stage 8): the finale unlocks a 9th stage that changes every UTC day. The date
 // seeds it: one of the four layouts, a Day 2 twist other than that layout's own, and the route in Day 1 or Day 2 order (both
 // known to start the owner away from the cat). Its best is kept per date ("daily-YYYYMMDD").
 const DAILY=(()=>{const d=new Date();return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()})();
 function seeded(n){let a=n>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function dailyStage(key){const r=seeded(key),l=LAYOUTS[Math.floor(r()*4)],tw=["dark","basket","lastseen","glance","dog"].filter(t=>t!==l.d2)[Math.floor(r()*4)];
- return {...l,day:2,daily:key,d2:tw,chores:r()<.5?l.chores:backwards(l),tune:{...WAVE2,...(tw==="lastseen"?{search:0}:{})}}}
+ return {...l,day:2,daily:key,d2:tw,chores:r()<.5?l.chores:backwards(l),tune:{...WAVE2,...twistTune(tw,l)}}}
 STAGES.push(dailyStage(DAILY));
 const stageId=i=>STAGES[i].daily?"daily-"+STAGES[i].daily:(STAGES[i].day===2?"day2-room-":"room-")+STAGES[i].room;
 let STAGE=0,ROOM=1,CHORES=STAGES[0].chores,SHELF=STAGES[0].shelf,FLOOR_ITEMS=STAGES[0].floor,LEVEL=2;
@@ -89,7 +93,7 @@ let STAGE=0,ROOM=1,CHORES=STAGES[0].chores,SHELF=STAGES[0].shelf,FLOOR_ITEMS=STA
 const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.6,sitHold:.3,windup:.25,riseSit:15,riseMove:45,drain:6.5,
  time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,decoyMul:2,knock:100,fish:150,stars:[2400,3600,5000],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,wary:.2,waryMax:2,evidence:1.3,evidenceMul:2,flapCalm:40,
  timeBonus:10,star3Susp:25,guardMul:3,darkRange:2.6,lampEvery:9,lampOn:4,lampFirst:7,glanceEvery:4,glanceFor:1.3,lift:44,vacSpeed:1.1,vacR:.62,hum:2.2,bumpCool:1.5,creakCool:1.2,wakeNear:1.1,
- dogSpeed:1.2,dogRun:3.4,dogNose:1.5,dogSniffNose:2.3,dogSniff:3.5,dogCool:3,dogR:.42};
+ dogSpeed:1.2,dogRun:3.4,dogNose:1.3,dogSniffNose:2.1,dogSniff:3.5,dogCool:3,dogR:.42};
 const BASE_CFG={...CFG};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
