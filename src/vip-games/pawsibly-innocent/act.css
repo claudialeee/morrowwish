@@ -73,6 +73,9 @@ html.pi-tall .act-coach{top:4px;bottom:auto;white-space:pre-line;font-size:11px;
 .act-classic{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px}
 .music-permission{padding:8px 14px;font-size:12px;min-height:44px}
 html:not(.pi-tall) .music-permission{left:max(10px,env(safe-area-inset-left));transform:none}
+/* Desktop and other landscape views without room beside the board (up to 18:10): while the "play music" pill shows, the board
+   gives up 60 px at the bottom so the pill sits under it, not on it. Wider views keep the pill in the side margin. */
+@media (max-aspect-ratio:18/10){html:not(.pi-tall):has(#musicPermission:not([hidden])) .act-stage{width:min(100%,1180px,calc((100vh - 152px)*10/7));width:min(100%,1180px,calc((100dvh - 152px)*10/7))}}
 /* Menu: the shared settings row, the music credit and the home link at 44 px too (the shared sizes are !important). */
 #gameMenu .act-settings button,#gameMenu .act-settings a{min-width:44px!important;min-height:44px!important;height:auto!important;width:auto!important}
 #gameMenu .music-credit a{display:inline-flex;align-items:center;min-height:44px}
