@@ -172,7 +172,11 @@ const paw=(()=>{
  document.addEventListener?.("click",()=>setTimeout(()=>{if(!on())hush()},0),true);
  return {play,render,count,cues:()=>Object.keys(cues),state:()=>ac?.state||"none"};
 })();
-function audio(type){if(!paw.play(type))window.MorrowwishAudio?.effect(type)}
+// The warning cues (spotted, caught in the act, caught) duck the music bed to 35% for 1.2 s, so they read over it on a
+// phone speaker; the music's own volume comes back after.
+let duckT=null,duckBase=null;
+function duck(){const m=$("catRecordedMusic");if(!m||m.paused!==false)return;if(duckBase===null)duckBase=m.volume;m.volume=duckBase*.35;clearTimeout(duckT);duckT=setTimeout(()=>{if(duckBase!==null)m.volume=duckBase;duckBase=null},1200)}
+function audio(type){if(type==="spotted"||type==="huh"||type==="caught")duck();if(!paw.play(type))window.MorrowwishAudio?.effect(type)}
 // ---- verbatim from classic/game.js: draw helpers and sprites ------------------------------------------------------------
 let s=null;
 function shape(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}

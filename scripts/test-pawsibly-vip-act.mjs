@@ -9,7 +9,7 @@ new vm.Script(source,{filename:'act.js'});
 const SAVE='pawsibly-innocent-save-v1';
 const ALLOWED=new Set(['game_start','cat_fish','cat_vase','cat_caught','cat_level_won','game_complete','game_over','game_retry']);
 function boot({seed=null,lang='en',width=0,height=0,rect={left:0,top:0,width:840,height:588},storedLang='en',navLang='en-US'}={}){
- const nop=()=>{},nodes=new Map(),listeners={},saved={},metrics=[];
+ const nop=()=>{},nodes=new Map(),listeners={},saved={},metrics=[],timers=[];
  if(seed)saved[SAVE]=JSON.stringify(seed);if(storedLang)saved['morrowwish.language']=storedLang;
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
  function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,textContent:'',appendChild:nop,
@@ -21,9 +21,9 @@ function boot({seed=null,lang='en',width=0,height=0,rect={left:0,top:0,width:840
  let frames=0;
  vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:navLang},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:key=>saved[key]??null,setItem:(key,value)=>saved[key]=value,removeItem:key=>delete saved[key]},
-  requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
+  requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:(fn,ms)=>timers.push({fn,ms}),clearTimeout:nop},{timeout:2500});
  const test=window.__PAWSIBLY_TEST__;
- return {test,s:()=>test.getState(),nodes,listeners,saved,metrics,i18n,
+ return {test,s:()=>test.getState(),nodes,listeners,saved,metrics,i18n,timers,el:id=>document.getElementById(id),
   setLang:l=>{current=l;listeners['morrowwish-language-change']({detail:{lang:l}})}};
 }
 const plain=v=>JSON.parse(JSON.stringify(v));
@@ -345,6 +345,13 @@ check('portrait phones: transposed board, pointer mapped back to world tiles; dr
  w.listeners['board:pointerdown']({pointerId:2,clientX:0,clientY:546,preventDefault(){}});
  w.test.step(2);assert.ok(w.s().cat.x>5,'dragging to the bottom-left of a portrait board walks to world +x: '+w.s().cat.x.toFixed(2));
  const L=boot();L.test.draw(1500);L.s().items[0].state='fall';L.s().items[0].z=.3;L.s().noises.push({x:3,y:3,t:.2});L.s().seen=true;L.test.draw(1600);
+});
+
+check('sound: the warning cues duck the music bed (35% for 1.2 s), then it comes back',()=>{
+ const g=boot();const s=g.s();const m=g.el('catRecordedMusic');m.paused=false;m.volume=.16;start(g);
+ pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(.05);assert.equal(s.seen,true);assert.ok(Math.abs(m.volume-.056)<1e-9,'ducked on spotted: '+m.volume);
+ const t=g.timers.filter(x=>x.ms===1200).at(-1);assert.ok(t,'a restore is scheduled');t.fn();assert.equal(m.volume,.16,'restored');
+ m.paused=true;m.volume=.16;g.test.input.drag(6.5,0.5);pin(g,9.5,6.5,90);g.test.step(1);pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(.05);assert.equal(m.volume,.16,'no duck while the music is off');
 });
 
 check('sound: classic foley table with the act cues',()=>{
