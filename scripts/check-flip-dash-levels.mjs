@@ -172,11 +172,14 @@ for(let i=0;i<levels.length;i++){
    else if(Math.abs(e.time-res.S.t)>.02)fail(id,name+' replay '+tag+' time '+e.time+' differs from the solver '+res.S.t.toFixed(2));
    else if(!r.finish||!r.finish.w)fail(id,name+' replay '+tag+' did not call finish(true)');}
  }
+ if(process.env.FD_PATHS&&!three.fail)(globalThis.__paths||={})[id]=flipsOf(three.path);
  row.ms=Date.now()-t1;row.ok=problems.length===before;rows.push(row);
  const f=x=>x?x.t.toFixed(1)+' s, '+x.flips+' flips'+(x.minGap!==null?', min gap '+x.minGap.toFixed(2)+' s':''):'-';
  console.log(' '+id.padEnd(5)+' cleared '+(row.clear?'yes':'NO ')+'  3-star '+(row.three?'yes':'NO ')+'  plain '+row.plain.toFixed(1)+' s, limit '+row.limit+' s, '+row.stars+' stars'+
   ' | clear run: '+f(row.clear)+' | 3-star run: '+f(row.three)+' | '+(row.ms/1000).toFixed(1)+' s'+(row.ok?'':'  << FAIL'));
 }
+// FD_PATHS=file writes the found 3-star flip ticks per level (for browser playtests).
+if(process.env.FD_PATHS)fs.writeFileSync(process.env.FD_PATHS,JSON.stringify(globalThis.__paths||{}));
 const secs=((Date.now()-T0)/1000).toFixed(1);
 if(problems.length){console.error('FLIP DASH LEVELS: FAIL ('+problems.length+' problems, '+secs+' s)\n - '+problems.join('\n - '));process.exit(1);}
 console.log('FLIP DASH LEVELS: PASS. '+rows.length+' levels: every one can be cleared and fully starred in one run, plain runs 30-60 s, gaps >= 84 px, first 3 s empty, flips >= '+MIN_GAP+' s apart ('+secs+' s).');
