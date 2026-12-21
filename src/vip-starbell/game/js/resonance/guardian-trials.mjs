@@ -36,6 +36,8 @@ const peek=S=>S?.vipTrials?.v===1?S.vipTrials:null;
 export const trialBest=(S,id,mod)=>{const n=peek(S)?.best?.[id+":"+mod];return Number.isInteger(n)&&n>=1&&n<=3?n:0;};
 export const trialSeals=S=>Math.max(0,peek(S)?.seals|0);
 export const clearedMods=(S,id)=>MOD_IDS.filter(m=>trialBest(S,id,m)>0);
+// How many guardian+rule Trials this save has cleared (read only; the "Finish a Trial" request).
+export const trialsFinished=S=>GUARDIANS.reduce((n,id)=>n+clearedMods(S,id).length,0);
 export function beaten(S,id){
  if(!S||!GUARDIANS.includes(id))return false;
  const bells=S.vipGuardianBells?.[id];

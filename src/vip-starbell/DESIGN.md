@@ -703,10 +703,15 @@ All are created lazily on the save object `S`, so a new game resets them. They a
 - Start: world map → 星月之书 → 铃谱 → 守卫试炼 → 挑战. Test: `scripts/test-vip-starbell-trials.mjs`.
 
 ### 4.9 六地委托 Six-Land Requests and 来信 Letters (`js/resonance/land-requests.mjs`, Book tab 委托)
-- Each land's residents ask three things the save already proves: 18 requests, shown once the story reaches the land; unreached lands are only counted, never named.
-- Goals: guardian bells only for refightable fights (forest, sky at 3 bells; `tidecave`, `mastery` won), map discoveries (`resonanceExploration.interactions`), chats (`resonance.ambientDone`), an Echo of Before (`vipChimes.memories`), `catchCount` ≥ 8.
-- A claim pays 1–3 铃音 once via `bonusChimes("request:<id>",n)` (33 total), stored in `State.S.vipRequests={v:1,claimed,read}`; a failed save rolls both back.
-- A letter (5 lines from that land's people) needs all three claims and the land's last chapter scene; facts stop at that chapter. After the ending, 六地记得你 / What the six lands remember collects the earned letters.
+- Each land's residents ask things the save already proves: 26 requests (Windchime 6, Rootsleep 5, Lantern City 4, Skyspine 4, Moonmirror 4, Starfall 3), shown once the story reaches the land; unreached lands are only counted, never named. Windchime's list opens with the two minute-10 duel goals.
+- Goals: guardian bells only for refightable fights (forest, sky at 3 bells; `tidecave`, `mastery` won), map discoveries (`resonanceExploration.interactions`), chats (`resonance.ambientDone`), an Echo of Before (`vipChimes.memories`), and Ring Back duel records read from `State.S.vipDuels` (written by `duel-integration.mjs` `recordDuel`):
+  - a won wild-cat duel in each land (`vipDuels.wild[region]`; Windchime's is "in the square"; Starfall's `starfall-friends` asks for 3 and replaces the old global `catchCount` ≥ 8, keeping its id so an old claim stays claimed);
+  - 3 bells in a Windchime duel (best `vipDuels.bells` over `wild:harbor:<tier>`, `guardian:harbor` and `guardian:tidecave`; the opening echo does not count), the stand-in for "ring back three times without a miss";
+  - the Mockingtongue won without ringing a fake note (`vipDuels.clean["guardian:tidecave"]`);
+  - Rowan's "Finish a Trial" (any valid best in `State.S.vipTrials.best`).
+  Missing or junk `vipDuels`/`vipTrials` read as not done, and reading never writes.
+- A claim pays 1–3 铃音 once via `bonusChimes("request:<id>",n)` (50 total), stored in `State.S.vipRequests={v:1,claimed,read}`; a failed save rolls both back.
+- A letter (5 lines from that land's people) needs every claim in that land and the land's last chapter scene; facts stop at that chapter. After the ending, 六地记得你 / What the six lands remember collects the earned letters.
 - The Book tab shows 新/New while something can be claimed or a letter is unread. Letter header art slots `letter-<region>` in `vip-art-slots.mjs` stay empty until painted. Test: `scripts/test-vip-starbell-requests.mjs`.
 
 ## 5. Implementation plan

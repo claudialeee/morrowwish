@@ -16,13 +16,21 @@ const {REQUESTS,LETTERS,LANDS}=mod;
 const CJK=/[\u3400-\u9fff]/;
 let checks=0;const ok=(c,m)=>{assert.ok(c,m);checks++;};
 
-// 1. Data: 18 requests, 3 per land, givers from that land, bilingual.
+// 1. Data: 26 requests (Windchime's six first), givers from that land, bilingual.
 const order=["harbor","forest","forge","sky","library","starfall"];
-ok(REQUESTS.length===18,'18 requests');
-ok(new Set(REQUESTS.map(r=>r.id)).size===18,'request ids unique');
+const PER_LAND={harbor:6,forest:5,forge:4,sky:4,library:4,starfall:3};
+ok(REQUESTS.length===26,'26 requests');
+ok(new Set(REQUESTS.map(r=>r.id)).size===26,'request ids unique');
+ok(REQUESTS.slice(0,6).every(r=>r.region==='harbor')&&REQUESTS.slice(0,2).map(r=>r.id).join()==='harbor-square,harbor-ring','Windchime requests come first, minute-10 duel goals at the top');
+ok(REQUESTS.map(r=>r.region).every((x,i,a)=>!i||order.indexOf(a[i-1])<=order.indexOf(x)),'requests listed in land order');
+ok(REQUESTS.reduce((n,r)=>n+r.chimes,0)===50,'requests pay 50 chimes in total');
+ok(!REQUESTS.some(r=>r.goal.kind==='catches'),'no request reads the global catch count');
+for(const r of order)ok(REQUESTS.some(q=>q.region===r&&q.goal.kind==='wild'),r+' has a wild-cat duel request scoped to that land');
+ok(REQUESTS.some(r=>r.goal.kind==='clean'&&r.goal.key==='guardian:tidecave'),'Mockingtongue without a fake note');
+ok(REQUESTS.some(r=>r.goal.kind==='trial'),'Finish a Trial');
 ok(LANDS.map(l=>l.id).join()===order.join()&&LANDS.every(l=>campaign.regions.includes(l.id)),'six lands in campaign order');
 for(const l of LANDS){
-  ok(mod.landRequests(l.id).length===3,l.id+' has 3 requests');
+  ok(mod.landRequests(l.id).length===PER_LAND[l.id],l.id+' has '+PER_LAND[l.id]+' requests');
   ok(CJK.test(l.name[0])&&!CJK.test(l.name[1]),l.id+' name bilingual');
   ok(campaign.scenes.find(s=>s.id===l.last)?.chapter===l.id,l.id+' last scene is its own chapter');
 }
@@ -61,7 +69,11 @@ ok(/S\.vipGuardianBells/.test(src.chimes)&&/recordGuardian\(/.test(src.combat)&&
 ok(/c\.memories\.push\(id\)/.test(src.chimes)&&/c\.memories\.push\(id\)/.test(src.bell),'vipChimes.memories is written by grantMemory/buyEcho');
 ok(/s\.ambientDone\.push\(id\)/.test(src.engine)&&/root\.resonance=clone\(r\.state\)/.test(src.slot),'resonance.ambientDone is written by the engine into State.S.resonance');
 ok(/"discovery:"\+region\+":"\+id/.test(src.disc)&&/resonanceExploration/.test(src.bridge)&&/interactions/.test(src.bridge),'discovery keys live in resonanceExploration.interactions');
-ok(/catchCount: 0/.test(src.state)&&/catchCount/.test(src.battle),'catchCount exists in state.js and battle.js');
+src.duel=read('js/duel/duel-integration.mjs');src.trials=read('js/resonance/guardian-trials.mjs');
+ok(/d\.wild\[plan\.region\]=\(d\.wild\[plan\.region\]\|0\)\+1/.test(src.duel)&&/plan\.kind==="wild"/.test(src.duel),'vipDuels.wild[region] counts won wild-cat duels (duel-integration recordDuel)');
+ok(/d\.clean\[plan\.key\]=true/.test(src.duel)&&/fakesHit/.test(src.duel),'vipDuels.clean[key] marks a win without a fake note');
+ok(/d\.bells\[plan\.key\]=Math\.max/.test(src.duel)&&src.duel.includes('key:"wild:"+region+":"+tier')&&src.duel.includes('key:"guardian:"+id'),'vipDuels.bells keys are wild:<region>:<tier> and guardian:<id>');
+ok(/t\.best\[key\]=n/.test(src.trials),'vipTrials.best is written by recordTrial');
 ok(/"bonus:"\+key/.test(src.chimes)&&/export function bonusChimes/.test(src.chimes),'bonusChimes ledger exists');
 for(const r of REQUESTS){
   const g=r.goal;
@@ -73,6 +85,8 @@ for(const r of REQUESTS){
   if(g.kind==='ambient'){const a=campaign.ambient.find(a=>a.id===g.id);ok(a&&a.region===r.region&&a.npc===r.npc,r.id+': ambient '+g.id+' is '+r.npc+' in '+r.region);}
   if(g.kind==='echo'){const v=VIGNETTES.find(v=>v.id===g.id);ok(v&&!v.gift&&campaign.scenes.find(s=>s.id===v.scene)?.chapter===r.region,r.id+': echo '+g.id+' opens in '+r.region);}
   if(g.kind==='discovery')ok(discoveries[r.region]?.steps.some(s=>!s.mode),r.id+': discovery exists in '+r.region);
+  if(g.kind==='clean'){const id=g.key.replace('guardian:','');ok(REGIONAL_BOSSES[id]?.region===r.region&&REGIONAL_BOSSES[id].optional===true,r.id+': clean win asked only on a refightable guardian of '+r.region);}
+  if(g.kind==='wild'||g.kind==='duelbells')ok(Number.isInteger(g.need)&&g.need>=1&&g.need<=3,r.id+': '+g.kind+' need 1-3');
 }
 
 // 5. Progress from a stubbed save.
@@ -97,9 +111,24 @@ S.resonance.ambientDone.push('jiedeng:maintain-lighthouse');
 ok(P('harbor-bells').done,'ambientDone read');
 S.vipChimes.memories.push('root-nap');
 ok(P('forest-nap').done,'vipChimes.memories read');
-S.catchCount=5;
-ok(P('starfall-friends').have===5&&!P('starfall-friends').done,'catchCount 5/8');
-S.catchCount=99;ok(P('starfall-friends').have===8&&P('starfall-friends').done,'catchCount capped at need');
+S.catchCount=99;
+ok(!P('starfall-friends').done&&P('starfall-friends').need===3,'global catch count no longer finishes the Starfall request');
+ok(!P('harbor-square').done&&!P('harbor-ring').done&&!P('harbor-mock').done&&!P('forest-trial').done,'old save without vipDuels/vipTrials: duel and trial goals not done');
+ok(S.vipDuels===undefined&&S.vipTrials===undefined,'reading progress does not write duel or trial records');
+S.vipDuels='junk';ok(!P('harbor-square').done&&P('harbor-ring').have===0,'junk vipDuels reads as nothing');
+S.vipDuels={v:1,won:{harbor:2,forest:1},bells:{'wild:harbor:1':2,'wild:forest:1':3,'guardian:sky':3,opening:3},wild:{harbor:1,forest:1,starfall:2},clean:{'guardian:harbor':true}};
+ok(P('harbor-square').done,'a won wild-cat duel in Windchime reads vipDuels.wild.harbor');
+ok(P('forest-wild').done&&!P('forge-wild').done,'wild wins are scoped to their own land');
+ok(P('starfall-friends').have===2&&!P('starfall-friends').done,'Starfall wild wins 2/3');
+S.vipDuels.wild.starfall=7;ok(P('starfall-friends').have===3&&P('starfall-friends').done,'wild wins capped at need');
+ok(P('harbor-ring').have===2&&!P('harbor-ring').done,'harbor best 2/3 bells: the opening and other lands do not count');
+S.vipDuels.bells['guardian:tidecave']=3;ok(P('harbor-ring').done,'3 bells against the Mockingtongue count as a Windchime duel');
+delete S.vipDuels.bells['guardian:tidecave'];S.vipDuels.bells['wild:harbor:2']=3;ok(P('harbor-ring').done&&mod.bestDuelBells('harbor',S)===3,'3 bells in a Windchime wild duel');
+ok(mod.bestDuelBells('sky',S)===3&&mod.bestDuelBells('forge',S)===0,'guardian keys belong to their own land');
+ok(!P('harbor-mock').done,'a clean win elsewhere does not count for the Mockingtongue');
+S.vipDuels.clean['guardian:tidecave']=true;ok(P('harbor-mock').done,'Mockingtongue won without a fake note reads vipDuels.clean');
+S.vipTrials={v:1,best:{'harbor:swift':0},seals:0,sealed:{}};ok(!P('forest-trial').done,'a zero trial best is not a finished Trial');
+S.vipTrials.best['harbor:swift']=1;ok(P('forest-trial').done,'any Trial best finishes the Trial request');
 
 // 6. Lands open with the story, like engine regionOpen.
 const reachedAt=scene=>order.filter(r=>mod.landReached(r,{resonance:story(scene)}));
@@ -111,8 +140,8 @@ ok(!mod.landReached('harbor',{})&&!mod.landReached('harbor',null),'no story: not
 
 // 7. Claim pays once, only when reached and done; a failed save rolls everything back.
 globalThis.State.S=S;
-ok(mod.claimable(S).map(r=>r.id).sort().join()==='forest-nap,harbor-bells,harbor-chime,harbor-tide','claimable: done requests in reached lands only (sky-wind is done but Skyspine is not reached)');
-ok(mod.unseen(S)===4,'Book marker counts claimable requests');
+ok(mod.claimable(S).map(r=>r.id).sort().join()==='forest-nap,forest-trial,forest-wild,harbor-bells,harbor-chime,harbor-mock,harbor-ring,harbor-square,harbor-tide','claimable: done requests in reached lands only (sky-wind and starfall-friends are done but not reached)');
+ok(mod.unseen(S)===9,'Book marker counts claimable requests');
 ok(mod.claimRequest('sky-wind',S)===0&&S.vipChimes.bal===0,'unreached land cannot be claimed');
 ok(mod.claimRequest('forest-roots',S)===0,'unfinished request cannot be claimed');
 ok(mod.claimRequest('harbor-tide',S)===3&&S.vipChimes.bal===3&&S.vipChimes.total===3,'claim pays 3');
@@ -126,15 +155,17 @@ ok(mod.claimRequest('harbor-bells',S)===1&&S.vipChimes.bal===4,'retry after the 
 ok(mod.claimRequest('harbor-chime',{...S})===0,'only the live save can be claimed');
 
 // 8. Letters need all three claims and the land's own chapter.
-ok(!mod.letterUnlocked('harbor',S),'harbor letter locked with 2/3');
+ok(!mod.letterUnlocked('harbor',S),'harbor letter locked with 2/6');
 ok(mod.claimRequest('harbor-chime',S)===2&&S.vipChimes.bal===6,'third harbor claim');
+ok(!mod.letterUnlocked('harbor',S),'harbor letter still locked with 3/6');
+ok(mod.claimRequest('harbor-square',S)===1&&mod.claimRequest('harbor-ring',S)===2&&mod.claimRequest('harbor-mock',S)===3&&S.vipChimes.bal===12,'the three duel requests pay 1+2+3');
 S.resonance=story('harbor:H-05',{ambientDone:['jiedeng:maintain-lighthouse']});
-ok(!mod.letterUnlocked('harbor',S),'3/3 but harbor chapter not finished: still locked');
+ok(!mod.letterUnlocked('harbor',S),'6/6 but harbor chapter not finished: still locked');
 S.resonance=story('forest:R-01',{ambientDone:['jiedeng:maintain-lighthouse']});
-ok(mod.letterUnlocked('harbor',S)&&mod.earnedLetters(S).join()==='harbor','harbor letter unlocks after 3/3 and H-05');
+ok(mod.letterUnlocked('harbor',S)&&mod.earnedLetters(S).join()==='harbor','harbor letter unlocks after 6/6 and H-05');
 ok(!mod.letterUnlocked('forest',S),'forest letter locked');
-ok(mod.unseen(S)===2,'marker counts the claimable forest-nap plus the unread harbor letter');
-ok(mod.markRead('harbor',S)&&S.vipRequests.read.includes('harbor')&&!mod.markRead('harbor',S)&&mod.unseen(S)===1,'letter marked read once; marker drops');
+ok(mod.unseen(S)===4,'marker counts the claimable forest-nap, forest-wild, forest-trial plus the unread harbor letter');
+ok(mod.markRead('harbor',S)&&S.vipRequests.read.includes('harbor')&&!mod.markRead('harbor',S)&&mod.unseen(S)===3,'letter marked read once; marker drops');
 ok(!mod.markRead('forest',S),'a locked letter cannot be marked read');
 
 // 9. Render with a tiny DOM stand-in, in both languages.
@@ -159,6 +190,8 @@ for(const lang of ['en','zh']){
   ok(t.includes(lang==='zh'?'栖蓝':'Skye'),lang+': giver names shown');
   ok(t.includes(lang==='zh'?'最佳 2/3 铃':'Best 2/3 bells'),lang+': guardian readout');
   ok(t.includes(lang==='zh'?'根桥下的午睡':'A nap under the root bridge'),lang+': echo hint names the reached vignette');
+  ok(t.includes(lang==='zh'?'委托 6/6':'Requests 6/6')&&t.includes(lang==='zh'?'委托 0/5':'Requests 0/5'),lang+': land headers count that land\'s requests');
+  ok(t.includes(lang==='zh'?'一个假音都没敲':'Won without a fake note')&&t.includes(lang==='zh'?'已完成试炼':'Trial finished')&&t.includes(lang==='zh'?'在风铃镇的广场上赢一场野猫对铃。':"Win a wild-cat duel in Windchime Town's square."),lang+': duel and trial readouts');
 }
 let v=render('en');
 const btn=id=>flat(v.host).find(e=>e.tag==='button'&&e.dataset.claim===id);
@@ -177,7 +210,7 @@ let t=text(v.host);
 ok(t.includes('What the six lands remember')&&t.includes(LETTERS.harbor[4].en),'remember page shows the harbor letter');
 const unwritten=flat(v.host).filter(e=>e.dataset.unwritten==='true').map(e=>e.dataset.letter);
 ok(unwritten.join()==='forest,forge,sky,library,starfall','the five unwritten letters are noted');
-ok(t.includes("Rootsleep Forest's letter isn't finished yet")&&t.includes('2 small favours wait'),'gentle note counts what is left');
+ok(t.includes("Rootsleep Forest's letter isn't finished yet")&&t.includes('4 small favours wait'),'gentle note counts what is left (forest 1/5 claimed)');
 ok(!t.includes(LETTERS.forest[0].en),'an unearned letter is not shown');
 const back=flat(v.host).find(e=>e.tag==='button'&&e.textContent==='Back to requests');back.onclick();
 ok(flat(v.host).some(e=>e.dataset.land==='starfall'),'back to the request list, all six lands open');

@@ -1,13 +1,14 @@
 // VIP 六地委托 Six-Land Requests and 来信 Letters.
-// Each land's two residents ask three small things the save can already prove. A finished request pays 铃音 once
-// through vipChimes' bonus ledger; all three, plus that land's chapter, bring a letter. After the ending, the
+// Each land's two residents ask a few small things the save can already prove. A finished request pays 铃音 once
+// through vipChimes' bonus ledger; all of a land's requests, plus its chapter, bring a letter. After the ending, the
 // "六地记得你" page collects them. Claims and read letters live per save in State.S.vipRequests.
 import {campaign} from "./campaign.mjs?v=vip-story-5";
 import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-5";
 import {progress as discoveryProgress,discoveries} from "./regional-discoveries.mjs?v=vip-story-5";
 import {VIGNETTES,reached as echoReached} from "./bell-score.mjs?v=vip-story-5";
 import {slotImage} from "./vip-art-slots.mjs?v=vip-story-5";
-import {beaten} from "./guardian-trials.mjs?v=vip-story-5";
+import {beaten,trialsFinished} from "./guardian-trials.mjs?v=vip-story-5";
+import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-5";
 
 const order=campaign.scenes.map(s=>s.id);
 const chapterOf=r=>campaign.scenes.filter(s=>s.chapter===r).map(s=>s.id);
@@ -22,9 +23,19 @@ const land=id=>LANDS.find(l=>l.id===id);
 //  discovery State.S.resonanceExploration.interactions["discovery:<region>:<step>"] (regional-discoveries)
 //  ambient   State.S.resonance.ambientDone     (engine.ambient)
 //  echo      State.S.vipChimes.memories        (bell-score buyEcho / grantMemory)
-//  catches   State.S.catchCount                (state.js)
+//  wild      State.S.vipDuels.wild[region]     (duel-integration recordDuel: won wild-cat duels in that land)
+//  duelbells State.S.vipDuels.bells[key]       (best bells of a won duel in that land: wild:<region>:<tier>, guardian:<id>)
+//  clean     State.S.vipDuels.clean[key]       (won without ringing a fake note)
+//  trial     State.S.vipTrials.best            (guardian-trials recordTrial: any Trial cleared)
+// Missing fields (older saves) read as not done; reading never writes.
 const R=(id,region,npc,chimes,goal,ask,how)=>Object.freeze({id,region,npc,chimes,goal:Object.freeze(goal),ask,how});
 export const REQUESTS=Object.freeze([
+ R("harbor-square","harbor","qilan",1,{kind:"wild",need:1},
+  ["广场上的野猫最爱敲铃了！你跟一只对一场，赢一回给我看看。我在旁边画地图——画得可认真了。","The wild cats in the square love ringing bells! Duel one and win, just once, so I can watch. I'll draw the map beside you. Very carefully."],
+  ["在风铃镇的广场上赢一场野猫对铃。","Win a wild-cat duel in Windchime Town's square."]),
+ R("harbor-ring","harbor","qilan",2,{kind:"duelbells",need:3},
+  ["我打赌你没法一口气敲得一声不差！你要是在风铃镇拿到三铃，我就把你画进地图里。大概。","Bet you can't ring it all back without a slip! Earn three bells in a Windchime duel and I'll draw you into my map. Probably."],
+  ["在风铃镇任意一场对铃拿到三铃：几乎不失误，猫咪的血量过半。","Earn three bells in any Windchime duel: almost no misses, your cat above half health."]),
  R("harbor-chime","harbor","qilan",2,{kind:"discovery"},
   ["阿婆说她家门口挂着铜风铃！帮我找找海边那个旧风铃路标，我好把回家的路画全——这回保证不绕。大概。","Gran says there's a brass chime by her door! Help me find the old chime landmark by the sea so I can finish her map home. No wrong turns this time. Mostly."],
   ["在风铃镇的海边找旧风铃路标。","Find the old chime landmark by the sea in Windchime Town."]),
@@ -33,6 +44,9 @@ export const REQUESTS=Object.freeze([
   ["风铃镇的古铃修好后，去潮音洞打败学舌兽。","Once Windchime's bell is mended, defeat the Mockingtongue in the Tide Cave."]),
  R("harbor-bells","harbor","jiedeng",1,{kind:"ambient",id:"jiedeng:maintain-lighthouse"},
   ["每家的门铃声都不一样。陪我挨家听一遍，记下来，谁也不会再找不着家。","Every house has its own doorbell. Walk the street with me and write them down, so no one loses their way home again."]),
+ R("harbor-mock","harbor","jiedeng",3,{kind:"clean",key:"guardian:tidecave"},
+  ["学舌的那家伙，最会骗人跟着敲。你再去会它一回，一声假音都别答，照样赢它。","That copycat loves tricking you into ringing along. Face it once more and win without answering a single fake note."],
+  ["打败学舌兽，整场一个假音都不敲。赢过以后，可以在潮音洞再战。","Defeat the Mockingtongue without ringing a single fake note. After a win, it can be fought again in the Tide Cave."]),
  R("forest-roots","forest","yuchuan",3,{kind:"guardian",id:"forest",need:3},
   ["路会转，根不会。林子深处那团回响，你再会它一回。打出三声好铃，根就睡踏实了。","Paths turn. Roots don't. Face that echo deep in the woods once more. Three clean bells, and the roots will sleep sound."],
   ["守卫战拿到三铃。故事走完以后，林子深处的古根巨兽可以再战。","Earn three bells against the guardian. After the story ends, the Ancient Root Beast deep in the woods can be fought again."]),
@@ -41,6 +55,12 @@ export const REQUESTS=Object.freeze([
   ["在眠根林循着清甜的香气找。","Follow the sweet scent in Rootsleep Forest."]),
  R("forest-nap","forest","yahe",3,{kind:"echo",id:"root-nap"},
   ["听说很久以前，有两只猫偏要睡在根桥底下！你去打听打听，回来讲给我的花草听。","I heard that long ago two cats insisted on napping under a root bridge! Go find out, then tell my plants."]),
+ R("forest-wild","forest","yahe",1,{kind:"wild",need:1},
+  ["根桥边的野猫老在敲铃玩。你陪一只对一场，赢了它，它就肯让我去那边采花啦！","The wild cats by the root bridges keep ringing for fun. Duel one and win, and maybe it'll let me pick flowers there!"],
+  ["在眠根林赢一场野猫对铃。","Win a wild-cat duel in Rootsleep Forest."]),
+ R("forest-trial","forest","yuchuan",2,{kind:"trial"},
+  ["打过的对手，换条规矩再会一次，才知道自己稳不稳。走完一场试炼，回来告诉我。","Face a beaten foe again under a new rule, and you'll learn if you're steady. Finish one Trial and come tell me."],
+  ["在铃谱的「守卫试炼」里完成任意一场试炼。","Finish any Guardian Trial in Bell Score."]),
  R("forge-lantern","forge","xiaomao",2,{kind:"discovery"},
   ["快看快看！我想做一盏新的小提灯，可彩纸和灯芯都不见啦！帮我找找嘛！","Look, look! I want to make a new little lantern, but my festival paper and wick are gone! Help me find them!"],
   ["在千灯城找到彩纸和灯芯，折成一盏小提灯。","Find festival paper and a wick in Lantern City, then fold them into a lantern."]),
@@ -48,6 +68,9 @@ export const REQUESTS=Object.freeze([
   ["哼。灯火节的老故事多得很。你要是听说了哪年的千灯夜，讲给我听听。","Hmph. Plenty of old festival stories around. If you hear one about a Night of a Thousand Lanterns, come tell me."]),
  R("forge-frame","forge","xiaomao",1,{kind:"ambient",id:"xiaomao:assemble-part"},
   ["烬婆说新灯架让我自己试！你来当第一个看的，好不好？","Ember says I can test the new lantern frame myself! Will you be the first to see it?"]),
+ R("forge-wild","forge","xiaomao",1,{kind:"wild",need:1},
+  ["灯街上的野猫敲铃可厉害了！你跟它对一场，赢了我就给你折一只小纸猫！","The wild cats on the lantern street are amazing bell-ringers! Duel one and win, and I'll fold you a little paper cat!"],
+  ["在千灯城赢一场野猫对铃。","Win a wild-cat duel in Lantern City."]),
  R("sky-wind","sky","lingyu",3,{kind:"guardian",id:"sky",need:3},
   ["风会变，铃不会。云瀑边那团回响，你打出三声好铃，我才放心让远帆自己挑风。","Wind changes. Bells don't. Get three clean bells against that echo by the cloud waterfall, and I'll let Finn pick his own wind."],
   ["守卫战拿到三铃。故事走完以后，云海上的裂风幻兽可以再战。","Earn three bells against the guardian. After the story ends, the Riftwind Wyrm above the clouds can be fought again."]),
@@ -56,6 +79,9 @@ export const REQUESTS=Object.freeze([
   ["在云脊群岛跟着羽毛，一路跳上更高的石台。","In the Skyspine Isles, follow the feather up to the higher ledges."]),
  R("sky-route","sky","yuanfan",1,{kind:"ambient",id:"yuanfan:deliver-cargo"},
   ["这条路线是我自己画的！你听我讲讲嘛，就一小会儿！","I drew this route myself! Let me tell you about it, just for a bit!"]),
+ R("sky-wild","sky","yuanfan",1,{kind:"wild",need:1},
+  ["云上的野猫敲铃可快了，我老是跟不上！你去赢一场给我看嘛！","The wild cats up here ring so fast I can never keep up! Go win a duel so I can watch!"],
+  ["在云脊群岛赢一场野猫对铃。","Win a wild-cat duel in the Skyspine Isles."]),
  R("library-bookmark","library","baikan",2,{kind:"discovery"},
   ["大家忘事那阵子，公共资料散了一地。植物册的书签上有三叶印，帮我找回来。","While everyone was forgetting, the public records got scattered. The plant guide's bookmark has a three-leaf stamp. Help me find it."],
   ["在月镜书库找三叶印，别认错星星图案。看旧画之前，或者故事走完以后，都能找。","Look for the three-leaf stamp in the Moonmirror Library, not the star. You can search before you examine the old painting, or after the story ends."]),
@@ -63,14 +89,18 @@ export const REQUESTS=Object.freeze([
   ["借阅簿里有一行很旧的记录，我只记了日期，没问为什么。你要是听说了那天的事，告诉我。","There's a very old line in the ledger. I wrote the date and never asked why. If you hear what happened that day, tell me."]),
  R("library-catalog","library","moye",1,{kind:"ambient",id:"moye:catalog-record"},
   ["隆重宣布——书库的新查阅规矩定好了！来看看，保证精彩。","Announcing, with great ceremony: the library's new reading rules are ready! Come and see. Riveting, I promise."]),
+ R("library-wild","library","moye",1,{kind:"wild",need:1},
+  ["郑重提醒——书架间的野猫敲铃太响了。你跟一只对一场，赢了它，它就肯小声点。","A formal notice: the wild cats between the shelves ring far too loudly. Duel one and win, and it may agree to hush."],
+  ["在月镜书库赢一场野猫对铃。","Win a wild-cat duel in the Moonmirror Library."]),
  R("starfall-trial","starfall","lichuan",3,{kind:"guardian",id:"mastery",need:1},
   ["路断了就绕，绕不过就搭。星轨上那位大师，你敢去会一会吗？","Road's out? Go around. Can't? Build. Up for facing the master of the star tracks?"],
   ["故事走完以后，在星坠原挑战星轨大师试炼。","After the story ends, take on the Orbital Master Trial in Starfall."]),
  R("starfall-stars","starfall","xingya",1,{kind:"ambient",id:"xingya:align-observatory"},
   ["我桌上堆了好多观测记录，一只猫看不过来……你陪我看看？那颗是鱼干星，旁边是第二块鱼干。","My desk is piled with readings, too many for one cat… look with me? That's Dried Fish Star. Next to it, Second Dried Fish."]),
- R("starfall-friends","starfall","lichuan",2,{kind:"catches",need:8},
-  ["商队路上要有伴，夜里才不冷。你也多交几个朋友吧。","A caravan needs company, or the nights get cold. Go make a few more friends."],
-  ["在野外战斗中结交猫咪，累计 8 只。","Befriend cats in wild battles, 8 in total."])
+// Same id as the old global catch-count goal, so a request claimed before stays claimed.
+ R("starfall-friends","starfall","lichuan",2,{kind:"wild",need:3},
+  ["商队路上要有伴，夜里才不冷。这里的野猫脾气倔，你跟它们对铃赢三回，它们就肯跟着走了。","A caravan needs company, or the nights get cold. The wild cats here are stubborn. Win three duels against them and they'll come along."],
+  ["在星坠原赢 3 场野猫对铃。","Win 3 wild-cat duels in Starfall."])
 ]);
 
 // Letters: what changed in each land, in its people's voices. Facts stop at that land's own chapter and its requests.
@@ -128,6 +158,13 @@ export function landReached(region,S=globalThis.State?.S){
 export const chapterDone=(region,S=globalThis.State?.S)=>!!story(S)?.completed?.includes(land(region)?.last);
 const vignette=id=>VIGNETTES.find(v=>v.id===id);
 
+// Ring Back duel records, read only: an older save without them (or with junk) reads as nothing won yet.
+const duels=S=>{const d=S?.vipDuels;return d&&typeof d==="object"&&d.v===1?d:null;};
+const field=(S,k)=>{const o=duels(S)?.[k];return o&&typeof o==="object"?o:{};};
+const count=n=>Number.isFinite(Number(n))?Math.max(0,Math.floor(Number(n))):0;
+// A land's duels: its wild-cat tiers plus its guardians (the land's own, and any optional one fought there).
+const landDuelKey=(region,key)=>key.startsWith("wild:"+region+":")||key==="guardian:"+region||Object.entries(REGIONAL_BOSSES).some(([id,b])=>b.region===region&&key==="guardian:"+id);
+export const bestDuelBells=(region,S)=>Object.entries(field(S,"bells")).reduce((m,[k,n])=>landDuelKey(region,k)?Math.max(m,Math.min(3,count(n))):m,0);
 export function requestProgress(r,S=globalThis.State?.S){
  const g=r.goal;let have=0,need=1;
  if(g.kind==="guardian"){need=g.need;const n=S?.vipGuardianBells?.[g.id];have=Number.isInteger(n)?Math.min(need,Math.max(0,n)):0;
@@ -137,7 +174,10 @@ export function requestProgress(r,S=globalThis.State?.S){
   need=steps.length;have=steps.filter(s=>p.done.includes(s.id)).length;}
  else if(g.kind==="ambient")have=Array.isArray(story(S)?.ambientDone)&&story(S).ambientDone.includes(g.id)?1:0;
  else if(g.kind==="echo")have=Array.isArray(S?.vipChimes?.memories)&&S.vipChimes.memories.includes(g.id)?1:0;
- else if(g.kind==="catches"){need=g.need;have=Math.min(need,Math.max(0,Number(S?.catchCount)||0));}
+ else if(g.kind==="wild"){need=g.need;have=Math.min(need,count(field(S,"wild")[r.region]));}
+ else if(g.kind==="duelbells"){need=g.need;have=Math.min(need,bestDuelBells(r.region,S));}
+ else if(g.kind==="clean")have=field(S,"clean")[g.key]===true?1:0;
+ else if(g.kind==="trial")have=S&&trialsFinished(S)>0?1:0;
  return {have,need,done:have>=need};
 }
 
@@ -154,7 +194,7 @@ export function claimRequest(id,S=globalThis.State?.S){
  return gain;
 }
 export const landRequests=region=>REQUESTS.filter(r=>r.region===region);
-// A letter needs all three claims and the land's own chapter finished, so it never runs ahead of the story.
+// A letter needs every claim in the land and the land's own chapter finished, so it never runs ahead of the story.
 export const letterUnlocked=(region,S=globalThis.State?.S)=>landRequests(region).every(r=>isClaimed(r.id,S))&&chapterDone(region,S);
 export const earnedLetters=(S=globalThis.State?.S)=>LANDS.filter(l=>letterUnlocked(l.id,S)).map(l=>l.id);
 const unread=S=>earnedLetters(S).filter(id=>!S?.vipRequests?.read?.includes?.(id));
@@ -178,7 +218,10 @@ function readout(r,S,tr){
  if(g.kind==="discovery")return tr("找到 "+p.have+"/"+p.need,"Found "+p.have+"/"+p.need);
  if(g.kind==="ambient")return p.done?tr("已经聊过","Talked it over"):tr("还没去聊","Not talked yet");
  if(g.kind==="echo")return p.done?tr("已经听过","Heard"):tr("还没听见","Not heard yet");
- return tr("已结交 "+p.have+"/"+p.need+" 只","Befriended "+p.have+"/"+p.need);
+ if(g.kind==="wild")return g.need>1?tr("已赢 "+p.have+"/"+g.need+" 场","Won "+p.have+"/"+g.need):p.done?tr("已经赢过","Won"):tr("还没赢过","Not won yet");
+ if(g.kind==="duelbells")return tr("最佳 "+p.have+"/"+g.need+" 铃","Best "+p.have+"/"+g.need+" bells");
+ if(g.kind==="clean")return p.done?tr("一个假音都没敲","Won without a fake note"):tr("还没做到","Not yet");
+ return p.done?tr("已完成试炼","Trial finished"):tr("还没完成试炼","No Trial finished yet");
 }
 function howText(r,S,tr){
  const g=r.goal,name=tr(...land(r.region).name),who=tr(...speaker(r.npc));
@@ -198,7 +241,7 @@ export function renderRequests(host,h){
  style();const S=globalThis.State?.S;if(!S)return;requestState(S);
  if(page==="remember"&&storyEnded(S))return renderRemember(host,h,S);
  page="requests";const {node,button,stat,tr,refresh}=h;
- host.append(node("h2","",tr("六地委托","Six-Land Requests")),node("p","rb-rule",tr("六个地方的猫，各有三件小事想拜托你。办完一件，就来领铃音；一地三件都办完、那里的故事也走完后，当地的猫会给你写信。","The cats of six lands each have three small favours to ask. Finish one and claim its chimes. Finish all three in a land, and once its story is done, its people will write to you.")));
+ host.append(node("h2","",tr("六地委托","Six-Land Requests")),node("p","rb-rule",tr("六个地方的猫，各有几件小事想拜托你。办完一件，就来领铃音；一地的委托都办完、那里的故事也走完后，当地的猫会给你写信。","The cats of six lands each have a few small favours to ask. Finish one and claim its chimes. Finish all of a land's requests, and once its story is done, its people will write to you.")));
  const done=REQUESTS.filter(r=>isClaimed(r.id,S)).length,wallet=node("div","rb-inventory");
  wallet.append(stat(tr("铃音","Chimes"),chimeState(S)?.bal||0),stat(tr("已完成委托","Requests done"),done+"/"+REQUESTS.length),stat(tr("收到的信","Letters received"),earnedLetters(S).length+"/"+LANDS.length));host.append(wallet);
  if(storyEnded(S)){const a=node("div","rb-actions");a.append(button(tr("翻开「六地记得你」","Open \"What the six lands remember\""),()=>{page="remember";refresh();}));host.append(a);}
@@ -206,7 +249,7 @@ export function renderRequests(host,h){
  for(const l of LANDS){
   if(!landReached(l.id,S)){locked++;continue;}
   const sec=node("section","lr-land"),rs=landRequests(l.id),n=rs.filter(r=>isClaimed(r.id,S)).length,title=node("h3","",tr(...l.name));
-  sec.dataset.land=l.id;title.append(node("small","",tr("委托 "+n+"/3","Requests "+n+"/3")));sec.append(title);
+  sec.dataset.land=l.id;title.append(node("small","",tr("委托 "+n+"/"+rs.length,"Requests "+n+"/"+rs.length)));sec.append(title);
   const grid=node("div","rb-recipes");
   for(const r of rs){
    const card=node("article","rb-recipe lr-card"),who=speaker(r.npc);card.dataset.request=r.id;
@@ -219,8 +262,8 @@ export function renderRequests(host,h){
   if(letterUnlocked(l.id,S)){
    const d=node("details","lr-letter"),sum=node("summary","",letterTitle(l.id,tr)+(S.vipRequests.read.includes(l.id)?"":tr(" · 新"," · New")));
    d.dataset.letter=l.id;d.append(sum,letterLines(l.id,h));d.addEventListener("toggle",()=>{if(d.open)markRead(l.id,S);});sec.append(d);
-  }else if(n===3)sec.append(node("p","rb-note",tr("三件都办完了。等这里的故事走完，信就会送到。","All three are done. The letter will arrive once the story here is finished.")));
-  else sec.append(node("p","rb-note",tr("三件都办完，这里的猫会给你写信。","Finish all three, and the cats here will write to you.")));
+  }else if(n===rs.length)sec.append(node("p","rb-note",tr("都办完了。等这里的故事走完，信就会送到。","All done. The letter will arrive once the story here is finished.")));
+  else sec.append(node("p","rb-note",tr("这里的委托都办完，当地的猫会给你写信。","Finish every request here, and the cats here will write to you.")));
   host.append(sec);
  }
  if(locked)host.append(node("p","rb-note",tr("前面还有 "+locked+" 个地方。走到那里，会有新的委托。",locked+(locked===1?" more place lies":" more places lie")+" ahead. New requests wait there.")));
@@ -231,7 +274,7 @@ function renderRemember(host,h,S){
  for(const l of LANDS){
   const a=node("article");a.dataset.letter=l.id;
   if(letterUnlocked(l.id,S)){a.append(node("h3","",letterTitle(l.id,tr)),letterLines(l.id,h));markRead(l.id,S);}
-  else{const left=3-landRequests(l.id).filter(r=>isClaimed(r.id,S)).length;a.dataset.unwritten="true";
+  else{const rs=landRequests(l.id),left=rs.length-rs.filter(r=>isClaimed(r.id,S)).length;a.dataset.unwritten="true";
    a.append(node("h3","",tr(...l.name)),node("p","rb-note",tr(l.name[0]+"的信还没写完。那里的猫还记着你，还有 "+left+" 件小事等你回去搭把手。",l.name[1]+"'s letter isn't finished yet. They still remember you, and "+left+(left===1?" small favour waits":" small favours wait")+" for your help.")));}
   box.append(a);
  }
