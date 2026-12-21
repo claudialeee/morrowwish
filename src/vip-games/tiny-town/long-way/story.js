@@ -12,7 +12,7 @@
      LongWayStory.goal(sum, P)           -> line                      "Moments found 6 / 106 · best day ★ 360 · day 4: the Outer Isles open"
      LongWayStory.residentProgress(P)    -> [{id, name, told, total}] backstory lines told per resident
      LongWayStory.quests()               -> [{id, person, from, due, places}] (LongWayWorld.quests, else the local table)
-   Morning and evening also carry the chapter's resident want (quest): the ask on its first morning,
+   Morning and evening also carry the chapter's resident want (quest): the ask on its first morning (a day-1 want on the first evening),
    progress each evening, the payoff or the plain outcome on the due evening, and an echo the next morning. */
 var LongWayStoryApi = (function () {
   'use strict';
@@ -272,6 +272,9 @@ var LongWayStoryApi = (function () {
       ask: L('"The festival is on day {d}, at sundown," Ada says. "I would love to bake the big loaf for it."',
         '“第 {d} 天日落时过节，”阿朵说，“我好想为它烤一个大面包。”'),
       need: L('She needs {items}. Only if your nose takes you that way.', '她需要{items}。顺路的话就带来。'),
+      // a first-day want is asked on the first evening (the morning card stays short), in Ada's own voice
+      // (the ask line, then this one: what is still needed)
+      needEve: L('"I need {items}, if you pass that way."', '“要是顺路，帮我带上{items}吧。”'),
       dueOpen: L('Festival day. Ada is still hoping for {left}, if you pass that way.', '今天过节。阿朵还盼着{left}，顺路就好。'),
       dueDone: L('Festival day. The big loaf is rising under a cloth, with everything you brought in it.', '今天过节。大面包盖着布在发，里面有你带来的每一样。'),
       waiting: L('Ada has put everything you brought in a tin marked FESTIVAL. She keeps lifting the lid to look.', '阿朵把你带来的东西都收进一个写着“过节”的铁盒，时不时掀开盖子看一眼。'),
@@ -348,7 +351,8 @@ var LongWayStoryApi = (function () {
   var UIW = {
     moments: L('Moments found {g} / {t}', '已找到小时刻 {g} / {t}'),
     best: L('best day \u2605 {b}', '单日最高 \u2605 {b}'),
-    newBest: L('a new best day \u2605 {b}', '新纪录 \u2605 {b}'),
+    firstBest: L('first day \u2605 {b} (your record)', '第一天 \u2605 {b}（你的纪录）'),
+    newBest: L('a new record \u2605 {b}', '新纪录 \u2605 {b}'),
     onDay: L('day {d}: {x}', '第 {d} 天：{x}'),
     tomorrow: L('tomorrow: {x}', '明天：{x}'),
     chapterX: L('Chapter {n}, {c}', '第 {n} 章 · {c}'),
@@ -469,7 +473,8 @@ var LongWayStoryApi = (function () {
     });
     questDefs().forEach(function (def) {
       var st = Q[def.id] || {}, state = st.state || 'open';
-      if (d === def.from && state === 'open') out = out.concat(questAsk(def));
+      // a want that starts on day 1 is asked that evening instead (questEvening), so the first morning card stays short
+      if (d === def.from && state === 'open' && !(def.from === 0 && QTEXT[def.id].needEve)) out = out.concat(questAsk(def));
     });
     return out;
   }
@@ -492,7 +497,11 @@ var LongWayStoryApi = (function () {
     }
     if (q.justDone) out.push(fill(T.done, { items: v.done }));
     if (q.state === 'done' && d === def.due) out.push(fill(T.held, { first: v.first, last: v.last }));
-    if (q.state !== 'done' && !q.justDone && d >= def.from && d < def.due) out.push(questProgress(def, q.got, d));
+    if (q.state !== 'done' && !q.justDone && d === def.from && def.from === 0 && T.needEve) {
+      // the first evening ends on the want itself, in her voice (what is still needed, with places and the deadline)
+      var leftIds = def.places.filter(function (p) { return arr(q.got).indexOf(p) < 0; });
+      out.push(fill(T.ask, { d: v.d }), fill(T.needEve, { items: list(leftIds.map(function (p) { return itemLong(def.id, p); })) }));
+    } else if (q.state !== 'done' && !q.justDone && d >= def.from && d < def.due) out.push(questProgress(def, q.got, d));
     return out;
   }
 
@@ -557,8 +566,10 @@ var LongWayStoryApi = (function () {
     if (who) {
       var k = Math.max(1, sharedDays(P, who, d));
       lines.push(PEOPLE[who][(k - 1) % PEOPLE[who].length]);
-    } else if (inv.person && !inv.done && NAMES[inv.person]) {
-      // the line follows what the player actually said to the invitation
+    }
+    // the line follows what the player actually said to the invitation; a "yes" that was missed is always told,
+    // even when someone else was met (the met resident's line no longer hides it)
+    if (inv.person && !inv.done && NAMES[inv.person] && (!who || inv.answer === 'yes')) {
       var pool = inv.answer === 'yes' ? MISSED : inv.answer === 'no' ? SKIPPED : UNANSWERED;
       lines.push(sub(pick(pool, d), 'p', NAMES[inv.person]));
     }
@@ -602,8 +613,10 @@ var LongWayStoryApi = (function () {
     if (j && j.total) parts.push(fill(UIW.moments, { g: str(nn(j.got)), t: str(nn(j.total)) }));
     var pts = nn(sum.points), best = sum.best != null ? nn(sum.best) : null;
     if (best != null) {
-      if (pts > best && best > 0) parts.push(fill(UIW.newBest, { b: str(pts) }));
-      else if (Math.max(best, pts) > 0) parts.push(fill(UIW.best, { b: str(Math.max(best, pts)) }));
+      // today's own score is the record: the first day says so, a later day says it is a new record
+      if (pts > best && d === 0) parts.push(fill(UIW.firstBest, { b: str(pts) }));
+      else if (pts > best) parts.push(fill(UIW.newBest, { b: str(pts) }));
+      else if (best > 0) parts.push(fill(UIW.best, { b: str(best) }));
     }
     var tomorrow = d + 2; // 1-based number of the next day
     var no = sum.nextOpen, x = no && no.zone ? zoneOpen(no.zone) : null, on = no ? nn(no.day) : 0;

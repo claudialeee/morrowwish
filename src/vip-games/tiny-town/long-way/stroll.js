@@ -39,12 +39,13 @@ var LongWayStrollApi = (function () {
   // from day 4), the Hills Beyond open on day 5 and River Bend on day 7. The map piece and the mill's boat still open them early.
   var ZONE_BY_DAY = { hills: 4, river: 6 }; // dayIndex 4 = day 5, dayIndex 6 = day 7
   var BOAT_INVITE_DAY = 2; // dayIndex 2 = day 3: Bo's invitation gives the rowboat
+  var BOAT_ASK_AGAIN = 2; // Bo asks again on the next 2 days (days 4 and 5) while you have no boat
   // the schedule the evening card looks ahead to (open: the first dayIndex you can walk there)
   var ZONE_PLAN = [{ zone: 'islands', open: BOAT_INVITE_DAY + 1, via: 'ferry' }, { zone: 'hills', open: ZONE_BY_DAY.hills }, { zone: 'river', open: ZONE_BY_DAY.river }];
   var ZONE_HINT = {
     hills: T('Through the rail tunnel. Opens on day 5, sooner with the old map piece', '穿过铁路隧道。第5天开放，找到旧地图残片会更早'),
     river: T('Over the old bridge. It reopens on day 7', '走老石桥过河。第7天修好'),
-    islands: T('Across the sea. You need a rowboat; Bo at the ferry has an old one', '在海的那边。要有一条小船，摆渡人阿波有条旧的')
+    islands: T('Across the sea. You need a rowboat; Bo at the pier may lend you his old one from day 3', '在海的那边。要有一条小船，栈桥边的阿波从第3天起可能把他的旧船借给你')
   };
   function T(en, zh) { return { en: en, zh: zh }; }
   var EVENT_CAP = 40, JOURNAL_CAP = 400;
@@ -259,8 +260,10 @@ var LongWayStrollApi = (function () {
   function pickInvite(P, ctx, zones) {
     var people = WD().people || [];
     if (P.dayIndex === 0) return makeInvite(P, 'baker', ctx, zones);
-    // day 3: Bo and the rowboat (chapter 1 ends on a new place); so not Bo on day 2, never twice running
-    if (P.dayIndex === BOAT_INVITE_DAY && !boatOwned(P) && P.invites.last !== 'ferry') return makeInvite(P, 'ferry', ctx, zones);
+    // day 3: Bo and the rowboat (chapter 1 ends on a new place); so not Bo on day 2. If you said no or missed him,
+    // he asks again on days 4 and 5 (the boat is yours the next morning), so Iris's Shell Beach colour (due day 6)
+    // stays within reach; after that he is one of the residents who come forward first until you take it
+    if (P.dayIndex >= BOAT_INVITE_DAY && P.dayIndex <= BOAT_INVITE_DAY + BOAT_ASK_AGAIN && !boatOwned(P)) return makeInvite(P, 'ferry', ctx, zones);
     var cands = people.filter(function (p) { return p.id !== P.invites.last && !(p.id === 'ferry' && P.dayIndex === BOAT_INVITE_DAY - 1); });
     var pref = cands.filter(function (p) {
       var rec = P.people[p.id], met = rec && rec.met ? rec.met.length : 0;
