@@ -68,6 +68,23 @@ export function foeFor(b){
  if(!guardian&&typeof sp.storyArt==="string")foe.portrait=sp.storyArt;
  return foe;
 }
+// Rising duels: a region's guardian always ends on tier 3 and never skips a step. If the region gave fewer
+// than two won duels before it (most regions have one or no wild fight on the story path), the guardian
+// fight is played as back-to-back rising duels: tier 1 -> 2 -> 3 (or 2 -> 3), each a shorter verse.
+export const VERSE_HP=Object.freeze([0,140,160,180]);
+export function risingVerses(tier){const t=Math.max(1,Math.min(3,tier|0));const out=[];for(let v=t;v<=3;v++)out.push(v);return out;}
+export function verseFoe(foe,tier,i,n){
+ if(n<=1)return foe;
+ const name=Array.isArray(foe?.name)?foe.name:[String(foe?.name||""),String(foe?.name||"")];
+ return {...foe,name:[name[0]+" · 第 "+(i+1)+"/"+n+" 场",name[1]+" · duel "+(i+1)+" of "+n],hp:VERSE_HP[tier]};
+}
+export function mergeVerses(parts){
+ const stats={};let t0=0;const chordAt=[];
+ for(const r of parts){for(const [k,v] of Object.entries(r?.stats||{}))if(typeof v==="number")stats[k]=(stats[k]||0)+v;
+  for(const c of r?.chordAt||[])chordAt.push(t0+Number(c));t0+=Number(r?.elapsed)||0;}
+ const last=parts[parts.length-1]||{};if(typeof last.stats?.hpLeftPct==="number")stats.hpLeftPct=last.stats.hpLeftPct;
+ return {...last,win:!!last.win,bells:Math.min(...parts.map(r=>clampBells(r?.bells))),stats,chordAt,elapsed:t0};
+}
 // The finale's three fights are duels too (tier 3). Their foes, by scene:
 export const FINALE_FOES=Object.freeze({
  "finale:B-01":Object.freeze({name:["暮铃的记忆交换","Luna's memory exchange"],hp:400}),
@@ -86,7 +103,8 @@ export function planDuel(b,S){
  const region=String(b.libraryEncounter?.region||b.regionalCombat?.region||b._analyticsRegion||"yard");
  const won=d.won?.[region]|0;
  if(guardian){const id=b.libraryEncounter?.bossId||(b.forgeState?"forge":b.storyBoss?"story-boss":region),hard=!!b.libraryEncounter?.trial;
-  return {kind:"guardian",region,key:"guardian:"+id,tier:duelTier(hard?"hard":"guardian",won),foe:foeFor(b)};}
+  const tier=duelTier(hard?"hard":"guardian",won);
+  return {kind:"guardian",region,key:"guardian:"+id,tier,verses:risingVerses(tier),foe:foeFor(b)};}
  const tier=duelTier("wild",won);
  return {kind:"wild",region,key:"wild:"+region+":"+tier,tier,foe:foeFor(b)};
 }
@@ -218,14 +236,20 @@ export async function runBattleDuel(game,b,deps){
  let setup=null;try{setup=deps.setup?.(plan,S)||null;}catch(e){console.warn("Ring Back bell setup skipped",e);}
  const echo=isEchoFinale(plan),tones=echo?(setup?.echo?[...setup.tones]:[]):(deps.loadout?.()||[]);
  const extra=echo?{toneCap:6,once:true}:{};
- try{ctl=b.__duelCtl=engine.startDuel({host:deps.host(),foe:plan.foe,tier:plan.tier,region:plan.region,loadout:tones,setup,...extra,onEnd});}
+ const verses=Array.isArray(plan.verses)&&plan.verses.length?plan.verses:[plan.tier],parts=[];
+ const startVerse=i=>{const tier=verses[i];
+  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===0?setup:null,...extra,
+   onEnd:res=>{if(ended)return;parts.push(res||{});
+    if(res?.win&&i<verses.length-1){try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}
+    onEnd(verses.length>1?mergeVerses(parts):res);}});};
+ try{ctl=b.__duelCtl=startVerse(0);}
  catch(e){console.error("Ring Back duel failed to start; playing the arena fight",e);return bail();}
  // Leave through the Menu: stop the duel, then end the real battle the way the classic 撤退 button does.
  const leave=()=>{if(ended)return;ended=true;unwatch();try{ctl?.stop?.();}catch{}
   releaseBattle(b);b.__duelResult={win:false,left:true,tier:plan.tier,key:plan.key};
   if(game.battle===b&&!b.done){if(game){game.keys={};if(game.mouse)game.mouse.down=false;game._storyBossPause=false;game.battleHelpOpen=false;game.setBattleHelpVisible?.(false);}b.projectiles=[];b.enemyProjectiles=[];b.captureSeq=null;b._timeCapLoss=false;b.finish(false);}
   live(false);};
- unwatch=watchMenu(deps.doc,ctl,leave);
+ unwatch=watchMenu(deps.doc,{pause:()=>ctl?.pause?.(),resume:()=>ctl?.resume?.()},leave);
  // The battle vanished under the duel (slot change, reload path): drop the overlay too.
  const guard=()=>{if(ended)return;if(game.battle!==b||b.done){ended=true;unwatch();try{ctl?.stop?.();}catch{}releaseBattle(b);live(false);return;}deps.later(guard,500);};
  if(deps.doc&&deps.later)deps.later(guard,500);

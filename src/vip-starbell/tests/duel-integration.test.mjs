@@ -133,6 +133,26 @@ await check('Stage guard: everything under the duel turns inert except the duel,
  assert.equal(D.guardStage(host,true),2);assert.equal(story.inert,true);assert.equal(garden.inert,true);assert.equal(duel.inert,false);assert.equal(bar.inert,false,'the Menu stays reachable');
  assert.equal(D.guardStage(host,false),2);assert.equal(story.inert,false);assert.equal(pre.inert,true,'an element inert before the duel stays inert');
 });
+await check('Rising duels: a story guardian with fewer than two won duels in its region plays tier 1 -> 2 -> 3 back to back; a win needs every verse.',async()=>{
+ assert.deepEqual(D.risingVerses(1),[1,2,3]);assert.deepEqual(D.risingVerses(2),[2,3]);assert.deepEqual(D.risingVerses(3),[3]);
+ const S={},eng=fakeEngine();
+ const b=battleStub({libraryEncounter:{region:'forest',bossId:'forest',cleared:false},regionalCombat:{region:'forest'},enemies:[{hp:900,maxhp:900,alive:true,combatName:['古根巨兽','Ancient Root']}]});
+ const game={battle:b};D.holdBattle(b);const p=await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
+ assert.deepEqual(p.verses,[1,2,3]);
+ assert.equal(eng.calls[0].tier,1);assert.equal(eng.calls[0].foe.hp,D.VERSE_HP[1]);assert.match(eng.calls[0].foe.name[1],/duel 1 of 3$/);
+ eng.calls[0].onEnd({win:true,bells:3,stats:{perfect:9,miss:0,chords:2,hpLeftPct:100},chordAt:[5,9],elapsed:20});
+ assert.equal(b.done,false,'verse 1 won: the battle is still on');assert.equal(eng.calls[1].tier,2);assert.equal(eng.calls[1].setup,null,'the bell setup shows only before the first verse');
+ eng.calls[1].onEnd({win:true,bells:2,stats:{perfect:10,miss:2,chords:2,hpLeftPct:80},chordAt:[6],elapsed:25});
+ assert.equal(eng.calls[2].tier,3);
+ eng.calls[2].onEnd({win:true,bells:3,stats:{perfect:12,miss:1,chords:3,hpLeftPct:70},chordAt:[4],elapsed:30});
+ assert.equal(b.result,'win');assert.equal(S.vipDuels.bells['guardian:forest'],2,'bells = the weakest verse');assert.equal(S.vipDuels.won.forest,1);
+ const m=D.mergeVerses([{win:true,bells:3,stats:{perfect:1},chordAt:[2],elapsed:10},{win:false,bells:0,stats:{perfect:2,miss:5},chordAt:[3],elapsed:8}]);
+ assert.equal(m.win,false);assert.deepEqual(m.chordAt,[2,13]);assert.equal(m.stats.perfect,3);assert.equal(m.elapsed,18);
+ const S2={},e2=fakeEngine(),b2=battleStub({libraryEncounter:{region:'sky',bossId:'sky',cleared:false},regionalCombat:{region:'sky'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ const g2={battle:b2};D.holdBattle(b2);await D.runBattleDuel(g2,b2,{getEngine:async()=>e2,host:()=>null,State:{S:S2,save(){}}});
+ e2.calls[0].onEnd({win:true,bells:2,stats:{},elapsed:10});e2.calls[1].onEnd({win:false,bells:0,stats:{},elapsed:5});
+ assert.equal(b2.result,'flee');assert.equal(e2.calls.length,2,'a lost verse ends the fight');assert.equal(S2.vipDuels?.won?.sky,undefined);
+});
 await check('Engine is looked up at call time from window.StarbellRingBack first.',async()=>{
  const eng=fakeEngine();globalThis.StarbellRingBack=eng;assert.equal(await D.loadEngine(),eng);delete globalThis.StarbellRingBack;
  globalThis.StarbellBellTones={equipped:()=>['tide','root','gale']};assert.deepEqual(D.loadout(),['tide','root']);delete globalThis.StarbellBellTones;
