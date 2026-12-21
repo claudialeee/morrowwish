@@ -11,7 +11,7 @@ const TK=k=>k==="fragile"||k==="heavy"?"normal":k;
 const T={
  en:{shift:["MORNING SORT","LOADING BAY","EXPRESS RUSH","MYSTERY BOXES","EVENING PEAK"],ot:"OVERTIME",
   rule:["A parcel left alone lands in the dock under its lane. Tap the dock with the parcel's colour to send it there. Sort below the gold ×2 signs for PERFECT ×2. Warm-up: mistakes here cannot end your day.",
-   kb=>"Full trucks drive off on their own. Tap SEND"+(kb?" (or Q W E)":"")+" to send one sooner: a fuller truck pays far more but is away longer. While a truck is out, park its parcels on the shelf. A green SEND means the road is clear.",
+   kb=>"Full trucks drive off on their own. Tap SEND"+(kb?" (or Q W E)":"")+" to send one sooner: a fuller truck pays far more but is away longer. While a truck is out, park its parcels on the shelf. A green SEND means the road is clear. ORDERS on the bottom line pay extra when a truck meets them.",
    "Express parcels score triple, but a miss costs two chances.",
    "Mystery boxes show only a ? until they pass the white ? signs.",
    "WILD parcels fit any open truck. Use them to fill the truck that is nearly full.",
@@ -27,7 +27,7 @@ const T={
   early:b=>"SENT EARLY +"+b},
  zh:{shift:["早班分拣","装车时间","加急高峰","盲盒到货","晚高峰"],ot:"加班",
   rule:["包裹没人管，就会落进它所在通道的装货口。点和包裹同色的装货口，把它送过去。包裹过了两侧金色「×2」标记再分拣，记「完美」，得分翻倍。这是热身班，出错也不会让你提前收工。",
-   kb=>"货车装满会自动发车。点「发车」"+(kb?"（或按 Q W E）":"")+"可以提前发车：装得越满赚得越多，但出车也越久。车不在时，先把它的包裹放上暂存架。「发车」变绿，说明路上空了。",
+   kb=>"货车装满会自动发车。点「发车」"+(kb?"（或按 Q W E）":"")+"可以提前发车：装得越满赚得越多，但出车也越久。车不在时，先把它的包裹放上暂存架。「发车」变绿，说明路上空了。底部的「订单」：发车时满足条件就有额外奖励。",
    "加急件得分三倍，但送错会扣两次机会。",
    "盲盒一开始只显示一个「?」，经过白色「?」标记才显出颜色。",
    "万能件能装进任何一辆在场的货车，拿它把快装满的那辆补满。",
