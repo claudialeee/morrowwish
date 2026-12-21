@@ -125,8 +125,8 @@ TRACK.resultText=lang=>{
  const stars=r.done?clampStars(r.stars):0,parts=[t.delivered(r.delivered||0,r.total||0),t.returns(r.returns||0)];
  const ex=(r.expressOk||0)+(r.expressLate||0);if(ex)parts.push(t.express(r.expressOk||0,ex));
  if(last&&last.best>stars)parts.push(t.best(last.best));
- // The score target: met, missed (with the gap), and a new best.
- if(r.done&&m&&m.target){const sc=Math.floor(+r.score||0);parts.push(sc>=m.target?t.met(sc,m.target):t.target(sc,m.target));
+ // The score target itself is on the meta line (TRACK.metaText); here a new best, or the best to beat.
+ if(r.done&&m&&m.target){const sc=Math.floor(+r.score||0);
   if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));}
  if(last&&last.newlyUnlocked)parts.push(t.unlocked(i+2));
  return {kicker:r.done?t.done(i+1):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
