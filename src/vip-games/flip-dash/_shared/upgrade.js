@@ -403,6 +403,8 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="boss"){flash=Math.max(flash,.5);tone(660);say("LASER BOSS","激光首领");}
   else if(e==="gate")tone(880);
   else if(e==="boss-clear"){burst(480,268,"#ffe38a",30);flash=Math.max(flash,.5);tone(990);say("BOSS CLEARED","首领击破！");}
+  // A crash shakes and flashes here; its sound plays from finish() (the result card code above): studio audio's
+  // game-over notes through run_end, or tone(230) without studio audio, the same calls as a CLASSIC death.
   else if(e==="die"){shake=11;flash=1;}
  }}
 function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
