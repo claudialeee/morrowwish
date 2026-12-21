@@ -10,13 +10,13 @@ const T={
   late:"LATE",trucks:"TRUCKS",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
   wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",
   hint:"TAP THE SWITCH ↓",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
-  keys:"KEYS 1–9 SWITCHES · SPACE SIDING",
+  keys:"KEYS 1–9 SWITCHES · SPACE SIDING",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},
   info:(d,x,y,r,m)=>"Day "+d+" · delivered "+x+"/"+y+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
   hint:"点道岔切换方向 ↓",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
-  keys:"键盘 1–9 切换道岔 · 空格放行",
+  keys:"键盘 1–9 切换道岔 · 空格放行",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},
   info:(d,x,y,r,m)=>"第 "+d+" 天 · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m}};
 TRACK.TEXT=T;
 // The public palettes: the portrait panel and lane, the desktop header panel. Pops use the lane colours (pink for a miss).
@@ -144,16 +144,25 @@ function createMode(api){
   if(g.P){box(30,18,480,61,pl.head,15,pl.headEdge);fit(270,40,head,20,pl.text,456);fit(270,64,sub,14,pl.sub,456);
    fit(270,930,status(g),17,pl.sub,500);return;}
   box(206,12,548,60,pl.head,15,pl.headEdge);fit(480,35,head,18,pl.text,520);fit(480,55,sub,14,pl.sub,520);
-  // Side columns, text only: returns, streak and express on the left; the truck list on the right.
-  let y=120;const lx=105,rx=855;
+  // Side columns, public parcel boxes and text only. Left: the next parcels to enter, then returns, streak and express.
+  // Right: the truck list, the sidings and the current hint.
+  let y=112;const lx=105,rx=855,next=sim.upcoming?sim.upcoming(4):[],more=Math.max(0,(s.total|0)-(s.spawned|0)-next.length);
+  txt(lx,y,t().next,15,pl.sub);y+=40;
+  next.forEach((q,i)=>{drawParcel(g,{id:-1-i,colour:q.colour==null?0:q.colour,kind:q.kind,revealed:false},48,y,46);
+   const name=q.kind==="mystery"?t().kindName.mystery:t().colour[q.colour]||"";
+   fit(128,y-(q.kind==="express"?9:0),name,16,q.kind==="mystery"?pl.text:COL[q.colour]||pl.text,110,"center");
+   if(q.kind==="express")fit(128,y+12,t().kindName.express,14,pl.sub,110,"center");y+=56;});
+  if(!next.length){txt(lx,y,"—",22,pl.sub);y+=40;}
+  if(more)fit(lx,y-12,t().toCome(more),14,pl.sub,190);
+  y=Math.max(y+34,392);
   txt(lx,y,t().returns,15,pl.sub);txt(lx,y+30,(s.returns|0)+"/"+(s.maxReturns||5),30,(s.returns|0)>=(s.maxReturns||5)-1?BAD:pl.text);y+=82;
   txt(lx,y,t().streak,15,pl.sub);txt(lx,y+28,"×"+(s.streak|0),26,pl.text);y+=76;
-  txt(lx,y,t().express,15,pl.sub);txt(lx,y+26,(s.expressOk|0)+" · "+t().late+" "+(s.expressLate|0),18,pl.text);y+=72;
-  for(const l of wrap(status(g),180,15).slice(0,6)){txt(lx,y,l,15,pl.sub);y+=22;}
+  txt(lx,y,t().express,15,pl.sub);txt(lx,y+26,(s.expressOk|0)+" · "+t().late+" "+(s.expressLate|0),18,pl.text);
   y=120;txt(rx,y,t().trucks,15,pl.sub);y+=32;
   for(const id of trIds){const tr=s.trucks[id]||{},ci=tr.colour!=null?tr.colour:node(id).colour;
    fit(rx,y,t().colour[ci]+" "+(tr.away>0?t().out(Math.ceil(tr.away)):(tr.load|0)+"/"+(tr.cap!=null?tr.cap:node(id).cap)),18,COL[ci]||pl.text,190);y+=30;}
   for(const id of sdIds){const sd=s.sidings[id]||{held:[],cap:2};y+=8;fit(rx,y,t().siding((sd.held||[]).length,sd.cap||2),17,pl.text,190);y+=28;}
+  y+=24;for(const l of wrap(status(g),180,15).slice(0,8)){txt(rx,y,l,15,pl.sub);y+=22;}
  }
  function drawHint(g){
   const s=sim.state;if(sel()!==0||s.t>=6||!swIds.length||s.phase!=="play")return;

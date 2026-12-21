@@ -109,6 +109,8 @@ TRACK.createSim=({map,seed})=>{
   node:id=>N[id]?{id,...N[id]}:null,
   edges:()=>g.E.map(e=>({...e})),
   route:id=>N[id]?nextOf(g,id,s.switches):null,
+  // The next n parcels still to enter the belt (a mystery parcel keeps its colour hidden).
+  upcoming(n){return plan.slice(s.spawned,s.spawned+(n|0)).map(q=>({colour:q.kind==="mystery"?null:q.colour,kind:q.kind,spawn:q.spawn}));},
   on(fn){fns.push(fn);return()=>{const i=fns.indexOf(fn);if(i>=0)fns.splice(i,1);};},
   result};
  return sim;};
