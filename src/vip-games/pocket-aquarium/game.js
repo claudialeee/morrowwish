@@ -151,7 +151,7 @@ function addShells(n){n=Math.floor(n);if(!run||!(n>0))return;run.shells+=n;}
 const GROW_AT=[0,2,5,9],GROW_SIZE=[17,23,30,37],GROW_DAYS_N=12;
 const stageOf=g=>g>=GROW_AT[3]?3:g>=GROW_AT[2]?2:g>=GROW_AT[1]?1:0;
 // growRoles(run) returns, per fish (same order as run.fish), its part in the visitor's order: {kind:'need'|'ready'|'spare',target}.
-let growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null;// growFixture: debug-only test tank (?pa_grow=fixture)
+let growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null,growQuiet=null;// growFixture: debug-only test tank (?pa_grow=fixture)
 const homeFor=mode=>mode==='grow'&&growHome?growHome():menuScreen;
 
 // ---------- language ----------
@@ -342,7 +342,7 @@ if(quality<55){ctx.fillStyle='rgba(117,101,70,'+((55-quality)/55*.16)+')';ctx.fi
 const idleFish=[];
 function render(){
  if(!run&&!idleFish.length)for(let i=0;i<5;i++)idleFish.push({type:i%3,x:rand(58,W-58),y:rand(90,H-65),vx:rand(25,58)*(Math.random()<.5?-1:1),vy:rand(-14,14),size:rand(24,33),wait:1,blink:rand(0,7),eatFlash:0});
- if(run){for(const f of run.fish)f.wait=f.hunger>=0&&f.sulk<=0?0:1;fish=run.fish;pellets=run.pellets;sparks=run.sparks;quality=run.water;}
+ if(run){const quiet=growQuiet?growQuiet(run):null;for(const [k,f] of run.fish.entries())f.wait=f.hunger>=0&&f.sulk<=0&&!(quiet&&quiet.has(k))?0:1;fish=run.fish;pellets=run.pellets;sparks=run.sparks;quality=run.water;}
  else{fish=idleFish;pellets=[];sparks=[];quality=100;}
  if(still){const keep=elapsed;elapsed=0;fish=fish.map(f=>({...f,blink:0}));try{draw();}finally{elapsed=keep;}}else draw();
  drawKeys();
@@ -600,26 +600,37 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   tradeBtn.setAttribute('aria-pressed',String(g.armed));const al=tr(l.tradeAria,{n:left});if(tradeBtn.getAttribute('aria-label')!==al)tradeBtn.setAttribute('aria-label',al);
   if(g.armed&&state==='playing'){const coach=$('coach'),m=tr(l.tradeHow,{c:l.colorA[choice]});if(coach.textContent!==m)coach.textContent=m;coach.classList.remove('urgent');}});
  // Stage tags under each fish (the number label sits above it). Labels of fish over each other move a line apart.
- let lastTags=[];
+ let lastTags=[],lastPlaced=[];
  const tagText=f=>{const l=L(),s=f.stage||0;return s>=3?l.growTags[3]:tr(l.growTagFmt,{s:l.growTags[s],n:f.growth||0,m:GROW_AT[s+1]});};
+ // Each tag sits right under (or over) its own fish and nearer to it than to any other fish, so it can't be read as another
+ // fish's. Order fish are placed first, then ready, then spare; when there is no clear spot a tag shortens ("3/5 → Adult"),
+ // and a spare's tag is left out rather than pushed onto a neighbour. Text only: nothing new is drawn.
  hook('draw',c=>{lastTags=[];if(!G())return;c.save();c.font='800 12px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#073b45';
-  const placed=[],cols=['#cfe3ff','#ffffff','#ffe08a','#ffd1f0'];
-  // With a visitor's order, each tag also says the fish's part in it: needed up to a stage (gold), ready (green) or spare (dim).
-  const roles=growRoles&&run.cfg.order?.fish?.length?growRoles(run):null,rc={need:'#ffd86b',ready:'#a8f0c0',spare:'#9db5b8'},l=L();
-  for(const [k,f] of run.fish.entries()){const ro=roles&&roles[k];const t=tagText(f)+(ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'');lastTags.push(t);
-   const hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw);let y=cap(f.y+f.size*.6+12,10,H-9);const step=y>H-40?-14:14;
-   for(let n=0;n<4;n++){if(!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13))break;y=cap(y+step,10,H-9);}
-   placed.push({x,y,hw});c.strokeText(t,x,y);c.fillStyle=ro?rc[ro.kind]:cols[f.stage||0];c.fillText(t,x,y);}
-  c.restore();});
+  const placed=[],cols=['#cfe3ff','#ffffff','#ffe08a','#ffd1f0'],fs=run.fish;
+  const roles=growRoles&&run.cfg.order?.fish?.length?growRoles(run):null,rc={need:'#ffd86b',ready:'#a8f0c0',spare:'#9db5b8'},l=L(),pri={need:0,ready:1,spare:2};
+  const nearest=(x,y,k)=>{const d=Math.hypot(fs[k].x-x,fs[k].y-y);return fs.every((g,j)=>j===k||Math.hypot(g.x-x,g.y-y)>d);};
+  const free=(x,y,hw)=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13);
+  for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){const f=fs[k],ro=roles&&roles[k];
+   const role=ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'',full=tagText(f)+role,s0=f.stage||0;
+   const short=ro&&ro.kind==='need'?tr(l.growTagFmt,{s:'',n:f.growth||0,m:GROW_AT[s0+1]}).trim()+role:ro&&ro.kind==='ready'?role.replace(/^\s*·\s*/,''):s0>=3?l.growTags[3]:'';
+   lastTags[k]=full;let done=false;
+   for(const t of [full,short]){if(!t)continue;const hw=c.measureText(t).width/2+4,cx=cap(f.x,hw,W-hw),side=f.size*.9+hw;
+    for(const [x,y] of [[cx,cap(f.y+f.size*.6+12,10,H-9)],[cx,cap(f.y-f.size*.75-12,10,H-9)],[cap(f.x+side,hw,W-hw),f.y],[cap(f.x-side,hw,W-hw),f.y]]){
+     if(!free(x,y,hw)||!nearest(x,y,k))continue;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=ro?rc[ro.kind]:cols[s0];c.fillText(t,x,y);done=true;break;}
+    if(done)break;}
+   // An order fish always keeps its tag: with no clear spot it goes on the fish itself, which no neighbour is nearer to.
+   if(!done&&ro&&ro.kind==='need'){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),y=f.y;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=rc.need;c.fillText(t,x,y);}}
+  lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y)}));c.restore();});
  if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growCore:{
   start:i=>{startGrow(i||0);return true;},
   hungry:i=>{const f=run?.fish[i];if(!f)return false;f.content=0;f.hunger=0;f.sulk=0;f.warned=false;return true;},
   full:i=>{const f=run?.fish[i];if(!f)return false;f.hunger=-1;f.content=999;f.sulk=0;return true;},
   setStage:(i,s)=>{const f=run?.fish[i];if(!f||!G())return false;s=cap(Math.floor(s),0,3);f.stage=s;f.growth=GROW_AT[s];f.size=GROW_SIZE[s];return true;},
+  moveTo:(i,x,y)=>{const f=run?.fish[i];if(!f)return false;f.x=x;f.y=y;f.vx=0;f.vy=0;return true;},
   feedFish:i=>{const f=run?.fish[i];if(!f||state!=='playing')return false;feed(f,{x:f.x,y:f.y,type:f.type});return true;},
   trade:()=>tradeToggle(),
   state:()=>{const g=G();return {armed:!!g&&g.armed,trades:g?g.trades:0,traded:g?g.traded:0,left:g?tradesLeft(g):0,overfed:g?g.overfed:0,
-   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags]};}}});
+   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags],placed:lastPlaced.map(q=>({...q}))};}}});
 }
 // ======== end grow: core ========
 // ======== grow: days (visitors, orders, stars, map, album, unlocks) ========
@@ -709,6 +720,11 @@ growRoles=r=>{const o=r.cfg.order,roles=r.fish.map(()=>({kind:'spare',target:-1}
   const pool=r.fish.map((f,k)=>k).filter(k=>!used.has(k)&&r.fish[k].type===line.type).sort((a,b)=>(r.fish[b].growth|0)-(r.fish[a].growth|0)).slice(0,line.n);
   for(const k of pool){used.add(k);roles[k]={kind:(r.fish[k].stage|0)>=line.stage?'ready':'need',target:line.stage};}}
  return roles;};
+// Food short (no more left than the order fish still need): a ready fish's hunger bubble is not shown, so it doesn't
+// invite a feed the order can't spare. It still gets hungry and can sulk; its tag still says ready.
+growQuiet=r=>{if(r.mode!=='grow'||!r.cfg.order?.fish?.length)return null;const roles=growRoles(r);let need=0;
+ roles.forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
+ if(!need||r.stock>need)return null;return new Set(roles.map((ro,i)=>ro.kind==='ready'?i:-1).filter(i=>i>=0));};
 // Every feed is a choice: a grow day has a fixed food budget (no refills): the feeds the order still needs, the 4 more a rare
 // bonus needs, plus G_SLACK and G_PER_SPARE per spare fish (one more on a no-sulk day). Feeding a spare spends the order's food; leaving it hungry makes it
 // sulk: no heart lost in a grow run, but the sulking fish stirs the sand (G_SULK_MUD sludge, clouding the water until it
@@ -803,7 +819,7 @@ growHome=()=>{if(gBootClassic){gBootClassic=false;return menuScreen;}return grow
 hook('menu',()=>h('div',{class:'modes g-back'},h('button',{class:'ghost',type:'button',id:'growBtn',on:()=>show(growMapScreen)},L().gGrowBtn)));
 if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growDays:{
  setStage:(i,s)=>{const f=run&&run.fish[i];if(!f)return false;s=cap(s|0,0,3);f.stage=s;f.growth=GROW_AT[s];f.size=GROW_SIZE[s];hud();return true;},
- setRun:o=>{if(!run)return false;for(const k of ['water','sulks','hearts','time'])if(typeof o[k]==='number')run[k]=o[k];if(o.bell)run.time=Math.min(run.time,.001);hud();return true;},
+ setRun:o=>{if(!run)return false;for(const k of ['water','sulks','hearts','time','stock'])if(typeof o[k]==='number')run[k]=o[k];if(o.bell)run.time=Math.min(run.time,.001);hud();return true;},
  bell:()=>{if(run&&!run.ended)run.time=Math.min(run.time,.001);},
  cfg:i=>JSON.parse(JSON.stringify(growDay(i))),days:()=>G_DAYS.map((_,i)=>JSON.parse(JSON.stringify(growDay(i)))),
  order:()=>run&&run.mode==='grow'?gOrderState(run):null,roles:()=>run&&run.mode==='grow'&&growRoles?growRoles(run):null,guard:()=>growResultScreen.guard===true,
