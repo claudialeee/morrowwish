@@ -537,7 +537,10 @@ function onMapTap(ev){
   heldDirs.length=0;
   let res;try{res=ST.goTo(S,P,x,y)}catch(_){res={ok:false}}
   if(!res||res.ok===false){toast(tr(res&&res.reason)||t('noWay'),'warn');return}
-  noteWalk();renderCues();
+  // Q2: tapping a cue on the map makes THAT cue the focus (the one whose glyph is drawn on the tile), so the line shows it
+  const tc=cueList.find(c=>c.x===x&&c.y===y&&c.strength>0.01&&c.catchable!==false);
+  if(tc){S.focus=tc.id;S.focusAway=0;S.lead=tc.id;S.lastDists=Object.assign({},S.lastDists||{});}
+  noteWalk();cueList=cuesNow();renderCues();
 }
 let walkSteps=0;
 function noteWalk(){if(hintNow===1&&walkSteps>=2)doneHint(1)}
