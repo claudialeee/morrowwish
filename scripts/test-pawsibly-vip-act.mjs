@@ -199,6 +199,12 @@ check('stars need mischief: a fish-only escape stays below one star unless it is
  const g=boot();const C=g.test.cfg;const fishOnly=C.fish*(1+2+3+4)*C.flap,trivial=C.fish*(1+1+2+3)*C.flap;
  assert.ok(trivial<C.stars[0],'a fish run with one sighting earns no star: '+trivial+' < '+C.stars[0]);assert.ok(fishOnly<C.stars[1],'even a flawless fish-only run is at most one star');
 });
+check('route stops stay readable at 320 px: every stop dot at least 3.4 CSS px, the next stop 5.5, the path line 2',()=>{
+ const g=boot({width:320,height:568,rect:{left:0,top:0,width:302,height:431}});g.test.draw(1500);const r=g.test.route();
+ assert.ok(r.r&&r.k>0,'route() reports its radii (world px) and world px per CSS px');
+ assert.ok(r.r.stop/r.k>=3.4,'stop dot '+(r.r.stop/r.k).toFixed(2)+' CSS px');assert.ok(r.r.next/r.k>=5.5,'next stop '+(r.r.next/r.k).toFixed(2)+' CSS px');assert.ok(r.r.line/r.k>=2,'line '+(r.r.line/r.k).toFixed(2));
+ const d=boot();d.test.draw(1500);const q=d.test.route();assert.ok(q.r.stop>=4&&q.r.next>=7,'desktop keeps at least the old sizes');
+});
 check('portrait phones: transposed board, pointer mapped back to world tiles; draws in both orientations',()=>{
  const g=boot({width:390,height:844,rect:{left:0,top:0,width:382,height:546}});g.test.draw(1500);
  g.listeners['board:pointerdown']({pointerId:1,clientX:382*0.5,clientY:546*0.25,preventDefault(){}});

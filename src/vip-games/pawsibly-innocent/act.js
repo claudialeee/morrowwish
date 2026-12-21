@@ -70,7 +70,7 @@ function metric(name,p={}){if(name==='game_start'&&window.PawsiblyGamePixHosted)
 const LEVEL=ROOM+1;
 // ---- canvas, orientation -----------------------------------------------------------------------------------------------
 const c=$("board"),ctx=c.getContext("2d");
-let TR=false,MIR=false,tagFont=13,guideFont=16;
+let TR=false,MIR=false,tagFont=13,guideFont=16,dotK=1;
 const SW=()=>TR?588:840,SH=()=>TR?840:588;
 const reduceMotion=!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 let keyBoard=false;
@@ -78,6 +78,7 @@ let keyBoard=false;
 function wantTall(){if(keyBoard)return false;const w=window.innerWidth||0,h=window.innerHeight||0,cl=document.documentElement?.classList;return w>0&&w<=600&&h>w*1.2&&!cl?.contains?.("cg-embedded")&&!cl?.contains?.("cg-play")}
 function fit(){const tall=wantTall();if(tall!==TR){TR=tall;document.documentElement?.classList?.toggle?.("pi-tall",TR)}
  const rect=c.getBoundingClientRect?.()||{width:SW()},cssWidth=Number(rect.width)||SW();
+ dotK=SW()/cssWidth;
  guideFont=Math.min(38,Math.max(16,Math.round(11*SW()/cssWidth)));tagFont=Math.min(30,Math.max(13,Math.round(11*SW()/cssWidth)));
  const scale=Math.max(1,Math.min(2.5,cssWidth/SW()*(window.devicePixelRatio||1))),w=Math.round(SW()*scale),h=Math.round(SH()*scale);
  if(c.width!==w||c.height!==h){c.width=w;c.height=h}ctx.setTransform(scale,0,0,scale,0,0)}
@@ -244,7 +245,8 @@ let ahead={key:null,path:[]};
 function routeView(){const o=s.owner;let next=null,path=o.path;
  if(o.mode==="dwell"){next=CHORES[(o.stop+1)%CHORES.length];const key=o.stop+":"+Math.floor(o.x)+","+Math.floor(o.y);if(ahead.key!==key)ahead={key,path:bfs(tileOf(o),next)};path=ahead.path}
  else if(o.mode==="walk")next=CHORES[o.stop];
- return {stops:CHORES.map(c=>({x:c.x,y:c.y})),next:next&&{x:next.x,y:next.y},line:[{x:o.x,y:o.y},...path.map(p=>({x:p.x,y:p.y}))]}}
+ // Dot and line sizes hold a minimum on screen (CSS px), so the route stays readable on a 320 px phone.
+ return {r:{stop:Math.max(4,3.5*dotK),next:Math.max(7,5.5*dotK),line:Math.max(3,2*dotK)},k:dotK,stops:CHORES.map(c=>({x:c.x,y:c.y})),next:next&&{x:next.x,y:next.y},line:[{x:o.x,y:o.y},...path.map(p=>({x:p.x,y:p.y}))]}}
 const angDiff=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
 function clearLine(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(d/.08));for(let i=1;i<n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;if(solid(Math.floor(x),Math.floor(y)))return false}return true}
 // The cone the owner sees, as rays (also what is drawn): blocked by walls, counters and sofas.
@@ -370,9 +372,9 @@ function frame(time){
  label("⌂",...off(s.door.x*T+42,s.door.y*T+42,0,16),"bold 42px system-ui",open?"#326a48":"#9a426c");
  label(open?tr("flap"):Math.min(s.got,CFG.need)+"/"+CFG.need,...off(s.door.x*T+42,s.door.y*T+42,0,33),"bold 14px system-ui",open?"#2c7753":"#923b60");
  // The chore route readout: every stop as a small dot, the next stop larger, and a dashed line from the owner along the path.
- const o=s.owner,rv=routeView();for(const p of rv.stops)shape((p.x+.5)*T,(p.y+.5)*T,4,"#c07fa866");
- if(rv.line.length>1){ctx.save();ctx.setLineDash([6,8]);ctx.strokeStyle="#c07fa877";ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(rv.line[0].x*T,rv.line[0].y*T);for(const p of rv.line.slice(1))ctx.lineTo(p.x*T,p.y*T);ctx.stroke();ctx.restore()}
- if(rv.next)shape((rv.next.x+.5)*T,(rv.next.y+.5)*T,7,"#c07fa8cc");
+ const o=s.owner,rv=routeView();for(const p of rv.stops)shape((p.x+.5)*T,(p.y+.5)*T,rv.r.stop,"#c07fa899");
+ if(rv.line.length>1){ctx.save();ctx.setLineDash([6,8]);ctx.strokeStyle="#c07fa877";ctx.lineWidth=rv.r.line;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(rv.line[0].x*T,rv.line[0].y*T);for(const p of rv.line.slice(1))ctx.lineTo(p.x*T,p.y*T);ctx.stroke();ctx.restore()}
+ if(rv.next)shape((rv.next.x+.5)*T,(rv.next.y+.5)*T,rv.r.next,"#c07fa8cc");
  for(const p of s.boxes)boxDraw(p.x*T+42,p.y*T+42);
  for(const n of s.noises){ctx.save();ctx.globalAlpha=Math.max(0,1-n.t);ctx.strokeStyle="#af6bcb88";ctx.lineWidth=4;ctx.beginPath();ctx.arc(n.x*T,n.y*T,8+n.t*2.2*T,0,Math.PI*2);ctx.stroke();ctx.restore()}
  for(const it of s.items){const px=it.x*T,py=it.y*T;
@@ -436,6 +438,7 @@ function tick(now){if(lastT===null)lastT=now;const dt=Math.min(.1,Math.max(0,(no
 fresh();translateUI();
 // Deterministic test seam: step(dt) advances in fixed 1/60 s steps, exactly like the live loop.
 window.__PAWSIBLY_TEST__={getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);return s},input:act,rooms:ROOMS,
- room:ROOM,chores:CHORES,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues()};
+ room:ROOM,chores:CHORES,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues(),
+ audio:{state:()=>paw.state(),count:()=>({...paw.count}),render:type=>paw.render(type)}};
 requestAnimationFrame(tick);
 })();
