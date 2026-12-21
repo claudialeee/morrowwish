@@ -181,7 +181,13 @@ function build(){
   F.setView&&F.setView(shownView());
   const u={};
   u.vs=F.panel("start","fd-view",1);u.vr=F.panel("result","fd-view-result",90);
-  u.sw=makeSwitch(u.vs);u.swR=makeSwitch(u.vr);u.note=el("div");u.vs.append(u.note);
+  u.sw=makeSwitch(u.vs);u.swR=makeSwitch(u.vr);
+  // PLAY LEVEL n right under the view switch, above the level grid, so a phone shows it on the first screen (the
+  // start card's own START GAME sits below the grid, goals and colours). It starts the selected level, as START GAME.
+  u.goRow=el("div");const gw=el("div","lab-buttons");gw.setAttribute("style",WRAP);u.goBtn=btn("lab-primary","flex:1 1 100%");
+  u.goBtn.onclick=()=>{if(F.running()||!ready())return;want=pick();replayView="";window.start&&window.start();};
+  gw.append(u.goBtn);u.goRow.append(gw);u.vs.append(u.goRow);
+  u.note=el("div");u.vs.append(u.note);
   u.st=F.panel("start","fd-levels",5);u.stHead=el("div");u.st.append(u.stHead);
   u.grid=makeGrid(u.st);u.stInfo=el("div");u.st.append(u.stInfo);
   u.skHead=el("div");u.st.append(u.skHead);u.sk=makeSkins(u.st);
@@ -227,6 +233,8 @@ function render(){
  const ok=ready(),v=view();
  rows(u.note,v==="levels"&&!ok?[L("LEVELS LOADING… CLASSIC PLAYS UNTIL THEY ARE READY","关卡加载中… 加载完成前开始的是经典模式")]
   :F.running()?[L("THE VIEW IS LOCKED DURING A RUN","比赛中不能切换玩法")]:[]);
+ u.goRow.hidden=shownView()!=="levels";
+ if(ok){const i=pick();setText(u.goBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));}u.goBtn.disabled=F.running();
  rows(u.stHead,[L("LEVELS · ★ ","关卡 · ★ ")+total()+"/"+maxStars(),L("TAP TO FLIP GRAVITY · TAP AGAIN IN THE AIR TO TURN BACK","点击翻转重力 · 空中再点一次可折返")]);
  if(ok){paintGrid(u.grid);rows(u.stInfo,startRows());}
  rows(u.skHead,skins().length?[L("RUNNER COLOURS","跑者配色")]:[]);paintSkins(u.sk);

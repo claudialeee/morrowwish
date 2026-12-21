@@ -704,8 +704,10 @@ mode=G[id]();mode.init(1);document.getElementById("best").textContent=localStora
 // object); "levels" is the gravity levels factory. Switching back to classic does not re-init it: its init announces a
 // run start (FDVIP "start"), which would cost a daily attempt; start() inits it as before.
 // The how-to-play text follows the mode (start card and the "?" card); lang.js translates it through MORROW_ZH_STORIES.
-const FD_HOW_LEVELS="Tap or press Space to flip gravity: you fall to the floor or the ceiling, and a second tap in the air turns you back. Reach the finish. Each level has 3 stars: collect every star, never touch a shield, beat the time.";
-const FD_HOW_LEVELS_ZH="点击画面或按空格键翻转重力：你会落向地面或天花板，空中再点一下就能折返。跑到终点。每关 3 颗星：收集全部星星、不碰护盾、在限时内完成。";
+// Kept to about two lines on a 320 px phone, so PLAY LEVEL under the view switch is on the first screen; the start
+// card lists the three star goals of the chosen level right below.
+const FD_HOW_LEVELS="Tap or press Space to flip gravity; tap again in the air to turn back. Reach the finish.";
+const FD_HOW_LEVELS_ZH="点击或按空格键翻转重力，空中再点一下折返，跑到终点。";
 if(id==="flip-dash"){const modes={classic:mode,levels:G["flip-dash-levels"]()},classicDash=window.__flipDash,howClassic=document.body.dataset.instructions;let modeName="classic",classicRun=null;
  const zhStories=window.MORROW_ZH_STORIES||(window.MORROW_ZH_STORIES={});zhStories[FD_HOW_LEVELS]=FD_HOW_LEVELS_ZH;
  window.__fdMode=name=>{name=name==="levels"?"levels":"classic";if(running)return modeName;
