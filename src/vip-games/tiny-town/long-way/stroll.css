@@ -174,7 +174,12 @@ body.nz-in-game .lw-app{padding-bottom:0}
 .nz-tile .nm{display:block;max-width:100%;max-height:2.1em;margin-top:1px;padding:0 1px;font-size:9.5px;font-weight:700;line-height:1.05;color:#4a3f2e;overflow:hidden;overflow-wrap:anywhere;text-align:center}
 html[lang^="zh"] .nz-tile .nm{font-size:10px}
 .nz-tile.fog{background:var(--mist);border-color:#d8dde1}
-.nz-tile.fog .q{font-size:15px;font-weight:800;color:#b3bcc3}
+.nz-tile.fog>*{opacity:.5;filter:grayscale(.6)}
+.nz-tile.fog .nm{color:#59616a}
+/* crops of the original scene art */
+.nz-art{display:block;flex:none;background-repeat:no-repeat;border-radius:5px}
+.nz-art.tr{border-radius:50%;opacity:.9}
+.nz-tile.place .nz-art.pl{border-radius:6px;box-shadow:0 1px 2px rgba(80,60,40,.18)}
 .nz-tile.closed{opacity:.45;filter:saturate(.35)}
 /* cues: a sense glyph that grows with its strength; a faint dot trail toward you */
 .nz-cue,.nz-dot,.nz-target{position:absolute;width:var(--tile);height:var(--tile);display:flex;align-items:flex-start;justify-content:flex-end;line-height:1;pointer-events:none}
@@ -186,7 +191,7 @@ html[lang^="zh"] .nz-tile .nm{font-size:10px}
 @keyframes nzPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 /* the walker */
 .nz-walker{position:absolute;left:0;top:0;width:var(--tile);height:var(--tile);pointer-events:none;z-index:3}
-.nz-walker::before{content:'';position:absolute;inset:1px;border:3px solid #d4582f;border-radius:8px}
+.nz-walker::before{content:'';position:absolute;left:18%;right:18%;bottom:4%;height:14%;border-radius:50%;background:rgba(60,45,30,.22)}
 .nz-fig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--tile)*.55);line-height:1}
 .nz-walker.moving .nz-fig{animation:nzBob .5s ease-in-out infinite}
 @keyframes nzBob{0%,100%{margin-top:0}50%{margin-top:-3px}}
@@ -197,7 +202,8 @@ html[lang^="zh"] .nz-tile .nm{font-size:10px}
 .nz-ring.q2{border-top-color:var(--gold);border-right-color:var(--gold)}
 .nz-ring.q3{border-top-color:var(--gold);border-right-color:var(--gold);border-bottom-color:var(--gold)}
 .nz-ring.q4{border-color:var(--gold)}
-.nz-walker.gazing::before{border-color:var(--accent)}
+.nz-walker.gazing .nz-fig{filter:drop-shadow(0 0 5px var(--accent))}
+.nz-fig .nz-art.walk{border-radius:40%;box-shadow:0 0 0 2px #fff8ec,0 2px 5px rgba(80,60,40,.35)}
 /* pinned labels and edge chips (not controls: they never take taps) */
 .nz-zones,.nz-edges{position:absolute;inset:0;pointer-events:none}
 .nz-zone{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 9px;border-radius:12px;background:rgba(255,253,248,.93);border:1px solid var(--line);text-align:center;color:#3b4245;width:max-content}

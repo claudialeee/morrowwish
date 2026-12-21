@@ -232,21 +232,44 @@ function fitHeight(){
   const h=Math.max(380,Math.floor(innerHeight-top-6));
   g.style.height=h+'px';
 }
+/* ---------- art: crops of the original Tiny Town scene (no new pictures) ----------
+   Each crop is [x,y,w,h] in the scene's 760x440 viewBox. Slots with no original
+   picture stay null and fall back to the text glyph; their prompts live in PROMPTS.md. */
+const CROPS={house_big:[330,160,140,152],house_l:[118,152,98,104],house_r:[466,150,96,106],
+  tree:[624,208,118,168],tree_l:[2,214,98,172],tree_s:[538,222,62,90],flowers:[24,340,114,88],
+  bench:[268,308,80,44],cat:[470,312,96,84],sun:[558,30,130,110]};
+const PLACE_ART={home:'house_big',food:'house_l',people:'house_r',quiet:'house_l',nature:'flowers',view:'sun'};
+const PLACE_ART_ID={meadow_bench:'bench',orchard:'tree_s',garden:'flowers',postoffice:'house_r',library:'house_r',spring:'tree_s',windmill:null,lighthouse:null,lighthouse_isle:null,isle_chapel:'house_r'};
+const SLOTS={}; // filled slots map a slot key (see PROMPTS.md) to a file under _shared/art; empty = glyph fallback, no request.
+function cropHTML(key,box,cls){const c=CROPS[key];if(!c)return '';const sc=box/Math.max(c[2],c[3]);
+  return '<span class="nz-art'+(cls?' '+cls:'')+'" aria-hidden="true" style="width:'+(c[2]*sc).toFixed(1)+'px;height:'+(c[3]*sc).toFixed(1)+'px;background-image:url('+SCENE+');background-size:'+(760*sc).toFixed(1)+'px '+(440*sc).toFixed(1)+'px;background-position:'+(-c[0]*sc).toFixed(1)+'px '+(-c[1]*sc).toFixed(1)+'px"></span>'}
+function placeArt(pl){if(Object.prototype.hasOwnProperty.call(PLACE_ART_ID,pl.id))return PLACE_ART_ID[pl.id];return PLACE_ART[pl.kind]||null}
+function terrainArt(tl){const h=(tl.x*7+tl.y*13)%6;const t=tl.t;
+  if(t==='forest')return h%3===0?'tree_l':h%3===1?'tree':'tree_s';
+  if(t==='meadow'&&h===0)return 'flowers';if(t==='hill'&&h<2)return 'tree_s';return null}
+function tileInner(tl,pl){
+  if(pl){const a=placeArt(pl);
+    const slot=SLOTS['place_'+pl.kind];
+    return (a?cropHTML(a,Math.round(tile*.56),'pl'):slot?'<img class="nz-art pl" src="'+esc(slot)+'" alt="" width="'+Math.round(tile*.56)+'" height="'+Math.round(tile*.56)+'">':'<span class="ic">'+esc(pl.icon||'•')+'</span>')+'<span class="nm">'+esc(tr(pl.name))+'</span>'}
+  const a=terrainArt(tl);return a?cropHTML(a,Math.round(tile*.78),'tr'):'';
+}
+function walkerArt(){if(!el.walkerFig)return;const k='cat'+tile;if(el.walkerFig.dataset.k===k)return;el.walkerFig.dataset.k=k;el.walkerFig.innerHTML=cropHTML('cat',Math.round(tile*.92),'walk')}
 function tilesHTML(){
   const open=openZoneSet();let h='';
   for(const tl of map.tiles){
     const fog=fogged(tl.x,tl.y),isOpen=open.has(tl.zone),pl=tl.place&&placeById(tl.place);
-    let cls='nz-tile t-'+(tl.t||'meadow');let inner='';
+    let cls='nz-tile t-'+(tl.t||'meadow');
     if(!isOpen)cls+=' closed';
-    if(fog){cls+=' fog';inner='<span class="q">?</span>'}
-    else if(pl){cls+=' place';inner='<span class="ic">'+esc(pl.icon||'•')+'</span><span class="nm">'+esc(tr(pl.name))+'</span>'}
-    h+='<div class="'+cls+'" style="left:'+(tl.x*tile)+'px;top:'+(tl.y*tile)+'px" data-x="'+tl.x+'" data-y="'+tl.y+'">'+inner+'</div>';
+    if(pl)cls+=' place';
+    // fog no longer hides what is there: the art and the place name show dimmed
+    if(fog)cls+=' fog';
+    h+='<div class="'+cls+'" style="left:'+(tl.x*tile)+'px;top:'+(tl.y*tile)+'px" data-x="'+tl.x+'" data-y="'+tl.y+'">'+tileInner(tl,pl)+'</div>';
   }
   return h;
 }
 function renderTiles(force){
   if(!el.tiles)return;const open=[...openZoneSet()].sort().join(',');const key=(P&&P.fog||'')+'|'+open+'|'+tile+'|'+lang();
-  if(!force&&key===fogKey)return;fogKey=key;el.tiles.innerHTML=tilesHTML();zoneKey='';
+  if(!force&&key===fogKey)return;fogKey=key;el.tiles.innerHTML=tilesHTML();zoneKey='';walkerArt();
 }
 function zoneLabels(){
   if(!el.zones)return;const open=openZoneSet();const vwW=el.view.clientWidth,vwH=el.view.clientHeight;
@@ -330,6 +353,15 @@ function walkerXY(v){
   return {x,y,face:0};
 }
 let face=-1;
+let boundsKey='',boundsVal=null;
+function openBounds(){
+  const open=openZoneSet(),key=[...open].sort().join(',');if(key===boundsKey&&boundsVal)return boundsVal;
+  let x0=1e9,y0=1e9,x1=-1,y1=-1;
+  for(const tl of map.tiles){if(!open.has(tl.zone)||tl.t==='water')continue;x0=Math.min(x0,tl.x);y0=Math.min(y0,tl.y);x1=Math.max(x1,tl.x);y1=Math.max(y1,tl.y)}
+  if(x1<0){x0=0;y0=0;x1=map.w-1;y1=map.h-1}
+  // one tile of teaser around the open land, kept inside the map
+  boundsVal={x0:Math.max(0,x0-1),y0:Math.max(0,y0-1),x1:Math.min(map.w-1,x1+1),y1:Math.min(map.h-1,y1+1)};boundsKey=key;return boundsVal;
+}
 function frameView(dt){
   if(!el.walker)return;
   const v=vw(),w=walkerXY(v);
@@ -338,15 +370,16 @@ function frameView(dt){
   el.walker.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0)';
   el.walker.classList.toggle('gazing',v.gazing&&!v.moving);
   el.walker.classList.toggle('moving',v.moving);
-  el.walkerFig.textContent=v.gazing&&!v.moving?'🧘':'🚶';
   el.walkerFig.style.transform=face>0?'scaleX(-1)':'';
   // savour ring: four border quarters light up as it fills
   const sv=v.savour;let q=0;if(sv&&sv.id){const need=+sv.need||(MOM[sv.id]||{}).stay||40;q=Math.min(4,Math.floor(((+sv.got||0)/need)*4+0.001))}
   el.ring.className='nz-ring'+(sv&&sv.id?' on q'+q:'');
   // camera: centre on the walker, clamp to the map, glide
-  const W2=el.view.clientWidth,H2=el.view.clientHeight,mw=map.w*tile,mh=map.h*tile;
+  // the camera frames the open town: locked districts show only as a one-tile teaser at the edge
+  const W2=el.view.clientWidth,H2=el.view.clientHeight,b=openBounds();
+  const bx0=b.x0*tile,by0=b.y0*tile,bw=(b.x1-b.x0+1)*tile,bh=(b.y1-b.y0+1)*tile;
   let tx=px+tile/2-W2/2,ty=py+tile/2-H2/2;
-  tx=mw<=W2?(mw-W2)/2:Math.max(0,Math.min(mw-W2,tx));ty=mh<=H2?(mh-H2)/2:Math.max(0,Math.min(mh-H2,ty));
+  tx=bw<=W2?bx0+(bw-W2)/2:Math.max(bx0,Math.min(bx0+bw-W2,tx));ty=bh<=H2?by0+(bh-H2)/2:Math.max(by0,Math.min(by0+bh-H2,ty));
   if(!camInit||reduced()){camX=tx;camY=ty;camInit=true}
   else{const k=Math.min(1,dt/180);camX+=(tx-camX)*k;camY+=(ty-camY)*k;if(Math.abs(tx-camX)<0.3)camX=tx;if(Math.abs(ty-camY)<0.3)camY=ty}
   el.world.style.transform='translate3d('+(-camX).toFixed(1)+'px,'+(-camY).toFixed(1)+'px,0)';
@@ -389,7 +422,7 @@ function renderGame(){
   return '<div class="nz-game">'+hudHTML()+
     '<div class="nz-view" id="nzView" role="application" aria-label="'+esc(t('mapLabel'))+'">'+
       '<div class="nz-world" id="nzWorld"><div class="nz-tiles" id="nzTiles"></div><div class="nz-cues" id="nzCues"></div>'+
-      '<div class="nz-walker" id="nzWalker"><span class="nz-ring"></span><span class="nz-fig">🚶</span></div></div>'+
+      '<div class="nz-walker" id="nzWalker"><span class="nz-ring"></span><span class="nz-fig"></span></div></div>'+
       '<div class="nz-zones" id="nzZones"></div><div class="nz-edges" id="nzEdges"></div>'+
       '<div class="nz-hint" id="nzHint" hidden></div>'+
     '</div>'+
@@ -398,7 +431,7 @@ function renderGame(){
 function bindGame(){
   el.view=document.getElementById('nzView');el.world=document.getElementById('nzWorld');el.tiles=document.getElementById('nzTiles');
   el.cues=document.getElementById('nzCues');el.walker=document.getElementById('nzWalker');el.zones=document.getElementById('nzZones');el.edges=document.getElementById('nzEdges');
-  el.ring=el.walker.querySelector('.nz-ring');el.walkerFig=el.walker.querySelector('.nz-fig');
+  el.ring=el.walker.querySelector('.nz-ring');el.walkerFig=el.walker.querySelector('.nz-fig');walkerArt();
   fitHeight();layoutTile();fogKey='';renderTiles(true);camInit=false;frameView(16);renderCues();updateHUD();renderHint();placeToasts();
   el.view.addEventListener('click',onMapTap);
   document.querySelectorAll('[data-hold]').forEach(b=>{
