@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-14";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-15";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
 export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"]});
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
