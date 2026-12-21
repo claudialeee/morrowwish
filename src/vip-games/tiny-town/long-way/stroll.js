@@ -22,10 +22,10 @@ var LongWayStrollApi = (function () {
   // the moment's window. Balance (lw-stroll-test bot, 30 days x 3 seeds): the bare stay gave 12 savours a day.
   // Q1 audit: rings were 95 game min (32 s standing). Now stay + 20: a usual 40-min stay rings for 60 min (about 20 s standing, 3 s gazing).
   var SAVOUR_MUL = 1, SAVOUR_PAD = 20;
-  // Combo: the next savour must START within COMBO_GAP game minutes of the last catch (walking time, not ring time)
+  // Combo: the next savour must START within COMBO_GAP game minutes of the END of the last savour (walking time, not ring time)
   // AND be a different sense from the last one (a chain of variety, so a combo is a choice, not automatic).
   // Points grow with the combo up to COMBO_PTS_MAX.
-  var COMBO_GAP = 60, COMBO_PTS_MAX = 5, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
+  var COMBO_GAP = 90, COMBO_PTS_MAX = 5, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
   var CUE_LEAD = 60, CUE_LEAD_Y = 120, CUE_FADE = 0.2, CUE_MIN = 0.2, CUE_Y_BOOST = 0.2;
   // A cue counts as seen-but-skipped only if you came within SEEN_R tiles while it was live; tomorrow keeps the nearest TOMORROW_MAX.
   var SEEN_R = 2, SIGHT_R = 7, TOMORROW_MAX = 3;
@@ -748,7 +748,7 @@ var LongWayStrollApi = (function () {
       pos: { x: S.pos.x, y: S.pos.y }, to: st ? { x: st.x, y: st.y } : null, moving: moving,
       progress: st ? Math.max(0, Math.min(1, 1 - S.stepLeft / st.cost)) : 0, stepMinutes: st ? st.cost : 0,
       gazing: S.gazing && !wantsMove, gazeRate: has(gear, 'blanket') ? GAZE_BLANKET : GAZE,
-      savour: sav, combo: S.combo, comboLive: S.lastCatchT != null && S.t - S.lastCatchT <= COMBO_GAP,
+      savour: sav, combo: S.combo, lastSense: S.lastSense || null, comboLive: S.lastCatchT != null && S.t - S.lastCatchT <= COMBO_GAP,
       comboLeft: S.lastCatchT != null ? Math.max(0, COMBO_GAP - (S.t - S.lastCatchT)) : 0,
       points: S.points, sunset: S.ctx.sunset, lanternsOutAt: S.ctx.sunset + LANTERN_MIN,
       lanternsLit: lanternsLit(S), dark: S.t >= S.ctx.sunset, endAt: endLimit(S, P),

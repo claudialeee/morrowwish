@@ -85,7 +85,7 @@ const T={
   inviteGoal:{en:'Be there and stay a little.',zh:'到那里待一会儿。'},
   rw_zone:{en:'Opens {z}',zh:'开放：{z}'},rw_gear:{en:'Gives {g}',zh:'送你：{g}'},rw_postcard:{en:'A postcard',zh:'一张明信片'},rw_favour:{en:'A favour',zh:'一个人情'},rw_reveal:{en:'Shows you a hidden way',zh:'带你发现一条隐藏的路'},rw_secret:{en:'Shares a secret moment',zh:'分享一个秘密时刻'},
   // toasts
-  tSavoured:{en:'★ {m} +{p}',zh:'★ {m} +{p}'},tCombo:{en:'×{n} combo',zh:'连击 ×{n}'},tComboGap:{en:'Over an hour since your last moment: the combo starts over. Start the next one sooner to chain it.',zh:'离上一个时刻超过一小时，连击重新开始。下一个早点开始，才能连起来。'},tComboTip:{en:'Same sense again: the combo starts over. Follow a different sense next to chain it.',zh:'又是同一种感觉，连击重新开始。下一个换一种感觉，才能连起来。'},tNew:{en:'new',zh:'新'},
+  tSavoured:{en:'★ {m} +{p}',zh:'★ {m} +{p}'},tCombo:{en:'×{n} combo',zh:'连击 ×{n}'},chain:{en:'×{n} if next within {m} min · not {g}',zh:'{m} 分钟内换掉 {g} → ×{n}'},tComboGap:{en:'Over an hour and a half since your last moment: the combo starts over. Start the next one sooner to chain it.',zh:'离上一个时刻超过一个半小时，连击重新开始。下一个早点开始，才能连起来。'},tComboTip:{en:'Same sense again: the combo starts over. Follow a different sense next to chain it.',zh:'又是同一种感觉，连击重新开始。下一个换一种感觉，才能连起来。'},tNew:{en:'new',zh:'新'},
   tLost:{en:'You walked away from {m}',zh:'你走开了，错过了{m}'},aMoment:{en:'the moment',zh:'那个时刻'},
   tMeet:{en:'🤝 You met {p}',zh:'🤝 遇见了{p}'},tInviteDone:{en:'💬 {p}: so glad you came!',zh:'💬 {p}：你来啦，真好！'},
   tGear:{en:'{i} New: {g}',zh:'{i} 获得：{g}'},tZone:{en:'🗺️ {z} is open',zh:'🗺️ {z}开放了'},tReveal:{en:'🗺️ A hidden way opens',zh:'🗺️ 发现了一条隐藏的路'},
@@ -453,7 +453,7 @@ function updateHUD(){
   const set=(sel,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=h.querySelector(sel);if(e&&e.textContent!==txt)e.textContent=txt};
   set('.nz-clock-g',clockGlyph(v.t));set('.nz-clock-t',hm(v.t));
   set('.nz-ff',v.gazing&&!v.moving?'⏩×'+(ST.GAZE_BLANKET&&arr(P.gear).includes('blanket')?ST.GAZE_BLANKET:arr(P.gear).includes('blanket')?9:ST.GAZE||6):'');
-  set('.nz-pts','★ '+Math.round(v.points));set('.nz-combo',v.combo>1?'×'+v.combo:'');
+  set('.nz-pts','★ '+Math.round(v.points));set('.nz-combo',v.comboLive&&!(v.savour&&v.savour.id)?fmt('chain',{n:Math.min(v.combo+1,99),m:Math.max(1,Math.ceil(v.comboLeft||0)),g:v.lastSense?t('s_'+v.lastSense):''}):v.combo>1?'×'+v.combo:'');
   h.classList.toggle('night',v.t>=(c.sunset||1170));
   const ic=h.querySelector('[data-act="invite"]');if(ic){const done=!!S.inviteDone;ic.classList.toggle('done',done);let txt=(S.invite?(personById(S.invite.person)||{}).icon||'💬':'💬')+(done?'✓':'');if(!EMOJI)txt=deEmoji(txt)||'“'+(done?'✓':'');if(ic.firstChild&&ic.firstChild.textContent!==txt)ic.firstChild.textContent=txt}
   document.body.classList.toggle('nz-night',v.t>=(c.sunset||1170)+90);
@@ -506,7 +506,9 @@ function bindGame(){
 /* ---------- input ---------- */
 const heldDirs=[];let gazeKey=false,gazeBtn=false;
 function applyDir(){const d=heldDirs.length?heldDirs[heldDirs.length-1]:null;if(S&&S.dir!==d&&!(d===null&&S.dir==null))ST.setDir(S,d);else if(S&&d&&arr(S.path).length)ST.setDir(S,d)}
-function applyGaze(){if(!S)return;const on=gazeKey||gazeBtn;if(!!S.gazing!==on)ST.setGaze(S,on)}
+// Q2: when a savour completes, Sit and gaze stops (time ×6 would race through the combo window); press again to keep gazing
+let gazeLock=false;
+function applyGaze(){if(!S)return;if(!gazeKey&&!gazeBtn)gazeLock=false;const on=(gazeKey||gazeBtn)&&!gazeLock;if(!!S.gazing!==on)ST.setGaze(S,on)}
 function hold(k,on){
   if(!S||view!=='game'||modal)return;
   if(k==='gaze'){gazeBtn=on;applyGaze();if(on)noteGaze();return}
@@ -574,7 +576,7 @@ function onEvent(e){
     case 'focus':{const r=SENSE_NOTE[e.sense||senseOf(e.id)]||523.25;tone([r*0.75,r],160);break}
     case 'savourStart':{const r=SENSE_NOTE[senseOf(e.id)]||523.25;tone([r,r*1.25],120,true);ringQ=0}if(!U.hints[2])showHint(2);break;
     case 'savourLost':toast(fmt('tLost',{m:MOM[e.id]&&P.moments[e.id]!=null?mName(e.id):t('aMoment')}),'warn');break;
-    case 'savoured':{lastCaught={id:e.id,at:performance.now()};sfx('combo');
+    case 'savoured':{lastCaught={id:e.id,at:performance.now()};sfx('combo');if(gazeKey||gazeBtn){gazeLock=true;applyGaze()}
       if(e.comboBreak&&!U.hints['combo_'+e.comboBreak]){U.hints['combo_'+e.comboBreak]=1;persist();const k=e.comboBreak==='sense'?'tComboTip':'tComboGap';setTimeout(()=>toast(t(k)),2400)}
       toast(fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''})+(e.combo>1?' · '+fmt('tCombo',{n:e.combo}):'')+(e.first?' · '+t('tNew'):''),'catch');
       if(hintNow===2)doneHint(2);if(!U.hints[3])setTimeout(()=>showHint(3),1200);break}
@@ -734,7 +736,7 @@ function renderModal(){
 function renderTitle(){
   return '<section class="lw-panel lw-hero nz-hero"><img class="lw-backdrop" src="'+SCENE+'" alt="" aria-hidden="true"><div class="lw-hero-in">'+
     '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc(t('heroText'))+'</p>'+
-    '<ul class="lw-how"><li>'+esc('👃 🎵 ✨ '+(lang()==='zh'?'地图上的线索会慢慢变浓。':'Cues grow on the map. Follow one.'))+'</li><li>'+esc('🧘 '+(lang()==='zh'?'站着不动，或坐下看看，就能品味那一刻。':'Stand still, or sit and gaze, to savour a moment.'))+'</li><li>'+esc('🏮 '+(lang()==='zh'?'灯笼亮着的时候回家。':'Get home while the lanterns are lit.'))+'</li><li>'+esc('×2 '+(lang()==='zh'?'品味完一个，赶紧去品味另一种感觉（一小时内开始），连击就会涨。':'Savour a different sense next, starting within an hour, and the combo grows.'))+'</li></ul>'+
+    '<ul class="lw-how"><li>'+esc('👃 🎵 ✨ '+(lang()==='zh'?'地图上的线索会慢慢变浓。':'Cues grow on the map. Follow one.'))+'</li><li>'+esc('🧘 '+(lang()==='zh'?'站着不动，或坐下看看，就能品味那一刻。':'Stand still, or sit and gaze, to savour a moment.'))+'</li><li>'+esc('🏮 '+(lang()==='zh'?'灯笼亮着的时候回家。':'Get home while the lanterns are lit.'))+'</li><li>'+esc('×2 '+(lang()==='zh'?'品味完一个，一个半小时内去品味另一种感觉，连击就会涨。分数旁的小标签会倒计时。':'Savour a different sense next, starting within an hour and a half, and the combo grows. The chip by your score counts down.'))+'</li></ul>'+
     '<div class="lw-actions">'+btn('start',P?fmt('cont',{d:P.dayIndex+1}):t('start'),'primary')+(P?btn('journal',t('journalBtn')):'')+'</div></div></section>';
 }
 function setChrome(){
