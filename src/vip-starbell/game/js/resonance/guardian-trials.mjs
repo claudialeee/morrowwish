@@ -3,6 +3,8 @@
 // Trial bests live in State.S.vipTrials and never touch the normal guardian best (vipGuardianBells).
 import {bonusChimes} from "./vip-chimes.mjs?v=vip-story-5";
 import {bossKey} from "./regional-bosses.mjs?v=vip-story-5";
+// Used only inside renderTrials (land-requests imports this module too; nothing here runs at load).
+import {trialRequests,readout as requestReadout,isClaimed,canClaim,openRequest,speaker} from "./land-requests.mjs?v=vip-story-5";
 export const GUARDIANS=Object.freeze(["harbor","tidecave","forest","forge","sky","library","starfall","mastery"]);
 export const GUARDIAN_NAMES=Object.freeze({harbor:["铃舌兽","Belltongue Beast"],tidecave:["学舌兽","Mockingtongue"],forest:["古根巨兽","Ancient Root Beast"],forge:["剪影兽","Shadow Beast"],sky:["裂风幻兽","Riftwind Wyrm"],library:["镜中幻灵","Mirror Wraith"],starfall:["星蚀幻灵","Eclipse Wraith"],mastery:["星轨大师","Orbital Master"]});
 // Story scenes whose completion means the guardian was beaten in an older save without a bell record.
@@ -93,11 +95,25 @@ export function startTrial(id,mod){
 }
 const bellText=n=>"●".repeat(n)+"○".repeat(3-n);
 // Bell Score section: one row per beaten guardian with today's modifier, its best and a start button.
+// The requests a Trial finishes, with their progress and a text button to the Requests tab.
+function renderTrialRequests(host,S,{node,button,tr:t}){
+ const rs=trialRequests(S);if(!rs.length)return;
+ const box=node("section","rb-dex-entry rb-trial-requests");box.dataset.trialRequests="true";
+ box.append(node("strong","",t("相关委托","Related request")));
+ for(const r of rs){
+  const who=speaker(r.npc),state=isClaimed(r.id,S)?t("已领取","Claimed"):canClaim(r,S)?t("可以领取 · "+r.chimes+" 铃音","Ready to claim · "+r.chimes+(r.chimes===1?" chime":" chimes")):requestReadout(r,S,t);
+  const p=node("p","",t(who[0]+"："+r.how[0],who[1]+": "+r.how[1]));const st=node("p","rb-note",state);st.dataset.trialRequest=r.id;
+  const acts=node("div","rb-bell-actions"),b=button(t("打开委托","Open Requests"),()=>openRequest(r.id));b.dataset.openRequest=r.id;acts.append(b);
+  box.append(p,st,acts);
+ }
+ host.append(box);
+}
 export function renderTrials(host,{node,button,stat,tr:t=tr}){
  const S=globalThis.State?.S;if(!S)return;
- const list=beatenGuardians(S),game=globalThis.__game;
- host.append(node("h3","",t("守卫试炼","Guardian Trials")),node("p","rb-note",t("打败过的守卫会再开一场试炼：同一场战斗，加一条规则，每天轮换。通过过的规则可以随时再选。每只星铃 1 铃音，每天都能再拿；三铃通过得 1 枚试炼印。","Guardians you've beaten reopen as Trials: the same fight with one extra rule that changes daily. Rules you've cleared can be picked any time. 1 chime per bell, again every day; a 3-bell clear earns a Trial Seal.")));
+ const list=beatenGuardians(S),game=globalThis.__game,head=node("h3","",t("守卫试炼","Guardian Trials"));head.dataset.trialsHead="true";
+ host.append(head,node("p","rb-note",t("打败过的守卫会再开一场试炼：同一场战斗，加一条规则，每天轮换。通过过的规则可以随时再选。每只星铃 1 铃音，每天都能再拿；三铃通过得 1 枚试炼印。","Guardians you've beaten reopen as Trials: the same fight with one extra rule that changes daily. Rules you've cleared can be picked any time. 1 chime per bell, again every day; a 3-bell clear earns a Trial Seal.")));
  const wallet=node("div","rb-inventory");wallet.append(stat(t("试炼印","Trial Seals"),trialSeals(S)));host.append(wallet);
+ renderTrialRequests(host,S,{node,button,tr:t});
  if(!list.length){host.append(node("p","rb-note",t("先打败一位守卫，试炼就会出现在这里。","Beat a guardian first and its Trial appears here.")));return;}
  if(game?.scene!=="map")host.append(node("p","rb-note",t("到大地图上才能开始试炼。","Head out to the map to start a trial.")));
  for(const id of list){

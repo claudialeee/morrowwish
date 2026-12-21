@@ -206,13 +206,22 @@ export function markRead(region,S=globalThis.State?.S){
 }
 
 // ---- presentation (helpers come from resonance-book: node, button, stat, tr, refresh) ----
+// Switches the open Book to a tab (ResonanceBook.select) and scrolls to `selector` there. False if the Book is closed.
+export function openBookAt(tab,selector){
+ if(!globalThis.ResonanceBook?.select?.(tab))return false;
+ const el=typeof document!=="undefined"?document.querySelector?.(selector):null;el?.scrollIntoView?.({block:"start"});return true;
+}
+export const openRequest=id=>openBookAt("requests",'[data-request="'+id+'"]');
+export const openTrials=()=>openBookAt("bellscore","[data-trials-head]");
+// Requests that a Guardian Trial finishes, in lands the story has reached (unreached lands stay unnamed).
+export const trialRequests=(S=globalThis.State?.S)=>REQUESTS.filter(r=>r.goal.kind==="trial"&&landReached(r.region,S));
 let page="requests";
 const CSS=".lr-land{margin:18px 0 6px}.lr-land h3{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px;margin:0 0 8px}.lr-land h3 small{font-weight:400;font-size:13px;color:#6b5d48}"+
  ".lr-card .lr-ask{font-size:14px;line-height:1.55;color:#3b3328}.lr-card .lr-progress{font-weight:600;color:#30484b}.lr-card .rb-action{min-height:44px;justify-self:start}.lr-claimed{font-weight:600;color:#4d6b3a}"+
  ".lr-letter{margin-top:10px;border:1px solid #c9ad74;border-radius:8px;background:#fffaf0;padding:0 13px}.lr-letter>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}"+
  ".lr-lines{display:grid;gap:6px;padding:4px 0 12px}.lr-lines p{margin:0;font-size:13px;line-height:1.6;color:#3b3328}.lr-remember article{margin:12px 0;padding:12px 13px;border:1px solid #c9ad74;border-radius:10px;background:#fffaf0}.lr-remember h3{margin:0 0 8px}";
 function style(){if(typeof document==="undefined"||!document.head||document.getElementById("lr-style"))return;const s=document.createElement("style");s.id="lr-style";s.textContent=CSS;document.head.append(s);}
-function readout(r,S,tr){
+export function readout(r,S,tr){
  const p=requestProgress(r,S),g=r.goal;
  if(g.kind==="guardian")return g.need>1?tr("最佳 "+p.have+"/"+g.need+" 铃","Best "+p.have+"/"+g.need+" bells"):p.done?tr("已击败","Defeated"):tr("还没击败","Not defeated yet");
  if(g.kind==="discovery")return tr("找到 "+p.have+"/"+p.need,"Found "+p.have+"/"+p.need);
@@ -256,6 +265,7 @@ export function renderRequests(host,h){
    card.append(node("strong","",tr(who[0],who[1])),node("p","lr-ask",tr("「"+r.ask[0]+"」","\u201c"+r.ask[1]+"\u201d")),node("small","",howText(r,S,tr)),node("p","lr-progress",readout(r,S,tr)));
    if(isClaimed(r.id,S))card.append(node("p","lr-claimed",tr("已领取 · "+r.chimes+" 铃音","Claimed · "+r.chimes+(r.chimes===1?" chime":" chimes"))));
    else{const b=button(tr("领取 · "+r.chimes+" 铃音","Claim · "+r.chimes+(r.chimes===1?" chime":" chimes")),()=>{if(claimRequest(r.id,S))refresh();else{globalThis.__game?.toast?.({zh:"没能领取，铃音没有变化。",en:"Couldn't claim; chimes unchanged."});refresh();}});b.dataset.claim=r.id;b.disabled=!canClaim(r,S);card.append(b);}
+   if(r.goal.kind==="trial"){const t=button(tr("打开守卫试炼","Open Guardian Trials"),openTrials);t.dataset.openTrials=r.id;card.append(t);}
    grid.append(card);
   }
   sec.append(grid);

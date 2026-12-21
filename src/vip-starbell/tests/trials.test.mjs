@@ -151,6 +151,28 @@ check('Bell Score lists one row per beaten guardian with a start button and seal
   globalThis.__game.scene='yard';const yard=el('div');T.renderTrials(yard,{node:el,button,stat,tr:(zh,en)=>en});
   assert.ok(all(yard).filter(n=>n.dataset.trialStart).every(b=>b.disabled),'garden: buttons disabled');globalThis.__game.scene='map';
 });
+check('Trials -> Requests: the Finish a Trial request shows its progress and a text button to the Requests tab.',()=>{
+  const button=(label,fn)=>{const b=el('button','rb-action',label);b.onclick=fn;return b;},stat=(k,v)=>el('span','',k+': '+v);
+  const draw=lang=>{const host=el('div');T.renderTrials(host,{node:el,button,stat,tr:(zh,en)=>lang==='zh'?zh:en});return all(host);};
+  const saved=S.resonance;
+  assert.ok(!draw('en').some(n=>n.dataset.trialRequests),'before Rootsleep is reached the request is not shown or named');
+  S.resonance={scene:'forest:R-02',completed:['forge:E-03']};
+  const trialsBefore=S.vipTrials;S.vipTrials={v:1,best:{},seals:0,sealed:{}};
+  let nodes=draw('en'),box=nodes.find(n=>n.dataset.trialRequests);
+  assert.ok(box,'related request block shown');
+  assert.ok(nodes.some(n=>n.textContent==='Rowan: Finish any Guardian Trial in Bell Score.'),'giver and goal');
+  assert.equal(nodes.find(n=>n.dataset.trialRequest==='forest-trial').textContent,'No Trial finished yet','progress before a Trial');
+  const link=nodes.find(n=>n.dataset.openRequest==='forest-trial');
+  assert.ok(link&&link.tag==='button'&&link.className==='rb-action'&&link.textContent==='Open Requests','44px Book text button');
+  const picked=[];globalThis.ResonanceBook={select:id=>(picked.push(id),true),close(){}};link.onclick();assert.deepEqual(picked,['requests'],'opens the Requests tab');
+  S.vipTrials.best['harbor:swift']=2;
+  assert.equal(draw('en').find(n=>n.dataset.trialRequest==='forest-trial').textContent,'Ready to claim · 2 chimes','a cleared Trial makes it claimable');
+  assert.equal(draw('zh').find(n=>n.dataset.trialRequest==='forest-trial').textContent,'可以领取 · 2 铃音');
+  assert.ok(draw('zh').some(n=>n.dataset.openRequest&&n.textContent==='打开委托'),'zh button');
+  S.vipRequests={v:1,claimed:['forest-trial'],read:[]};
+  assert.equal(draw('en').find(n=>n.dataset.trialRequest==='forest-trial').textContent,'Claimed');
+  delete S.vipRequests;S.vipTrials=trialsBefore;S.resonance=saved;
+});
 check('Result card lines show rule, best and seals.',()=>{
   const lines=T.resultLines({bossId:'harbor',trial:'swift',bells:{trial:{best:3,seals:2,sealGained:true,chimes:1}}});
   assert.deepEqual(lines,['Trial · Swift Bells · best 3/3','Trial Seals 2 (+1)','+1 chime']);

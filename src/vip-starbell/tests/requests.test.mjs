@@ -199,6 +199,18 @@ ok(btn('forest-roots').disabled&&!btn('forest-nap').disabled,'claim buttons enab
 ok(!btn('harbor-tide'),'claimed request shows no button');
 const bal=S.vipChimes.bal;btn('forest-nap').onclick();
 ok(S.vipChimes.bal===bal+3&&v.refreshed===1&&!btn('forest-nap'),'tapping Claim pays and redraws');
+{ // Requests -> Trials: the "Finish a Trial" card has a 44px text button that opens Bell Score's Trials.
+ const cards=flat(v.host).filter(e=>e.dataset.request);
+ const link=flat(v.host).filter(e=>e.tag==='button'&&e.dataset.openTrials);
+ ok(link.length===1&&link[0].dataset.openTrials==='forest-trial'&&link[0].className==='rb-action'&&link[0].textContent==='Open Guardian Trials','only the Trial request links to the Trials view, as a Book text button');
+ ok(flat(cards.find(c=>c.dataset.request==='forest-trial')).includes(link[0]),'the link sits on the Finish a Trial card');
+ const picked=[];globalThis.ResonanceBook={select:id=>(picked.push(id),true)};
+ link[0].onclick();ok(picked.join()==='bellscore','tapping it selects the Bell Score tab');
+ ok(mod.openRequest('forest-trial')===true&&picked.at(-1)==='requests','openRequest selects the Requests tab');
+ delete globalThis.ResonanceBook;ok(mod.openTrials()===false,'no open Book: the link does nothing');
+ ok(mod.trialRequests(S).map(r=>r.id).join()==='forest-trial'&&mod.trialRequests({resonance:story('harbor:H-01')}).length===0,'trialRequests lists reached lands only');
+ v=render('zh');ok(flat(v.host).some(e=>e.dataset.openTrials&&e.textContent==='打开守卫试炼'),'zh: 打开守卫试炼');v=render('en');
+}
 
 // 10. Ending: "What the six lands remember" collects earned letters and notes the rest gently.
 S.resonance={...story('epilogue:E-03'),completed:[...all],ambientDone:['jiedeng:maintain-lighthouse']};
@@ -219,6 +231,7 @@ ok(t.includes('翻开「六地记得你」'),'zh remember button');
 
 // 11. Wiring, art slot and hard rules.
 const book=read('js/resonance/resonance-book.mjs'),own=read('js/resonance/land-requests.mjs');
+ok(book.includes('select:id=>alive()&&select(id)'),'Book exposes select for the Trials/Requests links');
 ok(book.includes('["requests","委托","Requests"]')&&book.indexOf('["requests"')>book.indexOf('["bellscore"'),'Book tab next to Bell Score');
 ok(/import \{renderRequests,unseen as requestsUnseen\} from "\.\/land-requests\.mjs\?v=vip-story-5"/.test(book)&&book.includes('renderRequests(host,{node,button,stat,tr,refresh:')&&book.includes('else if(id==="requests")requests();')&&book.includes('requestsUnseen()'),'Book renders the tab and its marker');
 ok(own.includes('slotImage("letter-"+region')&&own.includes('import {slotImage} from "./vip-art-slots.mjs?v=vip-story-5"'),'letter art is a vip-art-slots slot (shows nothing until filled)');

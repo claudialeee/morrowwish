@@ -244,5 +244,5 @@ function install(){
   if(alive()){e.preventDefault();e.stopImmediatePropagation();dismiss()}
  },true);
 }
-window.ResonanceBook=Object.freeze({open,isOpen:()=>alive(),close:dismiss,canOpen:()=>installed&&!blocked()});
+window.ResonanceBook=Object.freeze({open,isOpen:()=>alive(),close:dismiss,canOpen:()=>installed&&!blocked(),select:id=>alive()&&select(id)});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
