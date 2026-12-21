@@ -338,11 +338,19 @@ check('Echo card: the finale lists every earned tone in one line (no choices); S
 }));
 check('Difficulty: a miss costs 6/6/9/12 by tier; a 80% player wins tier 1, a sloppy 50% or idle player loses it, a 90% player wins tier 3.',()=>{
  assert.deepEqual([...R.MISS_DMG],[6,6,9,12]);
- const play=(tier,acc,seed)=>{const s=R.createDuel({tier,seed,now:0}),rng=R.makeRng(seed*7+1),done=new Set();let t=0;
+ const play=(tier,acc,seed,mercy=0)=>{const s=R.createDuel({tier,seed,now:0,mercy}),rng=R.makeRng(seed*7+1),done=new Set();let t=0;
   while(!s.over&&t<400000){t+=8;R.tick(s,t);const p=s.phrase;if(!p||p.called<p.n)continue;for(let i=0;i<p.n;i++){const k=p.index+':'+i;if(done.has(k)||t<R.beatTime(p,i))continue;done.add(k);if(p.notes[i].kind==='note'&&rng()<acc)R.press(s,p.notes[i].rail,t+20);}}
   return s.win;};
  const wins=(tier,acc)=>{let w=0;for(let k=1;k<=12;k++)if(play(tier,acc,k))w++;return w;};
  assert.equal(wins(1,.8),12);assert.ok(wins(1,.5)<=2,'sloppy loses tier 1');assert.equal(wins(1,0),0,'idle loses');assert.equal(wins(3,.9),12);
+ // Mercy: each loss in a row takes 2 off a miss, floor 4. A sloppy player gets through; an idle one never does.
+ assert.deepEqual([0,1,2,3,4,9].map(m=>R.missDamage(3,m)),[12,10,8,6,4,4]);assert.deepEqual([0,1,5].map(m=>R.missDamage(2,m)),[9,7,4]);assert.deepEqual([0,1].map(m=>R.missDamage(1,m)),[6,4]);assert.equal(R.missDamage(0,3),4);
+ const mw=(tier,acc,m)=>{let w=0;for(let k=1;k<=12;k++)if(play(tier,acc,k,m))w++;return w;};
+ globalThis.__mercyTable=[[1,.5],[2,.55],[3,.55],[3,.6]].map(([t,a])=>[t,a,[0,2,4].map(m=>mw(t,a,m))]);
+ for(const [t,a,row] of globalThis.__mercyTable){assert.ok(row[2]>=row[0],'mercy never makes it harder');}
+ assert.ok(mw(3,.6,4)>=6,'tier 3 at 60% wins most tries once mercy hits the floor');
+ assert.equal(mw(3,0,9),0,'idle never wins, even at full mercy');assert.equal(mw(1,0,9),0);
 });
+if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

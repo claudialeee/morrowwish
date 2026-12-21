@@ -165,6 +165,14 @@ await check('Won verses stay won: after a lost verse 2 and Continue, the next tr
  assert.equal(D.verseResume(S,'guardian:library',[1,2,3]),null,'a full win clears the resume point');
  assert.equal(D.verseResume({},'guardian:library',[1,2,3]),null);assert.equal(D.verseResume(null,'k',[1,2]),null);
 });
+await check('Mercy carries over Continue: each lost try at the same verse passes a higher opts.mercy; a win clears it.',async()=>{
+ const S={},mk=()=>battleStub({libraryEncounter:{region:'forge',bossId:'forge',cleared:false},regionalCombat:{region:'forge'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ const run=async()=>{const e=fakeEngine(),b=mk();D.holdBattle(b);await D.runBattleDuel({battle:b},b,{getEngine:async()=>e,host:()=>null,State:{S,save(){}}});return e;};
+ let e=await run();assert.equal(e.calls[0].mercy,0);e.calls[0].onEnd({win:false,mercy:0,bells:0,stats:{},elapsed:5});
+ e=await run();assert.equal(e.calls[0].mercy,1);e.calls[0].onEnd({win:false,mercy:2,bells:0,stats:{},elapsed:5});
+ e=await run();assert.equal(e.calls[0].mercy,3,'in-duel retries count too');e.calls[0].onEnd({win:true,mercy:3,bells:1,stats:{},elapsed:5});
+ assert.equal(e.calls[1].mercy,0,'the next verse starts without mercy');assert.equal(D.mercyFor(S,'guardian:forge#0'),0,'a win clears it');
+});
 await check('Engine is looked up at call time from window.StarbellRingBack first.',async()=>{
  const eng=fakeEngine();globalThis.StarbellRingBack=eng;assert.equal(await D.loadEngine(),eng);delete globalThis.StarbellRingBack;
  globalThis.StarbellBellTones={equipped:()=>['tide','root','gale']};assert.deepEqual(D.loadout(),['tide','root']);delete globalThis.StarbellBellTones;

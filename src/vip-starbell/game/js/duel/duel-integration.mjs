@@ -85,6 +85,11 @@ export function verseResume(S,key,verses){const r=S&&typeof S==="object"?versePr
  return r&&r.verses===verses.join(">")&&r.i>0&&r.i<verses.length?{i:r.i,parts:r.parts.slice()}:null;}
 function keepVerses(S,key,verses,i,parts){if(!S||typeof S!=="object")return;let m=verseProgress.get(S);if(!m){m={};verseProgress.set(S,m);}
  if(i>0&&i<verses.length)m[key]={i,parts:parts.slice(),verses:verses.join(">")};else delete m[key];}
+// Mercy carries over a Continue: losses in a row on the same fight (and verse) lower its miss damage next time
+// (ring-back opts.mercy). Memory only, per save object. A win clears it.
+const mercyLosses=new WeakMap();
+export function mercyFor(S,key){return S&&typeof S==="object"?(mercyLosses.get(S)?.[key]|0):0;}
+function setMercy(S,key,n){if(!S||typeof S!=="object")return;let m=mercyLosses.get(S);if(!m){m={};mercyLosses.set(S,m);}if(n>0)m[key]=Math.min(9,n);else delete m[key];}
 export function mergeVerses(parts){
  const stats={};let t0=0;const chordAt=[];
  for(const r of parts){for(const [k,v] of Object.entries(r?.stats||{}))if(typeof v==="number")stats[k]=(stats[k]||0)+v;
@@ -247,8 +252,10 @@ export async function runBattleDuel(game,b,deps){
  const resume=verses.length>1?verseResume(S,plan.key,verses):null,first=resume?.i||0,parts=resume?.parts||[];
  if(resume)plan.resumedAt=first;
  const startVerse=i=>{const tier=verses[i];
-  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,...extra,
+  const mk=plan.key+"#"+i;
+  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,mercy:mercyFor(S,mk),...extra,
    onEnd:res=>{if(ended)return;parts.push(res||{});
+    if(res?.win)setMercy(S,mk,0);else if(!res?.skipped)setMercy(S,mk,(Number(res?.mercy)|0)+1);
     if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}
     if(res?.win&&verses.length>1)keepVerses(S,plan.key,verses,0,[]);
     onEnd(verses.length>1?mergeVerses(parts):res);}});};

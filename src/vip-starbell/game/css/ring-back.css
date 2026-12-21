@@ -135,3 +135,4 @@
 @media (prefers-reduced-motion:reduce){#sb-duel .sbd-fill,#sb-duel .sbd-rail,#sb-duel .sbd-dot{transition:none}}
 #sb-duel.paused .sbd-rails{opacity:.45}
 #sb-duel .sbd-status.paused{color:#9fd0ff}
+.sbd-end-gentle{font-size:.95rem;color:#ffe9b0;max-width:34ch;text-align:center;line-height:1.35}

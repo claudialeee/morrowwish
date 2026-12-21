@@ -18,6 +18,10 @@ export const WINDOW=Object.freeze({perfect:70,good:150,ignore:200});
 export const DMG=Object.freeze({perfect:10,good:6,chord:15,miss:12,crack:15,fake:8,tide:3,mirror:4});
 // A miss costs the cat more as the tiers rise: a ~70% player wins tiers 1-2, a sloppy or idle one loses tier 1.
 export const MISS_DMG=Object.freeze([6,6,9,12]);
+// Mercy: every loss in a row on the same fight takes 2 off the miss damage, down to MERCY_FLOOR. The foe never
+// takes damage without hits, so an idle player still cannot win; a sloppy one gets through in a few tries.
+export const MERCY_STEP=2,MERCY_FLOOR=4;
+export function missDamage(tier,mercy=0){const base=MISS_DMG[Math.max(0,Math.min(3,tier|0))]??6;return Math.max(Math.min(base,MERCY_FLOOR),base-MERCY_STEP*Math.max(0,Math.min(9,mercy|0)));}
 export const TONE_IDS=Object.freeze(["tide","root","lantern","gale","mirror","star"]);
 const LEN=[[3,3],[3,4],[4,5],[5,6]];
 const SPEED_UP=1.12,ROOT_SLOW=.9;
@@ -125,11 +129,11 @@ export function bellsFor(stats,win){
 // {type:"tap",rail,ignored:true} {type:"chord",dmg} {type:"phraseEnd",chord} {type:"end",win}
 // {type:"tone",tone,value?,once?} whenever an equipped tone actually changes something (the view's cue).
 // opts.toneCap lifts the 3-tone cap (finale only); opts.once makes every tone fire at most once in the duel.
-export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false}={}){
+export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0}={}){
  tier=Math.max(0,Math.min(3,tier|0));
  const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
  const cap=toneCap==null||!Number.isFinite(Number(toneCap))?3:Math.max(0,Math.min(TONE_IDS.length,Number(toneCap)|0));
- const s={tier,loadout:new Set([...new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)))].slice(0,cap)),once:!!once,spent:new Set(),rng:makeRng(seed),
+ const s={tier,mercy:Math.max(0,mercy|0),loadout:new Set([...new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)))].slice(0,cap)),once:!!once,spent:new Set(),rng:makeRng(seed),
   foeMax,foeHp:foeMax,catMax:CAT_HP,catHp:CAT_HP,index:-1,phrase:null,nextT0:now+lead,
   speedNext:false,rootNext:false,chords:0,over:false,win:null,startT:now,lastT:now,chordAt:[],
   stats:{perfect:0,good:0,miss:0,chords:0,fakesSkipped:0,fakesHit:0,cracksSkipped:0,cracksHit:0,hpLeftPct:100}};
@@ -173,7 +177,7 @@ function miss(s,i,ev){
  const p=s.phrase,rail=p.notes[i].rail;
  if(has(s,"gale")&&!p.forgiven){p.forgiven=true;p.results[i]="forgiven";ev.push({type:"judge",i,rail,result:"forgiven"});fire(s,ev,"gale");return;}
  p.results[i]="miss";p.clean=false;s.stats.miss++;
- const dmg=MISS_DMG[s.tier]??DMG.miss;
+ const dmg=missDamage(s.tier,s.mercy);
  ev.push({type:"judge",i,rail,result:"miss",hurt:dmg});hurtCat(s,dmg,ev);
 }
 function resolveTrick(s,i,hit,ev){
@@ -241,7 +245,7 @@ export function press(s,rail,now){
  hitFoe(s,dmg,ev);
  return ev;
 }
-export function resultOf(s){return{win:!!s.win,bells:bellsFor(s.stats,!!s.win),stats:{...s.stats},chordAt:[...(s.chordAt||[])],elapsed:Math.max(0,((s.lastT||0)-(s.startT||0))/1000)};}
+export function resultOf(s){return{win:!!s.win,mercy:s.mercy|0,bells:bellsFor(s.stats,!!s.win),stats:{...s.stats},chordAt:[...(s.chordAt||[])],elapsed:Math.max(0,((s.lastT||0)-(s.startT||0))/1000)};}
 
 // ---------------------------------------------------------------- view (browser only below)
 const zh=()=>globalThis.window?.MorrowwishI18n?.get?.()==="zh";
@@ -254,7 +258,7 @@ const T={
  fakeHit:["假音！它回血了","Fake! It healed"],crackHit:["裂音！好疼","Cracked! Ouch"],skipped:["躲开","Dodged"],
  hintFake:["低沉的假音别跟着敲","Don't follow the low fake note"],hintCrack:["裂音别敲，跳过它","Skip the cracked note"],
  hintSpeed:["这句之后会加快","The next phrase is faster"],
- win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],retry:["再试","Retry"],paused:["暂停中","Paused"],
+ win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],retry:["再试","Retry"],gentle:["再试时铃声会放轻：失误伤害 {a} → {b}","Next try is gentler: a miss hurts {a} → {b}"],paused:["暂停中","Paused"],
  stats:["完美 {p} · 不错 {g} · 失误 {m} · 和弦 {c}","Perfect {p} · Good {g} · Miss {m} · Chords {c}"],
  bells:["铃","bells"],
  tones:TONE_NAMES
@@ -290,7 +294,7 @@ export function startDuel(opts={}){
  const foe=opts.foe||{name:["回声","Echo"]};
  const foeName=Array.isArray(foe.name)?tr(foe.name):String(foe.name||"");
  const tier=Math.max(0,Math.min(3,opts.tier|0));
- let seed=Number.isFinite(opts.seed)?opts.seed:(Date.now()&0xffffff),attempts=1;
+ let seed=Number.isFinite(opts.seed)?opts.seed:(Date.now()&0xffffff),attempts=1,mercy=Math.max(0,opts.mercy|0);
  let s=null,last=0,raf=0,ended=false,unlocked=false,paused=false,seenTricks=new Set(),loadout=opts.loadout||[],setupOpen=false;
  const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
 
@@ -444,21 +448,22 @@ export function startDuel(opts={}){
   const h=el("div","sbd-end-title",res.win?tr(T.win)+" · "+"●".repeat(res.bells)+"○".repeat(3-res.bells):tr(T.lose));
   const st=el("div","sbd-end-stats",tr(T.stats,{p:s.stats.perfect,g:s.stats.good,m:s.stats.miss,c:s.stats.chords}));
   const row=el("div","sbd-end-row");
+  const a=missDamage(tier,mercy),b2=missDamage(tier,mercy+1),gentle=!res.win&&b2<a?el("div","sbd-end-gentle",tr(T.gentle,{a,b:b2})):null;
   if(!res.win){const rb=el("button","sbd-btn sbd-retry",tr(T.retry));rb.type="button";rb.addEventListener("click",retry);row.appendChild(rb);}
   if(!res.win&&Array.isArray(opts.skip)){const sb=el("button","sbd-btn sbd-skip",tr(opts.skip));sb.type="button";sb.addEventListener("click",()=>finish({...res,skipped:true}));row.appendChild(sb);}
   const cb=el("button","sbd-btn sbd-continue",tr(T.cont));cb.type="button";cb.addEventListener("click",()=>finish(res));row.appendChild(cb);
-  endCard.append(h,st,row);endCard.classList.add("show");root.classList.add("ended");
+  endCard.append(h,st,...(gentle?[gentle]:[]),row);endCard.classList.add("show");root.classList.add("ended");
   setStatus("", "");
   (res.win?cb:row.firstChild).focus?.({preventScroll:true});
  }
  function begin(){
-  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once});
+  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy});
   seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two");
   dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=tr(T.line);line.classList.remove("hint");
   renderChips();bars();
   if(handleObj)handleObj.state=s;
  }
- function retry(){attempts++;seed=(seed+7919)>>>0;begin();}
+ function retry(){attempts++;mercy++;seed=(seed+7919)>>>0;begin();}
  function finish(res){
   if(ended)return;
   const out={...res,retry:attempts>1};
