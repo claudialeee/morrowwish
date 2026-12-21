@@ -8,7 +8,7 @@
 // No art: text, borders and layout only.
 
 export const CLASSIC_KEY="sb-vip-classic";
-export const ENGINE_URL="./ring-back.mjs?v=vip-duel-5";
+export const ENGINE_URL="./ring-back.mjs?v=vip-duel-6";
 export const OPENING_FOE=Object.freeze({name:["星铃的回声","The Starbell's echo"]});
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
 export const OPENING_LINE=Object.freeze(["铃响了，把它敲回去。","The bell rings. Ring it back."]);
