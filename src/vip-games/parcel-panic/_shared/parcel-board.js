@@ -315,7 +315,7 @@ function createMode(api){
   },
   get sim(){return sim;},
   // Tap points in canvas pixels, for the play tests.
-  get layout(){const g=G();return{w:g.w,h:g.h,dock:[0,1,2].map(i=>dockCenter(g,i)),shelf:[g.shelf[0]+g.shelf[2]/2,g.shelf[1]+g.shelf[3]/2],send:[0,1,2].map(i=>{const b=sendBox(g,i);return[b[0]+b[2]/2,b[1]+b[3]/2];}),zones:zones(g)};}
+  get layout(){const g=G();return{w:g.w,h:g.h,dock:[0,1,2].map(i=>dockCenter(g,i)),shelf:[g.shelf[0]+g.shelf[2]/2,g.shelf[1]+g.shelf[3]/2],send:[0,1,2].map(i=>{const b=sendBox(g,i);return[b[0]+b[2]/2,b[1]+b[3]/2];}),zones:zones(g),choice:sim.state.choice&&sim.state.phase==="break"?choiceRows(g).map(([a,b])=>[g.w/2,(a+b)/2]):null};}
  };
 }
 function resultText(lang){
