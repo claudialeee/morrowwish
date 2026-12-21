@@ -192,6 +192,7 @@ try{
    const bb=await sb.boundingBox();check("grow days: the Show button is at least 44 px tall",bb&&bb.height>=44,JSON.stringify(bb));
    const t0=(await peek()).time;await sb.click();await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(200);
    const card=await page.textContent("#overlay");check("grow days: Show ends the day at once and the card grades it (order filled, the sulk breaks the no-sulk bonus: 2 stars)",t0>20&&/2 \/ 3 stars/.test(card),`timeLeft=${Math.round(t0)} card=${card.slice(0,160)}`);
+   const why2=await page.locator("#overlay .g-why").textContent().catch(()=>"");check("grow days: a missed bonus says why (sulks, feed spares just before they sulk)",/Bonus missed: \d+ sulks/.test(why2),why2);
    await page.click("#growToMap");await page.waitForTimeout(250);await page.click("#classicBtn");await page.waitForTimeout(250);await page.click("#start");await page.waitForTimeout(400);
    check("grow days: after leaving a grow day, no Show button lingers in a classic run",await page.locator("#showBtn").isHidden(),String(await page.locator("#showBtn").isVisible()));
    check("grow days: no page errors in the budget/Show run",!errors.length,errors.join("|"));});
@@ -218,6 +219,8 @@ try{
   await sec("unfilled, failed and water/bonus stars",async keep=>{const {ctx,page,errors}=await newPage({save:GS([2]),query:"&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await GD(page,"setRun",{bell:true});await page.waitForSelector("#growRetry",{timeout:5000}).catch(()=>{});const st=await page.evaluate(()=>window.__PA_DEBUG__.state());const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: Day 1 ending at the bell with the order unfilled gives 0 stars and says Not yet",st==="result"&&/0 \/ 3 stars/.test(card)&&/Not yet/.test(card),`state=${st} ${card.slice(0,120)}`);
+   const why=await page.locator("#overlay .g-why").textContent().catch(()=>"");
+   check("grow days: the failed card says why in one line (the bell rang with 8 feeds still to go on the fish marked →)",/bell rang with 8 feeds still to go/.test(why),why);
    check("grow days: a failed day never lowers the saved result",s.x?.grow?.days?.[0]===2,JSON.stringify(s.x?.grow?.days));
    await page.click("#growRetry");await page.waitForTimeout(200);await fillDay1(page);await GD(page,"setRun",{hearts:0});
    await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});const c2=await ovl(page);
