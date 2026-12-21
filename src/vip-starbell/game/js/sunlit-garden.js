@@ -41,7 +41,9 @@
   function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;ringGardenCompass(p.x,p.y);if(game.worldDialogueOpen?.())return false;if(!walkGardenExit())return crossGardenExit();const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()){game._yardArrival=null;crossGardenExit();}},GATE_WALK_MS);return true;}
   // A long quest walk to the gate is cut short: after this the cat goes straight through.
   const GATE_WALK_MS=2200;
-  function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(hit&&!game.worldDialogueOpen?.())ringGardenCompass(hit.x,hit.groundY);return approachHomeNpc(id);}
+  function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(hit&&!game.worldDialogueOpen?.())ringGardenCompass(hit.x,hit.groundY);if(approachHomeNpc(id))return true;
+    // The cat is busy (resting, a garden task) and cannot walk: talk from here instead of only pointing.
+    if(!active||game?.scene!=='yard'||state()!==visitedState||game.worldDialogueOpen?.()||document.querySelector('.sg-discovery-choice')||!narrativeAdapter?.getHomeNpcs?.().some(n=>n.id===id))return false;narrativeAdapter.interactHomeNpc(id);return true;}
   function tryWalkExit(){const p=gardenExit(),cat=game?.yardPlayer?.();return !!(p&&cat&&Math.hypot(cat.x-p.x,cat.y-p.y)<12&&crossGardenExit());}
   // When the camera follows the cat on a phone, the gate can be past the screen edge. The marker then
   // waits at that edge with an arrow toward the gate (text only), clear of the quest bar and menus, and a

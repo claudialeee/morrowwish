@@ -29,6 +29,8 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   const {pickMarker:pick}=await import(base+'map-affordances.mjs');
   const a={k:'npc',t:'A',bubble:{},rect:{x:0,y:0,w:60,h:30},x:30,y:15,hit:22,main:false},b={k:'npc',t:'B',bubble:{},rect:{x:0,y:36,w:60,h:30},x:30,y:51,hit:22,main:true};
   ok(pick([a,b],30,33)?.t==='B','between two bubbles the main quest one answers');
+  const label={k:'chest',t:'Cache',rect:{x:0,y:30,w:60,h:20},x:200,y:200,r:10,hit:22,main:false};
+  ok(pick([label,b],30,40)?.t==='B','a side label overlapping the main bubble does not steal its tap');
 }
 
 // 2. The quest bar walks, then acts. Beside the target it acts at once; never while a dialogue or a duel is open.
@@ -54,11 +56,24 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   const at=id=>campaign.scenes.find(s=>s.id===id);
   ok(/mist is gathering/.test(at('harbor:H-03').lines.at(-1).text.en)&&at('harbor:H-04').requires[0]==='battle:chime-beast','H-03 ends naming the mist; H-04 opens with its duel');
   const chain=rt.slice(rt.indexOf(' const chainScenes='),rt.indexOf(' // Navigate to the next authored scene'));
-  ok(chain.includes('["harbor:H-04","forge:E-03","finale:B-01","finale:B-03"]'),'the chained scenes are the ones whose dialogue names the fight');
-  for(const id of ['harbor:H-04','forge:E-03','finale:B-01','finale:B-03'])ok(at(id).requires.some(op=>op.startsWith('battle:')),id+' has a duel');
+  const {CHAIN_FROM,chainArms}=await import(base+'vip-wayfinding.mjs');
+  ok(JSON.stringify(CHAIN_FROM)==='{"harbor:H-04":"harbor:H-03","forge:E-03":"forge:E-02","finale:B-01":"finale:B-01","finale:B-03":"finale:B-02"}','the chained scenes are the ones whose dialogue names the fight');
+  for(const [id,from] of Object.entries(CHAIN_FROM)){ok(at(id).requires.some(op=>op.startsWith('battle:')),id+' has a duel');ok(id===from||at(id).previous===from,from+' comes right before '+id);}
+  ok(/mist is gathering/.test(at('harbor:H-03').lines.at(-1).text.en)&&/huge shadow/.test(at('forge:E-02').lines.at(-1).text.en)&&/You ring, and I'll answer/.test(at('finale:B-02').lines.at(-1).text.en),'each namer\'s last line names the fight');
+  // Arming is behaviour, not text: only the frame where the story moved on from the naming dialogue, in the same save.
+  const S1={},S2={},f=(owner,id,pend)=>({owner,id,pend});
+  ok(chainArms(f(S1,'harbor:H-03',true),f(S1,'harbor:H-04',false)),'H-03 closing into H-04 arms the mist duel');
+  ok(chainArms(f(S1,'harbor:H-03',false),f(S1,'harbor:H-04',false)),'also when H-03 was already read to its end');
+  ok(!chainArms(f(S1,'harbor:H-04',false),f(S1,'harbor:H-04',false)),'staying in H-04 (a later chat, a lost duel) never arms it');
+  ok(!chainArms(null,f(S1,'harbor:H-04',false)),'a reload into H-04 never arms it');
+  ok(!chainArms(f(S2,'harbor:H-03',true),f(S1,'harbor:H-04',false)),'another save never arms it');
+  ok(chainArms(f(S1,'finale:B-01',true),f(S1,'finale:B-01',false)),'B-01 arms when its lines and choice are done');
+  ok(!chainArms(f(S1,'finale:B-01',false),f(S1,'finale:B-01',false))&&!chainArms(f(S1,'finale:B-01',false),f(S1,'finale:B-01',true)),'B-01 does not arm without finishing its dialogue');
+  ok(!chainArms(f(S1,'starfall:F-05',false),f(S1,'finale:B-01',true))&&!chainArms(f(S1,'forest:R-03',true),f(S1,'forest:R-04',false)),'other transitions never arm');
+  ok(/if\(dialoguePaused\(\)\)\{pointers\.clear\(\);drag=null;pinch=0;dragged=true;return;\}if\(armChain\(\)&&chainEncounter\(\)\)\{chainUntil=0;return;\}/.test(rt),'update() checks every frame it runs (it does not run under a story dialogue)');
+  ok(/if\(chainArms\(p,seen\)\)chainUntil=now\+1500;/.test(rt),'an armed chain waits up to 1.5 s for the cat to be free');
   ok(/if\(!explorer\.near\(p\)&&!\(explorer\.walk\(\.\.\.p\)&&explorer\.finishWalk\(\)\)\)return false;\n  requestBattle\(op,w\.location\);/.test(chain),'the cat steps to the guardian (no walk) and the usual battle request runs');
   ok(/if\(chained===key\)return false;/.test(chain)&&/hasPendingDialogue\(v\)/.test(chain),'once per scene, and only after the whole dialogue');
-  ok(/if\(dialoguePaused\(\)\)\{talkOpen=true;[^}]*return;\}if\(talkOpen\)\{talkOpen=false;chainUntil=performance\.now\(\)\+1500;\}if\(chainUntil&&performance\.now\(\)<chainUntil&&chainEncounter\(\)\)\{chainUntil=0;return;\}/.test(rt),'it fires when the dialogue closes (within 1.5 s, once the next scene is current)');
   // M-04 "distance": Luna's sprite leaves the central ruin after F-03's first line.
   ok(/function lunaLeftCamp\(v\)\{return v\.current\?\.id==="starfall:F-03"&&v\.cursor>=1&&State\.S\?\.resonance\?\.choices\?\.\["library:M-04"\]==="distance";\}/.test(rt)&&rt.includes(':lunaLeftCamp(v)?"muling":null)'),'distance: Luna is hidden from F-03 line 1 on');
 }
@@ -105,6 +120,16 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
     const again=bridge.enter('harbor');go(again);
     ok(!again.reward&&State.S.coins===25&&State.S.fish===2,'help: never paid twice');
     ok(bridge.homeQuest('harbor').repaired===true,'help: the harbor spot shows as done, so the repair reward cannot follow');
+  }
+  // A released save that picked "help" and repaired the harbor (paid then) holds the letter with no granGift: never paid again.
+  {
+    const {State,bridge}=world('listen');
+    const r0=bridge.enter('harbor');go(r0);
+    const story=State.S.resonance,e=makeEngine(campaign,story);go(e.postgame(GRAN_LETTER,'postgame:repair-harbor'));
+    State.S.resonance=e.snapshot();State.S.resonance.choices['epilogue:E-02']='help';State.S.coins=25;State.S.fish=2;
+    ok(State.S.resonance.postgame.includes(GRAN_LETTER)&&State.S.resonance.granGift===undefined,'released repair: letter held, no grant mark');
+    const r=bridge.enter('forest');go(r);
+    ok(!r.reward&&State.S.coins===25&&State.S.fish===2,'released repair: no second payment');
   }
   // listen: nothing is paid on entry; the repair path marks the reward paid too.
   {

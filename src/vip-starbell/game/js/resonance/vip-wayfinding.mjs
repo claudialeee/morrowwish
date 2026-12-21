@@ -49,6 +49,11 @@ export function puzzleRating(sp){
  const top=Math.max(prev,r.bells);
  return {bells:r.bells,text:["星铃评价："+names[r.bells]+"铃 · "+r.unit[0]+" "+r.count+" 次"+(prev?" · 最佳 "+names[top]+"铃":""),"Starbell rating: "+r.bells+"/3 · "+r.count+" "+(r.count===1?r.unit[1].replace(/s$/,""):r.unit[1])+(prev?" · best "+top+"/3":"")]};
 }
+// A dialogue that names the fight opens it (world-runtime chainEncounter). Each chained scene maps to the scene whose
+// dialogue names it. The chain arms only on the frame where the story moved on from that dialogue, seen by the same save:
+// into the chained scene from its namer, or (B-01 names its own fight) from lines pending to lines done.
+export const CHAIN_FROM=Object.freeze({"harbor:H-04":"harbor:H-03","forge:E-03":"forge:E-02","finale:B-01":"finale:B-01","finale:B-03":"finale:B-02"});
+export function chainArms(prev,next){return !!(prev&&next&&prev.owner===next.owner&&CHAIN_FROM[next.id]===prev.id&&(prev.id!==next.id||prev.pend&&!next.pend));}
 // Golden echo from the hero toward the objective: a dotted trail, a travelling spark and rings on the target.
 // bold thickens the trail where the art is busy and seen small, such as the atlas on a phone.
 export function compassPaint(c,from,to,W,H,t,bold=1){
