@@ -34,7 +34,7 @@ function enter(){attempts++;window.__MWMiniActive=true;document.documentElement.
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;document.documentElement.classList.remove("fd-running");const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";
-const finalScore=Math.floor(score),lvl=window.__fdModeName?.()==="levels",played=id==="flip-dash"&&window.mwFlipRun?window.mwFlipRun.seconds:seconds;paintResult=()=>{const resultZh=language()==="zh",score=finalScore;
+const finalScore=Math.floor(score),lvl=window.__fdModeName?.()==="levels",played=lvl?(window.__flipDashLevels?.timeText?.()??seconds):id==="flip-dash"&&window.mwFlipRun?window.mwFlipRun.seconds:seconds;paintResult=()=>{const resultZh=language()==="zh",score=finalScore;
 extras.querySelector("#lab-meta").textContent=lvl?(resultZh?played+" 秒":played+"s PLAYED"):resultZh
  ?played+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"本局挑战")
  :played+"s PLAYED  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):"TODAY'S CHALLENGE");
@@ -321,8 +321,11 @@ function prep(lv){
  }
  for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts","bosses"])W[k].sort(byX);
  for(const k of ["plats","lasers","boosts"])W.maxW[k]=W[k].reduce((m,o)=>Math.max(m,o.w),0);
- // A boss counts the n laser gates at or after its marker.
- for(const b of W.bosses){b.gates=W.lasers.filter(l=>l.x>=b.x).slice(0,b.n);b.n=b.gates.length||b.n;}
+ // A boss stretch is the n laser beams at or after its marker (n in the level data counts beams). The meter counts
+ // gates: beams at the same x are one gate, passed once the runner is past its widest beam.
+ for(const b of W.bosses){const gates=[];
+  for(const l of W.lasers.filter(l=>l.x>=b.x).slice(0,b.n)){const o=gates.find(o=>o.x===l.x);if(o)o.end=Math.max(o.end,l.x+l.w);else gates.push({x:l.x,end:l.x+l.w});}
+  b.gates=gates;b.n=gates.length||b.n;}
  return W;}
 function fresh(W){return{t:0,dist:0,y:FLOOR,vy:0,dir:1,g:"f",gp:-1,boostT:0,shield:0,invuln:0,sg:W.stars.map(()=>0),hg:W.shields.map(()=>0),
  got:0,shieldTouched:false,dead:"",cleared:false,flips:0,ba:-1,bl:0,bd:0};}
@@ -369,7 +372,7 @@ function step(S,W,dt,flip,ev){
   if(RX<=l.x+l.w+LHIT&&laserPhase(l,t1).fire&&rectGap(RX,y,l.x,l.y0,l.x+l.w,l.y1)<LHIT){hurt(S,"laser",ev);if(S.dead)return;}}
  // Boss stretch: it starts at its marker and counts down as the runner passes its gates.
  for(let i=0;i<W.bosses.length;i++){const b=W.bosses[i];if(S.bd&(1<<i)||RX<b.x)continue;
-  const left=b.n-b.gates.filter(l=>l.x+l.w<RX).length;
+  const left=b.n-b.gates.filter(o=>o.end<RX).length;
   if(S.ba!==i){S.ba=i;S.bl=left;if(ev)ev.push("boss");}else if(left<S.bl){S.bl=left;if(ev)ev.push("gate");}
   if(left<=0){S.bd|=1<<i;S.ba=-1;S.bl=0;if(ev)ev.push("boss-clear");}}
  if(S.dist>=W.length){S.cleared=true;if(ev)ev.push("finish");}
@@ -382,8 +385,11 @@ function skin(){const s=hub()?.skin?.(),id=s&&s.id||s;
  return FDGRAVITY_SKINS.find(k=>k.id===id)||s&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye)||FDGRAVITY_SKINS[0];}
 const nameOf=()=>W?L(W.lv.name?.en||W.lv.id||"LEVEL",W.lv.name?.cn||W.lv.name?.en||W.lv.id||"关卡"):"";
 const stars3=a=>a.map(v=>v?"★":"☆").join("");
-function status(){if(!S)return;info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+S.t.toFixed(1)+"s",
- "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+S.t.toFixed(1)+" 秒"));}
+// One rounded level time for every surface (canvas HUD, status line, result card, level-end, the card's meta line):
+// tenths, rounded up, so a time shown within the limit is always one that earned the time star, and over it never is.
+const tText=t=>(Math.ceil(t*10-1e-6)/10).toFixed(1);
+function status(){if(!S)return;info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+"s",
+ "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+" 秒"));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&S&&window.__fdModeName?.()==="levels")status();});
 function say(en,cn){toast={en,cn,life:1.4};}
 // Effects: the shared burst / winEffect / flash / shake, tone and vibrate, as the classic VIP game uses them.
@@ -397,14 +403,17 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="boss"){flash=Math.max(flash,.5);tone(660);say("LASER BOSS","激光首领");}
   else if(e==="gate")tone(880);
   else if(e==="boss-clear"){burst(480,268,"#ffe38a",30);flash=Math.max(flash,.5);tone(990);say("BOSS CLEARED","首领击破！");}
+  // A crash shakes and flashes here; its sound plays from finish() (the result card code above): studio audio's
+  // game-over notes through run_end, or tone(230) without studio audio, the same calls as a CLASSIC death.
   else if(e==="die"){shake=11;flash=1;}
  }}
-function end(){if(ended)return;ended=true;const tShow=Math.ceil(S.t*10-1e-6)/10,stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
+function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
-  finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars)+" · "+tShow.toFixed(1)+"s","第 "+(idx+1)+" 关通过 · "+stars3(stars)+" · "+tShow.toFixed(1)+" 秒"),next);}
+  finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
  else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
-window.__flipDashLevels={get state(){if(!S)return null;const RX=PX+S.dist,view=[];
+// timeText(t): the level time as every surface shows it (default: the current run's time).
+window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get state(){if(!S)return null;const RX=PX+S.dist,view=[];
   for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts"])for(let i=0;i<W[k].length;i++){const o=W[k][i],w=o.w||0;
    if(o.x+w<RX-PX-120||o.x>RX+1100)continue;const v={t:k==="blocks"?"block":k.slice(0,-1),x:o.x,sx:o.x-RX+PX,y:o.y};
    if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
@@ -439,6 +448,12 @@ draw(){
  const sxOf=x=>x-RX+HX,mapX=y=>lx+(y-126)*(rx-lx)/284;
  const at=(x,y)=>P?[mapX(y),960-sxOf(x)]:[sxOf(x),y];
  const on=(x,w=0)=>{const s=sxOf(x);return s+w>-90&&s<1050;};
+ // Scrolling labels (teaching lines, BOOST, FINISH) stop before they reach the runner: sideways once their left edge
+ // (width estimated as the art check does) is within 60 px of the runner x, upright once they are within 120 px of the
+ // runner row (Y 750). Upright, no object piece is drawn above the lane frames' top (Y 91, the stars/time row); a long
+ // beam or platform is shortened there instead (a clip would change the canvas state).
+ const TOP=91,NEAR=750-120,textW=(lab,z)=>[...lab].reduce((n,ch)=>n+(ch.charCodeAt(0)>=12288?1:.6),0)*z,
+  ahead=(x,lab,z)=>x-textW(lab,z)/2>PX+60;
  // Backdrop exactly as public/upgrade.js draws it.
  if(P){const g=c.createLinearGradient(0,0,0,960);g.addColorStop(0,"#352c63");g.addColorStop(1,"#7a5688");c.fillStyle=g;c.fillRect(0,0,540,960);glow(270,482,370,"#c7a9ef23");}
  else{bg("#101137","#202d5b");glow(490,265,320,"#676eff22");}
@@ -446,34 +461,41 @@ draw(){
   for(let i=0;i<15;i++){const y=120+((i*55+sec*155)%755+755)%755;line(x-42,y,x+42,y,"#ffffff1b",2);}}}
  else{box(0,77,960,15,"#79ecff",6);box(0,455,960,15,"#79ecff",6);
   for(let i=0;i<17;i++){const x=(i*88-sec*140%1000+1000)%1000;line(x,97,x+40,97,"#85e9ff35",4);line(x,450,x+40,450,"#85e9ff35",4);}}
+ // Upright: the public rail template along the ceiling and the floor (the sideways rails at y 77 and 455, mapped to X
+ // like the runner), the full height of the lane frames, so the board reads as one track between two rails the runner
+ // lands on. The public backdrop itself, lane frames included, stays as it is (a lane-free one is in PROMPTS.md).
+ if(P)for(const y of [77,455])box(mapX(y),91,15,794,"#79ecff",6);
  // Boost stretches: the public rail dashes, set close together over the stretch, with a text label.
  for(const b of W.boosts){if(!on(b.x,b.w))continue;
-  for(let x=b.x;x<b.x+b.w-20;x+=60){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);line(X1,Y,X1,Y-40,"#85e9ff35",4);line(X2,Y,X2,Y-40,"#85e9ff35",4);}
+  for(let x=b.x;x<b.x+b.w-20;x+=60){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);if(Y-40>=TOP){line(X1,Y,X1,Y-40,"#85e9ff35",4);line(X2,Y,X2,Y-40,"#85e9ff35",4);}}
    else{const s=sxOf(x);line(s,97,s+40,97,"#85e9ff35",4);line(s,450,s+40,450,"#85e9ff35",4);}}
-  const [bx,by]=at(b.x+b.w/2,P?268:112);if(!P||by>130&&by<830)txt(bx,by,L("BOOST","加速"),16,"#e0faff");}
+  const [bx,by]=at(b.x+b.w/2,P?268:112),lab=L("BOOST","加速");if(P?by>130&&by<NEAR:ahead(bx,lab,16))txt(bx,by,lab,16,"#e0faff");}
  // Platforms: a public rail segment (moving ones bob up and down).
  for(const p of W.plats){if(!on(p.x,p.w))continue;const yc=platY(p,sec);
-  if(P){const [X,Y]=at(p.x,yc);box(X-PH,Y-p.w,15,p.w,"#79ecff",6);}else box(sxOf(p.x),yc-PH,p.w,15,"#79ecff",6);}
+  if(P){const [X,Y]=at(p.x,yc),Yt=Math.max(TOP,Y-p.w);if(Y>Yt)box(X-PH,Yt,15,Y-Yt,"#79ecff",6);}else box(sxOf(p.x),yc-PH,p.w,15,"#79ecff",6);}
  // Laser gates: the #304 beam (warning pulse, then firing), across the gate's heights.
  for(const l of W.lasers){if(!on(l.x,l.w))continue;const ph=laserPhase(l,sec),s=sxOf(l.x);
-  const [X0,Y0]=at(l.x,l.y0),[X1]=at(l.x,l.y1),Yb=Y0-l.w,mid=(l.y0+l.y1)/2,[MX]=at(l.x,mid),MY=Y0-l.w/2;
+  const [X0,Y0]=at(l.x,l.y0),[X1]=at(l.x,l.y1),Yb=Math.max(TOP,Y0-l.w),mid=(l.y0+l.y1)/2,[MX]=at(l.x,mid),MY=Y0-l.w/2;
+  if(P&&Y0<=Yb)continue;
   c.save();
-  if(ph.fire){c.globalAlpha=.88;if(P){box(X0,Yb,X1-X0,l.w,"#ff4f74",20);box(X0,MY-9,X1-X0,18,"#fff0f4",9);}else{box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);box(s+l.w/2-8,l.y0,16,l.y1-l.y0,"#fff0f4",8);}}
+  if(ph.fire){c.globalAlpha=.88;if(P){box(X0,Yb,X1-X0,Y0-Yb,"#ff4f74",20);if(MY-9>=TOP)box(X0,MY-9,X1-X0,18,"#fff0f4",9);}else{box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);box(s+l.w/2-8,l.y0,16,l.y1-l.y0,"#fff0f4",8);}}
   else{c.globalAlpha=.22+.2*Math.abs(Math.sin(sec*14));
-   if(P)box(X0,Yb,X1-X0,l.w,"#ff4f74",20);else box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);
+   if(P)box(X0,Yb,X1-X0,Y0-Yb,"#ff4f74",20);else box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);
    c.globalAlpha=1;
-   if(P){txt(MX,MY,"!",34,"#ffe1e8");box(MX-40,MY+22,80*ph.left,6,"#ffd0dc",3);}
+   if(P){if(MY-17>=TOP){txt(MX,MY,"!",34,"#ffe1e8");box(MX-40,MY+22,80*ph.left,6,"#ffd0dc",3);}}
    else{txt(s+l.w/2,mid,"!",36,"#ffe1e8");box(s+l.w/2-40,mid+30,80*ph.left,6,"#ffd0dc",3);}}
   c.restore();}
- for(const o of W.blocks){if(!on(o.x))continue;const [x,y]=at(o.x,o.y);if(P){glow(x,y,58,"#fb648845");box(x-34,y-32,68,64,"#fe7297",10,"#ffb6c8");txt(x,y,"✦",28,"#4c163d");}
+ for(const o of W.blocks){if(!on(o.x))continue;const [x,y]=at(o.x,o.y);if(P&&y-58<TOP)continue;if(P){glow(x,y,58,"#fb648845");box(x-34,y-32,68,64,"#fe7297",10,"#ffb6c8");txt(x,y,"✦",28,"#4c163d");}
   else{glow(x,y,61,"#fb648850");box(x-27,y-43,54,86,"#fe7297",12,"#ffb6c8");txt(x,y,"✦",24,"#4c163d");}}
- for(let i=0;i<W.stars.length;i++){const s=W.stars[i];if(S.sg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);if(P){glow(x,y,32,"#ffe88a44");circ(x,y,15,"#ffce65");}else{glow(x,y,34,"#ffe88a44");circ(x,y,14,"#ffce65");}txt(x,y,"✧",24,"#fff");}
- for(let i=0;i<W.shields.length;i++){const s=W.shields[i];if(S.hg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);glow(x,y,40,"#8fe3ff55");c.lineWidth=4;c.strokeStyle="#bff2ff";c.beginPath();c.arc(x,y,17,0,TAU);c.stroke();circ(x,y,9,"#8fe3ff");}
+ for(let i=0;i<W.stars.length;i++){const s=W.stars[i];if(S.sg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);if(P&&y-32<TOP)continue;if(P){glow(x,y,32,"#ffe88a44");circ(x,y,15,"#ffce65");}else{glow(x,y,34,"#ffe88a44");circ(x,y,14,"#ffce65");}txt(x,y,"✧",24,"#fff");}
+ for(let i=0;i<W.shields.length;i++){const s=W.shields[i];if(S.hg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);if(P&&y-40<TOP)continue;glow(x,y,40,"#8fe3ff55");c.lineWidth=4;c.strokeStyle="#bff2ff";c.beginPath();c.arc(x,y,17,0,TAU);c.stroke();circ(x,y,9,"#8fe3ff");}
  // Teaching lines and the finish, text that scrolls with the course (kept off the HUD rows).
- for(const o of W.texts){if(!on(o.x))continue;const [x,y]=P?[270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];if(!P||y>130&&y<830)txt(x,y,L(o.en,o.cn),20,"#e0faff");}
+ // Sideways a line is drawn from when its left edge scrolls in (so a long line still has time to be read).
+ for(const o of W.texts){const lab=L(o.en,o.cn),[x,y]=P?[270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];
+  if(P?y>130&&y<NEAR:x-textW(lab,20)/2<990&&ahead(x,lab,20))txt(x,y,lab,20,"#e0faff");}
  {const fx=W.length+PX;if(on(fx)){const s=sxOf(fx);
-  for(let y=104;y<432;y+=64){if(P){const X=mapX(y);line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}
-  const [x,y]=P?[270,960-s-30]:[s,268];if(!P||y>130&&y<830)txt(x,y,L("FINISH","终点"),24,"#e0faff");}}
+  for(let y=104;y<432;y+=64){if(P){const X=mapX(y);if(920-s>=TOP)line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}
+  const [x,y]=P?[270,960-s-30]:[s,268],lab=L("FINISH","终点");if(P?y>130&&y<NEAR:ahead(x,lab,24))txt(x,y,lab,24,"#e0faff");}}
  // Runner and trail: the public template in the chosen colours.
  const [px,pyS]=P?[mapX(S.y),750]:[PX,S.y];
  if(P){glow(px,pyS,73,sk.glowP);circ(px,pyS,22,sk.body);circ(px+8,pyS-5,5,sk.eye);for(let i=0;i<3;i++)circ(px-28-i*15,pyS+(i%2?5:-5),4.5-i,sk.trail);}
@@ -483,16 +505,18 @@ draw(){
  const stLine=sec<6?L("TAP TO FLIP GRAVITY","点击翻转重力"):L("KEEP MOVING","继续前进");
  if(P)txt(270,46,stLine,19,"#f2eaff");
  else txt(480,36,stLine,20,"#e0faff");
- // HUD, text and the classic HUD bar only, clear of the status line and the ghost label. Sideways: stars and time
- // at the top right, level + progress at the bottom centre, boss meter bottom left, notices bottom right. Upright:
- // stars top left, time top right, then level, bar and boss meter in three separate rows under the lanes.
- const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=sec>W.limit,tStr=sec.toFixed(1)+" / "+W.limit+L("s"," 秒");
- const hx=P?270:480,hy=P?905:496,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
+ // HUD, text and the classic HUD bar only, clear of the status line. Sideways, all in the top band above the top rail
+ // (y < 77), so a 1280x860 desktop shows it all: level + progress bar and the boss meter top left (the BEST GHOST slot:
+ // ghost.js wraps only the classic mode object, so the ghost never shows in LEVELS), time and stars top right, notices
+ // under them. Upright (clear of the ghost label): stars top left, time top right, then level, bar and boss meter in
+ // three separate rows under the lanes.
+ const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
+ const hx=P?270:180,hy=P?905:22,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
  txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
  txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");
- if(S.ba>=0)txt(P?270:150,P?946:500,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
- if(toast){c.globalAlpha=Math.min(1,toast.life*2);txt(P?270:800,P?858:500,L(toast.en,toast.cn),P?18:17,"#bff2ff");c.globalAlpha=1;}
+ if(S.ba>=0)txt(P?270:180,P?946:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
+ if(toast){c.globalAlpha=Math.min(1,toast.life*2);txt(P?270:800,P?858:60,L(toast.en,toast.cn),P?18:17,"#bff2ff");c.globalAlpha=1;}
 }
 };};
 G["parcel-panic"]=()=>{
@@ -680,8 +704,10 @@ mode=G[id]();mode.init(1);document.getElementById("best").textContent=localStora
 // object); "levels" is the gravity levels factory. Switching back to classic does not re-init it: its init announces a
 // run start (FDVIP "start"), which would cost a daily attempt; start() inits it as before.
 // The how-to-play text follows the mode (start card and the "?" card); lang.js translates it through MORROW_ZH_STORIES.
-const FD_HOW_LEVELS="Tap or press Space to flip gravity: you fall to the floor or the ceiling, and a second tap in the air turns you back. Reach the finish. Each level has 3 stars: collect every star, never touch a shield, beat the time.";
-const FD_HOW_LEVELS_ZH="点击画面或按空格键翻转重力：你会落向地面或天花板，空中再点一下就能折返。跑到终点。每关 3 颗星：收集全部星星、不碰护盾、在限时内完成。";
+// Kept to about two lines on a 320 px phone, so PLAY LEVEL under the view switch is on the first screen; the start
+// card lists the three star goals of the chosen level right below.
+const FD_HOW_LEVELS="Tap or press Space to flip gravity; tap again in the air to turn back. Reach the finish.";
+const FD_HOW_LEVELS_ZH="点击或按空格键翻转重力，空中再点一下折返，跑到终点。";
 if(id==="flip-dash"){const modes={classic:mode,levels:G["flip-dash-levels"]()},classicDash=window.__flipDash,howClassic=document.body.dataset.instructions;let modeName="classic",classicRun=null;
  const zhStories=window.MORROW_ZH_STORIES||(window.MORROW_ZH_STORIES={});zhStories[FD_HOW_LEVELS]=FD_HOW_LEVELS_ZH;
  window.__fdMode=name=>{name=name==="levels"?"levels":"classic";if(running)return modeName;

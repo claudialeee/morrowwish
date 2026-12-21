@@ -20,6 +20,8 @@ const words=n=>isObj(n)?L(String(n.en||""),String(n.cn||n.en||"")):String(n||"")
 const nameOf=i=>{const v=levels()[i];return v?words(v.name)||String(v.id||""):"";};
 const idOf=i=>{const v=levels()[i];return v&&typeof v.id==="string"?v.id:"";};
 const secs=t=>{t=+t;return isFinite(t)?String(Math.round(t*10)/10):"?";};
+// A run's time as the engine shows it everywhere else (HUD, status line, the card's meta line): its timeText().
+const runSecs=t=>{t=+t;if(!isFinite(t))return "?";try{const e=window.__flipDashLevels;if(e&&typeof e.timeText==="function")return e.timeText(t);}catch(e){}return t.toFixed(1);};
 const starsIn=v=>{let n=0;for(const o of (v&&Array.isArray(v.objects)?v.objects:[]))if(o&&o.t==="star")n++;return n;};
 const starText=b=>(b[0]?"★":"☆")+(b[1]?"★":"☆")+(b[2]?"★":"☆");
 
@@ -179,7 +181,13 @@ function build(){
   F.setView&&F.setView(shownView());
   const u={};
   u.vs=F.panel("start","fd-view",1);u.vr=F.panel("result","fd-view-result",90);
-  u.sw=makeSwitch(u.vs);u.swR=makeSwitch(u.vr);u.note=el("div");u.vs.append(u.note);
+  u.sw=makeSwitch(u.vs);u.swR=makeSwitch(u.vr);
+  // PLAY LEVEL n right under the view switch, above the level grid, so a phone shows it on the first screen (the
+  // start card's own START GAME sits below the grid, goals and colours). It starts the selected level, as START GAME.
+  u.goRow=el("div");const gw=el("div","lab-buttons");gw.setAttribute("style",WRAP);u.goBtn=btn("lab-primary","flex:1 1 100%");
+  u.goBtn.onclick=()=>{if(F.running()||!ready())return;want=pick();replayView="";window.start&&window.start();};
+  gw.append(u.goBtn);u.goRow.append(gw);u.vs.append(u.goRow);
+  u.note=el("div");u.vs.append(u.note);
   u.st=F.panel("start","fd-levels",5);u.stHead=el("div");u.st.append(u.stHead);
   u.grid=makeGrid(u.st);u.stInfo=el("div");u.st.append(u.stInfo);
   u.skHead=el("div");u.st.append(u.skHead);u.sk=makeSkins(u.st);
@@ -206,7 +214,7 @@ function resultRows(){
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
  out.push((r.got[0]?"★ ":"☆ ")+g[0]+" ("+r.starsGot+"/"+r.starsTotal+")");
  out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
- out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+secs(r.time)+L(" S)"," 秒)"):""));
+ out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
  if(!r.cleared)out.push(L("Stars count only when you reach the finish.","到达终点才会计星。"));
  out.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
  out.push(L("TOTAL ★ ","总星数 ★ ")+r.total+"/"+maxStars());
@@ -225,6 +233,8 @@ function render(){
  const ok=ready(),v=view();
  rows(u.note,v==="levels"&&!ok?[L("LEVELS LOADING… CLASSIC PLAYS UNTIL THEY ARE READY","关卡加载中… 加载完成前开始的是经典模式")]
   :F.running()?[L("THE VIEW IS LOCKED DURING A RUN","比赛中不能切换玩法")]:[]);
+ u.goRow.hidden=shownView()!=="levels";
+ if(ok){const i=pick();setText(u.goBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));}u.goBtn.disabled=F.running();
  rows(u.stHead,[L("LEVELS · ★ ","关卡 · ★ ")+total()+"/"+maxStars(),L("TAP TO FLIP GRAVITY · TAP AGAIN IN THE AIR TO TURN BACK","点击翻转重力 · 空中再点一次可折返")]);
  if(ok){paintGrid(u.grid);rows(u.stInfo,startRows());}
  rows(u.skHead,skins().length?[L("RUNNER COLOURS","跑者配色")]:[]);paintSkins(u.sk);
@@ -234,7 +244,7 @@ function render(){
  u.map.hidden=!u.open;
  if(ok){paintGrid(u.gridR);const i=pick();rows(u.mapInfo,[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+" · "+starText(bestOf(idOf(i)))]);
   setText(u.playBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));u.playBtn.disabled=F.running();}
- paintReplay();paintBar();
+ paintReplay();paintBar();paintLeftovers();
 }
 
 // The bar above the board: in LEVELS one line replaces its other children (hidden, not removed); CLASSIC gets them back.
@@ -255,6 +265,22 @@ function paintBar(){
  if(barEl.parentNode!==g)g.prepend(barEl);
  if(barEl.hidden)barEl.hidden=false;
  for(const k of [...g.children])if(k!==barEl&&!k.hidden){k.hidden=true;hid.add(k);}
+}
+
+// Classic leftovers around a level run (Q1 item 6). In LEVELS the page root gets the class fd-view-levels, and the
+// index.html rules for it hide the SCORE/BEST chips (a level has no score), the badge teaser and the badge card
+// (classic-run badges and its "Run 0 pts · Personal best 0" line), and the classic subtitle ("Beat the daily
+// challenge"); CLASSIC shows them as before. The classic subtitle is hidden, not changed (lang.js keeps translating
+// it): a level-aware one (#fd-levels-sub) stands beside it in LEVELS only. Shared scripts are not edited, and their
+// own hidden states are left alone (CSS hides their nodes whenever they are added).
+const subEl=el("div","game-sub");subEl.id="fd-levels-sub";
+function paintLeftovers(){
+ const lv=shownView()==="levels",root=document.documentElement;
+ if(root.classList.contains("fd-view-levels")!==lv){if(lv)root.classList.add("fd-view-levels");else root.classList.remove("fd-view-levels");}
+ const sub=[...document.querySelectorAll(".game-sub")].find(e=>e!==subEl);
+ if(!lv||!sub){if(subEl.parentNode)subEl.remove();return;}
+ if(sub.nextElementSibling!==subEl)sub.after(subEl);
+ const n=levels().length;setText(subEl,L("Flip gravity. Clear "+n+" levels. Earn 3 stars on each.","翻转重力，闯过 "+n+" 关，每关争取 3 颗星。"));
 }
 
 F.levelsUI={view,setView,select,selectSkin,pick,total,best:bestOf,unlocked,skins:skinList,last:()=>last,render};

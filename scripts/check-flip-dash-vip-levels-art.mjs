@@ -19,11 +19,14 @@ import fs from 'node:fs';
 
 // Reviewed window properties and names for the levels factory, beyond what the public factory and the reviewed
 // classic VIP code use. Seeded with the contract names (GRAVITY-SPEC.md, Engine API); grow it after review.
+// Reviewed later: tText / timeText (the one rounded level time shown on every surface; text only); TOP NEAR textW
+// charCodeAt ch ahead lab Yt (labels stop before the runner, upright pieces culled or shortened at the lane frames' top).
 export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName'];
 export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
  cleared stars got total shieldTouched boss speed boost timeLimit length objects plat wall block star laser from w dy
  period y0 y1 on off phase body glow eye trail need starsGot starsTotal time
  ceil tShow __fdModeName
+ tText timeText TOP NEAR textW charCodeAt ch ahead lab Yt
  Array BLOCK_H BLOCK_W BOOST_T CEIL DEMO EDGE FLIPK FLOOR GRAV HIT HXe INVULN LHIT MX MY Number PH PXP R RX S
  SHIELD_R STAR_R String T VMAX W X X0 X1 X2 Y Y0 Yb acc all ba bd bl boostT boosts bosses bot0 bot1 break bx
  byX c0 c1 clone demo dist effects ended ev f find flip flipNow fresh fromAbove fromBelow fx gates glowP gp
@@ -139,8 +142,13 @@ export function runLevelsPass(d){
   return {...best,sims,ms:Date.now()-t0};}
 
  // One frame: backdrop first, then only allowed pieces.
+ // The original labels a levels text or bar may not overlap: the status line, and upright the BEST GHOST label.
+ // Sideways the BEST GHOST slot (170,37) is free in LEVELS: ghost.js wraps the draw() of the classic mode object only
+ // (the mode at its load), and FDVIP.ghostOff() is true in LEVELS, so the ghost and its label never show on a level
+ // run. The sideways levels HUD uses that top-left slot, because the bottom row (y~496-512) was below the fold on a
+ // 1280x860 desktop (Q1 fix list item 4). Upright the levels HUD does not use the slot, so it stays reserved.
  const RESERVED=P=>[{...boxOf({fn:'txt',args:P?[270,46,'TAP TO SWITCH LANES',19]:[480,36,'TAP TO FLIP GRAVITY',20]}),what:'status line'},
-  {...boxOf({fn:'txt',args:P?[270,105,'最佳纪录残影',13]:[170,37,'最佳纪录残影',13]}),what:'BEST GHOST'}];
+  ...(P?[{...boxOf({fn:'txt',args:[270,105,'最佳纪录残影',13]}),what:'BEST GHOST'}]:[])];
  const sum={frames:0,groups:{},pieces:new Set(),fx:{},runnerSkins:new Set(),styles:new Set()};
  const COLOR_ARG={glow:[3],box:[4,6],circ:[3],txt:[4],line:[4]};
  function check(g,pub,P,lang,where){
