@@ -84,7 +84,7 @@ const solveAll=()=>{
   localStorage.setItem('mw12:'+DATA.id+':'+DATA.role,JSON.stringify({v:2,unlocked:2,reveal:true,q}));
 };
 // English (what a translated page reports): reading text stays left-aligned.
-const englishAlign=reading=>{const h=document.documentElement,was=h.lang,els=[...document.querySelectorAll(reading)];if(getComputedStyle(els[0]||h).textAlign!=='justify')return {n:els.length,justified:-1};h.lang='en';const justified=els.filter(e=>getComputedStyle(e).textAlign==='justify').length;h.lang=was;return {n:els.length,justified};};
+const englishAlign=reading=>{const h=document.documentElement,was=h.lang,els=[...document.querySelectorAll(reading)];if(!els.length)return {n:0,justified:0};if(getComputedStyle(els[0]).textAlign!=='justify')return {n:els.length,justified:-1};h.lang='en';const justified=els.filter(e=>getComputedStyle(e).textAlign==='justify').length;h.lang=was;return {n:els.length,justified};};
 // Screenshot from the top of the page down to the end of the given block.
 const shoot=async(page,name,until)=>{
   const {w,h}=await page.evaluate(sel=>{const e=document.querySelector(sel)||document.querySelector('.wrap>.lead');return {w:innerWidth,h:Math.ceil(e.getBoundingClientRect().bottom+scrollY+24)};},until);
