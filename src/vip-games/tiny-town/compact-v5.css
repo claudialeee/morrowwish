@@ -892,9 +892,10 @@ body:has(#townInspector:not([hidden])) #mw-game-settings{visibility:hidden!impor
  :root:root:root .app .top-actions{flex-wrap:wrap!important;row-gap:4px!important}
  /* The board keeps 44 px plots: when the day's notes and cards grow, the page scrolls instead of shrinking the map. */
  :root:root:root .app .board{min-width:236px;min-height:236px}
- :root:root:root .app #mapWrap{min-height:248px}
  :root:root:root .app .stage>.panel:has(#mapWrap){min-height:260px}
  html:not(.mw-fs-active) .app .stage{flex:1 0 auto}
  html:not(.mw-fs-active) body:has(.app){overflow:visible}
  html:not(.mw-fs-active) .app{height:auto;min-height:calc(100dvh - 40px);overflow:visible}
+ /* A scrolling page keeps pop-ups and the info drawer on screen, not centred in the whole tall page. */
+ html:not(.mw-fs-active) .app .overlay,html:not(.mw-fs-active) .app #freedomModal,html:not(.mw-fs-active) .app .town-inspector{position:fixed}
 }
