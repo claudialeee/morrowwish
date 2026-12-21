@@ -169,7 +169,8 @@ for(let i=0;i<levels.length;i++){
    const e=r.end;
    if(!e||!e.cleared)fail(id,name+' path did not clear when replayed '+tag+' through the game factory ('+(r.finish?r.finish.msg:'no finish')+')');
    else if(name==='three'&&!(e.stars[0]&&e.stars[1]&&e.stars[2]))fail(id,'3-star path replayed '+tag+' through the game factory earned '+JSON.stringify(e.stars));
-   else if(Math.abs(e.time-res.S.t)>.02)fail(id,name+' replay '+tag+' time '+e.time+' differs from the solver '+res.S.t.toFixed(2));
+   // The game reports the time rounded up to 0.1 s (the result card shows the same number).
+   else if(Math.abs(e.time-Math.ceil(res.S.t*10-1e-6)/10)>1e-6)fail(id,name+' replay '+tag+' time '+e.time+' differs from the solver '+res.S.t.toFixed(2)+' rounded up to 0.1 s');
    else if(!r.finish||!r.finish.w)fail(id,name+' replay '+tag+' did not call finish(true)');}
  }
  if(process.env.FD_PATHS&&!three.fail)(globalThis.__paths||={})[id]=flipsOf(three.path);
