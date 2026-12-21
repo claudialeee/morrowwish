@@ -81,6 +81,7 @@ const V={
  kicker:L("平行人生 · 典藏版","ELSEWHERE · COLLECTOR'S EDITION"),
  atlas:L("人生图鉴","Life Atlas"),
  untouched:L("还没收下明信片：","No postcards yet: "),
+ earlier:L("以前在这里收下的明信片","Postcards from earlier visits"),
  locked:L("开局「%o」· 让%r比另外两项都多","Opening “%o” · end with more %r than either other strength"),
  thisLife:L("这一生的明信片","THIS LIFE'S POSTCARDS"),
  isNew:L("新收下一张！","New postcard!"),
@@ -299,14 +300,17 @@ function renderHome(){
  window.ElsewhereLife?.close();const lifeEl=$("#life");if(lifeEl){lifeEl.hidden=true;lifeEl.replaceChildren()}
  // Lives rebuilt as played stories keep their endings in their own save; the atlas counts both kinds.
  const lifeAlbum=id=>window.ElsewhereLife?.has(id)?window.ElsewhereLife.album(id,lang):null;
- const foundCount=id=>lifeAlbum(id)?.found??found(id).length,slots=id=>lifeAlbum(id)?.total??10;
+ // Postcards collected before a world became a played story stay in the atlas and in the count.
+ const foundCount=id=>lifeAlbum(id)?lifeAlbum(id).found+found(id).length:found(id).length,slots=id=>lifeAlbum(id)?lifeAlbum(id).total+found(id).length:10;
  const unlocked=META.reduce((n,m)=>n+foundCount(m.id),0),atlasTotal=META.reduce((n,m)=>n+slots(m.id),0);
  const untouched=META.filter(m=>!foundCount(m.id)).map(m=>esc(T(m.name)));
  const galleryHtml=META.map(m=>{
   const life=lifeAlbum(m.id);
-  if(life)return life.found?'<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+life.found+' / '+life.total+'</b></summary><div class="album-world-cards">'+life.items.map(x=>x.got?
+  if(life){const old=found(m.id).filter(n=>endingAt(m.id,n));if(!life.found&&!old.length)return "";
+   return '<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+foundCount(m.id)+' / '+slots(m.id)+'</b></summary><div class="album-world-cards">'+life.items.map(x=>x.got?
    '<div class="album-card"><span>'+esc(T(m.place))+(x.secret?' · ✦':'')+'</span><strong>'+esc(x.t)+'</strong>'+(x.stars?'<p>'+"★".repeat(x.stars)+'</p>':'')+'</div>':
-   '<div class="album-slot is-locked"><span>'+esc(T(m.place))+(x.secret?' · ✦':'')+'</span><small>'+esc(x.hint)+'</small></div>').join("")+'</div></details>':"";
+   '<div class="album-slot is-locked"><span>'+esc(T(m.place))+(x.secret?' · ✦':'')+'</span><small>'+esc(x.hint)+'</small></div>').join("")+
+   (old.length?'<p class="atlas-note">'+esc(T(V.earlier))+'</p>'+old.map(n=>'<div class="album-card"><span>'+esc(T(m.place))+' · '+(n===9?Qe("perfect"):('#'+String(n+1)))+'</span><strong>'+esc(T(endingAt(m.id,n)[0]))+'</strong><p>'+esc(T(endingAt(m.id,n)[1]))+'</p></div>').join(""):'')+'</div></details>'}
   const nums=found(m.id);
   if(!nums.length)return "";
   return '<details class="album-world"><summary><span>'+esc(T(m.name))+'</span><b>'+nums.length+' / 10 · '+esc(T(V.variants))+' '+variantsFound(m.id).length+' / 30'+sketchCount(m.id)+'</b></summary><div class="album-world-cards">'+(nums.includes(9)&&nums.length<10?'<p class="atlas-note">'+esc(T(Q.atlasStar))+'</p>':'')+Array.from({length:10},(_,n)=>{
@@ -316,7 +320,7 @@ function renderHome(){
   }).join("")+'</div></details>';
  }).join("")+(unlocked&&untouched.length?'<p class="atlas-untouched">'+esc(T(V.untouched))+untouched.join(lang==="zh"?"、":", ")+'</p>':"");
  // Sketches from worlds with no postcard yet (worlds with postcards show theirs in the slots above).
- const sketchOnly=META.filter(m=>!foundCount(m.id)&&!lifeAlbum(m.id)).flatMap(m=>sketchesFound(m.id).filter(n=>endingAt(m.id,n)).map(n=>'<p>'+esc(T(m.place))+' · '+esc(T(endingAt(m.id,n)[0]))+'<em class="sketch-caption">'+sketchText(m.id,n)+'</em><small>'+slotHint(m.id,n,false)+'</small></p>')).join("");
+ const sketchOnly=META.filter(m=>!foundCount(m.id)).flatMap(m=>sketchesFound(m.id).filter(n=>endingAt(m.id,n)).map(n=>'<p>'+esc(T(m.place))+' · '+esc(T(endingAt(m.id,n)[0]))+'<em class="sketch-caption">'+sketchText(m.id,n)+'</em><small>'+slotHint(m.id,n,false)+'</small></p>')).join("");
  const sketchHtml=sketchOnly?'<div class="album-sketches"><strong>'+esc(T(V.sketches))+'</strong>'+sketchOnly+'</div>':'';
  $("#home").innerHTML='<div class="intro"><span class="kicker">'+esc(T(V.kicker))+'</span><h1>'+Qe("hero")+'</h1><p>'+Qe("intro")+'</p><div class="intro-actions"><button class="big-btn" data-random>'+Qe("random")+' ↗</button><a class="soft-link" href="#lives">'+Qe("explore")+' ↓</a></div><small>'+Qe("tiny")+'</small><div class="home-audio">'+(window.DreamAudio?.controls()||"")+'</div></div><div class="life-grid" id="lives">'+META.map(m=>'<button type="button" class="life-card" data-world="'+m.id+'" style="--accent:'+m.color+'"><div class="card-image">'+art(m.id)+'</div><span class="place">'+esc(T(m.place))+'</span><strong>'+esc(T(m.name))+'</strong><span class="tease">'+esc(T(story(m.id).mystery))+'</span><span class="card-foot">'+esc(T(m.tag))+' <b>↗</b></span></button>').join("")+'</div><section class="album"><div class="album-head"><h2>'+esc(T(V.atlas))+'</h2><span>'+unlocked+' / '+atlasTotal+' '+Qe("saved")+'</span></div><div class="album-cards">'+(unlocked?galleryHtml:'<p>'+Qe("none")+'</p>')+sketchHtml+'</div><p class="case-gallery-note">'+Qe("galleryNote")+'</p></section><details class="vip-credits"><summary>'+esc(T(V.credits))+'</summary><p>'+creditsHtml()+'</p></details>';
  document.title=lang==="zh"?"平行人生 — Morrow Wish":"Elsewhere — Morrow Wish";window.DreamAudio?.sync();if(window.MWGamePix)closeToTop();

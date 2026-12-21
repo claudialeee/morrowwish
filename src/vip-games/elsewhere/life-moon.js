@@ -150,7 +150,7 @@ const SCENES={
   next:"nine"},
  nine:{place:s=>s.f.venue==="dome"?"domeShut":"ballroom",time:"21:00",act:3,
   lines:s=>{const v=s.f.venue;
-   if(v==="dome")return [[N,L("九点整。百叶窗「哐」地落下，穹顶一片漆黑。","Nine sharp. CLANG—the shutters drop and the dome goes dark.")],["kiki",L("又坏了？！","Broken again?!")],
+   if(v==="dome")return [[N,L("九点整。百叶窗「哐」地落下，穹顶一片漆黑。","Nine sharp. CLANG—the shutters drop and the dome goes dark.")],["kiki",L("怎么黑了？！","Why is it dark?!")],
     [N,L("头顶传来细密的噼啪声，像有人往铁皮上撒米。百叶窗一动不动。","Overhead, a fine pattering, like rice thrown on a tin roof. The shutters don't budge.")],
     [N,L("黑暗里，你看见克兰的脸垮了一下，像一个输了赌局的人。","In the dark you catch Crane's face fall, like a man who just lost a bet.")],[N,L("如果窗户关上了，相信它们。","If the windows close, trust them.")]];
    return [[N,L("九点整。岩层上方传来闷闷的噼啪声，宴会厅的灯晃了晃。","Nine sharp. A muffled pattering through the rock; the ballroom lights flicker.")]]
@@ -185,7 +185,7 @@ const SCENES={
   lines:[[N,L("贝尔太太一个人坐在吧台，点了「老样子」。酒保居然知道是什么。","Mrs. Bell sits alone at the bar and orders “the usual”. The barman somehow knows what that is.")]],
   choices:[
    {t:L("问她：您到底是谁？","Ask her: who are you, really?"),do:s=>{s.secret=true},
-    res:s=>[["bell",L("玛戈的老搭档。还有，今晚的匿名点评人。","Margot's old crewmate. And tonight's anonymous critic.")],
+    res:s=>[["bell",L("玛戈的老搭档——这座穹顶是我们俩一起造的。还有，今晚的匿名点评人。","Margot's old crewmate. We built this dome together. And tonight's anonymous critic.")],
      ["bell",L("她让我来看看，你会不会相信窗户。","She asked me to see whether you'd trust the windows.")]].concat(s.f.override?
      [["bell",L("你没有。你用钥匙把它们撬开了。可最后，你还是让每个人平安回了房间。","You didn't. You forced them open with the key. But in the end you got everyone safely to bed.")],
       [N,L("她递给你一张土星的明信片：「下次，相信窗户。——M」","She hands you a postcard from Saturn: “Next time, trust the windows. — M.”")]]:
@@ -201,7 +201,7 @@ const bellReady=s=>!s.f.incident&&["b1","b2","b3","b4"].filter(c=>has(s,c)).leng
 SCENES.gala.next=s=>s.f.venue==="dome"&&s.f.override?"crack":"nine";
 
 const ENDINGS=[
- {id:"five",stars:5,t:L("岩层下的五颗星","Five Stars Under the Rock"),hint:L("让艾拉站在你这边，让客人安全地看到地球，再拆穿克兰。","Keep Ella on your side, show the guests Earth safely, then see through Crane.")},
+ {id:"five",stars:5,t:L("岩层下的五颗星","Five Stars Under the Rock"),hint:L("让艾拉站在你这边，把她的地球直播搬进宴会厅，再拆穿克兰。","Keep Ella on your side, put her Earth stream in the ballroom, then see through Crane.")},
  {id:"quiet",stars:4,t:L("安静的一夜","A Quiet Night"),hint:L("拆穿克兰，但这一夜还不够完美。","Catch Crane, but the night isn't perfect.")},
  {id:"saved",stars:3,t:L("暂时平安","Saved, For Now"),hint:L("所有人都平安，克兰全身而退。","Everyone's safe. Crane walks.")},
  {id:"reopen",stars:3,t:L("重新开业","Grand Re-opening"),hint:L("穹顶裂了，真相没藏住。","The dome cracks. So does the cover-up.")},
@@ -235,7 +235,7 @@ function postcard(s,id){const P=(zh,en,lz,le)=>({t:L(zh,en),d:L(lz,le)});
   s.f.released?P("银河巡回舞会，从月球启航","The Galaxy's Traveling Gala Begins","那道裂纹成了酒店的标志。客人说这是全宇宙最惊险的舞会。","The crack becomes the hotel's logo. Guests call it the most thrilling gala in the galaxy."):
   P("地球是你的卧室夜灯","Earth as Your Bedroom Night-Light","百叶窗第二天早上才升起。你在套房里看了一整场地球日出。","The shutters lift next morning. You watch a whole Earthrise from your suite.");
  if(id==="saved")return P("环形蛋糕下的终身贵宾","Lifetime Guest of the Orbital Cake","克兰续订了九号套房。厨师在他的蛋糕上插了一根小钻头。","Crane renews Suite 9. The chef puts a tiny drill on top of his cake.");
- if(id==="reopen")return P("拥有一间永远温暖的月球海滩","A Forever-Warm Beach on the Moon","重建时，碎掉的穹顶改成了一片室内海滩。新玻璃，厚了三倍。","In the rebuild, the broken dome becomes an indoor beach. New glass, three times thicker.");
+ if(id==="reopen")return P("拥有一间永远温暖的月球海滩","A Forever-Warm Beach on the Moon",s.f.watched?"重建时，碎掉的穹顶改成了一片室内海滩。新玻璃，厚了三倍。":"重建时，裂开的穹顶改成了一片室内海滩。新玻璃，厚了三倍。",s.f.watched?"In the rebuild, the shattered dome becomes an indoor beach. New glass, three times thicker.":"In the rebuild, the cracked dome becomes an indoor beach. New glass, three times thicker.");
  return P("全宇宙最轻飘飘的泡泡派对","The Floatiest Bubble Party in the Universe","礼品店卖得最好的是泡泡机。至少，客人们还在笑。","The gift shop's best seller is a bubble machine. At least the guests are still laughing.")}
 // Shown after every ending, so a player who never caught Crane still learns the truth, and sees which clues pointed to it.
 const TRUTH=[

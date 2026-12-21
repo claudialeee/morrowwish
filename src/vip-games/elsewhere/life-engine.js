@@ -38,7 +38,7 @@ function enter(id){
   if(!saveData.found.includes(s.ending))saveData.found.push(s.ending);if(s.secret)saveData.secret=true;saveData.runs++;
   track("chapter_completed",{world:life.id,chapter:s.act});
   track("life_completed",{world:life.id,routeVector:s.picks.join("-"),outcome:s.ending});
-  track("ending_view",{world:life.id,lifeDirection:life.endings.findIndex(e=>e.id===s.ending)+1,routeVector:s.picks.join("-"),outcome:s.ending});fx("ending")}
+  track("ending_view",{world:life.id,lifeDirection:life.endings.findIndex(e=>e.id===s.ending),routeVector:s.picks.join("-"),outcome:s.ending});fx("ending")}
  persist();
 }
 const choicesOf=sc=>(val(sc.choices,s)||[]).map((c,i)=>({c,i})).filter(x=>!x.c.if||x.c.if(s));
@@ -150,14 +150,14 @@ function onClick(e){
 }
 let wired=false;
 function open(id,el,o={}){
- life=LIVES()[id];if(!life)return false;root=el;opts=o;saveData=load(id);
+ life=LIVES()[id];if(!life)return false;root=el;opts=o;clock=null;saveData=load(id);
  s=saveData.run&&life.scenes[saveData.run.at]?saveData.run:null;view="title";
  if(!wired){wired=true;document.addEventListener("click",onClick)}
  render();return true}
-function close(){clearTimeout(timer);watch?.disconnect();root=null}
+function close(){clearTimeout(timer);watch?.disconnect();clock=null;root=null}
 // For the home page's ending atlas: what this player has found in a life, read from its own save.
 function album(id,lg){const lf=LIVES()[id];if(!lf)return null;const d=load(id),pick=v=>Array.isArray(v)?v[lg==="zh"?0:1]:v;
- return {found:d.found.filter(x=>lf.endings.some(e=>e.id===x)).length+(d.secret?1:0),total:lf.endings.length+1,
+ return {found:lf.endings.filter(e=>d.found.includes(e.id)).length+(d.secret?1:0),total:lf.endings.length+1,
   items:lf.endings.map(e=>({t:pick(e.t),stars:e.stars,hint:pick(e.hint),got:d.found.includes(e.id)})).concat([{t:pick(lf.secret.t),hint:pick(lf.secret.hint),got:!!d.secret,secret:true}])}}
 window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,album,
  _:{use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},

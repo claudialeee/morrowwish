@@ -110,6 +110,9 @@ if(!JSON.stringify(LIFE.scenes.hale.lines).includes('anonymous critic'))fail('th
 {const free=fs.readFileSync('public/elsewhere/route-endings.js','utf8');const used=new Set();
  for(const st of [{f:{venue:'ball'}},{f:{venue:'dome'}},{f:{venue:'dome',released:true}},{f:{hurt:true}},{f:{}}])for(const id of ['five','quiet','saved','reopen','mine']){const pc=LIFE.postcard(st,id);if(!free.includes(pc.t[1])||!free.includes(pc.t[0]))fail('postcard title not from the free Moon endings: '+pc.t[1]);used.add(pc.t[1])}
  if(used.size<8)fail('postcards should reuse at least 8 of the 9 free Moon endings, got '+used.size)}
+// After evacuating, the dome only cracked: no "shattered" on that ending screen (epilogue or postcard).
+for(const [w,want] of [[false,/cracked/],[true,/shattered/]]){const st={f:{incident:true,watched:w}},txt=JSON.stringify([LIFE.postcard(st,'reopen'),LIFE.epilogue?LIFE.epilogue(st,'reopen'):[]]);
+ if(!want.test(txt)||(!w&&/shatter|碎/.test(txt)))fail('reopen text must match '+(w?'watching':'evacuating')+': '+txt.slice(0,200))}
 // A crack over the guests is something Crane tries to use; a near miss is argued, never ignored.
 s=tour([0, 0, 'dock',0,1,'leave','screen',0,'leave', 0, 0, 'c2','c3']);
 if(s.ending!=='saved'||!said(/My lawyers will call that a safety incident/)||said(/Lucky night/)||!said(/near miss/))fail('released crack must be claimed by Crane and argued as a near miss');
@@ -138,7 +141,7 @@ const views=events.filter(e=>e[0]==='chapter_view'),picks=events.filter(e=>e[0]=
 if(!views.length||!picks.length||endv.length!==done.length)fail('chapter_view, choice_made and ending_view must be sent like the dream lives');
 for(const [,d] of views)if(d.world!=='moon'||!(d.chapter>=1&&d.chapter<=4))fail('chapter_view payload');
 for(const [,d] of picks)if(d.world!=='moon'||!(d.chapter>=1&&d.chapter<=4)||!Number.isInteger(d.choice)||!/^\d+(-\d+)*$/.test(d.routeVector))fail('choice_made payload: '+JSON.stringify(d));
-for(const [,d] of endv)if(d.world!=='moon'||!(d.lifeDirection>=1&&d.lifeDirection<=5)||!/^\d+(-\d+)*$/.test(d.routeVector)||!['five','quiet','saved','reopen','mine'].includes(d.outcome))fail('ending_view payload: '+JSON.stringify(d));
+for(const [,d] of endv)if(d.world!=='moon'||!(d.lifeDirection>=0&&d.lifeDirection<=4)||!/^\d+(-\d+)*$/.test(d.routeVector)||!['five','quiet','saved','reopen','mine'].includes(d.outcome))fail('ending_view payload: '+JSON.stringify(d));
 // The home atlas shows the life's endings: album() counts only real endings plus the secret.
 {const store={'elsewhere_life_moon_v1':JSON.stringify({v:1,found:['five','mine','gone'],secret:true,runs:3,run:null})};
  ctx.localStorage={getItem:k=>store[k]??null,setItem(){}};
@@ -148,6 +151,13 @@ for(const [,d] of endv)if(d.world!=='moon'||!(d.lifeDirection>=1&&d.lifeDirectio
  if(!/atlasTotal/.test(dreams)||/' \/ 80'/.test(dreams))fail('home atlas must count the life endings instead of a fixed 80');}
 // A re-render keeps a running decision clock instead of restarting it.
 if(!/clock\.end-Date\.now\(\)/.test(eng))fail('timer must resume the remaining time on re-render');
+// Leaving the life drops the running clock, so coming back never times a choice out at once.
+if(!/function close\(\)\{[^}]*clock=null/.test(eng)||!/root=el;opts=o;clock=null;/.test(eng))fail('close()/open() must reset the decision clock');
+// Postcards from the free Moon dreams stay in the VIP atlas next to the life endings.
+if(!/lifeAlbum\(id\)\.found\+found\(id\)\.length/.test(dreams)||!/V\.earlier/.test(dreams))fail('old Moon postcards must still be counted and shown');
+// Text matches the route: nobody says "again" on opening day, the five hint names the stream.
+if(JSON.stringify(LIFE).includes('Broken again'))fail('Kiki cannot say "again": she never saw the 17:00 closure');
+if(!/stream/i.test(LIFE.endings.find(e=>e.id==='five').hint[1]))fail('the five hint must point at the stream');
 if(!eng.includes('"elsewhere_life_"+id+"_v1"'))fail('save key must be elsewhere_life_moon_v1');
 if(!dreams.includes('elsewhere_life_gallery_v5'))fail('old gallery key changed');
 for(const f of ['life-moon.js','life-engine.js','life-engine.css'])if(!new RegExp('/elsewhere/'+f.replace('.','\\.')+'\\?v=').test(page))fail('index.html must load '+f+' with a cache-buster');
