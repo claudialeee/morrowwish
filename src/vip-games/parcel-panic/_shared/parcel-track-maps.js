@@ -18,7 +18,7 @@ TRACK.MAPS=[
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:2.6,colours:[0,1,2],express:0.1,mystery:0,expressTime:14},spawns:["A"]},
+  parcels:{count:26,gap:2.8,colours:[0,1,2],express:0.1,mystery:0,expressTime:14},spawns:["A"]},
 
  {id:"m3",target:980,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},
@@ -29,7 +29,7 @@ TRACK.MAPS=[
    T0:truck(1,11,0,4,6),T1:truck(3,11,1,3,7),T2:truck(5,11,2,3,7)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","J"],["S2","H"],["H","Q"],["Q","J"],["J","S3"],
    ["S3","T1"],["S3","R3"],["R3","T2"]],
-  parcels:{count:26,gap:3,colours:[0,1,2],express:0.1,mystery:0,expressTime:16},spawns:["A"]},
+  parcels:{count:26,gap:3.1,colours:[0,1,2],express:0.1,mystery:0,expressTime:16},spawns:["A"]},
 
  {id:"m4",target:960,name:{en:"Mystery Boxes",zh:"神秘包裹"},
   tip:{en:"A ? box shows its colour at SCAN. Set the switches after that.",zh:"问号包裹经过扫描点才显示颜色，之后再拨道岔。"},
@@ -39,7 +39,7 @@ TRACK.MAPS=[
    S2:{x:3,y:7,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:7},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","SC"],["SC","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:2.6,colours:[0,1,2],express:0.1,mystery:0.35,expressTime:14},spawns:["A"]},
+  parcels:{count:26,gap:2.5,colours:[0,1,2],express:0.1,mystery:0.35,expressTime:14},spawns:["A"]},
 
  {id:"m5",target:930,name:{en:"The Loop",zh:"环形线"},
   tip:{en:"The loop takes a box back up past SCAN. From today a switch locks 1.5 s after each flip.",zh:"环线把包裹经扫描点送回上游。从今天起，道岔拨动后会锁住 1.5 秒。"},
@@ -92,7 +92,7 @@ TRACK.MAPS=[
   parcels:{count:26,gap:3.2,colours:[0,1,2],express:0.15,mystery:0.1,expressTime:19},spawns:["A","B"]}
 ];
 // The daily route: one of days 3-8 picked by the date seed, with six more parcels, a tighter gap and more express parcels.
-// The gap is 0.8 x the base day's, so the daily route is harder than day 8 for most players (not for a very quick one).
+// The gap is 0.75 x the base day's, so the daily route is harder than day 8 for most players (not for a very quick one).
 // The same seed always gives the same route (a shared ?seed= link plays the same daily route).
 // Each day's target (the third star) is a perfect day's score plus 60, about 6 s of parcels called early (day 1: plus 40).
 // Score of a perfect day without calling any parcel early (the sim's scoring: 10 + 2 x streak up to 10 per parcel, 30 per
@@ -104,14 +104,14 @@ TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let s
 TRACK.dailyMap=seed=>{const str=String(seed||"");let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
  const base=TRACK.MAPS[2+h%6],P=base.parcels,count=P.count+6;
  const m={...base,id:"daily-"+str,daily:true,base:base.id,baseName:base.name,name:{en:"Daily Route · "+base.name.en,zh:"每日线路 · "+base.name.zh},
-  parcels:{...P,count,gap:+(P.gap*0.8).toFixed(2),express:Math.max(P.express||0,0.12)}};
+  parcels:{...P,count,gap:+(P.gap*0.75).toFixed(2),express:Math.max(P.express||0,0.12)}};
  // The target is 30 points over a perfect day without early calls (days 1-8: 40), as the tighter gap leaves less time to save.
  m.target=Math.ceil((TRACK.perfectScore(m)+30)/10)*10;return m;};
 // Overtime: an endless shift on day 8's yard, open once day 8 has a star. The gap closes from 3.2 s to 1.6 s over the first
 // 40 parcels and to 0.5 s by parcel 120, and the belt runs 0.2% faster per parcel dropped; express and mystery parcels as
-// on day 8. Five returns end the shift (no player outlasts the ramp); stars at 30, 60 and 100 parcels delivered.
+// on day 8. Five returns end the shift (no player outlasts the ramp); stars at 30, 60 and 90 parcels delivered.
 TRACK.overtimeMap=()=>{const base=TRACK.MAPS[7],P=base.parcels;
- return {...base,id:"overtime",endless:true,target:0,starAt:[30,60,100],base:base.id,baseName:base.name,
+ return {...base,id:"overtime",endless:true,target:0,starAt:[30,60,90],base:base.id,baseName:base.name,
   name:{en:"Overtime · "+base.name.en,zh:"加班 · "+base.name.zh},
   tip:{en:"Overtime: parcels come faster and faster. Five returns end the shift.",zh:"加班：包裹越来越快，退货满五件就下班。"},
   parcels:{...P,count:1000,gap:3.2,ramp:[[0,3.2],[40,1.6],[120,0.5]],speedUp:0.002}};};
