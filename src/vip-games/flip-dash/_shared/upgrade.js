@@ -309,7 +309,7 @@ const byX=(a,b)=>a.x-b.x;
 // The level as collision geometry (world x, landscape y), each kind sorted by x.
 function prep(lv){
  const W={lv,speed:Math.max(60,num(lv.speed,320)),length:Math.max(200,num(lv.length,9600)),limit:num(lv.timeLimit,0),
-  blocks:[],plats:[],stars:[],shields:[],lasers:[],boosts:[],texts:[],bosses:[],maxW:{plats:0,lasers:0,boosts:0}};
+  blocks:[],plats:[],stars:[],shields:[],lasers:[],boosts:[],texts:[],bosses:[],locks:[],beats:[],maxW:{plats:0,lasers:0,boosts:0,locks:0,beats:0}};
  for(const o of Array.isArray(lv.objects)?lv.objects:[]){
   if(!o)continue;const x=num(o.x,0);
   if(o.t==="block")W.blocks.push({x,y:num(o.y,FLOOR)});
@@ -321,9 +321,14 @@ function prep(lv){
   else if(o.t==="boost")W.boosts.push({x,w:Math.max(20,num(o.w,400))});
   else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||"")});
   else if(o.t==="boss")W.bosses.push({x,n:Math.max(1,Math.floor(num(o.n,1)))});
+  // Gravity lock: taps do nothing while the runner's world x is inside [x, x+w]. Its label is a level text line.
+  else if(o.t==="lock"){W.locks.push({x,w:Math.max(20,num(o.w,400))});W.texts.push({x,y:268,en:"GRAVITY LOCKED",cn:"重力锁定"});}
+  // Auto-flip beat: inside [x, x+w] gravity flips by itself each time the runner crosses x + k*every*speed (k = 1,
+  // 2, ...; base speed, so boosting only reaches the beats sooner). Its label is a level text line.
+  else if(o.t==="beat"){W.beats.push({x,w:Math.max(20,num(o.w,400)),every:Math.max(.1,num(o.every,1))});W.texts.push({x,y:268,en:"AUTO FLIP",cn:"自动翻转"});}
  }
- for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts","bosses"])W[k].sort(byX);
- for(const k of ["plats","lasers","boosts"])W.maxW[k]=W[k].reduce((m,o)=>Math.max(m,o.w),0);
+ for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts","bosses","locks","beats"])W[k].sort(byX);
+ for(const k of ["plats","lasers","boosts","locks","beats"])W.maxW[k]=W[k].reduce((m,o)=>Math.max(m,o.w),0);
  // A boss stretch is the n laser beams at or after its marker (n in the level data counts beams). The meter counts
  // gates: beams at the same x are one gate, passed once the runner is past its widest beam.
  for(const b of W.bosses){const gates=[];
@@ -333,8 +338,9 @@ function prep(lv){
 // bh: bosses whose halfway gate is passed (bit per boss); cp: the run was resumed from a checkpoint (no time star);
 // clr: this step's smallest clearance to a block or firing laser beside the runner (FAR: none beside it); cmin: the
 // smallest clearance of the pass under way.
+// flips counts the player's flips only (a tap in a gravity lock is not one); beats counts the auto flips.
 function fresh(W){return{t:0,dist:0,y:FLOOR,vy:0,dir:1,g:"f",gp:-1,boostT:0,shield:0,invuln:0,sg:W.stars.map(()=>0),hg:W.shields.map(()=>0),
- got:0,shieldTouched:false,dead:"",cleared:false,flips:0,ba:-1,bl:0,bd:0,bh:0,cp:0,clr:FAR,cmin:FAR};}
+ got:0,shieldTouched:false,dead:"",cleared:false,flips:0,beats:0,ba:-1,bl:0,bd:0,bh:0,cp:0,clr:FAR,cmin:FAR};}
 function clone(S){return{...S,sg:S.sg.slice(),hg:S.hg.slice()};}
 // First index whose x is at least v (arrays are sorted by x).
 function lower(a,v){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m].x<v)lo=m+1;else hi=m;}return lo;}
@@ -345,12 +351,25 @@ function laserPhase(l,t){if(!(l.off>0)||!(l.on>0))return{fire:true,left:0,lit:FA
 const hot=(l,t)=>{const p=laserPhase(l,t);return p.fire&&p.lit>=GRACE-1e-9;};
 function rectGap(cx,cy,x0,y0,x1,y1){const dx=Math.max(x0-cx,0,cx-x1),dy=Math.max(y0-cy,0,cy-y1);return Math.hypot(dx,dy);}
 function hurt(S,cause,ev){if(S.invuln>0)return;if(S.shield){S.shield=0;S.invuln=INVULN;if(ev)ev.push("saved");return;}S.dead=cause;if(ev)ev.push("die");}
+// The zone of a (sorted by x, widest maxW) that holds world x v, or null.
+function zoneAt(a,maxW,v){for(let i=lower(a,v-maxW);i<a.length;i++){const z=a[i];if(z.x>v)break;if(v<=z.x+z.w)return z;}return null;}
+// Gravity flip: the same physics for a tap and an auto flip.
+function turn(S,ev){S.dir=-S.dir;S.vy*=FLIPK;S.g="";if(ev)ev.push("flip");}
 // One fixed step of the whole simulation. ev (optional) collects what happened, for effects and sound.
 function step(S,W,dt,flip,ev){
  if(S.dead||S.cleared)return;
- if(flip){S.dir=-S.dir;S.vy*=FLIPK;S.g="";S.flips++;if(ev)ev.push("flip");}
+ // A tap inside a gravity lock (judged at the runner's world x when the tap is taken) is dropped: no flip, not kept.
+ const RX0=PX+S.dist;
+ if(flip&&!zoneAt(W.locks,W.maxW.locks,RX0)){turn(S,ev);S.flips++;}
  const t0=S.t,t1=S.t+dt;S.t=t1;S.invuln=Math.max(0,S.invuln-dt);S.boostT=Math.max(0,S.boostT-dt);
  S.dist+=W.speed*(S.boostT>0?2:1)*dt;const RX=PX+S.dist,prevY=S.y;
+ // Entering a lock or a beat zone (its start crossed in this step): the "lock" / "beat" event, for the notice.
+ for(let i=lower(W.locks,RX0);i<W.locks.length&&W.locks[i].x<=RX;i++)if(W.locks[i].x>RX0&&ev)ev.push("lock");
+ for(let i=lower(W.beats,RX0);i<W.beats.length&&W.beats[i].x<=RX;i++)if(W.beats[i].x>RX0&&ev)ev.push("beat");
+ // Auto flip: a beat mark x + k*every*speed (k >= 1, inside the zone) crossed in this step flips gravity, before this
+ // step's motion, as a tap taken in this step would.
+ for(let i=lower(W.beats,RX0-W.maxW.beats);i<W.beats.length;i++){const z=W.beats[i];if(z.x>RX)break;if(RX0>z.x+z.w)continue;
+  const p=z.every*W.speed,k0=Math.floor((RX0-z.x)/p),k1=Math.floor((Math.min(RX,z.x+z.w)-z.x)/p);if(k1>=1&&k1>k0){turn(S,ev);S.beats++;}}
  // Standing on a platform: follow it while it is under (or over) the runner, else fall.
  if(S.g==="p"){const p=W.plats[S.gp];
   if(p&&RX>=p.x-EDGE&&RX<=p.x+p.w+EDGE){const c=platY(p,t1);S.y=S.dir>0?c-PH-R:c+PH+R;S.vy=0;}else S.g="";}
@@ -451,6 +470,9 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="boost"){tone(1040);vibrate(12);say("BOOST x2","加速 x2");}
   else if(e==="boss"){flash=Math.max(flash,.5);tone(660);const tn=tauntOf();if(tn)say(tn[1][0],tn[1][1],2.2);else say("LASER BOSS","激光首领");}
   else if(e==="gate")tone(880);
+  // Rule zones: one notice on entering (a notice it cuts into comes back after it).
+  else if(e==="lock")say("LOCKED · NO FLIPS","锁定 · 不能翻转",1.4,toast);
+  else if(e==="beat")say("THE BEAT FLIPS YOU · COUNTER IT","节拍会翻转你 · 跟上它",2,toast);
   // Close call (from step()): a short tone and notice, at most once per 2 s of run time; a notice it cuts into (a
   // taunt, CHECKPOINT) comes back after it with the time it had left.
   else if(e==="close"){if(S.t-closeAt>=2){closeAt=S.t;tone(940);say("CLOSE!","好险！",.8,toast);}}

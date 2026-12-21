@@ -57,7 +57,7 @@ if(!Array.isArray(levels)||!levels.length){
 const probe=sandbox(levels),sim=probe.api.sim,{STEP,PX}=sim;
 
 // 2. Static rules.
-const KNOWN=new Set(['block','wall','plat','star','shield','laser','boost','text','boss']);
+const KNOWN=new Set(['block','wall','plat','star','shield','laser','boost','text','boss','lock','beat']);
 const isNum=v=>typeof v==='number'&&isFinite(v);
 function staticChecks(lv,i){
  const id=lv&&lv.id||'#'+(i+1),out=[];
@@ -77,10 +77,11 @@ function staticChecks(lv,i){
  for(const o of lv.objects){
   if(!o||!KNOWN.has(o.t)){fail(id,'unknown object '+JSON.stringify(o).slice(0,80));continue;}
   if(!isNum(o.x))fail(id,o.t+' without a numeric x');
-  const need={block:['y'],wall:['n'],plat:['y','w'],star:['y'],shield:['y'],laser:['w','y0','y1','on'],boost:['w'],text:['y'],boss:['n']}[o.t];
+  const need={block:['y'],wall:['n'],plat:['y','w'],star:['y'],shield:['y'],laser:['w','y0','y1','on'],boost:['w'],text:['y'],boss:['n'],lock:['w'],beat:['w']}[o.t];
   for(const k of need)if(!isNum(o[k]))fail(id,o.t+' at x='+o.x+' needs a numeric '+k);
   if(o.t==='wall'&&o.from!=='floor'&&o.from!=='ceil')fail(id,'wall at x='+o.x+' needs from:"floor"|"ceil"');
   if(o.t==='text'&&(typeof o.en!=='string'||typeof o.cn!=='string'||!o.en||!o.cn))fail(id,'text at x='+o.x+' needs en and cn');
+  if(o.t==='beat'&&o.every!==undefined&&!(isNum(o.every)&&o.every>0))fail(id,'beat at x='+o.x+' needs a positive every (s)');
   if(o.t==='laser'&&!(o.y1>o.y0))fail(id,'laser at x='+o.x+' needs y1 > y0');
   if(o.t==='plat'&&isNum(o.dy)&&o.dy>0&&!(isNum(o.period)&&o.period>0))fail(id,'moving plat at x='+o.x+' needs a period');
  }
