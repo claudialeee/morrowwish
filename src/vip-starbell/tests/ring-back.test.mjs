@@ -631,6 +631,33 @@ check('Setup card names the whole fight\'s tricks: a tier-1 first verse of a ris
  const line=doc.querySelector('.sbd-setup-tricks').textContent;assert.match(line,/fakes/);assert.match(line,/cracked notes/);assert.doesNotMatch(line,/No tricks/);
  assert.ok(doc.querySelector('.sbd-setup-twist'),'the rule line too');h.stop();
 }));
+// ---- appeal re-score: guardian demo phrase and the 3rd-bell goal
+check('Bell goal: a guardian 3rd bell also needs one echo x2 (or one from an earlier verse); 1-2 bells are unchanged.',()=>{
+ const st={perfect:10,good:0,miss:0,hpLeftPct:90,echoes:0},g={need:1};
+ assert.equal(R.bellsFor(st,true,g),2);assert.equal(R.bellsFor({...st,echoes:1},true,g),3);
+ assert.equal(R.bellsFor(st,true,{need:1,have:1}),3);assert.equal(R.bellsFor(st,true),3,'no goal: as before');
+ assert.equal(R.bellsFor({perfect:7,good:0,miss:3,hpLeftPct:90},true,g),2);assert.equal(R.bellsFor(st,false,g),0);
+ const s=R.createDuel({tier:3,seed:2,now:0,goal:g});s.over=true;s.win=true;Object.assign(s.stats,st);
+ const r=R.resultOf(s);assert.equal(r.bells,2);assert.equal(r.rawBells,3);
+});
+function demoRun(twist,seed=4){const s=R.createDuel({tier:1,seed,now:0,twist,demo:true}),evs=[];let t=0;
+ while(t<60000&&!(s.index>=1&&s.phrase)){evs.push(...R.tick(s,t));if(s.phrase?.demo&&s.phrase.called>=s.phrase.n)assert.equal(R.press(s,0,t)[0].ignored,true,'taps are ignored in the demo');t+=10;}
+ return {s,evs};}
+for(const tw of R.TWIST_IDS)check('Demo phrase ('+tw+'): phrase 1 is a slow demo that plays the twist, answers itself and changes no HP; phrase 2 is real.',()=>{
+ const {s,evs}=demoRun(tw);const ph=evs.filter(e=>e.type==='phrase');
+ assert.equal(ph[0].demo,true);assert.ok(!ph[1]?.demo,'only the first phrase');
+ assert.equal(s.foeHp,s.foeMax);assert.equal(s.catHp,s.catMax);assert.equal(s.stats.perfect+s.stats.miss,0,'no stats from the demo');
+ const n=ph[0].notes;assert.ok(evs.filter(e=>e.type==='demo'||e.type==='demoSkip').length===n.length,'every beat answered by the bell');
+ if(tw==='mimic')assert.ok(n.some(x=>x.kind==='fake'),'mimic copy in the demo');
+ if(tw==='shadow')assert.ok(n.some(x=>x.shadow));if(tw==='gap')assert.ok(n.some(x=>x.gap));
+ if(tw==='mirror')assert.equal(ph[0].reverse,true);if(tw==='wind')assert.ok(ph[0].drift);
+ if(tw==='swap')assert.ok(evs.some(e=>e.type==='swap'));
+});
+check('Demo phrase: off without demo, in a light dose, at tier 0, and its beat is 1.5x slower.',()=>{
+ for(const o of[{twist:'swap'},{twist:'swap',demo:true,light:true},{twist:'swap',demo:true,tier:0},{demo:true}]){const s=R.createDuel({tier:1,seed:4,now:0,...o});R.tick(s,s.nextT0);assert.ok(!s.phrase?.demo,JSON.stringify(o));}
+ const a=R.createDuel({tier:1,seed:4,now:0,twist:'gap',demo:true}),b=R.createDuel({tier:1,seed:4,now:0,twist:'gap'});R.tick(a,a.nextT0);R.tick(b,b.nextT0);
+ assert.ok(Math.abs(a.phrase.beat/b.phrase.beat-R.DEMO_SLOW)<1e-9);
+});
 if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

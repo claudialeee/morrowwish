@@ -351,5 +351,13 @@ await check('Wiring: index.html loads the module after the game scripts; no stat
  assert.match(src,/MorrowwishI18n;if\(!i18n\?\.set\)return;i18n\.set\(/,'the language button uses the game switch');
 });
 
+await check('Guardian goal: mergeVerses keeps the 3rd bell only with an echo x2 in some verse; no goal is unchanged.',()=>{
+ const v=(b,e)=>({win:true,bells:b,rawBells:b,stats:{perfect:5,echoes:e},chordAt:[],elapsed:1});
+ assert.equal(D.mergeVerses([v(3,0),v(3,0)],D.GUARDIAN_GOAL).bells,2);
+ assert.equal(D.mergeVerses([v(3,1),v(3,0)],D.GUARDIAN_GOAL).bells,3);
+ assert.equal(D.mergeVerses([v(3,0),v(3,0)]).bells,3);assert.equal(D.mergeVerses([v(2,1),v(3,1)],D.GUARDIAN_GOAL).bells,2);
+ assert.equal(D.hasGoal({kind:'guardian'}),true);assert.equal(D.hasGoal({kind:'wild'}),false);assert.equal(D.hasGoal({kind:'finale'}),false);
+});
+
 if(failed.length){console.error('VIP Starbell Ring Back integration: '+failed.length+' failed\n - '+failed.join('\n - '));process.exit(1);}
 console.log('VIP Starbell Ring Back integration tests passed ('+passed+'): classic switch, tiers, save record, battle hold and win/loss/guardian resolve on a fake engine, safe fallbacks.');

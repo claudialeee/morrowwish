@@ -154,3 +154,12 @@
 #sb-duel.paused .sbd-rails{opacity:.45}
 #sb-duel .sbd-status.paused{color:#9fd0ff}
 .sbd-end-gentle{font-size:.95rem;color:#ffe9b0;max-width:34ch;text-align:center;line-height:1.35}
+/* the opening's far-off voice, pinned under the foe bar until the first answer */
+#sb-duel .sbd-pin{font-size:.95rem;line-height:1.35;color:#f6ecd8;background:#2c2635;border:1px solid #cdbb96;border-radius:10px;padding:5px 9px;overflow-wrap:anywhere}
+#sb-duel .sbd-pin-who{color:#cdbb96;font-size:.85em}
+/* a guardian's 3rd-bell goal (the echo risk) */
+#sb-duel .sbd-setup-goal{font-size:.9rem;font-weight:700;line-height:1.35;color:#ffe9b0;border:2px dashed #e2b860;border-radius:10px;padding:6px 10px;background:#3a2e1a;overflow-wrap:anywhere}
+#sb-duel .sbd-end-goal{font-size:.95rem;color:#ffe9b0;max-width:34ch;text-align:center;line-height:1.35}
+/* the guardian's slow demo phrase: the bell answers itself */
+#sb-duel.demo .sbd-rails{opacity:.85}
+#sb-duel.demo .sbd-count{color:#ffe9b0;font-weight:800}

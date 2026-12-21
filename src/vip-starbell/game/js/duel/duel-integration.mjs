@@ -103,12 +103,19 @@ function keepVerses(S,key,verses,i,parts){if(i>0&&i<verses.length){const m=slot(
 // time (ring-back opts.mercy). Kept in the save (S.vipDuels.mercy). A win clears it.
 export function mercyFor(S,key){return Math.min(9,Math.max(0,peek(S,"mercy")?.[key]|0));}
 function setMercy(S,key,n){if(n>0){const m=slot(S,"mercy");if(m)m[key]=Math.min(9,n);}else{const m=peek(S,"mercy");if(m)delete m[key];}}
-export function mergeVerses(parts){
+// A guardian's third bell needs its risk: at least one echo x2 landed somewhere in the fight (ring-back opts.goal).
+export const GUARDIAN_GOAL=Object.freeze({need:1});
+export const hasGoal=plan=>plan?.kind==="guardian";
+const echoesIn=parts=>parts.reduce((n,r)=>n+(Number(r?.stats?.echoes)|0),0);
+// goal: the merged rating checks the goal over every verse (a tier-1 verse has no fakes, so no echo to land there).
+export function mergeVerses(parts,goal=null){
  const stats={};let t0=0;const chordAt=[];
  for(const r of parts){for(const [k,v] of Object.entries(r?.stats||{}))if(typeof v==="number")stats[k]=(stats[k]||0)+v;
   for(const c of r?.chordAt||[])chordAt.push(t0+Number(c));t0+=Number(r?.elapsed)||0;}
  const last=parts[parts.length-1]||{};if(typeof last.stats?.hpLeftPct==="number")stats.hpLeftPct=last.stats.hpLeftPct;
- return {...last,win:!!last.win,bells:Math.min(...parts.map(r=>clampBells(r?.bells))),stats,chordAt,elapsed:t0};
+ let bells=Math.min(...parts.map(r=>clampBells(r?.rawBells??r?.bells)));
+ if(goal&&bells>=3&&echoesIn(parts)<(Number(goal.need)|0))bells=2;
+ return {...last,win:!!last.win,bells,stats,chordAt,elapsed:t0};
 }
 // Each guardian sings in its own shape (ring-back applyTwist), on every verse and in its Guardian Trial too.
 // Windchime (harbor) stays a plain call and answer; every later region's guardian brings its own story's rule.
@@ -343,17 +350,20 @@ export async function runBattleDuel(game,b,deps){
  const persist=()=>{if(deps.State?.S===S)try{deps.State.save?.();}catch{}};
  const startVerse=i=>{const tier=verses[i];
   const mk=plan.key+"#"+i;
-  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
+  const goal=hasGoal(plan)?{...(i===verses.length-1?{goal:{...GUARDIAN_GOAL,have:echoesIn(parts)}}:{}),...(i===first?{goalCard:true}:{})}:{};
+  // Each guardian's first verse opens with one slow demo phrase of its twist (not in a Trial replay).
+  const demo=plan.kind==="guardian"&&!plan.trial&&plan.twist&&i===0?{demo:true}:{};
+  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
    ...(canSkip(plan)?{skip:[...STORY_SKIP],skipAfter:SKIP_AFTER}:{}),
    onEnd:res=>{if(ended)return;
     // Skipped: the whole fight is past. Its verse progress and mercy are cleared (nothing to resume).
     if(res?.skipped&&!res.win&&canSkip(plan)){setMercy(S,mk,0);if(verses.length>1)keepVerses(S,plan.key,verses,0,[]);persist();onEnd({...res,win:false,skipped:true});return;}
     parts.push(res||{});
     if(res?.win)setMercy(S,mk,0);else if(!res?.skipped)setMercy(S,mk,(Number(res?.mercy)|0)+1);
-    if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);persist();try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}
+    if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);persist();try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts,hasGoal(plan)?GUARDIAN_GOAL:null));}return;}
     if(res?.win&&verses.length>1)keepVerses(S,plan.key,verses,0,[]);
     if(!res?.win)persist();
-    onEnd(verses.length>1?mergeVerses(parts):res);}});};
+    onEnd(verses.length>1?mergeVerses(parts,hasGoal(plan)?GUARDIAN_GOAL:null):res);}});};
  try{ctl=b.__duelCtl=startVerse(first);}
  catch(e){console.error("Ring Back duel failed to start; playing the arena fight",e);return bail();}
  // Leave through the Menu: stop the duel, then end the real battle the way the classic 撤退 button does.
@@ -466,11 +476,12 @@ async function openingDuel(win,intro,deps){
  const who=doc.createElement("div");who.className="sb-duel-opening-voice";who.textContent=tr(OPENING_VOICE);
  const said=doc.createElement("div");said.textContent=tr(OPENING_LINE);line.append(who,said);
  deps.host().append(line);deps.guard?.(true);
- const [engine]=await Promise.all([deps.getEngine(),new Promise(r=>win.setTimeout(r,2400))]);
+ // The voice stays on screen: here while the engine loads, then pinned under the foe bar until the first answer.
+ const engine=await deps.getEngine();
  line.remove();
  if(!engine||!intro.isConnected||win.State?.S!==owner)return show();
  let ended=false,mercy=0;
- const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],skip:[...OPENING_SKIP],coda:[...OPENING_CODA],mercy,onEnd:(res={})=>{
+ const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],pin:{who:[...OPENING_VOICE],line:[...OPENING_LINE]},skip:[...OPENING_SKIP],coda:[...OPENING_CODA],mercy,onEnd:(res={})=>{
   if(ended)return;ended=true;
   if(win.State?.S!==owner){deps.guard?.(false);return;}
   if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}show();return;}
