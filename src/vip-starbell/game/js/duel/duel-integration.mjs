@@ -115,7 +115,7 @@ export const ECHO_FINALE="finale:B-03";
 // kind of help, or a trade-off), so no pick is "wrong". A save without the choice (old saves) gets no edge.
 // [from scene, pick, edge]. fx keys: ring-back duelEdge.
 const E=(from,pick,id,label,text,fx,cue)=>Object.freeze({from,pick,edge:Object.freeze({id,label:Object.freeze(label),text:Object.freeze(text),...(cue?{cue:Object.freeze(cue)}:{}),fx:Object.freeze(fx)})});
-const FINN=E("sky:S-02","lead","s02-lead",["元帆的风路","Finn's wind route"],["元帆的风路：你让他自己挑风 · 判定稍宽","Finn's wind route — you let him pick: wider timing"],{window:1.15});
+const FINN=E("sky:S-02","lead","s02-lead",["远帆的风路","Finn's wind route"],["远帆的风路：你让他自己挑风 · 判定稍宽","Finn's wind route — you let him pick: wider timing"],{window:1.15});
 const WREN=E("sky:S-02","train","s02-train",["翎羽的稳风","Wren's steady wind"],["翎羽的稳风：你跟着她飞 · 原谅一次失误","Wren's steady wind — you flew behind her: one miss forgiven"],{forgive:1},["翎羽稳住了这次失误","Wren steadies that miss"]);
 export const STORY_EDGES=Object.freeze({
  // The Riftwind Wyrm, straight after the sky choice (classic mode's sky guardian reads the same choice).

@@ -407,6 +407,14 @@ check('Twist hot (forge): a cracked note only ever falls last; every phrase from
   if(tier===1)assert.deepEqual(lastCracks.slice(0,6),[false,true,false,true,false,true]);
   else assert.ok(lastCracks.slice(1).filter(Boolean).length>=7,'tier '+tier+' '+lastCracks);}
 });
+check('Twist hot in the Cracked Chorus trial: the rule crack moves to the last beat too (or goes if that beat is a fake).',()=>{
+ for(let seed=1;seed<=120;seed++){const d=R.createDuel({tier:3,seed,now:0,foeHp:99999,twist:'hot',rule:{crackEvery:2,decoy:true}});let t=0,k=0;
+  while(k<6){for(const e of R.tick(d,t))if(e.type==='phrase'){k++;e.notes.forEach((x,i)=>{if(x.kind==='crack')assert.equal(i,e.notes.length-1,'seed '+seed+' phrase '+e.index);});}
+   if(d.phrase&&t>=d.phrase.respT0)for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]??='perfect';t+=50;}}
+ assert.deepEqual(R.hotLast([{rail:0,kind:'note'},{rail:1,kind:'crack'},{rail:2,kind:'note'}],'hot').map(x=>x.kind),['note','note','crack']);
+ assert.deepEqual(R.hotLast([{rail:0,kind:'note'},{rail:1,kind:'crack'},{rail:2,kind:'fake'}],'hot').map(x=>x.kind),['note','note','fake']);
+ assert.deepEqual(R.hotLast([{rail:0,kind:'crack'},{rail:1,kind:'note'}],'gust').map(x=>x.kind),['crack','note'],'other twists: untouched');
+});
 check('Twist gust (sky): odd phrases sweep across neighbouring rails at x1.08 tempo; even ones are slower (x.94).',()=>{
  for(const tier of[1,2,3])twisted('gust',tier).forEach((p,i)=>{if(i%2===1)for(let k=1;k<p.length;k++)assert.equal(Math.abs(p[k].rail-p[k-1].rail),1,'sweep steps one rail');});
  const d=R.createDuel({tier:2,twist:'gust'}),base=R.createDuel({tier:2});

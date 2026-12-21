@@ -138,17 +138,17 @@ const winScale=s=>(s.rule?.window||1)*(s.edge?.window||1);
 //  mimic   (tidecave) from phrase 2, one fake copies the rail of the real note just before it: the second ring is the lie.
 //  root    (forest)   every other note goes back to one root rail; the notes between move around it.
 //  hot     (forge)    a cracked note only ever falls on the last beat (every phrase from phrase 2; every 2nd at tier 1).
-//  gust    (sky)      phrases take turns: a fast sweep across the rails (x1.08 tempo), then a slower random one (x.94).
+//  gust    (sky)      phrases take turns: a slower random one (x.94), then a fast sweep across the rails (x1.08 tempo).
 //  mirror  (library)  every 2nd phrase is the one before it, mirrored (rail 1 <-> 4, 2 <-> 3), tricks and all.
 //  eclipse (starfall) once it is below half HP it sings right to left: the call lights the dots from the right, and you
 //                     still ring them back left to right (the last note you heard is the first you ring).
 export const TWIST_IDS=Object.freeze(["echo","mimic","root","hot","gust","mirror","eclipse"]);
 export const TWIST_TEXT=Object.freeze({
- echo:Object.freeze({label:Object.freeze(["潮回","Tide return"]),text:Object.freeze(["潮回：每句结尾会回到开头那两声","Tide return: each phrase ends on its first two notes again"])}),
+ echo:Object.freeze({label:Object.freeze(["潮回","Tide return"]),text:Object.freeze(["潮回：每句结尾会回到开头的音","Tide return: each phrase ends by returning to its opening notes"])}),
  mimic:Object.freeze({label:Object.freeze(["学舌","Mimic"]),text:Object.freeze(["学舌：它会把前一声再学一遍——第二声是假音","Mimic: it repeats the note before — the copy is a fake"])}),
  root:Object.freeze({label:Object.freeze(["根脉","Roots"]),text:Object.freeze(["根脉：每隔一声回到同一条根","Roots: every other note returns to one root rail"])}),
  hot:Object.freeze({label:Object.freeze(["炉口","Hot end"]),text:Object.freeze(["炉口：裂音只会落在一句的最后一声","Hot end: a cracked note only ever falls last"])}),
- gust:Object.freeze({label:Object.freeze(["阵风","Gusts"]),text:Object.freeze(["阵风：一句快速顺扫，一句慢速乱飞，轮流来","Gusts: a fast sweep, then a slow scatter, in turns"])}),
+ gust:Object.freeze({label:Object.freeze(["阵风","Gusts"]),text:Object.freeze(["阵风：一句慢速乱飞，一句快速顺扫，轮流来","Gusts: a slow scatter, then a fast sweep, in turns"])}),
  mirror:Object.freeze({label:Object.freeze(["镜像","Mirrored"]),text:Object.freeze(["镜像：每第 2 句是上一句左右翻过来","Mirrored: every 2nd phrase is the last one flipped"])}),
  eclipse:Object.freeze({label:Object.freeze(["星蚀","Eclipse"]),text:Object.freeze(["星蚀：它半血后从右往左唱，你仍从左往右敲","Eclipse: below half HP it sings right to left; ring back left to right"])})
 });
@@ -167,7 +167,14 @@ export function applyTwist(notes,twist,index,rng=Math.random,{tier=1,prev=null}=
   if(index>=1&&(tier>=2||index%2===1)&&notes[n-1].kind==="note"&&notes.filter(x=>x.kind==="note").length>=3){delete notes[n-1].speed;notes[n-1].kind="crack";}}
  return notes;
 }
-// Gusts: the fast sweep and the slow scatter take turns.
+// Hot end after a trial rule (Cracked Chorus drops its crack on any beat): the crack moves to the last beat, or, if that
+// beat is a fake, becomes a plain note again, so "a cracked note only ever falls last" stays true.
+export function hotLast(notes,twist){
+ if(twist!=="hot"||!Array.isArray(notes)||!notes.length)return notes;const n=notes.length;
+ for(let i=0;i<n-1;i++)if(notes[i].kind==="crack"){notes[i].kind="note";if(notes[n-1].kind==="note"){delete notes[n-1].speed;notes[n-1].kind="crack";}}
+ return notes;
+}
+// Gusts: the slow scatter and the fast sweep take turns.
 export const twistPace=(twist,index)=>twist==="gust"?(index%2===1?1.08:.94):1;
 // Eclipse: below half HP the call runs right to left.
 export const twistReverse=(s)=>s.twist==="eclipse"&&s.foeHp<=s.foeMax/2;
@@ -245,7 +252,7 @@ export function beatMs(s,index){
 }
 function newPhrase(s,t0){
  const index=s.index+1,raw=generatePhrase(s.tier,s.rng,index),shaped=s.tier>=1&&s.twist?applyTwist(raw,s.twist,index,s.rng,{tier:s.tier,prev:s.prevNotes}):raw;
- const notes=applyRule(shaped,s.rule,index,s.rng),beat=beatMs(s,index),n=notes.length,reverse=s.tier>=1&&twistReverse(s);
+ const notes=hotLast(applyRule(shaped,s.rule,index,s.rng),s.twist),beat=beatMs(s,index),n=notes.length,reverse=s.tier>=1&&twistReverse(s);
  s.prevNotes=notes.map(x=>({...x}));
  s.speedNext=false;s.rootNext=false;s.index=index;
  const respT0=t0+(n+1)*beat;                       // n call beats, one count-in beat, then the response

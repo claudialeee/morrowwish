@@ -113,13 +113,13 @@ await check('Edge text is natural zh/en, names the ally and fits: chips <= 7 zh 
   assert.ok([...e.label[0]].length<=7&&e.label[1].length<=20,e.id+' chip fits');
   assert.ok([...e.text[0]].length<=40&&e.text[1].length<=90,e.id+' card line fits');
   assert.ok(e.text[0].startsWith(e.label[0])&&e.text[1].startsWith(e.label[1]),e.id+' card line starts with the chip name');
-  assert.ok(/暮铃|元帆|翎羽/.test(e.text[0]+e.label[0])||e.id==='b01-challenge'||e.id==='m04-distance','zh names the ally: '+e.id);
+  assert.ok(/暮铃|远帆|翎羽/.test(e.text[0]+e.label[0])||e.id==='b01-challenge'||e.id==='m04-distance','zh names the ally: '+e.id);
   assert.ok(/你/.test(e.text[0])&&/\byou\b|\bI choose\b/i.test(e.text[1]),e.id+' says what you chose');
   assert.deepEqual({...R.duelEdge([e])},{...R.duelEdge([{...e,fx:{...e.fx}}])});
   for(const [k,v] of Object.entries(e.fx))assert.ok(k in R.NO_EDGE&&typeof v===typeof R.NO_EDGE[k],e.id+' fx '+k);
  }
  const finn=D.STORY_EDGES['finale:B-02'].find(x=>x.pick==='lead').edge;
- assert.equal(finn.text[0],'元帆的风路：你让他自己挑风 · 判定稍宽');assert.equal(finn.text[1],"Finn's wind route — you let him pick: wider timing");
+ assert.equal(finn.text[0],'远帆的风路：你让他自己挑风 · 判定稍宽');assert.equal(finn.text[1],"Finn's wind route — you let him pick: wider timing");
 });
 await check('storyChoices: the live story runtime for this save, else the saved story state; never another save; junk is no choice.',()=>{
  const S={resonance:{choices:{'sky:S-02':'lead','x':5}}};
@@ -129,6 +129,17 @@ await check('storyChoices: the live story runtime for this save, else the saved 
  assert.deepEqual(D.storyChoices(S,{...live,State:{S:{}}}),{'sky:S-02':'lead'},'a runtime on another save is not read');
  assert.deepEqual(D.storyChoices(S,{State:{S},CatBondResonance:{snapshot(){throw Error('x');}}}),{'sky:S-02':'lead'});
  for(const bad of [null,{},{resonance:null},{resonance:{choices:[1]}},{resonance:{choices:'x'}}])assert.deepEqual(D.storyChoices(bad,{}),{});
+});
+await check('Browser path: the story runtime snapshot of an old save (S-02 done before the flight choice existed) reads as Wren, like the story and classic mode do.',async()=>{
+ const {makeEngine}=await import(new URL('../game/js/resonance/engine.mjs',import.meta.url).href);
+ const st=makeEngine(campaign).snapshot(),i=campaign.scenes.findIndex(x=>x.id==='sky:S-02');
+ st.completed=campaign.scenes.slice(0,i+1).map(x=>x.id);st.scene=campaign.scenes[i+1].id;st.choices={};delete st.fullCampaignPresentationVersion;
+ const S={resonance:st},win={State:{S},CatBondResonance:{snapshot:()=>makeEngine(campaign,S.resonance).snapshot()}};
+ assert.equal(D.storyChoices(S,{})['sky:S-02'],undefined,'the raw save has no choice');
+ assert.equal(D.storyChoices(S,win)['sky:S-02'],'train','the runtime fills the old-save default');
+ assert.deepEqual(D.edgesFor('guardian:sky',D.storyChoices(S,win)).map(e=>e.id),['s02-train']);
+ const fresh={resonance:makeEngine(campaign).snapshot()};
+ assert.deepEqual(D.edgesFor('finale:B-02',D.storyChoices(fresh,{State:{S:fresh},CatBondResonance:{snapshot:()=>makeEngine(campaign,fresh.resonance).snapshot()}})),[],'no choice made yet: nothing');
 });
 await check('edgesFor: each finale duel reads its own earlier choices; missing choices (old saves) give nothing.',()=>{
  const c={'library:M-04':'understand','sky:S-02':'lead','sky:S-04':'search','finale:B-01':'challenge'};
