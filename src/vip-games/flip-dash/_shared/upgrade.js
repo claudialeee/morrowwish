@@ -236,7 +236,7 @@ draw(){
  for(const p of pops){const yy=P?pyS-40-(1-p.life)*40:p.top?LANE[1]+62+(1-p.life)*24:p.y-36-(1-p.life)*40,xx=P?px:p.x+20;c.globalAlpha=Math.min(1,p.life*1.6);txt(xx,yy,p.text,p.size,p.color);c.globalAlpha=1;}
  // HUD (VIP since #304): sector + progress, multiplier + chain pips, shield. It sits clear of the public status
  // line and the ghost label (landscape: under the bottom rail; upright: under the status line).
- const m=mult(),frac=(sec%SECTOR_LEN)/SECTOR_LEN,hx=P?270:480,hy=P?66:496;
+ const m=mult(),frac=(sec%SECTOR_LEN)/SECTOR_LEN,hx=P?270:480,hy=P?72:496;
  txt(hx,hy,L("SECTOR ","第 ")+(sector+1)+L(" · "," 区 · ")+info_.name,P?18:17,"#f2eaff");
  box(hx-100,hy+16,200,6,"#ffffff26",3);box(hx-100,hy+16,200*frac,6,"#ffe38a",3);
  const mx=P?488:905,my=P?40:36;txt(mx,my,"x"+m,26,m>=5?"#ffe38a":m>1?"#9ff8ff":"#d8d2f0");
