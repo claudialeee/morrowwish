@@ -15,7 +15,7 @@ export const BPM=Object.freeze([90,92,100,110]);           // per tier
 export const FOE_HP=Object.freeze([100,320,360,400]);      // tuned for ~60 s at tier 1-3 (tier 0 ~3 phrases)
 export const CAT_HP=100;
 export const WINDOW=Object.freeze({perfect:70,good:150,ignore:200});
-export const DMG=Object.freeze({perfect:10,good:6,chord:15,miss:12,crack:15,fake:8,tide:3,mirror:4,tideGood:3,rootHeal:5,echo:8});
+export const DMG=Object.freeze({perfect:10,good:6,chord:15,miss:12,crack:15,fake:8,tide:3,mirror:4,tideGood:3,rootHeal:5,echo:8,starCost:5,galePerfect:6});
 // A miss costs the cat more as the tiers rise: a ~70% player wins tiers 1-2, a sloppy or idle one loses tier 1.
 export const MISS_DMG=Object.freeze([6,6,9,12]);
 // Mercy: every loss in a row on the same fight takes 2 off the miss damage, down to MERCY_FLOOR. The foe never
@@ -33,15 +33,16 @@ export const TONE_NAMES=Object.freeze({
  tide:Object.freeze(["潮音","Tide"]),root:Object.freeze(["根音","Root"]),lantern:Object.freeze(["灯音","Lantern"]),
  gale:Object.freeze(["风音","Gale"]),mirror:Object.freeze(["镜音","Mirror"]),star:Object.freeze(["星音","Star"])
 });
-// Every tone is a trade-off (a gain and a price), so the best pair depends on the foe: Mirror against fakes, Gale
-// against a fast or drifting beat, Lantern/Star for a steady player, Tide/Root to outlast a long fight.
+// Every tone is a trade-off (a gain and a price): Gale forgives but blunts Perfects, Star pays only on a streak,
+// Lantern punishes a miss twice, Root slows the beat but feeds the foe, Tide heals but weakens Goods, Mirror pays for
+// skipped fakes but doubles the heal of a rung one.
 export const DUEL_TEXT=Object.freeze({
  tide:Object.freeze(["完美回 3 血；不错只打 3","Perfect heals 3; a Good hits only 3"]),
  root:Object.freeze(["和弦后下句放慢，它回 5 血","After a chord: slower phrase, foe heals 5"]),
  lantern:Object.freeze(["和弦 +50%；失误连下一句也断","Chords +50%; a miss breaks the next one too"]),
- gale:Object.freeze(["每句原谅一次失误，那句没和弦","Forgives a miss; that phrase can't chord"]),
+ gale:Object.freeze(["每句原谅一次失误；完美只打 6","Forgives a miss per phrase; Perfects hit 6"]),
  mirror:Object.freeze(["假音标出、躲开反伤；敲中回双倍","Fakes shown, skips hurt it, hits heal it 2x"]),
- star:Object.freeze(["连续第 3 个和弦翻倍，断了重数","3rd chord in a row doubles; a break resets"])
+ star:Object.freeze(["第三个连续和弦翻倍，其余 −5","3rd chord in a row x2; other chords -5"])
 });
 export const SETUP_TEXT=Object.freeze({
  slots:Object.freeze(["带上铃音 {n}/{max}","Bell tones {n}/{max}"]),
@@ -75,7 +76,7 @@ export const TONE_CUE=Object.freeze({
 });
 // The price, when it is paid ({type:"tone",tone,cost:true}).
 export const TONE_COST=Object.freeze({
- lantern:Object.freeze(["灯音：上句失误，这句和弦断了","Lantern: last miss broke this chord"]),gale:Object.freeze(["风音：护过的这句没和弦","Gale: a forgiven phrase, no chord"]),
+ lantern:Object.freeze(["灯音：上句失误，这句和弦断了","Lantern: last miss broke this chord"]),
  mirror:Object.freeze(["镜音：敲中假音，它回 {v}","Mirror: fake rung, it heals {v}"])
 });
 export const cueText=(e,zh)=>{const t=e?.cost?TONE_COST[e?.tone]:TONE_CUE[e?.tone];return t?fill(pick(t,zh),{v:e.value|0}):"";};
@@ -106,7 +107,10 @@ export const TRICK_TEXT=Object.freeze({
  fake:Object.freeze(["假音（别跟着敲；可敲回声翻倍）","fakes (don't ring them; echo for x2)"]),crack:Object.freeze(["裂音（跳过）","cracked notes (skip)"]),
  speed:Object.freeze(["加速（下句更快）","speed-ups (next phrase faster)"]),pace:Object.freeze(["更快的节拍","a faster beat"]),window:Object.freeze(["更窄的判定","tighter timing"])
 });
-export const trickLine=(tier,twist,rule,zh)=>{const ids=foeTricks(tier,twist,rule);return ids.length?pick(TRICK_TEXT.lead,zh)+ids.map(id=>pick(TRICK_TEXT[id],zh)).join(zh?"、":", "):pick(TRICK_TEXT.none,zh);};
+// tier: the fight's top tier (a guardian's last verse), so the card plans for the whole fight.
+export const trickLine=(tier,twist,rule,zh)=>{const ids=foeTricks(tier,twist,rule);
+ if(ids.length)return pick(TRICK_TEXT.lead,zh)+ids.map(id=>pick(TRICK_TEXT[id],zh)).join(zh?"、":", ");
+ return twistId(twist)?pick(TRICK_TEXT.lead,zh)+pick(TWIST_TEXT[twistId(twist)].label,zh):pick(TRICK_TEXT.none,zh);};
 
 // Small seeded PRNG so a duel (and a retry with the same seed) is reproducible.
 export function makeRng(seed=1){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
@@ -122,7 +126,7 @@ export function duelRule(r){if(!r||typeof r!=="object")return NO_RULE;const w=Nu
 // Adds the trial's tricks to a generated phrase (tiers 1-3; never the first beat; never touches an existing trick).
 export function applyRule(notes,rule,index,rng=Math.random){
  if(!rule||rule===NO_RULE||notes.length<2)return notes;
- const free=()=>notes.map((x,i)=>i>0&&x.kind==="note"&&!x.speed?i:-1).filter(i=>i>0);
+ const free=()=>notes.map((x,i)=>i>0&&x.kind==="note"&&!x.speed&&!x.gap&&!x.shadow?i:-1).filter(i=>i>0);
  const put=kind=>{if(notes.some(x=>x.kind===kind))return;const f=free();if(f.length>1)notes[f[Math.floor(rng()*f.length)]].kind=kind;};
  if(rule.decoy)put("fake");
  if(rule.crackEvery&&index%rule.crackEvery===rule.crackEvery-1)put("crack");
@@ -338,12 +342,12 @@ function lunaAnswers(s,i,ev){const p=s.phrase;p.results[i]="perfect";ev.push({ty
 function endPhrase(s,ev){
  const p=s.phrase;
  let chord=p.clean&&p.notes.every((x,i)=>x.kind!=="note"||["perfect","good","forgiven"].includes(p.results[i]));
- if(chord&&p.forgiven){chord=false;fire(s,ev,"gale",null,{cost:true});}              // Gale's price: no chord that phrase
  if(chord&&has(s,"lantern")&&s.lanternBreak===p.index){chord=false;fire(s,ev,"lantern",null,{cost:true});}
  if(chord){
   s.chords++;s.stats.chords++;s.streak++;
   const lantern=has(s,"lantern"),star=has(s,"star")&&s.streak%3===0,root=has(s,"root"),echo=!!p.echo?.ok;
-  let dmg=DMG.chord;if(lantern)dmg*=1.5;if(star)dmg*=2;dmg*=s.edge?.chordMul||1;if(echo)dmg*=2;dmg=Math.round(dmg);
+  // Star's price: the chords that are not a 3rd in a row deal 5 less
+  let dmg=DMG.chord;if(has(s,"star")&&!star)dmg-=DMG.starCost;if(lantern)dmg*=1.5;if(star)dmg*=2;dmg*=s.edge?.chordMul||1;if(echo)dmg*=2;dmg=Math.round(dmg);
   s.chordAt.push(Math.max(0,(p.endT-s.startT)/1000));
   ev.push({type:"chord",dmg,count:s.chords,...(echo?{echo:true}:{})});
   if(lantern)fire(s,ev,"lantern");if(star)fire(s,ev,"star");
@@ -406,7 +410,8 @@ export function press(s,rail,now){
  if(r==="miss"){miss(s,best,ev,p.reflect?.i===best&&p.reflect.rail===rail);return ev;}
  p.results[best]=r;s.stats[r]++;
  // a one-time Tide waits for a perfect that can actually heal; Tide's price: a Good hits for less
- const tide=has(s,"tide"),dmg=r==="good"&&tide?DMG.tideGood:DMG[r],heal=r==="perfect"&&tide&&!(s.once&&s.catHp>=s.catMax)?DMG.tide:0,healed=Math.min(heal,s.catMax-s.catHp);
+ // Gale's price: a Perfect hits like a Good
+ const tide=has(s,"tide"),dmg=r==="good"&&tide?DMG.tideGood:r==="perfect"&&has(s,"gale")?DMG.galePerfect:DMG[r],heal=r==="perfect"&&tide&&!(s.once&&s.catHp>=s.catMax)?DMG.tide:0,healed=Math.min(heal,s.catMax-s.catHp);
  ev.push({type:"judge",i:best,rail,result:r,dmg,heal});
  if(heal)healCat(s,heal);
  if(healed>0)fire(s,ev,"tide",healed); // a full cat gains nothing: no cue
@@ -475,6 +480,7 @@ export function startDuel(opts={}){
  let seed=Number.isFinite(opts.seed)?opts.seed:(Date.now()&0xffffff),attempts=1,rule=duelRule(opts.rule),ruleLabel=Array.isArray(opts.rule?.label)?opts.rule.label:null,mercy=rule.noMercy?0:Math.max(0,opts.mercy|0);
  let s=null,last=0,raf=0,ended=false,unlocked=false,paused=false,seenTricks=new Set(),loadout=opts.loadout||[],setupOpen=false;
  const twist=twistId(opts.twist),twistT=twist?TWIST_TEXT[twist]:null;
+ const planTier=Math.max(tier,Math.min(3,Number(opts.planTier)|0)); // a rising guardian: the card plans for its last verse
  const edges=edgeList(opts.edges);let edgeCard=false; // edgeCard: the setup card already showed the ally edges
  const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
 
@@ -535,13 +541,16 @@ export function startDuel(opts={}){
  }
  function buildDots(notes){
   const showAhead=has(s,"mirror");
-  dots.replaceChildren(...notes.map(x=>{const d=el("span","sbd-dot");if(showAhead&&x.kind==="fake"){d.classList.add("fake");d.textContent=tr(T.fake);}return d;}),
+  // Moonmirror: dot k is the k-th note HEARD, so the row reads in call order and the answer runs right to left.
+  const order=s.phrase?.reverse?[...notes].reverse():notes;
+  dots.replaceChildren(...order.map(x=>{const d=el("span","sbd-dot");if(showAhead&&x.kind==="fake"){d.classList.add("fake");d.textContent=tr(T.fake);}return d;}),
    ...(s.phrase?.echo?[el("span","sbd-dot sbd-dot-echo",tr(T.echoDot))]:[]));
   rails.forEach(r=>{r.tag.textContent="";r.d.classList.remove("fake","crack");});
  }
  // tier 0-1 keep the called keys visible during the response; tier 2-3 hide them (memory), tricks stay marked.
+ const dotAt=i=>dots.children[s.phrase?.reverse?s.phrase.n-1-i:i]; // note index -> its dot (reversed on Moonmirror)
  function dotCall(i,x){
-  const d=dots.children[i];if(!d)return;dotOn(d);
+  const d=dotAt(i);if(!d)return;dotOn(d);
   d.classList.add("called");
   if(x.kind==="fake"){d.classList.add("fake");d.textContent=tr(T.fake);}
   else if(x.kind==="crack"){d.classList.add("crack");d.textContent=tr(T.crack);}
@@ -551,9 +560,9 @@ export function startDuel(opts={}){
  }
  function dotsForResponse(){
   const keep=!s.phrase||keysShown(s,s.phrase.index);
-  [...dots.children].forEach((d,i)=>{const x=s.phrase?.notes[i];d.classList.remove("ok","bad");if(!keep&&x?.kind==="note"&&!x.gap&&!x.shadow)d.textContent="";});
+  const p=s.phrase;[...dots.children].forEach((d,k)=>{const x=p?.notes[p.reverse?p.n-1-k:k];d.classList.remove("ok","bad");if(!keep&&x?.kind==="note"&&!x.gap&&!x.shadow)d.textContent="";});
  }
- function dotResult(i,good){const d=dots.children[i];if(d)d.classList.add(good?"ok":"bad");}
+ function dotResult(i,good){const d=dotAt(i);if(d)d.classList.add(good?"ok":"bad");}
 
  function handle(evs){
   for(const e of evs){
@@ -579,7 +588,7 @@ export function startDuel(opts={}){
     case"call":{
      const x=e.note,r=rails[x.rail];dotCall(e.i,x);
      if(x.gap)break;                    // Starfall: silent and dark — remember it from the last phrase
-     if(x.shadow){shade(r.d);ring(x.rail,{});break;} // Lantern City: only a dim shadow; listen
+     if(x.shadow){shade(railsBox);ring(x.rail,{});break;} // Lantern City: a dim shadow over every rail, so only the sound says which
      lit(r.d);
      r.d.classList.toggle("fake",x.kind==="fake");r.d.classList.toggle("crack",x.kind==="crack");
      r.tag.textContent=x.kind==="fake"?tr(T.fake):x.kind==="crack"?tr(T.crack):x.speed?tr(T.speed):"";
@@ -589,7 +598,7 @@ export function startDuel(opts={}){
     case"countin":setStatus(tr(T.turn),"turn");dotsForResponse();tickSound();
      if(e.drift){const k=e.drift<0?"early":"late";if(!seenTricks.has("wind-"+k)){seenTricks.add("wind-"+k);hintLine([tr(e.drift<0?T.hintEarly:T.hintLate)]);}}break;
     case"beat":{
-     const d=dots.children[e.i];if(d)dotOn(d);
+     const d=dotAt(e.i);if(d)dotOn(d);
      if(tier===0&&e.note.kind==="note")pulse(rails[e.note.rail].d);
      tickSound();break;}
     case"judge":{
@@ -639,6 +648,7 @@ export function startDuel(opts={}){
   if(["q","w","e","r","1","2","3","4"].includes((e.key||"").toLowerCase())){e.stopPropagation();e.stopImmediatePropagation?.();e.preventDefault();}
  }
  function frame(){
+  if(ended)return; // a frame already queued when the duel was stopped must not tick it on
   raf=requestAnimationFrame(frame);
   const now=performance.now();
   if(paused){if(last)shiftTime(s,now-last);last=now;return;} // menu open: the beat waits
@@ -664,7 +674,8 @@ export function startDuel(opts={}){
  function begin(){
   // No card showed the ally edges (no tones owned): say them on the duel line, with a longer lead to read them.
   // Same for a guardian's twist: it is said once before the first phrase.
-  const say=(twistT||edges.length)&&!edgeCard?[...(twistT?[tr(twistT.text)]:[]),...edgeLines(edges,zh())].join(" · "):"";
+  const tricks=tier>=1&&foeTricks(planTier,twist,opts.rule).length?[trickLine(planTier,twist,opts.rule,zh())]:[];
+  const say=(twistT||edges.length||tricks.length)&&!edgeCard?[...(twistT?[tr(twistT.text)]:[]),...tricks,...edgeLines(edges,zh())].join(" · "):"";
   s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,...(say?{lead:3600}:{})});
   seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");
   dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=say||tr(T.line);line.classList.toggle("hint",!!say);
@@ -700,7 +711,7 @@ export function startDuel(opts={}){
   const edgeBox=edgeEl?[edgeEl]:[];if(twistT&&!setup.echo)edgeCard=true;
   if(setup.echo){
    card.classList.add("sbd-echo");
-   box.append(head,...edgeBox,el("div","sbd-setup-tricks",trickLine(tier,twist,opts.rule,zh())),el("div","sbd-echo-line",echoLine(setup.tones,zh())),el("div","sbd-setup-note",tr(ECHO_TEXT.once)),start);
+   box.append(head,...edgeBox,el("div","sbd-setup-tricks",trickLine(planTier,twist,opts.rule,zh())),el("div","sbd-echo-line",echoLine(setup.tones,zh())),el("div","sbd-setup-note",tr(ECHO_TEXT.once)),start);
    card.appendChild(box);root.appendChild(card);start.focus?.({preventScroll:true});return;
   }
   const max=Math.max(1,setup.slots|0||2);
@@ -719,7 +730,7 @@ export function startDuel(opts={}){
   }
   paint("");
   const ruleEl=Array.isArray(opts.rule?.text)?el("div","sbd-setup-rule",tr(opts.rule.text)):null;
-  const trickEl=el("div","sbd-setup-tricks",trickLine(tier,twist,opts.rule,zh()));
+  const trickEl=el("div","sbd-setup-tricks",trickLine(planTier,twist,opts.rule,zh()));
   const twistEl=twistT?(()=>{const d=el("div","sbd-setup-twist",tr(twistT.text));d.dataset.twist=twist;return d;})():null;
   box.append(head,...(twistEl?[twistEl]:[]),trickEl,...(ruleEl?[ruleEl]:[]),...edgeBox,slotsEl,list,note,start);card.appendChild(box);root.appendChild(card);
   start.focus?.({preventScroll:true});

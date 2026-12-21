@@ -326,7 +326,7 @@ export async function runBattleDuel(game,b,deps){
  const persist=()=>{if(deps.State?.S===S)try{deps.State.save?.();}catch{}};
  const startVerse=i=>{const tier=verses[i];
   const mk=plan.key+"#"+i;
-  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist}:{}),...extra,
+  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist}:{}),...extra,
    onEnd:res=>{if(ended)return;parts.push(res||{});
     if(res?.win)setMercy(S,mk,0);else if(!res?.skipped)setMercy(S,mk,(Number(res?.mercy)|0)+1);
     if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);persist();try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}

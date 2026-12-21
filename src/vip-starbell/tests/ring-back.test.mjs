@@ -142,8 +142,8 @@ check('Loadout trade-offs: every tone has a gain and a price (Tide, Lantern, Gal
  const lan=run({tier:1,loadout:['lantern'],foeHp:9999,maxMs:20000});assert.ok(lan.log.filter(e=>e.type==='chord').every(e=>e.dmg===23));
  const gale=run({tier:1,loadout:['gale'],foeHp:9999,maxMs:30000,offset:(ph,i)=>i===0?null:0});
  assert.ok(gale.log.some(e=>e.result==='forgiven'));assert.equal(gale.s.stats.miss,0);assert.equal(gale.s.catHp,100);
- assert.ok(gale.log.filter(e=>e.type==='phraseEnd').every(e=>!e.chord),'Gale\'s price: a forgiven phrase makes no chord');
- assert.ok(gale.log.some(e=>e.type==='tone'&&e.tone==='gale'&&e.cost),'and says so');
+ assert.ok(gale.log.filter(e=>e.type==='phraseEnd').every(e=>e.chord),'a forgiven miss keeps the chord');
+ const gp=gale.log.filter(e=>e.type==='judge'&&e.result==='perfect');assert.ok(gp.length&&gp.every(e=>e.dmg===R.DMG.galePerfect),'Gale\'s price: a Perfect hits only 6');
  // Lantern's price: a miss in phrase 1 breaks phrase 2's chord too (phrase 2 played clean)
  const lb=run({tier:1,loadout:['lantern'],foeHp:9999,maxMs:40000,offset:(ph,i)=>ph===1&&i===0?null:0}).log.filter(e=>e.type==='phraseEnd');
  assert.deepEqual(lb.slice(0,4).map(e=>e.chord),[true,false,false,true]);
@@ -156,10 +156,10 @@ check('Loadout trade-offs: every tone has a gain and a price (Tide, Lantern, Gal
  const mir=run({tier:3,loadout:['mirror'],foeHp:9999,maxMs:60000});assert.ok(mir.log.some(e=>e.type==='fakeSkip'&&e.dmg===4));
  const mh=run({tier:3,loadout:['mirror'],hitTricks:true,foeHp:9999,maxMs:60000}).log.filter(e=>e.type==='fakeHit');assert.ok(mh.length&&mh.every(e=>e.heal===16),'Mirror\'s price: a rung fake heals it double');
  const star=run({tier:1,loadout:['star'],foeHp:9999,maxMs:40000});const ch=star.log.filter(e=>e.type==='chord');
- assert.ok(ch.length>=3);assert.equal(ch[2].dmg,30);assert.equal(ch[0].dmg,15);
+ assert.ok(ch.length>=3);assert.equal(ch[2].dmg,30);assert.equal(ch[0].dmg,15-R.DMG.starCost,'Star\'s price: other chords deal 5 less');
  // Star's price: a phrase with no chord resets the count (3rd chord IN A ROW)
  const sb=run({tier:1,loadout:['star'],foeHp:9999,maxMs:60000,offset:(ph,i)=>ph===2&&i===0?null:0}).log.filter(e=>e.type==='chord').map(e=>e.dmg);
- assert.deepEqual(sb.slice(0,5),[15,15,15,15,30],'chords 1,2 | miss | 3,4,5: the 5th chord overall is the 3rd in a row');
+ assert.deepEqual(sb.slice(0,5),[10,10,10,10,30],'chords 1,2 | miss | 3,4,5: the 5th chord overall is the 3rd in a row');
  assert.equal(R.createDuel({loadout:['tide','bogus','gale']}).loadout.size,2,'unknown tones dropped');
 });
 check('Duel ends: win when the foe empties, lose when the cat empties; no events after the end.',()=>{
@@ -186,8 +186,8 @@ check('Loadout words: every engine tone has a bilingual name and duel effect; ro
  assert.deepEqual([...L.TONE_ORDER].sort(),[...R.TONE_IDS].sort());
  for(const id of R.TONE_IDS)for(const pair of[L.TONE_NAMES[id],L.DUEL_TEXT[id]]){assert.ok(cjk.test(pair[0])&&!cjk.test(pair[1]),id);assert.ok([...pair[0]].length<=16&&pair[1].length<=44,id+' fits a 320px toggle');}
  assert.match(L.DUEL_TEXT.tide[1],/Perfect/);assert.match(L.DUEL_TEXT.lantern[1],/50/);assert.match(L.DUEL_TEXT.star[1],/3rd chord/);
- assert.match(L.DUEL_TEXT.gale[1],/Forgives a miss.*can't chord/);assert.match(L.DUEL_TEXT.root[1],/chord.*slower.*heals 5/);assert.match(L.DUEL_TEXT.mirror[1],/Fakes shown.*heal it 2x/);
- assert.match(L.DUEL_TEXT.lantern[1],/miss breaks the next/);assert.match(L.DUEL_TEXT.tide[1],/Good hits only 3/);assert.match(L.DUEL_TEXT.star[1],/in a row.*resets/);
+ assert.match(L.DUEL_TEXT.gale[1],/Forgives a miss.*Perfects hit 6/);assert.match(L.DUEL_TEXT.root[1],/chord.*slower.*heals 5/);assert.match(L.DUEL_TEXT.mirror[1],/Fakes shown.*heal it 2x/);
+ assert.match(L.DUEL_TEXT.lantern[1],/miss breaks the next/);assert.match(L.DUEL_TEXT.tide[1],/Good hits only 3/);assert.match(L.DUEL_TEXT.star[1],/in a row x2.*other chords -5/);
  for(const id of R.TONE_IDS)assert.match(L.DUEL_TEXT[id][0],/；|，/,id+': a gain and a price');
  const rows=L.setupRows(['star','tide','bogus','gale'],['gale','root']);
  assert.deepEqual(rows.map(r=>[r.id,r.on]),[['tide',false],['gale',true],['star',false]],'bell-tones order, only owned, picks on');
@@ -334,7 +334,7 @@ check('One-time echo: each tone fires at most once in the duel (and does fire wh
  assert.ok(t.every(e=>e.once===true),'cues know they are one-time');
  assert.equal(a.log.filter(e=>e.result==='forgiven').length,1,'Gale forgives one miss in the whole duel');
  const ch=a.log.filter(e=>e.type==='chord').map(e=>e.dmg);
- assert.equal(ch[0],23,'Lantern only lifts the first chord');assert.equal(ch.filter(d=>d===30).length,1,'Star doubles one chord: '+ch.join(','));assert.ok(ch.slice(1).every(d=>d===15||d===30),ch.join(','));
+ assert.equal(ch[0],15,'Lantern only lifts the first chord ((15-5 Star price) x1.5)');assert.equal(ch.filter(d=>d===30).length,1,'Star doubles one chord: '+ch.join(','));const k=ch.indexOf(30);assert.ok(ch.slice(1,k).every(d=>d===10)&&ch.slice(k+1).every(d=>d===15),'Star\'s price only while it is live: '+ch.join(','));
  assert.ok(t.find(e=>e.tone==='tide').value>0,'Tide waited for a hurt cat');
  assert.deepEqual([...a.s.spent].sort(),['gale','lantern','root','star','tide']);
  const m=run({tier:3,loadout:['mirror'],toneCap:6,once:true,foeHp:99999,maxMs:120000});
@@ -511,6 +511,46 @@ check('Duet: Luna rings the first note(s) of every phrase herself; your stats on
  const d=R.createDuel({tier:3,seed:6,now:0,foeHp:9999,edges});let t=0;while(!d.phrase||d.phrase.ticked<1)R.tick(d,t+=5);
  assert.equal(d.phrase.results[0],'perfect');assert.deepEqual(R.press(d,d.phrase.notes[0].rail,R.beatTime(d.phrase,0)).map(e=>e.type),['tap']);
 });
+// ---------- guardian rules in the view (fake DOM): what the player sees matches what the engine judges
+check('View rules: Moonmirror dots fill left to right as heard and the answer lights right to left; Rootsleep keys stay on positions.',()=>withDom(({doc,win})=>{
+ const c=clock();
+ try{
+  let h=R.startDuel({host:doc.body,tier:2,seed:3,twist:'mirror',foe:{name:['x','x'],hp:9999}});let root=doc.querySelector('#sb-duel');
+  const dotsEl=root.querySelector('.sbd-dots');const seenCall=[];let k=0;
+  while(k++<3000&&(!h.state.phrase||h.state.phrase.called<h.state.phrase.n)){c.step(8);dotsEl.children.forEach((d,i)=>{if(d.classList.contains('called')&&!seenCall.includes(i))seenCall.push(i);});}
+  const p0=h.state.phrase,n=p0.n;assert.deepEqual(seenCall,[...Array(n).keys()],'the call fills the dots left to right');
+  while(c.t<R.beatTime(p0,0))c.step(4);const x0=p0.notes[0];
+  if(x0.kind==='note')win.key('keydown','qwer'[R.posOf(h.state,x0.rail)]);else c.step(300);
+  const ok=dotsEl.children.findIndex(d=>d.classList.contains('ok'));assert.equal(ok,n-1,'the first answer beat is the rightmost dot');
+  assert.ok(root.classList.contains('reverse'));h.stop();
+  // Rootsleep: after a swap a key (position) rings the rail now standing there; pads show position keys.
+  h=R.startDuel({host:doc.body,tier:1,seed:5,twist:'swap',foe:{name:['x','x'],hp:9999}});root=doc.querySelector('#sb-duel');const done=new Set();let swapped=false;
+  for(let j=0;j<6000&&h.state.index<4;j++){c.step(8);const s=h.state,p=s.phrase;if(s.layout.join('')!=='0123')swapped=true;
+   if(p&&p.called===p.n)for(let i=0;i<p.n;i++){const key=p.index+':'+i;if(done.has(key))continue;if(c.t>=R.beatTime(p,i)){done.add(key);win.key('keydown','qwer'[R.posOf(s,p.notes[i].rail)]);}}}
+  assert.ok(swapped,'a swap happened');assert.equal(h.state.stats.miss,0,'keys by position: no misses');
+  const rails=root.querySelectorAll('.sbd-rail');const L=h.state.layout;
+  for(const r of rails){const rail=+r.dataset.rail,pos=L.indexOf(rail);assert.equal(r.style.order,String(pos));assert.equal(r.querySelector('.sbd-pad').textContent,'QWER'[pos]);}
+  h.stop();
+  // Starfall gap: the gap note's rail never lights during the call; Lantern City shadow: the whole rail row shades.
+  h=R.startDuel({host:doc.body,tier:2,seed:8,twist:'gap',foe:{name:['x','x'],hp:9999}});root=doc.querySelector('#sb-duel');let gapChecked=0;
+  for(let j=0;j<8000&&gapChecked<3;j++){const before=h.state.phrase?.called;root.querySelectorAll('.sbd-rail').forEach(r=>r.classList.remove('lit'));c.step(8);const p=h.state.phrase;if(!p||p.called===before||!p.called)continue;const x=p.notes[p.called-1];
+   const r=root.querySelector('.sbd-rail[data-rail="'+x.rail+'"]');if(x.gap){assert.equal(r.classList.contains('lit'),false,'a gap stays dark');gapChecked++;}
+   if(p.countIn===false&&p.called===p.n)for(let i=0;i<p.n;i++)p.results[i]??=null;}
+  assert.ok(gapChecked>=1);h.stop();
+  h=R.startDuel({host:doc.body,tier:2,seed:8,twist:'shadow',foe:{name:['x','x'],hp:9999}});root=doc.querySelector('#sb-duel');let shaded=false,litShadow=false;
+  for(let j=0;j<3000&&!shaded;j++){const before=h.state.phrase?.called;root.querySelectorAll('.sbd-rail').forEach(r=>r.classList.remove('lit'));root.querySelector('.sbd-rails').classList.remove('shadow');c.step(8);const p=h.state.phrase;if(!p||p.called===before||!p.called)continue;const x=p.notes[p.called-1];
+   if(x.shadow){shaded=root.querySelector('.sbd-rails').classList.contains('shadow');litShadow=root.querySelector('.sbd-rail[data-rail="'+x.rail+'"]').classList.contains('lit');}}
+  assert.ok(shaded,'the rail row shades');assert.equal(litShadow,false,'the shadow note\'s own rail does not light');h.stop();
+ }finally{c.restore();}
+}));
+check('Setup card names the whole fight\'s tricks: a tier-1 first verse of a rising guardian plans for its tier-3 verse.',()=>withDom(({doc})=>{
+ assert.equal(R.trickLine(1,'swap',null,false),"Its tricks: Paths turn");assert.equal(R.trickLine(1,null,null,true),'它不耍花招：照着敲回就好');
+ assert.match(R.trickLine(3,'mimic',null,false),/^Its tricks: fakes .*cracked notes .*speed-ups/);assert.match(R.trickLine(1,'mimic',null,true),/^它会用：假音/);
+ assert.match(R.trickLine(1,null,{decoy:true,pace:1.2},false),/fakes.*faster beat/);
+ const h=R.startDuel({host:doc.body,tier:1,planTier:3,twist:'shadow',foe:{name:['x','x']},setup:fakeTones(['tide'],[])});
+ const line=doc.querySelector('.sbd-setup-tricks').textContent;assert.match(line,/fakes/);assert.match(line,/cracked notes/);assert.doesNotMatch(line,/No tricks/);
+ assert.ok(doc.querySelector('.sbd-setup-twist'),'the rule line too');h.stop();
+}));
 if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

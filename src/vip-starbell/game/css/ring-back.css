@@ -61,7 +61,7 @@
 #sb-duel .sbd-rail.fake.lit{background:#55546a;border-style:dashed}
 #sb-duel .sbd-rail.crack.lit{background:#8a4a2c;border-style:dotted}
 #sb-duel .sbd-rail.cue{border-color:var(--rail)}
-#sb-duel .sbd-rail.shadow{background:#2f2a3e;border-color:var(--rail);border-style:dashed} /* Lantern City: a dim shadow only */
+#sb-duel .sbd-rails.shadow .sbd-rail{background:#2f2a3e;border-color:#8a8aa0;border-style:dashed} /* Lantern City: one dim shadow over every rail; only the sound says which */
 #sb-duel .sbd-dot.shadow{border-style:dashed;color:#b9acdf}
 #sb-duel .sbd-dot.gap{border-style:dotted;border-color:#9a90b8;color:#9a90b8} /* Starfall: a silent, dark note */
 #sb-duel .sbd-dot.sbd-dot-echo{width:auto;min-width:34px;padding:0 6px;border-radius:999px;border-style:dashed;border-color:#ffd65c;color:#ffd65c;font-size:.8rem;font-weight:800} /* the optional echo note */
