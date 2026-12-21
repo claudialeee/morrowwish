@@ -26,9 +26,12 @@ function place(){
  const panel=document.querySelector("#overlay .overlay-panel");if(!panel)return;
  const extras=panel.querySelector(".lab-extra"),play=document.getElementById("play-btn");
  const result=extras&&!extras.hidden;
+ // Result panels go right under the replay row, so RETRY stays near the top of the card on phones.
+ let anchor=extras&&(extras.querySelector(".lab-buttons")||extras.firstElementChild);
  for(const el of [...panels.start,...panels.result].sort((a,b)=>a.dataset.order-b.dataset.order)){
   const mine=panels.result.includes(el);el.hidden=mine!==result;
-  if(mine&&extras&&el.parentNode!==extras)extras.prepend(el);
+  if(mine&&anchor){if(anchor.nextElementSibling!==el)anchor.after(el);anchor=el;}
+  else if(mine&&extras&&el.parentNode!==extras)extras.prepend(el);
   else if(!mine&&play&&el.parentNode!==play.parentNode)play.before(el);
  }
  FDVIP.emit("panels",{result});

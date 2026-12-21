@@ -22,7 +22,7 @@ hub.addMods(()=>({dashKnown:(hub.profile().dashes||0)>0}));
 hub.on("dash",()=>{const p=hub.profile();p.dashes=(p.dashes||0)+1;hub.save();});
 let last=null;
 const paint=()=>{if(!last)return;const el=hub.panel("result","fd-vip-dash",40),n=last.dashes||0,b=last.smashes||0;
- el.textContent=n?hub.L("DASH x"+n+"  ·  "+b+" BLOCKS SMASHED","冲刺 "+n+" 次  ·  撞碎 "+b+" 个方块")
+ el.textContent=n?hub.L("DASH x"+n+"  ·  "+b+(b===1?" BLOCK SMASHED":" BLOCKS SMASHED"),"冲刺 "+n+" 次  ·  撞碎 "+b+" 个方块")
   :hub.L("DASH: close calls, stars and dodged lasers fill it. When full, hold or press Shift.","冲刺：险过、星星和躲过激光都能充能，充满后长按或按 Shift。");};
 hub.on("death",run=>{last=run;paint();});
 hub.on("language",paint);
