@@ -33,8 +33,9 @@ export function duelState(S){
  if(!d||typeof d!=="object"||d.v!==1||typeof d.won!=="object"||typeof d.bells!=="object"||!d.won||!d.bells)S.vipDuels={v:1,won:{},bells:{}};
  return S.vipDuels;
 }
-// Tier 0: the opening echo. A region's fights rise in order (GAMEPLAY.md "3 rising duels"): its first duel
-// is tier 1, the second tier 2, then tier 3. Optional guardians and Guardian Trials are always tier 3.
+// Tier 0: the opening echo. A region's fights rise one step per won duel (GAMEPLAY.md "3 rising duels"):
+// its first duel is tier 1, the next tier 2, then tier 3. A step is never skipped, also not for an optional
+// guardian or a region with fewer than three fights. Only Guardian Trials (post-story replays) start at tier 3.
 export function duelTier(kind,wonInRegion=0){
  if(kind==="opening")return 0;
  if(kind==="hard")return 3;
@@ -68,7 +69,7 @@ export function planDuel(b,S){
  const guardian=!!(b.libraryEncounter||b.forgeState||b.storyBoss);
  const region=String(b.libraryEncounter?.region||b.regionalCombat?.region||b._analyticsRegion||"yard");
  const won=d.won?.[region]|0;
- if(guardian){const id=b.libraryEncounter?.bossId||(b.forgeState?"forge":b.storyBoss?"story-boss":region),hard=!!(b.libraryEncounter?.trial||b.libraryEncounter?.optional);
+ if(guardian){const id=b.libraryEncounter?.bossId||(b.forgeState?"forge":b.storyBoss?"story-boss":region),hard=!!b.libraryEncounter?.trial;
   return {kind:"guardian",region,key:"guardian:"+id,tier:duelTier(hard?"hard":"guardian",won),foe:foeFor(b)};}
  const tier=duelTier("wild",won);
  return {kind:"wild",region,key:"wild:"+region+":"+tier,tier,foe:foeFor(b)};
