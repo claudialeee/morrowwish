@@ -150,6 +150,8 @@ function addShells(n){n=Math.floor(n);if(!run||!(n>0))return;run.shells+=n;}
 // growEnd(run,reason) ends a grow run (save, result card), growHome() returns the Grow & Show map screen.
 const GROW_AT=[0,2,5,9],GROW_SIZE=[17,23,30,37],GROW_DAYS_N=12;
 const stageOf=g=>g>=GROW_AT[3]?3:g>=GROW_AT[2]?2:g>=GROW_AT[1]?1:0;
+// Drawn size: the stage's size plus up to 60% of the step to the next one, so every bite visibly grows the fish.
+const growSize=f=>{const s=f.stage||0;if(s>=3)return GROW_SIZE[3];const a=GROW_AT[s],b=GROW_AT[s+1];return GROW_SIZE[s]+(GROW_SIZE[s+1]-GROW_SIZE[s])*.6*Math.min(1,Math.max(0,((f.growth||0)-a)/(b-a)));};
 // growRoles(run) returns, per fish (same order as run.fish), its part in the visitor's order: {kind:'need'|'ready'|'spare',target}.
 let growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null,growQuiet=null,growPop=null;// growFixture: debug-only test tank (?pa_grow=fixture)
 const homeFor=mode=>mode==='grow'&&growHome?growHome():menuScreen;
@@ -217,7 +219,7 @@ function newRun(mode,index){
   // Tuning fields features may change in their newRun hook.
   stockMax:24,refill:2.5,sink:1,settle:25,hungerMul:[1,1,1],ptsMul:[1,1,1],shells:0,ext:{}};
  run.fish=cfg.fish.map((k,i)=>{const t=typeof k==='object'?k.type:k,f=makeFish(t,i,false);
-  if(mode==='grow'){f.stage=k.stage||0;f.growth=Number.isFinite(k.growth)?cap(k.growth|0,GROW_AT[f.stage],f.stage>=3?GROW_AT[3]:GROW_AT[f.stage+1]-1):GROW_AT[f.stage];f.size=GROW_SIZE[f.stage];}return f;});
+  if(mode==='grow'){f.stage=k.stage||0;f.growth=Number.isFinite(k.growth)?cap(k.growth|0,GROW_AT[f.stage],f.stage>=3?GROW_AT[3]:GROW_AT[f.stage+1]-1):GROW_AT[f.stage];f.size=growSize(f);}return f;});
  for(const k of cfg.fish)meet(typeof k==='object'?k.type:k);
  fireHooks('newRun',run);
  return run;
@@ -572,11 +574,17 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   addPop(f.x,f.y-f.size-12,L().overfed,true);sfx('aq_sludge');
   for(let i=0;i<7;i++)r.sparks.push({x:p.x,y:p.y,vx:rand(-38,38),vy:rand(-25,15),life:rand(.3,.65),r:rand(2,5),color:'#a5c3b3'});}
  hook('update',(dt,r)=>{const g=r.mode==='grow'&&r.ext.grow;if(!g||r.ended)return;
-  for(const f of r.fish){const t=GROW_SIZE[f.stage||0];if(f.size!==t){f.size+=(t-f.size)*Math.min(1,dt*6);if(Math.abs(t-f.size)<.05)f.size=t;}}
+  for(const f of r.fish){const t=growSize(f);if(f.size!==t){f.size+=(t-f.size)*Math.min(1,dt*6);if(Math.abs(t-f.size)<.05)f.size=t;}}
   // A pellet still falling that lands on a full fish of its colour is eaten anyway (it never reaches the sand).
   for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];if(p.feast)continue;
    const f=r.fish.find(f=>f.type===p.type&&f.hunger<0&&f.sulk<=0&&Math.hypot(f.x-p.x,f.y-p.y)<f.size*.85+7);
-   if(f){r.pellets.splice(i,1);overfeed(f,p);}}});
+   if(f){r.pellets.splice(i,1);overfeed(f,p);}}
+  // A full fish swims aside from a pellet of its colour sinking toward it (within 40 px of its mouth), so only a pellet
+  // dropped right on it overfeeds it; one dropped beside it goes on to the hungry fish it was aimed at.
+  for(const f of r.fish){if(f.hunger>=0||f.sulk>0)continue;const reach=f.size*.85+7;let p=null,pd=reach+40;
+   for(const q of r.pellets){if(q.feast||q.type!==f.type||q.y>f.y+f.size*.5)continue;const d=Math.hypot(q.x-f.x,q.y-f.y);if(d<pd){pd=d;p=q;}}
+   if(!p)continue;const ax=f.x>=p.x?1:-1;if((ax<0&&f.x<=44)||(ax>0&&f.x>=W-44))continue;
+   f.x=cap(f.x+ax*Math.max(70,f.sp.speed*2)*dt,42,W-42);f.vx=ax*Math.max(Math.abs(f.vx),f.sp.speed*.5);}});
  // Trades.
  function tradeToggle(){const g=G();if(state!=='playing'||!g||run.ended)return false;
   if(g.armed)g.armed=false;else if(tradesLeft(g)>0)g.armed=true;else return false;
@@ -626,7 +634,9 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
      if(!free(x,y,hw,k)||!nearest(x,y,k))continue;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=ro?rc[ro.kind]:cols[s0];c.fillText(t,x,y);done=true;break;}
     if(done)break;}
    // An order fish always keeps its tag: with no clear spot it goes on the fish itself, which no neighbour is nearer to.
-   if(!done&&ro&&ro.kind==='need'){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),y=f.y;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=rc.need;c.fillText(t,x,y);}}
+   // Stacked a line (14 px) at a time off its fish until it clears every tag already placed (and a hunger bubble if it can).
+   if(!done&&ro&&ro.kind==='need'){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),ys=[0,-14,14,-28,28,-42,42,-56,56].map(d=>cap(f.y+d,10,H-9));
+    const clear=y=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13);const y=ys.find(y=>free(x,y,hw))??ys.find(clear)??f.y;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=rc.need;c.fillText(t,x,y);}}
   lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));lastBub=bub.map(b=>({x:Math.round(b.x),y:Math.round(b.y),hw:b.hw}));
   // A fish's pop ("Hungry! Algae!", "Young!", "Sulking") follows its fish for 0.9 s and takes the first spot clear of every tag
   // and earlier pop (above the fish, higher, then beside); with no clear spot it waits a frame rather than print over a tag.
