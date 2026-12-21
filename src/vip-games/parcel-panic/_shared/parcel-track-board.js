@@ -122,10 +122,12 @@ function createMode(api){
   const tile=(im,x,y,r)=>{c.save();c.translate(x,y);if(r)c.rotate(r);c.drawImage(im,-cell/2,-cell/2,cell,cell);c.restore();};
   qs.forEach((q,i)=>{if(!q.len)return;const n=Math.max(1,Math.round(q.len/cell)),vert=Math.abs(q.x2-q.x1)<1,fast=edges[i].fast;
    for(let k=0;k<=n;k++){const x=q.x1+(q.x2-q.x1)*k/n,y=q.y1+(q.y2-q.y1)*k/n,kk=key(x,y),e=ends[kk];if(sw.has(kk)||(e&&corner(e)!=null))continue;
-    // A join of three or more belt ends: only a belt on the through line draws the join's tile, so the belt that ends
-    // there stops at its edge instead of poking half a cell past it.
-    if(e&&e.d.length>=3&&e.d.filter(d=>vert?d[1]:d[0]).length<2)continue;
-    tile(fast?ART.fast:vert?ART.v:ART.h,x,y,fast&&!vert?(q.x2>q.x1?-1:1)*Math.PI/2:fast&&q.y2<q.y1?Math.PI:0);}});
+    const im=fast?ART.fast:vert?ART.v:ART.h,r=fast&&!vert?(q.x2>q.x1?-1:1)*Math.PI/2:fast&&q.y2<q.y1?Math.PI:0;
+    // A join of three or more belt ends: a belt that ends there (not on the through line) draws only its own half of
+    // the join's tile, up to the through belt's centre, so it neither stops short nor pokes out past the far side.
+    if(e&&e.d.length>=3&&e.d.filter(d=>vert?d[1]:d[0]).length<2){const ox=k?q.x1:q.x2,oy=k?q.y1:q.y2,h=cell/2;c.save();c.beginPath();
+     if(vert)c.rect(x-h,oy<y?y-h:y,cell,h);else c.rect(ox<x?x-h:x,y-h,h,cell);c.clip();tile(im,x,y,r);c.restore();continue;}
+    tile(im,x,y,r);}});
   for(const e of Object.values(ends)){const r=corner(e);if(r!=null&&!sw.has(key(e.x,e.y)))tile(ART.corner,e.x,e.y,r*Math.PI/180);}
  }
  // "Tap: next now" beside each chute while parcels are still to come (text only).
