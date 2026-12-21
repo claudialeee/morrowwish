@@ -11,14 +11,18 @@
 //      least --min-gap s apart (default 0.35 s, so no flip inside 0.35 s of the previous one is ever forced).
 // Both found paths are replayed through the real factory object (init/tick/down, as game.js calls it) and must end
 // with the same result ("level-end" event).
+//  (e) levels with airTwice:true: a restricted search (at most one airborne flip per air phase, any flip gap, every
+//      tick) finds no clear, so some laser gate there really needs two flips in mid-air;
+//  (f) the human timing check (scripts/check-flip-dash-level-timing.mjs): every level still clears
+//      with each tap pressed +-3 ticks (L01-L05) or +-2 ticks (L06-L15) off while the player re-plans the rest.
 // Usage: node scripts/check-flip-dash-levels.mjs [levels.js] [--upgrade=path] [--min-gap=0.35] [--beam=1000]
-//        [--decide=3] [--only=L03]   (exit 1 on any failure; FD_DEBUG=1 prints search sizes)
+//        [--decide=3] [--only=L03] [--beam-restricted=4000] [--restricted-all] [--no-timing]   (exit 1 on any failure; FD_DEBUG=1 prints search sizes)
 import fs from 'node:fs';
 
 const args=process.argv.slice(2),opt=k=>{const a=args.find(x=>x.startsWith('--'+k+'='));return a?a.slice(k.length+3):null;};
 const levelsFile=args.find(a=>!a.startsWith('--'))||'src/vip-games/flip-dash/_shared/vip-levels.js';
 const upgradeFile=opt('upgrade')||'src/vip-games/flip-dash/_shared/upgrade.js';
-const MIN_GAP=+(opt('min-gap')??.35),BEAM=+(opt('beam')??1000),DECIDE=+(opt('decide')??3),ONLY=opt('only');
+const MIN_GAP=+(opt('min-gap')??.35),BEAM=+(opt('beam')??1000),DECIDE=+(opt('decide')??3),ONLY=opt('only'),BEAM_R=+(opt('beam-restricted')??4000),RALL=args.includes('--restricted-all');
 const T0=Date.now();
 
 // 1. Sandbox: the level file, then the levels factory (from FDGRAVITY_SKINS to the next factory).
@@ -101,16 +105,21 @@ function staticChecks(lv,i){
 }
 
 // 3. The search.
-function search(W,goal,BEAM){
- const GAP=Math.round(MIN_GAP/STEP),D=DECIDE,maxTicks=Math.ceil((W.length/W.speed+8)/STEP),total=W.stars.length;
- let front=[{S:sim.fresh(W),cd:GAP,path:null,sp:0}],ticks=0,steps=0,peak=1,far=0;const why={};
+// restrict: the airTwice proof search: at most one airborne flip per air phase (a flip made while S.g is "" counts;
+// landing on the floor, the ceiling or a platform starts a new air phase), flips any tick apart, a decision every
+// tick and a finer state merge, so its failure is not an artefact of a coarse search.
+function search(W,goal,BEAM,restrict=false){
+ const GAP=restrict?1:Math.round(MIN_GAP/STEP),D=restrict?1:DECIDE,maxTicks=Math.ceil((W.length/W.speed+8)/STEP),total=W.stars.length;
+ let front=[{S:sim.fresh(W),cd:GAP,path:null,sp:0,af:0}],ticks=0,steps=0,peak=1,far=0;const why={};
  const jitter=k=>{let h=2166136261;for(let i=0;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619);return ((h>>>0)%1000)/1e6;};
  while(front.length&&ticks<maxTicks){
   const next=new Map();
   for(const n of front)for(const f of [false,true]){
    if(f&&n.cd<GAP)continue;
+   if(f&&restrict&&n.S.g===''&&n.af>=1)continue;
+   let af=n.S.g===''?n.af:0;if(f&&n.S.g==='')af++;
    const S=sim.clone(n.S);let cd=f?0:n.cd;
-   for(let k=0;k<D;k++){sim.step(S,W,STEP,f&&k===0,null);cd++;steps++;if(S.dead||S.cleared)break;}
+   for(let k=0;k<D;k++){sim.step(S,W,STEP,f&&k===0,null);cd++;steps++;if(S.g!=='')af=0;if(S.dead||S.cleared)break;}
    if(S.dead){why[S.dead]=(why[S.dead]||0)+1;continue;}
    const path=f?{tick:ticks,prev:n.path}:n.path;let sp=n.sp;
    if(goal==='three'){
@@ -122,9 +131,9 @@ function search(W,goal,BEAM){
    }
    if(S.cleared){if(goal==='clear'||S.got===total&&!S.shieldTouched&&S.t<=W.limit+1e-9)return{S,path,steps,peak};continue;}
    far=Math.max(far,S.dist);
-   const key=Math.round(S.y/3)+'|'+Math.round(S.vy/40)+'|'+S.dir+'|'+S.g+S.gp+'|'+Math.round(S.dist/4)+'|'+Math.ceil(S.boostT*10)+'|'+S.shield+'|'+(S.invuln>0?1:0)+'|'+S.got+'|'+(cd>=GAP?'r':Math.floor(cd/6));
+   const key=(restrict?Math.round(S.y)+'|'+Math.round(S.vy/10)+'|'+af+'|':Math.round(S.y/3)+'|'+Math.round(S.vy/40)+'|')+S.dir+'|'+S.g+S.gp+'|'+Math.round(S.dist/4)+'|'+Math.ceil(S.boostT*10)+'|'+S.shield+'|'+(S.invuln>0?1:0)+'|'+S.got+'|'+(cd>=GAP?'r':Math.floor(cd/6));
    const score=(goal==='three'?S.got*1e6:S.shield*400)+S.dist-S.flips*3+jitter(key)*1e3;
-   const old=next.get(key);if(!old||score>old.score)next.set(key,{S,cd,path,sp,score});
+   const old=next.get(key);if(!old||score>old.score)next.set(key,{S,cd,path,sp,score,af});
   }
   ticks+=D;if(next.size)for(const k in why)delete why[k];front=[...next.values()];peak=Math.max(peak,front.length);
   if(front.length>BEAM){front.sort((a,b)=>b.score-a.score);front.length=BEAM;}
@@ -174,13 +183,28 @@ for(let i=0;i<levels.length;i++){
    else if(!r.finish||!r.finish.w)fail(id,name+' replay '+tag+' did not call finish(true)');}
  }
  if(process.env.FD_PATHS&&!three.fail)(globalThis.__paths||={})[id]=flipsOf(three.path);
+ // airTwice levels have laser gates that need two airborne flips in one air phase: the restricted search (at most one
+ // airborne flip per air phase) must find no way to clear the level, while the normal search above clears it.
+ if(lv.airTwice===true||RALL){const t2=Date.now(),r=search(W,'clear',BEAM_R,true);
+  if(!r.fail&&lv.airTwice!==true)row.airTwice='(not flagged) a run with at most one airborne flip per air phase clears it ('+flipsOf(r.path).length+' flips)';
+  else if(!r.fail){fail(id,'airTwice: a run with at most one airborne flip per air phase clears it ('+flipsOf(r.path).length+' flips), so no gate needs two');}
+  else{const gate=W.lasers.filter(l=>l.x+l.w>=r.far-60&&l.x<=r.far+80).map(l=>'x '+l.x+'-'+(l.x+l.w)+' y '+l.y0+'-'+l.y1);
+   if(!gate.length)fail(id,'airTwice: the restricted search stops at x='+Math.round(r.far)+', not at a laser gate: '+JSON.stringify(r.why));
+   row.airTwice='restricted search (<= 1 airborne flip per air phase, any flip gap, decision every tick, beam '+BEAM_R+') finds no clear: every path ends by x='+
+    Math.round(r.far)+' at the gate '+gate.join(' + ')+' ('+JSON.stringify(r.why)+', '+((Date.now()-t2)/1000).toFixed(1)+' s); the normal search clears';}}
  row.ms=Date.now()-t1;row.ok=problems.length===before;rows.push(row);
  const f=x=>x?x.t.toFixed(1)+' s, '+x.flips+' flips'+(x.minGap!==null?', min gap '+x.minGap.toFixed(2)+' s':''):'-';
  console.log(' '+id.padEnd(5)+' cleared '+(row.clear?'yes':'NO ')+'  3-star '+(row.three?'yes':'NO ')+'  plain '+row.plain.toFixed(1)+' s, limit '+row.limit+' s, '+row.stars+' stars'+
   ' | clear run: '+f(row.clear)+' | 3-star run: '+f(row.three)+' | '+(row.ms/1000).toFixed(1)+' s'+(row.ok?'':'  << FAIL'));
+ if(row.airTwice)console.log('       airTwice proof: '+row.airTwice);
 }
+// The human timing rule (the solver proves a path exists; this proves a player who presses each tap a little off
+// and re-plans can still clear). Only the rule runs here; the seeded player sweep is in the timing script itself.
+if(!args.includes('--no-timing')&&!usingDemo){const {timingCheck}=await import('./check-flip-dash-level-timing.mjs');
+ const res=await timingCheck(levels,{levelsFile,upgradeFile,only:ONLY,sweep:false,bot:false,log:s=>console.log(' timing'+s.replace(/^ ?/,' '))});
+ for(const p of res.problems)problems.push('timing '+p);}
 // FD_PATHS=file writes the found 3-star flip ticks per level (for browser playtests).
 if(process.env.FD_PATHS)fs.writeFileSync(process.env.FD_PATHS,JSON.stringify(globalThis.__paths||{}));
 const secs=((Date.now()-T0)/1000).toFixed(1);
 if(problems.length){console.error('FLIP DASH LEVELS: FAIL ('+problems.length+' problems, '+secs+' s)\n - '+problems.join('\n - '));process.exit(1);}
-console.log('FLIP DASH LEVELS: PASS. '+rows.length+' levels: every one can be cleared and fully starred in one run, plain runs 30-60 s, gaps >= 84 px, first 3 s empty, flips >= '+MIN_GAP+' s apart ('+secs+' s).');
+console.log('FLIP DASH LEVELS: PASS. '+rows.length+' levels: every one can be cleared and fully starred in one run, plain runs 30-60 s, gaps >= 84 px, first 3 s empty, flips >= '+MIN_GAP+' s apart'+(args.includes('--no-timing')?'':', and a re-planning player still clears each with every tap +-3 ticks (L01-L05) / +-2 ticks (L06-L15) off')+(levels.some(l=>l&&l.airTwice===true)?', airTwice gates need two airborne flips':'')+' ('+secs+' s).');
