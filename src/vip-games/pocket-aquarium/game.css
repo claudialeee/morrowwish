@@ -130,6 +130,12 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 .trade-btn[aria-pressed="true"]{background:#2f5f55;color:#fff}.trade-btn[disabled]{opacity:.5;cursor:not-allowed}
 /* ==== end grow: core ==== */
 /* ==== grow: days ==== */
+.chip b.g-order{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px){.chip b.g-order{font-size:12px;letter-spacing:-.01em}}
+.g-map .g-next{color:#f7d79a}.g-lock{font-size:11px;line-height:1.3;color:#f7d79a;margin:4px 2px 0}
+.g-react{font-style:italic;color:#fff}.g-back{margin-top:8px}
+.galbum ul{list-style:none;padding:0;margin:0;text-align:left;font-size:12px}
+.galbum li{padding:3px 4px;border-radius:8px;color:#d6e9e3;opacity:.6}.galbum li.met{opacity:1;color:#fff;background:#ffffff12}
 /* ==== end grow: days ==== */
 /* ==== fixes ==== */
 /* ==== end fixes ==== */

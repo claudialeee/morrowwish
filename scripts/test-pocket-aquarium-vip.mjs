@@ -42,7 +42,7 @@ try{
   const page=await ctx.newPage(),errors=[],external=new Set();
   page.on("pageerror",e=>errors.push(String(e)));
   page.on("request",r=>{const u=new URL(r.url());if(u.origin!==origin)external.add(u.origin);});
-  await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});
+  await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});
   await page.waitForTimeout(800);
   if(view==="320"){
    // A new screen opens at its top, even when the previous one was scrolled (a result card used to open mid-way).
@@ -126,7 +126,7 @@ try{
  {const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await ctx.addInitScript(()=>{window.__pops=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList?.contains("pop"))window.__pops.push(n.textContent);}).observe(document,{childList:true,subtree:true});});
   const page=await ctx.newPage();
-  await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});await page.waitForTimeout(800);
+  await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});await page.waitForTimeout(800);
   await page.locator("#start").tap();
    // P4: an emptying tray is flagged on the stock line, and tapping with none left says so in words.
    // One burst of taps on the tank: at 8x speed a slow tapper would cloud the water before the tray empties.
@@ -146,7 +146,7 @@ try{
  {const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await ctx.addInitScript(()=>{window.__pops=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList?.contains("pop"))window.__pops.push(n.textContent);}).observe(document,{childList:true,subtree:true});});
   const page=await ctx.newPage();
-  await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});await page.waitForTimeout(800);
+  await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});await page.waitForTimeout(800);
   await page.locator("#start").tap();
    // Plankton: Day 1 has no pink fish, so no drained pellet is ever eaten and the hungry fish surely sulk out.
    await page.locator('.food[data-food="2"]').tap();
@@ -166,7 +166,7 @@ try{
  {const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();
   await ctx.addInitScript(()=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");
    localStorage.setItem("mwvip:mw:pocket-aquarium:journey-v1",JSON.stringify({v:1,days:{1:{stars:1,best:0},2:{stars:1,best:5},3:{stars:1,best:0}},open:0,daily:{date:"",best:0},met:[]}));});
-  await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});await page.waitForTimeout(800);
+  await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});await page.waitForTimeout(800);
   // Score a few feeds (so the run beats the saved best), then stop feeding and let the run fail.
   const runFail=async sel=>{await page.locator(sel).first().click();const sea=await page.locator("#sea").boundingBox();
    for(let fed=0,until=Date.now()+15000;fed<3&&Date.now()<until;){const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||p.state!=="playing")break;
@@ -183,7 +183,7 @@ try{
  // P15: no emoji or symbol glyphs that turn into boxes without an emoji font; picture slots wait for commissioned art.
  // P14: each hunger bubble has its food's key number beside it, matching the number on the food button.
  {const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();
-  await page.goto(page0+"?lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(600);
+  await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(600);
   const menu=await page.evaluate(()=>({sym:(document.body.textContent.match(/[\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u{1F300}-\u{1FAFF}]/gu)||[""])[0],picture:(()=>{const f=document.querySelector("#overlay .fish-icon");return !f?"empty":f.children.length===1&&f.firstElementChild.matches("img[src]")&&!f.textContent.trim()?"image":"drawn";})(),hearts:document.querySelector("#hearts").textContent}));
   check("P15 no emoji or symbol glyph in the page, hearts as words, menu picture slot empty or a commissioned image",!menu.sym&&menu.hearts==="3/3"&&menu.picture!=="drawn",JSON.stringify(menu));
   // P14: each food button shows its key number, the same number written beside the hungry fish's bubble.
@@ -200,14 +200,14 @@ try{
   await ctx.close();}
  // P18: with reduced motion the original art holds one frame (the top strip has rays and bubbles but no fish).
  for(const motion of ["reduce","no-preference"]){const ctx=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:motion}),page=await ctx.newPage();
-  await page.goto(page0+"?lang=en",{waitUntil:"load"});await page.waitForTimeout(800);
+  await page.goto(page0+"?pa_mode=classic&lang=en",{waitUntil:"load"});await page.waitForTimeout(800);
   const strip=()=>page.evaluate(()=>{const c=document.querySelector("#sea"),k=c.width/c.clientWidth;return Array.from(c.getContext("2d").getImageData(0,0,c.width,Math.round(40*k)).data).join(",");});
   const a=await strip();await page.waitForTimeout(700);const b=await strip();
   check(`P18 ${motion}: the art ${motion==="reduce"?"holds still":"keeps moving"}`,motion==="reduce"?a===b:a!==b);
   await ctx.close();}
  // The play screen (tank, coach line, food tray and stock line) fits on common phone screens, down to 320x460, without scrolling; touch targets hold at 320.
  for(const [w,h] of [[320,460],[320,568],[360,640],[390,664],[1280,900]]){const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<500,isMobile:w<500}),page=await ctx.newPage();
-  await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=3",{waitUntil:"load"});await page.waitForTimeout(700);
+  await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1&pa_speed=3",{waitUntil:"load"});await page.waitForTimeout(700);
   const small=await page.evaluate(()=>[...document.querySelectorAll("button,a")].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.height<44;}).map(e=>(e.id||e.className)+":"+Math.round(e.getBoundingClientRect().height)));
   // Measured over the first seconds of a new player's Day 1, while the longest coach lines (tutorial) are showing.
   await page.evaluate(()=>document.querySelector("#start").click());const fit={under:0,h:0,dock:0,tank:0,scroll:0};
@@ -217,21 +217,21 @@ try{
   await ctx.close();}
  // Restart confirm opened from the pause card goes back to the pause card on "Keep playing".
  {const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();
-  await page.goto(page0+"?lang=en",{waitUntil:"load"});await page.waitForTimeout(600);await page.click("#start");await page.waitForTimeout(300);
+  await page.goto(page0+"?pa_mode=classic&lang=en",{waitUntil:"load"});await page.waitForTimeout(600);await page.click("#start");await page.waitForTimeout(300);
   await page.keyboard.press("p");await page.click("#restart");await page.click("#restart");await page.locator("#overlay .ghost").click();await page.waitForTimeout(100);
   check("P8 Keep playing from a paused restart (Restart tapped twice) returns to the pause card",await page.locator("#resume").isVisible(),"");await ctx.close();}
  // Day 12 on a 320 px phone: the crowded tank gives hungry fish more patience; desktop and 390 tanks keep the normal rule.
  {const pat={};for(const [view,vp] of [["320",{width:320,height:640}],["390",{width:390,height:844}],["desktop",{width:1280,height:900}]]){
   const ctx=await browser.newContext({viewport:vp,hasTouch:view!=="desktop",isMobile:view!=="desktop"}),page=await ctx.newPage();
   await ctx.addInitScript(()=>{const days={};for(let i=1;i<12;i++)days[i]={stars:1,best:0};localStorage.setItem("mwvip:mw:pocket-aquarium:journey-v1",JSON.stringify({v:1,days,open:0,daily:{date:"",best:0},met:[]}));});
-  await page.goto(page0+"?lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(500);
+  await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(500);
   await page.evaluate(()=>document.querySelectorAll("#overlay .day")[11].click());await page.waitForTimeout(300);
   pat[view]=await page.evaluate(()=>window.__PA_DEBUG__.peek().patience);await ctx.close();}
   check("Day 12 patience: 320 crowded tank gets more, roomy 390x844 stays near 1, desktop keeps 1",pat["320"]>=1.5&&pat["390"]<1.1&&pat.desktop===1,JSON.stringify(pat));
   // Daily Tide is the same tide for everyone: patience 1 even on a crowded phone tank.
   const ctx=await browser.newContext({viewport:{width:320,height:640},hasTouch:true,isMobile:true}),page=await ctx.newPage();
   await ctx.addInitScript(()=>{const days={};for(let i=1;i<12;i++)days[i]={stars:1,best:0};localStorage.setItem("mwvip:mw:pocket-aquarium:journey-v1",JSON.stringify({v:1,days,open:0,daily:{date:"",best:0},met:[]}));});
-  await page.goto(page0+"?lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(500);await page.evaluate(()=>document.querySelector("#dailyBtn").click());await page.waitForTimeout(300);
+  await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(500);await page.evaluate(()=>document.querySelector("#dailyBtn").click());await page.waitForTimeout(300);
   const dp=await page.evaluate(()=>window.__PA_DEBUG__.peek().patience);check("Daily Tide patience stays 1 on a 320 phone",dp===1,"patience="+dp);await ctx.close();}
  // A hostile save loads without errors and keeps its good fields.
  const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage(),errors=[];
@@ -239,7 +239,7 @@ try{
  await ctx.addInitScript(()=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");
   localStorage.setItem("mwvip:mw:pocket-aquarium:journey-v1",'{"v":1,"days":{"1":{"stars":{"toString":1},"best":"x"},"2":{"stars":3,"best":"Infinity"},"3":"junk"},"open":"Infinity","daily":{"date":{"toString":1},"best":"NaN"},"met":["orange","<b>x</b>",null]}');
   localStorage.setItem("mwvip:mw:pocket-aquarium:best-v2","Infinity");});
- await page.goto(page0+"?lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(800);
+ await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(800);
  const saved=await page.evaluate(()=>window.__PA_DEBUG__.save());const shown=await page.textContent("#best");
  check("hostile save loads, keeps good days and shows finite bests",!errors.length&&saved.days?.["2"]?.stars===3&&saved.met.join()==="orange"&&shown==="0",
   `errors=${errors.length} day2=${JSON.stringify(saved.days?.["2"])} best=${shown}`);

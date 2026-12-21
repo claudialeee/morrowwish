@@ -11,7 +11,7 @@ const SAVEKEY="mwvip:mw:pocket-aquarium:journey-v1";
 async function newPage({save=null,query="",viewport={width:1280,height:900}}={}){
  const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
  await ctx.addInitScript(([k,s])=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");if(s)localStorage.setItem(k,JSON.stringify(s));},[SAVEKEY,save]);
- await page.goto(page0+"?lang=en&pa_debug=1"+query,{waitUntil:"load"});await page.waitForTimeout(500);
+ await page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1"+query,{waitUntil:"load"});await page.waitForTimeout(500);
  return {ctx,page,errors,peek:()=>page.evaluate(()=>window.__PA_DEBUG__.peek()),saved:()=>page.evaluate(()=>window.__PA_DEBUG__.save())};
 }
 // Feed the hungriest fish once with a real tap just ahead of it (picks its food first). Returns false if nobody is hungry.
@@ -354,7 +354,7 @@ try{
      check("tide: a request paid in a run left early is banked, and the map card says Done",sv.shells===25&&c1.includes("Done")&&c1.includes("Streak: 1 day"),`shells=${sv.shells} card=${c1.slice(0,200)}`);
      await t.page.reload({waitUntil:"load"});await t.page.waitForTimeout(400);const s3=await tstate(t.page),c3=await card(t.page);
      check("tide: progress persists across a reload on the same date",s3?.date===D&&s3.done.includes(id)&&s3.prog[id]===n&&c3===c1&&(await t.saved()).shells===25,JSON.stringify(s3));
-     const D1=addDays(D,1);await t.page.goto(page0+"?lang=en&pa_debug=1&pa_speed=2&pa_date="+D1,{waitUntil:"load"});await t.page.waitForTimeout(400);
+     const D1=addDays(D,1);await t.page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1&pa_speed=2&pa_date="+D1,{waitUntil:"load"});await t.page.waitForTimeout(400);
      const s4=await tstate(t.page),c4=await card(t.page);
      check("tide: a new date resets the requests and keeps the streak",s4?.date===D1&&s4.done.length===0&&Object.values(s4.prog).every(v=>v===0)&&!c4.includes("Done")&&c4.includes("Streak: 1 day"),JSON.stringify(s4)+" "+c4.slice(0,160));
      async function finishOn(d,expectPaid){
@@ -365,7 +365,7 @@ try{
      }
      const a=await finishOn(D1);
      check("tide: finishing a request on the next date makes a 2-day streak and pays +10",a.r?.paid===30&&a.s.streak===2&&a.c.includes("Streak: 2 days"),JSON.stringify({paid:a.r?.paid,streak:a.s.streak,card:a.c.slice(0,120)}));
-     const D3=addDays(D,3);await t.page.goto(page0+"?lang=en&pa_debug=1&pa_speed=2&pa_date="+D3,{waitUntil:"load"});await t.page.waitForTimeout(400);
+     const D3=addDays(D,3);await t.page.goto(page0+"?pa_mode=classic&lang=en&pa_debug=1&pa_speed=2&pa_date="+D3,{waitUntil:"load"});await t.page.waitForTimeout(400);
      const c5=await card(t.page);const b=await finishOn(D3);
      check("tide: a skipped date breaks the streak, which starts again at 1 (+5)",!c5.includes("Streak: 2")&&b.r?.paid===25&&b.s.streak===1&&b.c.includes("Streak: 1 day")&&!t.errors.length,JSON.stringify({paid:b.r?.paid,streak:b.s.streak,before:c5.slice(0,80),errors:t.errors}));
      await t.ctx.close();}}

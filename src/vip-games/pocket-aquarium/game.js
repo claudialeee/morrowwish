@@ -611,6 +611,164 @@ Object.assign(T.zh,{growTags:['鱼苗','幼鱼','成鱼','稀有'],growTagFmt:'{
 }
 // ======== end grow: core ========
 // ======== grow: days (visitors, orders, stars, map, album, unlocks) ========
+// Grow & Show days. 12 days, 4 places x 3, each with a visitor and an order: {fish:[{type,stage,n}],water}. At the bell:
+// 1 star = order filled (fish at the stage or higher, by colour; water mark if any); 2 = and water >= 70%; 3 = and the
+// day's bonus. Hearts 0 or water 0 = 0 stars. Saved as save.x.grow={days:[12 x 0-3 best stars],album:['type-stage-place']},
+// checked on every read. Unlocks: Day n+1 needs Day n cleared; Kelp Current needs 2 album entries, Shy Shallows 5, Spring
+// Tide 9. Pink fish appear from Day 4. Grow runs bank their shells (plus 5 per star) here; classic end() never sees them.
+const G_GATE=[0,2,5,9],G_SPARE=15,G_ALBUM=[];for(let p=0;p<4;p++)for(let t=0;t<3;t++)for(const s of [2,3])G_ALBUM.push(t+'-'+s+'-'+p);
+const fy=(type,stage=0)=>({type,stage}),ord=(...a)=>a.map(([n,type,stage])=>({n,type,stage}));
+// visitor: 0 Mina, 1 Mr Hale, 2 Granny Pearl, 3 Teo, 4 Lin, 5 Ivy. bonus: nosulk | spare (filled with 15 s left) | water90 | rare.
+const G_DAYS=[
+ {visitor:0,fish:[fy(0,1),fy(0),fy(1),fy(1,1)],order:{fish:ord([2,0,2])},time:80,calm:1.4,trades:2,bonus:'nosulk'},
+ {visitor:1,fish:[fy(0),fy(1,1),fy(1),fy(0,1),fy(1)],order:{fish:ord([2,1,2],[1,0,2])},time:85,calm:1.35,trades:2,bonus:'spare'},
+ {visitor:2,fish:[fy(0,1),fy(0,1),fy(1),fy(1,1),fy(0)],order:{fish:ord([1,0,3],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'water90'},
+ {visitor:3,fish:[fy(1,1),fy(1,1),fy(0,1),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:85,calm:1.4,trades:2,bonus:'rare'},
+ {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:80},time:85,calm:1.45,trades:2,bonus:'nosulk'},
+ {visitor:5,fish:[fy(1,1),fy(1,1),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:90,calm:1.45,trades:3,bonus:'spare',current:40},
+ {visitor:0,fish:[fy(0,1),fy(0),fy(2),fy(2,1),fy(1,1),fy(1)],order:{fish:ord([2,0,2],[2,2,2])},time:85,calm:1.35,trades:2,bonus:'rare'},
+ {visitor:2,fish:[fy(2,1),fy(2),fy(1,1),fy(0,1),fy(0)],order:{fish:ord([1,2,3],[1,1,2]),water:80},time:85,calm:1.4,trades:2,bonus:'nosulk'},
+ {visitor:1,fish:[fy(1,1),fy(1),fy(1),fy(0,1),fy(0),fy(2,1),fy(2)],order:{fish:ord([3,1,2],[1,0,3])},time:90,calm:1.45,trades:3,bonus:'water90',current:22},
+ {visitor:3,fish:[fy(2,1),fy(2),fy(0,1),fy(0),fy(1,1)],order:{fish:ord([1,2,3],[2,0,2])},time:85,calm:1.3,trades:2,bonus:'spare'},
+ {visitor:4,fish:[fy(0,1),fy(0,1),fy(0),fy(2,1),fy(1,1),fy(1)],order:{fish:ord([3,0,2],[1,2,3])},time:90,calm:1.45,trades:3,bonus:'nosulk',current:26},
+ {visitor:5,fish:[fy(0,1),fy(2,1),fy(1,1),fy(1),fy(0),fy(2),fy(1,1)],order:{fish:ord([1,0,3],[1,2,3],[2,1,2]),water:90},time:90,calm:1.5,trades:3,bonus:'nosulk',current:22}];
+growDay=i=>{const d=G_DAYS[i],place=Math.floor(i/3),pr=placeRules(place);
+ return {...d,place,fish:d.fish.map(f=>({...f})),order:{fish:d.order.fish.map(o=>({...o})),water:d.order.water||0},
+  goal:d.order.fish.reduce((n,o)=>n+o.n,0),current:place===1?d.current||pr.current:d.current||0,shy:pr.shy,waves:pr.waves};};
+Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gLead:'Every feed a fish eats grows it: fry, young, adult, then rare. Each day a visitor asks for fish. Grow them before the bell.',
+ gNext:'Next: Day {d} · {p}',gWants:'{v} would like {o}.',gPlay:'Play Day {d}',gStarsTotal:'{n} / 36 stars',gAlbumBtn:'Album',gClassic:'Classic journey',gGrowBtn:'Grow & Show',
+ gLockPrev:'Clear Day {d} first.',gLockAlbum:'Needs {n} album entries ({h}/{n}).',gLocked:'Locked',
+ gStage:['fry','young','adult','rare'],gNoun:['orange','green','pink'],gNouns:['oranges','greens','pinks'],gLine:'{n} {s} {c}',gWater:'water {w}% or more',gAnd:' and ',gComma:', ',
+ gOrder:'ORDER',gReady:'Ready!',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',
+ gBonus:{nosulk:'Bonus: no fish sulks',spare:'Bonus: order filled with 15 s to spare',water90:'Bonus: water 90% or more at the bell',rare:'Bonus: a rare fish of any colour'},
+ gStar2:'Water 70% or more at the bell',gFilled:'Order filled!',gNotFilled:'The order wasn’t ready',gStarsOf:'{n} / 3 stars',
+ gNew:'New in the album: {e}',gNextLock:'Day {d} is still locked: {r}',gShells:'+{n} shells · Shells: {m}',
+ gAlbumTitle:'Album',gAlbumCount:'{n} / 24 entries',gAlbumLead:'Every adult or rare fish in your tank at the end of a day goes in, by colour and place.',gAlbumPink:'Pink fish join at the Kelp Current (2 entries).',gEntry:'{s} {c}',gStageCap:['Fry','Young','Adult','Rare'],gBack:'Back',
+ gVisitors:[['Mina','a schoolkid','Mina claps: “My class will love them!”','Mina sighs: “Can I come back tomorrow?”'],
+  ['Mr Hale','the lighthouse keeper','Mr Hale nods: “Fine fish. They’ll keep me company.”','Mr Hale shrugs: “No rush. The light can wait.”'],
+  ['Granny Pearl','the shell collector','Granny Pearl smiles: “Prettier than any shell.”','Granny Pearl pats your hand: “Next tide, dear.”'],
+  ['Teo','the ferry captain','Teo grins: “The passengers will crowd round!”','Teo tips his cap: “I’ll sail by again.”'],
+  ['Lin','the café owner','Lin beams: “Just right for the café window.”','Lin smiles: “I’ll keep the window free.”'],
+  ['Ivy','the harbour painter','Ivy reaches for her brush: “Hold still, everyone!”','Ivy closes her sketchbook: “Another day, then.”']]});
+Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'鱼每吃一口就长大一点：鱼苗、小鱼、成年，再到稀有色。每天有客人来点鱼，收工铃响前把鱼养好。',
+ gNext:'下一位：第 {d} 天 · {p}',gWants:'{v}想要{o}。',gPlay:'开始第 {d} 天',gStarsTotal:'{n} / 36 颗星',gAlbumBtn:'鱼册',gClassic:'经典旅程',gGrowBtn:'养鱼展',
+ gLockPrev:'先通过第 {d} 天。',gLockAlbum:'鱼册需要 {n} 条记录（{h}/{n}）。',gLocked:'未解锁',
+ gStage:['鱼苗','小','成年','稀有'],gNoun:['橙鱼','绿鱼','粉鱼'],gNouns:['橙鱼','绿鱼','粉鱼'],gLine:'{n} 条{s}{c}',gWater:'水质不低于 {w}%',gAnd:'和',gComma:'、',
+ gOrder:'订单',gReady:'备齐了！',gHudLine:'{s}{c} {h}/{n}',gHudWater:'水质 {h}/{w}%',
+ gBonus:{nosulk:'加分：没有鱼闹脾气',spare:'加分：离收工还有 15 秒就备齐',water90:'加分：收工时水质不低于 90%',rare:'加分：缸里有一条稀有色的鱼'},
+ gStar2:'收工时水质不低于 70%',gFilled:'订单备齐了！',gNotFilled:'订单还没备齐',gStarsOf:'{n} / 3 颗星',
+ gNew:'鱼册新记录：{e}',gNextLock:'第 {d} 天还没解锁：{r}',gShells:'+{n} 枚贝壳 · 贝壳：{m}',
+ gAlbumTitle:'鱼册',gAlbumCount:'{n} / 24 条记录',gAlbumLead:'每天结束时，缸里成年或稀有色的鱼都会按颜色和地点记进鱼册。',gAlbumPink:'粉鱼在海藻流登场（需要 2 条记录）。',gEntry:'{s}{c}',gStageCap:['鱼苗','小','成年','稀有'],gBack:'返回',
+ gVisitors:[['小米','小学生','小米拍手：“同学们一定会喜欢！”','小米叹了口气：“我明天还能来吗？”'],
+  ['海叔','灯塔看守人','海叔点点头：“好鱼，能陪我守夜了。”','海叔摆摆手：“不急，灯塔等得起。”'],
+  ['珍珠奶奶','拾贝壳的老人','珍珠奶奶笑了：“比贝壳还好看。”','珍珠奶奶拍拍你的手：“下次涨潮再来。”'],
+  ['阿涛','渡船船长','阿涛咧嘴笑：“乘客们要围着看了！”','阿涛压了压帽檐：“我下趟船再来。”'],
+  ['林姐','咖啡馆老板','林姐眉开眼笑：“放在店里窗边正合适。”','林姐笑着说：“窗边的位置给你留着。”'],
+  ['艾薇','港口画家','艾薇拿起画笔：“大家别动哦！”','艾薇合上画本：“那改天吧。”']]});
+function growData(){
+ let g=save.x.grow;if(!g||typeof g!=='object'||Array.isArray(g))g={};
+ const d=Array.isArray(g.days)?g.days:[],days=Array.from({length:GROW_DAYS_N},(_,i)=>Math.min(3,fin(d[i])));
+ const album=Array.isArray(g.album)?[...new Set(g.album.filter(k=>typeof k==='string'&&G_ALBUM.includes(k)))]:[];
+ return save.x.grow={days,album};
+}
+const gPlace=i=>Math.floor(i/3);
+// Why day i is locked ('' when open).
+function gLock(i,g=growData()){const l=L();if(i>0&&g.days[i-1]<1)return tr(l.gLockPrev,{d:i});const n=G_GATE[gPlace(i)];return g.album.length<n?tr(l.gLockAlbum,{n,h:g.album.length}):'';}
+function gNextDay(g=growData()){for(let i=0;i<GROW_DAYS_N;i++)if(!gLock(i,g)&&g.days[i]<1)return i;let k=0;for(let i=0;i<GROW_DAYS_N;i++)if(!gLock(i,g))k=i;return k;}
+const gLineText=o=>{const l=L();return tr(l.gLine,{n:o.n,s:l.gStage[o.stage],c:(o.n>1?l.gNouns:l.gNoun)[o.type]});};
+function gOrderText(cfg){const l=L(),parts=cfg.order.fish.map(gLineText);let s=parts.length>1?parts.slice(0,-1).join(l.gComma)+l.gAnd+parts[parts.length-1]:parts[0];
+ if(cfg.order.water)s+=l.gComma+tr(l.gWater,{w:cfg.order.water});return s;}
+const gVisitor=cfg=>L().gVisitors[cfg.visitor];
+const gWaterNow=r=>Math.round(r.water);
+// How far the tank is towards the order: fish are matched greedily, highest stage first, within each colour.
+function gOrderState(r){
+ const o=r.cfg.order,got=o.fish.map(()=>0);
+ for(let t=0;t<3;t++){const pool=r.fish.filter(f=>f.type===t).map(f=>f.stage|0).sort((a,b)=>b-a);let k=0;
+  for(const i of o.fish.map((_,i)=>i).filter(i=>o.fish[i].type===t).sort((a,b)=>o.fish[b].stage-o.fish[a].stage))
+   while(got[i]<o.fish[i].n&&k<pool.length&&pool[k]>=o.fish[i].stage){got[i]++;k++;}}
+ const fishOk=got.every((n,i)=>n>=o.fish[i].n),waterOk=!o.water||gWaterNow(r)>=o.water;
+ return {got,fishOk,waterOk,filled:fishOk&&waterOk,have:got.reduce((a,b)=>a+b,0),need:r.cfg.goal};
+}
+hook('newRun',r=>{if(r.mode!=='grow')return;r.ext.growDays={filledLeft:-1,intro:false};if(r.index%3===0&&r.index>0)r.placeNote=11;});
+hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended||e.filledLeft>=0)return;if(gOrderState(r).filled)e.filledLeft=r.time;});
+hook('hud',r=>{
+ const grow=!!r&&r.mode==='grow'&&!!r.ext.growDays,gt=$('goalTxt');gt.classList.toggle('g-order',grow);if(!grow)return;
+ const l=L(),e=r.ext.growDays,s=gOrderState(r),o=r.cfg.order;
+ if(!e.intro){e.intro=true;r.intro=6;}
+ r.introText=()=>{const v=gVisitor(r.cfg);return tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)});};
+ if(state==='playing'&&r.intro>0){const c=$('coach'),m=r.introText();if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
+ $('goalLbl').textContent=l.gOrder;
+ const i=s.got.findIndex((n,k)=>n<o.fish[k].n);
+ gt.textContent=i>=0?tr(l.gHudLine,{h:s.got[i],n:o.fish[i].n,s:l.gStage[o.fish[i].stage],c:l.gNoun[o.fish[i].type]}):!s.waterOk?tr(l.gHudWater,{h:gWaterNow(r),w:o.water}):l.gReady;
+ $('goalFill').style.width=cap(s.have/Math.max(1,s.need)*100,0,100)+'%';
+});
+const gEntryName=k=>{const [t,s]=k.split('-').map(Number),l=L();return tr(l.gEntry,{s:l.gStageCap[s],c:l.gNoun[t]})+' · '+l.places[Number(k.split('-')[2])];};
+growEnd=(r,reason)=>{
+ const g=growData(),s=gOrderState(r),e=r.ext.growDays||{filledLeft:-1},bell=reason==='time';
+ const c1=bell&&s.filled,c2=c1&&gWaterNow(r)>=70;
+ const bonusOk={nosulk:r.sulks===0,spare:e.filledLeft>=G_SPARE,water90:gWaterNow(r)>=90,rare:r.fish.some(f=>f.stage>=3)}[r.cfg.bonus];
+ const c3=c1&&!!bonusOk,st=(c1?1:0)+(c2?1:0)+(c3?1:0);
+ g.days[r.index]=Math.max(g.days[r.index],st);
+ const fresh=[];for(const f of r.fish)if(f.stage>=2)for(const sg of f.stage>=3?[2,3]:[2]){const k=f.type+'-'+sg+'-'+r.cfg.place;if(!g.album.includes(k)){g.album.push(k);fresh.push(k);}}
+ addShells(st*5);save.shells+=r.shells;persist();
+ result={mode:'grow',index:r.index,place:r.cfg.place,stars:st,c1,c2,c3,reason,order:s,water:gWaterNow(r),fresh,shells:r.shells,cfg:r.cfg};
+ sfx(st>0?'aq_clear':'aq_fail',st);
+ hud();show(growResultScreen);overlay.querySelector('h2')?.focus({preventScroll:true});
+};
+const growResultScreen={guard:true,render(){
+ const l=L(),r=result,cfg=r.cfg,v=gVisitor(cfg),last=r.index>=GROW_DAYS_N-1,lock=last?'':gLock(r.index+1),canNext=r.stars>0&&!last&&!lock;
+ const title=r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:r.c1?l.gFilled:l.gNotFilled;
+ const lines=cfg.order.fish.map((o,i)=>[gLineText(o),r.order.got[i]>=o.n]);
+ if(cfg.order.water)lines.push([tr(l.gWater,{w:cfg.order.water}),r.order.waterOk&&r.reason==='time']);
+ lines.push([l.gStar2,r.c2],[l.gBonus[cfg.bonus],r.c3]);
+ const acts=[];if(canNext)acts.push(h('button',{class:'play',type:'button',id:'growNext',on:()=>startGrow(r.index+1)},l.btnNext));
+ acts.push(h('button',{class:canNext?'ghost':'play',type:'button',id:'growRetry',on:()=>startGrow(r.index)},l.btnRetry),h('button',{class:'ghost',type:'button',id:'growToMap',on:()=>show(growMapScreen)},l.btnMap));
+ overlay.replaceChildren(h('div',{class:'card g-result'},
+  h('div',{class:'kicker'},l.gTitle+' · '+tr(l.day,{d:r.index+1})+' · '+l.places[cfg.place]),h('h2',{tabindex:'-1'},title),
+  h('p',{class:'g-react'},r.stars>0?v[2]:v[3]),
+  h('div',{class:'stars'},tr(l.gStarsOf,{n:r.stars})),
+  h('div',{class:'actions'},...acts),
+  h('ul',{class:'checks'},...lines.map(([t,ok])=>h('li',{class:ok?'done':''},h('span',{class:'mark'},ok?l.done:l.notYet),h('span',{},t)))),
+  r.fresh.length?h('p',{class:'small g-new'},tr(l.gNew,{e:r.fresh.map(gEntryName).join(l.gComma)})):null,
+  r.stars>0&&lock?h('p',{class:'small'},tr(l.gNextLock,{d:r.index+2,r:lock})):null,
+  h('p',{class:'small shells-won'},tr(l.gShells,{n:r.shells,m:save.shells}))));
+}};
+const growAlbumScreen={render(){
+ const l=L(),g=growData();
+ overlay.replaceChildren(h('div',{class:'card'},h('div',{class:'kicker'},l.gTitle),h('h2',{},l.gAlbumTitle),
+  h('p',{class:'small'},tr(l.gAlbumCount,{n:g.album.length})),h('p',{class:'small'},l.gAlbumLead),
+  h('div',{class:'map galbum'},...[0,1,2,3].map(p=>h('div',{class:'place'},h('h3',{},l.places[p]),h('ul',{},...G_ALBUM.filter(k=>k.endsWith('-'+p)).map(k=>{const met=g.album.includes(k),[t,s]=k.split('-').map(Number);
+   return h('li',{class:met?'met':''},met?tr(l.gEntry,{s:l.gStageCap[s],c:l.gNoun[t]}):'?');}))))),
+  h('p',{class:'small'},l.gAlbumPink),
+  h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'growAlbumBack',on:()=>show(growMapScreen)},l.gBack))));
+}};
+const growMapScreen={render(){
+ const l=L(),g=growData(),n=gNextDay(g),cfg=growDay(n),v=gVisitor(cfg),total=g.days.reduce((a,b)=>a+b,0);
+ const firstLock=g.days.findIndex((_,i)=>!!gLock(i,g));
+ overlay.replaceChildren(h('div',{class:'card g-map'},
+  h('div',{class:'kicker'},l.gKicker),h('h2',{},l.gTitle),h('p',{},l.gLead),
+  h('p',{class:'small g-next'},tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · '+tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)})),
+  h('div',{class:'actions'},h('button',{class:'play',id:'growStart',type:'button',on:()=>startGrow(n)},tr(l.gPlay,{d:n+1}))),
+  h('div',{class:'map'},...[0,1,2,3].map(p=>{const gate=G_GATE[p],short=g.album.length<gate;return h('div',{class:'place'},h('h3',{},l.places[p]),
+   ...[0,1,2].map(j=>{const i=p*3+j,why=gLock(i,g);return h('button',{class:'day gday'+(i===n?' next':''),type:'button','data-i':i,disabled:!!why,title:why||null,
+    'aria-label':tr(l.day,{d:i+1})+' · '+g.days[i]+'/3'+(why?' · '+why:''),on:()=>{if(!gLock(i))startGrow(i);}},h('span',{},tr(l.day,{d:i+1})),h('span',{class:'ds'},why?l.gLocked:g.days[i]+'/3'));}),
+   short?h('p',{class:'g-lock'},tr(l.gLockAlbum,{n:gate,h:g.album.length})):null);})),
+  firstLock>=0?h('p',{class:'small g-lock-note'},tr(l.day,{d:firstLock+1})+': '+gLock(firstLock,g)):null,
+  h('p',{class:'small'},tr(l.gStarsTotal,{n:total})+' · '+tr(l.gAlbumCount,{n:g.album.length})+' · '+tr(l.shellsHave,{n:save.shells})),
+  h('div',{class:'modes'},h('button',{class:'ghost',type:'button',id:'growAlbumBtn',on:()=>show(growAlbumScreen)},l.gAlbumBtn),
+   h('button',{class:'ghost',type:'button',id:'classicBtn',on:()=>show(menuScreen)},l.gClassic))));
+}};
+// ?pa_mode=classic boots once into the classic map (the classic checks use it); afterwards grow runs return to this map.
+let gBootClassic=q.get('pa_mode')==='classic';
+growHome=()=>{if(gBootClassic){gBootClassic=false;return menuScreen;}return growMapScreen;};
+hook('menu',()=>h('div',{class:'modes g-back'},h('button',{class:'ghost',type:'button',id:'growBtn',on:()=>show(growMapScreen)},L().gGrowBtn)));
+if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growDays:{
+ setStage:(i,s)=>{const f=run&&run.fish[i];if(!f)return false;s=cap(s|0,0,3);f.stage=s;f.growth=GROW_AT[s];f.size=GROW_SIZE[s];hud();return true;},
+ setRun:o=>{if(!run)return false;for(const k of ['water','sulks','hearts','time'])if(typeof o[k]==='number')run[k]=o[k];if(o.bell)run.time=Math.min(run.time,.001);hud();return true;},
+ bell:()=>{if(run&&!run.ended)run.time=Math.min(run.time,.001);},
+ cfg:i=>JSON.parse(JSON.stringify(growDay(i))),days:()=>G_DAYS.map((_,i)=>JSON.parse(JSON.stringify(growDay(i)))),
+ order:()=>run&&run.mode==='grow'?gOrderState(run):null,guard:()=>growResultScreen.guard===true,
+ missing:()=>{const out=[];for(const k of Object.keys(T.en))if(k[0]==='g'&&/^g[A-Z]/.test(k)&&!(k in T.zh))out.push(k);for(const k of Object.keys(T.zh))if(/^g[A-Z]/.test(k)&&!(k in T.en))out.push('zh-only:'+k);return out;}}});
 // ======== end grow: days ========
 // ======== feature: gear (Shells and Tank Care) ========
 // Tank Care: spend shells on gear for the tank, then upgrade it to Level 2 and 3 (2.5x and 5x the price) for a lasting
