@@ -169,7 +169,9 @@ export function makeEngine(data,initial){
   for(const [scene,,when,lines] of STORY_BEATS)if(visible.id===scene&&when(s.choices,bells))for(const [i,l] of Object.entries(lines))if(visible.lines[i]){visible.lines[i].text=copy(l.text);if(l.narration)visible.lines[i].narration=true;else delete visible.lines[i].narration;}
   if(visible.id==="finale:B-01"&&bells.forge>=3&&visible.lines[7]){const t=visible.lines[7].text;t.zh=t.zh.replace(...PIP_FORGOTTEN[0]);t.en=t.en.replace(...PIP_FORGOTTEN[1]);}}
  // E-02 "help": Gran's letter (the harbor repair) is already done when the story ends. Idempotent, so an ended save gets it on load.
- function grantGranLetter(){if(!ended()||s.choices["epilogue:E-02"]!=="help"||s.postgame.includes(GRAN_LETTER)||!data.side.some(q=>q.id===GRAN_LETTER))return;s.postgame.push(GRAN_LETTER);for(const n of Object.values(data.cast).filter(n=>n.region==="harbor"))s.trust[n.id]=(s.trust[n.id]||0)+1;}
+ // granGift marks a letter granted here, not earned by a world repair (which already paid its coins), so the world
+ // bridge pays the letter's reward once for exactly these saves.
+ function grantGranLetter(){if(!ended()||s.choices["epilogue:E-02"]!=="help"||s.postgame.includes(GRAN_LETTER)||!data.side.some(q=>q.id===GRAN_LETTER))return;s.postgame.push(GRAN_LETTER);s.granGift=true;for(const n of Object.values(data.cast).filter(n=>n.region==="harbor"))s.trust[n.id]=(s.trust[n.id]||0)+1;}
  grantGranLetter();
  validate();return {snapshot:()=>copy(s),view,choose,nextLine,record,meetTraveler,exchange,supportAction,finish,postgame,ruinsClear,supportProfile,ambientAvailable,ambient,completeGardenTrust,syncGardenTrust}
 }

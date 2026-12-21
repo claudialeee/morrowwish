@@ -120,6 +120,14 @@ for(const [scene,key,,lines] of STORY_BEATS){
  const old=listen.snapshot();old.choices['epilogue:E-02']='help';
  const loaded=makeEngine(campaign,old).snapshot(),again=makeEngine(campaign,loaded).snapshot();
  ok(loaded.postgame.includes(GRAN_LETTER)&&again.postgame.filter(x=>x===GRAN_LETTER).length===1&&again.trust.qilan===loaded.trust.qilan,'an ended help save gets the letter on load, once');
+ // granGift marks a letter the engine granted, so the world bridge pays its reward to exactly these saves, once.
+ ok(help.snapshot().granGift===true&&makeEngine(campaign,help.snapshot()).snapshot().postgame.filter(x=>x===GRAN_LETTER).length===1,'help: a new ending marks the granted letter, once');
+ const unrepaired=ended('listen').snapshot();unrepaired.choices['epilogue:E-02']='help';
+ const marked=makeEngine(campaign,unrepaired).snapshot(),reloaded=makeEngine(campaign,marked).snapshot();
+ ok(!unrepaired.postgame.includes(GRAN_LETTER)&&marked.granGift===true&&reloaded.granGift===true&&reloaded.postgame.filter(x=>x===GRAN_LETTER).length===1,'the load-time grant marks it, and a reload keeps one letter and the mark');
+ const repaired=listen.snapshot();repaired.choices['epilogue:E-02']='help';
+ ok(repaired.postgame.includes(GRAN_LETTER)&&makeEngine(campaign,repaired).snapshot().granGift===undefined,'an ended save that already holds the letter (a released repair) gets no mark');
+ ok(listen.snapshot().granGift===undefined&&space.snapshot().granGift===undefined,'listen and space never get the mark');
  // Not ended yet: nothing is granted early.
  const mid=story('epilogue:E-03');mid.choices['epilogue:E-02']='help';
  ok(!makeEngine(campaign,mid).snapshot().postgame.includes(GRAN_LETTER),'help: nothing is granted before the story ends');

@@ -44,7 +44,8 @@ const homeLetters={
 const homeVisitKey=(region,id)=>"postgame:visit:"+region+":"+id;
 // Gran's letter (E-02). "space": the engine holds it (gran-needs-time) until another region's postgame step, so the harbor
 // repair refuses before its puzzle opens. "help": the engine records it the moment the story ends, so the repair and its
-// root-save reward never happen in the world; the 25 coins and 2 fish are paid once, on the next region entry.
+// root-save reward never happen in the world; the 25 coins and 2 fish are paid once, on the next region entry, and only
+// when the engine marked the grant (granGift).
 // GRAN_PAID marks the reward paid on either path, so it is never given twice.
 export const GRAN_PAID="postgame:letter-harbor:paid";
 const paidGran=w=>({...w,interactions:{...(w.interactions||{}),[GRAN_PAID]:true}});
@@ -60,7 +61,8 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
   if(!r?.ok||State.S!==root){if(old===undefined)delete root.resonanceExploration;else root.resonanceExploration=old;root.coins=coins;root.fish=fish;cachedRoot=null;return fail(r?.reason||"slot-changed");}
   cachedRoot=null;return {...r,ok:true,reward};
  }
- function granGift(story){return story.ending&&story.postgame?.includes("postgame:letter-harbor")&&State.S.resonance?.choices?.["epilogue:E-02"]==="help"&&!world().interactions[GRAN_PAID]?{coins:25,fish:2}:null;}
+ // Only a letter the engine granted at the ending (granGift) is paid here; a released save that repaired the harbor was paid then.
+ function granGift(story){return story.ending&&story.postgame?.includes("postgame:letter-harbor")&&resolveNarrative()?.snapshot?.()?.granGift===true&&!world().interactions[GRAN_PAID]?{coins:25,fish:2}:null;}
  function enter(region,arrival=null){
   const story=view();
   if(arrival!==null&&(!Array.isArray(arrival)||arrival.length!==2||arrival.some(n=>!Number.isFinite(n)||n<0||n>1)))return fail("invalid-position");
