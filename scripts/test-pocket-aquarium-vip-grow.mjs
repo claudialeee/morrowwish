@@ -9,10 +9,10 @@ const results=[];const check=(id,ok,detail="")=>{results.push({id,ok:!!ok});cons
 const browser=await chromium.launch({headless:true});
 const SAVEKEY="mwvip:mw:pocket-aquarium:journey-v1";
 // A fresh page; save (object) is written before the game loads. Query adds to ?lang=en&pa_debug=1.
-async function newPage({save=null,query="",viewport={width:1280,height:900}}={}){
+async function newPage({save=null,query="",viewport={width:1280,height:900},lang="en"}={}){
  const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
  await ctx.addInitScript(([k,s])=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");if(s)localStorage.setItem(k,JSON.stringify(s));},[SAVEKEY,save]);
- await page.goto(page0+"?lang=en&pa_debug=1"+query,{waitUntil:"load"});await page.waitForTimeout(500);
+ await page.goto(page0+"?lang="+lang+"&pa_debug=1"+query,{waitUntil:"load"});await page.waitForTimeout(500);
  return {ctx,page,errors,peek:()=>page.evaluate(()=>window.__PA_DEBUG__.peek()),saved:()=>page.evaluate(()=>window.__PA_DEBUG__.save())};
 }
 // Feed the hungriest fish once with a real tap just ahead of it (picks its food first). Returns false if nobody is hungry.
@@ -209,7 +209,22 @@ try{
    const m=await page.evaluate(()=>{const R=e=>e.getBoundingClientRect(),st=R(document.querySelector("#overlay .stars")),li=R(document.querySelector("#overlay .checks li")),ac=R(document.querySelector("#overlay .card>.actions")),ov=R(document.querySelector("#overlay"));
     return {stars:[Math.round(st.top),Math.round(st.bottom)],line:[Math.round(li.top),Math.round(li.bottom)],actTop:Math.round(ac.top),ovBottom:Math.round(ov.bottom),rows:new Set([...document.querySelectorAll("#overlay .card>.actions button")].map(b=>Math.round(b.getBoundingClientRect().top))).size};});
    check("grow days: at 320x460 the result stars and first order line sit above the buttons, which fit one row",m.stars[1]<=m.actTop&&m.line[1]<=m.actTop&&m.rows===1&&m.actTop<m.ovBottom,JSON.stringify(m));});
-  await sec("tags stay with their own fish when fish crowd",async keep=>{const {ctx,page}=await newPage({viewport:{width:320,height:460},query:"&lang=zh"});keep(ctx);page.setDefaultTimeout(4000);
+  // The tallest result card (Day 12: three order lines, water order, water star, bonus, a why-line) fits above its buttons
+  // at 320x568 and 390x844 in both languages, with nothing hidden under them and no scrolling needed.
+  for(const [vw,vh] of [[320,568],[390,844]])for(const lg of ["en","zh"])await sec(`${vw}x${vh} ${lg} day 12 result fits`,async keep=>{
+   const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   const {ctx,page}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],alb),viewport:{width:vw,height:vh},lang:lg});keep(ctx);page.setDefaultTimeout(5000);
+   await page.click("#overlay .gday[data-i='11']");await page.waitForTimeout(300);const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+5,box.y+5);await page.waitForTimeout(300);
+   const roles=await GD(page,"roles");for(const [i,r] of roles.entries())if(r.kind==="need")await GD(page,"setStage",i,r.target);
+   await GD(page,"setRun",{water:72});await page.waitForTimeout(300);await page.click("#showBtn");
+   await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(900);
+   const m=await page.evaluate(()=>{const R=e=>e.getBoundingClientRect(),ov=document.querySelector("#overlay"),ac=R(document.querySelector("#overlay .card>.actions"));
+    const els=[...document.querySelectorAll("#overlay .stars, #overlay .g-why, #overlay .checks li, #overlay .g-new, #overlay .shells-won")];
+    return {lang:document.documentElement.lang,rows:document.querySelectorAll("#overlay .checks li").length,why:!!document.querySelector("#overlay .g-why"),actTop:Math.round(ac.top),scroll:ov.scrollHeight-ov.clientHeight,
+     hidden:els.filter(e=>R(e).bottom>ac.top+.5||R(e).top<R(ov).top).map(e=>e.className+":"+e.textContent.slice(0,24)),
+     underTop:[...document.querySelectorAll("#overlay .kicker, #overlay h2")].filter(e=>[...document.querySelectorAll(".mw-mini-aqua-top button, .mw-mini-aqua-top a")].some(b=>{const x=R(b),y=R(e);return x.width>0&&x.bottom>y.top&&x.top<y.bottom&&x.right>y.left&&x.left<y.right;})).length,btnRows:new Set([...document.querySelectorAll("#overlay .card>.actions button")].map(b=>Math.round(b.getBoundingClientRect().top))).size};});
+   check(`grow days: at ${vw}x${vh} ${lg} the Day 12 result card shows every line (${"stars, why, order and bonus rows, shells"}) above its buttons without scrolling, and its title clear of the settings buttons`,m.rows>=5&&m.why&&m.hidden.length===0&&m.underTop===0&&m.scroll<=1&&m.lang===(lg==="zh"?"zh-CN":"en"),JSON.stringify(m));});
+  await sec("tags stay with their own fish when fish crowd",async keep=>{const {ctx,page}=await newPage({viewport:{width:320,height:460},lang:"zh"});keep(ctx);page.setDefaultTimeout(4000);
    await page.goto(page0+"?lang=zh&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(400);await page.click("#growStart");await page.waitForTimeout(300);
    const res=await page.evaluate(async()=>{const C=window.__PA_FEAT__.growCore,P=()=>window.__PA_DEBUG__.peek();const p=P(),cx=p.W/2,cy=p.H/2;
     for(let i=0;i<p.fish.length;i++)C.moveTo(i,cx+(i%2?14:-14),cy+(i<2?-10:12));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));

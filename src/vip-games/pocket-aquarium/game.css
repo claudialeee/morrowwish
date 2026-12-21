@@ -158,5 +158,8 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
  .overlay.res .card.g-result>.actions button{flex:1 1 0;min-width:0;min-height:44px;padding:0 6px;font-size:13px;letter-spacing:0;white-space:normal;line-height:1.1}
 }
 .g-result .g-why{color:#ffd86b;font-weight:800;margin:4px 0}
+/* Phones: a Grow & Show result card has up to seven lines (order, water, bonus, why, album, shells), more than the tank holds
+   at 320x568, so it covers the whole screen like a modal; its buttons stay sticky at the bottom behind the misclick guard. */
+@media(max-width:480px){.overlay.res:has(>.card.g-result){position:fixed;inset:0;z-index:50;padding-top:64px}}/* 64px: starts below the header's settings buttons */
 /* Grow & Show: no mood chip (sulks cost water there, not hearts) and no classic score/best line. */
 .grow-ui .hearts-chip,.grow-ui .score-best{display:none}
