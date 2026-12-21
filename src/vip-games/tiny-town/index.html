@@ -2,31 +2,32 @@
 <html lang="zh-CN">
 <head><script>(()=>{const P="mwvip:",K=new Set(["morrowwish.language","mw:lang"]),S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;const k=x=>{x=String(x);return K.has(x)||x.startsWith(P)?x:P+x};S.getItem=function(x){return g.call(this,k(x))};S.setItem=function(x,v){return s.call(this,k(x),v)};S.removeItem=function(x){return r.call(this,k(x))};})();</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Forever Sunday · Tiny Town</title>
-<meta name="description" content="Nobody has to work any more. A little hillside where every whim gets an answer: skip stones, nap in a hammock, meet today's visitor.">
+<title>The Long Way Round · Tiny Town</title>
+<meta name="description" content="Nobody needs you anywhere today. Plan a wander around a little seaside town, catch moments that only happen at a certain place and time, and get home by sunset.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#fff6f1">
-<link rel="stylesheet" href="/tiny-town/sunday/sunday.css?v=sunday-5">
-<script src="/tiny-town/_shared/lang.js"></script>
+<meta name="theme-color" content="#f4f0e6">
+<link rel="preload" href="/tiny-town/_shared/studio-music.js?v=vip-6" as="script">
+<link rel="stylesheet" href="/tiny-town/long-way/style.css?v=lw-1">
+<script src="/tiny-town/_shared/lang.js"></script><script src="/tiny-town/_shared/zh-site.js"></script>
 </head>
-<body>
-<nav class="arcade-return"><a href="/">← MORROW WISH</a></nav>
-<main>
-<header class="sun-head"><h1><span id="tTitle">永远的星期天</span><small id="tSub">小镇物语 · 再也不用上班了</small></h1>
-<div class="sun-actions">
-<button class="pill journal" id="jBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6v14" stroke="currentColor" stroke-width="2"/></svg><span class="t">小确幸</span> <span class="n">0</span></button>
-<button class="pill" id="sndBtn" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9q3 3 0 6M18 6q6 6 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span class="t">声音</span></button>
-<a class="pill classic" id="classicLink" href="/tiny-town/classic/"><span class="t">经典版</span></a>
-</div></header>
-<section class="world-wrap" aria-live="off">
-<div class="world-scroll"><div id="world"></div></div>
-<div class="nooks"><button id="prevN" type="button">‹</button><span class="label" id="nookLabel"></span><button id="nextN" type="button">›</button></div>
-<div class="toast" id="toast" hidden></div>
-</section>
-<div class="under"><button class="pocket" id="pocket" type="button" hidden><svg viewBox="0 0 36 36" aria-hidden="true"></svg><span class="nm"></span></button>
-<p class="say" id="say" role="status" aria-live="polite"></p></div>
+<body class="lw-body">
+<script src="/tiny-town/_shared/telemetry.js"></script>
+<nav class="arcade-return"><a href="/">← MORROW WISH</a><span class="lw-alt-links"><a href="/tiny-town/classic/" id="lwClassicLink" class="more">经典小镇</a><a href="/tiny-town/sunday/" id="lwSundayLink" class="more">永远的星期天</a></span></nav>
+<main class="app lw-app" id="lwApp">
+ <header class="header lw-header">
+  <div class="lw-brand"><h1 id="lwTitle">绕远路</h1><p class="lw-sub" id="lwSub">今天哪儿也不用去。那就慢慢走吧。</p></div>
+  <div class="top-actions lw-top-actions"></div>
+ </header>
+ <div id="lwRoot" class="lw-root"><p class="lw-loading">…</p></div>
+ <div id="lwModalRoot"></div>
+ <div id="lwToasts" class="lw-toasts" role="status" aria-live="polite"></div>
 </main>
-<div class="sheet-bg" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>
-<script src="/tiny-town/sunday/sunday.js?v=sunday-5"></script>
-</body>
-</html>
+<noscript><p class="lw-loading">The Long Way Round needs JavaScript. / 本游戏需要开启 JavaScript。</p></noscript>
+<script src="/tiny-town/long-way/map.js?v=lw-1"></script>
+<script src="/tiny-town/long-way/moments.js?v=lw-1"></script>
+<script src="/tiny-town/long-way/world.js?v=lw-1"></script>
+<script src="/tiny-town/long-way/engine.js?v=lw-1"></script>
+<script src="/tiny-town/long-way/meta.js?v=lw-1"></script>
+<script src="/tiny-town/long-way/ui.js?v=lw-1"></script>
+<script src="/tiny-town/_shared/studio-audio.js?v=vip-2"></script><script src="/tiny-town/_shared/studio-music.js?v=vip-6"></script><script src="/tiny-town/_shared/audio-dock.js"></script><script src="/tiny-town/_shared/game-fullscreen.js?v=5" defer></script>
+<script src="/tiny-town/_shared/game-settings.js?v=gamepix-hosted-20261130-1" defer></script></body></html>
