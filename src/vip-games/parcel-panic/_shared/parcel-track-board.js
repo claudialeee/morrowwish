@@ -168,12 +168,22 @@ function createMode(api){
  }
  const heldSet=()=>{const out=new Set();for(const id of sdIds)for(const pid of (sim.state.sidings[id]?.held||[]))out.add(pid);return out;};
  function drawParcels(g){
-  const s=sim.state,held=heldSet(),hc=.62*g.cell;
+  const s=sim.state,held=heldSet(),hc=.62*g.cell,near=new Map(),lanes={};
+  // Where each parcel on a truck's last belt is shown, as belt distance from the truck (see below).
+  for(const p of s.parcels){const to=node(p.to);if(!to||to.type!=="truck"||!p.len||held.has(p.id))continue;(lanes[p.from+">"+p.to]=lanes[p.from+">"+p.to]||[]).push(p);}
+  for(const list of Object.values(lanes)){list.sort((a,b)=>(a.len-a.d)-(b.len-b.d));const len=list[0].len,keep=Math.min(.8,Math.max(0,len-.3)),away=s.trucks[list[0].to]?.away>0;let prev=-1;
+   for(const p of list){const rem=Math.max(0,p.len-p.d);let show=Math.max(rem,keep);if(away&&prev>=0)show=Math.max(show,prev+.7);show=Math.min(show,Math.max(rem,len));near.set(p.id,show);prev=show;if(!away)break;}}
   for(const p of s.parcels){if(held.has(p.id)||(p.from===p.to&&node(p.from)?.type==="siding"))continue;
    const q=sim.pos(p);if(!q)continue;let [x,y]=g.toPx(q.x,q.y);
-   // A parcel waiting at a truck that is away is drawn half a cell back up its belt, clear of the truck's label.
-   const to=node(p.to);if(to&&to.type==="truck"&&p.len&&p.d>=p.len-1e-6){const a=node(p.from),dx=to.x-a.x,dy=to.y-a.y,l=Math.hypot(dx,dy)||1;x-=dx/l*.5*g.cell;y-=dy/l*.5*g.cell;}
-   drawParcel(g,p,x,y,hc);}
+   // Near its truck a parcel stops 0.8 cell short, just above the truck box, so it never covers the truck's name.
+   // One sliding into a present truck fades out over that last 0.8 cell; those waiting for an away truck queue up
+   // the belt behind it, 0.7 cell apart.
+   const to=node(p.to);let alpha=1;
+   if(to&&to.type==="truck"&&p.len){const rem=Math.max(0,p.len-p.d),show=near.get(p.id);
+    if(show!=null&&show>rem){const a=node(p.from),dx=to.x-a.x,dy=to.y-a.y,l=Math.hypot(dx,dy)||1,back=(show-rem)*g.cell;x-=dx/l*back;y-=dy/l*back;
+     if(!(s.trucks[p.to]?.away>0))alpha=rem/show;}}
+   if(alpha<=0.02)continue;
+   if(alpha<1){c.save();c.globalAlpha=alpha;drawParcel(g,p,x,y,hc);c.restore();}else drawParcel(g,p,x,y,hc);}
  }
  function status(g){
   const s=sim.state,m=map;
