@@ -56,9 +56,7 @@ zh:{coach:"拖动潜行 · 松手装无辜",innocent:"无辜",inTheAct:"当场�
  moving:"正在走动",sitting:"正在装乖",middle:"在厨房中间",nextTo:"在{n}旁",
  brokenVase:"打碎的花瓶",vase:"花瓶",fishN:"小鱼",box:"纸箱",sofa:"沙发",counter:"台面",door:"猫门"}
 };
-// First visit follows the browser language; ?lang= and a saved choice still win (lang.js handles those).
-(()=>{try{if(new URLSearchParams(location.search).get("lang"))return;if(localStorage.getItem("morrowwish.language"))return;
- const want=String(navigator.language||"").toLowerCase().startsWith("zh")?"zh":"en";if(window.MorrowwishI18n?.get?.()!==want)window.MorrowwishI18n?.set?.(want)}catch{}})();
+// First visit follows the browser language: the VIP _shared/lang.js decides (no saved site-wide key is written here).
 let lang=window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=(k,v={})=>String(TX[lang][k]??TX.en[k]).replace(/\{(\w+)\}/g,(m,n)=>v[n]??m);
 // ---- save (shared with classic; every other field is kept) ------------------------------------------------------------

@@ -150,10 +150,10 @@ check('every string has en and zh; telemetry uses only existing event names',()=
  assert.ok(!/[▮▯]/.test(source),'no box glyphs');
 });
 
-check('first visit follows the browser language; a saved choice wins',()=>{
- let g=boot({lang:'zh',storedLang:null,navLang:'en-US'});assert.equal(g.i18n.setTo,'en','en browser, first visit: English');
- g=boot({lang:'zh',storedLang:'zh',navLang:'en-US'});assert.equal(g.i18n.setTo,undefined,'saved zh kept');
- g=boot({lang:'zh',storedLang:null,navLang:'zh-CN'});assert.equal(g.i18n.setTo,undefined,'zh browser stays zh');
+check('the game uses the language lang.js chose and never writes the site-wide key itself (first-visit rule: test-pawsibly-vip-lang)',()=>{
+ for(const [lang,navLang,storedLang] of [['zh','en-US',null],['en','zh-CN',null],['zh','en-US','zh']]){
+  const g=boot({lang,storedLang,navLang});assert.equal(g.i18n.setTo,undefined,'act.js does not call MorrowwishI18n.set');
+ }
 });
 
 check('portrait phones: transposed board, pointer mapped back to world tiles; draws in both orientations',()=>{
