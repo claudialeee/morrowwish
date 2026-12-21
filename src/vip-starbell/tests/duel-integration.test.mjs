@@ -218,6 +218,11 @@ await check('Wiring: index.html loads the module after the game scripts; no stat
  assert.doesNotMatch(src,/^import\s/m,'the engine is never statically imported');
  assert.doesNotMatch(src,/<svg|gradient\(|box-shadow|text-shadow|[;{]filter:|getContext\(/i,'no drawn art');
  assert.match(src,/min-height:44px/,'the title toggle is a 44px target');
+ // The phone title block is pointer-events:none (rpg-portrait.css); the pills must take taps back.
+ assert.match(src,/#sb-title-pills\{[^}]*pointer-events:auto/,'title pills are tappable inside the phone title block');
+ assert.match(src,/#sb-title-lang\{[^}]*min-height:44px/,'the title language button is a 44px target');
+ assert.match(src,/l\.includes\("#sb-title-"\)/,'classic mode keeps the pill styles');
+ assert.match(src,/MorrowwishI18n;if\(!i18n\?\.set\)return;i18n\.set\(/,'the language button uses the game switch');
 });
 
 if(failed.length){console.error('VIP Starbell Ring Back integration: '+failed.length+' failed\n - '+failed.join('\n - '));process.exit(1);}

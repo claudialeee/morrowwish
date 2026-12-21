@@ -296,8 +296,11 @@ html.sb-duel-live #cb-finale-hud,html.sb-duel-live #cb-finale-compact,html.sb-du
 html.sb-duel-live #cb-system-menu [data-system="skills"]{display:none!important}
 #cb-system-menu .sb-duel-leave{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% - 24px);min-height:48px;margin:8px 12px;padding:8px 14px;border:2px solid #8a3b2b;border-radius:12px;background:#fff3dc;color:#7a2e20;font:inherit;font-weight:800;cursor:pointer}
 html.sb-duel-live #battle-ui .battle-tools,html.sb-duel-live #btn-auto,html.sb-duel-live #btn-flee,html.sb-duel-live #battle-help-toggle{display:none!important}
-.cb-intro-titleblock>#sb-duel-classic-toggle{display:flex;margin:8px auto 0;min-height:44px}
+#sb-title-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px auto 0;pointer-events:auto}
+.cb-intro-titleblock>#sb-title-pills{margin:8px auto 0}
+#sb-title-pills>#sb-duel-classic-toggle,#sb-title-pills>#sb-title-lang{margin:0}
 #sb-duel-classic-toggle{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;min-width:44px;margin:10px auto 0;padding:8px 16px;border:1px solid #bba780;border-radius:10px;background:#fff8e9;color:#443b2d;font:inherit;font-size:15px;line-height:1.25;cursor:pointer}
+#sb-title-lang{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;min-width:44px;margin:10px auto 0;padding:8px 16px;border:1px solid #bba780;border-radius:10px;background:#fff8e9;color:#443b2d;font:inherit;font-size:15px;line-height:1.25;cursor:pointer}
 #sb-duel-opening-line{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;box-sizing:border-box;width:min(92%,440px);padding:18px 16px;border:1px solid #cdbb96;border-radius:16px;background:#2c2635;color:#f6ecd8;text-align:center;font-size:clamp(18px,3.4vmin,26px);line-height:1.4}
 `;
 function mountToggle(doc,classic,win){
@@ -305,12 +308,19 @@ function mountToggle(doc,classic,win){
  const btn=doc.createElement("button");btn.type="button";btn.id="sb-duel-classic-toggle";
  const paint=()=>{btn.textContent=classic?tr(["回响对决版 Ring Back","Ring Back · 回响对决版"]):tr(["经典版 Classic","Classic · 经典版"]);btn.setAttribute("aria-label",classic?tr(["切换到回响对决版","Switch to the Ring Back version"]):tr(["切换到经典版","Switch to the classic version"]));};
  btn.onclick=()=>{try{classic?win.localStorage.removeItem(CLASSIC_KEY):win.localStorage.setItem(CLASSIC_KEY,"1");}catch{}win.location.href=toggleHref(win.location.href,!classic);};
- paint();win.addEventListener("morrowwish-language-change",()=>setTimeout(paint,0));
+ // The game's own language switch (Menu > Settings > Language) one tap from the title; it never follows the browser locale.
+ const lang=doc.createElement("button");lang.type="button";lang.id="sb-title-lang";
+ const paintLang=()=>{const zhNow=win.MorrowwishI18n?.get?.()==="zh";lang.textContent=zhNow?"English":"中文";lang.lang=zhNow?"en":"zh";lang.setAttribute("aria-label",zhNow?"Switch to English · 切换到英文":"切换到中文 · Switch to Chinese");lang.hidden=!win.MorrowwishI18n?.set;};
+ lang.onclick=()=>{const i18n=win.MorrowwishI18n;if(!i18n?.set)return;i18n.set(i18n.get?.()==="zh"?"en":"zh");};
+ const wrap=doc.createElement("div");wrap.id="sb-title-pills";wrap.append(btn,lang);
+ paint();paintLang();win.addEventListener("morrowwish-language-change",()=>setTimeout(()=>{paint();paintLang();},0));
+ // lang.js loads deferred: label the button once it is there.
+ if(!win.MorrowwishI18n)win.addEventListener?.("DOMContentLoaded",()=>setTimeout(paintLang,0),{once:true});
  // Phones: the title's parts are absolutely placed, so a loose pill rose to the top over the MORROW WISH line (Q2).
  // There it goes under the title and subtitle instead; desktop keeps it under the buttons.
  const mq=win.matchMedia?.("(max-width:760px),(pointer:coarse)");
  const place=()=>{const block=host.querySelector(".cb-intro-titleblock"),actions=host.querySelector(".cb-intro-actions");
-  if(mq?.matches&&block){if(btn.parentElement!==block)block.append(btn);}else if(actions){if(btn.previousElementSibling!==actions)actions.after(btn);}else if(btn.parentElement!==host)host.append(btn);};
+  if(mq?.matches&&block){if(wrap.parentElement!==block)block.append(wrap);}else if(actions){if(wrap.previousElementSibling!==actions)actions.after(wrap);}else if(wrap.parentElement!==host)host.append(wrap);};
  place();mq?.addEventListener?.("change",place);
 }
 function install(win){
@@ -320,7 +330,7 @@ function install(win){
  const startToggle=()=>mountToggle(doc,classic,win);
  if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",startToggle,{once:true});else startToggle();
  const style=doc.createElement("style");style.id="sb-duel-integration-css";style.textContent=CSS;
- if(classic){style.textContent=CSS.split("\n").filter(l=>l.includes("#sb-duel-classic-toggle")).join("\n");doc.head.append(style);return;}
+ if(classic){style.textContent=CSS.split("\n").filter(l=>l.includes("#sb-duel-classic-toggle")||l.includes("#sb-title-")).join("\n");doc.head.append(style);return;}
  doc.documentElement.classList.add("sb-duel");doc.head.append(style);
  const guard=on=>{doc.documentElement.classList.toggle("sb-duel-guard",!!on);guardStage(doc.getElementById("stage"),!!on);};
  const setLive=on=>{doc.documentElement.classList.toggle("sb-duel-live",!!on);guard(on);};
