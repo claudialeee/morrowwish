@@ -470,7 +470,7 @@ function runTitle(r=run){const l=L();if(!r)return'';if(r.mode==='open')return l.
 // ---------- flow ----------
 function begin(){window.MorrowwishAudio?.start?.();state='playing';pauseLabel();reticle.x=W/2;reticle.y=H/2;reticle.show=false;hide();canvas.focus({preventScroll:true});previous=performance.now();coachTimer=0;
  const r=run,fresh=r.mode==='day'&&r.index>0&&r.cfg.fish.some(k=>NEW_IN[k]===r.index),sameplace=r.mode==='day'&&r.index>0&&DAYS[r.index].place===DAYS[r.index-1].place;
- r.intro=r.coachStep?0:4;r.patience=r.mode==='daily'?1:patienceFor();
+ r.intro=r.coachStep?0:4;r.patience=(r.mode==='daily'?1:patienceFor())*(r.cfg.patience||1);if(r.cfg.settle)r.settle=Math.min(r.settle,r.cfg.settle);// cfg.patience/settle: a crowded Grow & Show day sulks later and clears sooner
  r.introText=()=>{const l=L();return fresh?l.fish[2][0]+' — '+l.fish[2][1]:sameplace?(r.cfg.current&&!DAYS[r.index-1].current?l.currentBack+' ':'')+tr(l.goalLine,{g:r.cfg.goal,t:r.cfg.time})+' · '+l.third[r.cfg.third]+(r.cfg.festival?' · '+l.saveFood:''):r.mode==='day'?l.placeRule[DAYS[r.index].place]:r.mode==='open'?l.openLead:l.dailyLead;};
  metric('game_start',{lang});hud();
 }
@@ -653,9 +653,9 @@ const G_DAYS=[
  {visitor:5,fish:[fy(1,1),fy(1,1),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:90,calm:1.45,trades:3,bonus:'spare',current:40,food:31},// food 31 (formula 30): the strong current carries pellets onto full fish
  {visitor:0,fish:[fy(0,1),fy(0),fy(2),fy(2,1),fy(1,2,7),fy(1)],order:{fish:ord([2,0,2],[2,2,2])},time:85,calm:1.35,trades:2,bonus:'rare',food:26},// food 26: two fast pinks make pellets land on full fish; 28 let feed-everyone win
  {visitor:2,fish:[fy(2,1),fy(2),fy(1,1),fy(0,1),fy(0)],order:{fish:ord([1,2,3],[1,1,2]),water:80},time:85,calm:1.4,trades:2,bonus:'water90'},
- {visitor:1,fish:[fy(1,1),fy(1),fy(1),fy(0,1),fy(0),fy(2,1),fy(2)],order:{fish:ord([3,1,2],[1,0,3])},time:90,calm:1.45,trades:3,bonus:'water90',current:22,food:34},// food 34 (formula 31): seven fish in a current; careful play ran dry by 1 in three of four views
+ {visitor:1,fish:[fy(1,1),fy(1),fy(1),fy(0,1),fy(0),fy(2,1),fy(2)],order:{fish:ord([3,1,2],[1,0,3])},time:90,calm:1.45,patience:1.35,settle:16,trades:3,bonus:'water90',current:14,food:34},// food 34 (formula 31), current 14 (from 22), patience 1.35, settle 16: careful play ran dry or ended muddy (38-61%) in every view
  {visitor:3,fish:[fy(2,1),fy(2),fy(0,1),fy(0),fy(1,1)],order:{fish:ord([1,2,3],[2,0,2])},time:85,calm:1.3,trades:2,bonus:'spare',food:27},// food 27 (formula 23): Spring Tide waves make every fish hungry at once
- {visitor:4,fish:[fy(0,1),fy(0,1),fy(0),fy(2,1),fy(1,1),fy(1)],order:{fish:ord([3,0,2],[1,2,3])},time:90,calm:1.45,trades:3,bonus:'nosulk',current:26},
+ {visitor:4,fish:[fy(0,1),fy(0,1),fy(0),fy(2,1),fy(1,1),fy(1)],order:{fish:ord([3,0,2],[1,2,3])},time:90,calm:1.45,patience:1.35,settle:16,trades:3,bonus:'nosulk',current:18,food:31},// food 31, current 18 (from 26), patience 1.35, settle 16: careful play ended at 47-65% water in half the views
  {visitor:5,fish:[fy(0,1),fy(2,1),fy(1,1),fy(1),fy(0),fy(2),fy(1,1)],order:{fish:ord([1,0,3],[1,2,3],[2,1,2]),water:75},time:90,calm:1.5,trades:3,bonus:'water90',current:22,food:36}];// water 75, food 36 (formula 34): careful play ended at 76-78% or 1-2 short in three of four views
 growDay=i=>{const d=G_DAYS[i],place=Math.floor(i/3),pr=placeRules(place);
  return {...d,place,fish:d.fish.map(f=>({...f})),order:{fish:d.order.fish.map(o=>({...o})),water:d.order.water||0},
