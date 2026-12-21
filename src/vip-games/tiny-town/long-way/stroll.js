@@ -1,0 +1,698 @@
+/* Follow Your Nose (跟着鼻子走): the real-time stroll engine.
+   Pure logic, no DOM. Plain script; also loads in node through vm.runInContext.
+   Needs LongWayMap, LongWayMoments and LongWayWorld (looked up when called).
+
+   P (progress) and S (the day) are plain JSON. Given the same P, the same inputs and the
+   same sequence of tick(dt) calls, the result is identical (no Math.random, no Date).
+
+   Time: game minutes since midnight. 20 s of real time = 1 game hour. A tile step costs
+   stepCost/4 game minutes. Hold Sit and gaze (not while walking) for x6 (x9 with the blanket). */
+var LongWayStrollApi = (function () {
+  'use strict';
+
+  /* ---------- tuning constants ---------- */
+  var REAL_MS_PER_MIN = 20000 / 60;
+  var GAZE = 6, GAZE_BLANKET = 9;
+  var DAY_START = 300, NOON = 720;
+  var LATE_END = 1380, LATE_END_LANTERN = 1439;
+  var LANTERN_MIN = 90, LANTERN_BONUS = 30, LATE_STEP_MUL = 2;
+  var STEP_DIV = 4, MIN_STEP = 0.5;
+  var MAX_DT = 250, CHUNK = 1;
+  // Savour ring length = stay x SAVOUR_MUL + SAVOUR_PAD game minutes; once started, the ring keeps filling past
+  // the moment's window. Balance (lw-stroll-test bot, 30 days x 3 seeds): the bare stay gave 12 savours a day.
+  var SAVOUR_MUL = 1, SAVOUR_PAD = 55; // stay + 55 gives about 6.3 a day; a 40-min stay rings for 95 min (32 s, or 5 s gazing)
+  var COMBO_GAP = 120, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
+  var CUE_LEAD = 60, CUE_LEAD_Y = 120, CUE_FADE = 0.2, CUE_MIN = 0.2, CUE_Y_BOOST = 0.2;
+  var SEEN_R = 5, SIGHT_R = 7;
+  var INVITE_STAY = 20, DAY_POSTCARD_MIN = 5;
+  var ZONE_BY_DAY = { hills: 6, river: 9 }; // dayIndex 6 = day 7, dayIndex 9 = day 10
+  var EVENT_CAP = 40, JOURNAL_CAP = 400;
+  var DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+  function G() { return typeof window !== 'undefined' ? window : globalThis; }
+  function MP() { return G().LongWayMap; }
+  function MO() { return G().LongWayMoments; }
+  function WD() { return G().LongWayWorld || { gear: [], people: [], favours: {} }; }
+  function T(en, zh) { return { en: en, zh: zh }; }
+  function has(a, x) { return !!a && a.indexOf(x) >= 0; }
+  function clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+  function fmt(t) { t = Math.floor(t + 1e-6); var h = Math.floor(t / 60), m = t % 60; return h + ':' + (m < 10 ? '0' : '') + m; }
+  function manhattan(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
+
+  /* ---------- caches (map and moments never change at runtime) ---------- */
+  var MC = null;
+  function mapc() {
+    var Mp = MP();
+    if (MC && MC.src === Mp) return MC;
+    var m = Mp.create();
+    MC = { src: Mp, map: m, home: { x: m.home.x, y: m.home.y } };
+    return MC;
+  }
+  var MM = null;
+  function momc() {
+    var Mo = MO();
+    if (MM && MM.src === Mo) return MM;
+    var list = Mo.MOMENTS || Mo.all(), byId = {}, byPlace = {};
+    list.forEach(function (m) { byId[m.id] = m; (byPlace[m.place] = byPlace[m.place] || []).push(m); });
+    MM = { src: Mo, list: list, byId: byId, byPlace: byPlace };
+    return MM;
+  }
+  function personDef(id) { var p = WD().people || []; for (var i = 0; i < p.length; i++) if (p[i].id === id) return p[i]; return null; }
+  function placeAt(x, y) { return MP().placeAt(mapc().map, x, y); }
+  function placeXY(id) { return mapc().map.places[id] || null; }
+
+  /* ---------- seeded rng ---------- */
+  function rngFor(seed, dayIndex, salt) {
+    var Mo = MO();
+    var h = (Mo.hashSeed(seed) ^ Math.imul((dayIndex | 0) + 1, 0x9E3779B1) ^ Math.imul(salt | 0, 0x85EBCA6B)) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x7FEB352D) >>> 0;
+    var r = Mo.mulberry32(h >>> 0); r(); return r;
+  }
+
+  /* ---------- progress ---------- */
+  function newGame(seed) {
+    var mc = mapc();
+    return {
+      v: 1, seed: seed == null ? 'nose' : seed, dayIndex: 0, gear: [], zones: ['town'], moments: {}, catches: {},
+      people: {}, revealed: [], fog: MP().fogFresh(mc.map), postcards: [], yesterday: [], journal: [],
+      best: 0, days: 0, invites: { last: null, done: {} },
+      /* extra fields */ unlocked: [], favours: {}, favourDay: null
+    };
+  }
+  function norm(P) {
+    P.gear = P.gear || []; P.zones = P.zones || ['town']; P.moments = P.moments || {}; P.catches = P.catches || {};
+    P.people = P.people || {}; P.revealed = P.revealed || []; P.postcards = P.postcards || [];
+    P.yesterday = P.yesterday || []; P.journal = P.journal || []; P.invites = P.invites || { last: null, done: {} };
+    P.invites.done = P.invites.done || {}; P.unlocked = P.unlocked || []; P.favours = P.favours || {};
+    if (typeof P.fog !== 'string') P.fog = MP().fogFresh(mapc().map);
+    P.best = P.best || 0; P.days = P.days || 0; P.dayIndex = P.dayIndex || 0;
+    return P;
+  }
+
+  /* ---------- zones ---------- */
+  function openZones(P) {
+    var z = ['town'], d = P.dayIndex || 0, g = P.gear || [], pz = P.zones || [];
+    if (has(pz, 'hills') || has(g, 'mappiece') || d >= ZONE_BY_DAY.hills) z.push('hills');
+    if (has(pz, 'river') || d >= ZONE_BY_DAY.river) z.push('river');
+    if (has(pz, 'islands') || has(g, 'boat')) z.push('islands');
+    return z;
+  }
+  // Writes newly open zones into P.zones; returns the new ids.
+  function syncZones(P) {
+    var out = [];
+    openZones(P).forEach(function (id) { if (!has(P.zones, id)) { P.zones.push(id); out.push(id); } });
+    return out;
+  }
+  function gearNow(S, P) {
+    var g = (P.gear || []).slice();
+    (S.tempGear || []).forEach(function (x) { if (!has(g, x)) g.push(x); });
+    return g;
+  }
+  function zonesToday(S, P) {
+    var z = openZones(P);
+    if (has(gearNow(S, P), 'boat') && !has(z, 'islands')) z.push('islands');
+    return z;
+  }
+  function mapCtx(S, P, t) {
+    if (t == null) t = S.t;
+    return { gear: new Set(gearNow(S, P)), night: t >= S.ctx.sunset, weather: MO().weatherAt(S.ctx, t),
+      openZones: new Set(zonesToday(S, P)), revealed: new Set(P.revealed || []) };
+  }
+  function progressView(S, P) {
+    return { gear: gearNow(S, P), moments: P.moments, people: P.people, unlocked: P.unlocked, zones: zonesToday(S, P), dayIndex: P.dayIndex };
+  }
+  function stepMinutes(S, P, x, y, t) {
+    if (t == null) t = S.t;
+    var c = MP().stepCost(mapc().map, x, y, mapCtx(S, P, t));
+    if (!(c < Infinity)) return Infinity;
+    c = c / STEP_DIV;
+    if (t >= S.ctx.sunset + LANTERN_MIN) c *= LATE_STEP_MUL;
+    return Math.max(MIN_STEP, c);
+  }
+  function zoneName(id) {
+    var zs = mapc().map.zones;
+    for (var i = 0; i < zs.length; i++) if (zs[i].id === id) return zs[i];
+    return null;
+  }
+  function whyBlocked(S, P, x, y) {
+    var Mp = MP(), map = mapc().map, tile = Mp.tileAt(map, x, y);
+    if (!tile) return T('That is the edge of the map.', '那边是地图的尽头。');
+    if (!has(zonesToday(S, P), tile.zone)) {
+      var z = zoneName(tile.zone);
+      return z ? T(z.name.en + ' is not open yet. ' + z.hint.en + '.', z.name.zh + '还没开放。' + z.hint.zh + '。')
+        : T('Not open yet.', '还没开放。');
+    }
+    if (tile.t === 'water') return T('Water. You would need a boat.', '是水面，要有船才行。');
+    if (tile.t === 'rock') return T('Rocks. No way through.', '是岩石，过不去。');
+    if (tile.t === 'reeds') return T('The reeds are too thick here.', '芦苇太密，钻不过去。');
+    return T('You cannot go that way.', '那边走不过去。');
+  }
+
+  /* ---------- invitations ---------- */
+  // Fallback spots in town when a resident's own schedule is out of reach today.
+  var INVITE_SPOTS = {
+    baker: { place: 'bakery', from: 360, to: 480 },
+    postman: { place: 'postoffice', from: 540, to: 620 },
+    fisherman: { place: 'pier', from: 690, to: 810 },
+    painter: { place: 'station', from: 900, to: 1020 },
+    ferry: { place: 'pier', from: 840, to: 960 },
+    keeper: { place: 'lighthouse', from: 1020, to: 1110 }
+  };
+  var INVITE_TEXT = {
+    baker: T('"The first loaves come out at dawn. Come by the bakery?"', '“天一亮第一炉面包就出炉，来面包房坐坐？”'),
+    postman: T('"Walk part of my round with me? Meet me at {p} {w}."', '“陪我送一段信？{w}在{p}见。”'),
+    fisherman: T('"Sit with me at {p} {w}. Bring nothing."', '“{w}来{p}陪我坐会儿，什么都不用带。”'),
+    painter: T('"I\'m sketching at {p} {w}. Want to see what\'s past the tunnel?"', '“{w}我在{p}画画。想看看隧道那头吗？”'),
+    painter2: T('"Come and find me at {p} {w}. The light is good."', '“{w}来{p}找我吧，光正好。”'),
+    ferry: T('"My boat is at {p} {w}. Come along, I\'ll show you the river."', '“{w}我的船在{p}，一起去河湾看看？”'),
+    ferry2: T('"Come down to {p} {w}. I\'ll sing you across."', '“{w}来{p}吧，我唱着歌送你过河。”'),
+    keeper: T('"Meet me at {p} {w}. I\'ll row you out to the isles."', '“{w}到{p}找我，我划船带你去小岛。”'),
+    keeper2: T('"Come to {p} {w}. I have something to show you."', '“{w}来{p}，我有东西给你看。”')
+  };
+  function timeWord(t) {
+    if (t < 420) return T('at dawn', '清晨');
+    if (t < 660) return T('this morning', '上午');
+    if (t < 840) return T('around noon', '中午');
+    if (t < 1020) return T('this afternoon', '下午');
+    return T('toward evening', '傍晚');
+  }
+  function placeNameT(id) {
+    var Mo = MO(), c = Mo.PLACES && Mo.PLACES[id], p = placeXY(id);
+    return T(c ? c[1] : (p ? p.name.en : id), p ? p.name.zh : (c ? c[2] : id));
+  }
+  function scheduleSpot(p, ctx, zones) {
+    var out = null;
+    (p.schedule || []).forEach(function (e) {
+      if (out) return;
+      if (e.weekday && !has(e.weekday, ctx.weekday)) return;
+      if (e.weather && !has(e.weather, ctx.weather)) return;
+      var pl = placeXY(e.place);
+      if (!pl || !has(zones, pl.zone)) return;
+      if (e.to - e.from < INVITE_STAY + 25) return;
+      out = { place: e.place, from: e.from, to: e.to };
+    });
+    return out;
+  }
+  function inviteReward(P, pid, zones) {
+    var done = P.invites.done[pid] || 0, rec = P.people[pid], met = rec && rec.met ? rec.met.length : 0;
+    var p = personDef(pid), st = p && p.steps && p.steps[met];
+    if (pid === 'painter' && done === 0 && !has(zones, 'hills')) return { zone: 'hills' };
+    if (pid === 'ferry' && done === 0 && !has(zones, 'river')) return { zone: 'river' };
+    if (pid === 'keeper' && done === 0) return { favour: 'boat' };
+    if (pid === 'keeper' && !has(zones, 'islands')) return { zone: 'islands' };
+    if (st && st.grant) return clone(st.grant);
+    return { postcard: 'invite-' + pid + '-' + P.dayIndex };
+  }
+  function makeInvite(P, pid, ctx, zones) {
+    var p = personDef(pid), spot = (P.dayIndex === 0 && pid === 'baker') ? null : scheduleSpot(p, ctx, zones);
+    if (!spot) spot = clone(INVITE_SPOTS[pid]);
+    var reward = inviteReward(P, pid, zones), key = pid;
+    // the district-opening line only when the invitation really opens one
+    if (INVITE_TEXT[pid + '2'] && !(reward.zone && reward.zone !== 'islands') && reward.favour !== 'boat') key = pid + '2';
+    var pl = placeXY(spot.place), pn = placeNameT(spot.place), w = timeWord(spot.from), tx = INVITE_TEXT[key];
+    var short = p.name;
+    var sub = function (s, lang) { return s.replace('{p}', pn[lang]).replace('{w}', w[lang]); };
+    var en = sub(tx.en, 'en'), zh = sub(tx.zh, 'zh');
+    zh = zh.replace(/^“(上午|中午|下午|傍晚|清晨)/, function (a, b) { return '“' + b; });
+    return {
+      person: pid, icon: p.icon, name: clone(p.name), place: spot.place, x: pl.x, y: pl.y, from: spot.from, to: spot.to,
+      text: T(short.en + ': ' + en, short.zh + '：' + zh), reward: reward, need: INVITE_STAY
+    };
+  }
+  function pickInvite(P, ctx, zones) {
+    var people = WD().people || [];
+    if (P.dayIndex === 0) return makeInvite(P, 'baker', ctx, zones);
+    var cands = people.filter(function (p) { return p.id !== P.invites.last; });
+    var pref = cands.filter(function (p) {
+      var rec = P.people[p.id], met = rec && rec.met ? rec.met.length : 0;
+      return met < (p.steps || []).length && scheduleSpot(p, ctx, zones);
+    });
+    var pool = pref.length ? pref : cands;
+    // residents whose invite opens a new district come forward first
+    var weights = pool.map(function (p) {
+      var rw = inviteReward(P, p.id, zones);
+      return rw.zone || rw.favour === 'boat' ? 3 : 1;
+    });
+    var tot = weights.reduce(function (a, b) { return a + b; }, 0), r = rngFor(P.seed, P.dayIndex, 7)() * tot, i;
+    for (i = 0; i < pool.length; i++) { r -= weights[i]; if (r < 0) break; }
+    return makeInvite(P, pool[Math.min(i, pool.length - 1)].id, ctx, zones);
+  }
+
+  /* ---------- day ---------- */
+  function newDay(P) {
+    norm(P);
+    syncZones(P);
+    var mc = mapc(), F = WD().favours || {};
+    var ctx = MO().dayContext(P.seed, P.dayIndex);
+    var kinds = P.favourDay && P.favourDay.day === P.dayIndex ? P.favourDay.kinds.slice() : [];
+    var wake = DAY_START, temp = [];
+    kinds.forEach(function (k) {
+      var f = F[k] || {};
+      if (f.wake) wake = Math.min(wake, f.wake);
+      if (f.tempGear && !has(P.gear, f.tempGear) && !has(temp, f.tempGear)) temp.push(f.tempGear);
+    });
+    var S = {
+      dayIndex: P.dayIndex, ctx: ctx, t: wake, pos: { x: mc.home.x, y: mc.home.y }, dir: null, path: [],
+      stepLeft: 0, step: null, gazing: false, savour: null, caught: [], combo: 0, bestCombo: 0, points: 0,
+      lastCatchT: null, seen: {}, invite: null, inviteDone: false, lanternHome: false, homeAt: null, ended: false,
+      events: [],
+      /* extra fields */
+      wake: wake, tempGear: temp, favoursToday: kinds, firsts: [], senses: {}, lost: {}, met: [], shown: {},
+      inviteGot: 0, inviteGrants: [], started: false, sunsetFired: false, outFired: false, endReason: null,
+      blockedKey: null, summary: null
+    };
+    S.invite = pickInvite(P, ctx, zonesToday(S, P));
+    return S;
+  }
+
+  function isHome(S) { var h = mapc().home; return !!S && S.pos.x === h.x && S.pos.y === h.y && !S.step; }
+  function canEnd(S) { return !!S && !S.ended && ((isHome(S) && S.t >= NOON) || S.t >= S.ctx.sunset); }
+  function lanternsLit(S) { return S.t >= S.ctx.sunset && S.t < S.ctx.sunset + LANTERN_MIN; }
+
+  function emit(S, out, ev) {
+    ev.t = Math.round(S.t * 100) / 100;
+    out.push(ev);
+    S.events.push(ev);
+    if (S.events.length > EVENT_CAP) S.events.splice(0, S.events.length - EVENT_CAP);
+  }
+
+  function setDir(S, dir) {
+    if (dir != null && !DIRS[dir]) dir = null;
+    if (dir !== S.dir) S.blockedKey = null;
+    S.dir = dir;
+    if (dir) S.path = [];
+  }
+  function setGaze(S, on) { S.gazing = !!on; }
+  function goTo(S, P, x, y) {
+    if (S.ended) return { ok: false, reason: T('The day is over.', '今天已经结束了。') };
+    var Mp = MP(), map = mapc().map;
+    var from = S.step ? { x: S.step.x, y: S.step.y } : S.pos;
+    if (!Mp.tileAt(map, x, y)) return { ok: false, reason: T('That is off the map.', '那里不在地图上。') };
+    if (from.x === x && from.y === y) { S.path = []; S.dir = null; return { ok: true, steps: 0 }; }
+    if (stepMinutes(S, P, x, y) === Infinity) return { ok: false, reason: whyBlocked(S, P, x, y) };
+    var p = Mp.path(map, from, { x: x, y: y }, mapCtx(S, P));
+    if (!p) return { ok: false, reason: T('No way there from here yet.', '从这里还走不过去。') };
+    S.path = p.map(function (s) { return { x: s.x, y: s.y }; });
+    S.dir = null; S.blockedKey = null;
+    return { ok: true, steps: p.length };
+  }
+
+  /* ---------- grants ---------- */
+  function revealSpot(S, P, x, y, out, list) {
+    var k = x + ',' + y;
+    if (has(P.revealed, k)) return;
+    P.revealed.push(k);
+    P.fog = MP().reveal(mapc().map, P.fog, x, y, 1);
+    var g = { reveal: [x, y] };
+    list.push(g); emit(S, out, { kind: 'grant', grant: g });
+  }
+  function addGear(S, P, id, out, list) {
+    if (has(P.gear, id)) return;
+    P.gear.push(id);
+    var g = { gear: id }; list.push(g); emit(S, out, { kind: 'grant', grant: g });
+    if (id === 'mappiece' && !has(P.zones, 'hills')) openZone(S, P, 'hills', out, list);
+    if (id === 'boat' && !has(P.zones, 'islands')) openZone(S, P, 'islands', out, list);
+    mapc().map.hiddenSpots.forEach(function (h) { if (h.revealedBy && h.revealedBy.gear === id) revealSpot(S, P, h.x, h.y, out, list); });
+  }
+  function openZone(S, P, id, out, list) {
+    if (has(P.zones, id)) return;
+    P.zones.push(id);
+    var g = { zone: id }; list.push(g); emit(S, out, { kind: 'grant', grant: g });
+    // the new district's landmarks show through the fog
+    var places = mapc().map.places;
+    Object.keys(places).forEach(function (pid) { var p = places[pid]; if (p.zone === id) P.fog = MP().reveal(mapc().map, P.fog, p.x, p.y, 0); });
+  }
+  function applyGrant(S, P, g, out, list, mid) {
+    if (!g) return;
+    var Mo = MO(), map = mapc().map;
+    if (g.gear) addGear(S, P, g.gear, out, list);
+    if (g.zone) openZone(S, P, g.zone, out, list);
+    if (g.reveal != null) {
+      var spots = Mo.revealTargets(map, mid ? Mo.byId(mid) : g);
+      if (!mid || !spots.length) spots = spots.concat(Mo.revealTargets(map, g));
+      spots.forEach(function (s) { revealSpot(S, P, s[0], s[1], out, list); });
+      var pl = typeof g.reveal === 'string' ? placeXY(g.reveal) : null;
+      if (pl) P.fog = MP().reveal(map, P.fog, pl.x, pl.y, 1);
+    }
+    if (g.unlockMoment && !has(P.unlocked, g.unlockMoment)) {
+      P.unlocked.push(g.unlockMoment);
+      var u = { unlockMoment: g.unlockMoment }; list.push(u); emit(S, out, { kind: 'grant', grant: u });
+    }
+    if (g.favour) {
+      if (g.favour === 'boat') { // a boat ride today: the isles are open until the evening
+        if (!has(S.tempGear, 'boat') && !has(P.gear, 'boat')) S.tempGear.push('boat');
+      } else P.favours[g.favour] = (P.favours[g.favour] || 0) + (g.n || 1);
+      var f = { favour: g.favour }; list.push(f); emit(S, out, { kind: 'grant', grant: f });
+    }
+    if (g.postcard) {
+      P.postcards.push({ id: g.postcard, day: P.dayIndex, kind: 'invite' });
+      var pc = { postcard: g.postcard }; list.push(pc); emit(S, out, { kind: 'grant', grant: pc });
+    }
+  }
+
+  /* ---------- savouring, meeting, invitation ---------- */
+  function liveAt(S, P, placeId) {
+    var list = momc().byPlace[placeId];
+    if (!list) return null;
+    var Mo = MO(), view = progressView(S, P), best = null, bestEnd = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (has(S.caught, m.id) || S.lost[m.id]) continue;
+      var av = Mo.available(m, S.ctx, S.t, view, S.caught);
+      if (!av || !av.ok) continue;
+      var ws = Mo.windows(m, S.ctx), end = Infinity;
+      for (var j = 0; j < ws.length; j++) if (S.t >= ws[j][0] && S.t <= ws[j][1]) end = ws[j][1];
+      if (end < bestEnd || (end === bestEnd && best && m.id < best.id)) { best = m; bestEnd = end; }
+    }
+    return best;
+  }
+  function needOf(m) { return Math.round((m.stay || 10) * SAVOUR_MUL + SAVOUR_PAD); }
+  function catchMoment(S, P, m, out) {
+    var first = P.moments[m.id] == null;
+    S.combo = (S.lastCatchT != null && S.t - S.lastCatchT <= COMBO_GAP) ? S.combo + 1 : 1;
+    if (S.combo > S.bestCombo) S.bestCombo = S.combo;
+    var newSense = !S.senses[m.sense];
+    var pts = PTS_BASE * S.combo + (newSense ? PTS_NEW_SENSE : 0);
+    if (first) pts *= FIRST_MUL;
+    S.points += pts;
+    S.senses[m.sense] = (S.senses[m.sense] || 0) + 1;
+    S.caught.push(m.id);
+    if (first) { P.moments[m.id] = P.dayIndex; S.firsts.push(m.id); }
+    P.catches[m.id] = (P.catches[m.id] || 0) + 1;
+    S.lastCatchT = S.t;
+    S.savour = null;
+    emit(S, out, { kind: 'savoured', id: m.id, points: pts, combo: S.combo, first: first, sense: m.sense,
+      name: clone(m.name), icon: m.icon, text: clone(m.text) });
+    if (m.grants) applyGrant(S, P, m.grants, out, [], m.id);
+    syncZones(P);
+  }
+  function scheduleHere(p, S, placeId) {
+    return (p.schedule || []).some(function (e) {
+      if (e.place !== placeId || S.t < e.from || S.t > e.to) return false;
+      if (e.weekday && !has(e.weekday, S.ctx.weekday)) return false;
+      if (e.weather && !has(e.weather, MO().weatherAt(S.ctx, S.t))) return false;
+      return true;
+    });
+  }
+  function meetPerson(S, P, pid, out, list) {
+    var p = personDef(pid);
+    if (!p || has(S.met, pid)) return;
+    S.met.push(pid);
+    var rec = P.people[pid] || (P.people[pid] = { met: [] });
+    rec.met = rec.met || [];
+    var steps = p.steps || [];
+    if (rec.met.length < steps.length && !has(rec.met, P.dayIndex)) {
+      rec.met.push(P.dayIndex);
+      var n = rec.met.length, st = steps[n - 1];
+      emit(S, out, { kind: 'meet', person: pid, step: n, text: st ? clone(st.text) : null });
+      if (st && st.grant) applyGrant(S, P, st.grant, out, list || []);
+    } else emit(S, out, { kind: 'meet', person: pid, step: 0 });
+  }
+  function meetAt(S, P, placeId, out) {
+    (WD().people || []).forEach(function (p) {
+      if (has(S.met, p.id)) return;
+      if (S.invite && S.invite.person === p.id && !S.inviteDone) return; // the invitation covers this meeting
+      if (scheduleHere(p, S, placeId)) meetPerson(S, P, p.id, out);
+    });
+  }
+  function inviteTick(S, P, dm, out) {
+    var iv = S.invite;
+    if (!iv || S.inviteDone) return;
+    if (S.pos.x !== iv.x || S.pos.y !== iv.y || S.step) { S.inviteGot = 0; return; }
+    if (S.t < iv.from || S.t - dm > iv.to) return;
+    var a = Math.max(S.t - dm, iv.from), b = Math.min(S.t, iv.to);
+    if (b > a) S.inviteGot += b - a;
+    if (S.inviteGot + 1e-9 < INVITE_STAY) return;
+    S.inviteDone = true;
+    var list = [], rw = iv.reward, rec = P.people[iv.person], met = rec && rec.met ? rec.met.length : 0;
+    var p = personDef(iv.person), st = p && p.steps && p.steps[met];
+    var isStep = st && st.grant && JSON.stringify(st.grant) === JSON.stringify(rw);
+    if (!isStep) applyGrant(S, P, rw, out, list);
+    meetPerson(S, P, iv.person, out, list);
+    P.invites.done[iv.person] = (P.invites.done[iv.person] || 0) + 1;
+    S.inviteGrants = list;
+    syncZones(P);
+    emit(S, out, { kind: 'inviteDone', invite: clone(iv), grants: clone(list) });
+  }
+
+  /* ---------- clock ---------- */
+  function endLimit(S, P) { return has(gearNow(S, P), 'lantern') ? LATE_END_LANTERN : LATE_END; }
+  function finish(S, reason, out) {
+    if (S.ended) return;
+    S.ended = true; S.endReason = reason; S.dir = null; S.path = []; S.gazing = false;
+    if (S.step) { S.step = null; S.stepLeft = 0; }
+    emit(S, out, { kind: 'dayEnd', reason: reason });
+  }
+  function clockEvents(S, P, out) {
+    if (!S.sunsetFired && S.t >= S.ctx.sunset) {
+      S.sunsetFired = true; emit(S, out, { kind: 'sunset' });
+      if (isHome(S) && !S.ended) arriveHome(S, P, out); // already home when the lanterns come on
+    }
+    if (!S.outFired && S.t >= S.ctx.sunset + LANTERN_MIN) { S.outFired = true; emit(S, out, { kind: 'lanternsOut' }); }
+    if (!S.ended && S.t >= endLimit(S, P)) finish(S, 'late', out);
+  }
+  function arriveHome(S, P, out) {
+    if (S.t < NOON) return;
+    var lit = lanternsLit(S);
+    S.homeAt = S.t;
+    emit(S, out, { kind: 'home', lantern: lit });
+    if (lit && !S.lanternHome) { S.lanternHome = true; S.points += LANTERN_BONUS; }
+    if (S.t >= S.ctx.sunset) finish(S, 'home', out);
+  }
+  // Advance the clock by dm minutes while standing still.
+  function standStill(S, P, dm, out) {
+    var place = placeAt(S.pos.x, S.pos.y);
+    while (dm > 1e-9 && !S.ended) {
+      var c = Math.min(dm, CHUNK);
+      if (S.savour) c = Math.min(c, Math.max(1e-6, S.savour.need - S.savour.got));
+      S.t += c; dm -= c;
+      if (place) {
+        if (S.savour) {
+          var m = momc().byId[S.savour.id];
+          S.savour.got += c;
+          if (S.savour.got + 1e-9 >= S.savour.need) catchMoment(S, P, m, out);
+        }
+        if (!S.savour) {
+          var live = liveAt(S, P, place.id);
+          if (live) { S.savour = { id: live.id, got: 0, need: needOf(live) }; emit(S, out, { kind: 'savourStart', id: live.id, need: S.savour.need }); }
+        }
+        meetAt(S, P, place.id, out);
+      }
+      inviteTick(S, P, c, out);
+      clockEvents(S, P, out);
+    }
+  }
+  function nextStep(S, P, out) {
+    var tgt = null;
+    if (S.path && S.path.length) tgt = S.path[0];
+    else if (S.dir) { var d = DIRS[S.dir]; tgt = { x: S.pos.x + d[0], y: S.pos.y + d[1] }; }
+    if (!tgt) return false;
+    var cost = Math.abs(tgt.x - S.pos.x) + Math.abs(tgt.y - S.pos.y) === 1 ? stepMinutes(S, P, tgt.x, tgt.y) : Infinity;
+    if (!(cost < Infinity)) {
+      var key = tgt.x + ',' + tgt.y;
+      if (S.blockedKey !== key) { S.blockedKey = key; emit(S, out, { kind: 'blocked', x: tgt.x, y: tgt.y, reason: whyBlocked(S, P, tgt.x, tgt.y) }); }
+      S.path = [];
+      return false;
+    }
+    if (S.path && S.path.length) S.path.shift();
+    S.blockedKey = null;
+    if (S.savour) { emit(S, out, { kind: 'savourLost', id: S.savour.id }); S.lost[S.savour.id] = true; S.savour = null; }
+    S.inviteGot = 0;
+    S.gazing = false;
+    S.step = { x: tgt.x, y: tgt.y, cost: cost };
+    S.stepLeft = cost;
+    return true;
+  }
+  function completeStep(S, P, out) {
+    var st = S.step;
+    S.pos = { x: st.x, y: st.y }; S.step = null; S.stepLeft = 0;
+    P.fog = MP().reveal(mapc().map, P.fog, st.x, st.y, 1);
+    emit(S, out, { kind: 'step', x: st.x, y: st.y });
+    var h = mapc().home;
+    if (st.x === h.x && st.y === h.y) arriveHome(S, P, out);
+  }
+  function cueScan(S, P, out) {
+    var list = cues(S, P);
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!S.shown[c.id] && c.dist <= SIGHT_R) { S.shown[c.id] = true; emit(S, out, { kind: 'cueNew', id: c.id, sense: c.sense, place: c.place, yesterday: c.yesterday }); }
+      if (!S.seen[c.id] && c.phase !== 'coming' && c.dist <= SEEN_R) S.seen[c.id] = true;
+    }
+  }
+
+  function tick(S, P, dtRealMs) {
+    var out = [];
+    if (!S || S.ended) return out;
+    norm(P);
+    var dt = Math.max(0, Math.min(MAX_DT, +dtRealMs || 0));
+    if (!S.started) {
+      S.started = true;
+      if (S.invite) emit(S, out, { kind: 'invite', invite: clone(S.invite) });
+      (S.favoursToday || []).forEach(function (k) { emit(S, out, { kind: 'favour', favour: k }); });
+      cueScan(S, P, out);
+    }
+    var wantsMove = !!(S.step || (S.path && S.path.length) || S.dir);
+    var rate = (S.gazing && !wantsMove) ? (has(gearNow(S, P), 'blanket') ? GAZE_BLANKET : GAZE) : 1;
+    var rem = dt / REAL_MS_PER_MIN * rate, guard = 0;
+    while (rem > 1e-9 && !S.ended && guard++ < 64) {
+      if (!S.step) nextStep(S, P, out);
+      if (S.step) {
+        var use = Math.min(rem, S.stepLeft);
+        S.t += use; S.stepLeft -= use; rem -= use;
+        inviteTick(S, P, use, out);
+        clockEvents(S, P, out);
+        if (S.ended) break;
+        if (S.stepLeft <= 1e-9) completeStep(S, P, out);
+      } else {
+        standStill(S, P, rem, out); rem = 0;
+      }
+    }
+    if (!S.ended && dt > 0) cueScan(S, P, out);
+    return out;
+  }
+
+  /* ---------- cues ---------- */
+  var SENSE_HINT = {
+    taste: T('A warm smell, toward {p}', '一股暖香，从{p}那边飘来'),
+    sound: T('A sound on the air, toward {p}', '一阵声音，从{p}那边传来'),
+    sight: T('Something catches the light, toward {p}', '{p}那边，有什么在发亮'),
+    people: T('Voices and laughter, toward {p}', '{p}那边，有人在说笑'),
+    quiet: T('A quiet spot calls, toward {p}', '{p}那边很安静，想去坐坐')
+  };
+  function compass(from, to) {
+    var dx = to.x - from.x, dy = to.y - from.y;
+    if (!dx && !dy) return null;
+    var a = Math.atan2(-dy, dx) * 180 / Math.PI; // 0 = east, 90 = north
+    var names = ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'];
+    return names[((Math.round(a / 45) % 8) + 8) % 8];
+  }
+  function cueHint(m) {
+    var h = SENSE_HINT[m.sense] || SENSE_HINT.quiet, pn = placeNameT(m.place);
+    return T(h.en.replace('{p}', pn.en), h.zh.replace('{p}', pn.zh));
+  }
+  function cues(S, P) {
+    var Mo = MO(), mm = momc(), zones = zonesToday(S, P), view = progressView(S, P), out = [], t = S.t;
+    var here = S.pos, yest = P.yesterday || [];
+    for (var i = 0; i < mm.list.length; i++) {
+      var m = mm.list[i];
+      if (has(S.caught, m.id) || S.lost[m.id]) continue;
+      var pl = placeXY(m.place);
+      if (!pl || !has(zones, pl.zone)) continue;
+      var isY = has(yest, m.id), lead = isY ? CUE_LEAD_Y : CUE_LEAD;
+      var ws = Mo.windows(m, S.ctx), w = null;
+      for (var j = 0; j < ws.length; j++) if (t >= ws[j][0] - lead && t <= ws[j][1]) { w = ws[j]; break; }
+      if (!w) continue;
+      if (Mo.waitTime(m, S.ctx, w[0], view, S.caught) < 0) continue; // a condition other than the clock fails
+      var phase, s, fadeAt = w[1] - CUE_FADE * (w[1] - w[0]);
+      if (t < w[0]) { phase = 'coming'; s = CUE_MIN + (1 - CUE_MIN) * (t - (w[0] - lead)) / lead; if (isY) s += CUE_Y_BOOST; }
+      else if (t < fadeAt) { phase = 'live'; s = 1; }
+      else { phase = 'fading'; s = Math.max(0, (w[1] - t) / Math.max(1, w[1] - fadeAt)); }
+      s = Math.max(0, Math.min(1, s));
+      var known = P.moments[m.id] != null || isY;
+      var c = { id: m.id, place: m.place, x: pl.x, y: pl.y, sense: m.sense, phase: phase, strength: Math.round(s * 1000) / 1000,
+        dir: compass(here, pl), dist: manhattan(here, pl), hint: cueHint(m), known: known, yesterday: isY,
+        from: w[0], to: w[1], need: needOf(m), catchable: Mo.waitTime(m, S.ctx, t, view, S.caught) >= 0 };
+      if (known) { c.name = clone(m.name); c.icon = m.icon; }
+      out.push(c);
+    }
+    out.sort(function (a, b) { return b.strength - a.strength || a.dist - b.dist || (a.id < b.id ? -1 : 1); });
+    return out;
+  }
+  var TRAIL = {}, TRAIL_N = 0;
+  function trail(S, P, id, n) {
+    if (n == null) n = 6;
+    var m = momc().byId[id], pl = m && placeXY(m.place);
+    if (!pl) return [];
+    var key = [id, S.pos.x, S.pos.y, zonesToday(S, P).join(), gearNow(S, P).join(), (P.revealed || []).length, S.t >= S.ctx.sunset ? 1 : 0, n].join('|');
+    if (TRAIL[key]) return TRAIL[key].map(function (p) { return { x: p.x, y: p.y }; });
+    var p = MP().path(mapc().map, { x: pl.x, y: pl.y }, S.pos, mapCtx(S, P)) || [];
+    var res = [];
+    for (var i = 0; i < p.length && res.length < n; i++) {
+      if (p[i].x === S.pos.x && p[i].y === S.pos.y) break;
+      res.push({ x: p[i].x, y: p[i].y });
+    }
+    if (++TRAIL_N > 300) { TRAIL = {}; TRAIL_N = 0; }
+    TRAIL[key] = res;
+    return res.map(function (q) { return { x: q.x, y: q.y }; });
+  }
+
+  /* ---------- evening ---------- */
+  function endDay(S, P) {
+    if (S.summary) return S.summary;
+    norm(P);
+    var out = [];
+    if (!S.ended) finish(S, isHome(S) ? 'home' : 'late', out);
+    var tomorrow = Object.keys(S.seen).filter(function (id) { return S.seen[id] && !has(S.caught, id); }).sort();
+    var senses = {};
+    S.caught.forEach(function (id) { var m = momc().byId[id]; if (m) senses[m.sense] = (senses[m.sense] || 0) + 1; });
+    var home = isHome(S), postcard = null;
+    if (S.caught.length >= DAY_POSTCARD_MIN && S.lanternHome) {
+      postcard = { id: 'day' + S.dayIndex, day: S.dayIndex, kind: 'lantern', moments: S.caught.slice(), weather: S.ctx.weather, points: S.points };
+      P.postcards.push(postcard);
+    }
+    var sum = {
+      dayIndex: S.dayIndex, points: S.points, savoured: S.caught.slice(), firsts: S.firsts.slice(), bestCombo: S.bestCombo,
+      senses: senses, lanternHome: S.lanternHome, homeAt: S.homeAt, late: !home,
+      invite: { done: S.inviteDone, grants: clone(S.inviteGrants || []), person: S.invite ? S.invite.person : null },
+      tomorrow: tomorrow, postcard: postcard, met: S.met.slice(), weather: S.ctx.weather,
+      journal: { got: Object.keys(P.moments).length, total: momc().list.length }
+    };
+    P.yesterday = tomorrow.slice();
+    P.journal.push({ day: S.dayIndex, caught: S.caught.slice(), firsts: S.firsts.slice(), points: S.points, bestCombo: S.bestCombo,
+      lanternHome: S.lanternHome, weather: S.ctx.weather, met: S.met.slice(), invite: S.inviteDone ? S.invite.person : null });
+    if (P.journal.length > JOURNAL_CAP) P.journal.splice(0, P.journal.length - JOURNAL_CAP);
+    if (S.invite) P.invites.last = S.invite.person;
+    P.best = Math.max(P.best || 0, S.points);
+    P.dayIndex = S.dayIndex + 1;
+    P.days = (P.days || 0) + 1;
+    // favours earned today are used tomorrow
+    var kinds = Object.keys(P.favours).sort().filter(function (k) { return P.favours[k] > 0; });
+    kinds.forEach(function (k) { P.favours[k]--; });
+    P.favourDay = { day: P.dayIndex, kinds: kinds };
+    sum.opened = syncZones(P);
+    sum.favoursTomorrow = kinds.slice();
+    S.summary = sum;
+    return sum;
+  }
+
+  /* ---------- view ---------- */
+  function view(S, P) {
+    var st = S.step, sav = null;
+    if (S.savour) {
+      var m = momc().byId[S.savour.id];
+      sav = { id: S.savour.id, got: S.savour.got, need: S.savour.need, sense: m && m.sense, place: m && m.place };
+    }
+    var moving = !!st;
+    var wantsMove = !!(st || (S.path && S.path.length) || S.dir);
+    var gear = gearNow(S, P);
+    return {
+      t: S.t, clock: fmt(S.t), dayIndex: S.dayIndex, weekday: S.ctx.weekday, weather: MO().weatherAt(S.ctx, S.t),
+      pos: { x: S.pos.x, y: S.pos.y }, to: st ? { x: st.x, y: st.y } : null, moving: moving,
+      progress: st ? Math.max(0, Math.min(1, 1 - S.stepLeft / st.cost)) : 0, stepMinutes: st ? st.cost : 0,
+      gazing: S.gazing && !wantsMove, gazeRate: has(gear, 'blanket') ? GAZE_BLANKET : GAZE,
+      savour: sav, combo: S.combo, comboLive: S.lastCatchT != null && S.t - S.lastCatchT <= COMBO_GAP,
+      comboLeft: S.lastCatchT != null ? Math.max(0, COMBO_GAP - (S.t - S.lastCatchT)) : 0,
+      points: S.points, sunset: S.ctx.sunset, lanternsOutAt: S.ctx.sunset + LANTERN_MIN,
+      lanternsLit: lanternsLit(S), dark: S.t >= S.ctx.sunset, endAt: endLimit(S, P),
+      place: (function () { var p = placeAt(S.pos.x, S.pos.y); return p ? p.id : null; })(),
+      atHome: isHome(S), canEnd: canEnd(S), ended: S.ended, endReason: S.endReason,
+      invite: S.invite, inviteDone: S.inviteDone, inviteGot: S.inviteGot, inviteNeed: INVITE_STAY,
+      caught: S.caught.length, gear: gear, tempGear: (S.tempGear || []).slice(), zones: zonesToday(S, P),
+      pathLeft: S.path ? S.path.length : 0
+    };
+  }
+
+  return {
+    REAL_MS_PER_MIN: REAL_MS_PER_MIN, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
+    SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, INVITE_STAY: INVITE_STAY,
+    SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
+    newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick,
+    cues: cues, trail: trail, endDay: endDay, openZones: openZones, fmt: fmt,
+    placeAt: placeAt, isHome: isHome, canEnd: canEnd, view: view,
+    /* extras */
+    map: function () { return mapc().map; }, home: function () { var h = mapc().home; return { x: h.x, y: h.y }; },
+    stepMinutes: stepMinutes, zonesToday: zonesToday, gearNow: gearNow, lanternsLit: lanternsLit,
+    whyBlocked: whyBlocked, cueHint: cueHint
+  };
+})();
+(typeof window !== 'undefined' ? window : globalThis).LongWayStroll = LongWayStrollApi;

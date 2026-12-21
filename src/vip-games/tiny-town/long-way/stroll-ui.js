@@ -1,0 +1,680 @@
+/* Follow Your Nose (跟着鼻子走): the real-time strolling UI. Flat colour tiles, borders, emoji and text glyphs only;
+   the one picture is the public town scene on the title card and postcards. Talks to LongWayMap, LongWayMoments,
+   LongWayWorld, LongWayStroll (rules) and localStorage through tiny wrappers (keys tt-nose-*). */
+var LongWayStrollUIApi=(()=>{'use strict';
+const G=typeof window!=='undefined'?window:globalThis;
+if(typeof document==='undefined')return {};
+const MAP=G.LongWayMap,MO=G.LongWayMoments,W=G.LongWayWorld||{},ST=G.LongWayStroll,META=G.LongWayMeta||{};
+const root=document.getElementById('lwRoot'),modalRoot=document.getElementById('lwModalRoot'),toastRoot=document.getElementById('lwToasts');
+if(!root)return {};
+if(!MAP||!MO||!ST){root.innerHTML='<p class="lw-loading">Follow Your Nose could not load. Please reload. / 加载失败，请刷新页面。</p>';return {};}
+const SCENE='/tiny-town/_shared/art/tiny-town-scene.svg';
+const PKEY='tt-nose-progress-v1',SKEY='tt-nose-day-v1',UKEY='tt-nose-ui-v1';
+const SENSES=['taste','sound','sight','people','quiet'];
+const CUE_GLYPH={taste:'👃',sound:'🎵',sight:'✨',people:'💬',quiet:'🍃'};
+const ARROW={N:'↑',NE:'↗',E:'→',SE:'↘',S:'↓',SW:'↙',W:'←',NW:'↖'};
+const arr=x=>Array.isArray(x)?x:x&&typeof x[Symbol.iterator]==='function'&&typeof x!=='string'?[...x]:[];
+const idOf=x=>typeof x==='string'?x:x&&(x.id||x.moment||x.person)||'';
+const reduced=()=>{try{return G.matchMedia&&G.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
+const touchy=()=>{try{return G.matchMedia('(pointer: coarse)').matches}catch(_){return false}};
+
+/* ---------- language ---------- */
+const lang=()=>G.MorrowwishI18n&&G.MorrowwishI18n.get&&G.MorrowwishI18n.get()==='zh'?'zh':'en';
+const tr=x=>{if(x==null)return '';if(typeof x==='string'||typeof x==='number')return String(x);const l=lang();return x[l]!=null?x[l]:(x.en!=null?x.en:(x.zh||''))};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const t=key=>tr(T[key])||key;
+const fmt=(key,vars)=>t(key).replace(/\{(\w+)\}/g,(_,k)=>vars[k]!=null?vars[k]:'');
+const T={
+  title:{en:'Follow Your Nose',zh:'跟着鼻子走'},
+  sub:{en:'Nobody needs you anywhere, ever again.',zh:'再也没人需要你去哪儿了。'},
+  classic:{en:'Classic town',zh:'经典小镇'},sunday:{en:'Forever Sunday',zh:'永远的星期天'},
+  heroTitle:{en:'Step outside and follow your nose',zh:'出门走走，跟着鼻子走'},
+  heroText:{en:'Nobody in this little seaside town works any more. Smell the bread, hear the gulls, follow whatever pulls you, stay as long as you like, and walk home under the lanterns.',zh:'这个海边小镇已经没人上班了。闻着面包香，听着海鸥叫，被什么吸引就往哪儿走，想待多久就待多久，再踩着灯笼的光回家。'},
+  start:{en:'Step outside',zh:'出门走走'},cont:{en:'Continue · day {d}',zh:'继续 · 第 {d} 天'},
+  journal:{en:'📖',zh:'📖'},journalLabel:{en:'Journal',zh:'手记'},journalBtn:{en:'📖 Journal',zh:'📖 手记'},
+  menu:{en:'☰',zh:'☰'},menuLabel:{en:'Menu',zh:'菜单'},
+  close:{en:'Close',zh:'关闭'},back:{en:'← Back',zh:'← 返回'},cancel:{en:'Cancel',zh:'取消'},
+  restart:{en:'Start over',zh:'从头开始'},restartQ:{en:'Start over?',zh:'从头开始？'},
+  restartText:{en:'Your journal, people and map will be wiped.',zh:'手记、认识的人和地图都会清空。'},restartYes:{en:'Yes, wipe it',zh:'确定清空'},
+  howTo:{en:'How to play',zh:'怎么玩'},
+  day:{en:'Day {d}',zh:'第 {d} 天'},
+  wd:{en:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],zh:['周一','周二','周三','周四','周五','周六','周日']},
+  w_sun:{en:'☀️',zh:'☀️'},w_cloud:{en:'☁️',zh:'☁️'},w_rain:{en:'🌧️',zh:'🌧️'},w_fog:{en:'🌫️',zh:'🌫️'},w_wind:{en:'🌬️',zh:'🌬️'},
+  wn_sun:{en:'Sunny',zh:'晴'},wn_cloud:{en:'Cloudy',zh:'多云'},wn_rain:{en:'Rain',zh:'下雨'},wn_fog:{en:'Fog',zh:'有雾'},wn_wind:{en:'Windy',zh:'有风'},
+  s_sight:{en:'✨ Sight',zh:'✨ 看见'},s_sound:{en:'🎵 Sound',zh:'🎵 听见'},s_taste:{en:'👃 Taste',zh:'👃 尝到'},s_people:{en:'💬 People',zh:'💬 遇见'},s_quiet:{en:'🍃 Quiet',zh:'🍃 安静'},
+  ter_road:{en:'Road',zh:'大路'},ter_path:{en:'Path',zh:'小径'},ter_meadow:{en:'Meadow',zh:'草地'},ter_sand:{en:'Sand',zh:'沙地'},ter_forest:{en:'Woods',zh:'树林'},
+  ter_hill:{en:'Hill',zh:'山坡'},ter_reeds:{en:'Reeds',zh:'芦苇'},ter_water:{en:'Water',zh:'水面'},ter_rock:{en:'Rocks',zh:'岩石'},
+  mapLabel:{en:'Town map. Tap a tile to walk there.',zh:'小镇地图。点一个格子就走过去。'},
+  noWay:{en:'Can’t walk there.',zh:'那里走不过去。'},
+  z_hills:{en:'A resident will show you the way',zh:'镇上会有人带你去'},z_river:{en:'Bo at the ferry knows the way',zh:'摆渡人阿波知道怎么去'},z_islands:{en:'Needs a boat ride',zh:'要坐船才能去'},z_other:{en:'Not open yet',zh:'暂未开放'},
+  // pad and controls
+  up:{en:'Walk north',zh:'向北走'},down:{en:'Walk south',zh:'向南走'},left:{en:'Walk west',zh:'向西走'},right:{en:'Walk east',zh:'向东走'},
+  gaze:{en:'Sit and gaze',zh:'坐下看看'},gazeSub:{en:'hold · time flows',zh:'按住 · 时间流过'},gazing:{en:'Gazing… ×{n}',zh:'看着看着… ×{n}'},
+  endDay:{en:'🏠 End the day',zh:'🏠 结束今天'},endShort:{en:'End day',zh:'结束'},
+  keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
+  // cue line
+  cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
+  cueSoon:{en:'{h}. It starts soon here: hold Sit and gaze.',zh:'{h}。就快开始了：按住“坐下看看”。'},
+  cueHere:{en:'Right here. Stand still to savour it.',zh:'就在这儿。站着别动，慢慢品。'},
+  savouring:{en:'Savouring',zh:'正在品味'},stayStill:{en:'stay still · hold Sit and gaze to linger',zh:'别走开 · 按住“坐下看看”慢慢品'},
+  caught:{en:'{m}: yours',zh:'{m}：收下了'},
+  quiet:{en:'Quiet for now. Wander, or sit and gaze.',zh:'这会儿很安静。随便走走，或者坐下看看。'},
+  homeCue:{en:'🏮 The lanterns are lit: home is {a} {n}',zh:'🏮 灯笼亮了：家在 {a} {n}'},
+  homeCueOut:{en:'🌙 Lanterns out. Home is {a} {n}, slow going',zh:'🌙 灯笼灭了。家在 {a} {n}，走得慢'},
+  tiles:{en:'{n} tiles',zh:'{n} 格'},tile1:{en:'1 tile',zh:'1 格'},
+  // hints
+  hint1:{en:'Follow a cue: walk with the arrow keys.',zh:'跟着线索走：用方向键走路。'},
+  hint1t:{en:'Follow a cue: walk with the pad below.',zh:'跟着线索走：用下面的方向键走路。'},
+  hint2:{en:'Stand still on it to savour. Hold Sit and gaze to let time pass.',zh:'站在那儿别动就能品味。按住“坐下看看”，时间会流过去。'},
+  hint3:{en:'Home while the lanterns are lit. After sunset they burn for about an hour and a half.',zh:'趁灯笼亮着回家。日落后它们大约亮一个半小时。'},
+  hintClose:{en:'Hide tip',zh:'收起提示'},
+  // invite
+  inviteTitle:{en:'An invitation',zh:'一份邀请'},inviteYes:{en:'I’ll try',zh:'我去看看'},inviteNo:{en:'Maybe not',zh:'再说吧'},
+  inviteWhen:{en:'{p} · {a}–{b}',zh:'{p} · {a}–{b}'},inviteChip:{en:'Invitation',zh:'邀请'},inviteDoneChip:{en:'Invitation done',zh:'邀请完成'},
+  inviteNote:{en:'Going is optional. Stand there for a while in that time.',zh:'去不去都行。那段时间在那儿待一会儿就好。'},
+  inviteGoal:{en:'Be there and stay a little.',zh:'到那里待一会儿。'},
+  rw_zone:{en:'Opens {z}',zh:'开放：{z}'},rw_gear:{en:'Gives {g}',zh:'送你：{g}'},rw_postcard:{en:'A postcard',zh:'一张明信片'},rw_favour:{en:'A favour',zh:'一个人情'},rw_reveal:{en:'Shows you a hidden way',zh:'带你发现一条隐藏的路'},rw_secret:{en:'Shares a secret moment',zh:'分享一个秘密时刻'},
+  // toasts
+  tSavoured:{en:'★ {m} +{p}',zh:'★ {m} +{p}'},tCombo:{en:'×{n} combo',zh:'连击 ×{n}'},tNew:{en:'new',zh:'新'},
+  tLost:{en:'You walked away from {m}',zh:'你走开了，错过了{m}'},aMoment:{en:'the moment',zh:'那个时刻'},
+  tMeet:{en:'🤝 You met {p}',zh:'🤝 遇见了{p}'},tInviteDone:{en:'💬 {p}: so glad you came!',zh:'💬 {p}：你来啦，真好！'},
+  tGear:{en:'{i} New: {g}',zh:'{i} 获得：{g}'},tZone:{en:'🗺️ {z} is open',zh:'🗺️ {z}开放了'},tReveal:{en:'🗺️ A hidden way opens',zh:'🗺️ 发现了一条隐藏的路'},
+  tFavour:{en:'🎁 {f}',zh:'🎁 {f}'},tPostcard:{en:'💌 A postcard!',zh:'💌 一张明信片！'},
+  tSunset:{en:'🏮 Sunset. The lanterns are lit: get home before they go out.',zh:'🏮 日落了，灯笼亮起来了：趁它们还亮着回家吧。'},
+  tOut:{en:'🌙 The lanterns are out. Walking is slow now.',zh:'🌙 灯笼灭了，走路慢下来了。'},
+  tHomeLantern:{en:'🏮 Home under the lanterns +30',zh:'🏮 踩着灯笼光到家 +30'},
+  tHome:{en:'🏠 Home. Rest, or head out again.',zh:'🏠 到家了。歇会儿，或者再出去走走。'},
+  tCue:{en:'{g} {h}',zh:'{g} {h}'},
+  loadError:{en:'Something went wrong. Reload to continue.',zh:'出了点问题，刷新一下就好。'},
+  // evening
+  eveTitle:{en:'Evening · day {d}',zh:'傍晚 · 第 {d} 天'},
+  eveHomeL:{en:'Home under the lanterns ✓',zh:'踩着灯笼光到家 ✓'},eveHomeNo:{en:'Not home under the lanterns ✗',zh:'没赶上灯笼光 ✗'},
+  eveLate:{en:'The night caught you out. You doze off where you are.',zh:'夜深了，你就地打了个盹。'},
+  points:{en:'points',zh:'分'},eveSavoured:{en:'Savoured today',zh:'今天品味到的'},eveNone:{en:'Nothing savoured today. Tomorrow smells different.',zh:'今天什么也没品到。明天的味道会不一样。'},
+  eveCombo:{en:'Best combo ×{n}',zh:'最佳连击 ×{n}'},eveInviteOk:{en:'Invitation: you went ✓',zh:'邀请：去了 ✓'},eveInviteNo:{en:'Invitation: not today',zh:'邀请：今天没去'},
+  eveTomorrow:{en:'Tomorrow’s cues: {n}',zh:'明天的线索：{n} 条'},eveTomorrowSub:{en:'What you saw but skipped will call you back, earlier and stronger.',zh:'看见了却没去的，明天会更早、更浓地召唤你。'},
+  evePostcard:{en:'A postcard for the journal',zh:'一张明信片收进手记'},nextDay:{en:'Next day ☀️',zh:'第二天 ☀️'},
+  // journal
+  jTitle:{en:'Journal',zh:'手记'},jMoments:{en:'Moments',zh:'小时刻'},jPeople:{en:'People',zh:'镇上的人'},jGear:{en:'Gear',zh:'装备'},jPostcards:{en:'Postcards',zh:'明信片'},
+  jDays:{en:'Days',zh:'天数'},jBest:{en:'Best day',zh:'最佳'},jFound:{en:'Moments',zh:'小时刻'},jPcs:{en:'Postcards',zh:'明信片'},
+  jMoreHints:{en:'Show {n} more clues',zh:'再看 {n} 条线索'},jFewer:{en:'Fewer clues',zh:'收起线索'},
+  jFirst:{en:'day {d}',zh:'第 {d} 天'},jRare:{en:'rare',zh:'稀有'},jTimes:{en:'×{n}',zh:'×{n}'},
+  jMet:{en:'Met {n}/{m}',zh:'见过 {n}/{m} 次'},jUsually:{en:'Usually: {s}',zh:'常在：{s}'},
+  jNoGear:{en:'Not found yet',zh:'还没找到'},jGearFrom:{en:'Comes from: {h}',zh:'来自：{h}'},jGearPerson:{en:'A gift from {p}',zh:'{p}送的'},
+  jNoPostcards:{en:'Savour 5 moments in a day and get home under the lanterns to earn a postcard. Some invitations give one too.',zh:'一天品味 5 个时刻，再踩着灯笼光回家，就能得到明信片。有些邀请也会送。'},
+  jPostcard:{en:'Day {d} · {n} moments',zh:'第 {d} 天 · {n} 个小时刻'},postcardFrom:{en:'A POSTCARD FROM TINY TOWN',zh:'来自小镇的明信片'},
+};
+const wdName=w=>{const a=T.wd[lang()]||T.wd.en;return a[((w%7)+7)%7]};
+const hm=m=>{m=Math.floor(+m||0);const d=((m%1440)+1440)%1440;return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')};
+
+/* ---------- world data ---------- */
+let map=null;try{map=MAP.create()}catch(e){root.innerHTML='<p class="lw-loading">'+esc(t('loadError'))+'</p>';return {}}
+const MOMENTS=arr(MO.MOMENTS||(typeof MO.all==='function'?MO.all():[]));
+const MOM={};MOMENTS.forEach(m=>{if(m&&m.id)MOM[m.id]=m});
+const GEAR=arr(W.gear),PEOPLE=arr(W.people);
+const gearById=id=>GEAR.find(g=>g.id===id)||null;
+const personById=id=>PEOPLE.find(p=>p.id===id)||null;
+const placeById=id=>map.places&&map.places[id]||null;
+const tileAt=(x,y)=>x>=0&&y>=0&&x<map.w&&y<map.h?map.tiles[y*map.w+x]:null;
+const zoneById=id=>arr(map.zones).find(z=>z.id===id)||null;
+const favourById=id=>W.favours&&W.favours[id]||null;
+
+/* ---------- storage (own keys; meta.js keeps the old game's keys) ---------- */
+const store={
+  read(k){try{const r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(_){return null}},
+  write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}},
+  remove(k){try{localStorage.removeItem(k)}catch(_){}}
+};
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const validP=p=>isObj(p)&&Number.isFinite(p.dayIndex)&&p.dayIndex>=0&&typeof p.fog==='string'&&isObj(p.moments);
+const validS=(s,p)=>isObj(s)&&isObj(s.ctx)&&isObj(s.pos)&&Number.isFinite(s.t)&&p&&(s.dayIndex!=null?s.dayIndex:s.ctx.dayIndex)===p.dayIndex;
+const seedOf=()=>{try{return META.seed?META.seed():20261221}catch(_){return 20261221}};
+
+/* ---------- state ---------- */
+let P=null,S=null,view='title',jTab='moments',modal=null,eve=null;
+let U={hints:{},eve:null};
+const jOpen=new Set();
+let lastSave=0,lastFrame=0,raf=0,dirty=true;
+function persist(){if(P)store.write(PKEY,P);if(S&&!S.ended)store.write(SKEY,S);store.write(UKEY,U);lastSave=performance.now()}
+function sfx(kind){try{G.MorrowwishAudio&&G.MorrowwishAudio.effect&&G.MorrowwishAudio.effect(kind)}catch(_){}}
+function boot(){
+  const u=store.read(UKEY);if(isObj(u))U=Object.assign({hints:{},eve:null},u);if(!isObj(U.hints))U.hints={};
+  const p=store.read(PKEY);P=validP(p)?p:null;
+  if(P){const s=store.read(SKEY);S=validS(s,P)&&!s.ended?s:null;}
+  if(P&&S)view='game';
+  else if(P&&U.eve&&U.eve.day===P.dayIndex-1){eve=U.eve;modal={type:'evening'}}
+}
+function startGame(){
+  if(!P)P=ST.newGame(seedOf());
+  if(!S)S=ST.newDay(P);
+  view='game';modal=null;eve=null;U.eve=null;persist();render();
+}
+function wipe(){store.remove(PKEY);store.remove(SKEY);U={hints:{},eve:null};store.write(UKEY,U);P=null;S=null;modal=null;eve=null;view='title';render()}
+
+/* ---------- engine helpers (tolerant of small API differences) ---------- */
+function vw(){let v=null;try{v=ST.view(S,P)}catch(_){}v=v||{};
+  return {t:v.t!=null?v.t:S.t,pos:v.pos||S.pos,moving:v.moving!=null?!!v.moving:!!(S.stepLeft>0),progress:+v.progress||0,next:v.next||v.to||v.stepTo||v.target||S.stepTo||S.next||null,
+    gazing:v.gazing!=null?!!v.gazing:!!S.gazing,savour:v.savour!==undefined?v.savour:(S.savour?{id:S.savour.id,got:S.savour.got,need:(MOM[S.savour.id]||{}).stay||40}:null),
+    combo:v.combo!=null?v.combo:S.combo||0,points:v.points!=null?v.points:S.points||0,raw:v}}
+function cuesNow(){try{return arr(ST.cues(S,P))}catch(_){return []}}
+function trailOf(id){try{return arr(ST.trail(S,P,id,6))}catch(_){return []}}
+function openZoneSet(){try{if(S&&ST.zonesToday)return new Set(arr(ST.zonesToday(S,P)));return new Set(arr(ST.openZones(P)))}catch(_){return new Set(arr(P&&P.zones).concat('town'))}}
+function canEnd(){try{return !!ST.canEnd(S)}catch(_){return false}}
+function isHome(){try{return !!ST.isHome(S)}catch(_){return S&&S.pos.x===map.home.x&&S.pos.y===map.home.y}}
+const fogged=(x,y)=>{const f=P&&P.fog;return typeof f==='string'&&f.length===map.w*map.h?f.charAt(y*map.w+x)!=='1':false};
+function mName(id){const m=MOM[id];return m?(m.icon||'★')+' '+tr(m.name):''}
+function personName(id){const p=personById(id);return p?(p.icon||'🙂')+' '+tr(p.name):id}
+function grantText(g){
+  if(!g)return '';
+  if(typeof g==='string'){if(gearById(g))g={gear:g};else if(zoneById(g))g={zone:g};else return ''}
+  if(g.gear){const x=gearById(g.gear);return fmt('tGear',{i:x&&x.icon||'🎁',g:x?tr(x.name):g.gear})}
+  if(g.zone){const z=zoneById(g.zone);return fmt('tZone',{z:z?tr(z.name):g.zone})}
+  if(g.reveal)return t('tReveal');
+  if(g.postcard)return t('tPostcard');
+  if(g.favour){const f=favourById(g.favour);return fmt('tFavour',{f:f?(f.icon||'')+' '+tr(f.name):(g.favour==='boat'?'⛵ '+(lang()==='zh'?'今天坐船去小岛':'A boat ride to the isles today'):tr(g.text)||g.favour)})}
+  if(g.unlockMoment)return lang()==='zh'?'✨ 有新的小时刻可以去找了':'✨ A new moment is possible';
+  if(g.text)return tr(g.text);
+  return '';
+}
+function rewardText(r){
+  if(!r)return '';
+  if(r.zone){const z=zoneById(r.zone);return fmt('rw_zone',{z:z?tr(z.name):r.zone})}
+  if(r.gear){const g=gearById(r.gear);return fmt('rw_gear',{g:g?(g.icon||'')+' '+tr(g.name):r.gear})}
+  if(r.postcard)return t('rw_postcard');
+  if(r.favour)return t('rw_favour');
+  if(r.reveal)return t('rw_reveal');
+  if(r.unlockMoment)return t('rw_secret');
+  return '';
+}
+
+/* ---------- toasts: a column under the HUD, two at a time, the rest wait ---------- */
+const toastQ=[];let toastLive=0;
+function toast(text,cls){if(!toastRoot||!text)return;toastQ.push({text,cls});if(toastQ.length>4)toastQ.splice(0,toastQ.length-4);pumpToasts()}
+function placeToasts(){
+  if(!toastRoot)return;const hud=document.querySelector('.nz-hud');
+  let top=8;if(hud){const r=hud.getBoundingClientRect();if(r.bottom>0)top=Math.max(8,Math.round(r.bottom+4))}
+  toastRoot.style.top=top+'px';
+}
+function pumpToasts(){
+  placeToasts();
+  const cap=innerHeight<700?1:2;
+  while(toastLive<cap&&toastQ.length){
+    const {text,cls}=toastQ.shift();toastLive++;
+    const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'');el.textContent=text;toastRoot.appendChild(el);
+    setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)},2600);
+  }
+}
+
+/* ---------- hints (first visit, in context) ---------- */
+let hintNow=0,hintSince=0;
+function showHint(n){if(U.hints[n]||P&&P.days>0&&n!==0)return;if(hintNow===n)return;hintNow=n;hintSince=performance.now();renderHint()}
+function doneHint(n){if(!n)return;U.hints[n]=1;if(hintNow===n){hintNow=0;renderHint()}store.write(UKEY,U)}
+function hintText(n){return n===1?t(touchy()||innerWidth<800?'hint1t':'hint1'):t('hint'+n)}
+function renderHint(){const el=document.getElementById('nzHint');if(!el)return;
+  if(!hintNow){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;el.innerHTML='<p>💡 '+esc(hintText(hintNow))+'</p><button type="button" class="lw-btn small" data-act="hintClose" aria-label="'+esc(t('hintClose'))+'">✕</button>';}
+
+/* ---------- the map view ---------- */
+let tile=44,camX=0,camY=0,camInit=false,lastNext=null,fogKey='',zoneKey='',cueTimer=0,cueList=[],lastCaught=null,blockedAt=0;
+const el={};
+function layoutTile(){
+  const v=el.view;if(!v)return;const w=v.clientWidth||320;
+  tile=innerWidth<800?Math.max(44,Math.floor(w/9)):Math.max(44,Math.min(60,Math.floor(w/14)));
+  v.style.setProperty('--tile',tile+'px');
+  if(el.world){el.world.style.width=map.w*tile+'px';el.world.style.height=map.h*tile+'px'}
+}
+function fitHeight(){
+  const g=document.querySelector('.nz-game');if(!g)return;
+  const top=g.getBoundingClientRect().top+(G.scrollY||0);
+  const h=Math.max(380,Math.floor(innerHeight-top-6));
+  g.style.height=h+'px';
+}
+function tilesHTML(){
+  const open=openZoneSet();let h='';
+  for(const tl of map.tiles){
+    const fog=fogged(tl.x,tl.y),isOpen=open.has(tl.zone),pl=tl.place&&placeById(tl.place);
+    let cls='nz-tile t-'+(tl.t||'meadow');let inner='';
+    if(!isOpen)cls+=' closed';
+    if(fog){cls+=' fog';inner='<span class="q">?</span>'}
+    else if(pl){cls+=' place';inner='<span class="ic">'+esc(pl.icon||'•')+'</span><span class="nm">'+esc(tr(pl.name))+'</span>'}
+    h+='<div class="'+cls+'" style="left:'+(tl.x*tile)+'px;top:'+(tl.y*tile)+'px" data-x="'+tl.x+'" data-y="'+tl.y+'">'+inner+'</div>';
+  }
+  return h;
+}
+function renderTiles(force){
+  if(!el.tiles)return;const open=[...openZoneSet()].sort().join(',');const key=(P&&P.fog||'')+'|'+open+'|'+tile+'|'+lang();
+  if(!force&&key===fogKey)return;fogKey=key;el.tiles.innerHTML=tilesHTML();zoneKey='';
+}
+function zoneLabels(){
+  if(!el.zones)return;const open=openZoneSet();const vwW=el.view.clientWidth,vwH=el.view.clientHeight;
+  const out=[];
+  for(const z of arr(map.zones)){
+    if(open.has(z.id))continue;
+    const zt=map.tiles.filter(tl=>tl.zone===z.id&&tl.t!=='water');if(!zt.length)continue;
+    let x0=1e9,y0=1e9,x1=-1,y1=-1;zt.forEach(tl=>{x0=Math.min(x0,tl.x);y0=Math.min(y0,tl.y);x1=Math.max(x1,tl.x);y1=Math.max(y1,tl.y)});
+    const L=Math.max(x0*tile-camX,4),R=Math.min((x1+1)*tile-camX,vwW-4),Tp=Math.max(y0*tile-camY,4),B=Math.min((y1+1)*tile-camY,vwH-4);
+    if(R-L<90||B-Tp<44)continue;
+    out.push({id:z.id,x:Math.round((L+R)/2),y:Math.round((Tp+B)/2),w:Math.min(R-L-8,220),name:tr(z.name),how:t('z_'+z.id)||t('z_other')});
+  }
+  const key=out.map(o=>o.id+o.x+','+o.y).join('|')+lang();if(key===zoneKey)return;zoneKey=key;
+  el.zones.innerHTML=out.map(o=>'<div class="nz-zone" style="left:'+o.x+'px;top:'+o.y+'px;max-width:'+o.w+'px"><b>🔒 '+esc(o.name)+'</b><small>'+esc(o.how)+'</small></div>').join('');
+}
+function renderCues(){
+  if(!el.cues)return;renderTiles();cueList=cuesNow();
+  const v=vw(),pos=v.pos;let h='';
+  const vis=cueList.filter(c=>c.strength>0.01);
+  // the dot trail toward you from the strongest cue you are not standing on
+  const top=topCue();
+  if(top){const tl=trailOf(top.id);tl.forEach((p,i)=>{if(p.x===pos.x&&p.y===pos.y)return;
+    h+='<span class="nz-dot" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px;opacity:'+(0.25+0.6*top.strength*(1-i/(tl.length+1))).toFixed(2)+'">'+(i<2?'•':'·')+'</span>'});}
+  const byTile={};
+  for(const c of vis){const k=c.x+','+c.y;if(byTile[k])continue;byTile[k]=1;
+    const s=Math.max(0,Math.min(1,+c.strength||0)),fs=Math.round(tile*(0.32+0.38*s));
+    h+='<span class="nz-cue '+esc(c.phase||'')+(c.yesterday?' yday':'')+'" data-id="'+esc(c.id)+'" style="left:'+(c.x*tile)+'px;top:'+(c.y*tile)+'px;font-size:'+fs+'px;opacity:'+(0.35+0.65*s).toFixed(2)+'">'+(CUE_GLYPH[c.sense]||'✨')+'</span>';}
+  // target of a tap-to-go walk
+  const path=arr(S.path);if(path.length){const p=path[path.length-1];h+='<span class="nz-target" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px"></span>'}
+  el.cues.innerHTML=h;
+  renderCueLine();
+}
+function edgeChips(){
+  if(!el.edges)return;const W2=el.view.clientWidth,H2=el.view.clientHeight;let h='';const used=new Set();
+  for(const c of cueList){if(c.strength<0.15)continue;
+    const cx=c.x*tile+tile/2-camX,cy=c.y*tile+tile/2-camY;
+    if(cx>=0&&cx<=W2&&cy>=0&&cy<=H2)continue;
+    const ex=Math.max(24,Math.min(W2-24,cx)),ey=Math.max(18,Math.min(H2-18,cy));const k=Math.round(ex/40)+','+Math.round(ey/30);if(used.has(k))continue;used.add(k);
+    h+='<span class="nz-edge'+(c.phase==='live'?' live':'')+'" style="left:'+Math.round(ex)+'px;top:'+Math.round(ey)+'px;opacity:'+(0.5+0.5*c.strength).toFixed(2)+'">'+(CUE_GLYPH[c.sense]||'✨')+(ARROW[c.dir]||'')+'</span>';
+    if(used.size>=4)break;}
+  if(el.edges._h!==h){el.edges.innerHTML=h;el.edges._h=h}
+}
+function pull(c){return (+c.strength||0)*(1-Math.min(c.dist||0,14)/20)+(c.phase==='live'?0.05:0)}
+function topCue(){
+  const pos=S&&S.pos;const list=cueList.filter(c=>c.catchable!==false&&!(pos&&c.x===pos.x&&c.y===pos.y));if(!list.length)return null;
+  const fresh=P&&!Object.keys(P.moments||{}).length&&!(S.caught||[]).length;
+  return list.slice().sort(fresh?(a,b)=>a.dist-b.dist||b.strength-a.strength:(a,b)=>pull(b)-pull(a)||a.dist-b.dist)[0];
+}
+function bar(f){const n=8,k=Math.max(0,Math.min(n,Math.round(f*n)));return '▰'.repeat(k)+'▱'.repeat(n-k)}
+function renderCueLine(){
+  const line=document.getElementById('nzCue');if(!line)return;
+  const v=vw(),pos=v.pos;let html='';
+  const ctx=S.ctx||{},sunset=ctx.sunset||1170;
+  if(v.savour&&v.savour.id){const need=+v.savour.need||(MOM[v.savour.id]||{}).stay||40,f=Math.min(1,(+v.savour.got||0)/need);
+    const c=cueList.find(x=>x.id===v.savour.id);const nm=c&&c.known&&c.name?tr(c.name):(c?tr(c.hint):'');
+    html='<span class="nz-cue-g">'+(CUE_GLYPH[(MOM[v.savour.id]||{}).sense]||'✨')+'</span><span class="nz-cue-t"><b>'+esc(t('savouring'))+'</b> <span class="nz-bar" aria-label="'+Math.round(f*100)+'%">'+bar(f)+'</span> <small>'+esc(t('stayStill'))+'</small>'+(nm?'<br><small>'+esc(nm)+'</small>':'')+'</span>';}
+  else if(lastCaught&&performance.now()-lastCaught.at<4500)html='<span class="nz-cue-g">★</span><span class="nz-cue-t"><b>'+esc(fmt('caught',{m:mName(lastCaught.id)}))+'</b></span>';
+  else if(v.t>=sunset&&!isHome()){const d=Math.abs(map.home.x-pos.x)+Math.abs(map.home.y-pos.y);const a=ARROW[dir8(pos,map.home)]||'';
+    html='<span class="nz-cue-t"><b>'+esc(fmt(v.t>=sunset+90?'homeCueOut':'homeCue',{a,n:d===1?t('tile1'):fmt('tiles',{n:d})}))+'</b></span>';}
+  else{
+    const here=cueList.find(c=>c.x===pos.x&&c.y===pos.y);
+    if(here&&here.phase==='coming')html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(fmt('cueSoon',{h:tr(here.hint)}))+'</span>';
+    else if(here)html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(t('cueHere'))+'</span>';
+    else{const c=topCue();
+      if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc((ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist})))+'</b>'+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+'</span>';
+      else html='<span class="nz-cue-t">'+esc(t('quiet'))+'</span>';}
+  }
+  const end=canEnd();
+  const key=html+(end?'E':'')+lang();if(line._k===key)return;line._k=key;
+  line.innerHTML='<div class="nz-cue-in">'+html+'</div>'+(end?'<button type="button" class="lw-btn primary nz-end" data-act="end">'+esc(innerWidth<360?t('endShort'):t('endDay'))+'</button>':'');
+}
+function dir8(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(!dx&&!dy)return '';const ang=Math.atan2(dx,-dy);return ['N','NE','E','SE','S','SW','W','NW'][(Math.round(ang/(Math.PI/4))+8)%8]}
+const DV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function walkerXY(v){
+  let x=v.pos.x,y=v.pos.y;
+  let nx=v.next;
+  if(!nx&&v.moving){const p=arr(S.path);if(p.length&&Math.abs(p[0].x-x)+Math.abs(p[0].y-y)===1)nx=p[0];else if(S.dir&&DV[S.dir])nx={x:x+DV[S.dir][0],y:y+DV[S.dir][1]};else nx=lastNext}
+  if(v.moving&&nx&&Math.abs(nx.x-x)+Math.abs(nx.y-y)===1){lastNext={x:nx.x,y:nx.y};const f=Math.max(0,Math.min(1,v.progress));x+=(nx.x-x)*f;y+=(nx.y-y)*f;return {x,y,face:nx.x>v.pos.x?1:nx.x<v.pos.x?-1:0}}
+  return {x,y,face:0};
+}
+let face=-1;
+function frameView(dt){
+  if(!el.walker)return;
+  const v=vw(),w=walkerXY(v);
+  if(w.face)face=w.face;
+  const px=w.x*tile,py=w.y*tile;
+  el.walker.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0)';
+  el.walker.classList.toggle('gazing',v.gazing&&!v.moving);
+  el.walker.classList.toggle('moving',v.moving);
+  el.walkerFig.textContent=v.gazing&&!v.moving?'🧘':'🚶';
+  el.walkerFig.style.transform=face>0?'scaleX(-1)':'';
+  // savour ring: four border quarters light up as it fills
+  const sv=v.savour;let q=0;if(sv&&sv.id){const need=+sv.need||(MOM[sv.id]||{}).stay||40;q=Math.min(4,Math.floor(((+sv.got||0)/need)*4+0.001))}
+  el.ring.className='nz-ring'+(sv&&sv.id?' on q'+q:'');
+  // camera: centre on the walker, clamp to the map, glide
+  const W2=el.view.clientWidth,H2=el.view.clientHeight,mw=map.w*tile,mh=map.h*tile;
+  let tx=px+tile/2-W2/2,ty=py+tile/2-H2/2;
+  tx=mw<=W2?(mw-W2)/2:Math.max(0,Math.min(mw-W2,tx));ty=mh<=H2?(mh-H2)/2:Math.max(0,Math.min(mh-H2,ty));
+  if(!camInit||reduced()){camX=tx;camY=ty;camInit=true}
+  else{const k=Math.min(1,dt/180);camX+=(tx-camX)*k;camY+=(ty-camY)*k;if(Math.abs(tx-camX)<0.3)camX=tx;if(Math.abs(ty-camY)<0.3)camY=ty}
+  el.world.style.transform='translate3d('+(-camX).toFixed(1)+'px,'+(-camY).toFixed(1)+'px,0)';
+  edgeChips();zoneLabels();
+}
+
+/* ---------- HUD ---------- */
+function clockGlyph(tm){const c=S.ctx||{};if(tm<(c.sunrise||350))return '🌅';if(tm<(c.sunset||1170))return '☀️';if(tm<(c.sunset||1170)+90)return '🏮';return '🌙'}
+function updateHUD(){
+  const h=document.querySelector('.nz-hud');if(!h)return;const v=vw(),c=S.ctx||{};
+  const set=(sel,txt)=>{const e=h.querySelector(sel);if(e&&e.textContent!==txt)e.textContent=txt};
+  set('.nz-clock-g',clockGlyph(v.t));set('.nz-clock-t',hm(v.t));
+  set('.nz-ff',v.gazing&&!v.moving?'⏩×'+(ST.GAZE_BLANKET&&arr(P.gear).includes('blanket')?ST.GAZE_BLANKET:arr(P.gear).includes('blanket')?9:ST.GAZE||6):'');
+  set('.nz-pts','★ '+Math.round(v.points));set('.nz-combo',v.combo>1?'×'+v.combo:'');
+  h.classList.toggle('night',v.t>=(c.sunset||1170));
+  const ic=h.querySelector('[data-act="invite"]');if(ic){const done=!!S.inviteDone;ic.classList.toggle('done',done);const txt=(S.invite?(personById(S.invite.person)||{}).icon||'💬':'💬')+(done?'✓':'');if(ic.firstChild&&ic.firstChild.textContent!==txt)ic.firstChild.textContent=txt}
+  document.body.classList.toggle('nz-night',v.t>=(c.sunset||1170)+90);
+}
+function hudHTML(){
+  const c=S.ctx||{},inv=S.invite;
+  const di=(c.dayIndex!=null?c.dayIndex:P.dayIndex);
+  return '<section class="nz-hud" aria-label="HUD"><div class="nz-hud-info">'+
+    '<span class="nz-clock" aria-live="off"><span class="nz-clock-g">☀️</span><span class="nz-clock-t">5:00</span><span class="nz-ff"></span></span>'+
+    '<span class="nz-day">'+esc(fmt('day',{d:di+1})+' · '+wdName(c.weekday!=null?c.weekday:di%7))+'</span>'+
+    '<span class="nz-wx" title="'+esc(t('wn_'+c.weather))+'">'+esc(T['w_'+c.weather]?t('w_'+c.weather):'')+'<span class="nz-wxn"> '+esc(T['wn_'+c.weather]?t('wn_'+c.weather):'')+'</span></span>'+
+    '<span class="nz-pts">★ 0</span><span class="nz-combo"></span></div>'+
+    '<span class="nz-hud-btns">'+(inv?'<button type="button" class="lw-btn nz-inv" data-act="invite" aria-label="'+esc(t('inviteChip'))+'"><span>💬</span><span class="nz-inv-t">'+esc(tr((personById(inv.person)||{}).name).split(/,| the | at |，/)[0]+' '+hm(inv.from)+'–'+hm(inv.to))+'</span></button>':'')+
+    '<button type="button" class="lw-btn" data-act="journal" aria-label="'+esc(t('journalLabel'))+'">'+esc(t('journal'))+'<span class="nz-btn-t"> '+esc(t('journalLabel'))+'</span></button>'+
+    '<button type="button" class="lw-btn" data-act="menu" aria-label="'+esc(t('menuLabel'))+'">'+esc(t('menu'))+'</button></span></section>';
+}
+function controlsHTML(){
+  const pad=(d,g)=>'<button type="button" class="lw-btn nz-pad nz-'+d+'" data-hold="'+d+'" aria-label="'+esc(t(d))+'">'+g+'</button>';
+  return '<section class="nz-controls">'+
+    '<div class="nz-dpad">'+pad('up','▲')+pad('left','◀')+pad('down','▼')+pad('right','▶')+'</div>'+
+    '<p class="nz-keys">'+esc(t('keys'))+'</p>'+
+    '<button type="button" class="lw-btn nz-gaze" data-hold="gaze"><span class="g">🧘</span><span class="l">'+esc(t('gaze'))+'</span><small>'+esc(t('gazeSub'))+'</small></button>'+
+    '</section>';
+}
+function renderGame(){
+  return '<div class="nz-game">'+hudHTML()+
+    '<div class="nz-view" id="nzView" role="application" aria-label="'+esc(t('mapLabel'))+'">'+
+      '<div class="nz-world" id="nzWorld"><div class="nz-tiles" id="nzTiles"></div><div class="nz-cues" id="nzCues"></div>'+
+      '<div class="nz-walker" id="nzWalker"><span class="nz-ring"></span><span class="nz-fig">🚶</span></div></div>'+
+      '<div class="nz-zones" id="nzZones"></div><div class="nz-edges" id="nzEdges"></div>'+
+      '<div class="nz-hint" id="nzHint" hidden></div>'+
+    '</div>'+
+    '<div class="nz-cueline" id="nzCue" aria-live="polite"></div>'+controlsHTML()+'</div>';
+}
+function bindGame(){
+  el.view=document.getElementById('nzView');el.world=document.getElementById('nzWorld');el.tiles=document.getElementById('nzTiles');
+  el.cues=document.getElementById('nzCues');el.walker=document.getElementById('nzWalker');el.zones=document.getElementById('nzZones');el.edges=document.getElementById('nzEdges');
+  el.ring=el.walker.querySelector('.nz-ring');el.walkerFig=el.walker.querySelector('.nz-fig');
+  fitHeight();layoutTile();fogKey='';renderTiles(true);camInit=false;frameView(16);renderCues();updateHUD();renderHint();placeToasts();
+  el.view.addEventListener('click',onMapTap);
+  document.querySelectorAll('[data-hold]').forEach(b=>{
+    const k=b.dataset.hold;
+    const on=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('held');hold(k,true)};
+    const off=e=>{if(!b.classList.contains('held'))return;b.classList.remove('held');hold(k,false)};
+    b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+}
+
+/* ---------- input ---------- */
+const heldDirs=[];let gazeKey=false,gazeBtn=false;
+function applyDir(){const d=heldDirs.length?heldDirs[heldDirs.length-1]:null;if(S&&S.dir!==d&&!(d===null&&S.dir==null))ST.setDir(S,d);else if(S&&d&&arr(S.path).length)ST.setDir(S,d)}
+function applyGaze(){if(!S)return;const on=gazeKey||gazeBtn;if(!!S.gazing!==on)ST.setGaze(S,on)}
+function hold(k,on){
+  if(!S||view!=='game'||modal)return;
+  if(k==='gaze'){gazeBtn=on;applyGaze();if(on)noteGaze();return}
+  const i=heldDirs.indexOf(k);if(i>=0)heldDirs.splice(i,1);if(on)heldDirs.push(k);applyDir();if(on)noteWalk();
+}
+function releaseAll(){heldDirs.length=0;gazeKey=false;gazeBtn=false;document.querySelectorAll('[data-hold].held').forEach(b=>b.classList.remove('held'));if(S){try{ST.setDir(S,null)}catch(_){}try{ST.setGaze(S,false)}catch(_){}}}
+const KEYDIR={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',W:'up',s:'down',S:'down',a:'left',A:'left',d:'right',D:'right'};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&modal&&modal.type!=='evening'){closeModal();return}
+  if(view!=='game'||modal||!S||e.ctrlKey||e.metaKey||e.altKey)return;
+  const d=KEYDIR[e.key];
+  if(d){e.preventDefault();if(!e.repeat)hold(d,true);return}
+  if(e.key===' '||e.code==='Space'){if(document.activeElement&&document.activeElement.tagName==='BUTTON'&&!document.activeElement.dataset.hold){return}e.preventDefault();if(!gazeKey){gazeKey=true;applyGaze();noteGaze()}return}
+  if(e.key==='Enter'&&canEnd()&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();doEnd()}
+});
+document.addEventListener('keyup',e=>{
+  const d=KEYDIR[e.key];if(d){const i=heldDirs.indexOf(d);if(i>=0){heldDirs.splice(i,1);applyDir()}return}
+  if(e.key===' '||e.code==='Space'){if(gazeKey){gazeKey=false;applyGaze()}}
+});
+G.addEventListener('blur',()=>releaseAll());
+function onMapTap(ev){
+  if(!S||modal)return;
+  if(ev.target.closest&&ev.target.closest('button'))return;
+  const r=el.world.getBoundingClientRect();const x=Math.floor((ev.clientX-r.left)/tile),y=Math.floor((ev.clientY-r.top)/tile);
+  const tl=tileAt(x,y);if(!tl)return;
+  if(!openZoneSet().has(tl.zone)){const z=zoneById(tl.zone);toast('🔒 '+(z?tr(z.name):'')+' · '+(t('z_'+tl.zone)||t('z_other')),'warn');return}
+  if(S.pos.x===x&&S.pos.y===y)return;
+  heldDirs.length=0;
+  let res;try{res=ST.goTo(S,P,x,y)}catch(_){res={ok:false}}
+  if(!res||res.ok===false){toast(tr(res&&res.reason)||t('noWay'),'warn');return}
+  noteWalk();renderCues();
+}
+let walkSteps=0;
+function noteWalk(){if(hintNow===1&&walkSteps>=2)doneHint(1)}
+function noteGaze(){}
+
+/* ---------- game loop ---------- */
+function loop(now){
+  raf=0;
+  const dt=lastFrame?Math.min(250,Math.max(0,now-lastFrame)):16;lastFrame=now;
+  if(view==='game'&&S&&!modal&&!document.hidden&&!S.ended){
+    let evs=[];try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}
+    for(const e of evs)onEvent(e);
+    if(view==='game'&&el.walker&&document.body.contains(el.walker)){
+      frameView(dt);updateHUD();
+      cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
+      if(hintNow===3&&now-hintSince>14000)doneHint(3);
+    }
+    if(now-lastSave>5000)persist();
+  }else lastFrame=0;
+  schedule();
+}
+function schedule(){if(!raf)raf=requestAnimationFrame(t2=>{if(!lastFrame)lastFrame=t2;loop(t2)})}
+function onEvent(e){
+  if(!e||!e.kind)return;
+  switch(e.kind){
+    case 'step':walkSteps++;renderTiles();if(hintNow===1&&walkSteps>=2)doneHint(1);
+      if(!U.hints[2]&&U.hints[1]!==undefined&&hintNow===0){const c=cueList.find(c2=>c2.x===e.x&&c2.y===e.y);if(c)showHint(2)}
+      break;
+    case 'blocked':{const n=performance.now();if(n-blockedAt>1400){blockedAt=n;toast(tr(e.reason)||t('noWay'),'warn')}break}
+    case 'cueNew':{const c=cuesNow().find(x=>x.id===e.id);if(c&&c.strength>=0.2&&!(c.x===S.pos.x&&c.y===S.pos.y))toast(fmt('tCue',{g:CUE_GLYPH[c.sense]||'✨',h:tr(c.hint)}),'cue');break}
+    case 'savourStart':sfx('pop');if(!U.hints[2])showHint(2);break;
+    case 'savourLost':toast(fmt('tLost',{m:MOM[e.id]&&P.moments[e.id]!=null?mName(e.id):t('aMoment')}),'warn');break;
+    case 'savoured':{lastCaught={id:e.id,at:performance.now()};sfx('combo');
+      toast(fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''})+(e.combo>1?' · '+fmt('tCombo',{n:e.combo}):'')+(e.first?' · '+t('tNew'):''),'catch');
+      if(hintNow===2)doneHint(2);if(!U.hints[3])setTimeout(()=>showHint(3),1200);break}
+    case 'grant':{const s=grantText(e.grant);if(s)toast(s,'grant');renderTiles();break}
+    case 'meet':toast(fmt('tMeet',{p:personName(e.person)})+(e.text?' · '+tr(e.text):''),'meet');break;
+    case 'favour':{const s=grantText({favour:e.favour});if(s)toast(s,'grant');break}
+    case 'invite':if(e.invite&&!S.inviteSeen){S.inviteSeen=true;openModal({type:'invite',first:true})}break;
+    case 'inviteDone':{const inv=e.invite||S.invite;toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>{const s=grantText(g);if(s)toast(s,'grant')});renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
+    case 'sunset':toast(t('tSunset'),'sunset');if(!U.hints[3])showHint(3);break;
+    case 'lanternsOut':toast(t('tOut'),'warn');break;
+    case 'home':toast(e.lantern?t('tHomeLantern'):t('tHome'),e.lantern?'catch':'');if(hintNow===3)doneHint(3);break;
+    case 'dayEnd':finishDay();break;
+  }
+}
+
+/* ---------- day end ---------- */
+function doEnd(){if(!S||!canEnd())return;finishDay()}
+function finishDay(){
+  if(!S)return;releaseAll();
+  const day=S.dayIndex!=null?S.dayIndex:S.ctx.dayIndex;let sum;
+  try{sum=ST.endDay(S,P)}catch(e){console.error(e);toast(t('loadError'),'warn');return}
+  eve=Object.assign({day,inviteP:S.invite&&S.invite.person},sum||{});U.eve=eve;
+  store.remove(SKEY);S=null;store.write(PKEY,P);store.write(UKEY,U);
+  clearToasts();modal={type:'evening'};sfx(sum&&sum.lanternHome?'success':'pop');render();
+}
+function nextDay(){
+  try{S=ST.newDay(P)}catch(e){toast(t('loadError'),'warn');return}
+  modal=null;eve=null;U.eve=null;view='game';persist();render();
+}
+
+/* ---------- journal ---------- */
+function renderJournal(){
+  const p=P||{moments:{},people:{},gear:[],postcards:[],catches:{}};
+  const found=Object.keys(p.moments||{}).filter(id=>MOM[id]).length;
+  let h='<div class="lw-bar"><span class="lw-bar-title">'+esc(t('jTitle'))+'</span><span class="lw-bar-btns">'+btn('jBack',t('back'))+'</span></div>'+
+    '<div class="lw-stats">'+[[t('jDays'),p.days||0],[t('jBest'),p.best||0],[t('jFound'),found+'/'+MOMENTS.length],[t('jPcs'),arr(p.postcards).length]].map(([k,v])=>'<div class="lw-stat"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></div>').join('')+'</div>'+
+    '<div class="lw-tabs" role="tablist">'+['moments','people','gear','postcards'].map(id=>'<button type="button" role="tab" class="lw-tab" data-act="jTab" data-id="'+id+'" aria-selected="'+(jTab===id)+'">'+esc(t('j'+id[0].toUpperCase()+id.slice(1)))+'</button>').join('')+'</div>';
+  h+='<section class="lw-panel">';
+  const open=openZoneSet();
+  if(jTab==='moments'){
+    for(const s of SENSES){
+      const list=MOMENTS.filter(m=>m.sense===s);if(!list.length)continue;
+      const got=list.filter(m=>p.moments[m.id]!=null);
+      h+='<h3 class="lw-h3">'+esc(t('s_'+s))+' <span class="lw-muted">'+got.length+'/'+list.length+'</span></h3><ul class="lw-jlist">';
+      const pz=m=>{const pl=placeById(m.place);return pl&&open.has(pl.zone)?1:0};
+      const unk=list.filter(m=>p.moments[m.id]==null).sort((a,b)=>pz(b)-pz(a));
+      const showAll=jOpen.has(s),hints=new Set((showAll?unk:unk.slice(0,3)).map(m=>m.id));
+      for(const m of list){
+        if(p.moments[m.id]!=null){const pl=placeById(m.place),n=(p.catches||{})[m.id];
+          h+='<li class="got"><span class="nm">'+esc(mName(m.id))+(m.rare?' <span class="lw-chip rare">'+esc(t('jRare'))+'</span>':'')+(n>1?' <span class="lw-muted">'+esc(fmt('jTimes',{n}))+'</span>':'')+'</span><span class="tx">'+esc(tr(m.text))+'</span><span class="lw-muted">'+esc((pl?(pl.icon||'')+' '+tr(pl.name)+' · ':'')+fmt('jFirst',{d:(+p.moments[m.id])+1}))+'</span></li>';}
+        else if(hints.has(m.id))h+='<li class="unk"><span class="tx">'+esc((CUE_GLYPH[s]||'❔')+' '+hintOf(m))+(m.rare?' · '+t('jRare'):'')+'</span></li>';
+      }
+      h+='</ul>';
+      if(unk.length>3)h+='<div class="lw-row">'+btn('jMore',showAll?t('jFewer'):fmt('jMoreHints',{n:unk.length-3}),'small',' data-id="'+s+'"')+'</div>';
+    }
+  }else if(jTab==='people'){
+    h+='<ul class="lw-jlist">';
+    for(const pe of PEOPLE){
+      const rec=(p.people||{})[pe.id]||{},met=arr(rec.met).length,steps=arr(pe.steps);
+      const sched=arr(pe.schedule).slice(0,2).map(sc=>{const pl=placeById(sc.place);return (pl?(pl.icon||'')+' '+tr(pl.name):sc.place)+' '+hm(sc.from)+'–'+hm(sc.to)}).join(' · ');
+      h+='<li class="'+(met?'got':'unk')+'"><span class="nm">'+esc((pe.icon||'🙂')+' '+tr(pe.name))+' <span class="lw-muted">'+esc(fmt('jMet',{n:Math.min(met,steps.length||3),m:steps.length||3}))+'</span></span>'+
+        '<span class="tx">'+esc(tr(pe.text))+'</span>'+(met&&sched?'<span class="lw-muted">'+esc(fmt('jUsually',{s:sched}))+'</span>':'')+
+        '<ol class="lw-steps">'+steps.map((st,i)=>'<li class="'+(i<met?'done':'')+'">'+(i<met?'✓ '+esc(tr(st.text)):'…')+'</li>').join('')+'</ol></li>';
+    }
+    h+='</ul>';
+  }else if(jTab==='gear'){
+    h+='<ul class="lw-jlist">';
+    for(const g of GEAR){
+      if(arr(p.gear).includes(g.id))h+='<li class="got"><span class="nm">'+esc((g.icon||'•')+' '+tr(g.name))+'</span><span class="tx">'+esc(tr(g.text))+'</span></li>';
+      else{const src=MOMENTS.find(m=>m.grants&&m.grants.gear===g.id);
+        h+='<li class="unk"><span class="nm">❔ '+esc(t('jNoGear'))+'</span><span class="tx">'+esc(src?fmt('jGearFrom',{h:hintOf(src)}):'…')+'</span></li>';}
+    }
+    h+='</ul>';
+  }else{
+    const pcs=arr(p.postcards);
+    h+=pcs.length?'<div class="lw-cards">'+pcs.slice().reverse().map(postcardHTML).join('')+'</div>':'<p class="lw-muted">'+esc(t('jNoPostcards'))+'</p>';
+  }
+  return h+'</section>';
+}
+function hintOf(m){try{return tr(MO.hint(m))}catch(_){return '…'}}
+function postcardHTML(pc){
+  const o=pc&&typeof pc==='object'?pc:{id:pc};
+  const ms=arr(o.moments||o.savoured).map(idOf).filter(id=>MOM[id]);
+  const day=o.day!=null?o.day:o.dayIndex;
+  let who=o.person||o.from||(typeof o.id==='string'&&personById(o.id)?o.id:null);
+  if(!who&&typeof o.id==='string'){const mm=o.id.match(/^invite-([a-z_]+)-/);if(mm&&personById(mm[1]))who=mm[1]}
+  const cap=o.title?tr(o.title):who&&personById(who)?personName(who):day!=null?fmt('jPostcard',{d:(+day)+1,n:ms.length||o.count||5}):tr(o.name)||String(o.id||'');
+  return '<figure class="lw-postcard"><img src="'+SCENE+'" alt="" loading="lazy"><figcaption><small>'+esc(t('postcardFrom'))+'</small><strong>'+esc(cap)+'</strong>'+
+    (ms.length?'<span>'+esc(ms.map(id=>MOM[id].icon||'★').join(' '))+'</span>':'')+(o.points!=null?'<span class="lw-muted">★ '+esc(o.points)+' '+esc(t('points'))+'</span>':'')+'</figcaption></figure>';
+}
+
+/* ---------- modals ---------- */
+const btn=(act,label,cls,extra)=>'<button type="button" class="lw-btn'+(cls?' '+cls:'')+'" data-act="'+act+'"'+(extra||'')+'>'+esc(label)+'</button>';
+function dialog(inner,label,cls){return '<div class="lw-modal" role="dialog" aria-modal="true" aria-label="'+esc(label||'')+'"><div class="lw-dialog'+(cls?' '+cls:'')+'">'+inner+'</div></div>'}
+function clearToasts(){toastQ.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0}
+function openModal(m){releaseAll();clearToasts();modal=m;renderModal();}
+function closeModal(){const was=modal;modal=null;renderModal();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1])showHint(1)}
+function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(name.length).replace(/^\s*[:：]\s*/,'');return txt}
+function inviteHTML(){
+  const inv=S&&S.invite;if(!inv)return '';
+  const pe=personById(inv.person)||{},pl=placeById(inv.place)||{};
+  const rw=rewardText(inv.reward);
+  return '<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'💬')+'</div><div>'+
+    '<p class="lw-eyebrow">'+esc(t('inviteTitle'))+'</p><h2>'+esc(tr(pe.name)||'')+'</h2>'+
+    '<p class="nz-inv-text">'+esc(stripName(tr(inv.text),tr(pe.name)))+'</p>'+
+    '<p class="nz-inv-when"><b>'+esc(fmt('inviteWhen',{p:(pl.icon||'')+' '+tr(pl.name),a:hm(inv.from),b:hm(inv.to)}))+'</b>'+(rw?' · '+esc(rw):'')+'</p>'+
+    '<p class="lw-muted">'+esc(S.inviteDone?t('inviteDoneChip')+' ✓':t('inviteNote'))+'</p></div></div>'+
+    '<div class="lw-row end">'+btn('closeModal',t('inviteNo'))+btn('closeModal',t('inviteYes'),'primary')+'</div>';
+}
+function eveningHTML(){
+  const m=eve||{};const firsts=new Set(arr(m.firsts).map(idOf));const sav=arr(m.savoured).map(idOf);
+  let h='<p class="lw-eyebrow">'+esc(fmt('eveTitle',{d:(+m.day||0)+1}))+'</p>'+
+    '<div class="lw-score"><strong>★ '+esc(m.points!=null?Math.round(m.points):0)+'</strong> '+esc(t('points'))+'</div>';
+  h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
+    '<li>'+esc(fmt('eveCombo',{n:m.bestCombo||0}))+'</li><li>'+esc(m.invite&&m.invite.done?t('eveInviteOk'):t('eveInviteNo'))+'</li></ul>';
+  const gr=arr(m.invite&&m.invite.grants).map(grantText).filter(Boolean);if(gr.length)h+='<p>'+esc(gr.join(' · '))+'</p>';
+  const sn=m.senses||{};const chips=SENSES.filter(s=>+sn[s]>0).map(s=>'<span class="lw-chip sense">'+esc(t('s_'+s)+' '+sn[s])+'</span>').join('');
+  h+='<h3 class="lw-h3">'+esc(t('eveSavoured'))+'</h3>'+(chips?'<div class="lw-chips">'+chips+'</div>':'');
+  h+=sav.length?'<ul class="lw-list catches">'+sav.map(id=>'<li>'+esc(mName(id))+(firsts.has(id)?' <span class="lw-chip new">'+esc(t('tNew'))+'</span>':'')+'</li>').join('')+'</ul>':'<p class="lw-muted">'+esc(t('eveNone'))+'</p>';
+  const tm=arr(m.tomorrow).length;
+  h+='<h3 class="lw-h3">'+esc(fmt('eveTomorrow',{n:tm}))+'</h3>'+(tm?'<p class="lw-muted">'+esc(t('eveTomorrowSub'))+'</p>':'');
+  if(m.postcard)h+='<h3 class="lw-h3">'+esc(t('evePostcard'))+'</h3>'+postcardHTML(m.postcard);
+  return h+'<div class="lw-row end">'+btn('journal',t('journalBtn'))+btn('next',t('nextDay'),'primary')+'</div>';
+}
+function menuHTML(){
+  return '<div class="lw-row between"><h2>'+esc(t('title'))+'</h2>'+btn('closeModal',t('close'))+'</div><div class="lw-col">'+
+    btn('journal',t('journalBtn'),'block')+btn('howto',t('howTo'),'block')+
+    '<a class="lw-btn block" href="/tiny-town/classic/">'+esc(t('classic'))+'</a><a class="lw-btn block" href="/tiny-town/sunday/">'+esc(t('sunday'))+'</a>'+
+    btn('restart',t('restart'),'block warn')+'</div>';
+}
+function howHTML(){
+  return '<h2>'+esc(t('howTo'))+'</h2><ol class="nz-how"><li>'+esc(hintText(1))+'</li><li>'+esc(t('hint2'))+'</li><li>'+esc(t('hint3'))+'</li></ol><p class="lw-muted">'+esc(t('keys'))+'</p><div class="lw-row end">'+btn('closeModal',t('close'),'primary')+'</div>';
+}
+function renderModal(){
+  let h='';
+  if(modal){
+    if(modal.type==='menu')h=dialog(menuHTML(),t('menuLabel'));
+    else if(modal.type==='howto')h=dialog(howHTML(),t('howTo'));
+    else if(modal.type==='restart')h=dialog('<h2>'+esc(t('restartQ'))+'</h2><p>'+esc(t('restartText'))+'</p><div class="lw-row end">'+btn('closeModal',t('cancel'))+btn('wipe',t('restartYes'),'warn')+'</div>',t('restartQ'));
+    else if(modal.type==='invite')h=S&&S.invite?dialog(inviteHTML(),t('inviteTitle'),'invite'):'';
+    else if(modal.type==='evening')h=dialog(eveningHTML(),fmt('eveTitle',{d:((eve&&eve.day)||0)+1}),'evening');
+    if(!h)modal=null;
+  }
+  modalRoot.innerHTML=h;
+  document.body.classList.toggle('lw-modal-open',!!h);
+  if(h){const f=modalRoot.querySelector('.lw-dialog .lw-btn.primary')||modalRoot.querySelector('button');if(f)try{f.focus({preventScroll:true})}catch(_){}}
+}
+
+/* ---------- screens ---------- */
+function renderTitle(){
+  return '<section class="lw-panel lw-hero nz-hero"><img class="lw-backdrop" src="'+SCENE+'" alt="" aria-hidden="true"><div class="lw-hero-in">'+
+    '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc(t('heroText'))+'</p>'+
+    '<ul class="lw-how"><li>'+esc('👃 🎵 ✨ '+(lang()==='zh'?'地图上的线索会慢慢变浓。':'Cues grow on the map. Follow one.'))+'</li><li>'+esc('🧘 '+(lang()==='zh'?'站着不动，或坐下看看，就能品味那一刻。':'Stand still, or sit and gaze, to savour a moment.'))+'</li><li>'+esc('🏮 '+(lang()==='zh'?'灯笼亮着的时候回家。':'Get home while the lanterns are lit.'))+'</li></ul>'+
+    '<div class="lw-actions">'+btn('start',P?fmt('cont',{d:P.dayIndex+1}):t('start'),'primary')+(P?btn('journal',t('journalBtn')):'')+'</div></div></section>';
+}
+function setChrome(){
+  const set=(id,txt)=>{const e=document.getElementById(id);if(e&&e.textContent!==txt)e.textContent=txt};
+  set('lwTitle',t('title'));set('lwSub',t('sub'));set('lwClassicLink',t('classic'));set('lwSundayLink',t('sunday'));
+  document.title=t('title')+' · '+(lang()==='en'?'Tiny Town':'自由小镇');
+}
+let parked=null;
+function render(){
+  setChrome();
+  document.body.classList.toggle('lw-in-game',view==='game');document.body.classList.toggle('nz-in-game',view==='game');
+  if(view==='journal')root.innerHTML=renderJournal();
+  else if(view==='game'&&S&&P){root.innerHTML=renderGame();bindGame();}
+  else root.innerHTML=renderTitle();
+  if(view!=='game'){el.walker=null;el.view=null}
+  renderModal();
+  schedule();
+}
+function onClick(ev){
+  const b=ev.target.closest&&ev.target.closest('[data-act]');
+  if(!b||b.disabled)return;
+  if(!root.contains(b)&&!modalRoot.contains(b))return;
+  const act=b.dataset.act;
+  switch(act){
+    case 'start':if(eve){nextDay();break}startGame();break;
+    case 'end':doEnd();break;
+    case 'next':nextDay();break;
+    case 'invite':openModal({type:'invite'});break;
+    case 'journal':parked=modal&&modal.type==='evening'?modal:null;releaseAll();modal=null;view='journal';render();try{G.scrollTo({top:0})}catch(_){}break;
+    case 'jBack':view=P&&S?'game':'title';modal=parked;parked=null;render();break;
+    case 'jMore':{const k=b.dataset.id;if(jOpen.has(k))jOpen.delete(k);else jOpen.add(k);render();break}
+    case 'jTab':jTab=b.dataset.id;render();break;
+    case 'menu':openModal({type:'menu'});break;
+    case 'howto':openModal({type:'howto'});break;
+    case 'restart':openModal({type:'restart'});break;
+    case 'wipe':wipe();break;
+    case 'closeModal':closeModal();break;
+    case 'hintClose':doneHint(hintNow);break;
+  }
+}
+document.addEventListener('click',onClick);
+G.addEventListener('morrowwish-language-change',()=>render());
+G.addEventListener('resize',()=>{if(view==='game'&&el.view){fitHeight();const old=tile;layoutTile();if(old!==tile)renderTiles(true);camInit=false;frameView(16);renderCues();line0()}placeToasts()});
+function line0(){const l=document.getElementById('nzCue');if(l)l._k=''}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();persist()}else{lastFrame=0;schedule()}});
+G.addEventListener('pagehide',()=>persist());
+
+/* ---------- boot ---------- */
+try{boot()}catch(_){P=null;S=null;view='title'}
+render();
+return {render,get state(){return S},get progress(){return P},get map(){return map},get view(){return view},get modal(){return modal&&modal.type},get tile(){return tile},get cam(){return {x:camX,y:camY}},get hint(){return hintNow},cues:()=>cueList.slice(),topCue:()=>topCue(),persist};
+})();
+(typeof window!=="undefined"?window:globalThis).LongWayStrollUI=LongWayStrollUIApi;
