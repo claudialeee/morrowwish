@@ -392,9 +392,9 @@ export function startDuel(opts={}){
  const handleObj={stop(){if(!ended)cleanup();},state:null};
  begin();
  window.addEventListener("keydown",onKey,true);window.addEventListener("keyup",onKeyUp,true);
- current={root,stop:handleObj.stop};
+ current={root,stop:handleObj.stop,handle:handleObj};
  raf=requestAnimationFrame(frame);
  return handleObj;
 }
 
-if(typeof window!=="undefined")window.StarbellRingBack={startDuel,isDuelOpen};
+if(typeof window!=="undefined")window.StarbellRingBack={startDuel,isDuelOpen,beatTime,state:()=>current?.handle?.state||null};

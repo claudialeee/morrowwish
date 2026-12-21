@@ -33,17 +33,18 @@ export function duelState(S){
  if(!d||typeof d!=="object"||d.v!==1||typeof d.won!=="object"||typeof d.bells!=="object"||!d.won||!d.bells)S.vipDuels={v:1,won:{},bells:{}};
  return S.vipDuels;
 }
-// Tier 0: the opening echo. Wild fights: tier 1 for a region's first duel, then 2. Guardians: 3.
+// Tier 0: the opening echo. A region's fights rise in order (GAMEPLAY.md "3 rising duels"): its first duel
+// is tier 1, the second tier 2, then tier 3. Optional guardians and Guardian Trials are always tier 3.
 export function duelTier(kind,wonInRegion=0){
  if(kind==="opening")return 0;
- if(kind==="guardian")return 3;
- return (wonInRegion|0)>=1?2:1;
+ if(kind==="hard")return 3;
+ return Math.min(3,1+Math.max(0,wonInRegion|0));
 }
 const clampBells=n=>Math.max(0,Math.min(3,Math.round(Number(n)||0)));
 export function recordDuel(S,plan,win,bells){
  const d=duelState(S);if(!d||!plan||!win)return d;
- if(plan.kind==="wild")d.won[plan.region]=(d.won[plan.region]|0)+1;
- else d.won[plan.key]=(d.won[plan.key]|0)+1;
+ if(plan.kind!=="opening"&&plan.region)d.won[plan.region]=(d.won[plan.region]|0)+1;
+ if(plan.kind==="guardian")d.won[plan.key]=(d.won[plan.key]|0)+1;
  d.bells[plan.key]=Math.max(d.bells[plan.key]|0,Math.max(1,clampBells(bells)));
  return d;
 }
@@ -66,8 +67,10 @@ export function planDuel(b,S){
  const d=duelState(S)||{won:{},bells:{}};
  const guardian=!!(b.libraryEncounter||b.forgeState||b.storyBoss);
  const region=String(b.libraryEncounter?.region||b.regionalCombat?.region||b._analyticsRegion||"yard");
- if(guardian){const id=b.libraryEncounter?.bossId||(b.forgeState?"forge":b.storyBoss?"story-boss":region);return {kind:"guardian",region,key:"guardian:"+id,tier:3,foe:foeFor(b)};}
- const tier=duelTier("wild",d.won?.[region]|0);
+ const won=d.won?.[region]|0;
+ if(guardian){const id=b.libraryEncounter?.bossId||(b.forgeState?"forge":b.storyBoss?"story-boss":region),hard=!!(b.libraryEncounter?.trial||b.libraryEncounter?.optional);
+  return {kind:"guardian",region,key:"guardian:"+id,tier:duelTier(hard?"hard":"guardian",won),foe:foeFor(b)};}
+ const tier=duelTier("wild",won);
  return {kind:"wild",region,key:"wild:"+region+":"+tier,tier,foe:foeFor(b)};
 }
 
@@ -148,6 +151,7 @@ const CSS=`
 html.sb-duel #cb-player-first-intro:not([data-sb-duel-ok]){display:none!important}
 html.sb-duel #panel:has(.prebattle-actions > #bp-go),html.sb-duel #panel:has(.prebattle-actions > #cp-go){visibility:hidden!important}
 html.sb-duel-live #battle-ui,html.sb-duel-live #duo-burst,html.sb-duel-live #scene,html.sb-duel-live #battle-help,html.sb-duel-live #battle-coach-card{visibility:hidden!important}
+html.sb-duel-live .toast-battle{display:none!important}
 html.sb-duel-live #battle-ui .battle-tools,html.sb-duel-live #btn-auto,html.sb-duel-live #btn-flee,html.sb-duel-live #battle-help-toggle{display:none!important}
 #sb-duel-classic-toggle{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;min-width:44px;margin:10px auto 0;padding:8px 16px;border:1px solid #bba780;border-radius:10px;background:#fff8e9;color:#443b2d;font:inherit;font-size:15px;line-height:1.25;cursor:pointer}
 #sb-duel-opening-line{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;box-sizing:border-box;width:min(92%,440px);padding:18px 16px;border:1px solid #cdbb96;border-radius:16px;background:#2c2635;color:#f6ecd8;text-align:center;font-size:clamp(18px,3.4vmin,26px);line-height:1.4}
@@ -199,7 +203,8 @@ function install(win){
 }
 async function openingDuel(win,intro,deps){
  const doc=win.document,owner=win.State?.S;
- const show=()=>{intro.dataset.sbDuelOk="1";delete intro.dataset.sbDuelPending;intro.querySelector("button")?.focus?.();};
+ const show=()=>{const g=win.__game;if(g){g.keys={};if(g.mouse)g.mouse.down=false;} // duel keys never leak into garden walking
+  intro.dataset.sbDuelOk="1";delete intro.dataset.sbDuelPending;intro.querySelector("button")?.focus?.();};
  const line=doc.createElement("div");line.id="sb-duel-opening-line";line.setAttribute("role","status");line.textContent=tr(OPENING_LINE);
  deps.host().append(line);
  const [engine]=await Promise.all([deps.getEngine(),new Promise(r=>win.setTimeout(r,1500))]);

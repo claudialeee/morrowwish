@@ -5,7 +5,7 @@
 #sb-duel *{box-sizing:border-box}
 
 /* top: foe + cat */
-#sb-duel .sbd-top{display:flex;gap:12px;align-items:stretch;flex:0 0 auto}
+#sb-duel .sbd-top{display:flex;gap:12px;align-items:stretch;flex:0 0 auto;padding-right:68px} /* clears the game's Menu button */
 #sb-duel .sbd-foe,#sb-duel .sbd-cat{flex:1 1 0;min-width:0;display:flex;gap:10px;align-items:center;border:2px solid #574a7a;border-radius:12px;padding:8px 10px;background:#2a2244}
 #sb-duel .sbd-cat{flex-direction:column;align-items:stretch;justify-content:center;gap:4px}
 #sb-duel .sbd-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -80,7 +80,7 @@
 /* phones: big thumb pads, compact top */
 @media (pointer:coarse),(max-width:600px){
  #sb-duel{padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(10px + env(safe-area-inset-bottom,0px));gap:6px}
- #sb-duel .sbd-top{gap:6px}
+ #sb-duel .sbd-top{gap:6px;padding-right:50px}
  #sb-duel .sbd-foe,#sb-duel .sbd-cat{padding:6px;gap:6px}
  #sb-duel .sbd-portrait{width:44px;height:44px}
  #sb-duel .sbd-name{font-size:.88rem}

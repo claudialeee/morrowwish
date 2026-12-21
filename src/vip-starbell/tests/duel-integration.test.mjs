@@ -21,9 +21,9 @@ await check('Classic switch: ?classic=1 turns it on and remembers it, ?classic=0
  assert.equal(D.toggleHref('https://x.test/vip/starbell/?classic=1&lang=zh',false),'https://x.test/vip/starbell/?classic=0&lang=zh');
  assert.equal(D.toggleHref('https://x.test/vip/starbell/',true),'https://x.test/vip/starbell/?classic=1');
 });
-await check('Tiers: opening 0, first wild duel of a region 1, later wild duels 2, guardians 3.',()=>{
+await check('Tiers: opening 0; a region rises 1, 2, 3 over its won duels; optional guardians and trials 3.',()=>{
  assert.equal(D.duelTier('opening'),0);assert.equal(D.duelTier('wild',0),1);assert.equal(D.duelTier('wild',1),2);
- assert.equal(D.duelTier('wild',7),2);assert.equal(D.duelTier('guardian',0),3);
+ assert.equal(D.duelTier('wild',2),3);assert.equal(D.duelTier('wild',7),3);assert.equal(D.duelTier('guardian',0),1);assert.equal(D.duelTier('hard',0),3);
  const S={};
  const wild={wild:{name:'金豆',nameEn:'Goldie'},_analyticsRegion:'harbor',enemies:[{}]};
  let p=D.planDuel(wild,S);assert.equal(p.kind,'wild');assert.equal(p.tier,1);assert.equal(p.region,'harbor');assert.deepEqual(p.foe.name,['金豆','Goldie']);
@@ -31,7 +31,9 @@ await check('Tiers: opening 0, first wild duel of a region 1, later wild duels 2
  p=D.planDuel(wild,S);assert.equal(p.tier,2,'the second wild duel in a region rises');
  assert.equal(D.planDuel({...wild,_analyticsRegion:'forest'},S).tier,1,'counters are per region');
  const guardian={wild:{name:'x'},libraryEncounter:{region:'harbor',bossId:'harbor'},enemies:[{combatName:['铃舌兽','Belltongue Beast']}]};
- p=D.planDuel(guardian,S);assert.equal(p.kind,'guardian');assert.equal(p.tier,3);assert.equal(p.key,'guardian:harbor');assert.deepEqual(p.foe.name,['铃舌兽','Belltongue Beast']);
+ p=D.planDuel(guardian,S);assert.equal(p.kind,'guardian');assert.equal(p.tier,2,'a story guardian after one won duel in its region is tier 2');
+ assert.equal(D.planDuel({...guardian,libraryEncounter:{region:'harbor',bossId:'tidecave',optional:true}},S).tier,3,'optional guardians are tier 3');
+ assert.equal(D.planDuel({...guardian,libraryEncounter:{region:'forest',bossId:'forest',trial:{}}},S).tier,3,'trials are tier 3');assert.equal(p.key,'guardian:harbor');assert.deepEqual(p.foe.name,['铃舌兽','Belltongue Beast']);
  assert.equal(D.planDuel({resonanceFinale:{}},S),null,'proof-checked finale fights stay arena fights');
 });
 await check('Save record: vipDuels v1, max bells per key, wins counted, losses ignored, bad state replaced.',()=>{
@@ -83,7 +85,7 @@ await check('Fake engine, loss: the team falls and the battle ends as a defeat, 
 });
 await check('Fake engine, guardian win: library encounter is cleared and its own bell rating gets the duel accuracy.',async()=>{
  const S={},eng=fakeEngine();
- const b=battleStub({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false},regionalCombat:{region:'harbor'},enemies:[{hp:900,maxhp:900,alive:true,combatName:['铃舌兽','Belltongue Beast']}]});
+ const b=battleStub({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false,optional:true},regionalCombat:{region:'harbor'},enemies:[{hp:900,maxhp:900,alive:true,combatName:['铃舌兽','Belltongue Beast']}]});
  const game={battle:b};D.holdBattle(b);await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
  assert.equal(eng.calls[0].tier,3);
  eng.calls[0].onEnd({win:true,bells:2,stats:{perfect:5,good:3,miss:2,chords:2}});
