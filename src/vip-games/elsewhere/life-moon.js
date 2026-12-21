@@ -20,8 +20,8 @@ const CLUES={
  c4:{t:L("预报的小字","The forecast's small print"),d:L("轨道监测今晚 18:00–22:00「维护中」。运营方：克兰轨道公司。","Orbital tracking: “in maintenance” 18:00–22:00 tonight. Operator: Crane Orbital."),strong:true,
   say:L("你的卫星，偏偏今晚六点到十点「维护」。","Your satellite went into “maintenance” at six tonight. Until ten."),
   // Whoever is still on your side pulls the satellite's own log: Ella if you kept her trust, otherwise Hale.
-  hit:s=>[["crane",L("例行维护而已。","Routine maintenance.")],ellaOn(s)?["ella",L("我刚调出你们自己的记录：早上五点半，你们的卫星就看见了尘埃流。","I just pulled your own log. Your satellite saw the swarm at 5:30 this morning.")]:
-   ["hale",L("我刚调出你们公司自己的记录，先生：早上五点半，卫星就看见了尘埃流。","I've just pulled your own company's log, sir. Your satellite saw the swarm at 5:30 this morning.")]]},
+  hit:s=>[["crane",L("例行维护而已。","Routine maintenance.")],ellaOn(s)?["ella",L("我从天文台网络调出了你们卫星的原始数据：早上五点半，它就看见了尘埃流。","I pulled your satellite's raw feed from the observatory network. It saw the swarm at 5:30 this morning.")]:
+   ["hale",L("我向月球管理局要了贵公司卫星的原始记录，先生，刚发来：早上五点半，它就看见了尘埃流。","I asked the Lunar Authority for your satellite's raw log, sir. It just arrived: it saw the swarm at 5:30 this morning.")]]},
  c6:{t:L("第七条和附则","Clause 7 and its rider"),d:L("开业当晚出任何安全事故，酒店归克兰矿业。附则：明知危险而隐瞒的一方，合同作废。","Any safety incident on opening night, and the hotel goes to Crane Mining. Rider: a party who hides a known danger voids the contract."),strong:true,
   say:L("第七条的附则：明知危险还隐瞒，合同作废。","Clause 7 has a rider: hide a known danger and the contract is void."),
   hit:[["crane",L("合同就是合同。","A contract is a contract.")],["hale",L("那么附则也是合同，先生。","Then the rider is contract too, sir.")]]},
@@ -33,7 +33,7 @@ const CLUES={
   say:L("玛戈的传感器，几个小时前就听见了。","Margot's sensors heard it hours ago.")},
  b1:{t:L("「老样子」","“The usual”"),d:L("贝尔太太，82 岁，前宇航员。预订备注：「老样子。」这家酒店今天才开业。","Mrs. Bell, 82, retired astronaut. Booking note: “The usual.” The hotel opens today."),bell:true},
  b2:{t:L("墙上的老照片","An old photo"),d:L("年轻的玛戈和另一位女宇航员。背面写着：「贝尔和我，第一次登月。」","Young Margot with another astronaut. On the back: “Bell and me, first landing.”"),bell:true},
- b4:{t:L("墙上的暗板","The hidden panel"),d:L("贝尔太太径直按开一块暗板：百叶窗的手动开关藏在后面。连海尔都得找一会儿。","Mrs. Bell presses a blank panel and the hidden shutter switch slides out. Even Hale has to hunt for it."),bell:true},
+ b4:{t:L("墙上的暗板","The hidden panel"),d:L("贝尔太太径直按开一块暗板：百叶窗的手动开关藏在后面。只有当年造穹顶的人才知道它在哪。","Mrs. Bell presses a blank panel and the hidden shutter switch slides out. Only someone who helped build the dome would know it was there."),bell:true},
  b3:{t:L("「泰迪」","“Teddy”"),d:L("贝尔太太一下飞船就叫海尔「泰迪」。海尔脸红了。","Mrs. Bell steps off the shuttle and calls Hale “Teddy”. Hale blushes."),bell:true}
 };
 const WEAK=[["crane",L("所以真有尘埃。谁能预料？我又不是天文学家。","So there was dust. Who could have known? I'm not an astronomer.")]];
@@ -84,7 +84,7 @@ const SCENES={
   lines:[["hale",L("这是地球观景穹顶，今晚的重头戏。那位是天文学家艾拉。","This is the Earth Dome, tonight's centrepiece. That's Ella, our astronomer.")],
    [N,L("艾拉背对着你，盯着望远镜，嘴里念叨着什么。地球正从地平线上升起——","Ella has her back to you, muttering into a telescope. Earth is rising over the horizon—")],
    [N,L("哐！所有百叶窗同时砸下来。穹顶一片漆黑。","CLANG. Every shutter slams down at once. The dome goes dark.")],
-   ["crane",L("又来了？你的天文学家不喜欢游客，大家都知道。","Again? Your astronomer hates tourists. Everyone knows.")],
+   ["crane",L("看吧。你的天文学家讨厌游客，大家都知道。","There it is. Your astronomer hates tourists. Everyone knows.")],
    ["crane",L("用金钥匙，把它们打开。客人飞了三十八万公里，就为了这扇窗。","Use the golden key and open them. Your guests flew 384,000 km for this window.")]],
   choices:[
    {t:L("用金钥匙打开百叶窗","Open the shutters with the golden key"),do:s=>{s.f.override=true},
@@ -201,10 +201,10 @@ const bellReady=s=>!s.f.incident&&["b1","b2","b3","b4"].filter(c=>has(s,c)).leng
 SCENES.gala.next=s=>s.f.venue==="dome"&&s.f.override?"crack":"nine";
 
 const ENDINGS=[
- {id:"five",stars:5,t:L("岩层下的五颗星","Five Stars Under the Rock"),hint:L("让艾拉站在你这边，再拆穿克兰。","Keep Ella on your side, then see through Crane.")},
+ {id:"five",stars:5,t:L("岩层下的五颗星","Five Stars Under the Rock"),hint:L("让艾拉站在你这边，让客人安全地看到地球，再拆穿克兰。","Keep Ella on your side, show the guests Earth safely, then see through Crane.")},
  {id:"quiet",stars:4,t:L("安静的一夜","A Quiet Night"),hint:L("拆穿克兰，但这一夜还不够完美。","Catch Crane, but the night isn't perfect.")},
  {id:"saved",stars:3,t:L("暂时平安","Saved, For Now"),hint:L("所有人都平安，克兰全身而退。","Everyone's safe. Crane walks.")},
- {id:"reopen",stars:3,t:L("重新开业","Grand Re-opening"),hint:L("穹顶碎了，真相没碎。","The dome breaks. The truth doesn't.")},
+ {id:"reopen",stars:3,t:L("重新开业","Grand Re-opening"),hint:L("穹顶裂了，真相没藏住。","The dome cracks. So does the cover-up.")},
  {id:"mine",stars:1,t:L("氦-3 矿场","The Helium Mine"),hint:L("信错了人。","Trust the wrong man.")}];
 const SECRET={id:"bell",t:L("玛戈的老搭档","Margot's Crewmate"),hint:L("贝尔太太好像认识这里的每个人。","Mrs. Bell seems to know everyone here.")};
 function ending(s){const inc=!!s.f.incident,ex=!!s.exposed;return inc?(ex?"reopen":"mine"):ex?(s.f.stream?"five":"quiet"):"saved"}
@@ -219,7 +219,8 @@ function epilogue(s,id){const out=[];
   if(ellaOn(s))out.push(L("艾拉：「你相信了窗户。下次，也相信我。」","Ella: “You trusted the windows. Next time, trust me too.”"));}
  if(id==="saved")out.push(L("没人受伤。第二天早上，克兰在早餐桌对面冲你举杯：「下个月见。」","Nobody was hurt. Next morning Crane raises his coffee across the breakfast room: “See you next month.”"),
   s.f.override?L("他还拿着那份合同，和一张穹顶裂纹的照片。他的律师说那是事故，你的律师说那是有惊无险。法庭见。","He still holds the contract, and a photo of the crack. His lawyers say incident; yours say near miss. See you in court."):L("他还拿着那份合同。","He still holds the contract."));
- if(id==="reopen")out.push(L("穹顶碎了，客人吓坏了——可克兰的记录也曝光了。明知危险而隐瞒，合同作废。","The dome shattered and the guests were terrified—but Crane's log came out. Hiding a known danger voids the contract."),
+ if(id==="reopen")out.push(s.f.watched?L("穹顶碎了，客人吓坏了——可克兰的记录也曝光了。明知危险而隐瞒，合同作废。","The dome shattered and the guests were terrified—but Crane's log came out. Hiding a known danger voids the contract."):
+  L("穹顶裂了，客人吓坏了——可克兰的记录也曝光了。明知危险而隐瞒，合同作废。","The dome cracked and the guests were terrified—but Crane's log came out. Hiding a known danger voids the contract."),
   L("一个月后，月球第一家五星级酒店，重新开业。","A month later, the Moon's first five-star hotel opens again."));
  if(s.f.watched)out.push(L("你让他们看了流星。那确实很美，直到它不美了。","You let them watch the meteors. It was beautiful, until it wasn't."));
  if(id==="mine")out.push(L("第七条生效。三个月后，穹顶下传来钻机的声音。","Clause 7 stands. Three months later, drills hum under the dome."),

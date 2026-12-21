@@ -99,8 +99,8 @@ if(s.ending!=='quiet'||said(/You trusted the windows/))fail('quiet ending after 
 s=tour([0, 0, 'dock',0,1,2,'office',0,1,2, 0, 0, 'c2','c3','c6']);
 if(s.ending!=='quiet'||said(/no view|wardrobe/))fail('guests who watched through open glass did not see "no view"');
 s=tour([1, 2, 'dock',0,1,'leave','screen',1,'leave', 1, 'c4','c2']);
-if(said(/^ella: I just pulled/))fail('Ella helps at 22:00 after she was accused and never reconciled');
-if(!said(/^hale: I've just pulled/))fail('someone must still pull the satellite log');
+if(said(/^ella: I pulled your satellite/))fail('Ella helps at 22:00 after she was accused and never reconciled');
+if(!said(/^hale: I asked the Lunar Authority/))fail('someone must still pull the satellite log');
 s=tour([0, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c3','c4', 0]);
 if(!s.secret||said(/Well done, kid/)||!said(/Next time, trust the windows/))fail('Mrs. Bell must not say "well done" to an owner who forced the shutters');
 s=tour([1, 1, 'dock',0,1,'leave','screen',1,2,'leave', 2, 'c2','c3', 0]);
@@ -128,12 +128,26 @@ const order=['wake','hale','crane','dome','plan','dock','screen','office','shutt
 for(const c of ['c2','c3','c4','c6'])if(!['dock','screen','office'].some(p=>LIFE.scenes[p].spots.some(x=>x.clue===c)))fail('strong clue not findable before the reveal: '+c);
 if(LIFE.scenes.hale.clue!=='c1')fail('Margot\'s note must be given in the second scene');
 for(const id of ids)if(!order.includes(id)&&!['duel2','duel3','caught','walks','bell','end'].includes(id))fail('unexpected scene '+id);
+const eng=fs.readFileSync(dir+'life-engine.js','utf8'),page=fs.readFileSync(dir+'index.html','utf8'),dreams=fs.readFileSync(dir+'dreams.js','utf8');
 // Telemetry: same ids and payload shapes as the dream lives.
 const done=events.filter(e=>e[0]==='life_completed');
 if(!done.length)fail('no life_completed');
 for(const [,d] of done){if(d.world!=='moon'||!/^\d+(-\d+)*$/.test(d.routeVector)||!['five','quiet','saved','reopen','mine'].includes(d.outcome))fail('life_completed payload: '+JSON.stringify(d))}
 for(const [e,d] of events.filter(e=>e[0]==='chapter_completed'))if(d.world!=='moon'||!(d.chapter>=1&&d.chapter<=4))fail('chapter_completed payload');
-const eng=fs.readFileSync(dir+'life-engine.js','utf8'),page=fs.readFileSync(dir+'index.html','utf8'),dreams=fs.readFileSync(dir+'dreams.js','utf8');
+const views=events.filter(e=>e[0]==='chapter_view'),picks=events.filter(e=>e[0]==='choice_made'),endv=events.filter(e=>e[0]==='ending_view');
+if(!views.length||!picks.length||endv.length!==done.length)fail('chapter_view, choice_made and ending_view must be sent like the dream lives');
+for(const [,d] of views)if(d.world!=='moon'||!(d.chapter>=1&&d.chapter<=4))fail('chapter_view payload');
+for(const [,d] of picks)if(d.world!=='moon'||!(d.chapter>=1&&d.chapter<=4)||!Number.isInteger(d.choice)||!/^\d+(-\d+)*$/.test(d.routeVector))fail('choice_made payload: '+JSON.stringify(d));
+for(const [,d] of endv)if(d.world!=='moon'||!(d.lifeDirection>=1&&d.lifeDirection<=5)||!/^\d+(-\d+)*$/.test(d.routeVector)||!['five','quiet','saved','reopen','mine'].includes(d.outcome))fail('ending_view payload: '+JSON.stringify(d));
+// The home atlas shows the life's endings: album() counts only real endings plus the secret.
+{const store={'elsewhere_life_moon_v1':JSON.stringify({v:1,found:['five','mine','gone'],secret:true,runs:3,run:null})};
+ ctx.localStorage={getItem:k=>store[k]??null,setItem(){}};
+ const al=E.album('moon','en');ctx.localStorage=undefined;
+ if(!al||al.found!==3||al.total!==LIFE.endings.length+1||al.items.length!==al.total||al.items.filter(x=>x.got).length!==3||!al.items.at(-1).secret)fail('album() must list every ending and the secret: '+JSON.stringify(al));
+ if(al.items.some(x=>!x.t||!x.hint||/[\u4e00-\u9fff]/.test(x.t)))fail('album() en text');
+ if(!/atlasTotal/.test(dreams)||/' \/ 80'/.test(dreams))fail('home atlas must count the life endings instead of a fixed 80');}
+// A re-render keeps a running decision clock instead of restarting it.
+if(!/clock\.end-Date\.now\(\)/.test(eng))fail('timer must resume the remaining time on re-render');
 if(!eng.includes('"elsewhere_life_"+id+"_v1"'))fail('save key must be elsewhere_life_moon_v1');
 if(!dreams.includes('elsewhere_life_gallery_v5'))fail('old gallery key changed');
 for(const f of ['life-moon.js','life-engine.js','life-engine.css'])if(!new RegExp('/elsewhere/'+f.replace('.','\\.')+'\\?v=').test(page))fail('index.html must load '+f+' with a cache-buster');

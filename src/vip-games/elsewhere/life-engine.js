@@ -12,7 +12,7 @@ const UI={
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
  locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
-let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null;
+let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null,clock=null;
 const lang=()=>opts.lang?.()==="zh"?"zh":"en";
 const T=v=>typeof v==="function"?T(v(s)):Array.isArray(v)?v[lang()==="zh"?0:1]:v;
 const U=(k,o={})=>T(life?.ui?.[k]||UI[k]).replace(/%(\w)/g,(m,x)=>x in o?o[x]:m);
@@ -24,19 +24,21 @@ const fx=k=>window.DreamAudio?.fx?.(k);
 const track=(e,d)=>{try{opts.track?.(e,d)}catch{}};
 
 // ---------- core (no DOM; the node checker drives this directly) ----------
-function fresh(){return {at:life.start,act:1,f:{},clues:[],picks:[],visited:[],used:[],hits:0,exposed:false,secret:false,res:null,go:null,looked:[],jumped:false,ending:null}}
+function fresh(){return {at:life.start,act:1,f:{},clues:[],picks:[],visited:[],used:[],hits:0,exposed:false,secret:false,res:null,go:null,looked:[],jumped:false,ending:null,viewed:[]}}
 const scene=()=>life.scenes[s.at];
 function addClue(c,out){if(!c||s.clues.includes(c))return;s.clues.push(c);out?.push(["clue",c]);fx("secret")}
 function enter(id){
  const sc=life.scenes[id];if(!sc)throw Error("No scene "+id);
  const act=sc.act||s.act;if(act>s.act){for(let a=s.act;a<act;a++)track("chapter_completed",{world:life.id,chapter:a});s.act=act}
- s.at=id;s.res=null;s.go=null;s.looked=[];
+ s.at=id;s.res=null;s.go=null;s.looked=[];clock=null;
+ s.viewed=s.viewed||[];if(!s.viewed.includes(s.act)){s.viewed.push(s.act);track("chapter_view",{world:life.id,chapter:s.act})}
  if(id==="caught")s.exposed=true;
  if(sc.clue){const out=[];addClue(sc.clue,out);s.res=null;s.entryClues=out}else s.entryClues=[];
  if(sc.kind==="end"){s.ending=life.ending(s);
   if(!saveData.found.includes(s.ending))saveData.found.push(s.ending);if(s.secret)saveData.secret=true;saveData.runs++;
   track("chapter_completed",{world:life.id,chapter:s.act});
-  track("life_completed",{world:life.id,routeVector:s.picks.join("-"),outcome:s.ending});fx("ending")}
+  track("life_completed",{world:life.id,routeVector:s.picks.join("-"),outcome:s.ending});
+  track("ending_view",{world:life.id,lifeDirection:life.endings.findIndex(e=>e.id===s.ending)+1,routeVector:s.picks.join("-"),outcome:s.ending});fx("ending")}
  persist();
 }
 const choicesOf=sc=>(val(sc.choices,s)||[]).map((c,i)=>({c,i})).filter(x=>!x.c.if||x.c.if(s));
@@ -44,7 +46,7 @@ function pick(i,timedOut){
  const sc=scene();if(s.res)return;const list=val(sc.choices,s)||[];let out=[];
  if(i<0||!list[i]){out=val(sc.res_timeout,s)||[[null,UI.silent]];s.picks.push(0)}
  else{const c=list[i];if(c.if&&!c.if(s))return;c.do?.(s);out=[...(val(c.res,s)||[])];addClue(c.clue,out);s.picks.push(i+1);s.go=c.go||null;if(timedOut&&sc.froze)out=[...sc.froze,...out]}
- s.res=out;fx("select");persist();
+ s.res=out;track("choice_made",{world:life.id,chapter:s.act,choice:s.picks[s.picks.length-1],routeVector:s.picks.join("-")});fx("select");persist();
 }
 function look(i){
  const sc=scene(),sp=sc.spots[i];if(!sp||s.looked.includes(i))return;
@@ -122,10 +124,13 @@ function render(){
  if(sc&&sc.timer&&sc.choices&&!s.res){
   // The clock starts only once the last choice is fully on screen, so small phones get the same time to decide as desktops.
   const bar=root.querySelector("[data-lf-bar]"),at=s.at;
-  const go=()=>{if(!s||s.at!==at||s.res)return;if(bar){bar.style.transitionDuration=sc.timer+"s";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.width="0%"}))}
-   clearTimeout(timer);timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1,true);render()}},sc.timer*1000)};
+  // A re-render (language switch, notes) keeps the clock already running instead of restarting it.
+  const go=()=>{if(!s||s.at!==at||s.res)return;if(!clock||clock.at!==at)clock={at,end:Date.now()+sc.timer*1000};
+   const left=Math.max(0,clock.end-Date.now());
+   if(bar){bar.style.transitionDuration="0s";bar.style.width=(100*left/(sc.timer*1000))+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transitionDuration=(left/1000)+"s";bar.style.width="0%"}))}
+   clearTimeout(timer);timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1,true);render()}},left)};
   const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();
-  if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
+  if(clock&&clock.at===at)go();else if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
  }
  if(sc&&sc.kind==="jump"&&s.jumped){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
 }
@@ -150,7 +155,11 @@ function open(id,el,o={}){
  if(!wired){wired=true;document.addEventListener("click",onClick)}
  render();return true}
 function close(){clearTimeout(timer);watch?.disconnect();root=null}
-window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,
+// For the home page's ending atlas: what this player has found in a life, read from its own save.
+function album(id,lg){const lf=LIVES()[id];if(!lf)return null;const d=load(id),pick=v=>Array.isArray(v)?v[lg==="zh"?0:1]:v;
+ return {found:d.found.filter(x=>lf.endings.some(e=>e.id===x)).length+(d.secret?1:0),total:lf.endings.length+1,
+  items:lf.endings.map(e=>({t:pick(e.t),stars:e.stars,hint:pick(e.hint),got:d.found.includes(e.id)})).concat([{t:pick(lf.secret.t),hint:pick(lf.secret.hint),got:!!d.secret,secret:true}])}}
+window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,album,
  _:{use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},
   get s(){return s},scene,choicesOf:()=>choicesOf(scene()),pick,look,next,visit,jump,lookLeft,get save(){return saveData}}};
 })();
