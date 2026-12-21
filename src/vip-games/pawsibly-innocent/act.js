@@ -46,7 +46,7 @@ en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct
  board:"Kitchen. Drag to move the cat; let go to act innocent.",stars:"{n} of 3 stars",
  recapCaught:"Spotted {place} at {t} {state}",recapEscape:"Slipped out the cat flap at {t}: {base} × 1.5",recapTime:"Chores done at {t}: {broken} broken, {fish} fish taken",
  moving:"while moving",sitting:"while sitting still",middle:"in the middle of the kitchen",nextTo:"next to the {n}",
- brokenVase:"broken vase",vase:"vase",fishN:"fish",box:"box",sofa:"sofa",counter:"counter",door:"cat flap",bestLine:"Best {n}"},
+ brokenVase:"broken vase",vase:"vase",fishN:"fish",box:"box",sofa:"sofa",counter:"counter",door:"cat flap"},
 zh:{coach:"拖动潜行 · 松手装无辜",innocent:"无辜",inTheAct:"当场被抓！",score:"得分",suspicion:"怀疑",time:"时间",
  menu:"菜单",resume:"继续",restart:"重新开始",classic:"经典版",retry:"再来一次",back:"← Morrow Wish 首页",soundOn:"音效：开",soundOff:"音效：关",
  rule1:"拖动或用方向键潜行。",rule2:"被看见？0.4 秒内松手装无辜。",rule3:"扒落东西、偷鱼，从猫门离开得分 ×1.5。",
@@ -54,7 +54,7 @@ zh:{coach:"拖动潜行 · 松手装无辜",innocent:"无辜",inTheAct:"当场�
  board:"厨房。拖动让小猫移动，松手装无辜。",stars:"{n} / 3 星",
  recapCaught:"{t} {place}被看见（{state}）",recapEscape:"{t} 从猫门溜走：{base} × 1.5",recapTime:"{t} 主人做完家务：打碎 {broken} 件，偷走 {fish} 条鱼",
  moving:"正在走动",sitting:"正在装乖",middle:"在厨房中间",nextTo:"在{n}旁",
- brokenVase:"打碎的花瓶",vase:"花瓶",fishN:"小鱼",box:"纸箱",sofa:"沙发",counter:"台面",door:"猫门",bestLine:"最高 {n}"}
+ brokenVase:"打碎的花瓶",vase:"花瓶",fishN:"小鱼",box:"纸箱",sofa:"沙发",counter:"台面",door:"猫门"}
 };
 // First visit follows the browser language; ?lang= and a saved choice still win (lang.js handles those).
 (()=>{try{if(new URLSearchParams(location.search).get("lang"))return;if(localStorage.getItem("morrowwish.language"))return;
@@ -388,7 +388,7 @@ function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh
 function fillResult(){const r=s.result;
  setText("resultTitle",tr(r.kind==="escape"?"titleEscape":r.kind==="caught"?"titleCaught":"titleTime"));setText("resultScore",String(r.score));
  const st=$("resultStars");if(st){st.textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);st.setAttribute?.("aria-label",tr("stars",{n:r.stars}))}
- setText("resultRecap",recapText(r.recap));setText("resultBest",tr("bestLine",{n:r.best}))}
+ setText("resultRecap",recapText(r.recap))}
 function showResult(){fillResult();const ov=$("overlay");if(ov)ov.hidden=false;setTimeout(()=>$("retryResult")?.focus?.(),0)}
 function setMenu(open){menuOpen=open;const m=$("gameMenu");if(m)m.hidden=!open;$("menuButton")?.setAttribute?.("aria-expanded",String(open));if(open){input.drag=null;input.keys.clear()}}
 function restart(){metric("game_retry");const ov=$("overlay");if(ov)ov.hidden=true;setMenu(false);fresh();hudCache={}}
