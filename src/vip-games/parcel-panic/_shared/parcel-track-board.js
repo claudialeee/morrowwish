@@ -99,12 +99,13 @@ function createMode(api){
  function drawChutes(g){
   // Day 1 teaches the switch only; the label starts on day 2 (the chute still answers a tap on day 1).
   const s=sim.state;if(sel()<1||s.phase!=="play"||(s.spawned|0)>=(s.total|0))return;
-  // Never smaller than the HUD's status line (17 on the phone board, 15 on desktop): a short label where the long one
+  // At least the HUD text size (20 on the phone board, 15 on desktop): a short label where the long one
   // would not fit at that size, on whichever side of the chute has the room (not across a neighbouring chute).
-  const size=Math.max(g.P?17:15,Math.round(g.cell*.22)),xs=spIds.map(id=>node(id).x),L0=g.area.x+4,R0=Math.min(g.w-6,g.area.x+g.area.w);
+  const size=Math.max(g.P?20:15,Math.round(g.cell*.22)),xs=spIds.map(id=>node(id).x),L0=g.area.x+4,R0=Math.min(g.w-6,g.area.x+g.area.w);
   for(const id of spIds){const [x,y]=at(g,id),n=node(id),pad=g.cell*.42;
    const nr=xs.filter(v=>v>n.x),nl=xs.filter(v=>v<n.x);
-   const roomR=(nr.length?g.toPx(Math.min(...nr),0)[0]-pad:R0)-(x+pad),roomL=(x-pad)-(nl.length?g.toPx(Math.max(...nl),0)[0]+pad:L0);
+   // Each label may use only its half of the gap to a neighbouring chute.
+   const mid=v=>(g.toPx(v,0)[0]+x)/2,roomR=(nr.length?mid(Math.min(...nr))-8:R0)-(x+pad),roomL=(x-pad)-(nl.length?mid(Math.max(...nl))+8:L0);
    c.font=font(size);const pick=[t().call,t().callShort].find(str=>c.measureText(str).width<=Math.max(roomR,roomL))||t().callShort;
    const w=c.measureText(pick).width,right=roomR>=w||roomR>=roomL;
    if(right)fit(x+pad,y,pick,size,g.pl.sub,Math.max(30,roomR),"left");else fit(x-pad,y,pick,size,g.pl.sub,Math.max(30,roomL),"right");}
@@ -182,7 +183,7 @@ function createMode(api){
  function hud(g){
   const s=sim.state,pl=g.pl,head=dayLabel()+" · "+L(map.baseName||map.name)+" · "+(s.delivered|0)+"/"+(s.total|0);
   const sub=t().returns+" "+(s.returns|0)+"/"+(s.maxReturns||5)+" · "+t().score+" "+Math.floor(s.score||0)+(map.target?" · "+t().target+" "+map.target:"");
-  if(g.P){box(30,18,480,61,pl.head,15,pl.headEdge);fit(270,40,head,20,pl.text,456);fit(270,64,sub,14,pl.sub,456);
+  if(g.P){box(30,18,480,61,pl.head,15,pl.headEdge);fit(270,40,head,20,pl.text,456);fit(270,65,sub,17,pl.sub,456);
    fit(270,930,status(g),17,pl.sub,500);return;}
   // Side columns, public parcel boxes and text only. Left: the next parcels to enter, then returns, streak, express and score.
   // Right: the day header, the truck list, the sidings and the current hint.
