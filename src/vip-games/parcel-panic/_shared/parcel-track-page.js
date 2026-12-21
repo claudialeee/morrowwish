@@ -78,7 +78,7 @@ const T={
   desc:kb=>"Parcels ride the belt to the trucks. Tap a switch to flip it: the next parcel to reach it goes the other way, and so does every parcel behind it."+(kb?" Keys 1–9 flip the switches; Space releases the siding.":"")+
    " Send each parcel to the truck of its colour. Full trucks drive off for a few seconds; five returns end the day."+
    " Tap a chute"+(kb?" (or press Enter)":"")+" to drop the next parcel early: the time saved scores points. Three stars: no returns and the day's target reached."+
-   " The belt speeds up with your streak and after each early call; each day ends on a rush, and from day 5 a switch locks for 1.5 s after a flip.",
+   " The belt speeds up with your streak and after each early call; each day ends on a rush, and from day 5 a switch locks for a moment after a flip (1 s; day 8: 1.5 s).",
   intro:"Tap a switch to send each box to the truck of its colour. Tap ? for all the rules.",
   prevBest:(n,y)=>(y?" · yesterday ":" · last ")+n,
   done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",
@@ -93,7 +93,7 @@ const T={
   desc:kb=>"包裹顺着传送带开往货车。点道岔切换方向：下一件到达的包裹会走另一边，后面的包裹也一样。"+(kb?"按数字键 1–9 切换道岔，空格键放行暂存线。":"")+
    "把每件包裹送进同色的货车。装满的货车会开走几秒；退货满五件就收工。"+
    "点入口"+(kb?"（或按回车）":"")+"可以提前放下一件包裹，省下的时间会加分。三星：零退货，并达到当天的目标分。"+
-   "连击越高、提前放得越多，传送带越快；每天最后一段会加速，从第 5 天起，道岔拨动后锁住 1.5 秒。",
+   "连击越高、提前放得越多，传送带越快；每天最后一段会加速，从第 5 天起，道岔拨动后会锁住一会儿（1 秒；第 8 天 1.5 秒）。",
   intro:"点道岔，把每个包裹送进同色的货车。点 ？ 看完整玩法。",
   prevBest:(n,y)=>(y?" · 昨天 ":" · 上次 ")+n,
   done:n=>"第 "+n+" 天完成",over:"退货堆满了",
