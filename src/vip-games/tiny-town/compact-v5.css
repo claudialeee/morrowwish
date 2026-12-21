@@ -882,3 +882,19 @@ body:has(#townInspector:not([hidden])) #mw-game-settings{visibility:hidden!impor
 /* The legendary nightly harmony cost stays visible on every phone size. */
 .app .wish-copy small.legend-upkeep{color:#7a4f8f;font-weight:800}
 @media(max-width:700px) and (max-height:650px){.app .wish-copy small.legend-upkeep{display:-webkit-box}}
+
+/* VIP: on phones every control a player taps is at least 44 x 44 px (the measured classic home had 28-42 px ones). */
+@media(max-width:700px){
+ .arcade-return a{display:inline-flex;align-items:center;min-height:44px;margin:-7px 0}
+ :root:root:root .app button:not(.tile):not(.freedom-collect),:root:root:root .app .button,:root:root:root .app a.button{min-height:44px!important;min-width:44px!important}
+ #mw-game-settings#mw-game-settings button,:root:root:root .app #mw-fullscreen-toggle,:root:root:root #closeInspector,:root:root:root #closeEnding.close-ending{min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important}
+ #mw-game-settings#mw-game-settings{flex-wrap:nowrap!important;height:auto!important}
+ :root:root:root .app .top-actions{flex-wrap:wrap!important;row-gap:4px!important}
+ /* The board keeps 44 px plots: when the day's notes and cards grow, the page scrolls instead of shrinking the map. */
+ :root:root:root .app .board{min-width:236px;min-height:236px}
+ :root:root:root .app #mapWrap{min-height:248px}
+ :root:root:root .app .stage>.panel:has(#mapWrap){min-height:260px}
+ html:not(.mw-fs-active) .app .stage{flex:1 0 auto}
+ html:not(.mw-fs-active) body:has(.app){overflow:visible}
+ html:not(.mw-fs-active) .app{height:auto;min-height:calc(100dvh - 40px);overflow:visible}
+}
