@@ -21,7 +21,7 @@ const T={
   truck:b=>"TRUCK OUT +"+b,clean:b=>"CLEAN TRUCK +"+b,clear:b=>"SHIFT CLEAR +"+b,heal:"RETURNS −1",
   tap:(n,kb)=>(kb?"PRESS ":"TAP ")+n+" · "+["CYAN","GOLD","PINK"][n-1],dayDone:"DAY COMPLETE",stars:n=>n+"/3 STARS",
   ready:"GET READY",waitTruck:"Truck not back yet",gold:"Sort below the gold ×2 signs for PERFECT ×2",
-  keys:"KEYS 1 2 3 · SPACE SHELF · Q W E SEND",send:"SEND",needs:"Load 2 first",truckLoad:(l,c)=>"TRUCK "+l+"/"+c,truckOut:"TRUCK OUT",sendAt:"SEND AT 2+",road:"SEND turns green when the road is clear",
+  keys:"KEYS 1 2 3 · SPACE SHELF · Q W E SEND",send:"SEND",needs:"Load 2 first",truckLoad:(l,c)=>"TRUCK "+l+"/"+c,truckOut:"TRUCK OUT",sendAt:"SEND AT 2+",mysteryLeft:v=>"? "+v.toFixed(1)+"s",road:"SEND turns green when the road is clear",
   early:b=>"SENT EARLY +"+b},
  zh:{shift:["早班分拣","装车时间","加急高峰","盲盒到货","晚高峰"],ot:"加班",
   rule:["包裹没人管，就会落进它所在通道的装货口。点和包裹同色的装货口，把它送过去。包裹过了两侧金色「×2」标记再分拣，记「完美」，得分翻倍。这是热身班，出错也不会让你提前收工。",
@@ -37,7 +37,7 @@ const T={
   truck:b=>"发车 +"+b,clean:b=>"整车完美 +"+b,clear:b=>"本班完成 +"+b,heal:"退货 −1",
   tap:(n,kb)=>(kb?"按 ":"点 ")+n+" 号口 · "+["青色","黄色","粉色"][n-1],dayDone:"今天的活干完了",stars:n=>n+"/3 星",
   ready:"准备开工",waitTruck:"车还没回来",gold:"包裹过了金色「×2」标记再分拣，得分翻倍",
-  keys:"键盘 1 2 3 · 空格暂存 · Q W E 发车",send:"发车",needs:"先装 2 件",truckLoad:(l,c)=>"卡车 "+l+"/"+c,truckOut:"卡车出车中",sendAt:"满 2 件可发车",road:"路上空了，「发车」会变绿",
+  keys:"键盘 1 2 3 · 空格暂存 · Q W E 发车",send:"发车",needs:"先装 2 件",truckLoad:(l,c)=>"卡车 "+l+"/"+c,truckOut:"卡车出车中",sendAt:"满 2 件可发车",mysteryLeft:v=>"? "+v.toFixed(1)+" 秒",road:"路上空了，「发车」会变绿",
   early:b=>"提前发车 +"+b}};
 // Original palettes: phones use the portrait board's, desktop the landscape board's.
 const PAL_P={panel:"#342b56",edge:"#a98eaf",text:"#f6eeff",sub:"#ddcee9",dead:"#735c83",track:"#796b86",ink:"#24364c",ink2:"#24364c",
@@ -84,7 +84,8 @@ function createMode(api){
  // is the secret and the box must not be recoloured: until then it is plain text, its kind word and a large "?".
  function drawParcel(g,p,x,y,front){
   const q=g.parcel,pl=pal();
-  if(p.kind==="mystery"&&!p.revealed){txt(x,y-q.h/2+q.ks,t().kind.mystery,q.ks,pl.sub);txt(x,y+6,"?",Math.round(q.h*.6),pl.text);return;}
+  // The next parcel to sort is marked by text colour here (in the original special-parcel gold), not by a glow.
+  if(p.kind==="mystery"&&!p.revealed){const hi=front?"#fff1ae":pl.text;txt(x,y-q.h/2+q.ks,t().kind.mystery,q.ks,front?hi:pl.sub);txt(x,y+6,"?",Math.round(q.h*.6),hi);return;}
   const col=COL[p.color];
   if(front)glow(x,y,q.glow,col+pl.glow);
   box(x-q.w/2,y-q.h/2,q.w,q.h,col,q.r,p.kind==="normal"?(P()?"#ffffffae":"#ffffffa0"):"#fff1ae");
@@ -138,8 +139,11 @@ function createMode(api){
   txt(g.line2[0],g.line2[1],t().flow+" ×"+sim.flow()+" · "+t().returns+" "+s.returns+"/"+HUB.MAX_RETURNS,g.line2[2],pl.sub);
   const [lx,ly,ld]=g.lives;for(let k=0;k<HUB.MAX_RETURNS;k++)circ(lx+k*ld,ly,7,k<HUB.MAX_RETURNS-s.returns?"#ff859c":pl.dead);
   const f=sim.front(),[bx,by,bw,bh,br]=g.bar;
-  // The original timer bar in the parcel's colour; an unrevealed mystery parcel shows only the empty track.
-  if(f&&s.phase==="play"){box(bx,by,bw,bh,pl.track,br);if(f.kind!=="mystery"||f.revealed)box(bx,by,bw*Math.max(0,1-f.p),bh,COL[f.color],br);}
+  // The original timer bar in the parcel's colour. An unrevealed mystery parcel has no colour to show, so the empty track
+  // carries its time left as text instead ("? 1.4s").
+  if(f&&s.phase==="play"){box(bx,by,bw,bh,pl.track,br);
+   if(f.kind!=="mystery"||f.revealed)box(bx,by,bw*Math.max(0,1-f.p),bh,COL[f.color],br);
+   else txt(bx+bw/2,by+bh/2,t().mysteryLeft(Math.max(0,1-f.p)/sim.speed()),P()?12:13,pl.text);}
  }
  // Text signs in the gaps between lanes (no drawn bars): gold "×2" where the PERFECT stretch starts, a white "?" where
  // mystery boxes reveal their colour.
