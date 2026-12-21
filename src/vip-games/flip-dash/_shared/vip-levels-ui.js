@@ -1,2 +1,263 @@
 "use strict";
 // Flip Dash VIP gravity core: level select, view switch (LEVELS / CLASSIC), skins, level result card.
+// Built on window.FDVIP (vip-meta.js). Text panels with the game's existing classes (lab-buttons, lab-primary,
+// lab-secondary, lab-meta) and real buttons of 44 px or more; inline CSS is layout only. It draws nothing.
+// Progress: FDVIP.profile().levels = {best:{L01:[s1,s2,s3,cleared]}, skin, view, pick}; stars are kept per star,
+// the best across tries. It consumes window.FD_LEVELS, window.__fdMode / __fdModeName, window.__flipDashLevels
+// and the "level-end" event; it provides FDVIP.levelStart(), FDVIP.skin() and FDVIP.levelsUI.
+(()=>{
+const F=window.FDVIP;if(!F)return;
+const L=(en,cn)=>F.L(en,cn);
+const VIEWS=["levels","classic"];
+const CLASSIC_PANELS=["fd-daily","fd-daily-result","fd-missions","fd-missions-result","fd-perks","fd-perks-result","fd-vip-dash"];
+const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
+const levels=()=>Array.isArray(window.FD_LEVELS)?window.FD_LEVELS:[];
+function skins(){const e=window.__flipDashLevels,a=isObj(e)&&Array.isArray(e.skins)?e.skins:null;
+ if(a&&a.length)return a;return Array.isArray(window.FDGRAVITY_SKINS)?window.FDGRAVITY_SKINS:[];}
+const engineOk=()=>typeof window.__fdMode==="function";
+const ready=()=>engineOk()&&levels().length>0;
+const words=n=>isObj(n)?L(String(n.en||""),String(n.cn||n.en||"")):String(n||"");
+const nameOf=i=>{const v=levels()[i];return v?words(v.name)||String(v.id||""):"";};
+const idOf=i=>{const v=levels()[i];return v&&typeof v.id==="string"?v.id:"";};
+const secs=t=>{t=+t;return isFinite(t)?String(Math.round(t*10)/10):"?";};
+const starsIn=v=>{let n=0;for(const o of (v&&Array.isArray(v.objects)?v.objects:[]))if(o&&o.t==="star")n++;return n;};
+const starText=b=>(b[0]?"★":"☆")+(b[1]?"★":"☆")+(b[2]?"★":"☆");
+
+// Saved progress, repaired for old or broken saves.
+function prog(){
+ const p=F.profile();if(!isObj(p.levels))p.levels={};
+ const s=p.levels;if(!isObj(s.best))s.best={};
+ for(const k of Object.keys(s.best)){const v=Array.isArray(s.best[k])?s.best[k]:[];
+  const b=[!!v[0],!!v[1],!!v[2],!!v[3]];if(b[0]||b[1]||b[2])b[3]=true;s.best[k]=b;}
+ if(!VIEWS.includes(s.view))s.view="levels";
+ if(typeof s.skin!=="string")s.skin="";
+ s.pick=Math.max(0,Math.floor(+s.pick)||0);
+ return s;
+}
+const bestOf=id=>prog().best[id]||[false,false,false,false];
+const countOf=b=>(b[0]?1:0)+(b[1]?1:0)+(b[2]?1:0);
+function total(){const list=levels(),best=prog().best;let n=0;
+ if(list.length){for(let i=0;i<list.length;i++)n+=countOf(best[idOf(i)]||[]);}
+ else for(const k of Object.keys(best))n+=countOf(best[k]);
+ return n;}
+const maxStars=()=>levels().length*3;
+const unlocked=i=>i===0||(i>0&&i<levels().length&&!!bestOf(idOf(i-1))[3]);
+// The chosen level: the saved pick when it is unlocked, else the furthest unlocked level.
+function pick(){const n=levels().length;if(!n)return 0;let i=Math.min(prog().pick,n-1);
+ while(i>0&&!unlocked(i))i--;return i;}
+function skinList(){const t=total(),cur=prog().skin,out=[];
+ skins().forEach((k,i)=>{if(!isObj(k))return;const need=Math.max(0,Math.floor(+k.need)||0),id=String(k.id||i);
+  out.push({k,id,need,open:i===0||t>=need,on:false});});
+ let on=null;for(const x of out)if(x.open&&x.id===cur){on=x;break;}
+ if(!on&&out.length)on=out[0];if(on)on.on=true;
+ return out;}
+const view=()=>prog().view;
+// Panels follow the chosen view only when the level engine is there; without it PLAY still plays CLASSIC.
+const shownView=()=>view()==="levels"&&ready()?"levels":"classic";
+
+// The level a run plays: the engine plays FD_LEVELS[levelStart()+(l-1)], and game.js's NEXT LEVEL raises l without
+// calling start(). So every start() (level 1 again) sets the base: the chosen level from the start card, the level
+// just played on RETRY, the level being played on a restart mid-run, or a level picked on the result card.
+let base=pick(),want=null,last=null;
+const resultShown=()=>{const ex=document.querySelector(".lab-extra");return !!ex&&!ex.hidden;};
+function playing(){try{const s=window.__flipDashLevels&&window.__flipDashLevels.state;if(s&&Number.isInteger(s.index))return s.index;}catch(e){}return base;}
+F.levelStart=()=>{const n=levels().length;return n?Math.min(Math.max(0,base),n-1):0;};
+F.skin=()=>{const on=skinList().find(x=>x.on);return on?on.k:null;};
+const start0=window.start;
+if(typeof start0==="function")window.start=function(){
+ replayView="";
+ if(view()==="levels"){base=want!=null?want:F.running()?playing():resultShown()&&last?last.index:pick();want=null;}
+ return start0.apply(this,arguments);
+};
+// Show the chosen level (and skin) behind the start card: the engine restarts it at level 1.
+function toEngine(){
+ if(F.running()||!engineOk())return;
+ // On the result card the base stays, so its NEXT LEVEL (level+1 on the same base) still plays the next level.
+ const v=view();if(v==="levels"&&!resultShown())base=pick();
+ try{window.__fdMode(v);}catch(e){console.error("fd-levels",e);}
+}
+
+function setView(v){
+ if(F.running()||!VIEWS.includes(v))return;
+ const s=prog(),was=s.view;s.view=v;F.save();
+ if(was!==v){restoreBar();toEngine();if(resultShown())replayAs(v);}
+ F.setView&&F.setView(shownView());
+ render();F.emit("view",{view:v});
+}
+function select(i){
+ i=Math.floor(+i);if(F.running()||!(i>=0&&i<levels().length)||!unlocked(i))return;
+ prog().pick=i;F.save();want=resultShown()?i:null;toEngine();render();
+}
+function selectSkin(id){
+ if(F.running())return;const x=skinList().find(k=>k.id===id);if(!x||!x.open)return;
+ prog().skin=id;F.save();toEngine();render();
+}
+// After a view switch on the result card, its replay button starts a fresh run in the new view (not NEXT LEVEL).
+let replayView="";
+function replayAs(v){const r=document.getElementById("lab-again");if(!r)return;
+ replayView=v;if(v==="levels")want=pick();r.onclick=()=>window.start();paintReplay();}
+function paintReplay(){const r=document.getElementById("lab-again");if(!r||!replayView)return;
+ r.textContent=replayView==="levels"?L("▶ PLAY LEVEL "+(pick()+1),"▶ 开始第 "+(pick()+1)+" 关"):L("▶ PLAY CLASSIC","▶ 开始经典模式");}
+
+// Results: best per star across tries; stars count only on a run that reaches the finish.
+F.on("level-end",d=>{
+ if(!isObj(d))return;
+ const list=levels();let i=-1;
+ if(typeof d.id==="string")for(let k=0;k<list.length;k++)if(list[k]&&list[k].id===d.id){i=k;break;}
+ if(i<0&&Number.isInteger(d.index)&&d.index>=0&&d.index<list.length)i=d.index;
+ const id=typeof d.id==="string"&&d.id?d.id:idOf(i);if(!id||i<0)return;
+ const totalBefore=total(),openBefore=skinList().map(x=>x.open),nextBefore=i+1<list.length&&unlocked(i+1);
+ const before=bestOf(id).slice(),cleared=!!d.cleared,st=Array.isArray(d.stars)?d.stars:[];
+ const got=[0,1,2].map(k=>cleared&&!!st[k]);
+ const after=[before[0]||got[0],before[1]||got[1],before[2]||got[2],before[3]||cleared];
+ const s=prog();s.best[id]=after;s.pick=cleared&&i+1<list.length?i+1:i;F.save();
+ const newSkins=[];skinList().forEach((x,k)=>{if(x.open&&!openBefore[k])newSkins.push(x.k);});
+ last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
+  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,
+  newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
+  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins};
+ replayView="";render();
+});
+
+// DOM: built once, then only texts and states change (focus stays put).
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function btn(cls,lay){const b=el("button",cls);b.type="button";b.setAttribute("style","min-height:44px;min-width:44px;"+(lay||""));return b;}
+function setText(e,t){if(e.textContent!==t)e.textContent=t;}
+function rows(host,list){const k=list.join("\n");if(host.dataset.k===k)return;host.dataset.k=k;
+ host.replaceChildren(...list.map((t,i)=>{const d=el("div");if(i===0&&t){d.append(el("strong",null,t));}else d.textContent=t;
+  d.setAttribute("style","margin:3px 0;line-height:1.35");return d;}));}
+const GRID="display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:6px;margin:8px 0";
+const WRAP="flex-wrap:wrap;gap:8px;margin:8px 0";
+function makeSwitch(host){
+ const wrap=el("div","lab-buttons");wrap.setAttribute("role","group");wrap.setAttribute("style",WRAP);
+ const bL=btn("","flex:1 1 40%"),bC=btn("","flex:1 1 40%");bL.onclick=()=>setView("levels");bC.onclick=()=>setView("classic");
+ wrap.append(bL,bC);host.append(wrap);return{wrap,bL,bC};
+}
+function paintSwitch(s){
+ const v=view(),busy=F.running();
+ for(const [b,m] of [[s.bL,"levels"],[s.bC,"classic"]]){const on=v===m;
+  setText(b,(on?"● ":"○ ")+(m==="levels"?L("LEVELS","关卡模式"):L("CLASSIC","经典模式")));
+  b.className=on?"lab-primary":"lab-secondary";b.setAttribute("aria-pressed",on?"true":"false");b.disabled=busy;}
+ s.wrap.setAttribute("aria-label",L("Game view","玩法"));
+}
+function makeGrid(host){const g=el("div","lab-buttons");g.setAttribute("role","group");g.setAttribute("style",GRID);host.append(g);return{g,btns:[]};}
+function paintGrid(o){
+ const n=levels().length,cur=pick(),busy=F.running();
+ if(o.btns.length!==n){o.btns=[];for(let i=0;i<n;i++){const b=btn("","padding:6px 2px;line-height:1.2");b.dataset.level=String(i);
+  b.onclick=()=>select(i);b.append(el("strong"),el("br"),el("small"));o.btns.push(b);}o.g.replaceChildren(...o.btns);}
+ o.g.setAttribute("aria-label",L("Levels","关卡"));
+ o.btns.forEach((b,i)=>{const open=unlocked(i),bs=bestOf(idOf(i)),boss=!!(levels()[i]&&levels()[i].boss);
+  setText(b.children[0],String(i+1)+(boss?" "+L("BOSS","首领"):""));
+  setText(b.children[2],open?starText(bs):L("LOCKED","未解锁"));
+  b.className=i===cur?"lab-primary":"lab-secondary";b.disabled=busy||!open;
+  b.setAttribute("aria-pressed",i===cur?"true":"false");
+  b.setAttribute("aria-label",L("Level "+(i+1)+" "+nameOf(i)+", ","第 "+(i+1)+" 关 "+nameOf(i)+"，")
+   +(open?L(countOf(bs)+" of 3 stars",countOf(bs)+"/3 星"):L("locked","未解锁")));});
+}
+function goals(i){const v=levels()[i]||{};
+ return[L("COLLECT ALL "+starsIn(v)+" STARS","收集全部 "+starsIn(v)+" 颗星星"),L("NEVER TOUCH A SHIELD","不碰护盾"),
+  L("FINISH WITHIN "+secs(v.timeLimit)+" S","在 "+secs(v.timeLimit)+" 秒内到达终点")];}
+function makeSkins(host){const w=el("div","lab-buttons");w.setAttribute("role","group");w.setAttribute("style",WRAP);host.append(w);return{w,btns:[],ids:""};}
+function paintSkins(o){
+ const list=skinList(),busy=F.running(),ids=list.map(x=>x.id).join(" ");
+ if(o.ids!==ids){o.ids=ids;o.btns=list.map(x=>{const b=btn("","flex:1 1 40%;padding:8px 10px;line-height:1.25");b.dataset.skin=x.id;
+  b.onclick=()=>selectSkin(x.id);return b;});o.w.replaceChildren(...o.btns);}
+ o.w.setAttribute("aria-label",L("Runner colours","跑者配色"));
+ list.forEach((x,i)=>{const b=o.btns[i];
+  setText(b,x.open?(x.on?"● ":"○ ")+words(x.k.name):words(x.k.name)+" · "+L("★ "+x.need+" TO UNLOCK","★ "+x.need+" 解锁"));
+  b.className=x.on?"lab-primary":"lab-secondary";b.disabled=busy||!x.open;b.setAttribute("aria-pressed",x.on?"true":"false");});
+}
+
+let UI=null,building=false;
+function build(){
+ if(UI||building)return;building=true;
+ try{
+  for(const id of CLASSIC_PANELS)F.panelView&&F.panelView(id,"classic");
+  F.panelView&&F.panelView("fd-levels","levels");F.panelView&&F.panelView("fd-levels-result","levels");
+  F.setView&&F.setView(shownView());
+  const u={};
+  u.vs=F.panel("start","fd-view",1);u.vr=F.panel("result","fd-view-result",90);
+  u.sw=makeSwitch(u.vs);u.swR=makeSwitch(u.vr);u.note=el("div");u.vs.append(u.note);
+  u.st=F.panel("start","fd-levels",5);u.stHead=el("div");u.st.append(u.stHead);
+  u.grid=makeGrid(u.st);u.stInfo=el("div");u.st.append(u.stInfo);
+  u.skHead=el("div");u.st.append(u.skHead);u.sk=makeSkins(u.st);
+  u.rs=F.panel("result","fd-levels-result",5);u.rsRows=el("div");u.rs.append(u.rsRows);
+  const tw=el("div","lab-buttons");tw.setAttribute("style",WRAP);u.mapBtn=btn("lab-secondary","flex:1 1 40%");u.mapBtn.onclick=()=>{u.open=!u.open;render();};
+  tw.append(u.mapBtn);u.rs.append(tw);
+  u.map=el("div");u.gridR=makeGrid(u.map);u.mapInfo=el("div");u.map.append(u.mapInfo);
+  const pw=el("div","lab-buttons");pw.setAttribute("style",WRAP);u.playBtn=btn("lab-primary","flex:1 1 40%");
+  u.playBtn.onclick=()=>{if(F.running()||!ready())return;want=pick();replayView="";window.start&&window.start();};
+  pw.append(u.playBtn);u.map.append(pw);u.rs.append(u.map);u.open=false;
+  UI=u;
+ }finally{building=false;}
+}
+function startRows(){
+ const i=pick(),v=levels()[i]||{},b=bestOf(idOf(i)),g=goals(i);
+ return[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+(v.boss?" · "+L("LASER BOSS","激光首领关"):""),
+  (b[0]?"★ ":"☆ ")+g[0],(b[1]?"★ ":"☆ ")+g[1],(b[2]?"★ ":"☆ ")+g[2],
+  b[3]?L("CLEARED · REPLAY IT FOR THE STARS YOU MISSED","已通过 · 可重玩补齐星星"):L("NOT CLEARED YET","尚未通过"),
+  L("START GAME PLAYS LEVEL "+(i+1),"点「开始游戏」进入第 "+(i+1)+" 关")];
+}
+function resultRows(){
+ const r=last;if(!r)return[L("LEVELS","关卡模式"),L("Pick a level below and play it for 3 stars.","在下方选择关卡，争取 3 颗星。")];
+ const n=r.index+1,g=goals(r.index),out=[];
+ out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
+ out.push((r.got[0]?"★ ":"☆ ")+g[0]+" ("+r.starsGot+"/"+r.starsTotal+")");
+ out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
+ out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+secs(r.time)+L(" S)"," 秒）"):""));
+ if(!r.cleared)out.push(L("Stars count only when you reach the finish.","到达终点才会计星。"));
+ out.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
+ out.push(L("TOTAL ★ ","总星数 ★ ")+r.total+"/"+maxStars());
+ if(r.nextOpened)out.push(L("NEW: LEVEL "+(n+1)+" UNLOCKED","新解锁：第 "+(n+1)+" 关"));
+ for(const k of r.newSkins)out.push(L("NEW RUNNER COLOUR: ","新跑者配色：")+words(k.name)+L(" (pick it on the level map)","（在关卡地图中选择）"));
+ if(r.cleared&&r.hasNext)out.push(L("NEXT LEVEL: tap NEXT LEVEL to play level "+(n+1)+" · "+nameOf(r.index+1),"下一关：点「下一关」进入第 "+(n+1)+" 关 · "+nameOf(r.index+1)));
+ else if(r.cleared)out.push(L("ALL LEVELS CLEARED! RETRY, or open the level map to chase stars.","全部关卡已通过！再玩一次，或打开关卡地图收集星星。"));
+ else out.push(L("RETRY: tap RETRY to play level "+n+" again","再试一次：点「再玩一次」重玩第 "+n+" 关"));
+ if(r.cleared&&countOf(r.after)<3)out.push(L("Missing a star? Replay this level any time from the level map.","还差星星？随时可在关卡地图重玩本关。"));
+ return out;
+}
+function render(){
+ build();const u=UI;if(!u)return;
+ F.setView&&F.setView(shownView());
+ paintSwitch(u.sw);paintSwitch(u.swR);
+ const ok=ready(),v=view();
+ rows(u.note,v==="levels"&&!ok?[L("LEVELS LOADING… CLASSIC PLAYS UNTIL THEY ARE READY","关卡加载中… 加载完成前开始的是经典模式")]
+  :F.running()?[L("THE VIEW IS LOCKED DURING A RUN","比赛中不能切换玩法")]:[]);
+ rows(u.stHead,[L("LEVELS · ★ ","关卡 · ★ ")+total()+"/"+maxStars(),L("TAP TO FLIP GRAVITY · TAP AGAIN IN THE AIR TO TURN BACK","点击翻转重力 · 空中再点一次可折返")]);
+ if(ok){paintGrid(u.grid);rows(u.stInfo,startRows());}
+ rows(u.skHead,skins().length?[L("RUNNER COLOURS","跑者配色")]:[]);paintSkins(u.sk);
+ rows(u.rsRows,resultRows());
+ setText(u.mapBtn,u.open?L("HIDE LEVEL MAP","收起关卡地图"):L("LEVEL MAP","关卡地图"));
+ u.mapBtn.setAttribute("aria-expanded",u.open?"true":"false");
+ u.map.hidden=!u.open;
+ if(ok){paintGrid(u.gridR);const i=pick();rows(u.mapInfo,[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+" · "+starText(bestOf(idOf(i)))]);
+  setText(u.playBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));u.playBtn.disabled=F.running();}
+ paintReplay();paintBar();
+}
+
+// The bar above the board: in LEVELS one line replaces its other children (hidden, not removed); CLASSIC gets them back.
+const barEl=el("span");barEl.id="fd-levels-bar";
+const hid=new Set();let watched=null;
+function barText(){
+ if(!ready())return L("LEVELS LOADING","关卡加载中");
+ const i=F.running()?playing():resultShown()&&last?last.index:pick();
+ return L("LEVEL ","第 ")+(i+1)+L(""," 关")+" · "+nameOf(i)+" · ★ "+total()+"/"+maxStars();
+}
+function restoreBar(){const g=document.querySelector(".lab-daily");if(barEl.parentNode)barEl.remove();
+ for(const k of hid)if(g&&k.parentNode===g)k.hidden=false;hid.clear();}
+function paintBar(){
+ const g=document.querySelector(".lab-daily");if(!g)return;
+ if(watched!==g){watched=g;new MutationObserver(()=>{if(shownView()==="levels")paintBar();}).observe(g,{childList:true,subtree:true,attributes:true});}
+ if(shownView()!=="levels"){if(barEl.parentNode||hid.size)restoreBar();return;}
+ setText(barEl,barText());
+ if(barEl.parentNode!==g)g.prepend(barEl);
+ if(barEl.hidden)barEl.hidden=false;
+ for(const k of [...g.children])if(k!==barEl&&!k.hidden){k.hidden=true;hid.add(k);}
+}
+
+F.levelsUI={view,setView,select,selectSkin,pick,total,best:bestOf,unlocked,skins:skinList,last:()=>last,render};
+F.on("panels",()=>{if(!building)render();});
+F.on("language",()=>{render();setTimeout(render,0);});
+window.addEventListener("morrowwish-language-change",()=>setTimeout(render,0));
+toEngine();render();
+})();
