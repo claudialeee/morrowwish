@@ -1763,3 +1763,54 @@ html:not(.pi-tall):not(.pi-touch):not(.pi-squat):not(.cg-play):not(.cg-embedded)
 /* Music prompt placement (game.js placeMusicPrompt): bottom edge when its usual spot covers something, hidden when no spot is free. */
 html:not(.cg-play):not(.cg-embedded) .music-permission.pi-music-low{top:auto!important;bottom:max(4px,env(safe-area-inset-bottom))!important}
 html:not(.cg-play):not(.cg-embedded) .music-permission.pi-music-off{display:none!important}
+/* ==== VIP module: tricks ==== */
+/* One "Tricks" button joins Yarn and Wait in the action row; .has-tricks (set by game.js only when a trick is usable) gives it a cell
+   in every layout without adding a row. The chooser opens over the top of the board and closes on the next turn. */
+html .single-screen-game #stage.stage .in-game-actions #trickButton{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;order:1!important;width:100%!important;min-width:44px!important;min-height:44px!important;margin:0!important;padding:4px 6px!important;border:1px solid #d8bee7!important;border-radius:11px!important;background:#fff5f1!important;color:#674962!important;font:900 12px/1.2 Nunito,system-ui,sans-serif!important;white-space:normal!important;cursor:pointer;touch-action:manipulation}
+html .single-screen-game #stage.stage .in-game-actions #trickButton[hidden]{display:none!important}
+html .single-screen-game #stage.stage .in-game-actions #trickButton:disabled{opacity:.55;cursor:default}
+html .single-screen-game #stage.stage .in-game-actions #trickButton:focus-visible{outline:3px solid #a776a1;outline-offset:2px}
+html .single-screen-game #stage.stage .in-game-actions #trickButton.trick-live{background:#f1e0ff!important;border-color:#b278ab!important}
+/* Desktop: four cells in one row. */
+html .single-screen-game #stage.stage .in-game-actions.has-tricks{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr)!important}
+/* Portrait phones: Yarn · Wait · Tricks, then the bonus row as before. */
+@media(max-width:620px) and (orientation:portrait){
+ html .single-screen-game #stage.stage .in-game-actions.has-tricks{grid-template-columns:1fr 1fr 1fr!important}
+}
+@media(max-height:660px){
+ html.pi-tall:not(.cg-play):not(.cg-embedded) .single-screen-game #stage.stage .in-game-actions.has-tricks{grid-template-columns:1fr 1fr auto auto!important}
+ html.pi-tall:not(.cg-play):not(.cg-embedded) .single-screen-game #stage.stage .in-game-actions #trickButton :is(.trick-word,.trick-fresh){display:none!important}
+}
+/* Short portrait (icon row beside the hint). */
+html.pi-tall.pi-short:not(.cg-play):not(.cg-embedded) .single-screen-game #stage.stage .in-game-actions #trickButton{flex:0 0 auto!important;width:auto!important;height:44px!important;padding:0 6px!important}
+html.pi-tall.pi-short:not(.cg-play):not(.cg-embedded) .single-screen-game #stage.stage .in-game-actions #trickButton :is(.trick-word,.trick-fresh){display:none!important}
+/* Landscape phones (HUD column): Yarn | Wait on top, Bonus | a narrow Tricks cell below, so the column keeps its height. */
+@media(orientation:landscape) and (min-width:500px) and (max-height:500px){
+ html:not(.cg-embedded) .single-screen-game #stage.stage .in-game-actions.has-tricks{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px!important}
+ html:not(.cg-embedded) .single-screen-game #stage.stage .in-game-actions.has-tricks #tool{grid-column:1!important;grid-row:1!important}
+ html:not(.cg-embedded) .single-screen-game #stage.stage .in-game-actions.has-tricks #wait{grid-column:2 / 4!important;grid-row:1!important}
+ html:not(.cg-embedded) .single-screen-game #stage.stage .in-game-actions.has-tricks #bonusQuick{grid-column:1 / 3!important;grid-row:2!important}
+ html:not(.cg-embedded) .single-screen-game #stage.stage .in-game-actions.has-tricks #trickButton{grid-column:3!important;grid-row:2!important;padding:2px!important}
+ html .single-screen-game #stage.stage .in-game-actions #trickButton :is(.trick-word,.trick-fresh){display:none!important}
+}
+/* Very short landscape (pi-squat): two equal columns, Tricks beside the bonus star. */
+html.pi-squat:not(.cg-play):not(.cg-embedded) .single-screen-game #stage .in-game-actions.has-tricks #tool,html.pi-squat:not(.cg-play):not(.cg-embedded) .single-screen-game #stage .in-game-actions.has-tricks #wait,html.pi-squat:not(.cg-play):not(.cg-embedded) .single-screen-game #stage .in-game-actions.has-tricks #bonusQuick,html.pi-squat:not(.cg-play):not(.cg-embedded) .single-screen-game #stage .in-game-actions.has-tricks #trickButton{grid-column:auto!important;grid-row:auto!important}
+html.pi-squat:not(.cg-play):not(.cg-embedded) .single-screen-game #stage .in-game-actions #trickButton{height:44px!important;padding:0 4px!important}
+html.pi-squat:not(.cg-play):not(.cg-embedded) .single-screen-game #stage .in-game-actions #trickButton :is(.trick-word,.trick-fresh){display:none!important}
+/* The chooser: text rows over the top of the board, every control at least 44 px. */
+.single-screen-game .playfield .trick-panel{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:9;box-sizing:border-box;width:min(92%,380px);max-height:calc(100% - 16px);overflow:auto;padding:6px 8px 8px;border:2px solid #b278ab;border-radius:14px;background:#fffaf5;color:#674962;font:800 13px/1.25 Nunito,system-ui,sans-serif;text-align:left}
+.single-screen-game .playfield .trick-panel[hidden]{display:none}
+.single-screen-game .trick-panel .trick-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.single-screen-game .trick-panel .trick-title{font:900 14px/1.2 Nunito,system-ui,sans-serif}
+.single-screen-game .trick-panel .trick-note{display:block;margin:0 0 4px;color:#8a5773;font-size:12px}
+.single-screen-game .trick-panel button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid #d8bee7;border-radius:11px;background:#fff5f1;color:#674962;font:inherit;cursor:pointer;touch-action:manipulation}
+.single-screen-game .trick-panel button:disabled{opacity:.62;cursor:default}
+.single-screen-game .trick-panel button:focus-visible{outline:3px solid #a776a1;outline-offset:2px}
+.single-screen-game .trick-panel .trick-close{width:44px;height:44px;padding:0;font-size:18px}
+.single-screen-game .trick-panel .trick-row{display:flex;gap:6px;margin-top:6px}
+.single-screen-game .trick-panel .trick-use{flex:1 1 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:5px 8px;text-align:left}
+.single-screen-game .trick-panel .trick-use small{font-weight:700;font-size:12px;color:#8a5773}
+.single-screen-game .trick-panel .trick-carry{flex:0 0 auto;padding:0 8px}
+.single-screen-game .trick-panel .trick-carry[aria-pressed="true"]{background:#f1e0ff;border-color:#b278ab}
+html.pi-squat .single-screen-game .playfield .trick-panel,html.pi-tall.pi-short .single-screen-game .playfield .trick-panel{top:4px;padding:4px 6px 6px;font-size:12px}
+html.pi-squat .single-screen-game .trick-panel .trick-use small,html.pi-tall.pi-short .single-screen-game .trick-panel .trick-use small{display:none}

@@ -1040,6 +1040,7 @@ if(equal(p,s.door)){if(s.got>=NEED){finish(true);return}else popup("closed")}
 if(s.mi>=3&&s.got===2&&fishIndex>=0)popup("heat");
  if(s.mi>=2&&s.steps>=s.room.goal&&!s.pressure){s.pressure=true;if(!s.finalAlert)popup("pressure");guardReaction("footsteps",2)}
  if(s.finale&&s.got>=NEED&&!s.finalAlert){s.finalAlert=true;s.alert=4;s.lastSeen={...s.cat};audio("chase");popup("finalAlert");metric("cat_finale_chase",{level:8})}
+if(vipHook("holdOwner",p,leap)===true){syncUI();return}
 if(!s.yarnAnimating)guardMove();s.lightTurns=Math.max(0,s.lightTurns-1);
 if(s.vacuum&&(s.fastVacuum||leap||s.steps%2===0)){const a={x:s.vacuum.x+s.vacuumDir,y:s.vacuum.y};if(!pass(a,true)||equal(a,s.door)||equal(a,s.cat)){s.vacuumDir*=-1}else{s.vacuum=a;if(Math.abs(a.x-s.cat.x)+Math.abs(a.y-s.cat.y)<=3)audio("vacuum")}}
 if(equal(s.cat,s.human))hurt();
@@ -1562,6 +1563,133 @@ $("sound").onclick=()=>{window.MorrowwishAudio?.toggle?.();$("sound").textConten
 window.addEventListener("morrowwish-language-change",e=>{lang=e.detail.lang==="zh"?"zh":"en";translateUI();syncUI();refreshToasts();if(s.done)finishOverlayTranslate()});
 function finishOverlayTranslate(){syncResultActions();renderNewCatUnlocks();$("resultTitle").textContent=resultHeading();$("resultDesc").textContent=resultDescription();renderResultBreakdown();$("resultScore").textContent=resultLine();$("resultStarGuide").textContent=resultStarGuide();if($("resultUnlocks"))$("resultUnlocks").textContent=resultLoot();$("retryResult").textContent=tr("tryAgain");$("nextResult").textContent=nextResultLabel();$("shareResult").textContent=tr("share");$("closeResult").setAttribute("aria-label",lang==="zh"?"关闭结算":"Close results");$("closeResult").title=lang==="zh"?"关闭结算":"Close results"}
 /* ==== VIP module: tricks (猫猫小把戏) — owner: tricks builder ==== */
+// Three once-per-room cat verbs. The player carries two (the loadout, changeable before the first move of a room).
+// Innocent face turns one capture into an "aww"; Loaf hides a still cat unless the owner is adjacent; Zoomies fits two single
+// steps into one owner turn. Never active in the room-1 tutorial. Unlocks live in save.vip.tricks; a rank module may call unlock(id).
+const TRICK_IDS=["face","loaf","zoomies"],TRICK_GLYPH={face:"😇",loaf:"🐈",zoomies:"💨"};
+const TRICK_TX={
+ en:{face:"Innocent face",loaf:"Loaf",zoomies:"Zoomies",faceDesc:"Automatic: your first capture becomes an aww. No heart lost.",loafDesc:"Stay put 1 turn as a cushion. Unseen unless the owner is right beside you.",zoomiesDesc:"Your next 2 steps take 1 owner turn. Corners allowed.",
+  word:"Tricks",title:"Cat tricks · carry 2",swap:"Pick 2 before your first move.",locked:"Loadout locked until the next room.",ready:"Ready",used:"Used",auto:"Auto",notCarried:"Not carried",carry:"Carry",carried:"✓ Carried",close:"Close tricks",
+  loafing:"Loafing",zoomLeft:"{n} left",fresh:"NEW",news:"New cat trick: {name}! Tap 🎭 Tricks to see it.",aww:"Owner: …too cute. Fine.",loafOn:"Loaf: you are a cushion now. Moving ends it.",zoomOn:"Zoomies! Your next 2 steps take only 1 owner turn.",zoomOne:"Zoomies: 1 more step, then the owner moves.",aria:"Cat tricks"},
+ zh:{face:"无辜脸",loaf:"揣手装抱枕",zoomies:"跑酷",faceDesc:"自动：第一次被抓时卖个萌，不扣心。",loafDesc:"原地揣手一回合；主人不贴到身边就看不见你。",zoomiesDesc:"接下来 2 步只算主人 1 回合，可以拐弯。",
+  word:"把戏",title:"猫猫小把戏 · 可带 2 个",swap:"第一步之前可以更换。",locked:"本关已开始，携带的把戏已锁定。",ready:"可用",used:"已用",auto:"自动",notCarried:"未携带",carry:"携带",carried:"✓ 已携带",close:"关闭把戏",
+  loafing:"揣手中",zoomLeft:"还剩 {n} 步",fresh:"新",news:"解锁新把戏：{name}！点「🎭 把戏」查看。",aww:"主人：……好可爱，算了",loafOn:"揣手装抱枕：一动就露馅。",zoomOn:"跑酷！接下来 2 步，主人只走 1 回合。",zoomOne:"跑酷：再走 1 步，主人才会动。",aria:"猫猫小把戏"}
+};
+const trickT=(k,l=lang)=>TRICK_TX[l==="zh"?"zh":"en"][k]||k;
+function trickSave(){
+ if(!save.vip||typeof save.vip!=="object")save.vip={};
+ const t=save.vip.tricks&&typeof save.vip.tricks==="object"?save.vip.tricks:(save.vip.tricks={});
+ const has=(a,id)=>Array.isArray(a)&&a.includes(id);
+ t.unlocked=TRICK_IDS.filter(id=>has(t.unlocked,id));t.seen=TRICK_IDS.filter(id=>has(t.seen,id));
+ const lo=(Array.isArray(t.loadout)?t.loadout:[]).filter((id,i,a)=>t.unlocked.includes(id)&&a.indexOf(id)===i).slice(0,2);
+ for(const id of t.unlocked)if(lo.length<2&&!lo.includes(id))lo.push(id);
+ t.loadout=lo;return t;
+}
+function trickUnlock(id){if(!TRICK_IDS.includes(id))return false;const t=trickSave();if(!t.unlocked.includes(id)){t.unlocked.push(id);trickSave();saveGame()}return true}
+function trickActive(){return !!s&&!!s.tricks&&!(!daily&&s.index===0)&&!firstHeistActive()}
+const trickCarried=id=>trickActive()&&trickSave().loadout.includes(id);
+const trickReady=id=>trickCarried(id)&&!s.tricks.used[id];
+const trickLoafing=()=>!!s?.tricks?.loafAt&&equal(s.cat,s.tricks.loafAt);
+function trickState(id){if(!trickCarried(id))return trickT("notCarried");if(id==="zoomies"&&s.tricks.zoom>0)return trickT("zoomLeft").replace("{n}",s.tricks.zoom);if(id==="loaf"&&trickLoafing())return trickT("loafing");if(s.tricks.used[id])return trickT("used");return id==="face"?trickT("auto")+" · "+trickT("ready"):trickT("ready")}
+function trickRows(){return trickActive()?trickSave().unlocked.map(id=>TRICK_GLYPH[id]+" "+trickT(id)+" · "+trickState(id)):[]}
+const trickSwapOpen=()=>trickActive()&&!s.started&&!s.done&&!Object.keys(s.tricks.used).length&&trickSave().unlocked.length>2;
+function trickCarry(id){
+ if(!trickSwapOpen()||!trickSave().unlocked.includes(id))return false;
+ const t=trickSave();if(!t.loadout.includes(id)){t.loadout=t.loadout.length<2?[...t.loadout,id]:[t.loadout[1],id];saveGame()}
+ syncUI();return true;
+}
+function trickUse(id){
+ if(!s||s.done||menuOpen||aimingYarn||s.yarnAnimating||id==="face"||!trickReady(id))return false;
+ trickPanelOpen=false;
+ if(id==="loaf"){s.tricks.used.loaf=true;s.tricks.zoom=0;s.tricks.loafAt={...s.cat};waitTurn();if(!s.done&&s.exposure===0)popup(trickT("loafOn"));syncUI();return true}
+ s.tricks.used.zoomies=true;s.tricks.zoom=2;pounceAim=false;stopWalking();clearFlash();audio("pickup");popup(trickT("zoomOn"));syncUI();return true;
+}
+vipOn("roomStart",()=>{
+ s.tricks={used:{},loafAt:null,zoom:0,news:null};trickPanelOpen=false;
+ const want={face:save.unlocked>=1||(!daily&&s.index>=1),loaf:save.unlocked>=2,zoomies:save.unlocked>=4};
+ for(const id of TRICK_IDS)if(want[id])trickUnlock(id);
+ if(!trickActive())return;
+ const t=trickSave(),fresh=t.unlocked.filter(id=>!t.seen.includes(id));
+ if(fresh.length){t.seen=TRICK_IDS.filter(id=>t.seen.includes(id)||fresh.includes(id));saveGame();s.tricks.news=fresh;popup(trickNews())}
+});
+const trickNews=()=>trickT("news").replace("{name}",s.tricks.news.map(id=>trickT(id)).join(" / "));
+// A still, loafing cat is hidden from everyone farther than one tile.
+vipOn("visible",p=>{if(trickLoafing()&&equal(p,s.cat)&&trickActive()&&ownerDistance(p)>1)return false});
+// Innocent face: the first capture of the room becomes an aww. The owner pauses one turn; nothing is lost.
+vipOn("beforeHurt",()=>{
+ if(!s?.tricks)return;s.tricks.loafAt=null;
+ if(s.done||!trickReady("face"))return;
+ s.tricks.used.face=true;stopWalking();stopYarnChase();
+ if(equal(s.cat,s.human)){
+  if(s.humanFrom&&!equal(s.humanFrom,s.cat)&&pass(s.humanFrom,true))s.human={...s.humanFrom};
+  else{const back=[s.catFrom,...neighbors(s.cat)].find(q=>q&&!equal(q,s.cat)&&pass(q));if(back){s.catFrom={...back};s.cat={...back};s.movedAt=performance.now()}}
+ }
+ s.humanFrom={...s.human};s.humanMovedAt=performance.now();
+ s.exposure=0;s.dangerActive=false;s.noise=null;s.yarnDestination=null;s.alert=0;s.lastSeen=null;s.searchTurns=0;s.routePause=null;
+ s.distractionTurns=1;s.guardMode="distracted";s.guardTarget={...s.human};s.reaction="";
+ audio("meow");throwStars(s.cat,"#ffd78a");popup(trickT("aww"));
+ vipHook("suspicion",35);
+ return true;
+});
+// Zoomies: moveTo asks after every step; the first armed single step holds the owner, the second gives the owner its turn.
+vipOn("holdOwner",(p,leap)=>{if(!s?.tricks)return;s.tricks.loafAt=null;if(leap||!(s.tricks.zoom>0)||!trickActive())return;s.tricks.zoom--;if(s.tricks.zoom>0)return true});
+// UI: one "🎭 Tricks" button in the action row (beside Wait) opens a small chooser over the top of the board.
+let trickBtn=null,trickRowEl=null,trickPanel=null,trickPanelOpen=false,trickPanelSteps=0;
+function trickEl(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function trickBuild(){
+ if(trickBtn)return;
+ trickBtn=trickEl("button","trick-button");trickBtn.id="trickButton";trickBtn.type="button";trickBtn.hidden=true;
+ trickBtn.onclick=()=>{if(!trickActive()||s.done)return;trickPanelOpen=!trickPanelOpen;trickPanelSteps=s.steps;trickRender()};
+ trickPanel=trickEl("div","trick-panel");trickPanel.id="trickPanel";trickPanel.hidden=true;trickPanel.setAttribute("role","group");
+ const wait=$("wait");trickRowEl=wait?.parentElement||document.querySelector(".in-game-actions");
+ if(trickRowEl?.insertBefore)trickRowEl.insertBefore(trickBtn,wait?.nextSibling||null);
+ const field=$("playfield");if(field?.appendChild)field.appendChild(trickPanel);
+}
+function trickButtonLabel(){
+ const live=s.tricks.zoom>0?"zoomies":trickLoafing()?"loaf":null;
+ const icon=live?TRICK_GLYPH[live]+" ":"🎭 ",word=live?(live==="loaf"?trickT("loafing"):trickT("zoomies"))+" ":trickT("word")+" ";
+ const count=live==="zoomies"?String(s.tricks.zoom):live?"":String(trickSave().loadout.filter(id=>!s.tricks.used[id]).length);
+ const fresh=s.tricks.news&&!s.started?" · "+trickT("fresh"):"";
+ return [icon,word,count,fresh];
+}
+function trickRender(){
+ trickBuild();
+ const on=trickActive()&&trickSave().unlocked.length>0;
+ trickBtn.hidden=!on;trickRowEl?.classList?.toggle("has-tricks",on);
+ if(!on||s.done||aimingYarn||pounceAim||menuOpen||s.steps!==trickPanelSteps)trickPanelOpen=false;
+ if(!on){trickPanel.hidden=true;return}
+ const [icon,word,count,fresh]=trickButtonLabel();
+ if(trickBtn.replaceChildren)trickBtn.replaceChildren(icon,trickEl("span","trick-word",word),count,trickEl("span","trick-fresh",fresh));else trickBtn.textContent=icon+word+count+fresh;
+ trickBtn.disabled=!!s.done;trickBtn.classList.toggle("trick-live",s.tricks.zoom>0||trickLoafing());
+ trickBtn.setAttribute("aria-expanded",String(trickPanelOpen));trickBtn.setAttribute("aria-controls","trickPanel");
+ trickBtn.setAttribute("aria-label",trickT("aria")+": "+trickRows().join(", "));trickBtn.title=trickT("aria");
+ trickPanel.hidden=!trickPanelOpen;
+ if(!trickPanelOpen)return;
+ trickPanel.setAttribute("aria-label",trickT("aria"));
+ if(trickPanel.replaceChildren)trickPanel.replaceChildren();else trickPanel.textContent="";
+ const head=trickEl("div","trick-head"),close=trickEl("button","trick-close","✕");
+ close.type="button";close.setAttribute("aria-label",trickT("close"));close.title=trickT("close");close.onclick=()=>{trickPanelOpen=false;trickRender()};
+ head.appendChild(trickEl("strong","trick-title",trickT("title")));head.appendChild(close);trickPanel.appendChild(head);
+ const swap=trickSwapOpen(),note=swap?trickT("swap"):s.started&&trickSave().unlocked.length>2?trickT("locked"):"";
+ if(note)trickPanel.appendChild(trickEl("small","trick-note",note));
+ const lo=trickSave().loadout;
+ for(const id of trickSave().unlocked){
+  const row=trickEl("div","trick-row"),use=trickEl("button","trick-use");use.type="button";
+  use.appendChild(trickEl("strong","",TRICK_GLYPH[id]+" "+trickT(id)+" · "+trickState(id)));use.appendChild(trickEl("small","",trickT(id+"Desc")));
+  use.disabled=id==="face"||!trickReady(id)||!!s.done;use.onclick=()=>trickUse(id);row.appendChild(use);
+  if(swap){const on=lo.includes(id),b=trickEl("button","trick-carry",trickT(on?"carried":"carry"));b.type="button";b.setAttribute("aria-pressed",String(on));b.onclick=()=>trickCarry(id);row.appendChild(b)}
+  trickPanel.appendChild(row);
+ }
+}
+vipOn("ui",()=>{
+ trickRender();if(!trickActive())return;
+ const msg=s.tricks.news&&!s.started?trickNews():s.tricks.zoom===2?trickT("zoomOn"):s.tricks.zoom===1?trickT("zoomOne"):trickLoafing()?trickT("loafOn"):null;
+ if(msg&&currentToastKey===null&&!(s.exposure>0&&visible()))placeHint(msg,msg,false);
+});
+trickBuild();
+VIPT.tricks={ids:TRICK_IDS,unlock:trickUnlock,unlocked:()=>[...trickSave().unlocked],loadout:()=>[...trickSave().loadout],carry:trickCarry,use:trickUse,
+ state:()=>({active:trickActive(),used:{face:!!s?.tricks?.used.face,loaf:!!s?.tricks?.used.loaf,zoomies:!!s?.tricks?.used.zoomies},zoom:s?.tricks?.zoom||0,loafing:trickLoafing(),news:s?.tricks?.news?[...s.tricks.news]:null}),
+ label:(id,l)=>trickT(id,l),rows:trickRows,visibleNow:()=>visible(),strings:()=>({en:{...TRICK_TX.en},zh:{...TRICK_TX.zh}}),get button(){trickBuild();return trickBtn},get panel(){trickBuild();return trickPanel}};
 
 /* ==== end tricks ==== */
 // ----
