@@ -64,7 +64,7 @@ const STEP=1/60,DEG=Math.PI/180;
 const TX={
 en:{coach:"Drag to sneak · Let go to act innocent",goal:"3 fish + {pts} points open the cat flap",
  hint_vacuum:"The vacuum's hum hides a crash next to it. Don't bump it!",hint_nap:"The owner is napping. A crash, or brushing past, wakes them.",
- hint_creak:"Creaky boards (~) are heard every time. Find a silent route.",hintDay2:"Day 2: the owner is warier and quicker, and runs the route backwards.",innocent:"innocent",inTheAct:"Caught in the act!",strike:"Once more and you're caught!",evidence:"Right next to the mess!",score:"Score",suspicion:"Suspicion",time:"Time",
+ hint_creak:"Creaky boards (~) are heard every time. Find a silent route.",hintDay2:"Day 2: the owner is warier and quicker, and runs the route backwards.",innocent:"innocent",holdStill:"Hold still…",letGo:"Let go!",inTheAct:"Caught in the act!",strike:"Once more and you're caught!",evidence:"Right next to the mess!",score:"Score",suspicion:"Suspicion",time:"Time",
  menu:"Menu",resume:"Resume",restart:"Restart room",classic:"Classic version",retry:"Retry",back:"← Morrow Wish",soundOn:"Sound: On",soundOff:"Sound: Off",
  rule1:"Drag, or use the arrow keys, to sneak.",rule2:"Seen? Let go within 0.6 s and keep still, or you're caught in the act.",rule3:"Steal 3 fish and make enough mischief for a star, then leave by the cat flap (×1.5) once the owner is calm. Take and break everything for a time bonus.",
  titleEscape:"Clean getaway!",titleSlip:"Out the cat flap!",titleBarely:"Got away… barely",flapLocked:"3 fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",flapScore:"Not enough mischief: {n} more points",goalFish:"Fish {n}/{need}",goalPts:"Need {n} pts",goalOpen:"Flap open",goalAria:"Cat flap: {t}",flapTrust:"Caught in the act: act innocent in front of the owner first",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",tipMoving:"Tip: let go the moment the cone reaches you. Moving in view twice is out.",tipSitting:"Tip: sitting in view still adds suspicion. Hide in the box, or wait out of the cone.",tipEvidence:"Tip: don't freeze next to something you just broke. Knock it, then slip away.",tipTime:"Tip: the clock starts at your first move. Leave by the flap before it runs out.",day:"Day {n}",next:"Next room",locked:"Locked",wake:"The owner woke up!",bump:"Bump! The vacuum",hummed:"The vacuum covered that",creak:"CREAK!",
@@ -74,7 +74,7 @@ en:{coach:"Drag to sneak · Let go to act innocent",goal:"3 fish + {pts} points 
  brokenVase:"broken vase",vase:"vase",fishN:"fish",box:"box",sofa:"sofa",counter:"counter",door:"cat flap"},
 zh:{coach:"拖动潜行 · 松手装无辜",goal:"3 条鱼 + {pts} 分打开猫门",
  hint_vacuum:"扫地机的嗡嗡声能盖住旁边的摔碎声。别撞到它！",hint_nap:"主人在打盹。东西摔碎或从身边擦过都会吵醒主人。",
- hint_creak:"嘎吱地板（~）每次踩到都会被听见。找条安静路线。",hintDay2:"第 2 天：主人更警觉、更快，家务路线也反过来了。",innocent:"无辜",inTheAct:"当场被抓！",strike:"再被抓现行一次就完了！",evidence:"就在案发现场旁边！",score:"得分",suspicion:"怀疑",time:"时间",
+ hint_creak:"嘎吱地板（~）每次踩到都会被听见。找条安静路线。",hintDay2:"第 2 天：主人更警觉、更快，家务路线也反过来了。",innocent:"无辜",holdStill:"别动…",letGo:"快松手！",inTheAct:"当场被抓！",strike:"再被抓现行一次就完了！",evidence:"就在案发现场旁边！",score:"得分",suspicion:"怀疑",time:"时间",
  menu:"菜单",resume:"继续",restart:"重新开始",classic:"经典版",retry:"再来一次",back:"← Morrow Wish 首页",soundOn:"音效：开",soundOff:"音效：关",
  rule1:"拖动或用方向键潜行。",rule2:"被看见？0.6 秒内松手并保持不动，否则当场被抓。",rule3:"偷 3 条鱼、捣乱到够一颗星，等主人不起疑时从猫门离开（×1.5）。全部偷光、打碎还有时间奖励。",
  titleEscape:"完美开溜！",titleSlip:"从猫门溜走！",titleBarely:"险险溜走…",flapLocked:"偷到 3 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",flapScore:"捣乱还不够：还差 {n} 分",goalFish:"鱼 {n}/{need}",goalPts:"还差 {n} 分",goalOpen:"猫门开了",goalAria:"猫门：{t}",flapTrust:"刚被抓现行：先在主人面前装一次无辜",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",tipMoving:"提示：视野一扫到你就松手。走动时被抓现行两次就出局。",tipSitting:"提示：在视野里坐着也会慢慢加怀疑。躲进纸箱，或在视野外等一等。",tipEvidence:"提示：别在刚打碎的东西旁边装乖。扒下去就赶紧溜。",tipTime:"提示：第一次移动时开始计时。在倒计时结束前从猫门离开。",day:"第 {n} 天",next:"下一个房间",locked:"未解锁",wake:"主人醒了！",bump:"砰！撞到扫地机",hummed:"扫地机的声音盖过去了",creak:"嘎吱！",
@@ -473,7 +473,7 @@ function frame(time){
  if(MIR)catDraw(Math.max(lo,Math.min(804,catX+d)),catY,ct);else catDraw(catX,Math.max(lo,Math.min(552,catY+d)),ct);
  if(hidden(ca)){const t=tileOf(ca);scr((t.x+.5)*T,(t.y+.5)*T,(sx,sy)=>{round(sx-27,sy+3,54,27,5,"#e2b380");label("♡",sx,sy+25,"19px system-ui","#c18395")})}}
  if(!s.done&&s.seen&&!sit||(!s.done&&s.time-s.bang<.5))boardLabel("!",...off(catX,catY,0,-62),"bold 38px Fredoka,system-ui","#e76e7a");
- if(!s.done&&s.seen&&sit)scr(catX,catY,(sx,sy,w,h)=>guideTagAt(sx,sy,w,h,tr("innocent"),-96,"#674962"));
+ {const k=catTag(sit);if(k)scr(catX,catY,(sx,sy,w,h)=>guideTagAt(sx,sy,w,h,tr(k),-96,k==="innocent"?"#674962":"#c4475a"))}
  for(const p of s.pops)boardLabel(p.text,...off(p.x*T,p.y*T,0,-30-p.t*30),"bold 22px Fredoka,Nunito,system-ui",p.col);
  for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=MIR?p.dy:p.dx;p.y+=MIR?p.dx:p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}
 }
@@ -483,6 +483,9 @@ let menuOpen=false,hudCache={};
 function setText(id,v){if(hudCache[id]===v)return;hudCache[id]=v;const el=$(id);if(el)el.textContent=v}
 // The exit condition, always in the HUD: fish until 3, then the points still missing, then "Flap open" (green).
 function goalText(){const short=shortBy();return s.got<CFG.need?tr("goalFish",{n:s.got,need:CFG.need}):short?tr("goalPts",{n:short}):tr("goalOpen")}
+// The tag over the cat. While a sighting is pending it says what clears it: "Let go!" while moving, then "Hold still…" for the
+// sitHold seconds the cat must stay put; once cleared (and still watched) it reads "innocent".
+function catTag(sit){if(!s||s.done)return null;if(s.pending!==null)return sit?"holdStill":"letGo";return s.seen&&sit?"innocent":null}
 function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalText();if(hudCache.goal!==g){hudCache.goal=g;setText("hudGoal",g);$("hudGoal")?.setAttribute?.("aria-label",tr("goalAria",{t:g}));$("hudGoal")?.classList?.toggle?.("open",s.got>=CFG.need&&!shortBy())}}setText("hudCombo","×"+s.combo);setText("hudTime",clock(CFG.time-s.time));
  const f=$("suspFill"),w=Math.round(s.susp)+"%";if(f&&hudCache.susp!==w){hudCache.susp=w;f.style.width=w;$("susp")?.setAttribute?.("aria-valuenow",String(Math.round(s.susp)))}
  const hot=s.seen?"1":"0";if(hudCache.hot!==hot){hudCache.hot=hot;$("susp")?.classList?.toggle?.("seen",s.seen)}
@@ -544,7 +547,7 @@ function tick(now){if(lastT===null)lastT=now;const dt=Math.min(.1,Math.max(0,(no
  if(!paused()){acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP}}else acc=0;draw(now);hud();requestAnimationFrame(tick)}
 fresh();translateUI();
 // Deterministic test seam: step(dt) advances in fixed 1/60 s steps, exactly like the live loop.
-window.__PAWSIBLY_TEST__={getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);hud();return s},input:act,rooms:ROOMS,
+window.__PAWSIBLY_TEST__={getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);hud();return s},catTag:()=>catTag(innocent()||!!(s&&s.done)),input:act,rooms:ROOMS,
  get room(){return ROOM},get chores(){return CHORES},get stage(){return STAGE},stages:STAGES,goStage,unlocked,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues(),
  audio:{state:()=>paw.state(),count:()=>({...paw.count}),render:type=>paw.render(type)}};
 requestAnimationFrame(tick);

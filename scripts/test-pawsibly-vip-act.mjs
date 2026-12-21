@@ -169,6 +169,13 @@ check('a flick is not innocence: a 0.1 s lift then moving on is a strike; the si
  const k=boot();const u=k.s();start(k);pin(k,2.5,0.5,0);place(k,4.5,0.5);k.test.input.drag(6.5,0.5);k.test.step(.5);k.test.input.release();k.test.step(.2);k.test.input.drag(6.5,0.5);k.test.step(.05);
  assert.equal(u.strikes,1,'sat only 0.2 s, moved after the grace: struck');
 });
+check('the 0.3 s sit is visible: a pending sighting tags the cat "Let go!" while moving, "Hold still…" while sitting, then "innocent"',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);assert.equal(g.test.catTag(),null,'unseen: no tag');
+ g.test.input.drag(6.5,0.5);g.test.step(.2);assert.notEqual(s.pending,null);assert.equal(g.test.catTag(),'letGo');
+ g.test.input.release();g.test.step(.1);assert.notEqual(s.pending,null,'0.1 s sat: still pending');assert.equal(g.test.catTag(),'holdStill');
+ assert.equal(g.test.strings.en.holdStill,'Hold still…');assert.equal(g.test.strings.zh.holdStill,'别动…');assert.equal(g.test.strings.zh.letGo,'快松手！');
+ g.test.step(.25);assert.equal(s.pending,null,'cleared after 0.3 s');assert.equal(g.test.catTag(),'innocent');
+});
 check('after a strike the flap opens only once the owner believes the cat again (seen sitting through a doubt)',()=>{
  const g=boot();const s=g.s();start(g);const C=g.test.cfg;s.got=3;s.score=1600;s.strikes=1;s.trusted=false;s.susp=0;pin(g,0.5,0.5,180);place(g,9.5,6.5);g.test.step(.5);
  assert.equal(s.done,false,'struck: shut even when calm');assert.ok(s.pops.some(p=>p.text==='Caught in the act: act innocent in front of the owner first'));
