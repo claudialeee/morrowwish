@@ -2770,6 +2770,7 @@ const UI = {
     const bells=document.createElement('span');bells.className='cb-prep-bells';bells.setAttribute('aria-label',(en?'Best bell rating: ':'最佳星铃评价：')+best+'/3');bells.textContent='●'.repeat(best)+'○'.repeat(3-best);
     const tip=document.createElement('span');const key=window.__game?.isTouch?'':(en?' (G)':'（G 键）');tip.textContent=en?'Ring the Starbell'+key+' on the guardian\'s second chime to cancel its attack. Cracked bells must be dodged.':'守卫第二声铃响时敲响星铃'+key+'可抵消攻击；裂铃只能闪避。';
     echo.append(bells,tip);mode.before(echo);
+    const tones=window.StarbellBellTones?.prepRow?.(opts,en);if(tones)echo.after(tones);
     const more=document.createElement('details');more.className='prep-advanced prep-guardian-more';more.id='bp-guardian-more';
     more.innerHTML='<summary><strong>'+(en?'Team and skills':'队伍与技能')+'</strong><span>'+(en?'More':'更多')+'</span></summary>';
     for(const el of [...mode.parentElement.querySelectorAll(':scope > #bp-duo-hint, :scope > #battle-team-details, :scope > .prebattle-quick-select, :scope > #battle-prep-skills')])more.append(el);

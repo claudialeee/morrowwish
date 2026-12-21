@@ -1,5 +1,6 @@
 import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-5";
 import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-5";
+import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-5";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
 import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-5";
 import {activateCompanionTalents} from "./companion-talents.mjs";
@@ -174,6 +175,7 @@ function install(){
  if(!BP||!GP||window.CatBondRegionalArt)return;
  installBellTalents(BP);
  loadArt();
+ installBellTones(BP);
  const ruinsTask={id:"postgame:ruins",operation:"postgame:ruins-victory"};
  function ruinsAvailable(game){
   const v=window.CatBondResonance?.view(),pos=window.State.S.resonanceExploration?.positions?.starfall;
@@ -330,7 +332,7 @@ function install(){
  function echoJudge(b,r,delta){
   const x=r.cast.echo,s=echoState(b);x.done=x.judged=true;x.tap=null;s.last=Math.round(delta);
   const early=x.decoy?Math.min(DECOY_EARLY,echoWindow(b,false)):echoWindow(b,false);
-  if(delta>=-early&&delta<=echoWindow(b)){const perfect=Math.abs(delta)<=PERFECT*(s.assist?2:1);if(perfect&&s.stolen)stolenNote(b,-1);echoHit(b,r,perfect);return;}
+  if(delta>=-early&&delta<=echoWindow(b)){const perfect=Math.abs(delta)<=PERFECT*(s.assist?2:1);if(perfect&&s.stolen)stolenNote(b,-1);if(x.decoy)window.StarbellBellTones?.onDecoySkip?.(b,r);echoHit(b,r,perfect);return;}
   if(x.decoy&&delta<-early&&delta>-Infinity&&mockPhase(b)>=2)stolenNote(b,1);
   s.chain=0;s.misses++;echoFlash(b,delta<0?"early":delta>echoWindow(b)?"late":"miss");chime("c5",{rate:.71,volume:.45,cracked:true});
   if(!s.assist&&s.misses>=2){s.assist=true;}
@@ -343,7 +345,7 @@ function install(){
   if(perfect&&e)b.hurtEnemy(e,e.maxhp*bellTalents.perfectPct(b),e.x,e.y,true);
   r.cast=null;r.next=(r.balance?.period??r.kit.period)*(master&&e?.element==="dark"?.82:1);
   if(r.balance)r.recoveryUntil=b.t+3.2;
-  b.gainUlt(10+bellTalents.echoUlt(b));applyRegionalKeepsake(b,window.State.S,"evade");bellTalents.onEcho(b,r,perfect,e);
+  b.gainUlt(10+bellTalents.echoUlt(b));applyRegionalKeepsake(b,window.State.S,"evade");bellTalents.onEcho(b,r,perfect,e);window.StarbellBellTones?.onEcho?.(b,r,perfect,e);
   chime("e5",{rate:echoPitch[r.region]||1});
   for(const f of living(b))b.vfx.ring(f.x,f.y,{r0:14,vr:200,life:.6,color:"#f3dc9a",width:4});
   if(e)b.vfx.ring(e.x,e.y,{r0:20,vr:260,life:.7,color:"#f3dc9a",width:perfect?7:5});
@@ -571,6 +573,7 @@ function install(){
    mount(game,b);game.updateBattleUI?.();if(balance.pressure)notice(b,"古铃回响会持续消耗体力，抓住破绽尽快反击！","Lingering echoes wear down your team; counter during openings!");else if(d.clue)notice(b,...d.clue);
   }});return true;
  }
+   startBellTones(b);
  window.addEventListener("cat-bond-resonance-battle-request",event=>{const x=event.detail,d=storyEcho[x?.region];if(d&&x.sceneId===d.scene&&x.operation===d.op&&!prepareLibrary(window.__game,x.region))window.__game?.toast?.({zh:"先走到守卫跟前吧。",en:"Walk up to the guardian first."});});
  function showLibraryResult(game,owner,recovery,outcome,region="library",encounter={}){
   const ui=window.UI;if(!ui?.panel||window.State.S!==owner)return;
