@@ -173,6 +173,25 @@ await check('Mercy carries over Continue: each lost try at the same verse passes
  e=await run();assert.equal(e.calls[0].mercy,3,'in-duel retries count too');e.calls[0].onEnd({win:true,mercy:3,bells:1,stats:{},elapsed:5});
  assert.equal(e.calls[1].mercy,0,'the next verse starts without mercy');assert.equal(D.mercyFor(S,'guardian:forge#0'),0,'a win clears it');
 });
+await check('Reload mid-fight keeps won verses and mercy: both are in the save and written at once.',async()=>{
+ let S={},saves=0;const mk=()=>battleStub({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false},regionalCombat:{region:'harbor'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ const run=async()=>{const e=fakeEngine(),b=mk();D.holdBattle(b);const plan=await D.runBattleDuel({battle:b},b,{getEngine:async()=>e,host:()=>null,State:{S,save(){saves++;}}});return {e,plan};};
+ let {e}=await run();e.calls[0].onEnd({win:true,bells:3,stats:{perfect:5,fakesHit:0},chordAt:[2],elapsed:10});
+ assert.equal(saves,1,'a won verse is saved before the next one starts');
+ e.calls[1].onEnd({win:true,bells:2,stats:{perfect:4},chordAt:[1],elapsed:9});assert.equal(saves,2);
+ // Reload during verse 3: the page dies, the save is read back from JSON.
+ S=JSON.parse(JSON.stringify(S));
+ let r=await run();assert.equal(r.plan.resumedAt,2,'starts at verse 3 after a reload');assert.equal(r.e.calls[0].tier,3);
+ r.e.calls[0].onEnd({win:false,mercy:0,bells:0,stats:{miss:9},elapsed:6});assert.ok(saves>=3,'a loss is saved');
+ S=JSON.parse(JSON.stringify(S));
+ r=await run();assert.equal(r.plan.resumedAt,2);assert.equal(r.e.calls[0].mercy,1,'mercy survives a reload');
+ r.e.calls[0].onEnd({win:true,mercy:1,bells:1,stats:{perfect:6},chordAt:[],elapsed:8});
+ assert.equal(D.verseResume(S,'guardian:harbor',[1,2,3]),null,'a full win clears the resume point');assert.equal(D.mercyFor(S,'guardian:harbor#2'),0);
+ assert.deepEqual(S.vipDuels.resume,{});assert.deepEqual(S.vipDuels.mercy,{});
+ // A broken stored point is ignored, never trusted.
+ const B={vipDuels:{v:1,won:{},bells:{},resume:{'guardian:harbor':{i:2,parts:[{}],verses:'1>2>3'}},mercy:{'guardian:harbor#0':'x'}}};
+ assert.equal(D.verseResume(B,'guardian:harbor',[1,2,3]),null);assert.equal(D.mercyFor(B,'guardian:harbor#0'),0);
+});
 await check('Engine is looked up at call time from window.StarbellRingBack first.',async()=>{
  const eng=fakeEngine();globalThis.StarbellRingBack=eng;assert.equal(await D.loadEngine(),eng);delete globalThis.StarbellRingBack;
  globalThis.StarbellBellTones={equipped:()=>['tide','root','gale']};assert.deepEqual(D.loadout(),['tide','root']);delete globalThis.StarbellBellTones;

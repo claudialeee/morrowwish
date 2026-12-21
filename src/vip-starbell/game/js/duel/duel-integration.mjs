@@ -78,18 +78,19 @@ export function verseFoe(foe,tier,i,n){
  const name=Array.isArray(foe?.name)?foe.name:[String(foe?.name||""),String(foe?.name||"")];
  return {...foe,name:[name[0]+" · 第 "+(i+1)+"/"+n+" 场",name[1]+" · duel "+(i+1)+" of "+n],hp:VERSE_HP[tier]};
 }
-// Won verses stay won: if a player loses verse 2 or 3 and presses Continue, the next try at that guardian starts at the
-// lost verse (memory only, per save object; nothing is written to the save). A full win clears it.
-const verseProgress=new WeakMap();
-export function verseResume(S,key,verses){const r=S&&typeof S==="object"?verseProgress.get(S)?.[key]:null;
- return r&&r.verses===verses.join(">")&&r.i>0&&r.i<verses.length?{i:r.i,parts:r.parts.slice()}:null;}
-function keepVerses(S,key,verses,i,parts){if(!S||typeof S!=="object")return;let m=verseProgress.get(S);if(!m){m={};verseProgress.set(S,m);}
- if(i>0&&i<verses.length)m[key]={i,parts:parts.slice(),verses:verses.join(">")};else delete m[key];}
-// Mercy carries over a Continue: losses in a row on the same fight (and verse) lower its miss damage next time
-// (ring-back opts.mercy). Memory only, per save object. A win clears it.
-const mercyLosses=new WeakMap();
-export function mercyFor(S,key){return S&&typeof S==="object"?(mercyLosses.get(S)?.[key]|0):0;}
-function setMercy(S,key,n){if(!S||typeof S!=="object")return;let m=mercyLosses.get(S);if(!m){m={};mercyLosses.set(S,m);}if(n>0)m[key]=Math.min(9,n);else delete m[key];}
+// Won verses stay won: if a player loses verse 2 or 3 and presses Continue, or reloads mid-fight, the next try at
+// that guardian starts at the lost verse. Kept in the save (S.vipDuels.resume) so a reload keeps it; a full win clears it.
+const peek=(S,name)=>{const d=S&&typeof S==="object"?S.vipDuels:null,m=d&&typeof d==="object"?d[name]:null;return m&&typeof m==="object"&&!Array.isArray(m)?m:null;};
+const slot=(S,name)=>{const d=duelState(S);if(!d)return null;if(!peek(S,name))d[name]={};return d[name];};
+const keepPart=r=>({win:!!r?.win,mercy:r?.mercy|0,bells:clampBells(r?.bells),stats:Object.fromEntries(Object.entries(r?.stats&&typeof r.stats==="object"?r.stats:{}).filter(([,v])=>typeof v==="number")),
+ chordAt:Array.isArray(r?.chordAt)?r.chordAt.filter(n=>typeof n==="number"):[],elapsed:Number(r?.elapsed)||0});
+export function verseResume(S,key,verses){const r=peek(S,"resume")?.[key];
+ return r&&typeof r==="object"&&r.verses===verses.join(">")&&Number.isInteger(r.i)&&r.i>0&&r.i<verses.length&&Array.isArray(r.parts)&&r.parts.length===r.i?{i:r.i,parts:r.parts.map(keepPart)}:null;}
+function keepVerses(S,key,verses,i,parts){if(i>0&&i<verses.length){const m=slot(S,"resume");if(m)m[key]={i,parts:parts.map(keepPart),verses:verses.join(">")};}else{const m=peek(S,"resume");if(m)delete m[key];}}
+// Mercy carries over a Continue and a reload: losses in a row on the same fight (and verse) lower its miss damage next
+// time (ring-back opts.mercy). Kept in the save (S.vipDuels.mercy). A win clears it.
+export function mercyFor(S,key){return Math.min(9,Math.max(0,peek(S,"mercy")?.[key]|0));}
+function setMercy(S,key,n){if(n>0){const m=slot(S,"mercy");if(m)m[key]=Math.min(9,n);}else{const m=peek(S,"mercy");if(m)delete m[key];}}
 export function mergeVerses(parts){
  const stats={};let t0=0;const chordAt=[];
  for(const r of parts){for(const [k,v] of Object.entries(r?.stats||{}))if(typeof v==="number")stats[k]=(stats[k]||0)+v;
@@ -251,13 +252,16 @@ export async function runBattleDuel(game,b,deps){
  const verses=Array.isArray(plan.verses)&&plan.verses.length?plan.verses:[plan.tier];
  const resume=verses.length>1?verseResume(S,plan.key,verses):null,first=resume?.i||0,parts=resume?.parts||[];
  if(resume)plan.resumedAt=first;
+ // Verse progress and mercy are in the save: write them now, so a reload mid-fight keeps them (a full win saves in onEnd).
+ const persist=()=>{if(deps.State?.S===S)try{deps.State.save?.();}catch{}};
  const startVerse=i=>{const tier=verses[i];
   const mk=plan.key+"#"+i;
   return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,mercy:mercyFor(S,mk),...extra,
    onEnd:res=>{if(ended)return;parts.push(res||{});
     if(res?.win)setMercy(S,mk,0);else if(!res?.skipped)setMercy(S,mk,(Number(res?.mercy)|0)+1);
-    if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}
+    if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);persist();try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}
     if(res?.win&&verses.length>1)keepVerses(S,plan.key,verses,0,[]);
+    if(!res?.win)persist();
     onEnd(verses.length>1?mergeVerses(parts):res);}});};
  try{ctl=b.__duelCtl=startVerse(first);}
  catch(e){console.error("Ring Back duel failed to start; playing the arena fight",e);return bail();}
