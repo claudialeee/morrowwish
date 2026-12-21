@@ -65,6 +65,7 @@ const T={
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
+  jStory:{en:'story {n}/{m}',zh:'故事 {n}/{m}'},
   newWay:{en:'new way',zh:'新的小路'},
   tagTill:{en:'till {h}',zh:'到 {h}'},tagQuest:{en:'for {p}',zh:'带给{p}'},tagWho:{en:'{p} is there',zh:'{p}在那儿'},tagNew:{en:'new',zh:'没见过'},
   steerSoon:{en:'here, soon',zh:'就在这儿，快了'},steerHere:{en:'right here',zh:'就在这儿'},
@@ -540,6 +541,7 @@ function updateHUD(){
   const h=document.querySelector('.nz-hud');if(!h)return;const v=vw(),c=S.ctx||{};
   const set=(sel,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=h.querySelector(sel);if(e&&e.textContent!==txt)e.textContent=txt};
   set('.nz-clock-g',clockGlyph(v.t));set('.nz-clock-t',hm(v.t));
+  {const q=v.raw&&v.raw.quest,ql=q&&q.state==='open'?storyCall('questLine',q):null;set('.nz-quest',ql?tr(ql):'')}
   set('.nz-ff',v.gazing&&!v.moving?'⏩×'+(ST.GAZE_BLANKET&&arr(P.gear).includes('blanket')?ST.GAZE_BLANKET:arr(P.gear).includes('blanket')?9:ST.GAZE||6):'');
   set('.nz-pts','★ '+Math.round(v.points));{const sv=v.savour&&v.savour.id?v.savour:null;set('.nz-combo',sv?(sv.chain?fmt('chainOn',{n:Math.min(v.combo+1,99)}):v.combo>1?'×'+v.combo:''):v.comboLive?fmt('chain',{n:Math.min(v.combo+1,99),m:Math.max(1,Math.ceil(v.comboLeft||0)),g:v.lastSense?t('s_'+v.lastSense):''}):v.combo>1?'×'+v.combo:'')}
   h.classList.toggle('night',v.t>=(c.sunset||1170));
@@ -556,7 +558,7 @@ function hudHTML(){
     '<span class="nz-pts">★ 0</span></div>'+
     '<span class="nz-hud-btns">'+(inv?'<button type="button" class="lw-btn nz-inv" data-act="invite" aria-label="'+esc(t('inviteChip'))+'"><span>💬</span><span class="nz-inv-t">'+esc(tr((personById(inv.person)||{}).name).split(/,| the | at |，/)[0]+' · '+tr((placeById(inv.place)||{}).name||''))+'</span><span class="nz-inv-s">'+esc(t('inviteChip'))+'</span></button>':'')+
     '<button type="button" class="lw-btn" data-act="journal" aria-label="'+esc(t('journalLabel'))+'">'+esc(t('journal'))+'<span class="nz-btn-t"> '+esc(t('journalLabel'))+'</span></button>'+
-    '<button type="button" class="lw-btn" data-act="menu" aria-label="'+esc(t('menuLabel'))+'">'+esc(t('menu'))+'</button></span><span class="nz-combo"></span></section>';
+    '<button type="button" class="lw-btn" data-act="menu" aria-label="'+esc(t('menuLabel'))+'">'+esc(t('menu'))+'</button></span><span class="nz-combo"></span><span class="nz-quest"></span></section>';
 }
 function controlsHTML(){
   const pad=(d,g)=>'<button type="button" class="lw-btn nz-pad nz-'+d+'" data-hold="'+d+'" aria-label="'+esc(t(d))+'">'+g+'</button>';
@@ -739,11 +741,12 @@ function renderJournal(){
       if(unk.length>3)h+='<div class="lw-row">'+btn('jMore',showAll?t('jFewer'):fmt('jMoreHints',{n:unk.length-3}),'small',' data-id="'+s+'"')+'</div>';
     }
   }else if(jTab==='people'){
+    const told={};arr(storyCall('residentProgress',p)).forEach(r=>{if(r&&r.id)told[r.id]=r});
     h+='<ul class="lw-jlist">';
     for(const pe of PEOPLE){
       const rec=(p.people||{})[pe.id]||{},met=arr(rec.met).length,steps=arr(pe.steps);
       const sched=arr(pe.schedule).slice(0,2).map(sc=>{const pl=placeById(sc.place);return (pl?(pl.icon||'')+' '+tr(pl.name):sc.place)+' '+hm(sc.from)+'–'+hm(sc.to)}).join(' · ');
-      h+='<li class="'+(met?'got':'unk')+'"><span class="nm">'+esc((pe.icon||'🙂')+' '+tr(pe.name))+' <span class="lw-muted">'+esc(fmt('jMet',{n:Math.min(met,steps.length||3),m:steps.length||3}))+'</span></span>'+
+      h+='<li class="'+(met?'got':'unk')+'"><span class="nm">'+esc((pe.icon||'🙂')+' '+tr(pe.name))+' <span class="lw-muted">'+esc(fmt('jMet',{n:Math.min(met,steps.length||3),m:steps.length||3}))+(told[pe.id]?' · '+esc(fmt('jStory',{n:told[pe.id].told||0,m:told[pe.id].total||3})):'')+'</span></span>'+
         '<span class="tx">'+esc(tr(pe.text))+'</span>'+(met&&sched?'<span class="lw-muted">'+esc(fmt('jUsually',{s:sched}))+'</span>':'')+
         '<ol class="lw-steps">'+steps.map((st,i)=>'<li class="'+(i<met?'done':'')+'">'+(i<met?'✓ '+esc(tr(st.text)):'…')+'</li>').join('')+'</ol></li>';
     }
@@ -782,6 +785,8 @@ function openModal(m){releaseAll();clearToasts();modal=m;renderModal();}
 function closeModal(){const was=modal;modal=null;renderModal();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1])showHint(1)}
 function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(name.length).replace(/^\s*[:：]\s*/,'');return txt}
 /* story (story.js): a short chapter tag and one to four short lines; text only */
+// appeal: story helpers that may or may not be there yet (story.js); every call is guarded
+function storyCall(fn,...xs){const Y=G.LongWayStory;if(!Y||typeof Y[fn]!=='function')return null;try{return Y[fn](...xs)}catch(_){return null}}
 function storyOf(kind,a,b){const Y=G.LongWayStory;if(!Y)return null;try{return kind==='morning'?Y.morning(a):Y.evening(a,b)}catch(_){return null}}
 function storyHTML(sy){if(!sy||!arr(sy.lines).length)return '';
   return '<div class="nz-story" style="margin:0 0 10px">'+(sy.chapter?'<p class="lw-muted" style="margin:0 0 4px;font-weight:700">'+esc(fmt('storyCh',{n:sy.chapter.n,c:tr(sy.chapter.name)}))+'</p>':'')+
@@ -802,6 +807,9 @@ function eveningHTML(){
   const m=eve||{};const firsts=new Set(arr(m.firsts).map(idOf));const sav=arr(m.savoured).map(idOf);
   let h='<p class="lw-eyebrow">'+esc(fmt('eveTitle',{d:(+m.day||0)+1}))+'</p>'+storyHTML(storyOf('evening',Object.assign({dayIndex:+m.day||0},m),P))+
     '<div class="lw-score"><strong>★ '+esc(m.points!=null?Math.round(m.points):0)+'</strong> '+esc(t('points'))+'</div>';
+  {const gl=storyCall('goal',m,P),ql=m.quest?storyCall('questLine',m.quest):null;
+    // appeal (replay): a target for tomorrow right under the score
+    if(ql&&(ql.en||ql.zh))h+='<p class="nz-goal"><b>'+esc(tr(ql))+'</b></p>';if(gl&&(gl.en||gl.zh))h+='<p class="nz-goal lw-muted">'+esc(tr(gl))+'</p>'}
   h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):m.homeShort?fmt('eveHomeShort',{n:m.needSavours||2}):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
     '<li>'+esc(fmt('eveCombo',{n:m.bestCombo||0}))+'</li><li>'+esc(m.invite&&m.invite.done?t('eveInviteOk'):t('eveInviteNo'))+'</li></ul>';
   const gr=arr(m.invite&&m.invite.grants).map(grantText).filter(Boolean);if(gr.length)h+='<p>'+esc(gr.join(' · '))+'</p>';

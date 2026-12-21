@@ -305,3 +305,7 @@ body.lw-modal-open .lw-toasts{display:none}
 /* appeal (hook): a way that just opened is outlined and named for a few seconds (text and an outline only) */
 .nz-newway{align-items:flex-end;justify-content:center;border-style:solid}
 .nz-newway span{font-size:10px;font-weight:800;color:var(--accent);background:rgba(251,243,228,.92);border-radius:6px;padding:0 3px;margin-bottom:2px;white-space:nowrap}
+/* appeal: the quest row in the HUD and the goal lines on the evening card (text only) */
+.nz-quest{flex:1 1 100%;order:10;min-width:0;font-size:12px;line-height:1.25;color:var(--sub);white-space:normal}
+.nz-quest:empty{display:none}
+.nz-goal{margin:2px 0 6px;line-height:1.35}
