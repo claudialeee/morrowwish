@@ -48,7 +48,11 @@ const DAY2={ownerSpeed:2.3,hurry:3.3,cone:76,range:4,doubt:1.4,wary:.25,time:85}
 // Day 2's route: the same stops backwards, starting from the stop farthest from the cat (a nap stays the last stop).
 function backwards(l){const r=ROOMS[l.room].rows,cy=r.findIndex(row=>row.includes("C")),cx=r[cy].indexOf("C"),rest=l.chores.filter(c=>!c.nap).reverse();
  let k=0;rest.forEach((c,i)=>{if(Math.hypot(c.x-cx,c.y-cy)>Math.hypot(rest[k].x-cx,rest[k].y-cy))k=i});return [...rest.slice(k),...rest.slice(0,k),...l.chores.filter(c=>c.nap)]}
-const STAGES=[...LAYOUTS.map(l=>({...l,day:1})),...LAYOUTS.map(l=>({...l,day:2,chores:backwards(l)}))];
+// Per-room Day 2 tuning, so difficulty ramps up across the days. Day 2 Laundry, with the vacuum, the warier owner and the
+// reversed route, was the hardest room of the run (planning bots escaped 6 of 63 runs, against 29 on Day 1 and 7 in the
+// finale). There the owner, busy with the vacuum, stares a little less (doubt 1.3, not 1.4): 14 of 63, level with Day 2 Kitchen.
+const DAY2_TUNE={vacuum:{doubt:1.3}};
+const STAGES=[...LAYOUTS.map(l=>({...l,day:1})),...LAYOUTS.map(l=>({...l,day:2,chores:backwards(l),tune:DAY2_TUNE[l.twist]||null}))];
 const stageId=i=>(STAGES[i].day===2?"day2-room-":"room-")+STAGES[i].room;
 let STAGE=0,ROOM=1,CHORES=STAGES[0].chores,SHELF=STAGES[0].shelf,FLOOR_ITEMS=STAGES[0].floor,LEVEL=2;
 // Tuning (all of it wants a real playtest; see the report).
@@ -91,7 +95,7 @@ function saveGame(){const cur=readSave();cur.act=actSave();try{localStorage.setI
 function metric(name,p={}){if(name==='game_start'&&window.PawsiblyGamePixHosted)window.dispatchEvent(new Event('pawsibly-hosted-start'));window.arcadeMetric?.(name,p)}
 // The stage: its layout and, on Day 2, the warier owner. The telemetry level stays the classic room number + 1.
 function setStage(i){STAGE=Math.max(0,Math.min(STAGES.length-1,Math.floor(Number(i))||0));const st=STAGES[STAGE];ROOM=st.room;CHORES=st.chores;SHELF=st.shelf;FLOOR_ITEMS=st.floor;LEVEL=ROOM+1;
- for(const k of Object.keys(CFG))delete CFG[k];Object.assign(CFG,BASE_CFG,st.day===2?DAY2:{})}
+ for(const k of Object.keys(CFG))delete CFG[k];Object.assign(CFG,BASE_CFG,st.day===2?DAY2:{},st.tune||{})}
 const unlocked=()=>Math.max(0,Math.min(STAGES.length-1,Math.floor(Number(actSave().unlocked))||0));
 setStage(Math.min(Math.floor(Number(actSave().stage))||0,unlocked()));
 // ---- canvas, orientation -----------------------------------------------------------------------------------------------
