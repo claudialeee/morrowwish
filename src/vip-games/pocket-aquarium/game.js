@@ -150,7 +150,8 @@ function addShells(n){n=Math.floor(n);if(!run||!(n>0))return;run.shells+=n;}
 // growEnd(run,reason) ends a grow run (save, result card), growHome() returns the Grow & Show map screen.
 const GROW_AT=[0,2,5,9],GROW_SIZE=[17,23,30,37],GROW_DAYS_N=12;
 const stageOf=g=>g>=GROW_AT[3]?3:g>=GROW_AT[2]?2:g>=GROW_AT[1]?1:0;
-let growDay=null,growEnd=null,growHome=null;
+// growRoles(run) returns, per fish (same order as run.fish), its part in the visitor's order: {kind:'need'|'ready'|'spare',target}.
+let growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null;// growFixture: debug-only test tank (?pa_grow=fixture)
 const homeFor=mode=>mode==='grow'&&growHome?growHome():menuScreen;
 
 // ---------- language ----------
@@ -548,17 +549,17 @@ window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang=
 //  Trades: run.cfg.trades a day (default 2). Trade arms, the next tank tap (or Space/Enter at the aim) on a fish within
 //   ~40 px sends it away and a fry of the held food's colour swims in from the side. No food is used. T toggles.
 // Saved nothing; run.ext.grow={trades,traded,armed,overfed,ups:[{type,stage,t}],log:[{out:{type,stage},in}]}.
-Object.assign(T.en,{growTags:['Fry','Young','Adult','Rare'],growTagFmt:'{s} {n}/{m}',growUp:['','Young!','Adult!','Rare!'],overfed:'Overfed!',
+Object.assign(T.en,{growTags:['Fry','Young','Adult','Rare'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · ready',spare:' · spare'},growUp:['','Young!','Adult!','Rare!'],overfed:'Overfed!',
  tradeBtn:'Trade ({n})',tradeNone:'No trades left',tradeCancel:'Cancel trade',tradeAria:'Trade a fish for a fry ({n} left, key T)',
  tradeHow:'Tap a fish to trade it for {c} fry, the colour of the food you hold. Tap Trade again to cancel.',tradeMiss:'Tap a fish',tradeBye:'Bye!',tradeHi:'New fry!'});
-Object.assign(T.zh,{growTags:['鱼苗','幼鱼','成鱼','稀有'],growTagFmt:'{s} {n}/{m}',growUp:['','长大了！','成鱼了！','稀有！'],overfed:'喂撑了！',
+Object.assign(T.zh,{growTags:['鱼苗','幼鱼','成鱼','稀有'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · 够了',spare:' · 备用'},growUp:['','长大了！','成鱼了！','稀有！'],overfed:'喂撑了！',
  tradeBtn:'换鱼（{n}）',tradeNone:'换鱼次数用完了',tradeCancel:'取消换鱼',tradeAria:'把一条鱼换成鱼苗（还剩 {n} 次，T 键）',
  tradeHow:'点一条鱼，把它换成一条{c}鱼苗（和你手上的鱼食同色）。再点“换鱼”可取消。',tradeMiss:'点在鱼身上',tradeBye:'再见！',tradeHi:'新鱼苗！'});
 {
  const GC={trades:2,reach:40};
  const G=()=>run&&run.mode==='grow'&&run.ext.grow||null;
  const tradesLeft=g=>Math.max(0,g.trades-g.traded);
- if(DEBUG&&!growDay)growDay=i=>({place:0,calm:1.3,fish:[{type:0,stage:0},{type:0,stage:1},{type:1,stage:0},{type:2,stage:2}],time:90,trades:2,order:[]});
+ if(DEBUG)growFixture=i=>({place:0,calm:1.3,fish:[{type:0,stage:0},{type:0,stage:1},{type:1,stage:0},{type:2,stage:2}],time:90,trades:2,visitor:0,bonus:'nosulk',goal:0,order:{fish:[],water:0}});
  hook('newRun',r=>{if(r.mode!=='grow')return;const n=Number(r.cfg.trades);
   r.ext.grow={trades:Number.isFinite(n)&&n>=0?Math.floor(n):GC.trades,traded:0,armed:false,overfed:0,ups:[],log:[]};});
  // Growth: one step per feed eaten.
@@ -603,10 +604,12 @@ Object.assign(T.zh,{growTags:['鱼苗','幼鱼','成鱼','稀有'],growTagFmt:'{
  const tagText=f=>{const l=L(),s=f.stage||0;return s>=3?l.growTags[3]:tr(l.growTagFmt,{s:l.growTags[s],n:f.growth||0,m:GROW_AT[s+1]});};
  hook('draw',c=>{lastTags=[];if(!G())return;c.save();c.font='800 12px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#073b45';
   const placed=[],cols=['#cfe3ff','#ffffff','#ffe08a','#ffd1f0'];
-  for(const f of run.fish){const t=tagText(f);lastTags.push(t);
+  // With a visitor's order, each tag also says the fish's part in it: needed up to a stage (gold), ready (green) or spare (dim).
+  const roles=growRoles&&run.cfg.order?.fish?.length?growRoles(run):null,rc={need:'#ffd86b',ready:'#a8f0c0',spare:'#9db5b8'},l=L();
+  for(const [k,f] of run.fish.entries()){const ro=roles&&roles[k];const t=tagText(f)+(ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'');lastTags.push(t);
    const hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw);let y=cap(f.y+f.size*.6+12,10,H-9);const step=y>H-40?-14:14;
    for(let n=0;n<4;n++){if(!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13))break;y=cap(y+step,10,H-9);}
-   placed.push({x,y,hw});c.strokeText(t,x,y);c.fillStyle=cols[f.stage||0];c.fillText(t,x,y);}
+   placed.push({x,y,hw});c.strokeText(t,x,y);c.fillStyle=ro?rc[ro.kind]:cols[f.stage||0];c.fillText(t,x,y);}
   c.restore();});
  if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growCore:{
   start:i=>{startGrow(i||0);return true;},
@@ -644,6 +647,7 @@ const G_DAYS=[
 growDay=i=>{const d=G_DAYS[i],place=Math.floor(i/3),pr=placeRules(place);
  return {...d,place,fish:d.fish.map(f=>({...f})),order:{fish:d.order.fish.map(o=>({...o})),water:d.order.water||0},
   goal:d.order.fish.reduce((n,o)=>n+o.n,0),current:place===1?d.current||pr.current:d.current||0,shy:pr.shy,waves:pr.waves};};
+if(DEBUG&&q.get('pa_grow')==='fixture'&&growFixture)growDay=growFixture;// test tank for the grow core checks
 Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gLead:'Every feed a fish eats grows it: fry, young, adult, then rare. Each day a visitor asks for fish. Grow them before the bell.',
  gNext:'Next: Day {d} · {p}',gWants:'{v} would like {o}.',gPlay:'Play Day {d}',gStarsTotal:'{n} / 36 stars',gAlbumBtn:'Album',gClassic:'Classic journey',gGrowBtn:'Grow & Show',
  gLockPrev:'Clear Day {d} first.',gLockAlbum:'Needs {n} album entries ({h}/{n}).',gLocked:'Locked',
@@ -698,6 +702,13 @@ function gOrderState(r){
  const fishOk=got.every((n,i)=>n>=o.fish[i].n),waterOk=!o.water||gWaterNow(r)>=o.water;
  return {got,fishOk,waterOk,filled:fishOk&&waterOk,have:got.reduce((a,b)=>a+b,0),need:r.cfg.goal};
 }
+// Each fish's part in the order, so every feed is a visible choice: the fish of an ordered colour closest to the order's
+// stage are picked for each line (highest stage first); picked and at the stage = ready, picked and below = need, others = spare.
+growRoles=r=>{const o=r.cfg.order,roles=r.fish.map(()=>({kind:'spare',target:-1})),used=new Set();
+ for(const i of o.fish.map((_,i)=>i).sort((a,b)=>o.fish[b].stage-o.fish[a].stage)){const line=o.fish[i];
+  const pool=r.fish.map((f,k)=>k).filter(k=>!used.has(k)&&r.fish[k].type===line.type).sort((a,b)=>(r.fish[b].growth|0)-(r.fish[a].growth|0)).slice(0,line.n);
+  for(const k of pool){used.add(k);roles[k]={kind:(r.fish[k].stage|0)>=line.stage?'ready':'need',target:line.stage};}}
+ return roles;};
 hook('newRun',r=>{if(r.mode!=='grow')return;r.ext.growDays={filledLeft:-1,intro:false};if(r.index%3===0&&r.index>0)r.placeNote=11;});
 hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended||e.filledLeft>=0)return;if(gOrderState(r).filled)e.filledLeft=r.time;});
 hook('hud',r=>{
@@ -776,7 +787,7 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growDays:{
  setRun:o=>{if(!run)return false;for(const k of ['water','sulks','hearts','time'])if(typeof o[k]==='number')run[k]=o[k];if(o.bell)run.time=Math.min(run.time,.001);hud();return true;},
  bell:()=>{if(run&&!run.ended)run.time=Math.min(run.time,.001);},
  cfg:i=>JSON.parse(JSON.stringify(growDay(i))),days:()=>G_DAYS.map((_,i)=>JSON.parse(JSON.stringify(growDay(i)))),
- order:()=>run&&run.mode==='grow'?gOrderState(run):null,guard:()=>growResultScreen.guard===true,
+ order:()=>run&&run.mode==='grow'?gOrderState(run):null,roles:()=>run&&run.mode==='grow'&&growRoles?growRoles(run):null,guard:()=>growResultScreen.guard===true,
  missing:()=>{const out=[];for(const k of Object.keys(T.en))if(k[0]==='g'&&/^g[A-Z]/.test(k)&&!(k in T.zh))out.push(k);for(const k of Object.keys(T.zh))if(/^g[A-Z]/.test(k)&&!(k in T.en))out.push('zh-only:'+k);return out;}}});
 // ======== end grow: days ========
 // ======== feature: gear (Shells and Tank Care) ========
@@ -1065,7 +1076,7 @@ hook('newRun',r=>{
 // The Daily Tide's opening coach line names today's rules.
 hook('update',(dt,r)=>{const e=r.ext.tide;if(!e||e.told||r.mode!=='daily'||!e.rules.length)return;e.told=true;r.intro=Math.max(r.intro||0,6);
  r.introText=()=>{const l=L();return tr(l.tideToday,{r:e.rules.map(k=>tr(l.tideRuleFmt,{n:l.tideRule[k][0],d:l.tideRule[k][1]})).join(' · ')});};});
-hook('fed',(f,p,pts,quick)=>{
+hook('fed',(f,p,pts,quick)=>{if(run&&run.mode==='grow')return;// Keeper's requests belong to the classic journey.
  const e=run?.ext?.tide;if(e&&e.fedType[f.type]!=null)e.fedType[f.type]++;
  let ch=tideOwn(TIDE_REQ,'g'+f.type)&&tideBump('g'+f.type);if(quick)ch=tideBump('quick')||ch;
  if(run.combo>=5){if(e&&!e.at5){e.at5=true;ch=tideBump('combo')||ch;}}else if(e)e.at5=false;

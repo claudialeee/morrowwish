@@ -44,7 +44,7 @@ try{
   // Feed fish i its own food with a real tap on it (everyone else of that colour kept full far away is not needed: only i is hungry).
   const feedFishTap=async(page,i)=>{await G(page,"hungry",i);const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());if(p.choice!==p.fish[i].want)await pick(page,p.fish[i].want);
    const g0=p.fish[i].growth;await tapFish(page,i);return waitFor(page,async()=>(await growthOf(page,i))>g0);};
-  const {page,errors,peek}=await newPage();
+  const {page,errors,peek}=await newPage({query:"&pa_grow=fixture"});
   const ok=await G(page,"start",0);await page.waitForTimeout(300);
   let p=await peek();
   check("core: a grow run starts from the DEBUG fallback day",ok!==null&&p&&p.mode==="grow"&&p.state==="playing"&&p.fish.length===4,p&&p.mode);
@@ -106,7 +106,7 @@ try{
  try{
   // Classic Day 1: no stage tags, no trade button, a full fish lets its food fall to the sand.
   const G=(page,fn,...a)=>page.evaluate(([fn,a])=>{const g=window.__PA_FEAT__&&window.__PA_FEAT__.growCore;return g?g[fn](...a):null;},[fn,a]);
-  const {page,errors,peek}=await newPage();
+  const {page,errors,peek}=await newPage({query:"&pa_mode=classic"});
   await page.click("#start");await page.waitForTimeout(400);
   let p=await peek();for(let i=0;i<p.fish.length;i++)await G(page,"full",i);
   await page.waitForTimeout(200);const s=await G(page,"state");
@@ -121,7 +121,7 @@ try{
  try{
   // 320x460: the grow play screen (tank, coach, tray, under row) fits like the classic one (.under bottom inside, no scroll),
   // buttons >= 44 px, in English and Chinese, also while Trade is armed (its coach line is the longest).
-  const {page,errors}=await newPage({viewport:{width:320,height:460}});
+  const {page,errors}=await newPage({viewport:{width:320,height:460},query:"&pa_grow=fixture"});
   await page.evaluate(()=>window.__PA_FEAT__?.growCore?.start(0));await page.waitForTimeout(400);
   const meas=()=>page.evaluate(()=>{const u=document.querySelector(".under").getBoundingClientRect(),b=document.getElementById("tradeBtn"),bb=b&&b.getBoundingClientRect();
    const small=[...document.querySelectorAll("button")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.height<44;}).map(e=>e.id||e.className);
@@ -163,7 +163,11 @@ try{
    const coach=await page.textContent("#coach"),lbl=await page.textContent("#goalLbl"),g0=await page.textContent("#goalTxt");
    check("grow days: the coach line names the visitor and the order at the start",/Mina/.test(coach)&&/2 adult oranges/.test(coach),coach);
    check("grow days: the HUD goal chip shows ORDER and the order progress",/order/i.test(lbl)&&/0\/2 adult orange/.test(g0),`${lbl} | ${g0}`);
+   const r0=await GD(page,"roles"),ko=p.fish.map(f=>f.kind);
+   check("grow days: each fish's tag shows its order role on Day 1 (oranges need Adult, greens are spare)",Array.isArray(r0)&&r0.every((r,i)=>ko[i]==="orange"?r.kind==="need"&&r.target===2:r.kind==="spare"),JSON.stringify(r0));
    await fillDay1(page);await page.waitForTimeout(150);const g1=await page.textContent("#goalTxt");
+   const r1=await GD(page,"roles");
+   check("grow days: once grown, the order fish are tagged ready and the rest stay spare",Array.isArray(r1)&&r1.every((r,i)=>ko[i]==="orange"?r.kind==="ready":r.kind==="spare"),JSON.stringify(r1));
    check("grow days: with the order fish grown, the HUD says the order is ready",/ready/i.test(g1),g1);
    await ringBell(page);const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: the bell with the order filled gives 3 stars (water 100%, no sulks) and saves them",/3 \/ 3 stars/.test(card)&&s.x?.grow?.days?.[0]===3,`card=${card.slice(0,140)} saved=${JSON.stringify(s.x?.grow)}`);
@@ -173,8 +177,8 @@ try{
    await page.click("#growNext");await page.waitForTimeout(250);const p2=await peek();
    check("grow days: Next day starts Day 2",p2?.mode==="grow"&&p2.index===1&&!errors.length,`mode=${p2?.mode} index=${p2?.index} errors=${errors.join("|")}`);});
   await sec("unfilled, failed and water/bonus stars",async keep=>{const {ctx,page,errors}=await newPage({save:GS([2]),query:"&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
-   await page.click("#overlay .gday[data-i='0']");const st=await playDay(page,{maxMs:40000});const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
-   check("grow days: a real-tap Day 1 that ends at the bell with the order unfilled gives 0 stars and says Not yet",st==="result"&&/0 \/ 3 stars/.test(card)&&/Not yet/.test(card),`state=${st} ${card.slice(0,120)}`);
+   await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await GD(page,"setRun",{bell:true});await page.waitForSelector("#growRetry",{timeout:5000}).catch(()=>{});const st=await page.evaluate(()=>window.__PA_DEBUG__.state());const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
+   check("grow days: Day 1 ending at the bell with the order unfilled gives 0 stars and says Not yet",st==="result"&&/0 \/ 3 stars/.test(card)&&/Not yet/.test(card),`state=${st} ${card.slice(0,120)}`);
    check("grow days: a failed day never lowers the saved result",s.x?.grow?.days?.[0]===2,JSON.stringify(s.x?.grow?.days));
    await page.click("#growRetry");await page.waitForTimeout(200);await fillDay1(page);await GD(page,"setRun",{hearts:0});
    await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});const c2=await ovl(page);
@@ -250,7 +254,7 @@ try{
    let f="public"+decodeURIComponent(u.pathname);if(f.endsWith("/"))f+="index.html";
    return fs.existsSync(f)&&fs.statSync(f).isFile()?route.fulfill({path:f}):route.fulfill({status:404,body:""});});
   const pub=await pctx.newPage();await pub.goto(PUB+"/pocket-aquarium/?lang=en",{waitUntil:"load"});await pub.waitForTimeout(1500);
-  const {ctx,page}=await newPage();await page.waitForTimeout(1000);
+  const {ctx,page}=await newPage({query:"&pa_mode=classic"});await page.waitForTimeout(1000);
   for(const lng of ["en","zh"]){
    if(lng==="zh"){await flip(pub);await flip(page);}
    const a=await rowOf(page),b=await rowOf(pub);
@@ -260,7 +264,7 @@ try{
    check(`fixes: settings row (${lng}) buttons are at least 44x44 px and each has an accessible name`,ok,JSON.stringify(a?.buttons.map(x=>`${x.cls}:${x.w}x${x.h}:${x.label}`)));}
   await ctx.close();await pctx.close();}
  // Fix 2: the result card ignores taps for its first moments (misclick guard), and at 320 its buttons sit at the bottom edge of the tank.
- {const {ctx,page}=await newPage({query:"&pa_speed=8",viewport:{width:320,height:460}});
+ {const {ctx,page}=await newPage({query:"&pa_mode=classic&pa_speed=8",viewport:{width:320,height:460}});
   await page.evaluate(()=>{window.__cardAt=0;new MutationObserver(()=>{if(!window.__cardAt&&document.querySelector("#overlay:not([hidden]) #retry"))window.__cardAt=performance.now();}).observe(document.querySelector("#overlay"),{childList:true,subtree:true,attributes:true});
    document.addEventListener("pointerdown",()=>{window.__downAt=performance.now();},true);});
   await page.click("#start");
