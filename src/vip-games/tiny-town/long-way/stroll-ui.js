@@ -248,7 +248,7 @@ function renderHint(){const el=document.getElementById('nzHint');if(!el)return;
   el.hidden=false;el.innerHTML='<p>'+glyph('💡 ','')+esc(hintText(hintNow))+'</p><button type="button" class="lw-btn small" data-act="hintClose" aria-label="'+esc(t('hintClose'))+'">✕</button>';}
 
 /* ---------- the map view ---------- */
-let tile=44,camX=0,camY=0,camInit=false,lastNext=null,fogKey='',zoneKey='',cueTimer=0,cueList=[],lastCaught=null,blockedAt=0;
+let tile=44,camX=0,camY=0,camInit=false,lastNext=null,fogKey='',zoneKey='',cueTimer=0,cueList=[],lastCaught=null,blockedAt=0,lastBlocked='';
 const el={};
 function layoutTile(){
   const v=el.view;if(!v)return;const w=v.clientWidth||320;
@@ -620,7 +620,8 @@ function onEvent(e){
     case 'step':walkSteps++;renderTiles();if(hintNow===1&&walkSteps>=2)doneHint(1);
       if(!U.hints[2]&&U.hints[1]!==undefined&&hintNow===0){const c=cueList.find(c2=>c2.x===e.x&&c2.y===e.y);if(c)showHint(2)}
       break;
-    case 'blocked':{const n=performance.now();if(n-blockedAt>1400){blockedAt=n;toast(tr(e.reason)||t('noWay'),'warn')}break}
+    case 'blocked':{// the same wall says its reason once, not on every bump (again after 20 s)
+      const n=performance.now(),r=tr(e.reason)||t('noWay');if(n-blockedAt>1400&&(r!==lastBlocked||n-blockedAt>20000)){blockedAt=n;lastBlocked=r;toast(r,'warn')}break}
     case 'cueNew':{const c=cuesNow().find(x=>x.id===e.id);if(c&&c.strength>=0.2&&!(c.x===S.pos.x&&c.y===S.pos.y)){const r=SENSE_NOTE[c.sense]||523.25;tone([r,r*1.5])}break}
     case 'focus':{const r=SENSE_NOTE[e.sense||senseOf(e.id)]||523.25;tone([r*0.75,r],160);break}
     case 'savourStart':{const r=SENSE_NOTE[senseOf(e.id)]||523.25;tone([r,r*1.25],120,true);ringQ=0}if(!U.hints[2])showHint(2);break;
