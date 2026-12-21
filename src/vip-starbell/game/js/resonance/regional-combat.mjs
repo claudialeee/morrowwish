@@ -532,6 +532,7 @@ function install(){
  };
  const libraryOp="battle:mirror-guardian",libraryScene="library:M-02";
  const victoryNotes={
+  tidecave:["学舌兽散成一缕潮雾。洞里只剩下真正的回声。","The Mockingtongue scatters into sea mist. Only true echoes are left in the cave."],
   harbor:["铃房恢复了安静。去找暮铃，告诉她这里发生的事。","The bell house is quiet. Find Luna and tell her what happened."],
   forest:["根须退回林中深处，林间小路重新畅通。","The roots retreat into the woods and the forest trail opens again."],
   forge:["剪影退入幕后，灯下的故事可以继续了。去找烬婆。","The shadow slips backstage. The lantern show can go on. Find Ember."],
@@ -590,7 +591,7 @@ function install(){
     }catch(err){root.coins=oldCoins;root.fish=oldFish;root.firstDuoShowcasePending=oldShowcase;root.resonanceExploration=oldWorld;for(const [c,old] of oldCats){for(const k of Object.keys(c))if(!(k in old))delete c[k];Object.assign(c,old);}console.error(err);}
    }
    document.getElementById("cb-region-combat")?.remove();document.getElementById("cb-echo-bell")?.remove();document.getElementById("battle-ui")?.classList.remove("on");const duo=document.getElementById("duo-burst");if(duo)duo.hidden=true;this.setBattleHelpVisible?.(false);this.battle=null;this._returnScene=null;this.scene="map";document.body.classList.add("cb-exploring");this.refreshHUD?.();window.WorldMap?.resumeRegion?.(false);
-   window.MorrowwishMusic?.switchScene?.("map");if(valid){const team=b.team||[],max=team.reduce((n,c)=>n+(Number(c.maxhp)||0),0),hp=max?100*team.reduce((n,c)=>n+(c.alive?Math.max(0,Number(c.hp)||0):0),0)/max:undefined;window.arcadeMetric?.(win&&saved?"game_complete":"game_over",{region:f.region,outcome:!saved?"save-failed":win?"win":b._voluntaryFlee?"retreat":"defeat",duration:b.t,hp});if(win&&saved){f.bells=bellRating(b,f.bossId||f.region);if(f.bossId==="tidecave"){grantMemory("first-bell");bonusChimes("tidecave",2);}if(f.bells.count===3)chord(echoPitch[f.region]||1);window.MorrowwishAudio?.effect?.("combat_win");if(!f.optional)window.MorrowwishAudio?.note?.(523.25,.42,.15);}showLibraryResult(this,root,recovery,saved?(win?"win":b._voluntaryFlee?"retreat":"defeat"):"save-failed",f.region,f);}return;
+   window.MorrowwishMusic?.switchScene?.("map");if(valid){const team=b.team||[],max=team.reduce((n,c)=>n+(Number(c.maxhp)||0),0),hp=max?100*team.reduce((n,c)=>n+(c.alive?Math.max(0,Number(c.hp)||0):0),0)/max:undefined;window.arcadeMetric?.(win&&saved?"game_complete":"game_over",{region:f.region,outcome:!saved?"save-failed":win?"win":b._voluntaryFlee?"retreat":"defeat",duration:b.t,hp});if(win&&saved){f.bells=bellRating(b,f.bossId||f.region);if(f.bossId==="tidecave"){if(grantMemory("first-bell"))window.__game?.toast?.({zh:"铃谱里多了一段旧日回声：「第一只铃」",en:"A new Echo of Before in the Bell Score: The first bell"});bonusChimes("tidecave",2);}if(f.bells.count===3)chord(echoPitch[f.region]||1);window.MorrowwishAudio?.effect?.("combat_win");if(!f.optional)window.MorrowwishAudio?.note?.(523.25,.42,.15);}showLibraryResult(this,root,recovery,saved?(win?"win":b._voluntaryFlee?"retreat":"defeat"):"save-failed",f.region,f);}return;
   }
   let committed=null;
   if(ruins&&b.done&&b.result==="win"&&ruins.root===window.State.S&&host?.isCurrentAction?.(ruins.token) ){
