@@ -377,7 +377,7 @@ check('the timer matters: out of time is a loss (no stars, no Next) whatever the
 });
 
 check('a full sweep (every fish and every item) adds 10 points per second left before the x1.5; a partial run gets none',()=>{
- const run=sweep=>{const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=3000;for(const f of s.fish)f.taken=true;s.got=s.fish.length;
+ const run=sweep=>{const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=3000;for(const f of s.fish)f.taken=true;if(s.guard)(s.guard.taken=true);s.got=s.fish.length;
   s.items.forEach((it,i)=>{if(sweep||i)it.state='broken'});s.time=30.4;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);return s.result};
  const a=run(true),b=run(false);assert.equal(a.kind,'escape');const left=Math.floor(90-a.recap.t);assert.ok(left>=58&&left<=59);
  assert.equal(a.bonus,10*left);assert.equal(a.score,Math.round((3000+10*left)*1.5));assert.equal(b.bonus,0);assert.equal(b.score,4500);
@@ -458,7 +458,7 @@ check('the flap opens only for a run that clears the room: 3 fish and enough poi
  s.score=need-1;g.test.step(.5);assert.equal(s.done,false,'one point short: still shut');
  s.score=need;g.test.step(.1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,1,'every escape is at least one star');assert.equal(g.test.unlocked(),1);
  const z=boot({lang:'zh',storedLang:'zh'}),t=z.s();start(z);pin(z,0.5,0.5,180);t.got=3;t.score=1500;place(z,9.5,6.5);z.test.step(.2);assert.ok(t.pops.some(p=>p.text==='捣乱还不够：还差 100 分'));
- const w=boot();const u=w.s();start(w);pin(w,0.5,0.5,180);u.got=3;for(const f of u.fish)f.taken=true;for(const i of u.items)i.state='broken';u.score=1000;u.time=C.time-61;place(w,9.5,6.5);w.test.step(.1);
+ const w=boot();const u=w.s();start(w);pin(w,0.5,0.5,180);u.got=3;for(const f of u.fish)f.taken=true;if(u.guard)(u.guard.taken=true);for(const i of u.items)i.state='broken';u.score=1000;u.time=C.time-61;place(w,9.5,6.5);w.test.step(.1);
  assert.equal(u.done,true,'a full sweep counts its time bonus toward the star');assert.equal(u.result.bonus,600);assert.ok(u.result.stars>=1);
  const k=boot();k.test.step(.1);assert.match(k.nodes.get('coach').textContent,/^3 fish \+ 1600 points open the cat flap/);
 });
@@ -508,6 +508,14 @@ check('Day 2 twists of their own: lights out, arms full, last seen, over the sho
  {const g=bootStage(7,{rules:'room'}),s=g.s(),C=g.test.cfg;start(g);const o=s.owner;o.mode='dwell';o.t=1e9;o.base=0;o.ang=0;o.path=[];o.phase=0;
   g.test.step(C.glanceEvery-C.glanceFor+.8);assert.ok(Math.abs(Math.cos(o.ang)+1)<.2,'faces behind: '+o.ang.toFixed(2));g.test.step(C.glanceFor);assert.ok(Math.cos(o.ang)>.5,'back to the chore')}
  assert.match(boot().test.stages[4]&&bootStage(4).nodes.get('roomTag').textContent||'',/Day 2 · .* · Lights out/);
+});
+
+check('guarded fish: one per room on the owner\'s longest stop; locked (with a hint) unless the owner is checking a crash, then x6; a sweep needs it',()=>{
+ for(let i=0;i<8;i++){const s=bootStage(i,{rules:'room'}).s(),g=s.guard,t=s.grid[Math.floor(g.y)][Math.floor(g.x)];assert.ok(t!=='#'&&t!=='S','floor '+i);
+  assert.ok(![...s.fish,...s.queue,...s.items].some(q=>Math.hypot(q.x-g.x,q.y-g.y)<.5),'not on another fish or item '+i)}
+ const h=boot();const s=h.s();start(h);const g=s.guard;pin(h,0.5,0.5,180);s.owner.mode='dwell';s.owner.t=1e9;s.owner.lure=false;const sc=s.score,got=s.got;place(h,g.x,g.y);h.test.step(1/60);
+ assert.equal(g.taken,false);assert.equal(s.score,sc);assert.ok(s.events.some(e=>e.type==='guardLocked'));assert.ok(s.pops.some(p=>/lure the owner off/.test(p.text)));
+ s.owner.mode='investigate';s.owner.lure=true;s.combo=1;place(h,g.x+.01,g.y);h.test.step(1/60);assert.equal(g.taken,true);assert.equal(s.score-sc,150*6);assert.equal(s.got,got+1);assert.ok(s.events.some(e=>e.type==='guard'));
 });
 
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
