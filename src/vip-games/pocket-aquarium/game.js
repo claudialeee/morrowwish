@@ -265,7 +265,7 @@ function update(dt){
    else r.nextJoin+=3;
   }
  }
- if(r.rules.waves&&r.t>=r.nextWave){r.nextWave+=12;let n=0;for(const f of r.fish)if(n<3&&f.hunger<0&&f.sulk<=0&&f.content>1.5){f.content=rr(.2,1.4);n++;}if(n)addPop(W/2,top(),L().wave);}
+ if(r.rules.waves&&r.t>=r.nextWave){r.nextWave+=12;let n=0;for(const f of r.fish)if(n<3&&f.hunger<0&&f.sulk<=0&&f.content>1.5&&!f.sleepy){f.content=rr(.2,1.4);n++;}if(n)addPop(W/2,top(),L().wave);}
  const current=r.rules.current;
  for(const f of r.fish){
   f.blink+=dt*7;f.eatFlash=Math.max(0,f.eatFlash-dt);
@@ -647,19 +647,22 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{feast:{fill:()
 // ======== feature: specials (special fish) ========
 // Special fish give each day its peaks. All three are text labels on the existing fish art (Big eater only reuses paintFish at a bigger size).
 //  Big eater (Day 3 on, Open Tank, Daily Tide): one fish, needs 2 pellets for one feed; that feed pays 3x points and +3 shells.
-//  Treat! (Day 2 on, Open Tank, Daily Tide): about every 20 s a content fish turns hungry; fed within 4 s: 3x points and +5 shells.
+//   From Day 9 it needs 3 pellets and pays 4x points and +5 shells.
+//  Treat! (Day 2 on, Open Tank, Daily Tide): about every 20 s (16 s from Day 7, 12 s from Day 10) a content fish turns hungry;
+//   fed within 4 s: 3x points and +5 shells. Missed, it is simply hungry like the others (and can sulk).
 //  Sleepy (Day 7 on, Open Tank): one fish, never sulks, gets hungry half as often and eats only in its first 3 s; 2x points, +3 shells.
 {
  const SP={bigSize:40,bigMul:3,bigShells:3,treatEvery:20,treatFirst:[10,16],treatSecs:4,treatMul:3,treatShells:5,sleepyWindow:3,sleepyMul:2,sleepyShells:3};
  Object.assign(T.en,{spBig:'Big eater ×{n}',spOneMore:'One more!',spBigPop:'Big eater! +{n}',spTreat:'Treat! {n}',spTreatPop:'Treat! +{n}',spSleepy:'Sleepy',spZzz:'Zzz',spSleepyPop:'Caught awake! +{n}',
-  spLogTitle:'Special fish',spLog:[['Treat!','From Day 2. A full fish suddenly wants a snack. Feed it within 4 s: 3× points, +5 shells.'],['Big eater','From Day 3. A bigger fish that needs two pellets for one feed: 3× points, +3 shells.'],['Sleepy','From Day 7. Never sulks and is rarely hungry, but eats only in its first 3 s before dozing off: 2× points, +3 shells.']]});
+  spLogTitle:'Special fish',spLog:[['Treat!','From Day 2, more often from Day 7 and Day 10. A full fish suddenly wants a snack. Feed it within 4 s: 3× points, +5 shells. Missed, it is just hungry like the others.'],['Big eater','From Day 3. A bigger fish that needs two pellets for one feed: 3× points, +3 shells. From Day 9 it needs three: 4× points, +5 shells.'],['Sleepy','From Day 7. Never sulks and is rarely hungry, but eats only in its first 3 s before dozing off: 2× points, +3 shells.']]});
  Object.assign(T.zh,{spBig:'大胃王 ×{n}',spOneMore:'再来一口！',spBigPop:'大胃王！+{n}',spTreat:'加餐！{n}',spTreatPop:'加餐！+{n}',spSleepy:'瞌睡',spZzz:'呼噜噜',spSleepyPop:'趁醒喂到！+{n}',
-  spLogTitle:'特别的鱼',spLog:[['加餐！','第 2 天起。吃饱的鱼突然嘴馋，4 秒内喂到：得分 ×3，另加 5 枚贝壳。'],['大胃王','第 3 天起。个头大，要吃两颗才算喂饱一次：得分 ×3，另加 3 枚贝壳。'],['瞌睡','第 7 天起。从不闹脾气，也不常饿，可饿了 3 秒内不喂就又睡着：得分 ×2，另加 3 枚贝壳。']]});
+  spLogTitle:'特别的鱼',spLog:[['加餐！','第 2 天起，第 7 天和第 10 天起更频繁。吃饱的鱼突然嘴馋，4 秒内喂到：得分 ×3，另加 5 枚贝壳。没赶上，它就和别的饿鱼一样。'],['大胃王','第 3 天起。个头大，要吃两颗才算喂饱一次：得分 ×3，另加 3 枚贝壳。第 9 天起要吃三颗：得分 ×4，另加 5 枚贝壳。'],['瞌睡','第 7 天起。从不闹脾气，也不常饿，可饿了 3 秒内不喂就又睡着：得分 ×2，另加 3 枚贝壳。']]});
  const makeBig=f=>{f.big=true;f.bite=0;f.size=SP.bigSize;};
  const on=(r,from,modes)=>r.mode==='day'?r.index>=from:modes.includes(r.mode);
  hook('newRun',r=>{
   const big=on(r,2,['open','daily']),treat=on(r,1,['open','daily']),sleepy=on(r,6,['open']),n=r.fish.length;
-  const s={big:-1,sleepy:-1,treatOn:treat,next:treat?rr(...SP.treatFirst):Infinity,treats:0,treatsFed:0,bites:0,last:null};
+  const day=r.mode==='day'?r.index:-1;
+  const s={need:day>=8?3:2,every:day>=9?12:day>=6?16:SP.treatEvery,big:-1,sleepy:-1,treatOn:treat,next:treat?rr(...SP.treatFirst):Infinity,treats:0,treatsFed:0,bites:0,last:null};
   s.hasBig=big;s.hasSleepy=sleepy&&n>1;
   if(big){s.big=Math.floor(R()*n);makeBig(r.fish[s.big]);}
   if(s.hasSleepy){let i=Math.floor(R()*(n-1));if(i>=s.big&&s.big>=0)i++;s.sleepy=i;r.fish[i].sleepy=true;r.fish[i].awake=0;}
@@ -688,17 +691,17 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{feast:{fill:()
   if(s.treatOn&&r.t>=s.next&&!calm)s.next=r.t+1;
   if(s.treatOn&&r.t>=s.next){
    const c=r.fish.filter(f=>treatable(f)&&f.content>1);
-   if(c.length){startTreat(c[Math.floor(R()*c.length)],r);s.next=r.t+SP.treatEvery+rr(-3,3);}else s.next=r.t+2;
+   if(c.length){startTreat(c[Math.floor(R()*c.length)],r);s.next=r.t+s.every+rr(-3,3);}else s.next=r.t+2;
   }
  });
  hook('eat',f=>{
-  if(!f.big||f.bite>=1)return;
-  // The first bite also restarts its hunger clock (still hungry), so the second pellet gets a fair window.
-  f.bite=1;S().bites=1;f.hunger=Math.min(f.hunger,.5);f.warned=false;f.eatFlash=.28;addPop(f.x,f.y-f.size-12,L().spOneMore);sfx('aq_gulp',1);return false;
+  const need=S()?.need||2;if(!f.big||f.bite>=need-1)return;
+  // Each bite before the last also restarts its hunger clock (still hungry), so the next pellet gets a fair window.
+  f.bite=(f.bite||0)+1;S().bites=f.bite;f.hunger=Math.min(f.hunger,.5);f.warned=false;f.eatFlash=.28;addPop(f.x,f.y-f.size-12,L().spOneMore);sfx('aq_gulp',1);return false;
  });
  hook('fed',(f,p,pts)=>{
   const s=S();if(!s)return;let kind=null,m=1,sh=0,txt='';
-  if(f.big){kind='big';m=SP.bigMul;sh=SP.bigShells;txt=L().spBigPop;f.bite=0;s.bites=0;}
+  if(f.big){kind='big';m=s.need>2?SP.bigMul+1:SP.bigMul;sh=s.need>2?SP.bigShells+2:SP.bigShells;txt=L().spBigPop;f.bite=0;s.bites=0;}
   else if(f.treat>0){kind='treat';m=SP.treatMul;sh=SP.treatShells;txt=L().spTreatPop;f.treat=0;s.treatsFed++;}
   else if(f.sleepy){kind='sleepy';m=SP.sleepyMul;sh=SP.sleepyShells;txt=L().spSleepyPop;}
   if(!kind)return;
@@ -714,7 +717,7 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{feast:{fill:()
   for(const f of run.fish){
    let t='',col='#fff';
    if(f.treat>0){t=tr(l.spTreat,{n:Math.ceil(f.treat)});col='#ffe27a';}
-   else if(f.big){t=tr(l.spBig,{n:2-(f.bite||0)});}
+   else if(f.big){t=tr(l.spBig,{n:(S()?.need||2)-(f.bite||0)});}
    else if(f.sleepy){t=l.spSleepy;col='#cfe3ff';}
    if(!t)continue;
    const hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw);let y=cap(f.y+f.size*.6+12,10,H-9);const step=y>H-40?-14:14;

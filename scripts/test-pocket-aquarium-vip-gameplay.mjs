@@ -255,6 +255,17 @@ try{
    check("specials: Day 7 has one Sleepy fish that never sulks and dozes off about 3 s after getting hungry",si>=0&&l.filter(f=>f.sleepy).length===1&&!sulked&&dozed&&dozeT>=2.5&&dozeT<=4.2&&!errors.length,"sleepy="+si+" sulked="+sulked+" dozedAfter="+dozeT?.toFixed(2));
    check("specials: a Sleepy fish fed while awake pays 2x points and +3 shells",last&&last.bonus===last.pts&&last.shells===3&&dShells>=4,JSON.stringify(last)+" dShells="+dShells);
    await ctx.close();}
+  // Ramp (supervisor round 1): Treats come more often from Day 7 and Day 10; from Day 9 the Big eater needs three pellets for 4x points.
+  {const SV9={...SV,days:{...SV.days}};for(let i=1;i<=9;i++)SV9.days[i]={stars:1,best:0};const got={};
+   for(const d of [3,7,9,10]){const {ctx,page,peek}=await newPage({save:SV9,query:"&pa_speed=2"});await startAt(page,d);const p=await peek();got[d]={need:p.ext.specials?.need,every:p.ext.specials?.every};await ctx.close();}
+   check("specials ramp: Big eater needs 2 pellets on Days 3-8 and 3 from Day 9; Treats every 20 s, 16 s from Day 7, 12 s from Day 10",
+    got[3].need===2&&got[3].every===20&&got[7].need===2&&got[7].every===16&&got[9].need===3&&got[9].every===16&&got[10].need===3&&got[10].every===12,JSON.stringify(got));
+   const {ctx,page,errors,peek}=await newPage({save:SV9,query:"&pa_speed=2"});await startAt(page,9);
+   const l=await sp(page,"list")||[];const bi=l.findIndex(f=>f.big);let ok2=false,ok3=false,last=null,mid=null;
+   if(bi>=0){await sp(page,"hungry",bi);ok2=await tapFish(page,bi,p=>p.ext.specials.bites===2,20);mid=await peek();
+    ok3=await tapFish(page,bi,p=>p.ext.specials.last?.kind==="big",14);last=(await peek()).ext.specials.last;}
+   check("specials ramp: on Day 9 the Big eater is still hungry after two pellets, and the third pays 4x points and +5 shells",ok2&&mid.fish[bi].hunger>=0&&ok3&&last&&last.bonus===3*last.pts&&last.shells===5&&!errors.length,"bites2="+ok2+" last="+JSON.stringify(last));
+   await ctx.close();}
  }
  // ---- end feature: specials ----
  // ---- feature: tide ----
