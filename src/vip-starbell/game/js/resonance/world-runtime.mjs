@@ -304,7 +304,7 @@ function install(){
   pager.append(prev,counter,next);pager.hidden=true;rail.append(pager);host.append(rail);
   fitRail();
  }
- let game,bridge,explorer,host,canvas,ctx,slot,mode="map",revision="",frame=0,encounter,exit,notice="",pending=null,compass=null,navCue=null,lunaRung=null,helpOpen=null,mapTap=false,chainSeen=null,chainUntil=0,chained="",wild=null,wildRegion=null,spawnDelay=0,zoom=1,pan=[0,0],followCamera=false,initialExploreCamera=false,drag=null,pointers=new Map(),pinch=0,dragged=false,selectedRoute=null,art={},ceremony=null;
+ let game,bridge,explorer,host,canvas,ctx,slot,mode="map",revision="",frame=0,encounter,exit,notice="",pending=null,compass=null,navCue=null,lunaRung=null,helpOpen=null,mapTap=false,chainSeen=null,chainUntil=0,chainOwner=null,chained="",wild=null,wildRegion=null,spawnDelay=0,zoom=1,pan=[0,0],followCamera=false,initialExploreCamera=false,drag=null,pointers=new Map(),pinch=0,dragged=false,selectedRoute=null,art={},ceremony=null;
  const E=(tag,cl,t)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(t!==undefined)e.textContent=t;return e},B=(t,fn,disabled=false)=>{const e=E("button","rw-button",t);e.type="button";e.disabled=disabled;const owner=State.S;const activate=()=>{if(!e.disabled&&owner===State.S&&e.isConnected&&game?.scene==="map")return fn()};let touch=null,lastTouch=-Infinity;
  // Native touch gesture activation: a stationary finger opens the real world control.
  // Scrolling, pinching, cancellation, detached controls and stale save slots never activate.
@@ -505,8 +505,8 @@ function install(){
  const chainScenes=Object.freeze(Object.keys(CHAIN_FROM));
  function armChain(){
   const v=current().view(),seen={owner:State.S,id:v.current?.id||"",pend:hasPendingDialogue(v)},p=chainSeen,now=performance.now();chainSeen=seen;
-  if(chainArms(p,seen))chainUntil=now+1500;
-  return chainUntil>0&&now<chainUntil;
+  if(chainArms(p,seen)){chainUntil=now+1500;chainOwner=State.S;}
+  return chainUntil>0&&now<chainUntil&&chainOwner===State.S;
  }
  function chainEncounter(){
   if(mode!=="region"||!explorer||explorer.puzzle||ceremony||pending||game?.scene!=="map"||game.battle||dialoguePaused()||host.hidden||window.ResonanceBook?.isOpen?.())return false;

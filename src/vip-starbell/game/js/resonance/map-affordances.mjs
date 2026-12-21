@@ -59,7 +59,8 @@ export function pickMarker(items,x,y){
  if(icon)return icon.m;
  // An NPC bubble answers over at least 44 CSS px each way (2 x hit), even the smaller secondary bubbles.
  const within=m=>{const r=m.rect,px=m.bubble?Math.max(0,(m.hit||0)-r.w/2):0,py=m.bubble?Math.max(0,(m.hit||0)-r.h/2):0;return x>=r.x-px&&x<=r.x+r.w+px&&y>=r.y-py&&y<=r.y+r.h+py;};
- const label=items.filter(m=>m.rect&&within(m)).sort((a,b)=>Number(!!b.main)-Number(!!a.main))[0];
+ // The main-quest item wins an overlap; among the rest a plain label's exact box beats a bubble's padding, as before.
+ const label=items.filter(m=>m.rect&&within(m)).sort((a,b)=>Number(!!b.main)-Number(!!a.main)||Number(!!a.bubble)-Number(!!b.bubble))[0];
  if(label)return label;
  return nearby.find(({m,d})=>!m.bubble&&d<=m.hit)?.m||null;
 }

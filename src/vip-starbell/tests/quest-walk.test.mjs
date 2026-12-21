@@ -31,6 +31,8 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   ok(pick([a,b],30,33)?.t==='B','between two bubbles the main quest one answers');
   const label={k:'chest',t:'Cache',rect:{x:0,y:30,w:60,h:20},x:200,y:200,r:10,hit:22,main:false};
   ok(pick([label,b],30,40)?.t==='B','a side label overlapping the main bubble does not steal its tap');
+  const side={k:'npc',t:'S',bubble:{},rect:{x:0,y:0,w:30,h:20},x:15,y:10,hit:22,main:false},plain={k:'chest',t:'P',rect:{x:0,y:24,w:60,h:16},x:300,y:300,r:10,hit:22,main:false};
+  ok(pick([side,plain],10,30)?.t==='P'&&pick([plain,side],10,30)?.t==='P','between side items a plain label beats a bubble\'s padding, in any order');
 }
 
 // 2. The quest bar walks, then acts. Beside the target it acts at once; never while a dialogue or a duel is open.
