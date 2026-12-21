@@ -295,7 +295,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   const toastSrc=fs.readFileSync(game('js/game.js'),'utf8');
   const decide=new Function('msg','window','document',toastSrc.slice(toastSrc.indexOf('const localized='),toastSrc.indexOf('if(routine&&!important)return;')+'if(routine&&!important)return;'.length)+"\nreturn important?'important':'normal';}");
   const priority=(msg,lang)=>decide.call({scene:'battle'},msg,{MorrowwishI18n:{get:()=>lang}},{documentElement:{lang}})||'dropped';
-  for(const [zh,en] of [['蓄力被打断！','Cast interrupted!'],['野猫蓄力必杀 — 打断它！','Wild cat charging its ULTIMATE — interrupt it!'],['野猫在蓄力大招！','The wild cat is charging a big move!'],['重击来袭 — 离开红圈！','Heavy smash — leave the red circle!'],['手动战斗 · 移动与释放技能','Manual · move and use skills'],['自动战斗 · 指挥猫咪','Auto battle · command your cats'],['换猫还需 3 秒','Switch ready in 3s'],['古根巨兽改变战术，开始反击！','Ancient Root Beast changes tactics!'],['古根巨兽进入最后反击！','Ancient Root Beast makes a final stand!'],['古根巨兽 斗志耗尽！','Ancient Root Beast is out of morale!'],['小橘 倒下，暮铃 替补上场！','Luna subs in for Goldie!'],['古铃回响会持续消耗体力，抓住破绽尽快反击！','Lingering echoes wear down your team; counter during openings!'],['地区伙伴已解除本次危险。','Local allies have cleared this hazard.'],['成功避开攻击！趁破绽反击。','Attack evaded! Counter while the guardian is open.'],['镜影即将反击，躲开标记！','Mirror counter incoming: dodge the marked areas!'],['栖蓝 · 顺风领航，大招能量 +12','Skye · Tailwind, ultimate charge +12'],['技能：毛球散射','Skill activated'],['危险','calm']])
+  for(const [zh,en] of [['蓄力被打断！','Cast interrupted!'],['野猫蓄力必杀 — 打断它！','Wild cat charging its ULTIMATE — interrupt it!'],['野猫在蓄力大招！','The wild cat is charging a big move!'],['重击来袭 — 离开红圈！','Heavy smash — leave the red circle!'],['手动战斗 · 移动与释放技能','Manual · move and use skills'],['自动战斗 · 指挥猫咪','Auto battle · command your cats'],['换猫还需 3 秒','Switch ready in 3s'],['古根巨兽改变战术，开始反击！','Ancient Root Beast changes tactics!'],['古根巨兽进入最后反击！','Ancient Root Beast makes a final stand!'],['古根巨兽 斗志耗尽！','Ancient Root Beast is out of morale!'],['小橘 倒下，暮铃 替补上场！','Luna subs in for Goldie!'],['余响耗血，抓住破绽快反击！','Echoes drain HP: counter fast!'],['地区伙伴已解除本次危险。','Local allies have cleared this hazard.'],['成功避开攻击！趁破绽反击。','Dodged! Now counter!'],['镜影即将反击，躲开标记！','Mirror counter: dodge the marks!'],['栖蓝 · 顺风领航，大招能量 +12','Skye · Tailwind, ultimate charge +12'],['技能：毛球散射','Skill activated'],['危险','calm']])
     assert.equal(priority({zh,en},'zh'),priority({zh,en},'en'),'same toast priority: '+zh+' / '+en);
   // The interrupt notice is routine like the en text was; a real warning stays important.
   for(const lang of ['zh','en']){
@@ -442,7 +442,9 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
 // or the key word ("Fake", "Dodge") is cut off. Limits measured in the real CSS: 38 en / 17 zh characters.
 {
   const combat=fs.readFileSync(fileURLToPath(new URL(base+'regional-combat.mjs',import.meta.url)),'utf8');
-  const owned=['它在学','回响！现在','裂铃无法回响','星铃和弦','没答上','回响失准！','完美回响','回响成功','双猫合击','约好的搭档'];
+  const owned=['它在学','回响！现在','裂铃无法回响','星铃和弦','没答上','回响失准！','完美回响','回响成功','双猫合击','约好的搭档',
+    // hazard warnings and openings (A5: these were cut off before)
+    '余响耗血','星轨已破解','成功避开攻击','铃光横扫','影火即将','风切线','镜影将复制','星轨即将','暗相横向','光相纵向','镜影即将反击'];
   const pairs=[...combat.matchAll(/\["([^"]+)","([^"]+)"\]|notice\(b,"([^"]+)","([^"]+)"\)/g)].map(m=>[m[1]??m[3],m[2]??m[4]]).filter(([zh])=>owned.some(k=>zh.includes(k)));
   for(const k of owned)assert.ok(pairs.some(([zh])=>zh.includes(k)),'battle notice found: '+k);
   for(const [zh,en] of pairs){

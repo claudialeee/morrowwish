@@ -217,7 +217,7 @@ function install(){
   }
  };
  function notice(b,zh,en){b.game.toast({zh,en});}
- const labels={surge:["铃光横扫，避开预警光带！","Belllight sweep: leave the marked lanes!"],roots:["根须正在锁定你的位置！","Roots are locking onto your position!"],embers:["影火即将落下，避开预警区域！","Shadow sparks incoming. Leave the marked areas!"],gale:["风切线即将贯穿战场，注意侧风推移！","Gale shear incoming. Counter the crosswind drift!"],mirror:["镜影将复制你的落点！","Mirror echoes will strike both marked positions!"],orbit:["星轨即将落下，离开标记圆圈！","Orbital strike incoming. Leave the marked circles!"]};
+ const labels={surge:["铃光横扫，避开预警光带！","Bell sweep: leave marked lanes!"],roots:["根须正在锁定你的位置！","Roots are locking onto your position!"],embers:["影火即将落下，避开预警区域！","Shadow sparks: leave the marks!"],gale:["风切线即将贯穿战场，注意侧风推移！","Gale shear! Fight the drift!"],mirror:["镜影将复制你的落点！","Mirror echoes hit both marks!"],orbit:["星轨即将落下，离开标记圆圈！","Orbit strike: leave the circles!"]};
  function mount(game,b){
   document.getElementById("cb-region-combat")?.remove();
   const host=document.getElementById("battle-ui");if(!host)return;
@@ -251,7 +251,7 @@ function install(){
  function resolve(b,r,cast){
   if(r.balance)r.impact={cast,at:b.t};
   const controlled=target(b),avoided=controlled&&((controlled.inv||0)>0||!cast.patterns.some(p=>inPattern(p,controlled)));
-  if(r.balance&&avoided){const master=b.libraryEncounter?.bossId==="mastery";r.recoveryUntil=b.t+(master?2.6:2.8);r.successfulDodges=(r.successfulDodges||0)+1;notice(b,...(master?["星轨已破解！守卫暂时失去防御。","Orbit broken! The guardian is briefly exposed."]:["成功避开攻击！趁破绽反击。","Attack evaded! Counter while the guardian is open."]));}
+  if(r.balance&&avoided){const master=b.libraryEncounter?.bossId==="mastery";r.recoveryUntil=b.t+(master?2.6:2.8);r.successfulDodges=(r.successfulDodges||0)+1;notice(b,...(master?["星轨已破解！守卫暂时失去防御。","Orbit broken! Guardian exposed."]:["成功避开攻击！趁破绽反击。","Dodged! Now counter!"]));}
   if(avoided)applyRegionalKeepsake(b,window.State.S,"evade");
   const impactColor=r.balance?guardianColors(r.kit.kind,cast.element)[1]:r.kit.color;
   for(const f of living(b)){
@@ -429,7 +429,7 @@ function install(){
    const master=b.libraryEncounter?.bossId==="mastery",element=r.kit.kind==="orbit"?(b.liveEnemies()[0]?.element||r.kit.element):r.kit.element,cycle=r.cycle++,warning=master?2.15:r.region==='harbor'&&window.State.difficulty()==='casual'?2.0:b.game?.isTouch?2.15:1.8;
    r.hudSecond=null;r.cast={remaining:warning,max:warning,element,patterns:master?buildMasteryPattern(b.W,b.H,b.topMargin,b.bottomMargin,cycle,element):buildPattern(r.kit.kind,b.W,b.H,b.topMargin,b.bottomMargin,t,cycle),echo:{cracked:trialCracked(b,cycle,r.region!=="harbor"&&cycle%4===3),decoy:trialDecoy(b,decoyFor(b,cycle)),chime1:0,chime2:0,tap:null,done:false,teach:0}};echoState(b).casts++;
    applyRegionalKeepsake(b,window.State.S,"warning");
-   const line=master?(element==="dark"?["暗相横向封锁！进入未标记的安全带。","Dark horizontal seal! Move into the unmarked lane."]:["光相纵向封锁！进入未标记的安全带。","Light vertical seal! Move into the unmarked lane."]):b.libraryEncounter?.bossId==="library"?["镜影即将反击，躲开标记！","Mirror counter incoming: dodge the marked areas!"]:labels[r.kit.kind];notice(b,line[0],line[1]);paintHud(b);
+   const line=master?(element==="dark"?["暗相横向封锁！进入未标记的安全带。","Dark rows sealed: go unmarked!"]:["光相纵向封锁！进入未标记的安全带。","Light columns sealed: go unmarked!"]):b.libraryEncounter?.bossId==="library"?["镜影即将反击，躲开标记！","Mirror counter: dodge the marks!"]:labels[r.kit.kind];notice(b,line[0],line[1]);paintHud(b);
   }
  }
  function draw(b,ctx){
@@ -575,7 +575,7 @@ function install(){
    if(region==="forge")b.regionalCombat.shadowLight=true;
    startBellTones(b);
    const echo=b.enemies[0];if(echo){echo.regionalEnemy=region;echo.isBoss=true;echo.combatName=d.name;echo.element=REGION_KITS[region].element;echo.role=region==="forge"?"brawler":"sharpshooter";echo.regionalCd=balance.first;echo.regionalCycle=0;echo.rotation=[];echo.ultSkill=null;echo.maxhp=balance.hp;echo.dmg*=balance.attack;echo.hp=echo.maxhp;echo.poiseMax=Math.round(echo.maxhp*.6);echo.poise=echo.poiseMax;}
-   mount(game,b);game.updateBattleUI?.();if(trial)notice(b,...trialNotice(trial));if(balance.pressure)notice(b,"古铃回响会持续消耗体力，抓住破绽尽快反击！","Lingering echoes wear down your team; counter during openings!");else if(d.clue&&!trial)notice(b,...d.clue);
+   mount(game,b);game.updateBattleUI?.();if(trial)notice(b,...trialNotice(trial));if(balance.pressure)notice(b,"余响耗血，抓住破绽快反击！","Echoes drain HP: counter fast!");else if(d.clue&&!trial)notice(b,...d.clue);
   }});return true;
  }
  window.addEventListener("cat-bond-resonance-battle-request",event=>{const x=event.detail,d=storyEcho[x?.region];if(d&&x.sceneId===d.scene&&x.operation===d.op&&!prepareLibrary(window.__game,x.region))window.__game?.toast?.({zh:"先走到守卫跟前吧。",en:"Walk up to the guardian first."});});
