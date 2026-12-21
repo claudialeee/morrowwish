@@ -116,6 +116,19 @@ check('Loaf: stays put for a turn, hidden unless the owner is adjacent, ends on 
  assert.equal(g.tricks.use('loaf'),false,'Loaf only once per room');
 });
 
+check('Loaf lasts one owner turn: a Wait after it does not keep the cat hidden',()=>{
+ const g=boot({unlocked:2});g.test.choose(1,false);let s=g.test.getState();
+ assert.equal(g.tricks.use('loaf'),true,'Loaf used');s=g.test.getState();
+ assert.equal(g.tricks.state().loafing,true,'loafing through the loaf turn');
+ const c=s.cat,spot=DIRS.map(([dx,dy])=>({x:c.x+2*dx,y:c.y+2*dy,m:{x:c.x+dx,y:c.y+dy}})).find(p=>open(s,p)&&open(s,p.m));
+ assert.ok(spot,'a clear spot two tiles away');
+ assert.equal(g.tricks.visibleNow(),false,'hidden right after the loaf turn');
+ g.nodes.get('wait').onclick();s=g.test.getState();
+ assert.equal(g.tricks.state().loafing,false,'the next Wait ends Loaf');
+ s.human={x:spot.x,y:spot.y};s.guardMode='patrol';s.distractionTurns=0;s.sleepTurns=0;s.lightTurns=0;
+ assert.equal(g.tricks.visibleNow(),true,'after Loaf ends, an owner two tiles away in clear sight sees the cat');
+});
+
 check('Zoomies: two single steps in one owner turn, corners allowed, fish on the first tile count, once per room',()=>{
  const g=boot({unlocked:4});g.test.choose(4,false);g.tricks.carry('zoomies');
  let s=g.test.getState();

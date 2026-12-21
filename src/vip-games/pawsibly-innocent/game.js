@@ -1578,10 +1578,10 @@ const TRICK_IDS=["face","loaf","zoomies"],TRICK_GLYPH={face:"😇",loaf:"🐈",z
 const TRICK_TX={
  en:{face:"Innocent face",loaf:"Loaf",zoomies:"Zoomies",faceDesc:"Automatic: your first capture becomes an aww. No heart lost.",loafDesc:"Stay put 1 turn as a cushion. Unseen unless the owner is right beside you.",zoomiesDesc:"Your next 2 steps take 1 owner turn. Corners allowed.",
   word:"Tricks",title:"Cat tricks · carry 2",swap:"Pick 2 before your first move.",locked:"Loadout locked until the next room.",ready:"Ready",used:"Used",auto:"Auto",notCarried:"Not carried",carry:"Carry",carried:"✓ Carried",close:"Close tricks",
-  loafing:"Loafing",zoomLeft:"{n} left",fresh:"NEW",news:"New cat trick: {name}! Tap 🎭 Tricks to see it.",aww:"Owner: …too cute. Fine.",loafOn:"Loaf: you are a cushion now. Moving ends it.",zoomOn:"Zoomies! Your next 2 steps take only 1 owner turn.",zoomOne:"Zoomies: 1 more step, then the owner moves.",aria:"Cat tricks"},
+  loafing:"Loafing",zoomLeft:"{n} left",fresh:"NEW",news:"New cat trick: {name}! Tap 🎭 Tricks to see it.",aww:"Owner: …too cute. Fine.",loafOn:"Loaf: a cushion for this turn. Your next step or Wait ends it.",zoomOn:"Zoomies! Your next 2 steps take only 1 owner turn.",zoomOne:"Zoomies: 1 more step, then the owner moves.",aria:"Cat tricks"},
  zh:{face:"无辜脸",loaf:"揣手装抱枕",zoomies:"跑酷",faceDesc:"自动：第一次被抓时卖个萌，不扣心。",loafDesc:"原地揣手一回合；主人不贴到身边就看不见你。",zoomiesDesc:"接下来 2 步只算主人 1 回合，可以拐弯。",
   word:"把戏",title:"猫猫小把戏 · 可带 2 个",swap:"第一步之前可以更换。",locked:"本关已开始，携带的把戏已锁定。",ready:"可用",used:"已用",auto:"自动",notCarried:"未携带",carry:"携带",carried:"✓ 已携带",close:"关闭把戏",
-  loafing:"揣手中",zoomLeft:"还剩 {n} 步",fresh:"新",news:"解锁新把戏：{name}！点「🎭 把戏」查看。",aww:"主人：……好可爱，算了",loafOn:"揣手装抱枕：一动就露馅。",zoomOn:"跑酷！接下来 2 步，主人只走 1 回合。",zoomOne:"跑酷：再走 1 步，主人才会动。",aria:"猫猫小把戏"}
+  loafing:"揣手中",zoomLeft:"还剩 {n} 步",fresh:"新",news:"解锁新把戏：{name}！点「🎭 把戏」查看。",aww:"主人：……好可爱，算了",loafOn:"揣手装抱枕：只管这一回合，下一步或等待就露馅。",zoomOn:"跑酷！接下来 2 步，主人只走 1 回合。",zoomOne:"跑酷：再走 1 步，主人才会动。",aria:"猫猫小把戏"}
 };
 const trickT=(k,l=lang)=>TRICK_TX[l==="zh"?"zh":"en"][k]||k;
 function trickSave(){
@@ -1609,7 +1609,7 @@ function trickCarry(id){
 function trickUse(id){
  if(!s||s.done||menuOpen||aimingYarn||s.yarnAnimating||id==="face"||!trickReady(id))return false;
  trickPanelOpen=false;
- if(id==="loaf"){s.tricks.used.loaf=true;s.tricks.zoom=0;s.tricks.loafAt={...s.cat};waitTurn();if(!s.done&&s.exposure===0)popup(trickT("loafOn"));syncUI();return true}
+ if(id==="loaf"){s.tricks.used.loaf=true;s.tricks.zoom=0;s.tricks.loafAt={...s.cat};s.tricks.loafTurns=0;waitTurn();if(!s.done&&s.exposure===0)popup(trickT("loafOn"));syncUI();return true}
  s.tricks.used.zoomies=true;s.tricks.zoom=2;pounceAim=false;stopWalking();clearFlash();audio("pickup");popup(trickT("zoomOn"));syncUI();return true;
 }
 vipOn("roomStart",()=>{
@@ -1623,6 +1623,8 @@ vipOn("roomStart",()=>{
 const trickNews=()=>trickT("news").replace("{name}",s.tricks.news.map(id=>trickT(id)).join(" / "));
 // A still, loafing cat is hidden from everyone farther than one tile.
 vipOn("visible",p=>{if(trickLoafing()&&equal(p,s.cat)&&trickActive()&&ownerDistance(p)>1)return false});
+// Loaf covers exactly the owner turn it was used on: the next owner turn (a Wait, or anything else that passes a turn) ends it.
+vipOn("ownerTurn",()=>{if(!s?.tricks?.loafAt)return;if((s.tricks.loafTurns=(s.tricks.loafTurns||0)+1)>1)s.tricks.loafAt=null});
 // Innocent face: the first capture of the room becomes an aww. The owner pauses one turn; nothing is lost.
 vipOn("beforeHurt",()=>{
  if(!s?.tricks)return;s.tricks.loafAt=null;
