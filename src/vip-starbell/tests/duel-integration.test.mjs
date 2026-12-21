@@ -41,7 +41,9 @@ await check('Tiers: opening 0; a region rises 1, 2, 3 one step per won duel, nev
 });
 await check('Save record: vipDuels v1, max bells per key, wins counted, losses ignored, bad state replaced.',()=>{
  const S={vipDuels:{v:0,junk:1}};
- assert.deepEqual(D.duelState(S),{v:1,won:{},bells:{}});
+ assert.deepEqual(D.duelState(S),{v:1,won:{},bells:{},wild:{},clean:{}});
+ {const T={};D.recordDuel(T,{kind:'wild',region:'forest',key:'wild:forest:1',tier:1},true,2,{fakesHit:0});D.recordDuel(T,{kind:'guardian',region:'harbor',key:'guardian:tidecave',tier:3},true,2,{fakesHit:1});
+  assert.equal(T.vipDuels.wild.forest,1);assert.equal(T.vipDuels.wild.harbor,undefined);assert.equal(T.vipDuels.clean['wild:forest:1'],true);assert.equal(T.vipDuels.clean['guardian:tidecave'],undefined,'a rung fake is not clean');}
  const plan={kind:'wild',region:'harbor',key:'wild:harbor:1',tier:1};
  D.recordDuel(S,plan,true,3);D.recordDuel(S,plan,true,1);D.recordDuel(S,plan,false,3);
  assert.equal(S.vipDuels.bells['wild:harbor:1'],3);assert.equal(S.vipDuels.won.harbor,2);

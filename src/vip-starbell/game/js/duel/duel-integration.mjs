@@ -32,7 +32,8 @@ export function duelState(S){
  if(!S||typeof S!=="object")return null;
  const d=S.vipDuels;
  if(!d||typeof d!=="object"||d.v!==1||typeof d.won!=="object"||typeof d.bells!=="object"||!d.won||!d.bells)S.vipDuels={v:1,won:{},bells:{}};
- return S.vipDuels;
+ const v=S.vipDuels;if(!v.wild||typeof v.wild!=="object")v.wild={};if(!v.clean||typeof v.clean!=="object")v.clean={};
+ return v;
 }
 // Tier 0: the opening echo. A region's fights rise one step per won duel (GAMEPLAY.md "3 rising duels"):
 // its first duel is tier 1, the next tier 2, then tier 3. A step is never skipped, also not for an optional
@@ -43,8 +44,12 @@ export function duelTier(kind,wonInRegion=0){
  return Math.min(3,1+Math.max(0,wonInRegion|0));
 }
 const clampBells=n=>Math.max(0,Math.min(3,Math.round(Number(n)||0)));
-export function recordDuel(S,plan,win,bells){
+// won[region]: every won duel there (drives the tier). wild[region]: won wild-cat duels there.
+// clean[key]: won without ringing a fake note (fakesHit 0) — the "don't answer the decoy" goal.
+export function recordDuel(S,plan,win,bells,stats){
  const d=duelState(S);if(!d||!plan||!win)return d;
+ if(plan.kind==="wild"&&plan.region)d.wild[plan.region]=(d.wild[plan.region]|0)+1;
+ if(stats&&typeof stats==="object"&&(stats.fakesHit|0)===0)d.clean[plan.key]=true;
  if(plan.kind!=="opening"&&plan.kind!=="finale"&&plan.region)d.won[plan.region]=(d.won[plan.region]|0)+1;
  if(plan.kind==="guardian")d.won[plan.key]=(d.won[plan.key]|0)+1;
  d.bells[plan.key]=Math.max(d.bells[plan.key]|0,Math.max(1,clampBells(bells)));
@@ -192,7 +197,7 @@ export async function runBattleDuel(game,b,deps){
  const onEnd=(res={})=>{
   if(ended)return;ended=true;unwatch();
   const win=!!res.win;
-  if(win&&deps.State?.S===S){recordDuel(S,plan,true,res.bells);try{deps.State.save?.();}catch{}}
+  if(win&&deps.State?.S===S){recordDuel(S,plan,true,res.bells,res.stats);try{deps.State.save?.();}catch{}}
   b.__duelResult={win,bells:clampBells(res.bells),tier:plan.tier,key:plan.key};
   if(game.battle===b)resolveBattle(game,b,win,res);else releaseBattle(b);
   deps.later?deps.later(()=>live(false),160):live(false);
