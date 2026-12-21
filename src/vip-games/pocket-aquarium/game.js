@@ -637,12 +637,14 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{feast:{fill:()
   spLogTitle:'Special fish',spLog:[['Treat!','From Day 2. A full fish suddenly wants a snack. Feed it within 4 s: 3× points, +5 shells.'],['Big eater','From Day 3. A bigger fish that needs two pellets for one feed: 3× points, +3 shells.'],['Sleepy','From Day 7. Never sulks and is rarely hungry, but eats only in its first 3 s before dozing off: 2× points, +3 shells.']]});
  Object.assign(T.zh,{spBig:'大胃王 ×{n}',spOneMore:'再来一口！',spBigPop:'大胃王！+{n}',spTreat:'加餐！{n}',spTreatPop:'加餐！+{n}',spSleepy:'瞌睡',spZzz:'呼噜噜',spSleepyPop:'趁醒喂到！+{n}',
   spLogTitle:'特别的鱼',spLog:[['加餐！','第 2 天起。吃饱的鱼突然嘴馋，4 秒内喂到：得分 ×3，另加 5 枚贝壳。'],['大胃王','第 3 天起。个头大，要吃两颗才算喂饱一次：得分 ×3，另加 3 枚贝壳。'],['瞌睡','第 7 天起。从不闹脾气，也不常饿，可饿了 3 秒内不喂就又睡着：得分 ×2，另加 3 枚贝壳。']]});
+ const makeBig=f=>{f.big=true;f.bite=0;f.size=SP.bigSize;};
  const on=(r,from,modes)=>r.mode==='day'?r.index>=from:modes.includes(r.mode);
  hook('newRun',r=>{
   const big=on(r,2,['open','daily']),treat=on(r,1,['open','daily']),sleepy=on(r,6,['open']),n=r.fish.length;
   const s={big:-1,sleepy:-1,treatOn:treat,next:treat?rr(...SP.treatFirst):Infinity,treats:0,treatsFed:0,bites:0,last:null};
-  if(big){s.big=Math.floor(R()*n);const f=r.fish[s.big];f.big=true;f.bite=0;f.size=SP.bigSize;}
-  if(sleepy&&n>1){let i=Math.floor(R()*(n-1));if(i>=s.big&&s.big>=0)i++;s.sleepy=i;r.fish[i].sleepy=true;}
+  s.hasBig=big;s.hasSleepy=sleepy&&n>1;
+  if(big){s.big=Math.floor(R()*n);makeBig(r.fish[s.big]);}
+  if(s.hasSleepy){let i=Math.floor(R()*(n-1));if(i>=s.big&&s.big>=0)i++;s.sleepy=i;r.fish[i].sleepy=true;r.fish[i].awake=0;}
   r.ext.specials=s;
  });
  const S=()=>run&&run.ext.specials;
@@ -651,12 +653,15 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{feast:{fill:()
  hook('update',(dt,r)=>{
   const s=r.ext.specials;if(!s)return;
   s.big=r.fish.findIndex(f=>f.big);s.sleepy=r.fish.findIndex(f=>f.sleepy);
+  // A full Open Tank can swap a special fish out: the next plain newcomer takes over its role.
+  if(s.hasBig&&s.big<0){const f=[...r.fish].reverse().find(f=>!f.sleepy&&!(f.treat>0));if(f){makeBig(f);s.big=r.fish.indexOf(f);}}
+  if(s.hasSleepy&&s.sleepy<0){const f=[...r.fish].reverse().find(f=>!f.big&&!(f.treat>0));if(f){f.sleepy=true;f.awake=0;s.sleepy=r.fish.indexOf(f);}}
   for(const f of r.fish){
    if(f.big&&(f.sulk>0||f.hunger<0))f.bite=0;
    if(f.treat>0){if(f.hunger<0||f.sulk>0)f.treat=0;else f.treat=Math.max(0,f.treat-dt);}
    if(f.sleepy&&f.sulk<=0){
-    if(f.hunger<0)f.content+=dt*.5;// half as often: its fullness runs down at half speed
-    else if(f.hunger>=SP.sleepyWindow){f.hunger=-1;f.content=rr(...f.sp.content)*r.calm;f.warned=false;addPop(f.x,f.y-f.size-12,L().spZzz);}
+    if(f.hunger<0){f.awake=0;f.content+=dt*.5;}// half as often: its fullness runs down at half speed
+    else if((f.awake=(f.awake||0)+dt)>=SP.sleepyWindow){f.awake=0;f.hunger=-1;f.content=rr(...f.sp.content)*r.calm;f.warned=false;addPop(f.x,f.y-f.size-12,L().spZzz);}
    }
   }
   s.bites=s.big>=0?r.fish[s.big].bite:0;
@@ -707,6 +712,8 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{feast:{fill:()
   list:()=>run?run.fish.map((f,i)=>({i,big:!!f.big,bite:f.bite||0,treat:f.treat||0,sleepy:!!f.sleepy})):null,
   // Make fish i hungry now (hunger h, default 0).
   hungry:(i,hv=0)=>{const f=run?.fish[i];if(!f)return false;f.content=0;f.hunger=hv;f.warned=false;return true;},
+  // Take fish i out of the tank, as a full Open Tank does when it swaps a fish for a newcomer.
+  remove:i=>run&&run.fish[i]?run.fish.splice(i,1).length:0,
   // Start a Treat on fish i, or on a content fish if i is left out; returns its index or -1.
   treat:i=>{if(!run||run.ended||!S())return -1;const f=i==null?run.fish.find(treatable):run.fish[i];if(!f||!treatable(f))return -1;startTreat(f,run);return run.fish.indexOf(f);}
  }});

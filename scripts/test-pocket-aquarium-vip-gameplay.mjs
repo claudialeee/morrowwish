@@ -189,11 +189,31 @@ try{
     const sh=p1.shells;two=await tapFish(page,bi,p=>p.ext.specials.last?.kind==="big");const p2=await peek();last=p2.ext.specials.last;dShells=p2.shells-sh;}
    check("specials: the second pellet completes the Big eater feed for 3x points and +3 shells",two&&last&&last.bonus===2*last.pts&&last.shells===3&&dShells>=4&&!errors.length,JSON.stringify(last)+" dShells="+dShells);
    await ctx.close();}
-  // The same day rolls the same specials every time.
+  // The same day rolls the same specials every time (Day 3 Big eater here; Day 7 full roll below).
   {const {ctx,page}=await newPage({save:SV,query:"&pa_speed=2"});await startAt(page,3);const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());
    const l=await sp(page,"list")||[];const bi=l.findIndex(f=>f.big);
    check("specials: Day 3 rolls the same Big eater twice",roll1&&p.ext.specials&&p.ext.specials.big===roll1.big&&Math.abs(p.fish[bi].size-roll1.size)<1e-9,JSON.stringify(roll1)+" vs big="+p.ext.specials?.big);
    await ctx.close();}
+  {const rolls=[];for(let k=0;k<2;k++){const {ctx,page}=await newPage({save:SV});await startAt(page,7);const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());
+    rolls.push(JSON.stringify({l:(await sp(page,"list")||[]).map(f=>[f.big,f.sleepy]),big:p.ext.specials?.big,sleepy:p.ext.specials?.sleepy,next:p.ext.specials?.next?.toFixed(6),fish:p.fish.map(f=>[f.kind,f.size.toFixed(6)])}));await ctx.close();}
+   check("specials: Day 7 rolls the same Big eater, Sleepy fish and first Treat time twice",rolls[0]===rolls[1]&&rolls[0].includes('"sleepy":')&&!rolls[0].includes('"sleepy":-1'),rolls.join(" vs "));}
+  // Each special starts on its own day: no Big eater on Day 2, no Sleepy on Day 6.
+  {const {ctx,page}=await newPage({save:SV});await startAt(page,2);const l2=await sp(page,"list")||[];await ctx.close();
+   const b=await newPage({save:SV});await startAt(b.page,6);const l6=await sp(b.page,"list")||[];await b.ctx.close();
+   check("specials: no Big eater on Day 2, no Sleepy fish on Day 6 (Big eater there)",l2.length&&!l2.some(f=>f.big||f.sleepy)&&l6.some(f=>f.big)&&!l6.some(f=>f.sleepy),JSON.stringify([l2.map(f=>+f.big),l6.map(f=>+f.sleepy)]));}
+  // Natural Treats: a played Day 2 (fed by real taps) sees at least one Treat by about 30 s.
+  {const {ctx,page,peek}=await newPage({save:SV,query:"&pa_speed=3"});await startAt(page,2);let p=null;
+   for(const t0=Date.now();Date.now()-t0<30000;){p=await peek();if(!p||p.state!=="playing"||p.t>=32)break;const fed=await feedOnce(page);await page.waitForTimeout(fed?260:120);}
+   check("specials: a played Day 2 gets a Treat on its own clock by about 30 s",p&&p.ext.specials.treats>=1,"t="+p?.t?.toFixed(1)+" treats="+p?.ext.specials?.treats+" fed="+p?.ext.specials?.treatsFed);
+   await ctx.close();}
+  // Open Tank: when a special fish leaves the tank (a full tank swaps fish), a newcomer takes over its role.
+  {const out=[];let ok=true;
+   for(const role of ["big","sleepy"]){const {ctx,page}=await newPage({save:SV});await page.click("#openBtn");await page.waitForTimeout(300);
+    const l0=await sp(page,"list")||[];const i=l0.findIndex(f=>f[role]);ok=ok&&l0.some(f=>f.big)&&l0.some(f=>f.sleepy)&&i>=0;
+    await sp(page,"remove",i);await page.waitForTimeout(300);const l1=await sp(page,"list")||[];
+    ok=ok&&l1.length===l0.length-1&&l1.filter(f=>f.big).length===1&&l1.filter(f=>f.sleepy).length===1&&l1.every(f=>!(f.big&&f.sleepy));
+    out.push(role+":"+l0.map(f=>(f.big?"B":"")+(f.sleepy?"S":"")||"-").join("")+">"+l1.map(f=>(f.big?"B":"")+(f.sleepy?"S":"")||"-").join(""));await ctx.close();}
+   check("specials: Open Tank has a Big eater and a Sleepy fish and keeps both when one leaves",ok,out.join(" "));}
   // Day 2: a Treat fed in time pays 3x points and +5 shells.
   {const {ctx,page,errors,peek}=await newPage({save:SV});await startAt(page,2);await page.waitForTimeout(600);
    let last=null,dShells=0;
@@ -201,12 +221,16 @@ try{
     const sh=(await peek()).shells;const ok=await tapFish(page,i,p=>p.ext.specials.last?.kind==="treat",8);const p=await peek();if(ok){last=p.ext.specials.last;dShells=p.shells-sh;}}
    check("specials: a Treat fed within 4 s pays 3x points and +5 shells",last&&last.bonus===2*last.pts&&last.shells===5&&dShells>=6&&!errors.length,JSON.stringify(last)+" dShells="+dShells);
    await ctx.close();}
-  // Day 7: a Sleepy fish never sulks, even when it is left hungry far past the sulk point; it dozes off instead.
-  {const {ctx,page,errors,peek}=await newPage({save:SV,query:"&pa_speed=4"});await startAt(page,7);
-   const l=await sp(page,"list")||[];const si=l.findIndex(f=>f.sleepy);let sulked=false,dozed=false;
-   if(si>=0){await sp(page,"hungry",si,30);for(let n=0;n<12;n++){const p=await peek();if(p.fish[si].sulk>0)sulked=true;if(p.fish[si].hunger<0)dozed=true;await page.waitForTimeout(250);}}
-   const p=await peek();
-   check("specials: Day 7 has a Sleepy fish that never sulks and dozes off instead",si>=0&&l.filter(f=>f.sleepy).length===1&&!sulked&&dozed&&p.fish[si].sulk<=0&&!errors.length,"sleepy="+si+" sulked="+sulked+" dozed="+dozed);
+  // Day 7: a Sleepy fish never sulks, even when left hungry far past the sulk point; it dozes off after 3 s; fed in time it pays 2x and +3 shells.
+  {const {ctx,page,errors,peek}=await newPage({save:SV});await startAt(page,7);
+   const l=await sp(page,"list")||[];const si=l.findIndex(f=>f.sleepy);let sulked=false,dozed=false,dozeT=null,last=null,dShells=0;
+   if(si>=0){
+    for(let a=0;a<4&&last?.kind!=="sleepy";a++){await sp(page,"hungry",si);const sh=(await peek()).shells;
+     if(await tapFish(page,si,p=>p.ext.specials.last?.kind==="sleepy",6)){const p=await peek();last=p.ext.specials.last;dShells=p.shells-sh;}}
+    await sp(page,"hungry",si,30);const t0=(await peek()).t;
+    for(let n=0;n<20&&!dozed;n++){const p=await peek();if(p.fish[si].sulk>0)sulked=true;if(p.fish[si].hunger<0){dozed=true;dozeT=p.t-t0;}await page.waitForTimeout(250);}}
+   check("specials: Day 7 has one Sleepy fish that never sulks and dozes off about 3 s after getting hungry",si>=0&&l.filter(f=>f.sleepy).length===1&&!sulked&&dozed&&dozeT>=2.5&&dozeT<=4.2&&!errors.length,"sleepy="+si+" sulked="+sulked+" dozedAfter="+dozeT?.toFixed(2));
+   check("specials: a Sleepy fish fed while awake pays 2x points and +3 shells",last&&last.bonus===last.pts&&last.shells===3&&dShells>=4,JSON.stringify(last)+" dShells="+dShells);
    await ctx.close();}
  }
  // ---- end feature: specials ----
