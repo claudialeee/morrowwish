@@ -67,9 +67,20 @@ const PLAY={
     }};
   },
   async "tiny-town"(page,touch){
-    await tap(page,page.locator("#introStart"),touch);
-    await tap(page,page.locator("#cards button").first(),touch);
-    await tap(page,page.locator("#board .tile.target").first(),touch);
+    // Public /tiny-town/ is classic; the VIP entry is The Long Way Round (classic stays at /classic/).
+    const longWay=page.locator('[data-act="start"],.lw-in-game').first();
+    await page.locator("#introStart").or(longWay).first().waitFor({state:"visible",timeout:30000});
+    if(await page.locator("#introStart").isVisible().catch(()=>false)){
+      await tap(page,page.locator("#introStart"),touch);
+      await tap(page,page.locator("#cards button").first(),touch);
+      await tap(page,page.locator("#board .tile.target").first(),touch);
+    }else{
+      const start=page.locator('[data-act="start"]').first();
+      if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
+      await tap(page,page.locator('[data-act="tile"]').filter({hasText:/Bakery|面包/}).first(),touch);
+      await tap(page,page.locator('[data-act="walk"]').first(),touch);
+      await page.locator('[data-act="more"],[data-act="walkHome"],[data-act="end"]').first().waitFor({state:"visible",timeout:20000});
+    }
     const sfx=page.locator(".mw-settings-sfx").first();await sfx.waitFor({state:"visible",timeout:15000});
     const was=await sfx.getAttribute("aria-pressed");await tap(page,sfx,touch);
     const now=await sfx.getAttribute("aria-pressed");
