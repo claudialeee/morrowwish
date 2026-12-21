@@ -115,7 +115,11 @@ function createMode(api){
  // Switch arrows draw after the parcels, so a parcel crossing a switch never hides which way it is set.
  function drawArrows(g){
   const cell=g.cell;
-  swIds.forEach(id=>{const [x,y]=at(g,id),o=node(route(id)),n=node(id);txt(x,y+1,arrowOf(o.x-n.x,o.y-n.y),Math.round(cell*.66),g.pl.text);});
+  const s=sim.state,held=heldSet();
+  swIds.forEach(id=>{const [x,y]=at(g,id),o=node(route(id)),n=node(id);
+   // A parcel on the switch: a plate in the switch's own panel colour keeps the arrow readable on top of it.
+   if(s.parcels.some(p=>{if(held.has(p.id))return false;const q=sim.pos(p);return q&&Math.abs(q.x-n.x)<.6&&Math.abs(q.y-n.y)<.6;}))box(x-cell*.3,y-cell*.3,cell*.6,cell*.6,g.pl.panel,10);
+   txt(x,y+1,arrowOf(o.x-n.x,o.y-n.y),Math.round(cell*.66),g.pl.text);});
  }
  // Truck width: up to 1.7 cells, narrower when another truck sits close by.
  function truckW(g,id){const a=node(id);let w=1.7*g.cell;
