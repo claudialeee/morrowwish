@@ -449,4 +449,13 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   }
   console.log('VIP Starbell battle notices fit the one-line ticker on 320px phones.');
 }
+// Phones keep the opening card cream (rpg-portrait.css), so its title cannot keep the light colour of the dark desktop card.
+{
+  const css=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/css/rpg-portrait.css',import.meta.url)),'utf8');
+  const intro=fs.readFileSync(fileURLToPath(new URL(base+'title-entry.mjs',import.meta.url)),'utf8');
+  assert.match(intro,/title\.style\.color=/,'the desktop card colours its title inline');
+  assert.match(css,/#cb-player-first-intro\{background:#fff8eb!important/,'phones keep the opening card cream');
+  assert.match(css,/#cb-player-first-intro h2\{[^}]*color:#352b20!important/,'phones give the opening title a dark colour on the cream card');
+  console.log('VIP Starbell opening card title stays readable on phones.');
+}
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, no emoji glyphs, boss level in the phone top bar.');
