@@ -252,7 +252,8 @@ let tile=44,camX=0,camY=0,camInit=false,lastNext=null,fogKey='',zoneKey='',cueTi
 const el={};
 function layoutTile(){
   const v=el.view;if(!v)return;const w=v.clientWidth||320;
-  tile=innerWidth<800?Math.max(44,Math.floor(w/9)):Math.max(44,Math.min(72,Math.floor(w/12)));
+  // Q2: on phones pick the tile so a whole number of columns fills the view (no cut-off right column)
+  tile=innerWidth<800?Math.floor(w/Math.max(1,Math.floor(w/44))):Math.max(44,Math.min(72,Math.floor(w/12)));
   v.style.setProperty('--tile',tile+'px');
   if(el.world){el.world.style.width=map.w*tile+'px';el.world.style.height=map.h*tile+'px'}
 }
@@ -440,6 +441,8 @@ function frameView(dt){
   // centre on the open land when it fits, but never show space past the map's own edge
   const fit=(t0,b0,bs,ms,vs)=>{if(ms<=vs)return (ms-vs)/2;let t1=bs<=vs?b0+(bs-vs)/2:Math.max(b0,Math.min(b0+bs-vs,t0));return Math.max(0,Math.min(ms-vs,t1))};
   tx=fit(tx,bx0,bw,mw,W2);ty=fit(ty,by0,bh,mh,H2);
+  // Q2: rest on whole columns, so the right column is never cut (only the few px of slack fall on the left)
+  if(mw>W2){const lo=bw>W2?bx0:0,hi=bw>W2?bx0+bw-W2:mw-W2;tx=Math.max(lo,Math.min(hi,Math.round(tx/tile)*tile))}
   if(!camInit||reduced()){camX=tx;camY=ty;camInit=true}
   else{const k=Math.min(1,dt/180);camX+=(tx-camX)*k;camY+=(ty-camY)*k;if(Math.abs(tx-camX)<0.3)camX=tx;if(Math.abs(ty-camY)<0.3)camY=ty}
   el.world.style.transform='translate3d('+(-camX).toFixed(1)+'px,'+(-camY).toFixed(1)+'px,0)';

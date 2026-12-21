@@ -388,7 +388,7 @@ function skip(pt){setPocket(null);const k=1+Math.floor(Math.pow(Math.random(),.7
   for(let i=0;i<k;i++)later(()=>{const x=pt.x-60+i*(120/k)+rnd(-6,6),y=pt.y+rnd(-6,6);ring(x,y,"#fff",16-i);SFX.plop();},250+i*230);
   later(()=>{find("skip");if(k>=6)find("six");say(L(`The pebble skips ${k} time${k>1?"s":""}!`,`小石子跳了 ${k} 下！`));},300+k*230);}
 function frogChoir(){[0,2,4,7,4,9].forEach((nn,k)=>later(()=>{tone(PENTA[nn]/2,{type:"square",vol:.05,d:.25,lp:800});restart(inner("frog"+(k%2)),"hop",520);burst(k%2?328:96,(k%2?548:606)-30,"note",1,20,-40);},k*260));}
-function catTo(dx,dy,ms){const mm=byId("cat").querySelector(".m");mm.style.transform=`translate(${dx}px,${dy}px) scale(.7)`;clearTimeout(catTo.t);if(ms)catTo.t=later(()=>{mm.style.transform="";},ms);}
+function catTo(dx,dy,ms){const mm=byId("cat").querySelector(".m");mm.style.transform=`translate(${dx}px,${dy}px)`;/* Q2: no shrink, the cat stays a 44 px+ target after Nap buddies */clearTimeout(catTo.t);if(ms)catTo.t=later(()=>{mm.style.transform="";},ms);}
 function catHome(){clearTimeout(catTo.t);byId("cat").querySelector(".m").style.transform="";}
 function beam(){restart(svg.querySelector(".beam"),"on",3100);}
 function dolphin(){show("dolphin",true);restart(svg.querySelector("#dolphinA"),"leap",1700);later(()=>show("dolphin",false),1650);SFX.tune([0,4,7],.12,"sine");find("dolphin");
