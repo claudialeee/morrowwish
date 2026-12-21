@@ -1,0 +1,357 @@
+// VIP Flip Dash original-art check. The public Flip Dash draws its art in code (public/upgrade.js draw(), using the
+// public/game.js helpers, plus public/ghost.js and the shared effects in public/upgrade.js). Every original element must
+// be drawn exactly as the public game draws it: same helper calls, colours, sizes, radii, glyph sizes, alpha, canvas
+// state (transform, shadow, filter, blend) and layout, in the same order. Nothing may be inserted into the background
+// layers, and the only VIP-only drawing allowed is the known set of VIP gameplay pieces and UI that shipped in #304
+// (lasers, shield pickups and rings, HUD bar/pips/icon, sector banner panel, text). Agent-made decoration fails.
+// Method: both draw() functions run in a sandbox whose helpers and canvas record every call. Both are driven with
+// the same time steps, so the backdrop (gradient, stars, glow, rails, dashes) must match call for call at the same
+// time; each block, star and player is compared, relative to its own anchor, with the template the public game draws.
+// The canvas is a Proxy (all state tracked), every global read is trapped, and outside the factory only reviewed,
+// pinned statements may differ from public: an allow-list, after deny-list versions failed review (see PINNED).
+// Usage: node scripts/check-flip-dash-vip-original-art.mjs [vip-upgrade.js] [vip-game.js] [--pins]   (exit 1 on any mismatch;
+//  --pins lists the VIP-only statements outside the factory with their hashes)
+import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+
+// Arguments apply only when this file is run directly (check-source.mjs imports it with its own argv).
+const direct=process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href;
+const argv=direct?process.argv.slice(2).filter(a=>!a.startsWith('--')):[];
+const vipUpgrade=argv[0]||'src/vip-games/flip-dash/_shared/upgrade.js';
+const vipGame=argv[1]||'src/vip-games/flip-dash/_shared/game.js';
+const vipGhost='src/vip-games/flip-dash/_shared/ghost.js';
+// Failures are grouped by class (the time stamp removed), each with its first time and a count.
+const problems=new Map();const fail=m=>{const k=m.replace(/ t=[0-9.]+/,'');const p=problems.get(k);if(p)p.n++;else problems.set(k,{first:m,n:1});};
+
+const factoryOf=src=>{const s=src.indexOf('G["flip-dash"]=()=>{'),e=src.indexOf('G["parcel-panic"]=()=>{',s);
+ if(s<0||e<s)throw Error('Flip Dash factory not found');return src.slice(s,e);};
+// 1. Source-level equality of everything else that draws on the canvas.
+const fnSource=(src,name)=>{const i=src.indexOf('function '+name+'(');if(i<0)return null;let d=0,j=src.indexOf('{',i);
+ for(;j<src.length;j++){if(src[j]==='{')d++;else if(src[j]==='}'&&--d===0)return src.slice(i,j+1);}return null;};
+const pubGameSrc=fs.readFileSync('public/game.js','utf8'),vipGameSrc=fs.readFileSync(vipGame,'utf8');
+const pubUpSrc=fs.readFileSync('public/upgrade.js','utf8'),vipUpSrc=fs.readFileSync(vipUpgrade,'utf8');
+for(const name of ['bg','glow','box','circ','txt','line']){
+ const a=fnSource(pubGameSrc,name),b=fnSource(vipGameSrc,name);
+ if(!a)fail('public/game.js has no helper '+name);else if(a!==b)fail('VIP game.js helper '+name+'() differs from public/game.js');
+}
+for(const name of ['burst','fxTick','fxDraw','winEffect']){
+ const a=fnSource(pubUpSrc,name),b=fnSource(vipUpSrc,name);if(a!==b)fail('VIP upgrade.js effect '+name+'() differs from public/upgrade.js');
+}
+// Outside the sandboxed Flip Dash factory, VIP files are compared with their public counterparts statement by
+// statement (split at ; { } and compared as multisets). Every statement a VIP file has that its public file does not
+// must be on the reviewed list below (pinned by hash; print the list with --pins). None of them draws or adds
+// decoration: they are the VIP routes, the bilingual text, the upright phone board and the 44px phone buttons.
+// Anything new or changed outside the factory fails until it is reviewed and pinned here.
+const PINNED={
+ 'index.html':'cf54602a641a ea92ecc85e6b 452c7d71821c acda1f9162cf efa7e19b9fcd 41b805ea7ac0 c5f8729da916 7fa4b844132c 41b805ea7ac0 da9e434e52dc 33149ceb7f87 41b805ea7ac0 398c36faa702 2da2d5b850ce 41b805ea7ac0 b5b4ba3b65a4 ad65249a4352 d10b36aa74a5 74f3b58f0002 cdc90dfae8c4 f4b943d658a2 c33d63859cd1 c110b0f44660 80e293592d33 8b40580448f2 6ef5f27ce23c d10b36aa74a5 74a87fcdc9d0 4d7860948bf0 2a1fc478bd5d 38ade0d40be8 61669da8bfbe 6f489b244e75 095dc76e35ac d81551c0625c 1672d8f53db4 d2dcc07012ac 0de2e1207e35 3b1222e7cbe7 dac5e6045f49 16c0e4a7584d 98ad28d4ceb3 98bd5d2446f9 60d63d47193f 80dc7a78b934 1f45818e37ad 3f5ef4ad40cc a30878c15dae 6161847ee096 98ad28d4ceb3 98bd5d2446f9 a30878c15dae d10b36aa74a5 cd01c7c2e5f3',
+ 'audio-dock.js':'4cfb2cd387c3',
+ 'game-settings.js':'a21cbc4827b1 e41c20797f37 10184a5f4d47 2029d9211d8d 2029d9211d8d 2029d9211d8d 94c9cd725aa0 146d591d5a52 af6a7b089c92',
+ 'game.js':'3064033ffcc3 a7cfd9c4df8b 6f956343b153 999546afd1cc e32c96a4990a 57bd13f2d954 26dfb99eb93d d52ad826b478 7f7f04317c77 55b55acd3452 cff68512f707 894c24bbd2dd 9d8b2b5670d1 d10b36aa74a5 d10b36aa74a5',
+ 'gamepix-hosted.js':'752db982c37a',
+ 'lang.js':'86986ecbf610 e30655cf0926 2786f3d6d811',
+ 'mini-frame-fullscreen.js':'4cfb2cd387c3 b8c1eb09a938',
+ 'playtest-pulse.js':'06d76119467d',
+ 'studio-audio.js':'2bf1a96d7c7a caa856d756d1',
+ 'studio-music.js':'2bf1a96d7c7a',
+ 'upgrade.js':'ae6d20a1747a 08f4bf126455 5cc0dc215b62 1abfdd587971 76c3c40b7568 f47b71cf57a0 df7618aaacc4 5d738e9e7516 6bcb65dfdd4f 4183c9edaa04 1449c7adf47f da44a3d781fa 8be687c49963 cafa4913615a 5790a6f13b05 f496a7f92267 d65f5bd3cb3e 8d32ea7c0c40 606b39430762 719d3020606f 623bad095ad4 df75dbd23401 bc8ad03ece08 163403481aba 3ef1a439e39c 1695cd228b46 725dbc5c59bc 19e2716341e2 81126ab2f558 85f11e45790a d500b6d770fb 8366e42ebdb0 34b0255d5cd2 e2f39c2f0ff6 f25935a638d6 41b805ea7ac0 7a1a370b2c05 d10b36aa74a5 41b805ea7ac0 d10b36aa74a5 41b805ea7ac0 d92d6fbec188 d10b36aa74a5 d10b36aa74a5'};
+const DRAWS=/\bc\s*(\.\s*(fill|stroke|draw|put|arc|rect|roundRect|createPattern|createLinear|createRadial|moveTo|lineTo|bezier|quadratic|ellipse|globalAlpha|globalComposite|filter|shadow|setTransform|transform|translate|scale|rotate|clip|letterSpacing|line|font|text)|\[)|getContext|\b(circ|box|glow|txt|line|bg|burst|fxDraw|fxTick|winEffect)\s*\(|\b(globalThis|self|window)\s*(\.|\[)\s*["']?(circ|box|glow|txt|line|bg|fxDraw|burst)\b|Object\.assign\s*\(\s*(window|globalThis|self)\b|defineProperty|Reflect\.|requestAnimationFrame|\.style\b|setProperty|adoptedStyleSheets|insertRule/;
+const DECOR=/background|box-shadow|text-shadow|gradient|border-image|filter|opacity|transform|content\s*:|::?(before|after)\b|url\(|mask|animation|@keyframes|<svg|<img|<canvas|<picture|data:image/i;
+const statements=src=>src.split(/(?<=[;{}\n])/).map(x=>x.trim()).filter(Boolean);
+const withoutFactory=src=>{const a=src.indexOf('G["flip-dash"]=()=>{'),b=src.indexOf('G["parcel-panic"]=()=>{',a);return a<0||b<a?src:src.slice(0,a)+'/*factory*/'+src.slice(b);};
+const hash=s=>createHash('sha256').update(s).digest('hex').slice(0,12);
+const SHARED='src/vip-games/flip-dash/_shared/';
+const pairs=[['src/vip-games/flip-dash/index.html','public/flip-dash/index.html']];
+for(const f of fs.readdirSync(SHARED).filter(f=>/\.(m?js|css|html?)$/.test(f)))pairs.push([f==='upgrade.js'?vipUpgrade:f==='game.js'?vipGame:SHARED+f,'public/'+f]);
+const pinList=[];
+for(const [vf,pf] of pairs){
+ if(vf===vipGhost)continue;// compared exactly below
+ const name=vf===vipUpgrade?'upgrade.js':vf===vipGame?'game.js':vf.replace(SHARED,'').replace('src/vip-games/flip-dash/','');
+ let v=fs.readFileSync(vf,'utf8'),pu=fs.existsSync(pf)?fs.readFileSync(pf,'utf8'):'';
+ if(vf===vipUpgrade){v=withoutFactory(v);pu=withoutFactory(pu);}
+ const sv=statements(v),sp=statements(pu),left=new Map(),pins=new Map();for(const h of (PINNED[name]||'').split(' ').filter(Boolean))pins.set(h,(pins.get(h)||0)+1);
+ for(const x of sp)left.set(x,(left.get(x)||0)+1);
+ for(const x of sv){const n=left.get(x);if(n){left.set(x,n-1);continue;}
+  const h=hash(x);pinList.push(name+' '+h+'  '+x.slice(0,160));
+  if(!pins.get(h))fail('VIP '+name+' has a statement that is not in '+pf+' and not on the reviewed list: '+x.slice(0,160));else pins.set(h,pins.get(h)-1);
+  if(DRAWS.test(x))fail('VIP '+name+' adds a statement that draws or styles: '+x.slice(0,160));}
+ for(const [h,n] of pins)if(n)fail('VIP '+name+': reviewed statement '+h+' no longer present (update the list)');
+ // Statements that draw or move the canvas must appear in the same order in both, none dropped or added.
+ const DRAWLIKE=/\bc\s*[.[]|\b(bg|glow|box|circ|txt|line|burst|fxDraw|fxTick|winEffect)\s*\(|getContext|requestAnimationFrame/;
+ const dv=sv.filter(x=>DRAWLIKE.test(x)),dp=sp.filter(x=>DRAWLIKE.test(x));
+ if(dv.length!==dp.length||dv.some((x,i)=>x!==dp[i])){const i=dv.findIndex((x,i)=>x!==dp[i]);
+  fail('VIP '+name+' drawing statements differ from '+pf+' (in order) at #'+i+': VIP '+String(dv[i]).slice(0,120)+'  public '+String(dp[i]).slice(0,120));}
+ // Decorative CSS and markup: the VIP file may not use any of these more often than its public counterpart does.
+ const count=t=>{const m={};for(const x of t.match(new RegExp(DECOR.source,'gi'))||[]){const k=x.toLowerCase().replace(/\s+/g,'');m[k]=(m[k]||0)+1;}return m;};
+ const cv=count(v),cp=count(pu);for(const [k,n] of Object.entries(cv))if(n>(cp[k]||0))fail('VIP '+name+' uses "'+k+'" '+n+' times, public '+pf+' '+(cp[k]||0));
+}
+if(direct&&process.argv.includes('--pins')){console.log(pinList.join('\n'));process.exit(0);}
+// No VIP script, the factory included, may redefine a drawing helper.
+const HELPER_REDEF=/\bfunction\s+(bg|glow|box|circ|txt|line)\s*\(|(?:^|[^.\w$])(bg|glow|box|circ|txt|line)\s*(=[^=>]|\+=|\|\|=|&&=|\?\?=)|\b(window|globalThis|self)\s*(\.|\[\s*["'])\s*(bg|glow|box|circ|txt|line)\b/m;
+for(const [vf] of pairs){if(!vf.endsWith('.js')||vf===vipGame)continue;const src=fs.readFileSync(vf,'utf8');
+ const m=src.match(HELPER_REDEF);if(m)fail('VIP '+vf.replace(SHARED,'')+' redefines a drawing helper: '+m[0]);}
+// public/ghost.js draws the best-run ghost; the VIP copy differs only by its Chinese label.
+{const zh='document.documentElement.lang.startsWith("zh")?"最佳纪录残影":"BEST GHOST"';
+ if(fs.readFileSync('public/ghost.js','utf8')!==fs.readFileSync(vipGhost,'utf8').replaceAll(zh,'"BEST GHOST"'))fail('VIP ghost.js draws the ghost differently from public/ghost.js');}
+// The factory must depend only on game state: no browser environment, clock or storage reads that a sandbox cannot see.
+// (The sandbox also traps every global and window read at run time; this catches reads behind branches it never takes.)
+{const f=factoryOf(vipUpSrc).replace(/"(?:[^"\\]|\\.)*"/g,'""').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ').replace(/([{,]\s*)[\w$]+\s*:/g,'$1_k:');// strings, comments and object keys aside
+ const m=f.match(/(?<![.\w$])(document|navigator|location|matchMedia|performance|localStorage|sessionStorage|Date|innerWidth|innerHeight|outerWidth|screen|devicePixelRatio|globalThis|self|top|parent|frames|eval|Function|import|setInterval|requestAnimationFrame|getComputedStyle)\b/);
+ if(m)fail('VIP Flip Dash factory reads '+m[1]+', which the sandbox cannot cover');
+ for(const w of f.matchAll(/(?<![.\w$])window\b\s*(\.\s*([\w$]+)|.)/g))if(!['mwMiniStats','addEventListener','mwFlipRun','__flipDash'].includes(w[2]))fail('VIP Flip Dash factory uses window'+(w[2]?'.'+w[2]:' directly'));
+ for(const w of f.matchAll(/\btypeof\s+([\w$]+)/g))if(w[1]!=='portrait')fail('VIP Flip Dash factory tests typeof '+w[1]);}
+// Every name (identifier or property) in the VIP factory is one the public factory uses or one of the reviewed #304
+// names below. A new name (constructor, this, Intl, a new canvas property ...) fails until it is reviewed here.
+const VIP_NAMES='laserView map pickups CHAIN_MAX ENTRY FIRE L LANE MIN_GAP Object P PX ROMAN SECTORS SECTOR_LEN SH STEP SW TAU TUTORIAL WARN WEIGHTS __flipDash a addEventListener arc assign at b banner before beginPath blocks bonus broken by cause chain cn cnName color continue cursor cx cy d dead die done double e else en enName end entries events extra f1 f2 fire firing flipAt frac fromSide gap gapOf genSector get globalAlpha grow hint hit hx hy info_ invuln kind l language laser laserHints lasers last left life lineWidth m maxMult missed mult mwFlipRun mx my n name near null over pattern pick pop pops pts pyS r reduce restore risk run running s save seconds sector sectorInfo sectorOf setTimeout shield shields sin single size soaked some splice state status stay stroke strokeStyle sx t tag text top useShield values w warn while xx yy z zig';
+{const toks=s=>new Set(s.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ').replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g,'""').match(/[A-Za-z_$][\w$]*/g));
+ const pub=toks(factoryOf(pubUpSrc)),ok=new Set(VIP_NAMES.split(' '));
+ for(const x of toks(factoryOf(vipUpSrc)))if(!pub.has(x)&&!ok.has(x))fail('VIP Flip Dash factory uses the name '+x+', which neither public nor the reviewed #304 code uses');
+ if(factoryOf(vipUpSrc).includes('`'))fail('VIP Flip Dash factory uses a template literal');}
+if(vipUpSrc.includes('#ffffff14'))fail('VIP still draws the moving #ffffff14 star field');
+
+// 2. Record what each draw() does, with the canvas state each call is drawn under.
+// The canvas is a Proxy: every property write is tracked, and any non-default value (shadow colour and offsets,
+// letter spacing, line join, blend, filter and the rest) is part of the state each call is recorded under. Every
+// global and window read the factory makes is trapped too, so draw() cannot depend on anything the sandbox does not see.
+const CANVAS_DEFAULTS={shadowBlur:0,shadowColor:'rgba(0, 0, 0, 0)',shadowOffsetX:0,shadowOffsetY:0,filter:'none',globalCompositeOperation:'source-over',
+ lineJoin:'miter',miterLimit:10,lineDashOffset:0,letterSpacing:'0px',wordSpacing:'0px',fontKerning:'auto',fontStretch:'normal',fontVariantCaps:'normal',
+ textRendering:'auto',direction:'inherit',imageSmoothingEnabled:true,imageSmoothingQuality:'low'};
+// Set by the helpers right before they draw (and recorded with each direct call), so not part of the carried state.
+const PER_CALL=new Set(['fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','lineCap']);
+const BUILTINS=new Set(['Math','Number','String','Array','Object','JSON','Boolean','Infinity','NaN','undefined','isFinite','isNaN','parseInt','parseFloat','Set','Map','Symbol','Error']);
+const WINDOW_OK=new Set(['mwMiniStats','addEventListener','mwFlipRun','__flipDash']);
+const envSeen={};// file -> Set of unexpected global/window reads
+// Code that escapes the scope (e.g. through a Function constructor) reads the real global object: while a factory
+// runs, browser and clock globals there are traps that record the read.
+let hostFile=null;const HOST_TRAPS=['document','navigator','location','window','self','top','parent','frames','screen','matchMedia',
+ 'innerWidth','innerHeight','outerWidth','devicePixelRatio','chrome','Date','performance','Intl','localStorage','sessionStorage','requestAnimationFrame','process'];
+const hostSaved=HOST_TRAPS.map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]);
+for(const [k,d] of hostSaved)Object.defineProperty(globalThis,k,{configurable:true,get(){if(hostFile)(envSeen[hostFile]||(envSeen[hostFile]=new Set())).add('global '+k);return d?(d.get?d.get.call(globalThis):d.value):undefined;},
+ set(v){if(hostFile)(envSeen[hostFile]||(envSeen[hostFile]=new Set())).add('global '+k+'=');}});
+const restoreHost=()=>{for(const [k,d] of hostSaved){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}};
+function makeGame(file,portrait,lang,reduce,running=true){
+ const log=[],fx=[];let rec=false,stack=[];const seen=envSeen[file]||(envSeen[file]=new Set());
+ let st={alpha:1,dash:'',m:[1,0,0,1,0,0],props:{}};
+ const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+ const stateKey=()=>{const o=[];if(st.m.some((v,i)=>Math.abs(v-[1,0,0,1,0,0][i])>1e-9))o.push('m='+st.m.map(v=>+v.toFixed(4)));
+  for(const [k,v] of Object.entries(st.props))if(v!==CANVAS_DEFAULTS[k])o.push(k+'='+String(v));return o.join(';');};
+ const put=(fn,args)=>{if(rec)log.push({fn,args:[...args],alpha:+st.alpha.toFixed(4),dash:st.dash,state:stateKey()});};
+ const per={fillStyle:'',strokeStyle:'',lineWidth:1,font:'',textAlign:'',textBaseline:'',lineCap:''};
+ const grad=(kind,a)=>({stops:[],toString(){return kind+'('+a+')['+this.stops+']';},addColorStop(o,col){this.stops.push(o+':'+col);}});
+ const methods={
+  save(){stack.push({...st,m:[...st.m],props:{...st.props}});put('c.save',[]);},restore(){st=stack.pop()||st;put('c.restore',[]);},
+  setLineDash(d){st.dash=d.join(',');},getLineDash(){return st.dash?st.dash.split(',').map(Number):[];},
+  translate(x,y){st.m=mul(st.m,[1,0,0,1,x,y]);put('c.translate',[x,y]);},scale(x,y){st.m=mul(st.m,[x,0,0,y,0,0]);put('c.scale',[x,y]);},
+  rotate(a){st.m=mul(st.m,[Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0]);put('c.rotate',[a]);},
+  transform(...n){st.m=mul(st.m,n);put('c.transform',n);},setTransform(...n){st.m=n.length===6?n:[1,0,0,1,0,0];put('c.setTransform',n);},resetTransform(){st.m=[1,0,0,1,0,0];put('c.resetTransform',[]);},
+  createLinearGradient(...a){return grad('lg',a);},createRadialGradient(...a){return grad('rg',a);},createConicGradient(...a){put('c.createConicGradient',a);return grad('cg',a);},
+  measureText(s){return {width:String(s).length*10};}};
+ const c=new Proxy({},{
+  get(_,k){if(typeof k==='symbol')return undefined;if(k==='globalAlpha')return st.alpha;if(k in per)return per[k];if(k in methods)return methods[k];
+   if(k in st.props)return st.props[k];if(k in CANVAS_DEFAULTS)return CANVAS_DEFAULTS[k];if(k==='canvas')return {width:portrait?540:960,height:portrait?960:540};
+   // Any other method: recorded with the state it uses. Fills record the fill style; strokes the stroke style and width; text also the font.
+   return (...a)=>{const s=/^fill/.test(k)?['fill='+String(per.fillStyle)]:/^stroke/.test(k)?['stroke='+String(per.strokeStyle),'lw='+per.lineWidth]:[];
+    if(/Text$/.test(k))s.push('font='+per.font,'align='+per.textAlign+'/'+per.textBaseline);put('c.'+k,[...a,...s]);};},
+  set(_,k,v){if(k==='globalAlpha')st.alpha=v;else if(PER_CALL.has(k))per[k]=v;else st.props[k]=v;return true;}});
+ const helpers={};for(const h of ['bg','glow','box','circ','txt','line'])helpers[h]=(...a)=>put(h,a);
+ const winStore={mwMiniStats:null,addEventListener(){},mwFlipRun:null};
+ const window=new Proxy(winStore,{get(o,k){if(typeof k==='string'&&!WINDOW_OK.has(k))seen.add('window.'+k);return o[k];},
+  set(o,k,v){if(!WINDOW_OK.has(k))seen.add('window.'+String(k)+'=');o[k]=v;return true;},has(o,k){seen.add('"'+String(k)+'" in window');return k in o;}});
+ const ctx={G:{},window,seed:'art-check',seeded:s=>{let x=0;for(const ch of s)x=(x*31+ch.charCodeAt(0))>>>0;return()=>((x=(x*1664525+1013904223)>>>0)/4294967296);},
+  language:()=>lang,info(){},add(){},tone(){},vibrate(){},event(){},setTimeout(){},
+  // Effects (the shared burst()/winEffect() particles, flash and shake) are recorded so each can be tied to its cause.
+  burst(x,y,col,n){fx.push(['burst',x,y,col,n]);},winEffect(x,y){fx.push(['winEffect',x,y]);},finish(){fx.push(['finish']);},
+  shake:0,flash:0,combo:0,running,reduce,TAU:Math.PI*2,portrait,c,...helpers};
+ // Free identifiers resolve through this scope: known names come from ctx, plain JS built-ins pass, anything else
+ // (document, globalThis, Date, performance, ...) is recorded as an unexpected read and is undefined.
+ const scope=new Proxy(ctx,{has(o,k){return typeof k==='string';},
+  get(o,k){if(k===Symbol.unscopables)return undefined;if(k in o)return o[k];if(BUILTINS.has(k))return globalThis[k];seen.add(String(k));return undefined;},
+  set(o,k,v){if(!(k in o))seen.add(String(k)+'=');if(k==='flash'||k==='shake')fx.push([k,v]);o[k]=v;return true;}});
+ // The factory body runs in strict mode, as in the browser (upgrade.js is "use strict"), inside the trapping scope.
+ const raw=new Function('__scope','with(__scope){return (function(){"use strict";'+factoryOf(fs.readFileSync(file,'utf8'))+'return G["flip-dash"]();})();}');
+ const inGame=fn=>(...a)=>{const prev=hostFile;hostFile=file;try{return fn(...a);}finally{hostFile=prev;}};
+ const game0=inGame(()=>raw(scope))(),game={};for(const k of ['init','tick','draw','down'])game[k]=inGame(game0[k].bind(game0));
+ game.init();
+ // flash and shake decay in the browser (fxTick); here they are cleared before each tick so every write is seen as set.
+ const tick=game.tick;game.tick=dt=>{ctx.flash=0;ctx.shake=0;return tick(dt);};
+ return {game,fx,ctx,win:winStore,frame(){log.length=0;rec=true;try{game.draw();}finally{rec=false;}return log.slice();}};
+}
+
+// 3. Which public calls are original art. Group leaders are glows; the group length is what public draws per object.
+const T={false:{block:['glow',61,'#fb648850',3],star:['glow',34,'#ffe88a44',3],player:['glow',78,'#4ce8fd66',7]},
+ true:{block:['glow',58,'#fb648845',3],star:['glow',32,'#ffe88a44',3],player:['glow',73,'#4ce8fd55',6]}};
+const leader=(P,call)=>{if(call.fn!=='glow')return null;for(const [k,[,r,col]] of Object.entries(T[P]))if(call.args[2]===r&&call.args[3]===col)return k;return null;};
+const rel=(call,ax,ay)=>{const a=[...call.args];
+ if(['glow','circ','txt','box'].includes(call.fn)){a[0]=+(a[0]-ax).toFixed(3);a[1]=+(a[1]-ay).toFixed(3);}
+ if(call.fn==='line'){a[0]=+(a[0]-ax).toFixed(3);a[1]=+(a[1]-ay).toFixed(3);a[2]=+(a[2]-ax).toFixed(3);a[3]=+(a[3]-ay).toFixed(3);}
+ return JSON.stringify([call.fn,a,call.alpha,call.dash,call.state]);};
+function split(P,log){
+ // Backdrop = everything before the first object group; objects = leader + fixed length.
+ const groups=[];let first=log.findIndex(c=>leader(P,c));if(first<0)first=log.length;
+ for(let i=first;i<log.length;i++){const k=leader(P,log[i]);if(!k)continue;const n=T[P][k][3],g=log.slice(i,i+n);
+  groups.push({kind:k,at:i,anchor:[g[0].args[0],g[0].args[1]],sig:g.map(c=>rel(c,g[0].args[0],g[0].args[1]))});i+=n-1;}
+ return {backdrop:log.slice(0,first),groups};}
+const key=c=>JSON.stringify([c.fn,c.args,c.alpha,c.dash,c.state]);
+
+// 4. The VIP gameplay pieces and UI that shipped in #304 (jxianhua is deciding whether painted art replaces them; see
+// PROMPTS.md in the task evidence). Anything VIP-only outside this list is new decoration and fails.
+// Each piece is pinned to where #304 draws it (lane, HUD slot, pickup or player position), with its alpha, and counted.
+const near=(v,list)=>list.some(x=>Math.abs(v-x)<1e-6);
+const TEXT=/^[A-Za-z0-9 \u4e00-\u9fff\u3001-\u3003\u300c\u300d\uff01\uff08\uff09\uff0c\uff1a\uff1f·!?+=\-:.,'()×→「」]+$/;
+const hud=P=>({mx:P?488:905,my:P?40:36,sx:P?52:780,hx:P?270:480,hy:P?66:496});
+const laneAt=(P,x,y)=>P?near(x,[145,395]):near(y,[126,410]);
+// #304 text, pinned to its slot (size, colour and position where fixed) and to the words the game writes there:
+// floating pops (at the player), the HUD sector name and multiplier, the teaching hints, the sector banner lines.
+const NAME='(DRIFT|PULSE|LASER GRID|STORM|OVERDRIVE|漂流|脉冲|激光阵|风暴|超载)( [IVX]+| \\d+)?';
+const POPS={'20#fff4b8':/^\+\d+$/,'21#9ff8ff':/^(CLOSE! \+|险过！\+)\d+$/,'18#ffd0dc':/^(LASER DODGED \+|躲过激光 \+)\d+$/,
+ '17#ffb2c4':/^(MULTIPLIER -1|倍率 -1)$/,'20#bff2ff':/^(SHIELD READY|护盾就绪|SPARE SHIELD \+\d+|备用护盾 \+\d+)$/,'22#bff2ff':/^(SHIELD SAVED YOU|护盾抵挡！)$/};
+const HINTS=['TAP TO FLIP · AVOID PINK BLOCKS','点击翻转 · 避开粉色方块','GRAB STARS TO RAISE YOUR MULTIPLIER','收集星星，提升倍率','FLASHING LANE = LASER · SWITCH AWAY','闪烁跑道 = 激光 · 立刻换道'];
+const textSlot=(c,P,f)=>{const [x,y,s,size,col]=c.args,h=hud(P),k=size+col,SW=P?540:960;
+ // Pops float up from the player: upright at the player's x, sideways at x=285 (PX+60), between the lanes' rails.
+ if(POPS[k]){const ok=POPS[k].test(s)&&(P?f.player&&near(x,[f.player[0]])&&y>=669.9&&y<=710.1:x===285&&y>=49.9&&y<=374.1);if(ok){f.pops.push(s+'|'+x);const i=f.livePops.indexOf(s);if(i<0)return false;f.livePops.splice(i,1);}return ok;}
+ if(x===h.hx&&y===h.hy)return k===(P?'18':'17')+'#f2eaff'&&new RegExp('^(SECTOR \\d+ · |第 \\d+ 区 · )'+NAME+'$').test(s);
+ if(x===h.mx&&y===h.my)return size===26&&['#ffe38a','#9ff8ff','#d8d2f0'].includes(col)&&/^x\d+$/.test(s);
+ if(P?(x===270&&y===925):(x===480&&y===268))return k===(P?'17#ffffffcc':'22#ffffffa8')&&HINTS.includes(s);
+ if(x!==SW/2||!f.st.banner)return false;
+ if(P)return k==='15#ffe38a'&&/^(SECTOR \d+|第 \d+ 区)  ·  (BONUS \+|奖励 \+)\d+$/.test(s)&&y===816||k==='30#ffffff'&&new RegExp('^'+NAME+'$').test(s)&&y===852;
+ return k==='20#ffe38a'&&/^(SECTOR \d+|第 \d+ 区)$/.test(s)&&y===236||k==='36#ffffff'&&new RegExp('^'+NAME+'$').test(s)&&y===274||k==='16#cfe9ff'&&/^(BONUS \+|奖励 \+)\d+$/.test(s)&&y===310;};
+// Approximate box of a centred text (CJK glyphs one em wide, others .6 em) or of a box() call.
+const boxOf=c=>{if(c.fn==='txt'){const [x,y,s,size]=c.args,w=[...String(s)].reduce((n,ch)=>n+(/[\u3000-\u9fff\uff00-\uffef]/.test(ch)?1:.6),0)*size;
+  return {x0:x-w/2,x1:x+w/2,y0:y-size/2,y1:y+size/2,what:JSON.stringify(s)};}
+ const [x,y,w,h]=c.args;return {x0:x,x1:x+Math.max(w,200),y0:y,y1:y+h,what:'bar'};};
+const KNOWN=[
+ ['save/restore/path',(c)=>['c.save','c.restore','c.beginPath'].includes(c.fn)],
+ ['shield pickup',(c,P,f)=>{if(c.fn==='glow'&&c.args[2]===40&&c.args[3]==='#8fe3ff55'&&c.alpha===1&&laneAt(P,c.args[0],c.args[1])){f.pick.push(c.args[0]+','+c.args[1]);return f.pick.length<=3;}
+  const at=f.pick.includes(c.args[0]+','+c.args[1]);return at&&((c.fn==='c.arc'&&c.args[2]===17)||(c.fn==='circ'&&c.args[2]===9&&c.args[3]==='#8fe3ff'));}],
+ ['held-shield ring',(c,P,f)=>f.st.shield&&c.fn==='c.arc'&&c.args[2]===31&&f.player&&near(c.args[0],[f.player[0]])&&near(c.args[1],[f.player[1]])],
+ ['HUD shield icon',(c,P,f)=>{const h=hud(P);return f.st.shield&&c.args[0]===h.sx&&c.args[1]===h.my&&((c.fn==='c.arc'&&c.args[2]===11)||(c.fn==='circ'&&c.args[2]===5&&c.args[3]==='#8fe3ff'));}],
+ ['ring strokes',(c)=>c.fn==='c.stroke'&&c.alpha===1&&['stroke=#bff2ff,lw=4','stroke=#bff2ffcc,lw=3','stroke=#bff2ff,lw=3'].includes(c.args.join(','))],
+ ['chain pips',(c,P,f)=>{const h=hud(P);if(!(c.fn==='circ'&&c.args[2]===4&&['#ffe38a','#ffffff33'].includes(c.args[3])&&c.args[1]===h.my+24&&near(c.args[0],[0,1,2,3].map(i=>h.mx-21+i*14))&&c.alpha===1))return false;return ++f.pips<=4;}],
+ // Laser pieces are drawn only for a live laser, on its lane and in its phase: a firing laser draws the lane beam and
+ // its core at .88; a warning laser draws the blinking lane box (.22-.42), the "!" and the countdown bar.
+ ['laser lane and beam',(c,P,f)=>{if(c.fn!=='box')return false;const [x,y,w,h,col]=c.args;
+  const warn=c.alpha>=.22-1e-9&&c.alpha<=.42+1e-9,fire=Math.abs(c.alpha-.88)<1e-9;
+  return f.useLaser(P,l=>{const L=P?(l.side?145:395):[410,126][l.side];
+   return l.fire&&fire&&(col==='#ff4f74'&&(P?(w===92&&h===794&&y===91&&x===L-46):(w===960&&h===80&&x===0&&y===L-40))
+     ||col==='#fff0f4'&&(P?(w===18&&h===794&&y===91&&x===L-9):(w===960&&h===16&&x===0&&y===L-8)))
+    ||l.warn&&warn&&col==='#ff4f74'&&(P?(w===92&&h===794&&y===91&&x===L-46):(w===960&&h===80&&x===0&&y===L-40));},'box'+col);}],
+ ['laser countdown bar',(c,P,f)=>c.fn==='box'&&c.args[4]==='#ffd0dc'&&c.args[3]===6&&c.args[2]<=80&&c.alpha===1&&
+  f.useLaser(P,l=>{const L=P?(l.side?145:395):[410,126][l.side];return l.warn&&(P?(c.args[1]===140&&c.args[0]===L-40):(c.args[0]===860&&c.args[1]===L+30));},'bar')],
+ ['laser "!"',(c,P,f)=>c.fn==='txt'&&c.args[2]==='!'&&c.alpha===1&&c.args[4]==='#ffe1e8'&&
+  f.useLaser(P,l=>{const L=P?(l.side?145:395):[410,126][l.side];return l.warn&&(P?(c.args[1]===120&&c.args[0]===L&&c.args[3]===34):(c.args[0]===918&&c.args[1]===L&&c.args[3]===36));},'bang')],
+ ['sector progress bar',(c,P)=>{const h=hud(P);return c.fn==='box'&&c.args[3]===6&&c.args[0]===h.hx-100&&c.args[1]===h.hy+16&&c.alpha===1&&((c.args[4]==='#ffffff26'&&c.args[2]===200)||(c.args[4]==='#ffe38a'&&c.args[2]<=200));}],
+ ['sector banner panel',(c,P,f)=>f.st.banner&&c.fn==='box'&&c.args[4]==='#140c2ccc'&&c.args[6]==='#ffe38a88'&&(P?(c.args[0]===70&&c.args[1]===794&&c.args[2]===400&&c.args[3]===92):(c.args[0]===290&&c.args[1]===200&&c.args[2]===380&&c.args[3]===128))&&++f.banner<=1],
+ ['text',(c,P,f)=>c.fn==='txt'&&typeof c.args[2]==='string'&&c.args[2].length>1&&TEXT.test(c.args[2])&&textSlot(c,P,f)&&++f.text<=12],
+];
+const templates={},summary={frames:0,groups:{},lanes:{},known:new Set(),fx:{}};
+// Also draw with running=false (the start and result screens draw the board too), over a short sample.
+// Runs: [reduced motion, running, seconds, draw every n-th tick]. Two English runs draw after every tick (so draw()
+// cannot tell the sandbox from a 60 fps browser by counting), and one long run goes to 600 s, far past the last sector.
+const RUNS=lang=>[[false,true,130,9],[true,true,130,9],[false,false,12,9],...(lang==='en'?[[false,true,40,1],[false,true,600,97]]:[])];
+try{
+for(const P of [false,true])for(const lang of ['en','zh'])for(const [reduce,running,secs,every] of RUNS(lang)){
+ const pub=makeGame('public/upgrade.js',P,lang,reduce,running),vip=makeGame(vipUpgrade,P,lang,reduce,running);const tag=(P?'portrait':'landscape')+'/'+lang+(reduce?'/reduced-motion':'')+(running?'':'/not-running')+(every===1?'/every-tick':secs>130?'/long':'');
+ let t=0,flip=0,prevPick=new Set(),prevT=-1,prevDeaths=0;const popRun=new Map();const dt=1/60;
+ while(t<secs){
+  pub.game.tick(dt);vip.game.tick(dt);t+=dt;
+  // Flip now and then so both lanes, the moving player and every sector get drawn; hits do not stop a sandbox run.
+  if(++flip%47===0){pub.game.down();vip.game.down();}
+  if(flip%every)continue;
+  const vlog=vip.frame(),plog=pub.frame(),A=split(P,plog),B=split(P,vlog);A.all=plog;summary.frames++;
+  // Backdrop: the public calls must appear, identical and in order, in the VIP. Nothing may be inserted INTO the
+  // background layers: up to the public game's last background call (the last rail dash) the VIP draws exactly the
+  // public calls, none added. Gameplay layers (lasers, pickups) come after.
+  let j=0;const matched=new Set();for(const call of A.backdrop){const k=key(call);while(j<B.backdrop.length&&key(B.backdrop[j])!==k)j++;
+   if(j>=B.backdrop.length){fail(tag+' t='+t.toFixed(2)+' backdrop call not drawn as public: '+k);break;}matched.add(j);j++;}
+  for(let i=0;i<j&&i<B.backdrop.length;i++)if(!matched.has(i))fail(tag+' VIP inserts '+B.backdrop[i].fn+' into the background layers');
+  // Objects: every public group defines its kind's template; every VIP group of that kind must equal it.
+  for(const g of A.groups){const s=g.sig.join('|'),k=P+g.kind;
+   if(!templates[k])templates[k]=s;else if(templates[k]!==s)fail(tag+' public '+g.kind+' drawn two ways (check the group length)');}
+  for(const g of B.groups){const k=P+g.kind;summary.groups[tag+' '+g.kind]=(summary.groups[tag+' '+g.kind]||0)+1;
+   if(templates[k]&&templates[k]!==g.sig.join('|'))fail(tag+' t='+t.toFixed(2)+' VIP '+g.kind+' differs from public: '+g.sig.join(' ')+'  vs public '+templates[k].replaceAll('|',' '));}
+  // Fixed layout: player x (landscape) / y (portrait), and the lane coordinate of blocks and stars.
+  for(const g of B.groups){const axis=g.kind==='player'?(P?1:0):(P?0:1);
+   const allowed=new Set(A.groups.filter(h=>h.kind===g.kind).map(h=>h.anchor[axis]));
+   if(g.kind!=='player'){if(![...(P?[145,395]:[126,410])].includes(g.anchor[axis]))fail(tag+' VIP '+g.kind+' off the public lane: '+g.anchor);
+    else summary.lanes[tag+' '+g.kind+' '+g.anchor[axis]]=1;}
+   if(g.kind==='player'&&allowed.size&&!allowed.has(g.anchor[axis]))fail(tag+' VIP player drawn at '+(P?'y=':'x=')+g.anchor[axis]+', public at '+[...allowed]);}
+  // Order: public draws blocks, then stars, then the player. Added calls may sit between; originals may not swap.
+  const order=B.groups.map(g=>({block:0,star:1,player:2})[g.kind]);
+  if(order.some((v,i)=>i&&v<order[i-1]))fail(tag+' t='+t.toFixed(2)+' VIP object order differs from public');
+  // Every other public call (the status line "TAP TO ..." / "STREAK xN" / "KEEP MOVING", the start hint) must be drawn
+  // by the VIP too, identical and in order. STREAK counts dodges in each game's own run, so the VIP line must read
+  // exactly what the public formula gives for the VIP's count.
+  const inGroup=new Set(B.groups.flatMap(g=>Array.from({length:T[P][g.kind][3]},(_,i)=>g.at+i)));
+  {const pubIn=new Set(A.groups.flatMap(g=>Array.from({length:T[P][g.kind][3]},(_,i)=>g.at+i))),plog=A.all;
+   const vc=vip.ctx.combo,status=s=>/^(STREAK x\d+|KEEP MOVING)$/.test(s)?'STATUS':s;
+   const norm=c=>c.fn==='txt'?key({...c,args:[c.args[0],c.args[1],status(c.args[2]),...c.args.slice(3)]}):key(c);
+   let j=0;for(let i=A.backdrop.length;i<plog.length;i++){if(pubIn.has(i)||['c.save','c.restore','c.beginPath'].includes(plog[i].fn))continue;const k=norm(plog[i]);
+    while(j<vlog.length&&(inGroup.has(j)||matched.has(j)||norm(vlog[j])!==k))j++;
+    if(j>=vlog.length){fail(tag+' t='+t.toFixed(2)+' public call not drawn by the VIP: '+key(plog[i]));break;}
+    const v=vlog[j];if(v.fn==='txt'&&status(v.args[2])==='STATUS'&&v.args[2]!==(vc>3?'STREAK x'+vc:'KEEP MOVING'))fail(tag+' VIP status line reads '+v.args[2]+', the public formula gives '+(vc>3?'STREAK x'+vc:'KEEP MOVING'));
+    matched.add(j);j++;}}
+  const pl=B.groups.find(g=>g.kind==='player'),st0=vip.win.__flipDash?.state||{},st={...st0,pops:st0.pops||[],laserView:st0.laserView||[]},used=new Set(),added=[];
+  const fr={pick:[],pops:[],player:pl&&pl.anchor,pips:0,laser:0,banner:0,text:0,st,livePops:[...st.pops],
+   // Each laser piece kind may be used once per live laser.
+   useLaser:(P,ok,kind)=>{const i=st.laserView.findIndex((l,i)=>!used.has(kind+i)&&ok(l));if(i<0)return false;used.add(kind+i);return true;}};
+  // Between the first original object and the player only shield pickups may be drawn (nothing over the originals).
+  const first=B.groups.length?B.groups[0].at:-1,plAt=pl?pl.at:-1;
+  vlog.forEach((c,i)=>{if(inGroup.has(i)||matched.has(i))return;
+   if(c.state)fail(tag+' VIP draws under a changed canvas state ('+c.state+'): '+c.fn);
+   const hit=KNOWN.find(([,f])=>f(c,P,fr));
+   if(hit&&first>=0&&i>first&&i<plAt&&!['shield pickup','save/restore/path','ring strokes'].includes(hit[0]))fail(tag+' VIP draws '+hit[0]+' between the original objects and the player');
+   if(!hit)fail(tag+' VIP draws something that is neither public art nor a known VIP gameplay/UI piece: '+JSON.stringify([c.fn,c.args.map(a=>typeof a==='number'?+a.toFixed(1):a)]).replace(/-?\d+\.\d+/g,'#'));
+   else{summary.known.add(hit[0]);if(c.fn==='txt'||hit[0]==='sector progress bar')added.push(boxOf(c));}});
+  // Layout: nothing the VIP adds may sit on an original label: the public status line and start hint drawn this
+  // frame, and the best-run ghost label (public/ghost.js: 13 px at 170,37 sideways, 270,105 upright).
+  {const orig=[...plog.filter((c,i)=>i>=A.backdrop.length&&c.fn==='txt'&&String(c.args[2]).length>1).map(boxOf),boxOf({fn:'txt',args:P?[270,105,'最佳纪录残影',13]:[170,37,'最佳纪录残影',13]})];
+   for(const a of added)for(const o of orig)if(a.x0<o.x1&&o.x0<a.x1&&a.y0<o.y1&&o.y0<a.y1){fail(tag+' VIP '+a.what+' overlaps the original label '+o.what);break;}}
+  for(const at of fr.pick){const [x,y]=at.split(',').map(Number),n=vlog.filter(c=>c.args[0]===x&&c.args[1]===y&&((c.fn==='c.arc'&&c.args[2]===17)||(c.fn==='circ'&&c.args[2]===9))).length;
+   if(n!==2)fail(tag+' VIP draws a shield-pickup glow without its ring and dot at '+at);}
+  // Shield pickups scroll with the course (340+ px/s), so none stays put between two samples while running; a pop
+  // lives under a second, so no pop text stays on screen for more than 1.5 s.
+  // (A tick that ends the run returns before moving anything, so a death between the samples is skipped.)
+  const deaths=vip.fx.filter(e=>e[0]==='finish').length;
+  if(running&&every<20&&deaths===prevDeaths){for(const at of fr.pick)if(prevPick.has(at))fail(tag+' VIP draws a shield pickup that does not move, at '+at);}
+  prevPick=new Set(fr.pick);prevDeaths=deaths;
+  if(every<20)for(const k of fr.pops){const s=popRun.get(k);if(s&&s.last===prevT){s.last=t;if(t-s.start>1.5)fail(tag+' VIP keeps pop text '+k+' on screen for over 1.5 s');}else popRun.set(k,{start:t,last:t});}
+  prevT=t;
+ }
+ // Effects: each burst / winEffect / flash / shake must be one the public game makes, or a #304 one, and occur exactly
+ // as often as its cause (flips, star pickups + every 4th dodge, sector changes, shields used and picked up, deaths).
+ for(const [name,g,extra] of [['public',pub,false],['VIP',vip,true]]){
+  const st=g.win.mwMiniStats,run=g.win.mwFlipRun||{},deaths=g.fx.filter(e=>e[0]==='finish').length,cnt=new Map(),onPlayer=y=>y>=125.9&&y<=410.1;
+  const KINDS=[['flip burst',e=>e[0]==='burst'&&e[1]===223&&onPlayer(e[2])&&e[3]==='#76eaff'&&e[4]===8,st.flips],
+   ['star / streak winEffect',e=>e[0]==='winEffect'&&e[1]===225&&onPlayer(e[2]),st.gems+Math.floor(g.ctx.combo/4)],
+   ['shake 4 (flip)',e=>e[0]==='shake'&&e[1]===4,st.flips],['shake 11 (death)',e=>e[0]==='shake'&&e[1]===11,deaths],['flash on death',e=>e[0]==='flash'&&e[1]===1&&true,null],
+   ...(extra?[['sector burst (#304)',e=>e[0]==='burst'&&e[1]===480&&e[2]===268&&e[3]==='#ffe38a'&&e[4]===30,Math.floor(secs/20)],
+    ['shield-use burst (#304)',e=>e[0]==='burst'&&e[1]===225&&onPlayer(e[2])&&e[3]==='#8fe3ff'&&e[4]===24,run.shields],
+    ['shield-pickup burst (#304)',e=>e[0]==='burst'&&e[1]===225&&onPlayer(e[2])&&e[3]==='#8fe3ff'&&e[4]===16,run.pickups],
+    ['shake 8 (shield used, #304)',e=>e[0]==='shake'&&e[1]===8,run.shields],['flash .5/.8 (sector, shield, #304)',e=>e[0]==='flash'&&(e[1]===.5||e[1]===.8),null]]:[])];
+  for(const e of g.fx){if(e[0]==='finish')continue;const k=KINDS.find(([,f])=>f(e));if(!k){fail(tag+' '+name+' makes an effect that is neither public nor #304: '+JSON.stringify(e));continue;}cnt.set(k[0],(cnt.get(k[0])||0)+1);}
+  for(const [k,,want] of KINDS)if(want!==null&&(cnt.get(k)||0)!==want)fail(tag+' '+name+' '+k+': '+(cnt.get(k)||0)+' times, its cause happened '+want+' times');
+  const flashes=g.fx.filter(e=>e[0]==='flash').length,wantFlash=deaths+(extra?Math.floor(secs/20)+run.shields:0);
+  if(flashes!==wantFlash)fail(tag+' '+name+' flashes '+flashes+' times, deaths'+(extra?' + sector changes + shields used':'')+' '+wantFlash);
+  summary.fx[tag+' '+name]=[...cnt].map(([k,n])=>k+' '+n).join(', ');
+ }
+ for(const k of ['block','star','player'])if(!summary.groups[tag+' '+k])fail(tag+' VIP never drew a '+k+' in the sample');
+ if(running)for(const k of ['block','star'])for(const l of (P?[145,395]:[126,410]))if(!summary.lanes[tag+' '+k+' '+l])fail(tag+' VIP never drew a '+k+' in the lane at '+l);
+}
+
+}catch(e){fail('the sandbox run threw (VIP code the sandbox cannot run is not checked): '+String(e&&e.message).slice(0,160));}
+restoreHost();
+// Global and window reads: the VIP factory may read only what the public factory reads (the sandbox provides those).
+{const pubSeen=envSeen['public/upgrade.js']||new Set();for(const k of envSeen[vipUpgrade]||[])if(!pubSeen.has(k))fail('VIP Flip Dash factory reads '+k+' at run time, which the sandbox does not provide');
+ if(process.env.FD_ENV_DEBUG)console.log('env reads public',[...pubSeen],'vip',[...(envSeen[vipUpgrade]||[])]);}
+if(problems.size){const all=[...problems.values()],kinds=new Map();
+ // Summary by kind (numbers, run tags and quoted details removed), then the first 60 classes in full.
+ for(const p of all){const k=p.first.replace(/^(landscape|portrait)\/\w+(\/[\w-]+)*\s*/,'').replace(/ t=[0-9.]+/,'').replace(/:\s.*$/,'').replace(/-?\d+(\.\d+)?/g,'N');kinds.set(k,(kinds.get(k)||0)+p.n);}
+ console.error('FLIP DASH VIP ORIGINAL ART: FAIL ('+problems.size+' classes)\n By kind:\n'+[...kinds].sort((a,b)=>b[1]-a[1]).map(([k,n])=>'  '+n+'x '+k).join('\n')+
+  '\n First '+Math.min(60,all.length)+' classes:\n - '+all.slice(0,60).map(p=>p.first+'  [x'+p.n+']').join('\n - ')+(all.length>60?'\n ... and '+(all.length-60)+' more classes':''));process.exit(1);}
+console.log('Flip Dash VIP original art: PASS. '+summary.frames+' frames compared (landscape+portrait, en+zh; normal and reduced motion 0-130 s, every tick 0-40 s, sparse to 600 s, not-running 0-12 s).');
+console.log('  Byte-identical: helpers bg/glow/box/circ/txt/line, effects burst/fxTick/fxDraw/winEffect, ghost.js (zh label aside). Outside the factory only the '+Object.values(PINNED).join(' ').split(' ').length+' reviewed VIP-only statements, none drawing; drawing statements equal in order.');
+console.log('  Canvas state fully tracked (every property write); no global or window read beyond what public reads.');
+console.log('  Backdrop call-for-call equal at the same time, nothing inserted; objects equal to the public template under the same canvas state:');
+console.log('  '+Object.entries(summary.groups).map(([k,v])=>k+'='+v).join(', '));
+console.log('  VIP-only drawing found, all in the known #304 gameplay/UI set: '+[...summary.known].join(', '));
+console.log('  Public calls after the objects (status line, start hint) drawn by the VIP as well; effects tied to their causes, e.g. '+summary.fx['landscape/en VIP']+'.');

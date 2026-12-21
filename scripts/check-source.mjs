@@ -396,6 +396,7 @@ await import('./check-cat-bond-invariants.mjs');
 await import('./check-cat-bond-combat-matrix.mjs');
 await import('./check-cat-bond-skill-targets.mjs');
 await import('./check-cat-bond-premium-21x3.mjs');
+await import('./check-flip-dash-vip-original-art.mjs');
 
 // Prevent decorative starburst glyphs from leaking back into any published page,
 // SVG social card, dynamically generated game copy, or language map.
