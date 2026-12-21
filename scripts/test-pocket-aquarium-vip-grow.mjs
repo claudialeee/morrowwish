@@ -203,6 +203,17 @@ try{
    await page.click("#growToMap");await page.waitForTimeout(250);await page.click("#classicBtn");await page.waitForTimeout(250);await page.click("#start");await page.waitForTimeout(400);
    check("grow days: after leaving a grow day, no Show button lingers in a classic run",await page.locator("#showBtn").isHidden(),String(await page.locator("#showBtn").isVisible()));
    check("grow days: no page errors in the budget/Show run",!errors.length,errors.join("|"));});
+  // Out of food with the order short: the day ends at once with the why-card, not after a long wait for the bell.
+  await sec("food out ends the day",async keep=>{const {ctx,page,errors,peek}=await newPage({});keep(ctx);page.setDefaultTimeout(4000);
+   await page.click("#growStart");await page.waitForTimeout(250);const box=await page.locator("#sea").boundingBox();const p0=await peek();
+   const bud=await page.textContent("#stock"),m=bud.match(/needs (\d+) · (\d+) spare/);
+   check("grow days: the food line shows the live budget (bites the order still needs, food to spare)",m&&+m[1]+ +m[2]===p0.stock,bud);
+   for(let k=0;k<p0.stockMax;k++){await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek();p.fish.forEach((f,i)=>window.__PA_FEAT__.growCore.full(i));});
+    await page.mouse.click(box.x+p0.W-14,box.y+p0.H-14);await page.waitForTimeout(40);}
+   const ended=await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:15000}).then(()=>true,()=>false);
+   const left=ended?await page.evaluate(()=>window.__PA_DEBUG__.peek()?.time):(await peek()).time,why=await page.locator("#overlay .g-why").textContent().catch(()=>"");
+   check("grow days: when the food is gone and the order is short, the day ends at once (no wait for the bell) and the card says the food ran out",ended&&/Food ran out at/.test(why),JSON.stringify({ended,left,why}));
+   check("grow days: no page errors in the food-out run",!errors.length,errors.join("|"));});
   await sec("320x460 grow result keeps the stars in view",async keep=>{const {ctx,page}=await newPage({viewport:{width:320,height:460}});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#growStart");await page.waitForTimeout(250);await fillDay1(page);await page.waitForTimeout(200);await page.click("#showBtn");
    await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(900);

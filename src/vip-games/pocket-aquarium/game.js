@@ -712,6 +712,8 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
   ['阿涛','渡船船长','阿涛咧嘴笑：“乘客们要围着看了！”','阿涛压了压帽檐：“我下趟船再来。”'],
   ['林姐','咖啡馆老板','林姐眉开眼笑：“放在店里窗边正合适。”','林姐笑着说：“窗边的位置给你留着。”'],
   ['艾薇','港口画家','艾薇拿起画笔：“大家别动哦！”','艾薇合上画本：“那改天吧。”']]});
+Object.assign(T.en,{gBudget:'needs {k} · {s} spare',gBudgetShort:'needs {k} · short {n}',gBudgetN:'{s} spare',gBudgetShortN:'short {n}'});
+Object.assign(T.zh,{gBudget:'还要 {k} 口 · 富余 {s}',gBudgetShort:'还要 {k} 口 · 差 {n}',gBudgetN:'富余 {s}',gBudgetShortN:'差 {n}'});
 function growData(){
  let g=save.x.grow;if(!g||typeof g!=='object'||Array.isArray(g))g={};
  const d=Array.isArray(g.days)?g.days:[],days=Array.from({length:GROW_DAYS_N},(_,i)=>Math.min(3,fin(d[i])));
@@ -771,6 +773,10 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
  // Where the food went, for the result card's "why": the role each fish had a frame before it ate, and when the tray ran dry.
  if(r.cfg.order?.fish?.length){e.roleNow=growRoles(r).map(ro=>ro.kind);if(r.stock<=0&&e.dryT==null)e.dryT=r.cfg.time-r.time;}
  if(e.filledLeft<0&&gOrderState(r).filled)e.filledLeft=r.time;
+ // Out of food with the order short and no food still to come: the day can't be won, so end it now (1.5 s after the last
+ // pellet is gone) with the why-card, not after a long wait for the bell.
+ if(r.cfg.order?.fish?.length&&r.stock<=0&&!r.pellets.length&&!gOrderState(r).filled&&(!r.cfg.twist||e.twisted)){
+  if(e.outAt==null)e.outAt=r.t;else if(r.t-e.outAt>=1.5){e.foodOut=true;r.time=Math.min(r.time,.001);}}else e.outAt=null;
  // A day's twist ("extra": a friend adds an order line and food; "delivery": held-back food arrives) at its time.
  const tw=r.cfg.twist;if(tw&&!e.twisted&&r.cfg.time-r.time>=tw.at&&!e.shown){e.twisted=true;const l=L(),v=gVisitor(r.cfg)[0];
   if(tw.kind==='extra'){const line=ord(tw.line)[0];r.cfg.order.fish.push(line);r.cfg.goal+=line.n;r.stock+=tw.food;r.stockMax+=tw.food;e.filledLeft=-1;
@@ -793,6 +799,9 @@ hook('hud',r=>{
   return;}
  const l=L(),e=r.ext.growDays,s=gOrderState(r),o=r.cfg.order;
  if(!e.intro){e.intro=true;r.intro=6;}
+ // The live budget: bites the order still needs against the food left, so every spare feed is a visible spend (short form at 360 px and below).
+ if(o.fish.length&&!s.filled){let need=0;growRoles(r).forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
+  const sp=r.stock-need,nar=innerWidth<=360,t=$('stock').textContent+' · '+tr(sp>=0?(nar?l.gBudgetN:l.gBudget):(nar?l.gBudgetShortN:l.gBudgetShort),{k:need,s:sp,n:-sp});if($('stock').textContent!==t)$('stock').textContent=t;}
  r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?tr(L().gShowHow,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax});};
  if(state==='playing'&&r.intro>0){const c=$('coach'),m=r.introText();if(c.textContent!==m)c.textContent=m;c.classList.remove('urgent');}
  const can=!r.ended&&(state==='playing'||state==='paused')&&o.fish.length>0&&s.filled;if(showBtn.hidden!==!can)showBtn.hidden=!can;
