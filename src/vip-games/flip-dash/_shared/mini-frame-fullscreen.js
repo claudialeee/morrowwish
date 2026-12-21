@@ -69,7 +69,9 @@
     fitArcadeCanvas();
     if(button){
       const label=on?(zh()?'退出全屏':'Exit fullscreen'):(zh()?'全屏游戏':'Fullscreen game');
-      button.textContent=(on?'↙ ':'⛶ ')+label;
+      // VIP: the word sits in its own span, so a narrow rail (sideways phones) can show the glyph alone.
+      button.textContent=on?'↙':'⛶';
+      const word=document.createElement('span');word.className='mw-fs-word';word.textContent=' '+label;button.append(word);
       button.setAttribute('aria-label',label);
       button.setAttribute('aria-pressed',String(on));
       button.title=label;
