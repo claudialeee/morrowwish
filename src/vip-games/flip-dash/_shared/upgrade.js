@@ -376,7 +376,7 @@ function step(S,W,dt,flip,ev){
 }
 // Stars of a run: all stars, no shield touched, time limit; earned only by clearing.
 const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,S.t<=W.limit+1e-9?1:0]:[0,0,0];
-let W=null,S=null,idx=0,lastIdx=-1,lastWant=null,acc=0,pending=0,ended=false,toast=null,ev=[];
+let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[];
 // FDVIP.skin() gives a scheme from FDGRAVITY_SKINS (or its id); anything else is the default.
 function skin(){const s=hub()?.skin?.(),id=s&&s.id||s;
  return FDGRAVITY_SKINS.find(k=>k.id===id)||s&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye)||FDGRAVITY_SKINS[0];}
@@ -384,7 +384,7 @@ const nameOf=()=>W?L(W.lv.name?.en||W.lv.id||"LEVEL",W.lv.name?.cn||W.lv.name?.e
 const stars3=a=>a.map(v=>v?"★":"☆").join("");
 function status(){if(!S)return;info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+S.t.toFixed(1)+"s",
  "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+S.t.toFixed(1)+" 秒"));}
-window.addEventListener("morrowwish-language-change",()=>{if(!running&&S)status();});
+window.addEventListener("morrowwish-language-change",()=>{if(!running&&S&&window.__fdModeName?.()==="levels")status();});
 function say(en,cn){toast={en,cn,life:1.4};}
 // Effects: the shared burst / winEffect / flash / shake, tone and vibrate, as the classic VIP game uses them.
 function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,y=S.y;
@@ -406,7 +406,7 @@ function end(){if(ended)return;ended=true;const tShow=Math.ceil(S.t*10-1e-6)/10,
  else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
 window.__flipDashLevels={get state(){if(!S)return null;const RX=PX+S.dist,view=[];
   for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts"])for(let i=0;i<W[k].length;i++){const o=W[k][i],w=o.w||0;
-   if(o.x+w<RX-PX-80||o.x>RX+900)continue;const v={t:k==="blocks"?"block":k.slice(0,-1),x:o.x,sx:o.x-RX+PX,y:o.y};
+   if(o.x+w<RX-PX-120||o.x>RX+1100)continue;const v={t:k==="blocks"?"block":k.slice(0,-1),x:o.x,sx:o.x-RX+PX,y:o.y};
    if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
    else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
   return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
@@ -418,9 +418,9 @@ window.__flipDashLevels={get state(){if(!S)return null;const RX=PX+S.dist,view=[
 function flipNow(){if(running&&S&&!ended)pending=Math.min(2,pending+1);}
 return{init(l){
  const all=levels(),want=Math.max(0,Math.floor(num(hub()?.levelStart?.(),0)));
- // NEXT LEVEL (l>1) plays the one after the last; a new start (l=1) plays the chosen level, or replays the last one
- // played (RETRY) while the choice has not changed.
- idx=l>1&&lastIdx>=0?lastIdx+1:want===lastWant&&lastIdx>=0?lastIdx:want;lastWant=want;
+ // NEXT LEVEL (l>1) plays the one after the last; a new start (l=1) plays FDVIP.levelStart() (the level UI sets it
+ // to the pick, the level to RETRY, or the level being restarted).
+ idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
  W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;
  status();

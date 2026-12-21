@@ -19,11 +19,11 @@ import fs from 'node:fs';
 
 // Reviewed window properties and names for the levels factory, beyond what the public factory and the reviewed
 // classic VIP code use. Seeded with the contract names (GRAVITY-SPEC.md, Engine API); grow it after review.
-export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels'];
+export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName'];
 export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
  cleared stars got total shieldTouched boss speed boost timeLimit length objects plat wall block star laser from w dy
  period y0 y1 on off phase body glow eye trail need starsGot starsTotal time
- ceil tShow
+ ceil tShow __fdModeName
  Array BLOCK_H BLOCK_W BOOST_T CEIL DEMO EDGE FLIPK FLOOR GRAV HIT HXe INVULN LHIT MX MY Number PH PXP R RX S
  SHIELD_R STAR_R String T VMAX W X X0 X1 X2 Y Y0 Yb acc all ba bd bl boostT boosts bosses bot0 bot1 break bx
  byX c0 c1 clone demo dist effects ended ev f find flip flipNow fresh fromAbove fromBelow fx gates glowP gp
@@ -101,22 +101,25 @@ export function runLevelsPass(d){
   return tpl[P].runner.map(s=>{const [fn,a,...r]=JSON.parse(s);return JSON.stringify([fn,a.map(x=>typeof x==='string'&&map[x]?map[x]:x),...r]);}).join('|');};
 
  // The sandboxed engine: FD_LEVELS and FDVIP in window, FDGRAVITY_SKINS in scope, a seeded Math.random.
- const cur={skin:def||skins[0]},emits=[],hit=new Set(),S=g=>{try{return g.win.__flipDashLevels?.state||{};}catch(e){return {};}};
+ const cur={skin:def||skins[0],level:0},emits=[],hit=new Set(),S=g=>{try{return g.win.__flipDashLevels?.state||{};}catch(e){return {};}};
  const mk=(P,lang)=>{const M=Object.create(Math);let x=7;M.random=()=>((x=(x*1664525+1013904223)>>>0)/4294967296);
-  const fdvip={levelStart:()=>0,skin:()=>cur.skin,emit:(n,data)=>emits.push([n,data]),L:(en,cn)=>lang==='zh'?cn:en,mods:()=>({}),
+  const fdvip={levelStart:()=>cur.level,skin:()=>cur.skin,emit:(n,data)=>emits.push([n,data]),L:(en,cn)=>lang==='zh'?cn:en,mods:()=>({}),
    profile:()=>({levels:{best:{},skin:cur.skin.id,view:'levels'}})};
   const g=makeGame(d.file,P,lang,false,true,{name:'flip-dash-levels',src:d.levelsSrc,cover:hit,windowOk:LEVELS_WINDOW,envKey:'levels',
    win:{FD_LEVELS:levels,FDVIP:fdvip},ctx:{FDGRAVITY_SKINS:skins,Math:M},level:1,finishStops:true});
   g.reseed=()=>{x=7;};return g;};
  const G0={false:{en:mk(false,'en'),zh:mk(false,'zh')},true:{en:mk(true,'en'),zh:mk(true,'zh')}};
  let count=levels.length;
- if(!count){const g=G0.false.en,seen=[];for(let l=1;l<=15;l++){g.game.init(l);const id=S(g).id;if(id==null||seen.includes(id))break;seen.push(id);}
+ if(!count){const g=G0.false.en,seen=[];for(let l=1;l<=15;l++){initL(g,l);const id=S(g).id;if(id==null||seen.includes(id))break;seen.push(id);}
   count=seen.length;out.lines.push('FD_LEVELS is empty: played the engine\'s built-in levels ('+count+': '+seen.join(' ')+').');
   if(!count){fail('levels factory: FD_LEVELS is empty and init(1) reports no level (state.id)');count=1;}}
  const maxTicks=l=>{const lv=levels[l-1];return Math.ceil(((lv&&lv.length/lv.speed)||60)*1.3*60)+180;};
 
  // One play of level l with the given flip ticks; onTick runs after every tick. Ends on finish(), dead or cleared.
- function play(g,l,flips,onTick){g.ctx.running=true;g.reseed();g.fx.length=0;g.game.init(l);let fi=0;const n=maxTicks(l);
+ // Level l is started the way the page starts it: FDVIP.levelStart() = l-1, then init(1) (init(l>1) is NEXT LEVEL).
+ function initL(g,l){cur.level=l-1;g.game.init(1);const want=levels[l-1]&&levels[l-1].id,got=S(g).id;
+  if(want&&got!==want)fail('levels pass started level '+l+' but the engine reports '+JSON.stringify(got)+' (want '+want+')');}
+ function play(g,l,flips,onTick){g.ctx.running=true;g.reseed();g.fx.length=0;initL(g,l);let fi=0;const n=maxTicks(l);
   for(let i=0;i<n;i++){while(fi<flips.length&&flips[fi]===i){g.game.down();fi++;}g.game.tick(DT);if(onTick)onTick(i);
    const s=S(g),fin=g.fx.find(e=>e[0]==='finish');if(s.cleared||fin&&fin[1]===true)return {end:'cleared',tick:i};if(s.dead||fin)return {end:'dead',tick:i};}
   return {end:'timeout',tick:n};}
@@ -212,7 +215,7 @@ export function runLevelsPass(d){
  for(const P of [false,true]){const O=P?'upright':'landscape';
   // The start screen draws the board before the run (running false, no tick).
   for(const lang of ['en','zh']){const g=G0[P][lang],pub=makeGame('public/upgrade.js',P,lang,false,true);cur.skin=def||skins[0];g.ctx.running=false;g.game.init(1);check(g,pub,P,lang,'levels '+O+'/'+lang+' start screen');}
-  for(let l=1;l<=count;l++){plays=0;const id=(G0[P].en.game.init(l),S(G0[P].en).id)||'#'+l,sol=solve(G0[P].en,l);
+  for(let l=1;l<=count;l++){plays=0;const id=(initL(G0[P].en,l),S(G0[P].en).id)||'#'+l,sol=solve(G0[P].en,l);
    report.push(O+' '+id+': '+(sol.r.end==='cleared'?'cleared':'not cleared ('+sol.r.end+' at '+(sol.r.tick*DT).toFixed(1)+' s)')+', '+sol.flips.length+' flips, '+sol.sims+' tries');
    const tag=lang=>'levels '+O+'/'+lang+' '+id;
    // Frames sampled every 4th tick (en), 8th (zh), 12th (reduced motion) and 4th (no input: until the first hit).

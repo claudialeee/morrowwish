@@ -74,7 +74,7 @@ function toEngine(){
  if(F.running()||!engineOk())return;
  // On the result card the base stays, so its NEXT LEVEL (level+1 on the same base) still plays the next level.
  const v=view();if(v==="levels"&&!resultShown())base=pick();
- try{window.__fdMode(v);}catch(e){console.error("fd-levels",e);}
+ try{window.__fdMode(shownView());}catch(e){console.error("fd-levels",e);}
 }
 
 function setView(v){
@@ -86,7 +86,9 @@ function setView(v){
 }
 function select(i){
  i=Math.floor(+i);if(F.running()||!(i>=0&&i<levels().length)||!unlocked(i))return;
- prog().pick=i;F.save();want=resultShown()?i:null;toEngine();render();
+ // A pick is not a pending start: on the result card only the map's own PLAY LEVEL button plays it, so RETRY and
+ // NEXT LEVEL keep playing the level they name.
+ prog().pick=i;F.save();want=null;toEngine();render();
 }
 function selectSkin(id){
  if(F.running())return;const x=skinList().find(k=>k.id===id);if(!x||!x.open)return;
@@ -259,5 +261,7 @@ F.levelsUI={view,setView,select,selectSkin,pick,total,best:bestOf,unlocked,skins
 F.on("panels",()=>{if(!building)render();});
 F.on("language",()=>{render();setTimeout(render,0);});
 window.addEventListener("morrowwish-language-change",()=>setTimeout(render,0));
-toEngine();render();
+// The first switch waits until every page script ran: ghost.js wraps the classic object that is `mode` at its load.
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{toEngine();render();},{once:true});else setTimeout(()=>{toEngine();render();},0);
+render();
 })();
