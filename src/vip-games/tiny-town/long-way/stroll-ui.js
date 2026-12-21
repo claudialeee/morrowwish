@@ -269,27 +269,34 @@ const CROPS={house_big:[330,160,140,152],house_l:[118,152,98,104],house_r:[466,1
   tree:[624,208,118,168],tree_l:[2,214,98,172],tree_s:[538,222,62,90],flowers:[24,340,114,88],
   bench:[268,308,80,44],cat:[470,312,96,84],sun:[558,30,130,110],flower1:[172,358,30,32],flower2:[158,392,36,36],flower3:[452,342,34,34]};
 // What each place shows: c:<crop of tiny-town-scene.svg> or s:<scene from the town's own freedom-scenes.js>
-const KIND_PICK={home:'c:house_big',food:'c:house_l',people:'c:house_r',quiet:'c:house_l',nature:'c:flowers',view:'c:sun',shore:'s:sea',crossing:'s:sea'};
-const ID_PICK={meadow_bench:'c:bench',orchard:'c:tree_s',garden:'c:flowers',postoffice:'c:house_r',library:'c:house_r',spring:'c:tree_s',isle_chapel:'c:house_r',mill:'c:house_r',
-  windmill:'s:meadow',lighthouse:'s:sea',lighthouse_isle:'s:sea',tunnel:'s:train',hilltop:'s:mountain',cliff:'s:mountain',starfield:'s:stars',seal_rocks:'s:sea'};
+// Q2: every place gets its OWN picture, and only where the original art already has a fitting one:
+// c:<crop of tiny-town-scene.svg> or f:<crop of a scene in the public game's freedom-scenes.js>.
+// Places not listed have no fitting original picture: they show their glyph and name, and keep a slot (PROMPTS.md).
+const ID_PICK={home:'c:house_big',bakery:'c:house_l',cafe:'c:house_r',garden:'c:flowers',meadow_bench:'c:bench',orchard:'c:tree',cliff:'c:sun',
+  station:'f:train_car',square:'f:festival_houses',beach:'f:sea_view',ferry:'f:sailboat',cove:'f:waves',hilltop:'f:peak',starfield:'f:night_sky'};
+// crops of the freedom scenes (900x600 viewBox)
+const FCROPS={train_car:['train',230,195,470,190],festival_houses:['festival',0,270,460,180],sea_view:['sea',0,0,900,600],sailboat:['sea',420,170,200,230],
+  waves:['sea',0,320,320,200],peak:['mountain',380,80,240,330],night_sky:['stars',0,0,450,300]};
 const SCENE_URI={};
 function sceneURI(n){if(n in SCENE_URI)return SCENE_URI[n];let u=null;try{const F=G.TownFreedom;if(F&&F.svg&&F.DATA&&F.DATA[n])u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(F.svg(n))}catch(_){u=null}return SCENE_URI[n]=u}
-function placePick(pl){return ID_PICK[pl.id]||KIND_PICK[pl.kind]||null}
+function placePick(pl){return ID_PICK[pl.id]||null}
 const SLOTS={}; // filled slots map a slot key (see PROMPTS.md) to a file under _shared/art; empty = glyph fallback, no request.
 // slot keys: place_<group>, tile_<terrain>, cue_<sense>, walker, walker_gaze. A filled slot wins over a scene crop.
 const PLACE_SLOT_ID={lighthouse:'lighthouse',lighthouse_isle:'lighthouse',windmill:'windmill',mill:'mill',isle_chapel:'chapel',seal_rocks:'seals'};
-const placeSlot=pl=>SLOTS['place_'+(PLACE_SLOT_ID[pl.id]||pl.kind)]||null;
+const placeSlot=pl=>SLOTS['place_'+pl.id]||SLOTS['place_'+(PLACE_SLOT_ID[pl.id]||pl.kind)]||null;
 const slotImg=(src,box,cls)=>'<img class="nz-art'+(cls?' '+cls:'')+'" src="'+esc(src)+'" alt="" aria-hidden="true" width="'+box+'" height="'+box+'" decoding="async">';
-function cropHTML(key,box,cls){const c=CROPS[key];if(!c)return '';const sc=box/Math.max(c[2],c[3]);
-  return '<span class="nz-art'+(cls?' '+cls:'')+'" aria-hidden="true" style="width:'+(c[2]*sc).toFixed(1)+'px;height:'+(c[3]*sc).toFixed(1)+'px;background-image:url('+SCENE+');background-size:'+(760*sc).toFixed(1)+'px '+(440*sc).toFixed(1)+'px;background-position:'+(-c[0]*sc).toFixed(1)+'px '+(-c[1]*sc).toFixed(1)+'px"></span>'}
+function cropBox(src,W,H,c,box,cls){const sc=box/Math.max(c[2],c[3]);
+  return '<span class="nz-art'+(cls?' '+cls:'')+'" aria-hidden="true" style="width:'+(c[2]*sc).toFixed(1)+'px;height:'+(c[3]*sc).toFixed(1)+'px;background-image:url(&quot;'+src+'&quot;);background-size:'+(W*sc).toFixed(1)+'px '+(H*sc).toFixed(1)+'px;background-position:'+(-c[0]*sc).toFixed(1)+'px '+(-c[1]*sc).toFixed(1)+'px"></span>'}
+function cropHTML(key,box,cls){const c=CROPS[key];return c?cropBox(SCENE,760,440,c,box,cls):''}
+function fcropHTML(key,box,cls){const f=FCROPS[key];const u=f&&sceneURI(f[0]);return u?cropBox(u,900,600,f.slice(1),box,cls):''}
 function terrainArt(tl){const h=(tl.x*7+tl.y*13)%6;const t=tl.t;
   if(t==='forest')return h%3===0?'tree_l':h%3===1?'tree':'tree_s';
   if(t==='meadow')return h===0?'flowers':h===3?'flower1':h===5?'flower2':null;
   if(t==='hill')return h<2?'tree_s':h===4?'flower3':null;if(t==='path'&&h===2)return 'flower1';return null}
 function tileInner(tl,pl){
   if(pl){const pk=placePick(pl)||'',slot=placeSlot(pl),bx=Math.round(tile*.56);
-    const a=pk.slice(0,2)==='c:'?pk.slice(2):null,sc=pk.slice(0,2)==='s:'?sceneURI(pk.slice(2)):null;
-    return (slot?slotImg(slot,bx,'pl'):a?cropHTML(a,bx,'pl'):sc?'<img class="nz-art pl sc" src="'+sc+'" alt="" aria-hidden="true" width="'+Math.round(bx*1.3)+'" height="'+bx+'">':(EMOJI?'<span class="ic">'+esc(pl.icon||'•')+'</span>':''))+'<span class="nm">'+esc(tr(pl.name))+'</span>'}
+    const art=pk.slice(0,2)==='c:'?cropHTML(pk.slice(2),bx,'pl'):pk.slice(0,2)==='f:'?fcropHTML(pk.slice(2),Math.round(bx*1.15),'pl'):'';
+    return (slot?slotImg(slot,bx,'pl'):art?art:(EMOJI?'<span class="ic">'+esc(pl.icon||'•')+'</span>':''))+'<span class="nm">'+esc(tr(pl.name))+'</span>'}
   const a=terrainArt(tl);return a?cropHTML(a,Math.round(tile*(a.indexOf('flower')===0&&a!=='flowers'?.4:.78)),'tr'):'';
 }
 function walkerArt(gaze){if(!el.walkerFig)return;const g=!!(gaze&&SLOTS.walker_gaze);const k='cat'+tile+(g?'g':'')+(SLOTS.walker||'');if(el.walkerFig.dataset.k===k)return;el.walkerFig.dataset.k=k;
