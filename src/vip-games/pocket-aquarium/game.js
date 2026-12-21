@@ -716,7 +716,8 @@ function growData(){
  let g=save.x.grow;if(!g||typeof g!=='object'||Array.isArray(g))g={};
  const d=Array.isArray(g.days)?g.days:[],days=Array.from({length:GROW_DAYS_N},(_,i)=>Math.min(3,fin(d[i])));
  const album=Array.isArray(g.album)?[...new Set(g.album.filter(k=>typeof k==='string'&&G_ALBUM.includes(k)))]:[];
- return save.x.grow={days,album};
+ const b=Array.isArray(g.best)?g.best:[],best=Array.from({length:GROW_DAYS_N},(_,i)=>Number.isFinite(b[i])&&b[i]>=0?Math.min(999,Math.floor(b[i])):-1);// best: food left on the day's best 3-star finish (-1: none yet)
+ return save.x.grow={days,album,best};
 }
 const gPlace=i=>Math.floor(i/3);
 // Why day i is locked ('' when open).
@@ -827,9 +828,10 @@ growEnd=(r,reason)=>{
  const bonusOk={nosulk:r.sulks===0,spare:e.filledLeft>=G_SPARE,water90:gWaterNow(r)>=90,rare:r.fish.some(f=>f.stage>=3)}[r.cfg.bonus];
  const c3=c1&&!!bonusOk,st=(c1?1:0)+(c2?1:0)+(c3?1:0);
  g.days[r.index]=Math.max(g.days[r.index],st);
+ const bst=gBestRecord(r,g,st);
  const fresh=[];for(const f of r.fish)if(f.stage>=2)for(const sg of f.stage>=3?[2,3]:[2]){const k=f.type+'-'+sg+'-'+r.cfg.place;if(!g.album.includes(k)){g.album.push(k);fresh.push(k);}}
  addShells(st*5);save.shells+=r.shells;persist();
- result={mode:'grow',index:r.index,place:r.cfg.place,stars:st,c1,c2,c3,reason,order:s,water:gWaterNow(r),fresh,shells:r.shells,cfg:r.cfg,
+ result={mode:'grow',index:r.index,place:r.cfg.place,stars:st,c1,c2,c3,reason,order:s,water:gWaterNow(r),fresh,shells:r.shells,cfg:r.cfg,bestLeft:bst.left,newBest:bst.fresh,
   why:gOne(gWhy(r,{c1,c2,c3,bell,e}))};
  sfx(st>0?'aq_clear':'aq_fail',st);
  hud();show(growResultScreen);overlay.querySelector('h2')?.focus({preventScroll:true});
@@ -847,6 +849,7 @@ const growResultScreen={guard:true,grow:true,render(){
   h('p',{class:'g-react'},r.stars>0?v[2]:v[3]),
   h('div',{class:'stars'},tr(l.gStarsOf,{n:r.stars})),
   r.why?h('p',{class:'small g-why'},r.why):null,
+  r.stars===3&&r.bestLeft>=0?h('p',{class:'small g-best'},(r.newBest?l.gNewBest+' ':'')+tr(l.gBest,{n:r.bestLeft})):null,
   h('div',{class:'actions'},...acts),
   h('ul',{class:'checks'},...lines.map(([t,ok])=>h('li',{class:ok?'done':''},h('span',{class:'mark'},ok?l.done:l.notYet),h('span',{},t)))),
   r.fresh.length?h('p',{class:'small g-new'},tr(l.gNew,{e:r.fresh.map(gEntryName).join(l.gComma)})):null,
@@ -870,15 +873,42 @@ const growMapScreen={grow:true,render(){
   h('p',{class:'small g-next'},tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · '+tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)})),
   cfg.twist?h('p',{class:'small g-twist'},gTwistText(cfg)):null,
   h('div',{class:'actions'},h('button',{class:'play',id:'growStart',type:'button',on:()=>startGrow(n)},tr(l.gPlay,{d:n+1}))),
+  gHelpUi(),
   h('div',{class:'map'},...[0,1,2,3].map(p=>{const gate=G_GATE[p],short=g.album.length<gate;return h('div',{class:'place'},h('h3',{},l.places[p]),
    ...[0,1,2].map(j=>{const i=p*3+j,why=gLock(i,g);return h('button',{class:'day gday'+(i===n?' next':''),type:'button','data-i':i,disabled:!!why,title:why||null,
-    'aria-label':tr(l.day,{d:i+1})+' · '+g.days[i]+'/3'+(why?' · '+why:''),on:()=>{if(!gLock(i))startGrow(i);}},h('span',{},tr(l.day,{d:i+1})),h('span',{class:'ds'},why?l.gLocked:g.days[i]+'/3'));}),
+    'aria-label':tr(l.day,{d:i+1})+' · '+g.days[i]+'/3'+(g.best[i]>=0?' · '+tr(l.gBest,{n:g.best[i]}):'')+(why?' · '+why:''),on:()=>{if(!gLock(i))startGrow(i);}},h('span',{},tr(l.day,{d:i+1})),h('span',{class:'ds'},why?l.gLocked:g.days[i]+'/3'));}),
    short?h('p',{class:'g-lock'},tr(l.gLockAlbum,{n:gate,h:g.album.length})):null);})),
+  gBestLine(g),
   firstLock>=0?h('p',{class:'small g-lock-note'},tr(l.day,{d:firstLock+1})+': '+gLock(firstLock,g)):null,
   h('p',{class:'small'},tr(l.gStarsTotal,{n:total})+' · '+tr(l.gAlbumCount,{n:g.album.length})+' · '+tr(l.shellsHave,{n:save.shells})),
   h('div',{class:'modes'},h('button',{class:'ghost',type:'button',id:'growAlbumBtn',on:()=>show(growAlbumScreen)},l.gAlbumBtn),
    h('button',{class:'ghost',type:'button',id:'classicBtn',on:()=>show(menuScreen)},l.gClassic))));
 }};
+// ---- Shell helpers and per-day best (Grow & Show) ----
+// Shells (banked by every run) buy one-day helpers on the map, picked before Play and paid when the day starts:
+//  scoop +2 food, trade +1 Trade, calm patience x1.25 (sulks come later). Picks reset when any day starts.
+// A 3-star finish records the food left (the scoop's 2 not counted) in save.x.grow.best[i]; beating it says "New best!".
+const G_HELP=[{id:'scoop',cost:10,food:2},{id:'trade',cost:15},{id:'calm',cost:20,patience:1.25}];
+let gHelpPick=new Set();
+const gHelpCost=()=>G_HELP.filter(x=>gHelpPick.has(x.id)).reduce((a,x)=>a+x.cost,0);
+// Registered after the days newRun hook, so the budget (stock) and trades are already set; begin() reads cfg.patience.
+hook('newRun',r=>{const pick=gHelpPick;gHelpPick=new Set();if(r.mode!=='grow'||!r.noRefill||!r.ext.growDays)return;const used=[];
+ for(const x of G_HELP)if(pick.has(x.id)&&save.shells>=x.cost){save.shells-=x.cost;used.push(x.id);
+  if(x.food){r.stock+=x.food;r.stockMax+=x.food;}else if(x.patience)r.cfg.patience=(r.cfg.patience||1)*x.patience;else if(r.ext.grow)r.ext.grow.trades+=1;}
+ r.ext.helpers=used;});
+function gBestRecord(r,g,st){if(st!==3)return {left:-1,fresh:false};const prev=g.best[r.index],sc=(r.ext.helpers||[]).includes('scoop')?G_HELP[0].food:0;
+ const left=Math.max(0,Math.floor(r.stock)-sc);if(left>prev)g.best[r.index]=left;return {left:g.best[r.index],fresh:prev>=0&&left>prev};}
+function gHelpUi(){const l=L(),spent=gHelpCost();if(save.shells<G_HELP[0].cost&&!gHelpPick.size)return null;
+ return h('div',{class:'g-helpers',role:'group','aria-label':l.gHelpLead},h('p',{class:'small g-help-lead'},l.gHelpLead),
+  ...G_HELP.map(x=>{const on=gHelpPick.has(x.id),poor=!on&&save.shells<spent+x.cost;
+   return h('button',{class:'ghost g-help',type:'button',id:'gHelp-'+x.id,'aria-pressed':on?'true':'false',disabled:poor,title:poor?tr(l.gHelpPoor,{n:x.cost}):null,
+    on:()=>{if(gHelpPick.has(x.id))gHelpPick.delete(x.id);else if(save.shells>=gHelpCost()+x.cost)gHelpPick.add(x.id);growMapScreen.render();document.getElementById('gHelp-'+x.id)?.focus({preventScroll:true});}},l.gHelp[x.id]);}));}
+function gBestLine(g){const l=L(),b=g.best.map((n,i)=>[n,i]).filter(([n])=>n>=0);
+ return b.length?h('p',{class:'small g-best'},tr(l.gBestMap,{list:b.map(([n,i])=>tr(l.gBestDay,{d:i+1,n})).join(l.gComma)})):null;}
+Object.assign(T.en,{gHelpLead:'Spend shells on a helper for the next day you play:',gHelp:{scoop:'Extra scoop: +2 food · 10 shells',trade:'Extra trade · 15 shells',calm:'Calm water: sulks come slower · 20 shells'},
+ gHelpPoor:'Not enough shells: this costs {n}.',gBest:'Best: {n} food left',gNewBest:'New best!',gBestMap:'Most food left on a 3-star day: {list}',gBestDay:'Day {d} · {n}'});
+Object.assign(T.zh,{gHelpLead:'花贝壳，给接下来玩的那一天请个帮手：',gHelp:{scoop:'多一勺：鱼食 +2 · 10 枚贝壳',trade:'多换一次 · 15 枚贝壳',calm:'静水：鱼更晚闹脾气 · 20 枚贝壳'},
+ gHelpPoor:'贝壳不够：要 {n} 枚。',gBest:'最好成绩：剩 {n} 颗鱼食',gNewBest:'新纪录！',gBestMap:'三星时剩下最多的鱼食：{list}',gBestDay:'第 {d} 天 · {n} 颗'});
 // ?pa_mode=classic boots once into the classic map (the classic checks use it); afterwards grow runs return to this map.
 let gBootClassic=q.get('pa_mode')==='classic';
 growHome=()=>{if(gBootClassic){gBootClassic=false;return menuScreen;}return growMapScreen;};

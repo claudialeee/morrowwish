@@ -163,3 +163,10 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 @media(max-width:480px){.overlay.res:has(>.card.g-result){position:fixed;inset:0;z-index:50;padding-top:64px}}/* 64px: starts below the header's settings buttons */
 /* Grow & Show: no mood chip (sulks cost water there, not hearts) and no classic score/best line. */
 .grow-ui .hearts-chip,.grow-ui .score-best{display:none}
+/* Grow & Show shell helpers (map) and per-day best */
+.g-helpers{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px}
+.g-helpers .g-help-lead{width:100%;margin:0 0 2px;text-align:center}
+.g-helpers .g-help{min-height:44px;padding:4px 12px;font-size:13px;line-height:1.15}
+.g-helpers .g-help[aria-pressed="true"]{background:#f7c77733;border-color:#f7c777;color:#fff}
+.g-helpers .g-help[disabled]{opacity:.4;cursor:not-allowed}
+.g-best{color:#f7d79a}
