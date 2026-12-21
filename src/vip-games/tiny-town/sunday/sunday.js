@@ -286,9 +286,8 @@ function find(id){if(S.found[id])return false;S.found[id]=T;D.found.push(id);sav
 function center(el){const r=el.getBoundingClientRect();return toSvg(r.left+r.width/2,r.top+r.height/2);}
 function toSvg(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;const q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:q.y};}
 function show(id,on){const e=svg.querySelector("#"+id);if(e){e.classList.toggle("hidden",!on);if(e.hasAttribute("data-id"))e.setAttribute("tabindex",on?"0":"-1");}}
-const ICON={pebble:`<ellipse cx="18" cy="21" rx="11" ry="7" fill="#b9a7b8"/><ellipse cx="15" cy="18" rx="5" ry="2" fill="#d8cfd6"/>`,petal:`<ellipse cx="18" cy="18" rx="11" ry="6" fill="#f2aac6" transform="rotate(-25 18 18)"/>`,
-  shell:`<path d="M6 24 Q18 -2 30 24Z" fill="#ffd0dc"/><path d="M13 24 L18 10 L23 24" stroke="#ed9bc0" fill="none"/>`,kite:`<path d="M18 4 l11 12 -11 16 -11 -16z" fill="#9fd3ea"/><path d="M18 32 q-3 3 2 4" stroke="#ed9bc0" fill="none"/>`};
-function setPocket(item){state.pocket=item;const p=$("#pocket");p.hidden=!item;if(item){p.querySelector("svg").innerHTML=ICON[item];p.querySelector(".nm").textContent=tr(ITEMS[item]);p.setAttribute("aria-label",tr(TX.pocket)+": "+tr(ITEMS[item])+" · "+tr(TX.tapUse));restart(p,"pop",450);}}
+const ICON={pebble:"🪨",petal:"🌸",shell:"🐚",kite:"🪁"}; // UI glyphs, no drawn icons
+function setPocket(item){state.pocket=item;const p=$("#pocket");p.hidden=!item;if(item){p.querySelector(".g").textContent=ICON[item]||"";p.querySelector(".nm").textContent=tr(ITEMS[item]);p.setAttribute("aria-label",tr(TX.pocket)+": "+tr(ITEMS[item])+" · "+tr(TX.tapUse));restart(p,"pop",450);}}
 function take(item,pt){if(state.pocket===item){setPocket(null);say(L("You put it back where it was.","你把它放回了原处。"));SFX.pluck(1);return;}
   const had=state.pocket;if(had==="kite"){show("kiteDown",true);}setPocket(item);SFX.pluck(4);burst(pt.x,pt.y,"spark",4,20,-20);
   say(had?L(`You swap the ${ITEMS[had].en.toLowerCase()} for ${an(ITEMS[item].en)}.`,`你把${ITEMS[had].zh}换成了${ITEMS[item].zh}。`):L(`${cap(an(ITEMS[item].en))} goes in your pocket. Try it on things.`,`${ITEMS[item].zh}放进了口袋。拿它去碰碰别的东西吧。`));}
