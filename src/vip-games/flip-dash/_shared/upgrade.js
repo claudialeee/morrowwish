@@ -477,13 +477,15 @@ draw(){
  // Laser gates: the #304 beam (warning pulse, then firing), across the gate's heights.
  for(const l of W.lasers){if(!on(l.x,l.w))continue;const ph=laserPhase(l,sec),s=sxOf(l.x);
   const [X0,Y0]=at(l.x,l.y0),[X1]=at(l.x,l.y1),Yb=Math.max(TOP,Y0-l.w),mid=(l.y0+l.y1)/2,[MX]=at(l.x,mid),MY=Y0-l.w/2,Ye=Math.min(BOT,Y0);
+  // Upright, the warning "!" + countdown bar and the firing core sit at the beam's middle, kept inside the part of the
+  // beam that is drawn (Y 91-885), so a wide gate still shows its countdown while the runner is inside it.
   if(P&&Ye<=Yb)continue;
   c.save();
-  if(ph.fire){c.globalAlpha=.88;if(P){box(X0,Yb,X1-X0,Ye-Yb,"#ff4f74",20);if(MY-9>=TOP&&MY+9<=BOT)box(X0,MY-9,X1-X0,18,"#fff0f4",9);}else{box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);box(s+l.w/2-8,l.y0,16,l.y1-l.y0,"#fff0f4",8);}}
+  if(ph.fire){c.globalAlpha=.88;if(P){box(X0,Yb,X1-X0,Ye-Yb,"#ff4f74",20);const MC=Math.max(Yb+9,Math.min(Ye-9,MY));if(Ye-Yb>=18)box(X0,MC-9,X1-X0,18,"#fff0f4",9);}else{box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);box(s+l.w/2-8,l.y0,16,l.y1-l.y0,"#fff0f4",8);}}
   else{c.globalAlpha=.22+.2*Math.abs(Math.sin(sec*14));
    if(P)box(X0,Yb,X1-X0,Ye-Yb,"#ff4f74",20);else box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);
    c.globalAlpha=1;
-   if(P){if(MY-17>=TOP&&MY+28<=BOT){txt(MX,MY,"!",34,"#ffe1e8");box(MX-40,MY+22,80*ph.left,6,"#ffd0dc",3);}}
+   if(P){const MW=Math.max(Yb+17,Math.min(Ye-28,MY));if(Ye-Yb>=45){txt(MX,MW,"!",34,"#ffe1e8");box(MX-40,MW+22,80*ph.left,6,"#ffd0dc",3);}}
    else{txt(s+l.w/2,mid,"!",36,"#ffe1e8");box(s+l.w/2-40,mid+30,80*ph.left,6,"#ffd0dc",3);}}
   c.restore();}
  for(const o of W.blocks){if(!on(o.x))continue;const [x,y]=at(o.x,o.y);if(P&&(y-58<TOP||y+58>BOT))continue;if(P){glow(x,y,58,"#fb648845");box(x-34,y-32,68,64,"#fe7297",10,"#ffb6c8");txt(x,y,"✦",28,"#4c163d");}
