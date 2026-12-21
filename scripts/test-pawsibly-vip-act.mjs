@@ -146,7 +146,7 @@ check('the cat flap ends the run with x1.5',()=>{
  assert.ok(g.metrics.some(([n,p])=>n==='cat_level_won'&&p.score===2550));assert.ok(g.metrics.some(([n,p])=>n==='game_complete'&&p.score===2550&&p.stars===1&&p.bonus===0));
  assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*\(1700 \+ 0 time bonus\) × 1\.5/);
  const st=JSON.parse(g.saved[SAVE]);assert.equal(st.cat,2);assert.equal(st.unlocked,5);assert.deepEqual(st.best,{'room-0':{stars:3}});assert.deepEqual(st.stats,{fish:7});
- assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(st.act.best['room-1'],{score:2550,stars:1},'save.act.best[room]');
+ assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(plain(st.act.best['room-1']),{score:2550,stars:1,badges:['unseen']},'save.act.best[room] (never seen: the Unseen badge)');
  g.nodes.get('retryResult').onclick();assert.equal(g.s().done,false,'Retry starts a fresh run');assert.ok(g.metrics.some(([n])=>n==='game_retry'));
 });
 
@@ -230,6 +230,31 @@ check('rooms 3-8 are longer: 2 fish out at a time, each one taken brings the nex
  s.got=5;s.score=5000;s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.1);assert.equal(s.done,false);assert.ok(s.pops.some(p=>p.text==='6 fish open the cat flap'));
  s.got=6;g.test.step(.1);assert.equal(s.result?.kind,'escape');
  g.test.step(0);const z=bootStage(6,{lang:'zh',storedLang:'zh',rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/^6 条鱼 \+ 2000 分打开猫门/);
+});
+
+check('decoy: a crash sends the owner to check it, and fish taken meanwhile score x2 (a sighting search does not count); first time, a hint',()=>{
+ const g=bootStage(0,{rules:'room'}),s=g.s();start(g);const it=s.items.find(i=>!i.shelf);g.test.step(1/60);
+ // the crash: shatter the floor item far from the cat
+ place(g,it.x+.3,it.y);for(let i=0;i<120&&it.state!=='broken';i++)g.test.step(1/60);assert.equal(it.state,'broken');assert.equal(s.owner.mode,'investigate');assert.equal(s.owner.lure,true);
+ assert.ok(s.pops.some(p=>p.text==='They went to check the crash. Grab a fish now: ×2!'),'first-time hint');assert.equal(JSON.parse(g.saved[SAVE]).act.lureHint,1);
+ const f=s.fish.find(q=>!q.taken),c0=s.combo,sc=s.score;place(g,f.x,f.y);g.test.step(1/60);assert.equal(f.taken,true);assert.equal(s.score-sc,150*c0*2,'double');assert.equal(s.decoys,1);
+ assert.ok(s.pops.some(p=>p.text==='Decoy! ×2'));
+ // a sighting search is not a decoy
+ const h=bootStage(0,{rules:'room'}),t=h.s();start(h);h.test.step(1/60);t.owner.mode='investigate';t.owner.lure=false;const q=t.fish[0],sc2=t.score;place(h,q.x,q.y);h.test.step(1/60);assert.equal(t.score-sc2,150*1,'no double');assert.equal(t.decoys,0);
+ // the hint shows once per save
+ const k=bootStage(0,{rules:'room',seed:{act:{unlocked:7,stage:0,lureHint:1}}}),u=k.s();start(k);const it2=u.items.find(i=>!i.shelf);place(k,it2.x+.3,it2.y);for(let i=0;i<120&&it2.state!=='broken';i++)k.test.step(1/60);
+ assert.equal(u.pops.some(p=>/check the crash/.test(p.text)),false);
+});
+
+check('badges: an escape earns Unseen / Decoy / Clean sweep, kept per room in the save; the card names the next one; the room list counts them',()=>{
+ const g=boot(),s=g.s();start(g);pin(g,0.5,0.5,180);s.got=3;s.score=1600;s.decoys=1;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);
+ assert.equal(s.result.kind,'escape');assert.deepEqual(plain(s.result.badges),['unseen','decoy']);assert.deepEqual(plain(JSON.parse(g.saved[SAVE]).act.best['room-1'].badges),['unseen','decoy']);
+ assert.equal(g.nodes.get('resultBadges').hidden,false);assert.equal(g.nodes.get('resultBadges').textContent,'✓ Unseen (new)   ✓ Decoy (new)   · Clean sweep\nNext badge: take every fish, break everything, then escape.');
+ // a later, lower run keeps the badges and adds a new one; a caught run shows no badge line
+ const h=boot({seed:{act:{unlocked:1,stage:0,best:{'room-1':{score:9000,stars:3,badges:['decoy']}}}}}),t=h.s();start(h);pin(h,0.5,0.5,180);t.got=3;t.score=1600;place(h,8.6,6.5);h.test.input.drag(9.6,6.5);for(let i=0;i<60&&!t.done;i++)h.test.step(1/60);
+ assert.deepEqual(plain(JSON.parse(h.saved[SAVE]).act.best['room-1']),{score:9000,stars:3,badges:['unseen','decoy']});assert.match(h.nodes.get('resultBadges').textContent,/^✓ Unseen \(new\)   ✓ Decoy   · Clean sweep/);
+ const z=boot({lang:'zh',storedLang:'zh'}),u=z.s();start(z);u.susp=99;pin(z,u.cat.x-1,u.cat.y,0);z.test.step(1);assert.equal(u.result.kind,'caught');assert.equal(z.nodes.get('resultBadges').hidden,true);
+ assert.equal(z.test.strings.zh.next_decoy,'下一枚徽章：打碎东西引开主人，趁机偷鱼。');
 });
 
 check('Next room: an escape unlocks and offers the next stage; a caught run does not',()=>{

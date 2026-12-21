@@ -96,3 +96,6 @@ html[data-mw-fullscreen-game] .mw-fullscreen-toggle[data-short]{width:auto!impor
 /* Phones: the menu covers the screen, not just the board, so Classic and "← Morrow Wish" are not under an inner scroll
    at 390 (Q2 nit). */
 @media(max-width:560px){.act-menu{position:fixed;inset:0;z-index:40;border-radius:0}.act-menu-card{max-height:calc(100% - 16px)}}
+/* Result card: this room's three badges and the next one to try for (text only). */
+.act-badges{white-space:pre-line;font-weight:900;color:#2c7753;font-size:13px;line-height:1.5;margin:-8px 0 14px}
+.act-badges[hidden]{display:none}
