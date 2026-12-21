@@ -11,7 +11,9 @@ const ALLOWED=new Set(['game_start','cat_fish','cat_vase','cat_caught','cat_leve
 // Most checks test the base rules (rooms 3+) on the Kitchen board: rules:'base' undoes the Kitchen and Laundry easing
 // (Day 1 rooms 1-2, pinned by its own check). rules:'room' keeps the room's own tuning.
 const BASE_RULES={riseSit:15,evidenceMul:2,grace:.6,stars:[2400,3600,5000]};
-function boot({rules='base',seed=null,lang='en',width=0,height=0,rect={left:0,top:0,width:840,height:588},storedLang='en',navLang='en-US'}={}){
+// windup:false (the default) turns the 0.25 s cone wind-up off, so rule checks time from the sighting itself; the
+// wind-up has its own check (windup:true).
+function boot({windup=false,rules='base',seed=null,lang='en',width=0,height=0,rect={left:0,top:0,width:840,height:588},storedLang='en',navLang='en-US'}={}){
  const nop=()=>{},nodes=new Map(),listeners={},saved={},metrics=[],timers=[];
  if(seed)saved[SAVE]=JSON.stringify(seed);if(storedLang)saved['morrowwish.language']=storedLang;
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
@@ -25,7 +27,7 @@ function boot({rules='base',seed=null,lang='en',width=0,height=0,rect={left:0,to
  vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:navLang},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:key=>saved[key]??null,setItem:(key,value)=>saved[key]=value,removeItem:key=>delete saved[key]},
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:(fn,ms)=>timers.push({fn,ms}),clearTimeout:nop},{timeout:2500});
- const test=window.__PAWSIBLY_TEST__;if(rules==='base'&&test.stage<=1)Object.assign(test.cfg,BASE_RULES);
+ const test=window.__PAWSIBLY_TEST__;if(rules==='base'&&test.stage<=1)Object.assign(test.cfg,BASE_RULES);if(!windup)test.cfg.windup=0;
  return {test,s:()=>test.getState(),nodes,listeners,saved,metrics,i18n,timers,el:id=>document.getElementById(id),
   setLang:l=>{current=l;listeners['morrowwish-language-change']({detail:{lang:l}})}};
 }
@@ -224,7 +226,7 @@ check('Next room: an escape unlocks and offers the next stage; a caught run does
  assert.equal(g.test.unlocked(),1);assert.equal(JSON.parse(g.saved[SAVE]).act.unlocked,1,'saved');
  g.nodes.get('nextResult').onclick();assert.equal(g.test.stage,1);s=g.s();assert.equal(s.done,false);assert.equal(s.twist,'vacuum');assert.equal(JSON.parse(g.saved[SAVE]).act.stage,1);
  assert.match(g.nodes.get('roomTag').textContent,/Day 1 · The Laundry Incident/);
- start(g);s.susp=99;pin(g,s.cat.x-1,s.cat.y,0);g.test.step(.5);assert.equal(s.result.kind,'caught');assert.equal(g.nodes.get('nextResult').hidden,true,'no Next after a caught run');
+ start(g);s.susp=99;pin(g,s.cat.x-1,s.cat.y,0);g.test.step(1);assert.equal(s.result.kind,'caught');assert.equal(g.nodes.get('nextResult').hidden,true,'no Next after a caught run');
  const h=boot({seed:{act:{unlocked:1,stage:5}}});assert.equal(h.test.stage,1,'a locked stage in the save falls back to the highest unlocked');
 });
 
@@ -296,6 +298,19 @@ check('Day 1 rooms 1-2 are forgiving: Kitchen sitting seen and next to breakage 
  const n=bootStage(0,{rules:'room'}),v=n.s();start(n);pin(n,2.5,0.5,0);place(n,4.5,0.5);n.test.input.drag(6.5,0.5);n.test.step(1);assert.equal(v.result?.kind,'caught','never letting go is still caught');
  // Room 3 onwards: the base rules.
  const b=bootStage(2,{rules:'room'}).test.cfg;assert.equal(b.riseSit,15);assert.equal(b.evidenceMul,2);assert.equal(b.grace,.6);
+});
+
+check('cone wind-up: the cone must stay on the cat 0.25 s before it is a sighting (a flick never counts); "?" and a deeper cone meanwhile; touching the owner is instant',()=>{
+ const g=boot({windup:true}),s=g.s();assert.equal(g.test.cfg.windup,.25);start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.drag(6.5,0.5);
+ g.test.step(.1);assert.equal(s.seen,false,'0.1 s in the cone: not yet seen');assert.ok(g.test.windupK()>.3&&g.test.windupK()<.5,'winding up: '+g.test.windupK());assert.equal(s.pending,null);
+ g.test.step(.2);assert.equal(s.seen,true,'0.3 s: seen');assert.equal(g.test.windupK(),0);assert.notEqual(s.pending,null);
+ // A flick: in the cone 0.15 s, out, in again 0.15 s: never a sighting.
+ const h=boot({windup:true}),t=h.s();start(h);pin(h,2.5,0.5,0);place(h,4.5,0.5);h.test.input.drag(6.5,0.5);h.test.step(.15);t.owner.ang=Math.PI;h.test.step(.1);t.owner.ang=0;h.test.step(.15);
+ assert.equal(t.sightings,0);assert.equal(t.pending,null);assert.equal(t.strikes,0);
+ // Bumping into the owner: seen at once.
+ const k=boot({windup:true}),u=k.s();start(k);pin(k,2.5,0.5,0);place(k,3,0.5);k.test.step(1/60);assert.equal(u.seen,true);
+ // Every room keeps it (setStage resets the tuning).
+ for(let i=0;i<8;i++)assert.equal(bootStage(i,{windup:true}).test.cfg.windup,.25);
 });
 
 check('a caught or out-of-time card carries one tip (moving / sitting / next to the mess / the clock); an escape has none',()=>{
