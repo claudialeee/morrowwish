@@ -450,9 +450,10 @@ draw(){
  const on=(x,w=0)=>{const s=sxOf(x);return s+w>-90&&s<1050;};
  // Scrolling labels (teaching lines, BOOST, FINISH) stop before they reach the runner: sideways once their left edge
  // (width estimated as the art check does) is within 60 px of the runner x, upright once they are within 120 px of the
- // runner row (Y 750). Upright, no object piece is drawn above the lane frames' top (Y 91, the stars/time row); a long
- // beam or platform is shortened there instead (a clip would change the canvas state).
- const TOP=91,NEAR=750-120,textW=(lab,z)=>[...lab].reduce((n,ch)=>n+(ch.charCodeAt(0)>=12288?1:.6),0)*z,
+ // runner row (Y 750). Upright, no object piece is drawn above the lane frames' top (Y 91, the stars/time row) or below
+ // their bottom (Y 885, the level name, bar and boss rows); a long beam or platform is shortened there instead (a clip
+ // would change the canvas state). Labels are drawn after the pieces, so a platform never hides one.
+ const TOP=91,BOT=885,NEAR=750-120,labels=[],textW=(lab,z)=>[...lab].reduce((n,ch)=>n+(ch.charCodeAt(0)>=12288?1:.6),0)*z,
   ahead=(x,lab,z)=>x-textW(lab,z)/2>PX+60;
  // Backdrop exactly as public/upgrade.js draws it.
  if(P){const g=c.createLinearGradient(0,0,0,960);g.addColorStop(0,"#352c63");g.addColorStop(1,"#7a5688");c.fillStyle=g;c.fillRect(0,0,540,960);glow(270,482,370,"#c7a9ef23");}
@@ -467,35 +468,36 @@ draw(){
  if(P)for(const y of [77,455])box(mapX(y),91,15,794,"#79ecff",6);
  // Boost stretches: the public rail dashes, set close together over the stretch, with a text label.
  for(const b of W.boosts){if(!on(b.x,b.w))continue;
-  for(let x=b.x;x<b.x+b.w-20;x+=60){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);if(Y-40>=TOP){line(X1,Y,X1,Y-40,"#85e9ff35",4);line(X2,Y,X2,Y-40,"#85e9ff35",4);}}
+  for(let x=b.x;x<b.x+b.w-20;x+=60){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);if(Y-40>=TOP&&Y<=BOT){line(X1,Y,X1,Y-40,"#85e9ff35",4);line(X2,Y,X2,Y-40,"#85e9ff35",4);}}
    else{const s=sxOf(x);line(s,97,s+40,97,"#85e9ff35",4);line(s,450,s+40,450,"#85e9ff35",4);}}
-  const [bx,by]=at(b.x+b.w/2,P?268:112),lab=L("BOOST","加速");if(P?by>130&&by<NEAR:ahead(bx,lab,16))txt(bx,by,lab,16,"#e0faff");}
+  const [bx,by]=at(b.x+b.w/2,P?268:112),lab=L("BOOST","加速");if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16]);}
  // Platforms: a public rail segment (moving ones bob up and down).
  for(const p of W.plats){if(!on(p.x,p.w))continue;const yc=platY(p,sec);
-  if(P){const [X,Y]=at(p.x,yc),Yt=Math.max(TOP,Y-p.w);if(Y>Yt)box(X-PH,Yt,15,Y-Yt,"#79ecff",6);}else box(sxOf(p.x),yc-PH,p.w,15,"#79ecff",6);}
+  if(P){const [X,Y]=at(p.x,yc),Yt=Math.max(TOP,Y-p.w),Ye=Math.min(BOT,Y);if(Ye>Yt)box(X-PH,Yt,15,Ye-Yt,"#79ecff",6);}else box(sxOf(p.x),yc-PH,p.w,15,"#79ecff",6);}
  // Laser gates: the #304 beam (warning pulse, then firing), across the gate's heights.
  for(const l of W.lasers){if(!on(l.x,l.w))continue;const ph=laserPhase(l,sec),s=sxOf(l.x);
-  const [X0,Y0]=at(l.x,l.y0),[X1]=at(l.x,l.y1),Yb=Math.max(TOP,Y0-l.w),mid=(l.y0+l.y1)/2,[MX]=at(l.x,mid),MY=Y0-l.w/2;
-  if(P&&Y0<=Yb)continue;
+  const [X0,Y0]=at(l.x,l.y0),[X1]=at(l.x,l.y1),Yb=Math.max(TOP,Y0-l.w),mid=(l.y0+l.y1)/2,[MX]=at(l.x,mid),MY=Y0-l.w/2,Ye=Math.min(BOT,Y0);
+  if(P&&Ye<=Yb)continue;
   c.save();
-  if(ph.fire){c.globalAlpha=.88;if(P){box(X0,Yb,X1-X0,Y0-Yb,"#ff4f74",20);if(MY-9>=TOP)box(X0,MY-9,X1-X0,18,"#fff0f4",9);}else{box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);box(s+l.w/2-8,l.y0,16,l.y1-l.y0,"#fff0f4",8);}}
+  if(ph.fire){c.globalAlpha=.88;if(P){box(X0,Yb,X1-X0,Ye-Yb,"#ff4f74",20);if(MY-9>=TOP&&MY+9<=BOT)box(X0,MY-9,X1-X0,18,"#fff0f4",9);}else{box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);box(s+l.w/2-8,l.y0,16,l.y1-l.y0,"#fff0f4",8);}}
   else{c.globalAlpha=.22+.2*Math.abs(Math.sin(sec*14));
-   if(P)box(X0,Yb,X1-X0,Y0-Yb,"#ff4f74",20);else box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);
+   if(P)box(X0,Yb,X1-X0,Ye-Yb,"#ff4f74",20);else box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);
    c.globalAlpha=1;
-   if(P){if(MY-17>=TOP){txt(MX,MY,"!",34,"#ffe1e8");box(MX-40,MY+22,80*ph.left,6,"#ffd0dc",3);}}
+   if(P){if(MY-17>=TOP&&MY+28<=BOT){txt(MX,MY,"!",34,"#ffe1e8");box(MX-40,MY+22,80*ph.left,6,"#ffd0dc",3);}}
    else{txt(s+l.w/2,mid,"!",36,"#ffe1e8");box(s+l.w/2-40,mid+30,80*ph.left,6,"#ffd0dc",3);}}
   c.restore();}
- for(const o of W.blocks){if(!on(o.x))continue;const [x,y]=at(o.x,o.y);if(P&&y-58<TOP)continue;if(P){glow(x,y,58,"#fb648845");box(x-34,y-32,68,64,"#fe7297",10,"#ffb6c8");txt(x,y,"✦",28,"#4c163d");}
+ for(const o of W.blocks){if(!on(o.x))continue;const [x,y]=at(o.x,o.y);if(P&&(y-58<TOP||y+58>BOT))continue;if(P){glow(x,y,58,"#fb648845");box(x-34,y-32,68,64,"#fe7297",10,"#ffb6c8");txt(x,y,"✦",28,"#4c163d");}
   else{glow(x,y,61,"#fb648850");box(x-27,y-43,54,86,"#fe7297",12,"#ffb6c8");txt(x,y,"✦",24,"#4c163d");}}
- for(let i=0;i<W.stars.length;i++){const s=W.stars[i];if(S.sg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);if(P&&y-32<TOP)continue;if(P){glow(x,y,32,"#ffe88a44");circ(x,y,15,"#ffce65");}else{glow(x,y,34,"#ffe88a44");circ(x,y,14,"#ffce65");}txt(x,y,"✧",24,"#fff");}
- for(let i=0;i<W.shields.length;i++){const s=W.shields[i];if(S.hg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);if(P&&y-40<TOP)continue;glow(x,y,40,"#8fe3ff55");c.lineWidth=4;c.strokeStyle="#bff2ff";c.beginPath();c.arc(x,y,17,0,TAU);c.stroke();circ(x,y,9,"#8fe3ff");}
+ for(let i=0;i<W.stars.length;i++){const s=W.stars[i];if(S.sg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);if(P&&(y-32<TOP||y+32>BOT))continue;if(P){glow(x,y,32,"#ffe88a44");circ(x,y,15,"#ffce65");}else{glow(x,y,34,"#ffe88a44");circ(x,y,14,"#ffce65");}txt(x,y,"✧",24,"#fff");}
+ for(let i=0;i<W.shields.length;i++){const s=W.shields[i];if(S.hg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);if(P&&(y-40<TOP||y+40>BOT))continue;glow(x,y,40,"#8fe3ff55");c.lineWidth=4;c.strokeStyle="#bff2ff";c.beginPath();c.arc(x,y,17,0,TAU);c.stroke();circ(x,y,9,"#8fe3ff");}
  // Teaching lines and the finish, text that scrolls with the course (kept off the HUD rows).
  // Sideways a line is drawn from when its left edge scrolls in (so a long line still has time to be read).
  for(const o of W.texts){const lab=L(o.en,o.cn),[x,y]=P?[270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];
-  if(P?y>130&&y<NEAR:x-textW(lab,20)/2<990&&ahead(x,lab,20))txt(x,y,lab,20,"#e0faff");}
+  if(P?y>130&&y<NEAR:x-textW(lab,20)/2<990&&ahead(x,lab,20))labels.push([x,y,lab,20]);}
  {const fx=W.length+PX;if(on(fx)){const s=sxOf(fx);
-  for(let y=104;y<432;y+=64){if(P){const X=mapX(y);if(920-s>=TOP)line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}
-  const [x,y]=P?[270,960-s-30]:[s,268],lab=L("FINISH","终点");if(P?y>130&&y<NEAR:ahead(x,lab,24))txt(x,y,lab,24,"#e0faff");}}
+  for(let y=104;y<432;y+=64){if(P){const X=mapX(y);if(920-s>=TOP&&960-s<=BOT)line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}
+  const [x,y]=P?[270,960-s-30]:[s,268],lab=L("FINISH","终点");if(P?y>130&&y<NEAR:ahead(x,lab,24))labels.push([x,y,lab,24]);}}
+ for(const [x,y,lab,z] of labels)txt(x,y,lab,z,"#e0faff");
  // Runner and trail: the public template in the chosen colours.
  const [px,pyS]=P?[mapX(S.y),750]:[PX,S.y];
  if(P){glow(px,pyS,73,sk.glowP);circ(px,pyS,22,sk.body);circ(px+8,pyS-5,5,sk.eye);for(let i=0;i<3;i++)circ(px-28-i*15,pyS+(i%2?5:-5),4.5-i,sk.trail);}
