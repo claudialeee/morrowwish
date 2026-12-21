@@ -6,6 +6,10 @@
 // kept per star, the best across tries; time is the fastest clear (as level-end gives it, rounded up to 0.1 s).
 // DAILY LEVEL: profile.levels.daily = {day, id (today's pick), last (UTC day of the last daily clear), streak}. It consumes window.FD_LEVELS, window.__fdMode / __fdModeName, window.__flipDashLevels
 // and the "level-end" event; it provides FDVIP.levelStart(), FDVIP.skin() and FDVIP.levelsUI.
+// The upright LEVELS field (A8, assets/vip/gravity-field-portrait.png, 1080x1920): loaded here and handed to the
+// levels factory through FDVIP.fieldArt() once it has loaded; until then (or if it fails) the field is the public one.
+if(typeof Image==="function"){const im=new Image(),src=document.currentScript&&document.currentScript.src;let ok=false;im.onload=()=>{ok=im.naturalWidth>0;};
+ im.src=String(src||location.href).replace(/[^/?#]*([?#].*)?$/,"")+"../assets/vip/gravity-field-portrait.png";if(window.FDVIP)window.FDVIP.fieldArt=()=>ok?im:null;}
 (()=>{
 const F=window.FDVIP;if(!F)return;
 const L=(en,cn)=>F.L(en,cn);

@@ -533,7 +533,9 @@ draw(){
  const TOP=91,BOT=885,NEAR=750-120,labels=[],textW=(lab,z)=>[...lab].reduce((n,ch)=>n+(ch.charCodeAt(0)>=12288?1:.6),0)*z,
   ahead=(x,lab,z)=>x-textW(lab,z)/2>PX+60;
  // Backdrop exactly as public/upgrade.js draws it.
- if(P){const g=c.createLinearGradient(0,0,0,960);g.addColorStop(0,"#352c63");g.addColorStop(1,"#7a5688");c.fillStyle=g;c.fillRect(0,0,540,960);glow(270,482,370,"#c7a9ef23");}
+ if(P){const g=c.createLinearGradient(0,0,0,960);g.addColorStop(0,"#352c63");g.addColorStop(1,"#7a5688");c.fillStyle=g;c.fillRect(0,0,540,960);glow(270,482,370,"#c7a9ef23");
+  // Upright LEVELS field (A8 image, when loaded) over the public gradient and glow; the public lane frames and dashes stay on top.
+  const fa=hub()?.fieldArt?.();if(fa)c.drawImage(fa,0,0,540,960);}
  else{bg("#101137","#202d5b");glow(490,265,320,"#676eff22");}
  if(P){for(const x of [lx,rx]){box(x-57,91,114,794,x===lx?"#d18bb725":"#7bbde425",18,"#cbb7df66");
   for(let i=0;i<15;i++){const y=120+((i*55+sec*155)%755+755)%755;line(x-42,y,x+42,y,"#ffffff1b",2);}}}

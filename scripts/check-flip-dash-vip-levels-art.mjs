@@ -47,7 +47,8 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  bh cp cpSave resumeNext hasCheckpoint resumeCheckpoint fromCheckpoint checkpoint canResume
  TAUNTS tauntOf tn then
  CLOSE FAR clearance closeAt clr cmin GRACE hot lit
- GH GHOST_TAPS gBest gOk gSeen ghost ghostBest ghostFor ghostNew ghostStore gi gx gy j make profile steps taps daily`;
+ GH GHOST_TAPS gBest gOk gSeen ghost ghostBest ghostFor ghostNew ghostStore gi gx gy j make profile steps taps daily
+ fa fieldArt drawImage`;
 
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
@@ -137,9 +138,12 @@ export function runLevelsPass(d){
  const cur={skin:def||skins[0],level:0},emits=[],hit=new Set(),S=g=>{try{return g.win.__flipDashLevels?.state||{};}catch(e){return {};}};
  // One saved profile for all four engines, so a clear saves the level's best-run ghost and later plays show it.
  const prof={levels:{best:{},skin:'',view:'levels'}};
+ // The upright LEVELS field image (A8, src/vip-games/flip-dash/assets/vip/gravity-field-portrait.png): a stand-in object
+ // here; check() allows exactly one c.drawImage of it at 0,0,540,960, upright, right after the public gradient and glow.
+ const FIELD_ART={asset:'gravity-field-portrait.png'};
  const mk=(P,lang)=>{const M=Object.create(Math);let x=7;M.random=()=>((x=(x*1664525+1013904223)>>>0)/4294967296);
   const fdvip={levelStart:()=>cur.level,skin:()=>cur.skin,emit:(n,data)=>emits.push([n,data]),L:(en,cn)=>lang==='zh'?cn:en,mods:()=>({}),
-   profile:()=>(prof.levels.skin=cur.skin.id,prof),save:()=>{}};
+   profile:()=>(prof.levels.skin=cur.skin.id,prof),save:()=>{},fieldArt:()=>FIELD_ART};
   const g=makeGame(d.file,P,lang,false,true,{name:'flip-dash-levels',src:d.levelsSrc,cover:hit,windowOk:LEVELS_WINDOW,envKey:'levels',
    win:{FD_LEVELS:levels,FDVIP:fdvip},ctx:{FDGRAVITY_SKINS:skins,Math:M},level:1,finishStops:true});
   g.reseed=()=>{x=7;};return g;};
@@ -184,7 +188,14 @@ export function runLevelsPass(d){
  const sum={frames:0,groups:{},pieces:new Set(),fx:{},runnerSkins:new Set(),styles:new Set()};
  const COLOR_ARG={glow:[3],box:[4,6],circ:[3],txt:[4],line:[4]};
  function check(g,pub,P,lang,where){
-  const vlog=g.frame(),plog=pub.frame(),s=S(g);sum.frames++;
+  const vraw=g.frame(),plog=pub.frame(),s=S(g);sum.frames++;
+  // The A8 field image: one reviewed call, upright only, right after the public glow, full board, plain canvas state.
+  const fi=[];vraw.forEach((c,i)=>{if(c.fn==='c.drawImage')fi.push(i);});
+  for(const i of fi){const c=vraw[i],a=c.args;
+   if(!P||fi.length>1||a[0]!==FIELD_ART||a.length!==5||a[1]!==0||a[2]!==0||a[3]!==540||a[4]!==960||c.alpha!==1||c.state||!vraw[i-1]||vraw[i-1].fn!=='glow')
+    fail(where+' levels factory draws an image other than the reviewed upright A8 field at 0,0,540,960 after the glow: '+JSON.stringify([a.length,a.slice(1),c.alpha,c.state,vraw[i-1]&&vraw[i-1].fn]));
+   else sum.pieces.add('A8 upright field image');}
+  const vlog=fi.length?vraw.filter(c=>c.fn!=='c.drawImage'):vraw;
   let first=plog.findIndex(c=>lead(P,c,null));if(first<0)first=plog.length;let end=-1;for(let i=0;i<first;i++)if(plog[i].fn==='line')end=i;
   const bd=plog.slice(0,end+1);
   for(let i=0;i<bd.length;i++)if(i>=vlog.length||key(vlog[i])!==key(bd[i])){fail(where+' levels backdrop call #'+i+' is not the public backdrop at the same time: '+(vlog[i]?key(vlog[i]):'(none)')+'  public '+key(bd[i]));return;}
