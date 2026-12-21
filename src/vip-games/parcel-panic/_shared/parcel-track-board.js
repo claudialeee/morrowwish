@@ -52,7 +52,9 @@ function createMode(api){
   return{w,h,P,cell,scale,toPx,half,pl:P?PAL_P:PAL_D,area:A};
  }
  const at=(g,id)=>{const n=node(id);return g.toPx(n.x,n.y);};
- function pop(text,x,y,col){pops.push({text,x,y,col,life:1});if(pops.length>6)pops.shift();}
+ // A new pop that would land on a young one nearby moves up a line, so two pops at one truck stay readable.
+ function pop(text,x,y,col){for(let k=0;k<4&&pops.some(q=>q.life>.5&&Math.abs(q.x-x)<90&&Math.abs(q.y-(1-q.life)*27-y)<24);k++)y-=26;
+  pops.push({text,x,y,col,life:1});if(pops.length>6)pops.shift();}
  function fitSize(str,size,maxW){c.font=font(size);const w=c.measureText(str).width;return w>maxW&&w>0?Math.max(9,Math.floor(size*maxW/w)):size;}
  function fit(x,y,str,size,col,maxW,align){txt(x,y,str,fitSize(str,size,maxW),col,align||"center");}
  function wrap(str,maxW,size){
