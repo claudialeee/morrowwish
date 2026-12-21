@@ -299,8 +299,9 @@ function tileInner(tl,pl){
     return (slot?slotImg(slot,bx,'pl'):art?art:(EMOJI?'<span class="ic">'+esc(pl.icon||'•')+'</span>':''))+'<span class="nm">'+esc(tr(pl.name))+'</span>'}
   const a=terrainArt(tl);return a?cropHTML(a,Math.round(tile*(a.indexOf('flower')===0&&a!=='flowers'?.4:.78)),'tr'):'';
 }
-function walkerArt(gaze){if(!el.walkerFig)return;const g=!!(gaze&&SLOTS.walker_gaze);const k='cat'+tile+(g?'g':'')+(SLOTS.walker||'');if(el.walkerFig.dataset.k===k)return;el.walkerFig.dataset.k=k;
-  const bx=Math.round(tile*.92);el.walkerFig.innerHTML=g?slotImg(SLOTS.walker_gaze,bx,'walk'):SLOTS.walker?slotImg(SLOTS.walker,bx,'walk'):cropHTML('cat',bx,'walk')}
+// Q2: on a place tile the walker is drawn smaller in the tile's top part, so the place name below stays readable
+function walkerArt(gaze,onPlace){if(!el.walkerFig)return;const g=!!(gaze&&SLOTS.walker_gaze);const k='cat'+tile+(g?'g':'')+(onPlace?'p':'')+(SLOTS.walker||'');if(el.walkerFig.dataset.k===k)return;el.walkerFig.dataset.k=k;
+  const bx=Math.round(tile*(onPlace?.56:.92));el.walkerFig.innerHTML=g?slotImg(SLOTS.walker_gaze,bx,'walk'):SLOTS.walker?slotImg(SLOTS.walker,bx,'walk'):cropHTML('cat',bx,'walk')}
 function tilesHTML(){
   const open=openZoneSet(),b=openBounds();let h='';
   for(const tl of map.tiles){
@@ -422,7 +423,8 @@ function frameView(dt){
   const px=w.x*tile,py=w.y*tile;
   el.walker.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0)';
   el.walker.classList.toggle('gazing',v.gazing&&!v.moving);
-  el.walker.classList.toggle('moving',v.moving);walkerArt(v.gazing&&!v.moving);
+  el.walker.classList.toggle('moving',v.moving);
+  const wt=!v.moving&&tileAt(v.pos.x,v.pos.y),onPl=!!(wt&&wt.place);el.walker.classList.toggle('onplace',onPl);walkerArt(v.gazing&&!v.moving,onPl);
   el.walkerFig.style.transform=face>0?'scaleX(-1)':'';
   // savour ring: four border quarters light up as it fills
   const sv=v.savour;let q=0;if(sv&&sv.id){const need=+sv.need||(MOM[sv.id]||{}).stay||40;q=Math.min(4,Math.floor(((+sv.got||0)/need)*4+0.001))}

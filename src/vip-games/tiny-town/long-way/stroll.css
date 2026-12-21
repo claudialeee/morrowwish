@@ -288,3 +288,6 @@ body.lw-modal-open .lw-toasts{display:none}
 /* place names never clip: they may run past a small tile on a light pill */
 .nz-tile.place{overflow:visible;z-index:1}
 .nz-tile.place .nm{overflow:visible;overflow-wrap:normal;word-break:normal;max-height:none;padding:0 2px;border-radius:4px;background:rgba(251,243,228,.92)}
+/* Q2: walker on a place tile sits in the top part, leaving the name visible */
+.nz-walker.onplace .nz-fig{bottom:34%;align-items:center}
+.nz-walker.onplace .nz-gz{top:-6px}
