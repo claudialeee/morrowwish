@@ -992,7 +992,6 @@ html[data-mw-fullscreen-game="pawsibly-innocent"] #stageControls > #mw-fullscree
  }
 }
 
-
 /* 2026-11-22: Desktop HUD must reserve actual width for the room title,
    instead of squeezing it between the score and duplicate audio controls. */
 .single-screen-game #menuButton{position:relative!important}
@@ -1112,7 +1111,6 @@ html[data-mw-fullscreen-game="pawsibly-innocent"] #stageControls > #mw-fullscree
 .single-screen-game .overlay .result-stat span{color:#8d7383;min-width:0;line-height:1.2}
 .single-screen-game .overlay .result-stat strong{color:#6f496b;white-space:nowrap;font-size:12px}
 @media(max-width:420px){.single-screen-game .overlay .result-stat{padding:6px;font-size:10px}.single-screen-game .overlay .result-stat strong{font-size:10px}}
-
 
 /* The complete-save reset lives in the menu, never in the quick-retry toolbar. */
 .single-screen-game .reset-progress-section{
@@ -1665,11 +1663,10 @@ html.paws-gamepix-hosted.cg-embedded.cg-embedded .single-screen-game #stage.stag
 
 /* VIP: toasts and the exposure pill are shown in the hint bar above the board, never over board rows. */
 html body .single-screen-game #toast#toast,html body .single-screen-game #pawsAlert#pawsAlert{display:none!important}
-html body .single-screen-game #guideHelp.flash{background:#fff1c9!important;border-color:#e2b552!important;transition:background .15s}
+
 /* VIP Day 2 room row in the menu. */
-html body .single-screen-game .progress .act-label{flex:0 0 100%;margin:6px 0 0;font:800 12px/1.3 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:#8a5773}
-html body .single-screen-game .level-btn.day2{background:#efe7fb;border-color:#d9c8ef;color:#6d5a91}
-html body .single-screen-game .level-btn.day2[aria-current=true]{background:#8f74c0;border-color:#8f74c0;color:#fff}
+html body .single-screen-game .progress .act-label{flex:0 0 100%;margin:6px 0 0;font:800 12px/1.3 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+
 /* Aim instructions live in the hint bar; the banner covered board rows 0-1. */
 #yarnAimBanner#yarnAimBanner{display:none!important}
 
@@ -1727,7 +1724,6 @@ html.pi-tall.pi-short:not(.cg-play):not(.cg-embedded) .single-screen-game #stage
 html.pi-tall.pi-short:not(.cg-play):not(.cg-embedded) .single-screen-game #stage.stage #visionTip{padding:0!important;margin:0!important}
 html.pi-tall.pi-short:not(.cg-play):not(.cg-embedded) .single-screen-game #stage.stage .in-game-actions #bonusQuick{max-width:44px!important;overflow:hidden!important}
 html.pi-tall.pi-short:not(.cg-play):not(.cg-embedded) .single-screen-game #stage.stage #bonusQuickProgress{display:none!important}
-/* Portrait boards have no wall band; the room's wall colour and motif move to the title sticker. */
 /* Short landscape phones: a narrower HUD column (180-270 px) leaves room for 44 px tiles from 667 px wide. */
 @media (orientation:landscape) and (min-width:500px) and (max-height:500px){
  html:not(.cg-play) .single-screen-game #stage.stage{--landscape-hud:clamp(180px,calc(100vw - 466px),270px)}
@@ -1764,3 +1760,6 @@ html.pi-squat:not(.cg-play):not(.cg-embedded) .music-permission{left:auto!import
 html:not(.pi-tall):not(.pi-touch):not(.pi-squat):not(.cg-play):not(.cg-embedded) .music-permission{left:auto;right:max(16px,env(safe-area-inset-right));transform:none}
 @media (max-aspect-ratio:8/5){html:not(.pi-tall):not(.pi-touch):not(.pi-squat):not(.cg-play):not(.cg-embedded) .music-permission{width:46px;height:46px;padding:0;font-size:0;right:max(8px,env(safe-area-inset-right))}
  html:not(.pi-tall):not(.pi-touch):not(.pi-squat):not(.cg-play):not(.cg-embedded) .music-permission::before{content:"♫";font-size:20px;line-height:42px}}
+/* Music prompt placement (game.js placeMusicPrompt): bottom edge when its usual spot covers something, hidden when no spot is free. */
+html:not(.cg-play):not(.cg-embedded) .music-permission.pi-music-low{top:auto!important;bottom:max(4px,env(safe-area-inset-bottom))!important}
+html:not(.cg-play):not(.cg-embedded) .music-permission.pi-music-off{display:none!important}

@@ -389,6 +389,8 @@ console.log('Morrow Wish Cloudflare Pages source, Analytics, branding and game l
 await import('./check-skill-registry-drift.mjs');
 await import('./check-pawsibly.mjs');
 await import('./test-pawsibly-vip-pounce.mjs');
+await import('./test-pawsibly-vip-portrait-copy.mjs');
+await import('./test-pawsibly-vip-music-prompt.mjs');
 await import('./check-cat-bond.mjs');
 await import('./check-cat-bond-host.mjs');
 await import('./check-cat-bond-map-return.mjs');
