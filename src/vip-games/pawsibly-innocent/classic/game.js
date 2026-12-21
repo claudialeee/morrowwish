@@ -567,7 +567,7 @@ function fitHint(){const e=$("visionTip"),cl=document.documentElement?.classList
 if(window.MutationObserver&&$("visionTip"))new MutationObserver(fitHint).observe($("visionTip"),{childList:true,characterData:true,subtree:true});
 // Yarn button text as icon + word + count; the compact portrait HUD hides the word.
 function toolLabel(icon,word,count){const t=$("tool");if(!t)return;if(!t.replaceChildren||!document.createElement){t.textContent=icon+word+count;return}const w=document.createElement("span");w.className="tool-word";w.textContent=word;t.replaceChildren(icon,w,count)}
-function updateRoomStrategy(){if(!s)return;queueMusicPlace();{const art=daily?null:ROOM_ART[s.index],el=$("roomArt");if(el){el.hidden=!art;if(art&&el.getAttribute("src")!==art)el.src=art}}if(TR&&strategyKey!==s.index+lang){strategyKey=s.index+lang;setTimeout(fitCanvasPixels,0)}const zh=lang==="zh",tip=STRATEGIES[s.index];if($("strategyTitle"))$("strategyTitle").textContent=(zh?"本关技巧 · ":"Room trick · ")+tip[lang];if($("strategyText"))$("strategyText").textContent=tip[zh?"zhText":"enText"];if($("strategyProgress"))$("strategyProgress").textContent=(zh?"目标：":"Goal: ")+s.got+"/"+NEED+(zh?" 条鱼 · ":" fish · ")+(s.got>=NEED?(zh?"猫门已开":"Exit open"):(zh?"猫门未开":"Exit locked"));}
+function updateRoomStrategy(){if(!s)return;queueMusicPlace();{const art=daily?null:ROOM_ART[s.index],el=$("roomArt");if(el){if(!art){el.hidden=true;el.removeAttribute("src")}else if(el.getAttribute("src")!==art){el.hidden=true;el.onload=()=>{el.hidden=false};el.onerror=()=>{el.hidden=true};el.src=art}}}if(TR&&strategyKey!==s.index+lang){strategyKey=s.index+lang;setTimeout(fitCanvasPixels,0)}const zh=lang==="zh",tip=STRATEGIES[s.index];if($("strategyTitle"))$("strategyTitle").textContent=(zh?"本关技巧 · ":"Room trick · ")+tip[lang];if($("strategyText"))$("strategyText").textContent=tip[zh?"zhText":"enText"];if($("strategyProgress"))$("strategyProgress").textContent=(zh?"目标：":"Goal: ")+s.got+"/"+NEED+(zh?" 条鱼 · ":" fish · ")+(s.got>=NEED?(zh?"猫门已开":"Exit open"):(zh?"猫门未开":"Exit locked"));}
 // Verified through real game turns, including the full moving-owner yarn animation.
 // The route also picks up the room souvenir, so the first room shows every reward: 4 fish, the bonus vase and a keepsake.
 const FIRST_HEIST_ROUTES=["RURYDRRRRDDLLDLLRRRRRR","RURYDRRRRDDLLDLLRRRRRR"];
@@ -1329,9 +1329,9 @@ function guideTagAt(x,cy,SWd,SHd,text,offset,tint,R=0,cat=null){const h=guideFon
 function draw(time){if(!s)return;ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}drawFrame(time)}finally{MIR=false;ctx.restore()}}
 // The outro is a landscape scene; a transposed board letterboxes it upright.
 function outroFrame(time){if(!MIR)return drawOutro(time);ctx.save();ctx.transform(0,1,1,0,0,0);MIR=false;try{ctx.fillStyle="#fff0d8";ctx.fillRect(0,0,588,420);ctx.fillStyle="#eac9bc";ctx.fillRect(0,420,588,420);/* letterbox bands continue the public outro sky's own top and bottom colours */const k=588/840;ctx.translate(0,(840-588*k)/2);ctx.scale(k,k);drawOutro(time)}finally{MIR=true;ctx.restore()}}
-// Room picture slots: one per room, shown on the room sticker beside the untouched board. Empty until the room pictures
-// are supplied; set an entry to its path (e.g. "/pawsibly-innocent/art/room-01.webp") once the file exists.
-const ROOM_ART=Array(16).fill(null);
+// Room picture slots: one per room, shown on the room sticker beside the untouched board. Each slot points at
+// art/room-NN.webp; the picture shows only once it has loaded, and a missing file leaves the sticker as it was (no broken image).
+const ROOM_ART=Array.from({length:16},(_,i)=>"/pawsibly-innocent/art/room-"+String(i+1).padStart(2,"0")+".webp");
 const ROOM_MOTIF={lounge:"☀",kitchen:"♡",laundry:"☁",bedroom:"☾",library:"✦",plants:"❀",night:"✧",final:"★"};
 function drawFrame(time){if(window.__PAWSIBLY_HOSTED_PAUSED__){requestAnimationFrame(draw);return;}if(s.outro){outroFrame(time);if(time-s.outro.startedAt>=s.outro.duration)endOutro();requestAnimationFrame(draw);return}const g=ctx.createLinearGradient(0,0,840,588);g.addColorStop(0,s.scene.wall);g.addColorStop(1,s.scene.floor[1]);ctx.fillStyle=g;ctx.fillRect(0,0,840,588);
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){const px=x*T,py=y*T;tileArt(px+T/2,py+T/2,x,y);if(s.grid[y][x]==="S")sofaDraw(px+T/2,py+T/2)}
