@@ -10,13 +10,13 @@ const T={
   late:"LATE",trucks:"TRUCKS",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
   wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",
   hint:"TAP THE SWITCH ↓",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
-  keys:"KEYS 1–9 SWITCHES · SPACE SIDING",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},
+  keys:"KEYS 1–9 SWITCHES · SPACE SIDING",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
   info:(d,x,y,r,m)=>"Day "+d+" · delivered "+x+"/"+y+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
   hint:"点道岔切换方向 ↓",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
-  keys:"键盘 1–9 切换道岔 · 空格放行",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},
+  keys:"键盘 1–9 切换道岔 · 空格放行",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
   info:(d,x,y,r,m)=>"第 "+d+" 天 · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m}};
 TRACK.TEXT=T;
 // The public palettes: the portrait panel and lane, the desktop header panel. Pops use the lane colours (pink for a miss).
@@ -150,8 +150,11 @@ function createMode(api){
   txt(lx,y,t().next,15,pl.sub);y+=40;
   next.forEach((q,i)=>{drawParcel(g,{id:-1-i,colour:q.colour==null?0:q.colour,kind:q.kind,revealed:false},48,y,46);
    const name=q.kind==="mystery"?t().kindName.mystery:t().colour[q.colour]||"";
-   fit(128,y-(q.kind==="express"?9:0),name,16,q.kind==="mystery"?pl.text:COL[q.colour]||pl.text,110,"center");
-   if(q.kind==="express")fit(128,y+12,t().kindName.express,14,pl.sub,110,"center");y+=56;});
+   // Second line: express, and on a map with two chutes the chute it drops from.
+   const sp=map.spawns||[],xs=sp.map(id=>node(id).x),side=sp.length>1&&q.spawn!=null?(node(q.spawn).x<=Math.min(...xs)?0:1):-1;
+   const sub2=[q.kind==="express"?t().kindName.express:"",side>=0?t().chute[side]:""].filter(Boolean).join(" · ");
+   fit(128,y-(sub2?9:0),name,16,q.kind==="mystery"?pl.text:COL[q.colour]||pl.text,110,"center");
+   if(sub2)fit(128,y+12,sub2,13,pl.sub,112,"center");y+=56;});
   if(!next.length){txt(lx,y,"—",22,pl.sub);y+=40;}
   if(more)fit(lx,y-12,t().toCome(more),14,pl.sub,190);
   y=Math.max(y+34,392);
