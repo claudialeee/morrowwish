@@ -102,7 +102,7 @@ for(const [vf] of pairs){if(!vf.endsWith('.js')||vf===vipGame)continue;const src
  for(const w of f.matchAll(/\btypeof\s+([\w$]+)/g))if(w[1]!=='portrait')fail('VIP Flip Dash factory tests typeof '+w[1]);}
 // Every name (identifier or property) in the VIP factory is one the public factory uses or one of the reviewed #304
 // names below. A new name (constructor, this, Intl, a new canvas property ...) fails until it is reviewed here.
-const VIP_NAMES='laserView map pickups CHAIN_MAX ENTRY FIRE L LANE MIN_GAP Object P PX ROMAN SECTORS SECTOR_LEN SH STEP SW TAU TUTORIAL WARN WEIGHTS __flipDash a addEventListener arc assign at b banner before beginPath blocks bonus broken by cause chain cn cnName color continue cursor cx cy d dead die done double e else en enName end entries events extra f1 f2 fire firing flipAt frac fromSide gap gapOf genSector get globalAlpha grow hint hit hx hy info_ invuln kind l language laser laserHints lasers last left life lineWidth m maxMult missed mult mwFlipRun mx my n name near null over pattern pick pop pops pts pyS r reduce restore risk run running s save seconds sector sectorInfo sectorOf setTimeout shield shields sin single size soaked some splice state status stay stroke strokeStyle sx t tag text top useShield values w warn while xx yy z zig';
+const VIP_NAMES='streak laserView map pickups CHAIN_MAX ENTRY FIRE L LANE MIN_GAP Object P PX ROMAN SECTORS SECTOR_LEN SH STEP SW TAU TUTORIAL WARN WEIGHTS __flipDash a addEventListener arc assign at b banner before beginPath blocks bonus broken by cause chain cn cnName color continue cursor cx cy d dead die done double e else en enName end entries events extra f1 f2 fire firing flipAt frac fromSide gap gapOf genSector get globalAlpha grow hint hit hx hy info_ invuln kind l language laser laserHints lasers last left life lineWidth m maxMult missed mult mwFlipRun mx my n name near null over pattern pick pop pops pts pyS r reduce restore risk run running s save seconds sector sectorInfo sectorOf setTimeout shield shields sin single size soaked some splice state status stay stroke strokeStyle sx t tag text top useShield values w warn while xx yy z zig';
 {const toks=s=>new Set(s.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ').replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g,'""').match(/[A-Za-z_$][\w$]*/g));
  const pub=toks(factoryOf(pubUpSrc)),ok=new Set(VIP_NAMES.split(' '));
  for(const x of toks(factoryOf(vipUpSrc)))if(!pub.has(x)&&!ok.has(x))fail('VIP Flip Dash factory uses the name '+x+', which neither public nor the reviewed #304 code uses');
@@ -223,7 +223,7 @@ const KNOWN=[
  ['save/restore/path',(c)=>['c.save','c.restore','c.beginPath'].includes(c.fn)],
  ['shield pickup',(c,P,f)=>{if(c.fn==='glow'&&c.args[2]===40&&c.args[3]==='#8fe3ff55'&&c.alpha===1&&laneAt(P,c.args[0],c.args[1])){f.pick.push(c.args[0]+','+c.args[1]);return f.pick.length<=3;}
   const at=f.pick.includes(c.args[0]+','+c.args[1]);return at&&((c.fn==='c.arc'&&c.args[2]===17)||(c.fn==='circ'&&c.args[2]===9&&c.args[3]==='#8fe3ff'));}],
- ['held-shield ring',(c,P,f)=>f.st.shield&&c.fn==='c.arc'&&c.args[2]===31&&f.player&&near(c.args[0],[f.player[0]])&&near(c.args[1],[f.player[1]])],
+ ['held-shield ring',(c,P,f)=>(f.st.shield||f.st.invuln)&&c.fn==='c.arc'&&c.args[2]===31&&f.player&&near(c.args[0],[f.player[0]])&&near(c.args[1],[f.player[1]])],
  ['HUD shield icon',(c,P,f)=>{const h=hud(P);return f.st.shield&&c.args[0]===h.sx&&c.args[1]===h.my&&((c.fn==='c.arc'&&c.args[2]===11)||(c.fn==='circ'&&c.args[2]===5&&c.args[3]==='#8fe3ff'));}],
  ['ring strokes',(c)=>c.fn==='c.stroke'&&c.alpha===1&&['stroke=#bff2ff,lw=4','stroke=#bff2ffcc,lw=3','stroke=#bff2ff,lw=3'].includes(c.args.join(','))],
  ['chain pips',(c,P,f)=>{const h=hud(P);if(!(c.fn==='circ'&&c.args[2]===4&&['#ffe38a','#ffffff33'].includes(c.args[3])&&c.args[1]===h.my+24&&near(c.args[0],[0,1,2,3].map(i=>h.mx-21+i*14))&&c.alpha===1))return false;return ++f.pips<=4;}],
@@ -283,12 +283,13 @@ for(const P of [false,true])for(const lang of ['en','zh'])for(const [reduce,runn
   // exactly what the public formula gives for the VIP's count.
   const inGroup=new Set(B.groups.flatMap(g=>Array.from({length:T[P][g.kind][3]},(_,i)=>g.at+i)));
   {const pubIn=new Set(A.groups.flatMap(g=>Array.from({length:T[P][g.kind][3]},(_,i)=>g.at+i))),plog=A.all;
-   const vc=vip.ctx.combo,status=s=>/^(STREAK x\d+|KEEP MOVING)$/.test(s)?'STATUS':s;
+   // The VIP status line shows the VIP multiplier as the streak, so "STREAK xN" always equals the HUD "xN".
+   const vc=vip.win.__flipDash?.state?.mult,status=s=>/^(STREAK x\d+|KEEP MOVING)$/.test(s)?'STATUS':s;
    const norm=c=>c.fn==='txt'?key({...c,args:[c.args[0],c.args[1],status(c.args[2]),...c.args.slice(3)]}):key(c);
    let j=0;for(let i=A.backdrop.length;i<plog.length;i++){if(pubIn.has(i)||['c.save','c.restore','c.beginPath'].includes(plog[i].fn))continue;const k=norm(plog[i]);
     while(j<vlog.length&&(inGroup.has(j)||matched.has(j)||norm(vlog[j])!==k))j++;
     if(j>=vlog.length){fail(tag+' t='+t.toFixed(2)+' public call not drawn by the VIP: '+key(plog[i]));break;}
-    const v=vlog[j];if(v.fn==='txt'&&status(v.args[2])==='STATUS'&&v.args[2]!==(vc>3?'STREAK x'+vc:'KEEP MOVING'))fail(tag+' VIP status line reads '+v.args[2]+', the public formula gives '+(vc>3?'STREAK x'+vc:'KEEP MOVING'));
+    const v=vlog[j];if(v.fn==='txt'&&status(v.args[2])==='STATUS'&&v.args[2]!==(vc>3?'STREAK x'+vc:'KEEP MOVING'))fail(tag+' VIP status line reads '+v.args[2]+' while the VIP multiplier is x'+vc+' (expected '+(vc>3?'STREAK x'+vc:'KEEP MOVING')+')');
     matched.add(j);j++;}}
   const pl=B.groups.find(g=>g.kind==='player'),st0=vip.win.__flipDash?.state||{},st={...st0,pops:st0.pops||[],laserView:st0.laserView||[]},used=new Set(),added=[];
   const fr={pick:[],pops:[],player:pl&&pl.anchor,pips:0,laser:0,banner:0,text:0,st,livePops:[...st.pops],
@@ -302,6 +303,8 @@ for(const P of [false,true])for(const lang of ['en','zh'])for(const [reduce,runn
    if(hit&&first>=0&&i>first&&i<plAt&&!['shield pickup','save/restore/path','ring strokes'].includes(hit[0]))fail(tag+' VIP draws '+hit[0]+' between the original objects and the player');
    if(!hit)fail(tag+' VIP draws something that is neither public art nor a known VIP gameplay/UI piece: '+JSON.stringify([c.fn,c.args.map(a=>typeof a==='number'?+a.toFixed(1):a)]).replace(/-?\d+\.\d+/g,'#'));
    else{summary.known.add(hit[0]);if(c.fn==='txt'||hit[0]==='sector progress bar')added.push(boxOf(c));}});
+  // The 0.6 s invulnerability after a shield save is shown by the held-shield ring.
+  if(st.invuln){summary.invulnFrames=(summary.invulnFrames||0)+1;if(!vlog.some(c=>c.fn==='c.arc'&&c.args[2]===31))fail(tag+' VIP shows no cue during shield invulnerability');}
   // Layout: nothing the VIP adds may sit on an original label: the public status line and start hint drawn this
   // frame, and the best-run ghost label (public/ghost.js: 13 px at 170,37 sideways, 270,105 upright).
   {const orig=[...plog.filter((c,i)=>i>=A.backdrop.length&&c.fn==='txt'&&String(c.args[2]).length>1).map(boxOf),boxOf({fn:'txt',args:P?[270,105,'最佳纪录残影',13]:[170,37,'最佳纪录残影',13]})];
@@ -354,4 +357,5 @@ console.log('  Canvas state fully tracked (every property write); no global or w
 console.log('  Backdrop call-for-call equal at the same time, nothing inserted; objects equal to the public template under the same canvas state:');
 console.log('  '+Object.entries(summary.groups).map(([k,v])=>k+'='+v).join(', '));
 console.log('  VIP-only drawing found, all in the known #304 gameplay/UI set: '+[...summary.known].join(', '));
+console.log('  Shield invulnerability shown by the held-shield ring in all '+(summary.invulnFrames||0)+' sampled frames inside it; status-line streak equals the VIP multiplier.');
 console.log('  Public calls after the objects (status line, start hint) drawn by the VIP as well; effects tied to their causes, e.g. '+summary.fx['landscape/en VIP']+'.');

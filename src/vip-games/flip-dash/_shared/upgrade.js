@@ -111,7 +111,7 @@ function status(){const m=mult();info(L(Math.floor(sec)+"s  ·  SECTOR "+(sector
  Math.floor(sec)+" 秒  ·  第 "+(sector+1)+" 区  ·  倍率 x"+m+(shield?"  ·  护盾":"")));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&run)status();});
 window.__flipDash={get state(){return{sec,sector:sector+1,mult:mult(),chain,shield,speed:speed(sec),side,dead:!!dead,lasers:lasers.length,
- laserView:lasers.map(l=>({side:l.side,fire:sec>=l.fire&&sec<=l.end,warn:sec<l.fire})),banner:!!banner,pops:pops.map(p=>p.text)}}};
+ laserView:lasers.map(l=>({side:l.side,fire:sec>=l.fire&&sec<=l.end,warn:sec<l.fire})),banner:!!banner,pops:pops.map(p=>p.text),invuln:invuln>0}}};
 return{init(){
  rnd=seeded(seed+"gravity");sec=0;side=0;py=410;events=[];blocks=[];stars=[];shields=[];lasers=[];pops=[];
  cursor=2.2;last=1;k=0;genSector=0;chain=0;shield=0;invuln=0;sector=0;banner=null;flipAt=-9;fromSide=0;dead=null;laserHints=0;combo=0;
@@ -194,11 +194,14 @@ draw(){
  const [px,pyS]=P?[lx+(py-126)*(rx-lx)/284,750]:[PX,py];
  if(P){glow(px,pyS,73,"#4ce8fd55");circ(px,pyS,22,"#70fff0");circ(px+8,pyS-5,5,"#142c51");for(let i=0;i<3;i++)circ(px-28-i*15,pyS+(i%2?5:-5),4.5-i,"#65d9ff");}
  else{glow(PX,py,78,"#4ce8fd66");circ(PX,py,22,"#70fff0");circ(PX+7,py-6,5,"#142c51");for(let i=0;i<4;i++)circ(PX-45-i*14,py+(i%2?5:-5),5-i,"#65d9ff");}
- // The held-shield ring (VIP gameplay since #304). The player is never faded.
- if(shield){c.lineWidth=3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
+ // The held-shield ring (VIP gameplay since #304); it also stays on for the 0.6 s of invulnerability after a
+ // shield save, so that window is visible. The player is never faded.
+ if(shield||invuln>0){c.lineWidth=3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
  // The public status line (and landscape start hint), exactly as public/upgrade.js draws them.
- if(P)txt(270,46,sec<6?"TAP TO SWITCH LANES":combo>3?"STREAK x"+combo:"KEEP MOVING",19,"#f2eaff");
- else{txt(480,36,sec<6?"TAP TO FLIP GRAVITY":combo>3?"STREAK x"+combo:"KEEP MOVING",20,"#e0faff");if(sec<6)txt(480,268,"AVOID PINK BLOCKS",23,"#ffffff88");}
+ // Its streak is the VIP multiplier, so "STREAK xN" always matches the HUD multiplier.
+ const streak=mult();
+ if(P)txt(270,46,sec<6?"TAP TO SWITCH LANES":streak>3?"STREAK x"+streak:"KEEP MOVING",19,"#f2eaff");
+ else{txt(480,36,sec<6?"TAP TO FLIP GRAVITY":streak>3?"STREAK x"+streak:"KEEP MOVING",20,"#e0faff");if(sec<6)txt(480,268,"AVOID PINK BLOCKS",23,"#ffffff88");}
  // Top-lane pops go below the player so they do not run into the rail.
  for(const p of pops){const yy=P?pyS-40-(1-p.life)*40:p.top?LANE[1]+62+(1-p.life)*24:p.y-36-(1-p.life)*40,xx=P?px:p.x+20;c.globalAlpha=Math.min(1,p.life*1.6);txt(xx,yy,p.text,p.size,p.color);c.globalAlpha=1;}
  // HUD (VIP since #304): sector + progress, multiplier + chain pips, shield. It sits clear of the public status
