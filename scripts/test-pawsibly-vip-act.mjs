@@ -530,7 +530,7 @@ check('cats: badges unlock the classic cats one by one, each trait changes the r
  assert.equal(base.sitHold,.3);assert.equal(base.quietCreaks,undefined);
  // Earning the 3rd badge on an escape unlocks Mochi and the result card says so.
  const e=boot({seed:{act:{unlocked:7,stage:0,best:{'room-3':{score:1,stars:1,badges:['unseen','decoy']}}}}}),s=e.s();start(e);pin(e,0.5,0.5,180);s.got=3;s.score=1600;s.sightings=0;place(e,8.6,6.5);e.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)e.test.step(1/60);
- assert.equal(s.result.kind,'escape');assert.equal(s.result.newCat,1);assert.match(e.nodes.get('resultBadges').textContent,/New cat: Mochi \(sits fast/);
+ assert.equal(s.result.kind,'escape');assert.equal(s.result.newCat,1);assert.match(e.nodes.get('resultBadges').textContent,/New cat: Mochi \(sits fast: 0.15 s/);
  assert.match(e.test.strings.zh.catNew,/新猫咪/);
 });
 
