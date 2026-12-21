@@ -56,6 +56,8 @@ try{
   check(`P9 ${view} HUD items do not overlap or clip`,!hudClash&&!clipped,`${hudClash} overlaps, ${clipped} values outside their box`);
   check(`P10/P12 ${view} nothing covers the tank during play`,!boxes.on.length,boxes.on.map(b=>b.name).slice(0,4).join(", "));
   check(`${view} no horizontal overflow`,!boxes.overflow);
+  const titleCut=await page.evaluate(()=>{const t=document.querySelector("#paTitle");return getComputedStyle(t).display!=="none"&&t.scrollWidth>t.clientWidth+1;});
+  check(`${view} page title is shown whole or not at all`,!titleCut);
   if(view==="desktop"){
    // P13: keyboard play: 1/2/3 pick food, arrows aim, Space drops.
    await page.keyboard.press("3");const picked=await page.getAttribute(".food.active","data-food");
@@ -184,6 +186,14 @@ try{
   const a=await strip();await page.waitForTimeout(700);const b=await strip();
   check(`P18 ${motion}: the art ${motion==="reduce"?"holds still":"keeps moving"}`,motion==="reduce"?a===b:a!==b);
   await ctx.close();}
+ // Day 12 on a 320 px phone: the crowded tank gives hungry fish more patience; desktop and 390 tanks keep the normal rule.
+ {const pat={};for(const [view,vp] of [["320",{width:320,height:640}],["390",{width:390,height:844}],["desktop",{width:1280,height:900}]]){
+  const ctx=await browser.newContext({viewport:vp,hasTouch:view!=="desktop",isMobile:view!=="desktop"}),page=await ctx.newPage();
+  await ctx.addInitScript(()=>{const days={};for(let i=1;i<12;i++)days[i]={stars:1,best:0};localStorage.setItem("mwvip:mw:pocket-aquarium:journey-v1",JSON.stringify({v:1,days,open:0,daily:{date:"",best:0},met:[]}));});
+  await page.goto(page0+"?lang=en&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(500);
+  await page.evaluate(()=>document.querySelectorAll("#overlay .day")[11].click());await page.waitForTimeout(300);
+  pat[view]=await page.evaluate(()=>window.__PA_DEBUG__.peek().patience);await ctx.close();}
+  check("Day 12 patience: 320 crowded tank gets more, 390 and desktop unchanged",pat["320"]>=1.5&&pat["390"]===1&&pat.desktop===1,JSON.stringify(pat));}
  // A hostile save loads without errors and keeps its good fields.
  const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage(),errors=[];
  page.on("pageerror",e=>errors.push(String(e)));
