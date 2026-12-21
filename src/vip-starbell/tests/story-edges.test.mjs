@@ -92,13 +92,20 @@ await check('Result and cue text: the result lists the edge ids; cues name the e
 
 // ---------------------------------------------------------------- story -> duel
 const scene=id=>campaign.scenes.find(x=>x.id===id);
-await check('Every edge points at a real story choice, and every option of those choices gives an edge.',()=>{
+// The story scene each duel is fought in: the finale's own scene, or the guardian's battle scene.
+const FIGHT={'guardian:sky':'sky:S-03','guardian:starfall':'starfall:F-04','finale:B-01':'finale:B-01','finale:B-02':'finale:B-02','finale:B-03':'finale:B-03'};
+const order=id=>campaign.scenes.findIndex(x=>x.id===id);
+await check('Every edge points at a real story choice made before that fight, and every option of those choices gives an edge.',()=>{
+ assert.deepEqual(Object.keys(D.STORY_EDGES).sort(),Object.keys(FIGHT).sort());
  for(const [key,list] of Object.entries(D.STORY_EDGES)){
-  assert.ok(D.FINALE_FOES[key],key+' is a finale duel');
-  for(const x of list){const sc=scene(x.from);assert.ok(sc,x.from);assert.ok(sc.choices.some(c=>c.id===x.pick),x.from+' has '+x.pick);}
+  assert.ok(D.FINALE_FOES[key]||key.startsWith('guardian:'),key+' is a duel key');
+  for(const x of list){const sc=scene(x.from);assert.ok(sc,x.from);assert.ok(sc.choices.some(c=>c.id===x.pick),x.from+' has '+x.pick);
+   assert.ok(order(x.from)>=0&&order(x.from)<=order(FIGHT[key]),x.from+' comes before '+FIGHT[key]);}
+  if(key!=='finale:B-03')for(const x of list)assert.ok(order(x.from)<order(FIGHT[key])||x.from===FIGHT[key],x.from);
   for(const from of new Set(list.map(x=>x.from)))for(const c of scene(from).choices)assert.ok(list.some(x=>x.from===from&&x.pick===c.id),from+' '+c.id+' gives an edge');
  }
- const ids=Object.values(D.STORY_EDGES).flat().map(x=>x.edge.id);assert.equal(new Set(ids).size,ids.length,'edge ids are unique');
+ for(const list of Object.values(D.STORY_EDGES)){const ids=list.map(x=>x.edge.id);assert.equal(new Set(ids).size,ids.length,'edge ids are unique within a duel');}
+ const byId=new Map();for(const x of Object.values(D.STORY_EDGES).flat()){if(byId.has(x.edge.id))assert.equal(byId.get(x.edge.id),x,'a shared id is the same edge (Finn/Wren: sky guardian and B-02)');byId.set(x.edge.id,x);}
 });
 await check('Edge text is natural zh/en, names the ally and fits: chips <= 7 zh / 20 en, card lines <= 40 zh / 90 en.',()=>{
  for(const {edge:e} of Object.values(D.STORY_EDGES).flat()){
@@ -106,7 +113,8 @@ await check('Edge text is natural zh/en, names the ally and fits: chips <= 7 zh 
   assert.ok([...e.label[0]].length<=7&&e.label[1].length<=20,e.id+' chip fits');
   assert.ok([...e.text[0]].length<=40&&e.text[1].length<=90,e.id+' card line fits');
   assert.ok(e.text[0].startsWith(e.label[0])&&e.text[1].startsWith(e.label[1]),e.id+' card line starts with the chip name');
-  assert.ok(/暮铃|元帆|翎羽|你/.test(e.text[0])&&/Luna|Finn|Wren|you|You|I choose/.test(e.text[1]),e.id+' names who or what choice');
+  assert.ok(/暮铃|元帆|翎羽/.test(e.text[0]+e.label[0])||e.id==='b01-challenge'||e.id==='m04-distance','zh names the ally: '+e.id);
+  assert.ok(/你/.test(e.text[0])&&/\byou\b|\bI choose\b/i.test(e.text[1]),e.id+' says what you chose');
   assert.deepEqual({...R.duelEdge([e])},{...R.duelEdge([{...e,fx:{...e.fx}}])});
   for(const [k,v] of Object.entries(e.fx))assert.ok(k in R.NO_EDGE&&typeof v===typeof R.NO_EDGE[k],e.id+' fx '+k);
  }
@@ -130,13 +138,24 @@ await check('edgesFor: each finale duel reads its own earlier choices; missing c
  assert.deepEqual(D.edgesFor('finale:B-02',{'sky:S-02':'train','sky:S-04':'company'}).map(e=>e.id),['s02-train','s04-company']);
  assert.deepEqual(D.edgesFor('finale:B-03',{'finale:B-01':'stop'})[0].fx,{crackShield:2});
  for(const key of Object.keys(D.FINALE_FOES)){assert.deepEqual(D.edgesFor(key,{}),[]);assert.deepEqual(D.edgesFor(key,null),[]);assert.deepEqual(D.edgesFor(key,{'sky:S-02':'nope'}),[]);}
- assert.deepEqual(D.edgesFor('guardian:sky',c),[]);
+ assert.deepEqual(D.edgesFor('guardian:sky',c).map(e=>e.id),['s02-lead']);assert.deepEqual(D.edgesFor('guardian:forest',c),[]);
  const a=D.edgesFor('finale:B-03',c);a[0].fx.chordMul=9;a[0].label[0]='x';assert.equal(D.STORY_EDGES['finale:B-03'][1].edge.fx.chordMul,1.2,'copies, not the table');
+});
+await check('Guardians: the sky and starfall guardians read the choice made just before them; a No Ally trial drops it.',async()=>{
+ const S={resonance:{choices:{'sky:S-02':'lead','library:M-03':'space'}}};
+ const g=(id,trial)=>D.planDuel({libraryEncounter:{region:id,bossId:id,...(trial?{trial}:{})},regionalCombat:{region:id},enemies:[{}]},S);
+ assert.deepEqual(g('sky').edges.map(e=>e.id),['s02-lead']);assert.deepEqual(g('starfall').edges.map(e=>e.id),['m03-space']);
+ assert.equal(g('harbor').edges,undefined,'no choice before the harbor guardian: nothing');assert.equal(g('library').edges,undefined);
+ assert.equal(D.planDuel({libraryEncounter:{region:'sky',bossId:'sky'},regionalCombat:{region:'sky'},enemies:[{}]},{}).edges,undefined,'old save: nothing');
+ globalThis.StarbellVipTrials={duelRule:m=>m==='no-ally'?{noMercy:true,label:['无援','No Ally']}:m==='swift'?{pace:1.2}:null};
+ try{assert.equal(g('sky','no-ally').edges,undefined,'No Ally: nobody helps');assert.deepEqual(g('sky','swift').edges.map(e=>e.id),['s02-lead'],'other trials keep the ally');}
+ finally{delete globalThis.StarbellVipTrials;}
 });
 await check('planDuel and runBattleDuel: finale duels carry the edges to the engine; other fights and old saves do not.',async()=>{
  const S={resonance:{choices:{'sky:S-02':'train','sky:S-04':'joke','finale:B-01':'stop','library:M-04':'anger'}}};
  const p2=D.planDuel({resonanceFinale:{id:'finale:B-02'},enemies:[{}]},S);assert.deepEqual(p2.edges.map(e=>e.id),['s02-train','s04-joke']);
  const w=D.planDuel({wild:{name:'金豆'},_analyticsRegion:'sky',enemies:[{}]},S);assert.equal(w.edges,undefined,'a wild duel gets no story edge');
+ assert.equal(D.planDuel({libraryEncounter:{region:'forest',bossId:'forest'},regionalCombat:{region:'forest'},enemies:[{}]},S).edges,undefined);
  const old=D.planDuel({resonanceFinale:{id:'finale:B-02'},enemies:[{}]},{});assert.equal(old.edges,undefined,'no story state: no edge');
  const stub=f=>({resonanceFinale:f,enemies:[{hp:1,alive:true}],team:[{hp:1,alive:true}],done:false,finish(win){this.done=true;this.result=win?'win':'flee';}});
  const calls=[],eng={startDuel(o){calls.push(o);return {stop(){}};}};

@@ -109,12 +109,23 @@ export const FINALE_FOES=Object.freeze({
  "finale:B-03":Object.freeze({name:["噬忆兽","Memory Devourer"],hp:480})
 });
 export const ECHO_FINALE="finale:B-03";
-// Earlier story choices shape the finale duels (ring-back opts.edges): each pick gives one small, fair edge, named after
+// Earlier story choices shape later duels (ring-back opts.edges): the sky and starfall guardians right after a choice,
+// and the three finale duels. Each pick gives one small, fair edge, named after
 // the ally and the choice, on the setup card and as a duel chip. Every branch of a choice gives something (a different
 // kind of help, or a trade-off), so no pick is "wrong". A save without the choice (old saves) gets no edge.
 // [from scene, pick, edge]. fx keys: ring-back duelEdge.
 const E=(from,pick,id,label,text,fx,cue)=>Object.freeze({from,pick,edge:Object.freeze({id,label:Object.freeze(label),text:Object.freeze(text),...(cue?{cue:Object.freeze(cue)}:{}),fx:Object.freeze(fx)})});
+const FINN=E("sky:S-02","lead","s02-lead",["元帆的风路","Finn's wind route"],["元帆的风路：你让他自己挑风 · 判定稍宽","Finn's wind route — you let him pick: wider timing"],{window:1.15});
+const WREN=E("sky:S-02","train","s02-train",["翎羽的稳风","Wren's steady wind"],["翎羽的稳风：你跟着她飞 · 原谅一次失误","Wren's steady wind — you flew behind her: one miss forgiven"],{forgive:1},["翎羽稳住了这次失误","Wren steadies that miss"]);
 export const STORY_EDGES=Object.freeze({
+ // The Riftwind Wyrm, straight after the sky choice (classic mode's sky guardian reads the same choice).
+ "guardian:sky":Object.freeze([FINN,WREN]),
+ // The Eclipse Wraith: how you took Luna's truth in the library (M-03).
+ "guardian:starfall":Object.freeze([
+  E("library:M-03","details","m03-details",["一起读的记录","Shared records"],["一起读的记录：你和暮铃一起去看 · 前 2 句敲回时按键不隐藏","Shared records — you went with Luna: keys stay shown for 2 phrases"],{showKeys:2},["记录还记得按键","The records keep the keys"]),
+  E("library:M-03","hurt","m03-hurt",["说出口的委屈","Hurt said aloud"],["说出口的委屈：你问暮铃为什么装作不认识 · 和弦伤害 +20%","Hurt said aloud — you asked Luna why she hid it: chords +20%"],{chordMul:1.2},["委屈化成和弦 +20%","Hurt rings out: chord +20%"]),
+  E("library:M-03","space","m03-space",["暮铃就在附近","Luna stays near"],["暮铃就在附近：你要一个人待会儿 · 原谅一次失误","Luna stays near — you asked for a moment: one miss forgiven"],{forgive:1},["暮铃在附近接住了","Luna catches that miss"])
+ ]),
  // Luna's memory exchange: how you answered Luna in the library (M-04) decides how she sings against you.
  "finale:B-01":Object.freeze([
   E("library:M-04","understand","m04-understand",["暮铃的迟疑","Luna hesitates"],["暮铃的迟疑：你谢过她一路陪着你 · 她的铃声慢了一点","Luna hesitates — you thanked her for staying: her bells come a little slower"],{pace:.94}),
@@ -123,8 +134,7 @@ export const STORY_EDGES=Object.freeze({
  ]),
  // The false echoes: who you flew behind in the sky (S-02), and what you did with Luna's extra can (S-04).
  "finale:B-02":Object.freeze([
-  E("sky:S-02","lead","s02-lead",["元帆的风路","Finn's wind route"],["元帆的风路：你让他自己挑风 · 判定稍宽","Finn's wind route — you let him pick: wider timing"],{window:1.15}),
-  E("sky:S-02","train","s02-train",["翎羽的稳风","Wren's steady wind"],["翎羽的稳风：你跟着她飞 · 原谅一次失误","Wren's steady wind — you flew behind her: one miss forgiven"],{forgive:1},["翎羽稳住了这次失误","Wren steadies that miss"]),
+  FINN,WREN,
   E("sky:S-04","joke","s04-joke",["暮铃的笑声","Luna's laugh"],["暮铃的笑声：你逗她笑过 · 每个和弦回 3 点生命","Luna's laugh — you made her laugh: each chord heals 3"],{chordHeal:3},["暮铃笑了 +{v}","Luna laughs +{v}"]),
   E("sky:S-04","company","s04-company",["那罐罐头","The shared can"],["那罐罐头：你陪暮铃吃过 · 你的猫多 15 点生命","The shared can — you ate with Luna: your cat has +15 HP"],{catHp:15}),
   E("sky:S-04","search","s04-search",["暮铃替你记着","Luna remembers"],["暮铃替你记着：你答应帮她找朋友 · 前 2 句敲回时按键不隐藏","Luna remembers — you offered to find her friend: keys stay shown for 2 phrases"],{showKeys:2},["暮铃替你记着按键","Luna keeps the keys shown"])
@@ -164,7 +174,9 @@ export function planDuel(b,S){
   // A Guardian Trial keeps its rule in the duel (guardian-trials duelRule, read through the global: no static import).
   const rule=hard?trialRule(b.libraryEncounter.trial):null;
   const twist=GUARDIAN_TWISTS[id]||null;
-  return {kind:"guardian",region,key:"guardian:"+id,tier,verses:risingVerses(tier),foe:foeFor(b),...(rule?{rule}:{}),...(twist?{twist}:{})};}
+  // Allies' edges from earlier choices; a No Ally trial (nobody helps) drops them.
+  const edges=rule?.noMercy?[]:edgesFor("guardian:"+id,storyChoices(S));
+  return {kind:"guardian",region,key:"guardian:"+id,tier,verses:risingVerses(tier),foe:foeFor(b),...(rule?{rule}:{}),...(twist?{twist}:{}),...(edges.length?{edges}:{})};}
  const tier=duelTier("wild",won);
  return {kind:"wild",region,key:"wild:"+region+":"+tier,tier,foe:foeFor(b)};
 }
