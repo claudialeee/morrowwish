@@ -3,6 +3,10 @@
    are drawn up front, so the same seed gives the same parcels whatever the player does. */
 (()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
 const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10;
+// Belt speed within a day: +1.5% per parcel of streak (up to +18%, back to normal on a return), and +10% for 6 s after
+// each early call (calls stack). A calm map (day 1) keeps its speed. A flip lands "just in time" when a parcel is under
+// JUST s from the switch.
+const STREAK_UP=0.015,STREAK_CAP=12,SURGE=0.1,SURGE_T=6,JUST=0.3;
 function rngOf(str){let h=1779033703^str.length;
  for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
  h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);let a=(h^h>>>16)>>>0;
@@ -48,15 +52,17 @@ TRACK.createSim=({map,seed})=>{
  // An endless shift closes the gap along P.ramp, [[parcel index, gap s], ...] (straight lines between, the last gap after).
  const gapOf=i=>{const R=P.ramp;if(!R||!R.length)return P.gap;let k=0;while(k<R.length-1&&R[k+1][0]<=i)k++;
   const [i0,g0]=R[k],[i1,g1]=R[k+1]||R[k];return i1>i0?g0+(g1-g0)*Math.min(1,(i-i0)/(i1-i0)):g0;};
- const plan=bag.map((colour,i)=>({colour,kind:kinds[i],spawn:spawns[Math.floor(rng()*spawns.length)],gap:gapOf(i)*(0.85+0.3*rng())}));
+ // A day ends on a peak: the last quarter of its parcels drop 1.3x as often (P.peak=0 turns it off).
+ const peakAt=map.endless||P.peak===0?n:n-Math.ceil(n/4),PEAK=P.peak||1.3;
+ const plan=bag.map((colour,i)=>({colour,kind:kinds[i],spawn:spawns[Math.floor(rng()*spawns.length)],gap:gapOf(i)*(0.85+0.3*rng())/(i>=peakAt?PEAK:1)}));
  const s={t:0,phase:"play",parcels:[],switches:{},trucks:{},sidings:{},returns:0,maxReturns:5,delivered:0,spawned:0,total:n,
-  score:0,streak:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0};
+  score:0,streak:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0,surges:[],locks:{},speedMul:1,peak:false,peakAt,justs:0};
  for(const id in N){const v=N[id];
   if(v.type==="switch")s.switches[id]=v.start||0;
   if(v.type==="truck")s.trucks[id]={colour:v.colour,load:0,cap:v.cap,away:0};
   if(v.type==="siding")s.sidings[id]={held:[],cap:v.cap||2};}
  const fns=[],emit=e=>{for(const f of fns.slice())f(e);};
- let nextAt=1.2,uid=0,lastSpawn=-9;
+ let nextAt=P.first||1.2,uid=0,lastSpawn=-9;
  // Two chutes: each chute's ride to its first switch. A parcel from the quicker chute waits the difference, so the gap
  // between two parcels holds where their belts meet, not only at the chutes.
  const lead={};for(const sp of spawns){let id=sp,t=0;for(let k=0;k<20&&N[id].type!=="switch";k++){const e=g.outs[id][0];if(!e)break;
@@ -95,12 +101,15 @@ TRACK.createSim=({map,seed})=>{
   if(s.spawned<n&&s.t>=nextAt){const q=plan[s.spawned],e=g.outs[q.spawn][0];
    if(clear(e)){const p={id:++uid,colour:q.colour,kind:q.kind,revealed:q.kind!=="mystery",from:q.spawn,to:e.to,d:0,len:e.len,
      waiting:false,deadline:q.kind==="express"?s.t+P.expressTime:null,born:s.t};
-    s.parcels.push(p);s.spawned++;lastSpawn=s.t;const nx=plan[s.spawned];nextAt=s.t+q.gap+(nx?Math.max(0,lead[q.spawn]-lead[nx.spawn]):0);emit({type:"spawn",p});}}
+    s.parcels.push(p);if(s.spawned===peakAt&&!s.peak){s.peak=true;emit({type:"peak",left:n-peakAt});}s.spawned++;lastSpawn=s.t;const nx=plan[s.spawned];nextAt=s.t+q.gap+(nx?Math.max(0,lead[q.spawn]-lead[nx.spawn]):0);emit({type:"spawn",p});}}
   // Move the parcel nearest its node first, so the ones behind see where it went. Spacing: GAP cells along a belt, and
   // also around a node: a parcel waits for one that is closer to the same node on another belt (zipper merge) or just left it.
+  s.surges=s.surges.filter(t=>t>s.t);
+  // Overtime also speeds the belt by P.speedUp per parcel dropped (map.endless only).
+  s.speedMul=map.calm?1:(1+STREAK_UP*Math.min(s.streak,STREAK_CAP))*(1+SURGE*s.surges.length)*(1+(P.speedUp||0)*s.spawned);
   const mv=s.parcels.filter(p=>p.from!==p.to).sort((a,b)=>(a.len-a.d)-(b.len-b.d)||a.id-b.id);
   // A merge node may ask for more room than GAP (node.gap, in cells): parcels leave it at least that far apart.
-  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*(e.fast?FAST:1)*h,rp=p.len-p.d,ng=N[p.to].gap||GAP;let cap=p.len;
+  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*s.speedMul*(e.fast?FAST:1)*h,rp=p.len-p.d,ng=N[p.to].gap||GAP;let cap=p.len;
    for(const q of s.parcels){if(q===p||q.from===q.to)continue;
     if(q.from===p.from&&q.to===p.to){if(q.d>p.d||(q.d===p.d&&q.id<p.id))cap=Math.min(cap,q.d-GAP);}
     else if(q.to===p.to){const rq=q.len-q.d;if(rq<rp||(rq===rp&&q.id<p.id))cap=Math.min(cap,p.len-ng+rq);}
@@ -113,11 +122,19 @@ TRACK.createSim=({map,seed})=>{
  const sim={state:s,
   step(dt){if(s.phase!=="play"||!(dt>0))return;const k=Math.max(1,Math.ceil(dt/SUB-EPS)),h=dt/k;
    for(let i=0;i<k&&s.phase==="play";i++)substep(h);},
-  flip(id){if(!(id in s.switches))return false;s.switches[id]^=1;emit({type:"flip",id,state:s.switches[id]});return true;},
+  // A map with lock (s) holds a switch that long after each flip; a tap in that time is refused (event "locked").
+  flip(id){if(!(id in s.switches))return false;
+   if(map.lock&&s.locks[id]>s.t){emit({type:"locked",id,left:s.locks[id]-s.t});return false;}
+   s.switches[id]^=1;if(map.lock)s.locks[id]=s.t+map.lock;
+   // Just in time: the nearest parcel riding into this switch is under JUST s away.
+   let just=false;for(const p of s.parcels)if(p.to===id&&p.from!==p.to){const e=g.edge(p.from,p.to),v=map.speed*s.speedMul*(e&&e.fast?FAST:1);
+    if(v>0&&(p.len-p.d)/v<JUST)just=true;}
+   if(just)s.justs++;emit({type:"flip",id,state:s.switches[id],just});return true;},
+  locked:id=>map.lock&&s.locks[id]>s.t?s.locks[id]-s.t:0,
   // Call the next parcel now instead of waiting for its slot (at most one per RUSH_GAP s). The time saved scores
-  // RUSH_PTS a second; more parcels on the belt at once is the risk.
+  // RUSH_PTS a second; the cost: more parcels on the belt at once, and the belt runs SURGE faster for SURGE_T s.
   rush(){if(s.phase!=="play"||s.spawned>=n)return 0;const at=Math.max(s.t,lastSpawn+RUSH_GAP),early=nextAt-at;
-   if(early<0.25)return 0;nextAt=at;s.rushes++;s.early+=early;const pts=Math.round(early*RUSH_PTS);s.score+=pts;
+   if(early<0.25)return 0;nextAt=at;s.rushes++;s.early+=early;s.surges.push(s.t+SURGE_T);const pts=Math.round(early*RUSH_PTS);s.score+=pts;
    emit({type:"rush",early,points:pts});return pts;},
   release(id){const sd=s.sidings[id];if(!sd||!sd.held.length||s.phase!=="play")return false;
    const p=s.parcels.find(q=>q.id===sd.held[0]);if(!p||!enter(p,id,N[id].out))return false;
