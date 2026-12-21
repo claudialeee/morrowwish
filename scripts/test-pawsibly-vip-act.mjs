@@ -211,7 +211,7 @@ check('the result title never says "Clean getaway!" after a sighting or a caught
 // Boot straight into stage i (0-7) with everything unlocked.
 const bootStage=(i,o={})=>boot({seed:{act:{unlocked:7,stage:i}},...o});
 check('content: two days x four classic rooms, each with its own chore route and twist; Day 2 is a warier owner',()=>{
- const g=boot();const S=g.test.stages;assert.equal(S.length,8);assert.deepEqual(plain(S.map(s=>s.room)),[1,2,3,4,1,2,3,4]);assert.deepEqual(plain(S.map(s=>s.day)),[1,1,1,1,2,2,2,2]);
+ const g=boot();const S=g.test.stages.slice(0,8);assert.equal(g.test.stages.length,9,'8 stages + the daily room');assert.deepEqual(plain(S.map(s=>s.room)),[1,2,3,4,1,2,3,4]);assert.deepEqual(plain(S.map(s=>s.day)),[1,1,1,1,2,2,2,2]);
  assert.deepEqual(plain(S.slice(0,4).map(s=>s.twist)),['','vacuum','nap','creak']);
  const routes=new Set(S.map(s=>JSON.stringify(s.chores.map(c=>[c.x,c.y]))));assert.equal(routes.size,8,'every stage has its own route');
  for(let i=0;i<8;i++){const h=bootStage(i),s=h.s();assert.equal(h.test.stage,i);
@@ -299,7 +299,7 @@ check('the goal is on screen in the opening, with the controls (first room) or t
  const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
  h.test.step(.1);assert.equal(c2.textContent,'6 fish + 2000 points open the cat flap\nThe owner is napping. A crash, or brushing past, wakes them.\nNew: sitting next to something you just broke looks twice as guilty.');assert.equal(k.has('off'),false);
  start(h);h.test.step(.1);assert.equal(k.has('off'),true,'then fades on the first move');
- const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/\nDay 2, arms full: the laundry basket blocks half/);
+ const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/\nDay 2 · Arms full: the laundry basket blocks half/);
 });
 
 check('touch: the target is lifted 44 CSS px above the finger while the cat is far, and is the finger itself up close; a mouse drags to the pointer',()=>{
@@ -491,9 +491,9 @@ check('sound: classic foley table with the act cues',()=>{
 });
 
 check('Day 2 twists of their own: lights out, arms full, last seen, over the shoulder; Day 1 has none; coach and room name say it',()=>{
- const S=boot().test.stages;assert.deepEqual(plain(S.map(s=>s.day===2?s.d2:'')),['','','','','dark','basket','lastseen','glance']);
+ const S=boot().test.stages;assert.deepEqual(plain(S.slice(0,8).map(s=>s.day===2?s.d2:'')),['','','','','dark','basket','lastseen','glance']);
  for(const i of [0,1,2,3]){const s=bootStage(i,{rules:'room'}).s();assert.equal(s.d2,'');assert.equal(s.night,false)}
- for(const [i,re] of [[4,/lights out/],[5,/arms full/],[6,/last saw you/],[7,/glances back/]]){const z=bootStage(i,{rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,re)}
+ for(const [i,re] of [[4,/Lights out/],[5,/Arms full/],[6,/last saw you/],[7,/glances back/]]){const z=bootStage(i,{rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,re)}
  // Lights out: in the dark the owner sees only darkRange; when the lamp clicks on (tick first, then "Lamp on!") the full range.
  {const g=bootStage(4,{rules:'room'}),s=g.s(),C=g.test.cfg;start(g);pin(g,1.5,0.5,0);place(g,1.5+3,0.5);g.test.step(1/60);
   assert.ok(C.darkRange<3&&C.range>3.5);assert.equal(g.test.sees(),false,'3 tiles away in the dark: unseen');
@@ -532,6 +532,17 @@ check('cats: badges unlock the classic cats one by one, each trait changes the r
  const e=boot({seed:{act:{unlocked:7,stage:0,best:{'room-3':{score:1,stars:1,badges:['unseen','decoy']}}}}}),s=e.s();start(e);pin(e,0.5,0.5,180);s.got=3;s.score=1600;s.sightings=0;place(e,8.6,6.5);e.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)e.test.step(1/60);
  assert.equal(s.result.kind,'escape');assert.equal(s.result.newCat,1);assert.match(e.nodes.get('resultBadges').textContent,/New cat: Mochi \(sits fast/);
  assert.match(e.test.strings.zh.catNew,/新猫咪/);
+});
+
+check('daily room: unlocked by the finale, seeded by the UTC date (layout, a twist not its own, route order), best kept per date',()=>{
+ const g=boot(),S=g.test.stages,d=S[8];assert.ok(d.daily>20260000&&d.day===2);assert.notEqual(d.d2,boot().test.stages[4+d.room-1].d2,'a twist the layout does not have on Day 2');
+ assert.ok(['dark','basket','lastseen','glance'].includes(d.d2));
+ const h=boot({seed:{act:{unlocked:7,stage:8}}});assert.notEqual(h.test.stage,8,'locked until the finale is cleared');
+ const z=boot({seed:{act:{unlocked:8,stage:8}}});assert.equal(z.test.stage,8);z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/\nDaily room · /);assert.match(z.nodes.get('roomTag').textContent,/^Daily room · /);
+ const s=z.s();start(z);pin(z,0.5,0.5,180);s.got=z.test.cfg.need;s.score=5000;s.sightings=0;place(z,s.door.x-.4+0.5,s.door.y+.5);z.test.input.drag(s.door.x+1.5,s.door.y+.5);for(let i=0;i<90&&!s.done;i++)z.test.step(1/60);
+ assert.equal(s.result.kind,'escape');assert.ok(JSON.parse(z.saved['pawsibly-innocent-save-v1']).act.best['daily-'+d.daily],'best under daily-YYYYMMDD');
+ // Different dates give different rooms over a week.
+ const fin=new Set();for(let k=0;k<7;k++){const q=g.test.dailyStage(20261221+k);fin.add(q.room+q.d2+q.chores[0].x)}assert.ok(fin.size>=4,'varies by date: '+fin.size);
 });
 
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
