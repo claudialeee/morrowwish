@@ -81,6 +81,7 @@ function staticChecks(lv,i){
   for(const k of need)if(!isNum(o[k]))fail(id,o.t+' at x='+o.x+' needs a numeric '+k);
   if(o.t==='wall'&&o.from!=='floor'&&o.from!=='ceil')fail(id,'wall at x='+o.x+' needs from:"floor"|"ceil"');
   if(o.t==='text'&&(typeof o.en!=='string'||typeof o.cn!=='string'||!o.en||!o.cn))fail(id,'text at x='+o.x+' needs en and cn');
+  if(o.t==='boost'&&o.rail!==undefined&&o.rail!=='floor'&&o.rail!=='ceil')fail(id,'boost at x='+o.x+' needs rail "floor"|"ceil" when set');
   if(o.t==='beat'&&o.every!==undefined&&!(isNum(o.every)&&o.every>0))fail(id,'beat at x='+o.x+' needs a positive every (s)');
   if(o.t==='laser'&&!(o.y1>o.y0))fail(id,'laser at x='+o.x+' needs y1 > y0');
   if(o.t==='plat'&&isNum(o.dy)&&o.dy>0&&!(isNum(o.period)&&o.period>0))fail(id,'moving plat at x='+o.x+' needs a period');

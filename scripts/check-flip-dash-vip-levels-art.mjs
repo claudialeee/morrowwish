@@ -32,6 +32,7 @@ import fs from 'node:fs';
 // (upright laser core and warning "!" kept inside the drawn part of the beam); GH GHOST_TAPS gBest gOk gSeen ghost
 // ghostBest ghostFor ghostNew ghostStore gi gx gy j make profile steps taps (the best-run ghost: the run's tap steps,
 // the saved fastest clear in FDVIP.profile().levels.ghost, its own sim GH stepped with the run, its screen place).
+// rail (a boost that counts on one rail only: floor "f" or ceiling "c"; its dashes on that rail only).
 // locks beats every zoneAt turn RX0 k0 k1 (rule zones: a gravity lock drops taps; an auto-flip beat flips gravity at
 // x + k*every*speed; turn is the shared flip physics, RX0 the runner's world x at the start of a step).
 export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName'];
@@ -51,7 +52,8 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  CLOSE FAR clearance closeAt clr cmin GRACE hot lit
  GH GHOST_TAPS gBest gOk gSeen ghost ghostBest ghostFor ghostNew ghostStore gi gx gy j make profile steps taps daily
  fa fieldArt drawImage
- locks beats every zoneAt turn RX0 k0 k1`;
+ locks beats every zoneAt turn RX0 k0 k1
+ rail`;
 
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.

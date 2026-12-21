@@ -318,7 +318,8 @@ function prep(lv){
   else if(o.t==="star")W.stars.push({x,y:num(o.y,FLOOR)});
   else if(o.t==="shield")W.shields.push({x,y:num(o.y,FLOOR)});
   else if(o.t==="laser")W.lasers.push({x,w:Math.max(8,num(o.w,30)),y0:num(o.y0,104),y1:num(o.y1,432),on:Math.max(0,num(o.on,1)),off:Math.max(0,num(o.off,0)),phase:num(o.phase,0)});
-  else if(o.t==="boost")W.boosts.push({x,w:Math.max(20,num(o.w,400))});
+  // rail:"floor"|"ceil" makes a boost count only on that rail (the other lane is the star lane); no rail: both.
+  else if(o.t==="boost")W.boosts.push({x,w:Math.max(20,num(o.w,400)),rail:o.rail==="floor"?"f":o.rail==="ceil"?"c":""});
   else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||"")});
   else if(o.t==="boss")W.bosses.push({x,n:Math.max(1,Math.floor(num(o.n,1)))});
   // Gravity lock: taps do nothing while the runner's world x is inside [x, x+w]. Its label is a level text line.
@@ -388,7 +389,7 @@ function step(S,W,dt,flip,ev){
  const y=S.y;
  // Boost: touching the floor or the ceiling over a boost stretch doubles speed for 1.2 s.
  if(S.g==="f"||S.g==="c")for(let i=lower(W.boosts,RX-W.maxW.boosts);i<W.boosts.length;i++){const b=W.boosts[i];if(b.x>RX)break;
-  if(RX<=b.x+b.w){if(S.boostT<=0&&ev)ev.push("boost");S.boostT=BOOST_T;break;}}
+  if(RX<=b.x+b.w&&(!b.rail||b.rail===S.g)){if(S.boostT<=0&&ev)ev.push("boost");S.boostT=BOOST_T;break;}}
  for(let i=lower(W.stars,RX-STAR_R);i<W.stars.length;i++){const s=W.stars[i];if(s.x>RX+STAR_R)break;
   if(!S.sg[i]&&Math.hypot(RX-s.x,y-s.y)<STAR_R){S.sg[i]=1;S.got++;if(ev)ev.push("star");}}
  for(let i=lower(W.shields,RX-SHIELD_R);i<W.shields.length;i++){const s=W.shields[i];if(s.x>RX+SHIELD_R)break;
@@ -536,7 +537,8 @@ tick(dt){
   // The ghost takes the same step, tapping where its saved run tapped.
   if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
   steps++;effects(ev);if(S.dead||S.cleared)end();}
- if(toast){toast.life-=dt;if(toast.life<=0)toast=toast.then||null;}
+ // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
+ if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },
 down(){flipNow();},key(k){if([" ","ArrowUp","ArrowDown"].includes(k))flipNow();},
@@ -569,8 +571,8 @@ draw(){
  if(P)for(const y of [77,455])box(mapX(y),91,15,794,"#79ecff",6);
  // Boost stretches: the public rail dashes, set close together over the stretch, with a text label.
  for(const b of W.boosts){if(!on(b.x,b.w))continue;
-  for(let x=b.x;x<b.x+b.w-20;x+=60){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);if(Y-40>=TOP&&Y<=BOT){line(X1,Y,X1,Y-40,"#85e9ff35",4);line(X2,Y,X2,Y-40,"#85e9ff35",4);}}
-   else{const s=sxOf(x);line(s,97,s+40,97,"#85e9ff35",4);line(s,450,s+40,450,"#85e9ff35",4);}}
+  for(let x=b.x;x<b.x+b.w-20;x+=60){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);if(Y-40>=TOP&&Y<=BOT){if(b.rail!=="f")line(X1,Y,X1,Y-40,"#85e9ff35",4);if(b.rail!=="c")line(X2,Y,X2,Y-40,"#85e9ff35",4);}}
+   else{const s=sxOf(x);if(b.rail!=="f")line(s,97,s+40,97,"#85e9ff35",4);if(b.rail!=="c")line(s,450,s+40,450,"#85e9ff35",4);}}
   const [bx,by]=at(b.x+b.w/2,P?268:112),lab=L("BOOST","加速");if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16]);}
  // Platforms: a public rail segment (moving ones bob up and down).
  for(const p of W.plats){if(!on(p.x,p.w))continue;const yc=platY(p,sec);
@@ -627,7 +629,7 @@ draw(){
  txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");
  if(S.ba>=0)txt(P?270:180,P?946:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
- if(toast){c.globalAlpha=Math.min(1,toast.life*2);txt(P?270:800,P?858:60,L(toast.en,toast.cn),P?18:17,"#bff2ff");c.globalAlpha=1;}
+ if(toast&&toast.life>1e-6){c.globalAlpha=Math.min(1,toast.life*2);txt(P?270:800,P?858:60,L(toast.en,toast.cn),P?18:17,"#bff2ff");c.globalAlpha=1;}
 }
 };};
 G["parcel-panic"]=()=>{

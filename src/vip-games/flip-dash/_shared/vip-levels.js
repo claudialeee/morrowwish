@@ -106,7 +106,7 @@ window.FD_LEVELS=[
   {t:"wall",x:10593,from:"ceil",n:1},
   {t:"block",x:11105,y:430}
  ]},
- {id:"L04",name:{en:"Rail Rider",cn:"滑轨骑士"},speed:330,timeLimit:37.7,length:13200,boss:false,objects:[
+ {id:"L04",name:{en:"Rail Rider",cn:"滑轨骑士"},speed:330,timeLimit:35.2,length:13200,boss:false,objects:[
   {t:"text",x:555,y:250,en:"LAND ON THE RAIL AND RIDE IT",cn:"落到滑轨上，跟着走"},
   {t:"plat",x:1413,y:268,w:990,dy:0,period:0},
   {t:"star",x:1875,y:238},
@@ -151,7 +151,13 @@ window.FD_LEVELS=[
   {t:"wall",x:11247,from:"ceil",n:1},
   {t:"star",x:11709,y:268},
   {t:"block",x:11709,y:100},
-  {t:"block",x:11709,y:436}
+  {t:"block",x:11709,y:436},
+  {t:"text",x:11850,y:250,en:"STARS UP TOP · BOOST BELOW",cn:"上面拿星 · 下面加速"},
+  {t:"boost",x:11900,w:800,rail:"floor"},
+  {t:"star",x:12000,y:126},
+  {t:"star",x:12130,y:126},
+  {t:"star",x:12260,y:126},
+  {t:"star",x:12390,y:126}
  ]},
  {id:"L05",name:{en:"Laser Boss: Warden",cn:"激光首领：守门者"},speed:340,timeLimit:45,length:16320,boss:true,objects:[
   {t:"text",x:565,y:250,en:"LASER BOSS · GET THROUGH EVERY GATE",cn:"激光首领 · 冲过每一道门"},
@@ -264,7 +270,7 @@ window.FD_LEVELS=[
   {t:"block",x:12450,y:442},
   {t:"boost",x:12750,w:300}
  ]},
- {id:"L07",name:{en:"Underpass",cn:"桥下通道"},speed:360,timeLimit:37.8,length:15120,boss:false,objects:[
+ {id:"L07",name:{en:"Underpass",cn:"桥下通道"},speed:360,timeLimit:35.5,length:15120,boss:false,objects:[
   {t:"text",x:585,y:250,en:"RIDE UNDER THE RAIL FOR THE STARS",cn:"贴着滑轨下方拿星"},
   {t:"plat",x:1593,y:268,w:1584,dy:0,period:0},
   {t:"laser",x:1863,w:450,y0:396,y1:452,on:0,off:0,phase:0},
@@ -308,7 +314,13 @@ window.FD_LEVELS=[
   {t:"wall",x:11817,from:"floor",n:1},
   {t:"block",x:12321,y:86},
   {t:"block",x:12321,y:392},
-  {t:"wall",x:12825,from:"ceil",n:1}
+  {t:"wall",x:12825,from:"ceil",n:1},
+  {t:"text",x:13100,y:250,en:"STARS BELOW · BOOST UP TOP",cn:"下面拿星 · 上面加速"},
+  {t:"boost",x:13200,w:750,rail:"ceil"},
+  {t:"star",x:13250,y:410},
+  {t:"star",x:13380,y:410},
+  {t:"star",x:13510,y:410},
+  {t:"star",x:13640,y:410}
  ]},
  {id:"L08",name:{en:"Strobe Lanes",cn:"频闪轨道"},speed:370,timeLimit:39.3,length:15540,boss:false,airTwice:true,objects:[
   {t:"text",x:595,y:250,en:"BEAMS TAKE TURNS · BE ON THE DARK SIDE",cn:"光束轮流开火 · 待在没光的一边"},
@@ -589,6 +601,7 @@ window.FD_LEVELS=[
   {t:"block",x:3141,y:430},
   {t:"boost",x:3222,w:365},
   {t:"wall",x:3789,from:"floor",n:1},
+  {t:"lock",x:3850,w:650},
   {t:"block",x:4275,y:268},
   {t:"star",x:4316,y:126},
   {t:"block",x:4332,y:268},
@@ -692,6 +705,7 @@ window.FD_LEVELS=[
  ]},
  {id:"L15",name:{en:"Laser Boss: Core",cn:"激光首领：核心"},speed:420,timeLimit:50.1,length:22680,boss:true,objects:[
   {t:"text",x:645,y:250,en:"FINAL BOSS · EVERYTHING YOU LEARNED",cn:"最终首领 · 用上学过的一切"},
+  {t:"beat",x:1230,w:1300,every:1},
   {t:"wall",x:1821,from:"floor",n:1},
   {t:"wall",x:2325,from:"ceil",n:1},
   {t:"boost",x:2493,w:378},
