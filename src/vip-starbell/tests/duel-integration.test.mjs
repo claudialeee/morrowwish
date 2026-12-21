@@ -149,6 +149,20 @@ await check('Bell setup: story duels get the setup card (owned tones, slots, pic
  assert.equal(e2.calls.length,1,'a broken setup still runs the duel');assert.equal(e2.calls[0].setup,null);
  globalThis.StarbellBellTones={equipped:()=>['tide','root','gale'],slots:()=>3};assert.deepEqual(D.loadout(),['tide','root','gale'],'3 slots from Lv 5');delete globalThis.StarbellBellTones;
 });
+await check('Finale callback: the last fight (B-03) hears every owned tone once, past the 3 cap; B-01/B-02 use the normal card.',async()=>{
+ const S={},own=['tide','mirror','root','lantern','gale','star'];
+ const tones={owned:()=>own,slots:()=>2,equipped:()=>['tide'],toggle:()=>({ok:true})};
+ const p3=D.planDuel({resonanceFinale:{id:'finale:B-03'},enemies:[{}]},S);assert.equal(p3.echo,true);assert.equal(D.isEchoFinale(p3),true);
+ for(const id of ['finale:B-01','finale:B-02']){const q=D.planDuel({resonanceFinale:{id},enemies:[{}]},S);assert.equal(D.isEchoFinale(q),false);assert.equal(D.setupFor(q,tones,S).echo,undefined);}
+ assert.deepEqual(D.setupFor(p3,tones,S),{echo:true,tones:own});
+ assert.equal(D.setupFor(p3,{...tones,owned:()=>[]},S),null,'no tones earned: the duel starts directly');
+ const eng=fakeEngine(),b=battleStub({resonanceFinale:{id:'finale:B-03',nodes:[],elapsed:0}}),game={battle:b};D.holdBattle(b);
+ await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}},loadout:()=>['tide'],setup:(p,x)=>D.setupFor(p,tones,x)});
+ const o=eng.calls[0];assert.deepEqual(o.loadout,own,'every owned tone, not the 2-slot loadout');assert.equal(o.once,true);assert.equal(o.toneCap,6);assert.equal(o.setup.echo,true);
+ const e2=fakeEngine(),b2=battleStub({resonanceFinale:{id:'finale:B-01',nodes:[],elapsed:0}}),g2={battle:b2};D.holdBattle(b2);
+ await D.runBattleDuel(g2,b2,{getEngine:async()=>e2,host:()=>null,State:{S,save(){}},loadout:()=>['tide'],setup:(p,x)=>D.setupFor(p,tones,x)});
+ assert.deepEqual(e2.calls[0].loadout,['tide']);assert.equal(e2.calls[0].once,undefined);assert.equal(e2.calls[0].toneCap,undefined);
+});
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
  const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-1'),j=html.indexOf('js/resonance/integration-entry.mjs');

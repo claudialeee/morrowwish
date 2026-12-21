@@ -55,8 +55,8 @@ check('bellsFor: lose 0, win 1, >=70% 2, >=90% with cat above half 3.',()=>{
 
 // ---------- simulated duels
 // bot: per response note it plays offset ms off the beat (or skips); on trick beats it presses if hitTricks.
-function run({tier=1,loadout=[],seed=3,offset=()=>0,hitTricks=false,wrong=()=>false,foeHp,maxMs=600000}={}){
- const s=R.createDuel({tier,loadout,seed,foeHp,now:0});const log=[];let t=0;const step=8;const plan=new Map();
+function run({tier=1,loadout=[],seed=3,offset=()=>0,hitTricks=false,wrong=()=>false,foeHp,maxMs=600000,toneCap,once=false}={}){
+ const s=R.createDuel({tier,loadout,seed,foeHp,now:0,toneCap,once});const log=[];let t=0;const step=8;const plan=new Map();
  while(!s.over&&t<maxMs){
   for(const e of R.tick(s,t)){log.push(e);}
   const p=s.phrase;
@@ -297,6 +297,44 @@ check('View: equipped tone chips show their names; when Tide heals, its chip fla
   assert.ok(flashed.has('tide')&&flashed.has('gale'),'chips flash: '+[...flashed]);assert.ok(cue.classList.contains('show'));
   h.stop();
  }finally{c.restore();}
+}));
+
+// ---------- the finale callback: every earned tone, each one echoing once
+const ALL6=['tide','mirror','root','lantern','gale','star'];
+check('One-time echo: toneCap lifts the 3 cap for that duel only; the default cap stays 3.',()=>{
+ assert.equal(R.createDuel({loadout:ALL6}).loadout.size,3);
+ const d=R.createDuel({loadout:ALL6,toneCap:6,once:true});assert.equal(d.loadout.size,6);assert.equal(d.once,true);
+ assert.equal(R.createDuel({loadout:ALL6,toneCap:99}).loadout.size,6);assert.equal(R.createDuel({loadout:ALL6,toneCap:null}).loadout.size,3);
+ assert.equal(R.createDuel({loadout:['tide','tide','gale']}).loadout.size,2,'duplicates count once');
+});
+check('One-time echo: each tone fires at most once in the duel (and does fire when it can).',()=>{
+ // tier 1: chords every phrase, a miss in phrases 0 and 2 (first is forgiven by Gale, the next one hurts and Tide heals it)
+ const a=run({tier:1,loadout:ALL6,toneCap:6,once:true,foeHp:9999,maxMs:90000,offset:(ph,i)=>(ph===0||ph===2)&&i===0?null:0});
+ const t=tones(a.log),count=id=>t.filter(e=>e.tone===id).length;
+ for(const id of ALL6)assert.ok(count(id)<=1,id+' fired '+count(id));
+ for(const id of ['tide','root','lantern','gale','star'])assert.equal(count(id),1,id+' answers once');
+ assert.ok(t.every(e=>e.once===true),'cues know they are one-time');
+ assert.equal(a.log.filter(e=>e.result==='forgiven').length,1,'Gale forgives one miss in the whole duel');
+ const ch=a.log.filter(e=>e.type==='chord').map(e=>e.dmg);
+ assert.equal(ch[0],23,'Lantern only lifts the first chord');assert.ok(ch.slice(1).every((d,i)=>d===(i===1?30:15)),'Star doubles the third chord once: '+ch.join(','));
+ assert.ok(t.find(e=>e.tone==='tide').value>0,'Tide waited for a hurt cat');
+ assert.deepEqual([...a.s.spent].sort(),['gale','lantern','root','star','tide']);
+ const m=run({tier:3,loadout:['mirror'],toneCap:6,once:true,foeHp:99999,maxMs:120000});
+ assert.ok(m.s.stats.fakesSkipped>=2,'several fakes skipped');assert.equal(m.log.filter(e=>e.type==='fakeSkip'&&e.dmg>0).length,1,'Mirror pays once');
+ assert.equal(R.toneLive(m.s,'mirror'),false,'and then stops marking fakes early');
+ const n=run({tier:1,loadout:['lantern'],foeHp:9999,maxMs:30000});assert.ok(n.log.filter(e=>e.type==='chord').every(e=>e.dmg===23),'normal duels keep firing every time');
+});
+check('Echo card: the finale lists every earned tone in one line (no choices); Start runs all of them once.',()=>withDom(({doc,raf})=>{
+ assert.equal(R.echoLine(['mirror','tide','star'],true),'你走过的每一种铃音都来回应：潮音、镜音、星音');
+ assert.equal(R.echoLine(['mirror','tide'],false),'Every tone you earned answers: Tide, Mirror');
+ const h=R.startDuel({host:doc.body,tier:3,foe:{name:['噬忆兽','Memory Devourer'],hp:480},loadout:ALL6,toneCap:6,once:true,setup:{echo:true,tones:ALL6}});
+ const card=doc.querySelector('.sbd-setup');assert.ok(card&&card.classList.contains('sbd-echo'));
+ assert.equal(card.querySelectorAll('.sbd-tone').length,0,'no toggles');
+ assert.match(card.querySelector('.sbd-echo-line').textContent,/^Every tone you earned answers: Tide, Mirror, Root, Lantern, Gale, Star$/);
+ assert.match(card.textContent,/Each one echoes once/);assert.equal(h.state,null);assert.equal(raf.n,0);
+ card.querySelector('.sbd-start').click();
+ assert.equal(h.state.loadout.size,6);assert.equal(h.state.once,true);assert.equal(doc.root.querySelectorAll('.sbd-chip').length,6);
+ h.stop();
 }));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

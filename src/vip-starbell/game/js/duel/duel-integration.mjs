@@ -74,10 +74,13 @@ export const FINALE_FOES=Object.freeze({
  "finale:B-02":Object.freeze({name:["虚假的回声","The false echoes"],hp:420}),
  "finale:B-03":Object.freeze({name:["噬忆兽","Memory Devourer"],hp:480})
 });
+export const ECHO_FINALE="finale:B-03";
+export const isEchoFinale=plan=>plan?.kind==="finale"&&plan.key===ECHO_FINALE;
 export function planDuel(b,S){
  if(!b)return null;
  if(b.resonanceFinale){const id=String(b.resonanceFinale.id||""),foe=FINALE_FOES[id];if(!foe)return null;
-  return {kind:"finale",region:"finale",key:id,tier:3,foe:{name:[...foe.name],hp:foe.hp}};}
+  // The last fight is the ending callback: every earned tone answers once (ring-back opts.once, cap lifted).
+  return {kind:"finale",region:"finale",key:id,tier:3,foe:{name:[...foe.name],hp:foe.hp},...(id===ECHO_FINALE?{echo:true}:{})};}
  const d=duelState(S)||{won:{},bells:{}};
  const guardian=!!(b.libraryEncounter||b.forgeState||b.storyBoss);
  const region=String(b.libraryEncounter?.region||b.regionalCombat?.region||b._analyticsRegion||"yard");
@@ -186,9 +189,12 @@ export function watchMenu(doc,ctl,onLeave){
 export function loadout(){const B=globalThis.StarbellBellTones,eq=B?.equipped?.();return Array.isArray(eq)?eq.slice(0,Math.max(2,Number(B?.slots?.())||2)):[];}
 // The two-slot bell setup card before a story duel (ring-back.mjs opts.setup). Picks go through bell-tones
 // toggle(), so they save and come back pre-selected next time. No owned tone (or no tones module): no card.
+// The finale's last fight gets the echo card instead: every owned tone, listed, no choices.
 export function setupFor(plan,tones,S){
- if(!plan||plan.kind==="opening"||!tones||typeof tones.owned!=="function"||typeof tones.toggle!=="function")return null;
+ if(!plan||plan.kind==="opening"||!tones||typeof tones.owned!=="function")return null;
  const own=tones.owned(S);if(!Array.isArray(own)||!own.length)return null;
+ if(isEchoFinale(plan))return {echo:true,tones:[...own]};
+ if(typeof tones.toggle!=="function")return null;
  return {slots:Number(tones.slots?.(S))||2,tones:[...own],picked:()=>[...(tones.equipped?.(S)||[])],toggle:id=>tones.toggle(id,S)};
 }
 
@@ -210,7 +216,9 @@ export async function runBattleDuel(game,b,deps){
   deps.later?deps.later(()=>live(false),160):live(false);
  };
  let setup=null;try{setup=deps.setup?.(plan,S)||null;}catch(e){console.warn("Ring Back bell setup skipped",e);}
- try{ctl=b.__duelCtl=engine.startDuel({host:deps.host(),foe:plan.foe,tier:plan.tier,region:plan.region,loadout:deps.loadout?.()||[],setup,onEnd});}
+ const echo=isEchoFinale(plan),tones=echo?(setup?.echo?[...setup.tones]:[]):(deps.loadout?.()||[]);
+ const extra=echo?{toneCap:6,once:true}:{};
+ try{ctl=b.__duelCtl=engine.startDuel({host:deps.host(),foe:plan.foe,tier:plan.tier,region:plan.region,loadout:tones,setup,...extra,onEnd});}
  catch(e){console.error("Ring Back duel failed to start; playing the arena fight",e);return bail();}
  // Leave through the Menu: stop the duel, then end the real battle the way the classic 撤退 button does.
  const leave=()=>{if(ended)return;ended=true;unwatch();try{ctl?.stop?.();}catch{}
