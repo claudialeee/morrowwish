@@ -374,7 +374,7 @@ function hud(){
   else if(r.intro>0)msg=r.introText();
   else if(r.placeNote>0)msg=tr(l.placeNow,{p:l.places[r.place]})+' '+l.placeRule[r.place];
   else{let u=null;for(const f of r.fish)if(f.sulk<=0&&f.hunger>=f.sp.peck&&(!u||f.hunger-f.sp.peck>u.hunger-u.sp.peck))u=f;
-   if(u){msg=tr(l.coachUrgent,{f:l.foods[u.type]});urgent=true;}else if(r.stock<=3)msg=r.noRefill?l.gFoodLow:l.coachLow;}
+   if(u){msg=tr(l.coachUrgent,{f:l.foods[u.type]});urgent=true;}else if(r.stock<=3)msg=r.noRefill?(r.stock<=0?l.gFoodOut:l.gFoodLow):l.coachLow;}
  }
  const coach=$('coach');if(coach.textContent!==msg)coach.textContent=msg;coach.classList.toggle('urgent',urgent);
  fireHooks('hud',r);
@@ -714,6 +714,51 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
   ['艾薇','港口画家','艾薇拿起画笔：“大家别动哦！”','艾薇合上画本：“那改天吧。”']]});
 Object.assign(T.en,{gBudget:'needs {k} · {s} spare',gBudgetShort:'needs {k} · short {n}',gBudgetN:'{s} spare',gBudgetShortN:'short {n}'});
 Object.assign(T.zh,{gBudget:'还要 {k} 口 · 富余 {s}',gBudgetShort:'还要 {k} 口 · 差 {n}',gBudgetN:'富余 {s}',gBudgetShortN:'差 {n}'});
+// Story (light): why each day's visitor wants these fish (map card, one line per day), a second-visit reaction (result card,
+// per visitor: [win, lose]) and the food-0 hint. Kept apart from the string tables above so it merges cleanly.
+Object.assign(T.en,{gStory:[
+  'Mina’s class is starting a fish corner and needs two oranges.',
+  'Mr Hale wants some company on the long night watch.',
+  'Granny Pearl saw a rare orange once as a girl, and never forgot it.',
+  'Teo’s ferry tank cracked, and the passengers miss their fish.',
+  'Lin’s café window needs fish, and water clear enough to show them.',
+  'Ivy is painting the harbour and needs a rare green to finish it.',
+  'Mina’s class loved the last ones. Now every desk wants a fish.',
+  'Granny Pearl’s grandson is visiting; she wants a rare pink for him.',
+  'A storm is coming. Mr Hale wants a full tank before the long nights.',
+  'Teo has a new ferry tank, and a wedding party on board tomorrow.',
+  'Lin is opening a second café and needs a whole window of fish.',
+  'Ivy’s harbour painting goes on show tonight. The fish are the stars.'],
+ gVisitors2:[['Mina hugs the tank: “Now everyone gets a fish!”','Mina nods bravely: “My class can wait one more day.”'],
+  ['Mr Hale lights the lamp: “They’ll keep me company all winter.”','Mr Hale pulls on his coat: “Bring them before the storm, then.”'],
+  ['Granny Pearl laughs: “Wait till my grandson sees this!”','Granny Pearl winks: “He’s staying all week. Try again.”'],
+  ['Teo rings the ship’s bell: “Best tank on the water!”','Teo checks his watch: “The wedding sails at noon. One more try?”'],
+  ['Lin claps: “Two cafés, two windows, both full!”','Lin shrugs: “The new café can open a little later.”'],
+  ['Ivy signs the painting: “Now it’s finished.”','Ivy sets down her brush: “The show can wait for the right fish.”']],
+ gFoodOut:'Out of food.'});
+Object.assign(T.zh,{gStory:[
+  '小米班上要办个鱼角，还缺两条橙鱼。',
+  '海叔守夜的时间长，想有几条鱼作伴。',
+  '珍珠奶奶小时候见过一条稀有橙鱼，一直记着。',
+  '阿涛船上的鱼缸裂了，乘客们都想念那些鱼。',
+  '林姐的咖啡馆橱窗要摆鱼，水还得够清。',
+  '艾薇在画港口，就差一条稀有绿鱼。',
+  '上次的鱼大受欢迎，这回每张课桌都想要一条。',
+  '珍珠奶奶的孙子要来，她想给他看稀有粉鱼。',
+  '风暴要来了，海叔想在长夜前把鱼缸养满。',
+  '阿涛换了新鱼缸，明天船上还有一场婚礼。',
+  '林姐要开第二家咖啡馆，整面橱窗都要摆鱼。',
+  '艾薇的港口画今晚展出，鱼才是主角。'],
+ gVisitors2:[['小米抱着鱼缸：“这下每个人都有鱼了！”','小米用力点头：“同学们可以再等一天。”'],
+  ['海叔点亮了灯：“这个冬天有它们陪着了。”','海叔披上外套：“那就赶在风暴前送来吧。”'],
+  ['珍珠奶奶笑出了声：“等我孙子看到就好了！”','珍珠奶奶眨眨眼：“他要住一整周呢，再试试。”'],
+  ['阿涛敲响船钟：“整片海上最好的鱼缸！”','阿涛看了看表：“婚船中午才开，再试一次？”'],
+  ['林姐拍手：“两家店的橱窗都满了！”','林姐耸耸肩：“新店晚几天开也行。”'],
+  ['艾薇在画上签了名：“这下画完了。”','艾薇放下画笔：“画展可以等对的鱼。”']],
+ gFoodOut:'鱼食用完了。'});
+// A visitor's second visit (days 7-12) gets its own reaction.
+const gReact=(cfg,index,won)=>{const l=L(),again=G_DAYS.findIndex(d=>d.visitor===cfg.visitor)<index,v=again?l.gVisitors2[cfg.visitor]:null,v1=gVisitor(cfg);
+ return won?(v?v[0]:v1[2]):(v?v[1]:v1[3]);};
 function growData(){
  let g=save.x.grow;if(!g||typeof g!=='object'||Array.isArray(g))g={};
  const d=Array.isArray(g.days)?g.days:[],days=Array.from({length:GROW_DAYS_N},(_,i)=>Math.min(3,fin(d[i])));
@@ -853,7 +898,7 @@ const growResultScreen={guard:true,grow:true,render(){
  acts.push(h('button',{class:canNext?'ghost':'play',type:'button',id:'growRetry',on:()=>startGrow(r.index)},l.btnRetry),h('button',{class:'ghost',type:'button',id:'growToMap',on:()=>show(growMapScreen)},l.btnMap));
  overlay.replaceChildren(h('div',{class:'card g-result'},
   h('div',{class:'kicker'},l.gTitle+' · '+tr(l.day,{d:r.index+1})+' · '+l.places[cfg.place]),h('h2',{tabindex:'-1'},title),
-  h('p',{class:'g-react'},r.stars>0?v[2]:v[3]),
+  h('p',{class:'g-react'},gReact(cfg,r.index,r.stars>0)),
   h('div',{class:'stars'},tr(l.gStarsOf,{n:r.stars})),
   r.why?h('p',{class:'small g-why'},r.why):null,
   h('div',{class:'actions'},...acts),
@@ -877,6 +922,7 @@ const growMapScreen={grow:true,render(){
  overlay.replaceChildren(h('div',{class:'card g-map'},
   h('div',{class:'kicker'},l.gKicker),h('h2',{},l.gTitle),h('p',{class:'g-lead'},l.gLead),
   h('p',{class:'small g-next'},tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · '+tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)})),
+  h('p',{class:'small g-story'},l.gStory[n]),
   cfg.twist?h('p',{class:'small g-twist'},gTwistText(cfg)):null,
   h('div',{class:'actions'},h('button',{class:'play',id:'growStart',type:'button',on:()=>startGrow(n)},tr(l.gPlay,{d:n+1}))),
   h('div',{class:'map'},...[0,1,2,3].map(p=>{const gate=G_GATE[p],short=g.album.length<gate;return h('div',{class:'place'},h('h3',{},l.places[p]),
