@@ -34,18 +34,18 @@ function enter(){attempts++;window.__MWMiniActive=true;document.documentElement.
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;document.documentElement.classList.remove("fd-running");const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";
-const finalScore=Math.floor(score),played=id==="flip-dash"&&window.mwFlipRun?window.mwFlipRun.seconds:seconds;paintResult=()=>{const resultZh=language()==="zh",score=finalScore;
-extras.querySelector("#lab-meta").textContent=resultZh
+const finalScore=Math.floor(score),lvl=window.__fdModeName?.()==="levels",played=id==="flip-dash"&&window.mwFlipRun?window.mwFlipRun.seconds:seconds;paintResult=()=>{const resultZh=language()==="zh",score=finalScore;
+extras.querySelector("#lab-meta").textContent=lvl?(resultZh?played+" 秒":played+"s PLAYED"):resultZh
  ?played+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"本局挑战")
  :played+"s PLAYED  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):"TODAY'S CHALLENGE");
 if(!resultZh){
  document.getElementById("overlay-kicker").textContent=w?"LEVEL COMPLETE":"GAME OVER";
- overTitle.textContent=w?"Nice work!":"One more try?";overDesc.textContent=msg+"  •  Score: "+score;
+ overTitle.textContent=w?"Nice work!":"One more try?";overDesc.textContent=lvl?msg:msg+"  •  Score: "+score;
 }else{
  document.getElementById("overlay-kicker").textContent=w?"挑战完成":"本局结束";
  overTitle.textContent=w?"漂亮！":id==="parcel-panic"?"快递分拣结束":"再挑战一次？";
  const fr=window.mwFlipRun;
- overDesc.textContent=id==="parcel-panic"?"成功送达 "+(window.mwMiniDelivered||0)+" 件 · 得分 "+Math.floor(score):(id==="flip-dash"&&fr?"抵达第 "+fr.sector+" 区「"+fr.cnName+"」· 得分 "+score:"坚持 "+seconds+" 秒 · 得分 "+score);
+ overDesc.textContent=lvl?msg:id==="parcel-panic"?"成功送达 "+(window.mwMiniDelivered||0)+" 件 · 得分 "+Math.floor(score):(id==="flip-dash"&&fr?"抵达第 "+fr.sector+" 区「"+fr.cnName+"」· 得分 "+score:"坚持 "+seconds+" 秒 · 得分 "+score);
 }
 replay.textContent=resultZh?(w&&nextLevel?"下一关":"↻ 再玩一次"):(w&&nextLevel?"NEXT LEVEL":"↻ RETRY INSTANTLY");};paintResult();replay.onclick=()=>{event("instant_replay");if(w&&nextLevel){goBtn.onclick?.();enter();}else start();};burst(480,225,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
 window.addEventListener("keydown",e=>{if(!running&&!extras.hidden&&(e.key===" "||e.key==="Enter")&&e.target?.tagName!=="BUTTON"){e.preventDefault();replay.click();}});
@@ -253,6 +253,246 @@ draw(){
   txt(SW/2,by+4,s.name,36,"#ffffff");txt(SW/2,by+40,L("BONUS +","奖励 +")+banner.bonus,16,"#cfe9ff");}c.globalAlpha=1;}
 }
 };};
+// VIP gravity core (levels): runner colour schemes, every colour taken from the public Flip Dash art
+// (public/upgrade.js): the public runner, the gold star, the pink block and the upright lane/status palette.
+// need = total stars (best per level, all levels) that unlock the scheme. glowP is the upright glow (public draws
+// the upright runner glow at 55 alpha).
+const FDGRAVITY_SKINS=[
+ {id:"default",name:{en:"CYAN",cn:"青色"},body:"#70fff0",glow:"#4ce8fd66",glowP:"#4ce8fd55",eye:"#142c51",trail:"#65d9ff",need:0},
+ {id:"gold",name:{en:"GOLD",cn:"金色"},body:"#ffce65",glow:"#ffe88a44",glowP:"#ffe88a44",eye:"#4c163d",trail:"#fff1ae",need:10},
+ {id:"pink",name:{en:"PINK",cn:"粉色"},body:"#fe7297",glow:"#fb648850",glowP:"#fb648845",eye:"#4c163d",trail:"#ffb6c8",need:22},
+ {id:"lilac",name:{en:"LILAC",cn:"淡紫"},body:"#ffffff",glow:"#cbb7df66",glowP:"#cbb7df66",eye:"#352c63",trail:"#e0faff",need:36}];
+G["flip-dash-levels"]=()=>{
+// True gravity flip over hand-made levels (window.FD_LEVELS, vip-levels.js). The runner falls toward the floor or
+// the ceiling; a tap flips gravity. Physics run in fixed 1/60 s steps through a pure step() that
+// scripts/check-flip-dash-levels.mjs reuses for its solver, so the solver proves exactly what the game plays.
+// Draws only public templates (backdrop, rail, rail dash, pink block, gold star, runner + trail), the #304 laser,
+// shield pickup and ring, the classic HUD bar, and text.
+const L=(en,cn)=>language()==="zh"?cn:en;
+const PX=225,PXP=210,FLOOR=410,CEIL=126,R=22,GRAV=2600,VMAX=950,FLIPK=.35,HIT=19,LHIT=18,STAR_R=36,SHIELD_R=39,
+ EDGE=10,PH=7.5,BOOST_T=1.2,INVULN=.6,STEP=1/60,BLOCK_W=27,BLOCK_H=43;
+const hub=()=>window.FDVIP,emit=(name,data)=>hub()?.emit?.(name,data);
+// Fallback levels: used only while window.FD_LEVELS is empty, so the mode always has something to play.
+const DEMO=[
+ {id:"D01",name:{en:"DEMO: FIRST FLIP",cn:"演示：第一次翻转"},speed:320,timeLimit:31.2,length:10400,boss:false,objects:[
+  {t:"text",x:760,y:268,en:"TAP TO FLIP GRAVITY",cn:"点击翻转重力"},
+  {t:"block",x:1400,y:410},{t:"star",x:1750,y:126},{t:"block",x:2150,y:126},
+  {t:"text",x:2500,y:268,en:"FLIP TWICE TO HANG IN THE AIR",cn:"连点两次，悬在空中"},
+  {t:"wall",x:3000,from:"floor",n:1},{t:"wall",x:3000,from:"ceil",n:1},{t:"star",x:3000,y:268},
+  {t:"text",x:3500,y:268,en:"RIDE THE RAIL TO BOOST",cn:"贴着轨道冲刺加速"},
+  {t:"boost",x:3800,w:600},{t:"star",x:4300,y:410},
+  {t:"plat",x:5300,y:268,w:420,dy:0,period:0},{t:"block",x:5520,y:410},{t:"block",x:5520,y:126},{t:"star",x:5520,y:238},
+  {t:"laser",x:6500,w:30,y0:104,y1:268,on:.9,off:1.1,phase:0},{t:"laser",x:6500,w:30,y0:268,y1:432,on:.9,off:1.1,phase:1},
+  {t:"shield",x:7200,y:410},{t:"star",x:7200,y:126},
+  {t:"laser",x:7900,w:40,y0:290,y1:432,on:1,off:0,phase:0},
+  {t:"laser",x:8600,w:40,y0:104,y1:200,on:1,off:0,phase:0},{t:"laser",x:8600,w:40,y0:336,y1:432,on:1,off:0,phase:0},
+  {t:"star",x:9300,y:410}]},
+ {id:"D02",name:{en:"DEMO: LASER BOSS",cn:"演示：激光首领"},speed:340,timeLimit:31.6,length:11000,boss:true,objects:[
+  {t:"text",x:800,y:268,en:"LASER BOSS AHEAD",cn:"前方激光首领"},
+  {t:"block",x:1500,y:126},{t:"star",x:1500,y:410},
+  {t:"plat",x:2200,y:268,w:500,dy:60,period:2.4},{t:"block",x:2450,y:410},{t:"star",x:2450,y:126},
+  {t:"boost",x:3200,w:500},
+  {t:"boss",x:4300,n:6},
+  {t:"laser",x:4700,w:40,y0:260,y1:432,on:1,off:0,phase:0},{t:"star",x:4700,y:126},
+  {t:"laser",x:5400,w:40,y0:104,y1:276,on:1,off:0,phase:0},
+  {t:"laser",x:6100,w:30,y0:104,y1:268,on:.8,off:1,phase:.3},{t:"laser",x:6100,w:30,y0:268,y1:432,on:.8,off:1,phase:1.2},
+  {t:"laser",x:6800,w:40,y0:104,y1:200,on:1,off:0,phase:0},{t:"laser",x:6800,w:40,y0:336,y1:432,on:1,off:0,phase:0},
+  {t:"star",x:6800,y:268},
+  {t:"shield",x:7700,y:126},{t:"block",x:8300,y:410},{t:"star",x:8300,y:126},
+  {t:"wall",x:9200,from:"floor",n:1},{t:"wall",x:9200,from:"ceil",n:1},{t:"star",x:9200,y:268}]}];
+const levels=()=>{const a=window.FD_LEVELS;return Array.isArray(a)&&a.length?a:DEMO;};
+const num=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;
+const byX=(a,b)=>a.x-b.x;
+// The level as collision geometry (world x, landscape y), each kind sorted by x.
+function prep(lv){
+ const W={lv,speed:Math.max(60,num(lv.speed,320)),length:Math.max(200,num(lv.length,9600)),limit:num(lv.timeLimit,0),
+  blocks:[],plats:[],stars:[],shields:[],lasers:[],boosts:[],texts:[],bosses:[],maxW:{plats:0,lasers:0,boosts:0}};
+ for(const o of Array.isArray(lv.objects)?lv.objects:[]){
+  if(!o||typeof o.t!=="string")continue;const x=num(o.x,0);
+  if(o.t==="block")W.blocks.push({x,y:num(o.y,FLOOR)});
+  else if(o.t==="wall"){const n=Math.max(1,Math.min(4,Math.floor(num(o.n,1))));for(let i=0;i<n;i++)W.blocks.push({x,y:o.from==="ceil"?CEIL+i*86:FLOOR-i*86});}
+  else if(o.t==="plat")W.plats.push({x,y:num(o.y,268),w:Math.max(20,num(o.w,200)),dy:Math.max(0,num(o.dy,0)),period:Math.max(0,num(o.period,0))});
+  else if(o.t==="star")W.stars.push({x,y:num(o.y,FLOOR)});
+  else if(o.t==="shield")W.shields.push({x,y:num(o.y,FLOOR)});
+  else if(o.t==="laser")W.lasers.push({x,w:Math.max(8,num(o.w,30)),y0:num(o.y0,104),y1:num(o.y1,432),on:Math.max(0,num(o.on,1)),off:Math.max(0,num(o.off,0)),phase:num(o.phase,0)});
+  else if(o.t==="boost")W.boosts.push({x,w:Math.max(20,num(o.w,400))});
+  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||"")});
+  else if(o.t==="boss")W.bosses.push({x,n:Math.max(1,Math.floor(num(o.n,1)))});
+ }
+ for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts","bosses"])W[k].sort(byX);
+ for(const k of ["plats","lasers","boosts"])W.maxW[k]=W[k].reduce((m,o)=>Math.max(m,o.w),0);
+ // A boss counts the n laser gates at or after its marker.
+ for(const b of W.bosses){b.gates=W.lasers.filter(l=>l.x>=b.x).slice(0,b.n);b.n=b.gates.length||b.n;}
+ return W;}
+function fresh(W){return{t:0,dist:0,y:FLOOR,vy:0,dir:1,g:"f",boostT:0,shield:0,invuln:0,sg:W.stars.map(()=>0),hg:W.shields.map(()=>0),
+ got:0,shieldTouched:false,dead:"",cleared:false,flips:0,ba:-1,bl:0,bd:0};}
+function clone(S){return{...S,sg:S.sg.slice(),hg:S.hg.slice()};}
+// First index whose x is at least v (arrays are sorted by x).
+function lower(a,v){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m].x<v)lo=m+1;else hi=m;}return lo;}
+const platY=(p,t)=>p.dy>0&&p.period>0?p.y+p.dy*Math.sin(t*TAU/p.period):p.y;
+// Laser cycle: "off" s warning, then "on" s firing; phase shifts it. off=0 (or on=0) is always firing.
+function laserPhase(l,t){if(!(l.off>0)||!(l.on>0))return{fire:true,left:0};const T=l.on+l.off,u=((t+l.phase)%T+T)%T;return u<l.off?{fire:false,left:(l.off-u)/l.off}:{fire:true,left:0};}
+function rectGap(cx,cy,x0,y0,x1,y1){const dx=Math.max(x0-cx,0,cx-x1),dy=Math.max(y0-cy,0,cy-y1);return Math.hypot(dx,dy);}
+function hurt(S,cause,ev){if(S.invuln>0)return;if(S.shield){S.shield=0;S.invuln=INVULN;if(ev)ev.push("saved");return;}S.dead=cause;if(ev)ev.push("die");}
+// One fixed step of the whole simulation. ev (optional) collects what happened, for effects and sound.
+function step(S,W,dt,flip,ev){
+ if(S.dead||S.cleared)return;
+ if(flip){S.dir=-S.dir;S.vy*=FLIPK;S.g="";S.flips++;if(ev)ev.push("flip");}
+ const t0=S.t,t1=S.t+dt;S.t=t1;S.invuln=Math.max(0,S.invuln-dt);S.boostT=Math.max(0,S.boostT-dt);
+ S.dist+=W.speed*(S.boostT>0?2:1)*dt;const RX=PX+S.dist,prevY=S.y;
+ // Standing on a platform: follow it while it is under (or over) the runner, else fall.
+ if(typeof S.g==="number"){const p=W.plats[S.g];
+  if(p&&RX>=p.x-EDGE&&RX<=p.x+p.w+EDGE){const c=platY(p,t1);S.y=S.dir>0?c-PH-R:c+PH+R;S.vy=0;}else S.g="";}
+ if(S.g==="f"){S.y=FLOOR;S.vy=0;}else if(S.g==="c"){S.y=CEIL;S.vy=0;}
+ else if(S.g===""){
+  S.vy=Math.max(-VMAX,Math.min(VMAX,S.vy+GRAV*S.dir*dt));S.y+=S.vy*dt;
+  for(let i=lower(W.plats,RX-EDGE-W.maxW.plats);i<W.plats.length;i++){const p=W.plats[i];if(p.x-EDGE>RX)break;if(RX>p.x+p.w+EDGE)continue;
+   const c0=platY(p,t0),c1=platY(p,t1),top0=c0-PH,top1=c1-PH,bot0=c0+PH,bot1=c1+PH;
+   const fromAbove=prevY+R<=top0+1&&S.y+R>top1,fromBelow=prevY-R>=bot0-1&&S.y-R<bot1;
+   if(fromAbove||(!fromBelow&&Math.abs(S.y-c1)<R+PH&&S.y<c1)){S.y=top1-R;if(S.vy>0)S.vy=0;if(S.dir>0){S.g=i;S.vy=0;if(ev)ev.push("land");}}
+   else if(fromBelow||Math.abs(S.y-c1)<R+PH){S.y=bot1+R;if(S.vy<0)S.vy=0;if(S.dir<0){S.g=i;S.vy=0;if(ev)ev.push("land");}}
+  }
+ }
+ if(S.y>=FLOOR){S.y=FLOOR;if(S.vy>0)S.vy=0;if(S.dir>0&&S.g===""){S.g="f";if(ev)ev.push("land");}}
+ if(S.y<=CEIL){S.y=CEIL;if(S.vy<0)S.vy=0;if(S.dir<0&&S.g===""){S.g="c";if(ev)ev.push("land");}}
+ const y=S.y;
+ // Boost: touching the floor or the ceiling over a boost stretch doubles speed for 1.2 s.
+ if(S.g==="f"||S.g==="c")for(let i=lower(W.boosts,RX-W.maxW.boosts);i<W.boosts.length;i++){const b=W.boosts[i];if(b.x>RX)break;
+  if(RX<=b.x+b.w){if(S.boostT<=0&&ev)ev.push("boost");S.boostT=BOOST_T;break;}}
+ for(let i=lower(W.stars,RX-STAR_R);i<W.stars.length;i++){const s=W.stars[i];if(s.x>RX+STAR_R)break;
+  if(!S.sg[i]&&Math.hypot(RX-s.x,y-s.y)<STAR_R){S.sg[i]=1;S.got++;if(ev)ev.push("star");}}
+ for(let i=lower(W.shields,RX-SHIELD_R);i<W.shields.length;i++){const s=W.shields[i];if(s.x>RX+SHIELD_R)break;
+  if(!S.hg[i]&&Math.hypot(RX-s.x,y-s.y)<SHIELD_R){S.hg[i]=1;S.shieldTouched=true;S.shield=1;if(ev)ev.push("shield");}}
+ for(let i=lower(W.blocks,RX-BLOCK_W-HIT);i<W.blocks.length;i++){const b=W.blocks[i];if(b.x-BLOCK_W-HIT>RX)break;
+  if(rectGap(RX,y,b.x-BLOCK_W,b.y-BLOCK_H,b.x+BLOCK_W,b.y+BLOCK_H)<HIT){hurt(S,"block",ev);if(S.dead)return;}}
+ for(let i=lower(W.lasers,RX-LHIT-W.maxW.lasers);i<W.lasers.length;i++){const l=W.lasers[i];if(l.x-LHIT>RX)break;
+  if(RX<=l.x+l.w+LHIT&&laserPhase(l,t1).fire&&rectGap(RX,y,l.x,l.y0,l.x+l.w,l.y1)<LHIT){hurt(S,"laser",ev);if(S.dead)return;}}
+ // Boss stretch: it starts at its marker and counts down as the runner passes its gates.
+ for(let i=0;i<W.bosses.length;i++){const b=W.bosses[i];if(S.bd&(1<<i)||RX<b.x)continue;
+  const left=b.n-b.gates.filter(l=>l.x+l.w<RX).length;
+  if(S.ba!==i){S.ba=i;S.bl=left;if(ev)ev.push("boss");}else if(left<S.bl){S.bl=left;if(ev)ev.push("gate");}
+  if(left<=0){S.bd|=1<<i;S.ba=-1;S.bl=0;if(ev)ev.push("boss-clear");}}
+ if(S.dist>=W.length){S.cleared=true;if(ev)ev.push("finish");}
+}
+// Stars of a run: all stars, no shield touched, time limit; earned only by clearing.
+const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,S.t<=W.limit+1e-9?1:0]:[0,0,0];
+let W=null,S=null,idx=0,lastIdx=-1,lastWant=null,acc=0,pending=0,ended=false,toast=null,ev=[];
+function skin(){const s=hub()?.skin?.(),id=s&&typeof s==="object"?s.id:s;
+ return FDGRAVITY_SKINS.find(k=>k.id===id)||(s&&typeof s==="object"&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye))||FDGRAVITY_SKINS[0];}
+const nameOf=()=>W?L(W.lv.name?.en||W.lv.id||"LEVEL",W.lv.name?.cn||W.lv.name?.en||W.lv.id||"关卡"):"";
+const stars3=a=>a.map(v=>v?"★":"☆").join("");
+function status(){if(!S)return;info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+S.t.toFixed(1)+"s",
+ "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+S.t.toFixed(1)+" 秒"));}
+window.addEventListener("morrowwish-language-change",()=>{if(!running&&S)status();});
+function say(en,cn){toast={en,cn,life:1.4};}
+// Effects: the shared burst / winEffect / flash / shake, tone and vibrate, as the classic VIP game uses them.
+function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,y=S.y;
+ for(const e of list){
+  if(e==="flip"){burst(223,y,"#76eaff",8);shake=4;vibrate(9);tone(S.dir<0?590:465);}
+  else if(e==="star"){combo=S.got%3;winEffect(HXe,y);}
+  else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say("SHIELD READY · STAR 2 LOST","护盾就绪 · 失去第 2 颗星");}
+  else if(e==="saved"){flash=.8;shake=8;burst(HXe,y,"#8fe3ff",24);tone(820);vibrate(25);say("SHIELD SAVED YOU","护盾抵挡！");}
+  else if(e==="boost"){tone(1040);vibrate(12);say("BOOST x2","加速 x2");}
+  else if(e==="boss"){flash=Math.max(flash,.5);tone(660);say("LASER BOSS","激光首领");}
+  else if(e==="gate")tone(880);
+  else if(e==="boss-clear"){burst(480,268,"#ffe38a",30);flash=Math.max(flash,.5);tone(990);say("BOSS CLEARED","首领击破！");}
+  else if(e==="die"){shake=11;flash=1;}
+ }}
+function end(){if(ended)return;ended=true;const stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
+ emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:Math.round(S.t*100)/100,stars});
+ if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
+  finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars)+" · "+S.t.toFixed(1)+"s","第 "+(idx+1)+" 关通过 · "+stars3(stars)+" · "+S.t.toFixed(1)+" 秒"),next);}
+ else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
+window.__flipDashLevels={get state(){if(!S)return null;const RX=PX+S.dist,view=[];
+  for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts"])for(let i=0;i<W[k].length;i++){const o=W[k][i],w=o.w||0;
+   if(o.x+w<RX-PX-80||o.x>RX+900)continue;const v={t:k==="blocks"?"block":k.slice(0,-1),x:o.x,sx:o.x-RX+PX,y:o.y};
+   if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
+   else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
+  return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
+   shieldTouched:S.shieldTouched,shield:S.shield,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,
+   ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,objectsView:view};},
+ skins:FDGRAVITY_SKINS,levels,demo:DEMO,
+ // The pure simulation, for the solver and tests (scripts/check-flip-dash-levels.mjs).
+ sim:{prep,fresh,clone,step,starsOf,laserPhase,platY,STEP,PX,PXP,FLOOR,CEIL,R,GRAV,VMAX,FLIPK,HIT,LHIT,STAR_R,SHIELD_R,BOOST_T,BLOCK_W,BLOCK_H,PH}};
+function flipNow(){if(running&&S&&!ended)pending=Math.min(2,pending+1);}
+return{init(l){
+ const all=levels(),want=Math.max(0,Math.floor(num(hub()?.levelStart?.(),0)));
+ // NEXT LEVEL (l>1) plays the one after the last; a new start (l=1) plays the chosen level, or replays the last one
+ // played (RETRY) while the choice has not changed.
+ idx=l>1&&lastIdx>=0?lastIdx+1:want===lastWant&&lastIdx>=0?lastIdx:want;lastWant=want;
+ idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
+ W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;
+ status();
+},
+tick(dt){
+ if(!S||ended)return;acc+=dt;
+ while(acc>=STEP-1e-9&&!ended){acc-=STEP;const f=pending>0;if(f)pending--;ev.length=0;step(S,W,STEP,f,ev);effects(ev);if(S.dead||S.cleared)end();}
+ if(toast){toast.life-=dt;if(toast.life<=0)toast=null;}
+ status();
+},
+down(){flipNow();},key(k){if([" ","ArrowUp","ArrowDown"].includes(k))flipNow();},
+draw(){
+ if(!S)return;
+ const P=typeof portrait!=="undefined"&&portrait,sec=S.t,lx=145,rx=395,RX=PX+S.dist,HX=P?PXP:PX,sk=skin();
+ // Screen position of a world point: sideways (x, y); upright the lateral height maps to X, the track to Y.
+ const sxOf=x=>x-RX+HX,mapX=y=>lx+(y-126)*(rx-lx)/284;
+ const at=(x,y)=>P?[mapX(y),960-sxOf(x)]:[sxOf(x),y];
+ const on=(x,w=0)=>{const s=sxOf(x);return s+w>-90&&s<1050;};
+ // Backdrop exactly as public/upgrade.js draws it.
+ if(P){const g=c.createLinearGradient(0,0,0,960);g.addColorStop(0,"#352c63");g.addColorStop(1,"#7a5688");c.fillStyle=g;c.fillRect(0,0,540,960);glow(270,482,370,"#c7a9ef23");}
+ else{bg("#101137","#202d5b");glow(490,265,320,"#676eff22");}
+ if(P){for(const x of [lx,rx]){box(x-57,91,114,794,x===lx?"#d18bb725":"#7bbde425",18,"#cbb7df66");
+  for(let i=0;i<15;i++){const y=120+((i*55+sec*155)%755+755)%755;line(x-42,y,x+42,y,"#ffffff1b",2);}}}
+ else{box(0,77,960,15,"#79ecff",6);box(0,455,960,15,"#79ecff",6);
+  for(let i=0;i<17;i++){const x=(i*88-sec*140%1000+1000)%1000;line(x,97,x+40,97,"#85e9ff35",4);line(x,450,x+40,450,"#85e9ff35",4);}}
+ // Boost stretches: the public rail dashes, set close together over the stretch, with a text label.
+ for(const b of W.boosts){if(!on(b.x,b.w))continue;
+  for(let x=b.x;x<b.x+b.w-20;x+=60){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);line(X1,Y,X1,Y-40,"#85e9ff35",4);line(X2,Y,X2,Y-40,"#85e9ff35",4);}
+   else{const s=sxOf(x);line(s,97,s+40,97,"#85e9ff35",4);line(s,450,s+40,450,"#85e9ff35",4);}}
+  const [bx,by]=at(b.x+b.w/2,P?268:112);if(!P||by>130&&by<880)txt(bx,by,L("BOOST","加速"),16,"#e0faff");}
+ // Platforms: a public rail segment (moving ones bob up and down).
+ for(const p of W.plats){if(!on(p.x,p.w))continue;const yc=platY(p,sec);
+  if(P){const [X,Y]=at(p.x,yc);box(X-PH,Y-p.w,15,p.w,"#79ecff",6);}else box(sxOf(p.x),yc-PH,p.w,15,"#79ecff",6);}
+ // Laser gates: the #304 beam (warning pulse, then firing), across the gate's heights.
+ for(const l of W.lasers){if(!on(l.x,l.w))continue;const ph=laserPhase(l,sec),s=sxOf(l.x);
+  const [X0,Y0]=at(l.x,l.y0),[X1]=at(l.x,l.y1),Yb=Y0-l.w,mid=(l.y0+l.y1)/2,[MX]=at(l.x,mid),MY=Y0-l.w/2;
+  c.save();
+  if(ph.fire){c.globalAlpha=.88;if(P){box(X0,Yb,X1-X0,l.w,"#ff4f74",20);box(X0,MY-9,X1-X0,18,"#fff0f4",9);}else{box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);box(s+l.w/2-8,l.y0,16,l.y1-l.y0,"#fff0f4",8);}}
+  else{c.globalAlpha=.22+.2*Math.abs(Math.sin(sec*14));
+   if(P)box(X0,Yb,X1-X0,l.w,"#ff4f74",20);else box(s,l.y0,l.w,l.y1-l.y0,"#ff4f74",20);
+   c.globalAlpha=1;
+   if(P){txt(MX,MY,"!",34,"#ffe1e8");box(MX-40,MY+22,80*ph.left,6,"#ffd0dc",3);}
+   else{txt(s+l.w/2,mid,"!",36,"#ffe1e8");box(s+l.w/2-40,mid+30,80*ph.left,6,"#ffd0dc",3);}}
+  c.restore();}
+ for(const o of W.blocks){if(!on(o.x))continue;const [x,y]=at(o.x,o.y);if(P){glow(x,y,58,"#fb648845");box(x-34,y-32,68,64,"#fe7297",10,"#ffb6c8");txt(x,y,"✦",28,"#4c163d");}
+  else{glow(x,y,61,"#fb648850");box(x-27,y-43,54,86,"#fe7297",12,"#ffb6c8");txt(x,y,"✦",24,"#4c163d");}}
+ for(let i=0;i<W.stars.length;i++){const s=W.stars[i];if(S.sg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);if(P){glow(x,y,32,"#ffe88a44");circ(x,y,15,"#ffce65");}else{glow(x,y,34,"#ffe88a44");circ(x,y,14,"#ffce65");}txt(x,y,"✧",24,"#fff");}
+ for(let i=0;i<W.shields.length;i++){const s=W.shields[i];if(S.hg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);glow(x,y,40,"#8fe3ff55");c.lineWidth=4;c.strokeStyle="#bff2ff";c.beginPath();c.arc(x,y,17,0,TAU);c.stroke();circ(x,y,9,"#8fe3ff");}
+ // Teaching lines and the finish, text that scrolls with the course (kept off the HUD rows).
+ for(const o of W.texts){if(!on(o.x))continue;const [x,y]=P?[270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];if(!P||y>130&&y<880)txt(x,y,L(o.en,o.cn),20,"#e0faff");}
+ {const fx=W.length+PX;if(on(fx)){const s=sxOf(fx);
+  for(let y=104;y<432;y+=64){if(P){const X=mapX(y);line(X,960-s,X+35,960-s,"#85e9ff35",4);}else line(s,y,s,y+40,"#85e9ff35",4);}
+  const [x,y]=P?[270,960-s-30]:[s,268];if(!P||y>130&&y<880)txt(x,y,L("FINISH","终点"),24,"#e0faff");}}
+ // Runner and trail: the public template in the chosen colours.
+ const [px,pyS]=P?[mapX(S.y),750]:[PX,S.y];
+ if(P){glow(px,pyS,73,sk.glowP);circ(px,pyS,22,sk.body);circ(px+8,pyS-5,5,sk.eye);for(let i=0;i<3;i++)circ(px-28-i*15,pyS+(i%2?5:-5),4.5-i,sk.trail);}
+ else{glow(PX,pyS,78,sk.glow);circ(PX,pyS,22,sk.body);circ(PX+7,pyS-6,5,sk.eye);for(let i=0;i<4;i++)circ(PX-45-i*14,pyS+(i%2?5:-5),5-i,sk.trail);}
+ if(S.shield||S.invuln>0){c.lineWidth=3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
+ // The public status line, in its public slot.
+ if(P)txt(270,46,sec<6?"TAP TO FLIP GRAVITY":"KEEP MOVING",19,"#f2eaff");
+ else txt(480,36,sec<6?"TAP TO FLIP GRAVITY":"KEEP MOVING",20,"#e0faff");
+ // HUD, text and the classic HUD bar only, clear of the status line and the ghost label. Sideways: stars and time
+ // at the top right, level + progress at the bottom centre, boss meter bottom left, notices bottom right. Upright:
+ // stars top left, time top right, then level, bar and boss meter in three separate rows under the lanes.
+ const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=sec>W.limit,tStr=sec.toFixed(1)+" / "+W.limit+L("s"," 秒");
+ const hx=P?270:480,hy=P?905:496,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
+ txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
+ txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
+ txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");
+ if(S.ba>=0)txt(P?270:150,P?946:500,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
+ if(toast){c.globalAlpha=Math.min(1,toast.life*2);txt(P?270:800,P?858:500,L(toast.en,toast.cn),P?18:17,"#bff2ff");c.globalAlpha=1;}
+}
+};};
 G["parcel-panic"]=()=>{
 let rnd=seeded(seed+"parcels");
 const docks=[190,480,770],labels=["CYAN","GOLD","PINK"],zhLabels=["青色","黄色","粉色"];
@@ -417,7 +657,8 @@ return{
   if(feedback)txt(feedback.x,feedback.y-(.9-feedback.life)*27,feedback.text,26,feedback.good?"#a6f5c5":"#ff9aad");
  }
 };};
-const factory=G[id];G[id]=()=>{const m=factory();return{init(l){m.init(l);},tick(d){fxTick(d);m.tick(d);},draw(){if(shake){c.save();c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);}m.draw();
+// The shake/particle wrapper, for the classic factory and (Flip Dash) the gravity levels factory alike.
+const wrapMode=factory=>()=>{const m=factory();return{init(l){m.init(l);},tick(d){fxTick(d);m.tick(d);},draw(){if(shake){c.save();c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);}m.draw();
   if(typeof portrait!=="undefined"&&portrait&&(id==="flip-dash"||id==="parcel-panic")){
     c.save();
     if(id==="flip-dash"){
@@ -431,7 +672,20 @@ const factory=G[id];G[id]=()=>{const m=factory();return{init(l){m.init(l);},tick
     fxDraw();c.restore();
   }else fxDraw();
   if(shake)c.restore();},down(x,y){m.down?.(x,y);},up(x,y){m.up?.(x,y);},move(x,y){m.move?.(x,y);},key(k){m.key?.(k);}};};
+G[id]=wrapMode(G[id]);if(id==="flip-dash")G["flip-dash-levels"]=wrapMode(G["flip-dash-levels"]);
 mode=G[id]();mode.init(1);document.getElementById("best").textContent=localStorage.getItem("arcade-high-"+id)||"0";document.querySelector(".score-chip:last-of-type span")?.textContent;
+// Mode router (VIP gravity core). "classic" is the previous VIP game and stays the page default (ghost.js wraps that
+// object); "levels" is the gravity levels factory. Switching back to classic does not re-init it: its init announces a
+// run start (FDVIP "start"), which would cost a daily attempt; start() inits it as before.
+if(id==="flip-dash"){const modes={classic:mode,levels:G["flip-dash-levels"]()},classicDash=window.__flipDash;let modeName="classic",classicRun=null;
+ window.__fdMode=name=>{name=name==="levels"?"levels":"classic";if(running)return modeName;
+  if(modeName==="classic")classicRun=window.mwFlipRun;
+  modeName=name;mode=modes[name];window.__flipDash=name==="classic"?classicDash:undefined;
+  if(name==="levels"){window.mwFlipRun=null;mode.init(1);}else window.mwFlipRun=classicRun;
+  return name;};
+ window.__fdModeName=()=>modeName;
+ // The best-run ghost is a classic run: it neither shows nor records on a level run.
+ const hubV=window.FDVIP;if(hubV){const ghostOff=hubV.ghostOff;hubV.ghostOff=()=>modeName==="levels"||!!ghostOff?.();}}
 // Always show the instructions first, even for returning players.
  // No countdown, falling parcels or hazards are advanced until START is clicked.
 function showReadyScreen(){

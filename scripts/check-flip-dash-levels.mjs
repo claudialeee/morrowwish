@@ -1,0 +1,182 @@
+// Flip Dash VIP gravity levels: a solver that proves every hand-made level is fair and can be fully starred.
+// It loads the level data (window.FD_LEVELS) and the levels factory G["flip-dash-levels"] from the VIP upgrade.js in a
+// sandbox (helpers are no-ops) and drives the factory's own pure physics step (window.__flipDashLevels.sim.step, the
+// same function the game runs every 1/60 s), so what it proves is what the game plays.
+// For every level it searches over flip timings (tick 1/60 s; flip or not every few ticks; states merged by a hash of
+// height, speed, gravity, ground, distance, boost, shield and stars; a beam keeps the best ones) and proves:
+//  (a) the level can be cleared;
+//  (b) all 3 stars can be earned in one run (every star, no shield touched, finish within timeLimit);
+//  (c) the plain run (length/speed) lasts 30-60 s and timeLimit is below it (star 3 needs the boosts);
+//  (d) fair play: every free gap at least 84 px tall, the first 3 s empty, and both paths keep every two flips at
+//      least --min-gap s apart (default 0.35 s, so no flip inside 0.35 s of the previous one is ever forced).
+// Both found paths are replayed through the real factory object (init/tick/down, as game.js calls it) and must end
+// with the same result ("level-end" event).
+// Usage: node scripts/check-flip-dash-levels.mjs [levels.js] [--upgrade=path] [--min-gap=0.35] [--beam=1000]
+//        [--decide=3] [--only=L03]   (exit 1 on any failure; FD_DEBUG=1 prints search sizes)
+import fs from 'node:fs';
+
+const args=process.argv.slice(2),opt=k=>{const a=args.find(x=>x.startsWith('--'+k+'='));return a?a.slice(k.length+3):null;};
+const levelsFile=args.find(a=>!a.startsWith('--'))||'src/vip-games/flip-dash/_shared/vip-levels.js';
+const upgradeFile=opt('upgrade')||'src/vip-games/flip-dash/_shared/upgrade.js';
+const MIN_GAP=+(opt('min-gap')??.35),BEAM=+(opt('beam')??1000),DECIDE=+(opt('decide')??3),ONLY=opt('only');
+const T0=Date.now();
+
+// 1. Sandbox: the level file, then the levels factory (from FDGRAVITY_SKINS to the next factory).
+function sandbox(levels,lang='en'){
+ const noop=()=>{},events=[],finishes=[];
+ const window={FD_LEVELS:levels,addEventListener:noop,FDVIP:null};
+ const ctx={G:{},window,language:()=>lang,info:noop,add:noop,tone:noop,vibrate:noop,event:noop,setTimeout:noop,
+  burst:noop,winEffect:noop,fxDraw:noop,finish:(w,msg,next)=>{finishes.push({w,msg,next});ctx.running=false;},
+  shake:0,flash:0,combo:0,running:true,reduce:false,portrait:false,TAU:Math.PI*2,
+  c:new Proxy({},{get:(_,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop:noop}):noop,set:()=>true}),
+  bg:noop,glow:noop,box:noop,circ:noop,txt:noop,line:noop,Math,Object,Array,Number,String,JSON,isFinite,Infinity,NaN,Error,Set,Map};
+ const src=fs.readFileSync(upgradeFile,'utf8'),a=src.indexOf('const FDGRAVITY_SKINS='),b=src.indexOf('G["parcel-panic"]=()=>{',a);
+ if(a<0||b<a)throw Error('levels factory (const FDGRAVITY_SKINS= ... G["parcel-panic"]) not found in '+upgradeFile);
+ const raw=new Function('__scope','with(__scope){return (function(){"use strict";'+src.slice(a,b)+'return G["flip-dash-levels"]();})();}');
+ const game=raw(ctx);
+ window.FDVIP={levelStart:()=>ctx.levelStart||0,emit:(name,data)=>events.push([name,data]),skin:()=>null};
+ return {game,ctx,window,events,finishes,api:window.__flipDashLevels};
+}
+function loadLevels(file){
+ const window={};new Function('window','"use strict";'+fs.readFileSync(file,'utf8'))(window);
+ return window.FD_LEVELS;
+}
+
+const problems=[];const fail=(id,m)=>problems.push(id+': '+m);
+let levels;
+try{levels=loadLevels(levelsFile);}catch(e){console.error('FLIP DASH LEVELS: FAIL. Could not load '+levelsFile+': '+e.message);process.exit(1);}
+let usingDemo=false;
+if(!Array.isArray(levels)||!levels.length){
+ // An empty FD_LEVELS means the game plays its built-in demo levels, so those are what must be proven.
+ usingDemo=true;levels=sandbox([]).api.demo;
+}
+const probe=sandbox(levels),sim=probe.api.sim,{STEP,PX}=sim;
+
+// 2. Static rules.
+const KNOWN=new Set(['block','wall','plat','star','shield','laser','boost','text','boss']);
+const isNum=v=>typeof v==='number'&&isFinite(v);
+function staticChecks(lv,i){
+ const id=lv&&lv.id||'#'+(i+1),out=[];
+ if(!lv||typeof lv!=='object'){fail(id,'not an object');return out;}
+ if(typeof lv.id!=='string'||!lv.id)fail(id,'missing id');
+ if(!lv.name||typeof lv.name.en!=='string'||typeof lv.name.cn!=='string'||!lv.name.en||!lv.name.cn)fail(id,'name needs {en,cn}');
+ for(const k of ['speed','timeLimit','length'])if(!isNum(lv[k])||lv[k]<=0)fail(id,k+' must be a positive number');
+ if(typeof lv.boss!=='boolean')fail(id,'boss must be true or false');
+ if(!Array.isArray(lv.objects)){fail(id,'objects must be an array');return out;}
+ const plain=lv.length/lv.speed;
+ if(!(plain>=30&&plain<=60))fail(id,'plain run '+plain.toFixed(1)+' s is outside 30-60 s');
+ if(!(lv.timeLimit<plain))fail(id,'timeLimit '+lv.timeLimit+' s is not below the plain run '+plain.toFixed(1)+' s (star 3 must need the boosts)');
+ const bosses=lv.objects.filter(o=>o&&o.t==='boss');
+ if(lv.boss&&!bosses.length)fail(id,'boss:true but no {t:"boss"} object');
+ if(!lv.boss&&bosses.length)fail(id,'has a boss object but boss:false');
+ if(levels.length>=5&&i%5===4&&!lv.boss)fail(id,'every 5th level must be a laser boss level');
+ for(const o of lv.objects){
+  if(!o||!KNOWN.has(o.t)){fail(id,'unknown object '+JSON.stringify(o).slice(0,80));continue;}
+  if(!isNum(o.x))fail(id,o.t+' without a numeric x');
+  const need={block:['y'],wall:['n'],plat:['y','w'],star:['y'],shield:['y'],laser:['w','y0','y1','on'],boost:['w'],text:['y'],boss:['n']}[o.t];
+  for(const k of need)if(!isNum(o[k]))fail(id,o.t+' at x='+o.x+' needs a numeric '+k);
+  if(o.t==='wall'&&o.from!=='floor'&&o.from!=='ceil')fail(id,'wall at x='+o.x+' needs from:"floor"|"ceil"');
+  if(o.t==='text'&&(typeof o.en!=='string'||typeof o.cn!=='string'||!o.en||!o.cn))fail(id,'text at x='+o.x+' needs en and cn');
+  if(o.t==='laser'&&!(o.y1>o.y0))fail(id,'laser at x='+o.x+' needs y1 > y0');
+  if(o.t==='plat'&&isNum(o.dy)&&o.dy>0&&!(isNum(o.period)&&o.period>0))fail(id,'moving plat at x='+o.x+' needs a period');
+ }
+ // First 3 s empty: nothing but text before the runner's world x at 3 s.
+ const W=sim.prep(lv),early=PX+3*W.speed,left=[...W.blocks.map(b=>b.x-sim.BLOCK_W),...W.plats.map(p=>p.x),...W.stars.map(s=>s.x-14),
+  ...W.shields.map(s=>s.x-17),...W.lasers.map(l=>l.x),...W.boosts.map(b=>b.x)];
+ const first=Math.min(...left);if(first<early)fail(id,'an object starts at x='+first+', inside the first 3 s (x < '+early+')');
+ // Gaps: at every x (4 px steps) the free heights between static obstacles (blocks, still platforms, always-on lasers),
+ // inside the runner's span 104-432, must be at least 84 px unless they are closed (under 24 px).
+ const always=W.lasers.filter(l=>sim.laserPhase(l,0).fire&&sim.laserPhase(l,.37).fire&&sim.laserPhase(l,1.13).fire);
+ let bad=null,nBad=0;
+ for(let x=0;x<=W.length+PX;x+=4){const iv=[];
+  for(const b of W.blocks)if(Math.abs(x-b.x)<=sim.BLOCK_W)iv.push([b.y-sim.BLOCK_H,b.y+sim.BLOCK_H]);
+  for(const p of W.plats)if(!(p.dy>0)&&x>=p.x&&x<=p.x+p.w)iv.push([p.y-sim.PH,p.y+sim.PH]);
+  for(const l of always)if(x>=l.x&&x<=l.x+l.w)iv.push([l.y0,l.y1]);
+  if(!iv.length)continue;iv.sort((a,b)=>a[0]-b[0]);
+  let y=104;const gaps=[];for(const [a,b] of iv){if(a>y)gaps.push([y,Math.min(a,432)]);y=Math.max(y,b);if(y>=432)break;}if(y<432)gaps.push([y,432]);
+  for(const [a,b] of gaps){const h=b-a;if(h>=24&&h<84){nBad++;if(!bad)bad='x='+x+' gap '+a+'-'+b+' ('+h.toFixed(0)+' px)';}}
+  if(!gaps.some(([a,b])=>b-a>=84)){nBad++;if(!bad)bad='x='+x+' no gap of 84 px at all';}}
+ if(bad)fail(id,'gap under 84 px: '+bad+(nBad>1?' (and '+(nBad-1)+' more x samples)':''));
+ return out;
+}
+
+// 3. The search.
+function search(W,goal,BEAM){
+ const GAP=Math.round(MIN_GAP/STEP),D=DECIDE,maxTicks=Math.ceil((W.length/W.speed+8)/STEP),total=W.stars.length;
+ let front=[{S:sim.fresh(W),cd:GAP,path:null,sp:0}],ticks=0,steps=0,peak=1,far=0;const why={};
+ const jitter=k=>{let h=2166136261;for(let i=0;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619);return ((h>>>0)%1000)/1e6;};
+ while(front.length&&ticks<maxTicks){
+  const next=new Map();
+  for(const n of front)for(const f of [false,true]){
+   if(f&&n.cd<GAP)continue;
+   const S=sim.clone(n.S);let cd=f?0:n.cd;
+   for(let k=0;k<D;k++){sim.step(S,W,STEP,f&&k===0,null);cd++;steps++;if(S.dead||S.cleared)break;}
+   if(S.dead){why[S.dead]=(why[S.dead]||0)+1;continue;}
+   const path=f?{tick:ticks,prev:n.path}:n.path;let sp=n.sp;
+   if(goal==='three'){
+    if(S.shieldTouched){why.shield=(why.shield||0)+1;continue;}
+    const RX=PX+S.dist;let missed=false;while(sp<total&&W.stars[sp].x+sim.STAR_R<RX-1){if(!S.sg[sp]){missed=true;break;}sp++;}
+    if(missed){why['missed star']=(why['missed star']||0)+1;continue;}
+    // Even boosted all the way, could it still make the time limit?
+    if(S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9){why['too slow']=(why['too slow']||0)+1;continue;}
+   }
+   if(S.cleared){if(goal==='clear'||S.got===total&&!S.shieldTouched&&S.t<=W.limit+1e-9)return{S,path,steps,peak};continue;}
+   far=Math.max(far,S.dist);
+   const key=Math.round(S.y/3)+'|'+Math.round(S.vy/40)+'|'+S.dir+'|'+S.g+'|'+Math.round(S.dist/4)+'|'+Math.ceil(S.boostT*10)+'|'+S.shield+'|'+(S.invuln>0?1:0)+'|'+S.got+'|'+(cd>=GAP?'r':Math.floor(cd/6));
+   const score=(goal==='three'?S.got*1e6:S.shield*400)+S.dist-S.flips*3+jitter(key)*1e3;
+   const old=next.get(key);if(!old||score>old.score)next.set(key,{S,cd,path,sp,score});
+  }
+  ticks+=D;if(next.size)for(const k in why)delete why[k];front=[...next.values()];peak=Math.max(peak,front.length);
+  if(front.length>BEAM){front.sort((a,b)=>b.score-a.score);front.length=BEAM;}
+ }
+ return {fail:true,steps,peak,far:far+PX,t:ticks*STEP,why};
+}
+const flipsOf=path=>{const a=[];for(let p=path;p;p=p.prev)a.push(p.tick);return a.reverse();};
+
+// 4. Replay a found path through the real factory object, as game.js drives it (down() then tick(1/60)).
+// Sideways and upright (the physics are the same; upright only draws differently), en and zh, with draw() called
+// every few ticks so a drawing error in any state the run reaches fails here too.
+function replay(index,flips,portrait,lang){
+ const sb=sandbox(usingDemo?[]:levels,lang);sb.ctx.levelStart=index;sb.ctx.portrait=portrait;sb.game.init(1);sb.game.draw();
+ let tick=0,j=0;const max=Math.ceil(80/STEP);
+ while(sb.ctx.running&&tick<max){if(j<flips.length&&flips[j]===tick){sb.game.down();j++;}sb.game.tick(STEP);if(tick%5===0)sb.game.draw();tick++;}
+ sb.game.draw();
+ const endEv=sb.events.find(e=>e[0]==='level-end');return {end:endEv&&endEv[1],finish:sb.finishes[0],state:sb.api.state};
+}
+
+const rows=[];
+console.log('Flip Dash levels solver: '+(usingDemo?'FD_LEVELS is empty, checking the built-in demo levels':levels.length+' levels from '+levelsFile)+
+ '. Step 1/60 s, decision every '+DECIDE+' ticks, flips at least '+MIN_GAP+' s apart, beam '+BEAM+'.');
+for(let i=0;i<levels.length;i++){
+ const lv=levels[i],id=lv&&lv.id||'#'+(i+1);if(ONLY&&id!==ONLY)continue;
+ const before=problems.length,t1=Date.now();staticChecks(lv,i);
+ let W;try{W=sim.prep(lv);}catch(e){fail(id,'prep threw '+e.message);continue;}
+ // A 3-star run is also a clear; the clear-only search runs when no 3-star run exists (to tell the two apart).
+ // A search that fails is retried once with a three times wider beam before it counts as a failure.
+ const wide=goal=>{const r=search(W,goal,BEAM);return r.fail?search(W,goal,BEAM*3):r;};
+ const three=wide('three'),clear=three.fail?wide('clear'):three;
+ const row={id,plain:W.length/W.speed,limit:W.limit,stars:W.stars.length};
+ for(const [name,res] of [['clear',clear],['three',three]]){
+  if(res.fail){row[name]=null;fail(id,(name==='clear'?'no flip sequence clears the level':'no single run earns all 3 stars (every star, no shield, <= '+W.limit+' s)')+
+   '; every path ends by world x='+Math.round(res.far)+' (t='+res.t.toFixed(2)+' s): '+JSON.stringify(res.why));continue;}
+  const flips=flipsOf(res.path),gaps=flips.slice(1).map((t,k)=>(t-flips[k])*STEP);
+  if(process.env.FD_DEBUG)console.log("  ",name,"steps",res.steps,"peak",res.peak);
+  row[name]={t:res.S.t,flips:flips.length,minGap:gaps.length?Math.min(...gaps):null,got:res.S.got,shield:res.S.shieldTouched,steps:res.steps,peak:res.peak};
+  // The real game object must reach the same end, sideways and upright.
+  if(name==='clear'&&clear===three)continue;
+  for(const [P,lang] of [[false,'en'],[true,'zh']]){const tag=(P?'upright':'sideways')+'/'+lang;let r;
+   try{r=replay(i,flips,P,lang);}catch(err){fail(id,name+' replay '+tag+' threw: '+String(err&&err.message).slice(0,160));continue;}
+   const e=r.end;
+   if(!e||!e.cleared)fail(id,name+' path did not clear when replayed '+tag+' through the game factory ('+(r.finish?r.finish.msg:'no finish')+')');
+   else if(name==='three'&&!(e.stars[0]&&e.stars[1]&&e.stars[2]))fail(id,'3-star path replayed '+tag+' through the game factory earned '+JSON.stringify(e.stars));
+   else if(Math.abs(e.time-res.S.t)>.02)fail(id,name+' replay '+tag+' time '+e.time+' differs from the solver '+res.S.t.toFixed(2));
+   else if(!r.finish||!r.finish.w)fail(id,name+' replay '+tag+' did not call finish(true)');}
+ }
+ row.ms=Date.now()-t1;row.ok=problems.length===before;rows.push(row);
+ const f=x=>x?x.t.toFixed(1)+' s, '+x.flips+' flips'+(x.minGap!==null?', min gap '+x.minGap.toFixed(2)+' s':''):'-';
+ console.log(' '+id.padEnd(5)+' cleared '+(row.clear?'yes':'NO ')+'  3-star '+(row.three?'yes':'NO ')+'  plain '+row.plain.toFixed(1)+' s, limit '+row.limit+' s, '+row.stars+' stars'+
+  ' | clear run: '+f(row.clear)+' | 3-star run: '+f(row.three)+' | '+(row.ms/1000).toFixed(1)+' s'+(row.ok?'':'  << FAIL'));
+}
+const secs=((Date.now()-T0)/1000).toFixed(1);
+if(problems.length){console.error('FLIP DASH LEVELS: FAIL ('+problems.length+' problems, '+secs+' s)\n - '+problems.join('\n - '));process.exit(1);}
+console.log('FLIP DASH LEVELS: PASS. '+rows.length+' levels: every one can be cleared and fully starred in one run, plain runs 30-60 s, gaps >= 84 px, first 3 s empty, flips >= '+MIN_GAP+' s apart ('+secs+' s).');
