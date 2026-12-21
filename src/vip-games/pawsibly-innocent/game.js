@@ -27,27 +27,15 @@ const MIDNIGHT_COVER=[[1,2],[3,1],[4,3],[5,5],[7,4],[5,6]];
 const GARDEN_LEAVES=[[3,3],[2,4],[6,3],[4,6]];
 const CREAKY_TILES={4:[2,1],5:[3,3],6:[3,3],7:[6,3]};
 const P=a=>a?{x:a[0],y:a[1]}:null;
-// Every room has its own floor pattern, furniture and palette; Day 2 rooms get their own palettes.
-// ink = floor seam colour, wood = furniture body colour.
 const SCENES=[
- {floor:["#fff0db","#fbe5d0"],rug:"#e4c8e8",wall:"#f5cdb9",type:"lounge",ink:"#ecd2b6",wood:"#c99a78"},
- {floor:["#fff2df","#f8e6db"],rug:"#efd8ac",wall:"#f4d6aa",type:"kitchen",ink:"#f1dcc3",wood:"#e0c79f"},
- {floor:["#e8f4f0","#ddefe9"],rug:"#b6d6d8",wall:"#c5e4db",type:"laundry",ink:"#c3e1d8",wood:"#f4f7f8"},
- {floor:["#f6edfa","#eee6f5"],rug:"#d7c3ea",wall:"#ddc6e8",type:"bedroom",ink:"#e0d2ee",wood:"#c4a9dd"},
- {floor:["#f3e8d9","#f0e2cc"],rug:"#d6bd99",wall:"#ddbd97",type:"library",ink:"#e2cba8",wood:"#9a6e55"},
- {floor:["#e9f1d9","#dfedcf"],rug:"#bfd9a9",wall:"#c7dfb1",type:"plants",ink:"#c9dfae",wood:"#d48c66"},
- {floor:["#dfe6f4","#e7eaf7"],rug:"#aebde0",wall:"#aebfe3",type:"night",ink:"#c8d1ea",wood:"#5f6795"},
- {floor:["#fff0e4","#fce0d8"],rug:"#edbdca",wall:"#d9adc7",type:"final",ink:"#f3cfcf",wood:"#e58ea6"}
-];
-const SCENES2=[
- {floor:["#fff7dc","#fdefc8"],wall:"#f1d88c",type:"lounge",ink:"#eed9a0",wood:"#d6a66a"},
- {floor:["#e4eaf5","#d8e0f0"],wall:"#8ea3c9",type:"laundry",ink:"#c4cee4",wood:"#f6f3ee"},
- {floor:["#f1f5d6","#e6eec2"],wall:"#d3e19a",type:"plants",ink:"#d4e3a8",wood:"#c97b58"},
- {floor:["#eef6dc","#e3efcb"],wall:"#bcd88e",type:"glass",ink:"#c6dca4",wood:"#9bc98f"},
- {floor:["#dde0f1","#d3d7ec"],wall:"#8f97c6",type:"library",ink:"#c3c7e2",wood:"#5b5f8f"},
- {floor:["#efe9f1","#e5ddec"],wall:"#bcaecb",type:"hall",ink:"#d6cbe0",wood:"#9d8db3"},
- {floor:["#d9d9ee","#cfcfe8"],wall:"#7f7fb5",type:"bedroom",ink:"#c2c2df",wood:"#7b72b1"},
- {floor:["#ebdccf","#e2d0c2"],wall:"#8f5d63",type:"final",ink:"#d5bdae",wood:"#c9a24d"}
+ {floor:["#fff0db","#fbe5d0"],rug:"#e4c8e8",wall:"#f5cdb9",type:"lounge"},
+ {floor:["#fff2df","#f8e6db"],rug:"#efd8ac",wall:"#f4d6aa",type:"kitchen"},
+ {floor:["#e8f4f0","#ddefe9"],rug:"#b6d6d8",wall:"#c5e4db",type:"laundry"},
+ {floor:["#f6edfa","#eee6f5"],rug:"#d7c3ea",wall:"#ddc6e8",type:"bedroom"},
+ {floor:["#f3e8d9","#f0e2cc"],rug:"#d6bd99",wall:"#ddbd97",type:"library"},
+ {floor:["#e9f1d9","#dfedcf"],rug:"#bfd9a9",wall:"#c7dfb1",type:"plants"},
+ {floor:["#dfe6f4","#e7eaf7"],rug:"#aebde0",wall:"#aebfe3",type:"night"},
+ {floor:["#fff0e4","#fce0d8"],rug:"#edbdca",wall:"#d9adc7",type:"final"}
 ];
 const ROOM_REWARDS={
  en:["The curtain is full of pawprints. A mystery.","The fish disappeared. The chef suspects everyone.","There is fur in every clean sock.","The human napped. You did not.","Several books have moved themselves. Suspicious.","The jungle has chosen its ruler: you.","The midnight snack society has a new leader.","An innocent cat. Eight extraordinarily messy rooms."],
@@ -92,8 +80,8 @@ const BADGES=[
  {id:"perfect-diversion",glyph:"🎭",en:"The perfect distraction",zh:"声东击西",enDesc:"Steal a fish while the human investigates a distraction",zhDesc:"趁主人调查声音时偷走小鱼",ok:()=>save.stats.combos>=1}
 ];
 const TX={
-en:{startHint:"Tap a tile to walk",back:"← Morrow Wish",eyebrow:"A LITTLE CAT. A LOT OF TROUBLE.",subtitle:"Steal the snacks. Outsmart the human. Leave a little chaos.",missionLabel:"TODAY'S MISSION",snackLabel:"FISH ACQUIRED",scoreLabel:"SCORE",moveLabel:"STEPS",starLabel:"STARS",roomLabel:"CHOOSE A ROOM",closetLabel:"YOUR LITTLE TROUBLEMAKER",skinHint:"Earn 1–3 stars per room to unlock new cats.",retry:"↻ Retry",soundOn:"🔊 Sound effects: On",soundOff:"🔇 Sound effects: Off",rulesKicker:"HOW TO PLAY · 30 SECOND GUIDE",howTitle:"Three steps to a purrfect escape",howBody:"Stay out of pink sight zones. The owner chases when they see you; hiding in a box breaks the pursuit.",ruleStep1Title:"1 · Tap to move",ruleStep1Text:"Tap the floor or use arrow keys.",ruleStep2Title:"2 · Steal three fish",ruleStep2Text:"Pink is the owner’s sight. Hide when spotted. Three captures end the run.",ruleStep3Title:"3 · Escape through the cat flap",ruleStep3Text:"Collect 3 fish to turn the pink cat flap green, then walk to it to escape.",ruleBonus:"🧶 Toss yarn (Space) and tap a floor tile to lure the owner. ⏳ Wait (.) spends a step to advance patrols without moving; it is unsafe in sight.",tip:"<span><strong>①</strong> Tap floor to walk</span><span><strong>②</strong> Collect 3 fish</span><span><strong>③</strong> Reach the unlocked cat flap</span>",mission:"Collect three fish to unlock the cat flap, then escape. Topple a vase to distract the human.",daily:"☼ Daily",room:"ROOM",dailyRoom:"DAILY CHAOS",closed:"Grab three fish first!",blocked:"Something is blocking the way!",caught:"Caught! −1 heart. Try a different hiding spot.",closeCall:"Narrow escape! +40",bonusDone:"Bonus dare cleared! Escape for +150.",spotted:"SPOTTED! Break line of sight!",last:"Last life! Be sneaky.",fish:"Fish acquired! Delicious.",ready:"The cat flap is green and open. Run for it!",vase:"CRASH! The human heard that.",box:"A cardboard box! The perfect hiding place.",hide:"The human can't see inside the box.",winTitle:"Purrfect escape!",win:"Fish stolen, chaos delivered. The human is absolutely baffled.",loseTitle:"Caught red-pawed!",lose:"A small setback for a very ambitious cat. Try a different route.",tryAgain:"Try again",nextRoom:"Next room →",again:"Play again →",share:"Share your chaos ♡",shared:"Challenge link copied!",shareText:"I escaped in Pawsibly Innocent! Can you steal three fish without getting caught?",locked:"Earn {n} stars to unlock",dailyName:"Daily House Remix",dailySub:"A rotating daily puzzle with a fresh snack stash.",skinNames:["Marmalade","Mochi","Shadow","Peaches","Blueberry"]},
-zh:{startHint:"点地板，小猫就会走",back:"← Morrow Wish 首页",eyebrow:"一只小猫，搞出天大的动静。",subtitle:"偷零食、躲主人，顺便把家里闹个天翻地覆。",missionLabel:"本关任务",snackLabel:"偷到的小鱼",scoreLabel:"得分",moveLabel:"步数",starLabel:"星星",roomLabel:"选择房间",closetLabel:"你的捣蛋小猫",skinHint:"每关可得 1–3 星，累计星星解锁新猫。",retry:"↻ 重玩",soundOn:"🔊 音效：开",soundOff:"🔇 音效：关",rulesKicker:"游戏规则 · 30 秒看懂",howTitle:"三步学会猫猫大捣蛋",howBody:"粉色区域是主人的视野。被发现会引来追逐，躲进纸箱就能摆脱视线。",ruleStep1Title:"① 点击地板移动",ruleStep1Text:"点地板或按方向键，让小猫走过去。",ruleStep2Title:"② 偷到三条小鱼",ruleStep2Text:"粉色是主人视野！被发现后及时躲藏。被抓三次，本关失败。",ruleStep3Title:"③ 从猫门逃走",ruleStep3Text:"偷够三条鱼后，粉色猫门会变绿，走到猫门即可逃脱。",ruleBonus:"🧶 按「扔毛球」（空格）后点地板引开主人。⏳ 点「原地等一回合」（电脑按句号）可消耗一步推进巡逻；主人看得见你时等待依然危险。",tip:"<span><strong>①</strong> 点击地板移动</span><span><strong>②</strong> 收集 3 条小鱼</span><span><strong>③</strong> 走进解锁的猫门</span>",mission:"偷到三条鱼，猫门变绿后即可溜走。经过花瓶就能把它打翻，引开主人。",daily:"☼ 每日挑战",room:"房间",dailyRoom:"每日捣蛋",closed:"先偷够三条鱼！",blocked:"有东西挡住路啦！",caught:"被抓住了！扣一颗心。换条路线试试！",closeCall:"差点被抓！+40 分",bonusDone:"额外挑战完成！逃脱后加 150 分。",spotted:"被发现啦！快躲进纸箱！",last:"只剩一颗心了，轻手轻脚！",fish:"小鱼到手！好吃！",ready:"猫门变绿了！快溜！",vase:"哐当！主人听见了。",box:"纸箱！躲猫猫的好地方。",hide:"主人看不见纸箱里的猫。",winTitle:"完美开溜！",win:"小鱼到手，家里一团乱，主人还没回过神。",loseTitle:"当场抓包！",lose:"捣蛋事业暂时受挫。换条路线再试一次！",tryAgain:"再试一次",nextRoom:"下一间 →",again:"再玩一局 →",share:"分享战绩 ♡",shared:"挑战链接已复制！",shareText:"我在《猫猫绝对无辜！》成功偷鱼逃脱！来看看你能不能骗过主人。",locked:"累计 {n} 星解锁",dailyName:"每日猫猫大捣蛋",dailySub:"每日轮换挑战，小鱼藏在不同的位置。",skinNames:["橘子糖","糯米","小黑","蜜桃","蓝莓"]}
+en:{startHint:"Tap a tile to walk",back:"← Morrow Wish",eyebrow:"A LITTLE CAT. A LOT OF TROUBLE.",subtitle:"Steal the snacks. Outsmart the human. Leave a little chaos.",missionLabel:"TODAY'S MISSION",snackLabel:"FISH ACQUIRED",scoreLabel:"SCORE",moveLabel:"STEPS",starLabel:"STARS",roomLabel:"CHOOSE A ROOM",closetLabel:"YOUR LITTLE TROUBLEMAKER",skinHint:"Earn 1–3 stars per room to unlock new cats.",retry:"↻ Retry",soundOn:"🔊 Sound effects: On",soundOff:"🔇 Sound effects: Off",rulesKicker:"HOW TO PLAY · 30 SECOND GUIDE",howTitle:"Three steps to a purrfect escape",howBody:"Stay out of pink sight zones. The owner chases when they see you; hiding in a box breaks the pursuit.",ruleStep1Title:"1 · Tap to move",ruleStep1Text:"Tap the floor or use arrow keys.",ruleStep2Title:"2 · Steal three fish",ruleStep2Text:"Pink is the owner’s sight. Hide when spotted. Three captures end the run.",ruleStep3Title:"3 · Escape through the cat flap",ruleStep3Text:"Collect 3 fish to turn the pink cat flap green, then walk to it to escape.",ruleBonus:"🧶 Toss yarn (Space) and tap a floor tile to lure the owner. ⏳ Wait (.) spends a step to advance patrols without moving; it is unsafe in sight. Tap your cat (or Shift+arrow) to pounce 2 tiles in one turn; each fish recharges it.",tip:"<span><strong>①</strong> Tap floor to walk</span><span><strong>②</strong> Collect 3 fish</span><span><strong>③</strong> Reach the unlocked cat flap</span>",mission:"Collect three fish to unlock the cat flap, then escape. Topple a vase to distract the human.",daily:"☼ Daily",room:"ROOM",dailyRoom:"DAILY CHAOS",closed:"Grab three fish first!",blocked:"Something is blocking the way!",caught:"Caught! −1 heart. Try a different hiding spot.",closeCall:"Narrow escape! +40",bonusDone:"Bonus dare cleared! Escape for +150.",spotted:"SPOTTED! Break line of sight!",last:"Last life! Be sneaky.",fish:"Fish acquired! Delicious.",ready:"The cat flap is green and open. Run for it!",vase:"CRASH! The human heard that.",box:"A cardboard box! The perfect hiding place.",hide:"The human can't see inside the box.",winTitle:"Purrfect escape!",win:"Fish stolen, chaos delivered. The human is absolutely baffled.",loseTitle:"Caught red-pawed!",lose:"A small setback for a very ambitious cat. Try a different route.",tryAgain:"Try again",nextRoom:"Next room →",again:"Play again →",share:"Share your chaos ♡",shared:"Challenge link copied!",shareText:"I escaped in Pawsibly Innocent! Can you steal three fish without getting caught?",locked:"Earn {n} stars to unlock",dailyName:"Daily House Remix",dailySub:"A rotating daily puzzle with a fresh snack stash.",skinNames:["Marmalade","Mochi","Shadow","Peaches","Blueberry"]},
+zh:{startHint:"点地板，小猫就会走",back:"← Morrow Wish 首页",eyebrow:"一只小猫，搞出天大的动静。",subtitle:"偷零食、躲主人，顺便把家里闹个天翻地覆。",missionLabel:"本关任务",snackLabel:"偷到的小鱼",scoreLabel:"得分",moveLabel:"步数",starLabel:"星星",roomLabel:"选择房间",closetLabel:"你的捣蛋小猫",skinHint:"每关可得 1–3 星，累计星星解锁新猫。",retry:"↻ 重玩",soundOn:"🔊 音效：开",soundOff:"🔇 音效：关",rulesKicker:"游戏规则 · 30 秒看懂",howTitle:"三步学会猫猫大捣蛋",howBody:"粉色区域是主人的视野。被发现会引来追逐，躲进纸箱就能摆脱视线。",ruleStep1Title:"① 点击地板移动",ruleStep1Text:"点地板或按方向键，让小猫走过去。",ruleStep2Title:"② 偷到三条小鱼",ruleStep2Text:"粉色是主人视野！被发现后及时躲藏。被抓三次，本关失败。",ruleStep3Title:"③ 从猫门逃走",ruleStep3Text:"偷够三条鱼后，粉色猫门会变绿，走到猫门即可逃脱。",ruleBonus:"🧶 按「扔毛球」（空格）后点地板引开主人。⏳ 点「原地等一回合」（电脑按句号）可消耗一步推进巡逻；主人看得见你时等待依然危险。点小猫（或 Shift+方向键）可跳扑，一回合跳 2 格，每偷到一条鱼回满。",tip:"<span><strong>①</strong> 点击地板移动</span><span><strong>②</strong> 收集 3 条小鱼</span><span><strong>③</strong> 走进解锁的猫门</span>",mission:"偷到三条鱼，猫门变绿后即可溜走。经过花瓶就能把它打翻，引开主人。",daily:"☼ 每日挑战",room:"房间",dailyRoom:"每日捣蛋",closed:"先偷够三条鱼！",blocked:"有东西挡住路啦！",caught:"被抓住了！扣一颗心。换条路线试试！",closeCall:"差点被抓！+40 分",bonusDone:"额外挑战完成！逃脱后加 150 分。",spotted:"被发现啦！快躲进纸箱！",last:"只剩一颗心了，轻手轻脚！",fish:"小鱼到手！好吃！",ready:"猫门变绿了！快溜！",vase:"哐当！主人听见了。",box:"纸箱！躲猫猫的好地方。",hide:"主人看不见纸箱里的猫。",winTitle:"完美开溜！",win:"小鱼到手，家里一团乱，主人还没回过神。",loseTitle:"当场抓包！",lose:"捣蛋事业暂时受挫。换条路线再试一次！",tryAgain:"再试一次",nextRoom:"下一间 →",again:"再玩一局 →",share:"分享战绩 ♡",shared:"挑战链接已复制！",shareText:"我在《猫猫绝对无辜！》成功偷鱼逃脱！来看看你能不能骗过主人。",locked:"累计 {n} 星解锁",dailyName:"每日猫猫大捣蛋",dailySub:"每日轮换挑战，小鱼藏在不同的位置。",skinNames:["橘子糖","糯米","小黑","蜜桃","蓝莓"]}
 };
 const fur=[["#f5b46d","#ce8952","#fff1cc",0],["#f5eeec","#c5a8a6","#fff",3],["#575065","#373347","#b5a9c4",7],["#f1a8ab","#c77590","#ffdfdb",12],["#a8b4df","#7b8ab7","#e5e7fe",18]];
 const entryParams=new URLSearchParams(location.search),entryRoomRaw=Number(entryParams.get("room")),entryRoom=entryParams.has("room")&&Number.isInteger(entryRoomRaw)&&entryRoomRaw>=1&&entryRoomRaw<=16?entryRoomRaw-1:0,entryDaily=entryParams.get("daily")==="1",challengeGoal=Math.max(0,Math.min(9999999,Number(entryParams.get("beat"))||0));
@@ -101,7 +89,8 @@ const c=$("board"),ctx=c.getContext("2d"),today=new Date().toISOString().slice(0
 c.width=840*dpr;c.height=588*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
 let guideFont=16;
 // Short landscape phones (pi-squat) drop the wall band so tiles stay >= 44 CSS px.
-let BAND=24;const CH=()=>588+BAND;
+// The board is the public game's 840×588 canvas; its wall band is drawn over row 0 exactly as there (roomDecor).
+const BAND=0;const CH=()=>588+BAND;
 // Portrait phones draw the 10×7 room transposed (7 columns × 10 rows) so each tile is >= 44 CSS px.
 // TR = transposed layout; MIR = the context is currently mirrored about the diagonal (world space).
 let TR=false,MIR=false,tagFont=13,keyBoard=false;
@@ -114,8 +103,8 @@ function fitCanvasPixels(){
  const land=!!window.matchMedia?.("(orientation:landscape) and (min-width:500px) and (max-height:500px)")?.matches;
  root?.classList?.toggle("pi-touch",TR||land);
  // Short landscape: switch to the band-less compact HUD only when the normal one leaves tiles under 44 px.
- root?.classList?.remove("pi-squat");BAND=24;
- if(!TR&&land&&!root.classList.contains("cg-embedded")&&!root.classList.contains("cg-play")&&c.getBoundingClientRect().width/W<44){root.classList.add("pi-squat");BAND=0}
+ root?.classList?.remove("pi-squat");
+ if(!TR&&land&&!root.classList.contains("cg-embedded")&&!root.classList.contains("cg-play")&&c.getBoundingClientRect().width/W<44){root.classList.add("pi-squat")}
  if(TR){
   // Cap the board by the height left under the HUD; use the compact HUD only when the normal one leaves tiles under 44 px;
   // drop the strategy card if the page would still scroll.
@@ -211,7 +200,8 @@ const rnd=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^(seed>>
 const allStars=()=>Object.values(save.best).reduce((sum,v)=>sum+Math.min(3,Math.max(0,Number(v.stars)||0)),0);
 function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch{}}
 function metric(name,p={}){if(name==='game_start'&&window.PawsiblyGamePixHosted)window.dispatchEvent(new Event('pawsibly-hosted-start'));window.arcadeMetric?.(name,p)}
-let yarnCursor=null,stage=0,daily=false,s=null,route=[],movingTimer=null,msgTimer=null,currentToastKey=null,fx=[],entered=false,menuOpen=false,currentMenuTab="rooms",pausedYarn=false,aimingYarn=false,yarnPreview=null,yarnTargets=new Set(),yarnChaseTimer=null;
+let yarnCursor=null,stage=0,daily=false,s=null,route=[],movingTimer=null,msgTimer=null,currentToastKey=null,fx=[],entered=false,menuOpen=false,currentMenuTab="rooms",pausedYarn=false,aimingYarn=false,yarnPreview=null,yarnTargets=new Set(),yarnChaseTimer=null,pounceAim=false;
+const reduceMotion=!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 // Every possible daily board has five independently replayed three-star solutions.
 // Daily rotation covers all boards without an unverified procedural fallback.
 const DAILY_LAYOUTS=Object.freeze([
@@ -279,7 +269,8 @@ function refreshToasts(){
 const paw=(()=>{
  let ac=null,out=null,alt=0,live=false;const last={},count={};
  const on=()=>window.MorrowwishAudio?.isEnabled?.()===true&&!window.__PAWSIBLY_HOSTED_PAUSED__&&!document.hidden;
- function bus(a){const g=a.createGain();g.gain.value=.16;const k=a.createDynamicsCompressor();k.threshold.value=-18;k.ratio.value=3;k.attack.value=.004;k.release.value=.12;g.connect(k);k.connect(a.destination);return g}
+ // Effects bus at .4 (was .16): measured offline, the warning cues sat 5-13 dB under the music bed (music file RMS -23 dBFS at volume .16, about -39 dBFS); +8 dB puts "spotted" about 3 dB over the music, every peak stays under the -18 dB compressor threshold.
+ function bus(a){const g=a.createGain();g.gain.value=.4;const k=a.createDynamicsCompressor();k.threshold.value=-18;k.ratio.value=3;k.attack.value=.004;k.release.value=.12;g.connect(k);k.connect(a.destination);return g}
  function ensure(){if(ac)return true;const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;try{ac=new A();out=bus(ac)}catch{ac=null;return false}return true}
  const noises=new WeakMap();
  function noise(a){let buf=noises.get(a);if(!buf){buf=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=buf.getChannelData(0);let r=7;for(let i=0;i<d.length;i++){r=(r*16807)%2147483647;d[i]=r/1073741823.5-1}noises.set(a,buf)}return buf}
@@ -344,8 +335,8 @@ function stopYarnChase(){
 function readRoom(){const dailyLayout=daily?dailyLayoutFor():null,index=dailyLayout?dailyLayout.room:stage,room=ROOMS[index],mi=room.mech??index,extras=EXTRAS[index],grid=room.rows.map(r=>r.split("")),fish=[],vases=[],boxes=[];let cat=null,human=null,door=null;
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=grid[y][x];if(t==="C"){cat={x,y};grid[y][x]="."}if(t==="H"){human={x,y};grid[y][x]="."}if(t==="F"){fish.push({x,y});grid[y][x]="."}if(t==="V"){vases.push({x,y});grid[y][x]="."}if(t==="B"){boxes.push({x,y});grid[y][x]="."}if(t==="E")door={x,y}}
 if(dailyLayout){fish.splice(0,fish.length,...dailyLayout.fish.map(([x,y])=>({x,y})));}
-return{room,index,mi,leafTiles:room.leaves||(mi===5?GARDEN_LEAVES:null),coverTiles:room.cover||(mi===6?MIDNIGHT_COVER:null),creakAlways:room.creakAlways??mi===4,finale:room.finale??mi===7,fastVacuum:room.fastVacuum??(mi===2||mi===7),night:room.night??mi===6,extras,dailyLayoutId:dailyLayout?.id??null,routePause:null,routeTarget:null,routeStop:null,gardenRustles:new Set(),shadowVisits:new Set(),relicWasSaved:!!save.souvenirs[index],scene:(room.act===2&&SCENES2[index-8])||SCENES[mi],yarnBall:P(extras.yarn),relic:P(extras.relic),light:P(extras.light),milk:P(extras.milk),vacuum:P(extras.robot),vacuumDir:1,itemsTaken:new Set(),yarn:save.cat===0?1:0,lightTurns:(room.night??mi===6)?8:0,hasRelic:false,blockedTarget:null,room,grid,cat:{...cat},start:{...cat},human:{...human},humanStart:{...human},door,fish,vases,boxes,got:0,taken:new Set(),fishHaul:[],broken:new Set(),lives:3,caughtCount:0,steps:0,score:0,patrol:0,noise:null,throwTrail:null,alert:0,lastSeen:null,guardMode:(room.nap??mi===3)?"sleep":"patrol",guardTarget:null,searchTurns:0,curiosityCooldown:0,reaction:"",reactionUntil:0,reactionAt:0,distractionTurns:0,yarnAnimating:false,yarnDestination:null,sleepTurns:(room.nap??mi===3)?(room.napTurns||9):0,creak:P(room.creak||CREAKY_TILES[index]),creakTriggered:false,finalAlert:false,pressure:false,started:false,done:false,winning:false,invincible:0,exposure:0,everSpotted:false,dangerActive:false,nearMisses:0,yarnThrows:0,dareAnnounced:false,outro:null,newBadges:[],newCats:[],spottedCount:0,startedAt:0,catFrom:{...cat},humanFrom:{...human},movedAt:0,humanMovedAt:0};}
-function init(index=0,isDaily=false,forceTutorial=false){menuOpen=false;pausedYarn=false;if($("gameMenu"))$("gameMenu").hidden=true;clearTimeout(msgTimer);clearTimeout(badgeTimer);clearTimeout(badgeCollectTimer);if($("achievementToast")){$("achievementToast").hidden=true;$("achievementToast").classList.remove("collecting")}if($("resetConfirm"))$("resetConfirm").hidden=true;badgeToastIds=[];currentToastKey=null;stopYarnChase();if(movingTimer){clearInterval(movingTimer);movingTimer=null}route=[];fx=[];aimingYarn=false;yarnPreview=null;yarnTargets.clear();daily=isDaily;stage=index;s=readRoom();if(!daily&&save.last!==index){save.last=index;saveGame()}s.coachForced=!!forceTutorial&&!daily&&index===0;$("stage").classList.remove("yarn-aiming");$("stage").classList.remove("victory");$("stage").classList.remove("outro-active");if($("yarnAimBanner"))$("yarnAimBanner").hidden=true;$("overlay").hidden=true;$("toast").classList.remove("on");translateUI();syncUI();}
+return{pounce:1,room,index,mi,leafTiles:room.leaves||(mi===5?GARDEN_LEAVES:null),coverTiles:room.cover||(mi===6?MIDNIGHT_COVER:null),creakAlways:room.creakAlways??mi===4,finale:room.finale??mi===7,fastVacuum:room.fastVacuum??(mi===2||mi===7),night:room.night??mi===6,extras,dailyLayoutId:dailyLayout?.id??null,routePause:null,routeTarget:null,routeStop:null,gardenRustles:new Set(),shadowVisits:new Set(),relicWasSaved:!!save.souvenirs[index],scene:SCENES[mi],yarnBall:P(extras.yarn),relic:P(extras.relic),light:P(extras.light),milk:P(extras.milk),vacuum:P(extras.robot),vacuumDir:1,itemsTaken:new Set(),yarn:save.cat===0?1:0,lightTurns:(room.night??mi===6)?8:0,hasRelic:false,blockedTarget:null,room,grid,cat:{...cat},start:{...cat},human:{...human},humanStart:{...human},door,fish,vases,boxes,got:0,taken:new Set(),fishHaul:[],broken:new Set(),lives:3,caughtCount:0,steps:0,score:0,patrol:0,noise:null,throwTrail:null,alert:0,lastSeen:null,guardMode:(room.nap??mi===3)?"sleep":"patrol",guardTarget:null,searchTurns:0,curiosityCooldown:0,reaction:"",reactionUntil:0,reactionAt:0,distractionTurns:0,yarnAnimating:false,yarnDestination:null,sleepTurns:(room.nap??mi===3)?(room.napTurns||9):0,creak:P(room.creak||CREAKY_TILES[index]),creakTriggered:false,finalAlert:false,pressure:false,started:false,done:false,winning:false,invincible:0,exposure:0,everSpotted:false,dangerActive:false,nearMisses:0,yarnThrows:0,dareAnnounced:false,outro:null,newBadges:[],newCats:[],spottedCount:0,startedAt:0,catFrom:{...cat},humanFrom:{...human},movedAt:0,humanMovedAt:0};}
+function init(index=0,isDaily=false,forceTutorial=false){menuOpen=false;pausedYarn=false;if($("gameMenu"))$("gameMenu").hidden=true;clearTimeout(msgTimer);clearTimeout(badgeTimer);clearTimeout(badgeCollectTimer);if($("achievementToast")){$("achievementToast").hidden=true;$("achievementToast").classList.remove("collecting")}if($("resetConfirm"))$("resetConfirm").hidden=true;badgeToastIds=[];currentToastKey=null;stopYarnChase();if(movingTimer){clearInterval(movingTimer);movingTimer=null}route=[];fx=[];aimingYarn=false;pounceAim=false;yarnPreview=null;yarnTargets.clear();daily=isDaily;stage=index;s=readRoom();if(!daily&&save.last!==index){save.last=index;saveGame()}s.coachForced=!!forceTutorial&&!daily&&index===0;$("stage").classList.remove("yarn-aiming");$("stage").classList.remove("victory");$("stage").classList.remove("outro-active");if($("yarnAimBanner"))$("yarnAimBanner").hidden=true;$("overlay").hidden=true;$("toast").classList.remove("on");translateUI();syncUI();}
 function translateUI(){
 $("gameTitle").innerHTML=lang==="zh"?"猫猫绝对无辜！":"PAWSIBLY <span>INNOCENT!</span>";
 $("studioByline").textContent=lang==="zh"?"出品 ♡":"presents ♡";
@@ -402,7 +393,7 @@ function renderCollections(){
 function guardLabel(){
  const mode=s?.guardMode||"patrol",zh=lang==="zh";
  const modes={patrol:zh?"巡逻中 · 没发现猫":"Patrolling · cat unseen",curious:zh?"听到脚步 · 去刚才的位置查看":"Heard footsteps · checking last tile",investigate:zh?"调查响声 · 正走向声源":"Investigating · heading to the noise",chase:zh?"发现小猫！正在追赶":"Cat spotted! Giving chase",search:zh?"找猫中 · 搜索最后出现的位置":"Searching · last seen location",distracted:zh?"被毛球吸引 · 还剩 "+s.distractionTurns+" 步":"Distracted by yarn · "+s.distractionTurns+" moves left",sleep:zh?"睡着了 · 轻轻走":"Asleep · tread softly"};
- return modes[mode]||modes.patrol;
+ return (modes[mode]||modes.patrol)+(pounceAllowed()?(zh?" · 可跳扑":" · Pounce ready"):"");
 }
 function dareDone(){
  if(!s)return false;
@@ -570,7 +561,7 @@ function fitHint(){const e=$("visionTip"),cl=document.documentElement?.classList
 if(window.MutationObserver&&$("visionTip"))new MutationObserver(fitHint).observe($("visionTip"),{childList:true,characterData:true,subtree:true});
 // Yarn button text as icon + word + count; the compact portrait HUD hides the word.
 function toolLabel(icon,word,count){const t=$("tool");if(!t)return;if(!t.replaceChildren||!document.createElement){t.textContent=icon+word+count;return}const w=document.createElement("span");w.className="tool-word";w.textContent=word;t.replaceChildren(icon,w,count)}
-function updateRoomStrategy(){if(!s)return;$("stage")?.style?.setProperty?.("--room-wall",s.scene.wall);$("roomTag")?.setAttribute?.("data-motif",ROOM_MOTIF[s.scene.type]||"");if(TR&&strategyKey!==s.index+lang){strategyKey=s.index+lang;setTimeout(fitCanvasPixels,0)}const zh=lang==="zh",tip=STRATEGIES[s.index];if($("strategyTitle"))$("strategyTitle").textContent=(zh?"本关技巧 · ":"Room trick · ")+tip[lang];if($("strategyText"))$("strategyText").textContent=tip[zh?"zhText":"enText"];if($("strategyProgress"))$("strategyProgress").textContent=(zh?"目标：":"Goal: ")+s.got+"/"+NEED+(zh?" 条鱼 · ":" fish · ")+(s.got>=NEED?(zh?"猫门已开":"Exit open"):(zh?"猫门未开":"Exit locked"));}
+function updateRoomStrategy(){if(!s)return;{const art=daily?null:ROOM_ART[s.index],el=$("roomArt");if(el){el.hidden=!art;if(art&&el.getAttribute("src")!==art)el.src=art}}if(TR&&strategyKey!==s.index+lang){strategyKey=s.index+lang;setTimeout(fitCanvasPixels,0)}const zh=lang==="zh",tip=STRATEGIES[s.index];if($("strategyTitle"))$("strategyTitle").textContent=(zh?"本关技巧 · ":"Room trick · ")+tip[lang];if($("strategyText"))$("strategyText").textContent=tip[zh?"zhText":"enText"];if($("strategyProgress"))$("strategyProgress").textContent=(zh?"目标：":"Goal: ")+s.got+"/"+NEED+(zh?" 条鱼 · ":" fish · ")+(s.got>=NEED?(zh?"猫门已开":"Exit open"):(zh?"猫门未开":"Exit locked"));}
 // Verified through real game turns, including the full moving-owner yarn animation.
 // The route also picks up the room souvenir, so the first room shows every reward: 4 fish, the bonus vase and a keepsake.
 const FIRST_HEIST_ROUTES=["RURYDRRRRDDLLDLLRRRRRR","RURYDRRRRDDLLDLLRRRRRR"];
@@ -624,6 +615,8 @@ function contextualHint(){
  if(!s)return "";
  if(s.exposure>0&&visible())return (s.routePause==="danger"?(lang==="zh"?"自动停步！":"Auto-walk paused! "):"")+exposureWarning()+(aimingYarn?(lang==="zh"?" · 点空地板扔毛球。":" · Tap a floor tile to throw."):"");
  const guided=guidedActionText();if(guided)return guided;
+ if(pounceAim)return lang==="zh"?"跳扑：点带圈的落点，小猫跳 2 格，主人只走 1 步。再点小猫取消。":"Pounce: tap a ringed tile. Your cat leaps 2 tiles while the owner takes 1 step. Tap your cat to cancel.";
+ if(pounceIntro())return lang==="zh"?"新技能·跳扑！点你的小猫，再点隔一格、带圆点的落点：一回合跳 2 格。每偷到一条鱼回满。":"NEW: Pounce! Tap your cat, then a dotted tile: leap 2 tiles in one turn. Each fish recharges it.";
  if(aimingYarn)return lang==="zh"?"点地图上的空地板（或用方向键选、回车扔），主人会走向毛球。":"Tap a floor tile (or arrow keys, then Enter). The owner will walk to your yarn.";
  if(s.yarnAnimating)return lang==="zh"?"主人正走向毛球，别靠近他！可以趁机偷鱼。":"Owner follows the yarn. Keep your distance and sneak for fish.";
  if(s.blockedTarget&&equal(s.blockedTarget,s.human))return lang==="zh"?"主人挡着鱼！在安全处点「原地等一回合」，或扔毛球引开。":"The human blocks a fish. Wait from a safe tile or throw yarn.";
@@ -821,7 +814,7 @@ function hurt(){if(s.invincible>0)return;stopYarnChase();s.caughtCount++;s.lives
  route=[];if(movingTimer){clearInterval(movingTimer);movingTimer=null;}audio("caught");popup(dropped?"caughtFish":"caught");throwStars(s.cat,"#fb7893");s.invincible=0;s.exposure=0;metric("cat_caught",{level:daily?9:stage+1,score:s.score});if(s.caughtCount>=3||s.lives<=0){s.lives=0;finish(false);return;}s.cat={...s.start};s.human={...s.humanStart};s.noise=null;s.alert=0;s.lastSeen=null;s.distractionTurns=0;s.yarnDestination=null;s.guardMode="patrol";s.guardTarget=null;s.searchTurns=0;s.curiosityCooldown=0;s.reaction="";s.reactionUntil=0;s.reactionAt=0;s.dangerActive=false;s.patrol=0;s.catFrom={...s.cat};s.humanFrom={...s.human};s.movedAt=performance.now();s.humanMovedAt=performance.now();}
 function yarnTarget(p){return !!s&&yarnTargets.has(key(p))}
 function setYarnAim(on){
- if(on)clearFlash();aimingYarn=!!on;yarnPreview=null;yarnCursor=null;yarnTargets.clear();if(aimingYarn)c.focus?.({preventScroll:true});
+ if(on){clearFlash();pounceAim=false}aimingYarn=!!on;yarnPreview=null;yarnCursor=null;yarnTargets.clear();if(aimingYarn)c.focus?.({preventScroll:true});
  if(aimingYarn)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const p={x,y};if(pass(p,true)&&!equal(p,s.human)&&!equal(p,s.cat)&&pathTo(s.human,p,true,true).length>0)yarnTargets.add(key(p));
  }
@@ -993,20 +986,28 @@ function resolveDetection(){
  }
  if(before===0&&limit<99)popup("spotted");
 }
-function moveTo(p){if(s.done||(firstHeistActive()&&!s.coachDeviated&&s.yarnAnimating)||!pass(p)||Math.abs(p.x-s.cat.x)+Math.abs(p.y-s.cat.y)!==1)return;
+// Pounce: one charge per room, refilled by every fish. The cat leaps two tiles in a line while the owner takes one step;
+// the tile it flies over triggers nothing. Not offered while the room-1 tutorial route is being followed.
+function pounceAllowed(){return !!s&&!s.done&&!menuOpen&&!aimingYarn&&!s.yarnAnimating&&!firstHeistAction()&&s.pounce>0}
+function pounceTargets(){if(!pounceAllowed())return [];return [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>pass({x:s.cat.x+dx,y:s.cat.y+dy})&&pass({x:s.cat.x+2*dx,y:s.cat.y+2*dy})).map(([dx,dy])=>({x:s.cat.x+2*dx,y:s.cat.y+2*dy}))}
+// Introduced from room 2 on: the tutorial room keeps its own guidance.
+function pounceIntro(){return !save.pounceSeen&&pounceAllowed()&&!firstHeistActive()&&s.steps<=4}
+function setPounceAim(on){pounceAim=!!on&&pounceTargets().length>0;if(pounceAim)clearFlash();syncUI()}
+function pounceTo(p){if(!pounceTargets().some(t=>equal(t,p)))return false;pounceAim=false;stopWalking();clearFlash();s.routePause=null;s.routeStop=null;s.routeTarget=null;moveTo(p,true);return true}
+function moveTo(p,leap=false){const dist=Math.abs(p.x-s.cat.x)+Math.abs(p.y-s.cat.y);if(s.done||(firstHeistActive()&&!s.coachDeviated&&s.yarnAnimating)||!pass(p)||dist!==(leap?2:1)||(leap&&p.x!==s.cat.x&&p.y!==s.cat.y))return;pounceAim=false;
 if(!s.started){s.started=true;s.startedAt=performance.now();metric("game_start",{level:daily?9:stage+1})}
 if(firstHeistActive()){
  const delta=FIRST_HEIST_DELTA[firstHeistAction()];
  if(!delta||p.x-s.cat.x!==delta[0]||p.y-s.cat.y!==delta[1])s.coachDeviated=true;
 }
-s.routePause=null;s.blockedTarget=null;s.catFrom={...s.cat};s.cat={...p};s.movedAt=performance.now();s.steps++;audio("step");s.invincible=Math.max(0,s.invincible-1);
+s.routePause=null;s.blockedTarget=null;s.catFrom={...s.cat};s.cat={...p};s.movedAt=performance.now();s.steps+=leap?2:1;audio("step");if(leap){s.pounce--;s.leapAt=s.movedAt;if(!save.pounceSeen){save.pounceSeen=true;saveGame()}}else s.leapAt=0;s.invincible=Math.max(0,s.invincible-1);
 const fishIndex=s.fish.findIndex(f=>equal(f,p)&&!s.taken.has(key(f)));if(fishIndex>=0){s.taken.add(key(p));s.got++;addStat("fish");const fishValue=save.cat===4?135:100; s.score+=fishValue;
  const combo=!!(s.guardMode==="distracted"||s.guardMode==="investigate")&&!visible(p);
  if(combo){
   s.score+=60;addStat("combos");
   throwStars(p,"#ecc1fc");metric("cat_trick_combo",{level:s.index+1,score:s.score});
  }
- s.fishHaul.push({tile:key(p),points:fishValue+(combo?60:0)});
+ s.fishHaul.push({tile:key(p),points:fishValue+(combo?60:0)});s.pounce=1;
  audio(s.got>=NEED?"ready":"fish");throwStars(p,"#ffd16e");popup(s.got>=NEED?"ready":combo?"trick-combo":"fish");
  if(s.mi>=2&&ownerDistance(p)<=5&&s.sleepTurns===0&&!s.yarnAnimating&&!s.noise){
   s.noise={...p};s.alert=4;guardReaction("fish",2);
@@ -1034,7 +1035,7 @@ if(s.mi>=3&&s.got===2&&fishIndex>=0)popup("heat");
  if(s.mi>=2&&s.steps>=s.room.goal&&!s.pressure){s.pressure=true;if(!s.finalAlert)popup("pressure");guardReaction("footsteps",2)}
  if(s.finale&&s.got>=NEED&&!s.finalAlert){s.finalAlert=true;s.alert=4;s.lastSeen={...s.cat};audio("chase");popup("finalAlert");metric("cat_finale_chase",{level:8})}
 if(!s.yarnAnimating)guardMove();s.lightTurns=Math.max(0,s.lightTurns-1);
-if(s.vacuum&&(s.fastVacuum||s.steps%2===0)){const a={x:s.vacuum.x+s.vacuumDir,y:s.vacuum.y};if(!pass(a,true)||equal(a,s.door)||equal(a,s.cat)){s.vacuumDir*=-1}else{s.vacuum=a;if(Math.abs(a.x-s.cat.x)+Math.abs(a.y-s.cat.y)<=3)audio("vacuum")}}
+if(s.vacuum&&(s.fastVacuum||leap||s.steps%2===0)){const a={x:s.vacuum.x+s.vacuumDir,y:s.vacuum.y};if(!pass(a,true)||equal(a,s.door)||equal(a,s.cat)){s.vacuumDir*=-1}else{s.vacuum=a;if(Math.abs(a.x-s.cat.x)+Math.abs(a.y-s.cat.y)<=3)audio("vacuum")}}
 if(equal(s.cat,s.human))hurt();
 else resolveDetection();
 if(!s.done&&s.vacuum&&equal(s.cat,s.vacuum)){popup("robot");s.vacuumDir*=-1;}
@@ -1204,7 +1205,8 @@ function advanceCatRoute(){
 function command(x,y){
  if(!s||s.done||menuOpen||aimingYarn)return;
  s.routePause=null;s.routeStop=null;
- if(x===s.cat.x&&y===s.cat.y){if(route.length)stopWalking();return}
+ if(pounceAim){if(pounceTo({x,y}))return;pounceAim=false;if(x===s.cat.x&&y===s.cat.y){syncUI();return}}
+ if(x===s.cat.x&&y===s.cat.y){if(route.length)stopWalking();else if(pounceTargets().length)setPounceAim(true);return}
  const target={x,y};s.routeTarget={...target};
  if(equal(target,s.human)){stopWalking();s.routePause="blocked";s.routeStop={...s.cat};s.blockedTarget={...target};popup(s.fish.some(f=>equal(f,target)&&!s.taken.has(key(f)))?"guardedFish":"blocked");syncUI();return}
  if(s.vacuum&&equal(target,s.vacuum)){stopWalking();s.routePause="blocked";s.routeStop={...s.cat};s.blockedTarget={...target};popup(s.fish.some(f=>equal(f,target)&&!s.taken.has(key(f)))?"vacuumFish":"robot");syncUI();return}
@@ -1219,11 +1221,11 @@ function command(x,y){
  if(!route.length){stopWalking();s.routePause="blocked";s.routeStop={...s.cat};popup("blocked");syncUI();return}
  if(movingTimer===null){advanceCatRoute();if(route.length)movingTimer=setInterval(advanceCatRoute,300)}
 }
-function single(dx,dy){if(!s||s.done||menuOpen)return;clearFlash();s.routePause=null;s.routeStop=null;s.routeTarget=null;route=[];if(movingTimer){clearInterval(movingTimer);movingTimer=null}const p={x:s.cat.x+dx,y:s.cat.y+dy};if(s.vacuum&&equal(p,s.vacuum)){popup("robot");return}if(!pass(p)){popup("blocked");return}moveTo(p)}
+function single(dx,dy){if(!s||s.done||menuOpen)return;pounceAim=false;clearFlash();s.routePause=null;s.routeStop=null;s.routeTarget=null;route=[];if(movingTimer){clearInterval(movingTimer);movingTimer=null}const p={x:s.cat.x+dx,y:s.cat.y+dy};if(s.vacuum&&equal(p,s.vacuum)){popup("robot");return}if(!pass(p)){popup("blocked");return}moveTo(p)}
 // Wait consumes a turn, even when the cat stays still. Enemies and sight advance.
 function waitTurn(){
  if(!s||s.done||menuOpen||aimingYarn||s.yarnAnimating)return;
- s.routePause=null;s.routeStop=null;s.routeTarget=null;stopWalking();
+ pounceAim=false;s.routePause=null;s.routeStop=null;s.routeTarget=null;stopWalking();
  if(!s.started){s.started=true;s.startedAt=performance.now();metric("game_start",{level:daily?9:stage+1})}
  if(firstHeistActive())s.coachDeviated=true;
  clearFlash();audio("wait");s.waitTurns=(s.waitTurns||0)+1;s.steps++;s.invincible=Math.max(0,s.invincible-1);s.catFrom={...s.cat};s.movedAt=performance.now();
@@ -1281,55 +1283,32 @@ function vacuumDraw(x,y,time){
  round(x-12,y-6,24,6,3,"#e6f3f6");
  shape(x-18,y+12,3,"#f5be70");shape(x+18,y+12,3,"#f5be70");
  label("!",x+24,y-17,"bold 18px system-ui","#fff4c8");
- const vf=Math.max(12,tagFont-2),vt=lang==="zh"?"扫地机":"VACUUM";ctx.font="bold "+vf+"px system-ui";const vw=Math.max(62,(ctx.measureText(vt)?.width||0)+12);
+ const vf=Math.max(12,tagFont-2),vt=lang==="zh"?"扫地机":"VACUUM";ctx.font="bold "+vf+"px system-ui";const vw=vf>12?Math.max(62,(ctx.measureText(vt)?.width||0)+12):62; // public tag at its own 12 px; only an enlarged phone tag grows
  round(x-vw/2,y+25,vw,vf+5,6,"#6c4459");
  label(vt,x,y+26+vf,"bold "+vf+"px system-ui","#ffffff");
 }
 fishDraw=upright(fishDraw);vaseDraw=upright(vaseDraw);sofaDraw=upright(sofaDraw);boxDraw=upright(boxDraw);catDraw=upright(catDraw);humanDraw=upright(humanDraw);yarnDraw=upright(yarnDraw);relicDraw=upright(relicDraw);lampDraw=upright(lampDraw);milkDraw=upright(milkDraw);vacuumDraw=upright(vacuumDraw);
-function floorTile(px,py,x,y){const sc=s.scene,[a,b]=sc.floor,ink=sc.ink,alt=(x+y)%2;
- switch(sc.type){
- case "lounge":round(px+1,py+1,T-2,T-2,5,alt?a:b);stroke(px+4,py+28,px+T-4,py+28,ink,2);stroke(px+4,py+56,px+T-4,py+56,ink,2);{const j=(x*5+y*3)%3;stroke(px+18+j*22,py+4,px+18+j*22,py+26,ink,1.5);stroke(px+62-j*18,py+31,px+62-j*18,py+53,ink,1.5);stroke(px+30+j*14,py+59,px+30+j*14,py+T-4,ink,1.5)}break;
- case "night":round(px+1,py+1,T-2,T-2,5,alt?a:b);stroke(px+28,py+4,px+28,py+T-4,ink,2);stroke(px+56,py+4,px+56,py+T-4,ink,2);if((x*5+y*3)%7===0)round(px+33,py+6,18,T-12,8,"#ffffff2e");break;
- case "kitchen":for(let i=0;i<2;i++)for(let j=0;j<2;j++)round(px+2+i*40,py+2+j*40,40,40,4,(i+j)%2?a:ink);break;
- case "laundry":round(px+1,py+1,T-2,T-2,6,ink);for(let i=0;i<3;i++)for(let j=0;j<3;j++)round(px+4+i*26,py+4+j*26,24,24,6,(i*3+j+x+y)%7===0?b:a);break;
- case "bedroom":round(px+1,py+1,T-2,T-2,12,alt?a:b);for(let i=0;i<3;i++)for(let j=0;j<3;j++)shape(px+16+i*26+(j%2)*6,py+16+j*26,2.4,ink);break;
- case "library":round(px+1,py+1,T-2,T-2,4,alt?a:b);for(let i=1;i<4;i++){if(alt)stroke(px+i*21,py+4,px+i*21,py+T-4,ink,2);else stroke(px+4,py+i*21,px+T-4,py+i*21,ink,2)}break;
- case "plants":round(px+1,py+1,T-2,T-2,8,ink);round(px+7,py+7,T-14,T-14,20,alt?a:b);shape(px+24,py+30,2,ink);shape(px+56,py+52,2.4,ink);if((x+y*3)%4===0){stroke(px+4,py+T-6,px+9,py+T-16,"#9cc47f",2);stroke(px+9,py+T-6,px+13,py+T-14,"#9cc47f",2)}break;
- case "glass":round(px+1,py+1,T-2,T-2,4,alt?a:b);stroke(px+42,py+3,px+42,py+T-3,ink,3);stroke(px+3,py+42,px+T-3,py+42,ink,3);stroke(px+10,py+12,px+30,py+12,"#ffffff88",2);break;
- case "hall":round(px+1,py+1,T-2,T-2,4,ink);for(let i=0;i<4;i++){const o=(i+y)%2?0:20;for(let k=-1;k<3;k++){const bx=px+3+o+k*40,w=Math.min(px+T-3,bx+38)-Math.max(px+3,bx);if(w>4)round(Math.max(px+3,bx),py+3+i*20,w,18,3,(k+i+x)%3?a:b)}}break;
- case "final":round(px+1,py+1,T-2,T-2,10,alt?a:b);ctx.save();ctx.translate(px+42,py+42);ctx.rotate(Math.PI/4);round(-17,-17,34,34,6,ink);ctx.restore();{const cc=["#f6c35c","#8fcfc0","#c9a3e6"];for(let i=0;i<3;i++)shape(px+12+((x*13+y*7+i*29)%60),py+12+((x*7+y*11+i*23)%60),2.2,cc[i])}break;
- default:round(px+2,py+2,T-4,T-4,10,alt?a:b);
- }}
-// Furniture that blocks the way: one silhouette per room type, always with a ground shadow.
-function blockDraw(x,y,gx,gy){const sc=s.scene,w=sc.wood;ellipse(x,y+33,36,7,"#5d475a38");
- switch(sc.type){
- case "lounge":round(x-35,y-34,70,66,9,w);round(x-30,y-28,60,17,5,"#e8c4a5");round(x-30,y-7,60,17,5,"#e8c4a5");round(x-30,y+14,60,14,5,"#e8c4a5");shape(x,y-19,3,"#8c6247");shape(x,y+2,3,"#8c6247");shape(x,y+21,3,"#8c6247");break;
- case "kitchen":round(x-37,y-30,74,62,8,w);round(x-39,y-36,78,12,5,"#fff6ea");stroke(x,y-20,x,y+28,"#c9ab82",2);shape(x-7,y+4,2.6,"#9b7b58");shape(x+7,y+4,2.6,"#9b7b58");round(x+8,y-50,24,15,5,"#e8848f");stroke(x+6,y-47,x+34,y-47,"#c46672",3);break;
- case "laundry":round(x-34,y-36,68,70,10,w);round(x-34,y-36,68,14,7,"#d9e6ea");shape(x+22,y-29,3,"#8fb3c1");shape(x+12,y-29,3,"#c3d6dd");shape(x,y+6,22,"#b9cfd8");shape(x,y+6,17,"#8ec7e6");ctx.save();ctx.strokeStyle="#e9f7ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y+6,10,.4,2.6);ctx.stroke();ctx.restore();break;
- case "bedroom":round(x-36,y-24,72,56,14,w);round(x-31,y-19,62,22,10,"#f4ecfb");round(x-36,y+6,72,26,12,"#a98bcf");shape(x-14,y-8,5,"#e6d7f4");shape(x+14,y-8,5,"#e6d7f4");stroke(x+24,y-24,x+24,y-40,"#8a76a8",3);ellipse(x+24,y-44,11,7,"#ffe7a6");break;
- case "library":round(x-36,y-38,72,72,6,w);for(let r=0;r<3;r++){round(x-31,y-33+r*23,62,19,3,"#5d3f33");const cols=["#e58f8f","#f0c76c","#8bbfa4","#8fa6dd","#c99be0"];let bx=x-29;for(let i=0;i<6;i++){const bw=6+((gx*3+gy+r+i)%3)*2;round(bx,y-31+r*23+((i+r)%2)*2,bw,17-((i+r)%2)*2,1.5,cols[(i+r+gx)%5]);bx+=bw+1.5}}break;
- case "plants":ctx.fillStyle=w;ctx.beginPath();ctx.moveTo(x-26,y-4);ctx.lineTo(x+26,y-4);ctx.lineTo(x+19,y+32);ctx.lineTo(x-19,y+32);ctx.closePath();ctx.fill();round(x-29,y-10,58,10,4,"#e8a27e");ellipse(x-14,y-26,15,9,"#79b36a");ellipse(x+14,y-30,15,9,"#8cc479");ellipse(x,y-40,11,15,"#6aa65e");ellipse(x-22,y-14,10,6,"#8cc479");ellipse(x+22,y-16,10,6,"#79b36a");break;
- case "glass":round(x-32,y-30,64,62,8,"#c9e8da");round(x-32,y-30,64,62,8,"#ffffff55");stroke(x,y-30,x,y+32,"#8fc4a8",3);stroke(x-32,y,x+32,y,"#8fc4a8",3);ellipse(x-14,y-14,9,6,"#7fbf7a");ellipse(x+15,y+16,9,6,"#7fbf7a");stroke(x-24,y-24,x-10,y-24,"#ffffffb0",2);break;
- case "night":round(x-34,y-38,68,72,8,w);round(x-29,y-33,58,30,5,"#4b5280");round(x-29,y+1,58,28,5,"#4b5280");shape(x,y-18,10,"#fff3c2");stroke(x,y-18,x,y-25,"#6b6492",2);stroke(x,y-18,x+5,y-18,"#6b6492",2);shape(x-20,y+15,2.6,"#c8cdf0");shape(x+20,y+15,2.6,"#c8cdf0");break;
- case "hall":round(x-34,y-34,68,68,10,w);round(x-28,y-28,56,56,8,"#c8bcd6");round(x-20,y-20,40,40,6,w);shape(x,y,6,"#ece4f3");break;
- case "final":round(x-34,y-14,68,46,6,w);round(x-24,y-40,48,28,5,"#8fcfc0");stroke(x,y-40,x,y+32,"#fff4dc",5);stroke(x-34,y+9,x+34,y+9,"#fff4dc",5);stroke(x-24,y-26,x+24,y-26,"#fff4dc",4);ellipse(x-7,y-44,8,5,"#fff4dc");ellipse(x+7,y-44,8,5,"#fff4dc");break;
- default:round(x-38,y-40,76,76,12,"#9d97b0");round(x-33,y-37,66,62,10,"#cac1d4");
- }}
-blockDraw=upright(blockDraw);
-function roomDecor(time){const theme=s.scene,night=s.night||s.lightTurns>0;
+// The original floor and furniture tile, drawn upright like the sprites so a transposed board shows it unchanged.
+const tileArt=upright((cx,cy,x,y)=>{const px=cx-T/2,py=cy-T/2,alt=(x+y)%2;round(px+2,py+2,T-4,T-4,10,s.scene.floor[alt?0:1]);round(px+7,py+7,T-14,T-14,7,s.scene.floor[alt?1:0]);if((x*11+y*13)%9===0){shape(px+15,py+17,2,"#efd9c8");shape(px+22,py+25,1.4,"#efd9c8")}if(s.grid[y][x]==="#"){round(px+4,py+2,T-8,T-8,12,"#9d97b0");round(px+9,py+5,T-18,T-22,10,"#cac1d4");}});
+function roomDecor(time){const theme=s.scene,night=s.night||s.lightTurns>0;if(!MIR){round(12,9,816,48,13,theme.wall);for(let i=0;i<8;i++){shape(38+i*106,20+Math.sin(time*.001+i)*3,2.8,"#fff9eeee")}
+label(ROOM_MOTIF[theme.type]||"",810,43,"bold 29px system-ui","#fff8f5")}
+// Portrait (transposed board): the same wall band, upright along the top of the screen at the public height, inset, colour,
+// sparkle size and spacing and motif; only its length follows the narrower board, so it covers the top of the first screen row as in landscape.
+else scr(0,0,(sx,sy,w)=>{round(12,9,w-24,48,13,theme.wall);const n=Math.floor((w-98)/106)+1;for(let i=0;i<n;i++){shape(38+i*106,20+Math.sin(time*.001+i)*3,2.8,"#fff9eeee")}label(ROOM_MOTIF[theme.type]||"",w-30,43,"bold 29px system-ui","#fff8f5")});
 /* No decorative central rug: it looked like a target despite having no effect. */
 if(night){round(0,0,840,588,0,"#6463a319");for(let i=0;i<12;i++){let x=30+i*67,y=110+(i*61)%440;shape(x,y,1.5+Math.sin(time*.002+i), "#fff9d1aa")}}
 }
 function guideTag(tile,text,offset=34,tint="#674962"){scr((tile.x+.5)*T,(tile.y+.5)*T,(x,cy,SWd,SHd)=>guideTagAt(x,cy,SWd,SHd,text,offset,tint))}
 function guideTagAt(x,cy,SWd,SHd,text,offset,tint){const h=guideFont+10,y=Math.max(8,Math.min(SHd-h-5,cy+offset));const font="800 "+guideFont+"px Nunito,system-ui";ctx.font=font;const measured=ctx.measureText(text)?.width||[...text].reduce((a,ch)=>a+(/[\u3400-\u9fff]/.test(ch)?guideFont:guideFont*.62),0);const w=Math.min(250,Math.max(56,measured+16));const cx=Math.max(w/2+5,Math.min(SWd-5-w/2,x));round(cx-w/2,y,w,h,9,"#fffaf5f5");label(text,cx,y+guideFont+2,font,tint);}
-function draw(time){if(!s)return;ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}else{if(BAND)paintBand(time);ctx.translate(0,BAND)}drawFrame(time)}finally{MIR=false;ctx.restore()}}
+function draw(time){if(!s)return;ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}drawFrame(time)}finally{MIR=false;ctx.restore()}}
 // The outro is a landscape scene; a transposed board letterboxes it upright.
 function outroFrame(time){if(!MIR)return drawOutro(time);ctx.save();ctx.transform(0,1,1,0,0,0);MIR=false;try{ctx.fillStyle="#fbe7dc";ctx.fillRect(0,0,588,840);const k=588/840;ctx.translate(0,(840-588*k)/2);ctx.scale(k,k);drawOutro(time)}finally{MIR=true;ctx.restore()}}
-function paintBand(time){const theme=s.scene;ctx.fillStyle="#fff8ef";ctx.fillRect(0,0,840,BAND);round(4,3,832,BAND-5,8,theme.wall);for(let i=0;i<8;i++)shape(38+i*106,BAND/2+Math.sin(time*.001+i),1.8,"#fff9eeee");
- label(ROOM_MOTIF[theme.type]||"",818,BAND/2+5,"bold 14px system-ui","#fff8f5")}
-const ROOM_MOTIF={lounge:"☀",kitchen:"♡",laundry:"☁",bedroom:"☾",library:"✦",plants:"❀",night:"✧",final:"★",glass:"❦",hall:"◆"};
+// Room picture slots: one per room, shown on the room sticker beside the untouched board. Empty until the room pictures
+// are supplied; set an entry to its path (e.g. "/pawsibly-innocent/art/room-01.webp") once the file exists.
+const ROOM_ART=Array(16).fill(null);
+const ROOM_MOTIF={lounge:"☀",kitchen:"♡",laundry:"☁",bedroom:"☾",library:"✦",plants:"❀",night:"✧",final:"★"};
 function drawFrame(time){if(window.__PAWSIBLY_HOSTED_PAUSED__){requestAnimationFrame(draw);return;}if(s.outro){outroFrame(time);if(time-s.outro.startedAt>=s.outro.duration)endOutro();requestAnimationFrame(draw);return}const g=ctx.createLinearGradient(0,0,840,588);g.addColorStop(0,s.scene.wall);g.addColorStop(1,s.scene.floor[1]);ctx.fillStyle=g;ctx.fillRect(0,0,840,588);
-for(let y=0;y<H;y++)for(let x=0;x<W;x++){const px=x*T,py=y*T;floorTile(px,py,x,y);if(s.grid[y][x]==="#")blockDraw(px+T/2,py+T/2,x,y);if(s.grid[y][x]==="S")sofaDraw(px+T/2,py+T/2)}
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const px=x*T,py=y*T;tileArt(px+T/2,py+T/2,x,y);if(s.grid[y][x]==="S")sofaDraw(px+T/2,py+T/2)}
 roomDecor(time);
  if(s.coverTiles)for(const [x,y] of s.coverTiles){round(x*T+6,y*T+6,T-12,T-12,12,"#7886b65e");label("☾",...off(x*T+42,y*T+42,0,8),"bold 28px system-ui","#5b6388");}
  if(s.leafTiles)for(const [x,y] of s.leafTiles){const px=x*T+8,py=y*T+8;round(px,py,T-16,T-16,13,"#dfb96d70");ctx.save();ctx.strokeStyle="#946e33";ctx.lineWidth=2;ctx.setLineDash([3,5]);ctx.strokeRect(px+4,py+4,T-24,T-24);ctx.restore();label(s.gardenRustles.has(x+","+y)?"✓":"♧",...off(x*T+42,y*T+42,0,8),"bold 29px system-ui","#7c6936");}
@@ -1372,7 +1351,9 @@ if(s.relic&&!s.itemsTaken.has("relic"))relicDraw((s.relic.x+.5)*T,(s.relic.y+.5)
 if(s.light&&!s.itemsTaken.has("light"))lampDraw((s.light.x+.5)*T,(s.light.y+.5)*T,false,time);
 if(s.milk&&!s.itemsTaken.has("milk"))milkDraw((s.milk.x+.5)*T,(s.milk.y+.5)*T);
 if(s.vacuum){const vx=s.vacuum.x*T,vy=s.vacuum.y*T;round(vx+5,vy+6,T-10,T-12,12,"#eb869d44");vacuumDraw((s.vacuum.x+.5)*T,(s.vacuum.y+.5)*T,time);}
-if(aimingYarn){for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(yarnTarget({x,y}))shape((x+.5)*T,(y+.5)*T,4,"#a367c999");if(yarnCursor&&!yarnTarget(yarnCursor)){const px=(yarnCursor.x+.5)*T,py=(yarnCursor.y+.5)*T;ctx.save();ctx.strokeStyle="#8a7f93";ctx.lineWidth=3;ctx.setLineDash([5,6]);ctx.beginPath();ctx.arc(px,py,28,0,Math.PI*2);ctx.stroke();ctx.restore();label("×",...off(px,py,0,9),"bold 26px system-ui","#8a7f93")}if(yarnPreview&&yarnTarget(yarnPreview)){const px=(yarnPreview.x+.5)*T,py=(yarnPreview.y+.5)*T;ctx.save();ctx.strokeStyle="#ad4ec9";ctx.lineWidth=4;ctx.setLineDash([7,6]);ctx.beginPath();ctx.arc(px,py,30+Math.sin(time*.008)*3,0,Math.PI*2);ctx.stroke();ctx.restore();yarnDraw(px,py,time)}}
+// Pounce landing tiles reuse the public game's own aim marks (no new art): the route dot, plus the yarn-preview dashed ring while aiming.
+{const show=pounceAim||(pounceIntro()&&!route.length);if(show)for(const t of pounceTargets()){const px=(t.x+.5)*T,py=(t.y+.5)*T;if(pounceAim){ctx.save();ctx.strokeStyle="#ad4ec9";ctx.lineWidth=4;ctx.setLineDash([7,6]);ctx.beginPath();ctx.arc(px,py,30+Math.sin(time*.008)*3,0,Math.PI*2);ctx.stroke();ctx.restore()}shape(px,py,5,"#c07fa8aa")}}
+if(aimingYarn){for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(yarnTarget({x,y}))shape((x+.5)*T,(y+.5)*T,4,"#a367c999");if(yarnCursor&&!yarnTarget(yarnCursor))shape((yarnCursor.x+.5)*T,(yarnCursor.y+.5)*T,5,"#c07fa8aa");if(yarnPreview&&yarnTarget(yarnPreview)){const px=(yarnPreview.x+.5)*T,py=(yarnPreview.y+.5)*T;ctx.save();ctx.strokeStyle="#ad4ec9";ctx.lineWidth=4;ctx.setLineDash([7,6]);ctx.beginPath();ctx.arc(px,py,30+Math.sin(time*.008)*3,0,Math.PI*2);ctx.stroke();ctx.restore();yarnDraw(px,py,time)}}
 if(route.length){for(const p of route.slice(0,12))shape((p.x+.5)*T,(p.y+.5)*T,5,"#c07fa8aa")}
 if((route.length||s.routePause)&&s.routeTarget){const p=s.routeTarget,x=p.x*T+42,y=p.y*T+42;ctx.save();ctx.strokeStyle="#6c507e";ctx.lineWidth=3;ctx.setLineDash([6,4]);ctx.beginPath();ctx.arc(x,y,29,0,Math.PI*2);ctx.stroke();ctx.restore();}
 if(s.routePause&&s.routeStop){const p=s.routeStop;round(p.x*T+7,p.y*T+7,T-14,T-14,11,"#d97b7b42");label("Ⅱ",...off(p.x*T+42,p.y*T+42,25,-23),"bold 19px system-ui","#a94358");}if(s.noise){
@@ -1397,11 +1378,11 @@ if(s.alert>0||s.finalAlert){
 }
 const hu=s.human,ca=s.cat;
  // Both the owner and cat use the same smooth animation window.
- const catGlide=Math.min(1,Math.max(0,(time-(s.movedAt||0))/170));
+ const leaping=!!s.leapAt&&s.leapAt===s.movedAt,catGlide=Math.min(1,Math.max(0,(time-(s.movedAt||0))/(leaping?230:170)));
  const catEase=catGlide*catGlide*(3-2*catGlide);
  const catX=(s.catFrom.x+(ca.x-s.catFrom.x)*catEase+.5)*T;
  const catY=(s.catFrom.y+(ca.y-s.catFrom.y)*catEase+.5)*T;
- const hop=(catGlide>0&&catGlide<1?Math.sin(catGlide*Math.PI)*7:0);
+ const hop=(catGlide>0&&catGlide<1?Math.sin(catGlide*Math.PI)*(reduceMotion?0:7):0);
  // Brief in-between frames make the owner's reaction and chase readable.
  const glide=Math.min(1,Math.max(0,(time-(s.humanMovedAt||0))/155));
  const easing=glide*glide*(3-2*glide);
@@ -1465,7 +1446,7 @@ const hu=s.human,ca=s.cat;
 if(s.exposure>0&&!s.done){ctx.save();ctx.strokeStyle=s.exposure>=detectionLimit()?"#ed435e":"#f59b45";ctx.lineWidth=5;ctx.beginPath();ctx.arc((ca.x+.5)*T,(ca.y+.5)*T,34+Math.sin(time*.012)*4,0,Math.PI*2);ctx.stroke();ctx.restore()}
 if(firstHeistActive()&&!menuOpen&&aimingYarn&&equal(s.coachTile,FIRST_HEIST_YARN))guideTag(FIRST_HEIST_YARN,lang==="zh"?"扔到这里":"Throw here",34,"#784d91");
  if(firstHeistActive()&&!menuOpen&&!aimingYarn&&!s.yarnAnimating){if(!s.started){guideTag(s.cat,lang==="zh"?"你的小猫":"Your cat",TR?-66:38);guideTag(s.human,lang==="zh"?"主人":"Owner",36,"#9b415f");guideTag(s.door,lang==="zh"?"猫门 · 需3条鱼":"Exit · 3 fish",-69);}else if(s.got>=NEED&&s.exposure===0&&equal(s.coachTile,s.door)){guideTag(s.door,lang==="zh"?"从这里逃走！":"Escape here!",-69,"#376a48");}}
-if(!s.started&&!s.done&&!firstHeistActive())scr((s.cat.x+.5)*T,(s.cat.y+.5)*T,(sx,sy,w)=>{const f=Math.max(15,tagFont),font="bold "+f+"px Nunito, system-ui";ctx.font=font;const bw=Math.max(225,(ctx.measureText(tr("startHint"))?.width||0)+24),bh=Math.max(38,f+22);const x=Math.min(w-bw-5,Math.max(6,sx-62));let y=Math.max(MIR?8:65,sy-141);if(MIR&&sy-141<8)y=sy+50;round(x,y,bw,bh,14,"#fffdf5ef");label(tr("startHint"),x+bw/2,y+bh/2+6,font,"#8a5773");});
+if(!s.started&&!s.done&&!firstHeistActive())scr((s.cat.x+.5)*T,(s.cat.y+.5)*T,(sx,sy,w)=>{const f=Math.max(15,tagFont),font="bold "+f+"px Nunito, system-ui";ctx.font=font;const bw=Math.max(225,(ctx.measureText(tr("startHint"))?.width||0)+24),bh=Math.max(38,f+22);const x=Math.min(w-bw-5,Math.max(6,sx-62));let y=Math.max(MIR?8:65,sy-141);if(MIR&&sy-141<8)y=sy+50;round(x,y,bw,bh,14,"#fffdf5ef");label(tr("startHint"),x+Math.floor(bw/2),y+bh/2+6,font,"#8a5773");});
 for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=MIR?p.dy:p.dx;p.y+=MIR?p.dx:p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}requestAnimationFrame(draw)}
 function canvasTile(e){const rect=c.getBoundingClientRect(),fx=(e.clientX-rect.left)/rect.width,fy=(e.clientY-rect.top)/rect.height;if(TR)return {x:Math.floor(fy*840/T),y:Math.floor(fx*588/T)};return {x:Math.floor(fx*W),y:Math.floor((fy*CH()-BAND)/T)}}
 // Arrow keys follow the screen, so a transposed board swaps their axes.
@@ -1527,7 +1508,7 @@ c.addEventListener("pointermove",e=>{if(aimingYarn){const p=canvasTile(e);yarnPr
  if(TR&&/^(Arrow(Up|Down|Left|Right)|[wasd])$/.test(e.key)&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){keyBoard=true;fitCanvasPixels()}
  if(s?.outro){if(["Escape","Enter"," "].includes(e.key)){e.preventDefault();endOutro()}return}
  if(e.key==="Escape"&&s?.done&&!$("overlay").hidden){e.preventDefault();closeResult();return}
-  if(e.key==="Escape"&&aimingYarn){e.preventDefault();setYarnAim(false);return}if(e.key==="."&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){e.preventDefault();waitTurn();return}if(aimingYarn&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){const m=screenDir({ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key]);if(m){e.preventDefault();const b=yarnCursor||s.cat;yarnCursor={x:Math.max(0,Math.min(W-1,b.x+m[0])),y:Math.max(0,Math.min(H-1,b.y+m[1]))};yarnPreview=yarnTarget(yarnCursor)?{...yarnCursor}:null;return}if(yarnCursor&&(e.key==="Enter"||e.code==="Space"||e.key===" ")){e.preventDefault();throwYarnTo({...yarnCursor});return}}if((e.code==="Space"||e.key===" ")&&!["INPUT","TEXTAREA","SELECT","BUTTON"].includes(e.target?.tagName)){e.preventDefault();throwYarn();return}const k=screenDir({ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key]);if(k&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){e.preventDefault();single(...k)}});
+  if(e.key==="Escape"&&pounceAim){e.preventDefault();setPounceAim(false);return}if(e.key==="Escape"&&aimingYarn){e.preventDefault();setYarnAim(false);return}if(e.key==="."&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){e.preventDefault();waitTurn();return}if(aimingYarn&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){const m=screenDir({ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key]);if(m){e.preventDefault();const b=yarnCursor||s.cat;yarnCursor={x:Math.max(0,Math.min(W-1,b.x+m[0])),y:Math.max(0,Math.min(H-1,b.y+m[1]))};yarnPreview=yarnTarget(yarnCursor)?{...yarnCursor}:null;return}if(yarnCursor&&(e.key==="Enter"||e.code==="Space"||e.key===" ")){e.preventDefault();throwYarnTo({...yarnCursor});return}}if((e.code==="Space"||e.key===" ")&&!["INPUT","TEXTAREA","SELECT","BUTTON"].includes(e.target?.tagName)){e.preventDefault();throwYarn();return}const k=screenDir({ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key.length===1?e.key.toLowerCase():e.key]);if(k&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){e.preventDefault();if(e.shiftKey){if(!e.repeat&&pounceAllowed()&&!pounceTo({x:s.cat.x+2*k[0],y:s.cat.y+2*k[1]}))popup("blocked")}else single(...k)}});
 
 $("menuButton").onclick=()=>openMenu("rooms");
 $("resetGameQuick").onclick=showResetConfirm;
@@ -1561,7 +1542,7 @@ $("sound").onclick=()=>{window.MorrowwishAudio?.toggle?.();$("sound").textConten
 window.addEventListener("morrowwish-language-change",e=>{lang=e.detail.lang==="zh"?"zh":"en";translateUI();syncUI();refreshToasts();if(s.done)finishOverlayTranslate()});
 function finishOverlayTranslate(){syncResultActions();renderNewCatUnlocks();$("resultTitle").textContent=resultHeading();$("resultDesc").textContent=resultDescription();renderResultBreakdown();$("resultScore").textContent=resultLine();$("resultStarGuide").textContent=resultStarGuide();if($("resultUnlocks"))$("resultUnlocks").textContent=resultLoot();$("retryResult").textContent=tr("tryAgain");$("nextResult").textContent=nextResultLabel();$("shareResult").textContent=tr("share");$("closeResult").setAttribute("aria-label",lang==="zh"?"关闭结算":"Close results");$("closeResult").title=lang==="zh"?"关闭结算":"Close results"}
 const resumeRoom=!entryParams.has("room")&&!entryDaily&&Number.isInteger(save.last)&&save.last>=0?Math.min(save.last,save.unlocked,ROOMS.length-1):entryRoom;
-if(!window.PawsiblyGamePixHosted)window.__PAWSIBLY_TEST__={paw,isTall:()=>TR,placeHint:t=>placeHint(t,t.replace(/^(TUTORIAL|教学) · /,""),true),getState:()=>s,move:single,choose:init,throwYarn,throwYarnTo,advanceYarnChase,isChasing:()=>yarnChaseTimer!==null,isAiming:()=>aimingYarn,dailyLayoutFor:date=>{const x=dailyLayoutFor(date);return {id:x.id,room:x.room,fish:x.fish.map(p=>[...p])}},rooms:ROOMS};
+if(!window.PawsiblyGamePixHosted)window.__PAWSIBLY_TEST__={paw,isTall:()=>TR,placeHint:t=>placeHint(t,t.replace(/^(TUTORIAL|教学) · /,""),true),getState:()=>s,move:single,choose:init,throwYarn,throwYarnTo,advanceYarnChase,isChasing:()=>yarnChaseTimer!==null,isAiming:()=>aimingYarn,pounceTargets,isPounceAim:()=>pounceAim,dailyLayoutFor:date=>{const x=dailyLayoutFor(date);return {id:x.id,room:x.room,fish:x.fish.map(p=>[...p])}},rooms:ROOMS};
 window.addEventListener('pawsibly-hosted-resume',e=>{const elapsed=e.detail||0;if(s?.outro)s.outro.startedAt+=elapsed;if(s?.startedAt)s.startedAt+=elapsed;fingerTap=null;});
 window.addEventListener('pawsibly-hosted-pause',()=>{fingerTap=null;});
 window.addEventListener("resize",fitCanvasPixels);window.addEventListener("orientationchange",fitCanvasPixels);
