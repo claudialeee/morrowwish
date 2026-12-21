@@ -157,9 +157,9 @@ function createMode(api){
  // Text signs in the gaps between lanes (no drawn bars): gold "×2" where the PERFECT stretch starts, a white "?" where
  // mystery boxes reveal their colour.
  function marks(g,s,cfg){
-  const y0=py(g,HUB.PERFECT)-g.parcel.h/2,size=P()?18:16;
+  const y0=py(g,sim.tune("perfect",HUB.PERFECT,{kind:"normal",p:0}))-g.parcel.h/2,size=P()?18:16;
   for(const mx of g.marks)txt(mx,y0,"×2",size,COL[1]);
-  if(cfg.mystery||s.shift>=3){const ry=py(g,HUB.REVEAL);for(const mx of g.marks)txt(mx,ry,"?",size+2,"#ffffff");}
+  if(cfg.mystery||s.shift>=3){const ry=py(g,sim.tune("reveal",HUB.REVEAL,{kind:"mystery",p:0}));for(const mx of g.marks)txt(mx,ry,"?",size+2,"#ffffff");}
  }
  function draw(){
   if(!sim)return;
@@ -286,7 +286,7 @@ function createMode(api){
  }
  return{
   init(){
-   sim=HUB.createSim(api.seed,{mods:MODS().map(m=>m.sim).filter(Boolean),level:HUB.career?.level?.()});pops=[];card=null;played=0;lastScore=0;pressed=-1;
+   sim=HUB.createSim(api.seed,{mods:MODS().map(m=>m.sim).filter(Boolean),level:HUB.career?.level?.(),seed:api.seed});pops=[];card=null;played=0;lastScore=0;pressed=-1;
    window.mwMiniDelivered=0;
    window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:1,dayDone:0,stars:0,overtime:0,early:0};
    api.info(zh()?"按颜色点装货口，或按 1、2、3":"Tap the matching dock, or press 1, 2, 3");

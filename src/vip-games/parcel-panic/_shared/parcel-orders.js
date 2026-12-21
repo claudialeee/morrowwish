@@ -9,6 +9,7 @@
 const HUB=window.MWParcelHub;if(!HUB)return;
 const NAMES={en:["CYAN","GOLD","PINK"],zh:["青色","黄色","粉色"]};
 // Rewards before the shift scale (×1 in shift 2, +12% per later shift, ×1.6 in overtime), rounded to 10, kept in 120..300.
+const HARD_LEVEL=4;
 const REWARD={color:150,express:280,clean:180,early:130,full:160,nomiss:180,three:220,shelf:150};
 const NUM_TXT_ZH=["零","一","两","三"];
 // The order pool. need(shift,cfg) gives the count asked for; label(o) the short en/zh text; from = first shift index it posts in.
@@ -41,7 +42,11 @@ function mod(sim,ctx){
   sh:{early:0,full:0,shelf:0,miss:0},rewards:0};
  last=R;
  const reward=(type,sh)=>{const m=sh>=nDays?1.6:1+.12*(sh-1);return Math.max(120,Math.min(300,Math.round(REWARD[type]*m/10)*10));};
+ // Hub level 4+ (career unlock "harder orders"): early, full and shelf orders ask for one more, express for three on
+ // one truck, and every order pays 25% more. Colour and clean orders already ask for the smallest truck's size.
+ const HARD=+(ctx.opts&&ctx.opts.level)>=HARD_LEVEL;
  function make(type,sh){const c=ctx.cfg(),o={type,need:POOL[type].need(sh,c),have:0,status:"open",shift:sh,reward:reward(type,sh),dock:-1};
+  if(HARD){if(type==="early"||type==="full"||type==="shelf")o.need++;if(type==="express")o.need=3;o.reward=Math.round(o.reward*1.25/10)*10;}
   if(type==="color")o.dock=Math.floor(rng()*3);o.label=POOL[type].label(o);return o;}
  function draw(sh,n,except){
   const pool=TYPES.filter(k=>POOL[k].from<=sh&&!(sh>=nDays&&k==="nomiss")&&!except.includes(k)),out=[];
