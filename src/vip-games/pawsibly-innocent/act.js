@@ -130,7 +130,8 @@ const CAT_AT=[0,3,6,10,15],CAT_TRAITS=[c=>{},c=>{c.sitHold=.15},c=>{c.quietCreak
 function badgeTotal(){const b=actSave().best;let n=0;for(const k of Object.keys(b))n+=Array.isArray(b[k]?.badges)?b[k].badges.filter(x=>BADGES.includes(x)).length:0;return n}
 const catsOpen=()=>CAT_AT.filter(v=>badgeTotal()>=v).length;
 function actCat(){const k=Math.floor(Number(actSave().cat));return k>=0&&k<catsOpen()?k:0}
-const unlocked=()=>Math.max(0,Math.min(STAGES.length-1,Math.floor(Number(actSave().unlocked))||0));
+// A finale cleared before the daily room existed (a best under day2-room-4) opens it too.
+const unlocked=()=>{const a=actSave(),n=Math.max(0,Math.min(STAGES.length-1,Math.floor(Number(a.unlocked))||0));return Number(a.best["day2-room-4"]?.stars)>0?STAGES.length-1:n};
 setStage(Math.min(Math.floor(Number(actSave().stage))||0,unlocked()));
 // ---- canvas, orientation -----------------------------------------------------------------------------------------------
 const c=$("board"),ctx=c.getContext("2d");

@@ -538,6 +538,7 @@ check('daily room: unlocked by the finale, seeded by the UTC date (layout, a twi
  const g=boot(),S=g.test.stages,d=S[8];assert.ok(d.daily>20260000&&d.day===2);assert.notEqual(d.d2,boot().test.stages[4+d.room-1].d2,'a twist the layout does not have on Day 2');
  assert.ok(['dark','basket','lastseen','glance'].includes(d.d2));
  const h=boot({seed:{act:{unlocked:7,stage:8}}});assert.notEqual(h.test.stage,8,'locked until the finale is cleared');
+ assert.equal(boot({seed:{act:{unlocked:7,stage:8,best:{'day2-room-4':{score:9000,stars:2}}}}}).test.stage,8,'a finale cleared before the daily existed opens it');
  const z=boot({seed:{act:{unlocked:8,stage:8}}});assert.equal(z.test.stage,8);z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/\nDaily room · /);assert.match(z.nodes.get('roomTag').textContent,/^Daily room · /);
  const s=z.s();start(z);pin(z,0.5,0.5,180);s.got=z.test.cfg.need;s.score=5000;s.sightings=0;place(z,s.door.x-.4+0.5,s.door.y+.5);z.test.input.drag(s.door.x+1.5,s.door.y+.5);for(let i=0;i<90&&!s.done;i++)z.test.step(1/60);
  assert.equal(s.result.kind,'escape');assert.ok(JSON.parse(z.saved['pawsibly-innocent-save-v1']).act.best['daily-'+d.daily],'best under daily-YYYYMMDD');
