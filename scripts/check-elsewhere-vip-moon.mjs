@@ -48,9 +48,9 @@ function play(rand,script=[]){
       core.look(open[Math.floor(rand()*open.length)]);continue}
     if(sc.choices&&!core.s.res){const list=core.choicesOf();
       const forced=script.length?script.shift():null;
-      if(forced==='timeout'){core.pick(sc.timeout??-1);continue}
+      if(forced==='timeout'){core.pick(sc.timeout??-1,true);continue}
       if(forced!=null){const want=typeof forced==='string'?list.find(x=>x.c.ev===forced):list.find(x=>x.i===forced);if(!want)fail('scripted pick missing at '+core.s.at+' '+forced);core.pick(want.i);continue}
-      if(sc.timer&&rand()<.1){core.pick(sc.timeout??-1);continue}
+      if(sc.timer&&rand()<.1){core.pick(sc.timeout??-1,true);continue}
       const ev=list.filter(x=>x.c.ev);const from=ev.length&&rand()<.8?ev:list;core.pick(from[Math.floor(rand()*from.length)].i);continue}
     core.next();
   }
@@ -110,6 +110,13 @@ if(!JSON.stringify(LIFE.scenes.hale.lines).includes('anonymous critic'))fail('th
 {const free=fs.readFileSync('public/elsewhere/route-endings.js','utf8');const used=new Set();
  for(const st of [{f:{venue:'ball'}},{f:{venue:'dome'}},{f:{venue:'dome',released:true}},{f:{hurt:true}},{f:{}}])for(const id of ['five','quiet','saved','reopen','mine']){const pc=LIFE.postcard(st,id);if(!free.includes(pc.t[1])||!free.includes(pc.t[0]))fail('postcard title not from the free Moon endings: '+pc.t[1]);used.add(pc.t[1])}
  if(used.size<8)fail('postcards should reuse at least 8 of the 9 free Moon endings, got '+used.size)}
+// A crack over the guests is something Crane tries to use; a near miss is argued, never ignored.
+s=tour([0, 0, 'dock',0,1,'leave','screen',0,'leave', 0, 0, 'c2','c3']);
+if(s.ending!=='saved'||!said(/My lawyers will call that a safety incident/)||said(/Lucky night/)||!said(/near miss/))fail('released crack must be claimed by Crane and argued as a near miss');
+s=tour([0, 0, 'dock',0,1,'leave','screen',0,'leave', 1, 'c2','c3']);
+if(!said(/Your empty dome cracked/)||said(/Lucky night/))fail('an empty dome that cracked must not be a lucky night');
+s=tour([0, 0, 'dock',0,1,'leave','screen',0,'leave', 0, 'timeout']);
+if(!said(/You freeze/)||!s.f.watched)fail('running out of time at the crack must say you froze');
 // Charm makes the passenger list call back Crane's own words.
 core.use('moon');core.jump();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.look(0);
 if(!JSON.stringify(core.s.out_0).includes("seen enough of Earth"))fail('charm callback missing on the passenger list');

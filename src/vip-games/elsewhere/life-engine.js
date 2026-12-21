@@ -40,10 +40,10 @@ function enter(id){
  persist();
 }
 const choicesOf=sc=>(val(sc.choices,s)||[]).map((c,i)=>({c,i})).filter(x=>!x.c.if||x.c.if(s));
-function pick(i){
+function pick(i,timedOut){
  const sc=scene();if(s.res)return;const list=val(sc.choices,s)||[];let out=[];
  if(i<0||!list[i]){out=val(sc.res_timeout,s)||[[null,UI.silent]];s.picks.push(0)}
- else{const c=list[i];if(c.if&&!c.if(s))return;c.do?.(s);out=[...(val(c.res,s)||[])];addClue(c.clue,out);s.picks.push(i+1);s.go=c.go||null}
+ else{const c=list[i];if(c.if&&!c.if(s))return;c.do?.(s);out=[...(val(c.res,s)||[])];addClue(c.clue,out);s.picks.push(i+1);s.go=c.go||null;if(timedOut&&sc.froze)out=[...sc.froze,...out]}
  s.res=out;fx("select");persist();
 }
 function look(i){
@@ -123,7 +123,7 @@ function render(){
   // The clock starts only once the last choice is fully on screen, so small phones get the same time to decide as desktops.
   const bar=root.querySelector("[data-lf-bar]"),at=s.at;
   const go=()=>{if(!s||s.at!==at||s.res)return;if(bar){bar.style.transitionDuration=sc.timer+"s";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.width="0%"}))}
-   clearTimeout(timer);timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1);render()}},sc.timer*1000)};
+   clearTimeout(timer);timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1,true);render()}},sc.timer*1000)};
   const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();
   if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
  }
