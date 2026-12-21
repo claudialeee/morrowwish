@@ -53,7 +53,7 @@
  #stage #panel.rb-open.open:not([data-mandatory="true"]){padding:0!important}
  #stage #panel.rb-open>.card.rb-card{height:100%!important;width:min(100%,1040px)!important}
  .rb-masthead{padding:6px 18px}.rb-brand strong{font-size:19px}.rb-brand small{font-size:8px}
- .rb-tabs{grid-template-columns:repeat(12,minmax(0,1fr))}.rb-tab{min-height:34px;font-size:11px}
+ .rb-tabs{grid-template-columns:repeat(12,minmax(0,1fr))}.rb-tab{min-height:44px;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){#stage #panel.rb-open>.card.rb-card{animation:none}}
 
@@ -61,7 +61,7 @@
 
 #stage.rb-canonical.cb-sunlit-garden #yard-actions{display:flex;gap:6px}
 #stage.rb-canonical.cb-sunlit-garden #yard-actions .fab{flex-shrink:0}
-@media(max-height:500px) and (orientation:landscape){.rb-navigation{position:static}.rb-tabs{overflow-x:auto}.rb-tab{min-height:40px}}
+@media(max-height:500px) and (orientation:landscape){.rb-navigation{position:static}.rb-tabs{overflow-x:auto}.rb-tab{min-height:44px}} /* landscape phones: 44px touch target; the bar scrolls with the page */
 
 /* The existing top-rail menu opens the system settings; the title and
  battle keep their original independent toggle. No duplicate menu button. */

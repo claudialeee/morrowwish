@@ -1,5 +1,5 @@
 // VIP Starbell book tabs on phones: every tab of the Book's tab bar is a 44px touch target at 320, 360 and 390 wide
-// (portrait). Reads the real CSS: for each phone size, the last matching rule that sets .rb-tab min-height/height wins.
+// (portrait) and on landscape phones (844x390, 568x320). Reads the real CSS: for each phone size, the last matching rule that sets .rb-tab min-height/height wins.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -35,7 +35,7 @@ const px=(decls,prop)=>{const m=new RegExp('(?:^|;|\\s)'+prop+'\\s*:\\s*(\\d+(?:
 
 const files=['resonance-book.css','rpg-visual-polish.css','rpg-warm-interface.css','vip-polish.css','style.css'].filter(f=>fs.existsSync(fileURLToPath(new URL('../game/css/'+f,import.meta.url))));
 const all=files.flatMap(f=>rules(css(f)).map(r=>({...r,file:f})));
-const views=[{name:'320x640',w:320,h:640},{name:'360x740',w:360,h:740},{name:'390x844',w:390,h:844}];
+const views=[{name:'320x640',w:320,h:640},{name:'360x740',w:360,h:740},{name:'390x844',w:390,h:844},{name:'844x390 landscape',w:844,h:390},{name:'568x320 landscape',w:568,h:320}];
 let checks=0;const failed=[];
 for(const v of views){
  let min=null,from='';
@@ -44,9 +44,9 @@ for(const v of views){
   try{assert.ok(h==null||h>=44,v.name+': a .rb-tab height of '+h+'px ('+r.file+')');assert.ok(mx==null||mx>=44,v.name+': a .rb-tab max-height of '+mx+'px ('+r.file+')');checks+=2;}catch(e){failed.push(e.message);}}
  try{assert.ok(min!=null&&min>=44,v.name+': book tabs are '+min+'px tall (from '+from+'), under the 44px touch target');checks++;}catch(e){failed.push(e.message);}
 }
-// The tall tab bar must scroll with the page on portrait phones, never sit over the content.
+// The tab bar must scroll with the page on these phones (relative or static), never sit over the content.
 const nav=all.filter(r=>/\.rb-navigation/.test(r.selector)&&/position\s*:/.test(r.decls));
 for(const v of views){const last=nav.filter(r=>matches(r.media,v)).pop();
- try{assert.ok(last&&/position\s*:\s*relative/.test(last.decls),v.name+': the book tab bar is not sticky on a portrait phone');checks++;}catch(e){failed.push(e.message);}}
+ try{assert.ok(last&&/position\s*:\s*(relative|static)/.test(last.decls),v.name+': the book tab bar is not sticky on this phone');checks++;}catch(e){failed.push(e.message);}}
 if(failed.length){console.error('VIP Starbell book tabs: '+failed.length+' failed\n - '+failed.join('\n - '));process.exit(1);}
-console.log('VIP Starbell book tabs: '+checks+' checks passed (44px tabs at 320, 360 and 390 portrait; the tab bar scrolls with the page).');
+console.log('VIP Starbell book tabs: '+checks+' checks passed (44px tabs at 320, 360 and 390 portrait and 844x390, 568x320 landscape; the tab bar scrolls with the page).');
