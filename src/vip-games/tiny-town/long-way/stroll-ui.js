@@ -1,6 +1,6 @@
 /* Follow Your Nose (跟着鼻子走): the real-time strolling UI. Flat colour tiles, borders, emoji and text glyphs only;
    the one picture is the public town scene on the title card and postcards. Talks to LongWayMap, LongWayMoments,
-   LongWayWorld, LongWayStroll (rules) and localStorage through tiny wrappers (keys tt-nose-*). */
+   LongWayWorld, LongWayStroll (rules) and Web Storage via tiny wrappers (keys tt-nose-*). */
 var LongWayStrollUIApi=(()=>{'use strict';
 const G=typeof window!=='undefined'?window:globalThis;
 if(typeof document==='undefined')return {};
