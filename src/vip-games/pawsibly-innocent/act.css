@@ -58,3 +58,5 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #b67
  .act-score{font-size:52px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+/* Portrait (transposed) board: the cat starts at the top, so the coach line sits at the bottom of the board; the music prompt is below the board there. */
+html.pi-tall .act-coach{top:auto;bottom:8px}
