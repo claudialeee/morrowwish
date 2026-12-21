@@ -1,6 +1,6 @@
-import {campaign} from "./campaign.mjs?v=vip-story-12";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-12";
-import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=vip-story-12";
+import {campaign} from "./campaign.mjs?v=vip-story-13";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-13";
+import {mountResonanceCinematics,starfallReleaseReady,buildCanonicalScene} from "../resonance-cinematic.mjs?v=vip-story-13";
 
 const language=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const manifestURL=new URL("../../assets/cinematics/asset-manifest.json",import.meta.url);
