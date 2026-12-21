@@ -6,6 +6,8 @@
 (()=>{"use strict";
 const HUB=window.MWParcelHub;
 const COL=["#47ddfc","#ffcb68","#fd79a8"],GREEN="#91efae";
+// Telemetry kind values stay the original four.
+const TK=k=>k==="fragile"||k==="heavy"?"normal":k;
 const T={
  en:{shift:["MORNING SORT","LOADING BAY","EXPRESS RUSH","MYSTERY BOXES","EVENING PEAK"],ot:"OVERTIME",
   rule:["A parcel left alone lands in the dock under its lane. Tap the dock with the parcel's colour to send it there. Sort below the gold ×2 signs for PERFECT ×2. Warm-up: mistakes here cannot end your day.",
@@ -15,9 +17,9 @@ const T={
    "WILD parcels fit any open truck. Use them to fill the truck that is nearly full.",
    "Overtime: points ×2 and the parcels keep speeding up."],
   dock:["CYAN","GOLD","PINK"],click:"CLICK",shiftOf:(n,m)=>"SHIFT "+n+"/"+m,returns:"RETURNS",flow:"FLOW",perfect:"PERFECT",
-  kind:{normal:"PARCEL",express:"EXPRESS",mystery:"MYSTERY",wild:"WILD"},any:"ANY",
+  kind:{normal:"PARCEL",express:"EXPRESS",mystery:"MYSTERY",wild:"WILD",fragile:"FRAGILE",heavy:"HEAVY"},any:"ANY",
   shelf:"SHELF",park:"TAP TO PARK",load:"TAP TO LOAD",wait:"TRUCK AWAY",keyShelf:"SPACE",keyTap:"TAP",keyLoad:"LOAD",keyWait:"WAIT",onlyAway:"Only while its truck is out",
-  out:s=>"OUT "+s.toFixed(1)+"s",wrong:"WRONG DOCK",closed:"TRUCK AWAY!",drop:"MISSORTED",sorted:n=>n+" SORTED",
+  out:s=>"OUT "+s.toFixed(1)+"s",wrong:"WRONG DOCK",closed:"TRUCK AWAY!",drop:"MISSORTED",broken:"BROKEN",sorted:n=>n+" SORTED",
   truck:b=>"TRUCK OUT +"+b,clean:b=>"CLEAN TRUCK +"+b,clear:b=>"SHIFT CLEAR +"+b,heal:"RETURNS −1",
   tap:(n,kb)=>(kb?"PRESS ":"TAP ")+n+" · "+["CYAN","GOLD","PINK"][n-1],dayDone:"DAY COMPLETE",stars:n=>n+"/3 STARS",
   ready:"GET READY",waitTruck:"Truck not back yet",gold:"Sort below the gold ×2 signs for PERFECT ×2",
@@ -31,9 +33,9 @@ const T={
    "万能件能装进任何一辆在场的货车，拿它把快装满的那辆补满。",
    "加班时间：得分翻倍，包裹越来越快。"],
   dock:["青色","黄色","粉色"],click:"点击",shiftOf:(n,m)=>"第 "+n+"/"+m+" 班",returns:"退货",flow:"连击",perfect:"完美",
-  kind:{normal:"包裹",express:"加急",mystery:"盲盒",wild:"万能"},any:"任意",
+  kind:{normal:"包裹",express:"加急",mystery:"盲盒",wild:"万能",fragile:"易碎",heavy:"重件"},any:"任意",
   shelf:"暂存架",park:"点这里暂存",load:"点这里装车",wait:"车还没回来",keyShelf:"空格",keyTap:"点按",keyLoad:"装车",keyWait:"等车",onlyAway:"车不在时才能暂存",
-  out:s=>"发车中 "+s.toFixed(1)+" 秒",wrong:"送错了",closed:"车不在！",drop:"落错口了",sorted:n=>"已分拣 "+n+" 件",
+  out:s=>"发车中 "+s.toFixed(1)+" 秒",wrong:"送错了",closed:"车不在！",drop:"落错口了",broken:"摔坏了",sorted:n=>"已分拣 "+n+" 件",
   truck:b=>"发车 +"+b,clean:b=>"整车完美 +"+b,clear:b=>"本班完成 +"+b,heal:"退货 −1",
   tap:(n,kb)=>(kb?"按 ":"点 ")+n+" 号口 · "+["青色","黄色","粉色"][n-1],dayDone:"今天的活干完了",stars:n=>n+"/3 星",
   ready:"准备开工",waitTruck:"车还没回来",gold:"包裹过了金色「×2」标记再分拣，得分翻倍",
@@ -221,14 +223,15 @@ function createMode(api){
     api.burst(tx,ty,colors[e.streak%6],15);if(e.streak%4===0)api.flash(.7);sfx(e.perfect?"perfect":"sort");api.vibrate(8);if(!e.auto)played++;
     window.mwMiniDelivered=s.stats.delivered;
     // Analytics count only parcels the player sorted; self-landed parcels are not player input.
-    if(!e.auto){api.event("parcel_sorted",{input:e.input||"click",color:e.dock,delivered:e.delivered,kind:e.kind,shift:Math.min(e.shift,4)+1});
+    if(!e.auto){api.event("parcel_sorted",{input:e.input||"click",color:e.dock,delivered:e.delivered,kind:TK(e.kind),shift:Math.min(e.shift,4)+1});
      if(played===10)api.event("parcel_ten_sorted");
      if(e.streak%4===0)api.event("combo",{combo:e.streak});}
    }else if(e.type==="miss"){
     const x=e.dock>=0?g.lane(e.dock):g.w/2;
-    pop(e.cause==="wrong"?t().wrong:e.cause==="closed"?t().closed:t().drop,x,dt-22,false);
+    pop(e.cause==="wrong"?t().wrong:e.cause==="closed"?t().closed:e.cause==="break"?t().broken:t().drop,x,dt-22,false);
     api.burst(x,dt,"#f67f97",13);api.shake(8);api.vibrate(26);sfx(e.cause==="drop"?"drop":"wrong");
-    api.event("parcel_missed",{cause:e.cause==="wrong"?"wrong_lane":e.cause==="drop"?"timeout":"truck_away",color:e.color,kind:e.kind});
+    // Telemetry keeps its existing values: a broken parcel counts as a timeout, and the new kinds report as normal.
+    api.event("parcel_missed",{cause:e.cause==="wrong"?"wrong_lane":e.cause==="drop"||e.cause==="break"?"timeout":"truck_away",color:e.color,kind:TK(e.kind)});
    }else if(e.type==="truck"){
     pop(e.early?t().early(e.bonus):e.clean?t().clean(e.bonus):t().truck(e.bonus),g.lane(e.dock),g.truckText[1]+40,true);sfx("truck");
    }else if(e.type==="shiftClear"||e.type==="dayComplete"){
@@ -238,7 +241,7 @@ function createMode(api){
     if(e.type==="dayComplete")saveStars(e.stars);
    }else if(e.type==="shiftStart"){card=null;}
    else if(e.type==="hold")sfx("hold");
-   else if(e.type==="spawn")api.event("parcel_spawned",{kind:e.kind,color:e.color});
+   else if(e.type==="spawn")api.event("parcel_spawned",{kind:TK(e.kind),color:e.color});
    else if(e.type==="shelfNo")pop(t().onlyAway,g.shelf[0]+g.shelf[2]/2,g.shelf[1]+g.shelf[3]+16,false);
    else if(e.type==="sendNo"){if(!e.away)pop(t().needs,g.lane(e.dock),g.truckText[1]+40,false);}
    else if(e.type==="shelfWait"){pop(t().waitTruck,g.shelf[0]+g.shelf[2]/2,g.shelf[1]+g.shelf[3]+16,false);}
@@ -318,10 +321,15 @@ function createMode(api){
 function resultText(lang){
  const r=window.mwParcelResult;if(!r)return null;const zh=lang==="zh",stars=T[zh?"zh":"en"].stars(r.stars);
  const pct=r.delivered?Math.round(100*r.perfects/r.delivered):0;
- return zh?{kicker:r.dayDone?"今日完成":"退货堆满了",title:r.dayDone?"干得漂亮 · "+stars:"止步第 "+r.shift+" 班",
+ const out=zh?{kicker:r.dayDone?"今日完成":"退货堆满了",title:r.dayDone?"干得漂亮 · "+stars:"止步第 "+r.shift+" 班",
    desc:"分拣 "+r.delivered+" 件 · 完美 "+pct+"% · 发车 "+r.trucks+" 辆"+(r.early?"（提前 "+r.early+" 辆）":"")+(r.dayDone?" · 加班 "+r.overtime+" 件":"")}
   :{kicker:r.dayDone?"DAY COMPLETE":"RETURNS PILE FULL",title:r.dayDone?"Great shift · "+stars:"Stopped in shift "+r.shift+" of 5",
    desc:r.delivered+" sorted · "+pct+"% PERFECT · "+r.trucks+" trucks"+(r.early?" ("+r.early+" early)":"")+(r.dayDone?" · overtime "+r.overtime:"")};
+ // Upgrades add short clauses (career XP, orders, perks): HUB.RESULT_EXTRA is a list of (lang, result) -> string.
+ const extra=(HUB.RESULT_EXTRA||[]).map(f=>{try{return f(lang,r);}catch{return "";}}).filter(Boolean);
+ if(extra.length)out.desc+=" · "+extra.join(" · ");
+ return out;
+
 }
-HUB.createMode=createMode;HUB.resultText=resultText;HUB.TEXT=T;
+HUB.createMode=createMode;HUB.resultText=resultText;HUB.TEXT=T;HUB.RESULT_EXTRA=HUB.RESULT_EXTRA||[];
 })();
