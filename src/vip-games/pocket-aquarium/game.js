@@ -395,11 +395,13 @@ function end(reason){
  const goal=r.cfg.goal,c1=reason==='time'&&r.fed>=goal,c2=c1&&r.water>=70;
  const thirdOk={nosulk:r.sulks===0,quick6:r.quick>=6,combo5:r.maxCombo>=5,water90:r.water>=90,nowaste:r.wasted===0}[r.cfg.third];
  const c3=c1&&!!thirdOk,st=r.mode==='open'?0:(c1?1:0)+(c2?1:0)+(c3?1:0);
- const ctxBest=r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0;r.newBest=r.score>ctxBest&&!(r.mode==='day'&&st===0);
- if(r.mode==='day'){const prev=fin(save.days[r.index+1]?.best);save.days[r.index+1]={stars:Math.max(dayStars(r.index),st),best:Math.max(prev,r.score)};}
+ const ctxBest=r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0;// A failed Day or Daily Tide run is neither recorded nor called a best; Open Tank always ends, so every run counts.
+ const failedRun=r.mode==='day'?st===0:r.mode==='daily'&&reason!=='time',record=!failedRun&&r.score>0;
+ r.newBest=record&&r.score>ctxBest;
+ if(r.mode==='day'){const prev=fin(save.days[r.index+1]?.best);save.days[r.index+1]={stars:Math.max(dayStars(r.index),st),best:record?Math.max(prev,r.score):prev};}
  if(r.mode==='open')save.open=Math.max(save.open||0,r.score);
- if(r.mode==='daily'){if(save.daily?.date!==r.cfg.daily)save.daily={date:r.cfg.daily,best:0};save.daily.best=Math.max(save.daily.best,r.score);}
- if(r.score>best)best=r.score;
+ if(r.mode==='daily'){if(save.daily?.date!==r.cfg.daily)save.daily={date:r.cfg.daily,best:0};if(record)save.daily.best=Math.max(fin(save.daily.best),r.score);}
+ if(record&&r.score>best)best=r.score;
  persist();
  // Same event names, keys and value sets as the public trial's game_complete.
  const ending=r.mode!=='day'?'calm':st===0?'rest':r.cfg.festival&&st===3?'festival':st>=2?'clear':'friends';

@@ -113,10 +113,46 @@ try{
    // The empty-tray hint must match what happened: shown only if a fish sulked while the tray was empty or had just emptied.
    const tl=[];let lastEmpty=-99,prevHearts=3,drySulk=false;
    for(const until=Date.now()+60000;Date.now()<until;await page.waitForTimeout(20)){const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||p.state!=="playing")break;
-    if(p.stock<=0)lastEmpty=p.t;if(p.hearts<prevHearts){if(p.stock<=0||p.t-lastEmpty<4.5)drySulk=true;tl.push(`t${p.t.toFixed(1)} stock${p.stock}`);}prevHearts=p.hearts;}
+    if(p.stock<=0)lastEmpty=p.t;if(p.hearts<prevHearts){if(p.stock<=0||p.t-lastEmpty<4)drySulk=true;tl.push(`t${p.t.toFixed(1)} stock${p.stock}`);}prevHearts=p.hearts;}
    await page.waitForSelector("#overlay:not([hidden]) #retry",{timeout:60000}).catch(()=>{});
    const card=await page.textContent("#overlay").catch(()=>""),said=/tray ran empty/.test(card),sulkedOut=/sulked/.test(card);
    check("P4 the empty-tray hint appears only when a fish sulked with the tray empty",sulkedOut&&tl.length>0&&said===drySulk,`sulks at ${tl.join(", ")}; hint=${said?"tray":"waste"}`);
+  await ctx.close();}
+ // P4 at 390px, tray kept empty: every refilled pellet is dropped at once, so the sulk-out is the tray's fault.
+ {const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  await ctx.addInitScript(()=>{window.__pops=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList?.contains("pop"))window.__pops.push(n.textContent);}).observe(document,{childList:true,subtree:true});});
+  const page=await ctx.newPage();
+  await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});await page.waitForTimeout(800);
+  await page.locator("#start").tap();
+   // P4: an emptying tray is flagged on the stock line, and tapping with none left says so in words.
+   // One burst of taps on the tank: at 8x speed a slow tapper would cloud the water before the tray empties.
+   await page.evaluate(()=>{const c=document.querySelector("#sea"),b=c.getBoundingClientRect();for(let i=0;i<30;i++)c.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:b.x+40+(i%8)*35,clientY:b.y+30,pointerType:"touch"}));});
+   await page.evaluate(()=>{const c=document.querySelector("#sea"),b=c.getBoundingClientRect();window.__drain=setInterval(()=>{if(window.__PA_DEBUG__.peek()?.stock>0)c.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:b.x+60,clientY:b.y+30,pointerType:"touch"}));},20);});
+   // The empty-tray hint must match what happened: shown only if a fish sulked while the tray was empty or had just emptied.
+   const tl=[];let lastEmpty=-99,prevHearts=3,drySulk=false;
+   for(const until=Date.now()+60000;Date.now()<until;await page.waitForTimeout(20)){const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||p.state!=="playing")break;
+    if(p.stock<=0)lastEmpty=p.t;if(p.hearts<prevHearts){if(p.stock<=0||p.t-lastEmpty<4)drySulk=true;tl.push(`t${p.t.toFixed(1)} stock${p.stock}`);}prevHearts=p.hearts;}
+   await page.waitForSelector("#overlay:not([hidden]) #retry",{timeout:60000}).catch(()=>{});
+   const card=await page.textContent("#overlay").catch(()=>""),said=/tray ran empty/.test(card),sulkedOut=/sulked/.test(card);
+   check("P4 the empty-tray hint appears when a fish sulked with the tray kept empty",said&&sulkedOut&&tl.length>0&&said===drySulk,`sulks at ${tl.join(", ")}; hint=${said?"tray":"waste"}`);
+  await ctx.close();}
+ // A failed Day or Daily Tide run is neither saved as a best nor called "New best!".
+ {const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage();
+  await ctx.addInitScript(()=>{if(sessionStorage.getItem("seeded"))return;sessionStorage.setItem("seeded","1");
+   localStorage.setItem("mwvip:mw:pocket-aquarium:journey-v1",JSON.stringify({v:1,days:{1:{stars:1,best:0},2:{stars:1,best:5},3:{stars:1,best:0}},open:0,daily:{date:"",best:0},met:[]}));});
+  await page.goto(page0+"?lang=en&pa_debug=1&pa_speed=8",{waitUntil:"load"});await page.waitForTimeout(800);
+  // Score a few feeds (so the run beats the saved best), then stop feeding and let the run fail.
+  const runFail=async sel=>{await page.locator(sel).first().click();const sea=await page.locator("#sea").boundingBox();
+   for(let fed=0,until=Date.now()+15000;fed<3&&Date.now()<until;){const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||p.state!=="playing")break;
+    const f=p.fish.find(f=>f.hunger>=0&&f.sulk<=0);if(f){await page.keyboard.press(String(f.want+1));await page.mouse.click(sea.x+f.x,sea.y+Math.max(20,f.y-14));await page.waitForTimeout(250);const q=await page.evaluate(()=>window.__PA_DEBUG__.peek());if(q&&q.fed>p.fed)fed++;}else await page.waitForTimeout(40);}
+   const scored=await page.evaluate(()=>window.__PA_DEBUG__.peek()?.score||0);
+   await page.waitForSelector("#overlay:not([hidden]) #retry",{timeout:90000});
+   return {scored,card:await page.textContent("#overlay"),save:await page.evaluate(()=>window.__PA_DEBUG__.save())};};
+  const day=await runFail("#overlay .day >> nth=1");
+  check("a failed day keeps its old best and says no New best",day.scored>5&&!/New best/.test(day.card)&&day.save.days["2"].best===5&&/sulked|murky|Not enough/.test(day.card),`scored ${day.scored}, saved best=${day.save.days["2"].best}`);
+  await page.click("#toMap");
+  const daily=await runFail("#dailyBtn");
+  check("a failed Daily Tide is not recorded or called New best",daily.scored>0&&!/New best/.test(daily.card)&&!(daily.save.daily.best>0)&&/sulked|murky/.test(daily.card),`scored ${daily.scored}, saved daily best=${daily.save.daily.best}`);
   await ctx.close();}
  // A hostile save loads without errors and keeps its good fields.
  const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage(),errors=[];
