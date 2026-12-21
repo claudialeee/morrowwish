@@ -249,12 +249,12 @@ check('decoy: a crash sends the owner to check it, and fish taken meanwhile scor
 check('badges: an escape earns Unseen / Decoy / Clean sweep, kept per room in the save; the card names the next one; the room list counts them',()=>{
  const g=boot(),s=g.s();start(g);pin(g,0.5,0.5,180);s.got=3;s.score=1600;s.decoys=1;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);
  assert.equal(s.result.kind,'escape');assert.deepEqual(plain(s.result.badges),['unseen','decoy']);assert.deepEqual(plain(JSON.parse(g.saved[SAVE]).act.best['room-1'].badges),['unseen','decoy']);
- assert.equal(g.nodes.get('resultBadges').hidden,false);assert.match(g.nodes.get('resultBadges').textContent,/^✓ Unseen \(new\)   ✓ Decoy \(new\)   ○ Clean sweep\nNext badge: take every fish, break everything, then escape\.\nNext cat: Mochi \(sits fast[^)]*\), 1 more badge to go!$/);
+ assert.equal(g.nodes.get('resultBadges').hidden,false);assert.match(g.nodes.get('resultBadges').textContent,/^✓ Unseen \(new\)   ✓ Decoy \(new\)   ○ Clean sweep\nNext badge: take every fish, break everything, then escape\.\nNext cat: Mochi \(sits fast[^)]*\), 1 more badge to go!\nClear Day 2's last room to open the daily room: a new room every day\.$/);assert.equal(g.nodes.get('dailyResult').hidden,true,'no daily button while it is locked');
  {const kids=g.nodes.get('resultBadges').kids;if(kids)assert.deepEqual(kids.filter(k=>k.className).map(k=>k.className),['act-badge got','act-badge got','act-badge todo'],'earned and unearned badges look different')}
  // a later, lower run keeps the badges and adds a new one; a caught run shows no badge line
  const h=boot({seed:{act:{unlocked:1,stage:0,best:{'room-1':{score:9000,stars:3,badges:['decoy']}}}}}),t=h.s();start(h);pin(h,0.5,0.5,180);t.got=3;t.score=1600;place(h,8.6,6.5);h.test.input.drag(9.6,6.5);for(let i=0;i<60&&!t.done;i++)h.test.step(1/60);
  assert.deepEqual(plain(JSON.parse(h.saved[SAVE]).act.best['room-1']),{score:9000,stars:3,badges:['unseen','decoy']});assert.match(h.nodes.get('resultBadges').textContent,/^✓ Unseen \(new\)   ✓ Decoy   ○ Clean sweep/);
- const z=boot({lang:'zh',storedLang:'zh'}),u=z.s();start(z);u.susp=99;pin(z,u.cat.x-1,u.cat.y,0);z.test.step(1);assert.equal(u.result.kind,'caught');assert.equal(z.nodes.get('resultBadges').hidden,false,'a caught card still names the next cat');assert.match(z.nodes.get('resultBadges').textContent,/^下一只猫：糯米（.*），还差 3 枚徽章。$/);
+ const z=boot({lang:'zh',storedLang:'zh'}),u=z.s();start(z);u.susp=99;pin(z,u.cat.x-1,u.cat.y,0);z.test.step(1);assert.equal(u.result.kind,'caught');assert.equal(z.nodes.get('resultBadges').hidden,false,'a caught card still names the next cat');assert.match(z.nodes.get('resultBadges').textContent,/^下一只猫：糯米（.*），还差 3 枚徽章。\n通关第 2 天的最后一间/);
  assert.equal(z.test.strings.zh.next_decoy,'下一枚徽章：打碎东西引开主人，趁机偷鱼。');
 });
 
@@ -543,6 +543,10 @@ check('daily room: unlocked by the finale, seeded by the UTC date (layout, a twi
  const z=boot({seed:{act:{unlocked:8,stage:8}}});assert.equal(z.test.stage,8);z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/\nDaily room · /);assert.match(z.nodes.get('roomTag').textContent,/^Daily room · /);
  const s=z.s();start(z);pin(z,0.5,0.5,180);s.got=z.test.cfg.need;s.score=5000;s.sightings=0;place(z,s.door.x-.4+0.5,s.door.y+.5);z.test.input.drag(s.door.x+1.5,s.door.y+.5);for(let i=0;i<90&&!s.done;i++)z.test.step(1/60);
  assert.equal(s.result.kind,'escape');assert.ok(JSON.parse(z.saved['pawsibly-innocent-save-v1']).act.best['daily-'+d.daily],'best under daily-YYYYMMDD');
+ assert.match(z.nodes.get('resultBadges').textContent,/A new daily room comes tomorrow\.$/);assert.equal(z.nodes.get('dailyResult').hidden,true);
+ // Any card once the daily is open: a line and a button that goes there.
+ {const y=boot({seed:{act:{unlocked:8,stage:2}}}),q=y.s();start(y);q.susp=99;pin(y,q.cat.x-1,q.cat.y,0);y.test.step(1);assert.equal(q.result.kind,'caught');assert.match(y.nodes.get('resultBadges').textContent,/Today's daily room is open/);
+  const b=y.nodes.get('dailyResult');assert.equal(b.hidden,false);assert.equal(b.textContent,'Daily room');b.onclick();assert.equal(y.test.stage,8)}
  // Different dates give different rooms over a week.
  const fin=new Set();for(let k=0;k<7;k++){const q=g.test.dailyStage(20261221+k);fin.add(q.room+q.d2+q.chores[0].x)}assert.ok(fin.size>=4,'varies by date: '+fin.size);
 });
