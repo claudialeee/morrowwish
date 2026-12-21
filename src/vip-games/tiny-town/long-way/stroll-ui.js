@@ -65,6 +65,7 @@ const T={
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
+  tGearTomorrow:{en:'{i} Tomorrow: {g}',zh:'{i} 明天就有：{g}'},tQuestStep:{en:'One more piece: {n}/{m}',zh:'又凑齐一样：{n}/{m}'},tQuestDone:{en:'★ All three for {p}! +{b}',zh:'★ {p}要的三样都齐了！+{b}'},
   tNudge:{en:'Something is calling: take the arrow {a}, or tap the mark on the map.',zh:'有什么在叫你：往 {a} 走走，或者点一下地图上的记号。'},tNudgeQuiet:{en:'Nothing calls just now. Hold Sit and gaze and let the time drift.',zh:'这会儿没什么动静。按住“坐下看看”，让时间慢慢流过去。'},
   jStory:{en:'story {n}/{m}',zh:'故事 {n}/{m}'},
   newWay:{en:'new way',zh:'新的小路'},
@@ -196,7 +197,7 @@ function personName(id){const p=personById(id);return p?(p.icon||'🙂')+' '+tr(
 function grantText(g){
   if(!g)return '';
   if(typeof g==='string'){if(gearById(g))g={gear:g};else if(zoneById(g))g={zone:g};else return ''}
-  if(g.gear){const x=gearById(g.gear);return fmt('tGear',{i:x&&x.icon||'🎁',g:x?tr(x.name):g.gear})}
+  if(g.gear){const x=gearById(g.gear);return fmt(g.tomorrow?'tGearTomorrow':'tGear',{i:x&&x.icon||'🎁',g:x?tr(x.name):g.gear})}
   if(g.zone){const z=zoneById(g.zone);return fmt('tZone',{z:z?tr(z.name):g.zone})}
   if(g.reveal)return t('tReveal');
   if(g.postcard)return t('tPostcard');
@@ -689,6 +690,9 @@ function onEvent(e){
       // appeal (hook): the opened way shows on the map at once, marked for a few seconds
       const ts=arr(e.tiles).filter(p=>p&&isFinite(p.x)&&isFinite(p.y));if(ts.length){newWays=ts.map(p=>({x:p.x,y:p.y}));newWaysUntil=performance.now()+9000;tone([523.25,659.25,783.99,1046.5],110,true)}
       renderTiles();renderCues();break}
+    // appeal (story): a quest piece and a finished quest say so at once
+    case 'questStep':{const ql=storyCall('questLine',(vw().raw||{}).quest);toast('✓ '+(ql?tr(ql):fmt('tQuestStep',{n:e.got&&e.got.length||e.got||0,m:e.need&&e.need.length||e.need||3})),'grant');tone([659.25,783.99],140,true);break}
+    case 'quest':if(e.state==='done'){toast(fmt('tQuestDone',{p:SHORT[e.person]?tr(SHORT[e.person]):'',b:e.bonus||0}),'catch');tone([523.25,659.25,783.99,1046.5,1318.5],120,true);sfx('success')}break;
     case 'meet':toast(fmt('tMeet',{p:personName(e.person)})+(e.text?' · '+tr(e.text):''),'meet');break;
     case 'favour':{const s=grantText({favour:e.favour});if(s)toast(s,'grant');break}
     case 'invite':if(e.invite&&!S.inviteSeen){S.inviteSeen=true;openModal({type:'invite',first:true})}break;

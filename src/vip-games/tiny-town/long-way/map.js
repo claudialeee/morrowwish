@@ -99,11 +99,11 @@
     { id: 'town', name: { en: 'Seaside Town', zh: '海边小镇' }, unlock: null,
       hint: { en: 'Open from the start', zh: '一开始就能去' } },
     { id: 'hills', name: { en: 'Hills Beyond', zh: '隧道后山' }, unlock: { gear: 'mappiece' },
-      hint: { en: 'Through the rail tunnel. Opens with the old map piece, or within a week', zh: '穿过铁路隧道。找到旧地图残片就开放，最迟一周' } },
+      hint: { en: 'Through the rail tunnel. Opens on day 5, or sooner with the old map piece', zh: '穿过铁路隧道。第 5 天开放，找到旧地图残片还能更早' } },
     { id: 'river', name: { en: 'River Bend', zh: '河湾' }, unlock: { day: 10 },
-      hint: { en: 'Over the old bridge. It reopens after day 10', zh: '走老石桥过河。第10天后修好' } },
+      hint: { en: 'Over the old bridge. It reopens on day 7', zh: '走老石桥过河。第 7 天修好' } },
     { id: 'islands', name: { en: 'Outer Isles', zh: '外海小岛' }, unlock: { gear: 'boat' },
-      hint: { en: 'Across the sea. You need a rowboat', zh: '在海的那边。要有一条小船' } }
+      hint: { en: 'Across the sea. You need a rowboat: Bo at the pier may lend one on day 3', zh: '在海的那边。要有一条小船：第 3 天栈桥的阿波也许会借你' } }
   ];
 
   // kind: home | food | people | view | shore | nature | crossing | quiet
