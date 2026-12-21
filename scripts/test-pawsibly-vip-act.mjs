@@ -486,6 +486,15 @@ check('sound: classic foley table with the act cues',()=>{
  const g=boot();const cues=g.test.cues();for(const k of ['step','vase','fish','pickup','spotted','meow','caught','escape','win','heard'])assert.ok(cues.includes(k),k);
 });
 
+check('Day 2 remix: Kitchen adds creaky boards, Bedroom and Library add the vacuum, Day 1 is unchanged, and the coach names it',()=>{
+ const at=i=>bootStage(i,{rules:'room'}).s();
+ for(const i of [0,2,3])assert.equal(at(i).vacuum,null,'day 1 stage '+i+' has no vacuum');assert.equal(at(0).creaks.length,0,'day 1 kitchen has no creaks');
+ assert.ok(at(1).vacuum,'day 1 laundry vacuum');assert.equal(at(3).creaks.length,4,'day 1 library creaks');
+ assert.equal(at(4).creaks.length,2,'day 2 kitchen creaks');assert.ok(at(6).vacuum&&at(7).vacuum,'day 2 bedroom and library vacuum');assert.equal(at(7).creaks.length,4,'day 2 library keeps its creaks');
+ for(const i of [6,7]){const s=at(i),W=s.grid[0].length;for(const p of s.vacuum.pts){const x=Math.floor(p.x),y=Math.floor(p.y);assert.ok(s.grid[y]?.[x]!=='#'&&s.grid[y]?.[x]!=='S'&&x<W,'patrol on open floor '+i)}}
+ for(const i of [4,6,7]){const z=bootStage(i,{rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/New today/,'coach line stage '+i)}
+});
+
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
 console.log(failed?`\n${failed} of ${results.length} Pawsibly act checks failed`:`\nAll ${results.length} Pawsibly act checks passed`);
 process.exit(failed?1:0);
