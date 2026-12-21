@@ -446,7 +446,9 @@ function renderCueLine(){
     // the savoured toast keeps steering: where the next moment is, or that it is right here
     const hc=cueList.find(c=>c.x===pos.x&&c.y===pos.y&&c.catchable!==false),tc=hc?null:topCue();
     lineSteer=hc?(CUE_GLYPH[hc.sense]||'')+' '+t(hc.phase==='coming'?'steerSoon':'steerHere'):tc?(CUE_GLYPH[tc.sense]||'')+' '+(ARROW[tc.dir]||'')+' '+(tc.dist===1?t('tile1'):fmt('tiles',{n:tc.dist})):'';
-    html='<span class="nz-cue-g">★</span><span class="nz-cue-t"><b>'+esc(fmt('caught',{m:mName(lastCaught.id)}))+'</b></span>';}
+    // the line itself also says what is next, so nobody walks off from a moment about to start on this tile
+    const nx=hc?(hc.phase==='coming'?fmt('cueSoon',{h:tr(hc.hint)}):t('cueHere')):'';
+    html='<span class="nz-cue-g">★</span><span class="nz-cue-t"><b>'+esc(fmt('caught',{m:mName(lastCaught.id)}))+'</b>'+(nx?'<br><small>'+esc(nx)+'</small>':'')+'</span>';}
   else if(v.t>=sunset&&!isHome()){const d=Math.abs(map.home.x-pos.x)+Math.abs(map.home.y-pos.y);const a=ARROW[dir8(pos,map.home)]||'';lineSteer='🏠 '+a+' '+(d===1?t('tile1'):fmt('tiles',{n:d}));
     const out=sunset+(ST.LANTERN_MIN||90);html='<span class="nz-cue-t"><b>'+esc(fmt(v.t>=out?'homeCueOut':'homeCue',{a,n:d===1?t('tile1'):fmt('tiles',{n:d}),m:Math.max(1,Math.ceil(out-v.t))}))+'</b></span>';}
   else{
