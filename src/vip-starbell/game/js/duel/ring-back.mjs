@@ -83,7 +83,7 @@ export const cueText=(e,zh)=>{const t=e?.cost?TONE_COST[e?.tone]:TONE_CUE[e?.ton
 // The finale's last fight hears every tone the player earned, each one once (GAMEPLAY.md "ending callback").
 export const ECHO_TEXT=Object.freeze({
  lead:Object.freeze(["你走过的每一种铃音都来回应：","Every tone you earned answers: "]),
- once:Object.freeze(["每一种在这场对决里回响一次","Each one echoes once in this duel"])
+ once:Object.freeze(["每一种在这场对决里回响一次；平时的代价这里不算","Each one echoes once in this duel; their usual prices are off here"])
 });
 export const echoLine=(ids,zh)=>pick(ECHO_TEXT.lead,zh)+TONE_ORDER.filter(id=>knownTones(ids).includes(id)).map(id=>toneName(id,zh)).join(zh?"、":", ");
 // An ally edge firing ({type:"edge",id,effect,value?}): its cue (or its label) from the duel's edge list.
@@ -264,6 +264,9 @@ export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneC
 }
 // A tone is live while equipped and, in a one-time echo duel, not yet spent.
 const has=(s,t)=>s.loadout.has(t)&&!(s.once&&s.spent?.has(t));
+// A standing price (Tide's Good, Gale's Perfect, Star's other chords) only applies in a normal duel. In the once-only finale a tone
+// that never fires would keep charging for the whole fight, so earning more tones would make the ending slower.
+const priced=(s,t)=>has(s,t)&&!s.once;
 export const toneLive=has;
 function fire(s,ev,tone,value,extra){const e={type:"tone",tone,...(extra||{})};if(value!=null)e.value=value;if(s.once&&!e.cost){s.spent.add(tone);e.once=true;}ev.push(e);}
 export function beatMs(s,index){
@@ -347,7 +350,7 @@ function endPhrase(s,ev){
   s.chords++;s.stats.chords++;s.streak++;
   const lantern=has(s,"lantern"),star=has(s,"star")&&s.streak%3===0,root=has(s,"root"),echo=!!p.echo?.ok;
   // Star's price: the chords that are not a 3rd in a row deal 5 less
-  let dmg=DMG.chord;if(has(s,"star")&&!star)dmg-=DMG.starCost;if(lantern)dmg*=1.5;if(star)dmg*=2;dmg*=s.edge?.chordMul||1;if(echo)dmg*=2;dmg=Math.round(dmg);
+  let dmg=DMG.chord;if(priced(s,"star")&&!star)dmg-=DMG.starCost;if(lantern)dmg*=1.5;if(star)dmg*=2;dmg*=s.edge?.chordMul||1;if(echo)dmg*=2;dmg=Math.round(dmg);
   s.chordAt.push(Math.max(0,(p.endT-s.startT)/1000));
   ev.push({type:"chord",dmg,count:s.chords,...(echo?{echo:true}:{})});
   if(lantern)fire(s,ev,"lantern");if(star)fire(s,ev,"star");
@@ -411,7 +414,7 @@ export function press(s,rail,now){
  p.results[best]=r;s.stats[r]++;
  // a one-time Tide waits for a perfect that can actually heal; Tide's price: a Good hits for less
  // Gale's price: a Perfect hits like a Good
- const tide=has(s,"tide"),dmg=r==="good"&&tide?DMG.tideGood:r==="perfect"&&has(s,"gale")?DMG.galePerfect:DMG[r],heal=r==="perfect"&&tide&&!(s.once&&s.catHp>=s.catMax)?DMG.tide:0,healed=Math.min(heal,s.catMax-s.catHp);
+ const tide=has(s,"tide"),dmg=r==="good"&&priced(s,"tide")?DMG.tideGood:r==="perfect"&&priced(s,"gale")?DMG.galePerfect:DMG[r],heal=r==="perfect"&&tide&&!(s.once&&s.catHp>=s.catMax)?DMG.tide:0,healed=Math.min(heal,s.catMax-s.catHp);
  ev.push({type:"judge",i:best,rail,result:r,dmg,heal});
  if(heal)healCat(s,heal);
  if(healed>0)fire(s,ev,"tide",healed); // a full cat gains nothing: no cue
@@ -521,7 +524,7 @@ export function startDuel(opts={}){
  function bars(){const k=s.foeHp+"/"+s.catHp;if(k===shown)return;shown=k;
   foeFill.style.width=pct(s.foeHp,s.foeMax);catFill.style.width=pct(s.catHp,s.catMax);catBar.classList.toggle("low",s.catHp<=30);}
  function flash(cls,ms=260){return(elm)=>{elm.classList.remove(cls);void elm.offsetWidth;elm.classList.add(cls);later(()=>elm.classList.remove(cls),ms);};}
- const lit=flash("lit",280),pulse=flash("cue",300),hit=flash("hit",200),dotOn=flash("now",240),shade=flash("shadow",320);
+ const lit=flash("lit",280),pulse=flash("cue",300),hit=flash("hit",200),dotOn=flash("now",240),shade=flash("shadow",320),dim=flash("reflect",320);
  function hintLine(texts){line.textContent=texts.join(" · ");line.classList.add("hint");}
  // Rootsleep: rails sit at positions (Q/W/E/R stay put on the positions); a rail element moves to its new position.
  function paintLayout(layout){const L=Array.isArray(layout)?layout:[0,1,2,3];L.forEach((rail,pos)=>{const r=rails[rail];if(!r)return;r.d.style.order=String(pos);r.pad.textContent=RAILS[pos].key;r.pad.setAttribute("aria-label",RAILS[pos].key+" "+RAILS[rail].name);});}
@@ -581,7 +584,7 @@ export function startDuel(opts={}){
      line.textContent=hints.length?hints.join(" · "):tr(T.line);line.classList.toggle("hint",!!hints.length);
      break;}
     case"swap":paintLayout(e.layout);if(!seenTricks.has("swap")){seenTricks.add("swap");hintLine([tr(T.hintSwap)]);}break;
-    case"reflect":{const r=rails[e.rail];if(r){shade(r.d);word(e.rail,tr(T.reflect),"skip");}ring(e.rail,{volume:.35});break;}
+    case"reflect":{const r=rails[e.rail];if(r){dim(r.d);word(e.rail,tr(T.reflect),"skip");}ring(e.rail,{volume:.35});break;}
     case"duet":{const r=rails[e.rail];if(r){lit(r.d);word(e.rail,tr(T.luna),"good");}dotResult(e.i,true);ring(e.rail,{volume:.7});hit(foeBar);break;}
     case"echoBeat":{const d=dots.querySelector?.(".sbd-dot-echo")||[...dots.children].find(x=>x.classList.contains("sbd-dot-echo"));if(d)dotOn(d);tickSound();break;}
     case"echo":{const d=[...dots.children].find(x=>x.classList.contains("sbd-dot-echo"));if(d)d.classList.add(e.ok?"ok":"bad");word(e.rail,tr(e.ok?T.echoOk:T.echoBad),e.ok?"perfect":"miss");if(!e.ok)hit(catBar);break;}

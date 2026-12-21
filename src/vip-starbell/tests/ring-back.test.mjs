@@ -334,7 +334,7 @@ check('One-time echo: each tone fires at most once in the duel (and does fire wh
  assert.ok(t.every(e=>e.once===true),'cues know they are one-time');
  assert.equal(a.log.filter(e=>e.result==='forgiven').length,1,'Gale forgives one miss in the whole duel');
  const ch=a.log.filter(e=>e.type==='chord').map(e=>e.dmg);
- assert.equal(ch[0],15,'Lantern only lifts the first chord ((15-5 Star price) x1.5)');assert.equal(ch.filter(d=>d===30).length,1,'Star doubles one chord: '+ch.join(','));const k=ch.indexOf(30);assert.ok(ch.slice(1,k).every(d=>d===10)&&ch.slice(k+1).every(d=>d===15),'Star\'s price only while it is live: '+ch.join(','));
+ assert.equal(ch[0],23,'Lantern only lifts the first chord (15 x1.5; no standing Star price in once mode)');assert.equal(ch.filter(d=>d===30).length,1,'Star doubles one chord: '+ch.join(','));const k=ch.indexOf(30);assert.ok(ch.slice(1).every((d,j)=>j+1===k||d===15),'no standing prices in once mode: '+ch.join(','));
  assert.ok(t.find(e=>e.tone==='tide').value>0,'Tide waited for a hurt cat');
  assert.deepEqual([...a.s.spent].sort(),['gale','lantern','root','star','tide']);
  const m=run({tier:3,loadout:['mirror'],toneCap:6,once:true,foeHp:99999,maxMs:120000});
@@ -510,6 +510,19 @@ check('Duet: Luna rings the first note(s) of every phrase herself; your stats on
  // She takes the beats she answers: your press there is ignored
  const d=R.createDuel({tier:3,seed:6,now:0,foeHp:9999,edges});let t=0;while(!d.phrase||d.phrase.ticked<1)R.tick(d,t+=5);
  assert.equal(d.phrase.results[0],'perfect');assert.deepEqual(R.press(d,d.phrase.notes[0].rail,R.beatTime(d.phrase,0)).map(e=>e.type),['tap']);
+});
+check('Finale (once mode): earning all six tones never makes the Devourer slower to beat than ringing with none; standing prices stay off there.',()=>{
+ const fight=(loadout,acc,seed)=>{const s=R.createDuel({tier:3,seed,now:0,foeHp:480,loadout,toneCap:6,once:true}),rng=R.makeRng(seed*7+1),done=new Set();let t=0;
+  while(!s.over&&t<400000){t+=8;R.tick(s,t);const p=s.phrase;if(!p||p.called<p.n)continue;for(let i=0;i<p.n;i++){const k=p.index+':'+i;if(done.has(k)||t<R.beatTime(p,i))continue;done.add(k);if(p.notes[i].kind==='note'&&rng()<acc)R.press(s,p.notes[i].rail,t+(rng()<.5?20:-20));}}
+  return{win:s.win,t};};
+ // Time is compared on the seeds the toneless player wins (a lost fight that lasts longer is not slower to beat).
+ for(const acc of[.97,.85]){let none=0,all=0,gale=0,wins=0;for(let k=1;k<=12;k++){const a=fight([],acc,k),b=fight(ALL6,acc,k),g=fight(['gale'],acc,k);
+   if(!a.win)continue;wins++;assert.ok(b.win&&g.win,'tones never turn a win into a loss (seed '+k+')');none+=a.t;all+=b.t;gale+=g.t;}
+  assert.ok(wins>=6,'enough wins to compare at '+acc);
+  assert.ok(all<=none,`all six at ${acc}: ${Math.round(all/wins)} ms vs none ${Math.round(none/wins)} ms`);assert.ok(gale<=none,`Gale alone at ${acc}: ${Math.round(gale/wins)} ms vs none ${Math.round(none/wins)} ms`);}
+ // the prices still apply in a normal duel: a Perfect under Gale hits 6
+ const s=R.createDuel({tier:0,seed:2,now:0,loadout:['gale'],foeHp:999});let t=0;while(!(s.phrase&&s.phrase.called===s.phrase.n))R.tick(s,t+=8);const p=s.phrase;
+ while(t<R.beatTime(p,0))R.tick(s,t+=4);const hp=s.foeHp;R.press(s,p.notes[0].rail,R.beatTime(p,0));assert.equal(hp-s.foeHp,R.DMG.galePerfect);
 });
 // ---------- guardian rules in the view (fake DOM): what the player sees matches what the engine judges
 check('View rules: Moonmirror dots fill left to right as heard and the answer lights right to left; Rootsleep keys stay on positions.',()=>withDom(({doc,win})=>{
