@@ -277,6 +277,16 @@ check('touch: the target is lifted 44 CSS px above the finger while the cat is f
  assert.equal(f.taken,true,'a held tap on the fish takes it');
 });
 
+check('HUD goal chip: shows fish n/3, then the points still missing, then "Flap open"; zh too',()=>{
+ const g=boot(),t=g.s(),cls=new Set(),el=g.nodes.get('hudGoal')||g.el('hudGoal');el.classList={toggle:(c,on)=>{if(on)cls.add(c);else cls.delete(c)},add(){},remove(){},contains:c=>cls.has(c)};
+ start(g);t.owner.mode='nap';g.test.step(1/60);assert.equal(el.textContent,'Fish 0/3');assert.equal(el.getAttribute('aria-label'),'Cat flap: Fish 0/3');
+ t.got=2;g.test.step(1/60);assert.equal(el.textContent,'Fish 2/3');assert.equal(cls.has('open'),false);
+ t.got=3;t.score=0;g.test.step(1/60);assert.match(el.textContent,/^Need \d+ pts$/,'3 fish but not enough points');
+ const n=Number(el.textContent.match(/\d+/)[0]);assert.ok(n>0&&n<=1600,'the missing points: '+n);
+ t.score=1600;g.test.step(1/60);assert.equal(el.textContent,'Flap open');assert.equal(cls.has('open'),true);
+ g.setLang('zh');g.test.step(1/60);assert.equal(el.textContent,'猫门开了');t.score=0;t.got=1;g.test.step(1/60);assert.equal(el.textContent,'鱼 1/3');
+});
+
 check('a caught or out-of-time card carries one tip (moving / sitting / next to the mess / the clock); an escape has none',()=>{
  const caught=(moving,ev)=>{const g=boot();const s=g.s();start(g);if(ev){const it=s.items.find(i=>!i.shelf);it.state='broken';place(g,it.x+.5,it.y)}else place(g,4.5,0.5);pin(g,s.cat.x-2,s.cat.y,0);
   if(moving)g.test.input.drag(s.cat.x+3,s.cat.y);s.susp=99.9;g.test.step(.6);assert.equal(s.result.kind,'caught');return g};

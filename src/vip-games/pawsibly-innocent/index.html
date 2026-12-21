@@ -5,13 +5,14 @@
 /* The public page's own Nunito and Fredoka (the Google Fonts latin files, OFL), served from the VIP copy so nothing loads from outside. */
 @font-face{font-family:Nunito;font-style:normal;font-weight:400 900;font-display:swap;src:url(/pawsibly-innocent/fonts/nunito-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Fredoka;font-style:normal;font-weight:400 700;font-display:swap;src:url(/pawsibly-innocent/fonts/fredoka-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-</style><link rel="stylesheet" href="/pawsibly-innocent/act.css?v=act-11"><link rel="preload" href="/pawsibly-innocent/_shared/audio/cat-happy-clappy.ogg" as="audio" type="audio/ogg"><script src="/pawsibly-innocent/_shared/lang.js" defer></script><script src="/pawsibly-innocent/_shared/studio-audio.js" defer></script><script src="/pawsibly-innocent/act.js?v=act-26" defer></script><meta name="twitter:card" content="summary_large_image"></head>
+</style><link rel="stylesheet" href="/pawsibly-innocent/act.css?v=act-12"><link rel="preload" href="/pawsibly-innocent/_shared/audio/cat-happy-clappy.ogg" as="audio" type="audio/ogg"><script src="/pawsibly-innocent/_shared/lang.js" defer></script><script src="/pawsibly-innocent/_shared/studio-audio.js" defer></script><script src="/pawsibly-innocent/act.js?v=act-27" defer></script><meta name="twitter:card" content="summary_large_image"></head>
 <body data-game="pawsibly-innocent"><audio id="catRecordedMusic" preload="auto" loop src="/pawsibly-innocent/_shared/audio/cat-happy-clappy.ogg" aria-hidden="true" hidden></audio><button id="musicPermission" class="music-permission" type="button" hidden aria-label="Play background music">♫ Play music</button>
 <main class="act-wrap">
  <div class="act-stage" id="stage">
-  <div class="in-game-top act-hud" role="group" aria-label="Score, combo, suspicion and time">
+  <div class="in-game-top act-hud" role="group" aria-label="Score, combo, cat flap, suspicion and time">
    <div class="act-stat"><small id="hudScoreLabel">Score</small><b id="hudScore">0</b></div>
    <b class="act-combo" id="hudCombo">×1</b>
+   <b class="act-goal" id="hudGoal" aria-label="Cat flap: Fish 0/3">Fish 0/3</b>
    <div class="act-susp" id="susp" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Suspicion"><span id="suspLabel">Suspicion</span><div class="act-susp-track"><i id="suspFill"></i></div></div>
    <div class="act-stat"><small id="hudTimeLabel">Time</small><b id="hudTime">1:30</b></div>
    <button class="act-menu-btn" id="menuButton" type="button" aria-expanded="false" aria-controls="gameMenu"><span aria-hidden="true">☰</span> <span id="menuButtonLabel">Menu</span></button>

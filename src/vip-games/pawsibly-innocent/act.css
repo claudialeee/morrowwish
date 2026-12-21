@@ -14,6 +14,8 @@ html.pi-tall .act-stage{width:min(100%,calc((100vh - 80px)*7/10));width:min(100%
 .act-stat small,.act-susp span{font-size:10px;letter-spacing:.08em;color:#ac8490;font-weight:900;text-transform:uppercase}
 .act-stat b{font:700 20px/1 Fredoka,system-ui,sans-serif;color:#ed788e;font-variant-numeric:tabular-nums}
 .act-combo{font:700 20px/1 Fredoka,system-ui,sans-serif;color:#9a6fc0;min-width:34px;text-align:center}
+.act-goal{font:900 13px/1 Nunito,system-ui,sans-serif;color:#923b60;background:#fff0f1;border:2px solid #f5d3d9;border-radius:99px;padding:6px 10px}
+.act-goal.open{color:#2c7753;background:#e8f6ec;border-color:#bfe3c9}
 .act-susp{flex:1;display:flex;align-items:center;gap:7px;min-width:40px}
 .act-susp-track{flex:1;height:12px;background:#faebde;border:2px solid #f4e2d5;border-radius:99px;overflow:hidden}
 .act-susp-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbc80,#f68b9c);border-radius:99px}
@@ -55,6 +57,7 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #b67
  .act-hud{gap:7px;height:48px;padding:0 4px 0 9px;border-radius:12px}
  .act-stat small,.act-susp span,#menuButtonLabel{display:none}
  .act-stat b,.act-combo{font-size:17px}
+ .act-goal{font-size:12px;padding:5px 7px}
  .act-field{border-width:3px;border-radius:14px;box-shadow:0 5px 0 #eed1ca}
  .act-coach{font-size:12px;padding:6px 10px;top:8px}
  .act-score{font-size:52px}
