@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import {gunzipSync} from 'node:zlib';
 import {isDeepStrictEqual} from 'node:util';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {handleCasefilesRequest as serve} from '../src/casefiles-access.js';
@@ -159,6 +159,43 @@ assert.equal((await c('/casefiles/c24/a.html',oldCookie,aliasEnv)).status,303);
 assert.equal((await c('/casefiles12/library/',oldCookie,aliasEnv)).status,303);
 assert.equal((await call(base+'a.html',oldCookie,story,aliasEnv)).status,303);
 console.log('Short-only access: long codes and legacy sessions refused on all casefiles entries.');
+
+// No fixed code: only the configured binding unlocks. Any 64-hex literal embedded in the
+// access module is treated as a would-be built-in verifier; a random probe code is routed
+// to it through a test-only SHA-256 stub, and must be refused on every unlock entry.
+// The positive control routes a second probe to the configured verifier and must unlock,
+// proving the stub reaches the grant path. Codes are random per run and never printed.
+{
+  const ALNUM='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const randomCode=()=>Array.from(randomBytes(8),b=>ALNUM[b%62]).join('');
+  const buyer=randomCode(), buyerEnv=envFor(buyer);
+  const moduleSource=readFileSync(new URL('../src/casefiles-access.js',import.meta.url),'utf8');
+  const embedded=[...new Set((moduleSource.match(/(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])/g)||[]).map(x=>x.toLowerCase()))];
+  const routes=new Map(), subtle=globalThis.crypto.subtle, realDigest=subtle.digest;
+  const route=target=>{let probe;do probe=randomCode();while(probe===buyer||routes.has('mw-casefiles-short-v2:'+probe));routes.set('mw-casefiles-short-v2:'+probe,target);return probe;};
+  Object.defineProperty(subtle,'digest',{configurable:true,writable:true,value:async function(alg,data){
+    const routed=routes.get(new TextDecoder().decode(data));
+    return routed?Uint8Array.from(Buffer.from(routed,'hex')).buffer:realDigest.call(subtle,alg,data);
+  }});
+  // Tripwire, not proof: the module itself imports nothing and reads no process env. The
+  // Pages build (scripts/build-pages.mjs) still joins it into one scope with other sources.
+  assert.doesNotMatch(moduleSource,/^\s*import\b|\bimport\s*\(|\brequire\s*\(|\bprocess\.env\b/m,'casefiles access module must not import or read process env');
+  // Library, twelve-case, single-case (catalog router) and the legacy single-case branch (no views).
+  const entries=[[home,code=>c(home+'unlock',post(code),buyerEnv)],['/casefiles12/',code=>c('/casefiles12/unlock',post(code),buyerEnv)],
+    [base,code=>c(base+'unlock',post(code),buyerEnv)],[base+' (legacy)',code=>call(base+'unlock',post(code),story,buyerEnv)]];
+  try{
+    const control=route(hash(buyer));
+    for(const [name,unlock] of entries){
+      assert.equal((await unlock(control)).status,303,name+' stubbed control reaches the configured verifier');
+      for(const [i,literal] of embedded.entries()){
+        const probe=route(literal);
+        assert.equal((await unlock(probe)).status,401,name+' embedded literal #'+i+' must not unlock');
+      }
+    }
+  }finally{delete subtle.digest;}
+  assert.equal(subtle.digest,realDigest,'digest stub removed');
+}
+console.log('No fixed code: only the configured verifier unlocks the casefiles entries.');
 
 // Actual paid puzzle contract: every answer, reason, reciprocal code and review is playable.
 {

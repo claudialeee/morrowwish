@@ -16,8 +16,6 @@ function caseSameHash(a,b) {
   let diff=0;for(let i=0;i<64;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;
 }
 const caseShortPattern=/^[A-Za-z0-9]{8}$/;
-// Development-only memorable extraction code (digest only, no plaintext).
-const CASE_DEV_DIGEST='a1dadc4f9d884cfbfa2ab47079968fc94a5d6fc0d20c9479dbffb51191bd8598';
 const caseVerifierPattern=/^[0-9a-f]{64}$/;
 const caseAliasEncoder=new TextEncoder();
 const caseHex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
@@ -42,8 +40,8 @@ async function caseGrant(raw,shortVerifier,sessionKey) {
   const code=raw.trim();
   if(!caseShortPattern.test(code))return null;
   const digest=await caseAliasDigest(code);
-  const isDev=caseSameHash(digest,CASE_DEV_DIGEST);
-  if(!isDev&&!caseSameHash(digest,shortVerifier))return null;
+  // Only the configured verifier binding unlocks; there is no built-in code.
+  if(!caseSameHash(digest,shortVerifier))return null;
   const expires=Math.floor(Date.now()/1000)+28800;
   return 'v3.'+expires+'.'+await caseAliasSignature(sessionKey,expires);
 }
