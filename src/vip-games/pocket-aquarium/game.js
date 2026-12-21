@@ -249,7 +249,7 @@ function feed(f,p){
  const pts=Math.round(f.sp.pts*r.combo*r.ptsMul[f.type])+(quick?5:0);
  if(quick)r.quick++;
  r.score+=pts;f.hunger=-1;f.content=rr(...f.sp.content)*r.calm;f.eatFlash=.28;f.warned=false;
- addPop(f.x,f.y-f.size-12,(quick?L().quick+' ':'')+'+'+pts);
+ if(!r.noRefill)addPop(f.x,f.y-f.size-12,(quick?L().quick+' ':'')+'+'+pts);// Grow & Show has no score: the tag's n/m and the stage pop are the feedback
  for(let i=0;i<9;i++)r.sparks.push({x:f.x,y:f.y,vx:rand(-60,60),vy:rand(-80,30),life:rand(.3,.75),r:rand(2,5),color:palette[p.type]});
  if(quick)sfx('aq_quick');sfx('aq_gulp',r.combo);
  if(r.coachStep===1){r.coachStep=2;coachTimer=6;}
@@ -364,7 +364,7 @@ function hud(){
  if(hud.hk!==hk){hud.hk=hk;$('hearts').textContent=hearts+'/3';$('heartsLbl').textContent=l.hearts;}
  const w=r?Math.round(r.water):100;$('waterLbl').textContent=l.water;$('waterTxt').textContent=w+'%';$('waterFill').style.width=w+'%';$('waterFill').classList.toggle('warning',w<40);
  $('restart').hidden=!(r&&!r.ended&&(state==='playing'||state==='paused'));
- $('stock').textContent=tr(l.food,{n:r?r.stock:20,m:r?r.stockMax:24})+(r&&r.combo>1&&!r.cfg.open?' · ×'+r.combo:'');$('stock').classList.toggle('low',!!r&&r.stock<=3);
+ $('stock').textContent=tr(l.food,{n:r?r.stock:20,m:r?r.stockMax:24})+(r&&r.combo>1&&!r.cfg.open&&!r.noRefill?' · ×'+r.combo:'');$('stock').classList.toggle('low',!!r&&r.stock<=3);
  $('best').textContent=String(!r?best:r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0);$('bestLbl').textContent=l.best;
  let msg=(r&&r.noRefill)||(!r&&document.body.classList.contains('grow-ui'))?l.gHint:l.hint,urgent=false;
  if(r&&state==='playing'){

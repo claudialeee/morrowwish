@@ -187,7 +187,12 @@ try{
    const sulked=await page.waitForFunction(()=>window.__PA_DEBUG__.peek().fish[2].sulk>0,null,{timeout:30000}).then(()=>true,()=>false);
    const after=await page.evaluate(()=>({h:window.__PA_DEBUG__.peek().hearts,m:window.__PA_FEAT__.growCore.state().sludge}));
    check("grow days: a sulk in a grow run costs no heart but stirs the sand (one more cloud of sludge)",sulked&&after.h===before.h&&after.m>=before.m+1,JSON.stringify({sulked,before,after}));
+   await page.evaluate(()=>{window.__popsSeen=[];window.__stockSeen=[];new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.classList?.contains("pop"))window.__popsSeen.push(n.textContent);}))).observe(document.body,{childList:true,subtree:true});
+    window.__stockIv=setInterval(()=>window.__stockSeen.push(document.getElementById("stock").textContent),50);});
+   for(let k=0;k<8;k++){await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek();p.fish.forEach((f,i)=>window.__PA_FEAT__.growCore.hungry(i));});await feedOnce(page);await page.waitForTimeout(450);}
    await fillDay1(page);await page.waitForTimeout(200);const sb=await page.locator("#showBtn");
+   const seen=await page.evaluate(()=>{clearInterval(window.__stockIv);return {pops:window.__popsSeen,stock:[...new Set(window.__stockSeen)]};});
+   check("grow days: feeding in Grow & Show pops no classic +N score and the food line shows no x-combo (there is no score)",seen.pops.length>0&&!seen.pops.some(s=>/\+\d/.test(s))&&!seen.stock.some(s=>/×/.test(s)),JSON.stringify(seen).slice(0,300));
    check("grow days: once the order is filled, a Show Mina button takes the Trade button's place and the coach explains it",await sb.isVisible()&&/Show Mina now/.test(await sb.textContent())&&await page.locator("#tradeBtn").isHidden()&&/Show Mina now, or keep growing/.test(await page.textContent("#coach")),await sb.textContent());
    const bb=await sb.boundingBox();check("grow days: the Show button is at least 44 px tall",bb&&bb.height>=44,JSON.stringify(bb));
    const t0=(await peek()).time;await sb.click();await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(200);
