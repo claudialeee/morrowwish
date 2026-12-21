@@ -173,5 +173,20 @@ check('Real echo block calls the tone hooks on a decoy skip and on every landed 
  play(250,true);assert.deepEqual(calls,['decoy','echo','echo'],'a miss calls nothing');
 });
 
+check('older saves without a bell record still own the tones of guardians they beat (story scene or boss flag)',()=>{
+ assert.deepEqual(T.owned({resonance:{completed:['harbor:H-04']}}),['tide']);
+ assert.deepEqual(T.owned({resonanceExploration:{interactions:{'regional-boss:tidecave':true}}}),['mirror']);
+ assert.deepEqual(T.owned({}),[]);
+});
+check('a lost Guardian Trial pays no consolation XP (no farming by losing on purpose)',()=>{
+ const src=fs.readFileSync(fileURLToPath(new URL('resonance/regional-combat.mjs',root)),'utf8');
+ assert.match(src,/if\(!b\._voluntaryFlee&&!f\.trial\)f\.growth=window\.State\.awardBattleXp/);
+});
+check('the 44px menu floor never forces a width wider screens need for the label',()=>{
+ const css=fs.readFileSync(fileURLToPath(new URL('../css/vip-polish.css',root)),'utf8');
+ assert.ok(!/html body #stage #map-menu\{width:44px/.test(css),'no unscoped width on #map-menu');
+ assert.ok(!/#cb-home\{display:[^}]*!important/.test(css),'back link display is left to the platform rules');
+});
+
 if(failed.length){console.error('FAIL '+failed.length+'\n'+failed.join('\n'));process.exit(1);}
 console.log('bell tones: '+passed+' checks passed');

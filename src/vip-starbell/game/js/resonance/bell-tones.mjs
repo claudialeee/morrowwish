@@ -1,3 +1,4 @@
+import {beaten} from "./guardian-trials.mjs?v=vip-story-5";
 // VIP Starbell 铃音调式 Bell Tones: each beaten guardian grants its land's tone. Equip 2 before a guardian
 // fight (3 from protagonist level 5). A tone changes what a landed echo does; some pairs ring a named Chord,
 // shown as ??? until it first sounds, then remembered in the save (State.S.vipTones.chords).
@@ -23,10 +24,11 @@ export const NOTICES=Object.freeze({
 });
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
 export function slots(S=globalThis.State?.S){return (hero(S)?.level||1)>=5?3:2;}
-// Ownership is read from the guardian bests every time, so it can never drift from the save.
+// Ownership is read from the save every time, so it can never drift: a bell record, the boss flag or the
+// guardian's story scene (older saves have no bell record) all count, the same rule Guardian Trials use.
 export function owned(S=globalThis.State?.S){
- const best=S?.vipGuardianBells&&typeof S.vipGuardianBells==="object"?S.vipGuardianBells:{};
- return TONES.filter(t=>t.from.some(k=>(Number(best[k])||0)>=1)).map(t=>t.id);
+ if(!S)return [];
+ return TONES.filter(t=>t.from.some(k=>beaten(S,k))).map(t=>t.id);
 }
 // Drops unknown, unowned and duplicate tones; trims to the slot count. Until the player first
 // changes the loadout, the first owned tones are equipped for them.

@@ -32,10 +32,11 @@
 /* Tap targets at least 44x44 (auditor): system menu (title and map), back link, save-picker close and slot buttons,
    and the garden sign's "Put the sign back". Size only; looks unchanged. */
 #stage #cb-system-toggle,#stage #map-menu,#cb-home,#stage #intro-slot-close{min-width:44px!important;min-height:44px!important;box-sizing:border-box!important}
-#cb-home{display:inline-flex!important;align-items:center;justify-content:center}
+#cb-home{align-items:center;justify-content:center}
 #stage #intro .cb-save-slot-actions button,#stage .sg-sign-view>button{min-height:44px!important;box-sizing:border-box!important}
 /* The phone header caps the menu and back link at 30-36px with max-width rules (style.css, inline head CSS);
    these selectors outrank them so the 44px floor holds in the real page (checked in the browser). */
-html[data-mw-fullscreen-game] body #stage #cb-header-actions>#map-menu,html body #stage #map-menu{width:44px!important;min-width:44px!important;max-width:none!important;min-height:44px!important;max-height:none!important}
+html[data-mw-fullscreen-game] body #stage #cb-header-actions>#map-menu,html body #stage #map-menu{min-width:44px!important;max-width:none!important;min-height:44px!important;max-height:none!important}
+@media(max-width:380px){html[data-mw-fullscreen-game] body #stage #cb-header-actions>#map-menu{width:44px!important}}
 html[data-mw-fullscreen-game] body #cb-header #cb-home,html body #stage #cb-home{min-width:44px!important;max-width:none!important;min-height:44px!important}
 html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!important;box-sizing:border-box}
