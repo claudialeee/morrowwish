@@ -12,15 +12,17 @@ var LongWayStoryApi = (function () {
   'use strict';
   function L(en, zh) { return { en: en, zh: zh }; }
 
+  // Chapter starts (dayIndex) follow the zone schedule: isles day 4, hills day 5, river day 7.
   var CHAPTERS = [
     { from: 0, name: L('No alarm', '没有闹钟') },
-    { from: 3, name: L('Learning to waste time well', '学着好好浪费时间') },
-    { from: 6, name: L('The Hills Beyond', '隧道后山') },
-    { from: 9, name: L('River Bend', '河湾') },
-    { from: 13, name: L('Days of your own', '自己的日子') }
+    { from: 3, name: L('The Outer Isles', '外海小岛') },
+    { from: 4, name: L('The Hills Beyond', '隧道后山') },
+    { from: 6, name: L('River Bend', '河湾') },
+    { from: 9, name: L('Days of your own', '自己的日子') }
   ];
 
   // One morning line per day for the first two weeks (dayIndex 0..13), then a rotating pool.
+  // Day 4 (index 3) has two versions: with Bo's rowboat (MORNING_BOAT) or without it (this list).
   var MORNING = [
     L('Day one. No alarm went off. You woke up anyway, then remembered: there is nowhere you have to be.',
       '第一天。闹钟没响。你还是醒了，愣了一下才想起来：今天哪儿也不用去。'),
@@ -28,20 +30,20 @@ var LongWayStoryApi = (function () {
       '眼睛还没睁开，手就先去摸手机。上面没有一件非看不可的事。'),
     L('You slept until the light woke you. Nobody noticed. Nobody needed to.',
       '一觉睡到天光把你叫醒。没人发现，也没人需要发现。'),
-    L('You caught yourself planning today like a meeting. You put the plan down and opened the door.',
-      '你发现自己又在像排会议一样排今天。算了，把计划一放，推门出去。'),
-    L('The baker waved before you reached the corner. The town is learning your face.',
-      '还没走到街角，面包师就冲你招手了。小镇开始认得你了。'),
-    L('The calendar on your wall still shows the month you left. You keep forgetting to turn it.',
-      '墙上的日历还停在你辞职那个月。你总忘了翻，也不太想翻。'),
+    L('From the pier the Outer Isles look close enough to touch. Bo says they are not going anywhere.',
+      '站在栈桥上，外海小岛近得像伸手就能摸到。阿波说，它们又不会跑。'),
     L('Iris says the tunnel is clear now. Past it, the Hills Beyond: more room than any office ever had.',
       '艾芮说隧道那头已经能走了。穿过去就是后山，比哪间办公室都宽敞。'),
     L('Up in the hills the wind does not care what your job title was.',
       '山上的风才不管你以前是什么职位。'),
+    L('The old bridge is mended. River Bend is open: the town goes on further than any to-do list.',
+      '老石桥修好了。河湾通了，这小镇比任何待办清单都长。'),
+    L('The calendar on your wall still shows the month you left. You keep forgetting to turn it.',
+      '墙上的日历还停在你辞职那个月。你总忘了翻，也不太想翻。'),
     L('Tea on the step, gulls over the roofs. You could do this all morning, and you are allowed to.',
       '台阶上一杯茶，屋顶上几只海鸥。你可以这样坐一上午，而且真的可以。'),
-    L('Bo\'s rope is humming over the water. River Bend is open: the town goes on further than any to-do list.',
-      '阿波的缆绳在水面上嗡嗡响。河湾通了，这小镇比任何待办清单都长。'),
+    L('You caught yourself planning today like a meeting. You put the plan down and opened the door.',
+      '你发现自己又在像排会议一样排今天。算了，把计划一放，推门出去。'),
     L('Someone at the pier asked what you do. You said "I walk." It turned out to be enough.',
       '码头上有人问你是做什么的。你说“我散步”。原来这样回答就够了。'),
     L('You noticed you have forgotten your old work password. You did not try to remember it.',
@@ -51,6 +53,8 @@ var LongWayStoryApi = (function () {
     L('Two weeks. Somewhere a desk is gathering dust. You hope it is comfortable.',
       '两个星期了。某个地方有张办公桌在落灰。希望它也歇得舒服。')
   ];
+  var MORNING_BOAT = L('Bo\'s old rowboat is tied at the pier with your name chalked on the bow. The Outer Isles are a short row away.',
+    '阿波那条旧划艇拴在栈桥边，船头用粉笔写着你的名字。外海小岛，划一会儿就到。');
   var MORNING_MORE = [
     L('Another morning that belongs to nobody but you.', '又一个只属于你自己的早晨。'),
     L('You woke before the bread and lay there listening to the sea. No hurry. There never is now.',
@@ -92,17 +96,17 @@ var LongWayStoryApi = (function () {
       '大概中午的时候，你耸了好几年的肩膀终于放下来了。'),
     L('Doing nothing turns out to be a skill. You are getting good at it.',
       '原来什么都不做也是门手艺。你越来越熟练了。'),
-    L('You can tell the time by the smells now: bread, then tar on the pier, then supper.',
-      '你现在能靠气味认时间了：先是面包，再是码头的柏油味，然后是晚饭。'),
-    L('A month ago you would have called today wasted. Tonight it feels like the best kind of spent.',
-      '一个月前，你会说今天白过了。今晚你觉得，这才叫没白过。'),
     L('The hills turned gold, and nobody needed a photo of it for a report.',
       '山坡变成了金色，没人要你拍下来写进汇报。'),
+    L('You can tell the time by the smells now: bread, then tar on the pier, then supper.',
+      '你现在能靠气味认时间了：先是面包，再是码头的柏油味，然后是晚饭。'),
+    L('The river does not hurry either. You get on well.', '河也不着急。你们挺合得来。'),
+    L('A month ago you would have called today wasted. Tonight it feels like the best kind of spent.',
+      '一个月前，你会说今天白过了。今晚你觉得，这才叫没白过。'),
     L('You walked further than you meant to and came back with nothing to show but the walk.',
       '你走得比打算的远，回来什么成果也没有，只有这一路。'),
     L('You tried to remember your old commute and could not picture it. You laughed out loud.',
       '你试着回想以前的通勤路，竟然想不起来了。你笑出了声。'),
-    L('The river does not hurry either. You get on well.', '河也不着急。你们挺合得来。'),
     L('You sat down on a bench without saying sorry to anyone first.', '你在长椅上坐下，没先跟谁说“不好意思”。'),
     L('The town has a place for you now: a step, a bench, a corner of the pier.',
       '小镇里有你的位置了：一级台阶，一张长椅，码头的一个角落。'),
@@ -223,10 +227,14 @@ var LongWayStoryApi = (function () {
     L('{p} asked, the day answered for you. That is allowed too.', '{p}问了一句，这一天替你回答了。这样也行。')
   ];
   // A district opened tonight.
+  // sum.opened uses 'isles' (the map's zone id is 'islands'; both are accepted).
+  var OPEN_ISLES = L('Bo pushed his old rowboat into your hands. From tomorrow the Outer Isles are a short row away.',
+    '阿波把他那条旧划艇塞给了你。从明天起，外海小岛划一会儿就到。');
   var OPENED = {
+    isles: OPEN_ISLES,
+    islands: OPEN_ISLES,
     hills: L('Tomorrow the tunnel is clear: the Hills Beyond are open, and the town just got bigger.', '明天隧道就通了：后山开放了，小镇一下子变大了。'),
-    river: L('Tomorrow the old bridge reopens. River Bend is waiting, and so is Bo.', '明天老石桥修好了。河湾在等你，阿波也在等。'),
-    islands: L('Out at sea the isles are within reach now. Grandma Hale\'s lamp will show the way.', '海那边的小岛能去了。海奶奶的灯会给你指路。')
+    river: L('Tomorrow the old bridge reopens. River Bend is waiting, herons and all.', '明天老石桥修好了。河湾在等你，还有那几只鹭鸶。')
   };
   var NAMES = {
     baker: L('Ada', '阿朵'), postman: L('Mr. Lu', '老陆'), fisherman: L('Old Tam', '老谭'),
@@ -269,9 +277,13 @@ var LongWayStoryApi = (function () {
     return n;
   }
 
+  function hasBoat(P) {
+    return arr(P.gear).indexOf('boat') >= 0 || arr(P.zones).indexOf('islands') >= 0 || arr(P.zones).indexOf('isles') >= 0;
+  }
+
   function morning(P) {
     P = P || {};
-    var d = nn(P.dayIndex), lines = [dayLine(MORNING, MORNING_MORE, d)];
+    var d = nn(P.dayIndex), lines = [d === 3 && hasBoat(P) ? MORNING_BOAT : dayLine(MORNING, MORNING_MORE, d)];
     var j = arr(P.journal), y = j.length ? j[j.length - 1] : null;
     if (y && y.day === d - 1) {
       var c = arr(y.caught).length, key = !c ? 'quiet' : c >= 5 ? 'full' : !y.lanternHome ? 'nolantern' : null;
@@ -283,7 +295,7 @@ var LongWayStoryApi = (function () {
   function evening(sum, P) {
     sum = sum || {};
     var d = nn(sum.dayIndex != null ? sum.dayIndex : sum.day), lines = [dayLine(EVENING, EVENING_MORE, d)];
-    arr(sum.opened).forEach(function (z) { if (OPENED[z]) lines.push(OPENED[z]); });
+    arr(sum.opened).forEach(function (z) { if (OPENED[z] && lines.indexOf(OPENED[z]) < 0) lines.push(OPENED[z]); });
     lines.push(pick(REACT[outcome(sum)], d));
     var inv = sum.invite || {}, met = arr(sum.met).filter(function (id) { return PEOPLE[id]; });
     var who = inv.done && PEOPLE[inv.person] ? inv.person : met[0];
@@ -308,11 +320,11 @@ var LongWayStoryApi = (function () {
     var out = [];
     var add = function (x) { out.push(x); };
     CHAPTERS.forEach(function (c) { add(c.name); });
-    MORNING.concat(MORNING_MORE, EVENING, EVENING_MORE, SKIPPED, MISSED, UNANSWERED, [TITLE]).forEach(add);
+    MORNING.concat([MORNING_BOAT], MORNING_MORE, EVENING, EVENING_MORE, SKIPPED, MISSED, UNANSWERED, [TITLE]).forEach(add);
     Object.keys(ECHO).forEach(function (k) { ECHO[k].forEach(add); });
     Object.keys(REACT).forEach(function (k) { REACT[k].forEach(add); });
     Object.keys(PEOPLE).forEach(function (k) { PEOPLE[k].forEach(add); });
-    Object.keys(OPENED).forEach(function (k) { add(OPENED[k]); });
+    Object.keys(OPENED).forEach(function (k) { if (k !== 'islands') add(OPENED[k]); });
     Object.keys(NAMES).forEach(function (k) { add(NAMES[k]); });
     return out;
   }
