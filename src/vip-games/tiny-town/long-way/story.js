@@ -43,7 +43,7 @@ var LongWayStoryApi = (function () {
     L('Bo\'s rope is humming over the water. River Bend is open: the town goes on further than any to-do list.',
       '阿波的缆绳在水面上嗡嗡响。河湾通了，这小镇比任何待办清单都长。'),
     L('Someone at the pier asked what you do. You said "I walk." It turned out to be enough.',
-      '码头上有人问你是做什么的。你说"我散步"。原来这样回答就够了。'),
+      '码头上有人问你是做什么的。你说“我散步”。原来这样回答就够了。'),
     L('You noticed you have forgotten your old work password. You did not try to remember it.',
       '你发现自己把以前的工作密码忘了。你也没打算想起来。'),
     L('The days have their own shape now: bread, sea, light, lanterns.',
@@ -103,7 +103,7 @@ var LongWayStoryApi = (function () {
     L('You tried to remember your old commute and could not picture it. You laughed out loud.',
       '你试着回想以前的通勤路，竟然想不起来了。你笑出了声。'),
     L('The river does not hurry either. You get on well.', '河也不着急。你们挺合得来。'),
-    L('You sat down on a bench without saying sorry to anyone first.', '你在长椅上坐下，没先跟谁说"不好意思"。'),
+    L('You sat down on a bench without saying sorry to anyone first.', '你在长椅上坐下，没先跟谁说“不好意思”。'),
     L('The town has a place for you now: a step, a bench, a corner of the pier.',
       '小镇里有你的位置了：一级台阶，一张长椅，码头的一个角落。'),
     L('You no longer wake up guilty. You wake up curious.', '你醒来时不再心虚了，只是好奇。'),
@@ -159,17 +159,17 @@ var LongWayStoryApi = (function () {
       L('Ada used to run a bakery with a queue round the block and a loan to match. Now she bakes only what she feels like.',
         '阿朵以前的面包店门口天天排长队，欠的贷款也一样长。现在她只烤自己想烤的。'),
       L('Ada once worked nineteen days straight. "The bread tasted of nothing," she says. "Now it tastes of mornings."',
-        '阿朵说她以前连着干过十九天。"那时候面包什么味道都没有，"她说，"现在是早晨的味道。"'),
+        '阿朵说她以前连着干过十九天。“那时候面包什么味道都没有，”她说，“现在是早晨的味道。”'),
       L('"Nobody pays me," Ada says, brushing flour off your sleeve. "That is how I know I mean it."',
-        '"没人付我钱，"阿朵一边拍掉你袖子上的面粉一边说，"所以我知道我是真心的。"')
+        '“没人付我钱，”阿朵一边拍掉你袖子上的面粉一边说，“所以我知道我是真心的。”')
     ],
     postman: [
       L('Mr. Lu carried bills and final notices for thirty years. Now he only carries letters nobody has to answer.',
         '老陆送了三十年的账单和催款单。现在他只送那些不用回的信。'),
       L('Mr. Lu reads you a postcard that just says "the weather is nice". He thinks it is the best news there is.',
-        '老陆给你念了一张明信片，上面只写着"天气很好"。他觉得这是天底下最好的消息。'),
+        '老陆给你念了一张明信片，上面只写着“天气很好”。他觉得这是天底下最好的消息。'),
       L('"They used to time me between doors," Mr. Lu says. "Now I stop for every cat."',
-        '"以前他们掐着表算我送一户要几分钟，"老陆说，"现在我见猫就停。"')
+        '“以前他们掐着表算我送一户要几分钟，”老陆说，“现在我见猫就停。”')
     ],
     fisherman: [
       L('Old Tam was a trader once, a phone at each ear. Now he holds one rod and catches nothing on purpose.',
@@ -177,13 +177,13 @@ var LongWayStoryApi = (function () {
       L('Tam says the fish are not the point. The point is the hour that goes by while you wait.',
         '老谭说，鱼不是重点。重点是等鱼的那一个钟头。'),
       L('"Forty years I hurried," Tam says. "Turns out the sea was here the whole time."',
-        '"我急了四十年，"老谭说，"原来海一直就在这儿。"')
+        '“我急了四十年，”老谭说，“原来海一直就在这儿。”')
     ],
     painter: [
       L('Iris drew logos for companies that no longer exist. Now she paints the same hill and gives the paintings away.',
         '艾芮以前给公司画标志，那些公司现在都没了。如今她天天画同一座山，画完就送人。'),
       L('Iris has never sold a painting here. "If I priced it, I would start painting the price," she says.',
-        '艾芮在这儿一幅画也没卖过。"要是标了价，我就会开始画那个价钱了。"'),
+        '艾芮在这儿一幅画也没卖过。“要是标了价，我就会开始画那个价钱了。”'),
       L('Iris says the hill taught her the only deadline worth keeping: sunset.',
         '艾芮说，这座山教会她唯一值得守的截止时间：日落。')
     ],
@@ -191,7 +191,7 @@ var LongWayStoryApi = (function () {
       L('Bo drove a night bus for years, always behind schedule, always blamed. His ferry has no timetable at all.',
         '阿波开了好多年夜班公交，总是晚点，总是挨骂。现在他的渡船根本没有时刻表。'),
       L('"When does the ferry leave?" "When we are ready," says Bo. So far, everyone has been.',
-        '"船几点开？""准备好了就开，"阿波说。到现在为止，大家都准备好了。'),
+        '“船几点开？”“准备好了就开，”阿波说。到现在为止，大家都准备好了。'),
       L('Bo sings because nobody told him not to. He says that was the whole trick.',
         '阿波唱歌，是因为没人叫他别唱。他说秘诀就这么简单。')
     ],
@@ -199,16 +199,28 @@ var LongWayStoryApi = (function () {
       L('Grandma Hale retired from the lighthouse years ago and kept lighting it anyway. No ship needs it. She likes it lit.',
         '海奶奶好多年前就退休了，可灯塔她照点不误。早没船需要了，她就是喜欢它亮着。'),
       L('"Forty years I answered other people\'s bells," Grandma Hale says. "This lamp answers to me."',
-        '"四十年，我都在听别人的铃，"海奶奶说，"这盏灯，听我的。"'),
+        '“四十年，我都在听别人的铃，”海奶奶说，“这盏灯，听我的。”'),
       L('"Bring nothing, want nothing," Grandma Hale says, pouring you tea. "That is the only rule out here."',
-        '"什么都不用带，什么都不用要，"海奶奶给你倒上茶，"这儿就这一条规矩。"')
+        '“什么都不用带，什么都不用要，”海奶奶给你倒上茶，“这儿就这一条规矩。”')
     ]
   };
   // An invitation you let go. {p} is the resident's name.
+  // Only when the player really answered "Maybe not".
   var SKIPPED = [
-    L('You told {p} "maybe not". Here, that is a whole answer.', '你跟{p}说了"再说吧"。在这儿，这就是个完整的回答。'),
+    L('You told {p} \u201cmaybe not\u201d. Here, that is a whole answer.', '你跟{p}说了\u201c再说吧\u201d。在这儿，这就是个完整的回答。'),
     L('{p} did not mind that you stayed away. Plans here are offers, not orders.', '你没去，{p}一点也不介意。这里的约，是邀请，不是命令。'),
     L('You let {p}\'s invitation drift by. There will be others; there always are.', '{p}的邀请你就让它飘过去了。以后还会有的，一直都会有。')
+  ];
+  // The player said "I'll try" but the time went by first.
+  var MISSED = [
+    L('You meant to meet {p}; the day ran out first. {p} saved you a seat for next time.', '你本想去见{p}，可一天先用完了。{p}说下回还给你留个位子。'),
+    L('You said you would come, and the hour slipped past. {p} only laughed: there is always tomorrow.', '你说了会去，那个钟点却悄悄溜走了。{p}只是笑笑：反正还有明天。'),
+    L('You were on your way to {p}, more or less. Nobody here keeps score of that.', '你差不多算是在去找{p}的路上了。这里没人计较这个。')
+  ];
+  // The invitation was never answered (the card was closed some other way).
+  var UNANSWERED = [
+    L('{p}\u2019s invitation came and went. There will be others.', '{p}的邀请来了又走了。以后还会有的。'),
+    L('{p} asked, the day answered for you. That is allowed too.', '{p}问了一句，这一天替你回答了。这样也行。')
   ];
   // A district opened tonight.
   var OPENED = {
@@ -279,7 +291,9 @@ var LongWayStoryApi = (function () {
       var k = Math.max(1, sharedDays(P, who, d));
       lines.push(PEOPLE[who][(k - 1) % PEOPLE[who].length]);
     } else if (inv.person && !inv.done && NAMES[inv.person]) {
-      lines.push(sub(pick(SKIPPED, d), 'p', NAMES[inv.person]));
+      // the line follows what the player actually said to the invitation
+      var pool = inv.answer === 'yes' ? MISSED : inv.answer === 'no' ? SKIPPED : UNANSWERED;
+      lines.push(sub(pick(pool, d), 'p', NAMES[inv.person]));
     }
     return { chapter: chapter(d), lines: lines };
   }
@@ -294,7 +308,7 @@ var LongWayStoryApi = (function () {
     var out = [];
     var add = function (x) { out.push(x); };
     CHAPTERS.forEach(function (c) { add(c.name); });
-    MORNING.concat(MORNING_MORE, EVENING, EVENING_MORE, SKIPPED, [TITLE]).forEach(add);
+    MORNING.concat(MORNING_MORE, EVENING, EVENING_MORE, SKIPPED, MISSED, UNANSWERED, [TITLE]).forEach(add);
     Object.keys(ECHO).forEach(function (k) { ECHO[k].forEach(add); });
     Object.keys(REACT).forEach(function (k) { REACT[k].forEach(add); });
     Object.keys(PEOPLE).forEach(function (k) { PEOPLE[k].forEach(add); });

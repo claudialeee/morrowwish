@@ -771,7 +771,7 @@ function inviteHTML(){
     '<p class="nz-inv-text">'+esc(stripName(tr(inv.text),tr(pe.name)))+'</p>'+
     '<p class="nz-inv-when"><b>'+esc(fmt('inviteWhen',{p:(pl.icon||'')+' '+tr(pl.name),w:t('pod'+partOfDay(inv.from))}))+'</b>'+(rw?' · '+esc(rw):'')+'</p>'+
     '<p class="lw-muted">'+esc(S.inviteDone?t('inviteDoneChip')+' ✓':t('inviteNote'))+'</p></div></div>'+
-    '<div class="lw-row end">'+btn('closeModal',t('inviteNo'))+btn('closeModal',t('inviteYes'),'primary')+'</div>';
+    '<div class="lw-row end">'+btn('inviteNo',t('inviteNo'))+btn('inviteYes',t('inviteYes'),'primary')+'</div>';
 }
 function eveningHTML(){
   const m=eve||{};const firsts=new Set(arr(m.firsts).map(idOf));const sav=arr(m.savoured).map(idOf);
@@ -857,6 +857,8 @@ function onClick(ev){
     case 'howto':openModal({type:'howto'});break;
     case 'restart':openModal({type:'restart'});break;
     case 'wipe':wipe();break;
+    // the answer to the invitation is kept, so the evening says what the player really chose
+    case 'inviteYes':case 'inviteNo':if(S&&!S.inviteDone)S.inviteAnswer=act==='inviteYes'?'yes':'no';closeModal();break;
     case 'closeModal':closeModal();break;
     case 'hintClose':doneHint(hintNow);break;
   }

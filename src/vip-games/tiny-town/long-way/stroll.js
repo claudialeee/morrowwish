@@ -714,7 +714,7 @@ var LongWayStrollApi = (function () {
       senses: senses, lanternHome: S.lanternHome, homeAt: S.homeAt, late: !home,
       // home while the lanterns were lit, but too few moments savoured for the bonus
       homeShort: !S.lanternHome && S.homeAt != null && S.homeAt >= S.ctx.sunset && S.homeAt < S.ctx.sunset + LANTERN_MIN, needSavours: LANTERN_MIN_SAVOURS,
-      invite: { done: S.inviteDone, grants: clone(S.inviteGrants || []), person: S.invite ? S.invite.person : null },
+      invite: { done: S.inviteDone, grants: clone(S.inviteGrants || []), person: S.invite ? S.invite.person : null, answer: S.inviteAnswer || null },
       tomorrow: tomorrow, postcard: postcard, met: S.met.slice(), weather: S.ctx.weather,
       journal: { got: Object.keys(P.moments).length, total: momc().list.length }
     };
