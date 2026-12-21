@@ -269,8 +269,11 @@ G["flip-dash-levels"]=()=>{
 // Draws only public templates (backdrop, rail, rail dash, pink block, gold star, runner + trail), the #304 laser,
 // shield pickup and ring, the classic HUD bar, and text.
 const L=(en,cn)=>language()==="zh"?cn:en;
-const PX=225,PXP=210,FLOOR=410,CEIL=126,R=22,GRAV=2600,VMAX=950,FLIPK=.35,HIT=19,LHIT=18,STAR_R=36,SHIELD_R=39,
- EDGE=10,PH=7.5,BOOST_T=1.2,INVULN=.6,STEP=1/60,BLOCK_W=27,BLOCK_H=43,CLOSE=8,FAR=999;
+const PX=225,PXP=210,FLOOR=410,CEIL=126,R=22,GRAV=2600,VMAX=950,FLIPK=.35,HIT=16,LHIT=18,STAR_R=36,SHIELD_R=39,
+ EDGE=10,PH=7.5,BOOST_T=1.2,INVULN=.6,STEP=1/60,BLOCK_W=27,BLOCK_H=43,CLOSE=8,FAR=999,GRACE=.05;
+// Feel: a block hurts within HIT=16 of the runner's centre (its body is R=22, so a pass that grazes the body is
+// forgiven); a pulsing beam hurts only once it has been on for GRACE s (3 ticks), so a beam that lights up just as
+// the runner leaves it is forgiven. LHIT stays 18: the thinnest rail beams (y1 110 / y0 426) must still hit a rail rider.
 const hub=()=>window.FDVIP,emit=(name,data)=>hub()?.emit?.(name,data);
 // Fallback levels: used only while window.FD_LEVELS is empty, so the mode always has something to play.
 const DEMO=[
@@ -337,7 +340,9 @@ function clone(S){return{...S,sg:S.sg.slice(),hg:S.hg.slice()};}
 function lower(a,v){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m].x<v)lo=m+1;else hi=m;}return lo;}
 const platY=(p,t)=>p.dy>0&&p.period>0?p.y+p.dy*Math.sin(t*TAU/p.period):p.y;
 // Laser cycle: "off" s warning, then "on" s firing; phase shifts it. off=0 (or on=0) is always firing.
-function laserPhase(l,t){if(!(l.off>0)||!(l.on>0))return{fire:true,left:0};const T=l.on+l.off,u=((t+l.phase)%T+T)%T;return u<l.off?{fire:false,left:(l.off-u)/l.off}:{fire:true,left:0};}
+function laserPhase(l,t){if(!(l.off>0)||!(l.on>0))return{fire:true,left:0,lit:FAR};const T=l.on+l.off,u=((t+l.phase)%T+T)%T;return u<l.off?{fire:false,left:(l.off-u)/l.off,lit:0}:{fire:true,left:0,lit:u-l.off};}
+// A beam that can hurt: firing for at least GRACE s.
+const hot=(l,t)=>{const p=laserPhase(l,t);return p.fire&&p.lit>=GRACE-1e-9;};
 function rectGap(cx,cy,x0,y0,x1,y1){const dx=Math.max(x0-cx,0,cx-x1),dy=Math.max(y0-cy,0,cy-y1);return Math.hypot(dx,dy);}
 function hurt(S,cause,ev){if(S.invuln>0)return;if(S.shield){S.shield=0;S.invuln=INVULN;if(ev)ev.push("saved");return;}S.dead=cause;if(ev)ev.push("die");}
 // One fixed step of the whole simulation. ev (optional) collects what happened, for effects and sound.
@@ -372,7 +377,7 @@ function step(S,W,dt,flip,ev){
  for(let i=lower(W.blocks,RX-BLOCK_W-HIT);i<W.blocks.length;i++){const b=W.blocks[i];if(b.x-BLOCK_W-HIT>RX)break;
   if(rectGap(RX,y,b.x-BLOCK_W,b.y-BLOCK_H,b.x+BLOCK_W,b.y+BLOCK_H)<HIT){hurt(S,"block",ev);if(S.dead)return;}}
  for(let i=lower(W.lasers,RX-LHIT-W.maxW.lasers);i<W.lasers.length;i++){const l=W.lasers[i];if(l.x-LHIT>RX)break;
-  if(RX<=l.x+l.w+LHIT&&laserPhase(l,t1).fire&&rectGap(RX,y,l.x,l.y0,l.x+l.w,l.y1)<LHIT){hurt(S,"laser",ev);if(S.dead)return;}}
+  if(RX<=l.x+l.w+LHIT&&hot(l,t1)&&rectGap(RX,y,l.x,l.y0,l.x+l.w,l.y1)<LHIT){hurt(S,"laser",ev);if(S.dead)return;}}
  // Close call: clearance is the gap beyond the hit distance to a block or a firing laser within CLOSE px of the
  // runner's x. Once nothing is beside the runner any more, a pass whose smallest clearance was under CLOSE px (and
  // never an overlap, as through a shield's grace) is a close call: the "close" event.
@@ -437,6 +442,9 @@ const tauntOf=()=>TAUNTS.find(a=>a[0]===W.lv.id)||null;
 function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,y=S.y;
  for(const e of list){
   if(e==="flip"){burst(223,y,"#76eaff",8);shake=4;vibrate(9);tone(S.dir<0?590:465);}
+  // Landing: a small puff and a light shake. Death: a burst, flash and shake at the runner (the card follows).
+  else if(e==="land"){burst(HXe,y,"#76eaff",5);shake=Math.max(shake,2);}
+  else if(e==="die"){burst(HXe,y,"#f67f97",20);flash=Math.max(flash,.7);shake=10;vibrate(40);}
   else if(e==="star"){combo=S.got%3;winEffect(HXe,y);}
   else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say("SHIELD READY · STAR 2 LOST","护盾就绪 · 失去第 2 颗星");}
   else if(e==="saved"){flash=.8;shake=8;burst(HXe,y,"#8fe3ff",24);tone(820);vibrate(25);say("SHIELD SAVED YOU","护盾抵挡！");}

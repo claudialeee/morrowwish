@@ -46,7 +46,7 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  stars3 starsOf step sxOf t0 t1 tStr texts toast top0 top1 u view want x0 x1 yc stLine
  bh cp cpSave resumeNext hasCheckpoint resumeCheckpoint fromCheckpoint checkpoint canResume
  TAUNTS tauntOf tn then
- CLOSE FAR clearance closeAt clr cmin
+ CLOSE FAR clearance closeAt clr cmin GRACE hot lit
  GH GHOST_TAPS gBest gOk gSeen ghost ghostBest ghostFor ghostNew ghostStore gi gx gy j make profile steps taps daily`;
 
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
