@@ -399,10 +399,10 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="boss-clear"){burst(480,268,"#ffe38a",30);flash=Math.max(flash,.5);tone(990);say("BOSS CLEARED","首领击破！");}
   else if(e==="die"){shake=11;flash=1;}
  }}
-function end(){if(ended)return;ended=true;const stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
- emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:Math.round(S.t*100)/100,stars});
+function end(){if(ended)return;ended=true;const tShow=Math.ceil(S.t*10-1e-6)/10,stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
+ emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
-  finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars)+" · "+S.t.toFixed(1)+"s","第 "+(idx+1)+" 关通过 · "+stars3(stars)+" · "+S.t.toFixed(1)+" 秒"),next);}
+  finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars)+" · "+tShow.toFixed(1)+"s","第 "+(idx+1)+" 关通过 · "+stars3(stars)+" · "+tShow.toFixed(1)+" 秒"),next);}
  else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
 window.__flipDashLevels={get state(){if(!S)return null;const RX=PX+S.dist,view=[];
   for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts"])for(let i=0;i<W[k].length;i++){const o=W[k][i],w=o.w||0;
@@ -679,11 +679,17 @@ mode=G[id]();mode.init(1);document.getElementById("best").textContent=localStora
 // Mode router (VIP gravity core). "classic" is the previous VIP game and stays the page default (ghost.js wraps that
 // object); "levels" is the gravity levels factory. Switching back to classic does not re-init it: its init announces a
 // run start (FDVIP "start"), which would cost a daily attempt; start() inits it as before.
-if(id==="flip-dash"){const modes={classic:mode,levels:G["flip-dash-levels"]()},classicDash=window.__flipDash;let modeName="classic",classicRun=null;
+// The how-to-play text follows the mode (start card and the "?" card); lang.js translates it through MORROW_ZH_STORIES.
+const FD_HOW_LEVELS="Tap or press Space to flip gravity: you fall to the floor or the ceiling, and a second tap in the air turns you back. Reach the finish. Each level has 3 stars: collect every star, never touch a shield, beat the time.";
+const FD_HOW_LEVELS_ZH="点击画面或按空格键翻转重力：你会落向地面或天花板，空中再点一下就能折返。跑到终点。每关 3 颗星：收集全部星星、不碰护盾、在限时内完成。";
+if(id==="flip-dash"){const modes={classic:mode,levels:G["flip-dash-levels"]()},classicDash=window.__flipDash,howClassic=document.body.dataset.instructions;let modeName="classic",classicRun=null;
+ const zhStories=window.MORROW_ZH_STORIES||(window.MORROW_ZH_STORIES={});zhStories[FD_HOW_LEVELS]=FD_HOW_LEVELS_ZH;
  window.__fdMode=name=>{name=name==="levels"?"levels":"classic";if(running)return modeName;
   if(modeName==="classic")classicRun=window.mwFlipRun;
   modeName=name;mode=modes[name];window.__flipDash=name==="classic"?classicDash:undefined;
   if(name==="levels"){window.mwFlipRun=null;mode.init(1);}else window.mwFlipRun=classicRun;
+  document.body.dataset.instructions=name==="levels"?FD_HOW_LEVELS:howClassic;
+  if(!running&&extras.hidden)showReadyScreen();
   return name;};
  window.__fdModeName=()=>modeName;
  // The best-run ghost is a classic run: it neither shows nor records on a level run.
@@ -697,7 +703,7 @@ function showReadyScreen(){
  overTitle.textContent=names[id]||document.querySelector(".game-title")?.textContent||id;
  overDesc.textContent=zh?
   (id==="parcel-panic"?"按颜色点击对应通道（或按 1、2、3）。注意下一件提示：加急包裹更快，奖励包裹加分。每送达 8 件完成一个班次，获得积分并恢复一次机会。":
-   id==="flip-dash"?"点击画面或按空格键切换跑道。避开粉色方块和红色激光，连续收集星星提升倍率，闯过一个又一个区域。":document.body.dataset.instructions):
+   id==="flip-dash"?(window.__fdModeName?.()==="levels"?FD_HOW_LEVELS_ZH:"点击画面或按空格键切换跑道。避开粉色方块和红色激光，连续收集星星提升倍率，闯过一个又一个区域。"):document.body.dataset.instructions):
   document.body.dataset.instructions;
  goBtn.textContent=zh?"开始游戏":"START GAME";
  goBtn.style.display="";
