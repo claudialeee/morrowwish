@@ -181,6 +181,11 @@ export const TWIST_TEXT=Object.freeze({
  gap:Object.freeze({label:Object.freeze(["记忆缺口","Memory gap"]),text:Object.freeze(["记忆缺口：有一声不响也不亮，它和上一句同一位置的音一样","Memory gap: one note is silent and dark. It is the same as that spot in the last phrase"])})
 });
 export const twistId=t=>TWIST_IDS.includes(t)?t:null;
+// A wild fight in a guardian's region sings the same rule at a light dose (opts.light): only every other phrase
+// (the 2nd, 4th, ...), so it teaches the rule before the guardian asks for it on every phrase.
+export const TWIST_LIGHT=Object.freeze({label:Object.freeze(["·轻"," (light)"]),text:Object.freeze(["（轻：每隔一句才出现）"," (light: every other phrase)"])});
+export function twistText(twist,light=false){const t=twistId(twist);if(!t)return null;const x=TWIST_TEXT[t];if(!light)return x;
+ return Object.freeze({label:Object.freeze(x.label.map((l,i)=>l+TWIST_LIGHT.label[i])),text:Object.freeze(x.text.map((l,i)=>l+TWIST_LIGHT.text[i]))});}
 const realAt=(notes,from=1)=>notes.map((x,i)=>i>=from&&x.kind==="note"?i:-1).filter(i=>i>=0);
 // notes: a generated phrase (mutated and returned); prev: the phrase before (for gap). Deterministic for one rng.
 // swap and wind are timing/layout rules (newPhrase/tick), not note shapes; mirror is the reversed call (newPhrase).
@@ -249,13 +254,13 @@ export function bellsFor(stats,win){
 // Guardian rules: {type:"swap",pos:[a,b],layout} {type:"reflect",i,rail}. Duet: {type:"duet",i,rail,dmg}.
 // Echo note: {type:"echoBeat"} {type:"echo",ok,rail,hurt?}.
 // opts.toneCap lifts the 3-tone cap (finale only); opts.once makes every tone fire at most once in the duel.
-export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null,twist=null}={}){
+export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null,twist=null,light=false}={}){
  tier=Math.max(0,Math.min(3,tier|0));const rl=duelRule(rule);if(rl.noMercy)mercy=0;
  const edgeL=edgeList(edges),edge=duelEdge(edgeL),catMax=CAT_HP+edge.catHp;
  const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
  const cap=toneCap==null||!Number.isFinite(Number(toneCap))?3:Math.max(0,Math.min(TONE_IDS.length,Number(toneCap)|0));
  const s={tier,rule:rl,mercy:Math.max(0,mercy|0),loadout:new Set([...new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)))].slice(0,cap)),once:!!once,spent:new Set(),rng:makeRng(seed),
-  twist:twistId(twist),prevNotes:null,layout:[0,1,2,3],streak:0,lanternBreak:-1,
+  twist:twistId(twist),light:!!light&&!!twistId(twist),prevNotes:null,layout:[0,1,2,3],streak:0,lanternBreak:-1,
   edges:edgeL,edge,forgiveLeft:edge.forgive,shieldLeft:edge.crackShield,marked:false,
   foeMax,foeHp:foeMax,catMax,catHp:catMax,index:-1,phrase:null,nextT0:now+lead,
   speedNext:false,rootNext:false,chords:0,over:false,win:null,startT:now,lastT:now,chordAt:[],
@@ -280,7 +285,7 @@ export function beatMs(s,index){
 // Duet (a story edge, B-03 after "stop"): Luna answers the first note(s) of each phrase herself.
 export const duetCount=(n,duet)=>duet>0?Math.min(duet|0,Math.max(1,Math.floor(n/2)-1)):0;
 function newPhrase(s,t0){
- const index=s.index+1,tw=s.tier>=1?s.twist:null;
+ const index=s.index+1,tw=s.tier>=1&&(!s.light||index%2===1)?s.twist:null; // light: every other phrase
  const raw=generatePhrase(s.tier,s.rng,index),shaped=tw?applyTwist(raw,tw,index,s.rng,{prev:s.prevNotes}):raw;
  const notes=applyRule(shaped,s.rule,index,s.rng),beat=beatMs(s,index),n=notes.length;
  s.prevNotes=notes.map(x=>({...x}));
@@ -482,7 +487,7 @@ export function startDuel(opts={}){
  const tier=Math.max(0,Math.min(3,opts.tier|0));
  let seed=Number.isFinite(opts.seed)?opts.seed:(Date.now()&0xffffff),attempts=1,rule=duelRule(opts.rule),ruleLabel=Array.isArray(opts.rule?.label)?opts.rule.label:null,mercy=rule.noMercy?0:Math.max(0,opts.mercy|0);
  let s=null,last=0,raf=0,ended=false,unlocked=false,paused=false,seenTricks=new Set(),loadout=opts.loadout||[],setupOpen=false;
- const twist=twistId(opts.twist),twistT=twist?TWIST_TEXT[twist]:null;
+ const twist=twistId(opts.twist),light=!!opts.light&&!!twist,twistT=twistText(twist,light);
  const planTier=Math.max(tier,Math.min(3,Number(opts.planTier)|0)); // a rising guardian: the card plans for its last verse
  const edges=edgeList(opts.edges);let edgeCard=false; // edgeCard: the setup card already showed the ally edges
  const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
@@ -577,10 +582,12 @@ export function startDuel(opts={}){
      const hints=[];
      for(const k of["fake","crack"])if(e.notes.some(x=>x.kind===k)&&!seenTricks.has(k)){seenTricks.add(k);hints.push(tr(k==="fake"?T.hintFake:T.hintCrack));}
      if(e.notes.some(x=>x.speed)&&!seenTricks.has("speed")){seenTricks.add("speed");hints.push(tr(T.hintSpeed));}
-     if(e.reverse&&!seenTricks.has("reverse")){seenTricks.add("reverse");hints.unshift(tr(T.hintReverse),tr(T.hintReflect));root.classList.add("reverse");}
+     root.classList.toggle("reverse",!!e.reverse); // light dose: only the mirrored phrases get the mirror frame
+     if(e.reverse&&!seenTricks.has("reverse")){seenTricks.add("reverse");hints.unshift(tr(T.hintReverse),tr(T.hintReflect));}
      for(const [k,hint] of [["shadow",T.hintShadow],["gap",T.hintGap]])if(e.notes.some(x=>x[k])&&!seenTricks.has(k)){seenTricks.add(k);hints.push(tr(hint));}
      if(e.echo&&!seenTricks.has("echo")){seenTricks.add("echo");hints.push(tr(T.hintEcho));}
      if(e.luna&&!seenTricks.has("duet")){seenTricks.add("duet");hints.unshift(tr(T.hintDuet));}
+     if(!hints.length&&light&&e.reverse)hints.push(tr(T.hintReverse)); // light Moonmirror: say which phrases are mirrored
      line.textContent=hints.length?hints.join(" · "):tr(T.line);line.classList.toggle("hint",!!hints.length);
      break;}
     case"swap":paintLayout(e.layout);if(!seenTricks.has("swap")){seenTricks.add("swap");hintLine([tr(T.hintSwap)]);}break;
@@ -679,7 +686,7 @@ export function startDuel(opts={}){
   // Same for a guardian's twist: it is said once before the first phrase.
   const tricks=tier>=1&&foeTricks(planTier,twist,opts.rule).length?[trickLine(planTier,twist,opts.rule,zh())]:[];
   const say=(twistT||edges.length||tricks.length)&&!edgeCard?[...(twistT?[tr(twistT.text)]:[]),...tricks,...edgeLines(edges,zh())].join(" · "):"";
-  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,...(say?{lead:3600}:{})});
+  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,...(say?{lead:3600}:{})});
   seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");
   dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=say||tr(T.line);line.classList.toggle("hint",!!say);
   if(say)edgeCard=true; // once per duel: a retry starts on the usual line

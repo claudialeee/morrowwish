@@ -240,7 +240,7 @@ await check('Finale callback: the last fight (B-03) hears every owned tone once,
  await D.runBattleDuel(g2,b2,{getEngine:async()=>e2,host:()=>null,State:{S,save(){}},loadout:()=>['tide'],setup:(p,x)=>D.setupFor(p,tones,x)});
  assert.deepEqual(e2.calls[0].loadout,['tide']);assert.equal(e2.calls[0].once,undefined);assert.equal(e2.calls[0].toneCap,undefined);
 });
-await check('Guardian twists: each guardian (and its trial) carries its own twist to every verse; wild and finale duels have none.',async()=>{
+await check('Guardian twists: each guardian (and its trial) carries its own twist to every verse; the cloud story boss and B-01/B-03 have none.',async()=>{
  const RB=await import(new URL('../game/js/duel/ring-back.mjs',import.meta.url).href);
  assert.deepEqual(Object.entries(D.GUARDIAN_TWISTS).filter(([,t])=>!RB.TWIST_IDS.includes(t)),[],'every twist exists in the engine');
  assert.equal(D.GUARDIAN_TWISTS.harbor,undefined,'Windchime stays a plain call and answer');
@@ -250,13 +250,35 @@ await check('Guardian twists: each guardian (and its trial) carries its own twis
  assert.equal(g('sky').twist,'wind');assert.equal(g('library').twist,'mirror');assert.equal(g('tidecave').twist,'mimic');assert.equal(g('harbor').twist,undefined);
  assert.equal(D.planDuel({forgeState:{},_analyticsRegion:'forge',enemies:[{}]},S).twist,'shadow');
  assert.equal(D.planDuel({storyBoss:true,enemies:[{}]},S).twist,undefined,'the cloud story boss keeps plain phrases');
- assert.equal(D.planDuel({wild:{name:'a'},_analyticsRegion:'sky',enemies:[{}]},S).twist,undefined);
- assert.equal(D.planDuel({resonanceFinale:{id:'finale:B-02'},enemies:[{}]},S).twist,undefined);
  const eng=fakeEngine(),b=battleStub({libraryEncounter:{region:'library',bossId:'library',cleared:false},regionalCombat:{region:'library'},enemies:[{hp:9,maxhp:9,alive:true,combatName:['镜中幻灵','Mirror Wraith']}]}),game={battle:b};
  D.holdBattle(b);await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
  assert.equal(eng.calls[0].twist,'mirror');eng.calls[0].onEnd({win:true,bells:2,stats:{}});
  assert.equal(eng.calls.length,2,'verse 2 starts');assert.equal(eng.calls[1].twist,'mirror','every verse keeps the twist');
  const t=D.planDuel({libraryEncounter:{region:'forest',bossId:'forest',trial:{id:'swift'}},regionalCombat:{region:'forest'},enemies:[{}]},S);assert.equal(t.twist,'swap','a Guardian Trial keeps its guardian\'s rule');
+});
+await check('Region rules beyond the guardians: wild fights sing their region\'s rule at a light dose; B-02 (the false echoes) is Mimic; the opening, Windchime and the yard stay plain.',async()=>{
+ const RB=await import(new URL('../game/js/duel/ring-back.mjs',import.meta.url).href);
+ const S={};const wildIn=r=>D.planDuel({wild:{name:'a'},_analyticsRegion:r,enemies:[{}]},S);
+ assert.deepEqual(['forest','forge','sky','library','starfall'].map(r=>[wildIn(r).twist,wildIn(r).light]),[['swap',true],['shadow',true],['wind',true],['mirror',true],['gap',true]],'each wild fight brings its guardian\'s rule, light');
+ for(const r of['forest','forge','sky','library','starfall'])assert.equal(D.REGION_TWISTS[r],D.GUARDIAN_TWISTS[r],'same rule as the region\'s guardian: '+r);
+ for(const r of['harbor','yard','creek','unknown','toString','__proto__']){const p=wildIn(r);assert.equal(p.twist,undefined,r+' stays plain');assert.equal(p.light,undefined);}
+ assert.equal(wildIn('forest').key,'wild:forest:1','the save key is unchanged');
+ assert.equal(D.planDuel({libraryEncounter:{region:'forest',bossId:'forest'},regionalCombat:{region:'forest'},enemies:[{}]},S).light,undefined,'the guardian sings its rule at full dose');
+ const fin=id=>D.planDuel({resonanceFinale:{id},enemies:[{}]},S);
+ assert.equal(fin('finale:B-02').twist,'mimic');assert.equal(fin('finale:B-02').light,undefined);assert.equal(fin('finale:B-01').twist,undefined);assert.equal(fin('finale:B-03').twist,undefined);
+ assert.deepEqual(Object.values(D.FINALE_TWISTS).filter(t=>!RB.TWIST_IDS.includes(t)),[]);
+ // old saves: B-02 without any story choice still plans the same foe, now with the rule
+ assert.deepEqual(fin('finale:B-02').foe,{name:['虚假的回声','The false echoes'],hp:420});assert.equal(fin('finale:B-02').edges,undefined);
+ // the engine gets them: a wild Rootsleep fight starts light; B-02 starts with Mimic at full dose
+ let eng=fakeEngine(),b=battleStub({wild:{name:'a'},_analyticsRegion:'forest',enemies:[{hp:9,maxhp:9,alive:true,combatName:['x','x']}]});
+ D.holdBattle(b);await D.runBattleDuel({battle:b},b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
+ assert.equal(eng.calls[0].twist,'swap');assert.equal(eng.calls[0].light,true);
+ eng=fakeEngine();b=battleStub({resonanceFinale:{id:'finale:B-02'},enemies:[{hp:9,maxhp:9,alive:true,combatName:['x','x']}]});
+ D.holdBattle(b);await D.runBattleDuel({battle:b},b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
+ assert.equal(eng.calls[0].twist,'mimic');assert.equal(eng.calls[0].light,undefined);
+ eng=fakeEngine();b=battleStub({wild:{name:'a'},_analyticsRegion:'harbor',enemies:[{hp:9,maxhp:9,alive:true,combatName:['x','x']}]});
+ D.holdBattle(b);await D.runBattleDuel({battle:b},b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
+ assert.equal(eng.calls[0].twist,undefined,'a Windchime wild fight stays plain');
 });
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');

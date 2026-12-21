@@ -400,8 +400,8 @@ const twisted=(twist,tier,count=8,seed=7)=>{const d=R.createDuel({tier,seed,now:
  while(out.length<count){for(const e of R.tick(d,t))if(e.type==='phrase')out.push(e.notes.map(x=>({...x})));if(d.phrase&&t>=d.phrase.respT0)for(let i=0;i<d.phrase.n;i++)d.phrase.results[i]??='perfect';if(d.phrase?.echo)d.phrase.echo.done=true;t+=50;}
  return out;};
 // A bot that answers with a chosen rail per beat: pick(s,p,i,callInfo) -> rail or null; returns {s,log}.
-function play({twist=null,tier=2,seed=5,pick=(s,p,i)=>p.notes[i].rail,at=(p,i)=>R.beatTime(p,i),foeHp=99999,maxMs=60000,edges=null,hitTricks=false,echo=null}={}){
- const s=R.createDuel({tier,seed,now:0,foeHp,twist,edges});const log=[];const done=new Set();const seen={};
+function play({twist=null,light=false,tier=2,seed=5,pick=(s,p,i)=>p.notes[i].rail,at=(p,i)=>R.beatTime(p,i),foeHp=99999,maxMs=60000,edges=null,hitTricks=false,echo=null}={}){
+ const s=R.createDuel({tier,seed,now:0,foeHp,twist,light,edges});const log=[];const done=new Set();const seen={};
  for(let t=0;!s.over&&t<maxMs;t+=4){
   for(const e of R.tick(s,t)){log.push(e);if(e.type==='call')seen[s.phrase.index+':'+e.i]={pos:R.posOf(s,e.note.rail)};}
   const p=s.phrase;if(!p||p.called<p.n)continue;
@@ -524,6 +524,35 @@ check('Finale (once mode): earning all six tones never makes the Devourer slower
  const s=R.createDuel({tier:0,seed:2,now:0,loadout:['gale'],foeHp:999});let t=0;while(!(s.phrase&&s.phrase.called===s.phrase.n))R.tick(s,t+=8);const p=s.phrase;
  while(t<R.beatTime(p,0))R.tick(s,t+=4);const hp=s.foeHp;R.press(s,p.notes[0].rail,R.beatTime(p,0));assert.equal(hp-s.foeHp,R.DMG.galePerfect);
 });
+check('Light dose (wild fights in a guardian\'s region): the rule sings only on every other phrase (2nd, 4th, ...); the full dose sings it from phrase 2 on.',()=>{
+ const marks={swap:(p,log)=>log.some(e=>e.type==='swap'&&e.index===p.index),shadow:p=>p.notes.some(x=>x.shadow),wind:p=>!!p.drift,mirror:p=>!!p.reverse,gap:p=>p.notes.some(x=>x.gap)};
+ for(const [tw,has] of Object.entries(marks))for(const light of[true,false]){
+  const ph=[];const {s,log}=play({twist:tw,light,tier:2,seed:6,maxMs:90000});
+  // collect each phrase as it started (the log keeps the phrase events; the swap events carry no index, so tag them)
+  let cur=null;const swaps=new Set();for(const e of log){if(e.type==='phrase')cur=e.index;if(e.type==='swap')swaps.add(cur);}
+  const seen=[];for(const e of log)if(e.type==='phrase'){const p={index:e.index,notes:e.notes,reverse:e.reverse,drift:e.drift};seen.push(tw==='swap'?swaps.has(e.index):has(p,[]));}
+  assert.ok(seen.length>=5,tw+' played enough phrases: '+seen.length);assert.equal(s.stats.miss,0,tw+' a correct player never misses');
+  const want=seen.map((_,i)=>light?i%2===1:i>=1);
+  if(tw==='shadow'||tw==='mirror')want[0]=!light; // shadow notes and the mirror start on phrase 1 at full dose
+  assert.deepEqual(seen,want,(light?'light ':'full ')+tw+': '+seen.map(Number).join(''));}
+ assert.equal(R.createDuel({twist:null,light:true}).light,false,'no rule, no dose');
+ const lt=R.twistText('swap',true);assert.deepEqual(lt.label,['路会转·轻','Paths turn (light)']);assert.match(lt.text[1],/every other phrase\)$/);assert.equal(R.twistText('swap'),R.TWIST_TEXT.swap);assert.equal(R.twistText('nope',true),null);
+});
+check('Light dose in the view: the chip and setup card say "light"; a light Moonmirror frames and names only its mirrored phrases.',()=>withDom(({doc})=>{
+ const c=clock();
+ try{
+  let h=R.startDuel({host:doc.body,tier:1,twist:'shadow',light:true,foe:{name:['x','x']},setup:fakeTones(['tide'],[])});
+  assert.equal(doc.querySelector('.sbd-setup-twist').textContent,'Shadow notes: some notes show only a dim shadow and no key. Listen (light: every other phrase)');h.stop();
+  h=R.startDuel({host:doc.body,tier:2,seed:3,twist:'mirror',light:true,foe:{name:['x','x'],hp:9999}});const root=doc.querySelector('#sb-duel');
+  assert.equal(root.querySelector('.sbd-chip-twist').textContent,'Mirror (light)');
+  const frames=[];let idx=-1;
+  for(let j=0;j<12000&&frames.length<3&&!h.state.over;j++){c.step(8);const p=h.state.phrase;if(p&&p.index!==idx){idx=p.index;frames.push([p.index,!!p.reverse,root.classList.contains('reverse'),/reversed/.test(root.querySelector('.sbd-line').textContent)]);}
+   if(p&&p.called===p.n)for(let i=0;i<p.n;i++)p.results[i]??=null;}
+  assert.deepEqual(frames.slice(0,3).map(f=>f[1]),[false,true,false],'light: only phrase 2 of the first three is mirrored '+JSON.stringify(frames));
+  for(const f of frames){assert.equal(f[2],f[1],'the mirror frame follows the phrase '+f[0]);assert.equal(f[3],f[1],'the line names the mirrored phrase '+f[0]);}
+  h.stop();
+ }finally{c.restore();}
+}));
 // ---------- guardian rules in the view (fake DOM): what the player sees matches what the engine judges
 check('View rules: Moonmirror dots fill left to right as heard and the answer lights right to left; Rootsleep keys stay on positions.',()=>withDom(({doc,win})=>{
  const c=clock();

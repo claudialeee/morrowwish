@@ -107,6 +107,11 @@ export function mergeVerses(parts){
 // Each guardian sings in its own shape (ring-back applyTwist), on every verse and in its Guardian Trial too.
 // Windchime (harbor) stays a plain call and answer; every later region's guardian brings its own story's rule.
 export const GUARDIAN_TWISTS=Object.freeze({tidecave:"mimic",forest:"swap",forge:"shadow",sky:"wind",library:"mirror",starfall:"gap",mastery:"gap"});
+// A wild fight in a region sings its guardian's rule at a light dose (ring-back opts.light: every other phrase), so a
+// wild Rootsleep fight teaches the swap before the guardian does. Windchime (harbor), the yard and the opening stay plain.
+export const REGION_TWISTS=Object.freeze({forest:"swap",forge:"shadow",sky:"wind",library:"mirror",starfall:"gap"});
+// The false echoes (B-02, "recognize the true voices"): the fakes copy the note before them, as Mockingtongue's did.
+export const FINALE_TWISTS=Object.freeze({"finale:B-02":"mimic"});
 // The finale's three fights are duels too (tier 3). Their foes, by scene:
 export const FINALE_FOES=Object.freeze({
  "finale:B-01":Object.freeze({name:["暮铃的记忆交换","Luna's memory exchange"],hp:400}),
@@ -174,8 +179,8 @@ export function planDuel(b,S){
  if(!b)return null;
  if(b.resonanceFinale){const id=String(b.resonanceFinale.id||""),foe=FINALE_FOES[id];if(!foe)return null;
   // The last fight is the ending callback: every earned tone answers once (ring-back opts.once, cap lifted).
-  const edges=edgesFor(id,storyChoices(S));
-  return {kind:"finale",region:"finale",key:id,tier:3,foe:{name:[...foe.name],hp:edgeHp(foe.hp,edges)},...(id===ECHO_FINALE?{echo:true}:{}),...(edges.length?{edges}:{})};}
+  const edges=edgesFor(id,storyChoices(S)),twist=FINALE_TWISTS[id]||null;
+  return {kind:"finale",region:"finale",key:id,tier:3,foe:{name:[...foe.name],hp:edgeHp(foe.hp,edges)},...(id===ECHO_FINALE?{echo:true}:{}),...(twist?{twist}:{}),...(edges.length?{edges}:{})};}
  const d=duelState(S)||{won:{},bells:{}};
  const guardian=!!(b.libraryEncounter||b.forgeState||b.storyBoss);
  const region=String(b.libraryEncounter?.region||b.regionalCombat?.region||b._analyticsRegion||"yard");
@@ -189,7 +194,8 @@ export function planDuel(b,S){
   const edges=rule?.noMercy?[]:edgesFor("guardian:"+id,storyChoices(S));
   return {kind:"guardian",region,key:"guardian:"+id,tier,verses:risingVerses(tier),foe:foeFor(b),...(rule?{rule}:{}),...(twist?{twist}:{}),...(edges.length?{edges}:{})};}
  const tier=duelTier("wild",won);
- return {kind:"wild",region,key:"wild:"+region+":"+tier,tier,foe:foeFor(b)};
+ const twist=Object.hasOwn(REGION_TWISTS,region)?REGION_TWISTS[region]:null;
+ return {kind:"wild",region,key:"wild:"+region+":"+tier,tier,foe:foeFor(b),...(twist?{twist,light:true}:{})};
 }
 
 // ---------- hold and resolve the real battle ----------
@@ -326,7 +332,7 @@ export async function runBattleDuel(game,b,deps){
  const persist=()=>{if(deps.State?.S===S)try{deps.State.save?.();}catch{}};
  const startVerse=i=>{const tier=verses[i];
   const mk=plan.key+"#"+i;
-  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist}:{}),...extra,
+  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
    onEnd:res=>{if(ended)return;parts.push(res||{});
     if(res?.win)setMercy(S,mk,0);else if(!res?.skipped)setMercy(S,mk,(Number(res?.mercy)|0)+1);
     if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);persist();try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}
