@@ -10,14 +10,14 @@ const T={
   late:"LATE",trucks:"TRUCKS",delivered:"DELIVERED",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
   wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",
   hint:"TAP THE SWITCH ↓",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
-  keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT PARCEL NOW",call:"TAP: NEXT NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"TARGET",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
+  keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT PARCEL NOW",call:"TAP: NEXT NOW",callShort:"TAP: NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"TARGET",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
   daily:"DAILY ROUTE",
   info:(d,x,y,r,m)=>(d?"Day "+d:"Daily route")+" · delivered "+x+"/"+y+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",delivered:"已送达",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
   hint:"点道岔切换方向 ↓",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
-  keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"目标",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
+  keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callShort:"点：提前",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"目标",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
   daily:"每日线路",
   info:(d,x,y,r,m)=>(d?"第 "+d+" 天":"每日线路")+" · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m}};
 TRACK.TEXT=T;
@@ -99,12 +99,15 @@ function createMode(api){
  function drawChutes(g){
   // Day 1 teaches the switch only; the label starts on day 2 (the chute still answers a tap on day 1).
   const s=sim.state;if(sel()<1||s.phase!=="play"||(s.spawned|0)>=(s.total|0))return;
-  const size=Math.max(13,Math.round(g.cell*.2)),xs=spIds.map(id=>node(id).x);
-  for(const id of spIds){const [x,y]=at(g,id),n=node(id);
-   // Beside the chute, on the right; a chute with another chute close on its right puts its label on the left.
-   const right=Math.min(...xs.filter(v=>v>n.x),Infinity),crowded=right-n.x<3.5,left=!crowded||!xs.some(v=>v<n.x&&n.x-v<3.5);
-   if(crowded&&left){const x0=x-g.cell*.42;fit(x0,y,t().call,size,g.pl.sub,Math.max(40,x0-g.area.x),"right");}
-   else{const x0=x+g.cell*.42;fit(x0,y,t().call,size,g.pl.sub,Math.max(40,Math.min(g.w-8,g.area.x+g.area.w)-x0),"left");}}
+  // Never smaller than the HUD's status line (17 on the phone board, 15 on desktop): a short label where the long one
+  // would not fit at that size, on whichever side of the chute has the room (not across a neighbouring chute).
+  const size=Math.max(g.P?17:15,Math.round(g.cell*.22)),xs=spIds.map(id=>node(id).x),L0=g.area.x+4,R0=Math.min(g.w-6,g.area.x+g.area.w);
+  for(const id of spIds){const [x,y]=at(g,id),n=node(id),pad=g.cell*.42;
+   const nr=xs.filter(v=>v>n.x),nl=xs.filter(v=>v<n.x);
+   const roomR=(nr.length?g.toPx(Math.min(...nr),0)[0]-pad:R0)-(x+pad),roomL=(x-pad)-(nl.length?g.toPx(Math.max(...nl),0)[0]+pad:L0);
+   c.font=font(size);const pick=[t().call,t().callShort].find(str=>c.measureText(str).width<=Math.max(roomR,roomL))||t().callShort;
+   const w=c.measureText(pick).width,right=roomR>=w||roomR>=roomL;
+   if(right)fit(x+pad,y,pick,size,g.pl.sub,Math.max(30,roomR),"left");else fit(x-pad,y,pick,size,g.pl.sub,Math.max(30,roomL),"right");}
  }
  function drawScans(g){
   const pl=g.pl,cell=g.cell,bw=.56*cell;
@@ -115,7 +118,7 @@ function createMode(api){
  }
  // SCAN labels sit beside the belt (the side with more room; above a level belt), so a parcel on the scan point never covers them.
  function drawScanLabels(g){
-  const size=Math.max(13,Math.round(g.cell*.24)),off=.28*g.cell+6,mid=g.area.x+g.area.w/2;
+  const size=Math.max(15,Math.round(g.cell*.24)),off=.28*g.cell+6,mid=g.area.x+g.area.w/2;
   for(const id of Object.keys(map.nodes)){if(map.nodes[id].type!=="scan")continue;const [x,y]=g.toPx(map.nodes[id].x,map.nodes[id].y);
    const e=edges.find(q=>q.to===id)||edges.find(q=>q.from===id),vert=e&&e.x1===e.x2;
    if(!vert)txt(x,y-off-size*.4,t().scan,size,g.pl.sub);else if(x>mid)txt(x-off,y,t().scan,size,g.pl.sub,"right");else txt(x+off,y,t().scan,size,g.pl.sub,"left");}
@@ -185,19 +188,20 @@ function createMode(api){
   // Right: the day header, the truck list, the sidings and the current hint.
   const rx=855;box(764,12,184,128,pl.head,15,pl.headEdge);
   fit(rx,34,dayLabel(),15,pl.sub,168);fit(rx,60,L(map.baseName||map.name),20,pl.text,168);fit(rx,96,(s.delivered|0)+"/"+(s.total|0),30,pl.text,168);
-  fit(rx,124,t().delivered,13,pl.sub,168);
+  fit(rx,124,t().delivered,15,pl.sub,168);
   let y=34;const lx=105,next=sim.upcoming?sim.upcoming(4):[],more=Math.max(0,(s.total|0)-(s.spawned|0)-next.length);
   txt(lx,y,t().next,15,pl.sub);y+=40;
   next.forEach((q,i)=>{drawParcel(g,{id:-1-i,colour:q.colour==null?0:q.colour,kind:q.kind,revealed:false},48,y,46);
    const name=q.kind==="mystery"?t().kindName.mystery:t().colour[q.colour]||"";
    // Second line: express, and on a map with two chutes the chute it drops from.
    const sp=map.spawns||[],xs=sp.map(id=>node(id).x),side=sp.length>1&&q.spawn!=null?(node(q.spawn).x<=Math.min(...xs)?0:1):-1;
-   const sub2=[q.kind==="express"?t().kindName.express:"",side>=0?t().chute[side]:""].filter(Boolean).join(" · ");
-   fit(128,y-(sub2?9:0),name,16,q.kind==="mystery"?pl.text:COL[q.colour]||pl.text,110,"center");
-   if(sub2)fit(128,y+12,sub2,13,pl.sub,112,"center");y+=56;});
+   // One line each for express and the chute, at the HUD's 15 px (never squeezed into one line).
+   const subs=[q.kind==="express"?t().kindName.express:"",side>=0?t().chute[side]:""].filter(Boolean),top=y-9*subs.length;
+   fit(128,top,name,16,q.kind==="mystery"?pl.text:COL[q.colour]||pl.text,124,"center");
+   subs.forEach((str,k)=>fit(128,top+19*(k+1),str,15,pl.sub,128,"center"));y+=subs.length>1?66:56;});
   if(!next.length){txt(lx,y,"—",22,pl.sub);y+=40;}
-  if(more)fit(lx,y-12,t().toCome(more),14,pl.sub,190);
-  if(next.length&&s.phase==="play"){fit(lx,y+10,t().callQ,13,pl.text,196);y+=22;}
+  if(more)fit(lx,y-12,t().toCome(more),15,pl.sub,196);
+  if(next.length&&s.phase==="play")for(const l of wrap(t().callQ,190,15).slice(0,2)){y+=21;txt(lx,y-10,l,15,pl.text);}
   y=Math.max(y+34,330);
   txt(lx,y,t().returns,15,pl.sub);txt(lx,y+30,(s.returns|0)+"/"+(s.maxReturns||5),30,(s.returns|0)>=(s.maxReturns||5)-1?BAD:pl.text);y+=82;
   txt(lx,y,t().streak,15,pl.sub);txt(lx,y+28,"×"+(s.streak|0),26,pl.text);y+=76;
