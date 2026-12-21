@@ -100,7 +100,7 @@ check('Judging: timing offsets map to perfect/good/miss and damage; late notes a
  const {log}=run({tier:1,offset:(ph,i)=>[0,100,180,null][i%4],foeHp:9999,maxMs:30000});
  const j=log.filter(e=>e.type==='judge');
  assert.ok(j.some(e=>e.result==='perfect'&&e.dmg===10));assert.ok(j.some(e=>e.result==='good'&&e.dmg===6));
- assert.ok(j.filter(e=>e.result==='miss').every(e=>e.hurt===12));
+ assert.ok(j.filter(e=>e.result==='miss').every(e=>e.hurt===R.MISS_DMG[1]));
 });
 check('Wrong rail is a miss; a stray tap far from any beat is ignored.',()=>{
  const {s,log}=run({tier:1,wrong:(ph,i)=>i===0,foeHp:9999,maxMs:20000});
@@ -253,7 +253,7 @@ const tones=log=>log.filter(e=>e.type==='tone');
 check('Tone events: each tone reports when it actually fires (Tide only when it heals).',()=>{
  const tide=run({tier:1,loadout:['tide'],foeHp:9999,maxMs:30000,offset:(ph,i)=>ph===0&&i===0?null:0});
  const tt=tones(tide.log);assert.ok(tt.length>=1&&tt.every(e=>e.tone==='tide'&&e.value>0&&e.value<=3));
- assert.equal(tt.reduce((a,e)=>a+e.value,0),12,'heals back exactly the one miss');
+ assert.equal(tt.reduce((a,e)=>a+e.value,0),R.MISS_DMG[1],'heals back exactly the one miss');
  assert.equal(tones(run({tier:1,loadout:['tide'],foeHp:9999,maxMs:30000}).log).length,0,'a full cat: Tide stays quiet');
  const gale=run({tier:1,loadout:['gale'],foeHp:9999,maxMs:30000,offset:(ph,i)=>i===0?null:0});
  assert.equal(tones(gale.log).filter(e=>e.tone==='gale').length,gale.log.filter(e=>e.result==='forgiven').length);
