@@ -42,6 +42,7 @@ const SKILLS={
 };
 const VIEW=735,CHAIN_REACT=.2; // px of course visible ahead of the runner (960-wide board, runner at x 225)
 
+export {playJob,context};
 export function makePlayer(sim){
  const {STEP,PX}=sim;
  // Run a tap list (ticks from now) over the visible stretch only.
@@ -92,7 +93,7 @@ export function makePlayer(sim){
  // out than its reaction time, it looks again after at most 6 ticks (100 ms).
  // closed: the player commits only the first tap of a plan and re-plans right after it; a follow-up tap it meant to
  // make (the plan was a chain) may then come CHAIN_REACT s after the tap, as a planned double tap does.
- function play(W,sk,{err,M=sk.margin,corners=false,closed=false,POLL=3}){
+ function play(W,sk,{err,M=sk.margin,corners=false,closed=false,POLL=3,trace=null}){
   const S=sim.fresh(W),max=Math.ceil((W.length/W.speed+10)/STEP);let q=[],taps=0,nextLook=0,chain=false,chainNext=false;
   const fire=k=>{q.shift();if(closed&&!q.length){chain=chainNext;nextLook=k+1;}return true;};
   for(let k=0;k<max;k++){let f=false;
@@ -103,7 +104,9 @@ export function makePlayer(sim){
      q=fl.map((t,i)=>S.t+t*STEP+(i===0?e0:e0+err(taps+i,true)));
      for(let i=1;i<q.length;i++)q[i]=Math.max(q[i],q[i-1]+.09);taps+=q.length;
      if(S.t>=q[0]-STEP/2-1e-9)f=fire(k);}}
+   if(trace&&f)trace.push('tap t'+S.t.toFixed(2)+' x'+Math.round(PX+S.dist)+' y'+Math.round(S.y)+' g'+S.g);
    sim.step(S,W,STEP,f,null);if(S.dead||S.cleared)break;}
+  if(trace)trace.push((S.dead||'cleared')+' t'+S.t.toFixed(2)+' x'+Math.round(PX+S.dist)+' y'+Math.round(S.y)+' got '+S.got+(S.shieldTouched?' shield':''));
   return{cleared:S.cleared,dead:S.dead,pct:Math.min(100,Math.floor(S.dist/W.length*100)),t:S.t,got:S.got,shield:S.shieldTouched,
    stars:sim.starsOf(S,W),flips:S.flips};}
  return{plan,play};
@@ -112,14 +115,14 @@ export function makePlayer(sim){
 const ruleM=i=>i<5?3:2;
 const RULES=['early','late','alt-','alt+','rand1','rand2','rand3','rand4'];
 // One play, described by a plain job (so it can run in a worker thread): kind rule|good|sloppy, level index i, run n.
-function playJob(ctx,{i,kind,n,seed}){
+function playJob(ctx,{i,kind,n,seed,trace}){
  const {sim,P,levels}=ctx,{STEP}=sim,W=ctx.W[i]||(ctx.W[i]=sim.prep(levels[i]));
  if(kind==='rule'){const M=ruleM(i),name=RULES[n];let f;
   if(name==='early')f=()=>-M;else if(name==='late')f=()=>M;else if(name==='alt-')f=k=>k%2?M:-M;else if(name==='alt+')f=k=>k%2?-M:M;
   else{const rr=rng(seed*104729+i*31+n),memo=[];f=k=>{while(memo.length<=k)memo.push(Math.floor(rr()*(2*M+1))-M);return memo[k];};}
-  return{name,...P.play(W,SKILLS.good,{err:k=>f(k)*STEP,M,closed:true})};}
+  return{name,...P.play(W,SKILLS.good,{err:k=>f(k)*STEP,M,closed:true,trace})};}
  const sk=SKILLS[kind],rr=rng(kind==='good'?seed*1000003+i*97+n:seed*7777+i*13+n);
- return P.play(W,sk,{err:(k,ch)=>ch?sk.ej(rr):sk.rj(rr)});
+ return P.play(W,sk,{err:(k,ch)=>ch?sk.ej(rr):sk.rj(rr),trace});
 }
 function context(upgradeFile,levels){const sim=loadSim(upgradeFile,levels);return{sim,P:makePlayer(sim),levels,W:[]};}
 // Runs the jobs on a small pool of worker threads (--workers, default 6; 1 = in this thread).
