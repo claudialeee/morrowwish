@@ -47,7 +47,9 @@ const PAL_P={panel:"#342b56",edge:"#a98eaf",text:"#f6eeff",sub:"#ddcee9",dead:"#
 const PAL_D={panel:"#213c63",edge:"#557497",text:"#f2f5ff",sub:"#f6e4b4",dead:"#59718d",track:"#54708c",ink:"#223652",ink2:"#243755",
  bottom:"#e8efff",good:"#a6f5c5",bad:"#ff9aad",wait:"#e6f0ff",laneFill:"19",laneHot:"56",dockFill:"46",glow:"4e",pop:26};
 function createMode(api){
- let sim=null,pops=[],lastScore=0,played=0,card=null,pressed=-1,pressT=0;
+ let sim=null,pops=[],lastScore=0,played=0,card=null,pressed=-1,pressT=0,choiceRef=null,choiceAt=0;
+ // A new perk card ignores input for a moment, so a tap or key meant for the last parcel does not pick a card.
+ const choiceReady=()=>{const ch=sim.state.choice;if(ch!==choiceRef){choiceRef=ch;choiceAt=performance.now();}return performance.now()-choiceAt>450;};
  const zh=()=>window.MorrowwishI18n?.get?.()==="zh"||document.documentElement.lang.startsWith("zh");
  const t=()=>zh()?T.zh:T.en;
  const P=()=>typeof portrait!=="undefined"&&portrait;
@@ -147,7 +149,8 @@ function createMode(api){
   const l1=inOT?t().ot+" · "+t().sorted(s.stats.overtime):t().shiftOf(n+1,HUB.SHIFTS.length)+" · "+t().shift[n]+" · "+done+"/"+cfg.quota;
   txt(g.line1[0],g.line1[1],l1,g.line1[2],pl.text);
   txt(g.line2[0],g.line2[1],t().flow+" ×"+sim.flow()+" · "+t().returns+" "+s.returns+"/"+sim.maxReturns(),g.line2[2],pl.sub);
-  const [lx,ly,ld]=g.lives;for(let k=0,mr=sim.maxReturns();k<mr;k++)circ(lx+k*ld,ly,7,k<mr-s.returns?"#ff859c":pl.dead);
+  const [lx,ly,ld]=g.lives;// Perks can raise the limit: phones have room for the original 5 circles (the exact count is in the line above).
+  const mr=sim.maxReturns(),nc=Math.min(mr,P()?HUB.MAX_RETURNS:7);for(let k=0;k<nc;k++)circ(lx+k*ld,ly,7,k<Math.min(nc,mr-s.returns)?"#ff859c":pl.dead);
   const f=sim.front(),[bx,by,bw,bh,br]=g.bar;
   // The original timer bar in the parcel's colour. An unrevealed mystery parcel has no colour to show, so the empty track
   // carries its time left as text instead ("? 1.4s").
@@ -298,7 +301,7 @@ function createMode(api){
    sim.step(dt);
    const ev=sim.take();
    if(s.score!==lastScore){api.add(s.score-lastScore);lastScore=s.score;}
-   handle(ev);
+   handle(ev);if(s.choice)choiceReady();
    const m=window.mwMiniStats;if(m){m.delivered=s.stats.delivered;m.streak=s.streak;m.maxStreak=s.stats.maxStreak;m.misses=s.stats.misses;
     if(s.stats.delivered>=5&&s.stats.misses===0)m.clean5=1;if(s.stats.delivered>=10&&s.stats.misses===0)m.clean10=1;}
    for(const q of pops)q.life-=dt*1.1;pops=pops.filter(q=>q.life>0);
@@ -306,11 +309,11 @@ function createMode(api){
    api.info((zh()?"第 "+(n+1)+" 班 · 已分拣 ":"Shift "+(n+1)+" · sorted ")+s.stats.delivered+(zh()?" 件 · 完美 ":" · perfect ")+s.stats.perfects+(zh()?" · 退货 ":" · returns ")+s.returns+"/"+sim.maxReturns());
   },
   draw,
-  down(x,y){if(sim&&sim.state.choice&&sim.state.phase==="break"){const g=G(),i=choiceRows(g).findIndex(([a,b])=>y>=a&&y<b);if(i>=0)sim.choose(i);return;}
+  down(x,y){if(sim&&sim.state.choice&&sim.state.phase==="break"){if(!choiceReady())return;const g=G(),i=choiceRows(g).findIndex(([a,b])=>y>=a&&y<b);if(i>=0)sim.choose(i);return;}
    const i=hit(x,y);if(typeof i==="function")i();else if(i>=0)act(i,"click");},
   key(k){
    const map={"1":0,"2":1,"3":2,ArrowLeft:0,ArrowDown:1,ArrowRight:2," ":3,h:3,H:3,q:10,w:11,e:12,Q:10,W:11,E:12};
-   if(sim&&sim.state.choice&&sim.state.phase==="break"){if("123".includes(k))sim.choose(+k-1);return;}
+   if(sim&&sim.state.choice&&sim.state.phase==="break"){if(choiceReady()&&"123".includes(k))sim.choose(+k-1);return;}
    for(const r of modCall("key",k))if(r)return;
    if(k in map)act(map[k],"keyboard");
   },
