@@ -11,13 +11,15 @@ const T={
   wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",
   hint:"TAP THE SWITCH ↓",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
   keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT PARCEL NOW",call:"TAP: NEXT NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"TARGET",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
-  info:(d,x,y,r,m)=>"Day "+d+" · delivered "+x+"/"+y+" · returns "+r+"/"+m},
+  daily:"DAILY ROUTE",
+  info:(d,x,y,r,m)=>(d?"Day "+d:"Daily route")+" · delivered "+x+"/"+y+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",delivered:"已送达",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
   hint:"点道岔切换方向 ↓",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
   keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"目标",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
-  info:(d,x,y,r,m)=>"第 "+d+" 天 · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m}};
+  daily:"每日线路",
+  info:(d,x,y,r,m)=>(d?"第 "+d+" 天":"每日线路")+" · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m}};
 TRACK.TEXT=T;
 // The public palettes: the portrait panel and lane, the desktop header panel. Pops use the lane colours (pink for a miss).
 const PAL_P={panel:"#342b56",edge:"#a98eaf",text:"#f6eeff",sub:"#ddcee9",head:"#342b56",headEdge:"#a98eaf",pop:20};
@@ -31,6 +33,9 @@ function createMode(api){
  const t=()=>zh()?T.zh:T.en;
  const L=o=>o==null?"":typeof o==="string"?o:zh()?o.zh:o.en;
  const sel=()=>TRACK.selected||0;
+ // The day number shown and reported: 0 on the daily route (it sits after the eight days in the list).
+ const dayNo=()=>map&&map.daily?0:sel()+1;
+ const dayLabel=()=>map&&map.daily?t().daily:t().day(sel()+1);
  const sfx=k=>{window.MorrowwishAudio?.parcel?window.MorrowwishAudio.parcel(k):api.tone({sort:520,perfect:780,wrong:200,drop:170,hold:430,truck:330,shift:660,day:880,tick:990}[k]||400);};
  const node=id=>(sim&&sim.node&&sim.node(id))||map.nodes[id];
  const route=id=>{const r=sim.route?sim.route(id):null;return r!=null?r:node(id).out[sim.state.switches[id]|0];};
@@ -151,14 +156,14 @@ function createMode(api){
   return !g.P?t().keys:t().flip;
  }
  function hud(g){
-  const s=sim.state,pl=g.pl,head=t().day(sel()+1)+" · "+L(map.name)+" · "+(s.delivered|0)+"/"+(s.total|0);
+  const s=sim.state,pl=g.pl,head=dayLabel()+" · "+L(map.name)+" · "+(s.delivered|0)+"/"+(s.total|0);
   const sub=t().returns+" "+(s.returns|0)+"/"+(s.maxReturns||5)+" · "+t().score+" "+Math.floor(s.score||0)+(map.target?" · "+t().target+" "+map.target:"");
   if(g.P){box(30,18,480,61,pl.head,15,pl.headEdge);fit(270,40,head,20,pl.text,456);fit(270,64,sub,14,pl.sub,456);
    fit(270,930,status(g),17,pl.sub,500);return;}
   // Side columns, public parcel boxes and text only. Left: the next parcels to enter, then returns, streak, express and score.
   // Right: the day header, the truck list, the sidings and the current hint.
   const rx=855;box(764,12,184,128,pl.head,15,pl.headEdge);
-  fit(rx,34,t().day(sel()+1),15,pl.sub,168);fit(rx,60,L(map.name),20,pl.text,168);fit(rx,96,(s.delivered|0)+"/"+(s.total|0),30,pl.text,168);
+  fit(rx,34,dayLabel(),15,pl.sub,168);fit(rx,60,L(map.name),20,pl.text,168);fit(rx,96,(s.delivered|0)+"/"+(s.total|0),30,pl.text,168);
   fit(rx,124,t().delivered,13,pl.sub,168);
   let y=34;const lx=105,next=sim.upcoming?sim.upcoming(4):[],more=Math.max(0,(s.total|0)-(s.spawned|0)-next.length);
   txt(lx,y,t().next,15,pl.sub);y+=40;
@@ -224,11 +229,11 @@ function createMode(api){
   if(ended)return;ended=true;
   const s=sim.state,r=sim.result(),done=s.phase==="done";
   window.mwTrackResult=r;
-  window.mwParcelResult={dayDone:done,stars:r.stars,shift:sel()+1,delivered:r.delivered,perfects:0,trucks:truckOuts,early:0,overtime:0,seed:api.seed};
+  window.mwParcelResult={dayDone:done,stars:r.stars,shift:dayNo(),delivered:r.delivered,perfects:0,trucks:truckOuts,early:0,overtime:0,seed:api.seed};
   window.mwMiniStats=Object.assign(window.mwMiniStats||{},{delivered:r.delivered,streak:s.streak|0,maxStreak,misses:r.returns,express:r.expressOk|0,gifts:0,shifts:0,
-   perfects:0,trucks:truckOuts,holds,mystery:mysteryOk,wild:0,shiftReached:sel()+1,dayDone:done?1:0,stars:r.stars|0,overtime:0,early:0});
+   perfects:0,trucks:truckOuts,holds,mystery:mysteryOk,wild:0,shiftReached:dayNo(),dayDone:done?1:0,stars:r.stars|0,overtime:0,early:0});
   window.mwMiniDelivered=r.delivered;
-  api.info(t().info(sel()+1,r.delivered|0,r.total|0,r.returns|0,s.maxReturns||5));
+  api.info(t().info(dayNo(),r.delivered|0,r.total|0,r.returns|0,s.maxReturns||5));
   sfx(done?"day":"over");
   try{TRACK.store?.record(r);}catch(err){console.error(err);}
   api.finish(done);
@@ -249,7 +254,8 @@ function createMode(api){
  function callNext(){if(sim.rush)sim.rush();}
  return{
   init(){
-   map=(TRACK.MAPS||[])[sel()]||(TRACK.MAPS||[])[0];
+   const MS=TRACK.MAPS||[];
+   map=sel()===MS.length&&TRACK.dailyMap?TRACK.dailyMap(api.seed):MS[sel()]||MS[0];
    sim=TRACK.createSim({map,seed:api.seed});
    edges=sim.edges();
    const ids=Object.keys(map.nodes),ty=k=>ids.filter(id=>map.nodes[id].type===k);
@@ -257,8 +263,8 @@ function createMode(api){
    pops=[];lastScore=0;infoT=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
    if(sim.on)sim.on(onEvent);
    window.mwMiniDelivered=0;
-   window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:sel()+1,dayDone:0,stars:0,overtime:0,early:0};
-   const s=sim.state;api.info(t().info(sel()+1,0,s.total|0,0,s.maxReturns||5));
+   window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:dayNo(),dayDone:0,stars:0,overtime:0,early:0};
+   const s=sim.state;api.info(t().info(dayNo(),0,s.total|0,0,s.maxReturns||5));
   },
   tick(dt){
    if(!sim||ended)return;
@@ -269,7 +275,7 @@ function createMode(api){
    const m=window.mwMiniStats;if(m){m.delivered=s.delivered|0;m.streak=s.streak|0;m.maxStreak=maxStreak;m.misses=s.returns|0;
     if(s.delivered>=5&&!s.returns)m.clean5=1;if(s.delivered>=10&&!s.returns)m.clean10=1;}
    for(const q of pops)q.life-=dt*1.1;pops=pops.filter(q=>q.life>0);
-   infoT-=dt;if(infoT<=0){infoT=1;api.info(t().info(sel()+1,s.delivered|0,s.total|0,s.returns|0,s.maxReturns||5));}
+   infoT-=dt;if(infoT<=0){infoT=1;api.info(t().info(dayNo(),s.delivered|0,s.total|0,s.returns|0,s.maxReturns||5));}
    if(s.phase==="done"||s.phase==="over")end();
   },
   draw,

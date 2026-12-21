@@ -90,4 +90,19 @@ TRACK.MAPS=[
    ["S1","H"],["H","Q"],["Q","S2"],["S1","S2"],["S2","S3"],["S2","R",{fast:true}],
    ["S3","L"],["L","T0"],["S3","T1"],["R","SC"],["SC","S4"],["S4","T2"],["S4","U"],["U","U2",{fast:true}]],
   parcels:{count:30,gap:2.4,colours:[0,1,2],express:0.15,mystery:0.2,expressTime:17},spawns:["A","B"]}
-];})();
+];
+// The daily route: one of days 3-8 picked by the date seed, with six more parcels, a tighter gap and more express parcels.
+// The same seed always gives the same route (a shared ?seed= link plays the same daily route).
+// Score of a perfect day without calling any parcel early (the sim's scoring: 10 + 2 x streak up to 10 per parcel, 30 per
+// express, 20 per full truck; the colour bag is split evenly).
+TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let sc=0;for(let i=1;i<=n;i++)sc+=10+2*Math.min(i,10);
+ sc+=30*Math.min(Math.round(n*(P.express||0)),Math.max(0,n-2));
+ for(const v of Object.values(m.nodes))if(v.type==="truck"){const k=cols.indexOf(v.colour);if(k<0)continue;const got=Math.floor(n/cols.length)+(k<n%cols.length?1:0);sc+=20*Math.floor(got/v.cap);}
+ return sc;};
+TRACK.dailyMap=seed=>{const str=String(seed||"");let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+ const base=TRACK.MAPS[2+h%6],P=base.parcels,count=P.count+6;
+ const m={...base,id:"daily-"+str,daily:true,base:base.id,name:{en:"Daily Route · "+base.name.en,zh:"每日线路 · "+base.name.zh},
+  parcels:{...P,count,gap:+(P.gap*0.92).toFixed(2),express:Math.max(P.express||0,0.12)}};
+ // The target sits as far above a perfect no-early-call day as the base day's target does.
+ m.target=Math.ceil((TRACK.perfectScore(m)+base.target-TRACK.perfectScore(base))/10)*10;return m;};
+})();

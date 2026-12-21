@@ -17,6 +17,10 @@ function read(){
 }
 function write(d){try{localStorage.setItem(KEY,JSON.stringify(d));}catch{}}
 const idOf=i=>maps()[i]?.id;
+// The daily route has index maps().length and an id per date seed ("daily-<seed>"); TRACK.seed is set by upgrade.js.
+const isDaily=id=>typeof id==="string"&&id.startsWith("daily-");
+const dailyOpen=()=>typeof TRACK.dailyMap==="function"&&store.unlocked(2);
+const mapById=id=>isDaily(id)?(typeof TRACK.dailyMap==="function"?TRACK.dailyMap(id.slice(6)):null):maps().find(x=>x.id===id);
 const store={
  get:read,
  stars(id){return clampStars(read().stars[id]);},
@@ -30,6 +34,8 @@ const store={
   const d=read(),index=maps().findIndex(m=>m.id===r.mapId),before=clampStars(d.stars[r.mapId]),stars=r.done?clampStars(r.stars):0;
   // A best score counts only for a finished day.
   const score=Math.floor(+r.score||0),beforeScore=Math.max(0,Math.floor(+d.best[r.mapId]||0)),target=Math.floor(+r.target||0);
+  // Only today's daily route is kept: older daily entries are dropped when a new one is saved.
+  if(isDaily(r.mapId))for(const o of [d.stars,d.best])for(const k of Object.keys(o))if(isDaily(k)&&k!==r.mapId)delete o[k];
   d.plays++;if(stars>before)d.stars[r.mapId]=stars;if(r.done&&score>beforeScore)d.best[r.mapId]=score;write(d);
   const last={mapId:r.mapId,index,stars,before,best:Math.max(before,stars),score,target,bestScore:r.done?Math.max(beforeScore,score):beforeScore,
    newBest:!!r.done&&score>beforeScore&&beforeScore>0,targetMet:!!r.done&&target>0&&score>=target,
@@ -54,7 +60,7 @@ TRACK.setClassic=on=>{
 
 // ---- Text ----
 const T={
- en:{day:n=>"DAY "+n,stars:n=>n+"/3 STARS",locked:"LOCKED",start:n=>"START DAY "+n,classic:"Classic mode",track:"Switch-track mode",
+ en:{day:n=>"DAY "+n,stars:n=>n+"/3 STARS",locked:"LOCKED",start:n=>"START DAY "+n,startDaily:"START THE DAILY ROUTE",daily:"DAILY ROUTE",dailyDone:"DAILY ROUTE COMPLETE",classic:"Classic mode",track:"Switch-track mode",
   next:"NEXT DAY →",all:"ALL DAYS",kicker:"HOW TO PLAY",
   desc:kb=>"Parcels ride the belt to the trucks. Tap a switch to flip it: the next parcel to reach it goes the other way, and so does every parcel behind it."+(kb?" Keys 1–9 flip the switches; Space releases the siding.":"")+
    " Send each parcel to the truck of its colour. Full trucks drive off for a few seconds; five returns end the day."+
@@ -64,7 +70,7 @@ const T={
   unlocked:n=>"NEXT: DAY "+n+" UNLOCKED",best:n=>"best "+n+"/3",
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
   listBest:(a,b)=>a?"best "+a+" / "+b:"target "+b,goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
- zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",classic:"经典模式",track:"道岔模式",
+ zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",startDaily:"开始每日线路",daily:"每日线路",dailyDone:"每日线路完成",classic:"经典模式",track:"道岔模式",
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
   desc:kb=>"包裹顺着传送带开往货车。点道岔切换方向：下一件到达的包裹会走另一边，后面的包裹也一样。"+(kb?"按数字键 1–9 切换道岔，空格键放行暂存线。":"")+
    "把每件包裹送进同色的货车。装满的货车会开走几秒；退货满五件就收工。"+
@@ -79,7 +85,7 @@ const L=lang=>T[zh(lang)?"zh":"en"];
 const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
 const mapName=(m,lang)=>m?.name?.[zh(lang)?"zh":"en"]||m?.name?.en||m?.id||"";
 TRACK.TEXT=T;
-TRACK.ready=lang=>{const t=L(lang),kb=!matchMedia?.("(pointer:coarse)")?.matches;return {kicker:t.kicker,desc:t.desc(kb),start:t.start((TRACK.selected||0)+1),classic:t.classic,track:t.track};};
+TRACK.ready=lang=>{const t=L(lang),kb=!matchMedia?.("(pointer:coarse)")?.matches;return {kicker:t.kicker,desc:t.desc(kb),start:(TRACK.selected||0)>=maps().length?t.startDaily:t.start((TRACK.selected||0)+1),classic:t.classic,track:t.track};};
 TRACK.goalText=lang=>L(lang).goal(store.total(),maps().length*3);
 TRACK.labels=lang=>{const t=L(lang);return {next:t.next,all:t.all};};
 
@@ -88,7 +94,12 @@ TRACK.mapList=lang=>{const t=L(lang),sel=TRACK.selected||0;
  return maps().map((m,i)=>{const open=store.unlocked(i),s=store.stars(m.id);
   return {index:i,id:m.id,unlocked:open,stars:s,selected:i===sel,day:t.day(i+1),name:mapName(m,lang),mark:open?starGlyphs(s):t.locked,
    score:open&&m.target?t.listBest(store.bestScore(m.id),m.target):"",
-   label:t.day(i+1)+" · "+mapName(m,lang)+" "+(open?starGlyphs(s):"· "+t.locked)};});};
+   label:t.day(i+1)+" · "+mapName(m,lang)+" "+(open?starGlyphs(s):"· "+t.locked)};}).concat(dailyItem(t,lang,sel));};
+// The daily route entry, after the eight days; it opens with day 3.
+function dailyItem(t,lang,sel){if(typeof TRACK.dailyMap!=="function")return [];const i=maps().length,open=dailyOpen(),m=TRACK.dailyMap(TRACK.seed||""),s=store.stars(m.id);
+ const name=mapName(maps().find(x=>x.id===m.base),lang);
+ return [{index:i,id:m.id,unlocked:open,stars:s,selected:i===sel,day:t.daily,name,mark:open?starGlyphs(s):t.locked,
+  score:open?t.listBest(store.bestScore(m.id),m.target):"",label:t.daily+" · "+name+" "+(open?starGlyphs(s):"· "+t.locked)}];}
 TRACK.hasNext=()=>{const i=(TRACK.selected||0)+1;return i<maps().length&&store.unlocked(i);};
 
 // Buttons are real <button>s with the overlay's own classes; this style only sets sizes (44 px or more) and the grid.
@@ -96,7 +107,7 @@ const css=document.createElement("style");
 css.textContent=".pp-track-maps[hidden],.pp-track-mode[hidden]{display:none!important}.pp-track-maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 auto 14px;max-width:420px}"+
  ".pp-track-maps button,.pp-track-mode,.pp-track-btn{min-height:44px;min-width:44px;border-radius:14px;border:1px solid transparent;padding:6px 8px;font-weight:900;font-size:12px;line-height:1.25;cursor:pointer}"+
  ".pp-track-maps button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}"+
- ".pp-track-maps button[disabled]{opacity:.55;cursor:default}.pp-track-maps .pp-day{font-size:10px;letter-spacing:.06em}.pp-track-maps .pp-mark{letter-spacing:.08em}.pp-track-maps .pp-best{font-size:10px;font-weight:800;opacity:.85}"+
+ ".pp-track-maps button[disabled]{opacity:.55;cursor:default}.pp-track-maps .pp-day{font-size:10px;letter-spacing:.06em}.pp-track-maps .pp-mark{letter-spacing:.08em}.pp-track-maps .pp-best{font-size:10px;font-weight:800;opacity:.85}.pp-track-maps .pp-daily{grid-column:1/-1}"+
  ".pp-track-mode{display:block;margin:12px auto 0;border-radius:999px;padding:8px 16px;font-size:11px}"+
  ".pp-track-btn{border-radius:999px}";
 document.head.append(css);
@@ -105,7 +116,7 @@ document.head.append(css);
 TRACK.renderMapList=(box,lang,pick)=>{
  const items=TRACK.mapList(lang);box.replaceChildren();
  for(const it of items){
-  const b=document.createElement("button");b.type="button";b.className=it.selected?"lab-primary":"lab-secondary";
+  const b=document.createElement("button");b.type="button";b.className=(it.selected?"lab-primary":"lab-secondary")+(isDaily(it.id)?" pp-daily":"");
   b.disabled=!it.unlocked;b.setAttribute("aria-label",it.label);if(it.selected)b.setAttribute("aria-pressed","true");
   const d=document.createElement("span");d.className="pp-day";d.textContent=it.day+(it.unlocked?" · "+it.mark:"");
   const n=document.createElement("span");n.className="pp-name";n.textContent=it.unlocked?it.name:it.name+" · "+it.mark;
@@ -116,12 +127,12 @@ TRACK.renderMapList=(box,lang,pick)=>{
 };
 
 // The result card's meta line in switch-track mode: the day's score target and whether this run met it.
-TRACK.metaText=lang=>{const r=window.mwTrackResult,m=r&&maps().find(x=>x.id===r.mapId),z=zh(lang);
+TRACK.metaText=lang=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),z=zh(lang);
  if(!m||!m.target)return z?"道岔调度":"SWITCH YARD";const sc=Math.floor(+r.score||0);
  return r.done&&sc>=m.target?(z?"达成目标 "+m.target+" 分":"TARGET "+m.target+" BEATEN"):(z?"目标 "+m.target+" 分":"TARGET "+m.target);};
 // ---- Result card text ----
 TRACK.resultText=lang=>{
- const r=window.mwTrackResult;if(!r)return null;const t=L(lang),m=maps().find(x=>x.id===r.mapId),i=Math.max(0,maps().indexOf(m)),last=store.last&&store.last.mapId===r.mapId?store.last:null;
+ const r=window.mwTrackResult;if(!r)return null;const t=L(lang),m=mapById(r.mapId),i=Math.max(0,maps().indexOf(m)),last=store.last&&store.last.mapId===r.mapId?store.last:null;
  const stars=r.done?clampStars(r.stars):0,parts=[t.delivered(r.delivered||0,r.total||0),t.returns(r.returns||0)];
  const ex=(r.expressOk||0)+(r.expressLate||0);if(ex)parts.push(t.express(r.expressOk||0,ex));
  if(last&&last.best>stars)parts.push(t.best(last.best));
@@ -129,6 +140,6 @@ TRACK.resultText=lang=>{
  if(r.done&&m&&m.target){const sc=Math.floor(+r.score||0);
   if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));}
  if(last&&last.newlyUnlocked)parts.push(t.unlocked(i+2));
- return {kicker:r.done?t.done(i+1):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
+ return {kicker:r.done?(m&&m.daily?t.dailyDone:t.done(i+1)):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
 };
 })();

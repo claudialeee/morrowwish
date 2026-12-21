@@ -153,6 +153,7 @@ if(hasTrack){modeBox=document.createElement("div");modeBtn=document.createElemen
 // The ? card explains the mode being played.
 if(trackOn)document.getElementById("help").onclick=()=>{const was=running;showInfo();overDesc.textContent=TRACK.ready(language()).desc;if(was){mapBox.hidden=true;modeBox.hidden=true;}};
 function showTrackReady(){
+ TRACK.seed=seed;
  const lang=language(),r=TRACK.ready(lang),zhL=lang==="zh";
  // The page header and footer describe the classic desk; in switch-track mode they describe the belt.
  const sub=document.querySelector(".game-sub"),foot=document.getElementById("status")?.closest("footer")?.lastElementChild;
