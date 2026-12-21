@@ -243,7 +243,7 @@ try{
    const n=await newPage({save:GS(all,alb),viewport:{width:320,height:568}});try{await n.page.click("#overlay .gday[data-i='11']");await n.page.waitForTimeout(300);const t=await n.page.textContent("#goalTxt");
     check("grow days: at 320 the chip shows the first line and +2 more",/rare orange/.test(t)&&/\+2 more/.test(t),t);}finally{await n.ctx.close();}
    const w=await newPage({save:GS(all,alb)});try{await w.page.click("#overlay .gday[data-i='4']");await w.page.waitForTimeout(300);await w.page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({water:50}));await w.page.waitForTimeout(150);const t=await w.page.textContent("#goalTxt");
-    check("grow days: a water order shows its mark in the chip from the start (Day 5: Water 50/80%)",/Water 50\/80%/.test(t),t);}finally{await w.ctx.close();}});
+    check("grow days: a water order shows its mark in the chip from the start (Day 5: Water 50/75%)",/Water 50\/75%/.test(t),t);}finally{await w.ctx.close();}});
   await sec("unfilled, failed and water/bonus stars",async keep=>{const {ctx,page,errors}=await newPage({save:GS([2]),query:"&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await GD(page,"setRun",{bell:true});await page.waitForSelector("#growRetry",{timeout:5000}).catch(()=>{});const st=await page.evaluate(()=>window.__PA_DEBUG__.state());const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: Day 1 ending at the bell with the order unfilled gives 0 stars and says Not yet",st==="result"&&/0 \/ 3 stars/.test(card)&&/Not yet/.test(card),`state=${st} ${card.slice(0,120)}`);

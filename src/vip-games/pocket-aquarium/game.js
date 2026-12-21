@@ -649,14 +649,14 @@ const G_DAYS=[
  {visitor:1,fish:[fy(0),fy(1,1),fy(1),fy(0,1),fy(1)],order:{fish:ord([2,1,2],[1,0,2])},time:85,calm:1.35,trades:2,bonus:'spare',food:19},// food 19 (formula 15): three greens crowd, so a pellet for one is often snapped up by a full one
  {visitor:2,fish:[fy(0,1),fy(0,1),fy(1),fy(1,1),fy(0)],order:{fish:ord([1,0,3],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'water90'},
  {visitor:3,fish:[fy(1,1),fy(1,1),fy(0,2,7),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:85,calm:1.4,trades:2,bonus:'rare'},
- {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:80},time:85,calm:1.45,trades:2,bonus:'nosulk',food:20},// food 20 (formula 22): its pinks are both the hungriest fish and the order
- {visitor:5,fish:[fy(1,1),fy(1,1),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:90,calm:1.45,trades:3,bonus:'spare',current:40,food:29},// food 29 (formula 26): the strong current carries pellets onto full fish
+ {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:75},time:85,calm:1.45,trades:2,bonus:'spare',food:24},// food 24; bonus 'spare': with six fish on a budget no player kept them all from sulking
+ {visitor:5,fish:[fy(1,1),fy(1,1),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:90,calm:1.45,trades:3,bonus:'spare',current:40,food:31},// food 31 (formula 30): the strong current carries pellets onto full fish
  {visitor:0,fish:[fy(0,1),fy(0),fy(2),fy(2,1),fy(1,2,7),fy(1)],order:{fish:ord([2,0,2],[2,2,2])},time:85,calm:1.35,trades:2,bonus:'rare',food:26},// food 26: two fast pinks make pellets land on full fish; 28 let feed-everyone win
- {visitor:2,fish:[fy(2,1),fy(2),fy(1,1),fy(0,1),fy(0)],order:{fish:ord([1,2,3],[1,1,2]),water:80},time:85,calm:1.4,trades:2,bonus:'nosulk'},
+ {visitor:2,fish:[fy(2,1),fy(2),fy(1,1),fy(0,1),fy(0)],order:{fish:ord([1,2,3],[1,1,2]),water:80},time:85,calm:1.4,trades:2,bonus:'water90'},
  {visitor:1,fish:[fy(1,1),fy(1),fy(1),fy(0,1),fy(0),fy(2,1),fy(2)],order:{fish:ord([3,1,2],[1,0,3])},time:90,calm:1.45,trades:3,bonus:'water90',current:22},
  {visitor:3,fish:[fy(2,1),fy(2),fy(0,1),fy(0),fy(1,1)],order:{fish:ord([1,2,3],[2,0,2])},time:85,calm:1.3,trades:2,bonus:'spare',food:27},// food 27 (formula 23): Spring Tide waves make every fish hungry at once
  {visitor:4,fish:[fy(0,1),fy(0,1),fy(0),fy(2,1),fy(1,1),fy(1)],order:{fish:ord([3,0,2],[1,2,3])},time:90,calm:1.45,trades:3,bonus:'nosulk',current:26},
- {visitor:5,fish:[fy(0,1),fy(2,1),fy(1,1),fy(1),fy(0),fy(2),fy(1,1)],order:{fish:ord([1,0,3],[1,2,3],[2,1,2]),water:80},time:90,calm:1.5,trades:3,bonus:'nosulk',current:22}];
+ {visitor:5,fish:[fy(0,1),fy(2,1),fy(1,1),fy(1),fy(0),fy(2),fy(1,1)],order:{fish:ord([1,0,3],[1,2,3],[2,1,2]),water:80},time:90,calm:1.5,trades:3,bonus:'water90',current:22}];
 growDay=i=>{const d=G_DAYS[i],place=Math.floor(i/3),pr=placeRules(place);
  return {...d,place,fish:d.fish.map(f=>({...f})),order:{fish:d.order.fish.map(o=>({...o})),water:d.order.water||0},
   goal:d.order.fish.reduce((n,o)=>n+o.n,0),current:place===1?d.current||pr.current:d.current||0,shy:pr.shy,waves:pr.waves};};
@@ -734,16 +734,17 @@ growQuiet=r=>{if(r.mode!=='grow'||!r.cfg.order?.fish?.length)return null;const r
  roles.forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
  if(!need||r.stock>need)return null;return new Set(roles.map((ro,i)=>ro.kind==='ready'?i:-1).filter(i=>i>=0));};
 // Every feed is a choice: a grow day has a fixed food budget (no refills): the feeds the order still needs, what a rare bonus needs (from the most grown adult;
-// Days 4 and 7 start one adult at 7/9) plus 2 for aim, plus G_SLACK and G_PER_SPARE per spare fish (one more on a no-sulk day). Feeding a spare spends the order's food; leaving it hungry makes it
+// Days 4 and 7 start one adult at 7/9) plus 2 for aim, plus G_SLACK and G_PER_SPARE per spare fish (one more on a no-sulk or water-order day). Feeding a spare spends the order's food; leaving it hungry makes it
 // sulk: no heart lost in a grow run, but the sulking fish stirs the sand (G_SULK_MUD sludge, clouding the water until it
 // settles) and breaks a no-sulk bonus. cfg.food overrides the budget.
 const G_SLACK=6,G_PER_SPARE=1,G_SULK_MUD=1,G_SULK_MUD_S=10;// slack 6: a player's misses and pellets snapped up by full fish cost 5-8 a day;
 // a sulk's stirred sand settles in 10 s (wasted food takes the usual 25 s)
 const gFoodFor=r=>{if(Number.isFinite(r.cfg.food))return r.cfg.food;const roles=growRoles(r);let need=0,spare=0;
  roles.forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));if(ro.kind==='spare'||ro.kind==='bonus')spare++;});
- const per=r.cfg.bonus==='nosulk'?G_PER_SPARE+1:G_PER_SPARE;
+ const per=r.cfg.bonus==='nosulk'||r.cfg.order.water?G_PER_SPARE+1:G_PER_SPARE;// calm spares keep the water clear
  const rare=r.cfg.bonus!=='rare'?0:Math.min(GROW_AT[3]-GROW_AT[2],...r.fish.filter(f=>(f.stage|0)>=2).map(f=>GROW_AT[3]-(f.growth|0)))+2;
- return need+rare+G_SLACK+per*spare;};
+ // A current carries pellets past their fish onto full ones: one more food per 11 of current.
+ return need+rare+G_SLACK+per*spare+Math.ceil((r.cfg.current||0)/11);};
 hook('newRun',r=>{if(r.mode!=='grow')return;r.ext.growDays={filledLeft:-1,intro:false};if(r.index%3===0&&r.index>0)r.placeNote=11;
  if(!r.cfg.order?.fish?.length)return;r.sulkHeart=0;r.sulkMud=G_SULK_MUD;r.sulkMudFor=G_SULK_MUD_S;r.noRefill=true;r.refill=Infinity;r.stockClock=Infinity;r.stock=r.stockMax=gFoodFor(r);});
 hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
