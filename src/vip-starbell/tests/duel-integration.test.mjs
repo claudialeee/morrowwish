@@ -36,7 +36,8 @@ await check('Tiers: opening 0; a region rises 1, 2, 3 one step per won duel, nev
  assert.equal(D.planDuel({...guardian,libraryEncounter:{region:'sky',bossId:'sky',optional:true}},S).tier,1,'a region opening on its guardian starts at tier 1');
  {const T={};const fights=[wild,{...guardian,libraryEncounter:{region:'harbor',bossId:'tidecave',optional:true}},wild,wild];const seen=[];for(const f of fights){const q=D.planDuel(f,T);seen.push(q.tier);D.recordDuel(T,q,true,1);}assert.deepEqual(seen,[1,2,3,3],'tiers step 1,2,3 then hold');}
  assert.equal(D.planDuel({...guardian,libraryEncounter:{region:'forest',bossId:'forest',trial:{}}},S).tier,3,'trials are tier 3');assert.equal(p.key,'guardian:harbor');assert.deepEqual(p.foe.name,['铃舌兽','Belltongue Beast']);
- assert.equal(D.planDuel({resonanceFinale:{}},S),null,'proof-checked finale fights stay arena fights');
+ assert.equal(D.planDuel({resonanceFinale:{}},S),null,'an unknown finale scene stays an arena fight');
+ for(const id of ['finale:B-01','finale:B-02','finale:B-03']){const q=D.planDuel({resonanceFinale:{id},enemies:[{}]},S);assert.equal(q.kind,'finale');assert.equal(q.tier,3);assert.ok(q.foe.hp>=400);}
 });
 await check('Save record: vipDuels v1, max bells per key, wins counted, losses ignored, bad state replaced.',()=>{
  const S={vipDuels:{v:0,junk:1}};
@@ -96,7 +97,7 @@ await check('Fake engine, guardian win: library encounter is cleared and its own
  assert.equal(S.vipDuels.bells['guardian:harbor'],2);
 });
 await check('No engine, a finale fight, or a replaced battle: the arena fight is released and plays as before.',async()=>{
- for(const [b,engine,swap] of [[battleStub(),null,false],[battleStub({resonanceFinale:{}}),fakeEngine(),false],[battleStub(),fakeEngine(),true]]){
+ for(const [b,engine,swap] of [[battleStub(),null,false],[battleStub({resonanceFinale:{id:'finale:unknown'}}),fakeEngine(),false],[battleStub(),fakeEngine(),true]]){
   const game={battle:b};D.holdBattle(b);const live=[];
   const p=D.runBattleDuel(game,b,{getEngine:async()=>{if(swap)game.battle={};return engine;},host:()=>null,State:{S:{}},setLive:on=>live.push(on)});
   await p;assert.equal(b.__duelHold,false);assert.equal(b.done,false);assert.deepEqual(live,[false]);
@@ -105,6 +106,23 @@ await check('No engine, a finale fight, or a replaced battle: the arena fight is
  const b=battleStub(),game={battle:b},err=console.error;D.holdBattle(b);console.error=()=>{};
  try{await D.runBattleDuel(game,b,{getEngine:async()=>({startDuel(){throw Error('boom');}}),host:()=>null,State:{S:{}}});}finally{console.error=err;}
  assert.equal(b.__duelHold,false,'an engine that throws releases the arena fight');
+});
+await check('Finale duels: a won B-03 duel leaves replies the finale proof accepts; B-01/B-02 get their evidence flags.',async()=>{
+ const R=await import(new URL('../game/js/resonance/canon22-finale-replies.mjs',import.meta.url).href);
+ const regions=['harbor','forest','forge','sky','library','starfall'];
+ const f={id:'finale:B-03',elapsed:3,done:false,nodes:regions.map((r,i)=>({region:r,done:false,integrity:0,reply:R.newReplyEdge(r,regions[(i+1)%regions.length])}))};
+ const b={resonanceFinale:f,enemies:[{finaleActor:'central',hp:900,alive:true},{finaleActor:'reply-source',hp:50,alive:true}]};
+ assert.equal(D.completeFinale(b,{elapsed:52,chordAt:[6,13,20,27,33,41,47]}),true);
+ assert.equal(f.done,true);assert.ok(f.nodes.every(n=>n.done&&n.integrity>0));assert.ok(b.enemies.every(e=>!e.alive&&e.hp===0));
+ assert.equal(R.validReplyProof(regions,f.nodes.map(n=>R.replyProof(n.reply)),f.elapsed),true,'B-03 reply proof is valid');
+ const few={...f,elapsed:0,done:false,nodes:regions.map((r,i)=>({region:r,reply:R.newReplyEdge(r,regions[(i+1)%regions.length])}))};
+ D.completeFinale({resonanceFinale:few,enemies:[]},{elapsed:20,chordAt:[4]});
+ assert.equal(R.validReplyProof(regions,few.nodes.map(n=>R.replyProof(n.reply)),few.elapsed),true,'valid with fewer chords than bells');
+ const b1={resonanceFinale:{id:'finale:B-01',nodes:[],elapsed:0},enemies:[{finaleActor:'ritual-shield',hp:80,alive:true}]};D.completeFinale(b1,{elapsed:30});
+ assert.ok(b1.resonanceFinale.shieldBroken&&b1.resonanceFinale.extractionStopped&&b1.resonanceFinale.probeChanged&&b1.resonanceFinale.done);
+ const b2={resonanceFinale:{id:'finale:B-02',nodes:[],elapsed:0,echoGroups:3,confirmed:new Set()},enemies:[]};D.completeFinale(b2,{elapsed:30});
+ assert.equal(b2.resonanceFinale.confirmed.size,3);assert.ok(b2.resonanceFinale.extractionStopped&&b2.resonanceFinale.probeChanged);
+ const S={};D.recordDuel(S,{kind:'finale',region:'finale',key:'finale:B-03',tier:3},true,3);assert.equal(S.vipDuels.won.finale,undefined,'finale wins do not raise a region tier');
 });
 await check('Engine is looked up at call time from window.StarbellRingBack first.',async()=>{
  const eng=fakeEngine();globalThis.StarbellRingBack=eng;assert.equal(await D.loadEngine(),eng);delete globalThis.StarbellRingBack;

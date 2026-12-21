@@ -45,7 +45,7 @@ export function duelTier(kind,wonInRegion=0){
 const clampBells=n=>Math.max(0,Math.min(3,Math.round(Number(n)||0)));
 export function recordDuel(S,plan,win,bells){
  const d=duelState(S);if(!d||!plan||!win)return d;
- if(plan.kind!=="opening"&&plan.region)d.won[plan.region]=(d.won[plan.region]|0)+1;
+ if(plan.kind!=="opening"&&plan.kind!=="finale"&&plan.region)d.won[plan.region]=(d.won[plan.region]|0)+1;
  if(plan.kind==="guardian")d.won[plan.key]=(d.won[plan.key]|0)+1;
  d.bells[plan.key]=Math.max(d.bells[plan.key]|0,Math.max(1,clampBells(bells)));
  return d;
@@ -63,9 +63,16 @@ export function foeFor(b){
  if(!guardian&&typeof sp.storyArt==="string")foe.portrait=sp.storyArt;
  return foe;
 }
-// Returns null when this battle should stay a classic arena fight (the finale's proof-checked fights).
+// The finale's three fights are duels too (tier 3). Their foes, by scene:
+export const FINALE_FOES=Object.freeze({
+ "finale:B-01":Object.freeze({name:["暮铃的记忆交换","Luna's memory exchange"],hp:400}),
+ "finale:B-02":Object.freeze({name:["虚假的回声","The false echoes"],hp:420}),
+ "finale:B-03":Object.freeze({name:["噬忆兽","Memory Devourer"],hp:480})
+});
 export function planDuel(b,S){
- if(!b||b.resonanceFinale)return null;
+ if(!b)return null;
+ if(b.resonanceFinale){const id=String(b.resonanceFinale.id||""),foe=FINALE_FOES[id];if(!foe)return null;
+  return {kind:"finale",region:"finale",key:id,tier:3,foe:{name:[...foe.name],hp:foe.hp}};}
  const d=duelState(S)||{won:{},bells:{}};
  const guardian=!!(b.libraryEncounter||b.forgeState||b.storyBoss);
  const region=String(b.libraryEncounter?.region||b.regionalCombat?.region||b._analyticsRegion||"yard");
@@ -100,6 +107,31 @@ function feedGuardianEcho(b,res){
  const eligible=played||10,hits=played?rung:Math.round(10*(bells>=3?1:bells===2?.6:.3));
  r.echo={...(r.echo||{}),eligible,hits:Math.min(eligible,hits),chords:Number(st.chords)||r.echo?.chords||0};
 }
+// A won finale duel completes the finale fight in the battle's own terms, so finale-combat's endBattle
+// commits it exactly as before. The duel's chords are the battle events: each chord lights the next
+// regional bell (B-03 replies use the chord times), then the bells hold for the stable interval.
+export function completeFinale(b,res={}){
+ const f=b?.resonanceFinale;if(!f)return false;
+ const T=Math.max(4,Number(res.elapsed)||0),chords=(res.chordAt||[]).map(Number).filter(Number.isFinite);
+ const kill=pred=>{for(const e of b.enemies||[])if(pred(e)){e.hp=0;e.alive=false;}};
+ if(f.id==="finale:B-01"){f.shieldBroken=true;f.extractionStopped=true;f.probeChanged=true;for(const n of f.nodes||[]){n.done=true;n.integrity=Math.max(1,Number(n.integrity)||0);}kill(()=>true);}
+ else if(f.id==="finale:B-02"){f.extractionStopped=true;f.probeChanged=true;if(!(f.confirmed instanceof Set))f.confirmed=new Set();for(let g=0;g<(f.echoGroups|0);g++)f.confirmed.add(g);kill(()=>true);}
+ else if(f.id==="finale:B-03"){
+  const nodes=f.nodes||[],n=nodes.length;let last=0;
+  nodes.forEach((node,i)=>{
+   node.done=true;node.integrity=Math.max(1,Number(node.integrity)||0);
+   const r=node.reply;if(!r)return;
+   const at=Math.max(1,Math.min(T,chords[i]!=null?chords[i]:T*(i+1)/(n+1)));
+   r.cleared=true;r.interference=0;r.interruptedAt=null;r.secondAt=at;r.firstAt=at-.5;r.clearAt=Math.max(0,r.firstAt-.3);r.progress=2;r.done=true;
+   last=Math.max(last,at);
+  });
+  f.elapsed=Math.max(Number(f.elapsed)||0,T,last+1.2);
+  kill(()=>true);
+ }else return false;
+ f.elapsed=Math.max(Number(f.elapsed)||0,T);
+ f.done=true;b.projectiles=[];b.captureSeq=null;
+ return true;
+}
 export function resolveBattle(game,b,win,res={}){
  releaseBattle(b);
  if(!b||b.done)return false;
@@ -109,6 +141,7 @@ export function resolveBattle(game,b,win,res={}){
   for(const e of b.enemies||[]){e.hp=0;e.alive=false;}
   b.captureReady=false;
   if(b.libraryEncounter){b.libraryEncounter.cleared=true;feedGuardianEcho(b,res);}
+  if(b.resonanceFinale)completeFinale(b,res);
   b._timeCapLoss=false;
   b.finish(true);
  }else{
@@ -184,6 +217,7 @@ html.sb-duel #cb-player-first-intro:not([data-sb-duel-ok]){display:none!importan
 html.sb-duel #panel:has(.prebattle-actions > #bp-go),html.sb-duel #panel:has(.prebattle-actions > #cp-go){visibility:hidden!important}
 html.sb-duel-live #battle-ui,html.sb-duel-live #duo-burst,html.sb-duel-live #scene,html.sb-duel-live #battle-help,html.sb-duel-live #battle-coach-card{visibility:hidden!important}
 html.sb-duel-live .toast-battle{display:none!important}
+html.sb-duel-live #cb-finale-hud,html.sb-duel-live #cb-finale-compact,html.sb-duel-live #cb-finale-ring{visibility:hidden!important}
 html.sb-duel-live #cb-system-menu [data-system="skills"]{display:none!important}
 #cb-system-menu .sb-duel-leave{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% - 24px);min-height:48px;margin:8px 12px;padding:8px 14px;border:2px solid #8a3b2b;border-radius:12px;background:#fff3dc;color:#7a2e20;font:inherit;font-weight:800;cursor:pointer}
 html.sb-duel-live #battle-ui .battle-tools,html.sb-duel-live #btn-auto,html.sb-duel-live #btn-flee,html.sb-duel-live #battle-help-toggle{display:none!important}
