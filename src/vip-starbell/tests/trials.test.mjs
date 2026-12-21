@@ -173,6 +173,33 @@ check('Trials -> Requests: the Finish a Trial request shows its progress and a t
   assert.equal(draw('en').find(n=>n.dataset.trialRequest==='forest-trial').textContent,'Claimed');
   delete S.vipRequests;S.vipTrials=trialsBefore;S.resonance=saved;
 });
+check('Trial Seals can be spent: 1 seal for 3 chimes through the bonus ledger, saved, rolled back on a failed save, never below zero.',()=>{
+  assert.equal(T.SEAL_CHIMES,3,'one seal buys one Echo of Before (3 chimes)');
+  const t=T.trialState(S),c=S.vipChimes,live=globalThis.State;
+  t.seals=0;const bal0=c.bal;assert.equal(T.tradeSeal(S),0,'no seal, no trade');assert.equal(t.seals,0);assert.equal(c.bal,bal0);
+  t.seals=2;delete t.traded;let n=saves;
+  assert.equal(T.tradeSeal(S),3,'a trade pays 3');assert.equal(t.seals,1);assert.equal(c.bal,bal0+3);assert.equal(t.traded,1);
+  assert.equal(c.credited['bonus:seal:1'],3,'paid under bonus:seal:1');assert.equal(saves,n+1,'saved once through State.save');
+  live.save=()=>{saves++;return {ok:false};};const total=c.total;
+  assert.equal(T.tradeSeal(S),0,'failed save pays nothing');assert.equal(t.seals,1,'the seal comes back');assert.equal(c.bal,bal0+3);assert.equal(c.total,total);
+  assert.equal(t.traded,1,'trade counter rolled back');assert.ok(!('bonus:seal:2' in c.credited),'no ledger entry left behind');
+  live.save=()=>{saves++;return {ok:true};};
+  c.credited['bonus:seal:2']=3;assert.equal(T.tradeSeal(S),3,'a used ledger key is skipped, never paid twice');assert.equal(t.traded,3);assert.equal(t.seals,0);
+  assert.equal(T.tradeSeal(S),0,'cannot go below zero');assert.equal(t.seals,0);
+  t.seals=1;assert.equal(T.tradeSeal({...S}),0,'only the live save can trade');assert.equal(t.seals,1);
+  t.seals=-3;T.trialState(S);assert.equal(T.tradeSeal(S),0,'a negative seal count is read as zero');assert.equal(t.seals,0);
+  // The Trials view button: a 44px text button, disabled without seals; tapping trades, redraws, and a failure toasts.
+  const button=(label,fn)=>{const b=el('button','rb-action',label);b.onclick=fn;return b;},stat=(k,v)=>el('span','',k+': '+v);
+  let redraws=0;const draw=lang=>{const host=el('div');T.renderTrials(host,{node:el,button,stat,tr:(zh,en)=>lang==='zh'?zh:en,refresh:()=>redraws++});return all(host);};
+  let b=draw('en').find(x=>x.dataset.tradeSeal);assert.ok(b&&b.tag==='button'&&b.className==='rb-action','trade button');assert.equal(b.textContent,'Trade 1 Trial Seal for 3 chimes');assert.equal(b.disabled,true,'disabled with 0 seals');
+  assert.equal(draw('zh').find(x=>x.dataset.tradeSeal).textContent,'用 1 枚试炼印换 3 铃音');
+  t.seals=1;b=draw('en').find(x=>x.dataset.tradeSeal);assert.equal(b.disabled,false);
+  const bal1=c.bal;b.onclick();assert.equal(t.seals,0);assert.equal(c.bal,bal1+3);assert.equal(redraws,1,'redraws after a trade');
+  t.seals=1;live.save=()=>{saves++;return {ok:false};};toasts.length=0;draw('en').find(x=>x.dataset.tradeSeal).onclick();
+  assert.equal(t.seals,1);assert.equal(c.bal,bal1+3);assert.equal(toasts.at(-1)?.en,"Couldn't trade; seals and chimes unchanged.",'failure is told');
+  live.save=()=>{saves++;return {ok:true};};
+  assert.ok(fs.readFileSync(fileURLToPath(new URL('bell-score.mjs',root)),'utf8').includes('renderTrials(host,{node,button,stat,tr,refresh})'),'Bell Score passes refresh to the Trials view');
+});
 check('Result card lines show rule, best and seals.',()=>{
   const lines=T.resultLines({bossId:'harbor',trial:'swift',bells:{trial:{best:3,seals:2,sealGained:true,chimes:1}}});
   assert.deepEqual(lines,['Trial · Swift Bells · best 3/3','Trial Seals 2 (+1)','+1 chime']);
@@ -182,4 +209,4 @@ check('Trials draw no art: text and existing Book styles only.',()=>{
   assert.doesNotMatch(src,/<svg\b|createElementNS\(|getContext\(|gradient|vfx\.|\p{Extended_Pictographic}/u);
 });
 if(failed.length){console.error(failed.join('\n'));process.exit(1);}
-console.log('VIP Starbell Guardian Trials pass: daily rotation, Swift/Cracked/Mimic/No Ally hooks, separate trial bests, daily chimes, seals, Book rows.');
+console.log('VIP Starbell Guardian Trials pass: daily rotation, Swift/Cracked/Mimic/No Ally hooks, separate trial bests, daily chimes, seals and the seal trade, Book rows and the Requests link.');

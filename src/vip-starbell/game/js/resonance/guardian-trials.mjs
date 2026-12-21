@@ -1,7 +1,7 @@
 // VIP 守卫试炼 Guardian Trials: a beaten guardian reopens as the same fight with one modifier.
 // Today's modifier rotates by local date and guardian; any modifier cleared before can be picked again.
 // Trial bests live in State.S.vipTrials and never touch the normal guardian best (vipGuardianBells).
-import {bonusChimes} from "./vip-chimes.mjs?v=vip-story-5";
+import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-5";
 import {bossKey} from "./regional-bosses.mjs?v=vip-story-5";
 // Used only inside renderTrials (land-requests imports this module too; nothing here runs at load).
 import {trialRequests,readout as requestReadout,isClaimed,canClaim,openRequest,speaker} from "./land-requests.mjs?v=vip-story-5";
@@ -70,6 +70,21 @@ export function recordTrial(id,mod,count,d=new Date()){
  const chimes=bonusChimes("trial:"+id+":"+mod+":"+day,n);
  return {before,best:Math.max(before,n),seals:t.seals,sealGained,chimes,mod};
 }
+// Spending seals: 1 Trial Seal trades for SEAL_CHIMES 铃音 (the price of one Echo of Before).
+// Paid through the bonus ledger, one key per trade ("bonus:seal:<n>", n = S.vipTrials.traded), so it is the same
+// chime path as every other reward. bonusChimes saves; if that save fails it takes the chimes back and the seal
+// returns here. Seals never go below zero; only the live save can trade.
+export const SEAL_CHIMES=3;
+export function tradeSeal(S=globalThis.State?.S){
+ if(!S||S!==globalThis.State?.S)return 0;
+ const t=trialState(S),c=chimeState(S);if(!t||!c||t.seals<1)return 0;
+ const had=Object.prototype.hasOwnProperty.call(t,"traded"),was=t.traded;
+ let n=Math.max(0,t.traded|0)+1;while(c.credited["bonus:seal:"+n]!==undefined)n++;
+ t.seals--;t.traded=n;
+ const gain=bonusChimes("seal:"+n,SEAL_CHIMES);
+ if(!gain){t.seals++;if(had)t.traded=was;else delete t.traded;}
+ return gain;
+}
 const modName=m=>tr(...MODIFIERS[m].name);
 export const trialNotice=mod=>MODIFIERS[mod]?.notice||["守卫试炼","Guardian Trial"];
 export const trialTitle=(id,mod)=>["守卫试炼 · "+(GUARDIAN_NAMES[id]?.[0]||"")+" · "+(MODIFIERS[mod]?.name[0]||""),"Guardian Trial · "+(GUARDIAN_NAMES[id]?.[1]||"")+" · "+(MODIFIERS[mod]?.name[1]||"")];
@@ -108,11 +123,14 @@ function renderTrialRequests(host,S,{node,button,tr:t}){
  }
  host.append(box);
 }
-export function renderTrials(host,{node,button,stat,tr:t=tr}){
+export function renderTrials(host,{node,button,stat,tr:t=tr,refresh}){
  const S=globalThis.State?.S;if(!S)return;
  const list=beatenGuardians(S),game=globalThis.__game,head=node("h3","",t("守卫试炼","Guardian Trials"));head.dataset.trialsHead="true";
  host.append(head,node("p","rb-note",t("打败过的守卫会再开一场试炼：同一场战斗，加一条规则，每天轮换。通过过的规则可以随时再选。每只星铃 1 铃音，每天都能再拿；三铃通过得 1 枚试炼印。","Guardians you've beaten reopen as Trials: the same fight with one extra rule that changes daily. Rules you've cleared can be picked any time. 1 chime per bell, again every day; a 3-bell clear earns a Trial Seal.")));
  const wallet=node("div","rb-inventory");wallet.append(stat(t("试炼印","Trial Seals"),trialSeals(S)));host.append(wallet);
+ const spend=node("div","rb-bell-actions"),trade=button(t("用 1 枚试炼印换 "+SEAL_CHIMES+" 铃音","Trade 1 Trial Seal for "+SEAL_CHIMES+" chimes"),()=>{
+  if(!tradeSeal(S))globalThis.__game?.toast?.({zh:"没能兑换，试炼印和铃音都没变。",en:"Couldn't trade; seals and chimes unchanged."});refresh?.();});
+ trade.dataset.tradeSeal="true";trade.disabled=trialSeals(S)<1;spend.append(trade);host.append(spend);
  renderTrialRequests(host,S,{node,button,tr:t});
  if(!list.length){host.append(node("p","rb-note",t("先打败一位守卫，试炼就会出现在这里。","Beat a guardian first and its Trial appears here.")));return;}
  if(game?.scene!=="map")host.append(node("p","rb-note",t("到大地图上才能开始试炼。","Head out to the map to start a trial.")));
