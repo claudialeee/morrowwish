@@ -166,7 +166,7 @@ function metric(n,d={}){try{window.arcadeMetric?.(n,d);}catch(e){}}
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 let R=rng(1);
 const rr=(a,b)=>a+R()*(b-a),rand=(a,b)=>a+Math.random()*(b-a),cap=(v,a,b)=>Math.min(b,Math.max(a,v));
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const today=()=>{const o=DEBUG?q.get('pa_date')||'':'';if(/^\d{4}-\d{2}-\d{2}$/.test(o))return o;const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const hashStr=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 
 // ---------- state ----------
@@ -720,6 +720,106 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{feast:{fill:()
 }
 // ======== end feature: specials ========
 // ======== feature: tide (Daily Tide rules and Keeper's requests) ========
+// Daily Tide rules: each date picks 1-2 rules, seeded by the date (the same for everyone), used only in Daily Tide runs.
+// Keeper's requests: 3 a date (one feeding, one skill, one goal), counted across every run that date; each pays shells once.
+// Streak: consecutive dates with a request done; the first request done on a date also pays +5 per streak day (up to +25).
+const TIDE_RULES={
+ murky:r=>{r.water=70;r.sludge.push(0,0,0,0);},// murky until the usual settle time has passed
+ pink:r=>{r.hungerMul[2]=1.3;r.ptsMul[2]=2;},
+ low:r=>{r.stockMax=12;r.stock=12;},
+ frenzy:r=>{r.feastRate=2;},// read by the Feast meter
+ slow:r=>{r.sink=.8;},
+ green:r=>{r.ptsMul[1]=2;}};
+const TIDE_REQ={g0:{n:20,pay:20},g1:{n:20,pay:20},g2:{n:15,pay:20},quick:{n:10,pay:20},combo:{n:3,pay:30},nowaste:{n:1,pay:30},stars3:{n:1,pay:30},daily:{n:1,pay:20}};
+const TIDE_SLOTS=[['g0','g1','g2'],['quick','combo'],['nowaste','stars3','daily']];
+const tideOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const tideIsDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+const tidePrev=d=>{const t=new Date(d+'T00:00:00Z');if(!isFinite(t))return '';t.setUTCDate(t.getUTCDate()-1);return t.toISOString().slice(0,10);};
+function tidePlan(d){
+ const rg=rng(hashStr('tide:'+d)),pool=Object.keys(TIDE_RULES),rules=[];
+ for(let n=rg()<.5?1:2;n>0;n--)rules.push(pool.splice(Math.floor(rg()*pool.length),1)[0]);
+ const reqs=TIDE_SLOTS.map(s=>s[Math.floor(rg()*s.length)]);
+ // A request nobody can do yet is swapped: pinks before the first pink fish, Daily Tide before it opens.
+ if(reqs[0]==='g2'&&!save.met.includes('pink'))reqs[0]='g0';
+ if(reqs[2]==='daily'&&!extrasUnlocked())reqs[2]='stars3';
+ return {rules,reqs};
+}
+// Cleans save.x.tide; a new date gets new requests (fixed for the rest of that date) and fresh progress.
+function tideLoad(){
+ const x=save.x.tide,s=x&&typeof x==='object'&&!Array.isArray(x)?x:{},d=today(),same=s.date===d;
+ const t={date:d,ids:[],prog:{},done:[],streak:Math.min(9999,fin(s.streak)),last:tideIsDate(s.last)?s.last:'',owed:Math.min(1e6,fin(s.owed))};
+ const ids=same&&Array.isArray(s.ids)?s.ids.filter((k,i,a)=>typeof k==='string'&&tideOwn(TIDE_REQ,k)&&a.indexOf(k)===i):[];
+ t.ids=ids.length===3?ids:tidePlan(d).reqs;
+ const prog=same&&s.prog&&typeof s.prog==='object'?s.prog:{},done=same&&Array.isArray(s.done)?s.done:[];
+ for(const k of t.ids){const n=TIDE_REQ[k].n;if(done.includes(k)){t.done.push(k);t.prog[k]=n;}else t.prog[k]=Math.min(n-1,fin(tideOwn(prog,k)?prog[k]:0));}
+ save.x.tide=t;return t;
+}
+const tideS=()=>save.x.tide&&save.x.tide.date===today()&&Array.isArray(save.x.tide.ids)?save.x.tide:tideLoad();
+const tideStreakNow=t=>t.last===t.date||t.last===tidePrev(t.date)?t.streak:0;
+const tideStreakText=n=>{const l=L();return n>0?tr(n===1?l.tideStreak1:l.tideStreak,{n}):l.tideStreak0;};
+const tideReqText=k=>tr(L().tideReq[k],{n:TIDE_REQ[k].n});
+// Shells from a request are paid into the run (banked when it ends) and noted as owed until then,
+// so a run left early or a closed tab still banks them next time.
+function tideSettle(){const t=tideS();if(t.owed>0){save.shells+=t.owed;t.owed=0;persist();return true;}return false;}
+function tideBump(k){
+ const t=tideS();if(!t.ids.includes(k)||t.done.includes(k))return false;
+ const q=TIDE_REQ[k];t.prog[k]=Math.min(q.n,t.prog[k]+1);if(t.prog[k]<q.n)return true;
+ t.done.push(k);let bonus=0;
+ if(t.done.length===1){t.streak=t.last===tidePrev(t.date)?Math.min(9999,t.streak+1):1;t.last=t.date;bonus=Math.min(25,5*t.streak);}
+ const all=q.pay+bonus,e=run?.ext?.tide;
+ if(run&&e){addShells(all);t.owed+=all;e.paid+=all;e.doneNow.push({k,pay:q.pay,bonus,streak:t.streak});
+  if(!run.ended){addPop(W/2,top()+30,tr(L().tideReqDone,{n:q.pay}));if(bonus)addPop(W/2,top()+58,tideStreakText(t.streak)+' · '+tr(L().shellsWon,{n:bonus}));sfx('aq_clear',1);}}
+ else save.shells+=all;
+ return true;
+}
+hook('newRun',r=>{
+ tideSettle();
+ const e=r.ext.tide={rules:[],paid:0,doneNow:[],fedType:[0,0,0],at5:false,told:false};
+ if(r.mode==='daily'){e.rules=tidePlan(r.cfg.daily||today()).rules;for(const k of e.rules)TIDE_RULES[k](r);}
+});
+// The Daily Tide's opening coach line names today's rules.
+hook('update',(dt,r)=>{const e=r.ext.tide;if(!e||e.told||r.mode!=='daily'||!e.rules.length)return;e.told=true;r.intro=Math.max(r.intro||0,6);
+ r.introText=()=>{const l=L();return tr(l.tideToday,{r:e.rules.map(k=>tr(l.tideRuleFmt,{n:l.tideRule[k][0],d:l.tideRule[k][1]})).join(' · ')});};});
+hook('fed',(f,p,pts,quick)=>{
+ const e=run?.ext?.tide;if(e&&e.fedType[f.type]!=null)e.fedType[f.type]++;
+ let ch=tideOwn(TIDE_REQ,'g'+f.type)&&tideBump('g'+f.type);if(quick)ch=tideBump('quick')||ch;
+ if(run.combo>=5){if(e&&!e.at5){e.at5=true;ch=tideBump('combo')||ch;}}else if(e)e.at5=false;
+ if(ch)persist();
+});
+hook('end',(r,st,reason)=>{
+ if(r.mode==='day'&&st>0&&r.wasted===0)tideBump('nowaste');
+ if(r.mode==='day'&&st===3)tideBump('stars3');
+ if(r.mode==='daily'&&reason==='time')tideBump('daily');
+ tideS().owed=0;// the run's shells, requests included, are banked by end() right after this
+});
+hook('menu',()=>{
+ const t=tideS(),l=L(),sk=tideStreakNow(t);
+ // A run left early: bank its request shells and redraw the shells line once.
+ if((!run||run.ended)&&tideSettle())queueMicrotask(()=>{if(screen!==menuScreen)return;const f=document.activeElement?.id;menuScreen.render();if(f)$(f)?.focus({preventScroll:true});});
+ return h('div',{class:'tide',id:'tideCard'},
+  h('p',{class:'small tide-head'},l.tideHead+' · '+tideStreakText(sk)),
+  h('ul',{class:'checks tide-reqs'},...t.ids.map(k=>{const dn=t.done.includes(k);return h('li',{class:dn?'done':''},h('span',{class:'mark'},dn?l.done:t.prog[k]+'/'+TIDE_REQ[k].n),h('span',{title:tr(l.shellsWon,{n:TIDE_REQ[k].pay})},tideReqText(k)));})),
+  h('p',{class:'small tide-rules'},tr(l.tideToday,{r:tidePlan(t.date).rules.map(k=>l.tideRule[k][0]).join(' · ')})));
+});
+hook('result',res=>{
+ const e=run&&run.mode===res.mode?run.ext.tide:null;if(!e)return null;const l=L(),out=[];
+ if(res.mode==='daily'&&e.rules.length)out.push(h('p',{class:'small tide-rules'},tr(l.tideToday,{r:e.rules.map(k=>tr(l.tideRuleFmt,{n:l.tideRule[k][0],d:l.tideRule[k][1]})).join(' · ')})));
+ for(const d of e.doneNow)out.push(h('p',{class:'small tide-done'},tr(l.tideResDone,{t:tideReqText(d.k),n:d.pay})+(d.bonus?' · '+tideStreakText(d.streak)+' · '+tr(l.shellsWon,{n:d.bonus}):'')));
+ return out;
+});
+Object.assign(T.en,{tideHead:'Keeper’s requests',tideRuleFmt:'{n} ({d})',tideStreak:'Streak: {n} days',tideStreak1:'Streak: 1 day',tideStreak0:'No streak yet',
+ tideToday:'Daily Tide today: {r}',tideReqDone:'Request done! +{n} shells',tideResDone:'Request done: {t} · +{n} shells',
+ tideReq:{g0:'Feed {n} oranges',g1:'Feed {n} greens',g2:'Feed {n} pinks',quick:'Make {n} Quick feeds',combo:'Reach combo ×5 {n} times',nowaste:'Clear a Day with no food wasted',stars3:'Get 3 stars on a Day',daily:'Finish today’s Daily Tide'},
+ tideRule:{murky:['Murky morning','water starts at 70%'],pink:['Pink rush','pinks lose patience sooner and score double'],low:['Low tide','the tray holds only 12 food'],frenzy:['Feeding frenzy','the Feast meter fills twice as fast'],slow:['Slow water','food sinks more slowly'],green:['Green feast','greens score double']}});
+Object.assign(T.zh,{tideHead:'饲养员的委托',tideRuleFmt:'{n}（{d}）',tideStreak:'连续 {n} 天',tideStreak1:'连续 1 天',tideStreak0:'还没有连续天数',
+ tideToday:'今日潮汐：{r}',tideReqDone:'委托完成！+{n} 枚贝壳',tideResDone:'委托完成：{t} · +{n} 枚贝壳',
+ tideReq:{g0:'喂橙色小鱼 {n} 次',g1:'喂绿色小鱼 {n} 次',g2:'喂粉色小鱼 {n} 次',quick:'及时投喂 {n} 次',combo:'连击达到 ×5 共 {n} 次',nowaste:'不浪费鱼食通过任意一天',stars3:'任意一天拿到 3 颗星',daily:'完成今天的每日潮汐'},
+ tideRule:{murky:['浑水早晨','水质从 70% 开始'],pink:['粉鱼抢食','粉色小鱼更没耐心，得分翻倍'],low:['退潮','鱼食最多只有 12 颗'],frenzy:['开饭狂潮','大餐槽涨得快一倍'],slow:['缓水','鱼食沉得更慢'],green:['绿鱼盛宴','绿色小鱼得分翻倍']}});
+tideLoad();tideSettle();persist();
+if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{tide:{
+ plan:d=>{const p=tidePlan(String(d));return {...p,need:Object.fromEntries(p.reqs.map(k=>[k,TIDE_REQ[k].n]))};},
+ state:()=>JSON.parse(JSON.stringify(tideS())),
+ run:()=>run&&{hungerMul:[...run.hungerMul],ptsMul:[...run.ptsMul],feastRate:run.feastRate,rules:[...(run.ext.tide?.rules||[])],paid:run.ext.tide?.paid||0,fedType:[...(run.ext.tide?.fedType||[0,0,0])],done:[...tideS().done]}}});
 // ======== end feature: tide ========
 
 if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.shells,stockMax:run.stockMax,sink:run.sink,settle:run.settle,refill:run.refill,ext:JSON.parse(JSON.stringify(run.ext)),index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,wasted:run.wasted,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,

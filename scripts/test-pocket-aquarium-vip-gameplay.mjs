@@ -235,6 +235,116 @@ try{
  }
  // ---- end feature: specials ----
  // ---- feature: tide ----
+ {
+  const D0="2026-12-21",JKEY="mw:pocket-aquarium:journey-v1";
+  const seed3=(x={})=>({v:1,days:{"1":{stars:1,best:0},"2":{stars:1,best:0},"3":{stars:1,best:0}},open:0,daily:{date:"",best:0},met:["orange","green","pink"],shells:0,x});
+  const addDays=(d,n)=>{const t=new Date(d+"T00:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);};
+  const NAMES={murky:"Murky morning",pink:"Pink rush",low:"Low tide",frenzy:"Feeding frenzy",slow:"Slow water",green:"Green feast"};
+  const plan=(page,d)=>page.evaluate(d=>window.__PA_FEAT__?.tide?.plan(d)??null,d);
+  const tstate=page=>page.evaluate(()=>window.__PA_FEAT__?.tide?.state()??null);
+  const trun=page=>page.evaluate(()=>window.__PA_FEAT__?.tide?.run()??null);
+  const card=page=>page.textContent("#tideCard",{timeout:1500}).catch(()=>"");
+  const watchPops=page=>page.evaluate(()=>{window.__pops=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList?.contains("pop"))window.__pops.push(n.textContent);}).observe(document.getElementById("tank"),{childList:true});});
+  // Feed a hungry fish of one colour with a real tap (picks its food first); otherwise feed whoever is hungriest.
+  async function feedType(page,type){
+   const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||p.state!=="playing")return false;
+   const f=p.fish.filter(f=>f.hunger>=0&&f.sulk<=0&&f.want===type).sort((a,b)=>b.hunger-a.hunger)[0];if(!f)return feedOnce(page);
+   if(p.choice!==type)await page.click(`.food[data-food="${type}"]`);
+   const box=await page.locator("#sea").boundingBox();
+   const x=Math.max(10,Math.min(p.W-10,f.x+Math.sign(f.vx||1)*20)),y=Math.max(10,f.y-25);
+   await page.mouse.click(box.x+x,box.y+y);return true;
+  }
+  async function feedUntil(page,type,pred,maxMs=40000){
+   const t0=Date.now();
+   while(Date.now()-t0<maxMs){const r=await trun(page);if(r&&pred(r))return r;
+    if(await page.evaluate(()=>window.__PA_DEBUG__.state())!=="playing")return null;
+    const fed=await feedType(page,type);await page.waitForTimeout(fed?240:100);}
+   return null;
+  }
+  const startDay1=page=>page.click('.map .day[aria-label^="Day 1 "]');
+  const toMap=async page=>{await page.click("#pause");await page.click("#overlay button.ghost");await page.waitForTimeout(150);};
+  try{
+   // 1. Same date, same rules and requests; other dates differ.
+   {const a=await newPage({save:seed3(),query:"&pa_date="+D0});const ta=await card(a.page);
+    const b=await newPage({save:seed3(),query:"&pa_date="+D0});const tb=await card(b.page);
+    let diff=0;for(const d of ["2026-12-22","2026-12-23","2027-01-05"]){const o=await newPage({save:seed3(),query:"&pa_date="+d});const t=await card(o.page);if(t&&t!==ta)diff++;await o.ctx.close();}
+    check("tide: the same date shows the same tide rules and requests on the map card",!!ta&&ta===tb&&ta.includes("Daily Tide today: ")&&ta.includes("Keeper")&&!a.errors.length,ta.slice(0,220)||"no #tideCard");
+    check("tide: other dates show different rules or requests",diff>=2,diff+"/3 differ");
+    let okPlans=true;const seen=new Set();
+    for(let i=0;i<40;i++){const p=await plan(a.page,addDays(D0,i));if(!p||p.rules.length<1||p.rules.length>2||new Set(p.rules).size!==p.rules.length||p.reqs.length!==3||new Set(p.reqs).size!==3){okPlans=false;break;}seen.add(p.rules.join("+")+"/"+p.reqs.join("+"));}
+    const fresh=await newPage({query:"&pa_date="+D0});const pf=await plan(fresh.page,D0),pa=await plan(a.page,D0);
+    check("tide: every date picks 1-2 distinct rules and 3 distinct requests, the rules the same for every save",okPlans&&seen.size>=20&&!!pf&&JSON.stringify(pf.rules)===JSON.stringify(pa?.rules),`combos=${seen.size}`);
+    await fresh.ctx.close();await a.ctx.close();await b.ctx.close();}
+   // 2. Daily Tide applies today's rules; a Day does not.
+   {const f=await newPage({save:seed3()});const want={murky:null,low:null,slow:null,pink:null,green:null,frenzy:null};
+    for(let i=0;i<200&&Object.values(want).some(v=>!v);i++){const d=addDays(D0,i);const p=await plan(f.page,d);if(!p)break;for(const r of p.rules)if(!want[r])want[r]=d;}
+    await f.ctx.close();
+    for(const [rule,d] of Object.entries(want)){
+     if(!d){check(`tide: Daily Tide applies ${rule}`,false,"no date found");continue;}
+     const t=await newPage({save:seed3(),query:"&pa_date="+d});const c=await card(t.page);
+     await t.page.click("#dailyBtn");await t.page.waitForTimeout(120);
+     const p=await t.peek(),x=await trun(t.page),coach=await t.page.textContent("#coach");
+     const ok={murky:p.water>=69&&p.water<=72.5,low:p.stockMax===12&&p.stock<=12,slow:Math.abs(p.sink-.8)<1e-9,pink:x?.hungerMul?.[2]===1.3&&x?.ptsMul?.[2]===2,green:x?.ptsMul?.[1]===2,frenzy:x?.feastRate===2}[rule];
+     check(`tide: a Daily Tide run on ${d} applies ${rule} and names it on the map card and the coach line`,p.mode==="daily"&&ok&&c.includes(NAMES[rule])&&coach.includes(NAMES[rule])&&!t.errors.length,JSON.stringify({water:p.water,stockMax:p.stockMax,sink:p.sink,x,coach:coach.slice(0,120)}));
+     await t.ctx.close();}
+    const d=want.low||D0,t=await newPage({save:seed3(),query:"&pa_date="+d});await t.page.click("#start");await t.page.waitForTimeout(120);
+    const p=await t.peek(),x=await trun(t.page);
+    check("tide: rules are not applied on a Day",p.mode==="day"&&p.stockMax===24&&p.sink===1&&p.water>99&&x&&x.hungerMul.every(v=>v===1)&&x.ptsMul.every(v=>v===1)&&!(x.feastRate>1),JSON.stringify({stockMax:p.stockMax,sink:p.sink,water:p.water,x}));
+    await t.ctx.close();}
+   // 3. Daily Tide result card names the rules; finishing it counts for the "Finish today's Daily Tide" request.
+   {const f=await newPage({save:seed3()});let d=null;for(let i=0;i<120&&!d;i++){const p=await plan(f.page,addDays(D0,i));if(p?.reqs.includes("daily"))d=addDays(D0,i);}await f.ctx.close();
+    const t=await newPage({save:seed3(),query:"&pa_speed=3&pa_date="+(d||D0)});const p0=await plan(t.page,d||D0);
+    await t.page.click("#dailyBtn");const st=await playDay(t.page);const res=await t.page.textContent("#overlay");const s=await tstate(t.page);
+    check("tide: the Daily Tide result card shows today's rules",st==="result"&&p0&&p0.rules.every(r=>res.includes(NAMES[r]))&&!t.errors.length,res.slice(0,200));
+    const reason=await t.page.evaluate(()=>document.querySelector("#overlay h2")?.textContent);
+    if(reason==="Tide’s out")check("tide: finishing today's Daily Tide completes that request and the result card says so",!!d&&s?.done.includes("daily")&&res.includes("Request done"),JSON.stringify(s));
+    else console.log("NOTE tide: the Daily Tide run ended early ("+reason+"), the finish-request check is skipped this time");
+    await t.ctx.close();}
+   // 4-6. Feed requests pay once, persist the same date, reset on a new date; the streak counts consecutive dates.
+   {const f=await newPage({save:seed3()});let D=null;
+    const feedReq=p=>p&&["g0","g1"].includes(p.reqs[0]);
+    for(let i=0;i<200&&!D;i++){const d=addDays(D0,i);if(feedReq(await plan(f.page,d))&&feedReq(await plan(f.page,addDays(d,1)))&&feedReq(await plan(f.page,addDays(d,3))))D=d;}
+    await f.ctx.close();
+    if(!D)check("tide: found test dates with feed requests",false);
+    else{
+     const pD=await (async()=>{const t=await newPage({save:seed3(),query:"&pa_date="+D});const p=await plan(t.page,D);await t.ctx.close();return p;})();
+     const id=pD.reqs[0],n=pD.need[id],type=id==="g0"?0:1;
+     const t=await newPage({save:seed3({tide:{date:D,ids:pD.reqs,prog:{[id]:n-1},done:[],streak:0,last:""}}),query:"&pa_speed=2&pa_date="+D});
+     await startDay1(t.page);await watchPops(t.page);
+     const r1=await feedUntil(t.page,type,r=>r.done.includes(id));const s1=await tstate(t.page);
+     const fed1=(await t.peek())?.fed??0;
+     const r2=r1?await feedUntil(t.page,type,r=>r.fedType[type]>=r1.fedType[type]+2):null;const s2=await tstate(t.page);
+     const pops=await t.page.evaluate(()=>window.__pops);
+     check("tide: feeding advances a feed request and finishing it pays 20 shells plus the streak bonus, once",!!r1&&r1.paid===25&&s1.prog[id]===n&&s1.streak===1&&!!r2&&r2.paid===25&&s2.done.filter(x=>x===id).length===1&&pops.filter(x=>x==="Request done! +20 shells").length===1&&!t.errors.length,JSON.stringify({r1,r2,pops:pops.filter(x=>/Request|Streak/.test(x)),fed1}));
+     await toMap(t.page);const c1=await card(t.page);const sv=await t.saved();
+     check("tide: a request paid in a run left early is banked, and the map card says Done",sv.shells===25&&c1.includes("Done")&&c1.includes("Streak: 1 day"),`shells=${sv.shells} card=${c1.slice(0,200)}`);
+     await t.page.reload({waitUntil:"load"});await t.page.waitForTimeout(400);const s3=await tstate(t.page),c3=await card(t.page);
+     check("tide: progress persists across a reload on the same date",s3?.date===D&&s3.done.includes(id)&&s3.prog[id]===n&&c3===c1&&(await t.saved()).shells===25,JSON.stringify(s3));
+     const D1=addDays(D,1);await t.page.goto(page0+"?lang=en&pa_debug=1&pa_speed=2&pa_date="+D1,{waitUntil:"load"});await t.page.waitForTimeout(400);
+     const s4=await tstate(t.page),c4=await card(t.page);
+     check("tide: a new date resets the requests and keeps the streak",s4?.date===D1&&s4.done.length===0&&Object.values(s4.prog).every(v=>v===0)&&!c4.includes("Done")&&c4.includes("Streak: 1 day"),JSON.stringify(s4)+" "+c4.slice(0,160));
+     async function finishOn(d,expectPaid){
+      const p=await plan(t.page,d),rid=p.reqs[0],rn=p.need[rid],ty=rid==="g0"?0:1;
+      await t.page.evaluate(([k,rid,rn])=>{const s=JSON.parse(localStorage.getItem(k));s.x.tide.prog[rid]=rn-1;localStorage.setItem(k,JSON.stringify(s));},[JKEY,rid,rn]);
+      await t.page.reload({waitUntil:"load"});await t.page.waitForTimeout(400);await startDay1(t.page);
+      const r=await feedUntil(t.page,ty,r=>r.done.includes(rid));await toMap(t.page);return {r,s:await tstate(t.page),c:await card(t.page),expectPaid};
+     }
+     const a=await finishOn(D1);
+     check("tide: finishing a request on the next date makes a 2-day streak and pays +10",a.r?.paid===30&&a.s.streak===2&&a.c.includes("Streak: 2 days"),JSON.stringify({paid:a.r?.paid,streak:a.s.streak,card:a.c.slice(0,120)}));
+     const D3=addDays(D,3);await t.page.goto(page0+"?lang=en&pa_debug=1&pa_speed=2&pa_date="+D3,{waitUntil:"load"});await t.page.waitForTimeout(400);
+     const c5=await card(t.page);const b=await finishOn(D3);
+     check("tide: a skipped date breaks the streak, which starts again at 1 (+5)",!c5.includes("Streak: 2")&&b.r?.paid===25&&b.s.streak===1&&b.c.includes("Streak: 1 day")&&!t.errors.length,JSON.stringify({paid:b.r?.paid,streak:b.s.streak,before:c5.slice(0,80),errors:t.errors}));
+     await t.ctx.close();}}
+   // 7. Hostile saved data.
+   {const bad=["lol",[1,2],null,7,{date:D0,ids:["__proto__","constructor","g0"],prog:{g0:"1e999",g1:-5,constructor:9,__proto__:{x:1}},done:"g0",streak:"Infinity",last:{},owed:-3},
+     {date:D0,ids:null,prog:null,done:[null,{},"g0"],streak:1e400,owed:"9e999"},{date:{toString:1},prog:[5],ids:"g0,g1"},{date:D0,ids:["g0","g0","g0"],prog:{g0:1e308},done:["g0","g0"],streak:2.7,last:"2026-12-20"}];
+    let ok=true,detail="";
+    for(const x of bad){const t=await newPage({save:seed3({tide:x}),query:"&pa_date="+D0});const c=await card(t.page);await t.page.click("#dailyBtn");await t.page.waitForTimeout(150);const s=await tstate(t.page),sv=await t.saved();
+     const good=s&&s.date===D0&&s.ids.length===3&&new Set(s.ids).size===3&&Object.values(s.prog).every(v=>Number.isFinite(v)&&v>=0)&&Number.isFinite(s.streak)&&Number.isFinite(sv.shells)&&c.includes("Keeper")&&!t.errors.length;
+     if(!good){ok=false;detail+=JSON.stringify(x)+" -> "+JSON.stringify(s)+" "+t.errors.join(";")+" | ";}await t.ctx.close();}
+    check("tide: a hostile save.x.tide loads without errors and is cleaned",ok,detail.slice(0,400));}
+  }catch(e){check("tide: section ran without throwing",false,String(e).slice(0,300));}
+ }
  // ---- end feature: tide ----
 }finally{await browser.close();}
 const failed=results.filter(r=>!r.ok);
