@@ -139,10 +139,10 @@ export function applyRule(notes,rule,index,rng=Math.random){
 // window x1..1.25 wider timing; pace .9..1.1 (<1 slower beat); forgive 0..2 misses that do no harm; showKeys 0..3 (at tiers 2-3 the
 // first n phrases keep their called keys on the dots while you answer); chordMul 1..1.5; catHp 0..20 extra HP; chordHeal 0..5 HP per chord; crackShield 0..2 cracked
 // notes that do no harm; duet 0..2 (Luna answers the first note(s) of every phrase herself); duetEnd 0..2 (the same, but only
-// once the foe is down to its last quarter: Luna joins for the closing phrase). Missing or unknown edges change nothing.
+// from the phrase that can end the fight: Luna joins for the closing phrase). Missing or unknown edges change nothing.
 export const NO_EDGE=Object.freeze({window:1,pace:1,forgive:0,showKeys:0,duet:0,duetEnd:0,chordMul:1,catHp:0,chordHeal:0,crackShield:0});
-// duetEnd: Luna joins when a phrase starts with the foe at or under this share of its HP (about one phrase's damage on B-03).
-export const DUET_END_AT=.25;
+// duetEnd: the most one phrase deals played clean (every real note Perfect, then the chord with the edges' chordMul).
+export const phraseMax=(s,notes)=>notes.filter(x=>x.kind==="note").length*DMG.perfect+Math.round(DMG.chord*(s.edge?.chordMul||1));
 export const LUNA_JOINS=Object.freeze(["这一仗，我们两个一起扛","This fight, we carry together"]);
 const clampN=(v,lo,hi,d)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):d;};
 const pairOf=p=>Array.isArray(p)&&p.length>=2&&typeof p[0]==="string"&&typeof p[1]==="string"?[p[0],p[1]]:null;
@@ -301,7 +301,9 @@ function newPhrase(s,t0){
  if(reverse){const at=[];for(let i=0;i<n;i++)if(notes[i].kind==="note"&&notes[n-1-i].rail!==notes[i].rail)at.push(i);
   if(at.length){const i=at[Math.floor(s.rng()*at.length)];reflect={i,rail:notes[n-1-i].rail};}}
  // duetEnd: from the first phrase that starts with the foe in its last quarter, Luna answers too ("This fight, we carry together").
- const late=!(s.edge?.duet|0)&&(s.edge?.duetEnd|0)>0&&s.foeHp<=s.foeMax*DUET_END_AT,joins=late&&!s.lunaJoined;if(late)s.lunaJoined=true;
+ // duetEnd: Luna joins on the phrase that can end the fight (the foe's HP is at most what this phrase deals played clean:
+ // every real note Perfect plus the chord), and once she has joined she stays.
+ const late=!(s.edge?.duet|0)&&(s.edge?.duetEnd|0)>0&&(s.lunaJoined||s.foeHp<=phraseMax(s,notes)),joins=late&&!s.lunaJoined;if(late)s.lunaJoined=true;
  const luna=realAt(notes,0).slice(0,duetCount(n,late?s.edge.duetEnd|0:s.edge?.duet|0)).filter((i,k)=>i===k);  // only a leading run
  const fakes=notes.map((x,i)=>x.kind==="fake"?i:-1).filter(i=>i>=0);
  const echo=s.tier>=1&&fakes.length?{rail:notes[fakes[fakes.length-1]].rail,done:false,ok:null}:null;

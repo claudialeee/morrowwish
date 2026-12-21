@@ -162,8 +162,9 @@ export const STORY_EDGES=Object.freeze({
  // The Memory Devourer: what you told Luna at the gates (B-01) is the plan you fight it with.
  "finale:B-03":Object.freeze([
   E("finale:B-01","stop","b01-stop",["二重唱","Duet"],["二重唱：你先让暮铃停下听你说 · 她的铃先答每句开头，噬忆兽更弱","Duet — you made Luna stop and listen: her bell opens each phrase; the Devourer is weaker"],{duet:2},null,.875),
-  // "This time, I choose": the standard duel, chords +20%, and Luna joins only for the closing phrase (ring-back duetEnd).
-  E("finale:B-01","challenge","b01-challenge",["你自己选的路","Your own choice"],["你自己选的路：你说「这次我自己选」 · 和弦伤害 +20%；最后一句暮铃才加入","Your own choice — \u201cThis time, I choose\u201d: chords +20%; Luna joins only for the last phrase"],{chordMul:1.2,duetEnd:2},["你自己选：和弦 +20%","Your choice: chord +20%"])
+  // "This time, I choose": the standard duel, chords +20%, and Luna joins on the phrase that can end the fight (ring-back
+  // duetEnd: the foe is within one clean phrase of falling); if that phrase does not finish it, she stays to the end.
+  E("finale:B-01","challenge","b01-challenge",["你自己选的路","Your own choice"],["你自己选的路：你说「这次我自己选」 · 和弦伤害 +20%；到最后一句暮铃才加入","Your own choice — \u201cThis time, I choose\u201d: chords +20%; Luna joins for the final phrase"],{chordMul:1.2,duetEnd:2},["你自己选：和弦 +20%","Your choice: chord +20%"])
  ])
 });
 // The story's choices for this save: the live story runtime (its snapshot has old-save fixes applied) when it reads this

@@ -328,11 +328,12 @@ await check('A skipped guardian rates 0 bells in the real regional-combat bellRa
  assert.equal(rate({regionalCombat:{echo:{eligible:10,hits:6}},team:team(true)},'forest').count,2);
  assert.equal(rate({regionalCombat:{echo:{eligible:10,hits:2}},team:team(true)},'forest').count,1);
  assert.equal(rate({regionalCombat:{},team:team()},'forest').count,2);assert.equal(calls.g,5);
+ assert.ok(src.includes('if(f.bossId==="tidecave"&&!f.trial&&!f.bells.skipped){if(grantMemory("first-bell"))'),'a skipped Tidecave earns no first-bell memory or bonus chimes');
 });
 await check('B-01 "This time, I choose": B-03 keeps chords +20% and Luna joins only for the last phrase; "stop" keeps the full duet.',()=>{
  const S={resonance:{choices:{'finale:B-01':'challenge'}}};const p=D.planDuel({resonanceFinale:{id:'finale:B-03'},enemies:[{}]},S);
  const ed=p.edges.find(x=>x.id==='b01-challenge');assert.deepEqual(ed.fx,{chordMul:1.2,duetEnd:2});assert.equal(p.foe.hp,480);
- assert.match(ed.text[1],/chords \+20%; Luna joins only for the last phrase$/);assert.match(ed.text[0],/最后一句暮铃才加入$/);
+ assert.match(ed.text[1],/chords \+20%; Luna joins for the final phrase$/);assert.match(ed.text[0],/到最后一句暮铃才加入$/);
  const q=D.planDuel({resonanceFinale:{id:'finale:B-03'},enemies:[{}]},{resonance:{choices:{'finale:B-01':'stop'}}});assert.deepEqual(q.edges.find(x=>x.id==='b01-stop').fx,{duet:2});
 });
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{

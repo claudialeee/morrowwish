@@ -575,10 +575,16 @@ check('B-03 "This time, I choose" (duetEnd): Luna answers only once the foe is i
  assert.equal(R.duelEdge([edge]).duetEnd,2);assert.equal(R.duelEdge([{id:'x',label:['a','b'],text:['a','b'],fx:{duetEnd:9}}]).duetEnd,2,'clamped');
  const {s,log}=play({tier:3,seed:4,foeHp:480,maxMs:400000,edges:[edge]});
  assert.ok(s.win,'won');const ph=log.filter(e=>e.type==='phrase');
- const withLuna=ph.filter(e=>e.luna);assert.ok(withLuna.length>=1,'Luna joins');assert.ok(withLuna.length<ph.length/2,'only near the end: '+withLuna.length+' of '+ph.length);
+ const withLuna=ph.filter(e=>e.luna);assert.equal(withLuna.length,1,'a clean player: Luna answers only the final phrase ('+withLuna.length+' of '+ph.length+')');assert.equal(ph[ph.length-1].luna?.length>0,true,'it is the last one');
  const first=ph.findIndex(e=>e.luna);assert.ok(ph.slice(first).every(e=>e.luna),'once she joins she stays');assert.equal(ph.filter(e=>e.lunaJoins).length,1,'she joins once');
  const joinEv=log.filter(e=>e.type==='edge'&&e.effect==='duetEnd');assert.equal(joinEv.length,1);assert.equal(R.edgeCue(joinEv[0],[edge],false),'This fight, we carry together');assert.equal(R.edgeCue(joinEv[0],[edge],true),'这一仗，我们两个一起扛');
  const chord=log.find(e=>e.type==='edge'&&e.effect==='chordMul');assert.ok(chord,'chords +20% still fire');assert.equal(R.edgeCue(chord,[edge],false),'Your choice: chord +20%');
+ // she joins only when this phrase can end it, and once in she stays even if the foe heals back up
+ {const d=R.createDuel({tier:3,seed:7,now:0,foeHp:480,edges:[edge]});let t=0;const phs=[];
+  const next=()=>{const i=d.index;while(d.index===i){for(const e of R.tick(d,t+=8))if(e.type==='phrase')phs.push(e);if(d.phrase&&d.phrase.index===i+1)break;}};
+  next();assert.ok(!phs[0].luna,'full HP: no Luna');d.phrase=null;d.nextT0=t;d.foeHp=R.phraseMax(d,[{kind:'note'},{kind:'note'},{kind:'note'}]);
+  next();assert.ok(phs[1].luna&&phs[1].lunaJoins,'within one phrase of falling: she joins');d.phrase=null;d.nextT0=t;d.foeHp=480;
+  next();assert.ok(phs[2].luna&&!phs[2].lunaJoins,'healed back up: she stays, and joins only once');}
  // the stop path: Luna from the first phrase
  const stop={id:'b01-stop',label:['二重唱','Duet'],text:['t','t'],fx:{duet:2}};const d=play({tier:3,seed:4,foeHp:420,maxMs:400000,edges:[stop]});
  const dp=d.log.filter(e=>e.type==='phrase');assert.ok(dp.every(e=>e.luna),'stop: every phrase is a duet');assert.equal(dp.filter(e=>e.lunaJoins).length,0);
