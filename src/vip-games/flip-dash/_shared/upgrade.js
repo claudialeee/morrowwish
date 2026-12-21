@@ -52,6 +52,15 @@ window.addEventListener("keydown",e=>{if(!running&&!extras.hidden&&(e.key===" "|
 over.addEventListener("pointerdown",e=>{if(!running&&!extras.hidden&&e.target===over)replay.click();});
 if(!first)localStorage.setItem("lab-first-"+id,dt);else if(first!==dt){const days=Math.round((Date.parse(dt)-Date.parse(first))/86400000);if(days===1&&!localStorage.getItem("lab-day1-"+id)){localStorage.setItem("lab-day1-"+id,"yes");event("day1_return");}event("return_visit");}
 if(beat)event("friend_challenge_open");
+// VIP gravity core (levels): runner colour schemes, every colour taken from the public Flip Dash art
+// (public/upgrade.js): the public runner, the gold star, the pink block and the upright lane/status palette.
+// need = total stars (best per level, all levels) that unlock the scheme. glowP is the upright glow colour (the public
+// upright runner glow is the 55-alpha cyan).
+const FDGRAVITY_SKINS=[
+ {id:"default",name:{en:"CYAN",cn:"青色"},body:"#70fff0",glow:"#4ce8fd66",glowP:"#4ce8fd55",eye:"#142c51",trail:"#65d9ff",need:0},
+ {id:"gold",name:{en:"GOLD",cn:"金色"},body:"#ffce65",glow:"#ffe88a44",glowP:"#ffe88a44",eye:"#4c163d",trail:"#fff1ae",need:10},
+ {id:"pink",name:{en:"PINK",cn:"粉色"},body:"#fe7297",glow:"#fb648850",glowP:"#fb648845",eye:"#4c163d",trail:"#ffb6c8",need:22},
+ {id:"lilac",name:{en:"LILAC",cn:"淡紫"},body:"#ffffff",glow:"#cbb7df66",glowP:"#cbb7df66",eye:"#352c63",trail:"#e0faff",need:36}];
 G["flip-dash"]=()=>{
 // VIP sectors: seeded, escalating patterns scheduled by the time they reach the player.
 // Every required flip is at least MIN_GAP after the previous one; no block passes during a laser.
@@ -253,15 +262,6 @@ draw(){
   txt(SW/2,by+4,s.name,36,"#ffffff");txt(SW/2,by+40,L("BONUS +","奖励 +")+banner.bonus,16,"#cfe9ff");}c.globalAlpha=1;}
 }
 };};
-// VIP gravity core (levels): runner colour schemes, every colour taken from the public Flip Dash art
-// (public/upgrade.js): the public runner, the gold star, the pink block and the upright lane/status palette.
-// need = total stars (best per level, all levels) that unlock the scheme. glowP is the upright glow (public draws
-// the upright runner glow at 55 alpha).
-const FDGRAVITY_SKINS=[
- {id:"default",name:{en:"CYAN",cn:"青色"},body:"#70fff0",glow:"#4ce8fd66",glowP:"#4ce8fd55",eye:"#142c51",trail:"#65d9ff",need:0},
- {id:"gold",name:{en:"GOLD",cn:"金色"},body:"#ffce65",glow:"#ffe88a44",glowP:"#ffe88a44",eye:"#4c163d",trail:"#fff1ae",need:10},
- {id:"pink",name:{en:"PINK",cn:"粉色"},body:"#fe7297",glow:"#fb648850",glowP:"#fb648845",eye:"#4c163d",trail:"#ffb6c8",need:22},
- {id:"lilac",name:{en:"LILAC",cn:"淡紫"},body:"#ffffff",glow:"#cbb7df66",glowP:"#cbb7df66",eye:"#352c63",trail:"#e0faff",need:36}];
 G["flip-dash-levels"]=()=>{
 // True gravity flip over hand-made levels (window.FD_LEVELS, vip-levels.js). The runner falls toward the floor or
 // the ceiling; a tap flips gravity. Physics run in fixed 1/60 s steps through a pure step() that
@@ -410,7 +410,7 @@ window.__flipDashLevels={get state(){if(!S)return null;const RX=PX+S.dist,view=[
    if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
    else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
   return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
-   shieldTouched:S.shieldTouched,shield:S.shield,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,
+   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,
    ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,objectsView:view};},
  skins:FDGRAVITY_SKINS,levels,demo:DEMO,
  // The pure simulation, for the solver and tests (scripts/check-flip-dash-levels.mjs).
@@ -450,7 +450,7 @@ draw(){
  for(const b of W.boosts){if(!on(b.x,b.w))continue;
   for(let x=b.x;x<b.x+b.w-20;x+=60){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);line(X1,Y,X1,Y-40,"#85e9ff35",4);line(X2,Y,X2,Y-40,"#85e9ff35",4);}
    else{const s=sxOf(x);line(s,97,s+40,97,"#85e9ff35",4);line(s,450,s+40,450,"#85e9ff35",4);}}
-  const [bx,by]=at(b.x+b.w/2,P?268:112);if(!P||by>130&&by<880)txt(bx,by,L("BOOST","加速"),16,"#e0faff");}
+  const [bx,by]=at(b.x+b.w/2,P?268:112);if(!P||by>130&&by<830)txt(bx,by,L("BOOST","加速"),16,"#e0faff");}
  // Platforms: a public rail segment (moving ones bob up and down).
  for(const p of W.plats){if(!on(p.x,p.w))continue;const yc=platY(p,sec);
   if(P){const [X,Y]=at(p.x,yc);box(X-PH,Y-p.w,15,p.w,"#79ecff",6);}else box(sxOf(p.x),yc-PH,p.w,15,"#79ecff",6);}
@@ -470,18 +470,19 @@ draw(){
  for(let i=0;i<W.stars.length;i++){const s=W.stars[i];if(S.sg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);if(P){glow(x,y,32,"#ffe88a44");circ(x,y,15,"#ffce65");}else{glow(x,y,34,"#ffe88a44");circ(x,y,14,"#ffce65");}txt(x,y,"✧",24,"#fff");}
  for(let i=0;i<W.shields.length;i++){const s=W.shields[i];if(S.hg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);glow(x,y,40,"#8fe3ff55");c.lineWidth=4;c.strokeStyle="#bff2ff";c.beginPath();c.arc(x,y,17,0,TAU);c.stroke();circ(x,y,9,"#8fe3ff");}
  // Teaching lines and the finish, text that scrolls with the course (kept off the HUD rows).
- for(const o of W.texts){if(!on(o.x))continue;const [x,y]=P?[270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];if(!P||y>130&&y<880)txt(x,y,L(o.en,o.cn),20,"#e0faff");}
+ for(const o of W.texts){if(!on(o.x))continue;const [x,y]=P?[270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];if(!P||y>130&&y<830)txt(x,y,L(o.en,o.cn),20,"#e0faff");}
  {const fx=W.length+PX;if(on(fx)){const s=sxOf(fx);
-  for(let y=104;y<432;y+=64){if(P){const X=mapX(y);line(X,960-s,X+35,960-s,"#85e9ff35",4);}else line(s,y,s,y+40,"#85e9ff35",4);}
-  const [x,y]=P?[270,960-s-30]:[s,268];if(!P||y>130&&y<880)txt(x,y,L("FINISH","终点"),24,"#e0faff");}}
+  for(let y=104;y<432;y+=64){if(P){const X=mapX(y);line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}
+  const [x,y]=P?[270,960-s-30]:[s,268];if(!P||y>130&&y<830)txt(x,y,L("FINISH","终点"),24,"#e0faff");}}
  // Runner and trail: the public template in the chosen colours.
  const [px,pyS]=P?[mapX(S.y),750]:[PX,S.y];
  if(P){glow(px,pyS,73,sk.glowP);circ(px,pyS,22,sk.body);circ(px+8,pyS-5,5,sk.eye);for(let i=0;i<3;i++)circ(px-28-i*15,pyS+(i%2?5:-5),4.5-i,sk.trail);}
  else{glow(PX,pyS,78,sk.glow);circ(PX,pyS,22,sk.body);circ(PX+7,pyS-6,5,sk.eye);for(let i=0;i<4;i++)circ(PX-45-i*14,pyS+(i%2?5:-5),5-i,sk.trail);}
  if(S.shield||S.invuln>0){c.lineWidth=3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
  // The public status line, in its public slot.
- if(P)txt(270,46,sec<6?"TAP TO FLIP GRAVITY":"KEEP MOVING",19,"#f2eaff");
- else txt(480,36,sec<6?"TAP TO FLIP GRAVITY":"KEEP MOVING",20,"#e0faff");
+ const stLine=sec<6?L("TAP TO FLIP GRAVITY","点击翻转重力"):L("KEEP MOVING","继续前进");
+ if(P)txt(270,46,stLine,19,"#f2eaff");
+ else txt(480,36,stLine,20,"#e0faff");
  // HUD, text and the classic HUD bar only, clear of the status line and the ghost label. Sideways: stars and time
  // at the top right, level + progress at the bottom centre, boss meter bottom left, notices bottom right. Upright:
  // stars top left, time top right, then level, bar and boss meter in three separate rows under the lanes.

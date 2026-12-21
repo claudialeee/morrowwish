@@ -22,12 +22,22 @@ import fs from 'node:fs';
 export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels'];
 export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
  cleared stars got total shieldTouched boss speed boost timeLimit length objects plat wall block star laser from w dy
- period y0 y1 on off phase body glow eye trail need starsGot starsTotal time`;
+ period y0 y1 on off phase body glow eye trail need starsGot starsTotal time
+ Array BLOCK_H BLOCK_W BOOST_T CEIL DEMO EDGE FLIPK FLOOR GRAV HIT HXe INVULN LHIT MX MY Number PH PXP R RX S
+ SHIELD_R STAR_R String T VMAX W X X0 X1 X2 Y Y0 Yb acc all ba bd bl boostT boosts bosses bot0 bot1 break bx
+ byX c0 c1 clone demo dist effects ended ev f find flip flipNow fresh fromAbove fromBelow fx gates glowP gp
+ ground hg hi hurt hypot idx isArray isFinite join laserPhase lastIdx lastWant levels limit list lo lower lv
+ mapX maxW mid nameLine nameOf next num pct pending ph platY plats prep prevY rectGap say sg sim sk slice sort
+ stars3 starsOf step sxOf t0 t1 tStr texts toast top0 top1 u view want x0 x1 yc stLine`;
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
+// The levels status line, drawn in the public status slot (same place and style as the public status line).
+export const STATUS_TEXTS=['TAP TO FLIP GRAVITY','KEEP MOVING','点击翻转重力','继续前进'];
 export const LEVELS_TEXT_STYLES=['20#e0faff','17#f2eaff','18#f2eaff','19#f2eaff','26#ffe38a','26#9ff8ff','26#d8d2f0','20#fff4b8',
  '21#9ff8ff','18#ffd0dc','17#ffb2c4','20#bff2ff','22#bff2ff','19#ffe38a','24#9ff8ff','21#ffb6c8','17#ffe38a','16#ffe38a',
- '17#d8d2f0','16#d8d2f0','17#9ff8ff','16#9ff8ff','20#ffe38a','36#ffffff','30#ffffff','16#cfe9ff','15#ffe38a','17#ffffffcc','22#ffffffa8'];
+ '17#d8d2f0','16#d8d2f0','17#9ff8ff','16#9ff8ff','20#ffe38a','36#ffffff','30#ffffff','16#cfe9ff','15#ffe38a','17#ffffffcc','22#ffffffa8',
+ // Levels HUD (reviewed at merge): boost label, time, boss meter, notices, star count, FINISH.
+ '16#e0faff','16#f2eaff','16#ffb6c8','17#bff2ff','17#ffb6c8','18#bff2ff','18#ffb6c8','20#ffce65','22#ffce65','24#e0faff'];
 // Text content: the classic VIP text alphabet plus "/" and the star glyphs ★☆ (stars are text).
 const TEXT=/^[A-Za-z0-9 \u4e00-\u9fff\u3001-\u3003\u300c\u300d\uff01\uff08\uff09\uff0c\uff1a\uff1f·!?+=\-:.,'()×→「」%\/★☆]+$/;
 // The colours of the reviewed #304 pieces (laser, shield, HUD bar, #304 text and bursts), which public does not draw.
@@ -66,7 +76,7 @@ export function runLevelsPass(d){
   if(!s||typeof s.id!=='string'||ids.has(s.id))fail('FDGRAVITY_SKINS: '+tag+' needs a unique string id');ids.add(s&&s.id);
   if(!s?.name||typeof s.name.en!=='string'||typeof s.name.cn!=='string'||!s.name.en||!s.name.cn)fail('FDGRAVITY_SKINS: '+tag+' needs name {en,cn}');
   if(typeof s?.need!=='number'||!(s.need>=0))fail('FDGRAVITY_SKINS: '+tag+' needs a star count need >= 0');
-  for(const k of ['body','glow','eye','trail'])if(!isPub(s?.[k]))fail('FDGRAVITY_SKINS: '+tag+' '+k+' colour '+JSON.stringify(s?.[k])+' does not occur in public/upgrade.js or public/game.js');}
+  for(const k of ['body','glow','eye','trail',...(s&&'glowP' in s?['glowP']:[])])if(!isPub(s?.[k]))fail('FDGRAVITY_SKINS: '+tag+' '+k+' colour '+JSON.stringify(s?.[k])+' does not occur in public/upgrade.js or public/game.js');}
  const def=skins.find(s=>s&&Object.keys(PUBLIC_SKIN).every(k=>s[k]===PUBLIC_SKIN[k]));
  if(!def)fail('FDGRAVITY_SKINS has no skin with exactly the public runner colours '+JSON.stringify(PUBLIC_SKIN));
 
@@ -137,7 +147,7 @@ export function runLevelsPass(d){
   // Laser and shield pieces drawn on the canvas need such an object in state.objectsView (when the engine offers it).
   const objs=Array.isArray(s.objectsView)?s.objectsView:null,SW=P?540:960,SH=P?960:540;
   const inView=(t,c)=>!objs||objs.some(o=>o&&o.t===t)||c.args[0]>SW+100||c.args[1]>SH+100||c.args[0]+(c.fn==='box'?c.args[2]:0)<-100||c.args[1]+(c.fn==='box'?c.args[3]:0)<-100;
-  const glows=[cur.skin.glow,...(P&&cur.skin===def?[T[true].player[2]]:[])],groups=[],inGroup=new Set();
+  const glows=[cur.skin.glow,...(P&&cur.skin===def?[T[true].player[2]]:[]),...(P&&isPub(cur.skin.glowP)?[cur.skin.glowP]:[])],groups=[],inGroup=new Set();
   for(let i=bd.length;i<vlog.length;i++){const k=lead(P,vlog[i],glows);if(!k)continue;const grp=vlog.slice(i,i+len(P,k)),a=[grp[0].args[0],grp[0].args[1]];
    const sig=grp.map(c=>rel(c,a[0],a[1])).join('|'),want=k==='runner'?runnerSig(P,cur.skin,grp[0].args[3]):tpl[P][k].join('|');
    if(sig!==want)fail(where+' levels '+k+' differs from the public template'+(k==='runner'?' in skin '+cur.skin.id:'')+': '+sig.replaceAll('|',' ')+'  vs '+want.replaceAll('|',' '));
@@ -172,7 +182,10 @@ export function runLevelsPass(d){
     ['text',()=>{if(c.fn!=='txt'||typeof c.args[2]!=='string'||!TEXT.test(c.args[2])||c.args[2]==='!'||!(A>0&&A<=1))return false;
      const st=c.args[3]+c.args[4];if(!LEVELS_TEXT_STYLES.includes(st)){out.unknownStyles.add(st);fail(where+' levels text style '+st+' is not reviewed (LEVELS_TEXT_STYLES): '+JSON.stringify(c.args[2]));return true;}
      if(lang==='zh'?/[A-Za-z]{3,}/.test(c.args[2]):/[\u3000-\u9fff\uff00-\uffef]/.test(c.args[2]))fail(where+' levels text is not in the run language ('+lang+'): '+JSON.stringify(c.args[2]));
-     sum.styles.add(st);added.push(boxOf(c));return true;}]];
+     // The status line itself, in the public status slot and style, with a reviewed text: it is the slot, not an overlap.
+     const slot=P?c.args[0]===270&&c.args[1]===46&&st==='19#f2eaff':c.args[0]===480&&c.args[1]===36&&st==='20#e0faff';
+     if(slot&&!STATUS_TEXTS.includes(c.args[2]))fail(where+' levels status line text is not reviewed (STATUS_TEXTS): '+JSON.stringify(c.args[2]));
+     sum.styles.add(st);if(!slot)added.push(boxOf(c));return true;}]];
    const k=K.find(([,f])=>f());
    if(!k)fail(where+' levels factory draws something that is neither a public template nor an allowed piece: '+JSON.stringify([c.fn,c.args.map(a=>typeof a==='number'?+a.toFixed(1):a),c.alpha]).replace(/-?\d+\.\d+/g,'#'));
    else sum.pieces.add(k[0]);});
