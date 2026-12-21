@@ -35,11 +35,11 @@ const fur=[["#f5b46d","#ce8952","#fff1cc",0],["#f5eeec","#c5a8a6","#fff",3],["#5
 //   wakes them.   Library of Secrets: creaky floorboards (the classic amber tiles) are heard every time.
 // Day 2 replays the four with a warier owner (DAY2) running the route backwards. Faces are degrees (0 = +x, 90 = +y).
 const LAYOUTS=[
- {room:1,twist:"",placeEn:"kitchen",placeZh:"厨房",chores:[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}],
+ {room:1,twist:"",placeEn:"kitchen",placeZh:"厨房",easy:{riseSit:0,evidenceMul:1,grace:.9},chores:[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}],
   shelf:[[3,3],[4,3],[6,4],[2,1]],floor:[[8,0],[4,6]]},
- {room:2,twist:"vacuum",placeEn:"laundry",placeZh:"洗衣房",chores:[{x:6,y:5,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:180},{x:6,y:0,dwell:2.5,face:180},{x:1,y:2,dwell:2,face:90},{x:2,y:5,dwell:2,face:0}],
+ {room:2,twist:"vacuum",placeEn:"laundry",placeZh:"洗衣房",easy:{riseSit:8,evidenceMul:1,grace:.9,stars:[1800,3000,4400]},chores:[{x:6,y:5,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:180},{x:6,y:0,dwell:2.5,face:180},{x:1,y:2,dwell:2,face:90},{x:2,y:5,dwell:2,face:0}],
   shelf:[[2,3],[4,3],[4,1],[7,4]],floor:[[9,0],[0,4]]},
- {room:3,twist:"nap",placeEn:"bedroom",placeZh:"卧室",nap0:3.5,chores:[{x:8,y:2,dwell:2,face:180},{x:7,y:6,dwell:2,face:180},{x:1,y:5,dwell:2,face:270},{x:4,y:0,dwell:2,face:0},{x:5,y:2,dwell:8,face:270,nap:true}],
+ {room:3,twist:"nap",placeEn:"bedroom",placeZh:"卧室",intro:"evidence",nap0:3.5,chores:[{x:8,y:2,dwell:2,face:180},{x:7,y:6,dwell:2,face:180},{x:1,y:5,dwell:2,face:270},{x:4,y:0,dwell:2,face:0},{x:5,y:2,dwell:8,face:270,nap:true}],
   shelf:[[5,1],[2,2],[5,3],[6,3]],floor:[[0,0],[9,4]]},
  {room:4,twist:"creak",placeEn:"library",placeZh:"图书馆",chores:[{x:8,y:1,dwell:2.5,face:180},{x:4,y:2,dwell:2,face:90},{x:1,y:4,dwell:2,face:0},{x:5,y:6,dwell:2,face:0},{x:8,y:5,dwell:2,face:270}],
   shelf:[[3,1],[3,2],[3,4],[6,4]],floor:[[0,6],[9,0]],creak:[[2,1],[4,3],[5,5],[8,2]]}
@@ -52,7 +52,11 @@ function backwards(l){const r=ROOMS[l.room].rows,cy=r.findIndex(row=>row.include
 // reversed route, was the hardest room of the run (planning bots escaped 6 of 63 runs, against 29 on Day 1 and 7 in the
 // finale). There the owner, busy with the vacuum, stares a little less (doubt 1.3, not 1.4): 14 of 63, level with Day 2 Kitchen.
 const DAY2_TUNE={vacuum:{doubt:1.3}};
-const STAGES=[...LAYOUTS.map(l=>({...l,day:1})),...LAYOUTS.map(l=>({...l,day:2,chores:backwards(l),tune:DAY2_TUNE[l.twist]||null}))];
+// Day 1's first two rooms teach the game, so doing what it teaches wins there (Q2 fix 1): in the Kitchen a cat seen sitting
+// still raises no suspicion and breakage is no evidence; in the Laundry sitting seen rises at about half the rate, evidence is
+// still off and the flap bar is lower (1200 points, not 1600). Both give 0.9 s to let go, so a 700 ms reaction gets away.
+// The evidence rule (sitting next to fresh breakage rises 2x) starts in room 3 with its own coach line.
+const STAGES=[...LAYOUTS.map(l=>({...l,day:1,tune:l.easy||null})),...LAYOUTS.map(l=>({...l,day:2,chores:backwards(l),tune:DAY2_TUNE[l.twist]||null}))];
 const stageId=i=>(STAGES[i].day===2?"day2-room-":"room-")+STAGES[i].room;
 let STAGE=0,ROOM=1,CHORES=STAGES[0].chores,SHELF=STAGES[0].shelf,FLOOR_ITEMS=STAGES[0].floor,LEVEL=2;
 // Tuning (all of it wants a real playtest; see the report).
@@ -64,20 +68,20 @@ const STEP=1/60,DEG=Math.PI/180;
 const TX={
 en:{coach:"Drag to sneak · Let go to act innocent",goal:"3 fish + {pts} points open the cat flap",
  hint_vacuum:"The vacuum's hum hides a crash next to it. Don't bump it!",hint_nap:"The owner is napping. A crash, or brushing past, wakes them.",
- hint_creak:"Creaky boards (~) are heard every time. Find a silent route.",hintDay2:"Day 2: the owner is warier and quicker, and runs the route backwards.",innocent:"innocent",holdStill:"Hold still…",letGo:"Let go!",inTheAct:"Caught in the act!",strike:"Once more and you're caught!",evidence:"Right next to the mess!",score:"Score",suspicion:"Suspicion",time:"Time",
+ hint_creak:"Creaky boards (~) are heard every time. Find a silent route.",hintDay2:"Day 2: the owner is warier and quicker, and runs the route backwards.",innocent:"innocent",holdStill:"Hold still…",letGo:"Let go!",inTheAct:"Caught in the act!",strike:"Once more and you're caught!",evidence:"Right next to the mess!",intro_evidence:"New: sitting next to something you just broke looks twice as guilty.",score:"Score",suspicion:"Suspicion",time:"Time",
  menu:"Menu",resume:"Resume",restart:"Restart room",classic:"Classic version",retry:"Retry",back:"← Morrow Wish",soundOn:"Sound: On",soundOff:"Sound: Off",
  rule1:"Drag, or use the arrow keys, to sneak.",rule2:"Seen? Let go within 0.6 s and keep still, or you're caught in the act.",rule3:"Steal 3 fish and make enough mischief for a star, then leave by the cat flap (×1.5) once the owner is calm. Take and break everything for a time bonus.",
- titleEscape:"Clean getaway!",titleSlip:"Out the cat flap!",titleBarely:"Got away… barely",flapLocked:"3 fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",flapScore:"Not enough mischief: {n} more points",goalFish:"Fish {n}/{need}",goalPts:"Need {n}",goalOpen:"Flap open",goalAria:"Cat flap: {t}",goalAriaPts:"Cat flap: {n} more points needed",flapTrust:"Caught in the act: act innocent in front of the owner first",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",tipMoving:"Tip: let go the moment the cone reaches you. Still moving 0.6 s after being seen is out.",tipSitting:"Tip: sitting in view still adds suspicion. Hide in the box, or wait out of the cone.",tipEvidence:"Tip: don't freeze next to something you just broke. Knock it, then slip away.",tipTime:"Tip: the clock starts at your first move. Leave by the flap before it runs out.",day:"Day {n}",next:"Next room",locked:"Locked",wake:"The owner woke up!",bump:"Bump! The vacuum",hummed:"The vacuum covered that",creak:"CREAK!",
+ titleEscape:"Clean getaway!",titleSlip:"Out the cat flap!",titleBarely:"Got away… barely",flapLocked:"3 fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",flapScore:"Not enough mischief: {n} more points",goalFish:"Fish {n}/{need}",goalPts:"Need {n}",goalOpen:"Flap open",goalAria:"Cat flap: {t}",goalAriaPts:"Cat flap: {n} more points needed",flapTrust:"Caught in the act: act innocent in front of the owner first",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",tipMoving:"Tip: let go the moment the cone reaches you. Still moving {g} s after being seen is out.",tipSitting:"Tip: sitting in view still adds suspicion. Hide in the box, or wait out of the cone.",tipEvidence:"Tip: don't freeze next to something you just broke. Knock it, then slip away.",tipTime:"Tip: the clock starts at your first move. Leave by the flap before it runs out.",day:"Day {n}",next:"Next room",locked:"Locked",wake:"The owner woke up!",bump:"Bump! The vacuum",hummed:"The vacuum covered that",creak:"CREAK!",
  board:"{room}. Drag to move the cat; let go to act innocent.",stars:"{n} of 3 stars",
  recapCaught:"Spotted {place} at {t} {state}",recapEscape:"Slipped out the cat flap at {t}: ({base} + {bonus} time bonus) × 1.5",recapTime:"Out of time: the owner is back. {broken} broken, {fish} fish taken. Leave by the flap before the clock runs out.",
  moving:"while moving",sitting:"while sitting still",middle:"in the middle of the {room}",nextTo:"next to the {n}",
  brokenVase:"broken vase",vase:"vase",fishN:"fish",box:"box",sofa:"sofa",counter:"counter",door:"cat flap"},
 zh:{coach:"拖动潜行 · 松手装无辜",goal:"3 条鱼 + {pts} 分打开猫门",
  hint_vacuum:"扫地机的嗡嗡声能盖住旁边的摔碎声。别撞到它！",hint_nap:"主人在打盹。东西摔碎或从身边擦过都会吵醒主人。",
- hint_creak:"嘎吱地板（~）每次踩到都会被听见。找条安静路线。",hintDay2:"第 2 天：主人更警觉、更快，家务路线也反过来了。",innocent:"无辜",holdStill:"别动…",letGo:"快松手！",inTheAct:"当场被抓！",strike:"再被抓现行一次就完了！",evidence:"就在案发现场旁边！",score:"得分",suspicion:"怀疑",time:"时间",
+ hint_creak:"嘎吱地板（~）每次踩到都会被听见。找条安静路线。",hintDay2:"第 2 天：主人更警觉、更快，家务路线也反过来了。",innocent:"无辜",holdStill:"别动…",letGo:"快松手！",inTheAct:"当场被抓！",strike:"再被抓现行一次就完了！",evidence:"就在案发现场旁边！",intro_evidence:"新规则：在刚打碎的东西旁边装乖，可疑度涨两倍快。",score:"得分",suspicion:"怀疑",time:"时间",
  menu:"菜单",resume:"继续",restart:"重新开始",classic:"经典版",retry:"再来一次",back:"← Morrow Wish 首页",soundOn:"音效：开",soundOff:"音效：关",
  rule1:"拖动或用方向键潜行。",rule2:"被看见？0.6 秒内松手并保持不动，否则当场被抓。",rule3:"偷 3 条鱼、捣乱到够一颗星，等主人不起疑时从猫门离开（×1.5）。全部偷光、打碎还有时间奖励。",
- titleEscape:"完美开溜！",titleSlip:"从猫门溜走！",titleBarely:"险险溜走…",flapLocked:"偷到 3 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",flapScore:"捣乱还不够：还差 {n} 分",goalFish:"鱼 {n}/{need}",goalPts:"差 {n} 分",goalOpen:"猫门开了",goalAria:"猫门：{t}",goalAriaPts:"猫门：还差 {n} 分",flapTrust:"刚被抓现行：先在主人面前装一次无辜",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",tipMoving:"提示：视野一扫到你就松手。被看见后 0.6 秒还在走动就出局。",tipSitting:"提示：在视野里坐着也会慢慢加怀疑。躲进纸箱，或在视野外等一等。",tipEvidence:"提示：别在刚打碎的东西旁边装乖。扒下去就赶紧溜。",tipTime:"提示：第一次移动时开始计时。在倒计时结束前从猫门离开。",day:"第 {n} 天",next:"下一个房间",locked:"未解锁",wake:"主人醒了！",bump:"砰！撞到扫地机",hummed:"扫地机的声音盖过去了",creak:"嘎吱！",
+ titleEscape:"完美开溜！",titleSlip:"从猫门溜走！",titleBarely:"险险溜走…",flapLocked:"偷到 3 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",flapScore:"捣乱还不够：还差 {n} 分",goalFish:"鱼 {n}/{need}",goalPts:"差 {n} 分",goalOpen:"猫门开了",goalAria:"猫门：{t}",goalAriaPts:"猫门：还差 {n} 分",flapTrust:"刚被抓现行：先在主人面前装一次无辜",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",tipMoving:"提示：视野一扫到你就松手。被看见后 {g} 秒还在走动就出局。",tipSitting:"提示：在视野里坐着也会慢慢加怀疑。躲进纸箱，或在视野外等一等。",tipEvidence:"提示：别在刚打碎的东西旁边装乖。扒下去就赶紧溜。",tipTime:"提示：第一次移动时开始计时。在倒计时结束前从猫门离开。",day:"第 {n} 天",next:"下一个房间",locked:"未解锁",wake:"主人醒了！",bump:"砰！撞到扫地机",hummed:"扫地机的声音盖过去了",creak:"嘎吱！",
  board:"{room}。拖动让小猫移动，松手装无辜。",stars:"{n} / 3 星",
  recapCaught:"{t} {place}被看见（{state}）",recapEscape:"{t} 从猫门溜走：（{base} + 时间奖励 {bonus}）× 1.5",recapTime:"时间到，主人回来了。打碎 {broken} 件，偷走 {fish} 条鱼。要在倒计时结束前从猫门离开。",
  moving:"正在走动",sitting:"正在装乖",middle:"在{room}中间",nextTo:"在{n}旁",
@@ -403,7 +407,7 @@ function update(dt){if(!s||s.done)return;
  // Sitting seen: suspicion rises during the doubt (CFG.evidenceMul times faster next to a broken item), then the owner
  // believes the cat until the next sighting. The evidence line shows only while that faster rise applies.
  if(seen){if(sit){const ev=nearEvidence(),wary=Math.min(CFG.waryMax,1+CFG.wary*Math.max(0,s.sightings-1));
-  const doubting=s.doubt<CFG.doubt;if(!doubting)s.trusted=true;if(doubting)s.susp+=CFG.riseSit*wary*(ev?CFG.evidenceMul:1)*dt;if(ev&&doubting&&!s.evidenceSaid){s.evidenceSaid=true;addPop(s.cat.x,s.cat.y-.6,tr("evidence"),"#ae3e60");s.events.push({type:"evidence",t:s.time})}if(!s.wasInnocent)audio("meow")}else if(s.pending===null)s.susp+=CFG.riseMove*dt}
+  const doubting=s.doubt<CFG.doubt;if(!doubting)s.trusted=true;if(doubting)s.susp+=CFG.riseSit*wary*(ev?CFG.evidenceMul:1)*dt;if(ev&&CFG.evidenceMul>1&&doubting&&!s.evidenceSaid){s.evidenceSaid=true;addPop(s.cat.x,s.cat.y-.6,tr("evidence"),"#ae3e60");s.events.push({type:"evidence",t:s.time})}if(!s.wasInnocent)audio("meow")}else if(s.pending===null)s.susp+=CFG.riseMove*dt}
  else s.susp=Math.max(0,s.susp-CFG.drain*dt);
  s.wasInnocent=sit;if(seen&&s.spot)s.spot.moving=!sit;
  if(s.susp>=100){s.susp=100;finish("caught");return}
@@ -492,7 +496,7 @@ function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalTex
  // Coach, until the first move only (then it fades, so it never covers the room in play): the goal, and the controls
  // in the first room, or the room's twist (Day 2: the warier owner) elsewhere.
  const coach=$("coach");if(coach){const txt=s.done?"":coachText();if(txt)setText("coach",txt);const off=!txt;if(hudCache.coachOff!==off){hudCache.coachOff=off;coach.classList?.toggle?.("off",off);coach.setAttribute?.("aria-hidden",String(off))}}}
-function coachText(){if(s.started)return "";const st=STAGES[STAGE];return tr("goal",{pts:clearBase()})+"\n"+tr(st.day===2?"hintDay2":st.twist?"hint_"+st.twist:"coach")}
+function coachText(){if(s.started)return "";const st=STAGES[STAGE];return tr("goal",{pts:clearBase()})+"\n"+tr(st.day===2?"hintDay2":st.twist?"hint_"+st.twist:"coach")+(st.day===1&&st.intro?"\n"+tr("intro_"+st.intro):"")}
 function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh-CN":"en";
  const set=(id,k)=>{const el=$(id);if(el)el.textContent=tr(k)};
  set("menuButtonLabel","menu");set("menuResume","resume");set("menuRestart","restart");set("menuClassic","classic");set("resultClassic","classic");
@@ -513,8 +517,8 @@ function fillResult(){const r=s.result;
  const st=$("resultStars");if(st){st.textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);st.setAttribute?.("aria-label",tr("stars",{n:r.stars}))}
  setText("resultRecap",recapText(r.recap));
  // A caught or out-of-time run gets one tip for next time.
- const tip=r.kind==="time"?"tipTime":r.kind!=="caught"?"":r.recap.moving||r.strikes>=CFG.strikes?"tipMoving":r.evidence?"tipEvidence":"tipSitting";
- const th=$("resultHint");if(th){th.hidden=!tip;setText("resultHint",tip?tr(tip):"")}
+ const tip=r.kind==="time"?"tipTime":r.kind!=="caught"?"":r.recap.moving||r.strikes>=CFG.strikes?"tipMoving":r.evidence&&CFG.evidenceMul>1?"tipEvidence":"tipSitting";
+ const th=$("resultHint");if(th){th.hidden=!tip;setText("resultHint",tip?tr(tip,{g:CFG.grace}):"")}
  const nx=$("nextResult");if(nx)nx.hidden=!(r.kind==="escape"&&STAGE+1<STAGES.length)}
 function showResult(){fillResult();const ov=$("overlay");if(ov)ov.hidden=false;setTimeout(()=>$("retryResult")?.focus?.(),0)}
 function setMenu(open){menuOpen=open;const m=$("gameMenu");if(m)m.hidden=!open;$("menuButton")?.setAttribute?.("aria-expanded",String(open));if(open){input.drag=null;input.keys.clear()}}

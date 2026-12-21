@@ -8,7 +8,10 @@ const source=fs.readFileSync(FILE,'utf8');
 new vm.Script(source,{filename:'act.js'});
 const SAVE='pawsibly-innocent-save-v1';
 const ALLOWED=new Set(['game_start','cat_fish','cat_vase','cat_caught','cat_level_won','game_complete','game_over','game_retry']);
-function boot({seed=null,lang='en',width=0,height=0,rect={left:0,top:0,width:840,height:588},storedLang='en',navLang='en-US'}={}){
+// Most checks test the base rules (rooms 3+) on the Kitchen board: rules:'base' undoes the Kitchen and Laundry easing
+// (Day 1 rooms 1-2, pinned by its own check). rules:'room' keeps the room's own tuning.
+const BASE_RULES={riseSit:15,evidenceMul:2,grace:.6,stars:[2400,3600,5000]};
+function boot({rules='base',seed=null,lang='en',width=0,height=0,rect={left:0,top:0,width:840,height:588},storedLang='en',navLang='en-US'}={}){
  const nop=()=>{},nodes=new Map(),listeners={},saved={},metrics=[],timers=[];
  if(seed)saved[SAVE]=JSON.stringify(seed);if(storedLang)saved['morrowwish.language']=storedLang;
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
@@ -22,7 +25,7 @@ function boot({seed=null,lang='en',width=0,height=0,rect={left:0,top:0,width:840
  vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:navLang},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
   localStorage:{getItem:key=>saved[key]??null,setItem:(key,value)=>saved[key]=value,removeItem:key=>delete saved[key]},
   requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:(fn,ms)=>timers.push({fn,ms}),clearTimeout:nop},{timeout:2500});
- const test=window.__PAWSIBLY_TEST__;
+ const test=window.__PAWSIBLY_TEST__;if(rules==='base'&&test.stage<=1)Object.assign(test.cfg,BASE_RULES);
  return {test,s:()=>test.getState(),nodes,listeners,saved,metrics,i18n,timers,el:id=>document.getElementById(id),
   setLang:l=>{current=l;listeners['morrowwish-language-change']({detail:{lang:l}})}};
 }
@@ -267,7 +270,7 @@ check('the goal is on screen in the opening, with the controls (first room) or t
  g.test.step(1);assert.match(coach.textContent,/^3 fish \+ 1600 points open the cat flap/,'before the first move');assert.equal(cls.has('off'),false);
  start(g);g.test.step(.1);assert.equal(cls.has('off'),true,'Kitchen: fades after the first move');
  const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
- h.test.step(.1);assert.equal(c2.textContent,'3 fish + 1600 points open the cat flap\nThe owner is napping. A crash, or brushing past, wakes them.');assert.equal(k.has('off'),false);
+ h.test.step(.1);assert.equal(c2.textContent,'3 fish + 1600 points open the cat flap\nThe owner is napping. A crash, or brushing past, wakes them.\nNew: sitting next to something you just broke looks twice as guilty.');assert.equal(k.has('off'),false);
  start(h);h.test.step(.1);assert.equal(k.has('off'),true,'then fades on the first move');
  const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/\nDay 2: the owner is warier/);
 });
@@ -294,13 +297,26 @@ check('HUD goal chip: shows fish n/3, then the points still missing, then "Flap 
  g.setLang('zh');g.test.step(1/60);assert.equal(el.textContent,'猫门开了');t.score=0;t.got=1;g.test.step(1/60);assert.equal(el.textContent,'鱼 1/3');
 });
 
+check('Day 1 rooms 1-2 are forgiving: Kitchen sitting seen and next to breakage adds nothing; Laundry rises slower, no evidence, flap bar 1200; both give 0.9 s',()=>{
+ const k=bootStage(0,{rules:'room'}),c=k.test.cfg;assert.equal(c.riseSit,0);assert.equal(c.evidenceMul,1);assert.equal(c.grace,.9);assert.deepEqual([...c.stars],[2400,3600,5000]);
+ const s=k.s();start(k);const it=s.items.find(i=>!i.shelf);it.state='broken';place(k,it.x+.5,it.y);pin(k,s.cat.x-2,s.cat.y,0);k.test.step(3);
+ assert.equal(s.seen,true);assert.equal(Math.round(s.susp),0,'Kitchen: frozen in view next to the mess for 3 s: no suspicion');assert.equal(s.pops.some(p=>p.text==='Right next to the mess!'),false);
+ const l=bootStage(1,{rules:'room'}),d=l.test.cfg;assert.equal(d.riseSit,8);assert.equal(d.evidenceMul,1);assert.equal(d.grace,.9);assert.deepEqual([...d.stars],[1800,3000,4400]);
+ l.test.step(.1);assert.match(l.nodes.get('coach').textContent,/^3 fish \+ 1200 points open the cat flap/);
+ // Moving in view past 0.9 s is still caught in the act; 0.7 s then still is not.
+ const m=bootStage(0,{rules:'room'}),u=m.s();start(m);pin(m,2.5,0.5,0);place(m,4.5,0.5);m.test.input.drag(6.5,0.5);m.test.step(.7);m.test.input.release();m.test.step(.5);assert.equal(u.strikes,0,'700 ms reaction: no strike');
+ const n=bootStage(0,{rules:'room'}),v=n.s();start(n);pin(n,2.5,0.5,0);place(n,4.5,0.5);n.test.input.drag(6.5,0.5);n.test.step(1);assert.equal(v.result?.kind,'caught','never letting go is still caught');
+ // Room 3 onwards: the base rules.
+ const b=bootStage(2,{rules:'room'}).test.cfg;assert.equal(b.riseSit,15);assert.equal(b.evidenceMul,2);assert.equal(b.grace,.6);
+});
+
 check('a caught or out-of-time card carries one tip (moving / sitting / next to the mess / the clock); an escape has none',()=>{
  const caught=(moving,ev)=>{const g=boot();const s=g.s();start(g);if(ev){const it=s.items.find(i=>!i.shelf);it.state='broken';place(g,it.x+.5,it.y)}else place(g,4.5,0.5);pin(g,s.cat.x-2,s.cat.y,0);
   if(moving)g.test.input.drag(s.cat.x+3,s.cat.y);s.susp=99.9;g.test.step(.6);assert.equal(s.result.kind,'caught');return g};
  const a=caught(true,false);assert.equal(a.nodes.get('resultHint').hidden,false);assert.match(a.nodes.get('resultHint').textContent,/^Tip: let go the moment/);
  // The tip matches the rule: one in-the-act (strikes 1) is out, after the grace; no "twice".
  assert.equal(a.test.cfg.strikes,1);assert.equal(a.nodes.get('resultHint').textContent,'Tip: let go the moment the cone reaches you. Still moving '+a.test.cfg.grace+' s after being seen is out.');
- assert.equal(a.test.strings.zh.tipMoving,'提示：视野一扫到你就松手。被看见后 '+a.test.cfg.grace+' 秒还在走动就出局。');
+ assert.equal(a.test.strings.zh.tipMoving,'提示：视野一扫到你就松手。被看见后 {g} 秒还在走动就出局。');
  assert.match(caught(false,false).nodes.get('resultHint').textContent,/sitting in view still adds suspicion/);
  assert.match(caught(false,true).nodes.get('resultHint').textContent,/next to something you just broke/);
  const z=caught(false,false);z.setLang('zh');assert.match(z.nodes.get('resultHint').textContent,/^提示：/);
