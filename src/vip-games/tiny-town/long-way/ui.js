@@ -75,7 +75,7 @@ const T={
   hint2:{en:'★ marks a moment you’ll catch. Happy? Tap Walk.',zh:'★ 是能撞见的小时刻。满意就点“出发”。'},
   hint3:{en:'Plan more while it’s light. Home by sunset makes a perfect day.',zh:'天还亮就再走走。日落前到家，就是完美的一天。'},
   // toasts
-  tCatch:{en:'★ {m}',zh:'★ {m}'},tFirst:{en:'new',zh:'新'},tMeet:{en:'🤝 You met {p}',zh:'🤝 遇见了{p}'},
+  tCatch:{en:'★ {m}',zh:'★ {m}'},hudLabel:{en:'Today',zh:'今天'},tWait:{en:'⏳ You wait {n} min for {m}',zh:'⏳ 等了{n}分钟，为了{m}'},tMissed:{en:'Missed: {m}',zh:'错过了：{m}'},tFirst:{en:'new',zh:'新'},tMeet:{en:'🤝 You met {p}',zh:'🤝 遇见了{p}'},
   tGear:{en:'{i} New: {g}',zh:'{i} 获得：{g}'},tZone:{en:'🗺️ {z} is open',zh:'🗺️ {z}开放了'},tReveal:{en:'🗺️ A hidden way opens',zh:'🗺️ 发现了一条隐藏的路'},
   tFavour:{en:'🎁 Tomorrow: {f}',zh:'🎁 明天：{f}'},tZoneTomorrow:{en:'🗺️ {z} opens tomorrow',zh:'🗺️ 明天开放：{z}'},today:{en:'today',zh:'今天'},
   previewNight:{en:'That runs too late to be out.',zh:'这样走就太晚了。'},
@@ -239,7 +239,7 @@ function hud(){
   const gear=gearNow().map(id=>{const g=gearById(id);return chip((g&&g.icon||'•')+' '+(g?tr(g.name):id)+(own.includes(id)?'':' · '+t('today')),'gear')}).join('');
   const fav=arr(S.favoursToday).map(id=>{const f=favourById(id);return f?chip((f.icon||'🎁')+' '+tr(f.name),'fav'):''}).join('');
   const night=now>(c.sunset||1200);
-  return '<section class="lw-hud'+(night?' night':'')+'" aria-label="HUD">'+
+  return '<section class="lw-hud'+(night?' night':'')+'" aria-label="'+esc(t('hudLabel'))+'">'+
     '<div class="lw-hud-main"><span class="lw-clock">'+esc(hm(now))+'</span><span class="lw-dayname">'+esc(fmt('day',{d:(c.dayIndex!=null?c.dayIndex:P.dayIndex)+1})+' · '+wdName(c.weekday!=null?c.weekday:P.dayIndex%7))+'</span>'+
     '<span class="lw-hud-btns">'+btn('journal',t('journal'))+btn('menu',t('menu'),'',' aria-label="'+esc(t('menuLabel'))+'"')+'</span></div>'+
     '<div class="lw-chips">'+chip(fmt('todayCount',{n:anim?anim.count:caughtIds().length}),'today')+chip(weatherLabel(c.weather))+chip(t('sunrise')+' '+hm(c.sunrise))+chip(t('sunset')+' '+hm(c.sunset),'sunset')+tides.map(x=>chip('🌊 '+x)).join('')+gear+fav+'</div></section>';
@@ -488,10 +488,12 @@ function doWalk(){
     anim=null;sfx('success');render();followWalker();
   };
   const announce=st=>{
+    if(st.waited){const w=arr(st.catches).map(id=>MOM[id]).filter(Boolean)[0];if(w)toast(fmt('tWait',{n:st.waited,m:mName(w)}))}
     st.catches.forEach(id=>{const m=MOM[id];if(m){toast(fmt('tCatch',{m:mName(m)})+(P.moments[id]===S.ctx.dayIndex&&isFirstToday(id)?' · '+t('tFirst'):''),'catch');sfx('combo')}});
     st.meets.forEach(id=>{const p=personById(id);if(p)toast(fmt('tMeet',{p:(p.icon||'')+' '+tr(p.name)}),'meet')});
     st.grants.forEach(g=>{const s=grantText(g);if(s)toast(s,'grant')});
     if(st.surprise)toast(surpriseText(st.surprise),'surprise');
+    arr(st.missed).forEach(id=>{const m=MOM[id];if(m)toast(fmt('tMissed',{m:mName(m)}),'warn')});
   };
   if(reduced()||!steps.length){steps.forEach(announce);finish();return}
   anim={count:before.caught,steps,i:-1,fog:before.fog,pos:before.pos,t:before.t,timer:null,finish,announce,delay:Math.max(120,Math.min(200,Math.round(3000/steps.length)))};

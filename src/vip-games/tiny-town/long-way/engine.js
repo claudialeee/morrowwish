@@ -251,7 +251,8 @@ var LongWayEngineApi = (function () {
     mc.hidden.forEach(function (sp) { if (Math.abs(sp.x - x) + Math.abs(sp.y - y) <= 2) hit.push(sp); });
     mc.hidden.forEach(function (sp) { if (hit.indexOf(sp) < 0 && hit.some(function (h) { return h.revealedBy && sameBy(h.revealedBy, sp.revealedBy); })) hit.push(sp); });
     hit.forEach(function (sp) { if (revealSpot(R, sp, res)) any = true; });
-    if (!any) { R.gained.push({ kind: 'reveal', x: x, y: y }); if (res) res.grants.push({ kind: 'reveal', x: x, y: y }); }
+    // A reveal is only announced (by revealSpot) when a hidden spot newly opens; lifting fog alone shows on the map.
+    return any;
   }
   function hiddenCheck(R, res) {
     mapc().hidden.forEach(function (sp) {
@@ -417,11 +418,26 @@ var LongWayEngineApi = (function () {
       revealFog(R, st.x, st.y, 1);
       if (opts.surprise && opts.surprise.idx === i && !R.surprise) applySurprise(R, opts.surprise.def, res);
       var place = mc.tilePlace[st.y * mc.w + st.x];
+      var promised = opts.promised && opts.promised[i];
       if (place) {
         catchAt(R, place, res);
         if (meetAt(R, place, st.nap ? from : arrive, R.t, res)) { var before = R.t; catchAt(R, place, res); if (R.t > before) meetAt(R, place, before, R.t, res); }
       }
+      if (place && promised && promised.length) {
+        // A surprise got you here early: wait for the moment the plan promised instead of losing it.
+        var Mw = MO(), wait = -1;
+        promised.forEach(function (id) {
+          if (R.caughtSet.has(id) || !Mw.waitTime) return;
+          var w = Mw.waitTime(id, ctxAt(R, R.t), R.t, R.view, R.caught);
+          if (w > 0 && (wait < 0 || w < wait)) wait = w;
+        });
+        if (wait > 0) { R.t += wait; res.waited = wait; R.log.push({ t: R.t, kind: 'wait', min: wait }); catchAt(R, place, res); }
+      }
       if (st.x === mc.home.x && st.y === mc.home.y) R.homeAt = R.t;
+      if (promised && promised.length) {
+        var lost = promised.filter(function (id) { return !R.caughtSet.has(id); });
+        if (lost.length) res.missed = lost;
+      }
       res.leave = R.t;
       if (res.warn !== 'night' && res.warn !== 'midnight' && R.t > lim) res.warn = R.gearSet.has('lantern') ? 'midnight' : 'night';
       out.push(res);
@@ -588,7 +604,12 @@ var LongWayEngineApi = (function () {
   function walk(s, P, opts) {
     if (s.phase !== 'plan') { var e = []; e.ok = false; e.reason = T('The walk is over for now.', '这一段已经走完了。'); e.steps = e; return e; }
     var sp = opts && opts.noSurprise ? null : rollSurprise(s, P);
-    var R = makeRun(s, P, true), r = runSteps(R, s.route, { stop: true, surprise: sp });
+    var promised = null;
+    if (sp) { // what the no-surprise preview promised at each step, so a surprise never silently costs a planned catch
+      var R0 = makeRun(s, P, false), r0 = runSteps(R0, s.route, { stop: true });
+      promised = r0.steps.map(function (x) { return x.catches.slice(); });
+    }
+    var R = makeRun(s, P, true), r = runSteps(R, s.route, { stop: true, surprise: sp, promised: promised });
     var gained = R.gained.slice();
     commit(R, s, P);
     var walked = r.steps.length, planned = s.route.length;
