@@ -85,7 +85,7 @@ const T={
   inviteGoal:{en:'Be there and stay a little.',zh:'到那里待一会儿。'},
   rw_zone:{en:'Opens {z}',zh:'开放：{z}'},rw_gear:{en:'Gives {g}',zh:'送你：{g}'},rw_postcard:{en:'A postcard',zh:'一张明信片'},rw_favour:{en:'A favour',zh:'一个人情'},rw_reveal:{en:'Shows you a hidden way',zh:'带你发现一条隐藏的路'},rw_secret:{en:'Shares a secret moment',zh:'分享一个秘密时刻'},
   // toasts
-  tSavoured:{en:'★ {m} +{p}',zh:'★ {m} +{p}'},tCombo:{en:'×{n} combo',zh:'连击 ×{n}'},chain:{en:'×{n} if next within {m} min · not {g}',zh:'{m} 分钟内换掉 {g} → ×{n}'},chainOn:{en:'×{n} chain kept',zh:'连击保持 ×{n}'},tComboGap:{en:'Over an hour and a half since your last moment: the combo starts over. Start the next one sooner to chain it.',zh:'离上一个时刻超过一个半小时，连击重新开始。下一个早点开始，才能连起来。'},tComboTip:{en:'Same sense again: the combo starts over. Follow a different sense next to chain it.',zh:'又是同一种感觉，连击重新开始。下一个换一种感觉，才能连起来。'},tNew:{en:'new',zh:'新'},
+  tSavoured:{en:'★ {m} +{p}',zh:'★ {m} +{p}'},tCombo:{en:'×{n} combo',zh:'连击 ×{n}'},chain:{en:'×{n} if next within {m} min · not {g}',zh:'{m} 分钟内换个感觉（别再{g}）→ ×{n}'},chainOn:{en:'×{n} chain kept',zh:'连击保持 ×{n}'},tComboGap:{en:'Over an hour and a half since your last moment: the combo starts over. Start the next one sooner to chain it.',zh:'离上一个时刻超过一个半小时，连击重新开始。下一个早点开始，才能连起来。'},tComboTip:{en:'Same sense again: the combo starts over. Follow a different sense next to chain it.',zh:'又是同一种感觉，连击重新开始。下一个换一种感觉，才能连起来。'},tNew:{en:'new',zh:'新'},
   tLost:{en:'You walked away from {m}',zh:'你走开了，错过了{m}'},aMoment:{en:'the moment',zh:'那个时刻'},
   tMeet:{en:'🤝 You met {p}',zh:'🤝 遇见了{p}'},tInviteDone:{en:'💬 {p}: so glad you came!',zh:'💬 {p}：你来啦，真好！'},
   tGear:{en:'{i} New: {g}',zh:'{i} 获得：{g}'},tZone:{en:'🗺️ {z} is open',zh:'🗺️ {z}开放了'},tReveal:{en:'🗺️ A hidden way opens',zh:'🗺️ 发现了一条隐藏的路'},
@@ -273,7 +273,7 @@ const CROPS={house_big:[330,160,140,152],house_l:[118,152,98,104],house_r:[466,1
 // Q2: every place gets its OWN picture, and only where the original art already has a fitting one:
 // c:<crop of tiny-town-scene.svg> or f:<crop of a scene in the public game's freedom-scenes.js>.
 // Places not listed have no fitting original picture: they show their glyph and name, and keep a slot (PROMPTS.md).
-const ID_PICK={home:'c:house_big',bakery:'c:house_l',cafe:'c:house_r',garden:'c:flowers',meadow_bench:'c:bench',orchard:'c:tree',cliff:'c:sun',
+const ID_PICK={home:'c:house_big',bakery:'c:house_l',cafe:'c:house_r',garden:'c:flowers',meadow_bench:'c:bench',orchard:'c:tree',
   station:'f:train_car',square:'f:festival_houses',beach:'f:sea_view',ferry:'f:sailboat',cove:'f:waves',hilltop:'f:peak',starfield:'f:night_sky'};
 // crops of the freedom scenes (900x600 viewBox)
 const FCROPS={train_car:['train',230,195,470,190],festival_houses:['festival',0,270,460,180],sea_view:['sea',0,0,900,600],sailboat:['sea',420,170,200,230],
@@ -283,7 +283,7 @@ function sceneURI(n){if(n in SCENE_URI)return SCENE_URI[n];let u=null;try{const 
 function placePick(pl){return ID_PICK[pl.id]||null}
 const SLOTS={}; // filled slots map a slot key (see PROMPTS.md) to a file under _shared/art; empty = glyph fallback, no request.
 // slot keys: place_<group>, tile_<terrain>, cue_<sense>, walker, walker_gaze. A filled slot wins over a scene crop.
-const PLACE_SLOT_ID={lighthouse:'lighthouse',lighthouse_isle:'lighthouse',windmill:'windmill',mill:'mill',isle_chapel:'chapel',seal_rocks:'seals'};
+const PLACE_SLOT_ID={lighthouse:'lighthouse',windmill:'windmill',mill:'mill',isle_chapel:'chapel',seal_rocks:'seals'};
 const placeSlot=pl=>SLOTS['place_'+pl.id]||SLOTS['place_'+(PLACE_SLOT_ID[pl.id]||pl.kind)]||null;
 const slotImg=(src,box,cls)=>'<img class="nz-art'+(cls?' '+cls:'')+'" src="'+esc(src)+'" alt="" aria-hidden="true" width="'+box+'" height="'+box+'" decoding="async">';
 function cropBox(src,W,H,c,box,cls){const sc=box/Math.max(c[2],c[3]);
@@ -446,12 +446,14 @@ function frameView(dt){
   // the camera frames the open town: locked districts show only as a one-tile teaser at the edge
   const W2=el.view.clientWidth,H2=el.view.clientHeight,b=openBounds();
   const bx0=b.x0*tile,by0=b.y0*tile,bw=(b.x1-b.x0+1)*tile,bh=(b.y1-b.y0+1)*tile;
-  let tx=px+tile/2-W2/2,ty=py+tile/2-H2/2;
+  // Q2b: while the tip card covers the bottom of the map, frame the walker in the part above it (the map may scroll past its bottom edge under the card)
+  const hintEl=document.getElementById('nzHint'),hb=hintEl&&!hintEl.hidden?Math.ceil(el.view.getBoundingClientRect().bottom-hintEl.getBoundingClientRect().top)+4:0,Hv=Math.max(tile,H2-hb);
+  let tx=px+tile/2-W2/2,ty=py+tile/2-Hv/2;
   const mw=map.w*tile,mh=map.h*tile;
   // centre on the open land when it fits, but never show space past the map's own edge
   // (exception, phones: the whole-column snap below may show up to one column's slack, under 8 px, left of column 0)
   const fit=(t0,b0,bs,ms,vs)=>{if(ms<=vs)return (ms-vs)/2;let t1=bs<=vs?b0+(bs-vs)/2:Math.max(b0,Math.min(b0+bs-vs,t0));return Math.max(0,Math.min(ms-vs,t1))};
-  tx=fit(tx,bx0,bw,mw,W2);ty=fit(ty,by0,bh,mh,H2);
+  tx=fit(tx,bx0,bw,mw,W2);ty=fit(ty,by0,bh,mh,Hv);
   // Q2 (phones): rest on whole columns with the view's right edge on a tile edge, so the right column is never cut;
   // the few px of slack (view width minus whole columns) fall on the left
   if(mw>W2&&innerWidth<800){const sl=W2-Math.floor(W2/tile)*tile,lo=(bw>W2?bx0:0)-sl,hi=bw>W2?bx0+bw-W2:mw-W2;tx=Math.max(lo,Math.min(hi,Math.round((tx+sl)/tile)*tile-sl))}
@@ -556,7 +558,7 @@ function onMapTap(ev){
   if(!res||res.ok===false){toast(tr(res&&res.reason)||t('noWay'),'warn');return}
   // Q2: tapping a cue on the map makes THAT cue the focus (the one whose glyph is drawn on the tile), so the line shows it
   const tc=cueList.find(c=>c.x===x&&c.y===y&&c.strength>0.01&&c.catchable!==false);
-  if(tc){S.focus=tc.id;S.focusAway=0;S.lead=tc.id;S.lastDists=Object.assign({},S.lastDists||{});}
+  if(tc){S.focus=tc.id;S.focusAway=0;S.lead=tc.id}
   noteWalk();cueList=cuesNow();renderCues();
 }
 let walkSteps=0;
