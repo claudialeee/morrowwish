@@ -268,7 +268,7 @@ var LongWayStrollApi = (function () {
     var S = {
       dayIndex: P.dayIndex, ctx: ctx, t: wake, pos: { x: mc.home.x, y: mc.home.y }, dir: null, path: [],
       stepLeft: 0, step: null, gazing: false, savour: null, caught: [], combo: 0, bestCombo: 0, points: 0,
-      lastCatchT: null, seen: {}, focus: null, focusAway: 0, lastDists: {}, invite: null, inviteDone: false, lanternHome: false, homeAt: null, ended: false,
+      lastCatchT: null, seen: {}, focus: null, focusAway: 0, lead: null, lastDists: {}, invite: null, inviteDone: false, lanternHome: false, homeAt: null, ended: false,
       events: [],
       /* extra fields */
       wake: wake, tempGear: temp, favoursToday: kinds, firsts: [], senses: {}, lost: {}, met: [], shown: {},
@@ -545,6 +545,10 @@ var LongWayStrollApi = (function () {
     if (f && prev[f.id] != null) {
       if (f.dist > prev[f.id]) S.focusAway = (S.focusAway || 0) + 1; else if (f.dist < prev[f.id]) S.focusAway = 0;
       if (S.focusAway >= FOCUS_AWAY) { S.focus = null; S.focusAway = 0; f = null; }
+    }
+    if (!S.focus && S.lead && byId[S.lead] && byId[S.lead].catchable !== false && prev[S.lead] != null && byId[S.lead].dist < prev[S.lead]) {
+      // the cue the player is being shown (S.lead, set by the UI's cue line) wins when the step brought you closer to it
+      S.focus = S.lead; S.focusAway = 0; emit(S, out, { kind: 'focus', id: S.lead, sense: byId[S.lead].sense });
     }
     if (!S.focus) {
       var best = null;

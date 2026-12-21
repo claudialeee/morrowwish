@@ -335,9 +335,11 @@ function pull(c){return (+c.strength||0)*(1-Math.min(c.dist||0,14)/20)+(c.phase=
 function topCue(){
   const pos=S&&S.pos;const list=cueList.filter(c=>c.catchable!==false&&!(pos&&c.x===pos.x&&c.y===pos.y));if(!list.length)return null;
   // Q1: once you head toward a cue the engine keeps it as the focus; the cue line sticks to it (no flipping between targets)
-  const foc=list.find(c=>c.focus);if(foc)return foc;
+  const foc=list.find(c=>c.focus);if(foc){S.lead=foc.id;return foc}
   const fresh=P&&!Object.keys(P.moments||{}).length&&!(S.caught||[]).length;
-  return list.slice().sort(fresh?(a,b)=>a.dist-b.dist||b.strength-a.strength:(a,b)=>pull(b)-pull(a)||a.dist-b.dist)[0];
+  const top=list.slice().sort(fresh?(a,b)=>a.dist-b.dist||b.strength-a.strength:(a,b)=>pull(b)-pull(a)||a.dist-b.dist)[0];
+  // tell the engine which cue the line shows, so the focus it commits to is the one you were pointed at
+  S.lead=top.id;return top;
 }
 function bar(f){const n=8,k=Math.max(0,Math.min(n,Math.round(f*n)));return '▰'.repeat(k)+'▱'.repeat(n-k)}
 function renderCueLine(){
