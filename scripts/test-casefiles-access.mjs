@@ -3,7 +3,7 @@ import {gunzipSync} from 'node:zlib';
 import {isDeepStrictEqual} from 'node:util';
 import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {handleCasefilesRequest as serve} from '../src/casefiles-access.js';
 import {runContentCheck} from './check-casefiles12-content.mjs';
@@ -161,7 +161,7 @@ assert.equal((await call(base+'a.html',oldCookie,story,aliasEnv)).status,303);
 console.log('Short-only access: long codes and legacy sessions refused on all casefiles entries.');
 
 // No fixed code: only the configured binding unlocks. Any 64-hex literal embedded in the
-// access module is treated as a would-be built-in verifier; a random probe code is routed
+// Worker sources (every top-level src/*.js, as build-pages inlines them) is treated as a would-be built-in verifier; a random probe code is routed
 // to it through a test-only SHA-256 stub, and must be refused on every unlock entry.
 // The positive control routes a second probe to the configured verifier and must unlock,
 // proving the stub reaches the grant path. Codes are random per run and never printed.
@@ -170,7 +170,9 @@ console.log('Short-only access: long codes and legacy sessions refused on all ca
   const randomCode=()=>Array.from(randomBytes(8),b=>ALNUM[b%62]).join('');
   const buyer=randomCode(), buyerEnv=envFor(buyer);
   const moduleSource=readFileSync(new URL('../src/casefiles-access.js',import.meta.url),'utf8');
-  const embedded=[...new Set((moduleSource.match(/(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])/g)||[]).map(x=>x.toLowerCase()))];
+  const srcDir=new URL('../src/',import.meta.url);
+  const workerSources=readdirSync(srcDir).filter(f=>f.endsWith('.js')).map(f=>readFileSync(new URL(f,srcDir),'utf8')).join('\n');
+  const embedded=[...new Set((workerSources.match(/(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])/g)||[]).map(x=>x.toLowerCase()))];
   const routes=new Map(), subtle=globalThis.crypto.subtle, realDigest=subtle.digest;
   const route=target=>{let probe;do probe=randomCode();while(probe===buyer||routes.has('mw-casefiles-short-v2:'+probe));routes.set('mw-casefiles-short-v2:'+probe,target);return probe;};
   Object.defineProperty(subtle,'digest',{configurable:true,writable:true,value:async function(alg,data){
