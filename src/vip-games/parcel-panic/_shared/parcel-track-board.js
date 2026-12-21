@@ -139,7 +139,7 @@ function createMode(api){
    // Just in time: a gold rim for a moment. Locked (days 5-8): the switch dims and a bar under it runs down.
    if(fl>0)box(x-sz/2-5,y-sz/2-5,sz+10,sz+10,COL[1],15);
    if(lk>0){c.save();c.globalAlpha=.6;box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);c.restore();
-    const w=sz*Math.min(1,lk/(map.lock||1));box(x-sz/2,y+sz/2+4,w,5,pl.edge,2);}
+    const w=sz*Math.min(1,lk/(map.lock||1));box(x-sz/2,y+sz/2+4,w,7,pl.text,3);}
    else box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);
    if(!g.P&&i<9)txt(x-sz/2+Math.max(8,cell*.14),y-sz/2+Math.max(8,cell*.15),String(i+1),Math.max(12,Math.round(cell*.22)),pl.sub);});
  }
@@ -231,7 +231,7 @@ function createMode(api){
   y=Math.max(y+34,330);
   txt(lx,y,t().returns,15,pl.sub);txt(lx,y+30,(s.returns|0)+"/"+(s.maxReturns||5),30,(s.returns|0)>=(s.maxReturns||5)-1?BAD:pl.text);y+=82;
   // The streak number grows with the streak (gold from 8 on); the belt speed-up sits under it.
-  txt(lx,y,t().streak,15,pl.sub);txt(lx,y+28,"×"+st,26+Math.min(st,12),st>=8?COL[1]:pl.text);if(belt)fit(lx,y+56,t().belt+" ×"+bm.toFixed(2),15,pl.sub,190);y+=76;
+  txt(lx,y,t().streak,15,pl.sub);txt(lx,y+28,"×"+st,26+Math.min(st,12),st>=8?COL[1]:pl.text);if(belt)fit(lx,y+58,t().belt+" ×"+bm.toFixed(2),15,pl.sub,190);y+=92;
   txt(lx,y,t().express,15,pl.sub);txt(lx,y+26,(s.expressOk|0)+" · "+t().late+" "+(s.expressLate|0),18,pl.text);y+=70;
   txt(lx,y,t().score,15,pl.sub);txt(lx,y+30,String(Math.floor(s.score||0)),30,map.target&&s.score>=map.target?COL[1]:pl.text);
   if(map.target)fit(lx,y+60,t().target+" "+map.target,15,pl.sub,190);
