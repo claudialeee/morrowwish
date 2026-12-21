@@ -667,7 +667,7 @@ Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gL
  gStage:['fry','young','adult','rare'],gNoun:['orange','green','pink'],gNouns:['oranges','greens','pinks'],gLine:'{n} {s} {c}',gWater:'water {w}% or more',gAnd:' and ',gComma:', ',
  gOrder:'ORDER',gReady:'Ready!',gWhyFood:'Food ran out at {t}, short by {n}: {a} went to spare or ready fish, {w} missed, {o} overfed.',
  gWhyWaterOrd:'The fish were ready, but the order asks for water {n}%.',gWhyTime:'The bell rang before the fish marked → were grown (short by {n}).',gWhyMud:'Water {w}%: {k} sulks, {o} overfeeds and {m} missed pellets clouded it.',
- gWhyBonus:{nosulk:'Bonus missed: {k} sulks. Feed spares just before they sulk.',spare:'Bonus missed: filled with {t} s left (needs 15).',water90:'Bonus missed: water {w}% (needs 90%).',rare:'Bonus missed: no rare fish. Feed the fish marked (bonus) until it turns Rare.'},gShow:'Show {v} now',gShowHow:'Order ready! Show {v} now, or keep growing for the bonus. Water and sulks count when you show.',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',
+ gWhyBonus:{nosulk:'Bonus missed: {k} sulks. Feed spares just before they sulk.',spare:'Bonus missed: filled with {t} s left (needs 15).',water90:'Bonus missed: water {w}% (needs 90%).',rare:'Bonus missed: no rare fish. Feed the fish marked (bonus) until it turns Rare.'},gShow:'Show {v} now',gShowHow:'Order ready! Show {v} now, or keep growing for the bonus. Water and sulks count when you show.',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',gMore:'+{n} more',
  gBonus:{nosulk:'Bonus: no fish sulks',spare:'Bonus: order filled with 15 s to spare',water90:'Bonus: water 90% or more at the bell',rare:'Bonus: a rare fish of any colour'},
  gStar2:'Water 70% or more at the bell',gFilled:'Order filled!',gNotFilled:'The order wasn’t ready',gStarsOf:'{n} / 3 stars',
  gNew:'New in the album: {e}',gNextLock:'Day {d} is still locked: {r}',gShells:'+{n} shells · Shells: {m}',
@@ -684,7 +684,7 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
  gStage:['鱼苗','小','成年','稀有'],gNoun:['橙鱼','绿鱼','粉鱼'],gNouns:['橙鱼','绿鱼','粉鱼'],gLine:'{n} 条{s}{c}',gWater:'水质不低于 {w}%',gAnd:'和',gComma:'、',
  gOrder:'订单',gReady:'备齐了！',gWhyFood:'{t} 鱼食用完了，还差 {n} 口：{a} 颗喂给了备用或已够的鱼，{w} 颗没喂中，{o} 颗喂撑了。',
  gWhyWaterOrd:'鱼都养好了，但订单要水质 {n}%。',gWhyTime:'收工铃响时，标着 → 的鱼还差 {n} 口。',gWhyMud:'水质 {w}%：{k} 次闹脾气、{o} 次喂撑、{m} 颗没喂中，把水弄浑了。',
- gWhyBonus:{nosulk:'奖励星没拿到：闹了 {k} 次脾气。备用的鱼在快闹脾气前再喂。',spare:'奖励星没拿到：备齐时只剩 {t} 秒（要 15 秒）。',water90:'奖励星没拿到：水质 {w}%（要 90%）。',rare:'奖励星没拿到：没有稀有鱼。把标着（奖励）的鱼喂到稀有。'},gShow:'现在给{v}看',gShowHow:'订单备齐了！现在就给{v}看，或者继续养鱼拿奖励星。水质和闹脾气都按展示那一刻算。',gHudLine:'{s}{c} {h}/{n}',gHudWater:'水质 {h}/{w}%',
+ gWhyBonus:{nosulk:'奖励星没拿到：闹了 {k} 次脾气。备用的鱼在快闹脾气前再喂。',spare:'奖励星没拿到：备齐时只剩 {t} 秒（要 15 秒）。',water90:'奖励星没拿到：水质 {w}%（要 90%）。',rare:'奖励星没拿到：没有稀有鱼。把标着（奖励）的鱼喂到稀有。'},gShow:'现在给{v}看',gShowHow:'订单备齐了！现在就给{v}看，或者继续养鱼拿奖励星。水质和闹脾气都按展示那一刻算。',gHudLine:'{s}{c} {h}/{n}',gHudWater:'水质 {h}/{w}%',gMore:'另 {n} 项',
  gBonus:{nosulk:'加分：没有鱼闹脾气',spare:'加分：离收工还有 15 秒就备齐',water90:'加分：收工时水质不低于 90%',rare:'加分：缸里有一条稀有色的鱼'},
  gStar2:'收工时水质不低于 70%',gFilled:'订单备齐了！',gNotFilled:'订单还没备齐',gStarsOf:'{n} / 3 颗星',
  gNew:'鱼册新记录：{e}',gNextLock:'第 {d} 天还没解锁：{r}',gShells:'+{n} 枚贝壳 · 贝壳：{m}',
@@ -772,8 +772,12 @@ hook('hud',r=>{
  if(can){$('tradeBtn').hidden=true;const t=tr(l.gShow,{v:gVisitor(r.cfg)[0]});if(showBtn.textContent!==t)showBtn.textContent=t;
   if(!e.told&&state==='playing'){e.told=true;r.intro=6;}}
  $('goalLbl').textContent=l.gOrder;
- const i=s.got.findIndex((n,k)=>n<o.fish[k].n);
- gt.textContent=i>=0?tr(l.gHudLine,{h:s.got[i],n:o.fish[i].n,s:l.gStage[o.fish[i].stage],c:l.gNoun[o.fish[i].type]}):!s.waterOk?tr(l.gHudWater,{h:gWaterNow(r),w:o.water}):l.gReady;
+ // Every unfilled line of the order, and its water mark while unmet: all of them where the chip is wide, else the first
+ // one and "+n more" (the start card and the coach line give the whole order).
+ const todo=o.fish.map((x,k)=>s.got[k]<x.n?tr(l.gHudLine,{h:s.got[k],n:x.n,s:l.gStage[x.stage],c:l.gNoun[x.type]}):'').filter(Boolean);
+ if(o.water&&!s.waterOk)todo.push(tr(l.gHudWater,{h:gWaterNow(r),w:o.water}));
+ const wide=gt.parentElement.clientWidth>=360,txt=!todo.length?l.gReady:wide?todo.join(' · '):todo[0]+(todo.length>1?' '+tr(l.gMore,{n:todo.length-1}):'');
+ if(gt.textContent!==txt)gt.textContent=txt;
  $('goalFill').style.width=cap(s.have/Math.max(1,s.need)*100,0,100)+'%';
 });
 const gEntryName=k=>{const [t,s]=k.split('-').map(Number),l=L();return tr(l.gEntry,{s:l.gStageCap[s],c:l.gNoun[t]})+' · '+l.places[Number(k.split('-')[2])];};
