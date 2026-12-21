@@ -429,7 +429,13 @@ var LongWayMomentsApi = (function () {
     return T("someone", "某人");
   }
   function weekdayList(days) {
-    return joinT(arr(days).map(function (d) { return WEEKDAYS[d] || T(String(d), String(d)); }), ", ", "、");
+    var d = arr(days).slice().sort(function (x, y) { return x - y; });
+    /* a run of 3+ days in a row reads as a range: "Monday to Friday" / "周一至周五" */
+    if (d.length >= 3 && d[d.length - 1] - d[0] === d.length - 1 && WEEKDAYS[d[0]] && WEEKDAYS[d[d.length - 1]]) {
+      var a = WEEKDAYS[d[0]], z = WEEKDAYS[d[d.length - 1]];
+      return T(a.en + " to " + z.en, a.zh + "至" + z.zh);
+    }
+    return joinT(d.map(function (x) { return WEEKDAYS[x] || T(String(x), String(x)); }), ", ", "、");
   }
   /* Conditions that don't depend on the minute (rare week, weekday, needs, yesterday). */
   function dayCheck(m, ctx, progress, today) {
@@ -438,6 +444,9 @@ var LongWayMomentsApi = (function () {
     var n = m.needs || {}, g = arr(progress && progress.gear), i;
     var ng = arr(n.gear);
     for (i = 0; i < ng.length; i++) if (!has(g, ng[i])) { var gn = GEAR_NAMES[ng[i]] || T(ng[i], ng[i]); return T("Needs " + gn.en, "需要" + gn.zh); }
+    /* a moment that gives you a piece of gear happens once: not again after you own it */
+    var gg = m.grants && m.grants.gear;
+    if (gg && has(g, gg)) { var hn = GEAR_NAMES[gg] || T(gg, gg); return T("You already have the " + hn.en.toLowerCase(), "你已经有" + hn.zh + "了"); }
     var nm = arr(n.moment);
     for (i = 0; i < nm.length; i++) if (!gotMoment(progress, nm[i], today)) {
       var pm = BY_ID[nm[i]], pn = pm ? pm.name : T(nm[i], nm[i]);
