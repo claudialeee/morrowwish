@@ -10,7 +10,7 @@
 #sb-duel .sbd-cat{flex-direction:column;align-items:stretch;justify-content:center;gap:4px}
 #sb-duel .sbd-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
 #sb-duel .sbd-portrait{width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid #f0c75e;flex:0 0 auto;background:#3a3060}
-#sb-duel .sbd-name{font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sb-duel .sbd-name{font-weight:700;font-size:1rem;line-height:1.2;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden} /* up to two lines: the duel count must show */
 #sb-duel .sbd-bar{height:16px;border:2px solid #f6efdc;border-radius:8px;background:#120e20;overflow:hidden}
 #sb-duel .sbd-fill{height:100%;width:100%;transition:width .35s ease-out}
 #sb-duel .sbd-bar-foe .sbd-fill{background:#e0574f}

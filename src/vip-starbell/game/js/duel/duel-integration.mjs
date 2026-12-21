@@ -77,7 +77,8 @@ export function risingVerses(tier){const t=Math.max(1,Math.min(3,tier|0));const 
 export function verseFoe(foe,tier,i,n){
  if(n<=1)return foe;
  const name=Array.isArray(foe?.name)?foe.name:[String(foe?.name||""),String(foe?.name||"")];
- return {...foe,name:[name[0]+" · 第 "+(i+1)+"/"+n+" 场",name[1]+" · duel "+(i+1)+" of "+n],hp:VERSE_HP[tier]};
+ // No-break spaces keep the count on one line when a long name wraps (the duel title wraps to two lines on phones).
+ return {...foe,name:[name[0]+" · 第\u00a0"+(i+1)+"/"+n+"\u00a0场",name[1]+" · duel\u00a0"+(i+1)+"\u00a0of\u00a0"+n],hp:VERSE_HP[tier]};
 }
 // Won verses stay won: if a player loses verse 2 or 3 and presses Continue, or reloads mid-fight, the next try at
 // that guardian starts at the lost verse. Kept in the save (S.vipDuels.resume) so a reload keeps it; a full win clears it.

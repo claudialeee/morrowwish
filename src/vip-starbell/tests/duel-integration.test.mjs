@@ -139,7 +139,7 @@ await check('Rising duels: a story guardian with fewer than two won duels in its
  const b=battleStub({libraryEncounter:{region:'forest',bossId:'forest',cleared:false},regionalCombat:{region:'forest'},enemies:[{hp:900,maxhp:900,alive:true,combatName:['古根巨兽','Ancient Root']}]});
  const game={battle:b};D.holdBattle(b);const p=await D.runBattleDuel(game,b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
  assert.deepEqual(p.verses,[1,2,3]);
- assert.equal(eng.calls[0].tier,1);assert.equal(eng.calls[0].foe.hp,D.VERSE_HP[1]);assert.match(eng.calls[0].foe.name[1],/duel 1 of 3$/);
+ assert.equal(eng.calls[0].tier,1);assert.equal(eng.calls[0].foe.hp,D.VERSE_HP[1]);assert.match(eng.calls[0].foe.name[1],/duel\u00a01\u00a0of\u00a03$/);
  eng.calls[0].onEnd({win:true,bells:3,stats:{perfect:9,miss:0,chords:2,hpLeftPct:100},chordAt:[5,9],elapsed:20});
  assert.equal(b.done,false,'verse 1 won: the battle is still on');assert.equal(eng.calls[1].tier,2);assert.equal(eng.calls[1].setup,null,'the bell setup shows only before the first verse');
  eng.calls[1].onEnd({win:true,bells:2,stats:{perfect:10,miss:2,chords:2,hpLeftPct:80},chordAt:[6],elapsed:25});
@@ -159,7 +159,7 @@ await check('Won verses stay won: after a lost verse 2 and Continue, the next tr
  e1.calls[0].onEnd({win:true,bells:3,stats:{perfect:5},chordAt:[2],elapsed:10});e1.calls[1].onEnd({win:false,bells:0,stats:{miss:9},elapsed:6});
  assert.equal(b1.result,'flee');
  const e2=fakeEngine(),b2=mk();D.holdBattle(b2);const p2=await D.runBattleDuel({battle:b2},b2,{getEngine:async()=>e2,host:()=>null,State:{S,save(){}}});
- assert.equal(p2.resumedAt,1);assert.equal(e2.calls[0].tier,2,'resumes at the lost verse');assert.match(e2.calls[0].foe.name[1],/duel 2 of 3$/);assert.ok(e2.calls[0].setup!==undefined);
+ assert.equal(p2.resumedAt,1);assert.equal(e2.calls[0].tier,2,'resumes at the lost verse');assert.match(e2.calls[0].foe.name[1],/duel\u00a02\u00a0of\u00a03$/);assert.ok(e2.calls[0].setup!==undefined);
  e2.calls[0].onEnd({win:true,bells:2,stats:{perfect:6},chordAt:[3],elapsed:12});e2.calls[1].onEnd({win:true,bells:3,stats:{perfect:7},chordAt:[1],elapsed:9});
  assert.equal(b2.result,'win');assert.equal(S.vipDuels.bells['guardian:library'],2,'bells still count the verse won earlier');
  assert.equal(D.verseResume(S,'guardian:library',[1,2,3]),null,'a full win clears the resume point');
