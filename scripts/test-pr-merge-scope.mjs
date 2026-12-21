@@ -58,6 +58,6 @@ const files={'src/casefiles-payload-15.js':{head:'export const CASEFILES12_PAYLO
 const read=(side,p)=>files[p]?.[side]||'';
 assert.deepEqual(casefilesCases(['src/casefiles-payload-15.js','docs/casefiles12/c22/c22.json'],read),['c22']);
 assert.deepEqual(casefilesCases(['src/casefiles-payload-15.js','src/casefiles-payload-26.js'],read),['c22','c25']);
-for(const extra of ['src/casefiles-views.js','public/art/casefiles/c13.webp','scripts/casefiles-steady-check.mjs','src/casefiles-payload-16.js','src/casefiles-payload-03.js'])assert.deepEqual(casefilesCases(['src/casefiles-payload-15.js',extra],read),[],extra+' replays every case');
+for(const extra of ['src/casefiles-views.js','scripts/test-casefiles-image-width.mjs','public/art/casefiles/c13.webp','scripts/casefiles-steady-check.mjs','src/casefiles-payload-16.js','src/casefiles-payload-03.js'])assert.deepEqual(casefilesCases(['src/casefiles-payload-15.js',extra],read),[],extra+' replays every case');
 assert.deepEqual(casefilesCases(['README.md'],read),[]);
 console.log('Casefiles browser QA case narrowing passed.');
