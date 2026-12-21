@@ -366,7 +366,7 @@ function hud(){
  $('restart').hidden=!(r&&!r.ended&&(state==='playing'||state==='paused'));
  $('stock').textContent=tr(l.food,{n:r?r.stock:20,m:r?r.stockMax:24})+(r&&r.combo>1&&!r.cfg.open?' · ×'+r.combo:'');$('stock').classList.toggle('low',!!r&&r.stock<=3);
  $('best').textContent=String(!r?best:r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0);$('bestLbl').textContent=l.best;
- let msg=l.hint,urgent=false;
+ let msg=r&&r.noRefill?l.gHint:l.hint,urgent=false;
  if(r&&state==='playing'){
   if(r.coachStep===1){const f=r.fish.find(f=>f.hunger>=0&&f.sulk<=0);if(f){urgent=f.hunger>=f.sp.peck;msg=urgent?tr(l.coachUrgent,{f:l.foods[f.type]}):tr(l.coachFirst,{c:l.colorA[f.type],m:String(f.type+1),f:l.foods[f.type]});}}
   else if(r.coachStep===2)msg=l.coachSecond;
@@ -648,7 +648,7 @@ growDay=i=>{const d=G_DAYS[i],place=Math.floor(i/3),pr=placeRules(place);
  return {...d,place,fish:d.fish.map(f=>({...f})),order:{fish:d.order.fish.map(o=>({...o})),water:d.order.water||0},
   goal:d.order.fish.reduce((n,o)=>n+o.n,0),current:place===1?d.current||pr.current:d.current||0,shy:pr.shy,waves:pr.waves};};
 if(DEBUG&&q.get('pa_grow')==='fixture'&&growFixture)growDay=growFixture;// test tank for the grow core checks
-Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gLead:'Every feed a fish eats grows it: fry, young, adult, then rare. Each day a visitor orders fish, and food is short: grow the fish marked →, keep the rest from sulking, then Show.',
+Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gLead:'Every feed grows a fish: fry, young, adult, rare. Food is short: grow the fish marked →, keep the rest from sulking, then Show.',gHint:'Feed the fish marked → first. Spares only when they shout Hungry!',
  gNext:'Next: Day {d} · {p}',gWants:'{v} would like {o}.',gFoodDay:'Food today: {n}, no refills.',gFoodLow:'Food is nearly gone: feed the fish marked → first.',gPlay:'Play Day {d}',gStarsTotal:'{n} / 36 stars',gAlbumBtn:'Album',gClassic:'Classic journey',gGrowBtn:'Grow & Show',
  gLockPrev:'Clear Day {d} first.',gLockAlbum:'Needs {n} album entries ({h}/{n}).',gLocked:'Locked',
  gStage:['fry','young','adult','rare'],gNoun:['orange','green','pink'],gNouns:['oranges','greens','pinks'],gLine:'{n} {s} {c}',gWater:'water {w}% or more',gAnd:' and ',gComma:', ',
@@ -663,7 +663,7 @@ Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gL
   ['Teo','the ferry captain','Teo grins: “The passengers will crowd round!”','Teo tips his cap: “I’ll sail by again.”'],
   ['Lin','the café owner','Lin beams: “Just right for the café window.”','Lin smiles: “I’ll keep the window free.”'],
   ['Ivy','the harbour painter','Ivy reaches for her brush: “Hold still, everyone!”','Ivy closes her sketchbook: “Another day, then.”']]});
-Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'鱼每吃一口就长大一点：鱼苗、幼鱼、成鱼，再到稀有。每天有客人来点鱼，鱼食有限：先养标着 → 的鱼，别让其他鱼闹脾气，然后展示。',
+Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'鱼每吃一口就长大一点：鱼苗、幼鱼、成鱼、稀有。鱼食有限：先养标着 → 的鱼，别让其他鱼闹脾气，然后展示。',gHint:'先喂标着 → 的鱼。备用的鱼等它喊饿了再喂！',
  gNext:'下一位：第 {d} 天 · {p}',gWants:'{v}想要{o}。',gFoodDay:'今天的鱼食：{n} 颗，不补给。',gFoodLow:'鱼食快用完了：先喂标着 → 的鱼。',gPlay:'开始第 {d} 天',gStarsTotal:'{n} / 36 颗星',gAlbumBtn:'鱼册',gClassic:'经典旅程',gGrowBtn:'养鱼展',
  gLockPrev:'先通过第 {d} 天。',gLockAlbum:'鱼册需要 {n} 条记录（{h}/{n}）。',gLocked:'未解锁',
  gStage:['鱼苗','小','成年','稀有'],gNoun:['橙鱼','绿鱼','粉鱼'],gNouns:['橙鱼','绿鱼','粉鱼'],gLine:'{n} 条{s}{c}',gWater:'水质不低于 {w}%',gAnd:'和',gComma:'、',
@@ -785,7 +785,7 @@ const growMapScreen={render(){
  const l=L(),g=growData(),n=gNextDay(g),cfg=growDay(n),v=gVisitor(cfg),total=g.days.reduce((a,b)=>a+b,0);
  const firstLock=g.days.findIndex((_,i)=>!!gLock(i,g));
  overlay.replaceChildren(h('div',{class:'card g-map'},
-  h('div',{class:'kicker'},l.gKicker),h('h2',{},l.gTitle),h('p',{},l.gLead),
+  h('div',{class:'kicker'},l.gKicker),h('h2',{},l.gTitle),h('p',{class:'g-lead'},l.gLead),
   h('p',{class:'small g-next'},tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · '+tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)})),
   h('div',{class:'actions'},h('button',{class:'play',id:'growStart',type:'button',on:()=>startGrow(n)},tr(l.gPlay,{d:n+1}))),
   h('div',{class:'map'},...[0,1,2,3].map(p=>{const gate=G_GATE[p],short=g.album.length<gate;return h('div',{class:'place'},h('h3',{},l.places[p]),

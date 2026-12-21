@@ -193,6 +193,12 @@ try{
    const t0=(await peek()).time;await sb.click();await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(200);
    const card=await page.textContent("#overlay");check("grow days: Show ends the day at once and the card grades it (order filled, the sulk breaks the no-sulk bonus: 2 stars)",t0>20&&/2 \/ 3 stars/.test(card),`timeLeft=${Math.round(t0)} card=${card.slice(0,160)}`);
    check("grow days: no page errors in the budget/Show run",!errors.length,errors.join("|"));});
+  await sec("320x460 grow result keeps the stars in view",async keep=>{const {ctx,page}=await newPage({viewport:{width:320,height:460}});keep(ctx);page.setDefaultTimeout(4000);
+   await page.click("#growStart");await page.waitForTimeout(250);await fillDay1(page);await page.waitForTimeout(200);await page.click("#showBtn");
+   await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(900);
+   const m=await page.evaluate(()=>{const R=e=>e.getBoundingClientRect(),st=R(document.querySelector("#overlay .stars")),li=R(document.querySelector("#overlay .checks li")),ac=R(document.querySelector("#overlay .card>.actions")),ov=R(document.querySelector("#overlay"));
+    return {stars:[Math.round(st.top),Math.round(st.bottom)],line:[Math.round(li.top),Math.round(li.bottom)],actTop:Math.round(ac.top),ovBottom:Math.round(ov.bottom),rows:new Set([...document.querySelectorAll("#overlay .card>.actions button")].map(b=>Math.round(b.getBoundingClientRect().top))).size};});
+   check("grow days: at 320x460 the result stars and first order line sit above the buttons, which fit one row",m.stars[1]<=m.actTop&&m.line[1]<=m.actTop&&m.rows===1&&m.actTop<m.ovBottom,JSON.stringify(m));});
   await sec("unfilled, failed and water/bonus stars",async keep=>{const {ctx,page,errors}=await newPage({save:GS([2]),query:"&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await GD(page,"setRun",{bell:true});await page.waitForSelector("#growRetry",{timeout:5000}).catch(()=>{});const st=await page.evaluate(()=>window.__PA_DEBUG__.state());const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: Day 1 ending at the bell with the order unfilled gives 0 stars and says Not yet",st==="result"&&/0 \/ 3 stars/.test(card)&&/Not yet/.test(card),`state=${st} ${card.slice(0,120)}`);
