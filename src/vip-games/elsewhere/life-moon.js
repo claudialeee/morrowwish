@@ -19,10 +19,12 @@ const CLUES={
   hit:[["crane",L("那是明天参观矿区用的。","That's for tomorrow's mine tour.")],["hale",L("明天的行程里，没有矿区参观。","There is no mine tour tomorrow, sir.")]]},
  c4:{t:L("预报的小字","The forecast's small print"),d:L("轨道监测今晚 18:00–22:00「维护中」。运营方：克兰轨道公司。","Orbital tracking: “in maintenance” 18:00–22:00 tonight. Operator: Crane Orbital."),strong:true,
   say:L("你的卫星，偏偏今晚六点到十点「维护」。","Your satellite went into “maintenance” at six tonight. Until ten."),
-  hit:[["crane",L("例行维护而已。","Routine maintenance.")],["ella",L("我刚调出你们自己的记录：早上五点半，你们的卫星就看见了尘埃流。","I just pulled your own log. Your satellite saw the swarm at 5:30 this morning.")]]},
- c6:{t:L("第七条","Clause 7"),d:L("开业当晚出任何安全事故，酒店就归克兰矿业。","Any safety incident on opening night, and the hotel goes to Crane Mining."),strong:true,
-  say:L("第七条。出一次事故，酒店就是你的。","Clause 7. One accident and the hotel is yours."),
-  hit:[["crane",L("合同就是合同。","A contract is a contract.")],["hale",L("合同还写着：明知危险而隐瞒的一方，合同作废。","It also says: a party who hides a known danger voids it.")]]},
+  // Whoever is still on your side pulls the satellite's own log: Ella if you kept her trust, otherwise Hale.
+  hit:s=>[["crane",L("例行维护而已。","Routine maintenance.")],ellaOn(s)?["ella",L("我刚调出你们自己的记录：早上五点半，你们的卫星就看见了尘埃流。","I just pulled your own log. Your satellite saw the swarm at 5:30 this morning.")]:
+   ["hale",L("我刚调出你们公司自己的记录，先生：早上五点半，卫星就看见了尘埃流。","I've just pulled your own company's log, sir. Your satellite saw the swarm at 5:30 this morning.")]]},
+ c6:{t:L("第七条和附则","Clause 7 and its rider"),d:L("开业当晚出任何安全事故，酒店归克兰矿业。附则：明知危险而隐瞒的一方，合同作废。","Any safety incident on opening night, and the hotel goes to Crane Mining. Rider: a party who hides a known danger voids the contract."),strong:true,
+  say:L("第七条的附则：明知危险还隐瞒，合同作废。","Clause 7 has a rider: hide a known danger and the contract is void."),
+  hit:[["crane",L("合同就是合同。","A contract is a contract.")],["hale",L("那么附则也是合同，先生。","Then the rider is contract too, sir.")]]},
  c5:{t:L("艾拉的望远镜","Ella's telescope"),d:L("星星之间有一小团模糊的东西在移动。预报却说晴朗。","A faint smudge is moving between the stars. The forecast says clear."),
   say:L("艾拉下午就看见那团尘埃了。","Ella saw that dust this afternoon.")},
  c7:{t:L("码头的玻璃","The dock glass"),d:L("下午五点，码头玻璃被打出针尖大的白点，声音像冰雹。","At five, something pocked the dock glass with pinpricks. It sounded like hail."),
@@ -34,7 +36,7 @@ const CLUES={
  b4:{t:L("墙上的暗板","The hidden panel"),d:L("贝尔太太径直按开一块暗板：百叶窗的手动开关藏在后面。连海尔都得找一会儿。","Mrs. Bell presses a blank panel and the hidden shutter switch slides out. Even Hale has to hunt for it."),bell:true},
  b3:{t:L("「泰迪」","“Teddy”"),d:L("贝尔太太一下飞船就叫海尔「泰迪」。海尔脸红了。","Mrs. Bell steps off the shuttle and calls Hale “Teddy”. Hale blushes."),bell:true}
 };
-const WEAK=[["crane",L("所以真有灰尘。谁能预料？我又不是天文学家。","So there was dust. Who could have known? I'm not an astronomer.")]];
+const WEAK=[["crane",L("所以真有尘埃。谁能预料？我又不是天文学家。","So there was dust. Who could have known? I'm not an astronomer.")]];
 const need=s=>2+(s.f.override?1:0);
 function duel(n){return {place:"lobby",time:"22:00",act:4,timer:12,timeout:-1,
  lines:s=>{const out=[];
@@ -58,7 +60,8 @@ const SCENES={
   lines:[["hale",L("下午好。我是海尔，酒店经理，跟了玛戈女士三十年。","Good afternoon. I'm Hale, the manager. Thirty years with Ms. Margot.")],
    ["hale",L("她去坐土星游轮了，给您留了两样东西：这把金钥匙，能开每一扇门，也能越过每一道安全锁。","She's gone on a Saturn cruise and left you two things. This golden key opens every door and overrides every safety lock.")],
    ["hale",L("还有这张字条。","And this note.")],[N,L("「如果窗户关上了，相信它们。——玛戈」","“If the windows close, trust them. — M.”")],
-   ["hale",L("我也不懂。她总爱打哑谜。","I don't know what it means either. She loves a riddle.")]],
+   ["hale",L("我也不懂。她总爱打哑谜。","I don't know what it means either. She loves a riddle.")],
+   ["hale",L("还有一件事：今晚的客人里藏着一位匿名点评人。对方给几颗星，酒店就值几颗星。","One more thing: an anonymous critic is among tonight's guests. Whatever stars they give, that's what we're worth.")]],
   clue:"c1",next:"crane"},
  crane:{place:"suite",time:"16:50",act:1,
   lines:[["hale",L("还有……克兰先生已经到了。今早五点四十，坐货运飞船来的。","Also… Mr. Crane is already here. He came on the 5:40 cargo shuttle.")],
@@ -102,7 +105,7 @@ const SCENES={
    [N,L("你有时间看三样东西。","You have time to look at three things.")]],
   spots:[
    {t:L("今晚的乘客名单","Tonight's passenger list"),clue:"c2",res:s=>[[N,L("四十位客人，八点到。已入住一位：V. 克兰，九号套房——全酒店唯一没有窗的房间，在岩层下面。","Forty guests at eight. One already checked in: V. Crane, Suite 9, the only room with no window, deep in the rock.")]].concat(s.f.charm?[[N,L("「地球我早看够了。」原来不只是一句客气话。","“I've seen enough of Earth.” It wasn't just manners.")]]:[])},
-   {t:L("克兰的硬壳箱","Crane's hard case"),clue:"c3",res:[[N,L("标签写着「晚宴用」。里面是一套西装，和一顶防尘面罩头盔。","The tag says “GALA”. Inside: a suit, and a dust-visor helmet.")]]},
+   {t:L("克兰的硬壳箱","Crane's hard case"),clue:"c3",res:[[N,L("标签写着「晚宴用」。里面是一套西装，和一顶防尘头盔。","The tag says “GALA”. Inside: a suit, and a dust-visor helmet.")]]},
    {t:L("码头的玻璃","The dock glass"),clue:"c7",res:[["hale",L("码头工说，下午五点听见像冰雹打铁皮的声音。","The dock crew heard something like hail on a tin roof at five.")],[N,L("玻璃上有几个针尖大的白点。","Pinprick white marks dot the glass.")]]},
    {t:L("自动售货机","The vending machine"),res:[[N,L("月球奶酪味薯片，40 元一包。你买了一包。值。","Moon-cheese crisps, 40 a bag. You buy one. Worth it.")]]}]},
  screen:{place:"lobby",time:"17:40",act:2,kind:"search",looks:3,title:L("大堂屏幕","The lobby screen"),
@@ -115,7 +118,7 @@ const SCENES={
  office:{place:"office",time:"17:40",act:2,kind:"search",looks:3,title:L("玛戈的办公室","Margot's office"),
   lines:s=>[[N,L("玛戈的办公室。满墙的老照片，桌上一盆塑料仙人掌。","Margot's office. A wall of old photos; a plastic cactus on the desk.")]].concat(s.f.drawer?[["hale",L("您要找的合同，在第二个抽屉。","The contract you asked about is in the second drawer.")]]:[]).concat([[N,L("你有时间看三样东西。","You have time to look at three things.")]]),
   spots:[
-   {t:L("第二个抽屉","The second drawer"),clue:"c6",free:s=>s.f.drawer,res:[[N,L("贷款合同。第七条：开业当晚发生任何安全事故，酒店立即归克兰矿业。","The loan. Clause 7: any safety incident on opening night, and the hotel passes to Crane Mining.")]]},
+   {t:L("第二个抽屉","The second drawer"),clue:"c6",free:s=>s.f.drawer,res:[[N,L("贷款合同。第七条：开业当晚发生任何安全事故，酒店立即归克兰矿业。","The loan. Clause 7: any safety incident on opening night, and the hotel passes to Crane Mining.")],[N,L("下面一行小字附则：明知危险而隐瞒的一方，合同作废。玛戈在旁边画了个笑脸。","Below it, a small-print rider: a party who hides a known danger voids the contract. Margot has drawn a smiley next to it.")]]},
    {t:L("穹顶设计图","The dome blueprint"),clue:"c8",res:[[N,L("百叶窗旁边，玛戈的笔迹：「船体一听见尘埃，就关窗。永远别关掉它。」","Beside the shutters, in Margot's hand: “When the hull hears dust, the windows close. Never switch it off.”")]]},
    {t:L("墙上的老照片","The old photos"),clue:"b2",res:[[N,L("年轻的玛戈和另一位女宇航员，笑得很傻。背面：「贝尔和我，第一次登月。」","Young Margot and another astronaut, grinning like fools. On the back: “Bell and me, first landing.”")]]},
    {t:L("塑料仙人掌","The plastic cactus"),res:[[N,L("标签：「唯一在月球上养不死的东西。——玛戈」","Label: “The only thing I couldn't kill on the Moon. — M.”")]]}]},
@@ -177,21 +180,24 @@ const SCENES={
   lines:[[N,L("贝尔太太一个人坐在吧台，点了「老样子」。酒保居然知道是什么。","Mrs. Bell sits alone at the bar and orders “the usual”. The barman somehow knows what that is.")]],
   choices:[
    {t:L("问她：您到底是谁？","Ask her: who are you, really?"),do:s=>{s.secret=true},
-    res:[["bell",L("玛戈的老搭档。还有，今晚的匿名点评人。","Margot's old crewmate. And tonight's anonymous critic.")],
-     ["bell",L("她让我来看看，你会不会相信窗户。","She asked me to see whether you'd trust the windows.")],
-     [N,L("她递给你第二把金钥匙，和一张土星的明信片：「干得好，孩子。——M」","She hands you a second golden key and a postcard from Saturn: “Well done, kid. — M.”")]]},
+    res:s=>[["bell",L("玛戈的老搭档。还有，今晚的匿名点评人。","Margot's old crewmate. And tonight's anonymous critic.")],
+     ["bell",L("她让我来看看，你会不会相信窗户。","She asked me to see whether you'd trust the windows.")]].concat(s.f.override?
+     [["bell",L("你没有。你用钥匙把它们撬开了。可最后，你还是让每个人平安回了房间。","You didn't. You forced them open with the key. But in the end you got everyone safely to bed.")],
+      [N,L("她递给你一张土星的明信片：「下次，相信窗户。——M」","She hands you a postcard from Saturn: “Next time, trust the windows. — M.”")]]:
+     [["bell",L("你相信了。","You did.")],[N,L("她递给你第二把金钥匙，和一张土星的明信片：「干得好，孩子。——M」","She hands you a second golden key and a postcard from Saturn: “Well done, kid. — M.”")]])},
    {t:L("让她安静地喝完","Let her finish her drink in peace"),res:[["bell",L("好孩子。","Good kid.")]]}],
   next:"end"},
  end:{place:"ballroom",time:"23:00",act:4,kind:"end"}
 };
 // Two Bell setups reach every player (the shuttle and the lobby panel); the third must be found on the screen or in the office.
+const ellaOn=s=>!!s.f.ella;
 const bellReady=s=>!s.f.incident&&["b1","b2","b3","b4"].filter(c=>has(s,c)).length>=3;
 // After choosing a venue, 21:00 depends on that choice and on whether the key still holds the shutters open.
 SCENES.gala.next=s=>s.f.venue==="dome"&&s.f.override?"crack":"nine";
 
 const ENDINGS=[
  {id:"five",stars:5,t:L("岩层下的五颗星","Five Stars Under the Rock"),hint:L("让艾拉站在你这边，再拆穿克兰。","Keep Ella on your side, then see through Crane.")},
- {id:"quiet",stars:4,t:L("安静的一夜","A Quiet Night"),hint:L("拆穿克兰，可客人什么都没看见。","Catch Crane, but the guests see nothing.")},
+ {id:"quiet",stars:4,t:L("安静的一夜","A Quiet Night"),hint:L("拆穿克兰，可客人错过了最好的那场戏。","Catch Crane, but the guests miss the best show.")},
  {id:"saved",stars:3,t:L("暂时平安","Saved, For Now"),hint:L("所有人都平安，克兰全身而退。","Everyone's safe. Crane walks.")},
  {id:"reopen",stars:3,t:L("重新开业","Grand Re-opening"),hint:L("穹顶碎了，真相没碎。","The dome breaks. The truth doesn't.")},
  {id:"mine",stars:1,t:L("氦-3 矿场","The Helium Mine"),hint:L("信错了人。","Trust the wrong man.")}];
@@ -199,10 +205,13 @@ const SECRET={id:"bell",t:L("玛戈的老搭档","Margot's Crewmate"),hint:L("�
 function ending(s){const inc=!!s.f.incident,ex=!!s.exposed;return inc?(ex?"reopen":"mine"):ex?(s.f.stream?"five":"quiet"):"saved"}
 function epilogue(s,id){const out=[];
  if(id==="five")out.push(L("克兰被带走时，宴会厅还在为天花板上的流星鼓掌。","As Crane is led away, the ballroom is still applauding the shooting stars on the ceiling."),
-  L("艾拉说：「你没怪我。你问了我。」","Ella says: “You didn't blame me. You asked.”"),L("第二天的点评只有一句：「月球上最安全、最美的一夜。」","Next day's review is one line: “The safest, loveliest night on the Moon.”"));
- if(id==="quiet")out.push(L("危险过去了，克兰也完了。可客人们只记得一场没看见风景的晚宴。","The danger passed and Crane is finished. The guests only remember a gala with no view."),
-  s.f.venue==="dome"?L("像一场在衣柜里的派对。","Like a party in a wardrobe."):L("琪琪在直播里叹了一晚上气。","Kiki sighed on stream all night."),
-  L("艾拉：「你相信了窗户。下次，也相信我。」","Ella: “You trusted the windows. Next time, trust me too.”"));
+  s.f.hurt?L("艾拉说：「你冲我吼过，后来又道了歉。这比从来没吼过还难。」","Ella says: “You shouted at me, then you said sorry. That's harder than never shouting.”"):L("艾拉说：「你没怪我。你问了我。」","Ella says: “You didn't blame me. You asked.”"),L("第二天的点评只有一句：「月球上最安全、最美的一夜。」","Next day's review is one line: “The safest, loveliest night on the Moon.”"));
+ // A quiet night reads differently depending on where the guests were and whether the key held the glass open.
+ if(id==="quiet"){out.push(L("危险过去了，克兰也完了。","The danger passed, and Crane is finished."));
+  if(s.f.venue==="dome"&&s.f.released)out.push(L("客人们看了一小时的地球，直到那道裂纹。第二天的点评写着：「风景五星，惊吓也是。」","The guests watched Earth for an hour, until the crack. Next day's review: “Five-star view. Five-star fright.”"));
+  else if(s.f.venue==="dome")out.push(L("可客人们只记得一场没看见风景的晚宴，像一场在衣柜里的派对。","But the guests only remember a gala with no view, like a party in a wardrobe."));
+  else out.push(L("可客人们只记得一场没有窗的晚宴。琪琪在直播里叹了一晚上气。","But the guests only remember a gala with no windows. Kiki sighed on stream all night."));
+  if(ellaOn(s))out.push(s.f.override?L("艾拉：「下次，先问我。」","Ella: “Next time, ask me first.”"):L("艾拉：「你相信了窗户。下次，也相信我。」","Ella: “You trusted the windows. Next time, trust me too.”"));}
  if(id==="saved")out.push(L("没人受伤。第二天早上，克兰在早餐桌对面冲你举杯：「下个月见。」","Nobody was hurt. Next morning Crane raises his coffee across the breakfast room: “See you next month.”"),
   L("他还拿着那份合同。","He still holds the contract."));
  if(id==="reopen")out.push(L("穹顶碎了，客人吓坏了——可克兰的记录也曝光了。明知危险而隐瞒，合同作废。","The dome shattered and the guests were terrified—but Crane's log came out. Hiding a known danger voids the contract."),
@@ -222,7 +231,7 @@ const TRUTH=[
  [L("「如果窗户关上了，相信它们。」玛戈说的就是字面意思。","“If the windows close, trust them.” Margot meant it literally."),"c1"]];
 window.ELSEWHERE_LIVES=window.ELSEWHERE_LIVES||{};
 window.ELSEWHERE_LIVES.moon={id:"moon",start:"wake",title:L("你是月球第一家五星级酒店的主人。今晚开业。","You own the Moon's first five-star hotel. It opens tonight."),
- kicker:L("平行人生 · 第一段","PARALLEL LIFE · ONE"),people:PEOPLE,clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,truth:TRUTH,ending,epilogue,
+ kicker:L("平行人生 · 第一段","PARALLEL LIFE · ONE"),ui:{back:L("回大堂 →","Back to the lobby →"),onward:L("穿梭机到了 →","The shuttle is here →"),again:L("再过一次这一夜","Live this night again")},people:PEOPLE,clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,truth:TRUTH,ending,epilogue,
  places:{dock:L("码头","the dock"),screen:L("大堂屏幕","the lobby screen"),office:L("玛戈的办公室","Margot's office")},
  art:{suite:"moon-suite",dome:"moon-dome",domeShut:"moon-dome-shut",dock:"moon-dock",lobby:"moon-lobby",office:"moon-office",ballroom:"moon-ballroom"},need};
 })();

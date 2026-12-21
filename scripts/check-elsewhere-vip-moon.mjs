@@ -25,13 +25,15 @@ let pairs=0;
 // Function-built lines are checked while playing (below).
 const lineOk=l=>Array.isArray(l)&&l.length===2&&(l[0]===null||l[0]==='clue'||LIFE.people[l[0]])&&(l[0]==='clue'?!!LIFE.clues[l[1]]:Array.isArray(l[1])&&l[1][0]&&l[1][1]);
 const resolve=(v,s)=>typeof v==='function'?v(s):v;
-function checkLines(s){const sc=LIFE.scenes[s.at];for(const l of (resolve(sc.lines,s)||[]).concat(s.res||[]))if(!lineOk(l))fail('bad line in '+s.at+': '+JSON.stringify(l))}
+let seen=[];
+function checkLines(s){const sc=LIFE.scenes[s.at];for(const l of (resolve(sc.lines,s)||[]).concat(s.res||[])){if(!lineOk(l))fail('bad line in '+s.at+': '+JSON.stringify(l));if(l[0]!=='clue')seen.push((l[0]||'')+': '+l[1][1])}}
 // Random player: picks any available action. Returns the finished state.
 function play(rand,script=[]){
+  seen=[];
   const s=core.use('moon',{v:1,found:[],secret:false,runs:0,run:null},{track:(e,d)=>events.push([e,d])});
   for(let step=0;step<200;step++){
     const sc=core.scene();checkLines(core.s);
-    if(sc.kind==='end')return core.s;
+    if(sc.kind==='end'){for(const l of LIFE.epilogue(core.s,core.s.ending))seen.push('epilogue: '+l[1]);return core.s}
     if(sc.kind==='jump'){if(!core.s.jumped)core.jump();else core.next();continue}
     if(sc.kind==='hub'){const left=sc.spots.filter(p=>!core.s.visited.includes(p));
       if(core.s.visited.length>=sc.max){core.next();continue}
@@ -88,6 +90,22 @@ if(s.exposed||s.ending!=='saved')fail('weak clues must not expose Crane');
 // Accusing Ella hides the stream until you apologise; apologising gets her telescope clue back.
 s=tour([0, 2, 'dock',0,1,'leave','screen',0,'leave', 3, 2, 'c2','c3']);
 if(!s.clues.includes('c5')||!s.f.stream||s.ending!=='five')fail('apology route broke: '+s.ending);
+// No contradictions: what the ending and the people say must match what this route did.
+const said=re=>seen.some(x=>re.test(x));
+s=tour([0, 2, 'dock',0,1,'leave','screen',0,'leave', 3, 2, 'c2','c3']);
+if(said(/You didn't blame me/))fail('five-star epilogue thanks you for not blaming Ella after you accused her');
+s=tour([1, 0, 'dock',0,1,'leave','screen',1,'leave', 1, 'c2','c3','c4']);
+if(s.ending!=='quiet'||said(/You trusted the windows/))fail('quiet ending after an override must not say you trusted the windows');
+s=tour([0, 0, 'dock',0,1,2,'office',0,1,2, 0, 0, 'c2','c3','c6']);
+if(s.ending!=='quiet'||said(/no view|wardrobe/))fail('guests who watched through open glass did not see "no view"');
+s=tour([1, 2, 'dock',0,1,'leave','screen',1,'leave', 1, 'c4','c2']);
+if(said(/^ella: I just pulled/))fail('Ella helps at 22:00 after she was accused and never reconciled');
+if(!said(/^hale: I've just pulled/))fail('someone must still pull the satellite log');
+s=tour([0, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c3','c4', 0]);
+if(!s.secret||said(/Well done, kid/)||!said(/Next time, trust the windows/))fail('Mrs. Bell must not say "well done" to an owner who forced the shutters');
+s=tour([1, 1, 'dock',0,1,'leave','screen',1,2,'leave', 2, 'c2','c3', 0]);
+if(!s.secret||!said(/Well done, kid/))fail('Mrs. Bell should praise an owner who trusted the windows');
+if(!JSON.stringify(LIFE.scenes.hale.lines).includes('anonymous critic'))fail('the critic must be set up before Mrs. Bell reveals it');
 // Charm makes the passenger list call back Crane's own words.
 core.use('moon');core.jump();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.look(0);
 if(!JSON.stringify(core.s.out_0).includes("seen enough of Earth"))fail('charm callback missing on the passenger list');

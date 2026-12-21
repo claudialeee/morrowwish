@@ -7,15 +7,15 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
  notes:["线索","Clues"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],
- leave:["离开","Leave"],back:["回大堂 →","Back to the lobby →"],go:["去","Go to"],shuttle:["穿梭机到了 →","The shuttle is here →"],
+ leave:["离开","Leave"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
- found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这一夜","Live this night again"],lives:["换一段人生","Another life"],
+ found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
  locked:["未解锁","Locked"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
 let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null;
 const lang=()=>opts.lang?.()==="zh"?"zh":"en";
 const T=v=>typeof v==="function"?T(v(s)):Array.isArray(v)?v[lang()==="zh"?0:1]:v;
-const U=(k,o={})=>T(UI[k]).replace(/%(\w)/g,(m,x)=>x in o?o[x]:m);
+const U=(k,o={})=>T(life?.ui?.[k]||UI[k]).replace(/%(\w)/g,(m,x)=>x in o?o[x]:m);
 const key=id=>"elsewhere_life_"+id+"_v1";
 const val=(v,st)=>typeof v==="function"?v(st):v;
 function load(id){try{const d=JSON.parse(localStorage.getItem(key(id))||"null");if(d&&d.v===1&&Array.isArray(d.found))return d}catch{}return {v:1,found:[],secret:false,runs:0,run:null}}
@@ -79,7 +79,7 @@ function sceneHtml(){
   else act=btn("jump",T(sc.jump),"big-btn");
  }else if(sc.kind==="hub"){
   const left=sc.spots.filter(p=>!s.visited.includes(p));
-  act=s.visited.length>=sc.max?btn("next",U("shuttle"),"big-btn"):left.map(p=>btn("visit",U("go")+" "+T(life.places[p]),"lf-choice",p)).join("");
+  act=s.visited.length>=sc.max?btn("next",U("onward"),"big-btn"):left.map(p=>btn("visit",U("go")+" "+T(life.places[p]),"lf-choice",p)).join("");
  }else if(sc.kind==="search"){
   body+=s.looked.map(i=>(s["out_"+i]||[]).map(lineHtml).join("")).join("");
   const left=lookLeft();
@@ -99,7 +99,7 @@ function endHtml(){
  const clueTotal=Object.keys(life.clues).length;
  const gallery=life.endings.map(x=>{const got=saveData.found.includes(x.id);return '<li class="'+(got?"is-got":"is-locked")+(x.id===s.ending?" is-now":"")+'"><b>'+(got?esc(T(x.t)):esc(U("locked")))+'</b><span>'+"★".repeat(x.stars)+'</span>'+(got?"":'<small>'+esc(T(x.hint))+'</small>')+'</li>'}).join("")+
   '<li class="'+(saveData.secret?"is-got":"is-locked")+'"><b>✦ '+(saveData.secret?esc(T(life.secret.t)):esc(U("locked")))+'</b>'+(saveData.secret?"":'<small>'+esc(T(life.secret.hint))+'</small>')+'</li>';
- return '<div class="lf lf-end">'+top({time:"23:00"})+artHtml("ballroom")+'<div class="lf-body"><span class="kicker">'+esc(U("ending"))+'</span><h2>'+esc(T(e.t))+'</h2><p class="lf-stars" aria-label="'+e.stars+' / 5">'+"★".repeat(e.stars)+"☆".repeat(5-e.stars)+'</p>'+ep+
+ return '<div class="lf lf-end">'+top(life.scenes[s.at])+artHtml(val(life.scenes[s.at].place,s))+'<div class="lf-body"><span class="kicker">'+esc(U("ending"))+'</span><h2>'+esc(T(e.t))+'</h2><p class="lf-stars" aria-label="'+e.stars+' / 5">'+"★".repeat(e.stars)+"☆".repeat(5-e.stars)+'</p>'+ep+
   (s.secret?'<p class="lf-line is-clue"><b>'+esc(U("secret"))+'</b> '+esc(T(life.secret.t))+'</p>':'')+'</div>'+
   '<div class="lf-gallery"><p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:total}))+'</p><ul>'+gallery+'</ul>'+
   '<p class="lf-meta">'+esc(U("clues",{f:s.clues.length,t:clueTotal}))+(missed.length?' '+esc(U("missed",{p:missed.join(lang()==="zh"?"、":", ")})):'')+'</p></div>'+
@@ -119,11 +119,12 @@ function render(){
  const fade=root.querySelector(".lf-res")||root.querySelector(".lf-body");if(fade){fade.classList.add("is-pre");requestAnimationFrame(()=>requestAnimationFrame(()=>fade.classList.remove("is-pre")))}
  const sc=view==="play"&&scene();
  if(sc&&sc.timer&&sc.choices&&!s.res){
-  // The clock starts only once the choices are on screen, so small phones get the same time to decide as desktops.
+  // The clock starts only once the last choice is fully on screen, so small phones get the same time to decide as desktops.
   const bar=root.querySelector("[data-lf-bar]"),at=s.at;
   const go=()=>{if(!s||s.at!==at||s.res)return;if(bar){bar.style.transitionDuration=sc.timer+"s";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.width="0%"}))}
    clearTimeout(timer);timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1);render()}},sc.timer*1000)};
-  if(bar&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(bar)}else go();
+  const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();
+  if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
  }
  if(sc&&sc.kind==="jump"&&s.jumped){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
 }
