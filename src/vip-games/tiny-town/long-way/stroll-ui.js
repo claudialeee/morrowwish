@@ -66,7 +66,7 @@ const T={
   hint1:{en:'Follow a cue: walk with the arrow keys.',zh:'跟着线索走：用方向键走路。'},
   hint1t:{en:'Follow a cue: walk with the pad below.',zh:'跟着线索走：用下面的方向键走路。'},
   hint2:{en:'Stand still on it to savour. Hold Sit and gaze to let time pass.',zh:'站在那儿别动就能品味。按住“坐下看看”，时间会流过去。'},
-  hint3:{en:'Home while the lanterns are lit (about an hour and a half after sunset), with at least two moments savoured.',zh:'趁灯笼亮着回家（日落后约一个半小时），今天至少品味过两个时刻。'},tHomeShort:{en:'Home under the lanterns, but only {n} moment(s) today: no lantern bonus',zh:'踩着灯笼光到家，可今天只品味了 {n} 个：没有灯笼奖励'},
+  hint3:{en:'Home while the lanterns are lit (about an hour and a half after sunset), with at least two moments savoured.',zh:'趁灯笼亮着回家（日落后约一个半小时），今天至少品味过两个时刻。'},tHomeShort:{en:'Home under the lanterns, but {k} today: no lantern bonus (savour {need})',zh:'踩着灯笼光到家，可今天只品味了 {n} 个：没有灯笼奖励（要 {need} 个）'},
   hintClose:{en:'Hide tip',zh:'收起提示'},
   // invite
   inviteTitle:{en:'An invitation',zh:'一份邀请'},inviteYes:{en:'I’ll try',zh:'我去看看'},inviteNo:{en:'Maybe not',zh:'再说吧'},
@@ -88,7 +88,7 @@ const T={
   loadError:{en:'Something went wrong. Reload to continue.',zh:'出了点问题，刷新一下就好。'},
   // evening
   eveTitle:{en:'Evening · day {d}',zh:'傍晚 · 第 {d} 天'},
-  eveHomeL:{en:'Home under the lanterns ✓',zh:'踩着灯笼光到家 ✓'},eveHomeNo:{en:'Not home under the lanterns ✗',zh:'没赶上灯笼光 ✗'},
+  eveHomeL:{en:'Home under the lanterns ✓',zh:'踩着灯笼光到家 ✓'},eveHomeNo:{en:'Not home under the lanterns ✗',zh:'没赶上灯笼光 ✗'},eveHomeShort:{en:'Home under the lanterns, but no bonus: savour {n} moments first',zh:'踩着灯笼光到家，但没有奖励：先品味 {n} 个时刻'},
   eveLate:{en:'The night caught you out. You doze off where you are.',zh:'夜深了，你就地打了个盹。'},
   points:{en:'points',zh:'分'},eveSavoured:{en:'Savoured today',zh:'今天品味到的'},eveNone:{en:'Nothing savoured today. Tomorrow smells different.',zh:'今天什么也没品到。明天的味道会不一样。'},
   eveCombo:{en:'Best combo ×{n}',zh:'最佳连击 ×{n}'},eveInviteOk:{en:'Invitation: you went ✓',zh:'邀请：去了 ✓'},eveInviteNo:{en:'Invitation: not today',zh:'邀请：今天没去'},
@@ -485,7 +485,7 @@ function onEvent(e){
     case 'inviteDone':{const inv=e.invite||S.invite;toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>{const s=grantText(g);if(s)toast(s,'grant')});renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
     case 'sunset':toast(t('tSunset'),'sunset');if(!U.hints[3])showHint(3);break;
     case 'lanternsOut':toast(t('tOut'),'warn');break;
-    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?fmt('tHomeShort',{n:S.caught.length}):t('tHome'),e.lantern?'catch':'');if(hintNow===3)doneHint(3);break;
+    case 'home':S.homeShort=!!e.short&&!S.lanternHome;toast(e.lantern?t('tHomeLantern'):e.short?fmt('tHomeShort',{n:S.caught.length,k:S.caught.length===1?'1 moment':S.caught.length+' moments',need:e.need||2}):t('tHome'),e.lantern?'catch':'');if(hintNow===3)doneHint(3);break;
     case 'dayEnd':finishDay();break;
   }
 }
@@ -588,7 +588,7 @@ function eveningHTML(){
   const m=eve||{};const firsts=new Set(arr(m.firsts).map(idOf));const sav=arr(m.savoured).map(idOf);
   let h='<p class="lw-eyebrow">'+esc(fmt('eveTitle',{d:(+m.day||0)+1}))+'</p>'+
     '<div class="lw-score"><strong>★ '+esc(m.points!=null?Math.round(m.points):0)+'</strong> '+esc(t('points'))+'</div>';
-  h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
+  h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):S&&S.homeShort?fmt('eveHomeShort',{n:(ST&&ST.LANTERN_MIN_SAVOURS)||2}):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
     '<li>'+esc(fmt('eveCombo',{n:m.bestCombo||0}))+'</li><li>'+esc(m.invite&&m.invite.done?t('eveInviteOk'):t('eveInviteNo'))+'</li></ul>';
   const gr=arr(m.invite&&m.invite.grants).map(grantText).filter(Boolean);if(gr.length)h+='<p>'+esc(gr.join(' · '))+'</p>';
   const sn=m.senses||{};const chips=SENSES.filter(s=>+sn[s]>0).map(s=>'<span class="lw-chip sense">'+esc(t('s_'+s)+' '+sn[s])+'</span>').join('');
