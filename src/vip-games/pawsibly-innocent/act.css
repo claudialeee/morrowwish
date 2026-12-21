@@ -91,3 +91,5 @@ html:not(.pi-tall) .music-permission{left:max(10px,env(safe-area-inset-left));tr
 #gameMenu .back{min-height:44px;display:inline-flex;align-items:center}
 .act-tip{margin:6px 0 0;font-size:13px;font-weight:800;color:#8d6a86;line-height:1.35}
 .act-tip[hidden]{display:none}
+/* Fullscreen button without a font for its glyph: a short word (Full / Exit, 全屏 / 退出), as wide as it needs. */
+html[data-mw-fullscreen-game] .mw-fullscreen-toggle[data-short]{width:auto!important;max-width:none!important;min-width:56px!important;padding:0 10px!important;font:900 14px/1 Nunito,system-ui,sans-serif!important}
