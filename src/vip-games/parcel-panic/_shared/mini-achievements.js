@@ -193,7 +193,11 @@ function completed(d){
  for(const stat of ['duration','delivered','fed','dodges','flips','gems','maxStreak','maxCombo',...(id==='parcel-panic'?['shiftReached','dayDone','stars','perfects','trucks','holds','early','express','mystery','overtime']:[])])
   state[stat]=Math.max(number(state[stat]),number(d[stat]));
  // Parcel Panic keeps lifetime totals so some badges take several days to earn.
- if(id==='parcel-panic'){state.daysTotal=number(state.daysTotal)+(number(d.dayDone)>0?1:0);state.sortedTotal=number(state.sortedTotal)+Math.max(0,Math.floor(number(d.delivered)));state.stars3Days=number(state.stars3Days)+(number(d.stars)>=3?1:0);}
+ // Day badges count distinct daily rosters (UTC date seeds), so replaying one day, or a shared ?seed= link, counts once.
+ if(id==='parcel-panic'){state.sortedTotal=number(state.sortedTotal)+Math.max(0,Math.floor(number(d.delivered)));
+  const day=String(window.mwParcelResult?.seed||''),days=state.days&&typeof state.days==='object'?state.days:{};
+  if(number(d.dayDone)>0&&/^\d{4}-\d{2}-\d{2}$/.test(day))days[day]=Math.max(number(days[day]),Math.min(3,number(d.stars)));
+  state.days=days;state.daysTotal=Object.keys(days).length;state.stars3Days=Object.values(days).filter(v=>v>=3).length;}
  const grade={S:3,A:2,B:1}[String(d.grade||'').toUpperCase()]||0;
  state.grade=Math.max(number(state.grade),grade);
  if(number(d.clean5)>0)state.clean5=1;

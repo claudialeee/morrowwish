@@ -19,7 +19,7 @@ const T={
   shelf:"SHELF",park:"TAP TO PARK",load:"TAP TO LOAD",wait:"TRUCK AWAY",keyShelf:"SPACE",keyTap:"TAP",keyLoad:"LOAD",keyWait:"WAIT",onlyAway:"Only while its truck is out",
   out:s=>"OUT "+s.toFixed(1)+"s",wrong:"WRONG DOCK",closed:"TRUCK AWAY!",drop:"MISSORTED",sorted:n=>n+" SORTED",
   truck:b=>"TRUCK OUT +"+b,clean:b=>"CLEAN TRUCK +"+b,clear:b=>"SHIFT CLEAR +"+b,heal:"RETURNS −1",
-  tap:(n,kb)=>(kb?"PRESS ":"TAP ")+n+" · "+["CYAN","GOLD","PINK"][n-1],dayDone:"DAY COMPLETE",
+  tap:(n,kb)=>(kb?"PRESS ":"TAP ")+n+" · "+["CYAN","GOLD","PINK"][n-1],dayDone:"DAY COMPLETE",stars:n=>n+"/3 STARS",
   ready:"GET READY",waitTruck:"Truck not back yet",gold:"Sort below the gold ×2 signs for PERFECT ×2",
   keys:"KEYS 1 2 3 · SPACE SHELF · Q W E SEND",send:"SEND",needs:"Load 2 first",truckLoad:(l,c)=>"TRUCK "+l+"/"+c,truckOut:"TRUCK OUT",road:"SEND turns green when the road is clear",
   early:b=>"SENT EARLY +"+b},
@@ -35,7 +35,7 @@ const T={
   shelf:"暂存架",park:"点这里暂存",load:"点这里装车",wait:"车还没回来",keyShelf:"空格",keyTap:"点按",keyLoad:"装车",keyWait:"等车",onlyAway:"车不在时才能暂存",
   out:s=>"发车中 "+s.toFixed(1)+" 秒",wrong:"送错了",closed:"车不在！",drop:"落错口了",sorted:n=>"已分拣 "+n+" 件",
   truck:b=>"发车 +"+b,clean:b=>"整车完美 +"+b,clear:b=>"本班完成 +"+b,heal:"退货 −1",
-  tap:(n,kb)=>(kb?"按 ":"点 ")+n+" 号口 · "+["青色","黄色","粉色"][n-1],dayDone:"今天的活干完了",
+  tap:(n,kb)=>(kb?"按 ":"点 ")+n+" 号口 · "+["青色","黄色","粉色"][n-1],dayDone:"今天的活干完了",stars:n=>n+"/3 星",
   ready:"准备开工",waitTruck:"车还没回来",gold:"包裹过了金色「×2」标记再分拣，得分翻倍",
   keys:"键盘 1 2 3 · 空格暂存 · Q W E 发车",send:"发车",needs:"先装 2 件",truckLoad:(l,c)=>"卡车 "+l+"/"+c,truckOut:"卡车出车中",road:"路上空了，「发车」会变绿",
   early:b=>"提前发车 +"+b}};
@@ -169,7 +169,7 @@ function createMode(api){
   const pl=pal(),next=Math.min(s.shift,HUB.SHIFTS.length),mid=(g.laneTop+dockTop(g))/2,w=g.w-(P()?80:300);
   const lines=wrap(rule(next),w,P()?17:19);let y=mid-(lines.length*26+90)/2;
   // Built every frame so a language switch during the pause repaints it.
-  const title=!card?t().ready:card.day?t().dayDone+" "+"★".repeat(card.stars)+"☆".repeat(3-card.stars):t().clear(card.bonus);
+  const title=!card?t().ready:card.day?t().dayDone+" · "+t().stars(card.stars):t().clear(card.bonus);
   const sub=!card?"":card.day?"+"+card.bonus+(card.healed?" · "+t().heal:""):card.healed?t().heal:"";
   txt(g.w/2,y,title,P()?26:30,pl.good);y+=36;
   if(sub){txt(g.w/2,y,sub,P()?17:19,pl.good);y+=30;}
@@ -229,7 +229,9 @@ function createMode(api){
  }
  function hit(x,y){
   const g=G(),[sx,sy,sw,sh]=g.shelf,trucks=sim.cfg().trucks;
-  if(trucks&&x>=sx-6&&x<=sx+sw+6&&y>=sy-6&&y<=sy+sh+6)return 3;
+  // Phones: the shelf target is the whole band between the lives row and the lanes (100 px, 45 CSS px on a 375x667 phone).
+  const [sy0,sy1]=P()?[92,g.laneTop-2]:[sy-6,sy+sh+6];
+  if(trucks&&x>=sx-6&&x<=sx+sw+6&&y>=sy0&&y<=sy1)return 3;
   // The two truck lines under a dock are one SEND target (68 CSS px tall on a 320 px phone); it starts halfway across the gap under the dock, so a tap on the dock box still sorts.
   if(trucks)for(let i=0;i<3;i++){const [px,py0,pw]=sendBox(g,i);if(x>=px-6&&x<=px+pw+6&&y>=(g.laneBot+py0)/2&&y<=g.cardY+g.cardH+4)return 10+i;}
   // Anywhere else in a lane column (lane or dock box) routes to that dock, as the original lanes did.
@@ -268,11 +270,11 @@ function createMode(api){
  };
 }
 function resultText(lang){
- const r=window.mwParcelResult;if(!r)return null;const zh=lang==="zh",stars="★".repeat(r.stars)+"☆".repeat(3-r.stars);
+ const r=window.mwParcelResult;if(!r)return null;const zh=lang==="zh",stars=T[zh?"zh":"en"].stars(r.stars);
  const pct=r.delivered?Math.round(100*r.perfects/r.delivered):0;
- return zh?{kicker:r.dayDone?"今日完成":"退货堆满了",title:r.dayDone?"干得漂亮 "+stars:"止步第 "+r.shift+" 班",
+ return zh?{kicker:r.dayDone?"今日完成":"退货堆满了",title:r.dayDone?"干得漂亮 · "+stars:"止步第 "+r.shift+" 班",
    desc:"分拣 "+r.delivered+" 件 · 完美 "+pct+"% · 发车 "+r.trucks+" 辆"+(r.early?"（提前 "+r.early+" 辆）":"")+(r.dayDone?" · 加班 "+r.overtime+" 件":"")}
-  :{kicker:r.dayDone?"DAY COMPLETE":"RETURNS PILE FULL",title:r.dayDone?"Great shift "+stars:"Stopped in shift "+r.shift+" of 5",
+  :{kicker:r.dayDone?"DAY COMPLETE":"RETURNS PILE FULL",title:r.dayDone?"Great shift · "+stars:"Stopped in shift "+r.shift+" of 5",
    desc:r.delivered+" sorted · "+pct+"% PERFECT · "+r.trucks+" trucks"+(r.early?" ("+r.early+" early)":"")+(r.dayDone?" · overtime "+r.overtime:"")};
 }
 HUB.createMode=createMode;HUB.resultText=resultText;HUB.TEXT=T;

@@ -20,7 +20,7 @@ const goal=document.createElement("div");goal.className="lab-daily";document.que
 function paintGoal(){const zh=language()==="zh",a=document.createElement("span"),b=document.createElement("span"),strong=document.createElement("strong");
  strong.textContent=seed;a.append(zh?"今日班表 · ":"TODAY'S ROSTER · ",strong);
  const stars=Math.max(0,Math.min(3,Math.floor(+localStorage.getItem("pp-day-stars-"+seed)||0)));
- b.textContent=beat?(zh?"目标："+beat+" 分":"BEAT "+beat+" POINTS"):stars?(zh?"今日最佳 ":"TODAY'S BEST ")+"★".repeat(stars)+"☆".repeat(3-stars):(zh?"完成今天的五个班次":"FINISH TODAY'S FIVE SHIFTS");
+ b.textContent=beat?(zh?"目标："+beat+" 分":"BEAT "+beat+" POINTS"):stars?(zh?"今日最佳 "+stars+"/3 星":"TODAY'S BEST "+stars+"/3 STARS"):(zh?"完成今天的五个班次":"FINISH TODAY'S FIVE SHIFTS");
  goal.replaceChildren(a,b);}
 const shareTop=document.createElement("button");shareTop.className="icon-btn lab-top-share";shareTop.textContent="SHARE";document.getElementById("help").before(shareTop);
 const mute=document.createElement("button");mute.className="icon-btn lab-mute";mute.textContent=muted?"🔇":"🔊";mute.title="Toggle sound effects";document.getElementById("help").before(mute);mute.onclick=()=>{muted=!muted;localStorage.setItem("lab-muted",muted?"1":"0");mute.textContent=muted?"🔇":"♫";if(!muted)tone(650);};
