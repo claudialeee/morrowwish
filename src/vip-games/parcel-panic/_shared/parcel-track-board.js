@@ -113,10 +113,12 @@ function createMode(api){
    if(vert)line(x-bw/2+3,y,x+bw/2-3,y,STRIPE_HOT,4);else line(x,y-bw/2+3,x,y+bw/2-3,STRIPE_HOT,4);
   }
  }
- // SCAN labels draw after the parcels, so a parcel on the scan point never hides it.
+ // SCAN labels sit beside the belt (the side with more room; above a level belt), so a parcel on the scan point never covers them.
  function drawScanLabels(g){
+  const size=Math.max(13,Math.round(g.cell*.24)),off=.28*g.cell+6,mid=g.area.x+g.area.w/2;
   for(const id of Object.keys(map.nodes)){if(map.nodes[id].type!=="scan")continue;const [x,y]=g.toPx(map.nodes[id].x,map.nodes[id].y);
-   txt(x,y,t().scan,Math.max(13,Math.round(g.cell*.24)),g.pl.sub);}
+   const e=edges.find(q=>q.to===id)||edges.find(q=>q.from===id),vert=e&&e.x1===e.x2;
+   if(!vert)txt(x,y-off-size*.4,t().scan,size,g.pl.sub);else if(x>mid)txt(x-off,y,t().scan,size,g.pl.sub,"right");else txt(x+off,y,t().scan,size,g.pl.sub,"left");}
  }
  function drawSwitches(g){
   const pl=g.pl,cell=g.cell,sz=.9*cell;
