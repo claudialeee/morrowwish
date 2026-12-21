@@ -327,8 +327,9 @@ function prep(lv){
   for(const l of W.lasers.filter(l=>l.x>=b.x).slice(0,b.n)){const o=gates.find(o=>o.x===l.x);if(o)o.end=Math.max(o.end,l.x+l.w);else gates.push({x:l.x,end:l.x+l.w});}
   b.gates=gates;b.n=gates.length||b.n;}
  return W;}
+// bh: bosses whose halfway gate is passed (bit per boss); cp: the run was resumed from a checkpoint (no time star).
 function fresh(W){return{t:0,dist:0,y:FLOOR,vy:0,dir:1,g:"f",gp:-1,boostT:0,shield:0,invuln:0,sg:W.stars.map(()=>0),hg:W.shields.map(()=>0),
- got:0,shieldTouched:false,dead:"",cleared:false,flips:0,ba:-1,bl:0,bd:0};}
+ got:0,shieldTouched:false,dead:"",cleared:false,flips:0,ba:-1,bl:0,bd:0,bh:0,cp:0};}
 function clone(S){return{...S,sg:S.sg.slice(),hg:S.hg.slice()};}
 // First index whose x is at least v (arrays are sorted by x).
 function lower(a,v){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m].x<v)lo=m+1;else hi=m;}return lo;}
@@ -374,12 +375,17 @@ function step(S,W,dt,flip,ev){
  for(let i=0;i<W.bosses.length;i++){const b=W.bosses[i];if(S.bd&(1<<i)||RX<b.x)continue;
   const left=b.n-b.gates.filter(o=>o.end<RX).length;
   if(S.ba!==i){S.ba=i;S.bl=left;if(ev)ev.push("boss");}else if(left<S.bl){S.bl=left;if(ev)ev.push("gate");}
+  // Halfway gate: half of the boss's gates (or more) are behind the runner, once per boss.
+  if(left<=b.n/2&&!(S.bh&(1<<i))){S.bh|=1<<i;if(ev)ev.push("half");}
   if(left<=0){S.bd|=1<<i;S.ba=-1;S.bl=0;if(ev)ev.push("boss-clear");}}
  if(S.dist>=W.length){S.cleared=true;if(ev)ev.push("finish");}
 }
-// Stars of a run: all stars, no shield touched, time limit; earned only by clearing.
-const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,S.t<=W.limit+1e-9?1:0]:[0,0,0];
-let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[];
+// Stars of a run: all stars, no shield touched, time limit; earned only by clearing. A run resumed from a checkpoint
+// never earns the time star.
+const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!S.cp&&S.t<=W.limit+1e-9?1:0]:[0,0,0];
+// cpSave: the boss checkpoint of the level last played ({idx, S: a clone of the state just after the halfway gate});
+// resumeNext: the next init() of that level starts from it.
+let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false;
 // FDVIP.skin() gives a scheme from FDGRAVITY_SKINS (or its id); anything else is the default.
 function skin(){const s=hub()?.skin?.(),id=s&&s.id||s;
  return FDGRAVITY_SKINS.find(k=>k.id===id)||s&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye)||FDGRAVITY_SKINS[0];}
@@ -402,13 +408,16 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="boost"){tone(1040);vibrate(12);say("BOOST x2","加速 x2");}
   else if(e==="boss"){flash=Math.max(flash,.5);tone(660);say("LASER BOSS","激光首领");}
   else if(e==="gate")tone(880);
+  // Boss levels: the halfway gate stores the checkpoint a death card can resume from (the time star is lost there).
+  else if(e==="half"&&W.lv.boss){cpSave={idx,S:clone(S)};say("CHECKPOINT","检查点");}
   else if(e==="boss-clear"){burst(480,268,"#ffe38a",30);flash=Math.max(flash,.5);tone(990);say("BOSS CLEARED","首领击破！");}
   // A crash shakes and flashes here; its sound plays from finish() (the result card code above): studio audio's
   // game-over notes through run_end, or tone(230) without studio audio, the same calls as a CLASSIC death.
   else if(e==="die"){shake=11;flash=1;}
  }}
 function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
- emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars});
+ emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars,
+  checkpoint:!!S.cp,canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
  else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
@@ -420,8 +429,11 @@ window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get state(){if(!S)
    else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
   return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
    shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,
-   ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,objectsView:view};},
+   ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,fromCheckpoint:!!S.cp,objectsView:view};},
  skins:FDGRAVITY_SKINS,levels,demo:DEMO,
+ // Boss checkpoint: hasCheckpoint() says whether the level last played holds one; resumeCheckpoint() makes the next
+ // start of that level (window.start(), the result card's FROM CHECKPOINT) begin from it. Both false without one.
+ hasCheckpoint:()=>!!cpSave&&cpSave.idx===lastIdx,resumeCheckpoint(){if(running||!cpSave||cpSave.idx!==lastIdx)return false;resumeNext=true;return true;},
  // The pure simulation, for the solver and tests (scripts/check-flip-dash-levels.mjs).
  sim:{prep,fresh,clone,step,starsOf,laserPhase,platY,STEP,PX,PXP,FLOOR,CEIL,R,GRAV,VMAX,FLIPK,HIT,LHIT,STAR_R,SHIELD_R,BOOST_T,BLOCK_W,BLOCK_H,PH}};
 function flipNow(){if(running&&S&&!ended)pending=Math.min(2,pending+1);}
@@ -432,10 +444,15 @@ return{init(l){
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
  W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;
+ // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
+ // that run's first step (a level shown behind a card is not a run), so the card's button still works meanwhile.
+ if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;say("CHECKPOINT","检查点");}
+ resumeNext=false;
  status();
 },
 tick(dt){
  if(!S||ended)return;acc+=dt;
+ if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;const f=pending>0;if(f)pending--;ev.length=0;step(S,W,STEP,f,ev);effects(ev);if(S.dead||S.cleared)end();}
  if(toast){toast.life-=dt;if(toast.life<=0)toast=null;}
  status();

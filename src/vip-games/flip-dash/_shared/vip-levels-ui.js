@@ -133,7 +133,7 @@ F.on("level-end",d=>{
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
   starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
-  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins};
+  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,canResume:!cleared&&!!d.canResume};
  replayView="";render();
 });
 
@@ -229,6 +229,7 @@ function resultRows(){
  out.push((r.got[0]?"★ ":"☆ ")+g[0]+" ("+r.starsGot+"/"+r.starsTotal+")");
  out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
  out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
+ if(r.fromCp)out.push(L("Checkpoint run: time star lost","从检查点继续：时间星不计"));
  if(!r.cleared)out.push(L("Stars count only when you reach the finish.","到达终点才会计星。"));
  out.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
  out.push(L("TOTAL ★ ","总星数 ★ ")+r.total+"/"+maxStars());
@@ -237,6 +238,7 @@ function resultRows(){
  if(r.cleared&&r.hasNext)out.push(L("NEXT LEVEL: tap NEXT LEVEL to play level "+(n+1)+" · "+nameOf(r.index+1),"下一关：点「下一关」进入第 "+(n+1)+" 关 · "+nameOf(r.index+1)));
  else if(r.cleared)out.push(L("ALL LEVELS CLEARED! RETRY, or open the level map to chase stars.","全部关卡已通过！再玩一次，或打开关卡地图收集星星。"));
  else out.push(L("RETRY: tap RETRY to play level "+n+" again","再试一次：点「再玩一次」重玩第 "+n+" 关"));
+ if(!r.cleared&&r.canResume)out.push(L("FROM CHECKPOINT: resume at the boss's halfway gate (no time star)","从检查点继续：从首领的半程关口接着跑（不计时间星）"));
  if(r.cleared&&countOf(r.after)<3)out.push(L("Missing a star? Replay this level any time from the level map.","还差星星？随时可在关卡地图重玩本关。"));
  return out;
 }
@@ -258,8 +260,20 @@ function render(){
  u.map.hidden=!u.open;
  if(ok){paintGrid(u.gridR);const i=pick();rows(u.mapInfo,[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+" · "+starText(bestOf(idOf(i)))]);
   setText(u.playBtn,L("▶ PLAY LEVEL "+(i+1),"▶ 开始第 "+(i+1)+" 关"));u.playBtn.disabled=F.running();}
- paintReplay();paintBar();paintLeftovers();
+ paintReplay();paintCheckpoint();paintBar();paintLeftovers();
 }
+// Boss checkpoint (L05/L10/L15): after a death past the boss's halfway gate, FROM CHECKPOINT stands beside the result
+// card's RETRY and restarts the level from the engine's stored checkpoint (window.__flipDashLevels.resumeCheckpoint());
+// RETRY still plays the whole level. A checkpoint run never earns the time star.
+function fromCheckpoint(){const e=window.__flipDashLevels;
+ if(F.running()||!isObj(e)||typeof e.resumeCheckpoint!=="function"||!e.resumeCheckpoint())return;
+ window.start&&window.start();}
+function paintCheckpoint(){const u=UI;if(!u)return;
+ if(!u.cpBtn){const r=document.getElementById("lab-again");if(!r||!r.parentNode)return;
+  u.cpBtn=btn("lab-secondary");u.cpBtn.id="fd-checkpoint";u.cpBtn.onclick=fromCheckpoint;r.after(u.cpBtn);}
+ const e=window.__flipDashLevels,has=isObj(e)&&typeof e.hasCheckpoint==="function"&&!!e.hasCheckpoint();
+ u.cpBtn.hidden=!(shownView()==="levels"&&!replayView&&!!last&&!last.cleared&&last.canResume&&has);
+ setText(u.cpBtn,L("↻ FROM CHECKPOINT","↻ 从检查点继续"));}
 
 // The bar above the board: in LEVELS one line replaces its other children (hidden, not removed); CLASSIC gets them back.
 const barEl=el("span");barEl.id="fd-levels-bar";
