@@ -69,6 +69,11 @@ function createMode(api){
  const sendBox=(g,i)=>[g.lane(i)-g.dw/2,g.sendY,g.dw,g.sendH];
  const sfx=k=>{window.MorrowwishAudio?.parcel?window.MorrowwishAudio.parcel(k):api.tone({sort:520,perfect:780,wrong:200,drop:170,hold:430,truck:330,shift:660,day:880,tick:990}[k]||400);};
  function pop(text,x,y,good){pops.push({text,x,y,good,life:1});if(pops.length>6)pops.shift();}
+ // VIP upgrade mods (each in its own file) register in HUB.MODS as {id, sim:(sim,ctx)=>hooks, board:{draw, bottom, handle, hit}}.
+ // Board hooks get one context object; L picks the en/zh string from {en,zh} (or returns a plain string).
+ const MODS=()=>HUB.MODS||[],L=o=>o==null?"":typeof o==="string"?o:typeof o==="function"?o(zh()):zh()?o.zh:o.en;
+ const mctx=()=>({g:G(),s:sim.state,sim,P:P(),pl:pal(),zh:zh(),kb:kb(),txt,wrap,pop,L,COL,api,py:p=>py(G(),p),dockTop:()=>dockTop(G())});
+ const modCall=(k,...a)=>{const out=[];for(const m of MODS())if(m.board&&m.board[k]){try{out.push(m.board[k](mctx(),...a));}catch(e){console.error(m.id,k,e);}}return out;};
  function wrap(str,maxW,size){
   c.font="800 "+size+"px system-ui,Segoe UI,sans-serif";const out=[];let line="";
   const parts=zh()?[...str]:str.split(" ").map((w,i)=>(i?" ":"")+w);
@@ -138,8 +143,8 @@ function createMode(api){
   const done=s.phase==="play"?s.inShift:0;
   const l1=inOT?t().ot+" · "+t().sorted(s.stats.overtime):t().shiftOf(n+1,HUB.SHIFTS.length)+" · "+t().shift[n]+" · "+done+"/"+cfg.quota;
   txt(g.line1[0],g.line1[1],l1,g.line1[2],pl.text);
-  txt(g.line2[0],g.line2[1],t().flow+" ×"+sim.flow()+" · "+t().returns+" "+s.returns+"/"+HUB.MAX_RETURNS,g.line2[2],pl.sub);
-  const [lx,ly,ld]=g.lives;for(let k=0;k<HUB.MAX_RETURNS;k++)circ(lx+k*ld,ly,7,k<HUB.MAX_RETURNS-s.returns?"#ff859c":pl.dead);
+  txt(g.line2[0],g.line2[1],t().flow+" ×"+sim.flow()+" · "+t().returns+" "+s.returns+"/"+sim.maxReturns(),g.line2[2],pl.sub);
+  const [lx,ly,ld]=g.lives;for(let k=0,mr=sim.maxReturns();k<mr;k++)circ(lx+k*ld,ly,7,k<mr-s.returns?"#ff859c":pl.dead);
   const f=sim.front(),[bx,by,bw,bh,br]=g.bar;
   // The original timer bar in the parcel's colour. An unrevealed mystery parcel has no colour to show, so the empty track
   // carries its time left as text instead ("? 1.4s").
@@ -166,11 +171,13 @@ function createMode(api){
   for(const p of [...s.parcels].sort((a,b)=>a.p-b.p))drawParcel(g,p,g.lane(p.chute),py(g,p.p),p===f);
   if(P())for(const p of s.parcels)if(p.kind!=="normal")drawKindLabel(g,p,g.lane(p.chute),py(g,p.p));
   if(cfg.trucks){drawShelf(g,s);for(let i=0;i<3;i++)drawTruck(g,i,s);}
+  modCall("draw");
   // Bottom line: first-minute coaching, then the key list for keyboard players.
   let tip="";
   if(s.phase==="play"&&f&&s.shift===0&&played<3)tip=t().tap(f.color+1,kb());
   else if(s.phase==="play"&&s.shift===0&&s.inShift<7)tip=t().gold;
   else if(s.phase==="play"&&s.shift===1&&s.inShift<6)tip=t().road;
+  else if(s.phase==="play"&&(tip=modCall("bottom").find(Boolean)||""));
   else if(kb()&&!P()&&s.phase==="play")tip=t().keys;
   if(tip)txt(g.w/2,g.bottomY,tip,g.bottomSize,pl.bottom);
   for(const q of pops){c.font="800 "+pl.pop+"px system-ui,Segoe UI,sans-serif";const hw=c.measureText(q.text).width/2+10,x=Math.max(hw,Math.min(g.w-hw,q.x));
@@ -178,7 +185,20 @@ function createMode(api){
   if(s.phase!=="play"&&s.phase!=="over")breakText(g,s);
  }
  // Between shifts: the original "next parcel incoming" text style, no panel over the lanes.
+ // A mod's break choice (sim.state.choice = {id, title, options:[{title, desc}], pick(i)}): one text row per option, each a
+ // tap zone across the board (keys 1, 2, 3). Text only, in the original break-text colours.
+ function choiceRows(g){const ch=sim.state.choice,n=ch.options.length,top=g.laneTop+(P()?70:56),h=(dockTop(g)-top-10)/n;
+  return ch.options.map((o,i)=>[top+i*h,top+(i+1)*h]);}
+ function drawChoice(g,s){
+  const pl=pal(),ch=s.choice,rows=choiceRows(g);
+  txt(g.w/2,g.laneTop+(P()?28:22),L(ch.title),P()?24:26,pl.good);
+  ch.options.forEach((o,i)=>{const [y0,y1]=rows[i],cy=(y0+y1)/2,w=g.w-(P()?70:300);
+   if(i)txt(g.w/2,y0,"·  ·  ·",14,pl.dead);
+   txt(g.w/2,cy-14,(kb()?(i+1)+" · ":"")+L(o.title),P()?22:22,pl.text);
+   wrap(L(o.desc),w,P()?16:17).slice(0,2).forEach((l,j)=>txt(g.w/2,cy+14+j*22,l,P()?16:17,pl.wait));});
+ }
  function breakText(g,s){
+  if(s.choice&&s.phase==="break")return drawChoice(g,s);
   const pl=pal(),next=Math.min(s.shift,HUB.SHIFTS.length),mid=(g.laneTop+dockTop(g))/2,w=g.w-(P()?80:300);
   const lines=wrap(rule(next),w,P()?17:19);let y=mid-(lines.length*26+90)/2;
   // Built every frame so a language switch during the pause repaints it.
@@ -192,6 +212,8 @@ function createMode(api){
  function handle(events){
   const g=G(),s=sim.state,dt=dockTop(g);
   for(const e of events){
+   modCall("handle",e);
+   if(e.type==="bonus"){pop((L(e.label)||"+")+" +"+e.amount,e.dock>=0?g.lane(e.dock):g.w/2,e.dock>=0?g.truckText[1]+40:(g.laneTop+dt)/2,true);sfx("shift");continue;}
    if(e.type==="sort"){
     const [tx,ty]=dockCenter(g,e.dock);
     pop((e.perfect?t().perfect+" ":"")+"+"+e.gain,tx,dt-22,true);
@@ -252,6 +274,7 @@ function createMode(api){
  }
  function hit(x,y){
   const g=G(),trucks=sim.cfg().trucks,z=zones(g),inz=r=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3];
+  const mh=modCall("hit",x,y).find(v=>v!=null&&v!==false);if(mh!=null)return mh;
   if(trucks&&inz(z.shelf))return 3;
   if(trucks)for(let i=0;i<3;i++)if(inz(z.send[i]))return 10+i;
   // Anywhere else in a lane column (lane or dock box) routes to that dock, as the original lanes did.
@@ -260,7 +283,7 @@ function createMode(api){
  }
  return{
   init(){
-   sim=HUB.createSim(api.seed);pops=[];card=null;played=0;lastScore=0;pressed=-1;
+   sim=HUB.createSim(api.seed,{mods:MODS().map(m=>m.sim).filter(Boolean)});pops=[];card=null;played=0;lastScore=0;pressed=-1;
    window.mwMiniDelivered=0;
    window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:1,dayDone:0,stars:0,overtime:0,early:0};
    api.info(zh()?"按颜色点装货口，或按 1、2、3":"Tap the matching dock, or press 1, 2, 3");
@@ -276,12 +299,15 @@ function createMode(api){
     if(s.stats.delivered>=5&&s.stats.misses===0)m.clean5=1;if(s.stats.delivered>=10&&s.stats.misses===0)m.clean10=1;}
    for(const q of pops)q.life-=dt*1.1;pops=pops.filter(q=>q.life>0);
    const n=Math.min(s.shift,4);
-   api.info((zh()?"第 "+(n+1)+" 班 · 已分拣 ":"Shift "+(n+1)+" · sorted ")+s.stats.delivered+(zh()?" 件 · 完美 ":" · perfect ")+s.stats.perfects+(zh()?" · 退货 ":" · returns ")+s.returns+"/"+HUB.MAX_RETURNS);
+   api.info((zh()?"第 "+(n+1)+" 班 · 已分拣 ":"Shift "+(n+1)+" · sorted ")+s.stats.delivered+(zh()?" 件 · 完美 ":" · perfect ")+s.stats.perfects+(zh()?" · 退货 ":" · returns ")+s.returns+"/"+sim.maxReturns());
   },
   draw,
-  down(x,y){const i=hit(x,y);if(i>=0)act(i,"click");},
+  down(x,y){if(sim&&sim.state.choice&&sim.state.phase==="break"){const g=G(),i=choiceRows(g).findIndex(([a,b])=>y>=a&&y<b);if(i>=0)sim.choose(i);return;}
+   const i=hit(x,y);if(typeof i==="function")i();else if(i>=0)act(i,"click");},
   key(k){
    const map={"1":0,"2":1,"3":2,ArrowLeft:0,ArrowDown:1,ArrowRight:2," ":3,h:3,H:3,q:10,w:11,e:12,Q:10,W:11,E:12};
+   if(sim&&sim.state.choice&&sim.state.phase==="break"){if("123".includes(k))sim.choose(+k-1);return;}
+   for(const r of modCall("key",k))if(r)return;
    if(k in map)act(map[k],"keyboard");
   },
   get sim(){return sim;},
