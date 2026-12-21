@@ -22,8 +22,10 @@ var LongWayStrollApi = (function () {
   // the moment's window. Balance (lw-stroll-test bot, 30 days x 3 seeds): the bare stay gave 12 savours a day.
   // Q1 audit: rings were 95 game min (32 s standing). Now stay + 20: a usual 40-min stay rings for 60 min (about 20 s standing, 3 s gazing).
   var SAVOUR_MUL = 1, SAVOUR_PAD = 20;
-  // Combo: the next savour must START within COMBO_GAP game minutes of the last catch (walking time, not ring time).
-  var COMBO_GAP = 60, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
+  // Combo: the next savour must START within COMBO_GAP game minutes of the last catch (walking time, not ring time)
+  // AND be a different sense from the last one (a chain of variety, so a combo is a choice, not automatic).
+  // Points grow with the combo up to COMBO_PTS_MAX.
+  var COMBO_GAP = 60, COMBO_PTS_MAX = 5, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
   var CUE_LEAD = 60, CUE_LEAD_Y = 120, CUE_FADE = 0.2, CUE_MIN = 0.2, CUE_Y_BOOST = 0.2;
   // A cue counts as seen-but-skipped only if you came within SEEN_R tiles while it was live; tomorrow keeps the nearest TOMORROW_MAX.
   var SEEN_R = 2, SIGHT_R = 7, TOMORROW_MAX = 3;
@@ -267,7 +269,7 @@ var LongWayStrollApi = (function () {
     });
     var S = {
       dayIndex: P.dayIndex, ctx: ctx, t: wake, pos: { x: mc.home.x, y: mc.home.y }, dir: null, path: [],
-      stepLeft: 0, step: null, gazing: false, savour: null, caught: [], combo: 0, bestCombo: 0, points: 0,
+      stepLeft: 0, step: null, gazing: false, savour: null, caught: [], combo: 0, bestCombo: 0, lastSense: null, points: 0,
       lastCatchT: null, seen: {}, focus: null, focusAway: 0, lead: null, lastDists: {}, invite: null, inviteDone: false, lanternHome: false, homeAt: null, ended: false,
       events: [],
       /* extra fields */
@@ -367,7 +369,7 @@ var LongWayStrollApi = (function () {
 
   /* ---------- savouring, meeting, invitation ---------- */
   // Home moments are a coming-home reward: they need one savour out in town first (a day spent gazing at home scores 0).
-  function homeLocked(S, m) { return m.place === 'home' && !(S.caught && S.caught.length); }
+  function homeLocked(S, m) { return m.place === 'home' && !m.homeOk && !(S.caught && S.caught.length); }
   function liveAt(S, P, placeId) {
     var list = momc().byPlace[placeId];
     if (!list) return null;
@@ -387,11 +389,12 @@ var LongWayStrollApi = (function () {
   function catchMoment(S, P, m, out) {
     var first = P.moments[m.id] == null;
     var startT = S.savour && S.savour.startT != null ? S.savour.startT : S.t;
-    S.combo = (S.lastCatchT != null && startT - S.lastCatchT <= COMBO_GAP) ? S.combo + 1 : 1;
+    S.combo = (S.lastCatchT != null && startT - S.lastCatchT <= COMBO_GAP && S.lastSense && S.lastSense !== m.sense) ? S.combo + 1 : 1;
+    S.lastSense = m.sense;
     if (S.focus === m.id) { S.focus = null; S.focusAway = 0; }
     if (S.combo > S.bestCombo) S.bestCombo = S.combo;
     var newSense = !S.senses[m.sense];
-    var pts = PTS_BASE * S.combo + (newSense ? PTS_NEW_SENSE : 0);
+    var pts = PTS_BASE * Math.min(S.combo, COMBO_PTS_MAX) + (newSense ? PTS_NEW_SENSE : 0);
     if (first) pts *= FIRST_MUL;
     S.points += pts;
     S.senses[m.sense] = (S.senses[m.sense] || 0) + 1;
@@ -754,7 +757,7 @@ var LongWayStrollApi = (function () {
 
   return {
     REAL_MS_PER_MIN: REAL_MS_PER_MIN, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
-    SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, INVITE_STAY: INVITE_STAY,
+    SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, COMBO_PTS_MAX: COMBO_PTS_MAX, INVITE_STAY: INVITE_STAY,
     FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
     newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick,
     cues: cues, trail: trail, endDay: endDay, openZones: openZones, fmt: fmt,

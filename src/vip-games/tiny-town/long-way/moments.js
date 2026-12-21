@@ -188,8 +188,9 @@ var LongWayMomentsApi = (function () {
       "It leaves without you. That's fine.", "它没等你就开走了。没关系。"),
     mo("supper_step", "taste", "home", 1080, 1200, "🍲", "Supper on the step", "门口吃晚饭",
       "Soup, a spoon, and the street going quiet.", "一碗汤，一把勺，街上慢慢安静。", { stay: 20 }),
-    mo("rain_roof", "sound", "home", 300, 420, "☔", "Rain on the roof", "雨打屋顶",
-      "You stay in. The day can wait.", "你待在家里，这一天可以等。", { weather: ["rain"], stay: 30 }),
+    // homeOk: the one home moment you may savour before going out (staying in IS the moment)
+    mo("rain_roof", "sound", "home", 300, 600, "☔", "Rain on the roof", "雨打屋顶",
+      "You stay in. The day can wait.", "你待在家里，这一天可以等。", { weather: ["rain"], stay: 30, homeOk: true }),
 
     /* ---------------- hills (16) ---------------- */
     mo("tunnel_echo", "sound", "tunnel", 420, 600, "🗣️", "Echo in the tunnel", "隧道回声",
