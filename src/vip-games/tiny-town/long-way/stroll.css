@@ -274,7 +274,8 @@ body.nz-night .nz-world{filter:brightness(.78) saturate(.8)}
 /* text labels stay visible on phones: emoji alone can render blank */
 @media (max-height:699px){.lw-toast{padding:5px 10px;font-size:13px}.nz-hint p{font-size:13px}}
 body.lw-modal-open .lw-toasts{display:none}
-/* phones: the toast sits in the cue-line slot under the map, so it never covers the map's top row */
+/* in the game the toast sits in the cue-line slot under the map, so it never covers the map's top row */
 .lw-toasts.inline{transform:translateX(-50%);gap:0}
 .lw-toasts.inline .lw-toast{min-height:var(--cueh,44px);box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;line-height:1.2;padding:6px 12px;border-radius:14px}
 .lw-toasts.inline .lw-toast.out{transform:none}
+.nz-noemoji .nz-cue{font-family:Georgia,'Noto Serif',serif;font-weight:800}

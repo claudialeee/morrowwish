@@ -12,6 +12,13 @@ const SCENE='/tiny-town/_shared/art/tiny-town-scene.svg';
 const PKEY='tt-nose-progress-v1',SKEY='tt-nose-day-v1',UKEY='tt-nose-ui-v1';
 const SENSES=['taste','sound','sight','people','quiet'];
 const CUE_GLYPH={taste:'👃',sound:'🎵',sight:'✨',people:'💬',quiet:'🍃'};
+/* emoji check: on a device without a colour-emoji font the glyphs fall back to plain text marks */
+const TEXT_GLYPH={taste:'≈',sound:'♪',sight:'✦',people:'“',quiet:'~'};
+function emojiOk(){try{const c=document.createElement('canvas');c.width=c.height=20;const x=c.getContext('2d');if(!x)return true;
+  x.textBaseline='top';x.font='16px sans-serif';x.fillText('\u{1F443}',0,0);const d=x.getImageData(0,0,20,20).data;
+  for(let i=0;i<d.length;i+=4){if(d[i+3]>40&&(Math.abs(d[i]-d[i+1])>24||Math.abs(d[i+1]-d[i+2])>24))return true}return false}catch(_){return true}}
+let EMOJI=true;
+function glyph(e,txt){return EMOJI?e:txt}
 const ARROW={N:'↑',NE:'↗',E:'→',SE:'↘',S:'↓',SW:'↙',W:'←',NW:'↖'};
 const arr=x=>Array.isArray(x)?x:x&&typeof x[Symbol.iterator]==='function'&&typeof x!=='string'?[...x]:[];
 const idOf=x=>typeof x==='string'?x:x&&(x.id||x.moment||x.person)||'';
@@ -139,8 +146,15 @@ let U={hints:{},eve:null};
 const jOpen=new Set();
 let lastSave=0,lastFrame=0,raf=0,dirty=true;
 function persist(){if(P)store.write(PKEY,P);if(S&&!S.ended)store.write(SKEY,S);store.write(UKEY,U);lastSave=performance.now()}
+/* cue sounds: each sense has its own note, played through the studio audio (no new dependency) */
+const SENSE_NOTE={taste:392,sound:523.25,sight:659.25,people:440,quiet:349.23};
+let lastTone=0;
+function tone(freqs,gap,force){const n=performance.now();if(!force&&n-lastTone<900)return;lastTone=n;const A=G.MorrowwishAudio;if(!A||!A.note)return;
+  freqs.forEach((f,i)=>setTimeout(()=>{try{A.note(f)}catch(_){}},i*(gap||120)))}
+const senseOf=id=>(MOM[id]&&MOM[id].sense)||'sight';
 function sfx(kind){try{G.MorrowwishAudio&&G.MorrowwishAudio.effect&&G.MorrowwishAudio.effect(kind)}catch(_){}}
 function boot(){
+  EMOJI=emojiOk();if(!EMOJI){Object.assign(CUE_GLYPH,TEXT_GLYPH);document.documentElement.classList.add('nz-noemoji')}
   const u=store.read(UKEY);if(isObj(u))U=Object.assign({hints:{},eve:null},u);if(!isObj(U.hints))U.hints={};
   const p=store.read(PKEY);P=validP(p)?p:null;
   if(P){const s=store.read(SKEY);S=validS(s,P)&&!s.ended?s:null;}
@@ -193,10 +207,10 @@ function rewardText(r){
 /* ---------- toasts: a column under the HUD, two at a time, the rest wait ---------- */
 const toastQ=[];let toastLive=0;
 function toast(text,cls){if(!toastRoot||!text)return;toastQ.push({text,cls});if(toastQ.length>4)toastQ.splice(0,toastQ.length-4);pumpToasts()}
-function toastInline(){return innerWidth<800&&!!document.getElementById('nzCue')}
+function toastInline(){return !!document.getElementById('nzCue')}
 function placeToasts(){
   if(!toastRoot)return;const cue=document.getElementById('nzCue');
-  if(innerWidth<800&&cue){const r=cue.getBoundingClientRect();
+  if(cue&&cue.getBoundingClientRect().height>0){const r=cue.getBoundingClientRect();
     toastRoot.classList.add('inline');toastRoot.style.top=Math.round(r.top)+'px';toastRoot.style.left=Math.round(r.left+r.width/2)+'px';toastRoot.style.width=Math.round(r.width)+'px';toastRoot.style.setProperty('--cueh',Math.round(r.height)+'px');return}
   toastRoot.classList.remove('inline');toastRoot.style.left='';toastRoot.style.width='';
   const hud=document.querySelector('.nz-hud');
@@ -227,7 +241,7 @@ let tile=44,camX=0,camY=0,camInit=false,lastNext=null,fogKey='',zoneKey='',cueTi
 const el={};
 function layoutTile(){
   const v=el.view;if(!v)return;const w=v.clientWidth||320;
-  tile=innerWidth<800?Math.max(44,Math.floor(w/9)):Math.max(44,Math.min(60,Math.floor(w/14)));
+  tile=innerWidth<800?Math.max(44,Math.floor(w/9)):Math.max(44,Math.min(72,Math.floor(w/12)));
   v.style.setProperty('--tile',tile+'px');
   if(el.world){el.world.style.width=map.w*tile+'px';el.world.style.height=map.h*tile+'px'}
 }
@@ -255,7 +269,7 @@ function terrainArt(tl){const h=(tl.x*7+tl.y*13)%6;const t=tl.t;
 function tileInner(tl,pl){
   if(pl){const a=placeArt(pl);
     const slot=SLOTS['place_'+pl.kind];
-    return (a?cropHTML(a,Math.round(tile*.56),'pl'):slot?'<img class="nz-art pl" src="'+esc(slot)+'" alt="" width="'+Math.round(tile*.56)+'" height="'+Math.round(tile*.56)+'">':'<span class="ic">'+esc(pl.icon||'•')+'</span>')+'<span class="nm">'+esc(tr(pl.name))+'</span>'}
+    return (a?cropHTML(a,Math.round(tile*.56),'pl'):slot?'<img class="nz-art pl" src="'+esc(slot)+'" alt="" width="'+Math.round(tile*.56)+'" height="'+Math.round(tile*.56)+'">':(EMOJI?'<span class="ic">'+esc(pl.icon||'•')+'</span>':''))+'<span class="nm">'+esc(tr(pl.name))+'</span>'}
   const a=terrainArt(tl);return a?cropHTML(a,Math.round(tile*.78),'tr'):'';
 }
 function walkerArt(){if(!el.walkerFig)return;const k='cat'+tile;if(el.walkerFig.dataset.k===k)return;el.walkerFig.dataset.k=k;el.walkerFig.innerHTML=cropHTML('cat',Math.round(tile*.92),'walk')}
@@ -358,7 +372,7 @@ function walkerXY(v){
   return {x,y,face:0};
 }
 let face=-1;
-let boundsKey='',boundsVal=null;
+let boundsKey='',boundsVal=null,ringQ=0;
 function openBounds(){
   const open=openZoneSet(),key=[...open].sort().join(',');if(key===boundsKey&&boundsVal)return boundsVal;
   let x0=1e9,y0=1e9,x1=-1,y1=-1;
@@ -379,12 +393,17 @@ function frameView(dt){
   // savour ring: four border quarters light up as it fills
   const sv=v.savour;let q=0;if(sv&&sv.id){const need=+sv.need||(MOM[sv.id]||{}).stay||40;q=Math.min(4,Math.floor(((+sv.got||0)/need)*4+0.001))}
   el.ring.className='nz-ring'+(sv&&sv.id?' on q'+q:'');
+  if(sv&&sv.id&&q>ringQ&&q<4){const r=SENSE_NOTE[senseOf(sv.id)]||523.25;try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(r*[1,1.25,1.5,1.875][q])}catch(_){}}
+  ringQ=sv&&sv.id?q:0;
   // camera: centre on the walker, clamp to the map, glide
   // the camera frames the open town: locked districts show only as a one-tile teaser at the edge
   const W2=el.view.clientWidth,H2=el.view.clientHeight,b=openBounds();
   const bx0=b.x0*tile,by0=b.y0*tile,bw=(b.x1-b.x0+1)*tile,bh=(b.y1-b.y0+1)*tile;
   let tx=px+tile/2-W2/2,ty=py+tile/2-H2/2;
-  tx=bw<=W2?bx0+(bw-W2)/2:Math.max(bx0,Math.min(bx0+bw-W2,tx));ty=bh<=H2?by0+(bh-H2)/2:Math.max(by0,Math.min(by0+bh-H2,ty));
+  const mw=map.w*tile,mh=map.h*tile;
+  // centre on the open land when it fits, but never show space past the map's own edge
+  const fit=(t0,b0,bs,ms,vs)=>{if(ms<=vs)return (ms-vs)/2;let t1=bs<=vs?b0+(bs-vs)/2:Math.max(b0,Math.min(b0+bs-vs,t0));return Math.max(0,Math.min(ms-vs,t1))};
+  tx=fit(tx,bx0,bw,mw,W2);ty=fit(ty,by0,bh,mh,H2);
   if(!camInit||reduced()){camX=tx;camY=ty;camInit=true}
   else{const k=Math.min(1,dt/180);camX+=(tx-camX)*k;camY+=(ty-camY)*k;if(Math.abs(tx-camX)<0.3)camX=tx;if(Math.abs(ty-camY)<0.3)camY=ty}
   el.world.style.transform='translate3d('+(-camX).toFixed(1)+'px,'+(-camY).toFixed(1)+'px,0)';
@@ -392,7 +411,7 @@ function frameView(dt){
 }
 
 /* ---------- HUD ---------- */
-function clockGlyph(tm){const c=S.ctx||{};if(tm<(c.sunrise||350))return '🌅';if(tm<(c.sunset||1170))return '☀️';if(tm<(c.sunset||1170)+90)return '🏮';return '🌙'}
+function clockGlyph(tm){const c=S.ctx||{};if(tm<(c.sunrise||350))return glyph('🌅','◒');if(tm<(c.sunset||1170))return glyph('☀️','☼');if(tm<(c.sunset||1170)+90)return glyph('🏮','✶');return glyph('🌙','☾')}
 function updateHUD(){
   const h=document.querySelector('.nz-hud');if(!h)return;const v=vw(),c=S.ctx||{};
   const set=(sel,txt)=>{const e=h.querySelector(sel);if(e&&e.textContent!==txt)e.textContent=txt};
@@ -420,7 +439,7 @@ function controlsHTML(){
   return '<section class="nz-controls">'+
     '<div class="nz-dpad">'+pad('up','▲')+pad('left','◀')+pad('down','▼')+pad('right','▶')+'</div>'+
     '<p class="nz-keys">'+esc(t('keys'))+'</p>'+
-    '<button type="button" class="lw-btn nz-gaze" data-hold="gaze"><span class="g">🧘</span><span class="l">'+esc(t('gaze'))+'</span><small>'+esc(t('gazeSub'))+'</small></button>'+
+    '<button type="button" class="lw-btn nz-gaze" data-hold="gaze"><span class="g">'+glyph('🧘','◎')+'</span><span class="l">'+esc(t('gaze'))+'</span><small>'+esc(t('gazeSub'))+'</small></button>'+
     '</section>';
 }
 function renderGame(){
@@ -512,8 +531,9 @@ function onEvent(e){
       if(!U.hints[2]&&U.hints[1]!==undefined&&hintNow===0){const c=cueList.find(c2=>c2.x===e.x&&c2.y===e.y);if(c)showHint(2)}
       break;
     case 'blocked':{const n=performance.now();if(n-blockedAt>1400){blockedAt=n;toast(tr(e.reason)||t('noWay'),'warn')}break}
-    case 'cueNew':{const c=cuesNow().find(x=>x.id===e.id);if(c&&c.strength>=0.2&&!(c.x===S.pos.x&&c.y===S.pos.y))toast(fmt('tCue',{g:CUE_GLYPH[c.sense]||'✨',h:tr(c.hint)}),'cue');break}
-    case 'savourStart':sfx('pop');if(!U.hints[2])showHint(2);break;
+    case 'cueNew':{const c=cuesNow().find(x=>x.id===e.id);if(c&&c.strength>=0.2&&!(c.x===S.pos.x&&c.y===S.pos.y)){toast(fmt('tCue',{g:CUE_GLYPH[c.sense]||'✨',h:tr(c.hint)}),'cue');const r=SENSE_NOTE[c.sense]||523.25;tone([r,r*1.5])}break}
+    case 'focus':{const r=SENSE_NOTE[e.sense||senseOf(e.id)]||523.25;tone([r*0.75,r],160);break}
+    case 'savourStart':{const r=SENSE_NOTE[senseOf(e.id)]||523.25;tone([r,r*1.25],120,true);ringQ=0}if(!U.hints[2])showHint(2);break;
     case 'savourLost':toast(fmt('tLost',{m:MOM[e.id]&&P.moments[e.id]!=null?mName(e.id):t('aMoment')}),'warn');break;
     case 'savoured':{lastCaught={id:e.id,at:performance.now()};sfx('combo');
       toast(fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''})+(e.combo>1?' · '+fmt('tCombo',{n:e.combo}):'')+(e.first?' · '+t('tNew'):''),'catch');
@@ -523,9 +543,9 @@ function onEvent(e){
     case 'favour':{const s=grantText({favour:e.favour});if(s)toast(s,'grant');break}
     case 'invite':if(e.invite&&!S.inviteSeen){S.inviteSeen=true;openModal({type:'invite',first:true})}break;
     case 'inviteDone':{const inv=e.invite||S.invite;toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>{const s=grantText(g);if(s)toast(s,'grant')});renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
-    case 'sunset':toast(t('tSunset'),'sunset');if(!U.hints[3])showHint(3);break;
+    case 'sunset':toast(t('tSunset'),'sunset');tone([784,659.25,523.25],240,true);if(!U.hints[3])showHint(3);break;
     case 'lanternsOut':toast(t('tOut'),'warn');break;
-    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?fmt('tHomeShort',{n:S.caught.length,k:S.caught.length===1?'1 moment':S.caught.length+' moments',need:e.need||2}):t('tHome'),e.lantern?'catch':'');if(hintNow===3)doneHint(3);break;
+    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?fmt('tHomeShort',{n:S.caught.length,k:S.caught.length===1?'1 moment':S.caught.length+' moments',need:e.need||2}):t('tHome'),e.lantern?'catch':'');if(e.lantern)sfx('success');if(hintNow===3)doneHint(3);break;
     case 'dayEnd':finishDay();break;
   }
 }
