@@ -742,4 +742,4 @@ export function startDuel(opts={}){
  return handleObj;
 }
 
-if(typeof window!=="undefined")window.StarbellRingBack={startDuel,isDuelOpen,isSetupOpen,beatTime,state:()=>current?.handle?.state||null,paused:()=>!!current?.handle?.paused};
+if(typeof window!=="undefined")window.StarbellRingBack={startDuel,isDuelOpen,isSetupOpen,beatTime,railAt,posOf,state:()=>current?.handle?.state||null,paused:()=>!!current?.handle?.paused};
