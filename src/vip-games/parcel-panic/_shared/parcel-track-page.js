@@ -115,6 +115,10 @@ TRACK.renderMapList=(box,lang,pick)=>{
  box.hidden=!items.length;
 };
 
+// The result card's meta line in switch-track mode: the day's score target and whether this run met it.
+TRACK.metaText=lang=>{const r=window.mwTrackResult,m=r&&maps().find(x=>x.id===r.mapId),z=zh(lang);
+ if(!m||!m.target)return z?"道岔调度":"SWITCH YARD";const sc=Math.floor(+r.score||0);
+ return r.done&&sc>=m.target?(z?"达成目标 "+m.target+" 分":"TARGET "+m.target+" BEATEN"):(z?"目标 "+m.target+" 分":"TARGET "+m.target);};
 // ---- Result card text ----
 TRACK.resultText=lang=>{
  const r=window.mwTrackResult;if(!r)return null;const t=L(lang),m=maps().find(x=>x.id===r.mapId),i=Math.max(0,maps().indexOf(m)),last=store.last&&store.last.mapId===r.mapId?store.last:null;

@@ -30,7 +30,7 @@ function replayLabel(){replay.textContent=language()==="zh"?"↻ 再玩一次":"
 const goal=document.createElement("div");goal.className="lab-daily";document.querySelector(".game-frame").before(goal);
 // Built from text nodes: ?seed= and ?beat= come from the URL and must never become markup.
 function paintGoal(){const zh=language()==="zh",a=document.createElement("span"),b=document.createElement("span"),strong=document.createElement("strong");
- strong.textContent=seed;a.append(zh?"今日班表 · ":"TODAY'S ROSTER · ",strong);
+ strong.textContent=seed;a.append(trackOn?(zh?"今日包裹 · ":"TODAY'S PARCELS · "):(zh?"今日班表 · ":"TODAY'S ROSTER · "),strong);
  const stars=Math.max(0,Math.min(3,Math.floor(+localStorage.getItem("pp-day-stars-"+seed)||0)));
  b.textContent=beat?(zh?"目标："+beat+" 分":"BEAT "+beat+" POINTS"):trackOn?TRACK.goalText(zh?"zh":"en"):stars?(zh?"今日最佳 "+stars+"/3 星":"TODAY'S BEST "+stars+"/3 STARS"):(zh?"完成今天的五个班次":"FINISH TODAY'S FIVE SHIFTS");
  goal.replaceChildren(a,b);}
@@ -59,8 +59,8 @@ let lastSeconds=0;
 function paintResult(){
  const zh=language()==="zh",r=trackOn?TRACK.resultText(zh?"zh":"en"):window.MWParcelHub?.resultText?.(zh?"zh":"en");paintTrackButtons();
  extras.querySelector("#lab-meta").textContent=zh
-  ?lastSeconds+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"今日班表")
-  :lastSeconds+"s  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):"TODAY'S ROSTER");
+  ?lastSeconds+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):trackOn?TRACK.metaText("zh"):"今日班表")
+  :lastSeconds+"s  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):trackOn?TRACK.metaText("en"):"TODAY'S ROSTER");
  if(r){document.getElementById("overlay-kicker").textContent=r.kicker;overTitle.textContent=r.title;overDesc.textContent=r.desc;}
 }
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastSeconds=seconds;lastWin=w;overAt=performance.now();
