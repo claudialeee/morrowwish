@@ -105,6 +105,8 @@ html[lang^="zh"] .lw-h3{letter-spacing:.08em}
 .lw-dialog h2{margin:0 0 6px;font-size:19px;line-height:1.3}
 .lw-dialog p{margin:0 0 10px}
 .lw-dialog .lw-row{margin-top:10px}
+/* PA 23:18 (320x568 cramped): a dialog's closing action row stays in view at the bottom while the card scrolls */
+.lw-dialog>.lw-row.end:last-child{position:sticky;bottom:-14px;z-index:1;margin:10px -14px -14px;padding:10px 14px 14px;background:inherit;border-top:1px solid var(--line);border-radius:0 0 15px 15px}
 .lw-dialog.evening{background:#fff7e9;border-color:#efd9b3}
 .lw-eyebrow{margin:0 0 2px!important;font-size:12px;font-weight:800;letter-spacing:.06em;color:#a27a3d;text-transform:uppercase}
 .lw-score{margin:0 0 8px;font-size:15px;color:#7a5200}
