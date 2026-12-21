@@ -16,7 +16,7 @@ const T={
  en:{colour:["CYAN","GOLD","PINK"],letter:["C","G","P"],day:n=>"DAY "+n,returns:"RETURNS",score:"SCORE",streak:"STREAK",express:"EXPRESS",
   late:"LATE",trucks:"TRUCKS",delivered:"DELIVERED",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
   wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",shipped:"SENT EARLY",
-  hint:"TAP THE SWITCH ↓",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
+  hint:"← TAP THE SWITCH",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
   keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT PARCEL NOW",call:"TAP: NEXT NOW",callShort:"TAP: NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"TARGET",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
   daily:"DAILY ROUTE",overtime:"OVERTIME",just:"JUST IN TIME",peak:n=>"RUSH! LAST "+n+" PARCELS",locked:s=>"LOCKED "+s+"s",belt:"BELT",
   info:(d,x,y,r,m)=>(d?"Day "+d:"Daily route")+" · delivered "+x+"/"+y+" · returns "+r+"/"+m,
@@ -24,7 +24,7 @@ const T={
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",delivered:"已送达",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",shipped:"提前发车",
-  hint:"点道岔切换方向 ↓",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
+  hint:"← 点道岔切换方向",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
   keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callShort:"点：提前",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"目标",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
   daily:"每日线路",overtime:"加班",just:"刚刚好",peak:n=>"冲刺！最后 "+n+" 件",locked:s=>"锁住 "+s+" 秒",belt:"带速",
   info:(d,x,y,r,m)=>(d?"第 "+d+" 天":"每日线路")+" · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m,
@@ -159,6 +159,8 @@ function createMode(api){
   swIds.forEach((id,i)=>{const [x,y]=at(g,id),o=node(route(id)),n=node(id),lk=sim.locked?sim.locked(id):0,fl=flash[id]||0;
    // Just in time: a gold rim for a moment. Locked (days 5-8): the switch dims and a bar under it runs down.
    if(fl>0)box(x-sz/2-5,y-sz/2-5,sz+10,sz+10,COL[1],15);
+   // Day 1: switch 1 pulses gold while the "tap the switch" hint shows.
+   else if(i===0&&hintOn()){const st=sim.state,a=.35+.35*Math.sin(st.t*6),r=4+3*(.5+.5*Math.sin(st.t*6));c.save();c.globalAlpha=a;box(x-sz/2-r,y-sz/2-r,sz+2*r,sz+2*r,COL[1],15);c.restore();}
    // The switch tile for its way (left, right, down) replaces the panel box and the text arrow; "up" keeps the box.
    const dir=ART&&ART.ok()?{"←":"left","→":"right","↓":"down"}[arrowOf(o.x-n.x,o.y-n.y)]:null,face=()=>dir?c.drawImage(ART[dir],x-sz/2,y-sz/2,sz,sz):box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);
    if(lk>0){c.save();c.globalAlpha=.6;face();c.restore();
@@ -178,9 +180,11 @@ function createMode(api){
    if(!on&&ART&&ART.ok()&&arrowOf(o.x-n.x,o.y-n.y)!=="↑")return;
    txt(x,y+1,arrowOf(o.x-n.x,o.y-n.y),Math.round(cell*.66),g.pl.text);});
  }
- // Truck width: up to 1.7 cells, narrower when another truck sits close by.
+ // Truck width: up to 1.7 cells, narrower when another truck sits close by or the canvas edge is near.
  function truckW(g,id){const a=node(id);let w=1.7*g.cell;
-  for(const o of trIds)if(o!==id){const b=node(o),d=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))*g.cell;if(d>0)w=Math.min(w,d-.12*g.cell);}return Math.max(.8*g.cell,w);}
+  for(const o of trIds)if(o!==id){const b=node(o),d=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))*g.cell;if(d>0)w=Math.min(w,d-.12*g.cell);}
+  // A truck in an edge column stays inside the canvas (day 1's narrow board).
+  const [x]=at(g,id);w=Math.min(w,2*(x-6),2*(g.w-6-x));return Math.max(.8*g.cell,w);}
  function drawTrucks(g){
   const s=sim.state,pl=g.pl,cell=g.cell,th=.98*cell;
   for(const id of trIds){const [x,y]=at(g,id),tr=s.trucks[id]||{},ci=tr.colour!=null?tr.colour:node(id).colour,col=COL[ci]||COL[0],w=truckW(g,id),away=tr.away>0;
@@ -267,10 +271,12 @@ function createMode(api){
   for(const id of sdIds){const sd=s.sidings[id]||{held:[],cap:2};y+=8;fit(rx,y,t().siding((sd.held||[]).length,sd.cap||2),17,pl.text,190);y+=28;}
   y+=24;for(const l of wrap(status(g),180,15).slice(0,8)){txt(rx,y,l,15,pl.sub);y+=22;}
  }
+ const hintOn=()=>{const s=sim.state;return sel()===0&&s.t<6&&swIds.length>0&&s.phase==="play";};
  function drawHint(g){
-  const s=sim.state;if(sel()!==0||s.t>=6||!swIds.length||s.phase!=="play")return;
-  const [x,y]=at(g,swIds[0]),hy=Math.max(g.area.y+14,y-g.cell*.45-24);
-  c.font=font(20);const hw=c.measureText(t().hint).width/2+6,hx=Math.max(hw,Math.min(g.w-hw,x));
+  const s=sim.state;if(!hintOn())return;
+  // Beside the switch, above its right belt, so the boxes riding down to it never cross the hint.
+  const [x,y]=at(g,swIds[0]),hy=y-g.cell*.75;
+  c.font=font(20);const hw=c.measureText(t().hint).width/2+6,hx=Math.max(hw,Math.min(g.w-hw,x+.45*g.cell+8+hw));
   txt(hx,hy,t().hint,20,COL[1]);
  }
  function draw(){
