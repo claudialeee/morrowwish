@@ -87,7 +87,7 @@ function createMode(api){
   // The next parcel to sort is marked by its text, not a glow: a much larger "?" and kind word (size is the cue) in the main text colour;
   // the others stay smaller in the muted secondary colour. (Green already means "road clear" and score pops, gold the kind labels.)
   if(p.kind==="mystery"&&!p.revealed){const c2=front?pl.text:pl.sub,ks=front?Math.round(q.ks*1.45):q.ks;
-   txt(x,y-q.h/2+ks*.7,t().kind.mystery,ks,c2);txt(x,y+8,"?",Math.round(q.h*(front?.8:.45)),c2);return;}
+   txt(x,y-q.h/2+ks*.5,t().kind.mystery,ks,c2);txt(x,y+12,"?",Math.round(q.h*(front?.8:.45)),c2);return;}
   const col=COL[p.color];
   if(front)glow(x,y,q.glow,col+pl.glow);
   box(x-q.w/2,y-q.h/2,q.w,q.h,col,q.r,p.kind==="normal"?(P()?"#ffffffae":"#ffffffa0"):"#fff1ae");
