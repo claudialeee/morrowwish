@@ -126,6 +126,13 @@ await check('Finale duels: a won B-03 duel leaves replies the finale proof accep
  assert.equal(b2.resonanceFinale.confirmed.size,3);assert.ok(b2.resonanceFinale.extractionStopped&&b2.resonanceFinale.probeChanged);
  const S={};D.recordDuel(S,{kind:'finale',region:'finale',key:'finale:B-03',tier:3},true,3);assert.equal(S.vipDuels.won.finale,undefined,'finale wins do not raise a region tier');
 });
+await check('Stage guard: everything under the duel turns inert except the duel, the opening line and the Menu; release restores only what it set.',()=>{
+ const el=(id,inner)=>({id,inert:false,dataset:{},matches(sel){return sel.split(',').includes('#'+id);},querySelector(sel){return inner&&sel.split(',').includes('#'+inner)?{}:null;}});
+ const story=el('res-host'),garden=el('sg-root'),duel=el('sb-duel'),bar=el('cb-header-actions','map-menu'),pre=el('already');pre.inert=true;
+ const host={children:[story,garden,duel,bar,pre]};
+ assert.equal(D.guardStage(host,true),2);assert.equal(story.inert,true);assert.equal(garden.inert,true);assert.equal(duel.inert,false);assert.equal(bar.inert,false,'the Menu stays reachable');
+ assert.equal(D.guardStage(host,false),2);assert.equal(story.inert,false);assert.equal(pre.inert,true,'an element inert before the duel stays inert');
+});
 await check('Engine is looked up at call time from window.StarbellRingBack first.',async()=>{
  const eng=fakeEngine();globalThis.StarbellRingBack=eng;assert.equal(await D.loadEngine(),eng);delete globalThis.StarbellRingBack;
  globalThis.StarbellBellTones={equipped:()=>['tide','root','gale']};assert.deepEqual(D.loadout(),['tide','root']);delete globalThis.StarbellBellTones;
@@ -165,7 +172,7 @@ await check('Finale callback: the last fight (B-03) hears every owned tone once,
 });
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
- const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-1'),j=html.indexOf('js/resonance/integration-entry.mjs');
+ const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-2'),j=html.indexOf('js/resonance/integration-entry.mjs');
  assert.ok(i>0&&j>0&&i>j,'module tag after integration-entry');
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/duel/duel-integration.mjs',import.meta.url)),'utf8');
  assert.doesNotMatch(src,/^import\s/m,'the engine is never statically imported');

@@ -232,12 +232,25 @@ export async function runBattleDuel(game,b,deps){
  return plan;
 }
 
+// ---------- stage guard ----------
+// While the opening line or a duel is up, nothing under it takes input: the story dialogue, the garden quest
+// bar and the intro cards cannot be tapped or focused through it (Q1 fix 1). Only the duel, the opening line
+// and the game Menu (button and panel) stay live.
+const GUARD_KEEP="#sb-duel,#sb-duel-opening-line,#cb-system-menu,#map-menu,#cb-system-toggle";
+export function guardStage(host,on){
+ if(!host?.children)return 0;let n=0;
+ if(on){for(const c of host.children){if(c.matches?.(GUARD_KEEP)||c.querySelector?.(GUARD_KEEP)||c.inert)continue;c.inert=true;c.dataset.sbDuelInert="1";n++;}}
+ else for(const c of [...host.children])if(c.dataset?.sbDuelInert){c.inert=false;delete c.dataset.sbDuelInert;n++;}
+ return n;
+}
+
 // ---------- browser wiring ----------
 const CSS=`
 html.sb-duel #cb-player-first-intro:not([data-sb-duel-ok]){display:none!important}
 html.sb-duel #panel:has(.prebattle-actions > #bp-go),html.sb-duel #panel:has(.prebattle-actions > #cp-go){visibility:hidden!important}
 html.sb-duel-live #battle-ui,html.sb-duel-live #duo-burst,html.sb-duel-live #scene,html.sb-duel-live #battle-help,html.sb-duel-live #battle-coach-card{visibility:hidden!important}
 html.sb-duel-live .toast-battle{display:none!important}
+html.sb-duel-guard #stage>:not(#sb-duel):not(#sb-duel-opening-line):not(#cb-system-menu):not(:has(#map-menu,#cb-system-toggle,#cb-system-menu)){pointer-events:none!important}
 html.sb-duel-live #cb-finale-hud,html.sb-duel-live #cb-finale-compact,html.sb-duel-live #cb-finale-ring{visibility:hidden!important}
 html.sb-duel-live #cb-system-menu [data-system="skills"]{display:none!important}
 #cb-system-menu .sb-duel-leave{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% - 24px);min-height:48px;margin:8px 12px;padding:8px 14px;border:2px solid #8a3b2b;border-radius:12px;background:#fff3dc;color:#7a2e20;font:inherit;font-weight:800;cursor:pointer}
@@ -262,9 +275,10 @@ function install(win){
  const style=doc.createElement("style");style.id="sb-duel-integration-css";style.textContent=CSS;
  if(classic){style.textContent=CSS.split("\n").filter(l=>l.startsWith("#sb-duel-classic-toggle")).join("\n");doc.head.append(style);return;}
  doc.documentElement.classList.add("sb-duel");doc.head.append(style);
- const setLive=on=>doc.documentElement.classList.toggle("sb-duel-live",!!on);
+ const guard=on=>{doc.documentElement.classList.toggle("sb-duel-guard",!!on);guardStage(doc.getElementById("stage"),!!on);};
+ const setLive=on=>{doc.documentElement.classList.toggle("sb-duel-live",!!on);guard(on);};
  const host=()=>doc.getElementById("stage")||doc.body;
- const deps={getEngine:loadEngine,host,doc,get State(){return win.State;},loadout,setLive,later:(fn,ms)=>win.setTimeout(fn,ms),
+ const deps={getEngine:loadEngine,host,doc,guard,get State(){return win.State;},loadout,setLive,later:(fn,ms)=>win.setTimeout(fn,ms),
   setup:(plan,S)=>setupFor(plan,win.StarbellBellTones,S)};
  // 1. Every battle is a duel: hold at creation, plan once the caller has finished setting the battle up.
  const GP=win.Game?.prototype;
@@ -288,25 +302,25 @@ function install(win){
   const intro=doc.getElementById("cb-player-first-intro");
   if(!intro||intro.dataset.sbDuelOk||intro.dataset.sbDuelPending)return;
   if(duelState(win.State?.S)?.bells?.opening){intro.dataset.sbDuelOk="1";return;}
-  intro.dataset.sbDuelPending="1";openingDuel(win,intro,deps);
+  intro.dataset.sbDuelPending="1";intro.inert=true;openingDuel(win,intro,deps);
  }).observe(stage,{childList:true});
 }
 async function openingDuel(win,intro,deps){
  const doc=win.document,owner=win.State?.S;
  const show=()=>{const g=win.__game;if(g){g.keys={};if(g.mouse)g.mouse.down=false;} // duel keys never leak into garden walking
-  intro.dataset.sbDuelOk="1";delete intro.dataset.sbDuelPending;intro.querySelector("button")?.focus?.();};
+  deps.guard?.(false);intro.inert=false;intro.dataset.sbDuelOk="1";delete intro.dataset.sbDuelPending;intro.querySelector("button")?.focus?.();};
  const line=doc.createElement("div");line.id="sb-duel-opening-line";line.setAttribute("role","status");line.textContent=tr(OPENING_LINE);
- deps.host().append(line);
+ deps.host().append(line);deps.guard?.(true);
  const [engine]=await Promise.all([deps.getEngine(),new Promise(r=>win.setTimeout(r,1500))]);
  line.remove();
  if(!engine||!intro.isConnected||win.State?.S!==owner)return show();
  let ended=false;
  const run=()=>{ended=false;try{engine.startDuel({host:deps.host(),foe:{...OPENING_FOE},tier:0,region:"opening",loadout:[],skip:[...OPENING_SKIP],onEnd:(res={})=>{
   if(ended)return;ended=true;
-  if(win.State?.S!==owner)return;
-  if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}if(intro.isConnected)show();return;}
+  if(win.State?.S!==owner){deps.guard?.(false);return;}
+  if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}show();return;}
   // A loss offers Retry (engine, same duel), Continue (rings the opening again) and Skip to the story.
-  if(res.skipped){if(intro.isConnected)show();return;}
+  if(res.skipped){show();return;}
   win.setTimeout(run,300);
  }});}catch(e){console.error("Ring Back opening duel failed; showing the story cards",e);show();}};
  run();
