@@ -158,7 +158,8 @@ try{
       for(const m of ["getItem","setItem","removeItem"]){const o=S[m];S[m]=function(k,...a){log.push((this===sessionStorage?"session:":"local:")+m+":"+k);return o.call(this,k,...a);};}});
     const page=await ctx.newPage(),errors=[],escapes=[],api=[],external=new Set();
     page.on("pageerror",e=>errors.push(String(e.message||e).slice(0,240)));
-    page.on("request",r=>{const u=new URL(r.url());if(u.origin!==origin){if(/^https?:/.test(u.protocol))external.add(u.origin);return;}
+    // blob: and data: URLs are in-page objects (e.g. music played from its stored copy), not requests that leave the game.
+    page.on("request",r=>{const u=new URL(r.url());if(u.protocol==="blob:"||u.protocol==="data:")return;if(u.origin!==origin){if(/^https?:/.test(u.protocol))external.add(u.origin);return;}
       if(u.pathname.startsWith("/api/")){api.push(u.pathname);return;}
       if(mode==="vip"&&!(u.pathname.startsWith("/vip/content/"+slug+"/")||["/vip/","/vip/status","/_vercel/insights/script.js"].includes(u.pathname)))escapes.push(u.pathname);});
     page.on("response",r=>{const u=new URL(r.url());if(u.origin===origin&&r.status()>=400&&!u.pathname.startsWith("/api/"))errors.push("HTTP "+r.status()+" "+u.pathname);});
