@@ -165,7 +165,7 @@ function showTrackReady(){
  running=false;window.__MWMiniActive=false;over.hidden=false;overPanel.classList.remove("lab-completed");
  document.getElementById("overlay-kicker").textContent=r.kicker;
  overTitle.textContent=lang==="zh"?zhNames[id]:names[id];
- overDesc.textContent=r.desc;
+ overDesc.textContent=r.short||r.desc;
  TRACK.renderMapList(mapBox,lang,i=>{TRACK.selected=i;window.start();});mapBox.hidden=false;
  goBtn.textContent=r.start;goBtn.style.display="";goBtn.onclick=()=>window.start();
  modeBtn.textContent=r.classic;modeBox.hidden=false;

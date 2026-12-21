@@ -9,10 +9,13 @@ const maps=()=>Array.isArray(TRACK.MAPS)?TRACK.MAPS:[];
 const zh=lang=>lang?lang==="zh":window.MorrowwishI18n?.get?.()==="zh"||document.documentElement.lang.startsWith("zh");
 const clampStars=v=>Math.max(0,Math.min(3,Math.floor(+v||0)));
 
-// ---- Saved stars and best scores: {v:1, stars:{mapId:n}, best:{mapId:score}, plays:n} ----
+// ---- Saved stars and best scores: {v:1, stars:{mapId:n}, best:{mapId:score}, plays:n, prev?:{id,best,stars}} ----
+// prev is the last daily route dropped from the save, kept so the daily card can show its best.
+const okPrev=p=>!!p&&typeof p==="object"&&typeof p.id==="string"&&typeof p.best==="number"&&Number.isFinite(p.best);
 function read(){
  try{const d=JSON.parse(localStorage.getItem(KEY)||"null");
-  if(d&&typeof d==="object"&&d.stars&&typeof d.stars==="object")return {v:1,stars:d.stars,best:d.best&&typeof d.best==="object"?d.best:{},plays:Math.max(0,Math.floor(+d.plays||0))};}catch{}
+  if(d&&typeof d==="object"&&d.stars&&typeof d.stars==="object"){const o={v:1,stars:d.stars,best:d.best&&typeof d.best==="object"?d.best:{},plays:Math.max(0,Math.floor(+d.plays||0))};
+   if(okPrev(d.prev))o.prev={id:d.prev.id,best:Math.max(0,Math.floor(d.prev.best)),stars:clampStars(d.prev.stars)};return o;}}catch{}
  return {v:1,stars:{},best:{},plays:0};
 }
 function write(d){try{localStorage.setItem(KEY,JSON.stringify(d));}catch{}}
@@ -28,6 +31,9 @@ const store={
  get:read,
  stars(id){return clampStars(read().stars[id]);},
  bestScore(id){return Math.max(0,Math.floor(+read().best[id]||0));},
+ // The last daily route before `today`: an older one still in the save (not yet replaced), else the saved prev.
+ prevDaily(today){const d=read(),ks=Object.keys(d.best).filter(k=>isDaily(k)&&k!==today).sort(),k=ks[ks.length-1];
+  return k?{id:k,best:Math.max(0,Math.floor(+d.best[k]||0)),stars:clampStars(d.stars[k])}:d.prev||null;},
  unlocked(i){if(i<=0)return true;if(i>=maps().length)return false;const prev=idOf(i-1);return !!prev&&store.stars(prev)>=1;},
  // The first unlocked map that still lacks 3 stars; with every map at 3 stars, the last map.
  nextIndex(){const n=maps().length;for(let i=0;i<n;i++){if(!store.unlocked(i))break;if(store.stars(idOf(i))<3)return i;}return Math.max(0,n-1);},
@@ -38,7 +44,10 @@ const store={
   // A best score counts only for a finished day.
   const score=Math.floor(+r.score||0),beforeScore=Math.max(0,Math.floor(+d.best[r.mapId]||0)),target=Math.floor(+r.target||0);
   // Only today's daily route is kept: older daily entries are dropped when a new one is saved.
-  if(isDaily(r.mapId))for(const o of [d.stars,d.best])for(const k of Object.keys(o))if(isDaily(k)&&k!==r.mapId)delete o[k];
+  // The latest dropped one (ids are "daily-YYYY-MM-DD", so the largest id is the latest date) is kept as prev.
+  if(isDaily(r.mapId)){const gone=[...new Set([...Object.keys(d.stars),...Object.keys(d.best)])].filter(k=>isDaily(k)&&k!==r.mapId).sort();
+   if(gone.length){const k=gone[gone.length-1];d.prev={id:k,best:Math.max(0,Math.floor(+d.best[k]||0)),stars:clampStars(d.stars[k])};}
+   for(const o of [d.stars,d.best])for(const k of gone)delete o[k];}
   d.plays++;if(stars>before)d.stars[r.mapId]=stars;if(r.done&&score>beforeScore)d.best[r.mapId]=score;write(d);
   const last={mapId:r.mapId,index,stars,before,best:Math.max(before,stars),score,target,bestScore:r.done?Math.max(beforeScore,score):beforeScore,
    newBest:!!r.done&&score>beforeScore&&beforeScore>0,targetMet:!!r.done&&target>0&&score>=target,
@@ -68,7 +77,10 @@ const T={
   next:"NEXT DAY →",all:"ALL DAYS",kicker:"HOW TO PLAY",
   desc:kb=>"Parcels ride the belt to the trucks. Tap a switch to flip it: the next parcel to reach it goes the other way, and so does every parcel behind it."+(kb?" Keys 1–9 flip the switches; Space releases the siding.":"")+
    " Send each parcel to the truck of its colour. Full trucks drive off for a few seconds; five returns end the day."+
-   " Tap a chute"+(kb?" (or press Enter)":"")+" to drop the next parcel early: the time saved scores points. Three stars: no returns and the day's target reached.",
+   " Tap a chute"+(kb?" (or press Enter)":"")+" to drop the next parcel early: the time saved scores points. Three stars: no returns and the day's target reached."+
+   " The belt speeds up with your streak and after each early call; each day ends on a rush, and from day 5 a switch locks for 1.5 s after a flip.",
+  intro:"Tap a switch to send each box to the truck of its colour. Tap ? for all the rules.",
+  prevBest:(n,y)=>(y?" · yesterday ":" · last ")+n,
   done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",
   delivered:(a,b)=>a+"/"+b+" delivered",returns:n=>n===1?"1 return":n+" returns",express:(a,b)=>"express on time "+a+"/"+b,
   unlocked:n=>"NEXT: DAY "+n+" UNLOCKED",best:n=>"best "+n+"/3",
@@ -80,7 +92,10 @@ const T={
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
   desc:kb=>"包裹顺着传送带开往货车。点道岔切换方向：下一件到达的包裹会走另一边，后面的包裹也一样。"+(kb?"按数字键 1–9 切换道岔，空格键放行暂存线。":"")+
    "把每件包裹送进同色的货车。装满的货车会开走几秒；退货满五件就收工。"+
-   "点入口"+(kb?"（或按回车）":"")+"可以提前放下一件包裹，省下的时间会加分。三星：零退货，并达到当天的目标分。",
+   "点入口"+(kb?"（或按回车）":"")+"可以提前放下一件包裹，省下的时间会加分。三星：零退货，并达到当天的目标分。"+
+   "连击越高、提前放得越多，传送带越快；每天最后一段会加速，从第 5 天起，道岔拨动后锁住 1.5 秒。",
+  intro:"点道岔，把每个包裹送进同色的货车。点 ？ 看完整玩法。",
+  prevBest:(n,y)=>(y?" · 昨天 ":" · 上次 ")+n,
   done:n=>"第 "+n+" 天完成",over:"退货堆满了",
   delivered:(a,b)=>"送达 "+a+"/"+b+" 件",returns:n=>"退货 "+n+" 件",express:(a,b)=>"加急准时 "+a+"/"+b,
   unlocked:n=>"已解锁第 "+n+" 天",best:n=>"最佳 "+n+"/3",
@@ -93,7 +108,7 @@ const L=lang=>T[zh(lang)?"zh":"en"];
 const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
 const mapName=(m,lang)=>m?.name?.[zh(lang)?"zh":"en"]||m?.name?.en||m?.id||"";
 TRACK.TEXT=T;
-TRACK.ready=lang=>{const t=L(lang),kb=!matchMedia?.("(pointer:coarse)")?.matches;return {kicker:t.kicker,desc:t.desc(kb),start:(TRACK.selected||0)>maps().length?t.startOT:(TRACK.selected||0)===maps().length?t.startDaily:t.start((TRACK.selected||0)+1),classic:t.classic,track:t.track};};
+TRACK.ready=lang=>{const t=L(lang),kb=!matchMedia?.("(pointer:coarse)")?.matches;return {kicker:t.kicker,desc:t.desc(kb),short:t.intro,start:(TRACK.selected||0)>maps().length?t.startOT:(TRACK.selected||0)===maps().length?t.startDaily:t.start((TRACK.selected||0)+1),classic:t.classic,track:t.track};};
 TRACK.goalText=lang=>L(lang).goal(store.total(),maps().length*3);
 TRACK.labels=lang=>{const t=L(lang);return {next:t.next,all:t.all};};
 
@@ -108,11 +123,14 @@ function otItem(t,lang,sel){if(typeof TRACK.overtimeMap!=="function")return [];c
  const name=mapName(maps().find(x=>x.id===m.base),lang);
  return [{index:i,id:m.id,unlocked:open,stars:s,selected:i===sel,day:t.overtime,name,mark:open?starGlyphs(s):t.locked,
   score:open?t.otList(store.bestScore(m.id)):"",label:t.overtime+" · "+name+" "+(open?starGlyphs(s):"· "+t.locked)}];}
-// The daily route entry, after the eight days; it opens with day 3.
+// The calendar date before a "YYYY-MM-DD" seed, or "" for any other seed.
+const dayBefore=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return "";const d=new Date(s+"T00:00:00Z");return isNaN(d)?"":new Date(d-864e5).toISOString().slice(0,10);};
+// The daily route entry, after the eight days; it opens with day 3. It also shows the last daily route's best.
 function dailyItem(t,lang,sel){if(typeof TRACK.dailyMap!=="function")return [];const i=maps().length,open=dailyOpen(),m=TRACK.dailyMap(TRACK.seed||""),s=store.stars(m.id);
- const name=mapName(maps().find(x=>x.id===m.base),lang);
+ const name=mapName(maps().find(x=>x.id===m.base),lang),p=store.prevDaily(m.id),y=dayBefore(String(m.id).slice(6));
+ const prev=p&&p.id!==m.id&&p.best>0?t.prevBest(p.best,!!y&&p.id==="daily-"+y):"";
  return [{index:i,id:m.id,unlocked:open,stars:s,selected:i===sel,day:t.daily,name,mark:open?starGlyphs(s):t.locked,
-  score:open?t.listBest(store.bestScore(m.id),m.target):"",label:t.daily+" · "+name+" "+(open?starGlyphs(s):"· "+t.locked)}];}
+  score:open?t.listBest(store.bestScore(m.id),m.target)+prev:"",label:t.daily+" · "+name+" "+(open?starGlyphs(s):"· "+t.locked)}];}
 TRACK.hasNext=()=>{const i=(TRACK.selected||0)+1;return i<maps().length&&store.unlocked(i);};
 
 // Buttons are real <button>s with the overlay's own classes; this style only sets sizes (44 px or more) and the grid.

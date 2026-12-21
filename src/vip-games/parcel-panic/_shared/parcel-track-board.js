@@ -11,7 +11,7 @@ const T={
   wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",
   hint:"TAP THE SWITCH ↓",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
   keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT PARCEL NOW",call:"TAP: NEXT NOW",callShort:"TAP: NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"TARGET",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
-  daily:"DAILY ROUTE",overtime:"OVERTIME",
+  daily:"DAILY ROUTE",overtime:"OVERTIME",just:"JUST IN TIME",peak:n=>"RUSH! LAST "+n+" PARCELS",locked:s=>"LOCKED "+s+"s",belt:"BELT",
   info:(d,x,y,r,m)=>(d?"Day "+d:"Daily route")+" · delivered "+x+"/"+y+" · returns "+r+"/"+m,
   infoOT:(x,st)=>"Overtime · delivered "+x+" · "+st+"/3 stars",infoOTLive:(x,r,m)=>"Overtime · delivered "+x+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
@@ -19,7 +19,7 @@ const T={
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
   hint:"点道岔切换方向 ↓",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
   keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callShort:"点：提前",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"目标",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
-  daily:"每日线路",overtime:"加班",
+  daily:"每日线路",overtime:"加班",just:"刚刚好",peak:n=>"冲刺！最后 "+n+" 件",locked:s=>"锁住 "+s+" 秒",belt:"带速",
   info:(d,x,y,r,m)=>(d?"第 "+d+" 天":"每日线路")+" · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m,
   infoOT:(x,st)=>"加班 · 已送达 "+x+" 件 · "+st+"/3 星",infoOTLive:(x,r,m)=>"加班 · 已送达 "+x+" 件 · 退货 "+r+"/"+m}};
 TRACK.TEXT=T;
@@ -30,7 +30,7 @@ const BELT="#342945",BELT_EDGE="#9a7895",STRIPE="#ffffff14",STRIPE_HOT="#ffffff3
 const font=s=>"800 "+s+"px system-ui,Segoe UI,sans-serif";
 const arrowOf=(dx,dy)=>Math.abs(dx)>=Math.abs(dy)?(dx>0?"→":"←"):(dy>0?"↓":"↑");
 function createMode(api){
- let sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],lastScore=0,infoT=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
+ let sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],flash={},lastScore=0,infoT=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
  const zh=()=>window.MorrowwishI18n?.get?.()==="zh"||String(document.documentElement.lang||"").startsWith("zh");
  const t=()=>zh()?T.zh:T.en;
  const L=o=>o==null?"":typeof o==="string"?o:zh()?o.zh:o.en;
@@ -59,8 +59,9 @@ function createMode(api){
  }
  const at=(g,id)=>{const n=node(id);return g.toPx(n.x,n.y);};
  // A new pop that would land on a young one nearby moves up a line, so two pops at one truck stay readable.
- function pop(text,x,y,col){for(let k=0;k<4&&pops.some(q=>q.life>.5&&Math.abs(q.x-x)<90&&Math.abs(q.y-(1-q.life)*27-y)<24);k++)y-=26;
-  pops.push({text,x,y,col,life:1});if(pops.length>6)pops.shift();}
+ // size: an optional larger font (a long streak's pop grows).
+ function pop(text,x,y,col,size){for(let k=0;k<4&&pops.some(q=>q.life>.5&&Math.abs(q.x-x)<90&&Math.abs(q.y-(1-q.life)*27-y)<24);k++)y-=26;
+  pops.push({text,x,y,col,life:1,size});if(pops.length>6)pops.shift();}
  function fitSize(str,size,maxW){c.font=font(size);const w=c.measureText(str).width;return w>maxW&&w>0?Math.max(9,Math.floor(size*maxW/w)):size;}
  function fit(x,y,str,size,col,maxW,align){txt(x,y,str,fitSize(str,size,maxW),col,align||"center");}
  function wrap(str,maxW,size){
@@ -134,8 +135,12 @@ function createMode(api){
  }
  function drawSwitches(g){
   const pl=g.pl,cell=g.cell,sz=.9*cell;
-  swIds.forEach((id,i)=>{const [x,y]=at(g,id),o=node(route(id)),n=node(id);
-   box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);
+  swIds.forEach((id,i)=>{const [x,y]=at(g,id),o=node(route(id)),n=node(id),lk=sim.locked?sim.locked(id):0,fl=flash[id]||0;
+   // Just in time: a gold rim for a moment. Locked (days 5-8): the switch dims and a bar under it runs down.
+   if(fl>0)box(x-sz/2-5,y-sz/2-5,sz+10,sz+10,COL[1],15);
+   if(lk>0){c.save();c.globalAlpha=.6;box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);c.restore();
+    const w=sz*Math.min(1,lk/(map.lock||1));box(x-sz/2,y+sz/2+4,w,5,pl.edge,2);}
+   else box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);
    if(!g.P&&i<9)txt(x-sz/2+Math.max(8,cell*.14),y-sz/2+Math.max(8,cell*.15),String(i+1),Math.max(12,Math.round(cell*.22)),pl.sub);});
  }
  // Switch arrows draw after the parcels, so a parcel crossing a switch never hides which way it is set.
@@ -200,7 +205,9 @@ function createMode(api){
  }
  function hud(g){
   const s=sim.state,pl=g.pl,head=dayLabel()+" · "+L(map.baseName||map.name)+" · "+count(s);
-  const sub=t().returns+" "+(s.returns|0)+"/"+(s.maxReturns||5)+" · "+t().score+" "+Math.floor(s.score||0)+(map.target?" · "+t().target+" "+map.target:"");
+  // The belt's speed-up (streak, early calls, overtime) shows once it is noticeable.
+  const bm=s.speedMul||1,belt=bm>=1.05?" · "+t().belt+" ×"+bm.toFixed(2):"",st=s.streak|0;
+  const sub=t().returns+" "+(s.returns|0)+"/"+(s.maxReturns||5)+" · "+t().score+" "+Math.floor(s.score||0)+(map.target?" · "+t().target+" "+map.target:"")+belt;
   if(g.P){box(30,18,480,61,pl.head,15,pl.headEdge);fit(270,40,head,20,pl.text,456);fit(270,65,sub,17,pl.sub,456);
    fit(270,930,status(g),17,pl.sub,500);return;}
   // Side columns, public parcel boxes and text only. Left: the next parcels to enter, then returns, streak, express and score.
@@ -223,7 +230,8 @@ function createMode(api){
   if(next.length&&s.phase==="play")for(const l of wrap(t().callQ,190,15).slice(0,2)){y+=21;txt(lx,y-10,l,15,pl.text);}
   y=Math.max(y+34,330);
   txt(lx,y,t().returns,15,pl.sub);txt(lx,y+30,(s.returns|0)+"/"+(s.maxReturns||5),30,(s.returns|0)>=(s.maxReturns||5)-1?BAD:pl.text);y+=82;
-  txt(lx,y,t().streak,15,pl.sub);txt(lx,y+28,"×"+(s.streak|0),26,pl.text);y+=76;
+  // The streak number grows with the streak (gold from 8 on); the belt speed-up sits under it.
+  txt(lx,y,t().streak,15,pl.sub);txt(lx,y+28,"×"+st,26+Math.min(st,12),st>=8?COL[1]:pl.text);if(belt)fit(lx,y+56,t().belt+" ×"+bm.toFixed(2),15,pl.sub,190);y+=76;
   txt(lx,y,t().express,15,pl.sub);txt(lx,y+26,(s.expressOk|0)+" · "+t().late+" "+(s.expressLate|0),18,pl.text);y+=70;
   txt(lx,y,t().score,15,pl.sub);txt(lx,y+30,String(Math.floor(s.score||0)),30,map.target&&s.score>=map.target?COL[1]:pl.text);
   if(map.target)fit(lx,y+60,t().target+" "+map.target,15,pl.sub,190);
@@ -244,7 +252,7 @@ function createMode(api){
   const g=G();
   bg();
   drawBelts(g);drawScans(g);drawChutes(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawParcels(g);drawArrows(g);drawTruckLabels(g);drawScanLabels(g);hud(g);drawHint(g);
-  for(const q of pops){const size=g.pl.pop;c.font=font(size);const hw=c.measureText(q.text).width/2+8,x=Math.max(hw,Math.min(g.w-hw,q.x));
+  for(const q of pops){const size=q.size||g.pl.pop;c.font=font(size);const hw=c.measureText(q.text).width/2+8,x=Math.max(hw,Math.min(g.w-hw,q.x));
    txt(x,q.y-(1-q.life)*27,q.text,size,q.col);}
  }
  const TK=k=>k==="express"?"express":k==="mystery"?"mystery":"normal";
@@ -252,9 +260,12 @@ function createMode(api){
   if(!sim||!e)return;const s=sim.state,g=G(),p=e.p||{};
   switch(e.type){
    case"spawn":api.event("parcel_spawned",{kind:TK(p.kind),color:p.colour});break;
-   case"flip":sfx("tick");api.vibrate?.(8);break;
+   case"flip":{sfx(e.just?"perfect":"tick");api.vibrate?.(8);
+    if(e.just){flash[e.id]=.25;const [x,y]=at(g,e.id);pop(t().just,x,y-g.cell*.8,COL[1]);}break;}
+   case"locked":{const [x,y]=at(g,e.id);if(!pops.some(q=>q.lock===e.id&&q.life>.6)){pop(t().locked((e.left||0).toFixed(1)),x,y-g.cell*.8,g.pl.sub);pops[pops.length-1].lock=e.id;}break;}
+   case"peak":{const a=g.area;pop(t().peak(e.left|0),a.x+a.w/2,a.y+a.h*.18,COL[1],Math.round(g.pl.pop*1.3));sfx("shift");api.vibrate?.(20);break;}
    case"deliver":{const [x,y]=at(g,e.truck),st=e.streak|0,gain=10+2*Math.min(st,10)+(e.express?30:0);
-    pop((e.express?t().express+" ":"")+"+"+gain,x,y-g.cell*.75,COL[p.colour]||COL[0]);
+    pop((e.express?t().express+" ":"")+"+"+gain,x,y-g.cell*.75,COL[p.colour]||COL[0],g.pl.pop+Math.min(st,12));
     api.burst(x,y,COL[p.colour]||COL[0],15);sfx(st>0&&st%4===0?"perfect":"sort");api.vibrate?.(8);
     if(p.kind==="mystery")mysteryOk++;window.mwMiniDelivered=s.delivered|0;
     api.event("parcel_sorted",{input:"click",color:p.colour,delivered:s.delivered,kind:TK(p.kind),shift:Math.min(sel(),4)+1});break;}
@@ -320,7 +331,7 @@ function createMode(api){
    maxStreak=Math.max(maxStreak,s.streak|0);
    const m=window.mwMiniStats;if(m){m.delivered=s.delivered|0;m.streak=s.streak|0;m.maxStreak=maxStreak;m.misses=s.returns|0;
     if(s.delivered>=5&&!s.returns)m.clean5=1;if(s.delivered>=10&&!s.returns)m.clean10=1;}
-   for(const q of pops)q.life-=dt*1.1;pops=pops.filter(q=>q.life>0);
+   for(const q of pops)q.life-=dt*1.1;pops=pops.filter(q=>q.life>0);for(const k in flash)flash[k]-=dt;
    infoT-=dt;if(infoT<=0){infoT=1;api.info(live(s));}
    if(s.phase==="done"||s.phase==="over")end();
   },
