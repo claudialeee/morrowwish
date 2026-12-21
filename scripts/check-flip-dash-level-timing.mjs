@@ -17,7 +17,7 @@
 //  (2) the same shifts on the screen-only good player (reported, not a gate): its planner with every tap pressed
 //      M ticks off: all early, all late, alternating both ways, 4 seeded random patterns in -M..+M; it re-plans
 //      after every tap (a planned follow-up tap may come 200 ms later).
-//  (3) the seeded offline sweep, gated by default (--min-good=L01-L05:6,L06-L15:4, --min-sloppy=L01:2; --no-gates
+//  (3) the seeded offline sweep, gated by default (--min-good=L01-L05:6,L06-L15:4, --min-sloppy=L01:2,L02:2,L03:2; --no-gates
 //      only reports): good player 8 runs per level, sloppy player 4 runs on L01-L03; clears, stars and how often star 3
 //      (the time limit) is earned; and goodB, the same good player who also goes for boosts it sees (star 3), 8 runs.
 // Usage: node scripts/check-flip-dash-level-timing.mjs [levels.js] [--upgrade=path] [--only=L01,L02] [--runs=8]
@@ -224,7 +224,7 @@ if(!isMainThread&&workerData&&workerData.upgradeFile){
  const levelsFile=args.find(a=>!a.startsWith('--'))||'src/vip-games/flip-dash/_shared/vip-levels.js';
  let levels;try{levels=loadLevels(levelsFile);}catch(e){console.error('FLIP DASH LEVEL TIMING: FAIL. Could not load '+levelsFile+': '+e.message);process.exit(1);}
  const res=await timingCheck(levels,{levelsFile,upgradeFile:opt('upgrade')||undefined,only:opt('only'),runs:+(opt('runs')??8),sloppyRuns:+(opt('sloppy-runs')??4),
-  seed:+(opt('seed')??1),sweep:!has('no-sweep'),rule:!has('no-rule'),bot:!has('no-bot'),minGood:has('no-gates')?null:opt('min-good')??'L01-L05:6,L06-L15:4',minSloppy:has('no-gates')?null:opt('min-sloppy')??'L01:2',verbose:has('verbose'),workers:+(opt('workers')??6)});
+  seed:+(opt('seed')??1),sweep:!has('no-sweep'),rule:!has('no-rule'),bot:!has('no-bot'),minGood:has('no-gates')?null:opt('min-good')??'L01-L05:6,L06-L15:4',minSloppy:has('no-gates')?null:opt('min-sloppy')??'L01:2,L02:2,L03:2',verbose:has('verbose'),workers:+(opt('workers')??6)});
  if(res.problems.length){console.error('FLIP DASH LEVEL TIMING: FAIL ('+res.problems.length+' problems, '+res.secs.toFixed(1)+' s)\n - '+res.problems.join('\n - '));process.exit(1);}
  console.log('FLIP DASH LEVEL TIMING: PASS. '+res.rows.length+' levels: a re-planning player clears each with every tap +-3 ticks (L01-L05) / +-2 ticks (L06-L15) off ('+res.secs.toFixed(1)+' s).');
 }
