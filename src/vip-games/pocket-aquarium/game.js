@@ -531,6 +531,84 @@ window.addEventListener('blur',pause);
 window.addEventListener('resize',size);
 window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang==='en'?'en':'zh';if(n!==lang)setLang(n,true);});
 // ======== grow: core (growth, overfeeding, trades) ========
+// Grow runs only (run.mode==='grow'); classic Days, Open Tank and Daily Tide never see any of this.
+//  Growth: every feed a fish eats is +1 growth; stage = stageOf(growth): Fry 0, Young at 2, Adult at 5, Rare at 9 feeds.
+//   Its size eases to GROW_SIZE[stage] over about half a second (the public paintFish at another size).
+//  Overfeeding: a full fish (not hungry, not sulking) that its own food lands on eats it anyway: no growth, the water is
+//   fouled like wasted food (one sludge entry), the combo breaks. Wrong food is still ignored and sinks as waste.
+//  Trades: run.cfg.trades a day (default 2). Trade arms, the next tank tap (or Space/Enter at the aim) on a fish within
+//   ~40 px sends it away and a fry of the held food's colour swims in from the side. No food is used. T toggles.
+// Saved nothing; run.ext.grow={trades,traded,armed,overfed,ups:[{type,stage,t}],log:[{out:{type,stage},in}]}.
+Object.assign(T.en,{growTags:['Fry','Young','Adult','Rare'],growTagFmt:'{s} {n}/{m}',growUp:['','Young!','Adult!','Rare!'],overfed:'Overfed!',
+ tradeBtn:'Trade ({n})',tradeNone:'No trades left',tradeCancel:'Cancel trade',tradeAria:'Trade a fish for a fry ({n} left, key T)',
+ tradeHow:'Tap a fish to trade it for {c} fry, the colour of the food you hold. Tap Trade again to cancel.',tradeMiss:'Tap a fish',tradeBye:'Bye!',tradeHi:'New fry!'});
+Object.assign(T.zh,{growTags:['鱼苗','幼鱼','成鱼','稀有'],growTagFmt:'{s} {n}/{m}',growUp:['','长大了！','成鱼了！','稀有！'],overfed:'喂撑了！',
+ tradeBtn:'换鱼（{n}）',tradeNone:'换鱼次数用完了',tradeCancel:'取消换鱼',tradeAria:'把一条鱼换成鱼苗（还剩 {n} 次，T 键）',
+ tradeHow:'点一条鱼，把它换成一条{c}鱼苗（和你手上的鱼食同色）。再点“换鱼”可取消。',tradeMiss:'点在鱼身上',tradeBye:'再见！',tradeHi:'新鱼苗！'});
+{
+ const GC={trades:2,reach:40};
+ const G=()=>run&&run.mode==='grow'&&run.ext.grow||null;
+ const tradesLeft=g=>Math.max(0,g.trades-g.traded);
+ if(DEBUG&&!growDay)growDay=i=>({place:0,calm:1.3,fish:[{type:0,stage:0},{type:0,stage:1},{type:1,stage:0},{type:2,stage:2}],time:90,trades:2,order:[]});
+ hook('newRun',r=>{if(r.mode!=='grow')return;const n=Number(r.cfg.trades);
+  r.ext.grow={trades:Number.isFinite(n)&&n>=0?Math.floor(n):GC.trades,traded:0,armed:false,overfed:0,ups:[],log:[]};});
+ // Growth: one step per feed eaten.
+ hook('fed',f=>{const g=G();if(!g)return;const was=f.stage||0;f.growth=(f.growth||0)+1;f.stage=stageOf(f.growth);
+  if(f.stage>was){g.ups.push({type:f.type,stage:f.stage,t:run.t});addPop(f.x,f.y-f.size-38,L().growUp[f.stage]);sfx('aq_join');}});
+ function overfeed(f,p){const r=run,g=r.ext.grow;g.overfed++;r.sludge.push(0);breakCombo();f.eatFlash=.28;
+  addPop(f.x,f.y-f.size-12,L().overfed,true);sfx('aq_sludge');
+  for(let i=0;i<7;i++)r.sparks.push({x:p.x,y:p.y,vx:rand(-38,38),vy:rand(-25,15),life:rand(.3,.65),r:rand(2,5),color:'#a5c3b3'});}
+ hook('update',(dt,r)=>{const g=r.mode==='grow'&&r.ext.grow;if(!g||r.ended)return;
+  for(const f of r.fish){const t=GROW_SIZE[f.stage||0];if(f.size!==t){f.size+=(t-f.size)*Math.min(1,dt*6);if(Math.abs(t-f.size)<.05)f.size=t;}}
+  // A pellet still falling that lands on a full fish of its colour is eaten anyway (it never reaches the sand).
+  for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];if(p.feast)continue;
+   const f=r.fish.find(f=>f.type===p.type&&f.hunger<0&&f.sulk<=0&&Math.hypot(f.x-p.x,f.y-p.y)<f.size*.85+7);
+   if(f){r.pellets.splice(i,1);overfeed(f,p);}}});
+ // Trades.
+ function tradeToggle(){const g=G();if(state!=='playing'||!g||run.ended)return false;
+  if(g.armed)g.armed=false;else if(tradesLeft(g)>0)g.armed=true;else return false;
+  sfx('aq_pick',choice);hud();return true;}
+ function tradeFish(i){const r=run,g=r.ext.grow,old=r.fish[i];
+  const nf=makeFish(choice,100+g.traded*10+i,true);nf.stage=0;nf.growth=0;nf.size=GROW_SIZE[0];
+  r.fish[i]=nf;g.traded++;g.armed=false;g.log.push({out:{type:old.type,stage:old.stage||0},in:choice});meet(choice);
+  addPop(old.x,old.y-old.size-12,L().tradeBye);addPop(nf.x,nf.y-34,L().tradeHi);sfx('aq_join');hud();}
+ hook('drop',(x,y)=>{const g=G();if(!g||!g.armed)return;let best=-1,bd=Infinity;
+  run.fish.forEach((f,i)=>{const d=Math.hypot(f.x-x,f.y-y);if(d<Math.max(GC.reach,f.size+8)&&d<bd){bd=d;best=i;}});
+  if(best<0)addPop(x,y,L().tradeMiss,true);else tradeFish(best);return false;});
+ const tradeBtn=h('button',{class:'trade-btn',id:'tradeBtn',type:'button',hidden:true,'aria-pressed':'false'});
+ tradeBtn.addEventListener('click',()=>{if(tradeToggle())canvas.focus({preventScroll:true});});
+ $('restart').before(tradeBtn);
+ window.addEventListener('keydown',e=>{if(e.key!=='t'&&e.key!=='T')return;
+  if(e.target.closest?.('input,textarea,select,[contenteditable],[role="dialog"],.mw-mini-aqua-top'))return;
+  if(!(e.target===document.body||e.target===canvas||e.target.closest?.('.food,#tradeBtn')))return;
+  if(tradeToggle())e.preventDefault();});
+ // In grow runs the Trade button takes the place of the "Score · Best" text in the row under the tray.
+ hook('hud',r=>{const g=G(),l=L(),on=!!g&&!r.ended&&(state==='playing'||state==='paused');
+  const sc=$('score').parentElement;if(sc.hidden!==!!g)sc.hidden=!!g;if(tradeBtn.hidden!==!on)tradeBtn.hidden=!on;if(!on)return;
+  const left=tradesLeft(g),t=g.armed?l.tradeCancel:left>0?tr(l.tradeBtn,{n:left}):l.tradeNone;
+  if(tradeBtn.textContent!==t)tradeBtn.textContent=t;tradeBtn.disabled=!g.armed&&left<=0;
+  tradeBtn.setAttribute('aria-pressed',String(g.armed));const al=tr(l.tradeAria,{n:left});if(tradeBtn.getAttribute('aria-label')!==al)tradeBtn.setAttribute('aria-label',al);
+  if(g.armed&&state==='playing'){const coach=$('coach'),m=tr(l.tradeHow,{c:l.colorA[choice]});if(coach.textContent!==m)coach.textContent=m;coach.classList.remove('urgent');}});
+ // Stage tags under each fish (the number label sits above it). Labels of fish over each other move a line apart.
+ let lastTags=[];
+ const tagText=f=>{const l=L(),s=f.stage||0;return s>=3?l.growTags[3]:tr(l.growTagFmt,{s:l.growTags[s],n:f.growth||0,m:GROW_AT[s+1]});};
+ hook('draw',c=>{lastTags=[];if(!G())return;c.save();c.font='800 12px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#073b45';
+  const placed=[],cols=['#cfe3ff','#ffffff','#ffe08a','#ffd1f0'];
+  for(const f of run.fish){const t=tagText(f);lastTags.push(t);
+   const hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw);let y=cap(f.y+f.size*.6+12,10,H-9);const step=y>H-40?-14:14;
+   for(let n=0;n<4;n++){if(!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13))break;y=cap(y+step,10,H-9);}
+   placed.push({x,y,hw});c.strokeText(t,x,y);c.fillStyle=cols[f.stage||0];c.fillText(t,x,y);}
+  c.restore();});
+ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growCore:{
+  start:i=>{startGrow(i||0);return true;},
+  hungry:i=>{const f=run?.fish[i];if(!f)return false;f.content=0;f.hunger=0;f.sulk=0;f.warned=false;return true;},
+  full:i=>{const f=run?.fish[i];if(!f)return false;f.hunger=-1;f.content=999;f.sulk=0;return true;},
+  setStage:(i,s)=>{const f=run?.fish[i];if(!f||!G())return false;s=cap(Math.floor(s),0,3);f.stage=s;f.growth=GROW_AT[s];f.size=GROW_SIZE[s];return true;},
+  feedFish:i=>{const f=run?.fish[i];if(!f||state!=='playing')return false;feed(f,{x:f.x,y:f.y,type:f.type});return true;},
+  trade:()=>tradeToggle(),
+  state:()=>{const g=G();return {armed:!!g&&g.armed,trades:g?g.trades:0,traded:g?g.traded:0,left:g?tradesLeft(g):0,overfed:g?g.overfed:0,
+   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags]};}}});
+}
 // ======== end grow: core ========
 // ======== grow: days (visitors, orders, stars, map, album, unlocks) ========
 // ======== end grow: days ========
