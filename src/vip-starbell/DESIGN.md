@@ -16,6 +16,7 @@
    - Every other scene keeps its speaker at each index.
    - In changed scenes, existing indices keep their speakers, new lines are appended, and B-01 drops its last two lines.
    - `choiceResponses[k].length === lines.length − choiceAt`.
+   - Later scenes remember earlier choices through `CHOICE_ECHOES` in `engine.mjs`: one line's text swaps (same index, same speaker), so no line count changes (M-04 → B-01 line 7, B-01 → B-02 line 2, M-03 → B-04 line 3; test `tests/choice-echoes.test.mjs`).
 4. **ZH-only sources** (`data.js`, `raising.js`, `world.js`, ZH-keyed `i18n.js` entries; `worldmap.js` is dead §14 code and is not touched) change their dictionary key in the same commit as the ZH.
 5. **Pinned literals stay byte-identical:** `Starbell rating: 2/3 · 2 missteps`, `最佳 三铃`, `tr("继续旅程 · "`, `请暮铃提示`/`Ask Luna for a hint` (2 buttons), world-runtime function names, the sunlit-garden `refreshGuide(`…`approachHomeNpc(` block (>2000 chars) with `ringGardenCompass`/`syncGardenExit`, `{zh,en}` toasts, and the echo-slice markers and injected env.
 6. **Off-limits:** only `src/vip-starbell/` and `scripts/test-vip-starbell-echo.mjs` change. Never touch public Starbell, the pins, `.github/workflows`, `src/vip-access.js` or the telemetry name `starbell-preview`.
