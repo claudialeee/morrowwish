@@ -296,6 +296,7 @@ html.sb-duel-live #cb-finale-hud,html.sb-duel-live #cb-finale-compact,html.sb-du
 html.sb-duel-live #cb-system-menu [data-system="skills"]{display:none!important}
 #cb-system-menu .sb-duel-leave{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% - 24px);min-height:48px;margin:8px 12px;padding:8px 14px;border:2px solid #8a3b2b;border-radius:12px;background:#fff3dc;color:#7a2e20;font:inherit;font-weight:800;cursor:pointer}
 html.sb-duel-live #battle-ui .battle-tools,html.sb-duel-live #btn-auto,html.sb-duel-live #btn-flee,html.sb-duel-live #battle-help-toggle{display:none!important}
+.cb-intro-titleblock>#sb-duel-classic-toggle{display:flex;margin:8px auto 0;min-height:44px}
 #sb-duel-classic-toggle{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;min-width:44px;margin:10px auto 0;padding:8px 16px;border:1px solid #bba780;border-radius:10px;background:#fff8e9;color:#443b2d;font:inherit;font-size:15px;line-height:1.25;cursor:pointer}
 #sb-duel-opening-line{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;box-sizing:border-box;width:min(92%,440px);padding:18px 16px;border:1px solid #cdbb96;border-radius:16px;background:#2c2635;color:#f6ecd8;text-align:center;font-size:clamp(18px,3.4vmin,26px);line-height:1.4}
 `;
@@ -305,7 +306,12 @@ function mountToggle(doc,classic,win){
  const paint=()=>{btn.textContent=classic?tr(["回响对决版 Ring Back","Ring Back · 回响对决版"]):tr(["经典版 Classic","Classic · 经典版"]);btn.setAttribute("aria-label",classic?tr(["切换到回响对决版","Switch to the Ring Back version"]):tr(["切换到经典版","Switch to the classic version"]));};
  btn.onclick=()=>{try{classic?win.localStorage.removeItem(CLASSIC_KEY):win.localStorage.setItem(CLASSIC_KEY,"1");}catch{}win.location.href=toggleHref(win.location.href,!classic);};
  paint();win.addEventListener("morrowwish-language-change",()=>setTimeout(paint,0));
- const actions=host.querySelector(".cb-intro-actions");if(actions)actions.after(btn);else host.append(btn);
+ // Phones: the title's parts are absolutely placed, so a loose pill rose to the top over the MORROW WISH line (Q2).
+ // There it goes under the title and subtitle instead; desktop keeps it under the buttons.
+ const mq=win.matchMedia?.("(max-width:760px),(pointer:coarse)");
+ const place=()=>{const block=host.querySelector(".cb-intro-titleblock"),actions=host.querySelector(".cb-intro-actions");
+  if(mq?.matches&&block){if(btn.parentElement!==block)block.append(btn);}else if(actions){if(btn.previousElementSibling!==actions)actions.after(btn);}else if(btn.parentElement!==host)host.append(btn);};
+ place();mq?.addEventListener?.("change",place);
 }
 function install(win){
  const doc=win.document;
@@ -314,7 +320,7 @@ function install(win){
  const startToggle=()=>mountToggle(doc,classic,win);
  if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",startToggle,{once:true});else startToggle();
  const style=doc.createElement("style");style.id="sb-duel-integration-css";style.textContent=CSS;
- if(classic){style.textContent=CSS.split("\n").filter(l=>l.startsWith("#sb-duel-classic-toggle")).join("\n");doc.head.append(style);return;}
+ if(classic){style.textContent=CSS.split("\n").filter(l=>l.includes("#sb-duel-classic-toggle")).join("\n");doc.head.append(style);return;}
  doc.documentElement.classList.add("sb-duel");doc.head.append(style);
  const guard=on=>{doc.documentElement.classList.toggle("sb-duel-guard",!!on);guardStage(doc.getElementById("stage"),!!on);};
  const setLive=on=>{doc.documentElement.classList.toggle("sb-duel-live",!!on);guard(on);};
