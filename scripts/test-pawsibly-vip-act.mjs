@@ -173,6 +173,13 @@ check('the cat flap stays shut while the owner is suspicious or watching, then o
  assert.ok(s.result.recap.t>=2,'not before the drain');
  const h=boot();const t=h.s();start(h);pin(h,9.5,4.5,90);t.got=3;t.score=1600;t.susp=0;place(h,9.5,6.5);h.test.step(.1);assert.equal(t.seen,true);
  assert.equal(t.done,false,'seen on the flap: shut');pin(h,0.5,0.5,180);h.test.step(.1);assert.equal(t.done,true,'out of sight and calm: through');
+ // Spotted moving, then onto the flap out of sight inside the grace: shut, and still moving at the end of the grace is a strike.
+ const d=boot();const u=d.s();start(d);u.got=3;u.score=1600;u.susp=0;u.strikes=1;pin(d,2.5,0.5,0);place(d,4.5,0.5);d.test.input.drag(4.9,0.5);d.test.step(.1);assert.equal(u.seen,true);
+ pin(d,0.5,0.5,180);place(d,9.5,6.5);d.test.input.drag(9.5,6.4);d.test.step(.1);assert.equal(u.seen,false);assert.notEqual(u.pending,null);assert.equal(u.done,false,'in the grace: shut');
+ for(let i=0;i<60&&!u.done;i++)d.test.step(1/60);assert.equal(u.result.kind,'caught','kept moving: the second strike');
+ // The same, but letting go on the flap: the grace clears and the cat slips out.
+ const e=boot();const v=e.s();start(e);v.got=3;v.score=1600;v.susp=0;v.strikes=1;pin(e,2.5,0.5,0);place(e,4.5,0.5);e.test.input.drag(4.9,0.5);e.test.step(.1);
+ pin(e,0.5,0.5,180);place(e,9.5,6.5);e.test.input.release();e.test.step(.1);assert.equal(v.done,true);assert.equal(v.result.kind,'escape');
 });
 
 check('the result title never says "Clean getaway!" after a sighting or a caught-in-the-act',()=>{
