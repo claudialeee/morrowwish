@@ -109,7 +109,7 @@ const legends=[
  {ids:['music','cafe','night'],zh:'整座城变成夜间音乐节！',en:'THE NEVER-ENDING FESTIVAL!',vibe:'party',icon:'🎆',captionZh:'街道自动亮起灯光，居民开始狂欢。',captionEn:'Every street becomes a glowing festival.'},
  {ids:['music','night','arcade'],zh:'无限霓虹游乐城！',en:'THE INFINITE NEON ARCADE!',vibe:'party',icon:'🎡',captionZh:'太阳落山后，小镇的游戏才真正开始。',captionEn:'The real town comes alive after dark.'},
  {ids:['garden','tower','star'],zh:'整座小镇升上天空！',en:'THE ENTIRE TOWN TAKES FLIGHT!',vibe:'sky',icon:'🏝️',captionZh:'屋顶连成悬浮岛屿，街道变成彩虹桥。',captionEn:'Roofs are floating islands. Roads become skybridges.'},
- {ids:['garden','star','pond'],zh:'天空中出现了一整片银河！',en:'A GALAXY APPEARED OVER TOWN!',vibe:'sky',icon:'🌌',captionZh:'湖面倒映繁星，水流从云端倾泻而下。',captionEn:'The lake becomes a river through the stars.'},
+ {ids:['garden','star','pond'],zh:'天空中出现了一整片银河！',en:'A GALAXY APPEARED OVER TOWN!',vibe:'sky',scene:'galaxy',icon:'🌌',captionZh:'湖面倒映繁星，水流从云端倾泻而下。',captionEn:'The lake becomes a river through the stars.'},
  {ids:['library','art','park'],zh:'故事书里的世界成真了！',en:'THE STORYBOOK COMES ALIVE!',vibe:'art',icon:'🦋',captionZh:'书中的角色与居民一起走上街头。',captionEn:'Characters walk out of books and into town.'},
  {ids:['library','art','cafe'],zh:'整个小镇都变成艺术品！',en:'THE TOWN BECOMES AN ARTWORK!',vibe:'art',icon:'🎭',captionZh:'每面墙都开始创作，每个人都能留下痕迹。',captionEn:'Every wall becomes a canvas.'},
  {ids:['park','pond','library'],zh:'史上最盛大的集体午睡！',en:'THE GREAT TOWN NAP!',vibe:'calm',icon:'🛌',captionZh:'街道铺满吊床，终于无人安排任何事。',captionEn:'Hammocks everywhere. Absolutely no schedule.'},
@@ -690,7 +690,7 @@ function showOverlay(){
  }else if(o.kind==='legend'){
   const l=o.legend;$('storyKicker').textContent=t('A CITY-SIZED MIRACLE!','城市级奇观诞生！');$('storyTitle').textContent=t(l.en,l.zh);
   $('storyBody').textContent=t(l.captionEn,l.captionZh)+'  +'+(65+(S.law==='dream'?30:0))+' '+t('imagination','想象力');
-  const scene={cat:'meadow',sky:'train',party:'festival',art:'meadow',calm:'sea',chaos:'stars'}[l.vibe]||'meadow';
+  const scene=l.scene||{cat:'meadow',sky:'train',party:'festival',art:'meadow',calm:'sea',chaos:'stars'}[l.vibe]||'meadow';
   $('storyImage').innerHTML='<div class="wonder-film" data-vibe="'+l.vibe+'">'+(window.TownFreedom?.svg?.(scene)||illustrate(l.vibe))+
   '<span class="wonder-super-icon">'+l.icon+'</span><div class="wonder-particles" aria-hidden="true">✧ ✦ ✧ ✦</div></div>';
   button(t('Explore the transformed town','探索全新小镇'),nextOverlay);

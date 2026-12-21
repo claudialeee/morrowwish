@@ -30,7 +30,7 @@ const R=mulberry(N*7919+13),month=now.getMonth();
 const wr=R();
 const WEATHER=(month===11||month<=1)&&wr<.35?"snow":wr<.45?"sun":wr<.63?"wind":wr<.82?"drizzle":"fog";
 const VISITOR=((N%8)+8)%8,BLOOM=(((N*5+3)%6)+6)%6,SPOT=(((N*7+1)%6)+6)%6;
-const BLOOM_SPOTS=[[322,522],[446,612],[704,622],[48,640],[722,474],[622,708]];
+const BLOOM_SPOTS=[[322,522],[446,612],[586,532],[48,640],[722,474],[622,708]];
 // Firefly positions: the glow is drawn above the night veil; the tap targets sit low in the land layer, under everything else.
 const FF=[[0,0],[40,-20],[90,10],[140,-30],[-40,30],[200,0],[250,-26]];
 
