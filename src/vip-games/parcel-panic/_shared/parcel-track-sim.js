@@ -72,6 +72,9 @@ TRACK.createSim=({map,seed})=>{
    return true;}
   if(v.type==="siding"){const sd=s.sidings[id];if(sd.held.length>=sd.cap)return false;
    sd.held.push(p.id);p.from=p.to=id;p.d=p.len=0;p.waiting=true;emit({type:"park",p,id});return true;}
+  // Anti-stall: a parcel kept circling a loop is lost on its fourth pass of the same switch (counts as a return).
+  if(v.type==="switch"){p.visits=p.visits||{};if((p.visits[id]=(p.visits[id]||0)+1)>3){remove(p);s.returns++;s.wrong++;s.streak=0;
+   emit({type:"wrong",p,truck:id,lost:true});return true;}}
   return enter(p,id,nextOf(g,id,s.switches));}
  function substep(h){s.t+=h;
   for(const id in s.trucks){const tr=s.trucks[id];if(tr.away>0&&(tr.away-=h)<=0){tr.away=0;emit({type:"truckBack",id});}}

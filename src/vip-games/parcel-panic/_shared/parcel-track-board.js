@@ -8,13 +8,13 @@ const COL=["#47ddfc","#ffcb68","#fd79a8"];
 const T={
  en:{colour:["CYAN","GOLD","PINK"],letter:["C","G","P"],day:n=>"DAY "+n,returns:"RETURNS",score:"SCORE",streak:"STREAK",express:"EXPRESS",
   late:"LATE",trucks:"TRUCKS",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
-  wrong:"WRONG TRUCK",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",
+  wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",
   hint:"TAP THE SWITCH ↓",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
   keys:"KEYS 1–9 SWITCHES · SPACE SIDING",
   info:(d,x,y,r,m)=>"Day "+d+" · delivered "+x+"/"+y+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
-  wrong:"装错车了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
+  wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
   hint:"点道岔切换方向 ↓",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
   keys:"键盘 1–9 切换道岔 · 空格放行",
   info:(d,x,y,r,m)=>"第 "+d+" 天 · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m}};
@@ -176,7 +176,7 @@ function createMode(api){
     api.burst(x,y,COL[p.colour]||COL[0],15);sfx(st>0&&st%4===0?"perfect":"sort");api.vibrate?.(8);
     if(p.kind==="mystery")mysteryOk++;window.mwMiniDelivered=s.delivered|0;
     api.event("parcel_sorted",{input:"click",color:p.colour,delivered:s.delivered,kind:TK(p.kind),shift:Math.min(sel(),4)+1});break;}
-   case"wrong":{const [x,y]=at(g,e.truck);pop(t().wrong,x,y-g.cell*.75,BAD);api.burst(x,y,"#f67f97",13);api.shake(8);api.vibrate?.(26);sfx("wrong");
+   case"wrong":{const [x,y]=at(g,e.truck);pop(e.lost?t().lost:t().wrong,x,y-g.cell*.75,BAD);api.burst(x,y,"#f67f97",13);api.shake(8);api.vibrate?.(26);sfx("wrong");
     api.event("parcel_missed",{cause:"wrong_lane",color:p.colour,kind:TK(p.kind)});break;}
    case"late":{const q=sim.pos(p),[x,y]=q?g.toPx(q.x,q.y):[g.w/2,g.h/2];pop(t().lateP,x,y-g.cell*.6,BAD);sfx("drop");
     api.event("parcel_missed",{cause:"timeout",color:p.colour,kind:"express"});break;}
