@@ -282,7 +282,7 @@ function fresh(){
  s={room,index:ROOM,stage:STAGE,day:st.day,twist:st.twist,scene:SCENES[ROOM],grid,vacuum:st.twist==="vacuum"||st.vac?{x:pat[0].x,y:pat[0].y,leg:0,pts:pat}:null,bumpT:-9,
   creaks:(st.creak||[]).map(([x,y])=>({x,y,t:-9})),onCreak:null,night:false,lightTurns:0,cat:{...cat,vx:0,vy:0},start:{...cat},owner:o,items,fish,queue,boxes,door,
   susp:0,seen:false,pending:null,unseenT:9,jumped:false,bang:-9,combo:1,clean:true,score:0,time:0,started:false,done:false,result:null,
-  noises:[],pops:[],spot:null,doubt:0,sightings:0,strikes:0,sitT:0,eye:0,decoys:0,evidenceSaid:false,searched:false,broken:0,got:0,walked:0,stepT:0,innocentSince:0,wasInnocent:true,events:[]};
+  noises:[],pops:[],spot:null,doubt:0,sightings:0,strikes:0,sitT:0,eye:0,decoys:0,readySaid:false,evidenceSaid:false,searched:false,broken:0,got:0,walked:0,stepT:0,innocentSince:0,wasInnocent:true,events:[]};
  o.path=bfs(tileOf(o),CHORES[0]);
  if(st.nap0){o.stop=CHORES.findIndex(c=>c.nap);o.mode="nap";o.t=st.nap0;o.path=[];o.ang=CHORES[o.stop].face*DEG}
  input.drag=null;input.keys.clear();fx=[];
@@ -351,7 +351,7 @@ function shatter(it){it.state="broken";it.x=it.land.x;it.y=it.land.y;it.z=0;it.r
 function noise(x,y){s.noises.push({x,y,t:0});if(!actSave().lureHint){actSave().lureHint=1;saveGame();addPop(s.cat.x,s.cat.y-1.1,tr("lureHint"),"#2c7753")}const o=s.owner,to=tileOf({x,y});let path=bfs(tileOf(o),to);
  if(!path.length){let best=null;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const p=bfs(tileOf(o),{x:to.x+a,y:to.y+b});if(p.length&&(!best||p.length<best.length))best=p}path=best||[]}
  if(o.mode==="nap")wake();o.mode="investigate";o.noise={x,y};o.lure=true;o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];audio("heard");s.events.push({type:"noise",t:s.time,x,y})}
-function wake(){const o=s.owner;o.stop=(o.stop+1)%CHORES.length;addPop(o.x,o.y-.9,tr("wake"),"#816d9e");s.events.push({type:"wake",t:s.time})}
+function wake(){const o=s.owner;o.stop=(o.stop+1)%CHORES.length;addPop(o.x,o.y-.9,tr("wake"),"#816d9e");audio("wake");s.events.push({type:"wake",t:s.time})}
 // The smarter owner: a sighting that ends with suspicion at 40+ sends them to where the cat was last seen (no noise ring).
 function search(x,y){const o=s.owner;if(o.mode==="investigate"||o.mode==="nap")return;const to=tileOf({x,y});let path=bfs(tileOf(o),to);
  if(!path.length)return;o.mode="investigate";o.noise={x,y};o.lure=false;o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];s.events.push({type:"search",t:s.time,x,y})}
@@ -363,7 +363,7 @@ function stepVacuum(dt){const v=s.vacuum;if(!v)return;let left=CFG.vacSpeed*dt;
 const hum=(x,y)=>!!s.vacuum&&Math.hypot(x-s.vacuum.x,y-s.vacuum.y)<CFG.hum;
 // Creaky floorboards: stepping onto one is heard, every time (CFG.creakCool s apart per board).
 function stepCreaks(){if(!s.creaks.length)return;const t=tileOf(s.cat),b=s.creaks.find(k=>k.x===t.x&&k.y===t.y)||null;
- if(b&&b!==s.onCreak&&s.time-b.t>CFG.creakCool){b.t=s.time;addPop(b.x+.5,b.y,tr("creak"),"#a66f52");noise(b.x+.5,b.y+.5);s.events.push({type:"creak",t:s.time})}s.onCreak=b}
+ if(b&&b!==s.onCreak&&s.time-b.t>CFG.creakCool){b.t=s.time;addPop(b.x+.5,b.y,tr("creak"),"#a66f52");audio("creak");noise(b.x+.5,b.y+.5);s.events.push({type:"creak",t:s.time})}s.onCreak=b}
 function stepItems(dt){const g=CFG.gravity;for(const it of s.items){if(it.state!=="fall")continue;it.vz-=g*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.z+=it.vz*dt;it.rot+=it.spin*dt;
  if(it.z<=0){it.z=0;if(it.bounces<1&&Math.abs(it.vz)>1.2){it.bounces++;it.vz=-it.vz*.35;it.vx=(it.land.x-it.x)*2;it.vy=(it.land.y-it.y)*2;it.spin*=.5}else shatter(it)}}}
 function stepOwner(dt){const o=s.owner;
@@ -407,7 +407,7 @@ function update(dt){if(!s||s.done)return;
  for(const f of s.fish){if(f.taken||Math.hypot(f.x-s.cat.x,f.y-s.cat.y)>=CFG.catR+.3)continue;f.taken=true;const dec=decoyOn(),pts=CFG.fish*s.combo*(dec?CFG.decoyMul:1);s.score+=pts;s.got++;action();
   if(dec){s.decoys++;addPop(f.x,f.y-.6,tr("decoy"),"#2c7753");audio("bonus");s.events.push({type:"decoy",t:s.time})}addPop(f.x,f.y,"+"+pts);audio("fish");throwStars({x:f.x-.5,y:f.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"fish",t:s.time,points:pts});
   if(s.queue.length&&s.fish.filter(q=>!q.taken).length<CFG.out){const n=s.queue.splice(farthest(s.queue,s.cat),1)[0];s.fish.push(n);throwStars({x:n.x-.5,y:n.y-.5},"#ffd89e");s.events.push({type:"fishOut",t:s.time})}}
- stepItems(dt);stepVacuum(dt);stepCreaks();stepOwner(dt);
+ stepItems(dt);stepVacuum(dt);stepCreaks();stepOwner(dt);if(!s.readySaid&&s.got>=CFG.need&&!shortBy()){s.readySaid=true;audio("ready")}
  // Suspicion: only while seen. A sighting (seen again after 0.5 s out of view) resets the combo and gives 0.4 s to act
  // innocent; still not innocent then, even if already out of the cone, costs a one-time +30. Seen and innocent rises
  // slowly; seen and moving (after that 0.4 s) rises fast; unseen drains.
@@ -419,7 +419,7 @@ function update(dt){if(!s||s.done)return;
  if(!seen&&s.seen&&s.susp>=CFG.search&&s.lastSeen&&!s.searched){s.searched=true;search(s.lastSeen.x,s.lastSeen.y)}if(seen)s.lastSeen={x:s.cat.x,y:s.cat.y};s.unseenT=seen?0:s.unseenT+dt;s.seen=seen;
  // A sighting clears only after the cat has sat still for CFG.sitHold (0.3 s): a quick lift-and-go "flick" does not count
  // (Q1 supervisor round 2). Moving once the grace is over, before that, is a strike; sitting past the grace is fine.
- if(s.pending!==null){s.pending+=dt;s.sitT=sit?s.sitT+dt:0;if(s.sitT>=CFG.sitHold-1e-9)s.pending=null;else if(!sit&&s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.strikes++;addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time});
+ if(s.pending!==null){s.pending+=dt;s.sitT=sit?s.sitT+dt:0;if(s.sitT>=CFG.sitHold-1e-9){s.pending=null;audio("closecall")}else if(!sit&&s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.strikes++;addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time});
    // Caught in the act ends the run. The grace is 0.6 s (was 0.4): at 0.4 a freeze-on-sight player reacting in 0.38-0.45 s
    // (human reaction plus display and touch lag) was struck out almost every run. One strike (was two): with two,
    // lift-and-go and sit-on-the-flap lines escaped after one strike (Q1 supervisor round 2), and freeze-on-sight bots take
