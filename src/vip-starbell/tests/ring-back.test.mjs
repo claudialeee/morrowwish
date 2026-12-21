@@ -210,7 +210,7 @@ function fakeDom(){
   key(type,key,target=doc.body){let prevented=false;const ev={key,target,repeat:false,timeStamp:0,preventDefault(){prevented=true;},stopPropagation(){},stopImmediatePropagation(){}};for(const fn of[...(this.keys[type]||[])])fn(ev);return prevented;}};
  const raf={n:0};
  return {doc,win,raf,install(){globalThis.document=doc;globalThis.window=win;globalThis.requestAnimationFrame=()=>++raf.n;globalThis.cancelAnimationFrame=()=>{};},
-  uninstall(){delete globalThis.document;delete globalThis.window;delete globalThis.requestAnimationFrame;delete globalThis.cancelAnimationFrame;}};
+  uninstall(){delete globalThis.document;globalThis.window={}; /* late audio unlocks still find a window (no AudioContext) */delete globalThis.requestAnimationFrame;delete globalThis.cancelAnimationFrame;}};
 }
 function withDom(fn){const f=fakeDom();f.install();try{return fn(f);}finally{f.uninstall();}}
 function fakeTones(owned,equip,slots=2){
@@ -246,6 +246,57 @@ check('Setup card: Start is one tap with the remembered picks; no owned tone mea
  h=R.startDuel({host:doc.body,tier:1,loadout:['tide'],setup:{slots:2,tones:[],picked:()=>[],toggle(){}}});
  assert.equal(doc.querySelector('.sbd-setup'),null);assert.ok(h.state,'starts at once');assert.deepEqual([...h.state.loadout],['tide']);h.stop();
  h=R.startDuel({host:doc.body,tier:0,loadout:[]});assert.equal(doc.querySelector('.sbd-setup'),null);assert.ok(h.state);assert.ok(raf.n>=2);h.stop();
+}));
+
+// ---------- tone cues: the engine says when a tone fires; the view flashes its chip and shows the cue line
+const tones=log=>log.filter(e=>e.type==='tone');
+check('Tone events: each tone reports when it actually fires (Tide only when it heals).',()=>{
+ const tide=run({tier:1,loadout:['tide'],foeHp:9999,maxMs:30000,offset:(ph,i)=>ph===0&&i===0?null:0});
+ const tt=tones(tide.log);assert.ok(tt.length>=1&&tt.every(e=>e.tone==='tide'&&e.value>0&&e.value<=3));
+ assert.equal(tt.reduce((a,e)=>a+e.value,0),12,'heals back exactly the one miss');
+ assert.equal(tones(run({tier:1,loadout:['tide'],foeHp:9999,maxMs:30000}).log).length,0,'a full cat: Tide stays quiet');
+ const gale=run({tier:1,loadout:['gale'],foeHp:9999,maxMs:30000,offset:(ph,i)=>i===0?null:0});
+ assert.equal(tones(gale.log).filter(e=>e.tone==='gale').length,gale.log.filter(e=>e.result==='forgiven').length);
+ const mir=run({tier:3,loadout:['mirror'],foeHp:9999,maxMs:60000});
+ assert.equal(tones(mir.log).filter(e=>e.tone==='mirror'&&e.value===4).length,mir.s.stats.fakesSkipped);
+ const mix=run({tier:1,loadout:['lantern','star','root'],foeHp:9999,maxMs:60000});const ch=mix.log.filter(e=>e.type==='chord');
+ assert.ok(ch.length>=3);
+ assert.equal(tones(mix.log).filter(e=>e.tone==='lantern').length,ch.length);assert.equal(tones(mix.log).filter(e=>e.tone==='root').length,ch.length);
+ assert.equal(tones(mix.log).filter(e=>e.tone==='star').length,Math.floor(ch.length/3));
+ assert.equal(tones(run({tier:1,foeHp:9999,maxMs:30000}).log).length,0,'no loadout, no tone events');
+});
+check('Cue words: short bilingual lines per tone; one line for a chord that fires several.',()=>{
+ for(const id of R.TONE_IDS){const z=R.cueText({type:'tone',tone:id,value:3},true),e=R.cueText({type:'tone',tone:id,value:3},false);
+  assert.ok(z.startsWith(R.TONE_NAMES[id][0])&&e.startsWith(R.TONE_NAMES[id][1]),id);assert.ok([...z].length<=10&&e.length<=26,id+' is short');}
+ assert.equal(R.cueText({tone:'tide',value:3},true),'潮音 +3');assert.equal(R.cueText({tone:'tide',value:3},false),'Tide +3');
+ assert.equal(R.cueText({tone:'mirror',value:4},false),'Mirror +4');
+ assert.equal(R.cueLine([{type:'chord'},{type:'tone',tone:'lantern'},{type:'tone',tone:'star'}],false),'Lantern: chord +50% · Star: chord doubled');
+ assert.equal(R.cueLine([],true),'');
+});
+function clock(){const c={t:1000,cbs:[]};const perf=Object.getOwnPropertyDescriptor(globalThis,'performance');
+ Object.defineProperty(globalThis,'performance',{value:{now:()=>c.t},configurable:true,writable:true});
+ globalThis.requestAnimationFrame=fn=>{c.cbs.push(fn);return c.cbs.length;};
+ c.step=ms=>{c.t+=ms;const f=c.cbs.splice(0);for(const fn of f)fn(c.t);};c.restore=()=>Object.defineProperty(globalThis,'performance',perf);return c;}
+check('View: equipped tone chips show their names; when Tide heals, its chip flashes and the cue line says "Tide +3".',()=>withDom(({doc,win})=>{
+ const c=clock();
+ try{
+  const h=R.startDuel({host:doc.body,tier:1,seed:4,loadout:['tide','gale'],foe:{name:['x','x'],hp:9999}});
+  const root=doc.querySelector('#sb-duel');
+  assert.deepEqual(root.querySelectorAll('.sbd-tones .sbd-chip').map(x=>[x.dataset.tone,x.textContent]),[['tide','Tide'],['gale','Gale']]);
+  const cue=root.querySelector('.sbd-cue');assert.ok(cue,'cue line mounted');assert.equal(cue.getAttribute('aria-live'),'polite');
+  const seen=new Set(),flashed=new Set();const done=new Set();
+  for(let k=0;k<4000&&!seen.has('Tide +3');k++){
+   c.step(8);const s=h.state,p=s.phrase;
+   if(p&&p.called===p.n)for(let i=0;i<p.n;i++){const key=p.index+':'+i;if(done.has(key))continue;
+    if(p.index===0&&i<2){done.add(key);continue;}       // let two notes pass: Gale forgives one, the other hurts
+    if(c.t>=R.beatTime(p,i)){done.add(key);win.key('keydown',R.RAILS[p.notes[i].rail].key.toLowerCase());}}
+   if(cue.textContent)seen.add(cue.textContent);
+   for(const x of root.querySelectorAll('.sbd-chip.fire'))flashed.add(x.dataset.tone);
+  }
+  assert.ok(seen.has('Gale: miss forgiven'),'gale cue: '+[...seen]);assert.ok(seen.has('Tide +3'),'tide cue: '+[...seen]);
+  assert.ok(flashed.has('tide')&&flashed.has('gale'),'chips flash: '+[...flashed]);assert.ok(cue.classList.contains('show'));
+  h.stop();
+ }finally{c.restore();}
 }));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

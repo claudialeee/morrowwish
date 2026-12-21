@@ -57,6 +57,14 @@ export function setupRows(owned,picked){
  return TONE_ORDER.filter(id=>own.includes(id)).map(id=>({id,on:on.has(id),name:TONE_NAMES[id],duel:DUEL_TEXT[id]}));
 }
 export const slotLine=(n,max,zh)=>fill(pick(SETUP_TEXT.slots,zh),{n,max});
+// The short cue when a tone actually fires in a duel ({type:"tone",tone,value?} events from press/tick).
+export const TONE_CUE=Object.freeze({
+ tide:Object.freeze(["潮音 +{v}","Tide +{v}"]),root:Object.freeze(["根音：下一句放慢","Root: next phrase slower"]),
+ lantern:Object.freeze(["灯音：和弦 +50%","Lantern: chord +50%"]),gale:Object.freeze(["风音：这次失误不算","Gale: miss forgiven"]),
+ mirror:Object.freeze(["镜音 +{v}","Mirror +{v}"]),star:Object.freeze(["星音：和弦翻倍","Star: chord doubled"])
+});
+export const cueText=(e,zh)=>TONE_CUE[e?.tone]?fill(pick(TONE_CUE[e.tone],zh),{v:e.value|0}):"";
+export const cueLine=(evs,zh)=>[...new Set((evs||[]).filter(e=>e?.type==="tone").map(e=>cueText(e,zh)).filter(Boolean))].join(" · ");
 
 // Small seeded PRNG so a duel (and a retry with the same seed) is reproducible.
 export function makeRng(seed=1){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
@@ -107,6 +115,7 @@ export function bellsFor(stats,win){
 // {type:"phrase",index,notes} {type:"call",i,note} {type:"countin"} {type:"beat",i,note}
 // {type:"judge",i,rail,result:"perfect"|"good"|"miss"|"forgiven",dmg?,heal?} {type:"fakeHit"|"crackHit"|"fakeSkip"|"crackSkip",i,rail}
 // {type:"tap",rail,ignored:true} {type:"chord",dmg} {type:"phraseEnd",chord} {type:"end",win}
+// {type:"tone",tone,value?} whenever an equipped tone actually changes something (the view's cue).
 export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600}={}){
  tier=Math.max(0,Math.min(3,tier|0));
  const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
@@ -149,7 +158,7 @@ function checkEnd(s,ev){
 }
 function miss(s,i,ev){
  const p=s.phrase,rail=p.notes[i].rail;
- if(has(s,"gale")&&!p.forgiven){p.forgiven=true;p.results[i]="forgiven";ev.push({type:"judge",i,rail,result:"forgiven"});return;}
+ if(has(s,"gale")&&!p.forgiven){p.forgiven=true;p.results[i]="forgiven";ev.push({type:"judge",i,rail,result:"forgiven"},{type:"tone",tone:"gale"});return;}
  p.results[i]="miss";p.clean=false;s.stats.miss++;
  const dmg=s.tier===0?DMG.miss/2:DMG.miss;
  ev.push({type:"judge",i,rail,result:"miss",hurt:dmg});hurtCat(s,dmg,ev);
@@ -159,7 +168,7 @@ function resolveTrick(s,i,hit,ev){
  if(x.kind==="fake"){
   p.results[i]=hit?"fakeHit":"fakeSkip";
   if(hit){p.clean=false;s.stats.fakesHit++;s.foeHp=Math.min(s.foeMax,s.foeHp+DMG.fake);ev.push({type:"fakeHit",i,rail:x.rail,heal:DMG.fake});}
-  else{s.stats.fakesSkipped++;const dmg=has(s,"mirror")?DMG.mirror:0;ev.push({type:"fakeSkip",i,rail:x.rail,dmg});if(dmg)hitFoe(s,dmg,ev);}
+  else{s.stats.fakesSkipped++;const dmg=has(s,"mirror")?DMG.mirror:0;ev.push({type:"fakeSkip",i,rail:x.rail,dmg});if(dmg){ev.push({type:"tone",tone:"mirror",value:dmg});hitFoe(s,dmg,ev);}}
  }else{
   p.results[i]=hit?"crackHit":"crackSkip";
   if(hit){p.clean=false;s.stats.cracksHit++;ev.push({type:"crackHit",i,rail:x.rail,hurt:DMG.crack});hurtCat(s,DMG.crack,ev);}
@@ -170,10 +179,13 @@ function endPhrase(s,ev){
  const p=s.phrase,chord=p.clean&&p.notes.every((x,i)=>x.kind!=="note"||["perfect","good","forgiven"].includes(p.results[i]));
  if(chord){
   s.chords++;s.stats.chords++;
-  let dmg=DMG.chord;if(has(s,"lantern"))dmg*=1.5;if(has(s,"star")&&s.chords%3===0)dmg*=2;dmg=Math.round(dmg);
+  const lantern=has(s,"lantern"),star=has(s,"star")&&s.chords%3===0,root=has(s,"root");
+  let dmg=DMG.chord;if(lantern)dmg*=1.5;if(star)dmg*=2;dmg=Math.round(dmg);
   s.chordAt.push(Math.max(0,(p.endT-s.startT)/1000));
-  ev.push({type:"chord",dmg,count:s.chords});hitFoe(s,dmg,ev);
-  if(has(s,"root"))s.rootNext=true;
+  ev.push({type:"chord",dmg,count:s.chords});
+  if(lantern)ev.push({type:"tone",tone:"lantern"});if(star)ev.push({type:"tone",tone:"star"});
+  if(root){s.rootNext=true;ev.push({type:"tone",tone:"root"});}
+  hitFoe(s,dmg,ev);
  }
  if(p.notes.some(x=>x.speed))s.speedNext=true;
  ev.push({type:"phraseEnd",chord,index:p.index});
@@ -208,9 +220,10 @@ export function press(s,rail,now){
  const r=x.rail===rail?judge(now-beatTime(p,best)):"miss";
  if(r==="miss"){miss(s,best,ev);return ev;}
  p.results[best]=r;s.stats[r]++;
- const dmg=DMG[r],heal=r==="perfect"&&has(s,"tide")?DMG.tide:0;
+ const dmg=DMG[r],heal=r==="perfect"&&has(s,"tide")?DMG.tide:0,healed=Math.min(heal,s.catMax-s.catHp);
  ev.push({type:"judge",i:best,rail,result:r,dmg,heal});
  if(heal)healCat(s,heal);
+ if(healed>0)ev.push({type:"tone",tone:"tide",value:healed}); // a full cat gains nothing: no cue
  hitFoe(s,dmg,ev);
  return ev;
 }
@@ -284,6 +297,7 @@ export function startDuel(opts={}){
  const line=el("div","sbd-line",tr(T.line));
  const status=el("div","sbd-status",tr(T.ready));
  const dots=el("div","sbd-dots");
+ const cue=el("div","sbd-cue");cue.setAttribute("aria-live","polite");
  const railsBox=el("div","sbd-rails");
  const rails=RAILS.map((r,i)=>{
   const d=el("div","sbd-rail");d.dataset.rail=String(i);
@@ -295,7 +309,7 @@ export function startDuel(opts={}){
  });
  const banner=el("div","sbd-banner");
  const endCard=el("div","sbd-end");
- root.append(top,line,status,dots,railsBox,banner,endCard);
+ root.append(top,line,status,dots,cue,railsBox,banner,endCard);
  host.appendChild(root);
 
  const pct=(v,m)=>Math.max(0,Math.min(100,v/m*100))+"%";
@@ -307,7 +321,14 @@ export function startDuel(opts={}){
  function word(rail,text,kind){const w=rails[rail]?.word;if(!w)return;w.textContent=text;w.className="sbd-word show "+kind;later(()=>{if(w.textContent===text)w.className="sbd-word";},650);}
  function showBanner(text,kind){banner.textContent=text;banner.className="sbd-banner show "+(kind||"");later(()=>{banner.className="sbd-banner";},900);}
  function setStatus(t,kind){status.textContent=t;status.className="sbd-status "+(kind||"");}
- function renderChips(){chips.replaceChildren(...[...s.loadout].map(t=>el("span","sbd-chip",tr(T.tones[t]))));}
+ function renderChips(){chips.replaceChildren(...[...s.loadout].map(t=>{const c=el("span","sbd-chip",tr(T.tones[t]));c.dataset.tone=t;return c;}));}
+ const chipFlash=flash("fire",700);
+ function toneCue(evs){
+  const fired=evs.filter(e=>e.type==="tone");if(!fired.length)return;
+  for(const e of fired){const c=[...chips.children].find(x=>x.dataset.tone===e.tone);if(c)chipFlash(c);}
+  const text=cueLine(fired,zh());cue.textContent=text;cue.className="sbd-cue show";
+  later(()=>{if(cue.textContent===text){cue.textContent="";cue.className="sbd-cue";}},1400);
+ }
  function buildDots(notes){
   const showAhead=s.loadout.has("mirror");
   dots.replaceChildren(...notes.map(x=>{const d=el("span","sbd-dot");if(showAhead&&x.kind==="fake"){d.classList.add("fake");d.textContent=tr(T.fake);}return d;}));
@@ -363,6 +384,7 @@ export function startDuel(opts={}){
     case"end":later(()=>showEnd(),650);break;
    }
   }
+  toneCue(evs);
   bars();
  }
  function input(rail,stamp){
@@ -418,7 +440,7 @@ export function startDuel(opts={}){
  function begin(){
   s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now()});
   seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two");
-  dots.replaceChildren();counter.textContent="";setStatus(tr(T.ready),"");line.textContent=tr(T.line);line.classList.remove("hint");
+  dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=tr(T.line);line.classList.remove("hint");
   renderChips();bars();
   if(handleObj)handleObj.state=s;
  }
