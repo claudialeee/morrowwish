@@ -350,7 +350,7 @@ check('cone wind-up: the cone must stay on the cat 0.25 s before it is a sightin
  for(let i=0;i<8;i++)assert.equal(bootStage(i,{windup:true}).test.cfg.windup,.25);
 });
 
-check('a caught or out-of-time card carries one tip (moving / sitting / next to the mess / the clock); an escape has none',()=>{
+check('a caught or out-of-time card carries one tip (moving / sitting / next to the mess / the clock); an escape under 3 stars names the 3rd-star rule, a 3-star escape has none',()=>{
  const caught=(moving,ev)=>{const g=boot();const s=g.s();start(g);if(ev){const it=s.items.find(i=>!i.shelf);it.state='broken';place(g,it.x+.5,it.y)}else place(g,4.5,0.5);pin(g,s.cat.x-2,s.cat.y,0);
   if(moving)g.test.input.drag(s.cat.x+3,s.cat.y);s.susp=99.9;g.test.step(.6);assert.equal(s.result.kind,'caught');return g};
  const a=caught(true,false);assert.equal(a.nodes.get('resultHint').hidden,false);assert.match(a.nodes.get('resultHint').textContent,/^Tip: let go the moment/);
@@ -361,7 +361,11 @@ check('a caught or out-of-time card carries one tip (moving / sitting / next to 
  assert.match(caught(false,true).nodes.get('resultHint').textContent,/next to something you just broke/);
  const z=caught(false,false);z.setLang('zh');assert.match(z.nodes.get('resultHint').textContent,/^提示：/);
  const e=boot();const s=e.s();start(e);pin(e,0.5,0.5,180);s.got=3;s.score=1600;place(e,8.6,6.5);e.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)e.test.step(1/60);
- assert.equal(s.result.kind,'escape');assert.equal(e.nodes.get('resultHint').hidden,true);
+ assert.equal(s.result.kind,'escape');assert.ok(s.result.stars<3);assert.equal(e.nodes.get('resultHint').hidden,false);assert.match(e.nodes.get('resultHint').textContent,/^★★★: 5000 points and suspicion kept under 25% \(this run peaked at \d+%\)\.$/);
+ // 3 stars need the points AND a peak suspicion under 25%: the same 3-star score with a 30% peak gives 2.
+ const q=(peak)=>{const g=boot();const t=g.s();start(g);pin(g,0.5,0.5,180);t.got=3;t.score=6000;t.peak=peak;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!t.done;i++)g.test.step(1/60);return g};
+ const hi=q(30),lo=q(10);assert.equal(hi.s().result.stars,2,'peak 30%: capped at 2');assert.equal(lo.s().result.stars,3,'peak 10%: 3 stars');assert.equal(lo.nodes.get('resultHint').hidden,true);
+ assert.match(hi.s().result.peak>=30?'ok':'',/ok/);
 });
 
 check('the timer matters: out of time is a loss (no stars, no Next) whatever the score',()=>{
