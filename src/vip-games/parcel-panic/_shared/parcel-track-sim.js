@@ -2,7 +2,7 @@
    Rules: TRACK-SPEC.md "Sim API". All randomness comes from a seeded rng of (seed + map id), and the whole run's parcels
    are drawn up front, so the same seed gives the same parcels whatever the player does. */
 (()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
-const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9;
+const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10;
 function rngOf(str){let h=1779033703^str.length;
  for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
  h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);let a=(h^h>>>16)>>>0;
@@ -47,20 +47,20 @@ TRACK.createSim=({map,seed})=>{
  for(let i=Math.round(n*(P.mystery||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="mystery";
  const plan=bag.map((colour,i)=>({colour,kind:kinds[i],spawn:spawns[Math.floor(rng()*spawns.length)],gap:P.gap*(0.85+0.3*rng())}));
  const s={t:0,phase:"play",parcels:[],switches:{},trucks:{},sidings:{},returns:0,maxReturns:5,delivered:0,spawned:0,total:n,
-  score:0,streak:0,expressOk:0,expressLate:0,wrong:0};
+  score:0,streak:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0};
  for(const id in N){const v=N[id];
   if(v.type==="switch")s.switches[id]=v.start||0;
   if(v.type==="truck")s.trucks[id]={colour:v.colour,load:0,cap:v.cap,away:0};
   if(v.type==="siding")s.sidings[id]={held:[],cap:v.cap||2};}
  const fns=[],emit=e=>{for(const f of fns.slice())f(e);};
- let nextAt=1.2,uid=0;
+ let nextAt=1.2,uid=0,lastSpawn=-9;
  const onEdge=(p,e)=>p.from===e.from&&p.to===e.to&&p.from!==p.to;
  const clear=e=>!s.parcels.some(q=>onEdge(q,e)&&q.d<GAP);
  const enter=(p,a,b)=>{const e=b!=null&&g.edge(a,b);if(!e||!clear(e))return false;p.from=a;p.to=b;p.d=0;p.len=e.len;p.waiting=false;return true;};
  const remove=p=>{const i=s.parcels.indexOf(p);if(i>=0)s.parcels.splice(i,1);};
  const stars=()=>s.phase!=="done"?0:s.returns===0&&s.expressLate===0?3:s.returns<=1?2:1;
  const result=()=>({mapId:map.id,done:s.phase==="done",stars:stars(),delivered:s.delivered,total:n,returns:s.returns,
-  expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t});
+  expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t,rushes:s.rushes,early:s.early,target:map.target||0});
  // A parcel at the end of its edge: true when it left that edge (entered the next one, parked, or reached a truck).
  function arrive(p){const id=p.to,v=N[id];
   if(v.type==="scan"&&!p.revealed){p.revealed=true;emit({type:"reveal",p});}
@@ -83,7 +83,7 @@ TRACK.createSim=({map,seed})=>{
   if(s.spawned<n&&s.t>=nextAt){const q=plan[s.spawned],e=g.outs[q.spawn][0];
    if(clear(e)){const p={id:++uid,colour:q.colour,kind:q.kind,revealed:q.kind!=="mystery",from:q.spawn,to:e.to,d:0,len:e.len,
      waiting:false,deadline:q.kind==="express"?s.t+P.expressTime:null,born:s.t};
-    s.parcels.push(p);s.spawned++;nextAt=s.t+q.gap;emit({type:"spawn",p});}}
+    s.parcels.push(p);s.spawned++;lastSpawn=s.t;nextAt=s.t+q.gap;emit({type:"spawn",p});}}
   // Move the parcel nearest its node first, so the ones behind see where it went. Spacing: GAP cells along a belt, and
   // also around a node: a parcel waits for one that is closer to the same node on another belt (zipper merge) or just left it.
   const mv=s.parcels.filter(p=>p.from!==p.to).sort((a,b)=>(a.len-a.d)-(b.len-b.d)||a.id-b.id);
@@ -101,6 +101,11 @@ TRACK.createSim=({map,seed})=>{
   step(dt){if(s.phase!=="play"||!(dt>0))return;const k=Math.max(1,Math.ceil(dt/SUB-EPS)),h=dt/k;
    for(let i=0;i<k&&s.phase==="play";i++)substep(h);},
   flip(id){if(!(id in s.switches))return false;s.switches[id]^=1;emit({type:"flip",id,state:s.switches[id]});return true;},
+  // Call the next parcel now instead of waiting for its slot (at most one per RUSH_GAP s). The time saved scores
+  // RUSH_PTS a second; more parcels on the belt at once is the risk.
+  rush(){if(s.phase!=="play"||s.spawned>=n)return 0;const at=Math.max(s.t,lastSpawn+RUSH_GAP),early=nextAt-at;
+   if(early<0.25)return 0;nextAt=at;s.rushes++;s.early+=early;const pts=Math.round(early*RUSH_PTS);s.score+=pts;
+   emit({type:"rush",early,points:pts});return pts;},
   release(id){const sd=s.sidings[id];if(!sd||!sd.held.length||s.phase!=="play")return false;
    const p=s.parcels.find(q=>q.id===sd.held[0]);if(!p||!enter(p,id,N[id].out))return false;
    sd.held.shift();emit({type:"release",p,id});return true;},

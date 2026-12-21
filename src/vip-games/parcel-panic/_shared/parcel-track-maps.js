@@ -3,7 +3,7 @@
 (()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
 const truck=(x,y,colour,cap,away)=>({x,y,type:"truck",colour,cap,away});
 TRACK.MAPS=[
- {id:"m1",name:{en:"First Switch",zh:"第一个道岔"},
+ {id:"m1",target:750,name:{en:"First Switch",zh:"第一个道岔"},
   tip:{en:"Tap the switch to send each box to the truck of its colour.",zh:"点道岔，把每个包裹送进同色的货车。"},
   grid:[5,10],speed:1,
   nodes:{A:{x:2,y:0,type:"spawn"},S1:{x:2,y:4,type:"switch",out:["L1","R1"],start:0},
@@ -11,16 +11,16 @@ TRACK.MAPS=[
   edges:[["A","S1"],["S1","L1"],["S1","R1"],["L1","T0"],["R1","T1"]],
   parcels:{count:20,gap:2.6,colours:[0,1],express:0,mystery:0,expressTime:14},spawns:["A"]},
 
- {id:"m2",name:{en:"Three Bays",zh:"三个车位"},
+ {id:"m2",target:1050,name:{en:"Three Bays",zh:"三个车位"},
   tip:{en:"A switch only decides for the next box that reaches it.",zh:"道岔只决定下一个到达的包裹，留意先后顺序。"},
   grid:[7,11],speed:1.2,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:2.1,colours:[0,1,2],express:0,mystery:0,expressTime:14},spawns:["A"]},
+  parcels:{count:26,gap:2.1,colours:[0,1,2],express:0.1,mystery:0,expressTime:14},spawns:["A"]},
 
- {id:"m3",name:{en:"The Siding",zh:"暂存支线"},
+ {id:"m3",target:1000,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},
   grid:[7,12],speed:1.25,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
@@ -29,9 +29,9 @@ TRACK.MAPS=[
    T0:truck(1,11,0,4,6),T1:truck(3,11,1,3,7),T2:truck(5,11,2,3,7)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","J"],["S2","H"],["H","Q"],["Q","J"],["J","S3"],
    ["S3","T1"],["S3","R3"],["R3","T2"]],
-  parcels:{count:26,gap:2.0,colours:[0,1,2],express:0,mystery:0,expressTime:14},spawns:["A"]},
+  parcels:{count:26,gap:2.0,colours:[0,1,2],express:0.1,mystery:0,expressTime:14},spawns:["A"]},
 
- {id:"m4",name:{en:"Mystery Boxes",zh:"神秘包裹"},
+ {id:"m4",target:1050,name:{en:"Mystery Boxes",zh:"神秘包裹"},
   tip:{en:"A ? box shows its colour at SCAN. Set the switches after that.",zh:"问号包裹经过扫描点才显示颜色，之后再拨道岔。"},
   grid:[7,11],speed:1.22,
   nodes:{A:{x:3,y:0,type:"spawn"},SC:{x:3,y:3,type:"scan"},
@@ -39,9 +39,9 @@ TRACK.MAPS=[
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","SC"],["SC","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:2.1,colours:[0,1,2],express:0,mystery:0.35,expressTime:14},spawns:["A"]},
+  parcels:{count:26,gap:2.1,colours:[0,1,2],express:0.1,mystery:0.35,expressTime:14},spawns:["A"]},
 
- {id:"m5",name:{en:"The Loop",zh:"环形线"},
+ {id:"m5",target:900,name:{en:"The Loop",zh:"环形线"},
   tip:{en:"The loop carries a box back to the top. ? boxes are scanned on it.",zh:"环线把包裹送回上游，问号包裹在环线上扫描。"},
   grid:[7,12],speed:1.2,
   nodes:{A:{x:3,y:0,type:"spawn"},M:{x:3,y:2},S1:{x:3,y:4,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:4},
@@ -50,9 +50,9 @@ TRACK.MAPS=[
    T0:truck(1,11,0,4,5),T1:truck(3,11,1,4,5),T2:truck(5,11,2,4,5)},
   edges:[["A","M"],["M","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","S3"],["S3","T2"],
    ["S3","U1"],["U1","SC"],["SC","U2"],["U2","M"]],
-  parcels:{count:26,gap:2.2,colours:[0,1,2],express:0,mystery:0.25,expressTime:14},spawns:["A"]},
+  parcels:{count:26,gap:2.2,colours:[0,1,2],express:0.08,mystery:0.25,expressTime:16},spawns:["A"]},
 
- {id:"m6",name:{en:"Express Lane",zh:"快速通道"},
+ {id:"m6",target:1150,name:{en:"Express Lane",zh:"快速通道"},
   tip:{en:"Express boxes count down. Send them down the » fast belt.",zh:"加急包裹在倒计时，走 » 快速带。"},
   grid:[7,12],speed:1.25,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:2,type:"switch",out:["P1","F1"],start:0},
@@ -65,7 +65,7 @@ TRACK.MAPS=[
    ["J","S2"],["S2","L2"],["L2","T0"],["S2","S3"],["S3","T1"],["S3","R3"],["R3","T2"]],
   parcels:{count:28,gap:2.2,colours:[0,1,2],express:0.2,mystery:0.15,expressTime:15},spawns:["A"]},
 
- {id:"m7",name:{en:"Two Chutes",zh:"双入口"},
+ {id:"m7",target:1150,name:{en:"Two Chutes",zh:"双入口"},
   tip:{en:"Two chutes feed one belt. Watch both before you flip.",zh:"两个入口汇入同一条传送带，两边都看好再拨。"},
   grid:[7,12],speed:1.25,
   nodes:{A:{x:1,y:0,type:"spawn"},B:{x:5,y:0,type:"spawn"},
@@ -77,7 +77,7 @@ TRACK.MAPS=[
    ["S3","N2"],["N2","T2"],["S3","S4"],["S4","N1"],["S4","T1"]],
   parcels:{count:30,gap:1.9,colours:[0,1,2],express:0.12,mystery:0,expressTime:13},spawns:["A","B"]},
 
- {id:"m8",name:{en:"Rush Hour",zh:"高峰时段"},
+ {id:"m8",target:1200,name:{en:"Rush Hour",zh:"高峰时段"},
   tip:{en:"Everything at once. Plan two boxes ahead.",zh:"所有机关一起上，提前想好后面两个包裹。"},
   grid:[7,12],speed:1.1,
   nodes:{A:{x:2,y:0,type:"spawn"},B:{x:4,y:0,type:"spawn"},M:{x:2,y:1},N:{x:4,y:1},U2:{x:6,y:1},

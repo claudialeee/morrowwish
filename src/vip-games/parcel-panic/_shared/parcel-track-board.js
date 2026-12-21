@@ -10,13 +10,13 @@ const T={
   late:"LATE",trucks:"TRUCKS",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
   wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",
   hint:"TAP THE SWITCH ↓",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
-  keys:"KEYS 1–9 SWITCHES · SPACE SIDING",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
+  keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT PARCEL NOW",call:"TAP: NEXT NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"TARGET",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
   info:(d,x,y,r,m)=>"Day "+d+" · delivered "+x+"/"+y+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
   hint:"点道岔切换方向 ↓",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
-  keys:"键盘 1–9 切换道岔 · 空格放行",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
+  keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"目标",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
   info:(d,x,y,r,m)=>"第 "+d+" 天 · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m}};
 TRACK.TEXT=T;
 // The public palettes: the portrait panel and lane, the desktop header panel. Pops use the lane colours (pink for a miss).
@@ -26,7 +26,7 @@ const BELT="#342945",BELT_EDGE="#9a7895",STRIPE="#ffffff14",STRIPE_HOT="#ffffff3
 const font=s=>"800 "+s+"px system-ui,Segoe UI,sans-serif";
 const arrowOf=(dx,dy)=>Math.abs(dx)>=Math.abs(dy)?(dx>0?"→":"←"):(dy>0?"↓":"↑");
 function createMode(api){
- let sim=null,map=null,edges=[],swIds=[],sdIds=[],trIds=[],pops=[],lastScore=0,infoT=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
+ let sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],lastScore=0,infoT=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
  const zh=()=>window.MorrowwishI18n?.get?.()==="zh"||String(document.documentElement.lang||"").startsWith("zh");
  const t=()=>zh()?T.zh:T.en;
  const L=o=>o==null?"":typeof o==="string"?o:zh()?o.zh:o.en;
@@ -87,6 +87,12 @@ function createMode(api){
    else if(q.len>=1.9*cell)txt(mx,my,a,Math.max(14,Math.round(cell*.3)),BELT_EDGE);
   });
  }
+ // "Tap: next now" beside each chute while parcels are still to come (text only).
+ function drawChutes(g){
+  // Day 1 teaches the switch only; the label starts on day 2 (the chute still answers a tap on day 1).
+  const s=sim.state;if(sel()<1||s.phase!=="play"||(s.spawned|0)>=(s.total|0))return;
+  for(const id of spIds){const [x,y]=at(g,id),x0=x+g.cell*.42;fit(x0,y,t().call,Math.max(13,Math.round(g.cell*.2)),g.pl.sub,Math.max(40,g.w-x0-8),"left");}
+ }
  function drawScans(g){
   const pl=g.pl,cell=g.cell,bw=.56*cell;
   for(const id of Object.keys(map.nodes)){const n=map.nodes[id];if(n.type!=="scan")continue;const [x,y]=g.toPx(n.x,n.y);
@@ -145,7 +151,7 @@ function createMode(api){
  }
  function hud(g){
   const s=sim.state,pl=g.pl,head=t().day(sel()+1)+" · "+L(map.name)+" · "+(s.delivered|0)+"/"+(s.total|0);
-  const sub=t().returns+" "+(s.returns|0)+"/"+(s.maxReturns||5)+" · "+t().score+" "+Math.floor(s.score||0);
+  const sub=t().returns+" "+(s.returns|0)+"/"+(s.maxReturns||5)+" · "+t().score+" "+Math.floor(s.score||0)+(map.target?" · "+t().target+" "+map.target:"");
   if(g.P){box(30,18,480,61,pl.head,15,pl.headEdge);fit(270,40,head,20,pl.text,456);fit(270,64,sub,14,pl.sub,456);
    fit(270,930,status(g),17,pl.sub,500);return;}
   box(206,12,548,60,pl.head,15,pl.headEdge);fit(480,35,head,18,pl.text,520);fit(480,55,sub,14,pl.sub,520);
@@ -162,6 +168,7 @@ function createMode(api){
    if(sub2)fit(128,y+12,sub2,13,pl.sub,112,"center");y+=56;});
   if(!next.length){txt(lx,y,"—",22,pl.sub);y+=40;}
   if(more)fit(lx,y-12,t().toCome(more),14,pl.sub,190);
+  if(next.length&&s.phase==="play"){fit(lx,y+10,t().callQ,13,pl.text,196);y+=22;}
   y=Math.max(y+34,392);
   txt(lx,y,t().returns,15,pl.sub);txt(lx,y+30,(s.returns|0)+"/"+(s.maxReturns||5),30,(s.returns|0)>=(s.maxReturns||5)-1?BAD:pl.text);y+=82;
   txt(lx,y,t().streak,15,pl.sub);txt(lx,y+28,"×"+(s.streak|0),26,pl.text);y+=76;
@@ -182,7 +189,7 @@ function createMode(api){
   if(!sim)return;
   const g=G();
   bg();
-  drawBelts(g);drawScans(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawParcels(g);drawArrows(g);drawTruckLabels(g);hud(g);drawHint(g);
+  drawBelts(g);drawScans(g);drawChutes(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawParcels(g);drawArrows(g);drawTruckLabels(g);hud(g);drawHint(g);
   for(const q of pops){const size=g.pl.pop;c.font=font(size);const hw=c.measureText(q.text).width/2+8,x=Math.max(hw,Math.min(g.w-hw,q.x));
    txt(x,q.y-(1-q.life)*27,q.text,size,q.col);}
  }
@@ -204,6 +211,7 @@ function createMode(api){
    case"truckOut":{truckOuts++;const [x,y]=at(g,e.id);pop(t().truckOut(20),x,y-g.cell*1.1,COL[s.trucks[e.id]?.colour]||g.pl.text);sfx("truck");break;}
    case"truckBack":{const [x,y]=at(g,e.id);pop(t().back,x,y-g.cell*.75,g.pl.text);break;}
    case"park":holds++;sfx("hold");break;
+   case"rush":{const [x,y]=at(g,spIds[0]||swIds[0]);pop(t().early(e.points|0),x,y+g.cell*.7,g.pl.text);sfx("tick");break;}
   }
  }
  // End of the day (once): results for the page and the badge code, then the store and finish.
@@ -225,18 +233,22 @@ function createMode(api){
   const z=[];
   swIds.forEach((id,i)=>{const [x,y]=at(g,id);z.push({kind:"switch",id,key:i+1,x,y,zone:[x-g.half,y-g.half,x+g.half,y+g.half]});});
   for(const id of sdIds){const [x,y]=at(g,id),[sw,sh]=sidingBox(g),hx=Math.max(g.half,sw/2),hy=Math.max(g.half,sh/2);z.push({kind:"siding",id,x,y,zone:[x-hx,y-hy,x+hx,y+hy]});}
+  // The chutes (and, on desktop, the next-parcel queue) call the next parcel now.
+  for(const id of spIds){const [x,y]=at(g,id),h=Math.min(g.half,.9*g.cell+4);z.push({kind:"chute",id,x,y,zone:[x-g.half,y-h,x+g.half,y+h]});}
+  if(!g.P)z.push({kind:"chute",id:"queue",x:105,y:250,zone:[8,96,204,390]});
   return z;
  }
  const playing=()=>sim&&sim.state.phase==="play";
  function release(id){const g=G(),[x,y]=at(g,id),sd=sim.state.sidings[id];
   if(!sim.release(id))pop((sd?.held||[]).length?t().blocked:t().empty,x,y-sidingBox(g)[1]/2-22,BAD);}
+ function callNext(){if(sim.rush)sim.rush();}
  return{
   init(){
    map=(TRACK.MAPS||[])[sel()]||(TRACK.MAPS||[])[0];
    sim=TRACK.createSim({map,seed:api.seed});
    edges=sim.edges();
    const ids=Object.keys(map.nodes),ty=k=>ids.filter(id=>map.nodes[id].type===k);
-   swIds=ty("switch");sdIds=ty("siding");trIds=ty("truck");
+   swIds=ty("switch");sdIds=ty("siding");trIds=ty("truck");spIds=(map.spawns&&map.spawns.length?map.spawns:ty("spawn")).slice();
    pops=[];lastScore=0;infoT=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
    if(sim.on)sim.on(onEvent);
    window.mwMiniDelivered=0;
@@ -261,13 +273,14 @@ function createMode(api){
    const g=G();let best=null,bd=Infinity;
    for(const z of zones(g)){const [x0,y0,x1,y1]=z.zone;if(x<x0||x>x1||y<y0||y>y1)continue;const d=Math.hypot(x-z.x,y-z.y);if(d<bd){bd=d;best=z;}}
    if(!best)return;
-   if(best.kind==="switch")sim.flip(best.id);else release(best.id);
+   if(best.kind==="switch")sim.flip(best.id);else if(best.kind==="chute")callNext();else release(best.id);
   },
   up(){},move(){},
   key(k){
    if(!playing())return;
    if(/^[1-9]$/.test(k)){const id=swIds[+k-1];if(id)sim.flip(id);return;}
    if((k===" "||k==="s"||k==="S")&&sdIds.length)release(sdIds[0]);
+   if(k==="Enter"||k==="n"||k==="N")callNext();
   },
   get sim(){return sim;},
   // Tap points in canvas px, for the play tests.
@@ -276,6 +289,7 @@ function createMode(api){
    return{w:g.w,h:g.h,cell:g.cell,scale:g.scale,
     switches:z.filter(q=>q.kind==="switch").map(q=>({id:q.id,key:q.key,x:q.x,y:q.y,state:s.switches[q.id]|0,zone:q.zone})),
     sidings:z.filter(q=>q.kind==="siding").map(q=>({id:q.id,x:q.x,y:q.y,zone:q.zone})),
+    chutes:z.filter(q=>q.kind==="chute").map(q=>({id:q.id,x:q.x,y:q.y,zone:q.zone})),
     trucks:trIds.map(id=>{const [x,y]=at(g,id),tr=s.trucks[id];return{id,x,y,colour:tr&&tr.colour!=null?tr.colour:node(id).colour};}),
     toPx:(gx,gy)=>g.toPx(gx,gy)};
   }

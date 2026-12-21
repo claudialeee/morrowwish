@@ -222,7 +222,7 @@ cv.addEventListener("pointerup",e=>{
  try{cv.releasePointerCapture(e.pointerId)}catch(_){}
 });
 cv.addEventListener("pointercancel",()=>{held=false;mode.up?.(-1,-1);});
-window.addEventListener("keydown",e=>{if(!running)return;if([" ","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))e.preventDefault();mode.key?.(e.key);});
+window.addEventListener("keydown",e=>{if(!running)return;if([" ","Enter","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))e.preventDefault();mode.key?.(e.key);});
 mode=(G[GAME]||G["parcel-panic"])();mode.init(1);
 document.getElementById("best").textContent=localStorage.getItem("arcade-high-"+GAME)||"0";
 document.getElementById("restart").onclick=()=>{track("restart");start();};
