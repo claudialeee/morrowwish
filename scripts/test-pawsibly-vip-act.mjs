@@ -217,7 +217,7 @@ check('content: two days x four classic rooms, each with its own chore route and
  for(let i=0;i<8;i++){const h=bootStage(i),s=h.s();assert.equal(h.test.stage,i);
   for(const c of S[i].chores)assert.ok(s.grid[c.y][c.x]!=='#'&&s.grid[c.y][c.x]!=='S','stop on the floor');
   assert.ok(h.test.route().line.length>=1);h.test.draw(1000);assert.equal(s.fish.length+s.queue.length>=4,true);
-  const C=h.test.cfg;if(S[i].day===2){assert.ok(C.cone>70&&C.range>3.6&&C.ownerSpeed>2&&C.doubt>1.2,'warier');assert.equal(C.time,90,'Day 2: 90 s like Day 1 rooms 3-4 (Q3 clock)');assert.equal(C.doubt,S[i].twist==='vacuum'?1.3:1.4,'Day 2 Laundry stares a little less')}else{assert.equal(C.cone,70);assert.equal(C.time,90);assert.equal(C.doubt,1.2)}}
+  const C=h.test.cfg;if(S[i].day===2){assert.ok(C.cone>70&&C.range>3.6&&C.ownerSpeed>2&&C.doubt>1.2,'warier');assert.equal(C.time,90,'Day 2: 90 s like Day 1 rooms 3-4 (Q3 clock)');assert.equal(C.doubt,1.4,'Day 2 doubt')}else{assert.equal(C.cone,70);assert.equal(C.time,90);assert.equal(C.doubt,1.2)}}
 });
 
 check('rooms 3-8 are longer: 2 fish out at a time, each one taken brings the next out across the room; 6 of 8 open the flap; rooms 1-2 keep 3 fish',()=>{
@@ -299,7 +299,7 @@ check('the goal is on screen in the opening, with the controls (first room) or t
  const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
  h.test.step(.1);assert.equal(c2.textContent,'6 fish + 2000 points open the cat flap\nThe owner is napping. A crash, or brushing past, wakes them.\nNew: sitting next to something you just broke looks twice as guilty.');assert.equal(k.has('off'),false);
  start(h);h.test.step(.1);assert.equal(k.has('off'),true,'then fades on the first move');
- const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/\nDay 2: the owner is warier/);
+ const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/\nDay 2, arms full: the laundry basket blocks half/);
 });
 
 check('touch: the target is lifted 44 CSS px above the finger while the cat is far, and is the finger itself up close; a mouse drags to the pointer',()=>{
@@ -490,13 +490,24 @@ check('sound: classic foley table with the act cues',()=>{
  const g=boot();const cues=g.test.cues();for(const k of ['step','vase','fish','pickup','spotted','meow','caught','escape','win','heard'])assert.ok(cues.includes(k),k);
 });
 
-check('Day 2 remix: Kitchen adds creaky boards, Bedroom and Library add the vacuum, Day 1 is unchanged, and the coach names it',()=>{
- const at=i=>bootStage(i,{rules:'room'}).s();
- for(const i of [0,2,3])assert.equal(at(i).vacuum,null,'day 1 stage '+i+' has no vacuum');assert.equal(at(0).creaks.length,0,'day 1 kitchen has no creaks');
- assert.ok(at(1).vacuum,'day 1 laundry vacuum');assert.equal(at(3).creaks.length,4,'day 1 library creaks');
- assert.equal(at(4).creaks.length,2,'day 2 kitchen creaks');assert.ok(at(6).vacuum&&at(7).vacuum,'day 2 bedroom and library vacuum');assert.equal(at(7).creaks.length,4,'day 2 library keeps its creaks');
- for(const i of [6,7]){const s=at(i),W=s.grid[0].length;for(const p of s.vacuum.pts){const x=Math.floor(p.x),y=Math.floor(p.y);assert.ok(s.grid[y]?.[x]!=='#'&&s.grid[y]?.[x]!=='S'&&x<W,'patrol on open floor '+i)}}
- for(const i of [4,6,7]){const z=bootStage(i,{rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/New today/,'coach line stage '+i)}
+check('Day 2 twists of their own: lights out, arms full, last seen, over the shoulder; Day 1 has none; coach and room name say it',()=>{
+ const S=boot().test.stages;assert.deepEqual(plain(S.map(s=>s.day===2?s.d2:'')),['','','','','dark','basket','lastseen','glance']);
+ for(const i of [0,1,2,3]){const s=bootStage(i,{rules:'room'}).s();assert.equal(s.d2,'');assert.equal(s.night,false)}
+ for(const [i,re] of [[4,/lights out/],[5,/arms full/],[6,/last saw you/],[7,/glances back/]]){const z=bootStage(i,{rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,re)}
+ // Lights out: in the dark the owner sees only darkRange; when the lamp clicks on (tick first, then "Lamp on!") the full range.
+ {const g=bootStage(4,{rules:'room'}),s=g.s(),C=g.test.cfg;start(g);pin(g,1.5,0.5,0);place(g,1.5+3,0.5);g.test.step(1/60);
+  assert.ok(C.darkRange<3&&C.range>3.5);assert.equal(g.test.sees(),false,'3 tiles away in the dark: unseen');
+  s.lampClock=C.lampFirst-1;g.test.step(.3);assert.equal(s.lampWarned,0,'tick before the lamp');g.test.step(.8);assert.equal(s.lamp,true);assert.equal(s.night,false);assert.ok(s.events.some(e=>e.type==='lamp'));
+  pin(g,1.5,0.5,0);place(g,1.5+3,0.5);assert.equal(g.test.sees(),true,'lamp on: seen at 3 tiles');g.test.step(C.lampOn);assert.equal(s.lamp,false);assert.equal(s.night,true)}
+ // Arms full: the basket blocks one half of the cone.
+ {const g=bootStage(5,{rules:'room'}),s=g.s();start(g);pin(g,6.5,1.5,0);
+  place(g,8.5,1.0);const a=g.test.sees();place(g,8.5,2.0);const b=g.test.sees();assert.ok(a!==b,'one side seen, the other blocked: '+a+' '+b)}
+ // Last seen: any sighting, however calm, sends the owner back to check that spot.
+ {const g=bootStage(6,{rules:'room'});assert.equal(g.test.cfg.search,0)}
+ // Over the shoulder: dwelling, the owner turns to face behind for glanceFor s every glanceEvery s.
+ {const g=bootStage(7,{rules:'room'}),s=g.s(),C=g.test.cfg;start(g);const o=s.owner;o.mode='dwell';o.t=1e9;o.base=0;o.ang=0;o.path=[];o.phase=0;
+  g.test.step(C.glanceEvery-C.glanceFor+.8);assert.ok(Math.abs(Math.cos(o.ang)+1)<.2,'faces behind: '+o.ang.toFixed(2));g.test.step(C.glanceFor);assert.ok(Math.cos(o.ang)>.5,'back to the chore')}
+ assert.match(boot().test.stages[4]&&bootStage(4).nodes.get('roomTag').textContent||'',/Day 2 · .* · Lights out/);
 });
 
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
