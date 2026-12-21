@@ -98,8 +98,12 @@ function createMode(api){
   const pl=g.pl,cell=g.cell,sz=.9*cell;
   swIds.forEach((id,i)=>{const [x,y]=at(g,id),o=node(route(id)),n=node(id);
    box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);
-   txt(x,y+1,arrowOf(o.x-n.x,o.y-n.y),Math.round(cell*.66),pl.text);
    if(!g.P&&i<9)txt(x-sz/2+Math.max(8,cell*.14),y-sz/2+Math.max(8,cell*.15),String(i+1),Math.max(12,Math.round(cell*.22)),pl.sub);});
+ }
+ // Switch arrows draw after the parcels, so a parcel crossing a switch never hides which way it is set.
+ function drawArrows(g){
+  const cell=g.cell;
+  swIds.forEach(id=>{const [x,y]=at(g,id),o=node(route(id)),n=node(id);txt(x,y+1,arrowOf(o.x-n.x,o.y-n.y),Math.round(cell*.66),g.pl.text);});
  }
  // Truck width: up to 1.7 cells, narrower when another truck sits close by.
  function truckW(g,id){const a=node(id);let w=1.7*g.cell;
@@ -161,7 +165,7 @@ function createMode(api){
   if(!sim)return;
   const g=G();
   bg();
-  drawBelts(g);drawScans(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawParcels(g);hud(g);drawHint(g);
+  drawBelts(g);drawScans(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawParcels(g);drawArrows(g);hud(g);drawHint(g);
   for(const q of pops){const size=g.pl.pop;c.font=font(size);const hw=c.measureText(q.text).width/2+8,x=Math.max(hw,Math.min(g.w-hw,q.x));
    txt(x,q.y-(1-q.life)*27,q.text,size,q.col);}
  }
