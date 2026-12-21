@@ -65,6 +65,8 @@ const T={
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
+  newWay:{en:'new way',zh:'新的小路'},
+  tagTill:{en:'till {h}',zh:'到 {h}'},tagQuest:{en:'for {p}',zh:'带给{p}'},tagWho:{en:'{p} is there',zh:'{p}在那儿'},tagNew:{en:'new',zh:'没见过'},
   steerSoon:{en:'here, soon',zh:'就在这儿，快了'},steerHere:{en:'right here',zh:'就在这儿'},
   cueOr:{en:'or {g} {p} {a}',zh:'或者 {g} {p} {a}'},chainKeep:{en:'keeps the chain ×{n}',zh:'连击 ×{n}'},chainSame:{en:'same sense: the chain ends',zh:'同一种感觉，连击会断'},
   cueSoon:{en:'{h}. It starts soon here: hold Sit and gaze.',zh:'{h}。就快开始了：按住“坐下看看”。'},
@@ -128,6 +130,7 @@ const MOM={};MOMENTS.forEach(m=>{if(m&&m.id)MOM[m.id]=m});
 const GEAR=arr(W.gear),PEOPLE=arr(W.people);
 const gearById=id=>GEAR.find(g=>g.id===id)||null;
 const personById=id=>PEOPLE.find(p=>p.id===id)||null;
+const SHORT={baker:{en:'Ada',zh:'阿朵'},postman:{en:'Mr. Lu',zh:'老陆'},fisherman:{en:'Old Tam',zh:'老谭'},painter:{en:'Iris',zh:'艾芮'},ferry:{en:'Bo',zh:'阿波'},keeper:{en:'Grandma Hale',zh:'海奶奶'}};
 const placeById=id=>map.places&&map.places[id]||null;
 // An invitation names a time of day, never a clock window (no timetables).
 // Same thresholds as the engine's invitation text (stroll.js timeWord), keyed on the window start.
@@ -394,6 +397,9 @@ function renderCues(){
   for(const c of vis){const k=c.x+','+c.y;if(byTile[k])continue;byTile[k]=1;
     const s=Math.max(0,Math.min(1,+c.strength||0)),fs=markCap(c.x,c.y,Math.round(tile*(0.32+0.38*s)));
     h+='<span class="nz-cue '+esc(c.phase||'')+(c.yesterday?' yday':'')+'" data-id="'+esc(c.id)+'" style="left:'+(c.x*tile)+'px;top:'+(c.y*tile)+'px;font-size:'+fs+'px;opacity:'+(0.35+0.65*s).toFixed(2)+'">'+(SLOTS['cue_'+c.sense]?slotImg(SLOTS['cue_'+c.sense],fs,'cue'):(CUE_GLYPH[c.sense]||'✨'))+'</span>';}
+  // a way that just opened: a dashed outline and a word, for a few seconds
+  if(newWays.length&&performance.now()<newWaysUntil)for(const p of newWays)h+='<span class="nz-target nz-newway" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px"><span>'+esc(t('newWay'))+'</span></span>';
+  else if(newWays.length)newWays=[];
   // target of a tap-to-go walk
   const path=arr(S.path);if(path.length){const p=path[path.length-1];h+='<span class="nz-target" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px"></span>'}
   el.cues.innerHTML=EMOJI?h:deEmoji(h);
@@ -449,7 +455,14 @@ function renderCueLine(){
     else{const c=topCue();
       if(c)lineSteer=(CUE_GLYPH[c.sense]||'')+' '+(ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist}));
       // a real choice: the line also names the best other way to go, and while a chain is on, which way keeps it
-      const tag=x=>!v.comboLive||!v.lastSense?'':x.sense!==v.lastSense?' <b class="nz-keep">'+esc(fmt('chainKeep',{n:Math.min(v.combo+1,99)}))+'</b>':' <small class="nz-same">'+esc(t('chainSame'))+'</small>';
+      const chainTag=x=>!v.comboLive||!v.lastSense?'':x.sense!==v.lastSense?' <b class="nz-keep">'+esc(fmt('chainKeep',{n:Math.min(v.combo+1,99)}))+'</b>':' <small class="nz-same">'+esc(t('chainSame'))+'</small>';
+      // appeal (choices): each way says what it is worth besides the chain - when it closes, a new moment, who is there, a quest piece
+      const tag=x=>{const tg=arr(x.tags),q=v.raw&&v.raw.quest,bits=[];
+        if(x.to!=null&&x.phase!=='coming'&&x.to-v.t<=150)bits.push(fmt('tagTill',{h:hm(x.to)}));
+        if(tg.includes('quest')&&q&&SHORT[q.person])bits.push(fmt('tagQuest',{p:tr(SHORT[q.person])}));
+        if(x.person&&SHORT[x.person])bits.push(fmt('tagWho',{p:tr(SHORT[x.person])}));
+        if(tg.includes('new'))bits.push(t('tagNew'));
+        return chainTag(x)+(bits.length?' <small class="nz-tags">· '+esc(bits.join(' · '))+'</small>':'')};
       const alt=c&&cueList.filter(x=>x.id!==c.id&&x.place!==c.place&&x.catchable!==false&&x.reachable!==false&&x.strength>=0.3&&!(x.x===pos.x&&x.y===pos.y))
         .sort((a,b)=>((b.sense!==c.sense)-(a.sense!==c.sense))||pull(b)-pull(a)||a.dist-b.dist)[0];
       if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc((ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist})))+'</b>'+tag(c)+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+
@@ -626,7 +639,7 @@ function noteGaze(){}
 /* ---------- game loop ---------- */
 // Appeal (feel): the way home is a small race. An hour before sunset you hear how far home is; while the lanterns
 // are lit and you are out, the clock turns warm and a soft lantern tick quickens as they burn down.
-let lastTick=0;
+let lastTick=0,newWays=[],newWaysUntil=0;
 function duskBeat(now){const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
   if(!S.duskWarned&&v.t>=ss-60&&v.t<ss&&away&&pos){S.duskWarned=true;const d=Math.abs(map.home.x-pos.x)+Math.abs(map.home.y-pos.y);
     toast(fmt('tDusk',{a:ARROW[dir8(pos,map.home)]||'',n:d===1?t('tile1'):fmt('tiles',{n:d})}),'sunset')}
@@ -664,7 +677,10 @@ function onEvent(e){
       if(e.comboBreak&&!U.hints['combo_'+e.comboBreak]){U.hints['combo_'+e.comboBreak]=1;persist();const k=e.comboBreak==='sense'?'tComboTip':'tComboGap';setTimeout(()=>toast(t(k)),2400)}
       toast(fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''})+(e.combo>1?' · '+fmt('tCombo',{n:e.combo}):'')+(e.first?' · '+t('tNew'):''),'catch');
       if(hintNow===2)doneHint(2);if(!U.hints[3])setTimeout(()=>showHint(3),1200);break}
-    case 'grant':{const s=grantText(e.grant);if(s)toast(s,'grant');renderTiles();break}
+    case 'grant':{const s=grantText(e.grant);if(s)toast(s,'grant');
+      // appeal (hook): the opened way shows on the map at once, marked for a few seconds
+      const ts=arr(e.tiles).filter(p=>p&&isFinite(p.x)&&isFinite(p.y));if(ts.length){newWays=ts.map(p=>({x:p.x,y:p.y}));newWaysUntil=performance.now()+9000;tone([523.25,659.25,783.99,1046.5],110,true)}
+      renderTiles();renderCues();break}
     case 'meet':toast(fmt('tMeet',{p:personName(e.person)})+(e.text?' · '+tr(e.text):''),'meet');break;
     case 'favour':{const s=grantText({favour:e.favour});if(s)toast(s,'grant');break}
     case 'invite':if(e.invite&&!S.inviteSeen){S.inviteSeen=true;openModal({type:'invite',first:true})}break;

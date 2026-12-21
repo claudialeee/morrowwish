@@ -301,3 +301,7 @@ body.lw-modal-open .lw-toasts{display:none}
 .nz-same{white-space:nowrap}
 /* appeal (feel): the clock turns warm while the lanterns burn down and you are still out */
 .nz-clock.hurry .nz-clock-t{color:var(--accent);font-weight:800}
+.nz-tags{color:var(--sub);white-space:normal}
+/* appeal (hook): a way that just opened is outlined and named for a few seconds (text and an outline only) */
+.nz-newway{align-items:flex-end;justify-content:center;border-style:solid}
+.nz-newway span{font-size:10px;font-weight:800;color:var(--accent);background:rgba(251,243,228,.92);border-radius:6px;padding:0 3px;margin-bottom:2px;white-space:nowrap}
