@@ -484,7 +484,7 @@ function ask2(t,i,qs){
 // On phones CSS orders them: this act's clue, the questions, then the earlier clues in full.
 function drawTask(){
   const t=$('task'),a=ACTS[view],ev=el('section','block evidence'),qa=$('ask');
-  const back=el('a','to-brief','回看案件概要');back.href='#brief';
+  const back=el('a','to-brief','回看案件概要');back.href='#brief';back.onclick=()=>{atBrief=true;};
   t.replaceChildren(el('p','phase',NUM[view]),el('h2','',a.title));
   if(a.scene)t.append(el('p','scene',a.scene));
   t.append(back);
@@ -541,8 +541,11 @@ const fit=()=>{
 };
 addEventListener('scroll',pin,{passive:true});addEventListener('resize',fit);
 if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(askBox);ro.observe($('verdict'));}
-// Leaving the overview drops #brief from the address, so a reload resumes the act instead of the overview.
-if(window.IntersectionObserver)new IntersectionObserver(es=>{if(!es[0].isIntersecting&&location.hash==='#brief')history.replaceState(history.state,'',location.pathname+location.search);}).observe($('brief'));
+// The overview link arms this at once: its scroll and hashchange events can arrive after the player has already scrolled back.
+// Scrolling away from the overview drops #brief from the address, so a reload resumes the act instead of the overview.
+let atBrief=false;
+const unbrief=()=>{if(location.hash!=='#brief')return;if(Math.abs($('brief').getBoundingClientRect().top)<=48)atBrief=true;else if(atBrief){atBrief=false;history.replaceState(history.state,'',location.pathname+location.search);}};
+addEventListener('scroll',unbrief,{passive:true});addEventListener('hashchange',()=>{atBrief=location.hash==='#brief';});
 const notes=$('notes');notes.value=st.notes;notes.oninput=()=>{st.notes=notes.value.slice(0,4000);save();};
 $('reset').onclick=()=>{
   if(!confirm('重玩这一本？你这边的进度和笔记都会清空，搭档那边不受影响。'))return;

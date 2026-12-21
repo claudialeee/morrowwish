@@ -884,11 +884,15 @@ if(process.env.CASEFILES_BROWSER_QA==='1'){
           assert.ok(Math.abs((await page.locator('#brief').boundingBox()).y)<=2,id+' act links back to the case overview');
           assert.equal(await page.evaluate(()=>location.hash),'#brief',id+' overview link sets #brief');
           // Returning to the act drops #brief, so a reload resumes the act instead of the overview.
-          await page.evaluate(()=>scrollBy(0,document.querySelector('#brief').getBoundingClientRect().bottom+1));
+          await page.evaluate(()=>document.querySelector('#task h2').scrollIntoView());
           await page.waitForFunction(()=>location.hash==='',null,{timeout:3000}).catch(()=>{});
           assert.equal(await page.evaluate(()=>location.hash),'',id+' returning from the overview clears #brief');
           await page.reload();
           assert.equal(await page.evaluate(()=>location.hash),'',id+' a reload after returning does not reopen the overview');
+          // A player who scrolls back before the jump's own scroll and hashchange events arrive still clears #brief.
+          await page.evaluate(()=>{document.querySelector('#task .to-brief').click();document.querySelector('#task h2').scrollIntoView();});
+          await page.waitForFunction(()=>location.hash==='',null,{timeout:3000}).catch(()=>{});
+          assert.equal(await page.evaluate(()=>location.hash),'',id+' an immediate scroll back from the overview clears #brief');
           await page.evaluate(()=>window.scrollTo(0,0));
           if(d.fmt===2){
             const pick=async(k,n)=>page.locator('#q'+k+' label').nth(n).click();
