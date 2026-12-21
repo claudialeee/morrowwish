@@ -485,7 +485,7 @@ function onEvent(e){
     case 'inviteDone':{const inv=e.invite||S.invite;toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>{const s=grantText(g);if(s)toast(s,'grant')});renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
     case 'sunset':toast(t('tSunset'),'sunset');if(!U.hints[3])showHint(3);break;
     case 'lanternsOut':toast(t('tOut'),'warn');break;
-    case 'home':S.homeShort=!!e.short&&!S.lanternHome;toast(e.lantern?t('tHomeLantern'):e.short?fmt('tHomeShort',{n:S.caught.length,k:S.caught.length===1?'1 moment':S.caught.length+' moments',need:e.need||2}):t('tHome'),e.lantern?'catch':'');if(hintNow===3)doneHint(3);break;
+    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?fmt('tHomeShort',{n:S.caught.length,k:S.caught.length===1?'1 moment':S.caught.length+' moments',need:e.need||2}):t('tHome'),e.lantern?'catch':'');if(hintNow===3)doneHint(3);break;
     case 'dayEnd':finishDay();break;
   }
 }
@@ -588,7 +588,7 @@ function eveningHTML(){
   const m=eve||{};const firsts=new Set(arr(m.firsts).map(idOf));const sav=arr(m.savoured).map(idOf);
   let h='<p class="lw-eyebrow">'+esc(fmt('eveTitle',{d:(+m.day||0)+1}))+'</p>'+
     '<div class="lw-score"><strong>★ '+esc(m.points!=null?Math.round(m.points):0)+'</strong> '+esc(t('points'))+'</div>';
-  h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):S&&S.homeShort?fmt('eveHomeShort',{n:(ST&&ST.LANTERN_MIN_SAVOURS)||2}):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
+  h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):m.homeShort?fmt('eveHomeShort',{n:m.needSavours||2}):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
     '<li>'+esc(fmt('eveCombo',{n:m.bestCombo||0}))+'</li><li>'+esc(m.invite&&m.invite.done?t('eveInviteOk'):t('eveInviteNo'))+'</li></ul>';
   const gr=arr(m.invite&&m.invite.grants).map(grantText).filter(Boolean);if(gr.length)h+='<p>'+esc(gr.join(' · '))+'</p>';
   const sn=m.senses||{};const chips=SENSES.filter(s=>+sn[s]>0).map(s=>'<span class="lw-chip sense">'+esc(t('s_'+s)+' '+sn[s])+'</span>').join('');
