@@ -80,7 +80,7 @@ function daily(){const n=levels().length;if(!n)return null;
   i=open[hashDay(t)%open.length];d.day=t;d.id=idOf(i);F.save();}
  return{index:i,id:idOf(i),done:d.last===t,streak:d.last===t||d.last===yesterday()?d.streak:0};}
 // The daily run's level: a copy of the level with the speed twist (the level data itself is not changed).
-const dailyCopy=v=>Object.assign({},v,{speed:Math.round((isFinite(+v.speed)&&+v.speed>0?+v.speed:320)*DAILY_SPEED*10)/10});
+const dailyCopy=v=>Object.assign({},v,{daily:true,speed:Math.round((isFinite(+v.speed)&&+v.speed>0?+v.speed:320)*DAILY_SPEED*10)/10});
 const view=()=>prog().view;
 // Panels follow the chosen view only when the level engine is there; without it PLAY still plays CLASSIC.
 const shownView=()=>view()==="levels"&&ready()?"levels":"classic";
@@ -287,10 +287,12 @@ function build(){
 }
 function startRows(){
  const i=pick(),v=levels()[i]||{},b=bestOf(idOf(i)),g=goals(i);
- return[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+(v.boss?" · "+L("LASER BOSS","激光首领关"):""),
+ const out=[L("LEVEL "+(i+1)+" · ","第 "+(i+1)+" 关 · ")+nameOf(i)+(v.boss?" · "+L("LASER BOSS","激光首领关"):""),
   (b[0]?"★ ":"☆ ")+g[0],(b[1]?"★ ":"☆ ")+g[1],(b[2]?"★ ":"☆ ")+g[2],timeLine(i),
   b[3]?L("CLEARED · REPLAY IT FOR THE STARS YOU MISSED","已通过 · 可重玩补齐星星"):L("NOT CLEARED YET","尚未通过"),
-  L("START GAME PLAYS LEVEL "+(i+1),"点「开始游戏」进入第 "+(i+1)+" 关")].filter(x=>x!=="");
+  L("START GAME PLAYS LEVEL "+(i+1),"点「开始游戏」进入第 "+(i+1)+" 关")];
+ // Empty rows (no time line yet) are left out.
+ const rows=[];for(const x of out)if(x!=="")rows.push(x);return rows;
 }
 function resultRows(){
  const r=last;if(!r)return[L("LEVELS","关卡模式"),L("Pick a level below and play it for 3 stars.","在下方选择关卡，争取 3 颗星。")];

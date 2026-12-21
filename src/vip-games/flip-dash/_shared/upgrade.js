@@ -404,13 +404,13 @@ let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],
 // step() per run step (GH), and shows it with the public ghost.js look. No saved clear yet: no ghost.
 const GHOST_TAPS=400;
 let taps=[],steps=0,GH=null,gBest=null,gi=0,gSeen=null,gOk=false;
-function ghostStore(make){const p=hub()?.profile?.();if(!p||typeof p!=="object")return null;
- if(!p.levels||typeof p.levels!=="object"){if(!make)return null;p.levels={};}
- const g=p.levels.ghost;if(g&&typeof g==="object"&&!Array.isArray(g))return g;if(!make)return null;return p.levels.ghost={};}
+function ghostStore(make){const p=hub()?.profile?.();if(!p||Object(p)!==p)return null;
+ if(!p.levels||Object(p.levels)!==p.levels){if(!make)return null;p.levels={};}
+ const g=p.levels.ghost;if(g&&Object(g)===g&&!Array.isArray(g))return g;if(!make)return null;return p.levels.ghost={};}
 // A saved ghost counts only while its taps still clear this level in its saved time (a changed level drops it);
 // checked once per saved object.
-function ghostFor(){const g=ghostStore(false),v=g&&W.lv.id?g[W.lv.id]:null;
- if(!v||typeof v!=="object"||!Array.isArray(v.k)||!Number.isFinite(v.t)||v.k.length>GHOST_TAPS)return null;
+function ghostFor(){const g=W.lv.daily?null:ghostStore(false),v=g&&W.lv.id?g[W.lv.id]:null;
+ if(!v||Object(v)!==v||!Array.isArray(v.k)||!Number.isFinite(v.t)||v.k.length>GHOST_TAPS)return null;
  if(v!==gSeen){gSeen=v;const T=fresh(W),last=Math.ceil(v.t/STEP)+2;let j=0;
   for(let n=0;n<=last&&!T.dead&&!T.cleared;n++){const f=v.k[j]===n;if(f)j++;step(T,W,STEP,f,null);}
   gOk=T.cleared&&j===v.k.length&&Math.abs(T.t-v.t)<2e-3;}
@@ -455,10 +455,10 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="die"){shake=11;flash=1;}
  }}
 function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
- // A clear faster than the saved ghost (at least one step, its time being kept to 0.1 ms) or the first clear becomes
+ // A daily (x1.1 speed) or checkpoint run never sets the ghost. A clear faster than the saved ghost (at least one step, its time being kept to 0.1 ms) or the first clear becomes
  // the level's ghost.
  let ghostNew=false;
- if(S.cleared&&!S.cp&&W.lv.id&&taps.length<=GHOST_TAPS&&(!gBest||S.t<gBest.t-.005)){const g=ghostStore(true);
+ if(S.cleared&&!S.cp&&!W.lv.daily&&W.lv.id&&taps.length<=GHOST_TAPS&&(!gBest||S.t<gBest.t-.005)){const g=ghostStore(true);
   if(g){g[W.lv.id]={k:taps.slice(),t:Math.round(S.t*10000)/10000};ghostNew=true;hub()?.save?.();}}
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars,ghostNew,ghostBest,

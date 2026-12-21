@@ -410,7 +410,7 @@ window.FD_LEVELS=[
   {t:"wall",x:14209,from:"ceil",n:1}
  ]},
  {id:"L10",name:{en:"Laser Boss: Twin Eyes",cn:"激光首领：双眼"},speed:390,timeLimit:47,length:19500,boss:true,airTwice:true,objects:[
-  {t:"text",x:615,y:250,en:"LASER BOSS 2 · TWO BEAMS, ONE ANSWER",cn:"激光首领2 · 两道光，一个解"},
+  {t:"text",x:615,y:250,en:"LASER BOSS 2 · TWO BEAMS, ONE ANSWER",cn:"激光首领 2 · 两道光，一个解"},
   {t:"wall",x:1707,from:"floor",n:1},
   {t:"wall",x:2175,from:"ceil",n:1},
   {t:"boost",x:2331,w:351},
