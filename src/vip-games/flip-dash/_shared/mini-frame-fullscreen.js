@@ -69,7 +69,7 @@
     fitArcadeCanvas();
     if(button){
       const label=on?(zh()?'退出全屏':'Exit fullscreen'):(zh()?'全屏游戏':'Fullscreen game');
-      button.textContent=(on?'↙ ':'⤢ ')+label;
+      button.textContent=(on?'↙ ':'⛶ ')+label;
       button.setAttribute('aria-label',label);
       button.setAttribute('aria-pressed',String(on));
       button.title=label;

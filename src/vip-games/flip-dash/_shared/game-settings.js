@@ -38,7 +38,7 @@ html[data-mw-settings-game="tiny-town"] .header{flex-direction:column!important;
 html[data-mw-settings-game="tiny-town"] .top-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:nowrap!important;gap:4px!important;width:100%!important}
 html[data-mw-settings-game="tiny-town"] .top-actions .button{padding:6px!important;font-size:11px!important;min-height:32px!important}
 html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle{font-size:0!important;min-width:32px!important;width:32px!important;min-height:32px!important;padding:0!important}
-html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle::after{content:'⤢';font:800 19px/1 system-ui}
+html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle::after{content:'⛶';font:800 19px/1 system-ui}
 html[data-mw-settings-game="tiny-town"] .top-actions #mw-fullscreen-toggle[aria-pressed=true]::after{content:'↙'}
 html[data-mw-settings-game="elsewhere"] .top .brand-divider{display:none!important}
 html[data-mw-settings-game="elsewhere"] .top .brand-area{gap:5px!important}
@@ -71,11 +71,11 @@ html[data-mw-settings-game="pawsibly-innocent"] .in-game-controls .hud-icon,html
 .mw-mini-arcade-frame .mw-mini-frame-hud .score-chip{min-width:43px!important;padding:3px 4px!important;font-size:13px!important}
 .mw-mini-arcade-frame .mw-mini-frame-hud .icon-btn{min-width:29px!important;width:29px!important;min-height:32px!important;height:32px!important;padding:0!important}
 .mw-mini-arcade-frame .mw-mini-fullscreen-button{font-size:0!important;min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;padding:0!important}
-.mw-mini-arcade-frame .mw-mini-fullscreen-button::after{content:'⤢';font:800 20px/1 system-ui}
+.mw-mini-arcade-frame .mw-mini-fullscreen-button::after{content:'⛶';font:800 20px/1 system-ui}
 .mw-mini-arcade-frame .mw-mini-fullscreen-button[aria-pressed="true"]::after{content:'↙'}
 .mw-mini-aquarium-frame .mw-mini-aqua-top{flex-wrap:nowrap!important;gap:3px!important}
 .mw-mini-aquarium-frame .mw-mini-aqua-top .mw-mini-fullscreen-button{font-size:0!important;min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;padding:0!important}
-.mw-mini-aquarium-frame .mw-mini-aqua-top .mw-mini-fullscreen-button::after{content:'⤢';font:800 19px/1 system-ui}
+.mw-mini-aquarium-frame .mw-mini-aqua-top .mw-mini-fullscreen-button::after{content:'⛶';font:800 19px/1 system-ui}
 .mw-mini-aquarium-frame .mw-mini-aqua-top .mw-mini-fullscreen-button[aria-pressed="true"]::after{content:'↙'}
 }
 
