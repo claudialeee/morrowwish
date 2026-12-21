@@ -27,6 +27,9 @@ var LongWayStrollApi = (function () {
   // Points grow with the combo up to COMBO_PTS_MAX.
   var COMBO_GAP = 90, COMBO_PTS_MAX = 5, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
   var CUE_LEAD = 60, CUE_LEAD_Y = 120, CUE_FADE = 0.2, CUE_MIN = 0.2, CUE_Y_BOOST = 0.2;
+  // a cue that is still coming (even yesterday's, with its boost) stays below a live one, so the moment you can savour
+  // right now leads the cue line (hook: each morning opens on its first-light moment, not on a wait at the bakery)
+  var CUE_COMING_MAX = 0.9;
   // A cue counts as seen-but-skipped only if you came within SEEN_R tiles while it was live; tomorrow keeps the nearest TOMORROW_MAX.
   var SEEN_R = 2, SIGHT_R = 7, TOMORROW_MAX = 3;
   // The lantern bonus needs a real day out: home while the lanterns are lit, with LANTERN_MIN_SAVOURS or more moments savoured.
@@ -657,7 +660,7 @@ var LongWayStrollApi = (function () {
       if (!w) continue;
       if (Mo.waitTime(m, S.ctx, w[0], view, S.caught) < 0) continue; // a condition other than the clock fails
       var phase, s, fadeAt = w[1] - CUE_FADE * (w[1] - w[0]);
-      if (t < w[0]) { phase = 'coming'; s = CUE_MIN + (1 - CUE_MIN) * (t - (w[0] - lead)) / lead; if (isY) s += CUE_Y_BOOST; }
+      if (t < w[0]) { phase = 'coming'; s = CUE_MIN + (1 - CUE_MIN) * (t - (w[0] - lead)) / lead; if (isY) s += CUE_Y_BOOST; s = Math.min(s, CUE_COMING_MAX); }
       else if (t < fadeAt) { phase = 'live'; s = 1; }
       else { phase = 'fading'; s = Math.max(0, (w[1] - t) / Math.max(1, w[1] - fadeAt)); }
       s = Math.max(0, Math.min(1, s));
