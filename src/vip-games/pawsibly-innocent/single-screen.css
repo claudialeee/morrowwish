@@ -1763,3 +1763,12 @@ html:not(.pi-tall):not(.pi-touch):not(.pi-squat):not(.cg-play):not(.cg-embedded)
 /* Music prompt placement (game.js placeMusicPrompt): bottom edge when its usual spot covers something, hidden when no spot is free. */
 html:not(.cg-play):not(.cg-embedded) .music-permission.pi-music-low{top:auto!important;bottom:max(4px,env(safe-area-inset-bottom))!important}
 html:not(.cg-play):not(.cg-embedded) .music-permission.pi-music-off{display:none!important}
+
+/* ==== VIP module: suspicion ==== */
+/* Owner suspicion meter: a second, smaller line inside the fish-and-hearts pill, so it fits every layout that shows that pill. */
+html body .single-screen-game #heistStatus .pi-sus-meter{display:block!important;margin:1px 0 0!important;font:800 10px/1.1 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif!important;letter-spacing:0!important;white-space:nowrap!important;text-align:center!important;color:#fffcf4!important}
+html body .single-screen-game #heistStatus .pi-sus-meter[data-level=wary]{color:#ffd16e!important}
+html body .single-screen-game #heistStatus .pi-sus-meter[data-level=guard]{color:#ffe2e2!important}
+html body .single-screen-game .guard-status[data-mode=guard]{color:#bd5764}
+html body .single-screen-game .guard-status[data-mode=guard] .guard-dot{background:#e66a79}
+/* ==== end suspicion ==== */

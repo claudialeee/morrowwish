@@ -398,6 +398,7 @@ function renderCollections(){
 function guardLabel(){
  const mode=s?.guardMode||"patrol",zh=lang==="zh";
  const modes={patrol:zh?"巡逻中 · 没发现猫":"Patrolling · cat unseen",curious:zh?"听到脚步 · 去刚才的位置查看":"Heard footsteps · checking last tile",investigate:zh?"调查响声 · 正走向声源":"Investigating · heading to the noise",chase:zh?"发现小猫！正在追赶":"Cat spotted! Giving chase",search:zh?"找猫中 · 搜索最后出现的位置":"Searching · last seen location",distracted:zh?"被毛球吸引 · 还剩 "+s.distractionTurns+" 步":"Distracted by yarn · "+s.distractionTurns+" moves left",sleep:zh?"睡着了 · 轻轻走":"Asleep · tread softly"};
+ const vipMode=vipHook("guardLabel",mode);if(vipMode)modes[mode]=vipMode;
  return (modes[mode]||modes.patrol)+(pounceAllowed()?(zh?" · 可跳扑":" · Pounce ready"):"");
 }
 function dareDone(){
@@ -901,6 +902,7 @@ function soundApproachPoint(target){
 }
 function guardMove(silent=false){
  const h=s.human;let target=null;
+ vipHook("ownerTurn");
  if(s.sleepTurns>0&&!s.noise){
   s.sleepTurns--;s.guardMode="sleep";s.guardTarget=null;
   if(s.sleepTurns===0){popup("wake");guardReaction("wake")}
@@ -927,6 +929,7 @@ function guardMove(silent=false){
   if(s.exposure===0){guardReaction("spotted");return}
   target={...s.cat};
  }
+ if(!target){const post=vipHook("guardTarget");if(post){target=post;s.guardMode="guard"}}
  if(!target&&s.lastSeen&&s.searchTurns>0){
   target={...s.lastSeen};s.guardMode="search";s.searchTurns--;
   if(equal(h,target)){s.searchTurns=0;s.lastSeen=null}
@@ -937,7 +940,9 @@ function guardMove(silent=false){
   target={...s.catFrom};s.lastSeen={...target};s.searchTurns=1;
   s.curiosityCooldown=s.mi<=1?4:s.mi>=5?1:2;
   s.guardMode="curious";guardReaction("footsteps");
+  vipHook("footsteps");
  }
+ if(!target){const stop=vipHook("patrolTarget");if(stop){target=stop;s.guardMode="patrol"}}
  if(!target){
   const stops=s.room.patrol;
   if(equal(h,{x:stops[s.patrol][0],y:stops[s.patrol][1]}))s.patrol=(s.patrol+1)%stops.length;
@@ -986,6 +991,7 @@ function resolveDetection(){
  s.dangerActive=true;if(s.exposure===0){s.spottedCount=(s.spottedCount||0)+1;guardReaction("spotted");}s.everSpotted=true;
  const limit=detectionLimit(),before=s.exposure;
  s.exposure=Math.min(limit,s.exposure+1);
+ vipHook("exposed",before);
  // Give a visible warning at full alert before capture on a later move.
  if(before>=limit&&s.invincible===0){
   hurt();return;
@@ -1567,6 +1573,86 @@ function finishOverlayTranslate(){syncResultActions();renderNewCatUnlocks();$("r
 // ----
 // ----
 /* ==== VIP module: suspicion (主人起疑) — owner: suspicion builder ==== */
+// A learning owner. Within a room, sightings, captures, a broken vase and heard footsteps raise a 0-100 suspicion bar that never
+// resets. Wary (50+): up to 2 tiles where the cat was seen become extra patrol stops, and the owner sees 1 tile further.
+// On guard (100): for 4 owner turns the owner stands guard by the cat flap (cat holds 3+ fish) or on the nearest untaken fish,
+// then suspicion drops to 70. Escaping under 30 earns "Not even suspicious" +60. Off in the room-1 tutorial (not daily).
+const SUS={WARY:50,GUARD:100,AFTER_GUARD:70,CLEAN:30,BONUS:60,GUARD_TURNS:4,STOPS:2,GAIN:{spotted:20,exposed:10,vase:15,footsteps:5,caught:25}};
+const SUS_TX={
+ en:{meter:"Suspicion ",door:"Guarding the flap",fish:"Guarding the fish",left:n=>n>0?" · "+n+(n===1?" move left":" moves left"):" · leaving next move",recheck:"Wary · rechecking where you were seen"},
+ zh:{meter:"主人起疑 ",door:"守着猫门",fish:"守着小鱼",left:n=>n>0?" · 还剩 "+n+" 步":" · 下一步离开",recheck:"起疑巡逻 · 回去查看你被看到的地方"}};
+Object.assign(EXTRA_WORDS.en,{"sus-wary":"The owner is suspicious: they'll recheck where they saw you","sus-guard-door":"The owner guards the cat flap for 4 turns! Hide and wait, or lure them with yarn.","sus-guard-fish":"The owner guards a fish for 4 turns! Grab another fish, or hide and wait.","sus-clean-ready":"Flap open! Not even suspicious: escape now for +60","sus-clean":"Not even suspicious! +60"});
+Object.assign(EXTRA_WORDS.zh,{"sus-wary":"主人起疑了：会回去查看你被看到的地方","sus-guard-door":"主人守着猫门 4 回合！躲好等一等，或扔毛球引开。","sus-guard-fish":"主人守着一条小鱼 4 回合！先偷别的鱼，或躲好等一等。","sus-clean-ready":"猫门开了！毫无嫌疑，现在逃走再得 +60","sus-clean":"毫无嫌疑！+60"});
+const susTx=()=>SUS_TX[lang==="zh"?"zh":"en"];
+function susOn(){return !!s&&!(!daily&&s.index===0)}
+function susNew(){return {v:0,peak:0,wary:false,seen:[],stops:[],sight:false,guard:false,guardUsed:0,guards:0,post:null,caught:s.caughtCount||0,pt:null,toast:null,readyShown:false,bonus:false,bonusChecked:false,events:{spotted:0,exposed:0,vase:0,footsteps:0,caught:0,external:0}}}
+function susU(){if(!s)return null;if(!s.sus)s.sus=susNew();return s.sus}
+// A remembered tile becomes a patrol stop only if the owner can stand there and walk to it (never the flap, a box or furniture).
+function susStop(p){const u=susU();if(u.stops.length>=SUS.STOPS||!pass(p,true)||u.stops.some(q=>equal(q,p))||s.room.patrol.some(([x,y])=>x===p.x&&y===p.y))return;
+ if(!equal(p,s.humanStart)&&!pathTo(s.humanStart,p,true).length)return;u.stops.push({...p})}
+function susAdd(n,kind){const u=susU();if(!u||!susOn()||!Number.isFinite(n))return;if(kind)u.events[kind]++;
+ if(u.guard)return; // pinned at 100 while on guard
+ u.v=Math.max(0,Math.min(100,u.v+n));u.peak=Math.max(u.peak,u.v);
+ if(!u.wary&&u.v>=SUS.WARY){u.wary=true;for(const p of u.seen)susStop(p);if(!u.sight){u.sight=true;s.vipSight=(s.vipSight||0)+1}u.toast="sus-wary"}
+ if(u.v>=SUS.GUARD&&!s.done){u.guard=true;u.guardUsed=0;u.guards++;u.post=susPost();u.toast=u.post?.kind==="fish"?"sus-guard-fish":"sus-guard-door"}
+}
+// Guard post: beside the flap once the cat has 3 fish (the owner cannot stand on the flap), else the untaken fish nearest the owner.
+function susPost(){const h=s.human,reach=p=>equal(p,h)?0:(pathTo(h,p,true).length||Infinity);
+ if(s.got<NEED){const f=s.fish.filter(f=>!s.taken.has(key(f))).map(f=>({f,d:reach(f)})).filter(v=>v.d<Infinity&&pass(v.f,true)).sort((a,b)=>a.d-b.d)[0];
+  if(f)return {tile:{...f.f},mark:{...f.f},kind:"fish"}}
+ const cand=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p={x,y};if(pass(p,true)){const d=reach(p);if(d<Infinity)cand.push({p,m:Math.abs(x-s.door.x)+Math.abs(y-s.door.y),d})}}
+ cand.sort((a,b)=>a.m-b.m||a.d-b.d);return cand[0]?{tile:{...cand[0].p},mark:{...s.door},kind:"door"}:null}
+function susEndGuard(){const u=susU();u.guard=false;u.guardUsed=0;u.post=null;u.v=SUS.AFTER_GUARD;if(s.guardMode==="guard")s.guardMode="patrol"}
+vipOn("roomStart",()=>{s.sus=susNew()});
+vipOn("exposed",before=>{if(!susOn())return;const u=susU();
+ if(!u.seen.some(q=>equal(q,s.cat))){u.seen.push({...s.cat});if(u.seen.length>SUS.STOPS)u.seen.shift()}
+ if(u.wary)susStop(s.cat);
+ susAdd(before===0?SUS.GAIN.spotted:SUS.GAIN.exposed,before===0?"spotted":"exposed")});
+vipOn("vase",()=>susAdd(SUS.GAIN.vase,"vase"));
+vipOn("footsteps",()=>susAdd(SUS.GAIN.footsteps,"footsteps"));
+vipOn("suspicion",n=>susAdd(Number(n),"external"));
+// One owner turn (not the yarn walk, which moves the owner several tiles in one player turn).
+vipOn("ownerTurn",()=>{if(!susOn()||s.yarnAnimating)return;const u=susU();if(!u.guard)return;if(u.guardUsed>=SUS.GUARD_TURNS)susEndGuard();else u.guardUsed++});
+vipOn("guardTarget",()=>{if(!susOn())return;const u=susU();if(!u.guard)return;u.post=susPost()||u.post;return u.post?{...u.post.tile}:undefined});
+vipOn("patrolTarget",()=>{if(!susOn())return;const u=susU();if(!u.stops.length)return;
+ const reg=s.room.patrol.map(([x,y])=>({x,y})),list=[];reg.forEach((p,i)=>{list.push(p);if(u.stops[i])list.push(u.stops[i])});for(let i=reg.length;i<u.stops.length;i++)list.push(u.stops[i]);
+ if(!u.pt)u.pt=reg[s.patrol%reg.length];
+ if(equal(s.human,u.pt)){const i=list.findIndex(p=>equal(p,u.pt));u.pt=list[(i+1)%list.length]}
+ return {...u.pt}});
+vipOn("guardLabel",mode=>{if(!susOn())return;const u=susU(),t=susTx();
+ if(mode==="guard"&&u.guard)return (u.post?.kind==="fish"?t.fish:t.door)+t.left(SUS.GUARD_TURNS-u.guardUsed);
+ if(mode==="patrol"&&u.pt&&u.stops.some(p=>equal(p,u.pt)))return t.recheck});
+let susMeterEl=null;
+function susMeter(){const host=$("heistStatus");if(!host)return;
+ if(!susMeterEl&&document.createElement){susMeterEl=document.createElement("span");susMeterEl.id="suspicionMeter";susMeterEl.className="pi-sus-meter"}
+ const m=susMeterEl;if(!m)return;
+ if(!susOn()){if(m.parentNode)m.parentNode.removeChild(m);return}
+ const u=susU(),cells=Math.min(5,Math.ceil(u.v/20));
+ m.textContent=susTx().meter+"▮".repeat(cells)+"▯".repeat(5-cells);
+ m.setAttribute("data-level",u.guard?"guard":u.wary?"wary":"calm");
+ if(m.parentNode!==host)host.appendChild(m)}
+vipOn("ui",()=>{if(!s)return;susMeter();if(!susOn())return;const u=susU();
+ if(s.caughtCount>u.caught){const d=s.caughtCount-u.caught;u.caught=s.caughtCount;u.pt=null;for(let i=0;i<d;i++)susAdd(SUS.GAIN.caught,"caught");susMeter()}
+ if(s.done&&s.winning&&!u.bonusChecked){u.bonusChecked=true;
+  if(u.v<SUS.CLEAN){u.bonus=true;s.score+=SUS.BONUS;const id=daily?"daily-"+today:"room-"+stage;if(save.best[id]){save.best[id].score=Math.max(save.best[id].score||0,s.score);saveGame()}u.toast="sus-clean"}}
+ if(!s.done&&!u.readyShown&&s.got>=NEED&&u.v<SUS.CLEAN){u.readyShown=true;u.toast=u.toast||"sus-clean-ready"}
+ // Never replace the capture message: show the hint on the next turn instead. The guard hint waits until the owner is
+ // actually standing guard (not while asleep or busy with yarn) and is dropped if the guard ends first.
+ if(u.toast&&/^sus-guard/.test(u.toast)&&!u.guard)u.toast=null;
+ if(u.toast&&currentToastKey!=="caught"&&currentToastKey!=="caughtFish"&&(!/^sus-guard/.test(u.toast)||s.guardMode==="guard")){const k=u.toast;u.toast=null;if(!s.done||k==="sus-clean")popup(k)}});
+// Board tag on the guarded tile, drawn over the finished frame in the board's own orientation.
+const susDrawBase=draw;
+draw=function(time){susDrawBase(time);susTag()};
+function susTag(){if(!susOn()||!s.sus?.guard||!s.sus.post||s.guardMode!=="guard"||s.done||s.outro||menuOpen||window.__PAWSIBLY_HOSTED_PAUSED__)return;
+ const u=s.sus,t=susTx();ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}
+  if(u.post.kind==="door")guideTag(u.post.mark,t.door,-69,"#9b415f");else guideTag(u.post.mark,t.fish,TR?40:-70,"#9b415f")}finally{MIR=false;ctx.restore()}}
+VIPT.suspicion={...SUS,
+ active:()=>susOn(),value:()=>susOn()?susU().v:0,
+ state:()=>{const u=susU();return u?{value:u.v,wary:u.wary,stops:u.stops.map(p=>({...p})),sight:u.sight,guard:u.guard,guardUsed:u.guardUsed,guards:u.guards,post:u.post?{...u.post.tile}:null,postKind:u.post?.kind||null}:null},
+ // End-of-room summary for later modules (final once s.done).
+ summary:()=>{const u=susU();return u?{room:s.index,daily,value:u.v,peak:u.peak,wary:u.wary,guards:u.guards,stops:u.stops.map(p=>({...p})),bonus:u.bonus,events:{...u.events}}:null},
+ // Test seams: restart the bar in the current room, fire a hook-bus event, and ask whether the owner sees a tile.
+ reset:()=>{if(s){s.sus=susNew();syncUI()}},emit:(k,...a)=>vipHook(k,...a),sees:p=>visible(p)};
 
 /* ==== end suspicion ==== */
 // ----
