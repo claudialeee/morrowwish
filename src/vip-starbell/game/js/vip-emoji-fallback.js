@@ -11,11 +11,19 @@
   function key(ch) {
     probe.clearRect(0, 0, 40, 40);
     (raw ? raw.fill : probe.fillText).call(probe, ch, 4, 4);
-    var d = probe.getImageData(0, 0, 40, 40).data, h = 0, ink = 0;
-    for (var i = 0; i < d.length; i += 4) { h = (h * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13 + d[i + 3] * 17) >>> 0; if (d[i + 3]) ink++; }
-    return h + ':' + ink;
+    var d = probe.getImageData(0, 0, 40, 40).data, h = 0, ink = 0, colour = false;
+    for (var i = 0; i < d.length; i += 4) {
+      h = (h * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13 + d[i + 3] * 17) >>> 0;
+      if (d[i + 3]) { ink++; if (d[i] !== d[i + 1] || d[i + 1] !== d[i + 2]) colour = true; }
+    }
+    return { key: h + ':' + ink, colour: colour };
   }
-  // A character the device cannot render draws exactly like an unassigned code point.
+  // A character the device cannot render draws exactly like an unassigned code point (Chrome, Android).
+  // The newest block (U+1FA70-1FAFF: feather, coin, bubbles, axe, blood drop) is missing on older phones, where
+  // Safari's LastResort glyph differs from the reference; those emoji are always coloured, so no colour = missing.
+  var NEW_BLOCK = function (ch) { var c = ch.codePointAt(0); return c >= 0x1FA70 && c <= 0x1FAFF; };
+  // gold-coins.js swaps the coin emoji for the game's own coin art, so it is never removed here.
+  var KEEP = { '\u{1FA99}': true };
   function shows(ch) {
     if (cache.has(ch)) return cache.get(ch);
     var ok = true;
@@ -24,22 +32,24 @@
         var c = document.createElement('canvas'); c.width = c.height = 40;
         probe = c.getContext('2d', { willReadFrequently: true });
         probe.font = '24px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; probe.textBaseline = 'top'; probe.fillStyle = '#000';
-        refKey = key('\u{10FFFD}');
+        refKey = key('\u{10FFFD}').key;
       }
-      ok = key(ch) !== refKey;
+      var k = key(ch);
+      ok = k.key !== refKey && (!NEW_BLOCK(ch) || k.colour);
     } catch (_) { ok = true; }
     cache.set(ch, ok);
     return ok;
   }
   function clean(text) {
     if (typeof text !== 'string' || !ANY.test(text)) return text;
+    var cut = false;
     var out = text.replace(new RegExp('[ \\u00a0]?(' + EMO.source + ')([ \\u00a0]?)', 'gu'), function (m, e, after, offset, whole) {
-      if (shows(e)) return m;
-      var before = m.length > e.length + after.length;
-      // Keep one space between words that the emoji separated; drop the space an emoji only had for itself.
-      return before && after && offset > 0 && offset + m.length < whole.length ? ' ' : '';
+      if (KEEP[[...e][0]] || shows(e)) return m;
+      cut = true;
+      // Between words, a space on either side becomes one space; at the start or end the emoji's space goes too.
+      return m !== e && offset > 0 && offset + m.length < whole.length ? ' ' : '';
     });
-    return out;
+    return cut ? out.replace(/ {2,}/g, ' ') : out;
   }
   window.VipEmojiFallback = { clean: clean, shows: shows };
   if (raw) {

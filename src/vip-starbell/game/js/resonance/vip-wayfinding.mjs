@@ -128,7 +128,7 @@ if(typeof window!=='undefined')window.VipStarbellCompassPaint=compassPaint;
 // Toasts outside battle sit just under the main-quest bar, never over its text (a two-line bar on a 390px phone
 // reached past the old fixed toast line). Layout only: the bar's bottom edge becomes a CSS variable.
 export function questBarBottom(stage){
- const bar=[...stage.querySelectorAll(".rw-head .rw-button,.sg-quest-toggle")].find(e=>(e.checkVisibility?.()??!!e.offsetParent)&&/^(主线|Main quest)/.test((e.textContent||"").trim()));
+ const bar=[...stage.querySelectorAll(".rw-head button[data-next-scene],.sg-quest-toggle")].find(e=>e.checkVisibility?.()??!!e.offsetParent);
  if(!bar)return 0;const r=bar.getBoundingClientRect(),s=stage.getBoundingClientRect();return Math.max(0,Math.round(r.bottom-s.top));
 }
 if(typeof window!=='undefined'&&typeof document!=='undefined'){

@@ -273,11 +273,14 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.equal(clean('🪶 逗猫'),'逗猫','a missing emoji and its own space go');
   assert.equal(clean('喂食 🍖'),'喂食','a trailing missing emoji goes');
   assert.equal(clean('用 ⚡ 电系'),'用 电系','words an emoji separated keep one space');
+  assert.equal(clean('+5 ⚡Speed'),'+5 Speed','a space on one side still keeps the words apart');
+  assert.equal(clean('A 🪶🪶 B'),'A B','two missing emoji in a row leave one space');
+  assert.equal(clean('消耗 🪙80'),'消耗 🪙80','the coin emoji is left for gold-coins.js to swap for coin art');
   assert.equal(clean('🤖 智能自动 · ❤ 纽带'),'智能自动 · ❤ 纽带','each emoji is judged on its own');
   assert.doesNotMatch(fb,/\.fillRect\(|\.arc\(|<svg|createElementNS|Gradient\(/,'the fallback draws nothing');
   // Exploration toasts start under the main-quest bar (a two-line bar on a 390px phone reached the old toast line).
   const way=fs.readFileSync(game('js/resonance/vip-wayfinding.mjs'),'utf8');
-  assert.match(way,/\.rw-head \.rw-button,\.sg-quest-toggle/,'the quest bar is measured in the world and the garden');
+  assert.match(way,/\.rw-head button\[data-next-scene\],\.sg-quest-toggle/,'the quest bar (any main-quest button, survey return too) is measured in the world and the garden');
   assert.match(fs.readFileSync(game('css/vip-polish.css'),'utf8'),/#toasts\{top:max\(64px,[^}]*var\(--vip-quest-bottom,0px\) \+ 6px\)\)!important\}/,'toasts sit below the measured quest bar');
   const combatSrc=fs.readFileSync(game('js/resonance/regional-combat.mjs'),'utf8');
   assert.match(combatSrc,/if\(x\.decoy&&!x\.decoyRung&&x\.chime1&&c\.remaining<=ECHO2\)x\.decoyRung=true;/,'a frame that crosses the decoy and the true chime together stays silent on the decoy');
