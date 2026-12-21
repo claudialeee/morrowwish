@@ -123,7 +123,7 @@
 #sb-duel .sbd-setup{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;
  padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));background:#1c1630;overflow-y:auto}
 #sb-duel .sbd-setup-box{width:100%;max-width:560px;display:flex;flex-direction:column;gap:10px}
-#sb-duel .sbd-setup-foe{font-size:1.3rem;font-weight:900;color:#ffd65c;padding-right:60px;overflow-wrap:anywhere} /* clears the game's Menu button */
+#sb-duel .sbd-setup-foe{font-size:1.3rem;font-weight:900;color:#ffd65c;padding-right:76px;min-height:52px;overflow-wrap:anywhere} /* clears the game's Menu button */
 #sb-duel .sbd-setup-slots{font-size:.95rem;font-weight:700;color:#d9d0ef}
 #sb-duel .sbd-setup-rule{font-size:.95rem;font-weight:800;line-height:1.35;color:#ffe2b8;border:2px solid #ffb86b;border-radius:10px;padding:6px 10px;overflow-wrap:anywhere} /* a Guardian Trial rule */
 #sb-duel .sbd-setup-tricks{font-size:.9rem;font-weight:700;line-height:1.35;color:#f6efdc;overflow-wrap:anywhere} /* the foe's tricks, named up front */
@@ -146,7 +146,7 @@
 @media (max-width:360px){
  #sb-duel .sbd-setup{padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))}
  #sb-duel .sbd-setup-box{gap:7px}
- #sb-duel .sbd-setup-foe{font-size:1.1rem;padding-right:52px}
+ #sb-duel .sbd-setup-foe{font-size:1.1rem;padding-right:76px}
  #sb-duel .sbd-tone{padding:4px 8px}
  #sb-duel .sbd-tone-text{font-size:.78rem}
 }
