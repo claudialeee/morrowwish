@@ -170,3 +170,4 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 .g-helpers .g-help[aria-pressed="true"]{background:#f7c77733;border-color:#f7c777;color:#fff}
 .g-helpers .g-help[disabled]{opacity:.4;cursor:not-allowed}
 .g-best{color:#f7d79a}
+@media(max-width:420px){.g-helpers .g-help{flex:1 1 calc(50% - 6px);min-width:0;padding:4px 8px;font-size:12px;white-space:normal;overflow-wrap:anywhere}}
