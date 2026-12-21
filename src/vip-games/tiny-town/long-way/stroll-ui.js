@@ -85,7 +85,7 @@ const T={
   inviteGoal:{en:'Be there and stay a little.',zh:'到那里待一会儿。'},
   rw_zone:{en:'Opens {z}',zh:'开放：{z}'},rw_gear:{en:'Gives {g}',zh:'送你：{g}'},rw_postcard:{en:'A postcard',zh:'一张明信片'},rw_favour:{en:'A favour',zh:'一个人情'},rw_reveal:{en:'Shows you a hidden way',zh:'带你发现一条隐藏的路'},rw_secret:{en:'Shares a secret moment',zh:'分享一个秘密时刻'},
   // toasts
-  tSavoured:{en:'★ {m} +{p}',zh:'★ {m} +{p}'},tCombo:{en:'×{n} combo',zh:'连击 ×{n}'},tComboTip:{en:'Same sense again: the combo starts over. Follow a different sense next to chain it.',zh:'又是同一种感觉，连击重新开始。下一个换一种感觉，才能连起来。'},tNew:{en:'new',zh:'新'},
+  tSavoured:{en:'★ {m} +{p}',zh:'★ {m} +{p}'},tCombo:{en:'×{n} combo',zh:'连击 ×{n}'},tComboGap:{en:'Over an hour since your last moment: the combo starts over. Start the next one sooner to chain it.',zh:'离上一个时刻超过一小时，连击重新开始。下一个早点开始，才能连起来。'},tComboTip:{en:'Same sense again: the combo starts over. Follow a different sense next to chain it.',zh:'又是同一种感觉，连击重新开始。下一个换一种感觉，才能连起来。'},tNew:{en:'new',zh:'新'},
   tLost:{en:'You walked away from {m}',zh:'你走开了，错过了{m}'},aMoment:{en:'the moment',zh:'那个时刻'},
   tMeet:{en:'🤝 You met {p}',zh:'🤝 遇见了{p}'},tInviteDone:{en:'💬 {p}: so glad you came!',zh:'💬 {p}：你来啦，真好！'},
   tGear:{en:'{i} New: {g}',zh:'{i} 获得：{g}'},tZone:{en:'🗺️ {z} is open',zh:'🗺️ {z}开放了'},tReveal:{en:'🗺️ A hidden way opens',zh:'🗺️ 发现了一条隐藏的路'},
@@ -563,7 +563,7 @@ function onEvent(e){
     case 'savourStart':{const r=SENSE_NOTE[senseOf(e.id)]||523.25;tone([r,r*1.25],120,true);ringQ=0}if(!U.hints[2])showHint(2);break;
     case 'savourLost':toast(fmt('tLost',{m:MOM[e.id]&&P.moments[e.id]!=null?mName(e.id):t('aMoment')}),'warn');break;
     case 'savoured':{lastCaught={id:e.id,at:performance.now()};sfx('combo');
-      if(e.combo===1&&S.caught.length>1&&!U.hints.combo){U.hints.combo=1;persist();setTimeout(()=>toast(t('tComboTip')),2400)}
+      if(e.comboBreak&&!U.hints['combo_'+e.comboBreak]){U.hints['combo_'+e.comboBreak]=1;persist();const k=e.comboBreak==='sense'?'tComboTip':'tComboGap';setTimeout(()=>toast(t(k)),2400)}
       toast(fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''})+(e.combo>1?' · '+fmt('tCombo',{n:e.combo}):'')+(e.first?' · '+t('tNew'):''),'catch');
       if(hintNow===2)doneHint(2);if(!U.hints[3])setTimeout(()=>showHint(3),1200);break}
     case 'grant':{const s=grantText(e.grant);if(s)toast(s,'grant');renderTiles();break}
@@ -573,7 +573,7 @@ function onEvent(e){
     case 'inviteDone':{const inv=e.invite||S.invite;toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>{const s=grantText(g);if(s)toast(s,'grant')});renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
     case 'sunset':toast(t('tSunset'),'sunset');tone([784,659.25,523.25],240,true);if(!U.hints[3])showHint(3);break;
     case 'lanternsOut':toast(t('tOut'),'warn');break;
-    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?fmt('tHomeShort',{n:S.caught.length,k:S.caught.length===1?'1 moment':S.caught.length+' moments',need:e.need||2}):t('tHome'),e.lantern?'catch':'');if(e.lantern)sfx('success');if(hintNow===3)doneHint(3);break;
+    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?(()=>{const n=ST.outSavours?ST.outSavours(S):S.caught.length;return fmt('tHomeShort',{n,k:n===1?'1 moment':n+' moments',need:e.need||2})})():t('tHome'),e.lantern?'catch':'');if(e.lantern)sfx('success');if(hintNow===3)doneHint(3);break;
     case 'dayEnd':finishDay();break;
   }
 }

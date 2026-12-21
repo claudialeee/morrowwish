@@ -369,7 +369,10 @@ var LongWayStrollApi = (function () {
 
   /* ---------- savouring, meeting, invitation ---------- */
   // Home moments are a coming-home reward: they need one savour out in town first (a day spent gazing at home scores 0).
-  function homeLocked(S, m) { return m.place === 'home' && !m.homeOk && !(S.caught && S.caught.length); }
+  // savours that count as a day out: a homeOk moment (Rain on the roof) neither unlocks the other home moments
+  // nor counts toward the lantern bonus, so a lazy rainy day at home still earns no bonus (supervisor round 8)
+  function outSavours(S) { var by = momc().byId; return (S.caught || []).filter(function (id) { return !(by[id] && by[id].homeOk); }).length; }
+  function homeLocked(S, m) { return m.place === 'home' && !m.homeOk && !outSavours(S); }
   function liveAt(S, P, placeId) {
     var list = momc().byPlace[placeId];
     if (!list) return null;
@@ -389,7 +392,9 @@ var LongWayStrollApi = (function () {
   function catchMoment(S, P, m, out) {
     var first = P.moments[m.id] == null;
     var startT = S.savour && S.savour.startT != null ? S.savour.startT : S.t;
-    S.combo = (S.lastCatchT != null && startT - S.lastCatchT <= COMBO_GAP && S.lastSense && S.lastSense !== m.sense) ? S.combo + 1 : 1;
+    var inGap = S.lastCatchT != null && startT - S.lastCatchT <= COMBO_GAP, sameSense = !!S.lastSense && S.lastSense === m.sense;
+    var brk = S.lastCatchT == null ? null : !inGap ? 'gap' : sameSense ? 'sense' : null;
+    S.combo = (inGap && S.lastSense && !sameSense) ? S.combo + 1 : 1;
     S.lastSense = m.sense;
     if (S.focus === m.id) { S.focus = null; S.focusAway = 0; }
     if (S.combo > S.bestCombo) S.bestCombo = S.combo;
@@ -403,7 +408,7 @@ var LongWayStrollApi = (function () {
     P.catches[m.id] = (P.catches[m.id] || 0) + 1;
     S.lastCatchT = S.t;
     S.savour = null;
-    emit(S, out, { kind: 'savoured', id: m.id, points: pts, combo: S.combo, first: first, sense: m.sense,
+    emit(S, out, { kind: 'savoured', id: m.id, points: pts, combo: S.combo, comboBreak: brk, first: first, sense: m.sense,
       name: clone(m.name), icon: m.icon, text: clone(m.text) });
     if (m.grants) applyGrant(S, P, m.grants, out, [], m.id);
     syncZones(P);
@@ -475,7 +480,7 @@ var LongWayStrollApi = (function () {
   }
   function arriveHome(S, P, out) {
     if (S.t < NOON) return;
-    var lit = lanternsLit(S), award = lit && !S.lanternHome && S.caught.length >= LANTERN_MIN_SAVOURS;
+    var lit = lanternsLit(S), award = lit && !S.lanternHome && outSavours(S) >= LANTERN_MIN_SAVOURS;
     S.homeAt = S.t;
     if (award) { S.lanternHome = true; S.points += LANTERN_BONUS; }
     // lantern: true only when the bonus was awarded now; lit: the lanterns are on; short: lit but fewer than the needed savours
@@ -758,7 +763,7 @@ var LongWayStrollApi = (function () {
   return {
     REAL_MS_PER_MIN: REAL_MS_PER_MIN, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
     SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, COMBO_PTS_MAX: COMBO_PTS_MAX, INVITE_STAY: INVITE_STAY,
-    FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
+    outSavours: outSavours, FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
     newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick,
     cues: cues, trail: trail, endDay: endDay, openZones: openZones, fmt: fmt,
     placeAt: placeAt, isHome: isHome, canEnd: canEnd, view: view,
