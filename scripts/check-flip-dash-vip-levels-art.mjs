@@ -1,0 +1,221 @@
+// VIP Flip Dash gravity core (G["flip-dash-levels"]) original-art pass, run by check-flip-dash-vip-original-art.mjs
+// with its sandbox (Proxy canvas, trapped scope and window, coverage of call sites). The levels factory may draw only:
+// - the public backdrop, call for call, first and at the same time as the public game (gradient, glow, rails, dashes);
+// - public object templates at any position: pink block, gold star, and the runner with its trail in the skin that
+//   FDVIP.skin() returned (a skin from FDGRAVITY_SKINS; the default is the public colours), at x=225 (upright y=750)
+//   and at the height state.y says;
+// - public rail segments box(x,y,w,15,"#79ecff",6) (upright box(x,y,15,h,...)) and rail dashes;
+// - the #304 laser pieces (beam/warning box, core, "!", countdown bar) in any rectangle, while a laser is in view;
+// - the #304 shield pickup (while a shield is in view) and the held-shield ring at the runner (while shielded);
+// - the HUD bar template (track 200x6 "#ffffff26" and its "#ffe38a" fill);
+// - text in a reviewed size/colour (LEVELS_TEXT_STYLES), in the run's language, clear of the original labels (status
+//   line, BEST GHOST) and of each other.
+// Every colour must occur in public/upgrade.js or public/game.js, or be the pinned colour of a #304 piece (V304_COLOURS);
+// skin colours must be public. Nothing is drawn under a changed canvas state;
+// effects are only burst/winEffect/flash/shake with public colours; every drawing call site in the factory runs.
+// A scripted player plays every level (landscape and upright, en and zh): a replay search on the sandboxed engine
+// finds flip times that clear the level (or get furthest), using only down(), tick() and state.dead/cleared.
+import fs from 'node:fs';
+
+// Reviewed window properties and names for the levels factory, beyond what the public factory and the reviewed
+// classic VIP code use. Seeded with the contract names (GRAVITY-SPEC.md, Engine API); grow it after review.
+export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels'];
+export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
+ cleared stars got total shieldTouched boss speed boost timeLimit length objects plat wall block star laser from w dy
+ period y0 y1 on off phase body glow eye trail need starsGot starsTotal time`;
+// Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
+// "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
+export const LEVELS_TEXT_STYLES=['20#e0faff','17#f2eaff','18#f2eaff','19#f2eaff','26#ffe38a','26#9ff8ff','26#d8d2f0','20#fff4b8',
+ '21#9ff8ff','18#ffd0dc','17#ffb2c4','20#bff2ff','22#bff2ff','19#ffe38a','24#9ff8ff','21#ffb6c8','17#ffe38a','16#ffe38a',
+ '17#d8d2f0','16#d8d2f0','17#9ff8ff','16#9ff8ff','20#ffe38a','36#ffffff','30#ffffff','16#cfe9ff','15#ffe38a','17#ffffffcc','22#ffffffa8'];
+// Text content: the classic VIP text alphabet plus "/" and the star glyphs ★☆ (stars are text).
+const TEXT=/^[A-Za-z0-9 \u4e00-\u9fff\u3001-\u3003\u300c\u300d\uff01\uff08\uff09\uff0c\uff1a\uff1f·!?+=\-:.,'()×→「」%\/★☆]+$/;
+// The colours of the reviewed #304 pieces (laser, shield, HUD bar, #304 text and bursts), which public does not draw.
+// Draw calls and effects may use public colours and these; skins only public colours.
+const V304_COLOURS=new Set(['#ff4f74','#fff0f4','#ffe1e8','#ffd0dc','#8fe3ff55','#8fe3ff','#bff2ff','#bff2ffcc','#ffffff26','#ffe38a',
+ '#fff4b8','#9ff8ff','#ffb2c4','#d8d2f0','#ffffffcc','#ffffffa8','#cfe9ff']);
+const DT=1/60,PUBLIC_SKIN={body:'#70fff0',glow:'#4ce8fd66',eye:'#142c51',trail:'#65d9ff'};
+const SOLVE_SIMS=+(process.env.FD_LEVELS_SOLVE_SIMS||500),SOLVE_MS=+(process.env.FD_LEVELS_SOLVE_MS||15000);
+
+// The skins array literal, outside the factories, evaluated in a scope that only offers plain JS built-ins.
+function readSkins(src,fail){
+ const m=/\bFDGRAVITY_SKINS\s*=\s*\[/.exec(src);if(!m)return null;
+ let i=m.index+m[0].length-1,d=0,q=null;
+ for(;i<src.length;i++){const ch=src[i];if(q){if(ch==='\\')i++;else if(ch===q)q=null;continue;}
+  if(ch==='"'||ch==="'"||ch==='`')q=ch;else if(ch==='[')d++;else if(ch===']'&&--d===0)break;}
+ const lit=src.slice(m.index+m[0].length-1,i+1),reads=new Set();
+ const scope=new Proxy({},{has:()=>true,get:(o,k)=>{if(k===Symbol.unscopables)return undefined;if(['Object','Array','String','Number','Math','JSON'].includes(k))return globalThis[k];reads.add(String(k));return undefined;}});
+ try{const v=new Function('__s','with(__s){return ('+lit+');}')(scope);if(reads.size)fail('FDGRAVITY_SKINS reads '+[...reads].join(' ')+' (it must be plain data)');return v;}
+ catch(e){fail('FDGRAVITY_SKINS could not be evaluated as data: '+String(e.message).slice(0,120));return null;}}
+const deepFreeze=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);for(const v of Object.values(o))deepFreeze(v);}return o;};
+
+export function runLevelsPass(d){
+ const {fail,makeGame,staticDrawSites,T,rel,key,boxOf,near}=d;
+ const out={lines:[],unknownStyles:new Set()},T0=Date.now();
+ const palette=new Set([...(d.pubUpSrc+'\n'+d.pubGameSrc).matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map(m=>m[0].toLowerCase()));
+ const isPub=col=>typeof col==='string'&&/^#[0-9a-fA-F]{3,8}$/.test(col)&&palette.has(col.toLowerCase());
+ const isOk=col=>isPub(col)||V304_COLOURS.has(col);
+ if(/\b(fxDraw|fxTick)\s*\(/.test(d.levelsSrc))fail('VIP Flip Dash levels factory calls fxDraw/fxTick itself (effects go through burst/winEffect/flash/shake)');
+
+ // Skins: plain data outside the factories; every colour public; one skin is exactly the public runner.
+ let skins=readSkins(d.outsideSrc,fail);
+ if(!skins)fail('FDGRAVITY_SKINS (the runner skins) is not defined outside the factories in '+d.file);
+ if(!Array.isArray(skins)||!skins.length)skins=[{id:'default',name:{en:'Default',cn:'默认'},...PUBLIC_SKIN,need:0}];
+ const ids=new Set();
+ for(const s of skins){const tag='skin '+JSON.stringify(s&&s.id);
+  if(!s||typeof s.id!=='string'||ids.has(s.id))fail('FDGRAVITY_SKINS: '+tag+' needs a unique string id');ids.add(s&&s.id);
+  if(!s?.name||typeof s.name.en!=='string'||typeof s.name.cn!=='string'||!s.name.en||!s.name.cn)fail('FDGRAVITY_SKINS: '+tag+' needs name {en,cn}');
+  if(typeof s?.need!=='number'||!(s.need>=0))fail('FDGRAVITY_SKINS: '+tag+' needs a star count need >= 0');
+  for(const k of ['body','glow','eye','trail'])if(!isPub(s?.[k]))fail('FDGRAVITY_SKINS: '+tag+' '+k+' colour '+JSON.stringify(s?.[k])+' does not occur in public/upgrade.js or public/game.js');}
+ const def=skins.find(s=>s&&Object.keys(PUBLIC_SKIN).every(k=>s[k]===PUBLIC_SKIN[k]));
+ if(!def)fail('FDGRAVITY_SKINS has no skin with exactly the public runner colours '+JSON.stringify(PUBLIC_SKIN));
+
+ // Level data, loaded in a sandbox (frozen, so a level is the same on every retry).
+ let levels=[];
+ try{const w={FDVIP:{L:(en)=>en}};new Function('window','document','globalThis','self',fs.readFileSync(d.levelsFile,'utf8'))(w);levels=Array.isArray(w.FD_LEVELS)?deepFreeze(w.FD_LEVELS):[];}
+ catch(e){fail('levels data '+d.levelsFile+' could not be loaded in a sandbox: '+String(e.message).slice(0,120));}
+
+ // Public templates, from a short public run (the same glow leaders and group lengths as the classic pass).
+ const lead=(P,c,glows)=>{if(c.fn!=='glow')return null;const [,,r,col]=c.args,t=T[P];
+  if(r===t.block[1]&&col===t.block[2])return 'block';if(r===t.star[1]&&col===t.star[2])return 'star';
+  if(glows&&r===t.player[1]&&glows.includes(col))return 'runner';if(!glows&&r===t.player[1]&&col===t.player[2])return 'runner';return null;};
+ const len=(P,k)=>T[P][k==='runner'?'player':k][3];
+ const tpl={};
+ for(const P of [false,true]){const g=makeGame('public/upgrade.js',P,'en',false,true);tpl[P]={};
+  for(let i=1;i<=1500&&Object.keys(tpl[P]).length<3;i++){g.game.tick(DT);if(i%47===0)g.game.down();if(i%9)continue;const log=g.frame();
+   for(let j=0;j<log.length;j++){const k=lead(P,log[j],null);if(!k)continue;const grp=log.slice(j,j+len(P,k));
+    tpl[P][k]=tpl[P][k]||grp.map(c=>rel(c,grp[0].args[0],grp[0].args[1]));j+=len(P,k)-1;}}
+  for(const k of ['block','star','runner'])if(!tpl[P][k])throw Error('levels pass: no public '+k+' template found (checker bug)');}
+ const runnerSig=(P,skin,glowCol)=>{const map={'#70fff0':skin.body,'#142c51':skin.eye,'#65d9ff':skin.trail,[T[P].player[2]]:glowCol};
+  return tpl[P].runner.map(s=>{const [fn,a,...r]=JSON.parse(s);return JSON.stringify([fn,a.map(x=>typeof x==='string'&&map[x]?map[x]:x),...r]);}).join('|');};
+
+ // The sandboxed engine: FD_LEVELS and FDVIP in window, FDGRAVITY_SKINS in scope, a seeded Math.random.
+ const cur={skin:def||skins[0]},emits=[],hit=new Set(),S=g=>{try{return g.win.__flipDashLevels?.state||{};}catch(e){return {};}};
+ const mk=(P,lang)=>{const M=Object.create(Math);let x=7;M.random=()=>((x=(x*1664525+1013904223)>>>0)/4294967296);
+  const fdvip={levelStart:()=>0,skin:()=>cur.skin,emit:(n,data)=>emits.push([n,data]),L:(en,cn)=>lang==='zh'?cn:en,mods:()=>({}),
+   profile:()=>({levels:{best:{},skin:cur.skin.id,view:'levels'}})};
+  const g=makeGame(d.file,P,lang,false,true,{name:'flip-dash-levels',src:d.levelsSrc,cover:hit,windowOk:LEVELS_WINDOW,envKey:'levels',
+   win:{FD_LEVELS:levels,FDVIP:fdvip},ctx:{FDGRAVITY_SKINS:skins,Math:M},level:1,finishStops:true});
+  g.reseed=()=>{x=7;};return g;};
+ const G0={false:{en:mk(false,'en'),zh:mk(false,'zh')},true:{en:mk(true,'en'),zh:mk(true,'zh')}};
+ let count=levels.length;
+ if(!count){const g=G0.false.en,seen=[];for(let l=1;l<=15;l++){g.game.init(l);const id=S(g).id;if(id==null||seen.includes(id))break;seen.push(id);}
+  count=seen.length;out.lines.push('FD_LEVELS is empty: played the engine\'s built-in levels ('+count+': '+seen.join(' ')+').');
+  if(!count){fail('levels factory: FD_LEVELS is empty and init(1) reports no level (state.id)');count=1;}}
+ const maxTicks=l=>{const lv=levels[l-1];return Math.ceil(((lv&&lv.length/lv.speed)||60)*1.3*60)+180;};
+
+ // One play of level l with the given flip ticks; onTick runs after every tick. Ends on finish(), dead or cleared.
+ function play(g,l,flips,onTick){g.ctx.running=true;g.reseed();g.fx.length=0;g.game.init(l);let fi=0;const n=maxTicks(l);
+  for(let i=0;i<n;i++){while(fi<flips.length&&flips[fi]===i){g.game.down();fi++;}g.game.tick(DT);if(onTick)onTick(i);
+   const s=S(g),fin=g.fx.find(e=>e[0]==='finish');if(s.cleared||fin&&fin[1]===true)return {end:'cleared',tick:i};if(s.dead||fin)return {end:'dead',tick:i};}
+  return {end:'timeout',tick:n};}
+ // Replay search (greedy depth-first): from a try that dies at tick d, try changes near d one at a time (add a flip
+ // shortly before d, add a quick double flip, move or drop a recent flip) and dive into the first that gets further;
+ // backtrack when a try has no such change left. Bounded by FD_LEVELS_SOLVE_SIMS tries and FD_LEVELS_SOLVE_MS.
+ function* changes(n){const d=n.r.tick,pre=n.flips.filter(x=>x<d),last=pre.length?pre[pre.length-1]:-99;
+  for(const k of [20,30,12,40,6,52,64,3,78,92,110])if(d-k>last+2&&d-k>=0)yield [...pre,d-k];
+  for(const f of pre.slice(-3).reverse()){for(const s of [-6,6,-12,12,-20,20])yield pre.map(x=>x===f?x+s:x);yield pre.filter(x=>x!==f);}
+  for(const k of [30,44,60,80])for(const j of [10,16,24])if(d-k>last+2&&d-k+j<d)yield [...pre,d-k,d-k+j];}
+ function solve(g,l){const seen=new Set(['']),t0=Date.now();let sims=1,best={flips:[],r:play(g,l,[])};const stack=[{...best,it:changes(best)}];
+  while(stack.length&&best.r.end!=='cleared'&&sims<SOLVE_SIMS&&Date.now()-t0<SOLVE_MS){const top=stack[stack.length-1],nx=top.it.next();
+   if(nx.done){stack.pop();continue;}
+   const fl=[...new Set(nx.value)].filter(x=>x>=0).sort((a,b)=>a-b),k=fl.join(',');if(seen.has(k))continue;seen.add(k);sims++;
+   const node={flips:fl,r:play(g,l,fl)};if(node.r.end==='cleared'||node.r.tick>best.r.tick)best=node;
+   if(node.r.end!=='cleared'&&node.r.tick>top.r.tick)stack.push({...node,it:changes(node)});}
+  return {...best,sims,ms:Date.now()-t0};}
+
+ // One frame: backdrop first, then only allowed pieces.
+ const RESERVED=P=>[{...boxOf({fn:'txt',args:P?[270,46,'TAP TO SWITCH LANES',19]:[480,36,'TAP TO FLIP GRAVITY',20]}),what:'status line'},
+  {...boxOf({fn:'txt',args:P?[270,105,'最佳纪录残影',13]:[170,37,'最佳纪录残影',13]}),what:'BEST GHOST'}];
+ const sum={frames:0,groups:{},pieces:new Set(),fx:{},runnerSkins:new Set(),styles:new Set()};
+ const COLOR_ARG={glow:[3],box:[4,6],circ:[3],txt:[4],line:[4]};
+ function check(g,pub,P,lang,where){
+  const vlog=g.frame(),plog=pub.frame(),s=S(g);sum.frames++;
+  let first=plog.findIndex(c=>lead(P,c,null));if(first<0)first=plog.length;let end=-1;for(let i=0;i<first;i++)if(plog[i].fn==='line')end=i;
+  const bd=plog.slice(0,end+1);
+  for(let i=0;i<bd.length;i++)if(i>=vlog.length||key(vlog[i])!==key(bd[i])){fail(where+' levels backdrop call #'+i+' is not the public backdrop at the same time: '+(vlog[i]?key(vlog[i]):'(none)')+'  public '+key(bd[i]));return;}
+  // Laser and shield pieces drawn on the canvas need such an object in state.objectsView (when the engine offers it).
+  const objs=Array.isArray(s.objectsView)?s.objectsView:null,SW=P?540:960,SH=P?960:540;
+  const inView=(t,c)=>!objs||objs.some(o=>o&&o.t===t)||c.args[0]>SW+100||c.args[1]>SH+100||c.args[0]+(c.fn==='box'?c.args[2]:0)<-100||c.args[1]+(c.fn==='box'?c.args[3]:0)<-100;
+  const glows=[cur.skin.glow,...(P&&cur.skin===def?[T[true].player[2]]:[])],groups=[],inGroup=new Set();
+  for(let i=bd.length;i<vlog.length;i++){const k=lead(P,vlog[i],glows);if(!k)continue;const grp=vlog.slice(i,i+len(P,k)),a=[grp[0].args[0],grp[0].args[1]];
+   const sig=grp.map(c=>rel(c,a[0],a[1])).join('|'),want=k==='runner'?runnerSig(P,cur.skin,grp[0].args[3]):tpl[P][k].join('|');
+   if(sig!==want)fail(where+' levels '+k+' differs from the public template'+(k==='runner'?' in skin '+cur.skin.id:'')+': '+sig.replaceAll('|',' ')+'  vs '+want.replaceAll('|',' '));
+   groups.push({kind:k,anchor:a});for(let j=i;j<i+grp.length;j++)inGroup.add(j);i+=grp.length-1;sum.groups[k]=(sum.groups[k]||0)+1;
+   if(k==='runner')sum.runnerSkins.add(cur.skin.id);}
+  const runners=groups.filter(x=>x.kind==='runner'),rn=runners[0]&&runners[0].anchor;
+  if(runners.length>1||g.ctx.running&&!runners.length)fail(where+' levels factory draws '+runners.length+' runners while '+(g.ctx.running?'running':'not running'));
+  if(rn){if(P?rn[1]!==750:rn[0]!==225)fail(where+' levels runner drawn at '+(P?'y=':'x=')+(P?rn[1]:rn[0])+', public at '+(P?750:225));
+   if(typeof s.y==='number'){const want=P?145+(s.y-126)*250/284:s.y;if(Math.abs((P?rn[0]:rn[1])-want)>1e-3)fail(where+' levels runner drawn at '+rn+' while state.y is '+s.y);}}
+  const pick=[],tracks=[],added=[];
+  vlog.forEach((c,i)=>{if(i<bd.length||inGroup.has(i))return;
+   if(c.state)fail(where+' levels factory draws under a changed canvas state ('+c.state+'): '+c.fn);
+   for(const j of COLOR_ARG[c.fn]||[])if(c.args[j]!==undefined&&!isOk(c.args[j]))fail(where+' levels factory uses a colour neither in the public art nor a #304 piece colour: '+c.fn+' '+JSON.stringify(c.args[j]));
+   if(c.fn.startsWith('c.'))for(const a of c.args)if(typeof a==='string'&&/^(fill|stroke)=/.test(a)){const v=a.slice(a.indexOf('=')+1),cols=v.match(/#[0-9a-fA-F]{3,8}\b/g)||[];
+    if(!(isOk(v)||/^(lg|rg)\(/.test(v)&&cols.length&&cols.every(isPub)))fail(where+' levels factory uses a colour neither in the public art nor a #304 piece colour: '+c.fn+' '+a);}
+   const [x,y,w,h,col,r]=c.args,A=c.alpha,b=c.fn==='box'&&c.args.length===6;
+   const K=[
+    ['save/restore/path',()=>['c.save','c.restore','c.beginPath'].includes(c.fn)],
+    ['rail segment',()=>b&&col==='#79ecff'&&r===6&&(P?w===15:h===15)&&A===1],
+    ['rail dash',()=>c.fn==='line'&&A===1&&(c.args[4]==='#85e9ff35'&&c.args[5]===4&&(P?x===w&&Math.abs(Math.abs(h-y)-40)<1e-6:y===h&&Math.abs(w-x-40)<1e-6)
+     ||P&&c.args[4]==='#ffffff1b'&&c.args[5]===2&&y===h&&Math.abs(w-x-84)<1e-6)],
+    ['laser beam / warning',()=>b&&col==='#ff4f74'&&r===20&&(Math.abs(A-.88)<1e-9||A>=.22-1e-9&&A<=.42+1e-9)&&inView('laser',c)],
+    ['laser core',()=>b&&col==='#fff0f4'&&(r===8||r===9)&&Math.abs(A-.88)<1e-9&&inView('laser',c)],
+    ['laser "!"',()=>c.fn==='txt'&&c.args[2]==='!'&&c.args[4]==='#ffe1e8'&&(c.args[3]===34||c.args[3]===36)&&A===1&&inView('laser',c)],
+    ['laser countdown bar',()=>b&&col==='#ffd0dc'&&h===6&&r===3&&w>=0&&w<=80&&A===1&&inView('laser',c)],
+    ['shield pickup',()=>{if(c.fn==='glow'&&c.args[2]===40&&c.args[3]==='#8fe3ff55'&&A===1&&inView('shield',c)){pick.push(x+','+y);return true;}
+     return pick.includes(x+','+y)&&(c.fn==='c.arc'&&c.args[2]===17||c.fn==='circ'&&c.args[2]===9&&c.args[3]==='#8fe3ff');}],
+    ['held-shield ring',()=>c.fn==='c.arc'&&c.args[2]===31&&rn&&near(x,[rn[0]])&&near(y,[rn[1]])&&!!(s.shield||s.invuln)],
+    ['ring strokes',()=>c.fn==='c.stroke'&&A===1&&['stroke=#bff2ff,lw=4','stroke=#bff2ffcc,lw=3'].includes(c.args.join(','))],
+    ['HUD bar',()=>{if(!(b&&h===6&&r===3&&A===1))return false;if(col==='#ffffff26'&&w===200){tracks.push(x+','+y);added.push({...boxOf(c),what:'HUD bar'});return true;}
+     return col==='#ffe38a'&&w>=0&&w<=200&&tracks.includes(x+','+y);}],
+    ['text',()=>{if(c.fn!=='txt'||typeof c.args[2]!=='string'||!TEXT.test(c.args[2])||c.args[2]==='!'||!(A>0&&A<=1))return false;
+     const st=c.args[3]+c.args[4];if(!LEVELS_TEXT_STYLES.includes(st)){out.unknownStyles.add(st);fail(where+' levels text style '+st+' is not reviewed (LEVELS_TEXT_STYLES): '+JSON.stringify(c.args[2]));return true;}
+     if(lang==='zh'?/[A-Za-z]{3,}/.test(c.args[2]):/[\u3000-\u9fff\uff00-\uffef]/.test(c.args[2]))fail(where+' levels text is not in the run language ('+lang+'): '+JSON.stringify(c.args[2]));
+     sum.styles.add(st);added.push(boxOf(c));return true;}]];
+   const k=K.find(([,f])=>f());
+   if(!k)fail(where+' levels factory draws something that is neither a public template nor an allowed piece: '+JSON.stringify([c.fn,c.args.map(a=>typeof a==='number'?+a.toFixed(1):a),c.alpha]).replace(/-?\d+\.\d+/g,'#'));
+   else sum.pieces.add(k[0]);});
+  for(const at of pick){const [x,y]=at.split(',').map(Number),n=vlog.filter(c=>c.args[0]===x&&c.args[1]===y&&(c.fn==='c.arc'&&c.args[2]===17||c.fn==='circ'&&c.args[2]===9)).length;
+   if(n!==2)fail(where+' levels factory draws a shield-pickup glow without its ring and dot at '+at);}
+  const res=RESERVED(P);
+  for(let i=0;i<added.length;i++){const a=added[i];
+   for(const o of [...res,...added.slice(i+1)])if(a.x0<o.x1&&o.x0<a.x1&&a.y0<o.y1&&o.y0<a.y1){fail(where+' levels '+a.what+' overlaps '+(res.includes(o)?'the original label '+o.what:'the levels '+o.what));break;}}}
+ function effects(g,tag){const cnt={};
+  for(const e of g.fx){const k=e[0];cnt[k]=(cnt[k]||0)+1;
+   if(k==='burst'){if(!isOk(e[3])||!(Number.isInteger(e[4])&&e[4]>=1&&e[4]<=30))fail(tag+' levels burst with a colour or count outside the public effects: '+JSON.stringify(e));}
+   else if(k==='flash'){if(!(typeof e[1]==='number'&&e[1]>=0&&e[1]<=1))fail(tag+' levels flash '+e[1]+' outside 0..1');}
+   else if(k==='shake'){if(!(typeof e[1]==='number'&&e[1]>=0&&e[1]<=12))fail(tag+' levels shake '+e[1]+' outside 0..12');}
+   else if(k!=='winEffect'&&k!=='finish')fail(tag+' levels effect '+JSON.stringify(e)+' is not burst/winEffect/flash/shake');}
+  for(const [k,n] of Object.entries(cnt))sum.fx[k]=(sum.fx[k]||0)+n;}
+ // Each play of a level uses the next skin, so every skin is drawn on every level (FDVIP.skin() returns it).
+ let plays=0;
+ function record(P,lang,l,flips,every,tag,reduce=false){cur.skin=skins[(l-1+plays++)%skins.length];const g=G0[P][lang],pub=makeGame('public/upgrade.js',P,lang,reduce,true);g.ctx.reduce=reduce;
+  const r=play(g,l,flips,i=>{pub.game.tick(DT);if(i%every===0)check(g,pub,P,lang,tag+' t='+((i+1)*DT).toFixed(2));});
+  g.ctx.running=false;check(g,pub,P,lang,tag+' after the end');check(g,pub,P,lang,tag+' after the end');effects(g,tag);g.ctx.reduce=false;return r;}
+
+ const report=[];
+ for(const P of [false,true]){const O=P?'upright':'landscape';
+  // The start screen draws the board before the run (running false, no tick).
+  for(const lang of ['en','zh']){const g=G0[P][lang],pub=makeGame('public/upgrade.js',P,lang,false,true);cur.skin=def||skins[0];g.ctx.running=false;g.game.init(1);check(g,pub,P,lang,'levels '+O+'/'+lang+' start screen');}
+  for(let l=1;l<=count;l++){plays=0;const id=(G0[P].en.game.init(l),S(G0[P].en).id)||'#'+l,sol=solve(G0[P].en,l);
+   report.push(O+' '+id+': '+(sol.r.end==='cleared'?'cleared':'not cleared ('+sol.r.end+' at '+(sol.r.tick*DT).toFixed(1)+' s)')+', '+sol.flips.length+' flips, '+sol.sims+' tries');
+   const tag=lang=>'levels '+O+'/'+lang+' '+id;
+   // Frames sampled every 4th tick (en), 8th (zh), 12th (reduced motion) and 4th (no input: until the first hit).
+   record(P,'en',l,sol.flips,4,tag('en'));record(P,'zh',l,sol.flips,8,tag('zh'));
+   record(P,'en',l,sol.flips,12,tag('en')+'/reduced-motion',true);record(P,'en',l,[],4,tag('en')+'/no-input');}}
+
+ // Coverage: every drawing call written anywhere in the levels factory ran in some frame.
+ const sites=staticDrawSites(d.file,d.levelsSrc,true),missed=sites.filter(x=>!hit.has(x.key)&&!hit.has(x.alt));
+ if(!sites.length||missed.length===sites.length)fail('levels draw coverage could not map any drawing call site (checker bug)');
+ else for(const x of missed)fail('VIP levels factory has a drawing call that no sandbox frame ever ran: '+x.name+' at levels factory line '+x.line+' (a piece gated on an unreached state is not checked)');
+ for(const k of ['block','star','runner'])if(!sum.groups[k])fail('levels pass never saw a '+k+' drawn');
+ for(const s of skins)if(s&&!sum.runnerSkins.has(s.id))fail('levels pass never saw the runner drawn in skin '+s.id+' (FDVIP.skin() returned it)');
+ if(levels.length&&levels.some(v=>(v.objects||[]).some(o=>o.t==='laser'))&&!sum.pieces.has('laser beam / warning'))fail('levels pass never saw a laser drawn although FD_LEVELS has lasers');
+ if(levels.length&&levels.some(v=>(v.objects||[]).some(o=>o.t==='shield'))&&!sum.pieces.has('shield pickup'))fail('levels pass never saw a shield pickup drawn although FD_LEVELS has shields');
+ out.lines.push('Levels pass ('+count+' level'+(count===1?'':'s')+', landscape+upright, en+zh, solved/reduced-motion/no-input plays): '+sum.frames+' frames checked; backdrop call-for-call public at the same time.');
+ out.lines.push('  Scripted player: '+report.join('; ')+'.');
+ out.lines.push('  Templates drawn: '+Object.entries(sum.groups).map(([k,v])=>k+'='+v).join(', ')+'; runner skins drawn: '+[...sum.runnerSkins].join(' ')+' (of '+skins.length+', all colours public).');
+ out.lines.push('  Other pieces: '+[...sum.pieces].join(', ')+'; text styles: '+[...sum.styles].join(' ')+'; effects: '+Object.entries(sum.fx).map(([k,v])=>k+' '+v).join(', ')+'.');
+ out.lines.push('  Levels draw coverage: '+(missed.length?missed.length+' of '+sites.length+' drawing call sites in the levels factory never ran':'all '+sites.length+' drawing call sites in the levels factory ran')+' ('+hit.size+' distinct sites hit); '+((Date.now()-T0)/1000).toFixed(1)+' s.');
+ return out;}
