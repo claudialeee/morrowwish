@@ -92,6 +92,7 @@ TRACK.MAPS=[
   parcels:{count:26,gap:3.2,colours:[0,1,2],express:0.15,mystery:0.1,expressTime:19},spawns:["A","B"]}
 ];
 // The daily route: one of days 3-8 picked by the date seed, with six more parcels, a tighter gap and more express parcels.
+// The gap is 0.75 x the base day's, so the daily route stays harder than day 8 for every player.
 // The same seed always gives the same route (a shared ?seed= link plays the same daily route).
 // Score of a perfect day without calling any parcel early (the sim's scoring: 10 + 2 x streak up to 10 per parcel, 30 per
 // express, 20 per full truck; the colour bag is split evenly).
@@ -102,7 +103,7 @@ TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let s
 TRACK.dailyMap=seed=>{const str=String(seed||"");let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
  const base=TRACK.MAPS[2+h%6],P=base.parcels,count=P.count+6;
  const m={...base,id:"daily-"+str,daily:true,base:base.id,baseName:base.name,name:{en:"Daily Route · "+base.name.en,zh:"每日线路 · "+base.name.zh},
-  parcels:{...P,count,gap:+(P.gap*0.92).toFixed(2),express:Math.max(P.express||0,0.12)}};
+  parcels:{...P,count,gap:+(P.gap*0.75).toFixed(2),express:Math.max(P.express||0,0.12)}};
  // The target sits as far above a perfect no-early-call day as the base day's target does.
  m.target=Math.ceil((TRACK.perfectScore(m)+base.target-TRACK.perfectScore(base))/10)*10;return m;};
 })();
