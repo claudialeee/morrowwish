@@ -1301,7 +1301,14 @@ else scr(0,0,(sx,sy,w)=>{round(12,9,w-24,48,13,theme.wall);const n=Math.floor((w
 if(night){round(0,0,840,588,0,"#6463a319");for(let i=0;i<12;i++){let x=30+i*67,y=110+(i*61)%440;shape(x,y,1.5+Math.sin(time*.002+i), "#fff9d1aa")}}
 }
 function guideTag(tile,text,offset=34,tint="#674962"){scr((tile.x+.5)*T,(tile.y+.5)*T,(x,cy,SWd,SHd)=>guideTagAt(x,cy,SWd,SHd,text,offset,tint))}
-function guideTagAt(x,cy,SWd,SHd,text,offset,tint){const h=guideFont+10,y=Math.max(8,Math.min(SHd-h-5,cy+offset));const font="800 "+guideFont+"px Nunito,system-ui";ctx.font=font;const measured=ctx.measureText(text)?.width||[...text].reduce((a,ch)=>a+(/[\u3400-\u9fff]/.test(ch)?guideFont:guideFont*.62),0);const w=Math.min(250,Math.max(56,measured+16));const cx=Math.max(w/2+5,Math.min(SWd-5-w/2,x));round(cx-w/2,y,w,h,9,"#fffaf5f5");label(text,cx,y+guideFont+2,font,tint);}
+// Portrait (transposed) board: the coach ring around a target is 13% of the board width, so a tag at the public offset sits under it
+// (and a corner target clamps the tag further in). There the tag keeps clear of a 0.52-tile circle, flipping above/below if clamped.
+// Landscape keeps the public placement exactly.
+function guideTagAt(x,cy,SWd,SHd,text,offset,tint){const h=guideFont+10;const font="800 "+guideFont+"px Nunito,system-ui";ctx.font=font;const measured=ctx.measureText(text)?.width||[...text].reduce((a,ch)=>a+(/[\u3400-\u9fff]/.test(ch)?guideFont:guideFont*.62),0);const w=Math.min(250,Math.max(56,measured+16));const cx=Math.max(w/2+5,Math.min(SWd-5-w/2,x));
+ const fit=yy=>Math.max(8,Math.min(SHd-h-5,yy));let y=fit(cy+offset);
+ if(TR){const R=T*.52,gap=yy=>{const nx=Math.max(cx-w/2,Math.min(x,cx+w/2)),ny=Math.max(yy,Math.min(cy,yy+h));return Math.hypot(nx-x,ny-cy)};
+  if(gap(y)<R){const below=fit(cy+R+2),above=fit(cy-R-2-h),order=offset>=0?[below,above]:[above,below];y=order.find(yy=>gap(yy)>=R)??y}}
+ round(cx-w/2,y,w,h,9,"#fffaf5f5");label(text,cx,y+guideFont+2,font,tint);}
 function draw(time){if(!s)return;ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}drawFrame(time)}finally{MIR=false;ctx.restore()}}
 // The outro is a landscape scene; a transposed board letterboxes it upright.
 function outroFrame(time){if(!MIR)return drawOutro(time);ctx.save();ctx.transform(0,1,1,0,0,0);MIR=false;try{ctx.fillStyle="#fff0d8";ctx.fillRect(0,0,588,420);ctx.fillStyle="#eac9bc";ctx.fillRect(0,420,588,420);/* letterbox bands continue the public outro sky's own top and bottom colours */const k=588/840;ctx.translate(0,(840-588*k)/2);ctx.scale(k,k);drawOutro(time)}finally{MIR=true;ctx.restore()}}
