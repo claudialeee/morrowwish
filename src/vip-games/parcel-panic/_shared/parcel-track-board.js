@@ -1,9 +1,16 @@
 /* Parcel Panic VIP, switch-track mode: board renderer, input and feedback for the sim in parcel-track-sim.js.
-   No new art. Belts are the public portrait lane (rounded strip, faint stripes); switches and the siding are the public
+   Fallback look: belts are the public portrait lane (rounded strip, faint stripes); switches and the siding are the public
    panel box; trucks are the public dock box; parcels are the public parcel box in their own colour. Arrows, numbers and
-   words are plain text. Picture slots for a real conveyor, switch, truck and siding are written up in PROMPTS.md (P6-P8). */
+   words are plain text. Belts and switches draw placeholder tiles from art/ (PROMPTS.md P6-P7, to be replaced by the final
+   art); trucks and the siding (P8) stay the public boxes. */
 (()=>{"use strict";
 const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
+// Belt and switch tiles (art/, placeholders until the final art: PROMPTS.md P6-P7). Until all seven load (or with no
+// DOM, as in the node tests) the board draws its plain belts and panel switches instead.
+const ART=(()=>{if(typeof Image==="undefined"||typeof document==="undefined"||!document.currentScript||!document.currentScript.src)return null;
+ const base=new URL("art/",document.currentScript.src).href,names={v:"belt-straight-v",h:"belt-straight-h",corner:"belt-corner",fast:"belt-fast",left:"switch-left",right:"switch-right",down:"switch-down"};
+ const A={};let n=0;const all=Object.keys(names).length;for(const [k,f] of Object.entries(names)){const im=new Image();im.onload=()=>{n++;};im.src=base+f+".png";A[k]=im;}
+ A.ok=()=>n===all;return A;})();
 const COL=["#47ddfc","#ffcb68","#fd79a8"];
 const T={
  en:{colour:["CYAN","GOLD","PINK"],letter:["C","G","P"],day:n=>"DAY "+n,returns:"RETURNS",score:"SCORE",streak:"STREAK",express:"EXPRESS",
@@ -92,9 +99,9 @@ function createMode(api){
  function drawBelts(g){
   const s=sim.state,cell=g.cell,bw=.56*cell,hot=new Set(swIds.map(id=>id+">"+route(id)));
   const qs=edges.map(e=>seg(g,e));
+  if(ART&&ART.ok())beltTiles(g,qs);
   // Outlines first, then the fills again, so joined belts read as one strip.
-  for(const q of qs)beltBox(g,q,true);
-  for(const q of qs)beltBox(g,q,false);
+  else{for(const q of qs)beltBox(g,q,true);for(const q of qs)beltBox(g,q,false);}
   edges.forEach((e,i)=>{const q=qs[i];if(!q.len)return;
    const ux=(q.x2-q.x1)/q.len,uy=(q.y2-q.y1)/q.len,step=.5*cell,sp=(map.speed||1)*(e.fast?1.7:1);
    const ph=((s.t||0)*sp*cell)%step,hw=bw/2-4,on=hot.has(e.from+">"+e.to);
@@ -103,6 +110,20 @@ function createMode(api){
    if(e.fast)txt(mx,my,a==="→"?"»":a==="←"?"«":a+a,Math.max(18,Math.round(cell*.4)),g.pl.sub);
    else if(q.len>=1.9*cell)txt(mx,my,a,Math.max(14,Math.round(cell*.3)),BELT_EDGE);
   });
+ }
+ // Belt tiles, one per cell along each belt. Where a level and an upright belt meet (two belt ends, one each way) a corner
+ // tile, turned 0/90/180/270 (the tile's own corner joins right and bottom). No tile under a switch (its image covers the
+ // cell); the chute's end tile stays as the belt's input cap. A fast belt's tile points the way it runs.
+ function beltTiles(g,qs){
+  const cell=g.cell,key=(x,y)=>Math.round(x)+","+Math.round(y),ends={},sw=new Set(swIds.map(id=>{const [x,y]=at(g,id);return key(x,y);}));
+  qs.forEach(q=>{if(!q.len)return;const dx=Math.sign(Math.round(q.x2-q.x1)),dy=Math.sign(Math.round(q.y2-q.y1));
+   (ends[key(q.x1,q.y1)]=ends[key(q.x1,q.y1)]||{x:q.x1,y:q.y1,d:[]}).d.push([dx,dy]);(ends[key(q.x2,q.y2)]=ends[key(q.x2,q.y2)]||{x:q.x2,y:q.y2,d:[]}).d.push([-dx,-dy]);});
+  const corner=e=>{const h=e.d.find(d=>d[0]),v=e.d.find(d=>d[1]);return e.d.length===2&&h&&v?(h[0]>0&&v[1]>0?0:h[0]<0&&v[1]>0?90:h[0]<0&&v[1]<0?180:270):null;};
+  const tile=(im,x,y,r)=>{c.save();c.translate(x,y);if(r)c.rotate(r);c.drawImage(im,-cell/2,-cell/2,cell,cell);c.restore();};
+  qs.forEach((q,i)=>{if(!q.len)return;const n=Math.max(1,Math.round(q.len/cell)),vert=Math.abs(q.x2-q.x1)<1,fast=edges[i].fast;
+   for(let k=0;k<=n;k++){const x=q.x1+(q.x2-q.x1)*k/n,y=q.y1+(q.y2-q.y1)*k/n,kk=key(x,y),e=ends[kk];if(sw.has(kk)||(e&&corner(e)!=null))continue;
+    tile(fast?ART.fast:vert?ART.v:ART.h,x,y,fast&&!vert?(q.x2>q.x1?-1:1)*Math.PI/2:fast&&q.y2<q.y1?Math.PI:0);}});
+  for(const e of Object.values(ends)){const r=corner(e);if(r!=null&&!sw.has(key(e.x,e.y)))tile(ART.corner,e.x,e.y,r*Math.PI/180);}
  }
  // "Tap: next now" beside each chute while parcels are still to come (text only).
  function drawChutes(g){
@@ -138,9 +159,11 @@ function createMode(api){
   swIds.forEach((id,i)=>{const [x,y]=at(g,id),o=node(route(id)),n=node(id),lk=sim.locked?sim.locked(id):0,fl=flash[id]||0;
    // Just in time: a gold rim for a moment. Locked (days 5-8): the switch dims and a bar under it runs down.
    if(fl>0)box(x-sz/2-5,y-sz/2-5,sz+10,sz+10,COL[1],15);
-   if(lk>0){c.save();c.globalAlpha=.6;box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);c.restore();
+   // The switch tile for its way (left, right, down) replaces the panel box and the text arrow; "up" keeps the box.
+   const dir=ART&&ART.ok()?{"←":"left","→":"right","↓":"down"}[arrowOf(o.x-n.x,o.y-n.y)]:null,face=()=>dir?c.drawImage(ART[dir],x-sz/2,y-sz/2,sz,sz):box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);
+   if(lk>0){c.save();c.globalAlpha=.6;face();c.restore();
     const w=sz*Math.min(1,lk/(map.lock||1));box(x-sz/2,y+sz/2+4,w,7,pl.text,3);}
-   else box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);
+   else face();
    if(!g.P&&i<9)txt(x-sz/2+Math.max(8,cell*.14),y-sz/2+Math.max(8,cell*.15),String(i+1),Math.max(12,Math.round(cell*.22)),pl.sub);});
  }
  // Switch arrows draw after the parcels, so a parcel crossing a switch never hides which way it is set.
@@ -149,7 +172,10 @@ function createMode(api){
   const s=sim.state,held=heldSet();
   swIds.forEach(id=>{const [x,y]=at(g,id),o=node(route(id)),n=node(id);
    // A parcel on the switch: a plate in the switch's own panel colour keeps the arrow readable on top of it.
-   if(s.parcels.some(p=>{if(held.has(p.id))return false;const q=sim.pos(p);return q&&Math.abs(q.x-n.x)<.6&&Math.abs(q.y-n.y)<.6;}))box(x-cell*.3,y-cell*.3,cell*.6,cell*.6,g.pl.panel,10);
+   const on=s.parcels.some(p=>{if(held.has(p.id))return false;const q=sim.pos(p);return q&&Math.abs(q.x-n.x)<.6&&Math.abs(q.y-n.y)<.6;});
+   if(on)box(x-cell*.3,y-cell*.3,cell*.6,cell*.6,g.pl.panel,10);
+   // With the switch tiles the paddle shows the way; the text arrow is drawn only over a parcel crossing it (or for "up").
+   if(!on&&ART&&ART.ok()&&arrowOf(o.x-n.x,o.y-n.y)!=="↑")return;
    txt(x,y+1,arrowOf(o.x-n.x,o.y-n.y),Math.round(cell*.66),g.pl.text);});
  }
  // Truck width: up to 1.7 cells, narrower when another truck sits close by.
