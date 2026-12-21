@@ -73,7 +73,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   ok(!chainArms(f(S1,'finale:B-01',false),f(S1,'finale:B-01',false))&&!chainArms(f(S1,'finale:B-01',false),f(S1,'finale:B-01',true)),'B-01 does not arm without finishing its dialogue');
   ok(!chainArms(f(S1,'starfall:F-05',false),f(S1,'finale:B-01',true))&&!chainArms(f(S1,'forest:R-03',true),f(S1,'forest:R-04',false)),'other transitions never arm');
   ok(/if\(dialoguePaused\(\)\)\{pointers\.clear\(\);drag=null;pinch=0;dragged=true;return;\}if\(armChain\(\)&&chainEncounter\(\)\)\{chainUntil=0;return;\}/.test(rt),'update() checks every frame it runs (it does not run under a story dialogue)');
-  ok(/if\(chainArms\(p,seen\)\)chainUntil=now\+1500;/.test(rt),'an armed chain waits up to 1.5 s for the cat to be free');
+  ok(/if\(chainArms\(p,seen\)\)\{chainUntil=now\+1500;chainOwner=State\.S;\}\n  return chainUntil>0&&now<chainUntil&&chainOwner===State\.S;/.test(rt),'an armed chain waits up to 1.5 s for the cat to be free, in its own save only');
   ok(/if\(!explorer\.near\(p\)&&!\(explorer\.walk\(\.\.\.p\)&&explorer\.finishWalk\(\)\)\)return false;\n  requestBattle\(op,w\.location\);/.test(chain),'the cat steps to the guardian (no walk) and the usual battle request runs');
   ok(/if\(chained===key\)return false;/.test(chain)&&/hasPendingDialogue\(v\)/.test(chain),'once per scene, and only after the whole dialogue');
   // M-04 "distance": Luna's sprite leaves the central ruin after F-03's first line.
