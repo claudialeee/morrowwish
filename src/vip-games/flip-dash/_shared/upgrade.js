@@ -321,8 +321,11 @@ function prep(lv){
  }
  for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts","bosses"])W[k].sort(byX);
  for(const k of ["plats","lasers","boosts"])W.maxW[k]=W[k].reduce((m,o)=>Math.max(m,o.w),0);
- // A boss counts the n laser gates at or after its marker.
- for(const b of W.bosses){b.gates=W.lasers.filter(l=>l.x>=b.x).slice(0,b.n);b.n=b.gates.length||b.n;}
+ // A boss stretch is the n laser beams at or after its marker (n in the level data counts beams). The meter counts
+ // gates: beams at the same x are one gate, passed once the runner is past its widest beam.
+ for(const b of W.bosses){const gates=[];
+  for(const l of W.lasers.filter(l=>l.x>=b.x).slice(0,b.n)){const o=gates.find(o=>o.x===l.x);if(o)o.end=Math.max(o.end,l.x+l.w);else gates.push({x:l.x,end:l.x+l.w});}
+  b.gates=gates;b.n=gates.length||b.n;}
  return W;}
 function fresh(W){return{t:0,dist:0,y:FLOOR,vy:0,dir:1,g:"f",gp:-1,boostT:0,shield:0,invuln:0,sg:W.stars.map(()=>0),hg:W.shields.map(()=>0),
  got:0,shieldTouched:false,dead:"",cleared:false,flips:0,ba:-1,bl:0,bd:0};}
@@ -369,7 +372,7 @@ function step(S,W,dt,flip,ev){
   if(RX<=l.x+l.w+LHIT&&laserPhase(l,t1).fire&&rectGap(RX,y,l.x,l.y0,l.x+l.w,l.y1)<LHIT){hurt(S,"laser",ev);if(S.dead)return;}}
  // Boss stretch: it starts at its marker and counts down as the runner passes its gates.
  for(let i=0;i<W.bosses.length;i++){const b=W.bosses[i];if(S.bd&(1<<i)||RX<b.x)continue;
-  const left=b.n-b.gates.filter(l=>l.x+l.w<RX).length;
+  const left=b.n-b.gates.filter(o=>o.end<RX).length;
   if(S.ba!==i){S.ba=i;S.bl=left;if(ev)ev.push("boss");}else if(left<S.bl){S.bl=left;if(ev)ev.push("gate");}
   if(left<=0){S.bd|=1<<i;S.ba=-1;S.bl=0;if(ev)ev.push("boss-clear");}}
  if(S.dist>=W.length){S.cleared=true;if(ev)ev.push("finish");}
