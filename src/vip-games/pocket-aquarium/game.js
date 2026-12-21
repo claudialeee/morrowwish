@@ -168,13 +168,15 @@ function newRun(mode,index){
 // ---------- simulation ----------
 const wants=(f,type)=>f.sulk<=0&&f.hunger>=0&&f.type===type;
 const sense=f=>f.sp.sense*Math.max(.95,Math.min(1,scale))*(run.rules.shy?.5:1);
-function addPop(x,y,text,bad){const e=document.createElement('span');e.className='pop'+(bad?' bad':'');e.style.left=cap(x,Math.min(W/2,80),Math.max(W/2,W-80))+'px';e.style.top=y+'px';e.textContent=text;tank.appendChild(e);setTimeout(()=>e.remove(),900);}
+function addPop(x,y,text,bad){const e=document.createElement('span');e.className='pop'+(bad?' bad':'');e.style.top=y+'px';e.textContent=text;tank.appendChild(e);
+ // Keep the whole label inside the tank, whatever its length in either language.
+ const hw=e.offsetWidth/2+8;e.style.left=cap(x,Math.min(W/2,hw),Math.max(W/2,W-hw))+'px';setTimeout(()=>e.remove(),900);}
 const mult=()=>Math.min(5,1+Math.floor(run.streak/3));
 function breakCombo(){run.streak=0;run.combo=0;}
 function drop(x,y){
  if(state!=='playing'||!run||run.ended)return;
- if(run.stock<=0){run.ranDry=true;addPop(x,y,L().emptyPop,true);sfx('aq_empty');return;}
- run.stock--;if(run.stock<=0)run.ranDry=true;run.pellets.push({x,y:Math.max(y,12),vx:0,vy:20,type:choice,r:5});
+ if(run.stock<=0){run.dryAt=run.t;addPop(x,y,L().emptyPop,true);sfx('aq_empty');return;}
+ run.stock--;if(run.stock<=0)run.dryAt=run.t;run.pellets.push({x,y:Math.max(y,12),vx:0,vy:20,type:choice,r:5});
  sfx('aq_drop',choice);metric('feed_drop',{food:choice});
 }
 function feed(f,p){
@@ -216,7 +218,7 @@ function update(dt){
   else{
    f.hunger+=dt*murky*openRamp;
    if(!f.warned&&f.hunger>=f.sp.peck){f.warned=true;addPop(f.x,f.y-f.size-12,tr(L().hungryFood,{f:L().foods[f.type]}),true);sfx('aq_warn');}
-   if(f.hunger>=f.sp.peck+f.sp.starve){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-1);r.sulks++;breakCombo();addPop(f.x,f.y-20,L().sulk,true);sfx('aq_sulk');}
+   if(f.hunger>=f.sp.peck+f.sp.starve){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-1);r.sulks++;if(r.stock<=0||r.t-(r.dryAt??-99)<4)r.drySulks=(r.drySulks||0)+1;breakCombo();addPop(f.x,f.y-20,L().sulk,true);sfx('aq_sulk');}
   }
   let target=null,near=Infinity;
   for(const p of r.pellets){if(!wants(f,p.type))continue;const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<sense(f)&&d<near){near=d;target=p;}}
@@ -370,7 +372,7 @@ const resultScreen={render(){
   h('div',{class:'stats'},h('div',{},h('small',{},l.resScore),h('b',{},r.score)),h('div',{},h('small',{},l.resFed),h('b',{},r.mode==='open'?r.fed:r.fed+'/'+r.goal)),h('div',{},h('small',{},l.resCombo),h('b',{},'×'+r.maxCombo))),
   r.newBest?h('p',{class:'small'},l.newBest):null,
   checks.length?h('ul',{class:'checks'},...checks.map(([t,ok])=>h('li',{class:ok?'done':''},h('span',{class:'mark','aria-hidden':'true'},ok?'✓':'○'),h('span',{},t)))):null,
-  r.reason!=='time'||failed?h('p',{},r.ranDry&&r.reason==='hearts'?l.failHintFood:l.failHint):null,
+  r.reason!=='time'||failed?h('p',{},r.drySulks>0&&r.reason==='hearts'?l.failHintFood:l.failHint):null,
   r.festival&&r.stars===3?h('p',{},l.festivalText):last&&r.stars>0?h('p',{},l.journeyText):null));
 }};
 function runTitle(r=run){const l=L();if(!r)return'';if(r.mode==='open')return l.open+' · '+l.places[r.place];if(r.mode==='daily')return l.daily+' · '+l.places[r.place];return tr(l.day,{d:r.index+1})+' · '+l.places[DAYS[r.index].place];}
@@ -393,7 +395,7 @@ function end(reason){
  const goal=r.cfg.goal,c1=reason==='time'&&r.fed>=goal,c2=c1&&r.water>=70;
  const thirdOk={nosulk:r.sulks===0,quick6:r.quick>=6,combo5:r.maxCombo>=5,water90:r.water>=90,nowaste:r.wasted===0}[r.cfg.third];
  const c3=c1&&!!thirdOk,st=r.mode==='open'?0:(c1?1:0)+(c2?1:0)+(c3?1:0);
- const ctxBest=r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0;r.newBest=r.score>ctxBest;
+ const ctxBest=r.mode==='day'?fin(save.days[r.index+1]?.best):r.mode==='open'?fin(save.open):save.daily?.date===r.cfg.daily?fin(save.daily.best):0;r.newBest=r.score>ctxBest&&!(r.mode==='day'&&st===0);
  if(r.mode==='day'){const prev=fin(save.days[r.index+1]?.best);save.days[r.index+1]={stars:Math.max(dayStars(r.index),st),best:Math.max(prev,r.score)};}
  if(r.mode==='open')save.open=Math.max(save.open||0,r.score);
  if(r.mode==='daily'){if(save.daily?.date!==r.cfg.daily)save.daily={date:r.cfg.daily,best:0};save.daily.best=Math.max(save.daily.best,r.score);}
@@ -402,7 +404,7 @@ function end(reason){
  // Same event names, keys and value sets as the public trial's game_complete.
  const ending=r.mode!=='day'?'calm':st===0?'rest':r.cfg.festival&&st===3?'festival':st>=2?'clear':'friends';
  const grade=r.mode==='open'?(r.score>=1500?'S':r.score>=800?'A':r.score>=300?'B':'C'):['D','B','A','S'][st];
- result={ranDry:!!r.ranDry,mode:r.mode,index:r.index,place:r.place,stars:st,c1,c2,c3,goal,third:r.cfg.third,score:r.score,fed:r.fed,maxCombo:r.maxCombo,reason,newBest:r.newBest,festival:!!r.cfg.festival,ending};
+ result={drySulks:r.drySulks||0,mode:r.mode,index:r.index,place:r.place,stars:st,c1,c2,c3,goal,third:r.cfg.third,score:r.score,fed:r.fed,maxCombo:r.maxCombo,reason,newBest:r.newBest,festival:!!r.cfg.festival,ending};
  metric('game_complete',{score:r.score,best,grade,fed:r.fed,maxCombo:r.maxCombo,quality:Math.round(r.water),duration:Math.round(r.t),reason:reason==='water'?'dirty':'time',ending});
  sfx(st>0||r.mode!=='day'&&reason==='time'?'aq_clear':'aq_fail',st);
  hud();show(resultScreen);
