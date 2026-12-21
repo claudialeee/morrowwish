@@ -161,6 +161,54 @@ try{
  }
  // ---- end feature: feast ----
  // ---- feature: specials ----
+ {const SV={v:1,days:{},open:0,daily:{date:'',best:0},met:[],shells:0,x:{}};for(let i=1;i<=6;i++)SV.days[i]={stars:1,best:0};
+  const sp=(page,fn,...a)=>page.evaluate(([fn,a])=>{const s=window.__PA_FEAT__?.specials;return s&&s[fn]?s[fn](...a):null;},[fn,a]);
+  const startAt=async(page,d)=>{await page.locator("#overlay .day").nth(d-1).click();await page.waitForTimeout(200);};
+  // Tap just ahead of fish i with its food until want(peek) is true or tries run out.
+  async function tapFish(page,i,want,tries=14){
+   for(let n=0;n<tries;n++){const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());if(!p||p.state!=="playing")return false;if(want(p))return true;
+    const f=p.fish[i];if(p.choice!==f.want)await page.click(`.food[data-food="${f.want}"]`);
+    const box=await page.locator("#sea").boundingBox();
+    await page.mouse.click(box.x+Math.max(10,Math.min(p.W-10,f.x+Math.sign(f.vx||1)*18)),box.y+Math.max(10,f.y-22));await page.waitForTimeout(550);}
+   return want(await page.evaluate(()=>window.__PA_DEBUG__.peek()));}
+  // Day 1: no specials at all, and no Treat even after the Treat clock would have run.
+  {const {ctx,page,errors}=await newPage({query:"&pa_speed=8"});await page.click("#start");await page.waitForTimeout(3500);
+   const l=await sp(page,"list");const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());
+   check("specials: Day 1 has no special fish and no Treat",Array.isArray(l)&&l.length>0&&l.every(f=>!f.big&&!f.sleepy&&!f.treat)&&p.ext.specials?.treats===0&&!errors.length,JSON.stringify(l)+" treats="+p.ext.specials?.treats);
+   await ctx.close();}
+  // Day 3: one Big eater, drawn bigger, needs two pellets, and its feed pays 3x points and +3 shells.
+  let roll1=null;
+  {const {ctx,page,errors,peek}=await newPage({save:SV,query:"&pa_speed=2"});await startAt(page,3);
+   const l=await sp(page,"list")||[];const bi=l.findIndex(f=>f.big);const p0=await peek();roll1=p0?.ext?.specials?{big:p0.ext.specials.big,size:p0.fish[bi]?.size}:null;
+   check("specials: Day 3 has exactly one Big eater, bigger than the rest",bi>=0&&l.filter(f=>f.big).length===1&&p0.fish[bi].size>=38&&p0.fish.every((f,i)=>i===bi||f.size<34),"big="+bi+" sizes="+p0?.fish.map(f=>Math.round(f.size)));
+   let one=false,two=false,last=null,dShells=0;
+   if(bi>=0){await sp(page,"hungry",bi);
+    one=await tapFish(page,bi,p=>p.ext.specials.bites===1);
+    const p1=await peek();const stillHungry=p1.fish[bi].hunger>=0;
+    check("specials: the Big eater's first pellet leaves it hungry (×1 left)",one&&stillHungry,"bites="+p1.ext.specials.bites+" hunger="+p1.fish[bi].hunger.toFixed(2));
+    const sh=p1.shells;two=await tapFish(page,bi,p=>p.ext.specials.last?.kind==="big");const p2=await peek();last=p2.ext.specials.last;dShells=p2.shells-sh;}
+   check("specials: the second pellet completes the Big eater feed for 3x points and +3 shells",two&&last&&last.bonus===2*last.pts&&last.shells===3&&dShells>=4&&!errors.length,JSON.stringify(last)+" dShells="+dShells);
+   await ctx.close();}
+  // The same day rolls the same specials every time.
+  {const {ctx,page}=await newPage({save:SV,query:"&pa_speed=2"});await startAt(page,3);const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());
+   const l=await sp(page,"list")||[];const bi=l.findIndex(f=>f.big);
+   check("specials: Day 3 rolls the same Big eater twice",roll1&&p.ext.specials&&p.ext.specials.big===roll1.big&&Math.abs(p.fish[bi].size-roll1.size)<1e-9,JSON.stringify(roll1)+" vs big="+p.ext.specials?.big);
+   await ctx.close();}
+  // Day 2: a Treat fed in time pays 3x points and +5 shells.
+  {const {ctx,page,errors,peek}=await newPage({save:SV});await startAt(page,2);await page.waitForTimeout(600);
+   let last=null,dShells=0;
+   for(let a=0;a<4&&last?.kind!=="treat";a++){const i=await sp(page,"treat");if(i==null||i<0){await page.waitForTimeout(800);continue;}
+    const sh=(await peek()).shells;const ok=await tapFish(page,i,p=>p.ext.specials.last?.kind==="treat",8);const p=await peek();if(ok){last=p.ext.specials.last;dShells=p.shells-sh;}}
+   check("specials: a Treat fed within 4 s pays 3x points and +5 shells",last&&last.bonus===2*last.pts&&last.shells===5&&dShells>=6&&!errors.length,JSON.stringify(last)+" dShells="+dShells);
+   await ctx.close();}
+  // Day 7: a Sleepy fish never sulks, even when it is left hungry far past the sulk point; it dozes off instead.
+  {const {ctx,page,errors,peek}=await newPage({save:SV,query:"&pa_speed=4"});await startAt(page,7);
+   const l=await sp(page,"list")||[];const si=l.findIndex(f=>f.sleepy);let sulked=false,dozed=false;
+   if(si>=0){await sp(page,"hungry",si,30);for(let n=0;n<12;n++){const p=await peek();if(p.fish[si].sulk>0)sulked=true;if(p.fish[si].hunger<0)dozed=true;await page.waitForTimeout(250);}}
+   const p=await peek();
+   check("specials: Day 7 has a Sleepy fish that never sulks and dozes off instead",si>=0&&l.filter(f=>f.sleepy).length===1&&!sulked&&dozed&&p.fish[si].sulk<=0&&!errors.length,"sleepy="+si+" sulked="+sulked+" dozed="+dozed);
+   await ctx.close();}
+ }
  // ---- end feature: specials ----
  // ---- feature: tide ----
  // ---- end feature: tide ----

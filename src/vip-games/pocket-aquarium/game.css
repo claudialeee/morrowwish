@@ -116,6 +116,8 @@ main{max-width:1080px;margin:auto;padding:0 max(10px,env(safe-area-inset-right))
 .feast-word{display:none}.food.feast-ready .food-label{display:none}.food.feast-ready .feast-word{display:inline;color:#b4532a;white-space:nowrap}.food.feast-armed .feast-word{color:#8a2f6e;text-decoration:underline}
 /* ==== end feature: feast ==== */
 /* ==== feature: specials ==== */
+.specials-title{font-size:13px;margin:10px 0 0;font-weight:900;letter-spacing:.04em}
+.specials-log li{display:block}
 /* ==== end feature: specials ==== */
 /* ==== feature: tide ==== */
 /* ==== end feature: tide ==== */
