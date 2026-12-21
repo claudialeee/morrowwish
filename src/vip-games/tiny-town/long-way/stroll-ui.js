@@ -159,7 +159,7 @@ function tone(freqs,gap,force){const n=performance.now();if(!force&&n-lastTone<9
   freqs.forEach((f,i)=>setTimeout(()=>{try{A.note(f)}catch(_){}},i*(gap||120)))}
 const senseOf=id=>(MOM[id]&&MOM[id].sense)||'sight';
 function sfx(kind){try{G.MorrowwishAudio&&G.MorrowwishAudio.effect&&G.MorrowwishAudio.effect(kind)}catch(_){}}
-function boot(){
+function boot(){loadSlots();
   EMOJI=emojiOk();if(!EMOJI){Object.assign(CUE_GLYPH,TEXT_GLYPH);document.documentElement.classList.add('nz-noemoji')}
   const u=store.read(UKEY);if(isObj(u))U=Object.assign({hints:{},eve:null},u);if(!isObj(U.hints))U.hints={};
   const p=store.read(PKEY);P=validP(p)?p:null;
@@ -285,6 +285,16 @@ const SCENE_URI={};
 function sceneURI(n){if(n in SCENE_URI)return SCENE_URI[n];let u=null;try{const F=G.TownFreedom;if(F&&F.svg&&F.DATA&&F.DATA[n])u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(F.svg(n))}catch(_){u=null}return SCENE_URI[n]=u}
 function placePick(pl){return ID_PICK[pl.id]||null}
 const SLOTS={}; // filled slots map a slot key (see PROMPTS.md) to a file under _shared/art; empty = glyph fallback, no request.
+// Art drop-in: _shared/art/slots.json maps slot keys to files in that folder, e.g. {"place_library":"place-library.webp"}.
+// A listed picture replaces the crop or text mark; one that fails to load is dropped again, so the fallback shows.
+const SLOT_BASE='/tiny-town/_shared/art/',SLOT_KEY=/^(?:(?:place|tile|cue)_[a-z_]+|walker|walker_gaze)$/,SLOT_FILE=/^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)?\.(?:webp|png|jpe?g|svg)$/;
+function loadSlots(){try{if(typeof fetch!=='function')return;fetch(SLOT_BASE+'slots.json?v=nose-27',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j||typeof j!=='object'||Array.isArray(j))return;let n=0;
+  for(const k of Object.keys(j)){const f=j[k];if(SLOT_KEY.test(k)&&typeof f==='string'&&SLOT_FILE.test(f)){SLOTS[k]=SLOT_BASE+f;n++}}
+  if(n)refreshArtNow()}).catch(()=>{})}catch(_){}}
+document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.classList||!im.classList.contains('nz-art'))return;
+  const src=im.getAttribute('src');let gone=false;for(const k of Object.keys(SLOTS))if(SLOTS[k]===src){delete SLOTS[k];gone=true}if(gone)refreshArtNow()},true);
+function refreshArtNow(){fogKey='';if(el.tiles){renderTiles(true);if(el.walkerFig)el.walkerFig.dataset.k='';walkerArt();renderCues()}}
 // slot keys: place_<group>, tile_<terrain>, cue_<sense>, walker, walker_gaze. A filled slot wins over a scene crop.
 const PLACE_SLOT_ID={lighthouse:'lighthouse',windmill:'windmill',mill:'mill',isle_chapel:'chapel',seal_rocks:'seals'};
 const placeSlot=pl=>SLOTS['place_'+pl.id]||SLOTS['place_'+(PLACE_SLOT_ID[pl.id]||pl.kind)]||null;
@@ -864,6 +874,6 @@ try{boot()}catch(_){P=null;S=null;view='title'}
 render();
 return {render,get state(){return S},get progress(){return P},get map(){return map},get view(){return view},get modal(){return modal&&modal.type},get tile(){return tile},get cam(){return {x:camX,y:camY}},get hint(){return hintNow},cues:()=>cueList.slice(),topCue:()=>topCue(),persist,
   // art slots (PROMPTS.md): fill one with a file path; tests use it to prove every slot is wired
-  slots:SLOTS,refreshArt(){fogKey='';if(el.tiles){renderTiles(true);if(el.walkerFig)el.walkerFig.dataset.k='';walkerArt();renderCues()}}};
+  slots:SLOTS,refreshArt:refreshArtNow};
 })();
 (typeof window!=="undefined"?window:globalThis).LongWayStrollUI=LongWayStrollUIApi;
