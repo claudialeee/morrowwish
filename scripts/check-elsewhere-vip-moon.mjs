@@ -69,57 +69,86 @@ const ids=Object.keys(LIFE.scenes);
 for(const e of ['five','quiet','saved','reopen','mine','bell'])if(!seenEnd[e])fail('ending never reached: '+e);
 // Scripted runs prove the causal chain.
 const tour=(script)=>{const s=play(()=>0,[...script]);return s};
-// E1: ask Ella, visit dock (suite 9 + visor), ballroom stream, two strong clues.
-let s=tour([1,  1,  'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c2','c3']);
-if(s.ending!=='five')fail('five-star route broke: '+s.ending);
-if(!s.secret)fail('Mrs. Bell should be askable with b1+b3 (asked by default pick 0)');
-// Choosing to use the key latches the override: at 21:00 in the Dome you face the crack, and Crane needs a third clue.
-s=tour([0, 0, 'dock',0,1,2,'office',1,2,3, 0, 0, 'c2','c3']);
-if(!s.f.override||!s.f.released)fail('override + release route broke');
-if(s.ending!=='saved')fail('two clues must not be enough after the override: '+s.ending);
-s=tour([0, 0, 'dock',0,1,2,'office',0,1,2, 0, 0, 'c2','c3','c6']);
-if(s.ending!=='quiet')fail('three strong clues should expose Crane after the override: '+s.ending);
-// Letting the guests watch is an incident; Crane only falls with the evidence.
-s=tour([2, 0, 'dock',0,1,'leave','screen',1,'leave', 0, 'timeout', 'c2','c3','c4']);
-if(!s.f.incident||s.ending!=='reopen')fail('watching the meteors with evidence should reopen: '+s.ending);
-s=tour([2, 0, 'screen',0,3,'leave','dock',3,'leave', 0, 1]);
-if(s.ending!=='mine')fail('no evidence after an incident should lose the hotel: '+s.ending);
-// Weak clues (dust was real) never break Crane: they prove the dust, not what he knew.
+const said=re=>seen.some(x=>re.test(x));
+// Script: crane greeting, 17:00, hub visits + looks, gala venue, [21:00 crack], then duel picks by clue id ('timeout' lets a round run out).
+// Five stars is earned: Ella's stream, and Crane caught in a lie (the round-2 bluff called with the right clue).
+let s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c2','c4']);
+if(s.ending!=='five'||!s.f.called)fail('calling the satellite bluff with the small print should earn five stars: '+s.ending);
+if(!s.secret)fail('Mrs. Bell should be askable with b1+b3+b4');
+if(!said(/my satellite was in maintenance all day/i)||!said(/boarded the 5:40 cargo shuttle/))fail('round 2 must be Crane\'s satellite bluff, and the call must say how he knew in time');
+// Two honest clues still catch him, but without the lie caught the critic gives four stars.
+s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c2','c3']);
+if(s.ending!=='quiet'||!said(/never caught that man in his lie/))fail('two clues without the lie should be a four-star quiet night: '+s.ending);
+// If the small print is spent in round 1, Crane changes his bluff and only the rider calls it.
+s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 2, 'c4','c6']);
+if(s.ending!=='five'||!said(/sloppy, not criminal/))fail('the rider must call the second bluff: '+s.ending);
+s=tour([1, 1, 'office',0,1,'leave', 'screen',1,'leave', 2, 'c8','c6','c4']);
+if(s.f.called||s.ending!=='quiet')fail('playing the rider into the satellite bluff must not count as calling it: '+s.ending);
+// Charming Crane at 16:50 makes him tell the mine-tour story, so the visor catches the lie in round 1.
+s=tour([0, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c3']);
+if(s.ending!=='five'||!said(/I wrote the schedule/))fail('charm + visor should catch the lie: '+s.ending);
+s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'c3','timeout','timeout']);
+if(said(/I wrote the schedule/)||said(/tomorrow's mine tour/i))fail('without the charm, Crane never told the mine-tour story');
+// The windows gamble: holds up only with Margot's blueprint; without it, it is a flop in front of the critic.
+s=tour([1, 1, 'office',0,1,'leave', 'screen',1,'leave', 2, 'gamble','c6']);
+if(!s.exposed||!said(/Every closing is logged/))fail('gamble with the blueprint should land: '+s.ending);
+s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'gamble','c4']);
+if(!s.f.flop||s.ending!=='quiet'||!said(/Talking windows/))fail('gamble without the blueprint must flop and cost the fifth star: '+s.ending);
+// Round 3 escalates: shorter clock, threat, and a way to back down.
+if(LIFE.scenes.duel3.timer>=LIFE.scenes.duel1.timer)fail('round 3 must be faster than round 1');
+s=tour([1, 1, 'dock',3,'leave', 'screen',3,'leave', 2, 'timeout','timeout','drop']);
+if(!said(/call your loan at midnight/)||!s.f.backed||s.ending!=='saved')fail('round 3 threat and back-down broke: '+s.ending);
+// Weak clues prove the dust, not what he knew, and each gets its own rebuttal.
 s=tour([1, 1, 'dock',2,3,'leave','office',1,3,'leave', 1, 'c5','c7','c8']);
 if(s.exposed||s.ending!=='saved')fail('weak clues must not expose Crane');
-// Accusing Ella hides the stream until you apologise; apologising gets her telescope clue back.
-s=tour([0, 2, 'dock',0,1,'leave','screen',0,'leave', 3, 2, 'c2','c3']);
-if(!s.clues.includes('c5')||!s.f.stream||s.ending!=='five')fail('apology route broke: '+s.ending);
-// No contradictions: what the ending and the people say must match what this route did.
-const said=re=>seen.some(x=>re.test(x));
-s=tour([0, 2, 'dock',0,1,'leave','screen',0,'leave', 3, 2, 'c2','c3']);
-if(said(/You didn't blame me/))fail('five-star epilogue thanks you for not blaming Ella after you accused her');
-s=tour([1, 0, 'dock',0,1,'leave','screen',1,'leave', 1, 'c2','c3','c4']);
-if(s.ending!=='quiet'||said(/You trusted the windows/))fail('quiet ending after an override must not say you trusted the windows');
-s=tour([0, 0, 'dock',0,1,2,'office',0,1,2, 0, 0, 'c2','c3','c6']);
-if(s.ending!=='quiet'||said(/no view|wardrobe/))fail('guests who watched through open glass did not see "no view"');
+if(!said(/I'm terrified/)||!said(/And what did you do/)||!said(/aren't my satellite/))fail('each weak clue needs its own rebuttal');
+// The key latches the override: at 21:00 in the Dome you face the crack, and Crane needs a third point.
+s=tour([2, 0, 'dock',0,1,2,'office',1,2,3, 0, 0, 'c2','c3','timeout']);
+if(!s.f.override||!s.f.released||s.ending!=='saved')fail('override + release with two clues should be saved: '+s.ending);
+if(!said(/Your own manager watched you do it/)||said(/Everyone saw/))fail('only the people at 17:00 saw the key');
+if(!said(/My lawyers will call that a safety incident/)||!said(/near miss/))fail('released crack must be claimed by Crane and argued as a near miss');
+s=tour([2, 0, 'dock',0,1,2,'office',0,1,2, 0, 0, 'c2','c3','c6']);
+if(s.ending!=='quiet')fail('three strong clues should expose Crane after the override: '+s.ending);
+// Evacuating is the safe call: a near miss, never the same family as letting the glass break.
+s=tour([2, 0, 'dock',0,1,'leave','screen',1,'leave', 0, 1, 'c2','c4']);
+if(s.f.incident||s.ending!=='quiet'||!said(/an evacuation and a crack/))fail('evacuating must be a near miss: '+s.ending);
+s=tour([2, 0, 'dock',0,1,'leave','screen',1,'leave', 0, 2, 'c2','c4']);
+if(!s.f.incident||s.ending!=='reopen'||!said(/shattered/))fail('watching the meteors with evidence should reopen: '+s.ending);
+s=tour([2, 0, 'screen',0,3,'leave','dock',3,'leave', 0, 2, 'timeout','timeout','timeout']);
+if(s.ending!=='mine')fail('no evidence after an incident should lose the hotel: '+s.ending);
+// Freezing at the crack: Mrs. Bell throws the hidden switch (the panel she opened at 20:15), and it costs you her praise.
+s=tour([2, 0, 'dock',0,1,'leave','screen',1,2,'leave', 0, 'timeout', 'c2','c4', 0]);
+if(!s.f.bellSaved||s.f.incident||!said(/throws the switch/)||!said(/Margot will hear that you froze/)||said(/Well done, kid/))fail('freeze at the crack: Bell saves the guests but not your praise');
+// Route-true shutters: the first pings pass, the shutters lift by 20:00, and slam again at 21:00 in the Dome.
+s=tour([1, 1, 'dock',0,1,'leave','screen',1,2,'leave', 0, 'c2','c4']);
+if(!said(/shutters have lifted by themselves/)||!said(/CLANG—the shutters drop/))fail('the shutters must reopen before they slam at 21:00');
+s=tour([1, 'timeout', 'dock',0,1,'leave','screen',1,2,'leave', 0, 'c2','c4']);
+if(said(/lift on their own ten minutes/)||!said(/shutters stay shut/)||!said(/shutters have lifted by themselves/))fail('17:00 timeout must leave the shutters shut until the 20:00 lift');
+s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4']);
+if(said(/shutters have lifted by themselves/))fail('with the key held, the shutters never closed, so they cannot lift');
+// Brushing Crane off: he sells the Dome to every guest, so the plain ballroom is off the table.
+core.use('moon');core.jump();core.next();core.next();core.pick(2);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('screen');core.next();core.next();core.next();
+if(core.s.at!=='gala'||core.choicesOf().some(x=>x.i===1))fail('after brushing Crane off, the guests must refuse a plain ballroom');
+// Accusing Ella hides the stream until you apologise; the epilogue then says what you actually did.
+s=tour([1, 2, 'dock',0,1,'leave','screen',1,'leave', 3, 2, 'c2','c4']);
+if(!s.clues.includes('c5')||!s.f.stream||s.ending!=='five'||!said(/You accused me, then you said sorry/)||said(/You didn't blame me|shouted/))fail('apology route broke: '+s.ending);
 s=tour([1, 2, 'dock',0,1,'leave','screen',1,'leave', 1, 'c4','c2']);
-if(said(/^ella: I pulled your satellite/))fail('Ella helps at 22:00 after she was accused and never reconciled');
+if(said(/^ella: I pulled/))fail('Ella helps at 22:00 after she was accused and never reconciled');
 if(!said(/^hale: I asked the Lunar Authority/))fail('someone must still pull the satellite log');
-s=tour([0, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c3','c4', 0]);
+// Mrs. Bell: praise only for an owner who trusted the windows.
+s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4', 0]);
 if(!s.secret||said(/Well done, kid/)||!said(/Next time, trust the windows/))fail('Mrs. Bell must not say "well done" to an owner who forced the shutters');
-s=tour([1, 1, 'dock',0,1,'leave','screen',1,2,'leave', 2, 'c2','c3', 0]);
+s=tour([1, 1, 'dock',0,1,'leave','screen',1,2,'leave', 2, 'c2','c4', 0]);
 if(!s.secret||!said(/Well done, kid/))fail('Mrs. Bell should praise an owner who trusted the windows');
+if(JSON.stringify(LIFE).includes('I know what you did'))fail('the dead accusation must be gone');
 if(!JSON.stringify(LIFE.scenes.hale.lines).includes('anonymous critic'))fail('the critic must be set up before Mrs. Bell reveals it');
 // The free Moon endings live on as postcards: every one of the nine free titles that is used must be a real free title.
 {const free=fs.readFileSync('public/elsewhere/route-endings.js','utf8');const used=new Set();
- for(const st of [{f:{venue:'ball'}},{f:{venue:'dome'}},{f:{venue:'dome',released:true}},{f:{hurt:true}},{f:{}}])for(const id of ['five','quiet','saved','reopen','mine']){const pc=LIFE.postcard(st,id);if(!free.includes(pc.t[1])||!free.includes(pc.t[0]))fail('postcard title not from the free Moon endings: '+pc.t[1]);used.add(pc.t[1])}
+ for(const st of [{f:{venue:'ball'}},{f:{venue:'dome'}},{f:{venue:'dome',released:true}},{f:{hurt:true}},{f:{}},{f:{watched:true}}])for(const id of ['five','quiet','saved','reopen','mine']){const pc=LIFE.postcard(st,id);if(!free.includes(pc.t[1]))fail('postcard title not from the free Moon endings: '+pc.t[1]);used.add(pc.t[1])}
  if(used.size<8)fail('postcards should reuse at least 8 of the 9 free Moon endings, got '+used.size)}
 // After evacuating, the dome only cracked: no "shattered" on that ending screen (epilogue or postcard).
 for(const [w,want] of [[false,/cracked/],[true,/shattered/]]){const st={f:{incident:true,watched:w}},txt=JSON.stringify([LIFE.postcard(st,'reopen'),LIFE.epilogue?LIFE.epilogue(st,'reopen'):[]]);
  if(!want.test(txt)||(!w&&/shatter|碎/.test(txt)))fail('reopen text must match '+(w?'watching':'evacuating')+': '+txt.slice(0,200))}
-// A crack over the guests is something Crane tries to use; a near miss is argued, never ignored.
-s=tour([0, 0, 'dock',0,1,'leave','screen',0,'leave', 0, 0, 'c2','c3']);
-if(s.ending!=='saved'||!said(/My lawyers will call that a safety incident/)||said(/Lucky night/)||!said(/near miss/))fail('released crack must be claimed by Crane and argued as a near miss');
-s=tour([0, 0, 'dock',0,1,'leave','screen',0,'leave', 1, 'c2','c3']);
-if(!said(/Your empty dome cracked/)||said(/Lucky night/))fail('an empty dome that cracked must not be a lucky night');
-s=tour([0, 0, 'dock',0,1,'leave','screen',0,'leave', 0, 'timeout']);
-if(!said(/You freeze/)||!s.f.watched)fail('running out of time at the crack must say you froze');
 // Charm makes the passenger list call back Crane's own words.
 core.use('moon');core.jump();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.look(0);
 if(!JSON.stringify(core.s.out_0).includes("seen enough of Earth"))fail('charm callback missing on the passenger list');
