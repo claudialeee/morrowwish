@@ -63,9 +63,17 @@ check('innocent within 0.4 s: slow rise, no +30',()=>{
 check('late: one-time +30 Caught in the act, then fast rise while moving',()=>{
  const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);
  g.test.input.drag(4.9,0.5);g.test.step(.38);assert.equal(s.susp,0,'still in grace at 0.38 s');g.test.step(.04);
- assert.equal(s.jumped,true);assert.ok(s.susp>=30&&s.susp<31.5,'+30 at 0.4 s: '+s.susp.toFixed(2));
+ assert.equal(s.jumped,true);assert.ok(s.susp>=30&&s.susp<32,'+30 at 0.4 s: '+s.susp.toFixed(2));
  assert.ok(s.events.some(e=>e.type==='inTheAct'));g.test.step(.5);assert.ok(s.susp>50&&s.susp<55,'about 45/s after: '+s.susp.toFixed(2));
  g.test.input.release();g.test.input.drag(4.8,0.5);g.test.step(.5);assert.equal(s.events.filter(e=>e.type==='inTheAct').length,1,'the +30 is once per sighting');
+});
+
+check('the 0.4 s counts from the sighting: dashing out of the cone still costs +30; a seen moving cat is stared at',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.drag(4.9,0.5);g.test.step(.1);assert.equal(s.seen,true);
+ const o=s.owner;assert.equal(o.watch,true,'the owner stares');const ang=o.ang;place(g,4.5,1.6);g.test.step(.05);assert.ok(o.ang>ang,'the cone follows the cat');
+ place(g,9.5,6.5);g.test.input.drag(9.5,6.4);s.door={x:-5,y:-5};g.test.step(.1);assert.equal(s.seen,false,'out of view');g.test.step(.3);
+ assert.equal(s.jumped,true,'not innocent within 0.4 s of the sighting: +30 anyway');assert.ok(s.susp>=27,'+30, minus the unseen drain: '+s.susp);
+ g.test.input.release();pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(1);assert.equal(o.watch,false,'an innocent cat is not stared at');
 });
 
 check('suspicion only rises while seen and drains when unseen; boxes hide, walls block the cone',()=>{

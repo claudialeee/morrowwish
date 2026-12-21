@@ -32,11 +32,11 @@ const fur=[["#f5b46d","#ce8952","#fff1cc",0],["#f5eeec","#c5a8a6","#fff",3],["#5
 // Kitchen Caper (classic room 2): four fish, a vase, a hiding box, two sofas and a counter. The owner's chore route and
 // the extra shelf items are new data on that layout. Faces are degrees in world space (0 = +x, 90 = +y).
 const ROOM=1;
-const CHORES=[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:0}];
+const CHORES=[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}];
 const SHELF=[[3,3],[4,3],[6,4]]; // two on the counter (#), one on the sofa arm (S); plus the room's own vase on the floor
 // Tuning (all of it wants a real playtest; see the report).
-const CFG={speed:3.5,catR:.32,ownerSpeed:1.7,cone:70,range:3.2,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:12,riseMove:45,jump:30,drain:8,
- time:75,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[400,1200,2400],near:.75,gravity:9,coach:8};
+const CFG={speed:3.5,catR:.32,ownerSpeed:1.7,hurry:2.4,rearm:.5,track:4,cone:70,range:3.2,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:12,riseMove:45,jump:30,drain:8,
+ time:75,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[600,1800,3200],near:.75,gravity:9,coach:8};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
 en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct:"Caught in the act!",score:"Score",suspicion:"Suspicion",time:"Time",
@@ -229,7 +229,7 @@ function fresh(){
  for(const [x,y] of SHELF)items.push(item(x,y,true));
  const o={...human,ang:CHORES[0].face*DEG,mode:"walk",stop:0,path:[],t:0,phase:0,base:0,noise:null};
  s={room,index:ROOM,scene:SCENES[ROOM],grid,night:false,lightTurns:0,cat:{...cat,vx:0,vy:0},start:{...cat},owner:o,items,fish,boxes,door,
-  susp:0,seen:false,grace:0,jumped:false,bang:-9,combo:1,clean:true,score:0,time:0,started:false,done:false,result:null,
+  susp:0,seen:false,pending:null,unseenT:9,jumped:false,bang:-9,combo:1,clean:true,score:0,time:0,started:false,done:false,result:null,
   noises:[],pops:[],spot:null,broken:0,got:0,walked:0,stepT:0,innocentSince:0,wasInnocent:true,events:[]};
  o.path=bfs(tileOf(o),CHORES[0]);input.drag=null;input.keys.clear();fx=[];
  return s;
@@ -284,9 +284,12 @@ function noise(x,y){s.noises.push({x,y,t:0});const o=s.owner,to=tileOf({x,y});le
  o.mode="investigate";o.noise={x,y};o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];audio("heard");s.events.push({type:"noise",t:s.time,x,y})}
 function stepItems(dt){const g=CFG.gravity;for(const it of s.items){if(it.state!=="fall")continue;it.vz-=g*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.z+=it.vz*dt;it.rot+=it.spin*dt;
  if(it.z<=0){it.z=0;if(it.bounces<1&&Math.abs(it.vz)>1.2){it.bounces++;it.vz=-it.vz*.35;it.vx=(it.land.x-it.x)*2;it.vy=(it.land.y-it.y)*2;it.spin*=.5}else shatter(it)}}}
-function stepOwner(dt){const o=s.owner;o.phase+=dt;
+function stepOwner(dt){const o=s.owner;
+ // Seen moving, the owner stops and stares (the cone follows the cat); acting innocent or slipping out of sight ends it.
+ o.watch=s.seen&&!innocent();if(o.watch){const turn=angDiff(Math.atan2(s.cat.y-o.y,s.cat.x-o.x),o.ang),max=CFG.track*dt;o.ang+=Math.max(-max,Math.min(max,turn));return}
+ o.phase+=dt;
  if(o.mode==="walk"||o.mode==="investigate"){
-  let left=CFG.ownerSpeed*dt;while(left>0&&o.path.length){const n=o.path[0],dx=n.x-o.x,dy=n.y-o.y,d=Math.hypot(dx,dy);
+  let left=(o.mode==="investigate"?CFG.hurry:CFG.ownerSpeed)*dt;while(left>0&&o.path.length){const n=o.path[0],dx=n.x-o.x,dy=n.y-o.y,d=Math.hypot(dx,dy);
    if(d<1e-4){o.path.shift();continue}const want=Math.atan2(dy,dx),turn=angDiff(want,o.ang),max=7*dt;o.ang+=Math.max(-max,Math.min(max,turn));
    const m=Math.min(d,left);o.x+=dx/d*m;o.y+=dy/d*m;left-=m;if(m>=d)o.path.shift()}
   if(!o.path.length){if(o.mode==="walk"){const st=CHORES[o.stop];o.mode="dwell";o.t=st.dwell;o.base=st.face*DEG;o.phase=0}
@@ -300,7 +303,7 @@ function landmark(p){let best=null,bd=1.6;const consider=(x,y,key)=>{const d=Mat
  for(const it of s.items)consider(it.x,it.y,it.state==="broken"?"brokenVase":"vase");for(const f of s.fish)if(!f.taken)consider(f.x,f.y,"fishN");
  for(const b of s.boxes)consider(b.x+.5,b.y+.5,"box");consider(s.door.x+.5,s.door.y+.5,"door");
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(s.grid[y][x]==="S")consider(x+.5,y+.5,"sofa");if(s.grid[y][x]==="#")consider(x+.5,y+.5,"counter")}return best}
-function spotted(){s.combo=1;s.clean=false;s.bang=s.time;s.grace=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};audio("spotted");s.events.push({type:"spotted",t:s.time})}
+function spotted(){s.combo=1;s.clean=false;s.bang=s.time;s.pending=0;s.jumped=false;s.spot={t:s.time,place:landmark(s.cat),moving:!innocent()};audio("spotted");s.events.push({type:"spotted",t:s.time})}
 function update(dt){if(!s||s.done)return;
  for(const n of s.noises)n.t+=dt;s.noises=s.noises.filter(n=>n.t<1);for(const p of s.pops)p.t+=dt;s.pops=s.pops.filter(p=>p.t<1.1);
  if(!s.started)return;
@@ -315,9 +318,12 @@ function update(dt){if(!s||s.done)return;
  for(const f of s.fish){if(f.taken||Math.hypot(f.x-s.cat.x,f.y-s.cat.y)>=CFG.catR+.3)continue;f.taken=true;const pts=CFG.fish*s.combo;s.score+=pts;s.got++;action();
   addPop(f.x,f.y,"+"+pts);audio("fish");throwStars({x:f.x-.5,y:f.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"fish",t:s.time,points:pts})}
  stepItems(dt);stepOwner(dt);
- // Suspicion: only while seen. Innocent rises slowly; not innocent gets 0.4 s of grace, then +30 once and a fast rise.
- const seen=sees();if(seen&&!s.seen)spotted();s.seen=seen;
- if(seen){if(sit){s.susp+=CFG.riseSit*dt;if(!s.wasInnocent)audio("meow")}else{s.grace+=dt;if(s.grace>=CFG.grace){if(!s.jumped){s.jumped=true;s.susp+=CFG.jump;addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time})}s.susp+=CFG.riseMove*dt}}}
+ // Suspicion: only while seen. A sighting (seen again after 0.5 s out of view) resets the combo and gives 0.4 s to act
+ // innocent; still not innocent then, even if already out of the cone, costs a one-time +30. Seen and innocent rises
+ // slowly; seen and moving (after that 0.4 s) rises fast; unseen drains.
+ const seen=sees();if(seen&&!s.seen&&s.unseenT>CFG.rearm)spotted();s.unseenT=seen?0:s.unseenT+dt;s.seen=seen;
+ if(s.pending!==null){if(sit)s.pending=null;else{s.pending+=dt;if(s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.susp+=CFG.jump;addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time})}}}
+ if(seen){if(sit){s.susp+=CFG.riseSit*dt;if(!s.wasInnocent)audio("meow")}else if(s.pending===null)s.susp+=CFG.riseMove*dt}
  else s.susp=Math.max(0,s.susp-CFG.drain*dt);
  s.wasInnocent=sit;if(seen&&s.spot)s.spot.moving=!sit;
  if(s.susp>=100){s.susp=100;finish("caught");return}
