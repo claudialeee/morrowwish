@@ -307,7 +307,7 @@ function onMetric(name,data){
  case 'game_over':case 'town_completed-lose':effect('end_fail');break;
  case 'feed_success':effect('feed');break;
  case 'combo':case 'town_first-club':effect('combo');break;
- case 'run_end':effect(Number(data?.won)===0?'end_fail':'complete');break;
+ case 'run_end':if(route!=='parcel-panic')effect(Number(data?.won)===0?'end_fail':'complete');break; // Parcel Panic plays its own end cue
  case 'game_retry':case 'town_retry-click':effect('retry');break;
  case 'town_first-place-quick':case 'town_first-upgrade':effect('build');break;
  default:break;
