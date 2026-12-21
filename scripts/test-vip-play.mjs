@@ -109,6 +109,8 @@ const PLAY={
   async "flip-dash"(page,touch){return arcade(page,touch,"flip-dash");},
   async "parcel-panic"(page,touch){return arcade(page,touch,"parcel-panic");},
   async "pocket-aquarium"(page,touch){
+    // The VIP boots into the Grow & Show map; its Classic journey button opens the classic map this check plays.
+    if(await page.locator("#classicBtn").count())await tap(page,page.locator("#classicBtn"),touch);
     await tap(page,page.locator("#start"),touch);
     const end=Date.now()+150000;
     while(Date.now()<end&&await page.locator("#overlay").isHidden()){
@@ -125,6 +127,7 @@ const PLAY={
     const save=await page.evaluate(()=>JSON.parse(localStorage.getItem("mw:pocket-aquarium:journey-v1")||"null"));
     const met=save?.met?.length||0;
     return {saveKey:"mw:pocket-aquarium:journey-v1",progress:{day1:save?.days?.[1],met},async restored(p){
+      if(await p.locator("#classicBtn").count())await tap(p,p.locator("#classicBtn"),touch);
       await tap(p,p.locator("#logBtn"),touch);
       return !!save?.days?.[1]&&met>=2&&await p.locator(".codex > div:not(.unknown)").count()===met;}};
   }
