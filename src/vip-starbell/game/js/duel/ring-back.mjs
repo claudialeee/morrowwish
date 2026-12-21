@@ -289,7 +289,7 @@ export function isSetupOpen(){return!!current?.handle?.setupOpen;}
 
 async function loadAudio(){
  if(audio)return audio;
- try{audio=await import("../resonance/echo-audio.mjs?v=vip-story-6");}catch{audio={chime(){},chord(){},unlockEcho(){}};}
+ try{audio=await import("../resonance/echo-audio.mjs?v=vip-story-7");}catch{audio={chime(){},chord(){},unlockEcho(){}};}
  return audio;
 }
 function ring(rail,{fake=false,cracked=false,volume=.8}={}){
@@ -301,7 +301,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-3",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-4",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
