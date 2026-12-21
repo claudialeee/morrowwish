@@ -72,7 +72,8 @@ const T={
   savouring:{en:'Savouring',zh:'正在品味'},stayStill:{en:'stay still · hold Sit and gaze to linger',zh:'别走开 · 按住“坐下看看”慢慢品'},
   caught:{en:'{m}: yours',zh:'{m}：收下了'},
   quiet:{en:'Quiet for now. Wander, or sit and gaze.',zh:'这会儿很安静。随便走走，或者坐下看看。'},
-  homeCue:{en:'🏮 The lanterns are lit: home is {a} {n}',zh:'🏮 灯笼亮了：家在 {a} {n}'},
+  homeCue:{en:'🏮 Lanterns lit: home is {a} {n} · out in {m} min',zh:'🏮 灯笼亮着：家在 {a} {n} · 还剩 {m} 分钟'},
+  tDusk:{en:'🌇 Sunset in an hour. Home is {a} {n}.',zh:'🌇 再过一小时就日落了。家在 {a} {n}。'},
   homeCueOut:{en:'🌙 Lanterns out. Home is {a} {n}, slow going',zh:'🌙 灯笼灭了。家在 {a} {n}，走得慢'},
   tiles:{en:'{n} tiles',zh:'{n} 格'},tile1:{en:'1 tile',zh:'1 格'},
   // hints
@@ -438,7 +439,7 @@ function renderCueLine(){
     lineSteer=hc?(CUE_GLYPH[hc.sense]||'')+' '+t(hc.phase==='coming'?'steerSoon':'steerHere'):tc?(CUE_GLYPH[tc.sense]||'')+' '+(ARROW[tc.dir]||'')+' '+(tc.dist===1?t('tile1'):fmt('tiles',{n:tc.dist})):'';
     html='<span class="nz-cue-g">★</span><span class="nz-cue-t"><b>'+esc(fmt('caught',{m:mName(lastCaught.id)}))+'</b></span>';}
   else if(v.t>=sunset&&!isHome()){const d=Math.abs(map.home.x-pos.x)+Math.abs(map.home.y-pos.y);const a=ARROW[dir8(pos,map.home)]||'';lineSteer='🏠 '+a+' '+(d===1?t('tile1'):fmt('tiles',{n:d}));
-    html='<span class="nz-cue-t"><b>'+esc(fmt(v.t>=sunset+90?'homeCueOut':'homeCue',{a,n:d===1?t('tile1'):fmt('tiles',{n:d})}))+'</b></span>';}
+    const out=sunset+(ST.LANTERN_MIN||90);html='<span class="nz-cue-t"><b>'+esc(fmt(v.t>=out?'homeCueOut':'homeCue',{a,n:d===1?t('tile1'):fmt('tiles',{n:d}),m:Math.max(1,Math.ceil(out-v.t))}))+'</b></span>';}
   else{
     const here=cueList.find(c=>c.x===pos.x&&c.y===pos.y);
     // the toast chip still steers when the next moment is on this very tile: it says so instead of an arrow
@@ -623,6 +624,14 @@ function noteWalk(){if(hintNow===1&&walkSteps>=2)doneHint(1)}
 function noteGaze(){}
 
 /* ---------- game loop ---------- */
+// Appeal (feel): the way home is a small race. An hour before sunset you hear how far home is; while the lanterns
+// are lit and you are out, the clock turns warm and a soft lantern tick quickens as they burn down.
+let lastTick=0;
+function duskBeat(now){const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
+  if(!S.duskWarned&&v.t>=ss-60&&v.t<ss&&away&&pos){S.duskWarned=true;const d=Math.abs(map.home.x-pos.x)+Math.abs(map.home.y-pos.y);
+    toast(fmt('tDusk',{a:ARROW[dir8(pos,map.home)]||'',n:d===1?t('tile1'):fmt('tiles',{n:d})}),'sunset')}
+  const lit=v.t>=ss&&v.t<out&&away&&!S.lanternHome;const ck=document.querySelector('.nz-clock');if(ck)ck.classList.toggle('hurry',lit);
+  if(lit){const m=out-v.t,gap=Math.max(450,Math.min(1600,m/90*1600));if(now-lastTick>gap){lastTick=now;try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(m<20?987.77:880)}catch(_){}}}}
 function loop(now){
   raf=0;
   const dt=lastFrame?Math.min(250,Math.max(0,now-lastFrame)):16;lastFrame=now;
@@ -630,7 +639,7 @@ function loop(now){
     let evs=[];try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
-      frameView(dt);updateHUD();
+      frameView(dt);updateHUD();duskBeat(now);
       cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
       if(hintNow===3&&now-hintSince>14000)doneHint(3);
     }
