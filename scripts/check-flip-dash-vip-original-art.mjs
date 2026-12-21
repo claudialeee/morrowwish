@@ -47,7 +47,7 @@ const PINNED={
  'vip-daily.js':'5ecf2f4d83e6 e0c016d822b8',
  'vip-perks.js':'5ecf2f4d83e6 f30b73db0ccf',
  'vip-missions.js':'5ecf2f4d83e6 b657dcfe8cca',
- 'vip-dash.js':'5ecf2f4d83e6 6e512de328bc',
+ 'vip-dash.js':'5ecf2f4d83e6 6e3e5df0d189 ac90eb28df75 dd6c7c1e26b1 5d7654708abc a2d368083728 dbf03af41e30 9c8321d7df09 a18c5b8c5df0 dbd47a3a71d5 21fd093cc9fb 74154deaa81b 7cf23ef329f3 ac945d7706e4 83c5086e5735 40fa47dd7365 49ceca91673a d10b36aa74a5 41b805ea7ac0 7f7f04317c77 18675399b28d 74ba4c1dcb5a b97e2d7c3c10 9cc3a5c22b3d 40fa47dd7365 db1175c1415e d10b36aa74a5 30439b7c25ab d10b36aa74a5 d528e5760e31 3ec370650778 ee54e6886446 23c7217f7ba1 fd01224d32c7 d10b36aa74a5 9d8b2b5670d1 fa209ec66631 783994e77220 93a80b213dfe 0c049cf1444b 5c75f9e5157c d05bf02742c0 545d092eeb79 f6140bb72ec4 d10b36aa74a5 9d8b2b5670d1 9dabeb4ecd14 e13575a1968e fe0edddc4ad3 af2500d8e205 a0bdcb8ea596 3d59c32017aa d10b36aa74a5 41b805ea7ac0 be4c287924a9 6119f71fca34 38f34a991842 d10b36aa74a5 9d8b2b5670d1 e9405723265b d10b36aa74a5 b5b4ba3b65a4',
  'vip-meta.js':'5ecf2f4d83e6 98a375899dac d3c95ca44aeb 90c0f1e63c86 dbf03af41e30 0a05d47a1948 bb040b5c8618 04187afad87d 7aa537bd29e8 d10b36aa74a5 1053442fc99c d10b36aa74a5 41b805ea7ac0 d10b36aa74a5 2394c47e4d62 f002a4d33eb5 d10b36aa74a5 41b805ea7ac0 d10b36aa74a5 d10b36aa74a5 41b805ea7ac0 4b74889712c3 d3e07f5e9358 15bf132c4958 07cff84bf545 d10b36aa74a5 0cd3cc45ad4e 216027855ae0 41b805ea7ac0 4de4d9ca2533 7dc51a694f29 94bfb9b9674c 04187afad87d 9734a340fdd7 d10b36aa74a5 2394c47e4d62 d10b36aa74a5 d10b36aa74a5 d03502c43d74 3fd0a43a1682 08e76a3dc2e5 d10b36aa74a5 d03502c43d74 931916314f4e 07c7ed752cdf 04187afad87d a08a10cb8e4f d10b36aa74a5 2394c47e4d62 4f3e62bedaf8 d10b36aa74a5 d10b36aa74a5 d10b36aa74a5 d03502c43d74 f9c093308a6a d89504ce0ec8 36b7299ea829 83441fcf185d d10b36aa74a5 d03502c43d74 d589c5b1043e e83b4401ef12 d10b36aa74a5 41b805ea7ac0 12d2775eb1eb 04187afad87d c588f869847f d10b36aa74a5 9d8b2b5670d1 d10b36aa74a5 2394c47e4d62 3e9bbfccb1c3 d10b36aa74a5 d10b36aa74a5 428f86c885a3 d10b36aa74a5 d03502c43d74 d66d5bcfe753 a83ee74af7c5 0326b5f13572 335dbacff74d e8a4d0d6ec99 26758c1985a8 457d7da938c8 54b15b313fa0 9d8b2b5670d1 d10b36aa74a5 d03502c43d74 1f55f21443b8 ae1f2c4bdc42 d3a20f368a06 f4200a5631d1 da9b8b829eff 15afb89b3efd 98282146f977 8a2584b74cbe 2e419a525dfb 653bb11d159d 9d776823f44b 2d97d3d68026 0aaaffdd3500 d10b36aa74a5 a849c2bd5061 d10b36aa74a5 d03502c43d74 10add6ae952e d10b36aa74a5 41b805ea7ac0 00cb5e63d924 0164c32359ef 9e80574b32a1 8eba527a86b4 61671055761d 0694dfb00e9e 1e99e325a787 1fec68a70fcc aa2f2bbf0760 c677c2437745 d10b36aa74a5 8082ad4acc05 d4cbe375c9a2 9d8b2b5670d1 d10b36aa74a5 dedaddff7638 302dfdcefe0b ebb07176fcd9 9d8b2b5670d1 0aa79166db4f d6f4ffa2a3d2 5365f45758dd ebb07176fcd9 9d8b2b5670d1 0aaaffdd3500 d10b36aa74a5 9d8b2b5670d1 cdd205c3f6b8 d10b36aa74a5 0c049cf1444b d10b36aa74a5 b5b4ba3b65a4',
  'index.html':'cf54602a641a ea92ecc85e6b 452c7d71821c acda1f9162cf efa7e19b9fcd 41b805ea7ac0 c5f8729da916 7fa4b844132c 41b805ea7ac0 da9e434e52dc 33149ceb7f87 41b805ea7ac0 398c36faa702 2da2d5b850ce 41b805ea7ac0 b5b4ba3b65a4 ad65249a4352 d10b36aa74a5 74f3b58f0002 cdc90dfae8c4 f4b943d658a2 c33d63859cd1 c110b0f44660 80e293592d33 8b40580448f2 6ef5f27ce23c d10b36aa74a5 74a87fcdc9d0 4d7860948bf0 2a1fc478bd5d 38ade0d40be8 61669da8bfbe 6f489b244e75 095dc76e35ac d81551c0625c 1672d8f53db4 d2dcc07012ac 0de2e1207e35 3b1222e7cbe7 dac5e6045f49 16c0e4a7584d 98ad28d4ceb3 98bd5d2446f9 60d63d47193f 80dc7a78b934 1f45818e37ad 3f5ef4ad40cc a30878c15dae 6161847ee096 98ad28d4ceb3 98bd5d2446f9 a30878c15dae d10b36aa74a5 3790f960ce08',
  'audio-dock.js':'4cfb2cd387c3',
@@ -107,7 +107,8 @@ for(const [vf] of pairs){if(!vf.endsWith('.js')||vf===vipGame)continue;const src
  for(const w of f.matchAll(/\btypeof\s+([\w$]+)/g))if(w[1]!=='portrait')fail('VIP Flip Dash factory tests typeof '+w[1]);}
 // Every name (identifier or property) in the VIP factory is one the public factory uses or one of the reviewed #304
 // names below. A new name (constructor, this, Intl, a new canvas property ...) fails until it is reviewed here.
-const VIP_NAMES='hub FDVIP emit data mods warnT laserWarn startSector startShield steadyChain streak laserView map pickups CHAIN_MAX ENTRY FIRE L LANE MIN_GAP Object P PX ROMAN SECTORS SECTOR_LEN SH STEP SW TAU TUTORIAL WARN WEIGHTS __flipDash a addEventListener arc assign at b banner before beginPath blocks bonus broken by cause chain cn cnName color continue cursor cx cy d dead die done double e else en enName end entries events extra f1 f2 fire firing flipAt frac fromSide gap gapOf genSector get globalAlpha grow hint hit hx hy info_ invuln kind l language laser laserHints lasers last left life lineWidth m maxMult missed mult mwFlipRun mx my n name near null over pattern pick pop pops pts pyS r reduce restore risk run running s save seconds sector sectorInfo sectorOf setTimeout shield shields sin single size soaked some splice state status stay stroke strokeStyle sx t tag text top useShield values w warn while xx yy z zig';
+// Dash (gameplay upgrade 1): dash dashT gain charge round dashRate dashNow dashes smash smashes dashing dx dy ds toFixed dashKnown.
+const VIP_NAMES='dash dashT gain charge round dashRate dashNow dashes smash smashes dashing dx dy ds toFixed dashKnown hub FDVIP emit data mods warnT laserWarn startSector startShield steadyChain streak laserView map pickups CHAIN_MAX ENTRY FIRE L LANE MIN_GAP Object P PX ROMAN SECTORS SECTOR_LEN SH STEP SW TAU TUTORIAL WARN WEIGHTS __flipDash a addEventListener arc assign at b banner before beginPath blocks bonus broken by cause chain cn cnName color continue cursor cx cy d dead die done double e else en enName end entries events extra f1 f2 fire firing flipAt frac fromSide gap gapOf genSector get globalAlpha grow hint hit hx hy info_ invuln kind l language laser laserHints lasers last left life lineWidth m maxMult missed mult mwFlipRun mx my n name near null over pattern pick pop pops pts pyS r reduce restore risk run running s save seconds sector sectorInfo sectorOf setTimeout shield shields sin single size soaked some splice state status stay stroke strokeStyle sx t tag text top useShield values w warn while xx yy z zig';
 {const toks=s=>new Set(s.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ').replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g,'""').match(/[A-Za-z_$][\w$]*/g));
  const pub=toks(factoryOf(pubUpSrc)),ok=new Set(VIP_NAMES.split(' '));
  for(const x of toks(factoryOf(vipUpSrc)))if(!pub.has(x)&&!ok.has(x))fail('VIP Flip Dash factory uses the name '+x+', which neither public nor the reviewed #304 code uses');
@@ -202,21 +203,31 @@ const key=c=>JSON.stringify([c.fn,c.args,c.alpha,c.dash,c.state]);
 // PROMPTS.md in the task evidence). Anything VIP-only outside this list is new decoration and fails.
 // Each piece is pinned to where #304 draws it (lane, HUD slot, pickup or player position), with its alpha, and counted.
 const near=(v,list)=>list.some(x=>Math.abs(v-x)<1e-6);
-const TEXT=/^[A-Za-z0-9 \u4e00-\u9fff\u3001-\u3003\u300c\u300d\uff01\uff08\uff09\uff0c\uff1a\uff1f·!?+=\-:.,'()×→「」]+$/;
+const TEXT=/^[A-Za-z0-9 \u4e00-\u9fff\u3001-\u3003\u300c\u300d\uff01\uff08\uff09\uff0c\uff1a\uff1f·!?+=\-:.,'()×→「」%]+$/;
 const hud=P=>({mx:P?488:905,my:P?40:36,sx:P?52:780,hx:P?270:480,hy:P?66:496});
 const laneAt=(P,x,y)=>P?near(x,[145,395]):near(y,[126,410]);
 // #304 text, pinned to its slot (size, colour and position where fixed) and to the words the game writes there:
 // floating pops (at the player), the HUD sector name and multiplier, the teaching hints, the sector banner lines.
 const NAME='(DRIFT|PULSE|LASER GRID|STORM|OVERDRIVE|漂流|脉冲|激光阵|风暴|超载)( [IVX]+| \\d+)?';
 const POPS={'20#fff4b8':/^\+\d+$/,'21#9ff8ff':/^(CLOSE! \+|险过！\+)\d+$/,'18#ffd0dc':/^(LASER DODGED \+|躲过激光 \+)\d+$/,
- '17#ffb2c4':/^(MULTIPLIER -1|倍率 -1)$/,'20#bff2ff':/^(SHIELD READY|护盾就绪|SPARE SHIELD \+\d+|备用护盾 \+\d+)$/,'22#bff2ff':/^(SHIELD SAVED YOU|护盾抵挡！)$/};
+ '17#ffb2c4':/^(MULTIPLIER -1|倍率 -1)$/,'20#bff2ff':/^(SHIELD READY|护盾就绪|SPARE SHIELD \+\d+|备用护盾 \+\d+)$/,'22#bff2ff':/^(SHIELD SAVED YOU|护盾抵挡！)$/,
+ // Dash: the meter filling up, the dash starting, and each block smashed during it (numbered, so no two pops match).
+ '19#ffe38a':/^(DASH READY|冲刺就绪)$/,'24#9ff8ff':/^(DASH!|冲刺！)$/,'21#ffb6c8':/^(SMASH |撞碎 )\d+ · \+\d+$/};
 const HINTS=['TAP TO FLIP · AVOID PINK BLOCKS','点击翻转 · 避开粉色方块','GRAB STARS TO RAISE YOUR MULTIPLIER','收集星星，提升倍率','FLASHING LANE = LASER · SWITCH AWAY','闪烁跑道 = 激光 · 立刻换道'];
+// The Dash teaching line, only while a full meter is waiting (upright: phones hold; sideways also names Shift).
+const DASH_HINTS={true:['DASH READY · HOLD TO SMASH BLOCKS','冲刺就绪 · 长按撞碎方块'],false:['DASH READY · HOLD OR PRESS SHIFT','冲刺就绪 · 长按或按 Shift']};
 const textSlot=(c,P,f)=>{const [x,y,s,size,col]=c.args,h=hud(P),k=size+col,SW=P?540:960;
  // Pops float up from the player: upright at the player's x, sideways at x=285 (PX+60), between the lanes' rails.
  if(POPS[k]){const ok=POPS[k].test(s)&&(P?f.player&&near(x,[f.player[0]])&&y>=669.9&&y<=710.1:x===285&&y>=49.9&&y<=374.1);if(ok){f.pops.push(s+'|'+x);const i=f.livePops.indexOf(s);if(i<0)return false;f.livePops.splice(i,1);}return ok;}
  if(x===h.hx&&y===h.hy)return k===(P?'18':'17')+'#f2eaff'&&new RegExp('^(SECTOR \\d+ · |第 \\d+ 区 · )'+NAME+'$').test(s);
  if(x===h.mx&&y===h.my)return size===26&&['#ffe38a','#9ff8ff','#d8d2f0'].includes(col)&&/^x\d+$/.test(s);
- if(P?(x===270&&y===925):(x===480&&y===268))return k===(P?'17#ffffffcc':'22#ffffffa8')&&HINTS.includes(s);
+ if(P?(x===270&&y===925):(x===480&&y===268))return k===(P?'17#ffffffcc':'22#ffffffa8')&&(HINTS.includes(s)||DASH_HINTS[P].includes(s)&&f.st.dash>=1&&!f.st.dashing);
+ // The Dash meter: one text in its own slot (sideways under the bottom rail at the left, upright under the lanes),
+ // only while running, and reading exactly the state: the seconds left, READY, or the percentage filled.
+ if(P?(x===270&&y===900):(x===120&&y===500)){const z=P?'16':'17',st=f.st;if(!f.running||typeof st.dash!=='number')return false;
+  if(st.dashing)return k===z+'#9ff8ff'&&(s==='DASH '+st.dashT.toFixed(1)+'s'||s==='冲刺 '+st.dashT.toFixed(1)+' 秒');
+  if(st.dash>=1)return k===z+'#ffe38a'&&['DASH READY','冲刺就绪'].includes(s);
+  return k===z+'#d8d2f0'&&(s==='DASH '+Math.floor(st.dash*100)+'%'||s==='冲刺 '+Math.floor(st.dash*100)+'%');}
  if(x!==SW/2||!f.st.banner)return false;
  if(P)return k==='15#ffe38a'&&/^(SECTOR \d+|第 \d+ 区)  ·  (BONUS \+|奖励 \+)\d+$/.test(s)&&y===816||k==='30#ffffff'&&new RegExp('^'+NAME+'$').test(s)&&y===852;
  return k==='20#ffe38a'&&/^(SECTOR \d+|第 \d+ 区)$/.test(s)&&y===236||k==='36#ffffff'&&new RegExp('^'+NAME+'$').test(s)&&y===274||k==='16#cfe9ff'&&/^(BONUS \+|奖励 \+)\d+$/.test(s)&&y===310;};
@@ -252,13 +263,16 @@ const templates={},summary={frames:0,groups:{},lanes:{},known:new Set(),fx:{}};
 // Also draw with running=false (the start and result screens draw the board too), over a short sample.
 // Runs: [reduced motion, running, seconds, draw every n-th tick]. Two English runs draw after every tick (so draw()
 // cannot tell the sandbox from a 60 fps browser by counting), and one long run goes to 600 s, far past the last sector.
-const RUNS=lang=>[[false,true,130,9],[true,true,130,9],[false,false,12,9],...(lang==='en'?[[false,true,40,1],[false,true,600,97]]:[])];
+// The last run per language spends the Dash meter every time it is full (the other runs never dash, as a player who
+// never holds), so smashing, laser phasing and the dash text and effects are drawn and counted too.
+const RUNS=lang=>[[false,true,130,9],[true,true,130,9],[false,false,12,9],...(lang==='en'?[[false,true,40,1],[false,true,600,97]]:[]),[false,true,130,3,true]];
 try{
-for(const P of [false,true])for(const lang of ['en','zh'])for(const [reduce,running,secs,every] of RUNS(lang)){
- const pub=makeGame('public/upgrade.js',P,lang,reduce,running),vip=makeGame(vipUpgrade,P,lang,reduce,running);const tag=(P?'portrait':'landscape')+'/'+lang+(reduce?'/reduced-motion':'')+(running?'':'/not-running')+(every===1?'/every-tick':secs>130?'/long':'');
+for(const P of [false,true])for(const lang of ['en','zh'])for(const [reduce,running,secs,every,dashing] of RUNS(lang)){
+ const pub=makeGame('public/upgrade.js',P,lang,reduce,running),vip=makeGame(vipUpgrade,P,lang,reduce,running);const tag=(P?'portrait':'landscape')+'/'+lang+(reduce?'/reduced-motion':'')+(running?'':'/not-running')+(every===1?'/every-tick':secs>130?'/long':'')+(dashing?'/dash':'');
  let t=0,flip=0,prevPick=new Set(),prevT=-1,prevDeaths=0;const popRun=new Map();const dt=1/60;
  while(t<secs){
   pub.game.tick(dt);vip.game.tick(dt);t+=dt;
+  if(dashing)vip.win.__flipDash.dash();
   // Flip now and then so both lanes, the moving player and every sector get drawn; hits do not stop a sandbox run.
   if(++flip%47===0){pub.game.down();vip.game.down();}
   if(flip%every)continue;
@@ -297,7 +311,7 @@ for(const P of [false,true])for(const lang of ['en','zh'])for(const [reduce,runn
     const v=vlog[j];if(v.fn==='txt'&&status(v.args[2])==='STATUS'&&v.args[2]!==(vc>3?'STREAK x'+vc:'KEEP MOVING'))fail(tag+' VIP status line reads '+v.args[2]+' while the VIP multiplier is x'+vc+' (expected '+(vc>3?'STREAK x'+vc:'KEEP MOVING')+')');
     matched.add(j);j++;}}
   const pl=B.groups.find(g=>g.kind==='player'),st0=vip.win.__flipDash?.state||{},st={...st0,pops:st0.pops||[],laserView:st0.laserView||[]},used=new Set(),added=[];
-  const fr={pick:[],pops:[],player:pl&&pl.anchor,pips:0,laser:0,banner:0,text:0,st,livePops:[...st.pops],
+  const fr={pick:[],pops:[],player:pl&&pl.anchor,pips:0,laser:0,banner:0,text:0,st,running,livePops:[...st.pops],
    // Each laser piece kind may be used once per live laser.
    useLaser:(P,ok,kind)=>{const i=st.laserView.findIndex((l,i)=>!used.has(kind+i)&&ok(l));if(i<0)return false;used.add(kind+i);return true;}};
   // Between the first original object and the player only shield pickups may be drawn (nothing over the originals).
@@ -335,11 +349,17 @@ for(const P of [false,true])for(const lang of ['en','zh'])for(const [reduce,runn
    ...(extra?[['sector burst (#304)',e=>e[0]==='burst'&&e[1]===480&&e[2]===268&&e[3]==='#ffe38a'&&e[4]===30,Math.floor(secs/20)],
     ['shield-use burst (#304)',e=>e[0]==='burst'&&e[1]===225&&onPlayer(e[2])&&e[3]==='#8fe3ff'&&e[4]===24,run.shields],
     ['shield-pickup burst (#304)',e=>e[0]==='burst'&&e[1]===225&&onPlayer(e[2])&&e[3]==='#8fe3ff'&&e[4]===16,run.pickups],
-    ['shake 8 (shield used, #304)',e=>e[0]==='shake'&&e[1]===8,run.shields],['flash .5/.8 (sector, shield, #304)',e=>e[0]==='flash'&&(e[1]===.5||e[1]===.8),null]]:[])];
+    ['shake 8 (shield used, #304)',e=>e[0]==='shake'&&e[1]===8,run.shields],['flash .5/.8 (sector, shield, #304)',e=>e[0]==='flash'&&(e[1]===.5||e[1]===.8),null],
+    // Dash: one burst at the player and a .6 flash per dash; one burst at the smashed block (its lane) and a shake 6 per smash.
+    ['dash burst',e=>e[0]==='burst'&&e[1]===225&&onPlayer(e[2])&&e[3]==='#9ff8ff'&&e[4]===20,run.dashes||0],['flash .6 (dash)',e=>e[0]==='flash'&&e[1]===.6,run.dashes||0],
+    ['smash burst',e=>e[0]==='burst'&&e[1]===225&&(e[2]===126||e[2]===410)&&e[3]==='#fe7297'&&e[4]===18,run.smashes||0],['shake 6 (smash)',e=>e[0]==='shake'&&e[1]===6,run.smashes||0]]:[])];
   for(const e of g.fx){if(e[0]==='finish')continue;const k=KINDS.find(([,f])=>f(e));if(!k){fail(tag+' '+name+' makes an effect that is neither public nor #304: '+JSON.stringify(e));continue;}cnt.set(k[0],(cnt.get(k[0])||0)+1);}
   for(const [k,,want] of KINDS)if(want!==null&&(cnt.get(k)||0)!==want)fail(tag+' '+name+' '+k+': '+(cnt.get(k)||0)+' times, its cause happened '+want+' times');
-  const flashes=g.fx.filter(e=>e[0]==='flash').length,wantFlash=deaths+(extra?Math.floor(secs/20)+run.shields:0);
-  if(flashes!==wantFlash)fail(tag+' '+name+' flashes '+flashes+' times, deaths'+(extra?' + sector changes + shields used':'')+' '+wantFlash);
+  const flashes=g.fx.filter(e=>e[0]==='flash').length,wantFlash=deaths+(extra?Math.floor(secs/20)+run.shields+(run.dashes||0):0);
+  if(flashes!==wantFlash)fail(tag+' '+name+' flashes '+flashes+' times, deaths'+(extra?' + sector changes + shields used + dashes':'')+' '+wantFlash);
+  // Only the dash runs dash; they must reach the smash path, and no other run may dash on its own.
+  if(extra&&(dashing?!(run.dashes>0&&run.smashes>0):run.dashes||run.smashes))fail(tag+' VIP dashed '+(run.dashes||0)+' times and smashed '+(run.smashes||0)+' blocks ('+(dashing?'the dash run must do both':'only the dash runs may dash')+')');
+  if(extra&&dashing)summary.dash=(summary.dash||[]).concat(tag+' '+run.dashes+' dashes/'+run.smashes+' smashes');
   summary.fx[tag+' '+name]=[...cnt].map(([k,n])=>k+' '+n).join(', ');
  }
  for(const k of ['block','star','player'])if(!summary.groups[tag+' '+k])fail(tag+' VIP never drew a '+k+' in the sample');
@@ -356,11 +376,12 @@ if(problems.size){const all=[...problems.values()],kinds=new Map();
  for(const p of all){const k=p.first.replace(/^(landscape|portrait)\/\w+(\/[\w-]+)*\s*/,'').replace(/ t=[0-9.]+/,'').replace(/:\s.*$/,'').replace(/-?\d+(\.\d+)?/g,'N');kinds.set(k,(kinds.get(k)||0)+p.n);}
  console.error('FLIP DASH VIP ORIGINAL ART: FAIL ('+problems.size+' classes)\n By kind:\n'+[...kinds].sort((a,b)=>b[1]-a[1]).map(([k,n])=>'  '+n+'x '+k).join('\n')+
   '\n First '+Math.min(60,all.length)+' classes:\n - '+all.slice(0,60).map(p=>p.first+'  [x'+p.n+']').join('\n - ')+(all.length>60?'\n ... and '+(all.length-60)+' more classes':''));process.exit(1);}
-console.log('Flip Dash VIP original art: PASS. '+summary.frames+' frames compared (landscape+portrait, en+zh; normal and reduced motion 0-130 s, every tick 0-40 s, sparse to 600 s, not-running 0-12 s).');
+console.log('Flip Dash VIP original art: PASS. '+summary.frames+' frames compared (landscape+portrait, en+zh; normal and reduced motion 0-130 s, every tick 0-40 s, sparse to 600 s, not-running 0-12 s, dashing whenever the meter is full 0-130 s).');
 console.log('  Byte-identical: helpers bg/glow/box/circ/txt/line, effects burst/fxTick/fxDraw/winEffect, ghost.js (zh label aside). Outside the factory only the '+Object.values(PINNED).join(' ').split(' ').length+' reviewed VIP-only statements, none drawing; drawing statements equal in order.');
 console.log('  Canvas state fully tracked (every property write); no global or window read beyond what public reads.');
 console.log('  Backdrop call-for-call equal at the same time, nothing inserted; objects equal to the public template under the same canvas state:');
 console.log('  '+Object.entries(summary.groups).map(([k,v])=>k+'='+v).join(', '));
 console.log('  VIP-only drawing found, all in the known #304 gameplay/UI set: '+[...summary.known].join(', '));
 console.log('  Shield invulnerability shown by the held-shield ring in all '+(summary.invulnFrames||0)+' sampled frames inside it; status-line streak equals the VIP multiplier.');
+console.log('  Dash runs: '+(summary.dash||[]).join(', ')+'; no other run dashed.');
 console.log('  Public calls after the objects (status line, start hint) drawn by the VIP as well; effects tied to their causes, e.g. '+summary.fx['landscape/en VIP']+'.');

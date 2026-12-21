@@ -71,7 +71,7 @@ const TUTORIAL=[0,1,0,1];
 // the base VIP game.
 const hub=()=>window.FDVIP,emit=(name,data)=>hub()?.emit?.(name,data);
 let mods={},warnT=WARN;
-let rnd,sec,side,py,events,blocks,stars,shields,lasers,pops,cursor,last,k,genSector,chain,shield,invuln,sector,banner,flipAt,fromSide,dead,run,laserHints;
+let rnd,sec,side,py,events,blocks,stars,shields,lasers,pops,cursor,last,k,genSector,chain,shield,invuln,sector,banner,flipAt,fromSide,dead,run,laserHints,dash,dashT;
 const sectorOf=t=>Math.floor(t/SECTOR_LEN);
 const gapOf=n=>n<SECTORS.length?SECTORS[n].gap:Math.max(MIN_GAP,.55-(n-4)*.03);
 const speed=t=>Math.min(1100,340+Math.min(300,t*7)+Math.max(0,t-60)*2.5);
@@ -110,17 +110,24 @@ function die(cause){
  finish(false,"Reached sector "+(sector+1)+" · "+s.enName+". Chase the next sector!");
 }
 function hit(cause){if(invuln>0)return false;if(shield){useShield();return false;}die(cause);return true;}
+// VIP Dash: close calls, stars and dodged lasers fill a meter (0..1). A full meter buys a 2 s dash: blocks in your
+// lane are smashed for points instead of ending the run, lasers pass through you, and every point the run adds in
+// those 2 s counts double. Feedback is text plus the shared effects (burst, flash, shake, tone, vibrate).
+function gain(n){n*=dashT>0?2:1;add(n);return n;}
+function charge(v){if(dashT>0||dash>=1)return;dash=Math.min(1,Math.round((dash+v*(mods.dashRate||1))*1000)/1000);if(dash>=1)pop(L("DASH READY","冲刺就绪"),"#ffe38a",19);}
+function dashNow(){if(!running||dashT>0||dash<1)return false;dash=0;dashT=2;run.dashes++;emit("dash",{});burst(PX,py,"#9ff8ff",20);flash=.6;tone(1040);vibrate(30);pop(L("DASH!","冲刺！"),"#9ff8ff",24);return true;}
+function smash(o){o.broken=true;run.smashes++;emit("smash",{});const pts=gain(25*mult());burst(PX,LANE[o.side],"#fe7297",18);shake=6;tone(300);vibrate(15);pop(L("SMASH ","撞碎 ")+run.smashes+" · +"+pts,"#ffb6c8",21);}
 function switchLane(){fromSide=side;flipAt=sec;side=1-side;window.mwMiniStats.flips++;burst(223,py,"#76eaff",8);shake=4;vibrate(9);tone(side?590:465);}
 function status(){const m=mult();info(L(Math.floor(sec)+"s  ·  SECTOR "+(sector+1)+"  ·  x"+m+(shield?"  ·  SHIELD":""),
  Math.floor(sec)+" 秒  ·  第 "+(sector+1)+" 区  ·  倍率 x"+m+(shield?"  ·  护盾":"")));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&run)status();});
 window.__flipDash={get state(){return{sec,sector:sector+1,mult:mult(),chain,shield,speed:speed(sec),side,dead:!!dead,lasers:lasers.length,
- laserView:lasers.map(l=>({side:l.side,fire:sec>=l.fire&&sec<=l.end,warn:sec<l.fire})),banner:!!banner,pops:pops.map(p=>p.text),invuln:invuln>0}}};
+ laserView:lasers.map(l=>({side:l.side,fire:sec>=l.fire&&sec<=l.end,warn:sec<l.fire})),banner:!!banner,pops:pops.map(p=>p.text),invuln:invuln>0,dash,dashing:dashT>0,dashT}},dash:dashNow};
 return{init(){
  mods=hub()?.mods?.()||{};warnT=WARN+(mods.laserWarn||0);
  rnd=seeded((mods.seed||seed)+"gravity");sec=0;side=0;py=410;events=[];blocks=[];stars=[];shields=[];lasers=[];pops=[];
- cursor=2.2;last=1;k=0;genSector=0;chain=0;shield=0;invuln=0;sector=0;banner=null;flipAt=-9;fromSide=0;dead=null;laserHints=0;combo=0;
- window.mwMiniStats={flips:0,dodges:0,gems:0};run=window.mwFlipRun={sector:1,seconds:0,near:0,lasers:0,shields:0,pickups:0,maxMult:1};
+ cursor=2.2;last=1;k=0;genSector=0;chain=0;shield=0;invuln=0;sector=0;banner=null;flipAt=-9;fromSide=0;dead=null;laserHints=0;combo=0;dash=0;dashT=0;
+ window.mwMiniStats={flips:0,dodges:0,gems:0};run=window.mwFlipRun={sector:1,seconds:0,near:0,lasers:0,shields:0,pickups:0,maxMult:1,dashes:0,smashes:0};
  // Head Start: begin at a checkpoint sector (tutorial skipped).
  if(mods.startSector>0){sector=genSector=mods.startSector;sec=sector*SECTOR_LEN;cursor=sec+2.2;k=TUTORIAL.length;run.sector=sector+1;run.startSector=sector+1;}
  if(mods.startShield)shield=1;
@@ -128,11 +135,11 @@ return{init(){
  status();
 },
 tick(dt){
- sec+=dt;invuln=Math.max(0,invuln-dt);
+ sec+=dt;invuln=Math.max(0,invuln-dt);dashT=Math.max(0,dashT-dt);
  const v=speed(sec);
  while(cursor<sec+4)pattern();
  const n=sectorOf(sec);
- if(n!==sector){sector=n;run.sector=n+1;emit("sector",{n:n+1});const bonus=50*n;add(bonus);banner={n,life:2.2,bonus};flash=Math.max(flash,.5);burst(480,268,"#ffe38a",30);tone(660);setTimeout(()=>tone(880),120);}
+ if(n!==sector){sector=n;run.sector=n+1;emit("sector",{n:n+1});const bonus=gain(50*n);banner={n,life:2.2,bonus};flash=Math.max(flash,.5);burst(480,268,"#ffe38a",30);tone(660);setTimeout(()=>tone(880),120);}
  py+=(LANE[side]-py)*Math.min(1,dt*16);
  for(let i=events.length-1;i>=0;i--){
   const e=events[i];
@@ -143,32 +150,32 @@ tick(dt){
   o.x-=v*dt;
   if(!o.passed&&o.x<PX){
    o.passed=true;
-   if(Math.abs(py-LANE[o.side])<78){o.broken=true;if(hit("block"))return;continue;}
-   window.mwMiniStats.dodges++;add(5*mult());combo++;if(combo%4===0)winEffect(225,py);
-   if(o.side===fromSide&&sec-flipAt<.2){grow();run.near++;emit("close",{});const pts=10*mult();add(pts);pop(L("CLOSE! +","险过！+")+pts,"#9ff8ff",21);tone(940);}
+   if(Math.abs(py-LANE[o.side])<78){if(dashT>0){smash(o);continue;}o.broken=true;if(hit("block"))return;continue;}
+   window.mwMiniStats.dodges++;gain(5*mult());combo++;if(combo%4===0)winEffect(225,py);
+   if(o.side===fromSide&&sec-flipAt<.2){grow();run.near++;emit("close",{});const pts=gain(10*mult());pop(L("CLOSE! +","险过！+")+pts,"#9ff8ff",21);tone(940);charge(.25);}
   }
  }
  for(const s of stars){
   s.x-=v*dt;if(s.got||s.missed)continue;
-  if(Math.abs(s.x-PX)<30&&Math.abs(py-LANE[s.side])<50){s.got=true;grow();window.mwMiniStats.gems++;emit("star",{});const pts=20*mult();add(pts);winEffect(PX,py);pop("+"+pts);}
+  if(Math.abs(s.x-PX)<30&&Math.abs(py-LANE[s.side])<50){s.got=true;grow();window.mwMiniStats.gems++;emit("star",{});const pts=gain(20*mult());winEffect(PX,py);pop("+"+pts);charge(.1);}
   else if(s.x<PX-30){s.missed=true;const before=mult();chain=Math.max(0,chain-(mods.steadyChain?STEP/2:STEP));if(mult()<before)pop(L("MULTIPLIER -1","倍率 -1"),"#ffb2c4",17);}
  }
  for(const s of shields){
   s.x-=v*dt;if(s.got)continue;
   if(Math.abs(s.x-PX)<34&&Math.abs(py-LANE[s.side])<55){s.got=true;run.pickups++;emit("pickup",{});burst(PX,py,"#8fe3ff",16);tone(720);
    // Only one shield can be held; a spare one pays out instead.
-   if(shield){const pts=25*mult();add(pts);pop(L("SPARE SHIELD +","备用护盾 +")+pts,"#bff2ff");}else{shield=1;pop(L("SHIELD READY","护盾就绪"),"#bff2ff");}}
+   if(shield){const pts=gain(25*mult());pop(L("SPARE SHIELD +","备用护盾 +")+pts,"#bff2ff");}else{shield=1;pop(L("SHIELD READY","护盾就绪"),"#bff2ff");}}
  }
  for(const l of lasers){
-  if(sec>=l.fire&&sec<=l.end&&Math.abs(py-LANE[l.side])<70){l.soaked=true;if(hit("laser"))return;}
-  if(!l.done&&sec>l.end){l.done=true;if(l.soaked)continue;run.lasers++;emit("laser",{});const pts=15*mult();add(pts);pop(L("LASER DODGED +","躲过激光 +")+pts,"#ffd0dc",18);}
+  if(sec>=l.fire&&sec<=l.end&&Math.abs(py-LANE[l.side])<70){l.soaked=true;if(dashT<=0&&hit("laser"))return;}
+  if(!l.done&&sec>l.end){l.done=true;if(l.soaked)continue;run.lasers++;emit("laser",{});const pts=gain(15*mult());pop(L("LASER DODGED +","躲过激光 +")+pts,"#ffd0dc",18);charge(.15);}
  }
  run.maxMult=Math.max(run.maxMult,mult());
  for(const p of pops){p.life-=dt*1.1;}
  if(banner){banner.life-=dt;if(banner.life<=0)banner=null;}
  blocks=blocks.filter(o=>o.x>-60&&!o.broken);stars=stars.filter(s=>s.x>-50&&!s.got);shields=shields.filter(s=>s.x>-50&&!s.got);
  lasers=lasers.filter(l=>sec<l.end+.3);pops=pops.filter(p=>p.life>0);
- if(Math.floor(sec*2)>Math.floor((sec-dt)*2))add(1);
+ if(Math.floor(sec*2)>Math.floor((sec-dt)*2))gain(1);
  status();
 },
 down(){switchLane();},key(key){if([" ","ArrowUp","ArrowDown"].includes(key))switchLane();},
@@ -221,10 +228,17 @@ draw(){
  const mx=P?488:905,my=P?40:36;txt(mx,my,"x"+m,26,m>=5?"#ffe38a":m>1?"#9ff8ff":"#d8d2f0");
  if(m<5)for(let i=0;i<STEP;i++)circ(mx-21+i*14,my+24,4,i<chain%STEP?"#ffe38a":"#ffffff33");
  if(shield){const sx=P?52:780;c.lineWidth=3;c.strokeStyle="#bff2ff";c.beginPath();c.arc(sx,my,11,0,TAU);c.stroke();circ(sx,my,5,"#8fe3ff");}
+ // VIP Dash meter, text only, in a free slot clear of the original labels and the HUD (landscape: under the bottom
+ // rail, left; upright: under the lanes, above the hint line).
+ if(running){const dx=P?270:120,dy=P?900:500,ds=P?16:17;
+  if(dashT>0)txt(dx,dy,L("DASH ","冲刺 ")+dashT.toFixed(1)+L("s"," 秒"),ds,"#9ff8ff");
+  else if(dash>=1)txt(dx,dy,L("DASH READY","冲刺就绪"),ds,"#ffe38a");
+  else txt(dx,dy,L("DASH ","冲刺 ")+Math.floor(dash*100)+"%",ds,"#d8d2f0");}
  // Teaching lines, shown only when a new idea appears.
  const hint=sec<6?(P?L("TAP TO FLIP · AVOID PINK BLOCKS","点击翻转 · 避开粉色方块"):"")
   :sector===1&&sec<SECTOR_LEN+5?L("GRAB STARS TO RAISE YOUR MULTIPLIER","收集星星，提升倍率")
-  :lasers.some(l=>sec<l.fire)&&run.lasers<2?L("FLASHING LANE = LASER · SWITCH AWAY","闪烁跑道 = 激光 · 立刻换道"):"";
+  :lasers.some(l=>sec<l.fire)&&run.lasers<2?L("FLASHING LANE = LASER · SWITCH AWAY","闪烁跑道 = 激光 · 立刻换道")
+  :dash>=1&&!dashT&&!run.dashes&&!mods.dashKnown?(P?L("DASH READY · HOLD TO SMASH BLOCKS","冲刺就绪 · 长按撞碎方块"):L("DASH READY · HOLD OR PRESS SHIFT","冲刺就绪 · 长按或按 Shift")):"";
  if(hint&&!(banner&&!P)){if(P)txt(270,925,hint,17,"#ffffffcc");else txt(480,268,hint,22,"#ffffffa8");}
  if(banner){const a=Math.min(1,banner.life*1.5),s=sectorInfo(banner.n),by=P?838:SH/2;c.globalAlpha=a;
   // Portrait: below the player (already-passed track); landscape: between the lanes.
