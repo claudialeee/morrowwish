@@ -153,7 +153,11 @@ if(hasTrack){modeBox=document.createElement("div");modeBtn=document.createElemen
 // The ? card explains the mode being played.
 if(trackOn)document.getElementById("help").onclick=()=>{const was=running;showInfo();overDesc.textContent=TRACK.ready(language()).desc;if(was){mapBox.hidden=true;modeBox.hidden=true;}};
 function showTrackReady(){
- const lang=language(),r=TRACK.ready(lang);
+ const lang=language(),r=TRACK.ready(lang),zhL=lang==="zh";
+ // The page header and footer describe the classic desk; in switch-track mode they describe the belt.
+ const sub=document.querySelector(".game-sub"),foot=document.getElementById("status")?.closest("footer")?.lastElementChild;
+ if(sub)sub.textContent=zhL?"调度一整天的传送带：切换道岔，把每件包裹送上同色的货车。":"Run the belt for one busy day: flip the switches and send every parcel to the truck of its colour.";
+ if(foot&&foot.querySelector("#status")===null)foot.textContent=zhL?"道岔调度 · 八天":"Switch Yard · Eight Days";
  running=false;window.__MWMiniActive=false;over.hidden=false;overPanel.classList.remove("lab-completed");
  document.getElementById("overlay-kicker").textContent=r.kicker;
  overTitle.textContent=lang==="zh"?zhNames[id]:names[id];

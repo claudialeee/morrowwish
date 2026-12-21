@@ -82,7 +82,7 @@ TRACK.hasNext=()=>{const i=(TRACK.selected||0)+1;return i<maps().length&&store.u
 
 // Buttons are real <button>s with the overlay's own classes; this style only sets sizes (44 px or more) and the grid.
 const css=document.createElement("style");
-css.textContent=".pp-track-maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 auto 14px;max-width:420px}"+
+css.textContent=".pp-track-maps[hidden],.pp-track-mode[hidden]{display:none!important}.pp-track-maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 auto 14px;max-width:420px}"+
  ".pp-track-maps button,.pp-track-mode,.pp-track-btn{min-height:44px;min-width:44px;border-radius:14px;border:1px solid transparent;padding:6px 8px;font-weight:900;font-size:12px;line-height:1.25;cursor:pointer}"+
  ".pp-track-maps button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}"+
  ".pp-track-maps button[disabled]{opacity:.55;cursor:default}.pp-track-maps .pp-day{font-size:10px;letter-spacing:.06em}.pp-track-maps .pp-mark{letter-spacing:.08em}"+
