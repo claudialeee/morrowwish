@@ -66,6 +66,9 @@ function paintResult(){
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastSeconds=seconds;lastWin=w;overAt=performance.now();
  // A tap meant for a dock as the run ends must not land on a result-card button.
  const ov=document.getElementById("overlay");ov.style.pointerEvents="none";setTimeout(()=>{ov.style.pointerEvents="";},650);paintResult();paintGoal();
+ // The card opens at its top: a page scrolled down during play would otherwise leave its title and stars behind the HUD.
+ requestAnimationFrame(()=>{if(!overPanel)return;ov.scrollTop=0;overPanel.scrollTop=0;const hb=document.querySelector(".mw-mini-frame-hud")?.getBoundingClientRect(),
+  floor=hb&&hb.top<=8&&hb.bottom<innerHeight/2?hb.bottom:0,top=overPanel.getBoundingClientRect().top;if(top<floor+4||top>innerHeight*.6)window.scrollBy(0,top-floor-12);});
 replayLabel();replay.onclick=()=>{event("instant_replay");start();};burst(cv.width/2,cv.height*.32,w?"#a4ffde":"#ff8cac",30);vibrate(w?20:40);if(!window.MorrowwishAudio)tone(w?710:230);};
 // A key pressed while the last parcel lands must not skip the result card.
 window.addEventListener("keydown",e=>{if(!running&&!extras.hidden&&(e.key===" "||e.key==="Enter")&&e.target?.tagName!=="BUTTON"){e.preventDefault();if(performance.now()-overAt>700)replay.click();}});
