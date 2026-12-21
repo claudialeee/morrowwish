@@ -73,9 +73,8 @@ window.FD_LEVELS=[
   {t:"block",x:9800,y:436},
   {t:"wall",x:10200,from:"ceil",n:1},
   {t:"block",x:10550,y:100},
-  {t:"star",x:10950,y:268},
+  {t:"star",x:10800,y:268},
   {t:"block",x:10950,y:100},
-  {t:"block",x:10950,y:436},
   {t:"wall",x:11350,from:"floor",n:1}
  ]},
  {id:"L03",name:{en:"Hang Time",cn:"悬空"},speed:320,timeLimit:34.8,length:12160,boss:false,objects:[
