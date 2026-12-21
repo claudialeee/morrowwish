@@ -112,7 +112,7 @@ export const ECHO_FINALE="finale:B-03";
 // Earlier story choices shape later duels (ring-back opts.edges): the sky and starfall guardians right after a choice,
 // and the three finale duels. Each pick gives one small, fair edge, named after
 // the ally and the choice, on the setup card and as a duel chip. Every branch of a choice gives something (a different
-// kind of help, or a trade-off), so no pick is "wrong". A save without the choice (old saves) gets no edge.
+// kind of help, or a trade-off), so no pick is "wrong". A save without the choice gets no edge; an old save that finished sky:S-02 before that choice existed reads as Wren (engine.mjs fills "train", as the story and classic mode do).
 // [from scene, pick, edge]. fx keys: ring-back duelEdge.
 const E=(from,pick,id,label,text,fx,cue)=>Object.freeze({from,pick,edge:Object.freeze({id,label:Object.freeze(label),text:Object.freeze(text),...(cue?{cue:Object.freeze(cue)}:{}),fx:Object.freeze(fx)})});
 const FINN=E("sky:S-02","lead","s02-lead",["远帆的风路","Finn's wind route"],["远帆的风路：你让他自己挑风 · 判定稍宽","Finn's wind route — you let him pick: wider timing"],{window:1.15});
