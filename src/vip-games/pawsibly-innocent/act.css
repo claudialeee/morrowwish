@@ -62,6 +62,12 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #b67
  .act-coach{font-size:12px;padding:6px 10px;top:8px}
  .act-score{font-size:52px}
 }
+/* 320-360 px phones: the flap chip must not squeeze the suspicion bar or push the clock under the menu button. */
+@media(max-width:360px){
+ .act-hud{gap:5px;padding:0 3px 0 7px}
+ .act-goal{font-size:11px;padding:4px 6px}
+ .act-combo{min-width:24px}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 /* Portrait (transposed) board: the bottom rows hold fish next to the flap and the cat starts on the second row, so the coach
    line is one compact line over the empty top row (world column 0 holds no fish, item, cat or flap). */

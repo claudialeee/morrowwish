@@ -288,7 +288,7 @@ check('HUD goal chip: shows fish n/3, then the points still missing, then "Flap 
  const g=boot(),t=g.s(),cls=new Set(),el=g.nodes.get('hudGoal')||g.el('hudGoal');el.classList={toggle:(c,on)=>{if(on)cls.add(c);else cls.delete(c)},add(){},remove(){},contains:c=>cls.has(c)};
  start(g);t.owner.mode='nap';g.test.step(1/60);assert.equal(el.textContent,'Fish 0/3');assert.equal(el.getAttribute('aria-label'),'Cat flap: Fish 0/3');
  t.got=2;g.test.step(1/60);assert.equal(el.textContent,'Fish 2/3');assert.equal(cls.has('open'),false);
- t.got=3;t.score=0;g.test.step(1/60);assert.match(el.textContent,/^Need \d+ pts$/,'3 fish but not enough points');
+ t.got=3;t.score=0;g.test.step(1/60);assert.match(el.textContent,/^Need \d+$/,'3 fish but not enough points');assert.match(el.getAttribute('aria-label'),/^Cat flap: \d+ more points needed$/);
  const n=Number(el.textContent.match(/\d+/)[0]);assert.ok(n>0&&n<=1600,'the missing points: '+n);
  t.score=1600;g.test.step(1/60);assert.equal(el.textContent,'Flap open');assert.equal(cls.has('open'),true);
  g.setLang('zh');g.test.step(1/60);assert.equal(el.textContent,'猫门开了');t.score=0;t.got=1;g.test.step(1/60);assert.equal(el.textContent,'鱼 1/3');
