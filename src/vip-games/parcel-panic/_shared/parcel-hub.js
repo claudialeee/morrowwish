@@ -63,7 +63,7 @@ function createSim(seed){
    if(t.load>=t.cap)depart(i,false);}
   if(s.inShift>=c.quota)clearShift();
  }
- // A parcel nobody routed lands in the dock under its lane: right colour (or ★) is a plain delivery, otherwise a miss.
+ // A parcel nobody routed lands in the dock under its lane: right colour (or a wild parcel) is a plain delivery, otherwise a miss.
  function land(p){const i=p.chute;p.revealed=true;
   if(cfg().trucks&&s.trucks[i].away>0){miss(p,"closed",i);return;}
   if(p.kind==="wild"||p.color===i)deliver(p,i,false,true);else miss(p,"drop",i);}

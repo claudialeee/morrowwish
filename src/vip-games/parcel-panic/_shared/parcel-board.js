@@ -11,7 +11,7 @@ const T={
   rule:["A parcel left alone lands in the dock under its lane. Tap the dock with the parcel's colour to send it there. Sort below the gold ×2 signs for PERFECT ×2. Warm-up: mistakes here cannot end your day.",
    kb=>"Full trucks drive off on their own. Tap SEND"+(kb?" (or Q W E)":"")+" to send one sooner: a fuller truck pays far more but is away longer. While a truck is out, park its parcels on the shelf. A green SEND means the road is clear.",
    "Express parcels score triple, but a miss costs two chances.",
-   "Mystery boxes stay grey until they pass the white ? signs.",
+   "Mystery boxes show only a ? until they pass the white ? signs.",
    "WILD parcels fit any open truck. Use them to fill the truck that is nearly full.",
    "Overtime: points ×2 and the parcels keep speeding up."],
   dock:["CYAN","GOLD","PINK"],click:"CLICK",shiftOf:(n,m)=>"SHIFT "+n+"/"+m,returns:"RETURNS",flow:"FLOW",perfect:"PERFECT",
@@ -27,7 +27,7 @@ const T={
   rule:["包裹没人管，就会落进它所在通道的装货口。点和包裹同色的装货口，把它送过去。包裹过了两侧金色「×2」标记再分拣，记「完美」，得分翻倍。这是热身班，出错也不会让你提前收工。",
    kb=>"货车装满会自动发车。点「发车」"+(kb?"（或按 Q W E）":"")+"可以提前发车：装得越满赚得越多，但出车也越久。车不在时，先把它的包裹放上暂存架。「发车」变绿，说明路上空了。",
    "加急件得分三倍，但送错会扣两次机会。",
-   "盲盒一开始是灰色的，经过白色「?」标记才显出颜色。",
+   "盲盒一开始只显示一个「?」，经过白色「?」标记才显出颜色。",
    "万能件能装进任何一辆在场的货车，拿它把快装满的那辆补满。",
    "加班时间：得分翻倍，包裹越来越快。"],
   dock:["青色","黄色","粉色"],click:"点击",shiftOf:(n,m)=>"第 "+n+"/"+m+" 班",returns:"退货",flow:"连击",perfect:"完美",
@@ -52,14 +52,15 @@ function createMode(api){
  const kb=()=>!matchMedia?.("(pointer:coarse)")?.matches;
  const rule=n=>{const r=t().rule[n];return typeof r==="function"?r(kb()):r;};
  const pal=()=>P()?PAL_P:PAL_D;
- // Original geometry (lane centres and widths, dock boxes, parcel boxes); the lanes are shorter to leave room for the trucks.
+ // Original geometry (lane centres and widths, dock boxes, parcel boxes); the lanes are shorter to leave room for the truck
+ // text. hitBot is the bottom of the SEND tap area under each dock (nothing is drawn there but the truck text).
  const G=()=>P()
-  ?{w:540,h:960,lane:i=>100+i*170,lw:144,lr:17,laneTop:194,laneBot:800,dw:146,dh:118,dr:15,cuts:[185,355],marks:[14,185,355,526],markW:6,
-    shelf:[30,108,480,78],sendY:806,sendH:46,cardY:858,cardH:66,truckText:[834,872],bottomY:942,bottomSize:17,
+  ?{w:540,h:960,lane:i=>100+i*170,lw:144,lr:17,laneTop:194,laneBot:800,dw:146,dh:118,dr:15,cuts:[185,355],marks:[14,185,355,526],
+    shelf:[30,108,480,78],sendY:806,sendH:46,hitBot:924,truckText:[834,872],bottomY:942,bottomSize:17,
     header:[30,18,480,61,15],line1:[270,43,20],line2:[270,67,13],lives:[36,95,17],bar:[112,84,316,7,4],
     parcel:{w:78,h:68,r:12,inner:[-25,-19,50,35,6],ky:-8,ks:11,wy:15,ws:16,glow:59},num:[46,30],label:[80,17]}
-  :{w:960,h:720,lane:i=>190+i*290,lw:216,lr:20,laneTop:98,laneBot:549,dw:198,dh:113,dr:15,cuts:[335,625],marks:[41,335,625,919],markW:8,
-    shelf:[758,4,198,90],sendY:556,sendH:38,cardY:600,cardH:72,truckText:[582,620],bottomY:698,bottomSize:14,
+  :{w:960,h:720,lane:i=>190+i*290,lw:216,lr:20,laneTop:98,laneBot:549,dw:198,dh:113,dr:15,cuts:[335,625],marks:[41,335,625,919],
+    shelf:[758,4,198,90],sendY:556,sendH:38,hitBot:672,truckText:[582,620],bottomY:698,bottomSize:14,
     header:[206,12,548,60,15],line1:[480,35,18],line2:[480,55,14],lives:[34,38,22],bar:[323,81,314,9,5],
     parcel:{w:104,h:78,r:15,inner:[-30,-20,60,40,7],ky:-2,ks:13,wy:18,ws:20,glow:64},num:[35,29],label:[71,20],click:[95,13]};
  const dockTop=g=>g.laneBot-g.dh;
@@ -78,14 +79,18 @@ function createMode(api){
     out.push(line.trim());line=(carry+part).trimStart();}else line=next;}
   if(line)out.push(line.trim());return out;
  }
- // The original parcel box: colour fill, light inner panel, kind label and colour word.
+ // The original parcel box, always in its own dock colour as the public game draws it: colour fill, light inner panel,
+ // kind label and colour word (a wild parcel says ANY). A mystery parcel has no box until it reveals, because its colour
+ // is the secret and the box must not be recoloured: until then it is plain text, its kind word and a large "?".
  function drawParcel(g,p,x,y,front){
-  const q=g.parcel,pl=pal(),col=p.kind==="wild"?pl.text:p.revealed?COL[p.color]:pl.dead;
+  const q=g.parcel,pl=pal();
+  if(p.kind==="mystery"&&!p.revealed){txt(x,y-q.h/2+q.ks,t().kind.mystery,q.ks,pl.sub);txt(x,y+6,"?",Math.round(q.h*.6),pl.text);return;}
+  const col=COL[p.color];
   if(front)glow(x,y,q.glow,col+pl.glow);
   box(x-q.w/2,y-q.h/2,q.w,q.h,col,q.r,p.kind==="normal"?(P()?"#ffffffae":"#ffffffa0"):"#fff1ae");
   box(x+q.inner[0],y+q.inner[1],q.inner[2],q.inner[3],P()?"#ffffff44":"#ffffff55",q.inner[4]);
   txt(x,y+q.ky,t().kind[p.kind]||t().kind.normal,q.ks,pl.ink);
-  txt(x,y+q.wy,p.kind==="wild"?t().any:p.revealed?t().dock[p.color]:"?",q.ws,pl.ink2);
+  txt(x,y+q.wy,p.kind==="wild"?t().any:t().dock[p.color],q.ws,pl.ink2);
  }
  // Phones only: the parcel's kind as a larger word beside it (text only, no drawn badge or icon), in the original
  // special-parcel gold; the parcel's own small label is left as it was. Above the parcel, or below it near the top of the lane.
@@ -133,7 +138,8 @@ function createMode(api){
   txt(g.line2[0],g.line2[1],t().flow+" ×"+sim.flow()+" · "+t().returns+" "+s.returns+"/"+HUB.MAX_RETURNS,g.line2[2],pl.sub);
   const [lx,ly,ld]=g.lives;for(let k=0;k<HUB.MAX_RETURNS;k++)circ(lx+k*ld,ly,7,k<HUB.MAX_RETURNS-s.returns?"#ff859c":pl.dead);
   const f=sim.front(),[bx,by,bw,bh,br]=g.bar;
-  if(f&&s.phase==="play"){box(bx,by,bw,bh,pl.track,br);box(bx,by,bw*Math.max(0,1-f.p),bh,f.kind==="wild"?pl.text:f.revealed?COL[f.color]:pl.dead,br);}
+  // The original timer bar in the parcel's colour; an unrevealed mystery parcel shows only the empty track.
+  if(f&&s.phase==="play"){box(bx,by,bw,bh,pl.track,br);if(f.kind!=="mystery"||f.revealed)box(bx,by,bw*Math.max(0,1-f.p),bh,COL[f.color],br);}
  }
  // Text signs in the gaps between lanes (no drawn bars): gold "×2" where the PERFECT stretch starts, a white "?" where
  // mystery boxes reveal their colour.
@@ -237,7 +243,7 @@ function createMode(api){
   let [sy0,sy1]=P()?[18,g.laneTop-2]:[sy-6,sy+sh+6];if(!P())sy1=Math.min(top,Math.max(sy1,sy0+44/sc));
   if(trucks&&x>=sx-6&&x<=sx+sw+6&&y>=sy0&&y<=sy1)return 3;
   // The two truck lines under a dock are one SEND target (68 CSS px tall on a 320 px phone); it starts halfway across the gap under the dock, so a tap on the dock box still sorts.
-  if(trucks)for(let i=0;i<3;i++){const [px,py0,pw]=sendBox(g,i);if(x>=px-6&&x<=px+pw+6&&y>=(g.laneBot+py0)/2&&y<=g.cardY+g.cardH+4)return 10+i;}
+  if(trucks)for(let i=0;i<3;i++){const [px,py0,pw]=sendBox(g,i);if(x>=px-6&&x<=px+pw+6&&y>=(g.laneBot+py0)/2&&y<=g.hitBot+4)return 10+i;}
   // Anywhere else in a lane column (lane or dock box) routes to that dock, as the original lanes did.
   if(y>=g.laneTop-6)return x<g.cuts[0]?0:x<g.cuts[1]?1:2;
   return -1;
