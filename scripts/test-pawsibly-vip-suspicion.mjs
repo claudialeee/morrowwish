@@ -49,6 +49,8 @@ function boot(src=source,date=null){
 // A deterministic open test room: all floor, a cat flap, chosen fish/boxes/vases/walls and a patrol. Room 2 rules (mechanic 1).
 function arena(g,{cat,human,door={x:9,y:3},fish=[[0,0],[0,6],[9,0]],boxes=[],vases=[],walls=[],patrol=null,room=1}){
  g.test.choose(room,false);const s=g.s;
+ // These cases test the owner, not the cat: spend the cat's tricks (Innocent face would absorb the captures counted here).
+ if(s.tricks)Object.assign(s.tricks.used,{face:true,loaf:true,zoomies:true});
  s.grid=Array.from({length:7},()=>Array.from({length:10},()=>'.'));
  for(const [x,y] of walls)s.grid[y][x]='#';s.grid[door.y][door.x]='E';
  const P=([x,y])=>({x,y});

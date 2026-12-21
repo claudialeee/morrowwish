@@ -64,7 +64,7 @@ let checks=0;const ok=(c,m)=>{assert.ok(c,m);checks++};const eq=(a,b,m)=>{assert
  ok(b.nodes.get('resultTitle').textContent==='Room cleared! Pick a treat','the result card offers the draft');
  eq(b.nodes.get('nextResult').hidden,true,'Next is replaced by the treat buttons during the draft');
  ok(b.nodes.get('retryResult').textContent==='Cash out','Cash out is offered between rooms');
- run.pick(st.offer[0]);s=test.getState();eq(run.state().room,2,'picking a treat starts room 2');ok(s.index===order[1]&&s.lives===3,'room 2 starts with min(3,pool)=3 hearts');
+ run.pick(st.offer.find(id=>id!=='life'));/* any treat but +1 life, so the pool arithmetic below holds */s=test.getState();eq(run.state().room,2,'picking a treat starts room 2');ok(s.index===order[1]&&s.lives===3,'room 2 starts with min(3,pool)=3 hearts');
  eq(b.disk().last,4,'run rooms do not move save.last');
  // Lose room 2 (3 captures): pool 5, the run goes on.
  run.debug.hurt();run.debug.hurt();run.debug.hurt();st=run.state();
@@ -126,7 +126,16 @@ function treatRoom(id,{tricks=false,order=[1,2,3,4]}={}){
  const human={...s.human};t.key('.');let s2=t.test.getState();eq({...s2.human},human,'a sleeping owner does not patrol');eq(s2.sleepTurns,2,'nap counts down');
  t.key('.');t.key('.');s2=t.test.getState();eq(s2.sleepTurns,0,'the owner wakes after 3 turns');t.key('.');t.key('.');
  ok(JSON.stringify(t.test.getState().human)!==JSON.stringify(human),'the owner patrols again after waking');}
-{const t=treatRoom('yarn');ok(!t.run.treats().some(x=>x.id==='trick'),'no trick treat without VIPT.tricks');}
+{const t=treatRoom('yarn');ok(t.run.treats().some(x=>x.id==='trick')===(typeof t.test.vip.tricks?.recharge==='function'),'the trick treat is offered exactly when the tricks module provides recharge()');}
+// Merged build: a clean escape in a run room earns the suspicion bonus but never writes the normal room record.
+if(boot(veteran).test.vip.suspicion){const b=boot(veteran);b.run.start(3);b.run.debug.setOrder([2,3,4]);const before=progress(b.disk());
+ ok(b.test.getState().index===2,'run room is room 3 (record 500)');b.test.getState().got=3;b.test.getState().score=2000;b.run.debug.finish(true);ok(b.test.vip.suspicion.summary?.()?.bonus!==false,'clean escape');b.run.pick(b.run.state().offer.find(id=>id!=='life'));
+ eq(progress(b.disk()),before,'a bonus-earning run room leaves the normal best scores alone');}
+// Merged build: the real tricks module recharges the first carried trick when a fish is taken.
+if(typeof boot(veteran).test.vip.tricks?.recharge==='function'){const t=treatRoom('trick');const s=t.s,first=Array.from(t.test.vip.tricks.loadout())[0];
+ ok(first&&s.tricks,'a trick is carried in the run room');s.tricks.used[first]=true;
+ const fish=s.fish[0];const side=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:fish.x-dx,y:fish.y-dy,dx,dy})).find(p=>p.x>=0&&p.x<10&&p.y>=0&&p.y<7&&!['#','S'].includes(s.grid[p.y][p.x])&&!(p.x===s.human.x&&p.y===s.human.y)&&!(s.vacuum&&p.x===s.vacuum.x&&p.y===s.vacuum.y));
+ s.cat={x:side.x,y:side.y};t.test.move(side.dx,side.dy);ok(!t.test.getState().tricks.used[first],'the real first trick is ready again after a fish');}
 {const t=treatRoom('trick',{tricks:true});ok(t.run.treats().some(x=>x.id==='trick'),'trick treat exists when VIPT.tricks is present');
  const s=t.s;const fish=s.fish[0];const side=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:fish.x-dx,y:fish.y-dy,dx,dy})).find(p=>p.x>=0&&p.x<10&&p.y>=0&&p.y<7&&!['#','S'].includes(s.grid[p.y][p.x])&&!(p.x===s.human.x&&p.y===s.human.y)&&!(s.vacuum&&p.x===s.vacuum.x&&p.y===s.vacuum.y));
  s.cat={x:side.x,y:side.y};t.test.move(side.dx,side.dy);eq(Array.from(t.calls),[0],'the first trick recharges on a fish');}

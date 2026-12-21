@@ -1694,7 +1694,7 @@ vipOn("ui",()=>{
  if(msg&&currentToastKey===null&&!(s.exposure>0&&visible()))placeHint(msg,msg,false);
 });
 trickBuild();
-VIPT.tricks={ids:TRICK_IDS,unlock:trickUnlock,unlocked:()=>[...trickSave().unlocked],loadout:()=>[...trickSave().loadout],carry:trickCarry,use:trickUse,
+VIPT.tricks={ids:TRICK_IDS,unlock:trickUnlock,unlocked:()=>[...trickSave().unlocked],loadout:()=>[...trickSave().loadout],carry:trickCarry,use:trickUse,recharge:i=>{const id=trickSave().loadout[i];if(id&&s?.tricks?.used?.[id]){delete s.tricks.used[id];syncUI();return true}return false},
  state:()=>({active:trickActive(),used:{face:!!s?.tricks?.used.face,loaf:!!s?.tricks?.used.loaf,zoomies:!!s?.tricks?.used.zoomies},zoom:s?.tricks?.zoom||0,loafing:trickLoafing(),news:s?.tricks?.news?[...s.tricks.news]:null}),
  label:(id,l)=>trickT(id,l),rows:trickRows,visibleNow:()=>visible(),strings:()=>({en:{...TRICK_TX.en},zh:{...TRICK_TX.zh}}),get button(){trickBuild();return trickBtn},get panel(){trickBuild();return trickPanel}};
 
@@ -1763,7 +1763,7 @@ function susMeter(){const host=$("heistStatus");if(!host)return;
 vipOn("ui",()=>{if(!s)return;susMeter();if(!susOn())return;const u=susU();
  if(s.caughtCount>u.caught){const d=s.caughtCount-u.caught;u.caught=s.caughtCount;u.pt=null;for(let i=0;i<d;i++)susAdd(SUS.GAIN.caught,"caught");susMeter()}
  if(s.done&&s.winning&&!u.bonusChecked){u.bonusChecked=true;
-  if(u.v<SUS.CLEAN){u.bonus=true;s.score+=SUS.BONUS;const id=daily?"daily-"+today:"room-"+stage;if(save.best[id]){save.best[id].score=Math.max(save.best[id].score||0,s.score);saveGame()}u.toast="sus-clean"}}
+  if(u.v<SUS.CLEAN){u.bonus=true;s.score+=SUS.BONUS;const id=daily?"daily-"+today:"room-"+stage;if(save.best[id]&&!s.vipRun){save.best[id].score=Math.max(save.best[id].score||0,s.score);saveGame()}u.toast="sus-clean"}}
  if(!s.done&&!u.readyShown&&s.got>=NEED&&u.v<SUS.CLEAN){u.readyShown=true;u.toast=u.toast||"sus-clean-ready"}
  // Never replace the capture message: show the hint on the next turn instead. The guard hint waits until the owner is
  // actually standing guard (not while asleep or busy with yarn) and is dropped if the guard ends first.
@@ -1977,7 +1977,7 @@ VIPT.run={unlocked:nlUnlocked,active:()=>!!run,start:nlStart,pick:nlPick,next:()
  summary:()=>sum&&{...sum},record:()=>JSON.parse(JSON.stringify(nlRec())),entry:nlEntry,hud:nlHudText,strings:()=>NL_TEXT,
  treats:()=>nlTreats().map(({need,...t})=>t),peekOrder:n=>{if(!run)return[];nlRoomAt(n-1);return run.order.slice(0,n)},
  guard:nlGuard,
- debug:{hurt:()=>hurt(),finish:w=>finish(w),offer:ids=>{if(run)run.offer=ids.slice()},setOrder:a=>{if(!run)return;run.order=a.slice();nlLaunch()}}};
+ debug:{hurt:()=>{if(s?.tricks?.used)s.tricks.used.face=true;hurt()},finish:w=>finish(w),offer:ids=>{if(run)run.offer=ids.slice()},setOrder:a=>{if(!run)return;run.order=a.slice();nlLaunch()}}};
 }
 /* ==== end nine lives ==== */
 // ----
