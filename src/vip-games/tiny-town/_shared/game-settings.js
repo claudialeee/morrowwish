@@ -195,7 +195,7 @@ function openShare(){
  const niceNames={
   'cat-bond':['猫猫纽带','Cat Bond'],
   'pawsibly-innocent':['猫猫捣蛋','Pawsibly Innocent'],
-  'tiny-town':['自由小镇','Tiny Town'],
+  'tiny-town':['辞职去海边','Gone to the Sea'],
   'elsewhere':['平行人生','Elsewhere'],
   'flip-dash':['反转冲刺','Flip Dash'],
   'parcel-panic':['包裹分拣','Parcel Panic']

@@ -59,7 +59,7 @@ if(typeof document==='undefined')return PURE;
 const MAP=G.LongWayMap,MO=G.LongWayMoments,W=G.LongWayWorld||{},ST=G.LongWayStroll,META=G.LongWayMeta||{};
 const root=document.getElementById('lwRoot'),modalRoot=document.getElementById('lwModalRoot'),toastRoot=document.getElementById('lwToasts');
 if(!root)return PURE;
-if(!MAP||!MO||!ST){root.innerHTML='<p class="lw-loading">Follow Your Nose could not load. Please reload. / 加载失败，请刷新页面。</p>';return {};}
+if(!MAP||!MO||!ST){root.innerHTML='<p class="lw-loading">Gone to the Sea could not load. Please reload. / 加载失败，请刷新页面。</p>';return {};}
 const SCENE='/tiny-town/_shared/art/tiny-town-scene.svg';
 const PKEY='tt-nose-progress-v1',SKEY='tt-nose-day-v1',UKEY='tt-nose-ui-v1';
 const SENSES=['taste','sound','sight','people','quiet'];
@@ -87,7 +87,7 @@ const esc=s=>(typeof EMOJI!=='undefined'&&!EMOJI?deEmoji(s):String(s==null?'':s)
 const t=key=>tr(T[key])||key;
 const fmt=(key,vars)=>t(key).replace(/\{(\w+)\}/g,(_,k)=>vars[k]!=null?vars[k]:'');
 const T={
-  title:{en:'Follow Your Nose',zh:'跟着鼻子走'},
+  title:{en:'Gone to the Sea',zh:'辞职去海边'},
   sub:{en:'Nobody needs you anywhere, ever again.',zh:'再也没人需要你去哪儿了。'},
   classic:{en:'Classic town',zh:'经典小镇'},sunday:{en:'Forever Sunday',zh:'永远的星期天'},
   heroTitle:{en:'Step outside and follow your nose',zh:'出门走走，跟着鼻子走'},
@@ -174,7 +174,7 @@ const T={
   jMet:{en:'Met {n}/{m}',zh:'见过 {n}/{m} 次'},jUsually:{en:'Usually: {s}',zh:'常在：{s}'},
   jNoGear:{en:'Not found yet',zh:'还没找到'},jGearFrom:{en:'Comes from: {h}',zh:'来自：{h}'},jGearPerson:{en:'A gift from {p}',zh:'{p}送的'},
   jNoPostcards:{en:'Savour 5 moments in a day and get home under the lanterns to earn a postcard. Some invitations give one too.',zh:'一天品味 5 个时刻，再踩着灯笼光回家，就能得到明信片。有些邀请也会送。'},
-  jPostcard:{en:'Day {d} · {n} moments',zh:'第 {d} 天 · {n} 个小时刻'},postcardFrom:{en:'A POSTCARD FROM TINY TOWN',zh:'来自小镇的明信片'},
+  jPostcard:{en:'Day {d} · {n} moments',zh:'第 {d} 天 · {n} 个小时刻'},postcardFrom:{en:'A POSTCARD FROM THE SEASIDE',zh:'来自海边小镇的明信片'},
 };
 const wdName=w=>{const a=T.wd[lang()]||T.wd.en;return a[((w%7)+7)%7]};
 const hm=m=>{m=Math.floor(+m||0);const d=((m%1440)+1440)%1440;return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')};
@@ -971,7 +971,7 @@ function renderTitle(){
 function setChrome(){
   const set=(id,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=document.getElementById(id);if(e&&e.textContent!==txt)e.textContent=txt};
   set('lwTitle',t('title'));set('lwSub',t('sub'));set('lwClassicLink',t('classic'));set('lwSundayLink',t('sunday'));
-  document.title=t('title')+' · '+(lang()==='en'?'Tiny Town':'自由小镇');
+  document.title=t('title');
 }
 let parked=null;
 function render(){

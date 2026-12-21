@@ -36,7 +36,7 @@ const FF=[[0,0],[40,-20],[90,10],[140,-30],[-40,30],[200,0],[250,-26]];
 
 // ---------- text ----------
 const TX={
-  title:L("Forever Sunday","永远的星期天"),sub:L("Tiny Town · nobody works any more","小镇物语 · 再也不用上班了"),
+  title:L("Forever Sunday","永远的星期天"),sub:L("Gone to the Sea · nobody works any more","辞职去海边 · 再也不用上班了"),
   journal:L("Little moments","小确幸"),sound:L("Sound","声音"),classic:L("Classic","经典版"),
   intro1:L("Nobody has to work any more.","再也没有人需要上班了。"),
   intro2:L("No jobs, no goals, no hurry. This little hill is yours all day: poke anything, try odd things, lie in the sun. Everything answers.","没有工作，没有目标，也不用赶时间。这座小山坡一整天都是你的：随便戳一戳，试点奇怪的事，躺下晒太阳。它们都会回应你。"),
@@ -457,7 +457,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 function openJournal(){let h=`<div class="kicker">${esc(tr(TX.sub))}</div><h2>${esc(tr(TX.journal))} · ${Object.keys(S.found).filter(k=>MOM[k]).length}</h2><p>${esc(tr(TX.jsub))}</p>`;
   for(const sec of ["first","combo","night","secret","visitor","weather","bloom"]){h+=`<div class="jsec"><h3>${esc(tr(TX.sec[sec]))}</h3><div class="jgrid">`;
     for(const m of M.filter(x=>x[1]===sec)){const got=S.found[m[0]];h+=`<div class="jit${got?" got":""}"><b>${esc(got?tr(m[2]):tr(TX.unfound))}</b>${esc(got?"":tr(m[3]))}</div>`;}h+=`</div></div>`;}
-  h+=`<div class="tomorrow">☀ ${esc(tr(TOMORROW[(VISITOR+1)%8]))}</div><div class="row"><a class="big soft" href="/tiny-town/classic/">${esc(tr(TX.classic))} · ${esc(lang()==="en"?"Town Story":"小镇物语")}</a></div>`;openSheet(h);}
+  h+=`<div class="tomorrow">☀ ${esc(tr(TOMORROW[(VISITOR+1)%8]))}</div><div class="row"><a class="big soft" href="/tiny-town/classic/">${esc(tr(TX.classic))} · ${esc(lang()==="en"?"Gone to the Sea":"辞职去海边")}</a></div>`;openSheet(h);}
 function letterText(d){const parts=[];
   if(d.found&&d.found.length)parts.push(L(`you found ${d.found.length} little moment${d.found.length>1?"s":""}`,`你遇见了 ${d.found.length} 件小确幸`));
   if(d.skips)parts.push(L(`skipped a stone ${d.skips} time${d.skips>1?"s":""}`,`打了一个 ${d.skips} 连跳的水漂`));
@@ -471,7 +471,7 @@ function openIntro(){openSheet(`<div class="kicker">${esc(tr(TX.sub))}</div><h2>
   $("#sheet .big").onclick=()=>{closeSheet();audio();SFX.chord();save();};}
 
 // ---------- page text, nooks, input ----------
-function renderText(){document.title=tr(TX.title)+" · "+(lang()==="en"?"Tiny Town":"小镇物语");$("#tTitle").textContent=tr(TX.title);$("#tSub").textContent=tr(TX.sub);
+function renderText(){document.title=tr(TX.title)+" · "+(lang()==="en"?"Gone to the Sea":"辞职去海边");$("#tTitle").textContent=tr(TX.title);$("#tSub").textContent=tr(TX.sub);
   $("#jBtn .t").textContent=tr(TX.journal);$("#sndBtn .t").textContent=tr(TX.sound);$("#sndBtn").setAttribute("aria-pressed",String(S.sound));$("#sndBtn").setAttribute("aria-label",tr(TX.sound));
   $("#classicLink .t").textContent=tr(TX.classic);$("#prevN").setAttribute("aria-label",lang()==="en"?"Look left":"往左看");$("#nextN").setAttribute("aria-label",lang()==="en"?"Look right":"往右看");
   svg.setAttribute("aria-label",tr(TX.title));for(const e of svg.querySelectorAll("[data-id]")){const id=e.getAttribute("data-id");if(NAME[id])e.setAttribute("aria-label",tr(NAME[id]));}
