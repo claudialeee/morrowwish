@@ -217,7 +217,7 @@ function newRun(mode,index){
   // Tuning fields features may change in their newRun hook.
   stockMax:24,refill:2.5,sink:1,settle:25,hungerMul:[1,1,1],ptsMul:[1,1,1],shells:0,ext:{}};
  run.fish=cfg.fish.map((k,i)=>{const t=typeof k==='object'?k.type:k,f=makeFish(t,i,false);
-  if(mode==='grow'){f.stage=k.stage||0;f.growth=GROW_AT[f.stage];f.size=GROW_SIZE[f.stage];}return f;});
+  if(mode==='grow'){f.stage=k.stage||0;f.growth=Number.isFinite(k.growth)?cap(k.growth|0,GROW_AT[f.stage],f.stage>=3?GROW_AT[3]:GROW_AT[f.stage+1]-1):GROW_AT[f.stage];f.size=GROW_SIZE[f.stage];}return f;});
  for(const k of cfg.fish)meet(typeof k==='object'?k.type:k);
  fireHooks('newRun',run);
  return run;
@@ -549,10 +549,10 @@ window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang=
 //  Trades: run.cfg.trades a day (default 2). Trade arms, the next tank tap (or Space/Enter at the aim) on a fish within
 //   ~40 px sends it away and a fry of the held food's colour swims in from the side. No food is used. T toggles.
 // Saved nothing; run.ext.grow={trades,traded,armed,overfed,ups:[{type,stage,t}],log:[{out:{type,stage},in}]}.
-Object.assign(T.en,{growTags:['Fry','Young','Adult','Rare'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · ready',spare:' · spare'},growUp:['','Young!','Adult!','Rare!'],overfed:'Overfed!',
+Object.assign(T.en,{growTags:['Fry','Young','Adult','Rare'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · ready',spare:' · spare',bonus:' → {t} (bonus)'},growUp:['','Young!','Adult!','Rare!'],overfed:'Overfed!',
  tradeBtn:'Trade ({n})',tradeNone:'No trades left',tradeCancel:'Cancel trade',tradeAria:'Trade a fish for a fry ({n} left, key T)',
  tradeHow:'Tap a fish to trade it for {c} fry, the colour of the food you hold. Tap Trade again to cancel.',tradeMiss:'Tap a fish',tradeBye:'Bye!',tradeHi:'New fry!'});
-Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · 够了',spare:' · 备用'},growUp:['','长大了！','成年了！','稀有！'],overfed:'喂撑了！',
+Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · 够了',spare:' · 备用',bonus:' → {t}（奖励）'},growUp:['','长大了！','成年了！','稀有！'],overfed:'喂撑了！',
  tradeBtn:'换鱼（{n}）',tradeNone:'换鱼次数用完了',tradeCancel:'取消换鱼',tradeAria:'把一条鱼换成鱼苗（还剩 {n} 次，T 键）',
  tradeHow:'点一条鱼，把它换成一条{c}鱼苗（和你手上的鱼食同色）。再点“换鱼”可取消。',tradeMiss:'点在鱼身上',tradeBye:'再见！',tradeHi:'新鱼苗！'});
 {
@@ -607,7 +607,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
  // and a spare's tag is left out rather than pushed onto a neighbour. Text only: nothing new is drawn.
  hook('draw',c=>{lastTags=[];if(!G())return;c.save();c.font='800 12px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#073b45';
   const placed=[],cols=['#cfe3ff','#ffffff','#ffe08a','#ffd1f0'],fs=run.fish;
-  const roles=growRoles&&run.cfg.order?.fish?.length?growRoles(run):null,rc={need:'#ffd86b',ready:'#a8f0c0',spare:'#9db5b8'},l=L(),pri={need:0,ready:1,spare:2};
+  const roles=growRoles&&run.cfg.order?.fish?.length?growRoles(run):null,rc={need:'#ffd86b',ready:'#a8f0c0',spare:'#9db5b8',bonus:'#ffc2ec'},l=L(),pri={need:0,bonus:1,ready:1,spare:2};
   const nearest=(x,y,k)=>{const d=Math.hypot(fs[k].x-x,fs[k].y-y);return fs.every((g,j)=>j===k||Math.hypot(g.x-x,g.y-y)>d);};
   const free=(x,y,hw)=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13);
   for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){const f=fs[k],ro=roles&&roles[k];
@@ -640,16 +640,16 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
 // checked on every read. Unlocks: Day n+1 needs Day n cleared; Kelp Current needs 2 album entries, Shy Shallows 5, Spring
 // Tide 9. Pink fish appear from Day 4. Grow runs bank their shells (plus 5 per star) here; classic end() never sees them.
 const G_GATE=[0,2,5,9],G_SPARE=15,G_ALBUM=[];for(let p=0;p<4;p++)for(let t=0;t<3;t++)for(const s of [2,3])G_ALBUM.push(t+'-'+s+'-'+p);
-const fy=(type,stage=0)=>({type,stage}),ord=(...a)=>a.map(([n,type,stage])=>({n,type,stage}));
+const fy=(type,stage=0,growth)=>growth==null?{type,stage}:{type,stage,growth},ord=(...a)=>a.map(([n,type,stage])=>({n,type,stage}));
 // visitor: 0 Mina, 1 Mr Hale, 2 Granny Pearl, 3 Teo, 4 Lin, 5 Ivy. bonus: nosulk | spare (filled with 15 s left) | water90 | rare.
 const G_DAYS=[
  {visitor:0,fish:[fy(0,1),fy(0),fy(1),fy(1,1)],order:{fish:ord([2,0,2])},time:80,calm:1.4,trades:2,bonus:'nosulk'},
  {visitor:1,fish:[fy(0),fy(1,1),fy(1),fy(0,1),fy(1)],order:{fish:ord([2,1,2],[1,0,2])},time:85,calm:1.35,trades:2,bonus:'spare',food:19},// food 19 (formula 15): three greens crowd, so a pellet for one is often snapped up by a full one
  {visitor:2,fish:[fy(0,1),fy(0,1),fy(1),fy(1,1),fy(0)],order:{fish:ord([1,0,3],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'water90'},
- {visitor:3,fish:[fy(1,1),fy(1,1),fy(0,1),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:85,calm:1.4,trades:2,bonus:'rare'},
+ {visitor:3,fish:[fy(1,1),fy(1,1),fy(0,2,7),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:85,calm:1.4,trades:2,bonus:'rare'},
  {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:80},time:85,calm:1.45,trades:2,bonus:'nosulk',food:17},// food 17 (formula 19): its pinks are both the hungriest fish and the order, so 19 let feed-everyone win
  {visitor:5,fish:[fy(1,1),fy(1,1),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:90,calm:1.45,trades:3,bonus:'spare',current:40},
- {visitor:0,fish:[fy(0,1),fy(0),fy(2),fy(2,1),fy(1,1),fy(1)],order:{fish:ord([2,0,2],[2,2,2])},time:85,calm:1.35,trades:2,bonus:'rare'},
+ {visitor:0,fish:[fy(0,1),fy(0),fy(2),fy(2,1),fy(1,2,7),fy(1)],order:{fish:ord([2,0,2],[2,2,2])},time:85,calm:1.35,trades:2,bonus:'rare',food:28},// food 28 (formula 24): two fast pinks make pellets land on full fish
  {visitor:2,fish:[fy(2,1),fy(2),fy(1,1),fy(0,1),fy(0)],order:{fish:ord([1,2,3],[1,1,2]),water:80},time:85,calm:1.4,trades:2,bonus:'nosulk'},
  {visitor:1,fish:[fy(1,1),fy(1),fy(1),fy(0,1),fy(0),fy(2,1),fy(2)],order:{fish:ord([3,1,2],[1,0,3])},time:90,calm:1.45,trades:3,bonus:'water90',current:22},
  {visitor:3,fish:[fy(2,1),fy(2),fy(0,1),fy(0),fy(1,1)],order:{fish:ord([1,2,3],[2,0,2])},time:85,calm:1.3,trades:2,bonus:'spare'},
@@ -665,7 +665,7 @@ Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gL
  gStage:['fry','young','adult','rare'],gNoun:['orange','green','pink'],gNouns:['oranges','greens','pinks'],gLine:'{n} {s} {c}',gWater:'water {w}% or more',gAnd:' and ',gComma:', ',
  gOrder:'ORDER',gReady:'Ready!',gWhyFood:'Food ran out at {t} with {n} feeds still to go: {a} went to spare or ready fish, {w} missed, {o} overfed.',
  gWhyTime:'The bell rang with {n} feeds still to go on the fish marked →.',gWhyMud:'Water {w}%: {k} sulks, {o} overfeeds and {m} missed pellets clouded it.',
- gWhyBonus:{nosulk:'Bonus missed: {k} sulks. Feed spares just before they sulk.',spare:'Bonus missed: filled with {t} s left (needs 15).',water90:'Bonus missed: water {w}% (needs 90%).',rare:'Bonus missed: no rare fish. An adult needs 4 more feeds to turn rare.'},gShow:'Show {v} now',gShowHow:'Order ready! Show {v} now, or keep growing for the bonus. Water and sulks count when you show.',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',
+ gWhyBonus:{nosulk:'Bonus missed: {k} sulks. Feed spares just before they sulk.',spare:'Bonus missed: filled with {t} s left (needs 15).',water90:'Bonus missed: water {w}% (needs 90%).',rare:'Bonus missed: no rare fish. Feed the fish marked (bonus) until it turns Rare.'},gShow:'Show {v} now',gShowHow:'Order ready! Show {v} now, or keep growing for the bonus. Water and sulks count when you show.',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',
  gBonus:{nosulk:'Bonus: no fish sulks',spare:'Bonus: order filled with 15 s to spare',water90:'Bonus: water 90% or more at the bell',rare:'Bonus: a rare fish of any colour'},
  gStar2:'Water 70% or more at the bell',gFilled:'Order filled!',gNotFilled:'The order wasn’t ready',gStarsOf:'{n} / 3 stars',
  gNew:'New in the album: {e}',gNextLock:'Day {d} is still locked: {r}',gShells:'+{n} shells · Shells: {m}',
@@ -682,7 +682,7 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
  gStage:['鱼苗','小','成年','稀有'],gNoun:['橙鱼','绿鱼','粉鱼'],gNouns:['橙鱼','绿鱼','粉鱼'],gLine:'{n} 条{s}{c}',gWater:'水质不低于 {w}%',gAnd:'和',gComma:'、',
  gOrder:'订单',gReady:'备齐了！',gWhyFood:'{t} 鱼食用完了，还差 {n} 口：{a} 颗喂给了备用或已够的鱼，{w} 颗没喂中，{o} 颗喂撑了。',
  gWhyTime:'收工铃响时，标着 → 的鱼还差 {n} 口。',gWhyMud:'水质 {w}%：{k} 次闹脾气、{o} 次喂撑、{m} 颗没喂中，把水弄浑了。',
- gWhyBonus:{nosulk:'奖励星没拿到：闹了 {k} 次脾气。备用的鱼在快闹脾气前再喂。',spare:'奖励星没拿到：备齐时只剩 {t} 秒（要 15 秒）。',water90:'奖励星没拿到：水质 {w}%（要 90%）。',rare:'奖励星没拿到：没有稀有鱼。成年鱼再喂 4 口就变稀有。'},gShow:'现在给{v}看',gShowHow:'订单备齐了！现在就给{v}看，或者继续养鱼拿奖励星。水质和闹脾气都按展示那一刻算。',gHudLine:'{s}{c} {h}/{n}',gHudWater:'水质 {h}/{w}%',
+ gWhyBonus:{nosulk:'奖励星没拿到：闹了 {k} 次脾气。备用的鱼在快闹脾气前再喂。',spare:'奖励星没拿到：备齐时只剩 {t} 秒（要 15 秒）。',water90:'奖励星没拿到：水质 {w}%（要 90%）。',rare:'奖励星没拿到：没有稀有鱼。把标着（奖励）的鱼喂到稀有。'},gShow:'现在给{v}看',gShowHow:'订单备齐了！现在就给{v}看，或者继续养鱼拿奖励星。水质和闹脾气都按展示那一刻算。',gHudLine:'{s}{c} {h}/{n}',gHudWater:'水质 {h}/{w}%',
  gBonus:{nosulk:'加分：没有鱼闹脾气',spare:'加分：离收工还有 15 秒就备齐',water90:'加分：收工时水质不低于 90%',rare:'加分：缸里有一条稀有色的鱼'},
  gStar2:'收工时水质不低于 70%',gFilled:'订单备齐了！',gNotFilled:'订单还没备齐',gStarsOf:'{n} / 3 颗星',
  gNew:'鱼册新记录：{e}',gNextLock:'第 {d} 天还没解锁：{r}',gShells:'+{n} 枚贝壳 · 贝壳：{m}',
@@ -723,21 +723,24 @@ growRoles=r=>{const o=r.cfg.order,roles=r.fish.map(()=>({kind:'spare',target:-1}
  for(const i of o.fish.map((_,i)=>i).sort((a,b)=>o.fish[b].stage-o.fish[a].stage)){const line=o.fish[i];
   const pool=r.fish.map((f,k)=>k).filter(k=>!used.has(k)&&r.fish[k].type===line.type).sort((a,b)=>(r.fish[b].growth|0)-(r.fish[a].growth|0)).slice(0,line.n);
   for(const k of pool){used.add(k);roles[k]={kind:(r.fish[k].stage|0)>=line.stage?'ready':'need',target:line.stage};}}
+ // A rare-bonus day: the most grown spare (adult or more) is marked as the bonus fish until some fish is rare.
+ if(r.cfg.bonus==='rare'&&!r.fish.some(f=>(f.stage|0)>=3)){let b=-1;roles.forEach((ro,i)=>{if(ro.kind==='spare'&&(r.fish[i].stage|0)>=2&&(b<0||(r.fish[i].growth|0)>(r.fish[b].growth|0)))b=i;});if(b>=0)roles[b]={kind:'bonus',target:3};}
  return roles;};
 // Food short (no more left than the order fish still need): a ready fish's hunger bubble is not shown, so it doesn't
 // invite a feed the order can't spare. It still gets hungry and can sulk; its tag still says ready.
 growQuiet=r=>{if(r.mode!=='grow'||!r.cfg.order?.fish?.length)return null;const roles=growRoles(r);let need=0;
  roles.forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
  if(!need||r.stock>need)return null;return new Set(roles.map((ro,i)=>ro.kind==='ready'?i:-1).filter(i=>i>=0));};
-// Every feed is a choice: a grow day has a fixed food budget (no refills): the feeds the order still needs, the 4 more a rare
-// bonus needs, plus G_SLACK and G_PER_SPARE per spare fish (one more on a no-sulk day). Feeding a spare spends the order's food; leaving it hungry makes it
+// Every feed is a choice: a grow day has a fixed food budget (no refills): the feeds the order still needs, what a rare bonus needs (from the most grown adult;
+// Days 4 and 7 start one adult at 7/9) plus 2 for aim, plus G_SLACK and G_PER_SPARE per spare fish (one more on a no-sulk day). Feeding a spare spends the order's food; leaving it hungry makes it
 // sulk: no heart lost in a grow run, but the sulking fish stirs the sand (G_SULK_MUD sludge, clouding the water until it
 // settles) and breaks a no-sulk bonus. cfg.food overrides the budget.
 const G_SLACK=2,G_PER_SPARE=1,G_SULK_MUD=1;
 const gFoodFor=r=>{if(Number.isFinite(r.cfg.food))return r.cfg.food;const roles=growRoles(r);let need=0,spare=0;
- roles.forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));if(ro.kind==='spare')spare++;});
+ roles.forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));if(ro.kind==='spare'||ro.kind==='bonus')spare++;});
  const per=r.cfg.bonus==='nosulk'?G_PER_SPARE+1:G_PER_SPARE;
- return need+(r.cfg.bonus==='rare'?GROW_AT[3]-GROW_AT[2]:0)+G_SLACK+per*spare;};
+ const rare=r.cfg.bonus!=='rare'?0:Math.min(GROW_AT[3]-GROW_AT[2],...r.fish.filter(f=>(f.stage|0)>=2).map(f=>GROW_AT[3]-(f.growth|0)))+2;
+ return need+rare+G_SLACK+per*spare;};
 hook('newRun',r=>{if(r.mode!=='grow')return;r.ext.growDays={filledLeft:-1,intro:false};if(r.index%3===0&&r.index>0)r.placeNote=11;
  if(!r.cfg.order?.fish?.length)return;r.sulkHeart=0;r.sulkMud=G_SULK_MUD;r.noRefill=true;r.refill=Infinity;r.stockClock=Infinity;r.stock=r.stockMax=gFoodFor(r);});
 hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;

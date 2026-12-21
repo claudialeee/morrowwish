@@ -216,6 +216,14 @@ try{
    await page.evaluate(i=>window.__PA_FEAT__.growCore.hungry(i),ready);await page.waitForTimeout(150);const w1=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[ready].wait;
    await page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({stock:12}));await page.waitForTimeout(150);const w2=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[ready].wait;
    check("grow days: when food is short a hungry ready fish shows no hunger bubble; with food to spare it does",w1===1&&w2===0,`short=${w1} plenty=${w2}`);});
+  await sec("rare bonus fish on Day 4",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3,3,3],["0-2-0","1-2-0"])});keep(ctx);page.setDefaultTimeout(4000);
+   await page.click("#overlay .gday[data-i='3']");await page.waitForTimeout(300);
+   const r=await GD(page,"roles"),p=await page.evaluate(()=>window.__PA_DEBUG__.peek()),b=r.findIndex(x=>x.kind==="bonus");
+   check("grow days: Day 4 marks one adult (7/9) as the bonus fish with a → Rare (bonus) tag",b>=0&&p.fish[b].stage===2&&p.fish[b].growth===7&&r.filter(x=>x.kind==="bonus").length===1,JSON.stringify({r,b,g:p.fish[b]?.growth}));
+   const C=f=>page.evaluate(([f,b])=>window.__PA_FEAT__.growCore[f](b),[f,b]);await C("hungry");await C("feedFish");await page.waitForTimeout(80);await C("hungry");await C("feedFish");await page.waitForTimeout(120);
+   const p2=await page.evaluate(()=>window.__PA_DEBUG__.peek()),r2=await GD(page,"roles");
+   check("grow days: two feeds turn the bonus fish Rare and it stops being marked",p2.fish[b].stage===3&&!r2.some(x=>x.kind==="bonus"),JSON.stringify({st:p2.fish[b].stage,g:p2.fish[b].growth}));
+   check("grow days: no page errors on Day 4",!errors.length,errors.join("|"));});
   await sec("unfilled, failed and water/bonus stars",async keep=>{const {ctx,page,errors}=await newPage({save:GS([2]),query:"&pa_speed=8"});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await GD(page,"setRun",{bell:true});await page.waitForSelector("#growRetry",{timeout:5000}).catch(()=>{});const st=await page.evaluate(()=>window.__PA_DEBUG__.state());const card=await ovl(page),s=await page.evaluate(()=>window.__PA_DEBUG__.save());
    check("grow days: Day 1 ending at the bell with the order unfilled gives 0 stars and says Not yet",st==="result"&&/0 \/ 3 stars/.test(card)&&/Not yet/.test(card),`state=${st} ${card.slice(0,120)}`);
@@ -264,7 +272,7 @@ try{
     await p6.evaluate(([a,b])=>{window.__PA_FEAT__.growDays.setStage(a,3);window.__PA_FEAT__.growDays.setStage(b,2);},[ip,ig]);await p6.evaluate(()=>window.__PA_FEAT__.growDays.bell());await p6.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});
     const s=await p6.evaluate(()=>window.__PA_DEBUG__.save()),c=await p6.textContent("#overlay");
     check("grow days: a failed Kelp Current day still records its rare pink (rare and adult) and green adult in the album, and says so",s.x.grow.album.includes("2-3-1")&&s.x.grow.album.includes("2-2-1")&&s.x.grow.album.includes("1-2-1")&&s.x.grow.days[3]===0&&/album/i.test(c),JSON.stringify(s.x.grow));
-    await p6.click("#growToMap");await p6.click("#growAlbumBtn");const t=await p6.textContent("#overlay");check("grow days: the album screen counts and names met entries",/5 \/ 24/.test(t)&&/Rare pink/.test(t),t.slice(0,120));}finally{await c6.close();}});
+    await p6.click("#growToMap");await p6.click("#growAlbumBtn");const t=await p6.textContent("#overlay");check("grow days: the album screen counts and names met entries (Day 4 starts with an adult orange, so 6)",/6 \/ 24/.test(t)&&/Rare pink/.test(t),t.slice(0,120));}finally{await c6.close();}});
   await sec("hostile save",async keep=>{let bad=0,last="";for(const g of ["x",7,null,[1,2],{days:"x",album:"y"},{days:[NaN,99,-3,"2",{},null,1e309,"3e9"],album:[1,null,"0-2-0","9-9-9",{},"0-2-0","__proto__"]},{days:{length:5},album:{0:"0-2-0",length:1}}]){
     const {ctx,page,errors,saved}=await newPage({save:{v:1,days:{},open:0,daily:{date:"",best:0},met:[],shells:0,x:{grow:g}}});
     try{const n=await page.locator("#overlay .gday").count();await page.click("#growAlbumBtn",{timeout:3000});await page.click("#growAlbumBack",{timeout:3000});await page.click("#growStart",{timeout:3000});await page.waitForTimeout(150);
