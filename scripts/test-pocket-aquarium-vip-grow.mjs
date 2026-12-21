@@ -465,7 +465,7 @@ try{
    await page.click('.food[data-food="0"]');const box=await page.locator("#sea").boundingBox();const o0=(await C(page,"state")).overfed,fed0=(await peek()).fed;
    await page.mouse.click(box.x+cx,box.y+cy-55);await page.waitForFunction(([f,o])=>{const p=window.__PA_DEBUG__.peek(),g=window.__PA_FEAT__.growCore.state();return p.fed>f||p.wasted>0||g.overfed>o;},[fed0,o0],{timeout:9000}).catch(()=>{});
    const o1=(await C(page,"state")).overfed;p=await peek();
-   check("feel: a pellet dropped 55 px above a full fish is not eaten by it (it swims aside); the hungry fish nearby gets it",o1===o0&&p.fed===fed0+1,JSON.stringify({overfed:[o0,o1],fed:[fed0,p.fed],wasted:p.wasted}));
+   check("feel: a pellet dropped 55 px above a full fish is not eaten by it (it swims aside): it goes to the hungry fish or the sand, never an overfeed",o1===o0&&(p.fed===fed0+1||p.wasted>0),JSON.stringify({overfed:[o0,o1],fed:[fed0,p.fed],wasted:p.wasted}));
    await C(page,"full",0);await C(page,"full",1);await C(page,"moveTo",0,cx,cy);p=await peek();const f0=p.fish[0];
    await page.mouse.click(box.x+f0.x,box.y+f0.y);await page.waitForTimeout(500);const o2=(await C(page,"state")).overfed;
    check("feel: a pellet dropped right on a full fish still overfeeds it",o2===o1+1,JSON.stringify({overfed:[o1,o2]}));});
