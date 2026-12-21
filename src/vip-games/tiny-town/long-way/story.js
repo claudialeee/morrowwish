@@ -1,13 +1,19 @@
 /* Follow Your Nose (跟着鼻子走): the story. A light arc for someone who has just left the grind.
    Pure functions over the engine's progress (P) and the endDay summary. No DOM, no storage.
    Plain script; also loads in node through vm.runInContext.
-   Every line is {en, zh}, one or two sentences. Lines never scold: missing things is part of a free day.
+   Every line is {en, zh}, one or two sentences. Lines never scold: missing things is part of a free day, though a missed want changes what happens.
      LongWayStory.chapter(dayIndex)      -> {n, name}
      LongWayStory.morning(P)             -> {chapter, lines:[line]}   for the day about to start (P.dayIndex)
      LongWayStory.evening(sum, P)        -> {chapter, lines:[line]}   after endDay (P already advanced)
      LongWayStory.title(P)               -> line | null               the title card's "so far" line
      LongWayStory.outcome(sum)           -> 'lots'|'lantern'|'short'|'late'|'quiet'|'day'
-     LongWayStory.all()                  -> every line (tests) */
+     LongWayStory.all()                  -> every line (tests)
+     LongWayStory.questLine(q)           -> line | null               "Ada’s festival loaf: Garden ✓ · Orchard · Beach · by day 3"
+     LongWayStory.goal(sum, P)           -> line                      "Moments found 6 / 106 · best day ★ 360 · day 4: the Outer Isles open"
+     LongWayStory.residentProgress(P)    -> [{id, name, told, total}] backstory lines told per resident
+     LongWayStory.quests()               -> [{id, person, from, due, places}] (LongWayWorld.quests, else the local table)
+   Morning and evening also carry the chapter's resident want (quest): the ask on its first morning,
+   progress each evening, the payoff or the plain outcome on the due evening, and an echo the next morning. */
 var LongWayStoryApi = (function () {
   'use strict';
   function L(en, zh) { return { en: en, zh: zh }; }
@@ -327,6 +333,23 @@ var LongWayStoryApi = (function () {
     heronpool: L('Heron Pool', '鹭鸶潭'), reeds: L('Reed Beds', '芦苇荡'), starfield: L('Star Field', '观星坡')
   };
 
+  // UI helper words (goal line, quest line).
+  var UIW = {
+    moments: L('Moments found {g} / {t}', '小时刻 {g} / {t}'),
+    best: L('best day \u2605 {b}', '最好的一天 \u2605 {b}'),
+    newBest: L('a new best day \u2605 {b}', '新纪录 \u2605 {b}'),
+    onDay: L('day {d}: {x}', '第 {d} 天：{x}'),
+    tomorrow: L('tomorrow: {x}', '明天：{x}'),
+    chapterX: L('Chapter {n}, {c}', '第 {n} 章 · {c}'),
+    by: L('by day {d}', '第 {d} 天前'),
+    allFound: L('all found \u2713', '全齐了 \u2713'),
+    cameFirst: L('day {d} came first', '第 {d} 天先到了')
+  };
+  var ZONE_OPEN = {
+    isles: L('the Outer Isles open', '外海小岛开放'), islands: L('the Outer Isles open', '外海小岛开放'),
+    hills: L('the Hills Beyond open', '隧道后山开放'), river: L('River Bend opens', '河湾开放')
+  };
+
   var TITLE = L('Day {d} · {c}', '第 {d} 天 · {c}');
 
   function nn(x) { x = +x; return isFinite(x) && x > 0 ? Math.floor(x) : 0; }
@@ -338,12 +361,15 @@ var LongWayStoryApi = (function () {
 
   /* ---------- quest helpers ---------- */
   var MAPC = null;
-  function placeName(id) {
+  function mapc() {
     if (MAPC === null) {
       MAPC = false;
       try { var M = G().LongWayMap; if (M && M.create) MAPC = M.create(); } catch (_) { MAPC = false; }
     }
-    var p = MAPC && MAPC.places && MAPC.places[id];
+    return MAPC;
+  }
+  function placeName(id) {
+    var mc = mapc(), p = mc && mc.places && mc.places[id];
     if (p && p.name && p.name.en) return { en: p.name.en, zh: p.name.zh || p.name.en };
     return PLACE_LOCAL[id] || { en: String(id), zh: String(id) };
   }
@@ -466,12 +492,18 @@ var LongWayStoryApi = (function () {
     return 'day';
   }
 
-  // How many journal days (up to and including `day`) a resident shared with you.
+  // How many evenings (up to and including `day`) told one of a resident's lines: the same rule the
+  // evening uses (the kept invitation's person, else the first resident met).
+  function teller(j) {
+    if (j.invite && PEOPLE[j.invite]) return j.invite;
+    var m = arr(j.met).filter(function (id) { return PEOPLE[id]; });
+    return m[0] || null;
+  }
   function sharedDays(P, pid, day) {
     var n = 0;
     arr(P && P.journal).forEach(function (j) {
-      if (!j || j.day > day) return;
-      if (arr(j.met).indexOf(pid) >= 0 || j.invite === pid) n++;
+      if (!j || (day != null && j.day > day)) return;
+      if (teller(j) === pid) n++;
     });
     return n;
   }
@@ -515,6 +547,63 @@ var LongWayStoryApi = (function () {
     return { chapter: chapter(d), lines: lines };
   }
 
+  /* ---------- UI helpers (pure) ---------- */
+  // questLine(q) -> {en, zh} | null   q = sum.quest or view(S,P).quest
+  function questLine(q) {
+    if (!q || !q.id || !QTEXT[q.id]) return null;
+    var def = questDef(q.id), places = arr(q.places).map(function (p) { return typeof p === 'string' ? p : p && (p.id || p.place); }).filter(Boolean);
+    if (!places.length && def) places = def.places;
+    if (!places.length) return null;
+    var due = def ? def.due : nn(q.due), got = arr(q.got), dd = str(due + 1);
+    var parts = places.map(function (p) {
+      var n = placeName(p), tick = got.indexOf(p) >= 0 ? ' \u2713' : '';
+      return { en: n.en + tick, zh: n.zh + tick };
+    });
+    parts.push(q.state === 'done' ? UIW.allFound : q.state === 'missed' ? fill(UIW.cameFirst, { d: dd }) : fill(UIW.by, { d: dd }));
+    var T = QTEXT[q.id].title;
+    return { en: T.en + ': ' + parts.map(function (p) { return p.en; }).join(' \u00b7 '),
+      zh: T.zh + '\uff1a' + parts.map(function (p) { return p.zh; }).join(' \u00b7 ') };
+  }
+  function zoneOpen(z) {
+    if (ZONE_OPEN[z]) return ZONE_OPEN[z];
+    var zs = mapc(), hit = null;
+    arr(zs && zs.zones).forEach(function (x) { if (x.id === z) hit = x; });
+    return hit ? { en: hit.name.en + ' opens', zh: hit.name.zh + '开放' } : null;
+  }
+  // goal(sum, P) -> {en, zh}   e.g. "Moments found 6 / 106 · best day ★ 360 · day 4: the Outer Isles open"
+  function goal(sum, P) {
+    sum = sum || {}; P = P || {};
+    var parts = [], d = sum.dayIndex != null ? nn(sum.dayIndex) : Math.max(0, nn(P.dayIndex) - 1);
+    var j = sum.journal && typeof sum.journal === 'object' ? sum.journal : null;
+    if (j && j.total) parts.push(fill(UIW.moments, { g: str(nn(j.got)), t: str(nn(j.total)) }));
+    var pts = nn(sum.points), best = sum.best != null ? nn(sum.best) : null;
+    if (best != null) {
+      if (pts > best && best > 0) parts.push(fill(UIW.newBest, { b: str(pts) }));
+      else if (Math.max(best, pts) > 0) parts.push(fill(UIW.best, { b: str(Math.max(best, pts)) }));
+    }
+    var tomorrow = d + 2; // 1-based number of the next day
+    var no = sum.nextOpen, x = no && no.zone ? zoneOpen(no.zone) : null;
+    if (x && nn(no.day)) {
+      parts.push(nn(no.day) === tomorrow ? fill(UIW.tomorrow, { x: x }) : fill(UIW.onDay, { d: str(nn(no.day)), x: x }));
+    } else {
+      for (var i = 0; i < CHAPTERS.length; i++) {
+        if (CHAPTERS[i].from >= d + 1) {
+          var cx = fill(UIW.chapterX, { n: str(i + 1), c: CHAPTERS[i].name });
+          parts.push(CHAPTERS[i].from + 1 === tomorrow ? fill(UIW.tomorrow, { x: cx }) : fill(UIW.onDay, { d: str(CHAPTERS[i].from + 1), x: cx }));
+          break;
+        }
+      }
+    }
+    return { en: parts.map(function (p) { return p.en; }).join(' \u00b7 '), zh: parts.map(function (p) { return p.zh; }).join(' \u00b7 ') };
+  }
+  // residentProgress(P) -> [{id, name:{en,zh}, told, total}]   backstory lines told so far, per resident
+  function residentProgress(P) {
+    return Object.keys(PEOPLE).map(function (id) {
+      var total = PEOPLE[id].length;
+      return { id: id, name: { en: NAMES[id].en, zh: NAMES[id].zh }, told: Math.min(total, sharedDays(P, id)), total: total };
+    });
+  }
+
   function title(P) {
     if (!P || P.dayIndex == null) return null;
     var d = nn(P.dayIndex), c = chapter(d);
@@ -533,11 +622,15 @@ var LongWayStoryApi = (function () {
     Object.keys(NAMES).forEach(function (k) { add(NAMES[k]); });
     Object.keys(QTEXT).forEach(function (k) { Object.keys(QTEXT[k]).forEach(function (f) { if (f !== 'unit') add(QTEXT[k][f]); }); });
     Object.keys(QPROGRESS).forEach(function (k) { add(QPROGRESS[k]); });
+    Object.keys(UIW).forEach(function (k) { add(UIW[k]); });
+    Object.keys(ZONE_OPEN).forEach(function (k) { if (k !== 'islands') add(ZONE_OPEN[k]); });
     Object.keys(ITEMS).forEach(function (k) { Object.keys(ITEMS[k]).forEach(function (p) { add(ITEMS[k][p]); }); });
     return out;
   }
 
   return { chapter: chapter, morning: morning, evening: evening, title: title, outcome: outcome, all: all,
+    questLine: questLine, goal: goal, residentProgress: residentProgress,
+    quests: function () { return questDefs().map(function (q) { return { id: q.id, person: q.person, from: q.from, due: q.due, places: q.places.slice() }; }); },
     PEOPLE_IDS: Object.keys(PEOPLE) };
 })();
 (typeof window !== 'undefined' ? window : globalThis).LongWayStory = LongWayStoryApi;
