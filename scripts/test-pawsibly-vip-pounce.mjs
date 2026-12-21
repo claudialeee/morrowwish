@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const source=fs.readFileSync('src/vip-games/pawsibly-innocent/game.js','utf8');
+const source=fs.readFileSync('src/vip-games/pawsibly-innocent/classic/game.js','utf8');
 new vm.Script(source,{filename:'game.js'});
 const nop=()=>{},nodes=new Map(),listeners={},saved={};
 const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});

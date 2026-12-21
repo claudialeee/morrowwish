@@ -3,8 +3,8 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const source=fs.readFileSync('src/vip-games/pawsibly-innocent/game.js','utf8');
-const css=fs.readFileSync('src/vip-games/pawsibly-innocent/single-screen.css','utf8');
+const source=fs.readFileSync('src/vip-games/pawsibly-innocent/classic/game.js','utf8');
+const css=fs.readFileSync('src/vip-games/pawsibly-innocent/classic/single-screen.css','utf8');
 function scenario(usual,low,protectedRects){
  const nop=()=>{},nodes=new Map(),saved={};
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});

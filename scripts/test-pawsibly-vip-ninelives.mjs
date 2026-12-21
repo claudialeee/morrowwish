@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const source=fs.readFileSync('src/vip-games/pawsibly-innocent/game.js','utf8');
-const css=fs.readFileSync('src/vip-games/pawsibly-innocent/single-screen.css','utf8');
+const source=fs.readFileSync('src/vip-games/pawsibly-innocent/classic/game.js','utf8');
+const css=fs.readFileSync('src/vip-games/pawsibly-innocent/classic/single-screen.css','utf8');
 const SAVE_KEY='pawsibly-innocent-save-v1';
 new vm.Script(source,{filename:'game.js'});
 function boot(initial,lang='en'){

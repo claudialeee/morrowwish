@@ -8,9 +8,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-const FILE='src/vip-games/pawsibly-innocent/game.js';
+const FILE='src/vip-games/pawsibly-innocent/classic/game.js',BASE_FILE='src/vip-games/pawsibly-innocent/game.js'; // classic since the act-innocent redo
 const source=fs.readFileSync(FILE,'utf8');
-const css=fs.readFileSync('src/vip-games/pawsibly-innocent/single-screen.css','utf8');
+const css=fs.readFileSync('src/vip-games/pawsibly-innocent/classic/single-screen.css','utf8');
 new vm.Script(source,{filename:'game.js'});
 const key=p=>p.x+','+p.y,eq=(a,b)=>!!a&&!!b&&a.x===b.x&&a.y===b.y,copy=p=>p?{x:p.x,y:p.y}:null;
 
@@ -168,7 +168,7 @@ S.emit('suspicion',80);g.move(1,0);
 assert.equal(S.active(),false);assert.equal(S.value(),0,'room 1 ignores suspicion');assert.equal(g.s.vipSight,undefined);
 assert.ok(!g.nodes.get('heistStatus').children.includes(g.meter()),'no meter in room 1');
 g.test.choose(0,true);assert.equal(S.active(),true,'daily boards use the module, even on the room-1 map');
-let baseSrc=null;try{baseSrc=execFileSync('git',['show','76786485:'+FILE],{encoding:'utf8',stdio:['ignore','pipe','ignore']})}catch{}
+let baseSrc=null;try{baseSrc=execFileSync('git',['show','76786485:'+BASE_FILE],{encoding:'utf8',stdio:['ignore','pipe','ignore']})}catch{}
 if(baseSrc){
  const a=boot(),b=boot(baseSrc);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const snap=x=>JSON.stringify({cat:x.s.cat,human:x.s.human,mode:x.s.guardMode,exp:x.s.exposure,lives:x.s.lives,score:x.s.score,steps:x.s.steps,got:x.s.got,caught:x.s.caughtCount,done:x.s.done,sight:x.s.vipSight??0,

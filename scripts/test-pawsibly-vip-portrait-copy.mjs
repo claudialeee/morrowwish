@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const source=fs.readFileSync('src/vip-games/pawsibly-innocent/game.js','utf8');
+const source=fs.readFileSync('src/vip-games/pawsibly-innocent/classic/game.js','utf8');
 function run(width,height,lang,rects={},seed=null){
  const nop=()=>{},nodes=new Map(),listeners={},saved=seed?{'pawsibly-innocent-save-v1':JSON.stringify(seed)}:{};
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const source=fs.readFileSync('src/vip-games/pawsibly-innocent/game.js','utf8');
+const source=fs.readFileSync('src/vip-games/pawsibly-innocent/classic/game.js','utf8');
 function run(width,height,lang){
  const nop=()=>{},nodes=new Map(),saved={},calls=[],keys=[];let pending=null;
  const target={createLinearGradient:()=>({addColorStop:nop}),measureText:t=>({width:[...String(t)].length*15}),

@@ -7,8 +7,8 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const source=fs.readFileSync('src/vip-games/pawsibly-innocent/game.js','utf8');
-const css=fs.readFileSync('src/vip-games/pawsibly-innocent/single-screen.css','utf8');
+const source=fs.readFileSync('src/vip-games/pawsibly-innocent/classic/game.js','utf8');
+const css=fs.readFileSync('src/vip-games/pawsibly-innocent/classic/single-screen.css','utf8');
 const tallPct=+(css.match(/html\.pi-tall[^{]*\.coach-spot\{width:(\d+)%!important\}/)||[])[1];
 const widePct=+(css.match(/#stage\.stage \.coach-spot\{width:(\d+)%!important;box-shadow:0 0 0 2px [^;]+;border:2px solid/)||[])[1];
 assert.ok(tallPct>0&&widePct>0,'coach ring widths found in single-screen.css');
