@@ -13,7 +13,7 @@ const T={
   keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT PARCEL NOW",call:"TAP: NEXT NOW",callShort:"TAP: NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"TARGET",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
   daily:"DAILY ROUTE",overtime:"OVERTIME",
   info:(d,x,y,r,m)=>(d?"Day "+d:"Daily route")+" · delivered "+x+"/"+y+" · returns "+r+"/"+m,
-  infoOT:(x,st)=>"Overtime · delivered "+x+" · "+st+"/3 stars"},
+  infoOT:(x,st)=>"Overtime · delivered "+x+" · "+st+"/3 stars",infoOTLive:(x,r,m)=>"Overtime · delivered "+x+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",delivered:"已送达",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
@@ -21,7 +21,7 @@ const T={
   keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callShort:"点：提前",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"目标",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
   daily:"每日线路",overtime:"加班",
   info:(d,x,y,r,m)=>(d?"第 "+d+" 天":"每日线路")+" · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m,
-  infoOT:(x,st)=>"加班 · 已送达 "+x+" 件 · "+st+"/3 星"}};
+  infoOT:(x,st)=>"加班 · 已送达 "+x+" 件 · "+st+"/3 星",infoOTLive:(x,r,m)=>"加班 · 已送达 "+x+" 件 · 退货 "+r+"/"+m}};
 TRACK.TEXT=T;
 // The public palettes: the portrait panel and lane, the desktop header panel. Pops use the lane colours (pink for a miss).
 const PAL_P={panel:"#342b56",edge:"#a98eaf",text:"#f6eeff",sub:"#ddcee9",head:"#342b56",headEdge:"#a98eaf",pop:20};
@@ -38,6 +38,8 @@ function createMode(api){
  // The day number shown and reported: 0 on the daily route and in overtime (they sit after the eight days in the list).
  const dayNo=()=>map&&(map.daily||map.endless)?0:sel()+1;
  const dayLabel=()=>map&&map.endless?t().overtime:map&&map.daily?t().daily:t().day(sel()+1);
+ // The info line under the board while playing.
+ const live=s=>map.endless?t().infoOTLive(s.delivered|0,s.returns|0,s.maxReturns||5):t().info(dayNo(),s.delivered|0,s.total|0,s.returns|0,s.maxReturns||5);
  // Delivered so far: of the day's total, or in overtime of the parcels the next star needs.
  const count=s=>{if(!map.endless)return (s.delivered|0)+"/"+(s.total|0);const nx=(map.starAt||[]).find(v=>v>(s.delivered|0));return (s.delivered|0)+(nx?"/"+nx:"");};
  const sfx=k=>{window.MorrowwishAudio?.parcel?window.MorrowwishAudio.parcel(k):api.tone({sort:520,perfect:780,wrong:200,drop:170,hold:430,truck:330,shift:660,day:880,tick:990}[k]||400);};
@@ -308,7 +310,7 @@ function createMode(api){
    if(sim.on)sim.on(onEvent);
    window.mwMiniDelivered=0;
    window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:dayNo(),dayDone:0,stars:0,overtime:0,early:0};
-   const s=sim.state;api.info(t().info(dayNo(),0,s.total|0,0,s.maxReturns||5));
+   const s=sim.state;api.info(live(s));
   },
   tick(dt){
    if(!sim||ended)return;
@@ -319,7 +321,7 @@ function createMode(api){
    const m=window.mwMiniStats;if(m){m.delivered=s.delivered|0;m.streak=s.streak|0;m.maxStreak=maxStreak;m.misses=s.returns|0;
     if(s.delivered>=5&&!s.returns)m.clean5=1;if(s.delivered>=10&&!s.returns)m.clean10=1;}
    for(const q of pops)q.life-=dt*1.1;pops=pops.filter(q=>q.life>0);
-   infoT-=dt;if(infoT<=0){infoT=1;api.info(t().info(dayNo(),s.delivered|0,s.total|0,s.returns|0,s.maxReturns||5));}
+   infoT-=dt;if(infoT<=0){infoT=1;api.info(live(s));}
    if(s.phase==="done"||s.phase==="over")end();
   },
   draw,
