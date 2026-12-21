@@ -123,7 +123,7 @@ function status(){const m=mult();info(L(Math.floor(sec)+"s  ·  SECTOR "+(sector
  Math.floor(sec)+" 秒  ·  第 "+(sector+1)+" 区  ·  倍率 x"+m+(shield?"  ·  护盾":"")));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&run)status();});
 window.__flipDash={get state(){return{sec,sector:sector+1,mult:mult(),chain,shield,speed:speed(sec),side,dead:!!dead,lasers:lasers.length,
- laserView:lasers.map(l=>({side:l.side,fire:sec>=l.fire&&sec<=l.end,warn:sec<l.fire})),banner:!!banner,pops:pops.map(p=>p.text),invuln:invuln>0,dash,dashing:dashT>0,dashT}},dash:dashNow};
+ laserView:lasers.map(l=>({side:l.side,fire:sec>=l.fire&&sec<=l.end,warn:sec<l.fire})),banner:!!banner,pops:pops.map(p=>p.text),blocksView:blocks.map(o=>({x:o.x,side:o.side})),invuln:invuln>0,dash,dashing:dashT>0,dashT}},dash:dashNow};
 return{init(){
  mods=hub()?.mods?.()||{};warnT=WARN+(mods.laserWarn||0);
  rnd=seeded((mods.seed||seed)+"gravity");sec=0;side=0;py=410;events=[];blocks=[];stars=[];shields=[];lasers=[];pops=[];
@@ -138,6 +138,9 @@ return{init(){
 tick(dt){
  sec+=dt;invuln=Math.max(0,invuln-dt);dashT=Math.max(0,dashT-dt);
  const v=speed(sec);
+ // Upright board: the player is drawn at y=750 (as public draws it), i.e. track position 960-750=210, so hits are
+ // judged there; landscape keeps PX.
+ const HX=typeof portrait!=="undefined"&&portrait?960-750:PX;
  while(cursor<sec+4)pattern();
  const n=sectorOf(sec);
  if(n!==sector){sector=n;run.sector=n+1;emit("sector",{n:n+1});const bonus=gain(50*n);banner={n,life:2.2,bonus};flash=Math.max(flash,.5);burst(480,268,"#ffe38a",30);tone(660);setTimeout(()=>tone(880),120);}
@@ -149,7 +152,7 @@ tick(dt){
  }
  for(const o of blocks){
   o.x-=v*dt;
-  if(!o.passed&&o.x<PX){
+  if(!o.passed&&o.x<HX){
    o.passed=true;
    if(Math.abs(py-LANE[o.side])<78){if(dashT>0){smash(o);continue;}o.broken=true;if(hit("block"))return;continue;}
    window.mwMiniStats.dodges++;gain(5*mult());combo++;if(combo%4===0)winEffect(225,py);
@@ -158,12 +161,12 @@ tick(dt){
  }
  for(const s of stars){
   s.x-=v*dt;if(s.got||s.missed)continue;
-  if(Math.abs(s.x-PX)<30&&Math.abs(py-LANE[s.side])<50){s.got=true;grow();window.mwMiniStats.gems++;emit("star",{});const pts=gain(20*mult());winEffect(PX,py);pop("+"+pts);charge(.1);}
-  else if(s.x<PX-30){s.missed=true;const before=mult();chain=Math.max(0,chain-(mods.steadyChain?STEP/2:STEP));if(mult()<before)pop(L("MULTIPLIER -1","倍率 -1"),"#ffb2c4",17);}
+  if(Math.abs(s.x-HX)<30&&Math.abs(py-LANE[s.side])<50){s.got=true;grow();window.mwMiniStats.gems++;emit("star",{});const pts=gain(20*mult());winEffect(PX,py);pop("+"+pts);charge(.1);}
+  else if(s.x<HX-30){s.missed=true;const before=mult();chain=Math.max(0,chain-(mods.steadyChain?STEP/2:STEP));if(mult()<before)pop(L("MULTIPLIER -1","倍率 -1"),"#ffb2c4",17);}
  }
  for(const s of shields){
   s.x-=v*dt;if(s.got)continue;
-  if(Math.abs(s.x-PX)<34&&Math.abs(py-LANE[s.side])<55){s.got=true;run.pickups++;emit("pickup",{});burst(PX,py,"#8fe3ff",16);tone(720);
+  if(Math.abs(s.x-HX)<34&&Math.abs(py-LANE[s.side])<55){s.got=true;run.pickups++;emit("pickup",{});burst(PX,py,"#8fe3ff",16);tone(720);
    // Only one shield can be held; a spare one pays out instead.
    if(shield){const pts=gain(25*mult());pop(L("SPARE SHIELD +","备用护盾 +")+pts,"#bff2ff");}else{shield=1;pop(L("SHIELD READY","护盾就绪"),"#bff2ff");}}
  }
