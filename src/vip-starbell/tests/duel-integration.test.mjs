@@ -280,6 +280,39 @@ await check('Region rules beyond the guardians: wild fights sing their region\'s
  D.holdBattle(b);await D.runBattleDuel({battle:b},b,{getEngine:async()=>eng,host:()=>null,State:{S,save(){}}});
  assert.equal(eng.calls[0].twist,undefined,'a Windchime wild fight stays plain');
 });
+await check('Skip to the story: story and guardian duels offer it after two losses in a row; a skip clears the fight for the story with no record and no bells; never in trials or wild fights.',async()=>{
+ assert.deepEqual([...D.STORY_SKIP],['跳过，继续剧情','Skip to the story']);assert.equal(D.SKIP_AFTER,2);
+ const S={};const run=async extra=>{const e=fakeEngine(),b=battleStub(extra);D.holdBattle(b);const plan=await D.runBattleDuel({battle:b},b,{getEngine:async()=>e,host:()=>null,State:{S,save(){}}});return {e,b,plan};};
+ const G=()=>({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false},regionalCombat:{region:'harbor'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ // a guardian: offered with skipAfter 2 on every verse
+ let {e,b,plan}=await run(G());assert.deepEqual(e.calls[0].skip,[...D.STORY_SKIP]);assert.equal(e.calls[0].skipAfter,2);
+ e.calls[0].onEnd({win:true,bells:3,stats:{perfect:5},chordAt:[1],elapsed:9});assert.equal(e.calls[1].skipAfter,2,'verse 2 too');
+ e.calls[1].onEnd({win:false,mercy:0,bells:0,stats:{miss:9}});assert.equal(D.mercyFor(S,'guardian:harbor#1'),1,'a loss counts like mercy');
+ ({e,b,plan}=await run(G()));assert.equal(plan.resumedAt,1);assert.equal(e.calls[0].mercy,1,'the next try knows one loss is behind it');
+ const before=JSON.stringify(S.vipDuels.bells);
+ e.calls[0].onEnd({win:false,skipped:true,mercy:1,bells:2,stats:{miss:9}});
+ assert.equal(b.done,true);assert.equal(b.result,'win','the story moves on as a cleared fight');assert.equal(b.libraryEncounter.cleared,true);
+ assert.deepEqual(b.__duelResult,{win:true,bells:0,tier:plan.tier,key:'guardian:harbor',skipped:true});
+ assert.equal(JSON.stringify(S.vipDuels.bells),before,'no duel bells');assert.equal(S.vipDuels.won?.harbor|0,0,'no duel record');
+ assert.deepEqual(b.regionalCombat.echo,{eligible:0,hits:0,chords:0,skipped:true},'the regional rating sees a skip');
+ assert.equal(D.mercyFor(S,'guardian:harbor#1'),0);assert.equal(D.verseResume(S,'guardian:harbor',[1,2,3]),null,'nothing to resume after a skip');
+ // the finale: offered; a skip completes the scene's fight
+ ({e,b}=await run({resonanceFinale:{id:'finale:B-02',echoGroups:2},enemies:[{hp:9,maxhp:9,alive:true}]}));assert.equal(e.calls[0].skipAfter,2);
+ e.calls[0].onEnd({win:false,skipped:true,bells:0,stats:{}});assert.equal(b.result,'win');assert.equal(b.resonanceFinale.done,true);
+ // the cloud story boss and the forge guardian: offered
+ assert.equal((await run({storyBoss:true,enemies:[{hp:9,maxhp:9,alive:true}]})).e.calls[0].skipAfter,2);
+ // a Guardian Trial and a wild fight: never; a stray skipped result there is just a loss
+ for(const extra of[{libraryEncounter:{region:'forest',bossId:'forest',trial:{id:'swift'}},regionalCombat:{region:'forest'},enemies:[{hp:9,maxhp:9,alive:true}]},{wild:{name:'a'},_analyticsRegion:'forest',enemies:[{hp:9,maxhp:9,alive:true}]}]){
+  const r=await run(extra);assert.equal(r.e.calls[0].skip,undefined);assert.equal(r.e.calls[0].skipAfter,undefined);
+  r.e.calls[0].onEnd({win:false,skipped:true,bells:0,stats:{}});assert.equal(r.b.result,'flee','not a clear');assert.equal(r.b.__duelResult.win,false);assert.equal(r.b.__duelResult.skipped,undefined);}
+ assert.equal(D.canSkip({kind:'opening'}),false,'the opening keeps its own skip');
+});
+await check('B-01 "This time, I choose": B-03 keeps chords +20% and Luna joins only for the last phrase; "stop" keeps the full duet.',()=>{
+ const S={resonance:{choices:{'finale:B-01':'challenge'}}};const p=D.planDuel({resonanceFinale:{id:'finale:B-03'},enemies:[{}]},S);
+ const ed=p.edges.find(x=>x.id==='b01-challenge');assert.deepEqual(ed.fx,{chordMul:1.2,duetEnd:2});assert.equal(p.foe.hp,480);
+ assert.match(ed.text[1],/chords \+20%; Luna joins only for the last phrase$/);assert.match(ed.text[0],/最后一句暮铃才加入$/);
+ const q=D.planDuel({resonanceFinale:{id:'finale:B-03'},enemies:[{}]},{resonance:{choices:{'finale:B-01':'stop'}}});assert.deepEqual(q.edges.find(x=>x.id==='b01-stop').fx,{duet:2});
+});
 await check('Wiring: index.html loads the module after the game scripts; no static engine import; no drawn art.',()=>{
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');
  const i=html.indexOf('js/duel/duel-integration.mjs?v=vip-duel-8'),j=html.indexOf('js/resonance/integration-entry.mjs');

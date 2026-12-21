@@ -87,7 +87,7 @@ export const ECHO_TEXT=Object.freeze({
 });
 export const echoLine=(ids,zh)=>pick(ECHO_TEXT.lead,zh)+TONE_ORDER.filter(id=>knownTones(ids).includes(id)).map(id=>toneName(id,zh)).join(zh?"、":", ");
 // An ally edge firing ({type:"edge",id,effect,value?}): its cue (or its label) from the duel's edge list.
-export const edgeCue=(e,edges,zh)=>{const d=(edges||[]).find(x=>x?.id===e?.id);const pair=d?(Array.isArray(d.cue)?d.cue:d.label):null;return Array.isArray(pair)?fill(pick(pair,zh),{v:e.value|0}):"";};
+export const edgeCue=(e,edges,zh)=>{const d=(edges||[]).find(x=>x?.id===e?.id);const pair=d?(e.effect==="duetEnd"?LUNA_JOINS:Array.isArray(d.cue)?d.cue:d.label):null;return Array.isArray(pair)?fill(pick(pair,zh),{v:e.value|0}):"";};
 export const cueLine=(evs,zh,edges=[])=>[...new Set((evs||[]).map(e=>e?.type==="tone"?cueText(e,zh):e?.type==="edge"?edgeCue(e,edges,zh):"").filter(Boolean))].join(" · ");
 // The ally-edge block on the setup / echo card (and on the duel line when there is no card).
 export const EDGE_TEXT=Object.freeze({head:Object.freeze(["你之前的选择，这一战还记得：","Your earlier choices carry into this fight:"])});
@@ -138,8 +138,12 @@ export function applyRule(notes,rule,index,rng=Math.random){
 // cue?:[zh,en] ({v} = value), fx}. fx keys, all optional and clamped (the sum of every edge is clamped too):
 // window x1..1.25 wider timing; pace .9..1.1 (<1 slower beat); forgive 0..2 misses that do no harm; showKeys 0..3 (at tiers 2-3 the
 // first n phrases keep their called keys on the dots while you answer); chordMul 1..1.5; catHp 0..20 extra HP; chordHeal 0..5 HP per chord; crackShield 0..2 cracked
-// notes that do no harm; duet 0..2 (Luna answers the first note(s) of every phrase herself). Missing or unknown edges change nothing.
-export const NO_EDGE=Object.freeze({window:1,pace:1,forgive:0,showKeys:0,duet:0,chordMul:1,catHp:0,chordHeal:0,crackShield:0});
+// notes that do no harm; duet 0..2 (Luna answers the first note(s) of every phrase herself); duetEnd 0..2 (the same, but only
+// once the foe is down to its last quarter: Luna joins for the closing phrase). Missing or unknown edges change nothing.
+export const NO_EDGE=Object.freeze({window:1,pace:1,forgive:0,showKeys:0,duet:0,duetEnd:0,chordMul:1,catHp:0,chordHeal:0,crackShield:0});
+// duetEnd: Luna joins when a phrase starts with the foe at or under this share of its HP (about one phrase's damage on B-03).
+export const DUET_END_AT=.25;
+export const LUNA_JOINS=Object.freeze(["这一仗，我们两个一起扛","This fight, we carry together"]);
 const clampN=(v,lo,hi,d)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):d;};
 const pairOf=p=>Array.isArray(p)&&p.length>=2&&typeof p[0]==="string"&&typeof p[1]==="string"?[p[0],p[1]]:null;
 export function edgeList(edges){
@@ -149,10 +153,10 @@ export function edgeList(edges){
 }
 export function duelEdge(edges){
  const list=edgeList(edges);if(!list.length)return NO_EDGE;
- let window=1,pace=1,forgive=0,showKeys=0,duet=0,chordMul=1,catHp=0,chordHeal=0,crackShield=0;
- for(const {fx} of list){window*=clampN(fx.window,1,1.25,1);pace*=clampN(fx.pace,.9,1.1,1);forgive+=clampN(fx.forgive,0,2,0)|0;showKeys+=clampN(fx.showKeys,0,3,0)|0;duet+=clampN(fx.duet,0,2,0)|0;
+ let window=1,pace=1,forgive=0,showKeys=0,duet=0,duetEnd=0,chordMul=1,catHp=0,chordHeal=0,crackShield=0;
+ for(const {fx} of list){window*=clampN(fx.window,1,1.25,1);pace*=clampN(fx.pace,.9,1.1,1);forgive+=clampN(fx.forgive,0,2,0)|0;showKeys+=clampN(fx.showKeys,0,3,0)|0;duet+=clampN(fx.duet,0,2,0)|0;duetEnd+=clampN(fx.duetEnd,0,2,0)|0;
   chordMul*=clampN(fx.chordMul,1,1.5,1);catHp+=clampN(fx.catHp,0,20,0)|0;chordHeal+=clampN(fx.chordHeal,0,5,0)|0;crackShield+=clampN(fx.crackShield,0,2,0)|0;}
- return Object.freeze({window:Math.min(1.25,window),pace:Math.max(.9,Math.min(1.1,pace)),forgive:Math.min(2,forgive),showKeys:Math.min(3,showKeys),duet:Math.min(2,duet),chordMul:Math.min(1.5,chordMul),catHp:Math.min(20,catHp),chordHeal:Math.min(5,chordHeal),crackShield:Math.min(2,crackShield)});
+ return Object.freeze({window:Math.min(1.25,window),pace:Math.max(.9,Math.min(1.1,pace)),forgive:Math.min(2,forgive),showKeys:Math.min(3,showKeys),duet:Math.min(2,duet),duetEnd:Math.min(2,duetEnd),chordMul:Math.min(1.5,chordMul),catHp:Math.min(20,catHp),chordHeal:Math.min(5,chordHeal),crackShield:Math.min(2,crackShield)});
 }
 // The edge that pays for an effect (its id goes on the {type:"edge"} event, so the view can name the ally).
 const NEUTRAL=Object.freeze({window:1,pace:1,chordMul:1});
@@ -296,13 +300,15 @@ function newPhrase(s,t0){
  let reflect=null;
  if(reverse){const at=[];for(let i=0;i<n;i++)if(notes[i].kind==="note"&&notes[n-1-i].rail!==notes[i].rail)at.push(i);
   if(at.length){const i=at[Math.floor(s.rng()*at.length)];reflect={i,rail:notes[n-1-i].rail};}}
- const luna=realAt(notes,0).slice(0,duetCount(n,s.edge?.duet|0)).filter((i,k)=>i===k);  // only a leading run
+ // duetEnd: from the first phrase that starts with the foe in its last quarter, Luna answers too ("This fight, we carry together").
+ const late=!(s.edge?.duet|0)&&(s.edge?.duetEnd|0)>0&&s.foeHp<=s.foeMax*DUET_END_AT,joins=late&&!s.lunaJoined;if(late)s.lunaJoined=true;
+ const luna=realAt(notes,0).slice(0,duetCount(n,late?s.edge.duetEnd|0:s.edge?.duet|0)).filter((i,k)=>i===k);  // only a leading run
  const fakes=notes.map((x,i)=>x.kind==="fake"?i:-1).filter(i=>i>=0);
  const echo=s.tier>=1&&fakes.length?{rail:notes[fakes[fakes.length-1]].rail,done:false,ok:null}:null;
  const respT0=t0+(n+1)*beat;                       // n call beats, one count-in beat, then the response
  s.phrase={index,notes,n,beat,drift,t0,respT0,endT:respT0+n*(beat+drift),called:0,countIn:false,ticked:0,reverse,swap,reflect,luna,echo,echoTicked:false,
   results:new Array(n).fill(null),forgiven:false,clean:true};
- return {type:"phrase",index,notes,...(reverse?{reverse:true}:{}),...(drift?{drift:Math.sign(drift)}:{}),...(echo?{echo:true}:{}),...(luna.length?{luna:[...luna]}:{})};
+ return {type:"phrase",index,notes,...(reverse?{reverse:true}:{}),...(drift?{drift:Math.sign(drift)}:{}),...(echo?{echo:true}:{}),...(luna.length?{luna:[...luna]}:{}),...(joins&&luna.length?{lunaJoins:true}:{})};
 }
 // Response beat i (a Crosswind phrase drifts each beat by p.drift ms). beatTime(p,n) is the echo-note slot.
 export const beatTime=(p,i)=>p.respT0+i*(p.beat+(p.drift||0));
@@ -372,7 +378,7 @@ function endPhrase(s,ev){
 const echoOpen=(s,p,now)=>!!p.echo&&!p.echo.done&&now<=p.endT+WINDOW.good*winScale(s);
 export function tick(s,now){
  const ev=[];if(s.over)return ev;s.lastT=Math.max(s.lastT||0,now);
- if(!s.phrase){if(now<s.nextT0)return ev;ev.push(newPhrase(s,s.nextT0));}
+ if(!s.phrase){if(now<s.nextT0)return ev;const pe=newPhrase(s,s.nextT0);ev.push(pe);if(pe.lunaJoins)ev.push({type:"edge",id:edgeFor(s,"duetEnd"),effect:"duetEnd"});}
  const p=s.phrase;
  // mirror: the call lights the dots from the right (i counts down); the response still runs left to right.
  // swap: halfway through the call two rails trade positions (the layout stays that way).
@@ -586,7 +592,8 @@ export function startDuel(opts={}){
      if(e.reverse&&!seenTricks.has("reverse")){seenTricks.add("reverse");hints.unshift(tr(T.hintReverse),tr(T.hintReflect));}
      for(const [k,hint] of [["shadow",T.hintShadow],["gap",T.hintGap]])if(e.notes.some(x=>x[k])&&!seenTricks.has(k)){seenTricks.add(k);hints.push(tr(hint));}
      if(e.echo&&!seenTricks.has("echo")){seenTricks.add("echo");hints.push(tr(T.hintEcho));}
-     if(e.luna&&!seenTricks.has("duet")){seenTricks.add("duet");hints.unshift(tr(T.hintDuet));}
+     if(e.lunaJoins)hints.unshift(tr(LUNA_JOINS));
+     else if(e.luna&&!seenTricks.has("duet")){seenTricks.add("duet");hints.unshift(tr(T.hintDuet));}
      if(!hints.length&&light&&e.reverse)hints.push(tr(T.hintReverse)); // light Moonmirror: say which phrases are mirrored
      line.textContent=hints.length?hints.join(" · "):tr(T.line);line.classList.toggle("hint",!!hints.length);
      break;}
@@ -675,7 +682,10 @@ export function startDuel(opts={}){
   const row=el("div","sbd-end-row");
   const a=missDamage(tier,mercy),b2=missDamage(tier,mercy+1),gentle=!res.win&&b2<a?el("div","sbd-end-gentle",tr(T.gentle,{a,b:b2})):null;
   if(!res.win){const rb=el("button","sbd-btn sbd-retry",tr(T.retry));rb.type="button";rb.addEventListener("click",retry);row.appendChild(rb);}
-  if(!res.win&&Array.isArray(opts.skip)){const sb=el("button","sbd-btn sbd-skip",tr(opts.skip));sb.type="button";sb.addEventListener("click",()=>finish({...res,skipped:true}));row.appendChild(sb);}
+  // opts.skip: the opening offers it on every loss; story duels pass skipAfter 2, so it shows from the 2nd loss in a row
+  // (mercy counts the losses before this one: the saved ones plus Retries here).
+  const skipOk=!(Number(opts.skipAfter)>0)||mercy+1>=Number(opts.skipAfter);
+  if(!res.win&&Array.isArray(opts.skip)&&skipOk){const sb=el("button","sbd-btn sbd-skip",tr(opts.skip));sb.type="button";sb.addEventListener("click",()=>finish({...res,skipped:true}));row.appendChild(sb);}
   const cb=el("button","sbd-btn sbd-continue",tr(T.cont));cb.type="button";cb.addEventListener("click",()=>finish(res));row.appendChild(cb);
   endCard.append(h,st,...(gentle?[gentle]:[]),row);endCard.classList.add("show");root.classList.add("ended");
   setStatus("", "");

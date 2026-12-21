@@ -33,7 +33,7 @@ await check('No edges (old saves, every non-finale duel): the duel is exactly wh
 });
 await check('Edge values are clamped one by one and in sum: small boons only.',()=>{
  const e=R.duelEdge([edge('a',{window:9,pace:.1,forgive:9,catHp:99,chordHeal:99,crackShield:9,chordMul:9,showKeys:9}),edge('b',{window:1.2,forgive:2,catHp:20})]);
- assert.deepEqual({...e},{window:1.25,pace:.9,forgive:2,showKeys:3,duet:0,chordMul:1.5,catHp:20,chordHeal:5,crackShield:2});
+ assert.deepEqual({...e},{window:1.25,pace:.9,forgive:2,showKeys:3,duet:0,duetEnd:0,chordMul:1.5,catHp:20,chordHeal:5,crackShield:2});
  assert.equal(R.duelEdge([edge('d',{duet:9})]).duet,2,'duet is clamped too');
  const n=R.duelEdge([edge('a',{window:.5,pace:'x',forgive:-3,chordMul:.2})]);assert.equal(n.window,1);assert.equal(n.pace,1);assert.equal(n.forgive,0);assert.equal(n.chordMul,1);
  assert.equal(R.edgeList([edge('a',{}),edge('a',{catHp:5})]).length,1,'one edge per id');

@@ -210,7 +210,7 @@ function fakeDom(){
    const self=this;this.classList={add:(...c)=>c.forEach(x=>self.cls.add(x)),remove:(...c)=>c.forEach(x=>self.cls.delete(x)),contains:c=>self.cls.has(c),toggle:(c,f)=>{const on=f===undefined?!self.cls.has(c):!!f;on?self.cls.add(c):self.cls.delete(c);return on;}};}
   get className(){return[...this.cls].join(' ');} set className(v){this.cls=new Set(String(v).split(/\s+/).filter(Boolean));}
   get textContent(){return this.text+this.children.map(c=>c.textContent).join('');} set textContent(v){this.children.forEach(c=>c.parent=null);this.children=[];this.text=String(v);}
-  get offsetWidth(){return 0;} get isConnected(){let e=this;while(e.parent)e=e.parent;return e===doc.root;}
+  get firstChild(){return this.children[0]||null;} get offsetWidth(){return 0;} get isConnected(){let e=this;while(e.parent)e=e.parent;return e===doc.root;}
   append(...n){for(const c of n){if(typeof c==='string'){this.text+=c;continue;}c.remove();c.parent=this;this.children.push(c);}}
   appendChild(c){this.append(c);return c;} replaceChildren(...n){this.children.forEach(c=>c.parent=null);this.children=[];this.text='';this.append(...n);}
   remove(){if(this.parent){this.parent.children=this.parent.children.filter(c=>c!==this);this.parent=null;}}
@@ -553,6 +553,38 @@ check('Light dose in the view: the chip and setup card say "light"; a light Moon
   h.stop();
  }finally{c.restore();}
 }));
+check('Skip to the story (skipAfter 2): not on the first loss; offered from the second loss in a row (a Retry or a saved loss); a skip ends with skipped and no win.',()=>withDom(({doc})=>{
+ const c=clock(),real=globalThis.setTimeout,q=[];globalThis.setTimeout=(fn)=>{q.push(fn);return q.length;};
+ const flush=()=>{while(q.length)q.shift()();};
+ const lose=h=>{for(let j=0;j<40000&&!h.state.over;j++)c.step(8);flush();};
+ try{
+  const ends=[];let h=R.startDuel({host:doc.body,tier:3,seed:2,foe:{name:['x','x'],hp:9999},skip:['跳过，继续剧情','Skip to the story'],skipAfter:2,onEnd:r=>ends.push(r)});
+  lose(h);assert.ok(doc.querySelector('.sbd-retry'),'Retry is there');assert.equal(doc.querySelector('.sbd-skip'),null,'no skip after one loss');
+  doc.querySelector('.sbd-retry').click();lose(h);
+  const sk=doc.querySelector('.sbd-skip');assert.ok(sk,'the second loss in a row offers it');assert.equal(sk.textContent,'Skip to the story');
+  sk.click();assert.equal(ends.length,1);assert.equal(ends[0].skipped,true);assert.equal(ends[0].win,false);
+  // a loss already saved (mercy 1) counts: the first loss here is the second in a row
+  h=R.startDuel({host:doc.body,tier:3,seed:2,mercy:1,foe:{name:['x','x'],hp:9999},skip:['a','b'],skipAfter:2,onEnd:()=>{}});lose(h);assert.ok(doc.querySelector('.sbd-skip'));h.stop();
+  // no skipAfter (the opening): offered on the first loss, as before; no skip option: never
+  h=R.startDuel({host:doc.body,tier:3,seed:2,foe:{name:['x','x'],hp:9999},skip:['a','b'],onEnd:()=>{}});lose(h);assert.ok(doc.querySelector('.sbd-skip'));h.stop();
+  h=R.startDuel({host:doc.body,tier:3,seed:2,mercy:3,foe:{name:['x','x'],hp:9999},onEnd:()=>{}});lose(h);assert.equal(doc.querySelector('.sbd-skip'),null);h.stop();
+ }finally{globalThis.setTimeout=real;c.restore();}
+}));
+check('B-03 "This time, I choose" (duetEnd): Luna answers only once the foe is in its last quarter, says "This fight, we carry together" once, and chords stay +20%; "stop" keeps the full duet.',()=>{
+ const edge={id:'b01-challenge',label:['你自己选的路','Your own choice'],text:['t','t'],cue:['你自己选：和弦 +20%','Your choice: chord +20%'],fx:{chordMul:1.2,duetEnd:2}};
+ assert.equal(R.duelEdge([edge]).duetEnd,2);assert.equal(R.duelEdge([{id:'x',label:['a','b'],text:['a','b'],fx:{duetEnd:9}}]).duetEnd,2,'clamped');
+ const {s,log}=play({tier:3,seed:4,foeHp:480,maxMs:400000,edges:[edge]});
+ assert.ok(s.win,'won');const ph=log.filter(e=>e.type==='phrase');
+ const withLuna=ph.filter(e=>e.luna);assert.ok(withLuna.length>=1,'Luna joins');assert.ok(withLuna.length<ph.length/2,'only near the end: '+withLuna.length+' of '+ph.length);
+ const first=ph.findIndex(e=>e.luna);assert.ok(ph.slice(first).every(e=>e.luna),'once she joins she stays');assert.equal(ph.filter(e=>e.lunaJoins).length,1,'she joins once');
+ const joinEv=log.filter(e=>e.type==='edge'&&e.effect==='duetEnd');assert.equal(joinEv.length,1);assert.equal(R.edgeCue(joinEv[0],[edge],false),'This fight, we carry together');assert.equal(R.edgeCue(joinEv[0],[edge],true),'这一仗，我们两个一起扛');
+ const chord=log.find(e=>e.type==='edge'&&e.effect==='chordMul');assert.ok(chord,'chords +20% still fire');assert.equal(R.edgeCue(chord,[edge],false),'Your choice: chord +20%');
+ // the stop path: Luna from the first phrase
+ const stop={id:'b01-stop',label:['二重唱','Duet'],text:['t','t'],fx:{duet:2}};const d=play({tier:3,seed:4,foeHp:420,maxMs:400000,edges:[stop]});
+ const dp=d.log.filter(e=>e.type==='phrase');assert.ok(dp.every(e=>e.luna),'stop: every phrase is a duet');assert.equal(dp.filter(e=>e.lunaJoins).length,0);
+ // no edge: no Luna at all
+ assert.equal(play({tier:3,seed:4,foeHp:480,maxMs:400000}).log.filter(e=>e.type==='phrase'&&e.luna).length,0);
+});
 // ---------- guardian rules in the view (fake DOM): what the player sees matches what the engine judges
 check('View rules: Moonmirror dots fill left to right as heard and the answer lights right to left; Rootsleep keys stay on positions.',()=>withDom(({doc,win})=>{
  const c=clock();

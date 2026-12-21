@@ -12,6 +12,12 @@ export const ENGINE_URL="./ring-back.mjs?v=vip-duel-8";
 // The opening hook (appeal §1): an unnamed bell, a voice that asks to be answered, and one note too many at the end.
 export const OPENING_FOE=Object.freeze({name:["某处的铃声","A bell somewhere"]});
 export const OPENING_SKIP=Object.freeze(["跳过，直接看故事","Skip to the story"]);
+// Story and guardian duels offer the same way past after two losses in a row on one fight (counted like mercy, per
+// verse key). A skip moves the story on as a cleared fight but records no duel and no bells. Never in Guardian Trials
+// or wild fights (there a loss is just Continue).
+export const STORY_SKIP=Object.freeze(["跳过，继续剧情","Skip to the story"]);
+export const SKIP_AFTER=2;
+export const canSkip=plan=>!!plan&&(plan.kind==="finale"||(plan.kind==="guardian"&&!plan.trial));
 export const OPENING_VOICE=Object.freeze(["远处有个声音","A voice, far off"]);
 export const OPENING_LINE=Object.freeze(["……听得见的话，就摇一下。","…Ring once if you can hear me."]);
 // After the last phrase: the pendant answers, unasked (the "I rang once, but it rang twice" mystery).
@@ -156,7 +162,8 @@ export const STORY_EDGES=Object.freeze({
  // The Memory Devourer: what you told Luna at the gates (B-01) is the plan you fight it with.
  "finale:B-03":Object.freeze([
   E("finale:B-01","stop","b01-stop",["二重唱","Duet"],["二重唱：你先让暮铃停下听你说 · 她的铃先答每句开头，噬忆兽更弱","Duet — you made Luna stop and listen: her bell opens each phrase; the Devourer is weaker"],{duet:2},null,.875),
-  E("finale:B-01","challenge","b01-challenge",["你自己选的路","Your own choice"],["你自己选的路：你说「这次我自己选」 · 和弦伤害 +20%","Your own choice — \u201cThis time, I choose\u201d: chords +20%"],{chordMul:1.2},["你自己选：和弦 +20%","Your choice: chord +20%"])
+  // "This time, I choose": the standard duel, chords +20%, and Luna joins only for the closing phrase (ring-back duetEnd).
+  E("finale:B-01","challenge","b01-challenge",["你自己选的路","Your own choice"],["你自己选的路：你说「这次我自己选」 · 和弦伤害 +20%；最后一句暮铃才加入","Your own choice — \u201cThis time, I choose\u201d: chords +20%; Luna joins only for the last phrase"],{chordMul:1.2,duetEnd:2},["你自己选：和弦 +20%","Your choice: chord +20%"])
  ])
 });
 // The story's choices for this save: the live story runtime (its snapshot has old-save fixes applied) when it reads this
@@ -192,7 +199,7 @@ export function planDuel(b,S){
   const twist=GUARDIAN_TWISTS[id]||null;
   // Allies' edges from earlier choices; a No Ally trial (nobody helps) drops them.
   const edges=rule?.noMercy?[]:edgesFor("guardian:"+id,storyChoices(S));
-  return {kind:"guardian",region,key:"guardian:"+id,tier,verses:risingVerses(tier),foe:foeFor(b),...(rule?{rule}:{}),...(twist?{twist}:{}),...(edges.length?{edges}:{})};}
+  return {kind:"guardian",region,key:"guardian:"+id,tier,verses:risingVerses(tier),foe:foeFor(b),...(hard?{trial:true}:{}),...(rule?{rule}:{}),...(twist?{twist}:{}),...(edges.length?{edges}:{})};}
  const tier=duelTier("wild",won);
  const twist=Object.hasOwn(REGION_TWISTS,region)?REGION_TWISTS[region]:null;
  return {kind:"wild",region,key:"wild:"+region+":"+tier,tier,foe:foeFor(b),...(twist?{twist,light:true}:{})};
@@ -216,6 +223,8 @@ export function releaseBattle(b){
 // Feed a guardian's own bell rating (regional-combat bellRating reads regionalCombat.echo).
 function feedGuardianEcho(b,res){
  const r=b.regionalCombat;if(!r)return;
+ // A skipped guardian rang nothing: no echoes, and the mark regional-combat's bellRating reads to rate it 0 bells.
+ if(res?.skipped){r.echo={eligible:0,hits:0,chords:0,skipped:true};return;}
  // Engine stats: {perfect,good,miss,chords,...} (ring-back.mjs resultOf).
  const st=res?.stats||{},bells=clampBells(res?.bells);
  const rung=(st.perfect|0)+(st.good|0),played=rung+(st.miss|0);
@@ -316,10 +325,11 @@ export async function runBattleDuel(game,b,deps){
  let ended=false,unwatch=()=>{},ctl=null;
  const onEnd=(res={})=>{
   if(ended)return;ended=true;unwatch();
-  const win=!!res.win;
+  const win=!!res.win,skipped=!win&&!!res.skipped&&canSkip(plan);
   if(win&&deps.State?.S===S){recordDuel(S,plan,true,res.bells,res.stats);try{deps.State.save?.();}catch{}}
-  b.__duelResult={win,bells:clampBells(res.bells),tier:plan.tier,key:plan.key};
-  if(game.battle===b)resolveBattle(game,b,win,res);else releaseBattle(b);
+  // A skip clears the fight for the story (as a win would) with no duel record and no bells.
+  b.__duelResult={win:win||skipped,bells:win?clampBells(res.bells):0,tier:plan.tier,key:plan.key,...(skipped?{skipped:true}:{})};
+  if(game.battle===b)resolveBattle(game,b,win||skipped,skipped?{...res,bells:0,skipped:true}:res);else releaseBattle(b);
   deps.later?deps.later(()=>live(false),160):live(false);
  };
  let setup=null;try{setup=deps.setup?.(plan,S)||null;}catch(e){console.warn("Ring Back bell setup skipped",e);}
@@ -333,7 +343,11 @@ export async function runBattleDuel(game,b,deps){
  const startVerse=i=>{const tier=verses[i];
   const mk=plan.key+"#"+i;
   return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
-   onEnd:res=>{if(ended)return;parts.push(res||{});
+   ...(canSkip(plan)?{skip:[...STORY_SKIP],skipAfter:SKIP_AFTER}:{}),
+   onEnd:res=>{if(ended)return;
+    // Skipped: the whole fight is past. Its verse progress and mercy are cleared (nothing to resume).
+    if(res?.skipped&&!res.win&&canSkip(plan)){setMercy(S,mk,0);if(verses.length>1)keepVerses(S,plan.key,verses,0,[]);persist();onEnd({...res,win:false,skipped:true});return;}
+    parts.push(res||{});
     if(res?.win)setMercy(S,mk,0);else if(!res?.skipped)setMercy(S,mk,(Number(res?.mercy)|0)+1);
     if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);persist();try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}
     if(res?.win&&verses.length>1)keepVerses(S,plan.key,verses,0,[]);
