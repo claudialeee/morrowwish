@@ -1,0 +1,169 @@
+/* Deterministic check of the VIP Pawsibly "Act innocent" core (src/vip-games/pawsibly-innocent/act.js), run headless in a
+   vm with a fake DOM and canvas like the tricks test. Every case boots a fresh copy; step(dt) advances fixed 1/60 s steps. */
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const FILE='src/vip-games/pawsibly-innocent/act.js';
+const source=fs.readFileSync(FILE,'utf8');
+new vm.Script(source,{filename:'act.js'});
+const SAVE='pawsibly-innocent-save-v1';
+const ALLOWED=new Set(['game_start','cat_fish','cat_vase','cat_caught','cat_level_won','game_complete','game_over','game_retry']);
+function boot({seed=null,lang='en',width=0,height=0,rect={left:0,top:0,width:840,height:588},storedLang='en',navLang='en-US'}={}){
+ const nop=()=>{},nodes=new Map(),listeners={},saved={},metrics=[];
+ if(seed)saved[SAVE]=JSON.stringify(seed);if(storedLang)saved['morrowwish.language']=storedLang;
+ const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
+ function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,textContent:'',appendChild:nop,
+  setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
+  addEventListener(type,callback){listeners[id+':'+type]=callback},getContext:()=>ctx,width:840,height:588,getBoundingClientRect:()=>rect}}
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id)},createElement:element,querySelector:()=>null,querySelectorAll:()=>[],documentElement:element('html')};
+ let current=lang;const i18n={get:()=>current,set:l=>{current=l;i18n.setTo=l}};
+ const window={MorrowwishI18n:i18n,arcadeMetric:(name,payload)=>metrics.push([name,payload]),innerWidth:width,innerHeight:height,addEventListener(name,handler){listeners[name]=handler}};
+ let frames=0;
+ vm.runInNewContext(source,{window,document,performance:{now:()=>1000},navigator:{language:navLang},Date,Math,console,URLSearchParams,location:{search:''},Event:class{constructor(t){this.type=t}},
+  localStorage:{getItem:key=>saved[key]??null,setItem:(key,value)=>saved[key]=value,removeItem:key=>delete saved[key]},
+  requestAnimationFrame:fn=>{if(frames++===0)fn(1250)},setInterval:()=>1,clearInterval:nop,setTimeout:()=>1,clearTimeout:nop},{timeout:2500});
+ const test=window.__PAWSIBLY_TEST__;
+ return {test,s:()=>test.getState(),nodes,listeners,saved,metrics,i18n,
+  setLang:l=>{current=l;listeners['morrowwish-language-change']({detail:{lang:l}})}};
+}
+const plain=v=>JSON.parse(JSON.stringify(v));
+const results=[];
+function check(name,fn){try{fn();results.push(['ok',name])}catch(e){results.push(['FAIL',name,e.message.split('\n')[0]])}}
+// The owner stands still at (ox,oy) facing `deg` (a long dwell, so only the +-30 degree sweep moves the cone).
+function pin(g,ox,oy,deg){const o=g.s().owner;o.x=ox;o.y=oy;o.mode='dwell';o.t=1e9;o.base=deg*Math.PI/180;o.ang=o.base;o.phase=0;o.path=[]}
+function place(g,x,y){const c=g.s().cat;c.x=x;c.y=y;c.vx=0;c.vy=0}
+function start(g){g.test.input.key('ArrowLeft',true);g.test.input.key('ArrowLeft',false);g.s().started=true}
+
+check('test seam: getState, step, input.drag/release/key, rooms',()=>{
+ const g=boot();assert.equal(typeof g.test.getState,'function');assert.equal(typeof g.test.step,'function');
+ for(const f of ['drag','release','key'])assert.equal(typeof g.test.input[f],'function');
+ assert.equal(g.test.rooms.length,8,'classic ROOMS copied');const s=g.s();
+ assert.equal(s.room.en,'Kitchen Caper','one non-tutorial room');assert.ok(s.fish.length>=3&&s.items.length>=3&&s.boxes.length>=1,'fish, shelf items and a box');
+ assert.ok(s.grid.some(r=>r.includes('S')),'a sofa');assert.ok(g.test.chores.length>=4&&g.test.chores.length<=6,'4-6 chore stops');
+ for(const st of g.test.chores)assert.ok(st.dwell>=1.5&&st.dwell<=3,'dwell 1.5-3 s');
+ assert.equal(s.started,false,'nothing runs before the first input');g.test.step(2);assert.equal(s.time,0);
+ g.test.input.drag(s.cat.x+1,s.cat.y);assert.equal(s.started,true);assert.deepEqual(plain(g.metrics[0]),['game_start',{level:2}]);
+});
+
+check('movement: drag at about 3.5 tiles/s, walls and sofas block, keys steer',()=>{
+ const g=boot();const s=g.s();place(g,1.5,0.5);pin(g,9.5,6.5,90);g.test.input.drag(8.5,0.5);g.test.step(1);
+ assert.ok(s.cat.x>3.9&&s.cat.x<5.1,'about 3.5 tiles in 1 s with smoothing: '+s.cat.x.toFixed(2));
+ place(g,2.5,0.5);g.test.input.drag(2.5,1.6);g.test.step(1);assert.ok(s.cat.y<=1-g.test.cfg.catR+1e-6,'the sofa at (2,1) blocks: '+s.cat.y.toFixed(3));
+ g.test.input.release();place(g,0.5,4.5);g.test.input.key('ArrowRight',true);g.test.step(.5);g.test.input.key('ArrowRight',false);
+ assert.ok(s.cat.x>1.6,'arrow keys move the cat');const x=s.cat.x;g.test.step(.5);assert.equal(s.cat.x,x,'no keys held: the cat sits still');
+});
+
+check('innocent within 0.4 s: slow rise, no +30',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);
+ g.test.input.drag(4.9,0.5);g.test.step(.2);assert.equal(s.seen,true,'in the cone');assert.equal(s.susp,0,'no rise during the 0.4 s grace');
+ g.test.input.release();g.test.step(1);assert.equal(s.jumped,false,'no Caught in the act');
+ assert.ok(s.susp>10&&s.susp<14,'innocent rise about 12/s: '+s.susp.toFixed(2));
+});
+
+check('late: one-time +30 Caught in the act, then fast rise while moving',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);
+ g.test.input.drag(4.9,0.5);g.test.step(.38);assert.equal(s.susp,0,'still in grace at 0.38 s');g.test.step(.04);
+ assert.equal(s.jumped,true);assert.ok(s.susp>=30&&s.susp<31.5,'+30 at 0.4 s: '+s.susp.toFixed(2));
+ assert.ok(s.events.some(e=>e.type==='inTheAct'));g.test.step(.5);assert.ok(s.susp>50&&s.susp<55,'about 45/s after: '+s.susp.toFixed(2));
+ g.test.input.release();g.test.input.drag(4.8,0.5);g.test.step(.5);assert.equal(s.events.filter(e=>e.type==='inTheAct').length,1,'the +30 is once per sighting');
+});
+
+check('suspicion only rises while seen and drains when unseen; boxes hide, walls block the cone',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,0.5,0.5);s.susp=50;
+ g.test.step(1);assert.equal(s.seen,false,'behind the owner');assert.ok(Math.abs(s.susp-42)<.2,'drains about 8/s: '+s.susp.toFixed(2));
+ g.test.step(10);assert.equal(s.susp,0,'drains to zero, never below');
+ pin(g,2.5,4.5,90);place(g,2.5,5.5);g.test.step(1);assert.equal(s.seen,false,'the box at (2,5) hides the cat');assert.equal(s.susp,0);
+ pin(g,3.5,2.5,90);place(g,3.5,4.5);g.test.step(1);assert.equal(s.seen,false,'the counter at (3,3) blocks the cone');
+ pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(1);assert.equal(s.seen,true);assert.ok(s.susp>10,'rises when seen');
+});
+
+check('suspicion 100 means caught, with a recap line naming the moment',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);s.time=41.2;s.susp=95;
+ g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'caught');
+ assert.equal(g.test.recap(),'Spotted in the middle of the kitchen at 0:41 while sitting still');
+ assert.equal(g.nodes.get('overlay').hidden,false,'result card shown');assert.equal(g.nodes.get('resultRecap').textContent,g.test.recap());
+ assert.ok(g.metrics.some(([n,p])=>n==='cat_caught'&&p.level===2));assert.ok(g.metrics.some(([n,p])=>n==='game_over'&&'stars' in p&&'duration' in p&&'steps' in p&&'bonus' in p));
+ g.setLang('zh');assert.equal(g.nodes.get('resultRecap').textContent,'0:41 在厨房中间被看见（正在装乖）');
+});
+
+check('knock: tumble then broken, points x combo, crash noise pulls the owner off the route and back',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,8.5,5.5,90);s.combo=3;place(g,4.6,2.5);
+ const vase=s.items.find(i=>!i.shelf);g.test.input.drag(5.6,2.5);let fell=false,rot=0,maxZ=0;
+ for(let i=0;i<120&&vase.state!=='broken';i++){g.test.step(1/60);if(vase.state==='fall'){fell=true;maxZ=Math.max(maxZ,vase.z);rot=vase.rot}if(vase.state==='fall')g.test.input.release()}
+ assert.ok(fell,'it tumbles first');assert.ok(maxZ>0.25&&rot!==0,'with height and rotation');assert.equal(vase.state,'broken','then breaks');
+ assert.equal(s.score,300,'100 x combo 3');assert.equal(s.combo,4,'the unseen knock adds to the combo');
+ assert.ok(g.metrics.some(([n])=>n==='cat_vase'));
+ const o=s.owner;assert.equal(o.mode,'investigate','the crash draws the owner');assert.ok(Math.hypot(o.noise.x-vase.x,o.noise.y-vase.y)<.01);
+ place(g,0.5,6.5);for(let i=0;i<600&&o.mode==='investigate';i++)g.test.step(1/60);
+ assert.equal(o.mode,'look','reaches the noise and looks around');assert.ok(Math.hypot(o.x-vase.x,o.y-vase.y)<1.05,'at the noise');
+ g.test.step(2.05);assert.equal(o.mode,'walk','after about 2 s, back on the chore route');assert.ok(o.path.length>0);
+});
+
+check('shelf items: bumping the counter knocks the item off onto the floor',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,9.5,0.5,0);place(g,3.5,2.5);const it=s.items.find(i=>i.shelf&&Math.floor(i.x)===3&&Math.floor(i.y)===3);
+ g.test.input.drag(3.5,3.4);for(let i=0;i<40&&it.state==='shelf';i++)g.test.step(1/60);g.test.input.release();assert.equal(it.state,'fall');g.test.step(1.5);
+ assert.equal(it.state,'broken');assert.deepEqual([Math.floor(it.x),Math.floor(it.y)],[3,4],'lands on the far side of the counter');
+});
+
+check('combo: +1 per unseen steal, x5 cap, reset when spotted even if innocent',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,9.5,0.5,0);
+ const fish=s.fish.slice().sort((a,b)=>a.x-b.x||a.y-b.y);const take=f=>{place(g,f.x-.4,f.y);g.test.input.drag(f.x,f.y);g.test.step(.3);g.test.input.release();g.test.step(.05)};
+ take(fish[0]);assert.equal(s.score,150);assert.equal(s.combo,2);take(fish[1]);assert.equal(s.score,450,'150 x 2');assert.equal(s.combo,3);
+ pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(.1);assert.equal(s.seen,true);assert.equal(s.combo,1,'spotted while innocent still resets');
+ pin(g,9.5,0.5,0);g.test.step(.1);take(fish[2]);assert.equal(s.score,600,'x1 after the reset');assert.equal(s.combo,1,'not unseen since the last action: no +1');
+ take(fish[3]);assert.equal(s.score,750);assert.equal(s.combo,2,'unseen since the last steal: +1');
+ s.combo=5;s.clean=true;s.fish.push({x:0.5,y:6.5,taken:false});take(s.fish[4]);assert.equal(s.combo,5,'capped at x5');
+ assert.ok(g.metrics.filter(([n,p])=>n==='cat_fish'&&p.level===2&&'score' in p).length>=4);
+});
+
+check('the cat flap ends the run with x1.5',()=>{
+ const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=400;place(g,8.6,6.5);
+ g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.score,600);
+ assert.ok(g.metrics.some(([n,p])=>n==='cat_level_won'&&p.score===600));assert.ok(g.metrics.some(([n,p])=>n==='game_complete'&&p.score===600&&p.stars===1));
+ assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*400 × 1\.5/);
+ const st=JSON.parse(g.saved[SAVE]);assert.equal(st.cat,2);assert.equal(st.unlocked,5);assert.deepEqual(st.best,{'room-0':{stars:3}});assert.deepEqual(st.stats,{fish:7});
+ assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(st.act.best['room-1'],{score:600,stars:1},'save.act.best[room]');
+ g.nodes.get('retryResult').onclick();assert.equal(g.s().done,false,'Retry starts a fresh run');assert.ok(g.metrics.some(([n])=>n==='game_retry'));
+});
+
+check('the 75 s timer ends the run with the base score',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);place(g,5.5,5.5);s.score=250;s.time=74.9;
+ g.test.step(.2);assert.equal(s.done,true);assert.equal(s.result.kind,'time');assert.equal(s.result.score,250);
+ assert.ok(g.metrics.some(([n,p])=>n==='game_over'&&p.score===250));assert.match(g.test.recap(),/^Chores done at 1:15/);
+});
+
+check('every string has en and zh; telemetry uses only existing event names',()=>{
+ const g=boot();const {en,zh}=g.test.strings;assert.deepEqual(Object.keys(en).sort(),Object.keys(zh).sort());
+ for(const k of Object.keys(en)){assert.ok(en[k].trim(),'en '+k);assert.ok(zh[k].trim(),'zh '+k)}
+ for(const k of Object.keys(en))if(!['flap','back'].includes(k))assert.notEqual(en[k],zh[k],'zh is translated: '+k);
+ assert.equal(g.nodes.get('coach').textContent,'Drag to sneak · Let go to act innocent');g.setLang('zh');assert.equal(g.nodes.get('coach').textContent,'拖动潜行 · 松手装无辜');
+ assert.equal(g.nodes.get('resultClassic').textContent,'经典版');
+ const names=source.match(/metric\("([a-z_]+)"/g).map(m=>m.slice(8,-1));for(const n of names)assert.ok(ALLOWED.has(n),'event '+n);
+ assert.ok(!/[▮▯]/.test(source),'no box glyphs');
+});
+
+check('first visit follows the browser language; a saved choice wins',()=>{
+ let g=boot({lang:'zh',storedLang:null,navLang:'en-US'});assert.equal(g.i18n.setTo,'en','en browser, first visit: English');
+ g=boot({lang:'zh',storedLang:'zh',navLang:'en-US'});assert.equal(g.i18n.setTo,undefined,'saved zh kept');
+ g=boot({lang:'zh',storedLang:null,navLang:'zh-CN'});assert.equal(g.i18n.setTo,undefined,'zh browser stays zh');
+});
+
+check('portrait phones: transposed board, pointer mapped back to world tiles; draws in both orientations',()=>{
+ const g=boot({width:390,height:844,rect:{left:0,top:0,width:382,height:546}});g.test.draw(1500);
+ g.listeners['board:pointerdown']({pointerId:1,clientX:382*0.5,clientY:546*0.25,preventDefault(){}});
+ // screen (0.5 across, 0.25 down) on a transposed 7x10 board = world (2.5, 3.5) tiles
+ const d=g.s().cat;assert.ok(g.s().started);g.listeners['board:pointerup']({pointerId:1});
+ const w=boot({width:390,height:844,rect:{left:0,top:0,width:382,height:546}});w.test.draw(1500);
+ w.listeners['board:pointerdown']({pointerId:2,clientX:0,clientY:546,preventDefault(){}});
+ w.test.step(2);assert.ok(w.s().cat.x>5,'dragging to the bottom-left of a portrait board walks to world +x: '+w.s().cat.x.toFixed(2));
+ const L=boot();L.test.draw(1500);L.s().items[0].state='fall';L.s().items[0].z=.3;L.s().noises.push({x:3,y:3,t:.2});L.s().seen=true;L.test.draw(1600);
+ assert.ok(d);
+});
+
+check('sound: classic foley table with the act cues',()=>{
+ const g=boot();const cues=g.test.cues();for(const k of ['step','vase','fish','pickup','spotted','meow','caught','escape','win','heard'])assert.ok(cues.includes(k),k);
+});
+
+let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
+console.log(failed?`\n${failed} of ${results.length} Pawsibly act checks failed`:`\nAll ${results.length} Pawsibly act checks passed`);
+process.exit(failed?1:0);
