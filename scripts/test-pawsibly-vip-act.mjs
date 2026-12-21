@@ -197,6 +197,9 @@ check('the evidence line shows only while the faster rise applies (not once the 
  const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,2.5,0.5,0);const it=s.items[0];it.state='broken';it.x=5;it.y=.6;
  place(g,4.5,0.5);g.test.step(C.doubt+.5);assert.equal(s.events.filter(e=>e.type==='evidence').length,1,'one line during the doubt');
  const a=s.susp;g.test.step(1);assert.ok(Math.abs(s.susp-a)<.01,'believed: no rise after the doubt even by the mess');assert.equal(s.events.filter(e=>e.type==='evidence').length,1,'and no new line');
+ // already believed, then a broken item turns up next to the sitting cat: no rise, so no evidence line either
+ {const h=boot();const q=h.s();start(h);pin(h,2.5,0.5,0);place(h,4.5,0.5);h.test.step(C.doubt+.3);const v=q.items[0];v.state='broken';v.x=5;v.y=.6;const before=q.susp;h.test.step(1);
+  assert.equal(q.events.filter(e=>e.type==='evidence').length,0,'no evidence line for a believed cat');assert.ok(Math.abs(q.susp-before)<.01,'and no rise')}
  // seen again soon after (out of view for 0.7 s): every evidence line must come with a real rise
  for(let i=0;i<3;i++){place(g,9.5,6.5);g.test.step(.7);const b=s.susp,n=s.events.filter(e=>e.type==='evidence').length;s.susp=Math.min(s.susp,40);const b2=s.susp;place(g,4.5,0.5);g.test.step(.5);
   const said=s.events.filter(e=>e.type==='evidence').length>n;if(said)assert.ok(s.susp>b2+5,'an evidence line on re-sighting '+(i+1)+' but suspicion '+b2.toFixed(1)+' -> '+s.susp.toFixed(1))}
