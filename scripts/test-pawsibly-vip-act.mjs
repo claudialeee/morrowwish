@@ -247,6 +247,17 @@ check('touch: the drag target sits 44 CSS px above the finger (less at the botto
  assert.ok(at('touch',630,586,40)>0,'at the bottom edge the lift shrinks, so the bottom row is reachable');
 });
 
+check('a caught or out-of-time card carries one tip (moving / sitting / next to the mess / the clock); an escape has none',()=>{
+ const caught=(moving,ev)=>{const g=boot();const s=g.s();start(g);if(ev){const it=s.items.find(i=>!i.shelf);it.state='broken';place(g,it.x+.5,it.y)}else place(g,4.5,0.5);pin(g,s.cat.x-2,s.cat.y,0);
+  if(moving)g.test.input.drag(s.cat.x+3,s.cat.y);s.susp=99.9;g.test.step(.6);assert.equal(s.result.kind,'caught');return g};
+ const a=caught(true,false);assert.equal(a.nodes.get('resultHint').hidden,false);assert.match(a.nodes.get('resultHint').textContent,/^Tip: let go the moment/);
+ assert.match(caught(false,false).nodes.get('resultHint').textContent,/sitting in view still adds suspicion/);
+ assert.match(caught(false,true).nodes.get('resultHint').textContent,/next to something you just broke/);
+ const z=caught(false,false);z.setLang('zh');assert.match(z.nodes.get('resultHint').textContent,/^提示：/);
+ const e=boot();const s=e.s();start(e);pin(e,0.5,0.5,180);s.got=3;place(e,8.6,6.5);e.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)e.test.step(1/60);
+ assert.equal(s.result.kind,'escape');assert.equal(e.nodes.get('resultHint').hidden,true);
+});
+
 check('the timer matters: out of time is a loss (no stars, no Next) whatever the score',()=>{
  const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);place(g,5.5,5.5);s.score=6000;s.got=3;s.time=g.test.cfg.time-.1;
  g.test.step(.2);assert.equal(s.done,true);assert.equal(s.result.kind,'time');assert.equal(s.result.score,6000);assert.equal(s.result.stars,0);

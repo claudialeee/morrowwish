@@ -77,3 +77,5 @@ html:not(.pi-tall) .music-permission{left:max(10px,env(safe-area-inset-left));tr
 #gameMenu .act-settings button,#gameMenu .act-settings a{min-width:44px!important;min-height:44px!important;height:auto!important;width:auto!important}
 #gameMenu .music-credit a{display:inline-flex;align-items:center;min-height:44px}
 #gameMenu .back{min-height:44px;display:inline-flex;align-items:center}
+.act-tip{margin:6px 0 0;font-size:13px;font-weight:800;color:#8d6a86;line-height:1.35}
+.act-tip[hidden]{display:none}
