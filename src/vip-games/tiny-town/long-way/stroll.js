@@ -286,6 +286,26 @@ var LongWayStrollApi = (function () {
     P.quests = P.quests || {};
     return P.quests[q.id] || (P.quests[q.id] = { got: [], state: 'open' });
   }
+  function questView(S, P) {
+    var q = questFor(S.dayIndex);
+    if (!q) return null;
+    var r = (P.quests || {})[q.id] || { got: [], state: 'open' };
+    return { id: q.id, person: q.person, places: q.places.slice(), got: (r.got || []).slice(), state: r.state, from: q.from, due: q.due,
+      bonus: q.bonus, justDone: S.questDone === q.id, justMissed: S.questMissed === q.id };
+  }
+  // a savour at a needed place counts once; the last one finishes the quest and pays its bonus
+  function questTick(S, P, m, out) {
+    var q = questFor(S.dayIndex);
+    if (!q || !has(q.places, m.place)) return;
+    var r = questRec(P, q);
+    if (r.state !== 'open' || has(r.got, m.place)) return;
+    r.got.push(m.place);
+    emit(S, out, { kind: 'questStep', id: q.id, person: q.person, place: m.place, got: r.got.slice(), need: q.places.length });
+    if (q.places.every(function (pl) { return has(r.got, pl); })) {
+      r.state = 'done'; S.questDone = q.id; S.points += q.bonus;
+      emit(S, out, { kind: 'quest', id: q.id, person: q.person, state: 'done', bonus: q.bonus });
+    }
+  }
   // the quest open today still needs a moment at placeId
   function questWants(S, P, placeId) {
     var q = questFor(S.dayIndex);
@@ -318,6 +338,9 @@ var LongWayStrollApi = (function () {
       blockedKey: null, summary: null
     };
     S.invite = pickInvite(P, ctx, zonesToday(S, P));
+    var q = questFor(P.dayIndex);
+    if (q) questRec(P, q);
+    S.questDone = null; S.questMissed = null;
     return S;
   }
 
@@ -483,6 +506,7 @@ var LongWayStrollApi = (function () {
     emit(S, out, { kind: 'savoured', id: m.id, points: pts, combo: S.combo, comboBreak: brk, first: first, sense: m.sense,
       name: clone(m.name), icon: m.icon, text: clone(m.text) });
     if (m.grants) applyGrant(S, P, m.grants, out, [], m.id);
+    questTick(S, P, m, out);
     syncZones(P);
   }
   function scheduleHere(p, S, placeId) {
@@ -803,6 +827,8 @@ var LongWayStrollApi = (function () {
     var senses = {};
     S.caught.forEach(function (id) { var m = momc().byId[id]; if (m) senses[m.sense] = (senses[m.sense] || 0) + 1; });
     var home = isHome(S), postcard = null;
+    var q = questFor(S.dayIndex);
+    if (q) { var qr = questRec(P, q); if (qr.state === 'open' && S.dayIndex >= q.due) { qr.state = 'missed'; S.questMissed = q.id; } }
     if (S.caught.length >= DAY_POSTCARD_MIN && S.lanternHome) {
       postcard = { id: 'day' + S.dayIndex, day: S.dayIndex, kind: 'lantern', moments: S.caught.slice(), weather: S.ctx.weather, points: S.points };
       P.postcards.push(postcard);
@@ -814,7 +840,8 @@ var LongWayStrollApi = (function () {
       homeShort: !S.lanternHome && S.homeAt != null && S.homeAt >= S.ctx.sunset && S.homeAt < S.ctx.sunset + LANTERN_MIN, needSavours: LANTERN_MIN_SAVOURS,
       invite: { done: S.inviteDone, grants: clone(S.inviteGrants || []), person: S.invite ? S.invite.person : null, answer: S.inviteAnswer || null },
       tomorrow: tomorrow, postcard: postcard, met: S.met.slice(), weather: S.ctx.weather,
-      journal: { got: Object.keys(P.moments).length, total: momc().list.length }
+      journal: { got: Object.keys(P.moments).length, total: momc().list.length },
+      quest: questView(S, P)
     };
     P.yesterday = tomorrow.slice();
     P.journal.push({ day: S.dayIndex, caught: S.caught.slice(), firsts: S.firsts.slice(), points: S.points, bestCombo: S.bestCombo,
@@ -879,7 +906,7 @@ var LongWayStrollApi = (function () {
       atHome: isHome(S), canEnd: canEnd(S), ended: S.ended, endReason: S.endReason,
       invite: S.invite, inviteDone: S.inviteDone, inviteGot: S.inviteGot, inviteNeed: INVITE_STAY,
       caught: S.caught.length, gear: gear, tempGear: (S.tempGear || []).slice(), zones: zonesToday(S, P),
-      pathLeft: S.path ? S.path.length : 0
+      pathLeft: S.path ? S.path.length : 0, quest: questView(S, P)
     };
   }
 
@@ -893,7 +920,7 @@ var LongWayStrollApi = (function () {
     /* extras */
     map: function () { return mapc().map; }, home: function () { var h = mapc().home; return { x: h.x, y: h.y }; },
     stepMinutes: stepMinutes, zonesToday: zonesToday, gearNow: gearNow, lanternsLit: lanternsLit,
-    whyBlocked: whyBlocked, cueHint: cueHint
+    whyBlocked: whyBlocked, cueHint: cueHint, questFor: questFor
   };
 })();
 (typeof window !== 'undefined' ? window : globalThis).LongWayStroll = LongWayStrollApi;

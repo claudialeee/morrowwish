@@ -201,6 +201,19 @@ var LongWayWorldApi = (function () {
 
   var surpriseChance = 0.4;
 
-  return { gear: gear, people: people, surprises: surprises, favours: favours, surpriseChance: surpriseChance };
+  // Quests: one resident per chapter wants something by a deadline (from/due are dayIndex, inclusive).
+  // Savouring ANY moment at a needed place during from..due counts that place once; all places = done (+bonus).
+  // Unfinished at the end of the due day = missed. Every place has a moment on each quest day once its zone is open:
+  //   ada_loaf      days 1-3, town: garden (dawn chorus daily), cafe (first cup daily), beach (gap in the dunes daily)
+  //   iris_colours  days 4-6: shell_beach (isles, Bo's rowboat from day 4: shell lunch daily), orchard and
+  //                 meadow_bench (hills from day 5: an apple daily; the bench nap and the painter at dusk daily)
+  //   tam_quiet     days 7-9: pier (fisherman's lunch daily), oldbridge and heronpool (River Bend from day 7, daily moments)
+  var quests = [
+    { id: 'ada_loaf', person: 'baker', from: 0, due: 2, places: ['garden', 'cafe', 'beach'], bonus: 50 },
+    { id: 'iris_colours', person: 'painter', from: 3, due: 5, places: ['shell_beach', 'orchard', 'meadow_bench'], bonus: 60 },
+    { id: 'tam_quiet', person: 'fisherman', from: 6, due: 8, places: ['pier', 'oldbridge', 'heronpool'], bonus: 70 }
+  ];
+
+  return { gear: gear, people: people, surprises: surprises, favours: favours, surpriseChance: surpriseChance, quests: quests };
 })();
 (typeof window !== "undefined" ? window : globalThis).LongWayWorld = LongWayWorldApi;
