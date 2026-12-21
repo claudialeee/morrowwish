@@ -142,8 +142,8 @@ body.nz-in-game{overflow:hidden}
 body.nz-in-game .lw-app{padding-bottom:0}
 .nz-game{display:flex;flex-direction:column;gap:6px;min-height:0;height:calc(100dvh - 120px)}
 /* HUD */
-.nz-hud-info{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-width:0;flex:1 1 auto}
-.nz-hud{display:flex;flex-wrap:nowrap;align-items:center;gap:4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:3px 4px 3px 10px;min-width:0;flex:0 0 auto}
+.nz-hud-info{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-width:0;flex:1 1 0}
+.nz-hud{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:3px 4px 3px 10px;min-width:0;flex:0 0 auto}
 .nz-hud.night{background:#eef0f6}
 .nz-clock{display:inline-flex;align-items:baseline;gap:4px;font-weight:800;font-variant-numeric:tabular-nums;color:#24414d;white-space:nowrap}
 .nz-clock-g{font-size:18px}
@@ -153,7 +153,7 @@ body.nz-in-game .lw-app{padding-bottom:0}
 .nz-wx{font-size:15px;white-space:nowrap}
 .nz-wxn{font-size:13px;color:var(--sub)}
 .nz-pts{font-weight:800;color:#8a5d00;white-space:nowrap;font-variant-numeric:tabular-nums}
-.nz-combo{font-weight:800;color:#b5532f;white-space:nowrap}
+.nz-combo{font-weight:800;color:#b5532f;flex:1 1 100%;order:9;min-width:0;white-space:normal;line-height:1.2;font-size:.92em;padding:0 0 2px}
 .nz-combo:empty{display:none}
 .nz-hud-btns{display:flex;gap:4px;margin-left:auto;flex:0 0 auto}
 .nz-hud-btns .lw-btn{padding:4px 8px}
