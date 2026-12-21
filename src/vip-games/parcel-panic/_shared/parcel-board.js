@@ -149,8 +149,11 @@ function createMode(api){
   const l1=inOT?t().ot+" · "+t().sorted(s.stats.overtime):t().shiftOf(n+1,HUB.SHIFTS.length)+" · "+t().shift[n]+" · "+done+"/"+cfg.quota;
   txt(g.line1[0],g.line1[1],l1,g.line1[2],pl.text);
   txt(g.line2[0],g.line2[1],t().flow+" ×"+sim.flow()+" · "+t().returns+" "+s.returns+"/"+sim.maxReturns(),g.line2[2],pl.sub);
-  const [lx,ly,ld]=g.lives;// Perks can raise the limit: phones have room for the original 5 circles (the exact count is in the line above).
-  const mr=sim.maxReturns(),nc=Math.min(mr,P()?HUB.MAX_RETURNS:7);for(let k=0;k<nc;k++)circ(lx+k*ld,ly,7,k<Math.min(nc,mr-s.returns)?"#ff859c":pl.dead);
+  const [lx,ly,ld]=g.lives;
+  // Perks can raise the limit: one original circle per return, moved closer (and a little smaller, size only) when more
+  // than fit before the timer bar (phone) or the header panel (desktop), so every miss still empties one circle.
+  const mr=sim.maxReturns(),room=(P()?g.bar[0]-8:g.header[0]-10)-lx,sp=mr>1?Math.min(ld,room/(mr-1)):ld,rad=Math.min(7,sp/2-.5);
+  for(let k=0;k<mr;k++)circ(lx+k*sp,ly,rad,k<mr-s.returns?"#ff859c":pl.dead);
   const f=sim.front(),[bx,by,bw,bh,br]=g.bar;
   // The original timer bar in the parcel's colour. An unrevealed mystery parcel has no colour to show, so the empty track
   // carries its time left as text instead ("? 1.4s").
