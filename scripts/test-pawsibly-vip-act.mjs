@@ -146,6 +146,34 @@ check('the cat flap ends the run with x1.5',()=>{
  g.nodes.get('retryResult').onclick();assert.equal(g.s().done,false,'Retry starts a fresh run');assert.ok(g.metrics.some(([n])=>n==='game_retry'));
 });
 
+check('careless loses: keeping on moving through two sightings is caught, even at low suspicion',()=>{
+ const g=boot();const s=g.s();start(g);const C=g.test.cfg;assert.equal(C.strikes,2);
+ // Sighting 1: seen while walking, never lets go -> in the act (+jump), and a warning.
+ pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.drag(6.5,0.5);for(let i=0;i<60&&!s.events.some(e=>e.type==='inTheAct');i++)g.test.step(1/60);
+ assert.equal(s.strikes,1);assert.equal(s.done,false);assert.ok(s.pops.some(p=>/Once more and you're caught/.test(p.text)),'warns after the first');
+ // Out of sight long enough to re-arm, suspicion drained to a low level; then seen moving again.
+ pin(g,9.5,6.5,90);place(g,0.5,0.5);g.test.input.release();g.test.step(1);s.susp=5;
+ pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.drag(6.5,0.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);
+ assert.equal(s.done,true);assert.equal(s.result.kind,'caught','the second in-the-act is caught');assert.equal(s.result.recap.moving,true);
+});
+
+check('careful play is not struck: letting go within the 0.4 s grace costs no strike',()=>{
+ const g=boot();const s=g.s();start(g);
+ for(let k=0;k<4;k++){pin(g,9.5,6.5,90);place(g,0.5,0.5);g.test.input.release();g.test.step(1);
+  pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.drag(6.5,0.5);g.test.step(.25);g.test.input.release();g.test.step(.3)}
+ assert.equal(s.sightings,4);assert.equal(s.strikes,0);assert.equal(s.done,false);
+});
+
+check('the cat flap stays shut while the owner is suspicious or watching, then opens',()=>{
+ const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,0.5,0.5,180);s.got=3;s.susp=C.flapCalm+15;place(g,8.6,6.5);
+ g.test.input.drag(9.6,6.5);g.test.step(.5);assert.equal(s.done,false,'too suspicious: shut');
+ assert.ok(s.pops.some(p=>/Too suspicious: the flap stays shut/.test(p.text)),'and says so');
+ g.test.input.release();for(let i=0;i<60*8&&!s.done;i++)g.test.step(1/60);assert.equal(s.done,true,'opens once suspicion drains');assert.equal(s.result.kind,'escape');
+ assert.ok(s.result.recap.t>=2,'not before the drain');
+ const h=boot();const t=h.s();start(h);pin(h,9.5,4.5,90);t.got=3;t.susp=0;place(h,9.5,6.5);h.test.step(.1);assert.equal(t.seen,true);
+ assert.equal(t.done,false,'seen on the flap: shut');pin(h,0.5,0.5,180);h.test.step(.1);assert.equal(t.done,true,'out of sight and calm: through');
+});
+
 check('the chores timer ends the run with the base score',()=>{
  const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);place(g,5.5,5.5);s.score=250;s.time=g.test.cfg.time-.1;
  g.test.step(.2);assert.equal(s.done,true);assert.equal(s.result.kind,'time');assert.equal(s.result.score,250);

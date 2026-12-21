@@ -37,21 +37,21 @@ const SHELF=[[3,3],[4,3],[6,4],[2,1]]; // two on the counter (#), one on each so
 const FLOOR_ITEMS=[[8,0],[4,6]]; // two more floor vases (existing vaseDraw), so a room has 11 mischief targets
 // Tuning (all of it wants a real playtest; see the report).
 const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:15,riseMove:45,jump:30,drain:6.5,
- time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2000,3200,4400],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,wary:.2,waryMax:2,evidence:1.3,evidenceMul:2};
+ time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2000,3200,4400],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,wary:.2,waryMax:2,evidence:1.3,evidenceMul:2,strikes:2,flapCalm:40};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
-en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct:"Caught in the act!",evidence:"Right next to the mess!",score:"Score",suspicion:"Suspicion",time:"Time",
+en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct:"Caught in the act!",strike:"Once more and you're caught!",evidence:"Right next to the mess!",score:"Score",suspicion:"Suspicion",time:"Time",
  menu:"Menu",resume:"Resume",restart:"Restart room",classic:"Classic version",retry:"Retry",back:"← Morrow Wish",soundOn:"Sound: On",soundOff:"Sound: Off",
- rule1:"Drag, or use the arrow keys, to sneak.",rule2:"Seen? Let go within 0.4 s to act innocent, and never next to the mess.",rule3:"Knock things off, steal fish, leave by the cat flap for ×1.5.",
- titleEscape:"Clean getaway!",flapLocked:"3 fish open the cat flap",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",room:"Kitchen Caper",
+ rule1:"Drag, or use the arrow keys, to sneak.",rule2:"Seen? Let go within 0.4 s to act innocent. Caught moving twice and you're out.",rule3:"Steal 3 fish, then leave by the cat flap (×1.5) once the owner is calm.",
+ titleEscape:"Clean getaway!",flapLocked:"3 fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",room:"Kitchen Caper",
  board:"Kitchen. Drag to move the cat; let go to act innocent.",stars:"{n} of 3 stars",
  recapCaught:"Spotted {place} at {t} {state}",recapEscape:"Slipped out the cat flap at {t}: {base} × 1.5",recapTime:"Chores done at {t}: {broken} broken, {fish} fish taken",
  moving:"while moving",sitting:"while sitting still",middle:"in the middle of the kitchen",nextTo:"next to the {n}",
  brokenVase:"broken vase",vase:"vase",fishN:"fish",box:"box",sofa:"sofa",counter:"counter",door:"cat flap"},
-zh:{coach:"拖动潜行 · 松手装无辜",innocent:"无辜",inTheAct:"当场被抓！",evidence:"就在案发现场旁边！",score:"得分",suspicion:"怀疑",time:"时间",
+zh:{coach:"拖动潜行 · 松手装无辜",innocent:"无辜",inTheAct:"当场被抓！",strike:"再被抓现行一次就完了！",evidence:"就在案发现场旁边！",score:"得分",suspicion:"怀疑",time:"时间",
  menu:"菜单",resume:"继续",restart:"重新开始",classic:"经典版",retry:"再来一次",back:"← Morrow Wish 首页",soundOn:"音效：开",soundOff:"音效：关",
- rule1:"拖动或用方向键潜行。",rule2:"被看见？0.4 秒内松手装无辜，别待在案发现场旁边。",rule3:"扒落东西、偷鱼，从猫门离开得分 ×1.5。",
- titleEscape:"成功开溜！",flapLocked:"偷到 3 条鱼才能开猫门",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",room:"厨房偷吃计划",
+ rule1:"拖动或用方向键潜行。",rule2:"被看见？0.4 秒内松手装无辜。被抓现行两次就出局。",rule3:"偷 3 条鱼，等主人不起疑时从猫门离开（×1.5）。",
+ titleEscape:"成功开溜！",flapLocked:"偷到 3 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",room:"厨房偷吃计划",
  board:"厨房。拖动让小猫移动，松手装无辜。",stars:"{n} / 3 星",
  recapCaught:"{t} {place}被看见（{state}）",recapEscape:"{t} 从猫门溜走：{base} × 1.5",recapTime:"{t} 主人做完家务：打碎 {broken} 件，偷走 {fish} 条鱼",
  moving:"正在走动",sitting:"正在装乖",middle:"在厨房中间",nextTo:"在{n}旁",
@@ -226,7 +226,7 @@ function fresh(){
  const o={...human,ang:CHORES[0].face*DEG,mode:"walk",stop:0,path:[],t:0,phase:0,base:0,noise:null};
  s={room,index:ROOM,scene:SCENES[ROOM],grid,night:false,lightTurns:0,cat:{...cat,vx:0,vy:0},start:{...cat},owner:o,items,fish,boxes,door,
   susp:0,seen:false,pending:null,unseenT:9,jumped:false,bang:-9,combo:1,clean:true,score:0,time:0,started:false,done:false,result:null,
-  noises:[],pops:[],spot:null,doubt:0,sightings:0,evidenceSaid:false,searched:false,broken:0,got:0,walked:0,stepT:0,innocentSince:0,wasInnocent:true,events:[]};
+  noises:[],pops:[],spot:null,doubt:0,sightings:0,strikes:0,evidenceSaid:false,searched:false,broken:0,got:0,walked:0,stepT:0,innocentSince:0,wasInnocent:true,events:[]};
  o.path=bfs(tileOf(o),CHORES[0]);input.drag=null;input.keys.clear();fx=[];
  return s;
 }
@@ -333,7 +333,9 @@ function update(dt){if(!s||s.done)return;
  // slowly; seen and moving (after that 0.4 s) rises fast; unseen drains.
  const seen=sees();if(seen&&!s.seen&&s.unseenT>CFG.rearm)spotted();
  if(!seen&&s.seen&&s.susp>=CFG.search&&s.lastSeen&&!s.searched){s.searched=true;search(s.lastSeen.x,s.lastSeen.y)}if(seen)s.lastSeen={x:s.cat.x,y:s.cat.y};s.unseenT=seen?0:s.unseenT+dt;s.seen=seen;
- if(s.pending!==null){if(sit)s.pending=null;else{s.pending+=dt;if(s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.susp+=CFG.jump;addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time})}}}
+ if(s.pending!==null){if(sit)s.pending=null;else{s.pending+=dt;if(s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.strikes++;s.susp+=CFG.jump;addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time});
+   // Strikes: every time the cat keeps moving through a sighting's 0.4 s counts; CFG.strikes of them is caught.
+   if(CFG.strikes&&s.strikes>=CFG.strikes){s.susp=100;finish("caught");return}if(CFG.strikes&&s.strikes===CFG.strikes-1)addPop(s.cat.x,s.cat.y-1.1,tr("strike"),"#923b60")}}}
  // Sitting innocently next to a broken (or falling) item is not very convincing: suspicion rises CFG.evidenceMul times faster.
  // Sitting seen: suspicion rises during the doubt (CFG.evidenceMul times faster next to a broken item), then the owner
  // believes the cat until the next sighting. The evidence line shows only while that faster rise applies.
@@ -342,7 +344,7 @@ function update(dt){if(!s||s.done)return;
  else s.susp=Math.max(0,s.susp-CFG.drain*dt);
  s.wasInnocent=sit;if(seen&&s.spot)s.spot.moving=!sit;
  if(s.susp>=100){s.susp=100;finish("caught");return}
- const ct=tileOf(s.cat);if(ct.x===s.door.x&&ct.y===s.door.y){if(s.got>=CFG.need){finish("escape");return}if(!s.lockedSaid){s.lockedSaid=true;addPop(s.door.x+.5,s.door.y-.1,tr("flapLocked"),"#923b60")}}else s.lockedSaid=false;
+ const ct=tileOf(s.cat);if(ct.x===s.door.x&&ct.y===s.door.y){const calm=s.susp<CFG.flapCalm&&!seen;if(s.got>=CFG.need&&calm){finish("escape");return}if(!s.lockedSaid){s.lockedSaid=true;addPop(s.door.x+.5,s.door.y-.1,tr(s.got>=CFG.need?"flapWatched":"flapLocked"),"#923b60")}}else s.lockedSaid=false;
  if(s.time>=CFG.time){s.time=CFG.time;finish("time")}
 }
 const clock=t=>{const n=Math.max(0,Math.floor(t));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
