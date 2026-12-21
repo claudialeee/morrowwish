@@ -75,7 +75,7 @@ export function markSeen(S=globalThis.State?.S){const c=chimeState(S);if(c&&(c.s
 // Renders the tab into `host` with the book's helpers; `refresh` redraws it after a purchase.
 export function renderBellScore(host,{node,button,stat,tr,refresh}){
  const S=globalThis.State?.S,c=chimeState(S),talents=globalThis.StarbellBellTalents;if(!c)return;
- host.append(node("h2","",tr("铃谱","Bell Score")),node("p","rb-rule",tr("和守护古铃的家伙交手时，每多亮一只小星铃，就得到 1 铃音；解谜拿到更好的评价也算。同一处只算进步的部分。","Each extra star bell you earn against a guardian gives 1 chime, and so does a better puzzle rating. Only improvements count.")));
+ host.append(node("h2","",tr("铃谱","Bell Score")),node("p","rb-rule",tr("和守护古铃的家伙交手时，每多亮一只小星铃，就得到 1 铃音；解谜拿到更好的评价也算。同一处只算进步的部分；守卫试炼每天另算。","Each extra star bell you earn against a guardian gives 1 chime, and so does a better puzzle rating. Only improvements count; Guardian Trials pay again each day.")));
  const wallet=node("div","rb-inventory");wallet.append(stat(tr("铃音","Chimes"),c.bal),stat(tr("累计获得","Earned in total"),c.total));host.append(wallet);
  renderTrials(host,{node,button,stat,tr});
  host.append(node("h3","",tr("铃纹","Bell talents")));

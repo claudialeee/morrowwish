@@ -195,4 +195,10 @@ ok(!/<svg|gradient|getContext|canvas|\.svg/i.test(own),'no drawn art in the modu
 ok(!/\p{Extended_Pictographic}/u.test(own),'no emoji in the module');
 ok(!/[\u3400-\u9fff]/.test(LETTERS.harbor.map(l=>l.en).join('')),'English letter text is English');
 
+{ // An older save that beat the Mockingtongue (boss flag, no bell record) can still claim the request.
+ const r=REQUESTS.find(x=>x.id==='harbor-tide');
+ ok(mod.requestProgress(r,{resonanceExploration:{interactions:{'regional-boss:tidecave':true}}}).done,'old save without a bell record: Mockingtongue win counts');
+ ok(!mod.requestProgress(r,{}).done,'no win, no claim');
+}
+
 console.log('test-vip-starbell-requests: '+checks+' checks passed ('+REQUESTS.length+' requests, '+Object.keys(LETTERS).length+' letters, '+saves+' saves)');

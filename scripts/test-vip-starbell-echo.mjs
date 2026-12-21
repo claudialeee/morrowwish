@@ -445,7 +445,11 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   const combat=fs.readFileSync(fileURLToPath(new URL(base+'regional-combat.mjs',import.meta.url)),'utf8');
   const owned=['它在学','回响！现在','裂铃无法回响','星铃和弦','没答上','回响失准！','完美回响','回响成功','双猫合击','约好的搭档',
     // hazard warnings and openings (A5: these were cut off before)
-    '余响耗血','星轨已破解','成功避开攻击','铃光横扫','影火即将','风切线','镜影将复制','星轨即将','暗相横向','光相纵向','镜影即将反击','伙伴替你挡下'];
+    '余响耗血','星轨已破解','成功避开攻击','铃光横扫','影火即将','风切线','镜影将复制','星轨即将','暗相横向','光相纵向','镜影即将反击','伙伴替你挡下',
+    // one-line clue versions shown in the ticker at fight start (full clues stay on the prep card)
+    '避开预警光带再进攻','避开根须，再反击','引它进光圈','留意侧风和','换招式，躲开','先光后暗','显示「假铃」时别答','进入未标记的安全带！'];
+  assert.match(combat,/if\(trial\)notice\(b,\.\.\.trialNotice\(trial\)\);else if\(balance\.pressure\)/,'a trial rule notice is not replaced by the pressure line in the same frame');
+  assert.match(combat,/else if\(d\.clue\)notice\(b,\.\.\.\(CLUE_TICK\[id\]\|\|d\.clue\)\)/,'the ticker gets the short clue, not the prep-card sentence');
   const pairs=[...combat.matchAll(/\["([^"]+)","([^"]+)"\]|notice\(b,"([^"]+)","([^"]+)"\)/g)].map(m=>[m[1]??m[3],m[2]??m[4]]).filter(([zh])=>owned.some(k=>zh.includes(k)));
   for(const k of owned)assert.ok(pairs.some(([zh])=>zh.includes(k)),'battle notice found: '+k);
   for(const [zh,en] of pairs){

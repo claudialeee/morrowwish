@@ -7,6 +7,7 @@ import {bonusChimes,chimeState} from "./vip-chimes.mjs?v=vip-story-5";
 import {progress as discoveryProgress,discoveries} from "./regional-discoveries.mjs?v=vip-story-5";
 import {VIGNETTES,reached as echoReached} from "./bell-score.mjs?v=vip-story-5";
 import {slotImage} from "./vip-art-slots.mjs?v=vip-story-5";
+import {beaten} from "./guardian-trials.mjs?v=vip-story-5";
 
 const order=campaign.scenes.map(s=>s.id);
 const chapterOf=r=>campaign.scenes.filter(s=>s.chapter===r).map(s=>s.id);
@@ -129,7 +130,9 @@ const vignette=id=>VIGNETTES.find(v=>v.id===id);
 
 export function requestProgress(r,S=globalThis.State?.S){
  const g=r.goal;let have=0,need=1;
- if(g.kind==="guardian"){need=g.need;const n=S?.vipGuardianBells?.[g.id];have=Number.isInteger(n)?Math.min(need,Math.max(0,n)):0;}
+ if(g.kind==="guardian"){need=g.need;const n=S?.vipGuardianBells?.[g.id];have=Number.isInteger(n)?Math.min(need,Math.max(0,n)):0;
+  // A win counts the same way Trials and Tones do, so older saves without a bell record are not stuck.
+  if(need===1&&!have&&S&&beaten(S,g.id))have=1;}
  else if(g.kind==="discovery"){const p=discoveryProgress(r.region,S?.resonanceExploration?.interactions||{}),steps=discoveries[r.region].steps.filter(s=>!s.mode);
   need=steps.length;have=steps.filter(s=>p.done.includes(s.id)).length;}
  else if(g.kind==="ambient")have=Array.isArray(story(S)?.ambientDone)&&story(S).ambientDone.includes(g.id)?1:0;

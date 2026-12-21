@@ -188,5 +188,10 @@ check('the 44px menu floor never forces a width wider screens need for the label
  assert.ok(!/#cb-home\{display:[^}]*!important/.test(css),'back link display is left to the platform rules');
 });
 
+check('title and battle system menu: the 44px floor outranks rpg-title.css',()=>{
+ const css=fs.readFileSync(fileURLToPath(new URL('../css/vip-polish.css',root)),'utf8');
+ assert.match(css,/:root body #stage:has\(#intro:not\(\.hide\)\) #cb-system-toggle,:root body #stage:has\(#battle-ui\.on\) #cb-system-toggle/);
+});
+
 if(failed.length){console.error('FAIL '+failed.length+'\n'+failed.join('\n'));process.exit(1);}
 console.log('bell tones: '+passed+' checks passed');
