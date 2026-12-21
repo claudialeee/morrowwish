@@ -223,7 +223,7 @@ export async function runBattleDuel(game,b,deps){
  // Leave through the Menu: stop the duel, then end the real battle the way the classic 撤退 button does.
  const leave=()=>{if(ended)return;ended=true;unwatch();try{ctl?.stop?.();}catch{}
   releaseBattle(b);b.__duelResult={win:false,left:true,tier:plan.tier,key:plan.key};
-  if(game.battle===b&&!b.done){if(game){game.keys={};game._storyBossPause=false;}b.finish(false);}
+  if(game.battle===b&&!b.done){if(game){game.keys={};if(game.mouse)game.mouse.down=false;game._storyBossPause=false;game.battleHelpOpen=false;game.setBattleHelpVisible?.(false);}b.projectiles=[];b.enemyProjectiles=[];b.captureSeq=null;b._timeCapLoss=false;b.finish(false);}
   live(false);};
  unwatch=watchMenu(deps.doc,ctl,leave);
  // The battle vanished under the duel (slot change, reload path): drop the overlay too.
@@ -250,7 +250,7 @@ html.sb-duel #cb-player-first-intro:not([data-sb-duel-ok]){display:none!importan
 html.sb-duel #panel:has(.prebattle-actions > #bp-go),html.sb-duel #panel:has(.prebattle-actions > #cp-go){visibility:hidden!important}
 html.sb-duel-live #battle-ui,html.sb-duel-live #duo-burst,html.sb-duel-live #scene,html.sb-duel-live #battle-help,html.sb-duel-live #battle-coach-card{visibility:hidden!important}
 html.sb-duel-live .toast-battle{display:none!important}
-html.sb-duel-guard #stage>:not(#sb-duel):not(#sb-duel-opening-line):not(#cb-system-menu):not(:has(#map-menu,#cb-system-toggle,#cb-system-menu)){pointer-events:none!important}
+html.sb-duel-guard #stage>:not(#sb-duel):not(#sb-duel-opening-line):not(#cb-system-menu):not(#cb-system-toggle):not(#map-menu):not(:has(#map-menu,#cb-system-toggle,#cb-system-menu)){pointer-events:none!important}
 html.sb-duel-live #cb-finale-hud,html.sb-duel-live #cb-finale-compact,html.sb-duel-live #cb-finale-ring{visibility:hidden!important}
 html.sb-duel-live #cb-system-menu [data-system="skills"]{display:none!important}
 #cb-system-menu .sb-duel-leave{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% - 24px);min-height:48px;margin:8px 12px;padding:8px 14px;border:2px solid #8a3b2b;border-radius:12px;background:#fff3dc;color:#7a2e20;font:inherit;font-weight:800;cursor:pointer}
