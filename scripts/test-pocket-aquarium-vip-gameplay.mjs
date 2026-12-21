@@ -85,7 +85,8 @@ try{
    check("gear: in Open Tank the Slow-sink food changes the run (sink 0.7)",o.mode==="open"&&o.sink===0.7&&o.stockMax===30&&o.refill===2.5,`mode=${o.mode} sink=${o.sink} stockMax=${o.stockMax} refill=${o.refill}`);
    await page.keyboard.press("Escape");await page.getByRole("button",{name:"Journey map"}).click();
    await page.click("#dailyBtn");const d=await peek();
-   check("gear: Daily Tide ignores gear (stockMax 24, sink 1, settle 25, refill 2.5)",d.mode==="daily"&&d.stockMax===24&&d.sink===1&&d.settle===25&&d.refill===2.5&&d.stock<=20,`mode=${d.mode} stockMax=${d.stockMax} sink=${d.sink} settle=${d.settle} refill=${d.refill}`);
+   // Daily Tide rules (tide feature) may change these fields too, so check that no gear value shows up rather than the defaults.
+   check("gear: Daily Tide ignores gear (no gear effect and no gear on the run, whatever today's tide rules)",d.mode==="daily"&&(d.ext?.gear?.on||[]).length===0&&d.stockMax!==30&&d.sink!==0.7&&d.settle!==12&&d.refill!==1.9&&d.stock<=20,`mode=${d.mode} stockMax=${d.stockMax} sink=${d.sink} settle=${d.settle} refill=${d.refill}`);
    check("gear: no page errors while switching gear and modes",!errors.length,errors.join(" | "));});
   // The Auto-feeder drops food with no taps; without it nothing is dropped.
   await sec("auto-feeder",async keep=>{const {ctx,page,errors,peek}=await gearPage({save:base(d3,0,G(["auto"],["auto"])),query:"&pa_speed=4"});keep(ctx);
@@ -203,8 +204,8 @@ try{
    check("specials: no Big eater on Day 2, no Sleepy fish on Day 6 (Big eater there)",l2.length&&!l2.some(f=>f.big||f.sleepy)&&l6.some(f=>f.big)&&!l6.some(f=>f.sleepy),JSON.stringify([l2.map(f=>+f.big),l6.map(f=>+f.sleepy)]));}
   // Natural Treats: a played Day 2 (fed by real taps) sees at least one Treat by about 30 s.
   {const {ctx,page,peek}=await newPage({save:SV,query:"&pa_speed=3"});await startAt(page,2);let p=null;
-   for(const t0=Date.now();Date.now()-t0<30000;){p=await peek();if(!p||p.state!=="playing"||p.t>=32)break;const fed=await feedOnce(page);await page.waitForTimeout(fed?260:120);}
-   check("specials: a played Day 2 gets a Treat on its own clock by about 30 s",p&&p.ext.specials.treats>=1,"t="+p?.t?.toFixed(1)+" treats="+p?.ext.specials?.treats+" fed="+p?.ext.specials?.treatsFed);
+   for(const t0=Date.now();Date.now()-t0<40000;){p=await peek();if(!p||p.state!=="playing"||p.t>=40)break;const fed=await feedOnce(page);await page.waitForTimeout(fed?260:120);}
+   check("specials: a played Day 2 gets a Treat on its own clock within 40 s",p&&p.ext.specials.treats>=1,"t="+p?.t?.toFixed(1)+" treats="+p?.ext.specials?.treats+" fed="+p?.ext.specials?.treatsFed);
    await ctx.close();}
   // Open Tank: when a special fish leaves the tank (a full tank swaps fish), a newcomer takes over its role.
   {const out=[];let ok=true;

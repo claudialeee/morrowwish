@@ -814,7 +814,7 @@ Object.assign(T.en,{tideHead:'Keeper’s requests',tideRuleFmt:'{n} ({d})',tideS
 Object.assign(T.zh,{tideHead:'饲养员的委托',tideRuleFmt:'{n}（{d}）',tideStreak:'连续 {n} 天',tideStreak1:'连续 1 天',tideStreak0:'还没有连续天数',
  tideToday:'今日潮汐：{r}',tideReqDone:'委托完成！+{n} 枚贝壳',tideResDone:'委托完成：{t} · +{n} 枚贝壳',
  tideReq:{g0:'喂橙色小鱼 {n} 次',g1:'喂绿色小鱼 {n} 次',g2:'喂粉色小鱼 {n} 次',quick:'及时投喂 {n} 次',combo:'连击达到 ×5 共 {n} 次',nowaste:'不浪费鱼食通过任意一天',stars3:'任意一天拿到 3 颗星',daily:'完成今天的每日潮汐'},
- tideRule:{murky:['浑水早晨','水质从 70% 开始'],pink:['粉鱼抢食','粉色小鱼更没耐心，得分翻倍'],low:['退潮','鱼食最多只有 12 颗'],frenzy:['开饭狂潮','大餐槽涨得快一倍'],slow:['缓水','鱼食沉得更慢'],green:['绿鱼盛宴','绿色小鱼得分翻倍']}});
+ tideRule:{murky:['浑水早晨','水质从 70% 开始'],pink:['粉鱼抢食','粉色小鱼更没耐心，得分翻倍'],low:['退潮','鱼食最多只有 12 颗'],frenzy:['开饭狂潮','盛宴槽涨得快一倍'],slow:['缓水','鱼食沉得更慢'],green:['绿鱼盛宴','绿色小鱼得分翻倍']}});
 tideLoad();tideSettle();persist();
 if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{tide:{
  plan:d=>{const p=tidePlan(String(d));return {...p,need:Object.fromEntries(p.reqs.map(k=>[k,TIDE_REQ[k].n]))};},
