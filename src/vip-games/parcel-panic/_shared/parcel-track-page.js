@@ -20,7 +20,10 @@ const idOf=i=>maps()[i]?.id;
 // The daily route has index maps().length and an id per date seed ("daily-<seed>"); TRACK.seed is set by upgrade.js.
 const isDaily=id=>typeof id==="string"&&id.startsWith("daily-");
 const dailyOpen=()=>typeof TRACK.dailyMap==="function"&&store.unlocked(2);
-const mapById=id=>isDaily(id)?(typeof TRACK.dailyMap==="function"?TRACK.dailyMap(id.slice(6)):null):maps().find(x=>x.id===id);
+// Overtime (the endless shift) has index maps().length+1 and opens once the last day has a star.
+const isOT=id=>id==="overtime";
+const otOpen=()=>typeof TRACK.overtimeMap==="function"&&maps().length>0&&store.stars(idOf(maps().length-1))>=1;
+const mapById=id=>isOT(id)?(typeof TRACK.overtimeMap==="function"?TRACK.overtimeMap():null):isDaily(id)?(typeof TRACK.dailyMap==="function"?TRACK.dailyMap(id.slice(6)):null):maps().find(x=>x.id===id);
 const store={
  get:read,
  stars(id){return clampStars(read().stars[id]);},
@@ -39,7 +42,8 @@ const store={
   d.plays++;if(stars>before)d.stars[r.mapId]=stars;if(r.done&&score>beforeScore)d.best[r.mapId]=score;write(d);
   const last={mapId:r.mapId,index,stars,before,best:Math.max(before,stars),score,target,bestScore:r.done?Math.max(beforeScore,score):beforeScore,
    newBest:!!r.done&&score>beforeScore&&beforeScore>0,targetMet:!!r.done&&target>0&&score>=target,
-   newlyUnlocked:index>=0&&index+1<maps().length&&before<1&&stars>=1};
+   newlyUnlocked:index>=0&&index+1<maps().length&&before<1&&stars>=1,
+   otUnlocked:index>=0&&index===maps().length-1&&before<1&&stars>=1&&typeof TRACK.overtimeMap==="function"};
   store.last=last;return last;
  },
  total(){const d=read();return maps().reduce((a,m)=>a+clampStars(d.stars[m.id]),0);},
@@ -69,7 +73,9 @@ const T={
   delivered:(a,b)=>a+"/"+b+" delivered",returns:n=>n===1?"1 return":n+" returns",express:(a,b)=>"express on time "+a+"/"+b,
   unlocked:n=>"NEXT: DAY "+n+" UNLOCKED",best:n=>"best "+n+"/3",
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
-  listBest:(a,b)=>a?"best "+a+" / "+b:"target "+b,short:n=>"no returns! "+n+" more points for the 3rd star: drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
+  listBest:(a,b)=>a?"best "+a+" / "+b:"target "+b,overtime:"OVERTIME",startOT:"START OVERTIME",otDone:"OVERTIME OVER",
+  otDelivered:n=>n+" delivered",otNext:(n,k)=>n+" more for star "+k,otList:a=>a?"best "+a:"stars at 25 · 50 · 90",otMeta:"STARS AT 25 · 50 · 90 PARCELS",
+  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",short:n=>"no returns! "+n+" more points for the 3rd star: drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
  zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",startDaily:"开始每日线路",daily:"每日线路",dailyDone:"每日线路完成",classic:"经典模式",track:"道岔模式",
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
   desc:kb=>"包裹顺着传送带开往货车。点道岔切换方向：下一件到达的包裹会走另一边，后面的包裹也一样。"+(kb?"按数字键 1–9 切换道岔，空格键放行暂存线。":"")+
@@ -79,13 +85,15 @@ const T={
   delivered:(a,b)=>"送达 "+a+"/"+b+" 件",returns:n=>"退货 "+n+" 件",express:(a,b)=>"加急准时 "+a+"/"+b,
   unlocked:n=>"已解锁第 "+n+" 天",best:n=>"最佳 "+n+"/3",
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
-  listBest:(a,b)=>a?"最高 "+a+" / "+b:"目标 "+b,short:n=>"零退货！再得 "+n+" 分拿第三颗星：提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
+  listBest:(a,b)=>a?"最高 "+a+" / "+b:"目标 "+b,overtime:"加班",startOT:"开始加班",otDone:"加班结束",
+  otDelivered:n=>"送达 "+n+" 件",otNext:(n,k)=>"再送 "+n+" 件拿第 "+k+" 颗星",otList:a=>a?"最高 "+a:"送达 25 · 50 · 90 件得星",otMeta:"送达 25 · 50 · 90 件各得一星",
+  otUnlocked:"已解锁加班：没有尽头的班次",short:n=>"零退货！再得 "+n+" 分拿第三颗星：提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
 };
 const L=lang=>T[zh(lang)?"zh":"en"];
 const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
 const mapName=(m,lang)=>m?.name?.[zh(lang)?"zh":"en"]||m?.name?.en||m?.id||"";
 TRACK.TEXT=T;
-TRACK.ready=lang=>{const t=L(lang),kb=!matchMedia?.("(pointer:coarse)")?.matches;return {kicker:t.kicker,desc:t.desc(kb),start:(TRACK.selected||0)>=maps().length?t.startDaily:t.start((TRACK.selected||0)+1),classic:t.classic,track:t.track};};
+TRACK.ready=lang=>{const t=L(lang),kb=!matchMedia?.("(pointer:coarse)")?.matches;return {kicker:t.kicker,desc:t.desc(kb),start:(TRACK.selected||0)>maps().length?t.startOT:(TRACK.selected||0)===maps().length?t.startDaily:t.start((TRACK.selected||0)+1),classic:t.classic,track:t.track};};
 TRACK.goalText=lang=>L(lang).goal(store.total(),maps().length*3);
 TRACK.labels=lang=>{const t=L(lang);return {next:t.next,all:t.all};};
 
@@ -94,7 +102,12 @@ TRACK.mapList=lang=>{const t=L(lang),sel=TRACK.selected||0;
  return maps().map((m,i)=>{const open=store.unlocked(i),s=store.stars(m.id);
   return {index:i,id:m.id,unlocked:open,stars:s,selected:i===sel,day:t.day(i+1),name:mapName(m,lang),mark:open?starGlyphs(s):t.locked,
    score:open&&m.target?t.listBest(store.bestScore(m.id),m.target):"",
-   label:t.day(i+1)+" · "+mapName(m,lang)+" "+(open?starGlyphs(s):"· "+t.locked)};}).concat(dailyItem(t,lang,sel));};
+   label:t.day(i+1)+" · "+mapName(m,lang)+" "+(open?starGlyphs(s):"· "+t.locked)};}).concat(dailyItem(t,lang,sel),otItem(t,lang,sel));};
+// The overtime entry, after the daily route; it opens with a star on the last day.
+function otItem(t,lang,sel){if(typeof TRACK.overtimeMap!=="function")return [];const i=maps().length+1,open=otOpen(),m=TRACK.overtimeMap(),s=store.stars(m.id);
+ const name=mapName(maps().find(x=>x.id===m.base),lang);
+ return [{index:i,id:m.id,unlocked:open,stars:s,selected:i===sel,day:t.overtime,name,mark:open?starGlyphs(s):t.locked,
+  score:open?t.otList(store.bestScore(m.id)):"",label:t.overtime+" · "+name+" "+(open?starGlyphs(s):"· "+t.locked)}];}
 // The daily route entry, after the eight days; it opens with day 3.
 function dailyItem(t,lang,sel){if(typeof TRACK.dailyMap!=="function")return [];const i=maps().length,open=dailyOpen(),m=TRACK.dailyMap(TRACK.seed||""),s=store.stars(m.id);
  const name=mapName(maps().find(x=>x.id===m.base),lang);
@@ -116,7 +129,7 @@ document.head.append(css);
 TRACK.renderMapList=(box,lang,pick)=>{
  const items=TRACK.mapList(lang);box.replaceChildren();
  for(const it of items){
-  const b=document.createElement("button");b.type="button";b.className=(it.selected?"lab-primary":"lab-secondary")+(isDaily(it.id)?" pp-daily":"");
+  const b=document.createElement("button");b.type="button";b.className=(it.selected?"lab-primary":"lab-secondary")+(isDaily(it.id)||isOT(it.id)?" pp-daily":"");
   b.disabled=!it.unlocked;b.setAttribute("aria-label",it.label);if(it.selected)b.setAttribute("aria-pressed","true");
   const d=document.createElement("span");d.className="pp-day";d.textContent=it.day+(it.unlocked?" · "+it.mark:"");
   const n=document.createElement("span");n.className="pp-name";n.textContent=it.unlocked?it.name:it.name+" · "+it.mark;
@@ -128,12 +141,14 @@ TRACK.renderMapList=(box,lang,pick)=>{
 
 // The result card's meta line in switch-track mode: the day's score target (needed for the third star) and whether this run met it.
 TRACK.metaText=lang=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),z=zh(lang);
+ if(m&&m.endless)return L(lang).otMeta;
  if(!m||!m.target)return z?"道岔调度":"SWITCH YARD";const sc=Math.floor(+r.score||0);
  return r.done&&sc>=m.target?(z?"达成目标 "+m.target+" 分":"TARGET "+m.target+" BEATEN"):(z?"三星目标 "+m.target+" 分":"3-STAR TARGET "+m.target);};
 // ---- Result card text ----
 TRACK.resultText=lang=>{
  const r=window.mwTrackResult;if(!r)return null;const t=L(lang),m=mapById(r.mapId),i=Math.max(0,maps().indexOf(m)),last=store.last&&store.last.mapId===r.mapId?store.last:null;
- const stars=r.done?clampStars(r.stars):0,parts=[t.delivered(r.delivered||0,r.total||0),t.returns(r.returns||0)];
+ const stars=r.done?clampStars(r.stars):0,ot=!!(m&&m.endless);
+ const parts=[ot?t.otDelivered(r.delivered||0):t.delivered(r.delivered||0,r.total||0),t.returns(r.returns||0)];
  const ex=(r.expressOk||0)+(r.expressLate||0);if(ex)parts.push(t.express(r.expressOk||0,ex));
  if(last&&last.best>stars)parts.push(t.best(last.best));
  // The score target itself is on the meta line (TRACK.metaText); here a new best, or the best to beat.
@@ -141,7 +156,12 @@ TRACK.resultText=lang=>{
   if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));
   // A clean day under the target: say what the third star still needs.
   if(stars<3&&!(r.returns>0)&&!(r.expressLate>0)&&sc<m.target)parts.push(t.short(m.target-sc));}
+ // Overtime: the best score to beat, and how far the next star was.
+ if(ot){const sc=Math.floor(+r.score||0),nx=(m.starAt||[]).find(v=>v>(r.delivered||0));
+  if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));
+  if(nx)parts.push(t.otNext(nx-(r.delivered||0),stars+1));}
+ if(last&&last.otUnlocked)parts.push(t.otUnlocked);
  if(last&&last.newlyUnlocked)parts.push(t.unlocked(i+2));
- return {kicker:r.done?(m&&m.daily?t.dailyDone:t.done(i+1)):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
+ return {kicker:ot?t.otDone:r.done?(m&&m.daily?t.dailyDone:t.done(i+1)):t.over,title:mapName(m,lang)+" · "+starGlyphs(stars)+" "+t.stars(stars),desc:parts.join(" · ")};
 };
 })();

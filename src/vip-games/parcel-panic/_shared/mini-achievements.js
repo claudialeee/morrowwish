@@ -100,14 +100,14 @@ function requirement(b){
  case 'stars':return tr('拿到 '+b.goal+' 星评价','Earn '+b.goal+' stars for a day');
  case 'perfects':return tr('单局 '+b.goal+' 次完美分拣','Sort '+b.goal+' PERFECTs in one run');
  case 'trucks':return tr('单局送走 '+b.goal+' 辆货车','Send off '+b.goal+' trucks in one run');
- case 'early':return tr('单局提前发车 '+b.goal+' 次','Send '+b.goal+' trucks early in one run');
+ case 'early':return trackMode()?tr('单局提前放 '+b.goal+' 件包裹','Call '+b.goal+' parcels early in one run'):tr('单局提前发车 '+b.goal+' 次','Send '+b.goal+' trucks early in one run');
  case 'holds':return trackMode()?tr('单局用暂存支线 '+b.goal+' 次','Park '+b.goal+' parcels on the siding in one run'):tr('单局用暂存架 '+b.goal+' 次','Use the shelf '+b.goal+' times in one run');
  case 'express':return tr('单局送出 '+b.goal+' 件加急件','Deliver '+b.goal+' express parcels in one run');
  case 'mystery':return tr('单局送对 '+b.goal+' 个盲盒','Deliver '+b.goal+' mystery boxes in one run');
  case 'daysTotal':return tr('在 '+b.goal+' 个不同日期各干完一天（已有 '+Math.floor(v)+' 个日期）','Finish a day on '+b.goal+' different dates ('+Math.floor(v)+' so far)');
  case 'sortedTotal':return tr('累计分拣 '+b.goal+' 件（已分拣 '+Math.floor(v)+' 件）','Sort '+b.goal+' parcels in total ('+Math.floor(v)+' so far)');
  case 'stars3Days':return tr('在 '+b.goal+' 个不同日期拿到三星（已有 '+Math.floor(v)+' 个日期）','Get three stars on '+b.goal+' different dates ('+Math.floor(v)+' so far)');
- case 'overtime':return tr('单局加班分拣 '+b.goal+' 件','Sort '+b.goal+' parcels in overtime');
+ case 'overtime':return trackMode()?tr('一次加班送达 '+b.goal+' 件','Deliver '+b.goal+' parcels in one overtime shift'):tr('单局加班分拣 '+b.goal+' 件','Sort '+b.goal+' parcels in overtime');
  case 'clean5':return tr('前 5 件不失误','Sort the first 5 parcels without a miss');
  case 'clean10':return tr('前 10 件不失误','Sort the first 10 parcels without a miss');
  case 'clear80':return tr('喂食至少 10 次，结束时水质 ≥80%','Feed 10+ fish and finish with 80% clarity');

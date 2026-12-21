@@ -45,7 +45,10 @@ TRACK.createSim=({map,seed})=>{
  const slots=shuffle(Array.from({length:Math.max(0,n-2)},(_,i)=>i+2),rng);let k=0;
  for(let i=Math.round(n*(P.express||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="express";
  for(let i=Math.round(n*(P.mystery||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="mystery";
- const plan=bag.map((colour,i)=>({colour,kind:kinds[i],spawn:spawns[Math.floor(rng()*spawns.length)],gap:P.gap*(0.85+0.3*rng())}));
+ // An endless shift closes the gap along P.ramp, [[parcel index, gap s], ...] (straight lines between, the last gap after).
+ const gapOf=i=>{const R=P.ramp;if(!R||!R.length)return P.gap;let k=0;while(k<R.length-1&&R[k+1][0]<=i)k++;
+  const [i0,g0]=R[k],[i1,g1]=R[k+1]||R[k];return i1>i0?g0+(g1-g0)*Math.min(1,(i-i0)/(i1-i0)):g0;};
+ const plan=bag.map((colour,i)=>({colour,kind:kinds[i],spawn:spawns[Math.floor(rng()*spawns.length)],gap:gapOf(i)*(0.85+0.3*rng())}));
  const s={t:0,phase:"play",parcels:[],switches:{},trucks:{},sidings:{},returns:0,maxReturns:5,delivered:0,spawned:0,total:n,
   score:0,streak:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0};
  for(const id in N){const v=N[id];
@@ -63,9 +66,10 @@ TRACK.createSim=({map,seed})=>{
  const enter=(p,a,b)=>{const e=b!=null&&g.edge(a,b);if(!e||!clear(e))return false;p.from=a;p.to=b;p.d=0;p.len=e.len;p.waiting=false;return true;};
  const remove=p=>{const i=s.parcels.indexOf(p);if(i>=0)s.parcels.splice(i,1);};
  // Three stars: a clean day (no returns, no late express) that also reaches the score target, so it takes calling parcels early.
- const stars=()=>s.phase!=="done"?0:s.returns===0&&s.expressLate===0&&s.score>=(map.target||0)?3:s.returns<=1?2:1;
+ // An endless shift always ends at the returns limit; its stars come from the parcels delivered (map.starAt).
+ const stars=()=>s.phase!=="done"?0:map.endless?(map.starAt||[]).filter(v=>s.delivered>=v).length:s.returns===0&&s.expressLate===0&&s.score>=(map.target||0)?3:s.returns<=1?2:1;
  const result=()=>({mapId:map.id,done:s.phase==="done",stars:stars(),delivered:s.delivered,total:n,returns:s.returns,
-  expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t,rushes:s.rushes,early:s.early,target:map.target||0});
+  expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t,rushes:s.rushes,early:s.early,target:map.target||0,endless:!!map.endless});
  // A parcel at the end of its edge: true when it left that edge (entered the next one, parked, or reached a truck).
  function arrive(p){const id=p.to,v=N[id];
   if(v.type==="scan"&&!p.revealed){p.revealed=true;emit({type:"reveal",p});}
@@ -104,7 +108,7 @@ TRACK.createSim=({map,seed})=>{
    const d0=p.d;p.d=Math.max(p.d,Math.min(p.d+step,cap));
    if(p.d>=p.len-EPS){p.d=p.len;if(arrive(p))continue;}
    p.waiting=p.d-d0<step*0.5;}
-  if(s.returns>=s.maxReturns){s.phase="over";emit({type:"over",result:result()});}
+  if(s.returns>=s.maxReturns){s.phase=map.endless?"done":"over";emit({type:s.phase,result:result()});}
   else if(s.spawned>=n&&!s.parcels.length){s.phase="done";emit({type:"done",result:result()});}}
  const sim={state:s,
   step(dt){if(s.phase!=="play"||!(dt>0))return;const k=Math.max(1,Math.ceil(dt/SUB-EPS)),h=dt/k;

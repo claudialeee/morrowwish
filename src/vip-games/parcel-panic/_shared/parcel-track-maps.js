@@ -107,4 +107,12 @@ TRACK.dailyMap=seed=>{const str=String(seed||"");let h=2166136261;for(const ch o
   parcels:{...P,count,gap:+(P.gap*0.75).toFixed(2),express:Math.max(P.express||0,0.12)}};
  // The target is 30 points over a perfect day without early calls (days 1-8: 40), as the tighter gap leaves less time to save.
  m.target=Math.ceil((TRACK.perfectScore(m)+30)/10)*10;return m;};
+// Overtime: an endless shift on day 8's yard, open once day 8 has a star. The gap closes from 3.2 s to 2 s over the first
+// 50 parcels, 1.2 s by parcel 120 and 0.8 s by parcel 200; express and mystery parcels as on day 8.
+// Five returns end the shift; stars at 25, 50 and 90 parcels delivered.
+TRACK.overtimeMap=()=>{const base=TRACK.MAPS[7],P=base.parcels;
+ return {...base,id:"overtime",endless:true,target:0,starAt:[25,50,90],base:base.id,baseName:base.name,
+  name:{en:"Overtime · "+base.name.en,zh:"加班 · "+base.name.zh},
+  tip:{en:"Overtime: parcels come faster and faster. Five returns end the shift.",zh:"加班：包裹越来越快，退货满五件就下班。"},
+  parcels:{...P,count:400,gap:3.2,ramp:[[0,3.2],[50,2],[120,1.2],[200,0.8]]}};};
 })();
