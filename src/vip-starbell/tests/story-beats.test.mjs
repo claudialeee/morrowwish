@@ -6,7 +6,7 @@
 // Every beat keeps the line count and each line's speaker id, so cursors and gates stay valid.
 import assert from 'node:assert/strict';
 const base=new URL('../game/js/resonance/',import.meta.url).href;
-const {campaign}=await import(base+'campaign.mjs?v=vip-story-16');
+const {campaign}=await import(base+'campaign.mjs?v=vip-story-17');
 const {makeEngine,STORY_BEATS,GRAN_LETTER}=await import(base+'engine.mjs');
 const {developerCheckpoint}=await import(base+'developer-preview.mjs');
 const {createSlotRuntime}=await import(base+'slot-runtime.mjs');
