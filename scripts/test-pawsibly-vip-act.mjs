@@ -33,7 +33,7 @@ function boot({windup=false,rules='base',seed=null,lang='en',width=0,height=0,re
 }
 const plain=v=>JSON.parse(JSON.stringify(v));
 const results=[];
-function check(name,fn){try{fn();results.push(['ok',name])}catch(e){results.push(['FAIL',name,e.message.split('\n')[0]])}}
+function check(name,fn){try{fn();results.push(['ok',name])}catch(e){results.push(['FAIL',name,(process.env.FULL?e.stack:e.message.split('\n')[0])])}}
 // The owner stands still at (ox,oy) facing `deg` (a long dwell, so only the +-30 degree sweep moves the cone).
 function pin(g,ox,oy,deg){const o=g.s().owner;o.x=ox;o.y=oy;o.mode='dwell';o.t=1e9;o.base=deg*Math.PI/180;o.ang=o.base;o.phase=0;o.path=[]}
 function place(g,x,y){const c=g.s().cat;c.x=x;c.y=y;c.vx=0;c.vy=0}
@@ -516,6 +516,22 @@ check('guarded fish: one per room on the owner\'s longest stop; locked (with a h
  const h=boot();const s=h.s();start(h);const g=s.guard;pin(h,0.5,0.5,180);s.owner.mode='dwell';s.owner.t=1e9;s.owner.lure=false;const sc=s.score,got=s.got;place(h,g.x,g.y);h.test.step(1/60);
  assert.equal(g.taken,false);assert.equal(s.score,sc);assert.ok(s.events.some(e=>e.type==='guardLocked'));assert.ok(s.pops.some(p=>/lure the owner off/.test(p.text)));
  s.owner.mode='investigate';s.owner.lure=true;s.combo=1;place(h,g.x+.01,g.y);h.test.step(1/60);assert.equal(g.taken,true);assert.equal(s.score-sc,150*6);assert.equal(s.got,got+1);assert.ok(s.events.some(e=>e.type==='guard'));
+});
+
+check('cats: badges unlock the classic cats one by one, each trait changes the rules, a locked pick falls back, the card names a new cat',()=>{
+ const best=n=>{const b={};let k=0;for(let i=0;i<8&&k<n;i++){const id=(i<4?'room-':'day2-room-')+((i%4)+1),bs=['unseen','decoy','sweep'].slice(0,Math.min(3,n-k));b[id]={score:1,stars:1,badges:bs};k+=bs.length}return b};
+ const at=(n,cat)=>boot({seed:{act:{unlocked:7,stage:2,best:best(n),cat}}});
+ const base=at(0,0).test.cfg;assert.equal(at(0,1).test.cfg.sitHold,base.sitHold,'Mochi locked at 0 badges: Marmalade rules');
+ const g=at(2,1);g.test.input.key('Escape',true);const list=[...g.nodes.get('catList').children||[]];
+ assert.equal(at(3,1).test.cfg.sitHold,.15,'Mochi at 3 badges sits fast');
+ const sh=at(6,2).test.cfg;assert.equal(sh.quietCreaks,true);assert.ok(Math.abs(sh.range-(base.range-.6))<1e-9,'Shadow: owner sees less');
+ const pe=at(10,3),t=pe.s();assert.equal(pe.test.cfg.comboKeep,.5);start(pe);t.combo=4;pin(pe,t.cat.x-1.5,t.cat.y,0);pe.test.step(.5);assert.ok(t.sightings>0);assert.equal(t.combo,2,'Peaches: a sighting halves the combo');
+ assert.ok(Math.abs(at(15,4).test.cfg.speed-base.speed*1.15)<1e-9,'Blueberry is quicker');
+ assert.equal(base.sitHold,.3);assert.equal(base.quietCreaks,undefined);
+ // Earning the 3rd badge on an escape unlocks Mochi and the result card says so.
+ const e=boot({seed:{act:{unlocked:7,stage:0,best:{'room-3':{score:1,stars:1,badges:['unseen','decoy']}}}}}),s=e.s();start(e);pin(e,0.5,0.5,180);s.got=3;s.score=1600;s.sightings=0;place(e,8.6,6.5);e.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)e.test.step(1/60);
+ assert.equal(s.result.kind,'escape');assert.equal(s.result.newCat,1);assert.match(e.nodes.get('resultBadges').textContent,/New cat: Mochi \(sits fast/);
+ assert.match(e.test.strings.zh.catNew,/新猫咪/);
 });
 
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
