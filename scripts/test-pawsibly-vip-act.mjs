@@ -298,6 +298,9 @@ check('a caught or out-of-time card carries one tip (moving / sitting / next to 
  const caught=(moving,ev)=>{const g=boot();const s=g.s();start(g);if(ev){const it=s.items.find(i=>!i.shelf);it.state='broken';place(g,it.x+.5,it.y)}else place(g,4.5,0.5);pin(g,s.cat.x-2,s.cat.y,0);
   if(moving)g.test.input.drag(s.cat.x+3,s.cat.y);s.susp=99.9;g.test.step(.6);assert.equal(s.result.kind,'caught');return g};
  const a=caught(true,false);assert.equal(a.nodes.get('resultHint').hidden,false);assert.match(a.nodes.get('resultHint').textContent,/^Tip: let go the moment/);
+ // The tip matches the rule: one in-the-act (strikes 1) is out, after the grace; no "twice".
+ assert.equal(a.test.cfg.strikes,1);assert.equal(a.nodes.get('resultHint').textContent,'Tip: let go the moment the cone reaches you. Still moving '+a.test.cfg.grace+' s after being seen is out.');
+ assert.equal(a.test.strings.zh.tipMoving,'提示：视野一扫到你就松手。被看见后 '+a.test.cfg.grace+' 秒还在走动就出局。');
  assert.match(caught(false,false).nodes.get('resultHint').textContent,/sitting in view still adds suspicion/);
  assert.match(caught(false,true).nodes.get('resultHint').textContent,/next to something you just broke/);
  const z=caught(false,false);z.setLang('zh');assert.match(z.nodes.get('resultHint').textContent,/^提示：/);
