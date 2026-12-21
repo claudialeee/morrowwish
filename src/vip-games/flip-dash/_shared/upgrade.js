@@ -270,7 +270,7 @@ G["flip-dash-levels"]=()=>{
 // shield pickup and ring, the classic HUD bar, and text.
 const L=(en,cn)=>language()==="zh"?cn:en;
 const PX=225,PXP=210,FLOOR=410,CEIL=126,R=22,GRAV=2600,VMAX=950,FLIPK=.35,HIT=19,LHIT=18,STAR_R=36,SHIELD_R=39,
- EDGE=10,PH=7.5,BOOST_T=1.2,INVULN=.6,STEP=1/60,BLOCK_W=27,BLOCK_H=43;
+ EDGE=10,PH=7.5,BOOST_T=1.2,INVULN=.6,STEP=1/60,BLOCK_W=27,BLOCK_H=43,CLOSE=8,FAR=999;
 const hub=()=>window.FDVIP,emit=(name,data)=>hub()?.emit?.(name,data);
 // Fallback levels: used only while window.FD_LEVELS is empty, so the mode always has something to play.
 const DEMO=[
@@ -327,9 +327,11 @@ function prep(lv){
   for(const l of W.lasers.filter(l=>l.x>=b.x).slice(0,b.n)){const o=gates.find(o=>o.x===l.x);if(o)o.end=Math.max(o.end,l.x+l.w);else gates.push({x:l.x,end:l.x+l.w});}
   b.gates=gates;b.n=gates.length||b.n;}
  return W;}
-// bh: bosses whose halfway gate is passed (bit per boss); cp: the run was resumed from a checkpoint (no time star).
+// bh: bosses whose halfway gate is passed (bit per boss); cp: the run was resumed from a checkpoint (no time star);
+// clr: this step's smallest clearance to a block or firing laser beside the runner (FAR: none beside it); cmin: the
+// smallest clearance of the pass under way.
 function fresh(W){return{t:0,dist:0,y:FLOOR,vy:0,dir:1,g:"f",gp:-1,boostT:0,shield:0,invuln:0,sg:W.stars.map(()=>0),hg:W.shields.map(()=>0),
- got:0,shieldTouched:false,dead:"",cleared:false,flips:0,ba:-1,bl:0,bd:0,bh:0,cp:0};}
+ got:0,shieldTouched:false,dead:"",cleared:false,flips:0,ba:-1,bl:0,bd:0,bh:0,cp:0,clr:FAR,cmin:FAR};}
 function clone(S){return{...S,sg:S.sg.slice(),hg:S.hg.slice()};}
 // First index whose x is at least v (arrays are sorted by x).
 function lower(a,v){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m].x<v)lo=m+1;else hi=m;}return lo;}
@@ -371,6 +373,17 @@ function step(S,W,dt,flip,ev){
   if(rectGap(RX,y,b.x-BLOCK_W,b.y-BLOCK_H,b.x+BLOCK_W,b.y+BLOCK_H)<HIT){hurt(S,"block",ev);if(S.dead)return;}}
  for(let i=lower(W.lasers,RX-LHIT-W.maxW.lasers);i<W.lasers.length;i++){const l=W.lasers[i];if(l.x-LHIT>RX)break;
   if(RX<=l.x+l.w+LHIT&&laserPhase(l,t1).fire&&rectGap(RX,y,l.x,l.y0,l.x+l.w,l.y1)<LHIT){hurt(S,"laser",ev);if(S.dead)return;}}
+ // Close call: clearance is the gap beyond the hit distance to a block or a firing laser within CLOSE px of the
+ // runner's x. Once nothing is beside the runner any more, a pass whose smallest clearance was under CLOSE px (and
+ // never an overlap, as through a shield's grace) is a close call: the "close" event.
+ let clr=FAR;
+ for(let i=lower(W.blocks,RX-BLOCK_W-HIT-CLOSE);i<W.blocks.length;i++){const b=W.blocks[i];if(b.x-BLOCK_W-HIT-CLOSE>RX)break;
+  clr=Math.min(clr,rectGap(RX,y,b.x-BLOCK_W,b.y-BLOCK_H,b.x+BLOCK_W,b.y+BLOCK_H)-HIT);}
+ for(let i=lower(W.lasers,RX-LHIT-CLOSE-W.maxW.lasers);i<W.lasers.length;i++){const l=W.lasers[i];if(l.x-LHIT-CLOSE>RX)break;
+  if(RX<=l.x+l.w+LHIT+CLOSE&&laserPhase(l,t1).fire)clr=Math.min(clr,rectGap(RX,y,l.x,l.y0,l.x+l.w,l.y1)-LHIT);}
+ S.clr=clr;
+ if(clr<FAR)S.cmin=Math.min(S.cmin,clr);
+ else if(S.cmin<FAR){if(S.cmin>=0&&S.cmin<CLOSE&&ev)ev.push("close");S.cmin=FAR;}
  // Boss stretch: it starts at its marker and counts down as the runner passes its gates.
  for(let i=0;i<W.bosses.length;i++){const b=W.bosses[i];if(S.bd&(1<<i)||RX<b.x)continue;
   const left=b.n-b.gates.filter(o=>o.end<RX).length;
@@ -385,7 +398,7 @@ function step(S,W,dt,flip,ev){
 const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!S.cp&&S.t<=W.limit+1e-9?1:0]:[0,0,0];
 // cpSave: the boss checkpoint of the level last played ({idx, S: a clone of the state just after the halfway gate});
 // resumeNext: the next init() of that level starts from it.
-let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false;
+let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false,closeAt=-9;
 // FDVIP.skin() gives a scheme from FDGRAVITY_SKINS (or its id); anything else is the default.
 function skin(){const s=hub()?.skin?.(),id=s&&s.id||s;
  return FDGRAVITY_SKINS.find(k=>k.id===id)||s&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye)||FDGRAVITY_SKINS[0];}
@@ -414,6 +427,9 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="boost"){tone(1040);vibrate(12);say("BOOST x2","加速 x2");}
   else if(e==="boss"){flash=Math.max(flash,.5);tone(660);const tn=tauntOf();if(tn)say(tn[1][0],tn[1][1],2.2);else say("LASER BOSS","激光首领");}
   else if(e==="gate")tone(880);
+  // Close call (from step()): a short tone and notice, at most once per 2 s of run time; a notice it cuts into (a
+  // taunt, CHECKPOINT) comes back after it with the time it had left.
+  else if(e==="close"){if(S.t-closeAt>=2){closeAt=S.t;tone(940);say("CLOSE!","好险！",.8,toast);}}
   // Boss levels: the halfway gate stores the checkpoint a death card can resume from (the time star is lost there).
   // Half health: CHECKPOINT first, then the boss's half-health taunt.
   else if(e==="half"&&W.lv.boss){cpSave={idx,S:clone(S)};const tn=tauntOf();say("CHECKPOINT","检查点",1.1,tn?{en:tn[2][0],cn:tn[2][1],life:2}:null);}
@@ -436,13 +452,13 @@ window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get state(){if(!S)
    else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
   return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
    shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,
-   ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,fromCheckpoint:!!S.cp,objectsView:view};},
+   ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,fromCheckpoint:!!S.cp,clearance:S.clr<FAR?S.clr:null,objectsView:view};},
  skins:FDGRAVITY_SKINS,levels,demo:DEMO,
  // Boss checkpoint: hasCheckpoint() says whether the level last played holds one; resumeCheckpoint() makes the next
  // start of that level (window.start(), the result card's FROM CHECKPOINT) begin from it. Both false without one.
  hasCheckpoint:()=>!!cpSave&&cpSave.idx===lastIdx,resumeCheckpoint(){if(running||!cpSave||cpSave.idx!==lastIdx)return false;resumeNext=true;return true;},
  // The pure simulation, for the solver and tests (scripts/check-flip-dash-levels.mjs).
- sim:{prep,fresh,clone,step,starsOf,laserPhase,platY,STEP,PX,PXP,FLOOR,CEIL,R,GRAV,VMAX,FLIPK,HIT,LHIT,STAR_R,SHIELD_R,BOOST_T,BLOCK_W,BLOCK_H,PH}};
+ sim:{prep,fresh,clone,step,starsOf,laserPhase,platY,STEP,PX,PXP,FLOOR,CEIL,R,GRAV,VMAX,FLIPK,HIT,LHIT,STAR_R,SHIELD_R,BOOST_T,BLOCK_W,BLOCK_H,PH,CLOSE}};
 function flipNow(){if(running&&S&&!ended)pending=Math.min(2,pending+1);}
 return{init(l){
  const all=levels(),want=Math.max(0,Math.floor(num(hub()?.levelStart?.(),0)));
@@ -450,7 +466,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;
+ W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
  // that run's first step (a level shown behind a card is not a run), so the card's button still works meanwhile.
  if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;say("CHECKPOINT","检查点");}
