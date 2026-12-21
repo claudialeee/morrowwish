@@ -9,6 +9,7 @@ let saves=0,saveOk=true;
 globalThis.State={S:null,save(){saves++;return {ok:saveOk};}};
 const T=await import(new URL('resonance/bell-tones.mjs',root));
 const failed=[];let passed=0;
+const DEFAULT_SAY_DELAY=T.toneTiming.sayDelay;T.toneTiming.sayDelay=0; // effect checks read toasts at once
 function check(name,fn){try{fn();passed++;}catch(e){failed.push(name+': '+e.message.split('\n')[0]);}}
 const save=(bells={},level=1,extra={})=>({cats:[{protagonist:true,level}],vipGuardianBells:bells,...extra});
 const ALL={harbor:1,tidecave:1,forest:2,forge:3,sky:1,starfall:1};
@@ -192,6 +193,18 @@ check('title and battle system menu: the 44px floor outranks rpg-title.css',()=>
  const css=fs.readFileSync(fileURLToPath(new URL('../css/vip-polish.css',root)),'utf8');
  assert.match(css,/:root body #stage:has\(#intro:not\(\.hide\)\) #cb-system-toggle,:root body #stage:has\(#battle-ui\.on\) #cb-system-toggle/);
 });
+
+{ // In the game the tone line waits past the ticker throttle, so the Echo-landed line cannot replace it.
+ const got=[];T.toneTiming.sayDelay=DEFAULT_SAY_DELAY;
+ check('tone toasts are delayed 1 s in the game (past the 950 ms ticker throttle)',()=>assert.ok(DEFAULT_SAY_DELAY>=1000));
+ const S={cats:[{protagonist:true,level:1}],vipGuardianBells:{tidecave:1},vipTones:{v:1,equip:['mirror'],chords:[],touched:true}};globalThis.State={S,save:()=>({ok:true})};
+ const b={game:{toast:m=>got.push(m)},regionalCombat:{},team:[],gainUlt(){},liveEnemies:()=>[]};b.game.battle=b;
+ const r=b.regionalCombat;r.echo={chain:0};T.startFight?.(b);r.tones=r.tones||{equip:['mirror'],chords:[],save:S};r.tones.save=S;
+ T.effects.onDecoySkip(b,r);check('nothing shows in the same frame',()=>assert.equal(got.length,0));
+ await new Promise(res=>setTimeout(res,DEFAULT_SAY_DELAY+60));
+ check('the Mirror line shows after the delay',()=>assert.equal(got.at(-1)?.en,'Mirror: you saw through the Fake!'));
+ T.toneTiming.sayDelay=0;
+}
 
 if(failed.length){console.error('FAIL '+failed.length+'\n'+failed.join('\n'));process.exit(1);}
 console.log('bell tones: '+passed+' checks passed');

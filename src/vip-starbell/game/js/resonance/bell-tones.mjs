@@ -67,7 +67,12 @@ export function startFight(b){
 }
 const on=(t,id)=>!!t?.equip?.includes(id);
 const chordOn=(t,id)=>!!t?.chords?.includes(id);
-const say=(b,key)=>{const n=NOTICES[key];if(n)b?.game?.toast?.({zh:n[0],en:n[1]});};
+// Tone lines fire inside an echo, and the "Echo landed" line that follows would replace them in the same
+// frame; show them just after it instead (past the ticker's 950 ms throttle), while the same fight is on.
+export const toneTiming={sayDelay:1000};
+const say=(b,key)=>{const n=NOTICES[key];if(!n)return;const show=()=>b?.game?.toast?.({zh:n[0],en:n[1]});
+ if(!(toneTiming.sayDelay>0)||typeof setTimeout!=="function")return show();
+ setTimeout(()=>{if(b?.game&&(b.game.battle===b||b.game.battle===undefined))show();},toneTiming.sayDelay);};
 // First time a chord sounds: remember it and say so. Returns true only on that first time.
 function discover(b,id){
  const t=b?.regionalCombat?.tones,S=t?.save,st=globalThis.State;if(!S||S!==st?.S)return false;
