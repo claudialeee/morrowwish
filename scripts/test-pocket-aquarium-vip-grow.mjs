@@ -394,6 +394,34 @@ try{
   check("fixes: at 320x460 the result buttons sit inside the tank, out of its middle third, 44 px tall; focus on the title",placed&&box.focus==="H2",JSON.stringify({...geo,focus:box.focus}));
   await ctx.close();}
  // ---- end fixes ----
+ // ---- feel: growth per bite, full fish swim aside, stacked tags ----
+ {const fsec=async(name,fn)=>{let c=null;try{await fn(x=>c=x);}catch(e){check("feel: "+name,false,String(e).split("\n")[0]);}finally{await c?.close().catch(()=>{});}};
+  const C=(page,fn,...a)=>page.evaluate(([fn,a])=>window.__PA_FEAT__.growCore[fn](...a),[fn,a]);
+  const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  await fsec("a bite grows the fish",async keep=>{const {ctx,page,peek}=await newPage({query:"&pa_grow=fixture"});keep(ctx);page.setDefaultTimeout(4000);
+   await C(page,"start",0);await page.waitForTimeout(400);const s0=(await peek()).fish[1];
+   await C(page,"feedFish",1);await page.waitForTimeout(700);const s1=(await peek()).fish[1];
+   check("feel: one bite that does not change the stage still makes the fish visibly bigger (Young 2/5 -> 3/5)",s1.stage===s0.stage&&s1.growth===s0.growth+1&&s1.size>=s0.size+1,JSON.stringify({before:[s0.stage,s0.growth,s0.size],after:[s1.stage,s1.growth,+s1.size.toFixed(2)]}));});
+  await fsec("a full fish swims aside",async keep=>{const {ctx,page,peek}=await newPage({query:"&pa_grow=fixture"});keep(ctx);page.setDefaultTimeout(4000);
+   await C(page,"start",0);await page.waitForTimeout(400);let p=await peek();const cx=Math.round(p.W/2),cy=Math.round(p.H/2)-20;
+   await C(page,"setStage",0,2);await C(page,"full",0);await C(page,"moveTo",0,cx,cy);await C(page,"hungry",1);await C(page,"moveTo",1,cx+90,cy+90);
+   await C(page,"moveTo",2,60,80);await C(page,"moveTo",3,p.W-60,80);await C(page,"full",2);await C(page,"full",3);
+   await page.click('.food[data-food="0"]');const box=await page.locator("#sea").boundingBox();const o0=(await C(page,"state")).overfed,fed0=(await peek()).fed;
+   await page.mouse.click(box.x+cx,box.y+cy-55);await page.waitForFunction(([f,o])=>{const p=window.__PA_DEBUG__.peek(),g=window.__PA_FEAT__.growCore.state();return p.fed>f||p.wasted>0||g.overfed>o;},[fed0,o0],{timeout:9000}).catch(()=>{});
+   const o1=(await C(page,"state")).overfed;p=await peek();
+   check("feel: a pellet dropped 55 px above a full fish is not eaten by it (it swims aside); the hungry fish nearby gets it",o1===o0&&p.fed===fed0+1,JSON.stringify({overfed:[o0,o1],fed:[fed0,p.fed],wasted:p.wasted}));
+   await C(page,"full",0);await C(page,"full",1);await C(page,"moveTo",0,cx,cy);p=await peek();const f0=p.fish[0];
+   await page.mouse.click(box.x+f0.x,box.y+f0.y);await page.waitForTimeout(500);const o2=(await C(page,"state")).overfed;
+   check("feel: a pellet dropped right on a full fish still overfeeds it",o2===o1+1,JSON.stringify({overfed:[o1,o2]}));});
+  await fsec("tags stack when six fish crowd",async keep=>{const {ctx,page}=await newPage({viewport:{width:390,height:844}});keep(ctx);page.setDefaultTimeout(4000);
+   await C(page,"start",6);await page.waitForTimeout(500);
+   const res=await page.evaluate(async()=>{const G=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),cx=p.W/2,cy=p.H/2;
+    for(let i=0;i<p.fish.length;i++)G.moveTo(i,cx+((i%3)-1)*12,cy+(i<3?-6:6));
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return {n:p.fish.length,pl:G.state().placed};});
+   const bad=[];res.pl.forEach((a,i)=>res.pl.forEach((b,j)=>{if(j>i&&Math.abs(a.x-b.x)<a.hw+b.hw&&Math.abs(a.y-b.y)<13)bad.push([a,b]);}));
+   check("feel: with Day 7's six fish crowded at 390, no two stage tags overlap (colliding tags stack a line apart)",res.pl.length>=4&&bad.length===0,JSON.stringify({n:res.n,placed:res.pl.length,overlaps:bad}));});
+ }
+ // ---- end feel ----
 }finally{await browser.close();}
 const failed=results.filter(r=>!r.ok);
 console.log(results.length+" checks, "+failed.length+" failed");
