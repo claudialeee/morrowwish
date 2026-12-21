@@ -29,3 +29,8 @@
 @media (max-width:360px){#stage #battle-ui .move#mv-basic .mv-icon{font-size:12px!important;line-height:1!important;min-height:0!important}}
 /* Exploration toasts start below the main-quest bar (vip-wayfinding.mjs measures it), never over its text. */
 #stage:not(:has(#battle-ui.on)) #toasts{top:max(64px,calc(env(safe-area-inset-top,0px) + 48px),calc(var(--vip-quest-bottom,0px) + 6px))!important}
+/* Tap targets at least 44x44 (auditor): system menu (title and map), back link, save-picker close and slot buttons,
+   and the garden sign's "Put the sign back". Size only; looks unchanged. */
+#stage #cb-system-toggle,#stage #map-menu,#cb-home,#stage #intro-slot-close{min-width:44px!important;min-height:44px!important;box-sizing:border-box!important}
+#cb-home{display:inline-flex!important;align-items:center;justify-content:center}
+#stage #intro .cb-save-slot-actions button,#stage .sg-sign-view>button{min-height:44px!important;box-sizing:border-box!important}

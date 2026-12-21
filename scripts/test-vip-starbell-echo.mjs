@@ -280,7 +280,8 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.doesNotMatch(fb,/\.fillRect\(|\.arc\(|<svg|createElementNS|Gradient\(/,'the fallback draws nothing');
   // Exploration toasts start under the main-quest bar (a two-line bar on a 390px phone reached the old toast line).
   const way=fs.readFileSync(game('js/resonance/vip-wayfinding.mjs'),'utf8');
-  assert.match(way,/\.rw-head button\[data-next-scene\],\.sg-quest-toggle/,'the quest bar (any main-quest button, survey return too) is measured in the world and the garden');
+  assert.match(way,/\.rw-head button\[data-next-scene\],\.sg-prologue-guide:not\(\[hidden\]\),\.sg-quest-toggle/,'the quest bar (any main-quest button) and the whole garden guide (Skip this encounter too) are cleared');
+  assert.match(fs.readFileSync(game('css/vip-polish.css'),'utf8'),/#stage #cb-system-toggle,#stage #map-menu,#cb-home,#stage #intro-slot-close\{min-width:44px!important;min-height:44px!important/,'small chrome buttons are at least 44px');
   assert.match(fs.readFileSync(game('css/vip-polish.css'),'utf8'),/#toasts\{top:max\(64px,[^}]*var\(--vip-quest-bottom,0px\) \+ 6px\)\)!important\}/,'toasts sit below the measured quest bar');
   const combatSrc=fs.readFileSync(game('js/resonance/regional-combat.mjs'),'utf8');
   assert.match(combatSrc,/if\(x\.decoy&&!x\.decoyRung&&x\.chime1&&c\.remaining<=ECHO2\)x\.decoyRung=true;/,'a frame that crosses the decoy and the true chime together stays silent on the decoy');
