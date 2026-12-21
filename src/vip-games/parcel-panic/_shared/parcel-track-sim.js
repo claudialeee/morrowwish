@@ -94,11 +94,12 @@ TRACK.createSim=({map,seed})=>{
   // Move the parcel nearest its node first, so the ones behind see where it went. Spacing: GAP cells along a belt, and
   // also around a node: a parcel waits for one that is closer to the same node on another belt (zipper merge) or just left it.
   const mv=s.parcels.filter(p=>p.from!==p.to).sort((a,b)=>(a.len-a.d)-(b.len-b.d)||a.id-b.id);
-  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*(e.fast?FAST:1)*h,rp=p.len-p.d;let cap=p.len;
+  // A merge node may ask for more room than GAP (node.gap, in cells): parcels leave it at least that far apart.
+  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*(e.fast?FAST:1)*h,rp=p.len-p.d,ng=N[p.to].gap||GAP;let cap=p.len;
    for(const q of s.parcels){if(q===p||q.from===q.to)continue;
     if(q.from===p.from&&q.to===p.to){if(q.d>p.d||(q.d===p.d&&q.id<p.id))cap=Math.min(cap,q.d-GAP);}
-    else if(q.to===p.to){const rq=q.len-q.d;if(rq<rp||(rq===rp&&q.id<p.id))cap=Math.min(cap,p.len-GAP+rq);}
-    else if(q.from===p.to&&q.d<GAP)cap=Math.min(cap,p.len-GAP+q.d);}
+    else if(q.to===p.to){const rq=q.len-q.d;if(rq<rp||(rq===rp&&q.id<p.id))cap=Math.min(cap,p.len-ng+rq);}
+    else if(q.from===p.to&&q.d<ng)cap=Math.min(cap,p.len-ng+q.d);}
    const d0=p.d;p.d=Math.max(p.d,Math.min(p.d+step,cap));
    if(p.d>=p.len-EPS){p.d=p.len;if(arrive(p))continue;}
    p.waiting=p.d-d0<step*0.5;}
