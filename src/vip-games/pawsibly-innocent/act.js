@@ -35,14 +35,14 @@ const ROOM=1;
 const CHORES=[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}];
 const SHELF=[[3,3],[4,3],[6,4]]; // two on the counter (#), one on the sofa arm (S); plus the room's own vase on the floor
 // Tuning (all of it wants a real playtest; see the report).
-const CFG={speed:3.5,catR:.32,ownerSpeed:1.7,hurry:2.4,rearm:.5,track:4,cone:70,range:3.2,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:12,riseMove:45,jump:30,drain:8,
- time:75,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[600,1800,3200],near:.75,gravity:9,coach:8};
+const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:15,riseMove:45,jump:30,drain:5,
+ time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[900,2200,3600],near:.75,gravity:9,coach:8,need:3,search:40};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
 en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct:"Caught in the act!",score:"Score",suspicion:"Suspicion",time:"Time",
  menu:"Menu",resume:"Resume",restart:"Restart room",classic:"Classic version",retry:"Retry",back:"← Morrow Wish",soundOn:"Sound: On",soundOff:"Sound: Off",
  rule1:"Drag, or use the arrow keys, to sneak.",rule2:"Seen? Let go within 0.4 s to act innocent.",rule3:"Knock things off, steal fish, leave by the cat flap for ×1.5.",
- titleEscape:"Clean getaway!",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",room:"Kitchen Caper",
+ titleEscape:"Clean getaway!",flapLocked:"3 fish open the cat flap",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",room:"Kitchen Caper",
  board:"Kitchen. Drag to move the cat; let go to act innocent.",stars:"{n} of 3 stars",
  recapCaught:"Spotted {place} at {t} {state}",recapEscape:"Slipped out the cat flap at {t}: {base} × 1.5",recapTime:"Chores done at {t}: {broken} broken, {fish} fish taken",
  moving:"while moving",sitting:"while sitting still",middle:"in the middle of the kitchen",nextTo:"next to the {n}",
@@ -50,7 +50,7 @@ en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct
 zh:{coach:"拖动潜行 · 松手装无辜",innocent:"无辜",inTheAct:"当场被抓！",score:"得分",suspicion:"怀疑",time:"时间",
  menu:"菜单",resume:"继续",restart:"重新开始",classic:"经典版",retry:"再来一次",back:"← Morrow Wish 首页",soundOn:"音效：开",soundOff:"音效：关",
  rule1:"拖动或用方向键潜行。",rule2:"被看见？0.4 秒内松手装无辜。",rule3:"扒落东西、偷鱼，从猫门离开得分 ×1.5。",
- titleEscape:"成功开溜！",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",room:"厨房偷吃计划",
+ titleEscape:"成功开溜！",flapLocked:"偷到 3 条鱼才能开猫门",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",room:"厨房偷吃计划",
  board:"厨房。拖动让小猫移动，松手装无辜。",stars:"{n} / 3 星",
  recapCaught:"{t} {place}被看见（{state}）",recapEscape:"{t} 从猫门溜走：{base} × 1.5",recapTime:"{t} 主人做完家务：打碎 {broken} 件，偷走 {fish} 条鱼",
  moving:"正在走动",sitting:"正在装乖",middle:"在厨房中间",nextTo:"在{n}旁",
@@ -280,6 +280,9 @@ function shatter(it){it.state="broken";it.x=it.land.x;it.y=it.land.y;it.z=0;it.r
 function noise(x,y){s.noises.push({x,y,t:0});const o=s.owner,to=tileOf({x,y});let path=bfs(tileOf(o),to);
  if(!path.length){let best=null;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const p=bfs(tileOf(o),{x:to.x+a,y:to.y+b});if(p.length&&(!best||p.length<best.length))best=p}path=best||[]}
  o.mode="investigate";o.noise={x,y};o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];audio("heard");s.events.push({type:"noise",t:s.time,x,y})}
+// The smarter owner: a sighting that ends with suspicion at 40+ sends them to where the cat was last seen (no noise ring).
+function search(x,y){const o=s.owner;if(o.mode==="investigate")return;const to=tileOf({x,y});let path=bfs(tileOf(o),to);
+ if(!path.length)return;o.mode="investigate";o.noise={x,y};o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];s.events.push({type:"search",t:s.time,x,y})}
 function stepItems(dt){const g=CFG.gravity;for(const it of s.items){if(it.state!=="fall")continue;it.vz-=g*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.z+=it.vz*dt;it.rot+=it.spin*dt;
  if(it.z<=0){it.z=0;if(it.bounces<1&&Math.abs(it.vz)>1.2){it.bounces++;it.vz=-it.vz*.35;it.vx=(it.land.x-it.x)*2;it.vy=(it.land.y-it.y)*2;it.spin*=.5}else shatter(it)}}}
 function stepOwner(dt){const o=s.owner;
@@ -319,13 +322,14 @@ function update(dt){if(!s||s.done)return;
  // Suspicion: only while seen. A sighting (seen again after 0.5 s out of view) resets the combo and gives 0.4 s to act
  // innocent; still not innocent then, even if already out of the cone, costs a one-time +30. Seen and innocent rises
  // slowly; seen and moving (after that 0.4 s) rises fast; unseen drains.
- const seen=sees();if(seen&&!s.seen&&s.unseenT>CFG.rearm)spotted();s.unseenT=seen?0:s.unseenT+dt;s.seen=seen;
+ const seen=sees();if(seen&&!s.seen&&s.unseenT>CFG.rearm)spotted();
+ if(!seen&&s.seen&&s.susp>=CFG.search&&s.lastSeen)search(s.lastSeen.x,s.lastSeen.y);if(seen)s.lastSeen={x:s.cat.x,y:s.cat.y};s.unseenT=seen?0:s.unseenT+dt;s.seen=seen;
  if(s.pending!==null){if(sit)s.pending=null;else{s.pending+=dt;if(s.pending>=CFG.grace-1e-9){s.pending=null;s.jumped=true;s.susp+=CFG.jump;addPop(s.cat.x,s.cat.y-.6,tr("inTheAct"),"#ae3e60");audio("huh");s.events.push({type:"inTheAct",t:s.time})}}}
  if(seen){if(sit){s.susp+=CFG.riseSit*dt;if(!s.wasInnocent)audio("meow")}else if(s.pending===null)s.susp+=CFG.riseMove*dt}
  else s.susp=Math.max(0,s.susp-CFG.drain*dt);
  s.wasInnocent=sit;if(seen&&s.spot)s.spot.moving=!sit;
  if(s.susp>=100){s.susp=100;finish("caught");return}
- const ct=tileOf(s.cat);if(ct.x===s.door.x&&ct.y===s.door.y){finish("escape");return}
+ const ct=tileOf(s.cat);if(ct.x===s.door.x&&ct.y===s.door.y){if(s.got>=CFG.need){finish("escape");return}if(!s.lockedSaid){s.lockedSaid=true;addPop(s.door.x+.5,s.door.y-.1,tr("flapLocked"),"#923b60")}}else s.lockedSaid=false;
  if(s.time>=CFG.time){s.time=CFG.time;finish("time")}
 }
 const clock=t=>{const n=Math.max(0,Math.floor(t));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
@@ -333,7 +337,7 @@ function starsFor(score){return CFG.stars.filter(v=>score>=v).length}
 function recapText(r){if(!r)return "";
  if(r.kind==="caught"){const place=r.place?tr("nextTo",{n:tr(r.place)}):tr("middle");return tr("recapCaught",{place,t:clock(r.t),state:tr(r.moving?"moving":"sitting")})}
  if(r.kind==="escape")return tr("recapEscape",{t:clock(r.t),base:r.base});return tr("recapTime",{t:clock(r.t),broken:r.broken,fish:r.fish})}
-function finish(kind){s.done=true;input.drag=null;input.keys.clear();const base=s.score,final=kind==="escape"?Math.round(base*CFG.flap):base,stars=starsFor(final);
+function finish(kind){s.done=true;input.drag=null;input.keys.clear();const base=s.score,final=kind==="escape"?Math.round(base*CFG.flap):base,stars=kind==="caught"?0:starsFor(final);
  const spot=s.spot||{t:s.time,place:landmark(s.cat),moving:false};
  s.result={kind,base,score:final,stars,recap:kind==="caught"?{kind,t:spot.t,place:spot.place,moving:spot.moving}:{kind,t:s.time,base,broken:s.broken,fish:s.got}};
  const a=actSave(),id="room-"+ROOM,prev=a.best[id];s.result.best=Math.max(final,Number(prev?.score)||0);
@@ -352,9 +356,11 @@ function frame(time){
  roomDecor(time);
  cone();
  ctx.strokeStyle="#e3caba";ctx.lineWidth=4;ctx.strokeRect(3,3,834,582);
- round(s.door.x*T+10,s.door.y*T+14,64,66,20,"#8fba9c");round(s.door.x*T+16,s.door.y*T+20,52,54,15,"#e0f5db");
- label("⌂",...off(s.door.x*T+42,s.door.y*T+42,0,16),"bold 42px system-ui","#326a48");
- label(tr("flap"),...off(s.door.x*T+42,s.door.y*T+42,0,33),"bold 14px system-ui","#2c7753");
+ // Classic's door, verbatim colours: pink and locked until 3 fish, then green and open.
+ const open=s.got>=CFG.need;
+ if(open){round(s.door.x*T+10,s.door.y*T+14,64,66,20,"#8fba9c");round(s.door.x*T+16,s.door.y*T+20,52,54,15,"#e0f5db")}else{round(s.door.x*T+10,s.door.y*T+14,64,66,20,"#d997aa");round(s.door.x*T+16,s.door.y*T+20,52,54,15,"#ffcbda")}
+ label("⌂",...off(s.door.x*T+42,s.door.y*T+42,0,16),"bold 42px system-ui",open?"#326a48":"#9a426c");
+ label(open?tr("flap"):Math.min(s.got,CFG.need)+"/"+CFG.need,...off(s.door.x*T+42,s.door.y*T+42,0,33),"bold 14px system-ui",open?"#2c7753":"#923b60");
  const o=s.owner,next=CHORES[o.stop];if(o.mode!=="investigate"&&o.mode!=="look")shape((next.x+.5)*T,(next.y+.5)*T,5,"#c07fa8aa");
  for(const p of s.boxes)boxDraw(p.x*T+42,p.y*T+42);
  for(const n of s.noises){ctx.save();ctx.globalAlpha=Math.max(0,1-n.t);ctx.strokeStyle="#af6bcb88";ctx.lineWidth=4;ctx.beginPath();ctx.arc(n.x*T,n.y*T,8+n.t*2.2*T,0,Math.PI*2);ctx.stroke();ctx.restore()}

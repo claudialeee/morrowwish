@@ -57,7 +57,7 @@ check('innocent within 0.4 s: slow rise, no +30',()=>{
  const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);
  g.test.input.drag(4.9,0.5);g.test.step(.2);assert.equal(s.seen,true,'in the cone');assert.equal(s.susp,0,'no rise during the 0.4 s grace');
  g.test.input.release();g.test.step(1);assert.equal(s.jumped,false,'no Caught in the act');
- assert.ok(s.susp>10&&s.susp<14,'innocent rise about 12/s: '+s.susp.toFixed(2));
+ {const r=g.test.cfg.riseSit;assert.ok(Math.abs(s.susp-r)<2,'innocent rise about '+r+'/s: '+s.susp.toFixed(2))}
 });
 
 check('late: one-time +30 Caught in the act, then fast rise while moving',()=>{
@@ -78,16 +78,22 @@ check('the 0.4 s counts from the sighting: dashing out of the cone still costs +
 
 check('suspicion only rises while seen and drains when unseen; boxes hide, walls block the cone',()=>{
  const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,0.5,0.5);s.susp=50;
- g.test.step(1);assert.equal(s.seen,false,'behind the owner');assert.ok(Math.abs(s.susp-42)<.2,'drains about 8/s: '+s.susp.toFixed(2));
+ g.test.step(1);assert.equal(s.seen,false,'behind the owner');{const d=g.test.cfg.drain;assert.ok(Math.abs(s.susp-(50-d))<.2,'drains about '+d+'/s: '+s.susp.toFixed(2))}
  g.test.step(10);assert.equal(s.susp,0,'drains to zero, never below');
  pin(g,2.5,4.5,90);place(g,2.5,5.5);g.test.step(1);assert.equal(s.seen,false,'the box at (2,5) hides the cat');assert.equal(s.susp,0);
  pin(g,3.5,2.5,90);place(g,3.5,4.5);g.test.step(1);assert.equal(s.seen,false,'the counter at (3,3) blocks the cone');
  pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.step(1);assert.equal(s.seen,true);assert.ok(s.susp>10,'rises when seen');
 });
 
+check('the smarter owner: a sighting that ends at 40+ suspicion sends them to the last-seen spot',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);g.test.input.release();g.test.step(.2);assert.equal(s.seen,true);
+ s.susp=45;place(g,4.5,4.5);g.test.step(1/60);assert.equal(s.seen,false,'out of view');
+ assert.equal(s.owner.mode,'investigate','owner goes to look');assert.ok(Math.abs(s.owner.noise.x-4.5)<.6&&Math.abs(s.owner.noise.y-0.5)<.6,'at the last-seen spot');
+});
+
 check('suspicion 100 means caught, with a recap line naming the moment',()=>{
  const g=boot();const s=g.s();start(g);pin(g,2.5,0.5,0);place(g,4.5,0.5);s.time=41.2;s.susp=95;
- g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'caught');
+ g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'caught');s.score=5000;assert.equal(s.result.stars,0,'a caught run earns no stars');
  assert.equal(g.test.recap(),'Spotted in the middle of the kitchen at 0:41 while sitting still');
  assert.equal(g.nodes.get('overlay').hidden,false,'result card shown');assert.equal(g.nodes.get('resultRecap').textContent,g.test.recap());
  assert.ok(g.metrics.some(([n,p])=>n==='cat_caught'&&p.level===2));assert.ok(g.metrics.some(([n,p])=>n==='game_over'&&'stars' in p&&'duration' in p&&'steps' in p&&'bonus' in p));
@@ -124,20 +130,26 @@ check('combo: +1 per unseen steal, x5 cap, reset when spotted even if innocent',
  assert.ok(g.metrics.filter(([n,p])=>n==='cat_fish'&&p.level===2&&'score' in p).length>=4);
 });
 
+check('the cat flap stays shut until 3 fish (classic rule)',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);s.got=2;place(g,8.6,6.5);
+ g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,false,'2 fish: the flap is shut');
+ assert.ok(s.pops.some(p=>/3 fish open the cat flap/.test(p.text)),'and says so');
+});
+
 check('the cat flap ends the run with x1.5',()=>{
- const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=400;place(g,8.6,6.5);
- g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.score,600);
- assert.ok(g.metrics.some(([n,p])=>n==='cat_level_won'&&p.score===600));assert.ok(g.metrics.some(([n,p])=>n==='game_complete'&&p.score===600&&p.stars===1));
- assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*400 × 1\.5/);
+ const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=1000;s.got=3;place(g,8.6,6.5);
+ g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.score,1500);
+ assert.ok(g.metrics.some(([n,p])=>n==='cat_level_won'&&p.score===1500));assert.ok(g.metrics.some(([n,p])=>n==='game_complete'&&p.score===1500&&p.stars===1));
+ assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*1000 × 1\.5/);
  const st=JSON.parse(g.saved[SAVE]);assert.equal(st.cat,2);assert.equal(st.unlocked,5);assert.deepEqual(st.best,{'room-0':{stars:3}});assert.deepEqual(st.stats,{fish:7});
- assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(st.act.best['room-1'],{score:600,stars:1},'save.act.best[room]');
+ assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(st.act.best['room-1'],{score:1500,stars:1},'save.act.best[room]');
  g.nodes.get('retryResult').onclick();assert.equal(g.s().done,false,'Retry starts a fresh run');assert.ok(g.metrics.some(([n])=>n==='game_retry'));
 });
 
-check('the 75 s timer ends the run with the base score',()=>{
- const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);place(g,5.5,5.5);s.score=250;s.time=74.9;
+check('the chores timer ends the run with the base score',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);place(g,5.5,5.5);s.score=250;s.time=g.test.cfg.time-.1;
  g.test.step(.2);assert.equal(s.done,true);assert.equal(s.result.kind,'time');assert.equal(s.result.score,250);
- assert.ok(g.metrics.some(([n,p])=>n==='game_over'&&p.score===250));assert.match(g.test.recap(),/^Chores done at 1:15/);
+ assert.ok(g.metrics.some(([n,p])=>n==='game_over'&&p.score===250));assert.match(g.test.recap(),/^Chores done at 1:30/);
 });
 
 check('every string has en and zh; telemetry uses only existing event names',()=>{
