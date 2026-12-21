@@ -240,6 +240,93 @@ var LongWayStoryApi = (function () {
     baker: L('Ada', '阿朵'), postman: L('Mr. Lu', '老陆'), fisherman: L('Old Tam', '老谭'),
     painter: L('Iris', '艾芮'), ferry: L('Bo', '阿波'), keeper: L('Grandma Hale', '海奶奶')
   };
+  /* ---------- quests: one resident per chapter wants something by a deadline ----------
+     Definitions come from LongWayWorld.quests when present (array or map); this table is the fallback.
+     from / due are dayIndex (0-based); the text says "day due+1". */
+  var QUESTS_LOCAL = [
+    { id: 'ada_loaf', person: 'baker', from: 0, due: 2, places: ['garden', 'orchard', 'beach'] },
+    { id: 'iris_colours', person: 'painter', from: 3, due: 5, places: ['shell_beach', 'windmill', 'hilltop'] },
+    { id: 'tam_quiet', person: 'fisherman', from: 6, due: 8, places: ['heronpool', 'reeds', 'starfield'] }
+  ];
+  // What a quest wants from a place. A place not listed reads as "something from the <place>".
+  var ITEMS = {
+    ada_loaf: { garden: L('lavender', '薰衣草'), orchard: L('honey', '蜂蜜'), beach: L('a shell', '一枚贝壳'),
+      cove: L('sea salt', '海盐'), mill: L('fresh flour', '新磨的面粉'), spring: L('spring water', '山泉水') },
+    iris_colours: { shell_beach: L('shell pink', '贝壳粉'), seal_rocks: L('seal grey', '海豹灰'), isle_chapel: L('chapel white', '教堂白'),
+      lighthouse_isle: L('lamp gold', '灯光金'), isle_dock: L('harbour green', '码头绿'), windmill: L('sail white', '风帆白'),
+      hilltop: L('sky blue', '天蓝'), orchard: L('apple red', '苹果红'), meadow_bench: L('grass green', '草绿'),
+      spring: L('pool green', '泉水绿'), starfield: L('night violet', '夜紫'), tunnel: L('soot black', '煤灰黑') },
+    tam_quiet: {}
+  };
+  // {d} = the due day (1-based), {items} = what is wanted, {left} = what is still to find, {first} = the first place.
+  var QTEXT = {
+    ada_loaf: {
+      unit: L('', '样'), short: L('Ada\u2019s loaf', '阿朵的面包'), title: L('Ada\u2019s festival loaf', '阿朵的节日面包'),
+      ask: L('"The festival is on day {d}, at sundown," Ada says. "I would love to bake the big loaf for it."',
+        '“第 {d} 天日落时过节，”阿朵说，“我好想为它烤一个大面包。”'),
+      need: L('She needs {items}. Only if your nose takes you that way.', '她需要{items}。顺路的话就带来。'),
+      dueOpen: L('Festival day. Ada is still hoping for {left}, if you pass that way.', '今天过节。阿朵还盼着{left}，顺路就好。'),
+      dueDone: L('Festival day. The big loaf is rising under a cloth, with everything you brought in it.', '今天过节。大面包盖着布在发，里面有你带来的每一样。'),
+      done: L('Ada has everything now: {items}. She hugged you, flour and all.', '阿朵东西都齐了：{items}。她一把抱住你，蹭了你一身面粉。'),
+      held: L('At sundown Ada cut the festival loaf on the square. The whole town got a slice, and you got the first.',
+        '日落时，阿朵在广场上切开了节日面包。全镇人都分到一块，第一块给了你。'),
+      doneEcho: L('The square still smells of lavender and honey. People keep stopping Ada to ask for the recipe.',
+        '广场上还飘着薰衣草和蜂蜜的香。大家一直拦着阿朵要方子。'),
+      missed: L('Sundown came first, so Ada baked a plain loaf. It was still good, and she saved you a slice.',
+        '日落先到了，阿朵就烤了个普通面包。也挺好吃，她还给你留了一块。'),
+      missedEcho: L('Nobody talks about the plain loaf. Ada says the big one will be back next year, and your name is in her recipe book.',
+        '没人提那个普通面包。阿朵说大面包明年再烤，她已经把你的名字写进了方子本。')
+    },
+    iris_colours: {
+      unit: L('', '种'), short: L('Iris\u2019s painting', '艾芮的画'), title: L('Iris\u2019s three colours', '艾芮的三种颜色'),
+      ask: L('"Six years of the same hill," Iris laughs. "By day {d} I want to paint something new, in three new colours."',
+        '“同一座山画了六年，”艾芮笑着说，“第 {d} 天前，我想用三种新颜色画点新的。”'),
+      need: L('She wants {items}, whenever you pass.', '她想要{items}，路过时带给她就好。'),
+      dueOpen: L('Last day for Iris\u2019s painting. She is still hoping for {left}.', '艾芮的画今天就要画完。她还盼着{left}。'),
+      dueDone: L('Iris has her three colours. She has been at the easel since first light.', '艾芮三种颜色都齐了，天一亮就坐到了画架前。'),
+      done: L('Iris has her colours: {items}. She started painting before you finished saying hello.', '艾芮的颜色齐了：{items}。你还没打完招呼，她已经画起来了。'),
+      held: L('Iris finished the new painting at sundown: the isles and the hills together, for the first time.',
+        '日落时艾芮画完了新画：小岛和后山第一次画在了一起。'),
+      doneEcho: L('Iris\u2019s new painting hangs in the caf\u00e9. People stand in front of it while their coffee goes cold.',
+        '艾芮的新画挂进了咖啡馆。大家站在画前看，咖啡都凉了。'),
+      missed: L('Iris painted her hill again, with the colours she had. It was lovely, and a little grey.',
+        '艾芮又画了那座山，用的是手头的颜色。很好看，只是有点灰。'),
+      missedEcho: L('The new painting can wait, Iris says. She has pinned an empty canvas by the door for next time.',
+        '艾芮说新画不急。她在门边钉了块空画布，留着下回用。')
+    },
+    tam_quiet: {
+      unit: L('', '处'), short: L('Tam\u2019s quiet places', '老谭的安静地方'), title: L('Three quiet places for Tam', '给老谭找三个安静地方'),
+      ask: L('"My daughter comes on the evening train on day {d}, straight from her office," Tam says. "I want to show her quiet."',
+        '“第 {d} 天傍晚我女儿坐火车来，刚下班，”老谭说，“我想让她听听安静。”'),
+      need: L('He would like three places: {items}. Sit a while at each and tell him what you heard.', '他想要三个地方：{items}。每处坐一会儿，回来告诉他听到了什么。'),
+      dueOpen: L('Tam\u2019s daughter comes tonight. He is still hoping to show her {left}.', '老谭的女儿今晚就到。他还想带她去{left}。'),
+      dueDone: L('Tam\u2019s daughter comes tonight. He has swept the bench at the pier twice already.', '老谭的女儿今晚就到。栈桥边的长椅他已经擦了两遍。'),
+      done: L('Tam has his three quiet places: {items}. He wrote them on his hand so he would not forget.', '老谭的三个安静地方齐了：{items}。他写在手心上，怕忘了。'),
+      held: L('Tam took his daughter to {first} at sundown. Her phone stayed in her bag the whole time.',
+        '日落时老谭带女儿去了{first}。她的手机一直放在包里没拿出来。'),
+      doneEcho: L('Tam\u2019s daughter rang her office this morning and asked for another week off. Tam is trying not to grin.',
+        '老谭的女儿今早给公司打电话，又请了一周假。老谭憋着不笑出来。'),
+      missed: L('Tam showed his daughter the pier, the one quiet place he was sure of. She spent the evening on her phone.',
+        '老谭只带女儿去了栈桥，那是他唯一有把握的地方。她一晚上都在看手机。'),
+      missedEcho: L('A postcard from Tam\u2019s daughter: "Next time, show me more." Tam has started a list, and you are on it.',
+        '老谭女儿寄来明信片：“下回多带我看看。”老谭开始列清单了，你也在上面。')
+    }
+  };
+  // Evening progress while a quest is open. {n}/{t} counts, {left} = places still to visit, {when} = time left.
+  var QPROGRESS = {
+    some: L('{n} of {t} for {q}. Still to find: {left}. {when}', '{q}：{t}{u}里有了{n}{u}，还差{left}。{when}'),
+    one: L('{n} of {t} for {q}. {left} is left. {when}', '{q}：{t}{u}里有了{n}{u}，只差{left}了。{when}'),
+    none: L('Nothing yet for {q}: {left}. {when}', '{q}还一{u}都没有：{left}。{when}'),
+    last: L('Tomorrow is the day.', '明天就是日子了。'),
+    more: L('{k} days to go.', '还有 {k} 天。')
+  };
+  var NUM = { en: ['None', 'One', 'Two', 'Three', 'Four', 'Five'], zh: ['零', '一', '两', '三', '四', '五'] };
+  var PLACE_LOCAL = {
+    garden: L('Garden', '社区花园'), orchard: L('Orchard', '果园'), beach: L('Beach', '沙滩'),
+    shell_beach: L('Shell Beach', '贝壳滩'), windmill: L('Windmill', '老风车'), hilltop: L('Hilltop', '山顶'),
+    heronpool: L('Heron Pool', '鹭鸶潭'), reeds: L('Reed Beds', '芦苇荡'), starfield: L('Star Field', '观星坡')
+  };
+
   var TITLE = L('Day {d} · {c}', '第 {d} 天 · {c}');
 
   function nn(x) { x = +x; return isFinite(x) && x > 0 ? Math.floor(x) : 0; }
@@ -247,6 +334,118 @@ var LongWayStoryApi = (function () {
   function pick(list, i) { return list[((i % list.length) + list.length) % list.length]; }
   function sub(line, key, val) {
     return { en: line.en.split('{' + key + '}').join(val.en), zh: line.zh.split('{' + key + '}').join(val.zh) };
+  }
+
+  /* ---------- quest helpers ---------- */
+  var MAPC = null;
+  function placeName(id) {
+    if (MAPC === null) {
+      MAPC = false;
+      try { var M = G().LongWayMap; if (M && M.create) MAPC = M.create(); } catch (_) { MAPC = false; }
+    }
+    var p = MAPC && MAPC.places && MAPC.places[id];
+    if (p && p.name && p.name.en) return { en: p.name.en, zh: p.name.zh || p.name.en };
+    return PLACE_LOCAL[id] || { en: String(id), zh: String(id) };
+  }
+  function G() { return typeof window !== 'undefined' ? window : globalThis; }
+  function num(x, alt) { return typeof x === 'number' && isFinite(x) ? x : alt; }
+  function normQuest(q, id) {
+    if (!q) return null;
+    var dI = q.dayIndex, days = q.days;
+    var from = num(q.from, num(q.start, num(q.dayFrom, Array.isArray(dI) ? dI[0] : dI && typeof dI === 'object' ? dI.from : Array.isArray(days) ? days[0] : undefined)));
+    var due = num(q.due, num(q.to, num(q.end, num(q.dayTo, Array.isArray(dI) ? dI[dI.length - 1] : dI && typeof dI === 'object' ? dI.to : Array.isArray(days) ? days[days.length - 1] : undefined))));
+    var places = arr(q.places).map(function (p) { return typeof p === 'string' ? p : p && (p.id || p.place); }).filter(Boolean);
+    id = q.id || id;
+    if (!id || from == null || due == null) return null;
+    return { id: id, person: q.person, from: from, due: due, places: places };
+  }
+  function questDefs() {
+    var W = G().LongWayWorld, src = W && W.quests, out = [];
+    if (Array.isArray(src)) src.forEach(function (q) { var n = normQuest(q); if (n) out.push(n); });
+    else if (src && typeof src === 'object') Object.keys(src).forEach(function (k) { var n = normQuest(src[k], k); if (n) out.push(n); });
+    if (!out.length) out = QUESTS_LOCAL.map(function (q) { return normQuest(q); });
+    // a definition without text, or text without a definition, is skipped
+    return out.filter(function (q) { return QTEXT[q.id] && q.places.length; });
+  }
+  function questDef(id) { var d = questDefs(); for (var i = 0; i < d.length; i++) if (d[i].id === id) return d[i]; return null; }
+  function withThe(p) { return /^(the |a |an )/i.test(p.en) ? p : { en: 'the ' + p.en, zh: p.zh }; }
+  function list(parts) { // [{en,zh}] -> "a, b and c" / "a、b和c"
+    if (!parts.length) return { en: '', zh: '' };
+    var en = parts.map(function (p) { return p.en; }), zh = parts.map(function (p) { return p.zh; });
+    var last = parts.length - 1;
+    return { en: last ? en.slice(0, last).join(', ') + ' and ' + en[last] : en[0], zh: last ? zh.slice(0, last).join('、') + '和' + zh[last] : zh[0] };
+  }
+  // the long form ("lavender from the Garden") for asks and payoffs; the short form for what is left
+  function itemLong(qid, pid) {
+    var it = (ITEMS[qid] || {})[pid], pl = withThe(placeName(pid));
+    if (qid === 'tam_quiet') return pl;
+    return it ? { en: it.en + ' from ' + pl.en, zh: pl.zh + '的' + it.zh } : { en: 'something from ' + pl.en, zh: pl.zh + '的一样东西' };
+  }
+  function itemShort(qid, pid) {
+    var it = (ITEMS[qid] || {})[pid], pl = withThe(placeName(pid));
+    if (qid === 'tam_quiet') return pl;
+    return it ? { en: it.en, zh: it.zh } : { en: 'something from ' + pl.en, zh: pl.zh + '的一样东西' };
+  }
+  function fill(line, vals) {
+    var out = { en: line.en, zh: line.zh };
+    Object.keys(vals).forEach(function (k) { out = sub(out, k, vals[k]); });
+    return out;
+  }
+  function str(x) { return { en: String(x), zh: String(x) }; }
+  function capFirst(l) { return { en: l.en.charAt(0).toUpperCase() + l.en.slice(1), zh: l.zh }; }
+  function questVals(def, got) {
+    got = arr(got);
+    var left = def.places.filter(function (p) { return got.indexOf(p) < 0; });
+    return {
+      d: str(def.due + 1),
+      items: list(def.places.map(function (p) { return itemLong(def.id, p); })),
+      done: list(def.places.map(function (p) { return itemShort(def.id, p); })),
+      left: list(left.map(function (p) { return itemShort(def.id, p); })),
+      leftPlaces: list(left.map(function (p) { return withThe(placeName(p)); })),
+      first: withThe(placeName(def.places[0])),
+      n: left.length, t: def.places.length
+    };
+  }
+  function questAsk(def) {
+    var T = QTEXT[def.id], v = questVals(def, []);
+    return [fill(T.ask, { d: v.d }), fill(T.need, { items: v.items })];
+  }
+  function questProgress(def, got, d) {
+    var T = QTEXT[def.id], v = questVals(def, got), have = v.t - v.n, k = def.due - d;
+    var when = k <= 1 ? QPROGRESS.last : fill(QPROGRESS.more, { k: str(k) });
+    var tpl = have === 0 ? QPROGRESS.none : v.n === 1 ? QPROGRESS.one : QPROGRESS.some;
+    var left = have === 0 ? v.leftPlaces : v.n === 1 ? capFirst(v.leftPlaces) : v.leftPlaces;
+    return fill(tpl, { q: T.short, u: T.unit, n: { en: NUM.en[have] || String(have), zh: NUM.zh[have] || String(have) },
+      t: { en: (NUM.en[v.t] || String(v.t)).toLowerCase(), zh: NUM.zh[v.t] || String(v.t) }, left: left, when: when });
+  }
+  // Morning quest lines for the day about to start.
+  function questMorning(P) {
+    var d = nn(P.dayIndex), Q = (P.quests && typeof P.quests === 'object') ? P.quests : {}, out = [];
+    questDefs().forEach(function (def) {
+      var st = Q[def.id] || {}, state = st.state || 'open', T = QTEXT[def.id];
+      if (d === def.due + 1 && state === 'done') out.push(T.doneEcho);
+      else if (d === def.due + 1 && state === 'missed') out.push(T.missedEcho);
+      else if (d === def.due && d > def.from && state === 'open') out.push(fill(T.dueOpen, { left: questVals(def, st.got).left }));
+      else if (d === def.due && d > def.from && state === 'done') out.push(T.dueDone);
+    });
+    questDefs().forEach(function (def) {
+      var st = Q[def.id] || {}, state = st.state || 'open';
+      if (d === def.from && state === 'open') out = out.concat(questAsk(def));
+    });
+    return out;
+  }
+  // Evening quest lines from sum.quest.
+  function questEvening(sum) {
+    var q = sum.quest, d = nn(sum.dayIndex != null ? sum.dayIndex : sum.day);
+    if (!q || !q.id || !QTEXT[q.id]) return [];
+    var def = questDef(q.id) || normQuest(q);
+    if (!def || !def.places.length) return [];
+    var T = QTEXT[def.id], v = questVals(def, q.got), out = [];
+    if (q.justMissed || q.state === 'missed') { if (q.justMissed || d === def.due) out.push(T.missed); return out; }
+    if (q.justDone) out.push(fill(T.done, { items: v.done }));
+    if (q.state === 'done' && d === def.due) out.push(fill(T.held, { first: v.first }));
+    if (q.state !== 'done' && !q.justDone && d >= def.from && d < def.due) out.push(questProgress(def, q.got, d));
+    return out;
   }
 
   function chapter(dayIndex) {
@@ -289,6 +488,7 @@ var LongWayStoryApi = (function () {
       var c = arr(y.caught).length, key = !c ? 'quiet' : c >= 5 ? 'full' : !y.lanternHome ? 'nolantern' : null;
       if (key) lines.push(pick(ECHO[key], d));
     }
+    lines = lines.concat(questMorning(P));
     return { chapter: chapter(d), lines: lines };
   }
 
@@ -296,7 +496,8 @@ var LongWayStoryApi = (function () {
     sum = sum || {};
     var d = nn(sum.dayIndex != null ? sum.dayIndex : sum.day), lines = [dayLine(EVENING, EVENING_MORE, d)];
     arr(sum.opened).forEach(function (z) { if (OPENED[z] && lines.indexOf(OPENED[z]) < 0) lines.push(OPENED[z]); });
-    lines.push(pick(REACT[outcome(sum)], d));
+    var react = pick(REACT[outcome(sum)], d);
+    lines.push(react);
     var inv = sum.invite || {}, met = arr(sum.met).filter(function (id) { return PEOPLE[id]; });
     var who = inv.done && PEOPLE[inv.person] ? inv.person : met[0];
     if (who) {
@@ -307,6 +508,10 @@ var LongWayStoryApi = (function () {
       var pool = inv.answer === 'yes' ? MISSED : inv.answer === 'no' ? SKIPPED : UNANSWERED;
       lines.push(sub(pick(pool, d), 'p', NAMES[inv.person]));
     }
+    var ql = questEvening(sum);
+    // a long evening (an opening and a quest payoff) drops the how-the-day-went line
+    if (ql.length && lines.length + ql.length > 5) lines.splice(lines.indexOf(react), 1);
+    lines = lines.concat(ql);
     return { chapter: chapter(d), lines: lines };
   }
 
@@ -326,6 +531,9 @@ var LongWayStoryApi = (function () {
     Object.keys(PEOPLE).forEach(function (k) { PEOPLE[k].forEach(add); });
     Object.keys(OPENED).forEach(function (k) { if (k !== 'islands') add(OPENED[k]); });
     Object.keys(NAMES).forEach(function (k) { add(NAMES[k]); });
+    Object.keys(QTEXT).forEach(function (k) { Object.keys(QTEXT[k]).forEach(function (f) { if (f !== 'unit') add(QTEXT[k][f]); }); });
+    Object.keys(QPROGRESS).forEach(function (k) { add(QPROGRESS[k]); });
+    Object.keys(ITEMS).forEach(function (k) { Object.keys(ITEMS[k]).forEach(function (p) { add(ITEMS[k][p]); }); });
     return out;
   }
 
