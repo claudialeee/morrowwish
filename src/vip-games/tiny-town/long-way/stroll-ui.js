@@ -439,6 +439,7 @@ function frameView(dt){
   let tx=px+tile/2-W2/2,ty=py+tile/2-H2/2;
   const mw=map.w*tile,mh=map.h*tile;
   // centre on the open land when it fits, but never show space past the map's own edge
+  // (exception, phones: the whole-column snap below may show up to one column's slack, under 8 px, left of column 0)
   const fit=(t0,b0,bs,ms,vs)=>{if(ms<=vs)return (ms-vs)/2;let t1=bs<=vs?b0+(bs-vs)/2:Math.max(b0,Math.min(b0+bs-vs,t0));return Math.max(0,Math.min(ms-vs,t1))};
   tx=fit(tx,bx0,bw,mw,W2);ty=fit(ty,by0,bh,mh,H2);
   // Q2 (phones): rest on whole columns with the view's right edge on a tile edge, so the right column is never cut;
