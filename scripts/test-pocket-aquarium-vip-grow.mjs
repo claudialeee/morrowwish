@@ -232,8 +232,8 @@ try{
    await GD(page,"setRun",{time:c0.time-30.5});await page.waitForTimeout(400);
    const a=await page.evaluate(()=>({p:window.__PA_DEBUG__.peek(),o:window.__PA_FEAT__.growDays.order(),r:window.__PA_FEAT__.growDays.roles(),coach:document.getElementById("coach").textContent,goal:document.getElementById("goalTxt").textContent}));
    const needOr=a.r.filter((x,i)=>x.kind!=="spare"&&a.p.fish[i].kind==="orange").length;
-   check("grow days: Day 3's twist is named on the map, and at 30 s a friend adds 1 adult orange and 5 food; the coach says so and a spare orange joins the order",
-    /Twist: at 30 s/.test(mapTwist)&&a.p.stock===p0.stock+5&&a.p.stockMax===p0.stockMax+5&&/friend asks for 1 adult orange too/.test(a.coach)&&needOr>=2&&/adult orange/.test(a.goal),JSON.stringify({mapTwist,s0:p0.stock,s1:a.p.stock,coach:a.coach,needOr,goal:a.goal}));
+   check("grow days: Day 3's twist is named on the map, and at 30 s a friend adds 1 adult orange and 8 food; the coach says so and a spare orange joins the order",
+    /Twist: at 30 s/.test(mapTwist)&&a.p.stock===p0.stock+8&&a.p.stockMax===p0.stockMax+8&&/friend asks for 1 adult orange too/.test(a.coach)&&needOr>=2&&/adult orange/.test(a.goal),JSON.stringify({mapTwist,s0:p0.stock,s1:a.p.stock,coach:a.coach,needOr,goal:a.goal}));
    const d=await newPage({save:GS([1,1,1,1,1,1,0,0,0,0,0,0],alb)});try{const pg=d.page;pg.setDefaultTimeout(5000);
     await pg.click("#overlay .gday[data-i='6']");await pg.waitForTimeout(300);const q0=await pg.evaluate(()=>window.__PA_DEBUG__.peek()),c6=await pg.evaluate(()=>window.__PA_FEAT__.growDays.cfg(6));
     await pg.evaluate(t=>window.__PA_FEAT__.growDays.setRun({time:t}),c6.time-35.5);await pg.waitForTimeout(400);const q1=await pg.evaluate(()=>window.__PA_DEBUG__.peek()),coach=await pg.textContent("#coach");
