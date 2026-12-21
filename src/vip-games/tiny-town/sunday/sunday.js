@@ -448,11 +448,12 @@ function loop(){const n=performance.now(),dt=Math.min(1000,n-last);last=n;
   paint();}
 
 // ---------- journal, letter, intro ----------
-function updateCount(){$("#jBtn .n").textContent=Object.keys(S.found).filter(k=>MOM[k]).length+"/"+M.length;}
+// No quota: the journal shows how many moments you have met, never how many are left.
+function updateCount(){$("#jBtn .n").textContent=String(Object.keys(S.found).filter(k=>MOM[k]).length);}
 function openSheet(html){const bg=$("#sheet");bg.querySelector(".sheet").innerHTML=`<button class="x" type="button" aria-label="${tr(TX.close)}">×</button>`+html;bg.hidden=false;bg.querySelector(".x").onclick=closeSheet;const f=bg.querySelector(".big")||bg.querySelector(".x");f.focus();}
 function closeSheet(){$("#sheet").hidden=true;}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function openJournal(){let h=`<div class="kicker">${esc(tr(TX.sub))}</div><h2>${esc(tr(TX.journal))} · ${Object.keys(S.found).filter(k=>MOM[k]).length}/${M.length}</h2><p>${esc(tr(TX.jsub))}</p>`;
+function openJournal(){let h=`<div class="kicker">${esc(tr(TX.sub))}</div><h2>${esc(tr(TX.journal))} · ${Object.keys(S.found).filter(k=>MOM[k]).length}</h2><p>${esc(tr(TX.jsub))}</p>`;
   for(const sec of ["first","combo","night","secret","visitor","weather","bloom"]){h+=`<div class="jsec"><h3>${esc(tr(TX.sec[sec]))}</h3><div class="jgrid">`;
     for(const m of M.filter(x=>x[1]===sec)){const got=S.found[m[0]];h+=`<div class="jit${got?" got":""}"><b>${esc(got?tr(m[2]):tr(TX.unfound))}</b>${esc(got?"":tr(m[3]))}</div>`;}h+=`</div></div>`;}
   h+=`<div class="tomorrow">☀ ${esc(tr(TOMORROW[(VISITOR+1)%8]))}</div><div class="row"><a class="big soft" href="/tiny-town/classic/">${esc(tr(TX.classic))} · ${esc(lang()==="en"?"Town Story":"小镇物语")}</a></div>`;openSheet(h);}
