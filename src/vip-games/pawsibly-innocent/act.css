@@ -93,3 +93,6 @@ html:not(.pi-tall) .music-permission{left:max(10px,env(safe-area-inset-left));tr
 .act-tip[hidden]{display:none}
 /* Fullscreen button without a font for its glyph: a short word (Full / Exit, 全屏 / 退出), as wide as it needs. */
 html[data-mw-fullscreen-game] .mw-fullscreen-toggle[data-short]{width:auto!important;max-width:none!important;min-width:56px!important;padding:0 10px!important;font:900 14px/1 Nunito,system-ui,sans-serif!important}
+/* Phones: the menu covers the screen, not just the board, so Classic and "← Morrow Wish" are not under an inner scroll
+   at 390 (Q2 nit). */
+@media(max-width:560px){.act-menu{position:fixed;inset:0;z-index:40;border-radius:0}.act-menu-card{max-height:calc(100% - 16px)}}

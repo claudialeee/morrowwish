@@ -203,7 +203,7 @@ const off=(x,y,dx,dy)=>MIR?[x+dy,y+dx]:[x+dx,y+dy];
 function upright(fn){return function(x,y,...a){if(!MIR)return fn(x,y,...a);ctx.save();ctx.translate(x,y);ctx.transform(0,1,1,0,0,0);ctx.translate(-x,-y);MIR=false;try{return fn(x,y,...a)}finally{MIR=true;ctx.restore()}}}
 {const up=upright((x,y,txt,font,color)=>labelRaw(txt,x,y,font,color));label=(txt,x,y,font,color)=>up(x,y,txt,font,color)}
 // World-coordinate labels must remain wholly inside the visible board.
-function boardLabel(txt,x,y,font,color){scr(x,y,(sx,sy,w,h)=>{ctx.font=font;const m=ctx.measureText(txt);const half=m.width/2;const top=m.actualBoundingBoxAscent||parseFloat(font.match(/(\d+)px/)?.[1]||16);const bottom=m.actualBoundingBoxDescent||4;label(txt,Math.max(half+6,Math.min(w-6-half,sx)),Math.max(top+6,Math.min(h-6-bottom,sy)),font,color)})}
+function boardLabel(txt,x,y,font,color){scr(x,y,(sx,sy,w,h)=>{ctx.font=font;let m=ctx.measureText(txt);const px=parseFloat(font.match(/(\d+)px/)?.[1]||16);if(m.width>w-28){font=font.replace(/\d+px/,Math.max(11,Math.floor(px*(w-28)/m.width))+"px");ctx.font=font;m=ctx.measureText(txt)}const half=m.width/2+4;const top=m.actualBoundingBoxAscent||parseFloat(font.match(/(\d+)px/)?.[1]||16);const bottom=m.actualBoundingBoxDescent||4;label(txt,Math.max(half+8,Math.min(w-8-half,sx)),Math.max(top+8,Math.min(h-8-bottom,sy)),font,color)})}
 function fishDraw(x,y,t){ctx.save();ctx.translate(x,y+Math.sin(t*.003+x)*3);ctx.rotate(-.2);ctx.scale(1.12,1.12);ellipse(0,0,21,11,"#ffb965");ctx.fillStyle="#f8c77e";ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(35,-16);ctx.lineTo(33,16);ctx.closePath();ctx.fill();shape(-9,-3,2.5,"#664550");stroke(-2,0,4,0,"#fff0d2",2);ctx.restore()}
 function vaseDraw(x,y,broken,t){if(broken){ellipse(x,y+17,21,6,"#dbb4c7");shape(x-11,y+10,6,"#df9bcb");shape(x+11,y+12,5,"#edbcd4");return}
 ellipse(x,y+18,19,6,"#ca9bc0");ctx.fillStyle="#b987b9";ctx.beginPath();ctx.moveTo(x-14,y-15);ctx.lineTo(x+14,y-15);ctx.lineTo(x+20,y+11);ctx.quadraticCurveTo(x,y+26,x-20,y+11);ctx.closePath();ctx.fill();round(x-17,y-17,34,6,3,"#e4b5d5");stroke(x,y-14,x-4,y-34,"#7caa85",3);stroke(x,y-22,x+15,y-38,"#7caa85",3);ellipse(x-14,y-33,9,5,"#81b885");ellipse(x+17,y-40,10,5,"#81b885")}
@@ -228,11 +228,14 @@ function vacuumDraw(x,y,time){
  round(x-12,y-6,24,6,3,"#e6f3f6");
  shape(x-18,y+12,3,"#f5be70");shape(x+18,y+12,3,"#f5be70");
  label("!",x+24,y-17,"bold 18px system-ui","#fff4c8");
+}
+// The VACUUM tag is drawn after the owner (Q2 nit: the owner standing by the vacuum covered it, "VAC◻UM").
+function vacuumTagDraw(x,y){
  const vf=Math.max(12,tagFont-2),vt=lang==="zh"?"扫地机":"VACUUM";ctx.font="bold "+vf+"px system-ui";const vw=vf>12?Math.max(62,(ctx.measureText(vt)?.width||0)+12):62; // public tag at its own 12 px; only an enlarged phone tag grows
  round(x-vw/2,y+25,vw,vf+5,6,"#6c4459");
  label(vt,x,y+26+vf,"bold "+vf+"px system-ui","#ffffff");
 }
-fishDraw=upright(fishDraw);vaseDraw=upright(vaseDraw);sofaDraw=upright(sofaDraw);boxDraw=upright(boxDraw);catDraw=upright(catDraw);humanDraw=upright(humanDraw);yarnDraw=upright(yarnDraw);lampDraw=upright(lampDraw);milkDraw=upright(milkDraw);vacuumDraw=upright(vacuumDraw);
+fishDraw=upright(fishDraw);vaseDraw=upright(vaseDraw);sofaDraw=upright(sofaDraw);boxDraw=upright(boxDraw);catDraw=upright(catDraw);humanDraw=upright(humanDraw);yarnDraw=upright(yarnDraw);lampDraw=upright(lampDraw);milkDraw=upright(milkDraw);vacuumDraw=upright(vacuumDraw);vacuumTagDraw=upright(vacuumTagDraw);
 // The original floor and furniture tile, drawn upright like the sprites so a transposed board shows it unchanged.
 const tileArt=upright((cx,cy,x,y)=>{const px=cx-T/2,py=cy-T/2,alt=(x+y)%2;round(px+2,py+2,T-4,T-4,10,s.scene.floor[alt?0:1]);round(px+7,py+7,T-14,T-14,7,s.scene.floor[alt?1:0]);if((x*11+y*13)%9===0){shape(px+15,py+17,2,"#efd9c8");shape(px+22,py+25,1.4,"#efd9c8")}if(s.grid[y][x]==="#"){round(px+4,py+2,T-8,T-8,12,"#9d97b0");round(px+9,py+5,T-18,T-22,10,"#cac1d4");}});
 function roomDecor(time){const theme=s.scene,night=s.night||s.lightTurns>0;if(!MIR){round(12,9,816,48,13,theme.wall);for(let i=0;i<8;i++){shape(38+i*106,20+Math.sin(time*.001+i)*3,2.8,"#fff9eeee")}
@@ -469,7 +472,7 @@ function frame(time){
   else if(it.state==="shelf")vaseDraw(px,py-(it.shelf?8:0),false,time);
   else{const [ax,ay]=off(px,py,0,-it.z*T);ctx.save();ctx.translate(ax,ay);ctx.rotate(it.rot);vaseDraw(0,0,false,time);ctx.restore()}}
  for(const f of s.fish)if(!f.taken)fishDraw(f.x*T,f.y*T-2,time);
- const hx=o.x*T,hy=o.y*T;if(MIR)humanDraw(Math.max(57,Math.min(804,hx+10)),hy,time);else humanDraw(hx,Math.max(57,Math.min(552,hy+10)),time);
+ const hx=o.x*T,hy=o.y*T;if(MIR)humanDraw(Math.max(57,Math.min(804,hx+10)),hy,time);else humanDraw(hx,Math.max(57,Math.min(552,hy+10)),time);if(s.vacuum)vacuumTagDraw(s.vacuum.x*T,s.vacuum.y*T);
  if(o.mode==="nap")boardLabel("Z z z",...off(hx,hy,0,-41+Math.sin(time*.004)*3),"bold 18px Nunito, system-ui","#816d9e");
  if(o.mode==="investigate"||o.mode==="look")boardLabel("?",...off(hx,hy,25,-33),"bold 26px Fredoka,system-ui","#9b66b8");
  const ca=s.cat,sit=innocent()||s.done,catX=ca.x*T,catY=ca.y*T,hop=!sit&&Math.hypot(ca.vx,ca.vy)>.3&&!reduceMotion?Math.abs(Math.sin(time*.018))*6:0,ct=sit?0:time;
