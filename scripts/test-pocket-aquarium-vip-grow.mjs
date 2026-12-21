@@ -188,10 +188,12 @@ try{
    const after=await page.evaluate(()=>({h:window.__PA_DEBUG__.peek().hearts,m:window.__PA_FEAT__.growCore.state().sludge}));
    check("grow days: a sulk in a grow run costs no heart but stirs the sand (one more cloud of sludge)",sulked&&after.h===before.h&&after.m>=before.m+1,JSON.stringify({sulked,before,after}));
    await page.evaluate(()=>{window.__popsSeen=[];window.__stockSeen=[];new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.classList?.contains("pop"))window.__popsSeen.push(n.textContent);}))).observe(document.body,{childList:true,subtree:true});
-    window.__stockIv=setInterval(()=>window.__stockSeen.push(document.getElementById("stock").textContent),50);});
+    window.__popHits=[];window.__stockIv=setInterval(()=>{window.__stockSeen.push(document.getElementById("stock").textContent);const g=window.__PA_FEAT__.growCore.state();
+     for(const q of g.pops){window.__popsSeen.push(q.t);window.__popHits.push({t:q.t,hit:g.placed.filter(p=>Math.abs(p.x-q.x)<p.hw+q.hw&&Math.abs(p.y-q.y)<13).length,n:g.placed.length});}},50);});
    for(let k=0;k<8;k++){await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek();p.fish.forEach((f,i)=>window.__PA_FEAT__.growCore.hungry(i));});await feedOnce(page);await page.waitForTimeout(450);}
    await fillDay1(page);await page.waitForTimeout(200);const sb=await page.locator("#showBtn");
-   const seen=await page.evaluate(()=>{clearInterval(window.__stockIv);return {pops:window.__popsSeen,stock:[...new Set(window.__stockSeen)]};});
+   const seen=await page.evaluate(()=>{clearInterval(window.__stockIv);return {pops:[...new Set(window.__popsSeen)],stock:[...new Set(window.__stockSeen)],hits:window.__popHits||[]};});
+   check("grow days: a fish's pops (Hungry!, Adult!, Rare!) are drawn with the tags and never on a tag row",seen.hits.length>0&&seen.hits.some(h=>/Adult|Rare/.test(h.t))&&seen.hits.every(h=>h.n>0&&h.hit===0),JSON.stringify([...new Set(seen.hits.map(h=>h.t+":"+h.hit))]).slice(0,400));
    check("grow days: feeding in Grow & Show pops no classic +N score and the food line shows no x-combo (there is no score)",seen.pops.length>0&&!seen.pops.some(s=>/\+\d/.test(s))&&!seen.stock.some(s=>/×/.test(s)),JSON.stringify(seen).slice(0,300));
    check("grow days: once the order is filled, a Show Mina button takes the Trade button's place and the coach explains it",await sb.isVisible()&&/Show Mina now/.test(await sb.textContent())&&await page.locator("#tradeBtn").isHidden()&&/Show Mina now, or keep growing/.test(await page.textContent("#coach")),await sb.textContent());
    const bb=await sb.boundingBox();check("grow days: the Show button is at least 44 px tall",bb&&bb.height>=44,JSON.stringify(bb));

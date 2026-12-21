@@ -151,7 +151,7 @@ function addShells(n){n=Math.floor(n);if(!run||!(n>0))return;run.shells+=n;}
 const GROW_AT=[0,2,5,9],GROW_SIZE=[17,23,30,37],GROW_DAYS_N=12;
 const stageOf=g=>g>=GROW_AT[3]?3:g>=GROW_AT[2]?2:g>=GROW_AT[1]?1:0;
 // growRoles(run) returns, per fish (same order as run.fish), its part in the visitor's order: {kind:'need'|'ready'|'spare',target}.
-let growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null,growQuiet=null;// growFixture: debug-only test tank (?pa_grow=fixture)
+let growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null,growQuiet=null,growPop=null;// growFixture: debug-only test tank (?pa_grow=fixture)
 const homeFor=mode=>mode==='grow'&&growHome?growHome():menuScreen;
 
 // ---------- language ----------
@@ -230,7 +230,8 @@ const wants=(f,type)=>f.sulk<=0&&f.hunger>=0&&f.type===type;
 // Daily Tide keeps 1: the tide is the same for everyone. Full-size desktop tanks are roomy enough and get 1 anyway.
 const patienceFor=()=>cap(12000/(Math.max(1,(W-84)*(bottom()-top()))/Math.max(1,run.fish.length)),1,1.6);
 const sense=f=>f.sp.sense*Math.max(.95,Math.min(1,scale))*(run.rules.shy?.5:1);
-function addPop(x,y,text,bad){const e=document.createElement('span');e.className='pop'+(bad?' bad':'');e.style.top=y+'px';e.textContent=text;tank.appendChild(e);
+function addPop(x,y,text,bad){if(run&&run.noRefill&&growPop&&growPop(x,y,text,bad))return;// Grow & Show: a fish's pop is drawn with the tags
+ const e=document.createElement('span');e.className='pop'+(bad?' bad':'');e.style.top=y+'px';e.textContent=text;tank.appendChild(e);
  // Keep the whole label inside the tank, whatever its length in either language.
  const hw=e.offsetWidth/2+8;e.style.left=cap(x,Math.min(W/2,hw),Math.max(W/2,W-hw))+'px';setTimeout(()=>e.remove(),900);}
 const mult=()=>Math.min(5,1+Math.floor(run.streak/3));
@@ -611,18 +612,32 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   const placed=[],cols=['#cfe3ff','#ffffff','#ffe08a','#ffd1f0'],fs=run.fish;
   const roles=growRoles&&run.cfg.order?.fish?.length?growRoles(run):null,rc={need:'#ffd86b',ready:'#a8f0c0',spare:'#9db5b8',bonus:'#ffc2ec'},l=L(),pri={need:0,bonus:1,ready:1,spare:2};
   const nearest=(x,y,k)=>{const d=Math.hypot(fs[k].x-x,fs[k].y-y);return fs.every((g,j)=>j===k||Math.hypot(g.x-x,g.y-y)>d);};
-  const free=(x,y,hw)=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13);
+  // free: clear of every tag/pop already placed and off every other fish's body (so a tag never sits on a neighbour)
+  const onBody=(x,y,hw,k)=>fs.some((g,j)=>j!==k&&Math.abs(g.x-x)<hw+g.size*.8&&Math.abs(g.y-y)<g.size*.45+6);
+  const free=(x,y,hw,k)=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13)&&(k==null||!onBody(x,y,hw,k));
   for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){const f=fs[k],ro=roles&&roles[k];
    const role=ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'',full=tagText(f)+role,s0=f.stage||0;
    const short=ro&&ro.kind==='need'?tr(l.growTagFmt,{s:'',n:f.growth||0,m:GROW_AT[s0+1]}).trim()+role:ro&&ro.kind==='ready'?role.replace(/^\s*·\s*/,''):s0>=3?l.growTags[3]:'';
    lastTags[k]=full;let done=false;
    for(const t of [full,short]){if(!t)continue;const hw=c.measureText(t).width/2+4,cx=cap(f.x,hw,W-hw),side=f.size*.9+hw;
     for(const [x,y] of [[cx,cap(f.y+f.size*.6+12,10,H-9)],[cx,cap(f.y-f.size*.75-12,10,H-9)],[cap(f.x+side,hw,W-hw),f.y],[cap(f.x-side,hw,W-hw),f.y]]){
-     if(!free(x,y,hw)||!nearest(x,y,k))continue;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=ro?rc[ro.kind]:cols[s0];c.fillText(t,x,y);done=true;break;}
+     if(!free(x,y,hw,k)||!nearest(x,y,k))continue;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=ro?rc[ro.kind]:cols[s0];c.fillText(t,x,y);done=true;break;}
     if(done)break;}
    // An order fish always keeps its tag: with no clear spot it goes on the fish itself, which no neighbour is nearer to.
    if(!done&&ro&&ro.kind==='need'){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),y=f.y;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=rc.need;c.fillText(t,x,y);}}
-  lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y)}));c.restore();});
+  lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));
+  // A fish's pop ("Hungry! Algae!", "Young!", "Sulking") follows its fish for 0.9 s and takes the first spot clear of every tag
+  // and earlier pop (above the fish, higher, then beside); with no clear spot it waits a frame rather than print over a tag.
+  const now=performance.now();gPops=gPops.filter(q=>now-q.t0<900&&fs[q.k]);lastPops=[];c.font='900 14px ui-rounded,system-ui,sans-serif';
+  for(const q of gPops){const f=fs[q.k],a=(now-q.t0)/900,hw=c.measureText(q.text).width/2+4,cx=cap(f.x,hw,W-hw),up=a*12;
+   for(const [x,y] of [[cx,f.y-f.size*.75-28-up],[cx,f.y-f.size*.75-44-up],[cx,f.y+f.size*.6+28],[cap(f.x+f.size+hw,hw,W-hw),f.y-14],[cap(f.x-f.size-hw,hw,W-hw),f.y-14]]){
+    if(y<10||y>H-9||!free(x,y,hw,q.k))continue;placed.push({x,y,hw,k:q.k});c.globalAlpha=a<.6?1:Math.max(0,(1-a)/.4);c.strokeText(q.text,x,y);c.fillStyle=q.bad?'#ffc4af':'#ffdfa1';c.fillText(q.text,x,y);c.globalAlpha=1;
+    lastPops.push({t:q.text,k:q.k,x:Math.round(x),y:Math.round(y),hw:Math.round(hw)});break;}}
+  c.restore();});
+ // addPop's fish pops in a grow run: tie the pop to the fish it was raised over (within 70 px), else leave it to the tank.
+ let gPops=[],lastPops=[];
+ growPop=(x,y,text,bad)=>{const fs=run.fish;let k=-1,d=70;fs.forEach((f,i)=>{const e=Math.hypot(f.x-x,f.y-f.size-y);if(e<d){d=e;k=i;}});
+  if(k<0)return false;gPops=gPops.filter(q=>q.k!==k);gPops.push({k,text,bad,t0:performance.now()});return true;};
  if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{growCore:{
   start:i=>{startGrow(i||0);return true;},
   hungry:i=>{const f=run?.fish[i];if(!f)return false;f.content=0;f.hunger=0;f.sulk=0;f.warned=false;return true;},
@@ -632,7 +647,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   feedFish:i=>{const f=run?.fish[i];if(!f||state!=='playing')return false;feed(f,{x:f.x,y:f.y,type:f.type});return true;},
   trade:()=>tradeToggle(),
   state:()=>{const g=G();return {armed:!!g&&g.armed,trades:g?g.trades:0,traded:g?g.traded:0,left:g?tradesLeft(g):0,overfed:g?g.overfed:0,
-   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags],placed:lastPlaced.map(q=>({...q}))};}}});
+   streak:run?run.streak:0,combo:run?run.combo:0,sludge:run?run.sludge.length:0,tags:[...lastTags],placed:lastPlaced.map(q=>({...q})),pops:lastPops.map(q=>({...q}))};}}});
 }
 // ======== end grow: core ========
 // ======== grow: days (visitors, orders, stars, map, album, unlocks) ========
