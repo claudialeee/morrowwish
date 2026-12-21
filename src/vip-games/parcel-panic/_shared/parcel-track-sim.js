@@ -1,0 +1,112 @@
+/* Parcel Panic VIP, switch-track mode: pure simulation (no DOM, no unseeded randomness, no saving), shared by the board and the node tests.
+   Rules: TRACK-SPEC.md "Sim API". All randomness comes from a seeded rng of (seed + map id), and the whole run's parcels
+   are drawn up front, so the same seed gives the same parcels whatever the player does. */
+(()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
+const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9;
+function rngOf(str){let h=1779033703^str.length;
+ for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
+ h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);let a=(h^h>>>16)>>>0;
+ return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function graph(map){const N=map.nodes,E=[],outs={},ins={};
+ for(const id in N){outs[id]=[];ins[id]=[];}
+ for(const [a,b,o] of map.edges){const A=N[a],B=N[b];
+  const e={from:a,to:b,fast:!!(o&&o.fast),len:Math.abs(A.x-B.x)+Math.abs(A.y-B.y),x1:A.x,y1:A.y,x2:B.x,y2:B.y};
+  E.push(e);outs[a].push(e);ins[b].push(e);}
+ return{N,E,outs,ins,edge:(a,b)=>outs[a].find(e=>e.to===b)};}
+// Where a node sends a parcel for the given switch states (null for a truck).
+function nextOf(g,id,sw){const n=g.N[id];
+ if(n.type==="truck")return null;if(n.type==="switch")return n.out[sw[id]];if(n.type==="siding")return n.out;
+ return g.outs[id][0]?g.outs[id][0].to:null;}
+
+// paths(map)[node][colour] = {truck, states:{switchId:0|1}, dist, nodes} for the quickest way from node to a truck of that colour
+// (dist in plain-belt cells, fast belts count 1/1.7). Also [node].scan (nearest scan point) and [node].siding (nearest other siding).
+// A parcel stops at a truck or a siding, so the search never runs through them (a siding start leaves by its out).
+TRACK.paths=map=>{const g=graph(map),N=map.nodes,res={};
+ for(const s in N){const dist={[s]:0},prev={},done={};
+  for(;;){let u=null;for(const k in dist)if(!done[k]&&(u===null||dist[k]<dist[u]))u=k;if(u===null)break;done[u]=1;
+   const n=N[u];if(n.type==="truck"||(u!==s&&n.type==="siding"))continue;
+   const opts=n.type==="switch"?n.out.map((to,k)=>[to,k]):n.type==="siding"?[[n.out,-1]]:g.outs[u].map(e=>[e.to,-1]);
+   for(const [to,k] of opts){const e=g.edge(u,to);if(!e)continue;const d=dist[u]+e.len/(e.fast?FAST:1);
+    if(dist[to]===undefined||d<dist[to]-EPS){dist[to]=d;prev[to]=[u,k];}}}
+  const trace=t=>{const states={},nodes=[t];for(let c=t;c!==s;){const [u,k]=prev[c];if(k>=0)states[u]=k;nodes.unshift(u);c=u;}return{states,dist:dist[t],nodes};};
+  const best=f=>{let b=null;for(const k in dist)if(f(N[k],k)&&(b===null||dist[k]<dist[b]))b=k;return b;};
+  const r={};for(const c of [0,1,2]){const t=best(n=>n.type==="truck"&&n.colour===c);r[c]=t?{truck:t,...trace(t)}:null;}
+  const sc=best(n=>n.type==="scan");r.scan=sc?{node:sc,...trace(sc)}:null;
+  const sd=best((n,k)=>n.type==="siding"&&k!==s);r.siding=sd?{node:sd,...trace(sd)}:null;
+  res[s]=r;}
+ return res;};
+
+TRACK.createSim=({map,seed})=>{
+ const g=graph(map),N=map.nodes,P=map.parcels,rng=rngOf(String(seed)+"|"+map.id);
+ const spawns=map.spawns||Object.keys(N).filter(k=>N[k].type==="spawn"),n=P.count,cols=P.colours||[0,1,2];
+ // The run's parcels: a shuffled bag of equal colour counts; express/mystery on random slots after the first two.
+ const bag=shuffle(Array.from({length:n},(_,i)=>cols[i%cols.length]),rng),kinds=Array(n).fill("normal");
+ const slots=shuffle(Array.from({length:Math.max(0,n-2)},(_,i)=>i+2),rng);let k=0;
+ for(let i=Math.round(n*(P.express||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="express";
+ for(let i=Math.round(n*(P.mystery||0));i>0&&k<slots.length;i--)kinds[slots[k++]]="mystery";
+ const plan=bag.map((colour,i)=>({colour,kind:kinds[i],spawn:spawns[Math.floor(rng()*spawns.length)],gap:P.gap*(0.85+0.3*rng())}));
+ const s={t:0,phase:"play",parcels:[],switches:{},trucks:{},sidings:{},returns:0,maxReturns:5,delivered:0,spawned:0,total:n,
+  score:0,streak:0,expressOk:0,expressLate:0,wrong:0};
+ for(const id in N){const v=N[id];
+  if(v.type==="switch")s.switches[id]=v.start||0;
+  if(v.type==="truck")s.trucks[id]={colour:v.colour,load:0,cap:v.cap,away:0};
+  if(v.type==="siding")s.sidings[id]={held:[],cap:v.cap||2};}
+ const fns=[],emit=e=>{for(const f of fns.slice())f(e);};
+ let nextAt=1.2,uid=0;
+ const onEdge=(p,e)=>p.from===e.from&&p.to===e.to&&p.from!==p.to;
+ const clear=e=>!s.parcels.some(q=>onEdge(q,e)&&q.d<GAP);
+ const enter=(p,a,b)=>{const e=b!=null&&g.edge(a,b);if(!e||!clear(e))return false;p.from=a;p.to=b;p.d=0;p.len=e.len;p.waiting=false;return true;};
+ const remove=p=>{const i=s.parcels.indexOf(p);if(i>=0)s.parcels.splice(i,1);};
+ const stars=()=>s.phase!=="done"?0:s.returns===0&&s.expressLate===0?3:s.returns<=1?2:1;
+ const result=()=>({mapId:map.id,done:s.phase==="done",stars:stars(),delivered:s.delivered,total:n,returns:s.returns,
+  expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t});
+ // A parcel at the end of its edge: true when it left that edge (entered the next one, parked, or reached a truck).
+ function arrive(p){const id=p.to,v=N[id];
+  if(v.type==="scan"&&!p.revealed){p.revealed=true;emit({type:"reveal",p});}
+  if(v.type==="truck"){const tr=s.trucks[id];if(tr.away>0)return false;remove(p);
+   if(p.colour!==tr.colour){s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:id});return true;}
+   const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;
+   emit({type:"deliver",p,truck:id,streak:s.streak,express:ex});
+   if(++tr.load>=tr.cap){tr.load=0;tr.away=v.away;s.score+=20;emit({type:"truckOut",id});}
+   return true;}
+  if(v.type==="siding"){const sd=s.sidings[id];if(sd.held.length>=sd.cap)return false;
+   sd.held.push(p.id);p.from=p.to=id;p.d=p.len=0;p.waiting=true;emit({type:"park",p,id});return true;}
+  return enter(p,id,nextOf(g,id,s.switches));}
+ function substep(h){s.t+=h;
+  for(const id in s.trucks){const tr=s.trucks[id];if(tr.away>0&&(tr.away-=h)<=0){tr.away=0;emit({type:"truckBack",id});}}
+  for(const p of s.parcels)if(p.kind==="express"&&s.t>p.deadline){
+   p.kind="normal";p.deadline=null;s.returns++;s.expressLate++;s.streak=0;emit({type:"late",p});}
+  if(s.spawned<n&&s.t>=nextAt){const q=plan[s.spawned],e=g.outs[q.spawn][0];
+   if(clear(e)){const p={id:++uid,colour:q.colour,kind:q.kind,revealed:q.kind!=="mystery",from:q.spawn,to:e.to,d:0,len:e.len,
+     waiting:false,deadline:q.kind==="express"?s.t+P.expressTime:null,born:s.t};
+    s.parcels.push(p);s.spawned++;nextAt=s.t+q.gap;emit({type:"spawn",p});}}
+  // Move the parcel nearest its node first, so the ones behind see where it went. Spacing: GAP cells along a belt, and
+  // also around a node: a parcel waits for one that is closer to the same node on another belt (zipper merge) or just left it.
+  const mv=s.parcels.filter(p=>p.from!==p.to).sort((a,b)=>(a.len-a.d)-(b.len-b.d)||a.id-b.id);
+  for(const p of mv){const e=g.edge(p.from,p.to),step=map.speed*(e.fast?FAST:1)*h,rp=p.len-p.d;let cap=p.len;
+   for(const q of s.parcels){if(q===p||q.from===q.to)continue;
+    if(q.from===p.from&&q.to===p.to){if(q.d>p.d||(q.d===p.d&&q.id<p.id))cap=Math.min(cap,q.d-GAP);}
+    else if(q.to===p.to){const rq=q.len-q.d;if(rq<rp||(rq===rp&&q.id<p.id))cap=Math.min(cap,p.len-GAP+rq);}
+    else if(q.from===p.to&&q.d<GAP)cap=Math.min(cap,p.len-GAP+q.d);}
+   const d0=p.d;p.d=Math.max(p.d,Math.min(p.d+step,cap));
+   if(p.d>=p.len-EPS){p.d=p.len;if(arrive(p))continue;}
+   p.waiting=p.d-d0<step*0.5;}
+  if(s.returns>=s.maxReturns){s.phase="over";emit({type:"over",result:result()});}
+  else if(s.spawned>=n&&!s.parcels.length){s.phase="done";emit({type:"done",result:result()});}}
+ const sim={state:s,
+  step(dt){if(s.phase!=="play"||!(dt>0))return;const k=Math.max(1,Math.ceil(dt/SUB-EPS)),h=dt/k;
+   for(let i=0;i<k&&s.phase==="play";i++)substep(h);},
+  flip(id){if(!(id in s.switches))return false;s.switches[id]^=1;emit({type:"flip",id,state:s.switches[id]});return true;},
+  release(id){const sd=s.sidings[id];if(!sd||!sd.held.length||s.phase!=="play")return false;
+   const p=s.parcels.find(q=>q.id===sd.held[0]);if(!p||!enter(p,id,N[id].out))return false;
+   sd.held.shift();emit({type:"release",p,id});return true;},
+  pos(p){if(p.from===p.to||!p.len)return{x:N[p.to].x,y:N[p.to].y};const A=N[p.from],B=N[p.to],f=p.d/p.len;
+   return{x:A.x+(B.x-A.x)*f,y:A.y+(B.y-A.y)*f};},
+  node:id=>N[id]?{id,...N[id]}:null,
+  edges:()=>g.E.map(e=>({...e})),
+  route:id=>N[id]?nextOf(g,id,s.switches):null,
+  on(fn){fns.push(fn);return()=>{const i=fns.indexOf(fn);if(i>=0)fns.splice(i,1);};},
+  result};
+ return sim;};
+})();
