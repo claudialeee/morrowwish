@@ -318,13 +318,35 @@ var LongWayStrollApi = (function () {
   }
 
   /* ---------- grants ---------- */
-  function revealSpot(S, P, x, y, out, list) {
+  // Opens one hidden tile; true when it was still closed.
+  function revealSpot(S, P, x, y) {
     var k = x + ',' + y;
-    if (has(P.revealed, k)) return;
+    if (has(P.revealed, k)) return false;
     P.revealed.push(k);
     P.fog = MP().reveal(mapc().map, P.fog, x, y, 1);
-    var g = { reveal: [x, y] };
-    list.push(g); emit(S, out, { kind: 'grant', grant: g });
+    return true;
+  }
+  // Appeal (hook): a reveal pays off on screen. One grant event per reveal, carrying every tile it opened
+  // (tiles:[{x,y}]) and the place the hidden way leads to; a moment calling at that place becomes the focus,
+  // so the cue line points straight down the new path.
+  function revealDone(S, P, tiles, placeId, out, list) {
+    if (!tiles.length) return;
+    if (!placeId) {
+      var ps = mapc().map.places;
+      Object.keys(ps).sort().forEach(function (id) {
+        if (!placeId && tiles.some(function (t) { return manhattan(t, ps[id]) === 1; })) placeId = id;
+      });
+    }
+    var cue = null;
+    if (placeId) {
+      var at = cues(S, P).filter(function (c) { return c.place === placeId && c.catchable !== false && c.reachable !== false; });
+      if (at.length) { cue = at[0].id; S.focus = cue; S.focusAway = 0; }
+    }
+    var tl = tiles.map(function (t) { return { x: t.x, y: t.y }; });
+    var g = { reveal: [tl[0].x, tl[0].y], tiles: tl, place: placeId || null };
+    list.push(g);
+    emit(S, out, { kind: 'grant', grant: g, tiles: clone(tl), place: placeId || null, cue: cue });
+    if (cue) emit(S, out, { kind: 'focus', id: cue, sense: momc().byId[cue].sense, reveal: true });
   }
   function addGear(S, P, id, out, list) {
     if (has(P.gear, id)) return;
@@ -332,7 +354,9 @@ var LongWayStrollApi = (function () {
     var g = { gear: id }; list.push(g); emit(S, out, { kind: 'grant', grant: g });
     if (id === 'mappiece' && !has(P.zones, 'hills')) openZone(S, P, 'hills', out, list);
     if (id === 'boat' && !has(P.zones, 'islands')) openZone(S, P, 'islands', out, list);
-    mapc().map.hiddenSpots.forEach(function (h) { if (h.revealedBy && h.revealedBy.gear === id) revealSpot(S, P, h.x, h.y, out, list); });
+    var opened = [];
+    mapc().map.hiddenSpots.forEach(function (h) { if (h.revealedBy && h.revealedBy.gear === id && revealSpot(S, P, h.x, h.y)) opened.push({ x: h.x, y: h.y }); });
+    revealDone(S, P, opened, null, out, list);
   }
   function openZone(S, P, id, out, list) {
     if (has(P.zones, id)) return;
@@ -350,9 +374,11 @@ var LongWayStrollApi = (function () {
     if (g.reveal != null) {
       var spots = Mo.revealTargets(map, mid ? Mo.byId(mid) : g);
       if (!mid || !spots.length) spots = spots.concat(Mo.revealTargets(map, g));
-      spots.forEach(function (s) { revealSpot(S, P, s[0], s[1], out, list); });
+      var opened = [];
+      spots.forEach(function (s) { if (revealSpot(S, P, s[0], s[1])) opened.push({ x: s[0], y: s[1] }); });
       var pl = typeof g.reveal === 'string' ? placeXY(g.reveal) : null;
       if (pl) P.fog = MP().reveal(map, P.fog, pl.x, pl.y, 1);
+      revealDone(S, P, opened, pl ? g.reveal : null, out, list);
     }
     if (g.unlockMoment && !has(P.unlocked, g.unlockMoment)) {
       P.unlocked.push(g.unlockMoment);
@@ -453,6 +479,9 @@ var LongWayStrollApi = (function () {
     var a = Math.max(S.t - dm, iv.from), b = Math.min(S.t, iv.to);
     if (b > a) S.inviteGot += b - a;
     if (S.inviteGot + 1e-9 < INVITE_STAY) return;
+    // Appeal (hook): while you are savouring a moment at the meeting place, the resident waits for it to finish,
+    // so what they give you (Ada's hidden way on day 1) lands the instant the moment is yours, not halfway through.
+    if (S.savour && S.t < iv.to) return;
     S.inviteDone = true;
     var list = [], rw = iv.reward, rec = P.people[iv.person], met = rec && rec.met ? rec.met.length : 0;
     var p = personDef(iv.person), st = p && p.steps && p.steps[met];

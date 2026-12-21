@@ -192,7 +192,9 @@ var LongWayMomentsApi = (function () {
       "One deep note, felt in your boots.", "一声低鸣，震到脚底。", { weather: ["fog"] }),
     mo("sea_glass", "sight", "cove", 300, 1260, "💎", "Sea glass in the cove", "海玻璃",
       "Green, smooth, older than the town.", "绿色，光滑，比小镇还老。", { tide: "low" }),
-    mo("cove_alone", "quiet", "cove", 720, 900, "🪨", "The cove to yourself", "独享小海湾",
+    /* appeal (hook): early morning, so on day 1 the hidden way Ada shows you leads straight to a live quiet moment
+       (a x3 chain after First loaves); it closes at 8:45, sooner than the nearer First cup, so the chain is a real race */
+    mo("cove_alone", "quiet", "cove", 420, 525, "🪨", "The cove to yourself", "独享小海湾",
       "No footprints but yours.", "沙上只有你的脚印。", { stay: 30 }),
     mo("library_seat", "quiet", "library", 600, 780, "📚", "The window seat", "窗边的座位",
       "A book you'll never have to finish.", "一本永远不用读完的书。", { stay: 30 }),
