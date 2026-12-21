@@ -1814,3 +1814,12 @@ html.pi-squat:not(.cg-play):not(.cg-embedded) .single-screen-game #stage .in-gam
 .single-screen-game .trick-panel .trick-carry[aria-pressed="true"]{background:#f1e0ff;border-color:#b278ab}
 html.pi-squat .single-screen-game .playfield .trick-panel,html.pi-tall.pi-short .single-screen-game .playfield .trick-panel{top:4px;padding:4px 6px 6px;font-size:12px}
 html.pi-squat .single-screen-game .trick-panel .trick-use small,html.pi-tall.pi-short .single-screen-game .trick-panel .trick-use small{display:none}
+
+/* ==== VIP module: suspicion ==== */
+/* Owner suspicion meter: a second, smaller line inside the fish-and-hearts pill, so it fits every layout that shows that pill. */
+html body .single-screen-game #heistStatus .pi-sus-meter{display:block!important;margin:1px 0 0!important;font:800 10px/1.1 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif!important;letter-spacing:0!important;white-space:nowrap!important;text-align:center!important;color:#fffcf4!important}
+html body .single-screen-game #heistStatus .pi-sus-meter[data-level=wary]{color:#ffd16e!important}
+html body .single-screen-game #heistStatus .pi-sus-meter[data-level=guard]{color:#ffe2e2!important}
+html body .single-screen-game .guard-status[data-mode=guard]{color:#bd5764}
+html body .single-screen-game .guard-status[data-mode=guard] .guard-dot{background:#e66a79}
+/* ==== end suspicion ==== */

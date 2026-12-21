@@ -394,6 +394,7 @@ await import('./test-pawsibly-vip-music-prompt.mjs');
 await import('./test-pawsibly-vip-coach-tag.mjs');
 await import('./test-pawsibly-vip-yarn-cursor.mjs');
 await import('./test-pawsibly-vip-tricks.mjs');
+await import('./test-pawsibly-vip-suspicion.mjs');
 await import('./check-cat-bond.mjs');
 await import('./check-cat-bond-host.mjs');
 await import('./check-cat-bond-map-return.mjs');
