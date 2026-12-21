@@ -58,7 +58,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   for(const id of ['harbor:H-04','forge:E-03','finale:B-01','finale:B-03'])ok(at(id).requires.some(op=>op.startsWith('battle:')),id+' has a duel');
   ok(/if\(!explorer\.near\(p\)&&!\(explorer\.walk\(\.\.\.p\)&&explorer\.finishWalk\(\)\)\)return false;\n  requestBattle\(op,w\.location\);/.test(chain),'the cat steps to the guardian (no walk) and the usual battle request runs');
   ok(/if\(chained===key\)return false;/.test(chain)&&/hasPendingDialogue\(v\)/.test(chain),'once per scene, and only after the whole dialogue');
-  ok(/if\(dialoguePaused\(\)\)\{talkOpen=true;[^}]*return;\}if\(talkOpen\)\{talkOpen=false;if\(chainEncounter\(\)\)return;\}/.test(rt),'it fires when the dialogue closes');
+  ok(/if\(dialoguePaused\(\)\)\{talkOpen=true;[^}]*return;\}if\(talkOpen\)\{talkOpen=false;chainUntil=performance\.now\(\)\+1500;\}if\(chainUntil&&performance\.now\(\)<chainUntil&&chainEncounter\(\)\)\{chainUntil=0;return;\}/.test(rt),'it fires when the dialogue closes (within 1.5 s, once the next scene is current)');
   // M-04 "distance": Luna's sprite leaves the central ruin after F-03's first line.
   ok(/function lunaLeftCamp\(v\)\{return v\.current\?\.id==="starfall:F-03"&&v\.cursor>=1&&State\.S\?\.resonance\?\.choices\?\.\["library:M-04"\]==="distance";\}/.test(rt)&&rt.includes(':lunaLeftCamp(v)?"muling":null)'),'distance: Luna is hidden from F-03 line 1 on');
 }
