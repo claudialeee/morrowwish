@@ -1431,6 +1431,7 @@ const hu=s.human,ca=s.cat;
    curious:[lang==="zh"?"听声":"HEARD","#fff0d6","#855e36"],
    investigate:[lang==="zh"?"调查":"CHECK","#f1e0ff","#7c4e9e"],
    chase:[lang==="zh"?"追猫":"CHASE","#ffe2e2","#ae3e60"],
+   guard:[lang==="zh"?"守着":"GUARD","#ffe2e2","#ae3e60"],
    search:[lang==="zh"?"找猫":"SEARCH","#fff0da","#995c43"],
    distracted:[lang==="zh"?"分心":"BUSY","#e4faeb","#417a60"],
    sleep:[lang==="zh"?"睡觉":"ASLEEP","#eef0fa","#65709a"]
@@ -1770,6 +1771,9 @@ vipOn("ui",()=>{if(!s)return;susMeter();if(!susOn())return;const u=susU();
  if(u.toast&&/^sus-guard/.test(u.toast)&&!u.guard)u.toast=null;
  if(u.toast&&currentToastKey!=="caught"&&currentToastKey!=="caughtFish"&&(!/^sus-guard/.test(u.toast)||s.guardMode==="guard")){const k=u.toast;u.toast=null;if(!s.done||k==="sus-clean")popup(k)}});
 // Board tag on the guarded tile, drawn over the finished frame in the board's own orientation.
+// Result card: the score line names the +60 when the escape earned it.
+const susResultLine=resultLine;
+resultLine=function(){const l=susResultLine();return s?.sus?.bonus&&s.winning?l+" · "+et("sus-clean"):l};
 const susDrawBase=draw;
 draw=function(time){susDrawBase(time);susTag()};
 function susTag(){if(!susOn()||!s.sus?.guard||!s.sus.post||s.guardMode!=="guard"||s.done||s.outro||menuOpen||window.__PAWSIBLY_HOSTED_PAUSED__)return;

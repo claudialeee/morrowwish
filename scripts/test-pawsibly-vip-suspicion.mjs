@@ -120,9 +120,11 @@ g.wait();s=g.s;
 const post=S.state().post;
 assert.ok(post&&Math.abs(post.x-9)+Math.abs(post.y-3)===1,'with 3 fish the guard post is next to the flap');
 assert.match(g.intent(),/Guarding the flap/,'owner status: guarding the flap');
-assert.ok(g.frame().includes('Guarding the flap'),'board tag on the flap (en)');
+{const f=g.frame();assert.ok(f.includes('Guarding the flap'),'board tag on the flap (en)');
+ assert.ok(f.includes('GUARD')&&!f.includes('PATROL'),'the owner tag says GUARD, not PATROL, while guarding')}
 g.lang('zh');
 assert.match(g.intent(),/守着猫门/,'owner status in zh');
+assert.ok(g.frame().includes('守着')&&!g.frame().includes('巡逻'),'owner tag in zh while guarding');
 assert.ok(g.frame().includes('守着猫门'),'board tag on the flap (zh)');
 assert.match(g.meter().textContent,/^主人起疑 [▮▯]{5}$/,'zh meter');
 g.lang('en');
@@ -136,12 +138,13 @@ function cleanRun(extra){s=arena(g,{cat:[0,1],human:[9,6],door:{x:9,y:0},fish:[[
  assert.equal(g.s.got,3);
  const ready=g.toast();
  for(let i=0;i<6;i++)g.move(1,0);g.move(0,-1);
- assert.equal(g.s.done&&g.s.winning,true,'the clean run escapes');return {score:g.s.score,ready,end:g.toast(),sum:S.summary()}}
+ assert.equal(g.s.done&&g.s.winning,true,'the clean run escapes');return {score:g.s.score,ready,end:g.toast(),sum:S.summary(),line:g.nodes.get('resultScore')?.textContent||''}}
 const clean=cleanRun(0),seen=cleanRun(30);
 assert.equal(clean.score-seen.score,60,'Not even suspicious: +60 score');
 assert.equal(clean.sum.bonus,true);assert.equal(seen.sum.bonus,false);
 assert.match(clean.ready,/Not even suspicious/,'the bonus is announced once the flap opens');
 assert.match(clean.end,/Not even suspicious! \+60/,'and on escape');
+assert.match(clean.line,/Not even suspicious! \+60/,'the result card score line names the +60');assert.doesNotMatch(seen.line,/suspicious/i,'no +60 line without the bonus');
 assert.equal(clean.sum.value,0);assert.equal(clean.sum.peak,0);
 assert.deepEqual(Object.keys(clean.sum).sort(),['bonus','daily','events','guards','peak','room','stops','value','wary'],'end-of-room summary');
 
