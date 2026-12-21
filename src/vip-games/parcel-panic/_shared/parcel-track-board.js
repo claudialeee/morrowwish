@@ -1,0 +1,264 @@
+/* Parcel Panic VIP, switch-track mode: board renderer, input and feedback for the sim in parcel-track-sim.js.
+   No new art. Belts are the public portrait lane (rounded strip, faint stripes); switches and the siding are the public
+   panel box; trucks are the public dock box; parcels are the public parcel box in their own colour. Arrows, numbers and
+   words are plain text. Picture slots for a real conveyor, switch, truck and siding are written up in PROMPTS.md (P6-P8). */
+(()=>{"use strict";
+const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
+const COL=["#47ddfc","#ffcb68","#fd79a8"];
+const T={
+ en:{colour:["CYAN","GOLD","PINK"],letter:["C","G","P"],day:n=>"DAY "+n,returns:"RETURNS",score:"SCORE",streak:"STREAK",express:"EXPRESS",
+  late:"LATE",trucks:"TRUCKS",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
+  wrong:"WRONG TRUCK",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",
+  hint:"TAP THE SWITCH ↓",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
+  keys:"KEYS 1–9 SWITCHES · SPACE SIDING",
+  info:(d,x,y,r,m)=>"Day "+d+" · delivered "+x+"/"+y+" · returns "+r+"/"+m},
+ zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
+  late:"超时",trucks:"货车",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
+  wrong:"装错车了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
+  hint:"点道岔切换方向 ↓",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
+  keys:"键盘 1–9 切换道岔 · 空格放行",
+  info:(d,x,y,r,m)=>"第 "+d+" 天 · 已送达 "+x+"/"+y+" · 退货 "+r+"/"+m}};
+TRACK.TEXT=T;
+// The public palettes: the portrait panel and lane, the desktop header panel. Pops use the lane colours (pink for a miss).
+const PAL_P={panel:"#342b56",edge:"#a98eaf",text:"#f6eeff",sub:"#ddcee9",head:"#342b56",headEdge:"#a98eaf",pop:20};
+const PAL_D={panel:"#342b56",edge:"#a98eaf",text:"#f2f5ff",sub:"#f6e4b4",head:"#213c63",headEdge:"#557497",pop:22};
+const BELT="#342945",BELT_EDGE="#9a7895",STRIPE="#ffffff14",STRIPE_HOT="#ffffff35",INK="#322344",BAD=COL[2];
+const font=s=>"800 "+s+"px system-ui,Segoe UI,sans-serif";
+const arrowOf=(dx,dy)=>Math.abs(dx)>=Math.abs(dy)?(dx>0?"→":"←"):(dy>0?"↓":"↑");
+function createMode(api){
+ let sim=null,map=null,edges=[],swIds=[],sdIds=[],trIds=[],pops=[],lastScore=0,infoT=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
+ const zh=()=>window.MorrowwishI18n?.get?.()==="zh"||String(document.documentElement.lang||"").startsWith("zh");
+ const t=()=>zh()?T.zh:T.en;
+ const L=o=>o==null?"":typeof o==="string"?o:zh()?o.zh:o.en;
+ const sel=()=>TRACK.selected||0;
+ const sfx=k=>{window.MorrowwishAudio?.parcel?window.MorrowwishAudio.parcel(k):api.tone({sort:520,perfect:780,wrong:200,drop:170,hold:430,truck:330,shift:660,day:880,tick:990}[k]||400);};
+ const node=id=>(sim&&sim.node&&sim.node(id))||map.nodes[id];
+ const route=id=>{const r=sim.route?sim.route(id):null;return r!=null?r:node(id).out[sim.state.switches[id]|0];};
+ // Geometry, rebuilt from the canvas size every frame (540x960 portrait, 960x720 desktop).
+ function G(){
+  const w=cv.width,h=cv.height,P=h>w,[cols,rows]=map.grid;
+  const A=P?{x:20,y:100,w:500,h:805}:{x:210,y:84,w:540,h:624};
+  const cell=Math.min(A.w/cols,A.h/rows),ox=A.x+(A.w-cols*cell)/2,oy=A.y+(A.h-rows*cell)/2;
+  const rw=cv.getBoundingClientRect?cv.getBoundingClientRect().width:0,scale=rw>0?rw/w:1;
+  const toPx=(gx,gy)=>[ox+(gx+.5)*cell,oy+(gy+.5)*cell];
+  // Tap zones: a square around each switch and siding, half side 1.6 cells, widened so a side is at least 44 CSS px.
+  const half=Math.max(1.6*cell,22/scale);
+  return{w,h,P,cell,scale,toPx,half,pl:P?PAL_P:PAL_D,area:A};
+ }
+ const at=(g,id)=>{const n=node(id);return g.toPx(n.x,n.y);};
+ function pop(text,x,y,col){pops.push({text,x,y,col,life:1});if(pops.length>6)pops.shift();}
+ function fitSize(str,size,maxW){c.font=font(size);const w=c.measureText(str).width;return w>maxW&&w>0?Math.max(9,Math.floor(size*maxW/w)):size;}
+ function fit(x,y,str,size,col,maxW,align){txt(x,y,str,fitSize(str,size,maxW),col,align||"center");}
+ function wrap(str,maxW,size){
+  c.font=font(size);const out=[];let line="";
+  const parts=zh()?[...str]:str.split(" ").map((w,i)=>(i?" ":"")+w);
+  const closeP="，。、；：！？」）》…",openP="「（《";
+  for(const part of parts){const next=line+part;
+   if(c.measureText(next).width>maxW&&line&&!closeP.includes(part)){let carry="";while(line&&openP.includes(line.at(-1))){carry=line.at(-1)+carry;line=line.slice(0,-1);}
+    out.push(line.trim());line=(carry+part).trimStart();}else line=next;}
+  if(line)out.push(line.trim());return out;
+ }
+ // The public parcel box, scaled (k=1 is 56x66), with its colour letter. An unrevealed mystery parcel is a big "?" only.
+ function drawParcel(g,p,x,y,hc){
+  const s=sim.state,pl=g.pl;
+  if(p.kind==="mystery"&&!p.revealed){txt(x,y,"?",Math.round(hc*1.05),pl.text);return;}
+  const k=hc/66,col=COL[p.colour]||COL[0];
+  box(x-28*k,y-33*k,56*k,66*k,col,10*k,"#ffffffb0");
+  box(x-21*k,y-25*k,42*k,48*k,"#ffffff30",6*k);
+  txt(x,y,t().letter[p.colour]||"",Math.max(12,Math.round(hc*.5)),INK);
+  if(p.kind==="express"&&p.deadline!=null){const left=Math.max(0,Math.ceil(p.deadline-s.t));
+   txt(x,y-hc/2-Math.max(10,hc*.28),t().secs(left),Math.max(16,Math.round(hc*.42)),left<=3?BAD:pl.text);}
+ }
+ function seg(g,e){const [x1,y1]=g.toPx(e.x1,e.y1),[x2,y2]=g.toPx(e.x2,e.y2);return{x1,y1,x2,y2,len:Math.hypot(x2-x1,y2-y1)};}
+ function beltBox(g,q,stroke){const bw=.56*g.cell,r=bw*.3;
+  box(Math.min(q.x1,q.x2)-bw/2,Math.min(q.y1,q.y2)-bw/2,Math.abs(q.x2-q.x1)+bw,Math.abs(q.y2-q.y1)+bw,BELT,r,stroke?BELT_EDGE:undefined);}
+ function drawBelts(g){
+  const s=sim.state,cell=g.cell,bw=.56*cell,hot=new Set(swIds.map(id=>id+">"+route(id)));
+  const qs=edges.map(e=>seg(g,e));
+  // Outlines first, then the fills again, so joined belts read as one strip.
+  for(const q of qs)beltBox(g,q,true);
+  for(const q of qs)beltBox(g,q,false);
+  edges.forEach((e,i)=>{const q=qs[i];if(!q.len)return;
+   const ux=(q.x2-q.x1)/q.len,uy=(q.y2-q.y1)/q.len,step=.5*cell,sp=(map.speed||1)*(e.fast?1.7:1);
+   const ph=((s.t||0)*sp*cell)%step,hw=bw/2-4,on=hot.has(e.from+">"+e.to);
+   for(let u=ph;u<q.len;u+=step){const x=q.x1+ux*u,y=q.y1+uy*u;line(x-uy*hw,y+ux*hw,x+uy*hw,y-ux*hw,on?STRIPE_HOT:STRIPE,on?3:2);}
+   const mx=(q.x1+q.x2)/2,my=(q.y1+q.y2)/2,a=arrowOf(ux,uy);
+   if(e.fast)txt(mx,my,a==="→"?"»":a==="←"?"«":a+a,Math.max(18,Math.round(cell*.4)),g.pl.sub);
+   else if(q.len>=1.9*cell)txt(mx,my,a,Math.max(14,Math.round(cell*.3)),BELT_EDGE);
+  });
+ }
+ function drawScans(g){
+  const pl=g.pl,cell=g.cell,bw=.56*cell;
+  for(const id of Object.keys(map.nodes)){const n=map.nodes[id];if(n.type!=="scan")continue;const [x,y]=g.toPx(n.x,n.y);
+   const e=edges.find(q=>q.to===id)||edges.find(q=>q.from===id),vert=e&&e.x1===e.x2;
+   if(vert)line(x-bw/2+3,y,x+bw/2-3,y,STRIPE_HOT,4);else line(x,y-bw/2+3,x,y+bw/2-3,STRIPE_HOT,4);
+   txt(x,y,t().scan,Math.max(13,Math.round(cell*.24)),pl.sub);}
+ }
+ function drawSwitches(g){
+  const pl=g.pl,cell=g.cell,sz=.9*cell;
+  swIds.forEach((id,i)=>{const [x,y]=at(g,id),o=node(route(id)),n=node(id);
+   box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);
+   txt(x,y+1,arrowOf(o.x-n.x,o.y-n.y),Math.round(cell*.66),pl.text);
+   if(!g.P&&i<9)txt(x-sz/2+Math.max(8,cell*.14),y-sz/2+Math.max(8,cell*.15),String(i+1),Math.max(12,Math.round(cell*.22)),pl.sub);});
+ }
+ // Truck width: up to 1.7 cells, narrower when another truck sits close by.
+ function truckW(g,id){const a=node(id);let w=1.7*g.cell;
+  for(const o of trIds)if(o!==id){const b=node(o),d=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))*g.cell;if(d>0)w=Math.min(w,d-.12*g.cell);}return Math.max(.8*g.cell,w);}
+ function drawTrucks(g){
+  const s=sim.state,pl=g.pl,cell=g.cell,th=.98*cell;
+  for(const id of trIds){const [x,y]=at(g,id),tr=s.trucks[id]||{},ci=tr.colour!=null?tr.colour:node(id).colour,col=COL[ci]||COL[0],w=truckW(g,id),away=tr.away>0;
+   box(x-w/2,y-th/2,w,th,col+(away?"1e":"48"),15,col);
+   fit(x,y-th*.22,t().colour[ci]||"",Math.max(15,Math.round(cell*.25)),away?pl.sub:pl.text,w-8);
+   fit(x,y+th*.2,away?t().out(Math.ceil(tr.away)):(tr.load|0)+"/"+(tr.cap!=null?tr.cap:node(id).cap),Math.max(18,Math.round(cell*(away?.26:.36))),away?pl.sub:pl.text,w-8);}
+ }
+ const sidingBox=g=>[Math.max(1.5*g.cell,96),Math.max(1.25*g.cell,74)];
+ function drawSidings(g){
+  const s=sim.state,pl=g.pl,cell=g.cell,[sw,sh]=sidingBox(g);
+  for(const id of sdIds){const [x,y]=at(g,id),sd=s.sidings[id]||{held:[],cap:node(id).cap||2},held=sd.held||[];
+   box(x-sw/2,y-sh/2,sw,sh,pl.panel,12,pl.edge);
+   fit(x,y-sh/2+13,t().siding(held.length,sd.cap||2),18,pl.text,sw-10);
+   const hc=Math.min(sh-40,.5*cell+6);
+   held.forEach((pid,i)=>{const p=s.parcels.find(q=>q.id===pid);if(p)drawParcel(g,p,x+(i-(held.length-1)/2)*sw*.4,y+10,hc);});
+   fit(x,y+sh/2+13,t().tap,16,held.length?pl.text:pl.sub,Math.max(sw,1.9*cell));}
+ }
+ const heldSet=()=>{const out=new Set();for(const id of sdIds)for(const pid of (sim.state.sidings[id]?.held||[]))out.add(pid);return out;};
+ function drawParcels(g){
+  const s=sim.state,held=heldSet(),hc=.62*g.cell;
+  for(const p of s.parcels){if(held.has(p.id)||(p.from===p.to&&node(p.from)?.type==="siding"))continue;
+   const q=sim.pos(p);if(!q)continue;const [x,y]=g.toPx(q.x,q.y);drawParcel(g,p,x,y,hc);}
+ }
+ function status(g){
+  const s=sim.state,m=map;
+  if(s.t<10&&m.tip)return L(m.tip);
+  for(const id of trIds){const tr=s.trucks[id];if(tr&&tr.away>0)return t().away(t().colour[tr.colour!=null?tr.colour:node(id).colour],Math.ceil(tr.away));}
+  for(const id of sdIds)if((s.sidings[id]?.held||[]).length)return t().release;
+  return !g.P?t().keys:t().flip;
+ }
+ function hud(g){
+  const s=sim.state,pl=g.pl,head=t().day(sel()+1)+" · "+L(map.name)+" · "+(s.delivered|0)+"/"+(s.total|0);
+  const sub=t().returns+" "+(s.returns|0)+"/"+(s.maxReturns||5)+" · "+t().score+" "+Math.floor(s.score||0);
+  if(g.P){box(30,18,480,61,pl.head,15,pl.headEdge);fit(270,40,head,20,pl.text,456);fit(270,64,sub,14,pl.sub,456);
+   fit(270,930,status(g),17,pl.sub,500);return;}
+  box(206,12,548,60,pl.head,15,pl.headEdge);fit(480,35,head,18,pl.text,520);fit(480,55,sub,14,pl.sub,520);
+  // Side columns, text only: returns, streak and express on the left; the truck list on the right.
+  let y=120;const lx=105,rx=855;
+  txt(lx,y,t().returns,15,pl.sub);txt(lx,y+30,(s.returns|0)+"/"+(s.maxReturns||5),30,(s.returns|0)>=(s.maxReturns||5)-1?BAD:pl.text);y+=82;
+  txt(lx,y,t().streak,15,pl.sub);txt(lx,y+28,"×"+(s.streak|0),26,pl.text);y+=76;
+  txt(lx,y,t().express,15,pl.sub);txt(lx,y+26,(s.expressOk|0)+" · "+t().late+" "+(s.expressLate|0),18,pl.text);y+=72;
+  for(const l of wrap(status(g),180,15).slice(0,6)){txt(lx,y,l,15,pl.sub);y+=22;}
+  y=120;txt(rx,y,t().trucks,15,pl.sub);y+=32;
+  for(const id of trIds){const tr=s.trucks[id]||{},ci=tr.colour!=null?tr.colour:node(id).colour;
+   fit(rx,y,t().colour[ci]+" "+(tr.away>0?t().out(Math.ceil(tr.away)):(tr.load|0)+"/"+(tr.cap!=null?tr.cap:node(id).cap)),18,COL[ci]||pl.text,190);y+=30;}
+  for(const id of sdIds){const sd=s.sidings[id]||{held:[],cap:2};y+=8;fit(rx,y,t().siding((sd.held||[]).length,sd.cap||2),17,pl.text,190);y+=28;}
+ }
+ function drawHint(g){
+  const s=sim.state;if(sel()!==0||s.t>=6||!swIds.length||s.phase!=="play")return;
+  const [x,y]=at(g,swIds[0]),hy=Math.max(g.area.y+14,y-g.cell*.45-24);
+  c.font=font(20);const hw=c.measureText(t().hint).width/2+6,hx=Math.max(hw,Math.min(g.w-hw,x));
+  txt(hx,hy,t().hint,20,COL[1]);
+ }
+ function draw(){
+  if(!sim)return;
+  const g=G();
+  bg();
+  drawBelts(g);drawScans(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawParcels(g);hud(g);drawHint(g);
+  for(const q of pops){const size=g.pl.pop;c.font=font(size);const hw=c.measureText(q.text).width/2+8,x=Math.max(hw,Math.min(g.w-hw,q.x));
+   txt(x,q.y-(1-q.life)*27,q.text,size,q.col);}
+ }
+ const TK=k=>k==="express"?"express":k==="mystery"?"mystery":"normal";
+ function onEvent(e){
+  if(!sim||!e)return;const s=sim.state,g=G(),p=e.p||{};
+  switch(e.type){
+   case"spawn":api.event("parcel_spawned",{kind:TK(p.kind),color:p.colour});break;
+   case"flip":sfx("tick");api.vibrate?.(8);break;
+   case"deliver":{const [x,y]=at(g,e.truck),st=e.streak|0,gain=10+2*Math.min(st,10)+(e.express?30:0);
+    pop((e.express?t().express+" ":"")+"+"+gain,x,y-g.cell*.75,COL[p.colour]||COL[0]);
+    api.burst(x,y,COL[p.colour]||COL[0],15);sfx(st>0&&st%4===0?"perfect":"sort");api.vibrate?.(8);
+    if(p.kind==="mystery")mysteryOk++;window.mwMiniDelivered=s.delivered|0;
+    api.event("parcel_sorted",{input:"click",color:p.colour,delivered:s.delivered,kind:TK(p.kind),shift:Math.min(sel(),4)+1});break;}
+   case"wrong":{const [x,y]=at(g,e.truck);pop(t().wrong,x,y-g.cell*.75,BAD);api.burst(x,y,"#f67f97",13);api.shake(8);api.vibrate?.(26);sfx("wrong");
+    api.event("parcel_missed",{cause:"wrong_lane",color:p.colour,kind:TK(p.kind)});break;}
+   case"late":{const q=sim.pos(p),[x,y]=q?g.toPx(q.x,q.y):[g.w/2,g.h/2];pop(t().lateP,x,y-g.cell*.6,BAD);sfx("drop");
+    api.event("parcel_missed",{cause:"timeout",color:p.colour,kind:"express"});break;}
+   case"truckOut":{truckOuts++;const [x,y]=at(g,e.id);pop(t().truckOut(20),x,y-g.cell*1.1,COL[s.trucks[e.id]?.colour]||g.pl.text);sfx("truck");break;}
+   case"truckBack":{const [x,y]=at(g,e.id);pop(t().back,x,y-g.cell*.75,g.pl.text);break;}
+   case"park":holds++;sfx("hold");break;
+  }
+ }
+ // End of the day (once): results for the page and the badge code, then the store and finish.
+ function end(){
+  if(ended)return;ended=true;
+  const s=sim.state,r=sim.result(),done=s.phase==="done";
+  window.mwTrackResult=r;
+  window.mwParcelResult={dayDone:done,stars:r.stars,shift:sel()+1,delivered:r.delivered,perfects:0,trucks:truckOuts,early:0,overtime:0,seed:api.seed};
+  window.mwMiniStats=Object.assign(window.mwMiniStats||{},{delivered:r.delivered,streak:s.streak|0,maxStreak,misses:r.returns,express:r.expressOk|0,gifts:0,shifts:0,
+   perfects:0,trucks:truckOuts,holds,mystery:mysteryOk,wild:0,shiftReached:sel()+1,dayDone:done?1:0,stars:r.stars|0,overtime:0,early:0});
+  window.mwMiniDelivered=r.delivered;
+  api.info(t().info(sel()+1,r.delivered|0,r.total|0,r.returns|0,s.maxReturns||5));
+  sfx(done?"day":"over");
+  try{TRACK.store?.record(r);}catch(err){console.error(err);}
+  api.finish(done);
+ }
+ // Tap zones in canvas px; a tap inside several goes to the nearest centre.
+ function zones(g){
+  const z=[];
+  swIds.forEach((id,i)=>{const [x,y]=at(g,id);z.push({kind:"switch",id,key:i+1,x,y,zone:[x-g.half,y-g.half,x+g.half,y+g.half]});});
+  for(const id of sdIds){const [x,y]=at(g,id),[sw,sh]=sidingBox(g),hx=Math.max(g.half,sw/2),hy=Math.max(g.half,sh/2);z.push({kind:"siding",id,x,y,zone:[x-hx,y-hy,x+hx,y+hy]});}
+  return z;
+ }
+ const playing=()=>sim&&sim.state.phase==="play";
+ function release(id){const g=G(),[x,y]=at(g,id),sd=sim.state.sidings[id];
+  if(!sim.release(id))pop((sd?.held||[]).length?t().blocked:t().empty,x,y-sidingBox(g)[1]/2-22,BAD);}
+ return{
+  init(){
+   map=(TRACK.MAPS||[])[sel()]||(TRACK.MAPS||[])[0];
+   sim=TRACK.createSim({map,seed:api.seed});
+   edges=sim.edges();
+   const ids=Object.keys(map.nodes),ty=k=>ids.filter(id=>map.nodes[id].type===k);
+   swIds=ty("switch");sdIds=ty("siding");trIds=ty("truck");
+   pops=[];lastScore=0;infoT=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
+   if(sim.on)sim.on(onEvent);
+   window.mwMiniDelivered=0;
+   window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:sel()+1,dayDone:0,stars:0,overtime:0,early:0};
+   const s=sim.state;api.info(t().info(sel()+1,0,s.total|0,0,s.maxReturns||5));
+  },
+  tick(dt){
+   if(!sim||ended)return;
+   const s=sim.state;
+   sim.step(dt);
+   if(s.score!==lastScore){api.add(s.score-lastScore);lastScore=s.score;}
+   maxStreak=Math.max(maxStreak,s.streak|0);
+   const m=window.mwMiniStats;if(m){m.delivered=s.delivered|0;m.streak=s.streak|0;m.maxStreak=maxStreak;m.misses=s.returns|0;
+    if(s.delivered>=5&&!s.returns)m.clean5=1;if(s.delivered>=10&&!s.returns)m.clean10=1;}
+   for(const q of pops)q.life-=dt*1.1;pops=pops.filter(q=>q.life>0);
+   infoT-=dt;if(infoT<=0){infoT=1;api.info(t().info(sel()+1,s.delivered|0,s.total|0,s.returns|0,s.maxReturns||5));}
+   if(s.phase==="done"||s.phase==="over")end();
+  },
+  draw,
+  down(x,y){
+   if(!playing())return;
+   const g=G();let best=null,bd=Infinity;
+   for(const z of zones(g)){const [x0,y0,x1,y1]=z.zone;if(x<x0||x>x1||y<y0||y>y1)continue;const d=Math.hypot(x-z.x,y-z.y);if(d<bd){bd=d;best=z;}}
+   if(!best)return;
+   if(best.kind==="switch")sim.flip(best.id);else release(best.id);
+  },
+  up(){},move(){},
+  key(k){
+   if(!playing())return;
+   if(/^[1-9]$/.test(k)){const id=swIds[+k-1];if(id)sim.flip(id);return;}
+   if((k===" "||k==="s"||k==="S")&&sdIds.length)release(sdIds[0]);
+  },
+  get sim(){return sim;},
+  // Tap points in canvas px, for the play tests.
+  get layout(){
+   if(!sim)return null;const g=G(),z=zones(g),s=sim.state;
+   return{w:g.w,h:g.h,cell:g.cell,scale:g.scale,
+    switches:z.filter(q=>q.kind==="switch").map(q=>({id:q.id,key:q.key,x:q.x,y:q.y,state:s.switches[q.id]|0,zone:q.zone})),
+    sidings:z.filter(q=>q.kind==="siding").map(q=>({id:q.id,x:q.x,y:q.y,zone:q.zone})),
+    trucks:trIds.map(id=>{const [x,y]=at(g,id),tr=s.trucks[id];return{id,x,y,colour:tr&&tr.colour!=null?tr.colour:node(id).colour};}),
+    toPx:(gx,gy)=>g.toPx(gx,gy)};
+  }
+ };
+}
+TRACK.createMode=createMode;
+})();
