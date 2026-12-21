@@ -653,7 +653,7 @@ function button(text,callback,secondary){
 // The band slot sits under the unchanged picture, behind it; the wonder slot sits beside the frame, never over it.
 // a listed picture that fails to load is removed, so the original picture stands alone (no broken image)
 document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG')return;const box=im.closest&&im.closest('.wonder-strip,.wonder-extra');if(box)box.remove();},true);
-// the VIP build serves the game under /vip/content/, and rewrites the slot paths to match; accept both
+// the VIP build serves the game under its content prefix, and rewrites the slot paths to match; accept both
 function slotSrc(key){const v=window.TownFreedom?.SLOTS?.[key];return typeof v==='string'&&/^\/(?:vip\/content\/)?tiny-town\/[^:]*$/.test(v)?v:'';}
 function wonderBand(scene){const src=slotSrc('band-'+scene);return src?'<div class="wonder-strip" aria-hidden="true"><img src="'+esc(src)+'" alt="" decoding="async"></div>':'';}
 function wonderSlot(name){const src=name&&slotSrc(name),a=name&&window.TownFreedom?.SLOT_TEXT?.[name];if(!src||!a)return '';

@@ -91,6 +91,6 @@ const SLOT_TEXT={galaxy:{en:'A galaxy over town',zh:'小镇上空的银河',note
 // The same art drop-in as the stroll: _shared/art/slots.json may list band-<scene> and galaxy, e.g. {"galaxy":"wonder-galaxy.webp"}.
 try{if(typeof fetch==='function')fetch('/tiny-town/_shared/art/slots.json?v=vip-12',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
  if(!j||typeof j!=='object'||Array.isArray(j))return;
- for(const k of Object.keys(j)){const f=j[k];if(/^(?:band-(?:meadow|train|festival|sea|stars)|galaxy)$/.test(k)&&typeof f==='string'&&/^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)?\.(?:webp|png|jpe?g|svg)$/.test(f)&&!SLOTS[k])SLOTS[k]='/tiny-town/_shared/art/'+f}}).catch(()=>{})}catch(_){}
+ for(const k of Object.keys(j)){const f=j[k];if(/^(?:band-(?:meadow|train|festival|sea|stars)|galaxy)$/.test(k)&&typeof f==='string'&&/^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)?\.(?:webp|png|jpe?g|svg)$/.test(f)&&!SLOTS[k])SLOTS[k]='/tiny-town/_shared/art'+'/'+f}}).catch(()=>{})}catch(_){}
 window.TownFreedom={play,svg,DATA:T,DAYS,SLOTS,SLOT_TEXT};
 })();

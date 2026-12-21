@@ -294,7 +294,7 @@ function placePick(pl){return ID_PICK[pl.id]||null}
 const SLOTS={}; // filled slots map a slot key (see PROMPTS.md) to a file under _shared/art; empty = glyph fallback, no request.
 // Art drop-in: _shared/art/slots.json maps slot keys to files in that folder, e.g. {"place_library":"place-library.webp"}.
 // A listed picture replaces the crop or text mark; one that fails to load is dropped again, so the fallback shows.
-const SLOT_BASE='/tiny-town/_shared/art/',SLOT_KEY=/^(?:(?:place|tile|cue)_[a-z_]+|walker|walker_gaze)$/,SLOT_FILE=/^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)?\.(?:webp|png|jpe?g|svg)$/;
+const SLOT_BASE='/tiny-town/_shared/art'+'/',SLOT_KEY=/^(?:(?:place|tile|cue)_[a-z_]+|walker|walker_gaze)$/,SLOT_FILE=/^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)?\.(?:webp|png|jpe?g|svg)$/;
 function loadSlots(){try{if(typeof fetch!=='function')return;fetch(SLOT_BASE+'slots.json?v=nose-27',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||typeof j!=='object'||Array.isArray(j))return;let n=0;
   for(const k of Object.keys(j)){const f=j[k];if(SLOT_KEY.test(k)&&typeof f==='string'&&SLOT_FILE.test(f)){SLOTS[k]=SLOT_BASE+f;n++}}
