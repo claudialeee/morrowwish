@@ -307,6 +307,28 @@ await check('Skip to the story: story and guardian duels offer it after two loss
   r.e.calls[0].onEnd({win:false,skipped:true,bells:0,stats:{}});assert.equal(r.b.result,'flee','not a clear');assert.equal(r.b.__duelResult.win,false);assert.equal(r.b.__duelResult.skipped,undefined);}
  assert.equal(D.canSkip({kind:'opening'}),false,'the opening keeps its own skip');
 });
+await check('A skipped guardian rates 0 bells in the real regional-combat bellRating and writes no guardian or trial best; normal wins (and Classic, which never marks a skip) rate as before.',async()=>{
+ const src=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/regional-combat.mjs',import.meta.url)),'utf8');
+ const body=src.slice(src.indexOf(' function bellRating('),src.indexOf(' const bellSvg'));assert.ok(body.length>100,'bellRating found');
+ const calls={g:0,t:0};const rate=new Function('recordGuardian','recordTrial',body+'return bellRating;')(()=>{calls.g++;return 0;},()=>{calls.t++;return {before:0};});
+ const team=(ko=false)=>[{alive:true},{alive:!ko}];
+ // the real duel path marks the skip
+ const S={};const e=fakeEngine(),b=battleStub({libraryEncounter:{region:'forest',bossId:'forest',cleared:false},regionalCombat:{region:'forest'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ D.holdBattle(b);await D.runBattleDuel({battle:b},b,{getEngine:async()=>e,host:()=>null,State:{S,save(){}}});
+ e.calls[0].onEnd({win:false,skipped:true,mercy:1,bells:3,stats:{perfect:9}});
+ const v=rate(b,'forest',undefined);assert.equal(v.count,0,'0 bells');assert.equal(v.skipped,true);assert.equal(v.record,false);assert.deepEqual(calls,{g:0,t:0},'no best written');
+ assert.equal(rate(b,'forest',{id:'swift'}).count,0);assert.deepEqual(calls,{g:0,t:0},'not even a trial best');
+ // unchanged: a won duel feeds its echoes and rates as before
+ const w=battleStub({libraryEncounter:{region:'forest',bossId:'forest',cleared:false},regionalCombat:{region:'forest'},enemies:[{hp:9,maxhp:9,alive:true}]});const e2=fakeEngine();
+ D.holdBattle(w);await D.runBattleDuel({battle:w},w,{getEngine:async()=>e2,host:()=>null,State:{S,save(){}}});
+ for(let i=0;i<3;i++)e2.calls[i].onEnd({win:true,bells:3,stats:{perfect:9,good:0,miss:1,chords:2},chordAt:[1],elapsed:9});
+ assert.equal(rate(w,'forest',undefined).count,3);assert.equal(calls.g,1,'a normal win records the best');
+ // Classic: the arena's own echo block, never marked
+ assert.equal(rate({regionalCombat:{echo:{eligible:10,hits:9,chords:1}},team:team()},'forest').count,3);
+ assert.equal(rate({regionalCombat:{echo:{eligible:10,hits:6}},team:team(true)},'forest').count,2);
+ assert.equal(rate({regionalCombat:{echo:{eligible:10,hits:2}},team:team(true)},'forest').count,1);
+ assert.equal(rate({regionalCombat:{},team:team()},'forest').count,2);assert.equal(calls.g,5);
+});
 await check('B-01 "This time, I choose": B-03 keeps chords +20% and Luna joins only for the last phrase; "stop" keeps the full duet.',()=>{
  const S={resonance:{choices:{'finale:B-01':'challenge'}}};const p=D.planDuel({resonanceFinale:{id:'finale:B-03'},enemies:[{}]},S);
  const ed=p.edges.find(x=>x.id==='b01-challenge');assert.deepEqual(ed.fx,{chordMul:1.2,duetEnd:2});assert.equal(p.foe.hp,480);

@@ -390,6 +390,8 @@ function install(){
  window.addEventListener("pointerdown",()=>{if(window.__game?.battle?.regionalCombat)unlockEcho();},{capture:true,passive:true});
  // Bell Rating (VIP): 1-3 bells from echo accuracy and knockouts, never from clear time.
  function bellRating(b,id,trial){
+  // A Ring Back "Skip to the story" (duel-integration marks the echo) rang nothing: 0 bells, no guardian or trial best.
+  if(b.regionalCombat?.echo?.skipped)return {count:0,hits:0,eligible:0,ko:false,record:false,best:0,chords:0,trial:null,skipped:true};
   const s=b.regionalCombat?.echo||{},eligible=s.eligible||0,hits=s.hits||0,ko=(b.team||[]).some(f=>!f.alive),ratio=eligible?hits/eligible:0;
   const count=!ko&&eligible>=2&&ratio>=.8?3:!ko||ratio>=.5?2:1;
   // A Guardian Trial keeps its own best (vipTrials) and never touches the normal guardian best.
