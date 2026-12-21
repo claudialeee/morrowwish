@@ -228,6 +228,15 @@ check('creaky floorboards: stepping on one is heard every time (not while standi
  g.test.input.drag(b.x-.5,b.y+.5);g.test.step(.6);g.test.input.drag(b.x+.5,b.y+.5);g.test.step(.6);assert.equal(s.events.filter(e=>e.type==='creak').length,2,'stepping on again: heard again');
 });
 
+check('the goal is on screen in the opening; after the first move the coach fades, or shows the room twist for a few seconds',()=>{
+ const g=boot();const s=g.s();const coach=g.nodes.get('coach');const cls=new Set();coach.classList={toggle:(c,on)=>{if(on)cls.add(c);else cls.delete(c)},add(){},remove(){},contains:c=>cls.has(c)};
+ g.test.step(1);assert.match(coach.textContent,/^Steal 3 fish, then leave by the cat flap/,'before the first move');assert.equal(cls.has('off'),false);
+ start(g);g.test.step(.1);assert.equal(cls.has('off'),true,'Kitchen: fades after the first move');
+ const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
+ start(h);h.test.step(.1);assert.match(c2.textContent,/The owner is napping/);assert.equal(k.has('off'),false);h.test.step(h.test.cfg.coach);assert.equal(k.has('off'),true,'then fades');
+ const d=bootStage(5);start(d);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Day 2: the owner is warier/);
+});
+
 check('the timer matters: out of time is a loss (no stars, no Next) whatever the score',()=>{
  const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);place(g,5.5,5.5);s.score=6000;s.got=3;s.time=g.test.cfg.time-.1;
  g.test.step(.2);assert.equal(s.done,true);assert.equal(s.result.kind,'time');assert.equal(s.result.score,6000);assert.equal(s.result.stars,0);
@@ -248,7 +257,7 @@ check('every string has en and zh; telemetry uses only existing event names',()=
  const g=boot();const {en,zh}=g.test.strings;assert.deepEqual(Object.keys(en).sort(),Object.keys(zh).sort());
  for(const k of Object.keys(en)){assert.ok(en[k].trim(),'en '+k);assert.ok(zh[k].trim(),'zh '+k)}
  for(const k of Object.keys(en))if(!['flap','back'].includes(k))assert.notEqual(en[k],zh[k],'zh is translated: '+k);
- assert.equal(g.nodes.get('coach').textContent,'Drag to sneak · Let go to act innocent');g.setLang('zh');assert.equal(g.nodes.get('coach').textContent,'拖动潜行 · 松手装无辜');
+ g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'Steal 3 fish, then leave by the cat flap\nDrag to sneak · Let go to act innocent');g.setLang('zh');g.test.step(.02);assert.equal(g.nodes.get('coach').textContent,'偷 3 条鱼，再从猫门溜走\n拖动潜行 · 松手装无辜');
  assert.equal(g.nodes.get('resultClassic').textContent,'经典版');
  const names=source.match(/metric\("([a-z_]+)"/g).map(m=>m.slice(8,-1));for(const n of names)assert.ok(ALLOWED.has(n),'event '+n);
  assert.ok(!/[▮▯]/.test(source),'no box glyphs');
