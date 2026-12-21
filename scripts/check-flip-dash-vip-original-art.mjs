@@ -9,8 +9,12 @@
 // time; each block, star and player is compared, relative to its own anchor, with the template the public game draws.
 // The canvas is a Proxy (all state tracked), every global read is trapped, and outside the factory only reviewed,
 // pinned statements may differ from public: an allow-list, after deny-list versions failed review (see PINNED).
-// Usage: node scripts/check-flip-dash-vip-original-art.mjs [vip-upgrade.js] [vip-game.js] [--pins]   (exit 1 on any mismatch;
-//  --pins lists the VIP-only statements outside the factory with their hashes)
+// The gravity core G["flip-dash-levels"] (right after the classic factory) is a second factory: it is cut from the
+// outside-factory compare like the classic one and checked by its own static rules and sandbox pass
+// (scripts/check-flip-dash-vip-levels-art.mjs); without it that pass is skipped with a note.
+// Usage: node scripts/check-flip-dash-vip-original-art.mjs [vip-upgrade.js] [vip-game.js] [vip-levels.js] [--pins] [--levels-only]
+//  (exit 1 on any mismatch; --pins lists the VIP-only statements outside the factories with their hashes;
+//  --levels-only skips the outside compare and the classic sandbox runs, for probing the levels pass)
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -21,11 +25,17 @@ const argv=direct?process.argv.slice(2).filter(a=>!a.startsWith('--')):[];
 const vipUpgrade=argv[0]||'src/vip-games/flip-dash/_shared/upgrade.js';
 const vipGame=argv[1]||'src/vip-games/flip-dash/_shared/game.js';
 const vipGhost='src/vip-games/flip-dash/_shared/ghost.js';
+const vipLevels=argv[2]||'src/vip-games/flip-dash/_shared/vip-levels.js';
+const levelsOnly=direct&&process.argv.includes('--levels-only');
 // Failures are grouped by class (the time stamp removed), each with its first time and a count.
 const problems=new Map();const fail=m=>{const k=m.replace(/ t=[0-9.]+/,'');const p=problems.get(k);if(p)p.n++;else problems.set(k,{first:m,n:1});};
 
+// The classic factory ends where the levels factory starts (if there is one), else at G["parcel-panic"].
+const LEVELS_HEAD='G["flip-dash-levels"]=()=>{';
 const factoryOf=src=>{const s=src.indexOf('G["flip-dash"]=()=>{'),e=src.indexOf('G["parcel-panic"]=()=>{',s);
- if(s<0||e<s)throw Error('Flip Dash factory not found');return src.slice(s,e);};
+ if(s<0||e<s)throw Error('Flip Dash factory not found');const l=src.indexOf(LEVELS_HEAD,s);return src.slice(s,l>s&&l<e?l:e);};
+const levelsFactoryOf=src=>{const s=src.indexOf('G["flip-dash"]=()=>{'),l=src.indexOf(LEVELS_HEAD,s),e=src.indexOf('G["parcel-panic"]=()=>{',s);
+ return s>=0&&l>s&&e>l?src.slice(l,e):null;};
 // 1. Source-level equality of everything else that draws on the canvas.
 const fnSource=(src,name)=>{const i=src.indexOf('function '+name+'(');if(i<0)return null;let d=0,j=src.indexOf('{',i);
  for(;j<src.length;j++){if(src[j]==='{')d++;else if(src[j]==='}'&&--d===0)return src.slice(i,j+1);}return null;};
@@ -71,8 +81,9 @@ const SHARED='src/vip-games/flip-dash/_shared/';
 const pairs=[['src/vip-games/flip-dash/index.html','public/flip-dash/index.html']];
 for(const f of fs.readdirSync(SHARED).filter(f=>/\.(m?js|css|html?)$/.test(f)))pairs.push([f==='upgrade.js'?vipUpgrade:f==='game.js'?vipGame:SHARED+f,'public/'+f]);
 const pinList=[];
+if(vipUpSrc.split(LEVELS_HEAD).length>2||vipUpSrc.includes(LEVELS_HEAD)&&!levelsFactoryOf(vipUpSrc))fail('VIP upgrade.js: G["flip-dash-levels"] must appear once, right after the classic G["flip-dash"] factory and before G["parcel-panic"]');
 for(const [vf,pf] of pairs){
- if(vf===vipGhost)continue;// compared exactly below
+ if(vf===vipGhost||levelsOnly)continue;// ghost.js is compared exactly below
  const name=vf===vipUpgrade?'upgrade.js':vf===vipGame?'game.js':vf.replace(SHARED,'').replace('src/vip-games/flip-dash/','');
  let v=fs.readFileSync(vf,'utf8'),pu=fs.existsSync(pf)?fs.readFileSync(pf,'utf8'):'';
  if(vf===vipUpgrade){v=withoutFactory(v);pu=withoutFactory(pu);}
@@ -105,19 +116,29 @@ for(const [vf] of pairs){if(!vf.endsWith('.js')||vf===vipGame)continue;const src
  if(fs.readFileSync('public/ghost.js','utf8')!==fs.readFileSync(vipGhost,'utf8').replaceAll(zh,'"BEST GHOST"').replace('function begin(){active=!window.FDVIP?.ghostOff?.();','function begin(){active=true;'))fail('VIP ghost.js draws the ghost differently from public/ghost.js');}
 // The factory must depend only on game state: no browser environment, clock or storage reads that a sandbox cannot see.
 // (The sandbox also traps every global and window read at run time; this catches reads behind branches it never takes.)
-{const f=factoryOf(vipUpSrc).replace(/"(?:[^"\\]|\\.)*"/g,'""').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ').replace(/([{,]\s*)[\w$]+\s*:/g,'$1_k:');// strings, comments and object keys aside
+// The same rules apply to the levels factory, with its own reviewed window and name lists (LEVELS_WINDOW, LEVELS_NAMES
+// in scripts/check-flip-dash-vip-levels-art.mjs); the names it uses that are not reviewed yet are printed in one line.
+const levelsMod=await import('./check-flip-dash-vip-levels-art.mjs');
+function staticRules(src,label,windowOk,typeofOk,namesOk,unknown){
+ const f=src.replace(/"(?:[^"\\]|\\.)*"/g,'""').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ').replace(/([{,]\s*)[\w$]+\s*:/g,'$1_k:');// strings, comments and object keys aside
  const m=f.match(/(?<![.\w$])(document|navigator|location|matchMedia|performance|localStorage|sessionStorage|Date|innerWidth|innerHeight|outerWidth|screen|devicePixelRatio|globalThis|self|top|parent|frames|eval|Function|import|setInterval|requestAnimationFrame|getComputedStyle)\b/);
- if(m)fail('VIP Flip Dash factory reads '+m[1]+', which the sandbox cannot cover');
- for(const w of f.matchAll(/(?<![.\w$])window\b\s*(\.\s*([\w$]+)|.)/g))if(!['mwMiniStats','addEventListener','mwFlipRun','__flipDash','FDVIP'].includes(w[2]))fail('VIP Flip Dash factory uses window'+(w[2]?'.'+w[2]:' directly'));
- for(const w of f.matchAll(/\btypeof\s+([\w$]+)/g))if(w[1]!=='portrait')fail('VIP Flip Dash factory tests typeof '+w[1]);}
-// Every name (identifier or property) in the VIP factory is one the public factory uses or one of the reviewed #304
-// names below. A new name (constructor, this, Intl, a new canvas property ...) fails until it is reviewed here.
+ if(m)fail('VIP Flip Dash '+label+' reads '+m[1]+', which the sandbox cannot cover');
+ for(const w of f.matchAll(/(?<![.\w$])window\b\s*(\.\s*([\w$]+)|.)/g))if(!windowOk.includes(w[2])){if(unknown&&w[2])unknown.add('window.'+w[2]);else fail('VIP Flip Dash '+label+' uses window'+(w[2]?'.'+w[2]:' directly'));}
+ for(const w of f.matchAll(/\btypeof\s+([\w$]+)/g))if(!typeofOk.includes(w[1]))fail('VIP Flip Dash '+label+' tests typeof '+w[1]);
+ // Every name (identifier or property) is one the public factory uses or a reviewed one. A new name (constructor,
+ // this, Intl, a new canvas property ...) fails until it is reviewed.
+ const toks=s=>new Set(s.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ').replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g,'""').match(/[A-Za-z_$][\w$]*/g));
+ const pub=toks(factoryOf(pubUpSrc));
+ for(const x of toks(src))if(!pub.has(x)&&!namesOk.has(x)){if(unknown)unknown.add(x);else fail('VIP Flip Dash factory uses the name '+x+', which neither public nor the reviewed #304 code uses');}
+ if(src.includes('`'))fail('VIP Flip Dash '+label+' uses a template literal');}
+// Names in the classic VIP factory beyond public: the reviewed #304 names below.
 // Dash (gameplay upgrade 1): dash dashT gain charge round dashRate dashNow dashes smash smashes dashing dx dy ds toFixed dashKnown.
 const VIP_NAMES='HX startSec played blocksView dash dashT gain charge round dashRate dashNow dashes smash smashes dashing dx dy ds toFixed dashKnown hub FDVIP emit data mods warnT laserWarn startSector startShield steadyChain streak laserView map pickups CHAIN_MAX ENTRY FIRE L LANE MIN_GAP Object P PX ROMAN SECTORS SECTOR_LEN SH STEP SW TAU TUTORIAL WARN WEIGHTS __flipDash a addEventListener arc assign at b banner before beginPath blocks bonus broken by cause chain cn cnName color continue cursor cx cy d dead die done double e else en enName end entries events extra f1 f2 fire firing flipAt frac fromSide gap gapOf genSector get globalAlpha grow hint hit hx hy info_ invuln kind l language laser laserHints lasers last left life lineWidth m maxMult missed mult mwFlipRun mx my n name near null over pattern pick pop pops pts pyS r reduce restore risk run running s save seconds sector sectorInfo sectorOf setTimeout shield shields sin single size soaked some splice state status stay stroke strokeStyle sx t tag text top useShield values w warn while xx yy z zig';
-{const toks=s=>new Set(s.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ').replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g,'""').match(/[A-Za-z_$][\w$]*/g));
- const pub=toks(factoryOf(pubUpSrc)),ok=new Set(VIP_NAMES.split(' '));
- for(const x of toks(factoryOf(vipUpSrc)))if(!pub.has(x)&&!ok.has(x))fail('VIP Flip Dash factory uses the name '+x+', which neither public nor the reviewed #304 code uses');
- if(factoryOf(vipUpSrc).includes('`'))fail('VIP Flip Dash factory uses a template literal');}
+staticRules(factoryOf(vipUpSrc),'factory',['mwMiniStats','addEventListener','mwFlipRun','__flipDash','FDVIP'],['portrait'],new Set(VIP_NAMES.split(' ')),null);
+const levelsSrc=levelsFactoryOf(vipUpSrc),levelsUnknown=new Set();
+// The levels factory may use the public names, the reviewed classic names and its own reviewed list.
+if(levelsSrc)staticRules(levelsSrc,'levels factory',levelsMod.LEVELS_WINDOW,['portrait'],new Set([...VIP_NAMES.split(' '),...levelsMod.LEVELS_NAMES.split(/\s+/).filter(Boolean)]),levelsUnknown);
+if(levelsUnknown.size)fail('VIP Flip Dash levels factory uses '+levelsUnknown.size+' names neither public nor reviewed (review, then add to LEVELS_NAMES / LEVELS_WINDOW): '+[...levelsUnknown].sort().join(' '));
 if(vipUpSrc.includes('#ffffff14'))fail('VIP still draws the moving #ffffff14 star field');
 
 // 2. Record what each draw() does, with the canvas state each call is drawn under.
@@ -145,22 +166,25 @@ const restoreHost=()=>{for(const [k,d] of hostSaved){if(d)Object.defineProperty(
 // function (body starts on line 3; the first factory line is offset by the wrapper prefix).
 const drawSites=new Set();
 const WRAP='with(__scope){return (function(){"use strict";';
-function staticDrawSites(file){
- const f=factoryOf(fs.readFileSync(file,'utf8')).replace(/\/\/[^\n]*/g,m=>' '.repeat(m.length));
- const d=f.indexOf('draw(){');const sites=[];if(d<0)return sites;
+// The levels factory is scanned whole (src given, whole=true): a drawing call anywhere in it must run in some frame.
+function staticDrawSites(file,src=factoryOf(fs.readFileSync(file,'utf8')),whole=false){
+ const f=src.replace(/\/\/[^\n]*/g,m=>' '.repeat(m.length));
+ const d=whole?0:f.indexOf('draw(){');const sites=[];if(d<0)return sites;
  const pos=i=>{const before=f.slice(0,i),line=before.split('\n').length,col=i-before.lastIndexOf('\n');return (line+2)+':'+(line===1?col+WRAP.length:col);};
  for(const m of f.slice(d).matchAll(/(?<![\w$.])(bg|glow|box|circ|txt|line)\s*\(|(?<![\w$.])c\s*\.\s*(\w+)\s*\(/g)){
   const i=d+m.index,at=m[1]?i:i+m[0].indexOf(m[2]);const name=m[1]||'c.'+m[2];
   if(m[2]&&/^(createLinearGradient|createRadialGradient|setLineDash|getLineDash|measureText)$/.test(m[2]))continue;
   const before=f.slice(0,i),line=before.split('\n').length;sites.push({name,line,key:pos(at),alt:pos(i)});}
  return sites;}
-function makeGame(file,portrait,lang,reduce,running=true){
- const log=[],fx=[];let rec=false,stack=[];const seen=envSeen[file]||(envSeen[file]=new Set());
+// opt (levels pass only): {name, src, cover, windowOk, envKey, win, ctx, level, finishStops}: another factory in the same
+// sandbox, with its own coverage set, window list and extra globals; finishStops makes finish() set running=false.
+function makeGame(file,portrait,lang,reduce,running=true,opt=null){
+ const log=[],fx=[];let rec=false,stack=[];const envKey=opt?.envKey||file,seen=envSeen[envKey]||(envSeen[envKey]=new Set()),winOk=opt?.windowOk?new Set(opt.windowOk):WINDOW_OK;
  let st={alpha:1,dash:'',m:[1,0,0,1,0,0],props:{}};
  const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
  const stateKey=()=>{const o=[];if(st.m.some((v,i)=>Math.abs(v-[1,0,0,1,0,0][i])>1e-9))o.push('m='+st.m.map(v=>+v.toFixed(4)));
   for(const [k,v] of Object.entries(st.props))if(v!==CANVAS_DEFAULTS[k])o.push(k+'='+String(v));return o.join(';');};
- const cover=file===vipUpgrade?drawSites:null;
+ const cover=opt?opt.cover:file===vipUpgrade?drawSites:null;
  const put=(fn,args)=>{if(!rec)return;log.push({fn,args:[...args],alpha:+st.alpha.toFixed(4),dash:st.dash,state:stateKey()});
   // Coverage: which drawing call in the VIP draw() made this call (frame 2 of the stack: put <- helper/method <- site).
   if(cover){const lim=Error.stackTraceLimit;Error.stackTraceLimit=4;const e=new Error();Error.stackTraceLimit=lim;
@@ -183,24 +207,24 @@ function makeGame(file,portrait,lang,reduce,running=true){
     if(/Text$/.test(k))s.push('font='+per.font,'align='+per.textAlign+'/'+per.textBaseline);put('c.'+k,[...a,...s]);};},
   set(_,k,v){if(k==='globalAlpha')st.alpha=v;else if(PER_CALL.has(k))per[k]=v;else st.props[k]=v;return true;}});
  const helpers={};for(const h of ['bg','glow','box','circ','txt','line'])helpers[h]=(...a)=>put(h,a);
- const winStore={mwMiniStats:null,addEventListener(){},mwFlipRun:null};
- const window=new Proxy(winStore,{get(o,k){if(typeof k==='string'&&!WINDOW_OK.has(k))seen.add('window.'+k);return o[k];},
-  set(o,k,v){if(!WINDOW_OK.has(k))seen.add('window.'+String(k)+'=');o[k]=v;return true;},has(o,k){seen.add('"'+String(k)+'" in window');return k in o;}});
+ const winStore={mwMiniStats:null,addEventListener(){},mwFlipRun:null,...(opt?.win||{})};
+ const window=new Proxy(winStore,{get(o,k){if(typeof k==='string'&&!winOk.has(k))seen.add('window.'+k);return o[k];},
+  set(o,k,v){if(!winOk.has(k))seen.add('window.'+String(k)+'=');o[k]=v;return true;},has(o,k){seen.add('"'+String(k)+'" in window');return k in o;}});
  const ctx={G:{},window,seed:'art-check',seeded:s=>{let x=0;for(const ch of s)x=(x*31+ch.charCodeAt(0))>>>0;return()=>((x=(x*1664525+1013904223)>>>0)/4294967296);},
   language:()=>lang,info(){},add(){},tone(){},vibrate(){},event(){},setTimeout(){},
   // Effects (the shared burst()/winEffect() particles, flash and shake) are recorded so each can be tied to its cause.
-  burst(x,y,col,n){fx.push(['burst',x,y,col,n]);},winEffect(x,y){fx.push(['winEffect',x,y]);},finish(){fx.push(['finish']);},
-  shake:0,flash:0,combo:0,running,reduce,TAU:Math.PI*2,portrait,c,...helpers};
+  burst(x,y,col,n){fx.push(['burst',x,y,col,n]);},winEffect(x,y){fx.push(['winEffect',x,y]);},finish(...a){fx.push(opt?['finish',...a]:['finish']);if(opt?.finishStops)ctx.running=false;},
+  shake:0,flash:0,combo:0,running,reduce,TAU:Math.PI*2,portrait,c,...helpers,...(opt?.ctx||{})};
  // Free identifiers resolve through this scope: known names come from ctx, plain JS built-ins pass, anything else
  // (document, globalThis, Date, performance, ...) is recorded as an unexpected read and is undefined.
  const scope=new Proxy(ctx,{has(o,k){return typeof k==='string';},
   get(o,k){if(k===Symbol.unscopables)return undefined;if(k in o)return o[k];if(BUILTINS.has(k))return globalThis[k];seen.add(String(k));return undefined;},
   set(o,k,v){if(!(k in o))seen.add(String(k)+'=');if(k==='flash'||k==='shake')fx.push([k,v]);o[k]=v;return true;}});
  // The factory body runs in strict mode, as in the browser (upgrade.js is "use strict"), inside the trapping scope.
- const raw=new Function('__scope','with(__scope){return (function(){"use strict";'+factoryOf(fs.readFileSync(file,'utf8'))+'return G["flip-dash"]();})();}');
- const inGame=fn=>(...a)=>{const prev=hostFile;hostFile=file;try{return fn(...a);}finally{hostFile=prev;}};
- const game0=inGame(()=>raw(scope))(),game={};for(const k of ['init','tick','draw','down'])game[k]=inGame(game0[k].bind(game0));
- game.init();
+ const raw=new Function('__scope',WRAP+(opt?opt.src:factoryOf(fs.readFileSync(file,'utf8')))+'return G['+JSON.stringify(opt?opt.name:'flip-dash')+']();})();}');
+ const inGame=fn=>(...a)=>{const prev=hostFile;hostFile=envKey;try{return fn(...a);}finally{hostFile=prev;}};
+ const game0=inGame(()=>raw(scope))(),game={};for(const k of ['init','tick','draw','down','key'])if(game0[k])game[k]=inGame(game0[k].bind(game0));
+ game.init(opt?.level);
  // flash and shake decay in the browser (fxTick); here they are cleared before each tick so every write is seen as set.
  const tick=game.tick;game.tick=dt=>{ctx.flash=0;ctx.shake=0;return tick(dt);};
  return {game,fx,ctx,win:winStore,frame(){log.length=0;rec=true;try{game.draw();}finally{rec=false;}return log.slice();}};
@@ -290,7 +314,7 @@ const templates={},summary={frames:0,groups:{},lanes:{},known:new Set(),fx:{}};
 // never holds), so smashing, laser phasing and the dash text and effects are drawn and counted too.
 const RUNS=lang=>[[false,true,130,9],[true,true,130,9],[false,false,12,9],...(lang==='en'?[[false,true,40,1],[false,true,600,97]]:[]),[false,true,130,3,true]];
 try{
-for(const P of [false,true])for(const lang of ['en','zh'])for(const [reduce,running,secs,every,dashing] of RUNS(lang)){
+if(!levelsOnly)for(const P of [false,true])for(const lang of ['en','zh'])for(const [reduce,running,secs,every,dashing] of RUNS(lang)){
  const pub=makeGame('public/upgrade.js',P,lang,reduce,running),vip=makeGame(vipUpgrade,P,lang,reduce,running);const tag=(P?'portrait':'landscape')+'/'+lang+(reduce?'/reduced-motion':'')+(running?'':'/not-running')+(every===1?'/every-tick':secs>130?'/long':'')+(dashing?'/dash':'');
  let t=0,flip=0,prevPick=new Set(),prevT=-1,prevDeaths=0;const popRun=new Map();const dt=1/60;
  while(t<secs){
@@ -392,19 +416,29 @@ for(const P of [false,true])for(const lang of ['en','zh'])for(const [reduce,runn
 }
 
 }catch(e){fail('the sandbox run threw (VIP code the sandbox cannot run is not checked): '+String(e&&e.message).slice(0,160));}
+// The levels factory: its own sandbox pass (scripts/check-flip-dash-vip-levels-art.mjs); skipped with a note without it.
+let levelsOut=null;
+if(levelsSrc)try{levelsOut=levelsMod.runLevelsPass({fail,makeGame,staticDrawSites,T,rel,key,boxOf,near,file:vipUpgrade,levelsSrc,levelsFile:vipLevels,
+ outsideSrc:withoutFactory(vipUpSrc),pubUpSrc,pubGameSrc});}
+ catch(e){fail('the levels sandbox run threw (VIP code the sandbox cannot run is not checked): '+String(e&&e.message).slice(0,160)+(/read.only|not extensible|frozen/i.test(String(e&&e.message))?' (the engine changes FD_LEVELS, so a retry would see a changed level)':''));}
+{const pubSeen=envSeen['public/upgrade.js']||new Set();for(const k of envSeen.levels||[])if(!pubSeen.has(k))fail('VIP Flip Dash levels factory reads '+k+' at run time, which the sandbox does not provide');}
+if(levelsOut?.unknownStyles.size)fail('levels text styles to review (add to LEVELS_TEXT_STYLES if right): '+[...levelsOut.unknownStyles].sort().join(' '));
 restoreHost();
-{const sites=staticDrawSites(vipUpgrade),missed=sites.filter(x=>!drawSites.has(x.key)&&!drawSites.has(x.alt));
+if(!levelsOnly){const sites=staticDrawSites(vipUpgrade),missed=sites.filter(x=>!drawSites.has(x.key)&&!drawSites.has(x.alt));
  summary.drawSites=sites.length;
  if(!sites.length||missed.length===sites.length)fail('draw coverage could not map any drawing call site (checker bug)');
  else for(const x of missed)fail('VIP draw() has a drawing call that no sandbox frame ever ran: '+x.name+' at factory line '+x.line+' (a piece gated on an unreached state is not checked)');}
 // Global and window reads: the VIP factory may read only what the public factory reads (the sandbox provides those).
 {const pubSeen=envSeen['public/upgrade.js']||new Set();for(const k of envSeen[vipUpgrade]||[])if(!pubSeen.has(k))fail('VIP Flip Dash factory reads '+k+' at run time, which the sandbox does not provide');
  if(process.env.FD_ENV_DEBUG)console.log('env reads public',[...pubSeen],'vip',[...(envSeen[vipUpgrade]||[])]);}
+if(problems.size&&levelsOut)console.error(levelsOut.lines.join('\n'));
 if(problems.size){const all=[...problems.values()],kinds=new Map();
  // Summary by kind (numbers, run tags and quoted details removed), then the first 60 classes in full.
  for(const p of all){const k=p.first.replace(/^(landscape|portrait)\/\w+(\/[\w-]+)*\s*/,'').replace(/ t=[0-9.]+/,'').replace(/:\s.*$/,'').replace(/-?\d+(\.\d+)?/g,'N');kinds.set(k,(kinds.get(k)||0)+p.n);}
  console.error('FLIP DASH VIP ORIGINAL ART: FAIL ('+problems.size+' classes)\n By kind:\n'+[...kinds].sort((a,b)=>b[1]-a[1]).map(([k,n])=>'  '+n+'x '+k).join('\n')+
   '\n First '+Math.min(60,all.length)+' classes:\n - '+all.slice(0,60).map(p=>p.first+'  [x'+p.n+']').join('\n - ')+(all.length>60?'\n ... and '+(all.length-60)+' more classes':''));process.exit(1);}
+const levelsNote=levelsSrc?levelsOut.lines.join('\n'):'Levels pass skipped: '+vipUpgrade+' has no G["flip-dash-levels"] factory yet (nothing to check; the classic checks above ran in full).';
+if(levelsOnly){console.log('Flip Dash VIP original art (--levels-only: outside compare and classic runs skipped): PASS.\n'+levelsNote);process.exit(0);}
 console.log('Flip Dash VIP original art: PASS. '+summary.frames+' frames compared (landscape+portrait, en+zh; normal and reduced motion 0-130 s, every tick 0-40 s, sparse to 600 s, not-running 0-12 s, dashing whenever the meter is full 0-130 s).');
 console.log('  Draw coverage: all '+summary.drawSites+' drawing call sites written in the VIP draw() ran in at least one sandbox frame ('+drawSites.size+' distinct sites hit).');
 console.log('  Byte-identical: helpers bg/glow/box/circ/txt/line, effects burst/fxTick/fxDraw/winEffect, ghost.js (zh label aside). Outside the factory only the '+Object.values(PINNED).join(' ').split(' ').length+' reviewed VIP-only statements, none drawing; drawing statements equal in order.');
@@ -415,3 +449,4 @@ console.log('  VIP-only drawing found, all in the known #304 gameplay/UI set: '+
 console.log('  Shield invulnerability shown by the held-shield ring in all '+(summary.invulnFrames||0)+' sampled frames inside it; status-line streak equals the VIP multiplier.');
 console.log('  Dash runs: '+(summary.dash||[]).join(', ')+'; no other run dashed.');
 console.log('  Public calls after the objects (status line, start hint) drawn by the VIP as well; effects tied to their causes, e.g. '+summary.fx['landscape/en VIP']+'.');
+console.log(levelsNote);
