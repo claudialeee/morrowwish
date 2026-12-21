@@ -20,8 +20,10 @@ var LongWayStrollApi = (function () {
   var MAX_DT = 250, CHUNK = 1;
   // Savour ring length = stay x SAVOUR_MUL + SAVOUR_PAD game minutes; once started, the ring keeps filling past
   // the moment's window. Balance (lw-stroll-test bot, 30 days x 3 seeds): the bare stay gave 12 savours a day.
-  var SAVOUR_MUL = 1, SAVOUR_PAD = 55; // stay + 55 gives about 6.3 a day; a 40-min stay rings for 95 min (32 s, or 5 s gazing)
-  var COMBO_GAP = 120, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
+  // Q1 audit: rings were 95 game min (32 s standing). Now stay + 20: a usual 40-min stay rings for 60 min (about 20 s standing, 3 s gazing).
+  var SAVOUR_MUL = 1, SAVOUR_PAD = 20;
+  // Combo: the next savour must START within COMBO_GAP game minutes of the last catch (walking time, not ring time).
+  var COMBO_GAP = 60, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
   var CUE_LEAD = 60, CUE_LEAD_Y = 120, CUE_FADE = 0.2, CUE_MIN = 0.2, CUE_Y_BOOST = 0.2;
   // A cue counts as seen-but-skipped only if you came within SEEN_R tiles while it was live; tomorrow keeps the nearest TOMORROW_MAX.
   var SEEN_R = 2, SIGHT_R = 7, TOMORROW_MAX = 3;
@@ -266,7 +268,7 @@ var LongWayStrollApi = (function () {
     var S = {
       dayIndex: P.dayIndex, ctx: ctx, t: wake, pos: { x: mc.home.x, y: mc.home.y }, dir: null, path: [],
       stepLeft: 0, step: null, gazing: false, savour: null, caught: [], combo: 0, bestCombo: 0, points: 0,
-      lastCatchT: null, seen: {}, invite: null, inviteDone: false, lanternHome: false, homeAt: null, ended: false,
+      lastCatchT: null, seen: {}, focus: null, focusAway: 0, lastDists: {}, invite: null, inviteDone: false, lanternHome: false, homeAt: null, ended: false,
       events: [],
       /* extra fields */
       wake: wake, tempGear: temp, favoursToday: kinds, firsts: [], senses: {}, lost: {}, met: [], shown: {},
@@ -306,6 +308,7 @@ var LongWayStrollApi = (function () {
     if (!p) return { ok: false, reason: T('No way there from here yet.', '从这里还走不过去。') };
     S.path = p.map(function (s) { return { x: s.x, y: s.y }; });
     S.dir = null; S.blockedKey = null;
+    focusAt(S, P, x, y);
     return { ok: true, steps: p.length };
   }
 
@@ -363,13 +366,15 @@ var LongWayStrollApi = (function () {
   }
 
   /* ---------- savouring, meeting, invitation ---------- */
+  // Home moments are a coming-home reward: they need one savour out in town first (a day spent gazing at home scores 0).
+  function homeLocked(S, m) { return m.place === 'home' && !(S.caught && S.caught.length); }
   function liveAt(S, P, placeId) {
     var list = momc().byPlace[placeId];
     if (!list) return null;
     var Mo = MO(), view = progressView(S, P), best = null, bestEnd = Infinity;
     for (var i = 0; i < list.length; i++) {
       var m = list[i];
-      if (has(S.caught, m.id) || S.lost[m.id]) continue;
+      if (has(S.caught, m.id) || S.lost[m.id] || homeLocked(S, m)) continue;
       var av = Mo.available(m, S.ctx, S.t, view, S.caught);
       if (!av || !av.ok) continue;
       var ws = Mo.windows(m, S.ctx), end = Infinity;
@@ -381,7 +386,9 @@ var LongWayStrollApi = (function () {
   function needOf(m) { return Math.round((m.stay || 10) * SAVOUR_MUL + SAVOUR_PAD); }
   function catchMoment(S, P, m, out) {
     var first = P.moments[m.id] == null;
-    S.combo = (S.lastCatchT != null && S.t - S.lastCatchT <= COMBO_GAP) ? S.combo + 1 : 1;
+    var startT = S.savour && S.savour.startT != null ? S.savour.startT : S.t;
+    S.combo = (S.lastCatchT != null && startT - S.lastCatchT <= COMBO_GAP) ? S.combo + 1 : 1;
+    if (S.focus === m.id) { S.focus = null; S.focusAway = 0; }
     if (S.combo > S.bestCombo) S.bestCombo = S.combo;
     var newSense = !S.senses[m.sense];
     var pts = PTS_BASE * S.combo + (newSense ? PTS_NEW_SENSE : 0);
@@ -487,7 +494,7 @@ var LongWayStrollApi = (function () {
         }
         if (!S.savour) {
           var live = liveAt(S, P, place.id);
-          if (live) { S.savour = { id: live.id, got: 0, need: needOf(live) }; emit(S, out, { kind: 'savourStart', id: live.id, need: S.savour.need }); }
+          if (live) { S.savour = { id: live.id, got: 0, need: needOf(live), startT: S.t }; emit(S, out, { kind: 'savourStart', id: live.id, need: S.savour.need }); }
         }
         meetAt(S, P, place.id, out);
       }
@@ -513,6 +520,7 @@ var LongWayStrollApi = (function () {
     S.inviteGot = 0;
     S.gazing = false;
     S.step = { x: tgt.x, y: tgt.y, cost: cost };
+    S.lastDists = cueDists(S, P);
     S.stepLeft = cost;
     return true;
   }
@@ -521,8 +529,35 @@ var LongWayStrollApi = (function () {
     S.pos = { x: st.x, y: st.y }; S.step = null; S.stepLeft = 0;
     P.fog = MP().reveal(mapc().map, P.fog, st.x, st.y, 1);
     emit(S, out, { kind: 'step', x: st.x, y: st.y });
+    updateFocus(S, P, out);
     var h = mapc().home;
     if (st.x === h.x && st.y === h.y) arriveHome(S, P, out);
+  }
+  // Q1 audit: commit to a cue. Once a step brings you closer to a cue, it stays the focus (first in cues(), shown in the
+  // cue line) until you savour it, it fades out, or you walk away from it for FOCUS_AWAY steps in a row.
+  var FOCUS_AWAY = 3;
+  function cueDists(S, P) { var d = {}; cues(S, P).forEach(function (c) { d[c.id] = c.dist; }); return d; }
+  function updateFocus(S, P, out) {
+    var list = cues(S, P), byId = {}, prev = S.lastDists || {};
+    list.forEach(function (c) { byId[c.id] = c; });
+    var f = S.focus ? byId[S.focus] : null;
+    if (S.focus && (!f || f.catchable === false)) { S.focus = null; S.focusAway = 0; f = null; }
+    if (f && prev[f.id] != null) {
+      if (f.dist > prev[f.id]) S.focusAway = (S.focusAway || 0) + 1; else if (f.dist < prev[f.id]) S.focusAway = 0;
+      if (S.focusAway >= FOCUS_AWAY) { S.focus = null; S.focusAway = 0; f = null; }
+    }
+    if (!S.focus) {
+      var best = null;
+      list.forEach(function (c) {
+        if (c.catchable === false || prev[c.id] == null || !(c.dist < prev[c.id])) return;
+        if (!best || c.strength > best.strength || (c.strength === best.strength && c.dist < best.dist)) best = c;
+      });
+      if (best) { S.focus = best.id; S.focusAway = 0; emit(S, out, { kind: 'focus', id: best.id, sense: best.sense }); }
+    }
+  }
+  function focusAt(S, P, x, y) {
+    var at = cues(S, P).filter(function (c) { return c.x === x && c.y === y && c.catchable !== false; });
+    if (at.length) { S.focus = at[0].id; S.focusAway = 0; }
   }
   function cueScan(S, P, out) {
     var list = cues(S, P);
@@ -583,6 +618,19 @@ var LongWayStrollApi = (function () {
     var h = SENSE_HINT[m.sense] || SENSE_HINT.quiet, pn = placeNameT(m.place);
     return T(h.en.replace('{p}', pn.en), h.zh.replace('{p}', pn.zh));
   }
+  // Q1 audit: cue arrows and tile counts follow the walkable path (first step and step count), not the straight line.
+  var PATHC = {}, PATHC_N = 0;
+  function pathInfo(S, P, to) {
+    var here = S.pos;
+    var key = [here.x, here.y, to.x, to.y, zonesToday(S, P).join(), gearNow(S, P).join(), (P.revealed || []).length,
+      S.t >= S.ctx.sunset ? 1 : 0, MO().weatherAt(S.ctx, S.t)].join('|');
+    if (Object.prototype.hasOwnProperty.call(PATHC, key)) return PATHC[key];
+    var p = MP().path(mapc().map, here, to, mapCtx(S, P));
+    var r = p ? { len: p.length, first: p.length ? { x: p[0].x, y: p[0].y } : null } : null;
+    if (++PATHC_N > 2000) { PATHC = {}; PATHC_N = 0; }
+    PATHC[key] = r;
+    return r;
+  }
   function cues(S, P) {
     var Mo = MO(), mm = momc(), zones = zonesToday(S, P), view = progressView(S, P), out = [], t = S.t;
     var here = S.pos, yest = P.yesterday || [];
@@ -603,12 +651,14 @@ var LongWayStrollApi = (function () {
       s = Math.max(0, Math.min(1, s));
       var known = P.moments[m.id] != null || isY;
       var c = { id: m.id, place: m.place, x: pl.x, y: pl.y, sense: m.sense, phase: phase, strength: Math.round(s * 1000) / 1000,
-        dir: compass(here, pl), dist: manhattan(here, pl), hint: cueHint(m), known: known, yesterday: isY,
-        from: w[0], to: w[1], need: needOf(m), catchable: Mo.waitTime(m, S.ctx, t, view, S.caught) >= 0 };
+        dir: null, dist: 0, hint: cueHint(m), known: known, yesterday: isY, focus: S.focus === m.id,
+        from: w[0], to: w[1], need: needOf(m), catchable: !homeLocked(S, m) && Mo.waitTime(m, S.ctx, t, view, S.caught) >= 0 };
+      var pi = (here.x === pl.x && here.y === pl.y) ? { len: 0, first: null } : pathInfo(S, P, pl);
+      c.reachable = !!pi; c.dist = pi ? pi.len : manhattan(here, pl); c.dir = pi && pi.first ? compass(here, pi.first) : compass(here, pl);
       if (known) { c.name = clone(m.name); c.icon = m.icon; }
       out.push(c);
     }
-    out.sort(function (a, b) { return b.strength - a.strength || a.dist - b.dist || (a.id < b.id ? -1 : 1); });
+    out.sort(function (a, b) { return (b.focus ? 1 : 0) - (a.focus ? 1 : 0) || b.strength - a.strength || a.dist - b.dist || (a.id < b.id ? -1 : 1); });
     return out;
   }
   var TRAIL = {}, TRAIL_N = 0;
@@ -701,7 +751,7 @@ var LongWayStrollApi = (function () {
   return {
     REAL_MS_PER_MIN: REAL_MS_PER_MIN, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
     SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, INVITE_STAY: INVITE_STAY,
-    SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
+    FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
     newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick,
     cues: cues, trail: trail, endDay: endDay, openZones: openZones, fmt: fmt,
     placeAt: placeAt, isHome: isHome, canEnd: canEnd, view: view,

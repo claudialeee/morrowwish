@@ -108,7 +108,7 @@ var LongWayMomentsApi = (function () {
       "Sticky fingers, still warm from the tray.", "手指黏黏的，还带着烤盘的温度。", { weekday: [6] }),
     mo("sunrise_bay", "sight", "cliff", 320, 390, "🌅", "Sunrise over the bay", "海湾日出",
       "The sea turns gold, one wave at a time.", "海面一浪一浪地变成金色。", { weather: CLEAR }),
-    mo("lean_on_wind", "quiet", "cliff", 540, 1080, "🌬️", "Leaning on the wind", "倚风而立",
+    mo("lean_on_wind", "quiet", "cliff", 840, 1020, "🌬️", "Leaning on the wind", "倚风而立",
       "You lean forward and the wind holds you up.", "你往前倾，风稳稳地托住你。", { weather: ["wind"], stay: 20 }),
     mo("puffins", "sight", "cliff", 420, 600, "🐧", "Puffins on the ledge", "崖边的海鹦",
       "Orange beaks, very serious faces.", "橙色的嘴，一本正经的脸。", { rare: { every: 3, offset: 0 } }),
@@ -142,7 +142,7 @@ var LongWayMomentsApi = (function () {
       "Strangers throw petals. So do you.", "陌生人撒着花瓣，你也撒了一把。", { rare: { every: 3, offset: 2 } }),
     mo("first_cup", "taste", "cafe", 420, 540, "☕", "The first cup", "第一杯咖啡",
       "No hurry. The cup is still too hot.", "不急，杯子还烫着呢。"),
-    mo("cafe_rain", "quiet", "cafe", 600, 1080, "🌧️", "Rain on the café window", "雨打咖啡窗",
+    mo("cafe_rain", "quiet", "cafe", 600, 780, "🌧️", "Rain on the café window", "雨打咖啡窗",
       "You watch the drops race. Nobody wins.", "看雨滴赛跑，没有谁赢。", { weather: ["rain"], stay: 30 }),
     mo("cafe_piano", "sound", "cafe", 960, 1080, "🎹", "Someone at the café piano", "咖啡馆琴声",
       "A song you almost remember.", "一首你差点想起来的歌。", { weekday: [3, 6] }),
@@ -188,7 +188,7 @@ var LongWayMomentsApi = (function () {
       "It leaves without you. That's fine.", "它没等你就开走了。没关系。"),
     mo("supper_step", "taste", "home", 1080, 1200, "🍲", "Supper on the step", "门口吃晚饭",
       "Soup, a spoon, and the street going quiet.", "一碗汤，一把勺，街上慢慢安静。", { stay: 20 }),
-    mo("rain_roof", "sound", "home", 300, 1260, "☔", "Rain on the roof", "雨打屋顶",
+    mo("rain_roof", "sound", "home", 300, 420, "☔", "Rain on the roof", "雨打屋顶",
       "You stay in. The day can wait.", "你待在家里，这一天可以等。", { weather: ["rain"], stay: 30 }),
 
     /* ---------------- hills (16) ---------------- */
@@ -240,7 +240,7 @@ var LongWayMomentsApi = (function () {
     mo("reed_warbler", "sound", "reeds", 330, 480, "🐤", "Warblers in the reeds", "苇莺清唱",
       "Big songs, then a flight upstream along a dry reed path.", "唱完就往上游飞，飞过一条干爽的芦苇小道。",
       { grants: { reveal: "heronpool" } }),
-    mo("reeds_whisper", "sound", "reeds", 540, 1080, "🎐", "Reeds whispering", "芦苇沙沙",
+    mo("reeds_whisper", "sound", "reeds", 900, 1080, "🎐", "Reeds whispering", "芦苇沙沙",
       "The wind combs the reeds. They hush.", "风梳过芦苇，它们轻声说嘘。", { weather: ["wind"] }),
     mo("reed_path", "people", "oldbridge", 600, 780, "👦", "A boy shows the reed gap", "男孩指的近路",
       "Through the reeds to the cove: stones, not mud.", "穿过芦苇去小海湾：踩石头，别踩泥。", { grants: { reveal: "cove" } }),
@@ -281,7 +281,7 @@ var LongWayMomentsApi = (function () {
       "Two otters, one fish, a lot of splashing.", "两只水獭，一条鱼，好多水花。", { rare: { every: 4, offset: 2 } }),
 
     /* ---------------- islands (13) ---------------- */
-    mo("seals_asleep", "sight", "seal_rocks", 480, 1080, "🦭", "Seals asleep on the rocks", "晒太阳的海豹",
+    mo("seals_asleep", "sight", "seal_rocks", 660, 900, "🦭", "Seals asleep on the rocks", "晒太阳的海豹",
       "Fat, warm, and snoring.", "胖乎乎，暖洋洋，还打呼。", { tide: "low", weather: ["sun", "cloud"] }),
     mo("seal_song", "sound", "seal_rocks", 1020, 1170, "🎶", "Seals singing", "海豹唱歌",
       "A long, wobbly song across the water.", "一支长长的、颤颤的歌飘过海面。"),
@@ -307,7 +307,7 @@ var LongWayMomentsApi = (function () {
       "Town's light and the island's, nodding to each other.", "小镇的灯和岛上的灯，互相点头。", { needs: { gear: ["lantern"] } }),
     mo("chapel_bell", "sound", "isle_chapel", 705, 750, "🔔", "The chapel bell", "小教堂的钟",
       "Rung by hand, a little off-beat.", "手敲的钟，节拍有点乱。", { pad: 0 }),
-    mo("chapel_pew", "quiet", "isle_chapel", 600, 1080, "🕯️", "A pew to yourself", "独享一排长椅",
+    mo("chapel_pew", "quiet", "isle_chapel", 600, 780, "🕯️", "A pew to yourself", "独享一排长椅",
       "Cool stone, warm light, no one asks anything.", "石头凉，光很暖，没人问你什么。", { weather: ["rain", "fog", "cloud"], stay: 30 }),
     mo("choir", "sound", "isle_chapel", 1020, 1110, "🎼", "Choir practice", "唱诗班练习",
       "Six voices, one wrong note, all lovely.", "六个声音，一个跑调，都很好听。", { weekday: [3], rare: { every: 2, offset: 0 } })
