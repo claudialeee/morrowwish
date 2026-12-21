@@ -192,6 +192,17 @@ await check('Reload mid-fight keeps won verses and mercy: both are in the save a
  const B={vipDuels:{v:1,won:{},bells:{},resume:{'guardian:harbor':{i:2,parts:[{}],verses:'1>2>3'}},mercy:{'guardian:harbor#0':'x'}}};
  assert.equal(D.verseResume(B,'guardian:harbor',[1,2,3]),null);assert.equal(D.mercyFor(B,'guardian:harbor#0'),0);
 });
+await check('A Guardian Trial duel carries its rule to the engine (through StarbellVipTrials.duelRule).',async()=>{
+ const rule={window:.75,pace:1/.85,crackEvery:0,decoy:false,noMercy:false,label:['急铃','Swift Bells'],text:['急铃：x','Swift Bells: x']};
+ globalThis.StarbellVipTrials={duelRule:m=>m==='swift'?rule:null};
+ try{const S={},e=fakeEngine(),b=battleStub({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false,trial:'swift'},regionalCombat:{region:'harbor'},enemies:[{hp:9,maxhp:9,alive:true}]});
+  D.holdBattle(b);const plan=await D.runBattleDuel({battle:b},b,{getEngine:async()=>e,host:()=>null,State:{S,save(){}}});
+  assert.equal(plan.rule,rule);assert.equal(e.calls[0].rule,rule,'the engine gets the rule');
+  const story=D.planDuel(battleStub({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false},regionalCombat:{region:'harbor'},enemies:[{hp:9,maxhp:9,alive:true}]}),{});assert.equal(story.rule,undefined,'a story fight has no rule');
+ }finally{delete globalThis.StarbellVipTrials;}
+ const b2=battleStub({libraryEncounter:{region:'harbor',bossId:'harbor',cleared:false,trial:'swift'},regionalCombat:{region:'harbor'},enemies:[{hp:9,maxhp:9,alive:true}]});
+ assert.equal(D.planDuel(b2,{}).rule,undefined,'no trials module: plain tier 3, no crash');
+});
 await check('Engine is looked up at call time from window.StarbellRingBack first.',async()=>{
  const eng=fakeEngine();globalThis.StarbellRingBack=eng;assert.equal(await D.loadEngine(),eng);delete globalThis.StarbellRingBack;
  globalThis.StarbellBellTones={equipped:()=>['tide','root','gale']};assert.deepEqual(D.loadout(),['tide','root']);delete globalThis.StarbellBellTones;

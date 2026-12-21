@@ -351,6 +351,32 @@ check('Difficulty: a miss costs 6/6/9/12 by tier; a 80% player wins tier 1, a sl
  assert.ok(mw(3,.6,4)>=6,'tier 3 at 60% wins most tries once mercy hits the floor');
  assert.equal(mw(3,0,9),0,'idle never wins, even at full mercy');assert.equal(mw(1,0,9),0);
 });
+check('Trial rules: Swift tightens the judged windows by 25% and speeds the beat by 15%.',()=>{
+ assert.equal(R.judge(60),'perfect');assert.equal(R.judge(60,.75),'good','60 ms is no longer perfect');
+ assert.equal(R.judge(120),'good');assert.equal(R.judge(120,.75),'miss','120 ms is a miss under Swift Bells');
+ assert.equal(R.judge(50,.75),'perfect');assert.equal(R.judge(10,0),'perfect','a bad scale falls back to 1');
+ const plain=R.createDuel({tier:3,seed:5}),swift=R.createDuel({tier:3,seed:5,rule:{window:.75,pace:1/.85}});
+ assert.ok(Math.abs(R.beatMs(swift,2)*(1/.85)-R.beatMs(plain,2))<1e-6,'beat is 15% faster');
+ assert.equal(swift.rule.window,.75);assert.equal(plain.rule,R.NO_RULE);
+ // a late note is missed at the tighter window
+ const d=R.createDuel({tier:3,seed:9,now:0,rule:{window:.75,pace:1}});R.tick(d,1700);const p=d.phrase;const i=p.notes.findIndex(x=>x.kind==='note');
+ R.tick(d,R.beatTime(p,i)+120);assert.equal(p.results[i],'miss','unanswered note is missed past 112 ms');
+});
+check('Trial rules: Mimic puts a Fake in every phrase, Cracked a crack in every second phrase; no rule leaves phrases untouched.',()=>{
+ for(let seed=1;seed<=60;seed++){
+  const m=R.createDuel({tier:3,seed,rule:{decoy:true}}),c=R.createDuel({tier:3,seed,rule:{crackEvery:2}}),n=R.createDuel({tier:3,seed}),n2=R.createDuel({tier:3,seed,rule:null});
+  let t=0;for(let k=0;k<6;k++){R.tick(m,t+=1e6);R.tick(c,t);R.tick(n,t);R.tick(n2,t);
+   if(m.phrase)assert.ok(m.phrase.notes.some(x=>x.kind==='fake'),'mimic phrase '+m.phrase.index+' has a fake');
+   if(c.phrase&&c.phrase.index%2===1)assert.ok(c.phrase.notes.some(x=>x.kind==='crack'),'cracked phrase '+c.phrase.index+' has a crack');
+   if(n.phrase)assert.deepEqual(n.phrase.notes,n2.phrase.notes,'no rule: same phrases as before');
+   for(const d of [m,c])if(d.phrase)assert.notEqual(d.phrase.notes[0].kind==='fake'||d.phrase.notes[0].kind==='crack',true,'never the first beat');}
+ }
+});
+check('Trial rules: No Ally keeps mercy at zero; bad rule values are clamped.',()=>{
+ assert.equal(R.createDuel({tier:3,mercy:3,rule:{noMercy:true}}).mercy,0);assert.equal(R.createDuel({tier:3,mercy:3}).mercy,3);
+ const r=R.duelRule({window:5,pace:9,crackEvery:-2,decoy:1});assert.deepEqual({...r},{window:1,pace:1,crackEvery:0,decoy:true,noMercy:false});
+ assert.equal(R.duelRule('swift'),R.NO_RULE);
+});
 if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

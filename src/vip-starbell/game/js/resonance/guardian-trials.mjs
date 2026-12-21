@@ -12,10 +12,10 @@ const STORY_SCENE={harbor:"harbor:H-04",forest:"forest:R-04",forge:"forge:E-03",
 const NONE=Object.freeze({window:1,pace:1,crackEvery:0,decoy:false,noAlly:false});
 // fx.window scales the judged echo window (the 40 ms latency pad is kept); fx.pace speeds the gap between casts.
 export const MODIFIERS=Object.freeze({
- swift:{name:["急铃","Swift Bells"],rule:["回响窗口缩短 25%，出招间隔快 15%。","Echo window 25% shorter, casts come 15% faster."],notice:["急铃：回响窗口更短","Swift Bells: tighter echo window"],fx:Object.freeze({...NONE,window:.75,pace:1/.85})},
- cracked:{name:["裂铃合唱","Cracked Chorus"],rule:["每隔一次出招就是裂铃：不能回响，只能闪避。","Every second cast is a cracked bell: dodge it, no echo."],notice:["裂铃合唱：每两声一裂铃","Cracked Chorus: every 2nd bell cracks"],fx:Object.freeze({...NONE,crackEvery:2})},
- mimic:{name:["学舌合唱","Mimic Choir"],rule:["每次出招前都有一声「假铃」。别答，等真的那一声。","A Fake chime before every cast. Skip it, wait for the real one."],notice:["学舌合唱：每次都有假铃","Mimic Choir: a Fake chime every cast"],fx:Object.freeze({...NONE,decoy:true})},
- solo:{name:["独行","No Ally"],rule:["这一战叫不来地区伙伴支援，失手也没人替你挡。","No local ally support this fight, not even after a miss."],notice:["独行：本场没有伙伴支援","No Ally: no support call this fight"],fx:Object.freeze({...NONE,noAlly:true})}
+ swift:{name:["急铃","Swift Bells"],rule:["回响窗口缩短 25%，出招间隔快 15%。","Echo window 25% shorter, casts come 15% faster."],notice:["急铃：回响窗口更短","Swift Bells: tighter echo window"],duel:["判定窗口缩短 25%，节拍快 15%。","Timing window 25% tighter, the beat 15% faster."],fx:Object.freeze({...NONE,window:.75,pace:1/.85})},
+ cracked:{name:["裂铃合唱","Cracked Chorus"],rule:["每隔一次出招就是裂铃：不能回响，只能闪避。","Every second cast is a cracked bell: dodge it, no echo."],notice:["裂铃合唱：每两声一裂铃","Cracked Chorus: every 2nd bell cracks"],duel:["每隔一句就有一声裂音：别敲它。","Every second phrase has a Cracked note: don't ring it."],fx:Object.freeze({...NONE,crackEvery:2})},
+ mimic:{name:["学舌合唱","Mimic Choir"],rule:["每次出招前都有一声「假铃」。别答，等真的那一声。","A Fake chime before every cast. Skip it, wait for the real one."],notice:["学舌合唱：每次都有假铃","Mimic Choir: a Fake chime every cast"],duel:["每一句都有一声假音：别敲它。","Every phrase has a Fake note: don't ring it."],fx:Object.freeze({...NONE,decoy:true})},
+ solo:{name:["独行","No Ally"],rule:["这一战叫不来地区伙伴支援，失手也没人替你挡。","No local ally support this fight, not even after a miss."],notice:["独行：本场没有伙伴支援","No Ally: no support call this fight"],duel:["没人替你挡：再试时失误伤害也不会放轻。","Nobody softens it: misses stay at full damage on a retry."],fx:Object.freeze({...NONE,noAlly:true})}
 });
 export const MOD_IDS=Object.freeze(Object.keys(MODIFIERS));
 const tr=(zh,en)=>globalThis.MorrowwishI18n?.get?.()==="zh"?zh:en;
@@ -26,6 +26,11 @@ const dayNumber=d=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())
 export function dailyModifier(id,d=new Date()){const i=GUARDIANS.indexOf(id);return i<0?null:MOD_IDS[(dayNumber(d)+i*3)%MOD_IDS.length];}
 // The modifier in play for a battle (neutral outside trials). Read by regional-combat at its hook points.
 export const trialMod=b=>MODIFIERS[b?.libraryEncounter?.trial]?.fx||NONE;
+// Ring Back (回响对决, the default VIP fight) plays a Trial as a duel: the same rule, read for notes (ring-back opts.rule).
+const ringBack=()=>!!globalThis.document?.documentElement?.classList?.contains("sb-duel");
+export const ruleText=mod=>MODIFIERS[mod]?(ringBack()?MODIFIERS[mod].duel:MODIFIERS[mod].rule):["",""];
+export function duelRule(mod){const m=MODIFIERS[mod];if(!m)return null;const f=m.fx;
+ return Object.freeze({window:f.window,pace:f.pace,crackEvery:f.crackEvery,decoy:f.decoy,noMercy:f.noAlly,label:[...m.name],text:[m.name[0]+"："+m.duel[0],m.name[1]+": "+m.duel[1]]});}
 export const trialCracked=(b,cycle,base)=>{const n=trialMod(b).crackEvery;return n?cycle%n===n-1:base;};
 export const trialDecoy=(b,base)=>trialMod(b).decoy||base;
 export function trialState(S=globalThis.State?.S){
@@ -138,7 +143,7 @@ export function renderTrials(host,{node,button,stat,tr:t=tr,refresh}){
   const today=dailyModifier(id),row=node("section","rb-dex-entry rb-trial");row.dataset.trial=id;
   row.append(node("strong","",t(...GUARDIAN_NAMES[id])));
   const best=trialBest(S,id,today);
-  const line=node("p","",t("今日规则 · "+MODIFIERS[today].name[0]+"："+MODIFIERS[today].rule[0],"Today's rule · "+MODIFIERS[today].name[1]+": "+MODIFIERS[today].rule[1]));
+  const line=node("p","",t("今日规则 · "+MODIFIERS[today].name[0]+"："+ruleText(today)[0],"Today's rule · "+MODIFIERS[today].name[1]+": "+ruleText(today)[1]));
   const score=node("p","rb-note",t("这条规则最佳 ","Best with this rule ")+bellText(best)+" "+best+"/3");score.setAttribute("aria-label",t("这条规则最佳星铃 "+best+"/3","Best bells with this rule: "+best+" of 3"));
   const acts=node("div","rb-bell-actions"),blocked=!!trialBlock(game,id,today);
   const go=button(t("挑战 · "+MODIFIERS[today].name[0],"Start trial · "+MODIFIERS[today].name[1]),()=>startTrial(id,today));go.dataset.trialStart=id+":"+today;go.disabled=blocked;acts.append(go);
@@ -146,4 +151,4 @@ export function renderTrials(host,{node,button,stat,tr:t=tr,refresh}){
   row.append(line,score,acts);host.append(row);
  }
 }
-globalThis.StarbellVipTrials=Object.freeze({dailyModifier,trialMod,trialBest,trialSeals,beatenGuardians,startTrial});
+globalThis.StarbellVipTrials=Object.freeze({dailyModifier,trialMod,duelRule,trialBest,trialSeals,beatenGuardians,startTrial});

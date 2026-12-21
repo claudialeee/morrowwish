@@ -208,5 +208,13 @@ check('Trials draw no art: text and existing Book styles only.',()=>{
   const src=fs.readFileSync(fileURLToPath(new URL('guardian-trials.mjs',root)),'utf8');
   assert.doesNotMatch(src,/<svg\b|createElementNS\(|getContext\(|gradient|vfx\.|\p{Extended_Pictographic}/u);
 });
+check('Ring Back reads the same rules: duelRule mirrors fx, No Ally means no mercy, the Book shows the duel text in Ring Back.',()=>{
+ for(const m of T.MOD_IDS){const r=T.duelRule(m),f=T.MODIFIERS[m].fx;assert.equal(r.window,f.window);assert.equal(r.pace,f.pace);assert.equal(r.crackEvery,f.crackEvery);assert.equal(r.decoy,f.decoy);assert.equal(r.noMercy,f.noAlly);
+  assert.deepEqual(r.label,[...T.MODIFIERS[m].name]);assert.ok(r.text[0].startsWith(T.MODIFIERS[m].name[0]+'：')&&r.text[1].startsWith(T.MODIFIERS[m].name[1]+': '));}
+ assert.equal(T.duelRule('nope'),null);
+ const prev=globalThis.document;globalThis.document={documentElement:{classList:{contains:c=>c==='sb-duel'}}};
+ try{assert.deepEqual(T.ruleText('solo'),[...T.MODIFIERS.solo.duel]);globalThis.document={documentElement:{classList:{contains:()=>false}}};assert.deepEqual(T.ruleText('solo'),[...T.MODIFIERS.solo.rule]);}
+ finally{if(prev===undefined)delete globalThis.document;else globalThis.document=prev;}
+});
 if(failed.length){console.error(failed.join('\n'));process.exit(1);}
 console.log('VIP Starbell Guardian Trials pass: daily rotation, Swift/Cracked/Mimic/No Ally hooks, separate trial bests, daily chimes, seals and the seal trade, Book rows and the Requests link.');

@@ -57,6 +57,7 @@ export function recordDuel(S,plan,win,bells,stats){
 }
 
 // ---------- what a battle becomes ----------
+function trialRule(mod){try{const r=globalThis.StarbellVipTrials?.duelRule?.(mod);return r&&typeof r==="object"?r:null;}catch{return null;}}
 const pairName=(n,fallback)=>Array.isArray(n)&&n.length>=2?[String(n[0]),String(n[1])]:typeof n==="string"?[n,n]:fallback;
 export function foeFor(b){
  const sp=b?.wild||{},kitten=["猫猫","Kitten"];
@@ -117,7 +118,9 @@ export function planDuel(b,S){
  const won=d.won?.[region]|0;
  if(guardian){const id=b.libraryEncounter?.bossId||(b.forgeState?"forge":b.storyBoss?"story-boss":region),hard=!!b.libraryEncounter?.trial;
   const tier=duelTier(hard?"hard":"guardian",won);
-  return {kind:"guardian",region,key:"guardian:"+id,tier,verses:risingVerses(tier),foe:foeFor(b)};}
+  // A Guardian Trial keeps its rule in the duel (guardian-trials duelRule, read through the global: no static import).
+  const rule=hard?trialRule(b.libraryEncounter.trial):null;
+  return {kind:"guardian",region,key:"guardian:"+id,tier,verses:risingVerses(tier),foe:foeFor(b),...(rule?{rule}:{})};}
  const tier=duelTier("wild",won);
  return {kind:"wild",region,key:"wild:"+region+":"+tier,tier,foe:foeFor(b)};
 }
@@ -256,7 +259,7 @@ export async function runBattleDuel(game,b,deps){
  const persist=()=>{if(deps.State?.S===S)try{deps.State.save?.();}catch{}};
  const startVerse=i=>{const tier=verses[i];
   const mk=plan.key+"#"+i;
-  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,mercy:mercyFor(S,mk),...extra,
+  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...extra,
    onEnd:res=>{if(ended)return;parts.push(res||{});
     if(res?.win)setMercy(S,mk,0);else if(!res?.skipped)setMercy(S,mk,(Number(res?.mercy)|0)+1);
     if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);persist();try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}
