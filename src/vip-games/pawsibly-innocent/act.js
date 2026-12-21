@@ -33,7 +33,8 @@ const fur=[["#f5b46d","#ce8952","#fff1cc",0],["#f5eeec","#c5a8a6","#fff",3],["#5
 // the extra shelf items are new data on that layout. Faces are degrees in world space (0 = +x, 90 = +y).
 const ROOM=1;
 const CHORES=[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}];
-const SHELF=[[3,3],[4,3],[6,4]]; // two on the counter (#), one on the sofa arm (S); plus the room's own vase on the floor
+const SHELF=[[3,3],[4,3],[6,4],[2,1]]; // two on the counter (#), one on each sofa arm (S); plus the room's own vase on the floor
+const FLOOR_ITEMS=[[8,0],[4,6]]; // two more floor vases (existing vaseDraw), so a room has 11 mischief targets
 // Tuning (all of it wants a real playtest; see the report).
 const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:15,riseMove:45,jump:30,drain:5,
  time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[900,2200,3600],near:.75,gravity:9,coach:8,need:3,search:40};
@@ -225,6 +226,7 @@ function fresh(){
   if(t==="F"){fish.push({x:x+.5,y:y+.5,taken:false});grid[y][x]="."}if(t==="V"){items.push(item(x,y,false));grid[y][x]="."}
   if(t==="B"){boxes.push({x,y});grid[y][x]="."}if(t==="E")door={x,y}}
  for(const [x,y] of SHELF)items.push(item(x,y,true));
+ for(const [x,y] of FLOOR_ITEMS)items.push(item(x,y,false));
  const o={...human,ang:CHORES[0].face*DEG,mode:"walk",stop:0,path:[],t:0,phase:0,base:0,noise:null};
  s={room,index:ROOM,scene:SCENES[ROOM],grid,night:false,lightTurns:0,cat:{...cat,vx:0,vy:0},start:{...cat},owner:o,items,fish,boxes,door,
   susp:0,seen:false,pending:null,unseenT:9,jumped:false,bang:-9,combo:1,clean:true,score:0,time:0,started:false,done:false,result:null,
