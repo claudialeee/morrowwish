@@ -28,33 +28,51 @@ const SCENES=[
  {floor:["#fff0e4","#fce0d8"],rug:"#edbdca",wall:"#d9adc7",type:"final"}
 ];
 const fur=[["#f5b46d","#ce8952","#fff1cc",0],["#f5eeec","#c5a8a6","#fff",3],["#575065","#373347","#b5a9c4",7],["#f1a8ab","#c77590","#ffdfdb",12],["#a8b4df","#7b8ab7","#e5e7fe",18]];
-// ---- the act-innocent room ---------------------------------------------------------------------------------------------
-// Kitchen Caper (classic room 2): four fish, a vase, a hiding box, two sofas and a counter. The owner's chore route and
-// the extra shelf items are new data on that layout. Faces are degrees in world space (0 = +x, 90 = +y).
-const ROOM=1;
-const CHORES=[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}];
-const SHELF=[[3,3],[4,3],[6,4],[2,1]]; // two on the counter (#), one on each sofa arm (S); plus the room's own vase on the floor
-const FLOOR_ITEMS=[[8,0],[4,6]]; // two more floor vases (existing vaseDraw), so a room has 11 mischief targets
+// ---- the act-innocent rooms --------------------------------------------------------------------------------------------
+// Four classic layouts (ROOMS), each with its own chore route, extra shelf/floor items (existing vaseDraw) and one twist:
+//   Kitchen Caper: none (the first room).   The Laundry Incident: a robot vacuum patrols (classic patrol); bumping it is
+//   heard, but its hum covers a crash next to it.   A Very Loud Nap: the owner naps on the route; a crash or brushing past
+//   wakes them.   Library of Secrets: creaky floorboards (the classic amber tiles) are heard every time.
+// Day 2 replays the four with a warier owner (DAY2) running the route backwards. Faces are degrees (0 = +x, 90 = +y).
+const LAYOUTS=[
+ {room:1,twist:"",placeEn:"kitchen",placeZh:"厨房",chores:[{x:7,y:1,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:90},{x:7,y:5,dwell:2,face:180},{x:4,y:4,dwell:2.5,face:180},{x:1,y:1,dwell:2,face:90}],
+  shelf:[[3,3],[4,3],[6,4],[2,1]],floor:[[8,0],[4,6]]},
+ {room:2,twist:"vacuum",placeEn:"laundry",placeZh:"洗衣房",chores:[{x:6,y:5,dwell:2.5,face:180},{x:8,y:3,dwell:2,face:180},{x:6,y:0,dwell:2.5,face:180},{x:1,y:2,dwell:2,face:90},{x:2,y:5,dwell:2,face:0}],
+  shelf:[[2,3],[4,3],[4,1],[7,4]],floor:[[9,0],[0,4]]},
+ {room:3,twist:"nap",placeEn:"bedroom",placeZh:"卧室",nap0:3.5,chores:[{x:8,y:2,dwell:2,face:180},{x:7,y:6,dwell:2,face:180},{x:1,y:5,dwell:2,face:270},{x:4,y:0,dwell:2,face:0},{x:5,y:2,dwell:8,face:270,nap:true}],
+  shelf:[[5,1],[2,2],[5,3],[6,3]],floor:[[0,0],[9,4]]},
+ {room:4,twist:"creak",placeEn:"library",placeZh:"图书馆",chores:[{x:8,y:1,dwell:2.5,face:180},{x:4,y:2,dwell:2,face:90},{x:1,y:4,dwell:2,face:0},{x:5,y:6,dwell:2,face:0},{x:8,y:5,dwell:2,face:270}],
+  shelf:[[3,1],[3,2],[3,4],[6,4]],floor:[[0,6],[9,0]],creak:[[2,1],[4,3],[5,5],[8,2]]}
+];
+const DAY2={ownerSpeed:2.3,hurry:3.3,cone:76,range:4,doubt:1.4,wary:.25,time:85};
+// Day 2's route: the same stops backwards, starting from the stop farthest from the cat (a nap stays the last stop).
+function backwards(l){const r=ROOMS[l.room].rows,cy=r.findIndex(row=>row.includes("C")),cx=r[cy].indexOf("C"),rest=l.chores.filter(c=>!c.nap).reverse();
+ let k=0;rest.forEach((c,i)=>{if(Math.hypot(c.x-cx,c.y-cy)>Math.hypot(rest[k].x-cx,rest[k].y-cy))k=i});return [...rest.slice(k),...rest.slice(0,k),...l.chores.filter(c=>c.nap)]}
+const STAGES=[...LAYOUTS.map(l=>({...l,day:1})),...LAYOUTS.map(l=>({...l,day:2,chores:backwards(l)}))];
+const stageId=i=>(STAGES[i].day===2?"day2-room-":"room-")+STAGES[i].room;
+let STAGE=0,ROOM=1,CHORES=STAGES[0].chores,SHELF=STAGES[0].shelf,FLOOR_ITEMS=STAGES[0].floor,LEVEL=2;
 // Tuning (all of it wants a real playtest; see the report).
 const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:15,riseMove:45,jump:30,drain:6.5,
- time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2000,3200,4400],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,wary:.2,waryMax:2,evidence:1.3,evidenceMul:2,strikes:2,flapCalm:40};
+ time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2000,3200,4400],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,wary:.2,waryMax:2,evidence:1.3,evidenceMul:2,strikes:2,flapCalm:40,
+ vacSpeed:1.1,vacR:.62,hum:2.2,bumpCool:1.5,creakCool:1.2,wakeNear:1.1};
+const BASE_CFG={...CFG};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
 en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct:"Caught in the act!",strike:"Once more and you're caught!",evidence:"Right next to the mess!",score:"Score",suspicion:"Suspicion",time:"Time",
  menu:"Menu",resume:"Resume",restart:"Restart room",classic:"Classic version",retry:"Retry",back:"← Morrow Wish",soundOn:"Sound: On",soundOff:"Sound: Off",
  rule1:"Drag, or use the arrow keys, to sneak.",rule2:"Seen? Let go within 0.4 s to act innocent. Caught moving twice and you're out.",rule3:"Steal 3 fish, then leave by the cat flap (×1.5) once the owner is calm.",
- titleEscape:"Clean getaway!",titleSlip:"Out the cat flap!",titleBarely:"Got away… barely",flapLocked:"3 fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",room:"Kitchen Caper",
- board:"Kitchen. Drag to move the cat; let go to act innocent.",stars:"{n} of 3 stars",
+ titleEscape:"Clean getaway!",titleSlip:"Out the cat flap!",titleBarely:"Got away… barely",flapLocked:"3 fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",day:"Day {n}",next:"Next room",locked:"Locked",wake:"The owner woke up!",bump:"Bump! The vacuum",hummed:"The vacuum covered that",creak:"CREAK!",
+ board:"{room}. Drag to move the cat; let go to act innocent.",stars:"{n} of 3 stars",
  recapCaught:"Spotted {place} at {t} {state}",recapEscape:"Slipped out the cat flap at {t}: {base} × 1.5",recapTime:"Chores done at {t}: {broken} broken, {fish} fish taken",
- moving:"while moving",sitting:"while sitting still",middle:"in the middle of the kitchen",nextTo:"next to the {n}",
+ moving:"while moving",sitting:"while sitting still",middle:"in the middle of the {room}",nextTo:"next to the {n}",
  brokenVase:"broken vase",vase:"vase",fishN:"fish",box:"box",sofa:"sofa",counter:"counter",door:"cat flap"},
 zh:{coach:"拖动潜行 · 松手装无辜",innocent:"无辜",inTheAct:"当场被抓！",strike:"再被抓现行一次就完了！",evidence:"就在案发现场旁边！",score:"得分",suspicion:"怀疑",time:"时间",
  menu:"菜单",resume:"继续",restart:"重新开始",classic:"经典版",retry:"再来一次",back:"← Morrow Wish 首页",soundOn:"音效：开",soundOff:"音效：关",
  rule1:"拖动或用方向键潜行。",rule2:"被看见？0.4 秒内松手装无辜。被抓现行两次就出局。",rule3:"偷 3 条鱼，等主人不起疑时从猫门离开（×1.5）。",
- titleEscape:"完美开溜！",titleSlip:"从猫门溜走！",titleBarely:"险险溜走…",flapLocked:"偷到 3 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",room:"厨房偷吃计划",
- board:"厨房。拖动让小猫移动，松手装无辜。",stars:"{n} / 3 星",
+ titleEscape:"完美开溜！",titleSlip:"从猫门溜走！",titleBarely:"险险溜走…",flapLocked:"偷到 3 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",day:"第 {n} 天",next:"下一个房间",locked:"未解锁",wake:"主人醒了！",bump:"砰！撞到扫地机",hummed:"扫地机的声音盖过去了",creak:"嘎吱！",
+ board:"{room}。拖动让小猫移动，松手装无辜。",stars:"{n} / 3 星",
  recapCaught:"{t} {place}被看见（{state}）",recapEscape:"{t} 从猫门溜走：{base} × 1.5",recapTime:"{t} 主人做完家务：打碎 {broken} 件，偷走 {fish} 条鱼",
- moving:"正在走动",sitting:"正在装乖",middle:"在厨房中间",nextTo:"在{n}旁",
+ moving:"正在走动",sitting:"正在装乖",middle:"在{room}中间",nextTo:"在{n}旁",
  brokenVase:"打碎的花瓶",vase:"花瓶",fishN:"小鱼",box:"纸箱",sofa:"沙发",counter:"台面",door:"猫门"}
 };
 // First visit follows the browser language: the VIP _shared/lang.js decides (no saved site-wide key is written here).
@@ -67,7 +85,11 @@ let save=readSave();save.cat=Math.max(0,Math.min(4,Number(save.cat)||0));
 const actSave=()=>{const a=save.act&&typeof save.act==="object"?save.act:{};a.best=a.best&&typeof a.best==="object"?a.best:{};save.act=a;return a};
 function saveGame(){const cur=readSave();cur.act=actSave();try{localStorage.setItem(SAVE_KEY,JSON.stringify(cur))}catch{}}
 function metric(name,p={}){if(name==='game_start'&&window.PawsiblyGamePixHosted)window.dispatchEvent(new Event('pawsibly-hosted-start'));window.arcadeMetric?.(name,p)}
-const LEVEL=ROOM+1;
+// The stage: its layout and, on Day 2, the warier owner. The telemetry level stays the classic room number + 1.
+function setStage(i){STAGE=Math.max(0,Math.min(STAGES.length-1,Math.floor(Number(i))||0));const st=STAGES[STAGE];ROOM=st.room;CHORES=st.chores;SHELF=st.shelf;FLOOR_ITEMS=st.floor;LEVEL=ROOM+1;
+ for(const k of Object.keys(CFG))delete CFG[k];Object.assign(CFG,BASE_CFG,st.day===2?DAY2:{})}
+const unlocked=()=>Math.max(0,Math.min(STAGES.length-1,Math.floor(Number(actSave().unlocked))||0));
+setStage(Math.min(Math.floor(Number(actSave().stage))||0,unlocked()));
 // ---- canvas, orientation -----------------------------------------------------------------------------------------------
 const c=$("board"),ctx=c.getContext("2d");
 let TR=false,MIR=false,tagFont=13,guideFont=16,dotK=1;
@@ -223,11 +245,15 @@ function fresh(){
   if(t==="B"){boxes.push({x,y});grid[y][x]="."}if(t==="E")door={x,y}}
  for(const [x,y] of SHELF)items.push(item(x,y,true));
  for(const [x,y] of FLOOR_ITEMS)items.push(item(x,y,false));
- const o={...human,ang:CHORES[0].face*DEG,mode:"walk",stop:0,path:[],t:0,phase:0,base:0,noise:null};
- s={room,index:ROOM,scene:SCENES[ROOM],grid,night:false,lightTurns:0,cat:{...cat,vx:0,vy:0},start:{...cat},owner:o,items,fish,boxes,door,
+ const st=STAGES[STAGE],o={...human,ang:CHORES[0].face*DEG,mode:"walk",stop:0,path:[],t:0,phase:0,base:0,noise:null};
+ const pat=ROOMS[ROOM].patrol.map(([x,y])=>({x:x+.5,y:y+.5}));
+ s={room,index:ROOM,stage:STAGE,day:st.day,twist:st.twist,scene:SCENES[ROOM],grid,vacuum:st.twist==="vacuum"?{x:pat[0].x,y:pat[0].y,leg:0,pts:pat}:null,bumpT:-9,
+  creaks:(st.creak||[]).map(([x,y])=>({x,y,t:-9})),onCreak:null,night:false,lightTurns:0,cat:{...cat,vx:0,vy:0},start:{...cat},owner:o,items,fish,boxes,door,
   susp:0,seen:false,pending:null,unseenT:9,jumped:false,bang:-9,combo:1,clean:true,score:0,time:0,started:false,done:false,result:null,
   noises:[],pops:[],spot:null,doubt:0,sightings:0,strikes:0,evidenceSaid:false,searched:false,broken:0,got:0,walked:0,stepT:0,innocentSince:0,wasInnocent:true,events:[]};
- o.path=bfs(tileOf(o),CHORES[0]);input.drag=null;input.keys.clear();fx=[];
+ o.path=bfs(tileOf(o),CHORES[0]);
+ if(st.nap0){o.stop=CHORES.findIndex(c=>c.nap);o.mode="nap";o.t=st.nap0;o.path=[];o.ang=CHORES[o.stop].face*DEG}
+ input.drag=null;input.keys.clear();fx=[];
  return s;
 }
 function item(x,y,shelf){return {x:x+.5,y:y+.5,shelf,state:"shelf",z:0,vx:0,vy:0,vz:0,rot:0,spin:0,bounces:0,combo:1,land:null}}
@@ -243,7 +269,7 @@ function bfs(from,to){const k=(x,y)=>y*W+x,prev=new Map([[k(from.x,from.y),-1]])
 // stop after (cached per dwell, so the marked stop is never the tile under the owner); while investigating, the path to the noise.
 let ahead={key:null,path:[]};
 function routeView(){const o=s.owner;let next=null,path=o.path;
- if(o.mode==="dwell"){next=CHORES[(o.stop+1)%CHORES.length];const key=o.stop+":"+Math.floor(o.x)+","+Math.floor(o.y);if(ahead.key!==key)ahead={key,path:bfs(tileOf(o),next)};path=ahead.path}
+ if(o.mode==="dwell"||o.mode==="nap"){next=CHORES[(o.stop+1)%CHORES.length];const key=o.stop+":"+Math.floor(o.x)+","+Math.floor(o.y);if(ahead.key!==key)ahead={key,path:bfs(tileOf(o),next)};path=ahead.path}
  else if(o.mode==="walk")next=CHORES[o.stop];
  // Dot and line sizes hold a minimum on screen (CSS px), so the route stays readable on a 320 px phone.
  return {r:{stop:Math.max(4,3.5*dotK),next:Math.max(7,5.5*dotK),line:Math.max(3,2*dotK)},k:dotK,stops:CHORES.map(c=>({x:c.x,y:c.y})),next:next&&{x:next.x,y:next.y},line:[{x:o.x,y:o.y},...path.map(p=>({x:p.x,y:p.y}))]}}
@@ -251,7 +277,7 @@ const angDiff=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Ma
 function clearLine(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(d/.08));for(let i=1;i<n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;if(solid(Math.floor(x),Math.floor(y)))return false}return true}
 // The cone the owner sees, as rays (also what is drawn): blocked by walls, counters and sofas.
 function rayLen(a){const o=s.owner;let d=0;while(d<CFG.range){d=Math.min(CFG.range,d+.06);if(solid(Math.floor(o.x+Math.cos(a)*d),Math.floor(o.y+Math.sin(a)*d)))return d}return CFG.range}
-function sees(){const o=s.owner,p=s.cat;if(hidden(p))return false;const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy);if(d<CFG.near)return true;if(d>CFG.range)return false;
+function sees(){const o=s.owner,p=s.cat;if(o.mode==="nap"||hidden(p))return false;const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy);if(d<CFG.near)return true;if(d>CFG.range)return false;
  if(Math.abs(angDiff(Math.atan2(dy,dx),o.ang))>CFG.cone/2*DEG)return false;return clearLine(o.x,o.y,p.x,p.y)}
 const innocent=()=>!input.drag&&![...input.keys].some(k=>KEYDIR[k]);
 // ---- input ---------------------------------------------------------------------------------------------------------------
@@ -282,13 +308,24 @@ function knock(it){const dx=it.x-s.cat.x,dy=it.y-s.cat.y,d=Math.hypot(dx,dy)||1;
  it.z=it.shelf?.55:.25;it.vz=1.4;const g=CFG.gravity,tf=(it.vz+Math.sqrt(it.vz*it.vz+2*g*it.z))/g;it.vx=(it.land.x-it.x)/tf;it.vy=(it.land.y-it.y)/tf;it.spin=(dx+dy>=0?1:-1)*8;
  action();audio("pickup");s.events.push({type:"knock",t:s.time})}
 function shatter(it){it.state="broken";it.x=it.land.x;it.y=it.land.y;it.z=0;it.rot=0;const pts=CFG.knock*it.combo;s.score+=pts;s.broken++;
- addPop(it.x,it.y,"+"+pts);audio("vase");throwStars({x:it.x-.5,y:it.y-.5},"#d4a8dc");metric("cat_vase",{level:LEVEL});s.events.push({type:"break",t:s.time,points:pts});noise(it.x,it.y)}
+ addPop(it.x,it.y,"+"+pts);audio("vase");throwStars({x:it.x-.5,y:it.y-.5},"#d4a8dc");metric("cat_vase",{level:LEVEL});s.events.push({type:"break",t:s.time,points:pts});
+ if(hum(it.x,it.y)){addPop(it.x,it.y-.6,tr("hummed"),"#5d7f9b");s.events.push({type:"hummed",t:s.time})}else noise(it.x,it.y)}
 function noise(x,y){s.noises.push({x,y,t:0});const o=s.owner,to=tileOf({x,y});let path=bfs(tileOf(o),to);
  if(!path.length){let best=null;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const p=bfs(tileOf(o),{x:to.x+a,y:to.y+b});if(p.length&&(!best||p.length<best.length))best=p}path=best||[]}
- o.mode="investigate";o.noise={x,y};o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];audio("heard");s.events.push({type:"noise",t:s.time,x,y})}
+ if(o.mode==="nap")wake();o.mode="investigate";o.noise={x,y};o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];audio("heard");s.events.push({type:"noise",t:s.time,x,y})}
+function wake(){const o=s.owner;o.stop=(o.stop+1)%CHORES.length;addPop(o.x,o.y-.9,tr("wake"),"#816d9e");s.events.push({type:"wake",t:s.time})}
 // The smarter owner: a sighting that ends with suspicion at 40+ sends them to where the cat was last seen (no noise ring).
-function search(x,y){const o=s.owner;if(o.mode==="investigate")return;const to=tileOf({x,y});let path=bfs(tileOf(o),to);
+function search(x,y){const o=s.owner;if(o.mode==="investigate"||o.mode==="nap")return;const to=tileOf({x,y});let path=bfs(tileOf(o),to);
  if(!path.length)return;o.mode="investigate";o.noise={x,y};o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];s.events.push({type:"search",t:s.time,x,y})}
+// The robot vacuum loops its classic patrol. The cat can't pass it; bumping it is heard (once per CFG.bumpCool s).
+function stepVacuum(dt){const v=s.vacuum;if(!v)return;let left=CFG.vacSpeed*dt;
+ while(left>0){const n=v.pts[(v.leg+1)%v.pts.length],dx=n.x-v.x,dy=n.y-v.y,d=Math.hypot(dx,dy);if(d<1e-4){v.leg=(v.leg+1)%v.pts.length;continue}const m=Math.min(d,left);v.x+=dx/d*m;v.y+=dy/d*m;left-=m;if(m>=d)v.leg=(v.leg+1)%v.pts.length}
+ const c=s.cat,dx=c.x-v.x,dy=c.y-v.y,d=Math.hypot(dx,dy),r=CFG.vacR+CFG.catR*.5;
+ if(d<r){const k=d>1e-6?(r-d)/d:0;c.x+=dx*k;c.y+=dy*k;collide(c,CFG.catR);if(s.time-s.bumpT>CFG.bumpCool){s.bumpT=s.time;addPop(c.x,c.y-.6,tr("bump"),"#923b60");noise(c.x,c.y);s.events.push({type:"bump",t:s.time})}}}
+const hum=(x,y)=>!!s.vacuum&&Math.hypot(x-s.vacuum.x,y-s.vacuum.y)<CFG.hum;
+// Creaky floorboards: stepping onto one is heard, every time (CFG.creakCool s apart per board).
+function stepCreaks(){if(!s.creaks.length)return;const t=tileOf(s.cat),b=s.creaks.find(k=>k.x===t.x&&k.y===t.y)||null;
+ if(b&&b!==s.onCreak&&s.time-b.t>CFG.creakCool){b.t=s.time;addPop(b.x+.5,b.y,tr("creak"),"#a66f52");noise(b.x+.5,b.y+.5);s.events.push({type:"creak",t:s.time})}s.onCreak=b}
 function stepItems(dt){const g=CFG.gravity;for(const it of s.items){if(it.state!=="fall")continue;it.vz-=g*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.z+=it.vz*dt;it.rot+=it.spin*dt;
  if(it.z<=0){it.z=0;if(it.bounces<1&&Math.abs(it.vz)>1.2){it.bounces++;it.vz=-it.vz*.35;it.vx=(it.land.x-it.x)*2;it.vy=(it.land.y-it.y)*2;it.spin*=.5}else shatter(it)}}}
 function stepOwner(dt){const o=s.owner;
@@ -296,11 +333,15 @@ function stepOwner(dt){const o=s.owner;
  // Seen sitting, they stop and stare for CFG.doubt seconds per sighting (the doubt), then shrug and go back to the chore.
  o.watch=s.seen&&(!innocent()||s.doubt<CFG.doubt);if(o.watch){if(innocent())s.doubt+=dt;const turn=angDiff(Math.atan2(s.cat.y-o.y,s.cat.x-o.x),o.ang),max=CFG.track*dt;o.ang+=Math.max(-max,Math.min(max,turn));return}
  o.phase+=dt;
+ // Napping: no sight; wakes when the nap is over, at a crash (noise), or when the cat brushes past moving.
+ if(o.mode==="nap"){o.t-=dt;const near=Math.hypot(s.cat.x-o.x,s.cat.y-o.y)<CFG.wakeNear&&!innocent();
+  if(o.t<=0||near){if(near)wake();else o.stop=(o.stop+1)%CHORES.length;o.mode=near?"look":"walk";o.t=CFG.look;o.base=near?Math.atan2(s.cat.y-o.y,s.cat.x-o.x):o.ang;o.ang=near?o.base:o.ang;o.phase=0;
+   if(!near){o.path=bfs(tileOf(o),CHORES[o.stop]);if(o.path.length)o.path[0]={x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5}}audio("owner")}return}
  if(o.mode==="walk"||o.mode==="investigate"){
   let left=(o.mode==="investigate"?CFG.hurry:CFG.ownerSpeed)*dt;while(left>0&&o.path.length){const n=o.path[0],dx=n.x-o.x,dy=n.y-o.y,d=Math.hypot(dx,dy);
    if(d<1e-4){o.path.shift();continue}const want=Math.atan2(dy,dx),turn=angDiff(want,o.ang),max=7*dt;o.ang+=Math.max(-max,Math.min(max,turn));
    const m=Math.min(d,left);o.x+=dx/d*m;o.y+=dy/d*m;left-=m;if(m>=d)o.path.shift()}
-  if(!o.path.length){if(o.mode==="walk"){const st=CHORES[o.stop];o.mode="dwell";o.t=st.dwell;o.base=st.face*DEG;o.phase=0}
+  if(!o.path.length){if(o.mode==="walk"){const st=CHORES[o.stop];o.mode=st.nap?"nap":"dwell";o.t=st.dwell;o.base=st.face*DEG;o.phase=0}
    else{o.mode="look";o.t=CFG.look;o.base=o.ang;o.phase=0}}
  }else if(o.mode==="dwell"||o.mode==="look"){
   const amp=(o.mode==="look"?CFG.lookSweep:CFG.sweep)*DEG,want=o.base+amp*Math.sin(o.phase*2*Math.PI/(o.mode==="look"?CFG.look:CFG.sweepPeriod)),turn=angDiff(want,o.ang),max=5*dt;
@@ -327,7 +368,7 @@ function update(dt){if(!s||s.done)return;
   if(it.shelf?hits.some(h=>h.x===t.x&&h.y===t.y):Math.hypot(it.x-s.cat.x,it.y-s.cat.y)<CFG.catR+.3)knock(it)}
  for(const f of s.fish){if(f.taken||Math.hypot(f.x-s.cat.x,f.y-s.cat.y)>=CFG.catR+.3)continue;f.taken=true;const pts=CFG.fish*s.combo;s.score+=pts;s.got++;action();
   addPop(f.x,f.y,"+"+pts);audio("fish");throwStars({x:f.x-.5,y:f.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"fish",t:s.time,points:pts})}
- stepItems(dt);stepOwner(dt);
+ stepItems(dt);stepVacuum(dt);stepCreaks();stepOwner(dt);
  // Suspicion: only while seen. A sighting (seen again after 0.5 s out of view) resets the combo and gives 0.4 s to act
  // innocent; still not innocent then, even if already out of the cone, costs a one-time +30. Seen and innocent rises
  // slowly; seen and moving (after that 0.4 s) rises fast; unseen drains.
@@ -350,12 +391,12 @@ function update(dt){if(!s||s.done)return;
 const clock=t=>{const n=Math.max(0,Math.floor(t));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
 function starsFor(score){return CFG.stars.filter(v=>score>=v).length}
 function recapText(r){if(!r)return "";
- if(r.kind==="caught"){const place=r.place?tr("nextTo",{n:tr(r.place)}):tr("middle");return tr("recapCaught",{place,t:clock(r.t),state:tr(r.moving?"moving":"sitting")})}
+ if(r.kind==="caught"){const st=STAGES[STAGE],place=r.place?tr("nextTo",{n:tr(r.place)}):tr("middle",{room:lang==="zh"?st.placeZh:st.placeEn});return tr("recapCaught",{place,t:clock(r.t),state:tr(r.moving?"moving":"sitting")})}
  if(r.kind==="escape")return tr("recapEscape",{t:clock(r.t),base:r.base});return tr("recapTime",{t:clock(r.t),broken:r.broken,fish:r.fish})}
 function finish(kind){s.done=true;input.drag=null;input.keys.clear();const base=s.score,final=kind==="escape"?Math.round(base*CFG.flap):base,stars=kind==="caught"?0:starsFor(final);
  const spot=s.spot||{t:s.time,place:landmark(s.cat),moving:false};
  s.result={kind,base,score:final,stars,sightings:s.sightings,strikes:s.strikes,recap:kind==="caught"?{kind,t:spot.t,place:spot.place,moving:spot.moving}:{kind,t:s.time,base,broken:s.broken,fish:s.got}};
- const a=actSave(),id="room-"+ROOM,prev=a.best[id];s.result.best=Math.max(final,Number(prev?.score)||0);
+ const a=actSave(),id=stageId(STAGE),prev=a.best[id];if(kind==="escape")a.unlocked=Math.max(unlocked(),Math.min(STAGES.length-1,STAGE+1));s.result.best=Math.max(final,Number(prev?.score)||0);
  if(!prev||final>(Number(prev.score)||0)||stars>(Number(prev.stars)||0))a.best[id]={score:Math.max(final,Number(prev?.score)||0),stars:Math.max(stars,Number(prev?.stars)||0)};saveGame();
  const duration=Math.round(s.time);
  if(kind==="caught"){audio("caught");metric("cat_caught",{level:LEVEL,score:final})}else if(kind==="escape"){audio("escape");metric("cat_level_won",{level:LEVEL,score:final})}else audio("win");
@@ -369,7 +410,9 @@ function frame(time){
  const g=ctx.createLinearGradient(0,0,840,588);g.addColorStop(0,s.scene.wall);g.addColorStop(1,s.scene.floor[1]);ctx.fillStyle=g;ctx.fillRect(0,0,840,588);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const px=x*T,py=y*T;tileArt(px+T/2,py+T/2,x,y);if(s.grid[y][x]==="S")sofaDraw(px+T/2,py+T/2)}
  roomDecor(time);
- cone();
+ // Creaky boards: the public game's amber dashed tile and "~", verbatim.
+ for(const b of s.creaks){const x=b.x*T+8,y=b.y*T+8;round(x,y,T-16,T-16,13,"#f7bf7160");ctx.save();ctx.strokeStyle="#ba8143";ctx.lineWidth=2;ctx.setLineDash([4,6]);ctx.strokeRect(x+4,y+4,T-24,T-24);ctx.restore();label("~",...off(x+T/2-8,y+T/2+6,0,0),"bold 31px Nunito, system-ui","#a66f52")}
+ if(s.owner.mode!=="nap")cone();
  ctx.strokeStyle="#e3caba";ctx.lineWidth=4;ctx.strokeRect(3,3,834,582);
  // Classic's door, verbatim colours: pink and locked until 3 fish, then green and open.
  const open=s.got>=CFG.need;
@@ -381,6 +424,8 @@ function frame(time){
  if(rv.line.length>1){ctx.save();ctx.setLineDash([6,8]);ctx.strokeStyle="#c07fa877";ctx.lineWidth=rv.r.line;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(rv.line[0].x*T,rv.line[0].y*T);for(const p of rv.line.slice(1))ctx.lineTo(p.x*T,p.y*T);ctx.stroke();ctx.restore()}
  if(rv.next)shape((rv.next.x+.5)*T,(rv.next.y+.5)*T,rv.r.next,"#c07fa8cc");
  for(const p of s.boxes)boxDraw(p.x*T+42,p.y*T+42);
+ // The public game's vacuum: its tile tint and vacuumDraw, here at the vacuum's moving position.
+ if(s.vacuum){const v=s.vacuum;round((v.x-.5)*T+5,(v.y-.5)*T+6,T-10,T-12,12,"#eb869d44");vacuumDraw(v.x*T,v.y*T,time)}
  for(const n of s.noises){ctx.save();ctx.globalAlpha=Math.max(0,1-n.t);ctx.strokeStyle="#af6bcb88";ctx.lineWidth=4;ctx.beginPath();ctx.arc(n.x*T,n.y*T,8+n.t*2.2*T,0,Math.PI*2);ctx.stroke();ctx.restore()}
  for(const it of s.items){const px=it.x*T,py=it.y*T;
   if(it.state==="broken")vaseDraw(px,py,true,time);
@@ -388,6 +433,7 @@ function frame(time){
   else{const [ax,ay]=off(px,py,0,-it.z*T);ctx.save();ctx.translate(ax,ay);ctx.rotate(it.rot);vaseDraw(0,0,false,time);ctx.restore()}}
  for(const f of s.fish)if(!f.taken)fishDraw(f.x*T,f.y*T-2,time);
  const hx=o.x*T,hy=o.y*T;if(MIR)humanDraw(Math.max(57,Math.min(804,hx+10)),hy,time);else humanDraw(hx,Math.max(57,Math.min(552,hy+10)),time);
+ if(o.mode==="nap")boardLabel("Z z z",...off(hx,hy,0,-41+Math.sin(time*.004)*3),"bold 18px Nunito, system-ui","#816d9e");
  if(o.mode==="investigate"||o.mode==="look")boardLabel("?",...off(hx,hy,25,-33),"bold 26px Fredoka,system-ui","#9b66b8");
  const ca=s.cat,sit=innocent()||s.done,catX=ca.x*T,catY=ca.y*T,hop=!sit&&Math.hypot(ca.vx,ca.vy)>.3&&!reduceMotion?Math.abs(Math.sin(time*.018))*6:0,ct=sit?0:time;
  {const lo=save.cat===2?64:51,d=hidden(ca)?17-hop:9+(sit?0:Math.sin(time*.007)*2)-hop;
@@ -409,19 +455,29 @@ function hud(){if(!s)return;setText("hudScore",String(s.score));setText("hudComb
 function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh-CN":"en";
  const set=(id,k)=>{const el=$(id);if(el)el.textContent=tr(k)};
  set("coach","coach");set("menuButtonLabel","menu");set("menuResume","resume");set("menuRestart","restart");set("menuClassic","classic");set("resultClassic","classic");
- set("retryResult","retry");set("back","back");set("rule1","rule1");set("rule2","rule2");set("rule3","rule3");set("roomTag","room");set("hudScoreLabel","score");set("suspLabel","suspicion");set("hudTimeLabel","time");
- $("board")?.setAttribute?.("aria-label",tr("board"));$("susp")?.setAttribute?.("aria-label",tr("suspicion"));
+ set("retryResult","retry");set("back","back");set("rule1","rule1");set("rule2","rule2");set("rule3","rule3");{const el=$("roomTag");if(el)el.textContent=stageName(STAGE)}set("hudScoreLabel","score");set("suspLabel","suspicion");set("hudTimeLabel","time");
+ $("board")?.setAttribute?.("aria-label",tr("board",{room:roomName(STAGE)}));renderRooms();set("nextResult","next");$("susp")?.setAttribute?.("aria-label",tr("suspicion"));
  const snd=$("sound");if(snd)snd.textContent=tr(window.MorrowwishAudio?.isEnabled?.()===false?"soundOff":"soundOn");
  if(s?.result)fillResult()}
+const roomName=i=>{const r=ROOMS[STAGES[i].room];return lang==="zh"?r.zh:r.en};
+const stageName=i=>tr("day",{n:STAGES[i].day})+" · "+roomName(i);
+// Menu room list: every stage, locked ones disabled, with the best stars.
+function renderRooms(){const box=$("roomList");if(!box||!document.createElement)return;box.textContent="";const a=actSave(),open=unlocked();
+ STAGES.forEach((st,i)=>{const b=document.createElement("button");b.type="button";b.className="act-room-btn"+(i===STAGE?" current":"");const best=a.best[stageId(i)],n=Math.max(0,Math.min(3,Number(best?.stars)||0));
+  b.textContent=stageName(i)+(i>open?" · "+tr("locked"):" "+"★".repeat(n)+"☆".repeat(3-n));if(i>open)b.disabled=true;b.onclick=()=>goStage(i);box.appendChild(b)})}
+function goStage(i){if(i>unlocked())return;setStage(i);const a=actSave();a.stage=STAGE;saveGame();reset()}
 function fillResult(){const r=s.result;
  // "Clean" only when never seen; an escape after a caught-in-the-act strike is "barely".
  setText("resultTitle",tr(r.kind==="escape"?(r.strikes?"titleBarely":r.sightings?"titleSlip":"titleEscape"):r.kind==="caught"?"titleCaught":"titleTime"));setText("resultScore",String(r.score));
  const st=$("resultStars");if(st){st.textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);st.setAttribute?.("aria-label",tr("stars",{n:r.stars}))}
- setText("resultRecap",recapText(r.recap))}
+ setText("resultRecap",recapText(r.recap));
+ const nx=$("nextResult");if(nx)nx.hidden=!(r.kind==="escape"&&STAGE+1<STAGES.length)}
 function showResult(){fillResult();const ov=$("overlay");if(ov)ov.hidden=false;setTimeout(()=>$("retryResult")?.focus?.(),0)}
 function setMenu(open){menuOpen=open;const m=$("gameMenu");if(m)m.hidden=!open;$("menuButton")?.setAttribute?.("aria-expanded",String(open));if(open){input.drag=null;input.keys.clear()}}
-function restart(){metric("game_retry");const ov=$("overlay");if(ov)ov.hidden=true;setMenu(false);fresh();hudCache={}}
+function reset(){const ov=$("overlay");if(ov)ov.hidden=true;setMenu(false);fresh();translateUI()}
+function restart(){metric("game_retry");reset()}
 $("retryResult")&&($("retryResult").onclick=restart);
+$("nextResult")&&($("nextResult").onclick=()=>goStage(STAGE+1));
 $("menuRestart")&&($("menuRestart").onclick=restart);
 $("menuResume")&&($("menuResume").onclick=()=>setMenu(false));
 $("menuButton")&&($("menuButton").onclick=()=>setMenu(!menuOpen));
@@ -444,7 +500,7 @@ function tick(now){if(lastT===null)lastT=now;const dt=Math.min(.1,Math.max(0,(no
 fresh();translateUI();
 // Deterministic test seam: step(dt) advances in fixed 1/60 s steps, exactly like the live loop.
 window.__PAWSIBLY_TEST__={getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);return s},input:act,rooms:ROOMS,
- room:ROOM,chores:CHORES,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues(),
+ get room(){return ROOM},get chores(){return CHORES},get stage(){return STAGE},stages:STAGES,goStage,unlocked,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues(),
  audio:{state:()=>paw.state(),count:()=>({...paw.count}),render:type=>paw.render(type)}};
 requestAnimationFrame(tick);
 })();

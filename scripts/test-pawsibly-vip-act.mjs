@@ -181,6 +181,53 @@ check('the result title never says "Clean getaway!" after a sighting or a caught
  assert.equal(run(0,0,'zh'),'完美开溜！');assert.equal(run(2,0,'zh'),'从猫门溜走！');assert.equal(run(2,1,'zh'),'险险溜走…');
 });
 
+// Boot straight into stage i (0-7) with everything unlocked.
+const bootStage=(i,o={})=>boot({seed:{act:{unlocked:7,stage:i}},...o});
+check('content: two days x four classic rooms, each with its own chore route and twist; Day 2 is a warier owner',()=>{
+ const g=boot();const S=g.test.stages;assert.equal(S.length,8);assert.deepEqual(plain(S.map(s=>s.room)),[1,2,3,4,1,2,3,4]);assert.deepEqual(plain(S.map(s=>s.day)),[1,1,1,1,2,2,2,2]);
+ assert.deepEqual(plain(S.slice(0,4).map(s=>s.twist)),['','vacuum','nap','creak']);
+ const routes=new Set(S.map(s=>JSON.stringify(s.chores.map(c=>[c.x,c.y]))));assert.equal(routes.size,8,'every stage has its own route');
+ for(let i=0;i<8;i++){const h=bootStage(i),s=h.s();assert.equal(h.test.stage,i);
+  for(const c of S[i].chores)assert.ok(s.grid[c.y][c.x]!=='#'&&s.grid[c.y][c.x]!=='S','stop on the floor');
+  assert.ok(h.test.route().line.length>=1);h.test.draw(1000);assert.equal(s.fish.length>=4,true);
+  const C=h.test.cfg;if(S[i].day===2){assert.ok(C.cone>70&&C.range>3.6&&C.ownerSpeed>2&&C.doubt>1.2,'warier');assert.equal(C.time,85)}else{assert.equal(C.cone,70);assert.equal(C.time,90)}}
+});
+
+check('Next room: an escape unlocks and offers the next stage; a caught run does not',()=>{
+ const g=boot();let s=g.s();start(g);assert.equal(g.test.unlocked(),0);pin(g,0.5,0.5,180);s.got=3;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);
+ for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);assert.equal(s.result.kind,'escape');assert.equal(g.nodes.get('nextResult').hidden,false,'Next shown');
+ assert.equal(g.test.unlocked(),1);assert.equal(JSON.parse(g.saved[SAVE]).act.unlocked,1,'saved');
+ g.nodes.get('nextResult').onclick();assert.equal(g.test.stage,1);s=g.s();assert.equal(s.done,false);assert.equal(s.twist,'vacuum');assert.equal(JSON.parse(g.saved[SAVE]).act.stage,1);
+ assert.match(g.nodes.get('roomTag').textContent,/Day 1 · The Laundry Incident/);
+ start(g);s.susp=99;pin(g,s.cat.x-1,s.cat.y,0);g.test.step(.5);assert.equal(s.result.kind,'caught');assert.equal(g.nodes.get('nextResult').hidden,true,'no Next after a caught run');
+ const h=boot({seed:{act:{unlocked:1,stage:5}}});assert.equal(h.test.stage,1,'a locked stage in the save falls back to the highest unlocked');
+});
+
+check('vacuum: it patrols, the cat cannot pass it, a bump is heard, and its hum covers a crash next to it',()=>{
+ const g=bootStage(1);const s=g.s();start(g);pin(g,0.5,6.5,270);const v=s.vacuum;assert.ok(v);const x0=v.x,y0=v.y;g.test.step(1);assert.ok(Math.hypot(v.x-x0,v.y-y0)>.9,'moves about 1.1 tiles/s');
+ place(g,v.x-1.2,v.y);g.test.input.drag(v.x+1,v.y);for(let i=0;i<40;i++)g.test.step(1/60);g.test.input.release();
+ assert.ok(Math.hypot(s.cat.x-v.x,s.cat.y-v.y)>=g.test.cfg.vacR,'pushed back');assert.ok(s.events.some(e=>e.type==='bump'));assert.equal(s.owner.mode,'investigate','the bump is heard');
+ const h=bootStage(1),t=h.s();start(h);pin(h,0.5,6.5,270);const it=t.items.find(i=>!i.shelf);t.vacuum.x=it.x+1;t.vacuum.y=it.y;h.test.cfg.vacSpeed=0;
+ place(h,it.x-.6,it.y);h.test.input.drag(it.x+.3,it.y);for(let i=0;i<120&&it.state!=='broken';i++){h.test.step(1/60);if(it.state==='fall')h.test.input.release()}
+ assert.equal(it.state,'broken');assert.ok(t.events.some(e=>e.type==='hummed'));assert.ok(!t.events.some(e=>e.type==='noise'),'no noise: the owner is not drawn');assert.equal(t.owner.mode,'dwell');
+});
+
+check('nap: the napping owner sees nothing, wakes at a crash or when brushed past, and naps again on the route',()=>{
+ const g=bootStage(2);const s=g.s();start(g);const o=s.owner;assert.equal(o.mode,'nap');place(g,o.x+1.5,o.y);g.test.step(.2);assert.equal(s.seen,false,'asleep: no sight');
+ g.test.noise(o.x+2,o.y+2);assert.equal(o.mode,'investigate','a crash wakes them');assert.ok(s.events.some(e=>e.type==='wake'));
+ const h=bootStage(2),t=h.s();start(h);const p=t.owner;place(h,p.x-1.6,p.y+.5);h.test.input.drag(p.x+.2,p.y+.6);for(let i=0;i<30&&p.mode==='nap';i++)h.test.step(1/60);assert.equal(p.mode,'look','brushing past wakes them');
+ const k=bootStage(2),u=k.s();start(k);place(k,0.5,6.5);k.test.step(4);assert.equal(u.owner.mode!=='nap',true,'the first nap ends');
+ const n=k.test.chores.findIndex(c=>c.nap);let napped=false;for(let i=0;i<60*60&&!napped;i++){k.test.step(1/60);place(k,0.5,6.5);if(u.owner.mode==='nap')napped=true}
+ assert.ok(napped,'back to the nap stop');assert.equal(u.owner.stop,n);
+});
+
+check('creaky floorboards: stepping on one is heard every time (not while standing on it)',()=>{
+ const g=bootStage(3);const s=g.s();start(g);pin(g,9.5,6.5,90);const b=s.creaks[0];place(g,b.x-.5,b.y+.5);g.test.input.drag(b.x+.5,b.y+.5);
+ for(let i=0;i<30;i++)g.test.step(1/60);assert.equal(s.events.filter(e=>e.type==='creak').length,1);assert.equal(s.owner.mode,'investigate');
+ g.test.step(2);assert.equal(s.events.filter(e=>e.type==='creak').length,1,'standing on it: once');
+ g.test.input.drag(b.x-.5,b.y+.5);g.test.step(.6);g.test.input.drag(b.x+.5,b.y+.5);g.test.step(.6);assert.equal(s.events.filter(e=>e.type==='creak').length,2,'stepping on again: heard again');
+});
+
 check('the chores timer ends the run with the base score',()=>{
  const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);place(g,5.5,5.5);s.score=250;s.time=g.test.cfg.time-.1;
  g.test.step(.2);assert.equal(s.done,true);assert.equal(s.result.kind,'time');assert.equal(s.result.score,250);

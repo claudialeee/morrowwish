@@ -61,3 +61,9 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #b67
 /* Portrait (transposed) board: the bottom rows hold fish next to the flap and the cat starts on the second row, so the coach
    line is one compact line over the empty top row (world column 0 holds no fish, item, cat or flap). */
 html.pi-tall .act-coach{top:4px;bottom:auto;white-space:nowrap;font-size:11px;padding:4px 9px;border-radius:12px}
+/* Rooms (menu) and the result card's Next room. */
+.act-rooms{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.act-room-btn{min-height:44px;border:2px solid #eee0e1;background:#fffefb;color:#806a89;border-radius:12px;font:800 12px/1.2 Nunito,system-ui,sans-serif;padding:4px 6px}
+.act-room-btn.current{border-color:#f68d99;color:#b85571}
+.act-room-btn:disabled{opacity:.5}
+.button[hidden]{display:none}
