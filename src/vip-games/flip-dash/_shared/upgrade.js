@@ -459,6 +459,10 @@ draw(){
   for(let i=0;i<15;i++){const y=120+((i*55+sec*155)%755+755)%755;line(x-42,y,x+42,y,"#ffffff1b",2);}}}
  else{box(0,77,960,15,"#79ecff",6);box(0,455,960,15,"#79ecff",6);
   for(let i=0;i<17;i++){const x=(i*88-sec*140%1000+1000)%1000;line(x,97,x+40,97,"#85e9ff35",4);line(x,450,x+40,450,"#85e9ff35",4);}}
+ // Upright: the public rail template along the ceiling and the floor (the sideways rails at y 77 and 455, mapped to X
+ // like the runner), the full height of the lane frames, so the board reads as one track between two rails the runner
+ // lands on. The public backdrop itself, lane frames included, stays as it is (a lane-free one is in PROMPTS.md).
+ if(P)for(const y of [77,455])box(mapX(y),91,15,794,"#79ecff",6);
  // Boost stretches: the public rail dashes, set close together over the stretch, with a text label.
  for(const b of W.boosts){if(!on(b.x,b.w))continue;
   for(let x=b.x;x<b.x+b.w-20;x+=60){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);if(Y-40>=TOP){line(X1,Y,X1,Y-40,"#85e9ff35",4);line(X2,Y,X2,Y-40,"#85e9ff35",4);}}
