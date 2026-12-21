@@ -385,4 +385,40 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.ok(maps.length>=5,'boss tables found');for(const m of maps)assert.match(m,/\btidecave:/,'tidecave missing from '+m.slice(0,60));
   slot='slot1';
 }
+// Narrative v5 save migration: an old (v4) save inside a scene whose lines changed replays it from line 0,
+// a save in an unchanged scene keeps its place, an already-v5 save is left alone and a finished campaign stays finished.
+{
+  const {campaign}=await import(base+'campaign.mjs');
+  const {makeEngine}=await import(base+'engine.mjs');
+  const {developerCheckpoint}=await import(base+'developer-preview.mjs');
+  const byId=Object.fromEntries(campaign.scenes.map(x=>[x.id,x]));
+  const at=(scene,cursor,rev)=>{const {story}=developerCheckpoint(scene);return {...story,cursor,narrativeRevision:rev};};
+  const load=snap=>makeEngine(campaign,JSON.parse(JSON.stringify(snap))).snapshot();
+  assert.equal(campaign.narrativeRevision,5,'campaign is at narrative v5');
+  assert.ok(campaign.narrativeRevisedScenes.length>0&&campaign.narrativeRevisedScenes.every(id=>byId[id]),'every revised scene exists');
+  for(const id of campaign.narrativeRevisedScenes){
+    if(byId[id].chapter==='library'||byId[id].chapter==='starfall'||byId[id].chapter==='finale')continue; // v4 already rewinds these chapters
+    const m=load(at(id,1,4));assert.equal(m.cursor,0,id+': a v4 save mid-scene replays the rewritten scene');assert.equal(m.narrativeRevision,5,id+': the save is marked v5');
+  }
+  // F-03 grew from 2 to 5 lines and B-01 shrank from 14 to 12; an old cursor past the new end must not survive.
+  assert.equal(load(at('starfall:F-03',2,4)).cursor,0,'F-03: a v4 cursor at the old end replays');
+  assert.equal(load(at('finale:B-01',13,4)).cursor,0,'B-01: a v4 cursor past the new end replays');
+  const keep=campaign.scenes.find(x=>!campaign.narrativeRevisedScenes.includes(x.id)&&x.chapter==='forest'&&x.lines.length>1&&x.choiceAt===undefined);
+  const k=load(at(keep.id,1,4));assert.equal(k.cursor,1,keep.id+': an unchanged scene keeps its place');assert.equal(k.narrativeRevision,5);
+  assert.equal(load(at('harbor:H-04',2,5)).cursor,2,'an already-v5 save is not rewound');
+  // A finished campaign stays finished.
+  const last=campaign.scenes[campaign.scenes.length-1].id,{story}=developerCheckpoint(last),e=makeEngine(campaign,story);
+  const ok=x=>assert.ok(x?.ok,x?.reason);
+  if(byId[last].choiceTiming==='beforeAction'&&byId[last].choices?.length)ok(e.choose(byId[last].choices[0].id));
+  // Same order as developerCheckpoint: early evidence, the lines, any choice, then the late evidence.
+  const late=new Set(['mechanism:muling-unlock','npc:public-accountability','npc:second-garden-key']);
+  for(const op of byId[last].requires.filter(op=>!late.has(op)))if(e.view().objective.includes(op))ok(e.record(last,op));
+  while(e.view().cursor<byId[last].lines.length){if(byId[last].choiceAt===e.view().cursor&&!e.view().choice)ok(e.choose(byId[last].choices[0].id));ok(e.nextLine());}
+  if(byId[last].choices?.length&&!e.view().choice)ok(e.choose(byId[last].choices[0].id));
+  for(const op of byId[last].requires.filter(op=>late.has(op)))if(e.view().objective.includes(op))ok(e.record(last,op));
+  ok(e.finish());
+  const done={...e.snapshot(),narrativeRevision:4,cursor:0},d=makeEngine(campaign,done);
+  assert.equal(d.view().ending,true,'a finished v4 save is still finished');assert.equal(d.snapshot().cursor,byId[d.snapshot().scene].lines.length,'a finished save rests at the end of its last scene');
+  console.log('VIP Starbell narrative v5 migration tests passed.');
+}
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, no emoji glyphs, boss level in the phone top bar.');
