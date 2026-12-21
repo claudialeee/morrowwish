@@ -651,7 +651,10 @@ function button(text,callback,secondary){
 }
 // VIP image slots (jxianhua's art, listed in TownFreedom.SLOTS; empty slots render nothing).
 // The band slot sits under the unchanged picture, behind it; the wonder slot sits beside the frame, never over it.
-function slotSrc(key){const v=window.TownFreedom?.SLOTS?.[key];return typeof v==='string'&&v.startsWith('/tiny-town/')?v:'';}
+// a listed picture that fails to load is removed, so the original picture stands alone (no broken image)
+document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG')return;const box=im.closest&&im.closest('.wonder-strip,.wonder-extra');if(box)box.remove();},true);
+// the VIP build serves the game under /vip/content/, and rewrites the slot paths to match; accept both
+function slotSrc(key){const v=window.TownFreedom?.SLOTS?.[key];return typeof v==='string'&&/^\/(?:vip\/content\/)?tiny-town\/[^:]*$/.test(v)?v:'';}
 function wonderBand(scene){const src=slotSrc('band-'+scene);return src?'<div class="wonder-strip" aria-hidden="true"><img src="'+esc(src)+'" alt="" decoding="async"></div>':'';}
 function wonderSlot(name){const src=name&&slotSrc(name),a=name&&window.TownFreedom?.SLOT_TEXT?.[name];if(!src||!a)return '';
  return '<figure class="wonder-extra"><img class="wonder-extra-art" src="'+esc(src)+'" alt="'+esc(t(a.en,a.zh))+'" decoding="async"><figcaption><b>'+esc(t(a.en,a.zh))+'</b><span>'+esc(t(a.noteEn,a.noteZh))+'</span></figcaption></figure>';}
