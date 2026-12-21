@@ -20,8 +20,11 @@
 //  (3) the seeded offline sweep, gated by default (--min-good=L01-L05:6,L06-L15:4, --min-sloppy=L01:2,L02:2,L03:2; --no-gates
 //      only reports): good player 8 runs per level, sloppy player 4 runs on L01-L03; clears, stars and how often star 3
 //      (the time limit) is earned; and goodB, the same good player who also goes for boosts it sees (star 3), 8 runs.
+//  (4) the opening-wall gate (needs (2) and (3); --max-opening-wall=3, 0 turns it off): in the first 25% of a level,
+//      fewer than 3 of the shifted-bot failures and good-sweep deaths may fall within 2% of the same spot. A spot
+//      where several timing patterns and seeds all die early is a wall a new player meets on every retry.
 // Usage: node scripts/check-flip-dash-level-timing.mjs [levels.js] [--upgrade=path] [--only=L01,L02] [--runs=8]
-//        [--sloppy-runs=4] [--seed=1] [--no-sweep] [--no-rule] [--no-bot] [--min-good=...] [--min-sloppy=...] [--no-gates] [--workers=6] [--verbose]
+//        [--sloppy-runs=4] [--seed=1] [--no-sweep] [--no-rule] [--no-bot] [--min-good=...] [--min-sloppy=...] [--max-opening-wall=3] [--no-gates] [--workers=6] [--verbose]
 // Exported: timingCheck(levels,{...}) for scripts/check-flip-dash-levels.mjs --timing.
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -176,7 +179,7 @@ async function runJobs(jobs,{upgradeFile,levelsFile,levels,workers}){
  return out;
 }
 export async function timingCheck(levels,{levelsFile='src/vip-games/flip-dash/_shared/vip-levels.js',upgradeFile='src/vip-games/flip-dash/_shared/upgrade.js',
- only=null,runs=8,sloppyRuns=4,seed=1,sweep=true,rule=true,bot=true,minGood=null,minSloppy=null,verbose=false,workers=6,log=console.log}={}){
+ only=null,runs=8,sloppyRuns=4,seed=1,sweep=true,rule=true,bot=true,minGood=null,minSloppy=null,maxOpeningWall=0,verbose=false,workers=6,log=console.log}={}){
  const problems=[],rows=[],T0=Date.now(),pick=only?new Set(String(only).split(',')):null,jobs=[];
  log('Flip Dash level timing check: '+levels.length+' levels. Rule: every tap pressed +-3 ticks (50 ms) off on L01-L05 and +-2 ticks (33 ms) on L06-L15,'+
   ' proven by an AND-OR strategy search (next tap committed 200 ms after the last lands); the screen-only good bot (sees '+VIEW+' px ahead) is also shown under 8 shift patterns.'+
@@ -209,6 +212,10 @@ export async function timingCheck(levels,{levelsFile='src/vip-games/flip-dash/_s
   for(const row of rows){if(row.id<a||row.id>(b||a)||!row[key])continue;const c=row[key].filter(x=>x.cleared).length;
    if(c<+n)problems.push(row.id+': '+key+' player cleared '+c+'/'+row[key].length+' (needs '+n+')');}}};
  gate(minGood,'good');gate(minSloppy,'sloppy');
+ if(maxOpeningWall>0)for(const row of rows){if(!row.rule||!row.good)continue;
+  const at=[...row.rule,...row.good].filter(x=>!x.cleared&&x.pct<=25).map(x=>x.pct);
+  for(const p of at){const near=at.filter(q=>Math.abs(q-p)<=2);
+   if(near.length>=maxOpeningWall){problems.push(row.id+': opening wall at '+p+'%: '+near.length+' shifted-bot failures and good-sweep deaths within 2% of it (needs fewer than '+maxOpeningWall+')');break;}}}
  if(sweep){const cl=rs=>rs.flatMap(r=>(r.good||[]).filter(x=>x.cleared)),e=cl(rows.filter(r=>r.id<='L05')),a=cl(rows);
   log(' star 3 (time) earned on '+e.filter(x=>x.stars[2]).length+' of '+e.length+' good clears on L01-L05, '+a.filter(x=>x.stars[2]).length+' of '+a.length+' on all levels run.');
   const clB=rs=>rs.flatMap(r=>(r.goodB||[]).filter(x=>x.cleared)),eB=clB(rows.filter(r=>r.id<='L05')),aB=clB(rows);
@@ -224,7 +231,7 @@ if(!isMainThread&&workerData&&workerData.upgradeFile){
  const levelsFile=args.find(a=>!a.startsWith('--'))||'src/vip-games/flip-dash/_shared/vip-levels.js';
  let levels;try{levels=loadLevels(levelsFile);}catch(e){console.error('FLIP DASH LEVEL TIMING: FAIL. Could not load '+levelsFile+': '+e.message);process.exit(1);}
  const res=await timingCheck(levels,{levelsFile,upgradeFile:opt('upgrade')||undefined,only:opt('only'),runs:+(opt('runs')??8),sloppyRuns:+(opt('sloppy-runs')??4),
-  seed:+(opt('seed')??1),sweep:!has('no-sweep'),rule:!has('no-rule'),bot:!has('no-bot'),minGood:has('no-gates')?null:opt('min-good')??'L01-L05:6,L06-L15:4',minSloppy:has('no-gates')?null:opt('min-sloppy')??'L01:2,L02:2,L03:2',verbose:has('verbose'),workers:+(opt('workers')??6)});
+  seed:+(opt('seed')??1),sweep:!has('no-sweep'),rule:!has('no-rule'),bot:!has('no-bot'),minGood:has('no-gates')?null:opt('min-good')??'L01-L05:6,L06-L15:4',minSloppy:has('no-gates')?null:opt('min-sloppy')??'L01:2,L02:2,L03:2',maxOpeningWall:has('no-gates')?0:+(opt('max-opening-wall')??3),verbose:has('verbose'),workers:+(opt('workers')??6)});
  if(res.problems.length){console.error('FLIP DASH LEVEL TIMING: FAIL ('+res.problems.length+' problems, '+res.secs.toFixed(1)+' s)\n - '+res.problems.join('\n - '));process.exit(1);}
  console.log('FLIP DASH LEVEL TIMING: PASS. '+res.rows.length+' levels: a re-planning player clears each with every tap +-3 ticks (L01-L05) / +-2 ticks (L06-L15) off ('+res.secs.toFixed(1)+' s).');
 }
