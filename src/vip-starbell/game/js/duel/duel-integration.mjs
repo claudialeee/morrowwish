@@ -107,12 +107,52 @@ export const FINALE_FOES=Object.freeze({
  "finale:B-03":Object.freeze({name:["噬忆兽","Memory Devourer"],hp:480})
 });
 export const ECHO_FINALE="finale:B-03";
+// Earlier story choices shape the finale duels (ring-back opts.edges): each pick gives one small, fair edge, named after
+// the ally and the choice, on the setup card and as a duel chip. Every branch of a choice gives something (a different
+// kind of help, or a trade-off), so no pick is "wrong". A save without the choice (old saves) gets no edge.
+// [from scene, pick, edge]. fx keys: ring-back duelEdge.
+const E=(from,pick,id,label,text,fx,cue)=>Object.freeze({from,pick,edge:Object.freeze({id,label:Object.freeze(label),text:Object.freeze(text),...(cue?{cue:Object.freeze(cue)}:{}),fx:Object.freeze(fx)})});
+export const STORY_EDGES=Object.freeze({
+ // Luna's memory exchange: how you answered Luna in the library (M-04) decides how she sings against you.
+ "finale:B-01":Object.freeze([
+  E("library:M-04","understand","m04-understand",["暮铃的迟疑","Luna hesitates"],["暮铃的迟疑：你谢过她一路陪着你 · 她的铃声慢了一点","Luna hesitates — you thanked her for staying: her bells come a little slower"],{pace:.94}),
+  E("library:M-04","distance","m04-distance",["想清楚了","A clear head"],["想清楚了：你先独自想过一遍 · 你的猫多 10 点生命","A clear head — you thought it over alone first: your cat has +10 HP"],{catHp:10}),
+  E("library:M-04","anger","m04-anger",["那次的火气","That anger"],["那次的火气：你怪暮铃没早说 · 她唱得更急，你的和弦更重","That anger — you blamed Luna for not telling you: she sings faster, your chords hit harder"],{pace:1.05,chordMul:1.25},["火气：和弦更重","Anger: heavier chord"])
+ ]),
+ // The false echoes: who you flew behind in the sky (S-02), and what you did with Luna's extra can (S-04).
+ "finale:B-02":Object.freeze([
+  E("sky:S-02","lead","s02-lead",["元帆的风路","Finn's wind route"],["元帆的风路：你让他自己挑风 · 判定稍宽","Finn's wind route — you let him pick: wider timing"],{window:1.15}),
+  E("sky:S-02","train","s02-train",["翎羽的稳风","Wren's steady wind"],["翎羽的稳风：你跟着她飞 · 原谅一次失误","Wren's steady wind — you flew behind her: one miss forgiven"],{forgive:1},["翎羽稳住了这次失误","Wren steadies that miss"]),
+  E("sky:S-04","joke","s04-joke",["暮铃的笑声","Luna's laugh"],["暮铃的笑声：你逗她笑过 · 每个和弦回 3 点生命","Luna's laugh — you made her laugh: each chord heals 3"],{chordHeal:3},["暮铃笑了 +{v}","Luna laughs +{v}"]),
+  E("sky:S-04","company","s04-company",["那罐罐头","The shared can"],["那罐罐头：你陪暮铃吃过 · 你的猫多 15 点生命","The shared can — you ate with Luna: your cat has +15 HP"],{catHp:15}),
+  E("sky:S-04","search","s04-search",["暮铃替你记着","Luna remembers"],["暮铃替你记着：你答应帮她找朋友 · 前 2 句敲回时按键不隐藏","Luna remembers — you offered to find her friend: keys stay shown for 2 phrases"],{showKeys:2},["暮铃替你记着按键","Luna keeps the keys shown"])
+ ]),
+ // The Memory Devourer: what you told Luna at the gates (B-01) is the plan you fight it with.
+ "finale:B-03":Object.freeze([
+  E("finale:B-01","stop","b01-stop",["两半铃坠","Two pendant halves"],["两半铃坠：你先让暮铃停下听你说 · 她替你挡下 2 个裂音","Two pendant halves — you made Luna stop and listen: she blocks 2 cracked notes"],{crackShield:2},["暮铃挡下了裂音","Luna blocks the crack"]),
+  E("finale:B-01","challenge","b01-challenge",["你自己选的路","Your own choice"],["你自己选的路：你说「这次我自己选」 · 和弦伤害 +20%","Your own choice — \u201cThis time, I choose\u201d: chords +20%"],{chordMul:1.2},["你自己选：和弦 +20%","Your choice: chord +20%"])
+ ])
+});
+// The story's choices for this save: the live story runtime (its snapshot has old-save fixes applied) when it reads this
+// same save, else the saved story state. Anything unreadable is no choice at all.
+export function storyChoices(S,win=globalThis){
+ let c=null;
+ try{if(win?.State?.S===S){const snap=win.CatBondResonance?.snapshot?.();if(snap&&typeof snap.choices==="object")c=snap.choices;}}catch{}
+ if(!c){const r=S&&typeof S==="object"?S.resonance:null;if(r&&typeof r==="object"&&r.choices&&typeof r.choices==="object")c=r.choices;}
+ return c&&!Array.isArray(c)?Object.fromEntries(Object.entries(c).filter(([,v])=>typeof v==="string")):{};
+}
+// The edges one finale duel gets from those choices (copies, safe to hand to the engine).
+export function edgesFor(key,choices){
+ const list=STORY_EDGES[key];if(!list||!choices||typeof choices!=="object")return [];
+ return list.filter(x=>choices[x.from]===x.pick).map(({edge:e})=>({id:e.id,label:[...e.label],text:[...e.text],...(e.cue?{cue:[...e.cue]}:{}),fx:{...e.fx}}));
+}
 export const isEchoFinale=plan=>plan?.kind==="finale"&&plan.key===ECHO_FINALE;
 export function planDuel(b,S){
  if(!b)return null;
  if(b.resonanceFinale){const id=String(b.resonanceFinale.id||""),foe=FINALE_FOES[id];if(!foe)return null;
   // The last fight is the ending callback: every earned tone answers once (ring-back opts.once, cap lifted).
-  return {kind:"finale",region:"finale",key:id,tier:3,foe:{name:[...foe.name],hp:foe.hp},...(id===ECHO_FINALE?{echo:true}:{})};}
+  const edges=edgesFor(id,storyChoices(S));
+  return {kind:"finale",region:"finale",key:id,tier:3,foe:{name:[...foe.name],hp:foe.hp},...(id===ECHO_FINALE?{echo:true}:{}),...(edges.length?{edges}:{})};}
  const d=duelState(S)||{won:{},bells:{}};
  const guardian=!!(b.libraryEncounter||b.forgeState||b.storyBoss);
  const region=String(b.libraryEncounter?.region||b.regionalCombat?.region||b._analyticsRegion||"yard");
@@ -260,7 +300,7 @@ export async function runBattleDuel(game,b,deps){
  const persist=()=>{if(deps.State?.S===S)try{deps.State.save?.();}catch{}};
  const startVerse=i=>{const tier=verses[i];
   const mk=plan.key+"#"+i;
-  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...extra,
+  return engine.startDuel({host:deps.host(),foe:verseFoe(plan.foe,tier,i,verses.length),tier,region:plan.region,loadout:tones,setup:i===first?setup:null,mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...extra,
    onEnd:res=>{if(ended)return;parts.push(res||{});
     if(res?.win)setMercy(S,mk,0);else if(!res?.skipped)setMercy(S,mk,(Number(res?.mercy)|0)+1);
     if(res?.win&&i<verses.length-1){if(verses.length>1)keepVerses(S,plan.key,verses,i+1,parts);persist();try{ctl=b.__duelCtl=startVerse(i+1);}catch(e){console.error(e);onEnd(mergeVerses(parts));}return;}

@@ -78,7 +78,12 @@ export const ECHO_TEXT=Object.freeze({
  once:Object.freeze(["每一种在这场对决里回响一次","Each one echoes once in this duel"])
 });
 export const echoLine=(ids,zh)=>pick(ECHO_TEXT.lead,zh)+TONE_ORDER.filter(id=>knownTones(ids).includes(id)).map(id=>toneName(id,zh)).join(zh?"、":", ");
-export const cueLine=(evs,zh)=>[...new Set((evs||[]).filter(e=>e?.type==="tone").map(e=>cueText(e,zh)).filter(Boolean))].join(" · ");
+// An ally edge firing ({type:"edge",id,effect,value?}): its cue (or its label) from the duel's edge list.
+export const edgeCue=(e,edges,zh)=>{const d=(edges||[]).find(x=>x?.id===e?.id);const pair=d?(Array.isArray(d.cue)?d.cue:d.label):null;return Array.isArray(pair)?fill(pick(pair,zh),{v:e.value|0}):"";};
+export const cueLine=(evs,zh,edges=[])=>[...new Set((evs||[]).map(e=>e?.type==="tone"?cueText(e,zh):e?.type==="edge"?edgeCue(e,edges,zh):"").filter(Boolean))].join(" · ");
+// The ally-edge block on the setup / echo card (and on the duel line when there is no card).
+export const EDGE_TEXT=Object.freeze({head:Object.freeze(["你之前的选择，这一战还记得：","Your earlier choices carry into this fight:"])});
+export const edgeLines=(edges,zh)=>edgeList(edges).map(e=>pick(e.text,zh));
 
 // Small seeded PRNG so a duel (and a retry with the same seed) is reproducible.
 export function makeRng(seed=1){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
@@ -100,6 +105,32 @@ export function applyRule(notes,rule,index,rng=Math.random){
  if(rule.crackEvery&&index%rule.crackEvery===rule.crackEvery-1)put("crack");
  return notes;
 }
+
+// Ally edges (opts.edges, the finale's duels): what the player chose earlier in the story gives one small, fair boon,
+// named after the ally and the choice (duel-integration STORY_EDGES). Each edge: {id, label:[zh,en], text:[zh,en],
+// cue?:[zh,en] ({v} = value), fx}. fx keys, all optional and clamped (the sum of every edge is clamped too):
+// window x1..1.25 wider timing; pace .9..1.1 (<1 slower beat); forgive 0..2 misses that do no harm; showKeys 0..3 (at tiers 2-3 the
+// first n phrases keep their called keys on the dots while you answer); chordMul 1..1.5; catHp 0..20 extra HP; chordHeal 0..5 HP per chord; crackShield 0..2 cracked
+// notes that do no harm. Missing or unknown edges change nothing.
+export const NO_EDGE=Object.freeze({window:1,pace:1,forgive:0,showKeys:0,chordMul:1,catHp:0,chordHeal:0,crackShield:0});
+const clampN=(v,lo,hi,d)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):d;};
+const pairOf=p=>Array.isArray(p)&&p.length>=2&&typeof p[0]==="string"&&typeof p[1]==="string"?[p[0],p[1]]:null;
+export function edgeList(edges){
+ const seen=new Set();
+ return (Array.isArray(edges)?edges:[]).filter(e=>e&&typeof e==="object"&&typeof e.id==="string"&&e.id&&pairOf(e.label)&&e.fx&&typeof e.fx==="object"&&!seen.has(e.id)&&seen.add(e.id))
+  .map(e=>({id:e.id,label:pairOf(e.label),text:pairOf(e.text)||pairOf(e.label),cue:pairOf(e.cue),fx:{...e.fx}}));
+}
+export function duelEdge(edges){
+ const list=edgeList(edges);if(!list.length)return NO_EDGE;
+ let window=1,pace=1,forgive=0,showKeys=0,chordMul=1,catHp=0,chordHeal=0,crackShield=0;
+ for(const {fx} of list){window*=clampN(fx.window,1,1.25,1);pace*=clampN(fx.pace,.9,1.1,1);forgive+=clampN(fx.forgive,0,2,0)|0;showKeys+=clampN(fx.showKeys,0,3,0)|0;
+  chordMul*=clampN(fx.chordMul,1,1.5,1);catHp+=clampN(fx.catHp,0,20,0)|0;chordHeal+=clampN(fx.chordHeal,0,5,0)|0;crackShield+=clampN(fx.crackShield,0,2,0)|0;}
+ return Object.freeze({window:Math.min(1.25,window),pace:Math.max(.9,Math.min(1.1,pace)),forgive:Math.min(2,forgive),showKeys:Math.min(3,showKeys),chordMul:Math.min(1.5,chordMul),catHp:Math.min(20,catHp),chordHeal:Math.min(5,chordHeal),crackShield:Math.min(2,crackShield)});
+}
+// The edge that pays for an effect (its id goes on the {type:"edge"} event, so the view can name the ally).
+const NEUTRAL=Object.freeze({window:1,pace:1,chordMul:1});
+const edgeFor=(s,key)=>s.edges.find(e=>Number.isFinite(Number(e.fx[key]))&&Number(e.fx[key])!==(NEUTRAL[key]??0))?.id||null;
+const winScale=s=>(s.rule?.window||1)*(s.edge?.window||1);
 
 // [{rail:0..3, kind:"note"|"fake"|"crack", speed?:true}]
 // tier 0: 3 notes, phrase 0 on rails 0-1 only, no tricks. tier 1: 3-4 notes, no tricks.
@@ -146,12 +177,14 @@ export function bellsFor(stats,win){
 // {type:"tap",rail,ignored:true} {type:"chord",dmg} {type:"phraseEnd",chord} {type:"end",win}
 // {type:"tone",tone,value?,once?} whenever an equipped tone actually changes something (the view's cue).
 // opts.toneCap lifts the 3-tone cap (finale only); opts.once makes every tone fire at most once in the duel.
-export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null}={}){
+export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null}={}){
  tier=Math.max(0,Math.min(3,tier|0));const rl=duelRule(rule);if(rl.noMercy)mercy=0;
+ const edgeL=edgeList(edges),edge=duelEdge(edgeL),catMax=CAT_HP+edge.catHp;
  const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
  const cap=toneCap==null||!Number.isFinite(Number(toneCap))?3:Math.max(0,Math.min(TONE_IDS.length,Number(toneCap)|0));
  const s={tier,rule:rl,mercy:Math.max(0,mercy|0),loadout:new Set([...new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)))].slice(0,cap)),once:!!once,spent:new Set(),rng:makeRng(seed),
-  foeMax,foeHp:foeMax,catMax:CAT_HP,catHp:CAT_HP,index:-1,phrase:null,nextT0:now+lead,
+  edges:edgeL,edge,forgiveLeft:edge.forgive,shieldLeft:edge.crackShield,marked:false,
+  foeMax,foeHp:foeMax,catMax,catHp:catMax,index:-1,phrase:null,nextT0:now+lead,
   speedNext:false,rootNext:false,chords:0,over:false,win:null,startT:now,lastT:now,chordAt:[],
   stats:{perfect:0,good:0,miss:0,chords:0,fakesSkipped:0,fakesHit:0,cracksSkipped:0,cracksHit:0,hpLeftPct:100}};
  return s;
@@ -165,6 +198,7 @@ export function beatMs(s,index){
  if(s.speedNext)mul*=SPEED_UP;
  if(s.rootNext)mul*=ROOT_SLOW;
  mul*=s.rule?.pace||1;
+ mul*=s.edge?.pace||1;
  return 60000/(BPM[s.tier]*mul);
 }
 function newPhrase(s,t0){
@@ -176,6 +210,8 @@ function newPhrase(s,t0){
  return {type:"phrase",index,notes};
 }
 export const beatTime=(p,i)=>p.respT0+i*p.beat;
+// Tiers 2-3 hide the called keys while you answer (memory); a showKeys edge keeps them for the first phrases.
+export const keysShown=(s,index)=>s.tier<2||index<(s.edge?.showKeys|0);
 export function phaseOf(s,now){
  const p=s.phrase;if(s.over)return"over";if(!p||now<p.t0)return"lead";
  if(now<p.t0+p.n*p.beat)return"call";if(now<p.respT0-p.beat*.25)return"count";return"response";
@@ -194,6 +230,7 @@ function checkEnd(s,ev){
 function miss(s,i,ev){
  const p=s.phrase,rail=p.notes[i].rail;
  if(has(s,"gale")&&!p.forgiven){p.forgiven=true;p.results[i]="forgiven";ev.push({type:"judge",i,rail,result:"forgiven"});fire(s,ev,"gale");return;}
+ if(s.forgiveLeft>0){s.forgiveLeft--;const by=edgeFor(s,"forgive");p.results[i]="forgiven";ev.push({type:"judge",i,rail,result:"forgiven",by});ev.push({type:"edge",id:by,effect:"forgive"});return;}
  p.results[i]="miss";p.clean=false;s.stats.miss++;
  const dmg=missDamage(s.tier,s.mercy);
  ev.push({type:"judge",i,rail,result:"miss",hurt:dmg});hurtCat(s,dmg,ev);
@@ -206,7 +243,8 @@ function resolveTrick(s,i,hit,ev){
   else{s.stats.fakesSkipped++;const dmg=has(s,"mirror")?DMG.mirror:0;ev.push({type:"fakeSkip",i,rail:x.rail,dmg});if(dmg){fire(s,ev,"mirror",dmg);hitFoe(s,dmg,ev);}}
  }else{
   p.results[i]=hit?"crackHit":"crackSkip";
-  if(hit){p.clean=false;s.stats.cracksHit++;ev.push({type:"crackHit",i,rail:x.rail,hurt:DMG.crack});hurtCat(s,DMG.crack,ev);}
+  if(hit&&s.shieldLeft>0){s.shieldLeft--;p.clean=false;s.stats.cracksHit++;const by=edgeFor(s,"crackShield");ev.push({type:"crackHit",i,rail:x.rail,hurt:0,shielded:by});ev.push({type:"edge",id:by,effect:"crackShield"});}
+  else if(hit){p.clean=false;s.stats.cracksHit++;ev.push({type:"crackHit",i,rail:x.rail,hurt:DMG.crack});hurtCat(s,DMG.crack,ev);}
   else{s.stats.cracksSkipped++;ev.push({type:"crackSkip",i,rail:x.rail});}
  }
 }
@@ -215,10 +253,12 @@ function endPhrase(s,ev){
  if(chord){
   s.chords++;s.stats.chords++;
   const lantern=has(s,"lantern"),star=has(s,"star")&&s.chords%3===0,root=has(s,"root");
-  let dmg=DMG.chord;if(lantern)dmg*=1.5;if(star)dmg*=2;dmg=Math.round(dmg);
+  let dmg=DMG.chord;if(lantern)dmg*=1.5;if(star)dmg*=2;dmg*=s.edge?.chordMul||1;dmg=Math.round(dmg);
   s.chordAt.push(Math.max(0,(p.endT-s.startT)/1000));
   ev.push({type:"chord",dmg,count:s.chords});
   if(lantern)fire(s,ev,"lantern");if(star)fire(s,ev,"star");
+  if((s.edge?.chordMul||1)>1)ev.push({type:"edge",id:edgeFor(s,"chordMul"),effect:"chordMul"});
+  const mend=Math.min(s.edge?.chordHeal|0,s.catMax-s.catHp);if(mend>0){healCat(s,mend);ev.push({type:"edge",id:edgeFor(s,"chordHeal"),effect:"chordHeal",value:mend});}
   if(root){s.rootNext=true;fire(s,ev,"root");}
   hitFoe(s,dmg,ev);
  }
@@ -231,11 +271,13 @@ export function tick(s,now){
  if(!s.phrase){if(now<s.nextT0)return ev;ev.push(newPhrase(s,s.nextT0));}
  const p=s.phrase;
  while(p.called<p.n&&now>=p.t0+p.called*p.beat){ev.push({type:"call",i:p.called,note:p.notes[p.called]});p.called++;}
- if(!p.countIn&&now>=p.t0+p.n*p.beat){p.countIn=true;ev.push({type:"countin"});}
+ if(!p.countIn&&now>=p.t0+p.n*p.beat){p.countIn=true;const keep=s.tier>=2&&keysShown(s,p.index);ev.push({type:"countin",...(keep?{keys:true}:{})});
+  if(keep&&!s.marked){s.marked=true;ev.push({type:"edge",id:edgeFor(s,"showKeys"),effect:"showKeys"});}}
+ // keys:true = a showKeys edge keeps the called keys on the dots this phrase (cued once per duel)
  while(p.ticked<p.n&&now>=beatTime(p,p.ticked)){ev.push({type:"beat",i:p.ticked,note:p.notes[p.ticked]});p.ticked++;}
  for(let i=0;i<p.n&&!s.over;i++){
   if(p.results[i])continue;const x=p.notes[i],late=now-beatTime(p,i);
-  if(x.kind==="note"){if(late>WINDOW.good*(s.rule?.window||1))miss(s,i,ev);}
+  if(x.kind==="note"){if(late>WINDOW.good*winScale(s))miss(s,i,ev);}
   else if(late>WINDOW.ignore)resolveTrick(s,i,false,ev);
  }
  if(!s.over&&now>=p.endT&&p.results.every(Boolean))endPhrase(s,ev);
@@ -252,7 +294,7 @@ export function press(s,rail,now){
   if(x.rail!==rail)return[{type:"tap",rail,ignored:true}]; // a different rail on a trick beat: forgiven silently
   resolveTrick(s,best,true,ev);return ev;
  }
- const r=x.rail===rail?judge(now-beatTime(p,best),s.rule?.window||1):"miss";
+ const r=x.rail===rail?judge(now-beatTime(p,best),winScale(s)):"miss";
  if(r==="miss"){miss(s,best,ev);return ev;}
  p.results[best]=r;s.stats[r]++;
  // a one-time Tide waits for a perfect that can actually heal
@@ -263,7 +305,7 @@ export function press(s,rail,now){
  hitFoe(s,dmg,ev);
  return ev;
 }
-export function resultOf(s){return{win:!!s.win,mercy:s.mercy|0,bells:bellsFor(s.stats,!!s.win),stats:{...s.stats},chordAt:[...(s.chordAt||[])],elapsed:Math.max(0,((s.lastT||0)-(s.startT||0))/1000)};}
+export function resultOf(s){return{win:!!s.win,mercy:s.mercy|0,...(s.edges?.length?{edges:s.edges.map(e=>e.id)}:{}),bells:bellsFor(s.stats,!!s.win),stats:{...s.stats},chordAt:[...(s.chordAt||[])],elapsed:Math.max(0,((s.lastT||0)-(s.startT||0))/1000)};}
 
 // ---------------------------------------------------------------- view (browser only below)
 const zh=()=>globalThis.window?.MorrowwishI18n?.get?.()==="zh";
@@ -271,7 +313,7 @@ const T={
  line:["听它唱，然后按节拍敲回去","Listen, then ring it back on the beat"],
  listen:["听……","Listen…"],turn:["到你了！","Your turn!"],ready:["准备……","Get ready…"],
  cat:["你的猫","Your cat"],phrase:["第 {n} 句","Phrase {n}"],
- perfect:["完美","Perfect"],good:["不错","Good"],miss:["失误","Miss"],forgiven:["风音护住","Gale forgives"],
+ perfect:["完美","Perfect"],good:["不错","Good"],miss:["失误","Miss"],forgiven:["风音护住","Gale forgives"],spared:["护住了","Spared"],shielded:["挡下了","Blocked"],
  chord:["和弦！","Chord!"],fake:["假","Fake"],crack:["裂","Cracked"],speed:["加速","Faster"],
  fakeHit:["假音！它回血了","Fake! It healed"],crackHit:["裂音！好疼","Cracked! Ouch"],skipped:["躲开","Dodged"],
  hintFake:["低沉的假音别跟着敲","Don't follow the low fake note"],hintCrack:["裂音别敲，跳过它","Skip the cracked note"],
@@ -314,6 +356,7 @@ export function startDuel(opts={}){
  const tier=Math.max(0,Math.min(3,opts.tier|0));
  let seed=Number.isFinite(opts.seed)?opts.seed:(Date.now()&0xffffff),attempts=1,rule=duelRule(opts.rule),ruleLabel=Array.isArray(opts.rule?.label)?opts.rule.label:null,mercy=rule.noMercy?0:Math.max(0,opts.mercy|0);
  let s=null,last=0,raf=0,ended=false,unlocked=false,paused=false,seenTricks=new Set(),loadout=opts.loadout||[],setupOpen=false;
+ const edges=edgeList(opts.edges);let edgeCard=false; // edgeCard: the setup card already showed the ally edges
  const timers=new Set();const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
 
  // ---- DOM
@@ -357,12 +400,14 @@ export function startDuel(opts={}){
  function word(rail,text,kind){const w=rails[rail]?.word;if(!w)return;w.textContent=text;w.className="sbd-word show "+kind;later(()=>{if(w.textContent===text)w.className="sbd-word";},650);}
  function showBanner(text,kind){banner.textContent=text;banner.className="sbd-banner show "+(kind||"");later(()=>{banner.className="sbd-banner";},900);}
  function setStatus(t,kind){status.textContent=t;status.className="sbd-status "+(kind||"");}
- function renderChips(){chips.replaceChildren(...(ruleLabel?[(c=>{c.dataset.rule="1";return c;})(el("span","sbd-chip sbd-chip-rule",tr(ruleLabel)))]:[]),...[...s.loadout].map(t=>{const c=el("span","sbd-chip",tr(T.tones[t]));c.dataset.tone=t;return c;}));}
+ function renderChips(){chips.replaceChildren(...(ruleLabel?[(c=>{c.dataset.rule="1";return c;})(el("span","sbd-chip sbd-chip-rule",tr(ruleLabel)))]:[]),
+  ...edges.map(e=>{const c=el("span","sbd-chip sbd-chip-edge",tr(e.label));c.dataset.edge=e.id;c.title=tr(e.text);return c;}),
+  ...[...s.loadout].map(t=>{const c=el("span","sbd-chip",tr(T.tones[t]));c.dataset.tone=t;return c;}));}
  const chipFlash=flash("fire",700);
  function toneCue(evs){
-  const fired=evs.filter(e=>e.type==="tone");if(!fired.length)return;
-  for(const e of fired){const c=[...chips.children].find(x=>x.dataset.tone===e.tone);if(c){chipFlash(c);if(e.once)c.classList.add("spent");}}
-  const text=cueLine(fired,zh());cue.textContent=text;cue.className="sbd-cue show";
+  const fired=evs.filter(e=>e.type==="tone"||e.type==="edge");if(!fired.length)return;
+  for(const e of fired){const c=[...chips.children].find(x=>e.type==="edge"?x.dataset.edge===e.id:x.dataset.tone===e.tone);if(c){chipFlash(c);if(e.once)c.classList.add("spent");}}
+  const text=cueLine(fired,zh(),edges);cue.textContent=text;cue.className="sbd-cue show";
   later(()=>{if(cue.textContent===text){cue.textContent="";cue.className="sbd-cue";}},1400);
  }
  function buildDots(notes){
@@ -380,7 +425,8 @@ export function startDuel(opts={}){
   if(x.speed)d.classList.add("speed");
  }
  function dotsForResponse(){
-  [...dots.children].forEach((d,i)=>{const x=s.phrase?.notes[i];d.classList.remove("ok","bad");if(tier>=2&&x?.kind==="note")d.textContent="";});
+  const keep=!s.phrase||keysShown(s,s.phrase.index);
+  [...dots.children].forEach((d,i)=>{const x=s.phrase?.notes[i];d.classList.remove("ok","bad");if(!keep&&x?.kind==="note")d.textContent="";});
  }
  function dotResult(i,good){const d=dots.children[i];if(d)d.classList.add(good?"ok":"bad");}
 
@@ -409,11 +455,11 @@ export function startDuel(opts={}){
      if(tier===0&&e.note.kind==="note")pulse(rails[e.note.rail].d);
      tickSound();break;}
     case"judge":{
-     const good=e.result!=="miss";word(e.rail,tr(T[e.result]),e.result);dotResult(e.i,good);
+     const good=e.result!=="miss";word(e.rail,tr(e.by&&e.result==="forgiven"?T.spared:T[e.result]),e.result);dotResult(e.i,good);
      if(e.result==="miss")hit(catBar);else if(e.result!=="forgiven")hit(foeBar);
      break;}
     case"fakeHit":word(e.rail,tr(T.fakeHit),"miss");dotResult(e.i,false);break;
-    case"crackHit":word(e.rail,tr(T.crackHit),"miss");dotResult(e.i,false);hit(catBar);break;
+    case"crackHit":if(e.shielded){word(e.rail,tr(T.shielded),"skip");dotResult(e.i,false);break;}word(e.rail,tr(T.crackHit),"miss");dotResult(e.i,false);hit(catBar);break;
     case"fakeSkip":case"crackSkip":word(e.rail,tr(T.skipped),"skip");dotResult(e.i,true);break;
     case"chord":showBanner(tr(T.chord)+" +"+e.dmg,"chord");audio?.chord?.();hit(foeBar);break;
     case"phraseEnd":if(!s.over)setStatus(tr(T.listen),"listen");break;
@@ -475,9 +521,12 @@ export function startDuel(opts={}){
   (res.win?cb:row.firstChild).focus?.({preventScroll:true});
  }
  function begin(){
-  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule});
+  // No card showed the ally edges (no tones owned): say them on the duel line, with a longer lead to read them.
+  const say=edges.length&&!edgeCard?edgeLines(edges,zh()).join(" · "):"";
+  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,...(say?{lead:3600}:{})});
   seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two");
-  dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=tr(T.line);line.classList.remove("hint");
+  dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=say||tr(T.line);line.classList.toggle("hint",!!say);
+  if(say)edgeCard=true; // once per duel: a retry starts on the usual line
   renderChips();bars();
   if(handleObj)handleObj.state=s;
  }
@@ -504,9 +553,12 @@ export function startDuel(opts={}){
   const head=el("div","sbd-setup-foe",foeName);const slotsEl=el("div","sbd-setup-slots");
   const list=el("div","sbd-setup-list");const note=el("div","sbd-setup-note");note.setAttribute("aria-live","polite");
   const start=el("button","sbd-btn sbd-start",tr(SETUP_TEXT.start));start.type="button";start.addEventListener("click",startFromSetup);
+  // Ally edges from earlier story choices: one bordered line each, under the foe name.
+  const edgeEl=edges.length?(()=>{const w=el("div","sbd-setup-edges");w.append(el("div","sbd-setup-edges-head",tr(EDGE_TEXT.head)),...edges.map(e=>{const d=el("div","sbd-setup-edge",tr(e.text));d.dataset.edge=e.id;return d;}));edgeCard=true;return w;})():null;
+  const edgeBox=edgeEl?[edgeEl]:[];
   if(setup.echo){
    card.classList.add("sbd-echo");
-   box.append(head,el("div","sbd-echo-line",echoLine(setup.tones,zh())),el("div","sbd-setup-note",tr(ECHO_TEXT.once)),start);
+   box.append(head,...edgeBox,el("div","sbd-echo-line",echoLine(setup.tones,zh())),el("div","sbd-setup-note",tr(ECHO_TEXT.once)),start);
    card.appendChild(box);root.appendChild(card);start.focus?.({preventScroll:true});return;
   }
   const max=Math.max(1,setup.slots|0||2);
@@ -525,7 +577,7 @@ export function startDuel(opts={}){
   }
   paint("");
   const ruleEl=Array.isArray(opts.rule?.text)?el("div","sbd-setup-rule",tr(opts.rule.text)):null;
-  box.append(head,...(ruleEl?[ruleEl]:[]),slotsEl,list,note,start);card.appendChild(box);root.appendChild(card);
+  box.append(head,...(ruleEl?[ruleEl]:[]),...edgeBox,slotsEl,list,note,start);card.appendChild(box);root.appendChild(card);
   start.focus?.({preventScroll:true});
  }
  function startFromSetup(){
