@@ -297,14 +297,16 @@ const innocent=()=>!input.drag&&![...input.keys].some(k=>KEYDIR[k]);
 // ---- input ---------------------------------------------------------------------------------------------------------------
 function begin(){if(s.started||s.done)return;s.started=true;metric("game_start",{level:LEVEL})}
 const act={
- drag(x,y){if(s.done||menuOpen)return;input.drag={x:Math.max(0,Math.min(W,x)),y:Math.max(0,Math.min(H,y))};begin()},
+ drag(x,y,lx=x,ly=y){if(s.done||menuOpen)return;const cx=v=>Math.max(0,Math.min(W,v)),cy=v=>Math.max(0,Math.min(H,v));input.drag={x:cx(x),y:cy(y),lx:cx(lx),ly:cy(ly)};begin()},
  release(){input.drag=null},
  key(k,down){if(k===" "||k==="Space"||k==="Spacebar"){if(down){input.drag=null;input.keys.clear()}return}
   if(!KEYDIR[k])return;if(down){if(s.done||menuOpen)return;input.keys.add(k);begin()}else input.keys.delete(k)}
 };
 // ---- simulation ----------------------------------------------------------------------------------------------------------
 function wantVel(){let dx=0,dy=0;
- if(input.drag){dx=input.drag.x-s.cat.x;dy=input.drag.y-s.cat.y;const d=Math.hypot(dx,dy);if(d<.06)return [0,0];const sp=CFG.speed*Math.min(1,d/.35);return [dx/d*sp,dy/d*sp]}
+ // Touch: the target is lifted above the finger while the cat is far (so the finger does not cover it) and slides down to
+ // the finger as the cat comes within 2 tiles, so holding on a fish or the flap brings the cat right onto it.
+ if(input.drag){const g=input.drag,k=Math.max(0,Math.min(1,(Math.hypot(g.x-s.cat.x,g.y-s.cat.y)-.6)/1.4)),tx=g.x+(g.lx-g.x)*k,ty=g.y+(g.ly-g.y)*k;dx=tx-s.cat.x;dy=ty-s.cat.y;const d=Math.hypot(dx,dy);if(d<.06)return [0,0];const sp=CFG.speed*Math.min(1,d/.35);return [dx/d*sp,dy/d*sp]}
  for(const k of input.keys){const v=KEYDIR[k];if(v){const w=TR?[v[1],v[0]]:v;dx+=w[0];dy+=w[1]}}
  const d=Math.hypot(dx,dy);return d?[dx/d*CFG.speed,dy/d*CFG.speed]:[0,0]}
 function collide(p,r){const hits=[];for(let it=0;it<3;it++){const x0=Math.floor(p.x-r),x1=Math.floor(p.x+r),y0=Math.floor(p.y-r),y1=Math.floor(p.y+r);
@@ -519,13 +521,14 @@ $("menuRestart")&&($("menuRestart").onclick=restart);
 $("menuResume")&&($("menuResume").onclick=()=>setMenu(false));
 $("menuButton")&&($("menuButton").onclick=()=>setMenu(!menuOpen));
 $("sound")&&($("sound").onclick=()=>{window.MorrowwishAudio?.toggle?.();$("sound").textContent=tr(window.MorrowwishAudio?.isEnabled?.()?"soundOn":"soundOff")});
-// On touch the target sits CFG.lift CSS px above the finger, so the cat stays visible above it (less near the board's
-// bottom edge, so the bottom row can still be reached).
+// On touch the lifted target sits CFG.lift CSS px above the finger (less near the board's bottom edge); worldAt returns the
+// finger point (x,y) and the lifted one (lx,ly), and the cat's step blends them by distance (see dir()).
 function worldAt(e){const r=c.getBoundingClientRect(),lift=e.pointerType==="touch"?CFG.lift*Math.max(0,Math.min(1,(r.top+r.height-e.clientY)/(CFG.lift*1.5))):0;
- const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-lift-r.top)/r.height;return TR?{x:fy*840/T,y:fx*588/T}:{x:fx*840/T,y:fy*588/T}}
+ const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height,ly=(e.clientY-lift-r.top)/r.height;
+ return TR?{x:fy*840/T,y:fx*588/T,lx:ly*840/T,ly:fx*588/T}:{x:fx*840/T,y:fy*588/T,lx:fx*840/T,ly:ly*588/T}}
 let pointer=null;
-c.addEventListener?.("pointerdown",e=>{if(menuOpen||s.done)return;pointer=e.pointerId;try{c.setPointerCapture?.(e.pointerId)}catch{}const p=worldAt(e);act.drag(p.x,p.y);e.preventDefault?.()});
-c.addEventListener?.("pointermove",e=>{if(pointer!==e.pointerId||!input.drag)return;const p=worldAt(e);act.drag(p.x,p.y)});
+c.addEventListener?.("pointerdown",e=>{if(menuOpen||s.done)return;pointer=e.pointerId;try{c.setPointerCapture?.(e.pointerId)}catch{}const p=worldAt(e);act.drag(p.x,p.y,p.lx,p.ly);e.preventDefault?.()});
+c.addEventListener?.("pointermove",e=>{if(pointer!==e.pointerId||!input.drag)return;const p=worldAt(e);act.drag(p.x,p.y,p.lx,p.ly)});
 const up=e=>{if(pointer!==e.pointerId)return;pointer=null;act.release()};
 c.addEventListener?.("pointerup",up);c.addEventListener?.("pointercancel",up);c.addEventListener?.("lostpointercapture",up);
 window.addEventListener?.("keydown",e=>{if(e.key==="Escape"){setMenu(!menuOpen);return}if(KEYDIR[e.key]||e.key===" "){if(e.target?.closest?.("button,a,input"))return;e.preventDefault?.();if(KEYDIR[e.key]&&!keyBoard){keyBoard=true}act.key(e.key,true)}});

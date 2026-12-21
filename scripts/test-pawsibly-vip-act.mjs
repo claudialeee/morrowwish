@@ -265,13 +265,16 @@ check('the goal is on screen in the opening, with the controls (first room) or t
  const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/\nDay 2: the owner is warier/);
 });
 
-check('touch: the drag target sits 44 CSS px above the finger (less at the bottom edge); a mouse drags to the pointer',()=>{
+check('touch: the target is lifted 44 CSS px above the finger while the cat is far, and is the finger itself up close; a mouse drags to the pointer',()=>{
  // Where the cat heads on the first step tells where the target is (board CSS px = world px here: 840x588).
- const at=(type,x,y,catDy)=>{const h=boot(),t=h.s();place(h,x/84,(y-catDy)/84);h.listeners['board:pointerdown']({pointerId:1,pointerType:type,clientX:x,clientY:y});const y0=t.cat.y;h.test.step(1/60);return t.cat.y-y0};
- assert.ok(at('touch',630,300,30)<0,'touch: a cat 30 px above the finger is still below the target (44 px up): it moves up');
- assert.ok(at('mouse',630,300,30)>0,'mouse: the target is the pointer: it moves down to it');
- assert.ok(at('touch',630,300,60)>0,'touch: a cat 60 px above the finger is above the target: it moves down');
- assert.ok(at('touch',630,586,40)>0,'at the bottom edge the lift shrinks, so the bottom row is reachable');
+ const at=(type,x,y,catDx,catDy)=>{const h=boot(),t=h.s();place(h,(x-catDx)/84,(y-catDy)/84);h.listeners['board:pointerdown']({pointerId:1,pointerType:type,clientX:x,clientY:y});const y0=t.cat.y;h.test.step(1/60);return t.cat.y-y0};
+ assert.ok(at('touch',630,300,-150,30)<0,'touch, cat 1.8 tiles away and 30 px above the finger: the lifted target (44 px up) is above it: it moves up');
+ assert.ok(at('mouse',630,300,-150,30)>0,'mouse: the target is the pointer: it moves down to it');
+ assert.ok(at('touch',630,300,0,30)>0,'touch, cat 30 px above the finger: up close the target is the finger: it moves down onto it');
+ // Holding a finger on a fish brings the cat onto it and takes it (it used to stop 44 px short).
+ const h=boot(),t=h.s();start(h);t.owner.mode='nap';const f=t.fish.find(q=>Math.hypot(q.x-t.cat.x,q.y-t.cat.y)<3.5)||t.fish[0];place(h,f.x-2,f.y);
+ h.listeners['board:pointerdown']({pointerId:1,pointerType:'touch',clientX:f.x*84,clientY:f.y*84});for(let i=0;i<180&&!f.taken;i++)h.test.step(1/60);
+ assert.equal(f.taken,true,'a held tap on the fish takes it');
 });
 
 check('a caught or out-of-time card carries one tip (moving / sitting / next to the mess / the clock); an escape has none',()=>{
