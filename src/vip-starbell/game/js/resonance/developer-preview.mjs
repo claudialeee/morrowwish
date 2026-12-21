@@ -19,7 +19,10 @@ export function developerCheckpoint(target){
   return {initial,story:e.snapshot()};
  }
 if(typeof window!=='undefined'&&window.__STARBELL_DEVELOPER__){
- const areas=[['garden','阳光花园','Sunlit Garden','prologue:P-05'],['harbor','风铃镇','Windchime Town','harbor:H-01'],['forest','眠根林','Rootsleep Forest','forest:R-01'],['forge','千灯城','Lantern City','forge:E-01'],['sky','云海','Skyspine','sky:S-01'],['library','月镜书库','Moonmirror Library','library:M-01'],['starfall','星坠原','Starfall','starfall:F-01'],['finale','终章','Finale','finale:B-01']];
+ const areas=[['garden','阳光花园','Sunlit Garden','prologue:P-05'],['harbor','风铃镇','Windchime Town','harbor:H-01'],['forest','眠根林','Rootsleep Forest','forest:R-01'],['forge','千灯城','Lantern City','forge:E-01'],['sky','云海','Skyspine','sky:S-01'],['library','月镜书库','Moonmirror Library','library:M-01'],['starfall','星坠原','Starfall','starfall:F-01'],['finale','终章','Finale','finale:B-01'],
+  // Guardian checkpoints (QA for the guardian twists): the chapter whose next step is the guardian fight. [id,zh,en,scene,region]
+  ['forest-guardian','眠根林 · 根护卫','Rootsleep · Root Warden','forest:R-04','forest'],['library-guardian','月镜书库 · 镜守','Moonmirror · Mirror Guardian','library:M-02','library']];
+ const regionOf=a=>a[4]||a[0];
  const params=new URLSearchParams(location.search);
  const selected=()=>areas.find(a=>a[0]===params.get('region'))||areas[1];
 
@@ -27,14 +30,14 @@ if(typeof window!=='undefined'&&window.__STARBELL_DEVELOPER__){
   const a=selected(),root=State.S,{initial,story}=developerCheckpoint(a[3]);const hero=State.makeCat('jinjc',{affinity:35,protagonist:true});
   root.cats=[hero];root.dex={jinjc:1};root.resonance=story;
   const party=storyPartyPatch(root,initial,story,State.makeCat.bind(State),cat=>window.Raising?.decorateNewCat?.(cat,{shinyOdds:0}));if(party)Object.assign(root,party.fields);
-  root.coins=1000;root.fish=100;root.tutorialDone=true;root.resonanceExploration={location:a[0],positions:{},interactions:{},pickups:{},cargo:null};root.developerCheckpoint=a[3];if(!State.save()?.ok)throw Error('Developer save failed');
+  root.coins=1000;root.fish=100;root.tutorialDone=true;root.resonanceExploration={location:regionOf(a),positions:{},interactions:{},pickups:{},cargo:null};root.developerCheckpoint=a[3];if(!State.save()?.ok)throw Error('Developer save failed');
  }
  function launch(game){
   const a=selected();
   if(!State.S.cats?.length||State.S.developerCheckpoint!==a[3]||params.has('reset'))prepare();
   game.rebuildYard();game.refreshHUD();window.CatBondOpeningCover?.hide();
   if(a[0]==='garden'){game.scene='yard';game.showYardChrome();window.dispatchEvent(new Event('cat-bond-garden-entered'));}
-  else{game.openWorldMap();window.WorldMap?.enterRegion?.(a[0]);}
+  else{game.openWorldMap();window.WorldMap?.enterRegion?.(regionOf(a));}
   const panel=document.createElement('details');panel.id='starbell-developer-menu';panel.style.cssText='position:fixed;top:58px;left:10px;z-index:10000;max-width:min(240px,75vw);background:#fff1d2;color:#654923;border:1px solid #aa844c;border-radius:10px;padding:4px 8px;font:700 14px var(--cb-font-body,system-ui);';
   const summary=document.createElement('summary');summary.style.cssText='cursor:pointer;min-height:30px';panel.append(summary);
   const select=document.createElement('select');select.style.cssText='display:block;width:100%;min-height:44px;margin:6px 0;background:#fffaf0;color:#654923';panel.append(select);

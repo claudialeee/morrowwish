@@ -166,3 +166,5 @@
 #sb-duel .sbd-word.demo{color:#fff;text-shadow:0 0 4px #000,0 0 2px #000}
 #sb-duel .sbd-pin.replied{border-color:#ffd65c;color:#fff3c8}
 #sb-duel .sbd-chip-goal{border-color:#e2b860;color:#ffe9b0;border-style:dashed}
+/* short phones (320x568/640): the card scrolls, and its Start stays in view as a sticky footer */
+#sb-duel .sbd-setup .sbd-start{position:sticky;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:2;box-shadow:0 0 0 6px #1c1630,0 -14px 14px 4px #1c1630}
