@@ -564,7 +564,7 @@ if(data.narrativeRevision>=5&&(s.narrativeRevision|0)<5){
 | Path | T1 Lv2 | T2 Lv3 | T3 Lv5 | T4 Lv7 |
 |---|---|---|---|---|
 | **回铃 Answer** | **清音 Clear Note:** echo +10 extra ult (20 total); perfect echo deals 6% enemy max HP (was 3%); in fights without chimes, every 4th hit +8 ult | **余韵 Lingering Ring:** the guardian takes +20% damage for 3 s after an echo | **连响 Quick Chord:** chord after 2 chained echoes (was 3); chord ult +70 (was 100) | **回响反击 Echo Riposte:** a perfect echo also deals 12% max HP and stuns 1.2 s; 10 s cooldown |
-| **护铃 Ward** | **铃罩 Bell Shroud:** after an echo or dodge, both field cats get a 12% max-HP shield for 3 s; 6 s cooldown | **稳音 Steady Ear:** echo window +50 ms, late side only (`r.bellWiden`) | **守铃 Last Toll:** once per cat per battle, a KO leaves 1 HP plus 1.5 s invulnerability | **安魂 Soothing Peal:** each echo heals both field cats 5% |
+| **护铃 Ward** | **铃罩 Bell Shroud:** after an echo or dodge, both field cats get a 12% max-HP shield for 3 s; 6 s cooldown | **稳音 Steady Ear:** echo window +50 ms, late side only (`r.bellWiden`) | **守铃 Bellwatch:** once per cat per battle, a KO leaves 1 HP plus 1.5 s invulnerability | **抚音 Soothing Peal:** each echo heals both field cats 5% |
 | **合铃 Harmony** | **双声 Two Voices:** companion talents fire twice per battle (was once); Luna's next attack after an echo +40% | **同频 In Tune:** both cats deal +12% while both are above 50% HP | **合鸣 Chorus:** a chord re-fires the partner's talent (ignoring its use count) and heals the pair 10% | **双铃一心 One Heart:** the first partner KO each battle revives at 30% |
 
 **Feel check.** Clear Note roughly doubles ult gain, about one extra ultimate per guardian fight. Bell Shroud absorbs about one hit every 6 s. All values are constants in `bell-talents.mjs`.
@@ -589,7 +589,7 @@ if(data.narrativeRevision>=5&&(s.narrativeRevision|0)<5){
 **Phases (by HP)**
 - **P1, 100–60%:** a decoy every 3rd cast. One-time toast: "它在学你的铃——等金色的那一声再答。" / "It's mimicking your bell — wait for the gold one."
 - **P2, 60–25%:** a decoy every 2nd cast. Each miss adds a **学舌 / Stolen Note** stack (+10% boss damage, max 3), and each perfect echo removes one. The HUD shows "学舌 ×n".
-- **P3, <25%:** a decoy on every cast, period ×0.75, plus the `buildMasteryPattern` corridor.
+- **P3, <25%:** a decoy on every cast, period ×0.75, plus the `buildMasteryPattern` corridor (not built: see §4.6).
 
 **Counterplay:** ring colour and pitch. Auto mode still dodges lanes. Ward B1/B2, Pip's shield and the A4 stun all help.
 
@@ -637,7 +637,7 @@ if(data.narrativeRevision>=5&&(s.narrativeRevision|0)<5){
    - #2 潮音洞的约定
    - #3 根桥下的午睡
    - #4 千灯夜
-   - #5 风脊上的两罐 (after M-03)
+   - #5 月牙岩上的两罐 (after M-03)
    - #6 借阅簿上的两个名字 (after M-04)
    - #7 坠星那晚 (after F-05)
    - #8 铃舌 (after B-04)
@@ -667,6 +667,20 @@ All are created lazily on the save object `S`, so a new game resets them. They a
 - `S.interactions["regional-boss:tidecave"]` (existing `bossKey` semantics)
 - `S.resonance.narrativeRevision=5`
 - Device keys: `starbell_vip_bells_v1` (legacy, removed after the claim) and `starbell_vip_bells_claim_v1`
+
+
+### 4.6 As built: where the code differs from §4.1–4.5
+- **A4 Echo Riposte** staggers (the guardian's next cast slips 1.2 s) instead of stunning; regional guardians have no stun state.
+- **B1 Bell Shroud** fires after an echo only, since dodges have no event hook in the regional fight. It gives both field cats the game's existing 3 s barrier ward (which cuts incoming hits) rather than a 12% max-HP shield.
+- **H1 Two Voices**: the +40% applies to the next direct hit by either field cat, not only Luna's, because Luna is not always in the party.
+- **Mockingtongue** reuses the harbour Belltongue Beast art with its own name, clue, decoy chime and victory note. Phase 3 speeds casts (×0.75) but has no mastery corridor, and the harbour compass does not tremble toward it. It opens after melody:harbor (the existing optional-boss rule). Its marker sits on the open road at [.66,.46]: [.837,.61] holds the Gran pennant discovery, and the fallback [.80,.682] crowded it and a cache in play. Stolen Notes show as notices ("学舌 ×n"), not as a HUD counter.
+- **Bell compass** and the dev-only `stagingShots` were not changed.
+- **Garden altar**: the garden has no wish altar, so 铃谱 is reached from the Book tab and from a new garden-guide row. Respec (重排铃纹) is free in 铃谱 and needs two taps.
+- **Talent queue**: one picker shows every unspent point instead of one modal per level; "以后再选" keeps them, and 铃谱 has "现在选铃纹". A save without talent data starts at `seen:1`, so an old Lv6 save gets one picker with 5 points instead of a badge. The picker waits while the Book reports it can't open (dialogue, ceremonies, slot manager) and closes on a save switch or Escape.
+- **Two Voices** spaces a companion talent's second use at least 8 s after the first. **Chorus** makes companion talents usable again rather than firing them at once; the card says so.
+- **Bellwatch / One Heart** also clear the cat's status effects, and the casual pressure drain skips a cat while it is invulnerable, so the 1 HP save holds.
+- **Badge**: the 铃谱 tab shows "+N 铃音" for chimes earned since it was last opened (`S.vipChimes.seen`).
+- **Vignettes**: #1 is only Mockingtongue's gift (never sold), so the free unlock can't be wasted. #1–#4 have anonymous lines until M-03, #5–#8 open only after M-03. The lines avoid two later reveals: B-04's tongue halves appear only in #8, and the ledger in #6 holds two drawn bells, not names, which matches Ivy's M-04 lines and the "No name yet" caption.
 
 ---
 
