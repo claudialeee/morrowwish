@@ -13,7 +13,7 @@ export const PATHS=Object.freeze([
   {id:"last-toll",name:["守铃","Last Toll"],text:["每只猫每场一次：倒下时留 1 点生命，并无敌 1.5 秒。","Once per cat per battle: a knockout leaves 1 HP and 1.5 s of invulnerability."],luna:[["铃还在响，就别倒下。","While the bell still rings, don't fall."],["我说过，铃响一天，我就守一天。","I said it: as long as the bell rings, I'll keep watch."]]},
   {id:"soothing",name:["安魂","Soothing Peal"],text:["每次回响，场上两只猫各回 5% 生命。","Each echo heals both cats on the field for 5%."],luna:[["好听的铃声，能让人喘口气。","A good ring lets you catch your breath."],["你累的时候，我就摇这一声。","When you were tired, I rang this one for you."]]}]},
  {id:"harmony",name:["合铃","Harmony"],color:"#c7b4f0",talents:[
-  {id:"two-voices",name:["双声","Two Voices"],text:["伙伴专长每场能用两次（原来一次）；回响后，下一下攻击多 40% 伤害。","Companion talents fire twice per battle (was once); the next hit after an echo deals +40%."],luna:[["一只铃响不远，两只就不一样了。","One bell doesn't carry far. Two is different."],["一人一半，所以要两声。","One each. That's why it takes two."]]},
+  {id:"two-voices",name:["双声","Two Voices"],text:["伙伴专长每场能用两次；回响后，下一下攻击多 40% 伤害。","Companion talents can fire twice per battle; the next hit after an echo deals +40%."],luna:[["一只铃响不远，两只就不一样了。","One bell doesn't carry far. Two is different."],["一人一半，所以要两声。","One each. That's why it takes two."]]},
   {id:"in-tune",name:["同频","In Tune"],text:["场上两只猫生命都在一半以上时，伤害 +12%。","While both cats on the field are above half HP, they deal 12% more."],luna:[["音对上了，力气也对上了。","When the notes match, so does the strength."],["我们以前就是这样，一个眼神就够。","That's how we were. One look was enough."]]},
   {id:"chorus",name:["合鸣","Chorus"],text:["和弦时，伙伴专长可以再用一次，两只猫各回 10% 生命。","A chord lets companion talents fire again and heals the pair 10%."],luna:[["大家一起响，才叫合鸣。","It's only a chorus when everyone rings."],["六座古铃一起响的那天，你笑了。","The day all six bells rang together, you laughed."]]},
   {id:"one-heart",name:["双铃一心","One Heart"],text:["每场第一次有伙伴倒下，它会带着 30% 生命站起来。","The first partner knocked out each battle gets back up with 30% HP."],luna:[["两只铃，一颗心。","Two bells. One heart."],["你倒下的时候，我就在你旁边。这次也是。","When you fell, I was right beside you. This time too."]]}]}
@@ -100,9 +100,10 @@ function picker(){
  Object.assign(root.style,{position:"fixed",inset:"0",zIndex:"90",display:"grid",placeItems:"center",background:"rgba(20,16,34,.82)",padding:"12px",overflowY:"auto"});
  const panel=document.createElement("div");Object.assign(panel.style,{width:"min(560px,100%)",background:"#2b2140",color:"#f8efd8",borderRadius:"18px",padding:"16px",boxShadow:"0 10px 40px rgba(0,0,0,.4)"});
  root.append(panel);document.body.append(root);open=root;
- const drop=()=>{window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",drop);root.remove();open=null;window.dispatchEvent(new CustomEvent("starbell-vip-talents"));};
+ const drop=()=>{window.removeEventListener("keydown",onKey,true);window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",drop);root.remove();open=null;window.dispatchEvent(new CustomEvent("starbell-vip-talents"));};
  const close=()=>{if(globalThis.State?.S===S){t.seen=hero(S)?.level||1;globalThis.State.save?.();}drop();};
- root.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();}});
+ // Window capture runs before the Book and panel Escape handlers, so Escape closes only the picker.
+ const onKey=e=>{if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();close();}};window.addEventListener("keydown",onKey,true);
  function render(){
   if(globalThis.State?.S!==S){close();return;}
   const list=offers(S),left=points(S);panel.replaceChildren();
@@ -115,7 +116,7 @@ function picker(){
    card.style.cssText=`text-align:left;border:2px solid ${p.color};border-radius:14px;background:#3a2d55;color:inherit;padding:10px;min-height:44px;cursor:pointer;font:inherit`;
    card.innerHTML='<small></small><b style="display:block;font-size:1.05rem;margin:2px 0 4px"></b><span style="display:block;font-size:.88rem;line-height:1.45"></span><i style="display:block;margin-top:6px;font-size:.82rem;opacity:.85"></i>';
    card.querySelector("small").textContent=tr(p.name)+" · "+tr(["第","Tier "])+(x.tier+1)+tr(["阶",""]);card.querySelector("b").textContent=tr(x.name);card.querySelector("span").textContent=tr(x.text);card.querySelector("i").textContent=tr(["暮铃：","Luna: "])+tr(x.luna[shown]);
-   card.onclick=()=>{if(globalThis.State?.S!==S){drop();return;}if(pick(x.id)){window.__game?.toast?.({zh:"铃纹：「"+x.name[0]+"」",en:"Bell talent: "+x.name[1]});if(!points(S)||!offers(S).length)close();else render();}};
+   card.onclick=()=>{if(globalThis.State?.S!==S){drop();return;}if(pick(x.id)){window.__game?.toast?.({zh:"铃纹：「"+x.name[0]+"」",en:"Bell talent: "+x.name[1]});if(!points(S)||!offers(S).length)close();else{render();panel.querySelector("button")?.focus();}}};
    grid.append(card);
   }
   const later=document.createElement("button");later.type="button";later.style.cssText="display:block;margin:12px auto 0;min-height:44px;padding:8px 24px;border-radius:999px;border:1px solid #f8efd8;background:transparent;color:inherit;font:inherit;cursor:pointer";
