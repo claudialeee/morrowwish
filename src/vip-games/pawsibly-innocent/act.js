@@ -62,7 +62,10 @@ const DAY2_TUNE={vacuum:{doubt:1.3}};
 // More crossings mean more sightings, so these rooms drain suspicion faster (9/s, was 6.5) and the owner's wariness grows
 // less per sighting (0.05, capped at 1.3x); without that the sim's planners lost most runs. Time and star bars match the
 // longer run (1 star = the flap bar, 3000 after x1.5; 3 stars about the top fifth of sim escapes). Rooms 1-2 keep 3 fish.
-const WAVE={need:6,out:2,time:150,drain:9,wary:.05,waryMax:1.3,stars:[3000,5600,8400]},WAVE2={...WAVE,time:140};
+// Q3 appeal (feel): the clock was 150 s (Day 2: 140 s) while a careful player was out in 30-39 s, so time never pressed.
+// It is 90 s on both days now: the twist-aware sim bot still escapes 6/11 in rooms 3, 4, Day 2 Laundry and the Day 2 finale
+// (q3-clock90.txt; up to 5 of 11 slow planners time out). Rooms 1-2 keep 90 s.
+const WAVE={need:6,out:2,time:90,drain:9,wary:.05,waryMax:1.3,stars:[3000,5600,8400]},WAVE2={...WAVE};
 const STAGES=[...LAYOUTS.map((l,i)=>({...l,day:1,tune:i<2?l.easy||null:WAVE})),...LAYOUTS.map(l=>({...l,day:2,chores:backwards(l),creak:[...(l.creak||[]),...(l.day2?.creak||[])],vac:l.day2?.vac||null,extra:l.day2?.creak?"creak":l.day2?.vac?"vacuum":"",tune:{...WAVE2,...(DAY2_TUNE[l.twist]||{})}}))];
 const stageId=i=>(STAGES[i].day===2?"day2-room-":"room-")+STAGES[i].room;
 let STAGE=0,ROOM=1,CHORES=STAGES[0].chores,SHELF=STAGES[0].shelf,FLOOR_ITEMS=STAGES[0].floor,LEVEL=2;

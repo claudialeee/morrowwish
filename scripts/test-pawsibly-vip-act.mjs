@@ -217,7 +217,7 @@ check('content: two days x four classic rooms, each with its own chore route and
  for(let i=0;i<8;i++){const h=bootStage(i),s=h.s();assert.equal(h.test.stage,i);
   for(const c of S[i].chores)assert.ok(s.grid[c.y][c.x]!=='#'&&s.grid[c.y][c.x]!=='S','stop on the floor');
   assert.ok(h.test.route().line.length>=1);h.test.draw(1000);assert.equal(s.fish.length+s.queue.length>=4,true);
-  const C=h.test.cfg;if(S[i].day===2){assert.ok(C.cone>70&&C.range>3.6&&C.ownerSpeed>2&&C.doubt>1.2,'warier');assert.equal(C.time,140,'Day 2: longer wave rooms');assert.equal(C.doubt,S[i].twist==='vacuum'?1.3:1.4,'Day 2 Laundry stares a little less')}else{assert.equal(C.cone,70);assert.equal(C.time,i<2?90:150);assert.equal(C.doubt,1.2)}}
+  const C=h.test.cfg;if(S[i].day===2){assert.ok(C.cone>70&&C.range>3.6&&C.ownerSpeed>2&&C.doubt>1.2,'warier');assert.equal(C.time,90,'Day 2: 90 s like Day 1 rooms 3-4 (Q3 clock)');assert.equal(C.doubt,S[i].twist==='vacuum'?1.3:1.4,'Day 2 Laundry stares a little less')}else{assert.equal(C.cone,70);assert.equal(C.time,90);assert.equal(C.doubt,1.2)}}
 });
 
 check('rooms 3-8 are longer: 2 fish out at a time, each one taken brings the next out across the room; 6 of 8 open the flap; rooms 1-2 keep 3 fish',()=>{
