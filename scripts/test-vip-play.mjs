@@ -67,13 +67,21 @@ const PLAY={
     }};
   },
   async "tiny-town"(page,touch){
-    // Public /tiny-town/ is classic; the VIP entry is The Long Way Round (classic stays at /classic/).
+    // Public /tiny-town/ is classic; the VIP entry is Follow Your Nose (classic stays at /classic/, Sunday at /sunday/).
     const longWay=page.locator('[data-act="start"],.lw-in-game').first();
     await page.locator("#introStart").or(longWay).first().waitFor({state:"visible",timeout:30000});
     if(await page.locator("#introStart").isVisible().catch(()=>false)){
       await tap(page,page.locator("#introStart"),touch);
       await tap(page,page.locator("#cards button").first(),touch);
       await tap(page,page.locator("#board .tile.target").first(),touch);
+    }else if(await page.locator(".nz-gaze,.nz-world").first().isVisible().catch(()=>false)||await page.locator('script[src*="stroll-ui.js"]').count()){
+      // Follow Your Nose: start, close the morning invitation, tap the bakery tile and let the walker go.
+      const start=page.locator('[data-act="start"]').first();
+      if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
+      const close=page.locator('[data-act="closeModal"].primary,[data-act="closeModal"]').first();
+      if(await close.isVisible({timeout:3000}).catch(()=>false))await tap(page,close,touch);
+      await tap(page,page.locator(".nz-tile").filter({hasText:/Bakery|面包/}).first(),touch);
+      await page.waitForTimeout(1500);
     }else{
       const start=page.locator('[data-act="start"]').first();
       if(await start.isVisible().catch(()=>false))await tap(page,start,touch);
