@@ -21,7 +21,7 @@ const T={
   truck:b=>"TRUCK OUT +"+b,clean:b=>"CLEAN TRUCK +"+b,clear:b=>"SHIFT CLEAR +"+b,heal:"RETURNS −1",
   tap:(n,kb)=>(kb?"PRESS ":"TAP ")+n+" · "+["CYAN","GOLD","PINK"][n-1],dayDone:"DAY COMPLETE",stars:n=>n+"/3 STARS",
   ready:"GET READY",waitTruck:"Truck not back yet",gold:"Sort below the gold ×2 signs for PERFECT ×2",
-  keys:"KEYS 1 2 3 · SPACE SHELF · Q W E SEND",send:"SEND",needs:"Load 2 first",truckLoad:(l,c)=>"TRUCK "+l+"/"+c,truckOut:"TRUCK OUT",road:"SEND turns green when the road is clear",
+  keys:"KEYS 1 2 3 · SPACE SHELF · Q W E SEND",send:"SEND",needs:"Load 2 first",truckLoad:(l,c)=>"TRUCK "+l+"/"+c,truckOut:"TRUCK OUT",sendAt:"SEND AT 2+",road:"SEND turns green when the road is clear",
   early:b=>"SENT EARLY +"+b},
  zh:{shift:["早班分拣","装车时间","加急高峰","盲盒到货","晚高峰"],ot:"加班",
   rule:["包裹没人管，就会落进它所在通道的装货口。点和包裹同色的装货口，把它送过去。包裹过了两侧金色「×2」标记再分拣，记「完美」，得分翻倍。这是热身班，出错也不会让你提前收工。",
@@ -37,7 +37,7 @@ const T={
   truck:b=>"发车 +"+b,clean:b=>"整车完美 +"+b,clear:b=>"本班完成 +"+b,heal:"退货 −1",
   tap:(n,kb)=>(kb?"按 ":"点 ")+n+" 号口 · "+["青色","黄色","粉色"][n-1],dayDone:"今天的活干完了",stars:n=>n+"/3 星",
   ready:"准备开工",waitTruck:"车还没回来",gold:"包裹过了金色「×2」标记再分拣，得分翻倍",
-  keys:"键盘 1 2 3 · 空格暂存 · Q W E 发车",send:"发车",needs:"先装 2 件",truckLoad:(l,c)=>"卡车 "+l+"/"+c,truckOut:"卡车出车中",road:"路上空了，「发车」会变绿",
+  keys:"键盘 1 2 3 · 空格暂存 · Q W E 发车",send:"发车",needs:"先装 2 件",truckLoad:(l,c)=>"卡车 "+l+"/"+c,truckOut:"卡车出车中",sendAt:"满 2 件可发车",road:"路上空了，「发车」会变绿",
   early:b=>"提前发车 +"+b}};
 // Original palettes: phones use the portrait board's, desktop the landscape board's.
 const PAL_P={panel:"#342b56",edge:"#a98eaf",text:"#f6eeff",sub:"#ddcee9",dead:"#735c83",track:"#796b86",ink:"#24364c",ink2:"#24364c",
@@ -113,7 +113,8 @@ function createMode(api){
   const road=ready&&s.shift===1&&sim.clearRoad(i),[y1,y2]=g.truckText;
   txt(x,y1,away?t().truckOut:t().truckLoad(tr.load,tr.cap),P()?20:18,away?pl.sub:col);
   const key=kb()?"QWE"[i]+" · ":"";
-  txt(x,y2,away?t().out(tr.away):key+t().send+(ready?" +"+sim.pay(tr):""),P()?18:16,away?pl.sub:sent?col:ready?(road?GREEN:"#ffffff"):pl.dead);
+  // Not ready yet: say when it can go, in the readable secondary colour (the muted one was too faint on the board).
+  txt(x,y2,away?t().out(tr.away):key+(ready?t().send+" +"+sim.pay(tr):t().sendAt),P()?18:16,away||!ready?pl.sub:sent?col:road?GREEN:"#ffffff");
  }
  // The one-slot shelf, as plain text (no drawn panel or empty-slot frame); a parked parcel is the original parcel box.
  // Art slot: a shelf picture for this space is written up in the image prompts (target .../_shared/art/shelf.png).
