@@ -65,6 +65,7 @@ const T={
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
+  tNudge:{en:'Something is calling: take the arrow {a}, or tap the mark on the map.',zh:'有什么在叫你：往 {a} 走走，或者点一下地图上的记号。'},tNudgeQuiet:{en:'Nothing calls just now. Hold Sit and gaze and let the time drift.',zh:'这会儿没什么动静。按住“坐下看看”，让时间慢慢流过去。'},
   jStory:{en:'story {n}/{m}',zh:'故事 {n}/{m}'},
   newWay:{en:'new way',zh:'新的小路'},
   tagTill:{en:'till {h}',zh:'到 {h}'},tagQuest:{en:'for {p}',zh:'带给{p}'},tagWho:{en:'{p} is there',zh:'{p}在那儿'},tagNew:{en:'new',zh:'没见过'},
@@ -641,7 +642,12 @@ function noteGaze(){}
 /* ---------- game loop ---------- */
 // Appeal (feel): the way home is a small race. An hour before sunset you hear how far home is; while the lanterns
 // are lit and you are out, the clock turns warm and a soft lantern tick quickens as they burn down.
-let lastTick=0,newWays=[],newWaysUntil=0;
+let lastTick=0,newWays=[],newWaysUntil=0,lastInput=0,nudges=0;
+// appeal (feel): a player who just watches gets a gentle word after a while (twice a day at most), never a scolding
+['keydown','pointerdown','touchstart'].forEach(k=>document.addEventListener(k,()=>{lastInput=performance.now()},{passive:true,capture:true}));
+function idleNudge(now){if(!lastInput)lastInput=now;const v=vw();if(v.moving||(v.savour&&v.savour.id)||v.gazing||S.ended){lastInput=Math.max(lastInput,now-6000);return}
+  if(nudges>=2||now-lastInput<(nudges?30000:12000))return;nudges++;lastInput=now;const c=topCue();
+  toast(c?fmt('tNudge',{a:(ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist}))}):t('tNudgeQuiet'),'hint');try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(659.25)}catch(_){}}
 function duskBeat(now){const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
   if(!S.duskWarned&&v.t>=ss-60&&v.t<ss&&away&&pos){S.duskWarned=true;const d=Math.abs(map.home.x-pos.x)+Math.abs(map.home.y-pos.y);
     toast(fmt('tDusk',{a:ARROW[dir8(pos,map.home)]||'',n:d===1?t('tile1'):fmt('tiles',{n:d})}),'sunset')}
@@ -654,7 +660,7 @@ function loop(now){
     let evs=[];try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
-      frameView(dt);updateHUD();duskBeat(now);
+      frameView(dt);updateHUD();duskBeat(now);idleNudge(now);
       cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
       if(hintNow===3&&now-hintSince>14000)doneHint(3);
     }
@@ -710,7 +716,7 @@ function finishDay(){
   store.remove(SKEY);S=null;store.write(PKEY,P);store.write(UKEY,U);
   clearToasts();modal={type:'evening'};sfx(sum&&sum.lanternHome?'success':'pop');render();
 }
-function nextDay(){
+function nextDay(){nudges=0;lastInput=0;
   try{S=ST.newDay(P)}catch(e){toast(t('loadError'),'warn');return}
   modal=null;eve=null;U.eve=null;view='game';persist();render();
 }
