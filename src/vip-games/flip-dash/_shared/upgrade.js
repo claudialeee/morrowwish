@@ -34,7 +34,7 @@ function enter(){attempts++;window.__MWMiniActive=true;document.documentElement.
 window.start=function(){if(window.__MWMiniActive)event("run_abandoned",{reason:"restart"});previousStart();enter();};goBtn.onclick=start;
 function best(){const old=+(localStorage.getItem(dailyKey)||0),curr=Math.floor(score);if(curr>old)localStorage.setItem(dailyKey,String(curr));document.getElementById("best").textContent=Math.max(+(localStorage.getItem("arcade-high-"+id)||0),old,curr);if(curr>old)event("daily_best",{score:curr});}
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;document.documentElement.classList.remove("fd-running");const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";
-const finalScore=Math.floor(score),lvl=window.__fdModeName?.()==="levels",played=id==="flip-dash"&&window.mwFlipRun?window.mwFlipRun.seconds:seconds;paintResult=()=>{const resultZh=language()==="zh",score=finalScore;
+const finalScore=Math.floor(score),lvl=window.__fdModeName?.()==="levels",played=lvl?(window.__flipDashLevels?.timeText?.()??seconds):id==="flip-dash"&&window.mwFlipRun?window.mwFlipRun.seconds:seconds;paintResult=()=>{const resultZh=language()==="zh",score=finalScore;
 extras.querySelector("#lab-meta").textContent=lvl?(resultZh?played+" 秒":played+"s PLAYED"):resultZh
  ?played+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"本局挑战")
  :played+"s PLAYED  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):"TODAY'S CHALLENGE");
@@ -382,8 +382,11 @@ function skin(){const s=hub()?.skin?.(),id=s&&s.id||s;
  return FDGRAVITY_SKINS.find(k=>k.id===id)||s&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye)||FDGRAVITY_SKINS[0];}
 const nameOf=()=>W?L(W.lv.name?.en||W.lv.id||"LEVEL",W.lv.name?.cn||W.lv.name?.en||W.lv.id||"关卡"):"";
 const stars3=a=>a.map(v=>v?"★":"☆").join("");
-function status(){if(!S)return;info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+S.t.toFixed(1)+"s",
- "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+S.t.toFixed(1)+" 秒"));}
+// One rounded level time for every surface (canvas HUD, status line, result card, level-end, the card's meta line):
+// tenths, rounded up, so a time shown within the limit is always one that earned the time star, and over it never is.
+const tText=t=>(Math.ceil(t*10-1e-6)/10).toFixed(1);
+function status(){if(!S)return;info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+"s",
+ "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+" 秒"));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&S&&window.__fdModeName?.()==="levels")status();});
 function say(en,cn){toast={en,cn,life:1.4};}
 // Effects: the shared burst / winEffect / flash / shake, tone and vibrate, as the classic VIP game uses them.
@@ -399,12 +402,13 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="boss-clear"){burst(480,268,"#ffe38a",30);flash=Math.max(flash,.5);tone(990);say("BOSS CLEARED","首领击破！");}
   else if(e==="die"){shake=11;flash=1;}
  }}
-function end(){if(ended)return;ended=true;const tShow=Math.ceil(S.t*10-1e-6)/10,stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
+function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
-  finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars)+" · "+tShow.toFixed(1)+"s","第 "+(idx+1)+" 关通过 · "+stars3(stars)+" · "+tShow.toFixed(1)+" 秒"),next);}
+  finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
  else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
-window.__flipDashLevels={get state(){if(!S)return null;const RX=PX+S.dist,view=[];
+// timeText(t): the level time as every surface shows it (default: the current run's time).
+window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get state(){if(!S)return null;const RX=PX+S.dist,view=[];
   for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts"])for(let i=0;i<W[k].length;i++){const o=W[k][i],w=o.w||0;
    if(o.x+w<RX-PX-120||o.x>RX+1100)continue;const v={t:k==="blocks"?"block":k.slice(0,-1),x:o.x,sx:o.x-RX+PX,y:o.y};
    if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
@@ -486,7 +490,7 @@ draw(){
  // HUD, text and the classic HUD bar only, clear of the status line and the ghost label. Sideways: stars and time
  // at the top right, level + progress at the bottom centre, boss meter bottom left, notices bottom right. Upright:
  // stars top left, time top right, then level, bar and boss meter in three separate rows under the lanes.
- const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=sec>W.limit,tStr=sec.toFixed(1)+" / "+W.limit+L("s"," 秒");
+ const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
  const hx=P?270:480,hy=P?905:496,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
  txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
  txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");

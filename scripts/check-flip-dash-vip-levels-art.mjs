@@ -19,11 +19,13 @@ import fs from 'node:fs';
 
 // Reviewed window properties and names for the levels factory, beyond what the public factory and the reviewed
 // classic VIP code use. Seeded with the contract names (GRAVITY-SPEC.md, Engine API); grow it after review.
+// Reviewed later: tText / timeText (the one rounded level time shown on every surface; text only).
 export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName'];
 export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
  cleared stars got total shieldTouched boss speed boost timeLimit length objects plat wall block star laser from w dy
  period y0 y1 on off phase body glow eye trail need starsGot starsTotal time
  ceil tShow __fdModeName
+ tText timeText
  Array BLOCK_H BLOCK_W BOOST_T CEIL DEMO EDGE FLIPK FLOOR GRAV HIT HXe INVULN LHIT MX MY Number PH PXP R RX S
  SHIELD_R STAR_R String T VMAX W X X0 X1 X2 Y Y0 Yb acc all ba bd bl boostT boosts bosses bot0 bot1 break bx
  byX c0 c1 clone demo dist effects ended ev f find flip flipNow fresh fromAbove fromBelow fx gates glowP gp

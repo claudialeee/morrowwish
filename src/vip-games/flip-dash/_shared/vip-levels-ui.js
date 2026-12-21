@@ -20,6 +20,8 @@ const words=n=>isObj(n)?L(String(n.en||""),String(n.cn||n.en||"")):String(n||"")
 const nameOf=i=>{const v=levels()[i];return v?words(v.name)||String(v.id||""):"";};
 const idOf=i=>{const v=levels()[i];return v&&typeof v.id==="string"?v.id:"";};
 const secs=t=>{t=+t;return isFinite(t)?String(Math.round(t*10)/10):"?";};
+// A run's time as the engine shows it everywhere else (HUD, status line, the card's meta line): its timeText().
+const runSecs=t=>{t=+t;if(!isFinite(t))return "?";try{const e=window.__flipDashLevels;if(e&&typeof e.timeText==="function")return e.timeText(t);}catch(e){}return t.toFixed(1);};
 const starsIn=v=>{let n=0;for(const o of (v&&Array.isArray(v.objects)?v.objects:[]))if(o&&o.t==="star")n++;return n;};
 const starText=b=>(b[0]?"★":"☆")+(b[1]?"★":"☆")+(b[2]?"★":"☆");
 
@@ -206,7 +208,7 @@ function resultRows(){
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
  out.push((r.got[0]?"★ ":"☆ ")+g[0]+" ("+r.starsGot+"/"+r.starsTotal+")");
  out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
- out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+secs(r.time)+L(" S)"," 秒)"):""));
+ out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
  if(!r.cleared)out.push(L("Stars count only when you reach the finish.","到达终点才会计星。"));
  out.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
  out.push(L("TOTAL ★ ","总星数 ★ ")+r.total+"/"+maxStars());
