@@ -43,7 +43,7 @@ const TX={
 en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct:"Caught in the act!",strike:"Once more and you're caught!",evidence:"Right next to the mess!",score:"Score",suspicion:"Suspicion",time:"Time",
  menu:"Menu",resume:"Resume",restart:"Restart room",classic:"Classic version",retry:"Retry",back:"← Morrow Wish",soundOn:"Sound: On",soundOff:"Sound: Off",
  rule1:"Drag, or use the arrow keys, to sneak.",rule2:"Seen? Let go within 0.4 s to act innocent. Caught moving twice and you're out.",rule3:"Steal 3 fish, then leave by the cat flap (×1.5) once the owner is calm.",
- titleEscape:"Clean getaway!",flapLocked:"3 fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",room:"Kitchen Caper",
+ titleEscape:"Clean getaway!",titleSlip:"Out the cat flap!",titleBarely:"Got away… barely",flapLocked:"3 fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",room:"Kitchen Caper",
  board:"Kitchen. Drag to move the cat; let go to act innocent.",stars:"{n} of 3 stars",
  recapCaught:"Spotted {place} at {t} {state}",recapEscape:"Slipped out the cat flap at {t}: {base} × 1.5",recapTime:"Chores done at {t}: {broken} broken, {fish} fish taken",
  moving:"while moving",sitting:"while sitting still",middle:"in the middle of the kitchen",nextTo:"next to the {n}",
@@ -51,7 +51,7 @@ en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct
 zh:{coach:"拖动潜行 · 松手装无辜",innocent:"无辜",inTheAct:"当场被抓！",strike:"再被抓现行一次就完了！",evidence:"就在案发现场旁边！",score:"得分",suspicion:"怀疑",time:"时间",
  menu:"菜单",resume:"继续",restart:"重新开始",classic:"经典版",retry:"再来一次",back:"← Morrow Wish 首页",soundOn:"音效：开",soundOff:"音效：关",
  rule1:"拖动或用方向键潜行。",rule2:"被看见？0.4 秒内松手装无辜。被抓现行两次就出局。",rule3:"偷 3 条鱼，等主人不起疑时从猫门离开（×1.5）。",
- titleEscape:"成功开溜！",flapLocked:"偷到 3 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",room:"厨房偷吃计划",
+ titleEscape:"完美开溜！",titleSlip:"从猫门溜走！",titleBarely:"险险溜走…",flapLocked:"偷到 3 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",room:"厨房偷吃计划",
  board:"厨房。拖动让小猫移动，松手装无辜。",stars:"{n} / 3 星",
  recapCaught:"{t} {place}被看见（{state}）",recapEscape:"{t} 从猫门溜走：{base} × 1.5",recapTime:"{t} 主人做完家务：打碎 {broken} 件，偷走 {fish} 条鱼",
  moving:"正在走动",sitting:"正在装乖",middle:"在厨房中间",nextTo:"在{n}旁",
@@ -354,7 +354,7 @@ function recapText(r){if(!r)return "";
  if(r.kind==="escape")return tr("recapEscape",{t:clock(r.t),base:r.base});return tr("recapTime",{t:clock(r.t),broken:r.broken,fish:r.fish})}
 function finish(kind){s.done=true;input.drag=null;input.keys.clear();const base=s.score,final=kind==="escape"?Math.round(base*CFG.flap):base,stars=kind==="caught"?0:starsFor(final);
  const spot=s.spot||{t:s.time,place:landmark(s.cat),moving:false};
- s.result={kind,base,score:final,stars,recap:kind==="caught"?{kind,t:spot.t,place:spot.place,moving:spot.moving}:{kind,t:s.time,base,broken:s.broken,fish:s.got}};
+ s.result={kind,base,score:final,stars,sightings:s.sightings,strikes:s.strikes,recap:kind==="caught"?{kind,t:spot.t,place:spot.place,moving:spot.moving}:{kind,t:s.time,base,broken:s.broken,fish:s.got}};
  const a=actSave(),id="room-"+ROOM,prev=a.best[id];s.result.best=Math.max(final,Number(prev?.score)||0);
  if(!prev||final>(Number(prev.score)||0)||stars>(Number(prev.stars)||0))a.best[id]={score:Math.max(final,Number(prev?.score)||0),stars:Math.max(stars,Number(prev?.stars)||0)};saveGame();
  const duration=Math.round(s.time);
@@ -414,7 +414,8 @@ function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh
  const snd=$("sound");if(snd)snd.textContent=tr(window.MorrowwishAudio?.isEnabled?.()===false?"soundOff":"soundOn");
  if(s?.result)fillResult()}
 function fillResult(){const r=s.result;
- setText("resultTitle",tr(r.kind==="escape"?"titleEscape":r.kind==="caught"?"titleCaught":"titleTime"));setText("resultScore",String(r.score));
+ // "Clean" only when never seen; an escape after a caught-in-the-act strike is "barely".
+ setText("resultTitle",tr(r.kind==="escape"?(r.strikes?"titleBarely":r.sightings?"titleSlip":"titleEscape"):r.kind==="caught"?"titleCaught":"titleTime"));setText("resultScore",String(r.score));
  const st=$("resultStars");if(st){st.textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);st.setAttribute?.("aria-label",tr("stars",{n:r.stars}))}
  setText("resultRecap",recapText(r.recap))}
 function showResult(){fillResult();const ov=$("overlay");if(ov)ov.hidden=false;setTimeout(()=>$("retryResult")?.focus?.(),0)}

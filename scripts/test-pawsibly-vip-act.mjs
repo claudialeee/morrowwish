@@ -174,6 +174,13 @@ check('the cat flap stays shut while the owner is suspicious or watching, then o
  assert.equal(t.done,false,'seen on the flap: shut');pin(h,0.5,0.5,180);h.test.step(.1);assert.equal(t.done,true,'out of sight and calm: through');
 });
 
+check('the result title never says "Clean getaway!" after a sighting or a caught-in-the-act',()=>{
+ const run=(sightings,strikes,lang)=>{const g=boot({lang,storedLang:lang});const s=g.s();start(g);pin(g,0.5,0.5,180);s.got=3;s.sightings=sightings;s.strikes=strikes;place(g,8.6,6.5);
+  g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);assert.equal(s.result.kind,'escape');return g.nodes.get('resultTitle').textContent};
+ assert.equal(run(0,0,'en'),'Clean getaway!');assert.equal(run(2,0,'en'),'Out the cat flap!');assert.equal(run(2,1,'en'),'Got away… barely');
+ assert.equal(run(0,0,'zh'),'完美开溜！');assert.equal(run(2,0,'zh'),'从猫门溜走！');assert.equal(run(2,1,'zh'),'险险溜走…');
+});
+
 check('the chores timer ends the run with the base score',()=>{
  const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);place(g,5.5,5.5);s.score=250;s.time=g.test.cfg.time-.1;
  g.test.step(.2);assert.equal(s.done,true);assert.equal(s.result.kind,'time');assert.equal(s.result.score,250);
