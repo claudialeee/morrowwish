@@ -178,9 +178,9 @@ try{
    check("grow days: Next day starts Day 2",p2?.mode==="grow"&&p2.index===1&&!errors.length,`mode=${p2?.mode} index=${p2?.index} errors=${errors.join("|")}`);});
   await sec("food budget, sulks and Show",async keep=>{const {ctx,page,errors,peek}=await newPage({});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#growStart");await page.waitForTimeout(250);const p0=await peek(),coach=await page.textContent("#coach");
-   check("grow days: Day 1 has a fixed food budget (8 order feeds + 3 + 3 per spare = 17) and the coach names it",p0.stock===17&&p0.stockMax===17&&/Food today: 17, no refills/.test(coach),`stock=${p0.stock}/${p0.stockMax} coach=${coach}`);
+   check("grow days: Day 1 has a fixed food budget (8 order feeds + 2 + 2 per spare = 14) and the coach names it",p0.stock===14&&p0.stockMax===14&&/Food today: 14, no refills/.test(coach),`stock=${p0.stock}/${p0.stockMax} coach=${coach}`);
    await page.click(`.food[data-food="0"]`);const box=await page.locator("#sea").boundingBox();await page.mouse.click(box.x+40,box.y+60);await page.waitForTimeout(3500);
-   const p1=await peek();check("grow days: the tray never refills in a grow day",p1.stock===16,`stock=${p1.stock}`);
+   const p1=await peek();check("grow days: the tray never refills in a grow day",p1.stock===13,`stock=${p1.stock}`);
    check("grow days: no Show button before the order is filled",await page.locator("#showBtn").isHidden()&&await page.locator("#tradeBtn").isVisible());
    const before=await page.evaluate(()=>({h:window.__PA_DEBUG__.peek().hearts,m:window.__PA_FEAT__.growCore.state().sludge}));
    await page.evaluate(()=>{const f=window.__PA_DEBUG__.peek().fish;window.__PA_FEAT__.growCore.hungry(2);});
@@ -192,6 +192,8 @@ try{
    const bb=await sb.boundingBox();check("grow days: the Show button is at least 44 px tall",bb&&bb.height>=44,JSON.stringify(bb));
    const t0=(await peek()).time;await sb.click();await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await page.waitForTimeout(200);
    const card=await page.textContent("#overlay");check("grow days: Show ends the day at once and the card grades it (order filled, the sulk breaks the no-sulk bonus: 2 stars)",t0>20&&/2 \/ 3 stars/.test(card),`timeLeft=${Math.round(t0)} card=${card.slice(0,160)}`);
+   await page.click("#growToMap");await page.waitForTimeout(250);await page.click("#classicBtn");await page.waitForTimeout(250);await page.click("#start");await page.waitForTimeout(400);
+   check("grow days: after leaving a grow day, no Show button lingers in a classic run",await page.locator("#showBtn").isHidden(),String(await page.locator("#showBtn").isVisible()));
    check("grow days: no page errors in the budget/Show run",!errors.length,errors.join("|"));});
   await sec("320x460 grow result keeps the stars in view",async keep=>{const {ctx,page}=await newPage({viewport:{width:320,height:460}});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#growStart");await page.waitForTimeout(250);await fillDay1(page);await page.waitForTimeout(200);await page.click("#showBtn");

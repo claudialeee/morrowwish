@@ -552,7 +552,7 @@ window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang=
 Object.assign(T.en,{growTags:['Fry','Young','Adult','Rare'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · ready',spare:' · spare'},growUp:['','Young!','Adult!','Rare!'],overfed:'Overfed!',
  tradeBtn:'Trade ({n})',tradeNone:'No trades left',tradeCancel:'Cancel trade',tradeAria:'Trade a fish for a fry ({n} left, key T)',
  tradeHow:'Tap a fish to trade it for {c} fry, the colour of the food you hold. Tap Trade again to cancel.',tradeMiss:'Tap a fish',tradeBye:'Bye!',tradeHi:'New fry!'});
-Object.assign(T.zh,{growTags:['鱼苗','幼鱼','成鱼','稀有'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · 够了',spare:' · 备用'},growUp:['','长大了！','成鱼了！','稀有！'],overfed:'喂撑了！',
+Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · 够了',spare:' · 备用'},growUp:['','长大了！','成年了！','稀有！'],overfed:'喂撑了！',
  tradeBtn:'换鱼（{n}）',tradeNone:'换鱼次数用完了',tradeCancel:'取消换鱼',tradeAria:'把一条鱼换成鱼苗（还剩 {n} 次，T 键）',
  tradeHow:'点一条鱼，把它换成一条{c}鱼苗（和你手上的鱼食同色）。再点“换鱼”可取消。',tradeMiss:'点在鱼身上',tradeBye:'再见！',tradeHi:'新鱼苗！'});
 {
@@ -636,7 +636,7 @@ const G_DAYS=[
  {visitor:1,fish:[fy(0),fy(1,1),fy(1),fy(0,1),fy(1)],order:{fish:ord([2,1,2],[1,0,2])},time:85,calm:1.35,trades:2,bonus:'spare'},
  {visitor:2,fish:[fy(0,1),fy(0,1),fy(1),fy(1,1),fy(0)],order:{fish:ord([1,0,3],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'water90'},
  {visitor:3,fish:[fy(1,1),fy(1,1),fy(0,1),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:85,calm:1.4,trades:2,bonus:'rare'},
- {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:80},time:85,calm:1.45,trades:2,bonus:'nosulk'},
+ {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:80},time:85,calm:1.45,trades:2,bonus:'nosulk',food:17},// food 17 (formula 19): its pinks are both the hungriest fish and the order, so 19 let feed-everyone win
  {visitor:5,fish:[fy(1,1),fy(1,1),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:90,calm:1.45,trades:3,bonus:'spare',current:40},
  {visitor:0,fish:[fy(0,1),fy(0),fy(2),fy(2,1),fy(1,1),fy(1)],order:{fish:ord([2,0,2],[2,2,2])},time:85,calm:1.35,trades:2,bonus:'rare'},
  {visitor:2,fish:[fy(2,1),fy(2),fy(1,1),fy(0,1),fy(0)],order:{fish:ord([1,2,3],[1,1,2]),water:80},time:85,calm:1.4,trades:2,bonus:'nosulk'},
@@ -663,7 +663,7 @@ Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gL
   ['Teo','the ferry captain','Teo grins: “The passengers will crowd round!”','Teo tips his cap: “I’ll sail by again.”'],
   ['Lin','the café owner','Lin beams: “Just right for the café window.”','Lin smiles: “I’ll keep the window free.”'],
   ['Ivy','the harbour painter','Ivy reaches for her brush: “Hold still, everyone!”','Ivy closes her sketchbook: “Another day, then.”']]});
-Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'鱼每吃一口就长大一点：鱼苗、幼鱼、成鱼、稀有。鱼食有限：先养标着 → 的鱼，别让其他鱼闹脾气，然后展示。',gHint:'先喂标着 → 的鱼。备用的鱼等它喊饿了再喂！',
+Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'鱼每吃一口就长大一点：鱼苗、小鱼、成年、稀有。鱼食有限：先养标着 → 的鱼，别让其他鱼闹脾气，然后展示。',gHint:'先喂标着 → 的鱼。备用的鱼等它喊饿了再喂！',
  gNext:'下一位：第 {d} 天 · {p}',gWants:'{v}想要{o}。',gFoodDay:'今天的鱼食：{n} 颗，不补给。',gFoodLow:'鱼食快用完了：先喂标着 → 的鱼。',gPlay:'开始第 {d} 天',gStarsTotal:'{n} / 36 颗星',gAlbumBtn:'鱼册',gClassic:'经典旅程',gGrowBtn:'养鱼展',
  gLockPrev:'先通过第 {d} 天。',gLockAlbum:'鱼册需要 {n} 条记录（{h}/{n}）。',gLocked:'未解锁',
  gStage:['鱼苗','小','成年','稀有'],gNoun:['橙鱼','绿鱼','粉鱼'],gNouns:['橙鱼','绿鱼','粉鱼'],gLine:'{n} 条{s}{c}',gWater:'水质不低于 {w}%',gAnd:'和',gComma:'、',
@@ -713,7 +713,7 @@ growRoles=r=>{const o=r.cfg.order,roles=r.fish.map(()=>({kind:'spare',target:-1}
 // bonus needs, plus G_SLACK and G_PER_SPARE per spare fish (one more on a no-sulk day). Feeding a spare spends the order's food; leaving it hungry makes it
 // sulk: no heart lost in a grow run, but the sulking fish stirs the sand (G_SULK_MUD sludge, clouding the water until it
 // settles) and breaks a no-sulk bonus. cfg.food overrides the budget.
-const G_SLACK=3,G_PER_SPARE=2,G_SULK_MUD=1;
+const G_SLACK=2,G_PER_SPARE=1,G_SULK_MUD=1;
 const gFoodFor=r=>{if(Number.isFinite(r.cfg.food))return r.cfg.food;const roles=growRoles(r);let need=0,spare=0;
  roles.forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));if(ro.kind==='spare')spare++;});
  const per=r.cfg.bonus==='nosulk'?G_PER_SPARE+1:G_PER_SPARE;
@@ -728,7 +728,7 @@ showBtn.addEventListener('click',()=>{const r=run;if(!r||r.mode!=='grow'||r.ende
  r.ext.growDays.shown=true;r.time=Math.min(r.time,.001);});
 $('tradeBtn').after(showBtn);
 hook('hud',r=>{
- const grow=!!r&&r.mode==='grow'&&!!r.ext.growDays,gt=$('goalTxt');gt.classList.toggle('g-order',grow);if(!grow)return;
+ const grow=!!r&&r.mode==='grow'&&!!r.ext.growDays,gt=$('goalTxt');gt.classList.toggle('g-order',grow);if(!grow){showBtn.hidden=true;return;}
  const l=L(),e=r.ext.growDays,s=gOrderState(r),o=r.cfg.order;
  if(!e.intro){e.intro=true;r.intro=6;}
  r.introText=()=>{const v=gVisitor(r.cfg);return e.told?tr(L().gShowHow,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax});};
