@@ -64,6 +64,7 @@ const T={
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
+  cueOr:{en:'or {g} {p} {a}',zh:'或者 {g} {p} {a}'},chainKeep:{en:'keeps the chain ×{n}',zh:'连击 ×{n}'},chainSame:{en:'same sense: the chain ends',zh:'同一种感觉，连击会断'},
   cueSoon:{en:'{h}. It starts soon here: hold Sit and gaze.',zh:'{h}。就快开始了：按住“坐下看看”。'},
   cueHere:{en:'Right here. Stand still to savour it.',zh:'就在这儿。站着别动，慢慢品。'},
   savouring:{en:'Savouring',zh:'正在品味'},stayStill:{en:'stay still · hold Sit and gaze to linger',zh:'别走开 · 按住“坐下看看”慢慢品'},
@@ -400,6 +401,7 @@ function edgeChips(){
     if(used.size>=4)break;}
   if(el.edges._h!==h){el.edges.innerHTML=EMOJI?h:deEmoji(h);el.edges._h=h}
 }
+const placeName=id=>{const p=map&&map.places&&map.places[id];return p&&p.name?tr(p.name):String(id)};
 function pull(c){return (+c.strength||0)*(1-Math.min(c.dist||0,14)/20)+(c.phase==='live'?0.05:0)}
 function topCue(){
   const pos=S&&S.pos;const list=cueList.filter(c=>c.catchable!==false&&!(pos&&c.x===pos.x&&c.y===pos.y));if(!list.length)return null;
@@ -427,7 +429,12 @@ function renderCueLine(){
     else if(here)html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(t('cueHere'))+'</span>';
     else{const c=topCue();
       if(c)lineSteer=(CUE_GLYPH[c.sense]||'')+' '+(ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist}));
-      if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc((ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist})))+'</b>'+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+'</span>';
+      // a real choice: the line also names the best other way to go, and while a chain is on, which way keeps it
+      const tag=x=>!v.comboLive||!v.lastSense?'':x.sense!==v.lastSense?' <b class="nz-keep">'+esc(fmt('chainKeep',{n:Math.min(v.combo+1,99)}))+'</b>':' <small class="nz-same">'+esc(t('chainSame'))+'</small>';
+      const alt=c&&cueList.filter(x=>x.id!==c.id&&x.place!==c.place&&x.catchable!==false&&x.reachable!==false&&x.strength>=0.3&&!(x.x===pos.x&&x.y===pos.y))
+        .sort((a,b)=>((b.sense!==c.sense)-(a.sense!==c.sense))||pull(b)-pull(a)||a.dist-b.dist)[0];
+      if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc((ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist})))+'</b>'+tag(c)+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+
+        (alt?'<br><small class="nz-alt">'+esc(fmt('cueOr',{g:CUE_GLYPH[alt.sense]||'✨',p:placeName(alt.place),a:(ARROW[alt.dir]||'')+' '+(alt.dist===1?t('tile1'):fmt('tiles',{n:alt.dist}))}))+'</small>'+tag(alt):'')+'</span>';
       else html='<span class="nz-cue-t">'+esc(t('quiet'))+'</span>';}
   }
   const end=canEnd();steerToast();

@@ -295,3 +295,7 @@ body.lw-modal-open .lw-toasts{display:none}
 /* PA residual: a trail dot on a place tile sits in its top-left corner, above the name */
 .nz-dot.pl{align-items:flex-start;justify-content:flex-start;padding:1px 0 0 3px}
 .nz-walker.onplace .nz-gz{top:-6px}
+/* the cue line's second choice and chain tags: text only */
+.nz-alt{color:var(--sub)}
+.nz-keep{color:var(--accent);font-size:12px;white-space:nowrap}
+.nz-same{white-space:nowrap}
