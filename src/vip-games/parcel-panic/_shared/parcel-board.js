@@ -229,10 +229,11 @@ function createMode(api){
  }
  function hit(x,y){
   const g=G(),[sx,sy,sw,sh]=g.shelf,trucks=sim.cfg().trucks;
-  // The shelf target is at least 44 CSS px tall at any board scale: on phones the band from the lives row down to the lanes,
-  // and on a board drawn smaller than that it reaches into the empty top of the lanes (parcels start 50 px lower).
-  const sc=(cv.getBoundingClientRect().height||cv.height)/cv.height,need=44/sc;
-  let [sy0,sy1]=P()?[92,g.laneTop-2]:[sy-6,sy+sh+6];sy1=Math.min(g.laneTop+40,Math.max(sy1,sy0+need));
+  // The shelf target only takes space nothing else uses, never a lane: on phones the whole band from the header down to
+  // the lanes (174 px, 44 CSS px down to a 0.25 board scale); on the landscape board its corner box, reaching down only to
+  // just above where a new parcel's box starts, when the board is drawn small.
+  const sc=(cv.getBoundingClientRect().height||cv.height)/cv.height,top=g.laneTop+50-g.parcel.h/2-2;
+  let [sy0,sy1]=P()?[18,g.laneTop-2]:[sy-6,sy+sh+6];if(!P())sy1=Math.min(top,Math.max(sy1,sy0+44/sc));
   if(trucks&&x>=sx-6&&x<=sx+sw+6&&y>=sy0&&y<=sy1)return 3;
   // The two truck lines under a dock are one SEND target (68 CSS px tall on a 320 px phone); it starts halfway across the gap under the dock, so a tap on the dock box still sorts.
   if(trucks)for(let i=0;i<3;i++){const [px,py0,pw]=sendBox(g,i);if(x>=px-6&&x<=px+pw+6&&y>=(g.laneBot+py0)/2&&y<=g.cardY+g.cardH+4)return 10+i;}
