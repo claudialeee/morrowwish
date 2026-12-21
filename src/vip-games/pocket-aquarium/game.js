@@ -695,7 +695,7 @@ Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gL
  gOrder:'ORDER',gReady:'Ready!',gWhyFood:'Food ran out at {t}, short by {n}: {a} went to spare or ready fish, {w} missed, {o} overfed.',
  gWhyWaterOrd:'The fish were ready, but the order asks for water {n}%.',gTwist:{extra:'Twist: at {t} s a friend of {v}’s asks for one more fish.',delivery:'Twist: {n} more food arrives at {t} s. Make the first food count.'},gTwistNow:{extra:'{v}’s friend asks for {o} too! +{n} food.',delivery:'Food delivery: +{n} food!'},gTwistPop:{extra:'One more fish!',delivery:'+Food!'},gWhyTime:'The bell rang before the fish marked → were grown (short by {n}).',gWhyMud:'Water {w}%: {k} sulks, {o} overfeeds and {m} missed pellets clouded it.',
  gWhyBonus:{nosulk:'Bonus missed: {k} sulks. Feed a hungry spare before it sulks.',spare:'Bonus missed: filled with {t} s left (needs 15).',water90:'Bonus missed: water {w}% (needs 90%).',rare:'Bonus missed: no rare fish. Feed the fish marked (bonus) until it turns Rare.'},gShow:'Show {v} now',gShowHow:'Order ready! Show {v} now, or keep growing for the bonus. Water and sulks count when you show.',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',gMore:'+{n} more',
- gBonus:{nosulk:'Bonus: no fish sulks',spare:'Bonus: order filled with 15 s to spare',water90:'Bonus: water 90% or more at the bell',rare:'Bonus: a rare fish of any colour'},
+ gBonus:{nosulk:'Bonus: no fish sulks',spare:'Bonus: order filled with 15 s to spare, at most 1 sulk',water90:'Bonus: water 90% or more at the bell',rare:'Bonus: a rare fish of any colour'},
  gStar2:'Water 70% or more at the bell',gFilled:'Order filled!',gNotFilled:'The order wasn’t ready',gStarsOf:'{n} / 3 stars',
  gNew:'New in the album: {e}',gNextLock:'Day {d} is still locked: {r}',gShells:'+{n} shells · Shells: {m}',
  gAlbumTitle:'Album',gAlbumCount:'{n} / 24 entries',gAlbumLead:'Every adult or rare fish in your tank at the end of a day goes in, by colour and place.',gAlbumPink:'Pink fish join at the Kelp Current (2 entries).',gEntry:'{s} {c}',gStageCap:['Fry','Young','Adult','Rare'],gBack:'Back',
@@ -712,7 +712,7 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
  gOrder:'订单',gReady:'备齐了！',gWhyFood:'{t} 鱼食用完了，还差 {n} 口：{a} 颗喂给了备用或已够的鱼，{w} 颗没喂中，{o} 颗喂撑了。',
  gWhyWaterOrd:'鱼都养好了，但订单要水质 {n}%。',gTwist:{extra:'变化：第 {t} 秒，{v}的朋友还会再要一条鱼。',delivery:'变化：第 {t} 秒会再送来 {n} 颗鱼食，开头省着点喂。'},gTwistNow:{extra:'{v}的朋友也想要{o}！鱼食 +{n}。',delivery:'鱼食送到了：+{n} 颗！'},gTwistPop:{extra:'再要一条！',delivery:'鱼食 +'},gWhyTime:'收工铃响时，标着 → 的鱼还差 {n} 口。',gWhyMud:'水质 {w}%：{k} 次闹脾气、{o} 次喂撑、{m} 颗没喂中，把水弄浑了。',
  gWhyBonus:{nosulk:'奖励星没拿到：闹了 {k} 次脾气。备用的鱼饿了，在它闹脾气前喂。',spare:'奖励星没拿到：备齐时只剩 {t} 秒（要 15 秒）。',water90:'奖励星没拿到：水质 {w}%（要 90%）。',rare:'奖励星没拿到：没有稀有鱼。把标着（奖励）的鱼喂到稀有。'},gShow:'现在给{v}看',gShowHow:'订单备齐了！现在就给{v}看，或者继续养鱼拿奖励星。水质和闹脾气都按展示那一刻算。',gHudLine:'{s}{c} {h}/{n}',gHudWater:'水质 {h}/{w}%',gMore:'另 {n} 项',
- gBonus:{nosulk:'加分：没有鱼闹脾气',spare:'加分：离收工还有 15 秒就备齐',water90:'加分：收工时水质不低于 90%',rare:'加分：缸里有一条稀有色的鱼'},
+ gBonus:{nosulk:'加分：没有鱼闹脾气',spare:'加分：离收工还有 15 秒就备齐，最多闹 1 次脾气',water90:'加分：收工时水质不低于 90%',rare:'加分：缸里有一条稀有色的鱼'},
  gStar2:'收工时水质不低于 70%',gFilled:'订单备齐了！',gNotFilled:'订单还没备齐',gStarsOf:'{n} / 3 颗星',
  gNew:'鱼册新记录：{e}',gNextLock:'第 {d} 天还没解锁：{r}',gShells:'+{n} 枚贝壳 · 贝壳：{m}',
  gAlbumTitle:'鱼册',gAlbumCount:'{n} / 24 条记录',gAlbumLead:'每天结束时，缸里成年或稀有色的鱼都会按颜色和地点记进鱼册。',gAlbumPink:'粉鱼在海藻流登场（需要 2 条记录）。',gEntry:'{s}{c}',gStageCap:['鱼苗','小','成年','稀有'],gBack:'返回',
@@ -722,8 +722,8 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
   ['阿涛','渡船船长','阿涛咧嘴笑：“乘客们要围着看了！”','阿涛压了压帽檐：“我下趟船再来。”'],
   ['林姐','咖啡馆老板','林姐眉开眼笑：“放在店里窗边正合适。”','林姐笑着说：“窗边的位置给你留着。”'],
   ['艾薇','港口画家','艾薇拿起画笔：“大家别动哦！”','艾薇合上画本：“那改天吧。”']]});
-Object.assign(T.en,{gWhySwap:'Rescued with a food swap: 1 star at most. Save food for the fish marked → to earn more.',gSwapNow:'Out of food! A passer-by will swap {n} food for a spare fish (1 star at most): tap a spare.',gSwapTag:'Swap: +{n} food?',gSwapDone:'Swapped: +{n} food. Feed the fish marked →.',gSwapPop:'+{n} food'});
-Object.assign(T.zh,{gWhySwap:'靠换鱼食救了场：最多 1 星。把鱼食留给标着 → 的鱼，才能拿更多星。',gSwapNow:'鱼食用完了！路过的人愿意拿 {n} 颗鱼食换一条备用鱼（最多 1 星）：点一条备用鱼。',gSwapTag:'换 {n} 颗鱼食？',gSwapDone:'换好了：鱼食 +{n}。先喂标着 → 的鱼。',gSwapPop:'鱼食 +{n}'});
+Object.assign(T.en,{gWhySpareSulk:'Bonus missed: {k} sulks (at most 1). Feed a hungry spare before it sulks.',gWhySwap:'Rescued with a food swap: 1 star at most. Save food for the fish marked → to earn more.',gSwapNow:'Out of food! A passer-by will swap {n} food for a spare fish (1 star at most): tap a spare.',gSwapTag:'Swap: +{n} food?',gSwapDone:'Swapped: +{n} food. Feed the fish marked →.',gSwapPop:'+{n} food'});
+Object.assign(T.zh,{gWhySpareSulk:'奖励星没拿到：闹了 {k} 次脾气（最多 1 次）。备用的鱼饿了，在它闹脾气前喂。',gWhySwap:'靠换鱼食救了场：最多 1 星。把鱼食留给标着 → 的鱼，才能拿更多星。',gSwapNow:'鱼食用完了！路过的人愿意拿 {n} 颗鱼食换一条备用鱼（最多 1 星）：点一条备用鱼。',gSwapTag:'换 {n} 颗鱼食？',gSwapDone:'换好了：鱼食 +{n}。先喂标着 → 的鱼。',gSwapPop:'鱼食 +{n}'});
 Object.assign(T.en,{gRush:'Last 20 s: the fish get hungry faster!',gRushPop:'Hungry rush!',gFinale:'High tide! Every fish is hungry at once!',gFinalePop:'High tide!'});
 Object.assign(T.zh,{gRush:'最后 20 秒：鱼饿得更快了！',gRushPop:'饿得更快了！',gFinale:'大潮来了！所有鱼一下子都饿了！',gFinalePop:'大潮！'});
 Object.assign(T.en,{gBudget:'needs {k} · {s} spare',gBudgetShort:'needs {k} · short {n}',gBudgetN:'{s} spare',gBudgetShortN:'short {n}'});
@@ -908,12 +908,12 @@ function gWhy(r,{c1,c2,c3,bell,e}){const l=L(),fb=e.fedBy||{need:0,ready:0,spare
   return tr(l.gWhyTime,{n:left});}
  if(!c2&&e.swaps)return l.gWhySwap;
  if(!c2)return tr(l.gWhyMud,{w:gWaterNow(r),k:r.sulks,o:g.overfed,m:r.wasted});
- if(!c3)return tr(l.gWhyBonus[r.cfg.bonus],{k:r.sulks,t:Math.max(0,Math.floor(e.filledLeft)),w:gWaterNow(r)});
+ if(!c3)return tr(r.cfg.bonus==='spare'&&e.filledLeft>=G_SPARE?l.gWhySpareSulk:l.gWhyBonus[r.cfg.bonus],{k:r.sulks,t:Math.max(0,Math.floor(e.filledLeft)),w:gWaterNow(r)});
  return '';}
 growEnd=(r,reason)=>{
  const g=growData(),s=gOrderState(r),e=r.ext.growDays||{filledLeft:-1},bell=reason==='time';
  const c1=bell&&s.filled,c2=c1&&!e.swaps&&gWaterNow(r)>=70;// a day rescued by a food swap earns 1 star at most
- const bonusOk={nosulk:r.sulks===0,spare:e.filledLeft>=G_SPARE,water90:gWaterNow(r)>=90,rare:r.fish.some(f=>f.stage>=3)}[r.cfg.bonus];
+ const bonusOk={nosulk:r.sulks===0,spare:e.filledLeft>=G_SPARE&&r.sulks<=1,water90:gWaterNow(r)>=90,rare:r.fish.some(f=>f.stage>=3)}[r.cfg.bonus];
  const c3=c1&&!e.swaps&&!!bonusOk,st=(c1?1:0)+(c2?1:0)+(c3?1:0);
  g.days[r.index]=Math.max(g.days[r.index],st);
  const bst=gBestRecord(r,g,st);

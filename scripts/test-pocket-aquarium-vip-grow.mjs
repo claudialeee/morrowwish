@@ -379,6 +379,8 @@ try{
    check(`grow days: Day ${si+1}'s bonus (order filled with 15 s to spare) is met when filled early: 3 stars`,si>0&&cfg1.bonus==="spare"&&/3 \/ 3 stars/.test(c1),`${cfg1.bonus} ${c1.slice(0,90)}`);
    await page.click("#growRetry");await page.waitForTimeout(200);await GD(page,"setRun",{time:10});await fill(si);await page.waitForTimeout(200);await ringBell(page);const c2=await ovl(page);
    check("grow days: filled with under 15 s left misses that bonus: 2 stars",/2 \/ 3 stars/.test(c2),c2.slice(0,90));
+   await page.click("#growRetry");await page.waitForTimeout(200);await GD(page,"setRun",{sulks:3});await fill(si);await page.waitForTimeout(200);await ringBell(page);const c3=await ovl(page),w3=await page.locator("#overlay .g-why").textContent().catch(()=>"");
+   check("grow days: filled early but with 3 sulks misses the time-to-spare bonus (it never pays for ignoring spares): 2 stars",/2 \/ 3 stars/.test(c3)&&/Bonus missed: 3 sulks \(at most 1\)/.test(w3),w3+" | "+c3.slice(0,90));
    const days=await GD(page,"days");const wi=days.findIndex(d=>d.order.water>0);
    check("grow days: 12 days over 4 places (3 each), 4-7 fish, 70-90 s, 2-3 trades, pinks only from Day 4, a water order exists",days.length===12&&days.every((d,i)=>d.place===Math.floor(i/3)&&d.fish.length>=4&&d.fish.length<=7&&d.time>=70&&d.time<=90&&d.trades>=2&&d.trades<=3&&(i<3?!d.fish.some(f=>f.type===2)&&!d.order.fish.some(f=>f.type===2):true))&&days.slice(3).some(d=>d.fish.some(f=>f.type===2))&&wi>=0&&!days[1].current&&days[3].current>0&&days[6].shy&&days[9].waves,`water day=${wi+1}`);
    const {ctx:c5,page:p5,peek:pk5}=await newPage({save:GS([1,1,1,1,1,1,1,1,1,1,1],["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"])});
