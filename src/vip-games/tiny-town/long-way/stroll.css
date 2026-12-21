@@ -160,6 +160,7 @@ body.nz-in-game .lw-app{padding-bottom:0}
 .nz-inv{gap:4px}
 .nz-inv.done{background:#e7f2ea;border-color:#b9d9c3}
 .nz-inv-t{font-size:12px;font-variant-numeric:tabular-nums}
+.nz-inv-s{display:none;font-size:13px;font-weight:700}
 /* map viewport: the camera follows the walker, nothing to drag */
 .nz-view{position:relative;flex:1 1 auto;min-height:132px;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);background:var(--water);overflow:clip;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
 .nz-world{position:absolute;left:0;top:0;will-change:transform}
@@ -250,6 +251,7 @@ body.nz-night .nz-world{filter:brightness(.78) saturate(.8)}
   .nz-hud-info{gap:0 7px}
   .nz-clock{flex-basis:100%}
   .nz-wxn,.nz-inv-t{display:none}
+  .nz-inv-s{display:inline}
   .nz-clock-t{font-size:21px}
   .nz-day{font-size:13px}
 }

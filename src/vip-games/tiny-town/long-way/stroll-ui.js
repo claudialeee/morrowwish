@@ -368,7 +368,7 @@ function hudHTML(){
     '<span class="nz-day">'+esc(fmt('day',{d:di+1})+' · '+wdName(c.weekday!=null?c.weekday:di%7))+'</span>'+
     '<span class="nz-wx" title="'+esc(t('wn_'+c.weather))+'">'+esc(T['w_'+c.weather]?t('w_'+c.weather):'')+'<span class="nz-wxn"> '+esc(T['wn_'+c.weather]?t('wn_'+c.weather):'')+'</span></span>'+
     '<span class="nz-pts">★ 0</span><span class="nz-combo"></span></div>'+
-    '<span class="nz-hud-btns">'+(inv?'<button type="button" class="lw-btn nz-inv" data-act="invite" aria-label="'+esc(t('inviteChip'))+'"><span>💬</span><span class="nz-inv-t">'+esc(tr((personById(inv.person)||{}).name).split(/,| the | at |，/)[0]+' '+hm(inv.from)+'–'+hm(inv.to))+'</span></button>':'')+
+    '<span class="nz-hud-btns">'+(inv?'<button type="button" class="lw-btn nz-inv" data-act="invite" aria-label="'+esc(t('inviteChip'))+'"><span>💬</span><span class="nz-inv-t">'+esc(tr((personById(inv.person)||{}).name).split(/,| the | at |，/)[0]+' '+hm(inv.from)+'–'+hm(inv.to))+'</span><span class="nz-inv-s">'+esc(t('inviteChip'))+'</span></button>':'')+
     '<button type="button" class="lw-btn" data-act="journal" aria-label="'+esc(t('journalLabel'))+'">'+esc(t('journal'))+'<span class="nz-btn-t"> '+esc(t('journalLabel'))+'</span></button>'+
     '<button type="button" class="lw-btn" data-act="menu" aria-label="'+esc(t('menuLabel'))+'">'+esc(t('menu'))+'</button></span></section>';
 }
