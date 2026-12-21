@@ -81,9 +81,10 @@ try{
    // P8: pause key freezes the clock; restart asks first.
    await page.keyboard.press("p");const t1=await page.textContent("#time");await page.waitForTimeout(700);const t2=await page.textContent("#time");
    const paused=await page.locator("#resume").isVisible().catch(()=>false);
+   const pauseWord=await page.textContent("#pause");
    await page.keyboard.press("p");
    await page.click("#restart");const asks=await page.locator("#confirmYes").isVisible().catch(()=>false);
-   check("P8 pause freezes the clock and restart asks to confirm",paused&&t1===t2&&asks);
+   check("P8 pause freezes the clock, the pause button then says Resume, and restart asks to confirm",paused&&t1===t2&&asks&&pauseWord==="Resume","pause button="+pauseWord);
    if(asks)await page.locator("#overlay .ghost").click();
    // P5: while a fish is about to sulk, the coach line says which food it needs, and the hungry pop names it too.
    const urgent=await page.waitForFunction(()=>{const c=document.querySelector("#coach");return c.classList.contains("urgent")&&c.textContent;},null,{timeout:30000}).then(h=>h.jsonValue()).catch(()=>"");
@@ -93,6 +94,9 @@ try{
    await page.waitForSelector("#overlay:not([hidden]) #retry",{timeout:60000}).catch(()=>{});
    const title=await page.textContent("#overlay h2").catch(()=>"");
    check("P1/P2 an unfed tank fails the day",/sulked|murky|Not enough/.test(title||""),title||"no result");
+   const endState=await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek();return {wasted:p.wasted,hint:document.querySelector("#overlay")?.textContent||""};}).catch(()=>({}));
+   const blames=/Waste less food/.test(endState.hint||"");
+   check("the fail hint blames wasted food only when food was wasted",endState.wasted===0?!blames:true,"wasted="+endState.wasted+", blames="+blames);
    // The result card takes focus on its title, so a Space still held from play doesn't press Try again unseen.
    const onTitle=await page.evaluate(()=>document.activeElement?.tagName);await page.keyboard.press("Space");await page.waitForTimeout(200);
    const stays=await page.locator("#overlay:not([hidden]) #retry").isVisible().catch(()=>false);

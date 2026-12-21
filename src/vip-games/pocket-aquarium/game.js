@@ -63,7 +63,7 @@ en:{title:'Pocket Aquarium',home:'MORROW WISH',goal:'GOAL',score:'SCORE',scoreWo
  day:'Day {d}',starsTotal:'{n} / 36 stars',
  third:{nosulk:'No fish sulks',quick6:'6 Quick feeds',combo5:'Reach combo ×5',water90:'Water 90% or more at the bell',nowaste:'No food wasted'},
  star1:'Feed the fish {g} times',starsOf:'{n} / 3 stars',done:'Done',notYet:'Not yet',star2:'Water 70% or more at the bell',
- clearTitle:'Day clear!',failWater:'The water turned murky',failHearts:'Too many fish sulked',failTime:'Not enough feeds by the bell',failHint:'Waste less food, and feed the fish shouting “Hungry!” first.',
+ clearTitle:'Day clear!',failWater:'The water turned murky',failHearts:'Too many fish sulked',failTime:'Not enough feeds by the bell',failHint:'Waste less food, and feed the fish shouting “Hungry!” first.',failHintSulk:'Feed the fish shouting “Hungry!” first, before they sulk.',resume:'Resume',metaDesc:'A twelve-day reef-keeping journey: read each fish’s hunger bubble, drop the right food in its path and keep the water clear.',
  openEnd:'Open Tank closes',dailyEnd:'Tide’s out',
  resScore:'SCORE',resFed:'FED',resCombo:'BEST COMBO',
  btnNext:'NEXT DAY',btnRetry:'TRY AGAIN',btnMap:'Journey map',btnBack:'Back',btnResume:'RESUME',btnRestartYes:'Restart the day',btnNo:'Keep playing',
@@ -85,7 +85,7 @@ zh:{title:'口袋水族馆',home:'MORROW WISH',goal:'目标',score:'得分',scor
  day:'第 {d} 天',starsTotal:'{n} / 36 颗星',
  third:{nosulk:'没有鱼闹脾气',quick6:'及时投喂 6 次',combo5:'连击达到 ×5',water90:'收工时水质不低于 90%',nowaste:'一粒鱼食都没浪费'},
  star1:'喂食 {g} 次',starsOf:'{n}/3 颗星',done:'完成',notYet:'未完成',star2:'收工时水质不低于 70%',
- clearTitle:'今天顺利收工！',failWater:'水变浑了',failHearts:'太多鱼闹脾气了',failTime:'收工时喂食次数不够',failHint:'少浪费鱼食，喊“饿坏了”的鱼先喂。',
+ clearTitle:'今天顺利收工！',failWater:'水变浑了',failHearts:'太多鱼闹脾气了',failTime:'收工时喂食次数不够',failHint:'少浪费鱼食，喊“饿坏了”的鱼先喂。',failHintSulk:'喊“饿坏了”的鱼要先喂，别等它闹脾气。',resume:'继续',metaDesc:'饲养员的十二天：看懂每条鱼头顶的饥饿气泡，把对的鱼食投到它前方，保持水质清澈。',
  openEnd:'自由鱼缸打烊了',dailyEnd:'潮水退了',
  resScore:'得分',resFed:'喂食',resCombo:'最高连击',
  btnNext:'下一天',btnRetry:'再试一次',btnMap:'旅程地图',btnBack:'返回',btnResume:'继续',btnRestartYes:'重开这一天',btnNo:'继续玩',
@@ -327,7 +327,7 @@ function hud(){
 function staticText(){
  const l=L();$('paTitle').textContent=l.title;$('home').textContent=l.home;$('credit').textContent=l.credit;
  document.querySelectorAll('.food').forEach(b=>{const i=Number(b.dataset.food);if(FOOD_ART[i]&&!b.querySelector('.food-art'))b.prepend(h('img',{class:'food-art',src:FOOD_ART[i],alt:'',width:22,height:22}));b.querySelector('.food-label').textContent=l.foods[i];b.setAttribute('aria-label',l.foods[i]+' ('+(i+1)+')');});
- $('restart').textContent=l.restart;$('pause').textContent=l.pause;$('pause').removeAttribute('aria-label');$('pause').title=l.pause;
+ $('restart').textContent=l.restart;$('pause').removeAttribute('aria-label');pauseLabel();document.querySelector('meta[name="description"]')?.setAttribute('content',l.metaDesc);
  canvas.setAttribute('aria-label',l.tankLabel);document.querySelector('.shell').setAttribute('aria-label',l.title);document.querySelector('.tray').setAttribute('aria-label',l.foodGroup);
 }
 function choose(c){choice=c;document.querySelectorAll('.food').forEach(b=>{const on=Number(b.dataset.food)===c;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});}
@@ -371,7 +371,7 @@ const logScreen={render(){
   h('div',{class:'actions'},h('button',{class:'play',type:'button',on:()=>show(menuScreen)},l.btnBack))));
 }};
 const pauseScreen={render(){const l=L();overlay.replaceChildren(h('div',{class:'card'},h('div',{class:'kicker'},l.paused),h('h2',{},runTitle()),h('p',{},l.pausedLead),
- h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'resume',on:resume},l.btnResume),h('button',{class:'ghost',type:'button',on:()=>{state='menu';run=null;show(menuScreen);hud();}},l.btnMap))));}};
+ h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'resume',on:resume},l.btnResume),h('button',{class:'ghost',type:'button',on:()=>{state='menu';run=null;show(menuScreen);hud();pauseLabel();}},l.btnMap))));}};
 const confirmScreen={render(){const l=L();overlay.replaceChildren(h('div',{class:'card'},h('h2',{},runTitle()),h('p',{},l.confirm),
  h('div',{class:'actions'},h('button',{class:'play',type:'button',id:'confirmYes',on:()=>{metric('game_retry');restartRun();}},l.btnRestartYes),h('button',{class:'ghost',type:'button',on:()=>confirmFromPause?show(pauseScreen):resume()},l.btnNo))));}};
 let result=null;
@@ -393,13 +393,13 @@ const resultScreen={render(){
   h('div',{class:'stats'},h('div',{},h('small',{},l.resScore),h('b',{},r.score)),h('div',{},h('small',{},l.resFed),h('b',{},r.mode==='open'?r.fed:r.fed+'/'+r.goal)),h('div',{},h('small',{},l.resCombo),h('b',{},'×'+r.maxCombo))),
   r.newBest?h('p',{class:'small'},l.newBest):null,
   checks.length?h('ul',{class:'checks'},...checks.map(([t,ok])=>h('li',{class:ok?'done':''},h('span',{class:'mark'},ok?L().done:L().notYet),h('span',{},t)))):null,
-  r.reason!=='time'||failed?h('p',{},r.drySulks>0&&r.reason==='hearts'?l.failHintFood:l.failHint):null,
+  r.reason!=='time'||failed?h('p',{},r.drySulks>0&&r.reason==='hearts'?l.failHintFood:r.wasted===0?l.failHintSulk:l.failHint):null,
   r.festival&&r.stars===3?h('p',{},l.festivalText):last&&r.stars>0?h('p',{},l.journeyText):null));
 }};
 function runTitle(r=run){const l=L();if(!r)return'';if(r.mode==='open')return l.open+' · '+l.places[r.place];if(r.mode==='daily')return l.daily+' · '+l.places[r.place];return tr(l.day,{d:r.index+1})+' · '+l.places[DAYS[r.index].place];}
 
 // ---------- flow ----------
-function begin(){window.MorrowwishAudio?.start?.();state='playing';hide();canvas.focus({preventScroll:true});previous=performance.now();coachTimer=0;
+function begin(){window.MorrowwishAudio?.start?.();state='playing';pauseLabel();reticle.x=W/2;reticle.y=H/2;reticle.show=false;hide();canvas.focus({preventScroll:true});previous=performance.now();coachTimer=0;
  const r=run,fresh=r.mode==='day'&&r.index>0&&r.cfg.fish.some(k=>NEW_IN[k]===r.index),sameplace=r.mode==='day'&&r.index>0&&DAYS[r.index].place===DAYS[r.index-1].place;
  r.intro=r.coachStep?0:4;r.patience=r.mode==='daily'?1:patienceFor();
  r.introText=()=>{const l=L();return fresh?l.fish[2][0]+' — '+l.fish[2][1]:sameplace?(r.cfg.current&&!DAYS[r.index-1].current?l.currentBack+' ':'')+tr(l.goalLine,{g:r.cfg.goal,t:r.cfg.time})+' · '+l.third[r.cfg.third]+(r.cfg.festival?' · '+l.saveFood:''):r.mode==='day'?l.placeRule[DAYS[r.index].place]:r.mode==='open'?l.openLead:l.dailyLead;};
@@ -408,10 +408,11 @@ function begin(){window.MorrowwishAudio?.start?.();state='playing';hide();canvas
 function startDay(i){newRun('day',i);persist();choose(0);begin();}
 function startMode(m){if(!extrasUnlocked())return;newRun(m,0);persist();choose(0);begin();}
 function restartRun(){const r=run;if(r.mode==='day')startDay(r.index);else startMode(r.mode);}
-function pause(){if(state!=='playing')return;state='paused';show(pauseScreen);}
-function resume(){if(!run||run.ended){show(menuScreen);return;}state='playing';hide();canvas.focus({preventScroll:true});previous=performance.now();}
+function pauseLabel(){const l=L(),t=state==='paused'?l.resume:l.pause,b=$('pause');if(b.textContent!==t){b.textContent=t;b.title=t;}}
+function pause(){if(state!=='playing')return;state='paused';show(pauseScreen);pauseLabel();}
+function resume(){if(!run||run.ended){show(menuScreen);return;}state='playing';pauseLabel();hide();canvas.focus({preventScroll:true});previous=performance.now();}
 let confirmFromPause=false;
-function askRestart(){if(state==='playing'){confirmFromPause=false;state='paused';show(confirmScreen);}else if(state==='paused'&&run&&screen!==confirmScreen){confirmFromPause=screen===pauseScreen;show(confirmScreen);}}
+function askRestart(){if(state==='playing'){confirmFromPause=false;state='paused';show(confirmScreen);pauseLabel();}else if(state==='paused'&&run&&screen!==confirmScreen){confirmFromPause=screen===pauseScreen;show(confirmScreen);}}
 function end(reason){
  const r=run;if(r.ended)return;r.ended=true;r.reason=reason;state='result';
  const goal=r.cfg.goal,c1=reason==='time'&&r.fed>=goal,c2=c1&&r.water>=70;
@@ -428,7 +429,7 @@ function end(reason){
  // Same event names, keys and value sets as the public trial's game_complete.
  const ending=r.mode!=='day'?'calm':st===0?'rest':r.cfg.festival&&st===3?'festival':st>=2?'clear':'friends';
  const grade=r.mode==='open'?(r.score>=1500?'S':r.score>=800?'A':r.score>=300?'B':'C'):['D','B','A','S'][st];
- result={drySulks:r.drySulks||0,mode:r.mode,index:r.index,place:r.place,stars:st,c1,c2,c3,goal,third:r.cfg.third,score:r.score,fed:r.fed,maxCombo:r.maxCombo,reason,newBest:r.newBest,festival:!!r.cfg.festival,ending};
+ result={drySulks:r.drySulks||0,wasted:r.wasted,mode:r.mode,index:r.index,place:r.place,stars:st,c1,c2,c3,goal,third:r.cfg.third,score:r.score,fed:r.fed,maxCombo:r.maxCombo,reason,newBest:r.newBest,festival:!!r.cfg.festival,ending};
  metric('game_complete',{score:r.score,best,grade,fed:r.fed,maxCombo:r.maxCombo,quality:Math.round(r.water),duration:Math.round(r.t),reason:reason==='water'?'dirty':'time',ending});
  sfx(st>0||r.mode!=='day'&&reason==='time'?'aq_clear':'aq_fail',st);
  hud();show(resultScreen);
@@ -466,7 +467,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();pre
 window.addEventListener('blur',pause);
 window.addEventListener('resize',size);
 window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang==='en'?'en':'zh';if(n!==lang)setLang(n,true);});
-if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,
+if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,wasted:run.wasted,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,
  patience:run.patience,fish:run.fish.map(f=>({kind:KINDS[f.type],x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
