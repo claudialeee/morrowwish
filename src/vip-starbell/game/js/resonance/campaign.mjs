@@ -1336,8 +1336,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "我的同伴在外面等……千灯城的烬婆说，那只提灯的猫在这儿借过书？",
-            "en": "My companion's waiting outside… Ember in Lantern City said the cat with the lamp borrowed a book here?"
+            "zh": "我的同伴就在旁边……她有点怕生。千灯城的烬婆说，那只提灯的猫在这儿借过书？",
+            "en": "My companion's right here, just shy… Ember in Lantern City said the cat with the lamp borrowed a book here?"
           }
         },
         {
@@ -1699,7 +1699,7 @@ export const campaign = {
           "speaker": "player",
           "text": {
             "zh": "……好。那时候，一个字都不许瞒。",
-            "en": "…Okay. But then, not a single word left out."
+            "en": "…Okay. And then not one word held back."
           }
         },
         {
@@ -2221,7 +2221,7 @@ export const campaign = {
           "speaker": "player",
           "text": {
             "zh": "现在的我也是我。",
-            "en": "The me right now is still me."
+            "en": "Whoever I am now, it's still me."
           }
         },
         {
