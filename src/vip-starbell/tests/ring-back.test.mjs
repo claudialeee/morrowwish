@@ -658,6 +658,12 @@ check('Demo phrase: off without demo, in a light dose, at tier 0, and its beat i
  const a=R.createDuel({tier:1,seed:4,now:0,twist:'gap',demo:true}),b=R.createDuel({tier:1,seed:4,now:0,twist:'gap'});R.tick(a,a.nextT0);R.tick(b,b.nextT0);
  assert.ok(Math.abs(a.phrase.beat/b.phrase.beat-R.DEMO_SLOW)<1e-9);
 });
+check('Forced goal fake is in the phrase before prevNotes, the mirror reflection and Luna beats are read.',()=>{
+ for(const twist of['gap','mirror',null])for(let seed=1;seed<=400;seed++){const s=R.createDuel({tier:3,seed,now:0,twist,goal:{need:1},edges:null});
+  for(let k=0;k<4&&!s.over;k++){s.phrase=null;s.nextT0=0;R.tick(s,0);const p=s.phrase;
+   assert.deepEqual(s.prevNotes.map(x=>x.kind),p.notes.map(x=>x.kind),'prevNotes match '+seed);
+   if(p.reflect){assert.equal(p.notes[p.reflect.i].kind,'note');}}}
+});
 check('Bell goal is always reachable: with a goal, phrase 2 offers an echo (a fake) when none came yet; no goal adds none.',()=>{
  for(let seed=1;seed<=60;seed++)for(const tier of[1,2,3]){const s=R.createDuel({tier,seed,now:0,goal:{need:1}});R.tick(s,s.nextT0);const first=!!s.phrase.echo;s.phrase=null;s.nextT0=0;R.tick(s,0);
   assert.ok(first||s.phrase.echo||s.phrase.n<3,'seed '+seed+' tier '+tier);}
@@ -667,6 +673,7 @@ check('Bell goal is always reachable: with a goal, phrase 2 offers an echo (a fa
 check('Demo does not use up a showKeys story edge: the keys stay for the first 2 real phrases, and the cue is not spent in the demo.',()=>{
  const s=R.createDuel({tier:2,seed:3,now:0,twist:'gap',demo:true});s.edge={...s.edge,showKeys:2};
  assert.deepEqual([0,1,2,3].map(i=>R.keysShown(s,i)),[true,true,true,false]);
+ const z=R.createDuel({tier:2,seed:3,now:0,twist:'gap',demo:true});assert.equal(R.keysShown(z,0),false,'no edge: the demo hides keys at tier 2 as before');
  const ev=[];for(let t=0;s.index<1||s.phrase?.demo;t+=10)ev.push(...R.tick(s,t));
  assert.ok(!ev.some(e=>e.type==='edge'&&e.effect==='showKeys'),'no showKeys cue during the demo');
 });

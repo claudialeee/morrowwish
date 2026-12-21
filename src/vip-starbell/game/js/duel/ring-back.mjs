@@ -304,6 +304,8 @@ function newPhrase(s,t0){
  const demo=s.demo&&index===0,ti=demo?1:index; // the demo plays the rule as it will be from phrase 2
  const raw=generatePhrase(s.tier,s.rng,index),shaped=tw?applyTwist(raw,tw,ti,s.rng,{prev:demo?raw.map(x=>({...x})):s.prevNotes}):raw;
  const notes=applyRule(shaped,s.rule,index,s.rng),beat=beatMs(s,index)*(demo?DEMO_SLOW:1),n=notes.length;
+ // (before prevNotes, mirror reflect and Luna's beats are read from the phrase) A bell goal must be reachable: until the fight has offered one echo, a real phrase without a fake gets one.
+ if(!demo&&s.goal&&!s.goalChance&&s.tier>=1&&index>=1&&!notes.some(x=>x.kind==="fake")){const at=realAt(notes).filter(i=>!notes[i].gap&&!notes[i].shadow&&!notes[i].speed);if(at.length&&notes.filter(x=>x.kind==="note").length>=3){const i=at[Math.floor(s.rng()*at.length)];notes[i]={rail:notes[i].rail,kind:"fake"};}}
  s.prevNotes=notes.map(x=>({...x}));
  s.speedNext=false;s.rootNext=false;s.index=index;
  const reverse=tw==="mirror";
@@ -316,8 +318,6 @@ function newPhrase(s,t0){
  // every real note Perfect plus the chord), and once she has joined she stays.
  const late=!demo&&!(s.edge?.duet|0)&&(s.edge?.duetEnd|0)>0&&(s.lunaJoined||s.foeHp<=phraseMax(s,notes)),joins=late&&!s.lunaJoined;if(late)s.lunaJoined=true;
  const luna=demo?[]:realAt(notes,0).slice(0,duetCount(n,late?s.edge.duetEnd|0:s.edge?.duet|0)).filter((i,k)=>i===k);  // only a leading run
- // A bell goal must be reachable: until the fight has offered one echo, a real phrase without a fake gets one.
- if(!demo&&s.goal&&!s.goalChance&&s.tier>=1&&index>=1&&!notes.some(x=>x.kind==="fake")){const at=realAt(notes).filter(i=>!notes[i].gap&&!notes[i].shadow&&!notes[i].speed);if(at.length&&notes.filter(x=>x.kind==="note").length>=3){const i=at[Math.floor(s.rng()*at.length)];notes[i]={rail:notes[i].rail,kind:"fake"};}}
  const fakes=notes.map((x,i)=>x.kind==="fake"?i:-1).filter(i=>i>=0);
  const echo=!demo&&s.tier>=1&&fakes.length?{rail:notes[fakes[fakes.length-1]].rail,done:false,ok:null}:null;if(echo)s.goalChance=true;
  const respT0=t0+(n+1)*beat;                       // n call beats, one count-in beat, then the response
@@ -328,7 +328,7 @@ function newPhrase(s,t0){
 // Response beat i (a Crosswind phrase drifts each beat by p.drift ms). beatTime(p,n) is the echo-note slot.
 export const beatTime=(p,i)=>p.respT0+i*(p.beat+(p.drift||0));
 // Tiers 2-3 hide the called keys while you answer (memory); a showKeys edge keeps them for the first phrases.
-export const keysShown=(s,index)=>s.tier<2||index-(s.demo?1:0)<(s.edge?.showKeys|0); // the demo phrase does not use up a showKeys phrase
+export const keysShown=(s,index)=>s.tier<2||index-(s.demo&&index>0?1:0)<(s.edge?.showKeys|0); // the demo phrase does not use up a showKeys phrase
 export function phaseOf(s,now){
  const p=s.phrase;if(s.over)return"over";if(!p||now<p.t0)return"lead";
  if(now<p.t0+p.n*p.beat)return"call";if(now<p.respT0-p.beat*.25)return"count";return"response";
