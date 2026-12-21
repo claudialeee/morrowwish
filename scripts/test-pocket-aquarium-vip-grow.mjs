@@ -239,6 +239,25 @@ try{
     await pg.evaluate(t=>window.__PA_FEAT__.growDays.setRun({time:t}),c6.time-35.5);await pg.waitForTimeout(400);const q1=await pg.evaluate(()=>window.__PA_DEBUG__.peek()),coach=await pg.textContent("#coach");
     check("grow days: Day 7 starts with 22 of its 30 food; the other 8 arrive at 35 s and the coach says so",q0.stockMax===22&&q1.stock===q0.stock+8&&q1.stockMax===30&&/Food delivery: \+8 food/.test(coach),JSON.stringify({s0:q0.stock,m0:q0.stockMax,s1:q1.stock,m1:q1.stockMax,coach}));
    }finally{await d.ctx.close();}});
+  // Story: each day's map card says why the visitor wants the fish; a visitor's second visit has its own reaction; food 0 says Out of food.
+  await sec("story lines",async keep=>{const alb=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
+   const {ctx,page}=await newPage({save:GS([])});keep(ctx);page.setDefaultTimeout(5000);
+   const en1=await page.locator("#overlay .g-story").textContent().catch(()=>"");
+   const z=await newPage({save:GS([]),lang:"zh"});let zh1="";try{zh1=await z.page.locator("#overlay .g-story").textContent().catch(()=>"");}finally{await z.ctx.close();}
+   const d6=await newPage({save:GS([1,1,1,1,1,1,0,0,0,0,0,0],alb)});let en7="";try{en7=await d6.page.locator("#overlay .g-story").textContent().catch(()=>"");}finally{await d6.ctx.close();}
+   check("grow days: the map card says why the day's visitor wants the fish, in en and zh, a different line per day",/Mina.s class is starting a fish corner/.test(en1)&&/小米班上要办个鱼角/.test(zh1)&&/every desk wants a fish/.test(en7),JSON.stringify({en1,zh1,en7}));
+   const react=async(save,i)=>{const q=await newPage({save});try{const pg=q.page;pg.setDefaultTimeout(5000);await pg.click(`#overlay .gday[data-i='${i}']`);await pg.waitForTimeout(300);
+     await pg.evaluate(()=>window.__PA_FEAT__.growDays.bell());await pg.waitForFunction(()=>window.__PA_DEBUG__.state()==="result",null,{timeout:5000});await pg.waitForTimeout(400);
+     return await pg.textContent("#overlay .g-react");}finally{await q.ctx.close();}};
+   const r1=await react(GS([]),0),r7=await react(GS([1,1,1,1,1,1,0,0,0,0,0,0],alb),6);
+   check("grow days: Mina's second visit (Day 7) has its own reaction on the result card, not Day 1's line",/^Mina/.test(r1)&&/^Mina/.test(r7)&&r1!==r7&&/bravely/.test(r7),JSON.stringify({r1,r7}));
+   // Food 0 with the order already filled (so the day keeps running): the coach says Out of food, not nearly gone.
+   await page.click("#growStart");await page.waitForTimeout(300);await GD(page,"setStage",0,2);await GD(page,"setStage",1,2);
+   // Keep every fish full and wait (game time runs slow on a loaded host) until the intro lines are over and the food line shows.
+   const coachAt=async(stock,re,ms)=>{const t0=Date.now();let c="";while(Date.now()-t0<ms){await page.evaluate(k=>{const C=window.__PA_FEAT__.growCore,n=window.__PA_DEBUG__.peek().fish.length;for(let i=0;i<n;i++)C.full(i);window.__PA_FEAT__.growDays.setRun({stock:k});},stock);
+     await page.waitForTimeout(150);c=await page.textContent("#coach");if(re.test(c))break;}return c;};
+   const low=await coachAt(1,/nearly gone/,20000),out=await coachAt(0,/Out of food/,4000);
+   check("grow days: at 1 food the coach says food is nearly gone; at 0 it says Out of food",/nearly gone/.test(low)&&/^Out of food/.test(out)&&!/nearly/.test(out),JSON.stringify({low,out}));});
   await sec("tags stay with their own fish when fish crowd",async keep=>{const {ctx,page}=await newPage({viewport:{width:320,height:460},lang:"zh"});keep(ctx);page.setDefaultTimeout(4000);
    await page.goto(page0+"?lang=zh&pa_debug=1",{waitUntil:"load"});await page.waitForTimeout(400);await page.click("#growStart");await page.waitForTimeout(300);
    const res=await page.evaluate(async()=>{const C=window.__PA_FEAT__.growCore,P=()=>window.__PA_DEBUG__.peek();const p=P(),cx=p.W/2,cy=p.H/2;
