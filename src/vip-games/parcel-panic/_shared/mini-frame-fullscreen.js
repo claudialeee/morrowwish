@@ -17,6 +17,16 @@
     entryPortrait=height>=width;
   }
   const nativeActive=()=>document.fullscreenElement===frame;
+  // Not every system has a font with the fullscreen glyph; without one the button shows an empty box. Check once at
+  // boot: draw the glyph next to a code point no font has, and if it draws nothing or the same thing, the button falls
+  // back to a short word for that state. Where the glyph renders it stays exactly as in public.
+  const glyphShows=ch=>{try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d',{willReadFrequently:true});
+    if(!x)return true;x.font='800 24px system-ui,"Noto Sans Symbols 2","Noto Sans Symbols","Segoe UI Symbol","Apple Symbols",sans-serif';x.textBaseline='middle';
+    const sig=t=>{x.clearRect(0,0,32,32);x.fillText(t,2,16);const d=x.getImageData(0,0,32,32).data;let ink=0,h=0;
+      for(let i=3;i<d.length;i+=4){if(d[i])ink++;h=(h*31+d[i])>>>0;}return ink+':'+h+':'+x.measureText(t).width.toFixed(2);};
+    const g=sig(ch);return !g.startsWith('0:')&&g!==sig('\uFFFF');}catch(_){return true;}};
+  let glyphs=null;
+  const glyphOk=on=>{glyphs=glyphs||{open:glyphShows('⛶'),close:glyphShows('↙')};root.dataset.mwFsGlyph=(glyphs.open?'':'no-open ')+(glyphs.close?'':'no-close');return on?glyphs.close:glyphs.open;};
   const active=()=>!!frame&&(fallback||nativeActive()||!!window.MWGamePix);
   const zh=()=>document.documentElement.lang.toLowerCase().startsWith('zh')||
     window.MorrowwishI18n?.get?.()==='zh';
