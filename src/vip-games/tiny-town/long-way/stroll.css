@@ -291,5 +291,7 @@ body.lw-modal-open .lw-toasts{display:none}
 /* Q2: walker on a place tile sits in the top part, leaving the name visible */
 .nz-walker.onplace .nz-fig{bottom:calc(var(--nmh,15px) + 2px);align-items:center}
 /* Q2b: the place under a resting walker shows its name at the bottom edge, so tiles with or without a picture keep it readable */
-.nz-tile.place.here{justify-content:flex-end}
+.nz-tile.place{justify-content:flex-end}
+/* PA residual: a trail dot on a place tile sits in its top-left corner, above the name */
+.nz-dot.pl{align-items:flex-start;justify-content:flex-start;padding:1px 0 0 3px}
 .nz-walker.onplace .nz-gz{top:-6px}

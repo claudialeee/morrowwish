@@ -297,7 +297,7 @@ function terrainArt(tl){const h=(tl.x*7+tl.y*13)%6;const t=tl.t;
 function tileInner(tl,pl){
   if(pl){const pk=placePick(pl)||'',slot=placeSlot(pl),bx=Math.round(tile*.56);
     const art=pk.slice(0,2)==='c:'?cropHTML(pk.slice(2),bx,'pl'):pk.slice(0,2)==='f:'?fcropHTML(pk.slice(2),Math.round(bx*1.15),'pl'):'';
-    return (slot?slotImg(slot,bx,'pl'):art?art:(EMOJI?'<span class="ic">'+esc(pl.icon||'•')+'</span>':''))+'<span class="nm">'+esc(tr(pl.name))+'</span>'}
+    return (slot?slotImg(slot,bx,'pl'):art?art:(EMOJI?'<span class="ic">'+esc(pl.icon||'•')+'</span>':''))+'<span class="nm">'+esc(tileName(tr(pl.name)))+'</span>'}
   const a=terrainArt(tl);return a?cropHTML(a,Math.round(tile*(a.indexOf('flower')===0&&a!=='flowers'?.4:.78)),'tr'):'';
 }
 // Q2: on a place tile the walker is drawn smaller in the tile's top part, so the place name below stays readable
@@ -323,9 +323,35 @@ function tilesHTML(){
   }
   return h;
 }
+/* PA residual: every place name fits inside its tile (smaller type first, then two lines, then the picture gives way),
+   and the name boxes are kept so cue glyphs, trail dots and edge chips can stay off them */
+const tileName=s=>s.replace(/([A-Za-z]{3,})(house|mill|land|light|field|bridge|office|pool)\b/g,'$1\u00AD$2');
+let nameTop={},nameBoxes=[];
+function scaleArt(a,k){if(a.tagName==='IMG'){for(const p of ['width','height']){const v=+a.getAttribute(p)||a.offsetHeight;a.setAttribute(p,Math.max(8,Math.floor(v*k)))}return}
+  if(a.classList.contains('ic')){a.style.fontSize=(parseFloat(getComputedStyle(a).fontSize)*k).toFixed(1)+'px';return}
+  const st=a.style,px=v=>v.split(' ').map(x=>(parseFloat(x)*k).toFixed(1)+'px').join(' ');
+  st.width=px(st.width);st.height=px(st.height);if(st.backgroundSize)st.backgroundSize=px(st.backgroundSize);if(st.backgroundPosition)st.backgroundPosition=px(st.backgroundPosition)}
+function fitNames(){
+  nameTop={};nameBoxes=[];if(!el.tiles)return;
+  for(const t of el.tiles.querySelectorAll('.nz-tile.place')){
+    const nm=t.querySelector('.nm');if(!nm)continue;const W=t.clientWidth,H=t.clientHeight,base=parseFloat(getComputedStyle(nm).fontSize)||10;
+    let f=base;nm.style.whiteSpace='nowrap';
+    while(nm.scrollWidth>W+0.5&&f>8){f-=0.5;nm.style.fontSize=f+'px'}
+    if(nm.scrollWidth>W+0.5){nm.style.whiteSpace='';f=base;nm.style.fontSize='';
+      const twoLines=()=>nm.offsetHeight<=2*f*1.05+1.5;
+      while((nm.scrollWidth>W+0.5||!twoLines())&&f>7.5){f-=0.5;nm.style.fontSize=f+'px'}
+      if(nm.scrollWidth>W+0.5)nm.style.overflowWrap='anywhere'}
+    const art=t.firstElementChild!==nm?t.firstElementChild:null;
+    if(art){const room=H-nm.offsetHeight-1;if(art.offsetHeight>room)scaleArt(art,Math.max(0.2,room/art.offsetHeight))}
+    nameTop[t.dataset.x+','+t.dataset.y]=nm.offsetTop;
+    nameBoxes.push({l:t.offsetLeft+t.clientLeft+nm.offsetLeft,t:t.offsetTop+t.clientTop+nm.offsetTop,w:nm.offsetWidth,h:nm.offsetHeight});
+  }
+}
+// a cue glyph or trail dot on a place tile stays in the band above the name (cue box top = tile top; name top = 2 px + offsetTop)
+const markCap=(x,y,f)=>{const nt=nameTop[x+','+y];return nt==null?f:Math.max(8,Math.min(f,Math.floor((nt+1)/1.4)))};
 function renderTiles(force){
   if(!el.tiles)return;const open=[...openZoneSet()].sort().join(',');const key=(P&&P.fog||'')+'|'+open+'|'+tile+'|'+lang();
-  if(!force&&key===fogKey)return;fogKey=key;el.tiles.innerHTML=tilesHTML();zoneKey='';walkerArt();
+  if(!force&&key===fogKey)return;fogKey=key;el.tiles.innerHTML=tilesHTML();fitNames();zoneKey='';walkerArt();
 }
 function zoneLabels(){
   if(!el.zones)return;const open=openZoneSet();const vwW=el.view.clientWidth,vwH=el.view.clientHeight;
@@ -348,10 +374,11 @@ function renderCues(){
   // the dot trail toward you from the strongest cue you are not standing on
   const top=topCue();
   if(top){const tl=trailOf(top.id);tl.forEach((p,i)=>{if(p.x===pos.x&&p.y===pos.y)return;
-    h+='<span class="nz-dot" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px;opacity:'+(0.25+0.6*top.strength*(1-i/(tl.length+1))).toFixed(2)+'">'+(i<2?'•':'·')+'</span>'});}
+    const onPl=!!(tileAt(p.x,p.y)||{}).place;
+    h+='<span class="nz-dot'+(onPl?' pl':'')+'" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px;'+(onPl?'font-size:'+markCap(p.x,p.y,Math.round(tile*.3))+'px;':'')+'opacity:'+(0.25+0.6*top.strength*(1-i/(tl.length+1))).toFixed(2)+'">'+(i<2?'•':'·')+'</span>'});}
   const byTile={};
   for(const c of vis){const k=c.x+','+c.y;if(byTile[k])continue;byTile[k]=1;
-    const s=Math.max(0,Math.min(1,+c.strength||0)),fs=Math.round(tile*(0.32+0.38*s));
+    const s=Math.max(0,Math.min(1,+c.strength||0)),fs=markCap(c.x,c.y,Math.round(tile*(0.32+0.38*s)));
     h+='<span class="nz-cue '+esc(c.phase||'')+(c.yesterday?' yday':'')+'" data-id="'+esc(c.id)+'" style="left:'+(c.x*tile)+'px;top:'+(c.y*tile)+'px;font-size:'+fs+'px;opacity:'+(0.35+0.65*s).toFixed(2)+'">'+(SLOTS['cue_'+c.sense]?slotImg(SLOTS['cue_'+c.sense],fs,'cue'):(CUE_GLYPH[c.sense]||'✨'))+'</span>';}
   // target of a tap-to-go walk
   const path=arr(S.path);if(path.length){const p=path[path.length-1];h+='<span class="nz-target" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px"></span>'}
@@ -363,7 +390,12 @@ function edgeChips(){
   for(const c of cueList){if(c.strength<0.15)continue;
     const cx=c.x*tile+tile/2-camX,cy=c.y*tile+tile/2-camY;
     if(cx>=0&&cx<=W2&&cy>=0&&cy<=H2)continue;
-    const ex=Math.max(24,Math.min(W2-24,cx)),ey=Math.max(18,Math.min(H2-18,cy));const k=Math.round(ex/40)+','+Math.round(ey/30);if(used.has(k))continue;used.add(k);
+    let ex=Math.max(24,Math.min(W2-24,cx)),ey=Math.max(18,Math.min(H2-18,cy));
+    // PA residual: an edge chip never sits on a place name; it slides along its edge to a clear spot, or is left out
+    const side=ex<=24||ex>=W2-24,CW=56,CH=30;
+    const clear=(x,y)=>!nameBoxes.some(b=>x-CW/2<b.l+b.w-camX&&x+CW/2>b.l-camX&&y-CH/2<b.t+b.h-camY&&y+CH/2>b.t-camY)&&![...used].some(q=>Math.abs(q[0]-x)<CW&&Math.abs(q[1]-y)<CH);
+    let spot=null;for(const d of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3]){const x=side?ex:Math.max(28,Math.min(W2-28,ex+d*tile)),y=side?Math.max(18,Math.min(H2-18,ey+d*tile)):ey;if(clear(x,y)){spot=[x,y];break}}
+    if(!spot)continue;[ex,ey]=spot;used.add(spot);
     h+='<span class="nz-edge'+(c.phase==='live'?' live':'')+'" style="left:'+Math.round(ex)+'px;top:'+Math.round(ey)+'px;opacity:'+(0.5+0.5*c.strength).toFixed(2)+'">'+(CUE_GLYPH[c.sense]||'✨')+(ARROW[c.dir]||'')+'</span>';
     if(used.size>=4)break;}
   if(el.edges._h!==h){el.edges.innerHTML=EMOJI?h:deEmoji(h);el.edges._h=h}
