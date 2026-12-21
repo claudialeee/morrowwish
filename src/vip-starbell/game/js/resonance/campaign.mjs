@@ -375,8 +375,8 @@ export const campaign = {
         {
           "speaker": "qilan",
           "text": {
-            "zh": "古铃一停，镇上的猫就开始忘回家的路。檐灯在旧铃房查着呢。",
-            "en": "Ever since the old bell stopped, cats here keep forgetting the way home. Alder's checking it in the bell house."
+            "zh": "古铃一停，镇上的猫就开始忘回家的路。檐灯在旧铃房查着呢。他嫌我画的地图老绕圈，不让我帮忙。",
+            "en": "Ever since the old bell stopped, cats here keep forgetting the way home. Alder's checking it in the bell house. He says my maps go round in circles, so he won't let me help."
           }
         },
         {
@@ -389,8 +389,8 @@ export const campaign = {
         {
           "speaker": "qilan",
           "text": {
-            "zh": "旧铃房就在前面。我先陪着阿婆，别让她又走丢了。",
-            "en": "The bell house is just ahead. I'll stay with Gran so she doesn't wander off again."
+            "zh": "旧铃房就在前面。我先陪着阿婆，给她画一张回家的图。这回一定画对，让檐灯瞧瞧！",
+            "en": "The bell house is just ahead. I'll stay with Gran and draw her a map home. A proper one this time. Alder will see!"
           }
         },
         {
@@ -438,8 +438,8 @@ export const campaign = {
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "铃不会撒谎，会撒谎的是敲铃的。可这口古铃没裂没锈，就是不肯响。",
-            "en": "Bells don't lie. The ones ringing them might. But this one isn't cracked or rusted. It just won't ring."
+            "zh": "铃不会撒谎，会撒谎的是敲铃的。……你们是谁？披斗篷的那位，先别碰铃绳。这口古铃没裂没锈，就是不肯响。",
+            "en": "Bells don't lie. The ones ringing them might. …Who are you two? You in the cloak, hands off the rope. This bell isn't cracked or rusted. It just won't ring."
           }
         },
         {
@@ -452,8 +452,8 @@ export const campaign = {
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "我敲了一整天，它一声不吭。你一进门，它自己就应了。这铃认得你。",
-            "en": "I struck it all day and got nothing. You walk in and it answers on its own. This bell knows you."
+            "zh": "我敲了一整天，它一声不吭。你一进门，它自己就应了。这铃认得你——那我也信你一回。",
+            "en": "I struck it all day and got nothing. You walk in and it answers on its own. This bell knows you. So I'll trust you, this once."
           }
         },
         {
@@ -534,8 +534,8 @@ export const campaign = {
         {
           "speaker": "qilan",
           "text": {
-            "zh": "阿婆到家啦！我把她回家的路画下来了：左转三次，看见风铃就到！",
-            "en": "Gran's home! I drew her way back: three lefts, then look for the chimes!"
+            "zh": "阿婆到家啦！我把她回家的路画下来了：左转三次，看见风铃就到！一步都没绕！",
+            "en": "Gran's home! I drew her way back: three lefts, then look for the chimes! Not a single wrong turn!"
           }
         },
         {
@@ -569,15 +569,15 @@ export const campaign = {
         {
           "speaker": "jiedeng",
           "text": {
-            "zh": "地图拿着，林子里容易迷路。阿婆门铃的铃舌也被雾卷走了，我慢慢找。",
-            "en": "Take this map. It's easy to get lost in the woods. The mist took the tongue of Gran's doorbell too. I'll keep looking."
+            "zh": "拿着栖蓝画的地图。我看过了，一个圈都没绕。阿婆门铃的铃舌也被雾卷走了，我慢慢找。",
+            "en": "Take Skye's map. I checked it, and there isn't a single circle on it. The mist took the tongue of Gran's doorbell too. I'll keep looking."
           }
         },
         {
           "speaker": "qilan",
           "text": {
-            "zh": "我也去！路我来画——这回保证不绕。大概。",
-            "en": "I'm coming too! I'll draw the road. No wrong turns this time. Probably."
+            "zh": "檐灯夸我了！我也去！路我来画——这回保证不绕。大概。",
+            "en": "Alder said something nice about my map! I'm coming too! I'll draw the road. No wrong turns this time. Probably."
           }
         }
       ],
@@ -605,8 +605,8 @@ export const campaign = {
         {
           "speaker": "yahe",
           "text": {
-            "zh": "终于有别的猫来啦！别踩那儿——小苔今天心情不好，根桥也刚转过去。",
-            "en": "Finally, another cat! Don't step there. Mossy's in a mood, and the root bridge just moved."
+            "zh": "终于有别的猫来啦！大家都忙着找回家的路，好几天没猫陪我说话了。别踩那儿——小苔今天心情不好，根桥也刚转过去。",
+            "en": "Finally, another cat! Everyone's busy finding their way home, and nobody's talked to me in days. Don't step there. Mossy's in a mood, and the root bridge just moved."
           }
         },
         {
@@ -619,15 +619,15 @@ export const campaign = {
         {
           "speaker": "yahe",
           "text": {
-            "zh": "古铃一停，根桥就乱长。榆川在林子深处。先帮帮那只卡在根丛里的小猫吧！",
-            "en": "Since the bell stopped, the root bridges grow every which way. Rowan's deeper in. But first, help that kitten stuck in the roots!"
+            "zh": "古铃一停，根桥就乱长。榆川在林子深处，他嫌我话多，从来不听我说。先帮帮那只卡在根丛里的小猫吧！",
+            "en": "Since the bell stopped, the root bridges grow every which way. Rowan's deeper in. He says I talk too much, so he never listens. But first, help that kitten stuck in the roots!"
           }
         },
         {
           "speaker": "yahe",
           "text": {
-            "zh": "那片月叶能转根桥，我叫它转转。转到下面就能过去。",
-            "en": "That moonleaf turns the bridge. I call it Twirly. Turn it down and you can cross."
+            "zh": "那片月叶能转根桥，我叫它转转。转到下面就能过去。榆川说给叶子起名很傻，可转转最听我的话了。",
+            "en": "That moonleaf turns the bridge. I call it Twirly. Turn it down and you can cross. Rowan says naming leaves is silly, but Twirly always listens to me."
           }
         },
         {
@@ -660,22 +660,22 @@ export const campaign = {
         {
           "speaker": "yuchuan",
           "text": {
-            "zh": "谢谢。……小家伙，没事了。",
-            "en": "Thanks. …There, little one. You're safe."
+            "zh": "……谢谢。小家伙，跟你说过别往根丛里钻。……好了，没事了。",
+            "en": "…Thanks. Little one, I told you not to crawl into the roots. …There. You're safe."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "檐灯说，这儿的古铃在叫人。我们来看看。",
-            "en": "Alder said your bell was calling for help. We came to look."
+            "zh": "檐灯说，这儿的古铃在叫人。我们是踩着芽禾的月叶过来的。",
+            "en": "Alder said your bell was calling for help. Fern's moonleaf got us across, by the way."
           }
         },
         {
           "speaker": "yuchuan",
           "text": {
-            "zh": "路会转，根不会。可古铃一停，连根都忘了往哪儿长。铃在林子最深处。",
-            "en": "Paths turn. Roots don't. But since the bell stopped, even the roots forget which way to grow. The bell's at the heart of the forest."
+            "zh": "路会转，根不会。可古铃一停，连根都忘了往哪儿长。……那片叶子，算它有用。铃在林子最深处。",
+            "en": "Paths turn. Roots don't. But since the bell stopped, even the roots forget which way to grow. …Fine. The leaf helped. The bell's at the heart of the forest."
           }
         },
         {
@@ -715,8 +715,8 @@ export const campaign = {
         {
           "speaker": "yahe",
           "text": {
-            "zh": "当然不是！快看，古铃就在前面。",
-            "en": "Of course not! Look, the bell's right ahead."
+            "zh": "当然不是！以前树叶还会沙沙地跟我打招呼呢。快看，古铃就在前面。",
+            "en": "Of course not! The leaves used to rustle hello at me. Look, the bell's right ahead."
           }
         },
         {
@@ -759,8 +759,8 @@ export const campaign = {
         {
           "speaker": "yuchuan",
           "text": {
-            "zh": "桥稳了。……你的铃又在颤，朝着千灯城。",
-            "en": "The bridge is steady. …Your bell's trembling again, toward Lantern City."
+            "zh": "桥稳了。……芽禾，转转转得对。我该早点听你的。……你的铃又在颤，朝着千灯城。",
+            "en": "The bridge is steady. …Fern, Twirly turned it the right way. I should have listened to you sooner. …Your bell's trembling again, toward Lantern City."
           }
         },
         {
@@ -787,8 +787,8 @@ export const campaign = {
         {
           "speaker": "yahe",
           "text": {
-            "zh": "带颗月叶种子走吧！它叫小圆。下次来，讲讲路上的故事给它听！",
-            "en": "Take a moonleaf seed! Her name's Roundie. Next time, tell her stories from the road!"
+            "zh": "他听我说话啦！带颗月叶种子走吧，它叫小圆。下次来，讲讲路上的故事给它听——可别把我们忘了呀！",
+            "en": "He actually listened! Take a moonleaf seed. Her name's Roundie. Next time, tell her stories from the road. And don't you forget us!"
           }
         }
       ],
@@ -818,8 +818,8 @@ export const campaign = {
         {
           "speaker": "xiaomao",
           "text": {
-            "zh": "快看快看！我做的歪耳朵猫，它摇尾巴最好看！",
-            "en": "Look, look! I made a crooked-eared cat, and its tail-wag is the best!"
+            "zh": "快看快看！我做的歪耳朵猫，它摇尾巴最好看！烬婆说灯火节的灯都得是正的，可我就喜欢歪的。",
+            "en": "Look, look! I made a crooked-eared cat, and its tail-wag is the best! Ember says festival lanterns have to be straight, but I like crooked ones."
           }
         },
         {
@@ -832,22 +832,22 @@ export const campaign = {
         {
           "speaker": "jinpo",
           "text": {
-            "zh": "哼。七年前也这样。藏灯室门口全是影子，古铃那边根本过不去！",
-            "en": "Hmph. Same as seven years ago. The vault door's swarming with shadows. Nobody can get near the bell!"
+            "zh": "哼。七年前也这样。藏灯室门口全是影子，古铃那边根本过不去！……小栗，把你那盏歪灯收起来。",
+            "en": "Hmph. Same as seven years ago. The vault door's swarming with shadows. Nobody can get near the bell! …Pip, put that crooked thing away."
           }
         },
         {
           "speaker": "xiaomao",
           "text": {
-            "zh": "我的三只影子猫也跑进去啦！",
-            "en": "My three shadow cats ran in there too!"
+            "zh": "我的三只影子猫也跑进去啦！……都怪我，我没问烬婆就点了灯。",
+            "en": "My three shadow cats ran in there too! …It's my fault. I lit them without asking Ember."
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "别急，我们去把它们找回来。",
-            "en": "Don't worry. We'll bring them back."
+            "zh": "别急，我们一起把它们找回来。",
+            "en": "Don't worry. We'll bring them back together."
           }
         }
       ],
@@ -873,15 +873,15 @@ export const campaign = {
         {
           "speaker": "xiaomao",
           "text": {
-            "zh": "三只都找到啦！谢谢谢谢！",
-            "en": "All three found! Thank you, thank you!"
+            "zh": "三只都找到啦！谢谢谢谢！……先别告诉烬婆，好不好？",
+            "en": "All three found! Thank you, thank you! …Don't tell Ember, okay?"
           }
         },
         {
           "speaker": "player",
           "text": {
-            "zh": "那边就是古铃吧？……等等，黑雾又聚过来了。",
-            "en": "That's the bell over there, right? …Wait, the mist is gathering again."
+            "zh": "这事你得自己跟她说。……等等，古铃那边，黑雾又聚过来了。",
+            "en": "You should tell her yourself. …Wait. The mist is gathering by the bell again."
           }
         },
         {
@@ -914,22 +914,22 @@ export const campaign = {
         {
           "speaker": "xiaomao",
           "text": {
-            "zh": "快看快看！影子不乱跑啦！",
-            "en": "Look, look! The shadows have stopped running!"
+            "zh": "快看快看！影子不乱跑啦！……烬婆，影子猫是我放跑的。对不起。",
+            "en": "Look, look! The shadows have stopped running! …Ember, I'm the one who let the shadow cats out. I'm sorry."
           }
         },
         {
           "speaker": "muling",
           "text": {
-            "zh": "……小栗，多亏你照着它。",
-            "en": "…Pip, it's thanks to your light."
+            "zh": "……可那只大影子，也是小栗的灯照住的。",
+            "en": "…But it was Pip's light that held the big one."
           }
         },
         {
           "speaker": "jinpo",
           "text": {
-            "zh": "古铃又响了。哼，今晚的灯火节，总算办得成了。",
-            "en": "The bell's ringing again. Hmph. Tonight's lantern festival can finally go ahead."
+            "zh": "哼，我看见了。古铃又响了，今晚的灯火节总算办得成。小栗，明年你自己做一盏，挂最前头。",
+            "en": "Hmph. I saw. The bell's ringing again, so tonight's festival can finally go ahead. Pip, next year you make a lantern of your own, and it hangs at the front."
           }
         },
         {
@@ -969,8 +969,8 @@ export const campaign = {
         {
           "speaker": "jinpo",
           "text": {
-            "zh": "七年前也是这样，影子满城乱跑，连灯火节都停了。",
-            "en": "Seven years ago it was the same. Shadows all over the city. Even the festival was called off."
+            "zh": "七年前也是这样，影子满城乱跑。那年我头一回主持灯火节，一盏灯都没点成。",
+            "en": "It was the same seven years ago. Shadows all over the city. My first year running the festival, and not one lantern got lit."
           }
         },
         {
@@ -983,8 +983,8 @@ export const campaign = {
         {
           "speaker": "jinpo",
           "text": {
-            "zh": "那只提灯的猫离城前，在月镜书库借过书。借阅簿上该有名字。",
-            "en": "Before that lamp-carrying cat left the city, they borrowed a book from the Moonmirror Library. The ledger should have a name."
+            "zh": "那只提灯的猫离城前，在月镜书库借过书。借阅簿上该有名字。……找到它，告诉我一声。我还欠它一句谢谢。",
+            "en": "Before that lamp-carrying cat left the city, they borrowed a book from the Moonmirror Library. The ledger should have a name. …If you find them, tell me. I still owe them a thank-you."
           }
         },
         {
@@ -1004,8 +1004,8 @@ export const campaign = {
         {
           "speaker": "xiaomao",
           "text": {
-            "zh": "送你们！歪的才好认呀，看见它，就会想起我！",
-            "en": "It's for you! Crooked ones are easy to spot. When you see it, you'll think of me!"
+            "zh": "送你们！歪的才好认呀，看见它，就会想起我！明年我再做一盏更歪的！",
+            "en": "It's for you! Crooked ones are easy to spot. When you see it, you'll think of me! Next year I'll make an even more crooked one!"
           }
         }
       ],
@@ -1033,8 +1033,8 @@ export const campaign = {
         {
           "speaker": "yuanfan",
           "text": {
-            "zh": "去月镜书库？月门就在那两座高岛中间！我能行！这股风我认识！",
-            "en": "The Moonmirror Library? The moon gate's between those two high islands! I can do it! I know this wind!"
+            "zh": "去月镜书库？月门就在那两座高岛中间！我来带路！这股风我认识！",
+            "en": "The Moonmirror Library? The moon gate's between those two high islands! I'll lead! I know this wind!"
           }
         },
         {
@@ -1047,8 +1047,8 @@ export const campaign = {
         {
           "speaker": "lingyu",
           "text": {
-            "zh": "两座岛之间没有桥，只能滑翔。先练两圈，今天哪股风踩得住，我带你们走。",
-            "en": "There's no bridge between the islands, so we glide. Two practice laps first. I'll take you along whichever wind holds today."
+            "zh": "两座岛之间没有桥，只能滑翔。远帆，你不许带路。先练两圈，今天哪股风踩得住，我带你们走。",
+            "en": "There's no bridge between the islands, so we glide. Finn, you're not leading. Two practice laps first. I'll take you along whichever wind holds today."
           }
         },
         {
@@ -1081,8 +1081,8 @@ export const campaign = {
         {
           "speaker": "lingyu",
           "text": {
-            "zh": "远帆，跟紧我。月牙岩那边风稳。",
-            "en": "Finn, stay close. The wind's steady by the crescent rock."
+            "zh": "远帆，跟紧我。月牙岩那边风稳。云瀑那儿，我不会再让谁掉下去了。",
+            "en": "Finn, stay close. The wind's steady by the crescent rock. Nobody falls at the cloudfall. Not again."
           }
         },
         {
@@ -1102,8 +1102,8 @@ export const campaign = {
         {
           "speaker": "yuanfan",
           "text": {
-            "zh": "姐，你总替我决定往哪飞。",
-            "en": "Sis, you always decide where I fly."
+            "zh": "姐，你总替我决定往哪飞。我早就不是那只会掉下去的小猫了！",
+            "en": "Sis, you always decide where I fly. I'm not the little kitten who fell anymore!"
           }
         }
       ],
@@ -1343,8 +1343,8 @@ export const campaign = {
         {
           "speaker": "baikan",
           "text": {
-            "zh": "借阅簿上写着：七个冬天前，两只猫借了同一本封印旧谱。前些天，又有只披斗篷的猫借了它。",
-            "en": "The ledger says: seven winters ago, two cats borrowed the same old seal score. A few days ago, a cloaked cat borrowed it again."
+            "zh": "借书的名字不能外传。不过我可以告诉你：七个冬天前，两只猫借了同一本封印旧谱。前些天，又有只披斗篷的猫借了它。",
+            "en": "Borrowers' names stay private. But I can tell you this much: seven winters ago, two cats borrowed the same old seal score. A few days ago, a cloaked cat borrowed it again."
           }
         },
         {
@@ -1379,15 +1379,15 @@ export const campaign = {
         {
           "speaker": "baikan",
           "text": {
-            "zh": "欢迎。当年的记录都在镜廊里头。",
-            "en": "Welcome. The records from those days are all in the mirror gallery."
+            "zh": "欢迎。当年的记录都在镜廊里头。墨页，别什么都翻给客人看。",
+            "en": "Welcome. The records from those days are in the mirror gallery. Quill, don't go showing our guests everything."
           }
         },
         {
           "speaker": "moye",
           "text": {
-            "zh": "镜子不会说谎，但会挑着说。最近它们老照出不该有的东西。",
-            "en": "Mirrors never lie. They just pick what to say. Lately they keep showing things that shouldn't be there."
+            "zh": "镜子不会说谎，但会挑着说。最近它们老照出不该有的东西——我非弄明白不可。",
+            "en": "Mirrors never lie. They just pick what to say. Lately they keep showing things that shouldn't be there, and I mean to find out why."
           }
         },
         {
@@ -1400,8 +1400,8 @@ export const campaign = {
         {
           "speaker": "baikan",
           "text": {
-            "zh": "沿着镜廊往里走，别跟错了影子。",
-            "en": "Follow the gallery in, and don't follow the wrong reflection."
+            "zh": "沿着镜廊往里走，别跟错了影子。……墨页，私档不许开。",
+            "en": "Follow the gallery in, and don't follow the wrong reflection. …Quill, the private archive stays shut."
           }
         }
       ],
@@ -1441,15 +1441,15 @@ export const campaign = {
         {
           "speaker": "moye",
           "text": {
-            "zh": "假影不会应铃。里头还有黑雾，把古铃和档案室都堵住了。",
-            "en": "A false reflection doesn't answer the bell. There's still mist inside, blocking the bell and the archive."
+            "zh": "假影不会应铃。里头还有黑雾，把古铃和档案室都堵住了。档案室里有幅旧画，我早就想给你们看了。",
+            "en": "A false reflection doesn't answer the bell. There's still mist inside, blocking the bell and the archive. There's an old painting in there I've been dying to show you."
           }
         },
         {
           "speaker": "baikan",
           "text": {
-            "zh": "镜子正常了！这下能看真正的旧记录了。",
-            "en": "The mirrors are back to normal! Now we can read the real records."
+            "zh": "镜子正常了！这下能看真正的旧记录了。……墨页，那幅画放在私档里，是有原因的。",
+            "en": "The mirrors are back to normal! Now we can read the real records. …Quill, that painting is in the private archive for a reason."
           },
           "afterOperations": [
             "battle:mirror-guardian"
@@ -1699,7 +1699,7 @@ export const campaign = {
           "speaker": "player",
           "text": {
             "zh": "……好。那时候，一个字都不许瞒。",
-            "en": "…Okay. Then you tell me everything."
+            "en": "…Okay. But then, not a single word left out."
           }
         },
         {
@@ -1824,15 +1824,15 @@ export const campaign = {
         {
           "speaker": "moye",
           "text": {
-            "zh": "只差最后一座。六座都响，通往中央星铃的路就开了。",
-            "en": "Just one to go. When all six ring, the road to the Star Bell will open."
+            "zh": "只差最后一座。六座都响，通往中央星铃的路就开了。……那幅画我收回私档了。白笺说得对：私人的东西，先问主人。",
+            "en": "Just one to go. When all six ring, the road to the Star Bell will open. …I've put the painting back in the private archive. Ivy was right: private things, ask the owner first."
           }
         },
         {
           "speaker": "baikan",
           "text": {
-            "zh": "最后一座在星坠原。还有——旧谱缺了一页，被谁撕走了。",
-            "en": "The last one is in Starfall. And one more thing: a page is missing from the old score. Someone tore it out."
+            "zh": "最后一座在星坠原。还有——旧谱缺了一页，被谁撕走了。这一回，我会问清楚是谁。",
+            "en": "The last one is in Starfall. And one more thing: a page is missing from the old score. Someone tore it out. This time, I'll find out who."
           }
         },
         {
@@ -1845,8 +1845,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "……嗯。就差最后一座了。",
-            "en": "…Mm. Just one more."
+            "zh": "……（轻点两下铃坠）嗯。就差最后一座了。",
+            "en": "…(two taps on her pendant) Mm. Just one more."
           }
         }
       ],
@@ -1921,8 +1921,8 @@ export const campaign = {
         {
           "speaker": "xingya",
           "text": {
-            "zh": "找到啦！天文台再往前，星蚀幻灵后面，就是最后一座古铃。",
-            "en": "Found it! Past the observatory, behind the Eclipse Wraith, is the last ancient bell."
+            "zh": "找到啦！天文台再往前，星蚀幻灵后面，就是最后一座古铃。好多个晚上，都是我一只猫守着它。",
+            "en": "Found it! Past the observatory, behind the Eclipse Wraith, is the last ancient bell. I've watched over it alone for so many nights."
           }
         },
         {
@@ -2024,8 +2024,8 @@ export const campaign = {
         {
           "speaker": "xingya",
           "text": {
-            "zh": "看——鱼干星底下那座，也亮了！",
-            "en": "Look — the one under Dried Fish Star is lit too!"
+            "zh": "看——鱼干星底下那座，也亮了！今晚不是我一只猫在看了。",
+            "en": "Look — the one under Dried Fish Star is lit too! And I'm not the only one watching tonight."
           }
         },
         {
@@ -2498,8 +2498,8 @@ export const campaign = {
         {
           "speaker": "muling",
           "text": {
-            "zh": "门铃的铃舌被雾卷走了。我会做一个新的。",
-            "en": "The mist took her doorbell's tongue. I'll make her a new one."
+            "zh": "檐灯还在找那根铃舌。我给阿婆做一个新的，亲手挂上。",
+            "en": "Alder's still hunting for that doorbell tongue. I'll make Gran a new one and hang it myself."
           }
         },
         {
