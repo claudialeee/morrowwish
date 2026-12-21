@@ -16,6 +16,8 @@ export const FOE_HP=Object.freeze([100,320,360,400]);      // tuned for ~60 s at
 export const CAT_HP=100;
 export const WINDOW=Object.freeze({perfect:70,good:150,ignore:200});
 export const DMG=Object.freeze({perfect:10,good:6,chord:15,miss:12,crack:15,fake:8,tide:3,mirror:4});
+// A miss costs the cat more as the tiers rise: a ~70% player wins tiers 1-2, a sloppy or idle one loses tier 1.
+export const MISS_DMG=Object.freeze([6,6,9,12]);
 export const TONE_IDS=Object.freeze(["tide","root","lantern","gale","mirror","star"]);
 const LEN=[[3,3],[3,4],[4,5],[5,6]];
 const SPEED_UP=1.12,ROOT_SLOW=.9;
@@ -171,7 +173,7 @@ function miss(s,i,ev){
  const p=s.phrase,rail=p.notes[i].rail;
  if(has(s,"gale")&&!p.forgiven){p.forgiven=true;p.results[i]="forgiven";ev.push({type:"judge",i,rail,result:"forgiven"});fire(s,ev,"gale");return;}
  p.results[i]="miss";p.clean=false;s.stats.miss++;
- const dmg=s.tier===0?DMG.miss/2:DMG.miss;
+ const dmg=MISS_DMG[s.tier]??DMG.miss;
  ev.push({type:"judge",i,rail,result:"miss",hurt:dmg});hurtCat(s,dmg,ev);
 }
 function resolveTrick(s,i,hit,ev){

@@ -336,5 +336,13 @@ check('Echo card: the finale lists every earned tone in one line (no choices); S
  assert.equal(h.state.loadout.size,6);assert.equal(h.state.once,true);assert.equal(doc.root.querySelectorAll('.sbd-chip').length,6);
  h.stop();
 }));
+check('Difficulty: a miss costs 6/6/9/12 by tier; a 80% player wins tier 1, a sloppy 50% or idle player loses it, a 90% player wins tier 3.',()=>{
+ assert.deepEqual([...R.MISS_DMG],[6,6,9,12]);
+ const play=(tier,acc,seed)=>{const s=R.createDuel({tier,seed,now:0}),rng=R.makeRng(seed*7+1),done=new Set();let t=0;
+  while(!s.over&&t<400000){t+=8;R.tick(s,t);const p=s.phrase;if(!p||p.called<p.n)continue;for(let i=0;i<p.n;i++){const k=p.index+':'+i;if(done.has(k)||t<R.beatTime(p,i))continue;done.add(k);if(p.notes[i].kind==='note'&&rng()<acc)R.press(s,p.notes[i].rail,t+20);}}
+  return s.win;};
+ const wins=(tier,acc)=>{let w=0;for(let k=1;k<=12;k++)if(play(tier,acc,k))w++;return w;};
+ assert.equal(wins(1,.8),12);assert.ok(wins(1,.5)<=2,'sloppy loses tier 1');assert.equal(wins(1,0),0,'idle loses');assert.equal(wins(3,.9),12);
+});
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}
