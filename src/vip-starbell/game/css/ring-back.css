@@ -163,3 +163,4 @@
 /* the guardian's slow demo phrase: the bell answers itself */
 #sb-duel.demo .sbd-rails{opacity:.85}
 #sb-duel.demo .sbd-count{color:#ffe9b0;font-weight:800}
+#sb-duel .sbd-word.demo{color:#fff;text-shadow:0 0 4px #000,0 0 2px #000}

@@ -525,7 +525,7 @@ export function startDuel(opts={}){
  // opts.pin {who,line}: a line pinned under the foe bar until the player's first answer (the opening's far-off voice).
  let pinEl=null;
  if(opts.pin&&Array.isArray(opts.pin.line)){pinEl=el("div","sbd-pin");pinEl.setAttribute("role","status");
-  if(Array.isArray(opts.pin.who))pinEl.appendChild(el("span","sbd-pin-who",tr(opts.pin.who)+": "));pinEl.appendChild(el("span","sbd-pin-line",tr(opts.pin.line)));foeInfo.appendChild(pinEl);}
+  if(Array.isArray(opts.pin.who))pinEl.appendChild(el("span","sbd-pin-who",tr(opts.pin.who)+(zh()?"：":": ")));pinEl.appendChild(el("span","sbd-pin-line",tr(opts.pin.line)));foeInfo.appendChild(pinEl);}
  const catBox=el("div","sbd-cat");const catLabel=el("div","sbd-name",tr(T.cat));
  const catBar=el("div","sbd-bar sbd-bar-cat");const catFill=el("div","sbd-fill");catBar.appendChild(catFill);
  const meta=el("div","sbd-meta");const counter=el("span","sbd-count");const chips=el("span","sbd-tones");
@@ -614,13 +614,13 @@ export function startDuel(opts={}){
      if(e.lunaJoins)hints.unshift(tr(LUNA_JOINS));
      else if(e.luna&&!seenTricks.has("duet")){seenTricks.add("duet");hints.unshift(tr(T.hintDuet));}
      if(!hints.length&&light&&e.reverse)hints.push(tr(T.hintReverse)); // light Moonmirror: say which phrases are mirrored
-     if(e.demo)hints.unshift(tr(T.demoLine),...(twistT?[tr(twistT.text)]:[]));
+     if(e.demo)hints.splice(0,hints.length,tr(T.demoLine),...(twistT?[tr(twistT.text)]:[])); // the rule's own hints are said by the demo line
      line.textContent=hints.length?hints.join(" · "):tr(T.line);line.classList.toggle("hint",!!hints.length);
      break;}
-    case"swap":paintLayout(e.layout);if(!seenTricks.has("swap")){seenTricks.add("swap");hintLine([tr(T.hintSwap)]);}break;
+    case"swap":paintLayout(e.layout);if(!seenTricks.has("swap")){seenTricks.add("swap");hintLine([...(s.phrase?.demo?[tr(T.demo)]:[]),tr(T.hintSwap)]);}break;
     case"reflect":{const r=rails[e.rail];if(r){dim(r.d);word(e.rail,tr(T.reflect),"skip");}ring(e.rail,{volume:.35});break;}
     case"duet":{const r=rails[e.rail];if(r){lit(r.d);word(e.rail,tr(T.luna),"good");}dotResult(e.i,true);ring(e.rail,{volume:.7});hit(foeBar);break;}
-    case"demo":{const r=rails[e.rail];if(r){lit(r.d);word(e.rail,tr(T.demo),"good");}dotResult(e.i,true);ring(e.rail,{volume:.7});break;}
+    case"demo":{const r=rails[e.rail];if(r){lit(r.d);word(e.rail,tr(T.demo),"demo");}dotResult(e.i,true);ring(e.rail,{volume:.7});break;}
     case"demoSkip":word(e.rail,tr(T.skipped),"skip");dotResult(e.i,true);break;
     case"echoBeat":{const d=dots.querySelector?.(".sbd-dot-echo")||[...dots.children].find(x=>x.classList.contains("sbd-dot-echo"));if(d)dotOn(d);tickSound();break;}
     case"echo":{const d=[...dots.children].find(x=>x.classList.contains("sbd-dot-echo"));if(d)d.classList.add(e.ok?"ok":"bad");word(e.rail,tr(e.ok?T.echoOk:T.echoBad),e.ok?"perfect":"miss");if(!e.ok)hit(catBar);break;}
@@ -635,7 +635,7 @@ export function startDuel(opts={}){
      later(()=>{r.d.classList.remove("fake","crack");r.tag.textContent="";},s.phrase?s.phrase.beat*.9:500);
      break;}
     case"countin":setStatus(tr(s.phrase?.demo?T.demoWatch:T.turn),s.phrase?.demo?"listen":"turn");dotsForResponse();tickSound();
-     if(e.drift){const k=e.drift<0?"early":"late";if(!seenTricks.has("wind-"+k)){seenTricks.add("wind-"+k);hintLine([tr(e.drift<0?T.hintEarly:T.hintLate)]);}}break;
+     if(e.drift){const k=e.drift<0?"early":"late";if(!seenTricks.has("wind-"+k)){seenTricks.add("wind-"+k);hintLine([...(s.phrase?.demo?[tr(T.demo)]:[]),tr(e.drift<0?T.hintEarly:T.hintLate)]);}}break;
     case"beat":{
      const d=dotAt(e.i);if(d)dotOn(d);
      if(tier===0&&e.note.kind==="note")pulse(rails[e.note.rail].d);
