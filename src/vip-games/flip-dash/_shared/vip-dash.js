@@ -1,18 +1,25 @@
 "use strict";
 // Flip Dash VIP: Dash input. A press held for 0.28 s on the board (canvas or its frame), or Shift, the Right arrow or
-// D, spends a full Dash meter (window.__flipDash.dash(); the dash itself lives in the game factory in upgrade.js).
+// D, spends a full Dash meter without flipping lanes (window.__flipDash.dash(); the dash itself lives in the game factory in upgrade.js).
 // It remembers that the player has dashed before, so the in-run teaching line stops, and it writes a one-line dash
 // summary on the result card. Text only. Built on window.FDVIP (vip-meta.js).
 (()=>{
 const hub=window.FDVIP;if(!hub)return;
 const HOLD=280,KEYS=["Shift","ArrowRight","d","D"];
 const tryDash=()=>hub.running()&&!!window.__flipDash?.dash?.();
-let timer=0,pressId=null;
-const release=e=>{if(e&&pressId!==null&&e.pointerId!==pressId)return;clearTimeout(timer);timer=0;pressId=null;};
+// While the meter is full, a press is held back: released before 0.28 s it is a normal tap (one lane flip, on
+// release); held, it is a dash in the CURRENT lane with no flip. Otherwise a press flips at once, as always.
+let timer=0,pressId=null,deferred=false;
+const ready=()=>{const st=window.__flipDash?.state;return !!st&&st.dash>=1&&!st.dashing;};
+const release=e=>{if(e&&pressId!==null&&e.pointerId!==pressId)return;
+ const tap=deferred&&timer&&e&&e.type==="pointerup";clearTimeout(timer);timer=0;pressId=null;deferred=false;
+ if(tap&&hub.running())mode.down?.(0,0);};
 document.addEventListener("pointerdown",e=>{
  const board=document.getElementById("game");
  if(!board||!hub.running()||pressId!==null||(e.target!==board&&e.target!==board.parentElement))return;
- pressId=e.pointerId;timer=setTimeout(()=>{timer=0;if(pressId!==null)tryDash();},HOLD);
+ pressId=e.pointerId;deferred=ready();
+ if(deferred){e.preventDefault();e.stopPropagation();}
+ timer=setTimeout(()=>{timer=0;if(pressId!==null)tryDash();},HOLD);
 },true);
 for(const name of ["pointerup","pointercancel"])window.addEventListener(name,release,true);
 window.addEventListener("blur",()=>release());

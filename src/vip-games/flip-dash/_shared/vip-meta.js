@@ -20,8 +20,12 @@ const FDVIP=window.FDVIP={
  L:(en,cn)=>FDVIP.zh()?cn:en,
  // A text panel on the start card ("start", shown before a run) or the result card ("result"); order sorts them.
  panel(where,id,order=50){let el=document.getElementById(id);if(!el){el=document.createElement("div");el.id=id;el.className="lab-meta fd-vip-panel";el.dataset.order=order;panels[where].push(el);place();}return el;},
- running:()=>document.documentElement.classList.contains("fd-running")
+ running:()=>document.documentElement.classList.contains("fd-running"),
+ // A Head Start run begins mid-course, so the best-run ghost (a full run from 0 s) would not match it: ghost.js
+ // neither shows nor records the ghost on such a run.
+ ghostOff:()=>!!(lastStart&&lastStart.mods&&lastStart.mods.startSector>0)
 };
+let lastStart=null;FDVIP.on("start",d=>{lastStart=d;});
 function place(){
  const panel=document.querySelector("#overlay .overlay-panel");if(!panel)return;
  const extras=panel.querySelector(".lab-extra"),play=document.getElementById("play-btn");

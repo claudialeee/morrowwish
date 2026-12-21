@@ -70,7 +70,7 @@ const TUTORIAL=[0,1,0,1];
 // VIP progression hooks (vip-meta.js sets window.FDVIP): run modifiers in, game events out. Without it the run is
 // the base VIP game.
 const hub=()=>window.FDVIP,emit=(name,data)=>hub()?.emit?.(name,data);
-let mods={},warnT=WARN;
+let mods={},warnT=WARN,startSec=0;
 let rnd,sec,side,py,events,blocks,stars,shields,lasers,pops,cursor,last,k,genSector,chain,shield,invuln,sector,banner,flipAt,fromSide,dead,run,laserHints,dash,dashT;
 const sectorOf=t=>Math.floor(t/SECTOR_LEN);
 const gapOf=n=>n<SECTORS.length?SECTORS[n].gap:Math.max(MIN_GAP,.55-(n-4)*.03);
@@ -107,7 +107,7 @@ function pop(text,color="#fff4b8",size=20){const p=typeof portrait!=="undefined"
 function useShield(){shield=0;invuln=.6;flash=.8;shake=8;run.shields++;emit("shield-used",{});burst(PX,py,"#8fe3ff",24);pop(L("SHIELD SAVED YOU","护盾抵挡！"),"#bff2ff",22);tone(820);vibrate(25);}
 function die(cause){
  const s=sectorInfo(sector);dead={cause};shake=11;flash=1;
- Object.assign(run,{sector:sector+1,seconds:Math.floor(sec),cause,enName:s.enName,cnName:s.cnName});emit("death",run);
+ Object.assign(run,{sector:sector+1,seconds:Math.floor(sec-startSec),cause,enName:s.enName,cnName:s.cnName});emit("death",run);
  finish(false,"Reached sector "+(sector+1)+" · "+s.enName+". Chase the next sector!");
 }
 function hit(cause){if(invuln>0)return false;if(shield){useShield();return false;}die(cause);return true;}
@@ -119,8 +119,8 @@ function charge(v){if(dashT>0||dash>=1)return;dash=Math.min(1,Math.round((dash+v
 function dashNow(){if(!running||dashT>0||dash<1)return false;dash=0;dashT=2;run.dashes++;emit("dash",{});burst(PX,py,"#9ff8ff",20);flash=.6;tone(1040);vibrate(30);pop(L("DASH!","冲刺！"),"#9ff8ff",24);return true;}
 function smash(o){o.broken=true;run.smashes++;emit("smash",{});const pts=gain(25*mult());burst(PX,LANE[o.side],"#fe7297",18);shake=6;tone(300);vibrate(15);pop(L("SMASH ","撞碎 ")+run.smashes+" · +"+pts,"#ffb6c8",21);}
 function switchLane(){fromSide=side;flipAt=sec;side=1-side;window.mwMiniStats.flips++;burst(223,py,"#76eaff",8);shake=4;vibrate(9);tone(side?590:465);}
-function status(){const m=mult();info(L(Math.floor(sec)+"s  ·  SECTOR "+(sector+1)+"  ·  x"+m+(shield?"  ·  SHIELD":""),
- Math.floor(sec)+" 秒  ·  第 "+(sector+1)+" 区  ·  倍率 x"+m+(shield?"  ·  护盾":"")));}
+function status(){const m=mult(),played=Math.floor(sec-startSec);info(L(played+"s  ·  SECTOR "+(sector+1)+"  ·  x"+m+(shield?"  ·  SHIELD":""),
+ played+" 秒  ·  第 "+(sector+1)+" 区  ·  倍率 x"+m+(shield?"  ·  护盾":"")));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&run)status();});
 window.__flipDash={get state(){return{sec,sector:sector+1,mult:mult(),chain,shield,speed:speed(sec),side,dead:!!dead,lasers:lasers.length,
  laserView:lasers.map(l=>({side:l.side,fire:sec>=l.fire&&sec<=l.end,warn:sec<l.fire})),banner:!!banner,pops:pops.map(p=>p.text),blocksView:blocks.map(o=>({x:o.x,side:o.side})),invuln:invuln>0,dash,dashing:dashT>0,dashT}},dash:dashNow};
@@ -130,7 +130,8 @@ return{init(){
  cursor=2.2;last=1;k=0;genSector=0;chain=0;shield=0;invuln=0;sector=0;banner=null;flipAt=-9;fromSide=0;dead=null;laserHints=0;combo=0;dash=0;dashT=0;
  window.mwMiniStats={flips:0,dodges:0,gems:0};run=window.mwFlipRun={sector:1,seconds:0,near:0,lasers:0,shields:0,pickups:0,maxMult:1,dashes:0,smashes:0};
  // Head Start: begin at a checkpoint sector (tutorial skipped).
- if(mods.startSector>0){sector=genSector=mods.startSector;sec=sector*SECTOR_LEN;cursor=sec+2.2;k=TUTORIAL.length;run.sector=sector+1;run.startSector=sector+1;}
+ startSec=0;
+ if(mods.startSector>0){sector=genSector=mods.startSector;sec=startSec=sector*SECTOR_LEN;cursor=sec+2.2;k=TUTORIAL.length;run.sector=sector+1;run.startSector=sector+1;}
  if(mods.startShield)shield=1;
  emit("start",{mods,sector:sector+1});
  status();

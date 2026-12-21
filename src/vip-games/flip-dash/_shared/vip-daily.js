@@ -48,12 +48,12 @@ function setMode(m){
  if(F.running()||(m!=="daily"&&m!=="endless"))return;
  F.mode=m;p.mode=m;F.save();renderAll();F.emit("mode",{mode:m});
 }
-const randomSeed=()=>"e"+Math.random().toString(36).slice(2,10);
-// Course seed for the next run (upgrade.js reads mods.seed at run init). Daily turns every perk modifier off so the
-// Gauntlet is the same course and the same rules for everyone.
+// Both modes play today's course (the UTC date seed, or a friend link's seed in Endless), which is what the best-run
+// ghost, the daily best and share links are keyed on: Endless is free practice on it, the Gauntlet is 3 scored
+// attempts. Daily turns every perk modifier off so the Gauntlet has the same rules for everyone.
 F.addMods(()=>{
- if(F.mode==="daily")return{seed:today()+"-gauntlet",startSector:0,startShield:0,steadyChain:0,laserWarn:0};
- return friend?{}:{seed:randomSeed()};
+ if(F.mode==="daily")return{seed:today(),startSector:0,startShield:0,steadyChain:0,laserWarn:0};
+ return{};
 });
 
 F.on("start",data=>{
@@ -149,7 +149,7 @@ function paintStart(){
    :L("ALL "+MAX+" ATTEMPTS USED · RUNS NOW ARE PRACTICE (UNSCORED)","今日 "+MAX+" 次已用完 · 现在是练习局（不计分）"));
  }else{
   const e=endlessBest();
-  rows.push(friend?L("ENDLESS · YOUR FRIEND'S COURSE","无尽模式 · 好友的赛道"):L("ENDLESS · A FRESH COURSE EVERY RUN","无尽模式 · 每局全新赛道"));
+  rows.push(friend?L("ENDLESS · YOUR FRIEND'S COURSE","无尽模式 · 好友的赛道"):L("ENDLESS · TODAY'S COURSE, PLAY AS OFTEN AS YOU LIKE","无尽模式 · 今日赛道，随意练习"));
   if(friend)rows.push(friendBeat?L("FRIEND CHALLENGE: BEAT "+friendBeat+" POINTS","好友挑战：超过 "+friendBeat+" 分"):L("FRIEND CHALLENGE: SAME COURSE AS YOUR FRIEND","好友挑战：与好友同一赛道"));
   rows.push(e.score?L("YOUR BEST "+e.score+" · BEST SECTOR "+e.sector,"个人最佳 "+e.score+" 分 · 最远第 "+e.sector+" 区"):L("NO ENDLESS RUN YET","还没有无尽模式记录"));
  }
@@ -181,7 +181,7 @@ function paintResult(){
  setRows(resultUI,rows);
 }
 // The bar above the canvas: in Daily, a Gauntlet line replaces upgrade.js's seed row, which is hidden, not removed.
-// Endless says it is a fresh course; a friend link shows the original bar. Other children of the bar are left alone.
+// Endless shows the original bar (it plays that seed). Other children of the bar are left alone.
 const bar=el("span");bar.id="fd-daily-bar";
 function paintBar(){
  const g=document.querySelector(".lab-daily");if(!g)return;
@@ -190,11 +190,6 @@ function paintBar(){
   const d=daily(),inRun=cur&&cur.mode==="daily";
   const practice=inRun?!cur.scored:d.used>=MAX,n=inRun?cur.attempt:d.used+1;
   bar.textContent=L("DAILY GAUNTLET","每日挑战")+" · "+(practice?L("PRACTICE ("+MAX+"/"+MAX+" USED)","练习（"+MAX+"/"+MAX+" 次已用）"):L("ATTEMPT "+n+"/"+MAX,"第 "+n+"/"+MAX+" 次"))+" · "+L("BEST ","最佳 ")+d.best;
-  if(bar.parentNode!==g){if(seedRow)seedRow.before(bar);else g.prepend(bar);}
-  if(seedRow)seedRow.hidden=true;
- }else if(!friend){
-  // Endless plays a fresh course each run, so the bar must not claim the daily seed.
-  bar.textContent=L("ENDLESS · A FRESH COURSE EVERY RUN","无尽模式 · 每局新赛道");
   if(bar.parentNode!==g){if(seedRow)seedRow.before(bar);else g.prepend(bar);}
   if(seedRow)seedRow.hidden=true;
  }else{
