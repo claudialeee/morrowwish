@@ -283,7 +283,7 @@ function createMode(api){
  }
  return{
   init(){
-   sim=HUB.createSim(api.seed,{mods:MODS().map(m=>m.sim).filter(Boolean)});pops=[];card=null;played=0;lastScore=0;pressed=-1;
+   sim=HUB.createSim(api.seed,{mods:MODS().map(m=>m.sim).filter(Boolean),level:HUB.career?.level?.()});pops=[];card=null;played=0;lastScore=0;pressed=-1;
    window.mwMiniDelivered=0;
    window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:1,dayDone:0,stars:0,overtime:0,early:0};
    api.info(zh()?"按颜色点装货口，或按 1、2、3":"Tap the matching dock, or press 1, 2, 3");
