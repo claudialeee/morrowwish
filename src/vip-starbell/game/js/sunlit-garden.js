@@ -32,13 +32,16 @@
   }
   function crossGardenExit(){if(!gardenExit())return false;return game.openWorldMap('harbor')===true;}
   function walkGardenExit(){const p=gardenExit();if(!p)return false;return game.yardWalkTo(p.x,p.y,crossGardenExit);}
-  // VIP: quest buttons ring a Starbell trail instead of walking; the player walks and taps the gate or the cat.
+  // VIP: quest buttons ring the Starbell trail and walk the cat there, then act: through the gate to Windchime Town, or talk.
+  // A manual walk and a tap on the gate or the cat still work; beside the target the press acts at once.
   let gardenCompass=null;
-  function ringGardenCompass(x,y,message){gardenCompass={to:[x,y],started:performance.now(),owner:state()};window.MorrowwishAudio?.note?.(392,.24,.12);game.toast?.(message);return true;}
+  function ringGardenCompass(x,y,message){gardenCompass={to:[x,y],started:performance.now(),owner:state()};window.MorrowwishAudio?.note?.(392,.24,.12);if(message)game.toast?.(message);return true;}
   function paintGardenCompass(ctx,width,height){const c=gardenCompass,cat=game?.yardPlayer?.(),paint=window.VipStarbellCompassPaint;if(!c)return;if(c.owner!==state()||!cat||!paint||!paint(ctx,[cat.x/width,cat.y/height],[c.to[0]/width,c.to[1]/height],width,height,(performance.now()-c.started)/1000,1.2))gardenCompass=null;}
-  // The quest tap still only points; when the gate is past the screen edge it names the edge marker to tap.
-  function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;if(exitOffscreen)return ringGardenCompass(p.x,p.y,{zh:'星铃指向花园出口。点屏幕边上的「'+(exitMarker?.textContent||'→ 风铃镇')+'」走过去。',en:'The Starbell points to the garden gate. Tap "'+(exitMarker?.textContent||'→ Windchime Town')+'" at the screen edge to walk there.'});return ringGardenCompass(p.x,p.y,{zh:'星铃指向花园出口。点地面走过去，再点「→ 风铃镇」。',en:'The Starbell points to the garden gate. Walk there, then tap "→ Windchime Town".'});}
-  function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(!hit||!game.yardExploreEnabled?.()||game.yardNear?.(hit.x,hit.groundY,.12)||window.CatBondResonance?.view?.()?.ending)return approachHomeNpc(id);return ringGardenCompass(hit.x,hit.groundY,{zh:'小星铃往那边响了。走过去，再点它说话。',en:'Your little bell rings that way. Walk over, then tap them to talk.'});}
+  // The quest tap walks to the gate and crosses; if the cat cannot walk right now it goes straight through.
+  function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;ringGardenCompass(p.x,p.y);if(game.worldDialogueOpen?.())return false;if(!walkGardenExit())return crossGardenExit();const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()){game._yardArrival=null;crossGardenExit();}},GATE_WALK_MS);return true;}
+  // A long quest walk to the gate is cut short: after this the cat goes straight through.
+  const GATE_WALK_MS=2200;
+  function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(hit&&!game.worldDialogueOpen?.())ringGardenCompass(hit.x,hit.groundY);return approachHomeNpc(id);}
   function tryWalkExit(){const p=gardenExit(),cat=game?.yardPlayer?.();return !!(p&&cat&&Math.hypot(cat.x-p.x,cat.y-p.y)<12&&crossGardenExit());}
   // When the camera follows the cat on a phone, the gate can be past the screen edge. The marker then
   // waits at that edge with an arrow toward the gate (text only), clear of the quest bar and menus, and a
