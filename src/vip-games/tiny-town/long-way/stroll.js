@@ -35,7 +35,18 @@ var LongWayStrollApi = (function () {
   // The lantern bonus needs a real day out: home while the lanterns are lit, with LANTERN_MIN_SAVOURS or more moments savoured.
   var LANTERN_MIN_SAVOURS = 2;
   var INVITE_STAY = 20, DAY_POSTCARD_MIN = 5;
-  var ZONE_BY_DAY = { hills: 6, river: 9 }; // dayIndex 6 = day 7, dayIndex 9 = day 10
+  // Appeal (progression): something opens every two days. Day 3 (dayIndex 2) Bo offers his old rowboat (the Outer Isles
+  // from day 4), the Hills Beyond open on day 5 and River Bend on day 7. The map piece and the mill's boat still open them early.
+  var ZONE_BY_DAY = { hills: 4, river: 6 }; // dayIndex 4 = day 5, dayIndex 6 = day 7
+  var BOAT_INVITE_DAY = 2; // dayIndex 2 = day 3: Bo's invitation gives the rowboat
+  // the schedule the evening card looks ahead to (open: the first dayIndex you can walk there)
+  var ZONE_PLAN = [{ zone: 'islands', open: BOAT_INVITE_DAY + 1, via: 'ferry' }, { zone: 'hills', open: ZONE_BY_DAY.hills }, { zone: 'river', open: ZONE_BY_DAY.river }];
+  var ZONE_HINT = {
+    hills: T('Through the rail tunnel. Opens on day 5, sooner with the old map piece', '穿过铁路隧道。第5天开放，找到旧地图残片会更早'),
+    river: T('Over the old bridge. It reopens on day 7', '走老石桥过河。第7天修好'),
+    islands: T('Across the sea. You need a rowboat; Bo at the ferry has an old one', '在海的那边。要有一条小船，摆渡人阿波有条旧的')
+  };
+  function T(en, zh) { return { en: en, zh: zh }; }
   var EVENT_CAP = 40, JOURNAL_CAP = 400;
   var DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
@@ -43,7 +54,6 @@ var LongWayStrollApi = (function () {
   function MP() { return G().LongWayMap; }
   function MO() { return G().LongWayMoments; }
   function WD() { return G().LongWayWorld || { gear: [], people: [], favours: {} }; }
-  function T(en, zh) { return { en: en, zh: zh }; }
   function has(a, x) { return !!a && a.indexOf(x) >= 0; }
   function clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
   function fmt(t) { t = Math.floor(t + 1e-6); var h = Math.floor(t / 60), m = t % 60; return h + ':' + (m < 10 ? '0' : '') + m; }
@@ -95,7 +105,7 @@ var LongWayStrollApi = (function () {
       v: 1, seed: seed == null ? 'nose' : seed, dayIndex: 0, gear: [], zones: ['town'], moments: {}, catches: {},
       people: {}, revealed: [], fog: townFog(mc.map), postcards: [], yesterday: [], journal: [],
       best: 0, days: 0, invites: { last: null, done: {} },
-      /* extra fields */ unlocked: [], favours: {}, favourDay: null
+      /* extra fields */ unlocked: [], favours: {}, favourDay: null, pendingGear: [], quests: {}
     };
   }
   function norm(P) {
@@ -103,6 +113,7 @@ var LongWayStrollApi = (function () {
     P.people = P.people || {}; P.revealed = P.revealed || []; P.postcards = P.postcards || [];
     P.yesterday = P.yesterday || []; P.journal = P.journal || []; P.invites = P.invites || { last: null, done: {} };
     P.invites.done = P.invites.done || {}; P.unlocked = P.unlocked || []; P.favours = P.favours || {};
+    P.pendingGear = P.pendingGear || []; P.quests = P.quests || {};
     if (typeof P.fog !== 'string') P.fog = townFog(mapc().map);
     P.best = P.best || 0; P.days = P.days || 0; P.dayIndex = P.dayIndex || 0;
     return P;
@@ -158,7 +169,8 @@ var LongWayStrollApi = (function () {
     if (!tile) return T('That is the edge of the map.', '那边是地图的尽头。');
     if (!has(zonesToday(S, P), tile.zone)) {
       var z = zoneName(tile.zone);
-      return z ? T(z.name.en + ' is not open yet. ' + z.hint.en + '.', z.name.zh + '还没开放。' + z.hint.zh + '。')
+      var hn = ZONE_HINT[tile.zone] || (z && z.hint);
+      return z ? T(z.name.en + ' is not open yet. ' + hn.en + '.', z.name.zh + '还没开放。' + hn.zh + '。')
         : T('Not open yet.', '还没开放。');
     }
     if (tile.t === 'water') return T('Water. You would need a boat.', '是水面，要有船才行。');
@@ -185,6 +197,8 @@ var LongWayStrollApi = (function () {
     painter2: T('"Come and find me at {p} {w}. The light is good."', '“{w}来{p}找我吧，光正好。”'),
     ferry: T('"My boat is at {p} {w}. Come along, I\'ll show you the river."', '“{w}我的船在{p}，一起去河湾看看？”'),
     ferry2: T('"Come down to {p} {w}. I\'ll sing you across."', '“{w}来{p}吧，我唱着歌送你过河。”'),
+    ferryboat: T('"My old rowboat is tied at {p}. Come {w} and she is yours. The Outer Isles are a short row away."',
+      '“我那条旧划艇拴在{p}。{w}来吧，船就归你了。外海小岛，划一会儿就到。”'),
     keeper: T('"Meet me at {p} {w}. I\'ll row you out to the isles."', '“{w}到{p}找我，我划船带你去小岛。”'),
     keeper2: T('"Come to {p} {w}. I have something to show you."', '“{w}来{p}，我有东西给你看。”')
   };
@@ -212,9 +226,12 @@ var LongWayStrollApi = (function () {
     });
     return out;
   }
+  function boatOwned(P) { return has(P.gear, 'boat') || has(P.pendingGear, 'boat'); }
   function inviteReward(P, pid, zones) {
     var done = P.invites.done[pid] || 0, rec = P.people[pid], met = rec && rec.met ? rec.met.length : 0;
     var p = personDef(pid), st = p && p.steps && p.steps[met];
+    // Bo's rowboat: from day 3 on, until you have a boat (it is yours from the next morning)
+    if (pid === 'ferry' && P.dayIndex >= BOAT_INVITE_DAY && !boatOwned(P)) return { gear: 'boat', tomorrow: true };
     if (pid === 'painter' && done === 0 && !has(zones, 'hills')) return { zone: 'hills' };
     if (pid === 'ferry' && done === 0 && !has(zones, 'river')) return { zone: 'river' };
     if (pid === 'keeper' && done === 0) return { favour: 'boat' };
@@ -228,6 +245,7 @@ var LongWayStrollApi = (function () {
     var reward = inviteReward(P, pid, zones), key = pid;
     // the district-opening line only when the invitation really opens one
     if (INVITE_TEXT[pid + '2'] && !(reward.zone && reward.zone !== 'islands') && reward.favour !== 'boat') key = pid + '2';
+    if (pid === 'ferry' && reward.gear === 'boat') key = 'ferryboat';
     var pl = placeXY(spot.place), pn = placeNameT(spot.place), w = timeWord(spot.from), tx = INVITE_TEXT[key];
     var short = p.name;
     var sub = function (s, lang) { return s.replace('{p}', pn[lang]).replace('{w}', w[lang]); };
@@ -241,16 +259,19 @@ var LongWayStrollApi = (function () {
   function pickInvite(P, ctx, zones) {
     var people = WD().people || [];
     if (P.dayIndex === 0) return makeInvite(P, 'baker', ctx, zones);
-    var cands = people.filter(function (p) { return p.id !== P.invites.last; });
+    // day 3: Bo and the rowboat (chapter 1 ends on a new place); so not Bo on day 2, never twice running
+    if (P.dayIndex === BOAT_INVITE_DAY && !boatOwned(P) && P.invites.last !== 'ferry') return makeInvite(P, 'ferry', ctx, zones);
+    var cands = people.filter(function (p) { return p.id !== P.invites.last && !(p.id === 'ferry' && P.dayIndex === BOAT_INVITE_DAY - 1); });
     var pref = cands.filter(function (p) {
       var rec = P.people[p.id], met = rec && rec.met ? rec.met.length : 0;
+      if (p.id === 'ferry' && P.dayIndex >= BOAT_INVITE_DAY && !boatOwned(P)) return true; // Bo asks again until you take the boat
       return met < (p.steps || []).length && scheduleSpot(p, ctx, zones);
     });
     var pool = pref.length ? pref : cands;
     // residents whose invite opens a new district come forward first
     var weights = pool.map(function (p) {
       var rw = inviteReward(P, p.id, zones);
-      return rw.zone || rw.favour === 'boat' ? 3 : 1;
+      return rw.zone || rw.favour === 'boat' || rw.gear === 'boat' ? 3 : 1;
     });
     var tot = weights.reduce(function (a, b) { return a + b; }, 0), r = rngFor(P.seed, P.dayIndex, 7)() * tot, i;
     for (i = 0; i < pool.length; i++) { r -= weights[i]; if (r < 0) break; }
@@ -385,7 +406,12 @@ var LongWayStrollApi = (function () {
   function applyGrant(S, P, g, out, list, mid) {
     if (!g) return;
     var Mo = MO(), map = mapc().map;
-    if (g.gear) addGear(S, P, g.gear, out, list);
+    if (g.gear && g.tomorrow) { // yours from the next morning (endDay moves it into P.gear, so sum.opened names the new zone)
+      if (!has(P.gear, g.gear) && !has(P.pendingGear, g.gear)) {
+        P.pendingGear.push(g.gear);
+        var pg = { gear: g.gear, tomorrow: true }; list.push(pg); emit(S, out, { kind: 'grant', grant: pg });
+      }
+    } else if (g.gear) addGear(S, P, g.gear, out, list);
     if (g.zone) openZone(S, P, g.zone, out, list);
     if (g.reveal != null) {
       var spots = Mo.revealTargets(map, mid ? Mo.byId(mid) : g);
@@ -400,7 +426,8 @@ var LongWayStrollApi = (function () {
       P.unlocked.push(g.unlockMoment);
       var u = { unlockMoment: g.unlockMoment }; list.push(u); emit(S, out, { kind: 'grant', grant: u });
     }
-    if (g.favour) {
+    // a free ferry day means nothing once the boat is yours
+    if (g.favour && !(g.favour === 'ferry' && boatOwned(P))) {
       if (g.favour === 'boat') { // a boat ride today: the isles are open until the evening
         if (!has(S.tempGear, 'boat') && !has(P.gear, 'boat')) S.tempGear.push('boat');
       } else P.favours[g.favour] = (P.favours[g.favour] || 0) + (g.n || 1);
@@ -801,10 +828,30 @@ var LongWayStrollApi = (function () {
     var kinds = Object.keys(P.favours).sort().filter(function (k) { return P.favours[k] > 0; });
     kinds.forEach(function (k) { P.favours[k]--; });
     P.favourDay = { day: P.dayIndex, kinds: kinds };
+    // gear promised for tomorrow (Bo's rowboat) is yours now, so its district opens tonight
+    sum.gearTomorrow = P.pendingGear.slice();
+    P.pendingGear.forEach(function (id) { if (!has(P.gear, id)) P.gear.push(id); });
+    P.pendingGear = [];
     sum.opened = syncZones(P);
+    sum.nextOpen = nextOpen(P);
     sum.favoursTomorrow = kinds.slice();
     S.summary = sum;
     return sum;
+  }
+
+  // The next district to open by the schedule (day is 1-based: the first day you can walk there), or null.
+  // The isles count only while Bo's day-3 offer is still ahead (after that they open with any boat).
+  function nextOpen(P) {
+    var z = openZones(P);
+    for (var i = 0; i < ZONE_PLAN.length; i++) {
+      var e = ZONE_PLAN[i];
+      if (has(z, e.zone) || has(P.zones, e.zone) || e.open < P.dayIndex) continue;
+      if (e.via && P.dayIndex > BOAT_INVITE_DAY) continue;
+      var r = { zone: e.zone, day: Math.max(e.open, P.dayIndex) + 1 };
+      if (e.via) { r.via = e.via; r.inviteDay = BOAT_INVITE_DAY + 1; }
+      return r;
+    }
+    return null;
   }
 
   /* ---------- view ---------- */
