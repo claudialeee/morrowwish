@@ -168,16 +168,25 @@ check('the game uses the language lang.js chose and never writes the site-wide k
  }
 });
 
+check('the chore route is visible: every stop, the next stop, and a path line from the owner even while dwelling',()=>{
+ const g=boot();start(g);const n=g.test.chores.length;let dwellSeen=0;
+ for(let i=0;i<60*30;i++){g.test.step(1/60);const o=g.s().owner;if(o.mode!=='walk'&&o.mode!=='dwell')continue;
+  const r=g.test.route();assert.equal(r.stops.length,n,'all chore stops shown');
+  assert.ok(r.line.length>=2,'a path line is drawn in '+o.mode);
+  const first=r.line[0];assert.ok(Math.hypot(first.x-o.x,first.y-o.y)<.01,'the line starts at the owner');
+  const last=r.line[r.line.length-1];assert.ok(Math.abs(last.x-(r.next.x+.5))<.01&&Math.abs(last.y-(r.next.y+.5))<.01,'the line ends at the marked next stop');
+  if(o.mode==='dwell'){dwellSeen++;assert.ok(Math.hypot(r.next.x+.5-o.x,r.next.y+.5-o.y)>.5,'while dwelling the marked stop is the one after, not under the owner')}}
+ assert.ok(dwellSeen>0,'the run included dwells');g.test.draw(1500);
+});
 check('portrait phones: transposed board, pointer mapped back to world tiles; draws in both orientations',()=>{
  const g=boot({width:390,height:844,rect:{left:0,top:0,width:382,height:546}});g.test.draw(1500);
  g.listeners['board:pointerdown']({pointerId:1,clientX:382*0.5,clientY:546*0.25,preventDefault(){}});
- // screen (0.5 across, 0.25 down) on a transposed 7x10 board = world (2.5, 3.5) tiles
- const d=g.s().cat;assert.ok(g.s().started);g.listeners['board:pointerup']({pointerId:1});
+ // a press on the portrait board starts the run (the drag mapping itself is checked with the second board below)
+ assert.ok(g.s().started);g.listeners['board:pointerup']({pointerId:1});
  const w=boot({width:390,height:844,rect:{left:0,top:0,width:382,height:546}});w.test.draw(1500);
  w.listeners['board:pointerdown']({pointerId:2,clientX:0,clientY:546,preventDefault(){}});
  w.test.step(2);assert.ok(w.s().cat.x>5,'dragging to the bottom-left of a portrait board walks to world +x: '+w.s().cat.x.toFixed(2));
  const L=boot();L.test.draw(1500);L.s().items[0].state='fall';L.s().items[0].z=.3;L.s().noises.push({x:3,y:3,t:.2});L.s().seen=true;L.test.draw(1600);
- assert.ok(d);
 });
 
 check('sound: classic foley table with the act cues',()=>{

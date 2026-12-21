@@ -2,7 +2,7 @@
    Free drag movement, an owner on a visible chore route with a sweeping view cone, let go within 0.4 s to act innocent,
    suspicion that fills only while seen, shelf items that tumble and break, fish theft, noise that lures the owner, a combo
    for an undetected streak and the cat flap for x1.5. Every sprite, palette, room and sound cue below is copied verbatim
-   from classic/game.js (marked "verbatim"); only the loop, the readouts (cone, route dot, noise ring, suspicion bar, "!")
+   from classic/game.js (marked "verbatim"); only the loop, the readouts (cone, chore-route dots and dashed path, noise ring, suspicion bar, "!")
    and the HUD are new. The previous VIP build stays playable at ./classic/. No dependencies. */
 (()=>{"use strict";
 const W=10,H=7,T=84,$=id=>document.getElementById(id);
@@ -176,11 +176,6 @@ if(save.cat===4){ellipse(0,-45,11,7,"#fff2ac");label("★",0,-43,"bold 13px syst
 ctx.restore()}
 function humanDraw(x,y,t){ctx.save();ctx.translate(x,y);ellipse(0,28,24,8,"#a4798755");const leg=Math.sin(t*.008)*2;round(-18,5,14,20+leg,5,"#6d6488");round(5,5,14,20-leg,5,"#6d6488");ellipse(0,0,25,28,"#86b2a0");ellipse(0,-32,19,20,"#f7d5b4");ctx.fillStyle="#71536b";ctx.beginPath();ctx.arc(0,-38,20,Math.PI,Math.PI*2);ctx.lineTo(20,-30);ctx.lineTo(-20,-30);ctx.fill();ellipse(-6,-31,2.4,3,"#453b4c");ellipse(6,-31,2.4,3,"#453b4c");stroke(-4,-22,4,-22,"#ae7778",2);ctx.restore()}
 function yarnDraw(x,y,time){const r=12+Math.sin(time*.007)*1.2;ellipse(x,y+13,20,6,"#b4879b44");shape(x,y,r,"#dc93ba");stroke(x-9,y-6,x+9,y+8,"#fff0f4",2);stroke(x+3,y-11,x-4,y+10,"#fff0f4",2);ctx.strokeStyle="#ba6b99";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+11,y+5);ctx.bezierCurveTo(x+30,y+4,x+29,y+24,x+38,y+21);ctx.stroke()}
-function relicDraw(x,y,time,idx){
- ellipse(x,y+16,20,6,"#9673ae44");ctx.save();ctx.translate(x,y+Math.sin(time*.004+x)*3);ctx.rotate(-.1);
- round(-21,-22,42,42,12,"#fff1d8");round(-18,-19,36,36,9,"#f8dfed");
- label(RELICS[idx].glyph,0,10,"29px system-ui","#9f6b9c");ctx.restore()
-}
 function lampDraw(x,y,on,time){round(x-18,y-24,36,51,8,on?"#8d90a0":"#f9d7a6");round(x-13,y-21,26,34,7,on?"#c9c7df":"#ffedb8");ellipse(x,y+30,25,7,"#ac8a9255");label(on?"☾":"☀",x,y+11,"bold 22px system-ui",on?"#81749d":"#edb778")}
 function milkDraw(x,y){ellipse(x,y+16,25,9,"#9da2b955");ellipse(x,y+5,26,15,"#9db8cb");ellipse(x,y+2,22,10,"#fffaf2");label("♡",x,y+7,"bold 16px system-ui","#dd9dad")}
 function vacuumDraw(x,y,time){
@@ -196,7 +191,7 @@ function vacuumDraw(x,y,time){
  round(x-vw/2,y+25,vw,vf+5,6,"#6c4459");
  label(vt,x,y+26+vf,"bold "+vf+"px system-ui","#ffffff");
 }
-fishDraw=upright(fishDraw);vaseDraw=upright(vaseDraw);sofaDraw=upright(sofaDraw);boxDraw=upright(boxDraw);catDraw=upright(catDraw);humanDraw=upright(humanDraw);yarnDraw=upright(yarnDraw);relicDraw=upright(relicDraw);lampDraw=upright(lampDraw);milkDraw=upright(milkDraw);vacuumDraw=upright(vacuumDraw);
+fishDraw=upright(fishDraw);vaseDraw=upright(vaseDraw);sofaDraw=upright(sofaDraw);boxDraw=upright(boxDraw);catDraw=upright(catDraw);humanDraw=upright(humanDraw);yarnDraw=upright(yarnDraw);lampDraw=upright(lampDraw);milkDraw=upright(milkDraw);vacuumDraw=upright(vacuumDraw);
 // The original floor and furniture tile, drawn upright like the sprites so a transposed board shows it unchanged.
 const tileArt=upright((cx,cy,x,y)=>{const px=cx-T/2,py=cy-T/2,alt=(x+y)%2;round(px+2,py+2,T-4,T-4,10,s.scene.floor[alt?0:1]);round(px+7,py+7,T-14,T-14,7,s.scene.floor[alt?1:0]);if((x*11+y*13)%9===0){shape(px+15,py+17,2,"#efd9c8");shape(px+22,py+25,1.4,"#efd9c8")}if(s.grid[y][x]==="#"){round(px+4,py+2,T-8,T-8,12,"#9d97b0");round(px+9,py+5,T-18,T-22,10,"#cac1d4");}});
 function roomDecor(time){const theme=s.scene,night=s.night||s.lightTurns>0;if(!MIR){round(12,9,816,48,13,theme.wall);for(let i=0;i<8;i++){shape(38+i*106,20+Math.sin(time*.001+i)*3,2.8,"#fff9eeee")}
@@ -243,6 +238,13 @@ function ownerPass(x,y){return !solid(x,y)&&s.grid[y][x]!=="E"&&!isBox(x,y)}
 function bfs(from,to){const k=(x,y)=>y*W+x,prev=new Map([[k(from.x,from.y),-1]]),q=[from];
  while(q.length){const p=q.shift();if(p.x===to.x&&p.y===to.y)break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy};if(!ownerPass(n.x,n.y)||prev.has(k(n.x,n.y)))continue;prev.set(k(n.x,n.y),k(p.x,p.y));q.push(n)}}
  if(!prev.has(k(to.x,to.y)))return [];const path=[];let cur=k(to.x,to.y);while(cur!==-1){path.unshift({x:cur%W+.5,y:Math.floor(cur/W)+.5});cur=prev.get(cur)}return path}
+// What the route readout shows: while walking, the owner's own path to the current stop; while dwelling, the path from here to the
+// stop after (cached per dwell, so the marked stop is never the tile under the owner); while investigating, the path to the noise.
+let ahead={key:null,path:[]};
+function routeView(){const o=s.owner;let next=null,path=o.path;
+ if(o.mode==="dwell"){next=CHORES[(o.stop+1)%CHORES.length];const key=o.stop+":"+Math.floor(o.x)+","+Math.floor(o.y);if(ahead.key!==key)ahead={key,path:bfs(tileOf(o),next)};path=ahead.path}
+ else if(o.mode==="walk")next=CHORES[o.stop];
+ return {stops:CHORES.map(c=>({x:c.x,y:c.y})),next:next&&{x:next.x,y:next.y},line:[{x:o.x,y:o.y},...path.map(p=>({x:p.x,y:p.y}))]}}
 const angDiff=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
 function clearLine(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(d/.08));for(let i=1;i<n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;if(solid(Math.floor(x),Math.floor(y)))return false}return true}
 // The cone the owner sees, as rays (also what is drawn): blocked by walls, counters and sofas.
@@ -363,7 +365,10 @@ function frame(time){
  if(open){round(s.door.x*T+10,s.door.y*T+14,64,66,20,"#8fba9c");round(s.door.x*T+16,s.door.y*T+20,52,54,15,"#e0f5db")}else{round(s.door.x*T+10,s.door.y*T+14,64,66,20,"#d997aa");round(s.door.x*T+16,s.door.y*T+20,52,54,15,"#ffcbda")}
  label("⌂",...off(s.door.x*T+42,s.door.y*T+42,0,16),"bold 42px system-ui",open?"#326a48":"#9a426c");
  label(open?tr("flap"):Math.min(s.got,CFG.need)+"/"+CFG.need,...off(s.door.x*T+42,s.door.y*T+42,0,33),"bold 14px system-ui",open?"#2c7753":"#923b60");
- const o=s.owner,next=CHORES[o.stop];if(o.mode!=="investigate"&&o.mode!=="look")shape((next.x+.5)*T,(next.y+.5)*T,5,"#c07fa8aa");
+ // The chore route readout: every stop as a small dot, the next stop larger, and a dashed line from the owner along the path.
+ const o=s.owner,rv=routeView();for(const p of rv.stops)shape((p.x+.5)*T,(p.y+.5)*T,4,"#c07fa866");
+ if(rv.line.length>1){ctx.save();ctx.setLineDash([6,8]);ctx.strokeStyle="#c07fa877";ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(rv.line[0].x*T,rv.line[0].y*T);for(const p of rv.line.slice(1))ctx.lineTo(p.x*T,p.y*T);ctx.stroke();ctx.restore()}
+ if(rv.next)shape((rv.next.x+.5)*T,(rv.next.y+.5)*T,7,"#c07fa8cc");
  for(const p of s.boxes)boxDraw(p.x*T+42,p.y*T+42);
  for(const n of s.noises){ctx.save();ctx.globalAlpha=Math.max(0,1-n.t);ctx.strokeStyle="#af6bcb88";ctx.lineWidth=4;ctx.beginPath();ctx.arc(n.x*T,n.y*T,8+n.t*2.2*T,0,Math.PI*2);ctx.stroke();ctx.restore()}
  for(const it of s.items){const px=it.x*T,py=it.y*T;
@@ -427,6 +432,6 @@ function tick(now){if(lastT===null)lastT=now;const dt=Math.min(.1,Math.max(0,(no
 fresh();translateUI();
 // Deterministic test seam: step(dt) advances in fixed 1/60 s steps, exactly like the live loop.
 window.__PAWSIBLY_TEST__={getState:()=>s,step(dt){const n=Math.round(dt/STEP);for(let i=0;i<n;i++)update(STEP);return s},input:act,rooms:ROOMS,
- room:ROOM,chores:CHORES,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,draw:t=>draw(t),cues:()=>paw.cues()};
+ room:ROOM,chores:CHORES,cfg:CFG,strings:TX,reset:()=>{fresh();return s},sees,recap:()=>recapText(s.result?.recap),noise,draw:t=>draw(t),route:()=>routeView(),cues:()=>paw.cues()};
 requestAnimationFrame(tick);
 })();
