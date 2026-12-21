@@ -164,7 +164,10 @@ function createMode(api){
  function drawParcels(g){
   const s=sim.state,held=heldSet(),hc=.62*g.cell;
   for(const p of s.parcels){if(held.has(p.id)||(p.from===p.to&&node(p.from)?.type==="siding"))continue;
-   const q=sim.pos(p);if(!q)continue;const [x,y]=g.toPx(q.x,q.y);drawParcel(g,p,x,y,hc);}
+   const q=sim.pos(p);if(!q)continue;let [x,y]=g.toPx(q.x,q.y);
+   // A parcel waiting at a truck that is away is drawn half a cell back up its belt, clear of the truck's label.
+   const to=node(p.to);if(to&&to.type==="truck"&&p.len&&p.d>=p.len-1e-6){const a=node(p.from),dx=to.x-a.x,dy=to.y-a.y,l=Math.hypot(dx,dy)||1;x-=dx/l*.5*g.cell;y-=dy/l*.5*g.cell;}
+   drawParcel(g,p,x,y,hc);}
  }
  function status(g){
   const s=sim.state,m=map;
