@@ -208,6 +208,8 @@ html[lang^="zh"] .nz-tile .nm{font-size:10px}
 .nz-walker.gazing .nz-gz{display:block}
 /* pinned labels and edge chips (not controls: they never take taps) */
 .nz-zones,.nz-edges{position:absolute;inset:0;pointer-events:none}
+/* R3: covers the part-row left under the last whole row, so the map ends on a tile edge (layout only) */
+.nz-rowslack{position:absolute;left:0;right:0;bottom:0;background:var(--panel2);border-top:1px solid var(--line);pointer-events:auto}
 .nz-zone{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 9px;border-radius:12px;background:rgba(255,253,248,.93);border:1px solid var(--line);text-align:center;color:#3b4245;width:max-content}
 .nz-zone b{font-size:12.5px}.nz-zone small{font-size:11.5px;color:var(--sub);font-weight:600}
 .nz-edge{position:absolute;transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;background:rgba(255,253,248,.95);border:1px solid #e2d3b9;font-size:15px;font-weight:800;white-space:nowrap;color:#5d4100}

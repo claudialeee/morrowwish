@@ -258,7 +258,7 @@ function renderHint(){const el=document.getElementById('nzHint');if(!el)return;
   el.hidden=false;el.innerHTML='<p>'+glyph('💡 ','')+esc(hintText(hintNow))+'</p><button type="button" class="lw-btn small" data-act="hintClose" aria-label="'+esc(t('hintClose'))+'">✕</button>';}
 
 /* ---------- the map view ---------- */
-let tile=44,camX=0,camY=0,camInit=false,lastNext=null,fogKey='',zoneKey='',cueTimer=0,cueList=[],lastCaught=null,blockedAt=0,lastBlocked='';
+let rowSlack=0,tile=44,camX=0,camY=0,camInit=false,lastNext=null,fogKey='',zoneKey='',cueTimer=0,cueList=[],lastCaught=null,blockedAt=0,lastBlocked='';
 const el={};
 function layoutTile(){
   const v=el.view;if(!v)return;const w=v.clientWidth||320;
@@ -346,13 +346,13 @@ function tilesHTML(){
 /* PA residual: every place name fits inside its tile (smaller type first, then two lines, then the picture gives way),
    and the name boxes are kept so cue glyphs, trail dots and edge chips can stay off them */
 const tileName=s=>s.replace(/([A-Za-z]{3,})(house|mill|land|light|field|bridge|office|pool)\b/g,'$1\u00AD$2');
-let nameTop={},nameBoxes=[];
+let nameTop={},nameBoxes=[],placeBoxes=[];
 function scaleArt(a,k){if(a.tagName==='IMG'){for(const p of ['width','height']){const v=+a.getAttribute(p)||a.offsetHeight;a.setAttribute(p,Math.max(8,Math.floor(v*k)))}return}
   if(a.classList.contains('ic')){a.style.fontSize=(parseFloat(getComputedStyle(a).fontSize)*k).toFixed(1)+'px';return}
   const st=a.style,px=v=>v.split(' ').map(x=>(parseFloat(x)*k).toFixed(1)+'px').join(' ');
   st.width=px(st.width);st.height=px(st.height);if(st.backgroundSize)st.backgroundSize=px(st.backgroundSize);if(st.backgroundPosition)st.backgroundPosition=px(st.backgroundPosition)}
 function fitNames(){
-  nameTop={};nameBoxes=[];if(!el.tiles)return;
+  nameTop={};nameBoxes=[];placeBoxes=[];if(!el.tiles)return;
   for(const t of el.tiles.querySelectorAll('.nz-tile.place')){
     const nm=t.querySelector('.nm');if(!nm)continue;const W=t.clientWidth,H=t.clientHeight,base=parseFloat(getComputedStyle(nm).fontSize)||10;
     let f=base;nm.style.whiteSpace='nowrap';
@@ -365,6 +365,7 @@ function fitNames(){
     if(art){const room=H-nm.offsetHeight-1;if(art.offsetHeight>room)scaleArt(art,Math.max(0.2,room/art.offsetHeight))}
     nameTop[t.dataset.x+','+t.dataset.y]=nm.offsetTop;
     nameBoxes.push({l:t.offsetLeft+t.clientLeft+nm.offsetLeft,t:t.offsetTop+t.clientTop+nm.offsetTop,w:nm.offsetWidth,h:nm.offsetHeight});
+    placeBoxes.push({l:t.offsetLeft,t:t.offsetTop,w:t.offsetWidth,h:t.offsetHeight});
   }
 }
 // a cue glyph or trail dot on a place tile stays in the band above the name (cue box top = tile top; name top = 2 px + offsetTop)
@@ -409,15 +410,17 @@ function renderCues(){
   renderCueLine();
 }
 function edgeChips(){
-  if(!el.edges)return;const W2=el.view.clientWidth,H2=el.view.clientHeight;let h='';const used=new Set();
+  if(!el.edges)return;const W2=el.view.clientWidth,H2=el.view.clientHeight,Hc=H2-rowSlack;let h='';const used=new Set();
   for(const c of cueList){if(c.strength<0.15)continue;
     const cx=c.x*tile+tile/2-camX,cy=c.y*tile+tile/2-camY;
     if(cx>=0&&cx<=W2&&cy>=0&&cy<=H2)continue;
-    let ex=Math.max(24,Math.min(W2-24,cx)),ey=Math.max(18,Math.min(H2-18,cy));
+    let ex=Math.max(24,Math.min(W2-24,cx)),ey=Math.max(18,Math.min(Hc-18,cy));
     // PA residual: an edge chip never sits on a place name; it slides along its edge to a clear spot, or is left out
     const side=ex<=24||ex>=W2-24,CW=56,CH=30;
-    const clear=(x,y)=>!nameBoxes.some(b=>x-CW/2<b.l+b.w-camX&&x+CW/2>b.l-camX&&y-CH/2<b.t+b.h-camY&&y+CH/2>b.t-camY)&&![...used].some(q=>Math.abs(q[0]-x)<CW&&Math.abs(q[1]-y)<CH);
-    let spot=null;for(const d of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3]){const x=side?ex:Math.max(28,Math.min(W2-28,ex+d*tile)),y=side?Math.max(18,Math.min(H2-18,ey+d*tile)):ey;if(clear(x,y)){spot=[x,y];break}}
+    // R2: first look for a spot off every place tile (picture and name), then settle for one off the names; never over the cut-row strip
+    const hit=(bs,x,y)=>bs.some(b=>x-CW/2<b.l+b.w-camX&&x+CW/2>b.l-camX&&y-CH/2<b.t+b.h-camY&&y+CH/2>b.t-camY);
+    const clear=(x,y,bs)=>!hit(bs,x,y)&&y+CH/2<=Hc+1&&![...used].some(q=>Math.abs(q[0]-x)<CW&&Math.abs(q[1]-y)<CH);
+    let spot=null;for(const bs of [placeBoxes,nameBoxes]){for(const d of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3]){const x=side?ex:Math.max(28,Math.min(W2-28,ex+d*tile)),y=side?Math.max(18,Math.min(Hc-18,ey+d*tile)):Math.min(ey,Hc-18);if(clear(x,y,bs)){spot=[x,y];break}}if(spot)break}
     if(!spot)continue;[ex,ey]=spot;used.add(spot);
     h+='<span class="nz-edge'+(c.phase==='live'?' live':'')+'" style="left:'+Math.round(ex)+'px;top:'+Math.round(ey)+'px;opacity:'+(0.5+0.5*c.strength).toFixed(2)+'">'+(CUE_GLYPH[c.sense]||'✨')+(ARROW[c.dir]||'')+'</span>';
     if(used.size>=4)break;}
@@ -533,6 +536,9 @@ function frameView(dt){
   // Q2 (phones): rest on whole columns with the view's right edge on a tile edge, so the right column is never cut;
   // the few px of slack (view width minus whole columns) fall on the left
   if(mw>W2&&innerWidth<800){const sl=W2-Math.floor(W2/tile)*tile,lo=(bw>W2?bx0:0)-sl,hi=bw>W2?bx0+bw-W2:mw-W2;tx=Math.max(lo,Math.min(hi,Math.round((tx+sl)/tile)*tile-sl))}
+  // R3: rows too. The top edge rests on a row edge and the few px left under the last whole row are covered by a plain strip, so no row is cut
+  rowSlack=0;if(mh>H2){const rows=Math.floor(H2/tile)*tile;rowSlack=H2-rows;ty=Math.max(0,Math.min(mh-Math.min(rows,Math.floor(Hv/tile)*tile),Math.round(ty/tile)*tile))}
+  if(el.slack&&el.slack._h!==rowSlack){el.slack.style.height=rowSlack+'px';el.slack.hidden=!rowSlack;el.slack._h=rowSlack}
   if(!camInit||reduced()){camX=tx;camY=ty;camInit=true}
   else{const k=Math.min(1,dt/180);camX+=(tx-camX)*k;camY+=(ty-camY)*k;if(Math.abs(tx-camX)<0.3)camX=tx;if(Math.abs(ty-camY)<0.3)camY=ty}
   el.world.style.transform='translate3d('+(-camX).toFixed(1)+'px,'+(-camY).toFixed(1)+'px,0)';
@@ -577,14 +583,14 @@ function renderGame(){
     '<div class="nz-view" id="nzView" role="application" aria-label="'+esc(t('mapLabel'))+'">'+
       '<div class="nz-world" id="nzWorld"><div class="nz-tiles" id="nzTiles"></div><div class="nz-cues" id="nzCues"></div>'+
       '<div class="nz-walker" id="nzWalker"><span class="nz-ring"></span><span class="nz-fig"></span><span class="nz-gz" aria-hidden="true">'+glyph('🧘','◎')+'</span></div></div>'+
-      '<div class="nz-zones" id="nzZones"></div><div class="nz-edges" id="nzEdges"></div>'+
+      '<div class="nz-zones" id="nzZones"></div><div class="nz-rowslack" id="nzSlack" hidden></div><div class="nz-edges" id="nzEdges"></div>'+
       '<div class="nz-hint" id="nzHint" hidden></div>'+
     '</div>'+
     '<div class="nz-cueline" id="nzCue" aria-live="polite"></div>'+controlsHTML()+'</div>';
 }
 function bindGame(){
   el.view=document.getElementById('nzView');el.world=document.getElementById('nzWorld');el.tiles=document.getElementById('nzTiles');
-  el.cues=document.getElementById('nzCues');el.walker=document.getElementById('nzWalker');el.zones=document.getElementById('nzZones');el.edges=document.getElementById('nzEdges');
+  el.cues=document.getElementById('nzCues');el.walker=document.getElementById('nzWalker');el.zones=document.getElementById('nzZones');el.edges=document.getElementById('nzEdges');el.slack=document.getElementById('nzSlack');
   el.ring=el.walker.querySelector('.nz-ring');el.walkerFig=el.walker.querySelector('.nz-fig');walkerArt();
   fitHeight();layoutTile();fogKey='';renderTiles(true);camInit=false;frameView(16);renderCues();updateHUD();renderHint();placeToasts();
   el.view.addEventListener('click',onMapTap);
