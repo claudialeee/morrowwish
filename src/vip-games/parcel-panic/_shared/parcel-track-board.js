@@ -15,7 +15,7 @@ const COL=["#47ddfc","#ffcb68","#fd79a8"];
 const T={
  en:{colour:["CYAN","GOLD","PINK"],letter:["C","G","P"],day:n=>"DAY "+n,returns:"RETURNS",score:"SCORE",streak:"STREAK",express:"EXPRESS",
   late:"LATE",trucks:"TRUCKS",delivered:"DELIVERED",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
-  wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",
+  wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",shipped:"SENT EARLY",
   hint:"TAP THE SWITCH ↓",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Flip each switch before a parcel reaches it",
   keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT PARCEL NOW",call:"TAP: NEXT NOW",callShort:"TAP: NOW",callQ:"CLICK OR ENTER: CALL IT NOW",early:p=>"EARLY +"+p,target:"TARGET",next:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
   daily:"DAILY ROUTE",overtime:"OVERTIME",just:"JUST IN TIME",peak:n=>"RUSH! LAST "+n+" PARCELS",locked:s=>"LOCKED "+s+"s",belt:"BELT",
@@ -23,7 +23,7 @@ const T={
   infoOT:(x,st)=>"Overtime · delivered "+x+" · "+st+"/3 stars",infoOTLive:(x,r,m)=>"Overtime · delivered "+x+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",delivered:"已送达",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
-  wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",
+  wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",shipped:"提前发车",
   hint:"点道岔切换方向 ↓",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"包裹到道岔之前，先切好方向",
   keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放下一件",call:"点这里提前放",callShort:"点：提前",callQ:"点这里或按回车：现在就放",early:p=>"提前 +"+p,target:"目标",next:"下一批",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
   daily:"每日线路",overtime:"加班",just:"刚刚好",peak:n=>"冲刺！最后 "+n+" 件",locked:s=>"锁住 "+s+" 秒",belt:"带速",
@@ -299,7 +299,7 @@ function createMode(api){
     api.event("parcel_missed",{cause:"wrong_lane",color:p.colour,kind:TK(p.kind)});break;}
    case"late":{const q=sim.pos(p),[x,y]=q?g.toPx(q.x,q.y):[g.w/2,g.h/2];pop(t().lateP,x,y-g.cell*.6,BAD);sfx("drop");
     api.event("parcel_missed",{cause:"timeout",color:p.colour,kind:"express"});break;}
-   case"truckOut":{truckOuts++;const [x,y]=at(g,e.id);pop(t().truckOut(20),x,y-g.cell*1.1,COL[s.trucks[e.id]?.colour]||g.pl.text);sfx("truck");break;}
+   case"truckOut":{if(!e.shipped)truckOuts++;const [x,y]=at(g,e.id);pop(e.shipped?t().shipped:t().truckOut(e.bonus!=null?e.bonus:20),x,y-g.cell*1.1,COL[s.trucks[e.id]?.colour]||g.pl.text);sfx("truck");break;}
    case"truckBack":{const [x,y]=at(g,e.id);pop(t().back,x,y-g.cell*.75,g.pl.text);break;}
    case"park":holds++;sfx("hold");break;
    case"rush":{const [x,y]=at(g,spIds[0]||swIds[0]);pop(t().early(e.points|0),x,y+g.cell*.7,g.pl.text);sfx("tick");break;}
@@ -328,6 +328,8 @@ function createMode(api){
   for(const id of sdIds){const [x,y]=at(g,id),[sw,sh]=sidingBox(g),hx=Math.max(g.half,sw/2),hy=Math.max(g.half,sh/2);z.push({kind:"siding",id,x,y,zone:[x-hx,y-hy,x+hx,y+hy]});}
   // The chutes (and, on desktop, the next-parcel queue) call the next parcel now.
   for(const id of spIds){const [x,y]=at(g,id),h=Math.min(g.half,.9*g.cell+4);z.push({kind:"chute",id,x,y,zone:[x-g.half,y-h,x+g.half,y+h]});}
+  // From day 2 a tap on a truck at its bay sends it off now.
+  if(!map.calm)for(const id of trIds){const [x,y]=at(g,id),hw=truckW(g,id)/2,hh=.49*g.cell;z.push({kind:"truck",id,x,y,zone:[x-hw,y-hh,x+hw,y+hh]});}
   if(!g.P)z.push({kind:"chute",id:"queue",x:105,y:170,zone:[8,16,204,320]});
   return z;
  }
@@ -367,7 +369,7 @@ function createMode(api){
    const g=G();let best=null,bd=Infinity;
    for(const z of zones(g)){const [x0,y0,x1,y1]=z.zone;if(x<x0||x>x1||y<y0||y>y1)continue;const d=Math.hypot(x-z.x,y-z.y);if(d<bd){bd=d;best=z;}}
    if(!best)return;
-   if(best.kind==="switch")sim.flip(best.id);else if(best.kind==="chute")callNext();else release(best.id);
+   if(best.kind==="switch")sim.flip(best.id);else if(best.kind==="chute")callNext();else if(best.kind==="truck"){if(sim.ship)sim.ship(best.id);}else release(best.id);
   },
   up(){},move(){},
   key(k){
@@ -384,7 +386,7 @@ function createMode(api){
     switches:z.filter(q=>q.kind==="switch").map(q=>({id:q.id,key:q.key,x:q.x,y:q.y,state:s.switches[q.id]|0,zone:q.zone})),
     sidings:z.filter(q=>q.kind==="siding").map(q=>({id:q.id,x:q.x,y:q.y,zone:q.zone})),
     chutes:z.filter(q=>q.kind==="chute").map(q=>({id:q.id,x:q.x,y:q.y,zone:q.zone})),
-    trucks:trIds.map(id=>{const [x,y]=at(g,id),tr=s.trucks[id];return{id,x,y,colour:tr&&tr.colour!=null?tr.colour:node(id).colour};}),
+    trucks:trIds.map(id=>{const [x,y]=at(g,id),tr=s.trucks[id],q=z.find(o=>o.kind==="truck"&&o.id===id);return{id,x,y,colour:tr&&tr.colour!=null?tr.colour:node(id).colour,zone:q?q.zone:null};}),
     toPx:(gx,gy)=>g.toPx(gx,gy)};
   }
  };

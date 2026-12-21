@@ -56,7 +56,7 @@ TRACK.createSim=({map,seed})=>{
  const peakAt=map.endless||P.peak===0?n:n-Math.ceil(n/4),PEAK=P.peak||1.3;
  const plan=bag.map((colour,i)=>({colour,kind:kinds[i],spawn:spawns[Math.floor(rng()*spawns.length)],gap:gapOf(i)*(0.85+0.3*rng())/(i>=peakAt?PEAK:1)}));
  const s={t:0,phase:"play",parcels:[],switches:{},trucks:{},sidings:{},returns:0,maxReturns:5,delivered:0,spawned:0,total:n,
-  score:0,streak:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0,surges:[],locks:{},speedMul:1,peak:false,peakAt,justs:0};
+  score:0,streak:0,ships:0,expressOk:0,expressLate:0,wrong:0,rushes:0,early:0,surges:[],locks:{},speedMul:1,peak:false,peakAt,justs:0};
  for(const id in N){const v=N[id];
   if(v.type==="switch")s.switches[id]=v.start||0;
   if(v.type==="truck")s.trucks[id]={colour:v.colour,load:0,cap:v.cap,away:0};
@@ -83,7 +83,7 @@ TRACK.createSim=({map,seed})=>{
    if(p.colour!==tr.colour){s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:id});return true;}
    const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;
    emit({type:"deliver",p,truck:id,streak:s.streak,express:ex});
-   if(++tr.load>=tr.cap){tr.load=0;tr.away=v.away;s.score+=20;emit({type:"truckOut",id});}
+   if(++tr.load>=tr.cap){tr.load=0;tr.away=v.away;s.score+=20;emit({type:"truckOut",id,bonus:20});}
    return true;}
   if(v.type==="siding"){const sd=s.sidings[id];if(sd.held.length>=sd.cap)return false;
    sd.held.push(p.id);p.from=p.to=id;p.d=p.len=0;p.waiting=true;emit({type:"park",p,id});return true;}
@@ -136,6 +136,10 @@ TRACK.createSim=({map,seed})=>{
   rush(){if(s.phase!=="play"||s.spawned>=n)return 0;const at=Math.max(s.t,lastSpawn+RUSH_GAP),early=nextAt-at;
    if(early<0.25)return 0;nextAt=at;s.rushes++;s.early+=early;s.surges.push(s.t+SURGE_T);const pts=Math.round(early*RUSH_PTS);s.score+=pts;
    emit({type:"rush",early,points:pts});return pts;},
+  // Ship a truck now (a tap, from day 2): it drives off with what it has, without the full-truck bonus, so it is back
+  // sooner for the next run of its colour. Full trucks still leave by themselves.
+  ship(id){const tr=s.trucks[id];if(!tr||map.calm||s.phase!=="play"||tr.away>0||!tr.load)return false;
+   tr.load=0;tr.away=N[id].away;s.ships=(s.ships||0)+1;emit({type:"truckOut",id,bonus:0,shipped:true});return true;},
   release(id){const sd=s.sidings[id];if(!sd||!sd.held.length||s.phase!=="play")return false;
    const p=s.parcels.find(q=>q.id===sd.held[0]);if(!p||!enter(p,id,N[id].out))return false;
    sd.held.shift();emit({type:"release",p,id});return true;},

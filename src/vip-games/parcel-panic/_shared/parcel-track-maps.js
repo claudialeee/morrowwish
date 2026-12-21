@@ -12,7 +12,7 @@ TRACK.MAPS=[
   parcels:{count:12,gap:2.6,first:0.6,colours:[0,1],express:0,mystery:0,expressTime:14},spawns:["A"]},
 
  {id:"m2",target:960,name:{en:"Three Bays",zh:"三个车位"},
-  tip:{en:"A switch only decides for the next box that reaches it.",zh:"道岔只决定下一个到达的包裹，留意先后顺序。"},
+  tip:{en:"A switch only decides for the next box that reaches it. Tap a truck to send it early.",zh:"道岔只决定下一个到达的包裹。点货车可以提前发车。"},
   grid:[7,11],speed:1.1,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
