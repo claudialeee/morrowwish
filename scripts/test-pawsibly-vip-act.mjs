@@ -137,12 +137,12 @@ check('the cat flap stays shut until 3 fish (classic rule)',()=>{
 });
 
 check('the cat flap ends the run with x1.5',()=>{
- const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=1400;s.got=3;place(g,8.6,6.5);
- g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.score,2100);
- assert.ok(g.metrics.some(([n,p])=>n==='cat_level_won'&&p.score===2100));assert.ok(g.metrics.some(([n,p])=>n==='game_complete'&&p.score===2100&&p.stars===1));
- assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*1400 × 1\.5/);
+ const g=boot({seed:{cat:2,unlocked:5,best:{'room-0':{stars:3}},stats:{fish:7},achievements:{x:1}}});const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=1700;s.got=3;place(g,8.6,6.5);
+ g.test.input.drag(9.7,6.5);g.test.step(1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.score,2550);
+ assert.ok(g.metrics.some(([n,p])=>n==='cat_level_won'&&p.score===2550));assert.ok(g.metrics.some(([n,p])=>n==='game_complete'&&p.score===2550&&p.stars===1&&p.bonus===0));
+ assert.match(g.nodes.get('resultRecap').textContent,/cat flap .*\(1700 \+ 0 time bonus\) × 1\.5/);
  const st=JSON.parse(g.saved[SAVE]);assert.equal(st.cat,2);assert.equal(st.unlocked,5);assert.deepEqual(st.best,{'room-0':{stars:3}});assert.deepEqual(st.stats,{fish:7});
- assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(st.act.best['room-1'],{score:2100,stars:1},'save.act.best[room]');
+ assert.deepEqual(st.achievements,{x:1},'every classic field kept');assert.deepEqual(st.act.best['room-1'],{score:2550,stars:1},'save.act.best[room]');
  g.nodes.get('retryResult').onclick();assert.equal(g.s().done,false,'Retry starts a fresh run');assert.ok(g.metrics.some(([n])=>n==='game_retry'));
 });
 
@@ -228,10 +228,20 @@ check('creaky floorboards: stepping on one is heard every time (not while standi
  g.test.input.drag(b.x-.5,b.y+.5);g.test.step(.6);g.test.input.drag(b.x+.5,b.y+.5);g.test.step(.6);assert.equal(s.events.filter(e=>e.type==='creak').length,2,'stepping on again: heard again');
 });
 
-check('the chores timer ends the run with the base score',()=>{
- const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);place(g,5.5,5.5);s.score=250;s.time=g.test.cfg.time-.1;
- g.test.step(.2);assert.equal(s.done,true);assert.equal(s.result.kind,'time');assert.equal(s.result.score,250);
- assert.ok(g.metrics.some(([n,p])=>n==='game_over'&&p.score===250));assert.match(g.test.recap(),/^Chores done at 1:30/);
+check('the timer matters: out of time is a loss (no stars, no Next) whatever the score',()=>{
+ const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);place(g,5.5,5.5);s.score=6000;s.got=3;s.time=g.test.cfg.time-.1;
+ g.test.step(.2);assert.equal(s.done,true);assert.equal(s.result.kind,'time');assert.equal(s.result.score,6000);assert.equal(s.result.stars,0);
+ assert.equal(g.nodes.get('nextResult').hidden,true);assert.equal(g.test.unlocked(),0,'nothing unlocked');
+ assert.ok(g.metrics.some(([n,p])=>n==='game_over'&&p.score===6000&&p.stars===0));assert.match(g.test.recap(),/^Out of time: the owner is back/);
+ assert.equal(g.nodes.get('resultTitle').textContent,'The owner is back');
+});
+
+check('a full sweep (every fish and every item) adds 10 points per second left before the x1.5; a partial run gets none',()=>{
+ const run=sweep=>{const g=boot();const s=g.s();start(g);pin(g,0.5,0.5,180);s.score=3000;for(const f of s.fish)f.taken=true;s.got=s.fish.length;
+  s.items.forEach((it,i)=>{if(sweep||i)it.state='broken'});s.time=30.4;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);return s.result};
+ const a=run(true),b=run(false);assert.equal(a.kind,'escape');const left=Math.floor(90-a.recap.t);assert.ok(left>=58&&left<=59);
+ assert.equal(a.bonus,10*left);assert.equal(a.score,Math.round((3000+10*left)*1.5));assert.equal(b.bonus,0);assert.equal(b.score,4500);
+ assert.equal(a.stars,3,'a fast full sweep is 3 stars');assert.equal(b.stars,2);
 });
 
 check('every string has en and zh; telemetry uses only existing event names',()=>{

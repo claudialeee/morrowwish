@@ -53,25 +53,25 @@ const stageId=i=>(STAGES[i].day===2?"day2-room-":"room-")+STAGES[i].room;
 let STAGE=0,ROOM=1,CHORES=STAGES[0].chores,SHELF=STAGES[0].shelf,FLOOR_ITEMS=STAGES[0].floor,LEVEL=2;
 // Tuning (all of it wants a real playtest; see the report).
 const CFG={speed:2.8,catR:.32,ownerSpeed:2,hurry:3,rearm:.5,track:4,cone:70,range:3.6,sweep:30,sweepPeriod:2.4,grace:.4,riseSit:15,riseMove:45,jump:30,drain:6.5,
- time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2000,3200,4400],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,wary:.2,waryMax:2,evidence:1.3,evidenceMul:2,strikes:2,flapCalm:40,
- vacSpeed:1.1,vacR:.62,hum:2.2,bumpCool:1.5,creakCool:1.2,wakeNear:1.1};
+ time:90,flap:1.5,look:2,lookSweep:70,comboMax:5,knock:100,fish:150,stars:[2400,3600,5000],near:.75,gravity:9,coach:8,need:3,search:25,doubt:1.2,wary:.2,waryMax:2,evidence:1.3,evidenceMul:2,strikes:2,flapCalm:40,
+ timeBonus:10,vacSpeed:1.1,vacR:.62,hum:2.2,bumpCool:1.5,creakCool:1.2,wakeNear:1.1};
 const BASE_CFG={...CFG};
 const STEP=1/60,DEG=Math.PI/180;
 const TX={
 en:{coach:"Drag to sneak · Let go to act innocent",innocent:"innocent",inTheAct:"Caught in the act!",strike:"Once more and you're caught!",evidence:"Right next to the mess!",score:"Score",suspicion:"Suspicion",time:"Time",
  menu:"Menu",resume:"Resume",restart:"Restart room",classic:"Classic version",retry:"Retry",back:"← Morrow Wish",soundOn:"Sound: On",soundOff:"Sound: Off",
- rule1:"Drag, or use the arrow keys, to sneak.",rule2:"Seen? Let go within 0.4 s to act innocent. Caught moving twice and you're out.",rule3:"Steal 3 fish, then leave by the cat flap (×1.5) once the owner is calm.",
+ rule1:"Drag, or use the arrow keys, to sneak.",rule2:"Seen? Let go within 0.4 s to act innocent. Caught moving twice and you're out.",rule3:"Steal 3 fish, then leave by the cat flap (×1.5) once the owner is calm. Take and break everything for a time bonus.",
  titleEscape:"Clean getaway!",titleSlip:"Out the cat flap!",titleBarely:"Got away… barely",flapLocked:"3 fish open the cat flap",flapWatched:"Too suspicious: the flap stays shut",titleCaught:"Caught red-pawed!",titleTime:"The owner is back",flap:"×1.5",day:"Day {n}",next:"Next room",locked:"Locked",wake:"The owner woke up!",bump:"Bump! The vacuum",hummed:"The vacuum covered that",creak:"CREAK!",
  board:"{room}. Drag to move the cat; let go to act innocent.",stars:"{n} of 3 stars",
- recapCaught:"Spotted {place} at {t} {state}",recapEscape:"Slipped out the cat flap at {t}: {base} × 1.5",recapTime:"Chores done at {t}: {broken} broken, {fish} fish taken",
+ recapCaught:"Spotted {place} at {t} {state}",recapEscape:"Slipped out the cat flap at {t}: ({base} + {bonus} time bonus) × 1.5",recapTime:"Out of time: the owner is back. {broken} broken, {fish} fish taken. Leave by the flap before the clock runs out.",
  moving:"while moving",sitting:"while sitting still",middle:"in the middle of the {room}",nextTo:"next to the {n}",
  brokenVase:"broken vase",vase:"vase",fishN:"fish",box:"box",sofa:"sofa",counter:"counter",door:"cat flap"},
 zh:{coach:"拖动潜行 · 松手装无辜",innocent:"无辜",inTheAct:"当场被抓！",strike:"再被抓现行一次就完了！",evidence:"就在案发现场旁边！",score:"得分",suspicion:"怀疑",time:"时间",
  menu:"菜单",resume:"继续",restart:"重新开始",classic:"经典版",retry:"再来一次",back:"← Morrow Wish 首页",soundOn:"音效：开",soundOff:"音效：关",
- rule1:"拖动或用方向键潜行。",rule2:"被看见？0.4 秒内松手装无辜。被抓现行两次就出局。",rule3:"偷 3 条鱼，等主人不起疑时从猫门离开（×1.5）。",
+ rule1:"拖动或用方向键潜行。",rule2:"被看见？0.4 秒内松手装无辜。被抓现行两次就出局。",rule3:"偷 3 条鱼，等主人不起疑时从猫门离开（×1.5）。全部偷光、打碎还有时间奖励。",
  titleEscape:"完美开溜！",titleSlip:"从猫门溜走！",titleBarely:"险险溜走…",flapLocked:"偷到 3 条鱼才能开猫门",flapWatched:"太可疑了，猫门不开",titleCaught:"被抓个正着！",titleTime:"主人回来了",flap:"×1.5",day:"第 {n} 天",next:"下一个房间",locked:"未解锁",wake:"主人醒了！",bump:"砰！撞到扫地机",hummed:"扫地机的声音盖过去了",creak:"嘎吱！",
  board:"{room}。拖动让小猫移动，松手装无辜。",stars:"{n} / 3 星",
- recapCaught:"{t} {place}被看见（{state}）",recapEscape:"{t} 从猫门溜走：{base} × 1.5",recapTime:"{t} 主人做完家务：打碎 {broken} 件，偷走 {fish} 条鱼",
+ recapCaught:"{t} {place}被看见（{state}）",recapEscape:"{t} 从猫门溜走：（{base} + 时间奖励 {bonus}）× 1.5",recapTime:"时间到，主人回来了。打碎 {broken} 件，偷走 {fish} 条鱼。要在倒计时结束前从猫门离开。",
  moving:"正在走动",sitting:"正在装乖",middle:"在{room}中间",nextTo:"在{n}旁",
  brokenVase:"打碎的花瓶",vase:"花瓶",fishN:"小鱼",box:"纸箱",sofa:"沙发",counter:"台面",door:"猫门"}
 };
@@ -392,15 +392,19 @@ const clock=t=>{const n=Math.max(0,Math.floor(t));return Math.floor(n/60)+":"+St
 function starsFor(score){return CFG.stars.filter(v=>score>=v).length}
 function recapText(r){if(!r)return "";
  if(r.kind==="caught"){const st=STAGES[STAGE],place=r.place?tr("nextTo",{n:tr(r.place)}):tr("middle",{room:lang==="zh"?st.placeZh:st.placeEn});return tr("recapCaught",{place,t:clock(r.t),state:tr(r.moving?"moving":"sitting")})}
- if(r.kind==="escape")return tr("recapEscape",{t:clock(r.t),base:r.base});return tr("recapTime",{t:clock(r.t),broken:r.broken,fish:r.fish})}
-function finish(kind){s.done=true;input.drag=null;input.keys.clear();const base=s.score,final=kind==="escape"?Math.round(base*CFG.flap):base,stars=kind==="caught"?0:starsFor(final);
+ if(r.kind==="escape")return tr("recapEscape",{t:clock(r.t),base:r.base,bonus:r.bonus||0});return tr("recapTime",{t:clock(r.t),broken:r.broken,fish:r.fish})}
+// Escape: score x the flap's 1.5; a full sweep (every fish taken and every item broken) first adds CFG.timeBonus per whole
+// second left. Caught, or out of time (the owner is back): no stars.
+const swept=()=>s.fish.every(f=>f.taken)&&s.items.every(i=>i.state==="broken");
+function finish(kind){s.done=true;input.drag=null;input.keys.clear();const base=s.score,bonus=kind==="escape"&&swept()?CFG.timeBonus*Math.max(0,Math.floor(CFG.time-s.time)):0,
+ final=kind==="escape"?Math.round((base+bonus)*CFG.flap):base,stars=kind==="escape"?starsFor(final):0;
  const spot=s.spot||{t:s.time,place:landmark(s.cat),moving:false};
- s.result={kind,base,score:final,stars,sightings:s.sightings,strikes:s.strikes,recap:kind==="caught"?{kind,t:spot.t,place:spot.place,moving:spot.moving}:{kind,t:s.time,base,broken:s.broken,fish:s.got}};
+ s.result={kind,base,score:final,stars,sightings:s.sightings,strikes:s.strikes,bonus,recap:kind==="caught"?{kind,t:spot.t,place:spot.place,moving:spot.moving}:{kind,t:s.time,base,bonus,broken:s.broken,fish:s.got}};
  const a=actSave(),id=stageId(STAGE),prev=a.best[id];if(kind==="escape")a.unlocked=Math.max(unlocked(),Math.min(STAGES.length-1,STAGE+1));s.result.best=Math.max(final,Number(prev?.score)||0);
  if(!prev||final>(Number(prev.score)||0)||stars>(Number(prev.stars)||0))a.best[id]={score:Math.max(final,Number(prev?.score)||0),stars:Math.max(stars,Number(prev?.stars)||0)};saveGame();
  const duration=Math.round(s.time);
  if(kind==="caught"){audio("caught");metric("cat_caught",{level:LEVEL,score:final})}else if(kind==="escape"){audio("escape");metric("cat_level_won",{level:LEVEL,score:final})}else audio("win");
- metric(kind==="escape"?"game_complete":"game_over",{level:LEVEL,score:final,stars,bonus:0,steps:Math.round(s.walked),duration});
+ metric(kind==="escape"?"game_complete":"game_over",{level:LEVEL,score:final,stars,bonus,steps:Math.round(s.walked),duration});
  showResult()}
 // ---- drawing -------------------------------------------------------------------------------------------------------------
 function cone(){const o=s.owner,n=28,half=CFG.cone/2*DEG;ctx.fillStyle="#d56caa67";ctx.beginPath();ctx.moveTo(o.x*T,o.y*T);
