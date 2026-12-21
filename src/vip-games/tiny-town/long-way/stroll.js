@@ -70,11 +70,20 @@ var LongWayStrollApi = (function () {
   }
 
   /* ---------- progress ---------- */
+  // You know your own town: the first morning shows every town tile; the other districts start in mist.
+  function townFog(map) {
+    var f = MP().fogFresh(map).split('');
+    for (var y = 0; y < map.h; y++) for (var x = 0; x < map.w; x++) {
+      var tl = MP().tileAt(map, x, y);
+      if (tl && tl.zone === 'town') f[y * map.w + x] = '1';
+    }
+    return f.join('');
+  }
   function newGame(seed) {
     var mc = mapc();
     return {
       v: 1, seed: seed == null ? 'nose' : seed, dayIndex: 0, gear: [], zones: ['town'], moments: {}, catches: {},
-      people: {}, revealed: [], fog: MP().fogFresh(mc.map), postcards: [], yesterday: [], journal: [],
+      people: {}, revealed: [], fog: townFog(mc.map), postcards: [], yesterday: [], journal: [],
       best: 0, days: 0, invites: { last: null, done: {} },
       /* extra fields */ unlocked: [], favours: {}, favourDay: null
     };
@@ -84,7 +93,7 @@ var LongWayStrollApi = (function () {
     P.people = P.people || {}; P.revealed = P.revealed || []; P.postcards = P.postcards || [];
     P.yesterday = P.yesterday || []; P.journal = P.journal || []; P.invites = P.invites || { last: null, done: {} };
     P.invites.done = P.invites.done || {}; P.unlocked = P.unlocked || []; P.favours = P.favours || {};
-    if (typeof P.fog !== 'string') P.fog = MP().fogFresh(mapc().map);
+    if (typeof P.fog !== 'string') P.fog = townFog(mapc().map);
     P.best = P.best || 0; P.days = P.days || 0; P.dayIndex = P.dayIndex || 0;
     return P;
   }

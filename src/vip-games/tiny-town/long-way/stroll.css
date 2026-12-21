@@ -263,6 +263,6 @@ body.nz-night .nz-world{filter:brightness(.78) saturate(.8)}
   .nz-gaze .l{font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){.lw-toast,.lw-toasts,.nz-cue,.nz-ring{transition:none}.nz-cue.live,.nz-walker.moving .nz-fig{animation:none}}
-@media (max-width:640px){.nz-btn-t{display:none}}
+/* text labels stay visible on phones: emoji alone can render blank */
 @media (max-height:699px){.lw-toast{padding:5px 10px;font-size:13px}.nz-hint p{font-size:13px}}
 body.lw-modal-open .lw-toasts{display:none}
