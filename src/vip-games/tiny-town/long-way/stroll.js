@@ -738,7 +738,9 @@ var LongWayStrollApi = (function () {
     var st = S.step, sav = null;
     if (S.savour) {
       var m = momc().byId[S.savour.id];
-      sav = { id: S.savour.id, got: S.savour.got, need: S.savour.need, sense: m && m.sense, place: m && m.place };
+      sav = { id: S.savour.id, got: S.savour.got, need: S.savour.need, sense: m && m.sense, place: m && m.place,
+        // Q2: does this savour keep the chain (started inside the gap, with a new sense)?
+        chain: S.lastCatchT != null && S.savour.startT - S.lastCatchT <= COMBO_GAP && !!m && S.lastSense !== m.sense };
     }
     var moving = !!st;
     var wantsMove = !!(st || (S.path && S.path.length) || S.dir);
