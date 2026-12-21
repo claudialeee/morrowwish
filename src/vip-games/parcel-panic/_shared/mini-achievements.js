@@ -104,7 +104,7 @@ function requirement(b){
  case 'holds':return trackMode()?tr('单局用暂存支线 '+b.goal+' 次','Park '+b.goal+' parcels on the siding in one run'):tr('单局用暂存架 '+b.goal+' 次','Use the shelf '+b.goal+' times in one run');
  case 'express':return tr('单局送出 '+b.goal+' 件加急件','Deliver '+b.goal+' express parcels in one run');
  case 'mystery':return tr('单局送对 '+b.goal+' 个盲盒','Deliver '+b.goal+' mystery boxes in one run');
- case 'daysTotal':return tr('累计干完 '+b.goal+' 天（已完成 '+Math.floor(v)+' 天）','Finish '+b.goal+' days in total ('+Math.floor(v)+' so far)');
+ case 'daysTotal':return tr('在 '+b.goal+' 个不同日期各干完一天（已有 '+Math.floor(v)+' 个日期）','Finish a day on '+b.goal+' different dates ('+Math.floor(v)+' so far)');
  case 'sortedTotal':return tr('累计分拣 '+b.goal+' 件（已分拣 '+Math.floor(v)+' 件）','Sort '+b.goal+' parcels in total ('+Math.floor(v)+' so far)');
  case 'stars3Days':return tr('在 '+b.goal+' 个不同日期拿到三星（已有 '+Math.floor(v)+' 个日期）','Get three stars on '+b.goal+' different dates ('+Math.floor(v)+' so far)');
  case 'overtime':return tr('单局加班分拣 '+b.goal+' 件','Sort '+b.goal+' parcels in overtime');
