@@ -23,7 +23,10 @@ var LongWayStrollApi = (function () {
   var SAVOUR_MUL = 1, SAVOUR_PAD = 55; // stay + 55 gives about 6.3 a day; a 40-min stay rings for 95 min (32 s, or 5 s gazing)
   var COMBO_GAP = 120, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
   var CUE_LEAD = 60, CUE_LEAD_Y = 120, CUE_FADE = 0.2, CUE_MIN = 0.2, CUE_Y_BOOST = 0.2;
-  var SEEN_R = 5, SIGHT_R = 7;
+  // A cue counts as seen-but-skipped only if you came within SEEN_R tiles while it was live; tomorrow keeps the nearest TOMORROW_MAX.
+  var SEEN_R = 2, SIGHT_R = 7, TOMORROW_MAX = 3;
+  // The lantern bonus needs a real day out: walk in through the door while the lanterns are lit, with LANTERN_MIN_SAVOURS savoured.
+  var LANTERN_MIN_SAVOURS = 2;
   var INVITE_STAY = 20, DAY_POSTCARD_MIN = 5;
   var ZONE_BY_DAY = { hills: 6, river: 9 }; // dayIndex 6 = day 7, dayIndex 9 = day 10
   var EVENT_CAP = 40, JOURNAL_CAP = 400;
@@ -455,17 +458,17 @@ var LongWayStrollApi = (function () {
   function clockEvents(S, P, out) {
     if (!S.sunsetFired && S.t >= S.ctx.sunset) {
       S.sunsetFired = true; emit(S, out, { kind: 'sunset' });
-      if (isHome(S) && !S.ended) arriveHome(S, P, out); // already home when the lanterns come on
+      if (isHome(S) && !S.ended) arriveHome(S, P, out, false); // already home when the lanterns come on: the day ends, no bonus
     }
     if (!S.outFired && S.t >= S.ctx.sunset + LANTERN_MIN) { S.outFired = true; emit(S, out, { kind: 'lanternsOut' }); }
     if (!S.ended && S.t >= endLimit(S, P)) finish(S, 'late', out);
   }
-  function arriveHome(S, P, out) {
+  function arriveHome(S, P, out, walkedIn) {
     if (S.t < NOON) return;
     var lit = lanternsLit(S);
     S.homeAt = S.t;
     emit(S, out, { kind: 'home', lantern: lit });
-    if (lit && !S.lanternHome) { S.lanternHome = true; S.points += LANTERN_BONUS; }
+    if (lit && walkedIn !== false && !S.lanternHome && S.caught.length >= LANTERN_MIN_SAVOURS) { S.lanternHome = true; S.points += LANTERN_BONUS; }
     if (S.t >= S.ctx.sunset) finish(S, 'home', out);
   }
   // Advance the clock by dm minutes while standing still.
@@ -518,14 +521,14 @@ var LongWayStrollApi = (function () {
     P.fog = MP().reveal(mapc().map, P.fog, st.x, st.y, 1);
     emit(S, out, { kind: 'step', x: st.x, y: st.y });
     var h = mapc().home;
-    if (st.x === h.x && st.y === h.y) arriveHome(S, P, out);
+    if (st.x === h.x && st.y === h.y) arriveHome(S, P, out, true);
   }
   function cueScan(S, P, out) {
     var list = cues(S, P);
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       if (!S.shown[c.id] && c.dist <= SIGHT_R) { S.shown[c.id] = true; emit(S, out, { kind: 'cueNew', id: c.id, sense: c.sense, place: c.place, yesterday: c.yesterday }); }
-      if (!S.seen[c.id] && c.phase !== 'coming' && c.dist <= SEEN_R) S.seen[c.id] = true;
+      if (c.phase !== 'coming' && c.dist <= SEEN_R && (!S.seen[c.id] || S.seen[c.id] > c.dist + 1)) S.seen[c.id] = c.dist + 1; // closest approach + 1
     }
   }
 
@@ -631,7 +634,8 @@ var LongWayStrollApi = (function () {
     norm(P);
     var out = [];
     if (!S.ended) finish(S, isHome(S) ? 'home' : 'late', out);
-    var tomorrow = Object.keys(S.seen).filter(function (id) { return S.seen[id] && !has(S.caught, id); }).sort();
+    var tomorrow = Object.keys(S.seen).filter(function (id) { return S.seen[id] && !has(S.caught, id); })
+      .sort(function (a, b) { return (S.seen[a] - S.seen[b]) || (a < b ? -1 : a > b ? 1 : 0); }).slice(0, TOMORROW_MAX).sort();
     var senses = {};
     S.caught.forEach(function (id) { var m = momc().byId[id]; if (m) senses[m.sense] = (senses[m.sense] || 0) + 1; });
     var home = isHome(S), postcard = null;
@@ -694,7 +698,7 @@ var LongWayStrollApi = (function () {
   return {
     REAL_MS_PER_MIN: REAL_MS_PER_MIN, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
     SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, INVITE_STAY: INVITE_STAY,
-    SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
+    SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
     newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick,
     cues: cues, trail: trail, endDay: endDay, openZones: openZones, fmt: fmt,
     placeAt: placeAt, isHome: isHome, canEnd: canEnd, view: view,

@@ -70,7 +70,7 @@ const T={
   hintClose:{en:'Hide tip',zh:'收起提示'},
   // invite
   inviteTitle:{en:'An invitation',zh:'一份邀请'},inviteYes:{en:'I’ll try',zh:'我去看看'},inviteNo:{en:'Maybe not',zh:'再说吧'},
-  inviteWhen:{en:'{p} · {a}–{b}',zh:'{p} · {a}–{b}'},inviteChip:{en:'Invitation',zh:'邀请'},inviteDoneChip:{en:'Invitation done',zh:'邀请完成'},
+  inviteWhen:{en:'{p} · {w}',zh:'{p} · {w}'},pod0:{en:'at dawn',zh:'天刚亮'},pod1:{en:'in the morning',zh:'上午'},pod2:{en:'around midday',zh:'中午前后'},pod3:{en:'in the afternoon',zh:'下午'},pod4:{en:'towards evening',zh:'傍晚'},pod5:{en:'after dark',zh:'天黑以后'},inviteChip:{en:'Invitation',zh:'邀请'},inviteDoneChip:{en:'Invitation done',zh:'邀请完成'},
   inviteNote:{en:'Going is optional. Stand there for a while in that time.',zh:'去不去都行。那段时间在那儿待一会儿就好。'},
   inviteGoal:{en:'Be there and stay a little.',zh:'到那里待一会儿。'},
   rw_zone:{en:'Opens {z}',zh:'开放：{z}'},rw_gear:{en:'Gives {g}',zh:'送你：{g}'},rw_postcard:{en:'A postcard',zh:'一张明信片'},rw_favour:{en:'A favour',zh:'一个人情'},rw_reveal:{en:'Shows you a hidden way',zh:'带你发现一条隐藏的路'},rw_secret:{en:'Shares a secret moment',zh:'分享一个秘密时刻'},
@@ -115,6 +115,8 @@ const GEAR=arr(W.gear),PEOPLE=arr(W.people);
 const gearById=id=>GEAR.find(g=>g.id===id)||null;
 const personById=id=>PEOPLE.find(p=>p.id===id)||null;
 const placeById=id=>map.places&&map.places[id]||null;
+// An invitation names a time of day, never a clock window (no timetables).
+const partOfDay=m=>m<420?0:m<690?1:m<810?2:m<1020?3:m<1200?4:5;
 const tileAt=(x,y)=>x>=0&&y>=0&&x<map.w&&y<map.h?map.tiles[y*map.w+x]:null;
 const zoneById=id=>arr(map.zones).find(z=>z.id===id)||null;
 const favourById=id=>W.favours&&W.favours[id]||null;
@@ -368,7 +370,7 @@ function hudHTML(){
     '<span class="nz-day">'+esc(fmt('day',{d:di+1})+' · '+wdName(c.weekday!=null?c.weekday:di%7))+'</span>'+
     '<span class="nz-wx" title="'+esc(t('wn_'+c.weather))+'">'+esc(T['w_'+c.weather]?t('w_'+c.weather):'')+'<span class="nz-wxn"> '+esc(T['wn_'+c.weather]?t('wn_'+c.weather):'')+'</span></span>'+
     '<span class="nz-pts">★ 0</span><span class="nz-combo"></span></div>'+
-    '<span class="nz-hud-btns">'+(inv?'<button type="button" class="lw-btn nz-inv" data-act="invite" aria-label="'+esc(t('inviteChip'))+'"><span>💬</span><span class="nz-inv-t">'+esc(tr((personById(inv.person)||{}).name).split(/,| the | at |，/)[0]+' '+hm(inv.from)+'–'+hm(inv.to))+'</span><span class="nz-inv-s">'+esc(t('inviteChip'))+'</span></button>':'')+
+    '<span class="nz-hud-btns">'+(inv?'<button type="button" class="lw-btn nz-inv" data-act="invite" aria-label="'+esc(t('inviteChip'))+'"><span>💬</span><span class="nz-inv-t">'+esc(tr((personById(inv.person)||{}).name).split(/,| the | at |，/)[0]+' · '+tr((placeById(inv.place)||{}).name||''))+'</span><span class="nz-inv-s">'+esc(t('inviteChip'))+'</span></button>':'')+
     '<button type="button" class="lw-btn" data-act="journal" aria-label="'+esc(t('journalLabel'))+'">'+esc(t('journal'))+'<span class="nz-btn-t"> '+esc(t('journalLabel'))+'</span></button>'+
     '<button type="button" class="lw-btn" data-act="menu" aria-label="'+esc(t('menuLabel'))+'">'+esc(t('menu'))+'</button></span></section>';
 }
@@ -577,7 +579,7 @@ function inviteHTML(){
   return '<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'💬')+'</div><div>'+
     '<p class="lw-eyebrow">'+esc(t('inviteTitle'))+'</p><h2>'+esc(tr(pe.name)||'')+'</h2>'+
     '<p class="nz-inv-text">'+esc(stripName(tr(inv.text),tr(pe.name)))+'</p>'+
-    '<p class="nz-inv-when"><b>'+esc(fmt('inviteWhen',{p:(pl.icon||'')+' '+tr(pl.name),a:hm(inv.from),b:hm(inv.to)}))+'</b>'+(rw?' · '+esc(rw):'')+'</p>'+
+    '<p class="nz-inv-when"><b>'+esc(fmt('inviteWhen',{p:(pl.icon||'')+' '+tr(pl.name),w:t('pod'+partOfDay((inv.from+inv.to)/2))}))+'</b>'+(rw?' · '+esc(rw):'')+'</p>'+
     '<p class="lw-muted">'+esc(S.inviteDone?t('inviteDoneChip')+' ✓':t('inviteNote'))+'</p></div></div>'+
     '<div class="lw-row end">'+btn('closeModal',t('inviteNo'))+btn('closeModal',t('inviteYes'),'primary')+'</div>';
 }
