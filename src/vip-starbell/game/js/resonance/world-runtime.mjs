@@ -451,9 +451,7 @@ function install(){
   if(v.current?.id==="finale:B-03"&&v.cursor===v.current.lines.length&&v.objective.includes("mechanism:muling-unlock"))actions.append(primary(B(tr("协助暮铃打开最后一道锁","Help Luna release the last lock"),()=>go(explorer.layout.paths.at(-1),openFinaleLatch))));
  }
  if(w.location==="starfall"||w.location==="finale"){
-  if(v.objective.length&&v.objective.every(op=>op.startsWith("cinematic:"))){const label=v.current?.id==="starfall:F-02"?tr("回想当年的抉择","Remember the choice"):tr("观看剧情","Watch the story scene"),watch=()=>go(explorer.layout.paths.at(-1),()=>window.CatBondChapterCinematics.play(v.current.id));actions.append(primary(B(label,watch)));
-   // R12: on phones the action list sits behind the Menu, so the story scene (F-02/F-05) also gets a 44px text button under the quest line.
-   const now=B(label,watch);now.classList.add("rw-cinematic-now");now.dataset.cinematicNow=v.current?.id||"";objective.append(now);}
+  if(v.objective.length&&v.objective.every(op=>op.startsWith("cinematic:")))actions.append(primary(B(v.current?.id==="starfall:F-02"?tr("回想当年的抉择","Remember the choice"):tr("观看剧情","Watch the story scene"),()=>go(explorer.layout.paths.at(-1),()=>window.CatBondChapterCinematics.play(v.current.id)))));
  }
  for(const memory of availableMemories(w.location))actions.append(B(memory.name,()=>visitDuoMemory(memory)));
  // Optional clue, not a main quest or a global map marker. The same walk/proof
