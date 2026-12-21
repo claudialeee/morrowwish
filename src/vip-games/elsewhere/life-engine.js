@@ -12,7 +12,7 @@ const UI={
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这一夜","Live this night again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
  locked:["未解锁","Locked"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
-let life=null,s=null,root=null,opts={},timer=0,saveData=null;
+let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null;
 const lang=()=>opts.lang?.()==="zh"?"zh":"en";
 const T=v=>typeof v==="function"?T(v(s)):Array.isArray(v)?v[lang()==="zh"?0:1]:v;
 const U=(k,o={})=>T(UI[k]).replace(/%(\w)/g,(m,x)=>x in o?o[x]:m);
@@ -112,16 +112,18 @@ function titleHtml(){
   (run?btn("resume",U("resume"),"big-btn")+btn("start",U("restart"),"lf-quiet"):btn("start",U("start"),"big-btn"))+'</div></div>'}
 let view="title";
 function render(){
- if(!root||!life)return;clearTimeout(timer);
+ if(!root||!life)return;clearTimeout(timer);watch?.disconnect();
  const notesOpen=!!root.querySelector(".lf-notes[open]");
  root.innerHTML=view==="title"?titleHtml():scene().kind==="end"?endHtml():sceneHtml();
  if(notesOpen)root.querySelector(".lf-notes")?.setAttribute("open","");
  const fade=root.querySelector(".lf-res")||root.querySelector(".lf-body");if(fade){fade.classList.add("is-pre");requestAnimationFrame(()=>requestAnimationFrame(()=>fade.classList.remove("is-pre")))}
  const sc=view==="play"&&scene();
  if(sc&&sc.timer&&sc.choices&&!s.res){
-  const bar=root.querySelector("[data-lf-bar]");
-  if(bar){bar.style.transitionDuration=sc.timer+"s";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.width="0%"}))}
-  timer=setTimeout(()=>{if(s&&scene()===sc&&!s.res){pick(sc.timeout??-1);render()}},sc.timer*1000);
+  // The clock starts only once the choices are on screen, so small phones get the same time to decide as desktops.
+  const bar=root.querySelector("[data-lf-bar]"),at=s.at;
+  const go=()=>{if(!s||s.at!==at||s.res)return;if(bar){bar.style.transitionDuration=sc.timer+"s";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.width="0%"}))}
+   clearTimeout(timer);timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1);render()}},sc.timer*1000)};
+  if(bar&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(bar)}else go();
  }
  if(sc&&sc.kind==="jump"&&s.jumped){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
 }
@@ -145,7 +147,7 @@ function open(id,el,o={}){
  s=saveData.run&&life.scenes[saveData.run.at]?saveData.run:null;view="title";
  if(!wired){wired=true;document.addEventListener("click",onClick)}
  render();return true}
-function close(){clearTimeout(timer);root=null}
+function close(){clearTimeout(timer);watch?.disconnect();root=null}
 window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,
  _:{use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},
   get s(){return s},scene,choicesOf:()=>choicesOf(scene()),pick,look,next,visit,jump,lookLeft,get save(){return saveData}}};

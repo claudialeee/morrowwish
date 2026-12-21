@@ -31,6 +31,7 @@ const CLUES={
   say:L("玛戈的传感器，几个小时前就听见了。","Margot's sensors heard it hours ago.")},
  b1:{t:L("「老样子」","“The usual”"),d:L("贝尔太太，82 岁，前宇航员。预订备注：「老样子。」这家酒店今天才开业。","Mrs. Bell, 82, retired astronaut. Booking note: “The usual.” The hotel opens today."),bell:true},
  b2:{t:L("墙上的老照片","An old photo"),d:L("年轻的玛戈和另一位女宇航员。背面写着：「贝尔和我，第一次登月。」","Young Margot with another astronaut. On the back: “Bell and me, first landing.”"),bell:true},
+ b4:{t:L("墙上的暗板","The hidden panel"),d:L("贝尔太太径直按开一块暗板：百叶窗的手动开关藏在后面。连海尔都得找一会儿。","Mrs. Bell presses a blank panel and the hidden shutter switch slides out. Even Hale has to hunt for it."),bell:true},
  b3:{t:L("「泰迪」","“Teddy”"),d:L("贝尔太太一下飞船就叫海尔「泰迪」。海尔脸红了。","Mrs. Bell steps off the shuttle and calls Hale “Teddy”. Hale blushes."),bell:true}
 };
 const WEAK=[["crane",L("所以真有灰尘。谁能预料？我又不是天文学家。","So there was dust. Who could have known? I'm not an astronomer.")]];
@@ -126,8 +127,8 @@ const SCENES={
    .concat(s.f.lobby?[[N,L("你发现克兰已经跟每位客人说过了：晚宴在地球穹顶，香槟他请。","You find Crane has told every guest already: the gala is in the Earth Dome, and the champagne is on him.")]]:
     [["crane",L("晚宴放在地球穹顶吧？香槟我请。","The gala's in the Earth Dome, surely? Champagne's on me.")]]),
   next:"gala"},
- gala:{place:"lobby",time:"20:15",act:3,
-  lines:s=>[["juno",L("我是舞台总监朱诺。晚宴放哪？九点开席，我得现在布置。","Juno, stage director. Where's the gala? Dinner at nine. I need to set up now.")]]
+ gala:{place:"lobby",time:"20:15",act:3,clue:"b4",
+  lines:s=>[[N,L("贝尔太太经过大堂，顺手按开墙上一块暗板，看了一眼里面的开关，又合上了。","Passing through the lobby, Mrs. Bell presses a blank wall panel, glances at the switch behind it, and closes it again.")],["juno",L("我是舞台总监朱诺。晚宴放哪？九点开席，我得现在布置。","Juno, stage director. Where's the gala? Dinner at nine. I need to set up now.")]]
    .concat(s.f.override?[[N,L("控制台上，那行红字还亮着：安全锁已越过。","On the console, the red line still glows: SAFETY OVERRIDE.")]]:[]),
   choices:[
    {t:s=>s.f.lobby?L("就按克兰说的，地球穹顶","As Crane said: the Earth Dome"):L("地球穹顶——客人就是为它来的","The Earth Dome—it's what they came for"),do:s=>{s.f.venue="dome"},
@@ -183,7 +184,8 @@ const SCENES={
   next:"end"},
  end:{place:"ballroom",time:"23:00",act:4,kind:"end"}
 };
-const bellReady=s=>!s.f.incident&&["b1","b2","b3"].filter(c=>has(s,c)).length>=2;
+// Two Bell setups reach every player (the shuttle and the lobby panel); the third must be found on the screen or in the office.
+const bellReady=s=>!s.f.incident&&["b1","b2","b3","b4"].filter(c=>has(s,c)).length>=3;
 // After choosing a venue, 21:00 depends on that choice and on whether the key still holds the shutters open.
 SCENES.gala.next=s=>s.f.venue==="dome"&&s.f.override?"crack":"nine";
 

@@ -59,6 +59,8 @@ const seenScenes=new Set(),seenEnd={},routes=new Set();
 for(let n=0;n<20000;n++){
   const s=play(rand);seenEnd[s.ending]=(seenEnd[s.ending]||0)+1;if(s.secret)seenEnd.bell=(seenEnd.bell||0)+1;
   routes.add(s.picks.join('-'));
+  if(!s.clues.includes('b3')||!s.clues.includes('b4'))fail('every path must show two Mrs. Bell setups before the reveal');
+  if(s.secret&&['b1','b2'].every(c=>!s.clues.includes(c)))fail('the Bell reveal needs one clue the player found');
 }
 // Track scenes reached through the picks log: replay a handful of scripted runs and record every scene visited.
 const ids=Object.keys(LIFE.scenes);
