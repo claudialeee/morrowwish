@@ -1823,3 +1823,19 @@ html body .single-screen-game #heistStatus .pi-sus-meter[data-level=guard]{color
 html body .single-screen-game .guard-status[data-mode=guard]{color:#bd5764}
 html body .single-screen-game .guard-status[data-mode=guard] .guard-dot{background:#e66a79}
 /* ==== end suspicion ==== */
+/* ==== VIP module: nine lives ==== */
+/* Nine Lives Night entry (rooms tab) and run result card. Colours reuse the existing card and button palette. */
+.single-screen-game .progress .nl-line{flex:0 0 100%;margin:0;color:#8d7383;font:700 11px/1.35 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+.single-screen-game .progress .nl-status{color:#6f496b}
+.single-screen-game .progress .level-btn.nl-start,html.pi-touch:not(.cg-play):not(.cg-embedded) .single-screen-game #gameMenu .progress .level-btn.nl-start{width:auto!important;min-width:44px;min-height:44px;height:auto!important;padding:6px 12px!important;background:#f2e7f5;color:#766283;border-color:#e2d5e8;line-height:1.2;text-align:center}
+.single-screen-game .progress .level-btn.nl-start[aria-current=true]{background:#f38a9b;color:#fff;border-color:#f38a9b}
+#overlay .nl-panel[hidden]{display:none}
+#overlay .nl-pick,#overlay .nl-owned{margin:6px 0;color:#8d7383;font-size:12px;font-weight:800;line-height:1.35}
+#overlay .nl-treats{display:grid;gap:8px;margin:6px 0 4px}
+#overlay .button.nl-treat{display:grid;gap:2px;width:100%;min-height:44px;text-align:left;padding:9px 12px}
+#overlay .button.nl-treat strong{font-size:14px;color:#6f496b}
+#overlay .button.nl-treat span{font-size:12px;font-weight:700;line-height:1.3}
+#overlay.nl-run #resultVerdict,#overlay.nl-run #resultStarGuide,#overlay.nl-run #resultUnlocks,#overlay.nl-run #resultNextGoal,#overlay.nl-run #catUnlocks,#overlay.nl-run #shareResult{display:none!important}
+#overlay.nl-sum #resultBreakdown,#overlay.nl-sum #resultScore{display:none!important}
+#overlay.nl-run .result-actions .button{min-height:44px}
+/* ==== end nine lives ==== */

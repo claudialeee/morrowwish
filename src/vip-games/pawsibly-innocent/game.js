@@ -1072,6 +1072,7 @@ const id=daily?"daily-"+today:"room-"+stage;const old=save.best[id]||{stars:0,sc
   if(s.index===15){let all=true;for(let i=8;i<16;i++)if(!Number.isFinite(save.alibi[i]))all=false;if(all){const e=ENDINGS.find(x=>alibiTotal()<=x.max);s.ending=e.id;s.newEnding=!save.endings[e.id];save.endings[e.id]=true}}}
  if(daily)save.stats.dailyWins=(Number(save.stats.dailyWins)||0)+1;
  if(!s.everSpotted)save.stats.ghostWins=(Number(save.stats.ghostWins)||0)+1;
+ VIPT.run?.guard?.(); // nine lives: a run room keeps normal unlocks, stars, souvenirs and Day 2 clues/endings unchanged
  s.newCats=fur.map((f,i)=>i>0&&starsBefore<f[3]&&allStars()>=f[3]?i:-1).filter(i=>i>=0);
  saveGame();for(const i of s.newCats)metric("cat_skin_unlocked",{cat:i,stars:allStars()});checkBadges();
  metric("cat_level_won",{level:daily?9:stage+1,score:s.score});}
@@ -1786,7 +1787,198 @@ VIPT.suspicion={...SUS,
 // ----
 // ----
 /* ==== VIP module: nine lives night (九条命之夜) — owner: run-mode builder ==== */
-
+// Nine Lives Night: a chain of rooms (ROOMS 1-15, never the tutorial) sharing one pool of 9 lives, with a treat draft
+// after every cleared room. Run rooms are sandboxed: unlocks, stars, souvenirs, Day 2 clues/endings and save.last stay as they were.
+{
+const NL_TEXT={
+ title:{en:"Nine Lives Night",zh:"九条命之夜"},
+ line:{en:"Raid room after room until your nine lives run out",zh:"一晚连闯多间屋子，9 条命用完为止"},
+ locked:{en:"🔒 Clear Room 3 to unlock",zh:"🔒 通关第 3 关后解锁"},
+ start:{en:"Start the night ♥×9",zh:"开始今晚 ♥×9"},
+ resume:{en:"Back to the night",zh:"回到今晚"},
+ running:{en:"Tonight: Room {n} · ♥×{h}. Picking a room below ends the night.",zh:"今晚：第{n}间 · ♥×{h}。选下面的房间会结束今晚。"},
+ best:{en:"Best night: {f} fish · {r} rooms · clean streak {k}",zh:"最佳纪录：{f} 条鱼 · {r} 间屋子 · 无伤连闯 {k} 间"},
+ hud:{en:"Nine Lives · Room {n} · ♥×{h}",zh:"九条命之夜 · 第{n}间 · ♥×{h}"},
+ clearedTitle:{en:"Room cleared! Pick a treat",zh:"成功开溜！挑一份小零食"},
+ clearedDesc:{en:"♥×{h} left · {f} fish tonight. Treats last all night and stack.",zh:"还剩 ♥×{h} · 今晚已偷 {f} 条鱼。小零食整晚有效，可以叠加。"},
+ lostTitle:{en:"Caught! The night goes on",zh:"被抓了！今晚还没结束"},
+ lostDesc:{en:"That room cost {c} lives. ♥×{h} left in the pool. Totally innocent, of course.",zh:"这间屋子丢了 {c} 条命，还剩 ♥×{h}。当然，小猫绝对无辜。"},
+ overTitle:{en:"Nine lives spent!",zh:"九条命用完啦！"},
+ cashTitle:{en:"Cashed out! What a night",zh:"见好就收！好一个夜晚"},
+ sumDesc:{en:"The owner still has no idea who did it.",zh:"主人到现在都不知道是谁干的。"},
+ newRecord:{en:"New record!",zh:"新纪录！"},
+ wasBest:{en:"(was {f} fish)",zh:"（之前 {f} 条鱼）"},
+ vsBest:{en:"Best: {f} fish · {r} rooms",zh:"最佳：{f} 条鱼 · {r} 间屋子"},
+ sRooms:{en:"Rooms cleared",zh:"闯过房间"},
+ sPlayed:{en:"Rooms raided",zh:"闯入房间"},
+ sFish:{en:"Fish",zh:"小鱼"},
+ sLives:{en:"Lives left",zh:"剩余命数"},
+ sStreak:{en:"Clean streak",zh:"无伤连闯"},
+ sBest:{en:"Best night",zh:"最佳纪录"},
+ pick:{en:"Pick one treat for the rest of the night:",zh:"选一份小零食，今晚剩下的屋子都有效："},
+ owned:{en:"Tonight's treats: {l}",zh:"今晚的小零食：{l}"},
+ nextRoom:{en:"Next room →",zh:"下一间 →"},
+ cashOut:{en:"Cash out",zh:"见好就收"},
+ newNight:{en:"New night →",zh:"再来一晚 →"},
+ backRooms:{en:"Back to rooms",zh:"回到关卡"}
+};
+const NL_TREATS=[
+ {id:"yarn",glyph:"🧶",en:"Extra yarn",zh:"多一团毛线",enDesc:"+1 yarn ball at the start of every room",zhDesc:"之后每间屋子开局多 1 个毛线球"},
+ {id:"sight",glyph:"🌫️",en:"Smudged glasses",zh:"眼镜糊了",enDesc:"The owner sees 1 tile less",zhDesc:"主人的视野少 1 格"},
+ {id:"pounce",glyph:"💨",en:"Springy paws",zh:"弹簧猫爪",enDesc:"Start every room with an extra pounce",zhDesc:"之后每间开局多 1 次跳扑"},
+ {id:"life",glyph:"♥",en:"Spare life",zh:"备用猫命",enDesc:"+1 life back into the pool (max 9)",zhDesc:"命池 +1（最多 9 条）"},
+ {id:"snack",glyph:"🍣",en:"Snack time",zh:"加餐时间",enDesc:"Every fish is worth +50% score",zhDesc:"每条小鱼得分 +50%"},
+ {id:"nap",glyph:"🌙",en:"Catnap owner",zh:"主人打盹",enDesc:"The owner starts every room asleep for 3 turns",zhDesc:"之后每间开局主人先睡 3 回合"},
+ // Offered only when the tricks module exposes VIPT.tricks.recharge(index).
+ {id:"trick",glyph:"🎭",en:"Trick refill",zh:"把戏回满",enDesc:"Your first trick recharges on every fish",zhDesc:"每偷到一条鱼，第一个把戏回满",need:()=>typeof VIPT.tricks?.recharge==="function"}
+];
+let run=null,sum=null,launching=false,panel=null;
+const nlT=(k,v={})=>String(NL_TEXT[k]?.[lang==="zh"?"zh":"en"]||"").replace(/\{(\w)\}/g,(_,x)=>String(v[x]??""));
+const nlName=t=>t.glyph+" "+t[lang==="zh"?"zh":"en"];
+const nlUnlocked=()=>Number(save.unlocked)>=3;
+const nlTreats=()=>NL_TREATS.filter(t=>!t.need||t.need());
+function nlRec(){if(!save.vip||typeof save.vip!=="object")save.vip={};const r=save.vip.run;if(!r||typeof r!=="object")save.vip.run={nights:0,best:null,bestStreak:0};return save.vip.run}
+function nlShuffle(r,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// Difficulty ramps: three Day 1 rooms, then the other Day 1 rooms mixed with the first Day 2 rooms, then the hardest Day 2 rooms.
+function nlOrder(r){const d1=nlShuffle(r,[1,2,3,4,5,6,7]);return [...d1.slice(0,3),...nlShuffle(r,[...d1.slice(3),8,9,10,11]),...nlShuffle(r,[12,13,14,15])]}
+function nlRoomAt(i){while(run.order.length<=i){const a=nlShuffle(run.orng,Array.from({length:15},(_,k)=>k+1));if(a[0]===run.order[run.order.length-1])a.push(a.shift());run.order.push(...a)}return run.order[i]}
+function nlLaunch(){run.phase="room";run.settled=false;run.offer=[];launching=true;try{init(nlRoomAt(run.at),false)}finally{launching=false}}
+function nlStart(seed){
+ if(!nlUnlocked())return false;
+ seed=Number.isFinite(seed)?seed|0:(Date.now()^Math.floor(Math.random()*2147483647))|0;
+ run={seed,orng:rnd(seed),trng:rnd(seed^0x5bd1e995),order:[],at:0,room:1,pool:9,fish:0,cleared:0,streak:0,bestStreak:0,treats:{},picks:[],offer:[],phase:"room",settled:false,lastCost:0,
+  hadLast:Object.prototype.hasOwnProperty.call(save,"last"),lastBefore:save.last};
+ run.order=nlOrder(run.orng);sum=null;nlLaunch();return true;
+}
+function nlDraw(){const pool=nlTreats().filter(t=>!(t.id==="life"&&run.pool>=9)).map(t=>t.id);return nlShuffle(run.trng,pool).slice(0,3)}
+function nlEnd(cashed){
+ const r=run,rec=nlRec(),prev=rec.best&&typeof rec.best==="object"?{...rec.best}:null;
+ const better=r.fish>0&&(!prev||r.fish>Number(prev.fish)||(r.fish===Number(prev.fish)&&r.cleared>Number(prev.rooms)));
+ rec.nights=(Number(rec.nights)||0)+1;if(better)rec.best={fish:r.fish,rooms:r.cleared,lives:r.pool,date:today};
+ rec.bestStreak=Math.max(Number(rec.bestStreak)||0,r.bestStreak);rec.last={fish:r.fish,rooms:r.cleared,lives:r.pool,date:today};saveGame();
+ sum={rooms:r.cleared,played:r.room,fish:r.fish,lives:r.pool,streak:r.bestStreak,newRecord:better,prev,best:rec.best?{...rec.best}:null,cashedOut:!!cashed,treats:{...r.treats}};
+ run=null;
+}
+// Called by finish() before the room is scored: the pool pays for this room's captures.
+function nlSettle(win){
+ const c=Math.max(0,Number(s.caughtCount)||0);run.pool=Math.max(0,run.pool-c);run.settled=true;run.lastCost=c;
+ if(win){run.cleared++;run.fish+=Number(s.got)||0;run.streak=c===0?run.streak+1:0;run.bestStreak=Math.max(run.bestStreak,run.streak);run.phase="draft";run.offer=nlDraw()}
+ else{run.streak=0;if(run.pool>0)run.phase="lost";else nlEnd(false)}
+}
+function nlNext(){if(!run)return false;run.at++;run.room++;nlLaunch();return true}
+function nlPick(id){
+ if(!run||run.phase!=="draft"||!run.offer.includes(id))return false;
+ if(id==="life")run.pool=Math.min(9,run.pool+1);else run.treats[id]=(run.treats[id]||0)+1;
+ run.picks.push(id);return nlNext();
+}
+function nlCashOut(){if(!run||!["draft","lost"].includes(run.phase))return false;nlEnd(true);if(s?.done)revealResults();return true}
+function nlBackToRooms(){sum=null;run=null;const last=Number.isInteger(save.last)&&save.last>=0?Math.min(save.last,save.unlocked,ROOMS.length-1):0;init(last,false)}
+function nlLives(){return run?Math.max(0,run.pool-(run.settled||!s?.vipRun?0:Number(s.caughtCount)||0)):sum?sum.lives:9}
+function nlHudText(){return nlT("hud",{n:run?run.room:sum?sum.played:1,h:nlLives()})}
+function nlHud(){if(s?.vipRun&&(run||sum)&&$("roomNum"))$("roomNum").textContent=nlHudText()}
+function nlOwned(treats){return NL_TREATS.filter(t=>treats[t.id]).map(t=>nlName(t)+(treats[t.id]>1?" ×"+treats[t.id]:"")).join(" · ")}
+function nlEntry(){
+ const rec=nlRec(),locked=!nlUnlocked(),b=rec.best;
+ return {locked,title:nlT("title"),line:nlT("line"),condition:nlT("locked"),
+  status:run?nlT("running",{n:run.room,h:nlLives()}):b?nlT("best",{f:b.fish,r:b.rooms,k:Number(rec.bestStreak)||0}):"",
+  button:locked?nlT("locked"):run?nlT("resume"):nlT("start")};
+}
+function nlEntryRender(){
+ const lv=$("levels");if(!lv)return;const m=nlEntry();
+ if(run)lv.querySelectorAll?.(".level-btn")?.forEach?.(b=>b.setAttribute("aria-current","false"));
+ const add=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;lv.appendChild(e);return e};
+ add("span","act-label nl-label",m.title);add("span","nl-line",m.line);if(m.status)add("span","nl-line nl-status",m.status);
+ const b=add("button","level-btn nl-start",m.button);b.type="button";b.disabled=m.locked;b.setAttribute("aria-current",String(!!run));
+ b.onclick=()=>{if(run){closeMenu();if(s?.vipRun&&s.done)revealResults();return}nlStart()};
+}
+function nlPanel(){
+ if(!panel){panel=document.createElement("div");panel.id="nlPanel";panel.className="nl-panel";panel.hidden=true;
+  const body=$("resultBody"),after=$("resultVerdict");if(body?.insertBefore&&after)body.insertBefore(panel,after);else body?.appendChild?.(panel)}
+ return panel;
+}
+const nlActive=()=>!!(s?.vipRun&&s.done&&(run||sum));
+function nlHeading(){return run?nlT(run.phase==="draft"?"clearedTitle":"lostTitle"):nlT(sum.cashedOut?"cashTitle":"overTitle")}
+function nlDesc(){
+ if(run)return run.phase==="draft"?nlT("clearedDesc",{h:run.pool,f:run.fish}):nlT("lostDesc",{c:run.lastCost,h:run.pool});
+ const b=sum.best,tail=sum.newRecord?nlT("newRecord")+(sum.prev?" "+nlT("wasBest",{f:sum.prev.fish}):""):b?nlT("vsBest",{f:b.fish,r:b.rooms}):"";
+ return nlT("sumDesc")+(tail?" "+tail:"");
+}
+// Run result card: the draft, the lost-room card and the night summary reuse the result overlay and its classes.
+function nlApply(){
+ const o=$("overlay"),on=nlActive(),p=nlPanel();
+ o?.classList?.toggle("nl-run",on);o?.classList?.toggle("nl-sum",on&&!run);
+ if(!on){p.hidden=true;p.innerHTML="";return}
+ $("resultTitle").textContent=nlHeading();$("resultDesc").textContent=nlDesc();$("stars").textContent="♥×"+(run?run.pool:sum.lives);
+ const retry=$("retryResult"),next=$("nextResult");$("shareResult").hidden=true;retry.hidden=false;
+ if(run){retry.textContent=nlT("cashOut");next.hidden=run.phase==="draft";next.textContent=nlT("nextRoom")}
+ else{retry.textContent=nlT("backRooms");next.hidden=false;next.textContent=nlT("newNight")}
+ p.hidden=false;p.innerHTML="";
+ const add=(parent,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;parent.appendChild(e);return e};
+ let first=null;
+ if(run&&run.phase==="draft"){
+  add(p,"p","nl-pick",nlT("pick"));const list=add(p,"div","nl-treats");
+  for(const id of run.offer){const t=NL_TREATS.find(x=>x.id===id);if(!t)continue;
+   const b=add(list,"button","button secondary nl-treat");b.type="button";add(b,"strong","",nlName(t));add(b,"span","",t[lang==="zh"?"zhDesc":"enDesc"]);
+   b.setAttribute("aria-label",t[lang==="zh"?"zh":"en"]+": "+t[lang==="zh"?"zhDesc":"enDesc"]);b.onclick=()=>nlPick(id);first=first||b}
+ }
+ if(!run){
+  const grid=add(p,"div","result-breakdown nl-summary"),best=sum.best;
+  for(const [k,v] of [["sRooms",sum.rooms],["sPlayed",sum.played],["sFish",sum.fish],["sLives",sum.lives+"/9"],["sStreak",sum.streak],["sBest",best?best.fish+" 🐟":"–"]]){
+   const cell=add(grid,"div","result-stat");add(cell,"span","",nlT(k));add(cell,"strong","",String(v))}
+  if(sum.newRecord)add(p,"p","result-verdict nl-record",nlT("newRecord"));
+ }
+ const owned=nlOwned(run?run.treats:sum.treats);if(owned)add(p,"p","nl-owned",nlT("owned",{l:owned}));
+ (first||next).focus?.({preventScroll:true});
+}
+// Snapshot of the progress a run room must not change; restored inside finish() before badges are checked and the save is written.
+function nlGuard(){
+ if(!s?.vipRun||!s.nlGuard)return;const g=JSON.parse(s.nlGuard);
+ save.unlocked=g.unlocked;save.best=g.best;save.souvenirs=g.souvenirs;save.alibi=g.alibi;save.endings=g.endings;
+ s.newCats=[];s.ending=null;s.newEnding=false;
+}
+vipOn("roomStart",()=>{
+ if(!run){sum=null;return}
+ if(!launching){run=null;sum=null;return} // any other room, the daily, the tutorial or a reset ends the night without a record
+ if(run.hadLast)save.last=run.lastBefore;else delete save.last;saveGame();
+ s.vipRun=true;s.lives=Math.min(3,run.pool);s.nlSnack=new Set();
+ const t=run.treats;
+ if(t.yarn)s.yarn+=t.yarn;
+ if(t.sight)s.vipSight=(s.vipSight||0)-t.sight;
+ if(t.pounce)s.pounce=Math.max(1,s.pounce)+t.pounce;
+ if(t.nap){s.sleepTurns+=3*t.nap;s.guardMode="sleep";s.guardTarget=null}
+ s.nlGuard=JSON.stringify({unlocked:save.unlocked,best:save.best,souvenirs:save.souvenirs,alibi:save.alibi,endings:save.endings});
+});
+vipOn("fish",p=>{
+ if(!s?.vipRun||!run)return;const k=key(p);
+ if(run.treats.snack&&!s.nlSnack.has(k)){s.nlSnack.add(k);s.score+=Math.round((save.cat===4?135:100)*.5*run.treats.snack)}
+ if(run.treats.trick&&typeof VIPT.tricks?.recharge==="function")VIPT.tricks.recharge(0);
+});
+vipOn("ui",nlHud);
+// Wrap the result and menu functions this module owns (call sites resolve these bindings at call time).
+const nlFinish=finish;
+finish=function(win){
+ const mine=!!(s&&!s.done&&s.vipRun&&run);if(mine)nlSettle(win);
+ nlFinish(win);
+ if(mine&&s.outro){s.outro=null;$("stage").classList.remove("outro-active");revealResults()} // no act-end cutscene inside a run
+};
+const nlSync=syncResultActions;syncResultActions=function(){nlSync();nlApply()};
+const nlFOT=finishOverlayTranslate;finishOverlayTranslate=function(){nlFOT();nlApply()};
+const nlTUI=translateUI;translateUI=function(){nlTUI();nlEntryRender();nlHud()};
+{const next=$("nextResult").onclick,retry=$("retryResult").onclick,room=$("retryRoomAction").onclick;
+ $("nextResult").onclick=()=>{if(s?.vipRun&&(run||sum)){if(run){if(run.phase==="lost")nlNext();return}nlStart();return}next()};
+ $("retryResult").onclick=()=>{if(s?.vipRun&&(run||sum)){if(run)nlCashOut();else nlBackToRooms();return}retry()};
+ // Retrying a run room mid-room pays for its captures so far; after the room it just reopens the result card.
+ $("retryRoomAction").onclick=()=>{if(s?.vipRun&&(run||sum)){
+  if(run&&!s.done){metric("game_retry");const c=Number(s.caughtCount)||0;run.pool=Math.max(1,run.pool-c);if(c)run.streak=0;nlLaunch();return}
+  closeMenu();if(s.done)revealResults();return}room()};}
+VIPT.run={unlocked:nlUnlocked,active:()=>!!run,start:nlStart,pick:nlPick,next:()=>run?.phase==="lost"&&nlNext(),cashOut:nlCashOut,abandon:()=>{run=null;sum=null},
+ state:()=>run?{phase:run.phase,pool:run.pool,room:run.room,index:run.order[run.at],cleared:run.cleared,fish:run.fish,streak:run.streak,bestStreak:run.bestStreak,offer:run.offer.slice(),treats:{...run.treats}}
+  :sum?{phase:sum.cashedOut?"cashed":"over",pool:sum.lives,room:sum.played,cleared:sum.rooms,fish:sum.fish,streak:sum.streak,offer:[],treats:{...sum.treats}}:null,
+ summary:()=>sum&&{...sum},record:()=>JSON.parse(JSON.stringify(nlRec())),entry:nlEntry,hud:nlHudText,strings:()=>NL_TEXT,
+ treats:()=>nlTreats().map(({need,...t})=>t),peekOrder:n=>{if(!run)return[];nlRoomAt(n-1);return run.order.slice(0,n)},
+ guard:nlGuard,
+ debug:{hurt:()=>hurt(),finish:w=>finish(w),offer:ids=>{if(run)run.offer=ids.slice()},setOrder:a=>{if(!run)return;run.order=a.slice();nlLaunch()}}};
+}
 /* ==== end nine lives ==== */
 // ----
 // ----
