@@ -106,6 +106,10 @@ if(!s.secret||said(/Well done, kid/)||!said(/Next time, trust the windows/))fail
 s=tour([1, 1, 'dock',0,1,'leave','screen',1,2,'leave', 2, 'c2','c3', 0]);
 if(!s.secret||!said(/Well done, kid/))fail('Mrs. Bell should praise an owner who trusted the windows');
 if(!JSON.stringify(LIFE.scenes.hale.lines).includes('anonymous critic'))fail('the critic must be set up before Mrs. Bell reveals it');
+// The free Moon endings live on as postcards: every one of the nine free titles that is used must be a real free title.
+{const free=fs.readFileSync('public/elsewhere/route-endings.js','utf8');const used=new Set();
+ for(const st of [{f:{venue:'ball'}},{f:{venue:'dome'}},{f:{venue:'dome',released:true}},{f:{hurt:true}},{f:{}}])for(const id of ['five','quiet','saved','reopen','mine']){const pc=LIFE.postcard(st,id);if(!free.includes(pc.t[1])||!free.includes(pc.t[0]))fail('postcard title not from the free Moon endings: '+pc.t[1]);used.add(pc.t[1])}
+ if(used.size<8)fail('postcards should reuse at least 8 of the 9 free Moon endings, got '+used.size)}
 // Charm makes the passenger list call back Crane's own words.
 core.use('moon');core.jump();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.look(0);
 if(!JSON.stringify(core.s.out_0).includes("seen enough of Earth"))fail('charm callback missing on the passenger list');

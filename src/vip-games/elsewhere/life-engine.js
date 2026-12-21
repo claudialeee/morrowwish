@@ -11,7 +11,7 @@ const UI={
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
- locked:["未解锁","Locked"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
+ locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
 let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null;
 const lang=()=>opts.lang?.()==="zh"?"zh":"en";
 const T=v=>typeof v==="function"?T(v(s)):Array.isArray(v)?v[lang()==="zh"?0:1]:v;
@@ -100,6 +100,7 @@ function endHtml(){
  const gallery=life.endings.map(x=>{const got=saveData.found.includes(x.id);return '<li class="'+(got?"is-got":"is-locked")+(x.id===s.ending?" is-now":"")+'"><b>'+(got?esc(T(x.t)):esc(U("locked")))+'</b><span>'+"★".repeat(x.stars)+'</span>'+(got?"":'<small>'+esc(T(x.hint))+'</small>')+'</li>'}).join("")+
   '<li class="'+(saveData.secret?"is-got":"is-locked")+'"><b>✦ '+(saveData.secret?esc(T(life.secret.t)):esc(U("locked")))+'</b>'+(saveData.secret?"":'<small>'+esc(T(life.secret.hint))+'</small>')+'</li>';
  return '<div class="lf lf-end">'+top(life.scenes[s.at])+artHtml(val(life.scenes[s.at].place,s))+'<div class="lf-body"><span class="kicker">'+esc(U("ending"))+'</span><h2>'+esc(T(e.t))+'</h2><p class="lf-stars" aria-label="'+e.stars+' / 5">'+"★".repeat(e.stars)+"☆".repeat(5-e.stars)+'</p>'+ep+
+  (life.postcard?(pc=>'<p class="lf-line is-clue"><b>'+esc(U("postcard"))+'</b> '+esc(T(pc.t))+' · '+esc(T(pc.d))+'</p>')(life.postcard(s,s.ending)):'')+
   (s.secret?'<p class="lf-line is-clue"><b>'+esc(U("secret"))+'</b> '+esc(T(life.secret.t))+'</p>':'')+'</div>'+
   '<div class="lf-gallery"><p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:total}))+'</p><ul>'+gallery+'</ul>'+
   '<p class="lf-meta">'+esc(U("clues",{f:s.clues.length,t:clueTotal}))+(missed.length?' '+esc(U("missed",{p:missed.join(lang()==="zh"?"、":", ")})):'')+'</p></div>'+

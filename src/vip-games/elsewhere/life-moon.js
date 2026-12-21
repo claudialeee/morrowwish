@@ -220,6 +220,16 @@ function epilogue(s,id){const out=[];
   L("你现在是矿区礼品店的经理。生意……还行。","You now manage the mine's gift shop. Business is… fine."));
  if(s.f.override&&!s.f.released&&id!=="mine")out.push(L("那把金钥匙，你再也没用它关过安全锁。","You never used the golden key on a safety lock again."));
  return out}
+// The free version's nine Moon endings live on as the morning-after postcard of the route you played.
+function postcard(s,id){const P=(zh,en,lz,le)=>({t:L(zh,en),d:L(lz,le)});
+ if(id==="five")return s.f.hurt?P("下一趟假期，要把整条银河装进相册","A Photo Album Big Enough for the Galaxy","艾拉送你一本相册，第一页是天花板上的流星。","Ella gives you an album. Page one: the shooting stars on the ceiling."):
+  P("月球观星台的第一场约会","The First Date in a Lunar Observatory","艾拉约你明天再去观星台。这次没有尘埃，只有星星。","Ella asks you back to the observatory tomorrow. No dust this time, just stars.");
+ if(id==="quiet")return s.f.venue!=="dome"?P("月球最不正经的皇家舞会","The Moon's Most Ridiculous Royal Gala","琪琪把没有窗的晚宴剪成了一支搞笑视频，播放量破了百万。","Kiki cuts the windowless gala into a comedy clip. A million views by lunch."):
+  s.f.released?P("银河巡回舞会，从月球启航","The Galaxy's Traveling Gala Begins","那道裂纹成了酒店的标志。客人说这是全宇宙最惊险的舞会。","The crack becomes the hotel's logo. Guests call it the most thrilling gala in the galaxy."):
+  P("地球是你的卧室夜灯","Earth as Your Bedroom Night-Light","百叶窗第二天早上才升起。你在套房里看了一整场地球日出。","The shutters lift next morning. You watch a whole Earthrise from your suite.");
+ if(id==="saved")return P("环形蛋糕下的终身贵宾","Lifetime Guest of the Orbital Cake","克兰续订了九号套房。厨师在他的蛋糕上插了一根小钻头。","Crane renews Suite 9. The chef puts a tiny drill on top of his cake.");
+ if(id==="reopen")return P("拥有一间永远温暖的月球海滩","A Forever-Warm Beach on the Moon","重建时，碎掉的穹顶改成了一片室内海滩。新玻璃，厚了三倍。","In the rebuild, the broken dome becomes an indoor beach. New glass, three times thicker.");
+ return P("全宇宙最轻飘飘的泡泡派对","The Floatiest Bubble Party in the Universe","礼品店卖得最好的是泡泡机。至少，客人们还在笑。","The gift shop's best seller is a bubble machine. At least the guests are still laughing.")}
 // Shown after every ending, so a player who never caught Crane still learns the truth, and sees which clues pointed to it.
 const TRUTH=[
  [L("一股彗星尘埃流，九点整扫过酒店。玻璃穹顶会裂，岩层下的宴会厅不会。","A comet-dust swarm crossed the hotel at nine. The glass dome could crack; the ballroom under the rock could not."),"c7"],
@@ -231,7 +241,7 @@ const TRUTH=[
  [L("「如果窗户关上了，相信它们。」玛戈说的就是字面意思。","“If the windows close, trust them.” Margot meant it literally."),"c1"]];
 window.ELSEWHERE_LIVES=window.ELSEWHERE_LIVES||{};
 window.ELSEWHERE_LIVES.moon={id:"moon",start:"wake",title:L("你是月球第一家五星级酒店的主人。今晚开业。","You own the Moon's first five-star hotel. It opens tonight."),
- kicker:L("平行人生 · 第一段","PARALLEL LIFE · ONE"),ui:{back:L("回大堂 →","Back to the lobby →"),onward:L("穿梭机到了 →","The shuttle is here →"),again:L("再过一次这一夜","Live this night again")},people:PEOPLE,clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,truth:TRUTH,ending,epilogue,
+ kicker:L("平行人生 · 第一段","PARALLEL LIFE · ONE"),ui:{back:L("回大堂 →","Back to the lobby →"),onward:L("穿梭机到了 →","The shuttle is here →"),again:L("再过一次这一夜","Live this night again")},people:PEOPLE,clues:CLUES,scenes:SCENES,endings:ENDINGS,secret:SECRET,truth:TRUTH,postcard,ending,epilogue,
  places:{dock:L("码头","the dock"),screen:L("大堂屏幕","the lobby screen"),office:L("玛戈的办公室","Margot's office")},
  art:{suite:"moon-suite",dome:"moon-dome",domeShut:"moon-dome-shut",dock:"moon-dock",lobby:"moon-lobby",office:"moon-office",ballroom:"moon-ballroom"},need};
 })();
