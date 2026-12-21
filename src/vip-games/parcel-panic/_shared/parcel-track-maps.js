@@ -75,7 +75,7 @@ TRACK.MAPS=[
    T0:truck(1,11,0,4,5),T1:truck(3,11,1,4,5),T2:truck(5,11,2,4,5)},
   edges:[["A","S1"],["S1","N1"],["N1","T0"],["S1","J"],["B","S2"],["S2","J"],["S2","N2"],["J","S3"],
    ["S3","N2"],["N2","T2"],["S3","S4"],["S4","N1"],["S4","T1"]],
-  parcels:{count:30,gap:1.9,colours:[0,1,2],express:0.12,mystery:0,expressTime:13},spawns:["A","B"]},
+  parcels:{count:30,gap:1.9,colours:[0,1,2],express:0.12,mystery:0,expressTime:15},spawns:["A","B"]},
 
  {id:"m8",target:1200,name:{en:"Rush Hour",zh:"高峰时段"},
   tip:{en:"Everything at once. Plan two boxes ahead.",zh:"所有机关一起上，提前想好后面两个包裹。"},

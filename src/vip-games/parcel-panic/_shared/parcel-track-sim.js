@@ -78,6 +78,9 @@ TRACK.createSim=({map,seed})=>{
   return enter(p,id,nextOf(g,id,s.switches));}
  function substep(h){s.t+=h;
   for(const id in s.trucks){const tr=s.trucks[id];if(tr.away>0&&(tr.away-=h)<=0){tr.away=0;emit({type:"truckBack",id});}}
+  // An express is safe once it rides the last belt into its own colour's truck: its clock stops there, so a full truck
+  // that drives off just ahead of it can't make it late. Being late is only ever a routing (or timing) choice.
+  for(const p of s.parcels)if(p.kind==="express"&&N[p.to].type==="truck"&&N[p.to].colour===p.colour)p.deadline+=h;
   for(const p of s.parcels)if(p.kind==="express"&&s.t>p.deadline){
    p.kind="normal";p.deadline=null;s.returns++;s.expressLate++;s.streak=0;emit({type:"late",p});}
   if(s.spawned<n&&s.t>=nextAt){const q=plan[s.spawned],e=g.outs[q.spawn][0];

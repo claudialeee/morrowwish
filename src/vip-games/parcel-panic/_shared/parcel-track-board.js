@@ -75,7 +75,9 @@ function createMode(api){
   box(x-21*k,y-25*k,42*k,48*k,"#ffffff30",6*k);
   txt(x,y,t().letter[p.colour]||"",Math.max(12,Math.round(hc*.5)),INK);
   if(p.kind==="express"&&p.deadline!=null){const left=Math.max(0,Math.ceil(p.deadline-s.t));
-   txt(x,y-hc/2-Math.max(10,hc*.28),t().secs(left),Math.max(16,Math.round(hc*.42)),left<=3?BAD:pl.text);}
+   // On the last belt into its own truck the clock has stopped (the sim), so it is never drawn in the warning colour there.
+   const to=sim.node(p.to),safe=to&&to.type==="truck"&&to.colour===p.colour;
+   txt(x,y-hc/2-Math.max(10,hc*.28),t().secs(left),Math.max(16,Math.round(hc*.42)),left<=3&&!safe?BAD:pl.text);}
  }
  function seg(g,e){const [x1,y1]=g.toPx(e.x1,e.y1),[x2,y2]=g.toPx(e.x2,e.y2);return{x1,y1,x2,y2,len:Math.hypot(x2-x1,y2-y1)};}
  function beltBox(g,q,stroke){const bw=.56*g.cell,r=bw*.3;
