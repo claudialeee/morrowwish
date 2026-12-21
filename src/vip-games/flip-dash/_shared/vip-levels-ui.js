@@ -246,6 +246,10 @@ function resultRows(){
  out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
  out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
  if(r.fromCp)out.push(L("Checkpoint run: time star lost","从检查点继续：时间星不计"));
+ // A clear that missed the time star by under 3 s: say by how much (rounded up to 0.1 s, at least 0.1) and how to gain it.
+ const lim=+(levels()[r.index]||{}).timeLimit;
+ if(r.cleared&&!r.fromCp&&!r.got[2]&&isFinite(r.time)&&lim>0&&r.time>lim){const off=Math.max(1,Math.ceil((r.time-lim)*10-1e-6))/10;
+  if(off<3)out.push(L(off.toFixed(1)+" s off the time star · boost rails save time","离时间星只差 "+off.toFixed(1)+" 秒 · 走加速轨道能省时间"));}
  if(!r.cleared)out.push(L("Stars count only when you reach the finish.","到达终点才会计星。"));
  out.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
  // The level's best-run ghost (the engine saves the fastest clear and replays it on the next try).
