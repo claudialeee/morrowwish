@@ -67,6 +67,10 @@ const ROMAN=["","II","III","IV","V","VI","VII","VIII","IX","X"];
 const WEIGHTS=[{single:1},{single:45,stay:20,zig:20,risk:15},{single:30,stay:15,zig:20,risk:15,laser:20},
  {single:20,stay:15,zig:25,risk:15,laser:25},{single:15,stay:10,zig:30,risk:15,laser:20,double:10}];
 const TUTORIAL=[0,1,0,1];
+// VIP progression hooks (vip-meta.js sets window.FDVIP): run modifiers in, game events out. Without it the run is
+// the base VIP game.
+const hub=()=>window.FDVIP,emit=(name,data)=>hub()?.emit?.(name,data);
+let mods={},warnT=WARN;
 let rnd,sec,side,py,events,blocks,stars,shields,lasers,pops,cursor,last,k,genSector,chain,shield,invuln,sector,banner,flipAt,fromSide,dead,run,laserHints;
 const sectorOf=t=>Math.floor(t/SECTOR_LEN);
 const gapOf=n=>n<SECTORS.length?SECTORS[n].gap:Math.max(MIN_GAP,.55-(n-4)*.03);
@@ -77,7 +81,7 @@ function sectorInfo(n){const s=SECTORS[Math.min(n,SECTORS.length-1)],over=n-SECT
 function push(t,kind,s,extra){events.push({t,kind,side:s,...extra});}
 function pick(n){const w=WEIGHTS[Math.min(n,WEIGHTS.length-1)];let r=rnd()*Object.values(w).reduce((a,b)=>a+b,0);
  for(const [key,v] of Object.entries(w)){r-=v;if(r<0)return key;}return "single";}
-function laser(s,fire){push(fire-WARN,"laser",s,{fire,end:fire+FIRE});}
+function laser(s,fire){push(fire-warnT,"laser",s,{fire,end:fire+FIRE});}
 function pattern(){
  let n=sectorOf(cursor);
  if(n>genSector){genSector=n;cursor+=1;if(n>=1)push(cursor,"shield",1-last);n=sectorOf(cursor);}
@@ -99,10 +103,10 @@ function pattern(){
  }
 }
 function pop(text,color="#fff4b8",size=20){const p=typeof portrait!=="undefined"&&portrait;pops.push({text,color,size,life:1,x:p?0:PX+40,y:py,top:side===1});}
-function useShield(){shield=0;invuln=.6;flash=.8;shake=8;run.shields++;burst(PX,py,"#8fe3ff",24);pop(L("SHIELD SAVED YOU","护盾抵挡！"),"#bff2ff",22);tone(820);vibrate(25);}
+function useShield(){shield=0;invuln=.6;flash=.8;shake=8;run.shields++;emit("shield-used",{});burst(PX,py,"#8fe3ff",24);pop(L("SHIELD SAVED YOU","护盾抵挡！"),"#bff2ff",22);tone(820);vibrate(25);}
 function die(cause){
  const s=sectorInfo(sector);dead={cause};shake=11;flash=1;
- Object.assign(run,{sector:sector+1,seconds:Math.floor(sec),cause,enName:s.enName,cnName:s.cnName});
+ Object.assign(run,{sector:sector+1,seconds:Math.floor(sec),cause,enName:s.enName,cnName:s.cnName});emit("death",run);
  finish(false,"Reached sector "+(sector+1)+" · "+s.enName+". Chase the next sector!");
 }
 function hit(cause){if(invuln>0)return false;if(shield){useShield();return false;}die(cause);return true;}
@@ -113,9 +117,14 @@ window.addEventListener("morrowwish-language-change",()=>{if(!running&&run)statu
 window.__flipDash={get state(){return{sec,sector:sector+1,mult:mult(),chain,shield,speed:speed(sec),side,dead:!!dead,lasers:lasers.length,
  laserView:lasers.map(l=>({side:l.side,fire:sec>=l.fire&&sec<=l.end,warn:sec<l.fire})),banner:!!banner,pops:pops.map(p=>p.text),invuln:invuln>0}}};
 return{init(){
- rnd=seeded(seed+"gravity");sec=0;side=0;py=410;events=[];blocks=[];stars=[];shields=[];lasers=[];pops=[];
+ mods=hub()?.mods?.()||{};warnT=WARN+(mods.laserWarn||0);
+ rnd=seeded((mods.seed||seed)+"gravity");sec=0;side=0;py=410;events=[];blocks=[];stars=[];shields=[];lasers=[];pops=[];
  cursor=2.2;last=1;k=0;genSector=0;chain=0;shield=0;invuln=0;sector=0;banner=null;flipAt=-9;fromSide=0;dead=null;laserHints=0;combo=0;
  window.mwMiniStats={flips:0,dodges:0,gems:0};run=window.mwFlipRun={sector:1,seconds:0,near:0,lasers:0,shields:0,pickups:0,maxMult:1};
+ // Head Start: begin at a checkpoint sector (tutorial skipped).
+ if(mods.startSector>0){sector=genSector=mods.startSector;sec=sector*SECTOR_LEN;cursor=sec+2.2;k=TUTORIAL.length;run.sector=sector+1;run.startSector=sector+1;}
+ if(mods.startShield)shield=1;
+ emit("start",{mods,sector:sector+1});
  status();
 },
 tick(dt){
@@ -123,7 +132,7 @@ tick(dt){
  const v=speed(sec);
  while(cursor<sec+4)pattern();
  const n=sectorOf(sec);
- if(n!==sector){sector=n;run.sector=n+1;const bonus=50*n;add(bonus);banner={n,life:2.2,bonus};flash=Math.max(flash,.5);burst(480,268,"#ffe38a",30);tone(660);setTimeout(()=>tone(880),120);}
+ if(n!==sector){sector=n;run.sector=n+1;emit("sector",{n:n+1});const bonus=50*n;add(bonus);banner={n,life:2.2,bonus};flash=Math.max(flash,.5);burst(480,268,"#ffe38a",30);tone(660);setTimeout(()=>tone(880),120);}
  py+=(LANE[side]-py)*Math.min(1,dt*16);
  for(let i=events.length-1;i>=0;i--){
   const e=events[i];
@@ -136,23 +145,23 @@ tick(dt){
    o.passed=true;
    if(Math.abs(py-LANE[o.side])<78){o.broken=true;if(hit("block"))return;continue;}
    window.mwMiniStats.dodges++;add(5*mult());combo++;if(combo%4===0)winEffect(225,py);
-   if(o.side===fromSide&&sec-flipAt<.2){grow();run.near++;const pts=10*mult();add(pts);pop(L("CLOSE! +","险过！+")+pts,"#9ff8ff",21);tone(940);}
+   if(o.side===fromSide&&sec-flipAt<.2){grow();run.near++;emit("close",{});const pts=10*mult();add(pts);pop(L("CLOSE! +","险过！+")+pts,"#9ff8ff",21);tone(940);}
   }
  }
  for(const s of stars){
   s.x-=v*dt;if(s.got||s.missed)continue;
-  if(Math.abs(s.x-PX)<30&&Math.abs(py-LANE[s.side])<50){s.got=true;grow();window.mwMiniStats.gems++;const pts=20*mult();add(pts);winEffect(PX,py);pop("+"+pts);}
-  else if(s.x<PX-30){s.missed=true;const before=mult();chain=Math.max(0,chain-STEP);if(mult()<before)pop(L("MULTIPLIER -1","倍率 -1"),"#ffb2c4",17);}
+  if(Math.abs(s.x-PX)<30&&Math.abs(py-LANE[s.side])<50){s.got=true;grow();window.mwMiniStats.gems++;emit("star",{});const pts=20*mult();add(pts);winEffect(PX,py);pop("+"+pts);}
+  else if(s.x<PX-30){s.missed=true;const before=mult();chain=Math.max(0,chain-(mods.steadyChain?STEP/2:STEP));if(mult()<before)pop(L("MULTIPLIER -1","倍率 -1"),"#ffb2c4",17);}
  }
  for(const s of shields){
   s.x-=v*dt;if(s.got)continue;
-  if(Math.abs(s.x-PX)<34&&Math.abs(py-LANE[s.side])<55){s.got=true;run.pickups++;burst(PX,py,"#8fe3ff",16);tone(720);
+  if(Math.abs(s.x-PX)<34&&Math.abs(py-LANE[s.side])<55){s.got=true;run.pickups++;emit("pickup",{});burst(PX,py,"#8fe3ff",16);tone(720);
    // Only one shield can be held; a spare one pays out instead.
    if(shield){const pts=25*mult();add(pts);pop(L("SPARE SHIELD +","备用护盾 +")+pts,"#bff2ff");}else{shield=1;pop(L("SHIELD READY","护盾就绪"),"#bff2ff");}}
  }
  for(const l of lasers){
   if(sec>=l.fire&&sec<=l.end&&Math.abs(py-LANE[l.side])<70){l.soaked=true;if(hit("laser"))return;}
-  if(!l.done&&sec>l.end){l.done=true;if(l.soaked)continue;run.lasers++;const pts=15*mult();add(pts);pop(L("LASER DODGED +","躲过激光 +")+pts,"#ffd0dc",18);}
+  if(!l.done&&sec>l.end){l.done=true;if(l.soaked)continue;run.lasers++;emit("laser",{});const pts=15*mult();add(pts);pop(L("LASER DODGED +","躲过激光 +")+pts,"#ffd0dc",18);}
  }
  run.maxMult=Math.max(run.maxMult,mult());
  for(const p of pops){p.life-=dt*1.1;}
@@ -175,7 +184,7 @@ draw(){
   for(let i=0;i<17;i++){const x=(i*88-sec*140%1000+1000)%1000;line(x,97,x+40,97,"#85e9ff35",4);line(x,450,x+40,450,"#85e9ff35",4);}}
  // Lasers: a flashing warning, then a lane-wide beam.
  for(const l of lasers){
-  const firing=sec>=l.fire&&sec<=l.end,left=Math.max(0,(l.fire-sec)/WARN),[cx,cy]=at(480,l.side);
+  const firing=sec>=l.fire&&sec<=l.end,left=Math.max(0,(l.fire-sec)/warnT),[cx,cy]=at(480,l.side);
   c.save();
   if(firing){c.globalAlpha=.88;if(P){box(cx-46,91,92,794,"#ff4f74",20);box(cx-9,91,18,794,"#fff0f4",9);}else{box(0,cy-40,960,80,"#ff4f74",20);box(0,cy-8,960,16,"#fff0f4",8);}}
   else if(sec<l.fire){c.globalAlpha=.22+.2*Math.abs(Math.sin(sec*14));
