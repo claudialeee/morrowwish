@@ -133,7 +133,8 @@ F.on("level-end",d=>{
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
   starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
-  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,canResume:!cleared&&!!d.canResume};
+  nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,canResume:!cleared&&!!d.canResume,
+  ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
  replayView="";render();
 });
 
@@ -232,6 +233,9 @@ function resultRows(){
  if(r.fromCp)out.push(L("Checkpoint run: time star lost","从检查点继续：时间星不计"));
  if(!r.cleared)out.push(L("Stars count only when you reach the finish.","到达终点才会计星。"));
  out.push(L("THIS TRY ","本次 ")+starText(r.got)+" · "+L("BEST ","最佳 ")+starText(r.after)+(r.newBest?" · "+L("NEW BEST!","新纪录！"):""));
+ // The level's best-run ghost (the engine saves the fastest clear and replays it on the next try).
+ if(r.ghostNew)out.push(L("NEW BEST TIME · YOUR BEST GHOST RACES YOU NEXT TRY","最佳用时新纪录 · 下次与你的最佳纪录残影比赛"));
+ else if(r.ghostBest!=null)out.push(L("BEST GHOST "+runSecs(r.ghostBest)+" S · BEAT IT TO REPLACE IT","最佳纪录残影 "+runSecs(r.ghostBest)+" 秒 · 跑得更快即可替换"));
  out.push(L("TOTAL ★ ","总星数 ★ ")+r.total+"/"+maxStars());
  if(r.nextOpened)out.push(L("NEW: LEVEL "+(n+1)+" UNLOCKED","新解锁：第 "+(n+1)+" 关"));
  for(const k of r.newSkins)out.push(L("NEW RUNNER COLOUR: ","新跑者配色：")+words(k.name)+L(" (pick it on the level map)","（在关卡地图中选择）"));

@@ -399,6 +399,22 @@ const starsOf=(S,W)=>S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!
 // cpSave: the boss checkpoint of the level last played ({idx, S: a clone of the state just after the halfway gate});
 // resumeNext: the next init() of that level starts from it.
 let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false,closeAt=-9;
+// Best-run ghost of a level: the step numbers of the taps of its fastest clear, kept in FDVIP.profile().levels.ghost
+// ({L01:{k:[steps],t:time}}, at most GHOST_TAPS taps). A run replays them through its own copy of the pure sim, one
+// step() per run step (GH), and shows it with the public ghost.js look. No saved clear yet: no ghost.
+const GHOST_TAPS=400;
+let taps=[],steps=0,GH=null,gBest=null,gi=0,gSeen=null,gOk=false;
+function ghostStore(make){const p=hub()?.profile?.();if(!p||typeof p!=="object")return null;
+ if(!p.levels||typeof p.levels!=="object"){if(!make)return null;p.levels={};}
+ const g=p.levels.ghost;if(g&&typeof g==="object"&&!Array.isArray(g))return g;if(!make)return null;return p.levels.ghost={};}
+// A saved ghost counts only while its taps still clear this level in its saved time (a changed level drops it);
+// checked once per saved object.
+function ghostFor(){const g=ghostStore(false),v=g&&W.lv.id?g[W.lv.id]:null;
+ if(!v||typeof v!=="object"||!Array.isArray(v.k)||!Number.isFinite(v.t)||v.k.length>GHOST_TAPS)return null;
+ if(v!==gSeen){gSeen=v;const T=fresh(W),last=Math.ceil(v.t/STEP)+2;let j=0;
+  for(let n=0;n<=last&&!T.dead&&!T.cleared;n++){const f=v.k[j]===n;if(f)j++;step(T,W,STEP,f,null);}
+  gOk=T.cleared&&j===v.k.length&&Math.abs(T.t-v.t)<2e-3;}
+ return gOk?v:null;}
 // FDVIP.skin() gives a scheme from FDGRAVITY_SKINS (or its id); anything else is the default.
 function skin(){const s=hub()?.skin?.(),id=s&&s.id||s;
  return FDGRAVITY_SKINS.find(k=>k.id===id)||s&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye)||FDGRAVITY_SKINS[0];}
@@ -439,8 +455,14 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="die"){shake=11;flash=1;}
  }}
 function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
- emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars,
-  checkpoint:!!S.cp,canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
+ // A clear faster than the saved ghost (at least one step, its time being kept to 0.1 ms) or the first clear becomes
+ // the level's ghost.
+ let ghostNew=false;
+ if(S.cleared&&!S.cp&&W.lv.id&&taps.length<=GHOST_TAPS&&(!gBest||S.t<gBest.t-.005)){const g=ghostStore(true);
+  if(g){g[W.lv.id]={k:taps.slice(),t:Math.round(S.t*10000)/10000};ghostNew=true;hub()?.save?.();}}
+ const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
+ emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,time:tShow,stars,ghostNew,ghostBest,
+   checkpoint:!!S.cp,canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
  else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
@@ -451,7 +473,7 @@ window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get state(){if(!S)
    if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
    else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
   return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
-   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,
+   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,ghost:GH&&!GH.cleared&&!GH.dead?{x:PX+GH.dist,y:GH.y}:null,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,
    ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,fromCheckpoint:!!S.cp,clearance:S.clr<FAR?S.clr:null,objectsView:view};},
  skins:FDGRAVITY_SKINS,levels,demo:DEMO,
  // Boss checkpoint: hasCheckpoint() says whether the level last played holds one; resumeCheckpoint() makes the next
@@ -467,16 +489,23 @@ return{init(l){
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
  W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;
+ taps=[];steps=0;gi=0;gBest=null;GH=null;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
  // that run's first step (a level shown behind a card is not a run), so the card's button still works meanwhile.
  if(resumeNext&&cpSave&&cpSave.idx===idx){S=clone(cpSave.S);S.cp=1;say("CHECKPOINT","检查点");}
+ // No ghost on a checkpoint run (it would start out of step).
+ else{gBest=ghostFor();GH=gBest?fresh(W):null;
+  if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}
  resumeNext=false;
  status();
 },
 tick(dt){
  if(!S||ended)return;acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
- while(acc>=STEP-1e-9&&!ended){acc-=STEP;const f=pending>0;if(f)pending--;ev.length=0;step(S,W,STEP,f,ev);effects(ev);if(S.dead||S.cleared)end();}
+ while(acc>=STEP-1e-9&&!ended){acc-=STEP;const f=pending>0;if(f){pending--;taps.push(steps);}ev.length=0;step(S,W,STEP,f,ev);
+  // The ghost takes the same step, tapping where its saved run tapped.
+  if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
+  steps++;effects(ev);if(S.dead||S.cleared)end();}
  if(toast){toast.life-=dt;if(toast.life<=0)toast=toast.then||null;}
  status();
 },
@@ -540,6 +569,12 @@ draw(){
   for(let y=104;y<432;y+=64){if(P){const X=mapX(y);if(920-s>=TOP&&960-s<=BOT)line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}
   const [x,y]=P?[270,960-s-30]:[s,268],lab=L("FINISH","终点");if(P?y>130&&y<NEAR:ahead(x,lab,24))labels.push([x,y,lab,24]);}}
  for(const [x,y,lab,z] of labels)txt(x,y,lab,z,"#e0faff");
+ // The best-run ghost, just before the runner, with the public ghost.js look (body, eye, label) at its own track
+ // place: shown while it is on the board (upright inside the lane frames) and still racing. Its label sits in the
+ // ghost.js slot upright (270,105); sideways that slot holds the level name, so it goes under the status line.
+ if(running&&GH&&!GH.cleared&&!GH.dead){const [gx,gy]=at(PX+GH.dist,GH.y);
+  if(P?gy-18>=TOP&&gy+18<=BOT:gx>-18&&gx<978){c.save();c.globalAlpha=.33;circ(gx,gy,18,"#d9e6ff");circ(gx+5,gy-5,4,"#192b55");c.globalAlpha=.8;
+   txt(P?270:480,P?105:60,L("BEST GHOST","最佳纪录残影"),13,"#b4d1ff");c.restore();}}
  // Runner and trail: the public template in the chosen colours.
  const [px,pyS]=P?[mapX(S.y),750]:[PX,S.y];
  if(P){glow(px,pyS,73,sk.glowP);circ(px,pyS,22,sk.body);circ(px+8,pyS-5,5,sk.eye);for(let i=0;i<3;i++)circ(px-28-i*15,pyS+(i%2?5:-5),4.5-i,sk.trail);}
@@ -550,10 +585,10 @@ draw(){
  if(P)txt(270,46,stLine,19,"#f2eaff");
  else txt(480,36,stLine,20,"#e0faff");
  // HUD, text and the classic HUD bar only, clear of the status line. Sideways, all in the top band above the top rail
- // (y < 77), so a 1280x860 desktop shows it all: level + progress bar and the boss meter top left (the BEST GHOST slot:
- // ghost.js wraps only the classic mode object, so the ghost never shows in LEVELS), time and stars top right, notices
- // under them. Upright (clear of the ghost label): stars top left, time top right, then level, bar and boss meter in
- // three separate rows under the lanes.
+ // (y < 77), so a 1280x860 desktop shows it all: level + progress bar and the boss meter top left (the ghost.js
+ // BEST GHOST slot: ghost.js wraps only the classic mode object; a level ghost puts its label under the status line),
+ // time and stars top right, notices under them. Upright (clear of the ghost label): stars top left, time top right,
+ // then level, bar and boss meter in three separate rows under the lanes.
  const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
  const hx=P?270:180,hy=P?905:22,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
  txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);

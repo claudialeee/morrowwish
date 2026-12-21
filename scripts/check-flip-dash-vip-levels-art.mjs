@@ -8,6 +8,8 @@
 // - the #304 laser pieces (beam/warning box, core, "!", countdown bar) in any rectangle, while a laser is in view;
 // - the #304 shield pickup (while a shield is in view) and the held-shield ring at the runner (while shielded);
 // - the HUD bar template (track 200x6 "#ffffff26" and its "#ffe38a" fill);
+// - the best-run ghost with the public/ghost.js look (body 18 "#d9e6ff" and eye 4 "#192b55" at alpha .33, the 13 px
+//   "#b4d1ff" BEST GHOST label at .8) at the place state.ghost says, its label in its slot;
 // - text in a reviewed size/colour (LEVELS_TEXT_STYLES), in the run's language, clear of the original labels (status
 //   line, BEST GHOST) and of each other.
 // Every colour must occur in public/upgrade.js or public/game.js, or be the pinned colour of a #304 piece (V304_COLOURS);
@@ -27,7 +29,9 @@ import fs from 'node:fs';
 // Reviewed later: tText / timeText (the one rounded level time shown on every surface; text only); TOP NEAR textW
 // charCodeAt ch ahead lab Yt (labels stop before the runner, upright pieces culled or shortened at the lane frames' top);
 // BOT Ye labels (upright pieces also culled or shortened at the frames' bottom; labels drawn after the pieces); MC MW
-// (upright laser core and warning "!" kept inside the drawn part of the beam).
+// (upright laser core and warning "!" kept inside the drawn part of the beam); GH GHOST_TAPS gBest gOk gSeen ghost
+// ghostBest ghostFor ghostNew ghostStore gi gx gy j make profile steps taps (the best-run ghost: the run's tap steps,
+// the saved fastest clear in FDVIP.profile().levels.ghost, its own sim GH stepped with the run, its screen place).
 export const LEVELS_WINDOW=['mwMiniStats','addEventListener','FDVIP','FD_LEVELS','__flipDashLevels','__fdModeName'];
 export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart skin skins objectsView index id x y vy dir
  cleared stars got total shieldTouched boss speed boost timeLimit length objects plat wall block star laser from w dy
@@ -42,7 +46,9 @@ export const LEVELS_NAMES=`FD_LEVELS FDGRAVITY_SKINS __flipDashLevels levelStart
  stars3 starsOf step sxOf t0 t1 tStr texts toast top0 top1 u view want x0 x1 yc stLine
  bh cp cpSave resumeNext hasCheckpoint resumeCheckpoint fromCheckpoint checkpoint canResume
  TAUNTS tauntOf tn then
- CLOSE FAR clearance closeAt clr cmin`;
+ CLOSE FAR clearance closeAt clr cmin
+ GH GHOST_TAPS gBest gOk gSeen ghost ghostBest ghostFor ghostNew ghostStore gi gx gy j make profile steps taps`;
+
 // Reviewed text styles (size + colour): the #304 / Dash styles already in the classic VIP, plus the teaching line
 // "20#e0faff" (GRAVITY-SPEC.md). A new style fails and is printed for review.
 // The levels status line, drawn in the public status slot (same place and style as the public status line).
@@ -79,6 +85,20 @@ export function runLevelsPass(d){
  const palette=new Set([...(d.pubUpSrc+'\n'+d.pubGameSrc).matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map(m=>m[0].toLowerCase()));
  const isPub=col=>typeof col==='string'&&/^#[0-9a-fA-F]{3,8}$/.test(col)&&palette.has(col.toLowerCase());
  const isOk=col=>isPub(col)||V304_COLOURS.has(col);
+ // The best-run ghost: public/ghost.js must still be this look (its colours are allowed for the ghost pieces only).
+ {const gp=fs.readFileSync('public/ghost.js','utf8');
+  for(const k of ['c.globalAlpha=.33;','circ(171,y,18,"#d9e6ff");circ(176,y-5,4,"#192b55");c.globalAlpha=.8;',',13,"#b4d1ff");'])
+   if(!gp.includes(k))fail('public/ghost.js no longer has the ghost look the levels ghost reuses: '+k);}
+ // Where the ghost is on the canvas (state.ghost in world x and landscape y, mapped like the runner), or null.
+ const ghostAt=(s,P)=>{const g=s.ghost;if(!g||typeof g.x!=='number'||typeof g.y!=='number'||typeof s.x!=='number')return null;
+  const sx=g.x-s.x+(P?210:225);return P?[145+(g.y-126)*250/284,960-sx]:[sx,g.y];};
+ // A ghost piece: body or eye at the ghost (alpha .33), or its label (alpha .8) in the run language, in its slot
+ // (upright the ghost.js slot 270,105; sideways under the status line, 480,60, as the levels HUD holds 170,37).
+ function ghostPiece(c,P,lang,gp){if(!gp)return null;const [x,y]=c.args,A=c.alpha;
+  if(c.fn==='circ'&&Math.abs(A-.33)<1e-9){if(c.args[2]===18&&c.args[3]==='#d9e6ff'&&near(x,[gp[0]])&&near(y,[gp[1]]))return 'body';
+   if(c.args[2]===4&&c.args[3]==='#192b55'&&near(x,[gp[0]+5])&&near(y,[gp[1]-5]))return 'eye';}
+  if(c.fn==='txt'&&Math.abs(A-.8)<1e-9&&c.args[3]===13&&c.args[4]==='#b4d1ff'&&c.args[2]===(lang==='zh'?'最佳纪录残影':'BEST GHOST')&&(P?x===270&&y===105:x===480&&y===60))return 'label';
+  return null;}
  if(/\b(fxDraw|fxTick)\s*\(/.test(d.levelsSrc))fail('VIP Flip Dash levels factory calls fxDraw/fxTick itself (effects go through burst/winEffect/flash/shake)');
 
  // Skins: plain data outside the factories; every colour public; one skin is exactly the public runner.
@@ -115,9 +135,11 @@ export function runLevelsPass(d){
 
  // The sandboxed engine: FD_LEVELS and FDVIP in window, FDGRAVITY_SKINS in scope, a seeded Math.random.
  const cur={skin:def||skins[0],level:0},emits=[],hit=new Set(),S=g=>{try{return g.win.__flipDashLevels?.state||{};}catch(e){return {};}};
+ // One saved profile for all four engines, so a clear saves the level's best-run ghost and later plays show it.
+ const prof={levels:{best:{},skin:'',view:'levels'}};
  const mk=(P,lang)=>{const M=Object.create(Math);let x=7;M.random=()=>((x=(x*1664525+1013904223)>>>0)/4294967296);
   const fdvip={levelStart:()=>cur.level,skin:()=>cur.skin,emit:(n,data)=>emits.push([n,data]),L:(en,cn)=>lang==='zh'?cn:en,mods:()=>({}),
-   profile:()=>({levels:{best:{},skin:cur.skin.id,view:'levels'}})};
+   profile:()=>(prof.levels.skin=cur.skin.id,prof),save:()=>{}};
   const g=makeGame(d.file,P,lang,false,true,{name:'flip-dash-levels',src:d.levelsSrc,cover:hit,windowOk:LEVELS_WINDOW,envKey:'levels',
    win:{FD_LEVELS:levels,FDVIP:fdvip},ctx:{FDGRAVITY_SKINS:skins,Math:M},level:1,finishStops:true});
   g.reseed=()=>{x=7;};return g;};
@@ -179,10 +201,11 @@ export function runLevelsPass(d){
   if(runners.length>1||g.ctx.running&&!runners.length)fail(where+' levels factory draws '+runners.length+' runners while '+(g.ctx.running?'running':'not running'));
   if(rn){if(P?rn[1]!==750:rn[0]!==225)fail(where+' levels runner drawn at '+(P?'y=':'x=')+(P?rn[1]:rn[0])+', public at '+(P?750:225));
    if(typeof s.y==='number'){const want=P?145+(s.y-126)*250/284:s.y;if(Math.abs((P?rn[0]:rn[1])-want)>1e-3)fail(where+' levels runner drawn at '+rn+' while state.y is '+s.y);}}
-  const pick=[],tracks=[],added=[];
+  const pick=[],tracks=[],added=[],gp=ghostAt(s,P),gseen={};
   vlog.forEach((c,i)=>{if(i<bd.length||inGroup.has(i))return;
    if(c.state)fail(where+' levels factory draws under a changed canvas state ('+c.state+'): '+c.fn);
-   for(const j of COLOR_ARG[c.fn]||[])if(c.args[j]!==undefined&&!isOk(c.args[j]))fail(where+' levels factory uses a colour neither in the public art nor a #304 piece colour: '+c.fn+' '+JSON.stringify(c.args[j]));
+   const gk=ghostPiece(c,P,lang,gp);
+   if(!gk)for(const j of COLOR_ARG[c.fn]||[])if(c.args[j]!==undefined&&!isOk(c.args[j]))fail(where+' levels factory uses a colour neither in the public art nor a #304 piece colour: '+c.fn+' '+JSON.stringify(c.args[j]));
    if(c.fn.startsWith('c.'))for(const a of c.args)if(typeof a==='string'&&/^(fill|stroke)=/.test(a)){const v=a.slice(a.indexOf('=')+1),cols=v.match(/#[0-9a-fA-F]{3,8}\b/g)||[];
     if(!(isOk(v)||/^(lg|rg)\(/.test(v)&&cols.length&&cols.every(isPub)))fail(where+' levels factory uses a colour neither in the public art nor a #304 piece colour: '+c.fn+' '+a);}
    const [x,y,w,h,col,r]=c.args,A=c.alpha,b=c.fn==='box'&&c.args.length===6;
@@ -199,6 +222,7 @@ export function runLevelsPass(d){
      return pick.includes(x+','+y)&&(c.fn==='c.arc'&&c.args[2]===17||c.fn==='circ'&&c.args[2]===9&&c.args[3]==='#8fe3ff');}],
     ['held-shield ring',()=>c.fn==='c.arc'&&c.args[2]===31&&rn&&near(x,[rn[0]])&&near(y,[rn[1]])&&!!(s.shield||s.invuln)],
     ['ring strokes',()=>c.fn==='c.stroke'&&A===1&&['stroke=#bff2ff,lw=4','stroke=#bff2ffcc,lw=3'].includes(c.args.join(','))],
+    ['best-run ghost (public ghost.js)',()=>{if(!gk)return false;gseen[gk]=(gseen[gk]||0)+1;if(gk==='label'&&!P)added.push({...boxOf(c),what:'BEST GHOST label'});return true;}],
     ['HUD bar',()=>{if(!(b&&h===6&&r===3&&A===1))return false;if(col==='#ffffff26'&&w===200){tracks.push(x+','+y);added.push({...boxOf(c),what:'HUD bar'});return true;}
      return col==='#ffe38a'&&w>=0&&w<=200&&tracks.includes(x+','+y);}],
     ['text',()=>{if(c.fn!=='txt'||typeof c.args[2]!=='string'||!TEXT.test(c.args[2])||c.args[2]==='!'||!(A>0&&A<=1))return false;
@@ -211,6 +235,8 @@ export function runLevelsPass(d){
    const k=K.find(([,f])=>f());
    if(!k)fail(where+' levels factory draws something that is neither a public template nor an allowed piece: '+JSON.stringify([c.fn,c.args.map(a=>typeof a==='number'?+a.toFixed(1):a),c.alpha]).replace(/-?\d+\.\d+/g,'#'));
    else sum.pieces.add(k[0]);});
+  if(Object.values(gseen).some(n=>n>1)||(gseen.eye||gseen.label)&&!gseen.body||gseen.body&&!(gseen.eye&&gseen.label))fail(where+' levels best-run ghost is not one body + eye + label: '+JSON.stringify(gseen));
+  if(gseen.body)sum.ghostFrames=(sum.ghostFrames||0)+1;
   for(const at of pick){const [x,y]=at.split(',').map(Number),n=vlog.filter(c=>c.args[0]===x&&c.args[1]===y&&(c.fn==='c.arc'&&c.args[2]===17||c.fn==='circ'&&c.args[2]===9)).length;
    if(n!==2)fail(where+' levels factory draws a shield-pickup glow without its ring and dot at '+at);}
   const res=RESERVED(P);
@@ -247,10 +273,11 @@ export function runLevelsPass(d){
  for(const k of ['block','star','runner'])if(!sum.groups[k])fail('levels pass never saw a '+k+' drawn');
  for(const s of skins)if(s&&!sum.runnerSkins.has(s.id))fail('levels pass never saw the runner drawn in skin '+s.id+' (FDVIP.skin() returned it)');
  if(levels.length&&levels.some(v=>(v.objects||[]).some(o=>o.t==='laser'))&&!sum.pieces.has('laser beam / warning'))fail('levels pass never saw a laser drawn although FD_LEVELS has lasers');
+ if(!sum.ghostFrames)fail('levels pass never saw the best-run ghost drawn (a cleared level saves it; the next play of that level shows it)');
  if(levels.length&&levels.some(v=>(v.objects||[]).some(o=>o.t==='shield'))&&!sum.pieces.has('shield pickup'))fail('levels pass never saw a shield pickup drawn although FD_LEVELS has shields');
  out.lines.push('Levels pass ('+count+' level'+(count===1?'':'s')+', landscape+upright, en+zh, solved/reduced-motion/no-input plays): '+sum.frames+' frames checked; backdrop call-for-call public at the same time.');
  out.lines.push('  Scripted player: '+report.join('; ')+'.');
  out.lines.push('  Templates drawn: '+Object.entries(sum.groups).map(([k,v])=>k+'='+v).join(', ')+'; runner skins drawn: '+[...sum.runnerSkins].join(' ')+' (of '+skins.length+', all colours public).');
- out.lines.push('  Other pieces: '+[...sum.pieces].join(', ')+'; text styles: '+[...sum.styles].join(' ')+'; effects: '+Object.entries(sum.fx).map(([k,v])=>k+' '+v).join(', ')+'.');
+ out.lines.push('  Other pieces: '+[...sum.pieces].join(', ')+'; text styles: '+[...sum.styles].join(' ')+'; effects: '+Object.entries(sum.fx).map(([k,v])=>k+' '+v).join(', ')+'; best-run ghost in '+(sum.ghostFrames||0)+' frames.');
  out.lines.push('  Levels draw coverage: '+(missed.length?missed.length+' of '+sites.length+' drawing call sites in the levels factory never ran':'all '+sites.length+' drawing call sites in the levels factory ran')+' ('+hit.size+' distinct sites hit); '+((Date.now()-T0)/1000).toFixed(1)+' s.');
  return out;}
