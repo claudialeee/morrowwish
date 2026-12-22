@@ -480,8 +480,8 @@ export const campaign = {
         {
           "speaker": "player",
           "text": {
-            "zh": "你怎么知道要等它响完再答？",
-            "en": "How did you know to wait for it to finish before answering?"
+            "zh": "你怎么知道，铃会再响一声？",
+            "en": "How did you know the bell would ring a second time?"
           }
         },
         {
