@@ -35,6 +35,12 @@ export const OPENING_CODA=Object.freeze(["叮——你没摇的一声，又回�
 // The duel is dressed in existing art only (appeal B fix 3): the painted garden behind it, your cat, and the far bell.
 const ART_BASE=new URL("../../assets/",import.meta.url);
 export const DUEL_ART=Object.freeze({cat:"player-portraits/jinjc.webp",bell:"npc/props/bell-sunlit.webp",garden:"garden/sunlit-garden-portrait.webp"});
+// Amendment 3: every win card shows the memories (Echoes of Before) found so far and the next one's hint.
+let memMods=null;
+export function loadMemories(){if(!memMods)memMods=Promise.all([import("../resonance/bell-score.mjs?v=vip-story-23"),import("../resonance/vip-chimes.mjs?v=vip-story-23")]).then(([b,c])=>memMods={b,c},e=>{console.warn("memories not loaded",e);memMods=null;});return memMods;}
+export function chapterOf(S,mods=memMods){const V=mods?.b?.VIGNETTES,c=mods?.c?.chimeState?.(S);if(!Array.isArray(V)||!c)return null;
+ const have=new Set(Array.isArray(c.memories)?c.memories:[]),found=V.filter(v=>have.has(v.id)).length,next=V.find(v=>!have.has(v.id));
+ return {found,total:V.length,...(next?{next:[...next.hint]}:{})};}
 export const artUrl=k=>{try{return new URL(DUEL_ART[k],ART_BASE).href;}catch{return "";}};
 
 const lang=()=>globalThis.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
@@ -377,7 +383,7 @@ export async function runBattleDuel(game,b,deps){
   // Each guardian's first verse opens with one slow demo phrase of its twist (not in a Trial replay).
   const demo=plan.kind==="guardian"&&!plan.trial&&plan.twist&&i===0?{demo:true}:{};
   const vf=verseFoe(plan.foe,tier,i,verses.length);
-  return engine.startDuel({host:deps.host(),foe:early?{...vf,hp:Math.min(Number(vf?.hp)||160,160)}:vf,tier,region:plan.region,art:{cat:artUrl("cat"),bell:artUrl("bell")},loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
+  return engine.startDuel({host:deps.host(),foe:early?{...vf,hp:Math.min(Number(vf?.hp)||160,160)}:vf,tier,region:plan.region,art:{cat:artUrl("cat"),bell:artUrl("bell")},chapter:()=>chapterOf(deps.State?.S||S),loadout:tones,setup:i===first?setup:null,...goal,...demo,planTier:Math.max(...verses),mercy:mercyFor(S,mk),...(plan.rule?{rule:plan.rule}:{}),...(plan.edges?.length?{edges:plan.edges}:{}),...(plan.twist?{twist:plan.twist,...(plan.light?{light:true}:{})}:{}),...extra,
    ...(canSkip(plan)?{skip:[...STORY_SKIP],skipAfter:SKIP_AFTER}:{}),
    // Until the first story or wild fight is won, the duel coaches each action once, and each trick is said the moment it first appears.
    ...(firstFight(S)?{coach:true}:{}),
@@ -457,6 +463,7 @@ function mountToggle(doc,classic,win){
  place();mq?.addEventListener?.("change",place);
 }
 function install(win){
+ loadMemories(); // warm the memory list for the win cards (amendment 3)
  const doc=win.document;
  let storage=null;try{storage=win.localStorage;}catch{}
  const classic=readClassic(win.location.search,storage);
@@ -511,7 +518,7 @@ async function openingDuel(win,intro,deps,done){
  let ended=false,mercy=0;
  const run=()=>{ended=false;try{ctl=engine.startDuel({host:deps.host(),foe:{...OPENING_FOE,portrait:artUrl("bell")},tier:0,region:"opening",loadout:[],pin:{who:[...OPENING_VOICE],line:[...OPENING_LINE],reply:[...OPENING_REPLY]},skip:[...OPENING_SKIP],coda:[...OPENING_CODA],mercy,easy:true,coach:true,loseContinue:false,
   // GAMEPLAY-PLAN (c): the opening cannot be lost. Phrase 1 waits for each tap; misses cost the chord, never HP.
-  practice:true,safe:true,maxBells:2,art:{backdrop:artUrl("garden"),cat:artUrl("cat"),bell:artUrl("bell")},onEnd:(res={})=>{
+  practice:true,safe:true,maxBells:2,chapter:()=>chapterOf(owner),art:{backdrop:artUrl("garden"),cat:artUrl("cat"),bell:artUrl("bell")},onEnd:(res={})=>{
   if(ended)return;ended=true;
   if(win.State?.S!==owner){deps.guard?.(false);return;}
   if(res.win){recordDuel(owner,{kind:"opening",key:"opening",region:"opening",tier:0},true,res.bells);try{win.State.save?.();}catch{}show();return;}

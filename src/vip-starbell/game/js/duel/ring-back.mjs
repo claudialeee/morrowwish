@@ -499,7 +499,7 @@ const T={
  coachMiss:["不急，等圈合上","No rush. Wait for the ring"],
  coachChord:["一句全对＝和弦","Whole phrase right = chord"],
  demo:["示范","Demo"],demoLine:["示范：先听它怎么出招，再看铃怎么答——这句不用敲","Demo: hear its trick, then watch the bell answer. No need to ring this one"],demoWatch:["看铃怎么答……","Watch the answer…"],
- win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],leave:["先撤退，回地图","Retreat to the map"],retry:["再试","Retry"],gentle:["再试时铃声会放轻：失误伤害 {a} → {b}","Next try is gentler: a miss hurts {a} → {b}"],paused:["暂停中","Paused"],
+ win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],leave:["先撤退，回地图","Retreat to the map"],retry:["再试","Retry"],gentle:["再试时铃声会放轻：失误伤害 {a} → {b}","Next try is gentler: a miss hurts {a} → {b}"],paused:["暂停中","Paused"],memories:["回忆 {n}/{t}","Memories {n}/{t}"],nextMemory:["下一段：","Next: "],
  stats:["完美 {p} · 不错 {g} · 失误 {m} · 和弦 {c}","Perfect {p} · Good {g} · Miss {m} · Chords {c}"],
  bells:["铃","bells"],
  tones:TONE_NAMES
@@ -781,7 +781,12 @@ export function startDuel(opts={}){
   // opts.loseContinue false (the opening): a loss offers only Retry and Skip, since Continue would ring the same duel again.
  const cb=el("button","sbd-btn sbd-continue",tr(res.win?T.cont:T.leave));cb.type="button";cb.addEventListener("click",()=>finish(res));if(res.win||opts.loseContinue!==false)row.appendChild(cb);
   if(art.cat)endCard.append(artImg(art.cat,"sbd-end-art"));
-  endCard.append(h,st,...(goalNote?[goalNote]:[]),...(gentle?[gentle]:[]),row);endCard.classList.add("show");root.classList.add("ended");
+  // opts.chapter() -> {found,total,next:[zh,en]}: on a win, the memories found so far and the next one as a silhouette (amendment 3).
+  let ch=null;if(res.win&&typeof opts.chapter==="function")try{ch=opts.chapter();}catch{}
+  const strip=ch&&ch.total>0?(()=>{const w=el("div","sbd-chapter");w.append(el("div","sbd-chapter-head",tr(T.memories,{n:Math.min(ch.found,ch.total),t:ch.total})));
+   const r=el("div","sbd-chapter-row");for(let k=0;k<ch.total;k++){const c=el("span","sbd-chapter-slot"+(k<ch.found?" found":k===ch.found?" next":""));if(art.bell&&k<=ch.found)c.appendChild(artImg(art.bell,"sbd-chapter-img"));else if(k>ch.found)c.textContent="";r.appendChild(c);}
+   w.appendChild(r);if(Array.isArray(ch.next))w.appendChild(el("div","sbd-chapter-next",tr(T.nextMemory)+tr(ch.next)));return w;})():null;
+  endCard.append(h,st,...(goalNote?[goalNote]:[]),...(gentle?[gentle]:[]),...(strip?[strip]:[]),row);endCard.classList.add("show");root.classList.add("ended");
   setStatus("", "");
   (res.win?cb:row.firstChild).focus?.({preventScroll:true});
  }

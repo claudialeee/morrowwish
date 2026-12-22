@@ -226,4 +226,14 @@
 #sb-duel .sbd-line,#sb-duel .sbd-status{font-size:max(14px,1rem)}
 @media (prefers-reduced-motion:reduce){#sb-duel .sbd-rail.want{animation:none}}
 #sb-duel[data-lanes="1"] .sbd-rail:nth-child(n+2),#sb-duel[data-lanes="2"] .sbd-rail:nth-child(n+3),#sb-duel[data-lanes="3"] .sbd-rail:nth-child(n+4){display:none}
+/* Amendment 3: the chapter strip on a win card (memories found; the next one as a silhouette), above Continue. */
+#sb-duel .sbd-chapter{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:min(92vw,420px)}
+#sb-duel .sbd-chapter-head{font-size:15px;font-weight:800;color:#f0c75e}
+#sb-duel .sbd-chapter-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#sb-duel .sbd-chapter-slot{width:30px;height:30px;border-radius:50%;border:2px dashed #6c5f96;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+#sb-duel .sbd-chapter-slot.found{border:2px solid #f0c75e;background:#fff3dc}
+#sb-duel .sbd-chapter-slot.next{border:2px solid #b9acdf}
+#sb-duel .sbd-chapter-img{width:22px;height:22px;object-fit:contain}
+#sb-duel .sbd-chapter-slot.next .sbd-chapter-img{filter:brightness(0) invert(.8);opacity:.45}
+#sb-duel .sbd-chapter-next{font-size:14px;color:#d8cff0;text-align:center}
 #sb-duel .sbd-end .sbd-skip{background:none;border:0;box-shadow:none;color:#d8cff0;text-decoration:underline;min-height:44px;font-size:14px}
