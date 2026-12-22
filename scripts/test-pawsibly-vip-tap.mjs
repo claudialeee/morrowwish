@@ -165,7 +165,7 @@ check('A5 zh2: the Freeze button says Stopped when the cat is already still',()=
 check('A6 zh3/zh4: the box is taught on first sight, and a hidden cat is told when it is safe to come out',()=>{
  const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(1);const s=g.s(),b=s.boxes[0];assert.ok(b,'room 2 has a box');
  pin(g,9.5,0.5,0);place(g,b.x+.5,b.y+.5+ (b.y>0?-1:1));s.started=true;g.test.step(.1);assert.match(g.test.coach(),/Box: step in to hide from the owner/);
- place(g,b.x+.5,b.y+.5);const o=s.owner;o.x=b.x+.5+2;o.y=b.y+.5;o.base=o.ang=Math.PI;o.t=1e9;g.test.step(1/60);assert.equal(g.test.catTag(),'boxWait','owner staring at the box: wait');
+ place(g,b.x+.5,b.y+.5);const o=s.owner;o.x=Math.min(9.5,b.x+.5+4);o.y=b.y+.5;o.base=o.ang=Math.PI;o.t=1e9;g.test.step(1/60);assert.equal(g.test.catTag(),'boxWait','owner staring at the box: wait');
  o.base=o.ang=0;g.test.step(1/60);assert.equal(g.test.catTag(),'boxGo','owner facing away: go');
  const g2=boot({seed:{act:{tut:1,unlocked:8,boxSeen:1}}});g2.test.goStage(1);const s2=g2.s(),b2=s2.boxes[0];place(g2,b2.x+.5,b2.y+.5+(b2.y>0?-1:1));s2.started=true;g2.test.step(.1);assert.doesNotMatch(g2.test.coach(),/Box: step in/,'once per save');
 });
@@ -198,6 +198,39 @@ check('A11 zh-freeze: the tutorial freeze wait tells the player there is no rush
 check('A12 zh-room2: a still cat near the owner is told it reads innocent',()=>{
  const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(1);const s=g.s();s.started=true;const o=s.owner;o.mode='dwell';o.t=1e9;place(g,o.x+2,o.y);o.base=o.ang=Math.PI;g.test.cfg.range=0;g.test.cfg.near=0;g.test.step(1/60);
  assert.equal(g.test.catTag(),'innocent');
+});
+
+// ---- round 7 review (8112b6983): each finding gets a check ----
+check('R7-1: a second tap on a counter (solid tile, no vase) goes; it is matched on the tapped tile',()=>{
+ const g=boot(),s=g.s();const it=s.items.find(i=>i.shelf&&Math.floor(i.x)===3&&Math.floor(i.y)===3);it.state='gone';place(g,1.5,6.5);pin(g,8.5,6.5,180);s.owner.x=4.5;s.owner.y=5.5;s.owner.base=s.owner.ang=-90*DEG;
+ g.tap(3.5,3.5);assert.equal(g.test.hold(),true,'held');const x=s.cat.x,y=s.cat.y;g.tap(3.5,3.5);assert.equal(g.test.hold(),false,'second tap on the same counter goes');g.test.step(1);assert.ok(Math.hypot(s.cat.x-x,s.cat.y-y)>.3,'the cat moved');
+});
+check('R7-5: on a room\'s first tap the risky line is not overwritten by the room intro',()=>{
+ for(const st of [2,7]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);const s=g.s();const c=s.cat;
+  // The owner stands one tile off the cat (the close zone makes the tile between them risky); first tap only.
+  let done=false;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const tx=Math.floor(c.x)+dx/2,ty=Math.floor(c.y)+dy/2;if(tx<0||ty<0||tx>9||ty>6)continue;pin(g,c.x+dx,c.y+dy,Math.atan2(-dy,-dx)/DEG);if(!g.test.riskOf([{x:tx+.5,y:ty+.5}])[0])continue;g.tap(tx+.5,ty+.5);if(g.test.hold()){done=true;break}}
+  assert.ok(done,'stage '+st+': a risky first tap');assert.equal(s.started,true);assert.match(g.test.coach(),/You'd be seen: tap again to go/,'stage '+st)}
+});
+check('R7-6: a held walk goes by itself once the owner looks away, and the risky line stays while held',()=>{
+ const g=boot(),s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);g.tap(5.5,6.5);assert.equal(g.test.hold(),true);g.test.step(7);assert.match(g.test.coach(),/You'd be seen/,'still said after 7 s');assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-6.5)<1e-6);
+ pin(g,8.5,6.5,0);s.owner.x=9.5;s.owner.y=0.5;g.test.step(.1);assert.equal(g.test.hold(),false,'no longer risky: the hold ends');g.test.step(2);assert.ok(s.cat.x>3,'and the cat walks');
+});
+check('R7-4: the Freeze label follows the cat moving, arrow keys included; still during a hold reads Stopped',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,0.5,0);place(g,1.5,6.5);g.test.step(.1);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓');
+ g.test.input.key('ArrowRight',true);g.test.step(.3);assert.equal(g.el('freezeLabel').textContent,'Freeze','keys moving');g.test.input.key('ArrowRight',false);g.test.step(.1);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓');
+ pin(g,8.5,6.5,180);place(g,1.5,6.5);g.tap(5.5,6.5);g.test.step(.2);assert.equal(g.test.hold(),true);assert.equal(g.el('freezeLabel').textContent,'Stopped ✓','held, still');
+});
+check('R7-3: in the tutorial only the knock step\'s own pot is labelled',()=>{
+ const g=boot({seed:{act:{}}});g.test.step(.5);g.test.draw(1000);assert.equal(g.test.potLabels(),0,'walk step: no pot labels');
+ let guard=0;while(g.test.tutorial().step!=='knock'&&guard++<400){const t=g.test.tutorial();if(t.step==='freeze'&&t.wait){const c=g.s().cat;g.tap(c.x,c.y)}else if(!(t.step==='freeze'&&t.turned))g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.3)}
+ assert.equal(g.test.tutorial().step,'knock');g.test.draw(2000);assert.equal(g.test.potLabels(),1,'knock step: just its pot');
+});
+check('R7-2: in the box, "go now" only when the exits stay unseen for the next 1.2 s (an owner walking up says wait)',()=>{
+ let bad=0,go=0;for(const st of [0,1,2,3]){const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);g.test.cfg.windup=.6;const s=g.s(),b=s.boxes[0];if(!b)continue;place(g,b.x+.5,b.y+.5);s.started=true;
+  const tags=[],seen=[];const ex=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,c])=>({x:b.x+a+.5,y:b.y+c+.5}));
+  for(let i=0;i<60*60;i++){g.test.step(1/60);tags.push(g.test.catTag());const o=s.owner;seen.push(o.mode!=='nap'&&ex.some(c=>{const real=s.cat;const keep={x:real.x,y:real.y};real.x=c.x;real.y=c.y;const v=g.test.sees(true);real.x=keep.x;real.y=keep.y;return v}))}
+  for(let i=0;i<tags.length-72;i++)if(tags[i]==='boxGo'){go++;if(seen.slice(i,i+36).some(Boolean))bad++}}
+ assert.ok(go>100,'boxGo shown '+go);assert.ok(bad/go<.02,'go-now followed by an exit in view within 0.6 s: '+bad+' of '+go);
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

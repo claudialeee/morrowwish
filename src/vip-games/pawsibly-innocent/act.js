@@ -400,7 +400,7 @@ const act={
 // A tap routes the cat along tiles it can walk (not counters, sofas or a locked door). The route keeps off tiles holding a
 // fish or a floor vase unless that tile is the destination, so walking somewhere never takes or breaks something by accident.
 // A tap on a counter or sofa vase walks to its nearest free side, then pushes into it (the bump knocks it off).
-function stopWalk(){input.path=null;input.dest=null;input.wait=0;input.stuck=0;input.hold=false}
+function stopWalk(){input.path=null;input.dest=null;input.tapAt=null;input.wait=0;input.stuck=0;input.hold=false}
 function catPath(from,to,avoid){const k=(x,y)=>y*W+x,goal=k(to.x,to.y),prev=new Map([[k(from.x,from.y),-1]]),q=[from];
  while(q.length){const p=q.shift();if(k(p.x,p.y)===goal)break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n={x:p.x+dx,y:p.y+dy},nk=k(n.x,n.y);if(solid(n.x,n.y)||prev.has(nk)||(avoid&&nk!==goal&&avoid.has(nk)))continue;prev.set(nk,k(p.x,p.y));q.push(n)}}
  if(!prev.has(goal))return null;const path=[];let cur=goal;while(cur!==-1){path.unshift({x:cur%W+.5,y:Math.floor(cur/W)+.5});cur=prev.get(cur)}path.shift();return path}
@@ -428,14 +428,15 @@ function safePath(from,to,avoid){const base=catPath(from,to,avoid);if(!base||tut
 // Only the glowing target reacts during the tutorial; a tap elsewhere pulses the ring (nudge) and does nothing else.
 function tapTo(x,y){if(!s||s.done||menuOpen)return false;const t=tutOn()?TUT[s.tut.i]:null;
  if(t&&(s.tut.wait||t.k==="freeze"&&s.tut.turned||Math.floor(x)!==t.at[0]||Math.floor(y)!==t.at[1])){s.tut.nudges++;s.tut.nudgeT=0;audio("wait");return false}
- const cur=input.path&&input.dest;if(cur&&Math.floor(cur.x)===Math.floor(x)&&Math.floor(cur.y)===Math.floor(y)){if(input.hold){input.hold=false;input.wait=0;s.events.push({type:"riskyGo",t:s.time})}return true}
+ const cur=input.path&&input.dest,ta=input.tapAt,same=!!input.path&&(ta&&ta.x===Math.floor(x)&&ta.y===Math.floor(y)||cur&&Math.floor(cur.x)===Math.floor(x)&&Math.floor(cur.y)===Math.floor(y));if(same){if(input.hold){input.hold=false;input.wait=0;s.events.push({type:"riskyGo",t:s.time})}return true}
  const plan=planTo(x,y);if(!plan)return false;const od=input.path&&input.dest;if(od&&(Math.floor(od.x)!==Math.floor(plan.dest.x)||Math.floor(od.y)!==Math.floor(plan.dest.y)))input.was={x:od.x,y:od.y,t:0};
  if(s.guard&&!s.guard.taken&&!tutOn()&&Math.floor(x)===Math.floor(s.guard.x)&&Math.floor(y)===Math.floor(s.guard.y)&&!decoyOn()&&s.time-s.guardSaid>4){s.guardSaid=s.time;s.guardSeen=true;note("guardLocked");s.arrowT=s.time}
- input.drag=null;input.path=plan.path;input.dest=plan.dest;input.wait=CFG.preview;input.stuck=0;input.hold=false;
- if(!tutOn()&&riskOf(plan.path).some(Boolean)){input.hold=true;input.wait=1e9;if(!(s.note&&s.note.k==="guardLocked"&&s.note.t===s.time))note("riskyTap");s.events.push({type:"riskyHold",t:s.time})}begin();return true}
+ input.drag=null;input.path=plan.path;input.dest=plan.dest;input.tapAt={x:Math.floor(x),y:Math.floor(y)};input.wait=CFG.preview;input.stuck=0;input.hold=false;
+ // R7-5: the room starts (its intro note) before the risk note, so "tap again to go" is never overwritten on a first tap.
+ begin();if(!tutOn()&&riskOf(plan.path).some(Boolean)){input.hold=true;input.wait=1e9;if(!(s.note&&s.note.k==="guardLocked"&&s.note.t===s.time))note("riskyTap");s.events.push({type:"riskyHold",t:s.time})}return true}
 function freezeCat(){if(!s||s.done||!input.path&&!input.drag)return false;stopWalk();input.drag=null;audio("hide");return true}
 // Follows the tapped path: the next waypoint until it is reached; a poke into a counter ends when the cat stops moving.
-function stepPath(dt){if(input.was&&(input.was.t+=dt)>.8)input.was=null;const P=input.path;if(!P)return;if(input.wait>0){input.wait-=dt;return}
+function stepPath(dt){if(input.was&&(input.was.t+=dt)>.8)input.was=null;const P=input.path;if(!P)return;if(input.hold){if(riskOf(P).some(Boolean))return;input.hold=false;input.wait=CFG.preview;s.events.push({type:"riskyClear",t:s.time})}if(input.wait>0){input.wait-=dt;return}
  while(P.length){const p=P[0];if(p.poke)break;if(Math.hypot(p.x-s.cat.x,p.y-s.cat.y)<(P.length>1?.2:.06))P.shift();else break}if(!P.length)stopWalk()}
 // ---- the guided first minute (room 1 on a fresh save; GAMEPLAY-PLAN.md section b) ------------------------------------------
 // Walk, freeze, steal, knock, lure: one glowing target each (Kitchen tiles), one prompt at a time. The clock is frozen, the
@@ -671,13 +672,13 @@ function finish(kind){if(tutOn()){s.tut.done=true;actSave().tut=1;saveGame();s.e
 // ---- drawing -------------------------------------------------------------------------------------------------------------
 function cone(){const o=s.owner,n=28,half=CFG.cone/2*DEG,k=tutOn()&&s.tut.wait?.5+.5*Math.sin(s.tut.flash*14):windupK();ctx.fillStyle=k>0?"rgba(213,108,170,"+(.4+.3*k).toFixed(3)+")":"#d56caa67";ctx.beginPath();ctx.moveTo(o.x*T,o.y*T);
  const span=s.d2==="basket"?half:2*half;for(let i=0;i<=n;i++){const a=o.ang-half+span*i/n,d=rayLen(a);ctx.lineTo((o.x+Math.cos(a)*d)*T,(o.y+Math.sin(a)*d)*T)}ctx.closePath();ctx.fill();ctx.save();ctx.strokeStyle="#8d2f63";ctx.lineWidth=Math.max(3,2.4*dotK);ctx.stroke();ctx.restore()}
-// Item 5: before every turn (leaving a stop, a corner, arriving at a stop, a glance back) the owner shows "!" and a dashed
+// Item 5: before every turn (leaving a stop, a corner, arriving at a stop, a glance back) the owner shows a turn arrow and a dashed
 // ghost cone where they will face, for at least CFG.windup s.
 // Item 5 (pw9 zh5): the tell is a look ahead, not a guess. A copy of the owner runs the owner's own rules (stepOwner, ghost:
-// no sound, no cat) for windup + 1 s; if their heading (the facing at a stop, without the drawn sweep; the travel direction
+// no sound, no cat) for windup + 0.7 s; if their heading (the facing at a stop, without the drawn sweep; the travel direction
 // on the move) will swing more than 35 degrees, the turn is coming and the new facing is returned. Reactions to the cat
 // (the stare) and to a crash have their own cues (the windup "!" and the crash itself), so they are not predicted here.
-function turnSoon(){const o=s.owner;if(!s||!s.started||s.done||tutOn()||o.mode==="nap"||o.mode==="hold"||o.watch)return null;
+function turnSoon(){if(!s)return null;const o=s.owner;if(!s.started||s.done||tutOn()||o.mode==="nap"||o.mode==="hold"||o.watch)return null;
  const head=g=>g.mode==="dwell"||g.mode==="look"?(s.d2==="glance"&&g.mode==="dwell"&&g.phase%CFG.glanceEvery>CFG.glanceEvery-CFG.glanceFor?g.base+Math.PI:g.base):g.ang,h0=head(o),g={...o,path:o.path.map(p=>({...p}))};
  for(let t=0;t<CFG.windup+.7;t+=STEP){stepOwner(STEP,g,true);if(g.mode==="nap")return null;const h=head(g);if(Math.abs(angDiff(h,h0))>35*DEG)return h}return null}
 function turnTell(){const a=turnSoon();s.tellNow=a!==null;if(a===null)return;const o=s.owner,half=CFG.cone/2*DEG,R0=Math.min(sightRange(),3.2);ctx.save();ctx.setLineDash?.([8,7]);ctx.strokeStyle="#8d2f63";ctx.lineWidth=Math.max(3,2.4*dotK);ctx.beginPath();ctx.moveTo(o.x*T,o.y*T);ctx.arc(o.x*T,o.y*T,R0*T,a-half,a+half);ctx.closePath();ctx.stroke();ctx.restore()}
@@ -738,8 +739,10 @@ function frame(time){
  if(!s.done&&s.time-s.arrowT<6){let best=null,bd=1e9;for(const it of s.items)if(it.state==="shelf"){const d=Math.hypot(it.x-ca.x,it.y-ca.y);if(d<bd){bd=d;best=it}}
   if(best&&bd>.6){const ax=ca.x*T,ay=ca.y*T,bx=best.x*T,by=best.y*T,d=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/d,uy=(by-ay)/d,ex=bx-ux*34,ey=by-uy*34;stroke(ax+ux*30,ay+uy*30,ex,ey,"#e09a3a",6);ctx.fillStyle="#e09a3a";ctx.beginPath();ctx.moveTo(ex+ux*14,ey+uy*14);ctx.lineTo(ex-uy*11,ey+ux*11);ctx.lineTo(ex+uy*11,ey-ux*11);ctx.closePath();ctx.fill()}}
  // Pot labels (item 11, pw9 en guess 4): every standing pot is named for the first 6 s, again while the fish are in but
- // the points are short, and on the tutorial's knock step. Never on the cat's own tile.
- if(!s.done&&((s.played||0)<6||s.got>=CFG.need&&shortBy()>0||tutOn()&&TUT[s.tut.i].k==="knock")){s.potLabels=0;for(const it of s.items)if(it.state==="shelf"&&Math.hypot(it.x-ca.x,it.y-ca.y)>1){s.potLabels++;boardLabel(tr("potSee"),...off(it.x*T,it.y*T,0,-44),`bold ${Math.round(Math.max(14,14*dotK))}px Nunito, system-ui`,"#7a4b8c")}}else s.potLabels=0;
+ // the points are short. In the tutorial only the knock step's own pot (the only one a tap can knock there). Never on or
+ // right next to the cat (labels stay off the cat).
+ const potOk=it=>!tutOn()||TUT[s.tut.i].k==="knock"&&Math.floor(it.x)===TUT[s.tut.i].at[0]&&Math.floor(it.y)===TUT[s.tut.i].at[1];
+ if(!s.done&&(tutOn()?TUT[s.tut.i].k==="knock":(s.played||0)<6||s.got>=CFG.need&&shortBy()>0)){s.potLabels=0;for(const it of s.items)if(it.state==="shelf"&&potOk(it)&&Math.hypot(it.x-ca.x,it.y-ca.y)>1){s.potLabels++;boardLabel(tr("potSee"),...off(it.x*T,it.y*T,0,-44),`bold ${Math.round(Math.max(14,14*dotK))}px Nunito, system-ui`,"#7a4b8c")}}else s.potLabels=0;
  {const k=catTag(sit);if(k)scr(catX,catY,(sx,sy,w,h)=>guideTagAt(sx,sy,w,h,tr(k),-96,calmTag(k)?"#674962":"#c4475a"))}
  if(tutOn()&&!s.done){const t=TUT[s.tut.i],w=s.tut.wait,cx=(w?ca.x:t.at[0]+.5)*T,cy=(w?ca.y:t.at[1]+.5)*T,R=T*.62,pl=1+.12*Math.sin(time*.01)+(s.tut.nudgeT<.4?.3*(1-s.tut.nudgeT/.4):0);
   ctx.save();ctx.fillStyle=w?"#3b2a4026":"#3b2a4052";ctx.beginPath();ctx.rect(0,0,840,588);ctx.moveTo(cx+R,cy);ctx.arc(cx,cy,R,0,Math.PI*2,true);if(w){ctx.moveTo(o.x*T+R,o.y*T);ctx.arc(o.x*T,o.y*T,R,0,Math.PI*2,true)}ctx.fill("evenodd");
@@ -764,19 +767,25 @@ const windupK=()=>!s||s.done||s.seen||!s.eye?0:Math.min(1,s.eye/CFG.windup);
 // cat near the owner is told it reads innocent. A risky hold already shows its own ? on the cat, so it gets no tag.
 function catTag(sit){if(!s||s.done)return null;if(s.pending!==null)return sit?"holdStill":"letGo";if(s.seen)return sit?"innocent":"letGo";
  if(tutOn()&&s.tut.wait)return "tutWaits";if(input.hold||!sit)return null;
- if(hidden(s.cat))return sees(true)||s.tellNow||turnSoon()!==null?"boxWait":"boxGo";
- return !tutOn()&&s.owner.mode!=="nap"&&Math.hypot(s.cat.x-s.owner.x,s.cat.y-s.owner.y)<3?"innocent":null}
+ if(hidden(s.cat))return sees(true)||s.tellNow||turnSoon()!==null||!exitsClear()?"boxWait":"boxGo";
+ return !tutOn()&&s.owner.mode!=="nap"&&!(CFG.evidenceMul>1&&nearEvidence())&&Math.hypot(s.cat.x-s.owner.x,s.cat.y-s.owner.y)<3?"innocent":null}
+// R7-2: the box tile and its free neighbours, checked against a ghost owner run 1.2 s ahead (own rules, cone plus the
+// sweep at a stop, the close zone): "go now" only if none of them is seen in that time.
+function exitsClear(){const o=s.owner,t=tileOf(s.cat),cells=[[0,0],[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>({x:t.x+a,y:t.y+b})).filter(c=>c.x>=0&&c.y>=0&&c.x<W&&c.y<H&&!solid(c.x,c.y)).map(c=>({x:c.x+.5,y:c.y+.5}));
+ const half=CFG.cone/2*DEG,g={...o,path:o.path.map(p=>({...p}))},hit=g=>{if(g.mode==="nap")return false;const sw=(g.mode==="look"?CFG.lookSweep:g.mode==="dwell"?CFG.sweep:0)*DEG,a=g.mode==="dwell"||g.mode==="look"?g.base:g.ang;
+  return cells.some(c=>Math.hypot(c.x-g.x,c.y-g.y)<CFG.near+.5||inView(c.x,c.y,g.x,g.y,a,half+sw)||inView(c.x,c.y,g.x,g.y,g.ang,half))};
+ if(hit(o))return false;for(let k=0;k<1.2;k+=STEP*4){for(let j=0;j<4;j++)stepOwner(STEP,g,true);if(hit(g))return false}return true}
 const calmTag=k=>k==="innocent"||k==="tutWaits"||k==="boxGo"||k==="boxWait";
 function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalText();if(hudCache.goal!==g){hudCache.goal=g;setText("hudGoal",g);$("hudGoal")?.setAttribute?.("aria-label",s.got>=CFG.need&&shortBy()?tr("goalAriaPts",{n:shortBy()}):tr("goalAria",{t:g}));$("hudGoal")?.classList?.toggle?.("open",s.got>=CFG.need&&!shortBy())}}setText("hudCombo","×"+s.combo);setText("hudTime",clock(CFG.time-s.time));
  const f=$("suspFill"),w=Math.round(s.susp)+"%";if(f&&hudCache.susp!==w){hudCache.susp=w;f.style.width=w;$("susp")?.setAttribute?.("aria-valuenow",String(Math.round(s.susp)));setText("suspLabel",tr("suspicion")+" "+w)}
  const hot=s.seen?"1":"0";if(hudCache.hot!==hot){hudCache.hot=hot;$("susp")?.classList?.toggle?.("seen",s.seen)}
  // Coach, until the first move only (then it fades, so it never covers the room in play): the goal, and the controls
  // in the first room, or the room's twist (Day 2: the warier owner) elsewhere.
- {const fb=$("freezeBtn");if(fb){const on=!!(input.path||input.drag)&&!s.done,glow=tutOn()&&s.tut.wait;if(hudCache.fz!==on){hudCache.fz=on;fb.disabled=!on;setText("freezeLabel",tr(on?"freeze":"stopped"))}if(hudCache.fzg!==glow){hudCache.fzg=glow;fb.classList?.toggle?.("glow",glow)}}}
+ {const fb=$("freezeBtn");if(fb){const on=!!(input.path||input.drag)&&!s.done,mv=!s.done&&!innocent(),glow=tutOn()&&s.tut.wait;if(hudCache.fz!==on){hudCache.fz=on;fb.disabled=!on}if(hudCache.fzm!==mv){hudCache.fzm=mv;setText("freezeLabel",tr(mv?"freeze":"stopped"))}if(hudCache.fzg!==glow){hudCache.fzg=glow;fb.classList?.toggle?.("glow",glow)}}}
  const coach=$("coach");if(coach){{const pr=tutOn();if(hudCache.pr!==pr){hudCache.pr=pr;coach.classList?.toggle?.("prompt",pr)}}const txt=s.done?"":coachText();if(txt)setText("coach",txt);const off=!txt;if(hudCache.coachOff!==off){hudCache.coachOff=off;coach.classList?.toggle?.("off",off);coach.setAttribute?.("aria-hidden",String(off))}}}
 // The coach row under the board (never over the room): the tutorial prompt, else a 4 s hint, else the room's opening line
 // before the first move, else the goal line; rooms 1-2 add the star rule (change 1).
-function coachText(){const st=STAGES[STAGE];
+function coachText(){const st=STAGES[STAGE];if(input.hold&&!s.done)return tr("riskyTap");
  if(tutOn()){const t=TUT[s.tut.i];return tr(t.k==="walk"&&input.path?"tut_going":t.k==="fish"&&s.tut.i>2?"tut_fish3":t.k!=="freeze"?"tut_"+t.k:s.tut.wait?"tut_freeze":s.tut.turned?"holdStill":"tut_next")}
  // At most one hint line (a 4 s note, or before the first move the room's twist in short), then the goal line, always;
  // rooms 1-2 add the star rule when no hint shows. It fits the row at 320x568 (change 7).
@@ -785,7 +794,7 @@ function coachText(){const st=STAGES[STAGE];
 function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh-CN":"en";
  const set=(id,k)=>{const el=$(id);if(el)el.textContent=tr(k)};
  set("menuButtonLabel","menu");set("menuResume","resume");set("menuRestart","restart");set("menuClassic","classic");set("resultClassic","classic");
- set("retryResult","retry");set("back","back");set("rule1","rule1");set("rule2","rule2");set("rule3","rule3");set("catsTitle","cats");{const el=$("roomTag");if(el)el.textContent=stageName(STAGE)}set("hudScoreLabel","score");set("freezeLabel",s&&!s.done&&(input.path||input.drag)?"freeze":"stopped");set("menuTutorial","replayTut");$("freezeBtn")?.setAttribute?.("aria-label",tr("freeze"));{const el=$("suspLabel");if(el)el.textContent=tr("suspicion")+" "+Math.round(s?s.susp:0)+"%"}set("hudTimeLabel","time");
+ set("retryResult","retry");set("back","back");set("rule1","rule1");set("rule2","rule2");set("rule3","rule3");set("catsTitle","cats");{const el=$("roomTag");if(el)el.textContent=stageName(STAGE)}set("hudScoreLabel","score");set("freezeLabel",s&&!s.done&&!innocent()?"freeze":"stopped");set("menuTutorial","replayTut");$("freezeBtn")?.setAttribute?.("aria-label",tr("freeze"));{const el=$("suspLabel");if(el)el.textContent=tr("suspicion")+" "+Math.round(s?s.susp:0)+"%"}set("hudTimeLabel","time");
  $("board")?.setAttribute?.("aria-label",tr("board",{room:roomName(STAGE)}));renderRooms();renderCats();set("nextResult","next");$("susp")?.setAttribute?.("aria-label",tr("suspicion"));
  const snd=$("sound");if(snd)snd.textContent=tr(window.MorrowwishAudio?.isEnabled?.()===false?"soundOff":"soundOn");
  if(s?.result)fillResult()}
