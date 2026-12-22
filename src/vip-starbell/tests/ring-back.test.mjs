@@ -695,6 +695,17 @@ check('Demo does not use up a showKeys story edge: the keys stay for the first 2
  const ev=[];for(let t=0;s.index<1||s.phrase?.demo;t+=10)ev.push(...R.tick(s,t));
  assert.ok(!ev.some(e=>e.type==='edge'&&e.effect==='showKeys'),'no showKeys cue during the demo');
 });
+check('practice: the first phrase waits for each tap, a wrong bell costs no HP, and it does not open the other bells',()=>{
+ const s=R.createDuel({tier:0,seed:5,easy:true,practice:true,now:0,lead:0});
+ let ev=R.tick(s,0);const ph=ev.find(e=>e.type==='phrase');assert.ok(ph&&ph.practice&&ph.two,'phrase 0 is a 2-bell practice');
+ const p=s.phrase;ev=R.tick(s,p.respT0+60000); // a minute of waiting: nothing is missed
+ assert.equal(s.catHp,s.catMax,'waiting costs nothing');assert.ok(p.results.every(r=>r===null),'no result while waiting');
+ const want=p.notes[0].rail,wrong=want===0?1:0;
+ assert.equal(R.press(s,wrong,p.respT0+60001)[0].type,'practiceWrong');assert.equal(s.catHp,s.catMax,'a wrong bell costs no HP');
+ let t=p.respT0+60002;for(let i=0;i<p.n;i++){const e=R.press(s,p.notes[i].rail,t);assert.equal(e[0].result,'perfect');t+=5000;R.tick(s,t);}
+ assert.equal(s.cleared,false,'the practice does not count as the cleared phrase (D3)');
+ ev=R.tick(s,t+10000);const next=ev.find(e=>e.type==='phrase');assert.ok(next&&!next.practice&&next.two,'phrase 2 is timed and still 2 bells');
+});
 if(process.env.MERCY_TABLE)console.log(JSON.stringify(globalThis.__mercyTable));
 console.log(`ring-back: ${passed} passed, ${failed.length} failed`);
 if(failed.length){for(const f of failed)console.error(' FAIL '+f);process.exit(1);}

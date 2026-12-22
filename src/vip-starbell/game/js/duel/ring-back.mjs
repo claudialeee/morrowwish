@@ -271,13 +271,13 @@ export const GOAL_TEXT=Object.freeze({
 // Guardian rules: {type:"swap",pos:[a,b],layout} {type:"reflect",i,rail}. Duet: {type:"duet",i,rail,dmg}.
 // Echo note: {type:"echoBeat"} {type:"echo",ok,rail,hurt?}. Demo phrase (phrase event demo:true): {type:"demo"|"demoSkip",i,rail}.
 // opts.toneCap lifts the 3-tone cap (finale only); opts.once makes every tone fire at most once in the duel.
-export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null,twist=null,light=false,demo=false,goal=null,easy=false}={}){
+export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null,twist=null,light=false,demo=false,goal=null,easy=false,practice=false}={}){
  tier=Math.max(0,Math.min(3,tier|0));const rl=duelRule(rule);if(rl.noMercy)mercy=0;
  const edgeL=edgeList(edges),edge=duelEdge(edgeL),catMax=CAT_HP+edge.catHp;
  const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
  const cap=toneCap==null||!Number.isFinite(Number(toneCap))?3:Math.max(0,Math.min(TONE_IDS.length,Number(toneCap)|0));
  const s={tier,rule:rl,mercy:Math.max(0,mercy|0),loadout:new Set([...new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)))].slice(0,cap)),once:!!once,spent:new Set(),rng:makeRng(seed),
-  twist:twistId(twist),light:!!light&&!!twistId(twist),demo:!!demo&&!!twistId(twist)&&!light&&tier>=1,goal:goal&&Number(goal.need)>0?{need:Number(goal.need)|0,have:Number(goal.have)|0}:null,easy:!!easy,cleared:false,prevNotes:null,layout:[0,1,2,3],streak:0,lanternBreak:-1,
+  twist:twistId(twist),light:!!light&&!!twistId(twist),demo:!!demo&&!!twistId(twist)&&!light&&tier>=1,goal:goal&&Number(goal.need)>0?{need:Number(goal.need)|0,have:Number(goal.have)|0}:null,easy:!!easy,practice:!!practice,cleared:false,prevNotes:null,layout:[0,1,2,3],streak:0,lanternBreak:-1,
   edges:edgeL,edge,forgiveLeft:edge.forgive,shieldLeft:edge.crackShield,marked:false,
   foeMax,foeHp:foeMax,catMax,catHp:catMax,index:-1,phrase:null,nextT0:now+lead,
   speedNext:false,rootNext:false,chords:0,over:false,win:null,startT:now,lastT:now,chordAt:[],
@@ -307,6 +307,7 @@ export const duetCount=(n,duet)=>duet>0?Math.min(duet|0,Math.max(1,Math.floor(n/
 function newPhrase(s,t0){
  const index=s.index+1,tw=s.tier>=1&&(!s.light||index%2===1)?s.twist:null; // light: every other phrase
  const demo=s.demo&&index===0,ti=demo?1:index; // the demo plays the rule as it will be from phrase 2
+ const practice=s.practice&&index===0&&!demo; // opts.practice: the first phrase waits for each tap and costs no HP (appeal B fix 2)
  const two=s.tier===0&&(index===0||s.easy&&!s.cleared); // easy: 2 bells until a phrase is cleared (GAME-CRAFT D3)
  const raw=generatePhrase(s.tier,s.rng,two?0:index),shaped=tw?applyTwist(raw,tw,ti,s.rng,{prev:demo?raw.map(x=>({...x})):s.prevNotes}):raw;
  const notes=applyRule(shaped,s.rule,index,s.rng),beat=beatMs(s,index)*(demo?DEMO_SLOW:1),n=notes.length;
@@ -327,9 +328,9 @@ function newPhrase(s,t0){
  const fakes=notes.map((x,i)=>x.kind==="fake"?i:-1).filter(i=>i>=0);
  const echo=!demo&&s.tier>=1&&fakes.length?{rail:notes[fakes[fakes.length-1]].rail,done:false,ok:null}:null;if(echo)s.goalChance=true;
  const respT0=t0+(n+1)*beat;                       // n call beats, one count-in beat, then the response
- s.phrase={index,notes,n,beat,drift,t0,respT0,endT:respT0+n*(beat+drift),called:0,countIn:false,ticked:0,reverse,swap,reflect,luna,echo,echoTicked:false,demo,
+ s.phrase={index,notes,n,beat,drift,t0,respT0,endT:respT0+n*(beat+drift),called:0,countIn:false,ticked:0,reverse,swap,reflect,luna,echo,echoTicked:false,demo,practice,next:0,
   results:new Array(n).fill(null),forgiven:false,clean:true};
- return {type:"phrase",index,notes,...(two?{two:true}:{}),...(demo?{demo:true}:{}),...(reverse?{reverse:true}:{}),...(drift?{drift:Math.sign(drift)}:{}),...(echo?{echo:true}:{}),...(luna.length?{luna:[...luna]}:{}),...(joins&&luna.length?{lunaJoins:true}:{})};
+ return {type:"phrase",index,notes,...(two?{two:true}:{}),...(demo?{demo:true}:{}),...(practice?{practice:true}:{}),...(reverse?{reverse:true}:{}),...(drift?{drift:Math.sign(drift)}:{}),...(echo?{echo:true}:{}),...(luna.length?{luna:[...luna]}:{}),...(joins&&luna.length?{lunaJoins:true}:{})};
 }
 // Response beat i (a Crosswind phrase drifts each beat by p.drift ms). beatTime(p,n) is the echo-note slot.
 export const beatTime=(p,i)=>p.respT0+i*(p.beat+(p.drift||0));
@@ -394,7 +395,7 @@ function endPhrase(s,ev){
   if(root){s.rootNext=true;fire(s,ev,"root",DMG.rootHeal);if(!s.over)s.foeHp=Math.min(s.foeMax,s.foeHp+DMG.rootHeal);}
  }else s.streak=0;
  if(p.notes.some(x=>x.speed))s.speedNext=true;
- if(chord)s.cleared=true;
+ if(chord&&!p.practice)s.cleared=true; // the untimed practice does not open the other bells
  ev.push({type:"phraseEnd",chord,index:p.index});
  s.nextT0=p.endT+p.beat;s.phrase=null;
 }
@@ -411,6 +412,9 @@ export function tick(s,now){
  if(!p.countIn&&now>=p.t0+p.n*p.beat){p.countIn=true;const keep=s.tier>=2&&!p.demo&&keysShown(s,p.index);ev.push({type:"countin",...(keep?{keys:true}:{}),...(p.drift?{drift:Math.sign(p.drift)}:{})});
   if(keep&&!s.marked){s.marked=true;ev.push({type:"edge",id:edgeFor(s,"showKeys"),effect:"showKeys"});}}
  // keys:true = a showKeys edge keeps the called keys on the dots this phrase (cued once per duel)
+ // Practice: no clock in the response. Beat k lights when note k is next; nothing is missed by waiting.
+ if(p.practice){if(p.countIn&&now>=p.respT0&&p.ticked===p.next&&p.next<p.n){ev.push({type:"beat",i:p.next,note:p.notes[p.next],wait:true});p.ticked++;}
+  if(p.next>=p.n&&p.results.every(Boolean))endPhrase(s,ev);return ev;}
  while(p.ticked<p.n&&now>=beatTime(p,p.ticked)){const i=p.ticked;ev.push({type:"beat",i,note:p.notes[i]});
   if(p.reflect?.i===i)ev.push({type:"reflect",i,rail:p.reflect.rail});
   if(p.luna.includes(i)&&!p.results[i]&&!s.over)lunaAnswers(s,i,ev);
@@ -428,6 +432,9 @@ export function tick(s,now){
 export function press(s,rail,now){
  const ev=[],p=s.phrase;
  if(s.over||!p||p.called<p.n||p.demo)return[{type:"tap",rail,ignored:true}];
+ if(p.practice){if(p.ticked<=p.next||p.next>=p.n)return[{type:"tap",rail,ignored:true}];const i=p.next,x=p.notes[i];
+  if(x.rail!==rail)return[{type:"practiceWrong",i,rail,want:x.rail}]; // no HP lost: the lit bell keeps waiting
+  p.results[i]="perfect";s.stats.perfect++;p.next++;if(p.next>=p.n)p.endT=now;ev.push({type:"judge",i,rail,result:"perfect",dmg:DMG.perfect,heal:0,practice:true});hitFoe(s,DMG.perfect,ev);return ev;}
  // The optional echo note (a phrase with a fake): one beat after the last answer, ring the fake's rail.
  // Right: this phrase's chord doubles. Wrong rail: it hurts. Not ringing it: nothing happens.
  if(p.echo&&!p.echo.done&&p.results.every(Boolean)&&Math.abs(now-p.endT)<=WINDOW.good*winScale(s)){
@@ -463,7 +470,7 @@ const zh=()=>globalThis.window?.MorrowwishI18n?.get?.()==="zh";
 const T={
  line:["听它唱，然后按节拍敲回去","Listen, then ring it back on the beat"],
  listen:["听……","Listen…"],turn:["到你了！","Your turn!"],ready:["准备……","Get ready…"],
- cat:["你的猫","Your cat"],next:["下一句……","Next…"],coachWide:["铃变多了：现在四个铃都会亮","More bells now: all four can light up"],left:["还剩约 {k} 句","about {k} to go"],tap:["点","Tap"],phrase:["第 {n} 句","Phrase {n}"],
+ cat:["你的猫","Your cat"],next:["下一句……","Next…"],coachWide:["铃变多了：现在四个铃都会亮","More bells now: all four can light up"],left:["还剩约 {k} 句","about {k} to go"],practice:["练习 · 不扣血","Practice · no HP lost"],wait:["点亮着的铃，它会等你","Tap the glowing bell. It waits for you"],notThis:["点亮着的那个","The glowing one"],tap:["点","Tap"],phrase:["第 {n} 句","Phrase {n}"],
  perfect:["完美","Perfect"],good:["不错","Good"],miss:["失误","Miss"],forgiven:["风音护住","Gale forgives"],spared:["护住了","Spared"],shielded:["挡下了","Blocked"],
  chord:["和弦！","Chord!"],fake:["假","Fake"],crack:["裂","Cracked"],speed:["加速","Faster"],
  fakeHit:["假音！它回血了","Fake! It healed"],crackHit:["裂音！好疼","Cracked! Ouch"],skipped:["躲开","Dodged"],
@@ -480,6 +487,8 @@ const T={
  echoDot:["回","Echo"],echoOk:["回声！和弦 ×2","Echo! Chord x2"],echoBad:["回声敲错了","Wrong echo"],luna:["暮铃","Luna"],gapDot:["?","?"],
  echoChord:["和弦！回声 ×2","Chord! Echo x2"],
  coachListen:["先听：铃会一个接一个亮起来、响起来","First, listen: the bells light up and ring, one by one"],
+ coachWait:["慢慢来：哪个铃亮着，就点哪个。这一句不扣血","Take your time: tap whichever bell is glowing. This one costs no HP"],
+ coachTimed:["这句开始要跟节拍了：铃闪的那一下就点","From now on, keep the beat: tap as each bell flashes"],
  coachTurn:["到你了：哪个铃在闪，就点哪个","Your turn: tap each bell when it flashes"],
  coachHit:["对，就是这样！跟着节拍继续点","That's it! Keep tapping with the beat"],
  coachMiss:["没关系，不用抢：等铃闪的那一下再点","It's fine, no rush: tap when the bell flashes"],
@@ -510,7 +519,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-23",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-24",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
@@ -522,7 +531,7 @@ export function startDuel(opts={}){
  const foeName=Array.isArray(foe.name)?tr(foe.name):String(foe.name||"");
  const tier=Math.max(0,Math.min(3,opts.tier|0));
  let seed=Number.isFinite(opts.seed)?opts.seed:(Date.now()&0xffffff),attempts=1,rule=duelRule(opts.rule),ruleLabel=Array.isArray(opts.rule?.label)?opts.rule.label:null,mercy=rule.noMercy?0:Math.max(0,opts.mercy|0);
- let s=null,last=0,raf=0,ended=false,demoDone=false,unlocked=false,paused=false,seenTricks=new Set(),loadout=opts.loadout||[],setupOpen=false;
+ let s=null,last=0,raf=0,ended=false,demoDone=false,practiceDone=false,unlocked=false,paused=false,seenTricks=new Set(),loadout=opts.loadout||[],setupOpen=false;
  const twist=twistId(opts.twist),light=!!opts.light&&!!twist,twistT=twistText(twist,light);
  const planTier=Math.max(tier,Math.min(3,Number(opts.planTier)|0)); // a rising guardian: the card plans for its last verse
  const edges=edgeList(opts.edges);let edgeCard=false; // edgeCard: the setup card already showed the ally edges
@@ -619,7 +628,7 @@ export function startDuel(opts={}){
   for(const e of evs){
    switch(e.type){
     case"phrase":{
-     counter.textContent=e.demo?tr(T.demo):tr(T.phrase,{n:e.index+1-(s.demo?1:0)})+" · "+tr(T.left,{k:phrasesLeft(s,e.notes)});buildDots(e.notes);root.classList.toggle("demo",!!e.demo);
+     counter.textContent=e.demo?tr(T.demo):e.practice?tr(T.practice):tr(T.phrase,{n:e.index+1-(s.demo||s.practice?1:0)})+" · "+tr(T.left,{k:phrasesLeft(s,e.notes)});root.classList.toggle("practice",!!e.practice);buildDots(e.notes);root.classList.toggle("demo",!!e.demo);
      root.classList.toggle("two",!!e.two);
      setStatus(tr(T.listen),"listen");
      const hints=[];
@@ -652,16 +661,19 @@ export function startDuel(opts={}){
      ring(x.rail,{fake:x.kind==="fake",cracked:x.kind==="crack"});
      later(()=>{r.d.classList.remove("fake","crack");r.tag.textContent="";},s.phrase?s.phrase.beat*.9:500);
      break;}
-    case"countin":setStatus(tr(s.phrase?.demo?T.demoWatch:T.turn),s.phrase?.demo?"listen":"turn");dotsForResponse();tickSound();
+    case"countin":setStatus(tr(s.phrase?.demo?T.demoWatch:s.phrase?.practice?T.wait:T.turn),s.phrase?.demo?"listen":"turn");dotsForResponse();tickSound();
      if(e.drift){const k=e.drift<0?"early":"late";if(!seenTricks.has("wind-"+k)){seenTricks.add("wind-"+k);hintLine([...(s.phrase?.demo?[tr(T.demo)]:[]),tr(e.drift<0?T.hintEarly:T.hintLate)]);}}break;
     case"beat":{
      const d=dotAt(e.i);if(d)dotOn(d);
+     if(e.wait){rails.forEach(r=>r.d.classList.remove("want"));rails[e.note.rail].d.classList.add("want");} // practice: this bell glows until it is tapped
      if(tier===0&&e.note.kind==="note")pulse(rails[e.note.rail].d);
      tickSound();break;}
     case"judge":{
+     if(e.practice)rails.forEach(r=>r.d.classList.remove("want"));
      const good=e.result!=="miss";word(e.rail,tr(e.fooled?T.fooled:e.by&&e.result==="forgiven"?T.spared:T[e.result]),e.result);dotResult(e.i,good);
      if(e.result==="miss")hit(catBar);else if(e.result!=="forgiven")hit(foeBar);
      break;}
+    case"practiceWrong":word(e.rail,tr(T.notThis),"skip");if(rails[e.want])pulse(rails[e.want].d);break;
     case"fakeHit":word(e.rail,tr(T.fakeHit),"miss");dotResult(e.i,false);break;
     case"crackHit":if(e.shielded){word(e.rail,tr(T.shielded),"skip");dotResult(e.i,false);break;}word(e.rail,tr(T.crackHit),"miss");dotResult(e.i,false);hit(catBar);break;
     case"fakeSkip":case"crackSkip":word(e.rail,tr(T.skipped),"skip");dotResult(e.i,true);break;
@@ -683,7 +695,8 @@ export function startDuel(opts={}){
   for(const e of evs){
    if(e.type==="phrase"&&!e.two&&root.dataset.wasTwo==="1"&&!coached.has("Wide")){coached.add("Wide");delete root.dataset.wasTwo;line.textContent=tr(T.coachWide);line.classList.add("hint","coach");continue;}
    if(e.type==="phrase"&&e.two)root.dataset.wasTwo="1";
-   const k=e.type==="phrase"?"Listen":e.type==="countin"?"Turn":e.type==="chord"?"Chord":e.type==="judge"?(e.result==="miss"?"Miss":e.result==="forgiven"?"":"Hit"):"";
+   if(e.type==="countin"&&s.practice&&s.phrase&&!s.phrase.practice&&!coached.has("Timed")&&coached.has("Wait")){coached.add("Timed");coached.add("Turn");line.textContent=tr(T.coachTimed);line.classList.add("hint","coach");continue;}
+   const k=e.type==="phrase"?"Listen":e.type==="countin"?(s.phrase?.practice?"Wait":"Turn"):e.type==="chord"?"Chord":e.type==="judge"?(e.practice?"":e.result==="miss"?"Miss":e.result==="forgiven"?"":"Hit"):"";
    // a trick's own one-line hint (said the moment it first appears) keeps the line; the coach line waits for a plain phrase
    if(!k||coached.has(k)||s?.over||line.classList.contains("hint")&&!line.classList.contains("coach"))continue;coached.add(k);line.textContent=tr(T["coach"+k]);line.classList.add("hint","coach");
   }
@@ -753,8 +766,8 @@ export function startDuel(opts={}){
   const tricks=tier>=1&&foeTricks(planTier,twist,opts.rule).length?[trickLine(planTier,twist,opts.rule,zh())]:[];
   const coachGoal=!!opts.coach&&!edgeCard&&!!(opts.goal||opts.goalCard); // the first fight names its goal chip once, in one line
   const say=(twistT||edges.length||tricks.length)&&!edgeCard&&!opts.coach?[...(twistT?[tr(twistT.text)]:[]),...tricks,...(opts.goalCard?[tr(GOAL_TEXT.card)]:[]),...edgeLines(edges,zh())].join(" · "):"";
-  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,demo:!!opts.demo&&!demoDone,goal:opts.goal||null,easy:!!opts.easy,...(say||coachGoal?{lead:3600}:{})});
-  demoDone=true; // a Retry goes straight to the fight
+  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,demo:!!opts.demo&&!demoDone,goal:opts.goal||null,easy:!!opts.easy,practice:!!opts.practice&&!practiceDone,...(say||coachGoal?{lead:3600}:{})});
+  demoDone=true;practiceDone=true; // a Retry goes straight to the fight
   seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");if(opts.easy&&tier===0)root.classList.add("two");
   dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=say||(coachGoal?tr(GOAL_TEXT.soon):tr(T.line));line.classList.toggle("hint",!!say);line.classList.toggle("coach",coachGoal&&!say);
   if(say||coachGoal)edgeCard=true; // once per duel: a retry starts on the usual line
