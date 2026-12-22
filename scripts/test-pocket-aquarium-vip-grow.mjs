@@ -650,7 +650,7 @@ try{
      check("a8: a feed tap spends 1 scoop with a −1 by the count",s1.stock===10&&mn>=1,JSON.stringify({st:s1.stock,mn}));}}
    // the exact edge: B+C needs 7; at 7 scoops no prompt, at 6 it fires
    {const {ctx:c,page:q}=await newPage({save:GS([3,3,3],A4)});keep(c);q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(300);
-    const a=await L8(q);await GD(q,"setRun",{stock:7});await q.waitForTimeout(150);const b=await L8(q);await GD(q,"setRun",{stock:6});await q.waitForTimeout(150);const d=await L8(q);
+    const a=await L8(q);await GD(q,"setRun",{stock:7});await q.waitForTimeout(600);const b=await L8(q);await GD(q,"setRun",{stock:6});await q.waitForFunction(()=>window.__PA_FEAT__.growLoop.state().oneOrder,null,{timeout:3000}).catch(()=>{});const d=await L8(q);
     check("a8: 'which first?' fires exactly when the bites left exceed the scoops (7 needed: off at 11 and 7, on at 6)",a&&!a.oneOrder&&!b.oneOrder&&d.oneOrder&&d.oneOrderNeed===7&&d.oneOrderStock===6,JSON.stringify({a:a&&a.oneOrder,b:b&&b.oneOrder,d}));}
    // line 3 / E fix 4: a tap on a fish with no bubble says when it comes; Day 2 has no coax, Day 3 coaxes on a second tap for 1 scoop
    for(const [day,save] of [[1,GS([3])],[2,GS([3,3],A4)]]){const {ctx:c,page:q}=await newPage({save,query:"&pa_freetap=1"});keep(c);q.setDefaultTimeout(4000);
