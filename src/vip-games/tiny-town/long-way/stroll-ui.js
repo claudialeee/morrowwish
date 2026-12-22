@@ -105,7 +105,7 @@ const T={
   heroOne:{en:'You quit. Follow your nose round the seaside town, and get home while the lanterns are lit.',zh:'辞职了。跟着鼻子逛海边小镇，灯笼亮着时回家。'},
   tInviteDay1:{en:'{p}: {x}',zh:'{p}：{x}'},
   start:{en:'Step outside',zh:'出门走走'},cont:{en:'Continue · day {d}',zh:'继续 · 第 {d} 天'},
-  studioHome:{en:'← Morrow Wish',zh:'← Morrow Wish 首页'},chainShort:{en:'×{n} · {m} min',zh:'×{n} · {m} 分钟'},
+  studioHome:{en:'← Morrow Wish',zh:'← Morrow Wish 首页'},chainShort:{en:'Chain ×{n} · {w}',zh:'连击 ×{n} · {w}'},
   journal:{en:'📖',zh:'📖'},journalLabel:{en:'Journal',zh:'手记'},journalBtn:{en:'📖 Journal',zh:'📖 手记'},
   menu:{en:'☰',zh:'☰'},menuLabel:{en:'Menu',zh:'菜单'},
   close:{en:'Close',zh:'关闭'},back:{en:'← Back',zh:'← 返回'},cancel:{en:'Cancel',zh:'取消'},
@@ -125,7 +125,7 @@ const T={
   // pad and controls
   up:{en:'Walk north',zh:'向北走'},down:{en:'Walk south',zh:'向南走'},left:{en:'Walk west',zh:'向西走'},right:{en:'Walk east',zh:'向东走'},
   gaze:{en:'Sit and gaze',zh:'坐下看看'},gazeSub:{en:'hold · time flows',zh:'按住 · 时间流过'},gazing:{en:'Gazing… ×{n}',zh:'看着看着… ×{n}'},
-  endDay:{en:'🏠 End the day',zh:'🏠 结束今天'},endQ:{en:'End the day before sunset?',zh:'太阳还没落山，现在就结束？'},endQText:{en:'Lanterns light at {t}. Come home while they are lit, with two moments savoured, for the lantern bonus. Ending now skips the evening.',zh:'灯笼 {t} 亮起。灯笼亮着时回家、今天品味过两个时刻，才有灯笼奖励。现在结束就错过今晚了。'},endKeep:{en:'Keep strolling',zh:'再逛逛'},endQAway:{en:'End the day away from home?',zh:'还没到家就结束？'},endQAwayText:{en:'The lanterns are lit until {t}. Get home before then, with two moments savoured, for the lantern bonus. Ending here gives it up.',zh:'灯笼一直亮到 {t}。在那之前到家、今天品味过两个时刻，才有灯笼奖励。在这儿结束就没有了。'},endAnyway:{en:'End anyway',zh:'还是结束'},endShort:{en:'End day',zh:'结束'},
+  endDay:{en:'🏠 End the day',zh:'🏠 结束今天'},endQ:{en:'End the day before sunset?',zh:'太阳还没落山，现在就结束？'},endQText:{en:'Lanterns light at {t}. Come home while they are lit, with two moments savoured, for the lantern bonus. Ending now skips the evening.',zh:'灯笼 {t} 亮起。灯笼亮着时回家、今天品味过两个时刻，才有灯笼奖励。现在结束就错过今晚了。'},endKeep:{en:'Keep strolling',zh:'再逛逛'},endRest:{en:'Rest till the lanterns, then end',zh:'歇到灯笼亮再结束'},endHome:{en:'Walk home first',zh:'先走回家'},endQAway:{en:'End the day away from home?',zh:'还没到家就结束？'},endQAwayText:{en:'The lanterns are lit until {t}. Get home before then, with two moments savoured, for the lantern bonus. Ending here gives it up.',zh:'灯笼一直亮到 {t}。在那之前到家、今天品味过两个时刻，才有灯笼奖励。在这儿结束就没有了。'},endAnyway:{en:'End anyway',zh:'还是结束'},endShort:{en:'End day',zh:'结束'},
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
@@ -157,7 +157,7 @@ const T={
   duskEye:{en:'Day 1 · the afternoon',zh:'第 1 天 · 下午'},duskQ:{en:'Let the afternoon go?',zh:'让下午就这么过去？'},
   duskText:{en:'You find a warm step on the sea wall. Gulls, a radio somewhere, nobody wants anything from you. Stay out and stroll, or let the afternoon slide by and walk home under the lanterns.',zh:'你在海堤上找到一级晒暖的台阶。海鸥、远处的收音机，没有人找你要任何东西。可以接着逛，也可以让下午慢慢溜走，然后在灯笼下走回家。'},
   duskGo:{en:'🏮 Drift to dusk',zh:'🏮 躺到黄昏'},duskStay:{en:'Keep strolling',zh:'接着逛'},driftBtn:{en:'🏮 Drift to dusk',zh:'🏮 躺到黄昏'},
-  tDrift:{en:'The afternoon slides by. Lanterns light at {t}: home is {a}',zh:'下午慢慢溜走了。灯笼 {t} 亮：家在 {a}'},actRest:{en:'Hold: rest till the lanterns',zh:'按住，歇到灯笼亮'},actLetGo:{en:'Let go!',zh:'松手！'},actSavourHome:{en:'Finish it, then home · hold',zh:'品完再回家 · 按住'},stayThenHome:{en:'stand still to finish it, then Go home',zh:'站着别动品完，再回家'},actGoPhone:{en:'Go → Pier: throw the phone in',zh:'去栈桥扔手机 →'},cuePhoneMain:{en:'📱 Next: the Pier {a}. Throw the phone in: +80 before 9:00, +30 after',zh:'📱 下一站：栈桥 {a}，把手机扔进海里：9 点前 +80，之后 +30'},actWaitBrk:{en:'Hold: let time pass · chain breaks in {n} min',zh:'按住，让时间流过 · 再过 {n} 分钟连击会断'},actCostBrk:{en:'⏳ +{n} min · chain breaks in {m} min',zh:'⏳ +{n} 分钟 · 再过 {m} 分钟连击会断'},tHoldCap:{en:'Stopped: in {n} min the chain breaks. Go to a moment now, or hold again to let it break.',zh:'先停一下：再过 {n} 分钟连击会断。现在去品下一刻，或者再按住，让它断。'},actBake:{en:'Hear {p} out',zh:'听{p}说 →'},tBakeAway:{en:'{p} waits for your answer at the bakery {a}',zh:'{p}在面包房等你回话 {a}'},tWaited:{en:'⏳ +{n} min waited · the moment began, now savour it',zh:'⏳ 等了 {n} 分钟 · 这一刻开始了，接着品'},tChainOver:{en:'The chain ran out: no new moment within 90 min. The next one starts at ×1.',zh:'连击断了：90 分钟内没有品到新的时刻。下一刻从 ×1 开始。'},ffLabel:{en:'time ×{n}',zh:'时间 ×{n}'},coachLetGo:{en:'Let go now: inside the gold arc a moment is at its best',zh:'现在松手：在金色弧线里松手，正是最好的时候'},tBest:{en:'✦ At its best · +{p} best · saved {n} min',zh:'✦ 正是时候 · +{p} 最佳 · 省 {n} 分钟'},tSlip:{en:'Let go before the gold arc: the moment slipped back a little',zh:'还没到金色弧线就松手：这一刻退回去了一点'},actBreak:{en:'Hold to savour · same sense: chain restarts',zh:'按住慢慢品 · 同一种感觉：连击重来'},cueHomeFirst:{en:'🏠 Heading home: tap Go home',zh:'🏠 该回家了：点「回家」'},cueOrFirst:{en:'or first: {p} {a}',zh:'或者先去{p} {a}'},stayHome:{en:'stand still to finish it · Go home leaves it',zh:'站着别动就能品完 · 点「回家」就离开'},stayBreak:{en:'same sense as last: the chain restarts after this',zh:'和上一刻同一种感觉：品完连击重来'},tTileTip:{en:'You can also tap any place on the map to walk there.',zh:'也可以点地图上的地方，直接走过去。'},tWaitTip:{en:'No moment here: holding only lets time pass. On a moment, holding savours it.',zh:'这里没有可品的时刻：按住只是让时间流过。站在时刻上按住，才是慢慢品。'},tCostWait:{en:'⏳ +{n} min passed (nothing to savour here)',zh:'⏳ 过去了 {n} 分钟（这里没有可品的）'},eveFest:{en:'{q}: day {d} · {n}',zh:'{q}：第 {d} 天 · {n}'},eveZone:{en:'{z} opens on day {d} · {n}',zh:'{z}第 {d} 天开放 · {n}'},inDays:{en:'in {n} days',zh:'还有 {n} 天'},inDay1:{en:'tomorrow',zh:'就是明天'},
+  tDrift:{en:'The afternoon slides by. Lanterns light at {t}: home is {a}',zh:'下午慢慢溜走了。灯笼 {t} 亮：家在 {a}'},actRest:{en:'Hold: rest till the lanterns',zh:'按住，歇到灯笼亮'},actLetGo:{en:'Let go!',zh:'松手！'},actSavourArc:{en:'Hold, and let go when the gold arc lights',zh:'按住，等金色弧线亮起再松手'},stayArc:{en:'let go inside the gold arc: best',zh:'在金色弧线里松手：最佳'},duskBrk:{en:'⚠ The chain breaks: ×{n} ends if the afternoon slides by',zh:'⚠ 连击会断：躺到黄昏，×{n} 就没了'},chainTime:{en:'time to spare',zh:'时间还够'},chainHurry:{en:'next moment soon',zh:'快去品下一刻'},actSavourHome:{en:'Finish it, then home · hold',zh:'品完再回家 · 按住'},stayThenHome:{en:'stand still to finish it, then Go home',zh:'站着别动品完，再回家'},actGoPhone:{en:'Go → Pier: throw the phone in',zh:'去栈桥扔手机 →'},cuePhoneMain:{en:'📱 Next: the Pier {a}. Throw the phone in: +80 before 9:00, +30 after',zh:'📱 下一站：栈桥 {a}，把手机扔进海里：9 点前 +80，之后 +30'},actWaitBrk:{en:'Hold: let time pass · chain breaks in {n} min',zh:'按住，让时间流过 · 再过 {n} 分钟连击会断'},actCostBrk:{en:'⏳ +{n} min · chain breaks in {m} min',zh:'⏳ +{n} 分钟 · 再过 {m} 分钟连击会断'},tHoldCap:{en:'Stopped: in {n} min the chain breaks. Go to a moment now, or hold again to let it break.',zh:'先停一下：再过 {n} 分钟连击会断。现在去品下一刻，或者再按住，让它断。'},actBake:{en:'Hear {p} out',zh:'听{p}说 →'},tBakeAway:{en:'{p} waits for your answer at the bakery {a}',zh:'{p}在面包房等你回话 {a}'},tWaited:{en:'⏳ +{n} min waited · the moment began, now savour it',zh:'⏳ 等了 {n} 分钟 · 这一刻开始了，接着品'},tChainOver:{en:'The chain ran out: no new moment within 90 min. The next one starts at ×1.',zh:'连击断了：90 分钟内没有品到新的时刻。下一刻从 ×1 开始。'},ffLabel:{en:'time ×{n}',zh:'时间 ×{n}'},coachLetGo:{en:'Let go now: inside the gold arc a moment is at its best',zh:'现在松手：在金色弧线里松手，正是最好的时候'},tBest:{en:'✦ At its best · +{p} best · saved {n} min',zh:'✦ 正是时候 · +{p} 最佳 · 省 {n} 分钟'},tSlip:{en:'Let go before the gold arc: the moment slipped back a little',zh:'还没到金色弧线就松手：这一刻退回去了一点'},actBreak:{en:'Hold to savour · same sense: chain restarts',zh:'按住慢慢品 · 同一种感觉：连击重来'},cueHomeFirst:{en:'🏠 Heading home: tap Go home',zh:'🏠 该回家了：点「回家」'},cueOrFirst:{en:'or first: {p} {a}',zh:'或者先去{p} {a}'},stayHome:{en:'stand still to finish it · Go home leaves it',zh:'站着别动就能品完 · 点「回家」就离开'},stayBreak:{en:'same sense as last: the chain restarts after this',zh:'和上一刻同一种感觉：品完连击重来'},tTileTip:{en:'You can also tap any place on the map to walk there.',zh:'也可以点地图上的地方，直接走过去。'},tWaitTip:{en:'No moment here: holding only lets time pass. On a moment, holding savours it.',zh:'这里没有可品的时刻：按住只是让时间流过。站在时刻上按住，才是慢慢品。'},tCostWait:{en:'⏳ +{n} min passed (nothing to savour here)',zh:'⏳ 过去了 {n} 分钟（这里没有可品的）'},eveFest:{en:'{q}: day {d} · {n}',zh:'{q}：第 {d} 天 · {n}'},eveZone:{en:'{z} opens on day {d} · {n}',zh:'{z}第 {d} 天开放 · {n}'},inDays:{en:'in {n} days',zh:'还有 {n} 天'},inDay1:{en:'tomorrow',zh:'就是明天'},
   bakeEye:{en:'Ada’s first loaves',zh:'阿朵的第一炉面包'},
   bakeL1:{en:'Ada slides a tray out of the oven and the whole shop sighs.',zh:'阿朵把一盘面包从炉里拉出来，整间店都叹了口气。'},
   bakeL2:{en:'“The first one is always ugly,” she says, and hands it to you anyway.',zh:'“第一炉总是丑的，”她说着，还是塞给你一个。'},
@@ -595,18 +595,20 @@ function topCue(){
   // scorer F r3: the cue you were pointed at stays pinned until you catch it or it closes (then the line says so)
   const pin=S.lead&&list.find(c=>c.id===S.lead);if(pin)return pin;
   const fresh=P&&!Object.keys(P.moments||{}).length&&!(S.caught||[]).length;
-  const top=list.slice().sort(fresh?(a,b)=>a.dist-b.dist||b.strength-a.strength:(a,b)=>pull(b)-pull(a)||a.dist-b.dist)[0];
+  // stranger 678c5dd7 (en 3): with a chain on, the suggested way is a different sense whenever one is there
+  const ls=S&&S.lastCatchT!=null&&S.t-S.lastCatchT<=(ST.COMBO_GAP||90)&&(S.combo||0)>=1?S.lastSense:null,keep=x=>ls&&x.sense!==ls?1:0;
+  const top=list.slice().sort(fresh?(a,b)=>a.dist-b.dist||b.strength-a.strength:(a,b)=>keep(b)-keep(a)||pull(b)-pull(a)||a.dist-b.dist)[0];
   // tell the engine which cue the line shows, so the focus it commits to is the one you were pointed at
   S.lead=top.id;return top;
 }
-function bar(f){const n=8,k=Math.max(0,Math.min(n,Math.round(f*n)));return '▰'.repeat(k)+'▱'.repeat(n-k)}
+function bar(f){const n=8,k=Math.max(0,Math.min(n,Math.floor(f*n+1e-9)));return '▰'.repeat(k)+'▱'.repeat(n-k)}
 function renderCueLine(){
   const line=document.getElementById('nzCue');if(!line)return;
   const v=vw(),pos=v.pos;let html='';lineSteer='';
   const ctx=S.ctx||{},sunset=ctx.sunset||1170;
   if(v.savour&&v.savour.id){const need=+v.savour.need||(MOM[v.savour.id]||{}).stay||40,f=Math.min(1,(+v.savour.got||0)/need);lineSteer=bar(f);
     const c=cueList.find(x=>x.id===v.savour.id);const nm=c&&c.known&&c.name?tr(c.name):(c?tr(c.hint):'');
-    html='<span class="nz-cue-g">'+(CUE_GLYPH[(MOM[v.savour.id]||{}).sense]||'✨')+'</span><span class="nz-cue-t"><b>'+esc(t('savouring'))+'</b> <span class="nz-bar" aria-label="'+Math.round(f*100)+'%">'+bar(f)+'</span> <small>'+esc(t(actM&&(actM.m==='home'||actM.m==='walkHome')?'stayHome':actM&&actM.m==='savour'&&actM.p==='home'?'stayThenHome':v.comboLive&&v.lastSense&&(MOM[v.savour.id]||{}).sense===v.lastSense&&!v.savour.chain?'stayBreak':'stayStill'))+'</small>'+(nm?'<br><small>'+esc(nm)+'</small>':'')+'</span>';}
+    html='<span class="nz-cue-g">'+(CUE_GLYPH[(MOM[v.savour.id]||{}).sense]||'✨')+'</span><span class="nz-cue-t"><b>'+esc(t('savouring'))+'</b> <span class="nz-bar" aria-label="'+Math.round(f*100)+'%">'+bar(f)+'</span> <small>'+esc(t(actM&&(actM.m==='home'||actM.m==='walkHome')?'stayHome':actM&&actM.m==='savour'&&actM.p==='home'?'stayThenHome':v.comboLive&&v.lastSense&&(MOM[v.savour.id]||{}).sense===v.lastSense&&!v.savour.chain?'stayBreak':!U.hints.peakTaught?'stayArc':'stayStill'))+'</small>'+(nm?'<br><small>'+esc(nm)+'</small>':'')+'</span>';}
   else if(lastCaught&&performance.now()-lastCaught.at<4500&&!(lastCaught.t!=null&&v.t-lastCaught.t>20)){
     // the savoured toast keeps steering: where the next moment is, or that it is right here
     const hc=cueList.find(c=>c.x===pos.x&&c.y===pos.y&&c.catchable!==false),tc=hc?null:topCue();
@@ -620,7 +622,7 @@ function renderCueLine(){
     html='<span class="nz-cue-t"><b>'+esc(v.raw&&v.raw.lanternsWait?fmt('homeCueD1',{a:way(map.home)}):fmt(v.t>=out?'homeCueOut':rc.hurry?'homeCueHurry':'homeCue',{a,n:nt,s:rc.left,w:rc.walk}))+'</b></span>';}
   else{
     const onT=cueList.filter(c=>c.x===pos.x&&c.y===pos.y),here0=onT.find(c=>c.catchable!==false)||onT[0],noPay=here0&&here0.catchable===false&&here0.phase!=='coming'?fmt('cueNoPay',{w:tr(here0.why)||t('noWay')}):'';
-    const here=noPay?null:here0;
+    const here=noPay?null:here0&&here0.phase==='coming'&&actMode().later?null:here0;
     // the toast chip still steers when the next moment is on this very tile: it says so instead of an arrow
     if(here)lineSteer=(CUE_GLYPH[here.sense]||'')+' '+t(here.phase==='coming'?'steerSoon':'steerHere');
     if(here&&here.phase==='coming')html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(fmt('cueSoon',{h:tr(here.hint)}))+'</span>';
@@ -641,7 +643,7 @@ function renderCueLine(){
       const alt=c?pickAlt(c,cueList.filter(x=>x.id!==c.id&&x.place!==c.place&&x.catchable!==false&&x.inTime!==false&&x.reachable!==false&&x.strength>=0.3&&!(x.x===pos.x&&x.y===pos.y))
         .sort((a,b)=>((b.sense!==c.sense)-(a.sense!==c.sense))||pull(b)-pull(a)||a.dist-b.dist),{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense,quest:!!(liveQuest(v)&&SHORT[liveQuest(v).person])}):null;
       if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc(way(c))+'</b>'+tag(c)+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+
-        (c.place!=='pier'&&phoneLive(v)?(alt&&innerHeight>700&&cueTags(alt,{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense}).includes('keep')?'<br>'+altBtn(alt,fmt('cueOr',{g:sw(alt.sense),p:placeName(alt.place),a:way(alt)}))+tag(alt):'')+phoneFork(v):alt&&(!phoneUI()||cueTags(alt,{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense}).some(k=>k==='keep'||k==='quest'||k.startsWith('who:')))?'<br>'+altBtn(alt,fmt('cueOr',{g:sw(alt.sense),p:placeName(alt.place),a:way(alt)}))+tag(alt):'')+'</span>';
+        (c.place!=='pier'&&phoneLive(v)?(alt&&innerHeight>700&&cueTags(alt,{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense}).includes('keep')?'<br>'+altBtn(alt,fmt('cueOr',{g:sw(alt.sense),p:placeName(alt.place),a:way(alt)}))+tag(alt):'')+'':alt&&(!phoneUI()||cueTags(alt,{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense}).some(k=>k==='keep'||k==='quest'||k.startsWith('who:')))?'<br>'+altBtn(alt,fmt('cueOr',{g:sw(alt.sense),p:placeName(alt.place),a:way(alt)}))+tag(alt):'')+'</span>';
       else html='<span class="nz-cue-t">'+esc(t('quiet'))+'</span>';
       if(noPay)html='<span class="nz-cue-t nz-nopay"><b>'+esc(noPay)+'</b></span><br>'+html;}
   }
@@ -734,8 +736,8 @@ function updateHUD(){
   set('.nz-clock-g',clockGlyph(v.t));set('.nz-clock-t',hm(v.t));
   {const q=liveQuest(v),ql=q&&q.state==='open'?storyCall('questLine',q):null,qe=document.querySelector('.nz-quest');
     if(qe&&qe._w!==innerWidth){qe._w=innerWidth;qe._short=false}
-    const pr=phoneLine(v,qe&&qe._short),er=ql?'':eveRow(v),usePh=!ql&&!!pr&&(v.t<PHONE_DUE||!er);
-    set('.nz-quest',(ql?tr(ql):'')||(usePh?pr:er));
+    const pr=phoneLine(v,qe&&qe._short),er=ql?'':eveRow(v),usePh=false;
+    set('.nz-quest',(ql?tr(ql):'')||(phoneLive(v)?'':er));void pr;
     if(qe){qe.classList.toggle('phone',usePh);qe.classList.toggle('eve',!ql&&!usePh&&!!er);
       // T5-3: the one-line phone row is measured, not guessed: when the long form is cut, the short form takes over
       if(usePh&&!qe._short&&qe.clientWidth>0&&qe.scrollWidth>qe.clientWidth+1){qe._short=true;set('.nz-quest',phoneLine(v,true))}}}
@@ -743,7 +745,7 @@ function updateHUD(){
   // (b) director tt-4 play: the chain chip never vanishes silently; it warns when low and says when it ran out
   {const ce=h.querySelector('.nz-combo');if(ce)ce.classList.toggle('low',!!(v.comboLive&&(+v.comboLeft||0)<=15));
     if(S._chainLive&&!v.comboLive&&!S.ended&&!(v.savour&&v.savour.id))toast(t('tChainOver'),'hint',false,true);S._chainLive=!!v.comboLive}
-  set('.nz-pts','★ '+Math.round(v.points));{const sv=v.savour&&v.savour.id?v.savour:null;set('.nz-combo',sv?(sv.chain?fmt('chainOn',{n:Math.min(v.combo,99)}):v.combo>1?'×'+v.combo:''):v.comboLive?fmt(phoneUI()?'chainShort':'chain',{n:Math.min(v.combo,99),m:Math.max(1,Math.ceil(v.comboLeft||0)),g:v.lastSense?t('s_'+v.lastSense):''}):v.combo>1?'×'+v.combo:'')}
+  set('.nz-pts','★ '+Math.round(v.points));{const sv=v.savour&&v.savour.id?v.savour:null;set('.nz-combo',sv?(sv.chain?fmt('chainOn',{n:Math.min(v.combo,99)}):v.combo>1?'×'+v.combo:''):v.comboLive?fmt(phoneUI()?'chainShort':'chain',{n:Math.min(v.combo,99),m:Math.max(1,Math.ceil(v.comboLeft||0)),w:(+v.comboLeft||0)>30?t('chainTime'):t('chainHurry'),g:v.lastSense?t('s_'+v.lastSense):''}):v.combo>1?'×'+v.combo:'')}
   h.classList.toggle('night',v.t>=(c.sunset||1170));
   const ic=h.querySelector('[data-act="invite"]');if(ic){const done=!!S.inviteDone;ic.classList.toggle('done',done);let txt=(S.invite?(personById(S.invite.person)||{}).icon||'💬':'💬')+(done?'✓':'');if(!EMOJI)txt=deEmoji(txt)||'“'+(done?'✓':'');if(ic.firstChild&&ic.firstChild.textContent!==txt)ic.firstChild.textContent=txt}
   document.body.classList.toggle('nz-night',v.t>=(c.sunset||1170)+90);
@@ -787,7 +789,10 @@ function bindGame(){
   fitHeight();layoutTile();fogKey='';renderTiles(true);camInit=false;frameView(16);renderCues();updateHUD();renderHint();placeToasts();
   el.view.addEventListener('pointerdown',onMapDown);el.view.addEventListener('click',onMapTap);
   el.edges.addEventListener('click',ev=>{ev.stopPropagation()});
-  el.edges.addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest('.nz-edge');if(!b||!S)return;ev.stopPropagation();ev.preventDefault();edgeDownAt=performance.now();
+  el.edges.addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest('.nz-edge');if(!b||!S)return;
+    // stranger 678c5dd7 (en 5): a press on an edge chip that sits over a place tile is a tap on that place (it walks there)
+    {const r=el.world.getBoundingClientRect(),tx=Math.floor((ev.clientX-r.left)/tile),ty=Math.floor((ev.clientY-r.top)/tile);if(Object.values(map.places||{}).some(q=>q.x===tx&&q.y===ty)){b.style.pointerEvents='none';setTimeout(()=>{b.style.pointerEvents=''},900);return}}
+    ev.stopPropagation();ev.preventDefault();edgeDownAt=performance.now();
     const c=cueList.find(x=>x.id===b.dataset.id);if(!c)return;S.lead=c.id;S.chosen=c.id;S.focus=c.id;S.focusAway=0;
     toast(fmt('edgeTip',{g:CUE_GLYPH[c.sense]||'✨',a:ARROW[c.dir]||'',h:c.known&&c.name?tr(c.name):tr(c.hint),n:c.dist===1?t('tile1'):fmt('tiles',{n:c.dist})}),'hint',true,true);
     if(!U.hints.edge){U.hints.edge=1;persist();toast(t('edgeTip1'),'hint',true)}renderCues()});
@@ -882,6 +887,7 @@ function waitBrk(v,a){if(!v||!a||!(a.m==='wait'||a.m==='go')||a.p==='rest'||!v.c
 function phoneGoal(v){const pl=map&&map.places&&map.places.pier;return !!(pl&&phoneLive(v)&&!(v.pos.x===pl.x&&v.pos.y===pl.y))}
 function actHoldBeat(){if(!actHeld||!S)return;{const am=actMode();if(am.m==='savour'&&actHeld.a.m!=='savour'){actHeld.waited=S.t-actHeld.t0;actHeld.a=am}}const am2=actMode(),m=am2.m;if((m==='wait'||(m==='go'&&performance.now()-actHeld.at>=ACT_TAP_MS))&&!actHeld.stopped){const v=vw();if(waitBrk(v,am2)&&v.comboLeft<=HOLD_CAP&&S._capFor!==S.lastCatchT){S._capFor=S.lastCatchT;actHeld.stopped=true;toast(fmt('tHoldCap',{n:Math.max(1,Math.ceil(v.comboLeft))}),'hint',false,true)}}
   const want=!actHeld.stopped&&(m==='savour'||m==='wait'||(m==='go'&&performance.now()-actHeld.at>=ACT_TAP_MS));if(want!==gazeBtn){gazeBtn=want;applyGaze()}}
+const WAIT_FAR=20;
 function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
   const ssA=(S.ctx||{}).sunset||1170,lateA=S.drifted||((P&&P.dayIndex||0)<=1&&v.t>=ssA-45),pe=arr(S.path).length?S.path[S.path.length-1]:null,elsewhere=!!(pe&&!(pe.x===map.home.x&&pe.y===map.home.y));
   // stranger 6b5a77f0 (zh 5): savouring at dusk, the button says 品完再回家, so Go home never looks like it cuts the moment short
@@ -890,6 +896,8 @@ function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
   if(!isHome()&&lateA&&!elsewhere)return {m:arr(S.path).length?'walkHome':'home',x:map.home.x,y:map.home.y};
   if(v.savour&&v.savour.id)return {m:'savour'};
   const h=cueList.find(c=>c.x===pos.x&&c.y===pos.y&&c.catchable!==false);
+  // stranger 6b5a77f0 (zh 2): a moment here that starts much later never hides a live one elsewhere behind a wait
+  if(h&&h.phase==='coming'&&h.from!=null&&h.from-v.t>WAIT_FAR){const o=topCue();if(o&&o.reachable!==false&&o.phase!=='coming')return {m:'go',c:o,x:o.x,y:o.y,p:placeName(o.place),later:h}}
   if(h)return {m:h.phase==='coming'?'wait':'savour',c:h,x:h.x,y:h.y};
   // tt-3 self-play: home after drifting offered Go -> Station; home near the lanterns rests instead
   if(isHome()&&(S.drifted||((P&&P.dayIndex||0)<=1&&v.t>=((S.ctx||{}).sunset||1170)-45)))return {m:'wait',p:'rest'};
@@ -902,8 +910,8 @@ function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
   if(phoneGoal(v)){const pl=map.places.pier;return {m:'go',x:pl.x,y:pl.y,p:placeName('pier'),ph:true}}
   const c=topCue();if(c&&c.reachable!==false)return {m:'go',c,x:c.x,y:c.y,p:placeName(c.place)};
   return {m:'wait'}}
-function renderAct(){const b=document.getElementById('nzAct');if(!b)return;actM=actMode();const cost=actHeld&&gazeBtn&&S&&actM.m!=='savour'?Math.round(S.t-actHeld.t0):0;const vb=vw(),brk=!!(actM.c&&vb.comboLive&&vb.lastSense&&actM.c.sense===vb.lastSense&&vb.combo>1);const wb=waitBrk(vb,actM),left=wb?Math.max(0,Math.ceil(vb.comboLeft)):0;const k=actM.m+'|'+(actM.p||'')+(actM.ph?'ph':'')+lang()+'|'+cost+'|'+brk+'|'+peakTeach+'|'+left;
-  if(b._k!==k){b._k=k;const L=peakTeach?t('actLetGo'):cost>0?(wb?fmt('actCostBrk',{n:cost,m:left}):fmt('actCost',{n:cost})):{go:actM.ph?t('actGoPhone'):fmt('actGo',{p:actM.p}),walking:fmt('actWalking',{p:actM.p}),savour:t(actM.p==='home'?'actSavourHome':brk?'actBreak':'actSavour'),wait:actM.p==='rest'?t('actRest'):wb?fmt('actWaitBrk',{n:left}):t('actWait'),bake:fmt('actBake',{p:actM.p}),home:t('actHome'),walkHome:t('actHome'),drift:t('actDrift')}[actM.m];
+function renderAct(){const b=document.getElementById('nzAct');if(!b)return;actM=actMode();const cost=actHeld&&gazeBtn&&S&&actM.m!=='savour'?Math.round(S.t-actHeld.t0):0;const vb=vw(),brk=!!(actM.c&&vb.comboLive&&vb.lastSense&&actM.c.sense===vb.lastSense&&vb.combo>1);const wb=waitBrk(vb,actM),left=wb?Math.max(0,Math.ceil(vb.comboLeft)):0;const k=actM.m+'|'+(actM.p||'')+(actM.ph?'ph':'')+lang()+'|'+cost+'|'+brk+'|'+peakTeach+'|'+left+'|'+(U.hints.peakTaught?1:0);
+  if(b._k!==k){b._k=k;const L=peakTeach?t('actLetGo'):cost>0?(wb?fmt('actCostBrk',{n:cost,m:left}):fmt('actCost',{n:cost})):{go:actM.ph?t('actGoPhone'):fmt('actGo',{p:actM.p}),walking:fmt('actWalking',{p:actM.p}),savour:t(actM.p==='home'?'actSavourHome':brk?'actBreak':!U.hints.peakTaught?'actSavourArc':'actSavour'),wait:actM.p==='rest'?t('actRest'):wb?fmt('actWaitBrk',{n:left}):t('actWait'),bake:fmt('actBake',{p:actM.p}),home:t('actHome'),walkHome:t('actHome'),drift:t('actDrift')}[actM.m];
     const l=b.querySelector('.l');if(l)l.textContent=EMOJI?L:deEmoji(L);b.dataset.mode=actM.m}
   renderCoach()}
 function renderCoach(){const co=document.getElementById('nzCoach'),tg=document.getElementById('nzTut');if(!co||!tg)return;
@@ -948,7 +956,7 @@ function doDrift(){if(!S)return;const v=vw();if(!driftOk(v)){closeModal();return
   for(const e of evs)onEvent(e);const hw=homeWalk(vw()),d=hw.steps;
   toast(fmt('tDrift',{t:hm(ss),a:way({x:map.home.x,y:map.home.y})||t('actSpot')}),'sunset',true);void d;
   camInit=false;renderCues();updateHUD();persist()}
-function duskHTML(){return '<p class="lw-eyebrow">'+esc(t('duskEye'))+'</p><h2>'+esc(t('duskQ'))+'</h2><p>'+esc(t('duskText'))+'</p>'+
+function duskHTML(){const v=S?vw():null,br=v&&v.comboLive&&v.combo>=2;return '<p class="lw-eyebrow">'+esc(t('duskEye'))+'</p><h2>'+esc(t('duskQ'))+'</h2><p>'+esc(t('duskText'))+'</p>'+(br?'<p class="nz-bake-cost"><b>'+esc(fmt('duskBrk',{n:Math.min(v.combo,99)}))+'</b></p>':'')+
   '<div class="lw-row end">'+btn('closeModal',t('duskStay'))+btn('drift',t('duskGo'),'primary')+'</div>'}
 // ---------- 6. Ada's invitation gets a scene with a choice: time for points, or the sea sooner ----------
 function bakeHTML(){const pe=personById('baker')||{};return '<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'🥖')+'</div><div>'+
@@ -1004,7 +1012,7 @@ function duskBeat(now){if(S&&S.dayIndex<=1)return; // days 1-2: the lanterns wai
 // freezes the ring and says 「松手！」. An early release slips 30% only after that, and never when you are leaving.
 let peakFreezeUntil=0,peakTeach=false,peakSeen='',slipAt=null;
 function peakOf(sv){const need=+sv.need||40,fill=need/((ST.GAZE)||6)*((ST.REAL_MS_PER_MIN)||333);let h=0;const k=sv.id+'|'+(P?P.dayIndex:0);for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;
-  const p0=0.55+0.25*((h%1000)/1000),w=Math.max(0.12,Math.min(0.3,600/Math.max(1,fill)));return {p0,p1:Math.min(0.97,p0+w)}}
+  const p0=0.55+0.17*((h%1000)/1000),w=Math.max(0.12,Math.min(0.3,600/Math.max(1,fill)));return {p0,p1:Math.min(0.97,p0+w)}}
 function peakBeat(sv){if(!el.peak)return;if(!(sv&&sv.id)){el.peak.className='nz-peak';peakTeach=false;return}
   const pk=peakOf(sv),f=Math.min(1,(+sv.got||0)/(+sv.need||40)),hot=f>=pk.p0&&f<=pk.p1;
   el.peak.style.setProperty('--f',(f*100).toFixed(1)+'%');el.peak.style.setProperty('--p0',(pk.p0*100).toFixed(1)+'%');el.peak.style.setProperty('--p1',(pk.p1*100).toFixed(1)+'%');
@@ -1014,6 +1022,8 @@ function peakBeat(sv){if(!el.peak)return;if(!(sv&&sv.id)){el.peak.className='nz-
   if(peakTeach&&performance.now()>peakFreezeUntil+50&&!hot){peakTeach=false;U.hints.peakTaught=1;persist()}}
 function peakRelease(h){const v=vw(),sv=v.savour;if(!S||!sv||!sv.id||!h||h.a.m!=='savour')return false;const pk=peakOf(sv),f=(+sv.got||0)/(+sv.need||40);
   if(f>=pk.p0&&f<=pk.p1){let evs=[];try{evs=arr(ST.savourBest(S,P))}catch(_){evs=[]}if(peakTeach||!U.hints.peakTaught){U.hints.peakTaught=1;persist()}peakTeach=false;peakFreezeUntil=0;for(const e of evs)onEvent(e);renderCues();updateHUD();persist();return true}
+  // stranger 678c5dd7 (zh 5, en 6): a release on an almost full bar finishes it (no second hold)
+  if(f>=0.9&&ST.savourFinish){let evs=[];try{evs=arr(ST.savourFinish(S,P))}catch(_){evs=[]}for(const e of evs)onEvent(e);renderCues();updateHUD();persist();return true}
   if(f<pk.p0&&U.hints.peakTaught)slipAt={id:sv.id,at:performance.now()};return false}
 // a release is plain leaving when a walk, Go home, the phone or a card follows within 0.7 s: then no ring is lost
 function slipBeat(){if(!slipAt||!S)return;if(performance.now()-slipAt.at<700)return;const s=slipAt;slipAt=null;const sv=S.savour;
@@ -1025,7 +1035,7 @@ function loop(now){
     let evs=[];if(!tutFrozen()&&!(performance.now()<peakFreezeUntil))try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}slipBeat();
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
-      frameView(dt);actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();
+      frameView(dt);{const hn=document.getElementById('nzHint');if(hn)hn.classList.toggle('nz-under',phoneUI()&&!!(toastRoot&&toastRoot.querySelector('.lw-toast:not(.out)')))}actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();
       cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
       if(hintNow===3&&now-hintSince>14000)doneHint(3);
     }
@@ -1191,7 +1201,9 @@ function postcardHTML(pc){
 const btn=(act,label,cls,extra)=>'<button type="button" class="lw-btn'+(cls?' '+cls:'')+'" data-act="'+act+'"'+(extra||'')+'>'+esc(label)+'</button>';
 function dialog(inner,label,cls){return '<div class="lw-modal" role="dialog" aria-modal="true" aria-label="'+esc(label||'')+'"><div class="lw-dialog'+(cls?' '+cls:'')+'">'+inner+'</div></div>'}
 function clearToasts(){toastQ.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0}
-let modalAt=0;
+let modalAt=0,lastDownAt=0;
+// stranger 678c5dd7 (zh 3, en 2/4): a card acts on the first touch; only a press that began before the card opened is a ghost
+['pointerdown','touchstart','mousedown'].forEach(k=>document.addEventListener(k,()=>{lastDownAt=performance.now()},{passive:true,capture:true}));
 function openModal(m){releaseAll();clearToasts();modal=m;modalAt=performance.now();renderModal();}
 function closeModal(){const was=modal;modal=null;renderModal();pumpToasts();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1])showHint(1)}
 function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(name.length).replace(/^\s*[:：]\s*/,'');return txt}
@@ -1271,7 +1283,7 @@ function renderModal(){
     if(modal.type==='menu')h=dialog(menuHTML(),t('menuLabel'));
     else if(modal.type==='howto')h=dialog(howHTML(),t('howTo'));
     else if(modal.type==='restart')h=dialog('<h2>'+esc(t('restartQ'))+'</h2><p>'+esc(t('restartText'))+'</p><div class="lw-row end">'+btn('closeModal',t('cancel'))+btn('wipe',t('restartYes'),'warn')+'</div>',t('restartQ'));
-    else if(modal.type==='endConfirm')h=S?dialog('<h2>'+esc(t(modal.away?'endQAway':'endQ'))+'</h2><p>'+esc(modal.away?fmt('endQAwayText',{t:hm(((S.ctx&&S.ctx.sunset)||1170)+(ST.LANTERN_MIN||90))}):fmt('endQText',{t:hm((S.ctx&&S.ctx.sunset)||1170)}))+'</p><div class="lw-row end">'+btn('closeModal',t('endKeep'),'primary')+btn('endAnyway',t('endAnyway'),'warn')+'</div>',t(modal.away?'endQAway':'endQ'),'endq'):'';
+    else if(modal.type==='endConfirm')h=S?dialog('<h2>'+esc(t(modal.away?'endQAway':'endQ'))+'</h2><p>'+esc(modal.away?fmt('endQAwayText',{t:hm(((S.ctx&&S.ctx.sunset)||1170)+(ST.LANTERN_MIN||90))}):fmt('endQText',{t:hm((S.ctx&&S.ctx.sunset)||1170)}))+'</p><div class="lw-row end">'+btn('closeModal',t('endKeep'))+(modal.away?btn('endHome',t('endHome'),'primary'):isHome()?btn('endRest',t('endRest'),'primary'):'')+btn('endAnyway',t('endAnyway'),'warn')+'</div>',t(modal.away?'endQAway':'endQ'),'endq'):'';
     else if(modal.type==='invite')h=S&&S.invite?dialog(inviteHTML(),t('inviteTitle'),'invite'):'';
     else if(modal.type==='dusk')h=S?dialog(duskHTML(),t('duskQ'),'invite'):'';
     else if(modal.type==='bake')h=S?dialog(bakeHTML(),t('bakeEye'),'invite'):'';
@@ -1316,12 +1328,15 @@ function onClick(ev){
   if(!b||b.disabled)return;
   if(!root.contains(b)&&!modalRoot.contains(b))return;
   // stranger 6b5a77f0 (en 6): the release of a hold that ended the day must not tap the card that just opened
-  if(modalRoot.contains(b)&&performance.now()-modalAt<600)return;
+  if(modalRoot.contains(b)&&ev.detail>0&&lastDownAt<modalAt)return;
   const act=b.dataset.act;
   switch(act){
     case 'start':if(eve){nextDay();break}startGame();break;
     case 'end':doEnd();break;
     case 'endAnyway':doEnd(true);break;
+    // stranger 6b5a77f0 (en 5): the warning offers the way to keep the lantern bonus, not only a way back
+    case 'endRest':{closeModal();if(!S||!P||!isHome())break;const ss=(S.ctx&&S.ctx.sunset)||1170;let evs=[];if(vw().t<ss){try{evs=arr(ST.drift(S,P,ss))}catch(_){evs=[]}}for(const e of evs)onEvent(e);if(S&&!S.ended)doEnd(true);break}
+    case 'endHome':{closeModal();if(S&&map&&map.home)actGo({x:map.home.x,y:map.home.y});break}
     case 'next':nextDay();break;
     case 'invite':openModal({type:'invite'});break;
     case 'journal':parked=modal&&modal.type==='evening'?modal:null;releaseAll();modal=null;view='journal';render();try{G.scrollTo({top:0})}catch(_){}break;

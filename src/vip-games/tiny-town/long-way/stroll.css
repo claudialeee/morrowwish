@@ -436,3 +436,5 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-alt-go{display:inline-flex;align-items:center;margin:3px 0 0;padding:2px 9px;min-height:30px;border:1px solid var(--line);border-radius:999px;background:var(--bg,#fff);color:var(--ink,inherit);font:inherit;font-size:13px;line-height:1.25;text-align:left;cursor:pointer;max-width:100%}
 .nz-alt-go:active{transform:translateY(1px)}
 .nz-cueline .nz-alt-go{font-size:13px}
+/* stranger 6b5a77f0 (look): one overlay at a time on phones; the hint banner waits under a live toast */
+.nz-hint.nz-under{visibility:hidden}

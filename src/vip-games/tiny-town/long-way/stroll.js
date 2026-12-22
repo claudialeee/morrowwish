@@ -629,6 +629,14 @@ var LongWayStrollApi = (function () {
   // its minutes are saved) and pays BEST_PTS as its own event; the savoured event, its points and the chain follow the
   // normal rule (startT is unchanged). An early release (taught players, not leaving) slips the ring back by frac.
   var BEST_PTS = 20;
+  // stranger 678c5dd7: a release at 90% or more of the ring finishes the savour on the normal rule (no best, no slip)
+  function savourFinish(S, P) {
+    var out = [];
+    if (!S || !S.savour || S.ended) return out;
+    var m = momc().byId[S.savour.id]; if (!m) return out;
+    S.savour.got = S.savour.need; catchMoment(S, P, m, out);
+    return out;
+  }
   function savourBest(S, P) {
     var out = [];
     if (!S || !S.savour || S.ended) return out;
@@ -1006,7 +1014,7 @@ var LongWayStrollApi = (function () {
   }
 
   return {
-    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, BEST_PTS: BEST_PTS, savourBest: savourBest, savourSlip: savourSlip, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
+    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, BEST_PTS: BEST_PTS, savourBest: savourBest, savourFinish: savourFinish, savourSlip: savourSlip, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
     SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, COMBO_PTS_MAX: COMBO_PTS_MAX, INVITE_STAY: INVITE_STAY,
     outSavours: outSavours, FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
     newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick, drift: drift,
