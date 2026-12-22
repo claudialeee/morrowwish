@@ -6438,6 +6438,8 @@ class CaptureBattle {
       this.vfx.impactType?.(e.x,e.y,tier,
         {color:tier==='crit'?'#fff4cf':tier==='heavy'?'#ffdf9d':'#fff2c0',
           angle:normal.angle});
+      // starbell-7 (director 08423fd4 fix 5, en "I barely did anything"): a bright flash ring on every landed hit.
+      this.vfx.ring?.(e.x,e.y,{r0:16,vr:150,life:.2,color:'#fffbe8',width:5});
       // CONNECT TICK: a short, combo-pitched pop so every landed hit is audible
       // (previously only the swing had sound → players couldn't tell a hit landed).
       // Throttled ~70ms and pitch rises with the combo for a satisfying ladder.

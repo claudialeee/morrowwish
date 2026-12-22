@@ -48,7 +48,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   ok(/function walkChapterExit\(route\)\{\n  if\(!route\|\|pending\)return;\n  go\(route\.point,\(\)=>crossChapterExit\(route\)\);/.test(rt),'the region exit is walked to, then crossed');
   // Garden: the gate and Luna.
   const ring=sg.slice(sg.indexOf('  function ringGardenCompass('),sg.indexOf('  function syncGardenExit('));
-  ok(ring.includes('const GATE_WALK_MS=2200;'),'the garden gate walk is capped');
+  ok(+(ring.match(/const GATE_WALK_MS=(\d+);/)||[])[1]<=1000,'the garden gate walk is capped (starbell-7: at most 1 s, director 08423fd4 fix 6)');
   ok(/function approachHomeNpc\(id\)\{[^]*?game\.yardWalkTo\?\.\(hit\.x,hit\.groundY,talk\)/.test(sg),'Talk to the stranger walks over and talks');
 }
 

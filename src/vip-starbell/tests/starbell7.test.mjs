@@ -31,5 +31,9 @@ check('director fix 3: the attack button never reads a bare 已暂停 / OFF',()=
 check('director fix 7: lesson text names 铃舌兽, NPC buttons read 与X交谈, the Skye bar is short',()=>{
  assert.doesNotMatch(bt,/朝守卫攻击一次/);assert.doesNotMatch(wr,/tr\("交谈 ","Talk to "\)/);assert.match(wr,/\+\(reunion\|\|invite\|\|invited\?"":tr\("交谈",""\)\)/);
  assert.match(wr,/label=tr\("栖蓝受伤了 · 怎么帮她","Skye is hurt · help her"\)/);});
+check('director fix 4: an NPC walk never turns on the follow camera',()=>{assert.match(wr,/followCamera=zoom>1\.01&&!npcWalk;/);assert.match(wr,/npcWalk=true;try\{go\(npc\.point,/);assert.match(wr,/\}finally\{npcWalk=false;\}\}/);});
+check('director fix 5: every landed hit flashes a ring on the target',()=>{assert.match(bt,/this\.vfx\.ring\?\.\(e\.x,e\.y,\{r0:16,vr:150,life:\.2,color:'#fffbe8',width:5\}\)/);});
+check('director fix 6: the garden exit fades on the tap and the gate walk is at most 1 s',()=>{assert.match(sg,/walkGardenExit\(\)\)return crossGardenExit\(\);leaveFade\(\);/);const ms=+(sg.match(/const GATE_WALK_MS=(\d+)/)||[])[1];assert.ok(ms<=1000,'gate walk '+ms);assert.match(css,/#stage\.sg-leaving::after/);});
+check('director fix 7: region toasts sit under the quest bar at phone width',()=>{assert.match(css,/:has\(\.rw-world:not\(\[hidden\]\)\) #toasts\{top:max\(112px/);});
 if(failed){console.log(failed+' failed');process.exit(1);}
 console.log('VIP Starbell starbell-7: '+n+' checks passed (B1, B2, held lunge line, light wild HUD and menu, one popup fewer, cooldown names).');

@@ -38,9 +38,10 @@
   function ringGardenCompass(x,y,message){gardenCompass={to:[x,y],started:performance.now(),owner:state()};window.MorrowwishAudio?.note?.(392,.24,.12);if(message)game.toast?.(message);return true;}
   function paintGardenCompass(ctx,width,height){const c=gardenCompass,cat=game?.yardPlayer?.(),paint=window.VipStarbellCompassPaint;if(!c)return;if(c.owner!==state()||!cat||!paint||!paint(ctx,[cat.x/width,cat.y/height],[c.to[0]/width,c.to[1]/height],width,height,(performance.now()-c.started)/1000,1.2))gardenCompass=null;}
   // The quest tap walks to the gate and crosses; if the cat cannot walk right now it goes straight through.
-  function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;ringGardenCompass(p.x,p.y);if(game.worldDialogueOpen?.())return false;if(!walkGardenExit())return crossGardenExit();const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()){game._yardArrival=null;crossGardenExit();}},GATE_WALK_MS);return true;}
+  function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;ringGardenCompass(p.x,p.y);if(game.worldDialogueOpen?.())return false;if(!walkGardenExit())return crossGardenExit();leaveFade();const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()){game._yardArrival=null;crossGardenExit();}},GATE_WALK_MS);return true;}
   // A long quest walk to the gate is cut short: after this the cat goes straight through.
-  const GATE_WALK_MS=2200;
+  const GATE_WALK_MS=900;/* starbell-7 (director 08423fd4 fix 6): was 2.2 s of a barely moving cat */
+  function leaveFade(){const st=document.getElementById('stage');if(!st)return;st.classList.add('sg-leaving');setTimeout(()=>st.classList.remove('sg-leaving'),1400);}
   function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(hit&&!game.worldDialogueOpen?.())ringGardenCompass(hit.x,hit.groundY);if(approachHomeNpc(id))return true;
     // The cat is busy (resting, a garden task) and cannot walk: talk from here instead of only pointing.
     if(!active||game?.scene!=='yard'||state()!==visitedState||game.worldDialogueOpen?.()||document.querySelector('.sg-discovery-choice')||!narrativeAdapter?.getHomeNpcs?.().some(n=>n.id===id))return false;narrativeAdapter.interactHomeNpc(id);return true;}
