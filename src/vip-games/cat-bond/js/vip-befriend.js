@@ -1,7 +1,8 @@
 /* Cat Bond VIP: the Befriend Moment. The fight changes the wild cat's mood; when its spirit runs out the
    player chooses Play, Soothe or Treat. The right choice befriends it with a bonus and is required for an S.
    cb-8 (GAMEPLAY-PLAN addendum cb-8): 小鱼干 is the price of certainty. Play and Soothe are free reads; Treat is
-   🐠1 on a Hungry cat (a read, S possible) and 🐠2 on any other mood (always befriends, no S). Below the price it is
+   🐠1 on a Hungry cat (a read, S possible) and 🐠1 on any other mood (always befriends, no S; director day5 bot ruling).
+   Below the price it is
    「求它跟你走」 (befriends, no S, no coins). Befriend fish comes only from reading: a right free read +2, an S +1. */
 (function(){
 'use strict';
@@ -18,11 +19,12 @@ const APPROACHES=[
 ];
 const PICK_SECONDS=8,INPUT_GUARD_MS=450;
 // Treat's price and what it buys (cb-8 line 2). Mastery rematches and a second try make it free.
-// 'read': Hungry, 🐠1, a right read. 'sure': other moods, 🐠2, always befriends, no S. 'ask': fish below the price,
+// 'read': Hungry, 🐠1, a right read. 'sure': other moods, 🐠1, always befriends, no S. 'ask': fish below the price,
 // 「求它跟你走」, befriends, no S, no coins (director 16:25Z: 0 or 1 fish alike). 'free': rematch / second try.
 const fishNow=()=>window.State?.S?.fish||0;
 const catches=()=>window.State?.S?.catchCount||0;
-function treatPrice(b){return b?.vipMood?.mood==='hungry'?1:2;}
+// 🐠1 on every mood: the choice bot at 100 runs per cell (director's third ruling) kept 🐠1, not 🐠2.
+function treatPrice(b){return 1;}
 // From encounter 3 (director, day5 P1) the second card is a real stake: it needs the right read or a sure Treat, and
 // a second miss sends the cat back into the grass. Encounters 1-2 keep the free second try (the B2 guard).
 const stakes=b=>!b?.masteryChallenge&&catches()>=2;
@@ -34,8 +36,8 @@ function treatMode(b){
  return b?.vipMood?.mood==='hungry'?'read':'sure';
 }
 const en=()=>window.MorrowwishI18n?.get?.()!=='zh';
-// Encounter 1 is a Hungry cat (the fish lesson: 🐠 5 → 4); encounter 2 is never Hungry (a free read pays +2 🐠);
-// from encounter 3 a slow fight turns Hungry at 30 s, so it costs a fish (cb-8 lines 4 and 6).
+// Encounter 1 is a Hungry cat (the fish lesson: 🐠 5 → 4); encounter 2 is never Hungry (a free read pays +2 🐠)
+// (cb-8 line 6). From encounter 3 a cat starts in its breed's mood and only the fight steers it.
 const firstLesson=b=>!b?.masteryChallenge&&catches()===0;
 const noHungry=b=>!b?.masteryChallenge&&catches()===1;
 function temperament(sp){
@@ -91,7 +93,8 @@ P.update=function(dt){
  if((this.perfectDodges||0)>m.dodges){m.dodges=this.perfectDodges;setMood(this,'playful','dodge');}
  if((this.combo||0)>=8&&!m.combo8){m.combo8=true;setMood(this,'playful','combo');}
  if((this.combo||0)<8)m.combo8=false;
- if(this.t>=30&&!m.hungry&&!m.noHungry){m.hungry=true;setMood(this,'hungry','time');}
+ // No time rule (director, day5: Hungry at 30 s made most late cats Hungry, and at 0 fish a Hungry cat pays nothing,
+ // a poverty trap the choice bot found). Hungry is each breed's own starting mood; the fight steers to Playful / Shy.
  return r;
 };
 const startCapture=P.startCaptureSeq;
@@ -188,15 +191,15 @@ function renderPick(b){
   :p.second?(E?M.hintEn+'. Any approach works now.':M.hintZh+'。现在任何方式都可以。'):(E?M.hintEn:M.hintZh);
  // Encounter 3 brings in the price (cb-8 line 6): one coach line, only when the player can pay it.
  // The stake is said before the choice (director, day5 P1 condition 1).
- const coach=stake?'<p class="cbb-coach cbb-stake">'+(E?'Miss again and it runs · 🐠2 is sure':'再错一次它就跑了 · 🐠2 一定成功')+'</p>'
-  :!b.masteryChallenge&&!p.second&&catches()===2&&fishNow()>=2
-  ?'<p class="cbb-coach">'+(E?'Not sure? 🐠2 always works':'看不准？花 🐠2 一定成功')+'</p>':'';
+ const coach=stake?'<p class="cbb-coach cbb-stake">'+(E?'Miss again and it runs · 🐠1 is sure':'再错一次它就跑了 · 🐠1 一定成功')+'</p>'
+  :!b.masteryChallenge&&!p.second&&catches()===2&&fishNow()>=1
+  ?'<p class="cbb-coach">'+(E?'Not sure? 🐠1 always works':'看不准？花 🐠1 一定成功')+'</p>':'';
  const chip=a=>{
   if(!a.cost)return coarse?(E?'free':'免费'):(E?'free · key ':'免费 · 按键 ')+a.key;
   if(mode==='read')return E?'🐠1 · S possible':'🐠1 · 可拿 S';
-  if(mode==='sure')return E?'🐠2 · Always works · no S':'🐠2 · 一定成功 · 无 S';
+  if(mode==='sure')return E?'🐠1 · Always works · no S':'🐠1 · 一定成功 · 无 S';
   if(mode==='ask')return E?'free · no S, no coins':'免费 · 无 S、无金币';
-  if(mode==='none')return E?'🐠2 · not enough fish':'🐠2 · 小鱼干不够';
+  if(mode==='none')return E?'🐠1 · not enough fish':'🐠1 · 小鱼干不够';
   return E?'free':'免费';
  };
  const label=a=>a.cost&&mode==='ask'?(E?'Ask it along':'求它跟你走'):(E?a.en:a.zh);
@@ -208,7 +211,7 @@ function renderPick(b){
     '</span><small class="cbb-price">'+chip(a)+'</small></button>';}).join('')+
   '</div><p class="cbb-foot">'+
   (b.masteryChallenge?(E?'Rematch: the right read is needed for S. No coins or bond here.':'重赛：选对才能拿 S，不发金币和默契。')
-   :stake?(E?'Last try: the right read or 🐠2 befriends it, no S. A miss sends it back to the grass; it returns next visit.':'最后一次：读对或花 🐠2 都能交上朋友（没有 S）。再错它会躲回草丛，下次还会出现。')
+   :stake?(E?'Last try: the right read or 🐠1 befriends it, no S. A miss sends it back to the grass; it returns next visit.':'最后一次：读对或花 🐠1 都能交上朋友（没有 S）。再错它会躲回草丛，下次还会出现。')
    :p.second?(E?'Second try: it joins you, but the read bonus and S grade are gone.':'第二次机会：它会跟你走，但没有读心奖励，也拿不到 S。')
    :(E?'Right free read: +15 bond, +12 coins, +2 fish, and S is possible.':'免费读对了：默契 +15、金币 +12、小鱼干 +2，还可以拿 S。'))+
   // Nothing picks for the player (stranger at 449c9f1f), and the card says so (director, day4 addendum).
@@ -345,8 +348,8 @@ function resultLine(perf,E){
   :!r.firstTry&&!r.timeout?(E?'Befriended on the second try: '+M.en+' cat × '+how+'. Only a right first read earns S':
    '第二次才交上朋友：'+M.zh+'的猫 × '+how+'。第一次就选对才能拿 S')
   :r.askAlong?(E?'Befriended: it came along for free. No S and no coins; a free read pays fish':'交友：它免费跟你走了。没有 S 和金币；免费读对能赚小鱼干')
-  :r.sure?(E?'Befriended for sure with 2 fish. No S for a paid pick; '+M.en+' cats want '+APPROACHES.find(a=>a.id===M.approach).en:
-   '交友：花 2 条小鱼干一定成功。花鱼干没有 S；'+M.zh+'的猫想要「'+APPROACHES.find(a=>a.id===M.approach).zh+'」')
+  :r.sure?(E?'Befriended for sure with 1 fish. No S for a paid pick; '+M.en+' cats want '+APPROACHES.find(a=>a.id===M.approach).en:
+   '交友：花 1 条小鱼干一定成功。花鱼干没有 S；'+M.zh+'的猫想要「'+APPROACHES.find(a=>a.id===M.approach).zh+'」')
   :r.right?(E?'Befriended: '+M.en+' cat × '+how+'. Perfect read! +12 coins, +15 bond'+(r.readFish?', +2 fish':''):'交友：'+M.zh+'的猫 × '+how+'，读懂它了！金币 +12、默契 +15'+(r.readFish?'、小鱼干 +2':''))
   :(E?'Befriended: '+M.en+' cat × '+how+'. '+M.en+' cats want '+APPROACHES.find(a=>a.id===M.approach).en+'; S needs the right read':
    '交友：'+M.zh+'的猫 × '+how+'。'+M.zh+'的猫想要「'+APPROACHES.find(a=>a.id===M.approach).zh+'」；选对才能拿 S');

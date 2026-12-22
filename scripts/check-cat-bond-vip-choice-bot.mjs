@@ -1,13 +1,16 @@
 // VIP Cat Bond cb-8 line 10 + day5 item 1 (GAMEPLAY-PLAN addendum cb-8; director 16:25Z, 16:31Z, 16:34Z):
 // the choice bot. Policies play 12 encounters (6 seeds × 5 runs each) through the REAL befriend rules: mood start,
-// steering, nerve pips, Hungry at 30 s, Treat price / sure / ask-along, read-only fish and grading come from
+// steering, nerve pips, Treat price / sure / ask-along, read-only fish and grading come from
 // src/vip-games/cat-bond/js/vip-befriend.js in a vm, and 培养 prices from state.js levelUpCost.
 // Only the fight length is modelled: fitted to the enc23 probe fights (scripts/data/cat-bond-enc23-fight-times.json),
 // checked within ±20% on ≥ 3 held-out probe fights, and the run is repeated at fight times ×0.7 and ×1.3.
-// Pass: (a) every pure policy (incl. always-ult-then-soothe) scores ≥ 10% below mixed;
-//       (b) always-sure runs dry (🐠 0) by encounter 7 in ≥ 80% of runs;
-//       (c) free read, sure Treat and 培养 are each ≥ 15% of the mixed bot's picks;
-//       (e) in ≥ 80% of mixed runs the mood at the pick takes ≥ 3 values over 12 encounters.
+// Score (director R2): 2×befriends + 2×S + team level − minutes. 100 runs per policy per cell (20 seeds × 5).
+// Pass (director's third bot ruling):
+//   (a) no pure policy (incl. always-ult-then-soothe and hoard-and-train) above mixed by more than 2 standard errors
+//       at any scale, and always-read ≥ 5% below mixed;
+//   (b) always-sure runs dry (🐠 0) by encounter 7 in ≥ 80% of runs;
+//   (c) the sure Treat is ≥ 10% of the mixed bot's picks and used in ≥ 60% of mixed runs; free read and 培养 ≥ 15%;
+//   (e) in ≥ 80% of mixed runs the mood at the pick takes ≥ 3 values over 12 encounters.
 // (d), the sloppy bot clearing encounters 1-2 in 12/12, is the browser run /tmp/cb-origart/tools/b2-sloppy.mjs.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -86,7 +89,7 @@ function run(policy, seed, scale) {
     const clear = r() < 0.7;
     // mixed, when it cannot read the cat: with 🐠 4+ it simply pays for a sure Treat; poorer, it steers (a dodge) and
     // pays only if the steer fails.
-    const richSure = policy === 'mixed' && !clear && S.fish >= 4;
+    const richSure = policy === 'mixed' && !clear && S.fish >= +(process.env.CB_RICH || 4);
     const steer = policy === 'steer-and-read' || (policy === 'mixed' && !clear && !richSure);
     const ultHeavy = policy === 'always-ult-then-soothe';
     // How the fight goes: Ultimate finishes (one per ~18 s; always-ult fires every charge and also finishes with it).
@@ -154,22 +157,31 @@ function run(policy, seed, scale) {
     if (enc <= 7 && S.fish === 0) dryBy7 = true;
   }
   const teamLevel = team[0].level + team[1].level;
-  return { score: 2 * sCount + teamLevel - seconds / 60, sCount, teamLevel, minutes: seconds / 60, picks, moods: moods.size, dryBy7, runaways };
+  // Score (director, day5 R2, fixed before running): 2×befriends + 2×S + team level − minutes.
+  return { score: 2 * caught + 2 * sCount + teamLevel - seconds / 60, caught, sCount, teamLevel, minutes: seconds / 60, picks, moods: moods.size, dryBy7, runaways };
 }
 function evaluate(scale, label) {
   console.log('--- fight times ×' + scale + ' (' + label + ')');
   const agg = {};
   for (const p of POLICIES) {
-    const rs = []; for (let seed = 1; seed <= 6; seed++) for (let k = 0; k < 5; k++) rs.push(run(p, seed * 100 + k, scale));
+    const rs = []; for (let seed = 1; seed <= 20; seed++) for (let k = 0; k < 5; k++) rs.push(run(p, seed * 100 + k, scale));
     const avg = f => rs.reduce((a, x) => a + f(x), 0) / rs.length;
-    agg[p] = { score: avg(x => x.score), s: avg(x => x.sCount), lv: avg(x => x.teamLevel), min: avg(x => x.minutes), run: avg(x => x.runaways), rs,
+    const mean = avg(x => x.score), se = Math.sqrt(rs.reduce((a, x) => a + (x.score - mean) ** 2, 0) / (rs.length - 1) / rs.length);
+    agg[p] = { score: mean, se, usedSure: rs.filter(x => x.picks.sure > 0).length / rs.length, s: avg(x => x.sCount), lv: avg(x => x.teamLevel), min: avg(x => x.minutes), run: avg(x => x.runaways), rs,
       picks: rs.reduce((a, x) => ({ read: a.read + x.picks.read, sure: a.sure + x.picks.sure, train: a.train + x.picks.train }), { read: 0, sure: 0, train: 0 }) };
-    console.log(`  ${p.padEnd(23)} score ${agg[p].score.toFixed(2)}  S ${agg[p].s.toFixed(1)}  team Lv ${agg[p].lv.toFixed(1)}  ${agg[p].min.toFixed(1)} min  runaways ${agg[p].run.toFixed(1)}  picks ${JSON.stringify(agg[p].picks)}`);
+    console.log(`  ${p.padEnd(23)} score ${agg[p].score.toFixed(2)} ± ${agg[p].se.toFixed(2)}  S ${agg[p].s.toFixed(1)}  team Lv ${agg[p].lv.toFixed(1)}  ${agg[p].min.toFixed(1)} min  runaways ${agg[p].run.toFixed(1)}  picks ${JSON.stringify(agg[p].picks)}`);
   }
-  const mixed = agg.mixed.score;
-  for (const p of POLICIES.filter(p => p !== 'mixed')) check(agg[p].score <= mixed * 0.9, `${label}: (a) ${p} ≥ 10% below mixed (${agg[p].score.toFixed(2)} vs ${mixed.toFixed(2)})`);
+  const mixed = agg.mixed.score, mse = agg.mixed.se;
+  for (const p of POLICIES.filter(p => p !== 'mixed')) {
+    const gap = agg[p].score - mixed, se2 = 2 * Math.sqrt(agg[p].se ** 2 + mse ** 2);
+    check(gap <= se2, `${label}: (a) ${p} not above mixed by > 2 SE (${agg[p].score.toFixed(2)} vs ${mixed.toFixed(2)}, gap ${gap.toFixed(2)}, 2 SE ${se2.toFixed(2)})`);
+  }
+  check(agg['always-read'].score <= mixed * 0.95, `${label}: (a) always-read ≥ 5% below mixed (${agg['always-read'].score.toFixed(2)} vs ${mixed.toFixed(2)})`);
   const pk = agg.mixed.picks, tot = pk.read + pk.sure + pk.train;
-  for (const k of ['read', 'sure', 'train']) check(pk[k] / tot >= 0.15, `${label}: (c) mixed picks ${k} ≥ 15% (${(100 * pk[k] / tot).toFixed(0)}%)`);
+  check(pk.read / tot >= 0.15, `${label}: (c) mixed picks free read ≥ 15% (${(100 * pk.read / tot).toFixed(1)}%)`);
+  check(pk.train / tot >= 0.15, `${label}: (c) mixed picks 培养 ≥ 15% (${(100 * pk.train / tot).toFixed(1)}%)`);
+  check(pk.sure / tot >= 0.10, `${label}: (c) mixed picks sure Treat ≥ 10% (${(100 * pk.sure / tot).toFixed(1)}%)`);
+  check(agg.mixed.usedSure >= 0.6, `${label}: (c) sure Treat used in ≥ 60% of mixed runs (${(100 * agg.mixed.usedSure).toFixed(0)}%)`);
   return agg;
 }
 const agg = evaluate(1, 'fitted');

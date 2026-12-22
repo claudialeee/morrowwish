@@ -1,8 +1,8 @@
 // VIP Cat Bond cb-8 (GAMEPLAY-PLAN addendum cb-8, director 16:25Z): 小鱼干 is the priced befriend resource.
-//  2. Treat has a price chip: Hungry 🐠1 (a right read, S possible); any other mood 🐠2 (always befriends, no S);
+//  2. Treat has a price chip: Hungry 🐠1 (a right read, S possible); any other mood 🐠1 (always befriends, no S; director day5: 🐠1);
 //     fish below the price is 「求它跟你走」 (befriends, no S, no coins). Play and Soothe stay free.
 //  3. Befriend fish comes only from reading: a right free read +2, an S +1 more; sure Treat and ask-along +0.
-//  4. Hungry comes at 30 s (was 40 s), from encounter 3 on; encounter 1 is a Hungry cat, encounter 2 never is.
+//  4. No time rule (director, day5): a slow fight does not turn a cat Hungry; encounter 1 is a Hungry cat, encounter 2 never is.
 //  5. 培养 below Lv 5: 🐠3 is exactly one level.
 //  6. Encounter 1 lights only the matching approach with 「它饿了：喂小鱼干」.
 //  7 (held from day4e): no mood hint names its own answer.
@@ -72,12 +72,12 @@ for (const lang of ['zh', 'en']) {
   {
     const env = load(lang, { fish: 5 }); const b = openCard(env, { mood: 'playful' });
     const chip = treatChip(cardHtml(env));
-    check((zh ? /🐠2 · 一定成功 · 无 S/ : /🐠2 · Always works · no S/).test(chip), lang + ': non-Hungry Treat chip reads 🐠2 · always works · no S');
+    check((zh ? /🐠1 · 一定成功 · 无 S/ : /🐠1 · Always works · no S/).test(chip), lang + ': non-Hungry Treat chip reads 🐠1 · always works · no S');
     env.window.CBBefriend.choose(b, 'treat');
     check(!!b.befriendResult && b.befriendResult.right === false && b.befriendResult.sure === true, lang + ': non-Hungry Treat always befriends, as a sure pick');
-    check(env.window.State.S.fish === 3, lang + ': sure Treat costs 2 fish (5 → ' + env.window.State.S.fish + ')');
+    check(env.window.State.S.fish === 4, lang + ': sure Treat costs 1 fish (5 → ' + env.window.State.S.fish + ')');
   }
-  for (const [fish, mood] of [[1, 'playful'], [0, 'hungry'], [0, 'shy']]) {
+  for (const [fish, mood] of [[0, 'playful'], [0, 'hungry'], [0, 'shy']]) {
     const env = load(lang, { fish }); const b = openCard(env, { mood });
     const chip = treatChip(cardHtml(env));
     check((zh ? /求它跟你走[ ·]*免费 · 无 S、无金币/ : /Ask it along[ ·]*free · no S, no coins/).test(chip), `${lang}: ${fish} fish on a ${mood} cat: Treat reads ask-along`);
@@ -115,14 +115,14 @@ for (const lang of ['zh', 'en']) {
     const c = pay({ mood: 'playful', pick: 'play' }, 'B');
     check(c.bonusFish === 2, lang + ': right free read pays +2 whatever the grade (B, got ' + c.bonusFish + ')');
   }
-  // 4. Hungry at 30 s from encounter 3; encounter 1 Hungry; encounter 2 never Hungry.
+  // 4. No time-Hungry; encounter 1 Hungry; encounter 2 never Hungry.
   {
     const env = load(lang, { element: 'fire', catchCount: 2 });
     const b = new env.CaptureBattle(); b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.game = { toast() {} };
     b.t = 29; b.update(1 / 60);
     check(b.vipMood.mood === 'playful', lang + ': enc 3 fire cat is Playful at 29 s');
-    b.t = 30.5; b.update(1 / 60);
-    check(b.vipMood.mood === 'hungry', lang + ': enc 3 turns Hungry at 30 s (got ' + b.vipMood.mood + ')');
+    b.t = 90; b.update(1 / 60);
+    check(b.vipMood.mood === 'playful', lang + ': enc 3 stays Playful at 90 s: no time rule (got ' + b.vipMood.mood + ')');
   }
   {
     const env = load(lang, { element: 'fire', catchCount: 0 });
@@ -148,7 +148,7 @@ for (const lang of ['zh', 'en']) {
   // Enc 3: the coach line names the price.
   {
     const env = load(lang, { catchCount: 2, fish: 5 }); openCard(env, { mood: 'playful' });
-    check((zh ? /看不准？花 🐠2 一定成功/ : /Not sure\? 🐠2 always works/).test(cardHtml(env)), lang + ': enc 3 card coaches the sure-Treat price');
+    check((zh ? /看不准？花 🐠1 一定成功/ : /Not sure\? 🐠1 always works/).test(cardHtml(env)), lang + ': enc 3 card coaches the sure-Treat price');
   }
 }
 // day5 item 1: nerve.
@@ -188,9 +188,9 @@ for (const lang of ['zh', 'en']) {
     return { b, html, finished, fish: env.window.State.S.fish };
   };
   const s1 = second(2, 5, 'soothe', 'treat');
-  check((zh ? /再错一次它就跑了 · 🐠2 一定成功/ : /Miss again and it runs · 🐠2 is sure/).test(s1.html), lang + ': enc 3 second card says the stake');
+  check((zh ? /再错一次它就跑了 · 🐠1 一定成功/ : /Miss again and it runs · 🐠1 is sure/).test(s1.html), lang + ': enc 3 second card says the stake');
   check(/data-approach="treat"[^>]*class="[^"]*is-pulse/.test(s1.html), lang + ': the sure-Treat chip pulses on the second card');
-  check(s1.b.befriendResult?.sure === true && s1.fish === 3, lang + ': enc 3 second card: a sure Treat befriends for 🐠2');
+  check(s1.b.befriendResult?.sure === true && s1.fish === 4, lang + ': enc 3 second card: a sure Treat befriends for 🐠1');
   const s2 = second(2, 5, 'soothe', 'play');
   check(s2.b.befriendResult?.right === false && !!s2.b.befriendResult && !s2.b.vipRunaway, lang + ': enc 3 second card: the right read befriends (no S)');
   const env = load(lang, { catchCount: 2, fish: 5 }); const b = openCard(env, { mood: 'playful' });
