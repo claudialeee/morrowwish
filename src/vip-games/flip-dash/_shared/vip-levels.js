@@ -4,7 +4,7 @@
 // Per level: speed px/s, timeLimit s (star 3), length = finish x. Tune a level on its header line, objects one per line.
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
- {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:31,length:9000,boss:false,easy:true,
+ {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:29.8,length:9000,boss:false,easy:true,
   // Guided (upgrade.js): the prompts shown, in order, when the world slows before a crash; a hit rewinds instead.
   guide:[{en:"TAP TO FLIP",cn:"点一下 · 翻转"},{en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"}],
   // Coach lines (stranger runs 4189729f): each names a thing on screen and sits about 130 px before it, so line and

@@ -42,13 +42,13 @@ extras.querySelector("#lab-meta").textContent=lvl?(resultZh?played+" 秒":played
  ?played+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"本局挑战")
  :played+"s PLAYED  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):"TODAY'S CHALLENGE");
 // A cleared level's headline follows its stars: 3 "Perfect!", 2 "Nice work!", 1 "Level cleared" (no "Nice work!" on 1 star).
-const nStar=lvl?window.__flipDashLevels?.lastStars??0:0;
+const nStar=lvl?window.__flipDashLevels?.lastStars??0:2;
 if(!resultZh){
  document.getElementById("overlay-kicker").textContent=w?"LEVEL COMPLETE":"GAME OVER";
- overTitle.textContent=w?(lvl&&nStar===3?"Perfect!":lvl&&nStar===1?"Level cleared":"Nice work!"):"One more try?";overDesc.textContent=lvl?msg:msg+"  •  Score: "+score;
+ overTitle.textContent=w?(lvl&&nStar===3?"Perfect!":lvl&&nStar<=1?"Level cleared":"Nice work!"):"One more try?";overDesc.textContent=lvl?msg:msg+"  •  Score: "+score;
 }else{
  document.getElementById("overlay-kicker").textContent=w?"挑战完成":"本局结束";
- overTitle.textContent=w?(lvl&&nStar===3?"完美！":lvl&&nStar===1?"过关了":"漂亮！"):id==="parcel-panic"?"快递分拣结束":"再挑战一次？";
+ overTitle.textContent=w?(lvl&&nStar===3?"完美！":lvl&&nStar<=1?"过关了":"漂亮！"):id==="parcel-panic"?"快递分拣结束":"再挑战一次？";
  const fr=window.mwFlipRun;
  overDesc.textContent=lvl?msg:id==="parcel-panic"?"成功送达 "+(window.mwMiniDelivered||0)+" 件 · 得分 "+Math.floor(score):(id==="flip-dash"&&fr?"抵达第 "+fr.sector+" 区「"+fr.cnName+"」· 得分 "+score:"坚持 "+seconds+" 秒 · 得分 "+score);
 }
@@ -559,7 +559,8 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="die"){shake=11;flash=1;}
  }}
 function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
- lastStars=stars.reduce((a,b)=>a+(b?1:0),0);
+ // A daily run keeps "Nice work!" (its card counts the daily star, not level stars): lastStars 2.
+ lastStars=W.lv.daily?2:stars.reduce((a,b)=>a+(b?1:0),0);
  // A daily (x1.1 speed) or checkpoint run never sets the ghost. A clear faster than the saved ghost (at least one step, its time being kept to 0.1 ms) or the first clear becomes
  // the level's ghost.
  let ghostNew=false;
@@ -771,12 +772,13 @@ draw(){
  // BEST GHOST slot: ghost.js wraps only the classic mode object; a level ghost puts its label under the status line),
  // time and stars top right, notices under them. Upright (clear of the ghost label): stars top left, time top right,
  // then level, bar and boss meter in three separate rows under the lanes.
- const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
+ // On guided levels (star 3 = no crash) the time never turns pink.
+ const frac=Math.max(0,Math.min(1,S.dist/W.length)),over=!guided&&sec>W.limit,tStr=tText(sec)+" / "+W.limit+L("s"," 秒");
  const hx=P?270:180,hy=P?905:22,nameLine=L("LEVEL ","第 ")+(idx+1)+L(" · "," 关 · ")+nameOf();
  txt(hx,hy,nameLine,17,"#f2eaff");box(hx-100,hy+(P?18:16),200,6,"#ffffff26",3);box(hx-100,hy+(P?18:16),200*frac,6,"#ffe38a",3);
  txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end.
- if(crashes.length)txt(P?128:805,P?46:36,"× "+crashes.length,18,"#ffb6c8");
+ if(crashes.length)txt(P?128:936,P?46:36,"× "+crashes.length,18,"#ffb6c8");
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");
  if(S.ba>=0)txt(P?270:180,P?946:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
  if(toast&&toast.life>1e-6){c.globalAlpha=Math.min(1,toast.life*2);
