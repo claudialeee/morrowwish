@@ -2990,6 +2990,9 @@ const UI = {
       </div>`);
     this.setupPrebattleDialog();
     document.querySelector('#panel .card')?.classList.add('cat-highlight-card');
+    // The first capture is one button, no settings wall (stranger at 449c9f1f): team, rewards, the button card and
+    // the fight-mode picker wait for later fights; the first fight's own guide teaches the buttons.
+    if(firstCapture)document.querySelector('#panel .card')?.classList.add('prep-first');
     CatArt.renderCatThumb(document.getElementById('cp-wild'), wildSp);
     const roster = document.getElementById('cp-roster');
     const refreshSel = () => {

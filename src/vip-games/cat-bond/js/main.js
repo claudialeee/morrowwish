@@ -89,8 +89,7 @@ window.addEventListener('DOMContentLoaded', () => {
         game.refreshFirstQuest?.();
         // CrazyGames first quest already gives this instruction in-place.
         // Never stack duplicate first-capture toasts over a narrow iframe.
-        if(!window.CatBondPlatform?.externalPortal)
-          game.toast(window.MorrowwishI18n?.get?.()==='zh'?'🌿 院子里藏着一只野猫！点击发光的草丛找到它。':'🌿 A wild cat is hiding! Tap the glowing grass to find it.');
+        // The first-quest card already says it in place: no toast on top of it (stranger at 449c9f1f).
       };
       const first = GameData.SPECIES.find(s => s.rarity === 'N');
       if (first) giveStarter(first.id); else UI.openStarter(giveStarter);

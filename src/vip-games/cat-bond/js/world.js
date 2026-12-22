@@ -701,7 +701,8 @@ class YardScene {
       :'🌿 草丛里有只野猫在探头…点它！';
     // The first CrazyGames encounter is already highlighted by a dedicated
     // first-quest card. A redundant toast overlaps it on narrow portrait screens.
-    if(!(first&&window.CatBondPlatform?.externalPortal))this.game.toast(sighting);
+    // The first encounter is already named by the first-quest card; a toast repeats it on top (stranger at 449c9f1f).
+    if(!first)this.game.toast(sighting);
     return true;
   }
   // spawn the hiding wild cat at whichever bush is closest to (x,y)
