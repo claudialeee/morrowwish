@@ -17,7 +17,7 @@ TRACK.MAPS=[
   // then the second switch and the pink bay open with a pink box; the truck tap is coached later (board).
   // parcel-6 (director 14:36Z fix 2): Day 2 adds one idea, the second switch. All three bays are open from the start, the
   // new switch is taught at its first wrong box, and sending a truck early waits for day 3.
-  newSw:"S2",noShip:true,soft:{n:12,mul:.8},
+  newSw:"S2",noShip:true,
   grid:[7,11],speed:1.1,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
