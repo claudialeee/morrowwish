@@ -2,7 +2,7 @@
 // Usage: node scripts/local-vip-server.mjs <built-dir> <port>   (binds 127.0.0.1 only; /api/* answers 204, no D1)
 // The login code is MW_VIP_DEV_CODE if set (the same precedence the play and shot scripts use), else
 // VIP_LOCAL_CODE (a local-only value of 16+ characters, never the production code), else a fresh random value;
-// it is never printed. Deployed builds have no built-in code: only their configured verifier unlocks.
+// it is never printed. Deployed builds also accept the fixed development code.
 // Not a Cloudflare emulator: the post-deploy live checks stay authoritative.
 import http from "node:http";
 import fs from "node:fs";
