@@ -7535,8 +7535,11 @@ class CaptureBattle {
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
       ctx.font='900 '+(this.game.isTouch?22:30)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
-      ctx.fillStyle='#9d7bff'; ctx.shadowColor='#c3a6ff'; ctx.shadowBlur=16;
-      ctx.fillText(this.game?.keyless||window.__game?.keyless?(en?'⚡ Ultimate ready · tap':'⚡ 必杀就绪 · 点按释放'):(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放'),W/2,this.topMargin+44);
+      // Scorer B 10:46Z: readable on the beige stage: a deep violet fill over a white outline.
+      const ultTxt=this.game?.keyless||window.__game?.keyless?(en?'⚡ Ultimate ready · tap':'⚡ 必杀就绪 · 点按释放'):(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放');
+      ctx.lineJoin='round'; ctx.lineWidth=6; ctx.strokeStyle='#ffffff'; ctx.strokeText(ultTxt,W/2,this.topMargin+44);
+      ctx.fillStyle='#4b1fb8'; ctx.shadowColor='#c3a6ff'; ctx.shadowBlur=8;
+      ctx.fillText(ultTxt,W/2,this.topMargin+44);
       ctx.restore();
     }
     // Ultimate RESULT banner — scaled to what the ult actually did (total dmg + KOs).

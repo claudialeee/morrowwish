@@ -44,7 +44,7 @@ const targets={
  seed:{labels:['花丛里的亮光','Glint among flowers'],type:'seed',points:[[.87,.70]]},
  snack:{labels:['鱼饼','Fish cake'],type:'snack',points:[[.15,.56]]},
  moonleaf:{labels:['和暮铃一起碰月叶','Touch the moonleaf with Luna'],type:'seed',points:[[.76,.70]]},
- nameplate:{labels:['查看旧门牌','Inspect the old door sign'],type:'nameplate',points:[[.25,.40]]},
+ nameplate:{labels:['查看旧门牌','Old door sign'],type:'nameplate',points:[[.25,.40]]},
  door:{labels:['打不开的旧屋','Locked old house'],type:'door',points:[[.18,.37]]},
  'chart-echo':{labels:['旧铃的回应','Investigate the answering bell'],type:'door',points:[[.58,.36]]},
  'chart-0':{labels:['飞走的航图','Windblown chart'],type:'chart',points:[[.75,.36]]},

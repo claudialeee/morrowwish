@@ -5,7 +5,7 @@
 //  4. the cliffhanger / next question and a 30-60 s goal, with one Continue.
 // After Windchime's last scene (harbor:H-05) a chapter card shows the twist, Skye joining and the six-bell strip.
 // Existing art only (bell-sunlit.webp); text through textContent; nothing here touches the duel.
-import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-39";
+import {offers,points,pick,PATHS} from "../resonance/bell-talents.mjs?v=vip-story-40";
 import {GRAN,SLOT2} from "./wild-loop.mjs?v=vip-rpg-12";
 
 const zh=()=>globalThis.MorrowwishI18n?.get?.()==="zh";

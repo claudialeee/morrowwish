@@ -1147,7 +1147,7 @@ class Game {
     document.getElementById('wild-name').textContent =
       `野生 ${GameData.speciesName(wildSpecies)} · Lv.${this.battle.wildLevel} · ${wildSpecies.rarity}`;
     this.buildTeamSlots();
-    if(this.battle._firstDuoShowcase){
+    if(this.battle._firstDuoShowcase&&!this.battle._guidedGuardian){   // scorer B: the guided first fight keeps Duo for later (its toast was cut off over the controls)
       this.toast(this.keyless?{zh:'💞 双猫合击已就绪！点击双猫合击，释放首次搭档绝招！',en:'💞 Duo is ready! Tap Duo for your first team move!'}:{zh:'💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！',
         en:'💞 Duo is ready! Press F or tap Duo for your first team move!'});
     }
