@@ -686,7 +686,7 @@ const fy=(type,stage=0,growth)=>growth==null?{type,stage}:{type,stage,growth},or
 const G_DAYS=[
  {visitor:0,fish:[fy(0,1,4),fy(0),fy(1),fy(1,1)],order:{fish:ord([2,0,2])},time:70,calm:1.4,trades:2,bonus:null,food:14},// food 18; one orange starts at Young 4/5, so the first bite gives Adult! and a feed-everyone player still fills the order (1 star)
  {visitor:1,fish:[fy(1,1),fy(0,1)],order:{fish:ord([1,1,2],[1,0,2])},time:90,calm:1.35,trades:2,bonus:null,food:12},// Day 2 (B2/B3): the clock is the one new thing; 6 bites fill the order, the ★ fry needs 2 more late in the day
- {visitor:2,fish:[fy(0,1),fy(1,1),fy(2)],order:{fish:ord([1,0,2],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'grow',food:14},// Day 3: the ★ bonus is the one new thing (a plankton fry that grows late for +10 shells)
+ {visitor:2,fish:[fy(0,1),fy(1,1),fy(2)],order:{fish:ord([1,0,2],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'grow',food:10},// Day 3: the ★ bonus is the one new thing (a plankton fry that grows late for +10 shells)
  {visitor:3,fish:[fy(1,1),fy(1,1),fy(0,2,7),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:70,calm:1.4,trades:2,bonus:'rare'},
  {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:75},time:70,calm:1.45,trades:2,bonus:'grow',food:24},// food 24; bonus 'spare': with six fish on a budget no player kept them all from sulking
  {visitor:5,fish:[fy(1,1),fy(0),fy(2),fy(2),fy(0,1),fy(0,1)],order:{fish:ord([1,1,3],[2,2,2])},time:70,calm:1.45,patience:1.3,trades:3,bonus:'grow',current:20,food:40},// food 40, patience 1.3, current 20, bonus water-90, one green swapped for an orange fry: with the 15-s-spare bonus and twin greens, never feeding spares out-scored attentive play
@@ -711,7 +711,7 @@ if(DEBUG&&q.get('pa_grow')==='fixture'&&growFixture)growDay=growFixture;
 // fixed budget (the cheapest two cards + 2), so the big pair cannot be covered. Each card shows its need, food, time and reward.
 // With no pick (replays from the day list, tests) a day keeps its old order.
 const G_BOARD={1:{take:1,food:12,cards:[{lines:[[1,1,2]],food:6,reward:15,secs:20},{lines:[[1,1,2],[1,0,2]],food:12,reward:35,secs:40}]},
- 3:{take:2,budget:true,cards:[{lines:[[2,1,2]],food:9,reward:40,secs:35},{lines:[[1,2,2]],food:6,reward:25,secs:25},{lines:[[1,0,3]],food:3,reward:20,secs:12,rare:true}]}};
+ 3:{take:2,budget:true,food:12,cards:[{lines:[[2,1,2]],food:9,reward:40,secs:35},{lines:[[1,2,2]],food:6,reward:25,secs:25},{lines:[[1,0,3]],food:3,reward:20,secs:12,rare:true}]}};
 const gBoardPick={};
 const gBoardFood=(b,pick)=>b.food?b.food:b.budget?b.cards.map(c=>c.food).sort((x,y)=>x-y).slice(0,2).reduce((x,y)=>x+y,0)+2:pick.reduce((n,i)=>n+b.cards[i].food,0);
 {const base=growDay;growDay=i=>{const d=base(i),b=G_BOARD[i],pick=gBoardPick[i];if(!b||!pick||pick.length!==b.take)return d;
@@ -1302,7 +1302,8 @@ hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.cfg.tut&&!r.ended&&r.ext.grow
  const open=ch.filter(c=>c.left>0),need=open.reduce((a,c)=>a+c.left,0),on=open.length>=2&&need>r.stock;e.oneOrder=on;
  if(on&&e.oneOrderAt==null){e.oneOrderAt=r.t;e.oneOrderStock=r.stock;e.oneOrderNeed=need;e.oneOrderTold=false;}
  if(on&&!e.oneOrderTold&&!(e.twistUntil>r.t&&e.twistMsg!==L().gOneOrder)){e.oneOrderTold=true;e.twistMsg=L().gOneOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);sfx('aq_warn');}});
-hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow')return;e.coaxN=0;e.coaxSaved=0;e.coaxArm=null;e.coaxChances=0;e.lastStock=null;
+const gFoodScale=DEBUG?Math.min(2,Math.max(.5,Number(q.get('pa_food'))||1)):1;// debug only: the choice bot's ±30% food check
+hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow')return;if(gFoodScale!==1&&r.noRefill&&!r.cfg.tut){r.stock=r.stockMax=Math.max(1,Math.round(r.stockMax*gFoodScale));}e.coaxN=0;e.coaxSaved=0;e.coaxArm=null;e.coaxChances=0;e.lastStock=null;
  if(r.index===G_COAX_FROM&&!r.cfg.tut&&r.noRefill&&!e.twistMsg){e.twistMsg=L().gCoaxRule;e.twistUntil=6;}});
 hook('hud',r=>{const ch=r&&!r.ended&&(state==='playing'||state==='paused')?gChips(r):null,st=$('stock'),l=L();if(!ch){if(st.classList.contains('g-scoops'))st.textContent='';st.classList.remove('g-scoops','one-order');st.style.removeProperty('--scoop');return;}const e=r.ext.growDays;
  const open=ch.filter(c=>c.left>0),need=open.reduce((a,c)=>a+c.left,0),short=need-r.stock;
