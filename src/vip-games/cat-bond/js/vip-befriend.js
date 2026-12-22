@@ -176,7 +176,8 @@ function tickPick(b,dt){if(b.befriendPick&&b.befriendPick.mood!==b.vipMood?.mood
 function renderPick(b){
  document.getElementById('cb-befriend')?.remove();
  if(b._befriendKeys)document.removeEventListener('keydown',b._befriendKeys,true);
- const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries||[];
+ // A tried approach stays shut unless the mood has since moved to it (a dodge after a wrong Play → Playful).
+const m=b.vipMood,M=MOODS[m.mood],E=en(),p=b.befriendPick,tried=b._befriendTries||[];
  p.mood=m.mood;
  const ic=n=>window.CBIcons?.html?.(n,'')||'',coarse=matchMedia('(pointer:coarse)').matches,mode=treatMode(b),price=treatPrice(b);
  const box=document.createElement('div');box.id='cb-befriend';box.setAttribute('role','dialog');
@@ -206,7 +207,7 @@ function renderPick(b){
  box.innerHTML='<div class="cbb-card"><div class="cbb-mood" style="--mood:'+M.color+'">'+ic('mood-'+m.mood)+
   '<b>'+(E?'Mood: ':'心情：')+(E?M.en:M.zh)+'</b></div><p class="cbb-title">'+(E?'Its spirit is calm. How will you befriend it?':'它的斗志平静下来了。你要怎样和它交朋友？')+
   '</p><p class="cbb-hint'+(lesson?' cbb-lesson':'')+'">'+hint+'</p>'+coach+'<div class="cbb-row">'+APPROACHES.map(a=>{
-   const off=tried.includes(a.id)||(a.cost&&mode==='none'),cls=lit?(a.id===lit?'is-lit':'is-dim'):(a.cost&&stake&&mode!=='none'?'is-pulse':'');
+   const off=(tried.includes(a.id)&&a.id!==M.approach)||(a.cost&&mode==='none'),cls=lit?(a.id===lit?'is-lit':'is-dim'):(a.cost&&stake&&mode!=='none'?'is-pulse':'');
    return '<button type="button" data-approach="'+a.id+'"'+(cls?' class="'+cls+'"':'')+(off?' disabled':'')+'>'+ic(a.icon)+'<span>'+label(a)+
     '</span><small class="cbb-price">'+chip(a)+'</small></button>';}).join('')+
   '</div><p class="cbb-foot">'+

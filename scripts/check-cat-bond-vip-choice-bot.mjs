@@ -7,7 +7,7 @@
 // Score (director R2): 2×befriends + 2×S + team level − minutes. 100 runs per policy per cell (20 seeds × 5).
 // Pass (director's third bot ruling):
 //   (a) no pure policy (incl. always-ult-then-soothe and hoard-and-train) above mixed by more than 2 standard errors
-//       at any scale, and always-read ≥ 5% below mixed;
+//       at any scale, and always-read ≥ 5% below mixed at fitted times (> 2 SE below at ×0.7/×1.3);
 //   (b) always-sure runs dry (🐠 0) by encounter 7 in ≥ 80% of runs;
 //   (c) the sure Treat is ≥ 10% of the mixed bot's picks and used in ≥ 60% of mixed runs; free read and 培养 ≥ 15%;
 //   (e) in ≥ 80% of mixed runs the mood at the pick takes ≥ 3 values over 12 encounters.
@@ -176,7 +176,10 @@ function evaluate(scale, label) {
     const gap = agg[p].score - mixed, se2 = 2 * Math.sqrt(agg[p].se ** 2 + mse ** 2);
     check(gap <= se2, `${label}: (a) ${p} not above mixed by > 2 SE (${agg[p].score.toFixed(2)} vs ${mixed.toFixed(2)}, gap ${gap.toFixed(2)}, 2 SE ${se2.toFixed(2)})`);
   }
-  check(agg['always-read'].score <= mixed * 0.95, `${label}: (a) always-read ≥ 5% below mixed (${agg['always-read'].score.toFixed(2)} vs ${mixed.toFixed(2)})`);
+  // Director 17:06Z: the 5% line holds at fitted times; at ×0.7/×1.3 always-read must sit below mixed by > 2 SE.
+  const ar = agg['always-read'], ar2 = 2 * Math.sqrt(ar.se ** 2 + mse ** 2);
+  if (scale === 1) check(ar.score <= mixed * 0.95, `${label}: (a) always-read ≥ 5% below mixed (${ar.score.toFixed(2)} vs ${mixed.toFixed(2)})`);
+  else check(mixed - ar.score > ar2, `${label}: (a) always-read below mixed by > 2 SE (${ar.score.toFixed(2)} vs ${mixed.toFixed(2)}, gap ${(mixed - ar.score).toFixed(2)}, 2 SE ${ar2.toFixed(2)})`);
   const pk = agg.mixed.picks, tot = pk.read + pk.sure + pk.train;
   check(pk.read / tot >= 0.15, `${label}: (c) mixed picks free read ≥ 15% (${(100 * pk.read / tot).toFixed(1)}%)`);
   check(pk.train / tot >= 0.15, `${label}: (c) mixed picks 培养 ≥ 15% (${(100 * pk.train / tot).toFixed(1)}%)`);

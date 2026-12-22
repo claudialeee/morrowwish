@@ -199,6 +199,19 @@ for (const lang of ['zh', 'en']) {
   // A second miss: Play on a cat that is now Shy.
   b.vipMood.mood = 'shy'; env.window.CBBefriend.choose(b, 'play');
   check(b.vipRunaway === true && finished === false && !b.befriendResult, lang + ': enc 3 second miss: the cat runs off into the grass');
+  // enc23 zh probe at 8d96f8019: Play was wrong on a Shy cat, a dodge then made it Playful, and the second card kept
+  // Play disabled, so the right read could not be picked. A tried approach that is right for the mood now stays open.
+  for (const cc of [1, 2]) {
+    const env3 = load(lang, { catchCount: cc, fish: 5 }); const b3 = openCard(env3, { mood: 'shy' });
+    b3.finish = () => {};
+    env3.window.CBBefriend.choose(b3, 'play'); b3.vipMood.mood = 'playful';
+    b3.befriendPick = null; b3.startCaptureSeq(); b3.befriendPick.openedAt = -1e9;
+    const h3 = cardHtml(env3);
+    check(/data-approach="play"/.test(h3) && !/data-approach="play"[^>]*disabled/.test(h3), lang + ': enc ' + (cc + 1) + ' second card: Play stays open once the cat turned Playful');
+    check(/data-approach="soothe"[^>]*disabled/.test(h3) === false, lang + ': enc ' + (cc + 1) + ' second card: Soothe was never tried, so it is open');
+    env3.window.CBBefriend.choose(b3, 'play');
+    check(!!b3.befriendResult && !b3.vipRunaway, lang + ': enc ' + (cc + 1) + ' second card: Play on the now-Playful cat befriends');
+  }
   const e2 = second(1, 5, 'soothe', 'treat');
   check(!!e2.b.befriendResult && !e2.b.vipRunaway && e2.fish === 5, lang + ': enc 2 second try stays free and always befriends (B2)');
 }
