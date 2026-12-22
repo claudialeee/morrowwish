@@ -6,6 +6,8 @@ let paintResult=null,attempts=0,runAt=0,combo=0,particles=[],flash=0,shake=0,mut
 function seeded(s){let n=2166136261;for(const ch of s)n=Math.imul(n^ch.charCodeAt(0),16777619);return()=>{n+=0x6d2b79f5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 function event(name,fields={}){if(window.MWGamePix)return;window.arcadeMetric?.(name,fields);try{window.va?.("event",{name:"lab_"+name,game:id,...fields});}catch{}}
 function tone(freq=400){if(window.MorrowwishAudio){window.MorrowwishAudio.note(freq);return;}if(muted)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume?.();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;o.type="sine";g.gain.setValueAtTime(.042,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.12);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.14);}catch{}}
+// Guided crash sound: the studio "crash_hit" slot when studio audio runs (louder than a flip note), else the old tone.
+function crashTone(){const A=window.MorrowwishAudio;if(A&&A.effect){A.effect("crash_hit");return;}tone(230);}
 function vibrate(ms){if(!reduce)try{navigator.vibrate?.(ms);}catch{}}
 function burst(x,y,col="#93f8ea",n=14){if(reduce)return;for(let i=0;i<n;i++){let a=Math.random()*6.283,v=75+Math.random()*175;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.3,color:col});}}
 function fxTick(dt){flash=Math.max(0,flash-dt*2);shake=Math.max(0,shake-dt*17);for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=210*dt;}particles=particles.filter(p=>p.life>0).slice(-190);}
@@ -544,7 +546,7 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="land"){burst(HXe,y,"#76eaff",5);shake=Math.max(shake,2);}
   // A guided crash is heard too (tone 230, the classic death pitch); strangers missed a silent one. With studio audio
   // this is a soft note (review R15-1, open: the studio fail sound needs a reviewed sandbox key).
-  else if(e==="die"){burst(HXe,y,"#f67f97",20);flash=Math.max(flash,.7);shake=10;vibrate(40);if(guided)tone(230);}
+  else if(e==="die"){burst(HXe,y,"#f67f97",20);flash=Math.max(flash,.7);shake=10;vibrate(40);if(guided)crashTone();}
   else if(e==="star"){combo=S.got%3;winEffect(HXe,y);}
   else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say(W.lv.easy?"SHIELD READY":"SHIELD READY · STAR 2 LOST",W.lv.easy?"护盾就绪":"护盾就绪 · 失去第 2 颗星");}
   else if(e==="saved"){flash=.8;shake=8;burst(HXe,y,"#8fe3ff",24);tone(820);vibrate(25);say("SHIELD SAVED YOU","护盾抵挡！");}
