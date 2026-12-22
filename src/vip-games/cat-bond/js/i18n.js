@@ -28,6 +28,7 @@
     '双猫出战 · 再找一只伙伴': 'Try your duo · Find another cat',
     '双猫搭档继续探索': 'Explore with your duo',
     '💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！': '💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins!',
+    '💞 双猫搭档就绪！点击发光草丛一起出战，开战后点双猫合击！': '💞 Your duo is ready! Tap the glowing bush to fight together. Tap Duo when the battle begins.',
     '💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！': '💞 Duo is ready! Press F or tap Duo for your first team move!',
     '探索其他玩法': 'Explore other activities',
     // Reviewed 33-breed elemental identities and attribute cards.

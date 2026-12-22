@@ -172,4 +172,19 @@ const rematch = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }
 r = run(rematch, { masteryChallenge: true });
 assert.ok(!r.calls.includes('guide'), 'a medal rematch never opens the battle guide');
 
-console.log('check-cat-bond-vip-title-guide: OK (4 title lines match public; first-battle guide shows once)');
+// ---- 3. yard duo hint: phones never see the keyboard key F ----
+for (const [touch, lang] of [[true, 'zh'], [true, 'en'], [false, 'zh'], [false, 'en']]) {
+  const hint = { hidden: false, textContent: '', dataset: {}, classList: { remove() {}, add() {} } };
+  gameCtx.document = { getElementById: id => (id === 'first-quest' ? hint : null), querySelector: () => null };
+  gameCtx.MorrowwishI18n = { get: () => lang };
+  gameCtx.State = { S: { catchCount: 1, cats: [{}, {}], firstDuoShowcasePending: true,
+    firstAdventureTour: { step: 0, done: true, skipped: false } }, save() {} };
+  const g = Object.assign(Object.create(Game.prototype), { scene: 'yard', isTouch: touch, yard: { hide: { found: false } },
+    refreshYardSurprise() {} });
+  Game.prototype.refreshFirstQuest.call(g);
+  assert.ok(hint.textContent.includes('💞'), `duo hint shown (${touch ? 'touch' : 'desktop'} ${lang})`);
+  const saysF = /按 F|Press F/.test(hint.textContent);
+  assert.equal(saysF, !touch, `${touch ? 'phone' : 'desktop'} ${lang} duo hint ${touch ? 'has no' : 'keeps the'} F key`);
+}
+
+console.log('check-cat-bond-vip-title-guide: OK (4 title lines match public; first-battle guide shows once; phone hints say tap)');

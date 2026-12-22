@@ -480,9 +480,12 @@ class Game {
     }
     if(duoPreviewReady){
       hint.classList.remove('is-tour');
-      const label=english
-        ?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins.'
-        :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！';
+      // Phones have no F key: touch players get tap wording only.
+      const label=this.isTouch
+        ?(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Tap Duo when the battle begins.'
+          :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后点双猫合击！')
+        :(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins.'
+          :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！');
       if(hint.textContent!==label)hint.textContent=label;
       hint.dataset.guideKey='first-duo-hunt';
       highlight(null);
