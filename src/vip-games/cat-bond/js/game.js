@@ -401,6 +401,7 @@ class Game {
   replayFirstAdventureTour(){
     if((State.S.catchCount||0)<1)return;
     State.S.firstAdventureTour={step:0,done:false,skipped:false};
+    if(State.S.battlePrefs)State.S.battlePrefs.buttonGuideSeen=false;
     State.save();
     if(this.scene!=='yard'){
       this.scene='yard';this.battle=null;this.showYardChrome();
@@ -479,9 +480,12 @@ class Game {
     }
     if(duoPreviewReady){
       hint.classList.remove('is-tour');
-      const label=english
-        ?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins.'
-        :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！';
+      // Phones have no F key: touch players get tap wording only.
+      const label=this.isTouch
+        ?(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Tap Duo when the battle begins.'
+          :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后点双猫合击！')
+        :(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins.'
+          :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！');
       if(hint.textContent!==label)hint.textContent=label;
       hint.dataset.guideKey='first-duo-hunt';
       highlight(null);
@@ -1014,9 +1018,18 @@ class Game {
         this.setBattleHelpVisible(true);
       }
     };
-    // Adventure guide, battle step: this fight first walks through every battle button.
-    if(!opts.masteryChallenge&&this.completeFirstAdventureStep('battle'))this.showBattleButtonGuide(firstBattleHelp);
-    else firstBattleHelp();
+    // Battle button guide: a fresh profile's very first fight (catchCount 0) walks through every
+    // battle button before the coach card, and so does the adventure guide's battle step. It is
+    // marked seen only once the player finishes or skips it, so a tab lost mid-guide shows it again;
+    // replaying the adventure guide arms it again.
+    const tourBattle=!opts.masteryChallenge&&this.completeFirstAdventureStep('battle');
+    const prefs=State.S.battlePrefs||(State.S.battlePrefs={});
+    if(!opts.masteryChallenge&&!prefs.buttonGuideSeen&&(tourBattle||(State.S.catchCount||0)===0)){
+      this.showBattleButtonGuide(()=>{
+        State.S.battlePrefs={...(State.S.battlePrefs||{}),buttonGuideSeen:true};State.save();
+        firstBattleHelp();
+      });
+    }else firstBattleHelp();
   }
 
   // The *actual equipped* skill for the currently controlled cat. Used by
