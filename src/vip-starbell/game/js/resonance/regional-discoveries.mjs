@@ -1,4 +1,4 @@
-import {sideKeepsakes,sideKey,trailPerkKey} from "./side-adventures.mjs?v=work-closure-20261127-r3";
+import {sideKeepsakes,sideKey,trailPerkKey} from "./side-adventures.mjs?v=vip-story-19";
 // Region-specific optional environmental discoveries; no narrative proof or economy changes.
 const raw={
   "harbor": {
@@ -344,7 +344,7 @@ const raw={
           -0.055
         ],
         [
-          "白羽整理失忆期间散落的公共资料。植物册的三叶印能帮你找回书签。",
+          "白笺整理失忆期间散落的公共资料。植物册的三叶印能帮你找回书签。",
           "Ivy is restoring scattered public records. The plant guide’s three-leaf seal identifies its bookmark."
         ]
       ],

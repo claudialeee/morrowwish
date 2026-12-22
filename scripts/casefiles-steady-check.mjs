@@ -9,8 +9,8 @@ export async function steadyViolations(page,{frames=20}={}){
     // Shown in full: every paragraph laid out and visible, and the box neither clipped nor faded.
     const shown=ps.length>0&&ps.every(p=>p.getBoundingClientRect().height>0&&getComputedStyle(p).visibility==='visible')
       &&b.scrollHeight<=b.clientHeight+1&&st.opacity==='1'&&st.clipPath==='none'&&st.contentVisibility!=='hidden';
-    // #task's page offset catches content shifting under a still scroll position.
-    return {y:Math.round(scrollY),task:Math.round(document.querySelector('#task').getBoundingClientRect().top+scrollY),shown};
+    // The act heading's page offset catches content shifting under a still scroll position.
+    return {y:Math.round(scrollY),task:Math.round(document.querySelector('#task .phase').getBoundingClientRect().top+scrollY),shown};
   });
   const settle=()=>page.evaluate(n=>new Promise(r=>{const f=k=>k?requestAnimationFrame(()=>f(k-1)):r();f(n);}),frames);
   let task=null;
@@ -31,7 +31,7 @@ export async function steadyViolations(page,{frames=20}={}){
   };
   if(!(await probe()).shown)v.push('load: case overview not shown in full');
   await hold('idle after load',(await probe()).y);
-  await scrollAnd('scroll to the questions',()=>{scrollTo(0,document.querySelector('#task .ask').getBoundingClientRect().top+scrollY-120);return Math.round(scrollY);});
+  await scrollAnd('scroll to the questions',()=>{scrollTo(0,document.querySelector('#ask').getBoundingClientRect().top+scrollY-120);return Math.round(scrollY);});
   await scrollAnd('scroll on 80px',()=>{scrollBy(0,80);return Math.round(scrollY);});
   await tap('tap the clue text','#task .evidence .paper',false);
   await tap('fast double tap on the current act tab','.progress button[aria-current]',true);

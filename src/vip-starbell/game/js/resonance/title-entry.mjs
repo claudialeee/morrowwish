@@ -1,5 +1,8 @@
 // Spoiler-free title handoff. Opening history assets are never played here.
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-p2-1";
+// VIP hook: two story cards (the Star Bell, then its split tongue), then the player rings once and hears two notes.
+// Their pictures are painted slots (vip-art-slots.mjs); until jxianhua adds them the cards are text only.
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-19";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-19";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=(zh,en)=>lang()==="zh"?zh:en;
 function syncHomeLink(){const a=document.getElementById('cb-home');if(!a)return;const label=tr('返回 Morrow Wish','Back to Morrow Wish');a.textContent=tr('← Morrow Wish 首页','← Morrow Wish');a.setAttribute('aria-label',label);}
@@ -10,26 +13,36 @@ export function finishCinematicScene(){return {ok:false,reason:"opening-animatio
 let active=null;
 function openContext(owner){
  const stage=document.getElementById("stage");if(!stage||owner!==window.State.S)return;
- const root=document.createElement("section");root.id="cb-player-first-intro";root.setAttribute("aria-label",tr("花园里的铃","The garden bell"));
+ const root=document.createElement("section");root.id="cb-player-first-intro";root.setAttribute("aria-label",tr("花园里的铃","The garden bell"));root.setAttribute("aria-live","polite");
  // A small interactive prompt over the actual playable garden, not a prose-only fullscreen page.
  Object.assign(root.style,{position:"absolute",left:"50%",bottom:"max(16px,env(safe-area-inset-bottom))",transform:"translateX(-50%)",zIndex:"60",width:"min(92%,440px)",boxSizing:"border-box",padding:"9px 10px",border:"1px solid #cdbb96",borderRadius:"16px",background:"#fff8e9f5",color:"#443b2d",textAlign:"center",boxShadow:"0 6px 24px #473b3440"});
  const title=document.createElement("h2"),body=document.createElement("p"),row=document.createElement("div"),play=document.createElement("button"),skip=document.createElement("button");
  title.id="cb-prologue-heading";title.style.cssText="margin:0;font-size:clamp(18px,3vmin,25px)";body.style.cssText="margin:4px 0 8px;font-size:14px;line-height:1.35";
  row.style.cssText="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap";
  for(const b of [play,skip]){b.type="button";b.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;min-height:44px;padding:5px 10px;border:1px solid #bba780;border-radius:9px;font:inherit;font-size:14px;line-height:1.25;color:#443b2d;background:#fff3dc;max-width:100%;white-space:normal";}
- play.style.background="#536b4d";play.style.color="#fff";row.append(play,skip);root.append(title,body,row);
+ play.style.background="#536b4d";play.style.color="#fff";row.append(play,skip);
+ const arts=["opening-star-bell","opening-split-tongue"].map(id=>slotImage(id,"width:min(220px,60vw);margin:4px auto 0;border-radius:10px"));
+ root.append(title,...arts.filter(Boolean),body,row);
  const bell=document.createElement("img");bell.src=new URL("../../assets/npc/props/bell-sunlit.webp",import.meta.url).href;bell.alt="";bell.style.cssText="width:26px;height:28px;max-width:26px;max-height:28px;flex:none;object-fit:contain;pointer-events:none";play.prepend(bell);
  const label=document.createElement("span");play.append(label);
- let answered=false,busy=false,disposed=false,timers=[];
+ let step=0,answered=false,busy=false,disposed=false,timers=[];
  const later=(fn,ms)=>timers.push((window.StarbellGamePix?.clock||window).setTimeout(()=>{if(!disposed&&owner===window.State.S)fn();},ms));
- function render(){title.textContent=answered?tr("熟悉的回应","A familiar reply"):tr("这是哪儿？","Where am I?");body.textContent=answered?tr("我只碰了一下小铃，它却响了两声。远处也传来同样的铃声。","I touched the little bell only once, but it rang twice. The same two notes came back from farther away."):tr("身边有一只小铃。我不记得它是谁的了。","There is a little bell beside me. I cannot remember who it belongs to.");label.textContent=answered?tr("去找那只猫","Find the other cat"):tr("碰一下小铃","Touch the little bell");skip.textContent=tr("跳过介绍","Skip introduction");bell.hidden=answered;}
+ function render(){
+  const card=answered?3:step;
+  title.textContent=[tr("很久以前","Long ago"),tr("后来","And then"),tr("爪子里的小铃","The bell in my paw"),tr("有谁回应了我","Something answered")][card];
+  body.textContent=[tr("很久以前，中央星铃响一声，六地的猫就记得回家的路。","Long ago, one toll of the Star Bell reminded every cat in six lands of the way home."),tr("后来，它的铃舌碎成了两半。","Then its tongue broke in two."),tr("爪子里攥着一只小铃，铃舌亮得像一粒星星。我不记得它是谁的了。","A tiny bell in my paw, its tongue glinting like a star. I don't remember whose it is."),tr("我只摇了一下，却听见了两声。第二声，从花园另一头传来。","I rang once and heard two notes. The second came from across the garden.")][card];
+  label.textContent=[tr("后来呢？","And then?"),tr("睁开眼睛","Open your eyes"),tr("摇一下小铃","Ring the little bell"),tr("去找回铃的猫","Find who rang back")][card];
+  skip.textContent=tr("跳过介绍","Skip introduction");bell.hidden=card!==2;arts.forEach((a,i)=>{if(a)a.style.display=card===i?"block":"none";});
+  root.style.background=card<2?"#2c2635f5":"#fff8e9f5";root.style.color=title.style.color=body.style.color=card<2?"#f6ecd8":"#443b2d";}
  function dispose(){if(disposed)return;disposed=true;timers.forEach(clearTimeout);root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);if(active?.dispose===dispose)active=null;}
  function pulse(x,y,colour){const p=document.createElement("div");p.setAttribute("aria-hidden","true");p.style.cssText="position:absolute;left:"+x+"%;top:"+y+"%;width:40px;height:40px;border:3px solid "+colour+";border-radius:50%;pointer-events:none;z-index:59;transform:translate(-50%,-50%)";stage.append(p);const a=p.animate?.([{opacity:1,transform:"translate(-50%,-50%) scale(.5)"},{opacity:0,transform:"translate(-50%,-50%) scale(3)"}],{duration:650});if(a)a.finished.then(()=>p.remove(),()=>p.remove());else p.remove();later(()=>p.remove(),800);}
- play.onclick=()=>{if(answered){dispose();return;}if(busy||disposed)return;busy=true;play.disabled=true;
-  window.MorrowwishAudio?.note?.(392,.24,.13);pulse(46,62,"#e9b96b");
-  later(()=>{window.MorrowwishAudio?.note?.(523.25,.24,.13);pulse(46,62,"#e9b96b");},260);
-  later(()=>{window.MorrowwishAudio?.note?.(392,.24,.12);pulse(70,48,"#a5d6d6");},780);
-  later(()=>{window.MorrowwishAudio?.note?.(523.25,.24,.12);pulse(70,48,"#a5d6d6");answered=true;busy=false;play.disabled=false;render();play.focus();},1040);
+ play.onclick=()=>{if(answered){dispose();return;}if(busy||disposed)return;
+  if(step<2){step++;render();play.focus();return;}
+  busy=true;play.disabled=true;
+  // One shake, two notes: the near call, then the far answer from across the garden.
+  window.MorrowwishAudio?.note?.(392,.26,.13);pulse(46,62,"#e9b96b");
+  later(()=>{window.MorrowwishAudio?.note?.(523.25,.3,.12);pulse(72,46,"#a5d6d6");},700);
+  later(()=>{answered=true;busy=false;play.disabled=false;render();play.focus();},1100);
  };
  skip.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose();}};
  stage.append(root);active={dispose};window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();play.focus();

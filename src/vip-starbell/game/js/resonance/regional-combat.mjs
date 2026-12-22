@@ -1,12 +1,16 @@
+import {recordGuardian,bonusChimes,grantMemory} from "./vip-chimes.mjs?v=vip-story-19";
+import {effects as bellTalents,installBellTalents} from "./bell-talents.mjs?v=vip-story-19";
+import {installBellTones,startFight as startBellTones} from "./bell-tones.mjs?v=vip-story-19";
 import {drawGuardianCast,guardianColors} from "./guardian-effects.mjs?v=guardian-art-20261127";
-import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=chapter-pressure-20261129";
+import {REGIONAL_BOSSES,bossKey,optionalBossAvailable,atBoss,bossReward,bossTemplates,regionalBossLevel,guardianProfile} from "./regional-bosses.mjs?v=vip-story-19";
 import {activateCompanionTalents} from "./companion-talents.mjs";
-import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=work-closure-20261127-r3";
+import {applyRegionalKeepsake,forgeLightScale,hasRegionalKeepsake,regionalKeepsakes} from "./regional-keepsake-talents.mjs?v=vip-story-19";
 import {canonArt,visibleBounds} from "./canon22-art.mjs";
+import {trialMod,trialCracked,trialDecoy,trialReady,recordTrial,trialNotice,trialTitle,trialClue,resultTitle,resultDetail,resultLines} from "./guardian-trials.mjs?v=vip-story-19";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=global-player-regression-20261128-r3";
 // Regional combat extensions: attach to actual CaptureBattle instances, never to campaign state.
 // Wild cats remain collectible; scripted Forge/Finale encounters use separate adapters.
-import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=boss-dialogue-assets-20261129";
+import {libraryBlocked,libraryPoints,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-19";
 import {chime,chord,unlockEcho} from "./echo-audio.mjs?v=vip-echo-1";
 export const REGION_KITS=Object.freeze({
  harbor:{name:["风铃镇","Windchime Town"],enemy:["铃舌兽","Belltongue Beast"],npcs:["jiedeng","qilan"],element:"water",color:"#e7c775",kind:"surge",period:6.2,support:["真铃支援","True chime support"]},
@@ -170,6 +174,8 @@ export function guardianSteer(b,f){
 function install(){
  const BP=window.Battle?.CaptureBattle?.prototype,GP=window.Game?.prototype;
  if(!BP||!GP||window.CatBondRegionalArt)return;
+ installBellTalents(BP);
+ installBellTones(BP);
  loadArt();
  const ruinsTask={id:"postgame:ruins",operation:"postgame:ruins-victory"};
  function ruinsAvailable(game){
@@ -196,11 +202,11 @@ function install(){
    if(!profile)return;
    const lead={...wild,encounterLevel:profile.level};
    game.startBattle(fighters,lead,{pack:[lead,...companions.slice(0,profile.escorts)]});
-   if(game.battle){const b=game.battle,p=b.duo;const promised=!!(p&&window.CatRelations?.memoryList?.(p.a,p.b)?.includes("sakura"));b.postgameRuins={root,token,mode,promised,attemptId:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`};if(b.regionalCombat)b.regionalCombat.next=2.6;if(promised&&(duoMode||window.State.difficulty()!=="hardcore")){b.duoCharge=100;notice(b,"已完成的双猫约定让合击准备就绪。","Your earned Duo Promise readies a real Duo cast.");}if(duoMode&&!promised)notice(b,"本次未携带已完成约定的双猫；仍可捕捉，不能获得约定奖励。","No promised duo in this party; capture remains available, but the promise bonus is locked.");}
+   if(game.battle){const b=game.battle,p=b.duo;const promised=!!(p&&window.CatRelations?.memoryList?.(p.a,p.b)?.includes("sakura"));b.postgameRuins={root,token,mode,promised,attemptId:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`};if(b.regionalCombat)b.regionalCombat.next=2.6;if(promised&&(duoMode||window.State.difficulty()!=="hardcore")){b.duoCharge=100;notice(b,"你们约好的双猫合击，准备好了！","Promised duo strike ready!");}if(duoMode&&!promised)notice(b,"约好的搭档没来，拿不到约定奖励","No promised partner: no bonus");}
   }});
   return true;
  }
- window.CatBondRegionalArt=Object.freeze({drawScene,drawManifestation,prepareRuins,guardianSteer,prepareOptionalBoss:(game,id)=>prepareLibrary(game,id,true)});
+ window.CatBondRegionalArt=Object.freeze({drawScene,drawManifestation,prepareRuins,guardianSteer,prepareOptionalBoss:(game,id)=>prepareLibrary(game,id,true),prepareTrial:(game,id,mod)=>prepareLibrary(game,id,true,mod)});
  const bg=BP.drawArenaBackground;
  BP.drawArenaBackground=function(ctx,W,H){
   const regional=this.regionalCombat;
@@ -211,7 +217,7 @@ function install(){
   }
  };
  function notice(b,zh,en){b.game.toast({zh,en});}
- const labels={surge:["铃光横扫，避开预警光带！","Belllight sweep: leave the marked lanes!"],roots:["根须正在锁定你的位置！","Roots are locking onto your position!"],embers:["影火即将落下，避开预警区域！","Shadow sparks incoming. Leave the marked areas!"],gale:["风切线即将贯穿战场，注意侧风推移！","Gale shear incoming. Counter the crosswind drift!"],mirror:["镜影将复制你的落点！","Mirror echoes will strike both marked positions!"],orbit:["星轨即将落下，离开标记圆圈！","Orbital strike incoming. Leave the marked circles!"]};
+ const labels={surge:["铃光横扫，避开预警光带！","Bell sweep: leave marked lanes!"],roots:["根须正在锁定你的位置！","Roots are locking onto your position!"],embers:["影火即将落下，避开预警区域！","Shadow sparks: leave the marks!"],gale:["风切线即将贯穿战场，注意侧风推移！","Gale shear! Fight the drift!"],mirror:["镜影将复制你的落点！","Mirror echoes hit both marks!"],orbit:["星轨即将落下，离开标记圆圈！","Orbit strike: leave the circles!"]};
  function mount(game,b){
   document.getElementById("cb-region-combat")?.remove();
   const host=document.getElementById("battle-ui");if(!host)return;
@@ -245,7 +251,7 @@ function install(){
  function resolve(b,r,cast){
   if(r.balance)r.impact={cast,at:b.t};
   const controlled=target(b),avoided=controlled&&((controlled.inv||0)>0||!cast.patterns.some(p=>inPattern(p,controlled)));
-  if(r.balance&&avoided){const master=b.libraryEncounter?.bossId==="mastery";r.recoveryUntil=b.t+(master?2.6:2.8);r.successfulDodges=(r.successfulDodges||0)+1;notice(b,...(master?["星轨已破解！守卫暂时失去防御。","Orbit broken! The guardian is briefly exposed."]:["成功避开攻击！趁破绽反击。","Attack evaded! Counter while the guardian is open."]));}
+  if(r.balance&&avoided){const master=b.libraryEncounter?.bossId==="mastery";r.recoveryUntil=b.t+(master?2.6:2.8);r.successfulDodges=(r.successfulDodges||0)+1;notice(b,...(master?["星轨已破解！守卫暂时失去防御。","Orbit broken! Guardian exposed."]:["成功避开攻击！趁破绽反击。","Dodged! Now counter!"]));}
   if(avoided)applyRegionalKeepsake(b,window.State.S,"evade");
   const impactColor=r.balance?guardianColors(r.kit.kind,cast.element)[1]:r.kit.color;
   for(const f of living(b)){
@@ -270,7 +276,21 @@ function install(){
  const markEchoLearned=()=>{echoLearnedSession=true;try{localStorage.setItem(ECHO_KEY,"1");}catch{}};
  const echoState=b=>{const r=b.regionalCombat;return r.echo||(r.echo={casts:0,eligible:0,hits:0,perfect:0,misses:0,chain:0,chords:0,assist:false,safetyUsed:false,flash:null,ding:0});};
  // Late side gets +40 ms for touch and audio output latency.
- const echoWindow=(b,late=true)=>GOOD*(echoState(b).assist?2:1)+(late?LATE:0);
+ // Guardian Trials: r.trial is the modifier's fx (window .75 under Swift Bells), absent outside trials.
+ const echoWindow=(b,late=true)=>GOOD*(echoState(b).assist?2:1)*(b.regionalCombat.trial?.window||1)+(late?LATE+bellTalents.lateWiden(b):0);
+ // Mockingtongue (VIP): a lower counterfeit chime, labelled Fake on the Starbell button, closes 250 ms (assist 350 ms) before the true one.
+ // Early tolerance on decoy casts is capped at 100 ms, so answering the counterfeit always misses.
+ const DECOY_EARLY=100;
+ const mockPhase=b=>{if(b.libraryEncounter?.bossId!=="tidecave")return 0;const e=b.liveEnemies()[0];const f=e&&e.maxhp?e.hp/e.maxhp:1;return f>.6?1:f>.25?2:3;};
+ const decoyFor=(b,cycle)=>{const p=mockPhase(b);return p===1?cycle%3===2:p===2?cycle%2===1:p===3;};
+ const decoyLead=b=>(echoState(b).assist?.35:.25);
+ function stolenNote(b,delta){
+  const s=echoState(b),e=b.liveEnemies()[0];if(!e)return;
+  if(e._mockBase==null)e._mockBase=e.dmg;
+  s.stolen=Math.max(0,Math.min(3,(s.stolen|0)+delta));e.dmg=e._mockBase*(1+.1*s.stolen);
+  if(delta>0)notice(b,"偷音 ×"+s.stolen+"——它偷走了你一个音！","Stolen Note ×"+s.stolen+": it took one of your notes!");
+  else if(delta<0)notice(b,"夺回一个音！偷音 ×"+s.stolen,"Note taken back! Stolen Note ×"+s.stolen);
+ }
  // Wall time per tick, so a chime crossing can be placed inside the frame.
  function echoClock(r){const now=performance.now();r._echoPrev=now-clamp(now-(r._echoWall??now-16),1,100);r._echoWall=now;}
  function echoFlash(b,kind,ms=650){echoState(b).flash={kind,until:performance.now()+ms};paintEcho(b);}
@@ -283,8 +303,17 @@ function install(){
   const c=r.cast,x=c?.echo;if(!x||x.done)return false;
   const now=r._echoWall??performance.now(),step=before-c.remaining,at=mark=>step>0?now-(mark-c.remaining)/step*(now-r._echoPrev):now;
   if(!x.chime1&&c.remaining<=ECHO1){x.chime1=at(ECHO1);ringChime(b,r,"g4",x.cracked);if(!x.cracked)echoState(b).eligible++;}
+  // One long frame can cross the decoy point and the true chime together: then the decoy stays silent.
+  if(x.decoy&&!x.decoyRung&&x.chime1&&c.remaining<=ECHO2)x.decoyRung=true;
+  if(x.decoy&&!x.decoyRung&&x.chime1&&c.remaining<=ECHO2+decoyLead(b)){
+   x.decoyRung=true;chime("c5",{rate:.84*(echoPitch[r.region]||1),volume:.7});echoState(b).ding=performance.now()+300;
+   // No drawn effect: the Starbell button says "Fake" until just before the true chime.
+   echoFlash(b,"decoy",decoyLead(b)*1000-40);
+   if(!r.decoyTold){r.decoyTold=true;notice(b,"它在学铃：「假铃」别答，等下一声","It mimics! Skip Fake chimes.");}
+  }
   if(!x.chime2&&c.remaining<=ECHO2){
    x.chime2=at(ECHO2);ringChime(b,r,"c5",x.cracked);
+   if(echoState(b).flash?.kind==="decoy"){echoState(b).flash=null;paintEcho(b);} // a late frame never leaves "Fake" on the true chime
    if(!x.cracked&&!b.autoMode&&!echoLearned()){x.teach=performance.now();notice(b,"回响！现在敲响星铃。","Ring back! Tap the Starbell now.");paintEcho(b);return true;}
   }
   if(x.chime2&&!x.cracked){if(x.tap!=null){echoJudge(b,r,x.tap-x.chime2);return !r.cast;}if(now-x.chime2>echoWindow(b)){x.done=x.expired=true;echoState(b).chain=0;paintEcho(b);}}
@@ -304,24 +333,26 @@ function install(){
  }
  function echoJudge(b,r,delta){
   const x=r.cast.echo,s=echoState(b);x.done=x.judged=true;x.tap=null;s.last=Math.round(delta);
-  if(delta>=-echoWindow(b,false)&&delta<=echoWindow(b)){echoHit(b,r,Math.abs(delta)<=PERFECT*(s.assist?2:1));return;}
+  const early=x.decoy?Math.min(DECOY_EARLY,echoWindow(b,false)):echoWindow(b,false);
+  if(delta>=-early&&delta<=echoWindow(b)){const perfect=Math.abs(delta)<=PERFECT*(s.assist?2:1);if(perfect&&s.stolen)stolenNote(b,-1);if(x.decoy)window.StarbellBellTones?.onDecoySkip?.(b,r);echoHit(b,r,perfect);return;}
+  if(x.decoy&&delta<-early&&delta>-Infinity&&mockPhase(b)>=2)stolenNote(b,1);
   s.chain=0;s.misses++;echoFlash(b,delta<0?"early":delta>echoWindow(b)?"late":"miss");chime("c5",{rate:.71,volume:.45,cracked:true});
   if(!s.assist&&s.misses>=2){s.assist=true;}
-  if(!s.safetyUsed&&r.supportAvailable&&!r.supportUsed){s.safetyUsed=true;if(useSupport(b,["回响失准，地区伙伴替你挡下了这一击。","Echo missed: your local allies blocked this one."]))return;}
-  notice(b,...(s.assist&&s.misses===2?["回响失准！判定已放宽，快闪避。","Echo missed! Timing window widened. Dodge now!"]:["回响失准！快闪避。","Echo missed! Dodge now!"]));paintHud(b);
+  if(!s.safetyUsed&&r.supportAvailable&&!r.supportUsed){s.safetyUsed=true;if(useSupport(b,["回响失准，伙伴替你挡下了！","Missed! Your allies blocked it."]))return;}
+  notice(b,...(s.assist&&s.misses===2?["没答上！下次时机放宽一点，快躲开！","Missed! Timing eased. Dodge!"]:["回响失准！快闪避。","Echo missed! Dodge now!"]));paintHud(b);
  }
  function echoHit(b,r,perfect,line,free=false){
   const s=echoState(b),e=b.liveEnemies()[0],master=b.libraryEncounter?.bossId==="mastery";
   if(free)s.eligible--;else{s.hits++;s.chain++;if(perfect)s.perfect++;}
-  if(perfect&&e)b.hurtEnemy(e,e.maxhp*.03,e.x,e.y,true);
+  if(perfect&&e)b.hurtEnemy(e,e.maxhp*bellTalents.perfectPct(b),e.x,e.y,true);
   r.cast=null;r.next=(r.balance?.period??r.kit.period)*(master&&e?.element==="dark"?.82:1);
   if(r.balance)r.recoveryUntil=b.t+3.2;
-  b.gainUlt(10);applyRegionalKeepsake(b,window.State.S,"evade");
+  b.gainUlt(10+bellTalents.echoUlt(b));applyRegionalKeepsake(b,window.State.S,"evade");bellTalents.onEcho(b,r,perfect,e);window.StarbellBellTones?.onEcho?.(b,r,perfect,e);
   chime("e5",{rate:echoPitch[r.region]||1});
   for(const f of living(b))b.vfx.ring(f.x,f.y,{r0:14,vr:200,life:.6,color:"#f3dc9a",width:4});
   if(e)b.vfx.ring(e.x,e.y,{r0:20,vr:260,life:.7,color:"#f3dc9a",width:perfect?7:5});
   echoFlash(b,perfect?"perfect":"hit");
-  if(s.chain>=3){s.chain=0;s.chords++;b.gainUlt(100);chord(echoPitch[r.region]||1);notice(b,"星铃和弦！必杀已充满。","Starbell Chord! Ultimate fully charged.");}
+  if(s.chain>=bellTalents.chordAt(b)){s.chain=0;s.chords++;const gain=bellTalents.chordUlt(b);b.gainUlt(gain);bellTalents.onChord(b);chord(echoPitch[r.region]||1);if(gain>=100)notice(b,"星铃和弦！必杀已充满。","Starbell Chord! Ultimate full.");else notice(b,"星铃和弦！必杀能量 +"+gain+"。","Starbell Chord! Ultimate charge +"+gain+".");}
   else notice(b,...(line||(perfect?["完美回响！攻击被抵消。","Perfect echo! The attack is cancelled."]:r.balance?["回响成功！守卫露出破绽。","Echo landed! The guardian is open."]:["回响成功！攻击被抵消。","Echo landed! The attack is cancelled."])));
   paintHud(b);
  }
@@ -329,10 +360,10 @@ function install(){
  // the player taps, or Luna rings it for them.
  function teachDone(b,tapped){
   const r=b.regionalCombat,x=r?.cast?.echo;if(!x?.teach)return;x.teach=0;x.done=true;markEchoLearned();
-  echoHit(b,r,false,tapped?["暮铃：就是这样！星铃会替你回应守卫的铃声。","Luna: That's it! The Starbell answers the guardian's chime."]:["暮铃：听见第二声铃响了吗？那一刻敲响星铃，就能抵消攻击。","Luna: Hear the second chime? Ring the Starbell right then to cancel the attack."],!tapped);
+  echoHit(b,r,false,tapped?["暮铃：……就是这样。小铃会替你回应守卫的铃声。","Luna: …That's it. Your little bell answers the guardian's chime for you."]:["暮铃：听见第二声铃响了吗？那一刻敲响星铃，就能抵消攻击。","Luna: Hear the second chime? Ring the Starbell right then to cancel the attack."],!tapped);
  }
  function teachTick(b){if(performance.now()-b.regionalCombat.cast.echo.teach>TEACH_MS)teachDone(b,false);paintEcho(b);}
- const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],spent:["星铃","Starbell"],hit:["回响","Echo"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["太晚","Too late"]};
+ const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],decoy:["假铃","Fake"],spent:["星铃","Starbell"],hit:["回响","Echo"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["太晚","Too late"]};
  function mountEcho(b){
   document.getElementById("cb-echo-bell")?.remove();const host=document.getElementById("battle-ui"),r=b.regionalCombat;if(!host||!r)return;
   if(r.hazardEnabled===false&&!b.postgameRuins)return;
@@ -358,13 +389,14 @@ function install(){
  window.addEventListener("keydown",e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.key?.toLowerCase()!=="g"||e.target?.closest?.("input,textarea,select,[contenteditable]"))return;const g=window.__game,b=g?.battle;if(g?.scene!=="battle"||!b?.regionalCombat||document.querySelector("#panel.open"))return;e.preventDefault();echoTap(b,e.timeStamp||performance.now());});
  window.addEventListener("pointerdown",()=>{if(window.__game?.battle?.regionalCombat)unlockEcho();},{capture:true,passive:true});
  // Bell Rating (VIP): 1-3 bells from echo accuracy and knockouts, never from clear time.
- const BELL_KEY="starbell_vip_bells_v1";
- function bellRating(b,id){
+ function bellRating(b,id,trial){
+  // A Ring Back "Skip to the story" (duel-integration marks the echo) rang nothing: 0 bells, no guardian or trial best.
+  if(b.regionalCombat?.echo?.skipped)return {count:0,hits:0,eligible:0,ko:false,record:false,best:0,chords:0,trial:null,skipped:true};
   const s=b.regionalCombat?.echo||{},eligible=s.eligible||0,hits=s.hits||0,ko=(b.team||[]).some(f=>!f.alive),ratio=eligible?hits/eligible:0;
   const count=!ko&&eligible>=2&&ratio>=.8?3:!ko||ratio>=.5?2:1;
-  let best={};try{best=JSON.parse(localStorage.getItem(BELL_KEY)||"{}")||{};}catch{}
-  const before=Number(best[id])||0;if(count>before){best[id]=count;try{localStorage.setItem(BELL_KEY,JSON.stringify(best));}catch{}}
-  return {count,hits,eligible,ko,record:count>before&&before>0,best:Math.max(before,count),chords:s.chords||0};
+  // A Guardian Trial keeps its own best (vipTrials) and never touches the normal guardian best.
+  const tri=trial?recordTrial(id,trial,count):null,before=tri?tri.before:recordGuardian(id,count);
+  return {count,hits,eligible,ko,record:count>before&&before>0,best:Math.max(before,count),chords:s.chords||0,trial:tri};
  }
  const bellSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1.6 1.6 0 0 1 1.6 1.6v.5a6 6 0 0 1 4.4 5.8v3.6l1.7 2.6H4.3L6 14.5v-3.6a6 6 0 0 1 4.4-5.8v-.5A1.6 1.6 0 0 1 12 3Zm-2.3 15.2h4.6a2.3 2.3 0 0 1-4.6 0Z"/></svg>';
  function bellBlock(v){
@@ -382,7 +414,7 @@ function install(){
   if((r.hazardEnabled===false&&!b.postgameRuins)||!living(b).length||!b.liveEnemies().length)return;
   // A lingering arena echo exerts sustained pressure independent of the
   // automatic dodge targeting. Use ordinary damage, not an HP cap or victory gate.
-  if(r.balance?.pressure){r.pressureClock=(r.pressureClock||0)+dt;if(r.pressureClock>=3.1){r.pressureClock-=3.1;for(const f of living(b)){const low=Math.max(.35,Math.min(1,f.hp/f.maxhp/.40));b.hurtMe(f.maxhp*r.balance.pressure*low,f.x,f.y,f);b.vfx.ring(f.x,f.y,{r0:12,vr:95,life:.45,color:r.kit.color,width:3});}}}
+  if(r.balance?.pressure){r.pressureClock=(r.pressureClock||0)+dt;if(r.pressureClock>=3.1){r.pressureClock-=3.1;for(const f of living(b)){if((f.inv||0)>0)continue;const low=Math.max(.35,Math.min(1,f.hp/f.maxhp/.40));b.hurtMe(f.maxhp*r.balance.pressure*low,f.x,f.y,f);b.vfx.ring(f.x,f.y,{r0:12,vr:95,life:.45,color:r.kit.color,width:3});}}}
   if(r.recoveryUntil&&b.t>=r.recoveryUntil){r.recoveryUntil=0;paintHud(b);}
   if(r.cast){
     if(r.kit.kind==="gale"&&r.keepsakeGaleCast!==r.cast){const direction=r.cycle%2?1:-1;for(const f of living(b)){if((f.inv||0)>0)continue;f.x=clamp(f.x+direction*22*Math.min(.05,dt),32,b.W-32);}}
@@ -393,13 +425,13 @@ function install(){
     if(r.cast.remaining<=0){resolve(b,r,r.cast);r.cast=null;r.next=(r.balance?.period??r.kit.period)*(b.libraryEncounter?.bossId==="mastery"&&b.liveEnemies()[0]?.element==="dark"?.82:1);paintHud(b);}
     return;
   }
-  r.next-=dt;
+  r.next-=dt*(mockPhase(b)===3?1/.75:1)*trialMod(b).pace;
   if(r.next<=0){
    const t=target(b);if(!t)return;
    const master=b.libraryEncounter?.bossId==="mastery",element=r.kit.kind==="orbit"?(b.liveEnemies()[0]?.element||r.kit.element):r.kit.element,cycle=r.cycle++,warning=master?2.15:r.region==='harbor'&&window.State.difficulty()==='casual'?2.0:b.game?.isTouch?2.15:1.8;
-   r.hudSecond=null;r.cast={remaining:warning,max:warning,element,patterns:master?buildMasteryPattern(b.W,b.H,b.topMargin,b.bottomMargin,cycle,element):buildPattern(r.kit.kind,b.W,b.H,b.topMargin,b.bottomMargin,t,cycle),echo:{cracked:r.region!=="harbor"&&cycle%4===3,chime1:0,chime2:0,tap:null,done:false,teach:0}};echoState(b).casts++;
+   r.hudSecond=null;r.cast={remaining:warning,max:warning,element,patterns:master?buildMasteryPattern(b.W,b.H,b.topMargin,b.bottomMargin,cycle,element):buildPattern(r.kit.kind,b.W,b.H,b.topMargin,b.bottomMargin,t,cycle),echo:{cracked:trialCracked(b,cycle,r.region!=="harbor"&&cycle%4===3),decoy:trialDecoy(b,decoyFor(b,cycle)),chime1:0,chime2:0,tap:null,done:false,teach:0}};echoState(b).casts++;
    applyRegionalKeepsake(b,window.State.S,"warning");
-   const line=master?(element==="dark"?["暗相横向封锁！进入未标记的安全带。","Dark horizontal seal! Move into the unmarked lane."]:["光相纵向封锁！进入未标记的安全带。","Light vertical seal! Move into the unmarked lane."]):b.libraryEncounter?.bossId==="library"?["镜影即将反击，躲开标记！","Mirror counter incoming: dodge the marked areas!"]:labels[r.kit.kind];notice(b,line[0],line[1]);paintHud(b);
+   const line=master?(element==="dark"?["暗相横向封锁！进入未标记的安全带。","Dark rows sealed: go unmarked!"]:["光相纵向封锁！进入未标记的安全带。","Light columns sealed: go unmarked!"]):b.libraryEncounter?.bossId==="library"?["镜影即将反击，躲开标记！","Mirror counter: dodge the marks!"]:labels[r.kit.kind];notice(b,line[0],line[1]);paintHud(b);
   }
  }
  function draw(b,ctx){
@@ -511,6 +543,7 @@ function install(){
  };
  const libraryOp="battle:mirror-guardian",libraryScene="library:M-02";
  const victoryNotes={
+  tidecave:["学舌兽散成一缕潮雾。洞里只剩下真正的回声。","The Mockingtongue scatters into sea mist. Only true echoes are left in the cave."],
   harbor:["铃房恢复了安静。去找暮铃，告诉她这里发生的事。","The bell house is quiet. Find Luna and tell her what happened."],
   forest:["根须退回林中深处，林间小路重新畅通。","The roots retreat into the woods and the forest trail opens again."],
   forge:["剪影退入幕后，灯下的故事可以继续了。去找烬婆。","The shadow slips backstage. The lantern show can go on. Find Ember."],
@@ -521,41 +554,45 @@ function install(){
  };
  const guardianMotives={harbor:["黑雾堵住古铃，必须先驱散铃舌兽。","The mist blocks the ancient bell; dispel the Belltongue Beast first."],forest:["回响缠住了树根，必须让根桥恢复稳定。","The echo tangles the roots; free them to stabilize the bridges."],forge:["剪影兽挡住古铃，灯会的影子还无法恢复正常。","The Shadow Beast blocks the bell and keeps the festival shadows unstable."],sky:["云海回响切断了通往月门的航路。","The gale echo blocks the route to the moon gate."],library:["镜中幻灵拦住古铃与历史档案。","The Mirror Wraith bars the way to the bell and the historical records."],starfall:["最后一座古铃还被回响守住。击退守卫才能让六座铃同时回应。","The echo guards the last ancient bell. Defeat it so all six bells can answer together."]};
  const storyXP={harbor:35,forest:55,forge:95,sky:150,library:220,starfall:280};
+ // One-line ticker versions of each guardian's clue (the full clue stays on the prep card).
+ const CLUE_TICK={harbor:["避开预警光带再进攻！","Leave the marked lanes, then attack!"],forest:["避开根须，再反击！","Dodge the roots, then strike!"],forge:["引它进光圈再打！","Lure it into the light first!"],sky:["留意侧风和预警光带！","Watch the crosswind and lanes!"],library:["换招式，躲开镜影反击！","Switch attacks; dodge the mirror!"],starfall:["先光后暗，避开星轨！","Light, then dark: dodge orbits!"],tidecave:["按钮显示「假铃」时别答！","Button says Fake? Don't answer!"],mastery:["进入未标记的安全带！","Get into the unmarked lane!"]};
  const storyEcho={forge:{scene:"forge:E-03",op:"battle:shadow-beast",point:[.74,.40],title:["灯影剧场 · 剪影兽","Shadow theater · Shadow beast"],name:["剪影兽","Shadow beast"],clue:["剪影兽在灯光外免疫伤害。引它到发光的圆形舞台内再攻击。","The shadow beast is immune outside the light. Lure it into the glowing circle before attacking."]},harbor:{scene:"harbor:H-04",op:"battle:chime-beast",point:[.195,.50],title:["铃房 · 铃舌兽","Bell house · Belltongue Beast"],name:["铃舌兽","Belltongue Beast"],clue:["避开铃声预警光带，再接近攻击；预警期间可以请地区伙伴支援一次。","Leave the marked chime lanes before closing in. Local allies can cancel one telegraphed attack."]},forest:{...REGIONAL_BOSSES.forest,scene:"forest:R-04",op:"battle:root-guardian",title:["森林古铃 · 古根巨兽","Forest bell · Ancient Root Beast"]},sky:{...REGIONAL_BOSSES.sky,scene:"sky:S-03",op:"battle:gale-guardian",title:["云海古铃 · 裂风幻兽","Sky bell · Riftwind Wyrm"]},library:{...REGIONAL_BOSSES.library,title:REGIONAL_BOSSES.library.name},starfall:{...REGIONAL_BOSSES.starfall,title:REGIONAL_BOSSES.starfall.name}};
- function libraryAvailable(game,id="library",optional=false){
+ function libraryAvailable(game,id="library",optional=false,trial=null){
+  if(trial)return trialReady(game,id,trial); // Guardian Trials start from the Bell Score, not at the guardian's spot.
   const d=optional?REGIONAL_BOSSES[id]:storyEcho[id],v=window.CatBondResonance?.view(),root=window.State.S,region=d?.region||id,w=root.resonanceExploration,p=w?.positions?.[region],q=d?.point;
   return !!(d&&game?.scene==="map"&&!game.battle&&w?.location===region&&p&&Math.hypot(p.x-q[0],p.y-q[1])<.072&&(optional?optionalBossAvailable(id,v,w):v?.current?.id===d.scene&&v.objective[0]===d.op));
  }
- function prepareLibrary(game,id="library",optional=false){
-  if(!libraryAvailable(game,id,optional))return false;
-  const d=optional?REGIONAL_BOSSES[id]:storyEcho[id],region=d.region||id,root=window.State.S,host=window.CatBondResonance,team=window.UI.getPreferredBattleTeam();
+ function prepareLibrary(game,id="library",optional=false,trial=null){
+  if(!libraryAvailable(game,id,optional,trial))return false;
+  const d=trial?REGIONAL_BOSSES[id]||storyEcho[id]:optional?REGIONAL_BOSSES[id]:storyEcho[id],region=d.region||id,root=window.State.S,host=window.CatBondResonance,team=window.UI.getPreferredBattleTeam();
   if(!team.length)return false;const sp=window.GameData.speciesById(bossTemplates[id]);if(!sp)return false;const creature=region==="forge"?canonArt("shadow-beast"):art[region]?.enemy;if(!imageReady(creature)||(region==="starfall"&&!imageReady(orbitalArt[id==="mastery"?"mastery":"dark"]))){game.toast?.({zh:"守卫原画尚未加载，请稍后再次挑战。",en:"Guardian artwork is not ready. Please try again."});return false;}host.close?.();
-  window.UI.openBattleModePrompt(team,sp,{origin:"map",guardianId:id,storyTitle:d.title||d.name,bossElement:REGION_KITS[region].element,regionalGuardian:true,
-   bossSecondElement:region==="starfall"?"dark":null,bossClue:[(!optional?guardianMotives[region]?.[0]+" ":"")+d.clue[0]+" 避开预警攻击后抓住短暂破绽反击。"+(id!=="mastery"&&hasRegionalKeepsake(root,region)?" "+regionalKeepsakes[region].description[0]:""),(!optional?guardianMotives[region]?.[1]+" ":"")+d.clue[1]+" Evade the marked attack, then counter during the brief opening."+(id!=="mastery"&&hasRegionalKeepsake(root,region)?" "+regionalKeepsakes[region].description[1]:"")],onStart:fighters=>{
-   if(root!==window.State.S||!libraryAvailable(game,id,optional)||!fighters.length)return;
+  window.UI.openBattleModePrompt(team,sp,{origin:"map",guardianId:id,storyTitle:trial?trialTitle(id,trial):d.title||d.name,bossElement:REGION_KITS[region].element,regionalGuardian:true,
+   bossSecondElement:region==="starfall"?"dark":null,bossClue:trialClue(trial,[(!optional?guardianMotives[region]?.[0]+" ":"")+d.clue[0]+" 避开预警攻击后抓住短暂破绽反击。"+(id!=="mastery"&&hasRegionalKeepsake(root,region)?" "+regionalKeepsakes[region].description[0]:""),(!optional?guardianMotives[region]?.[1]+" ":"")+d.clue[1]+" Evade the marked attack, then counter during the brief opening."+(id!=="mastery"&&hasRegionalKeepsake(root,region)?" "+regionalKeepsakes[region].description[1]:"")]),onStart:fighters=>{
+   if(root!==window.State.S||!libraryAvailable(game,id,optional,trial)||!fighters.length)return;
    const token=host.captureAction(),base={...sp,encounterLevel:regionalBossLevel(id,fighters)};
    game._returnScene="map";game._battleTheme={region,sky1:"#20253f",sky2:"#697ca8",ground:"#464967",ground2:"#232843",accent:REGION_KITS[region].color};
    game.startBattle(fighters,base,{storyEncounter:"regional-boss",analyticsBoss:id,pack:[base]});const b=game.battle;if(!b)return;
-   b.storyEncounter=true;b.captureReady=false;b.libraryEncounter={root,token,cleared:false,region,scene:d.scene,op:d.op,optional,bossId:id,reward:optional?bossReward(id,root.resonanceExploration):[...bossReward(id,root.resonanceExploration).slice(0,2),storyXP[id]||55]};
+   b.storyEncounter=true;b.captureReady=false;b.libraryEncounter={root,token,cleared:false,region,scene:d.scene,op:d.op,optional,bossId:id,trial,reward:trial?[0,0,0]:optional?bossReward(id,root.resonanceExploration):[...bossReward(id,root.resonanceExploration).slice(0,2),storyXP[id]||55]};
    const balance=guardianProfile(id,b.team,window.State.difficulty());
    const methods=host.supportProfile?.(region)?.methods||[],skyMethod=methods.includes("fast-courier")?"fast-courier":methods.includes("escort-flight")?"escort-flight":null;
-   b.regionalCombat={region,kit:REGION_KITS[region],balance,next:balance.first,cast:null,cycle:0,supportAvailable:true,supportUsed:false,skyMethod};
+   b.regionalCombat={region,kit:REGION_KITS[region],balance,next:balance.first,cast:null,cycle:0,supportAvailable:!trialMod(b).noAlly,supportUsed:false,skyMethod,trial:trial?trialMod(b):null};
    if(region==="forge")b.regionalCombat.shadowLight=true;
+   startBellTones(b);
    const echo=b.enemies[0];if(echo){echo.regionalEnemy=region;echo.isBoss=true;echo.combatName=d.name;echo.element=REGION_KITS[region].element;echo.role=region==="forge"?"brawler":"sharpshooter";echo.regionalCd=balance.first;echo.regionalCycle=0;echo.rotation=[];echo.ultSkill=null;echo.maxhp=balance.hp;echo.dmg*=balance.attack;echo.hp=echo.maxhp;echo.poiseMax=Math.round(echo.maxhp*.6);echo.poise=echo.poiseMax;}
-   mount(game,b);game.updateBattleUI?.();if(balance.pressure)notice(b,"古铃回响会持续消耗体力，抓住破绽尽快反击！","Lingering echoes wear down your team; counter during openings!");else if(d.clue)notice(b,...d.clue);
+   mount(game,b);game.updateBattleUI?.();if(trial)notice(b,...trialNotice(trial));else if(balance.pressure)notice(b,"余响耗血，抓住破绽快反击！","Echoes drain HP: counter fast!");else if(d.clue)notice(b,...(CLUE_TICK[id]||d.clue));
   }});return true;
  }
- window.addEventListener("cat-bond-resonance-battle-request",event=>{const x=event.detail,d=storyEcho[x?.region];if(d&&x.sceneId===d.scene&&x.operation===d.op&&!prepareLibrary(window.__game,x.region))window.__game?.toast?.({zh:"请前往守卫所在的位置。",en:"Approach the guardian first."});});
+ window.addEventListener("cat-bond-resonance-battle-request",event=>{const x=event.detail,d=storyEcho[x?.region];if(d&&x.sceneId===d.scene&&x.operation===d.op&&!prepareLibrary(window.__game,x.region))window.__game?.toast?.({zh:"先走到守卫跟前吧。",en:"Walk up to the guardian first."});});
  function showLibraryResult(game,owner,recovery,outcome,region="library",encounter={}){
   const ui=window.UI;if(!ui?.panel||window.State.S!==owner)return;
   const win=outcome==="win",retry=!win,title=REGIONAL_BOSSES[encounter.bossId]?(win?(encounter.bossId==="mastery"?["星轨大师试炼通过","Orbital Master Trial cleared"]:[REGIONAL_BOSSES[encounter.bossId].name[0]+"已击败",REGIONAL_BOSSES[encounter.bossId].name[1]+" defeated"]):[outcome==="save-failed"?"战斗记录未保存":"挑战未完成",outcome==="save-failed"?"Battle result not saved":"Challenge incomplete"]):region==="forge"?(win?["剪影兽已消散","Shadow beast defeated"]:["灯影挑战未完成","Shadow challenge incomplete"]):region==="harbor"?(win?["铃舌兽已消散","Belltongue Beast defeated"]:["铃房仍不安全","Bell house still unsafe"]):region==="forest"?(win?["空响已消散","Hollow echo dispelled"]:["救援尚未完成","Rescue incomplete"]):region==="starfall"?(win?["星轨守卫已消散","Orbital guardian defeated"]:["星轨挑战未完成","Orbital challenge incomplete"]):win?["守档幻象已消散","Archive echo defeated"]:outcome==="retreat"?["已从镜影战斗撤退","Retreated from the archive echo"]:outcome==="save-failed"?["战斗记录未保存","Battle result not saved"]:["队伍在镜影战斗中落败","Squad defeated by the archive echo"];
   const detail=REGIONAL_BOSSES[encounter.bossId]?(win?(encounter.optional?["挑战完成，可以继续探索。","Challenge cleared. Continue exploring."]:["道路已安全，可以继续主线。","The path is safe. Continue your journey."]):["保留任务进度。休整或更换队伍后再试。","Quest progress is preserved. Rest or change your party and retry."]):region==="forge"?(win?["影戏重新清晰了。去找烬婆。","The shadows are clear again. Find Ember."]:["将剪影兽引到灯光下，休整后再试。","Lure the beast into the light and try again."]):region==="harbor"?(win?["铃房安静下来了。去找暮铃。","The bell house is quiet. Find Luna."]:["休整后再试。","Rest and try again."]):region==="forest"?(win?["根须松动了。沿水道找到被困的猫咪。","The roots loosened. Follow the channel to the trapped cats."]:["芽禾仍稳住水道，已调查的水痕不会丢失。休整后再试。","Fern is holding the channel; the trail remains verified. Rest and retry."]):region==="starfall"?(win?["观星台已安全。现在可以验证六地的分布式航线。","The observatory is safe. Verify the six regions’ distributed routes."]:["休整或更换队伍后再试。","Rest or change your team and try again."]):win?["真实记忆已核实。壁画中的身份线索可以继续调查。","The original memory is verified. Continue investigating the identity shown in the mural."]:["猫咪和档案进度已保留。休整或更换上阵猫咪后可以再次挑战。","Your cats and archive progress are preserved. Rest or change your team before trying again."];
-  ui.panel('<span class="card-close">×</span><h2 class="center">'+tr(title)+'</h2><p class="sub">'+tr(win&&!encounter.optional?["守卫已被击退，继续完成当前主线。","The guardian is defeated. Continue the current main quest."]:win&&victoryNotes[encounter.bossId]?victoryNotes[encounter.bossId]:detail)+'</p>'+(win&&encounter.optional?'<p class="center sub">'+tr(encounter.reward?.some(Boolean)?["首次挑战完成 · 胜利已记录","First clear · Victory recorded"]:["再次挑战成功 · 首次奖励已领取","Rematch cleared · First-clear reward already claimed"])+'</p>':'')+(win&&encounter.reward?.some(Boolean)?'<p class="center">+'+encounter.reward[0]+' '+tr(["金币","coins"])+' · +'+encounter.reward[1]+' '+tr(["小鱼干","fish"])+' · '+encounter.reward[2]+tr([' 参战猫咪经验',' XP per participating cat'])+'</p>':'')+(ui.battleRecoveryMarkup?.(recovery)||'')+'<div class="btn-row" style="justify-content:center">'+(retry?'<button type="button" class="btn gold" id="library-retry-encounter">'+tr(["再次挑战","Retry encounter"])+'</button>':'')+'<button type="button" class="btn '+(retry?'ghost':'gold')+'" id="library-battle-ok">'+tr(["继续探索","Continue exploring"])+'</button></div>');
+  ui.panel('<span class="card-close">×</span><h2 class="center">'+tr(encounter.trial?resultTitle(encounter.trial,win):title)+'</h2><p class="sub">'+tr(encounter.trial?resultDetail(win):win&&!encounter.optional?["守卫已被击退，继续完成当前主线。","The guardian is defeated. Continue the current main quest."]:win&&victoryNotes[encounter.bossId]?victoryNotes[encounter.bossId]:detail)+'</p>'+(win&&encounter.optional&&!encounter.trial?'<p class="center sub">'+tr(encounter.reward?.some(Boolean)?["首次挑战完成 · 胜利已记录","First clear · Victory recorded"]:["再赢一次！首胜奖励之前领过啦","Won again! You already claimed the first-win reward"])+'</p>':'')+(win&&encounter.reward?.some(Boolean)?'<p class="center">+'+encounter.reward[0]+' '+tr(["金币","coins"])+' · +'+encounter.reward[1]+' '+tr(["小鱼干","fish"])+' · '+encounter.reward[2]+tr([' 参战猫咪经验',' XP per participating cat'])+'</p>':'')+(ui.battleRecoveryMarkup?.(recovery)||'')+'<div class="btn-row cb-result-actions" style="justify-content:center">'+(retry?'<button type="button" class="btn gold" id="library-retry-encounter">'+tr(["再次挑战","Retry encounter"])+'</button>':'')+'<button type="button" class="btn '+(retry?'ghost':'gold')+'" id="library-battle-ok">'+tr(["继续探索","Continue exploring"])+'</button></div>');
   const ok=document.getElementById("library-battle-ok"),again=document.getElementById("library-retry-encounter");if(ok){
-   const card=ok.closest(".card");card?.classList.add("cb-guardian-result");if(card&&encounter.bells&&outcome==="win")card.querySelector("h2")?.after(bellBlock(encounter.bells));if(card&&encounter.growth?.length&&outcome!=="save-failed"){const list=document.createElement("div");list.className="cb-guardian-growth";for(const g of encounter.growth){const p=document.createElement("p");p.className="sub";p.dataset.battleGrowth="true";p.textContent=g.name+" · "+(g.level>g.before?tr(["升级！","Level up!"])+" Lv."+g.before+" → "+g.level:"Lv."+g.level)+" · +"+g.earned+" XP · "+g.xp+"/"+g.next+" XP";list.append(p);}ok.parentElement.before(list);}
+   const card=ok.closest(".card");card?.classList.add("cb-guardian-result");if(card&&encounter.trial){const t=document.createElement("div");t.className="cb-trial-result";t.dataset.trial=encounter.trial;t.setAttribute("role","status");for(const line of resultLines(encounter)){const p=document.createElement("p");p.className="sub center";p.textContent=line;t.append(p);}card.querySelector("h2")?.after(t);}if(card&&encounter.bells&&outcome==="win")card.querySelector("h2")?.after(bellBlock(encounter.bells));if(card&&encounter.growth?.length&&outcome!=="save-failed"){const list=document.createElement("div");list.className="cb-guardian-growth";for(const g of encounter.growth){const p=document.createElement("p");p.className="sub";p.dataset.battleGrowth="true";p.textContent=g.name+" · "+(g.level>g.before?tr(["升级！","Level up!"])+" Lv."+g.before+" → "+g.level:"Lv."+g.level)+" · +"+g.earned+" XP · "+g.xp+"/"+g.next+" XP";list.append(p);}ok.parentElement.before(list);}
    ok.onclick=()=>ui.closeAll();
   }
-  if(again)again.onclick=()=>{ui.closeAll();if(owner!==window.State.S||!prepareLibrary(game,encounter.bossId||region,encounter.optional))game.toast({zh:"请重新前往守卫所在的位置。",en:"Return to the guardian's location to retry."});};
+  if(again)again.onclick=()=>{ui.closeAll();if(owner!==window.State.S||!prepareLibrary(game,encounter.bossId||region,encounter.optional,encounter.trial||null))game.toast({zh:"请重新前往守卫所在的位置。",en:"Return to the guardian's location to retry."});};
  }
  const end=GP.endBattle;
  GP.endBattle=function(){
@@ -564,12 +601,12 @@ function install(){
    const f=b.libraryEncounter,root=window.State.S,valid=f.root===root&&host?.isCurrentAction?.(f.token),win=b.done&&b.result==="win"&&f.cleared,recovery={mode:window.State.difficulty(),fromMap:true,team:[]};let saved=false;
    if(valid){const oldCoins=root.coins,oldFish=root.fish,oldCats=(root.cats||[]).map(c=>[c,JSON.parse(JSON.stringify(c))]),oldShowcase=root.firstDuoShowcasePending,oldWorld=root.resonanceExploration;
     try{const seen=new Set();for(const fighter of [...(b.team||[]),...(b._benchFighters?.values?.()||[])]){if(!fighter.cat||fighter._reinforcement||seen.has(fighter.cat.uid))continue;seen.add(fighter.cat.uid);const before=fighter.alive?Math.max(.15,Math.min(1,fighter.hp/fighter.maxhp)):.15,after=recovery.mode==="hardcore"?window.State.setBattleHealth(fighter.cat,before):1;if(after===1){delete fighter.cat._hpFrac;delete fighter.cat._hpAt;}recovery.team.push({name:window.State.catName(fighter.cat),before:Math.round(before*100),after:Math.round(after*100)});}if(window.State.difficulty()!=="hardcore")for(const cat of root.cats||[]){delete cat._hpFrac;delete cat._hpAt;}if(b._firstDuoShowcase&&b.duoUses>0)root.firstDuoShowcasePending=false;
-     if(win){const [coins,fish,xp]=f.reward||[38,2,28];root.coins=(root.coins||0)+coins;root.fish=(root.fish||0)+fish;const participants=new Map([...(b.team||[]),...(b._benchFighters?.values?.()||[])].filter(f=>f.cat&&!f._reinforcement).map(f=>[f.cat.uid,f.cat]));f.growth=[];for(const fighterCat of participants.values()){const c=root.cats.find(cat=>cat.uid===fighterCat.uid);if(!c||xp<=0)continue;const before=c.level;window.State.addXp(c,xp);c.battlesWon=(c.battlesWon||0)+1;window.Skills?.autoLearn?.(c);f.growth.push({name:window.State.catName(c),before,level:c.level,xp:c.xp,next:window.State.xpToNext(c.level),earned:xp});}if(f.optional){if(!optionalBossAvailable(f.bossId,host.view(),root.resonanceExploration)||!atBoss(f.bossId,root.resonanceExploration))throw Error("Boss position changed");root.resonanceExploration={...root.resonanceExploration,interactions:{...root.resonanceExploration.interactions,[bossKey(f.bossId)]:true}};saved=!!window.State.save()?.ok;}else{if(["forest","sky"].includes(f.bossId))root.resonanceExploration={...root.resonanceExploration,interactions:{...root.resonanceExploration.interactions,[bossKey(f.bossId)]:true}};saved=!!host.recordEvidence({sceneId:f.scene,operation:f.op,region:f.region,verified:true,outcome:"win",token:f.token})?.ok;}}else{if(!b._voluntaryFlee)f.growth=window.State.awardBattleXp(b,Math.max(8,Math.floor((f.reward?.[2]||28)/4)));saved=!!window.State.save()?.ok;}
+     if(win){const [coins,fish,xp]=f.reward||[38,2,28];root.coins=(root.coins||0)+coins;root.fish=(root.fish||0)+fish;const participants=new Map([...(b.team||[]),...(b._benchFighters?.values?.()||[])].filter(f=>f.cat&&!f._reinforcement).map(f=>[f.cat.uid,f.cat]));f.growth=[];for(const fighterCat of participants.values()){const c=root.cats.find(cat=>cat.uid===fighterCat.uid);if(!c||xp<=0)continue;const before=c.level;window.State.addXp(c,xp);c.battlesWon=(c.battlesWon||0)+1;window.Skills?.autoLearn?.(c);f.growth.push({name:window.State.catName(c),before,level:c.level,xp:c.xp,next:window.State.xpToNext(c.level),earned:xp});}if(f.trial){saved=!!window.State.save()?.ok;}else if(f.optional){if(!optionalBossAvailable(f.bossId,host.view(),root.resonanceExploration)||!atBoss(f.bossId,root.resonanceExploration))throw Error("Boss position changed");root.resonanceExploration={...root.resonanceExploration,interactions:{...root.resonanceExploration.interactions,[bossKey(f.bossId)]:true}};saved=!!window.State.save()?.ok;}else{if(["forest","sky"].includes(f.bossId))root.resonanceExploration={...root.resonanceExploration,interactions:{...root.resonanceExploration.interactions,[bossKey(f.bossId)]:true}};saved=!!host.recordEvidence({sceneId:f.scene,operation:f.op,region:f.region,verified:true,outcome:"win",token:f.token})?.ok;}}else{if(!b._voluntaryFlee&&!f.trial)f.growth=window.State.awardBattleXp(b,Math.max(8,Math.floor((f.reward?.[2]||28)/4)));saved=!!window.State.save()?.ok;}
      if(!saved)throw Error("Library outcome save rejected");
     }catch(err){root.coins=oldCoins;root.fish=oldFish;root.firstDuoShowcasePending=oldShowcase;root.resonanceExploration=oldWorld;for(const [c,old] of oldCats){for(const k of Object.keys(c))if(!(k in old))delete c[k];Object.assign(c,old);}console.error(err);}
    }
    document.getElementById("cb-region-combat")?.remove();document.getElementById("cb-echo-bell")?.remove();document.getElementById("battle-ui")?.classList.remove("on");const duo=document.getElementById("duo-burst");if(duo)duo.hidden=true;this.setBattleHelpVisible?.(false);this.battle=null;this._returnScene=null;this.scene="map";document.body.classList.add("cb-exploring");this.refreshHUD?.();window.WorldMap?.resumeRegion?.(false);
-   window.MorrowwishMusic?.switchScene?.("map");if(valid){const team=b.team||[],max=team.reduce((n,c)=>n+(Number(c.maxhp)||0),0),hp=max?100*team.reduce((n,c)=>n+(c.alive?Math.max(0,Number(c.hp)||0):0),0)/max:undefined;window.arcadeMetric?.(win&&saved?"game_complete":"game_over",{region:f.region,outcome:!saved?"save-failed":win?"win":b._voluntaryFlee?"retreat":"defeat",duration:b.t,hp});if(win&&saved){f.bells=bellRating(b,f.bossId||f.region);if(f.bells.count===3)chord(echoPitch[f.region]||1);window.MorrowwishAudio?.effect?.("combat_win");if(!f.optional)window.MorrowwishAudio?.note?.(523.25,.42,.15);}showLibraryResult(this,root,recovery,saved?(win?"win":b._voluntaryFlee?"retreat":"defeat"):"save-failed",f.region,f);}return;
+   window.MorrowwishMusic?.switchScene?.("map");if(valid){const team=b.team||[],max=team.reduce((n,c)=>n+(Number(c.maxhp)||0),0),hp=max?100*team.reduce((n,c)=>n+(c.alive?Math.max(0,Number(c.hp)||0):0),0)/max:undefined;window.arcadeMetric?.(win&&saved?"game_complete":"game_over",{region:f.region,outcome:!saved?"save-failed":win?"win":b._voluntaryFlee?"retreat":"defeat",duration:b.t,hp});if(win&&saved){f.bells=bellRating(b,f.bossId||f.region,f.trial);if(f.bossId==="tidecave"&&!f.trial&&!f.bells.skipped){if(grantMemory("first-bell"))window.__game?.toast?.({zh:"铃谱里多了一段旧日回声：「第一只铃」",en:"A new Echo of Before in the Bell Score: The first bell"});bonusChimes("tidecave",2);}if(f.bells.count===3)chord(echoPitch[f.region]||1);window.MorrowwishAudio?.effect?.("combat_win");if(!f.optional)window.MorrowwishAudio?.note?.(523.25,.42,.15);}showLibraryResult(this,root,recovery,saved?(win?"win":b._voluntaryFlee?"retreat":"defeat"):"save-failed",f.region,f);}return;
   }
   let committed=null;
   if(ruins&&b.done&&b.result==="win"&&ruins.root===window.State.S&&host?.isCurrentAction?.(ruins.token) ){
@@ -581,9 +618,9 @@ function install(){
   if(ruins&&ruins.root===window.State.S){
    const outcome=b.result==="win"?(committed?.ok?"saved":"save-failed"):"defeat";
    const card=document.querySelector("#panel.open .card");
-   if(card){const p=document.createElement("p");p.dataset.ruinsResult=outcome;p.dataset.ruinsDuo=String(ruins.mode==="duo"&&ruins.promised&&b.duoUses>0);p.setAttribute("role","status");p.className="sub";p.textContent=outcome==="saved"?tr(["星铃废墟挑战完成，探索奖励已保存。","Star Bell Ruins cleared; exploration rewards saved."]):outcome==="save-failed"?tr(["捕捉胜利，但探索奖励未保存。请再次挑战。","Capture won, but the exploration reward was not saved. Retry the challenge."]):tr(["挑战未获胜，队伍与任务进度已保留。","Challenge not won. Your party and quest progress are preserved."]);card.prepend(p);}
+   if(card){const p=document.createElement("p");p.dataset.ruinsResult=outcome;p.dataset.ruinsDuo=String(ruins.mode==="duo"&&ruins.promised&&b.duoUses>0);p.setAttribute("role","status");p.className="sub";p.textContent=outcome==="saved"?tr(["星铃废墟挑战完成，奖励收好了。","Star Bell Ruins cleared. Rewards saved."]):outcome==="save-failed"?tr(["捕捉胜利，但探索奖励未保存。请再次挑战。","Capture won, but the exploration reward was not saved. Retry the challenge."]):tr(["没赢也没关系，队伍和进度都还在。调整一下再来。","No win this time, but your team and progress are safe. Adjust and try again."]);card.prepend(p);}
    if(outcome==="save-failed")console.error("Ruins victory transaction rejected",committed?.reason||"stale or missing action",ruins.attemptId);
-   if(committed?.ok)this.toast({zh:"星铃废墟挑战完成，探索奖励已保存。",en:"Star Bell Ruins cleared; exploration rewards saved."});
+   if(committed?.ok)this.toast({zh:"星铃废墟挑战完成，奖励收好了。",en:"Star Bell Ruins cleared. Rewards saved."});
    else if(outcome==="save-failed")this.toast({zh:"挑战记录未保存，可以再次挑战。",en:"Challenge record was not saved. You can retry."});
   }
   return result;

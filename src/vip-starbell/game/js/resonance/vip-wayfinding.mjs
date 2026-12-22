@@ -1,4 +1,5 @@
 // VIP Starbell wayfinding: the main-quest Starbell compass and bell ratings for the bridge and echo puzzles.
+import {syncChimes} from "./vip-chimes.mjs?v=vip-story-19";
 const LEGACY="starbell_vip_puzzle_bells_v1",CLAIM="starbell_vip_puzzle_bells_claim_v1";
 const names=["","一","二","三"];
 const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&typeof v==="object"?v:null;}catch(_){return null;}};
@@ -44,10 +45,15 @@ export function rateSpatial(sp){
 export function puzzleRating(sp){
  const r=rateSpatial(sp);if(!r)return null;
  const all=best(),prev=all[sp.operation]||0;
- if(r.bells>prev){all[sp.operation]=r.bells;globalThis.State?.save?.();}
+ if(r.bells>prev){all[sp.operation]=r.bells;globalThis.State?.save?.();syncChimes();}
  const top=Math.max(prev,r.bells);
  return {bells:r.bells,text:["星铃评价："+names[r.bells]+"铃 · "+r.unit[0]+" "+r.count+" 次"+(prev?" · 最佳 "+names[top]+"铃":""),"Starbell rating: "+r.bells+"/3 · "+r.count+" "+(r.count===1?r.unit[1].replace(/s$/,""):r.unit[1])+(prev?" · best "+top+"/3":"")]};
 }
+// A dialogue that names the fight opens it (world-runtime chainEncounter). Each chained scene maps to the scene whose
+// dialogue names it. The chain arms only on the frame where the story moved on from that dialogue, seen by the same save:
+// into the chained scene from its namer, or (B-01 names its own fight) from lines pending to lines done.
+export const CHAIN_FROM=Object.freeze({"harbor:H-04":"harbor:H-03","forge:E-03":"forge:E-02","finale:B-01":"finale:B-01","finale:B-03":"finale:B-02"});
+export function chainArms(prev,next){return !!(prev&&next&&prev.owner===next.owner&&CHAIN_FROM[next.id]===prev.id&&(prev.id!==next.id||prev.pend&&!next.pend));}
 // Golden echo from the hero toward the objective: a dotted trail, a travelling spark and rings on the target.
 // bold thickens the trail where the art is busy and seen small, such as the atlas on a phone.
 export function compassPaint(c,from,to,W,H,t,bold=1){
@@ -124,3 +130,13 @@ export function mirrorHint(mirror,tier){
 }
 // The Sunlit Garden is a classic script; it reaches the same trail through this global.
 if(typeof window!=='undefined')window.VipStarbellCompassPaint=compassPaint;
+// Toasts outside battle sit just under the main-quest bar, never over its text (a two-line bar on a 390px phone
+// reached past the old fixed toast line). Layout only: the bar's bottom edge becomes a CSS variable.
+export function questBarBottom(stage){
+ // In the garden the quest pill, "Skip this encounter" and the guide stack in .sg-prologue-guide: clear all of them.
+ const bars=[...stage.querySelectorAll(".rw-head button[data-next-scene],.sg-prologue-guide:not([hidden]),.sg-quest-toggle")].filter(e=>e.checkVisibility?.()??!!e.offsetParent);
+ if(!bars.length)return 0;const s=stage.getBoundingClientRect();return Math.max(0,Math.round(Math.max(...bars.map(e=>e.getBoundingClientRect().bottom))-s.top));
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+ let last=-1;setInterval(()=>{const stage=document.getElementById("stage");if(!stage)return;const y=questBarBottom(stage);if(y!==last){last=y;stage.style.setProperty("--vip-quest-bottom",y+"px");}},250);
+}

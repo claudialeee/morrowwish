@@ -79,8 +79,8 @@ export function buildCanonicalScene({view,campaign,manifest,staging=false,openin
     const regions=['harbor','forest','forge','sky','library','starfall'];
     const journeys=[
       ['港口船只抵达眠根林','Harbor ships reach Rootsleep Forest'],
-      ['眠根林送出药草与木材','Rootsleep sends herbs and timber to Emberforge'],
-      ['赤炉环城检修空中航路的器材','Emberforge prepares equipment for the air routes'],
+      ['眠根林送出药草与木材','Rootsleep sends herbs and timber to Lantern City'],
+      ['千灯城检修空中航路的器材','Lantern City prepares equipment for the air routes'],
       ['云脊群岛的信使抵达月镜书库','Skyspine couriers reach Moonmirror Library'],
       ['月镜书库与星坠原共享历史档案','Moonmirror shares its records with Starfall'],
       ['星坠原的导航信号指引港口船只','Starfall restores the navigation signal to Harbor']
@@ -101,7 +101,7 @@ export function buildCanonicalScene({view,campaign,manifest,staging=false,openin
     // The player must examine the familiar crooked-ear lamp before the memory lapse.
     frames[0]={...frames[0],requireLamp:true,alt:{zh:'歪耳灯',en:'The crooked-ear lantern'}};
     const after=frames.findIndex(f=>/-line-0$/.test(f.id));
-    frames.splice(Math.max(1,after+1),0,{id:'starfall:F-05-lantern-memory',image:'assets/story-art/lantern-entrustment.jpg',alt:{zh:'小栗把歪耳灯交给伙伴的回忆',en:'Remembering Chestnut giving the crooked-ear lantern'},durationMs:2400,transitionMs:480,camera:{from:{x:0,y:0,scale:1},to:{x:0,y:0,scale:1}},effect:'memory'});
+    frames.splice(Math.max(1,after+1),0,{id:'starfall:F-05-lantern-memory',image:'assets/story-art/lantern-entrustment.jpg',alt:{zh:'小栗把歪耳灯交给伙伴的回忆',en:'Remembering Pip giving the crooked-ear lantern'},durationMs:2400,transitionMs:480,camera:{from:{x:0,y:0,scale:1},to:{x:0,y:0,scale:1}},effect:'memory'});
   }
   if(scene.id==='finale:B-04'){
     // The six bells are already restored at this checkpoint. Never show the old cracked map.
