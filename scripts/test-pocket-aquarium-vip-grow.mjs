@@ -212,7 +212,7 @@ try{
   await sec("food out ends the day",async keep=>{const {ctx,page,errors,peek}=await newPage({});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#growStart");await page.waitForTimeout(250);const box=await page.locator("#sea").boundingBox();const p0=await peek();
    const bud=await page.textContent("#stock"),m=bud.match(/· (\d+) spare/),need=(await page.evaluate(()=>window.__PA_FEAT__.growDays?.roles?.()))||null;
-   check("grow days: the food line is one short clause: the food to spare",!!m&&+m[1]<=p0.stock&&!/needs/.test(bud),bud);
+   check("grow days: on Days 1-2 the food line is only the food count (no spare clause before spare food matters)",!m&&!/needs|spare/.test(bud),bud);
    for(let k=0;k<p0.stockMax;k++){await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek();p.fish.forEach((f,i)=>window.__PA_FEAT__.growCore.full(i));});
     await page.mouse.click(box.x+p0.W-14,box.y+p0.H-14);await page.waitForTimeout(40);}
    // Out of food with spares in the tank: a passer-by offers food for a spare; a tap on a spare swaps it.
@@ -477,7 +477,7 @@ try{
    const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());for(let i=0;i<p.fish.length;i++)await GD(page,"setStage",i,2);await page.waitForTimeout(200);
    const sh0=(await page.evaluate(()=>window.__PA_DEBUG__.save())).shells;await page.click("#showBtn");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await page.waitForTimeout(200);
    const c=await ovl(page),tip=await page.locator("#overlay .g-tip").textContent().catch(()=>"");
-   check("grow days: Day 2 opens with the visitor's 20 s tip, the order chip counts it down, and a quick Show pays +5 shells (still 3 stars)",/tips \+5 shells if you Show within 20 s/.test(c0)&&/Tip: \d+ s/.test(g0)&&/Quick-show tip: \+5 shells/.test(tip)&&/3 \/ 3 stars/.test(c)&&!errors.length,JSON.stringify({c0,g0,tip,c:c.slice(0,60),errors}));
+   check("grow days: Day 2 opens with the visitor's 20 s tip, the order chip counts it down, and a quick Show pays +5 shells (still 3 stars)",/tips \+5 shells if you Show within 20 s/.test(c0)&&/Tip \d+s/.test(g0)&&/Quick-show tip: \+5 shells/.test(tip)&&/3 \/ 3 stars/.test(c)&&!errors.length,JSON.stringify({c0,g0,tip,c:c.slice(0,60),errors}));
    const {ctx:ctx2,page:p2}=await newPage({save:GS([3])});keep(ctx2);await p2.click("#overlay .gday[data-i='1']");await p2.waitForTimeout(300);await GD(p2,"setRun",{time:40});
    const q=await p2.evaluate(()=>window.__PA_DEBUG__.peek());for(let i=0;i<q.fish.length;i++)await GD(p2,"setStage",i,2);await p2.waitForTimeout(200);await p2.click("#showBtn");await p2.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await p2.waitForTimeout(200);
    const tip2=await p2.locator("#overlay .g-tip").count();
@@ -498,6 +498,16 @@ try{
    check("grow days: one tap on a hungry fish feeds it even with another food picked (the tap picks its food)",p1.choice===1&&p1.stock===s0-1,JSON.stringify({choice:p1.choice,s0,s1:p1.stock}));
    const tags=(await page.evaluate(()=>window.__PA_FEAT__.growCore.state().tags)).map(t=>t.t||t.text||JSON.stringify(t)).join(" | ");
    check("grow days: before it wakes the +shells fish's tag says when (hungry at 45)",/\+shells \d+\/\d+ · hungry at 45/.test(tags)&&!errors.length,tags);});
+  await sec("day 2 pair",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
+   // aquarium-4: Day 2's two order fish get hungry together (pick who first); one left too long sulks and the coach says the water clouds
+   await page.click("#overlay .gday[data-i='1']");await page.waitForTimeout(300);const st0=await page.textContent("#stock");
+   await page.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();for(let i=0;i<p.fish.length;i++)g.full(i);g.hungry(0);g.feedFish(0);});
+   await page.waitForTimeout(3200);const p=await page.evaluate(()=>window.__PA_DEBUG__.peek());
+   check("grow days: on Day 2 both order fish are hungry within about 3 s of a feed (two bubbles: pick who first); the food line has no spare clause",p.fish.filter(f=>f.hunger>=0).length===2&&!/spare/.test(st0),JSON.stringify({h:p.fish.map(f=>Math.round(f.hunger*10)/10),st0}));
+   await GD(page,"sulkNow",1);await page.waitForTimeout(400);const c=await page.textContent("#coach");
+   await page.waitForTimeout(5500);const w=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).water;
+   check("grow days: on Day 2 one sulk visibly drops the water (about 21%), so two sulks cost the 2nd star",w<=85,String(w));
+   check("grow days: the first sulk says it clouds the water and what that costs",/A sulk clouds the water: under 70% costs the 2nd star/.test(c)&&!errors.length,JSON.stringify({c,errors}));});
   await sec("daily tide",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
    const m0=await page.locator("#overlay .g-daily").textContent().catch(()=>"");
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await fillDay1(page);await GD(page,"setRun",{water:95,sulks:0});await page.waitForTimeout(200);await ringBell(page);
