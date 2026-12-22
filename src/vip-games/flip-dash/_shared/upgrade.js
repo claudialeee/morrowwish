@@ -435,10 +435,15 @@ let fails={id:"",n:0};
 // midCp: from the 3rd death in a row on a non-boss level, the run stores a checkpoint at half the level (FROM
 // CHECKPOINT, as on a boss level; a checkpoint run never earns the time star).
 let midCp=false;
-// Guided level (lv.guide, level 1): near each guide point the world slows to 20% until the player taps, but only when
-// (lv.safe: the rewind alone, level 2) the runner is on the rail the next wall closes (side "f" / "c") or, for an air guide, in mid-air; a hit rewinds the
-// run about 1 s instead of ending it, so level 1 cannot be lost. guideOn also pulses the runner's ring.
-let guided=false,guideI=0,guideOn=false,snaps=[];
+// Guided levels (lv.guide: level 1; lv.safe: level 2). Nothing ends the run: a hit rewinds it about 1 s. When the
+// runner would crash within 0.2 s and a flip right now would save it, the world slows to 20% with a prompt until the
+// player taps; with no tap for 2.2 s the game flips for them ("LIKE THIS!"). Level 1 does this at every danger, level 2
+// in the 3 s after a rewind. Any input (or none) still clears both levels.
+let guided=false,guideOn=false,guideWait=0,helpN=0,helpUntil=-1,snaps=[];
+const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
+const flipSafe=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,i===0,null);if(T.dead)return false;if(T.cleared)return true;}return true;};
+// bgT: real run time (slow-mo and rewinds do not hold it back); the backdrop dashes run on it.
+let bgT=0;
 // Best-run ghost of a level: the step numbers of the taps of its fastest clear, kept in FDVIP.profile().levels.ghost
 // ({L01:{k:[steps],t:time}}, at most GHOST_TAPS taps). A run replays them through its own copy of the pure sim, one
 // step() per run step (GH), and shows it with the public ghost.js look. No saved clear yet: no ghost.
@@ -537,7 +542,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideI=0;guideOn=false;snaps=[];
+ W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;guideWait=0;helpN=0;helpUntil=-1;snaps=[];bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -565,13 +570,12 @@ return{init(l){
  status();
 },
 tick(dt){
- if(!S||ended)return;
- if(guided){const g=W.lv.guide&&W.lv.guide[guideI];
-  if(g&&S.dist>=g.x-PX-(g.lead||260)){
-   const onF=S.y>=FLOOR-1,onC=S.y<=CEIL+1,on=g.air?!onF&&!onC:g.side==="c"?onC:onF;
-   if(!guideOn&&on){guideOn=true;say(g.en,g.cn,9);}
-   if(guideOn&&pending>0){guideOn=false;toast=null;guideI++;}
-   else if(!guideOn&&S.dist>g.x-PX)guideI++;}
+ if(!S||ended)return;bgT+=dt;
+ if(guided){
+  if(guideOn){guideWait+=dt;if(pending>0){guideOn=false;toast=null;}else if(guideWait>2.2){pending=1;guideOn=false;say("LIKE THIS!","像这样！",1);}}
+  else if(pending===0&&steps%3===0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,12)&&flipSafe(S,W,60)){
+   const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;guideWait=0;
+   say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);}
   if(guideOn)dt*=.2;}
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
@@ -580,7 +584,7 @@ tick(dt){
   if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
   steps++;effects(ev);
   if(guided){if(steps%20===0){snaps.push(clone(S));if(snaps.length>4)snaps.shift();}
-   if(S.dead&&snaps.length){S=clone(snaps[0]);snaps.length=0;guideOn=false;say("BONK! TRY AGAIN · TAP TO FLIP","撞到了！再试 · 点击翻转",1.6);continue;}}
+   if(S.dead&&snaps.length){S=clone(snaps[0]);snaps.length=0;guideOn=false;helpUntil=S.t+3;say("BONK! TRY AGAIN · TAP TO FLIP","撞到了！再试 · 点击翻转",1.6);continue;}}
   if(midCp&&!S.cp&&!S.dead&&!S.cleared&&!(cpSave&&cpSave.idx===idx)&&S.dist>=W.length*.5){cpSave={idx,S:clone(S)};say("CHECKPOINT","检查点",1.1);}
   if(S.dead||S.cleared)end();}
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
@@ -590,7 +594,7 @@ tick(dt){
 down(){flipNow();},key(k){if([" ","ArrowUp","ArrowDown"].includes(k))flipNow();},
 draw(){
  if(!S)return;
- const P=typeof portrait!=="undefined"&&portrait,sec=S.t,lx=145,rx=395,RX=PX+S.dist,HX=P?PXP:PX,sk=skin();
+ const P=typeof portrait!=="undefined"&&portrait,sec=S.t,bgS=guided?bgT:S.t,lx=145,rx=395,RX=PX+S.dist,HX=P?PXP:PX,sk=skin();
  // Screen position of a world point: sideways (x, y); upright the lateral height maps to X, the track to Y.
  const sxOf=x=>x-RX+HX,mapX=y=>lx+(y-126)*(rx-lx)/284;
  const at=(x,y)=>P?[mapX(y),960-sxOf(x)]:[sxOf(x),y];
@@ -608,9 +612,9 @@ draw(){
   const fa=hub()?.fieldArt?.();if(fa)c.drawImage(fa,0,0,540,960);}
  else{bg("#101137","#202d5b");glow(490,265,320,"#676eff22");}
  if(P){for(const x of [lx,rx]){box(x-57,91,114,794,x===lx?"#d18bb725":"#7bbde425",18,"#cbb7df66");
-  for(let i=0;i<15;i++){const y=120+((i*55+sec*155)%755+755)%755;line(x-42,y,x+42,y,"#ffffff1b",2);}}}
+  for(let i=0;i<15;i++){const y=120+((i*55+bgS*155)%755+755)%755;line(x-42,y,x+42,y,"#ffffff1b",2);}}}
  else{box(0,77,960,15,"#79ecff",6);box(0,455,960,15,"#79ecff",6);
-  for(let i=0;i<17;i++){const x=(i*88-sec*140%1000+1000)%1000;line(x,97,x+40,97,"#85e9ff35",4);line(x,450,x+40,450,"#85e9ff35",4);}}
+  for(let i=0;i<17;i++){const x=(i*88-bgS*140%1000+1000)%1000;line(x,97,x+40,97,"#85e9ff35",4);line(x,450,x+40,450,"#85e9ff35",4);}}
  // Upright: the public rail template along the ceiling and the floor (the sideways rails at y 77 and 455, mapped to X
  // like the runner), the full height of the lane frames, so the board reads as one track between two rails the runner
  // lands on. The public backdrop itself, lane frames included, stays as it is (a lane-free one is in PROMPTS.md).
@@ -659,7 +663,7 @@ draw(){
  const [px,pyS]=P?[mapX(S.y),750]:[PX,S.y];
  if(P){glow(px,pyS,73,sk.glowP);circ(px,pyS,22,sk.body);circ(px+8,pyS-5,5,sk.eye);for(let i=0;i<3;i++)circ(px-28-i*15,pyS+(i%2?5:-5),4.5-i,sk.trail);}
  else{glow(PX,pyS,78,sk.glow);circ(PX,pyS,22,sk.body);circ(PX+7,pyS-6,5,sk.eye);for(let i=0;i<4;i++)circ(PX-45-i*14,pyS+(i%2?5:-5),5-i,sk.trail);}
- if(S.shield||S.invuln>0||guideOn){c.lineWidth=guideOn?3+3*Math.abs(Math.sin(sec*7)):3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
+ if(S.shield||S.invuln>0){c.lineWidth=3;c.strokeStyle="#bff2ffcc";c.beginPath();c.arc(px,pyS,31,0,TAU);c.stroke();}
  // The public status line, in its public slot.
  const stLine=sec<6?L("TAP TO FLIP GRAVITY","点击翻转重力"):L("KEEP MOVING","继续前进");
  if(P)txt(270,46,stLine,19,"#f2eaff");

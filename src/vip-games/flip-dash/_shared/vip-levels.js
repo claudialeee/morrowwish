@@ -5,13 +5,11 @@
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
  {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.9,length:9000,boss:false,easy:true,
-  // Guided (upgrade.js): slow-mo at each point until a tap; a hit rewinds instead of ending the run.
-  guide:[{x:900,side:"f",en:"TAP TO FLIP",cn:"点一下 · 翻转"},{x:2145,side:"c",en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"},
-   {x:2625,side:"f",en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"},{x:4005,air:true,lead:300,en:"TAP AGAIN IN THE AIR",cn:"空中再点一下"}],
+  // Guided (upgrade.js): the prompts shown, in order, when the world slows before a crash; a hit rewinds instead.
+  guide:[{en:"TAP TO FLIP",cn:"点一下 · 翻转"},{en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"}],
   objects:[
-  {t:"star",x:900,y:126},
-  {t:"star",x:1485,y:126},
-  {t:"wall",x:1485,from:"floor",n:1},
+  {t:"star",x:1200,y:126},
+  {t:"wall",x:1200,from:"floor",n:1},
   {t:"wall",x:2145,from:"ceil",n:1},
   {t:"wall",x:2625,from:"floor",n:1},
   {t:"star",x:3105,y:410},
