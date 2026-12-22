@@ -7749,9 +7749,9 @@ class CaptureBattle {
       for(const a of this._enemyTagQueue){let [x,y]=a;
         {const W0=ctx.canvas.clientWidth||this.W||390;x=Math.max(58,Math.min(W0-58,x));}   // fully on screen (en #040)
         const hits=(x,y)=>this._tagHud.boxes.find(([l,t,r,b])=>x+56>l&&x-56<r&&y-23<b&&y+29>t);
-        const box=hits(x,y);
-        if(box){const [l,,r,b]=box,W=ctx.canvas.clientWidth||this.W||390;
-          // Beside the box first, so the card does not land on the wild cat itself; below it if there is no room.
+        // Beside the box first, so the card does not land on the wild cat itself; below it if there is no room.
+        // Repeated: a card pushed below the Ultimate meter can land on the Duo panel under it (day5 duo-tag probe).
+        for(let k=0,box;k<6&&(box=hits(x,y));k++){const [l,,r,b]=box,W=ctx.canvas.clientWidth||this.W||390;
           const side=(l+r)/2<W/2?r+58:l-58;
           if(side-56>=0&&side+56<=W&&!hits(side,y))x=side;else y=b+27;}
         a[0]=x;a[1]=y;if(a.enemy)a.enemy._tagAt=[x,y,this.t];

@@ -229,6 +229,12 @@ for (const lang of ['zh', 'en']) {
   check(/sk\.kind==='pounce'\)this\.dashCallout/.test(se), 'a learned pounce shows the dash callout');
   check(/kind === 'dash'\) \{\s*this\.dashCallout\(f,col\)/.test(bt), 'a learned dash shows the dash callout');
 }
+// Item 5 (day5 duo-tag probe: 8 overlaps at 390, 6 at 320): the wild card is re-placed until it clears every HUD
+// box, so a card pushed below the Ultimate meter does not land on the Duo panel.
+{
+  const bt = fs.readFileSync(root + 'battle.js', 'utf8');
+  check(/for\(let k=0,box;k<6&&\(box=hits\(x,y\)\);k\+\+\)/.test(bt), 'the wild card placement repeats until it clears every HUD box');
+}
 // 7. No hint names its answer.
 {
   const answerWords = { play: /玩|逗|play/i, soothe: /安抚|抚摸|轻抚|sooth/i, treat: /鱼|喂|fish|treat|feed/i };
