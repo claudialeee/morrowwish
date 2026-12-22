@@ -78,3 +78,4 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 @media (max-width:480px){
  #stage .sg-discovery .sg-discovery-label,#stage .sg-discovery[data-quest-primary="false"] .sg-discovery-label{white-space:normal!important;max-width:104px!important;text-align:center;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-overflow:clip}
 }
+@media (max-width:480px){#stage .sg-discovery[data-quest-primary="true"] .sg-discovery-label{font-size:13px!important;max-width:120px!important;-webkit-line-clamp:3} /* the quest label reads whole (Inspect the old door sign) */}
