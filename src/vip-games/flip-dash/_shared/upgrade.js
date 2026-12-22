@@ -544,7 +544,12 @@ const stars3=a=>{let n=0,s="";for(const v of a)if(v)n++;for(let i=0;i<a.length;i
 // One rounded level time for every surface (canvas HUD, status line, result card, level-end, the card's meta line):
 // tenths, rounded up, so a time shown within the limit is always one that earned the time star, and over it never is.
 const tText=t=>(Math.ceil(t*10-1e-6)/10).toFixed(1);
-function status(){if(!S)return;info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+"s",
+// Director 19:01Z item 4: on fd-8 levels the status line under the board explains the stake in words (DOM, so ✓ fits):
+// 金星 3 (目标 4) · 比三星慢 0.4 秒. The board HUD keeps the short form.
+function status(){if(!S)return;if(W.lv.rule&&!W.lv.daily){const G=W.lv.rule.gold,ok=S.got>=G&&!S.af,pace=S.t-W.limit*Math.min(1,S.dist/W.length);
+  info(L("GOLD "+S.got+" (GOAL "+G+")"+(ok?" ✓":"")+"  ·  "+(pace<=0?tText(-pace)+"s AHEAD OF ★3":tText(pace)+"s BEHIND ★3"),
+   "金星 "+S.got+"（目标 "+G+"）"+(ok?" ✓":"")+"  ·  "+(pace<=0?"比三星快 "+tText(-pace)+" 秒":"比三星慢 "+tText(pace)+" 秒")));return;}
+ info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+"s",
  "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+" 秒"));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&S&&window.__fdModeName?.()==="levels")status();});
 // A notice (1.4 s unless life says otherwise); then: an optional notice shown when this one ends.
@@ -852,9 +857,9 @@ draw(){
  // pace (elapsed - limit x progress), "SLOW" while behind. A goal met gets a ★ and turns cyan. Other levels unchanged.
  const RU=W.lv.rule&&!W.lv.daily;
  if(RU){const G=W.lv.rule.gold,gOk=S.got>=G&&!S.af,pace=sec-W.limit*frac,pOk=pace<=0;
-  // Director 19:01Z item 4: the HUD explains itself (金星 6 (目标 4) ★ · 比三星慢 1.7 秒).
-  txt(P?118:850,P?46:36,L("GOLD "+S.got+" (GOAL "+G+")","金星 "+S.got+" (目标 "+G+")")+(gOk?" ★":""),20,gOk?"#bff2ff":"#ffce65");
-  txt(P?440:850,P?46:62,pOk?L(tText(-pace)+"s AHEAD OF ★3","比三星快 "+tText(-pace)+" 秒"):L(tText(pace)+"s BEHIND ★3","比三星慢 "+tText(pace)+" 秒"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
+  // Short board form; the status line under the board says it in words (status()).
+  txt(P?78:880,P?46:36,L("GOLD ","金 ")+S.got+"/"+G+(gOk?" ★":""),20,gOk?"#bff2ff":"#ffce65");
+  txt(P?452:730,P?46:36,pOk?L("AHEAD ","快 ")+tText(-pace)+L("s ★"," 秒 ★"):tText(pace)+L("s SLOW"," 秒 慢"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
  else{txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end.
  if(crashes.length)txt(P?128:936,P?46:36,"× "+crashes.length,18,"#ffb6c8");
