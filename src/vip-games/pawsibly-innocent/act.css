@@ -98,7 +98,7 @@ html:not(.pi-tall) .music-permission{left:max(10px,env(safe-area-inset-left));tr
 #gameMenu .act-settings button,#gameMenu .act-settings a{min-width:44px!important;min-height:44px!important;height:auto!important;width:auto!important}
 #gameMenu .music-credit a{display:inline-flex;align-items:center;min-height:44px}
 #gameMenu .back{min-height:44px;display:inline-flex;align-items:center}
-.act-tip{margin:6px 0 0;font-size:13px;font-weight:800;color:#8d6a86;line-height:1.35}
+.act-tip{margin:6px 0 0;font-size:14px;font-weight:800;color:#8d6a86;line-height:1.35}
 .act-tip[hidden]{display:none}
 /* Fullscreen button without a font for its glyph: a short word (Full / Exit, 全屏 / 退出), as wide as it needs. */
 html[data-mw-fullscreen-game] .mw-fullscreen-toggle[data-short]{width:auto!important;max-width:none!important;min-width:56px!important;padding:0 10px!important;font:900 14px/1 Nunito,system-ui,sans-serif!important}
@@ -106,6 +106,17 @@ html[data-mw-fullscreen-game] .mw-fullscreen-toggle[data-short]{width:auto!impor
    at 390 (Q2 nit). */
 @media(max-width:560px){.act-menu{position:fixed;inset:0;z-index:40;border-radius:0}.act-menu-card{max-height:calc(100% - 16px)}}
 /* Result card: this room's three badges and the next one to try for (text only). */
-.act-badges{white-space:pre-line;font-weight:900;color:#2c7753;font-size:13px;line-height:1.5;margin:-8px 0 14px}
+.act-badges{white-space:pre-line;font-weight:900;color:#2c7753;font-size:14px;line-height:1.5;margin:-8px 0 14px}
 .act-badges[hidden]{display:none}
 .act-badge{white-space:nowrap}.act-badge.todo{color:#9a8fa3;font-weight:700}.act-badge.got{color:#2c7753}
+/* Short phones (320x568, 320x640): the whole result card, title to Retry, fits without scrolling; text stays 14 px. */
+@media(max-height:700px){
+ .modal{padding:10px 12px 12px}
+ .modal h2{font-size:22px}
+ .act-score{font-size:38px;margin:4px 0 0}
+ .act-stars{font-size:22px;letter-spacing:4px}
+ .act-recap{line-height:1.3;margin:4px 0 6px}
+ .act-badges{line-height:1.3;margin:0 0 6px}
+ .act-tip{line-height:1.25;margin:2px 0 0}
+ .act-actions{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+}

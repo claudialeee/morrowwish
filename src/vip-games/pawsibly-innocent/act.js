@@ -742,7 +742,12 @@ function frame(time){
  // the points are short. In the tutorial only the knock step's own pot (the only one a tap can knock there). Never on or
  // right next to the cat (labels stay off the cat).
  const potOk=it=>!tutOn()||TUT[s.tut.i].k==="knock"&&Math.floor(it.x)===TUT[s.tut.i].at[0]&&Math.floor(it.y)===TUT[s.tut.i].at[1];
- if(!s.done&&(tutOn()?TUT[s.tut.i].k==="knock":(s.played||0)<6||s.got>=CFG.need&&shortBy()>0)){s.potLabels=0;for(const it of s.items)if(it.state==="shelf"&&potOk(it)&&Math.hypot(it.x-ca.x,it.y-ca.y)>1){s.potLabels++;boardLabel(tr("potSee"),...off(it.x*T,it.y*T,0,-44),`bold ${Math.round(Math.max(14,14*dotK))}px Nunito, system-ui`,"#7a4b8c")}}else s.potLabels=0;
+ if(!s.done&&(tutOn()?TUT[s.tut.i].k==="knock":(s.played||0)<6||s.got>=CFG.need&&shortBy()>0)){s.potLabels=0;
+  // One label at most (director 21:40Z rule (i): one teaching line at a time): the standing pot the cat's path passes
+  // (within 1.5 tiles of a path cell), else the nearest standing pot.
+  const cand=s.items.filter(it=>it.state==="shelf"&&potOk(it)&&Math.hypot(it.x-ca.x,it.y-ca.y)>1),P=input.path||[],dd=it=>Math.hypot(it.x-ca.x,it.y-ca.y),
+   onPath=cand.filter(it=>P.some(q=>Math.hypot(q.x-it.x,q.y-it.y)<1.5)).sort((a,b)=>dd(a)-dd(b)),pick=onPath[0]||cand.sort((a,b)=>dd(a)-dd(b))[0];
+  if(pick){s.potLabels=1;boardLabel(tr("potSee"),...off(pick.x*T,pick.y*T,0,-44),`bold ${Math.round(Math.max(14,14*dotK))}px Nunito, system-ui`,"#7a4b8c")}}else s.potLabels=0;
  {const k=catTag(sit);if(k)scr(catX,catY,(sx,sy,w,h)=>guideTagAt(sx,sy,w,h,tr(k),-96,calmTag(k)?"#674962":"#c4475a"))}
  if(tutOn()&&!s.done){const t=TUT[s.tut.i],w=s.tut.wait,cx=(w?ca.x:t.at[0]+.5)*T,cy=(w?ca.y:t.at[1]+.5)*T,R=T*.62,pl=1+.12*Math.sin(time*.01)+(s.tut.nudgeT<.4?.3*(1-s.tut.nudgeT/.4):0);
   ctx.save();ctx.fillStyle=w?"#3b2a4026":"#3b2a4052";ctx.beginPath();ctx.rect(0,0,840,588);ctx.moveTo(cx+R,cy);ctx.arc(cx,cy,R,0,Math.PI*2,true);if(w){ctx.moveTo(o.x*T+R,o.y*T);ctx.arc(o.x*T,o.y*T,R,0,Math.PI*2,true)}ctx.fill("evenodd");
@@ -820,7 +825,7 @@ function fillResult(){const r=s.result;
  const th=$("resultHint");if(th){th.hidden=!tip;setText("resultHint",tip?tr(tip,{g:CFG.grace,pts:CFG.stars[2],n:r.peak,lim:CFG.star3Susp}):"")}
  const nx=$("nextResult");if(nx)nx.hidden=!(r.kind==="escape"&&STAGE+1<STAGES.length);$("retryResult")?.classList?.toggle?.("secondary",!!nx&&!nx.hidden);
  const dy=$("dailyResult");if(dy){dy.hidden=!(unlocked()>=DAILY_AT()&&!STAGES[STAGE].daily&&!(nx&&!nx.hidden&&STAGE+1===DAILY_AT()));dy.textContent=tr("dailyGo")}}
-function showResult(){fillResult();const ov=$("overlay");if(ov)ov.hidden=false;setTimeout(()=>$("retryResult")?.focus?.(),0)}
+function showResult(){fillResult();const ov=$("overlay");if(ov)ov.hidden=false;setTimeout(()=>{$("retryResult")?.focus?.({preventScroll:true});const m=document.querySelector?.("#overlay .modal");if(m)m.scrollTop=0},0)}
 function setMenu(open){menuOpen=open;const m=$("gameMenu");if(m)m.hidden=!open;$("menuButton")?.setAttribute?.("aria-expanded",String(open));if(open){input.drag=null;input.keys.clear();stopWalk();renderRooms();renderCats()}}
 function reset(){const ov=$("overlay");if(ov)ov.hidden=true;setMenu(false);fresh();translateUI()}
 function restart(){metric("game_retry");reset()}

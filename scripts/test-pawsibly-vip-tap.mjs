@@ -182,9 +182,9 @@ check('A8 en3: the watched x6 fish note names the fish and what to crash',()=>{
 });
 check('A9 en4: pots are labelled on first sight, and again when the fish are in but points are short',()=>{
  for(const [lang,txt] of [['en','Pot: tap to knock'],['zh','花盆：点它碰倒']]){const g=boot({lang}),s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,3.5);g.test.step(.5);
-  g.fonts.length=0;g.test.draw(1000);assert.ok(g.test.potLabels()>=3,lang+': pots labelled at the start: '+g.test.potLabels());assert.ok(g.fonts.some(([t,f])=>t===txt&&Number(f.match(/(\d+)px/)[1])>=14),'≥14 px');
+  g.fonts.length=0;g.test.draw(1000);assert.equal(g.test.potLabels(),1,lang+': one pot labelled at the start (one teaching line at a time)');assert.equal(g.fonts.filter(([t])=>t===txt).length,1,'drawn once');assert.ok(g.fonts.some(([t,f])=>t===txt&&Number(f.match(/(\d+)px/)[1])>=14),'≥14 px');
   g.test.step(7);g.test.draw(2000);assert.equal(g.test.potLabels(),0,'off after 6 s');
-  for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=0;g.test.step(1/60);g.test.draw(3000);assert.ok(g.test.potLabels()>=3,'back on while points are short')}
+  for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=0;g.test.step(1/60);g.test.draw(3000);assert.equal(g.test.potLabels(),1,'back on while points are short')}
 });
 check('A10 zh1/en1: the first tutorial tap changes the prompt at once: the cat walks there by itself',()=>{
  for(const [lang,re] of [['en',/It walks there by itself/],['zh',/小猫会自己走过去/]]){const g=boot({lang,seed:{act:{}}}),t=g.test.tutorial();assert.equal(t.step,'walk');
@@ -246,6 +246,16 @@ check('R8-3: tapping the guarded fish on a risky path still says it is guarded',
  const g=boot({seed:{act:{tut:1,unlocked:8}}});let st=0;for(;st<g.test.stages.length;st++){g.test.goStage(st);if(g.s().guard)break}const s=g.s(),gd=s.guard;s.started=true;
  const o=s.owner;o.mode='dwell';o.t=1e9;o.path=[];o.x=gd.x;o.y=Math.max(.5,gd.y-1);o.base=o.ang=Math.PI/2;
  place(g,gd.x<5?9.5:0.5,gd.y);g.tap(gd.x,gd.y);assert.equal(g.test.hold(),true,'risky');assert.match(g.test.coach(),/Guarded: crash a pot first/);assert.match(g.test.coach(),/tap again to go/);
+});
+check('P11-1: the one pot label follows the path: a pot beside the tapped route is the one named',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,0.5,0);place(g,0.5,6.5);g.tap(4.5,5.5);g.test.step(.05);const P=g.test.walk().path;g.fonts.length=0;g.test.draw(1000);
+ const near=s.items.filter(it=>it.state==='shelf'&&P.some(q=>Math.hypot(q.x-it.x,q.y-it.y)<1.5));assert.ok(near.length>0,'a pot beside the route');assert.equal(g.test.potLabels(),1);
+});
+check('R8-1b: a held walk does not let go while the owner looks straight at the cat, even when the path is clear',()=>{
+ const g=boot(),s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);g.tap(5.5,6.5);assert.equal(g.test.hold(),true,'held');
+ const o=s.owner;o.x=1.5;o.y=5.5;o.mode='hold';o.base=o.ang=90*DEG;o.path=[];
+ assert.ok(g.test.riskOf(g.test.walk().path).every(r=>!r),'scenario: no path cell is risky now');assert.equal(g.test.sees(),true,'scenario: the cat is in view');
+ g.test.step(.6);assert.equal(g.test.hold(),true,'still held while seen');assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-6.5)<1e-6,'the cat did not walk off in plain sight');
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
