@@ -481,3 +481,7 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-coach{pointer-events:none}
 .nz-coach.top{bottom:auto;top:12px}
 .nz-coach.top::after{display:none}
+/* rule J: Day 1's 3-slot sense checklist sits beside the score */
+.nz-jset{font-weight:800;white-space:nowrap;font-size:14px;color:#5a4a12;letter-spacing:1px}
+.nz-jset[hidden]{display:none}
+.nz-jgoal{font-weight:800}
