@@ -1841,7 +1841,7 @@ class Game {
     // The bar can look empty before it is (scorer C at 4c118f80 en #026: "looked empty but no befriend prompt").
     if((b.enemies||[]).some(e=>e.alive&&e.hp>0&&e.hp/e.maxhp<.12))return zh?'🎯 再打一下就能收服！':'🎯 One more hit to befriend!';
     // Name what works (director day5b item 2; en #026-#029: "couldn't tell which element would beat it").
-    if(b._weakAt!=null&&b.t-b._weakAt<4)return this.counterLine(b,zh)||(zh?'🎯 效果一般：它的属性抗你的招，斗志掉得慢。换个技能或继续打':'🎯 Not very effective: its element resists your moves, so spirit drops slowly. Try another skill or keep hitting';
+    if(b._weakAt!=null&&b.t-b._weakAt<4)return this.counterLine(b,zh)||(zh?'🎯 效果一般：它的属性抗你的招，斗志掉得慢。换个技能或继续打':'🎯 Not very effective: its element resists your moves, so spirit drops slowly. Try another skill or keep hitting');
     if(b.captureReady)return zh?'🎯 斗志快空了！再打几下就能收服':'🎯 Spirit almost empty! A few more hits';
     return zh?'🎯 打空斗志，再按心情选收服方式'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit, then pick by its mood'+(mood?' (now: '+mood+')':'');
   }
