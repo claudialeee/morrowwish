@@ -1299,6 +1299,8 @@ if(!cat.includes('score=Math.max(0,Math.floor(Number(s?.score)||0))')||
     !cbGame.includes('completeFirstAdventureStep(kind){')||
     !cbGame.includes('replayFirstAdventureTour(){')||
     !cbGame.includes("this.completeFirstAdventureStep('pet')")||
+    !cbGame.includes("this.completeFirstAdventureStep('battle')")||
+    !cbGame.includes('showBattleButtonGuide(onDone){')||
     !cbUi.includes("this.game?.completeFirstAdventureStep?.('duo')")||
     !cbUi.includes("this.game?.completeFirstAdventureStep?.('map')")||
     !cbUi.includes("this.game?.completeFirstAdventureStep?.('workshop')")||
@@ -1318,7 +1320,7 @@ if(!cat.includes('score=Math.max(0,Math.floor(Number(s?.score)||0))')||
    throw Error('First capture must initialize pet tutorial');
  if(tourGame.completeFirstAdventureStep('map')!==false||
     starterTour.step!==0)throw Error('Guide must not skip ahead');
- for(const [step,kind] of ['pet','duo','map','workshop','play'].entries()){
+ for(const [step,kind] of ['pet','battle','duo','workshop','map'].entries()){
    if(tourGame.completeFirstAdventureStep(kind)!==true||
       starterTour.step!==step+1)
      throw Error('Post-capture guide failed: '+kind);

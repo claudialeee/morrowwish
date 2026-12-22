@@ -94,6 +94,31 @@
     framedBreedCache[slot]=frame;
     return frame;
   }
+  // Painted (opaque) rows of the art a cat is actually drawn from. The source paintings
+  // fill their frames differently (the orange kitten stands about 15% shorter than the grey
+  // and cream ones) and breed features add ears, tufts or ruffs, so equal frames never
+  // meant equal cats. Measured once per cat look; unreadable pixels fall back to the frame.
+  const paintedBoxCache=Object.create(null);
+  function paintedBox(key,image,sx,sy,sw,sh){
+    if(paintedBoxCache[key])return paintedBoxCache[key];
+    let box={top:0,bottom:sh,h:sh};
+    try{
+      const W=Math.max(1,Math.round(sw)),H=Math.max(1,Math.round(sh));
+      const scratch=document.createElement('canvas');scratch.width=W;scratch.height=H;
+      const c=scratch.getContext('2d',{willReadFrequently:true});
+      c.drawImage(image,sx,sy,sw,sh,0,0,W,H);
+      const d=c.getImageData(0,0,W,H).data;
+      let top=-1,bottom=-1;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        if(d[(y*W+x)*4+3]>128){if(top<0)top=y;bottom=y;}
+      }
+      if(top>=0&&bottom-top>H*.3)box={top:top*sh/H,bottom:(bottom+1)*sh/H,h:(bottom+1-top)*sh/H};
+    }catch(_){/* keep the whole-frame fallback */}
+    return paintedBoxCache[key]=box;
+  }
+  // Courtyard kittens share one painted height (cat units, feet on the shadow) so
+  // residents of the same garden read as the same size whatever their source art or build.
+  const EVEN_PAINTED_HEIGHT=76,EVEN_FEET_Y=32;
   let gaitLayersBuilt=0;
   // Paint an entire illustrated cat into each complete gait frame. This
   // replaces the earlier cut-and-move paw layers that looked severed.
@@ -305,8 +330,14 @@
     // not the WebP canvas's empty pixels. Uniform scaling preserves the wide
     // cheeks, short paws, planted baseline and all gameplay hitboxes.
     const visualScale=.86;
-    const artW=92*visualScale,artH=105*visualScale;
-    ctx.drawImage(jiafeiSprite,-artW/2,36-artH,artW,artH);
+    let artW=92*visualScale,artH=105*visualScale,artTop=36-artH;
+    if(o.evenSize){
+      // Courtyard: same painted height and planted feet as every other resident.
+      const box=paintedBox('jiafei',jiafeiSprite,0,0,jiafeiSprite.naturalWidth,jiafeiSprite.naturalHeight);
+      const k=EVEN_PAINTED_HEIGHT/box.h;
+      artW=jiafeiSprite.naturalWidth*k;artH=jiafeiSprite.naturalHeight*k;artTop=EVEN_FEET_Y-box.bottom*k;
+    }
+    ctx.drawImage(jiafeiSprite,-artW/2,artTop,artW,artH);
     // VIP Journal charm on Pudding's chest.
     if(o.charm&&window.CBBreedFeatures)window.CBBreedFeatures.charm(ctx,2,10,o.charm.shape,o.charm.color,1.3);
     if(growth?.gem){ctx.font='12px system-ui';ctx.fillStyle=growth.gemColor||'#e8bb68';ctx.fillText('✦',20,-47);}
@@ -385,7 +416,11 @@
     // Preserve its painted proportions instead of squeezing a whole cat into
     // the old, narrow half-cat rectangle. Keep feet planted at +35 and limit
     // the width so mobile garden/battle cats are still compact.
-    const dest=breedLoaded?(()=>{
+    const dest=o.evenSize&&breedLoaded?(()=>{
+      const box=paintedBox('breed:'+(o.species?.id||'tangyuan'),art.image,art.sx,art.sy,art.sw,art.sh);
+      const k=EVEN_PAINTED_HEIGHT/box.h,width=art.sw*k,height=art.sh*k;
+      return [-width/2,EVEN_FEET_Y-box.bottom*k,width,height];
+    })():breedLoaded?(()=>{
       const width=Math.min(81,originalDest[2]*1.22);
       const height=width*(art.sh/art.sw);
       const feetY=originalDest[1]+originalDest[3];

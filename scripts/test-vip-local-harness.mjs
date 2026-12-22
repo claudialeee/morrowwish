@@ -18,6 +18,8 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"mw-vip-harness-"));
 fs.writeFileSync(path.join(dir,"_worker.js"),'import {handleVipRequest} from '+JSON.stringify(pathToFileURL(path.join(repo,"src/vip-access.js")).href)+';\nexport default {fetch:(request,env)=>handleVipRequest(request,env)};\n');
 fs.writeFileSync(path.join(dir,"_routes.json"),JSON.stringify({version:1,include:["/vip/*"],exclude:[]}));
 fs.writeFileSync(path.join(dir,"package.json"),'{"type":"module"}');
+// Starbell's story code ships as .mjs modules; browsers refuse a module script served without a JavaScript MIME type.
+fs.writeFileSync(path.join(dir,"story.mjs"),'export const ok=true;\n');
 const code=randomBytes(18).toString("base64url"),wrong=randomBytes(18).toString("base64url");
 const env={...process.env,MW_VIP_DEV_CODE:code};delete env.VIP_LOCAL_CODE;
 const child=spawn(process.execPath,[path.join(repo,"scripts/local-vip-server.mjs"),dir,String(port)],{env,detached:true,stdio:["ignore","pipe","pipe"]});
@@ -33,8 +35,11 @@ try{
   const status=await (await fetch("http://127.0.0.1:"+port+"/vip/status",{headers:{Cookie:jar},signal:AbortSignal.timeout(10000)})).json();
   assert.deepEqual(status,{authorized:true},"the harness session is authorized");
   assert.equal((await auth(wrong)).status,401,"any other code is refused by the harness");
+  const mod=await fetch("http://127.0.0.1:"+port+"/story.mjs",{signal:AbortSignal.timeout(10000)});
+  assert.equal(mod.status,200,"the harness serves a static .mjs module");
+  assert.match(mod.headers.get("content-type")||"",/^text\/javascript\b/,"a .mjs module is served as text/javascript");
 }finally{
   try{process.kill(-child.pid,"SIGTERM");}catch{}
   fs.rmSync(dir,{recursive:true,force:true});
 }
-console.log("Local VIP harness: a runtime MW_VIP_DEV_CODE unlocks, another code is refused.");
+console.log("Local VIP harness: a runtime MW_VIP_DEV_CODE unlocks, another code is refused, .mjs modules are served as text/javascript.");
