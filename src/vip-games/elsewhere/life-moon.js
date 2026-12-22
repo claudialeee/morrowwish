@@ -15,8 +15,8 @@ const CLUES={
  c2:{t:L("九号套房","Suite 9"),d:L("克兰订了全酒店唯一没有窗的房间，在岩层下面。","Crane booked the only room with no window, deep under the rock."),strong:true,
   say:L("没有窗的九号套房，是你自己挑的。","You chose Suite 9. No window. Under the rock."),
   hit:[["crane",L("我……喜欢睡得黑一点。","I… like a dark room.")],[N,L("他的手指在杯沿上停住了。","His finger stops on the rim of his glass.")]]},
- c3:{t:L("防尘头盔","A dust visor"),d:L("克兰来参加晚宴，行李里却有一顶防尘头盔。","Crane came to a gala and packed a dust visor."),strong:true,
-  say:L("来参加晚宴，你却带了防尘头盔。","You came to a gala with a dust visor."),
+ c3:{t:L("防尘面罩","A dust visor"),d:L("克兰来参加晚宴，行李里却有一副防尘面罩。","Crane came to a gala and packed a dust visor."),strong:true,
+  say:L("来参加晚宴，你却带了防尘面罩。","You came to a gala with a dust visor."),
   // If you charmed him at 16:50 he already told you his cover story, so the visor catches him in a lie (counts double).
   hit:s=>s.f.charm?[["crane",L("我说过了，明天要参观矿区。","As I told you: tomorrow's mine tour.")],["hale",L("明天的行程里没有矿区参观，先生。行程是我排的。","There is no mine tour tomorrow, sir. I wrote the schedule.")],[N,L("他自己编的话，他自己踩了上去。","He has just tripped over his own story.")]]:
    [["crane",L("货运航班的标准装备。谁都带。","Standard kit on cargo flights. Everyone packs one.")],[N,L("可没人带着它去参加晚宴。","Nobody packs one for a gala.")]],lie:s=>!!s.f.charm},
@@ -65,7 +65,8 @@ const CALL={
  A:{c4:{say:L("一整天？小字写着六点才开始维护。早上它一直醒着。","All day? The small print says maintenance started at six. All morning it was awake."),
    hit:s=>[ellaOn(s)?["ella",L("我从天文台网络调出了它的原始数据：早上五点半，它就看见了尘埃流。","I pulled its raw feed from the observatory network. It saw the swarm at 5:30 this morning.")]:
     ["hale",L("我向月球管理局要了贵公司卫星的原始记录，先生，刚发来：早上五点半，它就看见了尘埃流。","I asked the Lunar Authority for your satellite's raw log, sir. It just arrived: it saw the swarm at 5:30 this morning.")],
-    ["hale",L("十分钟后，您登上了五点四十的货运飞船。行李里有一顶防尘头盔。","Ten minutes later you boarded the 5:40 cargo shuttle. With a dust visor in your bag.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
+    has(s,"c3")?["hale",L("十分钟后，您登上了五点四十的货运飞船。行李里有一副防尘面罩。","Ten minutes later you boarded the 5:40 cargo shuttle. With a dust visor in your bag.")]:
+     ["hale",L("十分钟后，您登上了五点四十的货运飞船。码头工的登船记录上写着。","Ten minutes later you boarded the 5:40 cargo shuttle. The dock crew logged it.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
   s1:{say:L("一无所知？05:31，你在自己的平板上回了一句：「压着。不发公告。」","Knew nothing? At 5:31 you answered on your own tablet: “HOLD. NO PUBLIC WARNING.”"),
    hit:[[N,L("你把平板举起来。几位还没走的客人凑了过来。","You hold up the tablet. A few guests who haven't left lean in.")],["hale",L("十分钟后，您登上了五点四十的货运飞船，先生。","Ten minutes later you boarded the 5:40 cargo shuttle, sir.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]}},
  B:{c6:{say:L("附则不管罚款。明知危险而隐瞒，合同作废。","The rider isn't about fines. Hide a known danger and the contract is void."),
@@ -73,7 +74,8 @@ const CALL={
   s1:{say:L("疏忽？05:31，你亲手打了一句：「压着。不发公告。」","Sloppy? At 5:31 you typed it yourself: “HOLD. NO PUBLIC WARNING.”"),
    hit:[[N,L("你把平板举起来。几位还没走的客人凑了过来。","You hold up the tablet. A few guests who haven't left lean in.")],["hale",L("那不叫疏忽，先生。那叫隐瞒。","That isn't sloppy, sir. That's hiding it.")],[N,L("克兰第一次把酒杯放下了。","For the first time, Crane puts his glass down.")]]}},
  C:{c4:{say:L("等确认？六点钟，你把卫星直接切进了「维护」。","Waiting on confirmation? At six you switched your satellite into “maintenance”."),
-   hit:[["hale",L("没人会关掉望远镜来等确认，先生。","Nobody waits for confirmation by switching the telescope off, sir.")],["hale",L("而五点四十，您已经带着防尘头盔上了货运飞船。","And at 5:40 you were on the cargo shuttle with a dust visor.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
+   hit:s=>[["hale",L("没人会关掉卫星来等确认，先生。","Nobody waits for confirmation by switching the satellite off, sir.")],has(s,"c3")?["hale",L("而五点四十，您已经带着防尘面罩上了货运飞船。","And at 5:40 you were on the cargo shuttle with a dust visor.")]:
+    ["hale",L("而五点四十，您已经上了货运飞船。码头工记下了。","And at 5:40 you were on the cargo shuttle. The dock crew logged it.")],[N,L("克兰没有接话。","Crane has nothing to say.")]]},
   c6:{say:L("压着预警，附则就叫它明知危险而隐瞒。合同作废。","Holding a warning is what the rider calls hiding a known danger. The contract is void."),
    hit:[["hale",L("您刚才自己承认了，先生。","You just said so yourself, sir.")],[N,L("克兰第一次把酒杯放下了。","For the first time, Crane puts his glass down.")]]}}};
 const callOf=(s,c)=>CALL[bluffOf(s)]?.[c];
@@ -180,7 +182,7 @@ const SCENES={
    [N,L("你有时间看三样东西。","You have time to look at three things.")]],
   spots:[
    {t:L("今晚的乘客名单","Tonight's passenger list"),clue:"c2",res:s=>[[N,L("四十位客人，八点到。已入住一位：V. 克兰，九号套房——全酒店唯一没有窗的房间，在岩层下面。","Forty guests at eight. One already checked in: V. Crane, Suite 9, the only room with no window, deep in the rock.")]].concat(s.f.charm?[[N,L("「地球我早看够了。」原来不只是一句客气话。","“I've seen enough of Earth.” It wasn't just manners.")]]:[])},
-   {t:L("克兰的硬壳箱","Crane's hard case"),clue:"c3",res:[[N,L("标签写着「晚宴用」。里面是一套西装，和一顶防尘头盔。","The tag says “GALA”. Inside: a suit, and a dust-visor helmet.")]]},
+   {t:L("克兰的硬壳箱","Crane's hard case"),clue:"c3",res:[[N,L("标签写着「晚宴用」。里面是一套西装，和一副防尘面罩。","The tag says “GALA”. Inside: a suit, and a dust-visor helmet.")]]},
    {t:L("码头的玻璃","The dock glass"),clue:"c7",res:[["hale",L("码头工说，下午五点听见像冰雹打铁皮的声音。","The dock crew heard something like hail on a tin roof at five.")],[N,L("玻璃上有几个针尖大的白点。","Pinprick white marks dot the glass.")]]},
    {t:L("自动售货机","The vending machine"),res:[[N,L("月球奶酪味薯片，40 元一包。你买了一包。值。","Moon-cheese crisps, 40 a bag. You buy one. Worth it.")]]}]},
  screen:{place:"lobby",time:clockAt,act:2,kind:"search",looks:3,title:L("大堂屏幕","The lobby screen"),
@@ -306,7 +308,7 @@ SCENES.flicker={place:"ballroom",time:"21:05",act:3,timer:8,timeout:-1,
   {t:L("站上椅子：「我们头顶有五十米岩石，很安全。」","Stand on a chair: “There's fifty metres of rock above us. We're safe.”"),do:s=>{s.f.calm=true},
    res:[[N,L("四十张脸转向你。有人笑了，有人鼓掌。琪琪把镜头对准了你。","Forty faces turn to you. Someone laughs, someone claps. Kiki turns her camera on you.")]]},
   {t:L("跟上克兰","Follow Crane"),do:s=>{s.f.panic=true;s.f.left=true},clue:"c3",
-   res:s=>[[N,L("走廊里，克兰腋下夹着一顶防尘头盔，正往头上戴。看见你，他停住了。","In the corridor Crane has a dust visor under his arm and is pulling it on. He sees you and stops.")],["crane",L("……月球上，小心点总没错。","…One can't be too careful on the Moon.")],
+   res:s=>[[N,L("走廊里，克兰腋下夹着一副防尘面罩，正往脸上戴。看见你，他停住了。","In the corridor Crane has a dust visor under his arm and is pulling it on. He sees you and stops.")],["crane",L("……月球上，小心点总没错。","…One can't be too careful on the Moon.")],
     [N,L("身后的宴会厅里，有人开始尖叫。","Behind you, in the ballroom, someone starts to scream.")]]}],
  res_timeout:s=>{s.f.panic=true;return [[N,L("你还没开口，一位客人就尖叫着冲向门口。琪琪全拍下来了。","Before you can speak, a guest screams and bolts for the door. Kiki films all of it.")]]},
  next:"duel1"};
@@ -335,11 +337,17 @@ function epilogue(s,id){const out=[];
   else if(s.f.below)out.push(L("岩层下，所有人都很安全。可客人们只记得一场没看见风景的晚宴。","Everyone was safe under the rock. But the guests only remember a gala with no view."));
   else if(s.f.dark)out.push(L("客人们记得的，是在黑暗里摸着楼梯往下走。老板一句话也没说。","What the guests remember is feeling their way down the stairs in the dark. The owner never said a word."));
   else if(s.f.venue==="dome")out.push(L("可客人们只记得一场没看见风景的晚宴，跟在衣柜里开派对差不多。","But the guests only remember a gala with no view, like a party in a wardrobe."));
+  else if(s.f.left)out.push(L("点评只给了四颗星：「没有窗的晚宴。灯一灭，老板丢下一屋子客人走了。」","The review gives four stars: “A gala with no windows. When the lights went out, the owner left a room full of guests.”"));
+  else if(s.f.panic)out.push(L("点评只给了四颗星：「没有窗的晚宴。灯一灭，老板愣住了，有位客人尖叫着跑了出去。」","The review gives four stars: “A gala with no windows. When the lights went out, the owner froze and a guest ran screaming.”"));
   else out.push(L("可客人们只记得一场没有窗的晚宴。琪琪在直播里叹了一晚上气。","But the guests only remember a gala with no windows. Kiki sighed on stream all night."));
-  if(ellaOn(s)&&!s.f.override)out.push(L("艾拉：「你没跟窗户较劲。下次，也别跟我较劲。」","Ella: “You didn't fight the windows. Next time, don't fight me either.”"));}
+  if(ellaOn(s)&&!s.f.override)out.push(s.f.left?L("艾拉：「你去追克兰的时候，直播是我一个人撑着的。下次，留下来看星星。」","Ella: “When you ran after Crane, I kept the stream going on my own. Next time, stay for the stars.”"):
+   s.f.hurt?L("艾拉：「你没跟窗户较劲。下次，也别跟我较劲。」","Ella: “You didn't fight the windows. Next time, don't fight me either.”"):
+   L("艾拉：「你没跟窗户较劲。你还问了我。」","Ella: “You didn't fight the windows. And you asked me.”"));}
  if(id==="saved"&&s.f.held)out.push(L("百叶窗撑住了。九点二十，它们自己升起来，客人们到底还是看见了地球。","The shutters held. At 21:20 they lifted by themselves, and the guests got their Earth after all."));
  if(id==="saved"&&s.f.below)out.push(L("你把客人带到了岩层下面。安全，只是今晚没人看见地球。","You took the guests under the rock. Safe, though nobody saw Earth tonight."));
  if(id==="saved"&&s.f.dark)out.push(L("在漆黑的穹顶里，你一句话也没说。是海尔把客人领下了楼。","In the dark dome you said nothing. Hale got the guests down the stairs."));
+ if(id!=="quiet"&&s.f.left)out.push(L("灯灭的时候，你丢下一屋子客人去追克兰。琪琪全拍下来了。","When the lights went out, you left a room full of guests to chase Crane. Kiki filmed all of it."));
+ if(id!=="quiet"&&s.f.panic&&!s.f.left)out.push(L("灯灭的时候，你愣住了，有位客人尖叫着跑了出去。琪琪全拍下来了。","When the lights went out, you froze and a guest ran screaming. Kiki filmed all of it."));
  if(id==="saved"&&s.f.called)out.push(L("你当场戳穿了他一句谎，海尔也听见了。可你动过金钥匙，光这一句谎还不够。","You caught him in a lie, and Hale heard it. But after you'd used the key, one lie wasn't enough."));
  if(id==="saved")out.push(L("没人受伤。第二天早上，克兰在早餐桌对面冲你举杯：「下个月见。」","Nobody was hurt. Next morning Crane raises his coffee across the breakfast room: “See you next month.”"),
   s.f.override?L("他还拿着那份合同，和一张穹顶裂纹的照片。他的律师说那是事故，你的律师说那是有惊无险。法庭见。","He still holds the contract, and a photo of the crack. His lawyers say incident; yours say near miss. See you in court."):L("他还拿着那份合同。","He still holds the contract."));
@@ -361,6 +369,7 @@ function epilogue(s,id){const out=[];
 function postcard(s,id){const P=(zh,en,lz,le)=>({t:L(zh,en),d:L(lz,le)});
  if(id==="five")return s.f.hurt?P("一本装得下银河的相册","A Photo Album Big Enough for the Galaxy","艾拉送你一本相册，第一页是天花板上的流星。","Ella gives you an album. Page one: the shooting stars on the ceiling."):
   P("月球观星台的第一场约会","The First Date in a Lunar Observatory","艾拉约你明天再去观星台。这次没有尘埃，只有星星。","Ella asks you back to the observatory tomorrow. No dust this time, just stars.");
+ if(id==="quiet"&&s.f.stream)return P("月球最不正经的皇家舞会","The Moon's Most Ridiculous Royal Gala",s.f.left?"琪琪的视频里，一半是天花板上的流星，一半是老板钻出门去追人。播放量破了百万。":s.f.panic?"琪琪的视频里，一半是天花板上的流星，一半是灯灭后尖叫着往外跑的客人。播放量破了百万。":"琪琪的视频里，一半是天花板上的流星，一半是你跟克兰在大堂里的那场对质。播放量破了百万。",s.f.left?"Kiki's video is half shooting stars on the ceiling, half the owner slipping out the door after someone. A million views by lunch.":s.f.panic?"Kiki's video is half shooting stars on the ceiling, half a guest running out screaming when the lights died. A million views by lunch.":"Kiki's video is half shooting stars on the ceiling, half your stand-off with Crane in the lobby. A million views by lunch.");
  if(id==="quiet")return s.f.venue!=="dome"?P("月球最不正经的皇家舞会","The Moon's Most Ridiculous Royal Gala","琪琪把没有窗的晚宴剪成了一支搞笑视频，播放量破了百万。","Kiki cuts the windowless gala into a comedy clip. A million views by lunch."):
   s.f.released?P("银河巡回舞会，从月球启航","The Galaxy's Traveling Gala Begins","那道裂纹成了酒店的标志。客人说这是全宇宙最惊险的舞会。","The crack becomes the hotel's logo. Guests call it the most thrilling gala in the galaxy."):
   P("窗户先知道","The Windows Knew First","第二天，你把玛戈的字条裱在穹顶控制台上方，下面添了一行自己的字：「别跟它们较劲。」","Next morning you frame Margot's note above the Dome console, and add a line of your own beneath it: “Don't fight them.”");
@@ -381,10 +390,10 @@ function tease(s){
 const TRUTH=[
  [L("一股彗星尘埃流，九点整扫过酒店。玻璃穹顶会裂，岩层下的宴会厅不会。","A comet-dust swarm crossed the hotel at nine. The glass dome could crack; the ballroom under the rock could not."),"c7"],
  [L("克兰的卫星早上五点半就看见了它，却什么都没发布；六点起又「维护」到十点。所以预报一直是「晴」。","Crane's satellite saw it at 5:30 a.m. and published nothing; from six it was “in maintenance” until ten. So the forecast stayed “clear”."),"c4"],
- [L("五点半，卫星看见尘埃流；五点四十，克兰带着防尘头盔登上了货运飞船。他是最早知道的人。","At 5:30 his satellite saw the swarm; at 5:40 Crane boarded the cargo shuttle with a dust visor in his bag. He was the first to know."),"c3"],
+ [L("五点半，卫星看见尘埃流；五点四十，克兰带着防尘面罩登上了货运飞船。他是最早知道的人。","At 5:30 his satellite saw the swarm; at 5:40 Crane boarded the cargo shuttle with a dust visor in his bag. He was the first to know."),"c3"],
  [L("05:31，克兰回了自己卫星一句：「压着。不发公告。」","At 5:31 Crane answered his own satellite: “HOLD. NO PUBLIC WARNING.”"),"s1"],
  [L("第七条：出一次安全事故，酒店就归他。他需要客人坐在打开的玻璃下面。","Clause 7: one safety incident and the hotel was his. He needed guests under open glass."),"c6"],
- [L("所以他订了唯一没有窗的房间，还带了防尘头盔。","So he booked the only room with no window, and packed a dust visor."),"c2"],
+ [L("所以他订了唯一没有窗的房间，还带了防尘面罩。","So he booked the only room with no window, and packed a dust visor."),"c2"],
  [L("下午五点，第一批尘埃落下，玛戈的传感器关上了百叶窗；尘埃过去，窗又自己打开。那不是破坏，是酒店在保护你。九点，主流到了。","At five the first dust fell and Margot's sensors shut the windows; when it passed, they opened again. Not sabotage: the hotel protecting you. At nine the main swarm arrived."),"c8"],
  [L("克兰说是艾拉干的，劝你用金钥匙打开它们。艾拉一直看着那团尘埃，只是没人问她。","Crane blamed Ella and urged you to use the golden key. Ella had been watching the dust all along; nobody asked her."),"c5"],
  [L("玛戈凌晨三点就猜到了克兰会做什么：让新主人自己用钥匙解除安全锁，出了事，责任在你。","At 3 a.m. Margot guessed Crane's play: get the new owner to unlock the safety with the key, so whatever happened would be your doing."),"c1"],

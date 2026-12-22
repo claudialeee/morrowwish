@@ -121,6 +121,17 @@ s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 0, 'timeout', 'c4','c6']);
 if(!s.f.dark||!said(/never said a word|you said nothing/))fail('freezing in the dark Dome needs its own review line: '+s.ending);
 s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 0, 'key', 1, 'c4','c6','c2']);
 if(!s.f.override||!s.f.late||!said(/Nothing covers the glass now/)||!said(/two minutes of Earth/)||!said(/He did, and you took it/)||said(/for an hour/)||LIFE.scenes.crack.time(s)!=='21:02')fail('turning the key at 21:00 must lead to the crack, route-true: '+s.ending);
+// Nits: the visor is named only once found; the satellite is a satellite; zh visor is a mask.
+{const src=fs.readFileSync(dir+'life-moon.js','utf8');
+ if(/telescope off|关掉望远镜/.test(src)||/头盔/.test(src))fail('satellite wording and 防尘面罩 in both languages');}
+s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 2, 0, 'c6','c4']);
+if(s.clues.includes('c3')||said(/dust visor in your bag|with a dust visor\./))fail('Hale must not name a visor nobody found');
+if(!said(/The dock crew logged it/))fail('without the visor, Hale cites the dock crew');
+// The 21:05 blackout: freezing and following Crane each get their own line on every ending they reach.
+s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 'timeout', 'timeout','timeout','drop']);
+if(s.ending!=='saved'||!said(/you froze and a guest ran screaming/)||said(/left a room full of guests/))fail('a blackout timeout needs its own review line on a saved night: '+s.ending);
+s=tour([1, 1, 'dock',0,1,'leave', 'screen',1,2,'leave', 2, 1, 'c2','c4']);
+{const pc=JSON.stringify(LIFE.postcard(s,s.ending));if(s.ending!=='quiet'||!said(/Next time, stay for the stars/)||said(/don't fight me either/)||/windowless/.test(pc)||!/the owner slipping out the door/.test(pc))fail('follow-Crane postcard and Ella line must fit that route: '+s.ending+' '+pc)}
 // Round 3 escalates: shorter clock, threat, and a way to back down.
 if(LIFE.scenes.duel3.timer>=LIFE.scenes.duel1.timer)fail('round 3 must be faster than round 1');
 s=tour([1, 1, 'dock',3,'leave', 'screen',3,'leave', 2, 0, 'timeout','timeout','drop']);
