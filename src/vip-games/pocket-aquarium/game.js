@@ -1,5 +1,5 @@
 /* Pocket Aquarium (VIP): a twelve-day keeper's journey, Open Tank and Daily Tide.
-   All drawing is the public trial's own paintFish()/draw(), copied unchanged (Grow & Show adds a tail and a food-colour rim tying each bubble to its fish); only play, layout and behaviour differ. */
+   All drawing is the public trial's own paintFish()/draw(), copied unchanged; only play, layout and behaviour differ. */
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -337,7 +337,7 @@ function paintFish(f){const x=f.x,y=f.y,s=f.size,dir=f.vx<0?-1:1,cols=[['#ffcb8f
 ctx.fillStyle=cols[1];ctx.beginPath();ctx.moveTo(-s*.65,0);ctx.lineTo(-s*1.4,-s*.57*(1+Math.sin(f.blink)*.14));ctx.lineTo(-s*1.4,s*.57);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-s*.18,-s*.47);ctx.lineTo(0,-s*.78);ctx.lineTo(s*.28,-s*.46);ctx.fill();
 const g=ctx.createLinearGradient(0,-s*.55,0,s*.55);g.addColorStop(0,cols[0]);g.addColorStop(1,cols[1]);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,s*.9,s*.52,0,0,Math.PI*2);ctx.fill();
 ctx.fillStyle='#fff8';ctx.beginPath();ctx.ellipse(s*.12,s*.22,s*.52,s*.15,0,0,Math.PI);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s*.48,-s*.12,s*.15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#285357';ctx.beginPath();ctx.arc(s*.53,-s*.12,s*.07,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#915b5b';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(s*.76,s*.15,s*.055,0,Math.PI);ctx.stroke();if(f.eatFlash>0){ctx.strokeStyle='#ffffffbb';ctx.lineWidth=3;ctx.beginPath();ctx.arc(s*.87,0,s*.24,0,Math.PI*2);ctx.stroke();}ctx.restore();
-if(f.wait<=0){const by=y-s-18;ctx.shadowBlur=8;ctx.shadowColor=palette[f.type];ctx.fillStyle='#073b45cd';ctx.beginPath();ctx.roundRect(x-19,by-14,38,28,13);ctx.fill();ctx.shadowBlur=0;if(run&&run.mode==='grow'){ctx.beginPath();ctx.moveTo(x-6,by+13);ctx.lineTo(x+6,by+13);ctx.lineTo(x+dir*s*.25,y-s*.42);ctx.closePath();ctx.fill();ctx.strokeStyle=palette[f.type];ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x-19,by-14,38,28,13);ctx.stroke();}ctx.fillStyle=palette[f.type];ctx.beginPath();ctx.arc(x,by,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-2.5,by-2,2.5,0,Math.PI*2);ctx.fill();}}
+if(f.wait<=0){const by=y-s-18;ctx.shadowBlur=8;ctx.shadowColor=palette[f.type];ctx.fillStyle='#073b45cd';ctx.beginPath();ctx.roundRect(x-19,by-14,38,28,13);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=palette[f.type];ctx.beginPath();ctx.arc(x,by,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-2.5,by-2,2.5,0,Math.PI*2);ctx.fill();}}
 function draw(){const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#238d8b');grad.addColorStop(.65,'#0c6670');grad.addColorStop(1,'#104e5a');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
 for(let i=0;i<7;i++){const x=W*(i+.1)/6+Math.sin(elapsed*.25+i)*17;ctx.fillStyle='#e4fff00a';ctx.beginPath();ctx.moveTo(x-20,0);ctx.lineTo(x+22,0);ctx.lineTo(x+100,H);ctx.lineTo(x-20,H);ctx.closePath();ctx.fill();}
 ctx.fillStyle='#c9ba89';ctx.beginPath();ctx.moveTo(0,H-30);for(let x=0;x<=W+14;x+=13)ctx.lineTo(x,H-31+Math.sin(x*.03)*4);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
