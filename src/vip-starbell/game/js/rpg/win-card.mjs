@@ -60,11 +60,12 @@ export function planCard(S,b,before){
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
   talent:points(S)>0&&!first?offers(S).slice(0,2).map(t=>t.id):[], // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
-goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="hit"?LUNGE_HIT(b._vipLungeLoss|0,b._vipLungePct|0):null};}
+goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="hit"?LUNGE_HIT(b._vipLungeLoss|0,b._vipLungePct|0):null,jmark:first&&b?.regionalCombat?.lunge?JMARK(b.regionalCombat.lunge.dodges|0):null};}
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
 export const PULL=Object.freeze({first:["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗","Skye is hurt · the square's wild cats took Gran's tassel"],
  /* rule J4: the first result card says what gets harder next (true in the first wild fight: a lunge hit costs 15 Ultimate) */hint:["下一场：野猫会反击，被扑中会掉必杀","Next: wild cats hit back, and a hit costs Ultimate"],
  w2:n=>n>0?["铃穗还差 1 根 · 下一场：码头的野猫 · 🔒 回忆还差 "+n+" 铃音","1 tassel cord to go · next: the dock's wild cat · 🔒 memory: "+n+" more Chimes"]:["铃穗还差 1 根 · 下一场：码头的野猫 · 回忆可以听了","1 tassel cord to go · next: the dock's wild cat · a memory is ready to hear"]});
+/* rule J + REFERENCES 22:24Z: one skill comment on the first card, next to the J2 mark */export const JMARK=d=>d>=3?["闪开 "+d+"/4：干净！+1 铃音","Dodged "+d+"/4: clean! +1 Chime"]:["闪开 "+d+"/4 · 闪开 3 次得 +1 铃音","Dodged "+d+"/4 · dodge 3 for +1 Chime"];
 /* starbell-9c fix 5: fight 1 has no Ultimate; the dodge stuns the guardian */export const LUNGE_DODGE=Object.freeze(["你躲开了它的猛扑：它晕住了 3 秒，你趁机打赢","You dodged the lunge: it was stunned for 3 s and you won"]);
 // director 12:50Z: the hit's cost is stated with its number.
 export const LUNGE_HIT=(n,pct)=>["被猛扑击中：−"+n+" 血（−"+pct+"%）。下次它发光时先闪避，它就会晕住","The lunge hit you: −"+n+" HP (−"+pct+"%). Dodge when it glows next time and it will be stunned"];
@@ -128,7 +129,7 @@ export function showWinCard(doc,card,onDone){
   box.append(el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
   if(g.gains?.length)(zh()?box:more).append(el(doc,"div","rc-small rc-gains",g.gains.map(tr).join(" · ")));/* starbell-7b (director fix 7): the en card is shorter; stat gains fold into Details */
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
-  if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));if(card.lunge)box.append(el(doc,"div","rc-line rc-lunge",tr(card.lunge)));/* review r7 #2: what you just did stays on the face */
+  if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));if(card.lunge)box.append(el(doc,"div","rc-line rc-lunge",tr(card.lunge)));if(card.jmark)box.append(el(doc,"div","rc-line rc-jmark",tr(card.jmark)));/* review r7 #2: what you just did stays on the face */
   if(card.waiting)(zh()?box:more).append(el(doc,"div","rc-small",tr(WAITING)));/* review 7b r3 #1: zh keeps the earned point on the face (director 09:42Z); only en folds it *//* starbell-7 #7: the waiting point folds under Details (shorter card) */
   more.append(el(doc,"div","rc-small",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
   if(card.unlock)more.append(el(doc,"div","rc-small rc-unlock",tr(["下一个解锁：","Next unlock: "])+tr(card.unlock)));

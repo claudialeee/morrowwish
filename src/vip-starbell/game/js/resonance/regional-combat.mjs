@@ -336,7 +336,7 @@ function install(){
   const early=x.decoy?Math.min(DECOY_EARLY,echoWindow(b,false)):echoWindow(b,false);
   if(delta>=-early&&delta<=echoWindow(b)){const perfect=Math.abs(delta)<=PERFECT*(s.assist?2:1);if(perfect&&s.stolen)stolenNote(b,-1);if(x.decoy)window.StarbellBellTones?.onDecoySkip?.(b,r);echoHit(b,r,perfect);return;}
   if(x.decoy&&delta<-early&&delta>-Infinity&&mockPhase(b)>=2)stolenNote(b,1);
-  s.chain=0;s.misses++;echoFlash(b,delta<0?"early":delta>echoWindow(b)?"late":"miss");chime("c5",{rate:.71,volume:.45,cracked:true});
+  s.chain=0;s.misses++;const grade=delta<0?"early":delta>echoWindow(b)?"late":"miss";echoFlash(b,grade);chime("c5",{rate:grade==="early"?.84:grade==="late"?.6:.71,volume:.45,cracked:true});
   if(!s.assist&&s.misses>=2){s.assist=true;}
   if(!s.safetyUsed&&r.supportAvailable&&!r.supportUsed){s.safetyUsed=true;if(useSupport(b,["回响失准，伙伴替你挡下了！","Missed! Your allies blocked it."])){/* starbell-9c (scorer F 9b en, rule H2): the shields after a miss are the allies' one-time cover, said on the cats themselves */const me=b.me?.();if(me)b.vfx.text(me.x,me.y-92,tr(["没答上 · 伙伴替你解围了这一次","Missed · allies covered you, once"])/* review r2 #5: the cover differs by region kit */,"#ffe2a6",15);return;}}
   notice(b,...(s.assist&&s.misses===2?["没答上！下次时机放宽一点，快躲开！","Missed! Timing eased. Dodge!"]:["回响失准！快闪避。","Echo missed! Dodge now!"]));paintHud(b);
@@ -348,7 +348,7 @@ function install(){
   r.cast=null;r.next=(r.balance?.period??r.kit.period)*(master&&e?.element==="dark"?.82:1);
   if(r.balance)r.recoveryUntil=b.t+3.2;
   b.gainUlt(10+bellTalents.echoUlt(b));applyRegionalKeepsake(b,window.State.S,"evade");bellTalents.onEcho(b,r,perfect,e);window.StarbellBellTones?.onEcho?.(b,r,perfect,e);
-  chime("e5",{rate:echoPitch[r.region]||1});
+  chime("e5",{rate:(echoPitch[r.region]||1)*(perfect?1.12:1)});
   for(const f of living(b))b.vfx.ring(f.x,f.y,{r0:14,vr:200,life:.6,color:"#f3dc9a",width:4});
   if(e)b.vfx.ring(e.x,e.y,{r0:20,vr:260,life:.7,color:"#f3dc9a",width:perfect?7:5});
   echoFlash(b,perfect?"perfect":"hit");
@@ -369,7 +369,7 @@ function install(){
   if(!ui||b.done||!b._echoTipOn||!(state==="armed"||state==="now")){t?.remove();return;}
   if(!t){t=document.createElement("div");t.id="sb-echo-tip";t.setAttribute("role","status");ui.append(t);}t.dataset.state=state;t.textContent=tr(ECHO_TIP[state]);}
  const ECHO_TELL=["星铃：守卫铃响第一声时显示「听铃」，变成「回响！」时点它回应","Starbell: the guardian's first chime shows Listen; tap it when it turns to Ring!"];
- const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],decoy:["假铃","Fake"],spent:["星铃","Starbell"],hit:["回响","Echo"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["太晚","Too late"]};
+ const echoCopy={idle:["星铃","Starbell"],armed:["听铃","Listen"],now:["回响！","Ring!"],teach:["回响！","Ring back!"],cracked:["裂铃","Cracked"],decoy:["假铃","Fake"],spent:["星铃","Starbell"],hit:["准","On beat"],perfect:["完美","Perfect"],miss:["失准","Missed"],early:["太早","Too early"],late:["晚了","Late"]/* REFERENCES 22:24Z: each ring graded with a word and its own sound */};
  function mountEcho(b){
   document.getElementById("cb-echo-bell")?.remove();document.getElementById("sb-echo-tip")?.remove();/* review r1 #3 */document.getElementById("sb-j-mark")?.remove();document.getElementById("sb-j-lock")?.remove();const host=document.getElementById("battle-ui"),r=b.regionalCombat;if(!host||!r)return;
   if(r.hazardEnabled===false&&!b.postgameRuins)return;
