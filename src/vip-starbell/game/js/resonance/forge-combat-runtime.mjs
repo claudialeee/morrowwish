@@ -15,7 +15,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function bossSpecies(){
   const base=window.GameData?.speciesById?.("jinwu");
   if(!base)throw new Error("The canonical jinwu base species is missing");
-  return {...base,name:"熔炉守卫",desc:"赤炉环城的古老机械守卫。",visualKind:"forge-guardian"};
+  return {...base,name:"剪影兽",desc:"千灯城的古老机械守卫。",visualKind:"forge-guardian"};
 }
 function aliveTarget(b,e){
   return (b.team||[]).filter(f=>f.alive).sort((a,c)=>dist(a,e)-dist(c,e))[0]||null;
@@ -245,8 +245,8 @@ function renderHud(game,b){
   const s=b.forgeState,en=window.MorrowwishI18n?.get?.()!=="zh",e=b.enemies?.find(x=>x.visualKind==="forge-guardian");
   syncCinematicHud(p,b);
   const set=(sel,value)=>{const n=p.querySelector(sel);if(n&&n.textContent!==value)n.textContent=value;};
-  set("[data-forge-title]",en?"EMBERFORGE · E-03":"赤炉环城 · E-03");
-  const enemyLabel=document.getElementById("wild-name"),boss=(b.enemies||[]).find(e=>e.isBoss),lv=boss?.level?(en?"Lv.":"等级 ")+boss.level+" · ":"",enemyText=lv+(en?"FURNACE GUARDIAN":"熔炉机械守卫");if(enemyLabel&&enemyLabel.textContent!==enemyText)enemyLabel.textContent=enemyText;
+  set("[data-forge-title]",en?"LANTERN CITY · E-03":"千灯城 · E-03");
+  const enemyLabel=document.getElementById("wild-name"),boss=(b.enemies||[]).find(e=>e.isBoss),lv=boss?.level?(en?"Lv.":"等级 ")+boss.level+" · ":"",enemyText=lv+(en?"SHADOW BEAST":"剪影兽");if(enemyLabel&&enemyLabel.textContent!==enemyText)enemyLabel.textContent=enemyText;
   set("[data-forge-phase]",en?["I · HEAT TEST","II · OVERDRIVE","III · CRITICAL"][s.phase]:["一 · 热压测试","二 · 超载","三 · 临界"][s.phase]);
   set("[data-forge-objective]",en?"Vent the core, then strike while exposed.":"先泄压，再攻击暴露的炉心。");
   set("[data-forge-heat-label]",en?"CORE HEAT":"炉心温度");
@@ -268,7 +268,7 @@ function showResult(game,b,outcome,returnToMap){
   const desc=win?(en?"The guardian is quiet. The forge can be examined safely.":"机械守卫停止运转，炉心已经稳定。"):
     retreat?(en?"The team withdrew safely. The encounter can be attempted again.":"队伍已安全撤离，可以重新挑战。"):
     (en?"Recover, adjust your lineup, and try again.":"先恢复状态、调整队伍，再尝试挑战。");
-  overlay.innerHTML='<div class="cb-forge-result-card"><div class="cb-forge-result-kicker">EMBERFORGE · E-03</div><h2></h2><p></p><div class="cb-forge-rewards" hidden></div><div class="cb-forge-result-actions"><button type="button" data-forge-return></button><button type="button" data-forge-retry></button></div></div>';
+  overlay.innerHTML='<div class="cb-forge-result-card"><div class="cb-forge-result-kicker">LANTERN CITY · E-03</div><h2></h2><p></p><div class="cb-forge-rewards" hidden></div><div class="cb-forge-result-actions"><button type="button" data-forge-return></button><button type="button" data-forge-retry></button></div></div>';
   const titleNode=overlay.querySelector("h2"),descNode=overlay.querySelector("p");
   titleNode.textContent=title;descNode.textContent=desc;
   titleNode.dataset.forgeZh=win?"熔炉试验完成":retreat?"已撤退":"队伍需要休整";
@@ -359,7 +359,7 @@ GP.startBattle=function(team,wildSpecies,opts={}){
   b._analyticsRegion="forge";b.captureReady=false;
   const teamHp=(b.team||[]).reduce((n,f)=>n+(f.maxhp||0),0);
   enemy.sp=wildSpecies;enemy.visualKind="forge-guardian";enemy.isBoss=true;enemy.element="fire";
-  enemy.role="elite";enemy.r=30;enemy.combatName=["熔炉守卫","Furnace guardian"];enemy.speed=65;enemy.dmg=Math.max(13,enemy.dmg*(b.team.length===1?1.12:1.30));
+  enemy.role="elite";enemy.r=30;enemy.combatName=["剪影兽","Shadow beast"];enemy.speed=65;enemy.dmg=Math.max(13,enemy.dmg*(b.team.length===1?1.12:1.30));
   enemy.maxhp=Math.max(420,Math.round(teamHp*2.15));enemy.hp=enemy.maxhp;
   enemy.poiseMax=Math.round(enemy.maxhp*.72);enemy.poise=enemy.poiseMax;
   enemy.forgeState=b.forgeState;enemy.forgeHazards=[];enemy.forgeCast=null;
@@ -374,7 +374,7 @@ GP.startBattle=function(team,wildSpecies,opts={}){
     window.MorrowwishAudio?.effect?.("discover");renderHud(this,b);return true;
   };
   const label=document.getElementById("wild-name");
-  if(label)label.textContent=tr("赤炉环城 · 熔炉机械守卫","EMBERFORGE · FURNACE GUARDIAN");
+  if(label)label.textContent=tr("千灯城 · 剪影兽","LANTERN CITY · SHADOW BEAST");
   mountHud(this,b);this.updateBattleUI?.();if(this.battleHelpOpen)this.renderBattleHelp?.();return result;
 };
 const originalBattleUI=GP.updateBattleUI;
@@ -414,7 +414,7 @@ window.CatBondForgeCombat={
     if(!this.canLaunch(game,{}))return false;
     const team=window.UI.getPreferredBattleTeam();if(!team.length)return false;
     const root=window.State.S;window.CatBondResonance.close?.();
-    window.UI.openBattleModePrompt(team,bossSpecies(),{origin:"map",storyTitle:["熔炉机械守卫","Furnace guardian"],onStart:fighters=>{if(root!==window.State.S)return;try{this.launch(game,{team:fighters,slot:root,returnToWorld:()=>window.WorldMap?.resumeRegion?.(false)});}catch(error){toast(game,"战斗入口已失效。","Encounter is no longer available.");console.error(error);}}});return true;
+    window.UI.openBattleModePrompt(team,bossSpecies(),{origin:"map",storyTitle:["剪影兽","Shadow beast"],onStart:fighters=>{if(root!==window.State.S)return;try{this.launch(game,{team:fighters,slot:root,returnToWorld:()=>window.WorldMap?.resumeRegion?.(false)});}catch(error){toast(game,"战斗入口已失效。","Encounter is no longer available.");console.error(error);}}});return true;
   },
   drawBackground,drawEnemy,drawBossEffects
 };

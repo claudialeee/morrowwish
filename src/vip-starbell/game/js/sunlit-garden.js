@@ -32,21 +32,45 @@
   }
   function crossGardenExit(){if(!gardenExit())return false;return game.openWorldMap('harbor')===true;}
   function walkGardenExit(){const p=gardenExit();if(!p)return false;return game.yardWalkTo(p.x,p.y,crossGardenExit);}
-  // VIP: quest buttons ring a Starbell trail instead of walking; the player walks and taps the gate or the cat.
+  // VIP: quest buttons ring the Starbell trail and walk the cat there, then act: through the gate to Windchime Town, or talk.
+  // A manual walk and a tap on the gate or the cat still work; beside the target the press acts at once.
   let gardenCompass=null;
-  function ringGardenCompass(x,y,message){gardenCompass={to:[x,y],started:performance.now(),owner:state()};window.MorrowwishAudio?.note?.(392,.24,.12);game.toast?.(message);return true;}
+  function ringGardenCompass(x,y,message){gardenCompass={to:[x,y],started:performance.now(),owner:state()};window.MorrowwishAudio?.note?.(392,.24,.12);if(message)game.toast?.(message);return true;}
   function paintGardenCompass(ctx,width,height){const c=gardenCompass,cat=game?.yardPlayer?.(),paint=window.VipStarbellCompassPaint;if(!c)return;if(c.owner!==state()||!cat||!paint||!paint(ctx,[cat.x/width,cat.y/height],[c.to[0]/width,c.to[1]/height],width,height,(performance.now()-c.started)/1000,1.2))gardenCompass=null;}
-  function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;return ringGardenCompass(p.x,p.y,{zh:'星铃指向花园出口。点地面走过去，再点「→ 风铃镇」。',en:'The Starbell points to the garden gate. Walk there, then tap "→ Windchime Town".'});}
-  function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(!hit||!game.yardExploreEnabled?.()||game.yardNear?.(hit.x,hit.groundY,.12)||window.CatBondResonance?.view?.()?.ending)return approachHomeNpc(id);return ringGardenCompass(hit.x,hit.groundY,{zh:'星铃指出了方向。点地面走过去，再点它对话。',en:'The Starbell points the way. Walk over, then tap them to talk.'});}
+  // The quest tap walks to the gate and crosses; if the cat cannot walk right now it goes straight through.
+  function pointGardenExit(){const p=gardenExit();if(!p)return false;if(tryWalkExit())return true;ringGardenCompass(p.x,p.y);if(game.worldDialogueOpen?.())return false;if(!walkGardenExit())return crossGardenExit();const owner=state();setTimeout(()=>{if(owner===state()&&game.scene==='yard'&&game._yardArrival?.callback===crossGardenExit&&!game.worldDialogueOpen?.()){game._yardArrival=null;crossGardenExit();}},GATE_WALK_MS);return true;}
+  // A long quest walk to the gate is cut short: after this the cat goes straight through.
+  const GATE_WALK_MS=2200;
+  function pointHomeNpc(id){const hit=lastNpcHits.find(n=>n.id===id);if(hit&&!game.worldDialogueOpen?.())ringGardenCompass(hit.x,hit.groundY);if(approachHomeNpc(id))return true;
+    // The cat is busy (resting, a garden task) and cannot walk: talk from here instead of only pointing.
+    if(!active||game?.scene!=='yard'||state()!==visitedState||game.worldDialogueOpen?.()||document.querySelector('.sg-discovery-choice')||!narrativeAdapter?.getHomeNpcs?.().some(n=>n.id===id))return false;narrativeAdapter.interactHomeNpc(id);return true;}
   function tryWalkExit(){const p=gardenExit(),cat=game?.yardPlayer?.();return !!(p&&cat&&Math.hypot(cat.x-p.x,cat.y-p.y)<12&&crossGardenExit());}
+  // When the camera follows the cat on a phone, the gate can be past the screen edge. The marker then
+  // waits at that edge with an arrow toward the gate (text only), clear of the quest bar and menus, and a
+  // tap still walks the cat to the gate. On-screen placement is unchanged.
+  let exitOffscreen=false;
+  const exitReserved='#map-menu,#cb-system-toggle,#cb-header-actions,#yard-actions,#tabbar,#yard-cat-switch';
   function syncGardenExit(ctx,width,height){
     if(!exitMarker)return;
-    const p=gardenExit();exitMarker.hidden=true;if(!p)return;
+    const p=gardenExit();exitMarker.hidden=true;exitOffscreen=false;if(!p)return;
     const a=game.yardViewportRect?.()||ctx.canvas.getBoundingClientRect(),r=root.getBoundingClientRect();
     const x=a.left-r.left+p.x/width*a.width,y=a.top-r.top+p.y/height*a.height;
-    if(x<0||x>r.width||y<0||y>r.height)return;
-    exitMarker.textContent=isEnglish()?'→ Windchime Town':'→ 风铃镇';exitMarker.hidden=false;
-    const half=exitMarker.offsetWidth/2+6;exitMarker.style.left=Math.max(half,Math.min(r.width-half,x))+'px';exitMarker.style.top=Math.max(exitMarker.offsetHeight+4,y)+'px';
+    const off=x<0||x>r.width||y<0||y>r.height,en=isEnglish();
+    let arrow='→';
+    if(off){const dx=x-Math.max(0,Math.min(r.width,x)),dy=y-Math.max(0,Math.min(r.height,y));arrow=Math.abs(dx)>=Math.abs(dy)?(dx<0?'←':'→'):(dy<0?'↑':'↓');}
+    exitMarker.textContent=arrow+(en?' Windchime Town':' 风铃镇');exitMarker.hidden=false;exitOffscreen=off;
+    exitMarker.classList.toggle('sg-chapter-exit-edge',off);exitMarker.setAttribute('aria-label',en?'Walk to Windchime Town':'走去风铃镇');
+    const w=exitMarker.offsetWidth,h=exitMarker.offsetHeight,half=w/2+6,left=Math.max(half,Math.min(r.width-half,x));
+    let bottom=Math.max(h+4,y);
+    if(off){
+      bottom=Math.min(r.height-4,bottom);
+      const boxes=[guide,...document.querySelectorAll(exitReserved)].filter(el=>el&&!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none').map(el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>({left:b.left-r.left-4,right:b.right-r.left+4,top:b.top-r.top-4,bottom:b.bottom-r.top+4}));
+      for(let i=0;i<boxes.length*2;i++){
+        const hit=boxes.find(b=>left-w/2<b.right&&left+w/2>b.left&&bottom-h<b.bottom&&bottom>b.top);if(!hit)break;
+        bottom=hit.bottom+h<=r.height-4&&(hit.top<r.height/2||hit.top-h<4)?hit.bottom+h:hit.top;
+      }
+    }
+    exitMarker.style.left=left+'px';exitMarker.style.top=bottom+'px';
   }
   let guestPage=0,guestRosterKey='';
   // Keep the fixed resident and at most one visitor on narrow screens, two on wide screens.
@@ -164,7 +188,8 @@
       ['野猫挑战与收集','Wild cats & collecting','右上角菜单 → 花园活动 → 寻找野猫；在后续地区点击地图上的野猫，或菜单 → 任务与探索 → 探索与支线列表。战胜野猫可邀请它加入。','Top-right Menu → Garden activities → Find wild cats. In later regions, tap wild cats on the map or use Menu → Quests and exploration → Exploration & side quest list. Win to recruit them.','wild'],
       ['养成与技能','Training & skills','右上角菜单 → 星月之书 → 猫咪，选择伙伴查看养成及技能；在花园活动中也可喂食、逗猫。','Menu → Resonance Book → Cats: choose a companion for training and skills. Garden activities also offers feeding and play.','cats'],
       ['编队与合击','Party & duo moves','星月之书 → 队伍／双猫羁绊；调整出战伙伴和双猫组合。','Resonance Book → Party / Duo Bonds: select fighters and duo partners.','party'],
-      ['图鉴、道具和家园','Catdex, items & home','星月之书 → 图鉴／背包／工坊；菜单 → 花园活动 → 家园布置。','Resonance Book → Catdex / Inventory / Workshop; Menu → Garden activities → Garden design.','dex']
+      ['图鉴、道具和家园','Catdex, items & home','星月之书 → 图鉴／背包／工坊；菜单 → 花园活动 → 家园布置。','Resonance Book → Catdex / Inventory / Workshop; Menu → Garden activities → Garden design.','dex'],
+      ['铃谱','Bell Score','星月之书 → 铃谱：用铃音换旧日回声和铃纹点，也能在这里重排铃纹。','Resonance Book → Bell Score: spend chimes on Echoes of Before and extra talent points, or reset your talents.','bellscore']
     ];
     const search=document.createElement('button');search.type='button';search.dataset.gardenWildGuide='true';search.textContent=en?'Find a wild cat now':'现在寻找野猫';search.onclick=()=>{if(active&&state()===visitedState&&game.scene==='yard'&&!game.worldDialogueOpen?.()){const yard=game.yard;if(!yard?.bushes?.length)return;if(!yard.hide)yard.startHideAndSeek();const spot=yard.hide?.spot;if(spot&&ringGardenCompass(spot.x,spot.y,{zh:'星铃指向一丛灌木。走过去，点灌木找出野猫。',en:'The Starbell points to a bush. Walk over and tap it to find the wild cat.'}))help.open=false;}};
     for(const [zh,enTitle,zhCopy,enCopy,tab] of entries){const section=document.createElement('section'),title=document.createElement('strong'),copy=document.createElement('p');title.textContent=en?enTitle:zh;copy.textContent=en?enCopy:zhCopy;section.append(title,copy);if(tab==='wild'){section.append(search);}else if(tab){const button=document.createElement('button');button.type='button';button.dataset.guideBook=tab;button.textContent=en?'Open '+enTitle:'打开'+zh;button.onclick=()=>{if(active&&state()===visitedState&&window.ResonanceBook?.open?.(tab))help.open=false;};section.append(button);}help.append(section);}

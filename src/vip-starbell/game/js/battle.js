@@ -222,7 +222,7 @@ class CaptureBattle {
     this.vfx = new VFX();                // juicy skill effects
     this.t = 0;
     this.done = false; this.result = null;
-    // DEBUG COMBAT LOG — opt-in per fight via the debug button (shown only when ?debug=1 is in the URL,
+    // DEBUG COMBAT LOG — opt-in per fight via the 🐛 button (shown only when ?debug=1 is in the URL,
     // so live players never see it). Recording is OFF by default EACH battle; the button toggles it,
     // so you only capture the fights you care about (not every fight). When on, every resolved hit is
     // logged with its damage-factor breakdown and dumped/stashed at battle end for export.
@@ -285,24 +285,24 @@ class CaptureBattle {
     // Each step: {key, zh, en, done(battle)} — advances when done() is true.
     const steps = [
       { key: 'move', hl: null,
-        zh: touch ? '欢迎！先在左半边滑动，让猫咪走两步' : '欢迎！按 W A S D 移动你的猫咪',
-        en: touch ? 'Welcome! Slide on the left side to move your cat' : 'Welcome! Press W A S D to move your cat',
+        zh: touch ? '👋 欢迎！先在左半边滑动，让猫咪走两步' : '👋 欢迎！按 W A S D 移动你的猫咪',
+        en: touch ? '👋 Welcome! Slide on the left side to move your cat' : '👋 Welcome! Press W A S D to move your cat',
         done: b => b._coachMoved },
       { key: 'attack', hl: 'mv-basic',
-        zh: touch ? '很好！现在按住右半边攻击野猫' : '很好！按住鼠标左键（或 J）攻击野猫',
+        zh: touch ? '👍 很好！现在按住右半边攻击野猫' : '👍 很好！按住鼠标左键（或 J）攻击野猫',
         en: touch ? 'Nice! Now hold the right side to attack the wild cat' : 'Nice! Hold left-click (or J) to attack the wild cat',
         done: b => b._coachAttacked >= 6 },
       { key: 'skill', hl: 'mv-q',
-        zh: '试试技能：点一下「技能一」(Q)',
-        en: 'Try a skill: tap "Skill 1" (Q)',
+        zh: '✨ 试试技能：点一下「技能一」(Q)',
+        en: '✨ Try a skill: tap "Skill 1" (Q)',
         done: b => b._coachUsedSkill },
       { key: 'dodge', hl: 'mv-dodge',
-        zh: touch ? '危险时点「闪避」躲开攻击（短暂无敌）' : '按空格键「闪避」躲开攻击（短暂无敌）',
-        en: touch ? 'Tap "Dodge" to avoid hits (brief invincibility)' : 'Press Space to "Dodge" hits (brief invincibility)',
+        zh: touch ? '🌀 危险时点「闪避」躲开攻击（短暂无敌）' : '🌀 按空格键「闪避」躲开攻击（短暂无敌）',
+        en: touch ? '🌀 Tap "Dodge" to avoid hits (brief invincibility)' : '🌀 Press Space to "Dodge" hits (brief invincibility)',
         done: b => b._coachDodged },
       { key: 'finish', hl: null,
-        zh: '就是这样！打空野猫的斗志就能收服它。加油！',
-        en: 'That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
+        zh: '🎉 就是这样！打空野猫的斗志就能收服它。加油！',
+        en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
     if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[3]];selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:'用闪避避开预警区域',en:'Dodge out of the marked area'};return {steps:selected,i:0,_finishStamped:false,short:true};}
@@ -650,7 +650,7 @@ class CaptureBattle {
     const by=Math.min(this.H-this.bottomMargin-8,Math.max(this.topMargin+12,v.y+rad*.64+18));
     ctx.save();
     ctx.globalAlpha=Math.min(1,v.age/.35,v.remaining/.6);
-    ctx.font='700 10px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+    ctx.font='700 10px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
     ctx.textAlign='center';ctx.textBaseline='middle';
     const label=summary+'  '+Math.ceil(v.remaining)+'s';
     const width=Math.min(this.W-18,ctx.measureText(label).width+18);
@@ -937,8 +937,8 @@ class CaptureBattle {
       this.coach=this.initCoach();this.game.touchAutoFire=false;this.game.showFirstManualTutorial();
     }else if(this.autoMode){this.coach=null;this._coachHighlight=null;}
     else if(this.game.isTouch)this.game.touchAutoFire=true;
-    this.game.toast(this.autoMode?{en:'Auto battle · command your cats',zh:'自动战斗 · 指挥猫咪'}
-      :{en:'Manual · move and use skills',zh:'手动战斗 · 移动与释放技能'});
+    this.game.toast(this.autoMode?{en:'🤖 Auto battle · command your cats',zh:'🤖 自动战斗 · 指挥猫咪'}
+      :{en:'🎮 Manual · move and use skills',zh:'🎮 手动战斗 · 移动与释放技能'});
     return this.autoMode;
   }
 
@@ -3667,7 +3667,7 @@ class CaptureBattle {
       this.addCombo(3);                                  // reward precise timing with chain
       this.vfx.ring(f.x, f.y, { r0: 8, vr: 520, life: 0.5, color: '#9d7bff', width: 6 });
       this.vfx.text(f.x, f.y - 46, '完美闪避!', '#9d7bff', 18);
-      this.game.toast('完美闪避！子弹时间 + 充能');
+      this.game.toast('✨ 完美闪避！子弹时间 + 充能');
     } else {
       // ORDINARY dodge no longer triggers bullet-time. Auto-battle dodges CONSTANTLY, so a 0.35× world-
       // slow on every ordinary dodge made the fight lurch between speeds — "一会加速一会减速，时间流速不
@@ -5285,8 +5285,8 @@ class CaptureBattle {
     const english=window.MorrowwishI18n?.get?.()!=='zh';
     this.hint=this.autoMode
       ?(this._autoLastAction&&this.t-(this._autoLastAt||0)<2.5
-        ?'智能自动 · '+this._autoLastAction
-        :'智能自动 · 自动放技能、闪避、必杀 · 点击集火')
+        ?'🤖 智能自动 · '+this._autoLastAction
+        :'🤖 智能自动 · 自动放技能、闪避、必杀 · 点击集火')
       :touch
         ?(this.captureReady
           ?(english?'Wild cat almost tamed! Keep attacking!':'野猫快被收服了！继续攻击！')
@@ -5334,7 +5334,7 @@ class CaptureBattle {
     const age = s.max - s.t, k = age / s.max;
     // converging warm ring pulling the cat "home"
     if (Math.random() < dt * 14) this.vfx.ring(s.x, s.y, { r0: 44 * (1 - k) + 8, vr: -120, life: 0.4, color: '#ffd36b', width: 3 });
-    if (Math.random() < dt * 9) this.spawnBurst(s.x + (Math.random() * 40 - 20), s.y - 10, '♥\uFE0E', '#ff9bb4', 1);
+    if (Math.random() < dt * 9) this.spawnBurst(s.x + (Math.random() * 40 - 20), s.y - 10, '❤', '#ff9bb4', 1);
     if (s.t === 0) { this.captureSeq = null; window.MorrowwishAudio?.effect?.('combat_win'); this.finish(true); }
   }
 
@@ -5458,7 +5458,7 @@ class CaptureBattle {
       this.vfx.ring(e.x,e.y,{r0:18,vr:540,life:.65,color:'#ffb370',width:7});
       this.vfx.burst(e.x,e.y,{count:17,color:'#ff9c82',speed:220,life:.6});
       this.game.toast({en:e.sp.name+(nextPhase===2?' makes a final stand!':' changes tactics!'),
-        zh:e.sp.name+(nextPhase===2?'进入最后反击！':'改变战术，开始反击！')});
+        zh:'⚠️ '+e.sp.name+(nextPhase===2?'进入最后反击！':'改变战术，开始反击！')});
     }
 
     // reactive dodge of the nearest incoming player shot
@@ -5642,9 +5642,9 @@ class CaptureBattle {
         e.castDmgBudget = e.maxhp * ultBudgetFrac;
         e.castDmgTaken = 0;
         e.telegraphAim = this.leadAngle(e, me, 300);          // predictive lead (see leadAngle)
-        if (kind === 'enemyUlt') this.game.toast({zh:'野猫蓄力必杀 — 打断它！',en:'Wild cat charging its ULTIMATE — interrupt it!'});
-        else if (kind === 'nova') this.game.toast('野猫在蓄力大招！');
-        else if (kind === 'smash') this.game.toast({zh:'重击来袭 — 离开红圈！',en:'Heavy smash — leave the red circle!'});
+        if (kind === 'enemyUlt') this.game.toast({zh:'⚠️ 野猫蓄力必杀 — 打断它！',en:'⚠️ Wild cat charging its ULTIMATE — interrupt it!'});
+        else if (kind === 'nova') this.game.toast('⚠️ 野猫在蓄力大招！');
+        else if (kind === 'smash') this.game.toast({zh:'⚠️ 重击来袭 — 离开红圈！',en:'⚠️ Heavy smash — leave the red circle!'});
         return;
       }
     }
@@ -6037,8 +6037,7 @@ class CaptureBattle {
     return ({ fire: '#ff7a3c', water: '#56ccf2', grass: '#7ee787', elec: '#ffe08a', dark: '#b18cff', light: '#fff1a8' })[el] || '#ffd36b';
   }
   elemSymbol(el) {
-    // Standard-font marks, not emoji, so they never render as empty boxes.
-    return ({ fire: '▲', water: '●', grass: '♣\uFE0E', elec: 'ϟ', dark: '☾', light: '✦' })[el] || '';
+    return ({ fire: '🔥', water: '💧', grass: '🌿', elec: '⚡', dark: '🌑', light: '✨' })[el] || '';
   }
   // pick a signature skill from an element pool for a given rarity
   // Pick a wild cat's signature skill from the SHARED skills.js library through the SAME
@@ -6262,7 +6261,7 @@ class CaptureBattle {
       if (info.rewind) {
         let lo = e.hp; for (const h of e._hpHist) if (h.hp < lo) lo = h.hp;
         if (this.resonanceFinale && lo < e.hp) { this.hurtEnemy(e,e.hp-lo,e.x,e.y,true); }
-        else if (lo < e.hp) { const d = e.hp - lo; e.hp = lo; this.vfx.text(e.x, e.y - 40, '« 回溯 -' + Math.round(d), info.color, 16); this.vfx.ring(e.x, e.y, { r0: 10, vr: 480, life: 0.5, color: info.color, width: 5 }); if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '✦', info.color, 12); } }
+        else if (lo < e.hp) { const d = e.hp - lo; e.hp = lo; this.vfx.text(e.x, e.y - 40, '⏪ 回溯 -' + Math.round(d), info.color, 16); this.vfx.ring(e.x, e.y, { r0: 10, vr: 480, life: 0.5, color: info.color, width: 5 }); if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '💫', info.color, 12); } }
         delete e.status[tg]; e.tags = (e.tags || []).filter(t => t !== tg); continue;
       }
       // damage-over-time
@@ -6271,7 +6270,7 @@ class CaptureBattle {
         if(this.resonanceFinale){this.hurtEnemy(e,d,e.x,e.y,true);continue;}
         e.hp = Math.max(0, e.hp - d);
         if (Math.random() < dt * 3) this.vfx.text(e.x + (Math.random() * 16 - 8), e.y - 18, '-' + Math.max(1, Math.round(e.maxhp * info.dps)), info.color, 10);
-        if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '✦', info.color, 10); this.game.toast(e.sp.name + ' 倒下了！'); }
+        if (e.hp <= 0 && e.alive) { e.alive = false; this._lastDropped = e; this.spawnBurst(e.x, e.y, '💫', info.color, 10); this.game.toast(e.sp.name + ' 倒下了！'); }
       }
     }
     // TIERED crowd control — not every CC is a full freeze:
@@ -6426,7 +6425,7 @@ class CaptureBattle {
     if(e.hp<=0&&e.alive){
       e.alive=false;this._lastDropped=e;
       this.vfx.impactType?.(e.x,e.y,'kill',{color:'#ffeca9'});
-      this.spawnBurst(e.x,e.y,'✦','#ffd36b',12);
+      this.spawnBurst(e.x,e.y,'💫','#ffd36b',12);
       const zhName=e.combatName?.[0]||e.sp.name,enName=e.combatName?.[1]||e.sp.nameEn||GameData.speciesName(e.sp);
       this.game.toast({zh:zhName+' 斗志耗尽！',en:enName+' is out of morale!'});
     }
@@ -6498,7 +6497,7 @@ class CaptureBattle {
         f.revived = true; f.hp = 1; f.inv = 1.0;
         this.vfx.ring(f.x, f.y, { r0: 6, vr: 300, life: 0.4, color: '#ffd36b', width: 5 });
         this.vfx.text(f.x, f.y - 40, '纽带·不倒!', '#ffd36b', 16);
-        this.game.toast('纽带之力！' + GameData.speciesById(f.cat.species).name + ' 绝境不倒！');
+        this.game.toast('❤ 纽带之力！' + GameData.speciesById(f.cat.species).name + ' 绝境不倒！');
         return;
       }
       this.onFaint(f);
@@ -6688,7 +6687,7 @@ class CaptureBattle {
     // A faint shakes the cat: a temporary % stat penalty (via affinityStatMult) that
     // lingers ~3 min of real time into its NEXT battles, until it's comforted/bonds up.
     if (f.cat) f.cat._deathPenaltyUntil = Date.now() + 180000;
-    this.spawnBurst(f.x, f.y, '✦', '#c9b6ff', 10);
+    this.spawnBurst(f.x, f.y, '💫', '#c9b6ff', 10);
     // RESERVE SUBSTITUTION: a fainted field cat is replaced by a benched reserve cat
     // (brought in at the fainted cat's spot), so bringing a 3rd cat means a backup
     // sub, not just a bond-ult call-in. Fill the active field slots first.
@@ -6743,7 +6742,7 @@ class CaptureBattle {
     const defSpecies = target?.sp?.id || target?.cat?.species;
     const elem = (el && defSpecies && window.Skills) ? window.Skills.effectiveness(el, (this.libraryEncounter&&target?.regionalEnemy&&target.element)||window.Skills.elementOf(defSpecies)) : 1;
     const nameOf = f => (f?.cat && window.State?.catName?.(f.cat)) || f?.sp?.name || f?.sp?.id || f?.cat?.species || '?';
-    // Resolve the actual ATTACKER so each row names BOTH sides with an unambiguous green (yours) / red (wild)
+    // Resolve the actual ATTACKER so each row names BOTH sides with an unambiguous 🟢(yours)/🔴(wild)
     // tag — the old log showed only the target's bare cat-name, so a 露露-vs-露露-ish fight was
     // impossible to read (owner: "分不清哪个是我的"). Attacker = the active player cat when WE hit;
     // for an enemy hit we can't always know which wild fired, so tag by SIDE only.
@@ -6801,14 +6800,14 @@ class CaptureBattle {
       for (const r of rows) { const k = (r.attacker || '').startsWith('ALLY') ? 'ALLY→WILD' : 'WILD→ALLY'; (bySide[k] ??= { hits: 0, dealt: 0 }); bySide[k].hits++; bySide[k].dealt += r.dealt; }
       console.log('[Cat Bond debug] totals by side:', bySide);
       window.CatBondDebugLast = rows;               // survives the auto-return to the yard
-      // AUTO-COPY to clipboard the instant a recorded fight ends — the battle UI (and the debug button)
+      // AUTO-COPY to clipboard the instant a recorded fight ends — the battle UI (and the 🐛 button)
       // vanish on the auto-return to the yard, so there was no chance to click "export" (owner:
       // "打完就直接退出了"). Now the log is already in your clipboard; a toast confirms it.
       const header = 't\twho\tskill\tkind\telem\traw\tdealt\telemMult\tlvlSup\ttgtHp';
       const text = header + '\n' + rows.map(r => [r.t, r.who, r.skill, r.kind, r.element, r.raw, r.dealt, r.elemMult, r.lvlSuppress, r.tgtHp].join('\t')).join('\n');
       window.CatBondDebugText = text;               // plain-text form, also grabbable via copy(CatBondDebugText)
       try { navigator.clipboard?.writeText(text); } catch (_) {}
-      this.game?.toast?.({zh:'战斗日志已复制到剪贴板',en:'Fight log copied to clipboard'});
+      this.game?.toast?.({zh:'🐛 战斗日志已复制到剪贴板',en:'🐛 Fight log copied to clipboard'});
     } catch (_) {}
   }
   finish(win) {
@@ -6917,7 +6916,7 @@ class CaptureBattle {
       ctx.fillStyle='rgba(30,26,45,'+(Math.min(.10,Math.sin(Math.PI*elapsed/v.max)*.10))+')';
       ctx.fillRect(0,0,W,H);
       ctx.textAlign='center';
-      ctx.font='800 '+(this.game.isTouch?12:15)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+      ctx.font='800 '+(this.game.isTouch?12:15)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle='rgba(255,253,238,'+(k*.92)+')';
       ctx.shadowColor=v.first;ctx.shadowBlur=9;
       // Always balance the inner save. The previous conditional skipped
@@ -7256,8 +7255,8 @@ class CaptureBattle {
         ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(this.t * 10));
         ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(e.x, e.y, 30 + 3 * Math.sin(this.t * 10), 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#ffd36b'; ctx.font = '13px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('✦', e.x, e.y - 48);
+        ctx.fillStyle = '#ffd36b'; ctx.font = '13px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji'; ctx.textAlign = 'center';
+        ctx.fillText('💫', e.x, e.y - 48);
         ctx.restore();
       }
       ctx.restore();
@@ -7279,8 +7278,8 @@ class CaptureBattle {
         const pulse = 0.5 + 0.4 * Math.abs(Math.sin(this.t * 5));
         ctx.globalAlpha = pulse; ctx.strokeStyle = '#ff5a7a'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(e.x, e.y, 34 + 3 * Math.sin(this.t * 5), 0, Math.PI * 2); ctx.stroke();
-        ctx.globalAlpha = pulse; ctx.fillStyle = '#ff5a7a'; ctx.font = 'bold 13px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(window.MorrowwishI18n?.get?.()==='zh'?'◎ 集火':'◎ Focus', e.x, e.y - 98);
+        ctx.globalAlpha = pulse; ctx.fillStyle = '#ff5a7a'; ctx.font = 'bold 13px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji'; ctx.textAlign = 'center';
+        ctx.fillText(window.MorrowwishI18n?.get?.()==='zh'?'🎯 集火':'🎯 Focus', e.x, e.y - 98);
         ctx.restore();
       }
       const elemSym = this.elemSymbol(e.element);
@@ -7296,16 +7295,15 @@ class CaptureBattle {
       // two rows between its bottom edge and the cat's head.
       if (e.status) {
         const TAG=Skills.TAG_INFO||{};
-        // Standard-font marks, not emoji, so status icons never render as empty boxes.
-        const icons={burn:'▲',soak:'●',shock:'ϟ',oil:'◆',chill:'✻',
-          bleed:'♦\uFE0E',blind:'◌',bind:'♣\uFE0E',expose:'!',
-          weaken:'▼',rust:'✕'};
+        const icons={burn:'🔥',soak:'💧',shock:'⚡',oil:'🛢️',chill:'❄️',
+          bleed:'🩸',blind:'🌀',bind:'🌿',expose:'❗',
+          weaken:'🔻',rust:'🪓'};
         const priority=['chill','bind','shock','expose','rust',
           'blind','weaken','burn','bleed','soak','oil'];
         const shown=Object.keys(e.status)
           .filter(tg=>e.status[tg]>0&&icons[tg])
           .sort((a,b)=>priority.indexOf(a)-priority.indexOf(b)).slice(0,8);
-        ctx.save();ctx.font='11px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';ctx.textAlign='center';
+        ctx.save();ctx.font='11px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';ctx.textAlign='center';
         shown.forEach((tg,i)=>{
           const row=Math.floor(i/4), col=i%4;
           const inRow=Math.min(4,shown.length-row*4);
@@ -7410,7 +7408,7 @@ class CaptureBattle {
       // tell at a glance which kitten you're driving.
       if (isMe) {
         ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'center';
-        ctx.font = '12px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+        ctx.font = '12px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
         const grownScale=window.Growth?.visual(tf.cat)?.scale||1;
         ctx.fillText('▾', tf.x, tf.y - Math.max(51,this.catScale('active')*72*grownScale) + 2 * Math.sin(this.t * 4));
         ctx.restore();
@@ -7424,13 +7422,13 @@ class CaptureBattle {
       if(v.kind==='ultimate')window.CatBondUltVFX?.draw(ctx,v,W,H,this.t,'front');
     }
     // particles & floaters
-    for (const q of this.particles) { ctx.save(); ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.color; ctx.font = `${q.size}px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(q.ch, q.x, q.y); ctx.restore(); }
+    for (const q of this.particles) { ctx.save(); ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.color; ctx.font = `${q.size}px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji`; ctx.textAlign = 'center'; ctx.fillText(q.ch, q.x, q.y); ctx.restore(); }
     for(const fl of this.floaters){
       const age=1-Math.max(0,Math.min(1,fl.life/(fl.max||.62)));
       const kick=1+.21*Math.sin(Math.min(1,age*4)*Math.PI);
       ctx.save();ctx.globalAlpha=Math.min(1,Math.max(0,fl.life/.20));
       ctx.fillStyle=fl.color;
-      ctx.font='900 '+Math.round((fl.size||15)*kick)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+      ctx.font='900 '+Math.round((fl.size||15)*kick)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.textAlign='center';ctx.lineWidth=3;
       ctx.strokeStyle='rgba(34,30,41,.55)';
       ctx.strokeText(fl.text,fl.x,fl.y);ctx.fillText(fl.text,fl.x,fl.y);
@@ -7442,7 +7440,7 @@ class CaptureBattle {
       const k=Math.min(1,this._captureBanner/1.2),pop=1+0.2*Math.sin((1-k)*Math.PI);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.3); ctx.textAlign='center';
-      ctx.font='900 '+((this.game.isTouch?26:36)*pop)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+      ctx.font='900 '+((this.game.isTouch?26:36)*pop)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle='#ffd36b'; ctx.shadowColor='#ff9b3c'; ctx.shadowBlur=18;
       ctx.fillText(en?'FINISH IT!':'收服它！',W/2,this.topMargin+70);
       ctx.restore();
@@ -7474,12 +7472,12 @@ class CaptureBattle {
       // banner
       const pop=1+0.18*Math.sin(k*Math.PI);
       ctx.globalAlpha=Math.min(1,k*2);ctx.textAlign='center';
-      ctx.font='900 '+((this.game.isTouch?24:34)*pop)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+      ctx.font='900 '+((this.game.isTouch?24:34)*pop)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle='#ffd36b';ctx.shadowColor='#ff9b3c';ctx.shadowBlur=18;
-      ctx.fillText(en?'TAMED!':'收服成功！',W/2,this.topMargin+70);
+      ctx.fillText(en?'🏠 TAMED!':'🏠 收服成功！',W/2,this.topMargin+70);
       // CLUTCH sub-banner (playtest P0): a knife-edge win reads differently from a comfy one.
       if(this._clutch){
-        ctx.font='900 '+((this.game.isTouch?17:23)*pop)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+        ctx.font='900 '+((this.game.isTouch?17:23)*pop)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
         ctx.fillStyle='#ff6b6b';ctx.shadowColor='#ffb3b3';ctx.shadowBlur=14;
         ctx.fillText(en?'✦ CLUTCH!':'✦ 险胜！',W/2,this.topMargin+104);
       }
@@ -7490,9 +7488,9 @@ class CaptureBattle {
       const k=Math.min(1,this._ultReadyBanner/1.4);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
-      ctx.font='900 '+(this.game.isTouch?22:30)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+      ctx.font='900 '+(this.game.isTouch?22:30)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle='#9d7bff'; ctx.shadowColor='#c3a6ff'; ctx.shadowBlur=16;
-      ctx.fillText(this.game?.isTouch||window.__game?.isTouch?(en?'Ultimate ready · tap':'必杀就绪 · 点按释放'):(en?'ULTIMATE READY — press R':'必杀就绪 — 按 R 释放'),W/2,this.topMargin+44);
+      ctx.fillText(this.game?.isTouch||window.__game?.isTouch?(en?'⚡ Ultimate ready · tap':'⚡ 必杀就绪 · 点按释放'):(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放'),W/2,this.topMargin+44);
       ctx.restore();
     }
     // Ultimate RESULT banner — scaled to what the ult actually did (total dmg + KOs).
@@ -7500,7 +7498,7 @@ class CaptureBattle {
       const span=this._ultResultText.includes('×')||this._ultResultText.includes('KO')?2.0:1.4;
       const k=Math.min(1,this._ultResultBanner/span),pop=1+0.18*Math.sin((1-k)*Math.PI);
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.5); ctx.textAlign='center';
-      ctx.font='900 '+((this.game.isTouch?24:34)*pop)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+      ctx.font='900 '+((this.game.isTouch?24:34)*pop)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle=this._ultResultColor; ctx.shadowColor=this._ultResultColor; ctx.shadowBlur=20;
       ctx.fillText(this._ultResultText,W/2,this.topMargin+104);
       ctx.restore();
@@ -7510,7 +7508,7 @@ class CaptureBattle {
       const k=Math.min(1,this._stallBanner/1.2),pulse=0.6+0.4*Math.abs(Math.sin(this.t*6));
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save();ctx.globalAlpha=Math.min(1,k*1.5)*pulse;ctx.textAlign='center';
-      ctx.font='900 '+(this.game.isTouch?20:27)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+      ctx.font='900 '+(this.game.isTouch?20:27)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle='#ffd36b';ctx.shadowColor='#ff9b3c';ctx.shadowBlur=16;
       ctx.fillText(en?'Use a SKILL (Q/E) to break its guard!':'用技能 (Q/E) 破防才能收服！',W/2,this.topMargin+150);
       ctx.restore();
@@ -7522,7 +7520,7 @@ class CaptureBattle {
       ctx.globalAlpha=.67+.25*Math.max(0,this.comboT)/1.3;
       ctx.fillStyle='rgba(45,58,64,.54)';
       ctx.beginPath();ctx.roundRect(x-32,y-17,65,29,12);ctx.fill();
-      ctx.textAlign='center';ctx.font='800 15px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';ctx.fillStyle='#ffe0a3';
+      ctx.textAlign='center';ctx.font='800 15px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';ctx.fillStyle='#ffe0a3';
       ctx.fillText('×'+this.combo,x,y+3);
       ctx.strokeStyle='#ffe0a3';ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(x,y,21,-Math.PI/2,-Math.PI/2+2*Math.PI*Math.max(0,this.comboT)/1.3);ctx.stroke();
@@ -7540,7 +7538,7 @@ class CaptureBattle {
       ctx.restore();
     } else if (this.game.isTouch && this.combo < 2) {
       // hint on touch devices
-      ctx.save(); ctx.globalAlpha = 0.4; ctx.fillStyle = '#fff'; ctx.font = '12px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif'; ctx.textAlign = 'center';
+      ctx.save(); ctx.globalAlpha = 0.4; ctx.fillStyle = '#fff'; ctx.font = '12px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji'; ctx.textAlign = 'center';
       // First-fight tutorial and the virtual joystick already explain touch controls.
       ctx.restore();
     }
@@ -7566,9 +7564,9 @@ class CaptureBattle {
     if(s.chill!=null){
       ctx.globalAlpha=.49;ctx.strokeStyle='#a9daf0';ctx.lineWidth=2;
       ctx.beginPath();ctx.ellipse(e.x,e.y+21,25,7,0,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha=.72;ctx.fillStyle='#e7f8ff';ctx.font='12px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
-      ctx.textAlign='center';ctx.fillText('✻',e.x-31,e.y+13);
-      ctx.fillText('✻',e.x+31,e.y+13);
+      ctx.globalAlpha=.72;ctx.fillStyle='#e7f8ff';ctx.font='12px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
+      ctx.textAlign='center';ctx.fillText('❄',e.x-31,e.y+13);
+      ctx.fillText('❄',e.x+31,e.y+13);
     }
     if(s.bind!=null){
       // Two thin ground-level roots, never three chest/face-wrapping hoops.
@@ -7580,7 +7578,7 @@ class CaptureBattle {
     if (s.blind != null) {                 // Blinded: visible ground ring instead of ugly black face.
       ctx.globalAlpha = .73;ctx.strokeStyle = '#b49bdb';ctx.lineWidth = 2.2;
       ctx.beginPath();ctx.ellipse(e.x,e.y + 14,29,9,0,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha = .88;ctx.fillStyle = '#dcc9f2';ctx.font = '13px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+      ctx.globalAlpha = .88;ctx.fillStyle = '#dcc9f2';ctx.font = '13px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.textAlign = 'center';ctx.fillText('✧',e.x-28,e.y+7);ctx.fillText('✧',e.x+28,e.y+7);
     }
     window.CatBondSkillFX?.drawStatus(ctx,e,this.t);
@@ -7697,17 +7695,17 @@ class CaptureBattle {
       ctx.moveTo(tx+rad-8,ty);ctx.lineTo(tx+rad+10,ty);
       ctx.moveTo(tx,ty-rad-10);ctx.lineTo(tx,ty-rad+8);
       ctx.moveTo(tx,ty+rad-8);ctx.lineTo(tx,ty+rad+10);ctx.stroke();
-      if(target){ctx.font='800 12px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff2d4';
+      if(target){ctx.font='800 12px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';ctx.textAlign='center';ctx.fillStyle='#fff2d4';
         ctx.fillText(en?'TARGET LOCK':'目标锁定',tx,ty+rad+22);}
     }
     const label=en?'ULTIMATE · PAW POWER':'必杀 · 猫爪出击';
     const title=c.name||label;
     ctx.textAlign='center';ctx.shadowColor=c.color||c.first||'#f9dba8';
     ctx.shadowBlur=12;ctx.fillStyle='#fff9ef';
-    ctx.font='900 '+Math.round(Math.min(28,W*.055))+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+    ctx.font='900 '+Math.round(Math.min(28,W*.055))+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
     ctx.fillText(title,W*.5,bandY+bandH*.89,W*.82);
     ctx.shadowBlur=0;ctx.fillStyle='#edd6a5';
-    ctx.font='800 '+Math.round(Math.min(13,W*.033))+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+    ctx.font='800 '+Math.round(Math.min(13,W*.033))+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
     ctx.fillText(label,W*.5,bandY+bandH*.97,W*.82);
     ctx.restore();
   }
@@ -7752,12 +7750,12 @@ class CaptureBattle {
     // 5) skill name banner
     ctx.globalAlpha = Math.min(1, elapsed / 0.35) * (c.t < 0.6 ? c.t / 0.6 : 1);
     ctx.textAlign = 'center';
-    ctx.font = `900 ${this.game.isTouch ? 30 : 42}px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif`;
+    ctx.font = `900 ${this.game.isTouch ? 30 : 42}px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji`;
     ctx.shadowColor = col; ctx.shadowBlur = 24;
     ctx.fillStyle = '#fff';
     ctx.fillText(c.name, W / 2, H * 0.5);
     ctx.shadowBlur = 0; ctx.globalAlpha = (ctx.globalAlpha) * 0.9;
-    ctx.font = `700 ${this.game.isTouch ? 12 : 15}px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif`;
+    ctx.font = `700 ${this.game.isTouch ? 12 : 15}px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji`;
     ctx.fillStyle = col;
     ctx.fillText(en ? 'ULTIMATE' : '必 杀 技', W / 2, H * 0.5 + (this.game.isTouch ? 26 : 34));
     ctx.restore();
@@ -7777,7 +7775,7 @@ class CaptureBattle {
     const bw = Math.min(360, W - 120), bx = (W - bw) / 2, by = 16, bh = 12;
     const ready = this.captureReady;
     ctx.save();
-    ctx.textAlign = 'center'; ctx.font = '700 11px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+    ctx.textAlign = 'center'; ctx.font = '700 11px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
     ctx.fillStyle = ready ? '#ffd36b' : 'rgba(255,250,239,.95)';
     ctx.fillText(ready ? (zh ? '斗志将尽 · 收服它！' : 'Almost tamed — capture it!') : (zh ? '野猫斗志' : 'Wild morale'), W / 2, by - 3);
     // track
@@ -7799,7 +7797,7 @@ class CaptureBattle {
     ctx.strokeStyle='rgba(114,124,101,.28)';
     ctx.lineWidth=1;
     rr(ctx,x-cardW/2,y-23,cardW,poise?52:36,12);ctx.fill();ctx.stroke();
-    ctx.textAlign='center';ctx.font='700 11px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+    ctx.textAlign='center';ctx.font='700 11px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
     ctx.fillStyle='#4d5b49';ctx.fillText(label,x,y-9);
     ctx.fillStyle='rgba(112,132,110,.16)';
     rr(ctx,x-w/2,y-3,w,h,3);ctx.fill();
@@ -7825,7 +7823,7 @@ class CaptureBattle {
         ctx.strokeStyle='#df847d';ctx.lineWidth=1.6;
         rr(ctx,x-poiseW/2,yy,poiseW,poiseH,5);ctx.stroke();
       }
-      ctx.textAlign='center';ctx.font='800 10px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif';
+      ctx.textAlign='center';ctx.font='800 10px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle=(broken||shattered)?'#ae534b':'#90641e';
       ctx.fillText(broken?('虚弱 '+poise.stagger.toFixed(1)+'s'):
         (shattered?'破防':(poise.recovering?'恢复中':'韧性')),x,y+21);

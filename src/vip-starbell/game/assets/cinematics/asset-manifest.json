@@ -574,7 +574,7 @@
     "翎羽",
     "远帆",
     "墨页",
-    "白栞",
+    "白笺",
     "星芽",
     "砾川"
   ],
@@ -1171,8 +1171,8 @@
       "id": "forge",
       "image": "assets/resonance-world-v2/forge.webp",
       "title": {
-        "zh": "赤炉环城",
-        "en": "Emberforge City"
+        "zh": "千灯城",
+        "en": "Lantern City"
       },
       "durationMs": 1800,
       "note": 392

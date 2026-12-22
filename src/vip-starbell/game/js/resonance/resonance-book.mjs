@@ -1,11 +1,13 @@
-import {mountTalentTrial} from "./adventure-play.mjs?v=regional-depth-20261127";
-import {regionalKeepsakes,hasRegionalKeepsake} from "./regional-keepsake-talents.mjs?v=work-closure-20261127-r3";
+import {mountTalentTrial} from "./adventure-play.mjs?v=vip-story-18";
+import {regionalKeepsakes,hasRegionalKeepsake} from "./regional-keepsake-talents.mjs?v=vip-story-18";
 import {companionTalents} from "./companion-talents.mjs";
-import {earnedKeepsakes} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
+import {earnedKeepsakes} from "./regional-discoveries.mjs?v=vip-story-18";
 // One presentation layer over the existing UI, State, Raising and CatRelations.
 // No cloned cats, separate inventory, storage, or narrative progress.
 import {recipes,craftSupply} from "./book-recipes.mjs";
-import {echoHabit} from "./finale-combat.mjs";
+import {echoHabit} from "./finale-combat.mjs?v=vip-story-18";
+import {renderBellScore,unseen,markSeen} from "./bell-score.mjs?v=vip-story-18";
+import {renderRequests,unseen as requestsUnseen} from "./land-requests.mjs?v=vip-story-18";
 const tr=(zh,en)=>window.MorrowwishI18n?.get?.()==="zh"?zh:en;
 const panel=()=>document.getElementById("panel");
 const game=()=>window.__game;
@@ -21,7 +23,9 @@ const tabs=[
  ["bag","背包","Inventory"],
  ["shop","商店","Shop","openShop",[]],
  ["daily","签到","Daily","openDaily",[]],
- ["records","成就","Records"]
+ ["records","成就","Records"],
+ ["bellscore","铃谱","Bell Score"],
+ ["requests","委托","Requests"]
 ];
 const node=(tag,cl,txt)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(txt!==undefined)e.textContent=txt;return e};
 let active=null,installed=false,oldFocus=null,worldLock=null;
@@ -48,7 +52,7 @@ function attach(){
  const close=button(tr("关闭","Close"),dismiss,"rb-close");close.setAttribute("aria-label",tr("关闭星月之书","Close Resonance Book"));
  mast.append(book,home,close);n.append(mast);const wallet=node("div","rb-wallet");wallet.append(stat(tr("金币","Coins"),Math.max(0,Number(state().coins)||0)),stat(tr("小鱼干","Fish"),Math.max(0,Number(state().fish)||0)));n.append(wallet);
  const nav=node("nav","rb-tabs");nav.setAttribute("aria-label",tr("养成分类","Companion categories"));
- for(const [id,zh,en] of tabs){const b=button(tr(zh,en),()=>select(id),"rb-tab");b.dataset.bookTab=id;b.setAttribute("aria-current",active.tab===id?"page":"false");nav.append(b)}
+ for(const [id,zh,en] of tabs){const b=button(tr(zh,en),()=>select(id),"rb-tab");b.dataset.bookTab=id;if(id==="bellscore"&&active.tab!==id){const n=unseen();if(n){const badge=node("span","rb-badge","+"+n);badge.setAttribute("aria-label",tr(n+" 个新铃音",n+" new chimes"));b.append(badge)}}if(id==="requests"&&active.tab!==id&&requestsUnseen()){const badge=node("span","rb-badge",tr("新","New"));badge.setAttribute("aria-label",tr("有新委托或来信","New requests or letters"));b.append(badge)}b.setAttribute("aria-current",active.tab===id?"page":"false");nav.append(b)}
  n.append(nav);card.prepend(n);
  if(active.tab==="dex"&&card.querySelector(".mastery-summary"))appendArchive(card);
  if(active.tab==="workshop"&&card.querySelector(".st-list")){
@@ -60,7 +64,7 @@ function appendArchive(card){
  card.querySelector(".rb-dex-archive")?.remove();
  const s=state(),p=s.resonance,completed=new Set(p?.completed||[]);
  const entries=[
-  ["library:M-02",["镜厅记录","Mirror room records"],["已辨认镜面中的记录；真实记忆与影像必须交叉验证。","Mirror records examined. Memories and images must be cross-checked."]],
+  ["library:M-02",["镜厅记录","Mirror room records"],["镜子会挑着照。看到的，要和记得的对一对。","Mirrors pick what to show. Check what you see against what you remember."]],
   ["library:M-03",["身份揭晓","Identity revealed"],["暮铃确认曾认识旅行者；旅行者曾将自己留在星铃中。","Luna confirmed knowing the traveler, who once left themself inside the Star Bell."]],
   ["starfall:F-02",["星坠记录","Starfall records"],["已调查星图与灾变记录。","Star map and catastrophe records investigated."]],
   ["starfall:F-03",["中央星铃计划","The central bell plan"],["暮铃想借众猫的记忆让旅行者归来。","Luna intended to use every cat's memories to bring the traveler back."]],
@@ -73,7 +77,7 @@ function appendArchive(card){
  for(const [id,label,description] of entries){const row=node("div","rb-dex-entry");row.dataset.archiveScene=id;row.append(node("strong","",tr(...label)),node("p","",tr(...description)));archive.append(row);}
  if(completed.has("library:M-02")){
   const notes=node("details","rb-dex-rhythms");notes.append(node("summary","",tr("伙伴的回应节拍","Companion reply rhythms")));
-  notes.append(node("p","",tr("每只已收录猫咪的习惯节拍，取自真实战斗判别规则。","Each recorded companion's rhythm uses the actual battle identification rule.")));
+  notes.append(node("p","",tr("每只猫打架时的节拍，都记在这儿。","Every cat's rhythm in a fight is written down here.")));
   for(const cat of s.cats.filter(x=>s.dex?.[x.species]>0))notes.append(stat(window.State.catName(cat),echoHabit(cat).toFixed(2)+" s"));
   archive.append(notes);
  }
@@ -149,7 +153,7 @@ function wishPull(owner){
 function wishes(result=null){
  const s=state(),host=shell();host.setAttribute("translate","no");
  const R=window.Raising,r=R?.init(),cap=R?.config?.PITY_CAP||40;
- host.append(node("h2","",tr("星铃祈愿","Starbell Wishes")),node("p","rb-rule",tr("向星铃许下心愿，也许会有意想不到的小伙伴回应。探索和战斗收服仍然独立可玩。","Make a wish at the Starbell. A surprising companion may answer! Exploring and befriending wild cats remain independent.")));
+ host.append(node("h2","",tr("星铃祈愿","Starbell Wishes")),node("p","rb-rule",tr("向星铃许下心愿，也许会有意想不到的小伙伴回应。在野外探索、战斗，也一样能结交新猫咪。","Make a wish at the Starbell. A surprising companion may answer! You can still befriend new cats while exploring and battling.")));
  if(!r||!(s.catchCount>0)){host.append(node("p","",tr("先通过战斗收服第一只野猫，再开启祈愿。","Befriend your first wild cat in battle to unlock wishes.")));return;}
  const free=r.wishDay!==wishDay(),count=Math.max(0,Number(r.pity.count)||0);
  const summary=node("div","rb-inventory");
@@ -176,21 +180,24 @@ function wishes(result=null){
  actions.append(pull,button(tr("查看猫咪图鉴","Open Catdex"),()=>select("dex")));host.append(actions);
 }
 
+function bellScore(){markSeen();const host=shell();host.setAttribute("translate","no");renderBellScore(host,{node,button,stat,tr,refresh:()=>{if(alive()&&active.tab==="bellscore")bellScore()}})}
+// 六地委托: redraws keep the scroll position, so claiming low in the list doesn't jump to the top.
+function requests(){const host=shell();host.setAttribute("translate","no");renderRequests(host,{node,button,stat,tr,refresh:()=>{if(!alive()||active.tab!=="requests")return;const y=panel()?.querySelector(".card")?.scrollTop||0;requests();const c=panel()?.querySelector(".card");if(c)c.scrollTop=y}})}
 function records(){
  const s=state(),host=shell();host.setAttribute("translate","no");host.append(node("h2","",tr("冒险成就","Adventure records")));
  const rows=node("div","rb-inventory"),discovered=Object.values(s.dex||{}).filter(n=>n>0).length;
  for(const [zh,en,v] of [["发现品种","Breeds discovered",discovered+"/"+window.GameData.SPECIES.length],["金爪徽章","Golden Paw medals",Object.values(s.masteryBadges||{}).filter(Boolean).length],["捕捉次数","Captures",s.catchCount||0],["猫咪互动","Cat interactions",s.petCount||0],["恢复圣所","Restored sanctuaries",(s.resonance?.sanctuaries?.length||0)+"/6"],["古铃已恢复","Bells restored",(s.resonance?.melodies?.length||0)+"/6"]])rows.append(stat(tr(zh,en),v));
  host.append(rows,node("p","",tr("品种与战斗评级奖励仍可在图鉴查看和领取。","Collection and battle-grade rewards remain available in Catdex.")),button(tr("查看图鉴","Open Catdex"),()=>select("dex")));
  const completed=new Set(s.resonance?.completed||[]),clues=[
- ["harbor:H-03","古铃的异常反应","The bell responds","古铃没有损坏，却只有你靠近时才会响。","The old bell was intact, but it rang only when you approached."],
- ["harbor:H-05","眠根林的消息","News from Rootsleep","打败回响后，镇民恢复了记忆；你的记忆仍未回来。檐灯说眠根林也出现了异常。","After the echo was defeated, the townsfolk remembered again. Your memories did not return. Alder reported trouble in Rootsleep too."],
- ["forest:R-04","蔓延的灾难","The spreading disaster","第二座古铃也对你有反应。千灯城同样发生怪事，可能与中央星铃有关。","The second bell recognized you too. Lantern City is also affected, possibly because of the Star Bell."],
- ["forge:E-04","当年的灾难","The old disaster","烬婆说多年以前也发生过同样的灾难。月镜书库保存着历史记录，入口在云脊群岛。","Ember recalls a similar disaster long ago. The Moonmirror Library holds records of it, and its entrance is in Skyspine Isles."],
- ["sky:S-04","两罐罐罐","Two cans of fish","暮铃曾和一位故人约好回花园吃罐罐。她一直在等那位朋友。","Luna promised an old friend that they would share canned fish in the garden. She is still waiting for them."],
- ["library:M-03","第一位守铃人","The first Bellkeeper","当年星铃被落星砸碎，你自愿留下记忆阻止灾难。","When the Star Bell was shattered, you gave up your own memories to stop the disaster."],
- ["library:M-04","谁松开了锁","Who loosened the lock","暮铃为了唤醒你松开了锁，放出回响，使遗忘再次发生。","Luna loosened the lock to wake you, releasing echoes and causing the forgetting to return."],
- ["library:M-05","另一种办法","Another way","六座古铃恢复后可以共同压制中央回响，不必用其他猫的记忆交换。","With all six bells restored, they can hold back the central echo without trading anyone's memories."],
- ["finale:B-04","找回过去","Your memories","你找回过去的记忆，也没有忘记现在的伙伴。","You recovered the past without forgetting the friends made along the way."]
+ ["harbor:H-03","会应声的古铃","A bell that answers","古铃没坏，却只在你靠近时自己应声。一呼一应，和花园里那两声一样。","The ancient bell wasn't broken, yet it answered only when you came near: a call and an answer, like the two notes in the garden."],
+ ["harbor:H-05","小铃往北颤","The bell trembles north","雾散了，镇上的猫想起了回家的路，你却还是什么都想不起来。小铃往北颤：眠根林的古铃在叫它。","The mist cleared and the town remembered its way home, but you still remember nothing. Your little bell trembles north: Rootsleep's bell is calling it."],
+ ["forest:R-04","第二座古铃","The second bell","眠根林的古铃也认得你。暮铃说六座古铃都连着中央星铃，话说到一半就停了。小铃又往千灯城颤。","Rootsleep's bell knew you too. Luna said all six bells are tied to the Star Bell, then stopped mid-sentence. Your little bell now trembles toward Lantern City."],
+ ["forge:E-04","提灯的猫","The cat with the lamp","烬婆说，七年前也闹过影子。有只提灯的猫把影子叫了回来，离城前在月镜书库借过书。书库的入口在云脊群岛。","Ember says the shadows ran loose seven years ago too. A cat with a lamp called them home, and borrowed a book from the Moonmirror Library before leaving. The library's entrance is in the Skyspine Isles."],
+ ["sky:S-04","留给谁的那一罐？","Who is the extra can for?","暮铃总多摆一罐。她说，是留给一位约好回花园的朋友。","Luna always sets out an extra can. She says it's for a friend who promised to come back to the garden."],
+ ["library:M-03","守铃者小曦","Sunny the Bellkeeper","你叫小曦，曾和暮铃一起守星铃。七年前落星砸裂星铃，你拿自己的记忆当锁，把噬忆兽关了进去。","Your name is Sunny, and you kept the Star Bell with Luna. Seven years ago a falling star cracked it, and you used your own memories as the lock to shut the Memory Devourer inside."],
+ ["library:M-04","没署名的借阅","An unsigned loan","前些天借走封印旧谱的，是暮铃。你回来那天，封印松了一道缝。她说，到了星铃那儿再说。","Luna was the one who borrowed the seal score a few days ago. On the day you came back, the seal cracked open. She says she'll explain at the Star Bell."],
+ ["library:M-05","旧谱缺了一页","A missing page","五座古铃都响了，只差星坠原。封印旧谱缺了一页，不知被谁撕走了。","Five bells ring again; only Starfall is left. A page has been torn out of the seal score."],
+ ["finale:B-04","一呼一应","Call and answer","暮铃松开了铃坠，两半铃舌一起响，噬忆兽散了。被锁住的记忆都回来了，你也没忘记这一路的伙伴。","Luna let go of her pendant, both halves of the tongue rang true, and the Devourer came apart. Every locked memory came home, and you kept every friend from the road."]
  ].filter(([id])=>completed.has(id));if(clues.length||s.sunlitGarden?.exploration?.nameplate||s.resonance?.openingMet){host.append(node("h3","",tr("旅途线索","Journey clues")));if(s.sunlitGarden?.exploration?.nameplate||s.resonance?.openingMet){const row=node("section","rb-dex-entry");row.append(node("strong","",tr("旧门牌","The old door sign")),node("p","",tr("花园旧门牌上只有磨损的爪印，无法辨认原来的主人。","Only worn paw marks remain on the old garden sign; the original owner is unknown.")));host.append(row);}for(const [id,zh,en,detailZh,detailEn] of clues){const row=node("section","rb-dex-entry");row.dataset.identityClue=id;row.append(node("strong","",tr(zh,en)),node("p","",tr(detailZh,detailEn)));if(id==="harbor:H-05"){const route=node("p","",tr("已知路线：风铃镇 → 眠根林。沿镇北的小路就能抵达。","Known route: Windchime Town → Rootsleep Forest. Follow the trail north of town."));route.style.fontSize="0.92em";row.append(route);}host.append(row);}}
  const keeps=earnedKeepsakes(s.resonanceExploration?.interactions),gardenNames={"ear-flower":["耳尖的小花","Little flower"],"golden-seed":["浅金色种子","Golden seed"],"fish-cake":["鱼饼","Fish cake"],"old-garden-postcard":["旧花园明信片","Old garden postcard"],"windblown-chart":["风中的航图","Windblown chart"],"revisit-qilan":["栖蓝的新航图","Skye’s new route chart"],"revisit-yahe":["芽禾的月叶新芽","Fern’s moonleaf sprout"],"revisit-xiaomao":["小栗的歪耳灯","Pip’s crooked-ear lantern"]};
  const garden=(s.sunlitGarden?.exploration?.keepsakes||[]).map(id=>gardenNames[id]).filter(Boolean);
@@ -203,7 +210,7 @@ function records(){
 function select(id,focusCraft=false){
  if(!alive())return false;const tab=tabs.find(t=>t[0]===id);if(!tab)return false;
  active.tab=id;window.UI.resetNavigation();
- const run=()=>{if(!alive())return false;if(id==="bag")inventory(focusCraft);else if(id==="records")records();else if(id==="wishes")wishes();else window.UI[tab[3]](...tab[4]);return true};
+ const run=()=>{if(!alive())return false;if(id==="bag")inventory(focusCraft);else if(id==="records")records();else if(id==="wishes")wishes();else if(id==="bellscore")bellScore();else if(id==="requests")requests();else window.UI[tab[3]](...tab[4]);return true};
  window.UI._navCurrent=run;run();attach();if(alive()&&panel()?.classList.contains('open'))window.SunlitGarden?.noteBookVisit?.(id);return true
 }
 function open(id="cats"){
@@ -214,7 +221,7 @@ function open(id="cats"){
 }
 function install(){
  if(installed||!window.UI||!panel())return;installed=true;
- const css=node("link");css.rel="stylesheet";css.href=new URL("../../css/resonance-book.css",import.meta.url).href;document.head.append(css);
+ const css=node("link");css.rel="stylesheet";css.href=new URL("../../css/resonance-book.css"+new URL(import.meta.url).search,import.meta.url).href;document.head.append(css);
  stage()?.classList.add("rb-canonical");
  const ui=window.UI,originalPanel=ui.panel,originalClose=ui.closeAll;
  ui.panel=function(...args){const result=originalPanel.apply(this,args);if(active){if(alive())attach();else clear()}return result};
@@ -224,17 +231,18 @@ function install(){
  ui.openExploreMenu=function(...args){if(active)return select("cats");if(stage()?.classList.contains("rb-canonical"))return open();return oldExplore.apply(this,args)};
  document.getElementById("map-menu")?.addEventListener("click",e=>{if(!window.CatBondSystemMenu)return;e.stopImmediatePropagation();window.CatBondSystemMenu.open()},true);
  window.addEventListener("cat-bond-active-save-changed",()=>{if(active){ui.closeAll();panel()?.replaceChildren()}});
- window.addEventListener("morrowwish-language-change",()=>{if(!alive())return;if(active.tab==="bag"&&panel()?.querySelector(".rb-content"))inventory();else if(active.tab==="records")records();else if(active.tab==="wishes"){wishes();attach();}else attach();});
+ window.addEventListener("morrowwish-language-change",()=>{if(!alive())return;if(active.tab==="bag"&&panel()?.querySelector(".rb-content"))inventory();else if(active.tab==="records")records();else if(active.tab==="bellscore")bellScore();else if(active.tab==="requests")requests();else if(active.tab==="wishes"){wishes();attach();}else attach();});
+ for(const ev of ["starbell-vip-chimes","starbell-vip-talents"])window.addEventListener(ev,()=>{if(alive()&&active.tab==="bellscore"&&panel()?.classList.contains("open"))bellScore()});
  window.addEventListener("cat-bond-resonance-changed",()=>{if(active&&!alive())ui.closeAll()});
  const guard=new MutationObserver(()=>{if(active&&!alive())ui.closeAll()});
  guard.observe(stage(),{childList:true,subtree:false,attributes:true,attributeFilter:["class"]});
  document.addEventListener("keydown",e=>{
-  if(e.key!=="Escape"||!active)return;
+  if(e.key!=="Escape"||!active||document.querySelector(".vip-talents"))return;
   const viewer=document.getElementById("cb-duo-viewer"),system=document.getElementById("cb-system-menu");
   if(viewer){e.preventDefault();e.stopImmediatePropagation();viewer.querySelector(".cb-duo-viewer-close")?.click();return}
   if(system?.hidden===false){e.preventDefault();e.stopImmediatePropagation();window.CatBondSystemMenu?.close?.();return}
   if(alive()){e.preventDefault();e.stopImmediatePropagation();dismiss()}
  },true);
 }
-window.ResonanceBook=Object.freeze({open,isOpen:()=>alive(),close:dismiss,canOpen:()=>installed&&!blocked()});
+window.ResonanceBook=Object.freeze({open,isOpen:()=>alive(),close:dismiss,canOpen:()=>installed&&!blocked(),select:id=>alive()&&select(id)});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();

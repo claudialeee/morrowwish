@@ -95,7 +95,7 @@ const STATION_TYPES = {
   yarn:    { name: '毛线坊',   icon: '🧶', res: 'coins', base: 60,  cap: 180, desc: '编织小物售卖，攒金币升级站点。' },
   sun:     { name: '晒太阳位', icon: '☀️', res: 'coins', base: 90,  cap: 270, desc: '持续赚金币：派猫上岗后约每分钟赚 1 枚，离线也继续生产；回工坊点收取到账。' },
   watch:   { name: '瞭望台',   icon: '🔭', res: 'luck',  base: 0.5, cap: 5,   desc: '瞭望远方，积攒好运（提升野猫稀有度）。' },
-  forge:   { name: '赤炉锻造台', icon: '⚒', res: 'coins', base: 75, cap: 225, desc: '使用赤炉环城的新安全设计锻造工具。' },
+  forge:   { name: '千灯工坊', icon: '⚒', res: 'coins', base: 75, cap: 225, desc: '使用千灯城的新安全设计锻造工具。' },
   nursery: { name: '暖窝',     icon: '🥚', res: null,    base: 0,   cap: 0,   desc: '把两只猫放进暖窝，孵化小猫。' },
 };
 

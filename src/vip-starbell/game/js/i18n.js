@@ -158,24 +158,24 @@
     "月花陶盆": "Moonflower planter",
     "种着月白色和淡紫花朵的陶盆，只用于装饰。": "A glazed pot of ivory and violet flowers. Decorative only.",
     "✓ 移到这里": "✓ Move here",
-    "赤炉锻造台": "Emberforge smithy",
+    "千灯工坊": "Lantern workshop",
     "依照小栗的新安全设计锻造工具。强化工具提升此工位产出 25%。": "Forge tools using Pip’s safe design. Reinforced tools increase this station’s production by 25%.",
     "已装备强化工具 · +25%": "Reinforced tools equipped · +25%",
     "配方：强化工具 · 45 金币 + 2 小鱼干": "Recipe: reinforced tools · 45 coins + 2 fish",
     "强化工具已锻造": "Reinforced tools crafted",
     "锻造失败，请检查材料": "Crafting failed; check your materials",
     "地区见闻": "REGIONAL FIELD RECORD",
-    "熔炉机械守卫": "Furnace Guardian",
+    "剪影兽": "Shadow Beast",
     "安全机关已稳定，三阶段炉温与压力记录已收录。机械守卫不是可收集猫咪品种。": "The safety mechanism has been stabilized. Its three heat and pressure stages are recorded here; it is a machine, not a collectible breed.",
-    "挑战完成 · 赤炉环城": "Encounter complete · Emberforge City",
+    "挑战完成 · 千灯城": "Encounter complete · Lantern City",
     "搭档默契达到20才能解锁合击。": "Your chosen duo needs 20 trust to unlock its special move.",
     "收服第二只猫即可解锁首个搭档，仍可单猫出战。": "Befriend another wild cat to unlock your first duo. Solo battles are still available.",
     "请在猫咪养成的双猫页面选择搭档，再使用合击。": "Choose a duo in Cat Duos under Raise cats before using a duo move.",
     "剧情战斗": "Story encounter",
     "双猫搭档首发": "Field chosen duo",
-    "熔炉守卫 · 保护队伍": "Furnace guardian · protect the team",
+    "剪影兽 · 保护队伍": "Shadow beast · protect the team",
     "这是剧情守卫战，不是猫咪捕捉战。观察炉心温度和压力，使用烬婆与小栗的泄压支援使炉心暴露六秒，躲避三个阶段的攻击预警。": "This is a story boss, not a cat to capture. Watch core heat and pressure; use Ember and Pip’s vent support to expose the core for six seconds. Dodge the marked attacks in all three phases.",
-    "使用赤炉环城的新安全设计锻造工具。": "Forge tools using Emberforge City’s new safety design.",
+    "使用千灯城的新安全设计锻造工具。": "Forge tools using Lantern City’s new safety design.",
     '🌿 点击发光的草丛，遇见第一位新伙伴！': '🌿 Tap the glowing bush to meet your first new friend!',
     '🌿 点击右侧草丛按钮，寻找野猫！': '🌿 Tap the grass button on the right to find a wild cat!',
     // Portal-specific directions after CrazyGames moves both menu groups
@@ -400,7 +400,7 @@
     "双色土耳其安哥拉，慷慨。": "Generous bicolor Turkish Angora.",
     "银渐层旅行者，擅长暗影与回响。": "Silver-shaded traveler skilled in shadows and echoes.",
     "港口领航员。": "Harbor navigator.",
-    "灯塔守望者。": "Lighthouse keeper.",
+    "镇上的修铃匠。": "The town's bell-mender.",
     "森林药草师。": "Forest herbalist.",
     "地下根系守护者。": "Guardian of the underground roots.",
     "年轻工匠。": "Young artisan.",
@@ -712,7 +712,7 @@
     '折耳小团子，坐姿像佛系大师。': 'A gentle folded-ear kitten who loves peaceful afternoons.',
     '橘白相间的起司猫，贪吃界冠军。': 'An orange-and-white snack lover with a cheesy smile.',
     '曼基康矮脚猫，小短腿跑起来超可爱。': 'A tiny Munchkin whose short legs never slow it down.',
-    '金渐层，雍容华贵的小土豪。': 'A golden-shaded kitten with the manners of royalty.',
+    '金渐层，毛色像晒过太阳的铃铛。': 'A golden-shaded cat, warm as a sunlit bell.',
     '暹罗贵族，蓝眼如宝石，嗓门极大。': 'A blue-eyed Siamese noble with a very loud opinion.',
     '粉樱梦幻猫，走过留下花瓣。': 'A dreamy pink-blossom kitten who leaves petals in its wake.',
     '缅因巨猫，像一头小狮子。': 'A majestic Maine Coon with the heart of a little lion.',
@@ -1180,7 +1180,7 @@
     '折耳小团子，坐姿像佛系大师。': 'A folded-ear dumpling who sits like a zen master.',
     '橘白相间的起司猫，贪吃界冠军。': 'An orange-and-white cheese cat, champion glutton.',
     '曼基康矮脚猫，小短腿跑起来超可爱。': 'A Munchkin short-legs — adorable when those tiny legs run.',
-    '金渐层，雍容华贵的小土豪。': 'A golden shaded cat — a dignified little tycoon.',
+    '金渐层，毛色像晒过太阳的铃铛。': 'A golden-shaded cat, warm as a sunlit bell.',
     '暹罗贵族，蓝眼如宝石，嗓门极大。': 'A Siamese noble with jewel-blue eyes and a huge voice.',
     '粉樱梦幻猫，走过留下花瓣。': 'A dreamy cherry-blossom cat that leaves petals in its wake.',
     '缅因巨猫，像一头小狮子。': 'A Maine Coon giant, like a little lion.',
@@ -1215,7 +1215,7 @@
     "星芽专属：双雷核形成电场，牵引并电击敌人。": "Nova signature: twin lightning poles pull and shock enemies.",
     "向锁定位置连续抛射三颗暗星，落地爆裂；落点固定。": "Launch three dark stars at fixed ground locations; each bursts on impact.",
     "持续释放暗影触手，贯穿敌人并短暂束缚。": "Channel shadow tendrils through enemies, briefly binding them.",
-    "白羽专属：蓄力后连续发射三道锁敌月弧。": "Ivy signature: charge, then release three aimed crescent blades.",
+    "白笺专属：蓄力后连续发射三道锁敌月弧。": "Ivy signature: charge, then release three aimed crescent blades.",
     "短暂蓄力后射出高速火球，命中第一个敌人并灼烧，无范围伤害。": "Briefly charge a fast fireball that burns the first enemy hit without splash damage.",
     "水枪沿细直线贯穿敌人并持续造成伤害。": "A narrow water lance pierces enemies and deals sustained damage.",
     "锁定地面后召唤陨石，造成范围伤害并留下火场。": "Lock a ground location, call down meteors, and leave a burning field.",
@@ -2268,8 +2268,8 @@
     "段记忆": "MEMORIES"
   });
   DICT['地图'] = 'Map'; // Prevent a stray Chinese map label on the English home screen.
-  // VIP: js/vip-glyphs.js draws emoji as icons and splits them out of the text node first, so every
-  // emoji-bearing key also gets its text-only form, and each piece between emoji gets the matching value piece.
+  // VIP: every emoji-bearing key also gets its text-only form, and each piece between emoji gets the
+  // matching value piece, so text that reaches the translator without its emoji still translates.
   (function () {
     var EMO = /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}]|\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic})\uFE0F?)*/gu;
     var HAS = /[\u4e00-\u9fff]/, add = {};

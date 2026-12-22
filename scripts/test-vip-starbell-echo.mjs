@@ -8,15 +8,19 @@ const src=fs.readFileSync(file,'utf8');
 const start=src.indexOf(' // Twin-Chime Echo (VIP)'),end=src.indexOf(' // Bell Rating (VIP)');
 assert.ok(start>0&&end>start,'echo block markers are missing');
 let clock=0;
-const api=new Function('env',`const {notice,paintHud,useSupport,cinematicActive,chime,chord,unlockEcho,applyRegionalKeepsake,living,clamp,tr,window,document,performance,localStorage,navigator}=env;
+const BASE_TALENTS={echoUlt:()=>0,perfectPct:()=>.03,lateWiden:()=>0,chordAt:()=>3,chordUlt:()=>100,onEcho(){},onChord(){}};
+const makeApi=bellTalents=>new Function('env',`const {notice,paintHud,useSupport,cinematicActive,chime,chord,unlockEcho,applyRegionalKeepsake,living,clamp,tr,window,document,performance,localStorage,navigator,bellTalents}=env;
 ${src.slice(start,end)}
 return {echoState,echoClock,echoTick,echoTap};`)({
   notice(){},paintHud(){},cinematicActive:()=>false,chime(){},chord(){},unlockEcho(){},applyRegionalKeepsake(){},
+  bellTalents,
   useSupport(b){const r=b.regionalCombat;if(!r.supportAvailable||r.supportUsed||!r.cast)return false;r.supportUsed=true;r.cast=null;return true;},
   living:b=>b.team,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),tr:x=>x[1],
   window:{addEventListener(){},State:{S:{}}},document:{getElementById:()=>null},performance:{now:()=>clock},
   localStorage:{getItem:()=>'1',setItem(){}},navigator:{}
 });
+// No talents picked: the base echo rules. The real talent effects are run further down.
+let api=makeApi(BASE_TALENTS);
 
 function battle(){
   const b={t:0,done:false,autoMode:false,game:{battleHelpOpen:false},team:[{x:0,y:0}],ult:0,gainUlt(n){this.ult=Math.min(100,this.ult+n);},
@@ -25,8 +29,8 @@ function battle(){
   return b;
 }
 // Plays one cast at 50 fps game time and 20 ms wall frames; `tap` is ms after the second chime (null = no tap).
-function cast(b,tap,{cracked=false}={}){
-  const r=b.regionalCombat;r.cast={remaining:1.8,max:1.8,echo:{cracked,chime1:0,chime2:0,tap:null,done:false,teach:0}};
+function cast(b,tap,{cracked=false,decoy=false}={}){
+  const r=b.regionalCombat;r.cast={remaining:1.8,max:1.8,echo:{cracked,decoy,chime1:0,chime2:0,tap:null,done:false,teach:0}};
   let tapped=tap===null;
   while(r.cast&&r.cast.remaining>0){
     clock+=20;const before=r.cast.remaining;r.cast.remaining-=.02;api.echoClock(r);api.echoTick(b,r,before);
@@ -63,8 +67,22 @@ check('Cracked bells cannot be echoed and are not chances.',()=>{
 const b=battle();cast(b,0,{cracked:true});
 assert.deepEqual([stats(b).hits,stats(b).eligible],[0,0],'cracked bells are not echoes');
 });
+// Mockingtongue: a counterfeit chime rings 250 ms early; early tolerance on its casts is 100 ms.
+const mock=hp=>{const b=battle(),e={x:0,y:0,hp,maxhp:100,dmg:10,element:'water'};b.libraryEncounter={bossId:'tidecave'};b.liveEnemies=()=>[e];b.enemy=e;return b;};
+check('Decoy casts: answering the counterfeit misses, 100 ms early still hits.',()=>{
+const b=mock(90);cast(b,-90,{decoy:true});assert.equal(stats(b).hits,1,'-90 ms on a decoy cast hits');
+cast(b,-120,{decoy:true});assert.equal(stats(b).misses,1,'-120 ms on a decoy cast misses');
+const n=battle();cast(n,-120);assert.equal(stats(n).hits,1,'-120 ms on a plain cast hits');
+cast(b,-250,{decoy:true});assert.equal(stats(b).stolen|0,0,'phase 1 steals no note');
+});
+check('From phase 2 the counterfeit steals a note; a perfect echo takes one back.',()=>{
+const b=mock(50);cast(b,-250,{decoy:true});cast(b,-250,{decoy:true});assert.equal(stats(b).stolen,2,'two counterfeit answers steal two notes');
+cast(b,0);assert.equal(stats(b).stolen,1,'a perfect echo takes one back');
+for(let i=0;i<5;i++)cast(b,-250,{decoy:true});assert.equal(stats(b).stolen,3,'at most three stolen notes');
+assert.ok(Math.abs(b.enemy.dmg-13)<1e-9,'three stolen notes give the guardian +30% damage');
+});
 if(failed.length){console.error('VIP Starbell echo rules failed:\n- '+failed.join('\n- '));process.exit(1);}
-console.log('VIP Starbell echo rules pass: on-time chord, late and early misses, ignored casts, cracked bells.');
+console.log('VIP Starbell echo rules pass: on-time chord, late and early misses, ignored casts, cracked bells, Mockingtongue decoys.');
 
 // VIP Starbell puzzles: bridge missteps, the echo search and the bell rating, run on the real VIP modules.
 const store=new Map();
@@ -118,28 +136,47 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   p.vipRings=12;assert.equal(rateSpatial(p).bells,1);
 }
 {
-  // The quest button points in every mode: it never enters a region, walks to an exit or leaves for the garden.
+  // The quest button walks the cat to the target and then acts (appeal §4: new players stalled at the garden gate
+  // when the bar only pointed). This replaces the point-only contract of c169f9e2/284eaf12.
   const rt=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/resonance/world-runtime.mjs',import.meta.url)),'utf8');
   const body=rt.slice(rt.indexOf(' function addNextSceneControl('),rt.indexOf(' function point(e)'));
   assert.ok(body.length>500,'addNextSceneControl not found');
-  for(const call of ['enterRegion(','walkChapterExit(','exitToYard','crossChapterExit('])assert.ok(!body.includes(call),'quest button still calls '+call);
-  assert.match(body,/if\(travel\)\{if\(pointTravel\(destination,note\)\)/);
+  assert.match(body,/if\(travel\)\{travelTo\(destination\);return;\}\n   action\(\);/,'the quest button travels or runs the next step');
+  assert.match(body,/dialoguePaused\(\)\|\|game\.battle\|\|/,'no quest walk while a dialogue or a duel is open');
+  const travel=rt.slice(rt.indexOf(' function travelTo('),rt.indexOf(' const chainScenes='));
+  assert.ok(travel.includes('exitToYard()')&&travel.includes('enterRegion(destination)')&&travel.includes('walkChapterExit(route)'),'travel goes home, into the region, or out through the exit');
+  assert.ok(travel.includes('return pointTravel(destination,"g4");\n }'),'with no open way the Starbell still points');
   const pt=rt.slice(rt.indexOf(' function pointTravel('),rt.indexOf(' function go(p,fn)'));
-  for(const call of ['enterRegion(','walkChapterExit(','exitToYard','enterMap('])assert.ok(!pt.includes(call),'pointTravel must only point, found '+call);
+  for(const call of ['enterRegion(','walkChapterExit(','exitToYard','enterMap('])assert.ok(!pt.includes(call),'pointTravel itself only points, found '+call);
+  assert.ok(pt.includes('  return false;\n }\n function mapCompass('),'a travel goal with no exit to point at points nowhere');
+  const go=rt.slice(rt.indexOf(' function go(p,fn)'),rt.indexOf(' function askLuna('));
+  assert.match(go,/^ function go\(p,fn\)\{if\(dialoguePaused\(\)\|\|game\?\.battle\)return;/,'go() never walks while a dialogue or a duel is open');
+  assert.match(go,/distance\(\[saved\.x,saved\.y\],p\)<\.072\)\{fn\(\);return;\}/,'beside the target a press acts at once');
+  assert.match(go,/const quick=!mapTap;/,'a ground tap walks at the tap pace; a button walks briskly');
+  assert.match(go,/if\(quick\)\{compass=\{target:\[\.\.\.p\]/,'the Starbell trail still shows the way on a quest walk');
+  assert.ok(!go.includes('pointCompass(p)'),'buttons no longer stop at pointing');
+  assert.match(rt,/explorer\.tick\(dt,z,metric,\(portraitLayout\(\)\?140:245\)\*\(pending\?\.quick\?QUICK_WALK_SPEED:1\)\)/,'manual walks keep their pace');
+  assert.match(rt,/pending\?\.quick&&explorer\.moving[^;]*>=QUICK_WALK_MS\)explorer\.finishWalk\(\);/,'a quest walk is capped');
+  assert.match(rt,/function tap\(x,y\)\{mapTap=true;/,'map taps still walk by hand');
   const journey=rt.slice(rt.indexOf('tr("继续旅程 · "'),rt.indexOf('journey.classList.add'));
-  assert.ok(journey.includes('pointTravel(')&&!/enterRegion\(|walkChapterExit\(/.test(journey),'the Continue journey button must point, not travel');
+  assert.ok(journey.includes('travelTo(upcoming)'),'the Continue journey button travels too');
   const css=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/css/vip-polish.css',import.meta.url)),'utf8');
   assert.ok(!rt.includes('cueNav("atlas"')&&!/kind==="atlas"/.test(rt)&&!css.includes('data-vip-nav-cue="atlas"'),'the unreachable World atlas menu cue is gone');
-  assert.ok(pt.includes('  return false;\n }\n function mapCompass('),'a travel goal with no exit to point at points nowhere');
 }
 {
-  // The Sunlit Garden quest bar points too: no button walks to the gate or a cat, or enters Windchime Town.
+  // The Sunlit Garden quest bar walks too: to the gate and through to Windchime Town, or to the cat to talk.
+  // The pinned refreshGuide block is unchanged; only the helpers it calls now walk.
   const sg=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/js/sunlit-garden.js',import.meta.url)),'utf8');
   const quest=sg.slice(sg.indexOf('  function refreshGuide('),sg.indexOf('  function approachHomeNpc('));
   assert.ok(quest.length>2000,'garden quest bar not found');
-  for(const call of ['walkGardenExit','enterRegion','yardWalkTo(','approachHomeNpc(','openWorldMap('])assert.ok(!quest.includes(call),'garden quest bar still calls '+call);
+  for(const call of ['walkGardenExit','enterRegion','yardWalkTo(','approachHomeNpc(','openWorldMap('])assert.ok(!quest.includes(call),'the pinned garden quest bar calls only the helpers, found '+call);
+  assert.ok(quest.includes('pointGardenExit')&&quest.includes("pointHomeNpc('muling')"),'the garden quest bar uses the walking helpers');
   const ring=sg.slice(sg.indexOf('  function ringGardenCompass('),sg.indexOf('  function syncGardenExit('));
-  assert.ok(ring.includes('pointGardenExit')&&ring.includes('pointHomeNpc')&&!/yardWalkTo\(|walkGardenExit\(\)|openWorldMap\(/.test(ring),'garden pointing helpers must only point');
+  const exit=ring.slice(ring.indexOf('  function pointGardenExit('),ring.indexOf('  function pointHomeNpc('));
+  assert.ok(exit.includes('ringGardenCompass(p.x,p.y)')&&exit.includes('if(tryWalkExit())return true;')&&/if\(game\.worldDialogueOpen\?\.\(\)\)return false;if\(!walkGardenExit\(\)\)return crossGardenExit\(\);/.test(exit),'the gate tap shows the trail, walks, then crosses; beside the gate it crosses at once; never during dialogue');
+  assert.ok(/game\._yardArrival\?\.callback===crossGardenExit&&!game\.worldDialogueOpen\?\.\(\)\)\{game\._yardArrival=null;crossGardenExit\(\);\}\},GATE_WALK_MS\)/.test(ring),'a long gate walk is cut short');
+  assert.ok(/function pointHomeNpc\(id\)\{[^\n]*ringGardenCompass\(hit\.x,hit\.groundY\);if\(approachHomeNpc\(id\)\)return true;/.test(ring),'the talk tap shows the trail and walks to the cat (or talks at once if the cat cannot walk)');
+  assert.ok(/b\.onclick=\(\)=>approachHomeNpc\(npc\.id\)/.test(sg)&&/exitMarker\.onclick=walkGardenExit/.test(sg),'tapping the cat or the gate by hand still works');
 }
 {
   // Luna's hint ladder: concept, method, then the next control glows (never in the echo search). It never acts.
@@ -232,53 +269,53 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.ok(!/localStorage/.test(rate.slice(0,rate.indexOf('\n}'))),'ratings are never written device-wide again');
 }
 {
-  // Emoji never reach the screen as glyphs: the page and battle.js carry none, and the runtime net draws the rest as icons.
+  // jxianhua: agents never draw icons. The emoji the seeded game showed (e295dc03) are back; no drawn replacement,
+  // and phones without a colour-emoji font get one from the font stack, never from a drawing.
   const game=p=>fileURLToPath(new URL('../src/vip-starbell/game/'+p,import.meta.url));
-  const EMOJI=/\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
-  const SPLIT_SRC='(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic}\\uFE0F)(?:\\uFE0F|[\\u{1F3FB}-\\u{1F3FF}]|\\u200D(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic})\\uFE0F?)*';
   const html=fs.readFileSync(game('index.html'),'utf8');
-  assert.ok(!EMOJI.test(html),'index.html shows no emoji');
+  for(const e of ['🐠','🏡','🐾','🗺️','🏗️','🌿','🪶','🍖','🤖','🏳️','🐛','🧶','💨','🌀','🌪️','📖','🎁','🛒','🌙'])
+    assert.ok(html.includes(e),'index.html shows its original emoji '+e);
+  assert.doesNotMatch(html,/vip-sk-ico|vip-glyph|vip-tool-ico|vip-skill-icons\.js|vip-glyphs\.js/,'index.html loads no drawn icon set');
+  for(const f of ['js/vip-glyphs.js','js/vip-skill-icons.js'])assert.ok(!fs.existsSync(game(f)),f+' is gone');
   const battleSrc=fs.readFileSync(game('js/battle.js'),'utf8');
-  assert.ok(!EMOJI.test(battleSrc),'battle.js draws no emoji');
-  const icons=html.indexOf('js/vip-skill-icons.js'),glyphs=html.indexOf('js/vip-glyphs.js'),i18n=html.indexOf('js/i18n.js');
-  assert.ok(icons>0&&glyphs>icons&&i18n>glyphs,'vip-glyphs loads after the icons and before i18n');
-  const win={};const sandbox=new Function('window','document','CanvasRenderingContext2D','Path2D','NodeFilter','MutationObserver',
-    fs.readFileSync(game('js/vip-skill-icons.js'),'utf8')+'\n'+fs.readFileSync(game('js/vip-glyphs.js'),'utf8'));
-  const drawn=[],stroked=[];
-  function Ctx(){this.font='13px sans-serif';this.textAlign='center';this.textBaseline='alphabetic';this.fillStyle='#123';this.direction='ltr';}
-  const at=[];Object.assign(Ctx.prototype,{fillText(t,x){drawn.push(String(t));at.push([String(t),x]);},strokeText(t){drawn.push(String(t));},measureText:t=>({width:t.length*6}),
-    save(){},restore(){},translate(){},scale(){},stroke(p){stroked.push(p.d);}});
-  sandbox(win,{body:null,addEventListener(){}},Ctx,function(d){this.d=d;},{SHOW_TEXT:4},function(){});
-  const names=[...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/(\w+):"[^"]+"/g)].map(m=>m[1]);
-  assert.ok(names.length>40,'glyph map parsed');
-  for(const n of names)assert.ok(win.VipSkillIcons.path(n),'glyph icon exists: '+n);
-  // Every emoji in the VIP sources has its own icon; none falls back to the generic sparkle.
-  const listed=new Set([...fs.readFileSync(game('js/vip-glyphs.js'),'utf8').matchAll(/\w+:"([^"]+)"/g)].flatMap(m=>[...m[1]]));
-  const srcFiles=[];const walk=d=>{for(const f of fs.readdirSync(d,{withFileTypes:true})){const q=d+'/'+f.name;if(f.isDirectory()){if(!['art','audio','icons'].includes(f.name))walk(q);}else if(/\.(m?js|html)$/.test(f.name))srcFiles.push(q);}};
-  walk(game('js'));walk(game('_shared'));
-  const ALL=new RegExp(SPLIT_SRC,'gu'),unmapped=new Set();
-  for(const f of srcFiles)for(const m of fs.readFileSync(f,'utf8').matchAll(ALL))if(!listed.has([...m[0]][0]))unmapped.add([...m[0]][0]);
-  assert.deepEqual([...unmapped],[],'emoji without their own icon');
-  const ctx=new Ctx();ctx.fillText('🔥 Fire Cat Lv.3',100,50);ctx.fillText('plain',0,0);
-  assert.deepEqual(drawn,[' Fire Cat Lv.3','plain'],'canvas text keeps the words, drops the emoji');
-  assert.equal(stroked.length,1,'the emoji is drawn as one icon');
-  assert.equal(stroked[0],win.VipSkillIcons.path('flame'),'fire maps to the flame icon');
-  // An icon keeps the same gap from its words whether or not the source put a space there.
-  const seg=win.VipGlyphs.segments;
-  assert.deepEqual(seg('✨稀客!').map(p=>typeof p==='string'?p:[p.before,p.after]),[[false,true],'稀客!'],'no space after the icon: a gap on the right');
-  assert.deepEqual(seg('用⚡电系').map(p=>typeof p==='string'?p:[p.before,p.after]),['用',[true,true],'电系'],'text on both sides: a gap on both sides');
-  assert.deepEqual(seg('🐾 Bonding').map(p=>typeof p==='string'?p:[p.before,p.after]),[[false,false],' Bonding'],'a real space needs no extra gap');
-  assert.deepEqual(seg('✨','','Rare').map(p=>[p.before,p.after]),[[false,true]],'a neighbouring node counts as touching text');
-  const placed=text=>{at.length=0;const c=new Ctx();c.textAlign='left';c.font='20px sans-serif';c.fillText(text,0,0);return at.map(a=>a[1]);};
-  const [, tightX]=placed('A✨B'),[, spacedX]=placed('A ✨ B');
-  assert.ok(Math.abs((tightX-6)-(20*1.1+2*20*win.VipGlyphs.GAP))<1e-9,'canvas: text after a flush icon starts one icon plus two gaps later');
-  assert.ok(Math.abs((spacedX-12)-20*1.1)<1e-9,'canvas: spaces already in the text add no gap');
+  assert.match(battleSrc,/\{ fire: '🔥', water: '💧', grass: '🌿', elec: '⚡', dark: '🌑', light: '✨' \}/,'canvas element marks are the original emoji');
+  assert.match(battleSrc,/const icons=\{burn:'🔥',soak:'💧',shock:'⚡',oil:'🛢️',chill:'❄️',/,'canvas status marks are the original emoji');
+  for(const f of ['js/battle.js','js/game.js','js/ui.js','css/vip-polish.css'])assert.doesNotMatch(fs.readFileSync(game(f),'utf8'),/VipSkillIcons|VipGlyphs|vip-sk-ico|vip-tool-ico/,f+' uses no drawn icon');
+  // A device without a font for an emoji leaves it out of the text instead of showing an empty box; nothing is drawn.
+  const fb=fs.readFileSync(game('js/vip-emoji-fallback.js'),'utf8');
+  assert.ok(html.indexOf('js/vip-emoji-fallback.js')>0&&html.indexOf('js/vip-emoji-fallback.js')<html.indexOf('js/data.js'),'the emoji fallback loads before any game script');
+  const known=new Set(['🐾','❤','A']);let drawnCh='';
+  const probeCtx={clearRect(){},fillText(ch){drawnCh=ch;},getImageData(){const d=new Uint8ClampedArray(40*40*4);if(known.has(drawnCh))for(let i=3;i<d.length;i+=40)d[i]=255;return {data:d};}};
+  const fwin={};new Function('window','document','CanvasRenderingContext2D','NodeFilter','MutationObserver',fb)(fwin,{body:null,addEventListener(){},createElement:()=>({getContext:()=>probeCtx})},undefined,{SHOW_TEXT:4},function(){});
+  const clean=fwin.VipEmojiFallback.clean;
+  assert.equal(clean('🐾 出战队伍'),'🐾 出战队伍','an emoji the device can show stays');
+  assert.equal(clean('🪶 逗猫'),'逗猫','a missing emoji and its own space go');
+  assert.equal(clean('喂食 🍖'),'喂食','a trailing missing emoji goes');
+  assert.equal(clean('用 ⚡ 电系'),'用 电系','words an emoji separated keep one space');
+  assert.equal(clean('+5 ⚡Speed'),'+5 Speed','a space on one side still keeps the words apart');
+  assert.equal(clean('A 🪶🪶 B'),'A B','two missing emoji in a row leave one space');
+  assert.equal(clean('消耗 🪙80'),'消耗 🪙80','the coin emoji is left for gold-coins.js to swap for coin art');
+  assert.equal(clean('🤖 智能自动 · ❤ 纽带'),'智能自动 · ❤ 纽带','each emoji is judged on its own');
+  assert.doesNotMatch(fb,/\.fillRect\(|\.arc\(|<svg|createElementNS|Gradient\(/,'the fallback draws nothing');
+  // Exploration toasts start under the main-quest bar (a two-line bar on a 390px phone reached the old toast line).
+  const way=fs.readFileSync(game('js/resonance/vip-wayfinding.mjs'),'utf8');
+  assert.match(way,/\.rw-head button\[data-next-scene\],\.sg-prologue-guide:not\(\[hidden\]\),\.sg-quest-toggle/,'the quest bar (any main-quest button) and the whole garden guide (Skip this encounter too) are cleared');
+  assert.match(fs.readFileSync(game('css/vip-polish.css'),'utf8'),/#stage #cb-system-toggle,#stage #map-menu,#cb-home,#stage #intro-slot-close\{min-width:44px!important;min-height:44px!important/,'small chrome buttons are at least 44px');
+  assert.match(fs.readFileSync(game('css/vip-polish.css'),'utf8'),/html\[data-mw-fullscreen-game\] body #stage #cb-header-actions>#map-menu,html body #stage #map-menu\{min-width:44px!important;max-width:none!important;min-height:44px!important;max-height:none!important\}[\s\S]*#cb-home\{min-width:44px!important;max-width:none!important/,'the 44px floor outranks the phone header caps on the menu and back link');
+  assert.match(fs.readFileSync(game('css/vip-polish.css'),'utf8'),/#toasts\{top:max\(64px,[^}]*var\(--vip-quest-bottom,0px\) \+ 6px\)\)!important\}/,'toasts sit below the measured quest bar');
+  const combatSrc=fs.readFileSync(game('js/resonance/regional-combat.mjs'),'utf8');
+  assert.match(combatSrc,/if\(x\.decoy&&!x\.decoyRung&&x\.chime1&&c\.remaining<=ECHO2\)x\.decoyRung=true;/,'a frame that crosses the decoy and the true chime together stays silent on the decoy');
+  const type=fs.readFileSync(game('css/rpg-storybook-type.css'),'utf8');
+  assert.match(type,/--cb-font-body:[^;]*system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji";/,'body font stack ends with colour-emoji fonts, after the text fonts');
+  const canvasFonts=[...battleSrc.matchAll(/ctx\.font\s*=\s*([^;]+)/g)].map(m=>m[1]).filter(f=>/Noto Sans CJK SC/.test(f));
+  assert.ok(canvasFonts.length>10&&canvasFonts.every(f=>/sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji/.test(f)),'canvas text ends with colour-emoji fonts, after the text fonts');
+  assert.match(fs.readFileSync(game('css/vip-polish.css'),'utf8'),/#btn-flee \.battle-top-label\{display:inline!important\}/,'phones show the retreat word beside its flag');
   // Battle toasts: a zh message and its en counterpart get the same priority.
   // The real toast() decision, run in each language: a localized toast gets one priority whatever the language.
   const toastSrc=fs.readFileSync(game('js/game.js'),'utf8');
   const decide=new Function('msg','window','document',toastSrc.slice(toastSrc.indexOf('const localized='),toastSrc.indexOf('if(routine&&!important)return;')+'if(routine&&!important)return;'.length)+"\nreturn important?'important':'normal';}");
   const priority=(msg,lang)=>decide.call({scene:'battle'},msg,{MorrowwishI18n:{get:()=>lang}},{documentElement:{lang}})||'dropped';
-  for(const [zh,en] of [['蓄力被打断！','Cast interrupted!'],['野猫蓄力必杀 — 打断它！','Wild cat charging its ULTIMATE — interrupt it!'],['野猫在蓄力大招！','The wild cat is charging a big move!'],['重击来袭 — 离开红圈！','Heavy smash — leave the red circle!'],['手动战斗 · 移动与释放技能','Manual · move and use skills'],['自动战斗 · 指挥猫咪','Auto battle · command your cats'],['换猫还需 3 秒','Switch ready in 3s'],['古根巨兽改变战术，开始反击！','Ancient Root Beast changes tactics!'],['古根巨兽进入最后反击！','Ancient Root Beast makes a final stand!'],['古根巨兽 斗志耗尽！','Ancient Root Beast is out of morale!'],['小橘 倒下，暮铃 替补上场！','Luna subs in for Goldie!'],['古铃回响会持续消耗体力，抓住破绽尽快反击！','Lingering echoes wear down your team; counter during openings!'],['地区伙伴已解除本次危险。','Local allies have cleared this hazard.'],['成功避开攻击！趁破绽反击。','Attack evaded! Counter while the guardian is open.'],['镜影即将反击，躲开标记！','Mirror counter incoming: dodge the marked areas!'],['栖蓝 · 顺风领航，大招能量 +12','Skye · Tailwind, ultimate charge +12'],['技能：毛球散射','Skill activated'],['危险','calm']])
+  for(const [zh,en] of [['蓄力被打断！','Cast interrupted!'],['野猫蓄力必杀 — 打断它！','Wild cat charging its ULTIMATE — interrupt it!'],['野猫在蓄力大招！','The wild cat is charging a big move!'],['重击来袭 — 离开红圈！','Heavy smash — leave the red circle!'],['手动战斗 · 移动与释放技能','Manual · move and use skills'],['自动战斗 · 指挥猫咪','Auto battle · command your cats'],['换猫还需 3 秒','Switch ready in 3s'],['古根巨兽改变战术，开始反击！','Ancient Root Beast changes tactics!'],['古根巨兽进入最后反击！','Ancient Root Beast makes a final stand!'],['古根巨兽 斗志耗尽！','Ancient Root Beast is out of morale!'],['小橘 倒下，暮铃 替补上场！','Luna subs in for Goldie!'],['余响耗血，抓住破绽快反击！','Echoes drain HP: counter fast!'],['地区伙伴已解除本次危险。','Local allies have cleared this hazard.'],['成功避开攻击！趁破绽反击。','Dodged! Now counter!'],['镜影即将反击，躲开标记！','Mirror counter: dodge the marks!'],['栖蓝 · 顺风领航，大招能量 +12','Skye · Tailwind, ultimate charge +12'],['技能：毛球散射','Skill activated'],['危险','calm']])
     assert.equal(priority({zh,en},'zh'),priority({zh,en},'en'),'same toast priority: '+zh+' / '+en);
   // The interrupt notice is routine like the en text was; a real warning stays important.
   for(const lang of ['zh','en']){
@@ -290,7 +327,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
     const lines=fs.readFileSync(game(file),'utf8').split('\n'),picked=lines.map((l,i)=>l+(lines[i+1]?.trim().startsWith('?')?' ?':'')).filter(l=>/(?:toast\?*\.?\(|bondMoment\('\w+',)[^;]*?(?:\ben\(?\)?|english|zhHeal|get\?\.\(\)[!=]==?'zh')\s*\?/.test(l));
     assert.deepEqual(picked,[],file+': no battle toast picks its text by language');
   }
-  // vip-glyphs splits emoji out of DOM text before i18n sees it, so every piece between emoji must still translate.
+  // Text can reach i18n without its emoji, so every piece between emoji must still translate.
   const noop=()=>{},node={addEventListener:noop,setAttribute:noop,classList:{add:noop,remove:noop,toggle:noop},style:{},appendChild:noop};
   const iw={addEventListener:noop,MorrowwishI18n:{get:()=>'en'},location:{search:''}};
   new Function('window','document','localStorage','MutationObserver','CanvasRenderingContext2D','Node','NodeFilter',fs.readFileSync(game('js/i18n.js'),'utf8'))(
@@ -308,4 +345,147 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
   assert.doesNotMatch(polish,/#intro-slot-panel[^{]*\{[^}]*(?:background|backdrop-filter)/,'the save-picker scrim stays public (#55405960, blur 4px)');
   assert.match(gameSrc,/label=\(named\.level\?\(en\?'Lv\.':'等级 '\)\+named\.level\+' · ':''\)\+named\.combatName\[en\?1:0\]/,'top bar leads with the boss level');
 }
-console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar point only, bell records per save slot, no emoji glyphs, boss level in the phone top bar.');
+{
+  // VIP RPG loop: chimes pay improvements once, talents follow their gates, Bell Score spends with rollback and never names before M-03.
+  const C=await import(base+'vip-chimes.mjs?v=vip-story-18'),T=await import(base+'bell-talents.mjs?v=vip-story-18'),B=await import(base+'bell-score.mjs?v=vip-story-18');
+  store.clear();slot='slot3';saves.slot3={analyticsJourneyId:'j3',cats:[{uid:'c3',protagonist:true,level:1}],resonance:{completed:[]},vipPuzzleBells:{'puzzle:moonleaf-loop':2}};
+  const S3=saves.slot3;
+  assert.equal(C.syncChimes(),2,'existing puzzle bests pay once');assert.equal(C.syncChimes(),0,'and never twice');
+  assert.equal(C.recordGuardian('harbor',2),0);assert.equal(C.recordGuardian('harbor',1),2,'returns the previous best');
+  assert.equal(S3.vipChimes.bal,4,'a worse result pays nothing');
+  C.recordGuardian('harbor',3);assert.equal(S3.vipChimes.bal,5,'an improvement pays only the difference');
+  assert.equal(C.bonusChimes('tidecave',2),2);assert.equal(C.bonusChimes('tidecave',2),0,'a bonus pays once per save');
+  assert.equal(C.spendChimes(99),false,'a short balance cannot spend');
+  // Talents: level 1 has no points; each path opens in order at levels 2, 3, 5, 7.
+  assert.equal(T.points(S3),0);S3.cats[0].level=2;
+  assert.deepEqual(T.offers(S3).map(x=>x.id),['clear-note','shroud','two-voices'],'level 2 offers each path\'s first talent');
+  assert.equal(T.pick('riposte'),false,'a gated talent cannot be picked');assert.equal(T.pick('clear-note'),true);
+  S3.cats[0].level=3;assert.ok(T.offers(S3).some(x=>x.id==='lingering')&&!T.offers(S3).some(x=>x.id==='quick-chord'),'tier 2 opens at level 3, tier 3 waits');
+  S3.vipBellTalents.picks.push('bogus');T.talentState(S3);assert.deepEqual(S3.vipBellTalents.picks,['clear-note'],'unknown picks are dropped');
+  // Bell Score: echoes need their scene and 3 chimes; extra points cost 4 then 7, at most two.
+  const bal=S3.vipChimes.bal;
+  assert.equal(B.buyEcho('tide-promise',S3),false,'an echo waits for its scene');
+  S3.resonance.completed.push('harbor:H-04','harbor:H-05');
+  assert.equal(B.buyEcho('first-bell',S3),false,'#1 is Mockingtongue\'s gift, never sold');
+  assert.equal(C.grantMemory('first-bell'),true);assert.equal(C.grantMemory('first-bell'),false,'the gift is given once');
+  assert.equal(B.buyEcho('tide-promise',S3),true);assert.equal(S3.vipChimes.bal,bal-3);assert.equal(B.buyEcho('tide-promise',S3),false,'an echo is bought once');
+  assert.equal(B.buyEcho('two-cans',S3),false,'#5 waits for M-03');
+  S3.vipChimes.bal=20;assert.equal(B.extraCost(S3),4);assert.equal(B.buyExtra(S3),true);assert.equal(B.extraCost(S3),7);assert.equal(B.buyExtra(S3),true);
+  assert.equal(B.extraCost(S3),null);assert.equal(B.buyExtra(S3),false,'at most two extra points');assert.equal(S3.vipChimes.bal,9);
+  assert.equal(T.points(S3),3,'level 3 plus two extras, one picked');
+  S3.vipChimes.extra=9;C.chimeState(S3);assert.equal(S3.vipChimes.extra,2,'extras are capped at two');
+  const save=globalThis.State.save;globalThis.State.save=()=>({ok:false});
+  assert.equal(B.buyEcho('root-nap',S3),false,'a failed save rolls the purchase back');
+  S3.vipChimes.credited={};const total=S3.vipChimes.total;assert.equal(C.bonusChimes('again',2),0,'a failed save rolls a bonus back');
+  globalThis.State.save=save;assert.equal(S3.vipChimes.bal,9);assert.equal(S3.vipChimes.total,total);assert.ok(!S3.vipChimes.memories.includes('root-nap')&&!('bonus:again' in S3.vipChimes.credited));
+  // Before M-03 nothing names either cat or ties them to the player.
+  const NAMES=/暮铃|Luna|小曦|Sunny|守铃者|Bellkeeper|小铃|little bell/i;
+  for(const v of B.VIGNETTES){
+    for(const l of B.echoLines(v,S3)){assert.ok(l.zh.length<=60,v.id+' zh line over 60: '+l.zh);if(B.VIGNETTES.indexOf(v)<4)assert.doesNotMatch(l.zh+' '+l.en,NAMES,v.id+' names a cat before M-03');}
+    for(const t of [...v.title,...v.hint])assert.doesNotMatch(t,/小曦|Sunny|守铃者|Bellkeeper/,v.id+' title or hint spoils the reveal');
+  }
+  assert.ok(B.VIGNETTES.slice(4).every(v=>['library:M-03','library:M-04','starfall:F-05','finale:B-04'].includes(v.scene)),'#5-#8 open only after M-03');
+  S3.resonance.completed.push('library:M-03');assert.match(B.echoLines(B.VIGNETTES[0],S3).map(l=>l.zh).join(''),/暮铃/,'names appear after M-03');
+  // The echo block runs with the real talent effects: Clear Note, Quick Chord and Steady Ear change what the player feels.
+  assert.deepEqual(Object.keys(BASE_TALENTS).filter(k=>typeof T.effects[k]!=='function'),[],'the test stub mirrors real effect names');
+  api=makeApi(T.effects);
+  const hero=()=>{const b=battle();b.team=[{x:0,y:0,alive:true,hp:100,maxhp:100,cat:{protagonist:true}}];b.healUnit=()=>{};b.hits=[];b.hurtEnemy=(e,d)=>b.hits.push(d);return b;};
+  S3.cats[0].level=7;S3.vipBellTalents.picks=['clear-note','lingering','quick-chord'];
+  let h=hero();cast(h,0);assert.equal(h.ult,20,'Clear Note: an echo gives 20 ult');assert.deepEqual(h.hits,[6],'Clear Note: a perfect echo deals 6% max HP');
+  cast(h,30);assert.equal(stats(h).chords,1,'Quick Chord: two echoes ring the chord');
+  S3.vipBellTalents.picks=['shroud','steady-ear'];
+  h=hero();cast(h,220);assert.equal(stats(h).hits,1,'Steady Ear: +220 ms late still answers');
+  S3.vipBellTalents.picks=[];h=hero();cast(h,220);assert.equal(stats(h).hits,0,'without Steady Ear +220 ms is late');
+  h=hero();h.team[0].cat.protagonist=false;S3.vipBellTalents.picks=['clear-note'];cast(h,0);assert.equal(h.ult,10,'talents need the protagonist on the field');
+  api=makeApi(BASE_TALENTS);
+  // Mockingtongue is wired into every id-keyed boss table.
+  const bosses=fs.readFileSync(fileURLToPath(new URL(base+'regional-bosses.mjs',import.meta.url)),'utf8');
+  const maps=bosses.match(/\{\s*harbor:[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g)||[];
+  assert.ok(maps.length>=5,'boss tables found');for(const m of maps)assert.match(m,/\btidecave:/,'tidecave missing from '+m.slice(0,60));
+  slot='slot1';
+}
+// Narrative v5 save migration: an old (v4) save inside a scene whose lines changed replays it from line 0,
+// a save in an unchanged scene keeps its place, an already-v5 save is left alone and a finished campaign stays finished.
+{
+  const {campaign}=await import(base+'campaign.mjs');
+  const {makeEngine}=await import(base+'engine.mjs');
+  const {developerCheckpoint}=await import(base+'developer-preview.mjs');
+  const byId=Object.fromEntries(campaign.scenes.map(x=>[x.id,x]));
+  const at=(scene,cursor,rev)=>{const {story}=developerCheckpoint(scene);return {...story,cursor,narrativeRevision:rev};};
+  const load=snap=>makeEngine(campaign,JSON.parse(JSON.stringify(snap))).snapshot();
+  assert.equal(campaign.narrativeRevision,5,'campaign is at narrative v5');
+  assert.ok(campaign.narrativeRevisedScenes.length>0&&campaign.narrativeRevisedScenes.every(id=>byId[id]),'every revised scene exists');
+  for(const id of campaign.narrativeRevisedScenes){
+    if(byId[id].chapter==='library'||byId[id].chapter==='starfall'||byId[id].chapter==='finale')continue; // v4 already rewinds these chapters
+    const m=load(at(id,1,4));assert.equal(m.cursor,0,id+': a v4 save mid-scene replays the rewritten scene');assert.equal(m.narrativeRevision,5,id+': the save is marked v5');
+  }
+  // F-03 grew from 2 to 5 lines and B-01 shrank from 14 to 12; an old cursor past the new end must not survive.
+  assert.equal(load(at('starfall:F-03',2,4)).cursor,0,'F-03: a v4 cursor at the old end replays');
+  assert.equal(load(at('finale:B-01',13,4)).cursor,0,'B-01: a v4 cursor past the new end replays');
+  const keep=campaign.scenes.find(x=>!campaign.narrativeRevisedScenes.includes(x.id)&&x.chapter==='forest'&&x.lines.length>1&&x.choiceAt===undefined);
+  const k=load(at(keep.id,1,4));assert.equal(k.cursor,1,keep.id+': an unchanged scene keeps its place');assert.equal(k.narrativeRevision,5);
+  assert.equal(load(at('harbor:H-04',2,5)).cursor,2,'an already-v5 save is not rewound');
+  // A finished campaign stays finished.
+  const last=campaign.scenes[campaign.scenes.length-1].id,{story}=developerCheckpoint(last),e=makeEngine(campaign,story);
+  const ok=x=>assert.ok(x?.ok,x?.reason);
+  if(byId[last].choiceTiming==='beforeAction'&&byId[last].choices?.length)ok(e.choose(byId[last].choices[0].id));
+  // Same order as developerCheckpoint: early evidence, the lines, any choice, then the late evidence.
+  const late=new Set(['mechanism:muling-unlock','npc:public-accountability','npc:second-garden-key']);
+  for(const op of byId[last].requires.filter(op=>!late.has(op)))if(e.view().objective.includes(op))ok(e.record(last,op));
+  while(e.view().cursor<byId[last].lines.length){if(byId[last].choiceAt===e.view().cursor&&!e.view().choice)ok(e.choose(byId[last].choices[0].id));ok(e.nextLine());}
+  if(byId[last].choices?.length&&!e.view().choice)ok(e.choose(byId[last].choices[0].id));
+  for(const op of byId[last].requires.filter(op=>late.has(op)))if(e.view().objective.includes(op))ok(e.record(last,op));
+  ok(e.finish());
+  const done={...e.snapshot(),narrativeRevision:4,cursor:0},d=makeEngine(campaign,done);
+  assert.equal(d.view().ending,true,'a finished v4 save is still finished');assert.equal(d.snapshot().cursor,byId[d.snapshot().scene].lines.length,'a finished save rests at the end of its last scene');
+  console.log('VIP Starbell narrative v5 migration tests passed.');
+}
+// Agents never draw art: new VIP art comes only through painted slots (vip-art-slots.mjs) that jxianhua fills.
+{
+  const {ART_SLOTS}=await import(base+'vip-art-slots.mjs');
+  const game=fileURLToPath(new URL('../src/vip-starbell/game/',import.meta.url));
+  for(const [id,rel] of Object.entries(ART_SLOTS)){
+    assert.ok(rel===null||(/^assets\/vip-art\/[a-z0-9-]+\.(webp|png|jpg)$/.test(rel)&&fs.existsSync(game+rel)),'art slot '+id+' is empty or names a committed painted file');
+  }
+  for(const f of ['title-entry.mjs','narrative-host.mjs','bell-score.mjs']){
+    const src=fs.readFileSync(fileURLToPath(new URL(base+f,import.meta.url)),'utf8');
+    assert.doesNotMatch(src,/<svg\b|createElementNS\(|getContext\(/,f+' draws no art in code');
+  }
+  const combat=fs.readFileSync(fileURLToPath(new URL(base+'regional-combat.mjs',import.meta.url)),'utf8');
+  assert.doesNotMatch(combat,/#8f96a3/,'the decoy has no drawn ring; the button label carries it');
+  assert.match(combat,/x\.chime2=at\(ECHO2\);ringChime\(b,r,"c5",x\.cracked\);\n\s*if\(echoState\(b\)\.flash\?\.kind==="decoy"\)\{echoState\(b\)\.flash=null;/,'the true chime clears a Fake label left by a late frame');
+  const intro=fs.readFileSync(fileURLToPath(new URL(base+'title-entry.mjs',import.meta.url)),'utf8');
+  assert.match(intro,/a\.style\.display=card===i\?"block":"none"/,'a painted opening slot shows only on its own card (slotImage sets display inline)');
+  console.log('VIP Starbell art slots: no code-drawn art in the VIP story cards.');
+}
+// The battle ticker is one line (about 216px on a 320px phone). Echo and promise notices must fit it,
+// or the key word ("Fake", "Dodge") is cut off. Limits measured in the real CSS: 38 en / 17 zh characters.
+{
+  const combat=fs.readFileSync(fileURLToPath(new URL(base+'regional-combat.mjs',import.meta.url)),'utf8');
+  const owned=['它在学','回响！现在','裂铃无法回响','星铃和弦','没答上','回响失准！','完美回响','回响成功','双猫合击','约好的搭档',
+    // hazard warnings and openings (A5: these were cut off before)
+    '余响耗血','星轨已破解','成功避开攻击','铃光横扫','影火即将','风切线','镜影将复制','星轨即将','暗相横向','光相纵向','镜影即将反击','伙伴替你挡下',
+    // one-line clue versions shown in the ticker at fight start (full clues stay on the prep card)
+    '避开预警光带再进攻','避开根须，再反击','引它进光圈','留意侧风和','换招式，躲开','先光后暗','显示「假铃」时别答','进入未标记的安全带！'];
+  assert.match(combat,/if\(trial\)notice\(b,\.\.\.trialNotice\(trial\)\);else if\(balance\.pressure\)/,'a trial rule notice is not replaced by the pressure line in the same frame');
+  assert.match(combat,/else if\(d\.clue\)notice\(b,\.\.\.\(CLUE_TICK\[id\]\|\|d\.clue\)\)/,'the ticker gets the short clue, not the prep-card sentence');
+  const pairs=[...combat.matchAll(/\["([^"]+)","([^"]+)"\]|notice\(b,"([^"]+)","([^"]+)"\)/g)].map(m=>[m[1]??m[3],m[2]??m[4]]).filter(([zh])=>owned.some(k=>zh.includes(k)));
+  for(const k of owned)assert.ok(pairs.some(([zh])=>zh.includes(k)),'battle notice found: '+k);
+  for(const [zh,en] of pairs){
+    assert.ok([...zh].length<=17,'zh battle notice fits the ticker: '+zh);
+    assert.ok(en.length<=38,'en battle notice fits the ticker: '+en);
+  }
+  console.log('VIP Starbell battle notices fit the one-line ticker on 320px phones.');
+}
+// Phones keep the opening card cream (rpg-portrait.css), so its title cannot keep the light colour of the dark desktop card.
+{
+  const css=fs.readFileSync(fileURLToPath(new URL('../src/vip-starbell/game/css/rpg-portrait.css',import.meta.url)),'utf8');
+  const intro=fs.readFileSync(fileURLToPath(new URL(base+'title-entry.mjs',import.meta.url)),'utf8');
+  assert.match(intro,/title\.style\.color=/,'the desktop card colours its title inline');
+  assert.match(css,/#cb-player-first-intro\{background:#fff8eb!important/,'phones keep the opening card cream');
+  assert.match(css,/#cb-player-first-intro h2\{[^}]*color:#352b20!important/,'phones give the opening title a dark colour on the cream card');
+  console.log('VIP Starbell opening card title stays readable on phones.');
+}
+console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar walk then act, bell records per save slot, original emoji with no drawn icons, boss level in the phone top bar.');
+// VIP gameplay upgrades (Bell Tones, Guardian Trials, Six-Land Requests) ride the same VIP gate.
+if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','story-edges','garden-layout','book-tabs','choice-echoes','story-beats','quest-walk'])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);

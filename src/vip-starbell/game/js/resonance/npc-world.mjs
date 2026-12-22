@@ -1,8 +1,8 @@
 // Canonical NPC presence and companion presentation adapter.
 // Does not duplicate quest, trust, region progression, or the Luna arc.
-import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
-import {hasPendingDialogue} from "./dialogue-ui.mjs?v=live-portrait-readiness-20261129";
-import {homeConversation,mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=private-replies-20261129";
+import {campaign} from "./campaign.mjs?v=vip-story-18";
+import {hasPendingDialogue} from "./dialogue-ui.mjs?v=vip-story-18";
+import {homeConversation,mountHomeConversation,mountTrustConversation,skyChapterVisitors} from "./home-conversations.mjs?v=vip-story-18";
 import {gardenTrustReady,gardenFeaturedVisitor,gardenTrustEligible,gardenSmallTalk} from "./garden-trust.mjs";
 const root=new URL("../../assets/npc/",import.meta.url);
 const load=name=>{const img=new Image();img.src=new URL(name,root).href;return img};
@@ -33,18 +33,18 @@ function openingEncounter(api){
  for(const b of [next,close])b.type="button";next.className="cb-encounter-next res-visible-next";close.className="cb-encounter-leave";copy.setAttribute("aria-live","polite");
  controls.append(next,close);body.append(name,copy,controls);panel.append(art,body);root.append(panel);const skip=document.createElement("button");skip.type="button";skip.className="res-skip-top";root.append(skip);let step=0;
  const lines=[
- ["陌生猫","Stranger","你还好吗？","Are you all right?","继续","Continue"],
- ["你","You","我连自己的名字都想不起来了。你认识我吗？","I cannot even remember my name. Do you know me?","继续","Continue"],
- ["暮铃","Luna","……我叫暮铃。附近有个小镇，我们去问问吧。","…I'm Luna. There is a town nearby. Let’s ask around.","继续","Continue"],
- ["暮铃","Luna","风铃镇就在山谷另一边。说不定有人认识你。","Windchime Town is just across the valley. Maybe someone knows you.","继续","Continue"],
- ["你","You","好，总比待在这里什么都不知道强。","Okay. Better than staying here without any answers.","继续","Continue"],
- ["暮铃","Luna","花园里有块鱼饼，出发前可以带上。我在镇上等你。","There’s a fish cake in the garden. Take it for the road if you like. I’ll meet you in town.","告别","Say goodbye"]
+ ["你","You","刚才是你回的铃吗？我只摇了一下，却响了两声。","Was that you ringing back? I rang once, but it rang twice.","继续","Continue"],
+ ["陌生猫","Stranger","……你醒了。……风吹的吧。","…You're awake. …Probably the wind.","继续","Continue"],
+ ["暮铃","Luna","我叫暮铃，路过这里。","I'm Luna. Just passing through.","继续","Continue"],
+ ["你","You","我在这儿醒来，连自己是谁都想不起来。你认识我吗？","I woke up here and can't even remember who I am. Do you know me?","继续","Continue"],
+ ["暮铃","Luna","……（轻点两下铃坠）不认识。山谷那边是风铃镇，那儿也许有猫认得你。","…(two taps on her pendant) No. Windchime Town is across the valley. Someone there might know you.","继续","Continue"],
+ ["暮铃","Luna","我也往那边走。顺路。花园里有块鱼饼，带上吧。","I'm heading that way too. It's on my way. There's a fish cake in the garden. Take it.","告别","Say goodbye"]
  ];
 
  const letter=document.createElement("blockquote");letter.className="cb-opening-letter-inline";Object.assign(letter.style,{margin:"4px 0",padding:"8px 10px",background:"#fff3d9",color:"#563d29",border:"1px solid #c9a974",borderRadius:"5px",fontSize:"clamp(13px,2vmin,17px)",lineHeight:"1.45"});body.insertBefore(letter,controls);
 
  function dispose(){root.remove();window.removeEventListener("morrowwish-language-change",render);window.removeEventListener("cat-bond-active-save-changed",dispose);window.removeEventListener("pagehide",dispose);}
- function render(){if(owner!==window.State.S||window.__game?.scene!=="yard"){dispose();return}const zh=window.MorrowwishI18n?.get?.()==="zh",i=zh?0:1,l=lines[step];const player=l[0]==="你";panel.dataset.speaker=player?"player":"muling";const url=player?new URL("../../assets/core-art-remaster/leads/player.webp",import.meta.url).href:mulingGarden.src;if(art.src!==url)art.src=url;name.textContent=l[i];copy.textContent=step===lines.length-1&&window.GardenExploration?.read?.(owner)?.snack?(zh?"好，路上小心。我在镇上等你。":"All right. Take care on the road. I’ll meet you in town."):l[2+i];letter.hidden=true;letter.textContent="";next.textContent=l[4+i];close.textContent=zh?"返回花园":"Back to garden";skip.textContent=zh?"跳过对白":"Skip dialogue";}
+ function render(){if(owner!==window.State.S||window.__game?.scene!=="yard"){dispose();return}const zh=window.MorrowwishI18n?.get?.()==="zh",i=zh?0:1,l=lines[step];const player=l[0]==="你";panel.dataset.speaker=player?"player":"muling";const url=player?new URL("../../assets/core-art-remaster/leads/player.webp",import.meta.url).href:mulingGarden.src;if(art.src!==url)art.src=url;name.textContent=l[i];copy.textContent=step===lines.length-1&&window.GardenExploration?.read?.(owner)?.snack?(zh?"我也往那边走。顺路。……镇上见。":"I'm heading that way too. It's on my way. …See you in town."):l[2+i];letter.hidden=true;letter.textContent="";next.textContent=l[4+i];close.textContent=zh?"返回花园":"Back to garden";skip.textContent=zh?"跳过对白":"Skip dialogue";}
  function advance(){if(owner!==window.State.S||window.__game?.scene!=="yard"||api.view().current?.id!=="prologue:P-05"){dispose();return}if(step<lines.length-1){step++;render();return}const r=api.meetTraveler(token);if(r.ok||api.view().openingMet)dispose();else copy.textContent=window.MorrowwishI18n?.get?.()==="zh"?"无法保存，请重试。也可以暂时离开。":"Unable to save. Retry or leave for now.";}
  skip.onclick=()=>{step=lines.length-1;advance();};next.onclick=advance;body.addEventListener("click",e=>{if(!e.target.closest("button,select,a,input"))advance()});close.onclick=dispose;root.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();dispose()}else if((e.key==="Enter"||e.key===" ")&&!e.target.closest("button,select,a,input")){e.preventDefault();advance()}};stage.append(root);window.addEventListener("morrowwish-language-change",render);window.addEventListener("cat-bond-active-save-changed",dispose);window.addEventListener("pagehide",dispose,{once:true});render();next.focus();return true;
 }

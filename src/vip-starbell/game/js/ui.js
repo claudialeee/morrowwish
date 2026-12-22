@@ -1330,7 +1330,7 @@ const UI = {
       sun:[en?'Earn coins':'晒太阳赚金币',en?'Spend coins on feeding, buildings and upgrades':'金币用于喂猫、建造、升级工坊'],
       fishing:[en?'Catch fish':'钓小鱼',en?'Fish feed cats, train levels and buy rare-cat lures':'小鱼用于喂猫、练级、买稀有诱饵'],
       yarn:[en?'Earn coins':'织物赚金币',en?'More coins for upgrades and stat training':'金币用于升级与属性特训'],
-      forge:[en?'Emberforge smithy':'赤炉锻造台',en?'Forge tools using Pip’s safe design. Reinforced tools increase this station’s production by 25%.':'依照小栗的新安全设计锻造工具。强化工具提升此工位产出 25%。'],
+      forge:[en?'Lantern workshop':'千灯工坊',en?'Forge tools using Pip’s safe design. Reinforced tools increase this station’s production by 25%.':'依照小栗的新安全设计锻造工具。强化工具提升此工位产出 25%。'],
       watch:[en?'Collect luck':'瞭望好运',en?'Boost the next rare-cat sighting':'好运用于提高下一次野猫的稀有机会'],
     };
     const cards=stations.map(st=>{
@@ -2022,7 +2022,7 @@ const UI = {
     const basicOpts = (S.basicChoices ? S.basicChoices(cat) : []);
     const curBasic = cat.loadout[0] ? S.skillById(cat.loadout[0]) : null;
     const toyOn = !curBasic ? 'on' : '';
-    const toyChip = `<button class="sk-chip ${toyOn}" data-slot="0" data-sk="__toy__" title="${en0?'Innate fluff attack':'固有毛球攻击'}">${window.VipSkillIcons?.icon('yarn',16)||'🧶'} ${en0?'Fluff Attack':'毛球出击'}<span class="tiny">${en0?'innate':'固有'}</span></button>`;
+    const toyChip = `<button class="sk-chip ${toyOn}" data-slot="0" data-sk="__toy__" title="${en0?'Innate fluff attack':'固有毛球攻击'}">🧶 ${en0?'Fluff Attack':'毛球出击'}<span class="tiny">${en0?'innate':'固有'}</span></button>`;
     const basicChips = toyChip + basicOpts.map(s => {
       const on = curBasic && s.id === curBasic.id ? 'on' : '';
       return `<button class="sk-chip ${on}" data-slot="0" data-sk="${s.id}" title="${s.desc || ''}">${icon0(s)} ${s.name}<span class="tiny">${kindName0[s.kind] || ''}·${this.game.elemIcon(s.element)}</span></button>`;
@@ -2351,7 +2351,7 @@ const UI = {
     const memoryName=memoryCat?String(State.catName(memoryCat)).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])):"";
     const memoryCard=memory?`<section class="cb-dex-story-record" data-library-catdex-memory="${memory.habit.toFixed(2)}"><span class="cb-dex-story-mark">✦</span><span><strong>${en?"Individual memory record":"个体记忆记录"}</strong><small>${memoryName||String(GameData.speciesName(GameData.speciesById(memory.species))||memory.species).replace(/[^\p{L}\p{N}\s-]/gu,"")} · ${memory.trait[en?1:0]} · ${memory.wins} ${en?"wins":"次胜利"} · ${memory.habit.toFixed(2)}s</small></span></section>`:"";
     const archiveProof=State.S.resonanceExploration?.interactions?.["library:M-02:puzzle:library-echo"];
-    const libraryRecord=verified||identity||betrayal?`<section class="cb-dex-story-record"><span class="cb-dex-story-mark">✦</span><span><strong>${en?"Moonmirror archive":"月镜档案"}</strong><small>${verified?(en?"Original memory verified":"真实记忆已核实")+(archiveProof?.species?` · ${String(GameData.speciesName(GameData.speciesById(archiveProof.species))||archiveProof.species).replace(/[^\p{L}\p{N}\s-]/gu,'')} · ${archiveProof.wins||0} ${en?"wins":"次胜利"}${Number.isFinite(archiveProof.habit)?` · ${archiveProof.habit.toFixed(2)}s`:""}`:""):""}${identity?(en?" · You are the first Bellkeeper":" · 你是第一任守铃者"):""}${betrayal?(en?" · Inward routing recorded":" · 中央路由篡改已记录"):""}</small></span><b>${en?"Verified":"已核实"}</b></section>`:"";
+    const libraryRecord=verified||identity||betrayal?`<section class="cb-dex-story-record"><span class="cb-dex-story-mark">✦</span><span><strong>${en?"Moonmirror archive":"月镜档案"}</strong><small>${verified?(en?"Remembered. It's real":"想起来了，是真的")+(archiveProof?.species?` · ${String(GameData.speciesName(GameData.speciesById(archiveProof.species))||archiveProof.species).replace(/[^\p{L}\p{N}\s-]/gu,'')} · ${archiveProof.wins||0} ${en?"wins":"次胜利"}${Number.isFinite(archiveProof.habit)?` · ${archiveProof.habit.toFixed(2)}s`:""}`:""):""}${identity?(en?" · You are the first Bellkeeper":" · 你是第一任守铃者"):""}${betrayal?(en?" · The seal was loosened. It's in the loan book":" · 封印被拉松过——借阅簿上记着"):""}</small></span><b>${en?"Verified":"已核实"}</b></section>`:"";
     const story=State.S.story;
     const recordCat=story?.playerRecorded
       ?State.S.cats.find(cat=>cat.uid===story.recordedUid):null;
@@ -2362,13 +2362,13 @@ const UI = {
     const pendantRecord=canonical?.completed?.includes("sky:S-04");
     const skyRecords=(flightRecord?`<section class="cb-dex-story-record"><span class="cb-dex-story-mark">✦</span><span><strong>${en?"Skyspine flight record":"云脊飞行记录"}</strong><small>${en?"Finn cut the cargo line after Wren misread the wind, saving both couriers.":"翎羽误判风向后，远帆切断货索，救下两位信使。"}</small></span><b>${en?"Verified":"已核实"}</b></section>`:"")+(pendantRecord?`<section class="cb-dex-story-record"><span class="cb-dex-story-mark">✦</span><span><strong>${en?"Luna · familiar habit":"暮铃 · 熟悉的习惯"}</strong><small>${en?"When she is uneasy, she taps her old bell pendant twice.":"心神不宁时，她会轻敲旧铃坠两次。"}</small></span><b>${en?"Observed":"已观察"}</b></section>`:"");
     const forgeRecord=State.S.resonance?.completed?.includes("forge:E-03")
-      ?`<section class="cb-dex-forge-record" data-dex-record="forge"><img src="assets/combat/forge-guardian-painted.webp" alt=""><div><small>${en?'REGIONAL FIELD RECORD':'地区见闻'}</small><strong>${en?'Furnace Guardian':'熔炉机械守卫'}</strong><p>${en?'The safety mechanism has been stabilized. Its three heat and pressure stages are recorded here; it is a machine, not a collectible breed.':'安全机关已稳定，三阶段炉温与压力记录已收录。机械守卫不是可收集猫咪品种。'}</p><span>${en?'Encounter complete · Emberforge City':'挑战完成 · 赤炉环城'}</span></div></section>`:'';
+      ?`<section class="cb-dex-forge-record" data-dex-record="forge"><img src="assets/combat/forge-guardian-painted.webp" alt=""><div><small>${en?'REGIONAL FIELD RECORD':'地区见闻'}</small><strong>${en?'Shadow Beast':'剪影兽'}</strong><p>${en?'The mist kneaded the lamp shadows into a running beast. Keep a light on it and the shadows can\'t run. It isn\'t a cat and can\'t be collected.':'黑雾把灯影捏成了一头会跑的兽。灯光照住它，影子就跑不动了。剪影兽不是猫咪，不能收集。'}</p><span>${en?'Encounter complete · Lantern City':'挑战完成 · 千灯城'}</span></div></section>`:'';
     const resonance=State.S.resonance,canonicalMemory=resonance?.schema===1?[
       [resonance.completed.includes("library:M-03"),en?"The first Bellkeeper":"第一任守铃者",en?"The mirror archive reveals your identity.":"月镜档案揭示了你的身份。"],
       [resonance.evidence?.["starfall:F-02"]?.includes("explore:catastrophe-record"),en?"The Starfall Record":"星坠记录",en?"The impact broke the bell tongue and damaged six sanctuaries.":"陨星撞击使铃舌破碎，六座圣所同时受损。"],
       [resonance.evidence?.["starfall:F-02"]?.includes("cinematic:starfall-memory"),en?"The Choice":"当年的抉择",en?"You willingly entered the emergency anchor to preserve the seal.":"你主动走进应急锚室维持封印。"],
-      [State.S.resonanceExploration?.pickups?.["starfall:starfall-hidden-record"],en?"The unsent navigation record":"未寄出的航行记录",en?"Neighbor routes can answer without central control.":"相邻航路无需中央控制也能互相回应。"],
-      [resonance.completed.includes("starfall:F-04"),en?"The reciprocal ring":"六地归环",en?"Six melodies and all 24 exchanges have been completed.":"六首旋律和24步交流均已完成。"]
+      [State.S.resonanceExploration?.pickups?.["starfall:starfall-hidden-record"],en?"The unsent navigation record":"未寄出的航行记录",en?"Neighbouring bells hear each other without waiting for the Star Bell.":"挨着的古铃听得见彼此，不用等中央星铃开口。"],
+      [resonance.completed.includes("starfall:F-04"),en?"The reciprocal ring":"六地归环",en?"All six regions' bells have answered, call for call.":"六地的铃都回应了，一呼一应，一声没落下。"]
     ].filter(([unlocked])=>unlocked).map(([,title,description])=>`<section class="cb-dex-story-record"><span class="cb-dex-story-mark">✦</span><span><strong>${title}</strong><small>${description}</small></span></section>`).join(""):null;
     const storyRecord=canonicalMemory!==null?canonicalMemory:!window.__CAT_BOND_CANONICAL_ACTIVE__&&story?.playerRecorded
       ?`<section class="cb-dex-story-record"><span class="cb-dex-story-mark">✦</span><span><strong>${en?'The Last Page':'最后一页'}</strong><small>${en?'The Bellkeeper: ':'守铃者：'}${recordName}</small></span><b>${en?'Complete':'已完成'}</b></section>`:'';
@@ -2742,7 +2742,7 @@ const UI = {
     const controls=[
       ['🧶',en?'Basic · click/J':'普攻 · 左键/J',
         en?'Fluffy yarn balls build ultimate charge.':'投掷毛线球攻击，积攒必杀能量。'],
-      ['✨',en?'Q · Skill 1':'Q · 技能一',
+      ['🧶',en?'Q · Skill 1':'Q · 技能一',
         en?'Use the active cat’s first equipped skill.':'使用当前猫咪装备的第一个技能。'],
       ['💨',en?'E · Skill 2':'E · 技能二',
         en?'Use the active cat’s second equipped skill.':'使用当前猫咪装备的第二个技能。'],
@@ -2758,19 +2758,19 @@ const UI = {
       controls.push(['✦',en?'Duo combo':'双猫合击',
         en?'Tap when the bond meter is ready.':'默契能量攒满后点击，发动双猫合击。']);
     }
-    const vipGuide={'🧶':'yarn','✨':'sparkle','💨':'jet','◎':'ring','🌀':'vortex','🌪️':'burst','✦':'sparkle'};
     return '<div class="prebattle-control-grid">'+controls.map(([icon,key,desc])=>
-      '<div class="prebattle-control-item"><b>'+(window.VipSkillIcons?.icon(vipGuide[icon]||'')||icon)+' '+key+'</b><span>'+desc+'</span></div>').join('')+'</div>';
+      '<div class="prebattle-control-item"><b>'+icon+' '+key+'</b><span>'+desc+'</span></div>').join('')+'</div>';
   },
   // VIP guardian prep: clue, Starbell record and mode choice first; team and skills fold into "More".
   condenseGuardianPrep(opts,en){
     const card=document.querySelector('#panel .card');const mode=card?.querySelector('.capture-mode-picker');if(!card||!mode)return;
     card.classList.add('cb-guardian-prep');
-    let best=0;try{best=Number(JSON.parse(localStorage.getItem('starbell_vip_bells_v1')||'{}')?.[opts.guardianId])||0;}catch{}
+    const best=window.StarbellVipChimes?.guardianBest?.(opts.guardianId)||0;
     const echo=document.createElement('div');echo.className='cb-prep-echo';
     const bells=document.createElement('span');bells.className='cb-prep-bells';bells.setAttribute('aria-label',(en?'Best bell rating: ':'最佳星铃评价：')+best+'/3');bells.textContent='●'.repeat(best)+'○'.repeat(3-best);
     const tip=document.createElement('span');const key=window.__game?.isTouch?'':(en?' (G)':'（G 键）');tip.textContent=en?'Ring the Starbell'+key+' on the guardian\'s second chime to cancel its attack. Cracked bells must be dodged.':'守卫第二声铃响时敲响星铃'+key+'可抵消攻击；裂铃只能闪避。';
     echo.append(bells,tip);mode.before(echo);
+    const tones=window.StarbellBellTones?.prepRow?.(opts,en);if(tones)echo.after(tones);
     const more=document.createElement('details');more.className='prep-advanced prep-guardian-more';more.id='bp-guardian-more';
     more.innerHTML='<summary><strong>'+(en?'Team and skills':'队伍与技能')+'</strong><span>'+(en?'More':'更多')+'</span></summary>';
     for(const el of [...mode.parentElement.querySelectorAll(':scope > #bp-duo-hint, :scope > #battle-team-details, :scope > .prebattle-quick-select, :scope > #battle-prep-skills')])more.append(el);
@@ -2868,7 +2868,7 @@ const UI = {
     this.panel(`<span class="card-close">×</span>
       <h2>${label}</h2>
       <p class="sub" style="font-weight:750;color:#765e85">
-        ${opts.objectiveEncounter?(en?'Story objective · no collectible opponent':'剧情目标 · 非收服战斗'):opts.bossElement?((en?'Guardian battle · Element: ':'守卫战 · 属性：')+bossLabel+phaseLabel):`${opts.storyTitle?(en?'Story encounter':'剧情战斗'):(en?'Wild cat':'野生猫咪')} · Lv.${encounterLvl} · <span class="rarity-${wildSp.rarity}">${wildSp.rarity} · ${en?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):GameData.RARITY[wildSp.rarity].name}</span>`}
+        ${opts.objectiveEncounter?(en?'Story battle · This cat can\'t be befriended':'剧情战斗 · 这只猫不能结交'):opts.bossElement?((en?'Guardian battle · Element: ':'守卫战 · 属性：')+bossLabel+phaseLabel):`${opts.storyTitle?(en?'Story encounter':'剧情战斗'):(en?'Wild cat':'野生猫咪')} · Lv.${encounterLvl} · <span class="rarity-${wildSp.rarity}">${wildSp.rarity} · ${en?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):GameData.RARITY[wildSp.rarity].name}</span>`}
       </p>
       <div id="bp-matchup" ${opts.objectiveEncounter?"hidden":""}>${this.matchupWarning(selected.slice(0,2).map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),wildSp,en,opts.bossElement)}</div>
       ${opts.bossSecondElement?`<p class="sub">${en?'Dark attacks counter its opening phase. Bring a light attacker for the second phase.':'开场用暗系攻击克制守卫，转为暗相后再用光系攻击。'}</p>`:""}
@@ -2883,11 +2883,11 @@ const UI = {
         <legend>${en?'Control mode':'战斗方式'}</legend>
         <div class="capture-mode-options" role="radiogroup" aria-label="${en?'Battle mode':'战斗模式'}">
           <button type="button" class="capture-mode-option ${auto?'selected':''}" role="radio" data-battle-auto="true" aria-checked="${auto}">
-            <strong>${window.VipSkillIcons?.icon('auto')||''}${en?'Auto battle':'自动战斗'}</strong>
+            <strong>${en?'🤖 Auto battle':'🤖 自动战斗'}</strong>
             <span>${en?'Cats move, attack, use skills and dodge for you.':'猫咪自动移动、攻击、释放技能和闪避。'}</span>
           </button>
           <button type="button" class="capture-mode-option ${auto?'':'selected'}" role="radio" data-battle-auto="false" aria-checked="${!auto}">
-            <strong>${window.VipSkillIcons?.icon('hand')||''}${en?'Manual control':'手动操作'}</strong>
+            <strong>${en?'🎮 Manual control':'🎮 手动操作'}</strong>
             <span>${en?'Phone: drag, tap skills. PC: WASD + mouse. A short tutorial comes first.':'自己操控；手机可拖动移动、点技能，电脑使用 WASD / 鼠标。开战前先看教程。'}</span>
           </button>
         </div>
@@ -3064,11 +3064,11 @@ const UI = {
         <legend>${english?'How would you like to fight?':'这场战斗怎么打？'}</legend>
         <div class="capture-mode-options" role="radiogroup" aria-label="${english?'Battle control':'战斗方式'}">
           <button type="button" role="radio" class="capture-mode-option ${initialAuto?'selected':''}" data-battle-auto="true" aria-checked="${initialAuto}">
-            <strong>${window.VipSkillIcons?.icon('auto')||''}${english?'Auto battle':'自动战斗'}</strong>
+            <strong>${english?'🤖 Auto battle':'🤖 自动战斗'}</strong>
             <span>${english?'Cats move, attack and dodge for you.':'猫咪自动移动、攻击、放技能和闪避。'}</span>
           </button>
           <button type="button" role="radio" class="capture-mode-option ${initialAuto?'':'selected'}" data-battle-auto="false" aria-checked="${!initialAuto}">
-            <strong>${window.VipSkillIcons?.icon('hand')||''}${english?'Manual control':'手动操作'} <small>${firstCapture?(english?'Recommended':'推荐'):''}</small></strong>
+            <strong>${english?'🎮 Manual control':'🎮 手动操作'} <small>${firstCapture?(english?'Recommended':'推荐'):''}</small></strong>
             <span>${english?(this.game.isTouch?'Drag left to move; tap Claw to toggle continuous attacks.':'WASD to move, mouse/J to attack.'):(this.game.isTouch?'左侧滑动控制移动，右下猫爪可开启持续攻击。':'WASD 移动，鼠标或 J 键攻击。')}</span>
           </button>
         </div>
@@ -3222,7 +3222,7 @@ const UI = {
     const title=sky?(sky.outcome==='retreat'?(en?'Retreated from the gale':'已从风切战斗撤退'):(en?'Squad defeated in the gale':'队伍在风切战斗中落败')):(en?'The wild cat got away':'野生猫猫跑掉了');
     const canRetry=!!sky&&exploring&&sky.owner===State.S&&window.WorldMap?.currentRegion==='sky';
     this.panel('<span class="card-close">×</span><h2 class="center">'+title+'</h2>'+
-      (sky?'<p class="sub">'+(en?'Your cats and story progress are safe. Change your party or retry when ready.':'猫咪及剧情进度已保留。可以调整队伍，再次迎战。')+'</p>':'')+
+      (sky?'<p class="sub">'+(en?'Your cats and story are safe. Swap your team and try again.':'猫咪和剧情都还在。换换队伍，再来一次吧。')+'</p>':'')+
       this.battleRecoveryMarkup(recovery)+
       '<div class="btn-row" style="justify-content:center">'+
       (canRetry?'<button type="button" class="btn gold" id="sky-retry-encounter">'+(en?'Retry encounter':'再次挑战')+'</button>':'')+

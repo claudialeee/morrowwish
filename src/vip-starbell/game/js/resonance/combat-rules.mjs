@@ -3,7 +3,7 @@ export const buildCombatRules = function buildCombatRules(){
   const regions=[
     {id:"harbor",scene:"harbor:H-04",name:["潮汐救援","Storm rescue"],enemy:["潮壳巡猎者","Tide-shell prowler"],behavior:"intercept-rescue",mechanic:"beacon",support:"lighthouse-signal",npcs:["jiedeng","qilan"],reward:"rescue-support"},
     {id:"forest",scene:"forest:R-03",name:["根系协防","Root defense"],enemy:["缠根回响","Rootbound echo"],behavior:"entangle",mechanic:"paired-root",support:"paired-root-channel",npcs:["yahe","yuchuan"],reward:"water-route-support"},
-    {id:"forge",scene:"forge:E-03",name:["熔炉试验","Furnace test"],enemy:["熔炉机械守卫","Furnace guardian"],behavior:"pressure-burst",mechanic:"heat-pressure",support:"sound-gate-repair",npcs:["jinpo","xiaomao"],reward:"forge-support",operation:"battle:forge-guardian"},
+    {id:"forge",scene:"forge:E-03",name:["熔炉试验","Furnace test"],enemy:["剪影兽","Shadow beast"],behavior:"pressure-burst",mechanic:"heat-pressure",support:"sound-gate-repair",npcs:["jinpo","xiaomao"],reward:"forge-support",operation:"battle:forge-guardian"},
     {id:"sky",scene:"sky:S-03",name:["并肩飞行","Joint flight"],enemy:["断风回响","Windbreak echo"],behavior:"wind-shear",mechanic:"wind-route",support:"aerial-melody",npcs:["lingyu","yuanfan"],reward:"courier-support"},
     {id:"library",scene:"library:M-02",name:["镜室辨影","Mirror verification"],enemy:["伪录回响","False-record echo"],behavior:"copy-pattern",mechanic:"authentic-record",support:"authentic-melody-order",npcs:["moye","baikan"],reward:"archive-support"},
     {id:"starfall",scene:"starfall:F-02",name:["观测台协防","Observatory defense"],enemy:["星轨回响","Orbit echo"],behavior:"shifting-orbit",mechanic:"star-alignment",support:"star-map-alignment",npcs:["xingya","lichuan"],reward:"navigation-support"}

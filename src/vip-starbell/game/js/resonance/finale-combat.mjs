@@ -2,7 +2,7 @@ import {finaleBattleAsset} from "./finale-art.mjs?v=phase-paired-20261127";
 import {positionObjectiveHud,watchObjectiveHud,cinematicActive,syncCinematicHud} from "./battle-hud.mjs?v=duo-clearance-20261128";
 // Real-time finale adapter for the existing CaptureBattle; narrative state remains in the active slot.
 import {campaign} from "./campaign.mjs";
-import {REGION_KITS} from "./regional-combat.mjs?v=player-acceptance-20261128-r1";
+import {REGION_KITS} from "./regional-combat.mjs?v=vip-story-18";
 import {newReplyEdge,clearReplySource,disruptReply,advanceReply,replyProof,validReplyProof,centralEchoHealth,advanceHealthReplies} from "./canon22-finale-replies.mjs";
 export const PHASES=Object.freeze({
  "finale:B-01":"battle:inward-gates",
@@ -599,7 +599,7 @@ function install(){
   document.getElementById("cb-finale-hud")?.remove();document.getElementById("cb-finale-compact")?.remove();document.getElementById("cb-finale-ring")?.remove();document.getElementById("battle-ui")?.classList.remove("on");
   const duo=document.getElementById("duo-burst");if(duo)duo.hidden=true;
   this.battle=null;this._returnScene=null;this.scene="map";document.body.classList.add("cb-exploring");this.setBattleHelpVisible?.(false);this.refreshHUD?.();window.WorldMap?.resumeRegion?.(false);
-  this.toast(committed?(f.id==="finale:B-03"?{zh:"星铃已恢复 · +180 金币 · +8 小鱼干",en:"Star Bell restored · +180 coins · +8 fish"}:{zh:"本阶段目标已达成。",en:"The objective is complete."}):win?{zh:"剧情保存失败，请重新挑战。",en:"Story save failed. Retry the encounter."}:b._voluntaryFlee&&!f.failedProtection?{zh:"队伍撤离，休整后再挑战。",en:"Withdrawn. Rest and retry the encounter."}:{zh:"先休整一下，准备好再来挑战！",en:"Rest up, then give it another try!"});
+  this.toast(committed?(f.id==="finale:B-03"?{zh:"星铃已恢复 · +180 金币 · +8 小鱼干",en:"Star Bell restored · +180 coins · +8 fish"}:{zh:"这一段完成啦！",en:"That part's done!"}):win?{zh:"剧情保存失败，请重新挑战。",en:"Story save failed. Retry the encounter."}:b._voluntaryFlee&&!f.failedProtection?{zh:"队伍撤离，休整后再挑战。",en:"Withdrawn. Rest and retry the encounter."}:{zh:"先休整一下，准备好再来挑战！",en:"Rest up, then give it another try!"});
   if(same&&valid){const team=b.team||[],max=team.reduce((n,c)=>n+(Number(c.maxhp)||0),0),hp=max?100*team.reduce((n,c)=>n+(c.alive?Math.max(0,Number(c.hp)||0):0),0)/max:undefined;window.arcadeMetric?.(committed?"game_complete":"game_over",{region:"finale",outcome:committed?"win":win?"save-failed":f.timedOut?"timeout":b._voluntaryFlee?"retreat":"defeat",duration:f.elapsed,hp});resultPanel(this,b,f,committed,win);}
  };
  window.addEventListener("cat-bond-resonance-battle-request",e=>{const d=e.detail;if(d?.region==="finale"&&PHASES[d.sceneId]===d.operation)prep(window.__game,d.sceneId);});
