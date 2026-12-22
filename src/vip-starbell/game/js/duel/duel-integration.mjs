@@ -105,6 +105,16 @@ export function recordDuel(S,plan,win,bells,stats){
  return d;
 }
 
+// Main path (no duel): a won action battle feeds the same records the land requests read (wild wins, best bells, clean
+// wins, the early-fight counter), so a request never asks for a fight the player cannot have. Bells: 3 when the team
+// ends above half its HP, else 2 (a win always counts at least 2, the way a duel win does).
+export function actionBells(b){const t=(b?.team||[]).filter(f=>f&&f.maxhp>0);if(!t.length)return 2;
+ const r=t.reduce((k,f)=>k+Math.max(0,f.alive?f.hp:0)/f.maxhp,0)/t.length;return r>.5?3:2;}
+export function recordActionWin(S,b){const plan=planDuel(b,S);if(!plan)return null;return recordDuel(S,plan,true,actionBells(b),{fakesHit:0});}
+function hookActionWins(win){const BP=win.Battle?.CaptureBattle?.prototype;if(!BP||BP.__vipWinHook)return;BP.__vipWinHook=true;
+ const fin=BP.finish;BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);
+  if(w&&first){try{const S=win.State?.S;if(S&&recordActionWin(S,this))win.State.save?.();}catch(e){console.warn("VIP win record failed",e);}}return r;};}
+
 // ---------- what a battle becomes ----------
 function trialRule(mod){try{const r=globalThis.StarbellVipTrials?.duelRule?.(mod);return r&&typeof r==="object"?r:null;}catch{return null;}}
 const pairName=(n,fallback)=>Array.isArray(n)&&n.length>=2?[String(n[0]),String(n[1])]:typeof n==="string"?[n,n]:fallback;
@@ -478,15 +488,15 @@ function mountToggle(doc,classic,win,showDuel=true){
 function install(win){
  loadMemories(); // warm the memory list for the win cards (amendment 3)
  const doc=win.document;
- let storage=null;try{storage=win.localStorage;}catch{}
  // RPG core (Project Agent, jxianhua 23:40 PST): the duel is off the main path. Every fight is the shared battle (battle.js)
- // with the bell flourish on its bell skill (js/rpg). The duel runs only on an explicit opt-in (?ringback=1, kept for the
+ // with its own first-battle tour. The duel runs only on an explicit opt-in (?ringback=1, kept for the
  // later optional 铃谱 challenge), and the title no longer offers a "Ring Back version" switch.
- const classic=!ringBackOptIn(win.location.search)||readClassic(win.location.search,storage);
+ const classic=!ringBackOptIn(win.location.search); // per load only: nothing stored, no in-game link sets it
  const style=doc.createElement("style");style.id="sb-duel-integration-css";style.textContent=CSS;
- if(classic){const pills=()=>mountToggle(doc,true,win,false);if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",pills,{once:true});else pills();style.textContent=CSS.split("\n").filter(l=>l.includes("#sb-duel-classic-toggle")||l.includes("#sb-title-")).join("\n");doc.head.append(style);return;}
+ if(classic){const pills=()=>mountToggle(doc,true,win,false);if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",pills,{once:true});else pills();
+  hookActionWins(win);style.textContent=CSS.split("\n").filter(l=>l.includes("#sb-duel-classic-toggle")||l.includes("#sb-title-")).join("\n");doc.head.append(style);return;}
  doc.documentElement.classList.add("sb-duel");doc.head.append(style);
- const startToggle=()=>mountToggle(doc,false,win); // opt-in only: the way back to the main game
+ const startToggle=()=>mountToggle(doc,false,win,false); // opt-in: the language pill only; a plain load is the main game
  if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",startToggle,{once:true});else startToggle();
  const guard=on=>{doc.documentElement.classList.toggle("sb-duel-guard",!!on);guardStage(doc.getElementById("stage"),!!on);};
  const setLive=on=>{doc.documentElement.classList.toggle("sb-duel-live",!!on);guard(on);};

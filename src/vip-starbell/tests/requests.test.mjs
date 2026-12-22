@@ -191,7 +191,7 @@ for(const lang of ['en','zh']){
   ok(t.includes(lang==='zh'?'最佳 2/3 铃':'Best 2/3 bells'),lang+': guardian readout');
   ok(t.includes(lang==='zh'?'根桥下的午睡':'A nap under the root bridge'),lang+': echo hint names the reached vignette');
   ok(t.includes(lang==='zh'?'委托 6/6':'Requests 6/6')&&t.includes(lang==='zh'?'委托 0/5':'Requests 0/5'),lang+': land headers count that land\'s requests');
-  ok(t.includes(lang==='zh'?'一个假音都没敲':'Won without a fake note')&&t.includes(lang==='zh'?'已完成试炼':'Trial finished')&&t.includes(lang==='zh'?'在风铃镇的广场上赢一场野猫对铃。':"Win a wild-cat duel in Windchime Town's square."),lang+': duel and trial readouts');
+  ok(t.includes(lang==='zh'?'一个假音都没敲':'Won without a fake note')&&t.includes(lang==='zh'?'已完成试炼':'Trial finished')&&t.includes(lang==='zh'?'在风铃镇的广场上赢一场野猫对战。':"Win a wild-cat battle in Windchime Town's square."),lang+': duel and trial readouts');
 }
 let v=render('en');
 const btn=id=>flat(v.host).find(e=>e.tag==='button'&&e.dataset.claim===id);

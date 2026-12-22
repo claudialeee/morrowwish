@@ -36,8 +36,13 @@ await check('Classic switch: ?classic=1 turns it on and remembers it, ?classic=0
  // RPG core (jxianhua 23:45 PST): the duel is off the main path; it runs only on ?ringback=1.
  assert.equal(D.ringBackOptIn(''),false);assert.equal(D.ringBackOptIn('?lang=zh'),false);assert.equal(D.ringBackOptIn('?classic=0'),false);assert.equal(D.ringBackOptIn('?ringback=1'),true);assert.equal(D.ringBackOptIn('?ringback=0'),false);
  const src=fs.readFileSync(fileURLToPath(new URL('../game/js/duel/duel-integration.mjs',import.meta.url)),'utf8');
- assert.match(src,/const classic=!ringBackOptIn\(win\.location\.search\)\|\|/,'default is the action battle');
+ assert.match(src,/const classic=!ringBackOptIn\(win\.location\.search\);/,'default is the action battle; the opt-in is per load');
  assert.match(src,/mountToggle\(doc,true,win,false\)/,'main path mounts the language pill without the duel switch');
+});
+await check('Main path: a won action battle feeds the request records (wild wins, best bells, early-fight counter); 3 bells above half team HP, else 2.',()=>{
+ const S={},b={regionalCombat:{region:'harbor'},enemies:[{}],team:[{alive:true,hp:80,maxhp:100},{alive:true,hp:60,maxhp:100}]};
+ assert.equal(D.actionBells(b),3);assert.equal(D.actionBells({team:[{alive:true,hp:20,maxhp:100},{alive:false,hp:0,maxhp:100}]}),2);assert.equal(D.actionBells({}),2);
+ const d=D.recordActionWin(S,b);assert.equal(d.wild.harbor,1);assert.equal(d.fights,1);assert.equal(Math.max(...Object.values(d.bells)),3);
 });
 await check('Tiers: opening 0; a region rises 1, 2, 3 one step per won duel, never skipping; only trials start at 3.',()=>{
  assert.equal(D.duelTier('opening'),0);assert.equal(D.duelTier('wild',0),1);assert.equal(D.duelTier('wild',1),2);

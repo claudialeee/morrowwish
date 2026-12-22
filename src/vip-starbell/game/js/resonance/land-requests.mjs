@@ -23,7 +23,7 @@ const land=id=>LANDS.find(l=>l.id===id);
 //  discovery State.S.resonanceExploration.interactions["discovery:<region>:<step>"] (regional-discoveries)
 //  ambient   State.S.resonance.ambientDone     (engine.ambient)
 //  echo      State.S.vipChimes.memories        (bell-score buyEcho / grantMemory)
-//  wild      State.S.vipDuels.wild[region]     (duel-integration recordDuel: won wild-cat duels in that land)
+//  wild      State.S.vipDuels.wild[region]     (duel-integration recordDuel: won wild-cat battles in that land)
 //  duelbells State.S.vipDuels.bells[key]       (best bells of a won duel in that land: wild:<region>:<tier>, guardian:<id>)
 //  clean     State.S.vipDuels.clean[key]       (won without ringing a fake note)
 //  trial     State.S.vipTrials.best            (guardian-trials recordTrial: any Trial cleared)
@@ -31,11 +31,11 @@ const land=id=>LANDS.find(l=>l.id===id);
 const R=(id,region,npc,chimes,goal,ask,how)=>Object.freeze({id,region,npc,chimes,goal:Object.freeze(goal),ask,how});
 export const REQUESTS=Object.freeze([
  R("harbor-square","harbor","qilan",1,{kind:"wild",need:1},
-  ["广场上的野猫最爱敲铃了！你跟一只对一场，赢一回给我看看。我在旁边画地图——画得可认真了。","The wild cats in the square love ringing bells! Duel one and win, just once, so I can watch. I'll draw the map beside you. Very carefully."],
-  ["在风铃镇的广场上赢一场野猫对铃。","Win a wild-cat duel in Windchime Town's square."]),
+  ["广场上的野猫最爱敲铃了！你跟一只打一场，赢一回给我看看。我在旁边画地图——画得可认真了。","The wild cats in the square love ringing bells! Battle one and win, just once, so I can watch. I'll draw the map beside you. Very carefully."],
+  ["在风铃镇的广场上赢一场野猫对战。","Win a wild-cat battle in Windchime Town's square."]),
  R("harbor-ring","harbor","qilan",2,{kind:"duelbells",need:3},
-  ["我打赌你没法一口气敲得一声不差！你要是在风铃镇拿到三铃，我就把你画进地图里。大概。","Bet you can't ring it all back without a slip! Earn three bells in a Windchime duel and I'll draw you into my map. Probably."],
-  ["在风铃镇任意一场对铃拿到三铃：几乎不失误，猫咪的血量过半。","Earn three bells in any Windchime duel: almost no misses, your cat above half health."]),
+  ["我打赌你没法一场打下来毫发无伤！你要是在风铃镇赢一场、队伍还剩一半以上的血，我就把你画进地图里。大概。","Bet you can't win without a scratch! Win a Windchime battle with your team above half health and I'll draw you into my map. Probably."],
+  ["在风铃镇任意一场战斗中获胜，结束时队伍血量过半。","Win any Windchime battle with your team above half health."]),
  R("harbor-chime","harbor","qilan",2,{kind:"discovery"},
   ["阿婆说她家门口挂着铜风铃！帮我找找海边那个旧风铃路标，我好把回家的路画全——这回保证不绕。大概。","Gran says there's a brass chime by her door! Help me find the old chime landmark by the sea so I can finish her map home. No wrong turns this time. Mostly."],
   ["在风铃镇的海边找旧风铃路标。","Find the old chime landmark by the sea in Windchime Town."]),
@@ -45,8 +45,8 @@ export const REQUESTS=Object.freeze([
  R("harbor-bells","harbor","jiedeng",1,{kind:"ambient",id:"jiedeng:maintain-lighthouse"},
   ["每家的门铃声都不一样。陪我挨家听一遍，记下来，谁也不会再找不着家。","Every house has its own doorbell. Walk the street with me and write them down, so no one loses their way home again."]),
  R("harbor-mock","harbor","jiedeng",3,{kind:"clean",key:"guardian:tidecave"},
-  ["学舌的那家伙，最会骗人跟着敲。你再去会它一回，一声假音都别答，照样赢它。","That copycat loves tricking you into ringing along. Face it once more and win without answering a single fake note."],
-  ["打败学舌兽，整场一个假音都不敲。赢过以后，可以在潮音洞再战。","Defeat the Mockingtongue without ringing a single fake note. After a win, it can be fought again in the Tide Cave."]),
+  ["学舌的那家伙，最会骗人。你再去会它一回，照样赢它。","That copycat loves tricking you. Face it once more and beat it again."],
+  ["再打败学舌兽一次。赢过以后，可以在潮音洞再战。","Defeat the Mockingtongue again. After a win, it can be fought again in the Tide Cave."]),
  R("forest-roots","forest","yuchuan",3,{kind:"guardian",id:"forest",need:3},
   ["路会转，根不会。林子深处那团回响，你再会它一回。打出三声好铃，根就睡踏实了。","Paths turn. Roots don't. Face that echo deep in the woods once more. Three clean bells, and the roots will sleep sound."],
   ["守卫战拿到三铃。故事走完以后，林子深处的古根巨兽可以再战。","Earn three bells against the guardian. After the story ends, the Ancient Root Beast deep in the woods can be fought again."]),
@@ -56,8 +56,8 @@ export const REQUESTS=Object.freeze([
  R("forest-nap","forest","yahe",3,{kind:"echo",id:"root-nap"},
   ["听说很久以前，有两只猫偏要睡在根桥底下！你去打听打听，回来讲给我的花草听。","I heard that long ago two cats insisted on napping under a root bridge! Go find out, then tell my plants."]),
  R("forest-wild","forest","yahe",1,{kind:"wild",need:1},
-  ["根桥边的野猫老在敲铃玩。你陪一只对一场，赢了它，它就肯让我去那边采花啦！","The wild cats by the root bridges keep ringing for fun. Duel one and win, and maybe it'll let me pick flowers there!"],
-  ["在眠根林赢一场野猫对铃。","Win a wild-cat duel in Rootsleep Forest."]),
+  ["根桥边的野猫老在敲铃玩。你陪一只打一场，赢了它，它就肯让我去那边采花啦！","The wild cats by the root bridges keep ringing for fun. Battle one and win, and maybe it'll let me pick flowers there!"],
+  ["在眠根林赢一场野猫对战。","Win a wild-cat battle in Rootsleep Forest."]),
  R("forest-trial","forest","yuchuan",2,{kind:"trial"},
   ["打过的对手，换条规矩再会一次，才知道自己稳不稳。走完一场试炼，回来告诉我。","Face a beaten foe again under a new rule, and you'll learn if you're steady. Finish one Trial and come tell me."],
   ["在铃谱的「守卫试炼」里完成任意一场试炼。","Finish any Guardian Trial in Bell Score."]),
@@ -69,8 +69,8 @@ export const REQUESTS=Object.freeze([
  R("forge-frame","forge","xiaomao",1,{kind:"ambient",id:"xiaomao:assemble-part"},
   ["烬婆说新灯架让我自己试！你来当第一个看的，好不好？","Ember says I can test the new lantern frame myself! Will you be the first to see it?"]),
  R("forge-wild","forge","xiaomao",1,{kind:"wild",need:1},
-  ["灯街上的野猫敲铃可厉害了！你跟它对一场，赢了我就给你折一只小纸猫！","The wild cats on the lantern street are amazing bell-ringers! Duel one and win, and I'll fold you a little paper cat!"],
-  ["在千灯城赢一场野猫对铃。","Win a wild-cat duel in Lantern City."]),
+  ["灯街上的野猫敲铃可厉害了！你跟它打一场，赢了我就给你折一只小纸猫！","The wild cats on the lantern street are amazing bell-ringers! Battle one and win, and I'll fold you a little paper cat!"],
+  ["在千灯城赢一场野猫对战。","Win a wild-cat battle in Lantern City."]),
  R("sky-wind","sky","lingyu",3,{kind:"guardian",id:"sky",need:3},
   ["风会变，铃不会。云瀑边那团回响，你打出三声好铃，我才放心让远帆自己挑风。","Wind changes. Bells don't. Get three clean bells against that echo by the cloud waterfall, and I'll let Finn pick his own wind."],
   ["守卫战拿到三铃。故事走完以后，云海上的裂风幻兽可以再战。","Earn three bells against the guardian. After the story ends, the Riftwind Wyrm above the clouds can be fought again."]),
@@ -80,8 +80,8 @@ export const REQUESTS=Object.freeze([
  R("sky-route","sky","yuanfan",1,{kind:"ambient",id:"yuanfan:deliver-cargo"},
   ["这条路线是我自己画的！你听我讲讲嘛，就一小会儿！","I drew this route myself! Let me tell you about it, just for a bit!"]),
  R("sky-wild","sky","yuanfan",1,{kind:"wild",need:1},
-  ["云上的野猫敲铃可快了，我老是跟不上！你去赢一场给我看嘛！","The wild cats up here ring so fast I can never keep up! Go win a duel so I can watch!"],
-  ["在云脊群岛赢一场野猫对铃。","Win a wild-cat duel in the Skyspine Isles."]),
+  ["云上的野猫敲铃可快了，我老是跟不上！你去赢一场给我看嘛！","The wild cats up here ring so fast I can never keep up! Go win a battle so I can watch!"],
+  ["在云脊群岛赢一场野猫对战。","Win a wild-cat battle in the Skyspine Isles."]),
  R("library-bookmark","library","baikan",2,{kind:"discovery"},
   ["大家忘事那阵子，公共资料散了一地。植物册的书签上有三叶印，帮我找回来。","While everyone was forgetting, the public records got scattered. The plant guide's bookmark has a three-leaf stamp. Help me find it."],
   ["在月镜书库找三叶印，别认错星星图案。看旧画之前，或者故事走完以后，都能找。","Look for the three-leaf stamp in the Moonmirror Library, not the star. You can search before you examine the old painting, or after the story ends."]),
@@ -90,8 +90,8 @@ export const REQUESTS=Object.freeze([
  R("library-catalog","library","moye",1,{kind:"ambient",id:"moye:catalog-record"},
   ["隆重宣布——书库的新查阅规矩定好了！来看看，保证精彩。","Announcing, with great ceremony: the library's new reading rules are ready! Come and see. Riveting, I promise."]),
  R("library-wild","library","moye",1,{kind:"wild",need:1},
-  ["郑重提醒——书架间的野猫敲铃太响了。你跟一只对一场，赢了它，它就肯小声点。","A formal notice: the wild cats between the shelves ring far too loudly. Duel one and win, and it may agree to hush."],
-  ["在月镜书库赢一场野猫对铃。","Win a wild-cat duel in the Moonmirror Library."]),
+  ["郑重提醒——书架间的野猫敲铃太响了。你跟一只打一场，赢了它，它就肯小声点。","A formal notice: the wild cats between the shelves ring far too loudly. Battle one and win, and it may agree to hush."],
+  ["在月镜书库赢一场野猫对战。","Win a wild-cat battle in the Moonmirror Library."]),
  R("starfall-trial","starfall","lichuan",3,{kind:"guardian",id:"mastery",need:1},
   ["路断了就绕，绕不过就搭。星轨上那位大师，你敢去会一会吗？","Road's out? Go around. Can't? Build. Up for facing the master of the star tracks?"],
   ["故事走完以后，在星坠原挑战星轨大师试炼。","After the story ends, take on the Orbital Master Trial in Starfall."]),
@@ -99,8 +99,8 @@ export const REQUESTS=Object.freeze([
   ["我桌上堆了好多观测记录，一只猫看不过来……你陪我看看？那颗是鱼干星，旁边是第二块鱼干。","My desk is piled with readings, too many for one cat… look with me? That's Dried Fish Star. Next to it, Second Dried Fish."]),
 // Same id as the old global catch-count goal, so a request claimed before stays claimed.
  R("starfall-friends","starfall","lichuan",2,{kind:"wild",need:3},
-  ["商队路上要有伴，夜里才不冷。这里的野猫脾气倔，你跟它们对铃赢三回，它们就肯跟着走了。","A caravan needs company, or the nights get cold. The wild cats here are stubborn. Win three duels against them and they'll come along."],
-  ["在星坠原赢 3 场野猫对铃。","Win 3 wild-cat duels in Starfall."])
+  ["商队路上要有伴，夜里才不冷。这里的野猫脾气倔，你跟它们对战赢三回，它们就肯跟着走了。","A caravan needs company, or the nights get cold. The wild cats here are stubborn. Win three battles against them and they'll come along."],
+  ["在星坠原赢 3 场野猫对战。","Win 3 wild-cat battles in Starfall."])
 ]);
 
 // Letters: what changed in each land, in its people's voices. Facts stop at that land's own chapter and its requests.
