@@ -58,6 +58,7 @@ export function readClassic(search,storage){
   return storage?.getItem?.(CLASSIC_KEY)==="1";
  }catch{return q==="1";}
 }
+export function ringBackOptIn(search){try{return new URLSearchParams(search||"").get("ringback")==="1";}catch{return false;}}
 export function toggleHref(href,toClassic){const u=new URL(href);u.searchParams.set("classic",toClassic?"1":"0");return u.href;}
 
 // ---------- save state ----------
@@ -478,12 +479,15 @@ function install(win){
  loadMemories(); // warm the memory list for the win cards (amendment 3)
  const doc=win.document;
  let storage=null;try{storage=win.localStorage;}catch{}
- const classic=readClassic(win.location.search,storage);
- const startToggle=()=>mountToggle(doc,classic,win);
- if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",startToggle,{once:true});else startToggle();
+ // RPG core (Project Agent, jxianhua 23:40 PST): the duel is off the main path. Every fight is the shared battle (battle.js)
+ // with the bell flourish on its bell skill (js/rpg). The duel runs only on an explicit opt-in (?ringback=1, kept for the
+ // later optional 铃谱 challenge), and the title no longer offers a "Ring Back version" switch.
+ const classic=!ringBackOptIn(win.location.search)||readClassic(win.location.search,storage);
  const style=doc.createElement("style");style.id="sb-duel-integration-css";style.textContent=CSS;
  if(classic){style.textContent=CSS.split("\n").filter(l=>l.includes("#sb-duel-classic-toggle")||l.includes("#sb-title-")).join("\n");doc.head.append(style);return;}
  doc.documentElement.classList.add("sb-duel");doc.head.append(style);
+ const startToggle=()=>mountToggle(doc,false,win); // opt-in only: the way back to the main game
+ if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",startToggle,{once:true});else startToggle();
  const guard=on=>{doc.documentElement.classList.toggle("sb-duel-guard",!!on);guardStage(doc.getElementById("stage"),!!on);};
  const setLive=on=>{doc.documentElement.classList.toggle("sb-duel-live",!!on);guard(on);};
  const host=()=>doc.getElementById("stage")||doc.body;
