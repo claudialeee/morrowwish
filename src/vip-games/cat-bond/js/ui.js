@@ -73,7 +73,8 @@ const UI = {
     document.getElementById('btn-auto').addEventListener('click', () => {
       if (!this.game.battle) return;
       const on = this.game.battle.toggleAuto();
-      if(this.game.isTouch&&!on)this.game.touchAutoFire=true;
+      // Battle 1 keeps Auto locked: a tap on it must not switch on auto-attack and do the coach's attack step.
+      if(this.game.isTouch&&!on&&!this.game.battle.firstBattleManual)this.game.touchAutoFire=true;
       this.game.syncBattleModeUI();
       window.arcadeMetric?.('bond_auto_mode',{enabled:on});
     });

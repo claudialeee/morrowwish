@@ -231,3 +231,4 @@ console.log('check-cat-bond-vip-title-guide: OK (4 title lines match public; fir
   assert.match(read(VIP + 'js/game.js'), /endBattle\(\) \{[\s\S]{0,400}firstBattleDone:true/, 'endBattle unlocks Auto');
 }
 console.log('check-cat-bond-vip-title-guide: OK (battle 1 Manual with the full guide; Auto unlocks after it)');
+assert.match(read(VIP + 'js/ui.js'), /isTouch&&!on&&!this\.game\.battle\.firstBattleManual\)this\.game\.touchAutoFire=true/, 'a tap on the locked Auto button does not turn on phone auto-attack in battle 1');
