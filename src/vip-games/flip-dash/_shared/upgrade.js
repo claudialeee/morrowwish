@@ -857,6 +857,7 @@ draw(){
   txt(P?440:850,P?46:62,pOk?L(tText(-pace)+"s AHEAD OF ★3","比三星快 "+tText(-pace)+" 秒"):L(tText(pace)+"s BEHIND ★3","比三星慢 "+tText(pace)+" 秒"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
  else{txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end.
+ if(crashes.length)txt(P?128:936,P?46:36,"× "+crashes.length,18,"#ffb6c8");
  txt(P?466:730,P?46:36,tStr,P?16:18,over?"#ffb6c8":"#f2eaff");}
  if(S.ba>=0)txt(P?270:180,P?946:60,L("LASER BOSS ","激光首领 ")+S.bl+"/"+W.bosses[S.ba].n,P?16:17,"#ffb6c8");
  if(toast&&toast.life>1e-6){c.globalAlpha=Math.min(1,toast.life*2);
