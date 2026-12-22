@@ -694,7 +694,7 @@ const fy=(type,stage=0,growth)=>growth==null?{type,stage}:{type,stage,growth},or
 // visitor: 0 Mina, 1 Mr Hale, 2 Granny Pearl, 3 Teo, 4 Lin, 5 Ivy. bonus: nosulk | spare (filled with 15 s left) | water90 | rare.
 const G_DAYS=[
  {visitor:0,fish:[fy(0,1,4),fy(0),fy(1),fy(1,1)],order:{fish:ord([2,0,2])},time:70,calm:1.4,trades:2,bonus:null,food:14},// food 18; one orange starts at Young 4/5, so the first bite gives Adult! and a feed-everyone player still fills the order (1 star)
- {visitor:1,fish:[fy(1,1),fy(0,0,1),{type:1,stage:0,stray:true}],order:{fish:ord([1,1,2],[1,0,2])},time:90,calm:1.35,trades:2,bonus:null,food:12},// Day 2 (B2/B3): the clock is the one new thing; 6 bites fill the order, the ★ fry needs 2 more late in the day
+ {visitor:1,fish:[fy(1,1),fy(0,0,1)],order:{fish:ord([1,1,2],[1,0,2])},time:90,calm:1.35,trades:2,bonus:null,food:12},// Day 2 (B2/B3): the clock is the one new thing; 6 bites fill the order, the ★ fry needs 2 more late in the day
  {visitor:2,fish:[fy(0,1),fy(1,1),fy(2)],order:{fish:ord([1,0,2],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'grow',food:10},// Day 3: the ★ bonus is the one new thing (a plankton fry that grows late for +10 shells)
  {visitor:3,fish:[fy(1,1),fy(1),fy(0,2,7),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:70,calm:1.4,trades:2,bonus:'rare'},
  {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:75},time:70,calm:1.45,trades:2,bonus:'grow',food:24},// food 24; bonus 'spare': with six fish on a budget no player kept them all from sulking

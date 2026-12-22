@@ -678,26 +678,11 @@ try{
     await q.click("#overlay .g-card[data-card='1']");await q.click("#overlay .g-card[data-card='2']");await q.click("#growStart");await q.waitForTimeout(300);const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());
     check(`a8 carry H2: with k = ${k} the Day 4 board says ${k?"'Food today: 11 + 3 scoops'":"'Food today: 11 scoops'"} and the day starts with exactly 11 + ${k}`,(k?/Food today: 11 \+ 3 scoops/:/^Food today: 11 scoops$/).test(ft.trim())&&p.stockMax===11+k&&p.stock===11+k,JSON.stringify({ft,sm:p.stockMax,st:p.stock}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8c stray",async keep=>{
-   // director 21:08Z option (a): Day 2's tank has one fish that ordered nothing. It never bubbles, its tag says so first, and a tap
-   // on it spends a scoop with the cause at once (H1/H2/H3), under card A and card B alike.
-   for(const [card,lang] of [[1,"en"],[0,"zh"]]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
-    await q.click(`#overlay .g-card[data-card='${card}']`);await q.click("#growStart");await q.waitForTimeout(300);
-    const p0=await q.evaluate(()=>window.__PA_DEBUG__.peek()),k=p0.fish.findIndex(f=>f.stray),ro=await q.evaluate(()=>window.__PA_FEAT__.growDays.roles().map(r=>r.kind));
-    const tag0=await q.evaluate(i=>window.__PA_FEAT__.growCore.state().tags[i],k);
-    let bub=0;for(let n=0;n<6;n++){await q.waitForTimeout(250);const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if(p.fish[k].wait===0||p.fish[k].hunger>=0)bub++;}
-    const first=lang==="en"?"No order: don\u2019t feed it":"它没点单，别喂它";
-    check(`a8c stray (${lang}, card ${card?"B":"A"}): one fish in Day 2 ordered nothing, has no bubble and its tag says '${first}'`,k>=0&&p0.fish.filter(f=>f.stray).length===1&&ro[k]==="spare"&&tag0===first&&bub===0,JSON.stringify({k,ro,tag0,bub}));
-    const s0=(await q.evaluate(()=>window.__PA_DEBUG__.peek())).stock;const pp=await q.evaluate(()=>window.__PA_DEBUG__.peek());const f=pp.fish[k],box=await q.locator("#sea").boundingBox();
-    await q.mouse.click(box.x+f.x,box.y+f.y);let pops=[],p1=null;for(let n=0;n<8;n++){await q.waitForTimeout(100);pops=pops.concat(await q.evaluate(()=>window.__PA_FEAT__.growCore.state().pops||[]));p1=await q.evaluate(()=>window.__PA_DEBUG__.peek());if(p1.ext?.growDays?.strayFed)break;}
-    const cost=lang==="en"?"Wrong fish: it ordered nothing (\u22121 scoop)":"喂错了：它没点单（\u22121 勺）";const popTxt=JSON.stringify(pops);
-    check(`a8c stray H1/H2 (${lang}, card ${card?"B":"A"}): a tap on it spends exactly 1 scoop, says '${cost}' at once and the fish does not grow`,p1.stock===s0-1&&p1.ext.growDays.strayFed===1&&popTxt.includes(cost)&&(p1.fish[k].growth|0)===(f.growth|0)&&!errors.length,JSON.stringify({s0,s1:p1.stock,fed:p1.ext?.growDays?.strayFed,pops:popTxt.slice(0,300),g:[f.growth,p1.fish[k].growth],errors}));
-    if(card===1){// 21:20Z change 1: a tap on an order fish's bubble with the stray swimming right under it feeds the order fish, never the stray
-     const pr=await q.evaluate(k=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex((x,j)=>x.kind==='need'&&j!==k);g.hungry(i);const f=p.fish[i];g.moveTo(i,f.x,f.y);g.moveTo(k,f.x+6,f.y+f.size+4);return {i,g0:f.growth|0,s0:p.stock};},k);
-     const pa=await q.evaluate(()=>window.__PA_DEBUG__.peek()),fi=pa.fish[pr.i];await q.mouse.click(box.x+fi.x+8,box.y+fi.y-fi.size-10);await q.waitForTimeout(700);const pb=await q.evaluate(()=>window.__PA_DEBUG__.peek());
-     check("a8c stray change 1: a tap on an order fish's bubble with the stray right under it feeds the order fish; the stray takes nothing",pb.ext.growDays.strayFed===1&&(pb.fish[pr.i].growth|0)===pr.g0+1&&pb.stock===pr.s0-1,JSON.stringify({pr,fed:pb.ext.growDays.strayFed,g1:pb.fish[pr.i].growth,s1:pb.stock}));
-     await q.waitForTimeout(8000);const tag1=await q.evaluate(i=>window.__PA_FEAT__.growCore.state().tags[i],k);
-     check("a8c stray H3: after the first 8 s its tag stays short ('no order')",tag1==="no order",tag1);}
-   }finally{await c.close().catch(()=>{});}}});
+   // director 22:03Z: strayFed stayed 0 in the sloppy Day 2 arms after (c1) (0/77 taps with it within 40 px), so the stray and its tag are cut
+   for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
+    await q.click("#overlay .g-card[data-card='0']");await q.click("#growStart");await q.waitForTimeout(600);
+    const p=await q.evaluate(()=>window.__PA_DEBUG__.peek()),tags=await q.evaluate(()=>window.__PA_FEAT__.growCore.state().tags.map(t=>t||""));
+    check(`a8d stray cut (${lang}): Day 2's tank has no fish that ordered nothing and no 'no order' tag`,!p.fish.some(f=>f.stray)&&!tags.some(t=>/no order|没点单/i.test(t))&&!errors.length,JSON.stringify({n:p.fish.length,tags,errors}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8d J",async keep=>{
    // rule J (director 22:03Z, addendum aquarium-8d approved 22:09Z)
    const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
