@@ -174,7 +174,8 @@ assert.ok(!r.calls.includes('guide'), 'a medal rematch never opens the battle gu
 
 // ---- 3. yard duo hint: phones never see the keyboard key F ----
 for (const [touch, lang] of [[true, 'zh'], [true, 'en'], [false, 'zh'], [false, 'en']]) {
-  const hint = { hidden: false, textContent: '', dataset: {}, classList: { remove() {}, add() {} } };
+  const hint = { hidden: false, textContent: '', dataset: {}, classList: { remove() {}, add() {} },
+    set innerHTML(v) { this.textContent = String(v).replace(/<[^>]+>/g, ''); }, querySelector: () => ({}) };
   gameCtx.document = { getElementById: id => (id === 'first-quest' ? hint : null), querySelector: () => null };
   gameCtx.MorrowwishI18n = { get: () => lang };
   gameCtx.State = { S: { catchCount: 1, cats: [{}, {}], firstDuoShowcasePending: true,

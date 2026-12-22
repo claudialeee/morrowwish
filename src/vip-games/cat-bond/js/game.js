@@ -509,12 +509,13 @@ class Game {
         :(english?'💞 Your duo is ready! Tap the glowing bush to fight together. Press F or tap Duo when the battle begins.'
           :'💞 双猫搭档就绪！点击发光草丛一起出战，开战后按 F 或点双猫合击！');
       // A real guide card with its own button (scorer A at 94a31cc6: this read as a toast, and the bush was the target).
-      const key='first-duo-hunt-'+(english?'en':'zh');
+      const key='first-duo-hunt-'+(english?'en':'zh')+(this.isTouch?'-t':'');
       if(hint.dataset.guideKey!==key){
         hint.classList.add('is-tour');
         hint.innerHTML='<div class="cb-guide-head"><span class="cb-guide-progress">'+(english?'NEXT':'下一步')+'</span></div>'+
           '<strong class="cb-guide-title">💞 '+(english?'Your duo is ready':'双猫搭档就绪')+'</strong>'+
-          '<p class="cb-guide-message">'+(english?'Tap the glowing bush: both cats fight, then tap Duo.':'点发光的草丛，两只猫一起出战，开战后点「双猫合击」。')+'</p>'+
+          '<p class="cb-guide-message">'+(this.isTouch?(english?'Tap the glowing bush: both cats fight, then tap Duo.':'点发光的草丛，两只猫一起出战，开战后点「双猫合击」。')
+            :(english?'Click the glowing bush: both cats fight. Press F or click Duo.':'点发光的草丛，两只猫一起出战，开战后按 F 或点「双猫合击」。'))+'</p>'+
           '<button type="button" class="cb-guide-action">'+(english?'Go to the bush':'去草丛')+' <span aria-hidden="true">›</span></button>';
         hint.dataset.guideKey=key;
         hint.querySelector('.cb-guide-action').onclick=()=>{const h=this.yard?.hide;if(h&&!h.found)this.yardTap(h.spot.x,h.spot.y);};
