@@ -347,7 +347,7 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
 }
 {
   // VIP RPG loop: chimes pay improvements once, talents follow their gates, Bell Score spends with rollback and never names before M-03.
-  const C=await import(base+'vip-chimes.mjs?v=vip-story-24'),T=await import(base+'bell-talents.mjs?v=vip-story-24'),B=await import(base+'bell-score.mjs?v=vip-story-24');
+  const C=await import(base+'vip-chimes.mjs?v=vip-story-28'),T=await import(base+'bell-talents.mjs?v=vip-story-28'),B=await import(base+'bell-score.mjs?v=vip-story-28');
   store.clear();slot='slot3';saves.slot3={analyticsJourneyId:'j3',cats:[{uid:'c3',protagonist:true,level:1}],resonance:{completed:[]},vipPuzzleBells:{'puzzle:moonleaf-loop':2}};
   const S3=saves.slot3;
   assert.equal(C.syncChimes(),2,'existing puzzle bests pay once');assert.equal(C.syncChimes(),0,'and never twice');
@@ -488,4 +488,4 @@ function step(p,i){const ok=S.startBridgeWalk(p,{type:'step',i});while(p.walk)S.
 }
 console.log('VIP Starbell wayfinding tests passed: bridge missteps, echo search, bell rating, Luna hint ladder, quest button and garden quest bar walk then act, bell records per save slot, original emoji with no drawn icons, boss level in the phone top bar.');
 // VIP gameplay upgrades (Bell Tones, Guardian Trials, Six-Land Requests) ride the same VIP gate.
-if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','story-edges','garden-layout','book-tabs','choice-echoes','story-beats','quest-walk'])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);
+if(!process.argv[2])for(const t of ['tones','trials','requests','duel-integration','ring-back','story-edges','garden-layout','book-tabs','choice-echoes','story-beats','quest-walk','win-card'])await import(new URL('../src/vip-starbell/tests/'+t+'.test.mjs',import.meta.url).href);

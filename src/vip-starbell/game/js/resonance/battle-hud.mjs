@@ -12,6 +12,8 @@ export function positionObjectiveHud(panel){
  const rails=[...host.querySelectorAll("#battle-squad-rail,#ult-wrap,#duo-burst")].filter(el=>!el.hidden&&getComputedStyle(el).visibility!=="hidden"&&getComputedStyle(el).display!=="none").map(el=>el.getBoundingClientRect()).filter(r=>r.right>box.left+1&&r.left<box.right-1&&r.top<frame.top+frame.height*.45);
  const value=objectiveTop(frame,[top,...rails])+"px";
  if(panel.style.getPropertyValue("--cb-rpg-hud-top")!==value)panel.style.setProperty("--cb-rpg-hud-top",value);
+ // VIP ledger 09:01Z: the battle hint goes just under this bar on phones (vip-polish.css).
+ const below=Math.round(parseFloat(value)+box.height+6)+"px";if(host.style.getPropertyValue("--sb-hint-top")!==below)host.style.setProperty("--sb-hint-top",below);
 }
 const watched=new WeakMap();
 export function watchObjectiveHud(panel){

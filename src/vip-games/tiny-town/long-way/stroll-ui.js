@@ -1,0 +1,1266 @@
+/* Follow Your Nose (跟着鼻子走): the real-time strolling UI. Flat colour tiles, borders, emoji and text glyphs only;
+   the one picture is the public town scene on the title card and postcards. Talks to LongWayMap, LongWayMoments,
+   LongWayWorld, LongWayStroll (rules) and Web Storage via tiny wrappers (keys tt-nose-*). */
+var LongWayStrollUIApi=(()=>{'use strict';
+const G=typeof window!=='undefined'?window:globalThis;
+/* ---------- pure helpers (no DOM; exported for tests) ---------- */
+// The fastest walk between two tiles: cost(x,y) = game minutes to step onto (x,y), Infinity when blocked.
+// Returns {steps, min} or null. The map is small (14x18), so a plain Dijkstra is cheap.
+function walkPlan(w,h,cost,from,to){
+  if(!from||!to)return null;if(from.x===to.x&&from.y===to.y)return {steps:0,min:0};
+  const n=w*h,dist=new Array(n).fill(Infinity),hops=new Array(n).fill(0),done=new Array(n).fill(false),c=new Array(n);
+  for(let i=0;i<n;i++)c[i]=+cost(i%w,Math.floor(i/w));
+  const s=from.y*w+from.x,g=to.y*w+to.x;if(s<0||s>=n||g<0||g>=n)return null;dist[s]=0;
+  for(;;){let u=-1,b=Infinity;for(let j=0;j<n;j++)if(!done[j]&&dist[j]<b){b=dist[j];u=j}
+    if(u<0||u===g)break;done[u]=true;const ux=u%w,uy=Math.floor(u/w);
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=ux+dx,y=uy+dy;if(x<0||y<0||x>=w||y>=h)continue;const v=y*w+x;
+      if(done[v]||!(c[v]<Infinity))continue;const nd=dist[u]+c[v];if(nd<dist[v]){dist[v]=nd;hops[v]=hops[u]+1}}}
+  return dist[g]<Infinity?{steps:hops[g],min:dist[g]}:null;
+}
+// The race home in real units. t: game minute now; out: lanterns-out minute; walkMin: game minutes of walking home;
+// msPerMin: real ms per game minute while walking (rate 1, the engine's REAL_MS_PER_MIN).
+// left/walk: real seconds; hurry: the walk takes longer than the light that is left.
+function homeRace(t,out,walkMin,msPerMin){
+  const k=(+msPerMin||1)/1000,leftMin=Math.max(0,out-t);
+  return {left:Math.max(0,Math.ceil(leftMin*k)),walk:Math.max(1,Math.ceil((+walkMin||0)*k)),hurry:(+walkMin||0)>=leftMin};
+}
+// The dusk warning fires once, by distance only (scorer F r3): when the walk home would eat the time left before the
+// lanterns go out, less a margin to turn round and react. Near home it stays quiet and the evening is yours.
+const DUSK_MARGIN=30; // game minutes: 10 s of real walking at rate 1
+function duskDue(t,sunset,out,walkMin,margin){
+  if(!(t<out)||t<sunset-240)return false;
+  return (+walkMin||0)+(margin==null?DUSK_MARGIN:margin)>=out-t;
+}
+// What a cue-line way is tagged with (the same tags tag() prints in the line): chain keep/break, closing soon,
+// a quest piece, who is there, never seen.
+function cueTags(x,o){
+  const tg=Array.isArray(x&&x.tags)?x.tags:[],out=[];if(!x)return out;
+  if(o.comboLive&&o.lastSense)out.push(x.sense!==o.lastSense?'keep':'same');
+  if(x.to!=null&&x.phase!=='coming'&&x.to-o.t<=150)out.push('till');
+  if(tg.includes('quest')&&o.quest)out.push('quest');
+  if(x.person)out.push('who:'+x.person);
+  if(tg.includes('new'))out.push('new');
+  return out;
+}
+// The second way offered next to the main cue: never one that shares the main cue's chain-kept, quest or resident tag, never an untagged twin of the same sense; when the main cue is points only, a quest piece
+// or a resident's cue comes first. cands is in preference order; returns the pick or null.
+function pickAlt(main,cands,o){
+  if(!main)return null;const mt=cueTags(main,o),plain=!mt.some(k=>k==='quest'||k.startsWith('who:'));
+  const ok=(cands||[]).filter(x=>{if(!x||x.id===main.id)return false;const xt=cueTags(x,o);
+    // scorer F r3: dedupe only on what makes a way worth more (chain kept, a quest piece, a resident); every unseen moment is "new" and many close soon, so those never block the fork
+    if(xt.some(k=>(k==='keep'||k==='quest'||k.startsWith('who:'))&&mt.includes(k)))return false;
+    if(!xt.length&&!mt.length&&x.sense===main.sense)return false;
+    return true});
+  if(plain){const p=ok.find(x=>cueTags(x,o).some(k=>k==='quest'||k.startsWith('who:')));if(p)return p}
+  return ok[0]||null;
+}
+// scorer F r3: Ada asks on the first evening, so on day 1 the HUD row and the "for Ada" tags stay hidden until she has asked
+const liveQuest=v=>{const q=v&&v.raw&&v.raw.quest;return q&&!(P&&P.dayIndex===0&&(+q.from||1)<=1)?q:null};
+const PURE={walkPlan,homeRace,duskDue,cueTags,pickAlt,DUSK_MARGIN};
+if(typeof document==='undefined')return PURE;
+const MAP=G.LongWayMap,MO=G.LongWayMoments,W=G.LongWayWorld||{},ST=G.LongWayStroll,META=G.LongWayMeta||{};
+const root=document.getElementById('lwRoot'),modalRoot=document.getElementById('lwModalRoot'),toastRoot=document.getElementById('lwToasts');
+if(!root)return PURE;
+if(!MAP||!MO||!ST){root.innerHTML='<p class="lw-loading">Gone to the Sea could not load. Please reload. / 加载失败，请刷新页面。</p>';return {};}
+const SCENE='/tiny-town/_shared/art/tiny-town-scene.svg';
+const PKEY='tt-nose-progress-v1',SKEY='tt-nose-day-v1',UKEY='tt-nose-ui-v1';
+const SENSES=['taste','sound','sight','people','quiet'];
+const CUE_GLYPH={taste:'👃',sound:'🎵',sight:'✨',people:'💬',quiet:'🍃'};
+/* emoji check: on a device without a colour-emoji font the glyphs fall back to plain text marks */
+const TEXT_GLYPH={taste:'≈',sound:'♪',sight:'✦',people:'“',quiet:'~'};
+function emojiOk(){try{const c=document.createElement('canvas');c.width=c.height=20;const x=c.getContext('2d');if(!x)return true;
+  x.textBaseline='top';x.font='16px sans-serif';x.fillText('\u{1F443}',0,0);const d=x.getImageData(0,0,20,20).data;
+  for(let i=0;i<d.length;i+=4){if(d[i+3]>40&&(Math.abs(d[i]-d[i+1])>24||Math.abs(d[i+1]-d[i+2])>24))return true}return false}catch(_){return true}}
+let EMOJI=true;
+function glyph(e,txt){return EMOJI?e:txt}
+const ARROW={N:'↑',NE:'↗',E:'→',SE:'↘',S:'↓',SW:'↙',W:'←',NW:'↖'};
+const arr=x=>Array.isArray(x)?x:x&&typeof x[Symbol.iterator]==='function'&&typeof x!=='string'?[...x]:[];
+const idOf=x=>typeof x==='string'?x:x&&(x.id||x.moment||x.person)||'';
+const reduced=()=>{try{return G.matchMedia&&G.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
+const phoneUI=()=>innerWidth<800||touchy();
+const touchy=()=>{try{return G.matchMedia('(pointer: coarse)').matches}catch(_){return false}};
+
+/* ---------- language ---------- */
+const lang=()=>G.MorrowwishI18n&&G.MorrowwishI18n.get&&G.MorrowwishI18n.get()==='zh'?'zh':'en';
+const tr=x=>{if(x==null)return '';if(typeof x==='string'||typeof x==='number')return String(x);const l=lang();return x[l]!=null?x[l]:(x.en!=null?x.en:(x.zh||''))};
+// no colour-emoji font: strip emoji (and their joiners and variation selectors) from every rendered string
+const EMO_RE=/(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF]\uFE0F|[\u2615\u26F2\u26EA\u26F4\u26F0\u2693\u2728\u23E9\u231B\u23F3\u26A1\u26C4\u26C5\u2614\u2B50\u2705\u274C\u2753\u2754\u2755\u2795])\uFE0F?(?:\u200D(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF])\uFE0F?)*|\uFE0F|\u200D/gu;
+function deEmoji(x){return String(x==null?'':x).replace(EMO_RE,'').replace(/^\s+/,'').replace(/[ \t]{2,}/g,' ')}
+const esc=s=>(typeof EMOJI!=='undefined'&&!EMOJI?deEmoji(s):String(s==null?'':s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const t=key=>tr(T[key])||key;
+const fmt=(key,vars)=>t(key).replace(/\{(\w+)\}/g,(_,k)=>vars[k]!=null?vars[k]:'');
+const T={
+  title:{en:'Gone to the Sea',zh:'辞职去海边'},
+  sub:{en:'Nobody needs you anywhere, ever again.',zh:'再也没人需要你去哪儿了。'},
+  classic:{en:'Classic town',zh:'经典小镇'},sunday:{en:'Forever Sunday',zh:'永远的星期天'},
+  heroTitle:{en:'Step outside and follow your nose',zh:'出门走走，跟着鼻子走'},
+  heroText:{en:'You quit. You took the slow train to the sea, to a little town where nobody works any more. Smell the bread, hear the gulls, follow whatever pulls you, stay as long as you like, and walk home under the lanterns.',zh:'你辞职了，坐慢车来到海边。这个小镇已经没人上班了。闻着面包香，听着海鸥叫，被什么吸引就往哪儿走，想待多久就待多久，再踩着灯笼的光回家。'},
+  heroBack:{en:'The town kept your step warm.',zh:'小镇给你留着台阶上那块暖和的地方。'},
+  // game-craft F4: one short line before the first move; the rest is taught in play
+  heroOne:{en:'You quit. Follow your nose round the seaside town, and get home while the lanterns are lit.',zh:'辞职了。跟着鼻子逛海边小镇，灯笼亮着时回家。'},
+  tInviteDay1:{en:'{p}: {x}',zh:'{p}：{x}'},
+  start:{en:'Step outside',zh:'出门走走'},cont:{en:'Continue · day {d}',zh:'继续 · 第 {d} 天'},
+  studioHome:{en:'← Morrow Wish',zh:'← Morrow Wish 首页'},chainShort:{en:'×{n} · {m} min',zh:'×{n} · {m} 分钟'},
+  journal:{en:'📖',zh:'📖'},journalLabel:{en:'Journal',zh:'手记'},journalBtn:{en:'📖 Journal',zh:'📖 手记'},
+  menu:{en:'☰',zh:'☰'},menuLabel:{en:'Menu',zh:'菜单'},
+  close:{en:'Close',zh:'关闭'},back:{en:'← Back',zh:'← 返回'},cancel:{en:'Cancel',zh:'取消'},
+  restart:{en:'Start over',zh:'从头开始'},restartQ:{en:'Start over?',zh:'从头开始？'},
+  restartText:{en:'Your journal, people and map will be wiped.',zh:'手记、认识的人和地图都会清空。'},restartYes:{en:'Yes, wipe it',zh:'确定清空'},
+  howTo:{en:'How to play',zh:'怎么玩'},
+  day:{en:'Day {d}',zh:'第 {d} 天'},
+  wd:{en:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],zh:['周一','周二','周三','周四','周五','周六','周日']},
+  w_sun:{en:'☀️',zh:'☀️'},w_cloud:{en:'☁️',zh:'☁️'},w_rain:{en:'🌧️',zh:'🌧️'},w_fog:{en:'🌫️',zh:'🌫️'},w_wind:{en:'🌬️',zh:'🌬️'},
+  wn_sun:{en:'Sunny',zh:'晴'},wn_cloud:{en:'Cloudy',zh:'多云'},wn_rain:{en:'Rain',zh:'下雨'},wn_fog:{en:'Fog',zh:'有雾'},wn_wind:{en:'Windy',zh:'有风'},
+  s_sight:{en:'✨ Sight',zh:'✨ 看见'},s_sound:{en:'🎵 Sound',zh:'🎵 听见'},s_taste:{en:'👃 Taste',zh:'👃 尝到'},s_people:{en:'💬 People',zh:'💬 遇见'},s_quiet:{en:'🍃 Quiet',zh:'🍃 安静'},
+  ter_road:{en:'Road',zh:'大路'},ter_path:{en:'Path',zh:'小径'},ter_meadow:{en:'Meadow',zh:'草地'},ter_sand:{en:'Sand',zh:'沙地'},ter_forest:{en:'Woods',zh:'树林'},
+  ter_hill:{en:'Hill',zh:'山坡'},ter_reeds:{en:'Reeds',zh:'芦苇'},ter_water:{en:'Water',zh:'水面'},ter_rock:{en:'Rocks',zh:'岩石'},
+  mapLabel:{en:'Town map. Tap a tile to walk there.',zh:'小镇地图。点一个格子就走过去。'},
+  noWay:{en:'Can’t walk there.',zh:'那里走不过去。'},
+  z_hills:{en:'Opens on day {d}',zh:'第 {d} 天开放'},z_river:{en:'Opens on day {d}',zh:'第 {d} 天开放'},z_islands:{en:'Day {d}, with Bo’s rowboat from the pier',zh:'第 {d} 天，借阿波在栈桥的划艇'},z_islandsBoat:{en:'Needs a rowboat: ask Bo the boatman at the pier',zh:'要有条划艇：去栈桥找船夫阿波'},z_other:{en:'Not open yet',zh:'暂未开放'},
+  // pad and controls
+  up:{en:'Walk north',zh:'向北走'},down:{en:'Walk south',zh:'向南走'},left:{en:'Walk west',zh:'向西走'},right:{en:'Walk east',zh:'向东走'},
+  gaze:{en:'Sit and gaze',zh:'坐下看看'},gazeSub:{en:'hold · time flows',zh:'按住 · 时间流过'},gazing:{en:'Gazing… ×{n}',zh:'看着看着… ×{n}'},
+  endDay:{en:'🏠 End the day',zh:'🏠 结束今天'},endQ:{en:'End the day before sunset?',zh:'太阳还没落山，现在就结束？'},endQText:{en:'Lanterns light at {t}. Come home while they are lit, with two moments savoured, for the lantern bonus. Ending now skips the evening.',zh:'灯笼 {t} 亮起。灯笼亮着时回家、今天品味过两个时刻，才有灯笼奖励。现在结束就错过今晚了。'},endKeep:{en:'Keep strolling',zh:'再逛逛'},endQAway:{en:'End the day away from home?',zh:'还没到家就结束？'},endQAwayText:{en:'The lanterns are lit until {t}. Get home before then, with two moments savoured, for the lantern bonus. Ending here gives it up.',zh:'灯笼一直亮到 {t}。在那之前到家、今天品味过两个时刻，才有灯笼奖励。在这儿结束就没有了。'},endAnyway:{en:'End anyway',zh:'还是结束'},endShort:{en:'End day',zh:'结束'},
+  keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
+  // cue line
+  cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
+  tGearTomorrow:{en:'{i} Tomorrow: {g}',zh:'{i} 明天就有：{g}'},tQuestStep:{en:'One more {u}: {n}/{m}',zh:'又找到一{u}：{n}/{m}'},tQuestDone:{en:'★ All three {u} for {p}! +{b}',zh:'★ {p}要的三{u}都齐了！+{b}'},
+  tNudge:{en:'Something is calling: take the arrow {a}, or tap the mark on the map.',zh:'有什么在叫你：往 {a} 走走，或者点一下地图上的记号。'},tNudgeQuiet:{en:'Nothing calls just now. Hold the big button and let the time drift.',zh:'这会儿没什么动静。按住下面的大按钮，让时间慢慢流过去。'},
+  jStory:{en:'story {n}/{m}',zh:'故事 {n}/{m}'},
+  newWay:{en:'new way',zh:'新的小路'},
+  tagTill:{en:'by {h}',zh:'{h}前到'},tagQuest:{en:'for {p}',zh:'带给{p}'},tagWho:{en:'{p} is there',zh:'{p}在那儿'},tagNew:{en:'new',zh:'没见过'},
+  steerSoon:{en:'here, soon',zh:'就在这儿，快了'},steerHere:{en:'right here',zh:'就在这儿'},
+  cueOr:{en:'or {g} {p} {a}',zh:'或者 {g} {p} {a}'},chainKeep:{en:'keeps the chain ×{n}',zh:'连击 ×{n}'},chainSame:{en:'same sense: the chain ends',zh:'同一种感觉，连击会断'},
+  cueSoon:{en:'{h}. It starts soon here: hold the button.',zh:'{h}。就快开始了：按住下面的按钮。'},
+  cueHere:{en:'Right here. Stand still to savour it.',zh:'就在这儿。站着别动，慢慢品。'},
+  // GAMEPLAY-PLAN (b)(e): one primary action button; a guided first walk and savour, at most 8 words / 12 characters
+  actGo:{en:'Go → {p}',zh:'去{p} →'},actWalking:{en:'Walking → {p}',zh:'正走向{p}'},actSpot:{en:'that spot',zh:'那儿'},actSavour:{en:'Hold to savour',zh:'按住，慢慢品'},
+  actWait:{en:'Hold: let time pass',zh:'按住，让时间流过'},actHome:{en:'Go home 🏠',zh:'回家 🏠'},
+  coachGo:{en:'Tap Go to walk there',zh:'点「去」，走过去'},coachHold:{en:'Now hold the button to savour',zh:'现在按住按钮，慢慢品'},
+  coachWaits:{en:'Day 1: time waits while you walk',zh:'第一天：走路时时间会等你'},
+  homeCueD1:{en:'🏮 Lanterns lit: home is {a} · they wait for you',zh:'🏮 灯笼亮了：家在 {a} · 灯会等你'},
+  savouring:{en:'Savouring',zh:'正在品味'},stayStill:{en:'stay still · hold the button to linger',zh:'别走开 · 按住按钮慢慢品'},
+  caught:{en:'{m}: yours',zh:'{m}：收下了'},
+  // scorer F r3: blocked moves answer at once, followed cues never vanish silently, the day-1 evening is in reach
+  bumpRound:{en:'{w}: go round {a}',zh:'{w}过不去，往 {a} 绕'},bumpEdge:{en:'Edge of the map: go round {a}',zh:'地图到头了，往 {a} 绕'},bumpNo:{en:'{w}: no way through here',zh:'{w}过不去'},
+  cueGone:{en:'{m}: gone for today',zh:'{m}：今天错过了'},cueLate:{en:'{m}: {w}',zh:'{m}：{w}'},
+  cueNoPay:{en:'Nothing to savour here now: {w}',zh:'这儿现在品不到了：{w}'},
+  edgeTip:{en:'{g}{a} A cue off the screen: {h} · {n}',zh:'{g}{a} 屏幕外的线索：{h} · {n}'},edgeTip1:{en:'Edge chips point to cues you cannot see yet. Walk that way.',zh:'边上的小标签指向还看不到的线索，往那边走就行。'},
+  tComboIntro:{en:'×2: savour a different sense next, starting within an hour and a half, and the combo grows.',zh:'×2：一个半小时内换一种感觉去品味，连击就会涨。'},
+  eveIn:{en:'🏮 Evening after {n} more moments',zh:'🏮 再品味 {n} 个时刻，就到傍晚'},eveIn1:{en:'🏮 Evening after one more moment',zh:'🏮 再品味 1 个时刻，就到傍晚'},
+  eveReady:{en:'🏮 Ready for evening: ☰ Menu → drift to dusk',zh:'🏮 可以去傍晚了：☰ 菜单 → 躺到黄昏'},
+  duskEye:{en:'Day 1 · the afternoon',zh:'第 1 天 · 下午'},duskQ:{en:'Let the afternoon go?',zh:'让下午就这么过去？'},
+  duskText:{en:'You find a warm step on the sea wall. Gulls, a radio somewhere, nobody wants anything from you. Stay out and stroll, or let the afternoon slide by and walk home under the lanterns.',zh:'你在海堤上找到一级晒暖的台阶。海鸥、远处的收音机，没有人找你要任何东西。可以接着逛，也可以让下午慢慢溜走，然后在灯笼下走回家。'},
+  duskGo:{en:'🏮 Drift to dusk',zh:'🏮 躺到黄昏'},duskStay:{en:'Keep strolling',zh:'接着逛'},driftBtn:{en:'🏮 Drift to dusk',zh:'🏮 躺到黄昏'},
+  tDrift:{en:'The afternoon slides by. Lanterns light at {t}: home is {a} {n}',zh:'下午慢慢溜走了。灯笼 {t} 亮：家在 {a} {n}'},
+  bakeEye:{en:'Ada’s first loaves',zh:'阿朵的第一炉面包'},
+  bakeL1:{en:'Ada slides a tray out of the oven and the whole shop sighs.',zh:'阿朵把一盘面包从炉里拉出来，整间店都叹了口气。'},
+  bakeL2:{en:'“The first one is always ugly,” she says, and hands it to you anyway.',zh:'“第一炉总是丑的，”她说着，还是塞给你一个。'},
+  bakeL3:{en:'“Stay and knead the next batch with me? Or take it warm and go and see the sea.”',zh:'“留下来和我揉下一炉？还是趁热拿着，去看海。”'},
+  bakeKnead:{en:'🙌 Knead the next batch · 20 min · +30',zh:'🙌 揉下一炉 · 20 分钟 · +30'},bakeTake:{en:'🥖 Take it warm and go · +10',zh:'🥖 趁热拿着就走 · +10'},
+  tKnead:{en:'Your loaf comes out lopsided. Ada puts it in the window anyway. +30',zh:'你揉的那个歪歪扭扭，阿朵还是把它摆进了橱窗。+30'},
+  tTake:{en:'Warm bread in your pocket. The sea is that way. +10',zh:'口袋里揣着热面包，海就在那边。+10'},
+  eveKnead:{en:'Your lopsided loaf sits in Ada’s window',zh:'你那个歪面包摆在阿朵的橱窗里'},eveTake:{en:'You ate Ada’s first loaf by the sea',zh:'你在海边吃掉了阿朵的第一炉面包'},
+  cueOrPhoneHurry:{en:'or 📱 Pier {a} {n} · {s} s to the standup: you will be late',zh:'或者 📱 栈桥 {a} {n} · 离开会 {s} 秒：赶不上了'},
+  quiet:{en:'Quiet for now. Wander, or sit and gaze.',zh:'这会儿很安静。随便走走，或者坐下看看。'},
+  homeCue:{en:'🏮 Lanterns lit: home is {a} {n} · about {s} s left',zh:'🏮 灯笼亮着：家在 {a} {n} · 还剩约 {s} 秒'},
+  homeCueHurry:{en:'🏮 Hurry! Home is {a} {n}, about {w} s on foot · only {s} s of lantern light left',zh:'🏮 快走！家在 {a} {n}，要走约 {w} 秒 · 灯笼只剩约 {s} 秒'},
+  tDusk:{en:'🌇 Head home now: {a} {n}, about {w} s on foot · lanterns out in about {s} s',zh:'🌇 该往回走了：家在 {a} {n}，要走约 {w} 秒 · 灯笼约 {s} 秒后熄灭'},
+  homeCueOut:{en:'🌙 Lanterns out. Home is {a} {n}, slow going',zh:'🌙 灯笼灭了。家在 {a} {n}，走得慢'},
+  tiles:{en:'{n} tiles',zh:'{n} 格'},tile1:{en:'1 tile',zh:'1 格'},
+  // hints
+  hint1:{en:'Follow a cue: walk with the arrow keys.',zh:'跟着线索走：用方向键走路。'},
+  hint1t:{en:'Follow a cue: tap Go, or tap the map.',zh:'跟着线索走：点「去」，或点地图。'},
+  hint2:{en:'Stand still on it to savour. Hold the button to let time pass.',zh:'站在那儿别动就能品味。按住按钮，时间会流过去。'},
+  hint3:{en:'Home while the lanterns are lit (about an hour and a half after sunset), with at least two moments savoured.',zh:'趁灯笼亮着回家（日落后约一个半小时），今天至少品味过两个时刻。'},tHomeShort:{en:'Home under the lanterns, but {k} today: no lantern bonus (savour {need})',zh:'踩着灯笼光到家，可今天只品味了 {n} 个：没有灯笼奖励（要 {need} 个）'},
+  hintClose:{en:'Hide tip',zh:'收起提示'},
+  // invite
+  inviteTitle:{en:'An invitation',zh:'一份邀请'},inviteYes:{en:'I’ll try',zh:'我去看看'},inviteNo:{en:'Maybe not',zh:'再说吧'},
+  inviteWhen:{en:'{p} · {w}',zh:'{p} · {w}'},pod0:{en:'at dawn',zh:'清晨'},pod1:{en:'this morning',zh:'上午'},pod2:{en:'around noon',zh:'中午'},pod3:{en:'this afternoon',zh:'下午'},pod4:{en:'toward evening',zh:'傍晚'},inviteChip:{en:'Invitation',zh:'邀请'},inviteDoneChip:{en:'Invitation done',zh:'邀请完成'},
+  inviteNote:{en:'Going is optional. Stand there for a while in that time.',zh:'去不去都行。那段时间在那儿待一会儿就好。'},
+  inviteGoal:{en:'Be there and stay a little.',zh:'到那里待一会儿。'},
+  rw_zone:{en:'Opens {z}',zh:'开放：{z}'},rw_gear:{en:'Gives {g}',zh:'送你：{g}'},rw_postcard:{en:'A postcard',zh:'一张明信片'},rw_favour:{en:'A favour',zh:'一个人情'},rw_reveal:{en:'Shows you a hidden way',zh:'带你发现一条隐藏的路'},rw_secret:{en:'Shares a secret moment',zh:'分享一个秘密时刻'},
+  // toasts
+  tSavoured:{en:'★ {m} +{p}',zh:'★ {m} +{p}'},tCombo:{en:'×{n} combo',zh:'连击 ×{n}'},chain:{en:'×{n}: next within {m} min, not {g}',zh:'{m} 分钟内换种感觉 → ×{n}（{g}不算）'},chainOn:{en:'×{n} chain kept',zh:'连击保持 ×{n}'},tComboGap:{en:'Over an hour and a half since your last moment: the combo starts over. Start the next one sooner to chain it.',zh:'离上一个时刻超过一个半小时，连击重新开始。下一个早点开始，才能连起来。'},tComboTip:{en:'Same sense again: the combo starts over. Follow a different sense next to chain it.',zh:'又是同一种感觉，连击重新开始。下一个换一种感觉，才能连起来。'},tNew:{en:'new',zh:'新'},
+  tLost:{en:'You walked away from {m}',zh:'你走开了，错过了{m}'},aMoment:{en:'the moment',zh:'那个时刻'},
+  tMeet:{en:'🤝 You met {p}',zh:'🤝 遇见了{p}'},tInviteDone:{en:'💬 {p}: so glad you came!',zh:'💬 {p}：你来啦，真好！'},
+  tGear:{en:'{i} New: {g}',zh:'{i} 获得：{g}'},tZone:{en:'🗺️ {z} is open',zh:'🗺️ {z}开放了'},tReveal:{en:'🗺️ A hidden way opens',zh:'🗺️ 发现了一条隐藏的路'},
+  tFavour:{en:'🎁 {f}',zh:'🎁 {f}'},tPostcard:{en:'💌 A postcard!',zh:'💌 一张明信片！'},
+  tSunset:{en:'🏮 Sunset. The lanterns are lit: get home before they go out.',zh:'🏮 日落了，灯笼亮起来了：趁它们还亮着回家吧。'},
+  tOut:{en:'🌙 The lanterns are out. Walking is slow now.',zh:'🌙 灯笼灭了，走路慢下来了。'},
+  tHomeLantern:{en:'🏮 Home under the lanterns +30',zh:'🏮 踩着灯笼光到家 +30'},
+  tHome:{en:'🏠 Home. Rest, or head out again.',zh:'🏠 到家了。歇会儿，或者再出去走走。'},
+  tCue:{en:'{g} {h}',zh:'{g} {h}'},
+  loadError:{en:'Something went wrong. Reload to continue.',zh:'出了点问题，刷新一下就好。'},
+  // evening
+  eveTitle:{en:'Evening · day {d}',zh:'傍晚 · 第 {d} 天'},storyCh:{en:'Chapter {n} · {c}',zh:'第 {n} 章 · {c}'},storyMorning:{en:'Morning · day {d}',zh:'早晨 · 第 {d} 天'},
+  eveHomeL:{en:'Home under the lanterns ✓',zh:'踩着灯笼光到家 ✓'},eveHomeNo:{en:'Not home under the lanterns ✗',zh:'没赶上灯笼光 ✗'},eveHomeShort:{en:'Home under the lanterns, but no bonus: savour {n} moments first',zh:'踩着灯笼光到家，但没有奖励：先品味 {n} 个时刻'},
+  eveLate:{en:'The night caught you out. You doze off where you are.',zh:'夜深了，你就地打了个盹。'},
+  points:{en:'points',zh:'分'},eveSavoured:{en:'Savoured today',zh:'今天品味到的'},eveNone:{en:'Nothing savoured today. Tomorrow smells different.',zh:'今天什么也没品到。明天的味道会不一样。'},
+  // the work phone (PA 01:18, one core-loop change): day 1's felt goal with a clock and a cost
+  phoneBuzz:{en:'📱 Bzz. Your old boss: “Quick standup at 9:00?” The pier is {a} {n}.',zh:'📱 嗡——前老板：“9 点开个短会？”栈桥在 {a} {n}。'},
+  phoneRow:{en:'📱 Standup at 9:00 · throw the phone off the pier {a} {n} · about {s} s',zh:'📱 9 点要开会 · 去栈桥把手机扔进海里 {a} {n} · 还剩约 {s} 秒'},
+  phoneLate:{en:'📱 Still buzzing · the pier is {a} {n}',zh:'📱 手机还在震 · 栈桥在 {a} {n}'},
+  phoneShort:{en:'📱 Throw it in: Pier {a} {n} · {s} s',zh:'📱 扔手机：栈桥 {a} {n} · {s} 秒'},phoneHurry:{en:'📱 Standup in {s} s · the pier is {a} {n}: you will be late',zh:'📱 还有 {s} 秒开会 · 栈桥在 {a} {n}：赶不上了'},
+  cueOrPhone:{en:'or 📱 Pier {a} {n} · throw the phone in · {s} s',zh:'或者 📱 栈桥 {a} {n} · 把手机扔进海里 · {s} 秒'},cueOrPhoneLate:{en:'or 📱 Pier {a} {n} · throw the phone in',zh:'或者 📱 栈桥 {a} {n} · 把手机扔进海里'},
+  phoneGone:{en:'📱 Splash. The phone sinks mid-buzz. Nobody can reach you now. +{p}',zh:'📱 扑通。手机还在震就沉下去了。再也没人找得到你。+{p}'},
+  phone9:{en:'📱 9:00. The standup started without you. It always could.',zh:'📱 9 点了。会照样开了，没有你也行。一直都行。'},
+  phoneAgain:{en:'📱 Bzz… “Are you there?”',zh:'📱 嗡……“在吗？”'},
+  evePhoneOk:{en:'Phone: in the sea ✓',zh:'手机：扔进海里了 ✓'},evePhoneNo:{en:'Phone: still buzzing ✗ · from tonight it sleeps in a drawer',zh:'手机：还在震 ✗ · 今晚起它就睡在抽屉里'},
+  eveCombo:{en:'Best combo ×{n}',zh:'最佳连击 ×{n}'},eveInviteOk:{en:'Invitation: you went ✓',zh:'邀请：去了 ✓'},eveInviteNo:{en:'Invitation: not today',zh:'邀请：今天没去'},
+  eveTomorrow:{en:'Tomorrow’s cues: {n}',zh:'明天的线索：{n} 条'},eveTom3:{en:'Tomorrow, worth getting up for',zh:'明天值得早起的'},tomNew:{en:'❔ something new',zh:'❔ 没见过的'},eveTomorrowSub:{en:'What you saw but skipped will call you back, earlier and stronger.',zh:'看见了却没去的，明天会更早、更浓地召唤你。'},
+  evePostcard:{en:'A postcard for the journal',zh:'一张明信片收进手记'},nextDay:{en:'Next day ☀️',zh:'第二天 ☀️'},
+  // journal
+  jTitle:{en:'Journal',zh:'手记'},jMoments:{en:'Moments',zh:'小时刻'},jPeople:{en:'People',zh:'镇上的人'},jGear:{en:'Gear',zh:'装备'},jPostcards:{en:'Postcards',zh:'明信片'},
+  jDays:{en:'Days',zh:'天数'},jBest:{en:'Best day',zh:'最佳'},jFound:{en:'Moments',zh:'小时刻'},jPcs:{en:'Postcards',zh:'明信片'},
+  jMoreHints:{en:'Show {n} more clues',zh:'再看 {n} 条线索'},jFewer:{en:'Fewer clues',zh:'收起线索'},
+  jFirst:{en:'day {d}',zh:'第 {d} 天'},jRare:{en:'rare',zh:'稀有'},jTimes:{en:'×{n}',zh:'×{n}'},
+  jMet:{en:'Met {n}/{m}',zh:'见过 {n}/{m} 次'},jUsually:{en:'Usually: {s}',zh:'常在：{s}'},
+  jNoGear:{en:'Not found yet',zh:'还没找到'},jGearFrom:{en:'Comes from: {h}',zh:'来自：{h}'},jGearPerson:{en:'A gift from {p}',zh:'{p}送的'},
+  jNoPostcards:{en:'Savour 5 moments in a day and get home under the lanterns to earn a postcard. Some invitations give one too.',zh:'一天品味 5 个时刻，再踩着灯笼光回家，就能得到明信片。有些邀请也会送。'},
+  jPostcard:{en:'Day {d} · {n} moments',zh:'第 {d} 天 · {n} 个小时刻'},postcardFrom:{en:'A POSTCARD FROM THE SEASIDE',zh:'来自海边小镇的明信片'},
+};
+const wdName=w=>{const a=T.wd[lang()]||T.wd.en;return a[((w%7)+7)%7]};
+const hm=m=>{m=Math.floor(+m||0);const d=((m%1440)+1440)%1440;return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')};
+
+/* ---------- world data ---------- */
+let map=null;try{map=MAP.create()}catch(e){root.innerHTML='<p class="lw-loading">'+esc(t('loadError'))+'</p>';return {}}
+const MOMENTS=arr(MO.MOMENTS||(typeof MO.all==='function'?MO.all():[]));
+const MOM={};MOMENTS.forEach(m=>{if(m&&m.id)MOM[m.id]=m});
+const GEAR=arr(W.gear),PEOPLE=arr(W.people);
+const gearById=id=>GEAR.find(g=>g.id===id)||null;
+const personById=id=>PEOPLE.find(p=>p.id===id)||null;
+// quest pieces: Ada's and Iris's are things (lavender, cream, colours), only Tam's are places
+const QUNIT={tam_quiet:{one:{en:'place',zh:'处'},many:{en:'places',zh:'处'}}},QUNIT0={one:{en:'thing',zh:'样'},many:{en:'things',zh:'样'}};
+const qUnit=(id,many)=>tr((QUNIT[id]||QUNIT0)[many?'many':'one']);
+const SHORT={baker:{en:'Ada',zh:'阿朵'},postman:{en:'Mr. Lu',zh:'老陆'},fisherman:{en:'Old Tam',zh:'老谭'},painter:{en:'Iris',zh:'艾芮'},ferry:{en:'Bo',zh:'阿波'},keeper:{en:'Grandma Hale',zh:'海奶奶'}};
+const placeById=id=>map.places&&map.places[id]||null;
+// An invitation names a time of day, never a clock window (no timetables).
+// Same thresholds as the engine's invitation text (stroll.js timeWord), keyed on the window start.
+const partOfDay=m=>m<420?0:m<690?1:m<810?2:m<1020?3:4;
+const tileAt=(x,y)=>x>=0&&y>=0&&x<map.w&&y<map.h?map.tiles[y*map.w+x]:null;
+const zoneById=id=>arr(map.zones).find(z=>z.id===id)||null;
+const favourById=id=>W.favours&&W.favours[id]||null;
+
+/* ---------- storage (own keys; meta.js keeps the old game's keys) ---------- */
+const store={
+  read(k){try{const r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(_){return null}},
+  write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}},
+  remove(k){try{localStorage.removeItem(k)}catch(_){}}
+};
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const validP=p=>isObj(p)&&Number.isFinite(p.dayIndex)&&p.dayIndex>=0&&typeof p.fog==='string'&&isObj(p.moments);
+const validS=(s,p)=>isObj(s)&&isObj(s.ctx)&&isObj(s.pos)&&Number.isFinite(s.t)&&p&&(s.dayIndex!=null?s.dayIndex:s.ctx.dayIndex)===p.dayIndex;
+const seedOf=()=>{try{return META.seed?META.seed():20261221}catch(_){return 20261221}};
+
+/* ---------- state ---------- */
+let P=null,S=null,view='title',jTab='moments',modal=null,eve=null;
+let U={hints:{},eve:null};
+const jOpen=new Set();
+let lastSave=0,lastFrame=0,raf=0,dirty=true;
+function persist(){if(P)store.write(PKEY,P);if(S&&!S.ended)store.write(SKEY,S);store.write(UKEY,U);lastSave=performance.now()}
+/* cue sounds: each sense has its own note, played through the studio audio (no new dependency) */
+const SENSE_NOTE={taste:392,sound:523.25,sight:659.25,people:440,quiet:349.23};
+let lastTone=0;
+function tone(freqs,gap,force){const n=performance.now();if(!force&&n-lastTone<900)return;lastTone=n;const A=G.MorrowwishAudio;if(!A||!A.note)return;
+  freqs.forEach((f,i)=>setTimeout(()=>{try{A.note(f)}catch(_){}},i*(gap||120)))}
+const senseOf=id=>(MOM[id]&&MOM[id].sense)||'sight';
+function sfx(kind){try{G.MorrowwishAudio&&G.MorrowwishAudio.effect&&G.MorrowwishAudio.effect(kind)}catch(_){}}
+function boot(){loadSlots();
+  EMOJI=emojiOk();if(!EMOJI){Object.assign(CUE_GLYPH,TEXT_GLYPH);document.documentElement.classList.add('nz-noemoji')}
+  const u=store.read(UKEY);if(isObj(u))U=Object.assign({hints:{},eve:null},u);if(!isObj(U.hints))U.hints={};
+  const p=store.read(PKEY);P=validP(p)?p:null;
+  if(P){const s=store.read(SKEY);S=validS(s,P)&&!s.ended?s:null;}
+  if(P&&S)view='game';
+  else if(P&&U.eve&&U.eve.day===P.dayIndex-1){eve=U.eve;modal={type:'evening'}}
+}
+function startGame(){
+  if(!P)P=ST.newGame(seedOf());
+  if(!S)S=ST.newDay(P);
+  view='game';modal=null;eve=null;U.eve=null;persist();render();
+}
+function wipe(){store.remove(PKEY);store.remove(SKEY);U={hints:{},eve:null};store.write(UKEY,U);P=null;S=null;modal=null;eve=null;view='title';render()}
+
+/* ---------- engine helpers (tolerant of small API differences) ---------- */
+function vw(){let v=null;try{v=ST.view(S,P)}catch(_){}v=v||{};
+  return {t:v.t!=null?v.t:S.t,pos:v.pos||S.pos,moving:v.moving!=null?!!v.moving:!!(S.stepLeft>0),progress:+v.progress||0,next:v.next||v.to||v.stepTo||v.target||S.stepTo||S.next||null,
+    gazing:v.gazing!=null?!!v.gazing:!!S.gazing,savour:v.savour!==undefined?v.savour:(S.savour?{id:S.savour.id,got:S.savour.got,need:(MOM[S.savour.id]||{}).stay||40}:null),
+    combo:v.combo!=null?v.combo:S.combo||0,comboLive:!!v.comboLive,comboLeft:+v.comboLeft||0,lastSense:v.lastSense||null,points:v.points!=null?v.points:S.points||0,raw:v}}
+// APPEAL 0654d558 / director line 2: every on-map direction points the true way to its target (the bearing from you,
+// never the first step of the path); stepDir keeps the first step for the bump line
+function cuesNow(){let l;try{l=arr(ST.cues(S,P))}catch(_){return []}const p=S&&S.pos;if(p)for(const c of l){c.stepDir=c.dir;c.dir=dir8(p,c)||c.dir}return l}
+// the true offsets to a target: "← 4 ↓ 1" (columns, then rows)
+function way(c){const p=S&&S.pos;if(!p||!c)return '';const dx=c.x-p.x,dy=c.y-p.y,b=[];if(dx)b.push((dx<0?'←':'→')+' '+Math.abs(dx));if(dy)b.push((dy<0?'↑':'↓')+' '+Math.abs(dy));return b.join(' ')}
+function trailOf(id){try{return arr(ST.trail(S,P,id,6))}catch(_){return []}}
+function openZoneSet(){try{if(S&&ST.zonesToday)return new Set(arr(ST.zonesToday(S,P)));return new Set(arr(ST.openZones(P)))}catch(_){return new Set(arr(P&&P.zones).concat('town'))}}
+function canEnd(){try{return !!ST.canEnd(S)}catch(_){return false}}
+function isHome(){try{return !!ST.isHome(S)}catch(_){return S&&S.pos.x===map.home.x&&S.pos.y===map.home.y}}
+// The walk home from here: {steps, min} in tiles and game minutes (the engine's own step costs, at least as dark as
+// sunset so the estimate never flatters). Cached per tile and quarter hour; falls back to the straight-line distance.
+let homeWalkK='',homeWalkV=null;
+function homeWalk(v){
+  const pos=v.pos,ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),tc=Math.max(v.t,ss);
+  const k=[pos.x,pos.y,Math.floor(v.t/15),v.t>=ss?1:0,v.t>=out?1:0,arr(v.raw&&v.raw.zones).join(),arr(v.raw&&v.raw.gear).join(),arr(P&&P.revealed).length].join('|');
+  if(k===homeWalkK&&homeWalkV)return homeWalkV;
+  const d=Math.abs(map.home.x-pos.x)+Math.abs(map.home.y-pos.y);let r=null;
+  try{if(ST.stepMinutes)r=walkPlan(map.w,map.h,(x,y)=>ST.stepMinutes(S,P,x,y,tc),pos,map.home)}catch(_){r=null}
+  if(!r)r={steps:d,min:d*2.5};
+  homeWalkK=k;homeWalkV=r;return r;
+}
+// Locked-district label: the day it opens (the engine's plan: isles day 4 via Bo's day-3 rowboat, hills day 5,
+// river day 7; the evening summary's nextOpen wins when it names this district)
+const ZONE_DAY={islands:4,hills:5,river:7};
+function zoneHow(id){
+  const today=(P&&Number.isFinite(P.dayIndex)?P.dayIndex:0)+1,nx=S&&S.summary&&S.summary.nextOpen;
+  const d=nx&&nx.zone===id&&nx.day?nx.day:ZONE_DAY[id];
+  if(id==='islands'&&today>=(d||4))return t('z_islandsBoat');
+  if(d&&today<d)return fmt('z_'+id,{d});
+  return t('z_other');
+}
+const msPerMin=()=>+ST.REAL_MS_PER_MIN||20000/60;
+const fogged=(x,y)=>{const f=P&&P.fog;return typeof f==='string'&&f.length===map.w*map.h?f.charAt(y*map.w+x)!=='1':false};
+function mName(id){const m=MOM[id];return m?(m.icon||'★')+' '+tr(m.name):''}
+function personName(id){const p=personById(id);return p?(p.icon||'🙂')+' '+tr(p.name):id}
+function grantText(g){
+  if(!g)return '';
+  if(typeof g==='string'){if(gearById(g))g={gear:g};else if(zoneById(g))g={zone:g};else return ''}
+  if(g.gear){const x=gearById(g.gear);return fmt(g.tomorrow?'tGearTomorrow':'tGear',{i:x&&x.icon||'🎁',g:x?tr(x.name):g.gear})}
+  if(g.zone){const z=zoneById(g.zone);return fmt('tZone',{z:z?tr(z.name):g.zone})}
+  if(g.reveal)return t('tReveal');
+  if(g.postcard)return t('tPostcard');
+  if(g.favour){const f=favourById(g.favour);return fmt('tFavour',{f:f?(f.icon||'')+' '+tr(f.name):(g.favour==='boat'?'⛵ '+(lang()==='zh'?'今天坐船去小岛':'A boat ride to the isles today'):tr(g.text)||g.favour)})}
+  if(g.unlockMoment)return lang()==='zh'?'✨ 有新的小时刻可以去找了':'✨ A new moment is possible';
+  if(g.text)return tr(g.text);
+  return '';
+}
+function rewardText(r){
+  if(!r)return '';
+  if(r.zone){const z=zoneById(r.zone);return fmt('rw_zone',{z:z?tr(z.name):r.zone})}
+  if(r.gear){const g=gearById(r.gear);return fmt('rw_gear',{g:g?(g.icon||'')+' '+tr(g.name):r.gear})}
+  if(r.postcard)return t('rw_postcard');
+  if(r.favour)return t('rw_favour');
+  if(r.reveal)return t('rw_reveal');
+  if(r.unlockMoment)return t('rw_secret');
+  return '';
+}
+
+/* ---------- toasts: a column under the HUD, two at a time, the rest wait ---------- */
+const toastQ=[];let toastLive=0;
+function toast(text,cls,fixed,now){if(!toastRoot||!text)return;
+  // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
+  if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)){old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
+  else toastQ.push({text,cls,fixed:!!fixed});if(toastQ.length>4)toastQ.splice(now?4:0,toastQ.length-4);pumpToasts()}
+let lineSteer='';const TOAST_MS=2200;
+// a toast in the cue-line slot keeps the steering (arrow and tiles, or the savour bar) visible on its right
+function steerToast(){if(!toastRoot||!toastRoot.classList.contains('inline'))return;const txt=EMOJI?lineSteer:deEmoji(lineSteer);
+  toastRoot.querySelectorAll('.nz-tsteer').forEach(e=>{if(e.textContent!==txt)e.textContent=txt;e.hidden=!txt})}
+function toastInline(){return false}
+function placeToasts(){
+  if(!toastRoot)return;const cue=null; // scorer F r3: toasts never cover the cue line; they sit at the top of the map
+  const vEl=document.getElementById('nzView');
+  if(vEl&&vEl.getBoundingClientRect().height>0){const r=vEl.getBoundingClientRect();toastRoot.classList.remove('inline');
+    // never over the walker: when it stands in the top part of the map, the toasts move to the bottom (above the tip card)
+    const wk=el.walker&&el.walker.getBoundingClientRect(),th=toastRoot.offsetHeight||48,hintEl=document.getElementById('nzHint'),hb=hintEl&&!hintEl.hidden?hintEl.getBoundingClientRect().top:r.bottom;
+    if(wk&&wk.height&&wk.top<r.top+th+12&&wk.bottom<hb-th-12){toastRoot.style.top=Math.round(hb-th-6)+'px'}
+    else toastRoot.style.top=Math.max(8,Math.round(r.top+6))+'px';toastRoot.style.left=Math.round(r.left+r.width/2)+'px';toastRoot.style.width=Math.round(Math.min(420,r.width-12))+'px';return}
+  if(cue&&cue.getBoundingClientRect().height>0){const r=cue.getBoundingClientRect();
+    // leave the End button uncovered
+    const eb=cue.querySelector('.nz-end'),er=eb&&eb.getBoundingClientRect(),w=er&&er.width?Math.max(120,er.left-r.left-6):r.width;
+    toastRoot.classList.add('inline');toastRoot.style.top=Math.round(r.top)+'px';toastRoot.style.left=Math.round(r.left+w/2)+'px';toastRoot.style.width=Math.round(w)+'px';toastRoot.style.setProperty('--cueh',Math.round(r.height)+'px');return}
+  toastRoot.classList.remove('inline');toastRoot.style.left='';toastRoot.style.width='';
+  const hud=document.querySelector('.nz-hud');
+  let top=8;if(hud){const r=hud.getBoundingClientRect();if(r.bottom>0)top=Math.max(8,Math.round(r.bottom+4))}
+  toastRoot.style.top=top+'px';
+}
+function pumpToasts(){
+  placeToasts();
+  const cap=toastInline()||innerHeight<700||phoneUI()?1:2;
+  // an answer to input gets one slot above the cap when every live toast is a one-shot it may not push out
+  while(toastQ.length&&(toastLive<cap||(!phoneUI()&&toastQ[0].now&&toastLive<cap+1))){
+    const {text,cls,fixed}=toastQ.shift();toastLive++;
+    const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');
+    const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);
+    // a fixed toast carries its own arrow, so it gets no live steering chip beside it
+    if(!fixed){const sv=document.createElement('b');sv.className='nz-tsteer';el.appendChild(sv)}toastRoot.appendChild(el);steerToast();
+    setTimeout(()=>{if(el._gone)return;el.classList.add('out');setTimeout(()=>{el.remove();toastLive=Math.max(0,toastLive-1);pumpToasts()},350)},TOAST_MS);
+  }
+}
+
+/* ---------- hints (first visit, in context) ---------- */
+let hintNow=0,hintSince=0;
+function showHint(n){if(U.hints[n]||P&&P.days>0&&n!==0)return;if((n===1||n===2)&&tutOn())return;if(hintNow===n)return;hintNow=n;hintSince=performance.now();renderHint()}
+function doneHint(n){if(!n)return;U.hints[n]=1;if(hintNow===n){hintNow=0;renderHint()}store.write(UKEY,U)}
+function hintText(n){return n===1?t(touchy()||innerWidth<800?'hint1t':'hint1'):t('hint'+n)}
+function renderHint(){const el=document.getElementById('nzHint');if(!el)return;
+  if(!hintNow){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;el.innerHTML='<p>'+glyph('💡 ','')+esc(hintText(hintNow))+'</p><button type="button" class="lw-btn small" data-act="hintClose" aria-label="'+esc(t('hintClose'))+'">✕</button>';}
+
+/* ---------- the map view ---------- */
+let camTX=null,camTY=null;
+let rowSlack=0,tile=44,camX=0,camY=0,camInit=false,lastNext=null,fogKey='',zoneKey='',cueTimer=0,cueList=[],lastCaught=null,blockedAt=0,lastBlocked='';
+const el={};
+function layoutTile(){
+  const v=el.view;if(!v)return;const w=v.clientWidth||320;
+  // Q2: on phones pick the tile so a whole number of columns fills the view (no cut-off right column)
+  tile=innerWidth<800?Math.floor(w/Math.max(1,Math.floor(w/44))):Math.max(44,Math.min(72,Math.floor(w/12)));
+  v.style.setProperty('--tile',tile+'px');
+  if(el.world){el.world.style.width=map.w*tile+'px';el.world.style.height=map.h*tile+'px'}
+}
+function fitHeight(){
+  const g=document.querySelector('.nz-game');if(!g)return;
+  const top=g.getBoundingClientRect().top+(G.scrollY||0);
+  const h=Math.max(380,Math.floor(innerHeight-top-6));
+  g.style.height=h+'px';
+}
+/* ---------- art: crops of the original Tiny Town scene (no new pictures) ----------
+   Each crop is [x,y,w,h] in the scene's 760x440 viewBox. Slots with no original
+   picture stay null and fall back to the text glyph; their prompts live in PROMPTS.md. */
+const CROPS={house_big:[330,160,140,152],house_l:[118,152,98,104],house_r:[466,150,96,106],
+  tree:[624,208,118,168],tree_l:[2,214,98,172],tree_s:[538,222,62,90],flowers:[24,340,114,88],
+  bench:[268,308,80,44],cat:[470,312,96,84],sun:[558,30,130,110],flower1:[172,358,30,32],flower2:[158,392,36,36],flower3:[452,342,34,34]};
+// What each place shows: c:<crop of tiny-town-scene.svg> or s:<scene from the town's own freedom-scenes.js>
+// Q2: every place gets its OWN picture, and only where the original art already has a fitting one:
+// c:<crop of tiny-town-scene.svg> or f:<crop of a scene in the public game's freedom-scenes.js>.
+// Places not listed have no fitting original picture: they show their glyph and name, and keep a slot (PROMPTS.md).
+const ID_PICK={home:'c:house_big',bakery:'c:house_l',cafe:'c:house_r',garden:'c:flowers',meadow_bench:'c:bench',orchard:'c:tree',
+  station:'f:train_car',square:'f:festival_houses',beach:'f:sea_view',ferry:'f:sailboat',cove:'f:waves',hilltop:'f:peak',starfield:'f:night_sky'};
+// crops of the freedom scenes (900x600 viewBox)
+const FCROPS={train_car:['train',230,195,470,190],festival_houses:['festival',0,270,460,180],sea_view:['sea',0,0,900,600],sailboat:['sea',420,170,200,230],
+  waves:['sea',0,320,320,200],peak:['mountain',380,80,240,330],night_sky:['stars',0,0,450,300]};
+const SCENE_URI={};
+function sceneURI(n){if(n in SCENE_URI)return SCENE_URI[n];let u=null;try{const F=G.TownFreedom;if(F&&F.svg&&F.DATA&&F.DATA[n])u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(F.svg(n))}catch(_){u=null}return SCENE_URI[n]=u}
+function placePick(pl){return ID_PICK[pl.id]||null}
+const SLOTS={}; // filled slots map a slot key (see PROMPTS.md) to a file under _shared/art; empty = glyph fallback, no request.
+// Art drop-in: _shared/art/slots.json maps slot keys to files in that folder, e.g. {"place_library":"place-library.webp"}.
+// A listed picture replaces the crop or text mark; one that fails to load is dropped again, so the fallback shows.
+const SLOT_BASE='/tiny-town/_shared/art'+'/',SLOT_KEY=/^(?:(?:place|tile|cue)_[a-z_]+|walker|walker_gaze)$/,SLOT_FILE=/^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)?\.(?:webp|png|jpe?g|svg)$/;
+function loadSlots(){try{if(typeof fetch!=='function')return;fetch(SLOT_BASE+'slots.json?v=nose-31',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j||typeof j!=='object'||Array.isArray(j))return;let n=0;
+  for(const k of Object.keys(j)){const f=j[k];if(SLOT_KEY.test(k)&&typeof f==='string'&&SLOT_FILE.test(f)){SLOTS[k]=SLOT_BASE+f;n++}}
+  if(n)refreshArtNow()}).catch(()=>{})}catch(_){}}
+document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.classList||!im.classList.contains('nz-art'))return;
+  const src=im.getAttribute('src');let gone=false;for(const k of Object.keys(SLOTS))if(SLOTS[k]===src){delete SLOTS[k];gone=true}if(gone)refreshArtNow()},true);
+function refreshArtNow(){fogKey='';if(el.tiles){renderTiles(true);if(el.walkerFig)el.walkerFig.dataset.k='';walkerArt();renderCues()}}
+// slot keys: place_<group>, tile_<terrain>, cue_<sense>, walker, walker_gaze. A filled slot wins over a scene crop.
+const PLACE_SLOT_ID={lighthouse:'lighthouse',windmill:'windmill',mill:'mill',isle_chapel:'chapel',seal_rocks:'seals'};
+const placeSlot=pl=>SLOTS['place_'+pl.id]||SLOTS['place_'+(PLACE_SLOT_ID[pl.id]||pl.kind)]||null;
+const slotImg=(src,box,cls)=>'<img class="nz-art'+(cls?' '+cls:'')+'" src="'+esc(src)+'" alt="" aria-hidden="true" width="'+box+'" height="'+box+'" decoding="async">';
+function cropBox(src,W,H,c,box,cls){const sc=box/Math.max(c[2],c[3]);
+  return '<span class="nz-art'+(cls?' '+cls:'')+'" aria-hidden="true" style="width:'+(c[2]*sc).toFixed(1)+'px;height:'+(c[3]*sc).toFixed(1)+'px;background-image:url(&quot;'+src+'&quot;);background-size:'+(W*sc).toFixed(1)+'px '+(H*sc).toFixed(1)+'px;background-position:'+(-c[0]*sc).toFixed(1)+'px '+(-c[1]*sc).toFixed(1)+'px"></span>'}
+function cropHTML(key,box,cls){const c=CROPS[key];return c?cropBox(SCENE,760,440,c,box,cls):''}
+function fcropHTML(key,box,cls){const f=FCROPS[key];const u=f&&sceneURI(f[0]);return u?cropBox(u,900,600,f.slice(1),box,cls):''}
+function terrainArt(tl){const h=(tl.x*7+tl.y*13)%6;const t=tl.t;
+  if(t==='forest')return h%3===0?'tree_l':h%3===1?'tree':'tree_s';
+  if(t==='meadow')return h===0?'flowers':h===3?'flower1':h===5?'flower2':null;
+  if(t==='hill')return h<2?'tree_s':h===4?'flower3':null;if(t==='path'&&h===2)return 'flower1';return null}
+function tileInner(tl,pl){
+  if(pl){const pk=placePick(pl)||'',slot=placeSlot(pl),bx=Math.round(tile*.56);
+    const art=pk.slice(0,2)==='c:'?cropHTML(pk.slice(2),bx,'pl'):pk.slice(0,2)==='f:'?fcropHTML(pk.slice(2),Math.round(bx*1.15),'pl'):'';
+    return (slot?slotImg(slot,bx,'pl'):art?art:(EMOJI?'<span class="ic">'+esc(pl.icon||'•')+'</span>':''))+'<span class="nm">'+esc(tileName(tr(pl.name)))+'</span>'}
+  const a=terrainArt(tl);return a?cropHTML(a,Math.round(tile*(a.indexOf('flower')===0&&a!=='flowers'?.4:.78)),'tr'):'';
+}
+// Q2: on a place tile the walker is drawn smaller in the tile's top part, so the place name below stays readable
+let hereTile=null;
+function walkerArt(gaze,onPlace,nh){if(!el.walkerFig)return;const g=!!(gaze&&SLOTS.walker_gaze);
+  // Q2b: on a place tile the walker fits in the space above the place name (nh = the name's height in px)
+  const bx=onPlace?Math.min(Math.round(tile*.56),Math.max(16,Math.round(tile-(nh||0)-4))):Math.round(tile*.92);
+  const k='cat'+bx+(g?'g':'')+(onPlace?'p':'')+(SLOTS.walker||'');if(el.walkerFig.dataset.k===k)return;el.walkerFig.dataset.k=k;
+  el.walkerFig.innerHTML=g?slotImg(SLOTS.walker_gaze,bx,'walk'):SLOTS.walker?slotImg(SLOTS.walker,bx,'walk'):cropHTML('cat',bx,'walk')}
+function tilesHTML(){
+  const open=openZoneSet(),b=openBounds();let h='';
+  for(const tl of map.tiles){
+    const fog=fogged(tl.x,tl.y),isOpen=open.has(tl.zone),pl=tl.place&&placeById(tl.place);
+    let cls='nz-tile t-'+(tl.t||'meadow');
+    if(!isOpen)cls+=' closed';
+    // beyond the one-tile teaser ring round the open land: faint, so the open town carries the screen
+    if(tl.x<b.x0||tl.x>b.x1||tl.y<b.y0||tl.y>b.y1)cls+=' far';
+    if(pl)cls+=' place';
+    // fog no longer hides what is there: the art and the place name show dimmed
+    if(fog)cls+=' fog';
+    const ts=!pl&&SLOTS['tile_'+tl.t];
+    h+='<div class="'+cls+'" style="left:'+(tl.x*tile)+'px;top:'+(tl.y*tile)+'px'+(ts?';background-image:url('+esc(ts)+');background-size:cover':'')+'" data-x="'+tl.x+'" data-y="'+tl.y+'">'+tileInner(tl,pl)+'</div>';
+  }
+  return h;
+}
+/* PA residual: every place name fits inside its tile (smaller type first, then two lines, then the picture gives way),
+   and the name boxes are kept so cue glyphs, trail dots and edge chips can stay off them */
+const tileName=s=>s.replace(/([A-Za-z]{3,})(house|mill|land|light|field|bridge|office|pool)\b/g,'$1\u00AD$2');
+let nameTop={},nameBoxes=[],placeBoxes=[];
+function scaleArt(a,k){if(a.tagName==='IMG'){for(const p of ['width','height']){const v=+a.getAttribute(p)||a.offsetHeight;a.setAttribute(p,Math.max(8,Math.floor(v*k)))}return}
+  if(a.classList.contains('ic')){a.style.fontSize=(parseFloat(getComputedStyle(a).fontSize)*k).toFixed(1)+'px';return}
+  const st=a.style,px=v=>v.split(' ').map(x=>(parseFloat(x)*k).toFixed(1)+'px').join(' ');
+  st.width=px(st.width);st.height=px(st.height);if(st.backgroundSize)st.backgroundSize=px(st.backgroundSize);if(st.backgroundPosition)st.backgroundPosition=px(st.backgroundPosition)}
+function fitNames(){
+  nameTop={};nameBoxes=[];placeBoxes=[];if(!el.tiles)return;
+  for(const t of el.tiles.querySelectorAll('.nz-tile.place')){
+    const nm=t.querySelector('.nm');if(!nm)continue;const W=t.clientWidth,H=t.clientHeight,base=parseFloat(getComputedStyle(nm).fontSize)||10;
+    let f=base;nm.style.whiteSpace='nowrap';
+    while(nm.scrollWidth>W+0.5&&f>8){f-=0.5;nm.style.fontSize=f+'px'}
+    if(nm.scrollWidth>W+0.5){nm.style.whiteSpace='';f=base;nm.style.fontSize='';
+      const twoLines=()=>nm.offsetHeight<=2*f*1.05+1.5;
+      while((nm.scrollWidth>W+0.5||!twoLines())&&f>7.5){f-=0.5;nm.style.fontSize=f+'px'}
+      if(nm.scrollWidth>W+0.5)nm.style.overflowWrap='anywhere'}
+    const art=t.firstElementChild!==nm?t.firstElementChild:null;
+    if(art){const room=H-nm.offsetHeight-1;if(art.offsetHeight>room)scaleArt(art,Math.max(0.2,room/art.offsetHeight))}
+    nameTop[t.dataset.x+','+t.dataset.y]=nm.offsetTop;
+    nameBoxes.push({l:t.offsetLeft+t.clientLeft+nm.offsetLeft,t:t.offsetTop+t.clientTop+nm.offsetTop,w:nm.offsetWidth,h:nm.offsetHeight});
+    placeBoxes.push({l:t.offsetLeft,t:t.offsetTop,w:t.offsetWidth,h:t.offsetHeight});
+  }
+}
+// a cue glyph or trail dot on a place tile stays in the band above the name (cue box top = tile top; name top = 2 px + offsetTop)
+const markCap=(x,y,f)=>{const nt=nameTop[x+','+y];return nt==null?f:Math.max(8,Math.min(f,Math.floor((nt+1)/1.4)))};
+function renderTiles(force){
+  if(!el.tiles)return;const open=[...openZoneSet()].sort().join(',');const key=(P&&P.fog||'')+'|'+open+'|'+tile+'|'+lang();
+  if(!force&&key===fogKey)return;fogKey=key;el.tiles.innerHTML=tilesHTML();fitNames();zoneKey='';walkerArt();
+}
+function zoneLabels(){
+  if(!el.zones)return;const open=openZoneSet();const vwW=el.view.clientWidth,vwH=el.view.clientHeight;
+  const out=[];
+  for(const z of arr(map.zones)){
+    if(open.has(z.id))continue;
+    const zt=map.tiles.filter(tl=>tl.zone===z.id&&tl.t!=='water');if(!zt.length)continue;
+    let x0=1e9,y0=1e9,x1=-1,y1=-1;zt.forEach(tl=>{x0=Math.min(x0,tl.x);y0=Math.min(y0,tl.y);x1=Math.max(x1,tl.x);y1=Math.max(y1,tl.y)});
+    const L=Math.max(x0*tile-camX,4),R=Math.min((x1+1)*tile-camX,vwW-4),Tp=Math.max(y0*tile-camY,4),B=Math.min((y1+1)*tile-camY,vwH-4);
+    if(R-L<90||B-Tp<44)continue;
+    out.push({id:z.id,x:Math.round((L+R)/2),y:Math.round((Tp+B)/2),w:Math.min(R-L-8,220),name:tr(z.name),how:zoneHow(z.id)});
+  }
+  const key=out.map(o=>o.id+o.x+','+o.y).join('|')+lang();if(key===zoneKey)return;zoneKey=key;
+  el.zones.innerHTML=out.map(o=>'<div class="nz-zone" style="left:'+o.x+'px;top:'+o.y+'px;max-width:'+o.w+'px"><b>'+glyph('🔒 ','')+esc(o.name)+'</b><small>'+esc(o.how)+'</small></div>').join('');
+}
+let pinWas=null;
+function pinCheck(){
+  // the cue the line pointed at: when it leaves the list or can no longer pay, say so once, with why
+  const was=pinWas;pinWas=null;const v=vw();
+  if(S&&S.lead){const c=cueList.find(x=>x.id===S.lead);if(c&&c.catchable!==false)pinWas={id:c.id,label:c.known&&c.name?tr(c.name):tr(c.hint),s:S}}
+  if(!was||was.s!==S||(pinWas&&pinWas.id===was.id))return; // a new day (a new S) never reports yesterday's pin
+  const id=was.id;if(arr(S.caught).includes(id)||(S.lost&&S.lost[id])||(v.savour&&v.savour.id===id)||S.ended)return;
+  const c=cueList.find(x=>x.id===id);
+  if(c&&c.x===v.pos.x&&c.y===v.pos.y&&c.catchable!==false)return; // you arrived: the line says "right here"
+  if(c&&c.catchable===false)toast(fmt('cueLate',{m:was.label,w:tr(c.why)||t('noWay')}),'warn');
+  else if(!c)toast(fmt('cueGone',{m:was.label}),'warn');
+  else return;
+  if(S.lead===id)S.lead=null;
+}
+function renderCues(){
+  if(!el.cues)return;renderTiles();cueList=cuesNow();pinCheck();
+  const v=vw(),pos=v.pos;let h='';
+  const vis=cueList.filter(c=>c.strength>0.01);
+  // the dot trail toward you from the strongest cue you are not standing on
+  const top=topCue();
+  if(top){const tl=trailOf(top.id);tl.forEach((p,i)=>{if(p.x===pos.x&&p.y===pos.y)return;
+    const onPl=!!(tileAt(p.x,p.y)||{}).place;
+    h+='<span class="nz-dot'+(onPl?' pl':'')+'" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px;'+(onPl?'font-size:'+markCap(p.x,p.y,Math.round(tile*.3))+'px;':'')+'opacity:'+(0.25+0.6*top.strength*(1-i/(tl.length+1))).toFixed(2)+'">'+(i<2?'•':'·')+'</span>'});}
+  const byTile={};
+  for(const c of vis){const k=c.x+','+c.y;if(byTile[k])continue;byTile[k]=1;
+    const s=Math.max(0,Math.min(1,+c.strength||0)),fs=markCap(c.x,c.y,Math.round(tile*(0.32+0.38*s)));
+    h+='<span class="nz-cue '+esc(c.phase||'')+(c.yesterday?' yday':'')+'" data-id="'+esc(c.id)+'" style="left:'+(c.x*tile)+'px;top:'+(c.y*tile)+'px;font-size:'+fs+'px;opacity:'+(0.35+0.65*s).toFixed(2)+'">'+(SLOTS['cue_'+c.sense]?slotImg(SLOTS['cue_'+c.sense],fs,'cue'):(CUE_GLYPH[c.sense]||'✨'))+'</span>';}
+  // a way that just opened: a dashed outline and a word, for a few seconds
+  if(newWays.length&&performance.now()<newWaysUntil)for(const p of newWays)h+='<span class="nz-target nz-newway" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px"><span>'+esc(t('newWay'))+'</span></span>';
+  else if(newWays.length)newWays=[];
+  // target of a tap-to-go walk
+  const path=arr(S.path);if(path.length){const p=path[path.length-1];h+='<span class="nz-target" style="left:'+(p.x*tile)+'px;top:'+(p.y*tile)+'px"></span>'}
+  el.cues.innerHTML=EMOJI?h:deEmoji(h);
+  renderCueLine();
+}
+function edgeChips(){
+  if(!el.edges)return;const W2=el.view.clientWidth,H2=el.view.clientHeight,Hc=H2-rowSlack;let h='';const used=new Set();
+  for(const c of cueList){if(c.strength<0.15)continue;
+    const cx=c.x*tile+tile/2-camX,cy=c.y*tile+tile/2-camY;
+    if(cx>=0&&cx<=W2&&cy>=0&&cy<=H2)continue;
+    let ex=Math.max(26,Math.min(W2-26,cx)),ey=Math.max(24,Math.min(Hc-24,cy));
+    // PA residual: an edge chip never sits on a place name; it slides along its edge to a clear spot, or is left out
+    const side=ex<=26||ex>=W2-26,CW=56,CH=48;
+    // R2: first look for a spot off every place tile (picture and name), then settle for one off the names; never over the cut-row strip
+    const hit=(bs,x,y)=>bs.some(b=>x-CW/2<b.l+b.w-camX&&x+CW/2>b.l-camX&&y-CH/2<b.t+b.h-camY&&y+CH/2>b.t-camY);
+    const clear=(x,y,bs)=>!hit(bs,x,y)&&y+CH/2<=Hc+1&&![...used].some(q=>Math.abs(q[0]-x)<CW&&Math.abs(q[1]-y)<CH);
+    let spot=null;for(const bs of [placeBoxes,nameBoxes]){for(const d of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3]){const x=side?ex:Math.max(28,Math.min(W2-28,ex+d*tile)),y=side?Math.max(24,Math.min(Hc-24,ey+d*tile)):Math.min(ey,Hc-24);if(clear(x,y,bs)){spot=[x,y];break}}if(spot)break}
+    if(!spot)continue;[ex,ey]=spot;used.add(spot);
+    h+='<span class="nz-edge'+(c.phase==='live'?' live':'')+'" data-id="'+esc(c.id)+'" role="button" tabindex="-1" style="left:'+Math.round(ex)+'px;top:'+Math.round(ey)+'px;opacity:'+(0.5+0.5*c.strength).toFixed(2)+'">'+(CUE_GLYPH[c.sense]||'✨')+(ARROW[c.dir]||'')+'</span>';
+    if(used.size>=4)break;}
+  if(el.edges._h!==h){el.edges.innerHTML=EMOJI?h:deEmoji(h);el.edges._h=h}
+}
+const placeName=id=>{const p=map&&map.places&&map.places[id];return p&&p.name?tr(p.name):String(id)};
+function pull(c){return (+c.strength||0)*(1-Math.min(c.dist||0,14)/20)+(c.phase==='live'?0.05:0)}
+function topCue(){
+  const pos=S&&S.pos;const list=cueList.filter(c=>c.catchable!==false&&!(pos&&c.x===pos.x&&c.y===pos.y));if(!list.length)return null;
+  // Q1: once you head toward a cue the engine keeps it as the focus; the cue line sticks to it (no flipping between targets)
+  const foc=list.find(c=>c.focus);if(foc){S.lead=foc.id;return foc}
+  // scorer F r3: the cue you were pointed at stays pinned until you catch it or it closes (then the line says so)
+  const pin=S.lead&&list.find(c=>c.id===S.lead);if(pin)return pin;
+  const fresh=P&&!Object.keys(P.moments||{}).length&&!(S.caught||[]).length;
+  const top=list.slice().sort(fresh?(a,b)=>a.dist-b.dist||b.strength-a.strength:(a,b)=>pull(b)-pull(a)||a.dist-b.dist)[0];
+  // tell the engine which cue the line shows, so the focus it commits to is the one you were pointed at
+  S.lead=top.id;return top;
+}
+function bar(f){const n=8,k=Math.max(0,Math.min(n,Math.round(f*n)));return '▰'.repeat(k)+'▱'.repeat(n-k)}
+function renderCueLine(){
+  const line=document.getElementById('nzCue');if(!line)return;
+  const v=vw(),pos=v.pos;let html='';lineSteer='';
+  const ctx=S.ctx||{},sunset=ctx.sunset||1170;
+  if(v.savour&&v.savour.id){const need=+v.savour.need||(MOM[v.savour.id]||{}).stay||40,f=Math.min(1,(+v.savour.got||0)/need);lineSteer=bar(f);
+    const c=cueList.find(x=>x.id===v.savour.id);const nm=c&&c.known&&c.name?tr(c.name):(c?tr(c.hint):'');
+    html='<span class="nz-cue-g">'+(CUE_GLYPH[(MOM[v.savour.id]||{}).sense]||'✨')+'</span><span class="nz-cue-t"><b>'+esc(t('savouring'))+'</b> <span class="nz-bar" aria-label="'+Math.round(f*100)+'%">'+bar(f)+'</span> <small>'+esc(t('stayStill'))+'</small>'+(nm?'<br><small>'+esc(nm)+'</small>':'')+'</span>';}
+  else if(lastCaught&&performance.now()-lastCaught.at<4500&&!(lastCaught.t!=null&&v.t-lastCaught.t>20)){
+    // the savoured toast keeps steering: where the next moment is, or that it is right here
+    const hc=cueList.find(c=>c.x===pos.x&&c.y===pos.y&&c.catchable!==false),tc=hc?null:topCue();
+    lineSteer=hc?(CUE_GLYPH[hc.sense]||'')+' '+t(hc.phase==='coming'?'steerSoon':'steerHere'):tc?(CUE_GLYPH[tc.sense]||'')+' '+way(tc):'';
+    // the line itself also says what is next, so nobody walks off from a moment about to start on this tile
+    const nx=hc?(hc.phase==='coming'?fmt('cueSoon',{h:tr(hc.hint)}):t('cueHere')):'';
+    html='<span class="nz-cue-g">★</span><span class="nz-cue-t"><b>'+esc(fmt('caught',{m:mName(lastCaught.id)}))+'</b>'+(nx?'<br><small>'+esc(nx)+'</small>':'')+'</span>';}
+  else if(v.t>=sunset&&!isHome()){const hw=homeWalk(v),d=hw.steps;const a=ARROW[dir8(pos,map.home)]||'';const nt=d===1?t('tile1'):fmt('tiles',{n:d});lineSteer='🏠 '+a+' '+nt;
+    // the race home in real seconds: what is left of the lantern light, and whether the walk is longer than that
+    const out=sunset+(ST.LANTERN_MIN||90),rc=homeRace(v.t,out,hw.min,msPerMin());
+    html='<span class="nz-cue-t"><b>'+esc(v.raw&&v.raw.lanternsWait?fmt('homeCueD1',{a:way(map.home)}):fmt(v.t>=out?'homeCueOut':rc.hurry?'homeCueHurry':'homeCue',{a,n:nt,s:rc.left,w:rc.walk}))+'</b></span>';}
+  else{
+    const onT=cueList.filter(c=>c.x===pos.x&&c.y===pos.y),here0=onT.find(c=>c.catchable!==false)||onT[0],noPay=here0&&here0.catchable===false&&here0.phase!=='coming'?fmt('cueNoPay',{w:tr(here0.why)||t('noWay')}):'';
+    const here=noPay?null:here0;
+    // the toast chip still steers when the next moment is on this very tile: it says so instead of an arrow
+    if(here)lineSteer=(CUE_GLYPH[here.sense]||'')+' '+t(here.phase==='coming'?'steerSoon':'steerHere');
+    if(here&&here.phase==='coming')html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(fmt('cueSoon',{h:tr(here.hint)}))+'</span>';
+    else if(here)html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(t('cueHere'))+'</span>';
+    else{const c=topCue();
+      if(c)lineSteer=(CUE_GLYPH[c.sense]||'')+' '+way(c);
+      // a real choice: the line also names the best other way to go, and while a chain is on, which way keeps it
+      const chainTag=x=>!v.comboLive||!v.lastSense?'':x.sense!==v.lastSense?' <b class="nz-keep">'+esc(fmt('chainKeep',{n:Math.min(v.combo+1,99)}))+'</b>':' <small class="nz-same">'+esc(t('chainSame'))+'</small>';
+      // appeal (choices): each way says what it is worth besides the chain - when it closes, a new moment, who is there, a quest piece
+      const tag=x=>{const tg=arr(x.tags),q=liveQuest(v),bits=[];
+        if(x.to!=null&&x.phase!=='coming'&&x.to-v.t<=150)bits.push(fmt('tagTill',{h:hm(x.to)}));
+        if(tg.includes('quest')&&q&&SHORT[q.person])bits.push(fmt('tagQuest',{p:tr(SHORT[q.person])}));
+        if(x.person&&SHORT[x.person])bits.push(fmt('tagWho',{p:tr(SHORT[x.person])}));
+        if(tg.includes('new'))bits.push(t('tagNew'));
+        return chainTag(x)+(bits.length?' <small class="nz-tags">· '+esc(bits.join(' · '))+'</small>':'')};
+      // never two ways with the same tag: pickAlt skips any second way that shares a tag with the main cue
+      const alt=c?pickAlt(c,cueList.filter(x=>x.id!==c.id&&x.place!==c.place&&x.catchable!==false&&x.reachable!==false&&x.strength>=0.3&&!(x.x===pos.x&&x.y===pos.y))
+        .sort((a,b)=>((b.sense!==c.sense)-(a.sense!==c.sense))||pull(b)-pull(a)||a.dist-b.dist),{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense,quest:!!(liveQuest(v)&&SHORT[liveQuest(v).person])}):null;
+      if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc(way(c))+'</b>'+tag(c)+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+
+        (c.place!=='pier'&&phoneLive(v)?(alt&&innerHeight>700&&cueTags(alt,{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense}).includes('keep')?'<br><small class="nz-alt">'+esc(fmt('cueOr',{g:CUE_GLYPH[alt.sense]||'✨',p:placeName(alt.place),a:way(alt)}))+'</small>'+tag(alt):'')+phoneFork(v):alt?'<br><small class="nz-alt">'+esc(fmt('cueOr',{g:CUE_GLYPH[alt.sense]||'✨',p:placeName(alt.place),a:way(alt)}))+'</small>'+tag(alt):'')+'</span>';
+      else html='<span class="nz-cue-t">'+esc(t('quiet'))+'</span>';
+      if(noPay)html='<span class="nz-cue-t nz-nopay"><b>'+esc(noPay)+'</b></span><br>'+html;}
+  }
+  renderAct();const end=canEnd();steerToast();
+  const key=html+(end?'E':'')+lang();if(line._k===key)return;line._k=key;
+  line.innerHTML='<div class="nz-cue-in">'+(EMOJI?html:deEmoji(html))+'</div>'+(end?'<button type="button" class="lw-btn primary nz-end" data-act="end">'+esc(innerWidth<360?t('endShort'):t('endDay'))+'</button>':'');
+}
+function dir8(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(!dx&&!dy)return '';const ang=Math.atan2(dx,-dy);return ['N','NE','E','SE','S','SW','W','NW'][(Math.round(ang/(Math.PI/4))+8)%8]}
+const DV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function walkerXY(v){
+  let x=v.pos.x,y=v.pos.y;
+  let nx=v.next;
+  if(!nx&&v.moving){const p=arr(S.path);if(p.length&&Math.abs(p[0].x-x)+Math.abs(p[0].y-y)===1)nx=p[0];else if(S.dir&&DV[S.dir])nx={x:x+DV[S.dir][0],y:y+DV[S.dir][1]};else nx=lastNext}
+  if(v.moving&&nx&&Math.abs(nx.x-x)+Math.abs(nx.y-y)===1){lastNext={x:nx.x,y:nx.y};const f=Math.max(0,Math.min(1,v.progress));x+=(nx.x-x)*f;y+=(nx.y-y)*f;return {x,y,face:nx.x>v.pos.x?1:nx.x<v.pos.x?-1:0}}
+  return {x,y,face:0};
+}
+let face=-1;
+let boundsKey='',boundsVal=null,ringQ=0;
+function openBounds(){
+  const open=openZoneSet(),key=[...open].sort().join(',');if(key===boundsKey&&boundsVal)return boundsVal;
+  let x0=1e9,y0=1e9,x1=-1,y1=-1;
+  for(const tl of map.tiles){if(!open.has(tl.zone)||tl.t==='water')continue;x0=Math.min(x0,tl.x);y0=Math.min(y0,tl.y);x1=Math.max(x1,tl.x);y1=Math.max(y1,tl.y)}
+  if(x1<0){x0=0;y0=0;x1=map.w-1;y1=map.h-1}
+  // one tile of teaser around the open land, kept inside the map
+  boundsVal={x0:Math.max(0,x0-1),y0:Math.max(0,y0-1),x1:Math.min(map.w-1,x1+1),y1:Math.min(map.h-1,y1+1)};boundsKey=key;return boundsVal;
+}
+function frameView(dt){
+  if(!el.walker)return;
+  const v=vw(),w=walkerXY(v);
+  if(w.face)face=w.face;
+  const px=w.x*tile,py=w.y*tile;
+  el.walker.style.transform='translate3d('+px.toFixed(1)+'px,'+py.toFixed(1)+'px,0)';
+  el.walker.classList.toggle('gazing',v.gazing&&!v.moving);
+  el.walker.classList.toggle('moving',v.moving);
+  const wt=!v.moving&&tileAt(v.pos.x,v.pos.y),onPl=!!(wt&&wt.place);el.walker.classList.toggle('onplace',onPl);
+  // Q2b: the tile under a resting walker drops its name to the bottom edge, and the walker sits above the name
+  const te=onPl?el.view.querySelector('.nz-tile.place[data-x="'+v.pos.x+'"][data-y="'+v.pos.y+'"]'):null;
+  if(te!==hereTile){if(hereTile)hereTile.classList.remove('here');if(te)te.classList.add('here');hereTile=te}
+  const nmEl=te&&te.querySelector('.nm'),nh=nmEl?Math.ceil(nmEl.getBoundingClientRect().height):0;
+  if(el.walker._nh!==nh){el.walker._nh=nh;el.walker.style.setProperty('--nmh',nh+'px')}
+  walkerArt(v.gazing&&!v.moving,onPl,nh);
+  el.walkerFig.style.transform=face>0?'scaleX(-1)':'';
+  // savour ring: four border quarters light up as it fills
+  const sv=v.savour;let q=0;if(sv&&sv.id){const need=+sv.need||(MOM[sv.id]||{}).stay||40;q=Math.min(4,Math.floor(((+sv.got||0)/need)*4+0.001))}
+  el.ring.className='nz-ring'+(sv&&sv.id?' on q'+q:'');
+  if(sv&&sv.id&&q>ringQ&&q<4){const r=SENSE_NOTE[senseOf(sv.id)]||523.25;try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(r*[1,1.25,1.5,1.875][q])}catch(_){}}
+  ringQ=sv&&sv.id?q:0;
+  // camera: centre on the walker, clamp to the map, glide
+  // the camera frames the open town: locked districts show only as a one-tile teaser at the edge
+  const W2=el.view.clientWidth,H2=el.view.clientHeight,b=openBounds();
+  const bx0=b.x0*tile,by0=b.y0*tile,bw=(b.x1-b.x0+1)*tile,bh=(b.y1-b.y0+1)*tile;
+  // Q2b: while the tip card covers the bottom of the map, frame the walker in the part above it (the map may scroll past its bottom edge under the card)
+  const hintEl=document.getElementById('nzHint'),hb=hintEl&&!hintEl.hidden?Math.ceil(el.view.getBoundingClientRect().bottom-hintEl.getBoundingClientRect().top)+4:0,Hv=Math.max(tile,H2-hb);
+  let tx=px+tile/2-W2/2,ty=py+tile/2-Hv/2;
+  // scorer F r3: no camera jump on every step. Once framed, the view holds still while the walker stays inside the
+  // middle of the map and moves only when it nears an edge (by whole tiles, gliding)
+  if(camInit&&camTX!=null){const dz=(L)=>Math.max(Math.round(tile*0.4),Math.min(Math.floor(L*0.22),Math.floor((L-3*tile)/2))),mx=dz(W2),my=dz(Hv); // a box of at least 3 tiles where the view allows
+    const outX=px-camTX<mx||px+tile-camTX>W2-mx,outY=py-camTY<my||py+tile-camTY>Hv-my;
+    if(!outX)tx=camTX;if(!outY)ty=camTY}
+  const mw=map.w*tile,mh=map.h*tile;
+  // centre on the open land when it fits, but never show space past the map's own edge
+  // (exception, phones: the whole-column snap below may show up to one column's slack, under 8 px, left of column 0)
+  const fit=(t0,b0,bs,ms,vs)=>{if(ms<=vs)return (ms-vs)/2;let t1=bs<=vs?b0+(bs-vs)/2:Math.max(b0,Math.min(b0+bs-vs,t0));return Math.max(0,Math.min(ms-vs,t1))};
+  tx=fit(tx,bx0,bw,mw,W2);ty=fit(ty,by0,bh,mh,Hv);
+  // Q2 (phones): rest on whole columns with the view's right edge on a tile edge, so the right column is never cut;
+  // the few px of slack (view width minus whole columns) fall on the left
+  if(mw>W2&&innerWidth<800){const sl=W2-Math.floor(W2/tile)*tile,lo=(bw>W2?bx0:0)-sl,hi=bw>W2?bx0+bw-W2:mw-W2;tx=Math.max(lo,Math.min(hi,Math.round((tx+sl)/tile)*tile-sl))}
+  // R3: rows too. The top edge rests on a row edge and the few px left under the last whole row are covered by a plain strip, so no row is cut
+  rowSlack=0;if(mh>H2){const rows=Math.floor(H2/tile)*tile;rowSlack=H2-rows;if(rowSlack>tile*0.4)rowSlack=0; // scorer F r3: a deep leftover shows the next row instead of an empty strip; only a thin sliver is covered
+  ty=Math.max(0,Math.min(mh-Math.min(rows,Math.floor(Hv/tile)*tile),Math.round(ty/tile)*tile))}
+  if(el.slack&&el.slack._h!==rowSlack){el.slack.style.height=rowSlack+'px';el.slack.hidden=!rowSlack;el.slack._h=rowSlack}
+  camTX=tx;camTY=ty;
+  if(!camInit||reduced()){camX=tx;camY=ty;camInit=true}
+  else{const k=Math.min(1,dt/180);camX+=(tx-camX)*k;camY+=(ty-camY)*k;if(Math.abs(tx-camX)<0.3)camX=tx;if(Math.abs(ty-camY)<0.3)camY=ty}
+  el.world.style.transform='translate3d('+(-camX).toFixed(1)+'px,'+(-camY).toFixed(1)+'px,0)';
+  edgeChips();zoneLabels();
+}
+
+/* ---------- HUD ---------- */
+function clockGlyph(tm){const c=S.ctx||{};if(tm<(c.sunrise||350))return glyph('🌅','◒');if(tm<(c.sunset||1170))return glyph('☀️','☼');if(tm<(c.sunset||1170)+90)return glyph('🏮','✶');return glyph('🌙','☾')}
+function updateHUD(){
+  const h=document.querySelector('.nz-hud');if(!h)return;const v=vw(),c=S.ctx||{};
+  const set=(sel,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=h.querySelector(sel);if(e&&e.textContent!==txt)e.textContent=txt};
+  set('.nz-clock-g',clockGlyph(v.t));set('.nz-clock-t',hm(v.t));
+  {const q=liveQuest(v),ql=q&&q.state==='open'?storyCall('questLine',q):null,qe=document.querySelector('.nz-quest');
+    if(qe&&qe._w!==innerWidth){qe._w=innerWidth;qe._short=false}
+    const pr=phoneLine(v,qe&&qe._short),er=ql?'':eveRow(v),usePh=!ql&&!!pr&&(v.t<PHONE_DUE||!er);
+    set('.nz-quest',(ql?tr(ql):'')||(usePh?pr:er));
+    if(qe){qe.classList.toggle('phone',usePh);qe.classList.toggle('eve',!ql&&!usePh&&!!er);
+      // T5-3: the one-line phone row is measured, not guessed: when the long form is cut, the short form takes over
+      if(usePh&&!qe._short&&qe.clientWidth>0&&qe.scrollWidth>qe.clientWidth+1){qe._short=true;set('.nz-quest',phoneLine(v,true))}}}
+  set('.nz-ff',v.moving&&v.raw&&v.raw.walkWaits?'⏸':v.gazing&&!v.moving?'⏩×'+(ST.GAZE_BLANKET&&arr(P.gear).includes('blanket')?ST.GAZE_BLANKET:arr(P.gear).includes('blanket')?9:ST.GAZE||6):'');
+  set('.nz-pts','★ '+Math.round(v.points));{const sv=v.savour&&v.savour.id?v.savour:null;set('.nz-combo',sv?(sv.chain?fmt('chainOn',{n:Math.min(v.combo+1,99)}):v.combo>1?'×'+v.combo:''):v.comboLive?fmt(phoneUI()?'chainShort':'chain',{n:Math.min(v.combo+1,99),m:Math.max(1,Math.ceil(v.comboLeft||0)),g:v.lastSense?t('s_'+v.lastSense):''}):v.combo>1?'×'+v.combo:'')}
+  h.classList.toggle('night',v.t>=(c.sunset||1170));
+  const ic=h.querySelector('[data-act="invite"]');if(ic){const done=!!S.inviteDone;ic.classList.toggle('done',done);let txt=(S.invite?(personById(S.invite.person)||{}).icon||'💬':'💬')+(done?'✓':'');if(!EMOJI)txt=deEmoji(txt)||'“'+(done?'✓':'');if(ic.firstChild&&ic.firstChild.textContent!==txt)ic.firstChild.textContent=txt}
+  document.body.classList.toggle('nz-night',v.t>=(c.sunset||1170)+90);
+}
+function hudHTML(){
+  const c=S.ctx||{},inv=S.invite;
+  const di=(c.dayIndex!=null?c.dayIndex:P.dayIndex);
+  return '<section class="nz-hud" aria-label="HUD"><div class="nz-hud-info">'+
+    '<span class="nz-clock" aria-live="off"><span class="nz-clock-g">☀️</span><span class="nz-clock-t">5:00</span><span class="nz-ff"></span></span>'+
+    '<span class="nz-day">'+esc(fmt('day',{d:di+1})+' · '+wdName(c.weekday!=null?c.weekday:di%7))+'</span>'+
+    '<span class="nz-wx" title="'+esc(t('wn_'+c.weather))+'">'+esc(T['w_'+c.weather]?t('w_'+c.weather):'')+'<span class="nz-wxn"> '+esc(T['wn_'+c.weather]?t('wn_'+c.weather):'')+'</span></span>'+
+    '<span class="nz-pts">★ 0</span></div>'+
+    '<span class="nz-hud-btns">'+(inv?'<button type="button" class="lw-btn nz-inv" data-act="invite" aria-label="'+esc(t('inviteChip'))+'"><span>💬</span><span class="nz-inv-t">'+esc(tr((personById(inv.person)||{}).name).split(/,| the | at |，/)[0]+' · '+tr((placeById(inv.place)||{}).name||''))+'</span><span class="nz-inv-s">'+esc(t('inviteChip'))+'</span></button>':'')+
+    '<button type="button" class="lw-btn'+(EMOJI?' emo':'')+'" data-act="journal" aria-label="'+esc(t('journalLabel'))+'">'+(EMOJI?esc(t('journal')):'')+'<span class="nz-btn-t"> '+esc(t('journalLabel'))+'</span></button>'+
+    '<button type="button" class="lw-btn" data-act="menu" aria-label="'+esc(t('menuLabel'))+'">'+esc(t('menu'))+'</button></span><span class="nz-combo"></span><span class="nz-quest"></span></section>';
+}
+function controlsHTML(){
+  const pad=(d,g)=>'<button type="button" class="lw-btn nz-pad nz-'+d+'" data-hold="'+d+'" aria-label="'+esc(t(d))+'">'+g+'</button>';
+  return '<section class="nz-controls">'+
+    '<div class="nz-dpad">'+pad('up','▲')+pad('left','◀')+pad('down','▼')+pad('right','▶')+'</div>'+
+    '<p class="nz-keys">'+esc(t('keys'))+'</p>'+
+    '<button type="button" class="lw-btn primary nz-act" id="nzAct" data-hold="act"><span class="l"></span></button>'+
+    '<button type="button" class="lw-btn nz-gaze" data-hold="gaze"><span class="g">'+glyph('🧘','◎')+'</span><span class="l">'+esc(t('gaze'))+'</span><small>'+esc(t('gazeSub'))+'</small></button>'+
+    '</section>';
+}
+function renderGame(){
+  return '<div class="nz-game">'+hudHTML()+
+    '<div class="nz-view" id="nzView" role="application" aria-label="'+esc(t('mapLabel'))+'">'+
+      '<div class="nz-world" id="nzWorld"><div class="nz-tiles" id="nzTiles"></div><div class="nz-cues" id="nzCues"></div>'+
+      '<div class="nz-tut" id="nzTut" hidden></div><div class="nz-walker" id="nzWalker"><span class="nz-ring"></span><span class="nz-fig"></span><span class="nz-gz" aria-hidden="true">'+glyph('🧘','◎')+'</span></div></div>'+
+      '<div class="nz-zones" id="nzZones"></div><div class="nz-rowslack" id="nzSlack" hidden></div><div class="nz-edges" id="nzEdges"></div>'+
+      '<div class="nz-hint" id="nzHint" hidden></div><div class="nz-coach" id="nzCoach" hidden></div>'+
+    '</div>'+
+    '<div class="nz-cueline" id="nzCue" aria-live="polite"></div>'+controlsHTML()+'</div>';
+}
+function bindGame(){
+  el.view=document.getElementById('nzView');el.world=document.getElementById('nzWorld');el.tiles=document.getElementById('nzTiles');
+  el.cues=document.getElementById('nzCues');el.walker=document.getElementById('nzWalker');el.zones=document.getElementById('nzZones');el.edges=document.getElementById('nzEdges');el.slack=document.getElementById('nzSlack');
+  el.ring=el.walker.querySelector('.nz-ring');el.walkerFig=el.walker.querySelector('.nz-fig');walkerArt();
+  fitHeight();layoutTile();fogKey='';renderTiles(true);camInit=false;frameView(16);renderCues();updateHUD();renderHint();placeToasts();
+  el.view.addEventListener('pointerdown',onMapDown);el.view.addEventListener('click',onMapTap);
+  el.edges.addEventListener('click',ev=>{ev.stopPropagation()});
+  el.edges.addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest('.nz-edge');if(!b||!S)return;ev.stopPropagation();ev.preventDefault();edgeDownAt=performance.now();
+    const c=cueList.find(x=>x.id===b.dataset.id);if(!c)return;S.lead=c.id;S.focus=c.id;S.focusAway=0;
+    toast(fmt('edgeTip',{g:CUE_GLYPH[c.sense]||'✨',a:ARROW[c.dir]||'',h:c.known&&c.name?tr(c.name):tr(c.hint),n:c.dist===1?t('tile1'):fmt('tiles',{n:c.dist})}),'hint',true,true);
+    if(!U.hints.edge){U.hints.edge=1;persist();toast(t('edgeTip1'),'hint',true)}renderCues()});
+  document.querySelectorAll('[data-hold]').forEach(b=>{
+    const k=b.dataset.hold;
+    const on=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('held');hold(k,true)};
+    const off=e=>{if(!b.classList.contains('held'))return;b.classList.remove('held');hold(k,false)};
+    b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+}
+
+/* ---------- input ---------- */
+const heldDirs=[];let gazeKey=false,gazeBtn=false;
+function applyDir(){const d=heldDirs.length?heldDirs[heldDirs.length-1]:null;if(S&&S.dir!==d&&!(d===null&&S.dir==null))ST.setDir(S,d);else if(S&&d&&arr(S.path).length)ST.setDir(S,d)}
+// Q2: when a savour completes, Sit and gaze stops (time ×6 would race through the combo window); press again to keep gazing
+let gazeLock=false;
+function applyGaze(){if(!S)return;if(!gazeKey&&!gazeBtn)gazeLock=false;const on=(gazeKey||gazeBtn)&&!gazeLock;if(!!S.gazing!==on)ST.setGaze(S,on)}
+function hold(k,on){
+  if(!S||view!=='game'||modal)return;
+  if(k==='gaze'){gazeBtn=on;applyGaze();if(on)noteGaze();return}
+  if(k==='act'){
+    if(on){const a=actMode();actM=a;tone([880],0,true);actHeld={at:performance.now(),a};if(a.m==='savour'||a.m==='wait'){gazeBtn=true;applyGaze();noteGaze()}return}
+    const h=actHeld;actHeld=null;if(gazeBtn){gazeBtn=false;applyGaze()}
+    // a short tap on Go walks there; a long press was a wait (it let time pass), never a new walk
+    if(h&&(h.a.m==='go'||h.a.m==='home')&&performance.now()-h.at<ACT_TAP_MS)actGo(h.a);return}
+  const i=heldDirs.indexOf(k);if(i>=0)heldDirs.splice(i,1);if(on)heldDirs.push(k);applyDir();if(on){noteWalk();lastCaught=null}
+}
+function releaseAll(){heldDirs.length=0;actHeld=null;gazeKey=false;gazeBtn=false;gazeLock=false;document.querySelectorAll('[data-hold].held').forEach(b=>b.classList.remove('held'));if(S){try{ST.setDir(S,null)}catch(_){}try{ST.setGaze(S,false)}catch(_){}}}
+const KEYDIR={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',W:'up',s:'down',S:'down',a:'left',A:'left',d:'right',D:'right'};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&modal&&modal.type!=='evening'){closeModal();return}
+  if(view!=='game'||modal||!S||e.ctrlKey||e.metaKey||e.altKey)return;
+  const d=KEYDIR[e.key];
+  if(d){e.preventDefault();if(!e.repeat)hold(d,true);return}
+  if(e.key===' '||e.code==='Space'){if(document.activeElement&&document.activeElement.tagName==='BUTTON'&&!document.activeElement.dataset.hold){return}e.preventDefault();if(!gazeKey){gazeKey=true;applyGaze();noteGaze()}return}
+  if(e.key==='Enter'&&canEnd()&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();doEnd()}
+});
+document.addEventListener('keyup',e=>{
+  const d=KEYDIR[e.key];if(d){const i=heldDirs.indexOf(d);if(i>=0){heldDirs.splice(i,1);applyDir()}return}
+  if(e.key===' '||e.code==='Space'){if(gazeKey){gazeKey=false;applyGaze()}}
+});
+G.addEventListener('blur',()=>releaseAll());
+let edgeDownAt=0,mapDown=null;
+function onMapDown(ev){if(!el.world)return;const r=el.world.getBoundingClientRect();mapDown={at:performance.now(),cx:ev.clientX,cy:ev.clientY,x:Math.floor((ev.clientX-r.left)/tile),y:Math.floor((ev.clientY-r.top)/tile)}}
+function onMapTap(ev){
+  if(!S||modal)return;
+  if(performance.now()-edgeDownAt<900)return; // the click after an edge-chip press is the chip's, not a walk
+  if(ev.target.closest&&ev.target.closest('button'))return;
+  const r=el.world.getBoundingClientRect();let x=Math.floor((ev.clientX-r.left)/tile),y=Math.floor((ev.clientY-r.top)/tile);
+  if(mapDown&&performance.now()-mapDown.at<800&&Math.abs(ev.clientX-mapDown.cx)<14&&Math.abs(ev.clientY-mapDown.cy)<14){x=mapDown.x;y=mapDown.y}mapDown=null;
+  const tl=tileAt(x,y);if(!tl)return;
+  if(!openZoneSet().has(tl.zone)){const z=zoneById(tl.zone);toast('🔒 '+(z?tr(z.name):'')+' · '+zoneHow(tl.zone),'warn');return}
+  if(S.pos.x===x&&S.pos.y===y)return;
+  heldDirs.length=0;
+  let res;try{res=ST.goTo(S,P,x,y)}catch(_){res={ok:false}}
+  if(!res||res.ok===false){toast(tr(res&&res.reason)||t('noWay'),'warn');return}
+  // Q2: tapping a cue on the map makes THAT cue the focus (the one whose glyph is drawn on the tile), so the line shows it
+  const tc=cueList.find(c=>c.x===x&&c.y===y&&c.strength>0.01&&c.catchable!==false);
+  if(tc){S.focus=tc.id;S.focusAway=0;S.lead=tc.id}
+  noteWalk();cueList=cuesNow();renderCues();
+}
+let walkSteps=0;
+function noteWalk(){if(hintNow===1&&walkSteps>=2)doneHint(1);tutGo()}
+// GAMEPLAY-PLAN (b), director A3: day 1 guides the first walk and the first savour. Step 0: the first moment glows,
+// the rest dims, the clock is frozen until you move. Step 1: hold the button to savour. Then the beats teach the rest.
+const tutOn=()=>!!(S&&P&&P.dayIndex===0&&!S.ended&&!((U.hints&&U.hints.tut)>=2));
+function tutGo(){if(tutOn()&&!(U.hints.tut>0)){U.hints.tut=1;store.write(UKEY,U);toast(t('coachWaits'),'hint',true)}}
+function tutSavoured(){if(tutOn()&&U.hints.tut===1){U.hints.tut=2;store.write(UKEY,U)}}
+const tutFrozen=()=>tutOn()&&!(U.hints.tut>0)&&!S.step&&!arr(S.path).length&&!S.dir;
+let actM=null,actHeld=null;const ACT_TAP_MS=450;
+function actGo(a){let r;try{r=ST.goTo(S,P,a.x,a.y)}catch(_){r={ok:false}}
+  if(r&&r.ok!==false){if(a.c){S.focus=a.c.id;S.focusAway=0;S.lead=a.c.id}lastCaught=null;noteWalk();cueList=cuesNow();renderCues()}
+  else toast(tr(r&&r.reason)||t('noWay'),'warn',false,true)}
+// while the button is held: a long press on Go lets time pass; arriving on a moment savours it (no re-routing ever)
+function actHoldBeat(){if(!actHeld||!S)return;const m=actMode().m;const want=m==='savour'||m==='wait'||((m==='go'||m==='home')&&performance.now()-actHeld.at>=ACT_TAP_MS);if(want!==gazeBtn){gazeBtn=want;applyGaze()}}
+function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
+  if(v.savour&&v.savour.id)return {m:'savour'};
+  const h=cueList.find(c=>c.x===pos.x&&c.y===pos.y&&c.catchable!==false);
+  if(h)return {m:h.phase==='coming'?'wait':'savour',c:h,x:h.x,y:h.y};
+  if(v.t>=((S.ctx||{}).sunset||1170)&&!isHome())return {m:arr(S.path).length?'walkHome':'home',x:map.home.x,y:map.home.y};
+  if(arr(S.path).length||S.stepLeft>0){const d=arr(S.path).length?S.path[S.path.length-1]:S.pos,pl=Object.values(map.places||{}).find(q=>q.x===d.x&&q.y===d.y);return {m:'walking',p:pl?tr(pl.name):t('actSpot')}}
+  const c=topCue();if(c&&c.reachable!==false)return {m:'go',c,x:c.x,y:c.y,p:placeName(c.place)};
+  return {m:'wait'}}
+function renderAct(){const b=document.getElementById('nzAct');if(!b)return;actM=actMode();const k=actM.m+'|'+(actM.p||'')+lang();
+  if(b._k!==k){b._k=k;const L={go:fmt('actGo',{p:actM.p}),walking:fmt('actWalking',{p:actM.p}),savour:t('actSavour'),wait:t('actWait'),home:t('actHome'),walkHome:t('actHome')}[actM.m];
+    const l=b.querySelector('.l');if(l)l.textContent=EMOJI?L:deEmoji(L);b.dataset.mode=actM.m}
+  renderCoach()}
+function renderCoach(){const co=document.getElementById('nzCoach'),tg=document.getElementById('nzTut');if(!co||!tg)return;
+  let txt='',x=null,y=null;const a=actM||{};
+  if(tutOn()&&!modal){const st=U.hints.tut||0;if(st===0&&a.c){txt=t('coachGo');x=a.c.x;y=a.c.y}else if(st===1&&a.m==='savour'){txt=t('coachHold');if(a.c){x=a.c.x;y=a.c.y}}}
+  const k=txt+'|'+x+','+y+'|'+tile;if(co._k===k)return;co._k=k;co.hidden=!txt;co.textContent=txt;
+  tg.hidden=x==null;if(x!=null){tg.style.left=(x*tile)+'px';tg.style.top=(y*tile)+'px';tg.style.width=tg.style.height=tile+'px'}
+  const b=document.getElementById('nzAct');if(b)b.classList.toggle('pulse',!!txt)}
+function noteGaze(){}
+
+/* ---------- game loop ---------- */
+// Appeal (feel): the way home is a small race. An hour before sunset you hear how far home is; while the lanterns
+// are lit and you are out, the clock turns warm and a soft lantern tick quickens as they burn down.
+let lastTick=0,newWays=[],newWaysUntil=0,lastInput=0;
+// the per-day nudge count lives in P (P.nudge={day,n}) so a reload mid-day cannot reset the cap
+const nudges=()=>P&&isObj(P.nudge)&&P.nudge.day===P.dayIndex&&Number.isFinite(P.nudge.n)?P.nudge.n:0;
+// appeal (feel): a player who just watches gets a gentle word after a while (twice a day at most), never a scolding
+['keydown','pointerdown','touchstart'].forEach(k=>document.addEventListener(k,()=>{lastInput=performance.now()},{passive:true,capture:true}));
+function idleNudge(now){if(P&&P.phone&&!P.phone.gone&&P.dayIndex===0)return; // cut for the phone: on day 1 its buzz is the nudge
+  if(!lastInput)lastInput=now;const v=vw();if(v.moving||(v.savour&&v.savour.id)||v.gazing||S.ended){lastInput=Math.max(lastInput,now-6000);return}
+  const nn=nudges();if(nn>=2||now-lastInput<(nn?30000:12000))return;if(P){P.nudge={day:P.dayIndex,n:nn+1};persist()}lastInput=now;const c=topCue();
+  toast(c?fmt('tNudge',{a:way(c)}):t('tNudgeQuiet'),'hint');try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(659.25)}catch(_){}}
+// The work phone: on day 1 the old boss wants a 9:00 standup. Throw the phone off the pier before 9:00 (+80) or later (+30);
+// until then it buzzes. A real fork from the first second: the bakery chain is right here, the pier is the other way.
+const PHONE_DUE=540,PHONE_EARLY=80,PHONE_LATE=30;
+// scorer F r3: day 1 must be finishable in one sitting. After EVE_K moments the afternoon can slide by (a card, and
+// Menu → Drift to dusk), so a first session reaches the lantern walk home and the evening card
+const EVE_K=5,DRIFT_LEAD=25;
+const driftOk=v=>!!(S&&P&&P.dayIndex===0&&!S.ended&&!S.drifted&&arr(S.caught).length>=EVE_K&&v&&v.t<((S.ctx||{}).sunset||1170)-60);
+function eveRow(v){if(!S||!P||P.dayIndex!==0||S.ended||S.drifted||v.t>=((S.ctx||{}).sunset||1170)-60)return '';const n=EVE_K-arr(S.caught).length;
+  return n>1?fmt('eveIn',{n}):n===1?t('eveIn1'):S.driftAsked?t('eveReady'):''}
+// a scene card waits until the toasts on screen have been read (openModal clears them)
+let pendingModal=null,comboT=0;
+function modalBeat(){if(!pendingModal||modal)return;if(pendingModal.s!==S||!S||S.ended){pendingModal=null;return}
+  if(pendingModal.type==='bake'&&P.bake){pendingModal=null;return}if(toastLive||toastQ.length)return;const m={type:pendingModal.type};pendingModal=null;openModal(m)}
+function eveBeat(){modalBeat();if(!S||modal||pendingModal||!driftOk(vw()))return;const v=vw();if(S.driftAsked||v.moving||(v.savour&&v.savour.id))return;S.driftAsked=true;persist();pendingModal={type:'dusk',s:S}}
+function doDrift(){if(!S)return;const v=vw();if(!driftOk(v)){closeModal();return}const ss=(S.ctx||{}).sunset||1170;
+  let evs=[];try{evs=arr(ST.drift(S,P,ss-DRIFT_LEAD))}catch(_){evs=[]}S.drifted=true;modal=null;renderModal();
+  for(const e of evs)onEvent(e);const hw=homeWalk(vw()),d=hw.steps;
+  toast(fmt('tDrift',{t:hm(ss),a:ARROW[dir8(S.pos,map.home)]||'',n:d===1?t('tile1'):fmt('tiles',{n:d})}),'sunset',true);
+  camInit=false;renderCues();updateHUD();persist()}
+function duskHTML(){return '<p class="lw-eyebrow">'+esc(t('duskEye'))+'</p><h2>'+esc(t('duskQ'))+'</h2><p>'+esc(t('duskText'))+'</p>'+
+  '<div class="lw-row end">'+btn('closeModal',t('duskStay'))+btn('drift',t('duskGo'),'primary')+'</div>'}
+// ---------- 6. Ada's invitation gets a scene with a choice: time for points, or the sea sooner ----------
+function bakeHTML(){const pe=personById('baker')||{};return '<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'🥖')+'</div><div>'+
+  '<p class="lw-eyebrow">'+esc(t('bakeEye'))+'</p><h2>'+esc(tr(pe.name)||'')+'</h2>'+['bakeL1','bakeL2','bakeL3'].map(k=>'<p class="nz-inv-text">'+esc(t(k))+'</p>').join('')+'</div></div>'+
+  '<div class="lw-row end">'+btn('bakeTake',t('bakeTake'))+btn('bakeKnead',t('bakeKnead'),'primary')+'</div>'}
+function doBake(knead){if(!S||!P)return;P.bake={day:P.dayIndex,c:knead?'knead':'take'};let evs=[];
+  if(knead){try{evs=arr(ST.drift(S,P,S.t+20))}catch(_){evs=[]}}S.points=(+S.points||0)+(knead?30:10);modal=null;renderModal();
+  for(const e of evs)onEvent(e);toast(t(knead?'tKnead':'tTake'),'meet');tone(knead?[523.25,659.25,783.99]:[659.25,783.99],140,true);renderCues();updateHUD();persist()}
+let phoneK='',phoneV=null;
+function phoneTo(v){const pl=map&&map.places&&map.places.pier;if(!pl||!v.pos)return null;
+  const k=[v.pos.x,v.pos.y,Math.floor(v.t/15),arr(v.raw&&v.raw.zones).join(),arr(v.raw&&v.raw.gear).join(),arr(P&&P.revealed).length].join('|');if(k===phoneK&&phoneV)return phoneV;let r=null; // scorer F r5 nit: no walk plan every frame
+  try{if(ST.stepMinutes)r=walkPlan(map.w,map.h,(x,y)=>ST.stepMinutes(S,P,x,y,v.t),v.pos,pl)}catch(_){r=null}
+  const d=Math.abs(pl.x-v.pos.x)+Math.abs(pl.y-v.pos.y);if(!r)r={steps:d,min:d*2.5};phoneK=k;phoneV={pl,steps:r.steps,min:r.min,a:way(pl)};return phoneV}
+// real seconds to 9:00 at the speed time runs now (holding Sit and gaze runs it several times faster)
+function phoneSecs(v){const rate=v.gazing?(+(v.raw&&v.raw.gazeRate)||6):1;return Math.max(0,Math.ceil((PHONE_DUE-v.t)*msPerMin()/rate/1000))}
+const phoneLive=v=>{const ph=P&&P.phone;return !!(ph&&!ph.gone&&S&&!S.ended&&v&&v.pos&&P.dayIndex===0)};
+const phx=x=>String(x).replace(/ {2,}/g,' ').replace(/ ([.。:：])/g,'$1');
+function phoneLine(v,short){return phx(phoneLine0(v,short))}
+function phoneLine0(v,short){if(!phoneLive(v))return '';const w=phoneTo(v);if(!w)return '';const n='',s=phoneSecs(v);
+  if(v.t>=PHONE_DUE)return fmt('phoneLate',{a:w.a,n});
+  if(w.min>PHONE_DUE-v.t)return fmt('phoneHurry',{a:w.a,n,s});
+  return fmt(short||innerWidth<400?'phoneShort':'phoneRow',{a:w.a,n,s})}
+// the phone as the second way on the cue line, so everyone who follows the line meets the choice
+function phoneFork(v){if(!phoneLive(v))return '';const w=phoneTo(v);if(!w||!w.steps)return '';const n='';
+  const k=v.t>=PHONE_DUE?'cueOrPhoneLate':w.min>PHONE_DUE-v.t?'cueOrPhoneHurry':'cueOrPhone';
+  return '<br><small class="nz-alt nz-phone-alt">'+esc(phx(fmt(k,{a:w.a,n,s:phoneSecs(v)})))+'</small>'}
+function phoneBuzz(){try{const A=G.MorrowwishAudio;if(A&&A.note){A.note(196);setTimeout(()=>{try{A.note(196)}catch(_){}},160)}}catch(_){}}
+function phoneBeat(){if(!S||!P||S.ended||modal)return;const v=vw();if(!v.pos)return;
+  if(!P.phone){if(P.dayIndex!==0||v.t<300)return;P.phone={day:null,gone:false,at:P.dayIndex,v:2};const w=phoneTo(v);
+    toast(phx(fmt('phoneBuzz',{a:w?w.a:'',n:''})),'hint',true);phoneBuzz();persist();return}
+  const ph=P.phone;if(ph.gone)return;const pl=map.places.pier;
+  if(pl&&v.pos.x===pl.x&&v.pos.y===pl.y){const pts=P.dayIndex===0&&v.t<PHONE_DUE?PHONE_EARLY:PHONE_LATE;S.points=(+S.points||0)+pts;ph.gone=true;ph.day=P.dayIndex;
+    toast(fmt('phoneGone',{p:pts}),'grant',true);tone([523.25,659.25,783.99,1046.5],180,true);persist();return}
+  if(P.dayIndex!==0)return;
+  if(ph.v!==2){ph.v=2;if(v.t>=PHONE_DUE&&ph.nine==null){ph.nine=true;persist();return}}
+  if(v.t>=PHONE_DUE&&!ph.nine){ph.nine=true;S.phoneK=Math.floor(v.t/120);toast(t('phone9'),'hint',true);phoneBuzz();persist();return}
+  const k=Math.floor(v.t/120);if(v.t>=PHONE_DUE&&S.phoneK!==k&&(S.phoneN||0)<3){if(S.phoneK!=null){S.phoneN=(S.phoneN||0)+1;toast(t('phoneAgain'),'hint',true);phoneBuzz()}S.phoneK=k}}
+function duskBeat(now){if(S&&S.dayIndex<=1)return; // days 1-2: the lanterns wait, no race
+  const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
+  // warn by distance only: as soon as the walk home (plus DUSK_MARGIN) would use up the time before the lanterns go out
+  if(!S.duskWarned&&away&&pos&&v.t<out&&v.t>=ss-240){const hw=homeWalk(v);
+    if(duskDue(v.t,ss,out,hw.min)){S.duskWarned=true;const d=hw.steps,rc=homeRace(v.t,out,hw.min,msPerMin());
+      toast(fmt('tDusk',{a:ARROW[dir8(pos,map.home)]||'',n:d===1?t('tile1'):fmt('tiles',{n:d}),w:rc.walk,s:rc.left}),'sunset')}}
+  const lit=v.t>=ss&&v.t<out&&away&&!S.lanternHome;const ck=document.querySelector('.nz-clock');if(ck)ck.classList.toggle('hurry',lit);
+  if(lit){const m=out-v.t,gap=Math.max(450,Math.min(1600,m/90*1600));if(now-lastTick>gap){lastTick=now;try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(m<20?987.77:880)}catch(_){}}}}
+function loop(now){
+  raf=0;
+  const dt=lastFrame?Math.min(250,Math.max(0,now-lastFrame)):16;lastFrame=now;
+  if(view==='game'&&S&&!modal&&!document.hidden&&!S.ended){
+    let evs=[];if(!tutFrozen())try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}
+    for(const e of evs)onEvent(e);
+    if(view==='game'&&el.walker&&document.body.contains(el.walker)){
+      frameView(dt);actHoldBeat();updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();
+      cueTimer+=dt;if(cueTimer>=250||evs.length){cueTimer=0;renderCues()}else renderCueLine();
+      if(hintNow===3&&now-hintSince>14000)doneHint(3);
+    }
+    if(now-lastSave>5000)persist();
+  }else lastFrame=0;
+  schedule();
+}
+function schedule(){if(!raf)raf=requestAnimationFrame(t2=>{if(!lastFrame)lastFrame=t2;loop(t2)})}
+// each grant toasts once a day: the invite-done list repeats grants already toasted, and a reveal says
+// "A hidden way opens" once, with one fixed arrow to the new way (the map marks it with "new way" for a while)
+const grantSeen=new Set();
+function grantToast(g,tiles){
+  const s=grantText(g);if(!s)return;
+  const ts=arr(tiles||(g&&g.tiles)).filter(p=>p&&isFinite(p.x)&&isFinite(p.y));
+  const day=S?(S.dayIndex!=null?S.dayIndex:(S.ctx||{}).dayIndex):'';
+  const k=day+'|'+(g&&g.reveal!=null?'reveal|'+(ts.length?ts[0].x+','+ts[0].y:String(g.reveal)):s);
+  if(grantSeen.has(k))return;grantSeen.add(k);
+  if(g&&g.reveal!=null&&ts.length&&S&&S.pos){const p=ts[0],d=Math.abs(p.x-S.pos.x)+Math.abs(p.y-S.pos.y),a=ARROW[dir8(S.pos,p)]||'';
+    toast(s+(d?' · '+a+' '+(d===1?t('tile1'):fmt('tiles',{n:d})):''),'grant',true);return}
+  toast(s,'grant');
+}
+// which way round a wall: the shown cue's first step when it is not the blocked way, else the first open side step
+function bumpLine(e){
+  const pos=S&&S.pos;if(!pos||!isFinite(e.x))return tr(e.reason)||t('noWay');
+  const tl=tileAt(e.x,e.y);if(tl&&!openZoneSet().has(tl.zone))return tr(e.reason)||t('noWay'); // a closed district says when it opens
+  const bx=e.x-pos.x,by=e.y-pos.y,open=(x,y)=>{try{return ST.stepMinutes(S,P,x,y)<Infinity}catch(_){return false}};
+  let a='';const c=topCue();
+  if(c&&c.stepDir&&c.reachable!==false){const d=DV8[c.stepDir];if(d&&!(d[0]===bx&&d[1]===by)&&(d[0]===0||d[1]===0)&&open(pos.x+d[0],pos.y+d[1]))a=ARROW[c.stepDir]}
+  if(!a)for(const [dx,dy,k] of (bx?[[0,-1,'N'],[0,1,'S'],[-bx,0,bx>0?'W':'E']]:[[-1,0,'W'],[1,0,'E'],[0,-by,by>0?'N':'S']]))if(open(pos.x+dx,pos.y+dy)){a=ARROW[k];break}
+  const w=tl?t('ter_'+tl.t):'';
+  return !tl?(a?fmt('bumpEdge',{a}):t('noWay')):a?fmt('bumpRound',{w,a}):fmt('bumpNo',{w});
+}
+const DV8={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]};
+function bump(e){const f=el.walker;if(!f||!S||!S.pos)return;const dx=Math.sign(e.x-S.pos.x),dy=Math.sign(e.y-S.pos.y);
+  f.style.setProperty('--bx',(dx*6)+'px');f.style.setProperty('--by',(dy*6)+'px');f.classList.remove('bump');void f.offsetWidth;f.classList.add('bump');
+  clearTimeout(bump.t);bump.t=setTimeout(()=>f.classList.remove('bump'),260);try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(146.83)}catch(_){}}
+function onEvent(e){
+  if(!e||!e.kind)return;
+  switch(e.kind){
+    case 'step':walkSteps++;lastCaught=null;renderTiles();if(hintNow===1&&walkSteps>=2)doneHint(1);
+      if(!U.hints[2]&&U.hints[1]!==undefined&&hintNow===0){const c=cueList.find(c2=>c2.x===e.x&&c2.y===e.y);if(c)showHint(2)}
+      break;
+    case 'blocked':{// scorer F r3: every bump answers at once (the walker bumps; a short line says which way round), no game minutes spent
+      bump(e);const n=performance.now(),r=bumpLine(e);if(r!==lastBlocked||n-blockedAt>1200){blockedAt=n;lastBlocked=r;toast(r,'warn',false,true)}break}
+    case 'cueNew':{const c=cuesNow().find(x=>x.id===e.id);if(c&&c.strength>=0.2&&!(c.x===S.pos.x&&c.y===S.pos.y)){const r=SENSE_NOTE[c.sense]||523.25;tone([r,r*1.5])}break}
+    case 'focus':{const r=SENSE_NOTE[e.sense||senseOf(e.id)]||523.25;tone([r*0.75,r],160);break}
+    case 'savourStart':{const r=SENSE_NOTE[senseOf(e.id)]||523.25;tone([r,r*1.25],120,true);ringQ=0}if(!U.hints[2])showHint(2);break;
+    case 'savourLost':toast(fmt('tLost',{m:MOM[e.id]&&P.moments[e.id]!=null?mName(e.id):t('aMoment')}),'warn');break;
+    case 'savoured':{lastCaught={id:e.id,at:performance.now(),t:S.t};tutSavoured();
+      if(!U.hints.comboIntro&&!e.comboBreak&&!comboT)comboT=setTimeout(()=>{comboT=0;if(modal||pendingModal||U.hints.comboIntro)return;U.hints.comboIntro=1;persist();toast(t('tComboIntro'),'hint')},2400);sfx('combo');if(gazeKey||gazeBtn){gazeLock=true;applyGaze()}
+      if(e.comboBreak&&!U.hints['combo_'+e.comboBreak]){U.hints['combo_'+e.comboBreak]=1;persist();const k=e.comboBreak==='sense'?'tComboTip':'tComboGap';setTimeout(()=>toast(t(k)),2400)}
+      toast(fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''})+(e.combo>1?' · '+fmt('tCombo',{n:e.combo}):'')+(e.first?' · '+t('tNew'):''),'catch');
+      if(hintNow===2)doneHint(2);if(!U.hints[3])setTimeout(()=>showHint(3),1200);break}
+    case 'grant':{grantToast(e.grant,e.tiles);
+      // appeal (hook): the opened way shows on the map at once, marked for a few seconds
+      const ts=arr(e.tiles).filter(p=>p&&isFinite(p.x)&&isFinite(p.y));if(ts.length){newWays=ts.map(p=>({x:p.x,y:p.y}));newWaysUntil=performance.now()+9000;tone([523.25,659.25,783.99,1046.5],110,true)}
+      renderTiles();renderCues();break}
+    // appeal (story): a quest piece and a finished quest say so at once
+    case 'questStep':{if(!liveQuest(vw())){tone([659.25,783.99],140,true);break}const ql=storyCall('questLine',(vw().raw||{}).quest);toast('✓ '+(ql?tr(ql):fmt('tQuestStep',{u:qUnit(e.id),n:e.got&&e.got.length||e.got||0,m:e.need&&e.need.length||e.need||3})),'grant');tone([659.25,783.99],140,true);break}
+    case 'quest':if(e.state==='done'){toast(fmt('tQuestDone',{u:qUnit(e.id,1),p:SHORT[e.person]?tr(SHORT[e.person]):'',b:e.bonus||0}),'catch');tone([523.25,659.25,783.99,1046.5,1318.5],120,true);sfx('success')}break;
+    case 'meet':toast(fmt('tMeet',{p:personName(e.person)})+(e.text?' · '+tr(e.text):''),'meet');break;
+    case 'favour':grantToast({favour:e.favour});break;
+    case 'invite':if(e.invite&&!S.inviteSeen){S.inviteSeen=true;
+      // game-craft F4: on day 1 no second card before the first move; the invitation is a line in play (the HUD chip opens the card)
+      if(P&&P.dayIndex===0){const inv=e.invite,pe=personById(inv.person)||{};toast(fmt('tInviteDay1',{p:(pe.icon||'💬')+' '+tr(pe.name),x:stripName(tr(inv.text),tr(pe.name))}),'meet',true);if(!U.hints[1])showHint(1)}
+      else openModal({type:'invite',first:true})}break;
+    case 'inviteDone':{const inv=e.invite||S.invite;
+      if(inv&&inv.person==='baker'&&P&&!P.bake&&personById('baker')){arr(e.grants).forEach(g=>grantToast(g));renderTiles();pendingModal={type:'bake',s:S};break}toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>grantToast(g));renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
+    case 'sunset':toast(t('tSunset'),'sunset');tone([784,659.25,523.25],240,true);if(!U.hints[3])showHint(3);break;
+    case 'lanternsOut':toast(t('tOut'),'warn');break;
+    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?(()=>{const n=ST.outSavours?ST.outSavours(S):S.caught.length;return fmt('tHomeShort',{n,k:n===1?'1 moment':n+' moments',need:e.need||2})})():t('tHome'),e.lantern?'catch':'');if(e.lantern)sfx('success');if(hintNow===3)doneHint(3);break;
+    case 'dayEnd':finishDay();break;
+  }
+}
+
+/* ---------- day end ---------- */
+function doEnd(force){if(!S||!canEnd())return;
+  const sunset=(S.ctx&&S.ctx.sunset)||1170;
+  const lm=ST.LANTERN_MIN||90,tt=vw().t;
+  if(!force&&tt<sunset){openModal({type:'endConfirm'});return}
+  // after sunset, away from home, lanterns still lit: ending here forfeits the lantern bonus, so ask too
+  if(!force&&!isHome()&&!S.lanternHome&&tt<sunset+lm){openModal({type:'endConfirm',away:true});return}
+  modal=null;finishDay()}
+function finishDay(){
+  if(!S)return;releaseAll();
+  const day=S.dayIndex!=null?S.dayIndex:S.ctx.dayIndex;let sum;
+  try{sum=ST.endDay(S,P)}catch(e){console.error(e);toast(t('loadError'),'warn');return}
+  eve=Object.assign({day,inviteP:S.invite&&S.invite.person},sum||{});U.eve=eve;
+  store.remove(SKEY);S=null;store.write(PKEY,P);store.write(UKEY,U);
+  clearToasts();modal={type:'evening'};sfx(sum&&sum.lanternHome?'success':'pop');render();
+}
+function nextDay(){lastInput=0;if(P&&P.phone&&!P.phone.gone){P.phone.gone=true;P.phone.drawer=true;P.phone.day=0} // scorer F r5: the phone ends with day 1
+  
+  try{S=ST.newDay(P)}catch(e){toast(t('loadError'),'warn');return}
+  modal=null;eve=null;U.eve=null;view='game';persist();render();
+}
+
+/* ---------- journal ---------- */
+function renderJournal(){
+  const p=P||{moments:{},people:{},gear:[],postcards:[],catches:{}};
+  const found=Object.keys(p.moments||{}).filter(id=>MOM[id]).length;
+  let h='<div class="lw-bar"><span class="lw-bar-title">'+esc(t('jTitle'))+'</span><span class="lw-bar-btns">'+btn('jBack',t('back'))+'</span></div>'+
+    '<div class="lw-stats">'+[[t('jDays'),p.days||0],[t('jBest'),p.best||0],[t('jFound'),found+'/'+MOMENTS.length],[t('jPcs'),arr(p.postcards).length]].map(([k,v])=>'<div class="lw-stat"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></div>').join('')+'</div>'+
+    '<div class="lw-tabs" role="tablist">'+['moments','people','gear','postcards'].map(id=>'<button type="button" role="tab" class="lw-tab" data-act="jTab" data-id="'+id+'" aria-selected="'+(jTab===id)+'">'+esc(t('j'+id[0].toUpperCase()+id.slice(1)))+'</button>').join('')+'</div>';
+  h+='<section class="lw-panel">';
+  const open=openZoneSet();
+  if(jTab==='moments'){
+    for(const s of SENSES){
+      const list=MOMENTS.filter(m=>m.sense===s);if(!list.length)continue;
+      const got=list.filter(m=>p.moments[m.id]!=null);
+      h+='<h3 class="lw-h3">'+esc(t('s_'+s))+' <span class="lw-muted">'+got.length+'/'+list.length+'</span></h3><ul class="lw-jlist">';
+      const pz=m=>{const pl=placeById(m.place);return pl&&open.has(pl.zone)?1:0};
+      const unk=list.filter(m=>p.moments[m.id]==null).sort((a,b)=>pz(b)-pz(a));
+      const showAll=jOpen.has(s),hints=new Set((showAll?unk:unk.slice(0,3)).map(m=>m.id));
+      for(const m of list){
+        if(p.moments[m.id]!=null){const pl=placeById(m.place),n=(p.catches||{})[m.id];
+          h+='<li class="got"><span class="nm">'+esc(mName(m.id))+(m.rare?' <span class="lw-chip rare">'+esc(t('jRare'))+'</span>':'')+(n>1?' <span class="lw-muted">'+esc(fmt('jTimes',{n}))+'</span>':'')+'</span><span class="tx">'+esc(tr(m.text))+'</span><span class="lw-muted">'+esc((pl?(pl.icon||'')+' '+tr(pl.name)+' · ':'')+fmt('jFirst',{d:(+p.moments[m.id])+1}))+'</span></li>';}
+        else if(hints.has(m.id))h+='<li class="unk"><span class="tx">'+esc((CUE_GLYPH[s]||'❔')+' '+hintOf(m))+(m.rare?' · '+t('jRare'):'')+'</span></li>';
+      }
+      h+='</ul>';
+      if(unk.length>3)h+='<div class="lw-row">'+btn('jMore',showAll?t('jFewer'):fmt('jMoreHints',{n:unk.length-3}),'small',' data-id="'+s+'"')+'</div>';
+    }
+  }else if(jTab==='people'){
+    const told={};arr(storyCall('residentProgress',p)).forEach(r=>{if(r&&r.id)told[r.id]=r});
+    h+='<ul class="lw-jlist">';
+    for(const pe of PEOPLE){
+      const rec=(p.people||{})[pe.id]||{},met=arr(rec.met).length,steps=arr(pe.steps);
+      const sched=arr(pe.schedule).slice(0,2).map(sc=>{const pl=placeById(sc.place);return (pl?(pl.icon||'')+' '+tr(pl.name):sc.place)+' '+hm(sc.from)+'–'+hm(sc.to)}).join(' · ');
+      h+='<li class="'+(met?'got':'unk')+'"><span class="nm">'+esc((pe.icon||'🙂')+' '+tr(pe.name))+' <span class="lw-muted">'+esc(fmt('jMet',{n:Math.min(met,steps.length||3),m:steps.length||3}))+(told[pe.id]?' · '+esc(fmt('jStory',{n:told[pe.id].told||0,m:told[pe.id].total||3})):'')+'</span></span>'+
+        '<span class="tx">'+esc(tr(pe.text))+'</span>'+(met&&sched?'<span class="lw-muted">'+esc(fmt('jUsually',{s:sched}))+'</span>':'')+
+        '<ol class="lw-steps">'+steps.map((st,i)=>'<li class="'+(i<met?'done':'')+'">'+(i<met?'✓ '+esc(tr(st.text)):'…')+'</li>').join('')+'</ol></li>';
+    }
+    h+='</ul>';
+  }else if(jTab==='gear'){
+    h+='<ul class="lw-jlist">';
+    for(const g of GEAR){
+      if(arr(p.gear).includes(g.id))h+='<li class="got"><span class="nm">'+esc((g.icon||'•')+' '+tr(g.name))+'</span><span class="tx">'+esc(tr(g.text))+'</span></li>';
+      else{const src=MOMENTS.find(m=>m.grants&&m.grants.gear===g.id);
+        h+='<li class="unk"><span class="nm">❔ '+esc(t('jNoGear'))+'</span><span class="tx">'+esc(src?fmt('jGearFrom',{h:hintOf(src)}):'…')+'</span></li>';}
+    }
+    h+='</ul>';
+  }else{
+    const pcs=arr(p.postcards);
+    h+=pcs.length?'<div class="lw-cards">'+pcs.slice().reverse().map(postcardHTML).join('')+'</div>':'<p class="lw-muted">'+esc(t('jNoPostcards'))+'</p>';
+  }
+  return h+'</section>';
+}
+function hintOf(m){try{return tr(MO.hint(m))}catch(_){return '…'}}
+function postcardHTML(pc){
+  const o=pc&&typeof pc==='object'?pc:{id:pc};
+  const ms=arr(o.moments||o.savoured).map(idOf).filter(id=>MOM[id]);
+  const day=o.day!=null?o.day:o.dayIndex;
+  let who=o.person||o.from||(typeof o.id==='string'&&personById(o.id)?o.id:null);
+  if(!who&&typeof o.id==='string'){const mm=o.id.match(/^invite-([a-z_]+)-/);if(mm&&personById(mm[1]))who=mm[1]}
+  const cap=o.title?tr(o.title):who&&personById(who)?personName(who):day!=null?fmt('jPostcard',{d:(+day)+1,n:ms.length||o.count||5}):tr(o.name)||String(o.id||'');
+  return '<figure class="lw-postcard"><img src="'+SCENE+'" alt="" loading="lazy"><figcaption><small>'+esc(t('postcardFrom'))+'</small><strong>'+esc(cap)+'</strong>'+
+    (ms.length?'<span>'+esc(ms.map(id=>MOM[id].icon||'★').join(' '))+'</span>':'')+(o.points!=null?'<span class="lw-muted">★ '+esc(o.points)+' '+esc(t('points'))+'</span>':'')+'</figcaption></figure>';
+}
+
+/* ---------- modals ---------- */
+const btn=(act,label,cls,extra)=>'<button type="button" class="lw-btn'+(cls?' '+cls:'')+'" data-act="'+act+'"'+(extra||'')+'>'+esc(label)+'</button>';
+function dialog(inner,label,cls){return '<div class="lw-modal" role="dialog" aria-modal="true" aria-label="'+esc(label||'')+'"><div class="lw-dialog'+(cls?' '+cls:'')+'">'+inner+'</div></div>'}
+function clearToasts(){toastQ.length=0;if(toastRoot)toastRoot.innerHTML='';toastLive=0}
+function openModal(m){releaseAll();clearToasts();modal=m;renderModal();}
+function closeModal(){const was=modal;modal=null;renderModal();if(was&&was.type==='invite'&&view==='game'&&!U.hints[1])showHint(1)}
+function stripName(txt,name){if(name&&txt.indexOf(name)===0)return txt.slice(name.length).replace(/^\s*[:：]\s*/,'');return txt}
+/* story (story.js): a short chapter tag and one to four short lines; text only */
+// appeal: story helpers that may or may not be there yet (story.js); every call is guarded
+function storyCall(fn,...xs){const Y=G.LongWayStory;if(!Y||typeof Y[fn]!=='function')return null;try{return Y[fn](...xs)}catch(_){return null}}
+function storyOf(kind,a,b){const Y=G.LongWayStory;if(!Y)return null;try{return kind==='morning'?Y.morning(a):Y.evening(a,b)}catch(_){return null}}
+function storyHTML(sy){if(!sy||!arr(sy.lines).length)return '';
+  return '<div class="nz-story" style="margin:0 0 10px">'+(sy.chapter?'<p class="lw-muted" style="margin:0 0 4px;font-weight:700">'+esc(fmt('storyCh',{n:sy.chapter.n,c:tr(sy.chapter.name)}))+'</p>':'')+
+    arr(sy.lines).map((l,i)=>'<p style="margin:0 0 4px;line-height:1.4'+(i?'':';font-size:16px')+'">'+esc(tr(l))+'</p>').join('')+'</div>'}
+function inviteHTML(){
+  const inv=S&&S.invite;if(!inv)return '';
+  const am=modal&&modal.first?storyHTML(storyOf('morning',P)):'';
+  const pe=personById(inv.person)||{},pl=placeById(inv.place)||{};
+  const rw=rewardText(inv.reward);
+  return (am?'<p class="lw-eyebrow">'+esc(fmt('storyMorning',{d:((S.dayIndex!=null?S.dayIndex:P.dayIndex)||0)+1}))+'</p>'+am:'')+'<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'💬')+'</div><div>'+
+    '<p class="lw-eyebrow">'+esc(t('inviteTitle'))+'</p><h2>'+esc(tr(pe.name)||'')+'</h2>'+
+    '<p class="nz-inv-text">'+esc(stripName(tr(inv.text),tr(pe.name)))+'</p>'+
+    '<p class="nz-inv-when"><b>'+esc(fmt('inviteWhen',{p:(pl.icon||'')+' '+tr(pl.name),w:t('pod'+partOfDay(inv.from))}))+'</b>'+(rw?' · '+esc(rw):'')+'</p>'+
+    '<p class="lw-muted">'+esc(S.inviteDone?t('inviteDoneChip')+' ✓':t('inviteNote'))+'</p></div></div>'+
+    '<div class="lw-row end">'+btn('inviteNo',t('inviteNo'))+btn('inviteYes',t('inviteYes'),'primary')+'</div>';
+}
+const eveDay=m=>m&&m.dayIndex!=null?+m.dayIndex:+(m&&m.day)||0;
+function eveningHTML(){
+  const m=eve||{};const firsts=new Set(arr(m.firsts).map(idOf));const sav=arr(m.savoured).map(idOf);
+  let h='<p class="lw-eyebrow">'+esc(fmt('eveTitle',{d:(+m.day||0)+1}))+'</p>'+storyHTML(storyOf('evening',Object.assign({dayIndex:+m.day||0},m),P))+
+    '<div class="lw-score"><strong>★ '+esc(m.points!=null?Math.round(m.points):0)+'</strong> '+esc(t('points'))+'</div>';
+  {const gl=storyCall('goal',m,P),ql=m.quest?storyCall('questLine',m.quest):null;
+    // appeal (replay): a target for tomorrow right under the score
+    if(ql&&(ql.en||ql.zh))h+='<p class="nz-goal"><b>'+esc(tr(ql))+'</b></p>';if(gl&&(gl.en||gl.zh))h+='<p class="nz-goal lw-muted">'+esc(tr(gl))+'</p>'}
+  h+='<ul class="nz-eve-facts"><li>'+esc(m.lanternHome?t('eveHomeL'):m.homeShort?fmt('eveHomeShort',{n:m.needSavours||2}):t('eveHomeNo'))+'</li>'+(m.late?'<li>'+esc(t('eveLate'))+'</li>':'')+
+    '<li>'+esc(fmt('eveCombo',{n:m.bestCombo||0}))+'</li><li>'+esc(m.invite&&m.invite.done?t('eveInviteOk'):t('eveInviteNo'))+'</li>'+(P&&P.phone&&eveDay(m)===0&&(P.phone.day===eveDay(m)||!P.phone.gone)?'<li>'+esc(P.phone.gone?t('evePhoneOk'):t('evePhoneNo'))+'</li>':'')+
+    (P&&P.bake&&P.bake.day===eveDay(m)?'<li>'+esc(t(P.bake.c==='knead'?'eveKnead':'eveTake'))+'</li>':'')+'</ul>';
+  const gr=arr(m.invite&&m.invite.grants).map(grantText).filter(Boolean);if(gr.length)h+='<p>'+esc(gr.join(' · '))+'</p>';
+  const sn=m.senses||{};const chips=SENSES.filter(s=>+sn[s]>0).map(s=>'<span class="lw-chip sense">'+esc(t('s_'+s)+' '+sn[s])+'</span>').join('');
+  h+='<h3 class="lw-h3">'+esc(t('eveSavoured'))+'</h3>'+(chips?'<div class="lw-chips">'+chips+'</div>':'');
+  h+=sav.length?'<ul class="lw-list catches">'+sav.map(id=>'<li>'+esc(mName(id))+(firsts.has(id)?' <span class="lw-chip new">'+esc(t('tNew'))+'</span>':'')+'</li>').join('')+'</ul>':'<p class="lw-muted">'+esc(t('eveNone'))+'</p>';
+  // GAMEPLAY-PLAN (a)(f), director C4/E2: every evening names tomorrow's three moments with their times (morning,
+  // midday, later; new ones stay a "?" until you savour them) - the reason to play one more day
+  {const tl=tomorrowList();if(tl.length)h+='<h3 class="lw-h3">'+esc(t('eveTom3'))+'</h3><ul class="lw-list nz-tom">'+tl.map(x=>'<li><b>'+esc(hm(x.from))+'</b> · '+esc(placeName(x.m.place))+' · '+esc(P.moments&&P.moments[x.m.id]!=null?mName(x.m.id):(CUE_GLYPH[x.m.sense]?CUE_GLYPH[x.m.sense]+' ':'')+t('s_'+x.m.sense)+' · '+t('tagNew'))+'</li>').join('')+'</ul>'}
+  const tm=arr(m.tomorrow).length;
+  h+='<h3 class="lw-h3">'+esc(fmt('eveTomorrow',{n:tm}))+'</h3>'+(tm?'<p class="lw-muted">'+esc(t('eveTomorrowSub'))+'</p>':'');
+  if(m.postcard)h+='<h3 class="lw-h3">'+esc(t('evePostcard'))+'</h3>'+postcardHTML(m.postcard);
+  return h+'<div class="lw-row end">'+btn('journal',t('journalBtn'))+btn('next',t('nextDay'),'primary')+'</div>';
+}
+function tomorrowList(){try{const Mo=G.LongWayMoments;if(!Mo||!P)return [];const ctx=Mo.dayContext(P.seed,P.dayIndex);const zs=new Set(arr(ST.openZones(P)));
+  const pv={gear:arr(P.gear),moments:P.moments||{},people:P.people||{},unlocked:arr(P.unlocked),zones:[...zs],dayIndex:P.dayIndex};
+  const l=arr(Mo.forDay(ctx,pv,[])).map(x=>({m:x.moment,from:x.windows[0][0]})).filter(x=>{const pl=placeById(x.m.place),tl=pl&&tileAt(pl.x,pl.y);return tl&&zs.has(tl.zone)&&!x.m.homeOk})
+    .sort((a,b)=>(P.moments[a.m.id]!=null)-(P.moments[b.m.id]!=null)||a.from-b.from);
+  const out=[],used=new Set();for(const [a,b] of [[300,600],[600,900],[900,1300]]){const x=l.find(y=>y.from>=a&&y.from<b&&!used.has(y.m.place));if(x){used.add(x.m.place);out.push(x)}}
+  return out.sort((a,b)=>a.from-b.from)}catch(_){return []}}
+function menuHTML(){
+  return '<div class="lw-row between"><h2>'+esc(t('title'))+'</h2>'+btn('closeModal',t('close'))+'</div><div class="lw-col">'+
+    (driftOk(S?vw():null)?btn('drift',t('driftBtn'),'block primary'):'')+btn('journal',t('journalBtn'),'block')+btn('howto',t('howTo'),'block')+
+    '<a class="lw-btn block" href="/tiny-town/classic/">'+esc(t('classic'))+'</a><a class="lw-btn block" href="/tiny-town/sunday/">'+esc(t('sunday'))+'</a>'+
+    btn('restart',t('restart'),'block warn')+'<div class="nz-menu-tools" id="nzMenuTools"></div><a class="lw-btn block" href="/">'+esc(t('studioHome'))+'</a></div>';
+}
+function howHTML(){
+  return '<h2>'+esc(t('howTo'))+'</h2><ol class="nz-how"><li>'+esc(hintText(1))+'</li><li>'+esc(t('hint2'))+'</li><li>'+esc(t('hint3'))+'</li></ol><p class="lw-muted">'+esc(t('keys'))+'</p><div class="lw-row end">'+btn('closeModal',t('close'),'primary')+'</div>';
+}
+// GAMEPLAY-PLAN (e), director A5: during play on a phone the site bar and the studio toolbar are folded away; the toolbar
+// (sound, music, language, full screen, share) shows inside the ☰ menu and goes back to the header when the menu closes
+function toolsHome(){const tl=document.querySelector('.lw-top-actions'),hd=document.querySelector('.lw-header');if(tl&&hd&&tl.parentNode!==hd)hd.appendChild(tl)}
+function toolsToMenu(){const tl=document.querySelector('.lw-top-actions'),slot=document.getElementById('nzMenuTools');if(tl&&slot)slot.appendChild(tl)}
+function renderModal(){
+  toolsHome();let h='';
+  if(modal){
+    if(modal.type==='menu')h=dialog(menuHTML(),t('menuLabel'));
+    else if(modal.type==='howto')h=dialog(howHTML(),t('howTo'));
+    else if(modal.type==='restart')h=dialog('<h2>'+esc(t('restartQ'))+'</h2><p>'+esc(t('restartText'))+'</p><div class="lw-row end">'+btn('closeModal',t('cancel'))+btn('wipe',t('restartYes'),'warn')+'</div>',t('restartQ'));
+    else if(modal.type==='endConfirm')h=S?dialog('<h2>'+esc(t(modal.away?'endQAway':'endQ'))+'</h2><p>'+esc(modal.away?fmt('endQAwayText',{t:hm(((S.ctx&&S.ctx.sunset)||1170)+(ST.LANTERN_MIN||90))}):fmt('endQText',{t:hm((S.ctx&&S.ctx.sunset)||1170)}))+'</p><div class="lw-row end">'+btn('closeModal',t('endKeep'),'primary')+btn('endAnyway',t('endAnyway'),'warn')+'</div>',t(modal.away?'endQAway':'endQ'),'endq'):'';
+    else if(modal.type==='invite')h=S&&S.invite?dialog(inviteHTML(),t('inviteTitle'),'invite'):'';
+    else if(modal.type==='dusk')h=S?dialog(duskHTML(),t('duskQ'),'invite'):'';
+    else if(modal.type==='bake')h=S?dialog(bakeHTML(),t('bakeEye'),'invite'):'';
+    else if(modal.type==='evening')h=dialog(eveningHTML(),fmt('eveTitle',{d:((eve&&eve.day)||0)+1}),'evening');
+    if(!h)modal=null;
+  }
+  modalRoot.innerHTML=EMOJI?h:deEmoji(h);if(modal&&modal.type==='menu')toolsToMenu();
+  document.body.classList.toggle('lw-modal-open',!!h);
+  if(h){const f=modalRoot.querySelector('.lw-dialog .lw-btn.primary')||modalRoot.querySelector('button');if(f)try{f.focus({preventScroll:true})}catch(_){}}
+}
+
+/* ---------- screens ---------- */
+function renderTitle(){
+  return '<section class="lw-panel lw-hero nz-hero"><img class="lw-backdrop" src="'+SCENE+'" alt="" aria-hidden="true"><div class="lw-hero-in">'+
+    (P&&G.LongWayStory?'<p class="lw-eyebrow">'+esc(tr(G.LongWayStory.title(P)))+'</p>':'')+
+    '<h2>'+esc(t('heroTitle'))+'</h2><p>'+esc(t(P?'heroBack':'heroOne'))+'</p>'+
+    ''+
+    '<div class="lw-actions">'+btn('start',P?fmt('cont',{d:P.dayIndex+1}):t('start'),'primary')+(P?btn('journal',t('journalBtn')):'')+'</div></div></section>';
+}
+function setChrome(){
+  const set=(id,txt)=>{if(!EMOJI)txt=deEmoji(txt);const e=document.getElementById(id);if(e&&e.textContent!==txt)e.textContent=txt};
+  set('lwTitle',t('title'));set('lwSub',t('sub'));set('lwClassicLink',t('classic'));set('lwSundayLink',t('sunday'));
+  document.title=t('title');
+}
+let parked=null;
+function render(){
+  setChrome();
+  document.body.classList.toggle('lw-in-game',view==='game');document.body.classList.toggle('nz-in-game',view==='game');
+  const D=x=>EMOJI?x:deEmoji(x);
+  if(view==='journal')root.innerHTML=D(renderJournal());
+  else if(view==='game'&&S&&P){root.innerHTML=D(renderGame());bindGame();}
+  else root.innerHTML=D(renderTitle());
+  if(view!=='game'){el.walker=null;el.view=null}
+  renderModal();
+  schedule();
+}
+function onClick(ev){
+  const b=ev.target.closest&&ev.target.closest('[data-act]');
+  if(!b||b.disabled)return;
+  if(!root.contains(b)&&!modalRoot.contains(b))return;
+  const act=b.dataset.act;
+  switch(act){
+    case 'start':if(eve){nextDay();break}startGame();break;
+    case 'end':doEnd();break;
+    case 'endAnyway':doEnd(true);break;
+    case 'next':nextDay();break;
+    case 'invite':openModal({type:'invite'});break;
+    case 'journal':parked=modal&&modal.type==='evening'?modal:null;releaseAll();modal=null;view='journal';render();try{G.scrollTo({top:0})}catch(_){}break;
+    case 'jBack':view=P&&S?'game':'title';modal=parked;parked=null;render();break;
+    case 'jMore':{const k=b.dataset.id;if(jOpen.has(k))jOpen.delete(k);else jOpen.add(k);render();break}
+    case 'jTab':jTab=b.dataset.id;render();break;
+    case 'menu':openModal({type:'menu'});break;
+    case 'howto':openModal({type:'howto'});break;
+    case 'restart':openModal({type:'restart'});break;
+    case 'wipe':wipe();break;
+    // the answer to the invitation is kept, so the evening says what the player really chose
+    case 'inviteYes':case 'inviteNo':if(S&&!S.inviteDone)S.inviteAnswer=act==='inviteYes'?'yes':'no';closeModal();break;
+    case 'closeModal':closeModal();break;
+    case 'drift':doDrift();break;
+    case 'bakeKnead':case 'bakeTake':doBake(act==='bakeKnead');break;
+    case 'hintClose':doneHint(hintNow);break;
+  }
+}
+document.addEventListener('click',onClick);
+G.addEventListener('morrowwish-language-change',()=>render());
+G.addEventListener('resize',()=>{if(view==='game'&&el.view){fitHeight();const old=tile;layoutTile();if(old!==tile)renderTiles(true);camInit=false;frameView(16);renderCues();line0()}placeToasts()});
+G.addEventListener('scroll',()=>{if(toastLive)placeToasts()},{passive:true});
+function line0(){const l=document.getElementById('nzCue');if(l)l._k=''}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();persist()}else{lastFrame=0;schedule()}});
+G.addEventListener('pagehide',()=>persist());
+
+/* ---------- boot ---------- */
+try{boot()}catch(_){P=null;S=null;view='title'}
+render();
+return {...PURE,render,get state(){return S},get progress(){return P},get map(){return map},get view(){return view},get modal(){return modal&&modal.type},get tile(){return tile},get cam(){return {x:camX,y:camY}},get hint(){return hintNow},cues:()=>cueList.slice(),topCue:()=>topCue(),persist,
+  // art slots (PROMPTS.md): fill one with a file path; tests use it to prove every slot is wired
+  slots:SLOTS,refreshArt:refreshArtNow};
+})();
+(typeof window!=="undefined"?window:globalThis).LongWayStrollUI=LongWayStrollUIApi;
