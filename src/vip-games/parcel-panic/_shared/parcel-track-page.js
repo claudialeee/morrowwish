@@ -97,7 +97,7 @@ const T={
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
   listBest:(a,b)=>a?"最高 "+a+" / "+b:"目标 "+b,overtime:"加班",startOT:"开始加班",otDone:"加班结束",
   otDelivered:n=>"送达 "+n+" 件",otNext:(n,k)=>"再送 "+n+" 件拿第 "+k+" 颗星",otList:a=>a?"最高 "+a:"送达 30 · 60 · 100 件得星",otMeta:"送达 30 · 60 · 100 件各得一星",
-  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",need2:n=>n?"第二颗星：这一天最多退货 "+n+" 件":"第二颗星：这一天不能有退货",need3:"第三颗星：一件也不送错",need3late:"第三颗星：加急件全部准时",perfect:"完美的一天！",medal:"冲刺奖章！",medalNeed:n=>"冲刺奖章：再得 "+n+" 分 · 早点按「点这里提前放」",failHow:(a,b,r,m)=>"送达 "+a+"/"+b+" 件 · 退货 "+r+"/"+m+" 件",tipWrong:"先看下一件的颜色，到道岔前拨好。",tipLate:"加急件先送，它的倒计时等不了。",preview:(n,name)=>"下一天：第 "+n+" 天 · "+name,short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
+  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",need2:n=>n?"第二颗星：这一天最多退货 "+n+" 件":"第二颗星：这一天不能有退货",need3:"第三颗星：一件也不送错",need3late:"第三颗星：加急件全部准时",perfect:"完美的一天！",medal:"冲刺奖章！",medalNeed:n=>"冲刺奖章：再得 "+n+" 分 · 早点按「提前放」",failHow:(a,b,r,m)=>"送达 "+a+"/"+b+" 件 · 退货 "+r+"/"+m+" 件",tipWrong:"先看下一件的颜色，到道岔前拨好。",tipLate:"加急件先送，它的倒计时等不了。",preview:(n,name)=>"下一天：第 "+n+" 天 · "+name,short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
 };
 const L=lang=>T[zh(lang)?"zh":"en"];
 const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
@@ -157,6 +157,26 @@ TRACK.metaText=lang=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),z=zh(la
  if(m&&m.endless)return L(lang).otMeta;
  if(!m||!m.target)return z?"道岔调度":"SWITCH YARD";const sc=Math.floor(+r.score||0);
  return r.done&&sc>=m.target?(z?"达成目标 "+m.target+" 分":"TARGET "+m.target+" BEATEN"):(z?"奖章目标 "+m.target+" 分":"MEDAL TARGET "+m.target);};
+// ---- The next yard, drawn small on the result card (GAMEPLAY-PLAN f) ----
+// Placeholder art: belts, switches, trucks and the new piece as plain shapes in the board palette (PROMPTS.md, slot P9).
+// The new piece (map.teach.kind) pulses; with reduced motion it is a still ring.
+TRACK.nextYard=()=>{const r=window.mwTrackResult,m=r&&mapById(r.mapId),i=maps().indexOf(m),nm=maps()[i+1];
+ return r&&r.done&&m&&!m.daily&&!m.endless&&nm&&nm.teach&&store.unlocked(i+1)?nm:null;};
+TRACK.drawYard=(cv,m,lang)=>{const N=m.nodes,[C,R]=m.grid,dpr=Math.min(2,window.devicePixelRatio||1),W=240,cell=Math.min(W/C,200/R),H=Math.round(cell*R),c=cv.getContext("2d");
+ cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);for(const [k,v] of [["width",W+"px"],["height",H+"px"],["aspect-ratio","auto"],["max-height",H+"px"]])cv.style.setProperty(k,v,"important");
+ const X=n=>(n.x+.5)*cell+(W-cell*C)/2,Y=n=>(n.y+.5)*cell,COL=["#47ddfc","#ffcb68","#fd79a8"],kind=m.teach.kind,hot=k=>N[k].type===kind,
+  still=matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+ const paint=t=>{c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);c.fillStyle="#342b56";c.beginPath();c.roundRect?c.roundRect(0,0,W,H,12):c.rect(0,0,W,H);c.fill();
+  c.lineCap="round";for(const [a,b] of m.edges){c.strokeStyle="#9a7895";c.lineWidth=cell*.5;c.beginPath();c.moveTo(X(N[a]),Y(N[a]));c.lineTo(X(N[b]),Y(N[b]));c.stroke();
+   c.strokeStyle="#342945";c.lineWidth=cell*.34;c.stroke();}
+  for(const [k,n] of Object.entries(N)){const x=X(n),y=Y(n),sz=cell*.36;
+   if(n.type==="truck"){c.fillStyle=COL[n.colour]||"#ddcee9";c.fillRect(x-sz*1.3,y-sz,sz*2.6,sz*2);}
+   else if(n.type==="switch"){c.fillStyle="#f6eeff";c.beginPath();c.arc(x,y,sz*.8,0,7);c.fill();}
+   else if(n.type==="siding"){c.strokeStyle="#ddcee9";c.lineWidth=2;c.setLineDash([3,3]);c.strokeRect(x-sz*1.2,y-sz,sz*2.4,sz*2);c.setLineDash([]);}
+   else if(n.type==="scan"){c.fillStyle="#ffcb68";c.font="800 "+Math.round(sz*1.6)+"px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("?",x,y);}
+   else if(n.type==="spawn"){c.fillStyle="#ddcee9";c.beginPath();c.moveTo(x-sz,y-sz*.6);c.lineTo(x+sz,y-sz*.6);c.lineTo(x,y+sz*.8);c.fill();}
+   if(hot(k)){const p=still?1:.55+.45*Math.sin(t/260);c.strokeStyle="rgba(255,203,104,"+p.toFixed(2)+")";c.lineWidth=3;c.beginPath();c.arc(x,y,cell*(.62+(still?0:.08*Math.sin(t/260))),0,7);c.stroke();}}};
+ paint(0);if(still)return;const loop=t=>{if(!cv.isConnected)return;paint(t);requestAnimationFrame(loop);};requestAnimationFrame(loop);};
 // ---- Result card text ----
 TRACK.resultText=lang=>{
  const r=window.mwTrackResult;if(!r)return null;const t=L(lang),m=mapById(r.mapId),i=Math.max(0,maps().indexOf(m)),last=store.last&&store.last.mapId===r.mapId?store.last:null;
@@ -171,7 +191,7 @@ TRACK.resultText=lang=>{
   if(stars===3)parts.push(t.perfect);else if(stars===2)parts.push((r.expressLate>0&&!(r.wrong>0))?t.need3late:t.need3);
   if(stars===1&&m.allow2!=null&&(r.returns||0)>m.allow2)parts.push(t.need2(m.allow2));
   parts.push(sc>=m.target?t.medal:t.medalNeed(m.target-sc));
-  const nm=maps()[i+1];if(!m.daily&&nm)parts.push(t.preview(i+2,mapName(nm,lang))+(nm.teach?(zh(lang)?" · 新内容：":" · New: ")+nm.teach[zh(lang)?"zh":"en"]:""));}
+  const nm=maps()[i+1];if(!m.daily&&nm)parts.push(t.preview(i+2,mapName(nm,lang)));} // its new piece is the picture under the card text (TRACK.nextYard)
  // A failed day (day 3 on): how close it came, and one tip of at most 12 words.
  if(!r.done&&!ot){parts.length=0;parts.push(t.failHow(r.delivered||0,r.total||0,r.returns||0,5),(r.expressLate||0)*2>(r.returns||0)?t.tipLate:t.tipWrong);}
  // Overtime: the best score to beat, and how far the next star was.

@@ -95,7 +95,7 @@ function requirement(b){
  case 'maxCombo':return tr('单局连续喂食 '+b.goal+' 次','Feed '+b.goal+' fish in a row');
  case 'grade':return tr('单局达到 '+(['','B','A','S'][b.goal])+' 评级','Earn grade '+(['','B','A','S'][b.goal])+' in one run');
  // Switch-track mode (the default VIP game) has days on a route map, not five shifts; classic keeps its own wording.
- case 'shiftReached':return trackMode()?tr('打通第 '+b.goal+' 天的线路','Reach day '+b.goal+' on the route maps'):tr('单局撑到第 '+b.goal+' 班','Reach shift '+b.goal+' in one run');
+ case 'shiftReached':return trackMode()?tr('玩到第 '+b.goal+' 天','Reach day '+b.goal+' on the route maps'):tr('单局撑到第 '+b.goal+' 班','Reach shift '+b.goal+' in one run');
  case 'dayDone':return trackMode()?tr('跑完一天的线路图，不超过 4 件退货','Finish a day\'s route map with 4 returns or fewer'):tr('完成全部五个班次','Finish all five shifts');
  case 'stars':return tr('拿到 '+b.goal+' 星评价','Earn '+b.goal+' stars for a day');
  case 'perfects':return tr('单局 '+b.goal+' 次完美分拣','Sort '+b.goal+' PERFECTs in one run');

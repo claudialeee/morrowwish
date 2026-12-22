@@ -18,7 +18,7 @@ TRACK.MAPS=[
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:3.2,first:2.4,intro:6,colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
+  parcels:{count:26,gap:3.2,first:2.4,intro:6,ramp:[[0,4.6],[6,4],[12,3.2]],colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
 
  {id:"m3",target:1200,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},

@@ -70,6 +70,11 @@ function paintResult(){
   ?lastSeconds+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):trackOn?TRACK.metaText("zh"):"今日班表")
   :lastSeconds+"s  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):trackOn?TRACK.metaText("en"):"TODAY'S ROSTER");
  if(r){document.getElementById("overlay-kicker").textContent=r.kicker;overTitle.textContent=r.title;overDesc.textContent=r.desc;}
+ // The next yard, drawn small under the card text, its new piece pulsing (the reason to play the next day).
+ document.getElementById("pp-next-yard")?.remove();const ny=trackOn&&TRACK.nextYard?.();
+ if(ny&&TRACK.drawYard){const fig=document.createElement("figure"),cv2=document.createElement("canvas"),cap=document.createElement("figcaption");fig.id="pp-next-yard";fig.className="pp-next-yard";
+  cv2.setAttribute("role","img");const nz=zh?"zh":"en";cap.textContent=(zh?"下一天的新内容：":"New next: ")+ny.teach[nz];cv2.setAttribute("aria-label",cap.textContent);
+  fig.append(cv2,cap);overDesc.after(fig);try{TRACK.drawYard(cv2,ny,nz);}catch(e){fig.remove();}}
 }
 window.finish=function(w,msg,nextLevel){if(!running)return;window.__MWMiniActive=false;const seconds=Math.round((performance.now()-runAt)/1000);event("run_end",{duration:seconds,score:Math.floor(score),won:w?1:0,retries:attempts-1,delivered:id==="parcel-panic"?(window.mwMiniDelivered||0):0,...(window.mwMiniStats||{})});if(seconds>=60)event("over_60s");const k="lab-summary-"+id,prev=JSON.parse(localStorage.getItem(k)||"{}");prev.runs=(prev.runs||0)+1;prev.seconds=(prev.seconds||0)+seconds;prev.retries=(prev.retries||0)+(attempts>1?1:0);localStorage.setItem(k,JSON.stringify(prev));best();previousFinish(w,msg,nextLevel);extras.hidden=false;refreshShare();overPanel.classList.add("lab-completed");goBtn.style.display="none";lastSeconds=seconds;lastWin=w;overAt=performance.now();
  // A tap meant for a dock as the run ends must not land on a result-card button: see the click guard below (no
@@ -166,9 +171,10 @@ mode=G[id]();mode.init(1);document.getElementById("best").textContent=localStora
  // No countdown, falling parcels or hazards are advanced until START is clicked.
 // Ready-card extras: the map list (switch-track) and the button that switches between switch-track and classic.
 let mapBox=null,modeBox=null,modeBtn=null;
-if(trackOn){mapBox=document.createElement("div");mapBox.className="pp-track-maps";mapBox.id="pp-track-maps";overDesc.after(mapBox);}
+// START sits right under the one-line intro and the day list below it, so START DAY 1 is above the fold at 390x844.
+if(trackOn){mapBox=document.createElement("div");mapBox.className="pp-track-maps";mapBox.id="pp-track-maps";goBtn.after(mapBox);}
 if(hasTrack){modeBox=document.createElement("div");modeBtn=document.createElement("button");modeBtn.type="button";modeBtn.className="lab-secondary pp-track-mode";modeBtn.id="pp-track-mode";
- modeBox.append(modeBtn);goBtn.after(modeBox);modeBtn.onclick=()=>TRACK.setClassic(trackOn);}
+ modeBox.append(modeBtn);(mapBox||goBtn).after(modeBox);modeBtn.onclick=()=>TRACK.setClassic(trackOn);}
 // The ? card explains the mode being played.
 // The "?" card during a day: a visible close button (tap), Esc and a tap outside the card all resume the same day,
 // exactly as RESUME does (running back on, nothing reset). Without it the card could only be left by restarting.
@@ -200,7 +206,7 @@ function showTrackReady(){
  running=false;window.__MWMiniActive=false;over.hidden=false;overPanel.classList.remove("lab-completed");
  document.getElementById("overlay-kicker").textContent=r.kicker;
  overTitle.textContent=lang==="zh"?zhNames[id]:names[id];
- overDesc.textContent=r.short||r.desc;
+ overDesc.textContent=r.short||r.desc;document.getElementById("pp-next-yard")?.remove();
  TRACK.renderMapList(mapBox,lang,i=>{TRACK.selected=i;window.start();});mapBox.hidden=false;
  goBtn.textContent=r.start;goBtn.style.display="";goBtn.onclick=()=>window.start();
  modeBtn.textContent=r.classic;modeBox.hidden=false;
