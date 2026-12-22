@@ -2014,6 +2014,14 @@ class CaptureBattle {
     });
   }
 
+  rangeCue(f){
+    const e=this.nearestEnemy?.(f.x,f.y);if(!e?.alive)return false;const reach=this.basicAttackRange(f,e),d=Math.hypot(e.x-f.x,e.y-f.y);
+    if(d<=reach)return false;const now=performance.now()/1000;if(now-(this._rangeCueAt||-9)<1.5)return true;this._rangeCueAt=now;this._rangeCues=(this._rangeCues||0)+1;
+    this.vfx?.ring?.(f.x,f.y,{r0:reach,vr:0,life:.9,color:'#ffd36b',width:3});
+    this.vfx?.text?.(f.x,f.y-58,window.MorrowwishI18n?.get?.()!=='zh'?'Too far: move closer':'太远了：靠近一点再打','#fff1b8',18);
+    return true;
+  }
+
   // actions accept an optional fighter + aim so ALLIES can use them too.
   fireBasic(f, aim) {
     f = f || this.me(); if (f.cd.basic > 0) return;
@@ -2021,6 +2029,9 @@ class CaptureBattle {
     if (aim == null) aim = (f === this.me()) ? this.aim : f._aim || 0;
     if (f === this.me() && this._obs) this._obs.fires++;    // aggression signal
     if (f === this.me() && !this._coachNeedRelease) this._coachAttacked = (this._coachAttacked || 0) + 1;   // coach: step 2 (starbell-8 item 4: not from the hold that finished step 1)
+    // starbell-9 range cue (scorer F on 8c: out of range a basic did -1, 0.7% of the bar, and nothing said to move closer):
+    // a basic fired from beyond reach shows the reach ring around the cat and a one-line "too far" hint, at most once per 1.5 s.
+    if (f === this.me()) this.rangeCue(f);
     // CHOSEN BASIC SKILL: if the player slotted a low-power attack as their basic
     // (incl. 烈焰猫爪), fire THAT as the left-click attack instead of the toy toss.
     // It keeps a short, basic-like cadence (floored CD) and still marks itself isBasic

@@ -50,4 +50,7 @@ await check('line 0: the garden warning is one line, opens only after the bell c
  assert.match(nwl,/const intro=document\.getElementById\("cb-player-first-intro"\),busy=/);
  assert.match(nwl,/function fightFirstGo\(\)\{const g=window\.__game;closeBellCard\(\);/);
  assert.match(wr,/fightFirst\?\.\(\)\)\{window\.CatBondTitlePrologue\?\.dispose\?\.\(\);document\.getElementById\("cb-player-first-intro"\)\?\.remove\(\);/);});
+await check('starbell-9 range cue: a basic fired from beyond reach shows the reach ring and a "too far" line',()=>{
+ assert.match(bj,/if \(f === this\.me\(\)\) this\.rangeCue\(f\);/);
+ assert.match(bj,/rangeCue\(f\)\{[\s\S]*?if\(d<=reach\)return false;[\s\S]*?vfx\?\.ring\?\.\(f\.x,f\.y,\{r0:reach[\s\S]*?'Too far: move closer':'太远了：靠近一点再打'/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');
