@@ -359,9 +359,9 @@ function resultRows(){
  const lvR=levels()[r.index]||{},gdR=!lvR.daily&&(Array.isArray(lvR.guide)||lvR.safe===true),easy=lvR.easy===true&&!gdR,
   cnt=" ("+r.starsGot+"/"+r.starsTotal+L(" ★ PICKED UP"," 颗 ★ 已拾取")+")";
  // The pickup count sits on the star row it earns: star 1 (collect all) on normal levels, star 2 on guided levels.
- out.push((r.got[0]?"★ ":"☆ ")+g[0]+(easy||gdR?"":cnt));
- out.push((r.got[1]?"★ ":"☆ ")+g[1]+(gdR?cnt:"")+(!gdR&&r.shieldTouched&&!r.got[1]?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
- out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
+ out.push((r.got[0]?"✓ ":"✗ ")+g[0]+(easy||gdR?"":cnt));
+ out.push((r.got[1]?"✓ ":"✗ ")+g[1]+(gdR?cnt:"")+(!gdR&&r.shieldTouched&&!r.got[1]?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
+ out.push((r.got[2]?"✓ ":"✗ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
  // The pickup count: on the "collect all" star row where pickups earn that star; on easy levels (any clear earns all
  // three) a line of its own that says the pickups are a bonus, so "5/7" never reads as the level's three stars.
  if(easy&&r.starsTotal>0)out.push(L("★ PICKED UP ","已拾取 ★ ")+r.starsGot+"/"+r.starsTotal+L(" · A BONUS, NOT THE LEVEL ★★★"," · 加分，不算关卡星"));

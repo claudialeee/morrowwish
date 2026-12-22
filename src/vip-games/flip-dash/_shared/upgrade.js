@@ -485,7 +485,7 @@ let arcT=null;
 // L01 (the guide level): ownN/ownX count the player's own taps and where the last one was (the NOW cue needs one at
 // the path's first tap point); nowN/nowX: the NOW cue at the path's second tap point (when to tap again). Zero taps
 // still clears L01 at 1 star (playbook B2, director ruling 15:42Z; the levels check keeps it).
-let ownN=0,ownX=-1,nowN=0,nowX=-1;  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
+let ownN=0,ownX=-1,nowN=0,nowX=-1,l2=null,l2st=[];  // l2: where the TAP AGAIN label was last drawn [x,y,half width]; l2st: open stars on screen then  // ownX: where the last own tap was (the NOW cue needs it at the first tap point)
 const arcStart=(S0,tx)=>{const want=[];for(let i=0;i<W.stars.length;i++){const o=W.stars[i];if(o.x>=tx&&o.x<=tx+400&&!S0.sg[i])want.push(i);}
  return want.length?{A:clone(S0),pre:[],k1:0,want,end:W.stars[want[want.length-1]].x+60,x0:PX+S0.dist}:null;};
 // The second tap must come mid-air (the runner off both walls), so the hint teaches the double tap, not a wall ride.
@@ -522,7 +522,7 @@ function ghostFor(){const g=W.lv.daily?null:ghostStore(false),v=g&&W.lv.id?g[W.l
 function skin(){const s=hub()?.skin?.(),id=s&&s.id||s;
  return FDGRAVITY_SKINS.find(k=>k.id===id)||s&&FDGRAVITY_SKINS.find(k=>k.body===s.body&&k.eye===s.eye)||FDGRAVITY_SKINS[0];}
 const nameOf=()=>W?L(W.lv.name?.en||W.lv.id||"LEVEL",W.lv.name?.cn||W.lv.name?.en||W.lv.id||"关卡"):"";
-const stars3=a=>a.map(v=>v?"★":"☆").join("");
+const stars3=a=>{const n=a.filter(Boolean).length;return "★".repeat(n)+"☆".repeat(a.length-n);};  // fill from the left (2 = ★★☆)
 // One rounded level time for every surface (canvas HUD, status line, result card, level-end, the card's meta line):
 // tenths, rounded up, so a time shown within the limit is always one that earned the time star, and over it never is.
 const tText=t=>(Math.ceil(t*10-1e-6)/10).toFixed(1);
@@ -588,7 +588,7 @@ window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){re
    if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
    else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
   return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
-   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,ghost:GH&&!GH.cleared&&!GH.dead?{x:PX+GH.dist,y:GH.y}:null,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,again:nowN,plan:arcT&&arcT[1]?[Math.round(arcT[0][0]),Math.round(arcT[1][0])]:null,
+   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,ghost:GH&&!GH.cleared&&!GH.dead?{x:PX+GH.dist,y:GH.y}:null,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,again:nowN,l2,l2st,plan:arcT&&arcT[1]?[Math.round(arcT[0][0]),Math.round(arcT[1][0])]:null,
    ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,fromCheckpoint:!!S.cp,clearance:S.clr<FAR?S.clr:null,objectsView:view};},
  skins:FDGRAVITY_SKINS,levels,demo:DEMO,
  // Boss checkpoint: hasCheckpoint() says whether the level last played holds one; resumeCheckpoint() makes the next
@@ -718,8 +718,11 @@ draw(){
  // Path hint (see arcStart): the public rail dash, drawn twice over so it reads on the board, along the planned path.
  // The path's two tap points, labelled like any lane label (cleared before the runner reaches them).
  if(arcD&&arcT)for(let k=0;k<2;k++){const q=arcT[k];if(!q)continue;const lab=k?L("TAP AGAIN","到中间再点"):L("TAP","点一下"),[bx,by]=at(q[0],q[1]);
-  const hw=textW(lab,16)/2,hx=P?Math.min(Math.max(bx,121+hw),431-hw):bx;  // upright: keep the label off the cyan rails
   const hl=k===1&&Array.isArray(W.lv.guide);  // L01: the second tap is the highlighted target (pink, larger)
+  const hw=textW(lab,hl?24:16)/2;let hx=P?Math.min(Math.max(bx,121+hw),431-hw):bx;  // upright: keep the label off the cyan rails
+  // Never over a star still to take: step the label sideways past any star at its height (en-fde-038).
+  for(let j=0;j<W.stars.length;j++){if(S.sg[j])continue;const [sx,sy]=at(W.stars[j].x,W.stars[j].y);if(Math.abs(sy-by)<30&&Math.abs(sx-hx)<hw+18)hx=sx>hx?sx-hw-22:sx+hw+22;}
+  if(P)hx=Math.min(Math.max(hx,121+hw),431-hw);if(k===1){l2=[Math.round(hx),Math.round(by),Math.round(hw)];l2st=[];for(let j=0;j<W.stars.length;j++)if(!S.sg[j]){const q3=at(W.stars[j].x,W.stars[j].y);if(Math.abs(q3[1]-by)<60)l2st.push(q3.map(Math.round));}}
   if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([hx,by,lab,hl?24:16,hl?"#ffb6c8":0]);}
  if(arcD)for(const q of arcD){const x=q[0];if(x<RX+30||!on(x,40))continue;
   for(let k=0;k<2;k++){if(P){const [X,Y]=at(x,q[1]);if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else{const sx=sxOf(x);line(sx,q[1],sx+40,q[1],"#85e9ff35",4);}}}
