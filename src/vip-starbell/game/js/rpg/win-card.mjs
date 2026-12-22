@@ -52,7 +52,9 @@ export function planCard(S,b,before){
  const key=first?"first":guard?"guardian":null;
  return {growth:growthOf(S,before),memory:key?[...MEMORY[key]]:null,cliff:key?[...CLIFF[key]]:null,
   talent:points(S)>0&&!first?offers(S).slice(0,2).map(t=>t.id):[], // director 09:38Z: the first win (before 回响 is taught) has no talent pick; the point waits
-goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first,did:first?[...DID]:null};}
+goal:[...(first&&region==="harbor"?GOAL.harbor:GOAL.any)],first,did:first?[...DID]:null,waiting:first&&points(S)>0};}
+// Director 09:42Z: the guided first win still shows the talent point it earned, waiting for 回响.
+export const WAITING=Object.freeze(["铃纹点数 +1 · 学会回响后可选","Bell Talent point +1 · choose it once you learn Echo"]);
 // VIP stranger run 09:12Z ("我打了啥？"): the first win says what the player just did.
 export const DID=Object.freeze(["你刚才：走位、出爪、放技能、闪避——赶走了铃舌兽！","You just moved, clawed, used a skill and dodged, and drove off the Belltongue Beast!"]);
 
@@ -93,6 +95,7 @@ export function showWinCard(doc,card,onDone){
    el(doc,"div","rc-small",g.up?tr(["升级！Lv."+g.from+" → Lv."+g.level,"Level up! Lv."+g.from+" → Lv."+g.level]):"Lv."+g.level+" · "+g.xp+"/"+g.next+" XP"));
   const bar=el(doc,"div","rc-bar"),fill=el(doc,"div","rc-fill");bar.append(fill);box.append(bar);
   if(card.did)box.append(el(doc,"div","rc-line",tr(card.did)));
+  if(card.waiting)box.append(el(doc,"div","rc-small",tr(WAITING)));
   box.append(el(doc,"div","rc-line",tr(["下一个铃纹：升到 Lv."+(g.level+1)+"，还差 "+g.left+" 经验","Next Bell Talent: reach Lv."+(g.level+1)+", "+g.left+" XP to go"])));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=Math.round(100*g.xp/Math.max(1,g.next))+"%";}));});
  if(card.memory)steps.push(()=>{box.append(el(doc,"div","rc-who",tr(["回忆","A memory"])),el(doc,"div","rc-line",tr(card.memory)));});
