@@ -1081,7 +1081,7 @@ html.cb-cg .mw-audio-fixed{z-index:22!important;top:46px!important;right:6px!imp
    The previous near-transparent cream cards and pale type were unreadable. */
 #intro .intro-features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
  gap:9px;width:min(440px,100%);max-width:440px;margin:8px auto 9px;text-align:left;flex:0 0 auto}
-#intro .intro-features > span{display:flex;align-items:center;min-height:46px;padding:10px 13px;border-radius:13px;
+#intro .intro-features span{display:flex;align-items:center;min-height:46px;padding:10px 13px;border-radius:13px;
  background:rgba(255,253,246,.96);border:1.5px solid #a8c4ad;color:#284d38;
  box-shadow:0 3px 10px rgba(56,91,57,.10);
  font-size:14px;font-weight:850;line-height:1.45;letter-spacing:.01em;text-shadow:none}
@@ -1099,13 +1099,13 @@ html.cb-cg .mw-audio-fixed{z-index:22!important;top:46px!important;right:6px!imp
 @media(max-width:700px){
  #intro{padding-top:max(54px,calc(env(safe-area-inset-top,0px) + 44px));overflow-y:auto;justify-content:flex-start;overscroll-behavior:contain}
  #intro .intro-features{width:100%;max-width:440px;gap:7px;margin:6px auto 7px}
- #intro .intro-features > span{font-size:13px;min-height:45px;padding:9px 10px}
+ #intro .intro-features span{font-size:13px;min-height:45px;padding:9px 10px}
  #intro .intro-guide{order:8;margin:4px auto 6px;font-size:12px;line-height:1.5}
  #intro #intro-start{order:9}
  #intro #intro-reset{order:11}
 }
 @media(max-width:390px){#intro .intro-features{gap:6px;margin:5px auto}
- #intro .intro-features > span{font-size:12.5px;min-height:44px;padding:8px 9px}}
+ #intro .intro-features span{font-size:12.5px;min-height:44px;padding:8px 9px}}
 @media(max-height:620px){#intro{overflow-y:auto;justify-content:flex-start;gap:7px}
  #intro .intro-cat-gallery{height:clamp(74px,15vh,108px);flex:0 0 auto}
  #intro .intro-features{margin-top:4px;margin-bottom:5px}}
@@ -2359,7 +2359,7 @@ body.cb-exploring #yard-placement-dock{display:none!important}
  font-size:clamp(13px,1.65vw,17px);font-weight:750;padding:3px 11px;
  max-width:650px;line-height:1.6}
 #intro .intro-features{max-width:550px;width:min(550px,100%);gap:9px;margin:5px auto}
-#intro .intro-features > span{min-height:45px;border-radius:14px;
+#intro .intro-features span{min-height:45px;border-radius:14px;
  background:#fffdf8e8;border:1.4px solid #dce7d6;
  color:#4f705c;box-shadow:0 4px 13px #69836614;
  font-size:clamp(11px,1.5vw,14px);font-weight:800;padding:8px 14px}
@@ -2379,7 +2379,7 @@ body.cb-exploring #yard-placement-dock{display:none!important}
  #intro .intro-cat-gallery{width:min(96vw,540px);height:clamp(125px,22vh,205px);
  border-radius:23px;min-height:0}
  #intro .intro-features{gap:7px}
- #intro .intro-features > span{font-size:clamp(10px,2.65vw,13px);min-height:42px;padding:7px 8px}
+ #intro .intro-features span{font-size:clamp(10px,2.65vw,13px);min-height:42px;padding:7px 8px}
  #intro .intro-guide{border-radius:14px;font-size:11px;padding:7px 10px}
  #intro>p:not(#start-error){font-size:12px;line-height:1.45;padding:0 6px}
  #intro #intro-start{width:min(94%,350px);min-height:48px}
@@ -2387,7 +2387,7 @@ body.cb-exploring #yard-placement-dock{display:none!important}
 }
 @media(max-height:660px){
  #intro .intro-cat-gallery{height:clamp(105px,21vh,185px)}
- #intro .intro-features > span{min-height:36px}
+ #intro .intro-features span{min-height:36px}
  #intro .intro-guide{margin:2px auto}
 }
 
@@ -2492,7 +2492,7 @@ body.cb-exploring #yard-placement-dock{display:none!important}
  background:radial-gradient(ellipse at 55% 89%,#e3cfe2 0 50%,transparent 50.5%),
  linear-gradient(0deg,#ebd7e1 0%,transparent 93%)!important;
 }
-#intro .intro-features > span{
+#intro .intro-features span{
  background:#fff8f14d!important;
  border:1px solid #fff9f3b8!important;
  box-shadow:none!important;
@@ -2741,7 +2741,7 @@ body.cb-exploring #yard-placement-dock{display:none!important}
    width:min(90%,330px)!important;min-height:48px!important;
    padding:10px 14px!important;order:0!important;
  }
- #intro .intro-features > span{min-height:38px!important;padding:6px 9px!important}
+ #intro .intro-features span{min-height:38px!important;padding:6px 9px!important}
  #intro > p:not(#start-error){font-size:12px!important}
  #intro > .intro-gallery-caption{font-size:clamp(11px,3.1vw,13px)!important}
 }
@@ -2749,7 +2749,7 @@ body.cb-exploring #yard-placement-dock{display:none!important}
  #intro{gap:5px!important}
  #intro > .intro-cat-gallery{height:clamp(108px,17vh,146px)!important}
  #intro .game-logo{font-size:clamp(27px,5vh,42px)!important}
- #intro .intro-features > span{min-height:36px!important}
+ #intro .intro-features span{min-height:36px!important}
  #intro #intro-start{min-height:46px!important}
 }
 @media(max-height:480px) and (orientation:landscape){
@@ -2858,7 +2858,7 @@ body.cb-exploring #yard-placement-dock{display:none!important}
  gap:6px!important;
  margin:5px auto 0!important;
 }
-#intro .intro-features > span{
+#intro .intro-features span{
  background:#fffaf18a!important;
  border:1px solid #f5eaf0b8!important;
  box-shadow:none!important;
@@ -2895,7 +2895,7 @@ body.cb-exploring #yard-placement-dock{display:none!important}
  }
  #intro .intro-cat-gallery{margin-bottom:0!important}
  #intro > .intro-gallery-caption{font-size:11px!important}
- #intro .intro-features > span{min-height:33px!important;padding:6px 7px!important}
+ #intro .intro-features span{min-height:33px!important;padding:6px 7px!important}
  #intro > p:not(#start-error){font-size:11.5px!important}
 }
 @media(max-height:610px){
@@ -4984,7 +4984,7 @@ html.cb-cg #intro #intro-start{
  font-size:clamp(17px,3.65vh,24px)!important;letter-spacing:.025em;white-space:nowrap;
 }
 html.cb-cg #intro .intro-features{width:min(530px,96%)!important;margin:1px auto!important;gap:5px!important}
-html.cb-cg #intro .intro-features > span{min-height:30px!important;padding:5px 8px!important}
+html.cb-cg #intro .intro-features span{min-height:30px!important;padding:5px 8px!important}
 html.cb-cg #intro .intro-guide{margin:0 auto!important;padding:2px 4px!important}
 html.cb-cg #intro #intro-reset{min-height:28px!important;padding:3px 8px!important;margin:0 auto!important}
 @media(max-height:570px) and (orientation:landscape){
@@ -4999,7 +4999,7 @@ html.cb-cg #intro #intro-reset{min-height:28px!important;padding:3px 8px!importa
  html.cb-cg #intro #intro-start::before{font-size:19px}
  html.cb-cg #intro #intro-start::after{font-size:22px}
  html.cb-cg #intro > p:not(#start-error){font-size:11px!important;line-height:1.3!important}
- html.cb-cg #intro .intro-features > span{min-height:27px!important;padding:4px 7px!important;font-size:11px!important}
+ html.cb-cg #intro .intro-features span{min-height:27px!important;padding:4px 7px!important;font-size:11px!important}
  html.cb-cg #intro .intro-guide{font-size:10px!important}
  html.cb-cg #intro #intro-reset{min-height:24px!important;font-size:10px!important}
 }
@@ -5010,7 +5010,7 @@ html.cb-cg #intro #intro-reset{min-height:28px!important;padding:3px 8px!importa
  html.cb-cg #intro #intro-start{font-size:clamp(15px,4.5vw,19px)!important;min-height:48px!important;gap:5px;letter-spacing:0}
  html.cb-cg #intro #intro-start::before{font-size:18px}
  html.cb-cg #intro #intro-start::after{font-size:21px}
- html.cb-cg #intro .intro-features > span{min-height:33px!important;font-size:11px!important}
+ html.cb-cg #intro .intro-features span{min-height:33px!important;font-size:11px!important}
 }
 
 /* GamePix's built-in Small 620×349 player and equivalent short portal frames. */
@@ -5020,7 +5020,7 @@ html.cb-cg #intro #intro-reset{min-height:28px!important;padding:3px 8px!importa
  html.cb-cg #intro .game-logo{font-size:26px!important;padding-bottom:4px}
  html.cb-cg #intro #intro-start{min-height:40px!important;margin:1px auto!important}
  html.cb-cg #intro .intro-features{gap:3px!important}
- html.cb-cg #intro .intro-features > span{min-height:24px!important;padding:3px 6px!important}
+ html.cb-cg #intro .intro-features span{min-height:24px!important;padding:3px 6px!important}
  html.cb-cg #intro #intro-reset{min-height:22px!important}
 }
 

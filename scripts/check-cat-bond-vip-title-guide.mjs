@@ -1,0 +1,170 @@
+/* VIP Cat Bond: title-page gameplay lines and the first-battle guide.
+ *
+ * 1. The four gameplay lines on the VIP title page carry the same markup, CSS and emoji text as
+ *    the free edition (public/cat-bond): the VIP icon swapper leaves them as plain emoji text.
+ * 2. A fresh VIP profile's first battle opens the tap-through battle-button guide, once per save;
+ *    the adventure guide's battle step and a replayed adventure guide still open it, and a medal
+ *    rematch never does.
+ * No browser: the scripts run in node:vm against a small fake DOM. */
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+const PUB = 'public/cat-bond/', VIP = 'src/vip-games/cat-bond/';
+const read = p => fs.readFileSync(p, 'utf8');
+
+// ---- 1a. markup ----
+const featuresBlock = html => {
+  const m = /<div class="intro-features"[^>]*>[\s\S]*?<\/div>/.exec(html);
+  assert.ok(m, 'intro-features block present');
+  return m[0];
+};
+const pubBlock = featuresBlock(read(PUB + 'index.html'));
+const vipBlock = featuresBlock(read(VIP + 'index.html'));
+assert.equal(vipBlock, pubBlock, 'VIP intro-features markup equals public');
+const publicLines = [...pubBlock.matchAll(/<span[^>]*>([^<]*)<\/span>/g)].map(m => m[1]);
+assert.equal(publicLines.length, 4, 'four gameplay lines');
+
+// ---- 1b. CSS: every rule that names .intro-features is the same text in VIP and public ----
+function featureRules(css) {
+  const out = [];
+  let i = 0;
+  while ((i = css.indexOf('.intro-features', i)) !== -1) {
+    const start = Math.max(css.lastIndexOf('}', i), css.lastIndexOf('{', i), css.lastIndexOf('*/', i)) + 1;
+    const end = css.indexOf('}', i);
+    out.push(css.slice(start, end + 1).trim());
+    i = end + 1;
+  }
+  return out;
+}
+const pubRules = featureRules(read(PUB + 'css/style.css'));
+const vipRules = featureRules(read(VIP + 'css/style.css'));
+assert.ok(pubRules.length > 0, 'public has intro-features rules');
+assert.deepEqual(vipRules, pubRules, 'VIP intro-features CSS rules equal public');
+
+// ---- 1c. the VIP icon swapper leaves the four lines as public's own emoji text ----
+class Node {
+  constructor(type, name, text) {
+    this.nodeType = type; this.nodeName = name; this.childNodes = []; this.parentNode = null;
+    this._text = text ?? ''; this.dataset = {}; this._cls = new Set();
+    const self = this;
+    this.classList = { add: c => self._cls.add(c), remove: c => self._cls.delete(c), contains: c => self._cls.has(c) };
+  }
+  set className(v) { this._cls = new Set(String(v).split(/\s+/).filter(Boolean)); }
+  get className() { return [...this._cls].join(' '); }
+  get nodeValue() { return this.nodeType === 3 ? this._text : null; }
+  set nodeValue(v) { this._text = v; }
+  get firstChild() { return this.childNodes[0] || null; }
+  get textContent() { return this.nodeType === 3 ? this._text : this.childNodes.map(c => c.textContent).join(''); }
+  set textContent(v) { if (this.nodeType === 3) this._text = v; else this.replaceChildren(new Node(3, '#text', v)); }
+  get isConnected() { let n = this; while (n.parentNode) n = n.parentNode; return n === doc.documentElement; }
+  appendChild(c) {
+    const kids = c.nodeType === 11 ? [...c.childNodes] : [c];
+    if (c.nodeType === 11) c.childNodes = [];
+    for (const k of kids) { k.parentNode?.removeChild?.(k); k.parentNode = this; this.childNodes.push(k); }
+    return c;
+  }
+  removeChild(c) { this.childNodes = this.childNodes.filter(x => x !== c); c.parentNode = null; return c; }
+  replaceChild(n, old) {
+    const i = this.childNodes.indexOf(old);
+    n.parentNode?.removeChild?.(n); n.parentNode = this; this.childNodes[i] = n; old.parentNode = null; return old;
+  }
+  replaceChildren(...nodes) { this.childNodes.forEach(c => c.parentNode = null); this.childNodes = []; nodes.forEach(n => this.appendChild(n)); }
+  closest(sel) { const c = sel.replace(/^\./, ''); for (let n = this; n && n.nodeType === 1; n = n.parentNode) if (n._cls.has(c)) return n; return null; }
+}
+const el = (name, cls) => { const n = new Node(1, name); if (cls) n.className = cls; return n; };
+const doc = {
+  readyState: 'complete',
+  createElement: n => el(n.toUpperCase()),
+  createTextNode: t => new Node(3, '#text', t),
+  createDocumentFragment: () => new Node(11, '#document-fragment'),
+  createTreeWalker(root, _what, filter) {
+    const list = [];
+    (function walk(n) { for (const c of n.childNodes) { if (c.nodeType === 3) { if (filter.acceptNode(c) === 1) list.push(c); } else walk(c); } })(root);
+    let i = -1;
+    return { get currentNode() { return list[i]; }, nextNode() { i++; return i < list.length ? list[i] : null; } };
+  },
+  querySelectorAll: () => [],
+  addEventListener() {},
+};
+doc.documentElement = el('HTML'); doc.head = el('HEAD'); doc.body = el('BODY');
+doc.documentElement.appendChild(doc.head); doc.documentElement.appendChild(doc.body);
+const intro = el('DIV'); intro.id = 'intro'; doc.body.appendChild(intro);
+const features = el('DIV', 'intro-features'); intro.appendChild(features);
+const lineEls = publicLines.map(t => { const s = el('SPAN'); s.appendChild(new Node(3, '#text', t)); features.appendChild(s); return s; });
+// A control line outside the four: the swapper must still draw its icon, so the check proves it ran.
+const control = el('P'); control.appendChild(new Node(3, '#text', '🐾 control')); doc.body.appendChild(control);
+
+const iconCtx = vm.createContext({
+  document: doc, NodeFilter: { SHOW_TEXT: 4 }, Image: class { }, console,
+  MutationObserver: class { observe() {} }, addEventListener() {}, setTimeout,
+});
+iconCtx.window = iconCtx;
+vm.runInContext(read(VIP + 'js/vip-icon-art.js'), iconCtx, { filename: 'vip-icon-art.js' });
+vm.runInContext(read(VIP + 'js/vip-icons.js'), iconCtx, { filename: 'vip-icons.js' });
+assert.equal(control.firstChild.className, 'cb-ico-run', 'the VIP icon swapper ran on a control line');
+lineEls.forEach((s, i) => {
+  assert.equal(s.childNodes.length, 1, `line ${i + 1} keeps a single child`);
+  assert.equal(s.firstChild.nodeType, 3, `line ${i + 1} starts with a text node, not a drawn icon`);
+  assert.equal(s.textContent, publicLines[i], `line ${i + 1} text equals public`);
+  const pubEmoji = [...publicLines[i]].slice(0, 2).join('').trim();
+  assert.ok(s.firstChild.nodeValue.startsWith(pubEmoji), `line ${i + 1} starts with public's emoji ${pubEmoji}`);
+});
+
+// ---- 2. first-battle guide ----
+const gameCtx = vm.createContext({ console, setTimeout, clearTimeout, Math, JSON, Date });
+gameCtx.window = gameCtx;
+gameCtx.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
+gameCtx.addEventListener = () => {};
+gameCtx.metric = () => {};
+vm.runInContext(read(VIP + 'js/game.js') + '\n;globalThis.__Game=Game;', gameCtx, { filename: 'game.js' });
+const Game = gameCtx.__Game;
+// Any member the test does not model is a callable no-op whose members are no-ops too.
+const deepNop = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => '' : deepNop), apply: () => deepNop, set: () => true });
+function run(save, opts = {}) {
+  let saves = 0;
+  gameCtx.document = deepNop; gameCtx.GameData = deepNop;
+  gameCtx.State = { S: save, save: () => { saves++; }, catName: c => c?.name || '' };
+  gameCtx.Battle = { CaptureBattle: class { constructor() { this.autoMode = false; this.coach = { steps: [] }; } } };
+  const calls = [];
+  const target = Object.create(Game.prototype);
+  // Only the battle-start decision and the adventure-guide bookkeeping run for real; every other method is a no-op.
+  const REAL = new Set(['constructor', 'startBattle', 'completeFirstAdventureStep', 'firstAdventureTour', 'replayFirstAdventureTour']);
+  for (const k of Object.getOwnPropertyNames(Game.prototype)) if (!REAL.has(k)) target[k] = deepNop;
+  target.showBattleButtonGuide = function (done) { calls.push('guide'); done?.(); };
+  target.showFirstManualTutorial = function () { calls.push('coach'); };
+  target.refreshFirstQuest = () => {};
+  const game = new Proxy(target, {
+    get(t, k) { if (k in t) return t[k]; return typeof k === 'string' ? deepNop : undefined; },
+  });
+  target.scene = 'yard';
+  Game.prototype.startBattle.call(game, [], { id: 'wild' }, opts);
+  return { calls, saves };
+}
+// A fresh profile: no capture yet, no adventure guide yet.
+const fresh = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }, cats: [] };
+let r = run(fresh);
+assert.deepEqual(r.calls, ['guide', 'coach'], 'fresh profile: first battle opens the battle guide, then the coach card');
+assert.equal(fresh.battlePrefs.buttonGuideSeen, true, 'the guide is recorded as seen in the save');
+r = run(fresh);
+assert.ok(!r.calls.includes('guide'), 'the guide shows once per save');
+// Adventure guide battle step on a save that never saw it (an older save).
+const older = { catchCount: 1, petCount: 1, battlePrefs: { autoBattle: false }, cats: [] };
+r = run(older);
+assert.ok(r.calls.includes('guide'), 'adventure guide battle step opens the battle guide');
+assert.equal(older.firstAdventureTour.step, 2, 'the battle step still advances the adventure guide');
+// Replaying the adventure guide arms the battle guide again.
+const replay = { catchCount: 2, petCount: 3, battlePrefs: { autoBattle: false, buttonGuideSeen: true }, cats: [],
+  firstAdventureTour: { step: 1, done: false, skipped: false } };
+r = run(replay);
+assert.ok(!r.calls.includes('guide'), 'a seen guide does not repeat at the battle step');
+replay.firstAdventureTour = { step: 0, done: true, skipped: false };
+Game.prototype.replayFirstAdventureTour.call(new Proxy(Object.assign(Object.create(Game.prototype), { scene: 'yard', refreshFirstQuest() {} }),
+  { get(t, k) { return k in t ? t[k] : deepNop; } }));
+assert.equal(replay.battlePrefs.buttonGuideSeen, false, 'replaying the adventure guide arms the battle guide');
+// A medal rematch never opens it.
+const rematch = { catchCount: 0, petCount: 0, battlePrefs: { autoBattle: false }, cats: [] };
+r = run(rematch, { masteryChallenge: true });
+assert.ok(!r.calls.includes('guide'), 'a medal rematch never opens the battle guide');
+
+console.log('check-cat-bond-vip-title-guide: OK (4 title lines match public; first-battle guide shows once)');

@@ -401,6 +401,7 @@ class Game {
   replayFirstAdventureTour(){
     if((State.S.catchCount||0)<1)return;
     State.S.firstAdventureTour={step:0,done:false,skipped:false};
+    if(State.S.battlePrefs)State.S.battlePrefs.buttonGuideSeen=false;
     State.save();
     if(this.scene!=='yard'){
       this.scene='yard';this.battle=null;this.showYardChrome();
@@ -1014,9 +1015,15 @@ class Game {
         this.setBattleHelpVisible(true);
       }
     };
-    // Adventure guide, battle step: this fight first walks through every battle button.
-    if(!opts.masteryChallenge&&this.completeFirstAdventureStep('battle'))this.showBattleButtonGuide(firstBattleHelp);
-    else firstBattleHelp();
+    // Battle button guide: a fresh profile's very first fight (catchCount 0) walks through every
+    // battle button before the coach card, and so does the adventure guide's battle step. It shows
+    // once per save; replaying the adventure guide arms it again.
+    const tourBattle=!opts.masteryChallenge&&this.completeFirstAdventureStep('battle');
+    const prefs=State.S.battlePrefs||(State.S.battlePrefs={});
+    if(!opts.masteryChallenge&&!prefs.buttonGuideSeen&&(tourBattle||(State.S.catchCount||0)===0)){
+      prefs.buttonGuideSeen=true;State.save();
+      this.showBattleButtonGuide(firstBattleHelp);
+    }else firstBattleHelp();
   }
 
   // The *actual equipped* skill for the currently controlled cat. Used by
