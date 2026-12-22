@@ -364,7 +364,7 @@ function install(){
   const b=current(),id=b.world().location;
   if(b.view().current?.chapter==="finale"&&id==="starfall")return enterRegion("finale");
   if(id==="finale"&&b.view().current?.chapter!=="finale")return enterMap();
-  if(won&&wildRegion===id){wild=null;spawnDelay=7;}
+  if(won&&wildRegion===id){wild=null;spawnDelay=(id==="harbor"&&State.S?.vipRpg?.firstWin&&(State.S.vipRpg.wild|0)<2)?0:7;}/* starbell-6: Gran's next wild cat is there at once */
   return id&&id!=='garden'?enterRegion(id):enterMap();
  }
  function exitToYard(){navCue=null;delete document.documentElement.dataset.vipNavCue;clearRewardPopup();stopDemo();ceremony=null;host.hidden=true;pending=null;exit?.();}
@@ -556,7 +556,7 @@ function install(){
     action=()=>window.CatBondResonance?.showCurrent?.();label=tr("继续剧情","Continue story");
    }
   }
-  if(mode==="region"&&granStep(v)&&wild?.species){const n=State.S.vipRpg.wild|0;travel=false;action=()=>visitWild("harbor");label=tr("主线 · 帮阿婆拿回铃穗：在广场赢野猫战（"+n+"/2）","Main quest · Get Gran's tassel back: win wild-cat fights in the square ("+n+"/2)");}
+  if(mode==="region"&&granStep(v)&&!wild?.species&&explorer&&!explorer.puzzle){spawnDelay=0;spawnWild("harbor");}if(mode==="region"&&granStep(v)&&wild?.species){const n=State.S.vipRpg.wild|0;travel=false;action=()=>visitWild("harbor");label=tr("主线 · 帮阿婆拿回铃穗：在广场赢野猫战（"+n+"/2）","Main quest · Get Gran's tassel back: win wild-cat fights in the square ("+n+"/2)");}
   if(!action&&!travel)return;
   label=tr("主线下一步：","Main quest next: ")+label.replace(/^(主线 · |Main quest · )/,"");const hint=host.querySelector(".rw-next");if(hint)hint.textContent=label;
   // The quest bar does the obvious next step: it walks the cat there (or travels) and then talks, crosses or starts the encounter.
