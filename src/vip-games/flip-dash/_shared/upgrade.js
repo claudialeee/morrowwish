@@ -458,14 +458,19 @@ let guided=false,guideOn=false,helpN=0,helpUntil=-1,snaps=[],autoK=-1,crashX=-1,
 let crash=null,crashes=[],wallXs=[],lastStars=0;
 // crashShow: wall seconds the crash flash stays up (the 0.5 s freeze and 1 s of the rewound run), so it is seen.
 let crashShow=0,crashY=0;
+// preR: the rescue worked out at the hit (rewind uses it); hitCost: the hit takes 2 stars (1: the game's flip, 2: a pass-through) when the rewound run will
+// pass through or the game's flip comes in the rewind's own step (no time to tap first), so the cap 3 -> 1 is said at
+// the hit (director 21:01Z line 2: 「撞了：-2★」). A later game flip is warned with its cost when the run rewinds.
+let preR=null,hitCost=0;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
-function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;if(D.af)S.af=1;if(W.lv.rule&&!W.lv.daily)S.t=r.s.t+1.5;  // fd-8: a crash costs 1.5 s, the replayed stretch counts again
+function rewind(){const D=S,r=preR||rescue(D);preR=null;crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;if(D.af)S.af=1;if(W.lv.rule&&!W.lv.daily)S.t=r.s.t+1.5;  // fd-8: a crash costs 1.5 s, the replayed stretch counts again
 autoK=r.k;win=null;fork=null;teachWait=false;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
  // The invulnerability and the snapshot pruning use the rescue snapshot's own time (r.s.t), not the shifted S.t (R19-2/3).
  if(r.k<0||crashN>=3){S.af=1;S.invuln=Math.max(S.invuln,D.t-r.s.t+.6);}
  while(snaps.length&&snaps[snaps.length-1].t>r.s.t+1e-9)snaps.pop();
  guideOn=false;helpUntil=S.t+3;lostG=false;
- if(W.lv.rule&&!W.lv.daily&&(r.k<0||crashN>=3))say("THE GAME LETS YOU THROUGH · 1 STAR MAX THIS RUN","游戏帮你穿过去 · 本关最多 1 星",1.8);else say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
+ if(W.lv.rule&&!W.lv.daily&&(r.k<0||crashN>=3))say("PASS-THROUGH: 1 STAR MAX THIS LEVEL","穿过去：这一关最多 1 星",1.8);else if(W.lv.rule&&!W.lv.daily&&!S.af&&r.k>=0)say("TAP TO FLIP · OR AUTO FLIP: -2★","点一下翻转 · 不然自动翻转：-2★",1.6);
+ else say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
 const flipSafe=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,i===0,null);if(T.dead)return false;if(T.cleared)return true;}return true;};
 // rescue(D): from the newest snapshot at least 0.3 s before the crashed state D (8 at most), the fewest no-tap steps k
@@ -545,10 +550,11 @@ const stars3=a=>{let n=0,s="";for(const v of a)if(v)n++;for(let i=0;i<a.length;i
 // tenths, rounded up, so a time shown within the limit is always one that earned the time star, and over it never is.
 const tText=t=>(Math.ceil(t*10-1e-6)/10).toFixed(1);
 // Director 19:01Z item 4: on fd-8 levels the status line under the board explains the stake in words (DOM, so ✓ fits):
-// 金星 3 (目标 4) · 比三星慢 0.4 秒. The board HUD keeps the short form.
-function status(){if(!S)return;if(W.lv.rule&&!W.lv.daily){const G=W.lv.rule.gold,ok=S.got>=G&&!S.af,pace=S.t-W.limit*Math.min(1,S.dist/W.length);
-  info(L("GOLD "+S.got+" (GOAL "+G+")"+(ok?" ✓":"")+"  ·  "+(pace<=0?tText(-pace)+"s AHEAD OF ★3":tText(pace)+"s BEHIND ★3"),
-   "金星 "+S.got+"（目标 "+G+"）"+(ok?" ✓":"")+"  ·  "+(pace<=0?"比三星快 "+tText(-pace)+" 秒":"比三星慢 "+tText(pace)+" 秒")));return;}
+// 金星 3 (目标 4) · 比目标慢 0.4 秒. The board HUD keeps the short form (比目标慢 0.4 秒, director 21:01Z line 5).
+function status(){if(!S)return;if(W.lv.rule&&!W.lv.daily){const G=W.lv.rule.gold,ok=S.got>=G,pace=S.t-W.limit*Math.min(1,S.dist/W.length);
+  // A met number is always ✓ (director 21:01Z line 1); a helped run says its cap beside it.
+  info(L("GOLD "+S.got+" (GOAL "+G+")"+(ok?" ✓":"")+(S.af?" · helped: 1 star max":"")+"  ·  "+(pace<=0?tText(-pace)+"s AHEAD OF GOAL":tText(pace)+"s BEHIND GOAL"),
+   "金星 "+S.got+"（目标 "+G+"）"+(ok?" ✓":"")+(S.af?" · 有帮助：最多 1 星":"")+"  ·  "+(pace<=0?"比目标快 "+tText(-pace)+" 秒":"比目标慢 "+tText(pace)+" 秒")));return;}
  info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+"s",
  "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+" 秒"));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&S&&window.__fdModeName?.()==="levels")status();});
@@ -628,7 +634,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -687,7 +693,7 @@ tick(dt){
   // fd-8: which railed fork boosts this run touched (forkTap); missedForks() adds the gold side.
   {let j=0;const RXk=PX+S.dist;for(const b of W.boosts){if(!b.rail)continue;if(RXk>=b.x&&RXk<=b.x+b.w&&S.g===b.rail)forkTap[j]=1;j++;}}
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
-  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;S.af=1;if(W.lv.rule&&!W.lv.daily)say("THE GAME FLIPPED FOR YOU · 1 STAR MAX THIS RUN","游戏帮你翻了 · 本关最多 1 星",1.8);else say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
+  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;S.af=1;S.invuln=Math.max(S.invuln,1.5);if(W.lv.rule&&!W.lv.daily)say("AUTO FLIP: 1 STAR MAX THIS LEVEL","自动翻转：这一关最多 1 星",1.8);else say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;
   // L01 mid-air tap: an own tap inside the window is a success; outside it a miss. An own first tap at the path's first
   // tap point opens a new window.
@@ -705,6 +711,7 @@ tick(dt){
    // The crash stays on screen for 0.5 s (see tick), then rewinds; the card later says where it was.
    if(S.dead){const RXd=PX+S.dist;let n=0;if(S.dead!=="laser")for(let i=0;i<wallXs.length;i++)if(!n||Math.abs(wallXs[i]-RXd)<Math.abs(wallXs[n-1]-RXd))n=i+1;
     crashes.push({pct:Math.min(99,Math.floor(S.dist/W.length*100)),laser:S.dead==="laser",n,of:wallXs.length});
+    preR=rescue(S);{const pt=preR.k<0||(Math.abs(S.dist-crashX)<40?crashN+1:1)>=3;hitCost=W.lv.rule&&!W.lv.daily&&!S.af&&(pt||preR.k===0)?(pt?2:1):0;}
     crash={t:.5,x:RXd,y:S.y};crashShow=1.5;crashY=S.y;acc=0;pending=0;guideOn=false;toast=null;break;}}
   if(midCp&&!S.cp&&!S.dead&&!S.cleared&&!(cpSave&&cpSave.idx===idx)&&S.dist>=W.length*.5){cpSave={idx,S:clone(S)};say("CHECKPOINT","检查点",1.1);}
   if(S.dead||S.cleared)end();}
@@ -816,7 +823,7 @@ draw(){
  // upright 70 px below the runner row (the block it hit is above it), so it never covers the runner or the block.
  // It stays 1 s into the rewound run, at the same place on screen (the crash height, beside the runner row).
  // One hint line at a time (see the status line): a toast up hides it (it was shown at once, the 0.5 s hold has no toast).
- if(crashShow>0&&!(toast&&toast.life>1e-6)){const lz=crashes.length&&crashes[crashes.length-1].laser,lab=W.lv.rule&&!W.lv.daily?(lz?L("LASER HIT · REWIND · +1.5s","被激光打中 · 倒带 · +1.5 秒"):L("HIT A BLOCK · REWIND · +1.5s","撞到方块 · 倒带 · +1.5 秒")):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
+ if(crashShow>0&&!(toast&&toast.life>1e-6)){const lz=crashes.length&&crashes[crashes.length-1].laser,lab=W.lv.rule&&!W.lv.daily?(hitCost?(hitCost===1?L("HIT: -2★ · AUTO FLIP","撞了：-2★ · 自动翻转"):L("HIT: -2★ · PASS-THROUGH","撞了：-2★ · 穿过去")):lz?L("LASER HIT · REWIND · +1.5s","被激光打中 · 倒带 · +1.5 秒"):L("HIT A BLOCK · REWIND · +1.5s","撞到方块 · 倒带 · +1.5 秒")):L("CRASH · REWIND","撞到了！倒带"),[cx,cy]=at(PX+S.dist,crashY<268?crashY+90:crashY-90);
   if(P)txt(270,Math.min(BOT-20,cy+70),lab,24,"#ffb6c8");else txt(Math.max(130,Math.min(830,cx)),cy,lab,24,"#ffb6c8");}
  // The best-run ghost, just before the runner, with the public ghost.js look (body, eye, label) at its own track
  // place: shown while it is on the board (upright inside the lane frames) and still racing. Its label sits in the
@@ -858,7 +865,7 @@ draw(){
  if(RU){const G=W.lv.rule.gold,gOk=S.got>=G&&!S.af,pace=sec-W.limit*frac,pOk=pace<=0;
   // Short board form; the status line under the board says it in words (status()).
   txt(P?78:880,P?46:36,L("GOLD ","金 ")+S.got+"/"+G+(gOk?" ★":""),20,gOk?"#bff2ff":"#ffce65");
-  txt(P?452:730,P?46:36,pOk?L("AHEAD ","快 ")+tText(-pace)+L("s ★"," 秒 ★"):tText(pace)+L("s SLOW"," 秒 慢"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
+  txt(P?452:730,P?46:36,pOk?L(tText(-pace)+"s AHEAD ★","比目标快 "+tText(-pace)+" 秒 ★"):L(tText(pace)+"s BEHIND","比目标慢 "+tText(pace)+" 秒"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
  else{txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end.
  if(crashes.length)txt(P?128:936,P?46:36,"× "+crashes.length,18,"#ffb6c8");
