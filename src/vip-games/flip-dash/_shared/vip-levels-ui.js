@@ -182,7 +182,7 @@ F.on("level-end",d=>{
  F.save();
  const newSkins=[];skinList().forEach((x,k)=>{if(x.open&&!openBefore[k])newSkins.push(x.k);});
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
-  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,
+  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,rewound:rw,
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
   nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,assisted:d.assist===true,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
@@ -253,6 +253,9 @@ function paintGrid(o){
    +(open?L(countOf(bs)+" of 3 stars",countOf(bs)+"/3 星")+(tp.length?L(", ","，")+tp.join(" · "):""):L("locked","未解锁")));});
 }
 function goals(i){const v=levels()[i]||{};
+ // Guided levels (1-2): the clear, every pickup, and a run with no crash (a crash rewinds and auto-flips).
+ if(!v.daily&&(Array.isArray(v.guide)||v.safe===true))return[L("REACH THE FINISH","到达终点"),L("PICK UP ALL "+starsIn(v)+" ★","拾取全部 "+starsIn(v)+" 颗 ★"),
+  L("NO CRASH (NO AUTO FLIP)","不撞（不用自动翻转）")];
  // Early levels (easy): any clear earns all three stars, so the three lines say so.
  if(v.easy===true){const g=L("REACH THE FINISH","到达终点");return[g,g,g];}
  return[L("COLLECT ALL "+starsIn(v)+" STARS","收集全部 "+starsIn(v)+" 颗星星"),L("NEVER TOUCH A SHIELD","不碰护盾"),
@@ -343,9 +346,11 @@ function resultRows(){
   out.push(L("DAILY AGAIN plays it once more; a new daily level comes each UTC day.","点「再玩每日关卡」再来一次；每个 UTC 日换一个新关卡。"));
   return lead(out,hint);}
  out.push((r.cleared?L("LEVEL "+n+" CLEARED · ","第 "+n+" 关通过 · "):L("LEVEL "+n+" NOT CLEARED · ","第 "+n+" 关未通过 · "))+nameOf(r.index));
- const easy=(levels()[r.index]||{}).easy===true;
- out.push((r.got[0]?"★ ":"☆ ")+g[0]+(easy?"":" ("+r.starsGot+"/"+r.starsTotal+L(" ★ PICKED UP"," 颗 ★ 已拾取")+")"));
- out.push((r.got[1]?"★ ":"☆ ")+g[1]+(r.shieldTouched&&!r.got[1]?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
+ const lvR=levels()[r.index]||{},gdR=!lvR.daily&&(Array.isArray(lvR.guide)||lvR.safe===true),easy=lvR.easy===true&&!gdR,
+  cnt=" ("+r.starsGot+"/"+r.starsTotal+L(" ★ PICKED UP"," 颗 ★ 已拾取")+")";
+ // The pickup count sits on the star row it earns: star 1 (collect all) on normal levels, star 2 on guided levels.
+ out.push((r.got[0]?"★ ":"☆ ")+g[0]+(easy||gdR?"":cnt));
+ out.push((r.got[1]?"★ ":"☆ ")+g[1]+(gdR?cnt:"")+(!gdR&&r.shieldTouched&&!r.got[1]?L(" (SHIELD TOUCHED)","（碰了护盾）"):""));
  out.push((r.got[2]?"★ ":"☆ ")+g[2]+(isFinite(r.time)&&r.cleared?" ("+runSecs(r.time)+L(" S)"," 秒)"):""));
  // The pickup count: on the "collect all" star row where pickups earn that star; on easy levels (any clear earns all
  // three) a line of its own that says the pickups are a bonus, so "5/7" never reads as the level's three stars.
@@ -355,6 +360,7 @@ function resultRows(){
  // time star really is missing).
  const why=[];
  if(r.fromCp&&!r.got[2])why.push(L("CHECKPOINT RUN: NO TIME STAR","从检查点继续：不计时间星"));
+ if(gdR&&r.cleared&&r.rewound)why.push(L("AUTO FLIP USED: STAR 1 ONLY","用了自动翻转：只得 1 颗星"));
  if(why.length)H(why.join(" · "));
  // A clear that missed the time star by under 3 s: say by how much (rounded up to 0.1 s, at least 0.1) and how to gain it.
  const lim=+(levels()[r.index]||{}).timeLimit;

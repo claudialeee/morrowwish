@@ -323,7 +323,7 @@ function prep(lv){
   else if(o.t==="laser")W.lasers.push({x,w:Math.max(8,num(o.w,30)),y0:num(o.y0,104),y1:num(o.y1,432),on:Math.max(0,num(o.on,1)),off:Math.max(0,num(o.off,0)),phase:num(o.phase,0)});
   // rail:"floor"|"ceil" makes a boost count only on that rail (the other lane is the star lane); no rail: both.
   else if(o.t==="boost")W.boosts.push({x,w:Math.max(20,num(o.w,400)),rail:o.rail==="floor"?"f":o.rail==="ceil"?"c":""});
-  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||""),arc:o.arc===true});
+  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||""),arc:o.arc===true,coach:true});
   else if(o.t==="boss")W.bosses.push({x,n:Math.max(1,Math.floor(num(o.n,1)))});
   // Gravity lock: taps do nothing while the runner's world x is inside [x, x+w]. Its label is a level text line.
   else if(o.t==="lock"){const w=Math.max(20,num(o.w,400));W.locks.push({x,w});W.texts.push({x,y:268,en:"GRAVITY LOCKED",cn:"重力锁定"},{x:x+w,y:268,en:"FLIPS BACK ON",cn:"可以翻转了"});}
@@ -424,7 +424,11 @@ function step(S,W,dt,flip,ev){
 }
 // Stars of a run: all stars, no shield touched, time limit; earned only by clearing. A run resumed from a checkpoint
 // never earns the time star.
-const starsOf=(S,W)=>S.cleared&&W.lv&&W.lv.easy?[1,1,1]:S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!S.cp&&S.t<=W.limit+1e-9?1:0]:[0,0,0];
+// Guided levels (1-2, never daily): stars come from play. The clear earns star 1; all pickups star 2; a run with no
+// crash (so no rewind and no auto flip, S.rw) star 3. A rewound run earns star 1 only, so auto-flip help never
+// clears the level for the player. Other easy levels: any clear earns all three.
+const starsOf=(S,W)=>S.cleared&&W.lv&&!W.lv.daily&&(Array.isArray(W.lv.guide)||W.lv.safe===true)?(S.rw?[1,0,0]:[1,S.got===W.stars.length?1:0,1])
+ :S.cleared&&W.lv&&W.lv.easy?[1,1,1]:S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!S.cp&&S.t<=W.limit+1e-9?1:0]:[0,0,0];
 // cpSave: the boss checkpoint of the level last played ({idx, S: a clone of the state just after the halfway gate});
 // resumeNext: the next init() of that level starts from it.
 let W=null,S=null,idx=0,lastIdx=-1,acc=0,pending=0,ended=false,toast=null,ev=[],cpSave=null,resumeNext=false,closeAt=-9;
@@ -624,7 +628,7 @@ tick(dt){
   steps++;effects(ev);
   // Guided: a snapshot every 10 steps (the last 30 kept; those after a rewind's point are dropped); a crash rewinds.
   if(guided){if(steps%10===0&&!S.dead){snaps.push(clone(S));if(snaps.length>30)snaps.shift();}
-   if(S.dead){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);autoK=r.k;rewound=true;GH=null;arcD=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
+   if(S.dead){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;autoK=r.k;rewound=true;GH=null;arcD=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
     if(r.k<0||crashN>=3)S.invuln=Math.max(S.invuln,D.t-S.t+.6);
     while(snaps.length&&snaps[snaps.length-1].t>S.t+1e-9)snaps.pop();
     guideOn=false;helpUntil=S.t+3;say("BONK! TRY AGAIN · TAP TO FLIP","撞到了！再试 · 点击翻转",1.6);continue;}}
@@ -699,7 +703,9 @@ draw(){
  for(let i=0;i<W.shields.length;i++){const s=W.shields[i];if(S.hg[i]||!on(s.x))continue;const [x,y]=at(s.x,s.y);if(P&&(y-40<TOP||y+40>BOT))continue;glow(x,y,40,"#8fe3ff55");c.lineWidth=4;c.strokeStyle="#bff2ff";c.beginPath();c.arc(x,y,17,0,TAU);c.stroke();circ(x,y,9,"#8fe3ff");}
  // Teaching lines and the finish, text that scrolls with the course (kept off the HUD rows).
  // Sideways a line is drawn from when its left edge scrolls in (so a long line still has time to be read).
- for(const o of W.texts){const lab=L(o.en,o.cn),[x,y]=P?[270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];
+ // A level's own coach lines ("text" objects) are not drawn in the lanes: a row off the lanes shows them
+ // (plan (e)); lock and beat labels and FINISH still mark their place on the course.
+ for(const o of W.texts){if(o.coach)continue;const lab=L(o.en,o.cn),[x,y]=P?[270,960-sxOf(o.x)]:[sxOf(o.x),Math.max(120,Math.min(420,o.y))];
   if(P?y>130&&y<NEAR:x-textW(lab,20)/2<990&&ahead(x,lab,20))labels.push([x,y,lab,20]);}
  {const fx=W.length+PX;if(on(fx)){const s=sxOf(fx);
   for(let y=104;y<432;y+=64){if(P){const X=mapX(y);if(920-s>=TOP&&960-s<=BOT)line(X,960-s,X,920-s,"#85e9ff35",4);}else line(s,y,s+40,y,"#85e9ff35",4);}
@@ -720,6 +726,13 @@ draw(){
  const stLine=sec<6?L("TAP TO FLIP GRAVITY","点击翻转重力"):L("KEEP MOVING","继续前进");
  if(P)txt(270,46,stLine,19,"#f2eaff");
  else txt(480,36,stLine,20,"#e0faff");
+ // Plan (e): the coach line for what is coming sits in its own row off the lanes, from 700 px before its x until 200
+ // px after it (its target sits about 130 px after it): upright between the status row and the lane tops (y 70),
+ // sideways under the floor rail (y 505). It is shrunk to fit (500 px upright, 900 sideways; 12 px at the least).
+ let coach=null;const RXc=PX+S.dist;for(const o of W.texts)if(o.coach&&RXc>=o.x-700&&RXc<=o.x+200)coach=o;
+ if(coach){const lab=L(coach.en,coach.cn);let z=P?17:20;c.font="800 "+z+"px system-ui,Segoe UI,sans-serif";
+  const m=c.measureText&&c.measureText(lab),w=m&&m.width||0,room=P?500:900;if(w>room)z=Math.max(12,Math.floor(z*room/w));
+  txt(P?270:480,P?70:505,lab,z,"#bff2ff");}
  // HUD, text and the classic HUD bar only, clear of the status line. Sideways, all in the top band above the top rail
  // (y < 77), so a 1280x860 desktop shows it all: level + progress bar and the boss meter top left (the ghost.js
  // BEST GHOST slot: ghost.js wraps only the classic mode object; a level ghost puts its label under the status line),
