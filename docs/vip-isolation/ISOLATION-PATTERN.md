@@ -68,7 +68,7 @@ parallel PRs stay independently mergeable. Gameplay does not change in the isola
   - the storage guard comes first and prefixes keys;
   - negative controls are caught: a pinned Worker, a public script reference, unguarded storage, a missing copy.
 - Real play (one browser): run `node scripts/local-vip-server.mjs <built-dir> <port>` with a local
-  `VIP_LOCAL_CODE`, then `PLAY_ORIGIN=... PLAY_GAMES=<slug> node scripts/test-vip-play.mjs`. It plays each
+  `MW_VIP_DEV_CODE` or `VIP_LOCAL_CODE` (a runtime value, never printed), then `PLAY_ORIGIN=... PLAY_GAMES=<slug> node scripts/test-vip-play.mjs`. It plays each
   version deep enough to save, reloads, and checks the save came back. For VIP it also checks that only `mwvip:`
   keys were used and nothing loaded outside `/vip/content/<slug>/`. Play the VIP and the public version once each.
 - After merge, check only:

@@ -24,6 +24,12 @@ async function check(game,width,mobile){
       await page.locator('#game').waitFor({state:'visible'});
     }
     if(game==='pawsibly-innocent')await page.locator('#menuButton').click();
+    // Tiny Town opens on a modal intro that covers the toolbar until a town starts.
+    if(game==='tiny-town'){
+      const start=page.locator('#introStart');
+      if(mobile)await start.tap();else await start.click();
+      await page.locator('#intro').waitFor({state:'hidden'});
+    }
     const button=page.locator(mini?'#mw-mini-fullscreen':'#mw-fullscreen-toggle');
     await button.waitFor({state:'visible',timeout:15000});
     const surface=page.locator(mini?(game==='pocket-aquarium'?'.mw-mini-aquarium-frame':'.mw-mini-arcade-frame'):'.mw-immersive-target');

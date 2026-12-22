@@ -55,3 +55,5 @@
 .cb-guardian-prep .prep-guardian-more summary{display:flex;justify-content:space-between;gap:8px}
 /* 320-360 px phones: 45 px skill buttons cannot hold icon, name and a "Tap" hint; keep icon + name. */
 @media (max-width:360px){#stage #battle-ui.on.touch-battle .move-bar :is(#mv-q,#mv-e,#mv-dodge,#ult-btn,#mv-lock) .mv-k{display:none!important}}
+/* Short phones (320x640): the guardian result card scrolls; keep Continue / Retry in reach at its foot. */
+#panel>.card .cb-result-actions{position:sticky;bottom:0;z-index:1;background:inherit;margin-bottom:0;padding:8px 0 4px}

@@ -1,6 +1,9 @@
 /* Pawsibly Innocent! — original Morrow Wish cat stealth-puzzle game. No dependencies. */
 (()=>{"use strict";
 const W=10,H=7,T=84,NEED=3,$=id=>document.getElementById(id);
+// VIP gameplay modules (tricks, suspicion, nine lives, ...) plug into the core through this hook bus. vipOn(name,fn) registers;
+// vipHook(name,...args) calls every handler in order and returns the last non-undefined result. VIPT is exposed to tests.
+const VIPX={},VIPT={};function vipOn(k,f){(VIPX[k]||(VIPX[k]=[])).push(f)}function vipHook(k,...a){let r;for(const f of VIPX[k]||[]){const v=f(...a);if(v!==undefined)r=v}return r}
 const ROOMS=[
 {en:"The Sunny Lounge",zh:"阳光客厅",enSub:"Take the nearby fish. The human chases only when they spot you.",zhSub:"先偷旁边的小鱼。主人看见猫才会追过来。",goal:29,patrol:[[7,2],[8,2],[8,1],[7,1]],rows:["..........",".....S....","...V......",".CF....F..","...S..H...","....B..F..","...F.....E"]},
 {en:"Kitchen Caper",zh:"厨房偷吃计划",enSub:"Four fish in the kitchen. Can you steal every last one?",zhSub:"厨房里有四条鱼。你敢全部偷走吗？",goal:30,patrol:[[7,1],[9,1],[9,2],[7,2]],rows:["..........","..S...H...",".C...V...F","...##.....","..F...S...","..B...F..F",".........E"]},
@@ -27,27 +30,15 @@ const MIDNIGHT_COVER=[[1,2],[3,1],[4,3],[5,5],[7,4],[5,6]];
 const GARDEN_LEAVES=[[3,3],[2,4],[6,3],[4,6]];
 const CREAKY_TILES={4:[2,1],5:[3,3],6:[3,3],7:[6,3]};
 const P=a=>a?{x:a[0],y:a[1]}:null;
-// Every room has its own floor pattern, furniture and palette; Day 2 rooms get their own palettes.
-// ink = floor seam colour, wood = furniture body colour.
 const SCENES=[
- {floor:["#fff0db","#fbe5d0"],rug:"#e4c8e8",wall:"#f5cdb9",type:"lounge",ink:"#ecd2b6",wood:"#c99a78"},
- {floor:["#fff2df","#f8e6db"],rug:"#efd8ac",wall:"#f4d6aa",type:"kitchen",ink:"#f1dcc3",wood:"#e0c79f"},
- {floor:["#e8f4f0","#ddefe9"],rug:"#b6d6d8",wall:"#c5e4db",type:"laundry",ink:"#c3e1d8",wood:"#f4f7f8"},
- {floor:["#f6edfa","#eee6f5"],rug:"#d7c3ea",wall:"#ddc6e8",type:"bedroom",ink:"#e0d2ee",wood:"#c4a9dd"},
- {floor:["#f3e8d9","#f0e2cc"],rug:"#d6bd99",wall:"#ddbd97",type:"library",ink:"#e2cba8",wood:"#9a6e55"},
- {floor:["#e9f1d9","#dfedcf"],rug:"#bfd9a9",wall:"#c7dfb1",type:"plants",ink:"#c9dfae",wood:"#d48c66"},
- {floor:["#dfe6f4","#e7eaf7"],rug:"#aebde0",wall:"#aebfe3",type:"night",ink:"#c8d1ea",wood:"#5f6795"},
- {floor:["#fff0e4","#fce0d8"],rug:"#edbdca",wall:"#d9adc7",type:"final",ink:"#f3cfcf",wood:"#e58ea6"}
-];
-const SCENES2=[
- {floor:["#fff7dc","#fdefc8"],wall:"#f1d88c",type:"lounge",ink:"#eed9a0",wood:"#d6a66a"},
- {floor:["#e4eaf5","#d8e0f0"],wall:"#8ea3c9",type:"laundry",ink:"#c4cee4",wood:"#f6f3ee"},
- {floor:["#f1f5d6","#e6eec2"],wall:"#d3e19a",type:"plants",ink:"#d4e3a8",wood:"#c97b58"},
- {floor:["#eef6dc","#e3efcb"],wall:"#bcd88e",type:"glass",ink:"#c6dca4",wood:"#9bc98f"},
- {floor:["#dde0f1","#d3d7ec"],wall:"#8f97c6",type:"library",ink:"#c3c7e2",wood:"#5b5f8f"},
- {floor:["#efe9f1","#e5ddec"],wall:"#bcaecb",type:"hall",ink:"#d6cbe0",wood:"#9d8db3"},
- {floor:["#d9d9ee","#cfcfe8"],wall:"#7f7fb5",type:"bedroom",ink:"#c2c2df",wood:"#7b72b1"},
- {floor:["#ebdccf","#e2d0c2"],wall:"#8f5d63",type:"final",ink:"#d5bdae",wood:"#c9a24d"}
+ {floor:["#fff0db","#fbe5d0"],rug:"#e4c8e8",wall:"#f5cdb9",type:"lounge"},
+ {floor:["#fff2df","#f8e6db"],rug:"#efd8ac",wall:"#f4d6aa",type:"kitchen"},
+ {floor:["#e8f4f0","#ddefe9"],rug:"#b6d6d8",wall:"#c5e4db",type:"laundry"},
+ {floor:["#f6edfa","#eee6f5"],rug:"#d7c3ea",wall:"#ddc6e8",type:"bedroom"},
+ {floor:["#f3e8d9","#f0e2cc"],rug:"#d6bd99",wall:"#ddbd97",type:"library"},
+ {floor:["#e9f1d9","#dfedcf"],rug:"#bfd9a9",wall:"#c7dfb1",type:"plants"},
+ {floor:["#dfe6f4","#e7eaf7"],rug:"#aebde0",wall:"#aebfe3",type:"night"},
+ {floor:["#fff0e4","#fce0d8"],rug:"#edbdca",wall:"#d9adc7",type:"final"}
 ];
 const ROOM_REWARDS={
  en:["The curtain is full of pawprints. A mystery.","The fish disappeared. The chef suspects everyone.","There is fur in every clean sock.","The human napped. You did not.","Several books have moved themselves. Suspicious.","The jungle has chosen its ruler: you.","The midnight snack society has a new leader.","An innocent cat. Eight extraordinarily messy rooms."],
@@ -92,8 +83,8 @@ const BADGES=[
  {id:"perfect-diversion",glyph:"🎭",en:"The perfect distraction",zh:"声东击西",enDesc:"Steal a fish while the human investigates a distraction",zhDesc:"趁主人调查声音时偷走小鱼",ok:()=>save.stats.combos>=1}
 ];
 const TX={
-en:{startHint:"Tap a tile to walk",back:"← Morrow Wish",eyebrow:"A LITTLE CAT. A LOT OF TROUBLE.",subtitle:"Steal the snacks. Outsmart the human. Leave a little chaos.",missionLabel:"TODAY'S MISSION",snackLabel:"FISH ACQUIRED",scoreLabel:"SCORE",moveLabel:"STEPS",starLabel:"STARS",roomLabel:"CHOOSE A ROOM",closetLabel:"YOUR LITTLE TROUBLEMAKER",skinHint:"Earn 1–3 stars per room to unlock new cats.",retry:"↻ Retry",soundOn:"🔊 Sound effects: On",soundOff:"🔇 Sound effects: Off",rulesKicker:"HOW TO PLAY · 30 SECOND GUIDE",howTitle:"Three steps to a purrfect escape",howBody:"Stay out of pink sight zones. The owner chases when they see you; hiding in a box breaks the pursuit.",ruleStep1Title:"1 · Tap to move",ruleStep1Text:"Tap the floor or use arrow keys.",ruleStep2Title:"2 · Steal three fish",ruleStep2Text:"Pink is the owner’s sight. Hide when spotted. Three captures end the run.",ruleStep3Title:"3 · Escape through the cat flap",ruleStep3Text:"Collect 3 fish to turn the pink cat flap green, then walk to it to escape.",ruleBonus:"🧶 Toss yarn (Space) and tap a floor tile to lure the owner. ⏳ Wait (.) spends a step to advance patrols without moving; it is unsafe in sight.",tip:"<span><strong>①</strong> Tap floor to walk</span><span><strong>②</strong> Collect 3 fish</span><span><strong>③</strong> Reach the unlocked cat flap</span>",mission:"Collect three fish to unlock the cat flap, then escape. Topple a vase to distract the human.",daily:"☼ Daily",room:"ROOM",dailyRoom:"DAILY CHAOS",closed:"Grab three fish first!",blocked:"Something is blocking the way!",caught:"Caught! −1 heart. Try a different hiding spot.",closeCall:"Narrow escape! +40",bonusDone:"Bonus dare cleared! Escape for +150.",spotted:"SPOTTED! Break line of sight!",last:"Last life! Be sneaky.",fish:"Fish acquired! Delicious.",ready:"The cat flap is green and open. Run for it!",vase:"CRASH! The human heard that.",box:"A cardboard box! The perfect hiding place.",hide:"The human can't see inside the box.",winTitle:"Purrfect escape!",win:"Fish stolen, chaos delivered. The human is absolutely baffled.",loseTitle:"Caught red-pawed!",lose:"A small setback for a very ambitious cat. Try a different route.",tryAgain:"Try again",nextRoom:"Next room →",again:"Play again →",share:"Share your chaos ♡",shared:"Challenge link copied!",shareText:"I escaped in Pawsibly Innocent! Can you steal three fish without getting caught?",locked:"Earn {n} stars to unlock",dailyName:"Daily House Remix",dailySub:"A rotating daily puzzle with a fresh snack stash.",skinNames:["Marmalade","Mochi","Shadow","Peaches","Blueberry"]},
-zh:{startHint:"点地板，小猫就会走",back:"← Morrow Wish 首页",eyebrow:"一只小猫，搞出天大的动静。",subtitle:"偷零食、躲主人，顺便把家里闹个天翻地覆。",missionLabel:"本关任务",snackLabel:"偷到的小鱼",scoreLabel:"得分",moveLabel:"步数",starLabel:"星星",roomLabel:"选择房间",closetLabel:"你的捣蛋小猫",skinHint:"每关可得 1–3 星，累计星星解锁新猫。",retry:"↻ 重玩",soundOn:"🔊 音效：开",soundOff:"🔇 音效：关",rulesKicker:"游戏规则 · 30 秒看懂",howTitle:"三步学会猫猫大捣蛋",howBody:"粉色区域是主人的视野。被发现会引来追逐，躲进纸箱就能摆脱视线。",ruleStep1Title:"① 点击地板移动",ruleStep1Text:"点地板或按方向键，让小猫走过去。",ruleStep2Title:"② 偷到三条小鱼",ruleStep2Text:"粉色是主人视野！被发现后及时躲藏。被抓三次，本关失败。",ruleStep3Title:"③ 从猫门逃走",ruleStep3Text:"偷够三条鱼后，粉色猫门会变绿，走到猫门即可逃脱。",ruleBonus:"🧶 按「扔毛球」（空格）后点地板引开主人。⏳ 点「原地等一回合」（电脑按句号）可消耗一步推进巡逻；主人看得见你时等待依然危险。",tip:"<span><strong>①</strong> 点击地板移动</span><span><strong>②</strong> 收集 3 条小鱼</span><span><strong>③</strong> 走进解锁的猫门</span>",mission:"偷到三条鱼，猫门变绿后即可溜走。经过花瓶就能把它打翻，引开主人。",daily:"☼ 每日挑战",room:"房间",dailyRoom:"每日捣蛋",closed:"先偷够三条鱼！",blocked:"有东西挡住路啦！",caught:"被抓住了！扣一颗心。换条路线试试！",closeCall:"差点被抓！+40 分",bonusDone:"额外挑战完成！逃脱后加 150 分。",spotted:"被发现啦！快躲进纸箱！",last:"只剩一颗心了，轻手轻脚！",fish:"小鱼到手！好吃！",ready:"猫门变绿了！快溜！",vase:"哐当！主人听见了。",box:"纸箱！躲猫猫的好地方。",hide:"主人看不见纸箱里的猫。",winTitle:"完美开溜！",win:"小鱼到手，家里一团乱，主人还没回过神。",loseTitle:"当场抓包！",lose:"捣蛋事业暂时受挫。换条路线再试一次！",tryAgain:"再试一次",nextRoom:"下一间 →",again:"再玩一局 →",share:"分享战绩 ♡",shared:"挑战链接已复制！",shareText:"我在《猫猫绝对无辜！》成功偷鱼逃脱！来看看你能不能骗过主人。",locked:"累计 {n} 星解锁",dailyName:"每日猫猫大捣蛋",dailySub:"每日轮换挑战，小鱼藏在不同的位置。",skinNames:["橘子糖","糯米","小黑","蜜桃","蓝莓"]}
+en:{startHint:"Tap a tile to walk",back:"← Morrow Wish",eyebrow:"A LITTLE CAT. A LOT OF TROUBLE.",subtitle:"Steal the snacks. Outsmart the human. Leave a little chaos.",missionLabel:"TODAY'S MISSION",snackLabel:"FISH ACQUIRED",scoreLabel:"SCORE",moveLabel:"STEPS",starLabel:"STARS",roomLabel:"CHOOSE A ROOM",closetLabel:"YOUR LITTLE TROUBLEMAKER",skinHint:"Earn 1–3 stars per room to unlock new cats.",retry:"↻ Retry",soundOn:"🔊 Sound effects: On",soundOff:"🔇 Sound effects: Off",rulesKicker:"HOW TO PLAY · 30 SECOND GUIDE",howTitle:"Three steps to a purrfect escape",howBody:"Stay out of pink sight zones. The owner chases when they see you; hiding in a box breaks the pursuit.",ruleStep1Title:"1 · Tap to move",ruleStep1Text:"Tap the floor or use arrow keys.",ruleStep2Title:"2 · Steal three fish",ruleStep2Text:"Pink is the owner’s sight. Hide when spotted. Three captures end the run.",ruleStep3Title:"3 · Escape through the cat flap",ruleStep3Text:"Collect 3 fish to turn the pink cat flap green, then walk to it to escape.",ruleBonus:"🧶 Toss yarn (Space) and tap a floor tile to lure the owner. ⏳ Wait (.) spends a step to advance patrols without moving; it is unsafe in sight. Tap your cat (or Shift+arrow) to pounce 2 tiles in one turn; each fish recharges it.",tip:"<span><strong>①</strong> Tap floor to walk</span><span><strong>②</strong> Collect 3 fish</span><span><strong>③</strong> Reach the unlocked cat flap</span>",mission:"Collect three fish to unlock the cat flap, then escape. Topple a vase to distract the human.",daily:"☼ Daily",room:"ROOM",dailyRoom:"DAILY CHAOS",closed:"Grab three fish first!",blocked:"Something is blocking the way!",caught:"Caught! −1 heart. Try a different hiding spot.",closeCall:"Narrow escape! +40",bonusDone:"Bonus dare cleared! Escape for +150.",spotted:"SPOTTED! Break line of sight!",last:"Last life! Be sneaky.",fish:"Fish acquired! Delicious.",ready:"The cat flap is green and open. Run for it!",vase:"CRASH! The human heard that.",box:"A cardboard box! The perfect hiding place.",hide:"The human can't see inside the box.",winTitle:"Purrfect escape!",win:"Fish stolen, chaos delivered. The human is absolutely baffled.",loseTitle:"Caught red-pawed!",lose:"A small setback for a very ambitious cat. Try a different route.",tryAgain:"Try again",nextRoom:"Next room →",again:"Play again →",share:"Share your chaos ♡",shared:"Challenge link copied!",shareText:"I escaped in Pawsibly Innocent! Can you steal three fish without getting caught?",locked:"Earn {n} stars to unlock",dailyName:"Daily House Remix",dailySub:"A rotating daily puzzle with a fresh snack stash.",skinNames:["Marmalade","Mochi","Shadow","Peaches","Blueberry"]},
+zh:{startHint:"点地板，小猫就会走",back:"← Morrow Wish 首页",eyebrow:"一只小猫，搞出天大的动静。",subtitle:"偷零食、躲主人，顺便把家里闹个天翻地覆。",missionLabel:"本关任务",snackLabel:"偷到的小鱼",scoreLabel:"得分",moveLabel:"步数",starLabel:"星星",roomLabel:"选择房间",closetLabel:"你的捣蛋小猫",skinHint:"每关可得 1–3 星，累计星星解锁新猫。",retry:"↻ 重玩",soundOn:"🔊 音效：开",soundOff:"🔇 音效：关",rulesKicker:"游戏规则 · 30 秒看懂",howTitle:"三步学会猫猫大捣蛋",howBody:"粉色区域是主人的视野。被发现会引来追逐，躲进纸箱就能摆脱视线。",ruleStep1Title:"① 点击地板移动",ruleStep1Text:"点地板或按方向键，让小猫走过去。",ruleStep2Title:"② 偷到三条小鱼",ruleStep2Text:"粉色是主人视野！被发现后及时躲藏。被抓三次，本关失败。",ruleStep3Title:"③ 从猫门逃走",ruleStep3Text:"偷够三条鱼后，粉色猫门会变绿，走到猫门即可逃脱。",ruleBonus:"🧶 按「扔毛球」（空格）后点地板引开主人。⏳ 点「原地等一回合」（电脑按句号）可消耗一步推进巡逻；主人看得见你时等待依然危险。点小猫（或 Shift+方向键）可跳扑，一回合跳 2 格，每偷到一条鱼回满。",tip:"<span><strong>①</strong> 点击地板移动</span><span><strong>②</strong> 收集 3 条小鱼</span><span><strong>③</strong> 走进解锁的猫门</span>",mission:"偷到三条鱼，猫门变绿后即可溜走。经过花瓶就能把它打翻，引开主人。",daily:"☼ 每日挑战",room:"房间",dailyRoom:"每日捣蛋",closed:"先偷够三条鱼！",blocked:"有东西挡住路啦！",caught:"被抓住了！扣一颗心。换条路线试试！",closeCall:"差点被抓！+40 分",bonusDone:"额外挑战完成！逃脱后加 150 分。",spotted:"被发现啦！快躲进纸箱！",last:"只剩一颗心了，轻手轻脚！",fish:"小鱼到手！好吃！",ready:"猫门变绿了！快溜！",vase:"哐当！主人听见了。",box:"纸箱！躲猫猫的好地方。",hide:"主人看不见纸箱里的猫。",winTitle:"完美开溜！",win:"小鱼到手，家里一团乱，主人还没回过神。",loseTitle:"当场抓包！",lose:"捣蛋事业暂时受挫。换条路线再试一次！",tryAgain:"再试一次",nextRoom:"下一间 →",again:"再玩一局 →",share:"分享战绩 ♡",shared:"挑战链接已复制！",shareText:"我在《猫猫绝对无辜！》成功偷鱼逃脱！来看看你能不能骗过主人。",locked:"累计 {n} 星解锁",dailyName:"每日猫猫大捣蛋",dailySub:"每日轮换挑战，小鱼藏在不同的位置。",skinNames:["橘子糖","糯米","小黑","蜜桃","蓝莓"]}
 };
 const fur=[["#f5b46d","#ce8952","#fff1cc",0],["#f5eeec","#c5a8a6","#fff",3],["#575065","#373347","#b5a9c4",7],["#f1a8ab","#c77590","#ffdfdb",12],["#a8b4df","#7b8ab7","#e5e7fe",18]];
 const entryParams=new URLSearchParams(location.search),entryRoomRaw=Number(entryParams.get("room")),entryRoom=entryParams.has("room")&&Number.isInteger(entryRoomRaw)&&entryRoomRaw>=1&&entryRoomRaw<=16?entryRoomRaw-1:0,entryDaily=entryParams.get("daily")==="1",challengeGoal=Math.max(0,Math.min(9999999,Number(entryParams.get("beat"))||0));
@@ -101,7 +92,8 @@ const c=$("board"),ctx=c.getContext("2d"),today=new Date().toISOString().slice(0
 c.width=840*dpr;c.height=588*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
 let guideFont=16;
 // Short landscape phones (pi-squat) drop the wall band so tiles stay >= 44 CSS px.
-let BAND=24;const CH=()=>588+BAND;
+// The board is the public game's 840×588 canvas; its wall band is drawn over row 0 exactly as there (roomDecor).
+const BAND=0;const CH=()=>588+BAND;
 // Portrait phones draw the 10×7 room transposed (7 columns × 10 rows) so each tile is >= 44 CSS px.
 // TR = transposed layout; MIR = the context is currently mirrored about the diagonal (world space).
 let TR=false,MIR=false,tagFont=13,keyBoard=false;
@@ -109,13 +101,13 @@ const SW=()=>TR?588:840,SH=()=>TR?840:CH();
 // Portal iframes (cg-embedded / cg-play) own their layout and keep the landscape board, and so does a player
 // who steers with direction keys (big tap targets do not matter to them and arrows then match the screen).
 function wantTall(){if(keyBoard)return false;const w=window.innerWidth||0,h=window.innerHeight||0,cl=document.documentElement?.classList;return w>0&&w<=600&&h>w*1.2&&!cl?.contains("cg-embedded")&&!cl?.contains("cg-play")}
-function fitCanvasPixels(){
+function fitCanvasPixels(){queueMusicPlace();
  const tall=wantTall(),root=document.documentElement;if(tall!==TR){TR=tall;root.classList.toggle("pi-tall",TR);if(s)updateCoach()}
  const land=!!window.matchMedia?.("(orientation:landscape) and (min-width:500px) and (max-height:500px)")?.matches;
  root?.classList?.toggle("pi-touch",TR||land);
  // Short landscape: switch to the band-less compact HUD only when the normal one leaves tiles under 44 px.
- root?.classList?.remove("pi-squat");BAND=24;
- if(!TR&&land&&!root.classList.contains("cg-embedded")&&!root.classList.contains("cg-play")&&c.getBoundingClientRect().width/W<44){root.classList.add("pi-squat");BAND=0}
+ root?.classList?.remove("pi-squat");
+ if(!TR&&land&&!root.classList.contains("cg-embedded")&&!root.classList.contains("cg-play")&&c.getBoundingClientRect().width/W<44){root.classList.add("pi-squat")}
  if(TR){
   // Cap the board by the height left under the HUD; use the compact HUD only when the normal one leaves tiles under 44 px;
   // drop the strategy card if the page would still scroll.
@@ -199,8 +191,8 @@ function checkBadges(quiet=false){
 }
 function addStat(name,n=1){save.stats[name]=(Number(save.stats[name])||0)+n;saveGame();checkBadges()}
 const YARN_LEGEND={
-en:{ready:"🧶 Tap Toss yarn (or Space), then tap a floor tile to aim. The human walks toward the sound.",empty:"🧶 Walk onto a pink yarn ball to pick it up, then use the purple button above the board.",legend:["🐟 Fish = collect 3","🧶 Yarn = lure human","📦 Box = hide","🤖 Vacuum = blocked","🚪 Pink = locked, green = exit"],tool:"🧶 Toss yarn (Space)",need:"🧶 Find yarn first",vision:"Pink = visible · Red = near the human · Avoid the labeled robot vacuum",quickReady:"1. Tap Toss yarn.  2. Tap an open floor tile to throw there.",quickAim:"Tap the destination tile. The human follows the sound.",quickChase:"The owner is walking to the yarn. Sneak past when they stop!",cancel:"✕ Cancel throw",aim:"🧶 Tap an open floor tile to choose the yarn landing spot. Keyboard: arrow keys, then Enter. Esc cancels.",badTarget:"Choose an open tile the human can reach.",quickEmpty:"Pick up the pink yarn ball on the floor to enable this button."},
-zh:{ready:"🧶 点击「扔毛球」（电脑可按空格），再点地板决定落点，主人会循声走过去。",empty:"🧶 先让小猫走到地板上的粉色毛线球，捡到后再点击上方的紫色按钮。",legend:["🐟 小鱼＝收集三条","🧶 毛线＝引开主人","📦 纸箱＝躲藏","🤖 扫地机＝绕开","🚪 粉色猫门＝未开，绿色＝可逃走"],tool:"🧶 扔毛球（空格键）",need:"🧶 先捡毛球",vision:"粉色＝主人视野 · 红色＝距离很近 · 标有「扫地机」的格子不能进入",quickReady:"① 点击「扔毛球」 ② 点地板选择落点，引开主人。",quickAim:"点击想让毛球落下的空地板，主人会循声走过去。",quickChase:"主人正在走向毛球。等他停下，趁机从另一边溜走！",cancel:"✕ 取消投掷",aim:"🧶 点击空地板选择毛球落点。键盘：方向键选点，回车扔出，Esc 取消。",badTarget:"请选择主人能走到的空地板。",quickEmpty:"先走到地板上的粉色毛线球，捡起来才能扔。"}
+en:{ready:"🧶 Tap Toss yarn (or Space), then tap a floor tile to aim. The human walks toward the sound.",empty:"🧶 Walk onto a pink yarn ball to pick it up, then use the purple button above the board.",emptySide:"🧶 Walk onto a pink yarn ball to pick it up, then use the purple button left of the board.",legend:["🐟 Fish = collect 3","🧶 Yarn = lure human","📦 Box = hide","🤖 Vacuum = blocked","🚪 Pink = locked, green = exit"],tool:"🧶 Toss yarn (Space)",need:"🧶 Find yarn first",vision:"Pink = visible · Red = near the human · Avoid the labeled robot vacuum",quickReady:"1. Tap Toss yarn.  2. Tap an open floor tile to throw there.",quickAim:"Tap the destination tile. The human follows the sound.",quickChase:"The owner is walking to the yarn. Sneak past when they stop!",cancel:"✕ Cancel throw",aim:"🧶 Tap an open floor tile to choose the yarn landing spot. Keyboard: arrow keys, then Enter. Esc cancels.",badTarget:"Choose an open tile the human can reach.",quickEmpty:"Pick up the pink yarn ball on the floor to enable this button."},
+zh:{ready:"🧶 点击「扔毛球」（电脑可按空格），再点地板决定落点，主人会循声走过去。",empty:"🧶 先让小猫走到地板上的粉色毛线球，捡到后再点击上方的紫色按钮。",emptySide:"🧶 先让小猫走到地板上的粉色毛线球，捡到后再点击棋盘左侧的紫色按钮。",legend:["🐟 小鱼＝收集三条","🧶 毛线＝引开主人","📦 纸箱＝躲藏","🤖 扫地机＝绕开","🚪 粉色猫门＝未开，绿色＝可逃走"],tool:"🧶 扔毛球（空格键）",need:"🧶 先捡毛球",vision:"粉色＝主人视野 · 红色＝距离很近 · 标有「扫地机」的格子不能进入",quickReady:"① 点击「扔毛球」 ② 点地板选择落点，引开主人。",quickAim:"点击想让毛球落下的空地板，主人会循声走过去。",quickChase:"主人正在走向毛球。等他停下，趁机从另一边溜走！",cancel:"✕ 取消投掷",aim:"🧶 点击空地板选择毛球落点。键盘：方向键选点，回车扔出，Esc 取消。",badTarget:"请选择主人能走到的空地板。",quickEmpty:"先走到地板上的粉色毛线球，捡起来才能扔。"}
 };
 const tr=k=>TX[lang][k]||k;
 const EXTRA_WORDS={en:{yarn:"Yarn acquired — lure the human!",souvenir:"A secret keepsake! Finish the room to keep it.",milk:"Milk snack! +25 points.",light:"Lights off! Sneak through the shadows.",robot:"Robot vacuum ahead! Go around it — no heart lost.",noYarn:"Find a yarn ball first.",creak:"CREAK! The owner heard that floorboard.",wake:"The owner woke up! Stay sneaky.",finalAlert:"The owner is onto you! Escape!",routeWarning:"Careful! The owner is nearby. Pick your next step.",lured:"The human heard your yarn! Sneak away.",tool:"◉ Toss yarn",toolEmpty:"◉ Find yarn",bonus:"Secret keepsake",found:"Found",missing:"Not found",album:"Keepsakes",ability:["Starts with a yarn ball","Quieter paws: shorter sight range","Shadow stealth: extra cover in dim light","Vase master: longer distractions","Snack hunter: extra fish points"],finished:"Keepsake saved to your album!",vacuum:"The roaming vacuum is watching!",tip:"Pick up yarn and toss it to distract the human."},zh:{yarn:"拿到毛线球！可以引开主人了。",souvenir:"发现秘密纪念品！通关后就能收藏。",milk:"喝点牛奶！+25 分。",light:"灯关了！趁着昏暗偷偷溜走。",robot:"前面是扫地机器人！请绕路，不会扣生命。",noYarn:"先找到毛线球！",creak:"嘎吱！主人听到了地板的声音！",wake:"主人醒了！快躲起来。",finalAlert:"主人起疑了！快逃走！",routeWarning:"主人就在附近！下一步要小心。",lured:"主人被毛线球吸引了，快溜！",tool:"◉ 扔毛线球",toolEmpty:"◉ 寻找毛线球",bonus:"秘密纪念品",found:"已找到",missing:"未找到",album:"猫咪收藏",ability:["开局自带一个毛线球","脚步轻：主人视野更短","暗影潜行：关灯后更难被发现","花瓶专家：引开主人更久","零食猎手：偷鱼分数更多"],finished:"纪念品已经收入猫咪收藏！",vacuum:"扫地机器人正在巡逻！",tip:"捡起毛线球，投出去引开主人。"}};
@@ -211,7 +203,8 @@ const rnd=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^(seed>>
 const allStars=()=>Object.values(save.best).reduce((sum,v)=>sum+Math.min(3,Math.max(0,Number(v.stars)||0)),0);
 function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch{}}
 function metric(name,p={}){if(name==='game_start'&&window.PawsiblyGamePixHosted)window.dispatchEvent(new Event('pawsibly-hosted-start'));window.arcadeMetric?.(name,p)}
-let yarnCursor=null,stage=0,daily=false,s=null,route=[],movingTimer=null,msgTimer=null,currentToastKey=null,fx=[],entered=false,menuOpen=false,currentMenuTab="rooms",pausedYarn=false,aimingYarn=false,yarnPreview=null,yarnTargets=new Set(),yarnChaseTimer=null;
+let yarnCursor=null,stage=0,daily=false,s=null,route=[],movingTimer=null,msgTimer=null,currentToastKey=null,fx=[],entered=false,menuOpen=false,currentMenuTab="rooms",pausedYarn=false,aimingYarn=false,yarnPreview=null,yarnTargets=new Set(),yarnChaseTimer=null,pounceAim=false;
+const reduceMotion=!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 // Every possible daily board has five independently replayed three-star solutions.
 // Daily rotation covers all boards without an unverified procedural fallback.
 const DAILY_LAYOUTS=Object.freeze([
@@ -279,7 +272,8 @@ function refreshToasts(){
 const paw=(()=>{
  let ac=null,out=null,alt=0,live=false;const last={},count={};
  const on=()=>window.MorrowwishAudio?.isEnabled?.()===true&&!window.__PAWSIBLY_HOSTED_PAUSED__&&!document.hidden;
- function bus(a){const g=a.createGain();g.gain.value=.16;const k=a.createDynamicsCompressor();k.threshold.value=-18;k.ratio.value=3;k.attack.value=.004;k.release.value=.12;g.connect(k);k.connect(a.destination);return g}
+ // Effects bus at .4 (was .16): measured offline, the warning cues sat 5-13 dB under the music bed (music file RMS -23 dBFS at volume .16, about -39 dBFS); +8 dB puts "spotted" about 3 dB over the music, every peak stays under the -18 dB compressor threshold.
+ function bus(a){const g=a.createGain();g.gain.value=.4;const k=a.createDynamicsCompressor();k.threshold.value=-18;k.ratio.value=3;k.attack.value=.004;k.release.value=.12;g.connect(k);k.connect(a.destination);return g}
  function ensure(){if(ac)return true;const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;try{ac=new A();out=bus(ac)}catch{ac=null;return false}return true}
  const noises=new WeakMap();
  function noise(a){let buf=noises.get(a);if(!buf){buf=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=buf.getChannelData(0);let r=7;for(let i=0;i<d.length;i++){r=(r*16807)%2147483647;d[i]=r/1073741823.5-1}noises.set(a,buf)}return buf}
@@ -344,8 +338,10 @@ function stopYarnChase(){
 function readRoom(){const dailyLayout=daily?dailyLayoutFor():null,index=dailyLayout?dailyLayout.room:stage,room=ROOMS[index],mi=room.mech??index,extras=EXTRAS[index],grid=room.rows.map(r=>r.split("")),fish=[],vases=[],boxes=[];let cat=null,human=null,door=null;
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=grid[y][x];if(t==="C"){cat={x,y};grid[y][x]="."}if(t==="H"){human={x,y};grid[y][x]="."}if(t==="F"){fish.push({x,y});grid[y][x]="."}if(t==="V"){vases.push({x,y});grid[y][x]="."}if(t==="B"){boxes.push({x,y});grid[y][x]="."}if(t==="E")door={x,y}}
 if(dailyLayout){fish.splice(0,fish.length,...dailyLayout.fish.map(([x,y])=>({x,y})));}
-return{room,index,mi,leafTiles:room.leaves||(mi===5?GARDEN_LEAVES:null),coverTiles:room.cover||(mi===6?MIDNIGHT_COVER:null),creakAlways:room.creakAlways??mi===4,finale:room.finale??mi===7,fastVacuum:room.fastVacuum??(mi===2||mi===7),night:room.night??mi===6,extras,dailyLayoutId:dailyLayout?.id??null,routePause:null,routeTarget:null,routeStop:null,gardenRustles:new Set(),shadowVisits:new Set(),relicWasSaved:!!save.souvenirs[index],scene:(room.act===2&&SCENES2[index-8])||SCENES[mi],yarnBall:P(extras.yarn),relic:P(extras.relic),light:P(extras.light),milk:P(extras.milk),vacuum:P(extras.robot),vacuumDir:1,itemsTaken:new Set(),yarn:save.cat===0?1:0,lightTurns:(room.night??mi===6)?8:0,hasRelic:false,blockedTarget:null,room,grid,cat:{...cat},start:{...cat},human:{...human},humanStart:{...human},door,fish,vases,boxes,got:0,taken:new Set(),fishHaul:[],broken:new Set(),lives:3,caughtCount:0,steps:0,score:0,patrol:0,noise:null,throwTrail:null,alert:0,lastSeen:null,guardMode:(room.nap??mi===3)?"sleep":"patrol",guardTarget:null,searchTurns:0,curiosityCooldown:0,reaction:"",reactionUntil:0,reactionAt:0,distractionTurns:0,yarnAnimating:false,yarnDestination:null,sleepTurns:(room.nap??mi===3)?(room.napTurns||9):0,creak:P(room.creak||CREAKY_TILES[index]),creakTriggered:false,finalAlert:false,pressure:false,started:false,done:false,winning:false,invincible:0,exposure:0,everSpotted:false,dangerActive:false,nearMisses:0,yarnThrows:0,dareAnnounced:false,outro:null,newBadges:[],newCats:[],spottedCount:0,startedAt:0,catFrom:{...cat},humanFrom:{...human},movedAt:0,humanMovedAt:0};}
-function init(index=0,isDaily=false,forceTutorial=false){menuOpen=false;pausedYarn=false;if($("gameMenu"))$("gameMenu").hidden=true;clearTimeout(msgTimer);clearTimeout(badgeTimer);clearTimeout(badgeCollectTimer);if($("achievementToast")){$("achievementToast").hidden=true;$("achievementToast").classList.remove("collecting")}if($("resetConfirm"))$("resetConfirm").hidden=true;badgeToastIds=[];currentToastKey=null;stopYarnChase();if(movingTimer){clearInterval(movingTimer);movingTimer=null}route=[];fx=[];aimingYarn=false;yarnPreview=null;yarnTargets.clear();daily=isDaily;stage=index;s=readRoom();if(!daily&&save.last!==index){save.last=index;saveGame()}s.coachForced=!!forceTutorial&&!daily&&index===0;$("stage").classList.remove("yarn-aiming");$("stage").classList.remove("victory");$("stage").classList.remove("outro-active");if($("yarnAimBanner"))$("yarnAimBanner").hidden=true;$("overlay").hidden=true;$("toast").classList.remove("on");translateUI();syncUI();}
+return{pounce:1,room,index,mi,leafTiles:room.leaves||(mi===5?GARDEN_LEAVES:null),coverTiles:room.cover||(mi===6?MIDNIGHT_COVER:null),creakAlways:room.creakAlways??mi===4,finale:room.finale??mi===7,fastVacuum:room.fastVacuum??(mi===2||mi===7),night:room.night??mi===6,extras,dailyLayoutId:dailyLayout?.id??null,routePause:null,routeTarget:null,routeStop:null,gardenRustles:new Set(),shadowVisits:new Set(),relicWasSaved:!!save.souvenirs[index],scene:SCENES[mi],yarnBall:P(extras.yarn),relic:P(extras.relic),light:P(extras.light),milk:P(extras.milk),vacuum:P(extras.robot),vacuumDir:1,itemsTaken:new Set(),yarn:save.cat===0?1:0,lightTurns:(room.night??mi===6)?8:0,hasRelic:false,blockedTarget:null,room,grid,cat:{...cat},start:{...cat},human:{...human},humanStart:{...human},door,fish,vases,boxes,got:0,taken:new Set(),fishHaul:[],broken:new Set(),lives:3,caughtCount:0,steps:0,score:0,patrol:0,noise:null,throwTrail:null,alert:0,lastSeen:null,guardMode:(room.nap??mi===3)?"sleep":"patrol",guardTarget:null,searchTurns:0,curiosityCooldown:0,reaction:"",reactionUntil:0,reactionAt:0,distractionTurns:0,yarnAnimating:false,yarnDestination:null,sleepTurns:(room.nap??mi===3)?(room.napTurns||9):0,creak:P(room.creak||CREAKY_TILES[index]),creakTriggered:false,finalAlert:false,pressure:false,started:false,done:false,winning:false,invincible:0,exposure:0,everSpotted:false,dangerActive:false,nearMisses:0,yarnThrows:0,dareAnnounced:false,outro:null,newBadges:[],newCats:[],spottedCount:0,startedAt:0,catFrom:{...cat},humanFrom:{...human},movedAt:0,humanMovedAt:0};}
+function init(index=0,isDaily=false,forceTutorial=false){menuOpen=false;pausedYarn=false;if($("gameMenu"))$("gameMenu").hidden=true;clearTimeout(msgTimer);clearTimeout(badgeTimer);clearTimeout(badgeCollectTimer);if($("achievementToast")){$("achievementToast").hidden=true;$("achievementToast").classList.remove("collecting")}if($("resetConfirm"))$("resetConfirm").hidden=true;badgeToastIds=[];currentToastKey=null;stopYarnChase();if(movingTimer){clearInterval(movingTimer);movingTimer=null}route=[];fx=[];aimingYarn=false;pounceAim=false;yarnPreview=null;yarnTargets.clear();daily=isDaily;stage=index;s=readRoom();if(!daily&&save.last!==index){save.last=index;saveGame()}s.coachForced=!!forceTutorial&&!daily&&index===0;$("stage").classList.remove("yarn-aiming");$("stage").classList.remove("victory");$("stage").classList.remove("outro-active");if($("yarnAimBanner"))$("yarnAimBanner").hidden=true;$("overlay").hidden=true;$("toast").classList.remove("on");vipHook("roomStart");translateUI();syncUI();}
+// Landscape phones put the yarn button in a column left of the board; desktop and portrait put it above. Measured, not guessed.
+function toolBeside(){const t=$("tool")?.getBoundingClientRect?.(),b=c?.getBoundingClientRect?.();return !!(t&&b&&t.width>0&&t.right<=b.left+1)}
 function translateUI(){
 $("gameTitle").innerHTML=lang==="zh"?"猫猫绝对无辜！":"PAWSIBLY <span>INNOCENT!</span>";
 $("studioByline").textContent=lang==="zh"?"出品 ♡":"presents ♡";
@@ -357,7 +353,7 @@ const ids={back:"back",eyebrow:"eyebrow",subtitle:"subtitle",missionLabel:"missi
  if($("waitLabel"))$("waitLabel").textContent=lang==="zh"?"等待 · 巡逻一步":"Wait · patrol moves";
  if($("restart")){const tip=lang==="zh"?"重玩选项：重玩本关或从头重玩游戏":"Replay options: retry this room or restart the whole game";$("restart").setAttribute("aria-label",tip);$("restart").title=tip;}
  if($("resetGameQuick")){const tip=lang==="zh"?"重玩游戏：清空全部游戏进度并从第一关重新开始（需要确认）":"Restart entire game: erase all progress and begin at Room 1 (confirmation required)";$("resetGameQuick").setAttribute("aria-label",tip);$("resetGameQuick").title=tip;}
-$("howBody").textContent=tr("howBody");if(s)paintTip(true);else if($("visionTip"))$("visionTip").textContent=YARN_LEGEND[lang].vision;if($("yarnAimBanner"))$("yarnAimBanner").textContent=YARN_LEGEND[lang].aim;c.setAttribute("aria-label",lang==="zh"?"猫猫捣蛋游戏。点击地板移动，收集三条鱼，猫门变绿后即可逃走。":"Cat stealth adventure. Tap a floor tile to move. Collect three fish to turn the cat flap green and escape.");if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistAction()==="Y"&&!aimingYarn&&!s.yarnAnimating);toolLabel(...(aimingYarn?["✕ ",lang==="zh"?"取消投掷":"Cancel",""]:s.yarn>0?["🧶 ",lang==="zh"?"扔毛球 ":"Toss yarn ",String(s.yarn)]:["🧶 ",lang==="zh"?"无毛球":"No yarn",""]));$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("collectionHint"))$("collectionHint").textContent=lang==="zh"?"每个房间都藏着一件纪念品，成功逃脱才能收藏。":"Each room hides a souvenir. Escape to add it to your album.";
+$("howBody").textContent=tr("howBody");if(s)paintTip(true);else if($("visionTip"))$("visionTip").textContent=YARN_LEGEND[lang].vision;if($("yarnAimBanner"))$("yarnAimBanner").textContent=YARN_LEGEND[lang].aim;c.setAttribute("aria-label",lang==="zh"?"猫猫捣蛋游戏。点击地板移动，收集三条鱼，猫门变绿后即可逃走。":"Cat stealth adventure. Tap a floor tile to move. Collect three fish to turn the cat flap green and escape.");if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistAction()==="Y"&&!aimingYarn&&!s.yarnAnimating);toolLabel(...(aimingYarn?["✕ ",lang==="zh"?"取消投掷":"Cancel",""]:s.yarn>0?["🧶 ",lang==="zh"?"扔毛球 ":"Toss yarn ",String(s.yarn)]:["🧶 ",lang==="zh"?"无毛球":"No yarn",""]));$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":toolBeside()?"emptySide":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("collectionHint"))$("collectionHint").textContent=lang==="zh"?"每个房间都藏着一件纪念品，成功逃脱才能收藏。":"Each room hides a souvenir. Escape to add it to your album.";
  if($("starRuleHelp"))$("starRuleHelp").textContent=lang==="zh"?"★ 偷到 3 条鱼逃脱即通关  ·  ★★ 偷齐 4 条鱼或完成额外任务  ·  ★★★ 4 条鱼＋额外任务＋全程未被抓＋步数达标":"★ Escape with 3 fish  ·  ★★ Collect all 4 fish or complete the bonus quest  ·  ★★★ All 4 fish + bonus + no captures + efficient steps";if($("ability"))$("ability").textContent=et("ability")[save.cat];const total=allStars(),nextCat=fur.findIndex((f,i)=>i>0&&total<f[3]);if($("skinHint"))$("skinHint").textContent=nextCat<0?(lang==="zh"?"全部 5 只小猫已解锁！":"All 5 cats unlocked!"):(lang==="zh"?"累计 "+total+" 星 · 再得 "+(fur[nextCat][3]-total)+" 星解锁「"+TX.zh.skinNames[nextCat]+"」":total+" stars · "+(fur[nextCat][3]-total)+" more to unlock "+TX.en.skinNames[nextCat]);if($("tool"))$("tool").setAttribute("aria-label",aimingYarn?YARN_LEGEND[lang].cancel:YARN_LEGEND[lang].tool);$("sound").textContent=tr(window.MorrowwishAudio?.isEnabled?.()?"soundOn":"soundOff");
 if($("stageHome")){
  const homeText=lang==="zh"?"返回主页":"Home";
@@ -402,7 +398,8 @@ function renderCollections(){
 function guardLabel(){
  const mode=s?.guardMode||"patrol",zh=lang==="zh";
  const modes={patrol:zh?"巡逻中 · 没发现猫":"Patrolling · cat unseen",curious:zh?"听到脚步 · 去刚才的位置查看":"Heard footsteps · checking last tile",investigate:zh?"调查响声 · 正走向声源":"Investigating · heading to the noise",chase:zh?"发现小猫！正在追赶":"Cat spotted! Giving chase",search:zh?"找猫中 · 搜索最后出现的位置":"Searching · last seen location",distracted:zh?"被毛球吸引 · 还剩 "+s.distractionTurns+" 步":"Distracted by yarn · "+s.distractionTurns+" moves left",sleep:zh?"睡着了 · 轻轻走":"Asleep · tread softly"};
- return modes[mode]||modes.patrol;
+ const vipMode=vipHook("guardLabel",mode);if(vipMode)modes[mode]=vipMode;
+ return (modes[mode]||modes.patrol)+(pounceAllowed()?(zh?" · 可跳扑":" · Pounce ready"):"");
 }
 function dareDone(){
  if(!s)return false;
@@ -570,7 +567,7 @@ function fitHint(){const e=$("visionTip"),cl=document.documentElement?.classList
 if(window.MutationObserver&&$("visionTip"))new MutationObserver(fitHint).observe($("visionTip"),{childList:true,characterData:true,subtree:true});
 // Yarn button text as icon + word + count; the compact portrait HUD hides the word.
 function toolLabel(icon,word,count){const t=$("tool");if(!t)return;if(!t.replaceChildren||!document.createElement){t.textContent=icon+word+count;return}const w=document.createElement("span");w.className="tool-word";w.textContent=word;t.replaceChildren(icon,w,count)}
-function updateRoomStrategy(){if(!s)return;$("stage")?.style?.setProperty?.("--room-wall",s.scene.wall);$("roomTag")?.setAttribute?.("data-motif",ROOM_MOTIF[s.scene.type]||"");if(TR&&strategyKey!==s.index+lang){strategyKey=s.index+lang;setTimeout(fitCanvasPixels,0)}const zh=lang==="zh",tip=STRATEGIES[s.index];if($("strategyTitle"))$("strategyTitle").textContent=(zh?"本关技巧 · ":"Room trick · ")+tip[lang];if($("strategyText"))$("strategyText").textContent=tip[zh?"zhText":"enText"];if($("strategyProgress"))$("strategyProgress").textContent=(zh?"目标：":"Goal: ")+s.got+"/"+NEED+(zh?" 条鱼 · ":" fish · ")+(s.got>=NEED?(zh?"猫门已开":"Exit open"):(zh?"猫门未开":"Exit locked"));}
+function updateRoomStrategy(){if(!s)return;queueMusicPlace();{const art=daily?null:ROOM_ART[s.index],el=$("roomArt");if(el){if(!art){el.hidden=true;el.removeAttribute?.("src")}else if(el.getAttribute("src")!==art){el.hidden=true;el.onload=()=>{el.hidden=false};el.onerror=()=>{el.hidden=true};el.src=art}}}if(TR&&strategyKey!==s.index+lang){strategyKey=s.index+lang;setTimeout(fitCanvasPixels,0)}const zh=lang==="zh",tip=STRATEGIES[s.index];if($("strategyTitle"))$("strategyTitle").textContent=(zh?"本关技巧 · ":"Room trick · ")+tip[lang];if($("strategyText"))$("strategyText").textContent=tip[zh?"zhText":"enText"];if($("strategyProgress"))$("strategyProgress").textContent=(zh?"目标：":"Goal: ")+s.got+"/"+NEED+(zh?" 条鱼 · ":" fish · ")+(s.got>=NEED?(zh?"猫门已开":"Exit open"):(zh?"猫门未开":"Exit locked"));}
 // Verified through real game turns, including the full moving-owner yarn animation.
 // The route also picks up the room souvenir, so the first room shows every reward: 4 fish, the bonus vase and a keepsake.
 const FIRST_HEIST_ROUTES=["RURYDRRRRDDLLDLLRRRRRR","RURYDRRRRDDLLDLLRRRRRR"];
@@ -609,7 +606,7 @@ function guidedActionText(){
  if(!action)return null;
  if(route.length&&!s.coachDeviated)return zh?"小猫正自动走向目标，无需逐格点击。":"Your cat is walking to the target. No extra taps needed.";
  if(action==="Y")return aimingYarn
-  ?(zh?"点击右上角发光目标，把毛球扔过去！":"Tap the glowing target to throw the yarn!")
+  ?(zh?"点击"+(TR?"左下角":"右上角")+"发光目标，把毛球扔过去！":"Tap the glowing target to throw the yarn!") // target tile 9,0: top-right in landscape, bottom-left on the transposed portrait board
   :(zh?"点击闪动的「扔毛球」按钮，引开主人。":"Tap the glowing Yarn button to distract the owner.");
  if(aimingYarn)return zh?"先取消投掷，再点发光目标。":"Cancel aiming, then tap the glowing target.";
  if(s.got===0)return zh?"点发光的小鱼，小猫会自动走过去。偷够3条鱼，从猫门逃走！":"Tap the glowing fish to auto-walk. Steal 3 fish and escape through the cat flap!";
@@ -624,6 +621,8 @@ function contextualHint(){
  if(!s)return "";
  if(s.exposure>0&&visible())return (s.routePause==="danger"?(lang==="zh"?"自动停步！":"Auto-walk paused! "):"")+exposureWarning()+(aimingYarn?(lang==="zh"?" · 点空地板扔毛球。":" · Tap a floor tile to throw."):"");
  const guided=guidedActionText();if(guided)return guided;
+ if(pounceAim)return lang==="zh"?"跳扑：点带圈的落点，小猫跳 2 格，主人只走 1 步。再点小猫取消。":"Pounce: tap a ringed tile. Your cat leaps 2 tiles while the owner takes 1 step. Tap your cat to cancel.";
+ if(pounceIntro())return lang==="zh"?"新技能·跳扑！点你的小猫，再点隔一格、带圆点的落点：一回合跳 2 格。每偷到一条鱼回满。":"NEW: Pounce! Tap your cat, then a dotted tile: leap 2 tiles in one turn. Each fish recharges it.";
  if(aimingYarn)return lang==="zh"?"点地图上的空地板（或用方向键选、回车扔），主人会走向毛球。":"Tap a floor tile (or arrow keys, then Enter). The owner will walk to your yarn.";
  if(s.yarnAnimating)return lang==="zh"?"主人正走向毛球，别靠近他！可以趁机偷鱼。":"Owner follows the yarn. Keep your distance and sneak for fish.";
  if(s.blockedTarget&&equal(s.blockedTarget,s.human))return lang==="zh"?"主人挡着鱼！在安全处点「原地等一回合」，或扔毛球引开。":"The human blocks a fish. Wait from a safe tile or throw yarn.";
@@ -663,13 +662,13 @@ function placeHint(full,body,force){const tip=$("visionTip");if(!tip)return;if(!
  const parts=body.split(" · "),tries=[full];for(let k=parts.length;k>0;k--)tries.push(parts.slice(0,k).join(" · "));
  for(const t of tries){if(tip.textContent!==t)tip.textContent=t;if(fitHint())break}if(tip.dataset)tip.dataset.shown=tip.textContent}
 function paintTip(force){if(!$("visionTip")||!s)return "";const body=tipText(),full=(firstHeistActive()?(lang==="zh"?"教学 · ":"TUTORIAL · "):"")+body;placeHint(full,body,force);
- const help=$("guideHelp");if(help){help.classList.toggle("flash",currentToastKey!==null&&body!==contextualHint());help.setAttribute("aria-label",full+(lang==="zh"?"。打开玩法帮助":" Open gameplay help."))}return full}
+ const help=$("guideHelp");if(help){help.setAttribute("aria-label",full+(lang==="zh"?"。打开玩法帮助":" Open gameplay help."))}return full}
 function syncUI(){paintTip();const help=$("guideHelp");if(help)help.title=lang==="zh"?"查看玩法与操作":"How to play and controls";
  updateCoach();updateRoomStrategy();
  if($("stage"))$("stage").classList.toggle("owner-following-yarn",!!s.yarnAnimating);
  if($("guardIntent"))$("guardIntent").textContent=guardLabel();
  if($("guardStatus"))$("guardStatus").setAttribute("data-mode",s?.guardMode||"patrol");
- renderCollections();updateDare();updateStealthHUD();const fishProgress=Math.min(NEED,s.got);$("fishCount").textContent=fishProgress+" / "+NEED+(s.got>NEED?(lang==="zh"?" · 额外鱼 ✓":" · bonus fish ✓"):"");$("meterFill").style.width=Math.min(100,100*s.got/NEED)+"%";if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistAction()==="Y"&&!aimingYarn&&!s.yarnAnimating);toolLabel(...(aimingYarn?["✕ ",lang==="zh"?"取消投掷":"Cancel",""]:s.yarn>0?["🧶 ",lang==="zh"?"扔毛球 ":"Toss yarn ",String(s.yarn)]:["🧶 ",lang==="zh"?"无毛球":"No yarn",""]));$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("wait"))$("wait").disabled=!!s.done||aimingYarn||s.yarnAnimating;$("score").textContent=s.score;$("moves").textContent=s.steps;$("starTotal").textContent=allStars();$("hearts").setAttribute("aria-label",lang==="zh"?"剩余 "+s.lives+" 颗心":s.lives+" hearts left");$("hearts").innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i>=s.lives?"empty":"")+'">♥</span>').join("");if($("heistStatus"))$("heistStatus").textContent="🐟 "+Math.min(s.got,NEED)+"/"+NEED+(s.got>NEED?" ★":"")+" · "+"♥".repeat(s.lives)+"♡".repeat(3-s.lives);}
+ renderCollections();updateDare();updateStealthHUD();const fishProgress=Math.min(NEED,s.got);$("fishCount").textContent=fishProgress+" / "+NEED+(s.got>NEED?(lang==="zh"?" · 额外鱼 ✓":" · bonus fish ✓"):"");$("meterFill").style.width=Math.min(100,100*s.got/NEED)+"%";if($("tool")){$("tool").classList.toggle("aiming",aimingYarn);$("tool").classList.toggle("teach-yarn",firstHeistAction()==="Y"&&!aimingYarn&&!s.yarnAnimating);toolLabel(...(aimingYarn?["✕ ",lang==="zh"?"取消投掷":"Cancel",""]:s.yarn>0?["🧶 ",lang==="zh"?"扔毛球 ":"Toss yarn ",String(s.yarn)]:["🧶 ",lang==="zh"?"无毛球":"No yarn",""]));$("tool").disabled=s.yarn===0||s.yarnAnimating}if($("yarnExplain"))$("yarnExplain").textContent=YARN_LEGEND[lang][s.yarn>0?"ready":toolBeside()?"emptySide":"empty"];if($("yarnQuickHint"))$("yarnQuickHint").textContent=YARN_LEGEND[lang][aimingYarn?"quickAim":s.yarnAnimating?"quickChase":s.yarn>0?"quickReady":"quickEmpty"];if($("wait"))$("wait").disabled=!!s.done||aimingYarn||s.yarnAnimating;$("score").textContent=s.score;$("moves").textContent=s.steps;$("starTotal").textContent=allStars();$("hearts").setAttribute("aria-label",lang==="zh"?"剩余 "+s.lives+" 颗心":s.lives+" hearts left");$("hearts").innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i>=s.lives?"empty":"")+'">♥</span>').join("");if($("heistStatus"))$("heistStatus").textContent="🐟 "+Math.min(s.got,NEED)+"/"+NEED+(s.got>NEED?" ★":"")+" · "+"♥".repeat(s.lives)+"♡".repeat(3-s.lives);vipHook("ui");}
 const MENU_TEXT={
  en:{rooms:"Rooms",album:"Album",badges:"Badges",cats:"Cats",help:"Help",open:"Open game menu",close:"Close game menu",how:"How to play"},
  zh:{rooms:"关卡",album:"图鉴",badges:"成就",cats:"小猫",help:"帮助",open:"打开游戏菜单",close:"关闭菜单",how:"游戏玩法"}
@@ -801,18 +800,18 @@ function catPathTo(from,to){
 const hidden=p=>s.boxes.some(b=>equal(b,p));
 function isMoonShadow(p){return !!s.coverTiles&&s.coverTiles.some(([x,y])=>p.x===x&&p.y===y)}
 function isGardenLeaf(p){return !!s.leafTiles&&s.leafTiles.some(([x,y])=>p.x===x&&p.y===y)}
-function visible(p=s.cat){if(s.sleepTurns>0||hidden(p))return false;
+function visible(p=s.cat){if(s.sleepTurns>0||hidden(p))return false;if(vipHook("visible",p)===false)return false;
  if(isMoonShadow(p)&&ownerDistance(p)>1)return false;
  // An investigating OR temporarily distracted owner can still notice a cat
  // right beside them; a thrown yarn ball is a lure, not magical invisibility.
  if((s.yarnAnimating||s.guardMode==="distracted")&&Math.abs(s.human.x-p.x)+Math.abs(s.human.y-p.y)>1)return false;
- let a=s.human,b=p,d=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);const sight=Math.max(1,3+(s.mi>=3?1:0)+((s.mi>=5&&s.got>=2)||s.pressure?1:0)-(save.cat===1?1:0)-(s.lightTurns>0?(save.cat===2?2:1):0));if(d>sight)return false;if(d<=1)return true;if(a.x===b.x){for(let y=Math.min(a.y,b.y)+1;y<Math.max(a.y,b.y);y++)if(s.grid[y][a.x]==="#"||s.grid[y][a.x]==="S")return false;return true}if(a.y===b.y){for(let x=Math.min(a.x,b.x)+1;x<Math.max(a.x,b.x);x++)if(s.grid[a.y][x]==="#"||s.grid[a.y][x]==="S")return false;return true}if(d===2&&Math.abs(a.x-b.x)===1&&Math.abs(a.y-b.y)===1){
+ let a=s.human,b=p,d=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);const sight=Math.max(1,3+(s.mi>=3?1:0)+((s.mi>=5&&s.got>=2)||s.pressure?1:0)-(save.cat===1?1:0)-(s.lightTurns>0?(save.cat===2?2:1):0)+(s.vipSight||0));if(d>sight)return false;if(d<=1)return true;if(a.x===b.x){for(let y=Math.min(a.y,b.y)+1;y<Math.max(a.y,b.y);y++)if(s.grid[y][a.x]==="#"||s.grid[y][a.x]==="S")return false;return true}if(a.y===b.y){for(let x=Math.min(a.x,b.x)+1;x<Math.max(a.x,b.x);x++)if(s.grid[a.y][x]==="#"||s.grid[a.y][x]==="S")return false;return true}if(d===2&&Math.abs(a.x-b.x)===1&&Math.abs(a.y-b.y)===1){
  // No diagonal sight through the corner of a wall or sofa.
  const blocked=(x,y)=>["#","S"].includes(s.grid[y][x]);
  return !blocked(a.x,b.y)&&!blocked(b.x,a.y);
  }return false}
 function throwStars(p,color){for(let i=0;i<9;i++)fx.push({x:(p.x+.5)*T,y:(p.y+.5)*T,dx:(Math.random()-.5)*4,dy:-Math.random()*3-1,life:30,col:color});}
-function hurt(){if(s.invincible>0)return;stopYarnChase();s.caughtCount++;s.lives--;s.score=Math.max(0,s.score-30);
+function hurt(){if(s.invincible>0)return;if(vipHook("beforeHurt")===true)return;stopYarnChase();s.caughtCount++;s.lives--;s.score=Math.max(0,s.score-30);
  // A capture costs the most recently stolen fish, rather than merely teleporting
  // the player with the full haul intact. Fish stay on their original reachable tiles.
  const dropped=s.fishHaul.pop();
@@ -821,7 +820,7 @@ function hurt(){if(s.invincible>0)return;stopYarnChase();s.caughtCount++;s.lives
  route=[];if(movingTimer){clearInterval(movingTimer);movingTimer=null;}audio("caught");popup(dropped?"caughtFish":"caught");throwStars(s.cat,"#fb7893");s.invincible=0;s.exposure=0;metric("cat_caught",{level:daily?9:stage+1,score:s.score});if(s.caughtCount>=3||s.lives<=0){s.lives=0;finish(false);return;}s.cat={...s.start};s.human={...s.humanStart};s.noise=null;s.alert=0;s.lastSeen=null;s.distractionTurns=0;s.yarnDestination=null;s.guardMode="patrol";s.guardTarget=null;s.searchTurns=0;s.curiosityCooldown=0;s.reaction="";s.reactionUntil=0;s.reactionAt=0;s.dangerActive=false;s.patrol=0;s.catFrom={...s.cat};s.humanFrom={...s.human};s.movedAt=performance.now();s.humanMovedAt=performance.now();}
 function yarnTarget(p){return !!s&&yarnTargets.has(key(p))}
 function setYarnAim(on){
- if(on)clearFlash();aimingYarn=!!on;yarnPreview=null;yarnCursor=null;yarnTargets.clear();if(aimingYarn)c.focus?.({preventScroll:true});
+ if(on){clearFlash();pounceAim=false}aimingYarn=!!on;yarnPreview=null;yarnCursor=null;yarnTargets.clear();if(aimingYarn)c.focus?.({preventScroll:true});
  if(aimingYarn)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const p={x,y};if(pass(p,true)&&!equal(p,s.human)&&!equal(p,s.cat)&&pathTo(s.human,p,true,true).length>0)yarnTargets.add(key(p));
  }
@@ -903,6 +902,7 @@ function soundApproachPoint(target){
 }
 function guardMove(silent=false){
  const h=s.human;let target=null;
+ vipHook("ownerTurn");
  if(s.sleepTurns>0&&!s.noise){
   s.sleepTurns--;s.guardMode="sleep";s.guardTarget=null;
   if(s.sleepTurns===0){popup("wake");guardReaction("wake")}
@@ -929,6 +929,7 @@ function guardMove(silent=false){
   if(s.exposure===0){guardReaction("spotted");return}
   target={...s.cat};
  }
+ if(!target){const post=vipHook("guardTarget");if(post){target=post;s.guardMode="guard"}}
  if(!target&&s.lastSeen&&s.searchTurns>0){
   target={...s.lastSeen};s.guardMode="search";s.searchTurns--;
   if(equal(h,target)){s.searchTurns=0;s.lastSeen=null}
@@ -939,7 +940,9 @@ function guardMove(silent=false){
   target={...s.catFrom};s.lastSeen={...target};s.searchTurns=1;
   s.curiosityCooldown=s.mi<=1?4:s.mi>=5?1:2;
   s.guardMode="curious";guardReaction("footsteps");
+  vipHook("footsteps");
  }
+ if(!target){const stop=vipHook("patrolTarget");if(stop){target=stop;s.guardMode="patrol"}}
  if(!target){
   const stops=s.room.patrol;
   if(equal(h,{x:stops[s.patrol][0],y:stops[s.patrol][1]}))s.patrol=(s.patrol+1)%stops.length;
@@ -972,6 +975,7 @@ function updateStealthHUD(){
 }
 function resolveDetection(){
  if(s.done)return;
+ vipHook("turnEnd");
  if(hidden(s.cat)||!visible()){
   if(s.dangerActive){s.dangerActive=false;if(s.invincible===0&&s.nearMisses<2){s.nearMisses++;addStat("nearMisses");s.score+=40;throwStars(s.cat,"#8ddbbc");audio("closecall");popup("closeCall");metric("cat_close_call",{level:s.index+1,score:s.score});}}
   // Breaking sight clears the alert, so the next sighting starts fresh.
@@ -987,26 +991,35 @@ function resolveDetection(){
  s.dangerActive=true;if(s.exposure===0){s.spottedCount=(s.spottedCount||0)+1;guardReaction("spotted");}s.everSpotted=true;
  const limit=detectionLimit(),before=s.exposure;
  s.exposure=Math.min(limit,s.exposure+1);
+ vipHook("exposed",before);
  // Give a visible warning at full alert before capture on a later move.
  if(before>=limit&&s.invincible===0){
   hurt();return;
  }
  if(before===0&&limit<99)popup("spotted");
 }
-function moveTo(p){if(s.done||(firstHeistActive()&&!s.coachDeviated&&s.yarnAnimating)||!pass(p)||Math.abs(p.x-s.cat.x)+Math.abs(p.y-s.cat.y)!==1)return;
+// Pounce: one charge per room, refilled by every fish. The cat leaps two tiles in a line while the owner takes one step;
+// the tile it flies over triggers nothing. Not offered while the room-1 tutorial route is being followed.
+function pounceAllowed(){return !!s&&!s.done&&!menuOpen&&!aimingYarn&&!s.yarnAnimating&&!firstHeistAction()&&s.pounce>0}
+function pounceTargets(){if(!pounceAllowed())return [];return [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>pass({x:s.cat.x+dx,y:s.cat.y+dy})&&pass({x:s.cat.x+2*dx,y:s.cat.y+2*dy})).map(([dx,dy])=>({x:s.cat.x+2*dx,y:s.cat.y+2*dy}))}
+// Introduced from room 2 on: the tutorial room keeps its own guidance.
+function pounceIntro(){return !save.pounceSeen&&pounceAllowed()&&!firstHeistActive()&&s.steps<=4}
+function setPounceAim(on){pounceAim=!!on&&pounceTargets().length>0;if(pounceAim)clearFlash();syncUI()}
+function pounceTo(p){if(!pounceTargets().some(t=>equal(t,p)))return false;pounceAim=false;stopWalking();clearFlash();s.routePause=null;s.routeStop=null;s.routeTarget=null;moveTo(p,true);return true}
+function moveTo(p,leap=false){const dist=Math.abs(p.x-s.cat.x)+Math.abs(p.y-s.cat.y);if(s.done||(firstHeistActive()&&!s.coachDeviated&&s.yarnAnimating)||!pass(p)||dist!==(leap?2:1)||(leap&&p.x!==s.cat.x&&p.y!==s.cat.y))return;pounceAim=false;
 if(!s.started){s.started=true;s.startedAt=performance.now();metric("game_start",{level:daily?9:stage+1})}
 if(firstHeistActive()){
  const delta=FIRST_HEIST_DELTA[firstHeistAction()];
  if(!delta||p.x-s.cat.x!==delta[0]||p.y-s.cat.y!==delta[1])s.coachDeviated=true;
 }
-s.routePause=null;s.blockedTarget=null;s.catFrom={...s.cat};s.cat={...p};s.movedAt=performance.now();s.steps++;audio("step");s.invincible=Math.max(0,s.invincible-1);
-const fishIndex=s.fish.findIndex(f=>equal(f,p)&&!s.taken.has(key(f)));if(fishIndex>=0){s.taken.add(key(p));s.got++;addStat("fish");const fishValue=save.cat===4?135:100; s.score+=fishValue;
+s.routePause=null;s.blockedTarget=null;s.catFrom={...s.cat};s.cat={...p};s.movedAt=performance.now();s.steps+=leap?2:1;audio("step");if(leap){s.pounce--;s.leapAt=s.movedAt;if(!save.pounceSeen){save.pounceSeen=true;saveGame()}}else s.leapAt=0;s.invincible=Math.max(0,s.invincible-1);
+const fishIndex=s.fish.findIndex(f=>equal(f,p)&&!s.taken.has(key(f)));if(fishIndex>=0){s.taken.add(key(p));s.got++;vipHook("fish",p);addStat("fish");const fishValue=save.cat===4?135:100; s.score+=fishValue;
  const combo=!!(s.guardMode==="distracted"||s.guardMode==="investigate")&&!visible(p);
  if(combo){
   s.score+=60;addStat("combos");
   throwStars(p,"#ecc1fc");metric("cat_trick_combo",{level:s.index+1,score:s.score});
  }
- s.fishHaul.push({tile:key(p),points:fishValue+(combo?60:0)});
+ s.fishHaul.push({tile:key(p),points:fishValue+(combo?60:0)});s.pounce=1;
  audio(s.got>=NEED?"ready":"fish");throwStars(p,"#ffd16e");popup(s.got>=NEED?"ready":combo?"trick-combo":"fish");
  if(s.mi>=2&&ownerDistance(p)<=5&&s.sleepTurns===0&&!s.yarnAnimating&&!s.noise){
   s.noise={...p};s.alert=4;guardReaction("fish",2);
@@ -1022,7 +1035,7 @@ if(isGardenLeaf(p)){
  audio("creak");throwStars(p,"#ffd89e");popup("creak");metric("cat_noisy_floor",{level:s.index+1});
 }
 if(isMoonShadow(p)&&ownerDistance(p)>1&&!s.shadowVisits.has(key(p))){s.shadowVisits.add(key(p));throwStars(p,"#a6b6ef");popup("shadow-cover");metric("cat_shadow_cover",{level:s.index+1,tiles:s.shadowVisits.size});}
-const vase=s.vases.find(v=>equal(v,p));if(vase&&!s.broken.has(key(vase))){s.broken.add(key(vase));addStat("vases");s.score+=35;guardReaction("vase",2);s.noise={...p};s.alert=save.cat===3?11:6;s.lastSeen=null;audio("vase");throwStars(p,"#d4a8dc");popup("vase");metric("cat_vase",{level:daily?9:stage+1})}
+const vase=s.vases.find(v=>equal(v,p));if(vase&&!s.broken.has(key(vase))){s.broken.add(key(vase));vipHook("vase",vase);addStat("vases");s.score+=35;guardReaction("vase",2);s.noise={...p};s.alert=save.cat===3?11:6;s.lastSeen=null;audio("vase");throwStars(p,"#d4a8dc");popup("vase");metric("cat_vase",{level:daily?9:stage+1})}
 if(s.yarnBall&&equal(p,s.yarnBall)&&!s.itemsTaken.has("yarn")){s.itemsTaken.add("yarn");s.yarn++;s.score+=25;popup("yarn");audio("pickup");metric("cat_yarn",{level:s.index+1})}
 if(s.relic&&equal(p,s.relic)&&!s.itemsTaken.has("relic")){s.itemsTaken.add("relic");s.hasRelic=true;s.score+=90;
  popup("relic-named");audio("souvenir");throwStars(p,"#aeb0ee");metric("cat_souvenir",{level:s.index+1})}
@@ -1033,8 +1046,9 @@ if(equal(p,s.door)){if(s.got>=NEED){finish(true);return}else popup("closed")}
 if(s.mi>=3&&s.got===2&&fishIndex>=0)popup("heat");
  if(s.mi>=2&&s.steps>=s.room.goal&&!s.pressure){s.pressure=true;if(!s.finalAlert)popup("pressure");guardReaction("footsteps",2)}
  if(s.finale&&s.got>=NEED&&!s.finalAlert){s.finalAlert=true;s.alert=4;s.lastSeen={...s.cat};audio("chase");popup("finalAlert");metric("cat_finale_chase",{level:8})}
+if(vipHook("holdOwner",p,leap)===true){syncUI();return}
 if(!s.yarnAnimating)guardMove();s.lightTurns=Math.max(0,s.lightTurns-1);
-if(s.vacuum&&(s.fastVacuum||s.steps%2===0)){const a={x:s.vacuum.x+s.vacuumDir,y:s.vacuum.y};if(!pass(a,true)||equal(a,s.door)||equal(a,s.cat)){s.vacuumDir*=-1}else{s.vacuum=a;if(Math.abs(a.x-s.cat.x)+Math.abs(a.y-s.cat.y)<=3)audio("vacuum")}}
+if(s.vacuum&&(s.fastVacuum||leap||s.steps%2===0)){const a={x:s.vacuum.x+s.vacuumDir,y:s.vacuum.y};if(!pass(a,true)||equal(a,s.door)||equal(a,s.cat)){s.vacuumDir*=-1}else{s.vacuum=a;if(Math.abs(a.x-s.cat.x)+Math.abs(a.y-s.cat.y)<=3)audio("vacuum")}}
 if(equal(s.cat,s.human))hurt();
 else resolveDetection();
 if(!s.done&&s.vacuum&&equal(s.cat,s.vacuum)){popup("robot");s.vacuumDir*=-1;}
@@ -1058,6 +1072,7 @@ const id=daily?"daily-"+today:"room-"+stage;const old=save.best[id]||{stars:0,sc
   if(s.index===15){let all=true;for(let i=8;i<16;i++)if(!Number.isFinite(save.alibi[i]))all=false;if(all){const e=ENDINGS.find(x=>alibiTotal()<=x.max);s.ending=e.id;s.newEnding=!save.endings[e.id];save.endings[e.id]=true}}}
  if(daily)save.stats.dailyWins=(Number(save.stats.dailyWins)||0)+1;
  if(!s.everSpotted)save.stats.ghostWins=(Number(save.stats.ghostWins)||0)+1;
+ VIPT.run?.guard?.(); // nine lives: a run room keeps normal unlocks, stars, souvenirs and Day 2 clues/endings unchanged
  s.newCats=fur.map((f,i)=>i>0&&starsBefore<f[3]&&allStars()>=f[3]?i:-1).filter(i=>i>=0);
  saveGame();for(const i of s.newCats)metric("cat_skin_unlocked",{cat:i,stars:allStars()});checkBadges();
  metric("cat_level_won",{level:daily?9:stage+1,score:s.score});}
@@ -1204,7 +1219,8 @@ function advanceCatRoute(){
 function command(x,y){
  if(!s||s.done||menuOpen||aimingYarn)return;
  s.routePause=null;s.routeStop=null;
- if(x===s.cat.x&&y===s.cat.y){if(route.length)stopWalking();return}
+ if(pounceAim){if(pounceTo({x,y}))return;pounceAim=false;if(x===s.cat.x&&y===s.cat.y){syncUI();return}}
+ if(x===s.cat.x&&y===s.cat.y){if(route.length)stopWalking();else if(pounceTargets().length)setPounceAim(true);return}
  const target={x,y};s.routeTarget={...target};
  if(equal(target,s.human)){stopWalking();s.routePause="blocked";s.routeStop={...s.cat};s.blockedTarget={...target};popup(s.fish.some(f=>equal(f,target)&&!s.taken.has(key(f)))?"guardedFish":"blocked");syncUI();return}
  if(s.vacuum&&equal(target,s.vacuum)){stopWalking();s.routePause="blocked";s.routeStop={...s.cat};s.blockedTarget={...target};popup(s.fish.some(f=>equal(f,target)&&!s.taken.has(key(f)))?"vacuumFish":"robot");syncUI();return}
@@ -1219,11 +1235,11 @@ function command(x,y){
  if(!route.length){stopWalking();s.routePause="blocked";s.routeStop={...s.cat};popup("blocked");syncUI();return}
  if(movingTimer===null){advanceCatRoute();if(route.length)movingTimer=setInterval(advanceCatRoute,300)}
 }
-function single(dx,dy){if(!s||s.done||menuOpen)return;clearFlash();s.routePause=null;s.routeStop=null;s.routeTarget=null;route=[];if(movingTimer){clearInterval(movingTimer);movingTimer=null}const p={x:s.cat.x+dx,y:s.cat.y+dy};if(s.vacuum&&equal(p,s.vacuum)){popup("robot");return}if(!pass(p)){popup("blocked");return}moveTo(p)}
+function single(dx,dy){if(!s||s.done||menuOpen)return;pounceAim=false;clearFlash();s.routePause=null;s.routeStop=null;s.routeTarget=null;route=[];if(movingTimer){clearInterval(movingTimer);movingTimer=null}const p={x:s.cat.x+dx,y:s.cat.y+dy};if(s.vacuum&&equal(p,s.vacuum)){popup("robot");return}if(!pass(p)){popup("blocked");return}moveTo(p)}
 // Wait consumes a turn, even when the cat stays still. Enemies and sight advance.
 function waitTurn(){
  if(!s||s.done||menuOpen||aimingYarn||s.yarnAnimating)return;
- s.routePause=null;s.routeStop=null;s.routeTarget=null;stopWalking();
+ pounceAim=false;s.routePause=null;s.routeStop=null;s.routeTarget=null;stopWalking();
  if(!s.started){s.started=true;s.startedAt=performance.now();metric("game_start",{level:daily?9:stage+1})}
  if(firstHeistActive())s.coachDeviated=true;
  clearFlash();audio("wait");s.waitTurns=(s.waitTurns||0)+1;s.steps++;s.invincible=Math.max(0,s.invincible-1);s.catFrom={...s.cat};s.movedAt=performance.now();
@@ -1281,55 +1297,49 @@ function vacuumDraw(x,y,time){
  round(x-12,y-6,24,6,3,"#e6f3f6");
  shape(x-18,y+12,3,"#f5be70");shape(x+18,y+12,3,"#f5be70");
  label("!",x+24,y-17,"bold 18px system-ui","#fff4c8");
- const vf=Math.max(12,tagFont-2),vt=lang==="zh"?"扫地机":"VACUUM";ctx.font="bold "+vf+"px system-ui";const vw=Math.max(62,(ctx.measureText(vt)?.width||0)+12);
+ const vf=Math.max(12,tagFont-2),vt=lang==="zh"?"扫地机":"VACUUM";ctx.font="bold "+vf+"px system-ui";const vw=vf>12?Math.max(62,(ctx.measureText(vt)?.width||0)+12):62; // public tag at its own 12 px; only an enlarged phone tag grows
  round(x-vw/2,y+25,vw,vf+5,6,"#6c4459");
  label(vt,x,y+26+vf,"bold "+vf+"px system-ui","#ffffff");
 }
 fishDraw=upright(fishDraw);vaseDraw=upright(vaseDraw);sofaDraw=upright(sofaDraw);boxDraw=upright(boxDraw);catDraw=upright(catDraw);humanDraw=upright(humanDraw);yarnDraw=upright(yarnDraw);relicDraw=upright(relicDraw);lampDraw=upright(lampDraw);milkDraw=upright(milkDraw);vacuumDraw=upright(vacuumDraw);
-function floorTile(px,py,x,y){const sc=s.scene,[a,b]=sc.floor,ink=sc.ink,alt=(x+y)%2;
- switch(sc.type){
- case "lounge":round(px+1,py+1,T-2,T-2,5,alt?a:b);stroke(px+4,py+28,px+T-4,py+28,ink,2);stroke(px+4,py+56,px+T-4,py+56,ink,2);{const j=(x*5+y*3)%3;stroke(px+18+j*22,py+4,px+18+j*22,py+26,ink,1.5);stroke(px+62-j*18,py+31,px+62-j*18,py+53,ink,1.5);stroke(px+30+j*14,py+59,px+30+j*14,py+T-4,ink,1.5)}break;
- case "night":round(px+1,py+1,T-2,T-2,5,alt?a:b);stroke(px+28,py+4,px+28,py+T-4,ink,2);stroke(px+56,py+4,px+56,py+T-4,ink,2);if((x*5+y*3)%7===0)round(px+33,py+6,18,T-12,8,"#ffffff2e");break;
- case "kitchen":for(let i=0;i<2;i++)for(let j=0;j<2;j++)round(px+2+i*40,py+2+j*40,40,40,4,(i+j)%2?a:ink);break;
- case "laundry":round(px+1,py+1,T-2,T-2,6,ink);for(let i=0;i<3;i++)for(let j=0;j<3;j++)round(px+4+i*26,py+4+j*26,24,24,6,(i*3+j+x+y)%7===0?b:a);break;
- case "bedroom":round(px+1,py+1,T-2,T-2,12,alt?a:b);for(let i=0;i<3;i++)for(let j=0;j<3;j++)shape(px+16+i*26+(j%2)*6,py+16+j*26,2.4,ink);break;
- case "library":round(px+1,py+1,T-2,T-2,4,alt?a:b);for(let i=1;i<4;i++){if(alt)stroke(px+i*21,py+4,px+i*21,py+T-4,ink,2);else stroke(px+4,py+i*21,px+T-4,py+i*21,ink,2)}break;
- case "plants":round(px+1,py+1,T-2,T-2,8,ink);round(px+7,py+7,T-14,T-14,20,alt?a:b);shape(px+24,py+30,2,ink);shape(px+56,py+52,2.4,ink);if((x+y*3)%4===0){stroke(px+4,py+T-6,px+9,py+T-16,"#9cc47f",2);stroke(px+9,py+T-6,px+13,py+T-14,"#9cc47f",2)}break;
- case "glass":round(px+1,py+1,T-2,T-2,4,alt?a:b);stroke(px+42,py+3,px+42,py+T-3,ink,3);stroke(px+3,py+42,px+T-3,py+42,ink,3);stroke(px+10,py+12,px+30,py+12,"#ffffff88",2);break;
- case "hall":round(px+1,py+1,T-2,T-2,4,ink);for(let i=0;i<4;i++){const o=(i+y)%2?0:20;for(let k=-1;k<3;k++){const bx=px+3+o+k*40,w=Math.min(px+T-3,bx+38)-Math.max(px+3,bx);if(w>4)round(Math.max(px+3,bx),py+3+i*20,w,18,3,(k+i+x)%3?a:b)}}break;
- case "final":round(px+1,py+1,T-2,T-2,10,alt?a:b);ctx.save();ctx.translate(px+42,py+42);ctx.rotate(Math.PI/4);round(-17,-17,34,34,6,ink);ctx.restore();{const cc=["#f6c35c","#8fcfc0","#c9a3e6"];for(let i=0;i<3;i++)shape(px+12+((x*13+y*7+i*29)%60),py+12+((x*7+y*11+i*23)%60),2.2,cc[i])}break;
- default:round(px+2,py+2,T-4,T-4,10,alt?a:b);
- }}
-// Furniture that blocks the way: one silhouette per room type, always with a ground shadow.
-function blockDraw(x,y,gx,gy){const sc=s.scene,w=sc.wood;ellipse(x,y+33,36,7,"#5d475a38");
- switch(sc.type){
- case "lounge":round(x-35,y-34,70,66,9,w);round(x-30,y-28,60,17,5,"#e8c4a5");round(x-30,y-7,60,17,5,"#e8c4a5");round(x-30,y+14,60,14,5,"#e8c4a5");shape(x,y-19,3,"#8c6247");shape(x,y+2,3,"#8c6247");shape(x,y+21,3,"#8c6247");break;
- case "kitchen":round(x-37,y-30,74,62,8,w);round(x-39,y-36,78,12,5,"#fff6ea");stroke(x,y-20,x,y+28,"#c9ab82",2);shape(x-7,y+4,2.6,"#9b7b58");shape(x+7,y+4,2.6,"#9b7b58");round(x+8,y-50,24,15,5,"#e8848f");stroke(x+6,y-47,x+34,y-47,"#c46672",3);break;
- case "laundry":round(x-34,y-36,68,70,10,w);round(x-34,y-36,68,14,7,"#d9e6ea");shape(x+22,y-29,3,"#8fb3c1");shape(x+12,y-29,3,"#c3d6dd");shape(x,y+6,22,"#b9cfd8");shape(x,y+6,17,"#8ec7e6");ctx.save();ctx.strokeStyle="#e9f7ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y+6,10,.4,2.6);ctx.stroke();ctx.restore();break;
- case "bedroom":round(x-36,y-24,72,56,14,w);round(x-31,y-19,62,22,10,"#f4ecfb");round(x-36,y+6,72,26,12,"#a98bcf");shape(x-14,y-8,5,"#e6d7f4");shape(x+14,y-8,5,"#e6d7f4");stroke(x+24,y-24,x+24,y-40,"#8a76a8",3);ellipse(x+24,y-44,11,7,"#ffe7a6");break;
- case "library":round(x-36,y-38,72,72,6,w);for(let r=0;r<3;r++){round(x-31,y-33+r*23,62,19,3,"#5d3f33");const cols=["#e58f8f","#f0c76c","#8bbfa4","#8fa6dd","#c99be0"];let bx=x-29;for(let i=0;i<6;i++){const bw=6+((gx*3+gy+r+i)%3)*2;round(bx,y-31+r*23+((i+r)%2)*2,bw,17-((i+r)%2)*2,1.5,cols[(i+r+gx)%5]);bx+=bw+1.5}}break;
- case "plants":ctx.fillStyle=w;ctx.beginPath();ctx.moveTo(x-26,y-4);ctx.lineTo(x+26,y-4);ctx.lineTo(x+19,y+32);ctx.lineTo(x-19,y+32);ctx.closePath();ctx.fill();round(x-29,y-10,58,10,4,"#e8a27e");ellipse(x-14,y-26,15,9,"#79b36a");ellipse(x+14,y-30,15,9,"#8cc479");ellipse(x,y-40,11,15,"#6aa65e");ellipse(x-22,y-14,10,6,"#8cc479");ellipse(x+22,y-16,10,6,"#79b36a");break;
- case "glass":round(x-32,y-30,64,62,8,"#c9e8da");round(x-32,y-30,64,62,8,"#ffffff55");stroke(x,y-30,x,y+32,"#8fc4a8",3);stroke(x-32,y,x+32,y,"#8fc4a8",3);ellipse(x-14,y-14,9,6,"#7fbf7a");ellipse(x+15,y+16,9,6,"#7fbf7a");stroke(x-24,y-24,x-10,y-24,"#ffffffb0",2);break;
- case "night":round(x-34,y-38,68,72,8,w);round(x-29,y-33,58,30,5,"#4b5280");round(x-29,y+1,58,28,5,"#4b5280");shape(x,y-18,10,"#fff3c2");stroke(x,y-18,x,y-25,"#6b6492",2);stroke(x,y-18,x+5,y-18,"#6b6492",2);shape(x-20,y+15,2.6,"#c8cdf0");shape(x+20,y+15,2.6,"#c8cdf0");break;
- case "hall":round(x-34,y-34,68,68,10,w);round(x-28,y-28,56,56,8,"#c8bcd6");round(x-20,y-20,40,40,6,w);shape(x,y,6,"#ece4f3");break;
- case "final":round(x-34,y-14,68,46,6,w);round(x-24,y-40,48,28,5,"#8fcfc0");stroke(x,y-40,x,y+32,"#fff4dc",5);stroke(x-34,y+9,x+34,y+9,"#fff4dc",5);stroke(x-24,y-26,x+24,y-26,"#fff4dc",4);ellipse(x-7,y-44,8,5,"#fff4dc");ellipse(x+7,y-44,8,5,"#fff4dc");break;
- default:round(x-38,y-40,76,76,12,"#9d97b0");round(x-33,y-37,66,62,10,"#cac1d4");
- }}
-blockDraw=upright(blockDraw);
-function roomDecor(time){const theme=s.scene,night=s.night||s.lightTurns>0;
+// The original floor and furniture tile, drawn upright like the sprites so a transposed board shows it unchanged.
+const tileArt=upright((cx,cy,x,y)=>{const px=cx-T/2,py=cy-T/2,alt=(x+y)%2;round(px+2,py+2,T-4,T-4,10,s.scene.floor[alt?0:1]);round(px+7,py+7,T-14,T-14,7,s.scene.floor[alt?1:0]);if((x*11+y*13)%9===0){shape(px+15,py+17,2,"#efd9c8");shape(px+22,py+25,1.4,"#efd9c8")}if(s.grid[y][x]==="#"){round(px+4,py+2,T-8,T-8,12,"#9d97b0");round(px+9,py+5,T-18,T-22,10,"#cac1d4");}});
+function roomDecor(time){const theme=s.scene,night=s.night||s.lightTurns>0;if(!MIR){round(12,9,816,48,13,theme.wall);for(let i=0;i<8;i++){shape(38+i*106,20+Math.sin(time*.001+i)*3,2.8,"#fff9eeee")}
+label(ROOM_MOTIF[theme.type]||"",810,43,"bold 29px system-ui","#fff8f5")}
+// Portrait (transposed board): the same wall band, upright along the top of the screen at the public height, inset, colour,
+// sparkle size and spacing and motif; only its length follows the narrower board, so it covers the top of the first screen row as in landscape.
+else scr(0,0,(sx,sy,w)=>{round(12,9,w-24,48,13,theme.wall);const n=Math.floor((w-98)/106)+1;for(let i=0;i<n;i++){shape(38+i*106,20+Math.sin(time*.001+i)*3,2.8,"#fff9eeee")}label(ROOM_MOTIF[theme.type]||"",w-30,43,"bold 29px system-ui","#fff8f5")});
 /* No decorative central rug: it looked like a target despite having no effect. */
 if(night){round(0,0,840,588,0,"#6463a319");for(let i=0;i<12;i++){let x=30+i*67,y=110+(i*61)%440;shape(x,y,1.5+Math.sin(time*.002+i), "#fff9d1aa")}}
 }
-function guideTag(tile,text,offset=34,tint="#674962"){scr((tile.x+.5)*T,(tile.y+.5)*T,(x,cy,SWd,SHd)=>guideTagAt(x,cy,SWd,SHd,text,offset,tint))}
-function guideTagAt(x,cy,SWd,SHd,text,offset,tint){const h=guideFont+10,y=Math.max(8,Math.min(SHd-h-5,cy+offset));const font="800 "+guideFont+"px Nunito,system-ui";ctx.font=font;const measured=ctx.measureText(text)?.width||[...text].reduce((a,ch)=>a+(/[\u3400-\u9fff]/.test(ch)?guideFont:guideFont*.62),0);const w=Math.min(250,Math.max(56,measured+16));const cx=Math.max(w/2+5,Math.min(SWd-5-w/2,x));round(cx-w/2,y,w,h,9,"#fffaf5f5");label(text,cx,y+guideFont+2,font,tint);}
-function draw(time){if(!s)return;ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}else{if(BAND)paintBand(time);ctx.translate(0,BAND)}drawFrame(time)}finally{MIR=false;ctx.restore()}}
+function guideTag(tile,text,offset=34,tint="#674962"){const ring=equal(tile,s.coachTile),cat=ring&&s.cat&&!equal(tile,s.cat)?(MIR?{x:(s.cat.y+.5)*T,y:(s.cat.x+.5)*T}:{x:(s.cat.x+.5)*T,y:(s.cat.y+.5)*T}):null;scr((tile.x+.5)*T,(tile.y+.5)*T,(x,cy,SWd,SHd)=>guideTagAt(x,cy,SWd,SHd,text,offset,tint,ring?coachRingR(SWd):0,cat))}
+// Largest outer radius of the #coachSpot ring in board units (screen orientation): its layout box (offsetWidth, border included,
+// untouched by the pulse transform) plus the 2px ring shadow, at the pulse's peak scale(1.12) (paws-coach keyframes), plus 1px slack,
+// scaled by board units per CSS px. Using the peak keeps the tag still while the ring pulses. Falls back to 0.6 tile before layout.
+function coachRingR(SWd){const ow=$("coachSpot")?.offsetWidth,b=c?.getBoundingClientRect?.();return ow>0&&b&&b.width>0?((ow/2+2)*1.12+1)*SWd/b.width:T*.6}
+// A tag on the coached tile sits at the public offset unless that puts it under the coach ring (or a corner target clamps it there);
+// then it keeps clear of the ring, above or below, preferring the side the public offset points to and a side that is not on the
+// cat (the cat is drawn after the tags and would hide the label). Tags on other tiles keep the public placement exactly.
+function guideTagAt(x,cy,SWd,SHd,text,offset,tint,R=0,cat=null){const h=guideFont+10;const font="800 "+guideFont+"px Nunito,system-ui";ctx.font=font;const measured=ctx.measureText(text)?.width||[...text].reduce((a,ch)=>a+(/[\u3400-\u9fff]/.test(ch)?guideFont:guideFont*.62),0);const w=Math.min(250,Math.max(56,measured+16));const cx=Math.max(w/2+5,Math.min(SWd-5-w/2,x));
+ const fit=yy=>Math.max(8,Math.min(SHd-h-5,yy));let y=fit(cy+offset);
+ if(R>0){const gap=yy=>{const nx=Math.max(cx-w/2,Math.min(x,cx+w/2)),ny=Math.max(yy,Math.min(cy,yy+h));return Math.hypot(nx-x,ny-cy)};
+  if(gap(y)<R){const below=fit(cy+R+2),above=fit(cy-R-2-h),order=offset>=0?[below,above]:[above,below],free=yy=>!cat||cat.x+T*.42<cx-w/2||cat.x-T*.42>cx+w/2||cat.y+T*.42<yy||cat.y-T*.42>yy+h;
+  y=order.find(yy=>gap(yy)>=R&&free(yy))??order.find(yy=>gap(yy)>=R)??y}}
+ round(cx-w/2,y,w,h,9,"#fffaf5f5");label(text,cx,y+guideFont+2,font,tint);}
+function draw(time){if(!s)return;ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}drawFrame(time)}finally{MIR=false;ctx.restore()}}
 // The outro is a landscape scene; a transposed board letterboxes it upright.
-function outroFrame(time){if(!MIR)return drawOutro(time);ctx.save();ctx.transform(0,1,1,0,0,0);MIR=false;try{ctx.fillStyle="#fbe7dc";ctx.fillRect(0,0,588,840);const k=588/840;ctx.translate(0,(840-588*k)/2);ctx.scale(k,k);drawOutro(time)}finally{MIR=true;ctx.restore()}}
-function paintBand(time){const theme=s.scene;ctx.fillStyle="#fff8ef";ctx.fillRect(0,0,840,BAND);round(4,3,832,BAND-5,8,theme.wall);for(let i=0;i<8;i++)shape(38+i*106,BAND/2+Math.sin(time*.001+i),1.8,"#fff9eeee");
- label(ROOM_MOTIF[theme.type]||"",818,BAND/2+5,"bold 14px system-ui","#fff8f5")}
-const ROOM_MOTIF={lounge:"☀",kitchen:"♡",laundry:"☁",bedroom:"☾",library:"✦",plants:"❀",night:"✧",final:"★",glass:"❦",hall:"◆"};
+function outroFrame(time){if(!MIR)return drawOutro(time);ctx.save();ctx.transform(0,1,1,0,0,0);MIR=false;try{ctx.fillStyle="#fff0d8";ctx.fillRect(0,0,588,420);ctx.fillStyle="#eac9bc";ctx.fillRect(0,420,588,420);/* letterbox bands continue the public outro sky's own top and bottom colours */const k=588/840;ctx.translate(0,(840-588*k)/2);ctx.scale(k,k);drawOutro(time)}finally{MIR=true;ctx.restore()}}
+// Room picture slots: one per room, shown on the room sticker beside the untouched board. Each slot points at
+// art/room-NN.webp; the picture shows only once it has loaded, and a missing file leaves the sticker as it was (no broken image).
+// Room stickers: only the rooms listed in ROOM_ART_READY (room numbers 1-16) have a picture in art/, and only those are
+// requested; every other room asks for no file (a missing room-NN.webp was an HTTP 404 and a console error, APPEAL.md
+// 2026-12-21) and keeps the ROOM_MOTIF mark on the wall band. When room-NN.webp lands in art/, add NN here
+// (scripts/test-pawsibly-vip-classic-art.mjs fails until the list and art/ agree).
+const ROOM_ART_READY=[];
+const ROOM_ART=Array.from({length:16},(_,i)=>ROOM_ART_READY.includes(i+1)?"/pawsibly-innocent/art/room-"+String(i+1).padStart(2,"0")+".webp":null);
+const ROOM_MOTIF={lounge:"☀",kitchen:"♡",laundry:"☁",bedroom:"☾",library:"✦",plants:"❀",night:"✧",final:"★"};
 function drawFrame(time){if(window.__PAWSIBLY_HOSTED_PAUSED__){requestAnimationFrame(draw);return;}if(s.outro){outroFrame(time);if(time-s.outro.startedAt>=s.outro.duration)endOutro();requestAnimationFrame(draw);return}const g=ctx.createLinearGradient(0,0,840,588);g.addColorStop(0,s.scene.wall);g.addColorStop(1,s.scene.floor[1]);ctx.fillStyle=g;ctx.fillRect(0,0,840,588);
-for(let y=0;y<H;y++)for(let x=0;x<W;x++){const px=x*T,py=y*T;floorTile(px,py,x,y);if(s.grid[y][x]==="#")blockDraw(px+T/2,py+T/2,x,y);if(s.grid[y][x]==="S")sofaDraw(px+T/2,py+T/2)}
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const px=x*T,py=y*T;tileArt(px+T/2,py+T/2,x,y);if(s.grid[y][x]==="S")sofaDraw(px+T/2,py+T/2)}
 roomDecor(time);
  if(s.coverTiles)for(const [x,y] of s.coverTiles){round(x*T+6,y*T+6,T-12,T-12,12,"#7886b65e");label("☾",...off(x*T+42,y*T+42,0,8),"bold 28px system-ui","#5b6388");}
  if(s.leafTiles)for(const [x,y] of s.leafTiles){const px=x*T+8,py=y*T+8;round(px,py,T-16,T-16,13,"#dfb96d70");ctx.save();ctx.strokeStyle="#946e33";ctx.lineWidth=2;ctx.setLineDash([3,5]);ctx.strokeRect(px+4,py+4,T-24,T-24);ctx.restore();label(s.gardenRustles.has(x+","+y)?"✓":"♧",...off(x*T+42,y*T+42,0,8),"bold 29px system-ui","#7c6936");}
@@ -1372,6 +1382,10 @@ if(s.relic&&!s.itemsTaken.has("relic"))relicDraw((s.relic.x+.5)*T,(s.relic.y+.5)
 if(s.light&&!s.itemsTaken.has("light"))lampDraw((s.light.x+.5)*T,(s.light.y+.5)*T,false,time);
 if(s.milk&&!s.itemsTaken.has("milk"))milkDraw((s.milk.x+.5)*T,(s.milk.y+.5)*T);
 if(s.vacuum){const vx=s.vacuum.x*T,vy=s.vacuum.y*T;round(vx+5,vy+6,T-10,T-12,12,"#eb869d44");vacuumDraw((s.vacuum.x+.5)*T,(s.vacuum.y+.5)*T,time);}
+// Pounce landing tiles reuse the public game's own aim marks as they are (no new art). The dot is public game.js:1142's route-step draw,
+// shape(..,5,"#c07fa8aa"): a landing tile is the cat's next step, which is what a route dot means. While aiming, the ring is public
+// game.js:1141's yarn-preview dashed ring (#ad4ec9, width 4, dash 7/6, radius 30+sin).
+{const show=pounceAim||(pounceIntro()&&!route.length);if(show)for(const t of pounceTargets()){const px=(t.x+.5)*T,py=(t.y+.5)*T;if(pounceAim){ctx.save();ctx.strokeStyle="#ad4ec9";ctx.lineWidth=4;ctx.setLineDash([7,6]);ctx.beginPath();ctx.arc(px,py,30+Math.sin(time*.008)*3,0,Math.PI*2);ctx.stroke();ctx.restore()}shape(px,py,5,"#c07fa8aa")}}
 if(aimingYarn){for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(yarnTarget({x,y}))shape((x+.5)*T,(y+.5)*T,4,"#a367c999");if(yarnCursor&&!yarnTarget(yarnCursor)){const px=(yarnCursor.x+.5)*T,py=(yarnCursor.y+.5)*T;ctx.save();ctx.strokeStyle="#8a7f93";ctx.lineWidth=3;ctx.setLineDash([5,6]);ctx.beginPath();ctx.arc(px,py,28,0,Math.PI*2);ctx.stroke();ctx.restore();label("×",...off(px,py,0,9),"bold 26px system-ui","#8a7f93")}if(yarnPreview&&yarnTarget(yarnPreview)){const px=(yarnPreview.x+.5)*T,py=(yarnPreview.y+.5)*T;ctx.save();ctx.strokeStyle="#ad4ec9";ctx.lineWidth=4;ctx.setLineDash([7,6]);ctx.beginPath();ctx.arc(px,py,30+Math.sin(time*.008)*3,0,Math.PI*2);ctx.stroke();ctx.restore();yarnDraw(px,py,time)}}
 if(route.length){for(const p of route.slice(0,12))shape((p.x+.5)*T,(p.y+.5)*T,5,"#c07fa8aa")}
 if((route.length||s.routePause)&&s.routeTarget){const p=s.routeTarget,x=p.x*T+42,y=p.y*T+42;ctx.save();ctx.strokeStyle="#6c507e";ctx.lineWidth=3;ctx.setLineDash([6,4]);ctx.beginPath();ctx.arc(x,y,29,0,Math.PI*2);ctx.stroke();ctx.restore();}
@@ -1397,11 +1411,11 @@ if(s.alert>0||s.finalAlert){
 }
 const hu=s.human,ca=s.cat;
  // Both the owner and cat use the same smooth animation window.
- const catGlide=Math.min(1,Math.max(0,(time-(s.movedAt||0))/170));
+ const leaping=!!s.leapAt&&s.leapAt===s.movedAt,catGlide=Math.min(1,Math.max(0,(time-(s.movedAt||0))/(leaping?230:170)));
  const catEase=catGlide*catGlide*(3-2*catGlide);
  const catX=(s.catFrom.x+(ca.x-s.catFrom.x)*catEase+.5)*T;
  const catY=(s.catFrom.y+(ca.y-s.catFrom.y)*catEase+.5)*T;
- const hop=(catGlide>0&&catGlide<1?Math.sin(catGlide*Math.PI)*7:0);
+ const hop=(catGlide>0&&catGlide<1?Math.sin(catGlide*Math.PI)*(reduceMotion?0:7):0);
  // Brief in-between frames make the owner's reaction and chase readable.
  const glide=Math.min(1,Math.max(0,(time-(s.humanMovedAt||0))/155));
  const easing=glide*glide*(3-2*glide);
@@ -1422,6 +1436,7 @@ const hu=s.human,ca=s.cat;
    curious:[lang==="zh"?"听声":"HEARD","#fff0d6","#855e36"],
    investigate:[lang==="zh"?"调查":"CHECK","#f1e0ff","#7c4e9e"],
    chase:[lang==="zh"?"追猫":"CHASE","#ffe2e2","#ae3e60"],
+   guard:[lang==="zh"?"守着":"GUARD","#ffe2e2","#ae3e60"],
    search:[lang==="zh"?"找猫":"SEARCH","#fff0da","#995c43"],
    distracted:[lang==="zh"?"分心":"BUSY","#e4faeb","#417a60"],
    sleep:[lang==="zh"?"睡觉":"ASLEEP","#eef0fa","#65709a"]
@@ -1465,7 +1480,7 @@ const hu=s.human,ca=s.cat;
 if(s.exposure>0&&!s.done){ctx.save();ctx.strokeStyle=s.exposure>=detectionLimit()?"#ed435e":"#f59b45";ctx.lineWidth=5;ctx.beginPath();ctx.arc((ca.x+.5)*T,(ca.y+.5)*T,34+Math.sin(time*.012)*4,0,Math.PI*2);ctx.stroke();ctx.restore()}
 if(firstHeistActive()&&!menuOpen&&aimingYarn&&equal(s.coachTile,FIRST_HEIST_YARN))guideTag(FIRST_HEIST_YARN,lang==="zh"?"扔到这里":"Throw here",34,"#784d91");
  if(firstHeistActive()&&!menuOpen&&!aimingYarn&&!s.yarnAnimating){if(!s.started){guideTag(s.cat,lang==="zh"?"你的小猫":"Your cat",TR?-66:38);guideTag(s.human,lang==="zh"?"主人":"Owner",36,"#9b415f");guideTag(s.door,lang==="zh"?"猫门 · 需3条鱼":"Exit · 3 fish",-69);}else if(s.got>=NEED&&s.exposure===0&&equal(s.coachTile,s.door)){guideTag(s.door,lang==="zh"?"从这里逃走！":"Escape here!",-69,"#376a48");}}
-if(!s.started&&!s.done&&!firstHeistActive())scr((s.cat.x+.5)*T,(s.cat.y+.5)*T,(sx,sy,w)=>{const f=Math.max(15,tagFont),font="bold "+f+"px Nunito, system-ui";ctx.font=font;const bw=Math.max(225,(ctx.measureText(tr("startHint"))?.width||0)+24),bh=Math.max(38,f+22);const x=Math.min(w-bw-5,Math.max(6,sx-62));let y=Math.max(MIR?8:65,sy-141);if(MIR&&sy-141<8)y=sy+50;round(x,y,bw,bh,14,"#fffdf5ef");label(tr("startHint"),x+bw/2,y+bh/2+6,font,"#8a5773");});
+if(!s.started&&!s.done&&!firstHeistActive())scr((s.cat.x+.5)*T,(s.cat.y+.5)*T,(sx,sy,w)=>{const f=Math.max(15,tagFont),font="bold "+f+"px Nunito, system-ui";ctx.font=font;const bw=Math.max(225,(ctx.measureText(tr("startHint"))?.width||0)+24),bh=Math.max(38,f+22);const x=Math.min(w-bw-5,Math.max(6,sx-62));let y=Math.max(MIR?8:65,sy-141);if(MIR&&sy-141<8)y=sy+50;round(x,y,bw,bh,14,"#fffdf5ef");label(tr("startHint"),x+Math.floor(bw/2),y+bh/2+6,font,"#8a5773");});
 for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=MIR?p.dy:p.dx;p.y+=MIR?p.dx:p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}requestAnimationFrame(draw)}
 function canvasTile(e){const rect=c.getBoundingClientRect(),fx=(e.clientX-rect.left)/rect.width,fy=(e.clientY-rect.top)/rect.height;if(TR)return {x:Math.floor(fy*840/T),y:Math.floor(fx*588/T)};return {x:Math.floor(fx*W),y:Math.floor((fy*CH()-BAND)/T)}}
 // Arrow keys follow the screen, so a transposed board swaps their axes.
@@ -1527,7 +1542,7 @@ c.addEventListener("pointermove",e=>{if(aimingYarn){const p=canvasTile(e);yarnPr
  if(TR&&/^(Arrow(Up|Down|Left|Right)|[wasd])$/.test(e.key)&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){keyBoard=true;fitCanvasPixels()}
  if(s?.outro){if(["Escape","Enter"," "].includes(e.key)){e.preventDefault();endOutro()}return}
  if(e.key==="Escape"&&s?.done&&!$("overlay").hidden){e.preventDefault();closeResult();return}
-  if(e.key==="Escape"&&aimingYarn){e.preventDefault();setYarnAim(false);return}if(e.key==="."&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){e.preventDefault();waitTurn();return}if(aimingYarn&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){const m=screenDir({ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key]);if(m){e.preventDefault();const b=yarnCursor||s.cat;yarnCursor={x:Math.max(0,Math.min(W-1,b.x+m[0])),y:Math.max(0,Math.min(H-1,b.y+m[1]))};yarnPreview=yarnTarget(yarnCursor)?{...yarnCursor}:null;return}if(yarnCursor&&(e.key==="Enter"||e.code==="Space"||e.key===" ")){e.preventDefault();throwYarnTo({...yarnCursor});return}}if((e.code==="Space"||e.key===" ")&&!["INPUT","TEXTAREA","SELECT","BUTTON"].includes(e.target?.tagName)){e.preventDefault();throwYarn();return}const k=screenDir({ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key]);if(k&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){e.preventDefault();single(...k)}});
+  if(e.key==="Escape"&&pounceAim){e.preventDefault();setPounceAim(false);return}if(e.key==="Escape"&&aimingYarn){e.preventDefault();setYarnAim(false);return}if(e.key==="."&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){e.preventDefault();waitTurn();return}if(aimingYarn&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){const m=screenDir({ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key]);if(m){e.preventDefault();const b=yarnCursor||s.cat;yarnCursor={x:Math.max(0,Math.min(W-1,b.x+m[0])),y:Math.max(0,Math.min(H-1,b.y+m[1]))};yarnPreview=yarnTarget(yarnCursor)?{...yarnCursor}:null;return}if(yarnCursor&&(e.key==="Enter"||e.code==="Space"||e.key===" ")){e.preventDefault();throwYarnTo({...yarnCursor});return}}if((e.code==="Space"||e.key===" ")&&!["INPUT","TEXTAREA","SELECT","BUTTON"].includes(e.target?.tagName)){e.preventDefault();throwYarn();return}const k=screenDir({ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key.length===1?e.key.toLowerCase():e.key]);if(k&&!["INPUT","TEXTAREA","SELECT"].includes(e.target?.tagName)){e.preventDefault();if(e.shiftKey){if(!e.repeat&&pounceAllowed()&&!pounceTo({x:s.cat.x+2*k[0],y:s.cat.y+2*k[1]}))popup("blocked")}else single(...k)}});
 
 $("menuButton").onclick=()=>openMenu("rooms");
 $("resetGameQuick").onclick=showResetConfirm;
@@ -1560,11 +1575,445 @@ $("tool")&&($("tool").onclick=throwYarn);
 $("sound").onclick=()=>{window.MorrowwishAudio?.toggle?.();$("sound").textContent=tr(window.MorrowwishAudio?.isEnabled?.()?"soundOn":"soundOff")};
 window.addEventListener("morrowwish-language-change",e=>{lang=e.detail.lang==="zh"?"zh":"en";translateUI();syncUI();refreshToasts();if(s.done)finishOverlayTranslate()});
 function finishOverlayTranslate(){syncResultActions();renderNewCatUnlocks();$("resultTitle").textContent=resultHeading();$("resultDesc").textContent=resultDescription();renderResultBreakdown();$("resultScore").textContent=resultLine();$("resultStarGuide").textContent=resultStarGuide();if($("resultUnlocks"))$("resultUnlocks").textContent=resultLoot();$("retryResult").textContent=tr("tryAgain");$("nextResult").textContent=nextResultLabel();$("shareResult").textContent=tr("share");$("closeResult").setAttribute("aria-label",lang==="zh"?"关闭结算":"Close results");$("closeResult").title=lang==="zh"?"关闭结算":"Close results"}
+/* ==== VIP module: tricks (猫猫小把戏) — owner: tricks builder ==== */
+// Three once-per-room cat verbs. The player carries two (the loadout, changeable before the first move of a room).
+// Innocent face turns one capture into an "aww"; Loaf hides a still cat unless the owner is adjacent; Zoomies fits two single
+// steps into one owner turn. Never active in the room-1 tutorial. Unlocks live in save.vip.tricks; a rank module may call unlock(id).
+const TRICK_IDS=["face","loaf","zoomies"],TRICK_GLYPH={face:"😇",loaf:"🐈",zoomies:"💨"};
+const TRICK_TX={
+ en:{face:"Innocent face",loaf:"Loaf",zoomies:"Zoomies",faceDesc:"Automatic: your first capture becomes an aww. No heart lost.",loafDesc:"Stay put 1 turn as a cushion. Unseen unless the owner is right beside you.",zoomiesDesc:"Your next 2 steps take 1 owner turn. Corners allowed.",
+  word:"Tricks",title:"Cat tricks · carry 2",swap:"Pick 2 before your first move.",locked:"Loadout locked until the next room.",ready:"Ready",used:"Used",auto:"Auto",notCarried:"Not carried",carry:"Carry",carried:"✓ Carried",close:"Close tricks",
+  loafing:"Loafing",zoomLeft:"{n} left",fresh:"NEW",news:"New cat trick: {name}! Tap 🎭 Tricks to see it.",aww:"Owner: …too cute. Fine.",loafOn:"Loaf: a cushion for this turn. Your next step or Wait ends it.",zoomOn:"Zoomies! Your next 2 steps take only 1 owner turn.",zoomOne:"Zoomies: 1 more step, then the owner moves.",aria:"Cat tricks"},
+ zh:{face:"无辜脸",loaf:"揣手装抱枕",zoomies:"跑酷",faceDesc:"自动：第一次被抓时卖个萌，不扣心。",loafDesc:"原地揣手一回合；主人不贴到身边就看不见你。",zoomiesDesc:"接下来 2 步只算主人 1 回合，可以拐弯。",
+  word:"把戏",title:"猫猫小把戏 · 可带 2 个",swap:"第一步之前可以更换。",locked:"本关已开始，携带的把戏已锁定。",ready:"可用",used:"已用",auto:"自动",notCarried:"未携带",carry:"携带",carried:"✓ 已携带",close:"关闭把戏",
+  loafing:"揣手中",zoomLeft:"还剩 {n} 步",fresh:"新",news:"解锁新把戏：{name}！点「🎭 把戏」查看。",aww:"主人：……好可爱，算了",loafOn:"揣手装抱枕：只管这一回合，下一步或等待就露馅。",zoomOn:"跑酷！接下来 2 步，主人只走 1 回合。",zoomOne:"跑酷：再走 1 步，主人才会动。",aria:"猫猫小把戏"}
+};
+const trickT=(k,l=lang)=>TRICK_TX[l==="zh"?"zh":"en"][k]||k;
+function trickSave(){
+ if(!save.vip||typeof save.vip!=="object")save.vip={};
+ const t=save.vip.tricks&&typeof save.vip.tricks==="object"?save.vip.tricks:(save.vip.tricks={});
+ const has=(a,id)=>Array.isArray(a)&&a.includes(id);
+ t.unlocked=TRICK_IDS.filter(id=>has(t.unlocked,id));t.seen=TRICK_IDS.filter(id=>has(t.seen,id));
+ const lo=(Array.isArray(t.loadout)?t.loadout:[]).filter((id,i,a)=>t.unlocked.includes(id)&&a.indexOf(id)===i).slice(0,2);
+ for(const id of t.unlocked)if(lo.length<2&&!lo.includes(id))lo.push(id);
+ t.loadout=lo;return t;
+}
+function trickUnlock(id){if(!TRICK_IDS.includes(id))return false;const t=trickSave();if(!t.unlocked.includes(id)){t.unlocked.push(id);trickSave();saveGame()}return true}
+function trickActive(){return !!s&&!!s.tricks&&!(!daily&&s.index===0)&&!firstHeistActive()}
+const trickCarried=id=>trickActive()&&trickSave().loadout.includes(id);
+const trickReady=id=>trickCarried(id)&&!s.tricks.used[id];
+const trickLoafing=()=>!!s?.tricks?.loafAt&&equal(s.cat,s.tricks.loafAt);
+function trickState(id){if(!trickCarried(id))return trickT("notCarried");if(id==="zoomies"&&s.tricks.zoom>0)return trickT("zoomLeft").replace("{n}",s.tricks.zoom);if(id==="loaf"&&trickLoafing())return trickT("loafing");if(s.tricks.used[id])return trickT("used");return id==="face"?trickT("auto")+" · "+trickT("ready"):trickT("ready")}
+function trickRows(){return trickActive()?trickSave().unlocked.map(id=>TRICK_GLYPH[id]+" "+trickT(id)+" · "+trickState(id)):[]}
+const trickSwapOpen=()=>trickActive()&&!s.started&&!s.done&&!Object.keys(s.tricks.used).length&&trickSave().unlocked.length>2;
+function trickCarry(id){
+ if(!trickSwapOpen()||!trickSave().unlocked.includes(id))return false;
+ const t=trickSave();if(!t.loadout.includes(id)){t.loadout=t.loadout.length<2?[...t.loadout,id]:[t.loadout[1],id];saveGame()}
+ syncUI();return true;
+}
+function trickUse(id){
+ if(!s||s.done||menuOpen||aimingYarn||s.yarnAnimating||id==="face"||!trickReady(id))return false;
+ trickPanelOpen=false;
+ if(id==="loaf"){s.tricks.used.loaf=true;s.tricks.zoom=0;s.tricks.loafAt={...s.cat};s.tricks.loafTurns=0;waitTurn();if(!s.done&&s.exposure===0)popup(trickT("loafOn"));syncUI();return true}
+ s.tricks.used.zoomies=true;s.tricks.zoom=2;pounceAim=false;stopWalking();clearFlash();audio("pickup");popup(trickT("zoomOn"));syncUI();return true;
+}
+vipOn("roomStart",()=>{
+ s.tricks={used:{},loafAt:null,zoom:0,news:null};trickPanelOpen=false;
+ const want={face:save.unlocked>=1||(!daily&&s.index>=1),loaf:save.unlocked>=2,zoomies:save.unlocked>=4};
+ for(const id of TRICK_IDS)if(want[id])trickUnlock(id);
+ if(!trickActive())return;
+ const t=trickSave(),fresh=t.unlocked.filter(id=>!t.seen.includes(id));
+ if(fresh.length){t.seen=TRICK_IDS.filter(id=>t.seen.includes(id)||fresh.includes(id));saveGame();s.tricks.news=fresh;popup(trickNews())}
+});
+const trickNews=()=>trickT("news").replace("{name}",s.tricks.news.map(id=>trickT(id)).join(" / "));
+// A still, loafing cat is hidden from everyone farther than one tile.
+vipOn("visible",p=>{if(trickLoafing()&&equal(p,s.cat)&&trickActive()&&ownerDistance(p)>1)return false});
+// Loaf covers exactly the owner turn it was used on: the next owner turn (a Wait, or anything else that passes a turn) ends it.
+vipOn("ownerTurn",()=>{if(!s?.tricks?.loafAt)return;if((s.tricks.loafTurns=(s.tricks.loafTurns||0)+1)>1)s.tricks.loafAt=null});
+// Innocent face: the first capture of the room becomes an aww. The owner pauses one turn; nothing is lost.
+vipOn("beforeHurt",()=>{
+ if(!s?.tricks)return;s.tricks.loafAt=null;
+ if(s.done||!trickReady("face"))return;
+ s.tricks.used.face=true;stopWalking();stopYarnChase();
+ if(equal(s.cat,s.human)){
+  if(s.humanFrom&&!equal(s.humanFrom,s.cat)&&pass(s.humanFrom,true))s.human={...s.humanFrom};
+  else{const back=[s.catFrom,...neighbors(s.cat)].find(q=>q&&!equal(q,s.cat)&&pass(q));if(back){s.catFrom={...back};s.cat={...back};s.movedAt=performance.now()}}
+ }
+ s.humanFrom={...s.human};s.humanMovedAt=performance.now();
+ s.exposure=0;s.dangerActive=false;s.noise=null;s.yarnDestination=null;s.alert=0;s.lastSeen=null;s.searchTurns=0;s.routePause=null;
+ s.distractionTurns=1;s.guardMode="distracted";s.guardTarget={...s.human};s.reaction="";
+ audio("meow");throwStars(s.cat,"#ffd78a");popup(trickT("aww"));
+ vipHook("suspicion",35);
+ return true;
+});
+// Zoomies: moveTo asks after every step; the first armed single step holds the owner, the second gives the owner its turn.
+vipOn("holdOwner",(p,leap)=>{if(!s?.tricks)return;s.tricks.loafAt=null;if(leap||!(s.tricks.zoom>0)||!trickActive())return;s.tricks.zoom--;if(s.tricks.zoom>0)return true});
+// UI: one "🎭 Tricks" button in the action row (beside Wait) opens a small chooser over the top of the board.
+let trickBtn=null,trickRowEl=null,trickPanel=null,trickPanelOpen=false,trickPanelSteps=0;
+function trickEl(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function trickBuild(){
+ if(trickBtn)return;
+ trickBtn=trickEl("button","trick-button");trickBtn.id="trickButton";trickBtn.type="button";trickBtn.hidden=true;
+ trickBtn.onclick=()=>{if(!trickActive()||s.done)return;trickPanelOpen=!trickPanelOpen;trickPanelSteps=s.steps;trickRender()};
+ trickPanel=trickEl("div","trick-panel");trickPanel.id="trickPanel";trickPanel.hidden=true;trickPanel.setAttribute("role","group");
+ const wait=$("wait");trickRowEl=wait?.parentElement||document.querySelector(".in-game-actions");
+ if(trickRowEl?.insertBefore)trickRowEl.insertBefore(trickBtn,wait?.nextSibling||null);
+ const field=$("playfield");if(field?.appendChild)field.appendChild(trickPanel);
+}
+function trickButtonLabel(){
+ const live=s.tricks.zoom>0?"zoomies":trickLoafing()?"loaf":null;
+ const icon=live?TRICK_GLYPH[live]+" ":"🎭 ",word=live?(live==="loaf"?trickT("loafing"):trickT("zoomies"))+" ":trickT("word")+" ";
+ const count=live==="zoomies"?String(s.tricks.zoom):live?"":String(trickSave().loadout.filter(id=>!s.tricks.used[id]).length);
+ const fresh=s.tricks.news&&!s.started?" · "+trickT("fresh"):"";
+ return [icon,word,count,fresh];
+}
+function trickRender(){
+ trickBuild();
+ const on=trickActive()&&trickSave().unlocked.length>0;
+ trickBtn.hidden=!on;trickRowEl?.classList?.toggle("has-tricks",on);
+ if(!on||s.done||aimingYarn||pounceAim||menuOpen||s.steps!==trickPanelSteps)trickPanelOpen=false;
+ if(!on){trickPanel.hidden=true;return}
+ const [icon,word,count,fresh]=trickButtonLabel();
+ if(trickBtn.replaceChildren)trickBtn.replaceChildren(icon,trickEl("span","trick-word",word),count,trickEl("span","trick-fresh",fresh));else trickBtn.textContent=icon+word+count+fresh;
+ trickBtn.disabled=!!s.done;trickBtn.classList.toggle("trick-live",s.tricks.zoom>0||trickLoafing());
+ trickBtn.setAttribute("aria-expanded",String(trickPanelOpen));trickBtn.setAttribute("aria-controls","trickPanel");
+ trickBtn.setAttribute("aria-label",trickT("aria")+": "+trickRows().join(", "));trickBtn.title=trickT("aria");
+ trickPanel.hidden=!trickPanelOpen;
+ if(!trickPanelOpen)return;
+ trickPanel.setAttribute("aria-label",trickT("aria"));
+ if(trickPanel.replaceChildren)trickPanel.replaceChildren();else trickPanel.textContent="";
+ const head=trickEl("div","trick-head"),close=trickEl("button","trick-close","✕");
+ close.type="button";close.setAttribute("aria-label",trickT("close"));close.title=trickT("close");close.onclick=()=>{trickPanelOpen=false;trickRender()};
+ head.appendChild(trickEl("strong","trick-title",trickT("title")));head.appendChild(close);trickPanel.appendChild(head);
+ const swap=trickSwapOpen(),note=swap?trickT("swap"):s.started&&trickSave().unlocked.length>2?trickT("locked"):"";
+ if(note)trickPanel.appendChild(trickEl("small","trick-note",note));
+ const lo=trickSave().loadout;
+ for(const id of trickSave().unlocked){
+  const row=trickEl("div","trick-row"),use=trickEl("button","trick-use");use.type="button";
+  use.appendChild(trickEl("strong","",TRICK_GLYPH[id]+" "+trickT(id)+" · "+trickState(id)));use.appendChild(trickEl("small","",trickT(id+"Desc")));
+  use.disabled=id==="face"||!trickReady(id)||!!s.done;use.onclick=()=>trickUse(id);row.appendChild(use);
+  if(swap){const on=lo.includes(id),b=trickEl("button","trick-carry",trickT(on?"carried":"carry"));b.type="button";b.setAttribute("aria-pressed",String(on));b.onclick=()=>trickCarry(id);row.appendChild(b)}
+  trickPanel.appendChild(row);
+ }
+}
+vipOn("ui",()=>{
+ trickRender();if(!trickActive())return;
+ const msg=s.tricks.news&&!s.started?trickNews():s.tricks.zoom===2?trickT("zoomOn"):s.tricks.zoom===1?trickT("zoomOne"):trickLoafing()?trickT("loafOn"):null;
+ if(msg&&currentToastKey===null&&!(s.exposure>0&&visible()))placeHint(msg,msg,false);
+});
+trickBuild();
+VIPT.tricks={ids:TRICK_IDS,unlock:trickUnlock,unlocked:()=>[...trickSave().unlocked],loadout:()=>[...trickSave().loadout],carry:trickCarry,use:trickUse,recharge:i=>{const id=trickSave().loadout[i];if(id&&s?.tricks?.used?.[id]){delete s.tricks.used[id];syncUI();return true}return false},
+ state:()=>({active:trickActive(),used:{face:!!s?.tricks?.used.face,loaf:!!s?.tricks?.used.loaf,zoomies:!!s?.tricks?.used.zoomies},zoom:s?.tricks?.zoom||0,loafing:trickLoafing(),news:s?.tricks?.news?[...s.tricks.news]:null}),
+ label:(id,l)=>trickT(id,l),rows:trickRows,visibleNow:()=>visible(),strings:()=>({en:{...TRICK_TX.en},zh:{...TRICK_TX.zh}}),get button(){trickBuild();return trickBtn},get panel(){trickBuild();return trickPanel}};
+
+/* ==== end tricks ==== */
+// ----
+// ----
+/* ==== VIP module: suspicion (主人起疑) — owner: suspicion builder ==== */
+// A learning owner. Within a room, sightings, captures, a broken vase and heard footsteps raise a 0-100 suspicion bar that never
+// resets. Wary (50+): up to 2 tiles where the cat was seen become extra patrol stops, and the owner sees 1 tile further.
+// On guard (100): for 4 owner turns the owner stands guard by the cat flap (cat holds 3+ fish) or on the nearest untaken fish,
+// then suspicion drops to 70. Escaping under 30 earns "Not even suspicious" +60. Off in the room-1 tutorial (not daily).
+const SUS={WARY:50,GUARD:100,AFTER_GUARD:70,CLEAN:30,BONUS:60,GUARD_TURNS:4,STOPS:2,GAIN:{spotted:20,exposed:10,vase:15,footsteps:5,caught:25}};
+const SUS_TX={
+ en:{meter:"Suspicion ",door:"Guarding the flap",fish:"Guarding the fish",left:n=>n>0?" · "+n+(n===1?" move left":" moves left"):" · leaving next move",recheck:"Wary · rechecking where you were seen"},
+ zh:{meter:"主人起疑 ",door:"守着猫门",fish:"守着小鱼",left:n=>n>0?" · 还剩 "+n+" 步":" · 下一步离开",recheck:"起疑巡逻 · 回去查看你被看到的地方"}};
+Object.assign(EXTRA_WORDS.en,{"sus-wary":"The owner is suspicious: they'll recheck where they saw you","sus-guard-door":"The owner guards the cat flap for 4 turns! Hide and wait, or lure them with yarn.","sus-guard-fish":"The owner guards a fish for 4 turns! Grab another fish, or hide and wait.","sus-clean-ready":"Flap open! Not even suspicious: escape now for +60","sus-clean":"Not even suspicious! +60"});
+Object.assign(EXTRA_WORDS.zh,{"sus-wary":"主人起疑了：会回去查看你被看到的地方","sus-guard-door":"主人守着猫门 4 回合！躲好等一等，或扔毛球引开。","sus-guard-fish":"主人守着一条小鱼 4 回合！先偷别的鱼，或躲好等一等。","sus-clean-ready":"猫门开了！毫无嫌疑，现在逃走再得 +60","sus-clean":"毫无嫌疑！+60"});
+const susTx=()=>SUS_TX[lang==="zh"?"zh":"en"];
+function susOn(){return !!s&&!(!daily&&s.index===0)}
+function susNew(){return {v:0,peak:0,wary:false,seen:[],stops:[],sight:false,guard:false,guardUsed:0,guards:0,post:null,caught:s.caughtCount||0,pt:null,toast:null,readyShown:false,bonus:false,bonusChecked:false,events:{spotted:0,exposed:0,vase:0,footsteps:0,caught:0,external:0}}}
+function susU(){if(!s)return null;if(!s.sus)s.sus=susNew();return s.sus}
+// A remembered tile becomes a patrol stop only if the owner can stand there and walk to it (never the flap, a box or furniture).
+function susStop(p){const u=susU();if(u.stops.length>=SUS.STOPS||!pass(p,true)||u.stops.some(q=>equal(q,p))||s.room.patrol.some(([x,y])=>x===p.x&&y===p.y))return;
+ if(!equal(p,s.humanStart)&&!pathTo(s.humanStart,p,true).length)return;u.stops.push({...p})}
+function susAdd(n,kind){const u=susU();if(!u||!susOn()||!Number.isFinite(n))return;if(kind)u.events[kind]++;
+ if(u.guard)return; // pinned at 100 while on guard
+ u.v=Math.max(0,Math.min(100,u.v+n));u.peak=Math.max(u.peak,u.v);
+ if(!u.wary&&u.v>=SUS.WARY){u.wary=true;for(const p of u.seen)susStop(p);if(!u.sight){u.sight=true;s.vipSight=(s.vipSight||0)+1}u.toast="sus-wary"}
+ if(u.v>=SUS.GUARD&&!s.done){u.guard=true;u.guardUsed=0;u.guards++;u.post=susPost();u.toast=u.post?.kind==="fish"?"sus-guard-fish":"sus-guard-door"}
+}
+// Guard post: beside the flap once the cat has 3 fish (the owner cannot stand on the flap), else the untaken fish nearest the owner.
+function susPost(){const h=s.human,reach=p=>equal(p,h)?0:(pathTo(h,p,true).length||Infinity);
+ if(s.got<NEED){const f=s.fish.filter(f=>!s.taken.has(key(f))).map(f=>({f,d:reach(f)})).filter(v=>v.d<Infinity&&pass(v.f,true)).sort((a,b)=>a.d-b.d)[0];
+  if(f)return {tile:{...f.f},mark:{...f.f},kind:"fish"}}
+ const cand=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p={x,y};if(pass(p,true)){const d=reach(p);if(d<Infinity)cand.push({p,m:Math.abs(x-s.door.x)+Math.abs(y-s.door.y),d})}}
+ cand.sort((a,b)=>a.m-b.m||a.d-b.d);return cand[0]?{tile:{...cand[0].p},mark:{...s.door},kind:"door"}:null}
+function susEndGuard(){const u=susU();u.guard=false;u.guardUsed=0;u.post=null;u.v=SUS.AFTER_GUARD;if(s.guardMode==="guard")s.guardMode="patrol"}
+vipOn("roomStart",()=>{s.sus=susNew()});
+vipOn("exposed",before=>{if(!susOn())return;const u=susU();
+ if(!u.seen.some(q=>equal(q,s.cat))){u.seen.push({...s.cat});if(u.seen.length>SUS.STOPS)u.seen.shift()}
+ if(u.wary)susStop(s.cat);
+ susAdd(before===0?SUS.GAIN.spotted:SUS.GAIN.exposed,before===0?"spotted":"exposed")});
+vipOn("vase",()=>susAdd(SUS.GAIN.vase,"vase"));
+vipOn("footsteps",()=>susAdd(SUS.GAIN.footsteps,"footsteps"));
+vipOn("suspicion",n=>susAdd(Number(n),"external"));
+// One owner turn (not the yarn walk, which moves the owner several tiles in one player turn).
+vipOn("ownerTurn",()=>{if(!susOn()||s.yarnAnimating)return;const u=susU();if(!u.guard)return;if(u.guardUsed>=SUS.GUARD_TURNS)susEndGuard();else u.guardUsed++});
+// The post can move (a capture drops a fish, so a flap guard becomes a fish guard): re-announce it so the hint never goes stale.
+vipOn("guardTarget",()=>{if(!susOn())return;const u=susU();if(!u.guard)return;const was=u.post?.kind;u.post=susPost()||u.post;
+ if(u.post&&was&&u.post.kind!==was)u.toast=u.post.kind==="fish"?"sus-guard-fish":"sus-guard-door";return u.post?{...u.post.tile}:undefined});
+vipOn("patrolTarget",()=>{if(!susOn())return;const u=susU();if(!u.stops.length)return;
+ const reg=s.room.patrol.map(([x,y])=>({x,y})),list=[];reg.forEach((p,i)=>{list.push(p);if(u.stops[i])list.push(u.stops[i])});for(let i=reg.length;i<u.stops.length;i++)list.push(u.stops[i]);
+ if(!u.pt)u.pt=reg[s.patrol%reg.length];
+ if(equal(s.human,u.pt)){const i=list.findIndex(p=>equal(p,u.pt));u.pt=list[(i+1)%list.length]}
+ return {...u.pt}});
+vipOn("guardLabel",mode=>{if(!susOn())return;const u=susU(),t=susTx();
+ if(mode==="guard"&&u.guard)return (u.post?.kind==="fish"?t.fish:t.door)+t.left(SUS.GUARD_TURNS-u.guardUsed);
+ if(mode==="patrol"&&u.pt&&u.stops.some(p=>equal(p,u.pt)))return t.recheck});
+let susMeterEl=null;
+function susMeter(){const host=$("heistStatus");if(!host)return;
+ if(!susMeterEl&&document.createElement){susMeterEl=document.createElement("span");susMeterEl.id="suspicionMeter";susMeterEl.className="pi-sus-meter"}
+ const m=susMeterEl;if(!m)return;
+ if(!susOn()){if(m.parentNode)m.parentNode.removeChild(m);return}
+ const u=susU(),cells=Math.min(5,Math.ceil(u.v/20));
+ m.textContent=susTx().meter+"▮".repeat(cells)+"▯".repeat(5-cells);
+ m.setAttribute("data-level",u.guard?"guard":u.wary?"wary":"calm");
+ if(m.parentNode!==host)host.appendChild(m)}
+vipOn("ui",()=>{if(!s)return;susMeter();if(!susOn())return;const u=susU();
+ if(s.caughtCount>u.caught){const d=s.caughtCount-u.caught;u.caught=s.caughtCount;u.pt=null;for(let i=0;i<d;i++)susAdd(SUS.GAIN.caught,"caught");susMeter()}
+ if(s.done&&s.winning&&!u.bonusChecked){u.bonusChecked=true;
+  if(u.v<SUS.CLEAN){u.bonus=true;s.score+=SUS.BONUS;const id=daily?"daily-"+today:"room-"+stage;if(save.best[id]&&!s.vipRun){save.best[id].score=Math.max(save.best[id].score||0,s.score);saveGame()}u.toast="sus-clean"}}
+ if(!s.done&&!u.readyShown&&s.got>=NEED&&u.v<SUS.CLEAN){u.readyShown=true;u.toast=u.toast||"sus-clean-ready"}
+ // Never replace the capture message: show the hint on the next turn instead. The guard hint waits until the owner is
+ // actually standing guard (not while asleep or busy with yarn) and is dropped if the guard ends first.
+ if(u.toast&&/^sus-guard/.test(u.toast)&&!u.guard)u.toast=null;
+ if(u.toast&&currentToastKey!=="caught"&&currentToastKey!=="caughtFish"&&(!/^sus-guard/.test(u.toast)||s.guardMode==="guard")){const k=u.toast;u.toast=null;if(!s.done||k==="sus-clean")popup(k)}});
+// Board tag on the guarded tile, drawn over the finished frame in the board's own orientation.
+// Result card: the score line names the +60 when the escape earned it.
+const susResultLine=resultLine;
+resultLine=function(){const l=susResultLine();return s?.sus?.bonus&&s.winning?l+" · "+et("sus-clean"):l};
+const susDrawBase=draw;
+draw=function(time){susDrawBase(time);susTag()};
+function susTag(){if(!susOn()||!s.sus?.guard||!s.sus.post||s.guardMode!=="guard"||s.done||s.outro||menuOpen||window.__PAWSIBLY_HOSTED_PAUSED__)return;
+ const u=s.sus,t=susTx();ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}
+  if(u.post.kind==="door")guideTag(u.post.mark,t.door,-69,"#9b415f");else guideTag(u.post.mark,t.fish,TR?40:-70,"#9b415f")}finally{MIR=false;ctx.restore()}}
+VIPT.suspicion={...SUS,
+ active:()=>susOn(),value:()=>susOn()?susU().v:0,
+ state:()=>{const u=susU();return u?{value:u.v,wary:u.wary,stops:u.stops.map(p=>({...p})),sight:u.sight,guard:u.guard,guardUsed:u.guardUsed,guards:u.guards,post:u.post?{...u.post.tile}:null,postKind:u.post?.kind||null}:null},
+ // End-of-room summary for later modules (final once s.done).
+ summary:()=>{const u=susU();return u?{room:s.index,daily,value:u.v,peak:u.peak,wary:u.wary,guards:u.guards,stops:u.stops.map(p=>({...p})),bonus:u.bonus,events:{...u.events}}:null},
+ // Test seams: restart the bar in the current room, fire a hook-bus event, and ask whether the owner sees a tile.
+ reset:()=>{if(s){s.sus=susNew();syncUI()}},emit:(k,...a)=>vipHook(k,...a),sees:p=>visible(p)};
+
+/* ==== end suspicion ==== */
+// ----
+// ----
+/* ==== VIP module: nine lives night (九条命之夜) — owner: run-mode builder ==== */
+// Nine Lives Night: a chain of rooms (ROOMS 1-15, never the tutorial) sharing one pool of 9 lives, with a treat draft
+// after every cleared room. Run rooms are sandboxed: unlocks, stars, souvenirs, Day 2 clues/endings and save.last stay as they were.
+{
+const NL_TEXT={
+ title:{en:"Nine Lives Night",zh:"九条命之夜"},
+ line:{en:"Raid room after room until your nine lives run out",zh:"一晚连闯多间屋子，9 条命用完为止"},
+ locked:{en:"🔒 Clear Room 3 to unlock",zh:"🔒 通关第 3 关后解锁"},
+ start:{en:"Start the night ♥×9",zh:"开始今晚 ♥×9"},
+ resume:{en:"Back to the night",zh:"回到今晚"},
+ running:{en:"Tonight: Room {n} · ♥×{h}. Picking a room below ends the night.",zh:"今晚：第{n}间 · ♥×{h}。选下面的房间会结束今晚。"},
+ best:{en:"Best night: {f} fish · {r} rooms · clean streak {k}",zh:"最佳纪录：{f} 条鱼 · {r} 间屋子 · 无伤连闯 {k} 间"},
+ hud:{en:"Nine Lives · Room {n} · ♥×{h}",zh:"九条命之夜 · 第{n}间 · ♥×{h}"},
+ clearedTitle:{en:"Room cleared! Pick a treat",zh:"成功开溜！挑一份小零食"},
+ clearedDesc:{en:"♥×{h} left · {f} fish tonight. Treats last all night and stack.",zh:"还剩 ♥×{h} · 今晚已偷 {f} 条鱼。小零食整晚有效，可以叠加。"},
+ lostTitle:{en:"Caught! The night goes on",zh:"被抓了！今晚还没结束"},
+ lostDesc:{en:"That room cost {c} lives. ♥×{h} left in the pool. Totally innocent, of course.",zh:"这间屋子丢了 {c} 条命，还剩 ♥×{h}。当然，小猫绝对无辜。"},
+ overTitle:{en:"Nine lives spent!",zh:"九条命用完啦！"},
+ cashTitle:{en:"Cashed out! What a night",zh:"见好就收！好一个夜晚"},
+ sumDesc:{en:"The owner still has no idea who did it.",zh:"主人到现在都不知道是谁干的。"},
+ newRecord:{en:"New record!",zh:"新纪录！"},
+ wasBest:{en:"(was {f} fish)",zh:"（之前 {f} 条鱼）"},
+ vsBest:{en:"Best: {f} fish · {r} rooms",zh:"最佳：{f} 条鱼 · {r} 间屋子"},
+ sRooms:{en:"Rooms cleared",zh:"闯过房间"},
+ sPlayed:{en:"Rooms raided",zh:"闯入房间"},
+ sFish:{en:"Fish",zh:"小鱼"},
+ sLives:{en:"Lives left",zh:"剩余命数"},
+ sStreak:{en:"Clean streak",zh:"无伤连闯"},
+ sBest:{en:"Best night",zh:"最佳纪录"},
+ pick:{en:"Pick one treat for the rest of the night:",zh:"选一份小零食，今晚剩下的屋子都有效："},
+ owned:{en:"Tonight's treats: {l}",zh:"今晚的小零食：{l}"},
+ nextRoom:{en:"Next room →",zh:"下一间 →"},
+ cashOut:{en:"Cash out",zh:"见好就收"},
+ newNight:{en:"New night →",zh:"再来一晚 →"},
+ backRooms:{en:"Back to rooms",zh:"回到关卡"}
+};
+const NL_TREATS=[
+ {id:"yarn",glyph:"🧶",en:"Extra yarn",zh:"多一团毛线",enDesc:"+1 yarn ball at the start of every room",zhDesc:"之后每间屋子开局多 1 个毛线球"},
+ {id:"sight",glyph:"🌫️",en:"Smudged glasses",zh:"眼镜糊了",enDesc:"The owner sees 1 tile less",zhDesc:"主人的视野少 1 格"},
+ {id:"pounce",glyph:"💨",en:"Springy paws",zh:"弹簧猫爪",enDesc:"Start every room with an extra pounce",zhDesc:"之后每间开局多 1 次跳扑"},
+ {id:"life",glyph:"♥",en:"Spare life",zh:"备用猫命",enDesc:"+1 life back into the pool (max 9)",zhDesc:"命池 +1（最多 9 条）"},
+ {id:"snack",glyph:"🍣",en:"Snack time",zh:"加餐时间",enDesc:"Every fish is worth +50% score",zhDesc:"每条小鱼得分 +50%"},
+ {id:"nap",glyph:"🌙",en:"Catnap owner",zh:"主人打盹",enDesc:"The owner starts every room asleep for 3 turns",zhDesc:"之后每间开局主人先睡 3 回合"},
+ // Offered only when the tricks module exposes VIPT.tricks.recharge(index).
+ {id:"trick",glyph:"🎭",en:"Trick refill",zh:"把戏回满",enDesc:"Your first trick recharges on every fish",zhDesc:"每偷到一条鱼，第一个把戏回满",need:()=>typeof VIPT.tricks?.recharge==="function"}
+];
+let run=null,sum=null,launching=false,panel=null;
+const nlT=(k,v={})=>String(NL_TEXT[k]?.[lang==="zh"?"zh":"en"]||"").replace(/\{(\w)\}/g,(_,x)=>String(v[x]??""));
+const nlName=t=>t.glyph+" "+t[lang==="zh"?"zh":"en"];
+const nlUnlocked=()=>Number(save.unlocked)>=3;
+const nlTreats=()=>NL_TREATS.filter(t=>!t.need||t.need());
+function nlRec(){if(!save.vip||typeof save.vip!=="object")save.vip={};const r=save.vip.run;if(!r||typeof r!=="object")save.vip.run={nights:0,best:null,bestStreak:0};return save.vip.run}
+function nlShuffle(r,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// Difficulty ramps: three Day 1 rooms, then the other Day 1 rooms mixed with the first Day 2 rooms, then the hardest Day 2 rooms.
+function nlOrder(r){const d1=nlShuffle(r,[1,2,3,4,5,6,7]);return [...d1.slice(0,3),...nlShuffle(r,[...d1.slice(3),8,9,10,11]),...nlShuffle(r,[12,13,14,15])]}
+function nlRoomAt(i){while(run.order.length<=i){const a=nlShuffle(run.orng,Array.from({length:15},(_,k)=>k+1));if(a[0]===run.order[run.order.length-1])a.push(a.shift());run.order.push(...a)}return run.order[i]}
+function nlLaunch(){run.phase="room";run.settled=false;run.offer=[];launching=true;try{init(nlRoomAt(run.at),false)}finally{launching=false}}
+function nlStart(seed){
+ if(!nlUnlocked())return false;
+ seed=Number.isFinite(seed)?seed|0:(Date.now()^Math.floor(Math.random()*2147483647))|0;
+ run={seed,orng:rnd(seed),trng:rnd(seed^0x5bd1e995),order:[],at:0,room:1,pool:9,fish:0,cleared:0,streak:0,bestStreak:0,treats:{},picks:[],offer:[],phase:"room",settled:false,lastCost:0,
+  hadLast:Object.prototype.hasOwnProperty.call(save,"last"),lastBefore:save.last};
+ run.order=nlOrder(run.orng);sum=null;nlLaunch();return true;
+}
+function nlDraw(){const pool=nlTreats().filter(t=>!(t.id==="life"&&run.pool>=9)).map(t=>t.id);return nlShuffle(run.trng,pool).slice(0,3)}
+function nlEnd(cashed){
+ const r=run,rec=nlRec(),prev=rec.best&&typeof rec.best==="object"?{...rec.best}:null;
+ const better=r.fish>0&&(!prev||r.fish>Number(prev.fish)||(r.fish===Number(prev.fish)&&r.cleared>Number(prev.rooms)));
+ rec.nights=(Number(rec.nights)||0)+1;if(better)rec.best={fish:r.fish,rooms:r.cleared,lives:r.pool,date:today};
+ rec.bestStreak=Math.max(Number(rec.bestStreak)||0,r.bestStreak);rec.last={fish:r.fish,rooms:r.cleared,lives:r.pool,date:today};saveGame();
+ sum={rooms:r.cleared,played:r.room,fish:r.fish,lives:r.pool,streak:r.bestStreak,newRecord:better,prev,best:rec.best?{...rec.best}:null,cashedOut:!!cashed,treats:{...r.treats}};
+ run=null;
+}
+// Called by finish() before the room is scored: the pool pays for this room's captures.
+function nlSettle(win){
+ const c=Math.max(0,Number(s.caughtCount)||0);run.pool=Math.max(0,run.pool-c);run.settled=true;run.lastCost=c;
+ if(win){run.cleared++;run.fish+=Number(s.got)||0;run.streak=c===0?run.streak+1:0;run.bestStreak=Math.max(run.bestStreak,run.streak);run.phase="draft";run.offer=nlDraw()}
+ else{run.streak=0;if(run.pool>0)run.phase="lost";else nlEnd(false)}
+}
+function nlNext(){if(!run)return false;run.at++;run.room++;nlLaunch();return true}
+function nlPick(id){
+ if(!run||run.phase!=="draft"||!run.offer.includes(id))return false;
+ if(id==="life")run.pool=Math.min(9,run.pool+1);else run.treats[id]=(run.treats[id]||0)+1;
+ run.picks.push(id);return nlNext();
+}
+function nlCashOut(){if(!run||!["draft","lost"].includes(run.phase))return false;nlEnd(true);if(s?.done)revealResults();return true}
+function nlBackToRooms(){sum=null;run=null;const last=Number.isInteger(save.last)&&save.last>=0?Math.min(save.last,save.unlocked,ROOMS.length-1):0;init(last,false)}
+function nlLives(){return run?Math.max(0,run.pool-(run.settled||!s?.vipRun?0:Number(s.caughtCount)||0)):sum?sum.lives:9}
+function nlHudText(){return nlT("hud",{n:run?run.room:sum?sum.played:1,h:nlLives()})}
+function nlHud(){if(s?.vipRun&&(run||sum)&&$("roomNum"))$("roomNum").textContent=nlHudText()}
+function nlOwned(treats){return NL_TREATS.filter(t=>treats[t.id]).map(t=>nlName(t)+(treats[t.id]>1?" ×"+treats[t.id]:"")).join(" · ")}
+function nlEntry(){
+ const rec=nlRec(),locked=!nlUnlocked(),b=rec.best;
+ return {locked,title:nlT("title"),line:nlT("line"),condition:nlT("locked"),
+  status:run?nlT("running",{n:run.room,h:nlLives()}):b?nlT("best",{f:b.fish,r:b.rooms,k:Number(rec.bestStreak)||0}):"",
+  button:locked?nlT("locked"):run?nlT("resume"):nlT("start")};
+}
+function nlEntryRender(){
+ const lv=$("levels");if(!lv)return;const m=nlEntry();
+ if(run)lv.querySelectorAll?.(".level-btn")?.forEach?.(b=>b.setAttribute("aria-current","false"));
+ const add=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;lv.appendChild(e);return e};
+ add("span","act-label nl-label",m.title);add("span","nl-line",m.line);if(m.status)add("span","nl-line nl-status",m.status);
+ const b=add("button","level-btn nl-start",m.button);b.type="button";b.disabled=m.locked;b.setAttribute("aria-current",String(!!run));
+ b.onclick=()=>{if(run){closeMenu();if(s?.vipRun&&s.done)revealResults();return}nlStart()};
+}
+function nlPanel(){
+ if(!panel){panel=document.createElement("div");panel.id="nlPanel";panel.className="nl-panel";panel.hidden=true;
+  const body=$("resultBody"),after=$("resultVerdict");if(body?.insertBefore&&after)body.insertBefore(panel,after);else body?.appendChild?.(panel)}
+ return panel;
+}
+const nlActive=()=>!!(s?.vipRun&&s.done&&(run||sum));
+function nlHeading(){return run?nlT(run.phase==="draft"?"clearedTitle":"lostTitle"):nlT(sum.cashedOut?"cashTitle":"overTitle")}
+function nlDesc(){
+ if(run)return run.phase==="draft"?nlT("clearedDesc",{h:run.pool,f:run.fish}):nlT("lostDesc",{c:run.lastCost,h:run.pool});
+ const b=sum.best,tail=sum.newRecord?nlT("newRecord")+(sum.prev?" "+nlT("wasBest",{f:sum.prev.fish}):""):b?nlT("vsBest",{f:b.fish,r:b.rooms}):"";
+ return nlT("sumDesc")+(tail?" "+tail:"");
+}
+// Run result card: the draft, the lost-room card and the night summary reuse the result overlay and its classes.
+function nlApply(){
+ const o=$("overlay"),on=nlActive(),p=nlPanel();
+ o?.classList?.toggle("nl-run",on);o?.classList?.toggle("nl-sum",on&&!run);
+ if(!on){p.hidden=true;p.innerHTML="";return}
+ $("resultTitle").textContent=nlHeading();$("resultDesc").textContent=nlDesc();$("stars").textContent="♥×"+(run?run.pool:sum.lives);
+ const retry=$("retryResult"),next=$("nextResult");$("shareResult").hidden=true;retry.hidden=false;
+ if(run){retry.textContent=nlT("cashOut");next.hidden=run.phase==="draft";next.textContent=nlT("nextRoom")}
+ else{retry.textContent=nlT("backRooms");next.hidden=false;next.textContent=nlT("newNight")}
+ p.hidden=false;p.innerHTML="";
+ const add=(parent,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;parent.appendChild(e);return e};
+ let first=null;
+ if(run&&run.phase==="draft"){
+  add(p,"p","nl-pick",nlT("pick"));const list=add(p,"div","nl-treats");
+  for(const id of run.offer){const t=NL_TREATS.find(x=>x.id===id);if(!t)continue;
+   const b=add(list,"button","button secondary nl-treat");b.type="button";add(b,"strong","",nlName(t));add(b,"span","",t[lang==="zh"?"zhDesc":"enDesc"]);
+   b.setAttribute("aria-label",t[lang==="zh"?"zh":"en"]+": "+t[lang==="zh"?"zhDesc":"enDesc"]);b.onclick=()=>nlPick(id);first=first||b}
+ }
+ if(!run){
+  const grid=add(p,"div","result-breakdown nl-summary"),best=sum.best;
+  for(const [k,v] of [["sRooms",sum.rooms],["sPlayed",sum.played],["sFish",sum.fish],["sLives",sum.lives+"/9"],["sStreak",sum.streak],["sBest",best?best.fish+" 🐟":"–"]]){
+   const cell=add(grid,"div","result-stat");add(cell,"span","",nlT(k));add(cell,"strong","",String(v))}
+  if(sum.newRecord)add(p,"p","result-verdict nl-record",nlT("newRecord"));
+ }
+ const owned=nlOwned(run?run.treats:sum.treats);if(owned)add(p,"p","nl-owned",nlT("owned",{l:owned}));
+ (first||next).focus?.({preventScroll:true});
+}
+// Snapshot of the progress a run room must not change; restored inside finish() before badges are checked and the save is written.
+function nlGuard(){
+ if(!s?.vipRun||!s.nlGuard)return;const g=JSON.parse(s.nlGuard);
+ save.unlocked=g.unlocked;save.best=g.best;save.souvenirs=g.souvenirs;save.alibi=g.alibi;save.endings=g.endings;
+ s.newCats=[];s.ending=null;s.newEnding=false;
+}
+vipOn("roomStart",()=>{
+ if(!run){sum=null;return}
+ if(!launching){run=null;sum=null;return} // any other room, the daily, the tutorial or a reset ends the night without a record
+ if(run.hadLast)save.last=run.lastBefore;else delete save.last;saveGame();
+ s.vipRun=true;s.lives=Math.min(3,run.pool);s.nlSnack=new Set();
+ const t=run.treats;
+ if(t.yarn)s.yarn+=t.yarn;
+ if(t.sight)s.vipSight=(s.vipSight||0)-t.sight;
+ if(t.pounce)s.pounce=Math.max(1,s.pounce)+t.pounce;
+ if(t.nap){s.sleepTurns+=3*t.nap;s.guardMode="sleep";s.guardTarget=null}
+ s.nlGuard=JSON.stringify({unlocked:save.unlocked,best:save.best,souvenirs:save.souvenirs,alibi:save.alibi,endings:save.endings});
+});
+vipOn("fish",p=>{
+ if(!s?.vipRun||!run)return;const k=key(p);
+ if(run.treats.snack&&!s.nlSnack.has(k)){s.nlSnack.add(k);s.score+=Math.round((save.cat===4?135:100)*.5*run.treats.snack)}
+ if(run.treats.trick&&typeof VIPT.tricks?.recharge==="function")VIPT.tricks.recharge(0);
+});
+vipOn("ui",nlHud);
+// Wrap the result and menu functions this module owns (call sites resolve these bindings at call time).
+const nlFinish=finish;
+finish=function(win){
+ const mine=!!(s&&!s.done&&s.vipRun&&run);if(mine)nlSettle(win);
+ nlFinish(win);
+ if(mine&&s.outro){s.outro=null;$("stage").classList.remove("outro-active");revealResults()} // no act-end cutscene inside a run
+};
+const nlSync=syncResultActions;syncResultActions=function(){nlSync();nlApply()};
+const nlFOT=finishOverlayTranslate;finishOverlayTranslate=function(){nlFOT();nlApply()};
+const nlTUI=translateUI;translateUI=function(){nlTUI();nlEntryRender();nlHud()};
+{const next=$("nextResult").onclick,retry=$("retryResult").onclick,room=$("retryRoomAction").onclick;
+ $("nextResult").onclick=()=>{if(s?.vipRun&&(run||sum)){if(run){if(run.phase==="lost")nlNext();return}nlStart();return}next()};
+ $("retryResult").onclick=()=>{if(s?.vipRun&&(run||sum)){if(run)nlCashOut();else nlBackToRooms();return}retry()};
+ // Retrying a run room mid-room pays for its captures so far; after the room it just reopens the result card.
+ $("retryRoomAction").onclick=()=>{if(s?.vipRun&&(run||sum)){
+  if(run&&!s.done){metric("game_retry");const c=Number(s.caughtCount)||0;run.pool=Math.max(1,run.pool-c);if(c)run.streak=0;nlLaunch();return}
+  closeMenu();if(s.done)revealResults();return}room()};}
+VIPT.run={unlocked:nlUnlocked,active:()=>!!run,start:nlStart,pick:nlPick,next:()=>run?.phase==="lost"&&nlNext(),cashOut:nlCashOut,abandon:()=>{run=null;sum=null},
+ state:()=>run?{phase:run.phase,pool:run.pool,room:run.room,index:run.order[run.at],cleared:run.cleared,fish:run.fish,streak:run.streak,bestStreak:run.bestStreak,offer:run.offer.slice(),treats:{...run.treats}}
+  :sum?{phase:sum.cashedOut?"cashed":"over",pool:sum.lives,room:sum.played,cleared:sum.rooms,fish:sum.fish,streak:sum.streak,offer:[],treats:{...sum.treats}}:null,
+ summary:()=>sum&&{...sum},record:()=>JSON.parse(JSON.stringify(nlRec())),entry:nlEntry,hud:nlHudText,strings:()=>NL_TEXT,
+ treats:()=>nlTreats().map(({need,...t})=>t),peekOrder:n=>{if(!run)return[];nlRoomAt(n-1);return run.order.slice(0,n)},
+ guard:nlGuard,
+ debug:{hurt:()=>{if(s?.tricks?.used)s.tricks.used.face=true;hurt()},finish:w=>finish(w),offer:ids=>{if(run)run.offer=ids.slice()},setOrder:a=>{if(!run)return;run.order=a.slice();nlLaunch()}}};
+}
+/* ==== end nine lives ==== */
+// ----
+// ----
+/* ==== VIP module: mischief rank (捣蛋等级) ==== */
+
+/* ==== end mischief rank ==== */
 const resumeRoom=!entryParams.has("room")&&!entryDaily&&Number.isInteger(save.last)&&save.last>=0?Math.min(save.last,save.unlocked,ROOMS.length-1):entryRoom;
-if(!window.PawsiblyGamePixHosted)window.__PAWSIBLY_TEST__={paw,isTall:()=>TR,placeHint:t=>placeHint(t,t.replace(/^(TUTORIAL|教学) · /,""),true),getState:()=>s,move:single,choose:init,throwYarn,throwYarnTo,advanceYarnChase,isChasing:()=>yarnChaseTimer!==null,isAiming:()=>aimingYarn,dailyLayoutFor:date=>{const x=dailyLayoutFor(date);return {id:x.id,room:x.room,fish:x.fish.map(p=>[...p])}},rooms:ROOMS};
+if(!window.PawsiblyGamePixHosted)window.__PAWSIBLY_TEST__={paw,vip:VIPT,isTall:()=>TR,placeHint:t=>placeHint(t,t.replace(/^(TUTORIAL|教学) · /,""),true),getState:()=>s,move:single,choose:init,throwYarn,throwYarnTo,advanceYarnChase,isChasing:()=>yarnChaseTimer!==null,isAiming:()=>aimingYarn,pounceTargets,isPounceAim:()=>pounceAim,placeMusicPrompt,dailyLayoutFor:date=>{const x=dailyLayoutFor(date);return {id:x.id,room:x.room,fish:x.fish.map(p=>[...p])}},rooms:ROOMS};
 window.addEventListener('pawsibly-hosted-resume',e=>{const elapsed=e.detail||0;if(s?.outro)s.outro.startedAt+=elapsed;if(s?.startedAt)s.startedAt+=elapsed;fingerTap=null;});
 window.addEventListener('pawsibly-hosted-pause',()=>{fingerTap=null;});
 window.addEventListener("resize",fitCanvasPixels);window.addEventListener("orientationchange",fitCanvasPixels);
+// The one-time "tap to play music" prompt (cat-music.js) must not cover the board, the room title, status or hint text, or a control.
+// Keep its layout spot if that is free, else try the bottom edge, else hide it: any first tap starts the music anyway.
+const MUSIC_KEEP_CLEAR="#board,#roomNum,#roomTag,#heistStatus,#visionTip,#guardStatus,#guardIntent,#strategyTitle,#strategyText,#stage button,#stage a[href],#back";
+function musicPromptCovers(m){const r=m.getBoundingClientRect();if(!r.width||!r.height)return false;
+ return [...document.querySelectorAll(MUSIC_KEEP_CLEAR)].some(e=>{if(e.closest("[hidden]"))return false;const q=e.getBoundingClientRect();return q.width>0&&q.height>0&&Math.min(r.right,q.right)-Math.max(r.left,q.left)>.5&&Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top)>.5})}
+function placeMusicPrompt(){const m=$("musicPermission");if(!m||m.hidden||!m.classList)return;m.classList.remove("pi-music-low","pi-music-off");
+ if(!musicPromptCovers(m))return;m.classList.add("pi-music-low");if(!musicPromptCovers(m))return;m.classList.remove("pi-music-low");m.classList.add("pi-music-off")}
+var musicPlaceFrame=0;function queueMusicPlace(){if(musicPlaceFrame)return;musicPlaceFrame=requestAnimationFrame(()=>{musicPlaceFrame=0;placeMusicPrompt()})}
+if(window.MutationObserver&&$("musicPermission")?.nodeType)new MutationObserver(queueMusicPlace).observe($("musicPermission"),{attributes:true,attributeFilter:["hidden"],childList:true,characterData:true,subtree:true});
+if(window.ResizeObserver&&$("stage")?.nodeType)new ResizeObserver(queueMusicPlace).observe($("stage"));
+
 if(window.ResizeObserver&&document.querySelector(".in-game-top"))new ResizeObserver(()=>{if(TR)fitCanvasPixels()}).observe(document.querySelector(".in-game-top"));
 fitCanvasPixels();checkBadges(true);if(entryParams.get("tutorial")==="1")init(0,false,true);else init(resumeRoom,entryDaily);requestAnimationFrame(draw);window.__PAWSIBLY_READY__=true;
 })();

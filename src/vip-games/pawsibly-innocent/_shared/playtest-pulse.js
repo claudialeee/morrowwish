@@ -10,6 +10,11 @@
  const tr=(zh,en)=>isZh()?zh:en;
  const key='mw:play-feedback-session:'+game;
  let chosen='';try{chosen=sessionStorage.getItem(key)||''}catch{}
+ // VIP Pawsibly: ask at most once per browser session, from the 2nd result card on (portal-QA audit).
+ const paced=game==='pawsibly-innocent';
+ const countKey='mw:play-feedback-results:'+game,shownKey='mw:play-feedback-shown:'+game;
+ let results=0,shown=false;
+ if(paced){try{results=Number(sessionStorage.getItem(countKey))||0;shown=!!sessionStorage.getItem(shownKey)}catch{}}
  let card=null,title=null,thanks=null,buttons=[];
  function mount(){
   if(card)return true;
@@ -45,6 +50,13 @@
   thanks.textContent=chosen?tr('谢谢反馈！','Thanks for the feedback!'):'';
  }
  function show(){
+  if(paced){
+   results++;try{sessionStorage.setItem(countKey,String(results))}catch{}
+   if(chosen||shown||results<2){if(card)card.hidden=true;return;}
+   if(!mount())return;
+   shown=true;try{sessionStorage.setItem(shownKey,'1')}catch{}
+   card.hidden=false;update();return;
+  }
   if(chosen)return;
   if(!mount())return;
   card.hidden=false;update();

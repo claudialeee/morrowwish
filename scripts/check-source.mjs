@@ -388,6 +388,18 @@ console.log('Seven game analytics cards, compact acquisition channels and action
 console.log('Morrow Wish Cloudflare Pages source, Analytics, branding and game labels checked.');
 await import('./check-skill-registry-drift.mjs');
 await import('./check-pawsibly.mjs');
+await import('./test-pawsibly-vip-pounce.mjs');
+await import('./test-pawsibly-vip-portrait-copy.mjs');
+await import('./test-pawsibly-vip-music-prompt.mjs');
+await import('./test-pawsibly-vip-coach-tag.mjs');
+await import('./test-pawsibly-vip-yarn-cursor.mjs');
+await import('./test-pawsibly-vip-tricks.mjs');
+await import('./test-pawsibly-vip-classic-art.mjs');
+await import('./test-pawsibly-vip-suspicion.mjs');
+await import('./test-pawsibly-vip-ninelives.mjs');
+await import('./test-pawsibly-vip-lang.mjs');
+await import('./test-pawsibly-vip-pulse.mjs');
+await import('./test-pawsibly-vip-act.mjs');
 await import('./check-cat-bond.mjs');
 await import('./check-cat-bond-host.mjs');
 await import('./check-cat-bond-map-return.mjs');
