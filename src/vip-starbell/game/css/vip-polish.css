@@ -114,4 +114,5 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 /* starbell-5, 390 HUD (scorer B afa36e3f #6, director HUD load): the guided first fight shows only the stick, Fluff Attack, the skill, Dodge, the Starbell and the Ultimate. The Starbell stays (its echo lesson waits for it). Lock, Duo and the top Ultimate meter come back from the next fight. */
 #battle-ui[data-sb-first] #mv-lock,#battle-ui[data-sb-first] #duo-burst,#battle-ui[data-sb-first] #ult-wrap{display:none!important}
 /* Cooldown badges sat at top:-7px and were clipped by the button row: keep them inside the button corner. */
-html #battle-ui .move-bar .move .cd{top:3px!important;right:3px!important}
+/* starbell-6: cooldown badges sit on the button corner, outside the label (inside, they covered the button name; v34-v37 60s). */
+html #battle-ui .move-bar .move{overflow:visible!important}html #battle-ui .move-bar .move .cd{top:-9px!important;right:-6px!important}
