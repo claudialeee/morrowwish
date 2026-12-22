@@ -9,4 +9,5 @@ check('the next fight-1 glow starts 4.5 s after this one started (glow + dash, p
  assert.match(rc,/L\.next=guidedFirst\(b\)\?Math\.max\(\.4,J\.period-\(LUNGE\.glow\+LUNGE\.dash\)-\(L\.double\?J\.second\+LUNGE\.dash:0\)\):LUNGE\.period;/);
  const LG=1.0,DS=.28,P=4.5,S=.6;assert.ok(Math.abs((P-(LG+DS))+LG+DS-P)<1e-9);assert.ok(P-(LG+DS)-(S+DS)>=.4,'a double still leaves a real gap');});
 check('Dodge is ready for the second dash of a double lunge',()=>{assert.match(rc,/if\(L\.double&&!L\.second\)\{L\.second=true;me\.dodgeCd=0;/);});
+check('the 45 s failsafe counts from the end of the lessons (review 9d #1: slow learners kept rule J)',()=>{assert.match(rc,/if\(guidedFirst\(b\)&&!b\.coach&&b\._sbJT0==null\)b\._sbJT0=b\.t\|\|0;/);assert.match(rc,/b\._sbJT0!=null&&\(b\.t\|\|0\)-b\._sbJT0>J\.failsafe\)\{/);});
 console.log('j-timing-9d: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);
