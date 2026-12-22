@@ -452,4 +452,5 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-pick.held{outline:3px solid #f2c14e}
 .nz-dusk{font-size:12px;opacity:.85;white-space:nowrap;margin-left:6px}
 @media (max-width:340px){.nz-pick{font-size:13px}.nz-dusk{font-size:11px}}
-@media (max-width:479px){.nz-dusk{font-size:11px;margin-left:4px;flex:0 0 auto}}
+/* phones: the dusk clock sits under the time, out of the row, so the HUD buttons stay on one row (f60 A5) */
+@media (max-width:479px){.nz-hud{position:relative}.nz-dusk{position:absolute;left:10px;bottom:0;font-size:10.5px;line-height:1.2;margin:0;pointer-events:none}}
