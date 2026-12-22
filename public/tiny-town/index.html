@@ -239,11 +239,13 @@ body.town-first-wish .wish-variety,
 body.town-first-wish .wish-reactions,
 body.town-first-wish .wish-copy em{display:none!important}
 /* Fullscreen icon: a 60x40 tap area around the unchanged chip (34x34, 32x34 on phones).
-   The negative margins spend the existing toolbar gaps, so the row still fits at 320px. */
+   The negative margins spend the existing toolbar gaps; the windowed row still fits at 320px.
+   The narrower fullscreen row (5px gaps, wraps) has room for 52px at <=340px, so it gets that. */
 html[data-mw-fullscreen-game="tiny-town"] .header .top-actions #mw-fullscreen-toggle{position:relative!important;z-index:0!important;width:60px!important;min-width:60px!important;max-width:60px!important;height:40px!important;min-height:40px!important;max-height:40px!important;margin:-3px -9px -3px -4px!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 html[data-mw-fullscreen-game="tiny-town"] .header .top-actions #mw-fullscreen-toggle::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);box-sizing:border-box;border:1px solid #b9aabc;border-radius:9px;background:#fffaf7;box-shadow:0 2px 5px #34293b20}
 html[data-mw-fullscreen-game="tiny-town"] .header .top-actions #mw-fullscreen-toggle[aria-pressed="true"]::before{background:#3c3247;border-color:#3c3247}
 @media(max-width:700px){html[data-mw-fullscreen-game="tiny-town"] .header .top-actions #mw-fullscreen-toggle::before{width:32px}}
+@media(max-width:340px){html.mw-fs-active[data-mw-fullscreen-game="tiny-town"] .header .top-actions #mw-fullscreen-toggle{width:52px!important;min-width:52px!important;max-width:52px!important;margin:-3px -10px -3px -5px!important}}
 </style>
 <link rel="stylesheet" href="/tiny-town/freedom-scenes.css?v=1">
 <link rel="stylesheet" href="/tiny-town/compact-v5.css?v=postgame-20261123-1">
