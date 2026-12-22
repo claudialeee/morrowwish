@@ -127,6 +127,7 @@ const T={
   gaze:{en:'Sit and gaze',zh:'坐下看看'},gazeSub:{en:'hold · time flows',zh:'按住 · 时间流过'},gazing:{en:'Gazing… ×{n}',zh:'看着看着… ×{n}'},
   endDay:{en:'🏠 End the day',zh:'🏠 结束今天'},endQ:{en:'End the day before sunset?',zh:'太阳还没落山，现在就结束？'},endQText:{en:'Lanterns light at {t}. Come home while they are lit, with two moments savoured, for the lantern bonus. Ending now skips the evening.',zh:'灯笼 {t} 亮起。灯笼亮着时回家、今天品味过两个时刻，才有灯笼奖励。现在结束就错过今晚了。'},endKeep:{en:'Keep strolling',zh:'再逛逛'},endRest:{en:'Rest till the lanterns, then end',zh:'歇到灯笼亮再结束'},endHome:{en:'Walk home first',zh:'先走回家'},endQAway:{en:'End the day away from home?',zh:'还没到家就结束？'},endQAwayText:{en:'The lanterns are lit until {t}. Get home before then, with two moments savoured, for the lantern bonus. Ending here gives it up.',zh:'灯笼一直亮到 {t}。在那之前到家、今天品味过两个时刻，才有灯笼奖励。在这儿结束就没有了。'},endAnyway:{en:'End anyway',zh:'还是结束'},endShort:{en:'End day',zh:'结束'},
   keys:{en:'←↑↓→ / WASD walk · hold Space to sit and gaze · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 按住空格坐下看看 · 回车结束今天'},
+  keysC:{en:'←↑↓→ / WASD walk · Space = the big button · hold 1-3 for a way to savour · Enter ends the day',zh:'←↑↓→ / WASD 走路 · 空格 = 大按钮 · 按住 1-3 选一种品法 · 回车结束今天'},
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
   tGearTomorrow:{en:'{i} Tomorrow: {g}',zh:'{i} 明天就有：{g}'},tQuestStep:{en:'One more {u}: {n}/{m}',zh:'又找到一{u}：{n}/{m}'},tQuestDone:{en:'★ All three {u} for {p}! +{b}',zh:'★ {p}要的三{u}都齐了！+{b}'},
@@ -351,10 +352,10 @@ function rewardText(r){
 
 /* ---------- toasts: a column under the HUD, two at a time, the rest wait ---------- */
 const toastQ=[];let toastLive=0;
-function toast(text,cls,fixed,now){if(!toastRoot||!text)return;
+function toast(text,cls,fixed,now,ok){if(!toastRoot||!text)return;
   // now: an answer to the player's own input (a bump, a chip tap) shows at once, taking the oldest slot
   if(now){toastQ.unshift({text,cls,fixed:!!fixed,now:true});const old=toastRoot.querySelector(phoneUI()?'.lw-toast:not(.out)':'.lw-toast:not(.out):not(.fixed)');if(old&&toastLive>=(innerHeight<700||phoneUI()?1:2)){old._gone=true;old.remove();toastLive=Math.max(0,toastLive-1)}}
-  else toastQ.push({text,cls,fixed:!!fixed});if(toastQ.length>4)toastQ.splice(now?4:0,toastQ.length-4);pumpToasts()}
+  else toastQ.push({text,cls,fixed:!!fixed,ok});if(toastQ.length>4)toastQ.splice(now?4:0,toastQ.length-4);pumpToasts()}
 let lineSteer='';const TOAST_MS=2200;
 // a toast in the cue-line slot keeps the steering (arrow and tiles, or the savour bar) visible on its right
 function steerToast(){if(!toastRoot||!toastRoot.classList.contains('inline'))return;const txt=EMOJI?lineSteer:deEmoji(lineSteer);
@@ -383,7 +384,7 @@ function pumpToasts(){
   const cap=toastInline()||innerHeight<700||phoneUI()?1:2;
   // an answer to input gets one slot above the cap when every live toast is a one-shot it may not push out
   while(toastQ.length&&(toastLive<cap||(!phoneUI()&&toastQ[0].now&&toastLive<cap+1))){
-    const {text,cls,fixed}=toastQ.shift();toastLive++;
+    const {text,cls,fixed,ok}=toastQ.shift();if(ok&&!ok())continue;toastLive++;
     const el=document.createElement('div');el.className='lw-toast'+(cls?' '+cls:'')+(fixed?' fixed':'');
     const tx=document.createElement('span');tx.className='nz-ttext';tx.textContent=EMOJI?text:deEmoji(text);el.appendChild(tx);
     // a fixed toast carries its own arrow, so it gets no live steering chip beside it
@@ -770,7 +771,7 @@ function controlsHTML(){
   const pad=(d,g)=>'<button type="button" class="lw-btn nz-pad nz-'+d+'" data-hold="'+d+'" aria-label="'+esc(t(d))+'">'+g+'</button>';
   return '<section class="nz-controls">'+
     '<div class="nz-dpad">'+pad('up','▲')+pad('left','◀')+pad('down','▼')+pad('right','▶')+'</div>'+
-    '<p class="nz-keys">'+esc(t('keys'))+'</p>'+
+    '<p class="nz-keys">'+esc(t(choiceOn()?'keysC':'keys'))+'</p>'+
     '<div class="nz-picks" id="nzPicks" hidden>'+[0,1,2].map(i=>'<button type="button" class="lw-btn nz-pick'+(i?'':' primary')+'" data-hold="pick'+i+'" hidden><span class="l"></span></button>').join('')+'</div>'+
     '<button type="button" class="lw-btn primary nz-act" id="nzAct" data-hold="act"><span class="l"></span></button>'+
     '<button type="button" class="lw-btn nz-gaze" data-hold="gaze"><span class="g">'+glyph('🧘','◎')+'</span><span class="l">'+esc(t('gaze'))+'</span><small>'+esc(t('gazeSub'))+'</small></button>'+
@@ -936,7 +937,7 @@ function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
   return {m:'wait'}}
 function renderAct(){const b=document.getElementById('nzAct');if(!b)return;actM=actMode();const cost=actHeld&&gazeBtn&&S&&actM.m!=='savour'?Math.round(S.t-actHeld.t0):0;const vb=vw(),brk=!!(actM.c&&vb.comboLive&&vb.lastSense&&actM.c.sense===vb.lastSense&&vb.combo>1);const wb=waitBrk(vb,actM),left=wb?Math.max(0,Math.ceil(vb.comboLeft)):0;const k=actM.m+'|'+(actM.p||'')+(actM.n||'')+(actM.ph?'ph':'')+lang()+'|'+cost+'|'+(actM.m==='go'?goLabel(vb,actM):'')+'|'+brk+'|'+peakTeach+'|'+left+'|'+(U.hints.peakTaught?1:0)+'|'+(actM.m==='drift'&&driftBrk(vb)?1:0)+'|'+(relFlash&&performance.now()<relFlash.until?relFlash.txt:'')+'|'+(actHeld&&vb.savour&&vb.savour.id&&(+vb.savour.got||0)/(+vb.savour.need||40)>=peakOf(vb.savour).p0?1:0);
   if(b._k!==k){b._k=k;const sv0=vb.savour&&vb.savour.id?vb.savour:null,pastArc=!!(actHeld&&actM.m==='savour'&&sv0&&(+sv0.got||0)/(+sv0.need||40)>=peakOf(sv0).p0),fl=relFlash&&performance.now()<relFlash.until?relFlash.txt:'';
-    const L=fl?fl:peakTeach||pastArc?t('actLetGo'):cost>0?(wb?fmt('actCostBrk',{n:cost,m:left}):fmt('actCost',{n:cost})):{go:actM.ph?t('actGoPhone'):goLabel(vb,actM),walking:fmt('actWalking',{p:actM.p}),savour:t(actM.p==='home'?'actSavourHome':brk?'actBreak':!U.hints.peakTaught?'actSavourArc':'actSavour'),wait:actM.p==='rest'?t('actRest'):actM.p==='invite'?fmt('actWaitInv',{p:actM.who,n:actM.n}):wb?fmt('actWaitBrk',{n:left}):t('actWait'),bake:fmt('actBake',{p:actM.p}),home:t('actHome'),walkHome:t('actHome'),drift:t(driftBrk(vb)?'actDriftBrk':'actDrift')}[actM.m];
+    const L=fl?fl:peakTeach||pastArc?t('actLetGo'):cost>0?(wb?fmt('actCostBrk',{n:cost,m:left}):fmt('actCost',{n:cost})):{go:actM.ph?phoneGoLabel(vb):goLabel(vb,actM),walking:fmt('actWalking',{p:actM.p}),savour:t(actM.p==='home'?'actSavourHome':brk?'actBreak':!U.hints.peakTaught?'actSavourArc':'actSavour'),wait:actM.p==='rest'?t('actRest'):actM.p==='invite'?fmt('actWaitInv',{p:actM.who,n:actM.n}):wb?fmt('actWaitBrk',{n:left}):t('actWait'),bake:fmt('actBake',{p:actM.p}),home:t('actHome'),walkHome:t('actHome'),drift:t(driftBrk(vb)?'actDriftBrk':'actDrift')}[actM.m];
     const l=b.querySelector('.l');if(l)l.textContent=EMOJI?L:deEmoji(L);b.dataset.mode=actM.m}
   renderPicks();renderCoach()}
 function renderCoach(){const co=document.getElementById('nzCoach'),tg=document.getElementById('nzTut');if(!co||!tg)return;
@@ -978,7 +979,10 @@ function modalBeat(){if(!pendingModal||modal)return;if(pendingModal.s!==S||!S||S
   {const v=vw();if((v.savour&&v.savour.id)||v.moving||arr(S.path).length||S.stepLeft>0)return}
   if(pendingModal.type==='bake'&&P.bake){pendingModal=null;return}
   if(pendingModal.type==='bake'){const iv=S.invite,v=vw();if(iv&&v.pos&&!(v.pos.x===iv.x&&v.pos.y===iv.y)){if(!S.bakeAway){S.bakeAway=true;toast(fmt('tBakeAway',{p:personName('baker'),a:way({x:iv.x,y:iv.y})}),'meet')}return}}if(toastLive||toastQ.length)return;const m={type:pendingModal.type};pendingModal=null;openModal(m)}
-function eveBeat(){modalBeat();if(!S||modal||pendingModal||!driftOk(vw()))return;const v=vw();if(S.driftAsked||v.moving||arr(S.path).length||S.stepLeft>0||(v.savour&&v.savour.id))return;S.driftAsked=true;persist();pendingModal={type:'dusk',s:S}}
+function eveBeat(){modalBeat();
+  // director 17:43Z: the postman's invite stays until it is answered (day 1: its card after the first moment)
+  if(S&&!modal&&!pendingModal&&S.inviteCardDue&&S.invite&&!S.inviteAnswer&&!S.inviteDone&&arr(S.caught).length>=1){S.inviteCardDue=false;pendingModal={type:'invite',s:S};return}
+  if(!S||modal||pendingModal||!driftOk(vw()))return;const v=vw();if(S.driftAsked||v.moving||arr(S.path).length||S.stepLeft>0||(v.savour&&v.savour.id))return;S.driftAsked=true;persist();pendingModal={type:'dusk',s:S}}
 function doDrift(){if(!S)return;const v=vw();if(!driftOk(v)){closeModal();return}const ss=(S.ctx||{}).sunset||1170;
   let evs=[];try{evs=arr(ST.drift(S,P,ss-DRIFT_LEAD))}catch(_){evs=[]}S.drifted=true;modal=null;renderModal();
   for(const e of evs)onEvent(e);const hw=homeWalk(vw()),d=hw.steps;
@@ -1061,12 +1065,15 @@ function pickRelease(h){if(!S)return;S.holdOpen=false;const sv=S.savour;if(!sv||
   const n=Math.round(+r.points||0);flashAct(grade==='best'?fmt('relBest2',{n}):grade==='early'?fmt('relEarly',{n}):sv.kind==='snap'?fmt('relSnap',{n}):fmt('relLate',{n}));
   for(const e of arr(r.events))onEvent(e);cueList=cuesNow();renderCues();updateHUD();persist()}
 const pkWalk=new Map();
-function walkMin(v,c){if(!c||!v.pos)return null;const k=[v.pos.x,v.pos.y,c.x,c.y,Math.floor(v.t/15)].join('|');if(pkWalk.has(k))return pkWalk.get(k);let r=null;
-  try{if(ST.stepMinutes)r=walkPlan(map.w,map.h,(x,y)=>ST.stepMinutes(S,P,x,y,v.t),v.pos,{x:c.x,y:c.y})}catch(_){r=null}if(pkWalk.size>40)pkWalk.clear();const n=r?Math.max(1,Math.round(r.min)):null;pkWalk.set(k,n);return n}
+function walkRaw(v,c){walkMin(v,c);const k=[v.pos.x,v.pos.y,c.x,c.y,Math.floor(v.t/15)].join('|');return pkWalk.get(k)}
+function walkMin(v,c){if(!c||!v.pos)return null;const k=[v.pos.x,v.pos.y,c.x,c.y,Math.floor(v.t/15)].join('|');if(pkWalk.has(k)){const m=pkWalk.get(k);return m==null?null:Math.max(1,Math.round(m))}let r=null;
+  try{if(ST.stepMinutes)r=walkPlan(map.w,map.h,(x,y)=>ST.stepMinutes(S,P,x,y,v.t),v.pos,{x:c.x,y:c.y})}catch(_){r=null}if(pkWalk.size>40)pkWalk.clear();pkWalk.set(k,r?r.min:null);return r?Math.max(1,Math.round(r.min)):null}
 // tt-7b (director 17:25Z): does going to c keep the chain? Counts the walk (free on days 1-2) and any wait for it to begin
-function chainFate(v,c){if(!c||!S||!v.comboLive||!S.lastSense||S.lastCatchT==null)return '';if(S.lastSense!=='carry'&&c.sense===S.lastSense)return 'same';
-  const free=!!(v.raw&&v.raw.walkWaits),wm=free?0:(walkMin(v,c)||0),arrive=v.t+wm,start=c.phase==='coming'&&c.from!=null?Math.max(arrive,c.from):arrive;return start-S.lastCatchT<=(ST.COMBO_GAP||90)?'keep':'late'}
+function chainFate(v,c){if(!c||!S||!v.comboLive||!S.lastSense||S.lastCatchT==null)return '';if(S.lastSense!=='carry'&&c.sense&&c.sense===S.lastSense)return 'same';
+  const free=!!(v.raw&&v.raw.walkWaits),wm=free?0:(walkRaw(v,c)||0),arrive=v.t+wm,start=c.phase==='coming'&&c.from!=null?Math.max(arrive,c.from):arrive;return start-S.lastCatchT<=(ST.COMBO_GAP||90)?'keep':'late'}
 function walkTag(v,c){if(!(v.raw&&v.raw.choice)||!c)return '';if(v.raw.walkWaits)return t('altFree');const n=walkMin(v,c);return n==null?'':fmt('altWalk',{n})}
+function choiceOn(){try{return !!(S&&P&&(vw().raw||{}).choice)}catch(_){return false}}
+function phoneGoLabel(v){const pl=map&&map.places&&map.places.pier;if(!(v.raw&&v.raw.choice)||!pl)return t('actGoPhone');const c={x:pl.x,y:pl.y},f=chainFate(v,c);return t('actGoPhone')+walkTag(v,c)+(f==='late'?t('goLate'):'')}
 function goLabel(v,a){if(!(v.raw&&v.raw.choice))return fmt('actGo',{p:a.p});const free=!!v.raw.walkWaits,wm=free?0:walkMin(v,a);if(!free&&wm==null)return fmt('actGo',{p:a.p});
   const f=chainFate(v,a.c),x=f==='same'?t('goBrk'):f==='late'?t('goLate'):f==='keep'?fmt('goKeep',{n:Math.min(99,(+v.combo||0)+1)}):'';
   return (free?fmt('goFree',{p:a.p}):fmt('goWalk',{p:a.p,n:wm}))+x}
@@ -1179,13 +1186,13 @@ function onEvent(e){
     case 'favour':grantToast({favour:e.favour});break;
     case 'invite':if(e.invite&&!S.inviteSeen){S.inviteSeen=true;
       // game-craft F4: on day 1 no second card before the first move; the invitation is a line in play (the HUD chip opens the card)
-      if(P&&P.dayIndex===0){const inv=e.invite,pe=personById(inv.person)||{};toast(fmt('tInviteDay1',{p:(pe.icon||'💬')+' '+tr(pe.name),x:stripName(tr(inv.text),tr(pe.name))}),'meet',true);if(!U.hints[1])showHint(1)}
+      if(P&&P.dayIndex===0){const inv=e.invite,pe=personById(inv.person)||{};toast(fmt('tInviteDay1',{p:(pe.icon||'💬')+' '+tr(pe.name),x:stripName(tr(inv.text),tr(pe.name))}),'meet',true);S.inviteCardDue=true;if(!U.hints[1])showHint(1)}
       else openModal({type:'invite',first:true})}break;
     case 'inviteDone':{const inv=e.invite||S.invite;
       if(inv&&inv.person==='baker'&&P&&!P.bake&&personById('baker')){arr(e.grants).forEach(g=>grantToast(g));renderTiles();pendingModal={type:'bake',s:S};break}toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>grantToast(g));renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
     case 'sunset':toast(t('tSunset'),'sunset');tone([784,659.25,523.25],240,true);if(!U.hints[3])showHint(3);break;
     case 'lanternsOut':toast(t('tOut'),'warn');break;
-    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?(()=>{const n=ST.outSavours?ST.outSavours(S):S.caught.length;return fmt('tHomeShort',{n,k:n===1?'1 moment':n+' moments',need:e.need||2})})():t('tHome'),e.lantern?'catch':'');if(e.lantern)sfx('success');if(hintNow===3)doneHint(3);break;
+    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?(()=>{const n=ST.outSavours?ST.outSavours(S):S.caught.length;return fmt('tHomeShort',{n,k:n===1?'1 moment':n+' moments',need:e.need||2})})():t('tHome'),e.lantern?'catch':'',false,false,()=>{const h=map&&map.home;return !!(S&&h&&S.pos&&S.pos.x===h.x&&S.pos.y===h.y)});if(e.lantern)sfx('success');if(hintNow===3)doneHint(3);break;
     case 'walkedHome':toast(t('tWalkedHome'),'sunset',true);break;
     case 'dayEnd':finishDay();break;
   }
@@ -1350,7 +1357,7 @@ function menuHTML(){
     btn('restart',t('restart'),'block warn')+'<div class="nz-menu-tools" id="nzMenuTools"></div><a class="lw-btn block" href="/">'+esc(t('studioHome'))+'</a></div>';
 }
 function howHTML(){
-  return '<h2>'+esc(t('howTo'))+'</h2><ol class="nz-how"><li>'+esc(hintText(1))+'</li><li>'+esc(t('hint2'))+'</li><li>'+esc(hintText(3))+'</li></ol><p class="lw-muted">'+esc(t('keys'))+'</p><div class="lw-row end">'+btn('closeModal',t('close'),'primary')+'</div>';
+  return '<h2>'+esc(t('howTo'))+'</h2><ol class="nz-how"><li>'+esc(hintText(1))+'</li><li>'+esc(t('hint2'))+'</li><li>'+esc(hintText(3))+'</li></ol><p class="lw-muted">'+esc(t(choiceOn()?'keysC':'keys'))+'</p><div class="lw-row end">'+btn('closeModal',t('close'),'primary')+'</div>';
 }
 // GAMEPLAY-PLAN (e), director A5: during play on a phone the site bar and the studio toolbar are folded away; the toolbar
 // (sound, music, language, full screen, share) shows inside the ☰ menu and goes back to the header when the menu closes
@@ -1429,7 +1436,7 @@ function onClick(ev){
     case 'restart':openModal({type:'restart'});break;
     case 'wipe':wipe();break;
     // the answer to the invitation is kept, so the evening says what the player really chose
-    case 'inviteYes':case 'inviteNo':if(S&&!S.inviteDone)S.inviteAnswer=act==='inviteYes'?'yes':'no';closeModal();break;
+    case 'inviteYes':case 'inviteNo':if(S&&!S.inviteDone)S.inviteAnswer=act==='inviteYes'?'yes':'no';if(S)S.inviteCardDue=false;closeModal();break;
     case 'closeModal':closeModal();break;
     case 'drift':doDrift();break;
     case 'walkBrkGo':{const a=modal&&modal.a;closeModal();if(a)actGo(a);break}

@@ -455,7 +455,7 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 /* tt-7b (f60 A5): the dusk clock is a second small line inside the clock chip: the HUD keeps one row, nothing overlaps */
 .nz-clock{display:inline-grid;grid-template-columns:auto auto auto;column-gap:4px;align-items:center}
 .nz-clock .nz-clock-g{grid-row:1/3}.nz-clock .nz-clock-t{grid-column:2;grid-row:1}.nz-clock .nz-dusk{grid-column:2;grid-row:2;margin:0;font-size:10.5px;line-height:1.1}.nz-clock .nz-ff{grid-column:3;grid-row:1/3}
-.nz-dusk:empty{display:none}
+.nz-clock .nz-dusk:empty{display:none}
 
 /* tt-7b: the hold's own fill bar on the held button with the gold window (>= 10 px); wait looks different from savour */
 .nz-pick{position:relative}
