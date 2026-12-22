@@ -4,7 +4,7 @@ const shot=(wide,tall,zh,en)=>({wide,tall,zh,en});
 const group=(id,zh,en,frames)=>({id,zh,en,frames});
 export const storyGallery=Object.freeze([
  group('prologue:P-01','序章 · 六地与星铃','Prologue · Six sanctuaries and the Star Bell',[
-  ...[['harbor','风铃镇','Windchime Town','windchime-town-tall'],['forest','眠根林','Rootsleep Forest','rootsleep-forest'],['forge','赤炉环城','Emberforge','lantern-city'],['sky','云脊群岛','Skyspine Isles','skyspine-isles'],['library','月镜书库','Moonmirror Library','moonmirror-library-tall'],['starfall','星坠原','Starfall Expanse','starfall-expanse']].map(([id,zh,en,tall])=>shot('resonance-world-v2/'+id+'.webp','mobile-portrait/'+tall+'.webp',zh,en)),
+  ...[['harbor','风铃镇','Windchime Town','windchime-town-tall'],['forest','眠根林','Rootsleep Forest','rootsleep-forest'],['forge','千灯城','Lantern City','lantern-city'],['sky','云脊群岛','Skyspine Isles','skyspine-isles'],['library','月镜书库','Moonmirror Library','moonmirror-library-tall'],['starfall','星坠原','Starfall Expanse','starfall-expanse']].map(([id,zh,en,tall])=>shot('resonance-world-v2/'+id+'.webp','mobile-portrait/'+tall+'.webp',zh,en)),
   shot('cinematics/prologue/star-bell.webp',null,'古老的星铃','The ancient Star Bell'),
   shot('cinematics/prologue/harbor-at-twilight.webp',null,'暮色港湾','Harbor at twilight')]),
  group('prologue:P-02','序章旧演出 · 抉择','Opening archive · The Choice',[
@@ -20,7 +20,7 @@ export const storyGallery=Object.freeze([
  group('forest:R-03','眠根林 · 月叶与根桥','Rootsleep Forest · Moonleaves and root bridge',[
   shot('canon22-final-art/forest-root-bridge.webp','mobile-portrait/forest-moonleaf-bridge.webp','月叶根桥','The moonleaf bridge'),
   shot('canon22-final-art/forest-landing.webp',null,'穿越眠根林','Across Rootsleep Forest')]),
- group('forge:E-03','赤炉环城 · 歪耳灯','Emberforge · The crooked-ear lantern',[
+ group('forge:E-03','千灯城 · 歪耳灯','Lantern City · The crooked-ear lantern',[
   shot('canon22-final-art/lantern-theater.webp',null,'灯火节','The lantern festival'),
   shot('story-art/lantern-entrustment.jpg','mobile-portrait/story-lantern-entrustment.webp','歪耳灯的托付','The lantern entrusted')]),
  group('sky:S-04','云海 · 一起吃罐罐','Above the clouds · Sharing canned fish',[
@@ -43,7 +43,7 @@ export const storyGallery=Object.freeze([
   shot('combat/star-bell-arena-chorus-wide.webp','mobile-portrait/battle-finale-chorus.webp','六铃共鸣','Six bells in harmony'),
   shot('core-art-remaster/story/b04-reunion.webp','mobile-portrait/story-b04-reunion.webp','重逢','Reunion')]),
  group('epilogue:E-01','尾声 · 六地再次回应','Epilogue · Six regions answer again',[
-  ...[['harbor','风铃镇','Windchime Town','windchime-town-tall'],['forest','眠根林','Rootsleep Forest','rootsleep-forest'],['forge','赤炉环城','Emberforge','lantern-city'],['sky','云脊群岛','Skyspine Isles','skyspine-isles'],['library','月镜书库','Moonmirror Library','moonmirror-library-tall'],['starfall','星坠原','Starfall Expanse','starfall-expanse']].map(([id,zh,en,tall])=>shot('resonance-world-v2/'+id+'.webp','mobile-portrait/'+tall+'.webp',zh,en))]),
+  ...[['harbor','风铃镇','Windchime Town','windchime-town-tall'],['forest','眠根林','Rootsleep Forest','rootsleep-forest'],['forge','千灯城','Lantern City','lantern-city'],['sky','云脊群岛','Skyspine Isles','skyspine-isles'],['library','月镜书库','Moonmirror Library','moonmirror-library-tall'],['starfall','星坠原','Starfall Expanse','starfall-expanse']].map(([id,zh,en,tall])=>shot('resonance-world-v2/'+id+'.webp','mobile-portrait/'+tall+'.webp',zh,en))]),
  group('epilogue:E-03','尾声 · 回到阳光花园','Epilogue · Back to Sunlit Garden',[
   shot('core-art-remaster/story/e03-garden.webp','mobile-portrait/story-e03-garden.webp','朋友们快到了','Friends are coming'),
   shot('garden/old-garden-postcard.webp',null,'旧花园明信片','The old garden postcard')])
@@ -89,7 +89,7 @@ function open(){
   const header=el('header');header.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between';
   header.append(el('strong',tr('回忆画廊','Memory Gallery')),button(tr('关闭','Close'),close,'galleryClose'));root.append(header);
   if(index===null){
-   const intro=el('p',tr('从旅程的序章到尾声，重新欣赏原画与故事镜头。旧序章原画也已收录。','Revisit paintings and cinematic shots from the beginning to the epilogue, including the original opening archive.'));intro.style.margin='0';root.append(intro);
+   const intro=el('p',tr('从旅程的序章到尾声，重新欣赏原画与故事镜头。旧序章的画也在这里。','Revisit the paintings and story scenes from the very beginning to the end. The old opening paintings are here too.'));intro.style.margin='0';root.append(intro);
    root.append(button(tr('浏览全部原画 · '+totalFrames+' 张','Browse all '+totalFrames+' paintings'),()=>{index=0;frame=0;portrait=tall();render()},'galleryAll'));
    const list=el('div');list.style.cssText='overflow:auto;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;align-content:start';
    storyGallery.forEach((g,i)=>{const b=button(g[lang()],()=>{index=i;frame=0;portrait=tall();render()},'galleryEntry');b.dataset.galleryEntry=g.id;b.style.textAlign='left';list.append(b)});root.append(list);return;

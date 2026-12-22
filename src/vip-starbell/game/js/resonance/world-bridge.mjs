@@ -1,14 +1,14 @@
 // Chat 3 physical-world adapter. Chat 4 owns the sole narrative mutation path.
-import {campaign} from "./campaign.mjs?v=guardian-jump-20261129";
+import {campaign} from "./campaign.mjs?v=vip-story-18";
 import {validMirrorProof} from "./canon22-mirror.mjs";
 import {spatialKind,validSpatialProof} from "./canon22-spatial.mjs?v=vip-p2-1";
 import {validNeighborTrial} from "./canon22-neighbor-trial.mjs";
 import {validSkyFlightProof,skyLaunch,skyLanding,skyPartsReady,skySurvey,skySurveyCache} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-p2-1";
-import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=vip-p2-1";
-import {applySideEvent} from "./side-adventures.mjs?v=work-closure-20261127-r3";
-import {applyDiscovery} from "./regional-discoveries.mjs?v=work-closure-20261127-r3";
-import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=boss-dialogue-assets-20261129";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-18";
+import {layouts,puzzleSpecs,canonRestorationPrerequisites,retiredWorldOperations} from "./world-exploration.mjs?v=vip-story-18";
+import {applySideEvent} from "./side-adventures.mjs?v=vip-story-18";
+import {applyDiscovery} from "./regional-discoveries.mjs?v=vip-story-18";
+import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,catdexRecord} from "./library-mechanisms.mjs?v=vip-story-18";
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 const fail=reason=>({ok:false,reason}),stages=["sendA","receiveB","sendB","receiveA"];
 const scentTrail=Object.freeze([
@@ -34,14 +34,21 @@ const scentAt=(w,i)=>{const p=w.positions.forest,q=scentTrail[i]?.point;return !
 const atForest=(w,q)=>{const p=w.positions.forest;return !!p&&Math.hypot(p.x-q[0],p.y-q[1])<.072};
 // Luna's six letters are optional post-ending scenes. They do not reopen the seal or reverse the ending.
 const homeLetters={
- harbor:{point:[.131,.341],letter:["檐灯、栖蓝：我曾把回家的愿望放在你们的安全之前。我会重新检查镇上的旧铃，这次由你们决定何时鸣铃。","Alder, Skye: I once put my wish to return home before your safety. I will check the town’s old bells again. This time, you decide when to ring them."],reply:[["檐灯：先把阿婆门前的铃修好吧。信任不能靠一句道歉恢复。","Alder: Let's mend Gran's doorbell first. Trust isn't restored by an apology alone."],["栖蓝：镇上的路已经恢复了。下次我带大家去花园。","Skye: The town’s paths are safe again. Next time I'll bring everyone to the garden."]]},
- forest:{point:[.89,.20],letter:["芽禾、榆川：我以为我能替大家承担后果。现在我愿意一起记录水量，让两边都能决定水往哪里流。","Fern, Rowan: I thought I could carry the consequences for everyone. Now I'll help record the water flow, so both communities can decide where it goes."],reply:[["芽禾：下次来花园，我带些药草。别再一个人做决定。","Fern: I'll bring herbs to the garden next time. No more deciding alone."],["榆川：水路已经恢复，我会带上每月的水量记录。","Rowan: The channel is working. I'll bring the monthly flow records."]]},
- forge:{point:[.88,.30],letter:["烬婆、小栗：我隐瞒了自己动过的机关。我愿意把每个改动写进维修记录，请你们亲自核对。","Ember, Pip: I concealed the mechanisms I altered. I'll record every change and let you check the work yourselves."],reply:[["烬婆：先按新的安全流程验收。我们都得对自己的决定负责。","Ember: We'll inspect it under the new safety rules. We all answer for our decisions."],["小栗：我给花园做了一套新工具。等我测试完就带过去。","Pip: I made new tools for the garden. I'll bring them when testing is done."]]},
- sky:{point:[.89,.24],letter:["翎羽、远帆：我曾擅自决定别人该走的路。这次我只修复航标，飞向哪里，由你们选择。","Wren, Finn: I used to decide which paths others should take. This time I'll repair the markers; where you fly is your choice."],reply:[["翎羽：我会陪着他，但不会再替他选路线。","Wren: I'll fly beside him, but I won't choose his route."],["远帆：花园会是我下一次独立送信的目的地。","Finn: The garden will be my next solo delivery."]]},
- library:{point:[.89,.29],letter:["墨页、白羽：请把我改变星铃路由的记录保存下来。我不会要求你们删掉它。","Quill, Ivy: Please preserve the record of how I altered the Star Bell's routes. I won't ask you to erase it."],reply:[["墨页：记录会保存。我们也会保护当事人的私人记忆。","Quill: The record stays. We'll also protect the private memories of those affected."],["白羽：我会把核对后的档案副本带到花园。","Ivy: I'll bring verified copies of the archive to the garden."]]},
- starfall:{point:[.92,.30],letter:["星芽、砾川：我曾只相信中央星铃。现在我愿意帮助校准六地的航路，让每个地方都能发出自己的回应。","Nova, Flint: I once trusted only the Star Bell. Now I'll help align the six routes so every region can send its own reply."],reply:[["星芽：每一处的校准记录都要公开给邻地。","Nova: Every calibration record must be shared with the neighboring regions."],["砾川：我会带商队经过花园。到时见。","Flint: I'll bring the caravan through the garden. See you there."]]}
+ harbor:{point:[.131,.341],letter:["檐灯、栖蓝：是我松开了星铃的封印，镇上的猫才忘了回家的路。对不起。以后什么时候敲铃，你们说了算。", "Alder, Skye: I'm the one who loosened the Star Bell's seal. That's why the town's cats forgot their way home. I'm sorry. From now on, you decide when the bells ring."],reply:[["檐灯：先把阿婆门前的铃修好再说。一句对不起，可修不好铃。", "Alder: Mend Gran's doorbell first. A sorry alone won't fix a bell."],["栖蓝：镇上的路都通啦。下次我带大家去花园找你。", "Skye: The town's roads are all open again. Next time I'll bring everyone to the garden."]]},
+ forest:{point:[.89,.20],letter:["芽禾、榆川：我以为后果我一个人扛得住。我错了。根桥要怎么长，以后我们一起商量。", "Fern, Rowan: I thought I could carry it all alone. I was wrong. From now on, we decide together how the root bridge grows."],reply:[["芽禾：下次去花园，我带些草药。别再一个人做决定了。", "Fern: I'll bring herbs to the garden next time. No more deciding alone."],["榆川：根桥又稳了。每个月我都去花园，讲讲林子里的新路。", "Rowan: The root bridge is steady again. Every month I'll come to the garden and tell you about the new paths."]]},
+ forge:{point:[.88,.30],letter:["烬婆、小栗：我瞒着大家拉松了封印，影子才乱跑。我修过的每一处，都请你们亲眼看看。", "Ember, Pip: I loosened the seal behind everyone's backs, and that's why the shadows ran loose. Please check every spot I mended with your own eyes."],reply:[["烬婆：哼，先让我亲手敲一遍。……还有，那只提灯的猫，是小曦吧。欠了七年的那句，现在说：谢谢。", "Ember: Hmph. I'll tap every one myself first. …And the cat with the lamp was Sunny, wasn't it? Seven years late, but: thank you."],["小栗：我给花园做了新工具，试好了就送过去！", "Pip: I made new tools for the garden. I'll bring them once I've tried them out!"]]},
+ sky:{point:[.89,.24],letter:["翎羽、远帆：云路乱了，是因为我拉松了封印。我总想替别人选路——这次我只修好航标，往哪儿飞，你们自己定。", "Wren, Finn: The sky routes went wrong because I loosened the seal. I kept wanting to choose other people's paths. This time I'll only mend the markers. Where you fly is up to you."],reply:[["翎羽：我会陪着他飞，但路线让他自己挑。", "Wren: I'll fly beside him, but he picks the route."],["远帆：下次我一个人送信，就送到花园！", "Finn: My next solo delivery is going to the garden!"]]},
+ library:{point:[.89,.29],letter:["墨页、白笺：旧谱上那页是我撕的，小曦让我还回来。借阅簿上记着我拉松封印的那一行，请留着，别撕。", "Quill, Ivy: I tore that page from the old score. Sunny made me bring it back. The line in the ledger about how I loosened the seal, please keep it. Don't tear it out."],reply:[["墨页：旧谱补好了。借阅簿那一行，会一直留着。", "Quill: The score is whole again. That line in the ledger stays."],["白笺：借阅簿那一行我抄了一份，带去花园给你们。", "Ivy: I copied that ledger line. I'll bring it to the garden for you."]]},
+ starfall:{point:[.92,.30],letter:["星芽、砾川：以前我只信星铃。现在我想帮六个地方的古铃一起调音，让每个地方都能自己回应。", "Nova, Flint: I used to trust only the Star Bell. Now I want to help tune the old bells in all six lands, so each place can answer for itself."],reply:[["星芽：每次调音，都要告诉邻居一声。", "Nova: Every time we tune, we tell the neighbours."],["砾川：我会带商队路过花园。到时见！", "Flint: I'll bring the caravan past the garden. See you there!"]]}
 };
 const homeVisitKey=(region,id)=>"postgame:visit:"+region+":"+id;
+// Gran's letter (E-02). "space": the engine holds it (gran-needs-time) until another region's postgame step, so the harbor
+// repair refuses before its puzzle opens. "help": the engine records it the moment the story ends, so the repair and its
+// root-save reward never happen in the world; the 25 coins and 2 fish are paid once, on the next region entry, and only
+// when the engine marked the grant (granGift).
+// GRAN_PAID marks the reward paid on either path, so it is never given twice.
+export const GRAN_PAID="postgame:letter-harbor:paid";
+const paidGran=w=>({...w,interactions:{...(w.interactions||{}),[GRAN_PAID]:true}});
 export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(State)}={}){
  let cachedRoot,cachedStory,cachedApi,cachedView;
  function view(){const api=resolveNarrative();if(!api?.view)throw Error("Canonical narrative host not mounted");const root=State.S;if(cachedRoot===root&&cachedStory===root.resonance&&cachedApi===api&&cachedView)return cachedView;cachedRoot=root;cachedStory=root.resonance;cachedApi=api;return cachedView=api.view();}
@@ -54,6 +61,8 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
   if(!r?.ok||State.S!==root){if(old===undefined)delete root.resonanceExploration;else root.resonanceExploration=old;root.coins=coins;root.fish=fish;cachedRoot=null;return fail(r?.reason||"slot-changed");}
   cachedRoot=null;return {...r,ok:true,reward};
  }
+ // Only a letter the engine granted at the ending (granGift) is paid here; a released save that repaired the harbor was paid then.
+ function granGift(story){return story.ending&&story.postgame?.includes("postgame:letter-harbor")&&resolveNarrative()?.snapshot?.()?.granGift===true&&!world().interactions[GRAN_PAID]?{coins:25,fish:2}:null;}
  function enter(region,arrival=null){
   const story=view();
   if(arrival!==null&&(!Array.isArray(arrival)||arrival.length!==2||arrival.some(n=>!Number.isFinite(n)||n<0||n>1)))return fail("invalid-position");
@@ -62,7 +71,7 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
   if(!campaign.regions.includes(region)||!story.regions.includes(region))return fail("region-locked");
   if(globalThis.window?.__STARBELL_DEVELOPER__&&story.current?.id==="prologue:P-05")return physical(arrive);
   const departure=region==="harbor"&&story.current?.id==="prologue:P-05"&&story.objective.includes("travel:harbor");
-  if(!departure)return physical(arrive);
+  if(!departure){const gift=granGift(story);return gift?physical(w=>paidGran(arrive(w)),gift):physical(arrive);}
   if(story.cursor<story.current.lines.length)return fail("departure-dialogue-pending");
   const api=resolveNarrative();
   return api.evidence({sceneId:story.current.id,operation:"travel:harbor",region,verified:true,token:api.capture()},
@@ -100,14 +109,15 @@ export function createWorldBridge(State,{resolveNarrative=()=>getSlotRuntime(Sta
   const letter=campaign.side.find(q=>q.id==="postgame:letter-"+region),reunion=campaign.side.find(q=>q.id==="postgame:reunion-"+region);
   if(v.postgame.includes(reunion.id))return null;
   const actors=Object.values(campaign.cast).filter(n=>n.region===region).map((n,i)=>({id:n.id,reply:spec.reply[i],visited:!!w.interactions[homeVisitKey(region,n.id)]}));
-  return {...clone(spec),letterText:clone(spec.letter),region,letter,reunion,actors,repaired:v.postgame.includes(letter.id)};
+  return {...clone(spec),letterText:clone(spec.letter),region,letter,reunion,actors,repaired:v.postgame.includes(letter.id),held:!!v.postgameHeld?.includes(letter.id)};
  }
  function finishHomeRepair(region,token,proof){
   const q=homeQuest(region),w=world(),pos=w.positions[region],api=resolveNarrative();
+  if(q?.held)return fail("gran-needs-time");
   if(!q||q.repaired||!token||!api.isCurrentAction(token)||!pos||Math.hypot(pos.x-q.point[0],pos.y-q.point[1])>=.072)return fail("postgame-repair-unavailable");
   const operation="repair:"+region,goal=libraryPuzzle(operation,null)?.goal||puzzleSpecs[operation]?.goal;
   if(!proof?.adventureAction&&(region==="sky"?!validSkyFlightProof(operation,null,proof?.flightProof):!goal||!Array.isArray(proof?.values)||proof.values.length!==goal.length||!goal.every((n,i)=>proof.values[i]===n)))return fail("postgame-mechanism-incomplete");
-  const reward={coins:25,fish:2},r=api.postgame({...q.letter,verified:true,token},patch(x=>x,reward));cachedRoot=null;
+  const reward={coins:25,fish:2},r=api.postgame({...q.letter,verified:true,token},patch(x=>region==="harbor"?paidGran(x):x,reward));cachedRoot=null;
   return r.ok?{...r,reward}:r;
  }
  function meetHomeResident(region,id,point,token){

@@ -1,9 +1,9 @@
-import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=guardian-jump-20261129";
-import { campaign } from "./campaign.mjs?v=guardian-jump-20261129";
+import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-18";
+import { campaign } from "./campaign.mjs?v=vip-story-18";
 import {newNeighborTrial,advanceNeighborTrial,neighborTrialProof} from "./canon22-neighbor-trial.mjs";
 import {mirrorProof} from "./canon22-mirror.mjs";
 import {newSpatial,spatialInput,spatialProof,tickSpatial,spatialKind,startBridgeWalk,advanceBridgeWalk,animateStarPlatforms} from "./canon22-spatial.mjs?v=vip-p2-1";
-import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,advanceLibrary} from "./library-mechanisms.mjs?v=boss-dialogue-assets-20261129";
+import {libraryPoints,libraryInvitations,libraryBlocked,libraryPuzzle,advanceLibrary} from "./library-mechanisms.mjs?v=vip-story-18";
 import {newSkyFlight,steerSkyFlight,tickSkyFlight,skyFlightProof,skyLaunch,skyLanding,skyPartsReady,skySurvey,skySurveyPath,skySurveyCache,landSkyFlight} from "./sky-flight.mjs?v=starbell-release-quality-r2-20261127";
 // Actual walkable region mechanics. Story progression is never stored here.
 export const layouts={
@@ -138,7 +138,7 @@ export function createExplorer(bridge,region,{deferForestMelody=false,deferHarbo
  function traceTide(index){const step=bridge.tideStep();if(!step||step.index!==index||!near(step.point)||puzzle)return {ok:false,reason:"walk-to-tide"};return bridge.traceTide(index,bridge.capture());}
  function traceScent(index){const step=bridge.scentStep();if(!step||step.index!==index||!near(step.point))return {ok:false,reason:"walk-to-scent"};return bridge.traceScent(index,bridge.capture());}
  function startHomeRepair(){
-  const q=bridge.homeQuest(region);if(!q||q.repaired||!near(q.point)||puzzle)return {ok:false,reason:"postgame-repair-unavailable"};
+  const q=bridge.homeQuest(region);if(q?.held)return {ok:false,reason:"gran-needs-time"};if(!q||q.repaired||!near(q.point)||puzzle)return {ok:false,reason:"postgame-repair-unavailable"};
   active={homeRepair:true,token:bridge.capture(),adventureAction:adventureActions};if(adventureActions)return complete();puzzle=createPuzzle("repair:"+region);return puzzle?{ok:true,puzzle:true}:{ok:false,reason:"unimplemented"};
  }
  function meetHomeResident(id){
