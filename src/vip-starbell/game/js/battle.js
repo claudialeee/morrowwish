@@ -239,7 +239,7 @@ class CaptureBattle {
     // the camera offset in draw() = maxShake * trauma² (squared falloff), decaying
     // ~1.8/s. shakeTrauma replaces the old shakeT-that-never-moved-the-camera.
     this.shakeTrauma = 0; this.shakeDirX = 0; this.shakeDirY = 0;
-    this.hint = '鼠标瞄准 · 左键猫爪 · 空格闪避 · 斗志清零即收服';
+    this.hint = this.game?.isTouch ? '左侧滑动移动 · 右侧按住攻击 · 点击闪避' : '鼠标瞄准 · 左键猫爪 · 空格闪避 · 斗志清零即收服'; // VIP: no key names on touch
     this.captureReady = false;
     this._ultAnnounced = false; this._ultReadyBanner = 0; this._captureBanner = 0;
     this._ultResultBanner = 0; this._ultResultText = ''; this._ultResultColor = '#ffd36b';
@@ -308,7 +308,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[3]];selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:'用闪避避开预警区域',en:'Dodge out of the marked area'};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:'用闪避避开预警区域',en:'Dodge out of the marked area'};return {steps:selected,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 

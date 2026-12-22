@@ -68,3 +68,4 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #stage .sg-opening-quest .sg-optional-guide>p:first-of-type{font-size:13px;color:#6f5a3e}
 /* GAME-CRAFT V5: no text under 11 px on the title */
 #cb-home,#stage .studio-stamp,.studio-stamp{font-size:max(11px,.72rem)!important}
+#stage #intro .cb-intro-actions button#intro-continue[hidden]{display:none!important} /* a fresh profile has no story to continue (director 08:18Z) */
