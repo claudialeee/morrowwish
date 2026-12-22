@@ -8,10 +8,12 @@ const rc=src('js/resonance/regional-combat.mjs'),wc=src('js/rpg/win-card.mjs'),c
 check('fix 3: Gran\'s wild fights fold Help, Auto/Manual, Retreat and the region box into one corner button',()=>{
  assert.match(rc,/ui\.dataset\.sbFirst="wild";foldWildTools\(ui\);/);
  assert.match(rc,/b\.id="sb-hud-more"/);assert.match(rc,/ui\.classList\.toggle\("sb-more-open"\)/);assert.match(rc,/ui\.classList\.remove\("sb-more-open"\)/);
- assert.match(css,/#battle-ui\[data-sb-first=wild\] #sb-hud-more\{display:inline-flex;min-height:44px/);
- assert.match(css,/#sb-hud-more\{display:none\}/);});
+ // review 7b r1 #1: the hide rule must beat #battle-ui .battle-tools .tiny-btn (1,2,0), so it carries !important.
+ assert.match(css,/#battle-ui \.battle-tools #sb-hud-more\{display:none!important\}/);
+ assert.match(css,/#battle-ui\[data-sb-first=wild\] \.battle-tools #sb-hud-more\{display:inline-flex!important;min-height:44px!important/);
+ assert.match(rc,/else ui\.classList\.remove\("sb-more-open"\)/);assert.match(rc,/morrowwish-language-change",\(\)=>\{moreLabel\(/);});
 check('fix 2: Auto/Manual stays changeable in the wild fights (inside the corner button)',()=>{
- assert.match(css,/\[data-sb-first=wild\]\.sb-more-open #btn-auto/);assert.match(css,/\[data-sb-first=wild\]\.sb-more-open #cb-region-combat\{display:block!important\}/);});
+ assert.match(css,/\[data-sb-first=wild\]\.sb-more-open #btn-auto/);assert.match(css,/\[data-sb-first=wild\]\.sb-more-open #cb-region-combat\{display:flex!important\}/);});
 check('fix 7: the en first-win card is shorter (short lines; stat gains fold into Details in en)',()=>{
  assert.match(wc,/"First fight, and you drove off the beast!"/);assert.match(wc,/"You dodged the lunge: Ultimate full"/);
  assert.match(wc,/\(zh\(\)\?box:more\)\.append\(el\(doc,"div","rc-small rc-gains"/);assert.doesNotMatch(wc,/You just fought your first battle/);});

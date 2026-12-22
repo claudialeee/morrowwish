@@ -132,7 +132,8 @@ html #battle-ui .move-bar :is(#mv-basic,#mv-q,#mv-e).cooling .mv-name{transform:
 /* starbell-7 (director 08423fd4 fix 7): battle toasts (the partner's 'surprise attack' line) moved 34 px up, just under the party row, off the beast's ears. */
 
 /* starbell-7b (director fix 3): one corner button in Gran's wild fights; it opens Help, Auto/Manual, Retreat and the region box. */
-#sb-hud-more{display:none}
-#battle-ui[data-sb-first=wild] #sb-hud-more{display:inline-flex;min-height:44px;min-width:64px}
+/* review 7b r1 #1: .battle-tools .tiny-btn shows inline-flex at (1,2,0), so these need !important to keep the button out of every other fight. */
+#battle-ui .battle-tools #sb-hud-more{display:none!important}
+#battle-ui[data-sb-first=wild] .battle-tools #sb-hud-more{display:inline-flex!important;min-height:44px!important;min-width:64px!important}
 #battle-ui[data-sb-first=wild].sb-more-open #btn-auto,#battle-ui[data-sb-first=wild].sb-more-open #battle-help-toggle,#battle-ui[data-sb-first=wild].sb-more-open #btn-flee{display:inline-flex!important}
-#battle-ui[data-sb-first=wild].sb-more-open #cb-region-combat{display:block!important}
+#battle-ui[data-sb-first=wild].sb-more-open #cb-region-combat{display:flex!important}

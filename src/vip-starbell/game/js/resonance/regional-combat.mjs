@@ -417,7 +417,8 @@ function install(){
  const MORE_LABEL=["⋯ 更多","⋯ More"];
  const foldWildTools=ui=>{const tools=ui.querySelector(".battle-tools");if(!tools)return;ui.classList.remove("sb-more-open");let b=tools.querySelector("#sb-hud-more");
   if(!b){b=document.createElement("button");b.type="button";b.id="sb-hud-more";b.className="btn ghost tiny-btn";b.onclick=()=>{const open=ui.classList.toggle("sb-more-open");b.setAttribute("aria-expanded",String(open));};tools.prepend(b);}
-  b.textContent=window.MorrowwishI18n?.get?.()==="zh"?MORE_LABEL[0]:MORE_LABEL[1];b.setAttribute("aria-expanded","false");};
+  moreLabel(b);b.setAttribute("aria-expanded","false");};
+ const moreLabel=b=>{if(b)b.textContent=window.MorrowwishI18n?.get?.()==="zh"?MORE_LABEL[0]:MORE_LABEL[1];};
  const lightWild=region=>region==="harbor"&&!!window.State?.S?.vipRpg?.firstWin&&(window.State.S.vipRpg.wild|0)<2;
  const guidedFirst=b=>!!(b._guidedGuardian&&b._firstSafe);
  const GUIDED_LEAD=2.6;/* s: lead-in before the first guided glow, with the line already up */
@@ -516,7 +517,7 @@ function install(){
    const skyMethods=region==="sky"?window.CatBondResonance?.view?.()?.support?.find(x=>x.region==="sky")?.methods||[]:[];const skyMethod=skyMethods.includes("fast-courier")?"fast-courier":skyMethods.includes("escort-flight")?"escort-flight":null;
    this.battle.regionalCombat={region,kit,hazardEnabled:manifestation,next:3.7,cast:null,cycle:0,supportAvailable,supportUsed:false,skyMethod};
    /* starbell-7 (scorer B 08423fd4 crit 2 #2): the first wild fights for Gran's tassel keep the light first-fight HUD. */
-   if(lightWild(region)){const ui=document.getElementById("battle-ui");if(ui){ui.dataset.sbFirst="wild";foldWildTools(ui);}}
+   {const ui=document.getElementById("battle-ui");if(ui){if(lightWild(region)){ui.dataset.sbFirst="wild";foldWildTools(ui);}else ui.classList.remove("sb-more-open");}}/* review 7b r1 #5: no open state carries into a later fight */
    if(manifestation&&this.battle.enemies[1]){
     const e=this.battle.enemies[1];e.regionalEnemy=region;e.combatName=["游荡回响","Wandering Echo"];e.element=kit.element;e.role=kit.kind==="gale"?"ambusher":kit.kind==="mirror"?"sharpshooter":"skirmisher";
     e.maxhp=Math.max(45,Math.round(e.maxhp*.48));e.hp=e.maxhp;e.poiseMax=Math.round(e.maxhp*.55);e.poise=e.poiseMax;e.regionalCd=2.6;e.regionalCycle=0;e.rotation=[];e.ultSkill=null;
@@ -677,6 +678,6 @@ function install(){
   return result;
  };
  window.addEventListener("resize",()=>requestAnimationFrame(()=>positionObjectiveHud(document.getElementById("cb-region-combat"))));
- window.addEventListener("morrowwish-language-change",()=>{const b=window.__game?.battle;if(b?.regionalCombat){paintHud(b);requestAnimationFrame(()=>positionObjectiveHud(document.getElementById("cb-region-combat")));}});
+ window.addEventListener("morrowwish-language-change",()=>{moreLabel(document.getElementById("sb-hud-more"));/* review 7b r1 #4 */const b=window.__game?.battle;if(b?.regionalCombat){paintHud(b);requestAnimationFrame(()=>positionObjectiveHud(document.getElementById("cb-region-combat")));}});
 }
 if(typeof window!=="undefined")install();
