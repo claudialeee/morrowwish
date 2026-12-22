@@ -19,7 +19,8 @@ export const LOSS=Object.freeze({
 });
 const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
 // Which loop fight this would be: 2 or 3, or 0 when the loop is not running.
-export function loopIndex(S){const R=S?.vipRpg;if(!R?.firstWin)return 0;if((S.resonance?.completed||[]).includes("harbor:H-05"))return 0;const n=R.wild|0;return n>=2?0:2+n;}
+// The first two wild wins after the guided guardian win are fights 2 and 3, whenever the player takes them (the main quest never waits on them).
+export function loopIndex(S){const R=S?.vipRpg;if(!R?.firstWin)return 0;const n=R.wild|0;return n>=2?0:2+n;}
 // A plain wild-cat fight: not a guardian, story, trial, finale or ruins battle.
 export const isWild=b=>!!b&&!b.libraryEncounter&&!b.storyEncounter&&!b.resonanceFinale&&!b.guardianTrial&&!b.postgameRuins&&!b.masteryChallenge&&!b.coach;
 // The skill slot 2 would hold at Lv.3, granted early by fight 2 (never replaces a learned skill).

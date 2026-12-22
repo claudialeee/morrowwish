@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';import fs from 'node:fs';import {fileURL
 const L=await import('../game/js/rpg/wild-loop.mjs');
 const B=await import('../game/js/resonance/regional-bosses.mjs');
 let n=0;const check=(name,fn)=>{try{fn();n++;}catch(e){e.message=name+': '+e.message;throw e;}};
-check('the loop runs after the guided win: fight 2, then fight 3, then stops; it never runs before the first win or after H-05',()=>{
+check('the loop runs after the guided win: fight 2, then fight 3, then stops; it never runs before the first win',()=>{
  assert.equal(L.loopIndex({}),0);assert.equal(L.loopIndex({vipRpg:{firstWin:1}}),2);assert.equal(L.loopIndex({vipRpg:{firstWin:1,wild:1}}),3);
- assert.equal(L.loopIndex({vipRpg:{firstWin:1,wild:2}}),0);assert.equal(L.loopIndex({vipRpg:{firstWin:1},resonance:{completed:['harbor:H-05']}}),0);
+ assert.equal(L.loopIndex({vipRpg:{firstWin:1,wild:2}}),0);
 });
 check('only plain wild fights count (no guardian, story, trial, finale, ruins or coached fight)',()=>{
  assert.equal(L.isWild({}),true);for(const k of ['libraryEncounter','storyEncounter','resonanceFinale','guardianTrial','postgameRuins','masteryChallenge','coach'])assert.equal(L.isWild({[k]:1}),false,k);

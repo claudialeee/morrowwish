@@ -152,7 +152,7 @@ function install(win){
   if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
   // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
-  if(card.first&&regionOf(b)==="harbor"){card.cliff=[...GRAN.cliff];card.goalFixed=GRAN.goal(rpg(S).wild|0);}
+  if(card.first&&regionOf(b)==="harbor")card.cliff=[...GRAN.cliff];/* one next target: the goal stays the main quest */
   if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2)card.did=SLOT2.did(b._vipSlot2);card.goalFixed=n>=2?[...GRAN.done]:GRAN.goal(n);}if(card.first||(hero(S)?.level|0)>1){rpg(S).firstWin=1;save();}
   if(card.first){try{const t=win.StarbellBellTalents?.state?.(S),lv=hero(S)?.level|0;if(t&&lv>(t.seen|0))t.seen=lv;}catch{}} /* the old picker also waits for the next level */showWinCard(doc,card);};
  // Director RETURN 10:28Z: a guardian win folds its result into the card (no separate result panel).
