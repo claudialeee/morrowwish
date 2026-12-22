@@ -3623,7 +3623,10 @@ class CaptureBattle {
     return true;
   }
   dodge(f,preferredDirection) {
-    f = f || this.me(); if (!f?.alive||f.dodgeCd > 0||f._castRoot>0||f._beamRoot>0) return false;
+    f = f || this.me();
+    // VIP F3 (supervisor 10:07Z): at the guided dodge step a tap always dodges; a skill's cast root, stretched by the slow-mo, must not swallow it.
+    if (f && f === this.me() && this._guidedGuardian && this.coach?.steps[this.coach.i]?.key === 'dodge') { f._castRoot = 0; f._beamRoot = 0; f.dodgeCd = Math.min(f.dodgeCd || 0, 0); }
+    if (!f?.alive||f.dodgeCd > 0||f._castRoot>0||f._beamRoot>0) return false;
     if(f===this.me())window.MorrowwishAudio?.effect?.('combat_dodge');
     if (f === this.me()) this._coachDodged = true;         // coach: step 4
     // A real escape tool now: a LONG i-frame dash that travels AWAY from danger,

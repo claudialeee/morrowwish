@@ -3,8 +3,8 @@
 // The cards come first and turn on their own (a tap turns them sooner); the last one hands over to the opening duel,
 // which answers the far bell (appeal B fix 1). Classic mode has no duel hook, so the cards end in the garden.
 // Their pictures are painted slots (vip-art-slots.mjs); until jxianhua adds them the cards are text only.
-import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-34";
-import {slotImage} from "./vip-art-slots.mjs?v=vip-story-34";
+import {getSlotRuntime} from "./slot-runtime.mjs?v=vip-story-35";
+import {slotImage} from "./vip-art-slots.mjs?v=vip-story-35";
 const lang=()=>window.MorrowwishI18n?.get?.()==="zh"?"zh":"en";
 const tr=(zh,en)=>lang()==="zh"?zh:en;
 function syncHomeLink(){const a=document.getElementById('cb-home');if(!a)return;const label=tr('返回 Morrow Wish','Back to Morrow Wish');a.textContent=tr('← Morrow Wish 首页','← Morrow Wish');a.setAttribute('aria-label',label);}
