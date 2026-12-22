@@ -49,5 +49,5 @@ await check('line 0: the garden warning is one line, opens only after the bell c
  assert.match(nwl,/\["暮铃","Luna","小心——铃声把它引来了！","Careful! The bell drew it here!","迎战","Fight it"\]/);
  assert.match(nwl,/const intro=document\.getElementById\("cb-player-first-intro"\),busy=/);
  assert.match(nwl,/function fightFirstGo\(\)\{const g=window\.__game;closeBellCard\(\);/);
- assert.match(wr,/fightFirst\?\.\(\)\)\{document\.getElementById\("cb-player-first-intro"\)\?\.remove\(\);/);});
+ assert.match(wr,/fightFirst\?\.\(\)\)\{window\.CatBondTitlePrologue\?\.dispose\?\.\(\);document\.getElementById\("cb-player-first-intro"\)\?\.remove\(\);/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');
