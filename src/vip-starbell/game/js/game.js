@@ -1670,7 +1670,7 @@ class Game {
       if(poiseLabel.textContent!==label)poiseLabel.textContent=label;
     }
     document.getElementById('ult-bar').style.width = b.ult + '%';
-    document.getElementById('ult-btn').classList.toggle('ready',b.canUltimate()&&!b.coach);/* director 17686126 #3: no Ultimate-ready pulse before the lessons end */
+    document.getElementById('ult-btn').classList.toggle('ready',b.canUltimate()&&!b.coach&&!b._vipLungeOpen);/* director 17686126 #3: no Ultimate-ready pulse before the lessons end */
     const ultLabel=document.querySelector('#ult-wrap .ult-label');
     if(ultLabel){
       const en=window.MorrowwishI18n?.get?.()!=='zh';

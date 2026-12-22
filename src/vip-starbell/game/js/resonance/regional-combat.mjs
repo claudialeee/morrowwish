@@ -416,7 +416,7 @@ function install(){
  const guidedFirst=b=>!!(b._guidedGuardian&&b._firstSafe);
  /* director 17686126 #2: the decision line is held on screen, just above the player's controls, from the glow until the lunge
     resolves (the old floating text was cut to 11 characters and lasted half a second). The Dodge button pulses meanwhile. */
- function lungeCall(b,on){const ui=document.getElementById("battle-ui"),old=document.getElementById("sb-lunge-call");document.getElementById("mv-dodge")?.classList.toggle("sb-lunge-pulse",!!on);if(!on){old?.remove();return;}if(old||!ui)return;
+ function lungeCall(b,on){b._vipLungeOpen=!!on;const ui=document.getElementById("battle-ui"),old=document.getElementById("sb-lunge-call");document.getElementById("mv-dodge")?.classList.toggle("sb-lunge-pulse",!!on);if(!on){old?.remove();return;}if(old||!ui)return;
   const d=document.createElement("div");d.id="sb-lunge-call";d.setAttribute("role","status");const a=document.createElement("b");a.textContent=tr(["⚠ 它要扑过来了！点「闪避」或走出金圈","⚠ It will lunge! Tap Dodge or leave the gold ring"]);const c=document.createElement("span");c.textContent=tr(["躲开：必杀充满 · 被扑中：掉血","Dodge it: Ultimate full · Get hit: lose HP"]);d.append(a,c);ui.append(d);}
  function bellLunge(b,r,dt){
   const e=b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:guidedFirst(b)?1.4:LUNGE.first,told:false});

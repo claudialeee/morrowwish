@@ -5326,12 +5326,12 @@ class CaptureBattle {
       :touch
         ?(this.captureReady
           ?(english?'Wild cat almost tamed! Keep attacking!':'野猫快被收服了！继续攻击！')
-          :this.canUltimate()&&!this.coach
+          :this.canUltimate()&&!this.coach&&!this._vipLungeOpen
             ?(english?'Ultimate ready! Tap the cyclone button':'必杀技已准备好，点击旋风按钮')
             :(english?'Slide left to move · Hold right to attack · Tap Dodge'
               :'左侧滑动移动 · 右侧按住攻击 · 点击闪避'))
         :(this.captureReady?(english?'Wild cat almost tamed! Keep attacking!':'野猫斗志快耗尽了，收服它！')
-          :(this.canUltimate()&&!this.coach?(english?'Ultimate ready! Press R':'必杀能量已满！按 R 释放')
+          :(this.canUltimate()&&!this.coach&&!this._vipLungeOpen?(english?'Ultimate ready! Press R':'必杀能量已满！按 R 释放')
             :(packN>1?(english?`Wild pack ${live.length}/${packN} · aim with the mouse · Q/E skills`:`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`)
               :(english?'Aim with the mouse · click to claw · Q/E skills · Space to dodge':'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避'))));
 
@@ -7531,7 +7531,7 @@ class CaptureBattle {
     }
     // Ult-ready announcement banner (one-time when the meter first fills).
     // Scorer B afa36e3f #5: never say "ready" while the Ultimate button still shows a cooldown.
-    if(this._ultReadyBanner>0&&!(this.ultCd>0)&&!this.coach){/* director 17686126 #3: no "Ultimate ready" before lesson 4/4 ends */
+    if(this._ultReadyBanner>0&&!(this.ultCd>0)&&!this.coach&&!this._vipLungeOpen){/* director 17686126 #3: no "Ultimate ready" before lesson 4/4 ends */
       const k=Math.min(1,this._ultReadyBanner/1.4);
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
