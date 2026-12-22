@@ -744,8 +744,8 @@ class YardScene {
         const row=list.slice(r*xs.length,(r+1)*xs.length).sort((p,q)=>Math.abs(p.x-h.spot.x)-Math.abs(q.x-h.spot.x));
         row.forEach((e,c)=>{
           e.x+=(xs[c]-e.x)*Math.min(1,dt*6);e.x=Math.max(lo,Math.min(hi,e.x));
-          if(Math.sign(e.vx||0)===-dir)e.vx=0;
-          if(Math.sign(e.walkVX||0)===-dir)e.walkVX=0;
+          // A slotted cat holds its column: any sideways walk would drift it toward the next tag.
+          e.vx=0;e.walkVX=0;
           if(rows>1){
             const gy=rowBase+34*r;
             e.y+=(gy-e.y)*Math.min(1,dt*6);e.vy=0;e.walkVY=0;
