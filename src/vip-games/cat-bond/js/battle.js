@@ -7679,8 +7679,13 @@ class CaptureBattle {
           if(el&&!el.hidden&&el.offsetParent){const r=el.getBoundingClientRect();if(r.width&&r.height)boxes.push([r.left-cr.left,r.top-cr.top,r.right-cr.left,r.bottom-cr.top]);}}
         this._tagHud={t:this.t,boxes};}
       for(const a of this._enemyTagQueue){let [x,y]=a;
-        for(const [l,t,r,b] of this._tagHud.boxes)if(x+56>l&&x-56<r&&y-23<b&&y+29>t)y=b+27;
-        a[1]=y;
+        const hits=(x,y)=>this._tagHud.boxes.find(([l,t,r,b])=>x+56>l&&x-56<r&&y-23<b&&y+29>t);
+        const box=hits(x,y);
+        if(box){const [l,,r,b]=box,W=ctx.canvas.clientWidth||this.W||390;
+          // Beside the box first, so the card does not land on the wild cat itself; below it if there is no room.
+          const side=(l+r)/2<W/2?r+58:l-58;
+          if(side-56>=0&&side+56<=W&&!hits(side,y))x=side;else y=b+27;}
+        a[0]=x;a[1]=y;
         const under=mine.some(t=>Math.abs(t.x-x)<60&&t.y-48<y+29&&t.y+10>y-23);
         ctx.save();if(under)ctx.globalAlpha*=.5;this.hpTag(ctx,...a);ctx.restore();}
       this._enemyTagQueue.length=0;}
