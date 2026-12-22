@@ -7,7 +7,7 @@ const done=(S,id)=>(S?.resonance?.completed||[]).includes(id);
 export const revealed=S=>done(S,"library:M-03");
 // starbell-9b line 3 (director 16:13Z; default sent 19:15Z): the first Chimes-bought point is the hero's third talent point at the end
 // of region 1 and costs 10, a real trade against the 3-Chime memories; the second extra rises to 14.
-export const ECHO_COST=3,EXTRA_COSTS=[10,14];
+export const ECHO_COST=3,EXTRA_COSTS=[7,14];
 const L=(zh,en,anon)=>anon?{zh,en,anon:{zh:anon[0],en:anon[1]}}:{zh,en};
 export const VIGNETTES=[
  {id:"first-bell",scene:"harbor:H-05",gift:true,title:["第一只铃","The first bell"],hint:["打败潮音洞里的学舌兽","Defeat the Mockingtongue in the Tide Cave"],lines:[
