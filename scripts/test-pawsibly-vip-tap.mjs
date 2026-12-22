@@ -237,10 +237,11 @@ check('R7-2: in the box, "go now" only when the exits stay unseen for the next 1
 
 // ---- round 8 review (4336e2636) ----
 check('R8-1: a held walk never lets go by itself while the cat is seen, winding up, or a turn is coming',()=>{
- let rel=0,bad=0,holds=0;for(let run=0;run<120;run++){const st=2+run%6,g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);g.test.cfg.windup=.6;const s=g.s();let r=(run*7919+1)%233280;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
-  let prev=false;for(let i=0;i<60*40&&!s.done;i++){let tapped=false;if(i%150===0){g.tap(Math.floor(rnd()*10)+.5,Math.floor(rnd()*7)+.5);tapped=true;if(g.test.hold())holds++}g.test.step(1/60);const h=g.test.hold();
-   if(prev&&!h&&!tapped&&g.test.walk()){rel++;if(s.seen||s.eye>0||s.pending!==null||g.test.sees())bad++}prev=h}}
- assert.ok(rel>=12,'auto releases '+rel+' of holds '+holds);assert.ok(bad/rel<=.02,'released in sight '+bad+' of '+rel);
+ let rel=0,bad=0,holds=0,movedSeen=0,auto=false,px=0,py=0;for(let run=0;run<120;run++){auto=false;const st=2+run%6,g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(st);g.test.cfg.windup=.6;const s=g.s();let r=(run*7919+1)%233280;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+  let prev=false;for(let i=0;i<60*40&&!s.done;i++){let tapped=false;if(i%150===0){g.tap(Math.floor(rnd()*10)+.5,Math.floor(rnd()*7)+.5);tapped=true;if(g.test.hold())holds++}const was=g.test.sees()||s.seen;g.test.step(1/60);const h=g.test.hold();
+   if(prev&&!h&&!tapped&&g.test.walk()){rel++;auto=true;if(s.seen||s.eye>0||s.pending!==null||g.test.sees()){bad++;if(process.env.DBG)console.log('BAD',st,run,i,s.seen,s.eye,s.pending,g.test.sees(),s.owner.mode,JSON.stringify(s.events.slice(-3)))}}
+   if(tapped||h||!g.test.walk())auto=false;else if(auto&&was&&Math.hypot(s.cat.x-px,s.cat.y-py)>1e-6){movedSeen++;if(process.env.DBG)console.log('MOVED',st,run,i,s.owner.mode,s.seen,s.eye,s.pending,JSON.stringify(s.events.slice(-3)),px.toFixed(2),py.toFixed(2),s.cat.x.toFixed(2),s.cat.y.toFixed(2))}prev=h;px=s.cat.x;py=s.cat.y}}
+ assert.ok(rel>=12,'auto releases '+rel+' of holds '+holds);assert.equal(bad,0,'released in sight '+bad+' of '+rel);assert.equal(movedSeen,0,'frames the cat moved on from a spot in view after an auto-release: '+movedSeen);
 });
 check('R9-1: a one-time rule note that fires during a hold is still shown (above the risky line)',()=>{
  const g=boot({seed:{act:{tut:1,unlocked:8}}});g.test.goStage(2);const s=g.s();place(g,1.5,6.5);pin(g,8.5,6.5,180);s.started=true;g.tap(5.5,6.5);
@@ -261,6 +262,24 @@ check('R8-1b: a held walk does not let go while the owner looks straight at the 
  const o=s.owner;o.x=1.5;o.y=5.5;o.mode='hold';o.base=o.ang=90*DEG;o.path=[];
  assert.ok(g.test.riskOf(g.test.walk().path).every(r=>!r),'scenario: no path cell is risky now');assert.equal(g.test.sees(),true,'scenario: the cat is in view');
  g.test.step(.6);assert.equal(g.test.hold(),true,'still held while seen');assert.ok(Math.hypot(s.cat.x-1.5,s.cat.y-6.5)<1e-6,'the cat did not walk off in plain sight');
+});
+
+check('B1: a walk let go by the hold stops at the edge when the owner turns back toward the cells ahead (it never walks into view)',()=>{
+ const g=boot(),s=g.s(),o=s.owner;place(g,0.5,6.5);o.x=5.5;o.y=3.5;o.mode='hold';o.base=o.ang=90*DEG;o.path=[];o.t=1e9;
+ g.tap(9.5,6.5);assert.equal(g.test.hold(),true,'scenario: the row passes through the cone, so the walk is held');
+ o.base=o.ang=-90*DEG;let i=0;for(;i<120&&g.test.hold();i++)g.test.step(1/60);assert.equal(g.test.hold(),false,'scenario: the owner looked away and the hold let go');
+ for(i=0;i<240&&s.cat.x<2.2;i++)g.test.step(1/60);assert.ok(s.cat.x>=2.2&&g.test.walk(),'scenario: walking on');
+ o.base=o.ang=90*DEG;assert.equal(g.test.sees(),false,'scenario: the cat itself is not in view');
+ const P=g.test.walk().path;assert.ok(g.test.riskOf(P).some(Boolean),'scenario: cells ahead are in view again');
+ for(i=0;i<90;i++){g.test.step(1/60);assert.equal(g.test.sees(),false,'the cat never walks into view (frame '+i+')')}
+ assert.equal(g.test.hold(),true,'held again at the edge');assert.ok(s.events.some(e=>e.type==='riskyReHold'),'riskyReHold event');
+});
+check('P11-1b: the pot named is the one by the route, not the nearest pot (potPick proves which one)',()=>{
+ const g=boot(),s=g.s();pin(g,9.5,0.5,0);place(g,0.5,6.5);g.test.draw(1000);const near=g.test.potPick();
+ assert.equal(JSON.stringify(near),'{"x":4.5,"y":6.5}','no route yet: the nearest standing pot');
+ g.tap(2.5,0.5);g.test.step(.05);const P=g.test.walk().path;g.test.draw(1000);const pk=g.test.potPick();
+ assert.equal(JSON.stringify(pk),'{"x":2.5,"y":1.5}','the pot beside the route up the left wall');assert.ok(P.some(q=>Math.hypot(q.x-pk.x,q.y-pk.y)<1.5),'it is within 1.5 tiles of a path cell');
+ assert.ok(!P.some(q=>Math.hypot(q.x-near.x,q.y-near.y)<1.5),'the nearest pot is off this route');assert.equal(g.test.potLabels(),1);
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

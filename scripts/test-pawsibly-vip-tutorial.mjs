@@ -44,15 +44,17 @@ function playTutorial(g,{wrong=null,late=0}={}){const seen=[];let guard=0;
 
 check('a fresh save opens room 1 as the tutorial: a live board and one short prompt, no start card',()=>{
  for(const lang of ['en','zh']){const g=boot({lang});const t=g.test.tutorial();assert.ok(t&&!t.done,lang+': tutorial on');assert.equal(t.step,'walk');
-  assert.ok(t.target,'a glowing target');const p=g.coach();assert.ok(p.length>0,'a prompt');
-  assert.ok(lang==='en'?words(p)<=8:han(p)<=12,lang+' prompt within 8 words / 12 characters: '+p);assert.ok(!/\n/.test(p),'one line')}
+  assert.ok(t.target,'a glowing target');const [p,star,...more]=g.coach().split('\n');assert.ok(p.length>0,'a prompt');
+  assert.ok(lang==='en'?words(p)<=8:han(p)<=12,lang+' prompt within 8 words / 12 characters: '+p);
+  // Rule J2: the room 1 star 3 condition shows under the first prompt before the first tap, and nothing else.
+  assert.equal(star,lang==='en'?"★3: don't get seen moving":'★3：动的时候别被看见',lang+': the star 3 condition before the room');assert.equal(more.length,0)}
 });
 
 check('each verb once on its target, in order; every prompt within 8 words or 12 characters',()=>{
  for(const lang of ['en','zh']){const g=boot({lang});const seen=playTutorial(g);const steps=[...new Set(seen.map(x=>x[0]))];
-  assert.deepEqual(steps,['walk','freeze','fish','knock','lure','flap'],lang+' step order');
-  for(const [,p] of seen)if(p)assert.ok(lang==='en'?words(p)<=8:han(p)<=12,lang+' prompt too long: '+p);
-  const s=g.s();assert.equal(s.got,3,'three fish by the end');assert.ok(s.decoys>=1,'the lure fish scored as a decoy');assert.equal(s.result?.kind,'escape','the guided minute ends out the cat flap');
+  assert.deepEqual(steps,['walk','freeze','fish','knock','lure'],lang+' step order (rule J: the last fish and the flap are live play)');
+  for(const [,q] of seen)for(const p of (q||'').split('\n'))if(p)assert.ok(lang==='en'?words(p)<=8:han(p)<=12,lang+' line too long: '+p);
+  const s=g.s();assert.equal(s.got,2,'two fish taken under guidance');assert.ok(s.decoys>=1,'the lure fish scored as a decoy');assert.equal(s.done,false,'the room goes on, live');assert.equal(g.test.cfg.need,4,'the guided run needs 4 fish');
   assert.equal(JSON.parse(g.saved[SAVE]).act.tut,1,'the tutorial is saved as done');}
 });
 
@@ -95,7 +97,7 @@ check('a close call in rooms 1-2 takes star 3 at once, says so, and the run goes
  g.test.step(2);g.test.input.release();assert.equal(s.done,false,'not caught');assert.equal(s.star3Lost,true,'star 3 is gone');
  s.time=g.test.cfg.time-0.05;g.test.step(1);assert.equal(s.done,false,'the clock running out ends nothing in room 1');
  assert.ok(/Seen moving: star 3 lost/.test(g.coach()),'the lost star stays on screen: '+JSON.stringify(g.coach()));
- const g2=boot({seed:{act:{tut:1}}});g2.tap(1.5,4.5);g2.test.step(.5);assert.ok(/Keep still when watched · 2600 pts = ★★★/.test(g2.coach()),'before any close call the star rule shows: '+JSON.stringify(g2.coach()));
+ const g2=boot({seed:{act:{tut:1,turnSeen:1}}});g2.tap(1.5,4.5);g2.test.step(.5);assert.ok(/★3: don't get seen moving/.test(g2.coach()),'before any close call the room 1 star rule shows: '+JSON.stringify(g2.coach()));
 });
 
 check('room 3 is the first room that can be lost',()=>{
@@ -202,7 +204,7 @@ check('a restart clears the cancelled-trip ring; the lost-star tip names the cau
 // Supervisor round (e0aa1423d): what the tutorial teaches ("stopped = innocent") must hold in rooms 1-2 too (rule H2).
 check('rooms 1-2: a freeze at the first or the last tell frame keeps star 3; being seen moving loses it, with a pop naming movement',()=>{
  // Room 1 geometry; room 2 runs the same noFail code (asserted below).
- for(const st of [0])for(const at of ['first','last','late']){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);
+ for(const st of [0])for(const at of ['first','last','late']){const g=boot({seed:{act:{tut:1,unlocked:1,turnSeen:1}}});g.test.goStage(st);const s=g.s(),c=g.test.cfg;g.tap(s.cat.x+1,s.cat.y);g.test.step(.5);
   const o=s.owner;o.x=s.cat.x+3.2;o.y=s.cat.y;o.mode='dwell';o.t=1e9;o.base=o.ang=Math.PI;o.path=[];g.test.input.drag(s.cat.x+3,s.cat.y);
   let f=0;while(s.eye<=0&&f++<120)g.test.step(1/60);assert.ok(f<120,st+' '+at+': the tell started');const n=at==='first'?0:at==='last'?Math.round(c.windup*60)-2:Math.round(c.windup*60)+6;for(let i=0;i<n;i++)g.test.step(1/60);
   g.test.input.release();g.test.step(2);
@@ -277,6 +279,29 @@ check('the locked flap says what to do: too suspicious → hide and wait; watche
 check('the result card has one primary button: Next, with Retry secondary; Retry is primary when there is no Next',()=>{
  const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=9999;s.susp=0;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
  assert.equal(s.result.kind,'escape');assert.equal(g.el('nextResult').hidden,false);assert.equal(g.el('retryResult').cls.has('secondary'),true,'Retry is secondary next to Next');
+});
+
+check('J1: the guided room 1 needs 4 fish, and the owner is back on the route right after the lure step (no long look)',()=>{
+ const g=boot(),s=g.s();assert.equal(g.test.cfg.need,4,'guided run');playTutorial(g);assert.equal(g.test.tutorial().done,true);
+ const o=s.owner;assert.ok(o.mode!=='look'||o.t<=1+1e-9,'a look in progress ends within 1 s: '+o.mode+' '+o.t);let live=false;for(let i=0;i<60*4&&!live;i++){g.test.step(1/60);live=o.mode==='walk'}assert.ok(live,'back on the route within 4 s (one normal look at most): '+o.mode);
+ const r=boot({seed:{act:{tut:1}}});assert.equal(r.test.cfg.need,3,'a replay of room 1 keeps 3');
+});
+check('J2: room 1 star 3 is "not seen moving": an unseen escape is 3 stars, a seen-moving one is 2; the card lists both conditions and room 2',()=>{
+ for(const lost of [false,true])for(const lang of ['en','zh']){const g=boot({lang}),s=g.s();playTutorial(g);s.owner.mode='nap';s.owner.t=1e9;s.star3Lost=lost;s.got=g.test.cfg.need;s.score=9000;s.susp=0;
+  const c=s.cat;c.x=s.door.x+.5;c.y=s.door.y+.5;for(let i=0;i<60&&!s.done;i++)g.test.step(1/60);assert.equal(s.result?.kind,'escape',lang);assert.equal(s.result.stars,lost?2:3,lang+' lost='+lost);
+  const h=g.nodes.get('resultHint').textContent.split('\n'),X=g.test.strings[lang];assert.equal(h[0],X.sr1+' ✓ · '+X.sr3room1+(lost?' ○':' ✓'),lang+': the star checklist');assert.equal(h[h.length-1],X.nextRoom2,lang+': names room 2')}
+});
+check('J3: the ↻ turn line comes once by 60 s of a guided run, never during the guide or within 1.5 s of its end, and the flap line waits its turn',()=>{
+ for(let seed=1;seed<=6;seed++){const g=boot(),s=g.s(),R=rng(seed);playTutorial(g);const end=s.played;let at=null;
+  for(let i=0;i<60*70&&!s.done&&at===null;i++){if(i%90===0&&R()<.5){const c=s.cat;g.tap(Math.max(.5,Math.min(9.5,c.x+(R()*4-2))),Math.max(.5,Math.min(6.5,c.y+(R()*4-2))))}g.test.step(1/60);const e=s.events.find(e=>e.type==='turnSee');if(e)at=e.t}
+  assert.ok(at!==null&&at<=60,'seed '+seed+': turn line at '+at);assert.ok(at-s.tutEndT>1.5,'seed '+seed+': not within 1.5 s of the guide end '+at+' '+s.tutEndT+' '+end);
+  assert.equal(s.events.filter(e=>e.type==='turnSee').length,1);assert.match(g.coach(),/^↻ Owner turning: stop first/,'it is the one line shown');assert.ok(s.time-s.flapT>4,'no flap line beside it')}
+ const g=boot(),s=g.s();playTutorial(g);g.test.step(2);s.note={k:'x',t:s.time,text:'x'};s.owner.mode='nap';s.owner.t=1e9;s.got=g.test.cfg.need;s.score=9000;g.test.step(.1);
+ assert.ok(s.time-s.flapT>4,'the flap line waits while another line is fresh');g.test.step(6.2);assert.ok(s.time-s.flapT<4,'then it shows, alone, for 4 s');
+ assert.ok(words(g.test.strings.en.tut_flap)<=8,'en flap line is at most 8 words');assert.ok(han(g.test.strings.zh.tut_flap)<=12,'zh flap line is short');
+});
+check('J4: room 2 is the vacuum room the room 1 card names',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:2}}});g.test.goStage(1);assert.ok(g.s().vacuum,'room 2 has the vacuum');assert.match(g.test.strings.en.nextRoom2,/vacuum/);assert.match(g.test.strings.zh.nextRoom2,/吸尘器/);
 });
 
 const bad=results.filter(r=>r[0]!=='ok');
