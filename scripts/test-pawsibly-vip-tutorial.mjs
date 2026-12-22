@@ -148,6 +148,19 @@ check('rooms 1-2 after 0:00: the run goes on and its timers still age (a second 
  assert.ok(s.pops.some(p=>p.text===g.test.strings.en.closeAgain),'the second close call pops after 0:00');
 });
 
+check('Replay tutorial in the menu works for a returning player too',()=>{
+ const g=boot({seed:{act:{tut:1,unlocked:2,best:{'day1-room-1':{stars:3,score:2700}}}}});assert.equal(g.test.tutorial(),null,'a returning player starts without it');
+ g.el('menuTutorial').onclick();const t=g.test.tutorial();assert.ok(t&&!t.done&&t.step==='walk','the replay opens the tutorial');
+ playTutorial(g);assert.equal(JSON.parse(g.saved[SAVE]).act.tut,1,'and saves it as done again');
+});
+check('moving while seen in the freeze step leaves no trace: suspicion, peak and strikes are back to 0 at Phew',()=>{
+ const g=boot(),s=g.s();let guard=0;while(g.test.tutorial().step!=='freeze'&&guard++<200){const t=g.test.tutorial();g.tap(t.target.x+.5,t.target.y+.5);g.test.step(.5)}
+ const t=g.test.tutorial();g.tap(t.target.x+.5,t.target.y+.5);for(let i=0;i<300&&!g.test.tutorial().wait;i++)g.test.step(1/60);
+ g.tap(s.cat.x,s.cat.y);g.test.step(.8);g.test.input.drag(s.cat.x+3,s.cat.y);for(let i=0;i<120;i++)g.test.step(1/60);assert.ok(s.peak>0,"the drag raised suspicion: "+s.peak);g.test.input.release();
+ for(let i=0;i<60*10&&g.test.tutorial().step==='freeze';i++)g.test.step(1/60);
+ assert.equal(g.test.tutorial().step,'fish','the step ends');assert.equal(s.peak,0,'peak reset');assert.equal(s.strikes,0);assert.equal(s.star3Lost,false);
+});
+
 const bad=results.filter(r=>r[0]!=='ok');
 for(const r of results)console.log((r[0]==='ok'?'  ok   ':'  FAIL ')+r[1]+(r[2]?'\n       '+r[2]:''));
 if(bad.length){console.error(`\n${bad.length} of ${results.length} Pawsibly tutorial checks failed`);process.exit(1)}
