@@ -34,6 +34,11 @@ var LongWayStrollApi = (function () {
   var SEEN_R = 2, SIGHT_R = 7, TOMORROW_MAX = 3;
   // The lantern bonus needs a real day out: home while the lanterns are lit, with LANTERN_MIN_SAVOURS or more moments savoured.
   var LANTERN_MIN_SAVOURS = 2;
+  // GAMEPLAY-PLAN (c), director B1: day 1 cannot be lost. Time waits while you walk until you have savoured WAIT_N
+  // moments (the first ones wait for you), and the lanterns stay lit until you are home (no late end on day 1).
+  var WAIT_N = 3;
+  function day1(S) { return !!S && S.dayIndex === 0; }
+  function walkWaits(S) { return day1(S) && (S.caught || []).length < WAIT_N; }
   var INVITE_STAY = 20, DAY_POSTCARD_MIN = 5;
   // Appeal (progression): something opens every two days. Day 3 (dayIndex 2) Bo offers his old rowboat (the Outer Isles
   // from day 4), the Hills Beyond open on day 5 and River Bend on day 7. The map piece and the mill's boat still open them early.
@@ -157,7 +162,7 @@ var LongWayStrollApi = (function () {
     var c = MP().stepCost(mapc().map, x, y, mapCtx(S, P, t));
     if (!(c < Infinity)) return Infinity;
     c = c / STEP_DIV;
-    if (t >= S.ctx.sunset + LANTERN_MIN) c *= LATE_STEP_MUL;
+    if (t >= S.ctx.sunset + LANTERN_MIN && !day1(S)) c *= LATE_STEP_MUL;
     return Math.max(MIN_STEP, c);
   }
   function zoneName(id) {
@@ -349,7 +354,7 @@ var LongWayStrollApi = (function () {
 
   function isHome(S) { var h = mapc().home; return !!S && S.pos.x === h.x && S.pos.y === h.y && !S.step; }
   function canEnd(S) { return !!S && !S.ended && ((isHome(S) && S.t >= NOON) || S.t >= S.ctx.sunset); }
-  function lanternsLit(S) { return S.t >= S.ctx.sunset && S.t < S.ctx.sunset + LANTERN_MIN; }
+  function lanternsLit(S) { return S.t >= S.ctx.sunset && (S.t < S.ctx.sunset + LANTERN_MIN || day1(S)); }
 
   function emit(S, out, ev) {
     ev.t = Math.round(S.t * 100) / 100;
@@ -591,8 +596,8 @@ var LongWayStrollApi = (function () {
       S.sunsetFired = true; emit(S, out, { kind: 'sunset' });
       if (isHome(S) && !S.ended) arriveHome(S, P, out); // already home when the lanterns come on: bonus only after a real day out
     }
-    if (!S.outFired && S.t >= S.ctx.sunset + LANTERN_MIN) { S.outFired = true; emit(S, out, { kind: 'lanternsOut' }); }
-    if (!S.ended && S.t >= endLimit(S, P)) finish(S, 'late', out);
+    if (!S.outFired && !day1(S) && S.t >= S.ctx.sunset + LANTERN_MIN) { S.outFired = true; emit(S, out, { kind: 'lanternsOut' }); }
+    if (!S.ended && !day1(S) && S.t >= endLimit(S, P)) finish(S, 'late', out);
   }
   function arriveHome(S, P, out) {
     if (S.t < NOON) return;
@@ -721,9 +726,10 @@ var LongWayStrollApi = (function () {
         standStill(S, P, rem, out); rem = 0; break;
       }
       if (S.step) {
-        var use = Math.min(rem, S.stepLeft);
-        S.t += use; S.stepLeft -= use; rem -= use;
-        inviteTick(S, P, use, out);
+        var use = Math.min(rem, S.stepLeft), waits = walkWaits(S);
+        if (!waits) S.t += use; // day 1: the clock waits while you walk to your first moments
+        S.stepLeft -= use; rem -= use;
+        inviteTick(S, P, waits ? 0 : use, out);
         clockEvents(S, P, out);
         if (S.ended) break;
         if (S.stepLeft <= 1e-9) completeStep(S, P, out);
@@ -889,7 +895,7 @@ var LongWayStrollApi = (function () {
       dayIndex: S.dayIndex, points: S.points, savoured: S.caught.slice(), firsts: S.firsts.slice(), bestCombo: S.bestCombo,
       senses: senses, lanternHome: S.lanternHome, homeAt: S.homeAt, late: !home,
       // home while the lanterns were lit, but too few moments savoured for the bonus
-      homeShort: !S.lanternHome && S.homeAt != null && S.homeAt >= S.ctx.sunset && S.homeAt < S.ctx.sunset + LANTERN_MIN, needSavours: LANTERN_MIN_SAVOURS,
+      homeShort: !S.lanternHome && S.homeAt != null && S.homeAt >= S.ctx.sunset && (S.homeAt < S.ctx.sunset + LANTERN_MIN || day1(S)), needSavours: LANTERN_MIN_SAVOURS,
       invite: { done: S.inviteDone, grants: clone(S.inviteGrants || []), person: S.invite ? S.invite.person : null, answer: S.inviteAnswer || null },
       tomorrow: tomorrow, postcard: postcard, met: S.met.slice(), weather: S.ctx.weather,
       journal: { got: Object.keys(P.moments).length, total: momc().list.length },
@@ -953,7 +959,7 @@ var LongWayStrollApi = (function () {
       savour: sav, combo: S.combo, lastSense: S.lastSense || null, comboLive: S.lastCatchT != null && S.t - S.lastCatchT <= COMBO_GAP,
       comboLeft: S.lastCatchT != null ? Math.max(0, COMBO_GAP - (S.t - S.lastCatchT)) : 0,
       points: S.points, sunset: S.ctx.sunset, lanternsOutAt: S.ctx.sunset + LANTERN_MIN,
-      lanternsLit: lanternsLit(S), dark: S.t >= S.ctx.sunset, endAt: endLimit(S, P),
+      lanternsLit: lanternsLit(S), dark: S.t >= S.ctx.sunset, endAt: endLimit(S, P), lanternsWait: day1(S), walkWaits: walkWaits(S),
       place: (function () { var p = placeAt(S.pos.x, S.pos.y); return p ? p.id : null; })(),
       atHome: isHome(S), canEnd: canEnd(S), ended: S.ended, endReason: S.endReason,
       invite: S.invite, inviteDone: S.inviteDone, inviteGot: S.inviteGot, inviteNeed: INVITE_STAY,
@@ -971,7 +977,7 @@ var LongWayStrollApi = (function () {
     placeAt: placeAt, isHome: isHome, canEnd: canEnd, view: view,
     /* extras */
     map: function () { return mapc().map; }, home: function () { var h = mapc().home; return { x: h.x, y: h.y }; },
-    stepMinutes: stepMinutes, zonesToday: zonesToday, gearNow: gearNow, lanternsLit: lanternsLit,
+    WAIT_N: WAIT_N, walkWaits: walkWaits, stepMinutes: stepMinutes, zonesToday: zonesToday, gearNow: gearNow, lanternsLit: lanternsLit,
     whyBlocked: whyBlocked, cueHint: cueHint, questFor: questFor
   };
 })();

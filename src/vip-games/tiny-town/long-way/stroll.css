@@ -339,3 +339,19 @@ body.lw-modal-open .lw-toasts{display:none}
 /* game-craft V4/P4: the fullscreen button draws an SVG icon; no glyph or text label after it */
 html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-toggle::after{content:none!important}
 html[data-mw-settings-game="tiny-town"] .lw-app .top-actions #mw-fullscreen-toggle .mw-fs-icon{display:block;width:20px;height:20px;flex:0 0 auto}
+/* GAMEPLAY-PLAN (e), director D1/D3: one primary action button in the thumb zone. "Go → bakery" walks you there,
+   "Hold to savour" / "Hold: let time pass" is Sit and gaze; the pad stays for desktop (arrow keys), off on phones */
+.nz-act{flex:1 1 auto;min-height:56px;padding:8px 14px;border-radius:16px;font-size:17px;font-weight:800;line-height:1.2;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:normal}
+.nz-act.held{filter:brightness(.88);transform:scale(.98)}
+.nz-act.pulse{animation:nzActP .9s ease-in-out infinite alternate}
+@keyframes nzActP{to{box-shadow:0 0 0 6px rgba(255,210,74,.75)}}
+.nz-controls .nz-gaze{display:none}
+@media (max-width:799px),(pointer:coarse){.nz-controls .nz-dpad,.nz-controls .nz-keys{display:none}.nz-act{min-height:60px}}
+/* director A3: the tutorial target glows and the rest of the map dims; the walker stays on top */
+.nz-tut{position:absolute;border-radius:12px;border:3px solid #ffd24a;box-shadow:0 0 0 3000px rgba(18,14,30,.42),0 0 18px 6px rgba(255,210,74,.9);z-index:5;pointer-events:none;animation:nzTutP 1s ease-in-out infinite alternate}
+.nz-tut[hidden]{display:none}
+@keyframes nzTutP{to{transform:scale(1.08)}}
+.nz-coach{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:7;background:#fff7d6;border:2px solid #ffd24a;border-radius:14px;padding:8px 14px;font-weight:800;font-size:16px;line-height:1.25;color:#5b4300;white-space:nowrap;max-width:94%;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.nz-coach[hidden]{display:none}
+.nz-coach::after{content:'▼';position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);color:#ffd24a;font-size:14px}
+@media (prefers-reduced-motion:reduce){.nz-tut,.nz-act.pulse{animation:none}}

@@ -123,15 +123,21 @@ const T={
   // cue line
   cueYesterday:{en:'Yesterday’s cue',zh:'昨天的线索'},
   tGearTomorrow:{en:'{i} Tomorrow: {g}',zh:'{i} 明天就有：{g}'},tQuestStep:{en:'One more {u}: {n}/{m}',zh:'又找到一{u}：{n}/{m}'},tQuestDone:{en:'★ All three {u} for {p}! +{b}',zh:'★ {p}要的三{u}都齐了！+{b}'},
-  tNudge:{en:'Something is calling: take the arrow {a}, or tap the mark on the map.',zh:'有什么在叫你：往 {a} 走走，或者点一下地图上的记号。'},tNudgeQuiet:{en:'Nothing calls just now. Hold Sit and gaze and let the time drift.',zh:'这会儿没什么动静。按住“坐下看看”，让时间慢慢流过去。'},
+  tNudge:{en:'Something is calling: take the arrow {a}, or tap the mark on the map.',zh:'有什么在叫你：往 {a} 走走，或者点一下地图上的记号。'},tNudgeQuiet:{en:'Nothing calls just now. Hold the big button and let the time drift.',zh:'这会儿没什么动静。按住下面的大按钮，让时间慢慢流过去。'},
   jStory:{en:'story {n}/{m}',zh:'故事 {n}/{m}'},
   newWay:{en:'new way',zh:'新的小路'},
   tagTill:{en:'by {h}',zh:'{h}前到'},tagQuest:{en:'for {p}',zh:'带给{p}'},tagWho:{en:'{p} is there',zh:'{p}在那儿'},tagNew:{en:'new',zh:'没见过'},
   steerSoon:{en:'here, soon',zh:'就在这儿，快了'},steerHere:{en:'right here',zh:'就在这儿'},
   cueOr:{en:'or {g} {p} {a}',zh:'或者 {g} {p} {a}'},chainKeep:{en:'keeps the chain ×{n}',zh:'连击 ×{n}'},chainSame:{en:'same sense: the chain ends',zh:'同一种感觉，连击会断'},
-  cueSoon:{en:'{h}. It starts soon here: hold Sit and gaze.',zh:'{h}。就快开始了：按住“坐下看看”。'},
+  cueSoon:{en:'{h}. It starts soon here: hold the button.',zh:'{h}。就快开始了：按住下面的按钮。'},
   cueHere:{en:'Right here. Stand still to savour it.',zh:'就在这儿。站着别动，慢慢品。'},
-  savouring:{en:'Savouring',zh:'正在品味'},stayStill:{en:'stay still · hold Sit and gaze to linger',zh:'别走开 · 按住“坐下看看”慢慢品'},
+  // GAMEPLAY-PLAN (b)(e): one primary action button; a guided first walk and savour, at most 8 words / 12 characters
+  actGo:{en:'Go → {p}',zh:'去{p} →'},actWalking:{en:'Walking → {p}',zh:'正走向{p}'},actSavour:{en:'Hold to savour',zh:'按住，慢慢品'},
+  actWait:{en:'Hold: let time pass',zh:'按住，让时间流过'},actHome:{en:'Go home 🏠',zh:'回家 🏠'},
+  coachGo:{en:'Tap Go to walk there',zh:'点「去」，走过去'},coachHold:{en:'Now hold the button to savour',zh:'现在按住按钮，慢慢品'},
+  coachWaits:{en:'Day 1: time waits while you walk',zh:'第一天：走路时时间会等你'},
+  homeCueD1:{en:'🏮 Lanterns lit: home is {a} · they wait for you',zh:'🏮 灯笼亮了：家在 {a} · 灯会等你'},
+  savouring:{en:'Savouring',zh:'正在品味'},stayStill:{en:'stay still · hold the button to linger',zh:'别走开 · 按住按钮慢慢品'},
   caught:{en:'{m}: yours',zh:'{m}：收下了'},
   // scorer F r3: blocked moves answer at once, followed cues never vanish silently, the day-1 evening is in reach
   bumpRound:{en:'{w}: go round {a}',zh:'{w}过不去，往 {a} 绕'},bumpEdge:{en:'Edge of the map: go round {a}',zh:'地图到头了，往 {a} 绕'},bumpNo:{en:'{w}: no way through here',zh:'{w}过不去'},
@@ -162,8 +168,8 @@ const T={
   tiles:{en:'{n} tiles',zh:'{n} 格'},tile1:{en:'1 tile',zh:'1 格'},
   // hints
   hint1:{en:'Follow a cue: walk with the arrow keys.',zh:'跟着线索走：用方向键走路。'},
-  hint1t:{en:'Follow a cue: walk with the pad below.',zh:'跟着线索走：用下面的方向键走路。'},
-  hint2:{en:'Stand still on it to savour. Hold Sit and gaze to let time pass.',zh:'站在那儿别动就能品味。按住“坐下看看”，时间会流过去。'},
+  hint1t:{en:'Follow a cue: tap Go, or tap the map.',zh:'跟着线索走：点「去」，或点地图。'},
+  hint2:{en:'Stand still on it to savour. Hold the button to let time pass.',zh:'站在那儿别动就能品味。按住按钮，时间会流过去。'},
   hint3:{en:'Home while the lanterns are lit (about an hour and a half after sunset), with at least two moments savoured.',zh:'趁灯笼亮着回家（日落后约一个半小时），今天至少品味过两个时刻。'},tHomeShort:{en:'Home under the lanterns, but {k} today: no lantern bonus (savour {need})',zh:'踩着灯笼光到家，可今天只品味了 {n} 个：没有灯笼奖励（要 {need} 个）'},
   hintClose:{en:'Hide tip',zh:'收起提示'},
   // invite
@@ -278,7 +284,11 @@ function vw(){let v=null;try{v=ST.view(S,P)}catch(_){}v=v||{};
   return {t:v.t!=null?v.t:S.t,pos:v.pos||S.pos,moving:v.moving!=null?!!v.moving:!!(S.stepLeft>0),progress:+v.progress||0,next:v.next||v.to||v.stepTo||v.target||S.stepTo||S.next||null,
     gazing:v.gazing!=null?!!v.gazing:!!S.gazing,savour:v.savour!==undefined?v.savour:(S.savour?{id:S.savour.id,got:S.savour.got,need:(MOM[S.savour.id]||{}).stay||40}:null),
     combo:v.combo!=null?v.combo:S.combo||0,comboLive:!!v.comboLive,comboLeft:+v.comboLeft||0,lastSense:v.lastSense||null,points:v.points!=null?v.points:S.points||0,raw:v}}
-function cuesNow(){try{return arr(ST.cues(S,P))}catch(_){return []}}
+// APPEAL 0654d558 / director line 2: every on-map direction points the true way to its target (the bearing from you,
+// never the first step of the path); stepDir keeps the first step for the bump line
+function cuesNow(){let l;try{l=arr(ST.cues(S,P))}catch(_){return []}const p=S&&S.pos;if(p)for(const c of l){c.stepDir=c.dir;c.dir=dir8(p,c)||c.dir}return l}
+// the true offsets to a target: "← 4 ↓ 1" (columns, then rows)
+function way(c){const p=S&&S.pos;if(!p||!c)return '';const dx=c.x-p.x,dy=c.y-p.y,b=[];if(dx)b.push((dx<0?'←':'→')+' '+Math.abs(dx));if(dy)b.push((dy<0?'↑':'↓')+' '+Math.abs(dy));return b.join(' ')}
 function trailOf(id){try{return arr(ST.trail(S,P,id,6))}catch(_){return []}}
 function openZoneSet(){try{if(S&&ST.zonesToday)return new Set(arr(ST.zonesToday(S,P)));return new Set(arr(ST.openZones(P)))}catch(_){return new Set(arr(P&&P.zones).concat('town'))}}
 function canEnd(){try{return !!ST.canEnd(S)}catch(_){return false}}
@@ -376,7 +386,7 @@ function pumpToasts(){
 
 /* ---------- hints (first visit, in context) ---------- */
 let hintNow=0,hintSince=0;
-function showHint(n){if(U.hints[n]||P&&P.days>0&&n!==0)return;if(hintNow===n)return;hintNow=n;hintSince=performance.now();renderHint()}
+function showHint(n){if(U.hints[n]||P&&P.days>0&&n!==0)return;if((n===1||n===2)&&tutOn())return;if(hintNow===n)return;hintNow=n;hintSince=performance.now();renderHint()}
 function doneHint(n){if(!n)return;U.hints[n]=1;if(hintNow===n){hintNow=0;renderHint()}store.write(UKEY,U)}
 function hintText(n){return n===1?t(touchy()||innerWidth<800?'hint1t':'hint1'):t('hint'+n)}
 function renderHint(){const el=document.getElementById('nzHint');if(!el)return;
@@ -591,14 +601,14 @@ function renderCueLine(){
   else if(lastCaught&&performance.now()-lastCaught.at<4500&&!(lastCaught.t!=null&&v.t-lastCaught.t>20)){
     // the savoured toast keeps steering: where the next moment is, or that it is right here
     const hc=cueList.find(c=>c.x===pos.x&&c.y===pos.y&&c.catchable!==false),tc=hc?null:topCue();
-    lineSteer=hc?(CUE_GLYPH[hc.sense]||'')+' '+t(hc.phase==='coming'?'steerSoon':'steerHere'):tc?(CUE_GLYPH[tc.sense]||'')+' '+(ARROW[tc.dir]||'')+' '+(tc.dist===1?t('tile1'):fmt('tiles',{n:tc.dist})):'';
+    lineSteer=hc?(CUE_GLYPH[hc.sense]||'')+' '+t(hc.phase==='coming'?'steerSoon':'steerHere'):tc?(CUE_GLYPH[tc.sense]||'')+' '+way(tc):'';
     // the line itself also says what is next, so nobody walks off from a moment about to start on this tile
     const nx=hc?(hc.phase==='coming'?fmt('cueSoon',{h:tr(hc.hint)}):t('cueHere')):'';
     html='<span class="nz-cue-g">★</span><span class="nz-cue-t"><b>'+esc(fmt('caught',{m:mName(lastCaught.id)}))+'</b>'+(nx?'<br><small>'+esc(nx)+'</small>':'')+'</span>';}
   else if(v.t>=sunset&&!isHome()){const hw=homeWalk(v),d=hw.steps;const a=ARROW[dir8(pos,map.home)]||'';const nt=d===1?t('tile1'):fmt('tiles',{n:d});lineSteer='🏠 '+a+' '+nt;
     // the race home in real seconds: what is left of the lantern light, and whether the walk is longer than that
     const out=sunset+(ST.LANTERN_MIN||90),rc=homeRace(v.t,out,hw.min,msPerMin());
-    html='<span class="nz-cue-t"><b>'+esc(fmt(v.t>=out?'homeCueOut':rc.hurry?'homeCueHurry':'homeCue',{a,n:nt,s:rc.left,w:rc.walk}))+'</b></span>';}
+    html='<span class="nz-cue-t"><b>'+esc(v.raw&&v.raw.lanternsWait?fmt('homeCueD1',{a:way(map.home)}):fmt(v.t>=out?'homeCueOut':rc.hurry?'homeCueHurry':'homeCue',{a,n:nt,s:rc.left,w:rc.walk}))+'</b></span>';}
   else{
     const onT=cueList.filter(c=>c.x===pos.x&&c.y===pos.y),here0=onT.find(c=>c.catchable!==false)||onT[0],noPay=here0&&here0.catchable===false&&here0.phase!=='coming'?fmt('cueNoPay',{w:tr(here0.why)||t('noWay')}):'';
     const here=noPay?null:here0;
@@ -607,7 +617,7 @@ function renderCueLine(){
     if(here&&here.phase==='coming')html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(fmt('cueSoon',{h:tr(here.hint)}))+'</span>';
     else if(here)html='<span class="nz-cue-g">'+(CUE_GLYPH[here.sense]||'✨')+'</span><span class="nz-cue-t">'+esc(t('cueHere'))+'</span>';
     else{const c=topCue();
-      if(c)lineSteer=(CUE_GLYPH[c.sense]||'')+' '+(ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist}));
+      if(c)lineSteer=(CUE_GLYPH[c.sense]||'')+' '+way(c);
       // a real choice: the line also names the best other way to go, and while a chain is on, which way keeps it
       const chainTag=x=>!v.comboLive||!v.lastSense?'':x.sense!==v.lastSense?' <b class="nz-keep">'+esc(fmt('chainKeep',{n:Math.min(v.combo+1,99)}))+'</b>':' <small class="nz-same">'+esc(t('chainSame'))+'</small>';
       // appeal (choices): each way says what it is worth besides the chain - when it closes, a new moment, who is there, a quest piece
@@ -620,12 +630,12 @@ function renderCueLine(){
       // never two ways with the same tag: pickAlt skips any second way that shares a tag with the main cue
       const alt=c?pickAlt(c,cueList.filter(x=>x.id!==c.id&&x.place!==c.place&&x.catchable!==false&&x.reachable!==false&&x.strength>=0.3&&!(x.x===pos.x&&x.y===pos.y))
         .sort((a,b)=>((b.sense!==c.sense)-(a.sense!==c.sense))||pull(b)-pull(a)||a.dist-b.dist),{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense,quest:!!(liveQuest(v)&&SHORT[liveQuest(v).person])}):null;
-      if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc((ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist})))+'</b>'+tag(c)+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+
-        (c.place!=='pier'&&phoneLive(v)?(alt&&innerHeight>700&&cueTags(alt,{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense}).includes('keep')?'<br><small class="nz-alt">'+esc(fmt('cueOr',{g:CUE_GLYPH[alt.sense]||'✨',p:placeName(alt.place),a:(ARROW[alt.dir]||'')+' '+(alt.dist===1?t('tile1'):fmt('tiles',{n:alt.dist}))}))+'</small>'+tag(alt):'')+phoneFork(v):alt?'<br><small class="nz-alt">'+esc(fmt('cueOr',{g:CUE_GLYPH[alt.sense]||'✨',p:placeName(alt.place),a:(ARROW[alt.dir]||'')+' '+(alt.dist===1?t('tile1'):fmt('tiles',{n:alt.dist}))}))+'</small>'+tag(alt):'')+'</span>';
+      if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc(way(c))+'</b>'+tag(c)+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+
+        (c.place!=='pier'&&phoneLive(v)?(alt&&innerHeight>700&&cueTags(alt,{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense}).includes('keep')?'<br><small class="nz-alt">'+esc(fmt('cueOr',{g:CUE_GLYPH[alt.sense]||'✨',p:placeName(alt.place),a:way(alt)}))+'</small>'+tag(alt):'')+phoneFork(v):alt?'<br><small class="nz-alt">'+esc(fmt('cueOr',{g:CUE_GLYPH[alt.sense]||'✨',p:placeName(alt.place),a:way(alt)}))+'</small>'+tag(alt):'')+'</span>';
       else html='<span class="nz-cue-t">'+esc(t('quiet'))+'</span>';
       if(noPay)html='<span class="nz-cue-t nz-nopay"><b>'+esc(noPay)+'</b></span><br>'+html;}
   }
-  const end=canEnd();steerToast();
+  renderAct();const end=canEnd();steerToast();
   const key=html+(end?'E':'')+lang();if(line._k===key)return;line._k=key;
   line.innerHTML='<div class="nz-cue-in">'+(EMOJI?html:deEmoji(html))+'</div>'+(end?'<button type="button" class="lw-btn primary nz-end" data-act="end">'+esc(innerWidth<360?t('endShort'):t('endDay'))+'</button>':'');
 }
@@ -736,6 +746,7 @@ function controlsHTML(){
   return '<section class="nz-controls">'+
     '<div class="nz-dpad">'+pad('up','▲')+pad('left','◀')+pad('down','▼')+pad('right','▶')+'</div>'+
     '<p class="nz-keys">'+esc(t('keys'))+'</p>'+
+    '<button type="button" class="lw-btn primary nz-act" id="nzAct" data-hold="act"><span class="l"></span></button>'+
     '<button type="button" class="lw-btn nz-gaze" data-hold="gaze"><span class="g">'+glyph('🧘','◎')+'</span><span class="l">'+esc(t('gaze'))+'</span><small>'+esc(t('gazeSub'))+'</small></button>'+
     '</section>';
 }
@@ -743,9 +754,9 @@ function renderGame(){
   return '<div class="nz-game">'+hudHTML()+
     '<div class="nz-view" id="nzView" role="application" aria-label="'+esc(t('mapLabel'))+'">'+
       '<div class="nz-world" id="nzWorld"><div class="nz-tiles" id="nzTiles"></div><div class="nz-cues" id="nzCues"></div>'+
-      '<div class="nz-walker" id="nzWalker"><span class="nz-ring"></span><span class="nz-fig"></span><span class="nz-gz" aria-hidden="true">'+glyph('🧘','◎')+'</span></div></div>'+
+      '<div class="nz-tut" id="nzTut" hidden></div><div class="nz-walker" id="nzWalker"><span class="nz-ring"></span><span class="nz-fig"></span><span class="nz-gz" aria-hidden="true">'+glyph('🧘','◎')+'</span></div></div>'+
       '<div class="nz-zones" id="nzZones"></div><div class="nz-rowslack" id="nzSlack" hidden></div><div class="nz-edges" id="nzEdges"></div>'+
-      '<div class="nz-hint" id="nzHint" hidden></div>'+
+      '<div class="nz-hint" id="nzHint" hidden></div><div class="nz-coach" id="nzCoach" hidden></div>'+
     '</div>'+
     '<div class="nz-cueline" id="nzCue" aria-live="polite"></div>'+controlsHTML()+'</div>';
 }
@@ -778,6 +789,11 @@ function applyGaze(){if(!S)return;if(!gazeKey&&!gazeBtn)gazeLock=false;const on=
 function hold(k,on){
   if(!S||view!=='game'||modal)return;
   if(k==='gaze'){gazeBtn=on;applyGaze();if(on)noteGaze();return}
+  if(k==='act'){const a=on?actMode():(actM||actMode());if(on){actM=a;tone([880],0,true)}
+    if(a.m==='savour'||a.m==='wait'||!on){if(gazeBtn!==on){gazeBtn=on;applyGaze();if(on)noteGaze()}return}
+    let r;try{r=ST.goTo(S,P,a.x,a.y)}catch(_){r={ok:false}}
+    if(r&&r.ok!==false){if(a.c){S.focus=a.c.id;S.focusAway=0;S.lead=a.c.id}lastCaught=null;noteWalk();cueList=cuesNow();renderCues()}
+    else toast(tr(r&&r.reason)||t('noWay'),'warn',false,true);return}
   const i=heldDirs.indexOf(k);if(i>=0)heldDirs.splice(i,1);if(on)heldDirs.push(k);applyDir();if(on){noteWalk();lastCaught=null}
 }
 function releaseAll(){heldDirs.length=0;gazeKey=false;gazeBtn=false;gazeLock=false;document.querySelectorAll('[data-hold].held').forEach(b=>b.classList.remove('held'));if(S){try{ST.setDir(S,null)}catch(_){}try{ST.setGaze(S,false)}catch(_){}}}
@@ -813,7 +829,31 @@ function onMapTap(ev){
   noteWalk();cueList=cuesNow();renderCues();
 }
 let walkSteps=0;
-function noteWalk(){if(hintNow===1&&walkSteps>=2)doneHint(1)}
+function noteWalk(){if(hintNow===1&&walkSteps>=2)doneHint(1);tutGo()}
+// GAMEPLAY-PLAN (b), director A3: day 1 guides the first walk and the first savour. Step 0: the first moment glows,
+// the rest dims, the clock is frozen until you move. Step 1: hold the button to savour. Then the beats teach the rest.
+const tutOn=()=>!!(S&&P&&P.dayIndex===0&&!S.ended&&!((U.hints&&U.hints.tut)>=2));
+function tutGo(){if(tutOn()&&!(U.hints.tut>0)){U.hints.tut=1;store.write(UKEY,U);toast(t('coachWaits'),'hint',true)}}
+function tutSavoured(){if(tutOn()&&U.hints.tut===1){U.hints.tut=2;store.write(UKEY,U)}}
+const tutFrozen=()=>tutOn()&&!(U.hints.tut>0)&&!S.step&&!arr(S.path).length&&!S.dir;
+let actM=null;
+function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
+  if(v.savour&&v.savour.id)return {m:'savour'};
+  const h=cueList.find(c=>c.x===pos.x&&c.y===pos.y&&c.catchable!==false);
+  if(h)return {m:h.phase==='coming'?'wait':'savour',c:h,x:h.x,y:h.y};
+  if(v.t>=((S.ctx||{}).sunset||1170)&&!isHome())return {m:arr(S.path).length?'walkHome':'home',x:map.home.x,y:map.home.y};
+  const c=topCue();if(c&&c.reachable!==false)return {m:arr(S.path).length||S.stepLeft>0?'walking':'go',c,x:c.x,y:c.y,p:placeName(c.place)};
+  return {m:'wait'}}
+function renderAct(){const b=document.getElementById('nzAct');if(!b)return;actM=actMode();const k=actM.m+'|'+(actM.p||'')+lang();
+  if(b._k!==k){b._k=k;const L={go:fmt('actGo',{p:actM.p}),walking:fmt('actWalking',{p:actM.p}),savour:t('actSavour'),wait:t('actWait'),home:t('actHome'),walkHome:t('actHome')}[actM.m];
+    const l=b.querySelector('.l');if(l)l.textContent=EMOJI?L:deEmoji(L);b.dataset.mode=actM.m}
+  renderCoach()}
+function renderCoach(){const co=document.getElementById('nzCoach'),tg=document.getElementById('nzTut');if(!co||!tg)return;
+  let txt='',x=null,y=null;const a=actM||{};
+  if(tutOn()&&!modal){const st=U.hints.tut||0;if(st===0&&a.c){txt=t('coachGo');x=a.c.x;y=a.c.y}else if(st===1&&a.m==='savour'){txt=t('coachHold');if(a.c){x=a.c.x;y=a.c.y}}}
+  const k=txt+'|'+x+','+y+'|'+tile;if(co._k===k)return;co._k=k;co.hidden=!txt;co.textContent=txt;
+  tg.hidden=x==null;if(x!=null){tg.style.left=(x*tile)+'px';tg.style.top=(y*tile)+'px';tg.style.width=tg.style.height=tile+'px'}
+  const b=document.getElementById('nzAct');if(b)b.classList.toggle('pulse',!!txt)}
 function noteGaze(){}
 
 /* ---------- game loop ---------- */
@@ -827,7 +867,7 @@ const nudges=()=>P&&isObj(P.nudge)&&P.nudge.day===P.dayIndex&&Number.isFinite(P.
 function idleNudge(now){if(P&&P.phone&&!P.phone.gone&&P.dayIndex===0)return; // cut for the phone: on day 1 its buzz is the nudge
   if(!lastInput)lastInput=now;const v=vw();if(v.moving||(v.savour&&v.savour.id)||v.gazing||S.ended){lastInput=Math.max(lastInput,now-6000);return}
   const nn=nudges();if(nn>=2||now-lastInput<(nn?30000:12000))return;if(P){P.nudge={day:P.dayIndex,n:nn+1};persist()}lastInput=now;const c=topCue();
-  toast(c?fmt('tNudge',{a:(ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist}))}):t('tNudgeQuiet'),'hint');try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(659.25)}catch(_){}}
+  toast(c?fmt('tNudge',{a:way(c)}):t('tNudgeQuiet'),'hint');try{G.MorrowwishAudio&&G.MorrowwishAudio.note&&G.MorrowwishAudio.note(659.25)}catch(_){}}
 // The work phone: on day 1 the old boss wants a 9:00 standup. Throw the phone off the pier before 9:00 (+80) or later (+30);
 // until then it buzzes. A real fork from the first second: the bakery chain is right here, the pier is the other way.
 const PHONE_DUE=540,PHONE_EARLY=80,PHONE_LATE=30;
@@ -860,22 +900,24 @@ let phoneK='',phoneV=null;
 function phoneTo(v){const pl=map&&map.places&&map.places.pier;if(!pl||!v.pos)return null;
   const k=[v.pos.x,v.pos.y,Math.floor(v.t/15),arr(v.raw&&v.raw.zones).join(),arr(v.raw&&v.raw.gear).join(),arr(P&&P.revealed).length].join('|');if(k===phoneK&&phoneV)return phoneV;let r=null; // scorer F r5 nit: no walk plan every frame
   try{if(ST.stepMinutes)r=walkPlan(map.w,map.h,(x,y)=>ST.stepMinutes(S,P,x,y,v.t),v.pos,pl)}catch(_){r=null}
-  const d=Math.abs(pl.x-v.pos.x)+Math.abs(pl.y-v.pos.y);if(!r)r={steps:d,min:d*2.5};phoneK=k;phoneV={pl,steps:r.steps,min:r.min,a:ARROW[dir8(v.pos,pl)]||''};return phoneV}
+  const d=Math.abs(pl.x-v.pos.x)+Math.abs(pl.y-v.pos.y);if(!r)r={steps:d,min:d*2.5};phoneK=k;phoneV={pl,steps:r.steps,min:r.min,a:way(pl)};return phoneV}
 // real seconds to 9:00 at the speed time runs now (holding Sit and gaze runs it several times faster)
 function phoneSecs(v){const rate=v.gazing?(+(v.raw&&v.raw.gazeRate)||6):1;return Math.max(0,Math.ceil((PHONE_DUE-v.t)*msPerMin()/rate/1000))}
 const phoneLive=v=>{const ph=P&&P.phone;return !!(ph&&!ph.gone&&S&&!S.ended&&v&&v.pos&&P.dayIndex===0)};
-function phoneLine(v,short){if(!phoneLive(v))return '';const w=phoneTo(v);if(!w)return '';const n=w.steps===1?t('tile1'):fmt('tiles',{n:w.steps}),s=phoneSecs(v);
+const phx=x=>String(x).replace(/ {2,}/g,' ').replace(/ ([.。:：])/g,'$1');
+function phoneLine(v,short){return phx(phoneLine0(v,short))}
+function phoneLine0(v,short){if(!phoneLive(v))return '';const w=phoneTo(v);if(!w)return '';const n='',s=phoneSecs(v);
   if(v.t>=PHONE_DUE)return fmt('phoneLate',{a:w.a,n});
   if(w.min>PHONE_DUE-v.t)return fmt('phoneHurry',{a:w.a,n,s});
   return fmt(short||innerWidth<400?'phoneShort':'phoneRow',{a:w.a,n,s})}
 // the phone as the second way on the cue line, so everyone who follows the line meets the choice
-function phoneFork(v){if(!phoneLive(v))return '';const w=phoneTo(v);if(!w||!w.steps)return '';const n=w.steps===1?t('tile1'):fmt('tiles',{n:w.steps});
+function phoneFork(v){if(!phoneLive(v))return '';const w=phoneTo(v);if(!w||!w.steps)return '';const n='';
   const k=v.t>=PHONE_DUE?'cueOrPhoneLate':w.min>PHONE_DUE-v.t?'cueOrPhoneHurry':'cueOrPhone';
-  return '<br><small class="nz-alt nz-phone-alt">'+esc(fmt(k,{a:w.a,n,s:phoneSecs(v)}))+'</small>'}
+  return '<br><small class="nz-alt nz-phone-alt">'+esc(phx(fmt(k,{a:w.a,n,s:phoneSecs(v)})))+'</small>'}
 function phoneBuzz(){try{const A=G.MorrowwishAudio;if(A&&A.note){A.note(196);setTimeout(()=>{try{A.note(196)}catch(_){}},160)}}catch(_){}}
 function phoneBeat(){if(!S||!P||S.ended||modal)return;const v=vw();if(!v.pos)return;
   if(!P.phone){if(P.dayIndex!==0||v.t<300)return;P.phone={day:null,gone:false,at:P.dayIndex,v:2};const w=phoneTo(v);
-    toast(fmt('phoneBuzz',{a:w?w.a:'',n:w?(w.steps===1?t('tile1'):fmt('tiles',{n:w.steps})):''}),'hint',true);phoneBuzz();persist();return}
+    toast(phx(fmt('phoneBuzz',{a:w?w.a:'',n:''})),'hint',true);phoneBuzz();persist();return}
   const ph=P.phone;if(ph.gone)return;const pl=map.places.pier;
   if(pl&&v.pos.x===pl.x&&v.pos.y===pl.y){const pts=P.dayIndex===0&&v.t<PHONE_DUE?PHONE_EARLY:PHONE_LATE;S.points=(+S.points||0)+pts;ph.gone=true;ph.day=P.dayIndex;
     toast(fmt('phoneGone',{p:pts}),'grant',true);tone([523.25,659.25,783.99,1046.5],180,true);persist();return}
@@ -883,7 +925,8 @@ function phoneBeat(){if(!S||!P||S.ended||modal)return;const v=vw();if(!v.pos)ret
   if(ph.v!==2){ph.v=2;if(v.t>=PHONE_DUE&&ph.nine==null){ph.nine=true;persist();return}}
   if(v.t>=PHONE_DUE&&!ph.nine){ph.nine=true;S.phoneK=Math.floor(v.t/120);toast(t('phone9'),'hint',true);phoneBuzz();persist();return}
   const k=Math.floor(v.t/120);if(v.t>=PHONE_DUE&&S.phoneK!==k&&(S.phoneN||0)<3){if(S.phoneK!=null){S.phoneN=(S.phoneN||0)+1;toast(t('phoneAgain'),'hint',true);phoneBuzz()}S.phoneK=k}}
-function duskBeat(now){const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
+function duskBeat(now){if(S&&S.dayIndex===0)return; // day 1: the lanterns wait, no race
+  const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
   // warn by distance only: as soon as the walk home (plus DUSK_MARGIN) would use up the time before the lanterns go out
   if(!S.duskWarned&&away&&pos&&v.t<out&&v.t>=ss-240){const hw=homeWalk(v);
     if(duskDue(v.t,ss,out,hw.min)){S.duskWarned=true;const d=hw.steps,rc=homeRace(v.t,out,hw.min,msPerMin());
@@ -894,7 +937,7 @@ function loop(now){
   raf=0;
   const dt=lastFrame?Math.min(250,Math.max(0,now-lastFrame)):16;lastFrame=now;
   if(view==='game'&&S&&!modal&&!document.hidden&&!S.ended){
-    let evs=[];try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}
+    let evs=[];if(!tutFrozen())try{evs=arr(ST.tick(S,P,dt))}catch(e){console.error(e)}
     for(const e of evs)onEvent(e);
     if(view==='game'&&el.walker&&document.body.contains(el.walker)){
       frameView(dt);updateHUD();duskBeat(now);phoneBeat();eveBeat();idleNudge(now);if(toastLive)placeToasts();
@@ -925,7 +968,7 @@ function bumpLine(e){
   const tl=tileAt(e.x,e.y);if(tl&&!openZoneSet().has(tl.zone))return tr(e.reason)||t('noWay'); // a closed district says when it opens
   const bx=e.x-pos.x,by=e.y-pos.y,open=(x,y)=>{try{return ST.stepMinutes(S,P,x,y)<Infinity}catch(_){return false}};
   let a='';const c=topCue();
-  if(c&&c.dir&&c.reachable!==false){const d=DV8[c.dir];if(d&&!(d[0]===bx&&d[1]===by)&&(d[0]===0||d[1]===0)&&open(pos.x+d[0],pos.y+d[1]))a=ARROW[c.dir]}
+  if(c&&c.stepDir&&c.reachable!==false){const d=DV8[c.stepDir];if(d&&!(d[0]===bx&&d[1]===by)&&(d[0]===0||d[1]===0)&&open(pos.x+d[0],pos.y+d[1]))a=ARROW[c.stepDir]}
   if(!a)for(const [dx,dy,k] of (bx?[[0,-1,'N'],[0,1,'S'],[-bx,0,bx>0?'W':'E']]:[[-1,0,'W'],[1,0,'E'],[0,-by,by>0?'N':'S']]))if(open(pos.x+dx,pos.y+dy)){a=ARROW[k];break}
   const w=tl?t('ter_'+tl.t):'';
   return !tl?(a?fmt('bumpEdge',{a}):t('noWay')):a?fmt('bumpRound',{w,a}):fmt('bumpNo',{w});
@@ -946,7 +989,7 @@ function onEvent(e){
     case 'focus':{const r=SENSE_NOTE[e.sense||senseOf(e.id)]||523.25;tone([r*0.75,r],160);break}
     case 'savourStart':{const r=SENSE_NOTE[senseOf(e.id)]||523.25;tone([r,r*1.25],120,true);ringQ=0}if(!U.hints[2])showHint(2);break;
     case 'savourLost':toast(fmt('tLost',{m:MOM[e.id]&&P.moments[e.id]!=null?mName(e.id):t('aMoment')}),'warn');break;
-    case 'savoured':{lastCaught={id:e.id,at:performance.now(),t:S.t};
+    case 'savoured':{lastCaught={id:e.id,at:performance.now(),t:S.t};tutSavoured();
       if(!U.hints.comboIntro&&!e.comboBreak&&!comboT)comboT=setTimeout(()=>{comboT=0;if(modal||pendingModal||U.hints.comboIntro)return;U.hints.comboIntro=1;persist();toast(t('tComboIntro'),'hint')},2400);sfx('combo');if(gazeKey||gazeBtn){gazeLock=true;applyGaze()}
       if(e.comboBreak&&!U.hints['combo_'+e.comboBreak]){U.hints['combo_'+e.comboBreak]=1;persist();const k=e.comboBreak==='sense'?'tComboTip':'tComboGap';setTimeout(()=>toast(t(k)),2400)}
       toast(fmt('tSavoured',{m:mName(e.id),p:e.points!=null?e.points:''})+(e.combo>1?' · '+fmt('tCombo',{n:e.combo}):'')+(e.first?' · '+t('tNew'):''),'catch');
