@@ -164,7 +164,6 @@ async function inspect(url, game, depth = 0) {
 
 // Fetch one page and check every resource it references; false when the page itself failed.
 async function crawlPage(game, pageUrl, label) {
-  checked.add(pageUrl.href);
   let page;
   try {
     page = await fetchAsset(pageUrl, { headers: { Cookie: cookie } }, game + " " + label);
@@ -187,8 +186,16 @@ async function crawlPage(game, pageUrl, label) {
 
 for (const game of games) {
   const pageUrl = new URL("/vip/content/" + game + "/", origin);
+  // Each extra page must stay on this origin under this game's path (the cookie goes with it). It is marked
+  // checked first, so the game page's own link to it is not fetched a second time.
+  const extras = [];
+  for (const extra of extraPages[game] || []) {
+    const url = new URL(extra, pageUrl);
+    if (url.origin !== origin || !url.pathname.startsWith(pageUrl.pathname)) failures.push(game + " extra page outside the game: " + extra);
+    else { extras.push([extra, url]); checked.add(url.href); }
+  }
   if (!await crawlPage(game, pageUrl, "page")) continue;
-  for (const extra of extraPages[game] || []) await crawlPage(game, new URL(extra, pageUrl), extra + " page");
+  for (const [extra, url] of extras) await crawlPage(game, url, extra + " page");
 }
 return {checked, failures};
 }
