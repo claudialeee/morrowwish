@@ -6,7 +6,7 @@ const LIVES=()=>window.ELSEWHERE_LIVES||{};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
- notes:["线索","Clues"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（不占次数）","(free)"],clock:["计时开始！","The clock is running!"],wait:["看到选项时才开始计时","The clock starts when you reach the choices"],
+ notes:["线索","Clues"],coachClue:["线索都收在这里","Your clues live here"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（不占次数）","(free)"],clock:["计时开始！","The clock is running!"],wait:["看到选项时才开始计时","The clock starts when you reach the choices"],
  leave:["离开","Leave"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
@@ -31,7 +31,7 @@ function addClue(c,out){if(!c||s.clues.includes(c))return;s.clues.push(c);out?.p
 function enter(id){
  const sc=life.scenes[id];if(!sc)throw Error("No scene "+id);
  const act=sc.act||s.act;if(act>s.act){for(let a=s.act;a<act;a++)track("chapter_completed",{world:life.id,chapter:a});s.act=act}
- s.at=id;s.res=null;s.go=null;s.looked=[];clock=null;
+ s.at=id;s.res=null;s.go=null;s.looked=[];s.beat=0;clock=null;
  s.viewed=s.viewed||[];if(!s.viewed.includes(s.act)){s.viewed.push(s.act);track("chapter_view",{world:life.id,chapter:s.act})}
  if(id==="caught")s.exposed=true;
  if(sc.clue){const out=[];addClue(sc.clue,out);s.res=null;s.entryClues=out}else s.entryClues=[];
@@ -63,7 +63,15 @@ function next(){
  const go=s.go||val(sc.next,s);if(go)enter(go);
 }
 function visit(place){const sc=scene();if(sc.kind!=="hub"||!val(sc.spots,s).includes(place)||s.visited.includes(place)||s.visited.length>=sc.max)return;fx("tap");enter(place)}
-function jump(){s.jumped=true;fx("select");persist()}
+function jump(){if(s.at===life.start)s.jumped=true;else s.f["tap_"+s.at]=true;fx("select");persist()}
+const tapped=()=>s.at===life.start?s.jumped:!!s.f["tap_"+s.at];
+// Tutorial pacing (scenes with beats:true): one line on screen at a time, a tap for the next; results join the same queue.
+function allLines(sc){let a=(val(sc.lines,s)||[]).concat(s.entryClues||[]);
+ if(sc.kind==="jump"){if(tapped())a=a.concat(sc.jumpedLines?val(sc.jumpedLines,s):[[null,sc.jumped]])}
+ else if(sc.kind==="search")a=a.concat(...s.looked.map(i=>s["out_"+i]||[]));
+ else if(s.res)a=a.concat(s.res);
+ return a}
+let ring="";
 
 // ---------- view ----------
 function lineHtml([who,text]){
@@ -79,7 +87,7 @@ function sceneHtml(){
  const sc=scene(),place=val(sc.place,s);
  let body=(val(sc.lines,s)||[]).concat(s.entryClues||[]).map(lineHtml).join(""),act="";
  if(sc.kind==="jump"){
-  if(s.jumped){body+=lineHtml([null,sc.jumped]);act=btn("next",U("next"),"big-btn")}
+  if(tapped()){body+=(sc.jumpedLines?val(sc.jumpedLines,s):[[null,sc.jumped]]).map(lineHtml).join("");act=btn("next",U("next"),"big-btn")}
   else act=btn("jump",T(sc.jump),"big-btn")+(sc.skip&&sc.skip.if(s)?btn("skip",U("skip"),"lf-quiet"):"");
  }else if(sc.kind==="hub"){
   const left=val(sc.spots,s).filter(p=>!s.visited.includes(p));
@@ -90,12 +98,23 @@ function sceneHtml(){
   act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?(lang()==="zh"?"":" ")+U("free"):""),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
-  act=(val(sc.timer,s)&&f?'<div class="lf-strip'+darkCls(place)+'" aria-hidden="true" style="background-image:url(/elsewhere/life/'+f+'.svg)"></div>':'')+(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("");
+  act=(val(sc.timer,s)&&f?'<div class="lf-strip'+darkCls(place)+'" aria-hidden="true" style="background-image:url(/elsewhere/life/'+f+'.svg)"></div>':'')+(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice"+(c.use?" is-use":""),i)).join("");
  }else{
   if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
   act=btn("next",U("next"),"big-btn");
  }
- return '<div class="lf">'+top(sc)+artHtml(place,sc.kind==="jump")+'<div class="lf-body" aria-live="polite">'+body+'</div><div class="lf-actions">'+act+'</div>'+notesHtml()+'</div>'}
+ ring="";let coach="";
+ if(sc.beats){const all=allLines(sc),b=Math.min(s.beat||0,all.length-1),cur=all[b]||[null,""];
+  body=lineHtml(cur);
+  const first=!s.runs,done=sc.kind==="jump"?tapped():sc.kind==="search"?s.looked.length>0:!!s.res;
+  if(b<all.length-1)act=btn("beat",U("next"),"big-btn");
+  if(first&&cur[0]==="clue"&&s.clues.length===1){coach=U("coachClue");ring=".lf-notes summary"}
+  else if(b<all.length-1){if(first&&b===0&&sc.coachBeat){coach=T(sc.coachBeat);ring='[data-lf="beat"]'}}
+  else if(first&&!done&&sc.coach){coach=T(val(sc.coach,s));ring=sc.ring||".lf-actions"}}
+ const solo=!/lf-choice/.test(act);
+ return '<div class="lf'+(sc.beats?' is-beats':'')+'">'+top(sc)+artHtml(place,sc.kind==="jump")+'<div class="lf-body" aria-live="polite">'+body+'</div>'+
+  (coach?'<p class="lf-coach" aria-live="polite">'+esc(coach)+'</p>':'')+
+  (solo?'<div class="lf-bar">'+notesHtml()+'<div class="lf-actions">'+act+'</div></div>':'<div class="lf-actions">'+act+'</div>'+notesHtml())+'</div>'}
 const btn=(k,label,cls,v="")=>'<button type="button" class="'+cls+'" data-lf="'+k+'" data-v="'+esc(v)+'">'+esc(label)+'</button>';
 function endHtml(){
  const e=life.endings.find(x=>x.id===s.ending),total=life.endings.length;
@@ -125,8 +144,9 @@ function render(){
  root.innerHTML=view==="title"?titleHtml():scene().kind==="end"?endHtml():sceneHtml();
  if(notesOpen)root.querySelector(".lf-notes:not(.lf-truth)")?.setAttribute("open","");
  // Only what is new since the last paint fades in: a new scene fades whole; a choice result or a look fades on its own.
- const body=root.querySelector(".lf-body"),kids=body?[...body.children]:[],pkey=view+"|"+(s?.at||"")+"|"+(s?.runs??"")+"|"+(s?.picks?.length??"");
- const same=painted.key.split("|").slice(0,3).join("|")===pkey.split("|").slice(0,3).join("|");
+ const body=root.querySelector(".lf-body"),kids=body?[...body.children]:[],pkey=view+"|"+(s?.at||"")+"|"+(s?.runs??"")+"|"+(s?.beat||0)+"|"+(s?.picks?.length??"");
+ const same=painted.key.split("|").slice(0,4).join("|")===pkey.split("|").slice(0,4).join("|");
+ if(ring&&view==="play")root.querySelector(ring)?.classList.add("is-ring");
  newEls=kids.slice(same?Math.min(painted.n,kids.length):0);painted={key:pkey,n:kids.length};
  newEls.forEach(el=>el.classList.add("is-pre"));if(newEls.length)requestAnimationFrame(()=>requestAnimationFrame(()=>newEls.forEach(el=>el.classList.remove("is-pre"))));
  const settled=Date.now()+(newEls.length?FADE+80:0);
@@ -146,7 +166,7 @@ function render(){
   const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();
   if(clock&&clock.at===at)go();else if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
  }
- if(sc&&sc.kind==="jump"&&s.jumped){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
+ if(sc&&sc.kind==="jump"&&tapped()){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
 }
 // After a tap, bring the new lines and the choices on screen, with the choices at the bottom of the screen
 // (so no half-screen of credits): never past the first new line, never above the scene's top.
@@ -167,9 +187,12 @@ function onClick(e){
  if(k==="skip"){skip();render();settle();return}
  if(k==="again"){s=fresh();view="play";track("life_restarted",{world:life.id});enter(s.at);render();(root.closest?.("section")||root).scrollIntoView?.({block:"start",behavior:"instant"});return}
  if(view!=="play")return;
- if(k==="jump"){jump();render();settle();return}
- if(k==="pick"){pick(+v);render();settle();return}
- if(k==="look"){look(+v);render();settle();return}
+ if(k==="beat"){s.beat=(s.beat||0)+1;fx("tap");persist();render();settle();return}
+ // In a tutorial scene, the first line an action adds is the next one on screen.
+ const sc0=scene(),n0=sc0.beats?allLines(sc0).length:0,queue=()=>{if(sc0.beats&&scene()===sc0)s.beat=Math.min(n0,allLines(sc0).length-1)};
+ if(k==="jump"){jump();queue();render();settle();return}
+ if(k==="pick"){pick(+v);queue();render();settle();return}
+ if(k==="look"){look(+v);queue();render();settle();return}
  if(k==="visit"){visit(v);render();settle();return}
  if(k==="next"){next();render();settle();return}
 }

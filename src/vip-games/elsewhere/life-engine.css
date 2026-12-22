@@ -11,9 +11,9 @@
 .lf-you.is-up{transform:translateY(-150%)}
 .lf-body{margin-top:12px;transition:opacity .3s,transform .3s}
 .lf-res{margin-top:10px;padding-top:4px;border-top:1px dashed var(--line);transition:opacity .3s,transform .3s}
-.is-pre{opacity:0;transform:translateY(6px)}
+.is-pre{opacity:.6;transform:translateY(4px)}
 .lf-body>*{transition:opacity .3s,transform .3s}
-.lf-cue{margin:0 0 4px;color:var(--muted);font-size:13px;font-weight:700;line-height:1.3;transition:color .2s}
+.lf-cue{margin:0 0 4px;color:var(--muted);font-size:14px;font-weight:700;line-height:1.3;transition:color .2s}
 .lf-cue.is-on{color:var(--rose)}
 @media (max-width:600px){#life .lf:not(.lf-end){min-height:calc(100vh - 16px)}}
 .lf-body h1,.lf-body h2{margin:.25em 0 .3em;line-height:1.25;color:var(--ink)}
@@ -43,8 +43,8 @@
 .lf-gallery ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:8px 0;padding:0;list-style:none}
 .lf-gallery li{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
 .lf-gallery li b{display:block;color:var(--ink)}
-.lf-gallery li span{color:#c9973b;font-size:13px}
-.lf-gallery li small{display:block;margin-top:2px;color:var(--muted);font-size:13px;line-height:1.4}
+.lf-gallery li span{color:#c9973b;font-size:14px}
+.lf-gallery li small{display:block;margin-top:2px;color:var(--muted);font-size:14px;line-height:1.4}
 .lf-gallery li.is-locked{border-style:dashed}
 .lf-gallery li.is-locked b{color:var(--muted)}
 .lf-gallery li.is-now{border:2px solid #7b79c8}
@@ -54,3 +54,16 @@
 .lf-art.is-dark{background:#05070f}.lf-art.is-dark img{opacity:.2}.lf-strip.is-dark{position:relative;background-color:#05070f}.lf-strip.is-dark::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:#05070f;opacity:.8}
 @media (max-width:360px){.lf-strip{display:block;height:44px;border-radius:8px;background-size:cover;background-position:center;margin:0 0 8px}}
 .lf-line.is-tease{color:#7a6a92;font-style:italic}
+/* Tutorial pacing and the phone bar. One line card at a time; the coach names the one ringed target. */
+.lf.is-beats .lf-body{min-height:5.2em}
+.lf.is-beats .lf-line{font-size:19px;line-height:1.55}
+.lf-coach{margin:14px 0 0;color:var(--rose);font-size:15px;font-weight:800;line-height:1.3}
+.is-ring{outline:3px solid var(--rose);outline-offset:3px;border-radius:12px}
+.lf-choice.is-use{border-color:#9c99d8;background:#efeefb;color:#2f3a6e;font-weight:700}
+.lf-bar{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:end;margin-top:16px}
+.lf-bar .lf-actions{margin-top:0}
+.lf-bar .lf-notes{margin-top:0}
+.lf-bar .lf-notes[open]{grid-column:1/-1;max-height:45vh;overflow:auto}
+.lf .big-btn{transition:transform .1s,background-color .15s}
+.lf .big-btn:active{transform:scale(.97)}
+@media (max-width:600px){.lf-bar{position:sticky;bottom:0;z-index:2;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:var(--bg)}.lf-bar .big-btn{min-height:52px}}
