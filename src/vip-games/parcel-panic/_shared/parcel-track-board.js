@@ -393,9 +393,9 @@ function createMode(api){
     api.burst(x,y,COL[p.colour]||COL[0],15);sfx(st>0&&st%4===0?"perfect":"sort");api.vibrate?.(8);
     if(p.kind==="mystery")mysteryOk++;window.mwMiniDelivered=s.delivered|0;
     api.event("parcel_sorted",{input:"click",color:p.colour,delivered:s.delivered,kind:TK(p.kind),shift:Math.min(sel(),4)+1});break;}
-   case"wrong":{const [x,y]=at(g,e.truck);say(e.forgiven?t().forgiven:e.lost?t().lost:!gDone.wrong&&sel()<=2?t().gWrong(map.noFail?0:s.maxReturns||5):t().wrong,BAD,2.4);if(!e.forgiven&&!e.lost)gDone.wrong=1;api.burst(x,y,"#f67f97",13);api.shake(8);api.vibrate?.(26);sfx("wrong");
+   case"wrong":{const [x,y]=at(g,e.truck),first=!e.forgiven&&!e.lost&&!gDone.wrong&&sel()<=2;say(e.forgiven?t().forgiven:e.lost?t().lost:first?t().gWrong(map.noFail?0:s.maxReturns||5):t().wrong,BAD,first?3.2:2.4);if(!e.forgiven&&!e.lost)gDone.wrong=1;api.burst(x,y,"#f67f97",13);api.shake(8);api.vibrate?.(26);sfx("wrong");
     // A return that breaks a streak of 3 or more says so, with a low tone; a box that was called early says that too.
-    if((e.streakLost|0)>=3||p.called){say([p.called?t().calledSoon:"",(e.streakLost|0)>=3?t().streakLost(e.streakLost|0):""].filter(Boolean).join(" · "),BAD,2.2);sfx("drop");}
+    if(!first&&((e.streakLost|0)>=3||p.called)){say([p.called?t().calledSoon:"",(e.streakLost|0)>=3?t().streakLost(e.streakLost|0):""].filter(Boolean).join(" · "),BAD,2.2);sfx("drop");}
     api.event("parcel_missed",{cause:"wrong_lane",color:p.colour,kind:TK(p.kind)});break;}
    case"late":{const q=sim.pos(p),[x,y]=q?g.toPx(q.x,q.y):[g.w/2,g.h/2];say(t().lateP,BAD);sfx("drop");
     api.event("parcel_missed",{cause:"timeout",color:p.colour,kind:"express"});break;}
