@@ -477,7 +477,7 @@ const T={
  line:["听它唱，然后按节拍敲回去","Listen, then ring it back on the beat"],
  listen:["听……","Listen…"],turn:["到你了！","Your turn!"],ready:["准备……","Get ready…"],
  cat:["你的猫","Your cat"],next:["下一句……","Next…"],coachWide:["现在有四个铃了","Now there are four bells"],coachThree:["多了一个铃","One more bell now"],left:["还剩约 {k} 句","about {k} to go"],practice:["练习","Practice"],wait:["点亮着的铃","Tap the glowing bell"],notThis:["点亮着的那个","The glowing one"],tap:["点","Tap"],phrase:["第 {n} 句","Phrase {n}"],
- perfect:["完美","Perfect"],good:["不错","Good"],miss:["失误","Miss"],forgiven:["风音护住","Gale forgives"],spared:["护住了","Spared"],shielded:["挡下了","Blocked"],
+ perfect:["准！","On beat!"],good:["不错","Good"],goodEarly:["早了","Early"],goodLate:["晚了","Late"],miss:["失误","Miss"],/* starbell-9d REFERENCES 1.1: every tap graded with a word */forgiven:["风音护住","Gale forgives"],spared:["护住了","Spared"],shielded:["挡下了","Blocked"],
  chord:["和弦！","Chord!"],fake:["假","Fake"],crack:["裂","Cracked"],speed:["加速","Faster"],
  fakeHit:["假音！它回血了","Fake! It healed"],crackHit:["裂音！好疼","Cracked! Ouch"],skipped:["躲开","Dodged"],
  hintFake:["低沉的假音别跟着敲","Don't follow the low fake note"],hintCrack:["裂音别敲，跳过它","Skip the cracked note"],
@@ -520,6 +520,8 @@ function ring(rail,{fake=false,cracked=false,volume=.8}={}){
  const r=RAILS[rail];if(!r||!audio)return;
  audio.chime(r.note,{rate:r.rate*(fake?.75:1),cracked,volume:fake?volume*.7:volume});
 }
+/* starbell-9d (REFERENCES section 1, move 1): each judged tap gets its word and its own sound at once. Display and sfx only. */
+export function gradeCue(result,offMs){if(result==="perfect")return{word:"perfect",sfx:"bright"};if(result==="good")return{word:offMs>0?"goodLate":"goodEarly",sfx:"plain"};if(result==="miss")return{word:"miss",sfx:"crack"};return{word:result,sfx:"plain"};}
 function tickSound(){audio?.chime?.("e5",{rate:2,volume:.07});}
 function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
@@ -687,7 +689,7 @@ export function startDuel(opts={}){
      tickSound();break;}
     case"judge":{
      if(e.practice)rails.forEach(r=>r.d.classList.remove("want"));
-     const good=e.result!=="miss";word(e.rail,tr(e.fooled?T.fooled:e.by&&e.result==="forgiven"?T.spared:T[e.result]),e.result);dotResult(e.i,good);
+     const good=e.result!=="miss";word(e.rail,tr(e.fooled?T.fooled:e.by&&e.result==="forgiven"?T.spared:T[e.cue||e.result]),e.result);dotResult(e.i,good);
      if(e.result==="miss")hit(catBar);else if(e.result!=="forgiven")hit(foeBar);
      break;}
     case"practiceWrong":word(e.rail,tr(T.notThis),"skip");if(rails[e.want])pulse(rails[e.want].d);break;
@@ -724,11 +726,12 @@ export function startDuel(opts={}){
   if(!unlocked){unlocked=true;audio?.unlockEcho?.();loadAudio().then(a=>a.unlockEcho?.());}
   const now=performance.now(),t=Number.isFinite(stamp)&&stamp>0&&Math.abs(stamp-now)<500?stamp:now;
   if(s.over)return;
-  const evs=press(s,rail,t);
+  const p0=s.phrase,evs=press(s,rail,t);
   if(pinEl&&evs.some(e=>e.type!=="tap")){const rep=opts.pin.reply;
    if(Array.isArray(rep)){const l=pinEl.querySelector(".sbd-pin-line");if(l)l.textContent=tr(rep);pinEl.classList.add("replied");}else pinEl.remove();pinEl=null;}
   const trick=evs.find(e=>e.type==="crackHit");
-  ring(rail,{cracked:!!trick});
+  const jd=evs.find(e=>e.type==="judge");const cue=jd?gradeCue(jd.result,p0?t-beatTime(p0,jd.i):0):null;if(jd)jd.cue=cue.word;
+  ring(rail,{cracked:!!trick||cue?.sfx==="crack",volume:cue?.sfx==="crack"?.5:.8});if(cue?.sfx==="bright")audio?.chime?.("e5",{rate:2,volume:.22,delay:.05});if(cue?.sfx==="crack")audio?.chime?.("g4",{rate:.6,volume:.3,delay:.03});
   pulse(rails[rail].d);
   handle(evs.filter(e=>e.type!=="tap"));
  }
