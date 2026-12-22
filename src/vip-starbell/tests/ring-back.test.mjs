@@ -8,6 +8,12 @@ function check(name,fn){try{fn();passed++;}catch(e){failed.push(name+': '+e.mess
 const many=(tier,from=0,count=400)=>{const out=[];for(let seed=1;seed<=count;seed++){const rng=R.makeRng(seed);for(let i=0;i<from;i++)R.generatePhrase(tier,rng,i);out.push(R.generatePhrase(tier,rng,from));}return out;};
 const kinds=p=>p.map(x=>x.kind);
 
+check('easy (the opening): a wider timing window and a slower beat; off by default.',()=>{
+ const plain=R.createDuel({tier:0,seed:3}),easy=R.createDuel({tier:0,seed:3,easy:true});
+ assert.equal(plain.easy,false);assert.equal(easy.easy,true);
+ assert.ok(Math.abs(R.beatMs(easy,0)/R.beatMs(plain,0)-R.EASY.beat)<1e-9);
+ assert.ok(R.EASY.window>1&&R.EASY.beat>1);
+});
 check('API surface matches the integration contract.',()=>{
  for(const k of['startDuel','isDuelOpen','generatePhrase','judge','bellsFor'])assert.equal(typeof R[k],'function',k);
  assert.equal(R.isDuelOpen(),false);

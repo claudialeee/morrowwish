@@ -161,7 +161,9 @@ export function duelEdge(edges){
 // The edge that pays for an effect (its id goes on the {type:"edge"} event, so the view can name the ally).
 const NEUTRAL=Object.freeze({window:1,pace:1,chordMul:1});
 const edgeFor=(s,key)=>s.edges.find(e=>Number.isFinite(Number(e.fx[key]))&&Number(e.fx[key])!==(NEUTRAL[key]??0))?.id||null;
-const winScale=s=>(s.rule?.window||1)*(s.edge?.window||1);
+// easy (the opening only): a first-time player gets a wider timing window and a slower beat.
+export const EASY=Object.freeze({window:1.6,beat:1.25});
+const winScale=s=>(s.rule?.window||1)*(s.edge?.window||1)*(s.easy?EASY.window:1);
 
 // Guardian rules (opts.twist, one per guardian, duel-integration GUARDIAN_TWISTS), each taken from its region's story,
 // so every region's fight asks the player to think about something different. Same 4 rails; tiers 1-3 only.
@@ -266,13 +268,13 @@ export const GOAL_TEXT=Object.freeze({
 // Guardian rules: {type:"swap",pos:[a,b],layout} {type:"reflect",i,rail}. Duet: {type:"duet",i,rail,dmg}.
 // Echo note: {type:"echoBeat"} {type:"echo",ok,rail,hurt?}. Demo phrase (phrase event demo:true): {type:"demo"|"demoSkip",i,rail}.
 // opts.toneCap lifts the 3-tone cap (finale only); opts.once makes every tone fire at most once in the duel.
-export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null,twist=null,light=false,demo=false,goal=null}={}){
+export function createDuel({tier=1,loadout=[],seed=1,foeHp,now=0,lead=1600,toneCap=3,once=false,mercy=0,rule=null,edges=null,twist=null,light=false,demo=false,goal=null,easy=false}={}){
  tier=Math.max(0,Math.min(3,tier|0));const rl=duelRule(rule);if(rl.noMercy)mercy=0;
  const edgeL=edgeList(edges),edge=duelEdge(edgeL),catMax=CAT_HP+edge.catHp;
  const foeMax=Number(foeHp)>0?Number(foeHp):FOE_HP[tier];
  const cap=toneCap==null||!Number.isFinite(Number(toneCap))?3:Math.max(0,Math.min(TONE_IDS.length,Number(toneCap)|0));
  const s={tier,rule:rl,mercy:Math.max(0,mercy|0),loadout:new Set([...new Set((loadout||[]).filter(t=>TONE_IDS.includes(t)))].slice(0,cap)),once:!!once,spent:new Set(),rng:makeRng(seed),
-  twist:twistId(twist),light:!!light&&!!twistId(twist),demo:!!demo&&!!twistId(twist)&&!light&&tier>=1,goal:goal&&Number(goal.need)>0?{need:Number(goal.need)|0,have:Number(goal.have)|0}:null,prevNotes:null,layout:[0,1,2,3],streak:0,lanternBreak:-1,
+  twist:twistId(twist),light:!!light&&!!twistId(twist),demo:!!demo&&!!twistId(twist)&&!light&&tier>=1,goal:goal&&Number(goal.need)>0?{need:Number(goal.need)|0,have:Number(goal.have)|0}:null,easy:!!easy,prevNotes:null,layout:[0,1,2,3],streak:0,lanternBreak:-1,
   edges:edgeL,edge,forgiveLeft:edge.forgive,shieldLeft:edge.crackShield,marked:false,
   foeMax,foeHp:foeMax,catMax,catHp:catMax,index:-1,phrase:null,nextT0:now+lead,
   speedNext:false,rootNext:false,chords:0,over:false,win:null,startT:now,lastT:now,chordAt:[],
@@ -292,7 +294,7 @@ export function beatMs(s,index){
  if(s.rootNext)mul*=ROOT_SLOW;
  mul*=s.rule?.pace||1;
  mul*=s.edge?.pace||1;
- return 60000/(BPM[s.tier]*mul);
+ return 60000/(BPM[s.tier]*mul)*(s.easy?EASY.beat:1);
 }
 // A guardian's first verse (opts.demo) opens with one slow demo phrase: the foe sings its twist, then the bell answers
 // itself so the player sees and hears the rule once before they must answer. It deals and costs nothing.
@@ -472,6 +474,11 @@ const T={
  hintDuet:["暮铃先替你答每句的开头，你接着敲","Luna answers each phrase's opening; you ring the rest"],
  echoDot:["回","Echo"],echoOk:["回声！和弦 ×2","Echo! Chord x2"],echoBad:["回声敲错了","Wrong echo"],luna:["暮铃","Luna"],gapDot:["?","?"],
  echoChord:["和弦！回声 ×2","Chord! Echo x2"],
+ coachListen:["先听：铃会一个接一个亮起来、响起来","First, listen: the bells light up and ring, one by one"],
+ coachTurn:["到你了：哪个铃在闪，就点哪个","Your turn: tap each bell when it flashes"],
+ coachHit:["对，就是这样！跟着节拍继续点","That's it! Keep tapping with the beat"],
+ coachMiss:["没关系，不用抢：等铃闪的那一下再点","It's fine, no rush: tap when the bell flashes"],
+ coachChord:["一整句都敲对，就是和弦，伤害更高","Ring a whole phrase right for a chord: extra damage"],
  demo:["示范","Demo"],demoLine:["示范：先听它怎么出招，再看铃怎么答——这句不用敲","Demo: hear its trick, then watch the bell answer. No need to ring this one"],demoWatch:["看铃怎么答……","Watch the answer…"],
  win:["胜利","Victory"],lose:["再来一次","Try again"],cont:["继续","Continue"],retry:["再试","Retry"],gentle:["再试时铃声会放轻：失误伤害 {a} → {b}","Next try is gentler: a miss hurts {a} → {b}"],paused:["暂停中","Paused"],
  stats:["完美 {p} · 不错 {g} · 失误 {m} · 和弦 {c}","Perfect {p} · Good {g} · Miss {m} · Chords {c}"],
@@ -498,7 +505,7 @@ function injectCss(){
  if(cssDone||typeof document==="undefined")return;cssDone=true;
  if(document.querySelector("link[data-sb-duel-css]"))return;
  const l=document.createElement("link");l.rel="stylesheet";l.dataset.sbDuelCss="1";
- l.href=new URL("../../css/ring-back.css?v=vip-duel-16",import.meta.url).href;document.head.appendChild(l);
+ l.href=new URL("../../css/ring-back.css?v=vip-duel-17",import.meta.url).href;document.head.appendChild(l);
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
@@ -660,8 +667,17 @@ export function startDuel(opts={}){
      else later(()=>showEnd(),650);break;
    }
   }
+  if(opts.coach)coach(evs);
   toneCue(evs);
   bars();
+ }
+ // opts.coach (the first duel): one plain line, the first time each action is needed.
+ let coached=new Set();
+ function coach(evs){
+  for(const e of evs){
+   const k=e.type==="phrase"?"Listen":e.type==="countin"?"Turn":e.type==="chord"?"Chord":e.type==="judge"?(e.result==="miss"?"Miss":e.result==="forgiven"?"":"Hit"):"";
+   if(!k||coached.has(k)||s?.over)continue;coached.add(k);line.textContent=tr(T["coach"+k]);line.classList.add("hint","coach");
+  }
  }
  function input(rail,stamp){
   if(ended||!s||paused||setupOpen)return;
@@ -726,7 +742,7 @@ export function startDuel(opts={}){
   // Same for a guardian's twist: it is said once before the first phrase.
   const tricks=tier>=1&&foeTricks(planTier,twist,opts.rule).length?[trickLine(planTier,twist,opts.rule,zh())]:[];
   const say=(twistT||edges.length||tricks.length)&&!edgeCard?[...(twistT?[tr(twistT.text)]:[]),...tricks,...(opts.goalCard?[tr(GOAL_TEXT.card)]:[]),...edgeLines(edges,zh())].join(" · "):"";
-  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,demo:!!opts.demo&&!demoDone,goal:opts.goal||null,...(say?{lead:3600}:{})});
+  s=createDuel({tier,loadout,seed,foeHp:foe.hp,now:performance.now(),toneCap:opts.toneCap,once:!!opts.once,mercy,rule,edges,twist,light,demo:!!opts.demo&&!demoDone,goal:opts.goal||null,easy:!!opts.easy,...(say?{lead:3600}:{})});
   demoDone=true; // a Retry goes straight to the fight
   seenTricks=new Set();last=0;shown="";endCard.classList.remove("show");endCard.replaceChildren();root.classList.remove("ended","two","reverse");
   dots.replaceChildren();counter.textContent="";cue.textContent="";cue.className="sbd-cue";setStatus(tr(T.ready),"");line.textContent=say||tr(T.line);line.classList.toggle("hint",!!say);
@@ -793,6 +809,19 @@ export function startDuel(opts={}){
   const picks=setup?.echo?setup.tones:setup?.picked?.();if(Array.isArray(picks))loadout=picks.slice();
   card?.remove();card=null;go();
  }
+ // opts.howto: who you are and what to do (1-2 lines), the steps with the controls shown, then Start. In the setup frame.
+ const howto=opts.howto&&typeof opts.howto==="object"&&Array.isArray(opts.howto.who)?opts.howto:null;
+ function showHowto(){
+  setupOpen=true;root.dataset.setup="1";
+  card=el("div","sbd-setup sbd-howto");card.setAttribute("role","dialog");card.setAttribute("aria-label",tr(howto.who));
+  const box=el("div","sbd-setup-box");
+  const who=el("div","sbd-howto-who",tr(howto.who));
+  const keys=el("div","sbd-howto-keys");keys.setAttribute("aria-hidden","true");
+  RAILS.forEach((r,i)=>{const k=el("div","sbd-howto-key");k.dataset.rail=String(i);k.append(el("span","sbd-howto-note",r.name),el("span","sbd-howto-pad",r.key));keys.appendChild(k);});
+  const steps=el("ol","sbd-howto-steps");(howto.steps||[]).forEach(x=>steps.appendChild(el("li","",tr(x))));
+  const start=el("button","sbd-btn sbd-start",tr(howto.start||SETUP_TEXT.start));start.type="button";start.addEventListener("click",startFromSetup);
+  box.append(who,keys,steps,start);card.appendChild(box);root.appendChild(card);start.focus?.({preventScroll:true});
+ }
  function go(){begin();raf=requestAnimationFrame(frame);}
  let pauseText="";
  const handleObj={stop(){if(!ended)cleanup();},state:null,get setupOpen(){return setupOpen;},
@@ -801,7 +830,7 @@ export function startDuel(opts={}){
   get paused(){return paused;}};
  window.addEventListener("keydown",onKey,true);window.addEventListener("keyup",onKeyUp,true);
  current={root,stop:handleObj.stop,handle:handleObj};
- if(setup&&Array.isArray(setup.tones)&&setup.tones.length)showSetup();else go();
+ if(setup&&Array.isArray(setup.tones)&&setup.tones.length)showSetup();else if(howto)showHowto();else go();
  return handleObj;
 }
 

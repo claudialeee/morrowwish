@@ -168,3 +168,16 @@
 #sb-duel .sbd-chip-goal{border-color:#e2b860;color:#ffe9b0;border-style:dashed}
 /* short phones (320x568/640): the card scrolls, and its Start stays in view as a sticky footer */
 #sb-duel .sbd-setup .sbd-start{position:sticky;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:2;box-shadow:0 0 0 6px #1c1630,0 -14px 14px 4px #1c1630}
+/* The opening how-to card (who you are, the steps, the four bells with their keys): the setup frame, the rail colours */
+#sb-duel .sbd-howto .sbd-setup-box{max-width:440px;gap:14px;box-sizing:border-box;padding:18px 16px;border:1px solid #cdbb96;border-radius:16px;background:#2c2635}
+#sb-duel .sbd-howto{padding-top:60px} /* clears the game's Menu button */
+#sb-duel .sbd-howto-who{font-size:1.15rem;font-weight:800;line-height:1.5;color:#ffd65c;overflow-wrap:anywhere}
+#sb-duel .sbd-howto-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#sb-duel .sbd-howto-key{display:flex;flex-direction:column;align-items:center;border:2px solid var(--rail);border-radius:12px;background:#2a2346;overflow:hidden}
+#sb-duel .sbd-howto-key[data-rail="0"]{--rail:#7fb8ff}#sb-duel .sbd-howto-key[data-rail="1"]{--rail:#8fe0a6}#sb-duel .sbd-howto-key[data-rail="2"]{--rail:#ffd65c}#sb-duel .sbd-howto-key[data-rail="3"]{--rail:#ff9b8a}
+#sb-duel .sbd-howto-note{font-size:.85rem;color:#b9acdf;padding:6px 0 4px}
+#sb-duel .sbd-howto-pad{align-self:stretch;text-align:center;font-size:1.3rem;font-weight:800;color:#f6efdc;background:#3a3060;border-top:3px solid var(--rail);padding:6px 0}
+#sb-duel .sbd-howto-steps{margin:0;padding:0 0 0 1.4em;display:flex;flex-direction:column;gap:8px;font-size:1rem;line-height:1.5;color:#f6efdc}
+#sb-duel .sbd-howto-steps li::marker{color:#ffd65c;font-weight:800}
+#sb-duel .sbd-howto .sbd-start{box-shadow:0 0 0 6px #2c2635,0 -14px 14px 4px #2c2635}
+#sb-duel .sbd-line.coach{color:#ffd65c;font-weight:800;font-size:1rem}
