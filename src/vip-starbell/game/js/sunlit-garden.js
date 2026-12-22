@@ -200,7 +200,10 @@
     if(!active||game?.scene!=='yard'||game.worldDialogueOpen?.()||document.querySelector('.sg-discovery-choice'))return false;
     const hit=lastNpcHits.find(n=>n.id===id);
     const talk=()=>{if(active&&state()===visitedState&&!document.querySelector('.sg-discovery-choice')&&!game.worldDialogueOpen?.()&&narrativeAdapter?.getHomeNpcs?.().some(n=>n.id===id))narrativeAdapter.interactHomeNpc(id);};
-    if(hit&&game.yardExploreEnabled?.()&&!game.yardNear?.(hit.x,hit.groundY,.12)&&!window.CatBondResonance?.view?.()?.ending)return game.yardWalkTo?.(hit.x,hit.groundY,talk)||false;
+    /* director 17686126 crit 2 #3: a tap on a resident who is already on screen opens the talk at once, so the cat does not walk off
+       and the camera stays still (the walk pushed the stranger half off a 390 screen). Off-screen residents still get the walk. */
+    const c=game._yardCamera,onScreen=!!hit&&(!c||(()=>{const sx=c.tx+hit.x*c.z,sy=c.ty+hit.groundY*c.z;return sx>24&&sx<game.W-24&&sy>60&&sy<game.H-24;})());
+    if(hit&&!onScreen&&game.yardExploreEnabled?.()&&!game.yardNear?.(hit.x,hit.groundY,.12)&&!window.CatBondResonance?.view?.()?.ending)return game.yardWalkTo?.(hit.x,hit.groundY,talk)||false;
     talk();return true;
   }
   function getTalkMarker(npc){
