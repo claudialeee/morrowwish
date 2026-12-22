@@ -315,9 +315,9 @@ function createMode(api){
    const gl=goalText();if(gl){c.font=font(20);const gw=c.measureText(gl).width+28;box(270-gw/2,128,gw,30,INK,10,COL[1]);fit(270,143,gl,20,COL[1],500);}
    // The next three boxes, numbered in the order they come out (e15c1dcc fix 2; the order repeats on every try of the day).
    nextRow(g);
-   // The hint line keeps at least 8 px clear of the truck labels (director item 4): one line, below the lowest truck.
+   // The hint line keeps at least 8 px clear of the truck labels (director item 4), below the lowest truck (wrapped, never shrunk).
    let tb=0;for(const id of trIds){const [,ty]=at(g,id);tb=Math.max(tb,ty+.49*g.cell);}hintY=Math.max(930,tb+8+12);
-   const ln=pops.find(q=>q.lane);if(ln)fit(270,hintY,ln.text,22,ln.col,500);else fit(270,hintY,status(g),20,pl.sub,500);return;}
+   const ln=pops.find(q=>q.lane);if(ln)fit2(270,hintY,ln.text,22,ln.col,500);else fit2(270,hintY,status(g),20,pl.sub,500);return;}
   // Side columns, public parcel boxes and text only. Left: the next parcels to enter, then returns, streak, express and score.
   // Right: the day header, the truck list, the sidings and the current hint.
   const rx=855;box(764,12,184,128,pl.head,15,pl.headEdge);

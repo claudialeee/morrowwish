@@ -166,9 +166,9 @@ TRACK.createSim=({map,seed})=>{
   flip(id){if(!(id in s.switches))return false;
    if(sim.closed(id)){emit({type:"closed",id});return false;}
    if(map.lock&&s.locks[id]>s.t){emit({type:"locked",id,left:s.locks[id]-s.t});return false;}
-   // The visible lock (director 15:58Z item 3): a box on the switch tile (just through it, or about to cross) is past
-   // steering; the flip sets the way for the next box and says so on that tile.
-   const on=s.parcels.find(q=>q.from!==q.to&&(q.from===id&&q.d<0.8||q.to===id&&q.len-q.d<0.3));if(on)emit({type:"lockedBox",id,pid:on.id});
+   // The visible lock (director 15:58Z item 3): a box on the switch tile (just through it) is past steering; the flip
+   // sets the way for the next box and says so on that tile. A box still before the switch is steered, so it is not named.
+   const on=s.parcels.find(q=>q.from!==q.to&&q.from===id&&q.d<0.8);if(on)emit({type:"lockedBox",id,pid:on.id});
    s.switches[id]^=1;if(map.lock)s.locks[id]=s.t+map.lock;
    // Just in time: the nearest parcel riding into this switch is under JUST s away.
    let just=false;for(const p of s.parcels)if(p.to===id&&p.from!==p.to){const e=g.edge(p.from,p.to),v=map.speed*s.speedMul*(e&&e.fast?FAST:1);
