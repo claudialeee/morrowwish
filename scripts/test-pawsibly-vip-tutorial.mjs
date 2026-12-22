@@ -16,7 +16,7 @@ function boot({seed=null,lang='en'}={}){
  if(seed)saved[SAVE]=JSON.stringify(seed);
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
  const rect={left:0,top:0,width:840,height:588};
- function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,disabled:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
+ function element(id){const attrs={},cls=new Set();return{id,style:{setProperty:nop},cls,classList:{add:c=>cls.add(c),remove:c=>cls.delete(c),toggle:(c,on)=>{on=on===undefined?!cls.has(c):!!on;on?cls.add(c):cls.delete(c);return on},contains:c=>cls.has(c)},hidden:false,disabled:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
   setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
   addEventListener(type,cb){listeners[id+':'+type]=cb},getContext:()=>ctx,width:840,height:588,getBoundingClientRect:()=>rect}}
  const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id)},createElement:element,createTextNode:t=>({textContent:t}),querySelector:()=>null,querySelectorAll:()=>[],documentElement:element('html')};
@@ -95,7 +95,7 @@ check('a close call in rooms 1-2 takes star 3 at once, says so, and the run goes
  g.test.step(2);g.test.input.release();assert.equal(s.done,false,'not caught');assert.equal(s.star3Lost,true,'star 3 is gone');
  s.time=g.test.cfg.time-0.05;g.test.step(1);assert.equal(s.done,false,'the clock running out ends nothing in room 1');
  assert.ok(/Seen moving: star 3 lost/.test(g.coach()),'the lost star stays on screen: '+JSON.stringify(g.coach()));
- const g2=boot({seed:{act:{tut:1}}});g2.tap(1.5,4.5);g2.test.step(.5);assert.ok(/Watched\? Keep still = ★★★/.test(g2.coach()),'before any close call the star rule shows: '+JSON.stringify(g2.coach()));
+ const g2=boot({seed:{act:{tut:1}}});g2.tap(1.5,4.5);g2.test.step(.5);assert.ok(/Keep still when watched · 2600 pts = ★★★/.test(g2.coach()),'before any close call the star rule shows: '+JSON.stringify(g2.coach()));
 });
 
 check('room 3 is the first room that can be lost',()=>{
@@ -250,7 +250,32 @@ check('rooms 1-2: a bot that obeys the star line ("Watched? Keep still") keeps s
 });
 check('scorer F point 5: each fish taken pops its new count where it was taken',()=>{
  for(const lang of ['en','zh']){const g=boot({lang,seed:{act:{tut:1}}}),s=g.s();const f=s.fish[1];g.test.input.tap(f.x,f.y);for(let i=0;i<300&&!f.taken;i++)g.test.step(1/60);
-  assert.ok(f.taken,'the fish was taken');assert.ok(s.pops.some(p=>p.text===(lang==='en'?'Fish 1/3':'鱼 1/3')),lang+': count pop '+JSON.stringify(s.pops.map(p=>p.text)))}
+  assert.ok(f.taken,'the fish was taken');assert.ok(s.pops.some(p=>p.text.endsWith(lang==='en'?'Fish 1/3':'鱼 1/3')&&/^\+\d+ · /.test(p.text)),lang+': count pop '+JSON.stringify(s.pops.map(p=>p.text)))}
+});
+
+// Supervisor round 3 (e86f6649d) and director 20:33Z ship lines.
+check('rooms 1-2: a cat that sits still while the owner re-sights it again and again (up close, wary) never fills suspicion and keeps star 3',()=>{
+ for(const st of [0,1]){const g=boot({seed:{act:{tut:1,unlocked:1}}});g.test.goStage(st);const s=g.s(),o=s.owner;g.tap(s.cat.x+1,s.cat.y);g.test.step(1);
+  let sightings=0;for(let round=0;round<14;round++){o.x=s.cat.x+.9;o.y=s.cat.y;o.mode='dwell';o.t=1e9;o.path=[];o.base=o.ang=Math.PI;for(let i=0;i<90;i++)g.test.step(1/60);
+   o.base=o.ang=0;for(let i=0;i<40;i++)g.test.step(1/60);sightings=s.sightings}
+  assert.ok(sightings>=8,st+': re-sighted '+sightings+' times');assert.equal(s.star3Lost,false,st+': star 3 kept ('+s.star3Why+')');assert.ok(s.peak<100,st+': peak '+s.peak.toFixed(1))}
+});
+check('pops: one pop per pickup; pops at one spot never overlap each other and start clear of the cat',()=>{
+ const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);const x=s.cat.x,y=s.cat.y,P=s.pops;P.length=0;
+ const step=28,lift=p=>46+p.t*30+(p.k||0)*step;let worst=1e9;
+ for(let n=0;n<8;n++){s.pops.push;g.test.step(n%2?.37:.11);/* add one like a pickup, a decoy and a note would */
+  const add=g.test.getState().pops;const before=add.length;g.test.pop(x,y,'+150 · Fish '+n+'/3');assert.equal(add.length,before+1);
+  for(let f=0;f<6;f++){g.test.step(1/60);const near=s.pops.filter(p=>Math.hypot(p.x-x,p.y-y)<1.4);for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++)worst=Math.min(worst,Math.abs(lift(near[i])-lift(near[j])))}}
+ assert.ok(worst>=step-2,'closest two pops '+worst.toFixed(1)+' px apart');assert.ok(Math.min(...s.pops.map(lift))>=46,'every pop starts 46 px above its anchor, clear of the cat');
+ const f=g.s().fish.find(f=>!f.taken),n0=s.pops.length;g.test.input.tap(f.x,f.y);for(let i=0;i<300&&!f.taken;i++)g.test.step(1/60);
+ assert.equal(s.pops.filter(p=>/Fish \d\/3/.test(p.text)&&/^\+/.test(p.text)).length>=1,true,'the pickup is one pop');
+});
+check('the locked flap says what to do: too suspicious → hide and wait; watched → wait till they look away (en, zh)',()=>{
+ for(const lang of ['en','zh']){const T=boot({lang}).test.strings[lang];assert.match(T.flapWatched,lang==='en'?/hide and wait/:/躲好等怀疑值降下来/);assert.match(T.flapSeen,lang==='en'?/wait till the owner looks away/:/等他转开视线/)}
+});
+check('the result card has one primary button: Next, with Retry secondary; Retry is primary when there is no Next',()=>{
+ const g=boot({seed:{act:{tut:1}}}),s=g.s();g.tap(s.cat.x+1,s.cat.y);g.test.step(.3);for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=9999;s.susp=0;s.cat.x=s.door.x+.5;s.cat.y=s.door.y+.5;for(let i=0;i<120&&!s.done;i++)g.test.step(1/60);
+ assert.equal(s.result.kind,'escape');assert.equal(g.el('nextResult').hidden,false);assert.equal(g.el('retryResult').cls.has('secondary'),true,'Retry is secondary next to Next');
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

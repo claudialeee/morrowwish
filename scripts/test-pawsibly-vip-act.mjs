@@ -184,7 +184,7 @@ check('careful play is not struck: letting go 0.5 s after a sighting (a human re
 check('the cat flap stays shut while the owner is suspicious or watching, then opens',()=>{
  const g=boot();const s=g.s();start(g);const C=g.test.cfg;pin(g,0.5,0.5,180);s.got=3;s.score=1600;s.susp=C.flapCalm+15;place(g,8.6,6.5);
  g.test.input.drag(9.6,6.5);g.test.step(.5);assert.equal(s.done,false,'too suspicious: shut');
- assert.match(g.test.coach(),/Too suspicious: the flap stays shut/,'and says so in the coach row');
+ assert.match(g.test.coach(),/Too suspicious: hide and wait for it to drop/,'and says so in the coach row');
  g.test.input.release();for(let i=0;i<60*8&&!s.done;i++)g.test.step(1/60);assert.equal(s.done,true,'opens once suspicion drains');assert.equal(s.result.kind,'escape');
  assert.ok(s.result.recap.t>=2,'not before the drain');
  const h=boot();const t=h.s();start(h);pin(h,9.5,4.5,90);t.got=3;t.score=1600;t.susp=0;place(h,9.5,6.5);h.test.step(.1);assert.equal(t.seen,true);
@@ -268,7 +268,7 @@ check('Next room: an escape unlocks and offers the next stage; a caught run does
  g.nodes.get('nextResult').onclick();assert.equal(g.test.stage,1);s=g.s();assert.equal(s.done,false);assert.equal(s.twist,'vacuum');assert.equal(JSON.parse(g.saved[SAVE]).act.stage,1);
  assert.match(g.nodes.get('roomTag').textContent,/Day 1 · The Laundry Incident/);
  // Room 2 cannot be lost: full suspicion is a close call there, with no result card.
- start(g);s.susp=99;pin(g,s.cat.x-1,s.cat.y,0);g.test.step(2);assert.equal(s.result,null,'(2 s: the 0.6 s tell comes first)');assert.ok(s.events.some(e=>e.type==='closeCall'));
+ start(g);s.susp=99;pin(g,s.cat.x-1,s.cat.y,0);g.test.step(2);assert.equal(s.result,null,'(2 s: the 0.6 s tell comes first)');assert.ok(!s.events.some(e=>e.type==='closeCall'),'a sitting cat never fills suspicion in rooms 1-2');assert.ok(s.susp<100,'never full while sitting: '+s.susp);
  const c3=bootStage(2);const t3=c3.s();start(c3);t3.susp=99;pin(c3,t3.cat.x-1,t3.cat.y,0);c3.test.step(2);assert.equal(t3.result.kind,'caught');assert.equal(c3.nodes.get('nextResult').hidden,true,'no Next after a caught run');
  const h=boot({seed:{act:{unlocked:1,stage:5}}});assert.equal(h.test.stage,1,'a locked stage in the save falls back to the highest unlocked');
 });
