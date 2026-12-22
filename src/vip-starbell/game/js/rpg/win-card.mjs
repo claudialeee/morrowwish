@@ -134,7 +134,7 @@ export function showWinCard(doc,card,onDone){
   box.append(row);go.disabled=true;go.dataset.talent="1";pickTalent=()=>chosen&&pick(chosen);}
  if(card.cliff)box.append(el(doc,"div","rc-line",tr(card.cliff)));
  // The goal names the live main-quest step when the map shows one, so card and quest pill agree.
- const liveGoal=()=>(doc.querySelector(".rw-next")?.textContent||"").replace(/^主线下一步：|^Main quest next: /,"").trim();
+ const liveGoal=()=>((doc.querySelector('[data-next-scene][data-quest-kind="main"]')||doc.querySelector(".rw-next"))?.textContent||"").replace(/^\s*(主线下一步：|Main quest next: )/,"").replace(/\s*›\s*$/,"").trim();/* v31 card1: read the visible main-quest button first; .rw-next can be stale behind it */
  const goalText=()=>tr(["下一步：","Next: "])+(liveGoal()||tr(card.goal).replace(/^下一步：|^Next: /,""));
  if(card.side)more.append(el(doc,"div","rc-small rc-side",tr(card.side)));
  if(more.children.length>1)box.append(more);
