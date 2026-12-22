@@ -35,5 +35,6 @@ check('director fix 4: an NPC walk never turns on the follow camera',()=>{assert
 check('director fix 5: every landed hit flashes a ring on the target',()=>{assert.match(bt,/this\.vfx\.ring\?\.\(e\.x,e\.y,\{r0:16,vr:150,life:\.2,color:'#fffbe8',width:5\}\)/);});
 check('director fix 6: the garden exit fades on the tap and the gate walk is at most 1 s',()=>{assert.match(sg,/walkGardenExit\(\)\)return crossGardenExit\(\);leaveFade\(\);/);const ms=+(sg.match(/const GATE_WALK_MS=(\d+)/)||[])[1];assert.ok(ms<=1000,'gate walk '+ms);assert.match(css,/#stage\.sg-leaving::after/);});
 check('director fix 7: region toasts sit under the quest bar at phone width',()=>{assert.match(css,/:has\(\.rw-world:not\(\[hidden\]\)\) #toasts\{top:max\(112px/);});
+check('director fix 7: battle toasts sit just under the party row, off the beast',()=>{assert.match(css,/#battle-ui\.on\) #toasts\{top:calc\(env\(safe-area-inset-top,0px\) \+ 194px\)/);});
 if(failed){console.log(failed+' failed');process.exit(1);}
 console.log('VIP Starbell starbell-7: '+n+' checks passed (B1, B2, held lunge line, light wild HUD and menu, one popup fewer, cooldown names).');
