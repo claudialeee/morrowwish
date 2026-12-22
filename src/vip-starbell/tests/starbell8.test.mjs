@@ -65,4 +65,6 @@ await check('director 18:03Z lines 1-3: far taps refused in fight 1, one-meaning
 await check('director 18:03Z line 7: the Duo-ready line waits for its visible button and never stacks on a new-skill lesson',()=>{const gj=src('js/game.js');
  assert.match(gj,/const btn=document\.getElementById\('duo-burst'\),shown=btn&&!btn\.hidden&&btn\.getClientRects\(\)\.length>0/);
  assert.match(gj,/if\(!shown\|\|document\.getElementById\('sb-new-skill'\)\)\{if\(\(b0\._duoSayTries=\(b0\._duoSayTries\|0\)\+1\)<40\)setTimeout\(say,500\);return;\}/);});
+await check('director 18:03Z line 7b: the lunge stake text matches the meter (full only in fight 1; +25 / -15 in loop fights)',()=>{
+ assert.match(rc,/c\.textContent=tr\(guidedFirst\(b\)\?\["躲开：必杀充满[^\]]*\]:b\._vipWild\?\["躲开：必杀 \+25 · 被扑中：掉血，必杀 -15","Dodge it: Ultimate \+25 · Get hit: lose HP and 15 Ultimate"\]/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');
