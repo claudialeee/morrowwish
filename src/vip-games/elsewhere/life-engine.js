@@ -1,0 +1,245 @@
+/* Elsewhere VIP — story engine for the parallel lives. A life is data (window.ELSEWHERE_LIVES[id]): scenes with lines,
+ * choices (optionally timed), small searches, a two-of-three hub, a clue notebook, and collectible endings.
+ * Choices set flags; later scenes read them, so earlier picks come back as different lines, options and endings. */
+(()=>{"use strict";
+const LIVES=()=>window.ELSEWHERE_LIVES||{};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const UI={
+ start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
+ notes:["线索","Clues"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（不占次数）","(free)"],clock:["计时开始！","The clock is running!"],wait:["看到选项时才开始计时","The clock starts when you reach the choices"],
+ leave:["离开","Leave"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
+ hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
+ found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
+ missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
+ locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],skip:["跳过开场（这段你看过了）","Skip the opening (you've seen it)"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
+let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null,clock=null,ticks=[];
+const stopTicks=()=>{ticks.forEach(clearTimeout);ticks=[]};
+const lang=()=>opts.lang?.()==="zh"?"zh":"en";
+const T=v=>typeof v==="function"?T(v(s)):Array.isArray(v)?v[lang()==="zh"?0:1]:v;
+const U=(k,o={})=>T(life?.ui?.[k]||UI[k]).replace(/%(\w)/g,(m,x)=>x in o?o[x]:m);
+const key=id=>"elsewhere_life_"+id+"_v1";
+const val=(v,st)=>typeof v==="function"?v(st):v;
+function load(id){try{const d=JSON.parse(localStorage.getItem(key(id))||"null");if(d&&d.v===1&&Array.isArray(d.found))return d}catch{}return {v:1,found:[],secret:false,runs:0,run:null}}
+function persist(){if(!life)return;saveData.run=s&&life.scenes[s.at]?.kind!=="end"?s:null;try{localStorage.setItem(key(life.id),JSON.stringify(saveData))}catch{}}
+const fx=k=>window.DreamAudio?.fx?.(k);
+const track=(e,d)=>{try{opts.track?.(e,d)}catch{}};
+
+// ---------- core (no DOM; the node checker drives this directly) ----------
+function fresh(){return {at:life.start,act:1,f:{},clues:[],picks:[],visited:[],used:[],hits:0,exposed:false,secret:false,res:null,go:null,looked:[],jumped:false,ending:null,viewed:[],runs:saveData?saveData.runs:0}}
+const scene=()=>life.scenes[s.at];
+function addClue(c,out){if(!c||s.clues.includes(c))return;s.clues.push(c);out?.push(["clue",c]);fx("secret")}
+function enter(id){
+ const sc=life.scenes[id];if(!sc)throw Error("No scene "+id);
+ const act=sc.act||s.act;if(act>s.act){for(let a=s.act;a<act;a++)track("chapter_completed",{world:life.id,chapter:a});s.act=act}
+ s.at=id;s.res=null;s.go=null;s.looked=[];s.beat=0;clock=null;
+ s.viewed=s.viewed||[];if(!s.viewed.includes(s.act)){s.viewed.push(s.act);track("chapter_view",{world:life.id,chapter:s.act})}
+ if(id==="caught")s.exposed=true;
+ if(sc.clue){const out=[];addClue(sc.clue,out);s.res=null;s.entryClues=out}else s.entryClues=[];
+ if(sc.kind==="end"){s.ending=life.ending(s);
+  if(!saveData.found.includes(s.ending))saveData.found.push(s.ending);if(s.secret)saveData.secret=true;saveData.runs++;
+  track("chapter_completed",{world:life.id,chapter:s.act});
+  track("life_completed",{world:life.id,routeVector:s.picks.join("-"),outcome:s.ending});
+  track("ending_view",{world:life.id,lifeDirection:life.endings.findIndex(e=>e.id===s.ending),routeVector:s.picks.join("-"),outcome:s.ending});fx("ending")}
+ persist();
+}
+const choicesOf=sc=>(val(sc.choices,s)||[]).map((c,i)=>({c,i})).filter(x=>!x.c.if||x.c.if(s));
+function pick(i,timedOut){
+ const sc=scene();if(s.res)return;const list=val(sc.choices,s)||[];let out=[];
+ if(i<0||!list[i]){out=val(sc.res_timeout,s)||[[null,UI.silent]];s.picks.push(0)}
+ else{const c=list[i];if(c.if&&!c.if(s))return;c.do?.(s);out=[["pick",val(c.t,s)],...(val(c.res,s)||[])];addClue(c.clue,out);s.picks.push(i+1);s.go=c.go||null;if(timedOut&&sc.froze)out=[...sc.froze,...out]}
+ s.res=out;track("choice_made",{world:life.id,chapter:s.act,choice:s.picks[s.picks.length-1],routeVector:s.picks.join("-")});fx("select");persist();
+}
+function look(i){
+ const sc=scene(),sp=sc.spots[i];if(!sp||s.looked.includes(i))return;
+ const free=sp.free?.(s);if(!free&&lookLeft()<=0)return;
+ s.looked.push(i);if(free)s.f["free_"+s.at+i]=true;
+ const out=[...(val(sp.res,s)||[])];addClue(sp.clue,out);s["out_"+i]=out;fx("tap");persist();
+}
+function lookLeft(){const sc=scene();return val(sc.looks,s)-s.looked.filter(i=>!s.f["free_"+s.at+i]).length}
+function next(){
+ const sc=scene();fx("tap");
+ if(sc.kind==="search"){s.visited.push(s.at);return enter(sc.hub||"plan")}
+ if(sc.kind==="hub"){return enter(sc.after)}
+ const go=s.go||val(sc.next,s);if(go)enter(go);
+}
+function visit(place){const sc=scene();if(sc.kind!=="hub"||!val(sc.spots,s).includes(place)||s.visited.includes(place)||s.visited.length>=sc.max)return;fx("tap");enter(place)}
+function jump(){if(s.at===life.start)s.jumped=true;else s.f["tap_"+s.at]=true;fx("select");persist()}
+const tapped=()=>s.at===life.start?s.jumped:!!s.f["tap_"+s.at];
+// Tutorial pacing (scenes with beats:true): one line on screen at a time, a tap for the next; results join the same queue.
+// Beats: one story line per tap (its clue chip rides along). A long line is split at its sentences,
+// so no beat runs past about 24 Han characters or 14 English words.
+const beatsOn=sc=>sc.beats!==false&&sc.kind!=="end",beatOn=()=>beatsOn(scene());
+const CAP_ZH=24,CAP_EN=14;
+function splitLine(l){
+ if(!l||l[0]==="clue")return [l];const t=T(l[1]);if(typeof t!=="string")return [l];
+ const zh=/[\u4e00-\u9fff]/.test(t),size=x=>zh?x.replace(/\s/g,"").length:x.split(/\s+/).filter(Boolean).length,cap=zh?CAP_ZH:CAP_EN;
+ if(size(t)<=cap)return [l];
+ const cut=(x,re)=>x.match(re)||[x];
+ // Sentences first, then commas, then dashes; a piece still over the cap is cut evenly.
+ const levels=zh?[/[^。！？]+[。！？」”]*|[^。！？]+$/g,/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g,/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
+ let pieces=[t];for(const re of levels)pieces=pieces.flatMap(p=>size(p)<=cap?[p]:cut(p,re));
+ pieces=pieces.flatMap(p=>{if(size(p)<=cap)return [p];const n=Math.ceil(size(p)/cap);
+  if(!zh){const w=p.trim().split(/\s+/),k=Math.ceil(w.length/n),o=[];for(let i=0;i<w.length;i+=k)o.push(w.slice(i,i+k).join(" ")+" ");return o}
+  const c=[...p],k=Math.ceil(c.length/n),o=[];for(let i=0;i<c.length;i+=k)o.push(c.slice(i,i+k).join(""));return o});
+ const out=[];let cur="";for(const p of pieces){if(cur&&size(cur+p)>cap){out.push(cur);cur=""}cur+=p}if(cur)out.push(cur);
+ return out.map(x=>[l[0],x.trim()]).filter(x=>x[1])}
+function beatsOf(all){const out=[];let cur=null;
+ for(const l of all){if(l===null)continue;if(l[0]==="clue"&&cur){cur.push(l);continue}
+  for(const piece of splitLine(l)){cur=[piece];out.push(cur)}}
+ return out.length?out:[[[null,""]]]}
+function allLines(sc){let a=(val(sc.lines,s)||[]).concat(s.entryClues||[]);
+ // null marks where an action's lines begin, so they never share a screen with the lines before them.
+ if(sc.kind==="jump"){if(tapped())a=a.concat([null],sc.jumpedLines?val(sc.jumpedLines,s):[[null,sc.jumped]])}
+ else if(sc.kind==="search")for(const i of s.looked)a=a.concat([null],s["out_"+i]||[]);
+ else if(s.res)a=a.concat([null],s.res);
+ return a}
+let ring="";
+
+// ---------- view ----------
+function lineHtml([who,text]){
+ if(who==="pick")return '<p class="lf-line is-pick"><b>'+esc(U("you"))+'</b>'+esc(T(text))+'</p>';
+ if(who==="clue"){const c=life.clues[text];return '<p class="lf-line is-clue"><b>'+esc(U("clue"))+'</b> '+esc(T(c.t))+'</p>'}
+ const face=who&&life.portraits?.[who];
+ if(face)return '<p class="lf-line has-face"><img class="lf-face" src="/elsewhere/life/'+face+'.svg" alt="" width="44" height="44"><span><b>'+esc(T(life.people[who]||who))+'</b>'+esc(T(text))+'</span></p>';
+ return '<p class="lf-line'+(who?"":" is-narr")+'">'+(who?'<b>'+esc(T(life.people[who]||who))+'</b>':'')+esc(T(text))+'</p>'}
+const darkCls=place=>life.dark?.includes(place)?" is-dark":"";
+function artHtml(place,you){const f=life.art?.[place];return f?'<div class="lf-art'+darkCls(place)+'" aria-hidden="true"><img src="/elsewhere/life/'+f+'.svg" alt="" width="900" height="540">'+(you?'<span class="lf-you"></span>':'')+'</div>':""}
+let hideClues=0,closeNotes=false,beatPending=false;
+function notesHtml(){
+ const list=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).map(c=>life.clues[c]).filter(Boolean);
+ return '<details class="lf-notes"><summary>'+esc(U("notes"))+' <b>'+list.length+'</b></summary>'+(list.length?'<ul>'+list.map(c=>'<li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li>').join("")+'</ul>':'<p>'+esc(U("none"))+'</p>')+'</details>'}
+function top(sc){return '<div class="lf-top"><button type="button" class="lf-home" data-home>'+esc(U("home"))+'</button><span class="lf-clock">'+esc(val(sc.time,s)||"")+'</span></div>'}
+function sceneHtml(){
+ const sc=scene(),place=val(sc.place,s);
+ let body=(val(sc.lines,s)||[]).concat(s.entryClues||[]).map(lineHtml).join(""),act="";
+ if(sc.kind==="jump"){
+  if(tapped()){body+=(sc.jumpedLines?val(sc.jumpedLines,s):[[null,sc.jumped]]).map(lineHtml).join("");act=btn("next",U("next"),"big-btn")}
+  else act=btn("jump",T(sc.jump),"big-btn")+(sc.skip&&sc.skip.if(s)?btn("skip",U("skip"),"lf-quiet"):"");
+ }else if(sc.kind==="hub"){
+  const left=val(sc.spots,s).filter(p=>!s.visited.includes(p));
+  act=s.visited.length>=sc.max?btn("next",U("onward"),"big-btn"):left.map(p=>btn("visit",U("go")+" "+T(life.places[p]),"lf-choice",p)).join("");
+ }else if(sc.kind==="search"){
+  body+=s.looked.map(i=>(s["out_"+i]||[]).map(lineHtml).join("")).join("");
+  const left=lookLeft();
+  act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?(lang()==="zh"?"":" ")+U("free"):""),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
+ }else if(sc.choices&&!s.res){
+  const f=life.art?.[place];
+  act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice"+(c.use?" is-use":""),i)).join("");
+ }else{
+  if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
+  act=btn("next",U("next"),"big-btn");
+ }
+ ring="";hideClues=0;beatPending=false;let coach="";
+ if(beatsOn(sc)){const all=beatsOf(allLines(sc)),b=Math.min(s.beat||0,all.length-1),group=all[b]||[[null,""]],cur=group[group.length-1];
+  body=group.map(lineHtml).join("");hideClues=all.slice(b+1).flat().filter(l=>l[0]==="clue").length;
+  const first=!s.runs,done=sc.kind==="jump"?tapped():sc.kind==="search"?s.looked.length>0:!!s.res;
+  if(b<all.length-1){act=btn("beat",U("next"),"big-btn");beatPending=true}
+  if(first&&cur[0]==="clue"&&s.clues.length===1){coach=U("coachClue");ring=".lf-notes summary"}
+  else if(b<all.length-1){if(first&&b===0&&sc.coachBeat){coach=T(sc.coachBeat);ring='[data-lf="beat"]'}}
+  else if(first&&!done&&sc.coach){coach=T(val(sc.coach,s));ring=sc.ring||".lf-actions"}}
+ const solo=!/lf-choice/.test(act);
+ return '<div class="lf'+(beatsOn(sc)?' is-beats':'')+(val(sc.timer,s)&&sc.choices&&!s.res?' is-timed':'')+'">'+top(sc)+artHtml(place,sc.kind==="jump")+'<div class="lf-body" aria-live="polite">'+body+'</div>'+
+  (coach?'<p class="lf-coach" aria-live="polite">'+esc(coach)+'</p>':'')+
+  (solo?'<div class="lf-bar">'+notesHtml()+'<div class="lf-actions">'+act+'</div></div>':'<div class="lf-actions">'+act+'</div>'+notesHtml())+'</div>'}
+const btn=(k,label,cls,v="")=>'<button type="button" class="'+cls+'" data-lf="'+k+'" data-v="'+esc(v)+'">'+esc(label)+'</button>';
+function endHtml(){
+ const e=life.endings.find(x=>x.id===s.ending),total=life.endings.length;
+ const ep=life.epilogue(s,s.ending).map(t=>'<p class="lf-line is-narr">'+esc(T(t))+'</p>').join("");
+ const missed=Object.keys(life.places).filter(p=>!s.visited.includes(p)&&(!life.placeIf?.[p]||life.placeIf[p](s))).map(p=>T(life.places[p]));
+ const can=c=>!life.clueIf?.[c]||life.clueIf[c](s),clueTotal=Object.keys(life.clues).filter(can).length;
+ const gallery=life.endings.map(x=>{const got=saveData.found.includes(x.id);return '<li class="'+(got?"is-got":"is-locked")+(x.id===s.ending?" is-now":"")+'"><b>'+(got?esc(T(x.t)):esc(U("locked")))+'</b><span>'+"★".repeat(x.stars)+'</span>'+(got?"":'<small>'+esc(T(x.hint))+'</small>')+'</li>'}).join("")+
+  '<li class="'+(saveData.secret?"is-got":"is-locked")+'"><b>✦ '+(saveData.secret?esc(T(life.secret.t)):esc(U("locked")))+'</b>'+(saveData.secret?"":'<small>'+esc(T(life.secret.hint))+'</small>')+'</li>';
+ return '<div class="lf lf-end">'+top(life.scenes[s.at])+artHtml(val(life.scenes[s.at].place,s))+'<div class="lf-body"><span class="kicker">'+esc(U("ending"))+'</span><h2>'+esc(T(e.t))+'</h2><p class="lf-stars" aria-label="'+e.stars+' / 5">'+"★".repeat(e.stars)+"☆".repeat(5-e.stars)+'</p>'+ep+
+  (life.postcard?(pc=>'<p class="lf-line is-clue"><b>'+esc(U("postcard"))+'</b> '+esc(T(pc.t))+' · '+esc(T(pc.d))+'</p>')(life.postcard(s,s.ending)):'')+
+  (s.secret?'<p class="lf-line is-clue"><b>'+esc(U("secret"))+'</b> '+esc(T(life.secret.t))+'</p>':'')+
+  (life.tease?(x=>x?'<p class="lf-line is-tease">'+esc(T(x))+'</p>':'')(life.tease(s)):'')+'</div>'+
+  '<div class="lf-gallery"><p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:total}))+'</p><ul>'+gallery+'</ul>'+
+  '<p class="lf-meta">'+esc(U("clues",{f:s.clues.length,t:clueTotal}))+(missed.length?' '+esc(U("missed",{p:missed.join(lang()==="zh"?"、":", ")})):'')+'</p></div>'+
+  (life.truth?'<details class="lf-notes lf-truth" open><summary>'+esc(U("truth"))+'</summary><ul>'+life.truth.map(([t,c])=>'<li>'+esc(T(t))+(c&&!s.clues.includes(c)&&can(c)?' <em>'+esc(U("missedClue"))+'</em>':'')+'</li>').join("")+'</ul></details>':'')+
+  '<div class="lf-actions">'+btn("again",U("again"),"big-btn")+'<button type="button" class="lf-quiet" data-home>'+esc(U("lives"))+'</button></div></div>'}
+function titleHtml(){
+ const run=saveData.run;
+ return '<div class="lf lf-title">'+top({time:""})+'<div class="lf-art is-title" aria-hidden="true">'+(opts.art?.(life.id)||"")+'</div><div class="lf-body"><span class="kicker">'+esc(T(life.kicker))+'</span><h1>'+esc(T(life.title))+'</h1>'+
+  (saveData.found.length?'<p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:life.endings.length}))+'</p>':'')+'</div><div class="lf-actions">'+
+  (run?btn("resume",U("resume"),"big-btn")+btn("start",U("restart"),"lf-quiet"):btn("start",U("start"),"big-btn"))+'</div></div>'}
+let view="title",painted={key:"",n:0},newEls=[];
+const FADE=300;
+function render(){
+ if(!root||!life)return;clearTimeout(timer);stopTicks();watch?.disconnect();
+ const notesOpen=!!root.querySelector(".lf-notes:not(.lf-truth)[open]");
+ root.innerHTML=view==="title"?titleHtml():scene().kind==="end"?endHtml():sceneHtml();
+ if(notesOpen&&!closeNotes)root.querySelector(".lf-notes:not(.lf-truth)")?.setAttribute("open","");closeNotes=false;
+ // Only what is new since the last paint fades in: a new scene fades whole; a choice result or a look fades on its own.
+ const body=root.querySelector(".lf-body"),kids=body?[...body.children]:[],pkey=view+"|"+(s?.at||"")+"|"+(s?.runs??"")+"|"+(s?.beat||0)+"|"+(s?.picks?.length??"");
+ const same=painted.key.split("|").slice(0,4).join("|")===pkey.split("|").slice(0,4).join("|");
+ if(ring&&view==="play")root.querySelector(ring)?.classList.add("is-ring");
+ newEls=kids.slice(same?Math.min(painted.n,kids.length):0);painted={key:pkey,n:kids.length};
+ newEls.forEach(el=>el.classList.add("is-pre"));if(newEls.length)requestAnimationFrame(()=>requestAnimationFrame(()=>newEls.forEach(el=>el.classList.remove("is-pre"))));
+ const settled=Date.now()+(newEls.length?FADE+80:0);
+ const sc=view==="play"&&scene();
+ if(sc&&val(sc.timer,s)&&sc.choices&&!s.res&&!beatPending){const secs=val(sc.timer,s);
+  // The clock starts only once the last choice is fully on screen, so small phones get the same time to decide as desktops.
+  const bar=root.querySelector("[data-lf-bar]"),at=s.at;
+  // A re-render (language switch, notes) keeps the clock already running instead of restarting it.
+  // ...and only after the new lines have finished fading in; a short cue and a tick say the clock has started.
+  const go=()=>{if(!s||s.at!==at||s.res)return;const wait=settled-Date.now();if(wait>0&&!(clock&&clock.at===at)){clearTimeout(timer);timer=setTimeout(go,wait);return}
+   if(!clock||clock.at!==at){clock={at,end:Date.now()+secs*1000};fx("tick")}
+   const cue=root.querySelector("[data-lf-cue]");if(cue){cue.textContent=U("clock");cue.classList.add("is-on")}
+   const left=Math.max(0,clock.end-Date.now());
+   if(bar){bar.style.transitionDuration="0s";bar.style.width=(100*left/(secs*1000))+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transitionDuration=(left/1000)+"s";bar.style.width="0%"}))}
+   clearTimeout(timer);stopTicks();timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1,true);render()}},left);
+   for(const k of [3000,2000,1000])if(left>k)ticks.push(setTimeout(()=>{if(s&&s.at===at&&!s.res)fx("tick")},left-k))};
+  const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();
+  if(clock&&clock.at===at)go();else if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
+ }
+ if(sc&&sc.kind==="jump"&&tapped()){const y=root.querySelector(".lf-you");if(y){y.classList.add("is-up");setTimeout(()=>y.classList.remove("is-up"),900)}}
+}
+// After a tap, bring the new lines and the choices on screen, with the choices at the bottom of the screen
+// (so no half-screen of credits): never past the first new line, never above the scene's top.
+function settle(){
+ const lf=root?.querySelector(".lf"),acts=root?.querySelector(".lf-actions");if(!lf||!acts||!window.scrollTo)return;
+ const vh=window.innerHeight||0;
+ const body=root.querySelector(".lf-body"),whole=newEls.length&&newEls[0]===body?.firstElementChild;
+ const lfTop=lf.getBoundingClientRect().top,top=(whole?lf:newEls[0]||acts).getBoundingClientRect().top,bottom=acts.getBoundingClientRect().bottom;
+ // Aim for the choices at the bottom of the screen: scroll down no further than the first new line, and up no further than the scene's top.
+ // A sticky site header (during play) covers the top of the screen: aim below it.
+ const hd=document.querySelector(".top"),hb=hd&&getComputedStyle(hd).position==="sticky"?Math.max(0,hd.getBoundingClientRect().bottom):0;
+ let d=0;if(top<hb)d=top-hb-8;else{d=bottom-(vh-12);d=d>0?Math.min(d,top-hb-8):Math.max(d,Math.min(0,lfTop-hb))}
+ // Instant (overriding the page's smooth scrolling), so a quick second tap never races a scroll still in flight.
+ if(Math.abs(d)>2)window.scrollTo({top:window.scrollY+d,behavior:"instant"})}
+function onClick(e){
+ const b=e.target.closest?.("[data-lf]");if(!b||!root?.contains(b))return;
+ const k=b.dataset.lf,v=b.dataset.v;
+ if(k==="start"){s=fresh();saveData.run=null;view="play";enter(s.at);render();settle();return}
+ if(k==="resume"){s=saveData.run;view="play";render();return}
+ if(k==="skip"){skip();render();settle();return}
+ if(k==="again"){s=fresh();view="play";track("life_restarted",{world:life.id});enter(s.at);render();(root.closest?.("section")||root).scrollIntoView?.({block:"start",behavior:"instant"});return}
+ if(view!=="play")return;
+ if(k==="beat"){s.beat=(s.beat||0)+1;closeNotes=true;fx("tap");persist();render();settle();return}
+ // In a tutorial scene, the first line an action adds is the next one on screen.
+ const sc0=scene(),n0=beatsOn(sc0)?beatsOf(allLines(sc0)).length:0,queue=()=>{if(beatsOn(sc0)&&scene()===sc0)s.beat=Math.min(n0,beatsOf(allLines(sc0)).length-1)};closeNotes=true;
+ if(k==="jump"){jump();queue();render();settle();return}
+ if(k==="pick"){pick(+v);queue();render();settle();return}
+ if(k==="look"){look(+v);queue();render();settle();return}
+ if(k==="visit"){visit(v);render();settle();return}
+ if(k==="next"){next();render();settle();return}
+}
+let wired=false;
+function open(id,el,o={}){
+ life=LIVES()[id];if(!life)return false;root=el;opts=o;clock=null;saveData=load(id);
+ s=saveData.run&&life.scenes[saveData.run.at]?saveData.run:null;view="title";
+ // A night not yet begun opens straight on its first scene, one tap from the lobby; a saved night still offers resume or restart.
+ if(!s){s=fresh();view="play";enter(s.at)}
+ if(!wired){wired=true;document.addEventListener("click",onClick)}
+ render();return true}
+function close(){clearTimeout(timer);stopTicks();watch?.disconnect();clock=null;root=null}
+// For the home page's ending atlas: what this player has found in a life, read from its own save.
+function album(id,lg){const lf=LIVES()[id];if(!lf)return null;const d=load(id),pick=v=>Array.isArray(v)?v[lg==="zh"?0:1]:v;
+ return {found:lf.endings.filter(e=>d.found.includes(e.id)).length+(d.secret?1:0),total:lf.endings.length+1,
+  items:lf.endings.map(e=>({t:pick(e.t),stars:e.stars,hint:pick(e.hint),got:d.found.includes(e.id)})).concat([{t:pick(lf.secret.t),hint:pick(lf.secret.hint),got:!!d.secret,secret:true}])}}
+// After a finished night, the opening (16:40-16:50) can be skipped; Margot's note still goes into the notebook.
+function skip(){const sc=scene();if(!sc.skip||!sc.skip.if(s))return;s.jumped=true;s.f.skipped=true;if(sc.skip.clue&&!s.clues.includes(sc.skip.clue))s.clues.push(sc.skip.clue);fx("tap");enter(sc.skip.to)}
+window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,album,
+ _:{use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},
+  get s(){return s},scene,beats:()=>beatOn()?beatsOf(allLines(scene())):[],choicesOf:()=>choicesOf(scene()),pick,look,next,visit,jump,skip,lookLeft,get save(){return saveData}}};
+})();

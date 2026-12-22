@@ -236,3 +236,8 @@ function boot(){
 }
 window.TownV5={boot,render,toggle,openResident};
 })();
+// VIP: the fullscreen button shows the public glyph ⛶ (U+26F6). Where no installed font has that glyph the browser draws
+// an empty box, so the button then shows a short text label instead (see compact-v5.css, html.mw-no-fs-glyph).
+(()=>{try{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');
+ const ink=s=>{g.clearRect(0,0,32,32);g.font='800 24px system-ui,"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",sans-serif';g.fillText(s,2,26);return g.getImageData(0,0,32,32).data.join();};
+ if(ink('\u26F6')===ink('\u{10FFFD}'))document.documentElement.classList.add('mw-no-fs-glyph');}catch{}})();

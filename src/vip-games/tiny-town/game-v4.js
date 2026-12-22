@@ -109,7 +109,7 @@ const legends=[
  {ids:['music','cafe','night'],zh:'整座城变成夜间音乐节！',en:'THE NEVER-ENDING FESTIVAL!',vibe:'party',icon:'🎆',captionZh:'街道自动亮起灯光，居民开始狂欢。',captionEn:'Every street becomes a glowing festival.'},
  {ids:['music','night','arcade'],zh:'无限霓虹游乐城！',en:'THE INFINITE NEON ARCADE!',vibe:'party',icon:'🎡',captionZh:'太阳落山后，小镇的游戏才真正开始。',captionEn:'The real town comes alive after dark.'},
  {ids:['garden','tower','star'],zh:'整座小镇升上天空！',en:'THE ENTIRE TOWN TAKES FLIGHT!',vibe:'sky',icon:'🏝️',captionZh:'屋顶连成悬浮岛屿，街道变成彩虹桥。',captionEn:'Roofs are floating islands. Roads become skybridges.'},
- {ids:['garden','star','pond'],zh:'天空中出现了一整片银河！',en:'A GALAXY APPEARED OVER TOWN!',vibe:'sky',icon:'🌌',captionZh:'湖面倒映繁星，水流从云端倾泻而下。',captionEn:'The lake becomes a river through the stars.'},
+ {ids:['garden','star','pond'],zh:'天空中出现了一整片银河！',en:'A GALAXY APPEARED OVER TOWN!',vibe:'sky',slot:'galaxy',icon:'🌌',captionZh:'湖面倒映繁星，水流从云端倾泻而下。',captionEn:'The lake becomes a river through the stars.'},
  {ids:['library','art','park'],zh:'故事书里的世界成真了！',en:'THE STORYBOOK COMES ALIVE!',vibe:'art',icon:'🦋',captionZh:'书中的角色与居民一起走上街头。',captionEn:'Characters walk out of books and into town.'},
  {ids:['library','art','cafe'],zh:'整个小镇都变成艺术品！',en:'THE TOWN BECOMES AN ARTWORK!',vibe:'art',icon:'🎭',captionZh:'每面墙都开始创作，每个人都能留下痕迹。',captionEn:'Every wall becomes a canvas.'},
  {ids:['park','pond','library'],zh:'史上最盛大的集体午睡！',en:'THE GREAT TOWN NAP!',vibe:'calm',icon:'🛌',captionZh:'街道铺满吊床，终于无人安排任何事。',captionEn:'Hammocks everywhere. Absolutely no schedule.'},
@@ -470,7 +470,7 @@ function type(){
  return winner;
 }
 function goal(){return S.legends.length>=1&&S.peace>=3;}
-function translate(){document.querySelectorAll('[data-en][data-zh]').forEach(el=>el.textContent=t(el.dataset.en,el.dataset.zh));document.title=t('No More Mondays: Wish Cascade','自由小镇：愿望连锁反应');}
+function translate(){document.querySelectorAll('[data-en][data-zh]').forEach(el=>el.textContent=t(el.dataset.en,el.dataset.zh));document.title=t('Gone to the Sea · Classic town','辞职去海边 · 经典小镇');}
 function render(){
  translate();if(!S)return;
  // On the first wish, keep the board and the action itself in focus.
@@ -649,6 +649,15 @@ function place(pos){
 function button(text,callback,secondary){
  const b=document.createElement('button');b.type='button';b.className='button '+(secondary?'subtle':'primary');b.textContent=text;b.onclick=callback;$('storyChoices').appendChild(b);
 }
+// VIP image slots (jxianhua's art, listed in TownFreedom.SLOTS; empty slots render nothing).
+// The band slot sits under the unchanged picture, behind it; the wonder slot sits beside the frame, never over it.
+// a listed picture that fails to load is removed, so the original picture stands alone (no broken image)
+document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG')return;const box=im.closest&&im.closest('.wonder-strip,.wonder-extra');if(box)box.remove();},true);
+// the VIP build serves the game under its content prefix, and rewrites the slot paths to match; accept both
+function slotSrc(key){const v=window.TownFreedom?.SLOTS?.[key];return typeof v==='string'&&/^\/(?:vip\/content\/)?tiny-town\/[^:]*$/.test(v)?v:'';}
+function wonderBand(scene){const src=slotSrc('band-'+scene);return src?'<div class="wonder-strip" aria-hidden="true"><img src="'+esc(src)+'" alt="" decoding="async"></div>':'';}
+function wonderSlot(name){const src=name&&slotSrc(name),a=name&&window.TownFreedom?.SLOT_TEXT?.[name];if(!src||!a)return '';
+ return '<figure class="wonder-extra"><img class="wonder-extra-art" src="'+esc(src)+'" alt="'+esc(t(a.en,a.zh))+'" decoding="async"><figcaption><b>'+esc(t(a.en,a.zh))+'</b><span>'+esc(t(a.noteEn,a.noteZh))+'</span></figcaption></figure>';}
 function showOverlay(){
  const o=overlays[0];if(!o)return;
  $('storyModal').classList.add('show');$('storyChoices').innerHTML='';
@@ -685,14 +694,14 @@ function showOverlay(){
   $('storyKicker').textContent=t('LEGENDARY WISH COMES ALIVE!','传奇愿望成真！');
   $('storyTitle').textContent=t(c.en,c.zh);
   $('storyBody').textContent=t(p.en,p.zh)+'  '+t('Imagination','想象力')+' +'+o.effect.wonder+' · '+t('Harmony','友爱')+' '+(o.effect.peace>=0?'+':'')+o.effect.peace+'  '+upkeepNote();
-  $('storyImage').innerHTML='<div class="wonder-film legend-power-film" data-vibe="'+p.theme+'">'+(window.TownFreedom?.svg?.(p.scene)||illustrate(p.theme))+'<span class="wonder-super-icon">'+c.icon+'</span></div>';
+  $('storyImage').innerHTML='<div class="wonder-film legend-power-film" data-vibe="'+p.theme+'">'+(window.TownFreedom?.svg?.(p.scene)||illustrate(p.theme))+'<span class="wonder-super-icon">'+c.icon+'</span>'+wonderBand(p.scene)+'</div>';
   button(t('Back to my amazing town','回去看看我的小镇'),nextOverlay);
  }else if(o.kind==='legend'){
   const l=o.legend;$('storyKicker').textContent=t('A CITY-SIZED MIRACLE!','城市级奇观诞生！');$('storyTitle').textContent=t(l.en,l.zh);
   $('storyBody').textContent=t(l.captionEn,l.captionZh)+'  +'+(65+(S.law==='dream'?30:0))+' '+t('imagination','想象力');
   const scene={cat:'meadow',sky:'train',party:'festival',art:'meadow',calm:'sea',chaos:'stars'}[l.vibe]||'meadow';
   $('storyImage').innerHTML='<div class="wonder-film" data-vibe="'+l.vibe+'">'+(window.TownFreedom?.svg?.(scene)||illustrate(l.vibe))+
-  '<span class="wonder-super-icon">'+l.icon+'</span><div class="wonder-particles" aria-hidden="true">✧ ✦ ✧ ✦</div></div>';
+  '<span class="wonder-super-icon">'+l.icon+'</span><div class="wonder-particles" aria-hidden="true">✧ ✦ ✧ ✦</div>'+wonderBand(scene)+'</div>'+wonderSlot(l.slot);
   button(t('Explore the transformed town','探索全新小镇'),nextOverlay);
  }else if(o.kind==='revolt'){
   $('storyKicker').textContent=t('CITY HALL EMERGENCY','市政厅紧急会议');$('storyTitle').textContent=t('The town is dividing!','居民开始争论不休！');
@@ -733,11 +742,14 @@ const LEGEND_UPKEEP=1;
 const upkeepNote=()=>t('🌙 Then harmony −'+LEGEND_UPKEEP+' every night','🌙 之后每晚 友爱 −'+LEGEND_UPKEEP);
 function nightlyUpkeep(){
  const built=S.places.filter(p=>LEGENDARY_WISHES.includes(p.id)).length,loss=Math.min(S.peace,built*LEGEND_UPKEEP);
- if(!loss)return;
+ if(!loss)return 0;
  S.peace-=loss;
  news('Crowds at your legendary builds kept the town up late. Harmony −'+loss+'.','传奇建筑吸引了通宵人潮，邻居睡不好。友爱 −'+loss+'。');
+ return loss;
 }
-function advance(){nightlyUpkeep();if(S.day===7){finish();return;}S.day++;unlockNextLegendary();render();}
+// The banner shows only the newest item, so a same-night unlock carries the night's cost in its own line.
+function advance(){const loss=nightlyUpkeep();if(S.day===7){finish();return;}S.day++;const top=S.news[0];unlockNextLegendary();
+ if(loss&&S.news[0]!==top){const u=S.news.splice(1,1)[0];S.news[0]={en:S.news[0].en+' '+u.en,zh:S.news[0].zh+u.zh};}render();}
 function finish(){
  if(S.ended)return;
  S.ended=true;S.ending=type();S.grade=S.legends.length>=2&&S.peace>=4?'S':S.legends.length>=1&&S.peace>=3?'A':S.found.length>=2?'B':'C';

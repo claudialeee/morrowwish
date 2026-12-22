@@ -166,3 +166,14 @@ background:linear-gradient(165deg,#fffaee33,#c5e6ef3b),url('/tiny-town/_shared/a
 @keyframes wonderIcon{0%{opacity:0;transform:translate(-50%,-50%) scale(.12) rotate(-30deg)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.32) rotate(6deg)}100%{transform:translate(-50%,-50%) scale(1) rotate(0)}}
 @keyframes wonderParticles{0%{opacity:0;transform:scale(.2)}32%{opacity:1}100%{opacity:0;transform:scale(2)}}
 @media(prefers-reduced-motion:reduce){.wonder-film,.wonder-film svg,.wonder-super-icon,.wonder-particles{animation:none!important}}
+/* VIP image slots (empty until jxianhua's art is listed). The picture keeps public's size (it stops at 275px);
+   a band image fills the band under it, behind it. A wonder's own image sits beside the frame, never over it. */
+.story-image .wonder-film .wonder-strip{position:absolute;left:0;right:0;top:min(100%,275px);bottom:0;z-index:-1;overflow:hidden;pointer-events:none}
+.wonder-film .wonder-strip img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.wonder-extra{display:flex;align-items:center;gap:12px;margin:10px 0 0;padding:8px;border-radius:16px;background:#fffaf2;border:1px solid #f2dfe6;text-align:left}
+/* Sized by the screen height too, so the card never needs to scroll where public's card fits. */
+.wonder-extra .wonder-extra-art{display:block;height:min(calc(clamp(108px,30vw,170px)*2/3),10dvh);width:auto;aspect-ratio:3/2;object-fit:cover;border-radius:11px;flex:none}
+.wonder-extra figcaption{display:grid;gap:3px;font-size:14px;line-height:1.35;color:#6d5370}
+.wonder-extra figcaption b{font-size:15px;color:#4e3a6b}
+@media(max-width:380px){.wonder-extra{gap:9px;padding:6px}.wonder-extra figcaption{font-size:13px}}
+@media(max-height:600px){.wonder-extra{margin-top:7px;padding:5px}.wonder-extra figcaption span{display:none}}

@@ -239,7 +239,7 @@ class CaptureBattle {
     // the camera offset in draw() = maxShake * trauma² (squared falloff), decaying
     // ~1.8/s. shakeTrauma replaces the old shakeT-that-never-moved-the-camera.
     this.shakeTrauma = 0; this.shakeDirX = 0; this.shakeDirY = 0;
-    this.hint = '鼠标瞄准 · 左键猫爪 · 空格闪避 · 斗志清零即收服';
+    this.hint = window.MorrowwishI18n?.get?.() !== 'zh' ? (this.game?.keyless ? 'Slide left to move · Hold right to attack · Tap Dodge' : 'Aim with the mouse · click to claw · Space to dodge · empty its spirit to tame it') : (this.game?.keyless ? '左侧滑动移动 · 右侧按住攻击 · 点击闪避' : '鼠标瞄准 · 左键猫爪 · 空格闪避 · 斗志清零即收服'); // VIP: no key names on touch
     this.captureReady = false;
     this._ultAnnounced = false; this._ultReadyBanner = 0; this._captureBanner = 0;
     this._ultResultBanner = 0; this._ultResultText = ''; this._ultResultColor = '#ffd36b';
@@ -263,6 +263,8 @@ class CaptureBattle {
     this.coach = this.initCoach();
     // VIP: the whole first guided battle cannot be lost (HP floor stays after the tour's last step).
     this._firstSafe = !!this.coach;
+    // VIP: a guided first WILD fight is shorter (HP x0.4); the guided guardian's HP is set in regional-combat.mjs (x0.5).
+    if (this._firstSafe) for (const e of this.enemies || []) { e.maxhp = Math.max(30, Math.round(e.maxhp * 0.4)); e.hp = Math.min(e.hp, e.maxhp); }
   }
 
   // Seeded RNG for the deterministic world-model verifier (sim/tests only). After this,
@@ -284,7 +286,7 @@ class CaptureBattle {
     const S = window.State && State.S;
     if (!S) return null;
     if (S.battlePrefs?.manualTutorialSeen || this.autoMode) return null; // first manual battle, even after auto battles
-    const touch = !!this.game.isTouch;
+    const touch = !!this.game.keyless;
     // Each step: {key, zh, en, done(battle)} — advances when done() is true.
     const steps = [
       { key: 'move', hl: null,
@@ -296,8 +298,8 @@ class CaptureBattle {
         en: touch ? 'Nice! Now hold the right side to attack the wild cat' : 'Nice! Hold left-click (or J) to attack the wild cat',
         done: b => b._coachAttacked >= 6 },
       { key: 'skill', hl: 'mv-q',
-        zh: '✨ 试试技能：点一下「技能一」(Q)',
-        en: '✨ Try a skill: tap "Skill 1" (Q)',
+        zh: touch ? '✨ 试试技能：点一下「技能一」' : '✨ 试试技能：点一下「技能一」(Q)',
+        en: touch ? '✨ Try a skill: tap "Skill 1"' : '✨ Try a skill: tap "Skill 1" (Q)',
         done: b => b._coachUsedSkill },
       { key: 'dodge', hl: 'mv-dodge',
         zh: touch ? '🌀 危险时点「闪避」躲开攻击（短暂无敌）' : '🌀 按空格键「闪避」躲开攻击（短暂无敌）',
@@ -308,7 +310,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[3]];selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:'用闪避避开预警区域',en:'Dodge out of the marked area'};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:'用闪避避开预警区域',en:'Dodge out of the marked area'};return {steps:selected,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -5285,12 +5287,12 @@ class CaptureBattle {
     const packN = this.enemies.length;
     // Each control scheme gets its own legible instruction. Mobile users
     // should never be told to use a mouse or Space key.
-    const touch=!!this.game.isTouch;
+    const touch=!!this.game.keyless;
     const english=window.MorrowwishI18n?.get?.()!=='zh';
     this.hint=this.autoMode
       ?(this._autoLastAction&&this.t-(this._autoLastAt||0)<2.5
-        ?'🤖 智能自动 · '+this._autoLastAction
-        :'🤖 智能自动 · 自动放技能、闪避、必杀 · 点击集火')
+        ?(english?'🤖 Smart auto · ':'🤖 智能自动 · ')+this._autoLastAction
+        :(english?'🤖 Smart auto · skills, dodges and ultimates on their own · tap to focus':'🤖 智能自动 · 自动放技能、闪避、必杀 · 点击集火'))
       :touch
         ?(this.captureReady
           ?(english?'Wild cat almost tamed! Keep attacking!':'野猫快被收服了！继续攻击！')
@@ -5298,10 +5300,10 @@ class CaptureBattle {
             ?(english?'Ultimate ready! Tap the cyclone button':'必杀技已准备好，点击旋风按钮')
             :(english?'Slide left to move · Hold right to attack · Tap Dodge'
               :'左侧滑动移动 · 右侧按住攻击 · 点击闪避'))
-        :(this.captureReady?'野猫斗志快耗尽了，收服它！'
-          :(this.ult>=100?(window.__game?.isTouch?'必杀能量已满！点按释放':'必杀能量已满！按 R 释放')
-            :(packN>1?`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`
-              :'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避')));
+        :(this.captureReady?(english?'Wild cat almost tamed! Keep attacking!':'野猫斗志快耗尽了，收服它！')
+          :(this.ult>=100?(english?'Ultimate ready! Press R':'必杀能量已满！按 R 释放')
+            :(packN>1?(english?`Wild pack ${live.length}/${packN} · aim with the mouse · Q/E skills`:`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`)
+              :(english?'Aim with the mouse · click to claw · Q/E skills · Space to dodge':'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避'))));
 
 
     if(this.coach&&!this.autoMode){
@@ -6349,7 +6351,8 @@ class CaptureBattle {
     // Let the player finish movement/attack/skill/dodge practice before
     // an allied AI cat can accidentally end the only guided encounter.
     const lessonPending=this.coach&&this.coach.steps[this.coach.i]?.key!=='finish';
-    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,lessonPending?1:0, e.hp - scaled);
+    // VIP stranger run 09:12Z: the guided first fight needs at least 3 player attacks before it can end.
+    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, e.hp - scaled);
     // PROGRESS-GATED SPECIAL (playtest P0): charge the enemy's must-dodge special in
     // proportion to the HP just removed, so a cat being burst down in ~5s still telegraphs
     // and fires its one forcing-function beat ON THE WAY to death instead of never (the old
@@ -7495,7 +7498,7 @@ class CaptureBattle {
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.4); ctx.textAlign='center';
       ctx.font='900 '+(this.game.isTouch?22:30)+'px Cat Bond Nunito, Cat Bond WenKai GB, Yuanti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji';
       ctx.fillStyle='#9d7bff'; ctx.shadowColor='#c3a6ff'; ctx.shadowBlur=16;
-      ctx.fillText(this.game?.isTouch||window.__game?.isTouch?(en?'⚡ Ultimate ready · tap':'⚡ 必杀就绪 · 点按释放'):(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放'),W/2,this.topMargin+44);
+      ctx.fillText(this.game?.keyless||window.__game?.keyless?(en?'⚡ Ultimate ready · tap':'⚡ 必杀就绪 · 点按释放'):(en?'⚡ ULTIMATE READY — press R':'⚡ 必杀就绪 — 按 R 释放'),W/2,this.topMargin+44);
       ctx.restore();
     }
     // Ultimate RESULT banner — scaled to what the ult actually did (total dmg + KOs).
