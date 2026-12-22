@@ -351,7 +351,10 @@ function createMode(api){
  // Day 1: flip twice, then call a box early. Day 2: send a truck. Day 3: release the siding. Each once per day played.
  const endColour=id=>{let n=id;for(let i=0;i<40&&n!=null;i++){const v=node(n);if(!v)return null;if(v.type==="truck")return v.colour;if(v.type==="siding")return null;n=route(n);}return null;};
  function guideCheck(){
-  const s=sim.state,d=sel();if(guide||s.phase!=="play"||map.daily||map.endless)return;
+  const s=sim.state,d=sel();
+  // The truck coach never holds the belt; it leaves after 6 s, or once a box of its colour is on its way, and is not shown again.
+  if(guide&&guide.kind==="truck"){const tr=s.trucks[guide.id];if(s.t-(guide.at||0)>6||!tr||tr.away>0||s.parcels.some(p=>p.from!==p.to&&p.colour===tr.colour)){gDone.ship=1;guide=null;}}
+  if(guide||s.phase!=="play"||map.daily||map.endless)return;
   if(d===0&&(gDone.flip|0)<2){for(const p of s.parcels){if(p.from===p.to||node(p.to).type!=="switch")continue;
     if(p.len-p.d<=1.05&&endColour(route(p.to))!==p.colour&&endColour(node(p.to).out[1-(s.switches[p.to]|0)])===p.colour){
      guide={kind:"switch",id:p.to,text:gDone.flip?t().gFlip2:t().gFlip,key:"flip"};return;}}}
@@ -362,7 +365,7 @@ function createMode(api){
   // A player who already sorts on their own (three boxes in) still gets the call guide.
   if(d===0&&((gDone.flip|0)>=2||s.delivered>=3)&&!gDone.call&&s.t>=10&&(s.spawned|0)<(s.total|0)-3&&s.parcels.filter(q=>q.from!==q.to).length<=2){
    guide={kind:"chute",id:spIds[0],text:t().gCall,key:"call"};return;}
-  if(d===1&&!gDone.ship&&s.opened!==false&&(s.spawned|0)>=12&&((gDone.flip2|0)>=2||s.delivered>=8)){const held=heldSet(),nx2=sim.upcoming?sim.upcoming(2):[];for(const id of trIds){const tr=s.trucks[id];if(tr&&!(tr.away>0)&&tr.load>=1&&!s.parcels.some(p=>!held.has(p.id)&&p.colour===tr.colour)&&!nx2.some(q=>q.colour===tr.colour)){guide={kind:"truck",id,text:t().gShip(node(id).away|0),key:"ship"};return;}}}
+  if(d===1&&!gDone.ship&&s.opened!==false&&(s.spawned|0)>=12&&((gDone.flip2|0)>=2||s.delivered>=8)&&!s.parcels.some(p=>p.from!==p.to&&node(p.to)?.type==="switch"&&p.len-p.d<2.2)){const held=heldSet(),nx2=sim.upcoming?sim.upcoming(2):[];for(const id of trIds){const tr=s.trucks[id];if(tr&&!(tr.away>0)&&tr.load>=1&&!s.parcels.some(p=>!held.has(p.id)&&p.colour===tr.colour)&&!nx2.some(q=>q.colour===tr.colour)){guide={kind:"truck",id,text:t().gShip(node(id).away|0),key:"ship",at:s.t};return;}}}
   // Day 3: the first box whose truck is away, near a switch with a siding, is parked under a guide (85dc56f6 fix 7).
   if(d===2&&!gDone.park){for(const p of s.parcels){if(p.from===p.to||node(p.to).type!=="switch")continue;const outs=node(p.to).out,k=outs.findIndex(o=>node(o).type==="siding");if(k<0)continue;
     const tr=Object.values(s.trucks).find(x=>x.colour===p.colour);if(!tr||!(tr.away>0)||p.len-p.d>1.05)continue;
@@ -489,7 +492,7 @@ function createMode(api){
   tick(dt){
    if(!sim||ended)return;
    const s=sim.state;
-   guideCheck();if(holdT>0)holdT-=dt;else if(!guide)sim.step(dt);
+   guideCheck();if(holdT>0)holdT-=dt;else if(!guide||guide.kind==="truck")sim.step(dt);
    // The HUD stars flash when one is lost (with the wrong-truck shake).
    {const st=map.endless?3:liveStars(s);if(st<starWas)starFx=1;starWas=st;if(starFx>0)starFx-=dt;}
    // The first box that has to wait at an away truck says why (days 1-3).
@@ -507,10 +510,10 @@ function createMode(api){
    if(!playing())return;
    const g=G();let best=null,bd=Infinity;
    for(const z of zones(g)){const [x0,y0,x1,y1]=z.zone;if(x<x0||x>x1||y<y0||y>y1)continue;const d=Math.hypot(x-z.x,y-z.y);if(d<bd){bd=d;best=z;}}
-   // While a guide waits, its target is one cell bigger on every side and is the only tap that counts.
-   if(guide){const zn=guideZone(g),c=g.cell;if(zn&&x>=zn[0]-c&&x<=zn[2]+c&&y>=zn[1]-c&&y<=zn[3]+c)best=zones(g).find(q=>q.kind===guide.kind&&q.id===guide.id)||best;}
+   // While a guide waits, its target is one cell bigger on every side, but only as a fallback: a tap that lands on another
+   // control still acts on that control, so no tap in flight is ever dropped or redirected (parcel-4 stranger file, fix 1).
+   if(guide&&!best){const zn=guideZone(g),c=g.cell;if(zn&&x>=zn[0]-c&&x<=zn[2]+c&&y>=zn[1]-c&&y<=zn[3]+c)best=zones(g).find(q=>q.kind===guide.kind&&q.id===guide.id)||null;}
    if(!best)return;
-   if(guide&&!(best.kind===guide.kind&&best.id===guide.id))return;
    tapFx={zone:best.zone,life:.1};
    if(best.kind==="switch")sim.flip(best.id);else if(best.kind==="chute")callNext();else if(best.kind==="truck"){if(sim.ship)sim.ship(best.id);}else release(best.id);
   },
@@ -519,12 +522,13 @@ function createMode(api){
    if(!playing())return;
    if(/^[1-9]$/.test(k)){const id=swIds[+k-1];if(id&&(!guide||(guide.kind==="switch"&&guide.id===id)))sim.flip(id);return;}
    // Keyboard fallback for every guide: Enter, Space or N does what the highlighted target does.
-   if(guide){if(k==="Enter"||k===" "||k==="n"||k==="N"){const q=guide;if(q.kind==="switch")sim.flip(q.id);else if(q.kind==="chute")callNext();else if(q.kind==="truck"){if(sim.ship)sim.ship(q.id);}else release(q.id);}return;}
+   if(guide&&(k==="Enter"||k===" "||k==="n"||k==="N")){const q=guide;if(q.kind==="switch")sim.flip(q.id);else if(q.kind==="chute")callNext();else if(q.kind==="truck"){if(sim.ship)sim.ship(q.id);}else release(q.id);return;}
    if((k===" "||k==="s"||k==="S")&&sdIds.length)release(sdIds[0]);
    if(k==="Enter"||k==="n"||k==="N")callNext();
   },
   get sim(){return sim;},
   get guide(){return guide;},
+  __setGuide(q){guide=q;}, // test hook (test-track-board.mjs)
   // Tap points in canvas px, for the play tests.
   get layout(){
    if(!sim)return null;const g=G(),z=zones(g),s=sim.state;
