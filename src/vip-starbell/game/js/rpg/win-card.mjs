@@ -27,9 +27,19 @@ export const CHAPTER=Object.freeze({
  ding:["叮——门外也响了一声。","Ding. Something outside rang too."],
  skye:[["栖蓝","Skye"],["暮铃姐姐，你的铃坠刚才也响了？……我也去！路我来画。","Luna, did your pendant just ring too? …I'm coming! I'll draw the way."]],
  luna:[["暮铃","Luna"],["……风吹的吧。","…Probably the wind."]],
+ // The region-1 choice echoes in Skye's join line (one line per pick).
+ echo:{draw:["你陪我画过一回，我记住了：左转三次，看见风铃就到。","You drew it with me once. I remember: three lefts, then the chimes."],
+  go:["这回不让你们等我啦——我画得比你们走得快！大概。","This time you won't wait for me. I'll draw faster than you walk! Probably."]},
  question:["下一座古铃在眠根林。暮铃的铃坠，为什么会回答你的铃？","The next bell is in Rootsleep. Why does Luna's pendant answer your bell?"],
  lands:[["风铃镇","Windchime"],["眠根林","Rootsleep"],["千灯城","Lantern City"],["月镜书库","Moonmirror"],["云脊群岛","Skyspine"],["星坠原","Starfall"]]});
 
+// Skye, after the bell-room fight: hurt and refusing (the companion appears before she joins at the chapter end).
+export const SKYE=Object.freeze({
+ who:["栖蓝","Skye"],
+ hurt:["（爪子擦破了，地图也被风吹进了水里）我不去了——每次带路都绕圈，大家都笑我。","(Her paw is scraped and her map blew into the water.) I'm not coming. I always lead us in circles, and everyone laughs."],
+ ask:["你要怎么做？","What do you do?"],
+ picks:[{id:"draw",label:["陪栖蓝把地图重画一遍","Redraw the map with Skye"]},{id:"go",label:["先去铃房，回来再找她","Go on to the bell house; come back for her"]}],
+ after:{draw:["栖蓝：……好吧。就画一遍。","Skye: …Fine. Just once."],go:["栖蓝：……嗯。你们先走吧。","Skye: …Okay. You go ahead."]}});
 const hero=S=>S?.cats?.find(c=>c?.protagonist)||null;
 const xpNext=l=>globalThis.State?.xpToNext?.(l)||(20+l*l*8);
 export function growthOf(S,before){const h=hero(S);if(!h)return null;const level=h.level|0||1,xp=h.xp|0,next=xpNext(level);
@@ -95,10 +105,20 @@ export function showWinCard(doc,card,onDone){
  go.onclick=()=>{if(go.disabled)return;if(go.pickTalent)go.pickTalent();i++;if(i>=steps.length){close();return;}run();};
  run();return {close};
 }
-export function showChapterCard(doc,lit=1,onDone){
+// One choice, one primary button: the button stays disabled until a pick (no default pick).
+export function showSkyeCard(doc,onPick){
+ const {box,close}=shell(doc);let chosen=null;
+ box.append(el(doc,"div","rc-who",tr(SKYE.who)),el(doc,"div","rc-line",tr(SKYE.hurt)),el(doc,"div","rc-small",tr(SKYE.ask)));
+ const row=el(doc,"div","rc-picks"),go=el(doc,"button","rc-go",tr(["就这样","That's it"]));go.type="button";go.disabled=true;
+ for(const p of SKYE.picks){const b=el(doc,"button","rc-pick");b.type="button";b.setAttribute("aria-pressed","false");b.append(el(doc,"b",null,tr(p.label)));
+  b.onclick=()=>{chosen=p.id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));go.disabled=false;go.focus();};row.append(b);}
+ go.onclick=()=>{if(!chosen)return;onPick?.(chosen);box.replaceChildren(el(doc,"div","rc-line",tr(SKYE.after[chosen])));const ok=el(doc,"button","rc-go",tr(["继续","Continue"]));ok.type="button";ok.onclick=close;box.append(ok);ok.focus({preventScroll:true});};
+ box.append(row,go);return {close};
+}
+export function showChapterCard(doc,lit=1,onDone,pick=null){
  const {box,close}=shell(doc,onDone);const C=CHAPTER;
  box.append(el(doc,"h2",null,tr(C.title)),el(doc,"div","rc-who",tr(C.twist[0])),el(doc,"div","rc-line",tr(C.twist[1])),el(doc,"div","rc-small",tr(C.ding)),
-  el(doc,"div","rc-who",tr(C.skye[0])),el(doc,"div","rc-line",tr(C.skye[1])),el(doc,"div","rc-who",tr(C.luna[0])),el(doc,"div","rc-line",tr(C.luna[1])));
+  el(doc,"div","rc-who",tr(C.skye[0])),el(doc,"div","rc-line",tr(C.skye[1])+(C.echo[pick]?" "+tr(C.echo[pick]):"")),el(doc,"div","rc-who",tr(C.luna[0])),el(doc,"div","rc-line",tr(C.luna[1])));
  const lands=el(doc,"div","rc-lands");C.lands.forEach((n,k)=>{const d=el(doc,"div","rc-land"+(k<lit?"":k===lit?" next":" dim"));const img=doc.createElement("img");img.src=BELL;img.alt="";d.append(img,el(doc,"span",null,k<=lit?tr(n):"？"));lands.append(d);});
  box.append(lands,el(doc,"div","rc-line",tr(C.question)));
  const go=el(doc,"button","rc-go",tr(["继续","Continue"]));go.type="button";go.onclick=close;box.append(go);go.focus({preventScroll:true});return {close};
@@ -120,6 +140,7 @@ function install(win){
  const panel=doc.getElementById("panel");
  if(panel)new win.MutationObserver(()=>{if(pending&&pending.b.done&&!panel.classList.contains("open"))win.setTimeout(show,250);}).observe(panel,{attributes:true,attributeFilter:["class"]});
  win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[];
-  if(done.includes("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();win.setTimeout(()=>showChapterCard(doc,1),600);}});
+  if(done.includes("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();win.setTimeout(()=>showSkyeCard(doc,id=>{const R=rpg(win.State.S);R.skye=id;save();}),600);return;}
+  if(done.includes("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();const pk=rpg(S).skye;win.setTimeout(()=>showChapterCard(doc,1,null,pk==="draw"||pk==="go"?pk:null),600);}});
 }
 if(typeof window!=="undefined"&&window.document&&!/[?&]ringback=1\b/.test(window.location.search))install(window);

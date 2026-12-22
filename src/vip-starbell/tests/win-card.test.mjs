@@ -25,4 +25,10 @@ check('every line is bilingual; the chapter card names six lands; no innerHTML, 
  const html=fs.readFileSync(fileURLToPath(new URL('../game/index.html',import.meta.url)),'utf8');assert.ok(html.includes('js/rpg/win-card.mjs?v=vip-rpg-1'));
  assert.match(src,/ringback=1/,'the card stays out of the opt-in duel build');
 });
+check('Skye: hurt and refusing after the bell-room fight; two picks, each echoed in her join line at the chapter end',()=>{
+ assert.equal(W.SKYE.picks.length,2);for(const p of W.SKYE.picks){assert.ok(W.SKYE.after[p.id]?.length===2);assert.ok(W.CHAPTER.echo[p.id]?.length===2,'echo for '+p.id);}
+ assert.match(W.SKYE.hurt[0],/不去了/);assert.match(W.SKYE.hurt[1],/not coming/);
+ const src=fs.readFileSync(fileURLToPath(new URL('../game/js/rpg/win-card.mjs',import.meta.url)),'utf8');
+ assert.match(src,/harbor:H-04/);assert.match(src,/harbor:H-05/);assert.match(src,/go\.disabled=true/,'no default pick');
+});
 console.log(`VIP Starbell win card: ${n} checks passed (growth, memory, forced talent pick, cliffhanger, goal; chapter card).`);
