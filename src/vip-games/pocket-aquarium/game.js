@@ -1,5 +1,5 @@
 /* Pocket Aquarium (VIP): a twelve-day keeper's journey, Open Tank and Daily Tide.
-   All drawing is the public trial's own paintFish()/draw(), copied unchanged; only play, layout and behaviour differ. */
+   All drawing is the public trial's own paintFish()/draw(), copied unchanged (Grow & Show adds a tail and a food-colour rim tying each bubble to its fish); only play, layout and behaviour differ. */
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -337,7 +337,7 @@ function paintFish(f){const x=f.x,y=f.y,s=f.size,dir=f.vx<0?-1:1,cols=[['#ffcb8f
 ctx.fillStyle=cols[1];ctx.beginPath();ctx.moveTo(-s*.65,0);ctx.lineTo(-s*1.4,-s*.57*(1+Math.sin(f.blink)*.14));ctx.lineTo(-s*1.4,s*.57);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-s*.18,-s*.47);ctx.lineTo(0,-s*.78);ctx.lineTo(s*.28,-s*.46);ctx.fill();
 const g=ctx.createLinearGradient(0,-s*.55,0,s*.55);g.addColorStop(0,cols[0]);g.addColorStop(1,cols[1]);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,s*.9,s*.52,0,0,Math.PI*2);ctx.fill();
 ctx.fillStyle='#fff8';ctx.beginPath();ctx.ellipse(s*.12,s*.22,s*.52,s*.15,0,0,Math.PI);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s*.48,-s*.12,s*.15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#285357';ctx.beginPath();ctx.arc(s*.53,-s*.12,s*.07,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#915b5b';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(s*.76,s*.15,s*.055,0,Math.PI);ctx.stroke();if(f.eatFlash>0){ctx.strokeStyle='#ffffffbb';ctx.lineWidth=3;ctx.beginPath();ctx.arc(s*.87,0,s*.24,0,Math.PI*2);ctx.stroke();}ctx.restore();
-if(f.wait<=0){const by=y-s-18;ctx.shadowBlur=8;ctx.shadowColor=palette[f.type];ctx.fillStyle='#073b45cd';ctx.beginPath();ctx.roundRect(x-19,by-14,38,28,13);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=palette[f.type];ctx.beginPath();ctx.arc(x,by,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-2.5,by-2,2.5,0,Math.PI*2);ctx.fill();}}
+if(f.wait<=0){const by=y-s-18;ctx.shadowBlur=8;ctx.shadowColor=palette[f.type];ctx.fillStyle='#073b45cd';ctx.beginPath();ctx.roundRect(x-19,by-14,38,28,13);ctx.fill();ctx.shadowBlur=0;if(run&&run.mode==='grow'){ctx.beginPath();ctx.moveTo(x-6,by+13);ctx.lineTo(x+6,by+13);ctx.lineTo(x+dir*s*.25,y-s*.42);ctx.closePath();ctx.fill();ctx.strokeStyle=palette[f.type];ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x-19,by-14,38,28,13);ctx.stroke();}ctx.fillStyle=palette[f.type];ctx.beginPath();ctx.arc(x,by,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-2.5,by-2,2.5,0,Math.PI*2);ctx.fill();}}
 function draw(){const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#238d8b');grad.addColorStop(.65,'#0c6670');grad.addColorStop(1,'#104e5a');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
 for(let i=0;i<7;i++){const x=W*(i+.1)/6+Math.sin(elapsed*.25+i)*17;ctx.fillStyle='#e4fff00a';ctx.beginPath();ctx.moveTo(x-20,0);ctx.lineTo(x+22,0);ctx.lineTo(x+100,H);ctx.lineTo(x-20,H);ctx.closePath();ctx.fill();}
 ctx.fillStyle='#c9ba89';ctx.beginPath();ctx.moveTo(0,H-30);for(let x=0;x<=W+14;x+=13)ctx.lineTo(x,H-31+Math.sin(x*.03)*4);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
@@ -560,10 +560,10 @@ window.addEventListener('morrowwish-language-change',e=>{const n=e.detail?.lang=
 //  Trades: run.cfg.trades a day (default 2). Trade arms, the next tank tap (or Space/Enter at the aim) on a fish within
 //   ~40 px sends it away and a fry of the held food's colour swims in from the side. No food is used. T toggles.
 // Saved nothing; run.ext.grow={trades,traded,armed,overfed,ups:[{type,stage,t}],log:[{out:{type,stage},in}]}.
-Object.assign(T.en,{growTags:['Fry','Young','Adult','Rare'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · ready',spare:' · spare',bonus:' ★ → {t}',promise:' · ♥ keep happy or 1★'},growUp:['','Young!','Adult!','Rare!'],overfed:'Not hungry yet',
+Object.assign(T.en,{growTags:['Fry','Young','Adult','Rare'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · ready',spare:' · spare',bonus:' +shells → {t}',promise:' · ♥ keep happy for 3★'},growUp:['','Young!','Adult!','Rare!'],overfed:'Not hungry yet',
  tradeBtn:'Trade ({n})',tradeNone:'No trades left',tradeCancel:'Cancel trade',tradeAria:'Trade a fish for a fry ({n} left, key T)',
  tradeHow:'Tap a fish to trade it for {c} fry, the colour of the food you hold. Tap Trade again to cancel.',tradeMiss:'Tap a fish',tradeBye:'Bye!',tradeHi:'New fry!'});
-Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · 够了',spare:' · 备用',bonus:' ★ → {t}',promise:' · ♥ 闹了就只剩 1 星'},growUp:['','长大了！','成年了！','稀有！'],overfed:'还不饿',
+Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{s} {n}/{m}',growRole:{need:' → {t}',ready:' · 够了',spare:' · 备用',bonus:' +贝壳 → {t}',promise:' · ♥ 闹了就没有第 3 星'},growUp:['','长大了！','成年了！','稀有！'],overfed:'还不饿',
  tradeBtn:'换鱼（{n}）',tradeNone:'换鱼次数用完了',tradeCancel:'取消换鱼',tradeAria:'把一条鱼换成鱼苗（还剩 {n} 次，T 键）',
  tradeHow:'点一条鱼，把它换成一条{c}鱼苗（和你手上的鱼食同色）。再点“换鱼”可取消。',tradeMiss:'点在鱼身上',tradeBye:'再见！',tradeHi:'新鱼苗！'});
 {
@@ -635,7 +635,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   for(const k of fs.map((_,k)=>k).sort((a,b)=>(roles?pri[roles[a].kind]:1)-(roles?pri[roles[b].kind]:1))){const f=fs[k],ro=roles&&roles[k];
    const role=ro?tr(l.growRole[ro.kind],{t:l.growTags[ro.target]}):'',s0=f.stage||0,nm=tr(l.growTagFmt,{s:'',n:f.growth||0,m:GROW_AT[ro&&ro.target>0?ro.target:Math.min(3,s0+1)]}).trim();
    // r4 #3: short tags on the fish that matter (order, ★, ♥, ready); a spare has none unless it is rare
-   const full=!ro?tagText(f):ro.kind==='need'?nm+role:ro.kind==='bonus'?'★ '+nm:ro.kind==='promise'?'♥ '+nm:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'';
+   const full=!ro?tagText(f):ro.kind==='need'?nm+role:ro.kind==='bonus'?l.gBonusTag+' '+nm:ro.kind==='promise'?'♥ '+nm:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'';
    const short=full;
    lastTags[k]=full;let done=false;
    for(const t of [full,short]){if(!t)continue;const hw=c.measureText(t).width/2+4,cx=cap(f.x,hw,W-hw),side=f.size*.9+hw;
@@ -712,8 +712,8 @@ Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gL
  gStage:['fry','young','adult','rare'],gNoun:['orange','green','pink'],gNouns:['oranges','greens','pinks'],gLine:'{n} {s} {c}',gWater:'water {w}% or more',gAnd:' and ',gComma:', ',
  gOrder:'ORDER',gOrderOf:'FOR {v}',gReady:'Ready!',gWhyFood:'Food ran out at {t}, short by {n}: {a} went to spare or ready fish, {w} missed, {o} fed to fish that were not hungry.',
  gWhyWaterOrd:'The fish were ready, but the order asks for water {n}%.',gTwist:{extra:'Twist: at {t} s, or as soon as the order is ready, a friend of {v}’s asks for one more fish.',delivery:'Twist: {n} more food arrives at {t} s. Make the first food count.'},gTwistNow:{extra:'{v}’s friend asks for {o} too! +{n} food.',delivery:'Food delivery: +{n} food!'},gTwistPop:{extra:'One more fish!',delivery:'+Food!'},gWhyTime:'The bell rang before the fish marked → were grown (short by {n}).',gWhyMud:'Water {w}%: {k} sulks, {o} feeds to full fish and {m} missed pellets clouded it.',
- gWhyBonus:{grow:'Bonus shells missed: the ★ fish did not grow. Feed it later in the day, then Show.',nosulk:'Bonus missed: {k} sulks. Feed a hungry spare before it sulks.',spare:'Bonus missed: filled with {t} s left (needs 15).',water90:'Bonus missed: water {w}% (needs 90%).',rare:'Bonus shells missed: no rare fish. Feed the fish marked (bonus) until it turns Rare.'},gShow:'Show {v} now',gShowHow:'Order ready! Show {v} now, or grow the ★ fish for bonus shells.',gShowHowNo:'Order ready! Show {v} now.',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',gMore:'+{n} more',
- gBonus:{nosulk:'Bonus: no fish sulks',spare:'Bonus: order filled with 15 s to spare, at most 1 sulk',water90:'Bonus: water 90% or more at the bell',rare:'Bonus +10 shells: a rare fish of any colour',grow:'Bonus +10 shells: grow the ★ fish one stage too'},
+ gWhyBonus:{grow:'Bonus shells missed: the +shells fish did not grow. Feed it later in the day, then Show.',nosulk:'Bonus missed: {k} sulks. Feed a hungry spare before it sulks.',spare:'Bonus missed: filled with {t} s left (needs 15).',water90:'Bonus missed: water {w}% (needs 90%).',rare:'Bonus shells missed: no rare fish. Feed the fish marked (bonus) until it turns Rare.'},gShow:'Show {v} now',gShowHow:'Order ready! The +shells fish has not grown: Show now and miss +10 shells.',gShowHowNo:'Order ready! Show {v} now.',gHudLine:'{h}/{n} {s} {c}',gHudWater:'Water {h}/{w}%',gMore:'+{n} more',
+ gBonus:{nosulk:'Bonus: no fish sulks',spare:'Bonus: order filled with 15 s to spare, at most 1 sulk',water90:'Bonus: water 90% or more at the bell',rare:'Bonus +10 shells: a rare fish of any colour',grow:'Bonus +10 shells: grow the +shells fish one stage too'},
  gStar2:'Water 70% or more at the bell',gStar3:'Clean clear: no food swap, no broken promise',gFilled:'Order filled!',gNotFilled:'The order wasn’t ready',gStarsOf:'{n} / 3 stars',
  gNew:'New in the album: {e}',gNextLock:'Day {d} is still locked: {r}',gShells:'+{n} shells · Shells: {m}',
  gAlbumTitle:'Album',gAlbumCount:'{n} / 24 entries',gAlbumLead:'Every adult or rare fish in your tank at the end of a day goes in, by colour and place.',gAlbumPink:'Pink fish join at the Kelp Current (2 entries).',gEntry:'{s} {c}',gStageCap:['Fry','Young','Adult','Rare'],gBack:'Back',
@@ -729,8 +729,8 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
  gStage:['鱼苗','小','成年','稀有'],gNoun:['橙鱼','绿鱼','粉鱼'],gNouns:['橙鱼','绿鱼','粉鱼'],gLine:'{n} 条{s}{c}',gWater:'水质不低于 {w}%',gAnd:'和',gComma:'、',
  gOrder:'订单',gOrderOf:'给{v}',gReady:'备齐了！',gWhyFood:'{t} 鱼食用完了，还差 {n} 口：{a} 颗喂给了备用或已够的鱼，{w} 颗没喂中，{o} 颗喂给了还不饿的鱼。',
  gWhyWaterOrd:'鱼都养好了，但订单要水质 {n}%。',gTwist:{extra:'变化：第 {t} 秒（订单提前备齐就在备齐时），{v}的朋友还会再要一条鱼。',delivery:'变化：第 {t} 秒会再送来 {n} 颗鱼食，开头省着点喂。'},gTwistNow:{extra:'{v}的朋友也想要{o}！鱼食 +{n}。',delivery:'鱼食送到了：+{n} 颗！'},gTwistPop:{extra:'再要一条！',delivery:'鱼食 +'},gWhyTime:'收工铃响时，标着 → 的鱼还差 {n} 口。',gWhyMud:'水质 {w}%：{k} 次闹脾气、{o} 颗喂给了还不饿的鱼、{m} 颗没喂中，把水弄浑了。',
- gWhyBonus:{grow:'奖励贝壳没拿到：★ 鱼没长大。后半天喂喂它，再展示。',nosulk:'奖励贝壳没拿到：闹了 {k} 次脾气。备用的鱼饿了，在它闹脾气前喂。',spare:'奖励贝壳没拿到：备齐时只剩 {t} 秒（要 15 秒）。',water90:'奖励贝壳没拿到：水质 {w}%（要 90%）。',rare:'奖励贝壳没拿到：没有稀有鱼。把标着（奖励）的鱼喂到稀有。'},gShow:'现在给{v}看',gShowHow:'订单备齐了！现在给{v}看，或养大 ★ 鱼拿奖励贝壳。',gShowHowNo:'订单备齐了！现在给{v}看吧。',gHudLine:'{s}{c} {h}/{n}',gHudWater:'水质 {h}/{w}%',gMore:'另 {n} 项',
- gBonus:{nosulk:'加分：没有鱼闹脾气',spare:'加分：离收工还有 15 秒就备齐，最多闹 1 次脾气',water90:'加分：收工时水质不低于 90%',rare:'奖励 +10 贝壳：缸里有一条稀有色的鱼',grow:'奖励 +10 贝壳：把 ★ 鱼也养大一级'},
+ gWhyBonus:{grow:'奖励贝壳没拿到：+贝壳鱼没长大。后半天喂喂它，再展示。',nosulk:'奖励贝壳没拿到：闹了 {k} 次脾气。备用的鱼饿了，在它闹脾气前喂。',spare:'奖励贝壳没拿到：备齐时只剩 {t} 秒（要 15 秒）。',water90:'奖励贝壳没拿到：水质 {w}%（要 90%）。',rare:'奖励贝壳没拿到：没有稀有鱼。把标着（奖励）的鱼喂到稀有。'},gShow:'现在给{v}看',gShowHow:'订单备齐了！+贝壳鱼还没长大：现在展示就少拿 10 贝壳。',gShowHowNo:'订单备齐了！现在给{v}看吧。',gHudLine:'{s}{c} {h}/{n}',gHudWater:'水质 {h}/{w}%',gMore:'另 {n} 项',
+ gBonus:{nosulk:'加分：没有鱼闹脾气',spare:'加分：离收工还有 15 秒就备齐，最多闹 1 次脾气',water90:'加分：收工时水质不低于 90%',rare:'奖励 +10 贝壳：缸里有一条稀有色的鱼',grow:'奖励 +10 贝壳：把 +贝壳鱼也养大一级'},
  gStar2:'收工时水质不低于 70%',gStar3:'干净完成：没换鱼食，没失约',gFilled:'订单备齐了！',gNotFilled:'订单还没备齐',gStarsOf:'{n} / 3 颗星',
  gNew:'鱼册新记录：{e}',gNextLock:'第 {d} 天还没解锁：{r}',gShells:'+{n} 枚贝壳 · 贝壳：{m}',
  gAlbumTitle:'鱼册',gAlbumCount:'{n} / 24 条记录',gAlbumLead:'每天结束时，缸里成年或稀有色的鱼都会按颜色和地点记进鱼册。',gAlbumPink:'粉鱼在海藻流登场（需要 2 条记录）。',gEntry:'{s}{c}',gStageCap:['鱼苗','小','成年','稀有'],gBack:'返回',
@@ -740,8 +740,8 @@ Object.assign(T.zh,{gTitle:'养鱼展',gKicker:'为 12 位客人养鱼',gLead:'�
   ['阿涛','渡船船长','阿涛咧嘴笑：“乘客们要围着看了！”','阿涛压了压帽檐：“我下趟船再来。”'],
   ['林姐','咖啡馆老板','林姐眉开眼笑：“放在店里窗边正合适。”','林姐笑着说：“窗边的位置给你留着。”'],
   ['艾薇','港口画家','艾薇拿起画笔：“大家别动哦！”','艾薇合上画本：“那改天吧。”']]});
-Object.assign(T.en,{growPromiseShort:'♥ or 1★',gWaitBubble:'Wait for a bubble, then tap it',gTapBubble:'Tap the bubble to feed it',gMudWhy:'Food a fish doesn\'t eat sinks to the sand and clouds the water.',gComing:'{v} is coming in 20 s, and the fish get hungry faster. Show now, or grow the bonus first.',gPromiseBrokeStay:'The ♥ fish sulked: the promise is broken: no third star today.',gFreeHelp:'Day 2 gift: one helper is free. Pick one.',gFree:'free',gCappedPromise:'Sulked',gPromisePop:'Swam off!',gPromiseOrder:'The ♥ fish joined the order: the friend gets it with the order, the promise is kept.',gPromiseBroke:'The ♥ fish sulked and swam off: the promise is broken: no third star today.',gWhyPromise:'The ♥ fish promised to a friend sulked and swam off: no third star. Feed it when it shouts Hungry!',gCapped:'Swap',gBestScoop:'Best: {n} food left (the scoop\'s {s} not counted)',gWhySpareSulk:'Bonus missed: {k} sulks (at most 1). Feed a hungry spare before it sulks.',gWhySwap:'Rescued with a food swap: no third star. Save food for the fish marked → to earn more.',gSwapNow:'Out of food! A passer-by will swap {n} food for a spare fish (no third star): tap a spare.',gSwapTag:'Swap: +{n} food?',gSwapDone:'Swapped: +{n} food. Feed the fish marked →.',gSwapPop:'+{n} food'});
-Object.assign(T.zh,{growPromiseShort:'♥ 否则1星',gWaitBubble:'等鱼冒气泡，再点气泡',gTapBubble:'点气泡喂它',gMudWhy:'鱼不吃的鱼食会沉到沙上，把水弄浑。',gComing:'{v}20 秒后到，鱼也饿得更快了。现在就展示，或先把奖励星养出来。',gPromiseBrokeStay:'♥ 鱼闹了脾气：约定落空，今天拿不到第 3 颗星。',gFreeHelp:'第 2 天的礼物：免费请一位帮手，选一个。',gFree:'免费',gCappedPromise:'闹过脾气',gPromisePop:'游走了！',gPromiseOrder:'♥ 鱼进了订单：朋友跟订单一起带走它，约定算数。',gPromiseBroke:'♥ 鱼闹脾气游走了：约定落空，今天拿不到第 3 颗星。',gWhyPromise:'答应送朋友的 ♥ 鱼闹脾气游走了：拿不到第 3 颗星。它喊饿时就喂。',gCapped:'已换鱼',gBestScoop:'最好成绩：剩 {n} 颗鱼食（多一勺的 {s} 颗不算）',gWhySpareSulk:'奖励贝壳没拿到：闹了 {k} 次脾气（最多 1 次）。备用的鱼饿了，在它闹脾气前喂。',gWhySwap:'靠换鱼食救了场：拿不到第 3 颗星。把鱼食留给标着 → 的鱼，才能拿更多星。',gSwapNow:'鱼食用完了！路过的人愿意拿 {n} 颗鱼食换一条备用鱼（拿不到第 3 颗星）：点一条备用鱼。',gSwapTag:'换 {n} 颗鱼食？',gSwapDone:'换好了：鱼食 +{n}。先喂标着 → 的鱼。',gSwapPop:'鱼食 +{n}'});
+Object.assign(T.en,{growPromiseShort:'♥ or no 3rd ★',gWaitBubble:'Wait for a bubble, then tap it',gTapBubble:'Tap the bubble to feed it',gMudWhy:'Food a fish doesn\'t eat sinks to the sand and clouds the water.',gComing:'{v} is coming in 20 s, and the fish get hungry faster. Show now, or grow the +shells fish first.',gPromiseBrokeStay:'The ♥ fish sulked: the promise is broken: no third star today.',gFreeHelp:'Day 2 gift: one helper is free. Pick one.',gFree:'free',gCappedPromise:'Sulked',gPromisePop:'Swam off!',gPromiseOrder:'The ♥ fish joined the order: the friend gets it with the order, the promise is kept.',gPromiseBroke:'The ♥ fish sulked and swam off: the promise is broken: no third star today.',gWhyPromise:'The ♥ fish promised to a friend sulked and swam off: no third star. Feed it when it shouts Hungry!',gCapped:'Swap',gBestScoop:'Best: {n} food left (the scoop\'s {s} not counted)',gWhySpareSulk:'Bonus missed: {k} sulks (at most 1). Feed a hungry spare before it sulks.',gWhySwap:'Rescued with a food swap: no third star. Save food for the fish marked → to earn more.',gSwapNow:'Out of food! A passer-by will swap {n} food for a spare fish (no third star): tap a spare.',gSwapTag:'Swap: +{n} food?',gSwapDone:'Swapped: +{n} food. Feed the fish marked →.',gSwapPop:'+{n} food'});
+Object.assign(T.zh,{growPromiseShort:'♥ 否则没第 3 星',gWaitBubble:'等鱼冒气泡，再点气泡',gTapBubble:'点气泡喂它',gMudWhy:'鱼不吃的鱼食会沉到沙上，把水弄浑。',gComing:'{v}20 秒后到，鱼也饿得更快了。现在就展示，或先把 +贝壳鱼养大。',gPromiseBrokeStay:'♥ 鱼闹了脾气：约定落空，今天拿不到第 3 颗星。',gFreeHelp:'第 2 天的礼物：免费请一位帮手，选一个。',gFree:'免费',gCappedPromise:'闹过脾气',gPromisePop:'游走了！',gPromiseOrder:'♥ 鱼进了订单：朋友跟订单一起带走它，约定算数。',gPromiseBroke:'♥ 鱼闹脾气游走了：约定落空，今天拿不到第 3 颗星。',gWhyPromise:'答应送朋友的 ♥ 鱼闹脾气游走了：拿不到第 3 颗星。它喊饿时就喂。',gCapped:'已换鱼',gBestScoop:'最好成绩：剩 {n} 颗鱼食（多一勺的 {s} 颗不算）',gWhySpareSulk:'奖励贝壳没拿到：闹了 {k} 次脾气（最多 1 次）。备用的鱼饿了，在它闹脾气前喂。',gWhySwap:'靠换鱼食救了场：拿不到第 3 颗星。把鱼食留给标着 → 的鱼，才能拿更多星。',gSwapNow:'鱼食用完了！路过的人愿意拿 {n} 颗鱼食换一条备用鱼（拿不到第 3 颗星）：点一条备用鱼。',gSwapTag:'换 {n} 颗鱼食？',gSwapDone:'换好了：鱼食 +{n}。先喂标着 → 的鱼。',gSwapPop:'鱼食 +{n}'});
 Object.assign(T.en,{gRush:'Last 20 s: the fish get hungry faster!',gRushPop:'Hungry rush!',gFinale:'High tide! Every fish is hungry at once!',gFinalePop:'High tide!'});
 Object.assign(T.zh,{gRush:'最后 20 秒：鱼饿得更快了！',gRushPop:'饿得更快了！',gFinale:'大潮来了！所有鱼一下子都饿了！',gFinalePop:'大潮！'});
 Object.assign(T.en,{gBudget:'needs {k} · {s} spare',gBudgetShort:'needs {k} · short {n}',gBudgetN:'{s} spare',gBudgetShortN:'short {n}'});
@@ -925,6 +925,9 @@ growSnap=(x,y)=>{const r=run;if(!r||!r.noRefill||!r.cfg.order?.fish?.length||!r.
  if(!best)return null;if(bub&&best.type!==choice)choose(best.type);
  return {x:cap(best.x+cap((best.vx||0)*.3,-24,24),12,W-12),y:Math.max(12,best.y-10)};};
 // The out-of-food swap: while it is offered, a tap on a spare (or bonus) fish gives it to the passer-by for food.
+// the order is ready but the bonus is not: the coach says what Show now gives up (stranger 35db6edc point 3)
+const gBonusMet=r=>r.cfg.bonus==='grow'?r.fish.some(f=>f.bonusTo&&(f.stage|0)>=f.bonusTo):r.cfg.bonus==='rare'?r.fish.some(f=>f.stage>=3):true;
+Object.assign(T.en,{gBonusTag:'+shells'});Object.assign(T.zh,{gBonusTag:'+贝壳'});
 const G_SWAP_FOOD=2,gSwappable=r=>growRoles(r).map((ro,i)=>ro.kind==='spare'||ro.kind==='bonus'||ro.kind==='promise'?i:-1).filter(i=>i>=0);
 hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.swapOffer||r.stock>0)return;
  let best=-1,bd=Infinity;for(const i of gSwappable(r)){const f=r.fish[i],d=Math.hypot(f.x-x,f.y-y);if(d<f.size+16&&d<bd){bd=d;best=i;}}
@@ -955,7 +958,7 @@ hook('hud',r=>{
  // The live budget: bites the order still needs against the food left, so every spare feed is a visible spend (short form at 360 px and below).
  if(o.fish.length&&!s.filled){let need=0;growRoles(r).forEach((ro,i)=>{if(ro.kind==='need')need+=Math.max(0,GROW_AT[ro.target]-(r.fish[i].growth|0));});
   const sp=r.stock-need,nar=innerWidth<=360,t=$('stock').textContent+' · '+tr(sp>=0?(nar?l.gBudgetN:l.gBudget):(nar?l.gBudgetShortN:l.gBudgetShort),{k:need,s:sp,n:-sp});if($('stock').textContent!==t)$('stock').textContent=t;}
- r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?tr(r.cfg.bonus?L().gShowHow:L().gShowHowNo,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax})+'';};
+ r.introText=()=>{const v=gVisitor(r.cfg);return e.twistMsg&&r.t<e.twistUntil?e.twistMsg:e.told?tr(r.cfg.bonus&&!gBonusMet(r)?L().gShowHow:L().gShowHowNo,{v:v[0]}):tr(L().gWants,{v:v[0],o:gOrderText(r.cfg)})+' '+tr(L().gFoodDay,{n:r.stockMax})+'';};
  // first tip with no bubble showing yet: say to wait for one (a fish eats only while it shows its food bubble); the
  // intro, twist and swap lines and an urgent food warning all win over it
  if(state==='playing'&&r.coachStep===1&&r.stock>3){const c=$('coach'),m=r.fish.some(f=>f.hunger>=0&&f.sulk<=0)?l.gTapBubble:l.gWaitBubble;if(!c.classList.contains('urgent')&&c.textContent!==m)c.textContent=m;}
@@ -1048,7 +1051,7 @@ hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.noRefill&&r.ext.growDays
  if(hungry.length){addPop(x,y,L().gTapPop,true);for(const f of hungry)addPop(f.x,Math.max(top()+10,f.y-f.size-30),'↓');}else addPop(x,y,L().gWaitPop,true);
  sfx('aq_empty');return false;});
 // The ★ rule is said as its day opens (before the player can Show), not only on the result card.
-Object.assign(T.en,{gStarRule:'★ fish gets hungry halfway: grow it for +10 shells'});Object.assign(T.zh,{gStarRule:'★ 鱼下半天才饿：喂大它 +10 贝壳'});
+Object.assign(T.en,{gStarRule:'+shells fish gets hungry halfway: grow it for +10 shells'});Object.assign(T.zh,{gStarRule:'+贝壳鱼下半天才饿：喂大它 +10 贝壳'});
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||r.mode!=='grow'||r.cfg.bonus!=='grow'||e.twistMsg)return;e.twistMsg=L().gStarRule;e.twistUntil=6;});
 const gIdleOn=!(DEBUG&&q.get('pa_idle')==='0');// pa_idle=0: tests that wait out a clock
 hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.index<=1&&!r.cfg.tut&&!r.ended&&r.ext.growDays;if(!e||e.shown||!gIdleOn)return;
@@ -1060,7 +1063,7 @@ hook('hud',r=>{const e=r&&r.mode==='grow'&&r.ext.growDays;if(!e||!e.idle||state!
 hook('hud',r=>{if(r&&r.mode==='grow'&&r.ext.grow&&r.ext.grow.trades===0&&!$('tradeBtn').hidden)$('tradeBtn').hidden=true;});
 // ★ bonus fish (bonus 'grow'): it stays full for the first half of the day, so growing it needs the later clock and Show-now
 // gives up the bonus star (and its shells). When it wakes the coach says so once.
-Object.assign(T.en,{gPromiseRule:'The ♥ fish is promised to a friend: if it sulks, no third star.',gStarWake:'★ fish is hungry: grow it for bonus shells!'});Object.assign(T.zh,{gPromiseRule:'♥ 鱼答应送给朋友了：它闹脾气的话，今天拿不到第 3 颗星。',gStarWake:'★ 鱼饿了：喂大它拿奖励贝壳！'});
+Object.assign(T.en,{gPromiseRule:'The ♥ fish is promised to a friend: if it sulks, no third star.',gStarWake:'+shells fish is hungry: grow it for bonus shells!'});Object.assign(T.zh,{gPromiseRule:'♥ 鱼答应送给朋友了：它闹脾气的话，今天拿不到第 3 颗星。',gStarWake:'+贝壳鱼饿了：喂大它拿奖励贝壳！'});
 hook('update',(dt,r)=>{if(r.mode!=='grow'||r.cfg.bonus!=='grow'||r.cfg.tut||r.ended)return;const e=r.ext.growDays;if(!e)return;
  for(const f of r.fish){if(!f.bonusTo||(f.stage|0)>=f.bonusTo)continue;
   if(r.time>r.cfg.time*.5){f.hunger=-1;f.content=Math.max(f.content,3);f.sulk=0;}

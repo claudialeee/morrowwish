@@ -474,7 +474,7 @@ try{
    check("grow days: a tap on the bubble still feeds (one food spent)",p3.stock===p.stock-1&&!errors.length,JSON.stringify({s0:p.stock,s3:p3.stock,errors}));});
   await sec("star rule up front",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3,3])});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='2']");await page.waitForTimeout(400);const c=await page.textContent("#coach");
-   check("grow days: the ★ bonus rule is on the coach line as its day (Day 3) opens, before Show is possible",/★ fish gets hungry halfway: grow it for \+10 shells/.test(c)&&!errors.length,JSON.stringify({c,errors}));});
+   check("grow days: the ★ bonus rule is on the coach line as its day (Day 3) opens, before Show is possible",/\+shells fish gets hungry halfway: grow it for \+10 shells/.test(c)&&!errors.length,JSON.stringify({c,errors}));});
   await sec("daily tide",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3])});keep(ctx);page.setDefaultTimeout(4000);
    const m0=await page.locator("#overlay .g-daily").textContent().catch(()=>"");
    await page.click("#overlay .gday[data-i='0']");await page.waitForTimeout(300);await fillDay1(page);await GD(page,"setRun",{water:95,sulks:0});await page.waitForTimeout(200);await ringBell(page);
@@ -533,13 +533,15 @@ try{
    await fill(si);await page.waitForTimeout(200);const sb=await page.evaluate(()=>window.__PA_DEBUG__.peek());
    check("grow days: Day 3's bonus is a ★ fish (one stage more), and it stays full in the first half of the day",cfg1.bonus==="grow"&&st0.length===1&&sb.fish[st0[0][1]].hunger<0,JSON.stringify({b:cfg1.bonus,st0,h:sb.fish[st0[0]?.[1]]?.hunger}));
    const sh0=(await page.evaluate(()=>window.__PA_DEBUG__.save())).shells;await GD(page,"setRun",{water:95});
+   await page.waitForFunction(()=>/Show now and miss \+10 shells/.test(document.getElementById("coach").textContent),null,{timeout:9000}).catch(()=>{});const cw=await page.textContent("#coach");
+   check("grow days: with the order ready but the +shells fish not grown, the coach warns what Show now gives up",/has not grown: Show now and miss \+10 shells/.test(cw),cw);
    await page.click("#showBtn");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await page.waitForTimeout(200);const c1=await ovl(page),w1=await page.locator("#overlay .g-why").textContent().catch(()=>""),sh1=(await page.evaluate(()=>window.__PA_DEBUG__.save())).shells;
-   check("grow days: a clean clear without the bonus still earns 3 stars; the card says the bonus shells were missed",/3 \/ 3 stars/.test(c1)&&/Bonus shells missed: the ★ fish did not grow/.test(w1),w1+" | "+c1.slice(0,90));
+   check("grow days: a clean clear without the bonus still earns 3 stars; the card says the bonus shells were missed",/3 \/ 3 stars/.test(c1)&&/Bonus shells missed: the \+shells fish did not grow/.test(w1),w1+" | "+c1.slice(0,90));
    await page.click("#growRetry");await page.waitForTimeout(300);await fill(si);const st1=await star();await GD(page,"setRun",{time:cfg1.time*.45,water:95});await page.waitForTimeout(500);
    const woke=await page.evaluate(i=>({h:window.__PA_DEBUG__.peek().fish[i].hunger,c:document.getElementById("coach").textContent}),st1[0][1]);
    for(const [r,i] of st1)await GD(page,"setStage",i,r.target);await page.waitForTimeout(200);
    await page.click("#showBtn");await page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await page.waitForTimeout(200);const c2=await ovl(page),sh2=(await page.evaluate(()=>window.__PA_DEBUG__.save())).shells;
-   check("grow days: in the second half the ★ fish gets hungry (the coach says so); growing it pays 10 more shells (still 3 stars)",woke.h>=0&&/★ fish is hungry/.test(woke.c)&&/3 \/ 3 stars/.test(c2)&&(sh2-sh1)-(sh1-sh0)>=10,JSON.stringify({woke,sh0,sh1,sh2,c2:c2.slice(0,80)}));
+   check("grow days: in the second half the ★ fish gets hungry (the coach says so); growing it pays 10 more shells (still 3 stars)",woke.h>=0&&/\+shells fish is hungry/.test(woke.c)&&/3 \/ 3 stars/.test(c2)&&(sh2-sh1)-(sh1-sh0)>=10,JSON.stringify({woke,sh0,sh1,sh2,c2:c2.slice(0,80)}));
    const d12=await GD(page,"days");const r1=await newPage({save:GS([3,3])});let rr=[];try{for(const i of [0,1]){await r1.page.click(`#overlay .gday[data-i='${i}']`);await r1.page.waitForTimeout(300);rr.push((await r1.page.evaluate(()=>window.__PA_FEAT__.growDays.roles())).filter(x=>x.kind==="bonus").length);await r1.page.evaluate(()=>window.__PA_FEAT__.growDays.bell());await r1.page.waitForFunction(()=>window.__PA_DEBUG__.state()==="result");await r1.page.click("#growToMap");await r1.page.waitForTimeout(200);}}finally{await r1.ctx.close();}
    check("grow days: Days 1-2 have no bonus target (no ★ fish, no bonus row)",!d12[0].bonus&&!d12[1].bonus&&rr.join()==="0,0",JSON.stringify({b:[d12[0].bonus,d12[1].bonus],rr}));
    const days=await GD(page,"days");const wi=days.findIndex(d=>d.order.water>0);
