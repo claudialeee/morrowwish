@@ -105,7 +105,7 @@ TRACK.MAPS=[
 // Day 1 cannot be lost (a box at the wrong truck rides round again) and days 1-2 never end on returns: the first
 // possible fail is day 3.
 TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;m.forgive=i===0;m.noFail=i<1;if(i===1)m.maxReturns=10;
- // Day 3 cannot fail before the siding is taught: a wrong box rides round again until the release lesson (or 40 s).
+ // Day 3 cannot fail before the siding is taught: a wrong box rides round again until the siding has released a box once.
  if(i===2)m.forgiveTillLesson=true;});
 // One new piece per day (GAMEPLAY-PLAN c; express waits for day 4, so days 2-3 add one thing each). The result card
 // shows the next day's yard with this piece lit (kind: which nodes light up) and says what it is.

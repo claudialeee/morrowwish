@@ -94,7 +94,7 @@ TRACK.createSim=({map,seed})=>{
   if(v.type==="truck"){const tr=s.trucks[id];if(tr.away>0)return false;remove(p);
    if(p.colour!==tr.colour){const lost=s.streak;s.wrong++;s.streak=0;
     // Day 1 (map.forgive): a box at the wrong truck rides round once more from the chute and is not a return; a second miss counts.
-    if((map.forgive||(map.forgiveTillLesson&&!s.lessonDone&&s.t<40))&&!p.again){plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
+    if((map.forgive||(map.forgiveTillLesson&&!s.lessonDone))&&!p.again){plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++; // the same box again, so s.total (the day's box count) stays
      emit({type:"wrong",p,truck:id,streakLost:lost,forgiven:true});return true;}
     s.returns++;emit({type:"wrong",p,truck:id,streakLost:lost});return true;}
    const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;
