@@ -456,7 +456,7 @@ let crash=null,crashes=[],wallXs=[],lastStars=0;
 // crashShow: wall seconds the crash flash stays up (the 0.5 s freeze and 1 s of the rewound run), so it is seen.
 let crashShow=0,crashY=0;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
-function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;autoK=r.k;rewound=true;GH=null;arcD=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
+function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;autoK=r.k;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
  if(r.k<0||crashN>=3)S.invuln=Math.max(S.invuln,D.t-S.t+.6);
  while(snaps.length&&snaps[snaps.length-1].t>S.t+1e-9)snaps.pop();
  guideOn=false;helpUntil=S.t+3;say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
@@ -479,17 +479,20 @@ const rescue=D=>{const goal=D.t+.6;let last=null,n=0;
 // runner passes those stars. The search tries two first-tap times per frame (arcJob); a tap before the path's first
 // tap point, or a rewind, drops it (a rewind re-arms the line).
 let arcD=null,arcEnd=0,arcX1=0,arcSeen=-1,arcJob=null;
+// arcT: the planned path's two tap points [[x,y],[x,y]], labelled on the board (TAP, then TAP AGAIN / 到中间再点) so
+// the hint says where, and so when, the second tap goes (director, flip-dash-5 RETURN item 4).
+let arcT=null;
 const arcStart=(S0,tx)=>{const want=[];for(let i=0;i<W.stars.length;i++){const o=W.stars[i];if(o.x>=tx&&o.x<=tx+400&&!S0.sg[i])want.push(i);}
  return want.length?{A:clone(S0),pre:[],k1:0,want,end:W.stars[want[want.length-1]].x+60,x0:PX+S0.dist}:null;};
 // The second tap must come mid-air (the runner off both walls), so the hint teaches the double tap, not a wall ride.
 // arcRun(J,n): n more first-tap times; the path found ({d,end,x1}), null while searching, false when there is none.
 const arcRun=(J,n)=>{for(let m=0;m<n;m++){if(J.k1>=120)return false;
   if(J.k1>=24)for(let k2=4;k2<48;k2+=4){const T=clone(J.A),pts=J.pre.slice();let ok=true;
-   for(let i=0;!T.cleared&&PX+T.dist<=J.end;i++){if(i===k2&&T.g!==""){ok=false;break;}step(T,W,STEP,i===0||i===k2,null);if(T.dead){ok=false;break;}pts.push([PX+T.dist,T.y]);
+   let p2=null;for(let i=0;!T.cleared&&PX+T.dist<=J.end;i++){if(i===k2&&T.g!==""){ok=false;break;}if(i===k2)p2=[PX+T.dist,T.y];step(T,W,STEP,i===0||i===k2,null);if(T.dead){ok=false;break;}pts.push([PX+T.dist,T.y]);
     for(const j of J.want)if(!T.sg[j]&&PX+T.dist>W.stars[j].x+40){ok=false;break;}if(!ok)break;}
    if(ok&&J.want.every(j=>T.sg[j])){const d=[];let nx=Math.ceil((J.x0+40)/50)*50;
     for(const q of pts)if(q[0]>=nx){d.push([nx,q[1]]);nx+=50;}
-    return{d,end:J.end,x1:PX+J.A.dist};}}
+    return{d,end:J.end,x1:PX+J.A.dist,t:[[PX+J.A.dist,J.A.y],p2]};}}
   for(let i=0;i<2;i++){step(J.A,W,STEP,false,null);if(J.A.dead||J.A.cleared)return false;J.pre.push([PX+J.A.dist,J.A.y]);}
   J.k1+=2;}
  return null;};
@@ -598,7 +601,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -647,7 +650,7 @@ tick(dt){
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
   if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
-  if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcJob=null;arcSeen=-1;}}ev.length=0;step(S,W,STEP,f,ev);
+  if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcT=null;arcJob=null;arcSeen=-1;}}ev.length=0;step(S,W,STEP,f,ev);
   // The ghost takes the same step, tapping where its saved run tapped.
   if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
   steps++;effects(ev);
@@ -661,11 +664,11 @@ tick(dt){
   if(S.dead||S.cleared)end();}
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
  // Path hint: plan one when the runner comes near an arc line; drop it once the runner is past its stars.
- if(S&&!ended&&!crash){const RXn=PX+S.dist;if(arcD&&RXn>arcEnd)arcD=null;
+ if(S&&!ended&&!crash){const RXn=PX+S.dist;if(arcD&&RXn>arcEnd){arcD=null;arcT=null;}
   if(guided&&!arcD&&!arcJob)for(const o of W.texts)if(o.arc&&o.x>arcSeen&&RXn>=o.x-420&&RXn<o.x){arcSeen=o.x;arcJob=arcStart(S,o.x);break;}
   // Two first-tap times a frame (4 steps): at 30 fps the runner takes 2 steps a frame, so the search stays ahead of it.
   // The job's path starts from where the runner was; it is shown only while its first tap is still ahead.
-  if(arcJob){const r=arcRun(arcJob,2);if(r!==null)arcJob=null;if(r&&r.x1>RXn+10){arcD=r.d;arcEnd=r.end;arcX1=r.x1;}}}
+  if(arcJob){const r=arcRun(arcJob,2);if(r!==null)arcJob=null;if(r&&r.x1>RXn+10){arcD=r.d;arcEnd=r.end;arcX1=r.x1;arcT=r.t;}}}
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },
@@ -708,6 +711,9 @@ draw(){
   const lab=L("BOOST","加速");for(let x=b.x+40;x<b.x+b.w-20;x+=120)for(const ry of b.rail==="f"?[430]:b.rail==="c"?[118]:[118,430]){
    const [bx,by]=at(x,ry);if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16]);}}
  // Path hint (see arcStart): the public rail dash, drawn twice over so it reads on the board, along the planned path.
+ // The path's two tap points, labelled like any lane label (cleared before the runner reaches them).
+ if(arcD&&arcT)for(let k=0;k<2;k++){const q=arcT[k];if(!q)continue;const lab=k?L("TAP AGAIN","到中间再点"):L("TAP","点一下"),[bx,by]=at(q[0],q[1]);
+  if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16]);}
  if(arcD)for(const q of arcD){const x=q[0];if(x<RX+30||!on(x,40))continue;
   for(let k=0;k<2;k++){if(P){const [X,Y]=at(x,q[1]);if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else{const sx=sxOf(x);line(sx,q[1],sx+40,q[1],"#85e9ff35",4);}}}
  // Platforms: a public rail segment (moving ones bob up and down).

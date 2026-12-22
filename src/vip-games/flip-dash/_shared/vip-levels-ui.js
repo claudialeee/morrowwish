@@ -189,6 +189,8 @@ F.on("level-end",d=>{
  // A rewound clear (guided levels 1-2: a crash took the run back, erasing its crash seconds) sets no best time.
  const tm=+d.time,timeBefore=+s.time[id]||0,rw=d.rewound===true;if(cleared&&!rw&&isFinite(tm)&&tm>0&&!(s.time[id]>0&&s.time[id]<=tm))s.time[id]=tm;
  F.save();
+ // The page header (LEVEL STARS n/45) follows the clear at once, under the card (director, RETURN item 5).
+ paintBar();
  const newSkins=[];skinList().forEach((x,k)=>{if(x.open&&!openBefore[k])newSkins.push(x.k);});
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
   starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],
@@ -467,7 +469,9 @@ function barText(){
  if(!ready())return L("LEVELS LOADING","关卡加载中");
  const i=F.running()?playing():resultShown()&&last?last.index:pick();
  const dl=F.running()?dailyLive:resultShown()&&last&&last.daily;
- return (dl?L("DAILY · ","每日 · "):"")+L("LEVEL ","第 ")+(i+1)+L(""," 关")+" · "+nameOf(i)+" · ★ "+total()+"/"+maxStars();
+ // Level stars are named in words here, so this total never reads as the in-level pickup count "★ n/7" (director,
+ // flip-dash-5 RETURN item 5).
+ return (dl?L("DAILY · ","每日 · "):"")+L("LEVEL ","第 ")+(i+1)+L(""," 关")+" · "+nameOf(i)+" · "+L("LEVEL STARS ","关卡星 ")+total()+"/"+maxStars();
 }
 function restoreBar(){const g=document.querySelector(".lab-daily");if(barEl.parentNode)barEl.remove();
  for(const k of hid)if(g&&k.parentNode===g)k.hidden=false;hid.clear();}
