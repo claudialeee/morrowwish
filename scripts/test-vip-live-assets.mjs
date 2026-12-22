@@ -117,7 +117,9 @@ export function retryingFetch({delaysMs=RETRY_DELAYS_MS,deadlineMs=60000,timeout
 
 // Check every VIP game page and the resources it references, with the session cookie.
 // fetchAsset(url, init, label) returns a Response or throws; by default it retries a 404, 5xx or network error.
-export async function checkVipGameAssets({origin,cookie,games,retry={},log=console.log,warn=console.warn,fetchAsset=retryingFetch({...retry,warn})}){
+// Linked pages of a game that are pages of their own: their referenced resources are checked like the game page's.
+export const VIP_EXTRA_PAGES={"tiny-town":["sunday/"]};
+export async function checkVipGameAssets({origin,cookie,games,extraPages=VIP_EXTRA_PAGES,retry={},log=console.log,warn=console.warn,fetchAsset=retryingFetch({...retry,warn})}){
 const checked = new Set();
 const failures = [];
 
@@ -160,25 +162,33 @@ async function inspect(url, game, depth = 0) {
   } else await response.body?.cancel().catch(()=>{});
 }
 
-for (const game of games) {
-  const pageUrl = new URL("/vip/content/" + game + "/", origin);
+// Fetch one page and check every resource it references; false when the page itself failed.
+async function crawlPage(game, pageUrl, label) {
+  checked.add(pageUrl.href);
   let page;
   try {
-    page = await fetchAsset(pageUrl, { headers: { Cookie: cookie } }, game + " page");
+    page = await fetchAsset(pageUrl, { headers: { Cookie: cookie } }, game + " " + label);
   } catch (error) {
-    failures.push(game + " page fetch error: " + error.message);
-    continue;
+    failures.push(game + " " + label + " fetch error: " + error.message);
+    return false;
   }
   if (!page.ok) {
     await page.body?.cancel().catch(()=>{});
-    failures.push(game + " page HTTP " + page.status);
-    continue;
+    failures.push(game + " " + label + " HTTP " + page.status);
+    return false;
   }
   const html = await page.text();
   const refs = [...html.matchAll(/\b(?:src|href|poster|data-src)=["']([^"']+)["']/gi)].map(match => match[1]);
   const urls = refs.map(raw => resolveResource(raw, pageUrl)).filter(Boolean);
   await Promise.all(urls.map(url => inspect(url, game)));
-  log(game + ": page HTTP 200; checked " + urls.length + " referenced resources");
+  log(game + ": " + label + " HTTP 200; checked " + urls.length + " referenced resources");
+  return true;
+}
+
+for (const game of games) {
+  const pageUrl = new URL("/vip/content/" + game + "/", origin);
+  if (!await crawlPage(game, pageUrl, "page")) continue;
+  for (const extra of extraPages[game] || []) await crawlPage(game, new URL(extra, pageUrl), extra + " page");
 }
 return {checked, failures};
 }

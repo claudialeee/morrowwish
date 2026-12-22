@@ -343,3 +343,35 @@ await import("./test-vip-isolation.mjs");
   }finally{server.close();}
   console.log("VIP live smoke retry: 404/503-then-200 passes for pages and assets; always-404/503 fails after 6 attempts; the deadline counts each attempt timeout and body read.");
 }
+
+// Live smoke crawl of linked VIP pages: tiny-town/sunday/index.html is a page of its own, so the smoke must check
+// the resources it references (sunday.js, sunday.css) the same way it checks the game's own page. A fake server
+// serves the real src/vip-games/tiny-town files under /vip/content/tiny-town/ and records every request.
+{
+  const {checkVipGameAssets}=await import("./test-vip-live-assets.mjs");
+  const http=await import("node:http"),fsm=await import("node:fs"),pathm=await import("node:path");
+  const root=new URL("../src/vip-games/tiny-town/",import.meta.url).pathname,requested=new Set();
+  const server=http.createServer((req,res)=>{
+    const p=new URL(req.url,"http://x").pathname;requested.add(p);
+    if(req.headers.cookie!=="mw_vip=t"){res.writeHead(401);return res.end();}
+    let rel=p.startsWith("/vip/content/tiny-town/")?p.slice("/vip/content/tiny-town/".length):null;
+    if(rel!==null&&(rel===""||rel.endsWith("/")))rel+="index.html";
+    const file=rel!==null&&pathm.join(root,rel);
+    if(file&&file.startsWith(root)&&fsm.existsSync(file)&&fsm.statSync(file).isFile()){
+      const type=file.endsWith(".html")?"text/html":file.endsWith(".css")?"text/css":"application/javascript";
+      res.writeHead(200,{"Content-Type":type});return res.end(fsm.readFileSync(file));
+    }
+    res.writeHead(200,{"Content-Type":"application/octet-stream"});res.end("ok");
+  });
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
+  try{
+    const origin="http://127.0.0.1:"+server.address().port;
+    const result=await checkVipGameAssets({origin,cookie:"mw_vip=t",games:["tiny-town"],retry:{delaysMs:[]},log:()=>{},warn:()=>{}});
+    assert.deepEqual(result.failures,[]);
+    assert.ok(requested.has("/vip/content/tiny-town/long-way/map.js"),"the game page's own resources are checked");
+    assert.ok(requested.has("/vip/content/tiny-town/sunday/"),"the linked sunday/ page is checked");
+    assert.ok(requested.has("/vip/content/tiny-town/sunday/sunday.js"),"sunday/index.html's sunday.js is checked");
+    assert.ok(requested.has("/vip/content/tiny-town/sunday/sunday.css"),"sunday/index.html's sunday.css is checked");
+  }finally{server.close();}
+  console.log("VIP live smoke crawls tiny-town/sunday/ like a game page: sunday.js and sunday.css are requested.");
+}
