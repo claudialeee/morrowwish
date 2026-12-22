@@ -1147,10 +1147,12 @@ class Game {
     document.getElementById('wild-name').textContent =
       `野生 ${GameData.speciesName(wildSpecies)} · Lv.${this.battle.wildLevel} · ${wildSpecies.rarity}`;
     this.buildTeamSlots();
-    if(this.battle._firstDuoShowcase&&!this.battle._guidedGuardian){   // scorer B: the guided first fight keeps Duo for later (its toast was cut off over the controls)
+    // director 18:03Z line 7 (one prompt at a time): the Duo-ready line shows only with its button on screen and never stacked
+    // with a new-skill lesson such as 守护; otherwise it waits for a quiet moment in the same fight.
+    if(this.battle._firstDuoShowcase&&!this.battle._guidedGuardian){const b0=this.battle,say=()=>{if(this.battle!==b0||b0.done)return;const btn=document.getElementById('duo-burst'),shown=btn&&!btn.hidden&&btn.getClientRects().length>0&&getComputedStyle(btn).visibility!=='hidden';if(!shown||document.getElementById('sb-new-skill')){if((b0._duoSayTries=(b0._duoSayTries|0)+1)<40)setTimeout(say,500);return;}   // scorer B: the guided first fight keeps Duo for later (its toast was cut off over the controls)
       this.toast(this.keyless?{zh:'💞 双猫合击已就绪！点击双猫合击，释放首次搭档绝招！',en:'💞 Duo is ready! Tap Duo for your first team move!'}:{zh:'💞 双猫合击已就绪！按 F 或点击双猫合击，释放首次搭档绝招！',
         en:'💞 Duo is ready! Press F or tap Duo for your first team move!'});
-    }
+    };setTimeout(say,600);}
     this._battleHoveredSkill=null;
     this.hideBattleSkillTooltip();
     this.toggleBattleSkillGuide(false);
