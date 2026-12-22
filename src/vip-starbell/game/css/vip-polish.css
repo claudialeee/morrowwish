@@ -87,3 +87,4 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #stage #panel .card.cb-first-prep>*{flex:0 0 auto!important;min-height:0!important}
 /* The coach card is the one prompt while it is up; the floating hint would repeat it over the boss. */
 #stage #battle-ui.on:has(#battle-coach-card:not([hidden])) .battle-hint{display:none!important}
+#stage #battle-ui #battle-hint[hidden]{display:none!important} /* guided first fight: the coach card is the only prompt, even when the help overlay hides it */

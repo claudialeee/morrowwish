@@ -310,7 +310,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],zh:touch?'👋 欢迎！拖动左下摇杆，让猫咪走两步':'👋 欢迎！按 WASD 或方向键，或点一下地面走过去',en:touch?'👋 Welcome! Drag the stick at bottom left to walk':'👋 Welcome! WASD, arrow keys, or click the ground to walk'};selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],zh:touch?'👋 欢迎！拖动左下摇杆，让猫咪走两步':'👋 欢迎！按 WASD／方向键，或点一下地面走过去',en:touch?'👋 Welcome! Drag the stick at bottom left to walk':'👋 Welcome! WASD, arrow keys, or click the ground to walk'};selected[1]={...selected[1],zh:'朝守卫攻击一次',en:'Land an attack on the guardian',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -339,7 +339,7 @@ class CaptureBattle {
     this.hint = en ? step.en : step.zh;
     this._coachHighlight = step.hl;
     // VIP director F3: at the dodge step the guardian winds up a charge at the player, slowed, and waits for a dodge.
-    if (this._guidedGuardian && step.key === 'move' && this.game.mouse?.down && !this.game.isTouch) this._walkTo = { x: this.game.mouse.x, y: this.game.mouse.y };
+    if (this._guidedGuardian && step.key === 'move' && this.game.mouse?.down && !this.game.isTouch) this._walkTo = { x: Math.max(BATTLE_MARGIN.side, Math.min(this.W - BATTLE_MARGIN.side, this.game.mouse.x)), y: Math.max(this.topMargin, Math.min(this.H - this.bottomMargin, this.game.mouse.y)) };
     if (this._guidedGuardian && step.key === 'dodge') {
       const me = this.me(), g = this.liveEnemies?.()[0];
       if (me && g) {
@@ -1932,6 +1932,8 @@ class CaptureBattle {
     if (K['d'] || K['arrowright']) mx += 1;
     if (joy && joy.active && Math.hypot(joy.dx,joy.dy) > 0.10) { mx += joy.dx; my += joy.dy; }
     // VIP director 10:14Z: the guided move step also walks to a clicked spot or a tapped key.
+    if ((mx || my) && f === this.me()) this._walkTo = null;   // any held key or stick input replaces a walk target
+    if (this._walkTo && (!this.coach || this.coach.steps[this.coach.i]?.key !== 'move')) this._walkTo = null;   // only on the move step
     if (!mx && !my && this._walkTo && f === this.me()) { const dx = this._walkTo.x - f.x, dy = this._walkTo.y - f.y, d = Math.hypot(dx, dy); if (d < 10) this._walkTo = null; else { mx = dx / d; my = dy / d; } }
     if (f.rootT > 0 || (f._beamRoot > 0) || (f._castRoot > 0) ||
         (f.dashT > 0 && f.pounce)) { mx = 0; my = 0; }
