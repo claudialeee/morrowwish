@@ -2770,8 +2770,9 @@ const UI = {
              :`⚠ 对方克制你的 ${State.catName(weak)} — 用 ${needStr}克制它`);
     } else {
       cls='mu-neutral';
-      msg=(en?`No counter on your team — ${needStr} is strong vs ${elName[wildEl]}`
-             :`队伍暂无克制 — ${needStr}克制 ${elName[wildEl]}系`);
+      // Name the counter type and that no cat you own has it (director day5b item 2; zh 060).
+      msg=(en?`No counter: ${needStr} beats ${elName[wildEl]}, and none of your cats is ${needStr} · you can still win, it takes longer`
+             :`队伍暂无克制：${needStr}克制 ${elName[wildEl]}系，你还没有 ${needStr}的猫 · 照样能赢，只是慢一些`);
     }
     return `<p class="sub matchup-read ${cls}">${icon(wildEl)} ${this.battlePrepEsc(msg)}</p>${!haveCounter&&benchCounter?'<button class="btn ghost" type="button" data-promote-counter="'+this.battlePrepEsc(benchCounter.uid)+'">'+(en?'Move counter to starter':'将克制猫调为首发')+'</button>':''}`;
   },

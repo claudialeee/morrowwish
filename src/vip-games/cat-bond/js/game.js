@@ -1798,6 +1798,19 @@ class Game {
   }
 
   // The one next goal during a fight, in priority order. Empty while a card, the capture or a cinematic owns the screen.
+  // 「效果一般」: which cat in this fight, and which element, beats the wild cat; or that none does.
+  counterLine(b,zh){
+    const S=window.Skills;if(!S?.effectiveness||!S?.elementOf||!b?.wild)return '';
+    const wildEl=S.elementOf(b.wild.id);
+    const name={fire:zh?'火':'Fire',water:zh?'水':'Water',grass:zh?'草':'Nature',elec:zh?'电':'Lightning',dark:zh?'暗':'Shadow',light:zh?'光':'Light'};
+    const need=['fire','water','grass','elec','dark','light'].filter(a=>S.effectiveness(a,wildEl)>1);
+    const team=(b.team||[]).filter(f=>f.alive&&f.cat),me=b.me?.();
+    const c=team.find(f=>f!==me&&S.effectiveness(S.elementOf(f.cat.species),wildEl)>1);
+    const needStr=need.map(e=>name[e]).join('/');
+    if(c){const el=name[S.elementOf(c.cat.species)];
+      return zh?'🎯 效果一般：点上方「'+State.catName(c.cat)+'」，换它的 '+el+'系 来打':'🎯 Not very effective: tap '+State.catName(c.cat)+' at the top to switch to its '+el+' moves';}
+    return zh?'🎯 效果一般：这队没有克制'+name[wildEl]+'系的猫（要 '+needStr+'系）· 继续打也能收服，只是慢':'🎯 Not very effective: no cat here beats '+name[wildEl]+' (needs '+needStr+') · keep going, it just takes longer';
+  }
   battleGoalLine(b){
     if(!b||b.done||b.befriendPick||b.captureSeq||b.ultCinematic||b.duoCinematic||this.battleGuide){if(b)b._meFarOutline=false;return '';}
     const zh=window.MorrowwishI18n?.get?.()==='zh',M=window.CBBefriend?.MOODS?.[b.vipMood?.mood];
@@ -1809,7 +1822,8 @@ class Game {
     // Updated before the Duo/Ultimate lines return, so the outline never sticks (supervisor at b081f4322).
     if(!this._meFar||this._meFar.b!==b)this._meFar={b,since:null};
     this._meFar.since=far?(this._meFar.since??b.t):null;
-    b._meFarOutline=manual&&far&&b.t-this._meFar.since>2.5;
+    // About 1.5 s, not 4 (director day5b item 4; en #045: "the hint only appeared after a few seconds").
+    b._meFarOutline=manual&&far&&b.t-this._meFar.since>1.5;
     if(manual&&b.duoReady?.())return zh?'💞 合击已就绪：点右上角「双猫合击！」':'💞 Duo ready: tap 「Duo attack!」 at the top right';
     // The Ultimate's cost is said before it is used (director rev 120): it scares the wild cat, and a cat it turns
     // Shy gives no S.
@@ -1819,14 +1833,15 @@ class Game {
     // landed for 3.5 s and the nearest wild cat is far, the goal is to walk closer.
     const hpNow=(b.enemies||[]).reduce((a,e)=>a+(e.alive?Math.max(0,e.hp):0),0);
     if(!this._goalHp||this._goalHp.b!==b||Math.abs(this._goalHp.hp-hpNow)>.01)this._goalHp={b,hp:hpNow,t:b.t};
-    if(manual&&far&&b.t-this._goalHp.t>3.5)return zh?'🏃 太远了，靠近野猫一点再打':'🏃 Too far: walk closer to the wild cat';
+    if(manual&&far&&b.t-this._goalHp.t>1.5)return zh?'🏃 太远了，靠近野猫一点再打':'🏃 Too far: walk closer to the wild cat';
     if(b._meFarOutline)return zh?'🏃 '+State.catName(me.cat)+' 离太远，打不到：'+(this.isTouch?'拖左边摇杆':'用 WASD')+'走近野猫'
       :'🏃 '+State.catName(me.cat)+' is too far to hit: '+(this.isTouch?'drag the left stick':'use WASD')+' toward the wild cat';
     const retry=(b._befriendTries||[]).length>0;
     if(retry)return zh?'🎯 再打空斗志，这次按心情选'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit again, then pick by mood'+(mood?' (now: '+mood+')':'');
     // The bar can look empty before it is (scorer C at 4c118f80 en #026: "looked empty but no befriend prompt").
     if((b.enemies||[]).some(e=>e.alive&&e.hp>0&&e.hp/e.maxhp<.12))return zh?'🎯 再打一下就能收服！':'🎯 One more hit to befriend!';
-    if(b._weakAt!=null&&b.t-b._weakAt<4)return zh?'🎯 效果一般：它的属性抗你的招，斗志掉得慢。换个技能或继续打':'🎯 Not very effective: its element resists your moves, so spirit drops slowly. Try another skill or keep hitting';
+    // Name what works (director day5b item 2; en #026-#029: "couldn't tell which element would beat it").
+    if(b._weakAt!=null&&b.t-b._weakAt<4)return this.counterLine(b,zh)||(zh?'🎯 效果一般：它的属性抗你的招，斗志掉得慢。换个技能或继续打':'🎯 Not very effective: its element resists your moves, so spirit drops slowly. Try another skill or keep hitting';
     if(b.captureReady)return zh?'🎯 斗志快空了！再打几下就能收服':'🎯 Spirit almost empty! A few more hits';
     return zh?'🎯 打空斗志，再按心情选收服方式'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit, then pick by its mood'+(mood?' (now: '+mood+')':'');
   }
