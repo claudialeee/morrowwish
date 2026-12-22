@@ -28,7 +28,8 @@ const secs=t=>{t=+t;return isFinite(t)?String(Math.round(t*10)/10):"?";};
 // A run's time as the engine shows it everywhere else (HUD, status line, the card's meta line): its timeText().
 const runSecs=t=>{t=+t;if(!isFinite(t))return "?";try{const e=window.__flipDashLevels;if(e&&typeof e.timeText==="function")return e.timeText(t);}catch(e){}return t.toFixed(1);};
 const starsIn=v=>{let n=0;for(const o of (v&&Array.isArray(v.objects)?v.objects:[]))if(o&&o.t==="star")n++;return n;};
-const starText=b=>(b[0]?"★":"☆")+(b[1]?"★":"☆")+(b[2]?"★":"☆");
+// Star counts fill from the left (2 stars reads ★★☆, never ★☆★); which goal earned each star is in the goal list (director, flip-dash-7).
+const starText=b=>{const n=(b[0]?1:0)+(b[1]?1:0)+(b[2]?1:0);return "★".repeat(n)+"☆".repeat(3-n);};
 
 // Saved progress, repaired for old or broken saves.
 function prog(){
@@ -189,8 +190,6 @@ F.on("level-end",d=>{
  // A rewound clear (guided levels 1-2: a crash took the run back, erasing its crash seconds) sets no best time.
  const tm=+d.time,timeBefore=+s.time[id]||0,rw=d.rewound===true;if(cleared&&!rw&&isFinite(tm)&&tm>0&&!(s.time[id]>0&&s.time[id]<=tm))s.time[id]=tm;
  F.save();
- // The page header (LEVEL STARS n/45) follows the clear at once, under the card (director, RETURN item 5).
- paintBar();
  const newSkins=[];skinList().forEach((x,k)=>{if(x.open&&!openBefore[k])newSkins.push(x.k);});
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
   starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],

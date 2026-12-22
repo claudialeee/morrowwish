@@ -544,8 +544,8 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="star"){combo=S.got%3;winEffect(HXe,y);}
   else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say(W.lv.easy?"SHIELD READY":"SHIELD READY · STAR 2 LOST",W.lv.easy?"护盾就绪":"护盾就绪 · 失去第 2 颗星");}
   else if(e==="saved"){flash=.8;shake=8;burst(HXe,y,"#8fe3ff",24);tone(820);vibrate(25);say("SHIELD SAVED YOU","护盾抵挡！");}
-  // Boost: a "BOOST!" flash on the touch (a burst at the runner and a light screen flash), so a player sees the rail did it.
-  else if(e==="boost"){flash=Math.max(flash,.6);burst(HXe,y,"#8fe3ff",24);tone(1040);vibrate(12);say("BOOST! x2 SPEED","加速！速度 x2");}
+  // Boost: a "BOOST!" flash on the touch (its line held 2 s) (a burst at the runner and a light screen flash), so a player sees the rail did it.
+  else if(e==="boost"){flash=Math.max(flash,.6);burst(HXe,y,"#8fe3ff",24);tone(1040);vibrate(12);say("BOOST! x2 SPEED","加速！速度 x2",2);}
   else if(e==="boss"){flash=Math.max(flash,.5);tone(660);const tn=tauntOf();if(tn)say(tn[1][0],tn[1][1],2.2);else say("LASER BOSS","激光首领");}
   else if(e==="gate")tone(880);
   // Rule zones: one notice on entering (a notice it cuts into comes back after it).
@@ -713,7 +713,7 @@ draw(){
  // Path hint (see arcStart): the public rail dash, drawn twice over so it reads on the board, along the planned path.
  // The path's two tap points, labelled like any lane label (cleared before the runner reaches them).
  if(arcD&&arcT)for(let k=0;k<2;k++){const q=arcT[k];if(!q)continue;const lab=k?L("TAP AGAIN","到中间再点"):L("TAP","点一下"),[bx,by]=at(q[0],q[1]);
-  const hw=textW(lab,16)/2,hx=P?Math.min(Math.max(bx,52+hw),507-hw):bx;  // upright: keep the label off the cyan rails
+  const hw=textW(lab,16)/2,hx=P?Math.min(Math.max(bx,121+hw),431-hw):bx;  // upright: keep the label off the cyan rails
   if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([hx,by,lab,16]);}
  if(arcD)for(const q of arcD){const x=q[0];if(x<RX+30||!on(x,40))continue;
   for(let k=0;k<2;k++){if(P){const [X,Y]=at(x,q[1]);if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else{const sx=sxOf(x);line(sx,q[1],sx+40,q[1],"#85e9ff35",4);}}}
