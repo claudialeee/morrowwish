@@ -3325,7 +3325,7 @@ const UI = {
           :(english?(exploring?'Keep exploring':'Find another wild cat'):(exploring?'继续探索':'再找一只野猫'))}</button>
         <button class="btn ghost" id="cr-journey">${firstAdventure?(english?'Explore other activities':'探索其他玩法'):(english?'Explore · Bond · Workshop':'探索 · 养成 · 工坊')}</button>
         ${wildSp.rarity==='SSR'?'<button class="btn gold" id="cr-ssr-skill">'+(english?'Explore new companion skills':'查看新伙伴技能')+'</button><button class="btn" id="cr-ssr-dex">'+(english?'View Catdex':'查看图鉴')+'</button>':''}
-        <button class="btn" id="cr-ok">${english?(exploring?'Back to map':'Back to yard'):(exploring?'返回地图':'回庭院')}</button>
+        <button class="btn ghost" id="cr-ok">${english?(exploring?'Back to map':'Back to yard'):(exploring?'返回地图':'回庭院')}</button>
         ${!firstAdventure&&skillUnlock?'<button class="btn gold" id="cr-newskill">'+(english?'Try the new skill':'查看新技能')+'</button>':''}
         ${masteryReward&&!firstAdventure?'<button class="btn gold" id="cr-medal">'+(english?'View medal collection':'查看金爪徽章')+'</button>':''}
       </div>`);

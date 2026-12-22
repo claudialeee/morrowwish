@@ -74,15 +74,17 @@ function choose(b,id,timeout=false){
  if(!timeout&&performance.now()-b.befriendPick.openedAt<INPUT_GUARD_MS)return;
  const m=b.vipMood,right=MOODS[m.mood].approach===id;
  const A=APPROACHES.find(a=>a.id===id);
- if(A?.cost&&!timeout&&treatCost(b)){window.State.S.fish-=1;b.game?.refreshHUD?.();}
+ // The fish HUD is hidden in a fight, so the notice itself says the fish was spent (scorer A at 94a31cc6, self-check).
+ let paid='';
+ if(A?.cost&&!timeout&&treatCost(b)){window.State.S.fish-=1;b.game?.refreshHUD?.();paid=en()?' · −1 fish ('+window.State.S.fish+' left)':' · −1 小鱼干（还剩 '+window.State.S.fish+'）';}
  const second=b.befriendPick.second;
  closePick(b);
  if(timeout||right||second){
   document.querySelectorAll?.('#toasts .toast')?.forEach?.(t=>{if(/心情变了|Mood changed/.test(t.textContent))t.remove();});
   b.befriendResult={approach:timeout?null:id,mood:m.mood,start:m.start,right:!timeout&&right&&!second,
    timeout,firstTry:!second,changes:m.changes,tries:(b._befriendTries||[]).length+1};
-  b.game?.toast?.(b.befriendResult.right?(en()?'Perfect! It trusts you completely.':'完美！它完全信任你了。')
-   :(en()?'It comes along, a little unsure.':'它跟你走了，还有点犹豫。'));
+  b.game?.toast?.((b.befriendResult.right?(en()?'Perfect! It trusts you completely.':'完美！它完全信任你了。')
+   :(en()?'It comes along, a little unsure.':'它跟你走了，还有点犹豫。'))+paid);
   window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id||'timeout',right:b.befriendResult.right});
   startCapture.call(b);
   return;
@@ -102,7 +104,7 @@ function choose(b,id,timeout=false){
  }
  b.captureReady=false;b._lastDropped=null;
  // What the miss cost, said at once (GAMEPLAY-PLAN addendum day4): the read bonus and the S, plus the next step.
- b.game?.toast?.(en()?'Not quite! It hops away: the read bonus and S are gone. Empty its spirit again, then pick by mood.':'不太对！它跳开了：读心奖励和 S 评价没了。再打空斗志，按心情重选。');
+ b.game?.toast?.((en()?'Not quite! It hops away: the read bonus and S are gone. Empty its spirit again, then pick by mood.':'不太对！它跳开了：读心奖励和 S 评价没了。再打空斗志，按心情重选。')+paid);
  window.arcadeMetric?.('vip_befriend_choice',{mood:m.mood,approach:id,right:false});
 }
 // The pick is the player's moment (stranger at 449c9f1f: under Auto it resolved itself before a tap): the fight stays

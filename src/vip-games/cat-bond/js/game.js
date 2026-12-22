@@ -2138,7 +2138,7 @@ class Game {
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
       const routine=/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(message);
-      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下|心情变了|Mood changed|不太对|Not quite/.test(message);
+      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下|心情变了|Mood changed|不太对|Not quite|完美！它完全信任|Perfect! It trusts|它跟你走了|It comes along/.test(message);
       this._battleToastLong=/心情变了|Mood changed|不太对|Not quite/.test(message);
       if(routine&&!important)return;
       const now=performance.now();

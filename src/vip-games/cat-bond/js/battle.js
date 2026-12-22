@@ -251,6 +251,9 @@ class CaptureBattle {
     // Auto unlocks once that battle ends (battlePrefs.firstBattleDone). Returning players keep their mode.
     const firstPrefs=window.State?.S?.battlePrefs||{};
     this.firstBattleManual=!firstPrefs.firstBattleDone&&(window.State?.S?.catchCount||0)===0;
+    // VIP pacing (scorer A at 94a31cc6: the first solo fight took ~37 s, "felt like a grind", the closest anyone came to
+    // leaving): the very first wild cat has 60% spirit, so the guided fight ends in about 20 s.
+    if(this.firstBattleManual)for(const e of this.enemies||[])e.hp=e.maxhp=Math.max(1,Math.round(e.maxhp*.6));
     this.autoMode = !this.firstBattleManual&&!!firstPrefs.autoBattle;
     if(this.firstBattleManual)this.autoUsed=false;
     this.commandTarget = null;    // commander focus-fire locked enemy {id}
@@ -4366,6 +4369,17 @@ class CaptureBattle {
   // (Playtest: the ult felt identical whether it wiped the field or did nothing.)
   _ultConsequence(f,skill,color,total,kos,hits){
     const en=window.MorrowwishI18n?.get?.()!=='zh';
+    // VIP onboarding (scorer A at 94a31cc6: the first Ultimates read "-5, a letdown" after their build-up): in the first
+    // two encounters an Ultimate always takes at least 30% of the wild cat's spirit, never the last point (the capture
+    // and the befriend pick stay the player's), and says so with one big number.
+    if((window.State?.S?.catchCount||0)<2&&!this.masteryChallenge){
+      const e=this.lockedEnemy?.()||this.nearestEnemy?.(f.x,f.y);
+      if(e&&e.alive&&e.maxhp>0){
+        const extra=Math.min(Math.max(0,e.maxhp*.3-total),Math.max(0,e.hp-1));
+        if(extra>0){e.hp-=extra;total+=extra;}
+        this.floater(e.x,e.y-34,'-'+Math.round(total),color,30,true);
+      }
+    }
     const nm=window.CatBondI18n?.translate?.(skill.name)||skill.name;
     let txt=(skill.name?nm+'  ':'')+'-'+Math.round(total);
     if(kos>0) txt+=(en?'   KO ×':'   收服×')+kos;
@@ -7653,7 +7667,14 @@ class CaptureBattle {
       }
     }
 
-    if(this._enemyTagQueue?.length){for(const a of this._enemyTagQueue)this.hpTag(ctx,...a);this._enemyTagQueue.length=0;}
+    // Over the fighters, but see-through where one of your cats is underneath (scorer A at 94a31cc6, zh #22: the wild
+    // cat's label kept covering my own cat), so neither the name nor your cat disappears.
+    if(this._enemyTagQueue?.length){
+      const mine=(this.team||[]).filter(t=>t.alive);
+      for(const a of this._enemyTagQueue){const [x,y]=a;
+        const under=mine.some(t=>Math.abs(t.x-x)<60&&t.y-48<y+29&&t.y+10>y-23);
+        ctx.save();if(under)ctx.globalAlpha*=.5;this.hpTag(ctx,...a);ctx.restore();}
+      this._enemyTagQueue.length=0;}
     for(const v of this.skillStrokes)if(v.kind==='waterPierce'||v.kind==='shadowBindHit')window.CatBondSkillFX?.draw(ctx,v,this.t);
     window.CatBondTraitFX?.drawFront(ctx,this);
     this.vfx.draw(ctx,'contact');
