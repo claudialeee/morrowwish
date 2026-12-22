@@ -16,18 +16,18 @@ const T={
  en:{colour:["CYAN","GOLD","PINK"],letter:["C","G","P"],day:n=>"DAY "+n,returns:"RETURNS",score:"SCORE",streak:"STREAK",express:"EXPRESS",
   late:"LATE",trucks:"TRUCKS",delivered:"DELIVERED",out:s=>"OUT "+s+"s",siding:(n,c)=>"SIDING "+n+"/"+c,tap:"TAP",scan:"SCAN",secs:n=>n+"s",
   wrong:"WRONG TRUCK",lost:"LOST ON THE LOOP",lateP:"LATE",truckOut:b=>"TRUCK OUT +"+b,back:"BACK",blocked:"EXIT BLOCKED",empty:"EMPTY",shipped:b=>"SENT EARLY +"+b,
-  hint:"← TAP THE SWITCH",gFlip:"Tap the switch",gFlip2:"Tap it again for this box",gFlipD2:"Set the switch for this box",gNewSw:"New switch: set it for this box",gCall:"Tap NEXT NOW: a box comes now",gShip:"Tap the truck: it leaves now",gRelease:"Tap here to release",gPark:"Its truck is away: park it in the siding",gAway:"A full truck drives off. Its colour waits till it is back",gHeld:"This box waits: its truck is away",gWrong:m=>m?"Wrong truck: 1 return. "+m+" returns end the day":"Wrong truck: a return costs the third star",gExpress:"Express: deliver before its timer ends",gMyst:"? box: its colour shows at SCAN",gLock:"Locked: a switch rests 1.5 s after a flip",gChutes:"Second chute: boxes now come from both",gRisk:"Its truck is away. Tap again to send it anyway: it waits on the belt",forgiven:"Wrong truck: it comes round again",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Switches stay where you set them: set each before its box",
+  hint:"← TAP THE SWITCH",gFlip:"Tap the switch",gFlip2:"Tap it again for this box",gFlipD2:"Set the switch for this box",gNewSw:"New switch: set it for this box",gCall:"Tap NEXT NOW: a box comes now",gShip:a=>"Tap the truck: +10, back in "+a+" s",gRelease:"Tap here to release",gPark:"Its truck is away: park it in the siding",gAway:"A full truck drives off. Its colour waits till it is back",gHeld:"This box waits: its truck is away",gWrong:m=>m?"Wrong truck: 1 return. "+m+" returns end the day":"Wrong truck: a return costs the third star",gExpress:"Express: deliver before its timer ends",gMyst:"? box: its colour shows at SCAN",gLock:"Locked: a switch rests 1.5 s after a flip",gChutes:"Second chute: boxes now come from both",gRisk:"Its truck is away. Tap again to send it anyway: it waits on the belt",forgiven:"Wrong truck: it comes round again",away:(w,s)=>w+" TRUCK AWAY · "+s+"s",release:"TAP THE SIDING TO RELEASE",flip:"Switches stay where you set them: set each before its box",
   keys:"KEYS 1–9 SWITCHES · SPACE SIDING · ENTER NEXT NOW",call:"TAP: NEXT NOW",callShort:"NEXT NOW",callQ:"CLICK OR ENTER: NEXT NOW",early:p=>"EARLY +"+p,target:"MEDAL",next:"NEXT",nextBox:"NEXT",toCome:n=>n+" MORE TO COME",kindName:{express:"EXPRESS",mystery:"MYSTERY"},chute:["LEFT CHUTE","RIGHT CHUTE"],
   daily:"DAILY ROUTE",overtime:"OVERTIME",just:"JUST IN TIME",peak:n=>"RUSH! LAST "+n+" PARCELS",locked:s=>"LOCKED "+s+"s",belt:"BELT",surge:"BELT +10%",streakLost:n=>"STREAK ×"+n+" LOST",calledSoon:"NEXT NOW TOO SOON",
-  toGo:n=>n?n+" STILL TO COME":"ALL BOXES OUT",endRule:n=>"The day ends when all "+n+" boxes are out and landed",lastOut:"Last box is out: the day ends when it lands",closedMsg:(c,n)=>"The "+c+" bay opens in "+n+(n===1?" box":" boxes"),opensIn:n=>"OPENS IN "+n,opened:c=>"New: the "+c+" bay and its switch are open",time:v=>"TIME "+v,info:(d,x,y,r,m)=>(d?"Day "+d:"Daily route")+" · delivered "+x+"/"+y+" · returns "+r+(m?"/"+m:""),
+  toGo:n=>n?n+" STILL TO COME":"ALL BOXES OUT",goal:{flip:"Tap the lit switch",flip2:"Set the lit switch",call:"Tap NEXT NOW",ship:"Tap the lit truck",park:"Park it in the siding",release:"Tap the siding to release",bay:n=>"Pink bay opens in "+n,siding:"Truck away? Use the siding",myst:"? boxes show colour at SCAN",lock:"Switches lock 1.5 s",express:"Express: beat its timer",chutes:"Watch both chutes",three:"No wrong truck: ★★★",two:n=>n+" more return"+(n===1?"":"s")+" loses ★★",fail:n=>n+" more return"+(n===1?"":"s")+" fails",finish:n=>"Finish: "+n+" still to come",medal:n=>"Rush medal: "+n+" more",medalWon:"Rush medal won!",otStar:n=>"Next star: "+n+" more"},callPrev:n=>"+"+n+" · BELT +10%",endRule:n=>"The day ends when all "+n+" boxes are out and landed",lastOut:"Last box is out: the day ends when it lands",closedMsg:(c,n)=>"The "+c+" bay opens in "+n+(n===1?" box":" boxes"),opensIn:n=>"OPENS IN "+n,opened:c=>"New: the "+c+" bay and its switch are open",time:v=>"TIME "+v,info:(d,x,y,r,m)=>(d?"Day "+d:"Daily route")+" · delivered "+x+"/"+y+" · returns "+r+(m?"/"+m:""),
   infoOT:(x,st)=>"Overtime · delivered "+x+" · "+st+"/3 stars",infoOTLive:(x,r,m)=>"Overtime · delivered "+x+" · returns "+r+"/"+m},
  zh:{colour:["青色","黄色","粉色"],letter:["青","黄","粉"],day:n=>"第 "+n+" 天",returns:"退货",score:"得分",streak:"连击",express:"加急",
   late:"超时",trucks:"货车",delivered:"已送达",out:s=>"出车 "+s+" 秒",siding:(n,c)=>"暂存 "+n+"/"+c,tap:"点击放行",scan:"扫描",secs:n=>n+"秒",
   wrong:"装错车了",lost:"在环线上转丢了",lateP:"超时了",truckOut:b=>"发车 +"+b,back:"车回来了",blocked:"出口堵住了",empty:"暂存区是空的",shipped:b=>"提前发车 +"+b,
-  hint:"← 点道岔切换方向",gFlip:"点道岔",gFlip2:"这件再点一次",gFlipD2:"这件该走哪边？点道岔",gNewSw:"新道岔：为这件点一下",gCall:"点「提前放」：下一件马上来",gShip:"点货车：它现在出发",gRelease:"点这里放行",gPark:"它的货车不在：先停进暂存线",gAway:"货车装满就开走，同色包裹等它回来",gHeld:"这件在等：它的货车不在",gWrong:m=>m?"装错车了：退货 1 件。退货 "+m+" 件今天就失败":"装错车了：一次退货就没有第三颗星",gExpress:"加急：倒计时结束前送到",gMyst:"问号包裹：到扫描处才显出颜色",gLock:"锁住了：道岔切换后要歇 1.5 秒",gChutes:"第二个入口：两边都会来包裹",gRisk:"它的货车不在。再点一次照样放：它会在带上等着",forgiven:"装错了，它会再来一次",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"道岔拨到哪边就停在哪边：包裹到之前拨好",
+  hint:"← 点道岔切换方向",gFlip:"点道岔",gFlip2:"这件再点一次",gFlipD2:"这件该走哪边？点道岔",gNewSw:"新道岔：为这件点一下",gCall:"点「提前放」：下一件马上来",gShip:a=>"点货车：+10 分，"+a+" 秒后回来",gRelease:"点这里放行",gPark:"它的货车不在：先停进暂存线",gAway:"货车装满就开走，同色包裹等它回来",gHeld:"这件在等：它的货车不在",gWrong:m=>m?"装错车了：退货 1 件。退货 "+m+" 件今天就失败":"装错车了：一次退货就没有第三颗星",gExpress:"加急：倒计时结束前送到",gMyst:"问号包裹：到扫描处才显出颜色",gLock:"锁住了：道岔切换后要歇 1.5 秒",gChutes:"第二个入口：两边都会来包裹",gRisk:"它的货车不在。再点一次照样放：它会在带上等着",forgiven:"装错了，它会再来一次",away:(w,s)=>w+"货车出车中 · "+s+" 秒",release:"点暂存区放行",flip:"道岔拨到哪边就停在哪边：包裹到之前拨好",
   keys:"键盘 1–9 切换道岔 · 空格放行 · 回车提前放",call:"点这里提前放",callShort:"提前放",callQ:"点这里或按回车：提前放",early:p=>"提前 +"+p,target:"奖章",next:"下一批",nextBox:"下一件",toCome:n=>"后面还有 "+n+" 件",kindName:{express:"加急",mystery:"神秘包裹"},chute:["左入口","右入口"],
   daily:"每日线路",overtime:"加班",just:"刚刚好",peak:n=>"冲刺！最后 "+n+" 件",locked:s=>"锁住 "+s+" 秒",belt:"带速",surge:"带速 +10%",streakLost:n=>"连击 ×"+n+" 断了",calledSoon:"提前放得太早了",
-  toGo:n=>n?"还有 "+n+" 件要来":"全部已放出",endRule:n=>"全部 "+n+" 件放出并到站，今天就结束",lastOut:"最后一件已放出：它到站后今天结束",closedMsg:(c,n)=>c+"车位再过 "+n+" 件开放",opensIn:n=>"再 "+n+" 件开放",opened:c=>"新："+c+"车位和它的道岔开放了",time:v=>"用时 "+v,info:(d,x,y,r,m)=>(d?"第 "+d+" 天":"每日线路")+" · 已送达 "+x+"/"+y+" · 退货 "+r+(m?"/"+m:""),
+  toGo:n=>n?"还有 "+n+" 件要来":"全部已放出",goal:{flip:"点亮着的道岔",flip2:"拨好亮着的道岔",call:"点「提前放」",ship:"点亮着的货车",park:"停进暂存线",release:"点暂存线放行",bay:n=>"粉色车位再过 "+n+" 件",siding:"货车不在就用暂存线",myst:"问号到扫描处显色",lock:"道岔切换后锁 1.5 秒",express:"加急件赶倒计时",chutes:"两个入口都要看",three:"不送错就是三星",two:n=>"再退 "+n+" 件丢二星",fail:n=>"再退 "+n+" 件就失败",finish:n=>"送完过关：还有 "+n+" 件",medal:n=>"冲刺奖章：再得 "+n+" 分",medalWon:"冲刺奖章到手！",otStar:n=>"下一颗星：再送 "+n+" 件"},callPrev:n=>"+"+n+" · 带速 +10%",endRule:n=>"全部 "+n+" 件放出并到站，今天就结束",lastOut:"最后一件已放出：它到站后今天结束",closedMsg:(c,n)=>c+"车位再过 "+n+" 件开放",opensIn:n=>"再 "+n+" 件开放",opened:c=>"新："+c+"车位和它的道岔开放了",time:v=>"用时 "+v,info:(d,x,y,r,m)=>(d?"第 "+d+" 天":"每日线路")+" · 已送达 "+x+"/"+y+" · 退货 "+r+(m?"/"+m:""),
   infoOT:(x,st)=>"加班 · 已送达 "+x+" 件 · "+st+"/3 星",infoOTLive:(x,r,m)=>"加班 · 已送达 "+x+" 件 · 退货 "+r+"/"+m}};
 TRACK.TEXT=T;
 // The public palettes: the portrait panel and lane, the desktop header panel. Pops use the lane colours (pink for a miss).
@@ -37,7 +37,7 @@ const BELT="#342945",BELT_EDGE="#9a7895",STRIPE="#ffffff14",STRIPE_HOT="#ffffff3
 const font=s=>"800 "+s+"px system-ui,Segoe UI,sans-serif";
 const arrowOf=(dx,dy)=>Math.abs(dx)>=Math.abs(dy)?(dx>0?"→":"←"):(dy>0?"↓":"↑");
 function createMode(api){
- let sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],flash={},tapFx=null,chuteLabel={},lastScore=0,infoT=0,hudAt=null,guide=null,gDone={},riskArm=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
+ let sim=null,map=null,edges=[],swIds=[],sdIds=[],spIds=[],trIds=[],pops=[],flash={},tapFx=null,chuteLabel={},needNow=null,holdT=0,starWas=3,starFx=0,lastScore=0,infoT=0,hudAt=null,guide=null,gDone={},riskArm=0,ended=false,truckOuts=0,holds=0,mysteryOk=0,maxStreak=0;
  const zh=()=>window.MorrowwishI18n?.get?.()==="zh"||String(document.documentElement.lang||"").startsWith("zh");
  const t=()=>zh()?T.zh:T.en;
  const L=o=>o==null?"":typeof o==="string"?o:zh()?o.zh:o.en;
@@ -61,7 +61,7 @@ function createMode(api){
  function G(){
   const w=cv.width,h=cv.height,P=h>w,[cols,rows]=map.grid;
   // Desktop: the header lives in the right column, so the board takes the full height of the centre column.
-  const A=P?{x:20,y:128,w:500,h:777}:{x:210,y:14,w:540,h:692};
+  const A=P?{x:20,y:160,w:500,h:745}:{x:210,y:14,w:540,h:692};
   const cell=Math.min(A.w/cols,A.h/rows),ox=A.x+(A.w-cols*cell)/2,oy=A.y+(A.h-rows*cell)/2;
   const rw=cv.getBoundingClientRect?cv.getBoundingClientRect().width:0,scale=rw>0?rw/w:1;
   const toPx=(gx,gy)=>[ox+(gx+.5)*cell,oy+(gy+.5)*cell];
@@ -158,7 +158,8 @@ function createMode(api){
    const w=c.measureText(pick).width,right=roomR>=w||roomR>=roomL;
    if(right)fit(x+pad,y,pick,size,g.pl.sub,Math.max(30,roomR),"left");else fit(x-pad,y,pick,size,g.pl.sub,Math.max(30,roomL),"right");
    // Kept so the call guide frames the whole label (the label must sit inside the coach frame).
-   const lw=Math.min(w,right?Math.max(30,roomR):Math.max(30,roomL));chuteLabel[id]=right?[x+pad,y-size*.7,x+pad+lw,y+size*.7]:[x-pad-lw,y-size*.7,x-pad,y+size*.7];}
+   const lw=Math.min(w,right?Math.max(30,roomR):Math.max(30,roomL));
+   if(sel()<=2&&!map.daily&&!(s.rushes|0)&&sim.callValue){const v=sim.callValue();if(v>0){const ps=Math.max(g.P?18:14,size-4),pv=t().callPrev(v);if(right)fit(x+pad,y+size*1.15,pv,ps,COL[1],Math.max(30,roomR),"left");else fit(x-pad,y+size*1.15,pv,ps,COL[1],Math.max(30,roomL),"right");}}chuteLabel[id]=right?[x+pad,y-size*.7,x+pad+lw,y+size*.7]:[x-pad-lw,y-size*.7,x-pad,y+size*.7];}
  }
  function drawScans(g){
   const pl=g.pl,cell=g.cell,bw=.56*cell;
@@ -180,6 +181,7 @@ function createMode(api){
    // Just in time: a gold rim for a moment. Locked (days 5-8): the switch dims and a bar under it runs down.
    if(fl>0)box(x-sz/2-5,y-sz/2-5,sz+10,sz+10,COL[1],15);
    // Day 1: switch 1 pulses gold while the "tap the switch" hint shows.
+   else if(needNow&&needNow.wrong&&needNow.sw===id){const k=.5+.5*Math.sin(performance.now()/160),r=4+5*k;c.save();c.globalAlpha=.45+.4*k;box(x-sz/2-r,y-sz/2-r,sz+2*r,sz+2*r,COL[1],15);c.restore();}
    else if(i===0&&hintOn()){const st=sim.state,a=.35+.35*Math.sin(st.t*6),r=4+3*(.5+.5*Math.sin(st.t*6));c.save();c.globalAlpha=a;box(x-sz/2-r,y-sz/2-r,sz+2*r,sz+2*r,COL[1],15);c.restore();}
    // The switch tile for its way (left, right, down) replaces the panel box and the text arrow; "up" keeps the box.
    const dir=ART&&ART.ok()?{"←":"left","→":"right","↓":"down"}[arrowOf(o.x-n.x,o.y-n.y)]:null,face=()=>dir?c.drawImage(ART[dir],x-sz/2,y-sz/2,sz,sz):box(x-sz/2,y-sz/2,sz,sz,pl.panel,12,pl.edge);
@@ -207,7 +209,9 @@ function createMode(api){
  function drawTrucks(g){
   const s=sim.state,pl=g.pl,cell=g.cell,th=.98*cell;
   for(const id of trIds){const [x,y]=at(g,id),tr=s.trucks[id]||{},ci=tr.colour!=null?tr.colour:node(id).colour,col=COL[ci]||COL[0],w=truckW(g,id),away=tr.away>0;
-   box(x-w/2,y-th/2,w,th,col+(away?"1e":"48"),15,col);}
+   box(x-w/2,y-th/2,w,th,col+(away?"1e":"48"),15,col);
+   // Days 1-2: the truck the nearest box is heading for glows in its colour (plan addendum (h)).
+   if(needNow&&needNow.colour===ci&&!away){const k=.5+.5*Math.sin(performance.now()/200);c.save();c.globalAlpha=.35+.35*k;c.lineWidth=4;c.strokeStyle=col;c.beginPath();c.roundRect(x-w/2-6,y-th/2-6,w+12,th+12,17);c.stroke();c.restore();}}
  }
  // Truck names and counts draw after the parcels, so a parcel arriving at a truck never hides its count.
  function drawTruckLabels(g){
@@ -249,13 +253,36 @@ function createMode(api){
     c.save();c.fillStyle=INK;c.strokeStyle="#f6eeff";c.lineWidth=2;c.beginPath();c.arc(bx,by,r,0,Math.PI*2);c.fill();c.stroke();
     c.fillStyle="#f6eeff";c.fillRect(bx-r*.42,by-r*.45,r*.28,r*.9);c.fillRect(bx+r*.14,by-r*.45,r*.28,r*.9);c.restore();}}
  }
+ // Plan addendum (g): the one next goal, ranked: the guide's verb, today's new rule until it is met, the stars in reach, the
+ // day's cap, finishing, then the Rush medal. Each string is capped (about 28 en / 14 zh characters) so it fits one line.
+ function findNeed(){needNow=null;if(sel()>1||map.daily||map.endless||guide)return;const s=sim.state;let best=null;
+  for(const p of s.parcels){if(p.from===p.to||(p.kind==="mystery"&&!p.revealed))continue;const to=node(p.to);if(!to||to.type!=="switch"||(sim.closed&&sim.closed(p.to)))continue;
+   const wrong=endColour(route(p.to))!==p.colour&&endColour(to.out[1-(s.switches[p.to]|0)])===p.colour,rem=p.len-p.d;if(!best||rem<best.rem)best={sw:p.to,colour:p.colour,wrong,rem};}
+  if(!best)for(const p of s.parcels){if(p.from===p.to)continue;const to=node(p.to);if(to&&to.type==="truck"){best={sw:null,colour:p.colour,wrong:false,rem:0};break;}}
+  needNow=best;}
+ function goalText(){const s=sim.state,G=t().goal,left=Math.max(0,(s.total|0)-(s.spawned|0));
+  if(guide)return G[guide.key]||"";
+  if(map.endless){const nx=(map.starAt||[]).find(v=>v>(s.delivered|0));return nx?G.otStar(nx-(s.delivered|0)):G.medalWon;}
+  const id=map.id;
+  if(map.closed&&!s.opened)return G.bay(Math.max(1,(map.closed.at|0)-(s.spawned|0)));
+  if(id==="m3"&&!s.lessonDone)return G.siding;
+  if(id==="m4"&&!mysteryOk)return G.myst;
+  if(id==="m5"&&s.t<25)return G.lock;
+  if(id==="m6"&&!(s.expressOk|0)&&s.t<40)return G.express;
+  if(id==="m7"&&s.t<25)return G.chutes;
+  const cap=s.maxReturns||5,r=s.returns|0;
+  if(!map.noFail&&cap-r<=3)return G.fail(cap-r);
+  const st=liveStars(s),a2=map.allow2!=null?map.allow2:2;
+  if(st===3)return G.three;
+  if(st===2)return G.two(a2-r+1);
+  if(map.target&&s.score<map.target&&left>3)return G.medal(Math.ceil(map.target-s.score));
+  return map.target&&s.score>=map.target?G.medalWon:G.finish(left);}
  function status(g){
   const s=sim.state,m=map;
-  if(s.t<10&&m.tip)return L(m.tip);
-  if(s.t<18&&!m.endless)return t().endRule(s.total|0);
+  if((s.spawned|0)<=1&&s.t<5&&m.tip)return L(m.tip);
   for(const id of trIds){const tr=s.trucks[id];if(tr&&tr.away>0)return t().away(t().colour[tr.colour!=null?tr.colour:node(id).colour],Math.ceil(tr.away));}
   for(const id of sdIds)if((s.sidings[id]?.held||[]).length)return t().release;
-  return !g.P?t().keys:t().flip;
+  return !g.P?t().keys:"";
  }
  // The third star as a race you can see: a bar from 0 to the day's target. The plain part is what sorting has earned,
  // the gold part what early calls have added, so a player sees while the day runs how far calling has taken them.
@@ -274,15 +301,17 @@ function createMode(api){
    const l1=dayLabel()+" · "+L(map.baseName||map.name)+" · "+t().time(clock(s));
    const l2=map.endless?t().delivered+" "+count(s):t().delivered+" "+count(s)+" · "+t().toGo(Math.max(0,(s.total|0)-(s.spawned|0)));
    const l3=t().returns+" "+(s.returns|0)+(map.noFail?"":"/"+(s.maxReturns||5))+(map.endless?"":" · "+starTxt(liveStars(s)))+" · "+t().score+" "+Math.floor(s.score||0)+(map.target?"/"+map.target:"")+(bm>=1.05?" · ×"+bm.toFixed(2):"");
-   box(30,16,480,96,pl.head,15,pl.headEdge);fit(270,38,l1,20,pl.text,456);fit(270,66,l2,20,pl.text,456);fit(270,94,l3,20,(s.returns|0)>=(s.maxReturns||5)-1&&!map.noFail?BAD:pl.sub,456);goalBar(g,30,116,480);
+   box(30,16,480,96,pl.head,15,pl.headEdge);fit(270,38,l1,20,pl.text,456);fit(270,66,l2,20,pl.text,456);fit(270,94,l3,20,starFx>0||(s.returns|0)>=(s.maxReturns||5)-1&&!map.noFail?BAD:pl.sub,456);goalBar(g,30,116,480);
+   const gl=goalText();if(gl){c.font=font(20);const gw=c.measureText(gl).width+28;box(270-gw/2,128,gw,30,INK,10,COL[1]);fit(270,143,gl,20,COL[1],500);}
    // The next two boxes, under the HUD on the left (the stranger's "下一件" preview).
-   const up=sim.upcoming?sim.upcoming(2):[];if(up.length&&!map.endless){txt(40,150,t().nextBox,20,pl.sub,"left");up.forEach((q,k)=>{const x=40+c.measureText(t().nextBox).width+22+k*40;box(x-15,135,30,30,COL[q.colour]||pl.sub,7,"#ffffffb0");});}
+   const up=sim.upcoming?sim.upcoming(2):[];if(up.length&&!map.endless){txt(40,182,t().nextBox,20,pl.sub,"left");up.forEach((q,k)=>{const x=40+c.measureText(t().nextBox).width+22+k*40;box(x-15,167,30,30,COL[q.colour]||pl.sub,7,"#ffffffb0");});}
    const ln=pops.find(q=>q.lane);if(ln)fit2(270,930,ln.text,22,ln.col,500);else fit2(270,930,status(g),20,pl.sub,500);return;}
   // Side columns, public parcel boxes and text only. Left: the next parcels to enter, then returns, streak, express and score.
   // Right: the day header, the truck list, the sidings and the current hint.
   const rx=855;box(764,12,184,128,pl.head,15,pl.headEdge);
   fit(rx,34,dayLabel(),15,pl.sub,168);fit(rx,60,L(map.baseName||map.name),20,pl.text,168);fit(rx,96,count(s),30,pl.text,168);
   fit(rx,124,t().delivered+" · "+t().time(clock(s)),15,pl.sub,168);
+  {const gl=goalText();if(gl)for(const [k,l] of wrap(gl,176,16).slice(0,2).entries())txt(rx,158+k*20,l,16,COL[1]);}
   let y=34;const lx=105,next=sim.upcoming?sim.upcoming(4):[],more=Math.max(0,(s.total|0)-(s.spawned|0)-next.length);
   txt(lx,y,t().next,15,pl.sub);y+=40;
   next.forEach((q,i)=>{drawParcel(g,{id:-1-i,colour:q.colour==null?0:q.colour,kind:q.kind,revealed:false},48,y,46);
@@ -333,7 +362,7 @@ function createMode(api){
   // A player who already sorts on their own (three boxes in) still gets the call guide.
   if(d===0&&((gDone.flip|0)>=2||s.delivered>=3)&&!gDone.call&&s.t>=10&&(s.spawned|0)<(s.total|0)-3&&s.parcels.filter(q=>q.from!==q.to).length<=2){
    guide={kind:"chute",id:spIds[0],text:t().gCall,key:"call"};return;}
-  if(d===1&&!gDone.ship&&s.opened!==false&&(s.spawned|0)>=12&&((gDone.flip2|0)>=2||s.delivered>=8)){const held=heldSet(),nx2=sim.upcoming?sim.upcoming(2):[];for(const id of trIds){const tr=s.trucks[id];if(tr&&!(tr.away>0)&&tr.load>=1&&!s.parcels.some(p=>!held.has(p.id)&&p.colour===tr.colour)&&!nx2.some(q=>q.colour===tr.colour)){guide={kind:"truck",id,text:t().gShip,key:"ship"};return;}}}
+  if(d===1&&!gDone.ship&&s.opened!==false&&(s.spawned|0)>=12&&((gDone.flip2|0)>=2||s.delivered>=8)){const held=heldSet(),nx2=sim.upcoming?sim.upcoming(2):[];for(const id of trIds){const tr=s.trucks[id];if(tr&&!(tr.away>0)&&tr.load>=1&&!s.parcels.some(p=>!held.has(p.id)&&p.colour===tr.colour)&&!nx2.some(q=>q.colour===tr.colour)){guide={kind:"truck",id,text:t().gShip(node(id).away|0),key:"ship"};return;}}}
   // Day 3: the first box whose truck is away, near a switch with a siding, is parked under a guide (85dc56f6 fix 7).
   if(d===2&&!gDone.park){for(const p of s.parcels){if(p.from===p.to||node(p.to).type!=="switch")continue;const outs=node(p.to).out,k=outs.findIndex(o=>node(o).type==="siding");if(k<0)continue;
     const tr=Object.values(s.trucks).find(x=>x.colour===p.colour);if(!tr||!(tr.away>0)||p.len-p.d>1.05)continue;
@@ -356,7 +385,7 @@ function createMode(api){
  function guideZone(g){const z=zones(g).find(q=>q.kind===guide.kind&&q.id===guide.id);if(!z)return null;let zn=z.zone.slice();
   const lb=guide.kind==="chute"&&chuteLabel[guide.id];if(lb)zn=[Math.min(zn[0],lb[0]),Math.min(zn[1],lb[1]),Math.max(zn[2],lb[2]),Math.max(zn[3],lb[3])];return zn;}
  function drawGuide(g){
-  if(!guide)return;const zn=guideZone(g);if(!zn)return;const [x0,y0,x1,y1]=zn,pad=6,a=x0-pad,top0=g.P?Math.max(y0-pad,130):y0-pad,b=top0,w=x1-x0+2*pad,h=y1+pad-top0;
+  if(!guide)return;const zn=guideZone(g);if(!zn)return;const [x0,y0,x1,y1]=zn,pad=6,a=x0-pad,top0=g.P?Math.max(y0-pad,162):y0-pad,b=top0,w=x1-x0+2*pad,h=y1+pad-top0;
   // Dim everything but the target, ring it in pulsing gold, and put the prompt beside it (at most 8 words).
   c.save();c.globalAlpha=.55;c.fillStyle=INK;c.fillRect(0,0,g.w,b);c.fillRect(0,b+h,g.w,g.h-b-h);c.fillRect(0,b,a,h);c.fillRect(a+w,b,g.w-a-w,h);c.restore();
   const k=.5+.5*Math.sin(performance.now()/180);c.save();c.lineWidth=3+3*k;c.strokeStyle=COL[1];c.beginPath();c.roundRect(a,b,w,h,12);c.stroke();c.restore();
@@ -370,7 +399,7 @@ function createMode(api){
   if(!sim)return;
   const g=G();
   bg();
-  drawBelts(g);drawScans(g);drawChutes(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawArrows(g);drawClosed(g,0);drawParcels(g);drawTruckLabels(g);drawClosed(g,1);drawScanLabels(g);drawTap();hud(g);drawHint(g);drawGuide(g);
+  findNeed();drawBelts(g);drawScans(g);drawChutes(g);drawSidings(g);drawTrucks(g);drawSwitches(g);drawArrows(g);drawClosed(g,0);drawParcels(g);drawTruckLabels(g);drawClosed(g,1);drawScanLabels(g);drawTap();hud(g);drawHint(g);drawGuide(g);
   for(const q of pops){if(q.lane)continue;const size=q.size||g.pl.pop;c.font=font(size);const hw=c.measureText(q.text).width/2+8,x=Math.max(hw,Math.min(g.w-hw,q.x));
    txt(x,q.y-(1-q.life)*27,q.text,size,q.col);}
  }
@@ -378,7 +407,7 @@ function createMode(api){
  function onEvent(e){
   if(!sim||!e)return;const s=sim.state,g=G(),p=e.p||{};
   switch(e.type){
-   case"spawn":if(p.kind==="express"&&!gDone.express){gDone.express=1;say(t().gExpress,COL[1],2.6);}
+   case"spawn":if(p.kind==="express"&&!gDone.express){gDone.express=1;say(t().gExpress,COL[1],2.6);if(map.id==="m6")holdT=1;}
     // Plan (c): one line at the first box of the day's new rule (days 4 and 7; the lock on day 5 speaks at the first flip).
     else if(map.id==="m4"&&p.kind==="mystery"&&!gDone.myst){gDone.myst=1;say(t().gMyst,COL[1],2.8);}
     else if(map.id==="m7"&&spIds.length>1&&p.from!==spIds[0]&&!gDone.chutes){gDone.chutes=1;say(t().gChutes,COL[1],2.8);}if(!map.endless&&(s.spawned|0)>=(s.total|0)&&!gDone.lastOut){gDone.lastOut=1;say(t().lastOut,COL[1],3);}api.event("parcel_spawned",{kind:TK(p.kind),color:p.colour});break;
@@ -386,7 +415,7 @@ function createMode(api){
     if(e.just){flash[e.id]=.25;say(t().just,COL[1]);}break;}
    case"closed":{const cs=map.closed,tk=cs&&cs.nodes.find(id=>node(id).type==="truck");say(t().closedMsg(t().colour[node(tk)?.colour]||"",Math.max(1,(cs.at|0)-(s.spawned|0))),g.pl.text,2.2);sfx("drop");break;}
    case"open":{const tk=(e.nodes||[]).find(id=>node(id).type==="truck");say(t().opened(t().colour[node(tk)?.colour]||""),COL[1],3);sfx("shift");api.vibrate?.(20);break;}
-   case"locked":{if(map.id==="m5"&&!gDone.lock){gDone.lock=1;say(t().gLock,COL[1],2.8);sfx("drop");break;}if(pops.some(q=>q.lane&&q.text===t().gLock&&q.life>.8)){sfx("drop");break;}if(!pops.some(q=>q.lock===e.id&&q.life>1)){sfx("drop");say(t().locked((e.left||0).toFixed(1)),g.pl.text);pops[pops.length-1].lock=e.id;}break;}
+   case"locked":{if(map.id==="m5"&&!gDone.lock){gDone.lock=1;holdT=1;say(t().gLock,COL[1],2.8);sfx("drop");break;}if(pops.some(q=>q.lane&&q.text===t().gLock&&q.life>.8)){sfx("drop");break;}if(!pops.some(q=>q.lock===e.id&&q.life>1)){sfx("drop");say(t().locked((e.left||0).toFixed(1)),g.pl.text);pops[pops.length-1].lock=e.id;}break;}
    case"peak":{say(t().peak(e.left|0),COL[1],2);sfx("shift");api.vibrate?.(20);break;}
    case"deliver":{const [x,y]=at(g,e.truck),st=e.streak|0,gain=10+2*Math.min(st,10)+(e.express?30:0);
     pop((e.express?t().express+" ":"")+"+"+gain,x,y-g.cell*.75,COL[p.colour]||COL[0],g.pl.pop+Math.min(st,12));
@@ -451,7 +480,7 @@ function createMode(api){
    edges=sim.edges();
    const ids=Object.keys(map.nodes),ty=k=>ids.filter(id=>map.nodes[id].type===k);
    swIds=ty("switch");sdIds=ty("siding");trIds=ty("truck");spIds=(map.spawns&&map.spawns.length?map.spawns:ty("spawn")).slice();
-   pops=[];lastScore=0;infoT=0;hudAt=null;guide=null;tapFx=null;gDone={};riskArm=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
+   pops=[];lastScore=0;infoT=0;hudAt=null;guide=null;tapFx=null;needNow=null;holdT=0;starWas=3;starFx=0;gDone={};riskArm=0;ended=false;truckOuts=0;holds=0;mysteryOk=0;maxStreak=0;
    if(sim.on)sim.on(onEvent);
    window.mwMiniDelivered=0;
    window.mwMiniStats={delivered:0,streak:0,maxStreak:0,misses:0,clean5:0,clean10:0,express:0,gifts:0,shifts:0,perfects:0,trucks:0,holds:0,mystery:0,wild:0,shiftReached:dayNo(),dayDone:0,stars:0,overtime:0,early:0};
@@ -460,7 +489,9 @@ function createMode(api){
   tick(dt){
    if(!sim||ended)return;
    const s=sim.state;
-   guideCheck();if(!guide)sim.step(dt);
+   guideCheck();if(holdT>0)holdT-=dt;else if(!guide)sim.step(dt);
+   // The HUD stars flash when one is lost (with the wrong-truck shake).
+   {const st=map.endless?3:liveStars(s);if(st<starWas)starFx=1;starWas=st;if(starFx>0)starFx-=dt;}
    // The first box that has to wait at an away truck says why (days 1-3).
    if(!gDone.held&&sel()<=2&&sim.state.parcels.some(p=>{const v=node(p.to);return v&&v.type==="truck"&&sim.state.trucks[p.to]?.away>0&&p.len-p.d<0.05;})){gDone.held=1;say(t().gHeld,COL[1],2.6);}
    if(s.score!==lastScore){api.add(s.score-lastScore);lastScore=s.score;}
