@@ -268,10 +268,7 @@ class CaptureBattle {
     this.vfx = new VFX();                // juicy skill effects
     // Numbers that would rise into a wild cat's name/HP card pop beside it instead, on the side away
     // from its mood bubble (stranger at cf7fcaeb5: damage numbers sat on the enemy nameplate).
-    {const text=this.vfx.text.bind(this.vfx);this.vfx.text=(x,y,str,color,size)=>{
-      const e=(this.enemies||[]).find(o=>o&&o.alive&&Math.abs(o.x-x)<60&&y>o.y-108&&y<o.y-20);
-      if(e){const bubble=e.x>(this.W||0)*.75?-1:1;x=Math.max(22,Math.min((this.W||9999)-22,e.x-bubble*78));y=Math.max(y,e.y-46);}
-      return text(x,y,str,color,size);};}
+    {const text=this.vfx.text.bind(this.vfx);this.vfx.text=(x,y,str,color,size)=>{[x,y]=this.clearOfEnemyCard(x,y);return text(x,y,str,color,size);};}
     this.t = 0;
     this.done = false; this.result = null;
     // DEBUG COMBAT LOG — opt-in per fight via the 🐛 button (shown only when ?debug=1 is in the URL,
@@ -4658,7 +4655,16 @@ class CaptureBattle {
     // Energy dissipates as physical impact sparks, never floating emoji stickers.
     this.vfx.burst(x,y,{count:n||12,color:color||'#ffd36b',speed:150,life:.45,r:3});
   }
+  // A number that would rise into a live wild cat's name/HP card moves beside the card, on the side
+  // away from its mood bubble (stranger at cf7fcaeb5: damage numbers sat on the enemy nameplate).
+  clearOfEnemyCard(x,y){
+    const e=(this.enemies||[]).find(o=>o&&o.alive&&Math.abs(o.x-x)<60&&y>o.y-108&&y<o.y-20);
+    if(!e)return [x,y];
+    const bubble=e.x>(this.W||0)*.75?-1:1;
+    return [Math.max(22,Math.min((this.W||9999)-22,e.x-bubble*78)),Math.max(y,e.y-46)];
+  }
   floater(x,y,text,color,size,prio){
+    [x,y]=this.clearOfEnemyCard(x,y);
     // Cap on-screen numerals. When full, drop the oldest NON-priority entry first so
     // important numbers (damage taken on YOUR cats — incl. allies) are never shifted
     // out by the active cat's own outgoing-damage spam. (Ally hits showed no number.)
