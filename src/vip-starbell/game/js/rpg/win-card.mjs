@@ -63,7 +63,7 @@ export function planCard(S,b,before){
 goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main quest, never a different place */first,did:first?[...DID]:null,waiting:first&&points(S)>0,lunge:b?._vipLunge==="dodge"?[...LUNGE_DODGE]:b?._vipLunge==="hit"?LUNGE_HIT(b._vipLungeLoss|0,b._vipLungePct|0):null};}
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
 export const PULL=Object.freeze({first:["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗","Skye is hurt · the square's wild cats took Gran's tassel"],
- hint:["下一场开始，留下的必杀能量会变成铃音","From the next fight on, Ultimate energy you keep becomes Chimes"],
+ /* rule J4: the first result card says what gets harder next (true in the first wild fight: a lunge hit costs 15 Ultimate) */hint:["下一场：野猫会反击，被扑中会掉必杀","Next: wild cats hit back, and a hit costs Ultimate"],
  w2:n=>n>0?["铃穗还差 1 根 · 下一场：码头的野猫 · 🔒 回忆还差 "+n+" 铃音","1 tassel cord to go · next: the dock's wild cat · 🔒 memory: "+n+" more Chimes"]:["铃穗还差 1 根 · 下一场：码头的野猫 · 回忆可以听了","1 tassel cord to go · next: the dock's wild cat · a memory is ready to hear"]});
 /* starbell-9c fix 5: fight 1 has no Ultimate; the dodge stuns the guardian */export const LUNGE_DODGE=Object.freeze(["你躲开了它的猛扑：它晕住了 3 秒，你趁机打赢","You dodged the lunge: it was stunned for 3 s and you won"]);
 // director 12:50Z: the hit's cost is stated with its number.
