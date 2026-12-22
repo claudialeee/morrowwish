@@ -219,7 +219,7 @@ function newRun(mode,index){
   // Tuning fields features may change in their newRun hook.
   stockMax:24,refill:2.5,sink:1,settle:25,hungerMul:[1,1,1],ptsMul:[1,1,1],shells:0,ext:{}};
  run.fish=cfg.fish.map((k,i)=>{const t=typeof k==='object'?k.type:k,f=makeFish(t,i,false);
-  if(mode==='grow'){f.stage=k.stage||0;f.growth=Number.isFinite(k.growth)?cap(k.growth|0,GROW_AT[f.stage],f.stage>=3?GROW_AT[3]:GROW_AT[f.stage+1]-1):GROW_AT[f.stage];f.size=growSize(f);}return f;});
+  if(mode==='grow'){f.stage=k.stage||0;if(k.stray)f.stray=true;f.growth=Number.isFinite(k.growth)?cap(k.growth|0,GROW_AT[f.stage],f.stage>=3?GROW_AT[3]:GROW_AT[f.stage+1]-1):GROW_AT[f.stage];f.size=growSize(f);}return f;});
  for(const k of cfg.fish)meet(typeof k==='object'?k.type:k);
  fireHooks('newRun',run);
  return run;
@@ -585,11 +585,11 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
   for(const f of r.fish){const t=growSize(f);if(f.size!==t){f.size+=(t-f.size)*Math.min(1,dt*6);if(Math.abs(t-f.size)<.05)f.size=t;}}
   // A pellet still falling that lands on a full fish of its colour is eaten anyway (it never reaches the sand).
   for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];if(p.feast)continue;
-   const f=r.fish.find(f=>f.type===p.type&&f.hunger<0&&f.sulk<=0&&Math.hypot(f.x-p.x,f.y-p.y)<f.size*.85+7);
+   const f=r.fish.find(f=>!f.stray&&f.type===p.type&&f.hunger<0&&f.sulk<=0&&Math.hypot(f.x-p.x,f.y-p.y)<f.size*.85+7);
    if(f){r.pellets.splice(i,1);overfeed(f,p);}}
   // A full fish swims aside from a pellet of its colour sinking toward it (within 40 px of its mouth), so only a pellet
   // dropped right on it overfeeds it; one dropped beside it goes on to the hungry fish it was aimed at.
-  for(const f of r.fish){if(f.hunger>=0||f.sulk>0)continue;const reach=f.size*.85+7;let p=null,pd=reach+40;
+  for(const f of r.fish){if(f.hunger>=0||f.sulk>0||f.stray)continue;const reach=f.size*.85+7;let p=null,pd=reach+40;
    for(const q of r.pellets){if(q.feast||q.type!==f.type||q.y>f.y+f.size*.5)continue;const d=Math.hypot(q.x-f.x,q.y-f.y);if(d<pd){pd=d;p=q;}}
    if(!p)continue;const ax=f.x>=p.x?1:-1;if((ax<0&&f.x<=44)||(ax>0&&f.x>=W-44))continue;
    f.x=cap(f.x+ax*Math.max(70,f.sp.speed*2)*dt,42,W-42);f.vx=ax*Math.max(Math.abs(f.vx),f.sp.speed*.5);}});
@@ -641,7 +641,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
    // E f38b1837 #2: a fish with no bubble says when it comes (a sulking one, how long it sulks), without a tap
    // aquarium-8 #1/#2/#6 (E e66cf41e): a tag's countdown is the fish's real timer, an event fish says what it waits for, one countdown on screen
    const wait=run.ext.growDays&&ro&&ro.kind!=='ready'&&ro.kind!=='spare'?(gBubN(run,f)===-1?' · '+l.gBubEvent:gCd&&gCd.k===k?' · '+(gCd.kind==='pre'?tr(l.gPreSulk,{n:gCd.n}):tr(l.gBubIn,{n:gCd.n})):f.sulk>0?' · '+l.gSulking:''):'';
-   const full=(!ro?tagText(f):ro.kind==='need'?nm+role+gWhoTag(run,f)+gPairTag(run,f,roles):ro.kind==='bonus'?l.gBonusTag+' '+nm:ro.kind==='promise'?'♥ '+nm:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'')+wait;
+   const full=f.stray&&run.ext.growDays?(run.t<(run.ext.growDays.strayTold??1e9)?l.gStrayTag:l.gStrayShort):(!ro?tagText(f):ro.kind==='need'?nm+role+gWhoTag(run,f)+gPairTag(run,f,roles):ro.kind==='bonus'?l.gBonusTag+' '+nm:ro.kind==='promise'?'♥ '+nm:s0>=3&&ro.kind!=='ready'?l.growTags[3]:'')+wait;
    const short=full;
    lastTags[k]=full;let done=false;
    for(const t of [full,short]){if(!t)continue;const hw=c.measureText(t).width/2+4,cx=cap(f.x,hw,W-hw),side=f.size*.9+hw;
@@ -650,7 +650,7 @@ Object.assign(T.zh,{growTags:['鱼苗','小鱼','成年','稀有'],growTagFmt:'{
     if(done)break;}
    // An order fish always keeps its tag: with no clear spot it goes on the fish itself, which no neighbour is nearer to.
    // Stacked a line (14 px) at a time off its fish until it clears every tag already placed (and a hunger bubble if it can).
-   if(!done&&ro&&(ro.kind==='need'||ro.kind==='promise'||ro.kind==='bonus')&&short){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),ys=[0,-14,14,-28,28,-42,42,-56,56].map(d=>cap(f.y+d,10,H-9));
+   if(!done&&ro&&(ro.kind==='need'||ro.kind==='promise'||ro.kind==='bonus'||f.stray)&&short){const t=short,hw=c.measureText(t).width/2+4,x=cap(f.x,hw,W-hw),ys=[0,-14,14,-28,28,-42,42,-56,56].map(d=>cap(f.y+d,10,H-9));
     const clear=y=>!placed.some(q=>Math.abs(q.x-x)<q.hw+hw&&Math.abs(q.y-y)<13);const y=ys.find(y=>free(x,y,hw))??ys.find(clear)??f.y;placed.push({x,y,hw,k});c.strokeText(t,x,y);c.fillStyle=rc[ro.kind];c.fillText(t,x,y);}}
   lastPlaced=placed.map(q=>({k:q.k,x:Math.round(q.x),y:Math.round(q.y),hw:Math.round(q.hw)}));lastBub=bub.map(b=>({x:Math.round(b.x),y:Math.round(b.y),hw:b.hw}));
   // A fish's pop ("Hungry! Algae!", "Young!", "Sulking") follows its fish for 0.9 s and takes the first spot clear of every tag
@@ -691,7 +691,7 @@ const fy=(type,stage=0,growth)=>growth==null?{type,stage}:{type,stage,growth},or
 // visitor: 0 Mina, 1 Mr Hale, 2 Granny Pearl, 3 Teo, 4 Lin, 5 Ivy. bonus: nosulk | spare (filled with 15 s left) | water90 | rare.
 const G_DAYS=[
  {visitor:0,fish:[fy(0,1,4),fy(0),fy(1),fy(1,1)],order:{fish:ord([2,0,2])},time:70,calm:1.4,trades:2,bonus:null,food:14},// food 18; one orange starts at Young 4/5, so the first bite gives Adult! and a feed-everyone player still fills the order (1 star)
- {visitor:1,fish:[fy(1,1),fy(0,0,1)],order:{fish:ord([1,1,2],[1,0,2])},time:90,calm:1.35,trades:2,bonus:null,food:12},// Day 2 (B2/B3): the clock is the one new thing; 6 bites fill the order, the ★ fry needs 2 more late in the day
+ {visitor:1,fish:[fy(1,1),fy(0,0,1),{type:1,stage:0,stray:true}],order:{fish:ord([1,1,2],[1,0,2])},time:90,calm:1.35,trades:2,bonus:null,food:12},// Day 2 (B2/B3): the clock is the one new thing; 6 bites fill the order, the ★ fry needs 2 more late in the day
  {visitor:2,fish:[fy(0,1),fy(1,1),fy(2)],order:{fish:ord([1,0,2],[1,1,2])},time:90,calm:1.35,trades:2,bonus:'grow',food:10},// Day 3: the ★ bonus is the one new thing (a plankton fry that grows late for +10 shells)
  {visitor:3,fish:[fy(1,1),fy(1),fy(0,2,7),fy(0),fy(2)],order:{fish:ord([2,1,2],[1,2,2])},time:70,calm:1.4,trades:2,bonus:'rare'},
  {visitor:4,fish:[fy(2),fy(0,1),fy(1,1),fy(1),fy(0),fy(2,1)],order:{fish:ord([2,2,2],[1,0,2]),water:75},time:70,calm:1.45,trades:2,bonus:'grow',food:24},// food 24; bonus 'spare': with six fish on a budget no player kept them all from sulking
@@ -870,7 +870,7 @@ function gOrderState(r){
 growRoles=r=>{const o=r.cfg.order,roles=r.fish.map(()=>({kind:'spare',target:-1})),used=new Set();
  if(r.cfg.bonus==='grow'&&!r.ext.bonusPicked){r.ext.bonusPicked=true;let b=null;for(const f of r.fish)if(!f.promise&&(f.stage|0)<2&&!o.fish.some(l=>l.type===f.type&&(f.stage|0)>=l.stage)&&(!b||(f.stage|0)<(b.stage|0)))b=f;if(b)b.bonusTo=(b.stage|0)+1;}
  for(const i of o.fish.map((_,i)=>i).sort((a,b)=>o.fish[b].stage-o.fish[a].stage)){const line=o.fish[i];
-  const pool=r.fish.map((f,k)=>k).filter(k=>!used.has(k)&&r.fish[k].type===line.type).sort((a,b)=>(r.fish[b].growth|0)-(r.fish[a].growth|0)).slice(0,line.n);
+  const pool=r.fish.map((f,k)=>k).filter(k=>!used.has(k)&&!r.fish[k].stray&&r.fish[k].type===line.type).sort((a,b)=>(r.fish[b].growth|0)-(r.fish[a].growth|0)).slice(0,line.n);
   for(const k of pool){used.add(k);roles[k]={kind:(r.fish[k].stage|0)>=line.stage?'ready':'need',target:line.stage};}}
  // A rare-bonus day: the most grown spare (adult or more) is marked as the bonus fish until some fish is rare.
  if(r.cfg.bonus==='rare'&&!r.fish.some(f=>(f.stage|0)>=3)){let b=-1;roles.forEach((ro,i)=>{if(ro.kind==='spare'&&!r.fish[i].promise&&(r.fish[i].stage|0)>=2&&(b<0||(r.fish[i].growth|0)>(r.fish[b].growth|0)))b=i;});
@@ -970,8 +970,20 @@ growSnap=(x,y)=>{const r=run;if(!r||!r.noRefill||!r.cfg.order?.fish?.length||!r.
  if(e.swapOffer||g&&g.armed)return null;let best=null,bd=Infinity,bub=false;
  for(const f of r.fish){if(f.hunger<0||f.sulk>0)continue;const db=gBubD(f,x,y),df=Math.hypot(x-f.x,y-f.y);
   if(db<=28&&db<bd){bd=db;best=f;bub=true;}else if(df<=f.size+30&&df<bd&&!(gTutStep(r)===3)){bd=df;best=f;bub=false;}}
+ for(const f of r.fish){if(!f.stray)continue;const df=Math.hypot(x-f.x,y-f.y);if(df<=f.size+30&&df<bd)return {x:f.x,y:Math.max(12,f.y-f.size*.5)};}
  if(!best)return null;if(best.type!==choice&&!(gTutStep(r)===3)){choose(best.type);if(!r.ext.autoTold){r.ext.autoTold=true;addPop(best.x,Math.max(top()+10,best.y-best.size-46),L().gAutoPop);}}
  return {x:cap(best.x+cap((best.vx||0)*.3,-24,24),12,W-12),y:Math.max(12,best.y-10)};};
+// aquarium-8c (director 21:08Z, option a): Day 2 has one fish that ordered nothing (f.stray, the shared green fry art). It is never
+// hungry (no bubble, no sulk, no countdown), swims the normal paths, and eats any pellet that lands on it: a wasted scoop under
+// both cards, said at once. Its tag says so the first 8 s of the day, then stays short.
+const G_STRAY_TOLD=8;
+Object.assign(T.en,{gStrayTag:'No order: don\u2019t feed it',gStrayShort:'no order',gStrayFed:'Wrong fish: it ordered nothing (\u22121 scoop)'});
+Object.assign(T.zh,{gStrayTag:'它没点单，别喂它',gStrayShort:'没点单',gStrayFed:'喂错了：它没点单（\u22121 勺）'});
+hook('update',(dt,r)=>{const e=r.mode==='grow'&&r.ext.growDays;if(!e||r.ended)return;
+ for(const f of r.fish){if(!f.stray)continue;if(e.strayTold==null)e.strayTold=r.t+G_STRAY_TOLD;f.hunger=-1;f.content=99;f.sulk=0;f.warned=true;
+  for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];if(p.feast||Math.hypot(f.x-p.x,f.y-p.y)>=f.size*.85+7)continue;
+   r.pellets.splice(i,1);e.strayFed=(e.strayFed||0)+1;f.eatFlash=.28;breakCombo();
+   addPop(f.x,f.y-f.size-12,L().gStrayFed,true);sfx('aq_warn');hud();}}});
 // The out-of-food swap: while it is offered, a tap on a spare (or bonus) fish gives it to the passer-by for food.
 // the order is ready but the bonus is not: the coach says what Show now gives up (stranger 35db6edc point 3)
 const gBonusMet=r=>r.cfg.bonus==='grow'?r.fish.some(f=>f.bonusTo&&(f.stage|0)>=f.bonusTo):r.cfg.bonus==='rare'?r.fish.some(f=>f.stage>=3):true;
@@ -1323,7 +1335,7 @@ Object.assign(T.zh,{gRescue:'鱼食用完了：邻居送来 {n} 勺，订单只�
 // bites each order line still needs, with the same fish-to-line pick as growRoles (highest stage first, most grown fish first)
 const gLineNeed=(o,fish)=>{const need=o.fish.map(()=>0),used=new Set();
  for(const i of o.fish.map((_,i)=>i).sort((a,b)=>o.fish[b].stage-o.fish[a].stage)){const line=o.fish[i];
-  const pool=fish.map((f,k)=>k).filter(k=>!used.has(k)&&fish[k].type===line.type).sort((a,b)=>(fish[b].growth??GROW_AT[fish[b].stage|0])-(fish[a].growth??GROW_AT[fish[a].stage|0])).slice(0,line.n);
+  const pool=fish.map((f,k)=>k).filter(k=>!used.has(k)&&!fish[k].stray&&fish[k].type===line.type).sort((a,b)=>(fish[b].growth??GROW_AT[fish[b].stage|0])-(fish[a].growth??GROW_AT[fish[a].stage|0])).slice(0,line.n);
   for(const k of pool){used.add(k);need[i]+=Math.max(0,GROW_AT[line.stage]-(fish[k].growth??GROW_AT[fish[k].stage|0]));}
   need[i]+=Math.max(0,line.n-pool.length)*GROW_AT[line.stage];}
  return need;};
@@ -1756,7 +1768,7 @@ if(DEBUG)window.__PA_FEAT__=Object.assign(window.__PA_FEAT__||{},{tide:{
 // ======== end feature: tide ========
 
 if(DEBUG)window.__PA_DEBUG__={peek:()=>run&&({state,mode:run.mode,shells:run.shells,stockMax:run.stockMax,sink:run.sink,settle:run.settle,refill:run.refill,ext:JSON.parse(JSON.stringify(run.ext)),index:run.index,place:run.place,t:run.t,W,H,score:run.score,fed:run.fed,wasted:run.wasted,goal:run.cfg.goal,water:run.water,hearts:run.hearts,stock:run.stock,time:run.time,choice,
- patience:run.patience,sulks:run.sulks|0,fish:run.fish.map(f=>({kind:KINDS[f.type],type:f.type,stage:f.stage,growth:f.growth,x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,content:f.content,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
+ patience:run.patience,sulks:run.sulks|0,fish:run.fish.map(f=>({kind:KINDS[f.type],stray:!!f.stray,type:f.type,stage:f.stage,growth:f.growth,x:f.x,y:f.y,size:f.size,wait:f.wait,vx:f.vx,vy:f.vy,hunger:f.hunger,content:f.content,sulk:f.sulk,puff:0,want:f.type,peck:f.sp.peck,sense:sense(f)})),
  pellets:run.pellets.map(p=>({x:p.x,y:p.y,type:p.type})),vents:[],current:run.rules.current,ventOn:false}),state:()=>state,save:()=>JSON.parse(JSON.stringify(save))};
 
 size();setLang(lang,true);choose(0);show(homeFor('grow'));hud();previous=performance.now();requestAnimationFrame(animate);
