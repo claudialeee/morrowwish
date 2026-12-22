@@ -26,6 +26,15 @@ var LongWayStrollApi = (function () {
   // Combo: the next savour must START within COMBO_GAP game minutes of the END of the last savour (walking time, not ring time)
   // AND be a different sense from the last one (a chain of variety, so a combo is a choice, not automatic).
   // Points grow with the combo up to COMBO_PTS_MAX.
+  // tt-7 daily chain goal (director APPROVED with 2 changes): from day 2 one chain goal a day; a hit pays GOAL_PTS,
+  // the day's postcard, and tomorrow starts at x2 (a carry: the first moment within COMBO_GAP of waking continues it)
+  var GOAL_PTS = 50;
+  // tt-7 core loop (director APPROVED Addendum tt-7 with 4 changes): every moment is a choice. Time is spent only by
+  // choices: standing still costs nothing; walks and committed holds spend exactly the minutes shown. At a live moment
+  // the player picks one priced way (slow / snap / share), holds it, and the release commits it (below EARLY_MIN cancels).
+  var CHOICE = true, SNAP_MIN = 10, SNAP_PTS = 10, SHARE_MIN = 30, SHARE_PTS = 5;
+  function setChoiceClock(on) { CHOICE = !!on; }
+  function goalFor(dayIndex) { return dayIndex < 1 ? 0 : dayIndex < 2 ? 3 : 4; } // x5 from day 5 was planned; the chain bot missed it on 4 of 87 days, and the goal must always be reachable
   var COMBO_GAP = 90, COMBO_PTS_MAX = 5, PTS_BASE = 10, PTS_NEW_SENSE = 5, FIRST_MUL = 2;
   var CUE_LEAD = 60, CUE_LEAD_Y = 120, CUE_FADE = 0.2, CUE_MIN = 0.2, CUE_Y_BOOST = 0.2;
   // a cue that is still coming (even yesterday's, with its boost) stays below a live one, so the moment you can savour
@@ -346,8 +355,10 @@ var LongWayStrollApi = (function () {
       /* extra fields */
       wake: wake, tempGear: temp, favoursToday: kinds, firsts: [], senses: {}, lost: {}, met: [], shown: {},
       inviteGot: 0, inviteStayed: null, inviteGrants: [], started: false, sunsetFired: false, outFired: false, endReason: null,
-      blockedKey: null, summary: null
+      blockedKey: null, summary: null, chainGoal: goalFor(P.dayIndex), goalHit: false, carry: false
     };
+    if (P.chainCarry && P.chainCarry.day === P.dayIndex) { S.carry = true; S.combo = 1; S.lastCatchT = S.t; S.lastSense = 'carry'; }
+    P.chainCarry = null;
     S.invite = pickInvite(P, ctx, zonesToday(S, P));
     var q = questFor(P.dayIndex);
     if (q) questRec(P, q);
@@ -504,7 +515,7 @@ var LongWayStrollApi = (function () {
     return best;
   }
   function needOf(m) { return Math.round((m.stay || 10) * SAVOUR_MUL + SAVOUR_PAD); }
-  function catchMoment(S, P, m, out) {
+  function catchMoment(S, P, m, out, scale) {
     var first = P.moments[m.id] == null;
     var startT = S.savour && S.savour.startT != null ? S.savour.startT : S.t;
     var inGap = S.lastCatchT != null && startT - S.lastCatchT <= COMBO_GAP, sameSense = !!S.lastSense && S.lastSense === m.sense;
@@ -513,9 +524,11 @@ var LongWayStrollApi = (function () {
     S.lastSense = m.sense;
     if (S.focus === m.id) { S.focus = null; S.focusAway = 0; }
     if (S.combo > S.bestCombo) S.bestCombo = S.combo;
+    var goalNow = !!(S.chainGoal && !S.goalHit && S.combo >= S.chainGoal);
     var newSense = !S.senses[m.sense];
     var pts = PTS_BASE * Math.min(S.combo, COMBO_PTS_MAX) + (newSense ? PTS_NEW_SENSE : 0);
     if (first) pts *= FIRST_MUL;
+    if (scale != null && scale < 1) pts = Math.max(1, Math.round(pts * Math.max(0, scale)));
     var dayBonus = !!(S.daySense && m.sense === S.daySense); if (dayBonus) pts *= DAY_SENSE_MUL;
     S.points += pts;
     S.senses[m.sense] = (S.senses[m.sense] || 0) + 1;
@@ -526,8 +539,9 @@ var LongWayStrollApi = (function () {
     S.savour = null;
     emit(S, out, { kind: 'savoured', id: m.id, points: pts, daySense: dayBonus, combo: S.combo, comboBreak: brk, first: first, sense: m.sense,
       name: clone(m.name), icon: m.icon, text: clone(m.text) });
+    if (goalNow) { S.goalHit = true; S.points += GOAL_PTS; emit(S, out, { kind: 'goalHit', goal: S.chainGoal, points: GOAL_PTS }); }
     if (m.grants) applyGrant(S, P, m.grants, out, [], m.id);
-    questTick(S, P, m, out);
+    if (!CHOICE) questTick(S, P, m, out);
     if (S.inviteStayed === m.id) inviteFinish(S, P, out); // the resident waited for this moment: the meeting lands now
     syncZones(P);
   }
@@ -637,6 +651,16 @@ var LongWayStrollApi = (function () {
     S.savour.got = S.savour.need; catchMoment(S, P, m, out);
     return out;
   }
+  // tt-7: a release before the peak still savours the moment, for points scaled by the ring (EARLY_MIN or more)
+  var EARLY_MIN = 0.15;
+  function savourEarly(S, P) {
+    var out = [];
+    if (!S || !S.savour || S.ended) return out;
+    var m = momc().byId[S.savour.id]; if (!m) return out;
+    var f = S.savour.need > 0 ? S.savour.got / S.savour.need : 0; if (f < EARLY_MIN) return out;
+    catchMoment(S, P, m, out, f);
+    return out;
+  }
   function savourBest(S, P) {
     var out = [];
     if (!S || !S.savour || S.ended) return out;
@@ -651,20 +675,84 @@ var LongWayStrollApi = (function () {
     if (!S || !S.savour || S.ended) return 0;
     var lose = Math.min(S.savour.got, Math.max(0, +frac || 0) * S.savour.need); S.savour.got -= lose; return lose;
   }
+  // tt-7: the priced ways to spend the live moment here (live numbers; the UI prints every effect on its button)
+  function nextCombo(S, m) { var inGap = S.lastCatchT != null && S.t - S.lastCatchT <= COMBO_GAP; return (inGap && S.lastSense && S.lastSense !== m.sense) ? S.combo + 1 : 1; }
+  function slowPts(S, P, m, nc) { var pts = PTS_BASE * Math.min(nc, COMBO_PTS_MAX) + (!S.senses[m.sense] ? PTS_NEW_SENSE : 0); if (P.moments[m.id] == null) pts *= FIRST_MUL; if (S.daySense && m.sense === S.daySense) pts *= DAY_SENSE_MUL; return pts; }
+  function choices(S, P) {
+    if (!S || S.ended || S.step || (S.path && S.path.length)) return [];
+    var place = placeAt(S.pos.x, S.pos.y); if (!place) return [];
+    var m = S.savour ? momc().byId[S.savour.id] : liveAt(S, P, place.id); if (!m) return [];
+    var live = S.lastCatchT != null && S.t - S.lastCatchT <= COMBO_GAP, nc = nextCombo(S, m);
+    var list = [{ k: 'slow', id: m.id, sense: m.sense, min: needOf(m), pts: slowPts(S, P, m, nc), best: BEST_PTS, combo: nc, chain: nc > 1 ? 'up' : (live ? 'reset' : 'start') },
+      { k: 'snap', id: m.id, sense: m.sense, min: SNAP_MIN, pts: SNAP_PTS, combo: live ? S.combo : 0, chain: live ? 'keep' : 'none' }];
+    var q = questFor(S.dayIndex);
+    if (q && questWants(S, P, place.id)) list.push({ k: 'share', id: m.id, sense: m.sense, min: SHARE_MIN, pts: SHARE_PTS, best: BEST_PTS, person: q.person, quest: 1, chain: 'reset', combo: 1 });
+    return list;
+  }
+  function pick(S, P, k) {
+    var c = choices(S, P).filter(function (o) { return o.k === k; })[0];
+    if (!c) return null;
+    S.savour = { id: c.id, got: 0, need: c.min, startT: S.t, kind: k, pts: c.pts };
+    return c;
+  }
+  // spend dm minutes where you stand (a committed choice): clock events and the invitation stay run, nothing else starts
+  function spend(S, P, dm, out) {
+    while (dm > 1e-9 && !S.ended) { var c = Math.min(dm, CHUNK); S.t += c; dm -= c; inviteTick(S, P, c, out); clockEvents(S, P, out); }
+  }
+  function markCaught(S, P, m, pts, out, how) {
+    var first = P.moments[m.id] == null;
+    if (S.focus === m.id) { S.focus = null; S.focusAway = 0; }
+    S.points += pts; S.senses[m.sense] = (S.senses[m.sense] || 0) + 1; S.caught.push(m.id);
+    if (first) { P.moments[m.id] = P.dayIndex; S.firsts.push(m.id); }
+    P.catches[m.id] = (P.catches[m.id] || 0) + 1;
+    S.savour = null;
+    emit(S, out, { kind: 'savoured', how: how, id: m.id, points: pts, combo: S.combo, comboBreak: null, first: first, sense: m.sense, name: clone(m.name), icon: m.icon, text: clone(m.text) });
+    if (m.grants) applyGrant(S, P, m.grants, out, [], m.id);
+    if (S.inviteStayed === m.id) inviteFinish(S, P, out);
+    syncZones(P);
+  }
+  // grade: 'best' (released in the gold arc), 'early' (before it) or 'late' (after it, or held at full). Returns
+  // { cancel, events, kind, points }. Below EARLY_MIN of the ring nothing is spent; otherwise the way's full time is.
+  function commit(S, P, grade) {
+    var out = [], sv = S && S.savour;
+    if (!sv || S.ended || !sv.kind) return { cancel: true, events: out };
+    var m = momc().byId[sv.id], f = sv.need > 0 ? Math.min(1, sv.got / sv.need) : 1;
+    if (!m || f < EARLY_MIN) { S.savour = null; return { cancel: true, events: out, f: f }; }
+    var k = sv.kind, scale = grade === 'early' ? f : 1, p0 = S.points;
+    spend(S, P, sv.need, out);
+    if (S.ended && S.endReason === 'late') { S.savour = null; return { cancel: false, events: out, kind: k, points: 0 }; }
+    S.savour = { id: sv.id, got: sv.need, need: sv.need, startT: sv.startT, kind: k };
+    if (k === 'slow') {
+      catchMoment(S, P, m, out, scale < 1 ? scale : null);
+      // the chain clock runs from the moment you began: a slow savour spends the chain's 90 minutes too; a snap keeps them
+      if (S.lastCatchT === S.t) S.lastCatchT = sv.startT;
+      if (grade === 'best') { S.points += BEST_PTS; S.bests = (S.bests || 0) + 1; emit(S, out, { kind: 'best', id: m.id, points: BEST_PTS, saved: 0 }); }
+    } else if (k === 'snap') {
+      if (S.lastCatchT != null && sv.startT - S.lastCatchT <= COMBO_GAP) S.lastCatchT = S.t; // the chain is held, not grown
+      markCaught(S, P, m, Math.max(1, Math.round(SNAP_PTS * scale)), out, 'snap');
+    } else {
+      S.combo = 1; S.lastSense = m.sense; S.lastCatchT = S.t;
+      markCaught(S, P, m, Math.max(1, Math.round(SHARE_PTS * scale)) + (grade === 'best' ? BEST_PTS : 0), out, 'share');
+      questTick(S, P, m, out);
+    }
+    return { cancel: false, events: out, kind: k, points: S.points - p0, f: f };
+  }
   // Advance the clock by dm minutes while standing still.
   function standStill(S, P, dm, out) {
     var place = placeAt(S.pos.x, S.pos.y);
+    if (CHOICE && S.savour) { S.savour.got = Math.min(S.savour.need, S.savour.got + dm); return; }
     while (dm > 1e-9 && !S.ended) {
       var c = Math.min(dm, CHUNK);
-      if (S.savour) c = Math.min(c, Math.max(1e-6, S.savour.need - S.savour.got));
+      if (S.savour && !(S.holdOpen && S.savour.got + 1e-9 >= S.savour.need)) c = Math.min(c, Math.max(1e-6, S.savour.need - S.savour.got));
       S.t += c; dm -= c;
       if (place) {
         if (S.savour) {
           var m = momc().byId[S.savour.id];
-          S.savour.got += c;
-          if (S.savour.got + 1e-9 >= S.savour.need) catchMoment(S, P, m, out);
+          S.savour.got = Math.min(S.savour.need, S.savour.got + c);
+          // tt-7 (director): the moment never finishes while the finger is down; at full the ring holds until the release
+          if (S.savour.got + 1e-9 >= S.savour.need && !S.holdOpen) catchMoment(S, P, m, out);
         }
-        if (!S.savour) {
+        if (!S.savour && !CHOICE) {
           var live = liveAt(S, P, place.id);
           if (live) { S.savour = { id: live.id, got: 0, need: needOf(live), startT: S.t }; emit(S, out, { kind: 'savourStart', id: live.id, need: S.savour.need }); }
         }
@@ -704,6 +792,7 @@ var LongWayStrollApi = (function () {
     emit(S, out, { kind: 'step', x: st.x, y: st.y });
     updateFocus(S, P, out);
     var h = mapc().home;
+    if (CHOICE) { var pl0 = placeAt(st.x, st.y); if (pl0) meetAt(S, P, pl0.id, out); }
     if (st.x === h.x && st.y === h.y) arriveHome(S, P, out);
   }
   // Q1 audit: commit to a cue. Once a step brings you closer to a cue, it stays the focus (first in cues(), shown in the
@@ -757,12 +846,14 @@ var LongWayStrollApi = (function () {
       cueScan(S, P, out);
     }
     var wantsMove = !!(S.step || (S.path && S.path.length) || S.dir);
+    if (CHOICE && !S.gazing && !S.step && !(S.path && S.path.length)) { if (S.dir) nextStep(S, P, out); if (!S.step) { if (dt > 0) cueScan(S, P, out); return out; } }
     var rate = (S.gazing && !wantsMove) ? (has(gearNow(S, P), 'blanket') ? GAZE_BLANKET : GAZE) : (S.step || (S.path && S.path.length)) ? WALK_RATE : 1;
     var rem = dt / REAL_MS_PER_MIN * rate, guard = 0;
     while (rem > 1e-9 && !S.ended && guard++ < 64) {
       if (!S.step) nextStep(S, P, out);
       // scorer F r3: a held move into a wall answers at once (the blocked event) and spends no game minutes; held on
       // past BUMP_GRACE real ms it counts as standing there (so no one can stop the clock by leaning on a wall)
+      if (!S.step && S.dir && CHOICE) { if (!S.gazing) break; standStill(S, P, rem, out); rem = 0; break; }
       if (!S.step && S.dir) {
         var left = BUMP_GRACE - (S.bumpMs || 0);
         if (left > 0) { var use0 = Math.min(left, rem * REAL_MS_PER_MIN / rate); S.bumpMs = (S.bumpMs || 0) + use0; rem -= use0 / REAL_MS_PER_MIN * rate; if (rem <= 1e-9) break; }
@@ -936,8 +1027,11 @@ var LongWayStrollApi = (function () {
       postcard = { id: 'day' + S.dayIndex, day: S.dayIndex, kind: 'lantern', moments: S.caught.slice(), weather: S.ctx.weather, points: S.points };
       P.postcards.push(postcard);
     }
+    var goal = S.chainGoal ? { n: S.chainGoal, hit: !!S.goalHit, best: S.bestCombo } : null;
+    if (goal && goal.hit) { P.postcards.push({ id: 'goal' + S.dayIndex, day: S.dayIndex, kind: 'goal', title: T('Day ' + (S.dayIndex + 1) + ': the ×' + S.chainGoal + ' chain', '第 ' + (S.dayIndex + 1) + ' 天：连击 ×' + S.chainGoal), moments: S.caught.slice(), weather: S.ctx.weather, points: S.points, goal: S.chainGoal }); }
+    if (goal) P.chainCarry = { day: S.dayIndex + 1, n: 2 };
     var sum = {
-      dayIndex: S.dayIndex, points: S.points, savoured: S.caught.slice(), firsts: S.firsts.slice(), bestCombo: S.bestCombo,
+      goal: goal, dayIndex: S.dayIndex, points: S.points, savoured: S.caught.slice(), firsts: S.firsts.slice(), bestCombo: S.bestCombo,
       senses: senses, lanternHome: S.lanternHome, homeAt: S.homeAt, late: !home,
       // home while the lanterns were lit, but too few moments savoured for the bonus
       homeShort: !S.lanternHome && S.homeAt != null && S.homeAt >= S.ctx.sunset && (S.homeAt < S.ctx.sunset + LANTERN_MIN || day1(S)), needSavours: LANTERN_MIN_SAVOURS,
@@ -991,7 +1085,7 @@ var LongWayStrollApi = (function () {
       var m = momc().byId[S.savour.id];
       sav = { id: S.savour.id, got: S.savour.got, need: S.savour.need, sense: m && m.sense, place: m && m.place,
         // Q2: does this savour keep the chain (started inside the gap, with a new sense)?
-        chain: S.lastCatchT != null && S.savour.startT - S.lastCatchT <= COMBO_GAP && !!m && S.lastSense !== m.sense };
+        chain: S.lastCatchT != null && S.savour.startT - S.lastCatchT <= COMBO_GAP && !!m && S.lastSense !== m.sense, kind: S.savour.kind || null };
     }
     var moving = !!st;
     var wantsMove = !!(st || (S.path && S.path.length) || S.dir);
@@ -1003,6 +1097,7 @@ var LongWayStrollApi = (function () {
       gazing: S.gazing && !wantsMove, gazeRate: has(gear, 'blanket') ? GAZE_BLANKET : GAZE,
       savour: sav, combo: S.combo, lastSense: S.lastSense || null, comboLive: S.lastCatchT != null && S.t - S.lastCatchT <= COMBO_GAP,
       comboLeft: S.lastCatchT != null ? Math.max(0, COMBO_GAP - (S.t - S.lastCatchT)) : 0,
+      chainGoal: S.chainGoal || 0, goalHit: !!S.goalHit, carry: !!S.carry, choice: CHOICE, choices: CHOICE ? choices(S, P) : [], toDusk: Math.max(0, S.ctx.sunset - S.t),
       points: S.points, sunset: S.ctx.sunset, lanternsOutAt: S.ctx.sunset + LANTERN_MIN,
       lanternsLit: lanternsLit(S), dark: S.t >= S.ctx.sunset, endAt: endLimit(S, P), lanternsWait: day1(S), walkWaits: walkWaits(S), daySense: S.daySense || null,
       place: (function () { var p = placeAt(S.pos.x, S.pos.y); return p ? p.id : null; })(),
@@ -1014,7 +1109,7 @@ var LongWayStrollApi = (function () {
   }
 
   return {
-    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, BEST_PTS: BEST_PTS, savourBest: savourBest, savourFinish: savourFinish, savourSlip: savourSlip, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
+    REAL_MS_PER_MIN: REAL_MS_PER_MIN, WALK_RATE: WALK_RATE, BEST_PTS: BEST_PTS, GOAL_PTS: GOAL_PTS, goalFor: goalFor, setChoiceClock: setChoiceClock, choices: choices, pick: pick, commit: commit, SNAP_MIN: SNAP_MIN, SHARE_MIN: SHARE_MIN, savourBest: savourBest, savourFinish: savourFinish, savourEarly: savourEarly, EARLY_MIN: EARLY_MIN, savourSlip: savourSlip, daySenseFor: daySenseFor, GAZE: GAZE, GAZE_BLANKET: GAZE_BLANKET, DAY_START: DAY_START,
     SAVOUR_MUL: SAVOUR_MUL, SAVOUR_PAD: SAVOUR_PAD, LANTERN_MIN: LANTERN_MIN, LANTERN_BONUS: LANTERN_BONUS, COMBO_GAP: COMBO_GAP, COMBO_PTS_MAX: COMBO_PTS_MAX, INVITE_STAY: INVITE_STAY,
     outSavours: outSavours, FOCUS_AWAY: FOCUS_AWAY, SEEN_R: SEEN_R, SIGHT_R: SIGHT_R, TOMORROW_MAX: TOMORROW_MAX, LANTERN_MIN_SAVOURS: LANTERN_MIN_SAVOURS, LATE_END: LATE_END, LATE_END_LANTERN: LATE_END_LANTERN,
     newGame: newGame, newDay: newDay, setDir: setDir, goTo: goTo, setGaze: setGaze, tick: tick, drift: drift,

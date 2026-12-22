@@ -438,3 +438,5 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-cueline .nz-alt-go{font-size:13px}
 /* stranger 6b5a77f0 (look): one overlay at a time on phones; the hint banner waits under a live toast */
 .nz-hint.nz-under{visibility:hidden}
+/* tt-7 daily chain goal: the goal sits inside the chain line and wraps rather than being cut */
+.nz-hud .nz-combo.goal{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
