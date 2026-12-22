@@ -112,7 +112,7 @@ s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 2, 0, 'c4']);
 if(!s.f.shaky||LIFE.scenes.duel2.timer(s)!==7)fail('a clue Crane answered in round 1 must shorten round 2');
 if(!/val\(sc\.timer,s\)/.test(eng))fail('the engine must accept a timer that depends on the run');
 // 21:00 in the shut Dome without the key is a decision, with a short clock.
-if(!(LIFE.scenes.hold.timer<=8)||LIFE.scenes.hold.choices.length!==3)fail('the shut Dome at 21:00 needs a short timed choice');
+if(!(LIFE.scenes.hold.timer<=10)||LIFE.scenes.hold.choices.length!==3)fail('the shut Dome at 21:00 needs a short timed choice');
 s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 0, 'hold', 'c4','c6']);
 if(s.at!=='end'||!s.f.held||!said(/Can we go downstairs/)||!said(/It keeps growing/)||!said(/got their Earth after all/)||said(/party in a wardrobe/))fail('holding steady in the Dome must pay off: '+s.ending);
 s=tour([1, 1, 'office',0,'leave', 'screen',1,'leave', 0, 'below', 'c4','c6']);
@@ -147,9 +147,12 @@ if(!s.clues.includes('m1')||!said(/Any damage, I'll pay for it myself/)||!said(/
 if(!JSON.stringify(LIFE.scenes.hold.lines({f:{},clues:['m1']})).includes('And the rest of the tape'))fail('the tape answers Crane at 21:00');
 {const r=JSON.stringify(LIFE.scenes.bell.choices[0].res({f:{},clues:['m1'],secret:true}));if(/The rest of it was/.test(r)||!/heard the whole tape/.test(r))fail('Bell must not re-quote a tape you heard')}
 {const src=fs.readFileSync(dir+'life-moon.js','utf8');if(/left you two things|留了两样东西|笑得很好看|guessed Crane's play/.test(src)||!/she knew Crane's habits/.test(src)||!/笑得特别客气/.test(src)||!/three things/.test(src))fail('3 a.m. timeline and wording nits');}
+// 320 zh stranger: the 05:40 shuttle left at 05:40; one sound word for the 17:00 dust; replay starts at the top.
+{const src=fs.readFileSync(dir+'life-moon.js','utf8');if(/今早五点四十，坐货运飞船来的|He came on the 05:40|噼啪声早停了/.test(src))fail('05:40 means departure everywhere; the 17:00 dust stays a sand sound')}
+if(!/if\(k==="again"\)[^\n]*scrollIntoView\?\.\(\{block:"start",behavior:"instant"\}\)/.test(eng))fail('Live this night again starts at the top of the scene');
 // ed88ba02 stranger fixes. Phone feel: only new lines fade, taps settle the scroll, timers wait for the fade and say so.
 if(!/newEls=kids\.slice\(same\?/.test(eng)||/fade\.classList\.add\("is-pre"\)/.test(eng)||!/function settle\(\)/.test(eng)||!/render\(\);settle\(\);return/.test(eng))fail('fade only new lines and settle the scroll after a tap');
-if(!/const wait=settled-Date\.now\(\)/.test(eng)||!/data-lf-cue/.test(eng)||!/\[data-lf-cue\]"\)\?\.classList\.add\("is-on"\)/.test(eng))fail('a timer starts after the fade, with a visible cue');
+if(!/const wait=settled-Date\.now\(\)/.test(eng)||!/data-lf-cue/.test(eng)||!/cue\.textContent=U\("clock"\);cue\.classList\.add\("is-on"\)/.test(eng)||!/wait:\["看到选项时才开始计时","The clock starts when you reach the choices"\]/.test(eng))fail('a timer starts after the fade, with a visible cue');
 // Logic: no key offer once the key holds the shutters open; honest endings note; looks read right.
 {const g=JSON.stringify(LIFE.scenes.gala.lines({f:{override:true},clues:['m1']}));if(/use your key/.test(g)||!/you already did/.test(g))fail('Crane must not offer the key at 20:15 after the override')}
 if(/10 endings|10 种结局/.test(dreams)||!/Every life has several endings/.test(dreams))fail('the lobby must not promise 10 endings');

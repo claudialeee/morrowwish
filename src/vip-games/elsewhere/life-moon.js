@@ -134,7 +134,7 @@ const SCENES={
   clue:"c1",next:"crane"},
  crane:{place:"suite",time:"16:50",act:1,
   lines:s=>s.f.skipped?[[N,L("一个男人冲你笑了。笑得特别客气。","A man smiles at you. Very nicely.")],
-   ["crane",L("维克多·克兰。规矩你知道：今晚出一点安全事故，第七条，酒店归我。","Victor Crane. You know the terms: one safety incident tonight, Clause 7, and the hotel is mine.")]]:[["hale",L("还有……克兰先生已经到了。今早五点四十，坐货运飞船来的。","Also… Mr. Crane is already here. He came on the 05:40 cargo shuttle.")],
+   ["crane",L("维克多·克兰。规矩你知道：今晚出一点安全事故，第七条，酒店归我。","Victor Crane. You know the terms: one safety incident tonight, Clause 7, and the hotel is mine.")]]:[["hale",L("还有……克兰先生已经到了。他今早坐五点四十出发的那班货运飞船上来的。","Also… Mr. Crane is already here. He took the cargo shuttle that left at 05:40 this morning.")],
    [N,L("一个男人冲你笑了。笑得特别客气。","A man smiles at you. Very nicely.")],
    ["crane",L("维克多·克兰，克兰矿业。你姑婆欠我的银行二十亿。","Victor Crane, Crane Mining. Your great-aunt owes my bank two billion.")],
    ["crane",L("今晚顺利，酒店归你。出一点安全事故——合同第七条——它归我。这下面全是氦-3。","Tonight goes well, it's yours. One safety incident—Clause 7—and it's mine. There's a lot of helium-3 under this floor.")]],
@@ -213,7 +213,7 @@ const SCENES={
    ["kiki",L("哇！我十万粉丝在看！地球在哪？","Wow! A hundred thousand followers watching! Where's Earth?")],
    [N,L("一位白发老太太稳稳落地，像在这儿住过一辈子。","A white-haired woman lands neatly, as if she'd lived here all her life.")],
    ["bell",L("泰迪！你还留着那撮小胡子。","Teddy! You kept the moustache.")],[N,L("海尔的脸红到了耳根。","Hale goes red to the ears.")]]
-   .concat(s.f.override?[]:[[N,L("经过穹顶时，你发现百叶窗已经自己升起来了。噼啪声早停了，地球又挂在那里。传感器还在听。","Passing the Dome, you see the shutters have lifted by themselves. The pattering stopped long ago and Earth is back. The sensors are still listening.")]])
+   .concat(s.f.override?[]:[[N,L("经过穹顶时，你发现百叶窗已经自己升起来了。沙沙声早停了，地球又挂在那里。传感器还在听。","Passing the Dome, you see the shutters have lifted by themselves. The pattering stopped long ago and Earth is back. The sensors are still listening.")]])
    .concat(s.f.lobby?[[N,L("你发现克兰已经跟每位客人说过了：晚宴在地球穹顶，香槟他请。","You find Crane has told every guest already: the gala is in the Earth Dome, and the champagne is on him.")]]:
     [["crane",L("晚宴放在地球穹顶吧？香槟我请。","The gala's in the Earth Dome, surely? Champagne's on me.")]]),
   next:"gala"},
@@ -295,7 +295,7 @@ const bellReady=s=>!s.f.incident&&["b1","b2","b3","b4"].filter(c=>has(s,c)).leng
 SCENES.gala.next=s=>s.f.venue==="dome"?(s.f.override?"crack":"hold"):"nine";
 SCENES.nine.next="flicker";
 // 21:00 in the shut Dome, without the key: the pattering grows, a guest wants to go below, and Crane offers the key once more.
-SCENES.hold={place:"domeShut",time:"21:00",act:3,timer:8,timeout:-1,
+SCENES.hold={place:"domeShut",time:"21:00",act:3,timer:10,timeout:-1,
  lines:s=>[[N,L("九点整。百叶窗「哐」地落下，穹顶一片漆黑。","Nine sharp. CLANG—the shutters drop and the dome goes dark.")],["kiki",L("怎么黑了？！","Why is it dark?!")],
   [N,L("头顶传来密密的噼啪声，像碎石落在鼓面上。声音越来越密。黑暗里，有只杯子倒了。","Overhead, a dense pattering, like gravel on a drum. It keeps growing. Somewhere in the dark, a glass tips over.")],
   [N,L("一位老先生抓住你的袖子：「我们能下楼吗？到岩层下面去？」","An old man grips your sleeve: “Can we go downstairs? Under the rock?”")],
@@ -314,7 +314,7 @@ SCENES.hold={place:"domeShut",time:"21:00",act:3,timer:8,timeout:-1,
  res_timeout:s=>{s.f.dark=true;return [[N,L("你没出声。客人们在黑暗里摸向楼梯，有人在台阶上绊了一下，海尔一把扶住了她。","You say nothing. Guests feel their way to the stairs in the dark; a woman stumbles on the steps and Hale catches her.")],
   [N,L("九点二十，百叶窗自己升起时，穹顶里已经没人了。","When the shutters lift by themselves at 21:20, the dome is empty.")]]},
  next:"duel1"};
-SCENES.flicker={place:"blackout",time:"21:05",act:3,timer:8,timeout:-1,
+SCENES.flicker={place:"blackout",time:"21:05",act:3,timer:10,timeout:-1,
  lines:[[N,L("岩层闷闷一震，灯全灭了。黑暗里，有人倒抽一口气。","A dull thud through the rock, and every light goes out. In the dark, someone gasps.")],
   [N,L("应急灯亮起时，你看见克兰正悄悄往门口挪。","When the emergency lights come up, you see Crane edging toward the door.")]],
  choices:[
