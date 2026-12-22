@@ -88,8 +88,6 @@
 .lf-shelf p{margin:0 0 6px;font-size:14px;font-weight:800;color:#3d4c87}
 .lf-shelf li{margin:4px 0;font-size:15px;line-height:1.45}
 .lf-shelf li b{color:#3d4c87}
-.lf-shelf .lf-use{display:block;width:100%;min-height:44px;margin:0;padding:8px 10px;border:2px solid #3d4c87;border-radius:10px;background:#fbf8ff;color:#3a4558;font:inherit;font-size:15px;line-height:1.45;text-align:left;cursor:pointer}
-.lf-shelf .lf-use em{display:block;font-style:normal;font-weight:800;color:#ab647b}
 /* During choices the clue box is a small tool chip, not a fourth answer; the shelf below reads as notes. */
 .lf.has-choices>.lf-notes{display:inline-block;margin-top:18px;padding:0 14px;border-radius:999px;border-style:dashed;background:transparent}
 .lf.has-choices>.lf-notes[open]{display:block;border-radius:12px}

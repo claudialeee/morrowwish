@@ -6,7 +6,7 @@ const LIVES=()=>window.ELSEWHERE_LIVES||{};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
- notes:["线索","Clues"],showClue:["出示哪条线索？","Which clue do you show?"],useIt:["点这里用上它","Tap to use it"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["计时开始！","The clock is running!"],wait:["看到选项时才开始计时","The clock starts when you reach the choices"],
+ notes:["线索","Clues"],showClue:["出示哪条线索？","Which clue do you show?"],newest:["最新线索","Newest clue"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["计时开始！","The clock is running!"],wait:["看到选项时才开始计时","The clock starts when you reach the choices"],
  leave:["离开","Leave"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
@@ -128,11 +128,10 @@ function artHtml(place,you){const f=life.art?.[place];return f?'<div class="lf-a
 let hideClues=0,closeNotes=false,beatPending=false,beatText="",beatCoach=false,beatHold=false;
 // Every line shown this run, for the notes' "Earlier lines", and the names the player has already met.
 const runLog=new WeakMap(),logOf=()=>{let l=runLog.get(s);if(!l)runLog.set(s,l={seen:new Set(),lines:[],met:new Set()});return l};
-// The empty lower half holds the clues found so far, each with its one-line description.
-function shelfHtml(sc){if(!beatsOn(sc))return "";const ids=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).filter(c=>life.clues[c]);
- const usable=new Map((view==="play"&&!s.res&&!beatPending&&!val(sc.timer,s)?choicesOf(sc):[]).filter(x=>x.c.use).map(x=>[x.c.use,x.i]));
- return ids.length?'<div class="lf-shelf"><p>'+esc(U("notes"))+'</p><ul>'+ids.map(id=>{const c=life.clues[id],inner='<b>'+esc(T(c.t))+'</b> '+esc(T(c.d));
-  return usable.has(id)?'<li><button type="button" class="lf-use" data-lf="pick" data-v="'+usable.get(id)+'">'+inner+' <em>'+esc(U("useIt"))+'</em></button></li>':'<li>'+inner+'</li>'}).join("")+'</ul></div>':""}
+// Story screens carry no clue list (the 线索 chip holds it). On a choice screen, one line shows the newest clue.
+function shelfHtml(sc){if(!beatsOn(sc)||beatPending||view!=="play"||s.res)return "";const ids=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).filter(c=>life.clues[c]);
+ const id=ids[ids.length-1];if(!id)return "";const c=life.clues[id];
+ return '<div class="lf-shelf"><p>'+esc(U("newest"))+'</p><ul><li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li></ul></div>'}
 function notesHtml(){
  const list=s.clues.slice(0,Math.max(0,s.clues.length-hideClues)).map(c=>life.clues[c]).filter(Boolean),past=logOf().lines.slice(-30);
  const back=past.length?'<p class="lf-meta">'+esc(U("lookBack"))+'</p><ol class="lf-log">'+past.map(([w,t])=>'<li>'+(w?'<b>'+esc(w)+'</b> ':'')+esc(t)+'</li>').join("")+'</ol>':"";

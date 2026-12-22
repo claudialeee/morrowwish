@@ -91,7 +91,7 @@ const val=(v,s)=>typeof v==="function"?v(s):v;
 // A weak clue, or one Crane answered, in round 1 gives him his footing back: round 2 runs on a shorter clock.
 function duel(n){const D={place:"lobby",time:n===3?"22:20":"22:00",act:4,
  coach:n===1?L("挑一条线索，戳穿他的话","Pick the clue that breaks his story"):n===2?L("他换了说法。哪条能拆穿？","He changed his story. Which clue breaks it?"):null,
- ring:n===1?s=>{const i=(D.choices(s)||[]).findIndex(c=>c.card&&CLUES[c.card].strong);return i>=0?'[data-lf="pick"][data-v="'+i+'"]':".lf-sheet"}:n===2?".lf-sheet":null,timer:n===3?8:n===2?s=>s.f.shaky?7:12:12,timeout:-1,
+ ring:n<3?".lf-sheet":null,timer:n===3?8:n===2?s=>s.f.shaky?7:12:12,timeout:-1,
  lines:s=>{const out=[];
   if(n===1){out.push([N,L("十点。客人散了。克兰端着一杯香槟走过来。","Ten o'clock. The guests drift off. Crane strolls over with a glass of champagne.")]);
    // A crack nobody was hurt by is still something Crane will try to call an incident.
@@ -153,7 +153,7 @@ const SCENES={
    {t:L("我很忙。晚上见。","I'm busy. See you tonight."),do:s=>{s.f.lobby=true},
     res:[["crane",L("当然。我去跟客人们打个招呼。","Of course. I'll go say hello to the guests.")],["fx",L("克兰先去拉拢客人了","Crane goes off to work the guests first.")]]}],
   next:"dome"},
- dome:{place:s=>s.res?(s.f.override?"dome":"domeShut"):(s.f.skipped||(s.beat||0)>=1)?"domeShut":"dome",time:"17:00",act:1,beats:true,coach:L("线索能用：点「用上线索」那一项","Clues can be used: tap “Use a clue” below"),ring:'[data-lf="pick"][data-v="3"]',
+ dome:{place:s=>s.res?(s.f.override?"dome":"domeShut"):(s.f.skipped||(s.beat||0)>=1)?"domeShut":"dome",time:"17:00",act:1,beats:true,coach:L("百叶窗关了。你怎么办？","The shutters are down. What do you do?"),
   lines:s=>(s.f.skipped?a=>a.slice(2):a=>a)([["hale",L("这是地球观景穹顶。那位是天文学家艾拉。","This is the Earth Dome. That's Ella, our astronomer.")],
    [N,L("地球正从地平线上升起——","Earth is rising over the horizon—")],
    [N,L("哐！所有百叶窗同时砸下来。","CLANG. Every shutter slams down at once.")],
