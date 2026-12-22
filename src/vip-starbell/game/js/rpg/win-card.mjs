@@ -214,7 +214,8 @@ function install(win){
   if(!prev){if(done.length&&!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}return;}
   const fresh=id=>done.includes(id)&&!prev.has(id);
   if(fresh("harbor:H-04")&&!done.includes("harbor:H-05")&&!rpg(S).skye){rpg(S).skye="asked";save();win.setTimeout(askSkye,600);return;}
-  if(fresh("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();const pk=rpg(S).skye;win.setTimeout(()=>showChapterCard(doc,1,null,pk==="draw"||pk==="go"?pk:null),600);}});
+  /* starbell-7 (director 08423fd4 fix 2): one beat after the first win (talk, Skye's choice, then the wild fight). Chapter 1 shows no recap card; Skye's join is the companion toast. */
+  if(fresh("harbor:H-05")&&!rpg(S).ch1){rpg(S).ch1=1;save();const pk=rpg(S).skye,echo=CHAPTER.echo[pk];if(echo)win.setTimeout(()=>win.__game?.toast?.({zh:"栖蓝："+echo[0],en:"Skye: "+echo[1]}),600);}});
 }
 // Review r2 N6: the same per-load check as duel-integration's ringBackOptIn.
 const ringBack=search=>{try{return new URLSearchParams(search||"").get("ringback")==="1";}catch{return false;}};
