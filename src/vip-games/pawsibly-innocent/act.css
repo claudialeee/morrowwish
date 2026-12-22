@@ -70,7 +70,7 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #b67
  .act-stat b,.act-combo{font-size:17px}
  .act-goal{display:none}
  .act-field{border-width:3px;border-radius:14px;box-shadow:0 5px 0 #eed1ca}
- .act-coach{padding:4px 10px}
+ .act-coach{padding:3px 10px;line-height:1.16}
  .act-score{font-size:52px}
 }
 /* 320-360 px phones: the flap chip must not squeeze the suspicion bar or push the clock under the menu button. */

@@ -230,7 +230,7 @@ check('rooms 3-8 are longer: 2 fish out at a time, each one taken brings the nex
  const n=s.fish[2],d=Math.hypot(n.x-s.cat.x,n.y-s.cat.y);for(const q of s.queue)assert.ok(Math.hypot(q.x-s.cat.x,q.y-s.cat.y)<=d+1e-9,'it is the farthest queued spot');
  assert.ok(s.events.some(e=>e.type==='fishOut'));
  // 5 fish and plenty of points: still shut; the 6th opens it.
- s.got=5;s.score=5000;s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.1);assert.equal(s.done,false);assert.equal(g.test.coach(),'6 fish open the cat flap');
+ s.got=5;s.score=5000;s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.1);assert.equal(s.done,false);assert.equal(g.test.coach(),'6 fish open the cat flap\nFish 5/6 · points 2000/2000 · then the cat flap','the hint line sits above the goal line, which stays');
  s.got=6;g.test.step(.1);assert.equal(s.result?.kind,'escape');
  g.test.step(0);const z=bootStage(6,{lang:'zh',storedLang:'zh',rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/\n鱼 0\/6 · 分 0\/2000 · 然后去猫门$/);
 });
@@ -303,9 +303,10 @@ check('the goal is on screen in the opening, with the controls (first room) or t
  g.test.step(1);assert.equal(coach.textContent,'Tap to walk · Stop to act innocent\nFish 0/3 · points 0/1600 · then the cat flap','before the first move');assert.equal(cls.has('off'),false);
  start(g);g.test.step(.1);assert.equal(coach.textContent,'Fish 0/3 · points 0/1600 · then the cat flap','Kitchen: the goal line after the first move');assert.equal(cls.has('off'),false,'it does not fade');
  const h=bootStage(2),c2=h.nodes.get('coach'),k=new Set();c2.classList={toggle:(c,on)=>{if(on)k.add(c);else k.delete(c)},add(){},remove(){},contains:c=>k.has(c)};
- h.test.step(.1);assert.equal(c2.textContent,'The owner is napping. A crash, or brushing past, wakes them.\nNew: sitting next to something you just broke looks twice as guilty.\nFish 0/6 · points 0/2000 · then the cat flap');assert.equal(k.has('off'),false);
- start(h);h.test.step(.1);assert.equal(c2.textContent,'Fish 0/6 · points 0/2000 · then the cat flap','then the goal line');
- const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Day 2 · Arms full: the laundry basket blocks half/);
+ h.test.step(.1);assert.equal(c2.textContent,'The owner is napping. A crash, or brushing past, wakes them.\nFish 0/6 · points 0/2000 · then the cat flap','one twist line, then the goal line');assert.equal(k.has('off'),false);
+ start(h);h.test.step(.1);assert.equal(c2.textContent,'New: sitting next to something you just broke looks twice as guilty.\nFish 0/6 · points 0/2000 · then the cat flap','the room\'s new rule comes at the first move, over the goal line');
+ h.test.step(4.5);assert.equal(c2.textContent,'Fish 0/6 · points 0/2000 · then the cat flap','then the goal line alone');
+ const d=bootStage(5);d.test.step(.1);assert.match(d.nodes.get('coach').textContent,/^Day 2 · Arms full: the basket blocks half their view\n/);
 });
 
 check('touch: the target is lifted 44 CSS px above the finger while the cat is far, and is the finger itself up close; a mouse drags to the pointer',()=>{
@@ -460,11 +461,11 @@ check('stars need mischief: even a flawless fish-only run is short of a star, so
 });
 check('the flap opens only for a run that clears the room: 3 fish and enough points for a star; short, it says how many points are missing',()=>{
  const g=boot();const s=g.s();start(g);const C=g.test.cfg,need=Math.ceil(C.stars[0]/C.flap);assert.equal(need,1600);
- pin(g,0.5,0.5,180);s.got=3;s.score=1000;s.susp=0;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);g.test.step(.5);assert.equal(g.test.coach(),'Not enough mischief: 600 more points','says how many: '+g.test.coach());
+ pin(g,0.5,0.5,180);s.got=3;s.score=1000;s.susp=0;place(g,8.6,6.5);g.test.input.drag(9.6,6.5);g.test.step(.5);assert.equal(g.test.coach(),'Not enough mischief: 600 more points\nFish 3/3 · points 1000/1600 · then the cat flap','says how many: '+g.test.coach());
  g.test.input.release();g.test.step(1);assert.equal(s.done,false,'3 fish but short of a star: shut');
  s.score=need-1;g.test.step(.5);assert.equal(s.done,false,'one point short: still shut');
  s.score=need;g.test.step(.1);assert.equal(s.done,true);assert.equal(s.result.kind,'escape');assert.equal(s.result.stars,1,'every escape is at least one star');assert.equal(g.test.unlocked(),1);
- const z=boot({lang:'zh',storedLang:'zh'}),t=z.s();start(z);pin(z,0.5,0.5,180);t.got=3;t.score=1500;place(z,9.5,6.5);z.test.step(.2);assert.equal(z.test.coach(),'捣乱还不够：还差 100 分');
+ const z=boot({lang:'zh',storedLang:'zh'}),t=z.s();start(z);pin(z,0.5,0.5,180);t.got=3;t.score=1500;place(z,9.5,6.5);z.test.step(.2);assert.equal(z.test.coach(),'捣乱还不够：还差 100 分\n鱼 3/3 · 分 1500/1600 · 然后去猫门');
  const w=boot();const u=w.s();start(w);pin(w,0.5,0.5,180);u.got=3;for(const f of u.fish)f.taken=true;if(u.guard)(u.guard.taken=true);for(const i of u.items)i.state='broken';u.score=1000;u.time=C.time-61;place(w,9.5,6.5);w.test.step(.1);
  assert.equal(u.done,true,'a full sweep counts its time bonus toward the star');assert.equal(u.result.bonus,600);assert.ok(u.result.stars>=1);
  const k=boot();k.test.step(.1);assert.match(k.nodes.get('coach').textContent,/\nFish 0\/3 · points 0\/1600 · then the cat flap$/,'the opening names the points bar');
@@ -500,7 +501,7 @@ check('sound: classic foley table with the act cues',()=>{
 check('Day 2 twists of their own: lights out, arms full, a dog, over the shoulder; Day 1 has none; coach and room name say it',()=>{
  const S=boot().test.stages;assert.deepEqual(plain(S.slice(0,8).map(s=>s.day===2?s.d2:'')),['','','','','dark','basket','dog','glance']);
  for(const i of [0,1,2,3]){const s=bootStage(i,{rules:'room'}).s();assert.equal(s.d2,'');assert.equal(s.night,false)}
- for(const [i,re] of [[4,/Lights out/],[5,/Arms full/],[6,/A dog on patrol/],[7,/glances back/]]){const z=bootStage(i,{rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,re)}
+ for(const [i,re] of [[4,/Lights out/],[5,/Arms full/],[6,/A dog: it barks/],[7,/glance back/]]){const z=bootStage(i,{rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,re)}
  // Lights out: in the dark the owner sees only darkRange; when the lamp clicks on (tick first, then "Lamp on!") the full range.
  {const g=bootStage(4,{rules:'room'}),s=g.s(),C=g.test.cfg;start(g);pin(g,1.5,0.5,0);place(g,1.5+3,0.5);g.test.step(1/60);
   assert.ok(C.darkRange<3&&C.range>3.5);assert.equal(g.test.sees(),false,'3 tiles away in the dark: unseen');
@@ -578,7 +579,7 @@ check('locked door (Day 2 Library): walls off the right side, blocks the cat, th
  const one=bootStage(3,{rules:'room'}).s();assert.equal(one.gate,null);assert.equal(one.grid[4][8],'.','Day 1 Library unchanged');
  const g=bootStage(7,{rules:'room'}),s=g.s();assert.ok(s.gate&&!s.gate.open);assert.equal(s.grid[4][8],'D');assert.equal(s.grid[4][7],'#');assert.equal(s.grid[4][9],'#');
  assert.ok(s.gate.key&&s.items.includes(s.gate.key)&&s.gate.key.shelf,'the key vase sits on the frame');
- g.test.step(.1);assert.match(g.nodes.get('coach').textContent,/knock it down and the door swings open/);
+ g.test.step(.1);assert.match(g.nodes.get('coach').textContent,/Over the shoulder/);g.test.input.key('ArrowLeft',true);g.test.step(.1);g.test.input.key('ArrowLeft',false);assert.match(g.test.coach(),/Knock the vase on the locked door to open it/,'the door hint comes at the first move');
  const closed=g.test.path({x:8,y:3},{x:8,y:5}).length;start(g);pin(g,8.5,5.5,270);place(g,8.5,3.5);assert.equal(g.test.sees(),false,'the door blocks the view');
  // Knock the vase: it falls, breaks, is heard, and the door opens for good.
  place(g,9.5,3.4);g.test.input.drag(9.5,4.6);g.test.step(.25);g.test.input.release();place(g,1.5,1.5);g.test.step(1.2);

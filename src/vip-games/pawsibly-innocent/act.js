@@ -104,6 +104,7 @@ const TX={
 en:{coach:"Tap to walk · Stop to act innocent",tut_walk:"Tap the glowing spot",tut_next:"Now tap the next glowing spot",tut_freeze:"Owner turning! Tap the cat to freeze",tut_fish:"Tap the fish to steal it",tut_knock:"Tap the vase to knock it",tut_lure:"They went to look. Grab that fish!",phew:"Phew! Stopped = innocent",
  goalLine:"Fish {n}/{need} · then the cat flap",goalPtsLine:"Knock things over: {n} more points",goalFlapLine:"Tap the cat flap to escape",starLine:"Unseen = ★★★",star3Lost:"Seen: star 3 lost",closeAgain:"Close call! Stop when seen",tipClose:"★3 was lost to a close call: stop the moment the owner shows !",freeze:"Freeze",replayTut:"Replay the tutorial",goalBoth:"Fish {n}/{need} · points {p}/{pts} · then the cat flap",goalChip:"Fish {n}/{need} · {p}/{pts} pts",suspNote1:"Suspicion bar: full = star 3 lost",suspNote3:"Suspicion bar: full = caught",open:"in the open",
  recapEscape0:"Slipped out the cat flap at {t}: {base} × 1.5. Time bonus: take and break everything first.",
+ c_dark:"Lights out: the owner sees only close by",c_basket:"Arms full: the basket blocks half their view",c_lastseen:"Last seen: they come back to check that spot",c_glance:"Over the shoulder: they glance back at each stop",c_dog:"A dog: it barks if you move near it",c_door:"Knock the vase on the locked door to open it",
 goal:"{n} fish + {pts} points open the cat flap",
  hint_vacuum:"The vacuum's hum hides a crash next to it. Don't bump it!",hint_nap:"The owner is napping. A crash, or brushing past, wakes them.",
  hint_creak:"Creaky boards (~) are heard every time. Find a silent route.",d2_dark:"Lights out: the owner sees only close by, until the lamp clicks on.",d2_basket:"Arms full: the laundry basket blocks half the owner's view.",d2_lastseen:"Last seen: the owner comes back to check wherever they last saw you.",d2_glance:"Over the shoulder: at each stop the owner glances back.",d2n_dark:"Lights out",d2n_basket:"Arms full",d2n_lastseen:"Last seen",d2n_glance:"Over the shoulder",d2_dog:"A dog on patrol: it ignores a cat sitting still, but barks at one moving near it, and the owner comes to look.",d2n_dog:"Dog on patrol",woof:"Woof!",dogTag:"DOG",
@@ -118,6 +119,7 @@ goal:"{n} fish + {pts} points open the cat flap",
 zh:{coach:"点地板走过去 · 停下就是装无辜",tut_walk:"点发光的地方",tut_next:"再点下一个发光的地方",tut_freeze:"主人回头了！点小猫定住",tut_fish:"点小鱼，偷走它",tut_knock:"点花瓶，把它碰倒",tut_lure:"主人去查看了，快偷鱼！",phew:"好险！停下就是装无辜",
  goalLine:"鱼 {n}/{need} · 然后去猫门",goalPtsLine:"再碰倒点东西：还差 {n} 分",goalFlapLine:"点猫门溜走",starLine:"别被看见 = ★★★",star3Lost:"被看见 · 第三颗星没了",closeAgain:"好险！被看见就停下",tipClose:"第三颗星因为被看见没了：主人头上一出现！就马上停下。",freeze:"定住",replayTut:"重玩教学",goalBoth:"鱼 {n}/{need} · 分 {p}/{pts} · 然后去猫门",goalChip:"鱼 {n}/{need} · 分 {p}/{pts}",suspNote1:"怀疑值：满了丢一星",suspNote3:"怀疑值：满了就被抓",open:"在空地上",
  recapEscape0:"{t} 从猫门溜走：{base} × 1.5。时间奖励要先偷光、打碎所有东西。",
+ c_dark:"熄灯：主人只看得见近处",c_basket:"抱满衣服：洗衣篮挡住一半视线",c_lastseen:"旧地重查：主人会回来查看",c_glance:"回头看：主人每到一处会回头",c_dog:"狗狗：在它旁边走动会汪汪叫",c_door:"碰倒门框上的花瓶，门就开了",
 goal:"{n} 条鱼 + {pts} 分打开猫门",
  hint_vacuum:"扫地机的嗡嗡声能盖住旁边的摔碎声。别撞到它！",hint_nap:"主人在打盹。东西摔碎或从身边擦过都会吵醒主人。",
  hint_creak:"嘎吱地板（~）每次踩到都会被听见。找条安静路线。",d2_dark:"熄灯：主人只看得见近处，直到台灯啪地亮起。",d2_basket:"抱满衣服：洗衣篮挡住了主人一半的视线。",d2_lastseen:"旧地重查：主人会回到最后看见你的地方查一查。",d2_glance:"回头看：主人每到一处都会回头张望。",d2n_dark:"熄灯",d2n_basket:"抱满衣服",d2n_lastseen:"旧地重查",d2n_glance:"回头看",d2_dog:"狗狗在巡逻：猫坐着不动它不理，在它旁边一动它就汪汪叫，主人会过来查看。",d2n_dog:"狗狗巡逻",woof:"汪！",dogTag:"狗狗",
@@ -384,7 +386,7 @@ function sees(){const o=s.owner,p=s.cat;if(o.mode==="nap"||hidden(p))return fals
 const walking=()=>!!input.path&&input.wait<=0;
 const innocent=()=>!input.drag&&!walking()&&![...input.keys].some(k=>KEYDIR[k]);
 // ---- input ---------------------------------------------------------------------------------------------------------------
-function begin(){if(s.started||s.done)return;s.started=true;metric("game_start",{level:LEVEL})}
+function begin(){if(s.started||s.done)return;s.started=true;const st=STAGES[STAGE];if(st.day===1&&st.intro)note("intro_"+st.intro);else if(st.day===2&&st.door2)note("c_door");metric("game_start",{level:LEVEL})}
 const act={
  drag(x,y,lx=x,ly=y){if(s.done||menuOpen)return;const cx=v=>Math.max(0,Math.min(W,v)),cy=v=>Math.max(0,Math.min(H,v));stopWalk();input.drag={x:cx(x),y:cy(y),lx:cx(lx),ly:cy(ly)};begin()},
  release(){input.drag=null},
@@ -739,10 +741,10 @@ function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalTex
 // before the first move, else the goal line; rooms 1-2 add the star rule (change 1).
 function coachText(){const st=STAGES[STAGE];
  if(tutOn()){const t=TUT[s.tut.i];return tr(t.k!=="freeze"?"tut_"+t.k:s.tut.wait?"tut_freeze":s.tut.turned?"holdStill":"tut_next")}
- const star=CFG.noFail?"\n"+tr(s.star3Lost?"star3Lost":"starLine"):"";
- if(s.note&&s.time-s.note.t<4)return tr(s.note.k,s.note.v||{})+star;
- if(!s.started&&!s.tut)return (st.day===2?dayTag(STAGE)+" · "+tr("d2_"+st.d2)+(st.door2?"\n"+tr("hint_door"):""):tr(st.twist&&st.twist!=="vacuum"?"hint_"+st.twist:"coach"))+(st.day===1&&st.intro?"\n"+tr("intro_"+st.intro):"")+"\n"+goalLine();
- return goalLine()+star}
+ // At most one hint line (a 4 s note, or before the first move the room's twist in short), then the goal line, always;
+ // rooms 1-2 add the star rule when no hint shows. It fits the row at 320x568 (change 7).
+ const hint=s.note&&s.time-s.note.t<4?tr(s.note.k,s.note.v||{}):!s.started&&!s.tut?(st.day===2?dayTag(STAGE)+" · "+tr("c_"+st.d2):tr(st.twist&&st.twist!=="vacuum"?"hint_"+st.twist:"coach")):"";
+ return (hint?hint+"\n":"")+goalLine()+(CFG.noFail&&!hint?"\n"+tr(s.star3Lost?"star3Lost":"starLine"):"")}
 function translateUI(){hudCache={};document.documentElement.lang=lang==="zh"?"zh-CN":"en";
  const set=(id,k)=>{const el=$(id);if(el)el.textContent=tr(k)};
  set("menuButtonLabel","menu");set("menuResume","resume");set("menuRestart","restart");set("menuClassic","classic");set("resultClassic","classic");
