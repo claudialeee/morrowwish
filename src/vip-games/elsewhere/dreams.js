@@ -305,7 +305,7 @@ function placeMenu(){
  if(!menuBtn){menuBtn=document.createElement("button");menuBtn.type="button";menuBtn.className="play-menu";menuBtn.setAttribute("aria-expanded","false");
   menuBtn.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
   menuBtn.addEventListener("click",()=>{const open=!document.body.classList.contains("menu-open");document.body.classList.toggle("menu-open",open);menuBtn.setAttribute("aria-expanded",String(open))})}
- menuBtn.setAttribute("aria-label",T(V.menu));
+ menuBtn.setAttribute("aria-label",T(Q.menu));
  if(menuBtn.nextElementSibling!==dock)dock.before(menuBtn);
 }
 function setPlaying(on){document.body.classList.toggle("is-playing",on);document.body.classList.remove("menu-open");menuBtn?.setAttribute("aria-expanded","false");placeMenu()}
@@ -438,15 +438,12 @@ function revealTwist(){
  window.DreamAudio?.fx("twist");
  window.setTimeout(()=>el?.classList.remove("twist-burst"),1450);
 }
-// One short toast at a time (the rules are taught by the first choice, not written before it).
-let toastTimer=0;
-function toast(text){let t=$(".vip-toast");if(!t){t=document.createElement("div");t.className="vip-toast";t.setAttribute("role","status");document.body.appendChild(t)}
- t.textContent=text;t.classList.add("is-on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("is-on"),2600)}
+// The rules are taught by the first choice (one short toast, the page's only toast), not written before it.
 function makeChoice(n){
  if(!state||state.selected!==null||(!state.revealed[state.stage]&&[2,4].includes(state.stage))||!Number.isInteger(n)||n<0||n>=3)return;
  const act=node().choices[n];
  if(!act)return;
- if(state.stage===0){state.route=n;toast(T(V.ruleToast))}
+ if(state.stage===0){state.route=n;toast(T(Q.ruleToast))}
  state.selected=n;
  state.scores[act.gain]++;
  state.history.push({stage:state.stage,index:n,title:act.title,result:act.result,gain:act.gain});

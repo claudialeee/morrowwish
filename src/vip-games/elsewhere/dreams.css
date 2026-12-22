@@ -452,8 +452,6 @@ body.is-life .footer{display:none}
  html[data-mw-settings-game="elsewhere"] #mw-game-settings .mw-settings-language{font-size:14px!important}
 }
 button.soft-link{background:none;border:0;font-family:inherit;cursor:pointer}
-.vip-toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:999px;background:#263244;color:#fff;font-size:16px;font-weight:700;opacity:0;pointer-events:none;transform:translate(-50%,8px);transition:opacity .2s,transform .2s}
-.vip-toast.is-on{opacity:1;transform:translate(-50%,0)}
 /* Play menu: one 44 px button holds the toolbar while a life is played. */
 .play-menu{display:none}
 body.is-playing .play-menu{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;margin:0 0 0 4px;padding:0;border:1px solid #e4d7df;border-radius:12px;background:var(--paper);color:#5b4a63;cursor:pointer;transition:transform .1s}
@@ -463,3 +461,4 @@ html[data-mw-settings-game="elsewhere"] body.is-playing:not(.menu-open) #mw-game
 
 /* Lobby on phones: the headline, then the one primary button and the Moon card, with no paragraph above them. */
 @media (max-width:600px){#home .intro>p,#home .intro>small{display:none}#home .intro h1{margin-bottom:8px}#home .intro-actions{margin:10px 0 12px}}
+#toast{font-size:16px!important}
