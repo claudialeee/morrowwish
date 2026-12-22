@@ -32,4 +32,7 @@ check('B fix 5: the cats stay in the garden under the opening warning line (they
 check('B fix 5: one bell tap is the whole shake; the card says so and names the answer',()=>{
  assert.match(te,/body\.textContent=tr\("叮——（摇一下就够了）","Ding! \(One ring is enough\)"\);label\.textContent=tr\("听……","Listen…"\);/);
  assert.match(te,/body\.textContent=tr\("叮——！远处有谁回了一声","Ding! Someone far off rang back"\);/);});
+const gj=src('js/game.js');
+check('B look: a button name in 「」 in the practice card never breaks mid-word',()=>{
+ assert.match(gj,/text\.split\(\/\(「\[\^」\]\*」\)\/\)\.filter\(Boolean\)\.map\(part=>\{if\(!part\.startsWith\('「'\)\)return document\.createTextNode\(part\);const n=document\.createElement\('span'\);n\.style\.whiteSpace='nowrap';/);});
 console.log('scorer-b-9b: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);
