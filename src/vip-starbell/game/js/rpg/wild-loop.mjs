@@ -50,11 +50,11 @@ function install(win){
    const region=g._battleTheme?.region||theme?.region;
    g.__sbLastWild={args:[team,species,opts],ret,theme};
    // Review r5 #6: slot 2 belongs to the player's own cat (the protagonist), not whichever cat leads.
-   const me=(b.team||[]).find(f=>f?.cat?.protagonist)||b.me?.();
+   const lead=b.me?.(),me=lead?.cat?.protagonist?lead:((b.team||[]).find(f=>f?.cat?.protagonist)||lead);/* review r6 #5: the toast below fires only when the protagonist is the cat on the field */
    // Once fight 2 has opened slot 2, every later fight keeps it until the cat learns its own.
    if(rpg(s).slot2&&me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk)me.eSkill=sk;}
    const n=region==="harbor"?loopIndex(s):0;b._vipWild=n;
-   if(n===2){b._vipNoLose=true;if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk){me.eSkill=sk;b._vipSlot2=name(sk);g.toast?.({zh:SLOT2.toast(b._vipSlot2)[0],en:SLOT2.toast(b._vipSlot2)[1]});}}}
+   if(n===2){b._vipNoLose=true;if(me&&!me.eSkill){const sk=slot2Skill(me.cat,win.Skills);if(sk){me.eSkill=sk;b._vipSlot2=name(sk);if(me===lead){b._vipSlot2Shown=true;g.toast?.({zh:SLOT2.toast(b._vipSlot2)[0],en:SLOT2.toast(b._vipSlot2)[1]});}}}}
    if(n===3)g.toast?.({zh:RISK[0],en:RISK[1]});
    if(gentle)for(const e of b.enemies||[]){e.maxhp=Math.max(1,Math.round(e.maxhp*GENTLE.hp));e.hp=Math.min(e.hp,e.maxhp);e.dmg*=GENTLE.dmg;}
    b._vipGentle=gentle;g.updateSkillLabels?.();

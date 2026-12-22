@@ -140,7 +140,7 @@ export function showWinCard(doc,card,onDone){
  if(more.children.length>1)box.append(more);
  const goalEl=el(doc,"div","rc-goal",goalText());box.append(goalEl);
  // The map redraws its quest bar a moment after the fight ends: keep the card's Next in step with it.
- const sync=win0=>{const t=goalText();if(goalEl.textContent!==t)goalEl.textContent=t;};const timer=(doc.defaultView||globalThis).setInterval(sync,300);
+ const sync=()=>{if(!goalEl.isConnected){(doc.defaultView||globalThis).clearInterval(timer);return;}/* review r6 #3: stop once another card replaced this one */const t=goalText();if(goalEl.textContent!==t)goalEl.textContent=t;};const timer=(doc.defaultView||globalThis).setInterval(sync,300);
  go.onclick=()=>{if(go.disabled)return;(doc.defaultView||globalThis).clearInterval(timer);pickTalent?.();close();};
  box.append(go);go.focus({preventScroll:true});return {close};
 }
@@ -184,7 +184,7 @@ function install(win){
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
   // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
   if(card.first&&regionOf(b)==="harbor")card.cliff=[...GRAN.cliff];/* one next target: the goal stays the main quest */
-  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2)card.did=SLOT2.did(b._vipSlot2);card.side=n>=2?[...GRAN.done]:GRAN.goal(n);}/* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
+  if(b._vipWild){const n=rpg(S).wild|0;if(b._vipSlot2&&b._vipSlot2Shown)card.did=SLOT2.did(b._vipSlot2);card.side=n>=2?[...GRAN.done]:GRAN.goal(n);}/* the tassel is a side line; Next stays the main quest */if(card.first){rpg(S).firstWin=1;save();}else if(!rpg(S).firstWin&&(hero(S)?.level|0)>1){const R=rpg(S);R.firstWin=1;R.wild=Math.max(R.wild|0,2);save();}/* review r5 #12: a veteran save skips Gran's starter fights */
   card.unlock=nextUnlock(S);
   try{const rc=card.cliff||card.side||card.goal;if(rc)win.localStorage?.setItem(RECAP_KEY,JSON.stringify([rc[0],rc[1]]));}catch{}
   if(card.first){try{const t=win.StarbellBellTalents?.state?.(S),lv=hero(S)?.level|0;if(t&&lv>(t.seen|0))t.seen=lv;}catch{}} /* the old picker also waits for the next level */showWinCard(doc,card);};
