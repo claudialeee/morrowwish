@@ -7,7 +7,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const UI={
  start:["醒来","Wake up"],resume:["继续","Continue"],restart:["从头再来","Start over"],next:["继续 →","Continue →"],
  notes:["线索","Clues"],showClue:["出示哪条线索？","Which clue do you show?"],newest:["最新线索","Newest clue"],lookBack:["刚才的话","Earlier lines"],coachClue:["线索都收在这里","Your clues live here"],you:["你","You"],none:["还没有线索。","No clues yet."],clue:["线索 +1","New clue"],looks:["还能看 %n 样","%n looks left"],look1:["还能看 1 样","1 look left"],free:["（免费，不占次数）","(free: does not use a look)"],clock:["计时开始！","The clock is running!"],wait:["读完再开始计时","The clock starts once you have read"],
- leave:["离开","Leave"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
+ leave:["离开","Leave"],onemore:["还来得及再去一个地方：","Time for one more place:"],back:["回去 →","Go back →"],go:["去","Go to"],onward:["继续 →","Onward →"],
  hurry:["快选！","Quick!"],silent:["你一时说不出话。","You can't find the words."],ending:["结局","ENDING"],secret:["隐藏结局","SECRET"],
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
@@ -56,9 +56,14 @@ function look(i){
  const out=[...(val(sp.res,s)||[])];addClue(sp.clue,out);s["out_"+i]=out;fx("tap");persist();
 }
 function lookLeft(){const sc=scene();return val(sc.looks,s)-s.looked.filter(i=>!s.f["free_"+s.at+i]).length}
+// A place with nothing left to look at offers the next place straight away (one tap, not back to the hub and out again).
+function hops(){const sc=scene();if(sc.kind!=="search"||sc.spots.some((sp,i)=>!s.looked.includes(i)&&(lookLeft()>0||sp.free?.(s))))return [];
+ const hub=life.scenes[sc.hub||"plan"];if(s.visited.length+1>=hub.max)return [];return val(hub.spots,s).filter(p=>p!==s.at&&!s.visited.includes(p))}
+function hop(p){if(!hops().includes(p))return;s.visited.push(s.at);fx("tap");enter(p)}
 function next(){
  const sc=scene();fx("tap");
- if(sc.kind==="search"){s.visited.push(s.at);return enter(sc.hub||"plan")}
+ // Leaving the last place of the evening goes straight on (the hub would only say the time is up).
+ if(sc.kind==="search"){s.visited.push(s.at);const hub=life.scenes[sc.hub||"plan"];return enter(s.visited.length>=hub.max?hub.after:sc.hub||"plan")}
  if(sc.kind==="hub"){return enter(sc.after)}
  const go=s.go||val(sc.next,s);if(go)enter(go);
 }
@@ -150,7 +155,8 @@ function sceneHtml(){
  }else if(sc.kind==="search"){
   body+=s.looked.map(i=>(s["out_"+i]||[]).map(lineHtml).join("")).join("");
   const left=lookLeft();
-  act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?(lang()==="zh"?"":" ")+U("free"):""),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
+  act=(left>0?'<p class="lf-meta">'+esc(left===1?U("look1"):U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t)+(sp.free?.(s)?(lang()==="zh"?"":" ")+U("free"):""),"lf-choice",i):"").join("")+(()=>{const hp=left>0?[]:hops(),hub=life.scenes[sc.hub||"plan"],last=s.visited.length+1>=hub.max;
+   return hp.length?'<p class="lf-meta">'+esc(U("onemore"))+'</p>'+hp.map(p=>btn("hop",U("go")+" "+T(life.places[p]),"lf-choice",p)).join(""):btn("next",left>0?U("leave"):last?U("onward"):U("back"),left>0?"lf-quiet":"big-btn")})();
  }else if(sc.choices&&!s.res){
   const f=life.art?.[place];
   act=(val(sc.timer,s)?'<p class="lf-cue" data-lf-cue aria-live="polite">'+esc(U("wait"))+'</p><div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+(()=>{const all=choicesOf(sc),cards=all.filter(x=>x.c.card&&life.clues[x.c.card]),rest=all.filter(x=>!cards.includes(x));
@@ -309,6 +315,7 @@ function onClick(e){
  if(k==="pick"){if(Date.now()<choiceGuard)return;pick(+v);queue();render();settle();return}
  if(k==="look"){if(Date.now()<choiceGuard)return;look(+v);queue();render();settle();return}
  if(k==="visit"){if(Date.now()<choiceGuard)return;visit(v);render();settle();return}
+ if(k==="hop"){if(Date.now()<choiceGuard)return;hop(v);render();settle();return}
  if(k==="next"){next();render();settle();return}
 }
 let wired=false;
@@ -328,5 +335,5 @@ function album(id,lg){const lf=LIVES()[id];if(!lf)return null;const d=load(id),p
 function skip(){const sc=scene();if(!sc.skip||!sc.skip.if(s))return;s.jumped=true;s.f.skipped=true;if(sc.skip.clue&&!s.clues.includes(sc.skip.clue))s.clues.push(sc.skip.clue);fx("tap");enter(sc.skip.to)}
 window.ElsewhereLife={has:id=>!!LIVES()[id],open,close,render,album,
  _:{use(id,d,o){life=LIVES()[id];saveData=d||{v:1,found:[],secret:false,runs:0,run:null};opts=o||{};s=fresh();enter(s.at);return s},
-  get s(){return s},scene,beats:()=>beatOn()?beatsOf(allLines(scene())):[],choicesOf:()=>choicesOf(scene()),pick,look,next,visit,jump,skip,lookLeft,get save(){return saveData}}};
+  get s(){return s},scene,beats:()=>beatOn()?beatsOf(allLines(scene())):[],choicesOf:()=>choicesOf(scene()),pick,look,next,visit,hop,hops,jump,skip,lookLeft,get save(){return saveData}}};
 })();

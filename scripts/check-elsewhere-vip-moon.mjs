@@ -210,7 +210,7 @@ if(said(/lift on their own ten minutes/)||!said(/shutters stay shut/)||!said(/sh
 s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4']);
 if(said(/shutters have lifted by themselves/))fail('with the key held, the shutters never closed, so they cannot lift');
 // Brushing Crane off: he sells the Dome to every guest, so the plain ballroom is off the table.
-core.use('moon');core.jump();core.next();core.next();core.pick(2);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('screen');core.next();core.next();core.next();
+core.use('moon');core.jump();core.next();core.next();core.pick(2);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('screen');core.next();core.next();
 if(core.s.at!=='gala'||core.choicesOf().some(x=>x.i===1))fail('after brushing Crane off, the guests must refuse a plain ballroom');
 // Accusing Ella hides the stream until you apologise; the epilogue then says what you actually did.
 s=tour([1, 2, 'dock',0,1,'leave','screen',1,'leave', 3, 2, 'c2','c4']);
@@ -237,7 +237,7 @@ if(!LIFE.truth.some(([,c])=>c==='c9'))fail('the truth page must explain the 16:5
 // Suite 9 opens from the second night, and Crane's own tablet calls the satellite bluff.
 {const st=core.use('moon',{v:1,found:['saved'],secret:false,runs:1,run:null},{track(){}});core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();
  if(!LIFE.scenes.plan.spots(core.s).includes('suite9'))fail('Suite 9 must open on a second night');
- core.visit('suite9');core.look(0);core.next();core.visit('screen');core.look(1);core.next();core.next();core.next();
+ core.visit('suite9');core.look(0);core.next();core.visit('screen');core.look(1);core.next();core.next();
  if(core.s.at!=='gala')fail('expected the gala, at '+core.s.at);core.pick(2);core.next();core.next();core.pick(0);core.next();
  const d1=core.choicesOf().find(x=>x.c.ev==='gamble');core.pick(d1.i);core.next();
  const d2=core.choicesOf().find(x=>x.c.ev==='s1');if(!d2)fail('the tablet must be playable in round 2');core.pick(d2.i);
@@ -252,9 +252,9 @@ const night2=script=>{seen=[];const st=core.use('moon',{v:1,found:['saved'],secr
   const w=typeof step==='string'?core.choicesOf().find(x=>x.c.ev===step):core.choicesOf().find(x=>x.i===step);if(!w)fail('night2 pick missing '+step+' at '+core.s.at);core.pick(w.i)}
  for(let k=0;k<60&&core.scene().kind!=='end';k++){checkLines(core.s);const sc=core.scene();if(sc.choices&&!core.s.res){core.pick(sc.timeout??-1,true);continue}core.next()}
  checkLines(core.s);return core.s};
-let n2=night2(['jump','>','>',1,'>',1,'>','@suite9','look0','>','@screen','look1','>','>','>',2,'>','>',0,'>','s1','>','c4']);
+let n2=night2(['jump','>','>',1,'>',1,'>','@suite9','look0','>','@screen','look1','>','>',2,'>','>',0,'>','s1','>','c4']);
 if(!n2.f.called||!said(/waiting on confirmation/)||said(/I knew nothing/))fail('after the tablet, Crane must bluff about confirmation and the small print must call it');
-n2=night2(['jump','>','>',1,'>',1,'>','@suite9','look0','>','@screen','look1','>','>','>',2,'>','>',0,'>','c4','>','s1']);
+n2=night2(['jump','>','>',1,'>',1,'>','@suite9','look0','>','@screen','look1','>','>',2,'>','>',0,'>','c4','>','s1']);
 if(!n2.f.called||!said(/sloppy, not criminal/)||!said(/That's hiding it/))fail('after the small print, the tablet must call the sloppy bluff');
 // Free looks cost no time, so the hub clock never runs backwards.
 core.use('moon');core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');
@@ -394,4 +394,22 @@ if(!/A tap on the story text continues/.test(eng)||!/closest\?\.\("\.lf-body"\)/
  for(const k of ['map','screen','lobbyNight']){const f=LIFE.art[k];if(!f||!fs.existsSync(dir+'life/'+f+'.svg')||!fs.readFileSync(dir+'life/PROMPTS.md','utf8').includes('**'+f+'.svg**'))fail('new art slot '+k+' needs a placeholder and a PROMPTS.md prompt')}}
 {const css=fs.readFileSync(dir+'life-engine.css','utf8');if(!/class="lf-dust"/.test(eng)||!/class="lf-star"/.test(eng)||!/\.lf-dust/.test(css)||!/\.lf-star/.test(css)||/keyframes|gradient|shadow|filter/.test(css))fail('the slam, the dust and the shooting stars each get a small CSS-transition motion');
  if(!/A short screen lets the picture grow/.test(eng))fail('short text must not leave the phone screen half empty');}
-console.log('Elsewhere VIP moon life: '+pairs+' bilingual strings, '+capped+' tap lines within the cap, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));
+let tapsToDuel='';
+// elsewhere-7: a first night reaches the 22:00 duel within about 30 taps from the lobby (one tap to open the life, then one per
+// tap group, look, choice, place or Continue), whichever options the player takes. Search screens with no looks left offer the next place.
+{const val2=(v,st)=>typeof v==='function'?v(st):v;
+ const run=pickIdx=>{core.use('moon',{v:1,found:[],secret:false,runs:0,run:null},{track(){},lang:()=>'zh'});let taps=1;
+  for(let step=0;step<400;step++){const st=core.s,sc=core.scene();if(st.at==='duel1')return taps;if(sc.kind==='end')return 999;
+   const g=core.beats(),b=st.beat||0;if(g.length&&b<g.length-1){st.beat=b+1;taps++;continue}
+   const n0=g.length,q=()=>{if(core.scene()===sc)st.beat=Math.min(n0,core.beats().length-1)};taps++;
+   if(sc.kind==='jump'){if(!st.jumped&&!st.f['tap_'+st.at]){core.jump();q()}else core.next();continue}
+   if(sc.kind==='hub'){const left=val2(sc.spots,st).filter(x=>!st.visited.includes(x));if(st.visited.length>=sc.max)core.next();else core.visit(left[pickIdx(left.length)]);continue}
+   if(sc.kind==='search'){const open=sc.spots.map((x,i)=>i).filter(i=>!st.looked.includes(i)&&(core.lookLeft()>0||sc.spots[i].free?.(st)));
+    if(open.length){core.look(open[pickIdx(open.length)]);q();continue}
+    const hops=core.hops?core.hops():[];if(hops.length)core.hop(hops[pickIdx(hops.length)]);else core.next();continue}
+   if(sc.choices&&!st.res){const list=core.choicesOf();core.pick(list[pickIdx(list.length)].i);q();continue}
+   core.next()}return -1};
+ const counts=[run(()=>0),run(n=>Math.floor(n/2)),run(n=>n-1)];
+ if(counts.some(n=>n<0||n>30))fail('the 22:00 duel must be within 30 taps of the lobby (first/middle/last options): '+counts.join('/'));
+ tapsToDuel=counts.join('/');}
+console.log('Elsewhere VIP moon life: taps to the duel '+tapsToDuel+', '+pairs+' bilingual strings, '+capped+' tap lines within the cap, '+routes.size+' distinct routes, endings '+JSON.stringify(seenEnd));
