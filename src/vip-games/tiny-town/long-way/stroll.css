@@ -472,3 +472,8 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-clock .nz-tdusk .nz-sunf{position:absolute;left:0;top:0;bottom:0;width:var(--f,0%);border-radius:7px 0 0 7px;background:rgba(0,0,0,.18)}
 .nz-clock .nz-tdusk .nz-sun{position:absolute;top:50%;left:var(--f,0%);transform:translate(-50%,-50%);font-size:12px;line-height:1;font-weight:400}
 .nz-clock .nz-tdusk.low{box-shadow:0 0 0 1px #c0504d}
+/* director 20:33Z: the first tile tap is taught on the tile itself: a finger on the lit tile, the coach line has no arrow to the button */
+.nz-coach.tile::after{display:none}
+.nz-tut.tile::after{content:'\1F446';position:absolute;left:50%;top:58%;transform:translateX(-35%);font-size:26px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+/* director 20:33Z: a hold shows what it spends on the clock as it turns */
+.nz-clock .nz-ff:not(:empty){font-weight:800}
