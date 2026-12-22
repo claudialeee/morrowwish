@@ -31,11 +31,13 @@ window.FD_LEVELS=[
   {t:"star",x:8040,y:268},
   {t:"star",x:8100,y:262},
   {t:"star",x:8160,y:268},
-  {t:"boost",x:8320,w:200},
-  {t:"wall",x:8700,from:"floor",n:1},
-  // The run-out at boost speed: two walls 260 px apart (about 0.43 s), so the no-crash star is really at stake.
-  {t:"text",x:8810,y:250,en:"TWO WALLS: TAP, THEN TAP AGAIN",cn:"两面墙：点一下，再点一下"},
-  {t:"wall",x:8960,from:"ceil",n:1}
+  // The run-out: two walls 300 px apart at the level's own speed (1 s; it was 0.43 s at boost speed, and a first-timer
+  // lost the no-crash star there), each marked 1 and 2 where it stands, as the coach line names them.
+  {t:"text",x:8810,y:250,en:"TWO WALLS: TAP AT 1, THEN AT 2",cn:"两面墙：到 1 点一下，到 2 再点一下"},
+  {t:"wall",x:8640,from:"floor",n:1},
+  {t:"text",x:8640,y:320,en:"1 · TAP",cn:"1 · 点",mark:true},
+  {t:"wall",x:8940,from:"ceil",n:1},
+  {t:"text",x:8940,y:215,en:"2 · TAP",cn:"2 · 点",mark:true}
  ]},
  {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
   {t:"text",x:1273,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},

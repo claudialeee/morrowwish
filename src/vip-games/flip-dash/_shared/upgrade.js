@@ -41,12 +41,14 @@ const finalScore=Math.floor(score),lvl=window.__fdModeName?.()==="levels",played
 extras.querySelector("#lab-meta").textContent=lvl?(resultZh?played+" 秒":played+"s PLAYED"):resultZh
  ?played+" 秒 · "+Math.floor(score)+" 分 · "+(beat?(score>=beat?"挑战成功！":"目标 "+beat+" 分"):"本局挑战")
  :played+"s PLAYED  •  "+Math.floor(score)+" POINTS  •  "+(beat?(score>=beat?"FRIEND BEATEN!":"TARGET "+beat):"TODAY'S CHALLENGE");
+// A cleared level's headline follows its stars: 3 "Perfect!", 2 "Nice work!", 1 "Level cleared" (no "Nice work!" on 1 star).
+const nStar=lvl?window.__flipDashLevels?.lastStars??0:0;
 if(!resultZh){
  document.getElementById("overlay-kicker").textContent=w?"LEVEL COMPLETE":"GAME OVER";
- overTitle.textContent=w?"Nice work!":"One more try?";overDesc.textContent=lvl?msg:msg+"  •  Score: "+score;
+ overTitle.textContent=w?(lvl&&nStar===3?"Perfect!":lvl&&nStar===1?"Level cleared":"Nice work!"):"One more try?";overDesc.textContent=lvl?msg:msg+"  •  Score: "+score;
 }else{
  document.getElementById("overlay-kicker").textContent=w?"挑战完成":"本局结束";
- overTitle.textContent=w?"漂亮！":id==="parcel-panic"?"快递分拣结束":"再挑战一次？";
+ overTitle.textContent=w?(lvl&&nStar===3?"完美！":lvl&&nStar===1?"过关了":"漂亮！"):id==="parcel-panic"?"快递分拣结束":"再挑战一次？";
  const fr=window.mwFlipRun;
  overDesc.textContent=lvl?msg:id==="parcel-panic"?"成功送达 "+(window.mwMiniDelivered||0)+" 件 · 得分 "+Math.floor(score):(id==="flip-dash"&&fr?"抵达第 "+fr.sector+" 区「"+fr.cnName+"」· 得分 "+score:"坚持 "+seconds+" 秒 · 得分 "+score);
 }
@@ -323,7 +325,8 @@ function prep(lv){
   else if(o.t==="laser")W.lasers.push({x,w:Math.max(8,num(o.w,30)),y0:num(o.y0,104),y1:num(o.y1,432),on:Math.max(0,num(o.on,1)),off:Math.max(0,num(o.off,0)),phase:num(o.phase,0)});
   // rail:"floor"|"ceil" makes a boost count only on that rail (the other lane is the star lane); no rail: both.
   else if(o.t==="boost")W.boosts.push({x,w:Math.max(20,num(o.w,400)),rail:o.rail==="floor"?"f":o.rail==="ceil"?"c":""});
-  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||""),arc:o.arc===true,coach:true});
+  // A text is a coach line (its own row, see draw) unless mark:true: then a label at (x, y) in the lanes, beside a thing.
+  else if(o.t==="text")W.texts.push({x,y:num(o.y,268),en:String(o.en||""),cn:String(o.cn||o.en||""),arc:o.arc===true,coach:o.mark!==true});
   else if(o.t==="boss")W.bosses.push({x,n:Math.max(1,Math.floor(num(o.n,1)))});
   // Gravity lock: taps do nothing while the runner's world x is inside [x, x+w]. Its label is a level text line.
   else if(o.t==="lock"){const w=Math.max(20,num(o.w,400));W.locks.push({x,w});W.texts.push({x,y:268,en:"GRAVITY LOCKED",cn:"重力锁定"},{x:x+w,y:268,en:"FLIPS BACK ON",cn:"可以翻转了"});}
@@ -449,7 +452,7 @@ let midCp=false;
 let guided=false,guideOn=false,helpN=0,helpUntil=-1,snaps=[],autoK=-1,crashX=-1,crashN=0,rewound=false;
 // crash: a guided crash on screen ({t: freeze left, x, y}); crashes: where each one was ({pct, laser, n: wall number, of: walls}),
 // for the card; wallXs: the level's wall positions in order (a wall of 2-4 blocks is one wall).
-let crash=null,crashes=[],wallXs=[];
+let crash=null,crashes=[],wallXs=[],lastStars=0;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
 function rewind(){const D=S,r=rescue(D);crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;autoK=r.k;rewound=true;GH=null;arcD=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
  if(r.k<0||crashN>=3)S.invuln=Math.max(S.invuln,D.t-S.t+.6);
@@ -534,7 +537,8 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="star"){combo=S.got%3;winEffect(HXe,y);}
   else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say(W.lv.easy?"SHIELD READY":"SHIELD READY · STAR 2 LOST",W.lv.easy?"护盾就绪":"护盾就绪 · 失去第 2 颗星");}
   else if(e==="saved"){flash=.8;shake=8;burst(HXe,y,"#8fe3ff",24);tone(820);vibrate(25);say("SHIELD SAVED YOU","护盾抵挡！");}
-  else if(e==="boost"){tone(1040);vibrate(12);say("BOOST x2","加速 x2");}
+  // Boost: a "BOOST!" flash on the touch (a burst at the runner and a light screen flash), so a player sees the rail did it.
+  else if(e==="boost"){flash=Math.max(flash,.35);burst(HXe,y,"#8fe3ff",16);tone(1040);vibrate(12);say("BOOST! x2 SPEED","加速！速度 x2");}
   else if(e==="boss"){flash=Math.max(flash,.5);tone(660);const tn=tauntOf();if(tn)say(tn[1][0],tn[1][1],2.2);else say("LASER BOSS","激光首领");}
   else if(e==="gate")tone(880);
   // Rule zones: one notice on entering (a notice it cuts into comes back after it).
@@ -552,6 +556,7 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="die"){shake=11;flash=1;}
  }}
 function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(S,W),all=levels(),next=S.cleared&&idx+1<all.length,pct=Math.min(100,Math.floor(S.dist/W.length*100));
+ lastStars=stars.reduce((a,b)=>a+(b?1:0),0);
  // A daily (x1.1 speed) or checkpoint run never sets the ghost. A clear faster than the saved ghost (at least one step, its time being kept to 0.1 ms) or the first clear becomes
  // the level's ghost.
  let ghostNew=false;
@@ -565,7 +570,7 @@ function end(){if(ended)return;ended=true;const tShow=+tText(S.t),stars=starsOf(
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
  else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
 // timeText(t): the level time as every surface shows it (default: the current run's time).
-window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get state(){if(!S)return null;const RX=PX+S.dist,view=[];
+window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){return lastStars;},get state(){if(!S)return null;const RX=PX+S.dist,view=[];
   for(const k of ["blocks","plats","stars","shields","lasers","boosts","texts"])for(let i=0;i<W[k].length;i++){const o=W[k][i],w=o.w||0;
    if(o.x+w<RX-PX-120||o.x>RX+1100)continue;const v={t:k==="blocks"?"block":k.slice(0,-1),x:o.x,sx:o.x-RX+PX,y:o.y};
    if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
@@ -688,9 +693,10 @@ draw(){
  // lands on. The public backdrop itself, lane frames included, stays as it is (a lane-free one is in PROMPTS.md).
  if(P)for(const y of [77,455])box(mapX(y),91,15,794,"#79ecff",6);
  // Boost stretches: the public rail dashes, set close together over the stretch, with a text label.
- // Guided levels draw the boost rail dashes three times over, so the rail the coach line names reads on the board.
+ // Every level draws the boost rail dashes six times over, 45 px apart (5 px gaps), so the stretch reads as one bright
+ // rail (stranger en, flip-dash-4: "I couldn't tell where the rail was"; three times over, 60 px apart, was too faint).
  for(const b of W.boosts){if(!on(b.x,b.w))continue;
-  for(let k=0;k<(guided?3:1);k++)for(let x=b.x;x<b.x+b.w-20;x+=60){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);if(Y-40>=TOP&&Y<=BOT){if(b.rail!=="f")line(X1,Y,X1,Y-40,"#85e9ff35",4);if(b.rail!=="c")line(X2,Y,X2,Y-40,"#85e9ff35",4);}}
+  for(let k=0;k<6;k++)for(let x=b.x;x<b.x+b.w-20;x+=45){if(P){const [X1,Y]=at(x,97),[X2]=at(x,450);if(Y-40>=TOP&&Y<=BOT){if(b.rail!=="f")line(X1,Y,X1,Y-40,"#85e9ff35",4);if(b.rail!=="c")line(X2,Y,X2,Y-40,"#85e9ff35",4);}}
    else{const s=sxOf(x);if(b.rail!=="f")line(s,97,s+40,97,"#85e9ff35",4);if(b.rail!=="c")line(s,450,s+40,450,"#85e9ff35",4);}}
   const [bx,by]=at(b.x+b.w/2,P?268:112),lab=L("BOOST","加速");if(P?by>130&&by<NEAR:ahead(bx,lab,16))labels.push([bx,by,lab,16]);}
  // Path hint (see arcStart): the public rail dash, drawn twice over so it reads on the board, along the planned path.
