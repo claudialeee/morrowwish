@@ -790,8 +790,9 @@ function hud(){if(!s)return;setText("hudScore",String(s.score));{const g=goalTex
  const coach=$("coach");if(coach){{const pr=tutOn();if(hudCache.pr!==pr){hudCache.pr=pr;coach.classList?.toggle?.("prompt",pr)}}const txt=s.done?"":coachText();if(txt)setText("coach",txt);const off=!txt;if(hudCache.coachOff!==off){hudCache.coachOff=off;coach.classList?.toggle?.("off",off);coach.setAttribute?.("aria-hidden",String(off))}}}
 // The coach row under the board (never over the room): the tutorial prompt, else a 4 s hint, else the room's opening line
 // before the first move, else the goal line; rooms 1-2 add the star rule (change 1).
-const HOLD_KEEP=["guardLocked","flapLocked","flapScore","flapWatched","flapSeen","intro_evidence","c_door"];
-function coachText(){const st=STAGES[STAGE];if(input.hold&&!s.done){const n=s.note;return (n&&s.time-n.t<6&&HOLD_KEEP.includes(n.k)?tr(n.k,n.v||{})+"\n":"")+tr("riskyTap")}
+// While held, any fresh note (a rule, a guard, the flap, an intro) shows above the risky line, so no one-time note is lost
+// to a hold (review round 9); the box and guard first-sight notes already wait for the hold to end.
+function coachText(){const st=STAGES[STAGE];if(input.hold&&!s.done){const n=s.note;return (n&&s.time-n.t<6?tr(n.k,n.v||{})+"\n":"")+tr("riskyTap")}
  if(tutOn()){const t=TUT[s.tut.i];return tr(t.k==="walk"&&input.path?"tut_going":t.k==="fish"&&s.tut.i>2?"tut_fish3":t.k!=="freeze"?"tut_"+t.k:s.tut.wait?"tut_freeze":s.tut.turned?"holdStill":"tut_next")}
  // At most one hint line (a 4 s note, or before the first move the room's twist in short), then the goal line, always;
  // rooms 1-2 add the star rule when no hint shows. It fits the row at 320x568 (change 7).
