@@ -18,7 +18,7 @@ window.FD_LEVELS=[
   {t:"wall",x:2625,from:"floor",n:1},
   {t:"star",x:3105,y:410},
   {t:"wall",x:3105,from:"ceil",n:1},
-  {t:"text",x:3875,y:250,en:"MIDDLE ★: TAP, TAP AGAIN MID-AIR",cn:"中间的 ★：点一下，空中再点"},
+  {t:"text",x:3875,y:250,en:"MIDDLE ★: TAP, TAP AGAIN MID-AIR",cn:"中间的 ★：点一下，空中再点",arc:true},
   {t:"star",x:4005,y:250},
   {t:"wall",x:4905,from:"ceil",n:1},
   {t:"wall",x:5235,from:"floor",n:1},
@@ -27,10 +27,11 @@ window.FD_LEVELS=[
   {t:"text",x:6515,y:250,en:"BOOST RAIL: TOUCH IT TO SPEED UP",cn:"加速轨道：碰到就加速"},
   {t:"boost",x:6645,w:360},
   {t:"wall",x:7185,from:"ceil",n:1},
-  {t:"text",x:7910,y:250,en:"★★★: TAP, TAP AGAIN MID-AIR",cn:"★★★：点一下，空中再点"},
+  {t:"text",x:7910,y:250,en:"★★★: TAP, TAP AGAIN MID-AIR",cn:"★★★：点一下，空中再点",arc:true},
   {t:"star",x:8040,y:268},
   {t:"star",x:8100,y:262},
   {t:"star",x:8160,y:268},
+  {t:"boost",x:8320,w:200},
   {t:"wall",x:8700,from:"floor",n:1}
  ]},
  {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
