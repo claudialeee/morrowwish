@@ -12,7 +12,7 @@ const SAVE='pawsibly-innocent-save-v1';
 function boot({seed={act:{tut:1}},lang='en',tall=false}={}){
  const nop=()=>{},nodes=new Map(),listeners={},saved={};
  if(seed)saved[SAVE]=JSON.stringify(seed);
- const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){return o[k]??nop}});
+ const fonts=[];const ctx=new Proxy({createLinearGradient:()=>({addColorStop:nop}),measureText:()=>({width:40})},{get(o,k){if(k==='fillText')return t=>fonts.push([String(t),String(o.font)]);return o[k]??nop}});
  const rect=tall?{left:0,top:0,width:390,height:557}:{left:0,top:0,width:840,height:588};
  function element(id){const attrs={};return{id,style:{setProperty:nop},classList:{add:nop,remove:nop,toggle:nop,contains:()=>false},hidden:false,disabled:false,textContent:'',appendChild:nop,replaceChildren(...k){this.textContent=k.map(n=>n.textContent).join('')},
   setAttribute:(k,v)=>attrs[k]=String(v),getAttribute:k=>attrs[k]??null,attrs,querySelectorAll:()=>[],focus:nop,setPointerCapture:nop,
@@ -28,7 +28,7 @@ function boot({seed={act:{tut:1}},lang='en',tall=false}={}){
  const down=(x,y)=>listeners['board:pointerdown'](ev(x,y)),move=(x,y)=>listeners['board:pointermove'](ev(x,y)),up=(x,y)=>listeners['board:pointerup'](ev(x,y));
  // A tap at world point (wx,wy), with optional finger jitter (dx,dy) in px between down and up.
  const tap=(wx,wy,dx=0,dy=0)=>{const x=wx*84,y=wy*84;down(x,y);if(dx||dy)move(x+dx,y+dy);up(x+dx,y+dy)};
- return {test,s:()=>test.getState(),nodes,listeners,down,move,up,tap,el:id=>document.getElementById(id)};
+ return {test,s:()=>test.getState(),nodes,listeners,down,move,up,tap,el:id=>document.getElementById(id),fonts};
 }
 function pin(g,ox,oy,deg){const o=g.s().owner;o.x=ox;o.y=oy;o.mode='dwell';o.t=1e9;o.base=deg*Math.PI/180;o.ang=o.base;o.phase=0;o.path=[]}
 function place(g,x,y){const c=g.s().cat;c.x=x;c.y=y;c.vx=0;c.vy=0}
@@ -106,6 +106,14 @@ check('opening the menu or leaving the page stops a walking cat',()=>{
  const g=boot();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,5.5);g.test.step(.3);assert.ok(g.test.walk());
  g.listeners['blur']();assert.equal(g.test.walk(),null,'blur stops the walk');
  g.tap(1.5,5.5);g.test.step(.3);assert.ok(g.test.walk());g.listeners['pawsibly-hosted-pause']();assert.equal(g.test.walk(),null,'a hosted pause stops the walk');
+});
+
+check('board text is at least 14 CSS px on a 390 and a 320 portrait phone (tags over the cat, pops, labels)',()=>{
+ for(const [w,h] of [[390,557],[320,457]]){const g=boot({tall:true});g.el('board').getBoundingClientRect=()=>({left:0,top:0,width:w,height:h});g.listeners['resize']?.();
+  const s=g.s();pin(g,9.5,6.5,0);place(g,1.5,2.5);g.tap(1.5,5.5);g.test.step(3);for(const f of s.fish)f.taken=true;s.got=s.fish.length;s.score=9999;g.test.step(.2);g.fonts.length=0;g.test.draw(1000);
+  // Words and numbers only: single art glyphs (the box smile, the hidden-cat heart) are drawings, not text.
+  const k=588/w,txt=g.fonts.filter(([t])=>/[A-Za-z0-9\u4e00-\u9fff]/.test(t)),px=txt.map(([,f])=>Number((f.match(/(\d+(?:\.\d+)?)px/)||[])[1])),small=txt.filter((x,i)=>!(px[i]/k>=13.5)).map(x=>x.join(' @ '));
+  assert.ok(px.length>0,'fonts were drawn');assert.deepEqual([...new Set(small)],[],w+' px wide: fonts under 14 CSS px (k='+k.toFixed(2)+')')}
 });
 
 const bad=results.filter(r=>r[0]!=='ok');

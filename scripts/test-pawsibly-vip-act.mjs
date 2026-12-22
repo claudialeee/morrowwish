@@ -230,7 +230,7 @@ check('rooms 3-8 are longer: 2 fish out at a time, each one taken brings the nex
  const n=s.fish[2],d=Math.hypot(n.x-s.cat.x,n.y-s.cat.y);for(const q of s.queue)assert.ok(Math.hypot(q.x-s.cat.x,q.y-s.cat.y)<=d+1e-9,'it is the farthest queued spot');
  assert.ok(s.events.some(e=>e.type==='fishOut'));
  // 5 fish and plenty of points: still shut; the 6th opens it.
- s.got=5;s.score=5000;s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.1);assert.equal(s.done,false);assert.equal(g.test.coach(),'6 fish open the cat flap\nFish 5/6 · points 2000/2000 · then the cat flap','the hint line sits above the goal line, which stays');
+ s.got=5;s.score=5000;s.susp=0;place(g,s.door.x+.5,s.door.y+.5);g.test.step(.1);assert.equal(s.done,false);assert.equal(g.test.coach(),'6 fish open the cat flap\nFish 5/6 · points ✓ · then the cat flap','the hint line sits above the goal line, which stays');
  s.got=6;g.test.step(.1);assert.equal(s.result?.kind,'escape');
  g.test.step(0);const z=bootStage(6,{lang:'zh',storedLang:'zh',rules:'room'});z.test.step(.1);assert.match(z.nodes.get('coach').textContent,/\n鱼 0\/6 · 分 0\/2000 · 然后去猫门$/);
 });
@@ -328,8 +328,8 @@ check('HUD goal chip: one stable line with both counts (fish n/3 and points p/ne
  t.got=2;g.test.step(1/60);assert.equal(el.textContent,'Fish 2/3 · 0/1600 pts');assert.equal(cls.has('open'),false);
  t.got=3;t.score=0;g.test.step(1/60);assert.equal(el.textContent,'Fish 3/3 · 0/1600 pts','3 fish but not enough points: same wording');assert.equal(el.getAttribute('aria-label'),'Cat flap: 1600 more points needed');
  t.score=700;g.test.step(1/60);assert.equal(el.textContent,'Fish 3/3 · 700/1600 pts');
- t.score=1600;g.test.step(1/60);assert.equal(el.textContent,'Fish 3/3 · 1600/1600 pts');assert.equal(cls.has('open'),true);
- g.setLang('zh');g.test.step(1/60);assert.equal(el.textContent,'鱼 3/3 · 分 1600/1600');t.score=0;t.got=1;g.test.step(1/60);assert.equal(el.textContent,'鱼 1/3 · 分 0/1600');
+ t.score=1600;g.test.step(1/60);assert.equal(el.textContent,'Fish 3/3 · pts ✓','met: a check, not a clamped number under a larger score');assert.equal(cls.has('open'),true);
+ g.setLang('zh');g.test.step(1/60);assert.equal(el.textContent,'鱼 3/3 · 分 ✓');t.score=0;t.got=1;g.test.step(1/60);assert.equal(el.textContent,'鱼 1/3 · 分 0/1600');
 });
 
 check('Day 1 rooms 1-2 are forgiving: Kitchen sitting seen and next to breakage adds nothing; Laundry rises slower, no evidence, flap bar 1200; both give 0.9 s',()=>{
