@@ -72,7 +72,7 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #panel .card.cb-first-prep [hidden]{display:none!important} /* guided first fight: clue + Start only (director 08:30Z) */
 /* VIP ledger 09:01Z (390/320 px): the battle hint sits below the guardian's bell-support bar; the HP number fits its card; garden labels wrap to two short lines instead of clipping or running under the Stranger bubble. */
 @media (max-width:600px){
- #stage #battle-ui.on:has(.cb-region-combat) .battle-hint{top:calc(var(--cb-rpg-hud-top,110px) + 58px)!important}
+ #stage #battle-ui.on:has(.cb-region-combat) .battle-hint{top:var(--sb-hint-top,200px)!important}
  #stage #battle-ui .slot-hp-value{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 }
 @media (max-width:480px){
