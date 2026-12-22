@@ -152,7 +152,7 @@ P.draw=function(ctx){
  const e=(this.enemies||[]).find(x=>x.alive)||this._lastDropped;if(!e)return r;
  const im=window.CBIcons?.named?.['mood-'+m.mood];if(!im?.complete)return r;
  // Sits beside the name tag (which spans about ±55 px above the head), never on it.
- const M=MOODS[m.mood],pop=1+.35*Math.max(0,m.flash-.8)/.4,s=24*pop,side=e.x>(this.W||ctx.canvas.width)*.75?-1:1,x=e.x+side*76,y=e.y-58;
+ const M=MOODS[m.mood],pop=1+.35*Math.max(0,m.flash-.8)/.4,s=24*pop,side=e.x+76+36>(this.W||ctx.canvas.width)?-1:1,x=e.x+side*76,y=e.y-58;
  ctx.save();ctx.globalAlpha=.96;ctx.fillStyle='#fffaf0e6';ctx.strokeStyle=M.color;ctx.lineWidth=2.5;
  ctx.beginPath();ctx.arc(x,y,s*.72,0,Math.PI*2);ctx.fill();ctx.stroke();
  ctx.drawImage(im,x-s/2,y-s/2,s,s);
