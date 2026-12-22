@@ -590,4 +590,5 @@ check('locked door (Day 2 Library): walls off the right side, blocks the cat, th
 
 let failed=0;for(const [status,name,msg] of results){console.log((status==='ok'?'  ok   ':'  FAIL ')+name+(msg?'\n         '+msg:''));if(status!=='ok')failed++}
 console.log(failed?`\n${failed} of ${results.length} Pawsibly act checks failed`:`\nAll ${results.length} Pawsibly act checks passed`);
-process.exit(failed?1:0);
+// Exit only on a failure: check-source.mjs imports this file and runs more checks after it.
+if(failed)process.exit(1);
