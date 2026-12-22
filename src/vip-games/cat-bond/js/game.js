@@ -2041,7 +2041,8 @@ class Game {
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
       const routine=/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(message);
-      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下/.test(message);
+      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下|心情变了|Mood changed/.test(message);
+      this._battleToastLong=/心情变了|Mood changed/.test(message);
       if(routine&&!important)return;
       const now=performance.now();
       if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;
@@ -2071,8 +2072,9 @@ class Game {
       wrap.style.top=r&&base&&r.height?Math.round(r.bottom-base.top+6)+'px':'';}
     el.textContent=message;wrap.appendChild(el);
     if(battle)this.placeBattleToast(wrap);
-    setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?850:1600);
-    setTimeout(()=>el.remove(),battle?1250:2100);
+    const long=battle&&this._battleToastLong;this._battleToastLong=false;
+    setTimeout(()=>{if(el.isConnected){el.style.opacity='0';el.style.transition='opacity .35s';}},battle?(long?2400:850):1600);
+    setTimeout(()=>el.remove(),battle?(long?2800:1250):2100);
   }
 }
 

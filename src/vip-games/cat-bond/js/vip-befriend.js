@@ -26,7 +26,9 @@ function setMood(b,mood,why){
  const m=b.vipMood;if(!m||m.mood===mood)return;
  m.mood=mood;m.changedAt=b.t;m.changes++;m.why=why;m.flash=1.2;
  const M=MOODS[mood];
- b.game?.toast?.(en()?'The wild cat is now '+M.en.toLowerCase()+' · '+M.hintEn:'野猫现在'+M.zh+' · '+M.hintZh);
+ // Always said in words (director at cf7fcaeb5: the bubble went 饿了 → 想玩 with no word); the battle
+ // notice filter keeps 心情变了 / Mood changed, and it stays up long enough to read.
+ b.game?.toast?.(en()?'💭 Mood changed: '+M.en+' · '+M.hintEn:'💭 心情变了：'+M.zh+' · '+M.hintZh);
 }
 P.vipInitMood=function(){
  if(this.vipMood)return;
