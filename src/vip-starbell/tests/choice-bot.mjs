@@ -76,7 +76,7 @@ export function simulate(seeds=12,runs=50){const out={};POL["best screen reader"
  return out;}
 if(import.meta.url===pathToFileURL(process.argv[1]).href){
  const R=simulate();/* director 19:28Z (PLAN-VERDICTS r136): the spread, dominance and reading bars cover the priced choices only, every policy at the mixed bot's 60% dodge rate; never dodge is the skill floor */
- const pure=["always ult","always hand","bench rest","bench heal","bench go"];const fails=[];
+ /* director 20:47Z: always-hand and bench-rest are the same policy (hand finish, rest), counted once */const pure=["always ult","always hand","bench heal","bench go"];const fails=[];
  const se=x=>Math.sqrt(x.W3*(1-x.W3)/x.n),nd=R["never dodge"],mix=R["price-reader"];if(!(mix.W3-nd.W3>2*Math.hypot(se(mix),se(nd))))fails.push("skill floor: never-dodge W3 is not below the mixed bot by more than 2 SE");
  /* director 20:43Z (rev 159 item 3) replaces the spread line: the bench and finish choices trade W3 for Chimes.
     (i) every pure policy's W3 is in 70-95%; (ii) no pure policy beats another on both W3 and net Chimes (a heal spends one) by more than 2 SE each (paired runs);
