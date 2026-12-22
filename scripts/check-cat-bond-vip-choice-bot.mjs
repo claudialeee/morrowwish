@@ -39,6 +39,7 @@ const env = (() => {
   CaptureBattle.prototype.update = function () {};
   CaptureBattle.prototype.startCaptureSeq = function () {};
   CaptureBattle.prototype.draw = function () {};
+  CaptureBattle.prototype.ultimate = function () { return true; };
   CaptureBattle.prototype.finish = function () {};
   function Game() {}
   Game.prototype.gradeBattle = function (b) { const g = b.baseGrade; return { grade: g, bonusCoins: { S: 42, A: 24 }[g], bonusFish: { S: 2, A: 1 }[g] }; };
@@ -107,7 +108,8 @@ function run(policy, seed, scale) {
     let hp = 100; const rate = Math.max(1, 100 - 36 * ults) / T;
     for (let t = 0.5; t <= T; t += 0.5) {
       b.t = t; hp -= rate * 0.5;
-      if (ultTimes.some(u => u > t - 0.5 && u <= t)) hp -= 36;
+      // An Ultimate finish: the only thing that fills a 🙈 pip (director 18:28Z); it also takes 36% spirit.
+      if (ultTimes.some(u => u > t - 0.5 && u <= t)) { b.ultimate(); hp -= 36; }
       if (dodgeAt > t - 0.5 && dodgeAt <= t) b.perfectDodges = (b.perfectDodges || 0) + 1;
       b.enemies[0].hp = Math.max(1, hp); b.update(0.5);
     }

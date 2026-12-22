@@ -33,6 +33,7 @@ function load(lang, { fish = 5, catchCount = 3, element = 'grass' } = {}) {
   CaptureBattle.prototype.update = function () { if (this.openNow) { this.openNow = false; this.startCaptureSeq(); } };
   CaptureBattle.prototype.startCaptureSeq = function () {};
   CaptureBattle.prototype.draw = function () {};
+  CaptureBattle.prototype.ultimate = function () { return true; };
   CaptureBattle.prototype.finish = function () {};
   function Game() {}
   Game.prototype.gradeBattle = function (b) { return { grade: b.testGrade || 'S', bonusCoins: { S: 42, A: 24, B: 14, C: 8 }[b.testGrade || 'S'], bonusFish: { S: 2, A: 1, B: 0, C: 0 }[b.testGrade || 'S'] }; };
@@ -167,10 +168,27 @@ for (const lang of ['zh', 'en']) {
     const b = new env.CaptureBattle(); b.wild = { id }; b.enemies = [{ alive: true, hp: 100, maxhp: 100 }]; b.game = { toast() {} };
     b.t = 1; b.update(1 / 60);
     check(b.vipMood.mood === 'playful', 'nerve-2 fire cat starts Playful');
-    b.enemies[0].hp = 60; b.t = 1.5; b.update(1 / 60);
-    check(b.vipMood.mood === 'playful' && b.vipMood.shyPips === 1, 'one big burst on a nerve-2 cat: still Playful, 1 pip (' + b.vipMood.mood + ', ' + b.vipMood.shyPips + ')');
-    b.t = 4; b.update(1 / 60); b.enemies[0].hp = 20; b.t = 4.5; b.update(1 / 60);
-    check(b.vipMood.mood === 'shy', 'the second big burst turns it Shy (' + b.vipMood.mood + ')');
+    b.ultimate(); b.enemies[0].hp = 60; b.t = 1.5; b.update(1 / 60);
+    check(b.vipMood.mood === 'playful' && b.vipMood.shyPips === 1, 'one Ultimate on a nerve-2 cat: still Playful, 1 pip (' + b.vipMood.mood + ', ' + b.vipMood.shyPips + ')');
+    b.t = 4; b.update(1 / 60); b.ultimate(); b.enemies[0].hp = 20; b.t = 4.5; b.update(1 / 60);
+    check(b.vipMood.mood === 'shy', 'the second Ultimate turns it Shy (' + b.vipMood.mood + ')');
+  }
+  // Director 18:28Z: only an Ultimate finish fills a pip. A Duo finish or a heavy combo leaves the pips unchanged.
+  for (const lang of ['zh', 'en']) {
+    const env2 = load(lang, { catchCount: 3, element: 'fire' }); const B2 = env2.window.CBBefriend;
+    const data2 = fs.readFileSync(root + 'data.js', 'utf8');
+    const id3 = [...data2.matchAll(/\{ id: '([a-z_0-9]+)'/g)].map(m => m[1]).find(i => B2.nerveOf({ id: i }) === 3);
+    const mk = () => { const b = new env2.CaptureBattle(); b.wild = { id: id3 }; b.enemies = [{ alive: true, hp: 100, maxhp: 100 }]; b.game = { toasts: [], toast(m) { this.toasts.push(String(m)); } }; b.t = 1; b.update(1 / 60); return b; };
+    const d = mk(); d.duoCinematic = { t: 1 }; d.enemies[0].hp = 30; d.t = 1.6; d.update(1 / 60); d.duoCinematic = null; d.t = 2; d.update(1 / 60);
+    check((d.vipMood.shyPips || 0) === 0, lang + ': a Duo finish (−70% spirit) leaves the pips unchanged (' + (d.vipMood.shyPips || 0) + ')');
+    const c = mk(); c.combo = 12; c.enemies[0].hp = 40; c.t = 1.8; c.update(1 / 60);
+    check((c.vipMood.shyPips || 0) === 0, lang + ': a heavy combo (−60% spirit, combo 12) leaves the pips unchanged (' + (c.vipMood.shyPips || 0) + ')');
+    const u = mk(); u.ultimate(); u.ultCinematic = { t: 1 }; u.t = 1.2; u.update(1 / 60);
+    check((u.vipMood.shyPips || 0) === 0, lang + ': no pip during the Ultimate cut-in');
+    u.ultCinematic = null; u.enemies[0].hp = 70; u.t = 1.6; u.update(1 / 60);
+    check(u.vipMood.shyPips === 1 && /必杀吓到它了（1\/3）|flinched at the Ultimate \(1\/3\)/.test(u.game.toasts.join('|')), lang + ': an Ultimate finish adds 1 pip and says so (' + u.vipMood.shyPips + ')');
+    const f = mk(); f.ultimate(); f.enemies[0].hp = 0; f.startCaptureSeq();
+    check(f.vipMood.shyPips === 1, lang + ': an Ultimate that empties the spirit counts before the card opens (' + f.vipMood.shyPips + ')');
   }
   check(typeof B.startMood === 'function' && B.startMood({ id: 'x' }) === env.window.CBBefriend.temperament({ id: 'x' }), 'startMood is exposed for the prep card');
 }

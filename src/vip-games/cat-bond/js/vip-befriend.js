@@ -45,7 +45,7 @@ function temperament(sp){
  return el==='fire'||el==='elec'?'playful':el==='water'||el==='dark'?'shy':'hungry';
 }
 // Nerve (director 16:31Z, day5 item 1: by cat 3 the Ultimate made every cat Shy, so the pick was "just Soothe").
-// Each breed has a fixed nerve of 1-3: a big burst adds one 🙈 pip, and the cat turns Shy only when the pips reach it.
+// Each breed has a fixed nerve of 1-3: each Ultimate finish adds one 🙈 pip, and the cat turns Shy only when the pips reach it.
 function nerveOf(sp){const id=String(sp?.id||'');let h=2166136261;for(let i=0;i<id.length;i++){h^=id.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return 1+h%3;}
 // The mood a wild cat starts with, also shown on the prep card before the fight.
 function startMood(sp,mastery=false){
@@ -84,12 +84,9 @@ P.update=function(dt){
  m.flash=Math.max(0,m.flash-dt);
  const {hp,max}=totals(this);
  m.history.push([this.t,hp]);while(m.history.length&&this.t-m.history[0][0]>2)m.history.shift();
- if(max>0&&m.history.length&&m.history[0][1]-hp>=max*.35){
-  m.history.length=0;
-  if(m.mood!=='shy'){m.shyPips=Math.min(m.nerve,(m.shyPips||0)+1);m.pipFlash=1;
-   if(m.shyPips>=m.nerve)setMood(this,'shy','burst');
-   else this.game?.toast?.(en()?'🙈 It flinched ('+m.shyPips+'/'+m.nerve+'): fill every 🙈 and it turns Shy':'🙈 它缩了一下（'+m.shyPips+'/'+m.nerve+'）：🙈 填满就会害羞');}
- }
+ // One 🙈 per Ultimate finish, and nothing else (director 18:28Z: a Duo or a heavy combo filling it made the pip
+ // unpredictable; the trade to read is "the Ultimate is fast but frightens the cat"). Counted when its cut-in ends.
+ if(this._vipUltPending&&!this.ultCinematic)ultPip(this);
  if((this.perfectDodges||0)>m.dodges){m.dodges=this.perfectDodges;setMood(this,'playful','dodge');}
  if((this.combo||0)>=8&&!m.combo8){m.combo8=true;setMood(this,'playful','combo');}
  if((this.combo||0)<8)m.combo8=false;
@@ -97,9 +94,20 @@ P.update=function(dt){
  // a poverty trap the choice bot found). Hungry is each breed's own starting mood; the fight steers to Playful / Shy.
  return r;
 };
+const ultimate=P.ultimate;
+P.ultimate=function(...a){const r=ultimate?ultimate.apply(this,a):false;
+ if(r!==false&&this.vipMood&&!this.vipMood.pinned&&!this.done)this._vipUltPending=true;return r;};
+function ultPip(b){
+ b._vipUltPending=false;const m=b.vipMood;if(!m||m.pinned||m.mood==='shy')return;
+ m.shyPips=Math.min(m.nerve,(m.shyPips||0)+1);m.pipFlash=1;
+ if(m.shyPips>=m.nerve)setMood(b,'shy','ult');
+ else b.game?.toast?.(en()?'🙈 It flinched at the Ultimate ('+m.shyPips+'/'+m.nerve+'): fill every 🙈 and it turns Shy':'🙈 必杀吓到它了（'+m.shyPips+'/'+m.nerve+'）：🙈 填满就会害羞');
+}
 const startCapture=P.startCaptureSeq;
 P.startCaptureSeq=function(){
  this.vipInitMood();
+ // An Ultimate that empties the spirit counts before the card reads the mood.
+ if(this._vipUltPending&&!this.befriendResult)ultPip(this);
  if(this.befriendResult)return startCapture.call(this);
  openPick(this);
 };
