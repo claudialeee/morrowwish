@@ -11,16 +11,16 @@ TRACK.MAPS=[
   edges:[["A","S1"],["S1","L1"],["S1","R1"],["L1","T0"],["R1","T1"]],
   parcels:{count:12,gap:2.6,first:0.6,colours:[0,1],express:0,mystery:0,expressTime:14,squeeze:true},spawns:["A"]},
 
- {id:"m2",target:1300,name:{en:"Three Bays",zh:"三个车位"},
-  tip:{en:"A switch decides for the next box only. Tap a truck to send it early.",zh:"道岔只决定下一个到达的包裹。点货车可以提前发车。"},
+ {id:"m2",target:1220,name:{en:"Three Bays",zh:"三个车位"},
+  tip:{en:"Each switch only sets the next box. Pink boxes start after the first six. Tap a truck to send it now.",zh:"每次只管下一件。前六件之后才有粉色包裹。点货车，它马上出发。"},
   grid:[7,11],speed:1.1,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
    S2:{x:3,y:5,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:5},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:3.2,colours:[0,1,2],express:0.1,mystery:0,expressTime:17},spawns:["A"]},
+  parcels:{count:26,gap:3.2,first:2.4,intro:6,colours:[0,1,2],express:0,mystery:0,expressTime:17},spawns:["A"]},
 
- {id:"m3",target:1280,name:{en:"The Siding",zh:"暂存支线"},
+ {id:"m3",target:1200,name:{en:"The Siding",zh:"暂存支线"},
   tip:{en:"Truck gone? Park a box in the siding, then tap it to release.",zh:"货车开走了？先把包裹停进暂存线，再点击放行。"},
   grid:[7,12],speed:1.1,
   nodes:{A:{x:3,y:0,type:"spawn"},S1:{x:3,y:3,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:3},
@@ -29,9 +29,9 @@ TRACK.MAPS=[
    T0:truck(1,11,0,4,6),T1:truck(3,11,1,3,7),T2:truck(5,11,2,3,7)},
   edges:[["A","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","J"],["S2","H"],["H","Q"],["Q","J"],["J","S3"],
    ["S3","T1"],["S3","R3"],["R3","T2"]],
-  parcels:{count:26,gap:3.1,colours:[0,1,2],express:0.1,mystery:0,expressTime:16},spawns:["A"]},
+  parcels:{count:26,gap:3.1,colours:[0,1,2],express:0,mystery:0,expressTime:16},spawns:["A"]},
 
- {id:"m4",target:1200,name:{en:"Mystery Boxes",zh:"神秘包裹"},
+ {id:"m4",target:1120,name:{en:"Mystery Boxes",zh:"神秘包裹"},
   tip:{en:"A ? box shows its colour at SCAN. Set the switches after that.",zh:"问号包裹经过扫描点才显示颜色，之后再拨道岔。"},
   grid:[7,11],speed:1.22,
   nodes:{A:{x:3,y:0,type:"spawn"},SC:{x:3,y:2,type:"scan"},
@@ -39,9 +39,9 @@ TRACK.MAPS=[
    S2:{x:3,y:7,type:"switch",out:["T1","R2"],start:0},R2:{x:5,y:7},
    T0:truck(1,10,0,4,5),T1:truck(3,10,1,4,5),T2:truck(5,10,2,4,5)},
   edges:[["A","SC"],["SC","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","R2"],["R2","T2"]],
-  parcels:{count:26,gap:2.6,colours:[0,1,2],express:0.1,mystery:0.35,expressTime:14},spawns:["A"]},
+  parcels:{count:26,gap:2.6,colours:[0,1,2],express:0,mystery:0.35,expressTime:14},spawns:["A"]},
 
- {id:"m5",target:1380,name:{en:"The Loop",zh:"环形线"},
+ {id:"m5",target:1320,name:{en:"The Loop",zh:"环形线"},
   tip:{en:"The loop takes a box back up past SCAN. From today a switch locks 1.5 s after each flip, and two stars allow only 1 return.",zh:"环线把包裹经扫描点送回上游。从今天起，道岔拨动后会锁住 1.5 秒；两星最多退货 1 件。"},
   lock:1.5,grid:[7,12],speed:1.0,
   nodes:{A:{x:3,y:0,type:"spawn"},M:{x:3,y:2,gap:2},S1:{x:3,y:4,type:"switch",out:["L1","S2"],start:1},L1:{x:1,y:4},
@@ -50,7 +50,7 @@ TRACK.MAPS=[
    T0:truck(1,11,0,4,5),T1:truck(3,11,1,4,5),T2:truck(5,11,2,4,5)},
   edges:[["A","M"],["M","S1"],["S1","L1"],["L1","T0"],["S1","S2"],["S2","T1"],["S2","S3"],["S3","T2"],
    ["S3","U1"],["U1","SC"],["SC","U2"],["U2","M"]],
-  parcels:{count:26,gap:3.9,colours:[0,1,2],express:0.08,mystery:0.3,expressTime:16},spawns:["A"]},
+  parcels:{count:26,gap:3.9,colours:[0,1,2],express:0,mystery:0.3,expressTime:16},spawns:["A"]},
 
  {id:"m6",target:1330,name:{en:"Express Lane",zh:"快速通道"},
   tip:{en:"Send express boxes down ». Boxes take turns at the join.",zh:"加急包裹在倒计时，走 » 快速带。两条带汇合处，包裹轮流通过。"},
@@ -102,6 +102,12 @@ TRACK.MAPS=[
 // Day 1 cannot be lost (a box at the wrong truck rides round again) and days 1-2 never end on returns: the first
 // possible fail is day 3.
 TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;m.forgive=i===0;m.noFail=i<2;});
+// One new piece per day (GAMEPLAY-PLAN c; express waits for day 4, so days 2-3 add one thing each). The result card
+// shows the next day's yard with this piece lit (kind: which nodes light up) and says what it is.
+const TEACH={m2:["switch","A second switch and a third truck","第二个道岔，第三辆货车"],m3:["siding","The siding: park a box while its truck is away","暂存支线：货车不在时，包裹先停一停"],
+ m4:["scan","? boxes show their colour at SCAN","问号包裹经过扫描才显出颜色"],m5:["scan","The loop, and switches lock for 1.5 s","环线，道岔每次切换后锁住 1.5 秒"],
+ m6:["spawn","Express boxes: beat the timer","加急包裹：赶在倒计时前送到"],m7:["spawn","Two chutes feed the yard at once","两个入口同时来货"],m8:["switch","Rush hour: every rule at once","高峰时段：所有规则一起来"]};
+TRACK.MAPS.forEach(m=>{const t=TEACH[m.id];if(t)m.teach={kind:t[0],en:t[1],zh:t[2]};});
 // Score of a perfect day without calling any parcel early (the sim's scoring: 10 + 2 x streak up to 10 per parcel, 30 per
 // express, 20 per full truck; the colour bag is split evenly).
 TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let sc=0;for(let i=1;i<=n;i++)sc+=10+2*Math.min(i,10);
