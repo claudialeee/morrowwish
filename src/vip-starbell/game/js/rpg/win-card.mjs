@@ -62,7 +62,7 @@ goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main que
 // director CHANGES 1 (Addendum A): the card names what the lunge answer earned.
 export const LUNGE_DODGE=Object.freeze(["你躲开了它的猛扑：必杀能量直接充满","You dodged its lunge: your Ultimate filled up"]);
 // director 12:50Z: the hit's cost is stated with its number.
-export const LUNGE_HIT=(n,pct)=>["被猛扑击中：−"+n+" 血（−"+pct+"%），也没拿到必杀能量。下次它发光时先闪避","The lunge hit you: −"+n+" HP (−"+pct+"%) and no Ultimate. Dodge when it glows next time"];
+export const LUNGE_HIT=(n,pct)=>["被猛扑击中：−"+n+" 血（−"+pct+"%），也没拿到免费充满的必杀。下次它发光时先闪避","The lunge hit you: −"+n+" HP (−"+pct+"%) and no free Ultimate. Dodge when it glows next time"];
 // starbell-5: every win names the next thing to unlock and how far away it is (RPG-CORE "Next unlock: X, N to go").
 export function nextUnlock(S){
  const R=S?.vipRpg||{},done=S?.resonance?.completed||[],cats=S?.cats||[];
