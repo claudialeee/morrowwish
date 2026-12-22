@@ -76,15 +76,19 @@ function splitLine(l){
  // Titles and a.m./p.m. are not sentence ends.
  const t=zh?t0:t0.replace(/\b(Mr|Mrs|Ms|Dr|St)\./g,"$1\u2024").replace(/\b([ap])\.m\./g,"$1\u2024m\u2024");
  const cut=(x,re)=>x.match(re)||[x];
- // One sentence per tap. Only a sentence over the cap breaks, at commas, then dashes, then evenly; its pieces pack back up to the cap.
+ // One sentence per tap (packed into capped lines). Only a sentence over the cap breaks, at commas, then dashes, then evenly; its pieces pack back up to the cap.
  const sentences=cut(t,zh?/[^。！？]+[。！？」”…]*|[^。！？]+$/g:/[^.!?]+[.!?…”"]*\s*|[^.!?]+$/g);
  const levels=zh?[/[^，；：、]+[，；：、」”]*|[^，；：、]+$/g,/[^—·]+[—·]*|[^—·]+$/g]:[/[^,;:]+[,;:]?\s*/g,/[^—]+—?\s*/g];
- const out=[];for(const sen of sentences){if(!sen.trim())continue;if(size(sen)<=cap){out.push(sen);continue}
+ if(size(t)<=cap)return [[l[0],l[1]]];
+ // Taps show groups of lines now, so whole sentences pack back into lines up to the cap.
+ const out=[];let line="";const put=x=>{if(line&&size(line+x)>cap){out.push(line);line=""}line+=x};
+ for(const sen of sentences){if(!sen.trim())continue;if(size(sen)<=cap){put(sen);continue}if(line){out.push(line);line=""}
   let pieces=[sen];for(const re of levels)pieces=pieces.flatMap(p=>size(p)<=cap?[p]:cut(p,re));
   pieces=pieces.flatMap(p=>{if(size(p)<=cap)return [p];const n=Math.ceil(size(p)/cap);
    if(!zh){const w=p.trim().split(/\s+/),k=Math.ceil(w.length/n),o=[];for(let i=0;i<w.length;i+=k)o.push(w.slice(i,i+k).join(" ")+" ");return o}
    const c=[...p],k=Math.ceil(c.length/n),o=[];for(let i=0;i<c.length;i+=k)o.push(c.slice(i,i+k).join(""));return o});
   let cur="";for(const p of pieces){if(cur&&size(cur+p)>cap){out.push(cur);cur=""}cur+=p}if(cur)out.push(cur)}
+ if(line)out.push(line);
  return out.map(x=>[l[0],x.replace(/\u2024/g,".").trim()]).filter(x=>x[1])}
 // Groups: one tap shows up to 3 capped lines (at most 60 zh characters / 35 en words in all). A group never crosses an
 // action (null), and a clue or a name card ends its group. A choice's own lines start a new group.
