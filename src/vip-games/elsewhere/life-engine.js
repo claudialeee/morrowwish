@@ -12,7 +12,8 @@ const UI={
  found:["结局 %f / %t","Endings %f / %t"],again:["再过一次这段人生","Live this life again"],lives:["换一段人生","Another life"],
  missed:["这次你没去：%p。","This time you never went to: %p."],clues:["这次找到的线索 %f / %t","Clues found this time: %f / %t"],
  locked:["未解锁","Locked"],postcard:["第二天的明信片","Next-morning postcard"],truth:["那一夜真正发生了什么","What really happened that night"],missedClue:["（这条线索你没找到）","(a clue you missed)"],home:["← 人生列表","← All lives"]};
-let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null,clock=null;
+let life=null,s=null,root=null,opts={},timer=0,saveData=null,watch=null,clock=null,ticks=[];
+const stopTicks=()=>{ticks.forEach(clearTimeout);ticks=[]};
 const lang=()=>opts.lang?.()==="zh"?"zh":"en";
 const T=v=>typeof v==="function"?T(v(s)):Array.isArray(v)?v[lang()==="zh"?0:1]:v;
 const U=(k,o={})=>T(life?.ui?.[k]||UI[k]).replace(/%(\w)/g,(m,x)=>x in o?o[x]:m);
@@ -24,7 +25,7 @@ const fx=k=>window.DreamAudio?.fx?.(k);
 const track=(e,d)=>{try{opts.track?.(e,d)}catch{}};
 
 // ---------- core (no DOM; the node checker drives this directly) ----------
-function fresh(){return {at:life.start,act:1,f:{},clues:[],picks:[],visited:[],used:[],hits:0,exposed:false,secret:false,res:null,go:null,looked:[],jumped:false,ending:null,viewed:[]}}
+function fresh(){return {at:life.start,act:1,f:{},clues:[],picks:[],visited:[],used:[],hits:0,exposed:false,secret:false,res:null,go:null,looked:[],jumped:false,ending:null,viewed:[],runs:saveData?saveData.runs:0}}
 const scene=()=>life.scenes[s.at];
 function addClue(c,out){if(!c||s.clues.includes(c))return;s.clues.push(c);out?.push(["clue",c]);fx("secret")}
 function enter(id){
@@ -56,12 +57,12 @@ function look(i){
 }
 function lookLeft(){const sc=scene();return sc.looks-s.looked.filter(i=>!s.f["free_"+s.at+i]).length}
 function next(){
- const sc=scene();
+ const sc=scene();fx("tap");
  if(sc.kind==="search"){s.visited.push(s.at);return enter(sc.hub||"plan")}
  if(sc.kind==="hub"){return enter(sc.after)}
  const go=s.go||val(sc.next,s);if(go)enter(go);
 }
-function visit(place){const sc=scene();if(sc.kind!=="hub"||s.visited.includes(place)||s.visited.length>=sc.max)return;enter(place)}
+function visit(place){const sc=scene();if(sc.kind!=="hub"||!val(sc.spots,s).includes(place)||s.visited.includes(place)||s.visited.length>=sc.max)return;fx("tap");enter(place)}
 function jump(){s.jumped=true;fx("select");persist()}
 
 // ---------- view ----------
@@ -72,7 +73,7 @@ function artHtml(place,you){const f=life.art?.[place];return f?'<div class="lf-a
 function notesHtml(){
  const list=s.clues.map(c=>life.clues[c]).filter(Boolean);
  return '<details class="lf-notes"><summary>'+esc(U("notes"))+' <b>'+list.length+'</b></summary>'+(list.length?'<ul>'+list.map(c=>'<li><b>'+esc(T(c.t))+'</b> '+esc(T(c.d))+'</li>').join("")+'</ul>':'<p>'+esc(U("none"))+'</p>')+'</details>'}
-function top(sc){return '<div class="lf-top"><button type="button" class="lf-home" data-home>'+esc(U("home"))+'</button><span class="lf-clock">'+esc(sc.time||"")+'</span></div>'}
+function top(sc){return '<div class="lf-top"><button type="button" class="lf-home" data-home>'+esc(U("home"))+'</button><span class="lf-clock">'+esc(val(sc.time,s)||"")+'</span></div>'}
 function sceneHtml(){
  const sc=scene(),place=val(sc.place,s);
  let body=(val(sc.lines,s)||[]).concat(s.entryClues||[]).map(lineHtml).join(""),act="";
@@ -80,14 +81,15 @@ function sceneHtml(){
   if(s.jumped){body+=lineHtml([null,sc.jumped]);act=btn("next",U("next"),"big-btn")}
   else act=btn("jump",T(sc.jump),"big-btn");
  }else if(sc.kind==="hub"){
-  const left=sc.spots.filter(p=>!s.visited.includes(p));
+  const left=val(sc.spots,s).filter(p=>!s.visited.includes(p));
   act=s.visited.length>=sc.max?btn("next",U("onward"),"big-btn"):left.map(p=>btn("visit",U("go")+" "+T(life.places[p]),"lf-choice",p)).join("");
  }else if(sc.kind==="search"){
   body+=s.looked.map(i=>(s["out_"+i]||[]).map(lineHtml).join("")).join("");
   const left=lookLeft();
   act=(left>0?'<p class="lf-meta">'+esc(U("looks",{n:left}))+'</p>':'')+sc.spots.map((sp,i)=>s.looked.includes(i)?"":(left>0||sp.free?.(s))?btn("look",T(sp.t),"lf-choice",i):"").join("")+btn("next",left>0?U("leave"):U("back"),left>0?"lf-quiet":"big-btn");
  }else if(sc.choices&&!s.res){
-  act=(sc.timer?'<div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("");
+  const f=life.art?.[place];
+  act=(sc.timer&&f?'<div class="lf-strip" aria-hidden="true" style="background-image:url(/elsewhere/life/'+f+'.svg)"></div>':'')+(sc.timer?'<div class="lf-timer" role="timer" aria-label="'+esc(U("hurry"))+'"><i data-lf-bar></i></div>':'')+choicesOf(sc).map(({c,i})=>btn("pick",T(c.t),"lf-choice",i)).join("");
  }else{
   if(s.res)body+='<div class="lf-res">'+s.res.map(lineHtml).join("")+'</div>';
   act=btn("next",U("next"),"big-btn");
@@ -97,13 +99,14 @@ const btn=(k,label,cls,v="")=>'<button type="button" class="'+cls+'" data-lf="'+
 function endHtml(){
  const e=life.endings.find(x=>x.id===s.ending),total=life.endings.length;
  const ep=life.epilogue(s,s.ending).map(t=>'<p class="lf-line is-narr">'+esc(T(t))+'</p>').join("");
- const missed=Object.keys(life.places).filter(p=>!s.visited.includes(p)).map(p=>T(life.places[p]));
+ const missed=Object.keys(life.places).filter(p=>!s.visited.includes(p)&&(!life.placeIf?.[p]||life.placeIf[p](s))).map(p=>T(life.places[p]));
  const clueTotal=Object.keys(life.clues).length;
  const gallery=life.endings.map(x=>{const got=saveData.found.includes(x.id);return '<li class="'+(got?"is-got":"is-locked")+(x.id===s.ending?" is-now":"")+'"><b>'+(got?esc(T(x.t)):esc(U("locked")))+'</b><span>'+"★".repeat(x.stars)+'</span>'+(got?"":'<small>'+esc(T(x.hint))+'</small>')+'</li>'}).join("")+
   '<li class="'+(saveData.secret?"is-got":"is-locked")+'"><b>✦ '+(saveData.secret?esc(T(life.secret.t)):esc(U("locked")))+'</b>'+(saveData.secret?"":'<small>'+esc(T(life.secret.hint))+'</small>')+'</li>';
  return '<div class="lf lf-end">'+top(life.scenes[s.at])+artHtml(val(life.scenes[s.at].place,s))+'<div class="lf-body"><span class="kicker">'+esc(U("ending"))+'</span><h2>'+esc(T(e.t))+'</h2><p class="lf-stars" aria-label="'+e.stars+' / 5">'+"★".repeat(e.stars)+"☆".repeat(5-e.stars)+'</p>'+ep+
   (life.postcard?(pc=>'<p class="lf-line is-clue"><b>'+esc(U("postcard"))+'</b> '+esc(T(pc.t))+' · '+esc(T(pc.d))+'</p>')(life.postcard(s,s.ending)):'')+
-  (s.secret?'<p class="lf-line is-clue"><b>'+esc(U("secret"))+'</b> '+esc(T(life.secret.t))+'</p>':'')+'</div>'+
+  (s.secret?'<p class="lf-line is-clue"><b>'+esc(U("secret"))+'</b> '+esc(T(life.secret.t))+'</p>':'')+
+  (life.tease?(x=>x?'<p class="lf-line is-tease">'+esc(T(x))+'</p>':'')(life.tease(s)):'')+'</div>'+
   '<div class="lf-gallery"><p class="lf-meta">'+esc(U("found",{f:saveData.found.length,t:total}))+'</p><ul>'+gallery+'</ul>'+
   '<p class="lf-meta">'+esc(U("clues",{f:s.clues.length,t:clueTotal}))+(missed.length?' '+esc(U("missed",{p:missed.join(lang()==="zh"?"、":", ")})):'')+'</p></div>'+
   (life.truth?'<details class="lf-notes lf-truth" open><summary>'+esc(U("truth"))+'</summary><ul>'+life.truth.map(([t,c])=>'<li>'+esc(T(t))+(c&&!s.clues.includes(c)?' <em>'+esc(U("missedClue"))+'</em>':'')+'</li>').join("")+'</ul></details>':'')+
@@ -115,7 +118,7 @@ function titleHtml(){
   (run?btn("resume",U("resume"),"big-btn")+btn("start",U("restart"),"lf-quiet"):btn("start",U("start"),"big-btn"))+'</div></div>'}
 let view="title";
 function render(){
- if(!root||!life)return;clearTimeout(timer);watch?.disconnect();
+ if(!root||!life)return;clearTimeout(timer);stopTicks();watch?.disconnect();
  const notesOpen=!!root.querySelector(".lf-notes:not(.lf-truth)[open]");
  root.innerHTML=view==="title"?titleHtml():scene().kind==="end"?endHtml():sceneHtml();
  if(notesOpen)root.querySelector(".lf-notes:not(.lf-truth)")?.setAttribute("open","");
@@ -128,7 +131,8 @@ function render(){
   const go=()=>{if(!s||s.at!==at||s.res)return;if(!clock||clock.at!==at)clock={at,end:Date.now()+sc.timer*1000};
    const left=Math.max(0,clock.end-Date.now());
    if(bar){bar.style.transitionDuration="0s";bar.style.width=(100*left/(sc.timer*1000))+"%";requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transitionDuration=(left/1000)+"s";bar.style.width="0%"}))}
-   clearTimeout(timer);timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1,true);render()}},left)};
+   clearTimeout(timer);stopTicks();timer=setTimeout(()=>{if(s&&s.at===at&&!s.res){pick(sc.timeout??-1,true);render()}},left);
+   for(const k of [3000,2000,1000])if(left>k)ticks.push(setTimeout(()=>{if(s&&s.at===at&&!s.res)fx("tick")},left-k))};
   const last=[...root.querySelectorAll('[data-lf="pick"]')].pop();
   if(clock&&clock.at===at)go();else if(last&&window.IntersectionObserver){watch?.disconnect();watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){watch.disconnect();go()}},{threshold:1});watch.observe(last)}else go();
  }
@@ -154,7 +158,7 @@ function open(id,el,o={}){
  s=saveData.run&&life.scenes[saveData.run.at]?saveData.run:null;view="title";
  if(!wired){wired=true;document.addEventListener("click",onClick)}
  render();return true}
-function close(){clearTimeout(timer);watch?.disconnect();clock=null;root=null}
+function close(){clearTimeout(timer);stopTicks();watch?.disconnect();clock=null;root=null}
 // For the home page's ending atlas: what this player has found in a life, read from its own save.
 function album(id,lg){const lf=LIVES()[id];if(!lf)return null;const d=load(id),pick=v=>Array.isArray(v)?v[lg==="zh"?0:1]:v;
  return {found:lf.endings.filter(e=>d.found.includes(e.id)).length+(d.secret?1:0),total:lf.endings.length+1,

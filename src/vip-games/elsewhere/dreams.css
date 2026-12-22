@@ -428,4 +428,12 @@ html.mw-fs-active .scene-body{justify-content:flex-start}
 .sketch-card b{display:block;font-size:12px;letter-spacing:.08em;color:#7a6a5a;margin-bottom:6px;overflow-wrap:anywhere}
 .sketch-card p{margin:0;font-size:14px;line-height:1.65;font-style:italic}
 .sketch-caption{display:block;font-size:12px;line-height:1.5;color:#6b5a4c;font-style:italic;margin:2px 0 4px}
-.life-frame{display:block;font-size:12.5px;letter-spacing:.04em;color:#8a5a7e;margin-bottom:6px}
+.life-frame{display:block;font-size:12.5px;letter-spacing:.04em;color:#8a5a7e;margin-bottom:6px}/* Phones: every top-bar control and footer link is a full 44 px touch target. */
+@media (max-width:430px){
+ html[data-mw-settings-game="elsewhere"] body #mw-game-settings button{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}
+ html[data-mw-settings-game="elsewhere"] body .top a.home-link{display:inline-flex!important;align-items:center;justify-content:center;min-width:44px!important;min-height:44px!important}
+ .music-credit a{display:inline-flex;align-items:center;min-height:44px}
+}
+@media (max-width:360px){
+ .brand-divider,.brand{display:none}
+}
