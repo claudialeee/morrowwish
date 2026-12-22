@@ -464,8 +464,9 @@ function collide(p,r){const hits=[];for(let it=0;it<3;it++){const x0=Math.floor(
   if(d>=r)continue;if(!hits.some(h=>h.x===tx&&h.y===ty))hits.push({x:tx,y:ty});
   if(d<1e-6){const l=p.x-tx,rr=tx+1-p.x,u=p.y-ty,b=ty+1-p.y,m=Math.min(l,rr,u,b);if(m===l)p.x=tx-r;else if(m===rr)p.x=tx+1+r;else if(m===u)p.y=ty-r;else p.y=ty+1+r}
   else{p.x+=dx/d*(r-d);p.y+=dy/d*(r-d)}}}return hits}
-// Pops never stack on each other or sit on a fish (change 11): a new pop moves up past any live pop or untaken fish near it.
-function addPop(x,y,text,col="#805875"){let yy=y;for(let k=0;k<6;k++){const hit=s.pops.some(p=>p.t<.9&&Math.abs(p.x-x)<1.6&&Math.abs(p.y-p.t*.36-yy)<.55)||s.fish.some(f=>!f.taken&&Math.abs(f.x-x)<.7&&Math.abs(f.y-yy-.36)<.5);if(!hit)break;yy-=.55}s.pops.push({x,y:yy,text,col,t:0})}
+// Pops never sit on each other or on a fish (change 11): a pop near a live pop or an untaken fish takes the next free row
+// above it, counted in screen rows (k), so the stacking holds on the transposed portrait board too.
+function addPop(x,y,text,col="#805875"){const near=(a,b)=>Math.hypot(a.x-x,a.y-y)<1.4,used=new Set(s.pops.filter(p=>p.t<1&&near(p,p)).map(p=>p.k));let k=s.fish.some(f=>!f.taken&&near(f,f))?1:0;while(used.has(k))k++;s.pops.push({x,y,text,col,t:0,k})}
 // A hint line (in the coach row under the board, never on the room) for 4 s.
 function note(k,v){s.note={k,v,t:s.time}}
 function action(){if(s.clean)s.combo=Math.min(CFG.comboMax,s.combo+1);s.clean=true}
@@ -486,7 +487,7 @@ function shatter(it){it.state="broken";it.x=it.land.x;it.y=it.land.y;it.z=0;it.r
 // The path to a noise: to its tile, or else to the nearest open tile beside it.
 function reach(from,x,y){const to=tileOf({x,y});let path=bfs(from,to);
  if(!path.length){let best=null;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const p=bfs(from,{x:to.x+a,y:to.y+b});if(p.length&&(!best||p.length<best.length))best=p}path=best||[]}return path}
-function noise(x,y){s.noises.push({x,y,t:0});if(!actSave().lureHint){actSave().lureHint=1;saveGame();note("lureHint")}const o=s.owner,path=reach(tileOf(o),x,y);
+function noise(x,y){s.noises.push({x,y,t:0});if(!actSave().lureHint){actSave().lureHint=1;saveGame();if(!tutOn())note("lureHint")}const o=s.owner,path=reach(tileOf(o),x,y);
  if(o.mode==="nap")wake();o.mode="investigate";o.noise={x,y};o.lure=true;o.path=[{x:Math.floor(o.x)+.5,y:Math.floor(o.y)+.5},...path.slice(1)];audio("heard");s.events.push({type:"noise",t:s.time,x,y});dogHear(x,y)}
 // The dog (Day 2 Bedroom; the daily room may pick it), a second pet that plays differently from the owner. It walks a short
 // patrol loop the cat can't pass. It has no view cone and doesn't care about a cat sitting still, but a cat MOVING within
@@ -575,10 +576,10 @@ function update(dt){if(!s||s.done)return;
  for(const it of s.items){if(it.state!=="shelf"||!tutLets(it,"knock"))continue;const t=tileOf(it);
   if(it.shelf?hits.some(h=>h.x===t.x&&h.y===t.y):Math.hypot(it.x-s.cat.x,it.y-s.cat.y)<CFG.catR+.3)knock(it)}
  for(const f of s.fish){if(f.taken||Math.hypot(f.x-s.cat.x,f.y-s.cat.y)>=CFG.catR+.3||!tutLets(f,TUT[s.tut?.i]?.k==="lure"?"lure":"fish"))continue;f.taken=true;const dec=decoyOn(),pts=CFG.fish*s.combo*(dec?CFG.decoyMul:1);s.score+=pts;s.got++;action();
-  if(dec){s.decoys++;addPop(f.x,f.y-.6,tr("decoy"),"#2c7753");audio("bonus");s.events.push({type:"decoy",t:s.time})}addPop(f.x,f.y,"+"+pts);audio("fish");throwStars({x:f.x-.5,y:f.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"fish",t:s.time,points:pts});
+  if(dec){s.decoys++;addPop(f.x,f.y,tr("decoy"),"#2c7753");audio("bonus");s.events.push({type:"decoy",t:s.time})}addPop(f.x,f.y,"+"+pts);audio("fish");throwStars({x:f.x-.5,y:f.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"fish",t:s.time,points:pts});
   if(s.queue.length&&s.fish.filter(q=>!q.taken).length<CFG.out){const n=s.queue.splice(farthest(s.queue,s.cat),1)[0];s.fish.push(n);throwStars({x:n.x-.5,y:n.y-.5},"#ffd89e");s.events.push({type:"fishOut",t:s.time})}}
  {const g=s.guard;if(g&&!g.taken&&!tutOn()&&Math.hypot(g.x-s.cat.x,g.y-s.cat.y)<CFG.catR+.3){if(decoyOn()){g.taken=true;const pts=CFG.fish*CFG.guardMul*CFG.decoyMul*s.combo;s.score+=pts;s.got++;s.decoys++;action();
-   addPop(g.x,g.y-.6,tr("guardGot"),"#2c7753");addPop(g.x,g.y,"+"+pts);audio("fish");audio("bonus");throwStars({x:g.x-.5,y:g.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"guard",t:s.time,points:pts})}
+   addPop(g.x,g.y,tr("guardGot"),"#2c7753");addPop(g.x,g.y,"+"+pts);audio("fish");audio("bonus");throwStars({x:g.x-.5,y:g.y-.5},"#ffd89e");metric("cat_fish",{level:LEVEL,score:s.score});s.events.push({type:"guard",t:s.time,points:pts})}
   else if(s.time-s.guardSaid>4){s.guardSaid=s.time;note("guardLocked");s.arrowT=s.time;s.events.push({type:"guardLocked",t:s.time})}}}
  stepItems(dt);stepVacuum(dt);if(s.vacuum&&!s.vacSaid&&Math.hypot(s.cat.x-s.vacuum.x,s.cat.y-s.vacuum.y)<2.2){s.vacSaid=true;note("hint_vacuum")}stepDog(dt);stepCreaks();stepLamp(dt);stepOwner(dt);if(!s.readySaid&&s.got>=CFG.need&&!shortBy()){s.readySaid=true;audio("ready")}
  // Suspicion: only while seen. A sighting (seen again after 0.5 s out of view) resets the combo and gives 0.4 s to act
@@ -710,7 +711,7 @@ function frame(time){
  if(tutOn()&&!s.done){const t=TUT[s.tut.i],w=s.tut.wait,cx=(w?ca.x:t.at[0]+.5)*T,cy=(w?ca.y:t.at[1]+.5)*T,R=T*.62,pl=1+.12*Math.sin(time*.01)+(s.tut.nudgeT<.4?.3*(1-s.tut.nudgeT/.4):0);
   ctx.save();ctx.fillStyle=w?"#3b2a4026":"#3b2a4052";ctx.beginPath();ctx.rect(0,0,840,588);ctx.moveTo(cx+R,cy);ctx.arc(cx,cy,R,0,Math.PI*2,true);if(w){ctx.moveTo(o.x*T+R,o.y*T);ctx.arc(o.x*T,o.y*T,R,0,Math.PI*2,true)}ctx.fill("evenodd");
   ctx.strokeStyle="#ffcf4d";ctx.lineWidth=6;ctx.shadowColor="#ffcf4d";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(cx,cy,R*.8*pl,0,Math.PI*2);ctx.stroke();ctx.restore()}
- for(const p of s.pops)boardLabel(p.text,...off(p.x*T,p.y*T,0,-30-p.t*30),"bold 22px Fredoka,Nunito,system-ui",p.col);
+ for(const p of s.pops)boardLabel(p.text,...off(p.x*T,p.y*T,0,-30-p.t*30-(p.k||0)*28),"bold 22px Fredoka,Nunito,system-ui",p.col);
  for(let i=fx.length-1;i>=0;i--){const p=fx[i];shape(p.x,p.y,Math.max(1,p.life/8),p.col);p.x+=MIR?p.dy:p.dx;p.y+=MIR?p.dx:p.dy;p.dy+=.07;p.life--;if(p.life<0)fx.splice(i,1)}
 }
 function draw(time){if(!s)return;fit();ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0);MIR=true}frame(time)}finally{MIR=false;ctx.restore()}}
