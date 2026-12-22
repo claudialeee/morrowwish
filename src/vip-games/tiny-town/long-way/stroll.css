@@ -462,10 +462,10 @@ html[data-mw-settings-game="tiny-town"] .lw-app #mw-fullscreen-toggle svg{displa
 .nz-pbar{position:absolute;left:6px;right:6px;bottom:3px;height:10px;border-radius:5px;background:rgba(0,0,0,.18);overflow:hidden;pointer-events:none}
 .nz-pbar[hidden]{display:none}
 .nz-pbar .f{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.75)}
-.nz-pbar .w{position:absolute;top:0;bottom:0;background:#f2c14e;box-shadow:0 0 0 1px #b8860b inset;opacity:.95}
+.nz-pbar .w{position:absolute;top:0;bottom:0;background:rgba(242,193,78,.55);box-shadow:0 0 0 2px #b8860b inset}
 .nz-pbar .w[hidden]{display:none}
 .nz-pick.held{padding-bottom:16px}
-.nz-act[data-mode="wait"]{background:#5f6f86;border-color:#4d5b70}
+.nz-act[data-mode="wait"],.nz-act[data-mode="wait"]:hover:not([disabled]){background:#5f6f86;border-color:#4d5b70;color:#fff}
 
 /* tt-8: the dusk clock is a sun on a bar (14 px), in the clock's second row; the HUD keeps one row */
 .nz-clock .nz-tdusk{grid-column:2;grid-row:2;position:relative;display:block;min-width:46px;height:14px;border-radius:7px;background:linear-gradient(90deg,#ffe8a3,#f6b26b 70%,#7a6ca8);opacity:.95}

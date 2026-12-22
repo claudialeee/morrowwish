@@ -366,7 +366,7 @@ function placeToasts(){
   const vEl=document.getElementById('nzView');
   if(vEl&&vEl.getBoundingClientRect().height>0){const r=vEl.getBoundingClientRect();toastRoot.classList.remove('inline');
     // never over the walker: when it stands in the top part of the map, the toasts move to the bottom (above the tip card)
-    const wk=el.walker&&el.walker.getBoundingClientRect(),th=toastRoot.offsetHeight||48,hintEl=document.getElementById('nzHint'),hb=hintEl&&!hintEl.hidden?hintEl.getBoundingClientRect().top:r.bottom;
+    const wk=el.walker&&el.walker.getBoundingClientRect(),th=toastRoot.offsetHeight||48,hintEl=document.getElementById('nzHint'),hb=Math.min(hintEl&&!hintEl.hidden?hintEl.getBoundingClientRect().top:r.bottom,...['nzPicks','nzCoach','nzCue'].map(id=>{const e=document.getElementById(id);if(!e||e.hidden)return 1e9;const q=e.getBoundingClientRect();return q.height?q.top:1e9}));
     if(wk&&wk.height&&wk.bottom>hb-th-12&&wk.top>r.top+th+12)toastRoot.style.top=Math.max(8,Math.round(r.top+6))+'px';
     else toastRoot.style.top=Math.round(hb-th-6)+'px';toastRoot.style.left=Math.round(r.left+r.width/2)+'px';toastRoot.style.width=Math.round(Math.min(420,r.width-12))+'px';return}
   if(cue&&cue.getBoundingClientRect().height>0){const r=cue.getBoundingClientRect();
@@ -379,7 +379,7 @@ function placeToasts(){
   toastRoot.style.top=top+'px';
 }
 function pumpToasts(){
-  if(modal)return; // checker 02f3b693: never over a card's header or Back
+  if(modal||view!=='game')return; // checker 02f3b693: never over a card's header or Back (tt-8: nor over the Journal)
   placeToasts();
   const cap=toastInline()||innerHeight<700||phoneUI()?1:2;
   // an answer to input gets one slot above the cap when every live toast is a one-shot it may not push out
@@ -529,7 +529,10 @@ function zoneLabels(){
     let x0=1e9,y0=1e9,x1=-1,y1=-1;zt.forEach(tl=>{x0=Math.min(x0,tl.x);y0=Math.min(y0,tl.y);x1=Math.max(x1,tl.x);y1=Math.max(y1,tl.y)});
     const L=Math.max(x0*tile-camX,4),R=Math.min((x1+1)*tile-camX,vwW-4),Tp=Math.max(y0*tile-camY,4),B=Math.min((y1+1)*tile-camY,vwH-4);
     if(R-L<90||B-Tp<44)continue;
-    out.push({id:z.id,x:Math.round((L+R)/2),y:Math.round((Tp+B)/2),w:Math.min(R-L-8,220),name:tr(z.name),how:zoneHow(z.id)});
+    // tt-8 (D en 002): a locked-zone pill never sits on a place's name; it moves to the free edge of the zone, or is left out
+    let zx=Math.round((L+R)/2),zy=Math.round((Tp+B)/2);const zw=Math.min(R-L-8,220),hit=y=>Object.values(map.places||{}).find(q=>{const px=(q.x+.5)*tile-camX,py=(q.y+1)*tile-camY;return Math.abs(px-zx)<zw/2+8&&Math.abs(py-y)<30});
+    if(hit(zy)){const q=hit(zy),py=(q.y+1)*tile-camY,ny=py>zy?Tp+16:B-16;if(hit(ny))continue;zy=Math.round(ny)}
+    out.push({id:z.id,x:zx,y:zy,w:zw,name:tr(z.name),how:zoneHow(z.id)});
   }
   const key=out.map(o=>o.id+o.x+','+o.y).join('|')+lang();if(key===zoneKey)return;zoneKey=key;
   el.zones.innerHTML=out.map(o=>'<div class="nz-zone" style="left:'+o.x+'px;top:'+o.y+'px;max-width:'+o.w+'px"><b>'+glyph('🔒 ','')+esc(o.name)+'</b><small>'+esc(o.how)+'</small></div>').join('');
@@ -912,7 +915,7 @@ function waitBrk(v,a){if(!v||!a||!(a.m==='wait'||a.m==='go')||a.p==='rest'||!v.c
 function phoneGoal(v){const pl=map&&map.places&&map.places.pier;return !!(pl&&phoneLive(v)&&!(v.pos.x===pl.x&&v.pos.y===pl.y))}
 function actHoldBeat(){if(S)S.holdOpen=!!(actHeld&&gazeBtn&&S.savour);if(!actHeld||!S)return;{const am=actMode();if(am.m==='savour'&&actHeld.a.m!=='savour'){actHeld.waited=S.t-actHeld.t0;actHeld.a=am;
   // tt-7: on the choice clock a wait stops the moment it begins (the priced ways come up; no minute runs on by itself)
-  if(actHeld.pick==null&&!S.savour&&vw().raw.choice)actHeld.stopped=true}}const am2=actMode(),m=am2.m;if((m==='wait'||(m==='go'&&performance.now()-actHeld.at>=ACT_TAP_MS))&&!actHeld.stopped){const v=vw();if(waitBrk(v,am2)&&v.comboLeft<=HOLD_CAP&&S._capFor!==S.lastCatchT){S._capFor=S.lastCatchT;actHeld.stopped=true;toast(fmt('tHoldCap',{n:Math.max(1,Math.ceil(v.comboLeft))}),'hint',false,true)}}
+  if(actHeld.pick==null&&!S.savour&&vw().raw.choice)actHeld.stopped=true}}const am2=actMode(),m=am2.m;if((m==='wait'||(m==='go'&&performance.now()-actHeld.at>=ACT_TAP_MS))&&!actHeld.stopped){const v=vw();if(m==='wait'&&waitBrk(v,am2)&&v.comboLeft<=HOLD_CAP&&S._capFor!==S.lastCatchT){S._capFor=S.lastCatchT;actHeld.stopped=true;toast(fmt('tHoldCap',{n:Math.max(1,Math.ceil(v.comboLeft))}),'hint',false,true)}}
   const want=!actHeld.stopped&&(m==='savour'||m==='wait'||(m==='go'&&!vw().raw.choice&&performance.now()-actHeld.at>=ACT_TAP_MS));if(want!==gazeBtn){gazeBtn=want;applyGaze()}}
 const WAIT_FAR=20;
 function actMode(){const v=vw(),pos=v.pos;if(!S||!pos)return {m:'wait'};
@@ -984,6 +987,7 @@ function modalBeat(){if(!pendingModal||modal)return;if(pendingModal.s!==S||!S||S
   if(pendingModal.type==='dusk'&&!driftOk(vw())){pendingModal=null;return}
   {const v=vw();if((v.savour&&v.savour.id)||v.moving||arr(S.path).length||S.stepLeft>0)return}
   if(pendingModal.type==='bake'&&P.bake){pendingModal=null;return}
+  if(pendingModal.type==='invite'&&(S.inviteAnswer||S.inviteDone||!S.invite)){pendingModal=null;return}
   if(pendingModal.type==='bake'){const iv=S.invite,v=vw();if(iv&&v.pos&&!(v.pos.x===iv.x&&v.pos.y===iv.y)){if(!S.bakeAway){S.bakeAway=true;toast(fmt('tBakeAway',{p:personName('baker'),a:way({x:iv.x,y:iv.y})}),'meet')}return}}if(toastLive||toastQ.length)return;const m={type:pendingModal.type};pendingModal=null;openModal(m)}
 function eveBeat(){modalBeat();
   if(S&&P&&arr(S.caught).length&&!(P.dayFirst&&P.dayFirst.day===(P.dayIndex||0))){const m=MOM[S.caught[0]];if(m){P.dayFirst={day:P.dayIndex||0,place:m.place};persist()}}
@@ -995,7 +999,7 @@ function doDrift(){if(!S)return;const v=vw();if(!driftOk(v)){closeModal();return
   for(const e of evs)onEvent(e);const hw=homeWalk(vw()),d=hw.steps;
   toast(fmt('tDrift',{t:hm(ss),a:way({x:map.home.x,y:map.home.y})||t('actSpot')}),'sunset',true);void d;
   camInit=false;renderCues();updateHUD();persist()}
-function duskHTML(){const v=S?vw():null,br=driftBrk(v);return '<p class="lw-eyebrow">'+esc(t('duskEye'))+'</p><h2>'+esc(t('duskQ'))+'</h2><p>'+esc(t('duskText'))+'</p>'+(()=>{if(!S)return '';const a=S.t,b=((S.ctx||{}).sunset||1170)-DRIFT_LEAD,d=Math.max(0,Math.round(b-a));return '<p class="nz-bake-cost"><b>'+esc(fmt('duskSkip',{a:hm(a),b:hm(b),h:Math.floor(d/60),m:d%60}))+'</b></p>'})()+(br?'<p class="nz-bake-cost"><b>'+esc(fmt('duskBrk',{n:Math.min(v.combo,99)}))+'</b></p>':'')+
+function duskHTML(){const v=S?vw():null,br=driftBrk(v);return '<p class="lw-eyebrow">'+esc(t('duskEye'))+'</p><h2>'+esc(t('duskQ'))+'</h2><p>'+esc(t('duskText'))+'</p>'+(()=>{if(!S)return '';const a=S.t,b=((S.ctx||{}).sunset||1170)-DRIFT_LEAD,d=Math.max(0,Math.floor(b)-Math.floor(a));return '<p class="nz-bake-cost"><b>'+esc(fmt('duskSkip',{a:hm(a),b:hm(b),h:Math.floor(d/60),m:d%60}))+'</b></p>'})()+(br?'<p class="nz-bake-cost"><b>'+esc(fmt('duskBrk',{n:Math.min(v.combo,99)}))+'</b></p>':'')+
   '<div class="lw-row end">'+btn('closeModal',t('duskStay'))+btn('drift',t('duskGo'),'primary')+'</div>'}
 // ---------- 6. Ada's invitation gets a scene with a choice: time for points, or the sea sooner ----------
 function bakeHTML(){const pe=personById('baker')||{};return '<div class="nz-inv-card"><div class="nz-inv-face" aria-hidden="true">'+esc(pe.icon||'🥖')+'</div><div>'+
@@ -1099,12 +1103,12 @@ function pickLabel(c){const ch={up:fmt('pcUp',{n:c.combo}),reset:t('pcReset'),st
 // the hold's fill bar on the button itself, with the gold window drawn on it (director 17:43Z: 10 px or more)
 let arcShown=false,arcAt=0,tapFlash=null;const PICK_TAP_MS=250;
 function box_k(){document.querySelectorAll('.nz-pick').forEach(b=>{b._k=''})}
-function pbar(b,f,pk){let e=b.querySelector('.nz-pbar');if(f==null){if(e)e.hidden=true;return}if(!e){e=document.createElement('span');e.className='nz-pbar';e.innerHTML='<i class="w"></i><i class="f"></i>';b.appendChild(e)}e.hidden=false;
+function pbar(b,f,pk){let e=b.querySelector('.nz-pbar');if(f==null){if(e)e.hidden=true;return}if(!e){e=document.createElement('span');e.className='nz-pbar';e.innerHTML='<i class="f"></i><i class="w"></i>';b.appendChild(e)}e.hidden=false;
   e.querySelector('.f').style.width=(Math.min(1,f)*100).toFixed(1)+'%';const w=e.querySelector('.w');if(pk){w.hidden=false;w.style.left=(pk.p0*100).toFixed(1)+'%';w.style.width=((pk.p1-pk.p0)*100).toFixed(1)+'%'}else w.hidden=true}
 function renderPicks(){const box=document.getElementById('nzPicks'),ctl=document.querySelector('.nz-controls');if(!box)return;const v=vw(),ch=arr(v.raw&&v.raw.choices);
   // the ways come up only where the button would savour (never over Go home at dusk), or while one is held
   const on=!!(v.raw&&v.raw.choice&&ch.length&&!modal&&((!S.savour&&actM&&actM.m==='savour')||(actHeld&&actHeld.pick!=null)));
-  box.hidden=!on;if(ctl)ctl.classList.toggle('picking',on);if(!on)return;
+  box.hidden=!on;if(ctl){ctl.classList.toggle('picking',on);const hpx=on?box.offsetHeight:0;if(ctl._pkh!==hpx){ctl._pkh=hpx;ctl.style.minHeight=on&&hpx?(hpx+6)+'px':''}}if(!on)return;
   const held=actHeld&&actHeld.pick!=null?actHeld.pick:-1,sv=S.savour;
   box.querySelectorAll('.nz-pick').forEach((b,i)=>{const c=ch[i];b.hidden=!c;if(!c)return;let L;
     if(i===held&&sv){const f=(+sv.got||0)/(+sv.need||1),pk=peakOf(sv);if(sv.kind==='snap'){L=f>=1-1e-6?t('pkFull'):t('pkReady');arcShown=false}else{const inArc=f>=pk.p0&&f<=pk.p1;if(inArc)arcAt=performance.now();arcShown=inArc||performance.now()-arcAt<200;if(!inArc&&f>pk.p1&&!arcShown)arcAt=0;L=inArc?t('actLetGo'):f<pk.p0?t('pkReady'):t('pkPast')}
@@ -1207,7 +1211,7 @@ function onEvent(e){
       if(inv&&inv.person==='baker'&&P&&!P.bake&&personById('baker')){arr(e.grants).forEach(g=>grantToast(g));renderTiles();pendingModal={type:'bake',s:S};break}toast(fmt('tInviteDone',{p:personName(inv&&inv.person)}),'meet');arr(e.grants).forEach(g=>grantToast(g));renderTiles();const h=document.querySelector('.nz-hud');if(h)updateHUD();break}
     case 'sunset':toast(t('tSunset'),'sunset');tone([784,659.25,523.25],240,true);if(!U.hints[3])showHint(3);break;
     case 'lanternsOut':toast(t('tOut'),'warn');break;
-    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?(()=>{const n=ST.outSavours?ST.outSavours(S):S.caught.length;return fmt('tHomeShort',{n,k:n===1?'1 moment':n+' moments',need:e.need||2})})():t('tHome'),e.lantern?'catch':'',false,false,()=>{const h=map&&map.home;return !!(S&&h&&S.pos&&S.pos.x===h.x&&S.pos.y===h.y)});if(e.lantern)sfx('success');if(hintNow===3)doneHint(3);break;
+    case 'home':toast(e.lantern?t('tHomeLantern'):e.short?(()=>{const n=ST.outSavours?ST.outSavours(S):S.caught.length;return fmt('tHomeShort',{n,k:n===1?'1 moment':n+' moments',need:e.need||2})})():t('tHome'),e.lantern?'catch':'',false,false,e.lantern?null:()=>{const h=map&&map.home;return !!(S&&h&&S.pos&&S.pos.x===h.x&&S.pos.y===h.y)});if(e.lantern)sfx('success');if(hintNow===3)doneHint(3);break;
     case 'walkedHome':toast(t('tWalkedHome'),'sunset',true);break;
     case 'dayEnd':finishDay();break;
   }
