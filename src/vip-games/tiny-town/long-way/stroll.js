@@ -340,7 +340,7 @@ var LongWayStrollApi = (function () {
     var S = {
       dayIndex: P.dayIndex, ctx: ctx, t: wake, pos: { x: mc.home.x, y: mc.home.y }, dir: null, path: [],
       stepLeft: 0, step: null, gazing: false, savour: null, caught: [], combo: 0, bestCombo: 0, lastSense: null, points: 0,
-      lastCatchT: null, seen: {}, focus: null, focusAway: 0, lead: null, lastDists: {}, invite: null, inviteDone: false, lanternHome: false, homeAt: null, ended: false,
+      daySense: daySenseFor(P), lastCatchT: null, seen: {}, focus: null, focusAway: 0, lead: null, lastDists: {}, invite: null, inviteDone: false, lanternHome: false, homeAt: null, ended: false,
       events: [],
       /* extra fields */
       wake: wake, tempGear: temp, favoursToday: kinds, firsts: [], senses: {}, lost: {}, met: [], shown: {},
@@ -355,7 +355,15 @@ var LongWayStrollApi = (function () {
   }
 
   function isHome(S) { var h = mapc().home; return !!S && S.pos.x === h.x && S.pos.y === h.y && !S.step; }
-  function canEnd(S) { return !!S && !S.ended && ((isHome(S) && S.t >= NOON) || S.t >= S.ctx.sunset); }
+  // days 1-2 cannot be lost: away from home the day does not end (walk home under the lanterns, or they walk you home)
+  function canEnd(S) { return !!S && !S.ended && ((isHome(S) && S.t >= NOON) || (S.t >= S.ctx.sunset && !day1(S))); }
+  // PA 09:17Z, stranger bfa2e352 "Day 2 repeats": from day 2 each day has a sense of the day; its moments pay x2
+  var DAY_SENSE_MUL = 2;
+  function daySenseFor(P) {
+    if (!P || (P.dayIndex || 0) < 1) return null;
+    var ids = (MO().SENSES || []).map(function (x) { return x.id; });
+    return ids.length ? ids[Math.floor(rngFor(P.seed, P.dayIndex, 11)() * ids.length)] : null;
+  }
   function lanternsLit(S) { return S.t >= S.ctx.sunset && (S.t < S.ctx.sunset + LANTERN_MIN || day1(S)); }
 
   function emit(S, out, ev) {
@@ -507,6 +515,7 @@ var LongWayStrollApi = (function () {
     var newSense = !S.senses[m.sense];
     var pts = PTS_BASE * Math.min(S.combo, COMBO_PTS_MAX) + (newSense ? PTS_NEW_SENSE : 0);
     if (first) pts *= FIRST_MUL;
+    var dayBonus = !!(S.daySense && m.sense === S.daySense); if (dayBonus) pts *= DAY_SENSE_MUL;
     S.points += pts;
     S.senses[m.sense] = (S.senses[m.sense] || 0) + 1;
     S.caught.push(m.id);
@@ -514,7 +523,7 @@ var LongWayStrollApi = (function () {
     P.catches[m.id] = (P.catches[m.id] || 0) + 1;
     S.lastCatchT = S.t;
     S.savour = null;
-    emit(S, out, { kind: 'savoured', id: m.id, points: pts, combo: S.combo, comboBreak: brk, first: first, sense: m.sense,
+    emit(S, out, { kind: 'savoured', id: m.id, points: pts, daySense: dayBonus, combo: S.combo, comboBreak: brk, first: first, sense: m.sense,
       name: clone(m.name), icon: m.icon, text: clone(m.text) });
     if (m.grants) applyGrant(S, P, m.grants, out, [], m.id);
     questTick(S, P, m, out);
@@ -600,6 +609,11 @@ var LongWayStrollApi = (function () {
     }
     if (!S.outFired && !day1(S) && S.t >= S.ctx.sunset + LANTERN_MIN) { S.outFired = true; emit(S, out, { kind: 'lanternsOut' }); }
     if (!S.ended && !day1(S) && S.t >= endLimit(S, P)) finish(S, 'late', out);
+    // days 1-2: at the late hour the lanterns walk you home (the day never runs on without an end, never ends lost)
+    if (!S.ended && day1(S) && S.t >= endLimit(S, P)) {
+      var hm0 = mapc().home; S.pos = { x: hm0.x, y: hm0.y }; S.path = []; S.dir = null; S.step = null; S.stepLeft = 0; S.savour = null;
+      emit(S, out, { kind: 'walkedHome' }); arriveHome(S, P, out); finish(S, 'home', out);
+    }
   }
   function arriveHome(S, P, out) {
     if (S.t < NOON) return;
@@ -786,7 +800,7 @@ var LongWayStrollApi = (function () {
       S.t >= S.ctx.sunset ? 1 : 0, MO().weatherAt(S.ctx, S.t)].join('|');
     if (Object.prototype.hasOwnProperty.call(PATHC, key)) return PATHC[key];
     var p = MP().path(mapc().map, here, to, mapCtx(S, P));
-    var r = p ? { len: p.length, first: p.length ? { x: p[0].x, y: p[0].y } : null } : null;
+    var r = p ? { len: p.length, first: p.length ? { x: p[0].x, y: p[0].y } : null, min: p.reduce(function (a, q) { var c = stepMinutes(S, P, q.x, q.y); return a + (c < Infinity ? c : 0); }, 0) } : null;
     if (++PATHC_N > 2000) { PATHC = {}; PATHC_N = 0; }
     PATHC[key] = r;
     return r;
@@ -816,7 +830,9 @@ var LongWayStrollApi = (function () {
         dir: null, dist: 0, hint: cueHint(m), known: known, yesterday: isY, focus: S.focus === m.id,
         from: w[0], to: last, end: w[1], need: needOf(m), catchable: !homeLocked(S, m) && Mo.waitTime(m, S.ctx, t, view, S.caught) >= 0 };
       var pi = (here.x === pl.x && here.y === pl.y) ? { len: 0, first: null } : pathInfo(S, P, pl);
-      c.reachable = !!pi; c.dist = pi ? pi.len : manhattan(here, pl); c.dir = pi && pi.first ? compass(here, pi.first) : compass(here, pl);
+      c.reachable = !!pi; c.dist = pi ? pi.len : manhattan(here, pl);
+      // stranger bfa2e352: "X前到" must be true: the walk (free while day 1-2 waits) must land by the shown last start
+      c.eta = walkWaits(S) ? 0 : (pi && pi.min) || 0; c.inTime = t + c.eta <= c.to + 1e-9; c.dir = pi && pi.first ? compass(here, pi.first) : compass(here, pl);
       if (known) { c.name = clone(m.name); c.icon = m.icon; }
       // scorer F r3: a cue that can no longer pay says why (too late for its stay, weather, home before a day out)
       if (!c.catchable) c.why = homeLocked(S, m) ? T('Home counts after a moment out in town.', '先在镇上品味一刻，回家才算数。')
@@ -961,7 +977,7 @@ var LongWayStrollApi = (function () {
       savour: sav, combo: S.combo, lastSense: S.lastSense || null, comboLive: S.lastCatchT != null && S.t - S.lastCatchT <= COMBO_GAP,
       comboLeft: S.lastCatchT != null ? Math.max(0, COMBO_GAP - (S.t - S.lastCatchT)) : 0,
       points: S.points, sunset: S.ctx.sunset, lanternsOutAt: S.ctx.sunset + LANTERN_MIN,
-      lanternsLit: lanternsLit(S), dark: S.t >= S.ctx.sunset, endAt: endLimit(S, P), lanternsWait: day1(S), walkWaits: walkWaits(S),
+      lanternsLit: lanternsLit(S), dark: S.t >= S.ctx.sunset, endAt: endLimit(S, P), lanternsWait: day1(S), walkWaits: walkWaits(S), daySense: S.daySense || null,
       place: (function () { var p = placeAt(S.pos.x, S.pos.y); return p ? p.id : null; })(),
       atHome: isHome(S), canEnd: canEnd(S), ended: S.ended, endReason: S.endReason,
       invite: S.invite, inviteDone: S.inviteDone, inviteGot: S.inviteGot, inviteNeed: INVITE_STAY,
