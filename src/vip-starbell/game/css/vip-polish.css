@@ -75,6 +75,7 @@ html .toast.toast-battle{background:#fffbea!important;backdrop-filter:none!impor
 #sb-j-lock{position:absolute;left:0;top:0;bottom:0;width:30%;border-radius:inherit;background:repeating-linear-gradient(135deg,#7b5b2a 0 4px,#c9a35a 4px 8px);opacity:.9;pointer-events:none;transition:opacity .8s,width .8s}
 #sb-j-lock span{position:absolute;left:0;top:100%;margin-top:2px;white-space:nowrap;font:800 11px/1.2 var(--cb-font-body);color:#5a4320;background:#fff8e6;padding:1px 6px;border-radius:8px}
 #sb-j-lock.sb-j-open{opacity:0;width:0}
+/* starbell-9d: the track clips overflow (style.css), which hid the lock label; it shows while the lock is up */#battle-ui .battle-enemy-track:has(#sb-j-lock:not(.sb-j-open)){overflow:visible}
 /* Garden hotspots: when the garden layer is inactive (map, battle) its hidden buttons drop out of layout instead of
    sitting past the phone edge, and the facility button's art-anchored x (world.js, up to ~91% on a cropped
    portrait garden) is clamped so the whole button and its label stay on screen. Wide screens are unchanged. */
