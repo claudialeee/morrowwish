@@ -433,11 +433,11 @@ function install(){
     them when they stand high, kept clear of the HUD and the controls. */
  function lungePos(){/* starbell-8 item 2: fixed at the top edge under the boss bar (CSS), never over the arena centre */}
  function bellLunge(b,r,dt){
-  const e=b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:guidedFirst(b)?GUIDED_LEAD:LUNGE.first,told:false});
+  const e=(r.lunge&&r.lunge.phase!=="idle"&&r.lunge.e?.alive)?r.lunge.e:b.liveEnemies()[0],me=b.me?.();if(!e||!me)return false;const L=r.lunge||(r.lunge={phase:"idle",next:guidedFirst(b)?GUIDED_LEAD:LUNGE.first,told:false});
   /* starbell-7 (scorer B 08423fd4 #1): the guided lunge is named the moment the lessons end and held through the lead-in, glow and dash, so a still or mashing player sees it. */
   /* starbell-8 item 2 (director 16:07Z): the lunge banner shows only from the wind-up (glow) to the resolve, not through the idle lead-in */
   if(L.phase==="idle"){if(r.cast)return false;L.next-=dt;if(L.next>0)return false;
-   L.phase="glow";L.t=LUNGE.glow;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();e.pose="windup";
+   L.phase="glow";L.e=e;L.t=LUNGE.glow;L.tx=me.x;L.ty=me.y;L.ox=e.x;L.oy=e.y;L.ring=0;L.safe=new Set();e.pose="windup";
    if(!L.told){L.told=true;if(!b._vipWild)/* review s9 r2 #12: the banner alone, one prompt at a time */notice(b,"它发光了——马上扑向你站的地方！点「闪避」或走开。","It glows, then lunges where you stand! Dodge or step away.");}
    b.vfx.text(e.x,e.y-58,tr(["✦ 发光了！","✦ Glowing!"]),"#ffd36b",18);if(guidedFirst(b)||b._vipWild)lungeCall(b,true);return true;}
   if(L.phase==="glow"){L.t-=dt;L.ring-=dt;if(guidedFirst(b))lungePos(b,me);/* director 17686126 #2: a short slow-motion while the zone still tracks, so the glow reads as a decision */if(guidedFirst(b)&&L.t>LUNGE.glow*.5)b.slowmo=Math.max(b.slowmo||0,.05);/* director CHANGES 2 / supervisor r5-3: the zone follows the player until halfway through the glow, then locks, so standing still gets hit */if(guidedFirst(b)&&L.t>LUNGE.glow*.5){L.tx=me.x;L.ty=me.y;}if(L.ring<=0){L.ring=.22;if(guidedFirst(b))b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:0,life:.24,color:"#ffd36b",width:4});b.vfx.ring(e.x,e.y,{r0:30,vr:90,life:.4,color:"#ffd36b",width:4});b.vfx.ring(L.tx,L.ty,{r0:LUNGE.radius,vr:-30,life:.3,color:"#ff7a5a",width:3});}
@@ -454,7 +454,7 @@ function install(){
   return false;
  }
  function tick(b,dt){
-  const r=b.regionalCombat;/* review s9 r2 #9: a lunge caught mid-glow by a capture or the last enemy falling is called off */if(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash")&&(b.captureSeq||!b.liveEnemies?.().length)){r.lunge.phase="idle";r.lunge.next=LUNGE.period;for(const e of b.enemies||[])if(e?.pose==="windup")e.pose=null;}if(document.getElementById("sb-lunge-call")&&(b.done||!(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash"))))lungeCall(b,false);if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
+  const r=b.regionalCombat;/* review s9 r2 #9: a lunge caught mid-glow by a capture or the last enemy falling is called off */if(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash")&&(b.captureSeq||!b.liveEnemies?.().length||(r.lunge.e&&!r.lunge.e.alive))){/* review s9 r4 #3: the lunger itself fell */r.lunge.phase="idle";r.lunge.next=LUNGE.period;for(const e of b.enemies||[])if(e?.pose==="windup")e.pose=null;}if(document.getElementById("sb-lunge-call")&&(b.done||!(r?.lunge&&(r.lunge.phase==="glow"||r.lunge.phase==="dash"))))lungeCall(b,false);if(r)echoClock(r);if(r)paintEcho(b);if(!r||b.done||b.captureSeq||b.coachHoldsEnemies?.()||b.game.battleHelpOpen||b.duoRun||b.duoCinematic||b.ultCinematic)return;
   // starbell-5: the bell-house rematch uses its glow-then-lunge pattern all fight; the guided first fight gets one real,
   // unprompted lunge after its four lessons (scorer B afa36e3f: "a tutorial wearing a boss costume"), then it can be finished.
   /* review s9 r1 #1: the loop fights (wild 2 and 3) get the glow-then-lunge too, so the +25 dodge / -15 hit Ultimate rule (starbell-9 line 1) and RISK's "when it glows it lunges" are real. */

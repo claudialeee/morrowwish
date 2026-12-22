@@ -77,4 +77,8 @@ await check('review s9 r2: fight-1-only refusal, no dash overshoot, own-cat lung
  assert.match(bj,/if \(f\.dashT > 0 && !mx && !my && !f\._dashIn\)/);assert.match(bj,/this\._guidedGuardian && this\._firstSafe && this\.atGuidedFloor\(\)/);
  assert.match(rc,/const meHit=!L\.safe\.has\(me\)&&Math\.hypot\(me\.x-L\.tx,me\.y-L\.ty\)<=LUNGE\.radius;if\(b\._vipWild\)hit=meHit;/);assert.match(rc,/\(f\.dashT>0&&!f\._dashIn\)\)L\.safe\.add\(f\)/);});
 await check('review s9 r3: the cue runs in every fight; the attack lesson hit is never floor-refused',()=>{assert.match(bj,/atGuidedFloor\(\)\{if\(this\.coach\?\.steps\[this\.coach\.i\]\?\.key==='attack'\)return false;/);});
+await check('review s9 r4: floor named before range, attack-lesson hit drops one floor, lunge pinned to its lunger',()=>{
+ assert.match(bj,/this\.atGuidedFloor\(\)\) \{ if \(!auto\) this\.floorCue\(f\); return; \}\n    if \(f === this\.me\(\)\) \{ const far = this\.rangeCue/);
+ assert.match(bj,/this\.coach\.steps\[this\.coach\.i\]\?\.key==='attack'&&!\(this\._coachAttacked>=1\)\?1:0/);
+ assert.match(rc,/L\.phase="glow";L\.e=e;/);assert.match(rc,/\(r\.lunge\.e&&!r\.lunge\.e\.alive\)/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell8: '+n+' passed');
