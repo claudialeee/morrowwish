@@ -417,6 +417,7 @@ function install(){
  const sideQuiet=v=>current().world().location==="harbor"&&!!State.S?.vipRpg?.firstWin&&(hasPendingDialogue(v)||granStep(v));
  const AUTO_TALK=Object.freeze({"harbor:H-01":"npc:harbor-arrival","harbor:H-02":"npc:keeper-talk"});
  let autoTalkTimer=0;
+ let fightFirstPending=false;
  /* director 17686126 crit 2 #1: after a skip the bar said 「听完驱散铃房的黑雾的对话」 while a choice about Skye's map was waiting, so the choice
     looked like a side popup. The bar now names who is waiting and whether it is a choice, with no scene title and no double colon. */
  function pendingTalkLabel(v){const ls=v.current.lines||[],sp=[ls[v.cursor],ls[v.cursor-1],...ls].find(l=>l&&l.speaker&&l.speaker!=="player")?.speaker,nm=sp&&campaign.cast?.[sp]?.name;
@@ -434,7 +435,10 @@ function install(){
  function autoTalk(){
   if(autoTalkTimer||mode!=="region"||!explorer||explorer.puzzle||ceremony||pending||game?.scene!=="map"||game.battle||dialoguePaused())return;
   /* starbell-8 line 0: fight first. Before the first win the Windchime arrival skips straight to the beast (chainEncounter starts it). */
-  if(current().world().location==="harbor"&&!State.S?.vipRpg?.firstWin&&["harbor:H-01","harbor:H-02","harbor:H-03"].includes(current().view().current?.id)){if(window.CatBondResonance?.fightFirst?.())queueMicrotask(()=>{if(!chainEncounter())render();});return;}
+  /* review r1 M3: never under an open panel, card or the Book; and the fight start is retried on later renders until it begins. */
+  if(current().world().location==="harbor"&&!State.S?.vipRpg?.firstWin){const id=current().view().current?.id,busy=!!(document.querySelector("#panel.open,#sb-rpg-card")||window.ResonanceBook?.isOpen?.());
+   if(["harbor:H-01","harbor:H-02","harbor:H-03"].includes(id)){if(busy)return;if(window.CatBondResonance?.fightFirst?.()){fightFirstPending=true;queueMicrotask(()=>{if(chainEncounter())fightFirstPending=false;else render();});}return;}
+   if(fightFirstPending&&id==="harbor:H-04"&&!busy){if(!game.battle)chained="";if(chainEncounter())fightFirstPending=false;}}
   const v=current().view(),id=v.current?.id,op=AUTO_TALK[id];if(!op||!v.objective?.includes(op))return;
   const R=State.S.vipRpg||(State.S.vipRpg={v:1});const done=R.autoTalk||(R.autoTalk=[]);if(done.includes(id))return;
   const n=storyNpcs().find(n=>isMainNpc(n,v));if(!n)return;
