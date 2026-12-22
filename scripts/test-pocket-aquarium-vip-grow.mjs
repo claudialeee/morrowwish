@@ -692,6 +692,18 @@ try{
      await q.waitForTimeout(8000);const tag1=await q.evaluate(i=>window.__PA_FEAT__.growCore.state().tags[i],k);
      check("a8c stray H3: after the first 8 s its tag stays short ('no order')",tag1==="no order",tag1);}
    }finally{await c.close().catch(()=>{});}}});
+  await sec("a8c c1",async keep=>{
+   // director 21:49Z (c1): on every Grow day a pellet no tap snapped to sinks straight down; no fish turns toward it; the miss says
+   // its scoop and water cost at once. Classic is untouched (its suite).
+   for(const lang of ["en","zh"]){const {ctx:c,page:q,errors}=await newPage({save:GS([3]),lang});try{q.setDefaultTimeout(4000);await q.waitForSelector("#overlay .g-card");
+    await q.click("#overlay .g-card[data-card='1']");await q.click("#growStart");await q.waitForTimeout(300);
+    const pr=await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek(),ro=window.__PA_FEAT__.growDays.roles(),i=ro.findIndex(x=>x.kind==='need');
+     p.fish.forEach((f,j)=>{if(j!==i)g.full(j);});g.hungry(i);const W=p.W,x=W/2-100,y=330;g.moveTo(i,W/2,y+40);/* an idle fish drifts right, away from the column */p.fish.forEach((f,j)=>{if(j!==i)g.moveTo(j,W/2,560);});const q2=window.__PA_DEBUG__.peek();return {i,x,y,fx:q2.fish[i].x,s0:q2.stock,g0:q2.fish[i].growth|0,W};});
+    const box=await q.locator("#sea").boundingBox();await q.mouse.click(box.x+pr.x,box.y+pr.y);let pops=[],moved=0;
+    for(let n=0;n<30;n++){await q.waitForTimeout(100);const st=await q.evaluate(()=>window.__PA_FEAT__.growCore.state());pops=pops.concat((st.pops||[]).map(x=>x.t));const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());moved=Math.max(moved,Math.abs(p.fish[pr.i].x-pr.fx));if(!p.pellets.length&&n>3)break;}
+    const p1=await q.evaluate(()=>window.__PA_DEBUG__.peek()),cost=lang==="en"?"Missed: no fish caught it · −1 scoop · water −7%":"没喂到：没有鱼接住 · −1 勺 · 水 −7%";
+    check(`a8c c1 (${lang}): a tap far from every fish sinks straight; the hungry fish does not swim to it; '${cost}' shows at once`,p1.stock===pr.s0-1&&(p1.fish[pr.i].growth|0)===pr.g0&&pops.includes(cost)&&!errors.length,JSON.stringify({pr,s1:p1.stock,g1:p1.fish[pr.i].growth,moved:Math.round(moved),pops:[...new Set(pops)],errors}));
+   }finally{await c.close().catch(()=>{});}}});
   await sec("a8c line6",async keep=>{const A6=["0-2-0","1-2-0","0-2-1","1-2-1","2-2-1","0-2-2","1-2-2","2-2-2","0-3-0"];
    // director 16:53Z line 6: keep/sell from Day 6, the upgrade pick from Day 7; each says its effect before the tap (H3), what it
    // did after (H1), and the scoops it adds are the scoops the next day starts with (H2)

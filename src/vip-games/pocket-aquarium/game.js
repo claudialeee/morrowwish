@@ -249,7 +249,7 @@ function drop(x,y){
  if(vetoed('drop',x,y))return;
  let snap=null;if(growSnap){const s=growSnap(x,y);if(s){x=s.x;y=s.y;snap=s;}}
  if(run.stock<=0){run.dryAt=run.t;addPop(x,y,L().emptyPop,true);sfx('aq_empty');return;}
- run.stock--;if(run.stock<=0)run.dryAt=run.t;run.pellets.push({x,y:Math.max(y,12),vx:0,vy:20,type:choice,r:5,...(snap&&snap.stray?{toStray:snap.stray}:{})});
+ run.stock--;if(run.stock<=0)run.dryAt=run.t;run.pellets.push({x,y:Math.max(y,12),vx:0,vy:20,type:choice,r:5,...(snap&&snap.stray?{toStray:snap.stray}:{}),...(snap&&snap.fish?{to:snap.fish}:{})});
  if(run.mode!=='grow'&&!dropTold){dropTold=true;addPop(x,Math.max(top()+10,y-18),L().fallsHere);}// first-play audit: where food falls is said once
  sfx('aq_drop',choice);metric('feed_drop',{food:choice});
 }
@@ -271,7 +271,7 @@ function feed(f,p){
 function waste(p){
  // Feast food is a gift: what no fish catches dissolves on the sand without clouding the water or breaking the combo.
  if(p.feast)return;
- const r=run;r.wasted++;r.sludge.push(0);const had=(r.combo|0)>1;breakCombo();addPop(p.x,sandY()-18,r.wasted===1?tr(L().missFirst,{c:had?L().missCombo:''}):L().miss,true);// first-play audit: the first miss says its cause and costsfx('aq_sludge');if(gMud)gMud(r);
+ const r=run;r.wasted++;r.sludge.push(0);const had=(r.combo|0)>1;breakCombo();if(r.mode==='grow'&&r.noRefill)addPop(p.x,sandY()-18,tr(L().gMissPop,{w:String(r.sludgeW||7)}),true,true);else addPop(p.x,sandY()-18,r.wasted===1?tr(L().missFirst,{c:had?L().missCombo:''}):L().miss,true);/* first-play audit: the first miss says its cause and cost; 8c (c1): every Grow miss says it with its scoop and water cost */sfx('aq_sludge');if(gMud)gMud(r);
  for(let i=0;i<7;i++)r.sparks.push({x:p.x,y:p.y,vx:rand(-38,38),vy:rand(-25,15),life:rand(.3,.65),r:rand(2,5),color:'#a5c3b3'});
  fireHooks('waste',p);
 }
@@ -291,6 +291,7 @@ function update(dt){
  }
  if(r.rules.waves&&r.t>=r.nextWave){r.nextWave+=12;let n=0;for(const f of r.fish)if(n<3&&f.hunger<0&&f.sulk<=0&&f.content>1.5&&!f.sleepy){f.content=rr(.2,1.4);n++;}if(n)addPop(W/2,top(),L().wave);}
  const current=r.rules.current;
+ if(r.mode==='grow'&&r.noRefill)for(const p of r.pellets)if(p.to&&(!r.fish.includes(p.to)||!wants(p.to,p.type)))p.to=null;/* (c1) a pellet whose fish no longer wants it just sinks */
  for(const f of r.fish){
   f.blink+=dt*7;f.eatFlash=Math.max(0,f.eatFlash-dt);
   if(f.sulk>0){f.sulk-=dt;if(f.sulk<=0){f.content=r.mode==='grow'?.3:rr(2,4);f.hunger=-1;}}
@@ -300,8 +301,8 @@ function update(dt){
    if(!f.warned&&f.hunger>=f.sp.peck){f.warned=true;addPop(f.x,f.y-f.size-12,tr(L().hungryFood,{f:L().foods[f.type]}),true);sfx('aq_warn');}
    if(f.hunger>=f.sp.peck+f.sp.starve*r.patience&&!vetoed('sulk',f)){f.sulk=8;f.hunger=-1;r.hearts=Math.max(0,r.hearts-(r.sulkHeart??1));for(let k=0;k<(r.sulkMud|0);k++)r.sludge.push(Math.max(0,r.settle-(r.sulkMudFor??r.settle)));r.sulks++;if(r.stock<=0||r.t-(r.dryAt??-99)<4)r.drySulks=(r.drySulks||0)+1;breakCombo();addPop(f.x,f.y-20,r.mode==='grow'&&r.ext.growDays&&!r.cfg.tut?L().gSulkCause:L().sulk,true);sfx('aq_sulk');}
   }
-  let target=null,near=Infinity;
-  for(const p of r.pellets){if(!wants(f,p.type))continue;const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<sense(f)*(p.feast?2:1)&&d<near){near=d;target=p;}}
+  let target=null,near=Infinity;const gr=r.mode==='grow'&&r.noRefill;
+  for(const p of r.pellets){if(!wants(f,p.type))continue;if(gr&&!p.feast&&p.to!==f)continue;/* 8c (c1, director 21:49Z): no fish turns toward a pellet no tap gave it */const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<sense(f)*(p.feast?2:1)&&d<near){near=d;target=p;}}
   const sp=f.sp.speed*(r.water<30?.8:1)*(f.sulk>0?.6:1)*Math.max(.8,scale);
   if(target){const dx=target.x-f.x,dy=target.y-f.y,d=Math.hypot(dx,dy)||1;f.vx+=(dx/d*sp*2.6-f.vx)*Math.min(1,dt*3);f.vy+=(dy/d*sp*2.6-f.vy)*Math.min(1,dt*3);}
   else if(f.sulk>0){const edge=f.x<W/2?40:W-40;f.vx+=((edge-f.x)*.6-f.vx)*Math.min(1,dt*1.5);f.vy+=((bottom()-f.y)*.4-f.vy)*Math.min(1,dt);}
@@ -310,6 +311,7 @@ function update(dt){
   if(f.x<42){f.x=42;f.vx=Math.abs(f.vx);}if(f.x>W-42){f.x=W-42;f.vx=-Math.abs(f.vx);}
   if(f.y<top()){f.y=top();f.vy=Math.abs(f.vy);}if(f.y>bottom()){f.y=bottom();f.vy=-Math.abs(f.vy);}
   if(target&&Math.hypot(f.x-target.x,f.y-target.y)<f.size*.85+7){r.pellets.splice(r.pellets.indexOf(target),1);feed(f,target);}
+  else if(gr&&!target){const p=r.pellets.find(p=>!p.feast&&!p.to&&!p.toStray&&wants(f,p.type)&&Math.hypot(f.x-p.x,f.y-p.y)<f.size*.85+7);if(p){r.pellets.splice(r.pellets.indexOf(p),1);feed(f,p);}}
  }
  for(let i=r.pellets.length-1;i>=0;i--){const p=r.pellets[i];
   p.vy+=(52*r.sink*Math.max(.85,scale)-p.vy)*Math.min(1,dt*2.4);p.vx+=((current?current*Math.sin(r.t*.35+p.y*.004):0)-p.vx)*Math.min(1,dt*1.6);
@@ -750,7 +752,7 @@ const gBoardUi=(n,grey)=>{const b=G_BOARD[n];if(!b)return null;const l=L(),pick=
    h('span',{class:'g-card-prize'},tr(l.gBoardPrize,{s:c.reward})))));};
 // the bet line rides in the pinned Play bar, so it is in view whenever Play is (probe8: under the bar it was hidden)
 const gBetUi=n=>{const bet=gBoardBet(n);return bet?h('p',{class:'small g-board-bet'+(bet.short?' short':'')},bet.text):null;};
-Object.assign(T.en,{fallsHere:'Food falls from where you tap',missFirst:'Missed: no fish caught it{c} · water −7% for a while',missCombo:' · combo broken'});Object.assign(T.zh,{fallsHere:'鱼食从你点的地方落下',missFirst:'没喂到：没有鱼接住{c} · 水 −7%（一会儿就清）',missCombo:' · 连击断了'});
+Object.assign(T.en,{gMissPop:'Missed: no fish caught it · −1 scoop · water −{w}%',fallsHere:'Food falls from where you tap',missFirst:'Missed: no fish caught it{c} · water −7% for a while',missCombo:' · combo broken'});Object.assign(T.zh,{gMissPop:'没喂到：没有鱼接住 · −1 勺 · 水 −{w}%',fallsHere:'鱼食从你点的地方落下',missFirst:'没喂到：没有鱼接住{c} · 水 −7%（一会儿就清）',missCombo:' · 连击断了'});
 Object.assign(T.en,{gTitle:'Grow & Show',gKicker:'Raise fish for 12 visitors',gLead:'Every feed grows a fish: fry, young, adult, rare. Food is short: grow the fish marked →, keep the rest from sulking, then Show.',gHint:'Feed the fish closest to Adult first.',gHintLevel:'Tap a bubble to feed its fish.',
  gNext:'Next: Day {d} · {p}',gWants:'{v} would like {o}.',gFoodDay:'Food today: {n} scoops, no refills.',gFoodLow:'Food is nearly gone: feed the fish marked → first.',gPlay:'Play Day {d}',gStarsTotal:'{n} / 36 stars',gAlbumBtn:'Album',gClassic:'Classic journey',gGrowBtn:'Grow & Show',
  gLockPrev:'Clear Day {d} first.',gLockAlbum:'Needs {n} album entries ({h}/{n}).',gLocked:'Locked',
@@ -978,7 +980,7 @@ growSnap=(x,y)=>{const r=run;if(!r||!r.noRefill||!r.cfg.order?.fish?.length||!r.
   if(db<=28&&db<bd){bd=db;best=f;bub=true;}else if(df<=f.size+30&&df<bd&&!(gTutStep(r)===3)){bd=df;best=f;bub=false;}}
  for(const f of r.fish){if(!f.stray)continue;const df=Math.hypot(x-f.x,y-f.y);if(df<=f.size+30&&df<bd)return {x:f.x,y:Math.max(12,f.y-f.size*.5),stray:f};}/* 21:20Z change 1: nearer wins, a tie goes to the order fish */
  if(!best)return null;if(best.type!==choice&&!(gTutStep(r)===3)){choose(best.type);if(!r.ext.autoTold){r.ext.autoTold=true;addPop(best.x,Math.max(top()+10,best.y-best.size-46),L().gAutoPop);}}
- return {x:cap(best.x+cap((best.vx||0)*.3,-24,24),12,W-12),y:Math.max(12,best.y-10)};};
+ return {x:cap(best.x+cap((best.vx||0)*.3,-24,24),12,W-12),y:Math.max(12,best.y-10),fish:best};};
 // aquarium-8c (director 21:08Z, option a): Day 2 has one fish that ordered nothing (f.stray, the shared green fry art). It is never
 // hungry (no bubble, no sulk, no countdown), swims the normal paths, and eats any pellet that lands on it: a wasted scoop under
 // both cards, said at once. Only a pellet a tap snapped to it is eaten (director 21:20Z change 1): one passing by is not. Its tag says so the first 8 s of the day, then stays short.
