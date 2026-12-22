@@ -153,7 +153,7 @@ const stageOf=g=>g>=GROW_AT[3]?3:g>=GROW_AT[2]?2:g>=GROW_AT[1]?1:0;
 // Drawn size: the stage's size plus up to 60% of the step to the next one, so every bite visibly grows the fish.
 const growSize=f=>{const s=f.stage||0;if(s>=3)return GROW_SIZE[3];const a=GROW_AT[s],b=GROW_AT[s+1];return GROW_SIZE[s]+(GROW_SIZE[s+1]-GROW_SIZE[s])*.6*Math.min(1,Math.max(0,((f.growth||0)-a)/(b-a)));};
 // growRoles(run) returns, per fish (same order as run.fish), its part in the visitor's order: {kind:'need'|'ready'|'spare',target}.
-let gLevel=null,growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null,growQuiet=null,growPop=null,gMud=null,growSnap=null;// growFixture: debug-only test tank (?pa_grow=fixture)
+let gJ3Open=null,gLevel=null,growDay=null,growEnd=null,growHome=null,growRoles=null,growFixture=null,growQuiet=null,growPop=null,gMud=null,growSnap=null;// growFixture: debug-only test tank (?pa_grow=fixture)
 const homeFor=mode=>mode==='grow'&&growHome?growHome():menuScreen;
 
 // ---------- language ----------
@@ -1176,7 +1176,7 @@ growEnd=(r,reason)=>{
  let boardPaid=0;const boardMiss=[],boardLate=[];if(r.cfg.board)for(const c of r.cfg.board){const ok=s.got.slice(c.from,c.to).every((n,j)=>n>=r.cfg.order.fish[c.from+j].n);const secs=G_BOARD[r.index]?.cards[c.k]?.secs,at=e.cardAt?.[c.k];
   // a8 line 3: a card filled after its time pays half, so time (and the coax that buys it) is worth food
   if(ok&&bell){const late=(secs&&!(at<=secs))||!!e.rescued,pay=late?Math.round(c.reward/2):c.reward;boardPaid+=pay;if(late)boardLate.push({k:c.k,pay,secs,nb:!!e.rescued});}/* 8b bot: the neighbour's scoops also cost half the pay */else boardMiss.push(c);}r.shells+=boardPaid;
- const c3=c2&&!e.swaps&&!e.broke&&!e.rescued,st=(c1?1:0)+(c2?1:0)+(c3?1:0),bonusWon=c1&&!!r.cfg.bonus&&!!bonusOk;if(bonusWon)r.shells+=G_BONUS_SHELLS;// a clean clear is 3 stars; the bonus pays shells
+ const c3=c2&&!e.swaps&&!e.broke&&!e.rescued&&!(r.index<=2&&gWaste(r)>0),st=(c1?1:0)+(c2?1:0)+(c3?1:0),bonusWon=c1&&!!r.cfg.bonus&&!!bonusOk;if(bonusWon)r.shells+=G_BONUS_SHELLS;// a clean clear is 3 stars; the bonus pays shells
  const dl=gDaily(g),dailyWon=!!dl&&!dl.done&&dl.day===r.index&&st===3;if(dailyWon){r.shells+=G_DAILY_SHELLS;g.daily={date:dl.date};}
  const tipWon=!!e.tip&&c1&&gTipLeft(r)>0;if(tipWon)r.shells+=G_TIP_SHELLS;
  g.days[r.index]=Math.max(g.days[r.index],st);
@@ -1195,16 +1195,17 @@ growEnd=(r,reason)=>{
 // ---------- guided first Day 1 (tutorial) ----------
 // Steps: 1 feed (tap the bubble), 2 grow (two more bites to Adult), 3 pick (green food, then tap), 4 show. One short coach line per
 // step; only the control the step needs is live and outlined (.tut-hi); the clock is frozen and nothing can be lost.
-Object.assign(T.en,{tut:{1:'Tap the bubble: food picks itself',2:'Tap the next bubble',3:'Lesson: pick green, feed the green fish',4:'Order done! Tap Show',pick:'Green food first'}});
-Object.assign(T.zh,{tut:{1:'点气泡就行 · 鱼食会自己换',2:'再点下一个气泡',3:'教学：选绿色鱼食，喂绿鱼',4:'订单完成！点展示',pick:'先选绿色鱼食'}});
+Object.assign(T.en,{tut:{1:'Tap the bubble: food picks itself',2:'Tap the next bubble',3:'Lesson: pick green, feed the green fish',4:'Order done! Tap Show',5:'One more order: 1 adult green',pick:'Green food first'}});
+Object.assign(T.zh,{tut:{1:'点气泡就行 · 鱼食会自己换',2:'再点下一个气泡',3:'教学：选绿色鱼食，喂绿鱼',4:'订单完成！点展示',5:'又来一单：1 条成年绿鱼',pick:'先选绿色鱼食'}});
 const gTutStep=r=>r&&r.mode==='grow'&&r.cfg.tut&&r.ext.tut?r.ext.tut.step:0;
 hook('newRun',r=>{if(r.mode!=='grow'||!r.cfg.tut)return;r.coachStep=0;r.ext.tut={step:1,o:0,g:1,g0:r.fish[0].growth|0,gg:r.fish[1].growth|0,wait:0,pickAt:-9};});
 hook('update',(dt,r)=>{const t=r.mode==='grow'&&r.cfg.tut&&r.ext.tut;if(!t||r.ended)return;
  if(!r.ext.growDays?.shown)r.time=r.cfg.time;r.water=100;r.sulks=0;const o=r.fish[t.o],g=r.fish[t.g];if(!o||!g)return;
  if(t.step<=2&&(o.growth|0)>t.g0&&t.step===1){t.step=2;hud();}
- if(t.step<=2&&o.stage>=2){t.step=4;t.wait=r.t+.8;hud();}
+ if(t.step<=2&&o.stage>=2){if(!r.ext.growDays?.j3&&gJ3Open)gJ3Open(r);t.step=r.ext.growDays?.j3?5:4;t.wait=r.t+.8;hud();}/* rule J3 (director 22:09Z): the second order waits until the lesson's taught steps are done */
+ if(t.step===5&&g.stage>=2){t.step=4;t.wait=r.t+.8;hud();}
  if(t.step===3&&(g.growth|0)>t.gg){t.step=4;hud();}
- const target=t.step<=2?o:t.step===3?g:null;
+ const target=t.step<=2?o:t.step===3||t.step===5?g:null;
  for(const f of r.fish){f.sulk=0;if(f!==target){f.hunger=-1;f.content=Math.max(f.content,5);continue;}
   // the target shows its bubble again shortly after each bite, and never gets urgent or sulks
   if(f.hunger<0){if(t.wait==null)t.wait=r.t+.6;else if(r.t>=t.wait){f.content=0;f.hunger=0;f.warned=false;t.wait=null;}}else{f.hunger=Math.min(f.hunger,.5);t.wait=null;}}});
@@ -1270,7 +1271,7 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
  const title=r.reason==='water'?l.failWater:r.reason==='hearts'?l.failHearts:r.c1?l.gFilled:l.gNotFilled;
  // one row per star (director 13:4xZ: 2 done rows on a 1-star card read wrong): ★ the order, ★ water 70%, ★ a clean clear
  const ord=cfg.order.fish.map(o=>gLineText(o));if(cfg.order.water)ord.push(tr(l.gWater,{w:cfg.order.water}));
- const lines=[['★ '+ord.join(' · '),!!r.c1,1],['★ '+l.gStar2,!!r.c2,1],['★ '+l.gStar3,!!r.c3,1]];let cleanAt=!r.c3&&(r.swapped||r.broke||r.rescued)?2:-1;if(cfg.bonus)lines.push([l.gBonus[cfg.bonus],r.bonusOk]);
+ const lines=[['★ '+ord.join(' · '),!!r.c1,1],['★ '+l.gStar2,!!r.c2,1],['★ '+l.gStar3+(r.index<=2?' · '+l.gStar3W:''),!!r.c3,1]];let cleanAt=!r.c3&&(r.swapped||r.broke||r.rescued)?2:-1;if(cfg.bonus)lines.push([l.gBonus[cfg.bonus],r.bonusOk]);
  const acts=[];if(canNext)acts.push(h('button',{class:'play',type:'button',id:'growNext',on:()=>G_BOARD[r.index+1]?show(growMapScreen):startGrow(r.index+1)},l.btnNext));
  const tutR=!!cfg.tut&&canNext;// the guided Day 1 card: stars, Mina's line, the album entry and one button
  if(!tutR)acts.push(h('button',{class:canNext?'ghost':'play',type:'button',id:'growRetry',on:()=>startGrow(r.index)},l.btnRetry),h('button',{class:'ghost',type:'button',id:'growToMap',on:()=>show(growMapScreen)},l.btnMap));
@@ -1292,6 +1293,7 @@ const growResultScreen={guard:true,grow:true,noGuard:()=>!!result?.shown,render(
   r.boardPaid?h('p',{class:'small g-board-won'},tr(l.gBoardWon,{s:r.boardPaid})):null,
   ...(r.boardLate||[]).map(m=>h('p',{class:'small g-board-miss'},tr(m.nb?l.gBoardNb:l.gBoardLate,{c:m.o,t:m.secs,s:m.pay}))),
   ...(r.boardMiss||[]).map(m=>h('p',{class:'small g-board-miss'},tr(l.gBoardMiss,{o:m.o,s:m.reward}))),
+  r.index===0&&canNext?h('p',{class:'small g-tomorrow'},l.gTomorrow):null,
   r.index===0&&canNext?gBoardUi(1,true):null,
   r.fresh.length?h('p',{class:'small g-new'},tr(l.gNew,{e:r.fresh.map(gEntryName).join(l.gComma)})):null,
   r.stars>0&&lock?h('p',{class:'small'},tr(l.gNextLock,{d:r.index+2,r:lock})):null,
@@ -1325,6 +1327,7 @@ h('h2',{},l.gTitle),fresh||bd?null:h('p',{class:'g-lead'},l.gLead),
   // the panel at 390 and no card sits under the pinned Play bar; the lead, story and daily tide follow Play
   h('p',{class:'small g-next'+(fresh?' g-first':'')},bd?tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · '+v[0]:(fresh?'':tr(l.gNext,{d:n+1,p:l.places[cfg.place]})+' · ')+tr(l.gWants,{v:v[0]+(lang==='en'?', '+v[1]+',':'（'+v[1]+'）'),o:gOrderText(cfg)})),
   fresh||bd?null:h('p',{class:'small g-story'},l.gStory[n]),
+  n<=2?h('p',{class:'small g-star3'},l.gStar3Rule):null,
   cfg.twist?h('p',{class:'small g-twist'},gTwistText(cfg)):null,
   bd?null:daily,
   fresh?null:gBoardUi(n),
@@ -1431,6 +1434,21 @@ hook('draw',c=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTea
 let lastTeach=null;
 hook('drop',(x,y)=>{const r=run,e=r&&r.mode==='grow'&&r.ext.growDays,T=e&&e.coachTeach;if(!T||T.go||e.coaxTaught)return;
  if(r.fish.some(f=>f.sulk<=0&&Math.min(Math.hypot(x-f.x,y-f.y)-f.size,gBubD(f,x,y))<31))return;T.go=true;hud();return false;});
+// Rule J (director 22:03Z/22:09Z, addendum aquarium-8d). J2: on Days 1-3 the third star needs no wasted scoop (no sunk pellet, no
+// overfeed), said before the day and on the HUD, and flipped at the first waste. J3: on Day 1 a second order opens by 60 s (the
+// lesson: once its taught steps are done; a replay: at 20 s of play, or at once when the first is filled). J4: the first result
+// card says what tomorrow adds (Day 2 has a clock: its cards' full-pay timers).
+const G_J3_AT=20,G_J3_FOOD=3,gWaste=r=>(r.wasted|0)+(r.ext.grow?.overfed|0);
+Object.assign(T.en,{gStar3W:'waste no scoop',gStar3Rule:'★3: waste no scoop',gStar3Lost:'★3 gone: {n} scoop wasted',gMoreOrder:'One more order: 1 adult green',gTomorrow:'Tomorrow: pick 1 of 2 orders, with a clock'});
+Object.assign(T.zh,{gStar3W:'一勺都不浪费',gStar3Rule:'★3：一勺都不浪费',gStar3Lost:'★3 没了：浪费了 {n} 勺',gMoreOrder:'又来一单：1 条成年绿鱼',gTomorrow:'明天：两张单子选一张，还有时钟'});
+gJ3Open=r=>{const e=r.ext.growDays;if(!e||e.j3)return;const line={n:1,type:1,stage:2};r.cfg.order.fish.push(line);r.cfg.goal+=1;r.stock+=G_J3_FOOD;r.stockMax+=G_J3_FOOD;e.filledLeft=-1;
+ e.j3=true;e.j3At=r.t;const l=L();if(!r.cfg.tut){e.twistMsg=l.gMoreOrder;e.twistUntil=r.t+5;r.intro=Math.max(r.intro||0,5);}addPop(W/2,top()-30,l.gMoreOrder,false,true);sfx('aq_join');hud();};
+hook('update',(dt,r)=>{const e=r.mode==='grow'&&!r.ended&&r.ext.growDays;if(!e)return;
+ if(r.index===0&&!r.cfg.tut&&!e.j3&&!e.shown&&r.cfg.order?.fish?.length&&(r.t>=G_J3_AT||e.filledLeft>=0))gJ3Open(r);
+ if(r.index<=2&&gWaste(r)!==(e.wasteSeen|0)){e.wasteSeen=gWaste(r);hud();}});
+hook('hud',r=>{let el=$('gStar3Hud');if(!el){el=h('small',{id:'gStar3Hud',class:'g-star3-hud'});document.querySelector('.hud .chip.goal')?.appendChild(el);}
+ const on=!!r&&r.mode==='grow'&&!!r.ext.growDays&&r.index<=2&&!r.ended&&(state==='playing'||state==='paused');el.hidden=!on;if(!on)return;
+ const n=gWaste(r),l=L(),t=n?tr(l.gStar3Lost,{n}):l.gStar3Rule;if(el.textContent!==t)el.textContent=t;el.classList.toggle('lost',n>0);});
 // the first tap on a fish with no bubble: its countdown (and, from Day 3, the coax offer); a second tap on it coaxes
 const gCoax=(r,x,y)=>{const e=r.ext.growDays,l=L();let best=null,bd=31;
  for(const f of r.fish){if(f.sulk>0||f.hunger>=0)continue;const d=Math.min(Math.hypot(x-f.x,y-f.y)-f.size,gBubD(f,x,y));if(d<bd){bd=d;best=f;}}

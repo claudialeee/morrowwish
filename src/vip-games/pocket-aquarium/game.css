@@ -263,3 +263,7 @@ body.grow-ui:not(.tut-food) .foods.tray{visibility:hidden}
 .g-upb{display:block;width:100%;margin:6px 0}
 .g-keep-done,.g-up-done{margin:6px 0;font-weight:700}
 .g-extra-food{font-weight:700}
+/* aquarium-8d rule J2: the third star's skill term on the HUD (goal chip), flipped at the first waste */
+.g-star3-hud{display:block;font-size:11px;line-height:1.2;font-weight:800;color:#ffe08a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-star3-hud.lost{color:#ffb3a0}
+.g-star3,.g-tomorrow{font-weight:700}

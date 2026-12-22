@@ -698,6 +698,25 @@ try{
      await q.waitForTimeout(8000);const tag1=await q.evaluate(i=>window.__PA_FEAT__.growCore.state().tags[i],k);
      check("a8c stray H3: after the first 8 s its tag stays short ('no order')",tag1==="no order",tag1);}
    }finally{await c.close().catch(()=>{});}}});
+  if(process.env.A8D==="1")await sec("a8d J",async keep=>{
+   // rule J (director 22:03Z, addendum aquarium-8d approved 22:09Z)
+   const feedTo=async(q,i,stage)=>{for(let k=0;k<12;k++){const p=await q.evaluate(()=>window.__PA_DEBUG__.peek());if((p.fish[i].stage|0)>=stage)break;await q.evaluate(i=>{const g=window.__PA_FEAT__.growCore;g.hungry(i);g.feedFish(i);},i);await q.waitForTimeout(150);}};
+   // J2 + J3 on a Day 1 replay: the line before the day and on the HUD; the flip at the first waste; the second order by 60 s
+   {const {ctx:c,page:q,errors}=await newPage({save:GS([1])});try{q.setDefaultTimeout(4000);const pre=await q.textContent("#overlay .g-star3").catch(()=>"");
+    await q.click("#overlay .gday[data-i='0']");await q.waitForTimeout(400);const h0=await q.textContent("#gStar3Hud").catch(()=>""),vis0=await q.locator("#gStar3Hud").isVisible();
+    const box=await q.locator("#sea").boundingBox();await q.evaluate(()=>{const g=window.__PA_FEAT__.growCore,p=window.__PA_DEBUG__.peek();p.fish.forEach((f,j)=>g.full(j));});await q.mouse.click(box.x+20,box.y+90);
+    let h1="";for(let k=0;k<40;k++){await q.waitForTimeout(150);h1=await q.textContent("#gStar3Hud");if(/gone/.test(h1))break;}
+    check("a8d J2: Days 1-3 say '★3: waste no scoop' before the day and on the HUD, and the HUD flips to '★3 gone: 1 scoop wasted' at the first miss",pre==="★3: waste no scoop"&&h0==="★3: waste no scoop"&&vis0&&h1==="★3 gone: 1 scoop wasted"&&!errors.length,JSON.stringify({pre,h0,vis0,h1,errors}));
+    const ro=await GD(q,"roles"),oi=ro.map((x,i)=>x.kind==='need'?i:-1).filter(i=>i>=0);for(const i of oi)await feedTo(q,i,2);await q.waitForTimeout(400);
+    const p=await q.evaluate(()=>window.__PA_DEBUG__.peek()),st=(await q.textContent("#stock"))||"";
+    check("a8d J3 (replay): a second order (1 adult green) opens by 60 s of play, at once when the first is filled, with +3 scoops, both chips shown",p.ext.growDays.j3===true&&p.ext.growDays.j3At<=60&&p.cfg?.order?.fish?.length!==1&&/green/i.test(st),JSON.stringify({j3:p.ext.growDays.j3,at:p.ext.growDays.j3At,st}));}finally{await c.close().catch(()=>{});}}
+   // J3 in the lesson (it waits for the taught steps) and J4 on the first result card
+   {const {ctx:c,page:q,errors}=await newPage({});try{q.setDefaultTimeout(4000);await q.click("#growStart");await q.waitForTimeout(300);
+    const t1=await q.evaluate(()=>window.__PA_DEBUG__.peek().ext.growDays.j3||false);await feedTo(q,0,2);await q.waitForTimeout(500);
+    const co=await q.textContent("#coach"),p=await q.evaluate(()=>window.__PA_DEBUG__.peek()),showV=await q.locator("#showBtn").isVisible();
+    check("a8d J3 (lesson): no second order while the lesson's steps run; once the orange is grown 'One more order: 1 adult green' opens (by 60 s) and Show waits for it",t1===false&&p.ext.growDays.j3===true&&p.ext.growDays.j3At<=60&&co==="One more order: 1 adult green"&&!showV,JSON.stringify({t1,j3:p.ext.growDays.j3,at:p.ext.growDays.j3At,co,showV}));
+    await feedTo(q,1,2);await q.waitForTimeout(1200);const sv=await q.locator("#showBtn").isVisible();if(sv)await q.click("#showBtn");await q.waitForTimeout(1800);const tm=await q.textContent("#overlay .g-tomorrow").catch(()=>"");
+    check("a8d J4: the first result card says what tomorrow adds ('Tomorrow: pick 1 of 2 orders, with a clock'; Day 2's cards have full-pay clocks)",sv&&tm==="Tomorrow: pick 1 of 2 orders, with a clock"&&!errors.length,JSON.stringify({sv,tm,errors}));}finally{await c.close().catch(()=>{});}}});
   await sec("a8c c1",async keep=>{
    // director 21:49Z (c1): on every Grow day a pellet no tap snapped to sinks straight down; no fish turns toward it; the miss says
    // its scoop and water cost at once. Classic is untouched (its suite).
