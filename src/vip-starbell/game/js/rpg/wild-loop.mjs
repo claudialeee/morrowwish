@@ -15,7 +15,10 @@ export const RISK=Object.freeze(["这一场会输的：它发光后会扑过来�
 export const LOSS=Object.freeze({
  tip:["试试这样：它发光的那一下先点「闪避」，躲开再连按攻击。","Try this: the moment it glows, tap Dodge first, then attack while it recovers."],
  kept:["经验、铃纹和碎片都留着，一样也没少。","Your XP, Bell Talents and shards are all kept."],
- retry:["温和重试（野猫弱一点）","Gentler retry (a weaker wild cat)"]
+ retry:["温和重试（野猫弱一点）","Gentler retry (a weaker wild cat)"],
+ // rule H1 (playbook rev 4 C6): the loss names what the player did and the rule, in one line
+ causeLunge:(n,p)=>["输的原因：被发光扑击扑中 "+n+" 次，共掉 "+p+"% 血。它发光时点「闪避」就不掉血。","Why you lost: the glowing lunge hit you "+n+" time"+(n>1?"s":"")+", "+p+"% HP in all. Tap Dodge when it glows and it does no damage."],
+ causeChip:e=>["输的原因：普通攻击把血打光了"+(e!=null?"（进场时 "+e+"% 血）":"")+"。在阿婆的长椅歇一下，能多带血进场。","Why you lost: plain hits wore your HP down"+(e!=null?" (you came in at "+e+"%)":"")+". Rest on Gran's bench to start with more HP."]
 });
 const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
 // Which loop fight this would be: 2 or 3, or 0 when the loop is not running.
@@ -66,14 +69,14 @@ function install(win){
   const done=()=>{d.remove();btn.classList.remove("sb-new-pulse");btn.removeEventListener("pointerdown",done);};btn.addEventListener("pointerdown",done);b._vipLessonDone=done;};
  const fin=BP.finish;
  BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);this._vipLessonDone?.();const s=S();
-  if(first&&s&&this._vipWild&&isWild(this)){if(w){const R=rpg(s);R.wild=Math.min(2,(R.wild|0)+1);if(this._vipSlot2)R.slot2=1;save();}else if(this._vipWild===3&&!this._voluntaryFlee)lossPending={at:win.performance.now()};}
+  if(first&&s&&this._vipWild&&isWild(this)){if(w){const R=rpg(s);R.wild=Math.min(2,(R.wild|0)+1);if(this._vipSlot2)R.slot2=1;save();}else if(this._vipWild===3&&!this._voluntaryFlee)lossPending={at:win.performance.now(),hits:this._vipLungeHits|0,pct:this._vipLungeHitPct|0,enter:this._vipEnterPct};}
   return r;};
  // The game's own loss panel gets what to try, what is kept, and a one-tap gentler retry of the same wild cat.
  let lossPending=null;const panel=doc.getElementById("panel");
  if(panel)new win.MutationObserver(()=>{if(!lossPending||!panel.classList.contains("open"))return;if(win.performance.now()-lossPending.at>6000){lossPending=null;return;}
-  const card=panel.querySelector(".card");if(!card||card.querySelector(".sb-loss-help"))return;lossPending=null;
+  const card=panel.querySelector(".card");if(!card||card.querySelector(".sb-loss-help"))return;const why=lossPending;lossPending=null;
   const box=doc.createElement("div");box.className="sb-loss-help";box.style.cssText="margin:10px 0;padding:10px;border-radius:12px;background:#fff3d6;border:1px solid #d9b46a;text-align:center";
-  const tip=doc.createElement("p");tip.textContent=tr(LOSS.tip);tip.style.margin="0 0 6px";const kept=doc.createElement("p");kept.className="sub";kept.textContent=tr(LOSS.kept);kept.style.margin="0 0 8px";
+  const cause=doc.createElement("p");cause.className="sb-loss-cause";cause.style.cssText="margin:0 0 6px;font-weight:700";cause.textContent=tr(why.hits>0?LOSS.causeLunge(why.hits,why.pct):LOSS.causeChip(Number.isFinite(why.enter)?why.enter:null));box.append(cause);const tip=doc.createElement("p");tip.textContent=tr(LOSS.tip);tip.style.margin="0 0 6px";const kept=doc.createElement("p");kept.className="sub";kept.textContent=tr(LOSS.kept);kept.style.margin="0 0 8px";
   const btn=doc.createElement("button");btn.type="button";btn.className="btn gold sb-gentle-retry";btn.textContent=tr(LOSS.retry);btn.style.minHeight="48px";
   btn.onclick=()=>{const g=win.__game,last=g?.__sbLastWild;win.UI?.closeAll?.();if(!g||!last)return;win.setTimeout(()=>{if(g.battle&&!g.battle.done)return;win.__sbGentleRetry=true;g._returnScene=last.ret;g._battleTheme=last.theme;g.startBattle(...last.args);},60);};
   box.append(tip,kept,btn);const h=card.querySelector("h2");(h||card.firstChild)?h.after(box):card.prepend(box);

@@ -55,7 +55,7 @@ await check('starbell-9 range cue: a basic fired from beyond reach shows the rea
  assert.match(bj,/rangeCue\(f,quiet\)\{[\s\S]*?if\(d<=reach\)return false;if\(quiet\)return true;[\s\S]*?vfx\?\.ring\?\.\(f\.x,f\.y,\{r0:reach[\s\S]*?'Too far: get closer':'太远：走近一点'/);});
 await check('starbell-9 line 1: loop fights have no passive Ultimate charge; a clean lunge dodge is +25 and a hit is -15',()=>{
  assert.match(bj,/if \(!this\._vipWild\) this\.gainUlt\(8 \* dt\);/);
- assert.match(rc,/if\(b\._vipWild\)\{if\(hit\)b\.ult=Math\.max\(0,\(b\.ult\|\|0\)-15\);else b\.gainUlt\?\.\(25\);/);});
+ assert.match(rc,/if\(b\._vipWild\)\{const u0=b\.ult\|\|0;if\(hit\)b\.ult=Math\.max\(0,u0-15\);else b\.gainUlt\?\.\(25\);/);});
 await check('starbell-9 item 5: an Ultimate tap before the meter is full says why and how to fill it',()=>{assert.match(bj,/必杀还没充满（'\+pct\+'\/100）：出招和闪避会充能/);assert.match(bj,/Ultimate not full yet \('\+pct\+'\/100\): attack and dodge to fill it/);});
 await check('director 18:03Z lines 1-3: far taps refused in fight 1, one-meaning exit sign, Continue pinned at 320',()=>{
  assert.match(bj,/if \(f === this\.me\(\)\) \{ const far = this\.rangeCue\(f, !!auto\); if \(far && this\._guidedGuardian && this\._firstSafe\) \{ if \(!auto && this\.coach\?\.steps\[this\.coach\.i\]\?\.key !== 'move'\) this\.dashIn\(f\); return; \} \}/);

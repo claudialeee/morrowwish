@@ -28,7 +28,9 @@ export const TXT=Object.freeze({
  rest:["歇一下 · 免费 +30% 血","Rest · +30% HP, free"],
  heal:["摇铃疗伤 · −1 铃音 · 回满血","Ring to heal · −1 Chime · full HP"],
  go:["直接去 · 赢了多 +1 铃音","Go now · win for +1 Chime"],
- noChime:["（铃音不够）","(not enough Chimes)"]
+ noChime:["（铃音不够）","(not enough Chimes)"],
+ // rule H3: each bench row names the HP it really starts wild fight 3 with, before the tap
+ enter:p=>[" · 进场 "+p+"% 血"," · start at "+p+"% HP"]
 });
 const rpg=S=>{if(!S.vipRpg||typeof S.vipRpg!=="object")S.vipRpg={v:1};return S.vipRpg;};
 // Which loop fight the next harbor wild fight would be (mirrors wild-loop.loopIndex).
@@ -86,7 +88,7 @@ function install(win){
  if(G&&start&&!G.__sbLoopCoreStart){G.__sbLoopCoreStart=true;G.startBattle=function(...a){const r=start.apply(this,a);const b=this.battle,g=this;
   win.queueMicrotask(()=>win.queueMicrotask(()=>{if(g.battle!==b||!b||b.done||b._vipWild!==3)return;const R=rpg(S()||{});
    b._vipW3=W3;for(const e of b.enemies||[])e.dmg*=W3.dmg;
-   for(const f of b.team||[]){if(!f?.cat)continue;const hp=b._vipGentle?Math.max(.7,enterHp(R.carry?.[f.cat.uid],R.bench)):enterHp(R.carry?.[f.cat.uid],R.bench);f.hp=Math.max(1,Math.round(f.maxhp*hp));}}));
+   for(const f of b.team||[]){if(!f?.cat)continue;const hp=b._vipGentle?Math.max(.7,enterHp(R.carry?.[f.cat.uid],R.bench)):enterHp(R.carry?.[f.cat.uid],R.bench);f.hp=Math.max(1,Math.round(f.maxhp*hp));if(f===b.me?.())b._vipEnterPct=Math.round(100*hp);}}));
   return r;};}
  // The win card names the trade in one line above Continue (audit line 4; Chimes counted by the same N as the ring).
  new win.MutationObserver(()=>{const bank=win.__sbLastBank;if(!bank)return;const card=doc.getElementById("sb-rpg-card");if(!card||card.querySelector(".sb-bank-line"))return;
@@ -105,7 +107,7 @@ function install(win){
   const h=doc.createElement("h3");h.textContent=tr(TXT.benchTitle);const p=doc.createElement("p");p.className="sub";p.textContent=tr(TXT.benchHp(Math.round(enterHp(carry,null)*100)));box.append(h,p);
   const row=(key,label,primary,disabled)=>{const b=doc.createElement("button");b.type="button";b.className="btn "+(primary?"gold":"ghost")+" sb-bench-"+key;b.textContent=label+(disabled?" "+tr(TXT.noChime):"");b.disabled=!!disabled;
    b.onclick=()=>{if(key==="heal"&&!C?.spendChimes?.(1))return;R.bench=key;save();box.remove();go.hidden=false;go.click?.();};return b;};
-  box.append(row("rest",tr(TXT.rest),true),row("heal",tr(TXT.heal),false,bal<1),row("go",tr(TXT.go),false));
+  const at=o=>tr(TXT.enter(Math.round(100*enterHp(carry,o))));box.append(row("rest",tr(TXT.rest)+at("rest"),true),row("heal",tr(TXT.heal)+at("heal"),false,bal<1),row("go",tr(TXT.go)+at(null),false));
   go.hidden=true;go.before(box);
  }
 }
