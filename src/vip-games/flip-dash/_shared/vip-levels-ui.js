@@ -164,14 +164,18 @@ function paintReplay(){const r=document.getElementById("lab-again");if(!r)return
  r.textContent=replayView==="levels"?L("▶ PLAY LEVEL "+(pick()+1),"▶ 开始第 "+(pick()+1)+" 关"):L("▶ PLAY CLASSIC","▶ 开始经典模式");}
 
 // Results: best per star across tries; stars count only on a run that reaches the finish.
-let keyHold=0;window.addEventListener("keydown",e=>{if(Date.now()<keyHold&&(e.key===" "||e.key==="Enter")){e.preventDefault();e.stopImmediatePropagation();}},true);
+// cardHold: until then (0.5 s after a clear) the card ignores Space / Enter and a tap on its backdrop; auto-repeat of a
+// held Space / Enter never presses a card button. Both only while the card is up (not running), never in the next run.
+let cardHold=0;
+window.addEventListener("keydown",e=>{if(!F.running()&&(e.key===" "||e.key==="Enter")&&(Date.now()<cardHold||e.repeat)){e.preventDefault();e.stopImmediatePropagation();}},true);
+window.addEventListener("pointerdown",e=>{if(!F.running()&&Date.now()<cardHold&&e.target===document.getElementById("overlay"))e.stopImmediatePropagation();},true);
 F.on("level-end",d=>{
  if(!isObj(d))return;
  if(UI)UI.more=false;document.documentElement.classList.remove("fd-share-open");
- // A clear card ignores Space / Enter for 0.5 s, so a key still held from the run cannot skip it. Its buttons stay live:
- // a touch tap on NEXT LEVEL acts at once (stranger en #045: a tap inside the old 0.5 s button hold did nothing), and a
- // tap that began on the board during the run cannot click a button.
- if(d.cleared===true)keyHold=Date.now()+500;
+ // A clear card holds Space / Enter and backdrop taps for 0.5 s (see cardHold), so input still going from the run cannot
+ // skip it. Its buttons stay live: a touch tap on NEXT LEVEL acts at once (stranger en #045: a tap inside the old 0.5 s
+ // button hold did nothing).
+ if(d.cleared===true)cardHold=Date.now()+500;
  const list=levels();let i=-1;
  if(typeof d.id==="string")for(let k=0;k<list.length;k++)if(list[k]&&list[k].id===d.id){i=k;break;}
  if(i<0&&Number.isInteger(d.index)&&d.index>=0&&d.index<list.length)i=d.index;
@@ -365,12 +369,14 @@ function resultRows(){
  // time star really is missing).
  const why=[];
  if(r.fromCp&&!r.got[2])why.push(L("CHECKPOINT RUN: NO TIME STAR","从检查点继续：不计时间星"));
- // A rewound clear says where the (last) crash was: "wall n of N" counts the level's walls in order (director, flip-dash-4).
+ // A rewound clear says where the (last) crash was: "pink block n of N" counts the level's blocks by x in order (a stack
+ // at one x is one), as the coach lines name them (director, flip-dash-4).
  if(gdR&&r.cleared&&r.rewound){const cr=r.crashes||[],k=isObj(cr[cr.length-1])?cr[cr.length-1]:null,many=cr.length>1;
-  const at=!k?null:k.laser?["A LASER AT "+k.pct+"%",k.pct+"% 处的激光"]:k.n>0?["WALL "+k.n+" OF "+k.of,"第 "+k.n+"/"+k.of+" 面墙"]:[k.pct+"%",k.pct+"% 处"];
+  const at=!k?null:k.laser?["A LASER AT "+k.pct+"%","撞上 "+k.pct+"% 处的激光"]:k.n>0?["PINK BLOCK "+k.n+" OF "+k.of,"撞在第 "+k.n+"/"+k.of+" 个粉色方块"]
+   :["THE TRACK AT "+k.pct+"%","撞在 "+k.pct+"% 处"];
   why.push(!at?L("A CRASH REWOUND THE RUN: STAR 1 ONLY","撞了被倒回：只得 1 颗星")
-   :many?L(cr.length+" CRASHES, LAST AT "+at[0]+": STAR 1 ONLY","撞了 "+cr.length+" 次，最后撞在"+at[1]+"：只得 1 颗星")
-   :L("CRASHED AT "+at[0]+": STAR 1 ONLY","撞在"+at[1]+"：只得 1 颗星"));}
+   :many?L(cr.length+" CRASHES, LAST: "+at[0]+": STAR 1 ONLY","撞了 "+cr.length+" 次，最后"+at[1]+"：只得 1 颗星")
+   :L((k.laser?"HIT ":"CRASHED INTO ")+at[0]+": STAR 1 ONLY",at[1]+"：只得 1 颗星"));}
  if(why.length)H(why.join(" · "));
  // A clear that missed the time star by under 3 s: say by how much (rounded up to 0.1 s, at least 0.1) and how to gain it.
  const lim=+(levels()[r.index]||{}).timeLimit;
