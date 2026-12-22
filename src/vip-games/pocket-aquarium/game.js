@@ -875,8 +875,15 @@ hook('update',(dt,r)=>{const e=r.ext.growDays;if(!e||r.ended)return;
 const G_PROMISE_FROM=0,G_PROMISE_FOOD=4;
 hook('newRun',r=>{const e=r.ext.growDays;if(!e||!r.noRefill||r.index<G_PROMISE_FROM||r.mode!=='grow')return;let b=-1;
  growRoles(r).forEach((ro,i)=>{if(ro.kind==='spare'&&(b<0||(r.fish[i].growth|0)<(r.fish[b].growth|0)))b=i;});if(b<0)return;
- r.fish[b].promise=true;e.promise=true;r.stock+=G_PROMISE_FOOD;r.stockMax+=G_PROMISE_FOOD;});
+ r.fish[b].promise=true;e.promise=true;r.stock+=G_PROMISE_FOOD;r.stockMax+=G_PROMISE_FOOD;
+ // the first place (Days 1-3): the ♥ fish starts fed, so a new player meets the stake after learning to aim, not in the first 25 s
+ if(r.index<3)r.fish[b].content=Math.max(r.fish[b].content,14);});
 hook('update',(dt,r)=>{const e=r.ext.growDays;if(e&&e.promise&&!e.promiseTold){e.promiseTold=true;r.intro=Math.max(r.intro||0,7);}
+ // A fish whose order line is met ("· ready") stays fed and keeps clear of the food, so the pellets go to the fish still
+ // growing: a full fish no longer steals the fry's food. Days 1-3: the ♥ fish gets hungry at 60% of the usual rate.
+ if(e&&r.cfg.order?.fish?.length&&!e.shown){const roles=growRoles(r);for(const [k,f] of r.fish.entries()){
+  if(roles[k].kind==='ready'&&f.sulk<=0&&f.hunger>=0){f.hunger=-1;f.content=Math.max(f.content,3);f.warned=false;}
+  else if(r.index<3&&f.promise&&f.hunger>0)f.hunger-=dt*.4;}}
  // the broken promise's fish leaves the tank (after the fish loop, so no fish is skipped this frame); roles are read again
  if(e&&e.leaving){const f=e.leaving,k=r.fish.indexOf(f);e.leaving=null;if(k>=0){addPop(f.x,Math.max(top()+10,f.y-f.size-12),L().gPromisePop,true,true);r.fish.splice(k,1);e.roleNow=growRoles(r).map(ro=>ro.kind);hud();}}
  // a twist line that takes the ♥ fish into the order keeps the promise: the friend gets it with the order, so it is no longer at stake

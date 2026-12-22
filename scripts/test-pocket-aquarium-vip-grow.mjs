@@ -190,7 +190,7 @@ try{
    await page.evaluate(()=>{window.__popsSeen=[];window.__stockSeen=[];new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.classList?.contains("pop"))window.__popsSeen.push(n.textContent);}))).observe(document.body,{childList:true,subtree:true});
     window.__popHits=[];window.__stockIv=setInterval(()=>{window.__stockSeen.push(document.getElementById("stock").textContent);const g=window.__PA_FEAT__.growCore.state();
      for(const q of g.pops){window.__popsSeen.push(q.t);window.__popHits.push({t:q.t,hit:g.placed.filter(p=>Math.abs(p.x-q.x)<p.hw+q.hw&&Math.abs(p.y-q.y)<13).length,n:g.placed.length});}},50);});
-   for(let k=0;k<8;k++){await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek();p.fish.forEach((f,i)=>window.__PA_FEAT__.growCore.hungry(i));});await feedOnce(page);await page.waitForTimeout(450);}
+   for(let k=0;k<8;k++){await page.evaluate(()=>{const p=window.__PA_DEBUG__.peek();const ro=window.__PA_FEAT__.growDays.roles();p.fish.forEach((f,i)=>{if(ro[i].kind!=="ready")window.__PA_FEAT__.growCore.hungry(i);});});await feedOnce(page);await page.waitForTimeout(450);}
    await fillDay1(page);await page.waitForTimeout(200);const sb=await page.locator("#showBtn");
    const seen=await page.evaluate(()=>{clearInterval(window.__stockIv);return {pops:[...new Set(window.__popsSeen)],stock:[...new Set(window.__stockSeen)],hits:window.__popHits||[]};});
    check("grow days: a fish's pops (Hungry!, Adult!, Rare!) are drawn with the tags and never on a tag row",seen.hits.length>0&&seen.hits.some(h=>/Adult|Rare/.test(h.t))&&seen.hits.every(h=>h.n>0&&h.hit===0),JSON.stringify([...new Set(seen.hits.map(h=>h.t+":"+h.hit))]).slice(0,400));
@@ -328,7 +328,7 @@ try{
    const p1=await page.evaluate(()=>window.__PA_DEBUG__.peek());const ready=p1.fish.findIndex((f,i)=>f.kind==="orange"&&f.stage>=2);
    await page.evaluate(i=>window.__PA_FEAT__.growCore.hungry(i),ready);await page.waitForTimeout(150);const w1=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[ready].wait;
    await page.evaluate(()=>window.__PA_FEAT__.growDays.setRun({stock:12}));await page.waitForTimeout(150);const w2=(await page.evaluate(()=>window.__PA_DEBUG__.peek())).fish[ready].wait;
-   check("grow days: when food is short a hungry ready fish shows no hunger bubble; with food to spare it does",w1===1&&w2===0,`short=${w1} plenty=${w2}`);});
+   check("grow days: a ready fish (its order line met) stays fed and shows no hunger bubble, short of food or not, so it never takes the growing fish's food",w1===1&&w2===1,`short=${w1} plenty=${w2}`);});
   await sec("rare bonus fish on Day 4",async keep=>{const {ctx,page,errors}=await newPage({save:GS([3,3,3],["0-2-0","1-2-0"])});keep(ctx);page.setDefaultTimeout(4000);
    await page.click("#overlay .gday[data-i='3']");await page.waitForTimeout(300);
    const r=await GD(page,"roles"),p=await page.evaluate(()=>window.__PA_DEBUG__.peek()),b=r.findIndex(x=>x.kind==="bonus");
