@@ -379,8 +379,9 @@ function resultRows(){
    :L((k.laser?"HIT ":"CRASHED INTO ")+at[0]+": STAR 1 ONLY",at[1]+"：只得 1 颗星"));}
  if(why.length)H(why.join(" · "));
  // A clear that missed the time star by under 3 s: say by how much (rounded up to 0.1 s, at least 0.1) and how to gain it.
+ // Not on guided levels: there star 3 is "no crash", not time (review R13-I).
  const lim=+(levels()[r.index]||{}).timeLimit;
- if(r.cleared&&!r.fromCp&&!r.got[2]&&isFinite(r.time)&&lim>0&&r.time>lim){const off=Math.max(1,Math.ceil((r.time-lim)*10-1e-6))/10;
+ if(!gdR&&r.cleared&&!r.fromCp&&!r.got[2]&&isFinite(r.time)&&lim>0&&r.time>lim){const off=Math.max(1,Math.ceil((r.time-lim)*10-1e-6))/10;
   if(off<3)out.push(L(off.toFixed(1)+" s off the time star · boost rails save time","离时间星只差 "+off.toFixed(1)+" 秒 · 走加速轨道能省时间"));}
  // A star-vs-boost fork (L04, L07): a clear that skipped the one-rail boost says what that lane saves.
  const lv=levels()[r.index]||{},save=+lv.forkSave;

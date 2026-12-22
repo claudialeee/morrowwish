@@ -4,7 +4,7 @@
 // Per level: speed px/s, timeLimit s (star 3), length = finish x. Tune a level on its header line, objects one per line.
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
- {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.9,length:9000,boss:false,easy:true,
+ {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:31,length:9000,boss:false,easy:true,
   // Guided (upgrade.js): the prompts shown, in order, when the world slows before a crash; a hit rewinds instead.
   guide:[{en:"TAP TO FLIP",cn:"点一下 · 翻转"},{en:"TAP · DODGE THE WALL",cn:"点一下 · 躲开墙"}],
   // Coach lines (stranger runs 4189729f): each names a thing on screen and sits about 130 px before it, so line and
@@ -32,12 +32,13 @@ window.FD_LEVELS=[
   {t:"star",x:8100,y:262},
   {t:"star",x:8160,y:268},
   // The run-out: two walls 300 px apart at the level's own speed (1 s; it was 0.43 s at boost speed, and a first-timer
-  // lost the no-crash star there), each marked 1 and 2 where it stands, as the coach line names them.
-  {t:"text",x:8810,y:250,en:"TWO WALLS: TAP AT 1, THEN AT 2",cn:"两面墙：到 1 点一下，到 2 再点一下"},
+  // lost the no-crash star there), each labelled where it stands with its half of the coach line (no numbers: the card
+  // counts blocks, review R13-H).
+  {t:"text",x:8810,y:250,en:"TWO WALLS: TAP, THEN TAP AGAIN",cn:"两面墙：点一下，再点一下"},
   {t:"wall",x:8640,from:"floor",n:1},
-  {t:"text",x:8640,y:320,en:"1 · TAP",cn:"1 · 点",mark:true},
+  {t:"text",x:8640,y:320,en:"TAP",cn:"点一下",mark:true},
   {t:"wall",x:8940,from:"ceil",n:1},
-  {t:"text",x:8940,y:215,en:"2 · TAP",cn:"2 · 点",mark:true}
+  {t:"text",x:8940,y:215,en:"TAP AGAIN",cn:"再点一下",mark:true}
  ]},
  {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
   {t:"text",x:1273,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},

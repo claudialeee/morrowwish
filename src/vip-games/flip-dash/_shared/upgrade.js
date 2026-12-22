@@ -538,7 +538,7 @@ function effects(list){const HXe=typeof portrait!=="undefined"&&portrait?PXP:PX,
   else if(e==="shield"){burst(HXe,y,"#8fe3ff",16);tone(720);say(W.lv.easy?"SHIELD READY":"SHIELD READY · STAR 2 LOST",W.lv.easy?"护盾就绪":"护盾就绪 · 失去第 2 颗星");}
   else if(e==="saved"){flash=.8;shake=8;burst(HXe,y,"#8fe3ff",24);tone(820);vibrate(25);say("SHIELD SAVED YOU","护盾抵挡！");}
   // Boost: a "BOOST!" flash on the touch (a burst at the runner and a light screen flash), so a player sees the rail did it.
-  else if(e==="boost"){flash=Math.max(flash,.35);burst(HXe,y,"#8fe3ff",16);tone(1040);vibrate(12);say("BOOST! x2 SPEED","加速！速度 x2");}
+  else if(e==="boost"){flash=Math.max(flash,.6);burst(HXe,y,"#8fe3ff",24);tone(1040);vibrate(12);say("BOOST! x2 SPEED","加速！速度 x2");}
   else if(e==="boss"){flash=Math.max(flash,.5);tone(660);const tn=tauntOf();if(tn)say(tn[1][0],tn[1][1],2.2);else say("LASER BOSS","激光首领");}
   else if(e==="gate")tone(880);
   // Rule zones: one notice on entering (a notice it cuts into comes back after it).
