@@ -1,4 +1,4 @@
-import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-18";
+import {REGIONAL_BOSSES} from "./regional-bosses.mjs?v=vip-story-19";
 // Moonmirror Library: three physical archive stations, verified Catdex records,
 // and independent reconstruction of the hidden inward-route ledger.
 import {newMirror,advanceMirror,mirrorStagePose,mirrorNextFoot} from "./canon22-mirror.mjs?v=direct-mirror-20261128";
