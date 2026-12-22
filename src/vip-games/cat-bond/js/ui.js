@@ -2842,7 +2842,9 @@ const UI = {
       <div class="btn-row prebattle-actions"><button class="btn gold" id="bp-go">${en?'Start battle':'开始战斗'}</button>
       <button class="btn ghost" id="bp-cancel">${en?'Not now':'暂不出战'}</button></div>`);
     this.setupPrebattleDialog();
-    const refreshPreview=()=>{const cats=selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean);const lv=document.getElementById('bp-level');if(lv)lv.textContent='Lv.'+preview(cats);const matchup=document.getElementById('bp-matchup');if(matchup){matchup.innerHTML=this.matchupWarning(cats,wildSp,en);const promote=matchup.querySelector('[data-promote-counter]');if(promote)promote.onclick=()=>{
+    this.addPrepMore('bp-go',en);
+    this._bpDuoOn=this.duoStarters(selected);
+    const refreshPreview=()=>{{const on=this.duoStarters(selected);this.noteDuoSwap('bp-go',this._bpDuoOn,on,en);if(on!==null&&!this._bpDuoOn)this._bpDuoOn=on;}const cats=selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean);const lv=document.getElementById('bp-level');if(lv)lv.textContent='Lv.'+preview(cats);const matchup=document.getElementById('bp-matchup');if(matchup){matchup.innerHTML=this.matchupWarning(cats,wildSp,en);const promote=matchup.querySelector('[data-promote-counter]');if(promote)promote.onclick=()=>{
       const uid=promote.dataset.promoteCounter;const before=selected.slice();const i=selected.indexOf(uid);
       if(i>=0)selected.splice(i,1);else if(selected.length>=5)selected.pop();
       selected.splice(Math.min(1,selected.length),0,uid);
@@ -2919,6 +2921,30 @@ const UI = {
   // ---------- capture prep ----------
   // 一键最强上阵 must show what it did (scorer A at 72dbbc75: zh #046, no visible change): a note under the button
   // naming the starters, or saying the team was already the strongest, and a flash on the team summary.
+  // One primary, the rest behind 「更多选项」 (scorer A at 94a31cc6, director RETURN and scorer C at 4c118f80: the
+  // encounter-3 and region-2 prep cards showed team, auto-pick, buttons, control and difficulty all at once).
+  addPrepMore(goId,en){
+    const card=document.querySelector('#panel .card'),row=document.getElementById(goId)?.parentElement;
+    if(!card||!row)return;
+    card.classList.add('prep-first');
+    const more=document.createElement('button');more.type='button';more.className='btn ghost prep-more';
+    more.textContent=en?'More options ▾':'更多选项 ▾';
+    more.onclick=()=>{card.classList.remove('prep-first');more.remove();};
+    row.parentElement.insertBefore(more,row);
+  },
+  // A swap that takes the chosen duo out of the two starters says so (scorer C at 4c118f80 en #054-#055: "quietly
+  // turned off the duo").
+  duoStarters(uids){const pair=window.CatRelations?.chosen?.()||[];return pair.length===2?pair.every(c=>uids.slice(0,2).includes(c.uid)):null;},
+  noteDuoSwap(goId,wasOn,isOn,en){
+    let el=document.getElementById('prep-duo-note');
+    if(wasOn&&isOn===false){
+      const row=document.getElementById(goId)?.parentElement;if(!row)return;
+      if(!el){el=document.createElement('p');el.id='prep-duo-note';el.className='sub matchup-read mu-warn';el.setAttribute('role','status');row.parentElement.insertBefore(el,row);}
+      const pair=window.CatRelations?.chosen?.()||[];
+      el.textContent=en?'💞 Duo attack is off after this swap: '+pair.map(c=>State.catName(c)).join(' and ')+' must both start.'
+        :'💞 换人后双猫合击关闭：要'+pair.map(c=>State.catName(c)).join('和')+'一起首发。';
+    }else if(isOn&&el)el.remove();
+  },
   noteBestTeam(buttonId,before,after,en){
     const btn=document.getElementById(buttonId);const host=btn?.parentElement;if(!host)return;
     const same=before.length===after.length&&before.every((uid,i)=>uid===after[i]);
@@ -3034,14 +3060,8 @@ const UI = {
     if(firstCapture)document.querySelector('#panel .card')?.classList.add('prep-first');
     // Encounter 2 is one primary too (scorer A at 94a31cc6: rewards, team, auto-pick, button help and Auto/Manual at once):
     // the rest waits behind 「更多选项」. Encounter 3 (the rare cat) gets the same shape (director RETURN on 4c118f80, en 042).
-    else if((State.S.catchCount||0)<=2){
-      const card=document.querySelector('#panel .card'),row=document.getElementById('cp-go')?.parentElement;
-      if(card&&row){card.classList.add('prep-first');
-        const more=document.createElement('button');more.type='button';more.className='btn ghost prep-more';
-        more.textContent=english?'More options ▾':'更多选项 ▾';
-        more.onclick=()=>{card.classList.remove('prep-first');more.remove();};
-        row.parentElement.insertBefore(more,row);}
-    }
+    else this.addPrepMore('cp-go',english);
+    this._cpDuoOn=this.duoStarters(this.teamUids);
     CatArt.renderCatThumb(document.getElementById('cp-wild'), wildSp);
     const roster = document.getElementById('cp-roster');
     const refreshSel = () => {
@@ -3052,6 +3072,7 @@ const UI = {
         ch.dataset.orderRole=order<0?'':(order<2?(english?'START '+(order+1):'首发 '+(order+1)):(english?'BENCH '+(order-1):'替补 '+(order-1)));
       });
       this.refreshSquadOrder(this.teamUids,refreshSel);
+      {const on=this.duoStarters(this.teamUids);this.noteDuoSwap('cp-go',this._cpDuoOn,on,english);if(on!==null&&!this._cpDuoOn)this._cpDuoOn=on;}
       const team=this.teamUids.map(uid=>cats.find(c=>c.uid===uid)).filter(Boolean);
       this.refreshBattlePrepSkills(team,english);
       const lvl=document.getElementById('cp-level');if(lvl)lvl.textContent='Lv.'+(window.Battle?.CaptureBattle?.previewWildLevel?.(wildSp,'yard',team)||1);

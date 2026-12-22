@@ -406,7 +406,7 @@ class Game {
     if(ticked.length&&this.scene!=='battle'){
       const zh=window.MorrowwishI18n?.get?.()==='zh';
       this.toast((zh?'✓ 冒险指引已完成：':'✓ Adventure guide done: ')+ticked.map(k=>names[k][zh?0:1]).join(zh?'、':', ')+
-        (ticked.length>1?(zh?'（之前已经做过）':' (you had already done it)'):''));
+        '');
     }
     return current;
   }
@@ -920,6 +920,8 @@ class Game {
   petCat(entity) {
     window.MorrowwishAudio?.effect?.('pet');
     this.yard.petEntity(entity);
+    // A reaction on the pet itself (scorer C at 4c118f80 #050/#051: "petting gave no reaction").
+    entity.emote?.('💗',1.6);
     const cat = entity.cat;
     const previous=new Set(window.Skills?.learnableSkills(cat).map(sk=>sk.id)||[]);
     // 撸猫 only raises 亲密(affinity) + joy — NEVER XP/level. Levels come from winning
@@ -1588,7 +1590,7 @@ class Game {
         total+=Math.max(0,enemy.hp||0);
       }
       const pct=max?Math.max(0,Math.min(100,100*total/max)):0;
-      fill.style.width=pct.toFixed(1)+'%';
+      fill.style.width=(total>0?Math.max(5,pct):0).toFixed(1)+'%';
       const en=window.MorrowwishI18n?.get?.()!=='zh';
       hpbar.setAttribute('aria-label',en?'Wild cat spirit: empty it to befriend':'野猫斗志：打空就收服');
       // One clear bar per wild cat (scorer A at 72dbbc75: two unlabelled bars, which one befriends?): this one is named.
@@ -1708,8 +1710,8 @@ class Game {
       if(step||showcase||goal){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';
         const message=goal?goal:showcase
-          ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右侧「双猫合击！」。':'💞 合击已就绪！按 F 或点击合击。')
-            :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap 「Duo attack!」.':this.isTouch?'💞 Duo ready! Tap 「Duo attack!」 on the right.':'💞 Duo ready! Press F or click 「Duo attack!」.'))
+          ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右上角「双猫合击！」。':'💞 合击已就绪！按 F 或点击合击。')
+            :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap 「Duo attack!」.':this.isTouch?'💞 Duo ready! Tap 「Duo attack!」 at the top right.':'💞 Duo ready! Press F or click 「Duo attack!」.'))
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
         if(coachCard.textContent!==message)coachCard.textContent=message;
         // Above the joystick, never on it: the first fight's practice line asks the player to drag it (day 2).
@@ -1765,6 +1767,8 @@ class Game {
     if(manual&&far&&b.t-this._goalHp.t>3.5)return zh?'🏃 太远了，靠近野猫一点再打':'🏃 Too far: walk closer to the wild cat';
     const retry=(b._befriendTries||[]).length>0;
     if(retry)return zh?'🎯 再打空斗志，这次按心情选'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit again, then pick by mood'+(mood?' (now: '+mood+')':'');
+    // The bar can look empty before it is (scorer C at 4c118f80 en #026: "looked empty but no befriend prompt").
+    if((b.enemies||[]).some(e=>e.alive&&e.hp>0&&e.hp/e.maxhp<.12))return zh?'🎯 再打一下就能收服！':'🎯 One more hit to befriend!';
     if(b.captureReady)return zh?'🎯 斗志快空了！再打几下就能收服':'🎯 Spirit almost empty! A few more hits';
     return zh?'🎯 打空斗志，再按心情选收服方式'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit, then pick by its mood'+(mood?' (now: '+mood+')':'');
   }

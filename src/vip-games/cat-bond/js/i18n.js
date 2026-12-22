@@ -2190,7 +2190,7 @@
   "跳过说明，直接开战": "Skip and fight",
   "💞 合击已就绪！小猫即将释放，也可点击合击。": "💞 Duo ready! Your cats will cast it, or tap 「Duo attack!」.",
   "💞 合击已就绪！点右侧合击按钮。": "💞 Duo ready! Tap 「Duo attack!」 on the right.",
-  "💞 合击已就绪！点右侧「双猫合击！」。": "💞 Duo ready! Tap 「Duo attack!」 on the right.",
+  "💞 合击已就绪！点右上角「双猫合击！」。": "💞 Duo ready! Tap 「Duo attack!」 at the top right.",
   "💞 合击已就绪！按 F 或点击合击。": "💞 Duo ready! Press F or click 「Duo attack!」.",
   "队伍平均等级 ≥ ": "Team avg level ≥ ",
   "恢复中": "Recovering",
