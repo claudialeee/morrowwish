@@ -23,7 +23,8 @@ function temperament(sp){
 }
 function totals(b){let hp=0,max=0;for(const e of b.enemies||[]){max+=e.maxhp||0;hp+=e.alive?Math.max(0,e.hp):0;}return {hp,max};}
 function setMood(b,mood,why){
- const m=b.vipMood;if(!m||m.mood===mood)return;
+ // Once the pick has resolved the mood no longer matters (director at 72dbbc75: 心情变了：想玩 fired right after 收服成功！).
+ const m=b.vipMood;if(!m||m.mood===mood||b.befriendResult||b.done)return;
  m.mood=mood;m.changedAt=b.t;m.changes++;m.why=why;m.flash=1.2;
  const M=MOODS[mood];
  // Always said in words (director at cf7fcaeb5: the bubble went 饿了 → 想玩 with no word); the battle
@@ -77,6 +78,7 @@ function choose(b,id,timeout=false){
  const second=b.befriendPick.second;
  closePick(b);
  if(timeout||right||second){
+  document.querySelectorAll('#toasts .toast').forEach(t=>{if(/心情变了|Mood changed/.test(t.textContent))t.remove();});
   b.befriendResult={approach:timeout?null:id,mood:m.mood,start:m.start,right:!timeout&&right&&!second,
    timeout,firstTry:!second,changes:m.changes,tries:(b._befriendTries||[]).length+1};
   b.game?.toast?.(b.befriendResult.right?(en()?'Perfect! It trusts you completely.':'完美！它完全信任你了。')

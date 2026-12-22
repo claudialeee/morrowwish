@@ -499,6 +499,7 @@
     ' 种猫咪': ' cat breeds',
     ' 小鱼': ' fish',
     '战斗经验：参战猫咪每只 +': 'Battle XP: each cat gains +',
+    '战斗经验：每只 +': 'Battle XP: each cat gains +',
     '让你们的纽带更深了': 'Your bond grew stronger',
     '已加入庭院': 'Joined your yard',
     '💞 同品种已有两只：最强的猫获得 +8 好感、+45 经验及 2 小鱼，不再增加重复个体。': '💞 You already have two of this breed. Your strongest gains +8 affection, +45 XP and 2 fish instead of a duplicate.',

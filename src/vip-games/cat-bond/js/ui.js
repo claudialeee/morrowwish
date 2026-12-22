@@ -3255,7 +3255,7 @@ const UI = {
     const earnedXp=this.game._battleXp;
     const xpMessage=earnedXp&&earnedXp.n
       ?(english?'Training EXP +'+earnedXp.each+' per cat · '+earnedXp.n+' participating cats'
-        :'战斗经验：参战猫咪每只 +'+earnedXp.each+' XP · 共 '+earnedXp.n+' 只')
+        :'战斗经验：每只 +'+earnedXp.each+' XP · 共 '+earnedXp.n+' 只')
       :'';
     const levelMessage=earnedXp?.leveled?.length
       ?earnedXp.leveled.map(c=>c.name+' Lv.'+c.level).join(' · ') :'';

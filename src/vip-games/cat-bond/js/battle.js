@@ -7351,6 +7351,7 @@ class CaptureBattle {
 
     // wild pack — draw every live enemy (back-to-front by y)
     const sorted = this.liveEnemies().slice().sort((a, b) => a.y - b.y);
+    this._enemyTagQueue=[];
     for (const e of sorted) {
       // Telegraph warning — distinct shapes so the player can read the threat:
       //   nova    = a RADIAL ring that fills as it charges (dodge outward / away)
@@ -7523,8 +7524,10 @@ class CaptureBattle {
         ctx.restore();
       }
       const elemSym = this.elemSymbol(e.element);
-      this.hpTag(ctx, e.x, e.y - 78, e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
-        `${elemSym} ${e.sp.name} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering});
+      // VIP: the wild cat's card is drawn after the team, so a fighter walking under it never covers its name
+      // (director at 72dbbc75: 汤圆 sat over 奶酥's card mid-fight).
+      (this._enemyTagQueue||(this._enemyTagQueue=[])).push([e.x, e.y - 78, e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
+        `${elemSym} ${e.sp.name} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering}]);
       // Compact status grid BELOW the HP + poise card. Lift the card to reserve
       // two rows between its bottom edge and the cat's head.
       if (e.status) {
@@ -7649,6 +7652,7 @@ class CaptureBattle {
       }
     }
 
+    if(this._enemyTagQueue?.length){for(const a of this._enemyTagQueue)this.hpTag(ctx,...a);this._enemyTagQueue.length=0;}
     for(const v of this.skillStrokes)if(v.kind==='waterPierce'||v.kind==='shadowBindHit')window.CatBondSkillFX?.draw(ctx,v,this.t);
     window.CatBondTraitFX?.drawFront(ctx,this);
     this.vfx.draw(ctx,'contact');
@@ -7656,6 +7660,7 @@ class CaptureBattle {
     for(const v of this.skillStrokes){
       if(v.kind==='ultimate')window.CatBondUltVFX?.draw(ctx,v,W,H,this.t,'front');
     }
+    this.drawDuoFieldLabel?.(ctx);
     // particles & floaters
     for (const q of this.particles) { ctx.save(); ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.color; ctx.font = `${q.size}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(q.ch, q.x, q.y); ctx.restore(); }
     for(const fl of this.floaters){
@@ -7680,8 +7685,14 @@ class CaptureBattle {
       // Says how (stranger at 0546cf38: 「收服它！」 gave no instruction; attacking is what finishes it).
       // Fits inside the screen (stranger at fe2be84e: it ran off both edges at 390 px).
       // Its own lane with a backing, so damage numbers and the combo badge never mix into it (stranger at cf7fcaeb5).
-      this.textPill(ctx,en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,this.topMargin+70,(this.game.isTouch?26:36)*pop,Math.max(120,W-32));
-      ctx.fillText(en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,this.topMargin+70,Math.max(120,W-32));
+      // Never across a wild cat's card (scorer A at 72dbbc75: en #42 covered "Cheddar"): drop below the cards if needed.
+      const bs=(this.game.isTouch?26:36)*1.2,cards=this.liveEnemies().map(e=>[e.y-101,e.y-49]);
+      const clear=y=>cards.every(([t,b])=>y+bs*.4<t||y-bs>b);
+      let cy=this.topMargin+70;
+      if(!clear(cy)){const below=Math.max(...cards.map(c=>c[1]))+bs+6;cy=below<this.H-this.bottomMargin-40-bs?below:cy;}
+      this._captureBannerY=cy;
+      this.textPill(ctx,en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,cy,(this.game.isTouch?26:36)*pop,Math.max(120,W-32));
+      ctx.fillText(en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,cy,Math.max(120,W-32));
       ctx.restore();
     }
     // CAPTURE sequence overlay (你不是打死它，是收服它): the subdued wild cat is no
@@ -7725,7 +7736,7 @@ class CaptureBattle {
       ctx.font='900 '+((this.game.isTouch?24:34)*pop)+'px system-ui, sans-serif';
       ctx.fillStyle=this._ultResultColor; ctx.shadowColor=this._ultResultColor; ctx.shadowBlur=20;
       // Next lane down when the capture line is up (stranger at cf7fcaeb5: 「继续攻击」 and 「喵爪旋风」 stacked).
-      const ultY=this.topMargin+(this._captureBanner>0?70+((this.game.isTouch?26:36)*1.2)+12:104);
+      const ultY=this._captureBanner>0?(this._captureBannerY??this.topMargin+70)+((this.game.isTouch?26:36)*1.2)+12:this.topMargin+104;
       this.textPill(ctx,this._ultResultText,W/2,ultY,(this.game.isTouch?24:34)*pop,W-24);
       ctx.fillText(this._ultResultText,W/2,ultY,W-24);
       ctx.restore();
