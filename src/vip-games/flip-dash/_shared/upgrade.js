@@ -464,10 +464,11 @@ const rescue=D=>{const goal=D.t+.6;let last=null,n=0;
 let arcD=null,arcEnd=0,arcX1=0,arcSeen=-1,arcJob=null;
 const arcStart=(S0,tx)=>{const want=[];for(let i=0;i<W.stars.length;i++){const o=W.stars[i];if(o.x>=tx&&o.x<=tx+400&&!S0.sg[i])want.push(i);}
  return want.length?{A:clone(S0),pre:[],k1:0,want,end:W.stars[want[want.length-1]].x+60,x0:PX+S0.dist}:null;};
+// The second tap must come mid-air (the runner off both walls), so the hint teaches the double tap, not a wall ride.
 // arcRun(J,n): n more first-tap times; the path found ({d,end,x1}), null while searching, false when there is none.
 const arcRun=(J,n)=>{for(let m=0;m<n;m++){if(J.k1>=120)return false;
-  if(J.k1>=24)for(let k2=4;k2<48;k2+=2){const T=clone(J.A),pts=J.pre.slice();let ok=true;
-   for(let i=0;!T.cleared&&PX+T.dist<=J.end;i++){step(T,W,STEP,i===0||i===k2,null);if(T.dead){ok=false;break;}pts.push([PX+T.dist,T.y]);
+  if(J.k1>=24)for(let k2=4;k2<48;k2+=4){const T=clone(J.A),pts=J.pre.slice();let ok=true;
+   for(let i=0;!T.cleared&&PX+T.dist<=J.end;i++){if(i===k2&&T.g!==""){ok=false;break;}step(T,W,STEP,i===0||i===k2,null);if(T.dead){ok=false;break;}pts.push([PX+T.dist,T.y]);
     for(const j of J.want)if(!T.sg[j]&&PX+T.dist>W.stars[j].x+40){ok=false;break;}if(!ok)break;}
    if(ok&&J.want.every(j=>T.sg[j])){const d=[];let nx=Math.ceil((J.x0+40)/50)*50;
     for(const q of pts)if(q[0]>=nx){d.push([nx,q[1]]);nx+=50;}
@@ -600,7 +601,7 @@ return{init(l){
  else{gBest=ghostFor();GH=gBest?fresh(W):null;
   if(gBest)say("RACE YOUR BEST GHOST · "+tText(gBest.t)+"s","挑战最佳纪录残影 · "+tText(gBest.t)+" 秒");}
  // Level 1 opens with which way things move (the runner holds its place; blocks slide at it).
- if(Array.isArray(all[idx].guide)&&!S.cp)say("BLOCKS SLIDE AT YOU · TAP TO SWITCH SIDES","方块朝你滑来 · 点一下换边",2.6,toast);
+ if(guided&&Array.isArray(all[idx].guide)&&!S.cp)say("TAP ANYWHERE TO SWITCH SIDES · BLOCKS SLIDE AT YOU","点屏幕任意位置换边 · 方块朝你滑来",2.6,toast);
  resumeNext=false;
  status();
 },
@@ -611,12 +612,14 @@ tick(dt){
   else if(pending===0&&autoK<0&&(Array.isArray(W.lv.guide)||S.t<helpUntil)&&doomed(S,W,12)&&flipSafe(S,W,60)){
    const g=W.lv.guide,m=g&&g.length?g[Math.min(helpN,g.length-1)]:null;helpN++;guideOn=true;
    say(m?m.en:"TAP TO FLIP",m?m.cn:"点一下 · 翻转",9);}
-  if(guideOn)dt*=.2;}
+  if(guideOn)dt*=.2;
+  // Half speed while a path hint is on screen and its stars are still ahead, so the second tap can be timed.
+  else if(arcD&&PX+S.dist<arcEnd)dt*=.5;}
  acc+=dt;
  if(cpSave&&!S.cp&&S.t===0)cpSave=null;
  while(acc>=STEP-1e-9&&!ended){acc-=STEP;let f=pending>0;
   // After a rewind: the rescue flip, k steps on, unless the player taps first.
-  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;say("LIKE THIS!","像这样！",1);}else autoK--;}
+  if(autoK>=0){if(f)autoK=-1;else if(autoK===0){f=true;autoK=-1;guideOn=false;say("AUTO FLIP · LIKE THIS!","自动翻转 · 像这样！",1);}else autoK--;}
   if(f){if(pending>0)pending--;taps.push(steps);if(arcD&&PX+S.dist<arcX1-40||arcJob){arcD=null;arcJob=null;arcSeen=-1;}}ev.length=0;step(S,W,STEP,f,ev);
   // The ghost takes the same step, tapping where its saved run tapped.
   if(GH){const g=gi<gBest.k.length&&gBest.k[gi]===steps;if(g)gi++;step(GH,W,STEP,g,null);}
@@ -632,9 +635,10 @@ tick(dt){
  // A notice that ends hands over to the one it cut into; one with no time left is skipped, never drawn at alpha 0.
  // Path hint: plan one when the runner comes near an arc line; drop it once the runner is past its stars.
  if(S&&!ended){const RXn=PX+S.dist;if(arcD&&RXn>arcEnd)arcD=null;
-  if(!arcD&&!arcJob)for(const o of W.texts)if(o.arc&&o.x>arcSeen&&RXn>=o.x-420&&RXn<o.x){arcSeen=o.x;arcJob=arcStart(S,o.x);break;}
+  if(guided&&!arcD&&!arcJob)for(const o of W.texts)if(o.arc&&o.x>arcSeen&&RXn>=o.x-420&&RXn<o.x){arcSeen=o.x;arcJob=arcStart(S,o.x);break;}
+  // Two first-tap times a frame (4 steps): at 30 fps the runner takes 2 steps a frame, so the search stays ahead of it.
   // The job's path starts from where the runner was; it is shown only while its first tap is still ahead.
-  if(arcJob){const r=arcRun(arcJob,1);if(r!==null)arcJob=null;if(r&&r.x1>RXn+10){arcD=r.d;arcEnd=r.end;arcX1=r.x1;}}}
+  if(arcJob){const r=arcRun(arcJob,2);if(r!==null)arcJob=null;if(r&&r.x1>RXn+10){arcD=r.d;arcEnd=r.end;arcX1=r.x1;}}}
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },
