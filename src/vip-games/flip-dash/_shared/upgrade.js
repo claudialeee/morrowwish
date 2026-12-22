@@ -746,7 +746,7 @@ draw(){
  // Path hint (see arcStart): the public rail dash, drawn twice over so it reads on the board, along the planned path.
  // The path's two tap points, labelled like any lane label (cleared before the runner reaches them).
  // The teaching try: a dot where the ball will be when the window opens (the mid-column point to tap at).
- if(win&&teachN<2&&!teachOK){const [gx,gy]=at(win.a,win.ya);txt(gx,gy,"(·)",24,"#e0faff");}
+ if(win&&teachN<2&&!teachOK){const [gx,gy]=at(win.a,win.ya);labels.push([gx,gy,"(·)",24,"#e0faff"]);}
  if(arcD&&arcT)for(let k=0;k<2;k++){const q=arcT[k];if(!q)continue;const lab=k?L("TAP AGAIN","到中间再点"):L("TAP","点一下"),[bx,by]=at(q[0],q[1]);
   const hl=k===1&&Array.isArray(W.lv.guide);  // L01: the second tap is the highlighted target (pink, larger)
   const hw=textW(lab,hl?24:16)/2;let hx=P?Math.min(Math.max(bx,121+hw),431-hw):bx;  // upright: keep the label off the cyan rails
@@ -827,8 +827,8 @@ draw(){
  // pace (elapsed - limit x progress), "SLOW" while behind. A goal met gets a ★ and turns cyan. Other levels unchanged.
  const RU=W.lv.rule&&!W.lv.daily;
  if(RU){const G=W.lv.rule.gold,gOk=S.got>=G,pace=sec-W.limit*frac,pOk=pace<=0;
-  txt(P?78:880,P?46:36,L("GOLD ","金 ")+S.got+"/"+G+(gOk?" ★":""),P?18:20,gOk?"#bff2ff":"#ffce65");
-  txt(P?452:730,P?46:36,pOk?L("AHEAD ","快 ")+tText(-pace)+L("s ★"," 秒 ★"):tText(pace)+L("s SLOW"," 秒 慢"),P?16:18,pOk?"#bff2ff":"#ffb6c8");}
+  txt(P?78:880,P?46:36,L("GOLD ","金 ")+S.got+"/"+G+(gOk?" ★":""),20,gOk?"#bff2ff":"#ffce65");
+  txt(P?452:730,P?46:36,pOk?L("AHEAD ","快 ")+tText(-pace)+L("s ★"," 秒 ★"):tText(pace)+L("s SLOW"," 秒 慢"),P?16:18,pOk?(P?"#e0faff":"#bff2ff"):"#ffb6c8");}
  else{txt(P?62:880,P?46:36,"★ "+S.got+"/"+W.stars.length,P?20:22,"#ffce65");
  // Crashes this run (guided levels), beside the pickup count, so a crash shows on the HUD until the end.
  if(crashes.length)txt(P?128:936,P?46:36,"× "+crashes.length,18,"#ffb6c8");
