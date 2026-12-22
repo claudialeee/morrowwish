@@ -2,7 +2,7 @@
    Rules: TRACK-SPEC.md "Sim API". All randomness comes from a seeded rng of (seed + map id), and the whole run's parcels
    are drawn up front, so the same seed gives the same parcels whatever the player does. */
 (()=>{const TRACK=window.MWParcelTrack=window.MWParcelTrack||{};
-const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10,FULL_PTS=20,SHIP_PTS=4;
+const FAST=1.7,GAP=0.9,SUB=1/60,EPS=1e-9,RUSH_GAP=1.0,RUSH_PTS=10,FULL_PTS=20,SHIP_PTS=FULL_PTS/2,IDLE=0.8;
 // Belt speed within a day: +2% per parcel of streak (up to +24%, back to normal on a return), and +10% for 6 s after
 // each early call (calls stack). A calm map (day 1) keeps its speed. A flip lands "just in time" when a parcel is under
 // JUST s from the switch.
@@ -43,7 +43,7 @@ TRACK.paths=map=>{const g=graph(map),N=map.nodes,res={};
 
 TRACK.createSim=({map,seed})=>{
  const g=graph(map),N=map.nodes,P=map.parcels,rng=rngOf(String(seed)+"|"+map.id);
- const spawns=map.spawns||Object.keys(N).filter(k=>N[k].type==="spawn"),n=P.count,cols=P.colours||[0,1,2];
+ const spawns=map.spawns||Object.keys(N).filter(k=>N[k].type==="spawn"),cols=P.colours||[0,1,2];let n=P.count;
  // The run's parcels: a shuffled bag of equal colour counts; express/mystery on random slots after the first two.
  const bag=shuffle(Array.from({length:n},(_,i)=>cols[i%cols.length]),rng),kinds=Array(n).fill("normal");
  // Day 1 ends on a squeeze (P.squeeze, two colours): one colour's truck fills with the fourth box from the end, so its
@@ -77,16 +77,22 @@ TRACK.createSim=({map,seed})=>{
  const enter=(p,a,b)=>{const e=b!=null&&g.edge(a,b);if(!e||!clear(e))return false;p.from=a;p.to=b;p.d=0;p.len=e.len;p.waiting=false;return true;};
  const remove=p=>{const i=s.parcels.indexOf(p);if(i>=0)s.parcels.splice(i,1);};
  // Two stars: no more than map.allow2 returns (2 on days 1-4, 1 on days 5-6, 0 on days 7-8 and the daily route).
- // Three stars: a clean day (no returns, no late express) that also reaches the score target, so it takes calling parcels early.
+ // Three stars: a perfect day (no box to a wrong truck, no late express). The score target is a separate Rush medal
+ // (result.medal), earned by calling boxes early, so a perfect day is never short of a star.
  // An endless shift always ends at the returns limit; its stars come from the parcels delivered (map.starAt).
- const stars=()=>s.phase!=="done"?0:map.endless?(map.starAt||[]).filter(v=>s.delivered>=v).length:s.returns===0&&s.expressLate===0&&s.score>=(map.target||0)?3:s.returns<=(map.allow2!=null?map.allow2:1)?2:1;
+ const stars=()=>s.phase!=="done"?0:map.endless?(map.starAt||[]).filter(v=>s.delivered>=v).length:s.wrong===0&&s.expressLate===0?3:s.returns<=(map.allow2!=null?map.allow2:1)?2:1;
  const result=()=>({mapId:map.id,done:s.phase==="done",stars:stars(),delivered:s.delivered,total:n,returns:s.returns,
-  expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t,rushes:s.rushes,early:s.early,target:map.target||0,endless:!!map.endless});
+  expressOk:s.expressOk,expressLate:s.expressLate,score:s.score,seconds:s.t,rushes:s.rushes,early:s.early,target:map.target||0,endless:!!map.endless,
+  wrong:s.wrong,medal:s.phase==="done"&&!map.endless&&!!map.target&&s.score>=map.target});
  // A parcel at the end of its edge: true when it left that edge (entered the next one, parked, or reached a truck).
  function arrive(p){const id=p.to,v=N[id];
   if(v.type==="scan"&&!p.revealed){p.revealed=true;emit({type:"reveal",p});}
   if(v.type==="truck"){const tr=s.trucks[id];if(tr.away>0)return false;remove(p);
-   if(p.colour!==tr.colour){const lost=s.streak;s.returns++;s.wrong++;s.streak=0;emit({type:"wrong",p,truck:id,streakLost:lost});return true;}
+   if(p.colour!==tr.colour){const lost=s.streak;s.wrong++;s.streak=0;
+    // Day 1 (map.forgive): a box at the wrong truck rides round once more from the chute and is not a return; a second miss counts.
+    if(map.forgive&&!p.again){plan.push({colour:p.colour,kind:"normal",spawn:spawns[0],gap:1.5,again:true});n++;s.total=n;
+     emit({type:"wrong",p,truck:id,streakLost:lost,forgiven:true});return true;}
+    s.returns++;emit({type:"wrong",p,truck:id,streakLost:lost});return true;}
    const ex=p.kind==="express";s.delivered++;s.streak++;s.score+=10+2*Math.min(s.streak,10)+(ex?30:0);if(ex)s.expressOk++;
    emit({type:"deliver",p,truck:id,streak:s.streak,express:ex});
    if(++tr.load>=tr.cap){tr.load=0;tr.away=v.away;s.score+=FULL_PTS;emit({type:"truckOut",id,bonus:FULL_PTS});}
@@ -98,15 +104,18 @@ TRACK.createSim=({map,seed})=>{
    emit({type:"wrong",p,truck:id,lost:true,streakLost:lost});return true;}}
   return enter(p,id,nextOf(g,id,s.switches));}
  function substep(h){s.t+=h;
-  for(const id in s.trucks){const tr=s.trucks[id];if(tr.away>0&&(tr.away-=h)<=0){tr.away=0;emit({type:"truckBack",id});}}
+  // Once every box has dropped, away trucks come back twice as fast, so the day does not end on waiting.
+  for(const id in s.trucks){const tr=s.trucks[id];if(tr.away>0&&(tr.away-=h*(s.spawned>=n?2:1))<=0){tr.away=0;emit({type:"truckBack",id});}}
   // An express is safe once it rides the last belt into its own colour's truck: its clock stops there, so a full truck
   // that drives off just ahead of it can't make it late. Being late is only ever a routing (or timing) choice.
   for(const p of s.parcels)if(p.kind==="express"&&N[p.to].type==="truck"&&N[p.to].colour===p.colour)p.deadline+=h;
   for(const p of s.parcels)if(p.kind==="express"&&s.t>p.deadline){
    p.kind="normal";p.deadline=null;s.returns++;s.expressLate++;s.streak=0;emit({type:"late",p});}
+  // An empty belt does not wait: with nothing riding, the next box drops within IDLE s.
+  if(s.spawned<n&&nextAt-s.t>IDLE&&!s.parcels.some(p=>p.from!==p.to))nextAt=s.t+IDLE;
   if(s.spawned<n&&s.t>=nextAt){const q=plan[s.spawned],e=g.outs[q.spawn][0];
    if(clear(e)){const p={id:++uid,colour:q.colour,kind:q.kind,called:!!q.called,revealed:q.kind!=="mystery",from:q.spawn,to:e.to,d:0,len:e.len,
-     waiting:false,deadline:q.kind==="express"?s.t+P.expressTime:null,born:s.t};
+     again:!!q.again,waiting:false,deadline:q.kind==="express"?s.t+P.expressTime:null,born:s.t};
     s.parcels.push(p);if(s.spawned===peakAt&&!s.peak){s.peak=true;emit({type:"peak",left:n-peakAt});}s.spawned++;lastSpawn=s.t;const nx=plan[s.spawned];nextAt=s.t+q.gap+(nx?Math.max(0,lead[q.spawn]-lead[nx.spawn]):0);emit({type:"spawn",p});}}
   // Move the parcel nearest its node first, so the ones behind see where it went. Spacing: GAP cells along a belt, and
   // also around a node: a parcel waits for one that is closer to the same node on another belt (zipper merge) or just left it.
@@ -126,7 +135,8 @@ TRACK.createSim=({map,seed})=>{
   // A day never stalls on the siding: once every box has dropped and none is moving, a held box leaves by itself.
   if(s.spawned>=n&&s.parcels.length&&s.parcels.every(p=>p.from===p.to))for(const id in s.sidings){const sd=s.sidings[id];if(!sd.held.length)continue;
    const p=s.parcels.find(q=>q.id===sd.held[0]);if(p&&enter(p,id,N[id].out)){sd.held.shift();emit({type:"release",p,id,auto:true});}}
-  if(s.returns>=s.maxReturns){s.phase=map.endless?"done":"over";emit({type:s.phase,result:result()});}
+  // Days 1-2 (map.noFail) cannot be failed: returns cost stars, never the day.
+  if(s.returns>=s.maxReturns&&!map.noFail){s.phase=map.endless?"done":"over";emit({type:s.phase,result:result()});}
   else if(s.spawned>=n&&!s.parcels.length){s.phase="done";emit({type:"done",result:result()});}}
  const sim={state:s,
   step(dt){if(s.phase!=="play"||!(dt>0))return;const k=Math.max(1,Math.ceil(dt/SUB-EPS)),h=dt/k;
@@ -146,10 +156,10 @@ TRACK.createSim=({map,seed})=>{
    if(early<0.25)return 0;nextAt=at;s.rushes++;s.early+=early;s.surges.push(s.t+SURGE_T);const pts=Math.round(early*RUSH_PTS);s.score+=pts;s.earlyPts+=pts;
    plan[s.spawned].called=true;
    emit({type:"rush",early,points:pts});return pts;},
-  // Ship a truck now (a tap, from day 2): it drives off with what it has and pays SHIP_PTS a box instead of the full
+  // Ship a truck now (a tap, from day 2): it drives off with what it has and pays SHIP_PTS (half a full truck's bonus) instead of the full
   // truck's FULL_PTS, so it is back sooner for the next run of its colour. Full trucks still leave by themselves.
   ship(id){const tr=s.trucks[id];if(!tr||map.calm||s.phase!=="play"||tr.away>0||!tr.load)return false;
-   const b=SHIP_PTS*tr.load;tr.load=0;tr.away=N[id].away;s.score+=b;s.ships=(s.ships||0)+1;emit({type:"truckOut",id,bonus:b,shipped:true});return true;},
+   const b=SHIP_PTS;tr.load=0;tr.away=N[id].away;s.score+=b;s.ships=(s.ships||0)+1;emit({type:"truckOut",id,bonus:b,shipped:true});return true;},
   release(id){const sd=s.sidings[id];if(!sd||!sd.held.length||s.phase!=="play")return false;
    const p=s.parcels.find(q=>q.id===sd.held[0]);if(!p||!enter(p,id,N[id].out))return false;
    sd.held.shift();emit({type:"release",p,id});return true;},

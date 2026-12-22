@@ -77,7 +77,7 @@ const T={
   next:"NEXT DAY →",all:"ALL DAYS",kicker:"HOW TO PLAY",
   // The "?" rules, three short lines. Trucks you can tap (day 2), locks (day 5) and the rush are taught by each day's tip.
   desc:kb=>"Tap a switch: the next box goes the other way. Send each box to the truck of its colour. Tap a chute to drop boxes early for points. 3 stars: no returns and the target."+(kb?" Keys: 1–9 switches, Space siding, Enter early.":""),
-  intro:"Tap a switch to send each box to the truck of its colour. Tap ? for all the rules.",
+  intro:"Send each box to the truck of its colour.",
   prevBest:(n,y)=>(y?" · yesterday ":" · last ")+n,
   done:n=>"DAY "+n+" COMPLETE",over:"RETURNS PILE FULL",
   delivered:(a,b)=>a+"/"+b+" delivered",returns:n=>n===1?"1 return":n+" returns",express:(a,b)=>"express on time "+a+"/"+b,
@@ -85,11 +85,11 @@ const T={
   target:(a,b)=>"score "+a+" · target "+b,met:(a,b)=>"TARGET BEATEN "+a+"/"+b,newBest:n=>"new best "+n,bestScore:n=>"best score "+n,
   listBest:(a,b)=>a?"best "+a+" / "+b:"target "+b,overtime:"OVERTIME",startOT:"START OVERTIME",otDone:"OVERTIME OVER",
   otDelivered:n=>n+" delivered",otNext:(n,k)=>n+" more for star "+k,otList:a=>a?"best "+a:"stars at 30 · 60 · 100",otMeta:"STARS AT 30 · 60 · 100 PARCELS",
-  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",need:n=>"3rd star: a day with no returns and "+n+" more points",needClean:"3rd star: the same score with no returns",need2:n=>n?"2nd star: at most "+n+(n===1?" return":" returns")+" on this day":"2nd star: no returns on this day",short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
+  otUnlocked:"OVERTIME UNLOCKED: AN ENDLESS SHIFT",need:n=>"3rd star: a day with no returns and "+n+" more points",needClean:"3rd star: the same score with no returns",need2:n=>n?"2nd star: at most "+n+(n===1?" return":" returns")+" on this day":"2nd star: no returns on this day",need3:"3rd star: a day with no wrong truck",need3late:"3rd star: every express on time",perfect:"PERFECT DAY!",medal:"RUSH MEDAL!",medalNeed:n=>"Rush medal: "+n+(n===1?" more point":" more points")+" · tap NEXT NOW earlier",failHow:(a,b,r,m)=>a+" of "+b+" delivered · "+r+" returns of "+m,tipWrong:"Look at the next box, then flip before it arrives.",tipLate:"Send express boxes first: their timer cannot wait.",preview:(n,name)=>"Next: Day "+n+" · "+name,short:n=>"no returns! "+n+" more points for the 3rd star: tap a chute to drop parcels early",goal:(a,b)=>"SWITCH-TRACK · STARS "+a+"/"+b},
  zh:{day:n=>"第 "+n+" 天",stars:n=>n+"/3 星",locked:"未解锁",start:n=>"开始第 "+n+" 天",startDaily:"开始每日线路",daily:"每日线路",dailyDone:"每日线路完成",classic:"经典模式",track:"道岔模式",
   next:"下一天 →",all:"全部关卡",kicker:"玩法说明",
   desc:kb=>"点道岔改方向，把包裹送进同色货车。点入口提前放包裹能加分。三星：零退货并达到目标分。"+(kb?"键盘：1–9 道岔，空格放行，回车提前放。":""),
-  intro:"点道岔，把每个包裹送进同色的货车。点 ？ 看完整玩法。",
+  intro:"把每个包裹送进同色的货车。",
   prevBest:(n,y)=>(y?" · 昨天 ":" · 上次 ")+n,
   done:n=>"第 "+n+" 天完成",over:"退货堆满了",
   delivered:(a,b)=>"送达 "+a+"/"+b+" 件",returns:n=>"退货 "+n+" 件",express:(a,b)=>"加急准时 "+a+"/"+b,
@@ -97,7 +97,7 @@ const T={
   target:(a,b)=>"得分 "+a+" · 目标 "+b,met:(a,b)=>"达成目标 "+a+"/"+b,newBest:n=>"新纪录 "+n,bestScore:n=>"最高分 "+n,
   listBest:(a,b)=>a?"最高 "+a+" / "+b:"目标 "+b,overtime:"加班",startOT:"开始加班",otDone:"加班结束",
   otDelivered:n=>"送达 "+n+" 件",otNext:(n,k)=>"再送 "+n+" 件拿第 "+k+" 颗星",otList:a=>a?"最高 "+a:"送达 30 · 60 · 100 件得星",otMeta:"送达 30 · 60 · 100 件各得一星",
-  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",need2:n=>n?"第二颗星：这一天最多退货 "+n+" 件":"第二颗星：这一天不能有退货",short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
+  otUnlocked:"已解锁加班：没有尽头的班次",need:n=>"第三颗星：零退货，并再多得 "+n+" 分",needClean:"第三颗星：同样的分数，零退货",need2:n=>n?"第二颗星：这一天最多退货 "+n+" 件":"第二颗星：这一天不能有退货",need3:"第三颗星：一件也不送错",need3late:"第三颗星：加急件全部准时",perfect:"完美的一天！",medal:"冲刺奖章！",medalNeed:n=>"冲刺奖章：再得 "+n+" 分 · 早点按「点这里提前放」",failHow:(a,b,r,m)=>"送达 "+a+"/"+b+" 件 · 退货 "+r+"/"+m+" 件",tipWrong:"先看下一件的颜色，到道岔前拨好。",tipLate:"加急件先送，它的倒计时等不了。",preview:(n,name)=>"下一天：第 "+n+" 天 · "+name,short:n=>"零退货！再得 "+n+" 分拿第三颗星：点入口提前放包裹",goal:(a,b)=>"道岔调度 · 星星 "+a+"/"+b}
 };
 const L=lang=>T[zh(lang)?"zh":"en"];
 const starGlyphs=n=>"★".repeat(clampStars(n))+"☆".repeat(3-clampStars(n));
@@ -167,12 +167,13 @@ TRACK.resultText=lang=>{
  // The score target itself is on the meta line (TRACK.metaText); here a new best, or the best to beat.
  if(r.done&&m&&m.target){const sc=Math.floor(+r.score||0);
   if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));
-  // A clean day under the target: say what the third star still needs.
-  if(stars<3&&!(r.returns>0)&&!(r.expressLate>0)&&sc<m.target)parts.push(t.short(m.target-sc));
-  // A day with returns (or a late express): say what the third star needs too.
-  else if(stars<3)parts.push(sc<m.target?t.need(m.target-sc):t.needClean);
-  // One star after too many returns for this day's second star (it allows 2 on days 1-4, 1 on days 5-6, then none).
-  if(stars===1&&m.allow2!=null&&(r.returns||0)>m.allow2)parts.push(t.need2(m.allow2));}
+  // Every lost star names its reason; a perfect day is 3 stars, and the score target is the separate Rush medal.
+  if(stars===3)parts.push(t.perfect);else if(stars===2)parts.push((r.expressLate>0&&!(r.wrong>0))?t.need3late:t.need3);
+  if(stars===1&&m.allow2!=null&&(r.returns||0)>m.allow2)parts.push(t.need2(m.allow2));
+  parts.push(sc>=m.target?t.medal:t.medalNeed(m.target-sc));
+  const nm=maps()[i+1];if(!m.daily&&nm)parts.push(t.preview(i+2,mapName(nm,lang)));}
+ // A failed day (day 3 on): how close it came, and one tip of at most 12 words.
+ if(!r.done&&!ot){parts.length=0;parts.push(t.failHow(r.delivered||0,r.total||0,r.returns||0,5),(r.expressLate||0)*2>(r.returns||0)?t.tipLate:t.tipWrong);}
  // Overtime: the best score to beat, and how far the next star was.
  if(ot){const sc=Math.floor(+r.score||0),nx=(m.starAt||[]).find(v=>v>(r.delivered||0));
   if(last&&last.newBest)parts.push(t.newBest(sc));else if(last&&last.bestScore>sc)parts.push(t.bestScore(last.bestScore));

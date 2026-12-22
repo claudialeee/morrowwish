@@ -99,7 +99,9 @@ TRACK.MAPS=[
 // rarely on days 6-8; a player who never calls early never does. Calling more than that costs clean days. Perfect no-call days: m1 350, m2 900, m3 920, m4 900, m5 870, m6/m7 1050, m8 930.
 // The second star forgives early and gets strict late: days 1-4 allow 2 returns, days 5-6 one, days 7-8 none. So a player
 // who never calls early still meets a rising bar (the third star is the callers' bar).
-TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;});
+// Day 1 cannot be lost (a box at the wrong truck rides round again) and days 1-2 never end on returns: the first
+// possible fail is day 3.
+TRACK.MAPS.forEach((m,i)=>{m.allow2=i<4?2:i<6?1:0;m.forgive=i===0;m.noFail=i<2;});
 // Score of a perfect day without calling any parcel early (the sim's scoring: 10 + 2 x streak up to 10 per parcel, 30 per
 // express, 20 per full truck; the colour bag is split evenly).
 TRACK.perfectScore=m=>{const P=m.parcels,n=P.count,cols=P.colours||[0,1,2];let sc=0;for(let i=1;i<=n;i++)sc+=10+2*Math.min(i,10);

@@ -17,11 +17,6 @@
     entryPortrait=height>=width;
   }
   const nativeActive=()=>document.fullscreenElement===frame;
-  const fsIcon=on=>{const N='http://www.w3.org/2000/svg',svg=document.createElementNS(N,'svg'),path=document.createElementNS(N,'path');
-    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','mw-fs-icon');
-    path.setAttribute('d',on?'M8 3v5H3M21 8h-5V3M16 21v-5h5M3 16h5v5':'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5');
-    path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2.6');
-    path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.appendChild(path);return svg;};
   const active=()=>!!frame&&(fallback||nativeActive()||!!window.MWGamePix);
   const zh=()=>document.documentElement.lang.toLowerCase().startsWith('zh')||
     window.MorrowwishI18n?.get?.()==='zh';
