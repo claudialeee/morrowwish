@@ -112,12 +112,14 @@ html body #stage .sg-opening-quest .sg-optional-guide summary{min-height:44px!im
 #battle-ui[data-sb-guided] #mv-e,#battle-ui[data-sb-guided] #ult-btn,#battle-ui[data-sb-guided] #mv-lock,#battle-ui[data-sb-guided] #duo-burst,
 #battle-ui[data-sb-guided] #ult-wrap,#battle-ui[data-sb-guided] #btn-auto,#battle-ui[data-sb-guided] #battle-help-toggle,#battle-ui[data-sb-guided] #cb-region-combat,#battle-ui[data-sb-guided] #cb-echo-bell,
 #battle-ui[data-sb-guided=move] #mv-basic,#battle-ui[data-sb-guided=move] #mv-q,#battle-ui[data-sb-guided=move] #mv-dodge,
-#battle-ui[data-sb-guided=attack] #mv-q,#battle-ui[data-sb-guided=attack] #mv-dodge,#battle-ui[data-sb-guided=skill] #mv-dodge{visibility:hidden!important;pointer-events:none!important}
+#battle-ui[data-sb-guided=attack] #mv-q,#battle-ui[data-sb-guided=attack] #mv-dodge{visibility:hidden!important;pointer-events:none!important}
 /* Scorer B afa36e3f #6: after the lessons the guided first fight still keeps the region support box (never explained there),
    the Manual toggle and the help button out, so the 390 HUD stays light and the retreat chip clears the boss HP bar. */
 #battle-ui[data-sb-first] #cb-region-combat,#battle-ui[data-sb-first] #btn-auto,#battle-ui[data-sb-first] #battle-help-toggle,#battle-ui[data-sb-first] #btn-flee{display:none!important}
 /* starbell-5, 390 HUD (scorer B afa36e3f #6, director HUD load): the guided first fight shows only the stick, Fluff Attack, the skill, Dodge, the Starbell and the Ultimate. The Starbell stays (its echo lesson waits for it). Lock, Duo and the top Ultimate meter come back from the next fight. */
 #battle-ui[data-sb-first] #mv-lock,#battle-ui[data-sb-first] #duo-burst,#battle-ui[data-sb-first] #ult-wrap{display:none!important}
+/* starbell-9c fix 5 (director 19:30Z): fight 1 teaches only move, attack and dodge. The skill, slot 2, the Ultimate and the Starbell stay out of the whole fight and get their own first moments later (Skill 1 in wild fight 2, the Ultimate at its finish pick, slot 2 in wild fight 3, the Starbell at the next guardian). */
+#battle-ui[data-sb-first="1"] #mv-q,#battle-ui[data-sb-first="1"] #mv-e,#battle-ui[data-sb-first="1"] #ult-btn,#battle-ui[data-sb-first="1"] #ult-wrap,#battle-ui[data-sb-first="1"] #cb-echo-bell,#battle-ui[data-sb-first="1"] #duo-burst{display:none!important} /* starbell-9c fix 5 */
 /* Cooldown badges sat at top:-7px and were clipped by the button row: keep them inside the button corner. */
 /* starbell-6: cooldown badges sit on the button corner, outside the label (inside, they covered the button name; v34-v37 60s). */
 html #battle-ui .move-bar .move{overflow:visible!important}html #battle-ui .move-bar .move .cd{top:-7px!important;bottom:auto!important;left:auto!important;right:-5px!important;transform:none!important;height:17px!important;min-height:17px!important;font-size:11px!important;z-index:2!important}/* starbell-7: the cooldown badge sits on the button's top-right corner, never over 闪避 / Dodge or a two-line name */html #battle-ui .move-bar .move.cooling .mv-k{visibility:hidden!important}/* director 17686126 #4: the cooldown takes the 点按 line under the name, never the name */
@@ -147,7 +149,7 @@ html #battle-ui #sb-lunge-call b{font-size:14px!important}html #battle-ui #sb-lu
 /* starbell-8 item 5: the one-line lesson for the new slot-2 button sits just above the skill row. */
 #sb-new-skill{position:absolute;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 250px);z-index:11;max-width:calc(100% - 16px);background:#fffbe8f2;border:2px solid #d9a441;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:800;color:#5c3a16;pointer-events:none}
 #battle-ui:not(.on) #sb-new-skill{display:none}
-html #battle-ui .move-bar #mv-e.sb-new-pulse{animation:coachPulse .6s ease-in-out infinite;outline:3px solid #ffd36b!important;outline-offset:1px}
+html #battle-ui .move-bar #mv-e.sb-new-pulse,html #battle-ui .move-bar #mv-q.sb-new-pulse{animation:coachPulse .6s ease-in-out infinite;outline:3px solid #ffd36b!important;outline-offset:1px}
 /* starbell-8 item 11 (director 16:36Z): a thicker boss bar, at least 10 px at 390, so each basic-hit chunk is visible. */
 html #stage #battle-ui .battle-topbar .battle-enemy-track:not([hidden]):not(.sb-duel-health){height:12px!important;min-height:12px!important}
 /* starbell-8c item 3: the pressed pulse keeps the marker anchor (translate -50%,-100%), so the sign no longer jumps about 60 px on the tap. */

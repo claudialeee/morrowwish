@@ -34,7 +34,7 @@ await check('item 4: a press on the stick ring walks the cat in the move lesson,
  assert.match(bj,/if \(f === this\.me\(\) && !this\._coachNeedRelease\) this\._coachAttacked =/);
  assert.match(bj,/if \(this\._coachNeedRelease && !this\.game\.mouse\?\.down\) this\._coachNeedRelease = false;/);});
 await check('item 5: the new slot-2 button (守护) gets a one-line lesson in its first fight, until tapped or the fight ends',()=>{
- assert.match(wl,/newSkillLesson\(b,b\._vipSlot2\);/);assert.match(wl,/lesson:n=>\["新按钮「"\+n\+"」：点一下试试它","New button "\+n\+": tap it once to try it"\]/);
+ assert.match(wl,/newSkillLesson\(b,"mv-e",SLOT2\.lesson\(b\._vipSlot2\)\)/);/* starbell-9c fix 5: slot 2 is taught in wild fight 3 */assert.match(wl,/lesson:n=>\["新按钮「"\+n\+"」：点一下试试它","New button "\+n\+": tap it once to try it"\]/);
  assert.match(wl,/r=fin\.call\(this,w,\.\.\.rest\);this\._vipLessonDone\?\.\(\);/);assert.match(css,/#sb-new-skill\{position:absolute/);});
 await check('item 6: the first 听铃 / 回响! is explained in one line, once per save',()=>{
  assert.match(rc,/const ECHO_TELL=\["星铃：守卫铃响第一声时显示「听铃」，变成「回响！」时点它回应"/);
@@ -66,7 +66,7 @@ await check('director 18:03Z line 7: the Duo-ready line waits for its visible bu
  assert.match(gj,/const btn=document\.getElementById\('duo-burst'\),shown=btn&&!btn\.hidden&&btn\.getClientRects\(\)\.length>0/);
  assert.match(gj,/if\(b0\.duoUses>0\)return;[^\n]*?if\(!b0\.duoReady\?\.\(\)\|\|!shown\|\|document\.getElementById\('sb-new-skill'\)\|\|performance\.now\(\)-\(this\._lastCombatNoticeAt\|\|0\)<950\)\{if\(\(b0\._duoSayTries=\(b0\._duoSayTries\|0\)\+1\)<40\)setTimeout\(say,500\);return;\}/);});
 await check('director 18:03Z line 7b: the lunge stake text matches the meter (full only in fight 1; +25 / -15 in loop fights)',()=>{
- assert.match(rc,/c\.textContent=tr\(guidedFirst\(b\)\?\["躲开：必杀充满[^\]]*\]:(?:\/\*[^*]*\*\/)?b\._vipWild\?\["躲开：必杀最多 \+25 · 被扑中：掉血，必杀最多 −15","Dodge it: up to \+25 Ultimate · Get hit: lose HP and up to 15 Ultimate"\]/);});
+ assert.match(rc,/c\.textContent=tr\(guidedFirst\(b\)\?\["躲开：它会晕住 3 秒[^\]]*\]:(?:\/\*[^*]*\*\/)?b\._vipWild\?\["躲开：必杀最多 \+25 · 被扑中：掉血，必杀最多 −15","Dodge it: up to \+25 Ultimate · Get hit: lose HP and up to 15 Ultimate"\]/);});
 await check('review s9 r1: auto-fire never raises the range cue; loop fights get the lunge; depart-phase garden still reaches fight 1',()=>{
  assert.match(bj,/this\.fireBasic\(undefined, undefined, !\(m\.down \|\| K\['j'\]\)\);/);assert.match(bj,/this\.fireBasic\(f,aim,true\);/);
  assert.match(rc,/const lungeFight=[^;]*\|\|!!b\._vipWild;/);assert.match(rc,/if\(guidedFirst\(b\)\|\|b\._vipWild\)lungeCall\(b,true\);/);

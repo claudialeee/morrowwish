@@ -65,13 +65,13 @@ goal:[...GOAL.any],/* scorer B afa36e3f #1: the card's Next is the live main que
 export const PULL=Object.freeze({first:["栖蓝受伤了 · 广场的野猫叼走了阿婆的铃穗","Skye is hurt · the square's wild cats took Gran's tassel"],
  hint:["下一场开始，留下的必杀能量会变成铃音","From the next fight on, Ultimate energy you keep becomes Chimes"],
  w2:n=>n>0?["铃穗还差 1 根 · 下一场：码头的野猫 · 🔒 回忆还差 "+n+" 铃音","1 tassel cord to go · next: the dock's wild cat · 🔒 memory: "+n+" more Chimes"]:["铃穗还差 1 根 · 下一场：码头的野猫 · 回忆可以听了","1 tassel cord to go · next: the dock's wild cat · a memory is ready to hear"]});
-export const LUNGE_DODGE=Object.freeze(["你躲开了它的猛扑：必杀能量直接充满","You dodged the lunge: Ultimate full"]);
+/* starbell-9c fix 5: fight 1 has no Ultimate; the dodge stuns the guardian */export const LUNGE_DODGE=Object.freeze(["你躲开了它的猛扑：它晕住了 3 秒，你趁机打赢","You dodged the lunge: it was stunned for 3 s and you won"]);
 // director 12:50Z: the hit's cost is stated with its number.
-export const LUNGE_HIT=(n,pct)=>["被猛扑击中：−"+n+" 血（−"+pct+"%），也没拿到免费充满的必杀。下次它发光时先闪避","The lunge hit you: −"+n+" HP (−"+pct+"%) and no free Ultimate. Dodge when it glows next time"];
+export const LUNGE_HIT=(n,pct)=>["被猛扑击中：−"+n+" 血（−"+pct+"%）。下次它发光时先闪避，它就会晕住","The lunge hit you: −"+n+" HP (−"+pct+"%). Dodge when it glows next time and it will be stunned"];
 // starbell-5: every win names the next thing to unlock and how far away it is (RPG-CORE "Next unlock: X, N to go").
 export function nextUnlock(S){
  const R=S?.vipRpg||{},done=S?.resonance?.completed||[],cats=S?.cats||[];
- if(R.firstWin&&!R.slot2&&(R.wild|0)<2)return ["第二个技能槽：在风铃镇再赢 1 场野猫战","Second skill slot: win 1 more wild-cat fight in Windchime"];
+ /* starbell-9c fix 5: slot 2 opens at the start of wild fight 3 */if(R.firstWin&&!R.slot2&&(R.wild|0)<2)return (R.wild|0)>=1?["第二个技能槽：下一场野猫战就打开","Second skill slot: it opens in your next wild-cat fight"]:["第二个技能槽：在风铃镇再赢 1 场野猫战","Second skill slot: win 1 more wild-cat fight in Windchime"];
  if(!cats.some(c=>c?.storyActor==="qilan")&&!done.includes("harbor:H-05"))return ["新伙伴栖蓝：把风铃镇的主线走完，她就加入队伍","New companion Skye: finish Windchime's main quest and she joins your team"];
  const best=Number(S?.vipGuardianBells?.bellhouse)|0;
  if(done.includes("harbor:H-05")&&best<3)return ["铃房重战：修好风铃镇古铃后，去铃房再战铃舌兽，争取 ●●●（现在 "+best+"/3）","Bell-house rematch: once Windchime's bell is fixed, fight Belltongue again for ●●● (now "+best+"/3)"];

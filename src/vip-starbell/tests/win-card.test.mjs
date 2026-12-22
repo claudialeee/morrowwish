@@ -73,7 +73,7 @@ check('starbell-5 r7: the card opens on Victory, folds extras into Details, keep
 check('Addendum A change 1: the card names what the first-fight lunge answer earned',()=>{
  const S={...hero(2,5),vipRpg:{v:1,firstWin:1}};globalThis.State.S=S;
  assert.deepEqual(W.planCard(S,{_vipLunge:'dodge'},{level:2,xp:0}).lunge,[...W.LUNGE_DODGE]);assert.deepEqual(W.planCard(S,{_vipLunge:'hit',_vipLungeLoss:33,_vipLungePct:24},{level:2,xp:0}).lunge,W.LUNGE_HIT(33,24));assert.match(W.LUNGE_HIT(33,24)[0],/−33 血（−24%）/);assert.equal(W.planCard(S,{},{level:2,xp:0}).lunge,null);
- const rc=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/regional-combat.mjs',import.meta.url)),'utf8');assert.match(rc,/b\._vipLunge=hit\?"hit":"dodge";/);assert.match(rc,/if\(!hit\)\{b\.gainUlt\?\.\(100\)/);assert.match(rc,/b\._vipLungeLoss=Math\.max\(0,Math\.round\(hp0-me\.hp\)\)/);
+ const rc=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/regional-combat.mjs',import.meta.url)),'utf8');assert.match(rc,/b\._vipLunge=hit\?"hit":"dodge";/);assert.match(rc,/e\.hp=Math\.min\(e\.hp,e\.maxhp\*\.3\);if\(!hit\)b\.vfx\.text/);/* starbell-9c fix 5: the dodge stuns, no Ultimate */assert.match(rc,/b\._vipLungeLoss=Math\.max\(0,Math\.round\(hp0-me\.hp\)\)/);
 });
 check('stall fix: a ground tap or arrow key that replaces a quest walk also re-enables the quest bar',()=>{
  const wr=fs.readFileSync(fileURLToPath(new URL('../game/js/resonance/world-runtime.mjs',import.meta.url)),'utf8');

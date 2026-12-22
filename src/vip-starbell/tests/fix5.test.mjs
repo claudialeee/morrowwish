@@ -1,0 +1,34 @@
+// starbell-9c: director 19:30Z fix 5 (repeated 20:13Z item 1). Fight 1 teaches only move, attack and dodge; the skill,
+// the Ultimate, the Starbell and slot 2 each get their own first moment later. Red on 33eabf404, green after.
+import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
+const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'../game');const src=f=>fs.readFileSync(path.join(root,f),'utf8');
+const W=await import(pathToFileURL(path.join(root,'js/rpg/win-card.mjs')).href),L=await import(pathToFileURL(path.join(root,'js/rpg/wild-loop.mjs')).href);
+let n=0;const bad=[];const check=(name,fn)=>{try{fn();n++;}catch(e){bad.push(name+': '+e.message.split('\n')[0]);}};
+const bj=src('js/battle.js'),rc=src('js/resonance/regional-combat.mjs'),wl=src('js/rpg/wild-loop.mjs'),css=src('css/vip-polish.css');
+check('the guided coach has three lessons: move, attack, dodge (no skill lesson)',()=>{
+ assert.match(bj,/if\(this\._guidedGuardian\)\{const selected=\[steps\[0\],steps\[1\],steps\[3\]\];/);
+ assert.doesNotMatch(bj,/selected\[3\]=/);});
+check('the guardian holds still until the dodge lesson by step name, not by a fixed index',()=>{
+ assert.doesNotMatch(bj,/this\.coach\.i < 3/);assert.match(bj,/this\._guidedGuardian && this\.coach && \['move','attack'\]\.includes\(this\.coach\.steps\[this\.coach\.i\]\?\.key\)/);
+ assert.match(bj,/if\(step\.key==='attack'\)\{this\._coachUsedSkill=false;this\._coachDodged=false;\}/);});
+check('fight 1 hides the skill, slot 2, the Ultimate and the Starbell for the whole fight; wild fights keep them',()=>{
+ const rule=css.match(/([^{}]*)\{display:none!important\}\s*\/\* starbell-9c fix 5 \*\//);assert.ok(rule,'fix 5 rule');
+ for(const id of ['mv-q','mv-e','ult-btn','ult-wrap','cb-echo-bell','duo-burst'])assert.match(rule[1],new RegExp('#battle-ui\\[data-sb-first="1"\\] #'+id+'\\b'));
+ assert.doesNotMatch(rule[1],/data-sb-first\]|data-sb-first=wild/);assert.doesNotMatch(css,/data-sb-guided=skill/);});
+check('fight 1 never fills the Ultimate: the meter stays 0 and the lunge pays a stagger, not a full meter',()=>{
+ assert.match(bj,/if\(this\._guidedGuardian&&this\._firstSafe\)\{this\.ult=0;return;\}/);
+ assert.doesNotMatch(rc,/gainUlt\?\.\(100\)/);assert.doesNotMatch(rc,/必杀充满/);
+ assert.match(rc,/躲开：它会晕住 3 秒 · 被扑中：掉血/);assert.match(rc,/if\(!hit\)\{e\.staggerT=Math\.max\(e\.staggerT\|\|0,guidedFirst\(b\)\?3:LUNGE\.stagger\);\}/);});
+check('the win card names the stagger, never a free Ultimate',()=>{
+ for(const s of [...W.LUNGE_DODGE,...W.LUNGE_HIT(30,20)])assert.doesNotMatch(s,/必杀|Ultimate/);
+ assert.match(W.LUNGE_DODGE[0],/晕住/);assert.match(W.LUNGE_DODGE[1],/stunned/);});
+check('the Starbell lesson never starts in the guided first fight',()=>{assert.match(rc,/if\(!x\.cracked&&!b\.autoMode&&!\(b\._guidedGuardian&&b\._firstSafe\)&&!echoLearned\(\)\)\{x\.teach=/);});
+check('wild fight 2 is the skill\'s first moment (a one-line lesson on Skill 1); slot 2 opens at wild fight 3',()=>{
+ assert.deepEqual(L.SKILL1.lesson('炫目光域'),['新招式「炫目光域」：点一下放出来','New move: tap 炫目光域 to use it']);
+ assert.match(wl,/if\(n===2\)\{b\._vipNoLose=true;if\(me===lead\)newSkillLesson\(b,"mv-q",SKILL1\.lesson\(name\(me\?\.qSkill\)\)\);\}/);
+ assert.match(wl,/if\(n===3\)\{g\.toast\?\.\(\{zh:RISK\[0\],en:RISK\[1\]\}\);if\(me&&!me\.eSkill\)/);
+ assert.match(wl,/newSkillLesson\(b,"mv-e",SLOT2\.lesson\(b\._vipSlot2\)\)/);});
+check('the next-unlock line after wild fight 2 says slot 2 opens in the next wild fight',()=>{
+ assert.match(W.nextUnlock({vipRpg:{firstWin:1}})[0],/第二个技能槽.*1 场/);
+ assert.deepEqual(W.nextUnlock({vipRpg:{firstWin:1,wild:1}}),['第二个技能槽：下一场野猫战就打开','Second skill slot: it opens in your next wild-cat fight']);});
+console.log('fix5: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);

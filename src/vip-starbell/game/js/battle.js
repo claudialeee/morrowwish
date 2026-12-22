@@ -311,7 +311,7 @@ class CaptureBattle {
         en: '🎉 That\'s it! Empty the wild cat\'s spirit to tame it. Good luck!',
         done: b => b.t > (b._coachFinishAt || 0) + 2.6 },
     ];
-    if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[2],steps[3]];selected[0]={...selected[0],hl:touch?'battle-touch-joystick':null,zh:touch?'👋 欢迎！拖动左下摇杆走两步。走近它才打得到':'👋 欢迎！按 WASD／方向键，或点一下地面走过去。走近它才打得到',en:touch?'👋 Welcome! Drag the stick at bottom left to walk. Get close to hit it':'👋 Welcome! WASD, arrow keys, or click the ground to walk. Get close to hit it'};selected[1]={...selected[1],hl:touch?'mv-basic':selected[1].hl,zh:touch?'👊 点右下「毛球出击」，朝铃舌兽攻击一次':'👊 按 J 或按住鼠标，朝铃舌兽攻击一次',en:touch?'👊 Tap Fluff Attack (bottom right) to hit the Belltongue Beast':'👊 Press J or hold the mouse to hit the Belltongue Beast',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'✨ 点一下技能按钮':'✨ 按 Q 放一个技能',en:touch?'✨ Tap a skill button':'✨ Press Q for a skill'};selected[3]={...selected[3],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
+    /* starbell-9c fix 5 (director 19:30Z): fight 1 teaches only move, attack and dodge; the skill gets its own first moment in wild fight 2. */if(this._guidedGuardian){const selected=[steps[0],steps[1],steps[3]];selected[0]={...selected[0],hl:touch?'battle-touch-joystick':null,zh:touch?'👋 欢迎！拖动左下摇杆走两步。走近它才打得到':'👋 欢迎！按 WASD／方向键，或点一下地面走过去。走近它才打得到',en:touch?'👋 Welcome! Drag the stick at bottom left to walk. Get close to hit it':'👋 Welcome! WASD, arrow keys, or click the ground to walk. Get close to hit it'};selected[1]={...selected[1],hl:touch?'mv-basic':selected[1].hl,zh:touch?'👊 点右下「毛球出击」，朝铃舌兽攻击一次':'👊 按 J 或按住鼠标，朝铃舌兽攻击一次',en:touch?'👊 Tap Fluff Attack (bottom right) to hit the Belltongue Beast':'👊 Press J or hold the mouse to hit the Belltongue Beast',done:b=>b._coachAttacked>=1};selected[2]={...selected[2],zh:touch?'🌀 它要冲过来了！点「闪避」躲开':'🌀 它要冲过来了！按空格「闪避」躲开',en:touch?'🌀 It is charging! Tap "Dodge"':'🌀 It is charging! Press Space to "Dodge"'};return {steps:selected,i:0,_finishStamped:false,short:true};}
     return { steps, i: 0, _finishStamped: false };
   }
 
@@ -357,8 +357,7 @@ class CaptureBattle {
     // advance when the player completes the step
     if(step.done(this)){
       if(step.key==='move'){this._coachAttacked=0;this._coachNeedRelease=!!this.game.mouse?.down;}/* starbell-8 item 4: one hold never finishes two lessons */
-      if(step.key==='attack')this._coachUsedSkill=false;
-      if(step.key==='skill')this._coachDodged=false;
+      if(step.key==='attack'){this._coachUsedSkill=false;this._coachDodged=false;}
       c.i++;
       if(c.i>=c.steps.length){
         this._coachHighlight=null;this.coach=null;document.getElementById('battle-ui')?.removeAttribute('data-sb-guided');
@@ -1802,7 +1801,7 @@ class CaptureBattle {
     // Scorer B 10:46Z: while the guided first fight is still practising (move/attack/skill), the partner walks beside
     // the player instead of fighting the guardian somewhere else on the screen.
     // starbell-9b line 2: while the finish pick is open the partner also walks beside the player, so an idle player never wins it.
-    if ((this._guidedGuardian && this.coach && this.coach.i < 3) || this._fp?.open) { const me = this.me(); if (me && me !== f) {
+    if ((this._guidedGuardian && this.coach && ['move','attack'].includes(this.coach.steps[this.coach.i]?.key)) || this._fp?.open) { const me = this.me(); if (me && me !== f) {
       const tx = me.x + (f.x < me.x ? -52 : 52), ty = me.y + 12, dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
       if (d > 10) { const v = Math.min(d, f.speed * this.moveMul(f) * dt); f.x += dx / d * v; f.y += dy / d * v; f.moving = true; f.face = dx < 0 ? -1 : 1; } else { f.moving = false; f.face = me.face; }
       f.x = clamp(f.x, BATTLE_MARGIN.side, this.W - BATTLE_MARGIN.side); f.y = clamp(f.y, this.topMargin, this.H - this.bottomMargin); return; } }
@@ -4309,6 +4308,8 @@ class CaptureBattle {
   }
 
   gainUlt(n) {
+    /* starbell-9c fix 5: the Ultimate has its first moment in wild fight 2 (the finish pick); in fight 1 the meter stays empty. */
+    if(this._guidedGuardian&&this._firstSafe){this.ult=0;return;}/* every guardian is _guidedGuardian; only fight 1 has _firstSafe */
     const before = this.ult;
     this.ult = Math.min(100, this.ult + n);
     // supervisor s6 #2: in the guided first fight the meter stops at 90 until the lunge resolves, so 「躲开：必杀充满」 is a real stake.
