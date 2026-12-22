@@ -6,7 +6,7 @@
 const tr=pair=>globalThis.MorrowwishI18n?.get?.()==="zh"?pair[0]:pair[1];
 export const GRAN=Object.freeze({
  // The contradiction: she forgets her way home, yet remembers the mist clearly (it eats the newest memories first).
- cliff:["阿婆：「回家的路我想不起来……可门铃的铃舌被雾卷进铃房，我看得清清楚楚。广场上的野猫还叼走了我的铃穗。」","Gran: \"I can't remember my way home… but I saw the mist take my doorbell's tongue into the bell house, clear as day. And the wild cats in the square ran off with my bell tassel.\""],
+ cliff:["阿婆：「回家的路我想不起来……可门铃的铃舌被雾卷进铃房，我看得清清楚楚。广场上的野猫还叼走了我的铃穗。」","Gran: \"The mist took my doorbell's tongue, and the square's wild cats ran off with my tassel.\""],
  goal:n=>["在广场赢野猫战，帮阿婆拿回铃穗（"+n+"/2）","Win wild-cat fights in the square to get Gran's tassel back ("+n+"/2)"],
  done:["铃穗拿回来了！阿婆把它系回门铃上：「这个我记得……是我自己编的。」","You got the tassel back! Gran ties it to her doorbell: \"This I remember… I braided it myself.\""]
 });

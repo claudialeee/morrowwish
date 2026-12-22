@@ -17,4 +17,8 @@ check('fix 2: Auto/Manual stays changeable in the wild fights (inside the corner
 check('fix 7: the en first-win card is shorter (short lines; stat gains fold into Details in en)',()=>{
  assert.match(wc,/"First fight, and you drove off the beast!"/);assert.match(wc,/"You dodged the lunge: Ultimate full"/);
  assert.match(wc,/\(zh\(\)\?box:more\)\.append\(el\(doc,"div","rc-small rc-gains"/);assert.doesNotMatch(wc,/You just fought your first battle/);});
+const nh=src('js/resonance/narrative-host.mjs'),wl=src('js/rpg/wild-loop.mjs');
+check('fix 7 (from vip9-starbell-region1 e3c905843): one join toast, with no "pick them in Party" hint',()=>{assert.doesNotMatch(nh,/pick them in Party before a fight/);assert.match(nh,/const talent=detail\.joined\.map\(id=>companionTalents\[id\]\)/);});
+check('fix 7 (from 135d433f9): shorter en Gran line, and the waiting talent point folds into Details',()=>{assert.match(wl,/"Gran: \\"The mist took my doorbell's tongue, and the square's wild cats ran off with my tassel\.\\""/);assert.match(wc,/if\(card\.waiting\)more\.append\(/);});
+check('residual from starbell-7 (from 87173fe3a): the cooldown badge sits on the button corner, clear of Dodge and two-line names',()=>{assert.match(css,/\.move \.cd\{top:-7px!important;bottom:auto!important;left:auto!important;right:-5px!important;transform:none!important/);});
 if(failed){console.log(failed+' failed');process.exit(1);}console.log('starbell7b: '+n+' passed');
