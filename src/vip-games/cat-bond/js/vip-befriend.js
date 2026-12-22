@@ -107,8 +107,7 @@ P.resolveHit=function(target,side,skill,...a){const r=resolveHit?resolveHit.call
 const dodge=P.dodge;
 P.dodge=function(f,...a){const me=this.me?.(),who=f||me,before=this.perfectDodges||0;
  // Exactly the 「！」 cue's condition (battle.js draw): a telegraph, or a swipe wind-up 0 < swipeCd < 0.7 within 170 px.
- const threat=who&&who===me&&(this.enemies||[]).some(e=>e.alive&&!e.frozen&&(e.telegraph>0||
-  (e.swipeCd!=null&&e.swipeCd>0&&e.swipeCd<.7&&Math.hypot(e.x-who.x,e.y-who.y)<170)));
+ const threat=who&&who===me&&typeof this.warnCue==='function'&&(this.enemies||[]).some(e=>this.warnCue(e,who));
  const r=dodge?dodge.call(this,f,...a):false;
  const m=this.vipMood;
  if(r!==false&&threat&&(this.perfectDodges||0)===before&&m&&!m.pinned&&!m.ultShy&&!this.befriendPick)setMood(this,'playful','dodge');

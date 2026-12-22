@@ -35,6 +35,10 @@ function load(lang, { fish = 5, catchCount = 3, element = 'grass' } = {}) {
   CaptureBattle.prototype.draw = function () {};
   // The real Ultimate deals its damage through resolveHit with the Ultimate skill (ultCost > 0).
   CaptureBattle.prototype.resolveHit = function () { return { dealt: 1 }; };
+  // battle.js's own 「！」 predicate, installed as is (director 21:50Z: one predicate for the cue and the counted dodge).
+  { const src = fs.readFileSync(root + 'battle.js', 'utf8'), i = src.indexOf('  warnCue(e, me) {');
+    if (i >= 0) { let j = src.indexOf('{', i), d = 0, k = j; for (; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) break; }
+      CaptureBattle.prototype.warnCue = new Function('e', 'me', src.slice(j + 1, k)); } }
   CaptureBattle.prototype.ultimate = function () { this.resolveHit?.(this.enemies?.[0], 'me', { ultCost: 100 }); return true; };
   CaptureBattle.prototype.dodge = function () { const f = this.me?.(); if (!f || f.dodgeCd > 0) return false; f.dodgeCd = 1.2; return true; };
   CaptureBattle.prototype.finish = function () {};
@@ -468,6 +472,13 @@ for (const lang of ['zh', 'en']) {
   check(dodgeAt({ x: 600, y: 300, swipeCd: 2, telegraph: 0.5 }) === 'playful', lang + ': day5d 3: dodging a telegraphed lunge (「！」 shown) counts');
   check(dodgeAt({ x: 230, y: 300, swipeCd: 0 }) === 'hungry', lang + ': day5d 3: a dodge next to a cat with no 「！」 (swipeCd 0) does not count');
   check(dodgeAt({ x: 380, y: 300, swipeCd: 0.6 }) === 'hungry', lang + ': day5d 3: no 「！」 beyond 170 px, no count');
+}
+// One 「！」 predicate (director 21:50Z, H2): the drawn cue, the coach slow and the counted dodge all call warnCue.
+{
+  const bsrc = fs.readFileSync(root + 'battle.js', 'utf8'), vsrc = fs.readFileSync(root + 'vip-befriend.js', 'utf8');
+  const draw = bsrc.slice(bsrc.indexOf('this._warnBangs=[];'), bsrc.indexOf('this._warnBangs=[];') + 600);
+  check(/  warnCue\(e, me\) \{/.test(bsrc) && /const warn=this\.warnCue\(e,me\);/.test(draw) && /_coachSlow=!!me&&\(this\.enemies\|\|\[\]\)\.some\(e=>this\.warnCue\(e,me\)\)/.test(bsrc)
+    && /some\(e=>this\.warnCue\(e,who\)\)/.test(vsrc) && !/swipeCd<\.7/.test(vsrc), 'day5d: the 「！」 cue, the coach slow and the counted dodge call one predicate (warnCue)');
 }
 // 2. The coach dodge-step slow never pauses the step-skip timer, and it is capped (fight 1 cannot stretch).
 {

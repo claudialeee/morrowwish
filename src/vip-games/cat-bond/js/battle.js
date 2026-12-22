@@ -435,6 +435,13 @@ class CaptureBattle {
 
   // Early coach steps (move/attack/skill) keep enemies from firing so a first-
   // timer can learn the controls unpressured. Returns true while enemies hold.
+  // The one 「！」 predicate (director 21:50Z, rule H2): the cue drawn over a wild cat, the coach's first-dodge slow and
+  // the VIP counted close dodge all call this, so they cannot drift apart.
+  warnCue(e, me) {
+    me = me || this.me?.();
+    return !!e && e.alive && !e.frozen && (e.telegraph > 0 || (!!me && e.swipeCd != null && e.swipeCd > 0 && e.swipeCd < .7 &&
+      Math.hypot(e.x - me.x, e.y - me.y) < 170 && !this.coachHoldsEnemies?.()));
+  }
   coachHoldsEnemies() {
     const c = this.coach; if (!c) return false;
     const k = c.steps[c.i]?.key;
@@ -4820,7 +4827,7 @@ class CaptureBattle {
     { const c=this.coach,st=c?.short&&c.steps[c.i];
       this._coachSlow=false;
       if(st&&st.key==='dodge'&&!this._coachDodged&&!this.autoMode){const me=this.me?.();
-        this._coachSlow=!!me&&(this.enemies||[]).some(e=>e.alive&&!e.frozen&&(e.telegraph>0||(e.swipeCd!=null&&e.swipeCd>0&&e.swipeCd<.7&&Math.hypot(e.x-me.x,e.y-me.y)<170)));
+        this._coachSlow=!!me&&(this.enemies||[]).some(e=>this.warnCue(e,me));
         // Capped at 3 s of fight time (about 4.7 s real), and the step-skip timer keeps running (director day5d 2).
         if(this._coachSlow&&(c._coachSlowT||0)<3){c._coachSlowT=(c._coachSlowT||0)+dt;dt*=0.25;}else this._coachSlow=false;}}
     // HITSTOP: a true near-freeze of the SIMULATION (actors/projectiles/AI) on a solid
@@ -7749,7 +7756,7 @@ class CaptureBattle {
       this._warnBangs=[];
       for(const e of this.enemies||[]){if(!e.alive||e.frozen)continue;
         // The 「！」 the tutorial names, with the ring, held at least 0.6 s (scorer A at b239f6ae zh 025: ring only).
-        const warn=e.telegraph>0||(me&&e.swipeCd!=null&&e.swipeCd>0&&e.swipeCd<.7&&Math.hypot(e.x-me.x,e.y-me.y)<170&&!this.coachHoldsEnemies?.());
+        const warn=this.warnCue(e,me);
         if(warn)e._warnUntil=Math.max(e._warnUntil||0,this.t+.6);
         if(!(warn||this.t<(e._warnUntil||0)))continue;const p=.55+.45*Math.abs(Math.sin(this.t*16));
         ctx.save();ctx.globalAlpha=.85*p;ctx.strokeStyle='#ff4d6d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y-14,40+6*p,0,Math.PI*2);ctx.stroke();ctx.restore();
