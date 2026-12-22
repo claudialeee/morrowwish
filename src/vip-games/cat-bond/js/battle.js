@@ -3125,6 +3125,9 @@ class CaptureBattle {
     } else if (kind === 'aoe') {
       this.lobAoe(f, aim, sk, f.dmg * pow, col);
     } else if (kind === 'dash') {
+      // Your own dash says it fired (scorer A at 817b7664 en #012: "Tapping Dash Pounce showed no clear effect").
+      if(f===this.me?.()){const en=window.MorrowwishI18n?.get?.()!=='zh';this.floater(f.x,f.y-70,'💨 '+(en?'Dash!':'冲刺！'),'#ffe08a',18,true);
+        this.vfx?.ring?.(f.x,f.y-10,{color:col||'#ffd36b',r:46});}
       this.dashLunge(f, aim, sk, f.dmg * pow * 1.5, col);
     } else if (kind === 'leap') {
       this.leapSlam(f, aim, sk, f.dmg * pow * 1.7, col);
@@ -7578,8 +7581,9 @@ class CaptureBattle {
       const elemSym = this.elemSymbol(e.element);
       // VIP: the wild cat's card is drawn after the team, so a fighter walking under it never covers its name
       // (director at 72dbbc75: 汤圆 sat over 奶酥's card mid-fight).
-      (this._enemyTagQueue||(this._enemyTagQueue=[])).push([e.x, e.y - 78, e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
-        `${elemSym} ${e.sp.name} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering}]);
+      {const tag=[e.x, e.y - 78, e.hp / e.maxhp, GameData.RARITY[e.sp.rarity].color,
+        `${elemSym} ${e.sp.name} Lv.${e.level}`, {current:e.poise,max:e.poiseMax,stagger:e.staggerT,recovering:e.poiseRecovering}];
+      tag.enemy=e;(this._enemyTagQueue||(this._enemyTagQueue=[])).push(tag);}
       // Compact status grid BELOW the HP + poise card. Lift the card to reserve
       // two rows between its bottom edge and the cat's head.
       if (e.status) {
@@ -7708,7 +7712,8 @@ class CaptureBattle {
     // cat's label kept covering my own cat), so neither the name nor your cat disappears.
     if(!this._tagHud||this.t-this._tagHud.t>.3){
       const cr=ctx.canvas?.getBoundingClientRect?.(),boxes=[];
-      if(cr)for(const id of ['battle-squad-rail','duo-burst']){const el=document.getElementById(id);
+      // The Ultimate meter, the 🐠 chip and the steer line too (scorer A at 817b7664 en 035-038: the card sat on the Duo panel).
+      if(cr)for(const id of ['battle-squad-rail','duo-burst','ult-wrap','battle-fish','battle-steer']){const el=document.getElementById(id);
         if(el&&!el.hidden&&el.offsetParent){const r=el.getBoundingClientRect();if(r.width&&r.height)boxes.push([r.left-cr.left,r.top-cr.top,r.right-cr.left,r.bottom-cr.top]);}}
       this._tagHud={t:this.t,boxes};}
     // Your cat is never lost under the party cards (scorer A at b814fdd2 zh 025: "moved blindly"): a pulsing ▲ under
@@ -7720,15 +7725,16 @@ class CaptureBattle {
     // Wind-up cue (scorer A at b814fdd2 en 008-009: the lunge had no warning): a pulsing ring and 「！」 while
     // a wild cat winds up, or just before a close swipe.
     {const me=this.me?.();
+      this._warnBangs=[];
       for(const e of this.enemies||[]){if(!e.alive||e.frozen)continue;
         // The 「！」 the tutorial names, with the ring, held at least 0.6 s (scorer A at b239f6ae zh 025: ring only).
         const warn=e.telegraph>0||(me&&e.swipeCd!=null&&e.swipeCd>0&&e.swipeCd<.7&&Math.hypot(e.x-me.x,e.y-me.y)<170&&!this.coachHoldsEnemies?.());
         if(warn)e._warnUntil=Math.max(e._warnUntil||0,this.t+.6);
         if(!(warn||this.t<(e._warnUntil||0)))continue;const p=.55+.45*Math.abs(Math.sin(this.t*16));
-        ctx.save();ctx.globalAlpha=.85*p;ctx.strokeStyle='#ff4d6d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y-14,40+6*p,0,Math.PI*2);ctx.stroke();
-        ctx.globalAlpha=1;ctx.font='900 34px system-ui, sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#fff';
-        const ey=Math.max(this.topMargin||0,e.y-104);
-        ctx.strokeText('！',e.x,ey);ctx.fillStyle='#ff3b5c';ctx.fillText('！',e.x,ey);ctx.restore();}}
+        ctx.save();ctx.globalAlpha=.85*p;ctx.strokeStyle='#ff4d6d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y-14,40+6*p,0,Math.PI*2);ctx.stroke();ctx.restore();
+        // The 「！」 itself is drawn last, over the glow, the name card and the floaters (scorer A at 817b7664 zh 010:
+        // "I couldn't see a ！ inside the glow"): see drawWarnBangs.
+        (this._warnBangs||(this._warnBangs=[])).push(e);}}
     if(this._enemyTagQueue?.length){
       const mine=(this.team||[]).filter(t=>t.alive);
       // Never under the party cards or the Duo panel (scorer A/C at 4c118f80, en #36/#37/#44): the card is pushed
@@ -7741,7 +7747,7 @@ class CaptureBattle {
           // Beside the box first, so the card does not land on the wild cat itself; below it if there is no room.
           const side=(l+r)/2<W/2?r+58:l-58;
           if(side-56>=0&&side+56<=W&&!hits(side,y))x=side;else y=b+27;}
-        a[0]=x;a[1]=y;
+        a[0]=x;a[1]=y;if(a.enemy)a.enemy._tagAt=[x,y,this.t];
         const under=mine.some(t=>Math.abs(t.x-x)<60&&t.y-48<y+29&&t.y+10>y-23);
         ctx.save();if(under)ctx.globalAlpha*=.5;this.hpTag(ctx,...a);ctx.restore();}
       this._enemyTagQueue.length=0;}
@@ -7767,6 +7773,14 @@ class CaptureBattle {
       ctx.restore();
     }
 
+    this.drawWarnBangs(ctx);
+    // Your own cat out of reach (day5 item 4): a dashed outline and an arrow toward the nearest wild cat.
+    if(this._meFarOutline){const me=this.me?.(),n=me&&this.nearestEnemy?.(me.x,me.y);
+      if(me?.alive&&n){ctx.save();ctx.setLineDash([7,5]);ctx.lineWidth=3;ctx.strokeStyle='#ffd36b';ctx.globalAlpha=.6+.4*Math.abs(Math.sin(this.t*6));
+        ctx.beginPath();ctx.arc(me.x,me.y-16,38,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+        const a=Math.atan2(n.y-me.y,n.x-me.x),ax=me.x+Math.cos(a)*54,ay=me.y-16+Math.sin(a)*54;
+        ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#ffd36b';ctx.strokeStyle='#5a3b16';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-8);ctx.lineTo(-6,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}}
     // Capture-ready finisher banner (one-time pop when a wild cat enters subdue range).
     if(this._captureBanner>0){
       const k=Math.min(1,this._captureBanner/1.2),pop=1+0.2*Math.sin((1-k)*Math.PI);
@@ -7913,6 +7927,22 @@ class CaptureBattle {
     const w=Math.min(maxW||Infinity,ctx.measureText(str).width)+24,h=size*1.3;
     ctx.fillStyle='rgba(45,58,64,.58)';ctx.beginPath();ctx.roundRect(x-w/2,y-size*.95,w,h,h/2);ctx.fill();
     ctx.restore();
+  }
+  // Dodge cue (director 16:31Z, day5 item 2): a big, high-contrast 「！」 on a red disc above the name card and clear of
+  // the glow, held at least 0.6 s before the lunge. Drawn over everything in the arena.
+  drawWarnBangs(ctx){
+    const list=this._warnBangs;if(!list?.length)return;
+    for(const e of list){
+      const pulse=1+.12*Math.abs(Math.sin(this.t*10)),r=21*pulse;
+      const cy=Math.max((this.topMargin||0)*.5+r+4,e.y-128);
+      ctx.save();ctx.globalAlpha=1;ctx.shadowColor='rgba(60,10,20,.45)';ctx.shadowBlur=6;
+      ctx.fillStyle='#e8173f';ctx.beginPath();ctx.arc(e.x,cy,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+      ctx.font='900 '+Math.round(30*pulse)+'px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.lineWidth=4;ctx.strokeStyle='#5a0a1c';ctx.strokeText('！',e.x+1,cy+1);ctx.fillStyle='#fff';ctx.fillText('！',e.x+1,cy+1);
+      ctx.restore();
+    }
+    list.length=0;
   }
   hpTag(ctx, x, y, frac, color, label, poise=null) {
     // Enemy health cards show a WIDER, THICKER poise meter than HP.

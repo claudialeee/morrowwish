@@ -1944,7 +1944,7 @@
     "⚠️ 野猫蓄力必杀 — 打断它！": "⚠️ Wild cat charging its ULTIMATE — interrupt it!",
     "棱光群": "Prism Swarm",
     "折射出数道会追踪目标的光弹，单发威力低但成群致盲；数秒后消散。达到等级方可领悟。": "Refract several homing light darts — weak alone but blinding in a swarm; they fade after a few seconds. Learned at higher levels.",
-    "带电般冲刺撞击，侧后方突袭更狠。": "Dash into the target, dealing extra damage from its flank or rear.",
+    "全速冲刺撞击，从侧面或背后突袭更狠。": "Dash into the target, dealing extra damage from its flank or rear.",
     "展开元素护罩，短时减伤。": "Raise an elemental guard for brief damage reduction.",
     "安抚自身，回复斗志。": "Calm yourself to restore morale.",
     "；近身受击灼烧攻击者": "; burn nearby attackers when hit",

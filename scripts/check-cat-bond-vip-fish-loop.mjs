@@ -1,0 +1,212 @@
+// VIP Cat Bond cb-8 (GAMEPLAY-PLAN addendum cb-8, director 16:25Z): 小鱼干 is the priced befriend resource.
+//  2. Treat has a price chip: Hungry 🐠1 (a right read, S possible); any other mood 🐠2 (always befriends, no S);
+//     fish below the price is 「求它跟你走」 (befriends, no S, no coins). Play and Soothe stay free.
+//  3. Befriend fish comes only from reading: a right free read +2, an S +1 more; sure Treat and ask-along +0.
+//  4. Hungry comes at 30 s (was 40 s), from encounter 3 on; encounter 1 is a Hungry cat, encounter 2 never is.
+//  5. 培养 below Lv 5: 🐠3 is exactly one level.
+//  6. Encounter 1 lights only the matching approach with 「它饿了：喂小鱼干」.
+//  7 (held from day4e): no mood hint names its own answer.
+//  day5 item 1 (director 16:31Z): the Ultimate is a visible steer to Shy, not a certainty. Each breed has a nerve
+//     of 1-3; a big burst adds one pip, and the cat turns Shy only when the pips reach its nerve.
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const root = process.env.CB_JS_ROOT || 'src/vip-games/cat-bond/js/';
+let failed = 0;
+const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) failed++; };
+
+function makeDom() {
+  const body = { kids: [], appendChild(el) { this.kids.push(el); el.isConnected = true; } };
+  const makeEl = () => ({
+    id: '', innerHTML: '', textContent: '', attrs: {}, style: {}, isConnected: false, dataset: {},
+    classList: { _s: new Set(), add(...c) { c.forEach(x => this._s.add(x)); }, remove(...c) { c.forEach(x => this._s.delete(x)); }, toggle() {}, contains(c) { return this._s.has(c); } },
+    setAttribute(k, v) { this.attrs[k] = v; }, querySelectorAll() { return []; }, querySelector() { return null; },
+    appendChild(el) { el.isConnected = true; }, insertAdjacentElement() {}, remove() { this.isConnected = false; },
+  });
+  return { body, getElementById: id => body.kids.find(k => k.id === id && k.isConnected) || null, createElement: makeEl,
+    addEventListener() {}, removeEventListener() {}, querySelectorAll() { return []; }, querySelector() { return null; } };
+}
+
+function load(lang, { fish = 5, catchCount = 3, element = 'grass' } = {}) {
+  const document = makeDom();
+  function CaptureBattle() {}
+  CaptureBattle.prototype.update = function () { if (this.openNow) { this.openNow = false; this.startCaptureSeq(); } };
+  CaptureBattle.prototype.startCaptureSeq = function () {};
+  CaptureBattle.prototype.draw = function () {};
+  CaptureBattle.prototype.finish = function () {};
+  function Game() {}
+  Game.prototype.gradeBattle = function (b) { return { grade: b.testGrade || 'S', bonusCoins: { S: 42, A: 24, B: 14, C: 8 }[b.testGrade || 'S'], bonusFish: { S: 2, A: 1, B: 0, C: 0 }[b.testGrade || 'S'] }; };
+  Game.prototype.recordBattleMastery = function () {};
+  const window = { Battle: { CaptureBattle }, Game, MorrowwishI18n: { get: () => lang }, Skills: { elementOf: () => element },
+    State: { S: { fish, catchCount } }, addEventListener() {}, arcadeMetric() {} };
+  const ctx = { window, document, matchMedia: () => ({ matches: true }), performance, setTimeout, console };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(root + 'vip-befriend.js', 'utf8'), ctx);
+  return { window, CaptureBattle, Game, document };
+}
+
+function openCard(env, { mood, t = 1 } = {}) {
+  const b = new env.CaptureBattle();
+  b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.t = t;
+  b.game = { toasts: [], toast(m) { this.toasts.push(String(m)); }, refreshHUD() {} };
+  b.update(1 / 60);
+  if (mood) b.vipMood.mood = mood;
+  b.openNow = true; b.update(1 / 60);
+  b.befriendPick && (b.befriendPick.openedAt = -1e9);
+  return b;
+}
+const cardHtml = env => env.document.getElementById('cb-befriend')?.innerHTML || '';
+const treatChip = html => (html.match(/data-approach="treat"[\s\S]*?<\/button>/) || [''])[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+for (const lang of ['zh', 'en']) {
+  const zh = lang === 'zh';
+  // 2. Prices.
+  {
+    const env = load(lang, { fish: 5 }); const b = openCard(env, { mood: 'hungry' });
+    const chip = treatChip(cardHtml(env));
+    check((zh ? /🐠1 · 可拿 S/ : /🐠1 · S possible/).test(chip), lang + ': Hungry Treat chip reads 🐠1 · S possible (' + chip.replace(/<[^>]+>/g, ' ').trim() + ')');
+    env.window.CBBefriend.choose(b, 'treat');
+    check(b.befriendResult?.right === true && !b.befriendResult.sure, lang + ': Hungry Treat is a right read');
+    check(env.window.State.S.fish === 4, lang + ': Hungry Treat costs 1 fish (5 → ' + env.window.State.S.fish + ')');
+  }
+  {
+    const env = load(lang, { fish: 5 }); const b = openCard(env, { mood: 'playful' });
+    const chip = treatChip(cardHtml(env));
+    check((zh ? /🐠2 · 一定成功 · 无 S/ : /🐠2 · Always works · no S/).test(chip), lang + ': non-Hungry Treat chip reads 🐠2 · always works · no S');
+    env.window.CBBefriend.choose(b, 'treat');
+    check(!!b.befriendResult && b.befriendResult.right === false && b.befriendResult.sure === true, lang + ': non-Hungry Treat always befriends, as a sure pick');
+    check(env.window.State.S.fish === 3, lang + ': sure Treat costs 2 fish (5 → ' + env.window.State.S.fish + ')');
+  }
+  for (const [fish, mood] of [[1, 'playful'], [0, 'hungry'], [0, 'shy']]) {
+    const env = load(lang, { fish }); const b = openCard(env, { mood });
+    const chip = treatChip(cardHtml(env));
+    check((zh ? /求它跟你走[ ·]*免费 · 无 S、无金币/ : /Ask it along[ ·]*free · no S, no coins/).test(chip), `${lang}: ${fish} fish on a ${mood} cat: Treat reads ask-along`);
+    env.window.CBBefriend.choose(b, 'treat');
+    check(!!b.befriendResult && b.befriendResult.askAlong === true && b.befriendResult.right === false, `${lang}: ${fish} fish ${mood}: ask-along befriends, never a right read`);
+    check(env.window.State.S.fish === fish, `${lang}: ask-along spends no fish`);
+  }
+  {
+    const env = load(lang, { fish: 5 }); openCard(env, { mood: 'shy' });
+    const html = cardHtml(env);
+    const free = ['play', 'soothe'].every(id => (zh ? /免费/ : /free/i).test((html.match(new RegExp('data-approach="' + id + '"[\\s\\S]*?</button>')) || [''])[0]));
+    check(free, lang + ': Play and Soothe stay free');
+  }
+  // 3. Fish payout by outcome (grade S unless said).
+  const pay = (setup, grade = 'S') => {
+    const env = load(lang, { fish: setup.fish ?? 5 }); const b = openCard(env, { mood: setup.mood });
+    env.window.CBBefriend.choose(b, setup.pick);
+    if (setup.second) { b.befriendPick = null; b.startCaptureSeq(); b.befriendPick.openedAt = -1e9; env.window.CBBefriend.choose(b, setup.second); }
+    b.testGrade = grade;
+    return new env.Game().gradeBattle(b);
+  };
+  {
+    const o = pay({ mood: 'playful', pick: 'play' }, 'S');
+    check(o.bonusFish === 3, lang + ': right free read with S pays +3 fish (got ' + o.bonusFish + ')');
+    const a = pay({ mood: 'shy', pick: 'soothe' }, 'A');
+    check(a.bonusFish === 2, lang + ': right free read with A pays +2 fish (got ' + a.bonusFish + ')');
+    const h = pay({ mood: 'hungry', pick: 'treat' }, 'S');
+    check(h.bonusFish === 1, lang + ': Hungry Treat with S pays +1 (the S), no read bonus (got ' + h.bonusFish + ')');
+    const s = pay({ mood: 'playful', pick: 'treat' }, 'S');
+    check(s.bonusFish === 0 && s.grade !== 'S', lang + ': sure Treat pays +0 fish and no S (got ' + s.bonusFish + ', ' + s.grade + ')');
+    const k = pay({ mood: 'playful', pick: 'treat', fish: 0 }, 'S');
+    check(k.bonusFish === 0 && k.grade !== 'S' && k.bonusCoins === 0, lang + ': ask-along pays +0 fish, no S, no coins (got ' + k.bonusFish + ', ' + k.grade + ', ' + k.bonusCoins + ')');
+    const w = pay({ mood: 'playful', pick: 'soothe', second: 'play' }, 'A');
+    check(w.bonusFish === 0, lang + ': wrong first pick then second try pays +0 fish (got ' + w.bonusFish + ')');
+    const c = pay({ mood: 'playful', pick: 'play' }, 'B');
+    check(c.bonusFish === 2, lang + ': right free read pays +2 whatever the grade (B, got ' + c.bonusFish + ')');
+  }
+  // 4. Hungry at 30 s from encounter 3; encounter 1 Hungry; encounter 2 never Hungry.
+  {
+    const env = load(lang, { element: 'fire', catchCount: 2 });
+    const b = new env.CaptureBattle(); b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.game = { toast() {} };
+    b.t = 29; b.update(1 / 60);
+    check(b.vipMood.mood === 'playful', lang + ': enc 3 fire cat is Playful at 29 s');
+    b.t = 30.5; b.update(1 / 60);
+    check(b.vipMood.mood === 'hungry', lang + ': enc 3 turns Hungry at 30 s (got ' + b.vipMood.mood + ')');
+  }
+  {
+    const env = load(lang, { element: 'fire', catchCount: 0 });
+    const b = new env.CaptureBattle(); b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.game = { toast() {} };
+    b.t = 1; b.update(1 / 60); b.perfectDodges = 2; b.combo = 9; b.update(1 / 60);
+    check(b.vipMood.mood === 'hungry', lang + ': enc 1 is a Hungry cat and stays Hungry (got ' + b.vipMood.mood + ')');
+  }
+  {
+    const env = load(lang, { element: 'grass', catchCount: 1 });
+    const b = new env.CaptureBattle(); b.wild = { id: 'x' }; b.enemies = [{ alive: true, hp: 10, maxhp: 10 }]; b.game = { toast() {} };
+    b.t = 1; b.update(1 / 60); const first = b.vipMood.mood; b.t = 60; b.update(1 / 60);
+    check(first !== 'hungry' && b.vipMood.mood !== 'hungry', lang + ': enc 2 is never Hungry (start ' + first + ', at 60 s ' + b.vipMood.mood + ')');
+  }
+  // 6. Encounter 1 card lights only the matching approach.
+  {
+    const env = load(lang, { catchCount: 0, fish: 5 }); openCard(env, {});
+    const html = cardHtml(env);
+    check((zh ? /它饿了：喂小鱼干/ : /It's hungry: give a fish/).test(html), lang + ': enc 1 card says 它饿了：喂小鱼干');
+    const lit = (html.match(/data-approach="(\w+)"[^>]*class="[^"]*is-lit/g) || []).map(s => s.match(/data-approach="(\w+)"/)[1]);
+    const dim = (html.match(/data-approach="(\w+)"[^>]*class="[^"]*is-dim/g) || []).length;
+    check(lit.join() === 'treat' && dim === 2, lang + ': enc 1 lights Treat only (lit ' + lit.join() + ', dim ' + dim + ')');
+  }
+  // Enc 3: the coach line names the price.
+  {
+    const env = load(lang, { catchCount: 2, fish: 5 }); openCard(env, { mood: 'playful' });
+    check((zh ? /看不准？花 🐠2 一定成功/ : /Not sure\? 🐠2 always works/).test(cardHtml(env)), lang + ': enc 3 card coaches the sure-Treat price');
+  }
+}
+// day5 item 1: nerve.
+{
+  const env = load('zh', { catchCount: 3, element: 'fire' });
+  const B = env.window.CBBefriend;
+  check(typeof B.nerveOf === 'function', 'CBBefriend.nerveOf exists');
+  if (typeof B.nerveOf === 'function') {
+    const data = fs.readFileSync(root + 'data.js', 'utf8');
+    const ids = [...data.matchAll(/\{ id: '([a-z_0-9]+)',[^}]*rarity: '(\w+)'/g)].map(m => [m[1], m[2]]);
+    const nerves = new Set(ids.map(([id]) => B.nerveOf({ id })));
+    check(nerves.has(1) && nerves.has(2) && nerves.has(3), 'breeds have nerves 1, 2 and 3 (' + [...nerves].join() + ')');
+    const nN = ids.filter(([, r]) => r === 'N').map(([id]) => B.nerveOf({ id }));
+    check(nN.filter(n => n === 1).length <= nN.length / 2, 'at most half the N breeds turn Shy on one burst (' + nN.join() + ')');
+    const id = ids.map(([i]) => i).find(i => B.nerveOf({ id: i }) === 2);
+    const b = new env.CaptureBattle(); b.wild = { id }; b.enemies = [{ alive: true, hp: 100, maxhp: 100 }]; b.game = { toast() {} };
+    b.t = 1; b.update(1 / 60);
+    check(b.vipMood.mood === 'playful', 'nerve-2 fire cat starts Playful');
+    b.enemies[0].hp = 60; b.t = 1.5; b.update(1 / 60);
+    check(b.vipMood.mood === 'playful' && b.vipMood.shyPips === 1, 'one big burst on a nerve-2 cat: still Playful, 1 pip (' + b.vipMood.mood + ', ' + b.vipMood.shyPips + ')');
+    b.t = 4; b.update(1 / 60); b.enemies[0].hp = 20; b.t = 4.5; b.update(1 / 60);
+    check(b.vipMood.mood === 'shy', 'the second big burst turns it Shy (' + b.vipMood.mood + ')');
+  }
+  check(typeof B.startMood === 'function' && B.startMood({ id: 'x' }) === env.window.CBBefriend.temperament({ id: 'x' }), 'startMood is exposed for the prep card');
+}
+// 7. No hint names its answer.
+{
+  const answerWords = { play: /玩|逗|play/i, soothe: /安抚|抚摸|轻抚|sooth/i, treat: /鱼|喂|fish|treat|feed/i };
+  const { window } = load('zh');
+  for (const [id, M] of Object.entries(window.CBBefriend.MOODS)) {
+    const re = answerWords[M.approach];
+    check(!re.test(M.hintZh), `zh hint for ${id} does not name ${M.approach} (「${M.hintZh}」)`);
+    check(!re.test(M.hintEn), `en hint for ${id} does not name ${M.approach} ("${M.hintEn}")`);
+  }
+}
+// 5. 培养 below Lv 5: 🐠3 → exactly +1 level.
+{
+  const window = {};
+  const ctx = { window, localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }, console, Math, Date, JSON, setTimeout, document: makeDom() };
+  vm.createContext(ctx);
+  try { vm.runInContext(fs.readFileSync(root + 'state.js', 'utf8'), ctx); } catch (e) { console.log('state.js load: ' + e.message); }
+  const St = window.State;
+  check(typeof St?.levelUpCost === 'function', 'State.levelUpCost exists');
+  if (typeof St?.levelUpCost === 'function') {
+    for (let lv = 1; lv <= 4; lv++) {
+      const c = St.levelUpCost({ level: lv, xp: 0 });
+      check(c.fish === 3 && c.xp === St.xpToNext(lv), `Lv ${lv}: 培养 is 🐠3 for exactly one level (fish ${c.fish}, xp ${c.xp}/${St.xpToNext(lv)})`);
+    }
+    const c5 = St.levelUpCost({ level: 5, xp: 0 }), per = 20 + 5 * 12;
+    check(c5.fish === Math.ceil(St.xpToNext(5) / per) * 3, 'Lv 5+: the old XP rule stands (fish ' + c5.fish + ')');
+  }
+}
+// Guide step 4/5 is 培养; the workshop keeps one idle-cat line.
+{
+  const g = fs.readFileSync(root + 'game.js', 'utf8');
+  check(/kinds=\['pet','battle','duo','train','map'\]/.test(g), 'guide step 4/5 is 培养 (kind train)');
+  check(/🐠3 → 升 1 级 · 下一场更快/.test(g) && /🐠3 → \+1 level · next fight faster/.test(g), 'guide 培养 card text in zh and en');
+  check(/空闲的猫可以去工坊/.test(g + fs.readFileSync(root + 'ui.js', 'utf8')), 'workshop idle-cat line exists');
+}
+console.log(failed ? `FAIL: ${failed} check(s)` : 'All VIP fish-loop checks passed');
+process.exit(failed ? 1 : 0);

@@ -5177,3 +5177,36 @@ h2 .cb-ico-named{width:1.1em;height:1.1em}
 /* day4d: the duo-off note keeps clear of the 战斗方式 box above it (day4c-zh-R2-duo-off). */
 #panel #prep-duo-note{margin:12px 0 6px}
 #panel .card.prep-first .prep-mode-line{display:none}
+/* VIP cb-8 (GAMEPLAY-PLAN addendum cb-8, lines 1, 2, 4, 6, 8): the fish chip, the price chips, the steer line, the encounter-1
+   lit approach, and phone fit. No toast shows while the befriend card is open. */
+body.cb-befriend-open #toasts{visibility:hidden}
+#battle-fish{transition:opacity .2s;position:absolute;left:84px;top:calc(100% + 6px);height:44px;min-width:64px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 12px;border-radius:22px;background:#fffaf0f2;border:2px solid #e3cbb8;box-shadow:0 2px 8px #3b28461f;color:#4a3c52;font:850 17px system-ui,sans-serif;pointer-events:none;z-index:5}
+#battle-fish .bf-ico{font-size:19px}
+#battle-fish.is-pop{animation:bf-pop .5s ease-out}
+@keyframes bf-pop{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
+#battle-fish .bf-pop{position:absolute;left:50%;top:-4px;transform:translateX(-50%);font:900 16px system-ui,sans-serif;animation:bf-float 1.3s ease-out forwards;text-shadow:0 0 3px #fff,0 0 3px #fff}
+#battle-fish .bf-pop.is-spend{color:#c2563f}
+#battle-fish .bf-pop.is-gain{color:#2f8a55}
+@keyframes bf-float{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
+#battle-steer{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 100px);min-height:28px;box-sizing:border-box;display:flex;align-items:center;padding:4px 10px;border-radius:14px;background:#fffaf0e6;border:1.5px solid #e3cbb8;color:#5b4636;font:750 12px system-ui,sans-serif;white-space:nowrap;overflow:hidden;pointer-events:none;z-index:5;width:max-content;max-width:calc(100% - 8px);transition:opacity .2s}
+#battle-steer.is-under,#battle-fish.is-under{opacity:.28}
+#battle-steer .bs-shy{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin:0 1px}
+#battle-steer .bs-icons{display:none;align-items:center;gap:2px}
+#battle-steer .cb-ico-named{width:18px;height:18px;vertical-align:middle}
+@media(max-width:340px){#battle-steer .bs-full{display:none}#battle-steer .bs-icons{display:inline-flex}}
+#cb-befriend .cbb-coach{margin:-4px 0 10px;font:800 13px system-ui,sans-serif;color:#b0582f}
+#cb-befriend .cbb-lesson{font:850 15px system-ui,sans-serif;color:#4a3c52}
+#cb-befriend .cbb-row button.is-lit{background:#ffe2a8;border-color:#f0a46c;box-shadow:0 0 0 3px #f6b26b88;animation:cbb-lit 1.2s ease-in-out infinite}
+#cb-befriend .cbb-row button.is-dim{opacity:.55}
+@keyframes cbb-lit{50%{box-shadow:0 0 0 6px #f6b26b44}}
+#cb-befriend .cbb-row button small.cbb-price{font-size:14px;font-weight:750;line-height:1.2;color:#6c5077}
+#cb-befriend .cbb-row button{min-height:72px}
+@media(max-width:400px){#cb-befriend{padding:8px}#cb-befriend .cbb-card{padding:12px 8px 10px}#cb-befriend .cbb-row{gap:8px}#cb-befriend .cbb-row button{min-width:110px;min-height:72px;padding:8px 3px}}
+@media(max-width:340px){#cb-befriend{padding:8px 12px}#cb-befriend .cbb-card{padding:10px 0 8px;border-width:2px}#cb-befriend .cbb-row{grid-template-columns:repeat(3,92px);justify-content:center}#cb-befriend .cbb-row button{min-width:92px;font-size:12.5px}}
+#panel .card .prep-mood{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px auto;padding:3px 12px;width:max-content;max-width:100%;border-radius:999px;background:color-mix(in srgb,var(--mood) 28%,#fff);border:1.5px solid var(--mood);font-size:13.5px;color:#4a3c52}
+#panel .card .prep-mood .cb-ico-named{width:22px;height:22px}
+#panel .card .prep-lose{margin:4px 0;text-align:center;font:800 13px system-ui,sans-serif;color:#b0482f}
+/* day5 item 6: the slot whose skill just changed is marked for its first fight. */
+#battle-ui .move.is-new{box-shadow:0 0 0 3px #ffd36b,0 0 12px #ffb84d;position:relative}
+#battle-ui .move.is-new::after{content:'NEW';position:absolute;top:-8px;left:-6px;padding:1px 5px;border-radius:8px;background:#e8173f;color:#fff;font:900 10px system-ui,sans-serif}
+html[lang^="zh"] #battle-ui .move.is-new::after{content:'新'}

@@ -1716,7 +1716,7 @@ const UI = {
     const feedCost = 1, playCost = 0;
     const dispName = State.catName(cat);
     const xpPerFeed = 20 + cat.level * 12;
-    const fishToNext = Math.max(1, Math.ceil(Math.max(0, need - (cat.xp || 0)) / xpPerFeed)) * 3;
+    const fishToNext = State.levelUpCost(cat).fish;
     const sub = cat.nickname ? ` <span class="tiny" style="font-weight:400">· ${GameData.speciesName(sp)}</span>` : '';
     const en=window.MorrowwishI18n?.get?.()!=='zh';
     // Never expose internal English save IDs (clever, diligent, fortune,
@@ -1898,6 +1898,9 @@ const UI = {
       if(e.currentTarget===document.getElementById('cd-grow-more'))this._catGrowMore=e.currentTarget.open?cat.uid:null;
     });
     document.getElementById('cd-trainnext').onclick=()=>this.quickTrainCat(cat);
+    // Guide step 4/5 (培养) lights the button it names.
+    if(this.game?.firstAdventureTour?.()?.step===3&&!this.game.firstAdventureTour().done&&!this.game.firstAdventureTour().skipped)
+      document.getElementById('cd-trainnext')?.classList.add('cb-guide-target');
     document.getElementById('cd-stat-ten').onclick=()=>this.quickStatCat(cat,10);
     const renameBtn = document.getElementById('cd-rename');
     if (renameBtn) renameBtn.onclick = () => {
@@ -1915,19 +1918,17 @@ const UI = {
     const old=new Set(window.Skills?.learnableSkills(cat).map(sk=>sk.id)||[]);
     let paid=0;
     for(let i=0;i<limit;i++){
-      const needed=Math.max(0,State.xpToNext(cat.level)-(cat.xp||0));
-      const per=20+cat.level*12;
-      const sets=Math.max(1,Math.ceil(needed/per));
-      const fishCost=sets*3;
+      const cost=State.levelUpCost(cat),fishCost=cost.fish;
       if(!Number.isSafeInteger(fishCost)||State.S.fish<fishCost)break;
       State.S.fish-=fishCost;paid+=fishCost;
-      State.addXp(cat,sets*per);
+      State.addXp(cat,cost.xp);
       cat.hunger=Math.min(100,(cat.hunger||0)+20);
     }
     if(cat.level===was){
       this.game.toast(this.isEnglish()?'🐟 Not enough fish to reach the next level':'🐟 小鱼干不足以升满下一级');return 0;
     }
     const learned=this.announceSkillMilestone(cat,old);
+    this.game?.completeFirstAdventureStep?.('train');
     State.save();this.game.refreshHUD();this.renderCatDetail(cat);
     this.game.toast(this.isEnglish()?
       ('⬆ '+State.catName(cat)+' Lv.'+was+' → Lv.'+cat.level+' · Cost '+paid+'🐟'+(learned?' · Unlocked '+learned.name:'')):
@@ -2807,6 +2808,7 @@ const UI = {
         ${en?'Wild cat':'野生猫咪'} · <span id="bp-level">Lv.${encounterLvl}</span> ·
         <span class="rarity-${wildSp.rarity}">${wildSp.rarity} · ${en?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):GameData.RARITY[wildSp.rarity].name}</span>
       </p>
+      ${this.prepMoodLine(wildSp,en)}
       <div id="bp-matchup">${this.matchupWarning(selected.map(uid=>State.S.cats.find(c=>c.uid===uid)).filter(Boolean),wildSp,en)}</div>
       <p class="sub prep-mode-line">${en?'Pick a control mode, then start.':'选好战斗方式就能开战。'}</p>
       ${squadMarkup}
@@ -2929,6 +2931,15 @@ const UI = {
   // naming the starters, or saying the team was already the strongest, and a flash on the team summary.
   // One primary, the rest behind 「更多选项」 (scorer A at 94a31cc6, director RETURN and scorer C at 4c118f80: the
   // encounter-3 and region-2 prep cards showed team, auto-pick, buttons, control and difficulty all at once).
+  // Each wild cat shows its own starting mood before the fight (director 16:31Z, day5 item 1), and encounter 3, the
+  // first fight that can be lost, says so in one line (director 16:25Z, cb-8 change 4).
+  prepMoodLine(sp,en){
+    const B=window.CBBefriend;if(!B?.startMood||!B.MOODS)return '';
+    const mood=B.startMood(sp),M=B.MOODS[mood];if(!M)return '';
+    const ic=window.CBIcons?.html?.('mood-'+mood,'')||'';
+    const lose=(State.S.catchCount||0)===2?'<p class="prep-lose">'+(en?'This one can be lost: retry when HP runs out':'这一场会输：血量见底就重来')+'</p>':'';
+    return '<p class="prep-mood" style="--mood:'+M.color+'">'+ic+'<b>'+(en?'Mood now: '+M.en:'它现在的心情：'+M.zh)+'</b></p>'+lose;
+  },
   addPrepMore(goId,en){
     const card=document.querySelector('#panel .card'),row=document.getElementById(goId)?.parentElement;
     if(!card||!row)return;
@@ -3025,6 +3036,7 @@ const UI = {
       <canvas id="cp-wild" width="160" height="120" style="display:block;width:128px;height:96px;margin:2px auto;background:rgba(255,255,255,0.04);border-radius:12px"></canvas>
       <p class="center tiny">${english?'Wild cat':'野猫'} <b id="cp-level">Lv.${window.Battle?.CaptureBattle?.previewWildLevel?.(wildSp,'yard',this.teamUids.map(uid=>cats.find(c=>c.uid===uid)).filter(Boolean))||1}</b>
           · ${english?'Rarity':'稀有度'} <span class="rarity-${wildSp.rarity}">◆${wildSp.rarity} · ${english?({N:'Common',R:'Rare',SR:'Epic',SSR:'Legendary'}[wildSp.rarity]):rar.name}</span></p>
+      ${this.prepMoodLine(wildSp,english)}
       ${skillPreview||!firstCapture?'<details class="prep-advanced prep-rewards"><summary><strong>'+(english?'Rewards & challenges':'奖励与挑战')+'</strong><span>'+(english?'Details':'展开')+'</span></summary>'+
         (skillPreview?'<p class="center tiny skill-discovery">'+(english?'Elemental ultimate to unlock: ':'可培养解锁元素必杀：')+skillPreview+'</p>':'')+
         (!firstCapture?'<p class="center tiny capture-challenge">'+masteryChallenge+'</p>':'')+'</details>':''}

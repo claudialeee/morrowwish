@@ -383,7 +383,9 @@ class Game {
   completeFirstAdventureStep(kind){
     const tour=this.firstAdventureTour();
     if(!tour||tour.done||tour.skipped)return false;
-    const kinds=['pet','battle','duo','workshop','map'];
+    // Step 4/5 is 培养, the fish sink (cb-8 line 5; director 16:25Z replaced 「派猫去工坊」). The workshop keeps one
+    // idle-cat line after befriend 4 (maybeWorkshopNudge).
+    const kinds=['pet','battle','duo','train','map'];
     // The guide follows the player (stranger at fe2be84e: it asked for a fight they had already
     // had twice). Anything done out of order is remembered, and done steps are skipped.
     const seen=Array.isArray(tour.seen)?tour.seen:(tour.seen=[]);
@@ -402,15 +404,17 @@ class Game {
     // Say which steps were just ticked off, so moving past one never looks like a skip
     // (stranger at 72dbbc751: "jumped from 1/5 to 3/5 without me petting anything").
     const names={pet:['摸摸新伙伴','Pet your new friend'],battle:['找野猫打一场','Find a wild cat'],
-      duo:['双猫合击','Duo attack'],workshop:['派猫去工坊','Send cats to work'],map:['去地图逛逛','Explore the map']};
+      duo:['双猫合击','Duo attack'],train:['培养','Train'],map:['去地图逛逛','Explore the map']};
     if(ticked.length&&this.scene!=='battle'){
       const zh=window.MorrowwishI18n?.get?.()==='zh';
-      // Only the step just done is claimed; steps done earlier say so (scorer A at b814fdd2: 「已经一起战斗过：跳过」).
+      // One natural line for everything just ticked, never a list of skipped steps or system text (director 16:31Z,
+      // day5 item 3; scorer A at 817b7664 zh #035, en #032: 「跳过「找野猫打一场」」 read like system text).
+      const did={pet:['摸过小猫','petted a kitten'],battle:['和野猫打过','fought a wild cat'],duo:['用过双猫合击','used a Duo attack'],
+        train:['培养过猫','trained a cat'],map:['去过地图','explored the map']};
       const now=ticked.filter(k=>k===kind),before=ticked.filter(k=>k!==kind);
-      const why={battle:['已经和野猫打过','You already fought a wild cat'],pet:['已经摸过小猫','You already petted a cat'],
-        duo:['已经用过双猫合击','You already used a Duo attack'],workshop:['已经派过猫去工坊','You already sent a cat to work'],map:['已经去过地图','You already explored the map']};
-      this.toast([...(now.length?[(zh?'✓ 冒险指引：':'✓ Adventure guide: ')+names[kind][zh?0:1]]:[]),
-        ...before.map(k=>(zh?why[k][0]+'：跳过「'+names[k][0]+'」':why[k][1]+': skipping "'+names[k][1]+'"'))].join(zh?'；':'; '));
+      const parts=[...now,...before].map(k=>did[k][zh?0:1]);
+      const list=zh?parts.join('、'):parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0];
+      this.toast(zh?(before.length?'你已经'+list+'啦 ✓':'✓ '+names[kind][0]+'：做到啦'):(before.length?'You already '+list+' ✓':'✓ '+names[kind][1]+': done'));
     }
     return current;
   }
@@ -458,14 +462,32 @@ class Game {
         break;
       }
       case 2: window.UI?.openCatHub?.('duo');break;
-      case 3: window.UI?.onTab?.('work');break;
+      case 3: {
+        // Opens the cat that most needs a level (the lowest below Lv 5, else the first), with 一键升级 lit.
+        const cats=State.S.cats||[],pick=cats.filter(c=>c.level<5).sort((a,b)=>a.level-b.level)[0]||cats[0];
+        if(pick&&window.UI?.navigateTo)UI.navigateTo(()=>UI.openCatDetail(pick));else window.UI?.onTab?.('cats');
+        break;
+      }
       case 4: this.openWorldMap();break;
       case 5: this.finishFirstAdventureTour();break;
     }
   }
 
+  // The workshop is not orphaned when 培养 takes its guide step (director 16:25Z): the first time a cat is idle in the
+  // yard after befriend 4, one guide line says where idle cats can go. Shown once per save.
+  maybeWorkshopNudge(){
+    const S=State.S;
+    if(!S||S.workshopNudged||(S.catchCount||0)<4||this.scene!=='yard'||!window.Raising?.isBusy)return;
+    if(document.getElementById('panel')?.classList.contains('open')||document.querySelector('.modal.open,#battle-mode-prompt:not([hidden])'))return;
+    const idle=(S.cats||[]).find(c=>!Raising.isBusy(c.uid));if(!idle)return;
+    S.workshopNudged=true;State.save();
+    const zh=window.MorrowwishI18n?.get?.()==='zh';
+    this.toast(zh?'💡 空闲的猫可以去工坊：'+State.catName(idle)+' 正闲着，点下面的「工坊」派它干活。'
+      :'💡 Idle cats can work in the Workshop: '+State.catName(idle)+' is free. Tap Workshop below to send it.');
+  }
   refreshFirstQuest(){
     this.refreshYardSurprise();
+    this.maybeWorkshopNudge();
     const hint=document.getElementById('first-quest');
     if(!hint)return;
     const english=window.MorrowwishI18n?.get?.()!=='zh';
@@ -557,10 +579,10 @@ class Game {
         zhText:'带两只猫一起上场，「双猫合击」攒满了就点它，两只猫一起放大招。',
         enText:'Take two cats into a fight. When Duo fills up, tap it for a team move.',
         zhAction:'看看搭档',enAction:'See your duo',target:'[data-tab="cats"]'},
-      {icon:'🧶',zhTitle:'派猫去工坊',enTitle:'Send cats to work',
-        zhText:'点下面的「工坊」，派猫咪去干活，能赚金币和小鱼。',
-        enText:'Tap Workshop below and send cats to work for coins and fish.',
-        zhAction:'去工坊',enAction:'Open workshop',target:'[data-tab="work"]'},
+      {icon:'🐠',zhTitle:'培养',enTitle:'Train',
+        zhText:'🐠3 → 升 1 级 · 下一场更快。打开一只猫，点「⬆ 一键升级」。',
+        enText:'🐠3 → +1 level · next fight faster. Open a cat and tap "⬆ One-tap Level Up".',
+        zhAction:'去培养',enAction:'Train a cat',target:'[data-tab="cats"]'},
       {icon:'🗺️',zhTitle:'去地图逛逛',enTitle:'Explore the map',
         zhText:portal?'点底部的「地图」，去别的地方，能遇到更多猫。':'点右边的「地图」，去别的地方，能遇到更多猫。',
         enText:portal?'Tap Map at the bottom to visit new places and meet more cats.'
@@ -1051,6 +1073,16 @@ class Game {
     this.updateBattleUI();
     // Display current battle state, including keyboard P toggles.
     this.touchAutoFire=this.isTouch&&!this.battle.autoMode&&!this.battle.coach;
+    // The skill-slot change is named when it shows up in a fight (director 16:31Z, day5 item 6; scorer A at 817b7664 zh
+    // #038: 炽焰冲 "turned into 烈焰罩 with no explanation"): once, with the button marked.
+    {const c=this.battle.me?.()?.cat;
+      if(c?.awakenReplaced&&!c.awakenNoted&&!opts.masteryChallenge&&window.Skills?.skillById){
+        const old=Skills.skillById(c.awakenReplaced)?.name,neu=Skills.skillById(c.loadout?.[2])?.name;
+        if(old&&neu){c.awakenNoted=true;State.save();const zh=window.MorrowwishI18n?.get?.()==='zh',bt=this.battle;
+          document.getElementById('mv-e')?.classList.add('is-new');
+          setTimeout(()=>{if(this.battle===bt&&!bt.done)this.toast(zh?'✨ 新招式「'+neu+'」换下了「'+old+'」，就在这个按键上；可在技能搭配里换回'
+            :'✨ New move "'+neu+'" replaced "'+old+'" on this button. Swap back in skill loadout');},1400);
+          setTimeout(()=>document.getElementById('mv-e')?.classList.remove('is-new'),9000);}}}
     // DEBUG 🐛 button: reveal + reset only when ?debug=1 (battle._debugAvailable). Hidden otherwise,
     // and reset to its un-pressed state each new battle so recording is opt-in per fight.
     const dbgBtn=document.getElementById('btn-debug');
@@ -1779,6 +1811,13 @@ class Game {
     if(!this._goalHp||this._goalHp.b!==b||Math.abs(this._goalHp.hp-hpNow)>.01)this._goalHp={b,hp:hpNow,t:b.t};
     const me=b.me?.(),near=me&&b.nearestEnemy?.(me.x,me.y),far=near&&Math.hypot(near.x-me.x,near.y-me.y)>200;
     if(manual&&far&&b.t-this._goalHp.t>3.5)return zh?'🏃 太远了，靠近野猫一点再打':'🏃 Too far: walk closer to the wild cat';
+    // YOUR cat's reach, even while the partner's hits land (director 16:31Z, day5 item 4; scorer A at 817b7664 en 035:
+    // Mochi stood far off while Bean hit, and nothing said so). Far for 2.5 s → the line, and battle draws an outline.
+    if(!this._meFar||this._meFar.b!==b)this._meFar={b,since:null};
+    this._meFar.since=far?(this._meFar.since??b.t):null;
+    b._meFarOutline=manual&&far&&b.t-this._meFar.since>2.5;
+    if(b._meFarOutline)return zh?'🏃 '+State.catName(me.cat)+' 离太远，打不到：'+(this.isTouch?'拖左边摇杆':'用 WASD')+'走近野猫'
+      :'🏃 '+State.catName(me.cat)+' is too far to hit: '+(this.isTouch?'drag the left stick':'use WASD')+' toward the wild cat';
     const retry=(b._befriendTries||[]).length>0;
     if(retry)return zh?'🎯 再打空斗志，这次按心情选'+(mood?'（现在：'+mood+'）':''):'🎯 Empty its spirit again, then pick by mood'+(mood?' (now: '+mood+')':'');
     // The bar can look empty before it is (scorer C at 4c118f80 en #026: "looked empty but no befriend prompt").
@@ -1822,6 +1861,8 @@ class Game {
       State.S.firstDuoShowcasePending=false;
       metric('bond_first_duo_showcased',{uses:b.duoUses});
     }
+    // A Duo used in a fight ticks the guide's Duo step (scorer A at 817b7664 en #032: "see your duo" after using it).
+    if(win&&b.duoUses>0&&!b.masteryChallenge)this.completeFirstAdventureStep('duo');
     const fromMap = this._returnScene === 'map';
     // Fold this battle's observations into the persistent adaptive-AI profile so
     // enemies evolve to the player's habits over time. (Save happens below.)
@@ -2166,8 +2207,8 @@ class Game {
       // Ordinary attack/skill/chain messages have their own animations and
       // counters. Repeating each name as a toast hid the cats and hit points.
       const routine=/技能[:：]|[Ss]kill[:：]|毛球散射|疾扑冲刺|连击|[Cc]ombo|连携|[Cc]hain|效果一般|效果拔群|Skill activated/i.test(message);
-      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下|心情变了|Mood changed|不太对|Not quite|完美！它完全信任|Perfect! It trusts|它跟你走了|It comes along/.test(message);
-      this._battleToastLong=/心情变了|Mood changed|不太对|Not quite/.test(message);
+      const important=/⚠|[Dd]anger|危险|必杀|[Uu]ltimate|切换|[Ss]witch|自动战斗|智能自动|[Mm]anual|[Aa]uto battle|斗志耗尽|倒下|心情变了|Mood changed|不太对|Not quite|完美！它完全信任|Perfect! It trusts|它跟你走了|It comes along|一定成功|Sure thing|答应跟你走|agrees to come|缩了一下|flinched|新招式|New move/.test(message);
+      this._battleToastLong=/心情变了|Mood changed|不太对|Not quite|缩了一下|flinched|新招式|New move/.test(message);
       if(routine&&!important)return;
       const now=performance.now();
       if(!important&&now-(this._lastCombatNoticeAt||0)<950)return;
