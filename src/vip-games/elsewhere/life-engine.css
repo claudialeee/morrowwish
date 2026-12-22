@@ -68,7 +68,7 @@
 .lf .big-btn{transition:transform .1s,background-color .15s}
 .lf .big-btn:active{transform:scale(.97)}
 /* Phones: the bar is pinned to the bottom of the screen, so Continue never moves with the text length. */
-@media (max-width:600px){.lf.is-beats{padding-bottom:calc(92px + env(safe-area-inset-bottom))}.lf.is-beats .lf-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid #e6e0d8}.lf-bar .big-btn{min-height:52px}}
+@media (max-width:600px){.lf.is-beats{padding-bottom:calc(132px + env(safe-area-inset-bottom))}.lf.has-choices .lf-art{max-height:16vh}.lf.is-beats .lf-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid #e6e0d8}.lf-bar .big-btn{min-height:52px}}
 .lf-bar .lf-notes[open]+.lf-actions{grid-column:1/-1}
 .lf-line.is-pick:not(.is-narr){padding:6px 11px;border-left:3px solid var(--rose);border-radius:0 10px 10px 0;background:#f8eef2;font-size:16px}
 @media (max-width:600px){.lf.is-timed .lf-art{display:none}}
@@ -88,3 +88,10 @@
 .lf-shelf p{margin:0 0 6px;font-size:14px;font-weight:800;color:#3d4c87}
 .lf-shelf li{margin:4px 0;font-size:15px;line-height:1.45}
 .lf-shelf li b{color:#3d4c87}
+.lf-shelf .lf-use{display:block;width:100%;min-height:44px;margin:0;padding:8px 10px;border:2px solid #3d4c87;border-radius:10px;background:#fbf8ff;color:#3a4558;font:inherit;font-size:15px;line-height:1.45;text-align:left;cursor:pointer}
+.lf-shelf .lf-use em{display:block;font-style:normal;font-weight:800;color:#ab647b}
+/* During choices the clue box is a small tool chip, not a fourth answer; the shelf below reads as notes. */
+.lf.has-choices>.lf-notes{display:inline-block;margin-top:18px;padding:0 14px;border-radius:999px;border-style:dashed;background:transparent}
+.lf.has-choices>.lf-notes[open]{display:block;border-radius:12px}
+.lf.has-choices>.lf-notes summary{font-size:14px;min-height:44px}
+.lf.has-choices .lf-shelf{border:0;border-top:1px solid #e1e4ee;border-radius:0;padding:10px 0 0}

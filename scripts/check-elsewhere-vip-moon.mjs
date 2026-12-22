@@ -208,7 +208,7 @@ if(said(/lift on their own ten minutes/)||!said(/shutters stay shut/)||!said(/sh
 s=tour([1, 0, 'dock',0,1,'leave','screen',1,2,'leave', 1, 'c2','c4']);
 if(said(/shutters have lifted by themselves/))fail('with the key held, the shutters never closed, so they cannot lift');
 // Brushing Crane off: he sells the Dome to every guest, so the plain ballroom is off the table.
-core.use('moon');core.jump();core.next();core.next();core.next();core.pick(2);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('screen');core.next();core.next();core.next();
+core.use('moon');core.jump();core.next();core.next();core.pick(2);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('screen');core.next();core.next();core.next();
 if(core.s.at!=='gala'||core.choicesOf().some(x=>x.i===1))fail('after brushing Crane off, the guests must refuse a plain ballroom');
 // Accusing Ella hides the stream until you apologise; the epilogue then says what you actually did.
 s=tour([1, 2, 'dock',0,1,'leave','screen',1,'leave', 3, 2, 'c2','c4']);
@@ -223,7 +223,7 @@ s=tour([1, 1, 'dock',0,1,'leave','screen',1,2,'leave', 2, 'c2','c4', 0]);
 if(!s.secret||!said(/Well done, kid/))fail('Mrs. Bell should praise an owner who trusted the windows');
 if(JSON.stringify(LIFE).includes('I know what you did'))fail('the dead accusation must be gone');
 // The search hub is a race: the clock moves with every look, and the second place starts later.
-core.use('moon');core.jump();core.next();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();
+core.use('moon');core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();
 if(core.scene().kind!=='hub'||LIFE.scenes.plan.spots(core.s).includes('suite9'))fail('Suite 9 must stay closed on a first night');
 core.visit('dock');const t0=LIFE.scenes.dock.time(core.s);core.look(0);const t1=LIFE.scenes.dock.time(core.s);
 if(t0!=='17:20'||t1!=='17:40')fail('each look must cost twenty minutes: '+t0+' '+t1);
@@ -233,7 +233,7 @@ s=tour([1, 1, 'office',3,'leave','dock',2,'leave', 2, 'c9','c7','timeout']);
 if(s.exposed||!said(/Your astronomer/)||!said(/I was checking the hull sensors/))fail('the shutter log must be a red herring Ella can explain');
 if(!LIFE.truth.some(([,c])=>c==='c9'))fail('the truth page must explain the 16:58 login');
 // Suite 9 opens from the second night, and Crane's own tablet calls the satellite bluff.
-{const st=core.use('moon',{v:1,found:['saved'],secret:false,runs:1,run:null},{track(){}});core.jump();core.next();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();
+{const st=core.use('moon',{v:1,found:['saved'],secret:false,runs:1,run:null},{track(){}});core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();
  if(!LIFE.scenes.plan.spots(core.s).includes('suite9'))fail('Suite 9 must open on a second night');
  core.visit('suite9');core.look(0);core.next();core.visit('screen');core.look(1);core.next();core.next();core.next();
  if(core.s.at!=='gala')fail('expected the gala, at '+core.s.at);core.pick(2);core.next();core.next();core.pick(0);core.next();
@@ -255,11 +255,11 @@ if(!n2.f.called||!said(/waiting on confirmation/)||said(/I knew nothing/))fail('
 n2=night2(['jump','>','>',1,'>',1,'>','@suite9','look0','>','@screen','look1','>','>','>',2,'>','>',0,'>','c4','>','s1']);
 if(!n2.f.called||!said(/sloppy, not criminal/)||!said(/That's hiding it/))fail('after the small print, the tablet must call the sloppy bluff');
 // Free looks cost no time, so the hub clock never runs backwards.
-core.use('moon');core.jump();core.next();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');
+core.use('moon');core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');
 for(const i of [0,1,2,3])core.look(i);const leaveAt=LIFE.scenes.office.time(core.s);core.next();
 if(leaveAt>LIFE.scenes.plan.time(core.s))fail('hub clock ran backwards: left at '+leaveAt+', hub shows '+LIFE.scenes.plan.time(core.s));
 // A second stop at the office finds the drawer Crane left ajar: a free look.
-core.visit('dock');core.next();core.use('moon');core.jump();core.next();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('office');
+core.visit('dock');core.next();core.use('moon');core.jump();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.next();core.visit('office');
 if(!LIFE.scenes.office.spots[0].free(core.s))fail('the drawer Crane left ajar must be a free look');
 if(!/clueIf/.test(eng)||!LIFE.clueIf?.s1)fail('clues that only exist on a second night must not count on a first');
 // 21:00 in the ballroom is a decision: calm the room, or follow Crane and let it panic (no five stars then).
@@ -319,15 +319,15 @@ if(!JSON.stringify(LIFE.scenes.tape.jumpedLines).includes('anonymous critic'))fa
 for(const [w,want] of [[false,/cracked/],[true,/shattered/]]){const st={f:{incident:true,watched:w}},txt=JSON.stringify([LIFE.postcard(st,'reopen'),LIFE.epilogue?LIFE.epilogue(st,'reopen'):[]]);
  if(!want.test(txt)||(!w&&/shatter|碎/.test(txt)))fail('reopen text must match '+(w?'watching':'evacuating')+': '+txt.slice(0,200))}
 // Charm makes the passenger list call back Crane's own words.
-core.use('moon');core.jump();core.next();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.look(0);
+core.use('moon');core.jump();core.next();core.next();core.pick(0);core.next();core.pick(1);core.next();core.visit('dock');core.look(0);
 if(!JSON.stringify(core.s.out_0).includes("seen enough of Earth"))fail('charm callback missing on the passenger list');
 // The drawer is free if you asked about Clause 7.
-core.use('moon');core.jump();core.next();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');core.look(0);
+core.use('moon');core.jump();core.next();core.next();core.pick(1);core.next();core.pick(1);core.next();core.visit('office');core.look(0);
 if(core.lookLeft()!==3)fail('asking about Clause 7 should make the drawer a free look');
 // Setups come before payoffs: every strong clue is findable before the 22:00 confrontation, and Margot's note is in scene 2.
-const order=['wake','hale','tape','crane','dome','plan','dock','screen','office','suite9','shuttle','gala','nine','hold','flicker','crack','duel1'];
+const order=['wake','tape','crane','dome','plan','dock','screen','office','suite9','shuttle','gala','nine','hold','flicker','crack','duel1'];
 for(const c of ['c2','c3','c4','c6'])if(!['dock','screen','office'].some(p=>LIFE.scenes[p].spots.some(x=>x.clue===c)))fail('strong clue not findable before the reveal: '+c);
-if(LIFE.scenes.hale.clue!=='c1')fail('Margot\'s note must be given in the second scene');
+if(LIFE.scenes.tape.clue!=='c1')fail('Margot\'s note must be given in the second scene');
 for(const id of ids)if(!order.includes(id)&&!['duel2','duel3','caught','walks','bell','end'].includes(id))fail('unexpected scene '+id);
 // Telemetry: same ids and payload shapes as the dream lives.
 const done=events.filter(e=>e[0]==='life_completed');
@@ -364,6 +364,7 @@ const prompts=fs.existsSync(dir+'life/PROMPTS.md')?fs.readFileSync(dir+'life/PRO
 for(const place of Object.values(LIFE.art))if(!prompts.includes(place+'.svg'))fail('PROMPTS.md missing '+place);
 for(const who of ['hale','crane','ella']){const f=LIFE.portraits?.[who];if(!f||!fs.existsSync(dir+'life/'+f+'.svg')||!prompts.includes(f+'.svg'))fail('portrait slot with a prompt needed for '+who)}
 if(!/beatHold=b===0\|\|newName\|\|group\.some\(l=>l\[0\]==="clue"\|\|l\[0\]==="pick"\)/.test(eng)||!/life\.autoAdvance===true&&beatPending&&!beatCoach&&!beatHold&&!opts\.manual/.test(eng)||/autoAdvance:\s*true/.test(fs.readFileSync(dir+'life-moon.js','utf8'))||!/class="lf-log"/.test(eng)||!/1000\+\(zh\?140\*/.test(eng))fail('auto-advance is off by default (the Moon does not turn it on); if on, a scene opening, a clue, a choice or a new name waits for a tap; shown lines are re-readable in the notes; the pause stays 1 s + 140 ms/char or 300 ms/word');
+if(!/class="lf-use" data-lf="pick"/.test(eng)||!/A ringed \(hinted\) option is never left below the fold/.test(eng)||!/\.lf\.has-choices \.lf-art\{max-height:16vh\}/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('a usable clue is a button for its choice, the hinted option stays on screen, and choice screens shrink the picture on phones');
 if(!/One sentence per tap/.test(eng)||!/timer=setTimeout\(step,wait\+FADE\)/.test(eng))fail('lines must play on by themselves, one sentence per tap, so the player taps to choose and not to page');
 if(!/\.lf\.is-beats \.lf-bar\{position:fixed;left:0;right:0;bottom:0/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('on phones the Continue bar is pinned to the screen bottom');
 if(!/const CAP_ZH=24,CAP_EN=14;/.test(eng)||!/const beatsOn=sc=>sc\.beats!==false/.test(eng))fail('one story line per tap in every scene, capped at 24 Han characters or 14 words');
