@@ -286,3 +286,60 @@ console.log("VIP access tests passed: login, signed session, protected HTML/JS, 
 await import("./test-vip-starbell-echo.mjs");
 // Isolated VIP games: copies, two-way isolation, storage guard and Worker routing.
 await import("./test-vip-isolation.mjs");
+
+// Live smoke retry: a deployment's production alias switches edge by edge, so a parallel request
+// can reach the previous Worker for a few seconds and get its 404 for a file new in this release.
+// A fake server that answers 404 then 200 must pass; one that always answers 404 (or 503) must fail.
+{
+  const {checkVipGameAssets}=await import("./test-vip-live-assets.mjs");
+  const http=await import("node:http");
+  const hits=new Map();
+  const server=http.createServer((req,res)=>{
+    const p=new URL(req.url,"http://x").pathname,n=(hits.get(p)||0)+1;hits.set(p,n);
+    if(req.headers.cookie!=="mw_vip=t"){res.writeHead(401);return res.end();}
+    if(p==="/vip/content/latepage/"&&n<=2){res.writeHead(404);return res.end();}
+    if(p.endsWith("/")&&p.split("/").length===5){res.writeHead(200,{"Content-Type":"text/html"});return res.end('<script src="/'+p.split("/")[3]+'/a.js"></script><a href="sub/">s</a>');}
+    const mode=p.split("/")[3];
+    const status=mode==="late"?(n<=2?404:200):mode==="late5xx"?(n<=1?503:200):mode==="gone"?404:mode==="down"?503:200;
+    res.writeHead(status,{"Content-Type":"application/javascript"});res.end(status===200?"ok":"Not found");
+  });
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
+  const origin="http://127.0.0.1:"+server.address().port,logs=[];
+  const run=games=>checkVipGameAssets({origin,cookie:"mw_vip=t",games,retry:{delaysMs:[5,5,5,5,5],deadlineMs:5000,timeoutMs:1000},log:m=>logs.push(m),warn:m=>logs.push(m)});
+  try{
+    const late=await run(["late","late5xx","latepage"]);
+    assert.deepEqual(late.failures,[],"a file that answers 404 or 503 and then 200 must pass after a retry");
+    assert.ok(logs.some(m=>/attempt 1\/6 HTTP 404/.test(m)),"each retry is logged");
+    hits.clear();
+    const gone=await run(["gone","down"]);
+    assert.deepEqual(gone.failures.sort(),["down /vip/content/down/a.js HTTP 503","down /vip/content/down/sub/ HTTP 503","gone /vip/content/gone/a.js HTTP 404","gone /vip/content/gone/sub/ HTTP 404"],"a file that is really missing still fails");
+    assert.equal(hits.get("/vip/content/gone/a.js"),6,"a missing file is tried six times, no more");
+    // Default schedule on a fake clock (no real waits): a fast always-404 file gets all 6 attempts after
+    // 2+4+8+12+16 s; a file that hangs to its 15 s timeout gets 3 attempts, the last ending by 60 s.
+    const {retryingFetch,RETRY_DELAYS_MS}=await import("./test-vip-live-assets.mjs");
+    const clock=(cost,answer)=>{let t=0,calls=0;const slept=[];return {slept,calls:()=>calls,f:retryingFetch({warn:()=>{},now:()=>t,sleep:async ms=>{slept.push(ms);t+=ms;},fetchImpl:async()=>{calls++;t+=cost;return answer();}}),end:()=>t};};
+    assert.deepEqual(RETRY_DELAYS_MS,[2000,4000,8000,12000,16000]);
+    const fast=clock(0,()=>new Response("",{status:404}));
+    assert.equal((await fast.f("http://x/a.js")).status,404,"a missing file still fails");
+    assert.equal(fast.calls(),6);assert.deepEqual(fast.slept,RETRY_DELAYS_MS);
+    const hung=clock(15000,()=>{throw new Error("timeout");});
+    await assert.rejects(hung.f("http://x/a.js"),/timeout/,"a hung file still fails");
+    assert.equal(hung.calls(),3);assert.ok(hung.end()<=60000,"the deadline bounds the run: "+hung.end());
+    const recovers=clock(0,(()=>{let n=0;return ()=>new Response("",{status:++n<3?404:200});})());
+    assert.equal((await recovers.f("http://x/a.js")).status,200);assert.equal(recovers.calls(),3);
+    // Every retryable non-200 is described (status, type, cf-ray, body prefix), the final attempt included.
+    const seen=[];let k=0;
+    const diag=retryingFetch({delaysMs:[1],now:()=>0,sleep:async()=>{},warn:m=>seen.push(m),
+      fetchImpl:async()=>new Response("Not found\n"+"x".repeat(9000),{status:404,headers:{"Content-Type":"text/plain","cf-ray":"r"+(++k)}})});
+    assert.equal((await diag("https://morrowwish.pages.dev/vip/content/t/a.js",{headers:{Cookie:"mw_vip=t"}},"t a.js")).status,404);
+    const prefix=JSON.stringify(("Not found "+"x".repeat(80)).slice(0,80));
+    assert.deepEqual(seen,["VIP asset retry: t a.js attempt 1/2 HTTP 404 type=text/plain cf-ray=r1 body="+prefix+"; retrying in 1 ms","VIP asset final: t a.js attempt 2/2 HTTP 404 type=text/plain cf-ray=r2 body="+prefix]);
+    assert.ok(!seen.join().includes("mw_vip"),"the cookie is never logged");
+    // A slow body read counts against the deadline: with 14 s to read each 404 body, attempts end at 14, 30 and 48 s,
+    // and a 4th could end past 60 s, so 3 attempts.
+    let t=0,calls=0;const slowBody=retryingFetch({now:()=>t,sleep:async ms=>{t+=ms;},warn:()=>{},fetchImpl:async()=>{calls++;return {status:404,headers:new Headers(),body:{getReader:()=>({read:async()=>{t+=14000;return {done:true};},cancel:async()=>{}})},text:async()=>{t+=14000;return "";}};}});
+    await slowBody("https://morrowwish.pages.dev/a");
+    assert.equal(calls,3);assert.equal(t,48000);assert.ok(t<=60000,"the deadline bounds the run: "+t);
+  }finally{server.close();}
+  console.log("VIP live smoke retry: 404/503-then-200 passes for pages and assets; always-404/503 fails after 6 attempts; the deadline counts each attempt timeout and body read.");
+}

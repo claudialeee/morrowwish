@@ -4033,7 +4033,7 @@ class CaptureBattle {
           const heal = Math.round(f.maxhp * 0.04);
           f.hp = Math.min(f.maxhp, f.hp + heal);
           this.gainUlt(6,f);
-          this.vfx.text(f.x, f.y - 42, 'nice!', '#bfe9ff', 13);
+          this.vfx.text(f.x, f.y - 42, window.MorrowwishI18n?.get?.()==='zh'?'漂亮！':'nice!', '#bfe9ff', 13);
         }
         f.dodgeCd = 0.7;                                  // next dodge sooner — learnable timing
       }
@@ -5241,7 +5241,7 @@ class CaptureBattle {
             ?(english?'Ultimate ready! Tap the cyclone button':'必杀技已准备好，点击旋风按钮')
             :(english?'Slide left to move · Hold right to attack · Tap Dodge'
               :'左侧滑动移动 · 右侧按住攻击 · 点击闪避'))
-        :(this.captureReady?'野猫斗志快耗尽了，收服它！'
+        :(this.captureReady?'野猫斗志快耗尽了，继续攻击收服它！'
           :(this.ult>=100&&this.ultCd<=0?(english?'Ultimate ready — press R':'必杀能量已满！按 R 释放')
             :(packN>1?`野猫群 ${live.length}/${packN} 只 · 鼠标瞄准 · Q/E 技能`
               :'鼠标瞄准 · 左键猫爪 · Q/E 技能 · 空格闪避')));
@@ -7637,7 +7637,8 @@ class CaptureBattle {
       ctx.save(); ctx.globalAlpha=Math.min(1,k*1.3); ctx.textAlign='center';
       ctx.font='900 '+((this.game.isTouch?26:36)*pop)+'px system-ui, sans-serif';
       ctx.fillStyle='#ffd36b'; ctx.shadowColor='#ff9b3c'; ctx.shadowBlur=18;
-      ctx.fillText(en?'FINISH IT!':'收服它！',W/2,this.topMargin+70);
+      // Says how (stranger at 0546cf38: 「收服它！」 gave no instruction; attacking is what finishes it).
+      ctx.fillText(en?'Keep attacking to tame it!':'继续攻击，收服它！',W/2,this.topMargin+70);
       ctx.restore();
     }
     // CAPTURE sequence overlay (你不是打死它，是收服它): the subdued wild cat is no

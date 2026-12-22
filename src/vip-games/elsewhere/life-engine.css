@@ -38,6 +38,7 @@
 .lf-notes ul{margin:0 0 12px;padding-left:1.1em}
 .lf-notes li{margin:.45em 0;font-size:15px;line-height:1.5}
 .lf-notes p{margin:0 0 12px;color:var(--muted)}
+.lf-log{margin:0 0 12px;padding-left:1.3em;max-height:30vh;overflow:auto}.lf-log li{margin:.35em 0;font-size:15px;line-height:1.5;color:#3a4558}
 .lf-stars{margin:0;font-size:24px;letter-spacing:.12em;color:#c9973b}
 .lf-gallery{margin-top:16px}
 .lf-gallery ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:8px 0;padding:0;list-style:none}
@@ -55,7 +56,7 @@
 @media (max-width:360px){.lf-strip{display:block;height:44px;border-radius:8px;background-size:cover;background-position:center;margin:0 0 8px}}
 .lf-line.is-tease{color:#7a6a92;font-style:italic}
 /* Tutorial pacing and the phone bar. One line card at a time; the coach names the one ringed target. */
-.lf.is-beats .lf-body{min-height:5.2em}
+.lf.is-beats .lf-body{min-height:6.4em}
 .lf.is-beats .lf-line{font-size:19px;line-height:1.55}
 .lf-coach{margin:14px 0 0;color:var(--rose);font-size:16px;font-weight:800;line-height:1.3}
 .is-ring{outline:3px solid var(--rose);outline-offset:3px;border-radius:12px}
@@ -66,10 +67,31 @@
 .lf-bar .lf-notes[open]{grid-column:1/-1;max-height:45vh;overflow:auto}
 .lf .big-btn{transition:transform .1s,background-color .15s}
 .lf .big-btn:active{transform:scale(.97)}
-@media (max-width:600px){.lf.is-beats .lf-bar{position:sticky;bottom:0;z-index:2;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:var(--bg)}.lf-bar .big-btn{min-height:52px}}
+/* Phones: the bar is pinned to the bottom of the screen, so Continue never moves with the text length. */
+@media (max-width:600px){.lf.is-beats{padding-bottom:calc(132px + env(safe-area-inset-bottom))}.lf.has-choices .lf-art{max-height:16vh}.lf.is-beats .lf-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid #e6e0d8}.lf-bar .big-btn{min-height:52px}}
 .lf-bar .lf-notes[open]+.lf-actions{grid-column:1/-1}
 .lf-line.is-pick:not(.is-narr){padding:6px 11px;border-left:3px solid var(--rose);border-radius:0 10px 10px 0;background:#f8eef2;font-size:16px}
 @media (max-width:600px){.lf.is-timed .lf-art{display:none}}
 /* Speaker portraits (placeholder slots): a small face beside each line, never over the scene art. */
 .lf-line.has-face:not(.is-narr){display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:start;padding-left:0;border-left:0}
 .lf-face{display:block;width:44px;height:44px;border-radius:50%}
+
+/* elsewhere-3: name cards, choice effects, the slam, clues in the lower half. */
+.lf-card{margin:6px 0 10px;padding:8px 12px;border:1px solid #d9d2e6;border-radius:10px;background:#fbf8ff;font-size:15px;line-height:1.5;color:#3a4558}
+.lf-card b{display:block;color:#3d4c87;font-size:14px}
+.lf-line.is-fx{display:inline-block;margin:6px 0;padding:4px 10px;border-radius:999px;background:#eef2fb;color:#3d4c87;font-size:15px;font-weight:700}
+.lf-nb{white-space:nowrap}
+.lf-art{transition:transform .07s}
+.lf-art::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .6s}
+.lf-art.is-flash::after{opacity:.85;transition:none}
+.lf-shelf ul{list-style:none;margin:0;padding:0}.lf-shelf{margin:14px 0 0;padding:10px 12px;border:1px dashed #cfd6e6;border-radius:12px;color:#3a4558}
+.lf-shelf p{margin:0 0 6px;font-size:14px;font-weight:800;color:#3d4c87}
+.lf-shelf li{margin:4px 0;font-size:15px;line-height:1.45}
+.lf-shelf li b{color:#3d4c87}
+.lf-shelf .lf-use{display:block;width:100%;min-height:44px;margin:0;padding:8px 10px;border:2px solid #3d4c87;border-radius:10px;background:#fbf8ff;color:#3a4558;font:inherit;font-size:15px;line-height:1.45;text-align:left;cursor:pointer}
+.lf-shelf .lf-use em{display:block;font-style:normal;font-weight:800;color:#ab647b}
+/* During choices the clue box is a small tool chip, not a fourth answer; the shelf below reads as notes. */
+.lf.has-choices>.lf-notes{display:inline-block;margin-top:18px;padding:0 14px;border-radius:999px;border-style:dashed;background:transparent}
+.lf.has-choices>.lf-notes[open]{display:block;border-radius:12px}
+.lf.has-choices>.lf-notes summary{font-size:14px;min-height:44px}
+.lf.has-choices .lf-shelf{border:0;border-top:1px solid #e1e4ee;border-radius:0;padding:10px 0 0}

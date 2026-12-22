@@ -17,9 +17,11 @@ const UI = {
     // yard FABs
     document.getElementById('fab-seek').addEventListener('click', () => {
       if(this.game.scene!=='yard')return;
-      if(this.game.yard.hide){
-        this.game.toast(window.MorrowwishI18n?.get?.()==='zh'
-          ?'野猫已经藏在草丛里了，慢慢找吧！':'A wild cat is already hiding in the grass!');
+      // A cat already hiding: the button is the tappable fallback for the glowing bush (stranger at 449c9f1f), so it
+      // opens the encounter exactly as a tap on the bush does.
+      const hid=this.game.yard.hide;
+      if(hid){
+        if(!hid.found&&hid.spot){this.game.yardTap(hid.spot.x,hid.spot.y);window.arcadeMetric?.('bond_seek_fallback');}
         return;
       }
       this.game.yard.startHideAndSeek();
@@ -706,8 +708,9 @@ const UI = {
       <div class="map-destination-list">${rows}</div>
       ${WorldMap.isUnlocked('volcano')&&!trail.done?'<section class="legendary-trail"><strong>★ '+(en?'Track Ember · legendary hunt':'追踪焰焰 · 传说寻踪')+' · '+trail.clues.filter(Boolean).length+'/3</strong><p class="sub">'+(en?'Bring a water-element starter. Find the Creek relic, Volcano warm stone and one local treasure. Clues persist if you lose.':'推荐水系首发。找到溪谷秘密宝物、火山暖光石及一处火山普通发现，失败后线索保留。')+'</p><div class="legendary-clues">'+trail.clues.map((ok,i)=>(ok?'✓ ':'○ ')+(en?['Creek relic','Warm ember stone','Volcano treasure'][i]:['溪谷秘密宝物','火山暖光石','火山普通发现'][i])).join(' · ')+'</div><button id="map-track-ember" class="btn gold">'+(trail.active?(en?'Continue tracking':'继续追踪'):(en?'Start tracking':'开始追踪'))+'</button></section>':''}
       ${nextRegion?'<button id="map-train-plan" class="btn ghost">'+(en?'Plan affordable team upgrades':'查看最划算的队伍升级')+' · '+(en?nextRegion.sub:nextRegion.name)+'</button>':''}
-      <p class="map-instructions">${en
-        ?'PC: click to walk or mouse-drag to pan; WASD also works. Phone: tap to walk, drag to look around. Approach cats and treasure.'
+      <p class="map-instructions">${(this.game?.isTouch||window.matchMedia?.('(pointer:coarse)')?.matches)
+        ?(en?'Tap the grass to walk, drag to look around. Walk up to cats and treasure.':'轻点草坪行走，拖动查看四周。走近野猫和宝藏就会互动。')
+        :en?'PC: click to walk or mouse-drag to pan; WASD also works. Phone: tap to walk, drag to look around. Approach cats and treasure.'
         :'电脑：点击草坪行走、按住鼠标拖拽查看四周，也支持 WASD；手机：轻点行走、拖动草坪平移视角。接近野猫和宝藏自动互动。'}</p>
       <div class="btn-row"><button class="btn gold" id="map-pick-team">${en?'🐾 Choose cats':'🐾 选择出战猫咪'}</button>
         <button class="btn" id="map-world-view">${en?'View world map':'查看世界地图'}</button>
@@ -2987,6 +2990,9 @@ const UI = {
       </div>`);
     this.setupPrebattleDialog();
     document.querySelector('#panel .card')?.classList.add('cat-highlight-card');
+    // The first capture is one button, no settings wall (stranger at 449c9f1f): team, rewards, the button card and
+    // the fight-mode picker wait for later fights; the first fight's own guide teaches the buttons.
+    if(firstCapture)document.querySelector('#panel .card')?.classList.add('prep-first');
     CatArt.renderCatThumb(document.getElementById('cp-wild'), wildSp);
     const roster = document.getElementById('cp-roster');
     const refreshSel = () => {
