@@ -167,7 +167,7 @@ if(LIFE.scenes.flicker.timer<12||LIFE.scenes.flicker.choices.some(c=>c.t[1].leng
 if(!/@media \(hover:hover\)\{\.lf-choice:hover/.test(fs.readFileSync(dir+'life-engine.css','utf8')))fail('choice hover only on hover-capable screens');
 // ed88ba02 stranger fixes. Phone feel: only new lines fade, taps settle the scroll, timers wait for the fade and say so.
 if(!/newEls=kids\.slice\(same\?/.test(eng)||/fade\.classList\.add\("is-pre"\)/.test(eng)||!/function settle\(\)/.test(eng)||!/render\(\);settle\(\);return/.test(eng))fail('fade only new lines and settle the scroll after a tap');
-if(!/const readUntil=settled\+1000\+/.test(eng)||!/const wait=readUntil-Date\.now\(\)/.test(eng)||!/data-lf-cue/.test(eng)||!/cue\.textContent=U\("clock"\);cue\.classList\.add\("is-on"\)/.test(eng)||!/wait:\["读完再开始计时","The clock starts once you have read"\]/.test(eng))fail('a timer starts after the fade and a reading pause, with a visible cue');
+if(!/readFor=\{at,key:rk,until:settled\+Math\.min\(12000,1000\+/.test(eng)||!/const wait=readUntil-Date\.now\(\)/.test(eng)||!/data-lf-cue/.test(eng)||!/cue\.textContent=U\("clock"\);cue\.classList\.add\("is-on"\)/.test(eng)||!/wait:\["读完再开始计时","The clock starts once you have read"\]/.test(eng))fail('a timer starts after the fade and a reading pause, with a visible cue');
 // Logic: no key offer once the key holds the shutters open; honest endings note; looks read right.
 {const g=JSON.stringify(LIFE.scenes.gala.lines({f:{override:true},clues:['m1']}));if(/use your key/.test(g)||!/you already did/.test(g))fail('Crane must not offer the key at 20:15 after the override')}
 if(/10 endings|10 种结局/.test(dreams)||!/Every life has several endings/.test(dreams))fail('the lobby must not promise 10 endings');

@@ -105,4 +105,4 @@
 .lf-star i{position:absolute;left:-18%;top:4%;width:64px;height:2px;border-radius:2px;background:#fff2df;opacity:0;transform:rotate(16deg);transition:left 1s ease-out,top 1s ease-out,opacity .3s}
 .lf-star i:nth-child(2){top:-6%;transition-delay:.35s}.lf-star i:nth-child(3){top:14%;transition-delay:.7s}
 .lf-star.is-go i{left:110%;top:58%;opacity:.9}
-.lf-body{cursor:default}.lf.is-beats .lf-art{transition:transform .07s,height .3s}
+.lf.is-beats .lf-body{cursor:pointer}.lf.is-beats .lf-art{transition:transform .07s,height .3s}
