@@ -2,7 +2,7 @@
 // progress, reloads, and checks the game restored it. VIP runs also prove isolation: every storage call reaching
 // Web Storage is mwvip: (or a shared language key), pre-seeded public saves stay untouched, nothing loads from
 // outside /vip/content/<slug>/, and nothing is posted to /api/.
-// Env: PLAY_ORIGIN (default http://127.0.0.1:8791), MW_VIP_DEV_CODE or, locally, VIP_LOCAL_CODE (VIP login; never printed),
+// Env: PLAY_ORIGIN (default http://127.0.0.1:8791), MW_VIP_DEV_CODE or VIP_LOCAL_CODE (VIP login: the code the local harness was started with; never printed),
 // PLAY_MODES=vip,public  PLAY_GAMES=<slugs>  PLAY_VIEWS=desktop,390,320  PLAY_LANGS=en,zh  PLAY_OUT=test-results/vip-play
 import fs from "node:fs";
 import path from "node:path";

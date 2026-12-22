@@ -1331,7 +1331,12 @@ function draw(time){if(!s)return;ctx.save();try{if(TR){ctx.transform(0,1,1,0,0,0
 function outroFrame(time){if(!MIR)return drawOutro(time);ctx.save();ctx.transform(0,1,1,0,0,0);MIR=false;try{ctx.fillStyle="#fff0d8";ctx.fillRect(0,0,588,420);ctx.fillStyle="#eac9bc";ctx.fillRect(0,420,588,420);/* letterbox bands continue the public outro sky's own top and bottom colours */const k=588/840;ctx.translate(0,(840-588*k)/2);ctx.scale(k,k);drawOutro(time)}finally{MIR=true;ctx.restore()}}
 // Room picture slots: one per room, shown on the room sticker beside the untouched board. Each slot points at
 // art/room-NN.webp; the picture shows only once it has loaded, and a missing file leaves the sticker as it was (no broken image).
-const ROOM_ART=Array.from({length:16},(_,i)=>"/pawsibly-innocent/art/room-"+String(i+1).padStart(2,"0")+".webp");
+// Room stickers: only the rooms listed in ROOM_ART_READY (room numbers 1-16) have a picture in art/, and only those are
+// requested; every other room asks for no file (a missing room-NN.webp was an HTTP 404 and a console error, APPEAL.md
+// 2026-12-21) and keeps the ROOM_MOTIF mark on the wall band. When room-NN.webp lands in art/, add NN here
+// (scripts/test-pawsibly-vip-classic-art.mjs fails until the list and art/ agree).
+const ROOM_ART_READY=[];
+const ROOM_ART=Array.from({length:16},(_,i)=>ROOM_ART_READY.includes(i+1)?"/pawsibly-innocent/art/room-"+String(i+1).padStart(2,"0")+".webp":null);
 const ROOM_MOTIF={lounge:"☀",kitchen:"♡",laundry:"☁",bedroom:"☾",library:"✦",plants:"❀",night:"✧",final:"★"};
 function drawFrame(time){if(window.__PAWSIBLY_HOSTED_PAUSED__){requestAnimationFrame(draw);return;}if(s.outro){outroFrame(time);if(time-s.outro.startedAt>=s.outro.duration)endOutro();requestAnimationFrame(draw);return}const g=ctx.createLinearGradient(0,0,840,588);g.addColorStop(0,s.scene.wall);g.addColorStop(1,s.scene.floor[1]);ctx.fillStyle=g;ctx.fillRect(0,0,840,588);
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){const px=x*T,py=y*T;tileArt(px+T/2,py+T/2,x,y);if(s.grid[y][x]==="S")sofaDraw(px+T/2,py+T/2)}

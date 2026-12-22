@@ -10,6 +10,9 @@ import * as starbellStage from "./stage-starbell-production.mjs";
 import {stageStarbellVip} from "./stage-starbell-vip.mjs";
 import {execFileSync} from "node:child_process";
 import {encodedVipPaths} from "./test-vip-live-assets.mjs";
+// Throwaway repos below are seeded with `git -C <tmp> init/add/commit`; an inherited GIT_DIR or GIT_WORK_TREE
+// would redirect those commits into whatever repository it names, so this test never honours them.
+for(const k of ["GIT_DIR","GIT_WORK_TREE","GIT_INDEX_FILE","GIT_OBJECT_DIRECTORY","GIT_COMMON_DIR"])delete process.env[k];
 const {handleVipRequest}=vipAccess;
 
 // Static output isolation: Pages matches _routes.json against the raw path, but its
@@ -170,11 +173,27 @@ assert.equal(response.status,200,"correct extraction code is accepted");
 const cookie=response.headers.get("Set-Cookie");
 assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/);assert.match(cookie,/SameSite=Lax/);
 const cookieHeader=cookie.split(";")[0];
-if(process.env.VIP_TEST_DEV_CODE){
-  const dev=await handleVipRequest(req("/vip/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:process.env.VIP_TEST_DEV_CODE})}),env);
-  assert.equal(dev.status,200,"development code accepted");
-  const status=await handleVipRequest(req("/vip/status",{headers:{Cookie:dev.headers.get("Set-Cookie").split(";")[0]}}),env);
-  assert.deepEqual(await status.json(),{authorized:true});
+// No fixed code on a deployed-style build: only the configured verifier unlocks. Any 64-hex literal embedded
+// in the Worker sources is treated as a would-be built-in verifier; a random probe code is routed to it through a
+// test-only SHA-256 stub and must be refused. The positive control routes a second probe to the configured
+// verifier and must unlock, proving the stub reaches /vip/auth. Codes are random per run and never printed.
+{
+  // Every top-level src/*.js file: these are the sources scripts/build-pages.mjs inlines into _worker.js.
+  const srcDir=new URL("../src/",import.meta.url);
+  const workerSources=fs.readdirSync(srcDir).filter(f=>f.endsWith(".js")).map(f=>readFileSync(new URL(f,srcDir),"utf8")).join("\n");
+  const embedded=[...new Set((workerSources.match(/(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])/g)||[]).map(x=>x.toLowerCase()))];
+  const routes=new Map(),subtle=globalThis.crypto.subtle,realDigest=subtle.digest;
+  const route=target=>{let probe;do probe=randomBytes(12).toString("base64url");while(probe===secret||routes.has(probe));routes.set(probe,target);return probe;};
+  Object.defineProperty(subtle,"digest",{configurable:true,writable:true,value:async function(alg,data){
+    const routed=routes.get(new TextDecoder().decode(data));
+    return routed?Uint8Array.from(Buffer.from(routed,"hex")).buffer:realDigest.call(subtle,alg,data);
+  }});
+  const auth=code=>handleVipRequest(req("/vip/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})}),env);
+  try{
+    assert.equal((await auth(route(env.VIP_ACCESS_SHA256))).status,200,"stubbed control reaches the configured verifier");
+    for(const [i,literal] of embedded.entries())assert.equal((await auth(route(literal))).status,401,"embedded Worker-source literal #"+i+" must not unlock VIP");
+  }finally{delete subtle.digest;}
+  assert.equal(subtle.digest,realDigest,"digest stub removed");
 }
 assert.equal(await handleVipRequest(req("/starbell/"),env),null,"public Starbell remains untouched");
 assert.equal((await handleVipRequest(req("/vip/content/starbell/"),env)).status,401);
