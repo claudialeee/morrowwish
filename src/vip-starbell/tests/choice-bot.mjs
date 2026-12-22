@@ -42,7 +42,7 @@ export function run(seed,pol){const r=rng(seed);let bal=CAL.f1Chimes+Math.round(
  let bench=pol.bench;if(bench==="read")bench=hp2<.8?(bal>=1&&hp2<.45?"heal":"rest"):"go";if(bench==="heal"&&bal<1)bench="rest";mark("bench",bench);if(bench==="heal")bal-=1;
  const h3=enterHp(hp2,bench==="go"?null:bench);
  // wild fight 3 (can be lost); the price-reader keeps the energy while healthy, spends the Ultimate when low
- const ult3=pol.finish==="ult"||(pol.finish==="read"&&h3<=.6);const T3=Math.max(8,U(r,CAL.t3)-(ult3?CAL.ultCut:0));
+ const ult3=pol.finish==="ult"||(pol.finish==="read"&&h3<=.6);/* wild fight 3 starts with the meter at 0 and has no passive charge (line 1), so its Ultimate exists only once hits fill it: it can cut at most ultCut s after that */const T3raw=U(r,CAL.t3),rate3=U(r,CAL.rate),tFull=100/rate3,T3=ult3&&tFull<T3raw?Math.max(tFull,T3raw-CAL.ultCut):T3raw;
  const f3=fight(r,{T:T3,lunge:LEV.lunge,dodge:pol.dodge,chip:U(r,CAL.chip3)*LEV.dmg*(level?CAL.lvlGuard:1),perSec:true});
  const low=h3-f3.loss,won=low>0;const E3=ult3?0:Math.max(0,Math.min(100,U(r,CAL.rate)*T3+25*f3.ok-15*f3.hit));
  if(won){bal+=LC.keepOf(E3)+(bench==="go"?1:0);}
@@ -69,7 +69,9 @@ export function simulate(seeds=12,runs=50){const out={};
   out[name].score=100*out[name].W3+10*out[name].chimes+20*out[name].level;}
  return out;}
 if(import.meta.url===pathToFileURL(process.argv[1]).href){
- const R=simulate();const pure=["always ult","always hand","never dodge","bench rest","bench heal","bench go"];const fails=[];
+ const R=simulate();/* director 19:28Z (PLAN-VERDICTS r136): the spread, dominance and reading bars cover the priced choices only, every policy at the mixed bot's 60% dodge rate; never dodge is the skill floor */
+ const pure=["always ult","always hand","bench rest","bench heal","bench go"];const fails=[];
+ const se=x=>Math.sqrt(x.W3*(1-x.W3)/x.n),nd=R["never dodge"],mix=R["price-reader"];if(!(mix.W3-nd.W3>2*Math.hypot(se(mix),se(nd))))fails.push("skill floor: never-dodge W3 is not below the mixed bot by more than 2 SE");
  const W=pure.map(k=>R[k].W3);if(Math.min(...W)<.7||Math.max(...W)>.9)fails.push("spread: a pure policy's W3 is outside 70-90%");if(Math.max(...W)-Math.min(...W)>.15)fails.push("spread: W3 gap above 15 points");
  for(const k of pure)if(R["price-reader"].score<R[k].score*1.05)fails.push("reading pays: price-reader under 1.05x "+k);
  for(const a of pure)if(pure.every(b=>b===a||(R[a].W3>=R[b].W3&&R[a].chimes>=R[b].chimes&&R[a].level>=R[b].level)))fails.push("dominance: "+a);

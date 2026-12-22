@@ -176,7 +176,7 @@ function titleRecap(win){const doc=win.document;const put=()=>{const cont=doc.ge
   let p=doc.getElementById("intro-recap");if(!p){p=el(doc,"p",null);p.id="intro-recap";p.style.cssText="margin:6px auto 0;max-width:min(92vw,360px);font-size:13px;line-height:1.4;color:#5b4a35;background:rgba(255,248,234,.86);border-radius:10px;padding:6px 10px;text-align:center";acts.after(p);}
   let raw=null;try{raw=win.localStorage?.getItem(RECAP_KEY);}catch{}const line=recapLine(raw,zh());p.textContent=line;p.hidden=!line||cont.hidden;};
  put();win.addEventListener("morrowwish-language-change",()=>win.setTimeout(put,0));win.setTimeout(put,400);}
-function install(win){
+export function install(win){
  titleRecap(win);
  const doc=win.document,BP=win.Battle?.CaptureBattle?.prototype;if(!BP||BP.__rpgCard)return;BP.__rpgCard=true;
  let pending=null;const panel=doc.getElementById("panel");const save=()=>{try{win.State?.save?.();}catch{}};
@@ -188,7 +188,9 @@ function install(win){
  BP.finish=function(w,...rest){const first=!this.done,r=fin.call(this,w,...rest);
   if(w&&first&&!this.guardianTrial&&!this.libraryEncounter?.trial){pending={b:this,before:win.__game?.__rpgBefore||null,at:win.performance.now(),saw:false};}return r;};
  // Review r2 B1: only a win whose own result panel opened within 4 s gets a card, and never over a live fight.
- const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open")){pending.saw=true;return;}/* a follow-up panel: wait for it to close (review r5 #8: the observer fires again on close) */const {b,before}=pending;const pending0=pending;pending=null;
+ const show=()=>{win.__sbRpgCardPending=false;const S=win.State?.S,g=win.__game;if(!pending||!S)return;if(panel?.classList.contains("open")){pending.saw=true;return;}/* a follow-up panel: wait for it to close (review r5 #8: the observer fires again on close) */const {b,before}=pending;
+  /* director 19:30Z fix 1: the card is never dropped while the old fight is still on screen; it waits for the map and shows in the same task, before a frame of the map */if(g?.scene==="battle"&&g.battle===b&&(pending.tries=(pending.tries|0)+1)<80){win.__sbRpgCardPending=true;win.setTimeout(show,50);return;}
+  const pending0=pending;pending=null;
   if(g?.scene==="battle"||(g?.battle&&g.battle!==b&&!g.battle.done))return;
   const card=planCard(S,b,before);if(pending0?.result)card.result=pending0.result;
   // starbell-4: Gran's request (with its contradiction) follows the guided win; wild fights 2-3 report its progress.
@@ -204,7 +206,7 @@ function install(win){
  // starbell-6: Skye's choice is the main step after H-04, so the quest bar names it and its tap (re)opens it (stranger 17686126 #1).
  const skyePending=()=>{const S=win.State?.S;return !!S&&rpg(S).skye==="asked"&&!(S.resonance?.completed||[]).includes("harbor:H-05");};
  const askSkye=()=>{if(!skyePending()||doc.getElementById("sb-rpg-card"))return false;const owner=win.State.S;showSkyeCard(doc,id=>{if(win.State.S!==owner)return;const R=rpg(owner);R.skye=id;save();win.dispatchEvent(new win.CustomEvent("starbell-rpg-changed"));});return true;};
- win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;win.setTimeout(show,250);return true;},skyePending,askSkye};
+ win.StarbellWinCard={fold(result){if(!pending)return false;pending.result=result;win.__sbRpgCardPending=true;show();return true;},skyePending,askSkye};
  // starbell-5: a wild win's capture panel folds into the same one screen (who joined, the collection, a new skill or duo),
  // then closes itself the way its own "Back" button does; the saved lineup stays as it was.
  const foldCapture=()=>{const card=panel?.querySelector(".cat-capture-card"),ok=panel?.querySelector("#cr-ok");if(!card||!ok||!pending||isGuardian(pending.b))return;
@@ -214,7 +216,7 @@ function install(win){
  // The game's own win panel comes first; the card follows the moment it closes.
  if(panel)new win.MutationObserver(()=>{if(!pending)return;const open=panel.classList.contains("open");
   if(open&&!pending.saw){if(win.performance.now()-pending.at<15000){pending.saw=true;foldCapture();}else pending=null;return;}/* director 18:03Z line 4: the win card before the map every time; the 4 s window lost the card when the final slow-mo and result panel ran long (en-s027) */
-  if(!open&&pending.saw&&pending.b.done){win.__sbRpgCardPending=true;win.setTimeout(show,250);}}).observe(panel,{attributes:true,attributeFilter:["class"]});
+  if(!open&&pending.saw&&pending.b.done){win.__sbRpgCardPending=true;show();}}).observe(panel,{attributes:true,attributeFilter:["class"]});
  // Review r2 B3: a scene card shows only when that scene was just completed in play, never at boot, slot load or on an old save.
  const last=new WeakMap();
  win.addEventListener("cat-bond-resonance-changed",()=>{const S=win.State?.S;if(!S)return;const done=S.resonance?.completed||[],prev=last.get(S);last.set(S,new Set(done));
