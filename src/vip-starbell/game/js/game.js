@@ -1914,7 +1914,7 @@ class Game {
       // This is the ONLY XP source now — 撸猫 no longer levels cats.
       {
         const rIdx = ['N','R','SR','SSR'].indexOf(b.wild.rarity);
-        const base = 30 + (b.wildLevel||1) * 6 + rIdx * 20;   // tougher/higher = more XP
+        const base = Math.round((30 + (b.wildLevel||1) * 6 + rIdx * 20) * (b._vipXpMult || 1));   // tougher/higher = more XP; starbell-9b: Ultimate finish x1.5
         // Record every cat that ACTUALLY entered battle, including reserves
         // that were swapped out. Unused bench cats do not get phantom XP.
         const participants=[...(b.team||[]),...(b._benchFighters?.values?.()||[])];

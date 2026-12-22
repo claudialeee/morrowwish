@@ -1801,7 +1801,8 @@ class CaptureBattle {
   updateAllyAI(dt, f) {
     // Scorer B 10:46Z: while the guided first fight is still practising (move/attack/skill), the partner walks beside
     // the player instead of fighting the guardian somewhere else on the screen.
-    if (this._guidedGuardian && this.coach && this.coach.i < 3) { const me = this.me(); if (me && me !== f) {
+    // starbell-9b line 2: while the finish pick is open the partner also walks beside the player, so an idle player never wins it.
+    if ((this._guidedGuardian && this.coach && this.coach.i < 3) || this._fp?.open) { const me = this.me(); if (me && me !== f) {
       const tx = me.x + (f.x < me.x ? -52 : 52), ty = me.y + 12, dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
       if (d > 10) { const v = Math.min(d, f.speed * this.moveMul(f) * dt); f.x += dx / d * v; f.y += dy / d * v; f.moving = true; f.face = dx < 0 ? -1 : 1; } else { f.moving = false; f.face = me.face; }
       f.x = clamp(f.x, BATTLE_MARGIN.side, this.W - BATTLE_MARGIN.side); f.y = clamp(f.y, this.topMargin, this.H - this.bottomMargin); return; } }
@@ -6433,7 +6434,7 @@ class CaptureBattle {
     // and while the coach runs the guardian keeps 15% HP per step still to do, so partner hits cannot empty it before the player acts.
     if (this._firstSafe && e.maxhp) scaled = Math.min(scaled, e.maxhp * .22);
     // VIP stranger run 09:12Z: the guided first fight needs at least 3 player attacks before it can end.
-    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&!this._postLungeDone)?e.maxhp*.12/* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, e.hp - scaled);
+    e.hp = Math.max(this.resonanceFinale?.id==='finale:B-01'&&e.finaleActor==='muling'?e.maxhp*.5:0,(this._guidedGuardian&&this.coach)?e.maxhp*.15*(this.coach.steps.length-this.coach.i-(this.coach.steps[this.coach.i]?.key==='attack'&&!(this._coachAttacked>=1)?1:0)/* review s9 r4 #2: the attack lesson's counted hit may drop one floor */):(this._guidedGuardian&&this._firstSafe&&!this._postLungeDone)?e.maxhp*.12/* starbell-5: it survives until its one unprompted lunge has played */:(lessonPending||(this._firstSafe&&(this._coachAttacked||0)<3))?1:0, this.finishPickFloor?this.finishPickFloor(e,isDot):0, e.hp - scaled);
     // VIP (PA 09:38Z): the guided first win lands on a slow-motion final hit.
     if (this._firstSafe && e.hp <= 0 && !this._finalSlowmo) { this._finalSlowmo = true; this.slowmo = Math.max(this.slowmo || 0, 1.1); this.flash = Math.max(this.flash || 0, .25); this.shakeT = Math.max(this.shakeT || 0, .3); this.vfx?.text?.(e.x, e.y - 60, window.MorrowwishI18n?.get?.() !== 'zh' ? 'Final hit!' : '最后一击！', '#fff1b8', 24); }
     // PROGRESS-GATED SPECIAL (playtest P0): charge the enemy's must-dodge special in

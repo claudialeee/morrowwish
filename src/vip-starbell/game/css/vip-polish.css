@@ -156,3 +156,13 @@ html #stage .sg-npc-talk-marker.sg-chapter-exit{min-height:44px!important;min-wi
 html #sb-rpg-card .rc-box>.rc-go{position:sticky;bottom:0;z-index:1;flex:0 0 auto}
 /* director 18:03Z line 6: at 320 the lesson bubble sits just above the joystick, below the player's cat (it covered the cat at bottom 175px). */
 @media (max-width:340px){html #stage #battle-ui #battle-coach-card{bottom:112px!important;top:auto!important}}
+/* starbell-9b line 2/6 (audit line 7): the finish price lives inside the Ultimate button (2 lines, 14 px; one line at 320), no new HUD button. */
+html #stage #battle-ui #ult-btn .sb-fp-price{display:block;font-size:14px;line-height:1.15;font-weight:800;white-space:normal;max-width:9em;margin:2px auto 0;color:#5a3a00}
+@media (max-width:340px){html #stage #battle-ui #ult-btn .sb-fp-price{font-size:12px;white-space:nowrap}html #stage #battle-ui #ult-btn{min-width:56px!important}}
+html #stage #battle-ui #ult-btn.sb-fp-pulse{animation:coachPulse .9s ease-in-out infinite;outline:3px solid #ffd36b;visibility:visible!important}
+html #sb-rpg-card .sb-bank-line{margin:6px 0;font-weight:800;text-align:center;color:#6b4a12}
+/* Gran's bench (audit line 5): a title plus three 48 px rows, about 220 px tall, fits 320x568. */
+html #panel .sb-bench{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+html #panel .sb-bench h3{margin:0;font-size:16px}
+html #panel .sb-bench .btn{min-height:48px;width:100%}
+html #panel .sb-prep-new{font-weight:750;color:#6b4a12}
