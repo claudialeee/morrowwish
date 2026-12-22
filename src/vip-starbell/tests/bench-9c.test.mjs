@@ -12,5 +12,5 @@ check('H2: Rest names the HP it really adds (capped at full), never a fixed +30%
  assert.match(src('js/rpg/loop-core.mjs'),/row\("rest",tr\(TXT\.rest\(Math\.round\(100\*\(enterHp\(carry,"rest"\)-enterHp\(carry,null\)\)\)\)\)\+at\("rest"\),true\)/);});
 check('item 6: the choice bot reader reads only the screen (no hero level) and a searched screen reader is scored',()=>{
  const cb=fs.readFileSync(path.join(here,'choice-bot.mjs'),'utf8');assert.doesNotMatch(cb,/afford&&level===0/);assert.match(cb,/export function bestReader\(\)/);
- assert.match(cb,/no screen-only reader reaches 1\.05x/);assert.match(cb,/go:LC\.BENCH\.go/);});
+ assert.match(cb,/\(iii\) reader vs "\+k\+" at 4800 runs/);/* rev 159 item 3 */assert.match(cb,/go:LC\.BENCH\.go/);});
 console.log('bench-9c: '+n+' passed'+(bad.length?', '+bad.length+' failed:\n - '+bad.join('\n - '):''));if(bad.length)process.exit(1);
