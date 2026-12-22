@@ -1695,7 +1695,7 @@ class Game {
       coachCard.classList.toggle('is-goal',!!goal);
       if(step||showcase||goal){
         const chinese=window.MorrowwishI18n?.get?.()==='zh';
-        const message=goal||showcase
+        const message=goal?goal:showcase
           ?(chinese?(b.autoMode?'💞 合击已就绪！小猫即将释放，也可点击合击。':this.isTouch?'💞 合击已就绪！点右侧「双猫合击」。':'💞 合击已就绪！按 F 或点击合击。')
             :(b.autoMode?'💞 Duo ready! Your cats will cast, or tap Duo.':this.isTouch?'💞 Duo ready! Tap Duo on the right.':'💞 Duo ready! Press F or click Duo.'))
           :(chinese?'操作练习 ':'Practice ')+(coach.i+1)+'/'+coach.steps.length+' · '+(chinese?step.zh:step.en);
