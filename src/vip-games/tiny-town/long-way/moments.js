@@ -272,7 +272,7 @@ var LongWayMomentsApi = (function () {
       "Two short toots: the river is open.", "两声短笛：可以过河了。"),
     mo("bo_old_song", "sound", "ferry", 1080, 1170, "🪕", "Bo's old song", "阿波的老歌",
       "He sings it only on the water, at dusk.", "他只在黄昏的水上唱这首。", { needs: { person: { ferry: 3 } }, stay: 20 }),
-    mo("ferryman_tea", "people", "ferry", 840, 960, "🫖", "Tea with the ferryman", "和摆渡人喝茶",
+    mo("ferryman_tea", "people", "ferry", 840, 960, "🫖", "Tea with Bo the boatman", "和船夫阿波喝茶",
       "He says the mill has a boat no one uses.", "他说磨坊有条没人用的船。", { needs: { moment: ["ferry_horn"] }, stay: 20 }),
     mo("mend_boat", "people", "mill", 660, 840, "🛶", "Mending the rowboat", "补好小船",
       "Tar, rope, a little patience. It floats. It's yours.", "沥青，绳子，一点耐心。船浮起来了，归你了。",

@@ -169,10 +169,12 @@ const T={
   phoneBuzz:{en:'📱 Bzz. Your old boss: “Quick standup at 9:00?” The pier is {a} {n}.',zh:'📱 嗡——前老板：“9 点开个短会？”栈桥在 {a} {n}。'},
   phoneRow:{en:'📱 Standup at 9:00 · throw the phone off the pier {a} {n} · about {s} s',zh:'📱 9 点要开会 · 去栈桥把手机扔进海里 {a} {n} · 还剩约 {s} 秒'},
   phoneLate:{en:'📱 Still buzzing · the pier is {a} {n}',zh:'📱 手机还在震 · 栈桥在 {a} {n}'},
+  phoneShort:{en:'📱 Pier {a} {n} · {s} s',zh:'📱 栈桥 {a} {n} · {s} 秒'},phoneHurry:{en:'📱 Standup in {s} s · the pier is {a} {n}: you will be late',zh:'📱 还有 {s} 秒开会 · 栈桥在 {a} {n}：赶不上了'},
+  cueOrPhone:{en:'or 📱 Pier {a} {n} · throw the phone in · {s} s',zh:'或者 📱 栈桥 {a} {n} · 把手机扔进海里 · {s} 秒'},cueOrPhoneLate:{en:'or 📱 Pier {a} {n} · throw the phone in',zh:'或者 📱 栈桥 {a} {n} · 把手机扔进海里'},
   phoneGone:{en:'📱 Splash. The phone sinks mid-buzz. Nobody can reach you now. +{p}',zh:'📱 扑通。手机还在震就沉下去了。再也没人找得到你。+{p}'},
   phone9:{en:'📱 9:00. The standup started without you. It always could.',zh:'📱 9 点了。会照样开了，没有你也行。一直都行。'},
   phoneAgain:{en:'📱 Bzz… “Are you there?”',zh:'📱 嗡……“在吗？”'},
-  evePhoneOk:{en:'Phone: in the sea ✓',zh:'手机：扔进海里了 ✓'},evePhoneNo:{en:'Phone: still buzzing ✗',zh:'手机：还在震 ✗'},
+  evePhoneOk:{en:'Phone: in the sea ✓',zh:'手机：扔进海里了 ✓'},evePhoneNo:{en:'Phone: still buzzing ✗ · from tonight it sleeps in a drawer',zh:'手机：还在震 ✗ · 今晚起它就睡在抽屉里'},
   eveCombo:{en:'Best combo ×{n}',zh:'最佳连击 ×{n}'},eveInviteOk:{en:'Invitation: you went ✓',zh:'邀请：去了 ✓'},eveInviteNo:{en:'Invitation: not today',zh:'邀请：今天没去'},
   eveTomorrow:{en:'Tomorrow’s cues: {n}',zh:'明天的线索：{n} 条'},eveTomorrowSub:{en:'What you saw but skipped will call you back, earlier and stronger.',zh:'看见了却没去的，明天会更早、更浓地召唤你。'},
   evePostcard:{en:'A postcard for the journal',zh:'一张明信片收进手记'},nextDay:{en:'Next day ☀️',zh:'第二天 ☀️'},
@@ -567,7 +569,7 @@ function renderCueLine(){
       const alt=c?pickAlt(c,cueList.filter(x=>x.id!==c.id&&x.place!==c.place&&x.catchable!==false&&x.reachable!==false&&x.strength>=0.3&&!(x.x===pos.x&&x.y===pos.y))
         .sort((a,b)=>((b.sense!==c.sense)-(a.sense!==c.sense))||pull(b)-pull(a)||a.dist-b.dist),{t:v.t,comboLive:v.comboLive,lastSense:v.lastSense,quest:!!(liveQuest(v)&&SHORT[liveQuest(v).person])}):null;
       if(c)html='<span class="nz-cue-g">'+(CUE_GLYPH[c.sense]||'✨')+'</span><span class="nz-cue-t">'+(c.yesterday?'<span class="nz-yday">'+esc(t('cueYesterday'))+'</span> ':'')+esc(tr(c.hint))+' <b class="nz-arrow">'+esc((ARROW[c.dir]||'')+' '+(c.dist===1?t('tile1'):fmt('tiles',{n:c.dist})))+'</b>'+tag(c)+(c.known&&c.name?'<br><small>'+esc(tr(c.name))+'</small>':'')+
-        (alt?'<br><small class="nz-alt">'+esc(fmt('cueOr',{g:CUE_GLYPH[alt.sense]||'✨',p:placeName(alt.place),a:(ARROW[alt.dir]||'')+' '+(alt.dist===1?t('tile1'):fmt('tiles',{n:alt.dist}))}))+'</small>'+tag(alt):'')+'</span>';
+        (c.place!=='pier'&&phoneLive(v)?phoneFork(v):alt?'<br><small class="nz-alt">'+esc(fmt('cueOr',{g:CUE_GLYPH[alt.sense]||'✨',p:placeName(alt.place),a:(ARROW[alt.dir]||'')+' '+(alt.dist===1?t('tile1'):fmt('tiles',{n:alt.dist}))}))+'</small>'+tag(alt):'')+'</span>';
       else html='<span class="nz-cue-t">'+esc(t('quiet'))+'</span>';}
   }
   const end=canEnd();steerToast();
@@ -757,11 +759,21 @@ function idleNudge(now){if(P&&P.phone&&!P.phone.gone&&P.dayIndex===0)return; // 
 // The work phone: on day 1 the old boss wants a 9:00 standup. Throw the phone off the pier before 9:00 (+80) or later (+30);
 // until then it buzzes. A real fork from the first second: the bakery chain is right here, the pier is the other way.
 const PHONE_DUE=540,PHONE_EARLY=80,PHONE_LATE=30;
-function phoneTo(v){const pl=map&&map.places&&map.places.pier;if(!pl||!v.pos)return null;let r=null;
+let phoneK='',phoneV=null;
+function phoneTo(v){const pl=map&&map.places&&map.places.pier;if(!pl||!v.pos)return null;
+  const k=[v.pos.x,v.pos.y,Math.floor(v.t/15),arr(v.zones).length].join('|');if(k===phoneK&&phoneV)return phoneV;let r=null; // scorer F r5 nit: no walk plan every frame
   try{if(ST.stepMinutes)r=walkPlan(map.w,map.h,(x,y)=>ST.stepMinutes(S,P,x,y,v.t),v.pos,pl)}catch(_){r=null}
-  const d=Math.abs(pl.x-v.pos.x)+Math.abs(pl.y-v.pos.y);if(!r)r={steps:d,min:d*2.5};return {pl,steps:r.steps,min:r.min,a:ARROW[dir8(v.pos,pl)]||''}}
-function phoneLine(v){const ph=P&&P.phone;if(!ph||ph.gone||!S||S.ended||!v.pos)return '';const w=phoneTo(v);if(!w)return '';const n=w.steps===1?t('tile1'):fmt('tiles',{n:w.steps});
-  return v.t<PHONE_DUE?fmt('phoneRow',{a:w.a,n,s:Math.max(0,Math.ceil((PHONE_DUE-v.t)*msPerMin()/1000))}):fmt('phoneLate',{a:w.a,n})}
+  const d=Math.abs(pl.x-v.pos.x)+Math.abs(pl.y-v.pos.y);if(!r)r={steps:d,min:d*2.5};phoneK=k;phoneV={pl,steps:r.steps,min:r.min,a:ARROW[dir8(v.pos,pl)]||''};return phoneV}
+// real seconds to 9:00 at the speed time runs now (holding Sit and gaze runs it several times faster)
+function phoneSecs(v){const rate=v.gazing?(+(v.raw&&v.raw.gazeRate)||6):1;return Math.max(0,Math.ceil((PHONE_DUE-v.t)*msPerMin()/rate/1000))}
+const phoneLive=v=>{const ph=P&&P.phone;return !!(ph&&!ph.gone&&S&&!S.ended&&v&&v.pos&&P.dayIndex===0)};
+function phoneLine(v){if(!phoneLive(v))return '';const w=phoneTo(v);if(!w)return '';const n=w.steps===1?t('tile1'):fmt('tiles',{n:w.steps}),s=phoneSecs(v);
+  if(v.t>=PHONE_DUE)return fmt('phoneLate',{a:w.a,n});
+  if(w.min>PHONE_DUE-v.t)return fmt('phoneHurry',{a:w.a,n,s});
+  return fmt(innerWidth<400?'phoneShort':'phoneRow',{a:w.a,n,s})}
+// the phone as the second way on the cue line, so everyone who follows the line meets the choice
+function phoneFork(v){if(!phoneLive(v))return '';const w=phoneTo(v);if(!w||!w.steps)return '';const n=w.steps===1?t('tile1'):fmt('tiles',{n:w.steps});
+  return '<br><small class="nz-alt nz-phone-alt">'+esc(v.t<PHONE_DUE?fmt('cueOrPhone',{a:w.a,n,s:phoneSecs(v)}):fmt('cueOrPhoneLate',{a:w.a,n}))+'</small>'}
 function phoneBuzz(){try{const A=G.MorrowwishAudio;if(A&&A.note){A.note(196);setTimeout(()=>{try{A.note(196)}catch(_){}},160)}}catch(_){}}
 function phoneBeat(){if(!S||!P||S.ended||modal)return;const v=vw();if(!v.pos)return;
   if(!P.phone){if(P.dayIndex!==0||v.t<300)return;P.phone={day:null,gone:false,at:P.dayIndex};const w=phoneTo(v);
@@ -769,8 +781,9 @@ function phoneBeat(){if(!S||!P||S.ended||modal)return;const v=vw();if(!v.pos)ret
   const ph=P.phone;if(ph.gone)return;const pl=map.places.pier;
   if(pl&&v.pos.x===pl.x&&v.pos.y===pl.y){const pts=P.dayIndex===0&&v.t<PHONE_DUE?PHONE_EARLY:PHONE_LATE;S.points=(+S.points||0)+pts;ph.gone=true;ph.day=P.dayIndex;
     toast(fmt('phoneGone',{p:pts}),'grant',true);tone([523.25,659.25,783.99,1046.5],180,true);persist();return}
-  if(P.dayIndex===0&&v.t>=PHONE_DUE&&!S.phone9){S.phone9=true;toast(t('phone9'),'hint',true);phoneBuzz();return}
-  const k=Math.floor(v.t/120);if(P.dayIndex<=1&&v.t>=PHONE_DUE&&S.phoneK!==k&&(S.phoneN||0)<3){if(S.phoneK!=null){S.phoneN=(S.phoneN||0)+1;toast(t('phoneAgain'),'hint',true);phoneBuzz()}S.phoneK=k}}
+  if(P.dayIndex!==0)return;
+  if(v.t>=PHONE_DUE&&!ph.nine){ph.nine=true;S.phoneK=Math.floor(v.t/120);toast(t('phone9'),'hint',true);phoneBuzz();persist();return}
+  const k=Math.floor(v.t/120);if(v.t>=PHONE_DUE&&S.phoneK!==k&&(S.phoneN||0)<3){if(S.phoneK!=null){S.phoneN=(S.phoneN||0)+1;toast(t('phoneAgain'),'hint',true);phoneBuzz()}S.phoneK=k}}
 function duskBeat(now){const v=vw(),ss=(S.ctx||{}).sunset||1170,out=ss+(ST.LANTERN_MIN||90),pos=v.pos,away=!isHome();
   // warn by distance only: as soon as the walk home (plus DUSK_MARGIN) would use up the time before the lanterns go out
   if(!S.duskWarned&&away&&pos&&v.t<out&&v.t>=ss-240){const hw=homeWalk(v);
@@ -857,7 +870,8 @@ function finishDay(){
   store.remove(SKEY);S=null;store.write(PKEY,P);store.write(UKEY,U);
   clearToasts();modal={type:'evening'};sfx(sum&&sum.lanternHome?'success':'pop');render();
 }
-function nextDay(){lastInput=0;
+function nextDay(){lastInput=0;if(P&&P.phone&&!P.phone.gone){P.phone.gone=true;P.phone.drawer=true;P.phone.day=0} // scorer F r5: the phone ends with day 1
+  
   try{S=ST.newDay(P)}catch(e){toast(t('loadError'),'warn');return}
   modal=null;eve=null;U.eve=null;view='game';persist();render();
 }

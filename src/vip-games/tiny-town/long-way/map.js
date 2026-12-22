@@ -103,7 +103,7 @@
     { id: 'river', name: { en: 'River Bend', zh: '河湾' }, unlock: { day: 10 },
       hint: { en: 'Over the old bridge. It reopens on day 7', zh: '走老石桥过河。第 7 天修好' } },
     { id: 'islands', name: { en: 'Outer Isles', zh: '外海小岛' }, unlock: { gear: 'boat' },
-      hint: { en: 'Across the sea. You need a rowboat: Bo at the pier may lend one on day 3', zh: '在海的那边。要有一条小船：第 3 天栈桥的阿波也许会借你' } }
+      hint: { en: 'Across the sea. You need a rowboat: Bo the boatman, at the pier, may lend his from day 3', zh: '在海的那边。要有一条小船：船夫阿波从第 3 天起也许会在栈桥借你' } }
   ];
 
   // kind: home | food | people | view | shore | nature | crossing | quiet
