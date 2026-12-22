@@ -4,7 +4,7 @@
 // Per level: speed px/s, timeLimit s (star 3), length = finish x. Tune a level on its header line, objects one per line.
 // Laser cycle: off s of warning then on s of firing, offset by phase s (off 0 = always on). Boss n = lasers after it.
 window.FD_LEVELS=[
- {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.2,length:9000,boss:false,easy:true,rule:{gold:4},
+ {id:"L01",name:{en:"First Flip",cn:"第一次翻转"},speed:300,timeLimit:28.2,length:9000,boss:false,easy:true,rule:{gold:4,air:true},
   // fd-8 teaching forks (upgrade.js): from x-lead (default 300) to x+w the world runs at 30% with the prompt until the
   // player taps; it prompts on each try until one tap in it, at most 3 untapped tries. F2 starts after the 5235 wall (R19-1).
   teach:[{x:2930,w:360,lead:270,en:"TAP · +1 GOLD",cn:"点一下 · +1 金星"},{x:5400,w:180,lead:120,en:"TAP · BOOST",cn:"点一下 · 加速"}],
@@ -30,7 +30,7 @@ window.FD_LEVELS=[
   {t:"star",x:3105,y:410},
   {t:"text",x:3105,y:320,en:"+1 GOLD",cn:"+1 金星",mark:true},
   {t:"text",x:3875,y:250,en:"MIDDLE ★: TAP, TAP AGAIN MID-AIR",cn:"中间的 ★：点一下，空中再点",arc:true},
-  {t:"star",x:4005,y:250},
+  {t:"star",x:4005,y:250,air:true},  // rule J2: star 3 also needs this one, caught mid-air
   {t:"wall",x:4905,from:"ceil",n:1},
   {t:"wall",x:5235,from:"floor",n:1},
   // F2 (taught): the runner is on the ceiling; the boost is on the floor side.
@@ -62,7 +62,7 @@ window.FD_LEVELS=[
   {t:"wall",x:8640,from:"floor",n:1},
   {t:"wall",x:8940,from:"ceil",n:1}
  ]},
- {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
+ {id:"L02",name:{en:"Pinch Point",cn:"夹缝"},speed:310,step:{x:4600,k:1.15},timeLimit:34.9,length:11780,boss:false,safe:true,easy:true,objects:[
   {t:"text",x:1273,y:250,en:"PINK BLOCK: FLIP TO THE OPEN SIDE",cn:"粉色方块：翻到空着的一边"},
   {t:"star",x:1403,y:126},
   {t:"block",x:1403,y:436},

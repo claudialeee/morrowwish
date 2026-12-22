@@ -194,7 +194,7 @@ F.on("level-end",d=>{
  // fd-8: the teaching forks passed with no tap (1-9, at most 5), as level-end reports them.
  const forksOf=m=>{const o=[];if(Array.isArray(m))for(const n of m)if(Number.isInteger(n)&&n>0&&n<10&&o.length<5)o.push(n);return o;};
  last={index:i,id,cleared,got,before,after,time:+d.time,starsGot:Math.max(0,Math.floor(+d.starsGot)||0),
-  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,helped:d.helped===true,missed:forksOf(d.missed),rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],
+  starsTotal:Number.isInteger(d.starsTotal)?d.starsTotal:starsIn(list[i]),shieldTouched:!!d.shieldTouched,helped:d.helped===true,air:d.air===false?false:d.air===true?true:undefined,missed:forksOf(d.missed),rewound:rw,crashes:Array.isArray(d.crashes)?d.crashes.slice(-20):[],
   newBest:countOf(after)>countOf(before)||(after[3]&&!before[3]),totalBefore,total:total(),
   nextOpened:cleared&&i+1<list.length&&!nextBefore,hasNext:i+1<list.length,newSkins,fromCp:!!d.checkpoint,assisted:d.assist===true,canResume:!cleared&&!!d.canResume,fork:d.fork===true,railBoost:d.railBoost===true,
   ghostNew:cleared&&d.ghostNew===true,ghostBest:Number.isFinite(d.ghostBest)?d.ghostBest:null};
@@ -266,7 +266,7 @@ function paintGrid(o){
 }
 function goals(i){const v=levels()[i]||{};
  // fd-8 levels (rule): the clear, gold >= G, time <= T.
- if(!v.daily&&v.rule)return[L("CLEAR","过关"),L("GOLD "+v.rule.gold+"+","金星 ≥"+v.rule.gold),L("TIME "+secs(v.timeLimit)+"s","用时 ≤"+secs(v.timeLimit)+" 秒")];
+ if(!v.daily&&v.rule)return[L("CLEAR","过关"),L("GOLD "+v.rule.gold+"+","金星 ≥"+v.rule.gold),v.rule.air?L("★3: UNDER "+secs(v.timeLimit)+"s + MID-AIR STAR","★3："+secs(v.timeLimit)+" 秒内 + 空中接星"):L("TIME "+secs(v.timeLimit)+"s","用时 ≤"+secs(v.timeLimit)+" 秒")];
  // Guided levels (1-2): the clear, every pickup, and a run with no crash (a crash rewinds and auto-flips).
  if(!v.daily&&(Array.isArray(v.guide)||v.safe===true))return[L("REACH THE FINISH","到达终点"),L("PICK UP ALL "+starsIn(v)+" ★","拾取全部 "+starsIn(v)+" 颗 ★"),
   L("NO CRASH (NO AUTO FLIP)","不撞（不用自动翻转）")];
@@ -367,13 +367,16 @@ function resultRows(){
   // beside the gold row (金星 5/4 ✓ · 有帮助：最多 1 星).
   const gMet=r.starsGot>=G,tMet=isFinite(tm)&&tm<=T+1e-9;
   H(L("CLEAR","过关")+ok(r.cleared)+" · "+L("GOLD "+r.starsGot+"/"+G,"金星 "+r.starsGot+"/"+G)+ok(gMet)+(r.helped?L(" · helped: 1 star max"," · 有帮助：最多 1 星"):"")+" · "+
-   L("TIME "+runSecs(tm)+"/"+secs(T)+"s","用时 "+runSecs(tm)+"/"+secs(T)+" 秒")+ok(tMet));
+   L("TIME "+runSecs(tm)+"/"+secs(T)+"s","用时 "+runSecs(tm)+"/"+secs(T)+" 秒")+ok(tMet)+(lvF.rule.air?" · "+L("MID-AIR ★","空中星")+ok(r.air!==false):""));
   // Director 17:35Z: a teaching fork passed with no tap is named on the fix line.
   const ms=(r.missed||[]).length&&(!r.got[1]||!r.got[2])?L(" · fork "+r.missed.join(", ")+": no tap, next time tap before the white line"," · 岔口 "+r.missed.join("、")+"：没有点，下次在白线前点一下"):"";
   if(r.helped){if(ms)out.push(ms.slice(3));}
-  else if(!r.got[1]&&!r.got[2])out.push(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边")+ms);
-  else if(!r.got[1])out.push(L((G-r.starsGot)+" gold short: take the +1 GOLD side","还差 "+(G-r.starsGot)+" 颗金星：走「+1 金星」那边")+ms);
+  else if(!r.got[1]&&!r.got[2]&&!tMet)out.push(L((G-r.starsGot)+" gold short and "+runSecs(tm-T)+"s slow: pick a side at each fork","还差 "+(G-r.starsGot)+" 颗金星、慢 "+runSecs(tm-T)+" 秒：每个岔口选一边")+ms);
+  else if(!r.got[1])out.push(L((G-r.starsGot)+" gold short: take the +1 GOLD side","还差 "+(G-r.starsGot)+" 颗金星：走「+1 金星」那边")+(!r.got[2]&&r.air===false?L(" · missed the mid-air star"," · 没接到空中星"):"")+ms);
+  else if(!r.got[2]&&tMet&&r.air===false)out.push(L("Missed the mid-air star: tap, then tap again at NOW","没接到空中星：点一下，等「就是现在」再点")+ms);
   else if(!r.got[2]){const n2=Math.max(1,Math.ceil((tm-T)/1.2-1e-9));out.push(L(runSecs(tm-T)+"s short: take "+n2+" more boost"+(n2>1?"s":""),"差 "+runSecs(tm-T)+" 秒：再走 "+n2+" 次加速道")+ms);}
+  // Rule J4: the first result card says what gets harder next (L02's speed step is in its data).
+  if(r.index===0&&r.cleared){const nx=levels()[1];if(nx&&nx.step)out.push(L("Next: level 2 speeds up 15% mid-way","下一关：中途加速 15%"));}
   return lead(out,hint);}
  const lvR=levels()[r.index]||{},gdR=!lvR.daily&&(Array.isArray(lvR.guide)||lvR.safe===true),easy=lvR.easy===true&&!gdR,
   cnt=" ("+r.starsGot+"/"+r.starsTotal+L(" ★ PICKED UP"," 颗 ★ 已拾取")+")";
@@ -451,7 +454,7 @@ function render(){
  if(ok){paintGrid(u.grid);rows(u.stInfo,startRows());}
  rows(u.skHead,skins().length?[L("RUNNER COLOURS","跑者配色")]:[]);paintSkins(u.sk);
  // fd-8 levels: the title, the goal checklist and its fix line all on the card face (director 17:12Z item 2).
- const lvC=last&&!last.daily&&(levels()[last.index]||{}).rule,rr=resultRows(),cut=Math.min(lvC?3:2,rr.length);rows(u.rsRows,rr.slice(0,cut));rows(u.rsMore,u.more?rr.slice(cut):[]);
+ const lvC=last&&!last.daily&&(levels()[last.index]||{}).rule,rr=resultRows(),cut=Math.min(lvC?(last.index===0&&last.cleared?4:3):2,rr.length);rows(u.rsRows,rr.slice(0,cut));rows(u.rsMore,u.more?rr.slice(cut):[]);
  setText(u.moreBtn,u.more?L("LESS ▴","收起 ▴"):L("MORE ▾","更多 ▾"));u.moreBtn.setAttribute("aria-expanded",u.more?"true":"false");
  u.moreBtn.hidden=rr.length<=cut&&!u.more;
  u.shareBtn.hidden=!(shownView()==="levels"&&last&&resultShown()&&last.beatBest===true);setText(u.shareBtn,L("SHARE ↗","分享 ↗"));

@@ -320,7 +320,7 @@ function prep(lv){
   if(o.t==="block")W.blocks.push({x,y:num(o.y,FLOOR)});
   else if(o.t==="wall"){const n=Math.max(1,Math.min(4,Math.floor(num(o.n,1))));for(let i=0;i<n;i++)W.blocks.push({x,y:o.from==="ceil"?CEIL+i*86:FLOOR-i*86});}
   else if(o.t==="plat")W.plats.push({x,y:num(o.y,268),w:Math.max(20,num(o.w,200)),dy:Math.max(0,num(o.dy,0)),period:Math.max(0,num(o.period,0))});
-  else if(o.t==="star")W.stars.push({x,y:num(o.y,FLOOR)});
+  else if(o.t==="star")W.stars.push({x,y:num(o.y,FLOOR),air:o.air===true});
   else if(o.t==="shield")W.shields.push({x,y:num(o.y,FLOOR)});
   else if(o.t==="laser")W.lasers.push({x,w:Math.max(8,num(o.w,30)),y0:num(o.y0,104),y1:num(o.y1,432),on:Math.max(0,num(o.on,1)),off:Math.max(0,num(o.off,0)),phase:num(o.phase,0)});
   // rail:"floor"|"ceil" makes a boost count only on that rail (the other lane is the star lane); no rail: both.
@@ -370,7 +370,7 @@ function step(S,W,dt,flip,ev){
  const RX0=PX+S.dist;
  if(flip&&!zoneAt(W.locks,W.maxW.locks,RX0)){turn(S,ev);S.flips++;}
  const t0=S.t,t1=S.t+dt;S.t=t1;S.invuln=Math.max(0,S.invuln-dt);S.boostT=Math.max(0,S.boostT-dt);
- S.dist+=W.speed*(S.boostT>0?2:1)*dt;const RX=PX+S.dist,prevY=S.y;
+ S.dist+=W.speed*(S.boostT>0?2:1)*(W.lv.step&&PX+S.dist>=W.lv.step.x?W.lv.step.k:1)*dt;const RX=PX+S.dist,prevY=S.y;
  // Entering a lock or a beat zone (its start crossed in this step): the "lock" / "beat" event, for the notice.
  for(let i=lower(W.locks,RX0);i<W.locks.length&&W.locks[i].x<=RX;i++)if(W.locks[i].x>RX0&&ev)ev.push("lock");
  for(let i=lower(W.beats,RX0);i<W.beats.length&&W.beats[i].x<=RX;i++)if(W.beats[i].x>RX0&&ev)ev.push("beat");
@@ -432,7 +432,9 @@ function step(S,W,dt,flip,ev){
 // clears the level for the player. Other easy levels: any clear earns all three.
 // fd-8 levels (lv.rule, L01-L04, never daily): star 1 the clear, star 2 gold >= rule.gold, star 3 time <= timeLimit
 // (no checkpoint). A run the game helped (an auto flip or a crash pass-through, S.af) earns star 1 only.
-const starsOf=(S,W)=>S.cleared&&W.lv&&!W.lv.daily&&W.lv.rule?(S.af?[1,0,0]:[1,S.got>=W.lv.rule.gold?1:0,!S.cp&&S.t<=W.limit+1e-9?1:0])
+// Rule J2: on a level with rule.air, star 3 also needs every air:true star (the mid-air one).
+const airOk=(S,W)=>{if(!W.lv.rule||!W.lv.rule.air)return true;for(let i=0;i<W.stars.length;i++)if(W.stars[i].air&&!S.sg[i])return false;return true;};
+const starsOf=(S,W)=>S.cleared&&W.lv&&!W.lv.daily&&W.lv.rule?(S.af?[1,0,0]:[1,S.got>=W.lv.rule.gold?1:0,!S.cp&&S.t<=W.limit+1e-9&&airOk(S,W)?1:0])
  :S.cleared&&W.lv&&!W.lv.daily&&(Array.isArray(W.lv.guide)||W.lv.safe===true)?(S.rw?[1,0,0]:[1,S.got===W.stars.length?1:0,1])
  :S.cleared&&W.lv&&W.lv.easy?[1,1,1]:S.cleared?[S.got===W.stars.length?1:0,S.shieldTouched?0:1,!S.cp&&S.t<=W.limit+1e-9?1:0]:[0,0,0];
 // cpSave: the boss checkpoint of the level last played ({idx, S: a clone of the state just after the halfway gate});
@@ -461,14 +463,14 @@ let crashShow=0,crashY=0;
 // preR: the rescue worked out at the hit (rewind uses it); hitCost: the hit takes 2 stars (1: the game's flip, 2: a pass-through) when the rewound run will
 // pass through or the game's flip comes in the rewind's own step (no time to tap first), so the cap 3 -> 1 is said at
 // the hit (director 21:01Z line 2: 「撞了：-2★」). A later game flip is warned with its cost when the run rewinds.
-let preR=null,hitCost=0,fkP=0;
+let preR=null,hitCost=0,fkP=0,lostA=false,stepSaid=false;
 // The rewind after a crash's 0.5 s freeze: back to the rescue snapshot (see rescue), with the rescue flip queued.
 function rewind(){const D=S,r=preR||rescue(D);preR=null;crashN=Math.abs(D.dist-crashX)<40?crashN+1:1;crashX=D.dist;S=clone(r.s);S.rw=1;if(D.af)S.af=1;if(W.lv.rule&&!W.lv.daily){S.pen=(D.pen||0)+1.5;S.t=r.s.t+S.pen-(r.s.pen||0);}untap(PX+S.dist);  // fd-8: a crash costs 1.5 s, the replayed stretch counts again
 autoK=r.k;win=null;fork=null;teachWait=false;rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;if(PX+S.dist<arcSeen)arcSeen=-1;
  // The invulnerability and the snapshot pruning use the rescue snapshot's own time (r.s.t), not the shifted S.t (R19-2/3).
  if(r.k<0||crashN>=3){S.af=1;S.invuln=Math.max(S.invuln,D.t-r.s.t+.6);}
  while(snaps.length&&snaps[snaps.length-1].t>r.s.t+1e-9)snaps.pop();
- guideOn=false;helpUntil=S.t+3;if(W.lv.rule&&!W.lv.daily){if(!goldGone())lostG=false;if(!timeGone())lostT=false;}
+ guideOn=false;helpUntil=S.t+3;if(W.lv.rule&&!W.lv.daily){if(!goldGone())lostG=false;if(!timeGone())lostT=false;if(!airGone())lostA=false;}if(W.lv.step&&PX+S.dist<W.lv.step.x)stepSaid=false;
  if(W.lv.rule&&!W.lv.daily&&(r.k<0||crashN>=3)){say("PASS-THROUGH: 1 STAR MAX THIS LEVEL","穿过去：这一关最多 1 星",1.8);toast.wn=1;}else if(W.lv.rule&&!W.lv.daily&&!S.af&&r.k>0){say("TAP TO FLIP · OR AUTO FLIP: -2★","点一下翻转 · 不然自动翻转：-2★",1.6);toast.wn=1;}
  else say("REWOUND · TAP TO FLIP","倒回来了 · 点击翻转",1.6);}
 const doomed=(S0,W,n)=>{const T=clone(S0);for(let i=0;i<n;i++){step(T,W,STEP,false,null);if(T.dead)return true;if(T.cleared)return false;}return false;};
@@ -552,9 +554,11 @@ const tText=t=>(Math.ceil(t*10-1e-6)/10).toFixed(1);
 // Director 19:01Z item 4: on fd-8 levels the status line under the board explains the stake in words (DOM, so ✓ fits):
 // 金星 3 (目标 4) · 比目标慢 0.4 秒. The board HUD keeps the short form (比目标慢 0.4 秒, director 21:01Z line 5).
 function status(){if(!S)return;if(W.lv.rule&&!W.lv.daily){const G=W.lv.rule.gold,ok=S.got>=G,pace=S.t-W.limit*Math.min(1,S.dist/W.length);
+  // Rule J2: the star-3 condition on the HUD (at most 8 words), then ✓ once the mid-air star is caught.
+  const air=!W.lv.rule.air?"":airOk(S,W)?L("  ·  MID-AIR ★ ✓","  ·  空中星 ✓"):L("  ·  ★3: UNDER "+W.limit+"s + MID-AIR STAR","  ·  ★3："+W.limit+" 秒内 + 空中接星");
   // A met number is always ✓ (director 21:01Z line 1); a helped run says its cap beside it.
   info(L("GOLD "+S.got+" (GOAL "+G+")"+(ok?" ✓":"")+(S.af?" · helped: 1 star max":"")+"  ·  "+(pace<=0?tText(-pace)+"s AHEAD OF GOAL":tText(pace)+"s BEHIND GOAL"),
-   "金星 "+S.got+"（目标 "+G+"）"+(ok?" ✓":"")+(S.af?" · 有帮助：最多 1 星":"")+"  ·  "+(pace<=0?"比目标快 "+tText(-pace)+" 秒":"比目标慢 "+tText(pace)+" 秒")));return;}
+   "金星 "+S.got+"（目标 "+G+"）"+(ok?" ✓":"")+(S.af?" · 有帮助：最多 1 星":"")+"  ·  "+(pace<=0?"比目标快 "+tText(-pace)+" 秒":"比目标慢 "+tText(pace)+" 秒"))+air);return;}
  info(L("LEVEL "+(idx+1)+" · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+"s",
  "第 "+(idx+1)+" 关 · "+nameOf()+"  ·  ★ "+S.got+"/"+W.stars.length+"  ·  "+tText(S.t)+" 秒"));}
 window.addEventListener("morrowwish-language-change",()=>{if(!running&&S&&window.__fdModeName?.()==="levels")status();});
@@ -566,6 +570,7 @@ function say(en,cn,life,then){toast={en,cn,life:life||1.4,then:then||null};}
 // R22: no queue. The lost check runs every tick and says its line in the first tick with no cue up (fk/tw/wn/NOW,
 // the cost notices, an earlier lost line: lq) and no crash on screen, so a line is never stale or dropped.
 const cueUp=()=>!!(toast&&toast.life>1e-6&&(toast.fk||toast.tw||toast.wn||toast.lq||toast.gd||toast===nowT));
+const airGone=()=>{if(!W.lv.rule||!W.lv.rule.air)return false;const RX=PX+S.dist;for(let i=0;i<W.stars.length;i++)if(W.stars[i].air&&!S.sg[i]&&W.stars[i].x<RX-STAR_R)return true;return false;};
 const timeGone=()=>S.t+Math.max(0,W.length-S.dist)/(2*W.speed)>W.limit+1e-9;
 function goldGone(){const RXh=PX+S.dist;let left=0;for(let i=0;i<W.stars.length;i++)if(!S.sg[i]&&W.stars[i].x>RXh-STAR_R)left++;return S.got<W.lv.rule.gold&&S.got+left<W.lv.rule.gold;}
 function untap(x){let j=0;for(const b of W.boosts){if(!b.rail)continue;if(forkTap[j]>x)forkTap[j]=0;j++;}}
@@ -615,7 +620,7 @@ function end(){if(ended)return;ended=true;crashShow=0;const tShow=+tText(S.t),st
  const ghostBest=ghostNew?tShow:gBest?+tText(gBest.t):null;
  if(!S.cp&&!W.lv.daily){if(S.cleared)fails={id:"",n:0};else fails=fails.id===W.lv.id?{id:fails.id,n:fails.n+1}:{id:W.lv.id,n:1};}
  emit("level-end",{index:idx,id:W.lv.id,cleared:S.cleared,starsGot:S.got,starsTotal:W.stars.length,shieldTouched:S.shieldTouched,helped:!!S.af,missed:missedForks(),time:tShow,stars,ghostNew,ghostBest,
-   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
+   railBoost:!!S.rb,fork:W.boosts.some(b=>b.rail),checkpoint:!!S.cp,assist:!!S.assist,rewound,air:airOk(S,W),crashes:crashes.slice(),canResume:!S.cleared&&!!cpSave&&cpSave.idx===idx});
  if(S.cleared){combo=0;winEffect(480,268);burst(480,268,"#ffe38a",30);
   finish(true,L("Level "+(idx+1)+" cleared · "+stars3(stars),"第 "+(idx+1)+" 关通过 · "+stars3(stars)),next);}
  else finish(false,S.dead==="laser"?L("Hit a laser at "+pct+"%","在 "+pct+"% 处撞上激光"):L("Hit a block at "+pct+"%","在 "+pct+"% 处撞上方块"),false);}
@@ -626,7 +631,7 @@ window.__flipDashLevels={timeText:t=>tText(t==null?S?S.t:0:t),get lastStars(){re
    if(k==="plats"){v.w=o.w;v.y=platY(o,S.t);}else if(k==="lasers"){Object.assign(v,{w:o.w,y0:o.y0,y1:o.y1},laserPhase(o,S.t));}
    else if(k==="boosts")v.w=o.w;else if(k==="stars")v.got=!!S.sg[i];else if(k==="shields")v.got=!!S.hg[i];else if(k==="texts")v.text=L(o.en,o.cn);view.push(v);}
   return{index:idx,id:W.lv.id,t:S.t,x:RX,y:S.y,vy:S.vy,dir:S.dir,dead:!!S.dead,cause:S.dead,cleared:S.cleared,stars:{got:S.got,total:W.stars.length},
-   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,ghost:GH&&!GH.cleared&&!GH.dead?{x:PX+GH.dist,y:GH.y}:null,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1),boost:S.boostT,again:nowN,nowOn,win:win?[Math.round(win.a),Math.round(win.b)]:null,slow:!!(win&&teachN<3&&!teachOK),l2,l2st,plan:arcT&&arcT[1]?[Math.round(arcT[0][0]),Math.round(arcT[1][0])]:null,
+   shieldTouched:S.shieldTouched,shield:S.shield,invuln:S.invuln,ghost:GH&&!GH.cleared&&!GH.dead?{x:PX+GH.dist,y:GH.y}:null,boss:S.ba>=0?{left:S.bl,total:W.bosses[S.ba].n}:null,speed:W.speed*(S.boostT>0?2:1)*(W.lv.step&&PX+S.dist>=W.lv.step.x?W.lv.step.k:1),boost:S.boostT,again:nowN,nowOn,win:win?[Math.round(win.a),Math.round(win.b)]:null,slow:!!(win&&teachN<3&&!teachOK),l2,l2st,plan:arcT&&arcT[1]?[Math.round(arcT[0][0]),Math.round(arcT[1][0])]:null,
    ground:S.g,flips:S.flips,length:W.length,timeLimit:W.limit,fromCheckpoint:!!S.cp,clearance:S.clr<FAR?S.clr:null,objectsView:view};},
  skins:FDGRAVITY_SKINS,levels,demo:DEMO,
  // Boss checkpoint: hasCheckpoint() says whether the level last played holds one; resumeCheckpoint() makes the next
@@ -643,7 +648,7 @@ return{init(l){
  // to the pick, the level to RETRY, or the level being restarted).
  idx=l>1&&lastIdx>=0?lastIdx+1:want;
  idx=Math.max(0,Math.min(all.length-1,idx));lastIdx=idx;
- W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
+ W=prep(all[idx]);S=fresh(W);forkTap=[];lostG=false;lostT=false;nowOn=false;fork=null;teachRep=null;teachWait=false;acc=0;pending=0;ended=false;toast=null;combo=0;closeAt=-9;guided=!all[idx].daily&&(Array.isArray(all[idx].guide)||all[idx].safe===true);guideOn=false;helpN=0;helpUntil=-1;snaps=[];autoK=-1;crashX=-1;crashN=0;rewound=false;crash=null;crashes=[];crashShow=0;preR=null;hitCost=0;lostA=false;stepSaid=false;wallXs=[];for(const b of W.blocks)if(wallXs[wallXs.length-1]!==b.x)wallXs.push(b.x);arcD=null;arcT=null;ownN=0;ownX=-1;nowN=0;nowX=-1;win=null;teachN=0;teachOK=false;fork=null;arcSeen=-1;arcJob=null;bgT=0;
  taps=[];steps=0;gi=0;gBest=null;GH=null;
  midCp=!all[idx].boss&&!all[idx].daily&&fails.id===all[idx].id&&fails.n>=3;
  // FROM CHECKPOINT: the stored state again, marked as a checkpoint run. Any other start keeps the checkpoint until
@@ -742,13 +747,16 @@ tick(dt){
  // The replay point: the last snapshot 0.5 s or more before the first tap, but past any earlier teaching fork's zone.
  if(teachRep!==null&&S&&!ended&&!crash){let ya=0,r=null;if(Array.isArray(W.lv.teach))for(const q of W.lv.teach)if(q.x+q.w<teachRep.x)ya=Math.max(ya,q.x+q.w+20);
   for(const q of snaps)if(q.t<=teachRep.t-.5&&PX+q.dist>=ya)r=q;
-  if(r){const af=S.af,pen=S.pen||0;S=clone(r);if(af)S.af=1;S.t+=pen-(r.pen||0);S.pen=pen;untap(PX+S.dist);if(W.lv.rule&&!W.lv.daily){if(!goldGone())lostG=false;if(!timeGone())lostT=false;}  // R20-1: the cap and the penalties stay
+  if(r){const af=S.af,pen=S.pen||0;S=clone(r);if(af)S.af=1;S.t+=pen-(r.pen||0);S.pen=pen;untap(PX+S.dist);if(W.lv.rule&&!W.lv.daily){if(!goldGone())lostG=false;if(!timeGone())lostT=false;if(!airGone())lostA=false;}  // R20-1: the cap and the penalties stay
    while(snaps.length&&snaps[snaps.length-1].t>r.t+1e-9)snaps.pop();rewound=true;GH=null;arcD=null;arcT=null;arcJob=null;arcSeen=-1;fork=null;
    say("AGAIN · TAP, THEN TAP AGAIN AT NOW","再来一次 · 点一下，等「就是现在」再点",30);toast.tw=1;teachWait=true;}teachRep=null;}
  // H1 (playbook C6): the gold or time star announces itself the moment it can no longer be earned this run.
  if(S&&!ended&&!crash&&W.lv.rule&&!W.lv.daily&&!S.af){
   if(!lostG&&!cueUp()&&goldGone()){lostG=true;say("GOLD STAR LOST · NOT ENOUGH GOLD LEFT","金星那颗星没了 · 前面的金星不够了",2.2);toast.lq=1;}
-  if(!lostT&&!cueUp()&&timeGone()){lostT=true;say("TIME STAR LOST · TOO FAR BEHIND","用时那颗星没了 · 追不上了",2.2);toast.lq=1;}}
+  if(!lostT&&!cueUp()&&timeGone()){lostT=true;say("TIME STAR LOST · TOO FAR BEHIND","用时那颗星没了 · 追不上了",2.2);toast.lq=1;}
+  if(!lostA&&!cueUp()&&airGone()){lostA=true;say("MID-AIR STAR MISSED · NO ★3 THIS RUN","空中星没接到 · 这次没有三星",2.2);toast.lq=1;}}
+ // Rule J3: a level's speed step says itself where it starts.
+ if(S&&!ended&&!crash&&W.lv.step&&!stepSaid&&PX+S.dist>=W.lv.step.x){stepSaid=true;say("SPEED +15%","加速 15%",1.8);toast.wn=1;}
  if(toast){toast.life-=dt;while(toast&&toast.life<=1e-6)toast=toast.then||null;}
  status();
 },
@@ -794,6 +802,12 @@ draw(){
  // The path's two tap points, labelled like any lane label (cleared before the runner reaches them).
  // The teaching try: a dot where the ball will be when the window opens (the mid-column point to tap at).
  if(win&&teachN<3&&!teachOK){const [gx,gy]=at(win.a,win.ya);labels.push([gx,gy,"(·)",24,"#e0faff"]);}
+ // The flip taught on a highlighted target (PA shared bar, director 22:15Z (c)): while level 1's guide prompt is up,
+ // the same dot sits on the other lane just ahead of the runner, where the flip takes it.
+ if(guideOn&&Array.isArray(W.lv.guide)&&!crash){const [tx,ty]=at(PX+S.dist+100,S.g==="f"?CEIL:FLOOR);if(P?ty>130&&ty<NEAR:true)labels.push([tx,ty,"(·)",24,"#e0faff"]);}
+ // The boost seen while it bites (director 22:15Z (e)): public rail dashes streak across the board while boosted.
+ if(S.boostT>0)for(let k=0;k<6;k++){const u=((bgT*1600+k*167)%1040+1040)%1040-40,v=150+k*50;
+  if(P){const X=mapX(v),Y=960-u;if(Y-40>=TOP&&Y<=BOT)line(X,Y,X,Y-40,"#85e9ff35",4);}else line(u,v,u+40,v,"#85e9ff35",4);}
  // The planned path's TAP / TAP AGAIN words are not drawn on the field (director 19:01Z item 6, scorer E: they read
  // as places to tap); the path dashes and the teaching dot stay, and the words are in the one hint row.
  if(arcD)for(const q of arcD){const x=q[0];if(x<RX+30||!on(x,40))continue;
